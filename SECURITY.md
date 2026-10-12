@@ -2,7 +2,7 @@
 
 ## Sicherheitslücke gefunden?
 
-Bitte **kein öffentliches Issue** anlegen. Melde das Problem stattdessen direkt an die Projektverantwortlichen, über die Funktion „Report a vulnerability“ (Security Advisories) dieses Repositorys oder persönlich.
+Bitte **kein Issue** anlegen, auch wenn das Repository privat ist: Issues sehen alle Mitwirkenden. Melde das Problem stattdessen **direkt und persönlich** an die Projektverantwortlichen (Repository-Owner), z. B. per Nachricht oder E-Mail.
 
 Bitte angeben: was betroffen ist, wie es sich nachstellen lässt und welche Daten möglicherweise betroffen sind.
 

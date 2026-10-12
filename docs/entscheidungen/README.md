@@ -6,19 +6,19 @@ Hier werden Entscheidungen festgehalten, damit später nachvollziehbar ist, **wa
 
 Stand: Konzept v2, Kap. 14. Jede Entscheidung hat ein Issue mit dem Label `entscheidung`.
 
-| # | Frage | Wer entscheidet |
-|---|---|---|
-| E1 | Welches Hofkirchen: im Traunkreis oder an der Trattnach? | Projektinitiator |
-| E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre |
-| E3 | Nutzt die Pfarre die Mini-App der KJSÖ bereits? | Mini-Verantwortliche |
-| E4 | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent |
-| E5 | Hosting-Anbieter und Tech-Stack | Betreiber + Pfarre |
-| E6 | Wer ist Pfarr-Admin, wer Datenschutzzuständige*r? | Pfarre |
-| E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent |
-| E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ |
-| E9 | Interesse der KJS OÖ, passender DiLK für eine Vorstellung | KJS OÖ |
-| E10 | Haftpflicht-Deckung für den ehrenamtlichen Betrieb | Kirchenversicherung / Pfarre |
-| E11 | Foto-Einwilligung 14–17: nur Jugendliche*r oder zusätzlich Elternteil? | Datenschutzreferent |
+| # | Frage | Wer entscheidet | Issue |
+|---|---|---|---|
+| E1 | Welches Hofkirchen: im Traunkreis oder an der Trattnach? | Projektinitiator | #3 |
+| E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | #4 |
+| E3 | Nutzt die Pfarre die Mini-App der KJSÖ bereits? | Mini-Verantwortliche | #5 |
+| E4 | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent | #6 |
+| E5 | Hosting-Anbieter und Tech-Stack | Betreiber + Pfarre | #7 |
+| E6 | Wer ist Pfarr-Admin, wer Datenschutzzuständige*r? | Pfarre | #8 |
+| E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent | #9 |
+| E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ | #10 |
+| E9 | Interesse der KJS OÖ, passender DiLK für eine Vorstellung | KJS OÖ | #11 |
+| E10 | Haftpflicht-Deckung für den ehrenamtlichen Betrieb | Kirchenversicherung / Pfarre | #12 |
+| E11 | Foto-Einwilligung 14–17: nur Jugendliche*r oder zusätzlich Elternteil? | Datenschutzreferent | #13 |
 
 ## Getroffene Entscheidungen
 
