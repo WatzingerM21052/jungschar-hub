@@ -1,0 +1,6 @@
+# Zeilenenden einheitlich halten (Windows- und Linux-Entwicklung)
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.webp binary

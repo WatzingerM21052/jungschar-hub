@@ -1,0 +1,52 @@
+# --- Secrets & lokale Konfiguration ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# --- Echte Daten: niemals einchecken ---
+# Exporte, Listen, Backups und Datenbanken bleiben lokal.
+data/
+exports/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.csv
+*.xlsx
+*.xls
+# Bewusst eingecheckte, erfundene Beispieldaten liegen unter fixtures/ bzw. sample-data/
+!fixtures/**
+!sample-data/**
+
+# --- Heruntergeladene Fremddokumente (nur verlinken) ---
+docs/quellen/downloads/
+
+# --- Build / Abhängigkeiten ---
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+bin/
+obj/
+
+# --- Editor / Betriebssystem ---
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Werkzeuge ---
+.claude/worktrees/
+.superpowers/

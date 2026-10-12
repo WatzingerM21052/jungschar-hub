@@ -1,0 +1,33 @@
+name: Aufgabe / Funktion
+description: Neue Funktion, Verbesserung oder To-do
+labels: ["aufgabe"]
+body:
+  - type: textarea
+    id: was
+    attributes:
+      label: Was soll gemacht werden?
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: Warum? Für wen?
+      description: Welche Zielgruppe profitiert (Eltern, Kinder, Minis, Leiter*innen, Pfarre)?
+  - type: input
+    id: konzept
+    attributes:
+      label: Bezug zum Konzept
+      placeholder: z. B. Kap. 8.1 Termine & Infos
+  - type: dropdown
+    id: daten
+    attributes:
+      label: Werden personenbezogene Daten verarbeitet?
+      options:
+        - Nein
+        - Ja – bereits im Konzept (Kap. 6.2) beschrieben
+        - Ja – neu, muss ins Konzept und ggf. zur Freigabe
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "⚠️ Bitte keine echten Namen, Fotos oder Gesundheitsdaten in Issues."

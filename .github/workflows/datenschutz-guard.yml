@@ -1,0 +1,38 @@
+name: Datenschutz-Guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secrets-Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  datendateien:
+    name: Keine Datendateien
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nach Tabellen, Datenbanken und Exporten suchen
+        run: |
+          # Echte Daten gehören nie ins Repository (siehe CONTRIBUTING.md).
+          # Erfundene Beispieldaten nur unter fixtures/ oder sample-data/.
+          found=$(git ls-files | grep -E '\.(csv|xlsx?|sqlite3?|db|dump|bak)$' | grep -vE '^(fixtures|sample-data)/' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Datendateien gefunden – bitte entfernen oder nach fixtures/ verschieben (nur Fantasiedaten):"
+            echo "$found"
+            exit 1
+          fi
+          echo "Keine Datendateien gefunden."

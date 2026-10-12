@@ -1,0 +1,22 @@
+name: Entscheidung
+description: Offene Frage, die jemand entscheiden muss
+labels: ["entscheidung"]
+body:
+  - type: textarea
+    id: frage
+    attributes:
+      label: Frage
+    validations:
+      required: true
+  - type: input
+    id: wer
+    attributes:
+      label: Wer entscheidet?
+      placeholder: z. B. Pfarre, Datenschutzreferent, KJS OÖ
+  - type: textarea
+    id: optionen
+    attributes:
+      label: Optionen und Auswirkungen
+  - type: markdown
+    attributes:
+      value: "Nach der Entscheidung bitte einen Eintrag in docs/entscheidungen/ anlegen und das Konzept anpassen."
