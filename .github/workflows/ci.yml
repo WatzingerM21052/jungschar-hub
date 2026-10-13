@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow ist bei Aufruf aus deploy-pages der Name des Aufrufers,
+  # so blockieren sich CI-Lauf und Deploy-Tests nicht gegenseitig.
+  group: ${{ github.workflow }}-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (Typen, Lint, Tests Handy + PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run check -w @jungschar-hub/web
+      - name: Lint
+        run: npm run lint -w @jungschar-hub/web
+      - name: Unit-Tests
+        run: npm run test:unit -w @jungschar-hub/web -- --run --project server
+      - name: Playwright-Browser installieren
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: E2E-Tests (Handy + PC)
+        run: npm run test:e2e -w @jungschar-hub/web
+
+  api:
+    name: API (Typen, Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run check -w @jungschar-hub/api
+      - name: Tests
+        run: npm test -w @jungschar-hub/api
