@@ -2,12 +2,17 @@
 
 | | |
 |---|---|
-| **Version** | 2.0 – Überarbeitung des Entwurfs „Concept Document“ (v1, PDF) |
+| **Version** | 2.1 – Überarbeitung des Entwurfs „Concept Document“ (v1, PDF), inkl. Feedback-Runde 1 |
 | **Stand** | 13.10.2026 |
 | **Status** | Entwurf zur Abstimmung mit Pfarre, KJS OÖ und diözesanem Datenschutzreferat |
 | **Grundlage** | Entwurf v1, Vorgaben und Vorlagen der Kath. Jungschar Österreichs (KJSÖ) und der Kath. Jungschar der Diözese Linz (KJS OÖ), Datenschutz-Handbuch der Diözese Linz, Kirchliche Datenschutzverordnung, DSGVO/DSG, AI Act |
 
-> **Wichtiger Hinweis:** Dieses Konzept wurde sorgfältig recherchiert, ist aber **keine Rechtsberatung**. Vor dem Echtbetrieb muss es vom **diözesanen Datenschutzreferenten der Diözese Linz** (datenschutz@dioezese-linz.at) geprüft und freigegeben werden. Das ist laut Handbuch der Diözese ohnehin Pflicht (siehe Kap. 5.2). Alle Stellen, die eine juristische Klärung brauchen, sind mit ⚖️ markiert.
+| Version | Datum | Änderung |
+|---|---|---|
+| 2.0 | 13.10.2026 | Erste Fassung von v2 |
+| 2.1 | 13.10.2026 | Feedback-Runde 1: sofort mit Fantasiedaten bauen, Freigabe vor der öffentlichen Nutzung; Funktionen selbst bauen und immer zusätzlich offiziell verlinken; Notfallkontakt und Allergien dauerhaft für die eigene Gruppenleitung; Glossar-Erklärer mit KI; Wahl- und Geschäftsordnung nur als Verweis und KI-Wissensquelle |
+
+> **Wichtiger Hinweis:** Dieses Konzept wurde sorgfältig recherchiert, ist aber **keine Rechtsberatung**. Gebaut wird ab sofort mit Fantasiedaten. **Vor der öffentlichen Nutzung mit echten Daten** muss das Konzept vom **diözesanen Datenschutzreferenten der Diözese Linz** (datenschutz@dioezese-linz.at) geprüft und freigegeben werden. Das ist laut Handbuch der Diözese ohnehin Pflicht (siehe Kap. 5.2). Alle Stellen, die eine juristische Klärung brauchen, sind mit ⚖️ markiert.
 
 ---
 
@@ -15,7 +20,7 @@
 
 1. Management Summary
 2. Prüfung des Entwurfs v1: Was bleibt, was korrigiert werden muss
-3. Was es schon gibt: integrieren statt neu erfinden
+3. Was es schon gibt: selbst bauen, offiziell verlinken
 4. Zielgruppen, Rollen und Altersstufen
 5. Rechtlicher Rahmen
 6. Datenschutzkonzept
@@ -24,7 +29,7 @@
 9. KI-Konzept („Jungschar-Buddy“)
 10. Rollen- und Rechtematrix (korrigiert)
 11. Technische Architektur und Sicherheit
-12. Governance, Betrieb und Verantwortung (inkl. Weg in die KJS OÖ)
+12. Governance, Betrieb und Verantwortung
 13. Roadmap (neu)
 14. Offene Entscheidungen
 15. Go-Live-Checkliste
@@ -38,13 +43,13 @@
 
 **Damit daraus ein tragfähiges Projekt wird, ändert v2 fünf Dinge grundlegend:**
 
-1. **Zuerst Governance, dann Echtdaten.** In der Diözese Linz darf eine neue Datenanwendung **nicht ohne Zustimmung des diözesanen Datenschutzreferenten** in Betrieb gehen. Das Verzeichnis der Verarbeitungstätigkeiten führt die Diözese, nicht die Pfarre. Deshalb kommt vor jede Funktion mit echten Kinderdaten eine **Phase 0** mit Datenschutz-Folgenabschätzung, Freigabe, Auftragsverarbeitungsvertrag und Einwilligungstexten.
-2. **Integrieren statt duplizieren.** Die KJSÖ betreibt bereits die **Mini-App einteilung.minis.at** (Selbsteintragung, Mail-Erinnerungen, Pfarr-Mandanten, Server in Deutschland, gemeinsame Verantwortlichkeit nach Art. 26 DSGVO). Dazu gibt es die **Jungschar-Spieledatenbank** (spiele.wien.jungschar.at), das **Lagerkochbuch** (lagerkochbuch.at) und das Gruppenleiter-Magazin **voll.bunt**. Der Hub verlinkt und ergänzt diese Angebote, statt sie nachzubauen.
+1. **Jetzt bauen, vor dem Echtbetrieb freigeben lassen.** Entwickelt und getestet wird ab sofort **ausschließlich mit Fantasiedaten**. Bevor der Hub öffentlich genutzt wird und echte Daten von Kindern speichert, holen wir die Zustimmung der Pfarre und des **diözesanen Datenschutzreferenten** ein. In der Diözese Linz darf eine neue Datenanwendung nicht ohne diese Zustimmung in Betrieb gehen. Dazu gehören Datenschutz-Folgenabschätzung, Auftragsverarbeitungsvertrag und Einwilligungstexte (Phase 0 als **Tor vor dem Go-live**).
+2. **Selbst bauen, offiziell verlinken.** Für vieles gibt es schon offizielle Angebote der Jungschar: die **Mini-App einteilung.minis.at**, die **Jungschar-Spieledatenbank** (spiele.wien.jungschar.at), das **Lagerkochbuch** (lagerkochbuch.at) und das Gruppenleiter-Magazin **voll.bunt**. Der Hub baut die **Funktionen selbst** (Dienstplan mit Tausch, Spielesammlung, Küchen-Rechner …), damit alles an einem Ort ist. Fremde Inhalte werden **nicht kopiert**. Bei jeder Funktion steht zusätzlich ein Hinweis **„Offizielles Angebot der Jungschar“** mit Link, für alle, die lieber das nutzen.
 3. **Altersgrenze 14 statt ~12.** Österreich hat das Einwilligungsalter auf 14 Jahre festgelegt (§ 4 Abs. 4 DSG). Die Diözese Linz argumentiert zusätzlich mit der Religionsmündigkeit ab 14. Unter 14 läuft alles über die Eltern.
-4. **Gesundheitsdaten: Bedarf statt Dogma.** „Nur aggregiert“ reicht für die Küche. Die verantwortliche Lagerleitung braucht im Notfall aber **die Daten des einzelnen Kindes** (z. B. Anaphylaxie, Notfallset). v2 regelt das mit einem Need-to-know-Modell pro Veranstaltung und automatischer Löschung.
-5. **Die KI nur für Leiter*innen.** Kein KI-Chat für Kinder. Der „Liturgie-Erklärer“ wird ein **kuratiertes Glossar** ohne generative KI. Für Leiter*innen gilt: Kennzeichnung nach Art. 50 AI Act (gilt seit 2.8.2026), **keine personenbezogenen Daten in Prompts**, EU-Verarbeitung und Nutzung von KJS-Behelfen nur mit Lizenz.
+4. **Notfalldaten dort, wo sie gebraucht werden.** Notfallkontakt und Allergien bleiben **dauerhaft im Familienprofil** gespeichert, solange die Eltern das wollen. Die **Leitung der eigenen Gruppe** sieht sie immer, auch in normalen Gruppenstunden (wie heute beim Papier-Infoblatt). Zeitlich begrenzt sind nur der Zugriff von Lager- und Küchenteam und die Offline-Kopie auf dem Lager-Handy.
+5. **KI mit Leitplanken.** Für Kinder gibt es keinen freien KI-Chat. Der „Liturgie-Erklärer“ beruht auf einem **geprüften Glossar**. Eine KI formuliert die Antworten kindgerecht um, antwortet aber **nur aus dem Glossar**. Für Leiter*innen gibt es zusätzlich den Kreativ-Assistenten. Für alle KI-Funktionen gilt: Kennzeichnung nach Art. 50 AI Act (gilt seit 2.8.2026), **keine personenbezogenen Daten in Prompts**, EU-Verarbeitung.
 
-**Empfohlener Start (MVP):** Ein **risikoarmes** Paket ohne Gesundheitsdaten: Termine und Kalender, Infos und Elternbriefe, Fundbüro (nur Gegenstände), Leiter-Toolbox mit Links zu den KJS-Angeboten sowie eine Hilfe- und Kinderschutz-Seite. Anmeldungen mit Notfall- und Allergiedaten kommen erst nach der Freigabe der Datenschutz-Folgenabschätzung (DSFA).
+**Empfohlener Start (MVP):** Termine und Kalender, Infos und Elternbriefe, Fundbüro (nur Gegenstände), Leiter-Toolbox mit eigener Spielesammlung und Links zu den KJS-Angeboten sowie eine Hilfe- und Kinderschutz-Seite. Anmeldung, Notfall- und Allergiedaten werden parallel mit Fantasiedaten gebaut und gehen erst nach der Freigabe live.
 
 ---
 
@@ -64,35 +69,37 @@
 |---|---|---|---|
 | K1 | Eigene Konten für Jugendliche „ab ~12 Jahren“ | Das Einwilligungsalter liegt in Österreich bei **14** (§ 4 Abs. 4 DSG, Art. 8 DSGVO). Die Diözese Linz empfiehlt unter 14 immer die Einwilligung der Erziehungsberechtigten. | Eigenes Konto ab **14**. Für 12- und 13-Jährige höchstens ein elternverwaltetes Unterprofil mit eigenem Gerätezugang (Kap. 4.3). |
 | K2 | Datenschutzkapitel deckt nur die Rollen ab | Es fehlen Verantwortlicher, Rechtsgrundlagen, Löschfristen, DSFA, Auftragsverarbeitung, Datenpannen-Prozess und die **diözesane Freigabepflicht**. | Vollständiges Datenschutzkonzept (Kap. 6) und Governance (Kap. 12). |
-| K3 | Notfalldaten „nur aggregiert“ sichtbar | Im Notfall braucht die Lagerleitung die Einzeldaten. Rein aggregierte Daten wären ein Sicherheitsrisiko für die Kinder. | Gestaffelt: Küche sieht Aggregate, Lagerleitung (18+) sieht Einzeldaten für die Dauer der Veranstaltung (Kap. 8.3). |
+| K3 | Notfalldaten „nur aggregiert“ sichtbar | Im Notfall braucht die Leitung die Daten des einzelnen Kindes. Rein aggregierte Daten wären ein Sicherheitsrisiko für die Kinder. | Gestaffelt: Die Leitung der eigenen Gruppe sieht Notfallkontakt und Allergien ihrer Kinder dauerhaft, die Lagerleitung (18+) alle Teilnehmenden für die Dauer der Veranstaltung, die Küche Aggregate (Kap. 8.3). |
 | K4 | Mitgliedschaft bei Minis und Jungschar wird nicht als sensibel behandelt | Zugehörigkeit zu einer kirchlichen Gruppe lässt auf die **religiöse Überzeugung** schließen und ist damit ein sensibles Datum nach Art. 9 DSGVO. Die KJSÖ-Mini-App behandelt das genauso. | Alle Personen- und Teilnahmedaten gelten als Art.-9-Daten. Eine Veröffentlichung außerhalb der Gruppe (Pfarrblatt, Website) braucht eine eigene Einwilligung. |
-| K5 | Eigener Ministranten-Dienstplan mit Tauschbörse | Die KJSÖ betreibt mit einteilung.minis.at bereits ein offizielles Werkzeug dafür. | Zuerst klären, ob die Pfarre die Mini-App nutzt. Danach verlinken oder ergänzen, nur bei einer echten Lücke selbst bauen (Kap. 3, 8.4). |
-| K6 | „Indizierung der offiziellen KJS OÖ Spiele-Datenbank“ | Die Spieledatenbank wird von der **KJS Wien** betrieben (spiele.wien.jungschar.at). Fremde Inhalte zu indizieren oder für eine KI zu nutzen, berührt **Urheberrecht und Datenbankschutz** (§§ 76c ff. UrhG). | Nur **verlinken**. Eine Volltext-Indizierung oder RAG-Nutzung gibt es nur mit schriftlicher Vereinbarung (Kap. 9). |
-| K7 | KI-Spielgeschichten für Jugendliche „eingeschränkt“, Service-Bot für Kinder | Generative KI im direkten Kontakt mit Kindern birgt ein hohes Risiko (Fehlinformation, ungeeignete Inhalte, Altersgrenzen der KI-Anbieter, Transparenzpflichten). Der Nutzen ist gering. | KI **nur für Leiter*innen** (in Phase 4). Für Kinder gibt es ein kuratiertes Glossar und FAQ ohne KI (Kap. 9). |
+| K5 | Eigener Ministranten-Dienstplan mit Tauschbörse | Die KJSÖ betreibt mit einteilung.minis.at bereits ein offizielles Werkzeug dafür, allerdings ohne Tauschbörse. | Eigener Dienstplan mit Tausch im Hub. Daneben ein Link „Offizielles Angebot: Mini-App der KJSÖ“ (Kap. 3, 8.4). |
+| K6 | „Indizierung der offiziellen KJS OÖ Spiele-Datenbank“ | Die Spieledatenbank wird von der **KJS Wien** betrieben (spiele.wien.jungschar.at). Fremde Inhalte zu indizieren oder für eine KI zu nutzen, berührt **Urheberrecht und Datenbankschutz** (§§ 76c ff. UrhG). | Eigene Spielesammlung mit selbst geschriebenen Beschreibungen, dazu der Link zur offiziellen Datenbank. Fremde Inhalte nur mit schriftlicher Erlaubnis übernehmen oder für die KI nutzen (Kap. 8.9, 9). |
+| K7 | KI-Spielgeschichten für Jugendliche „eingeschränkt“, Service-Bot für Kinder | Ein freier KI-Chat mit Kindern birgt ein hohes Risiko (Fehlinformation, ungeeignete Inhalte, Altersgrenzen der KI-Anbieter, Transparenzpflichten). | Kein freier Chat für Kinder. Ein **Glossar-Erklärer**, der nur aus geprüften Inhalten antwortet, für alle Altersgruppen. Kreativ-Assistent nur für Leiter*innen (Kap. 8.10, 9). |
 | K8 | Mini-Pass „belohnt regelmäßige Dienste“ | Laut KJS Linz erfolgt die Einteilung immer in Absprache. Manche Kinder (z. B. mit getrennt lebenden Eltern) können nicht jede Woche. Ein Belohnungssystem nach Häufigkeit erzeugt Druck und benachteiligt sie. | Abzeichen für **Erlebnisse und Meilensteine** (Aufnahme, erstes Lager, Sternsingen), nicht für Häufigkeit. Keine Ranglisten (Kap. 8.5). |
 | K9 | „Social-Media-Posts“ per KI | Posts mit Kinderfotos sind ein eigenes Rechtsthema (Recht am eigenen Bild, Einwilligung, Kinderschutzrichtlinie). | KI liefert nur Textentwürfe ohne Namen. Fotos werden nie an die KI übergeben. Die Freigabe erfolgt durch einen Menschen. |
-| K10 | Roadmap: Notfall-Erfassung in Monat 1–2 | Die Erhebung von Gesundheitsdaten vor DSFA und Freigabe wäre unzulässig. | Phase 0 (Governance) kommt vor jede Echtdaten-Phase (Kap. 13). |
-| K11 | Funktionsmatrix: „Leiter: Vollzugriff“ | Jugendliche Gruppenleiter*innen (ab 15/16) wären selbst minderjährig und hätten Zugriff auf Gesundheitsdaten aller Kinder. | Leiterrollen werden nach Alter und Funktion gestaffelt (Kap. 4, 10). |
+| K10 | Roadmap: Notfall-Erfassung in Monat 1–2 | Echte Gesundheitsdaten vor DSFA und Freigabe zu erheben wäre unzulässig. | Gebaut wird mit Fantasiedaten. Echte Daten erst nach der Freigabe (Phase 0 als Tor vor dem Go-live, Kap. 13). |
+| K11 | Funktionsmatrix: „Leiter: Vollzugriff“ | Jugendliche Gruppenleiter*innen (ab 15/16) wären selbst minderjährig und hätten Zugriff auf die Gesundheitsdaten **aller** Kinder. | Gruppenleiter*innen sehen nur die Daten **ihrer eigenen Gruppe**. Lager- und Küchenleitung mit Einzeldaten ab 18 (Kap. 4, 10). |
 | K12 | Nicht berücksichtigt: laufende Pfarrstrukturreform | In der Diözese Linz werden Pfarrgemeinden zu neuen Pfarren zusammengelegt. Damit kann sich der **datenschutzrechtlich Verantwortliche** während des Projekts ändern. | Übergaberegelung im Vertrag und mandantenfähige Architektur (Kap. 12.4). |
 
 ---
 
-## 3. Was es schon gibt: integrieren statt neu erfinden
+## 3. Was es schon gibt: selbst bauen, offiziell verlinken
 
-| Angebot | Betreiber | Was es kann | Rolle im Hub |
+| Angebot | Betreiber | Was es kann | Im Hub: selbst gebaut + Link |
 |---|---|---|---|
-| **Mini-App** – einteilung.minis.at | KJSÖ (gemeinsam verantwortlich mit der Pfarre, Art. 26 DSGVO), Server in Deutschland | Messen freigeben, Minis tragen sich selbst ein, Mail-Erinnerungen, Gruppeneinteilung, Kontakt unter Minis (abschaltbar) | **Verlinken** (Deep-Link pro Pfarre). Eigene Mini-Funktionen nur für das, was fehlt (z. B. Tauschanfrage, Kalender-Integration). Funktionswünsche als Erstes **an die KJSÖ** melden. |
-| **Jungschar-Spieledatenbank** – spiele.wien.jungschar.at | KJS Wien (über jungschar.at verlinkt) | Spiele für Jungschar- und Minigruppen | Verlinken, im Programmbaukasten als Quelle angeben |
-| **voll.bunt** – vollbunt.jungschar.at | KJSÖ | Gruppenleiter-Magazin, Artikel und Modelle | Verlinken, Artikel als Lesezeichen im Baukasten |
-| **Lagerkochbuch** – lagerkochbuch.at | Jungschar | Rezepte, Speisepläne, Verwaltung | Prüfen, ob Mengenrechner und Allergene vorhanden sind. Ergänzen statt ersetzen, Rezepte nur verlinken. |
-| **Lagerquartier** – lagerquartier.at, **Jungscharhäuser OÖ** | Jungschar / KJS Linz | Lagerhäuser finden | Verlinken |
+| **Mini-App** – einteilung.minis.at | KJSÖ (gemeinsam verantwortlich mit der Pfarre, Art. 26 DSGVO), Server in Deutschland | Messen freigeben, Minis tragen sich selbst ein, Mail-Erinnerungen, Gruppeneinteilung, Kontakt unter Minis (abschaltbar) | **Eigener Dienstplan mit Tauschbörse** (Kap. 8.4). Link „Offizielles Angebot: Mini-App der KJSÖ“. |
+| **Jungschar-Spieledatenbank** – spiele.wien.jungschar.at | KJS Wien (über jungschar.at verlinkt) | Spiele für Jungschar- und Minigruppen | **Eigene Spielesammlung** mit selbst geschriebenen Beschreibungen, Filtern und Favoriten (Kap. 8.9). Link zur offiziellen Datenbank. |
+| **voll.bunt** – vollbunt.jungschar.at | KJSÖ | Gruppenleiter-Magazin, Artikel und Modelle | Lesezeichen im Programmbaukasten, Link zum Magazin |
+| **Lagerkochbuch** – lagerkochbuch.at | Jungschar | Rezepte, Speisepläne, Verwaltung | **Eigener Küchen-Rechner** mit eigener Rezeptsammlung, Mengen und Allergenen (Kap. 8.3). Link zum Lagerkochbuch. |
+| **Lagerquartier** – lagerquartier.at, **Jungscharhäuser OÖ** | Jungschar / KJS Linz | Lagerhäuser finden | Link (eine eigene Häuserdatenbank lohnt sich nicht) |
 | **Vorlagen der KJS Linz** | KJS Linz (Material → Dokumentvorlagen) | Einverständniserklärung, Elternbrief mit Anmeldeformular, Infoblatt mit den Daten des Kindes, Qualifikationsbestätigung | **Inhaltliche Vorlage** für die digitalen Formulare: gleiche Felder, gleiche Sprache, Wiedererkennung für Eltern |
 | **Gruppenleiter-Meldung** | KJS Linz (Daten & Anmeldung) | An- und Abmeldung von Gruppenleiter*innen beim Diözesanbüro, das auch aus Kinderschutzgründen wichtig ist | Im Leiter-Onboarding als Schritt verlinken. **Keine automatische Datenübermittlung** an die KJS. |
 | **Kinderschutz** – KJSÖ-Kinderschutzrichtlinie, Kinderschutzbeauftragte KJS Linz, „Im Anlassfall – was tun?“ | KJSÖ / KJS Linz | Richtlinie, Verpflichtungserklärung, Plakat, Anlassfall-Leitfaden | Hilfe-Seite in der App, Pflichtschritt im Leiter-Onboarding (Kap. 7) |
 | **„Jungschararbeit online“** (Social-Media-Leitfaden 2023) | KJSÖ | Regeln für Fotos, Messenger, Altersgrenzen | Grundlage der Kommunikationsregeln im Hub |
 | **Elternbriefe, Erstkommunion-Formular mit Datenschutz** | Diözese Linz | Gestaffelte Foto-Einwilligungen, Verweis auf die Datenschutzinformation „Pastoral“ | Vorbild für gestaffelte Foto-Einwilligungen (Kap. 6.4) |
 
-**Konsequenz:** Der Hub ist ein **lokaler Knotenpunkt**: eine App für die Pfarre, die Termine, Anmeldungen, Lager-Logistik und Kommunikation bündelt und für Fachinhalte auf die offiziellen Angebote verweist. So bleibt das Projekt klein genug, um es dauerhaft zu betreiben. Außerdem wird es für die KJS OÖ als Partner interessant statt zur Konkurrenz.
+**Grundsatz:** Der Hub baut die Funktionen selbst, damit Eltern, Kinder und Leiter*innen alles an einem Ort haben. Fremde **Inhalte** (Rezepte, Spielbeschreibungen, Behelfe) werden nicht kopiert, denn Funktionen sind frei, Texte und Datenbanken aber urheberrechtlich geschützt. Übernahme nur mit schriftlicher Erlaubnis.
+
+**„Offizielles Angebot“-Hinweis:** Jede Funktion, für die es ein offizielles Jungschar-Angebot gibt, zeigt dezent einen Link dorthin (z. B. „Lieber die offizielle Mini-App der KJSÖ nutzen? → einteilung.minis.at“). So bleibt der Hub ein Partner der Jungschar statt eine Konkurrenz.
 
 ---
 
@@ -117,7 +124,7 @@
 | `kind` | Unterprofil im Elternkonto | < 14 | Eigener Abenteuer-Pass, eigene Termine. Nutzung nur auf einem vom Elternteil freigeschalteten Gerät. |
 | `jugendlich` | Eigenes Konto | 14–17 | Eigene Termine, eigene Mini-Dienste, Tauschanfragen. Foto-Einwilligungen gemeinsam mit einem Elternteil (Kap. 4.3). |
 | `elternteil` | Eigenes Konto | 18+ | Anmeldungen, Notfalldaten und Einwilligungen für eigene Kinder, Unterprofile verwalten |
-| `gruppenleitung` | Eigenes Konto + Freischaltung | ab 16 (ab 15 mit Begleitung, laut KJS Linz) | Eigene Gruppe: Teilnehmerliste mit Vornamen, Anwesenheit, Infos an die Gruppe. **Keine** Gesundheitsdaten. Nur volljährige Gruppenleiter*innen sehen bei einem Kind den Hinweis „⚠ Notfallinfo vorhanden – wende dich an die Lagerleitung“. |
+| `gruppenleitung` | Eigenes Konto + Freischaltung | ab 16 (ab 15 mit Begleitung, laut KJS Linz) | **Nur die eigene Gruppe:** Teilnehmerliste mit Vornamen, Anwesenheit, Infos an die Gruppe, **Notfallkontakt** und **Allergien/Medikamente** der Kinder dieser Gruppe (dauerhaft, für die Gruppenstunden). Keine Daten anderer Gruppen. |
 | `veranstaltungsleitung` | Pro Veranstaltung zugewiesen | **18+** | Für die eigene Veranstaltung und deren Dauer: Einzelnotfalldaten, Anmeldeliste, Lager-Protokoll |
 | `kueche` | Pro Veranstaltung zugewiesen | 16+ | Allergene und Ernährungsformen, **nur aggregiert**. |
 | `kuechenleitung` | Pro Veranstaltung zugewiesen | **18+** | Wie `kueche`, zusätzlich bei **schweren** Allergien Vorname und Gruppe, damit gezielt ausgegeben werden kann (Kap. 8.3). |
@@ -130,7 +137,7 @@
 
 - Rollen sind **zeitlich und räumlich begrenzt**: Die Rechte `veranstaltungsleitung` und `kueche` gelten nur für eine Veranstaltung und enden automatisch einige Tage nach deren Ende.
 - **Vier-Augen-Prinzip bei der Leiter-Freischaltung:** Die Freischaltung erfordert die Bestätigung durch `pfarr_admin` und dass die Onboarding-Schritte erfüllt sind (Kap. 7.3).
-- **Wer minderjährig ist, bekommt nie Zugriff auf die Gesundheitsdaten anderer Kinder.**
+- **Gesundheitsdaten nur für die eigene Gruppe.** Gruppenleiter*innen, auch minderjährige, sehen nur die Notfall- und Allergiedaten der Kinder, die sie selbst betreuen. Das entspricht der heutigen Praxis mit dem Papier-Infoblatt der KJS Linz. Daten aller Teilnehmenden einer Veranstaltung sehen nur volljährige Rollen. Diese Abwägung wird in der DSFA begründet. ⚖️
 
 ### 4.3 Altersstufen im Detail
 
@@ -203,7 +210,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 | V2 | **Gruppenzugehörigkeit** (Jungschar, Minis) | Vorname, Nachname, Geburtsjahr, Gruppe | Kinder, Jugendliche | Art. 6 Abs. 1 lit. b bzw. f **iVm Art. 9 Abs. 2 lit. d** (Mitglieder einer religiösen Organisation, keine Weitergabe nach außen). **Oder** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a, wie es die Mini-App macht. Die Diözese entscheidet. | Leitung der eigenen Gruppe, Eltern (eigenes Kind) | 12 Monate nach Austritt bzw. letzter Teilnahme |
 | V3 | **Termine und Infos** | Termindaten, Gruppe | – (keine Personendaten im Termin) | – | Gruppe | Termine 24 Monate nach dem Datum archivieren oder löschen |
 | V4 | **Veranstaltungsanmeldung** | Kind, Veranstaltung, Erziehungsberechtigte, Notfallkontakt, Abholregelung, Mitfahrgelegenheit | Kinder, Eltern | Art. 6 Abs. 1 lit. b (Teilnahmevertrag, Aufsicht) iVm Art. 9 Abs. 2 lit. d bzw. a | Veranstaltungsleitung | **3 Monate nach Ende** der Veranstaltung. Eine Rumpfliste für Haftungsfragen (wer war dabei) bleibt ⚖️ bis zu 3 Jahre (Verjährung nach § 1489 ABGB). |
-| V5 | **Gesundheits- und Notfalldaten** | Allergien (LMIV-Kategorien), Unverträglichkeiten, Ernährungsform, Medikamente, Hinweise (Schwimmen, Zeckenimpfung), Notfallnummer | Kinder | **Ausdrückliche Einwilligung, Art. 9 Abs. 2 lit. a**. Im akuten Notfall zusätzlich Art. 9 Abs. 2 lit. c (lebenswichtige Interessen). | Gestaffelt (Kap. 8.3) | **Pro Veranstaltung**: Die Kopie für die Veranstaltung wird **14 Tage nach Ende** gelöscht. Das Elternprofil behält die Daten nur, wenn die Eltern es wollen (Häkchen „für künftige Anmeldungen merken“, jährliche Bestätigung). |
+| V5 | **Gesundheits- und Notfalldaten** | Notfallkontakt, Allergien (LMIV-Kategorien), Unverträglichkeiten, Ernährungsform, Medikamente, Hinweise (Schwimmen, Zeckenimpfung, darf allein heimgehen) | Kinder | Notfallkontakt: Art. 6 Abs. 1 lit. b/f. Gesundheitsangaben: **ausdrückliche Einwilligung, Art. 9 Abs. 2 lit. a**. Im akuten Notfall zusätzlich Art. 9 Abs. 2 lit. c (lebenswichtige Interessen). | Gestaffelt (Kap. 8.3) | **Familienprofil:** dauerhaft, solange das Kind dabei ist und die Eltern zustimmen. Einmal im Jahr (Start des Jungscharjahrs) bitten wir die Eltern, die Angaben zu prüfen. Löschung 12 Monate nach Austritt. **Kopie pro Veranstaltung:** 14 Tage nach Ende gelöscht. |
 | V6 | **Lager-Protokoll** (Aufsichtspflicht-Doku) | Medikamentengabe, Elternkontakt, Arztbesuch, Vorfälle | Kinder, Leiter*innen | Art. 6 Abs. 1 lit. c/f (Nachweis der Aufsicht), Art. 9 Abs. 2 lit. f (Rechtsansprüche) ⚖️ | Veranstaltungsleitung, Pfarr-Datenschutz | ⚖️ Frist mit Diözese klären (Vorschlag: 3 Jahre, verschlüsselt, Zugriff nur mit Begründung) |
 | V7 | **Foto-Galerie (intern)** | Fotos, Veranstaltung | Abgebildete Personen | Ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a bei religiösem Kontext, § 78 UrhG) | Teilnehmende Familien der Veranstaltung | **12 Monate** nach Upload |
 | V8 | **Veröffentlichung** (Pfarrblatt, Website, Social Media) | Fotos, Namen | Abgebildete | Eigene, **pro Medium** erteilte Einwilligung | Öffentlich | Außerhalb des Hubs. Der Hub speichert nur die Einwilligung und deren Widerruf. |
@@ -239,7 +246,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 | F5 | Fotos dürfen auf **Social Media der Pfarre / Jungschar** erscheinen (ohne Namen) | aus |
 | F6 | Der **Vorname** darf bei Veröffentlichungen genannt werden | aus |
 | G1 | Gesundheitsdaten für **diese Veranstaltung** verarbeiten | Pflicht für die Teilnahme, wenn relevante Angaben gemacht werden (siehe unten) |
-| G2 | Gesundheitsdaten im Profil für künftige Anmeldungen **merken** | aus |
+| G2 | Gesundheitsdaten **dauerhaft im Familienprofil** speichern (für Gruppenstunden und künftige Anmeldungen) | Vorschlag beim Anlegen, aktiv bestätigen |
 | K1 | Push-Benachrichtigungen | aus (Opt-in im Gerät) |
 
 **Technische Regeln:**
@@ -294,7 +301,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 
 ### 6.8 Datenpannen-Prozess
 
-1. **Erkennen:** automatische Alarme (ungewöhnliche Exporte, viele fehlgeschlagene Logins, Vault-Zugriffe außerhalb einer Veranstaltung) oder Meldung durch Nutzende über „Problem melden“.
+1. **Erkennen:** automatische Alarme (ungewöhnliche Exporte, viele fehlgeschlagene Logins, ungewöhnlich viele Vault-Zugriffe, Zugriffe auf fremde Gruppen) oder Meldung durch Nutzende über „Problem melden“.
 2. **Sofort eindämmen:** Konto sperren, Sitzungen widerrufen, Schlüssel rotieren. Der Betreiber hat dafür ein **Runbook**.
 3. **Melden:** unverzüglich an die Datenschutzzuständigen der Pfarre. Danach das Formular „Meldung einer Datenschutz-Verletzung“ an den diözesanen Datenschutzreferenten. Die 72-Stunden-Frist nach Art. 33 läuft ab Kenntnis.
 4. **Betroffene informieren** (Art. 34), wenn ein hohes Risiko besteht. Der Hub hat dafür eine Funktion „Mitteilung an betroffene Familien“.
@@ -422,9 +429,8 @@ Jedes Modul ist nach demselben Schema beschrieben: **Zweck → Funktionen (MVP /
 | Eltern | Alle Daten ihres Kindes | immer |
 | `kueche` (16+) | **Nur Aggregat**: „12 × vegetarisch, 3 × laktosefrei, 1 × Erdnuss (schwer)“ und Mengenrechner | Veranstaltung −7 Tage bis Ende |
 | `kuechenleitung` (18+) | Aggregat, zusätzlich bei **schweren** Allergien **Vorname + Gruppe**, damit die Essensausgabe gezielt erfolgen kann | Veranstaltung −7 Tage bis Ende |
-| `veranstaltungsleitung` (18+) | **Notfallkarte pro Kind**: Allergien, Medikamente, Notfallnummer, Hinweise | Veranstaltung −3 Tage bis Ende +3 Tage |
-| `gruppenleitung` 18+ | Nur „⚠ Notfallinfo vorhanden – frag die Lagerleitung“. Schon dieser Hinweis verrät, dass ein Kind eine gesundheitliche Besonderheit hat. Er wird deshalb in der DSFA als bewusste Ausnahme begründet. | während der Veranstaltung |
-| `gruppenleitung` unter 18 | nichts | – |
+| `gruppenleitung` | **Notfallkarte** (Notfallkontakt, Allergien, Medikamente, Hinweise) der Kinder **der eigenen Gruppe** | **dauerhaft**, solange sie die Gruppe leitet |
+| `veranstaltungsleitung` (18+) | **Notfallkarte aller Teilnehmenden** der Veranstaltung | Veranstaltung −3 Tage bis Ende +3 Tage |
 | Alle anderen | nichts | – |
 
 **Lager-Modus (offline):**
@@ -439,18 +445,16 @@ Jedes Modul ist nach demselben Schema beschrieben: **Zweck → Funktionen (MVP /
 **Küchen-Rechner:**
 
 - Mengen pro Person nach Altersgruppen, Einkaufsliste, Allergen-Ampel pro Gericht.
-- Rezepte aus eigener Sammlung („Hofkirchner Klassiker“) oder als Link aufs Lagerkochbuch.
+- **Eigene Rezeptsammlung** („Hofkirchner Klassiker“), selbst geschrieben. Hinweis „Offizielles Angebot: Lagerkochbuch der Jungschar“ mit Link.
 - **Resteverwerter** (Phase 4): verarbeitet nur Zutatenlisten, **nie** Personendaten.
 
-### 8.4 Minis: Dienstplan & Tausch (Phase 3, nach Klärung mit der KJSÖ)
+### 8.4 Minis: Dienstplan & Tausch (Phase 3)
 
-**Entscheidungsbaum:**
+Der Hub hat einen **eigenen Dienstplan mit Tauschbörse**. Daneben steht der Hinweis „Offizielles Angebot: Mini-App der KJSÖ (einteilung.minis.at)“. Nutzt die Pfarre die Mini-App bereits (E3), wird der Umstieg mit den Mini-Verantwortlichen abgestimmt. Ein Dauerbetrieb beider Systeme nebeneinander würde die Minis verwirren.
 
-1. **Nutzt die Pfarre die Mini-App (einteilung.minis.at) schon oder will sie sie nutzen?** → Der Hub **verlinkt** pro Pfarre und zeigt Mini-Termine nur als Kalender-Einträge (ohne Namen). **Kein Doppelbetrieb.**
-2. **Fehlt in der Mini-App etwas Wichtiges** (z. B. Tauschanfrage per Push)? → Zuerst als **Funktionswunsch an die KJSÖ** (einteilung.minis@jungschar.net).
-3. **Erst wenn das nicht geht:** eigener, schlanker Dienstplan im Hub.
+**Funktionen:**
 
-**Falls eigener Dienstplan:**
+- Messen und Dienste anlegen (auch als Serie), Minis tragen sich selbst ein oder werden eingeteilt. Erinnerung per Push bzw. E-Mail.
 
 - Der Plan zeigt **Vornamen** (bei gleichen Vornamen mit Initiale) und ist nur für Minis und Mini-Verantwortliche der Pfarre sichtbar.
 - **Tausch:** Ein Mini mit eigenem Konto bzw. die Eltern bei Unterprofilen stellt eine Anfrage → sie geht an **alle** Minis der passenden Gruppe (kein 1:1-Kontakt) → jemand übernimmt → **die Mini-Verantwortlichen bestätigen**.
@@ -486,21 +490,28 @@ Jedes Modul ist nach demselben Schema beschrieben: **Zweck → Funktionen (MVP /
 - **Fotos im religiösen Kontext** (Messe, Mini-Aufnahme) sind Art.-9-Daten und werden besonders sparsam ausgewählt.
 - **Konzept für Kinder ohne Einwilligung:** Die KJSÖ-Kinderschutzrichtlinie verlangt, vor der Veranstaltung Kinder und Eltern über Fotos zu informieren. Haben einzelne keine Einwilligung gegeben, braucht es ein Konzept. Der Hub unterstützt das mit einer Liste pro Veranstaltung, die nur Fotografierende sehen, und einem farbigen Bändchen oder Sticker-Hinweis für die Praxis vor Ort.
 
-### 8.9 Leiter-Toolbox (MVP: Links · Phase 2: Baukasten)
+### 8.9 Leiter-Toolbox (MVP: Spielesammlung + Links · Phase 2: Baukasten)
 
+- **MVP: eigene Spielesammlung** mit selbst geschriebenen Beschreibungen (Ziel, Alter, Gruppengröße, Dauer, Material, drinnen/draußen), Filtern und Favoriten. Hinweis „Offizielles Angebot: Spieledatenbank der Jungschar“ mit Link.
 - **MVP:** kuratierte Linksammlung zu den offiziellen Angeboten: Spieledatenbank, voll.bunt, KJS-Linz-Material (Vorlagen, Nachtaktionen, Spielgeschichtenmappe), Kinderschutz, Rechtliches & Versicherungen (inkl. Kirchenversicherung), Jungscharhäuser und Lagerquartier, Termine der KJS Linz (Grundschulungen, Minitag).
 - **Phase 2: Programmbaukasten**
-  - Gruppenstunde planen: Ablauf, Material, Verantwortliche, Spiele **als Link** auf die Quelle.
-  - „**Hofkirchner Klassiker**“: eigene, selbst geschriebene Spielbeschreibungen. Die Urheber*innen stimmen der Nutzung im Team zu.
+  - Gruppenstunde planen: Ablauf, Material, Verantwortliche, Spiele aus der eigenen Sammlung oder als Link auf eine externe Quelle.
   - Material-Inventar der Pfarre (Großspiele, Verkleidung) mit Verleih-Status.
-  - **Leiterrunden-Protokoll** nach dem Schema der WGO 2.7: Zeit und Ort, Anwesende, Tagesordnung, Beschlüsse mit Abstimmungsergebnis, delegierte Aufgaben mit Frist und Verantwortlichen. Aufgaben landen als To-dos bei den zuständigen Leiter*innen. **Keine Kinderdaten** im Protokoll. Kinderschutz-Fälle gehören nicht in die App, sondern an die Ansprechpersonen (Kap. 7.2).
+- Die Beschreibungen der eigenen Sammlung („Hofkirchner Klassiker“) schreibt das Team selbst und stimmt der Nutzung im Hub zu.
 - **Später (Phase 5):** regionaler Materialtausch im Dekanat. Er braucht eine eigene Vereinbarung zwischen den Pfarren, da das eine **mandantenübergreifende** Funktion ist.
 
-### 8.10 Glossar & FAQ „Liturgie erklärt“ (Phase 3, ohne KI)
+### 8.10 Glossar & Glossar-Erklärer „Liturgie erklärt“ (Glossar Phase 3, KI-Erklärer Phase 4)
 
-- Kuratierte, **kindgerechte Erklärungen** liturgischer Begriffe (Navikel, Thuribel, Ambo, Kredenz …) und Abläufe (Eucharistiefeier, Wort-Gottes-Feier).
-- Inhalt: **selbst geschrieben** oder mit Erlaubnis der KJS Linz, deren Ministrieren-Seiten Abläufe und Plakate anbieten. Prüfung durch die Pfarre.
-- Vorteil gegenüber einem KI-Chat: korrekt, geprüft, offline verfügbar, kein Datenabfluss, keine AI-Act-Pflichten.
+**Schritt 1 – Glossar (Phase 3):**
+- Geprüfte, **kindgerechte Erklärungen** liturgischer Begriffe (Navikel, Thuribel, Ambo, Kredenz …) und Abläufe (Eucharistiefeier, Wort-Gottes-Feier), dazu Mini-FAQ.
+- Inhalt: **selbst geschrieben**, angelehnt an die Ministrieren-Seiten der KJS Linz (die verlinkt werden). Fachlich geprüft durch die Pfarre.
+- Offline verfügbar, ohne KI nutzbar.
+
+**Schritt 2 – Glossar-Erklärer mit KI (Phase 4):**
+- Kinder und Minis stellen eine Frage („Was macht man mit dem Weihrauchfass?“). Die KI sucht den passenden Glossar-Eintrag und **formuliert ihn altersgerecht um**. Rückfragen sind möglich.
+- **Nur aus dem Glossar:** Steht etwas nicht drin, sagt der Erklärer das ehrlich („Das weiß ich nicht – frag deine*n Mini-Verantwortliche*n“) und erfindet nichts. Unter jeder Antwort steht der Original-Glossar-Eintrag.
+- **Kein freier Chat:** Fragen außerhalb von Liturgie und Ministrieren werden freundlich abgelehnt. Es gibt kein Gedächtnis über die Sitzung hinaus und keinen gespeicherten Gesprächsverlauf.
+- Kennzeichnung „Ich bin eine KI“ (Art. 50 AI Act), Eingabefilter gegen persönliche Angaben, Umsetzung siehe Kap. 9.
 
 ---
 
@@ -510,11 +521,13 @@ Jedes Modul ist nach demselben Schema beschrieben: **Zweck → Funktionen (MVP /
 
 | Erlaubt (Leiter*innen ab 18 bzw. freigeschaltete `gruppenleitung`) | Nicht erlaubt |
 |---|---|
-| Spielgeschichten und Vorlesegeschichten zu einem Thema | KI-Chat für Kinder unter 14 |
+| Spielgeschichten und Vorlesegeschichten zu einem Thema | **Freier** KI-Chat für Kinder und Jugendliche |
 | Lager-Krimis, Postenspiele, Stationen-Ideen | Personenbezogene Daten im Prompt (Namen, Gesundheit, Vorfälle) |
 | Entwürfe für Elternbriefe, Pfarrblatt-Berichte (ohne Namen) | Fotos von Kindern an die KI |
 | Resteverwerter (nur Zutaten) | Automatisches Veröffentlichen ohne menschliche Prüfung |
 | Formulierungshilfe für Einladungen | Beratung in Kinderschutz-, Gesundheits- oder Rechtsfragen (Hinweis auf echte Ansprechpersonen) |
+
+**Für alle Altersgruppen** gibt es den **Glossar-Erklärer** (Kap. 8.10), der nur aus geprüften Glossar-Inhalten antwortet. ⚖️ Vor dem Start prüfen, was der KI-Anbieter in seinen Nutzungsbedingungen zur Nutzung durch Minderjährige vorgibt. Die Pfarre ist dabei Kundin, die Kinder sind Endnutzer*innen.
 
 Für **Jugendliche (14–17)** gibt es frühestens nach einer Evaluierung eine Kreativ-Funktion („Spielidee würfeln“) mit vorgegebenen Bausteinen statt freiem Chat. Vorher muss geprüft werden, welches **Mindestalter** der gewählte KI-Anbieter in seinen Nutzungsbedingungen vorschreibt. ⚖️
 
@@ -523,7 +536,7 @@ Für **Jugendliche (14–17)** gibt es frühestens nach einer Evaluierung eine K
 - **AI Act Art. 50:** Klare Kennzeichnung „Du arbeitest mit einer KI“. KI-erzeugte Texte werden im Hub als solche markiert. Vor einer Veröffentlichung steht ein Hinweis, die Kennzeichnung beizubehalten bzw. den Text selbst zu überarbeiten.
 - **AI Act Art. 4 (KI-Kompetenz):** Die Pfarre muss Maßnahmen zur Förderung der KI-Kompetenz setzen. Eine kurze Einschulung vor der ersten Nutzung (Grenzen, Halluzinationen, Datenschutz) erfüllt das und ist im Hub verpflichtend.
 - **Datenschutz:** Ein Eingabefilter erkennt typische Personendaten (Namen aus der eigenen Teilnehmerliste, Telefonnummern, Gesundheitsbegriffe mit Namensbezug) und warnt bzw. blockiert. Keine Speicherung der Prompts über 30 Tage. Ein Anbieter mit **AVV, EU-Verarbeitung, ohne Training auf Kundendaten**.
-- **Quellen für die KI (RAG):** **Nur eigene Inhalte** (Hofkirchner Klassiker, eigenes Glossar) oder Material mit **schriftlicher Erlaubnis** der KJS. Die Spieledatenbank, voll.bunt und KJS-Behelfe werden **nicht** ohne Vereinbarung indiziert.
+- **Quellen für die KI (RAG):** **Nur eigene Inhalte** (Hofkirchner Klassiker, eigenes Glossar, Termine und Infos der Pfarre) oder Material mit **schriftlicher Erlaubnis** der KJS. Zusätzlich öffentlich zugängliche **Regelwerke** zum Nachschlagen für Leiter*innen, z. B. die **Wahl- und Geschäftsordnung der KJS Linz**. Dann kann der Assistent etwa erklären, wie der DiLK funktioniert oder wie man dort einen Antrag stellt, mit Quellenangabe. ⚖️ Auch dafür vorab kurz die Erlaubnis der KJS Linz einholen. Die Spieledatenbank, voll.bunt und KJS-Behelfe werden **nicht** ohne Vereinbarung indiziert.
 - **Inhaltsregeln:** Systemvorgaben im Sinn der Kinderschutzrichtlinie, z. B. keine Angst-Inhalte. Die KJS Linz weist darauf hin, dass bewusstes Ängstigen von Kindern (Mutproben, Geistergeschichten, Überfälle) strafbar sein kann. Lager-Krimis werden daher kindgerecht ohne Gruselelemente erzeugt.
 - **Kosten-Deckel:** Monatsbudget, Limit pro Person.
 
@@ -537,7 +550,7 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 |---|---|---|---|---|---|---|---|---|
 | Termine & Infos | 👁 | 👁 | 👁 | ✅ (eigene Gruppe) | ✅ | 👁 | ✅ (Minis) | ✅ |
 | Anmeldung | ✖ | 👁 (eigene) | ✅ | 👁 (Teilnehmerliste, Vornamen) | ✅ ⏱ | ✖ | ✖ | 👁 (Anzahl) |
-| Notfall- & Allergiedaten | ✖ | 👁 (eigene) | ✅ (eigene Kinder) | „⚠ vorhanden“ nur 18+ | ✅ ⏱ | Σ ⏱ (+ Vorname bei schwer nur `kuechenleitung` 18+) | ✖ | ✖ |
+| Notfall- & Allergiedaten | ✖ | 👁 (eigene) | ✅ (eigene Kinder) | 👁 eigene Gruppe, dauerhaft | ✅ ⏱ (alle Teilnehmenden) | Σ ⏱ (+ Vorname bei schwer nur `kuechenleitung` 18+) | ✖ | ✖ |
 | Lager-Protokoll | ✖ | ✖ | 👁 (eigenes Kind, auf Anfrage) | ✖ | ✅ ⏱ | ✖ | ✖ | ✖ (nur Datenschutz-Rolle) |
 | Galerie | 👪 | 👁 (wenn eingewilligt) | 👁 | Upload | Upload + Freigabe | ✖ | ✖ | Löschen |
 | Fundbüro | ✖ | 👁 | 👁 + „gehört uns“ | ✅ | ✅ | ✖ | ✖ | ✅ |
@@ -546,7 +559,8 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 | Abenteuer-Pass | 👁 (eigener) | 👁 (eigener) | 👁 (Kinder) | Vergabe (eigene Gruppe) | Vergabe | ✖ | Vergabe (Minis) | ✖ |
 | QR-Rallye | über Team-Gerät | ✅ (als Team) | ✖ | ✅ erstellen | ✅ | ✖ | ✅ | ✖ |
 | Glossar / FAQ | 👁 | 👁 | 👁 | 👁 | 👁 | 👁 | ✅ pflegen | ✅ |
-| KI-Buddy | ✖ | ✖ (später evtl. Bausteine) | ✖ | ✅ nach Einschulung | ✅ | Resteverwerter | ✅ | ✖ |
+| Glossar-Erklärer (KI) | ✅ (gekoppeltes Gerät) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✖ |
+| KI-Kreativ-Assistent | ✖ | ✖ (später evtl. Bausteine) | ✖ | ✅ nach Einschulung | ✅ | Resteverwerter | ✅ | ✖ |
 | Rollen vergeben | ✖ | ✖ | ✖ | ✖ | Küche ⏱ zuweisen | ✖ | ✖ | ✅ |
 
 ---
@@ -589,7 +603,7 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 ### 11.4 Vault (Gesundheits- und Notfalldaten)
 
 - **Feldverschlüsselung** auf Anwendungsebene mit Schlüssel pro Pfarre (Envelope Encryption). Die Schlüssel liegen getrennt von der Datenbank (KMS bzw. Secret-Store des EU-Hosters).
-- Entschlüsselung **nur im API-Pfad**, der die Rolle, das Zeitfenster der Veranstaltung und den Zweck prüft. Jeder Zugriff landet im Audit-Log.
+- Entschlüsselung **nur im API-Pfad**, der die Rolle, die Gruppenzugehörigkeit bzw. das Zeitfenster der Veranstaltung und den Zweck prüft. Jeder Zugriff landet im Audit-Log.
 - **Kopie pro Veranstaltung** (Snapshot zum Anmeldeschluss) mit eigenem Ablaufdatum. Das Elternprofil bleibt davon getrennt.
 - Optionaler Ausbau: Ende-zu-Ende-Verschlüsselung für den Lager-Cache (Schlüssel nur auf dem Gerät der Lagerleitung).
 
@@ -655,17 +669,9 @@ Die Diözese Linz führt Pfarrgemeinden dekanatsweise zu neuen Pfarren zusammen.
 - **Abschaltplan:** Fällt der Betrieb dauerhaft aus, werden die Familien informiert, ihre Daten exportiert (auf Wunsch) und alles nachweislich gelöscht.
 - Der Quellcode liegt in einem privaten Repository mit Zugriff für eine zweite Person der Pfarre.
 
-### 12.6 Weg in die KJS OÖ: was die Wahl- und Geschäftsordnung vorsieht
+### 12.6 Weg in die KJS OÖ (nur zur Info)
 
-Die **Wahl- und Geschäftsordnung (WGO) der KJS der Diözese Linz** (Stand Februar 2024) zeigt den formalen Weg vom Pfarrprojekt zum diözesanen Vorhaben (Phase 5):
-
-| Gremium | Laut WGO | Bedeutung für den Hub |
-|---|---|---|
-| **Diözesanleitungskreis (DiLK)** | Höchstes Entscheidungsgremium, tagt mindestens zweimal jährlich (Frühjahr und Herbst). Beschließt **„gemeinsame diözesane Vorhaben“** und erteilt Aufträge an die Diözesanleitung. **Sitz und Stimme** haben u. a. Jungschar- und Ministrant*innen-Gruppenleitende sowie Team- und Pfarrleiter*innen. Die Katholische Jugend OÖ ist beratend dabei. | Gruppenleitende aus Hofkirchen können den Hub **selbst im DiLK vorstellen** und einen **Antrag** stellen. Laut WGO 3.4.1 kann jede*r Teilnehmer*in Anträge jederzeit im Plenum einbringen. Beschlussfähig ist der DiLK u. a. mit Mitgliedern aus mindestens fünf Pfarren und 15 Pfarrgemeinden. |
-| **Diözesanleitung (DL)** | Setzt Beschlüsse um, erstellt die Jahresplanung, **errichtet Projektgruppen** und erteilt ihnen Aufträge | Realistischer Weg: Die DL setzt eine **Projektgruppe „Digitale Pfarr-Organisation“** ein, die den Hub mit anderen Pfarren pilotiert und der DL das Ergebnis vorlegt (WGO 2.5). |
-| **Arbeitskreise / Projektgruppen** | Arbeitskreis = Themenarbeit für 2 Jahre, Projektgruppe = konkreter Auftrag. Experten können beratend beigezogen werden (WGO 2.6). | Der Entwickler kann als **Experte ohne Stimmrecht** beigezogen werden. |
-
-**Empfohlener Ablauf:** (1) Pilot in Hofkirchen mit Ergebnissen aus Phase 1–2 → (2) informelles Gespräch mit dem Team Kinder / KJS Linz → (3) Vorstellung und Antrag im DiLK → (4) Projektgruppe der DL → (5) Entscheidung über Betreibermodell und Verantwortlichkeit (Art. 26 DSGVO, wie bei der Mini-App).
+Soll der Hub später für weitere Pfarren angeboten werden (Phase 5), regelt die **Wahl- und Geschäftsordnung der KJS der Diözese Linz** (Stand Februar 2024) den formalen Weg. Der **Diözesanleitungskreis (DiLK)** beschließt gemeinsame diözesane Vorhaben, und Gruppenleitende haben dort Sitz und Stimme. Die **Diözesanleitung** kann Projektgruppen einsetzen. Für den Hub selbst ist das keine Funktion, sondern nur ein Verweis. Das Dokument dient zusätzlich als Wissensquelle für den KI-Assistenten (Kap. 9.2).
 
 ### 12.7 Kosten (Größenordnung, ohne Arbeitszeit)
 
@@ -683,16 +689,16 @@ Finanzierung über die Pfarre oder die Jungscharkassa, transparent im Pfarrgemei
 
 ## 13. Roadmap (neu)
 
-Die Phasen orientieren sich an **Risiko und Freigaben**, nicht nur an Funktionen. Zeitangaben sind Richtwerte für ein Ehrenamtsprojekt.
+Gebaut wird **ab sofort mit Fantasiedaten**. Die Phasen 1–4 beschreiben die Reihenfolge der Entwicklung. **Phase 0 ist kein Startblock, sondern das Tor vor dem Go-live**: Bevor echte Daten verarbeitet werden und der Hub öffentlich genutzt wird, müssen Pfarre und Datenschutzreferat zustimmen. Zeitangaben sind Richtwerte für ein Ehrenamtsprojekt.
 
 | Phase | Inhalt | Ergebnis / Freigabe | Richtwert |
 |---|---|---|---|
-| **0 – Klärung & Governance** | Gespräch mit Pfarrleitung, KJS OÖ und Mini-Verantwortlichen. Mini-App-Nutzung klären. Erstkontakt Datenschutzreferent. DSFA-Entwurf, AVV, Einwilligungstexte, Datenschutzinformation, Leiter-Verpflichtung. **Parallel: klickbarer Prototyp nur mit Fantasiedaten.** | Freigabe Phase 1 durch Pfarre + Datenschutzreferent | 1–3 Monate (abhängig von Terminen) |
-| **1 – MVP risikoarm** | Termine & Infos, .ics-Abos, Fundbüro, Leiter-Toolbox (Links), Hilfe- & Kinderschutz-Seite, Konten (Eltern, Leitung), Rollen, Impressum und Datenschutz | Pilot mit 1–2 Gruppen, Rückmeldung der Eltern | 2–3 Monate |
-| **2 – Anmeldung & Lager** | Eltern-Center, Anmeldung, Vault, Lager-Modus offline, Küchen-Rechner, Galerie, Lager-Protokoll | **DSFA freigegeben**, Sicherheitsprüfung bestanden, Test mit einem Lager als Pilot (Papier parallel!) | 3–4 Monate |
-| **3 – Minis & Kids** | Mini-Integration bzw. Tausch (je nach Entscheidung in 8.4), Abenteuer-Pass, QR-Rallye, Glossar | Abstimmung mit der KJSÖ dokumentiert | 2–3 Monate |
-| **4 – KI-Buddy (Leiter)** | KI-Gateway, PII-Filter, Einschulung, Kennzeichnung, Kosten-Deckel | Nachtrag zur DSFA, Anbieter-AVV | 1–2 Monate |
-| **5 – Vorzeigemodell OÖ** | Vorstellung im DiLK, Projektgruppe der DL (Kap. 12.6), mehrere Pfarren (Pfarrteilgemeinden), Materialtausch im Dekanat, ggf. Angebot über die KJS OÖ | Neues Verantwortlichkeitsmodell (Art. 26 oder KJS als Betreiber) | offen |
+| **0 – Freigabe vor dem Go-live** | Gespräch mit Pfarrleitung, KJS OÖ und Mini-Verantwortlichen. Kontakt zum Datenschutzreferenten **mit dem fertigen bzw. vorzeigbaren Hub**. DSFA, AVV, Einwilligungstexte, Datenschutzinformation, Leiter-Verpflichtung. | Freigabe durch Pfarre + Datenschutzreferent, danach Pilot mit echten Daten | vor dem ersten Echtbetrieb, 1–3 Monate Vorlauf einplanen |
+| **1 – MVP** | Termine & Infos, .ics-Abos, Fundbüro, Leiter-Toolbox (eigene Spielesammlung + Links), Hilfe- & Kinderschutz-Seite, Konten (Eltern, Leitung), Rollen, Impressum und Datenschutz | Entwicklung mit Fantasiedaten. Nach Freigabe: Pilot mit 1–2 Gruppen, Rückmeldung der Eltern | 2–3 Monate |
+| **2 – Anmeldung & Lager** | Eltern-Center, Anmeldung, Familienprofil mit Notfalldaten, Lager-Modus offline, Küchen-Rechner, Galerie, Lager-Protokoll | Entwicklung mit Fantasiedaten. Echtbetrieb erst mit **freigegebener DSFA** und bestandener Sicherheitsprüfung, erstes Lager als Pilot (Papier parallel!) | 3–4 Monate |
+| **3 – Minis & Kids** | Eigener Dienstplan mit Tausch, Abenteuer-Pass, QR-Rallye, Glossar | Abstimmung mit den Mini-Verantwortlichen (E3) | 2–3 Monate |
+| **4 – KI** | Glossar-Erklärer (alle), Kreativ-Assistent (Leiter*innen), KI-Gateway, PII-Filter, Einschulung, Kennzeichnung, Kosten-Deckel | Nachtrag zur DSFA, Anbieter-AVV | 1–2 Monate |
+| **5 – Vorzeigemodell OÖ** | Mehrere Pfarren (Pfarrteilgemeinden), Materialtausch im Dekanat, ggf. Angebot über die KJS OÖ (Weg siehe Kap. 12.6) | Neues Verantwortlichkeitsmodell (Art. 26 oder KJS als Betreiber) | offen |
 
 **Prinzip:** Jede Phase endet mit einer **Retrospektive** mit Eltern und Leiter*innen. Was nicht genutzt wird, fliegt raus.
 
@@ -704,19 +710,19 @@ Die Phasen orientieren sich an **Risiko und Freigaben**, nicht nur an Funktionen
 |---|---|---|---|
 | E1 | Welches Hofkirchen: im **Traunkreis** oder an der **Trattnach**? | Projektinitiator | Dekanat, Zeitplan der Strukturreform, Ansprechpersonen |
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | Ohne sie kein Echtbetrieb |
-| E3 | Nutzt die Pfarre die **Mini-App** der KJSÖ bereits? | Mini-Verantwortliche | Umfang von Modul 8.4 |
+| E3 | Nutzt die Pfarre die **Mini-App** der KJSÖ bereits? | Mini-Verantwortliche | Umstieg auf den eigenen Dienstplan abstimmen |
 | E4 | Einwilligung (Art. 9 Abs. 2 lit. a) oder Art. 9 Abs. 2 lit. d für die Gruppenzugehörigkeit? | Datenschutzreferent | Formulare, Onboarding-Ablauf |
 | E5 | Hosting-Anbieter und Tech-Stack | Betreiber + Pfarre, begründet in der DSFA | Drittlandfragen, Kosten |
 | E6 | Wer ist `pfarr_admin` und wer Datenschutzzuständige*r? | Pfarre | Vier-Augen-Prinzip |
 | E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent | Löschjobs |
 | E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ | Branding |
-| E9 | Interesse der KJS OÖ am Vorzeigemodell? Wann ist der passende DiLK für eine Vorstellung? | KJS OÖ (DL / DiLK, Kap. 12.6) | Phase 5, Finanzierung, Verantwortlichkeit |
+| E9 | Interesse der KJS OÖ am Vorzeigemodell? | KJS OÖ | Phase 5, Finanzierung, Verantwortlichkeit |
 | E10 | Haftpflicht-Deckung für den ehrenamtlichen Betrieb | Kirchenversicherung / Pfarre | Risiko für den Entwickler |
 | E11 | Foto-Einwilligung bei 14- bis 17-Jährigen: nur die jugendliche Person (Handbuch Diözese) oder zusätzlich ein Elternteil (KJS Linz)? v2 verlangt vorerst beide. | Datenschutzreferent | Einwilligungslogik F1–F6 |
 
 ---
 
-## 15. Go-Live-Checkliste (vor Echtdaten)
+## 15. Go-Live-Checkliste (vor der öffentlichen Nutzung mit echten Daten)
 
 **Recht & Governance**
 - [ ] Freigabe durch den diözesanen Datenschutzreferenten, Eintrag im Verzeichnis der Verarbeitungstätigkeiten
