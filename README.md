@@ -26,6 +26,27 @@ Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der P
 
 Der Fortschritt wird über **Milestones** und **Issues** in diesem Repository verfolgt.
 
+## Entwicklung
+
+Voraussetzung: Node.js 24.
+
+```sh
+npm install                 # alle Abhängigkeiten (Workspaces apps/web und apps/api)
+npm run dev:web             # Frontend: http://localhost:5173
+npm run dev:api             # Backend (Wrangler): http://localhost:8787
+npm run check               # Typprüfung Frontend + Backend
+npm test                    # Unit-Tests Frontend + Backend
+npm run test:e2e -w @jungschar-hub/web   # E2E-Tests im Handy- und PC-Format
+```
+
+| Ordner | Inhalt |
+|---|---|
+| `apps/web` | SvelteKit-Frontend (statisch, GitHub Pages) |
+| `apps/api` | Hono-Backend (Cloudflare Workers, D1/R2 mit EU-Jurisdiktion) |
+| `docs/` | Konzept, Entscheidungen, Quellen |
+
+Pushes auf `main` deployen das Frontend automatisch auf GitHub Pages, aber nur wenn alle Tests grün sind.
+
 ## Grundregeln für dieses Repository
 
 1. **Niemals echte personenbezogene Daten committen**: keine Namen, Fotos, Listen oder Exporte von Kindern, Eltern oder Leiter*innen. Test- und Beispieldaten sind immer erfunden.

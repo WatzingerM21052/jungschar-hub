@@ -1,0 +1,11 @@
+{
+	"name": "jungschar-hub",
+	"private": true,
+	"workspaces": ["apps/*"],
+	"scripts": {
+		"dev:web": "npm run dev -w @jungschar-hub/web",
+		"dev:api": "npm run dev -w @jungschar-hub/api",
+		"check": "npm run check -w @jungschar-hub/web && npm run check -w @jungschar-hub/api",
+		"test": "npm run test:unit -w @jungschar-hub/web -- --run --project server && npm test -w @jungschar-hub/api"
+	}
+}

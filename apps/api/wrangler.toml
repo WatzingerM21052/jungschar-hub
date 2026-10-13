@@ -1,0 +1,12 @@
+name = "jungschar-hub-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# WICHTIG (Entscheidung 0001): D1-Datenbanken und R2-Buckets IMMER mit EU-Jurisdiktion anlegen:
+#   npx wrangler d1 create jungschar-hub --jurisdiction=eu
+#   npx wrangler r2 bucket create jungschar-hub-dateien --jurisdiction=eu
+# Die Jurisdiktion lässt sich nachträglich nicht mehr ändern.
+
+[vars]
+# Erlaubte Herkunft des Frontends (CORS). Lokal: Vite-Dev-Server.
+ALLOWED_ORIGIN = "http://localhost:5173"

@@ -50,3 +50,10 @@ desktop.ini
 # --- Werkzeuge ---
 .claude/worktrees/
 .superpowers/
+
+# --- SvelteKit / Playwright / Wrangler ---
+.svelte-kit/
+test-results/
+playwright-report/
+.wrangler/
+.dev.vars

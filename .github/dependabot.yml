@@ -6,3 +6,12 @@ updates:
       interval: "monthly"
     labels:
       - "abhängigkeiten"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "abhängigkeiten"
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]

@@ -48,3 +48,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | Nr. | Titel | Status |
 |---|---|---|
 | [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen |
+| [0002](0002-frontend-framework.md) | Frontend SvelteKit (statisch), Backend Hono | angenommen |
