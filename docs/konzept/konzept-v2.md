@@ -315,15 +315,15 @@ Die Verpflichtung des Betreibers, Pannen **ohne schuldhaftes Zögern** an die Pf
 
 | Komponente | Empfehlung | Vermeiden |
 |---|---|---|
-| Server / Datenbank | EU-Anbieter mit Rechenzentrum in AT/DE (z. B. österreichische oder deutsche Hoster) | US-Clouds für Gesundheitsdaten, auch mit EU-Region (Restrisiko Drittlandzugriff, schwerer zu begründen) ⚖️ |
-| Dateien (Fotos) | Objektspeicher desselben EU-Anbieters, verschlüsselt | Externe Foto-Dienste |
+| Server / Datenbank | **Entschieden (0001):** Cloudflare Workers + D1 mit **EU-Jurisdiktion**. Backend portabel gebaut, damit ein Umzug zu einem EU-Hoster (AT/DE) jederzeit möglich ist. | Datenbanken ohne EU-Jurisdiktion |
+| Dateien (Fotos) | Cloudflare R2 mit EU-Jurisdiktion | Externe Foto-Dienste |
 | E-Mail-Versand | EU-Anbieter mit AVV | US-Massenmailer |
 | Push | Web Push. Der Inhalt ist laut Standard Ende-zu-Ende-verschlüsselt (RFC 8291), läuft aber über die Push-Dienste der Browser- und OS-Hersteller. **Deshalb nur generische Texte** („Neue Info in deiner Gruppe“), nie Namen oder Gesundheitsthemen. | Inhalte im Push-Text |
 | Schriften, Skripte | **Selbst gehostet** | Google Fonts, CDNs, Analytics, Social-Media-Plugins |
 | Fehler-Monitoring | Selbst gehostet oder EU, ohne Personendaten im Payload | US-SaaS mit Session-Replay |
 | KI (Phase 4) | Anbieter mit EU-Verarbeitung, AVV, **keine Nutzung zum Training**, möglichst Zero Retention | Verbraucher-Chatbots, Konten ohne AVV |
 
-> **Hinweis zur Technik-Wahl:** Ein Stack auf einem US-Edge-Anbieter (Workers, D1 o. ä.) ist bequem, aber hier die schwächere Wahl. Daten von Kindern zu Gesundheit und Religion sind genau der Fall, in dem die Diözese kritisch nachfragen wird. Eine Entscheidung mit Begründung kommt in die DSFA.
+> **Technik-Wahl (Entscheidung 0001):** Frontend auf GitHub Pages (nur statische Dateien, keine Daten), Backend auf Cloudflare mit EU-Speicherort. Ein Restrisiko bleibt, weil beide Anbieter US-Unternehmen sind (CLOUD Act). Für die Gesundheitsdaten in Phase 2 wird das in der DSFA dargestellt und mit dem Datenschutzreferat abgestimmt. Plan B ist ein EU-Hoster für das Backend. ⚖️
 
 ### 6.10 Technische und organisatorische Maßnahmen (Art. 32)
 
@@ -589,7 +589,7 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 
 - **PWA** mit Offline-Fähigkeit, installierbar auf Android und iOS, ohne App-Store. Das spart Store-Konten, Altersfreigaben und Store-Richtlinien.
 - **Mandantenfähig von Anfang an** (`pfarre_id` an jedem Datensatz, Row-Level-Security). Mehrere Pfarren werden damit eine Konfigurationsfrage, die Pfarrstrukturreform wird beherrschbar.
-- **Stack:** frei wählbar, aber **mit EU-Hosting** (Kap. 6.9). Die Wahl wird in der DSFA begründet.
+- **Stack:** GitHub Pages (Frontend) + Cloudflare Workers/D1/R2 mit EU-Jurisdiktion (Backend), siehe `docs/entscheidungen/0001-hosting.md`.
 - **Keine Drittanbieter-Ressourcen** im Frontend (Fonts, CDNs, Analytics). Damit ist kein Cookie-Banner nötig (§ 165 Abs. 3 TKG 2021: nur unbedingt erforderlicher Speicher).
 
 ### 11.3 Authentifizierung
@@ -712,7 +712,7 @@ Gebaut wird **ab sofort mit Fantasiedaten**. Die Phasen 1–4 beschreiben die Re
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | Ohne sie kein Echtbetrieb |
 | E3 | Nutzt die Pfarre die **Mini-App** der KJSÖ bereits? | Mini-Verantwortliche | Umstieg auf den eigenen Dienstplan abstimmen |
 | E4 | Einwilligung (Art. 9 Abs. 2 lit. a) oder Art. 9 Abs. 2 lit. d für die Gruppenzugehörigkeit? | Datenschutzreferent | Formulare, Onboarding-Ablauf |
-| E5 | Hosting-Anbieter und Tech-Stack | Betreiber + Pfarre, begründet in der DSFA | Drittlandfragen, Kosten |
+| E5 | ~~Hosting-Anbieter und Tech-Stack~~ **entschieden:** GitHub Pages + Cloudflare (EU), siehe Entscheidung 0001 | Betreiber | – |
 | E6 | Wer ist `pfarr_admin` und wer Datenschutzzuständige*r? | Pfarre | Vier-Augen-Prinzip |
 | E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent | Löschjobs |
 | E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ | Branding |
