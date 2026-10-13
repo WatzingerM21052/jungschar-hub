@@ -2,7 +2,7 @@
 
 Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pfarre Hofkirchen/Tr.: Termine, Anmeldungen, Lager-Logistik, Mini-Dienste und eine Toolbox für Gruppenleiter*innen. Langfristig soll sie ein Vorzeigemodell für die Katholische Jungschar OÖ werden.
 
-> **Status: Konzeptphase.** Es gibt noch keinen Code. Echte Daten von Kindern, Eltern oder Leiter*innen dürfen erst verarbeitet werden, wenn die Freigabe durch das diözesane Datenschutzreferat vorliegt (siehe Konzept, Kap. 5.2 und Phase 0).
+> **Status: Konzept fertig, Entwicklung startet.** Gebaut und getestet wird ausschließlich mit **Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten holen wir die Freigabe von Pfarre und diözesanem Datenschutzreferat ein (siehe Konzept, Kap. 5.2 und Phase 0).
 
 ## Dokumente
 
@@ -15,14 +15,14 @@ Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der P
 
 ## Roadmap auf einen Blick
 
-| Phase | Inhalt | Voraussetzung |
+| Phase | Inhalt | Voraussetzung für den Echtbetrieb |
 |---|---|---|
-| 0 – Klärung & Governance | Pfarre, KJS OÖ, Datenschutzreferat, DSFA, AVV, Einwilligungstexte, Prototyp mit Fantasiedaten | – |
-| 1 – MVP risikoarm | Termine, Infos, Fundbüro, Leiter-Toolbox (Links), Hilfe- & Kinderschutz-Seite | Freigabe Phase 1 |
-| 2 – Anmeldung & Lager | Eltern-Center, Notfall-Vault, Lager-Modus offline, Küche, Galerie | DSFA freigegeben |
-| 3 – Minis & Kids | Mini-App-Integration bzw. Tausch, Abenteuer-Pass, QR-Rallye, Glossar | Abstimmung mit der KJSÖ |
-| 4 – KI-Buddy (Leiter*innen) | KI-Gateway mit PII-Filter, Kennzeichnung, Einschulung | DSFA-Nachtrag |
-| 5 – Vorzeigemodell OÖ | DiLK, Projektgruppe der Diözesanleitung, mehrere Pfarren | Neues Verantwortlichkeitsmodell |
+| 1 – MVP | Termine, Infos, Fundbüro, Leiter-Toolbox (eigene Spielesammlung + Links), Hilfe- & Kinderschutz-Seite | Freigabe (Phase 0) |
+| 2 – Anmeldung & Lager | Eltern-Center, Familienprofil mit Notfalldaten, Lager-Modus offline, Küche, Galerie | DSFA freigegeben |
+| 3 – Minis & Kids | Eigener Dienstplan mit Tausch, Abenteuer-Pass, QR-Rallye, Glossar | Abstimmung mit den Mini-Verantwortlichen |
+| 4 – KI | Glossar-Erklärer (alle), Kreativ-Assistent (Leiter*innen) | DSFA-Nachtrag |
+| 5 – Vorzeigemodell OÖ | Mehrere Pfarren | Neues Verantwortlichkeitsmodell |
+| **0 – Freigabe vor dem Go-live** | Pfarre, KJS OÖ, Datenschutzreferat, DSFA, AVV, Einwilligungstexte | Tor vor der öffentlichen Nutzung |
 
 Der Fortschritt wird über **Milestones** und **Issues** in diesem Repository verfolgt.
 
