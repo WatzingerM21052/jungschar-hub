@@ -15,3 +15,10 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Laufzeit ist Node 24 (CI und Wrangler) – Typen dazu passend halten.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 (native) wird von typescript-eslint/eslint-plugin-svelte noch nicht unterstützt.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
