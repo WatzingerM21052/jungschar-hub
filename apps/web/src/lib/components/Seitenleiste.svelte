@@ -1,0 +1,129 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Icon from './Icon.svelte';
+	import { fussNavigation, istAktiv, ohneBasis, pcNavigation } from '#lib/navigation.ts';
+
+	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+</script>
+
+<nav class="seitenleiste" aria-label="Hauptnavigation">
+	<div class="marke">
+		<span class="name">Jungschar-Hub</span>
+		<span class="ort">Hofkirchen a. d. Trattnach</span>
+		<span class="wappen" aria-hidden="true"><i></i><i></i><i></i></span>
+	</div>
+
+	{#each pcNavigation as gruppe (gruppe.titel ?? 'haupt')}
+		{#if gruppe.titel}<span class="gruppe">{gruppe.titel}</span>{/if}
+		{#each gruppe.eintraege as eintrag (eintrag.id)}
+			<a
+				href={resolve(eintrag.pfad as '/')}
+				class:aktiv={istAktiv(eintrag.pfad, pfadOhneBasis)}
+				aria-current={istAktiv(eintrag.pfad, pfadOhneBasis) ? 'page' : undefined}
+			>
+				<Icon name={eintrag.icon} groesse={20} />{eintrag.label}
+			</a>
+		{/each}
+	{/each}
+
+	<div class="fuss">
+		{#each fussNavigation as eintrag (eintrag.id)}
+			<a
+				href={resolve(eintrag.pfad as '/')}
+				class:hilfe={eintrag.id === 'hilfe'}
+				class:aktiv={istAktiv(eintrag.pfad, pfadOhneBasis)}
+				aria-current={istAktiv(eintrag.pfad, pfadOhneBasis) ? 'page' : undefined}
+			>
+				<Icon name={eintrag.icon} groesse={20} />{eintrag.label}
+			</a>
+		{/each}
+	</div>
+</nav>
+
+<style>
+	.seitenleiste {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		background: var(--navigation);
+		color: var(--navigation-text);
+		border-radius: 28px;
+		padding: 26px 14px;
+		min-height: calc(100vh - 32px);
+		position: sticky;
+		top: 16px;
+	}
+	.marke {
+		display: flex;
+		flex-direction: column;
+		padding: 0 12px 22px;
+	}
+	.name {
+		font-family: var(--schrift-anzeige);
+		font-size: 25px;
+		color: #ffffff;
+	}
+	.ort {
+		font-size: 13px;
+	}
+	.wappen {
+		display: flex;
+		width: 48px;
+		height: 4px;
+		margin-top: 8px;
+	}
+	.wappen i {
+		flex: 1;
+	}
+	.wappen i:nth-child(1) {
+		background: var(--farbe-wappen-rot);
+	}
+	.wappen i:nth-child(2) {
+		background: #ffffff;
+	}
+	.wappen i:nth-child(3) {
+		background: var(--farbe-wappen-gruen);
+	}
+	.gruppe {
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: #8fc3c7;
+		padding: 18px 14px 4px;
+	}
+	a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 0 14px;
+		border-radius: var(--radius-pille);
+		color: var(--navigation-text);
+		text-decoration: none;
+		font-weight: 500;
+	}
+	a:hover {
+		background: rgba(255, 255, 255, 0.08);
+	}
+	a.aktiv {
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-weight: 700;
+	}
+	a.hilfe {
+		color: var(--farbe-gelb);
+		font-weight: 700;
+	}
+	a.hilfe.aktiv {
+		color: var(--navigation);
+	}
+	.fuss {
+		margin-top: auto;
+		padding-top: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+</style>

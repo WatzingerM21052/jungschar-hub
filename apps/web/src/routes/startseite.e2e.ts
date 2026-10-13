@@ -1,7 +1,47 @@
 import { expect, test } from '@playwright/test';
 
-test('Startseite zeigt Titel und Testhinweis', async ({ page }) => {
+test('Startseite zeigt Begrüßung, Testhinweis und alle Karten', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jungschar-Hub');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
 	await expect(page.getByText('alle Inhalte sind erfunden')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Gruppenstunde Füchse' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Jungscharlager 2027' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Lenas Abenteuer-Pass' })).toBeVisible();
+});
+
+test('Mini-Dienst lässt sich bestätigen und rückgängig machen', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Bin da' }).click();
+	await expect(page.getByRole('status')).toContainText('bestätigt');
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByRole('button', { name: 'Tausch anfragen' })).toBeVisible();
+});
+
+test('Hauptnavigation führt zum Kalender und markiert ihn aktiv', async ({ page }) => {
+	await page.goto('/');
+	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
+	await nav.getByRole('link', { name: 'Kalender' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
+	await expect(nav.getByRole('link', { name: 'Kalender' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info) => {
+	await page.goto('/');
+	const sichtbareNav = page
+		.getByRole('navigation', { name: 'Hauptnavigation' })
+		.locator('visible=true');
+	await expect(sichtbareNav).toHaveCount(1);
+	if (info.project.name === 'handy') {
+		await expect(sichtbareNav.getByRole('link')).toHaveCount(5);
+	} else {
+		await expect(sichtbareNav.getByRole('link', { name: 'Hilfe & Kinderschutz' })).toBeVisible();
+	}
+});
+
+test('Seite scrollt am Handy nicht seitwärts', async ({ page }) => {
+	await page.goto('/');
+	const breiter = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth
+	);
+	expect(breiter).toBe(false);
 });

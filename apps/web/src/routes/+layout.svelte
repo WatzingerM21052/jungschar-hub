@@ -1,5 +1,11 @@
 <script lang="ts">
+	import '@fontsource/dm-sans/400.css';
+	import '@fontsource/dm-sans/500.css';
+	import '@fontsource/dm-sans/700.css';
+	import '@fontsource/dm-serif-display/400.css';
+	import '#lib/design/tokens.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -10,4 +16,6 @@
 	<title>Jungschar-Hub</title>
 </svelte:head>
 
-{@render children()}
+<AppRahmen>
+	{@render children()}
+</AppRahmen>

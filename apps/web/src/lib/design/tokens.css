@@ -1,0 +1,114 @@
+/*
+ * Design-Tokens des Jungschar-Hubs.
+ *
+ * Farbreihenfolge (Konzept / Entscheidung 0003):
+ *   1. Jungschar-Petrol (Logo KJSÖ / KJS Linz) als Hauptfarbe
+ *   2. Pfarr-Ocker + Diözesan-Gelb als Zweitfarbe
+ *   3. Gemeindewappen Rot/Grün nur für kleine Details
+ *
+ * Themes: "wald" ist der Standard. Weitere Themes (klar, bento, kirchenjahr,
+ * abenteuer) überschreiben nur diese Variablen unter [data-theme="…"].
+ */
+:root,
+[data-theme='wald'] {
+	/* Jungschar-Petrol */
+	--farbe-petrol-900: #0b4a50;
+	--farbe-petrol-700: #007883; /* Logo KJSÖ – Text/Buttons, 5,2:1 auf Weiß */
+	--farbe-petrol-500: #019aaa; /* Logo KJS Linz – nur Flächen/Icons */
+	--farbe-petrol-100: #d3ecee;
+	--farbe-petrol-50: #e6f4f5;
+
+	/* Pfarre & Diözese */
+	--farbe-ocker: #a17d49; /* Pfarrlogo Hofkirchen a. d. Trattnach */
+	--farbe-ocker-dunkel: #6e5226; /* Text auf Hell, 7,2:1 */
+	--farbe-ocker-hell: #f1e7d2;
+	--farbe-gelb: #fdc638; /* Logo Diözese Linz – nur mit dunkler Schrift */
+
+	/* Gemeindewappen (nur Details) */
+	--farbe-wappen-rot: #b8312f;
+	--farbe-wappen-gruen: #3b7a3f;
+
+	/* Neutral & Status */
+	--farbe-tinte: #15282a;
+	--farbe-text-2: #4e6567;
+	--farbe-linie: #d5e3e2;
+	--farbe-grund: #f3f7f6;
+	--farbe-flaeche: #ffffff;
+	--farbe-warnung: #b42318;
+
+	/* Rollen (Komponenten nutzen nur diese) */
+	--hintergrund: var(--farbe-grund);
+	--flaeche: var(--farbe-flaeche);
+	--text: var(--farbe-tinte);
+	--text-leise: var(--farbe-text-2);
+	--akzent: var(--farbe-petrol-700);
+	--akzent-text: #ffffff;
+	--akzent-hell: var(--farbe-petrol-100);
+	--navigation: var(--farbe-petrol-900);
+	--navigation-text: var(--farbe-petrol-50);
+	--zweit-flaeche: var(--farbe-ocker-hell);
+	--zweit-text: var(--farbe-ocker-dunkel);
+	--zweit-akzent: var(--farbe-ocker);
+	--hinweis: var(--farbe-gelb);
+
+	/* Schrift */
+	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
+	--schrift-text: 'DM Sans', system-ui, sans-serif;
+	--schrift-hand: 'DM Serif Display', Georgia, serif;
+
+	/* Formen: Wald = weiche, organische Ecken */
+	--radius-karte: 26px;
+	--radius-blatt-a: 26px 26px 26px 6px;
+	--radius-blatt-b: 6px 26px 26px 26px;
+	--radius-pille: 999px;
+
+	/* Abstände */
+	--abstand-1: 4px;
+	--abstand-2: 8px;
+	--abstand-3: 12px;
+	--abstand-4: 16px;
+	--abstand-5: 22px;
+	--abstand-6: 32px;
+
+	color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background: var(--hintergrund);
+	color: var(--text);
+	font-family: var(--schrift-text);
+	font-size: 16px;
+	line-height: 1.45;
+}
+
+a {
+	color: var(--akzent);
+}
+
+:focus-visible {
+	outline: 3px solid var(--farbe-petrol-500);
+	outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
