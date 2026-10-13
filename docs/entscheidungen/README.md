@@ -12,7 +12,7 @@ Stand: Konzept v2, Kap. 14. Jede Entscheidung hat ein Issue mit dem Label `entsc
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | #4 |
 | E3 | Nutzt die Pfarre die Mini-App der KJSÖ bereits? | Mini-Verantwortliche | #5 |
 | E4 | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent | #6 |
-| E5 | Hosting-Anbieter und Tech-Stack | Betreiber + Pfarre | #7 |
+| E5 | ~~Hosting-Anbieter und Tech-Stack~~ → [0001](0001-hosting.md) | Betreiber + Pfarre | #7 |
 | E6 | Wer ist Pfarr-Admin, wer Datenschutzzuständige*r? | Pfarre | #8 |
 | E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent | #9 |
 | E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ | #10 |
@@ -45,4 +45,6 @@ Welche Optionen gab es, warum diese?
 Was ändert sich (Konzept, Code, Formulare, DSFA)?
 ```
 
-Noch keine Einträge.
+| Nr. | Titel | Status |
+|---|---|---|
+| [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen |
