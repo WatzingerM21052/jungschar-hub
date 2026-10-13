@@ -8,7 +8,7 @@ Stand: Konzept v2, Kap. 14. Jede Entscheidung hat ein Issue mit dem Label `entsc
 
 | # | Frage | Wer entscheidet | Issue |
 |---|---|---|---|
-| E1 | Welches Hofkirchen: im Traunkreis oder an der Trattnach? | Projektinitiator | #3 |
+| E1 | ~~Welches Hofkirchen?~~ → Hofkirchen an der Trattnach | Projektinitiator | #3 (geschlossen) |
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | #4 |
 | E3 | Nutzt die Pfarre die Mini-App der KJSÖ bereits? | Mini-Verantwortliche | #5 |
 | E4 | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent | #6 |

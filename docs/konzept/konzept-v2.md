@@ -654,7 +654,7 @@ Wer den Hub privat entwickelt und betreibt, wird **Auftragsverarbeiter** mit eig
 
 ### 12.4 Pfarrstrukturreform
 
-Die Diözese Linz führt Pfarrgemeinden dekanatsweise zu neuen Pfarren zusammen. Laut Diözese hat z. B. im **Dekanat Enns-Lorch**, zu dem Hofkirchen im Traunkreis gehört, im November 2025 ein zweijähriger Umstellungsprozess begonnen. ⚠️ Annahme: „Hofkirchen/Tr.“ ist Hofkirchen im **Traunkreis**. Ist **Hofkirchen an der Trattnach** gemeint, gilt dasselbe Prinzip, aber mit anderem Dekanat und Zeitplan.
+Die Diözese Linz führt Pfarrgemeinden dekanatsweise zu neuen Pfarren zusammen, jeweils in einem etwa zweijährigen Prozess. **Geklärt (E1):** Gemeint ist **Hofkirchen an der Trattnach** (Bezirk Grieskirchen, Website: pfarre-hofkirchen.at). ⚖️ Zu welchem Dekanat bzw. welcher neuen Pfarre Hofkirchen gehört und wann die Umstellung kommt, ist noch mit der Pfarre zu klären.
 
 **Konsequenzen:**
 
@@ -708,7 +708,7 @@ Gebaut wird **ab sofort mit Fantasiedaten**. Die Phasen 1–4 beschreiben die Re
 
 | # | Frage | Wer entscheidet | Auswirkung |
 |---|---|---|---|
-| E1 | Welches Hofkirchen: im **Traunkreis** oder an der **Trattnach**? | Projektinitiator | Dekanat, Zeitplan der Strukturreform, Ansprechpersonen |
+| E1 | ~~Welches Hofkirchen?~~ **Geklärt:** Hofkirchen an der Trattnach | Projektinitiator | Offen bleibt der Zeitplan der Strukturreform (mit der Pfarre klären) |
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | Ohne sie kein Echtbetrieb |
 | E3 | Nutzt die Pfarre die **Mini-App** der KJSÖ bereits? | Mini-Verantwortliche | Umstieg auf den eigenen Dienstplan abstimmen |
 | E4 | Einwilligung (Art. 9 Abs. 2 lit. a) oder Art. 9 Abs. 2 lit. d für die Gruppenzugehörigkeit? | Datenschutzreferent | Formulare, Onboarding-Ablauf |
@@ -797,7 +797,9 @@ Gebaut wird **ab sofort mit Fantasiedaten**. Die Phasen 1–4 beschreiben die Re
 - Datenschutzinformationen der Diözese Linz: https://www.dioezese-linz.at/datenschutz
 - Kirchliche Datenschutzverordnung – Rechtsgrundlagen (Österr. Bischofskonferenz): https://www.bischofskonferenz.at/datenschutz/rechtsgrundlagen
 - Rahmenordnung „Die Wahrheit wird euch frei machen“ (2021): https://www.ombudsstellen.at/dl/OuKqJKJKLMLkMJqx4KJK/Rahmenordnung_Die_Wahrheit_wird_euch_freimachen_2021_pdf
-- Pfarrstrukturreform, Auftakt Dekanat Enns-Lorch (Nov. 2025): https://www.dioezese-linz.at/dl/KNqsJKJLoOMNKJqx4kJK/2025_11_09_Pfarrstrukturreform_Auftaktveranstaltung_Enns-Lorch_-_PA_pdf
+- Pfarrstrukturreform der Diözese Linz (Beispiel Dekanat Enns-Lorch, Nov. 2025): https://www.dioezese-linz.at/dl/KNqsJKJLoOMNKJqx4kJK/2025_11_09_Pfarrstrukturreform_Auftaktveranstaltung_Enns-Lorch_-_PA_pdf
+- Pfarre Hofkirchen an der Trattnach (Website mit Pfarrlogo): http://www.pfarre-hofkirchen.at/
+- Logo Kath. Jungschar Diözese Linz (Farbe #019AAA): https://www.dioezese-linz.at/kjs · Gemeindewappen Hofkirchen a. d. Trattnach (Rot/Grün/Silber/Gold): https://www.heraldry-wiki.com/wiki/Hofkirchen_an_der_Trattnach
 
 **Staatliches und EU-Recht**
 - DSGVO (VO (EU) 2016/679): https://eur-lex.europa.eu/eli/reg/2016/679/oj
