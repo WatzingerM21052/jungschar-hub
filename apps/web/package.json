@@ -42,5 +42,9 @@
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@fontsource/dm-sans": "^5.3.0",
+		"@fontsource/dm-serif-display": "^5.3.0"
 	}
 }
