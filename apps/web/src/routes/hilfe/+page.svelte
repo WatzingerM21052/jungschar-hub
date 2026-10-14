@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AnrufKnopf from '#lib/components/AnrufKnopf.svelte';
+	import Notrufnummer from '#lib/components/Notrufnummer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 
 	// Kontakte laut KJS Linz, „Kinderschutz: Im Anlassfall – was tun?“ (Stand Oktober 2026).
@@ -57,23 +57,21 @@
 		Auch nicht Erwachsene, die du kennst. Es ist nie deine Schuld. Erzähl es einer Person, der du
 		vertraust, oder ruf an.
 	</p>
-	<AnrufKnopf
+	<Notrufnummer
 		gross
 		nummer="147"
-		name="Rat auf Draht anrufen"
+		name="Rat auf Draht"
 		text="anonym · kostenlos · rund um die Uhr"
 	/>
 </section>
 
 <section aria-labelledby="notrufe">
 	<h2 id="notrufe">Notrufe</h2>
-	<p class="einleitung">
-		Tippe auf eine Nummer, dann fragen wir noch einmal nach, bevor dein Handy wählt.
-	</p>
+	<p class="einleitung">Alle Nummern sind kostenlos. Tippe sie selbst ins Telefon ein.</p>
 	<ul class="notrufe">
 		{#each notrufe as n (n.nummer)}
 			<li>
-				<AnrufKnopf nummer={n.nummer} name={n.name} text={n.text} />
+				<Notrufnummer nummer={n.nummer} name={n.name} text={n.text} />
 			</li>
 		{/each}
 	</ul>
