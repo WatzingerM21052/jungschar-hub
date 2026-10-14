@@ -23,6 +23,17 @@ async function alsLeitung(page: Page, handy: boolean) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
 }
 
+/** Auf „Mehr“ zur Leitung wechseln und dann in der App weiter (Neuladen setzt die Rolle zurück). */
+async function ueberMehrAlsLeitung(page: Page, ziel: string) {
+	await page.goto('/mehr');
+	await page.getByRole('main').getByRole('radio', { name: 'Leitung' }).check();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: new RegExp(ziel) })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
+}
+
 test('Leitung: Rollenwechsel öffnet den Bereich mit Kennzahlen und Aufgaben', async ({
 	page
 }, info) => {
@@ -82,4 +93,33 @@ test('Leitung: zurück auf „Familie“ verlässt den Bereich', async ({ page }
 		await expect(page).toHaveURL(/\/$/);
 		await expect(schalter.getByRole('link', { name: 'Dienstplan' })).toHaveCount(0);
 	}
+});
+
+test('Galerie: Leitung stellt die Sichtbarkeit pro Album ein', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Galerie');
+	await page.getByRole('button', { name: 'Sichtbarkeit von Lager 2026 ändern' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('radio', { name: /Öffentlich/ }).check();
+	await expect(dialog.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
+	// Abbrechen ändert nichts.
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
+	await expect(lager).toContainText('Familien, die dabei waren');
+
+	await page.getByRole('button', { name: 'Sichtbarkeit von Lager 2026 ändern' }).click();
+	await dialog.getByRole('radio', { name: /Alle Familien der Pfarre/ }).check();
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(lager).toContainText('Sichtbar für: Familien der Pfarre');
+});
+
+test('Fundbüro: Familien sehen kein Austragen, die Leitung trägt Abgeholtes aus', async ({
+	page
+}) => {
+	await page.goto('/fundbuero');
+	await expect(page.getByText('nach 8 Wochen')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Abgeholt, austragen' })).toHaveCount(0);
+	await ueberMehrAlsLeitung(page, 'Fundbüro');
+	await page.getByRole('button', { name: 'Abgeholt, austragen' }).first().click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, austragen' }).click();
+	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
 });

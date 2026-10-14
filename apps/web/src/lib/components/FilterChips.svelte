@@ -4,18 +4,37 @@
 		wert = $bindable(),
 		bezeichnung
 	}: { optionen: { id: T; label: string }[]; wert: T; bezeichnung: string } = $props();
+
+	// Eigener Gruppenname, damit gleich benannte Filter sich nicht gegenseitig abwählen.
+	const uid = $props.id();
+	const name = `filter-${uid}`;
 </script>
 
-<div class="chips" role="radiogroup" aria-label={bezeichnung}>
-	{#each optionen as option (option.id)}
-		<label class:aktiv={wert === option.id}>
-			<input type="radio" name={bezeichnung} value={option.id} bind:group={wert} />
-			{option.label}
-		</label>
-	{/each}
+<!-- Sichtbare Überschrift, damit klar ist, wonach gefiltert wird. -->
+<div class="filter">
+	<span class="titel" id="{name}-titel">{bezeichnung}</span>
+	<div class="chips" role="radiogroup" aria-labelledby="{name}-titel">
+		{#each optionen as option (option.id)}
+			<label class:aktiv={wert === option.id}>
+				<input type="radio" {name} value={option.id} bind:group={wert} />
+				{option.label}
+			</label>
+		{/each}
+	</div>
 </div>
 
 <style>
+	.filter {
+		min-width: 0;
+		max-width: 100%;
+	}
+	.titel {
+		display: block;
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--text-leise);
+		padding: 0 2px 4px;
+	}
 	.chips {
 		display: flex;
 		flex-wrap: nowrap;

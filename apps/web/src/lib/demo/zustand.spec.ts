@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	albumSichtbarkeit,
 	demo,
 	demoZuruecksetzen,
 	dienstEinteilen,
+	fundAustragen,
 	tauschBestaetigen,
 	uebernahmeAblehnen
 } from './zustand.svelte';
@@ -41,6 +43,23 @@ describe('Demo-Zustand: Leitung', () => {
 	it('teilt niemanden doppelt im selben Gottesdienst ein', () => {
 		dienstEinteilen('g-1018', 4, 'Mia');
 		expect(dienst('g-1018', 4).mini).toBeNull();
+	});
+
+	it('trägt abgeholte Fundstücke aus, auch wenn sie gemeldet waren', () => {
+		demo.fundGemeldet.push('fs-1');
+		fundAustragen('fs-1');
+		expect(demo.fundstuecke.some((f) => f.id === 'fs-1')).toBe(false);
+		expect(demo.fundGemeldet).toEqual([]);
+		expect(demo.fundstuecke).toHaveLength(4);
+	});
+
+	it('ändert die Sichtbarkeit nur beim gewählten Album', () => {
+		albumSichtbarkeit('start', 'oeffentlich');
+		expect(demo.alben.map((a) => a.sichtbarkeit)).toEqual([
+			'pfarre',
+			'oeffentlich',
+			'teilnehmende'
+		]);
 	});
 
 	it('setzt alles zurück', () => {

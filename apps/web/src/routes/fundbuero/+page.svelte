@@ -2,12 +2,18 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import { fundstuecke, loeschDatum, type Fundstueck } from '#lib/demo/fundbuero.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import Leer from '#lib/components/Leer.svelte';
+	import type { Fundstueck } from '#lib/demo/fundbuero.ts';
+	import { demo, fundAustragen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	let auswahl = $state<Fundstueck | null>(null);
 	let frageOffen = $state(false);
+
+	// Leitung: abgeholte Fundstücke austragen (mit Bestätigung).
+	let austragen = $state<Fundstueck | null>(null);
+	let austragenOffen = $state(false);
+	const leitung = $derived(demo.rolle === 'leitung');
 
 	function melde() {
 		if (!auswahl) return;
@@ -25,12 +31,18 @@
 />
 
 <InfoBox
-	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Jedes Fundstück
-	wird nach 8 Wochen automatisch gelöscht.</InfoBox
+	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Fundstücke
+	bleiben hier, bis sie abgeholt sind.</InfoBox
 >
 
+{#if demo.fundstuecke.length === 0}
+	<div class="abstand">
+		<Leer titel="Das Fundbüro ist leer" text="Alles ist wieder bei seinen Besitzer*innen." />
+	</div>
+{/if}
+
 <ul class="raster">
-	{#each fundstuecke as f (f.id)}
+	{#each demo.fundstuecke as f (f.id)}
 		<li class="karte">
 			<div class="bild" style="--farbe: {f.farbe}" aria-hidden="true">
 				<span>{f.was.slice(0, 1)}</span>
@@ -39,9 +51,20 @@
 				<h2>{f.was}</h2>
 				<p>{f.beschreibung}</p>
 				<p class="leise">{f.wo} · gefunden am {datum.format(new Date(f.gefunden + 'T12:00'))}</p>
-				<p class="leise">wird am {datum.format(loeschDatum(f.gefunden))} gelöscht</p>
 			</div>
-			{#if demo.fundGemeldet.includes(f.id)}
+			{#if leitung}
+				{#if demo.fundGemeldet.includes(f.id)}
+					<p class="status">Eine Familie hat sich gemeldet. Bitte die Übergabe vereinbaren.</p>
+				{/if}
+				<button
+					type="button"
+					class="austragen"
+					onclick={() => {
+						austragen = f;
+						austragenOffen = true;
+					}}>Abgeholt, austragen</button
+				>
+			{:else if demo.fundGemeldet.includes(f.id)}
 				<p class="status">
 					Danke! Die Leitung meldet sich wegen der Übergabe.
 					<button
@@ -75,7 +98,37 @@
 		Nachricht und vereinbart mit euch die Übergabe.{/if}
 </Bestaetigung>
 
+{#if austragen}
+	<Bestaetigung
+		bind:offen={austragenOffen}
+		titel="Fundstück austragen?"
+		bestaetigenText="Ja, austragen"
+		onbestaetigen={() => {
+			if (!austragen) return;
+			fundAustragen(austragen.id);
+			melden(`${austragen.was} ist ausgetragen.`);
+		}}
+	>
+		<strong>{austragen.was}</strong> wurde abgeholt und verschwindet aus dem Fundbüro. Das Foto wird dabei
+		gelöscht.
+	</Bestaetigung>
+{/if}
+
 <style>
+	.abstand {
+		margin-top: 16px;
+	}
+	.austragen {
+		min-height: 44px;
+		padding: 0 16px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
 	.raster {
 		list-style: none;
 		margin: 16px 0 0;
