@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { gruppenNamen, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { gruppenMarke, type KalenderTermin } from '#lib/demo/termine.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
 
 	// nurGruppe: in der Leitungsansicht die Gruppe statt der Kinder der Familie zeigen.
@@ -25,7 +25,9 @@
 		</span>
 		<span class="ort">{ortZeile}</span>
 	</span>
-	<span class="marke">{(!nurGruppe && termin.fuer) || gruppenNamen[termin.gruppe]}</span>
+	<span class="marke"
+		>{!nurGruppe && termin.fuer ? `für ${termin.fuer}` : gruppenMarke[termin.gruppe]}</span
+	>
 </li>
 
 <style>

@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 14. Oktober 2026 · nach PR #36 · `main` = live
+**Stand:** 14. Oktober 2026 · nach PR #43 und der Fundbüro-/Galerie-Runde · `main` = live
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -27,8 +27,9 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 | Minis | `/minis` | Meine Dienste, Dienstplan, Tauschbörse (Anfragen an die Gruppe, Übernahme mit Bestätigung), Glossar „Was ist was?“ |
 | Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur mit Rückfrage vor dem Wählen**, Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
-| Fundbüro | `/fundbuero` | Nur Gegenstände, Löschdatum nach 8 Wochen, „Das gehört uns!“ mit Bestätigung |
-| Galerie | `/galerie` | Bewusst ohne Fotos, Erklärung zum Fotoschutz |
+| Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
+| Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
+| Leitungsbereich | `/leitung`, `/leitung/minis` | Übersicht mit Kennzahlen und Aufgaben, Dienstplan bearbeiten, Tausch bestätigen oder ablehnen (Teil 1 von #37) |
 | Mehr | `/mehr` | Übersicht der Werkzeuge |
 | Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
 
@@ -38,7 +39,18 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - PC ab 960 px: Seitenleiste mit der Gruppe „Werkzeuge“, unten Hilfe & Kinderschutz und Einstellungen.
   - **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das.
 - **Verbindliche Aktionen** laufen immer über den Bestätigungsdialog (`Bestaetigung.svelte`). Danach erscheint eine kurze Rückmeldung (`melden()` aus `lib/meldung.svelte.ts`).
-- **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`: Zusagen, Dienstplan, Tausch und Fundbüro. Er bleibt beim Seitenwechsel erhalten, beim Neuladen wird er zurückgesetzt.
+- **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`:
+  - Inhalt: Rolle, Zusagen, Dienstplan, Tausch, Termine, Fundbüro und Alben.
+  - Er bleibt beim Seitenwechsel erhalten, beim Neuladen wird er zurückgesetzt.
+  - `demoZuruecksetzen()` für Unit-Tests.
+- **Rollenwechsel (Testversion):**
+  - „Ansicht: Familie / Leitung“ in der Seitenleiste und unter „Mehr“.
+  - Ein Direktaufruf von `/leitung/*` setzt die Rolle auf Leitung.
+  - In E2E-Tests deshalb über „Mehr“ wechseln und in der App weiterklicken, nicht mit `goto` neu laden.
+- **Verständlichkeit:**
+  - Marken an Terminen sagen „Gruppe Füchse“ bzw. „für Lena“.
+  - Filter haben eine sichtbare Überschrift.
+  - Die Monatsansicht hat eine Farblegende.
 - **Logo, Favicon und App-Icon** sind das Jungschar-Bildzeichen, ausgeschnitten aus dem Logo auf jungschar.at. ⚠️ Die Zustimmung der KJS ist offen (E8, #10).
 - **Barrierefreiheit:**
   - „Zum Inhalt springen“, `aria-current` in der Navigation.
@@ -89,7 +101,7 @@ npm run lint -w @jungschar-hub/web       # Prettier + ESLint
 npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 ```
 
-**Teststand:** 24 Unit-Tests, 2 API-Tests, 46 E2E-Tests, alle grün.
+**Teststand:** 39 Unit-Tests, 2 API-Tests, 58 E2E-Tests, alle grün.
 
 ---
 
@@ -118,7 +130,17 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 ## 5. Nächste Schritte
 
-### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **als Nächstes**
+### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **in Arbeit**
+
+**Erledigt (PR #43):**
+- Punkt 1 (Rollenwechsel)
+- Punkt 2 (Navigation)
+- Punkt 3 (Übersicht)
+- Punkt 6 (Dienstplan und Tausch)
+
+**Offen als Nächstes:**
+- Punkte 4, 5, 7, 8, 9: Gruppen, Termine planen, Anmeldungen, Abzeichen, Info an die Gruppe.
+- Neue Seiten jeweils in `leitungNavigation` eintragen. Sie dürfen erst dort stehen, wenn die Seite existiert, sonst bricht das Prerendering.
 
 Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übersichtlich. Der Umbau soll so laufen:
 
@@ -177,6 +199,7 @@ Gespräch mit der Pfarrleitung (#14), Datenschutzreferat der Diözese (#15), KJS
 | E9 | Interesse der KJS OÖ (DiLK) | #11 |
 | E10 | Haftpflicht für den ehrenamtlichen Betrieb | #12 |
 | E11 | Foto-Einwilligung 14–17 | #13 |
+| – | Datenschutz-Einstellungen der Eltern ↔ Galerie-Stufen, **nur gemeinsam mit dem Projektinitiator** | #44 |
 
 E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 
@@ -191,3 +214,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Notrufe** nie direkt wählen, immer mit Rückfrage. Verbindliche Aktionen immer mit Bestätigungsdialog.
 - Die **Wahl- und Geschäftsordnung** der KJS Linz dient nur als Verweis und als Wissensquelle für die KI, das Konzept baut kein DiLK-Werkzeug.
 - **Diözese erst vor der öffentlichen Nutzung kontaktieren.** Bis dahin wird mit Fantasiedaten gebaut.
+- **Immer höchste Sicherheitsstandards, Best Practices und moderne Technik.** Im Zweifel die sicherere Variante wählen.
+- **Alles verständlich und intuitiv:** Es muss klar erkennbar sein, was z. B. ein Gruppenname ist.
+- **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich.
+- **Datenschutz-Einstellungen der Eltern** werden später gemeinsam überarbeitet (#44).

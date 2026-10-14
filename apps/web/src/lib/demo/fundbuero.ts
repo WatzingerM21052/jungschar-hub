@@ -1,4 +1,7 @@
-/** Fantasie-Fundstücke. Im Echtbetrieb nur Fotos von Gegenständen, Löschung nach 8 Wochen. */
+/**
+ * Fantasie-Fundstücke. Im Echtbetrieb nur Fotos von Gegenständen (keine Personen,
+ * keine Namensschilder). Sie bleiben, bis die Leitung sie als abgeholt austrägt.
+ */
 export type Fundstueck = {
 	id: string;
 	was: string;
@@ -50,10 +53,3 @@ export const fundstuecke: Fundstueck[] = [
 		farbe: '#b8312f'
 	}
 ];
-
-/** Löschdatum: 8 Wochen nach dem Fund (Konzept Kap. 8.7). */
-export function loeschDatum(gefunden: string): Date {
-	const d = new Date(gefunden + 'T12:00');
-	d.setDate(d.getDate() + 56);
-	return d;
-}

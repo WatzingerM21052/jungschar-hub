@@ -5,7 +5,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { demoStichtag, type Gruppe } from '#lib/demo/termine.ts';
+	import { demoStichtag, gruppenMarke, type Gruppe } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { abTag, monatsRaster, nachTag, tagSchluessel } from '#lib/kalender.ts';
 
@@ -79,11 +79,11 @@
 		bind:wert={ansicht}
 	/>
 	<FilterChips
-		bezeichnung="Gruppe"
+		bezeichnung="Termine von"
 		optionen={[
 			{ id: 'alle', label: 'Alle' },
-			{ id: 'fuechse', label: 'Füchse' },
-			{ id: 'wichtel', label: 'Wichtel' },
+			{ id: 'fuechse', label: 'Gruppe Füchse' },
+			{ id: 'wichtel', label: 'Gruppe Wichtel' },
 			{ id: 'minis', label: 'Minis' },
 			{ id: 'aktion', label: 'Aktionen' },
 			{ id: 'pfarre', label: 'Pfarre' }
@@ -155,6 +155,11 @@
 				</div>
 			{/each}
 		</div>
+		<ul class="legende" aria-label="Farben im Kalender">
+			{#each Object.entries(gruppenMarke) as [id, name] (id)}
+				<li><i class="punkt gruppe-{id}" aria-hidden="true"></i>{name}</li>
+			{/each}
+		</ul>
 	</section>
 
 	<div class="tagesliste" aria-live="polite">
@@ -192,10 +197,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
-		align-items: center;
+		align-items: flex-end;
 		padding-bottom: 18px;
 	}
-	.werkzeuge :global(.chips) {
+	.werkzeuge :global(.filter) {
 		flex: 1 1 260px;
 		min-width: 0;
 	}
@@ -326,6 +331,25 @@
 	}
 	.punkt.gruppe-aktion {
 		background: #c79400;
+	}
+	.legende {
+		list-style: none;
+		margin: 12px 0 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 14px;
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.legende li {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.legende .punkt {
+		width: 10px;
+		height: 10px;
 	}
 	.tagesliste {
 		padding-top: 18px;

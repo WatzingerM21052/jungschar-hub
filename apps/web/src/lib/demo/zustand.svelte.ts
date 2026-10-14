@@ -8,6 +8,8 @@ import {
 	type Dienstrolle,
 	type Tauschanfrage
 } from './minis';
+import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
+import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { termine as starttermine, type KalenderTermin } from './termine';
 
 export type Tausch = Tauschanfrage;
@@ -23,7 +25,9 @@ function startzustand() {
 		dienstplan: structuredClone(startplan),
 		tausch: structuredClone(starttausch) as Tausch[],
 		termine: structuredClone(starttermine) as KalenderTermin[],
-		fundGemeldet: [] as string[]
+		fundstuecke: structuredClone(startfunde) as Fundstueck[],
+		fundGemeldet: [] as string[],
+		alben: structuredClone(startalben) as Album[]
 	};
 }
 
@@ -86,4 +90,16 @@ export function dienstEinteilen(gottesdienstId: string, index: number, mini: str
 	if (!gd || !dienst) return;
 	if (mini && gd.dienste.some((d, i) => i !== index && d.mini === mini)) return;
 	dienst.mini = mini;
+}
+
+/** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
+export function fundAustragen(id: string): void {
+	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
+	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+}
+
+/** Leitung: festlegen, wer ein Album sehen darf. */
+export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): void {
+	const album = demo.alben.find((a) => a.id === id);
+	if (album) album.sichtbarkeit = sichtbarkeit;
 }

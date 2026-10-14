@@ -21,6 +21,15 @@ export const gruppenNamen: Record<Gruppe, string> = {
 	aktion: 'Aktionen'
 };
 
+/** Eindeutige Beschriftung für Marken an Terminen: Was ist eine Gruppe, was nicht? */
+export const gruppenMarke: Record<Gruppe, string> = {
+	fuechse: 'Gruppe Füchse',
+	wichtel: 'Gruppe Wichtel',
+	minis: 'Minis',
+	pfarre: 'Pfarre',
+	aktion: 'Aktion'
+};
+
 export const termine: KalenderTermin[] = [
 	{
 		id: 'f-1016',

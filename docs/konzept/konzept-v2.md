@@ -212,9 +212,9 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 | V4 | **Veranstaltungsanmeldung** | Kind, Veranstaltung, Erziehungsberechtigte, Notfallkontakt, Abholregelung, Mitfahrgelegenheit | Kinder, Eltern | Art. 6 Abs. 1 lit. b (Teilnahmevertrag, Aufsicht) iVm Art. 9 Abs. 2 lit. d bzw. a | Veranstaltungsleitung | **3 Monate nach Ende** der Veranstaltung. Eine Rumpfliste für Haftungsfragen (wer war dabei) bleibt ⚖️ bis zu 3 Jahre (Verjährung nach § 1489 ABGB). |
 | V5 | **Gesundheits- und Notfalldaten** | Notfallkontakt, Allergien (LMIV-Kategorien), Unverträglichkeiten, Ernährungsform, Medikamente, Hinweise (Schwimmen, Zeckenimpfung, darf allein heimgehen) | Kinder | Notfallkontakt: Art. 6 Abs. 1 lit. b/f. Gesundheitsangaben: **ausdrückliche Einwilligung, Art. 9 Abs. 2 lit. a**. Im akuten Notfall zusätzlich Art. 9 Abs. 2 lit. c (lebenswichtige Interessen). | Gestaffelt (Kap. 8.3) | **Familienprofil:** dauerhaft, solange das Kind dabei ist und die Eltern zustimmen. Einmal im Jahr (Start des Jungscharjahrs) bitten wir die Eltern, die Angaben zu prüfen. Löschung 12 Monate nach Austritt. **Kopie pro Veranstaltung:** 14 Tage nach Ende gelöscht. |
 | V6 | **Lager-Protokoll** (Aufsichtspflicht-Doku) | Medikamentengabe, Elternkontakt, Arztbesuch, Vorfälle | Kinder, Leiter*innen | Art. 6 Abs. 1 lit. c/f (Nachweis der Aufsicht), Art. 9 Abs. 2 lit. f (Rechtsansprüche) ⚖️ | Veranstaltungsleitung, Pfarr-Datenschutz | ⚖️ Frist mit Diözese klären (Vorschlag: 3 Jahre, verschlüsselt, Zugriff nur mit Begründung) |
-| V7 | **Foto-Galerie (intern)** | Fotos, Veranstaltung | Abgebildete Personen | Ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a bei religiösem Kontext, § 78 UrhG) | Teilnehmende Familien der Veranstaltung | **12 Monate** nach Upload |
+| V7 | **Foto-Galerie** | Fotos, Veranstaltung | Abgebildete Personen | Ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a bei religiösem Kontext, § 78 UrhG) | Pro Album von der Leitung gewählt: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich (Kap. 8.8) | **Dauerhaft** (Wunsch der Pfarre, Entscheidung 2026-10-14), solange die Einwilligung besteht. Widerruf blendet das Kind sofort aus. ⚖️ Mit dem Datenschutzreferat abstimmen. |
 | V8 | **Veröffentlichung** (Pfarrblatt, Website, Social Media) | Fotos, Namen | Abgebildete | Eigene, **pro Medium** erteilte Einwilligung | Öffentlich | Außerhalb des Hubs. Der Hub speichert nur die Einwilligung und deren Widerruf. |
-| V9 | **Fundbüro** | Fotos von Gegenständen | – (sofern ohne Personen und Namen) | – | Eltern der Veranstaltung | **8 Wochen** nach Upload |
+| V9 | **Fundbüro** | Fotos von Gegenständen | – (sofern ohne Personen und Namen) | – | Eltern der Veranstaltung | Bis die Leitung das Fundstück als abgeholt austrägt (Entscheidung 2026-10-14) |
 | V10 | **Mini-Dienste und Tausch** | Vorname, Dienst, Tauschanfrage | Minis | Wie V2 | Minis und Mini-Verantwortliche der Pfarre | Dienste 12 Monate nach Termin |
 | V11 | **Abenteuer-Pass** | Abzeichen, Datum | Kinder | Wie V2 | Kind, Eltern, vergebende Leitung | Bei Austritt (Export als PDF für die Familie möglich) |
 | V12 | **Einwilligungsnachweise** | Wer, wann, welcher Text in welcher Version, Widerruf | Alle | Art. 7 Abs. 1 (Nachweispflicht), Art. 6 Abs. 1 lit. c | Pfarr-Datenschutz | 3 Jahre nach Widerruf bzw. Ende der Verarbeitung ⚖️ |
@@ -291,7 +291,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 |---|---|---|---|
 | Unbefugter Zugriff auf Gesundheitsdaten (gehacktes Leiterkonto) | mittel | hoch | Passkeys oder 2FA verpflichtend für Rollen mit Vault-Zugriff, Zeitbegrenzung, Zugriffsprotokoll, Feldverschlüsselung |
 | Verlust des Lager-Handys mit Offline-Daten | mittel | hoch | Verschlüsselter Offline-Speicher, Gerätesperre Pflicht, Fernsperre, automatische Löschung nach der Veranstaltung |
-| Fotos werden aus der Galerie weiterverbreitet | mittel | mittel | Nur mit F2, Verpflichtungshinweis, Wasserzeichen, EXIF entfernen, Ablauf nach 12 Monaten |
+| Fotos werden aus der Galerie weiterverbreitet | mittel | mittel | Nur mit F2, Verpflichtungshinweis, Wasserzeichen, EXIF entfernen, Sichtbarkeit pro Album, Widerruf blendet sofort aus |
 | Kind wird über die App von Fremden kontaktiert | niedrig | sehr hoch | Keine Direktnachrichten, keine Profile mit Fotos, keine öffentliche Suche, geschlossene Gruppen |
 | Datenabfluss in ein Drittland (US-Anbieter) | abhängig vom Hoster | hoch | EU-Anbieter, AVV, keine externen CDNs, Fonts oder Tracker |
 | Betreiber fällt aus (Ein-Personen-Projekt) | mittel | mittel | Dokumentation, Exportfunktion, Hinterlegung der Zugänge bei der Pfarre, Exit-Plan (Kap. 12.5) |
@@ -479,14 +479,20 @@ Der Hub hat einen **eigenen Dienstplan mit Tauschbörse**. Daneben steht der Hin
 
 - Leiter*innen fotografieren **nur Gegenstände**. Upload-Hinweis: „Keine Personen, keine Namensschilder sichtbar“. Eine Zuschneide- und Unkenntlichmachungs-Funktion ist eingebaut.
 - Eltern der betreffenden Veranstaltung sehen die Fotos und klicken „Das gehört uns!“. Die Leitung vereinbart die Übergabe.
-- **Automatische Löschung nach 8 Wochen**, Hinweis auf Weitergabe an einen Sozialmarkt o. ä.
+- Fundstücke **bleiben, bis die Leitung sie als abgeholt austrägt**. Dabei wird das Foto gelöscht. Hinweis auf Weitergabe an einen Sozialmarkt o. ä. bei sehr alten Fundstücken. (Entscheidung 2026-10-14, vorher 8 Wochen.)
 
 ### 8.8 Galerie (Phase 2)
 
-- Nur Veranstaltungen, nur Familien der Teilnehmenden. Fotos von Kindern **ohne F1+F2 werden nicht hochgeladen**. Die Upload-Ansicht zeigt eine Liste „ohne Foto-Einwilligung“ der Veranstaltung.
+- **Sichtbarkeit pro Album**, von der Leitung gewählt (Entscheidung 2026-10-14):
+  1. nur Familien und Kinder, die dabei waren (Standard)
+  2. alle Familien der Pfarre
+  3. alle angemeldeten Familien im Hub
+  4. öffentlich, ohne Anmeldung
+  Ein Kind ist nur sichtbar, wenn die Zustimmung seiner Familie zur gewählten Stufe passt, sonst wird es ausgeblendet. Welche Zustimmung zu welcher Stufe gehört, wird mit den Eltern-Einstellungen (F1–F6) gemeinsam überarbeitet.
+- Fotos von Kindern **ohne F1+F2 werden nicht hochgeladen**. Die Upload-Ansicht zeigt eine Liste „ohne Foto-Einwilligung“ der Veranstaltung.
 - **Vier-Augen-Freigabe** vor der Sichtbarkeit.
 - EXIF entfernt, Wasserzeichen, Download als bewusste Aktion mit Weitergabe-Hinweis.
-- **Ablauf nach 12 Monaten.**
+- **Fotos bleiben dauerhaft** (Entscheidung 2026-10-14, vorher 12 Monate). Ein Widerruf blendet das Kind sofort aus.
 - **Fotos im religiösen Kontext** (Messe, Mini-Aufnahme) sind Art.-9-Daten und werden besonders sparsam ausgewählt.
 - **Konzept für Kinder ohne Einwilligung:** Die KJSÖ-Kinderschutzrichtlinie verlangt, vor der Veranstaltung Kinder und Eltern über Fotos zu informieren. Haben einzelne keine Einwilligung gegeben, braucht es ein Konzept. Der Hub unterstützt das mit einer Liste pro Veranstaltung, die nur Fotografierende sehen, und einem farbigen Bändchen oder Sticker-Hinweis für die Praxis vor Ort.
 
