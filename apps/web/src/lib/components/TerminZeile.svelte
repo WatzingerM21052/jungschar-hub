@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { gruppenMarke, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
 
 	// nurGruppe: in der Leitungsansicht die Gruppe statt der Kinder der Familie zeigen.
 	let { termin, nurGruppe = false }: { termin: KalenderTermin; nurGruppe?: boolean } = $props();
 
+	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
 </script>
 
-<li class="zeile gruppe-{termin.gruppe}">
+<li class="zeile gruppe-{termin.gruppe}" class:abgesagt>
 	<span class="zeit">
 		{formatUhrzeit(termin.start)}{#if termin.ende}<span class="bis"
 				>–{formatUhrzeit(termin.ende)}</span
@@ -24,6 +26,7 @@
 			{/if}
 		</span>
 		<span class="ort">{ortZeile}</span>
+		{#if abgesagt}<span class="abgesagt-hinweis">Abgesagt</span>{/if}
 	</span>
 	<span class="marke"
 		>{!nurGruppe && termin.fuer ? `für ${termin.fuer}` : gruppenMarke[termin.gruppe]}</span
@@ -55,6 +58,21 @@
 	}
 	.gruppe-aktion {
 		--gruppenfarbe: var(--farbe-gelb);
+	}
+	.abgesagt .titel,
+	.abgesagt .zeit {
+		text-decoration: line-through;
+		color: var(--text-leise);
+	}
+	.abgesagt-hinweis {
+		align-self: flex-start;
+		margin-top: 4px;
+		font-size: 12px;
+		font-weight: 700;
+		padding: 2px 8px;
+		border-radius: var(--radius-pille);
+		background: #fdecea;
+		color: var(--farbe-warnung);
 	}
 	.zeit {
 		font-weight: 700;

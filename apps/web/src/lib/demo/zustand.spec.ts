@@ -4,10 +4,13 @@ import {
 	albumSichtbarkeit,
 	anwesenheitSpeichern,
 	notfallkarteOeffnen,
+	terminAbsagen,
+	terminAnlegen,
 	demo,
 	demoZuruecksetzen,
 	dienstEinteilen,
 	fundAustragen,
+	infoSenden,
 	tauschBestaetigen,
 	uebernahmeAblehnen
 } from './zustand.svelte';
@@ -82,6 +85,37 @@ describe('Demo-Zustand: Leitung', () => {
 		notfallkarteOeffnen('k-ben');
 		expect(demo.zugriffe).toHaveLength(1);
 		expect(demo.zugriffe[0]).toMatchObject({ kindId: 'k-ben', wer: 'Katrin' });
+	});
+
+	it('legt einen Termin an, der im gemeinsamen Kalender steht', () => {
+		const id = terminAnlegen(
+			{
+				titel: ' Kekse backen ',
+				datum: '2026-12-04',
+				beginn: '16:00',
+				ende: '',
+				ort: 'Pfarrheim',
+				hinweis: ''
+			},
+			'fuechse'
+		);
+		const t = demo.termine.find((x) => x.id === id);
+		expect(t).toMatchObject({ titel: 'Kekse backen', start: '2026-12-04T16:00', fuer: 'Lena' });
+		expect(t?.ende).toBeUndefined();
+		expect(t?.hinweis).toBeUndefined();
+	});
+
+	it('markiert abgesagte Termine, ohne sie zu löschen', () => {
+		terminAbsagen('f-1023');
+		terminAbsagen('f-1023');
+		expect(demo.abgesagt).toEqual(['f-1023']);
+		expect(demo.termine.some((t) => t.id === 'f-1023')).toBe(true);
+	});
+
+	it('schickt Infos nur an eine ganze Gruppe, die neueste zuerst', () => {
+		infoSenden({ betreff: 'Ausflug', nachricht: 'Bitte Jause mitnehmen.' }, 'fuechse', 'Katrin');
+		expect(demo.infos[0]).toMatchObject({ gruppe: 'fuechse', von: 'Katrin', betreff: 'Ausflug' });
+		expect(demo.infos).toHaveLength(2);
 	});
 
 	it('setzt alles zurück', () => {

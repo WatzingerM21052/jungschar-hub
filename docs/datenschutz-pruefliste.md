@@ -44,8 +44,9 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 
 | # | Thema | Was die App macht | Frage an den Referenten |
 |---|---|---|---|
-| K1 | Info an die Gruppe | Nachrichten nur an alle Eltern einer Gruppe, keine 1:1-Nachrichten an Kinder | Kinderschutz-konform (Konzept 7.1)? |
+| K1 | Info an die Gruppe | Nachrichten nur an alle Eltern einer Gruppe, keine 1:1-Nachrichten an Kinder. Alle Leiter*innen der Gruppe sehen jede Info. Hinweis im Formular: keine Gesundheitsdaten, keine Infos über einzelne Kinder. | Kinderschutz-konform (Konzept 7.1)? Speicherfrist für Infos (Vorschlag: Ende des Jungscharjahrs)? |
+| K2 | Termine | Titel, Ort, Zeit, Hinweis. Keine Namen von Kindern. Abgesagte Termine bleiben sichtbar markiert. | Unbedenklich? Kalender-Abo-Links enthalten nur Titel, Zeit und Ort. |
 
 ---
 
-*Ergänzen, sobald weitere Bereiche fertig sind (Termine planen, Anmeldungen und Küchenübersicht, Backend, Login, PWA, Impressum, Datenschutzinformation).*
+*Ergänzen, sobald weitere Bereiche fertig sind (Anmeldungen und Küchenübersicht, Backend, Login, PWA, Impressum, Datenschutzinformation).*

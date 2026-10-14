@@ -1,0 +1,217 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { demo, infoSenden } from '#lib/demo/zustand.svelte.ts';
+	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+
+	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
+	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
+	let gruppeId = $state(meineGruppen[0].id);
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+
+	let eingabe = $state<InfoEingabe>({ betreff: '', nachricht: '' });
+	let gesendet = $state(false);
+	const fehler: Fehler<InfoEingabe> = $derived(gesendet ? pruefeInfo(eingabe) : {});
+	let fragen = $state(false);
+
+	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppeId));
+	const zeit = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		hour: 'numeric',
+		minute: '2-digit'
+	});
+
+	async function absenden(e: SubmitEvent) {
+		e.preventDefault();
+		gesendet = true;
+		if (hatFehler(pruefeInfo(eingabe))) {
+			await tick();
+			document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+			return;
+		}
+		fragen = true;
+	}
+
+	function senden() {
+		infoSenden(eingabe, gruppeId, ichLeitung.name);
+		melden(`Info an alle Eltern der Gruppe ${gruppe.name} geschickt.`);
+		eingabe = { betreff: '', nachricht: '' };
+		gesendet = false;
+	}
+</script>
+
+<svelte:head><title>Info an die Gruppe · Leitung · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf
+	ueber="Leitungsbereich"
+	titel="Info an die Gruppe"
+	untertitel="Eine Nachricht an alle Eltern einer Gruppe."
+/>
+
+<InfoBox titel="Immer an die ganze Gruppe">
+	Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe sehen
+	jede Info. So bleibt Kommunikation offen und nachvollziehbar.
+</InfoBox>
+
+<div class="spalten">
+	<section aria-labelledby="neu-titel">
+		<h2 class="abschnitt" id="neu-titel">Neue Info</h2>
+		<form class="karte" novalidate onsubmit={absenden}>
+			<Feld id="i-gruppe" label="An" pflicht>
+				{#snippet children(a)}
+					<select {...a} bind:value={gruppeId}>
+						{#each meineGruppen as g (g.id)}
+							<option value={g.id}>Alle Eltern der Gruppe {g.name}</option>
+						{/each}
+					</select>
+				{/snippet}
+			</Feld>
+			<p class="empfaenger">
+				{gruppe.kinder.length} Familien · sichtbar für die Leitung {gruppe.leitung.join(' und ')}
+			</p>
+			<Feld id="i-betreff" label="Betreff" pflicht fehler={fehler.betreff}>
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="text"
+						maxlength={grenzen.betreff}
+						autocomplete="off"
+						bind:value={eingabe.betreff}
+					/>
+				{/snippet}
+			</Feld>
+			<Feld
+				id="i-nachricht"
+				label="Nachricht"
+				pflicht
+				fehler={fehler.nachricht}
+				hilfe="{eingabe.nachricht
+					.length} von {grenzen.nachricht} Zeichen. Bitte keine Gesundheitsdaten oder Infos über einzelne Kinder."
+			>
+				{#snippet children(a)}
+					<textarea {...a} maxlength={grenzen.nachricht} bind:value={eingabe.nachricht}></textarea>
+				{/snippet}
+			</Feld>
+			{#if gesendet && hatFehler(fehler)}
+				<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
+			{/if}
+			<button type="submit" class="haupt">Info schicken</button>
+		</form>
+	</section>
+
+	<section aria-labelledby="verlauf-titel">
+		<h2 class="abschnitt" id="verlauf-titel">Bisherige Infos</h2>
+		{#if verlauf.length === 0}
+			<Leer titel="Noch keine Infos" text="Gesendete Infos stehen hier für alle aus der Leitung." />
+		{:else}
+			<ul class="verlauf">
+				{#each verlauf as info (info.id)}
+					<li class="karte info">
+						<span class="meta">{zeit.format(new Date(info.zeit))} · von {info.von}</span>
+						<h3>{info.betreff}</h3>
+						<p>{info.text}</p>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+</div>
+
+<Bestaetigung
+	bind:offen={fragen}
+	titel="Info schicken?"
+	bestaetigenText="Jetzt schicken"
+	onbestaetigen={senden}
+>
+	„{eingabe.betreff.trim()}“ geht an alle {gruppe.kinder.length} Familien der Gruppe {gruppe.name}.
+	Verschickt ist verschickt: Bitte noch einmal kurz durchlesen.
+</Bestaetigung>
+
+<style>
+	.spalten {
+		display: grid;
+		gap: 8px;
+		margin-top: 8px;
+	}
+	.spalten > section {
+		min-width: 0;
+	}
+	@media (min-width: 960px) {
+		.spalten {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			gap: 28px;
+			align-items: start;
+		}
+	}
+	.abschnitt {
+		margin: 18px 0 12px;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+	}
+	.karte {
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	.empfaenger {
+		margin: -8px 0 0;
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.fehler-zusammen {
+		margin: 0;
+		font-weight: 700;
+		color: var(--farbe-warnung);
+	}
+	.haupt {
+		align-self: flex-start;
+		min-height: 46px;
+		padding: 0 22px;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: var(--akzent);
+		color: #ffffff;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.verlauf {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 12px;
+	}
+	.info {
+		gap: 6px;
+	}
+	.meta {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	h3 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 21px;
+	}
+	.info p {
+		margin: 0;
+		line-height: 1.55;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+</style>

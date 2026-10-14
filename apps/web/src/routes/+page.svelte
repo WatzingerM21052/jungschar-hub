@@ -29,6 +29,14 @@
 		{ id: 'frei', titel: 'noch frei', farbe: 'petrol', erhalten: false }
 	]);
 
+	// Neueste Info der Leitung an Lenas Gruppe (Füchse).
+	const neuesteInfo = $derived(demo.infos.find((i) => i.gruppe === 'fuechse'));
+	const infoZeit = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short'
+	});
+
 	// Einstieg in den Leitungsbereich (nur in der Ansicht „Leitung“).
 	const offeneAufgaben = $derived(
 		wartendeTausche(demo.tausch).length +
@@ -66,6 +74,16 @@
 		</span>
 		<span class="pfeil" aria-hidden="true">→</span>
 	</a>
+{/if}
+
+{#if neuesteInfo}
+	<section class="info" aria-labelledby="info-titel">
+		<span class="info-meta"
+			>Info an die Gruppe Füchse · {infoZeit.format(new Date(neuesteInfo.zeit))} · von {neuesteInfo.von}</span
+		>
+		<h2 id="info-titel">{neuesteInfo.betreff}</h2>
+		<p>{neuesteInfo.text}</p>
+	</section>
 {/if}
 
 <div class="raster">
@@ -160,6 +178,33 @@
 	.pfeil {
 		font-size: 20px;
 		color: var(--farbe-gelb);
+	}
+	.info {
+		margin-bottom: 14px;
+		padding: 16px 18px;
+		border-radius: 22px;
+		background: var(--zweit-flaeche);
+		border-left: 6px solid var(--zweit-akzent);
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.info-meta {
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--zweit-text);
+	}
+	.info h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 21px;
+	}
+	.info p {
+		margin: 0;
+		line-height: 1.5;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 	.raster {
 		display: grid;

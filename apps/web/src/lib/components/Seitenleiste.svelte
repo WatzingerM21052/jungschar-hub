@@ -74,6 +74,11 @@
 		border-radius: 28px;
 		padding: 26px 14px;
 		min-height: calc(100vh - 32px);
+		/* Nie höher als das Fenster: sonst wären Hilfe und Einstellungen unten nicht erreichbar. */
+		max-height: calc(100vh - 32px);
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 		position: sticky;
 		top: 16px;
 	}

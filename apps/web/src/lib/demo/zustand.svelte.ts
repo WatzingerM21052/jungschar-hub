@@ -11,7 +11,9 @@ import {
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { ichLeitung, startAbzeichen, startAnwesenheit } from './gruppen';
-import { termine as starttermine, type KalenderTermin } from './termine';
+import { startInfos, type GruppenInfo } from './infos';
+import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
+import type { InfoEingabe, TerminEingabe } from '../eingaben';
 
 export type Tausch = Tauschanfrage;
 
@@ -34,7 +36,10 @@ function startzustand() {
 		/** Kind → erhaltene Abzeichen */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
 		/** Protokoll: wer hat wann welche Notfallkarte geöffnet (Konzept V13). */
-		zugriffe: [] as { kindId: string; wer: string; zeit: number }[]
+		zugriffe: [] as { kindId: string; wer: string; zeit: number }[],
+		infos: structuredClone(startInfos) as GruppenInfo[],
+		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
+		abgesagt: [] as string[]
 	};
 }
 
@@ -137,4 +142,48 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number
 /** Zugriff auf eine Notfallkarte protokollieren. */
 export function notfallkarteOeffnen(kindId: string): void {
 	demo.zugriffe.push({ kindId, wer: ichLeitung.name, zeit: Date.now() });
+}
+
+let laufendeNummer = 0;
+const neueId = (praefix: string) => `${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
+
+/**
+ * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
+ * „fuer“ ist in der Testversion fest die Familie Berger: Lena ist bei den Füchsen.
+ */
+export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
+	const id = neueId('t');
+	demo.termine.push({
+		id,
+		start: `${e.datum}T${e.beginn}`,
+		ende: e.ende ? `${e.datum}T${e.ende}` : undefined,
+		titel: e.titel.trim(),
+		ort: e.ort.trim(),
+		gruppe,
+		fuer: gruppe === 'fuechse' ? 'Lena' : undefined,
+		hinweis: e.hinweis.trim() || undefined
+	});
+	return id;
+}
+
+/** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
+export function terminAbsagen(id: string): void {
+	if (!demo.abgesagt.includes(id)) demo.abgesagt.push(id);
+}
+
+/** Zeitstempel als Text. */
+const jetztIso = () => new Date().toISOString();
+
+/** Info an alle Eltern einer Gruppe schicken. */
+export function infoSenden(e: InfoEingabe, gruppe: GruppenInfo['gruppe'], von: string): string {
+	const id = neueId('i');
+	demo.infos.unshift({
+		id,
+		gruppe,
+		betreff: e.betreff.trim(),
+		text: e.nachricht.trim(),
+		von,
+		zeit: jetztIso()
+	});
+	return id;
 }

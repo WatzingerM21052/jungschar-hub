@@ -29,7 +29,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
 | Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
 | Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
-| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/minis`, `/leitung/abzeichen` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. |
+| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/termine`, `/leitung/minis`, `/leitung/abzeichen`, `/leitung/info` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. Termine planen (geprüftes Formular, erscheint im Kalender) und absagen (bleibt sichtbar, als abgesagt markiert). Info an alle Eltern einer Gruppe, die neueste steht auf der Startseite der Familie. |
 | Mehr | `/mehr` | Übersicht der Werkzeuge |
 | Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
 
@@ -101,7 +101,7 @@ npm run lint -w @jungschar-hub/web       # Prettier + ESLint
 npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 ```
 
-**Teststand:** 43 Unit-Tests, 2 API-Tests, 80 E2E-Tests, alle grün.
+**Teststand:** 54 Unit-Tests, 2 API-Tests, 91 E2E-Tests (plus 1 nur am PC), alle grün.
 
 ---
 
@@ -134,12 +134,15 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 **Erledigt:**
 - PR #43: Punkt 1 (Rollenwechsel), Punkt 2 (Navigation), Punkt 3 (Übersicht), Punkt 6 (Dienstplan und Tausch)
-- Danach: Punkt 4 (Gruppen, Anwesenheit, Notfallkarte) und Punkt 8 (Abzeichen)
+- PR #46: Punkt 4 (Gruppen, Anwesenheit, Notfallkarte) und Punkt 8 (Abzeichen)
+- Danach: Punkt 5 (Termine planen) und Punkt 9 (Info an die Gruppe)
 
 **Offen als Nächstes:**
-- Punkt 5: Termine planen
-- Punkt 9: Info an die Gruppe
 - Punkt 7: Anmeldungen und Küchenübersicht (Allergene liegen schon in `lib/allergene.ts`)
+
+**Bausteine für Formulare:**
+- `Feld.svelte`: Beschriftung, Hilfe und Fehler mit `aria-describedby` und `aria-invalid`.
+- `lib/eingaben.ts`: Prüfregeln. Dieselben Regeln prüft später auch das Backend.
 - Neue Seiten jeweils in `leitungNavigation` eintragen. Sie dürfen erst dort stehen, wenn die Seite existiert, sonst bricht das Prerendering.
 
 Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übersichtlich. Der Umbau soll so laufen:
