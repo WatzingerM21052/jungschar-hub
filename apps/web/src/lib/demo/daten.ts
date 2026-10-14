@@ -13,9 +13,10 @@ export type Termin = {
 
 export type MiniDienst = {
 	id: string;
+	gottesdienstId: string;
 	datum: string;
 	gottesdienst: string;
-	dienst: string;
+	dienst: 'Leuchter' | 'Kreuz' | 'Weihrauchfass' | 'Schiffchen';
 	mini: string;
 	treffpunkt: string;
 };
@@ -49,6 +50,7 @@ export const naechsterTermin: Termin = {
 
 export const miniDienst: MiniDienst = {
 	id: 'm-18',
+	gottesdienstId: 'g-1018',
 	datum: '2026-10-18T09:30:00',
 	gottesdienst: 'Pfarrgottesdienst',
 	dienst: 'Leuchter',

@@ -1,0 +1,133 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	/*
+	 * Bestätigungsdialog für verbindliche Aktionen (Dienst zusagen, Tausch, Anmeldung …).
+	 * Nutzt das native <dialog>: Fokus bleibt im Dialog, Escape bricht ab.
+	 */
+	let {
+		offen = $bindable(false),
+		titel,
+		bestaetigenText = 'Bestätigen',
+		abbrechenText = 'Abbrechen',
+		gefaehrlich = false,
+		onbestaetigen,
+		children
+	}: {
+		offen?: boolean;
+		titel: string;
+		bestaetigenText?: string;
+		abbrechenText?: string;
+		gefaehrlich?: boolean;
+		onbestaetigen: () => void;
+		children?: Snippet;
+	} = $props();
+
+	let dialog = $state<HTMLDialogElement>();
+	const uid = $props.id();
+	const titelId = `dialog-${uid}`;
+
+	$effect(() => {
+		if (!dialog) return;
+		if (offen && !dialog.open) dialog.showModal();
+		if (!offen && dialog.open) dialog.close();
+	});
+
+	function bestaetigen() {
+		offen = false;
+		onbestaetigen();
+	}
+</script>
+
+<dialog
+	bind:this={dialog}
+	aria-labelledby={titelId}
+	onclose={() => (offen = false)}
+	onclick={(e) => {
+		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.
+		if (e.target === dialog) offen = false;
+	}}
+>
+	<div class="inhalt">
+		<h2 id={titelId}>{titel}</h2>
+		{#if children}<div class="text">{@render children()}</div>{/if}
+		<div class="knoepfe">
+			<button type="button" class="abbrechen" onclick={() => (offen = false)}
+				>{abbrechenText}</button
+			>
+			<button type="button" class="bestaetigen" class:gefaehrlich onclick={bestaetigen}
+				>{bestaetigenText}</button
+			>
+		</div>
+	</div>
+</dialog>
+
+<style>
+	dialog {
+		border: none;
+		padding: 0;
+		border-radius: 26px;
+		width: min(440px, calc(100vw - 32px));
+		background: var(--flaeche);
+		color: var(--text);
+		box-shadow: 0 24px 60px rgba(11, 74, 80, 0.25);
+	}
+	dialog::backdrop {
+		background: rgba(11, 40, 42, 0.45);
+		backdrop-filter: blur(2px);
+	}
+	dialog[open] {
+		animation: auf 0.18s ease-out;
+	}
+	@keyframes auf {
+		from {
+			opacity: 0;
+			transform: translateY(8px) scale(0.98);
+		}
+	}
+	.inhalt {
+		padding: 22px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+		line-height: 1.15;
+	}
+	.text {
+		color: var(--text-leise);
+		line-height: 1.55;
+	}
+	.knoepfe {
+		display: flex;
+		gap: 8px;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		padding-top: 6px;
+	}
+	button {
+		min-height: 46px;
+		padding: 0 20px;
+		border-radius: var(--radius-pille);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.abbrechen {
+		border: 1.5px solid var(--farbe-linie);
+		background: var(--flaeche);
+		color: var(--text);
+	}
+	.bestaetigen {
+		border: none;
+		background: var(--akzent);
+		color: #ffffff;
+	}
+	.bestaetigen.gefaehrlich {
+		background: var(--farbe-warnung);
+	}
+</style>

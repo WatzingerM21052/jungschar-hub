@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import KopfleisteHandy from './KopfleisteHandy.svelte';
+	import Meldungen from './Meldungen.svelte';
 	import Seitenleiste from './Seitenleiste.svelte';
 	import UntereNavigation from './UntereNavigation.svelte';
 
@@ -16,6 +17,7 @@
 	</main>
 	<div class="nur-handy"><UntereNavigation /></div>
 </div>
+<Meldungen />
 
 <style>
 	.rahmen {

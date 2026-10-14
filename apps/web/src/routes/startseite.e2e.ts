@@ -9,10 +9,19 @@ test('Startseite zeigt Begrüßung, Testhinweis und alle Karten', async ({ page 
 	await expect(page.getByRole('heading', { name: 'Lenas Abenteuer-Pass' })).toBeVisible();
 });
 
-test('Mini-Dienst lässt sich bestätigen und rückgängig machen', async ({ page }) => {
+test('Mini-Dienst: Zusage nur nach Bestätigung, Abbrechen ändert nichts', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Bin da' }).click();
-	await expect(page.getByRole('status')).toContainText('bestätigt');
+	const dialog = page.getByRole('dialog', { name: 'Dienst zusagen?' });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Bin da' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Bin da' }).click();
+	await dialog.getByRole('button', { name: 'Ja, Jonas ist da' }).click();
+	await expect(page.getByText('Der Dienst ist bestätigt.')).toBeVisible();
+	await expect(page.getByText('Jonas ist für')).toBeVisible();
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('button', { name: 'Tausch anfragen' })).toBeVisible();
 });

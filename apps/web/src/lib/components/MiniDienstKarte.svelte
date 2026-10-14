@@ -1,10 +1,51 @@
 <script lang="ts">
+	import Bestaetigung from './Bestaetigung.svelte';
 	import type { MiniDienst } from '#lib/demo/daten.ts';
+	import {
+		demo,
+		dienstSchluessel,
+		tauschAnfragen,
+		tauschZurueckziehen
+	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
 
 	let { dienst }: { dienst: MiniDienst } = $props();
 
-	let status = $state<'offen' | 'bestaetigt' | 'tausch'>('offen');
+	const schluessel = $derived(dienstSchluessel(dienst.gottesdienstId, dienst.dienst, dienst.mini));
+	const status = $derived(
+		demo.tausch.some(
+			(t) =>
+				t.gottesdienstId === dienst.gottesdienstId &&
+				t.rolle === dienst.dienst &&
+				t.von === dienst.mini
+		)
+			? 'tausch'
+			: demo.zugesagt.includes(schluessel)
+				? 'bestaetigt'
+				: 'offen'
+	);
+
+	let frageZusage = $state(false);
+	let frageTausch = $state(false);
+
+	function zusagen() {
+		demo.zugesagt.push(schluessel);
+		melden(`${dienst.mini} ist für ${formatTag(dienst.datum)} eingetragen.`);
+	}
+	function tausch() {
+		tauschAnfragen(dienst.gottesdienstId, dienst.dienst, dienst.mini);
+		melden('Tauschanfrage an die Minis der Gruppe geschickt.');
+	}
+	function rueckgaengig() {
+		if (status === 'tausch') {
+			tauschZurueckziehen(dienst.gottesdienstId, dienst.dienst, dienst.mini);
+			melden('Tauschanfrage zurückgezogen.');
+		} else {
+			demo.zugesagt = demo.zugesagt.filter((x) => x !== schluessel);
+			melden('Zusage zurückgenommen.');
+		}
+	}
 </script>
 
 <article class="dienst" aria-labelledby="dienst-{dienst.id}">
@@ -16,20 +57,42 @@
 
 	{#if status === 'offen'}
 		<div class="knoepfe">
-			<button type="button" class="zweit" onclick={() => (status = 'tausch')}
+			<button type="button" class="zweit" onclick={() => (frageTausch = true)}
 				>Tausch anfragen</button
 			>
-			<button type="button" class="haupt" onclick={() => (status = 'bestaetigt')}>Bin da</button>
+			<button type="button" class="haupt" onclick={() => (frageZusage = true)}>Bin da</button>
 		</div>
 	{:else}
-		<p class="rueckmeldung" role="status">
+		<p class="rueckmeldung">
 			{status === 'bestaetigt'
 				? 'Danke! Der Dienst ist bestätigt.'
 				: 'Tauschanfrage an die Minis der Gruppe geschickt. Die Mini-Verantwortlichen bestätigen den Tausch.'}
-			<button type="button" class="link" onclick={() => (status = 'offen')}>Rückgängig</button>
+			<button type="button" class="link" onclick={rueckgaengig}>Rückgängig</button>
 		</p>
 	{/if}
 </article>
+
+<Bestaetigung
+	bind:offen={frageZusage}
+	titel="Dienst zusagen?"
+	bestaetigenText="Ja, {dienst.mini} ist da"
+	onbestaetigen={zusagen}
+>
+	{dienst.mini} übernimmt <strong>{dienst.dienst}</strong> am {formatTag(dienst.datum)} um {formatUhrzeit(
+		dienst.datum
+	)} Uhr ({dienst.treffpunkt}).
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={frageTausch}
+	titel="Tausch anfragen?"
+	bestaetigenText="Anfrage schicken"
+	onbestaetigen={tausch}
+>
+	Die Anfrage geht an alle Minis der Gruppe. Bis jemand übernimmt und die Mini-Verantwortlichen den
+	Tausch bestätigen, bleibt
+	{dienst.mini} eingeteilt.
+</Bestaetigung>
 
 <style>
 	.dienst {
