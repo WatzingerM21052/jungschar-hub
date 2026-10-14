@@ -5,7 +5,8 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { demoStichtag, termine, type Gruppe } from '#lib/demo/termine.ts';
+	import { demoStichtag, type Gruppe } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { abTag, monatsRaster, nachTag, tagSchluessel } from '#lib/kalender.ts';
 
 	type Ansicht = 'liste' | 'monat';
@@ -19,7 +20,7 @@
 	let aboHinweis = $state(false);
 
 	const gefiltert = $derived(
-		filter === 'alle' ? termine : termine.filter((t) => t.gruppe === filter)
+		filter === 'alle' ? demo.termine : demo.termine.filter((t) => t.gruppe === filter)
 	);
 	const liste = $derived(nachTag(abTag(gefiltert, heute)));
 	const raster = $derived(monatsRaster(monat.jahr, monat.monat));

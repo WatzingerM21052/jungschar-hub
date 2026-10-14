@@ -2,28 +2,37 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
-import { dienstplan as startplan, tauschboerse as starttausch, type Dienstrolle } from './minis';
+import {
+	dienstplan as startplan,
+	tauschboerse as starttausch,
+	type Dienstrolle,
+	type Tauschanfrage
+} from './minis';
 import { termine as starttermine, type KalenderTermin } from './termine';
 
-export type Tausch = {
-	id: string;
-	gottesdienstId: string;
-	rolle: Dienstrolle;
-	von: string;
-	grund?: string;
-	/** Wer übernehmen möchte (wartet auf Bestätigung der Mini-Verantwortlichen). */
-	uebernimmt?: string;
-	bestaetigt?: boolean;
-};
+export type Tausch = Tauschanfrage;
 
-export const demo = $state({
-	/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
-	zugesagt: [] as string[],
-	dienstplan: structuredClone(startplan),
-	tausch: structuredClone(starttausch) as Tausch[],
-	termine: [...starttermine] as KalenderTermin[],
-	fundGemeldet: [] as string[]
-});
+/** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
+export type Rolle = 'familie' | 'leitung';
+
+function startzustand() {
+	return {
+		rolle: 'familie' as Rolle,
+		/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
+		zugesagt: [] as string[],
+		dienstplan: structuredClone(startplan),
+		tausch: structuredClone(starttausch) as Tausch[],
+		termine: structuredClone(starttermine) as KalenderTermin[],
+		fundGemeldet: [] as string[]
+	};
+}
+
+export const demo = $state(startzustand());
+
+/** Setzt alles auf die Fantasiedaten zurück (für Tests). */
+export function demoZuruecksetzen(): void {
+	Object.assign(demo, startzustand());
+}
 
 export const dienstSchluessel = (gottesdienstId: string, rolle: string, mini: string) =>
 	`${gottesdienstId}:${rolle}:${mini}`;
@@ -56,4 +65,25 @@ export function tauschBestaetigen(id: string): void {
 	const dienst = gd?.dienste.find((d) => d.rolle === t.rolle && d.mini === t.von);
 	if (dienst) dienst.mini = t.uebernimmt;
 	demo.tausch = demo.tausch.filter((x) => x.id !== id);
+}
+
+/**
+ * Mini-Verantwortliche lehnen eine Übernahme ab: Die Anfrage bleibt offen,
+ * andere können sich wieder melden.
+ */
+export function uebernahmeAblehnen(id: string): void {
+	const t = demo.tausch.find((x) => x.id === id);
+	if (t) t.uebernimmt = undefined;
+}
+
+/**
+ * Einen Dienst im Plan neu besetzen (null = frei). Ein Mini kann pro
+ * Gottesdienst nur einen Dienst haben.
+ */
+export function dienstEinteilen(gottesdienstId: string, index: number, mini: string | null): void {
+	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
+	const dienst = gd?.dienste[index];
+	if (!gd || !dienst) return;
+	if (mini && gd.dienste.some((d, i) => i !== index && d.mini === mini)) return;
+	dienst.mini = mini;
 }

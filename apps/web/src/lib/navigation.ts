@@ -7,6 +7,8 @@ export type NavEintrag = {
 	id: string;
 	label: string;
 	pfad: string;
+	/** Nur auf genau diesem Pfad aktiv, nicht auf Unterseiten (z. B. Übersichten). */
+	exakt?: boolean;
 	icon:
 		| 'start'
 		| 'kalender'
@@ -17,7 +19,9 @@ export type NavEintrag = {
 		| 'fundbuero'
 		| 'galerie'
 		| 'hilfe'
-		| 'einstellungen';
+		| 'einstellungen'
+		| 'leitung'
+		| 'dienstplan';
 };
 
 /** Untere Leiste am Handy: genau fünf Punkte. */
@@ -49,6 +53,15 @@ export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
 	}
 ];
 
+/**
+ * Leitungsbereich: eigene Gruppe in der Seitenleiste, nur in der Ansicht „Leitung“.
+ * Am Handy erreichbar über „Mehr“ und die Startseite, dort mit Unter-Tabs.
+ */
+export const leitungNavigation: NavEintrag[] = [
+	{ id: 'leitung', label: 'Übersicht', pfad: '/leitung', icon: 'leitung', exakt: true },
+	{ id: 'leitung-minis', label: 'Dienstplan', pfad: '/leitung/minis', icon: 'dienstplan' }
+];
+
 /** Immer unten in der Seitenleiste bzw. unter „Mehr“. */
 export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
@@ -56,8 +69,9 @@ export const fussNavigation: NavEintrag[] = [
 ];
 
 /** Ist ein Menüpunkt für den aktuellen Pfad aktiv? Start nur exakt, sonst auch Unterseiten. */
-export function istAktiv(eintragPfad: string, aktuellerPfad: string): boolean {
+export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = false): boolean {
 	if (eintragPfad === '/') return aktuellerPfad === '/' || aktuellerPfad === '';
+	if (exakt) return aktuellerPfad === eintragPfad || aktuellerPfad === eintragPfad + '/';
 	return aktuellerPfad === eintragPfad || aktuellerPfad.startsWith(eintragPfad + '/');
 }
 

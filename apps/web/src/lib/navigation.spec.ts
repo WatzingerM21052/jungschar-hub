@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fussNavigation, handyNavigation, istAktiv, ohneBasis, pcNavigation } from './navigation';
+import {
+	fussNavigation,
+	handyNavigation,
+	istAktiv,
+	leitungNavigation,
+	ohneBasis,
+	pcNavigation
+} from './navigation';
 
 describe('Navigation', () => {
 	it('hat am Handy genau fünf feste Punkte', () => {
@@ -16,6 +23,7 @@ describe('Navigation', () => {
 		const alle = [
 			...handyNavigation,
 			...pcNavigation.flatMap((g) => g.eintraege),
+			...leitungNavigation,
 			...fussNavigation
 		];
 		for (const eintrag of alle) {
@@ -35,6 +43,12 @@ describe('Navigation', () => {
 	it('markiert Bereiche auch auf Unterseiten', () => {
 		expect(istAktiv('/aktionen', '/aktionen/lager-2027')).toBe(true);
 		expect(istAktiv('/minis', '/minis-archiv')).toBe(false);
+	});
+
+	it('markiert Übersichten nur exakt', () => {
+		expect(istAktiv('/leitung', '/leitung', true)).toBe(true);
+		expect(istAktiv('/leitung', '/leitung/minis', true)).toBe(false);
+		expect(istAktiv('/leitung/minis', '/leitung/minis')).toBe(true);
 	});
 
 	it('entfernt den Basispfad von GitHub Pages', () => {

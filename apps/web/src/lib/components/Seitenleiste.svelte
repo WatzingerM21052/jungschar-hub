@@ -2,8 +2,16 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import RollenSchalter from './RollenSchalter.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
-	import { fussNavigation, istAktiv, ohneBasis, pcNavigation } from '#lib/navigation.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		fussNavigation,
+		istAktiv,
+		leitungNavigation,
+		ohneBasis,
+		pcNavigation
+	} from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
@@ -31,7 +39,18 @@
 		{/each}
 	{/each}
 
+	{#if demo.rolle === 'leitung'}
+		<span class="gruppe">Leitung</span>
+		{#each leitungNavigation as eintrag (eintrag.id)}
+			{@const aktiv = istAktiv(eintrag.pfad, pfadOhneBasis, eintrag.exakt)}
+			<a href={resolve(eintrag.pfad as '/')} class:aktiv aria-current={aktiv ? 'page' : undefined}>
+				<Icon name={eintrag.icon} groesse={20} />{eintrag.label}
+			</a>
+		{/each}
+	{/if}
+
 	<div class="fuss">
+		<div class="rolle"><RollenSchalter dunkel /></div>
 		{#each fussNavigation as eintrag (eintrag.id)}
 			<a
 				href={resolve(eintrag.pfad as '/')}
@@ -144,6 +163,9 @@
 	}
 	a.hilfe.aktiv {
 		color: var(--navigation);
+	}
+	.rolle {
+		padding: 0 6px 14px;
 	}
 	.fuss {
 		margin-top: auto;
