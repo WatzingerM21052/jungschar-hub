@@ -1,8 +1,49 @@
 # Projektstand & Übergabe
 
-**Stand:** 14. Oktober 2026 · nach PR #43 und der Fundbüro-/Galerie-Runde · `main` = live
+**Stand:** 14. Oktober 2026, abends · nach PR #49 · `main` = live · **Als Nächstes: UX-Überarbeitung umsetzen (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
+
+---
+
+## 0. ⚠️ Hier weitermachen (Übergabe 14. Oktober 2026)
+
+**Nächste Aufgabe: die UX-Überarbeitung umsetzen.** Sie ist mit dem Projektinitiator fertig abgestimmt.
+- **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md). Dort stehen alle Entscheidungen, die 6 Umsetzungspakete (§8) und die Tests (§7).
+- **Ablauf:**
+  1. Aus der Spezifikation mit dem Skill `superpowers:writing-plans` einen Umsetzungsplan schreiben, unter `docs/superpowers/plans/`.
+  2. Die Pakete der Reihe nach umsetzen, jedes als eigener PR. Wie immer: eigener Branch, nur explizite Pfade stagen, Checks abwarten, Squash-Merge.
+- **Danach:** Backend #38 (siehe §5.2).
+
+**Entscheidungen aus dem Gespräch am 14. Oktober 2026 (Kurzfassung der Spezifikation):**
+1. **Leisten bündig am Rand:** am Handy oben und unten, am PC links. Kein weißer Abstand und keine schwebenden Inseln.
+2. **Navigation je Kontoart (Variante A):** Eltern und Jugendliche haben Start · Kalender · Aktionen · Minis · Mehr. Leiter*innen haben Übersicht · Gruppe · Planen · Minis · Mehr. Der Leitungsbereich schrumpft von 7 auf 5 Bereiche (Übersicht, Gruppe, Planen, Minis, Aktionen).
+3. **Konto wechseln (Testversion):** Der Schalter „Du siehst die App als“ hat drei Werte: Elternteil (Familie Berger) / Jugendliche*r (Sophie, 15) / Leiter*in (Katrin). Die Kopfleiste zeigt immer, wer angemeldet ist.
+4. **Kontenmodell sichtbar:**
+   - Elternkonto mit mehreren Kindern. Jedes Kind hat Farbe und Initial, oben gibt es eine Kinder-Leiste mit Filter.
+   - Kinder können in mehreren Gruppen sein (Jonas: Füchse und Minis). Jeder Eintrag zeigt Kind und Gruppe.
+   - Ab 14 gibt es ein eigenes Konto.
+5. **Gleiche Vornamen:** Der Nachnamen-Initial kommt automatisch dazu, wenn ein Vorname in derselben Liste doppelt vorkommt („Anna B.“, „Anna K.“). Den vollen Nachnamen sieht nur die Leitung der eigenen Gruppe im Kind-Detail.
+6. **Seitenaufbau „Als Nächstes + Bitte erledigen“:**
+   - „Bitte erledigen“ enthält nur Pflichten.
+   - Freiwilliges wie das Lager steht getrennt unter „Freiwillig“ bzw. „Gut zu wissen“.
+   - Alles andere steht in den eigenen Bereichen statt auf der Startseite.
+7. **Rückgängig statt Rückfrage:**
+   - Was nur einen selbst oder die App-Daten betrifft, passiert sofort, mit „Rückgängig“ in der Meldung.
+   - Rückfragen gibt es nur, wenn andere betroffen sind: Info, Termin, Tausch bestätigen, Abzeichen, Galerie „öffentlich“.
+8. **Alles später entfernbar:** Abzeichen entfernen, Absage zurücknehmen, eigenen Termin löschen, Info zurückziehen.
+9. **Einheitliche Knöpfe:**
+   - Hauptaktion (gefüllt, höchstens eine pro Bereich), Nebenaktion (mit Rahmen), leise Aktion (unterstrichen), Entfernen (rot).
+   - Ein „⋯“-Menü für seltene Aktionen pro Eintrag.
+   - Gemeinsame Komponenten `Knopf.svelte` und `MehrMenue.svelte`.
+
+**Design-Entwürfe:** Die HTML-Mockups aus dem Gespräch liegen nur lokal unter `.superpowers/brainstorm/` (in `.gitignore`):
+- `navigation.html`
+- `startseite.html`
+- `konten.html`
+- `rueckgaengig.html`
+
+Die Spezifikation ist vollständig auch ohne sie.
 
 ---
 
@@ -130,7 +171,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 ## 5. Nächste Schritte
 
-### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **fertig**
+### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **fertig** (wird mit der UX-Überarbeitung umgebaut, siehe §0)
 
 **Erledigt:**
 - PR #43: Punkt 1 (Rollenwechsel), Punkt 2 (Navigation), Punkt 3 (Übersicht), Punkt 6 (Dienstplan und Tausch)
@@ -175,7 +216,7 @@ Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übe
     - E2E für jeden Ablauf, inklusive „Abbrechen ändert nichts“.
     - Unit-Tests für die Zustandslogik (`tauschBestaetigen` usw.).
 
-### 2. Backend, erste echte API ohne Personenbezug (#38), **als Nächstes**
+### 2. Backend, erste echte API ohne Personenbezug (#38), **nach der UX-Überarbeitung**
 
 - D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
 - Tabellen für Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.
@@ -226,3 +267,9 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Alles verständlich und intuitiv:** Es muss klar erkennbar sein, was z. B. ein Gruppenname ist.
 - **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich.
 - **Datenschutz-Einstellungen der Eltern** werden später gemeinsam überarbeitet (#44).
+- **Bedienung einfacher (14. Oktober 2026):**
+  - weniger Infos auf einmal, Infos dort, wo man sie braucht
+  - klar strukturierte Navigation, Leisten bündig am Rand
+  - alles rückgängig machbar bzw. entfernbar
+  - Details siehe §0 und die Spezifikation.
+- **Kontenmodell klar zeigen:** Eltern mit mehreren Kindern, Kinder in mehreren Gruppen, Jugendlichen-Konten ab 14, Leitungskonten. Bei gleichen Vornamen in Listen den Nachnamen-Initial dazu.
