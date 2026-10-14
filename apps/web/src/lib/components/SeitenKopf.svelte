@@ -1,0 +1,60 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let {
+		titel,
+		untertitel,
+		ueber,
+		aktionen
+	}: { titel: string; untertitel?: string; ueber?: string; aktionen?: Snippet } = $props();
+</script>
+
+<header class="seitenkopf">
+	<div class="text">
+		{#if ueber}<span class="ueber">{ueber}</span>{/if}
+		<h1>{titel}</h1>
+		{#if untertitel}<p>{untertitel}</p>{/if}
+	</div>
+	{#if aktionen}<div class="aktionen">{@render aktionen()}</div>{/if}
+</header>
+
+<style>
+	.seitenkopf {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 20px;
+		justify-content: space-between;
+		align-items: flex-end;
+		padding-bottom: 20px;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+	.ueber {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent);
+	}
+	h1 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: clamp(30px, 4.5vw, 42px);
+		line-height: 1.05;
+	}
+	p {
+		margin: 0;
+		color: var(--text-leise);
+		max-width: 60ch;
+	}
+	.aktionen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+</style>

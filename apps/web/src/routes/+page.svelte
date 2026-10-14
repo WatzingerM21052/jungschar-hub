@@ -6,6 +6,23 @@
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
 	import { abenteuerPass, familie, lager, miniDienst, naechsterTermin } from '#lib/demo/daten.ts';
 	import { formatDatumLang } from '#lib/format.ts';
+	import { resolve } from '$app/paths';
+	import TerminZeile from '#lib/components/TerminZeile.svelte';
+	import { demoStichtag, termine } from '#lib/demo/termine.ts';
+	import { abTag, tagSchluessel } from '#lib/kalender.ts';
+
+	// Die nächsten Termine nach dem hervorgehobenen (Testdaten).
+	const naechste = $derived(
+		abTag(termine, demoStichtag(tagSchluessel(new Date())))
+			.filter((t) => t.id !== 'f-1016')
+			.sort((a, b) => a.start.localeCompare(b.start))
+			.slice(0, 4)
+	);
+	const tag = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short'
+	});
 </script>
 
 <svelte:head><title>Start · Jungschar-Hub</title></svelte:head>
@@ -31,6 +48,21 @@
 		<AbenteuerPass kind={abenteuerPass.kind} abzeichen={abenteuerPass.abzeichen} />
 	</div>
 </div>
+
+<section class="naechste" aria-labelledby="naechste-titel">
+	<div class="naechste-kopf">
+		<h2 id="naechste-titel">Als Nächstes</h2>
+		<a href={resolve('/kalender')}>Ganzer Kalender →</a>
+	</div>
+	<div class="liste">
+		{#each naechste as termin (termin.id)}
+			<div class="mit-tag">
+				<span class="tag">{tag.format(new Date(termin.start))}</span>
+				<ul><TerminZeile {termin} /></ul>
+			</div>
+		{/each}
+	</div>
+</section>
 
 <style>
 	.blatt {
@@ -79,7 +111,49 @@
 		flex-direction: column;
 		gap: 14px;
 	}
+	.naechste {
+		padding-top: 26px;
+	}
+	.naechste-kopf {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding-bottom: 10px;
+	}
+	.naechste-kopf h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+	}
+	.naechste-kopf a {
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.liste {
+		display: grid;
+		gap: 10px;
+	}
+	.liste ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.mit-tag {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.tag {
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--text-leise);
+		padding-left: 4px;
+	}
 	@media (min-width: 960px) {
+		.liste {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 		.raster {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 20px;

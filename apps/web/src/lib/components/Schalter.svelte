@@ -1,0 +1,78 @@
+<script lang="ts">
+	let {
+		id,
+		label,
+		beschreibung,
+		an = $bindable(false),
+		gesperrt = false
+	}: {
+		id: string;
+		label: string;
+		beschreibung?: string;
+		an?: boolean;
+		gesperrt?: boolean;
+	} = $props();
+</script>
+
+<div class="schalter-zeile">
+	<label for={id} class="text">
+		<strong>{label}</strong>
+		{#if beschreibung}<span>{beschreibung}</span>{/if}
+	</label>
+	<input {id} type="checkbox" role="switch" bind:checked={an} disabled={gesperrt} />
+</div>
+
+<style>
+	.schalter-zeile {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		padding: 14px 0;
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		cursor: pointer;
+	}
+	.text span {
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	input {
+		appearance: none;
+		flex-shrink: 0;
+		width: 52px;
+		height: 30px;
+		border-radius: var(--radius-pille);
+		background: var(--farbe-linie);
+		position: relative;
+		cursor: pointer;
+		transition: background 0.15s ease;
+		margin: 0;
+	}
+	input::after {
+		content: '';
+		position: absolute;
+		top: 3px;
+		left: 3px;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: #ffffff;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+		transition: transform 0.15s ease;
+	}
+	input:checked {
+		background: var(--akzent);
+	}
+	input:checked::after {
+		transform: translateX(22px);
+	}
+	input:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+</style>
