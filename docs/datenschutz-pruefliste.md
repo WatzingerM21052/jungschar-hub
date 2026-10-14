@@ -38,6 +38,7 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 | L2 | Anwesenheit | Pro Gruppenstunde wird abgehakt, wer da war. Grundlage für Abzeichen. | Zweck ausreichend? Speicherfrist (Vorschlag: 12 Monate, wie V2)? |
 | L3 | Abzeichen | Abzeichen für Erlebnisse, kein Ranking und keine Leistung. Die Familie sieht sie im Abenteuer-Pass. | Unbedenklich? |
 | L4 | Mini-Dienstplan und Tausch | Vornamen und Dienste. Ein Tausch gilt erst nach Bestätigung durch die Leitung. | Wie V10 |
+| L6 | **Anmeldelisten und Küchenübersicht** | Die Leitung sieht die Anmeldeliste der Aktion (Vorname, Gruppe). Die Küche sieht Ernährung und Allergene zuerst nur als Zahlen. Namen erst auf Klick, der Zugriff wird protokolliert. Kopie pro Veranstaltung laut Konzept V5: 14 Tage nach Ende löschen. | Datenminimierung ausreichend? Darf die Küche (evtl. Nicht-Leiter*innen) die Namen sehen? |
 | L5 | Rollen | In der Testversion ein Umschalter, im Echtbetrieb Rollen aus dem Login (Passkeys) | Rollen- und Rechtekonzept prüfen (Konzept Kap. 11) |
 
 ## Kommunikation
@@ -49,4 +50,4 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 
 ---
 
-*Ergänzen, sobald weitere Bereiche fertig sind (Anmeldungen und Küchenübersicht, Backend, Login, PWA, Impressum, Datenschutzinformation).*
+*Ergänzen, sobald weitere Bereiche fertig sind (Backend, Login, PWA, Impressum, Datenschutzinformation).*

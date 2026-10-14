@@ -1,0 +1,119 @@
+/**
+ * Erfundene Anmeldungen zu den Aktionen (Testversion). Die Anzahl stimmt mit
+ * „angemeldet“ in aktionen.ts überein (Unit-Test). Allergien und Ernährung
+ * sind erfunden und nur für die Küchenübersicht da.
+ */
+import type { AllergenId } from '../allergene';
+import { aktionen } from './aktionen';
+import { gruppen as jungschargruppen } from './gruppen';
+import { minisDerGruppe } from './minis';
+
+export type Ernaehrung = 'alles' | 'vegetarisch' | 'vegan';
+
+export type Anmeldung = {
+	id: string;
+	vorname: string;
+	gruppe: string;
+	allergene: AllergenId[];
+	ernaehrung: Ernaehrung;
+};
+
+const namen = [
+	'Lena',
+	'Anna',
+	'Ben',
+	'Clara',
+	'David',
+	'Emma',
+	'Felix',
+	'Ida',
+	'Jakob',
+	'Lea',
+	'Max',
+	'Nora',
+	'Jonas',
+	'Mia',
+	'Hanna',
+	'Elias',
+	'Sophie',
+	'Paul',
+	'Leon',
+	'Marie',
+	'Tobias',
+	'Valentina',
+	'Simon',
+	'Laura',
+	'Moritz',
+	'Theresa',
+	'Lukas',
+	'Johanna'
+];
+
+// Feste, erfundene Muster: so sind die Daten bei jedem Laden gleich.
+const allergenMuster: AllergenId[][] = [
+	[],
+	[],
+	['G'],
+	[],
+	['H'],
+	[],
+	['A'],
+	[],
+	[],
+	['E'],
+	['C', 'G'],
+	[]
+];
+const ernaehrungMuster: Ernaehrung[] = [
+	'alles',
+	'alles',
+	'vegetarisch',
+	'alles',
+	'alles',
+	'vegan',
+	'alles'
+];
+
+function liste(
+	aktionId: string,
+	anzahl: number,
+	versatz: number,
+	nurJungschar: boolean
+): Anmeldung[] {
+	return Array.from({ length: anzahl }, (_, i) => {
+		const n = (i + versatz) % namen.length;
+		const vorname = namen[n];
+		// Bekannte Kinder: Gruppe und Allergien wie in den Gruppendaten (Notfallkarte).
+		const bekannt = jungschargruppen
+			.flatMap((g) => g.kinder.map((k) => ({ gruppe: g.name, kind: k })))
+			.find((x) => x.kind.vorname === vorname);
+		return {
+			id: `${aktionId}-${i + 1}`,
+			vorname,
+			gruppe:
+				bekannt?.gruppe ??
+				(!nurJungschar && minisDerGruppe.includes(vorname)
+					? 'Minis'
+					: n % 2
+						? 'Füchse'
+						: 'Wichtel'),
+			allergene: bekannt?.kind.notfall.allergene ?? allergenMuster[n % allergenMuster.length],
+			ernaehrung: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
+		};
+	});
+}
+
+const versatz: Record<string, number> = {
+	herbstausflug: 0,
+	'sternsingen-2027': 0,
+	'lager-2027': 1
+};
+
+/** Aktion → Anmeldungen. Lena ist beim Herbstausflug und beim Sternsingen dabei, beim Lager noch nicht. */
+export const anmeldungen: Record<string, Anmeldung[]> = Object.fromEntries(
+	aktionen.map((a) => [
+		a.id,
+		// Aktionen nur für Füchse und Wichtel: dort gibt es keine Minis-Gruppe.
+		liste(a.id, a.angemeldet, versatz[a.id] ?? 0, a.fuer.includes('Füchse und Wichtel'))
+	])
+);

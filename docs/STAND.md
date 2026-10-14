@@ -29,7 +29,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
 | Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
 | Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
-| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/termine`, `/leitung/minis`, `/leitung/abzeichen`, `/leitung/info` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. Termine planen (geprüftes Formular, erscheint im Kalender) und absagen (bleibt sichtbar, als abgesagt markiert). Info an alle Eltern einer Gruppe, die neueste steht auf der Startseite der Familie. |
+| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/termine`, `/leitung/minis`, `/leitung/aktionen`, `/leitung/abzeichen`, `/leitung/info` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. Termine planen (geprüftes Formular, erscheint im Kalender) und absagen (bleibt sichtbar, als abgesagt markiert). Info an alle Eltern einer Gruppe, die neueste steht auf der Startseite der Familie. Anmeldelisten je Aktion und Küchenübersicht: Ernährung und 14 LMIV-Allergene als Zahlen, Namen erst auf Nachfrage (protokolliert). |
 | Mehr | `/mehr` | Übersicht der Werkzeuge |
 | Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
 
@@ -101,7 +101,7 @@ npm run lint -w @jungschar-hub/web       # Prettier + ESLint
 npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 ```
 
-**Teststand:** 54 Unit-Tests, 2 API-Tests, 91 E2E-Tests (plus 1 nur am PC), alle grün.
+**Teststand:** 59 Unit-Tests, 2 API-Tests, 95 E2E-Tests (plus 1 nur am PC), alle grün.
 
 ---
 
@@ -130,15 +130,19 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 ## 5. Nächste Schritte
 
-### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **in Arbeit**
+### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **fertig**
 
 **Erledigt:**
 - PR #43: Punkt 1 (Rollenwechsel), Punkt 2 (Navigation), Punkt 3 (Übersicht), Punkt 6 (Dienstplan und Tausch)
 - PR #46: Punkt 4 (Gruppen, Anwesenheit, Notfallkarte) und Punkt 8 (Abzeichen)
-- Danach: Punkt 5 (Termine planen) und Punkt 9 (Info an die Gruppe)
+- PR #47: Punkt 5 (Termine planen) und Punkt 9 (Info an die Gruppe)
+- Danach: Punkt 7 (Anmeldungen und Küchenübersicht). Damit ist #37 komplett.
 
-**Offen als Nächstes:**
-- Punkt 7: Anmeldungen und Küchenübersicht (Allergene liegen schon in `lib/allergene.ts`)
+**Mögliche Erweiterungen später:**
+- Warteliste
+- Anmeldung durch Familien (Phase 2)
+- PDF-Export
+- Mehrere eigene Gruppen pro Leiter*in im Test zeigen
 
 **Bausteine für Formulare:**
 - `Feld.svelte`: Beschriftung, Hilfe und Fehler mit `aria-describedby` und `aria-invalid`.
@@ -171,7 +175,7 @@ Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übe
     - E2E für jeden Ablauf, inklusive „Abbrechen ändert nichts“.
     - Unit-Tests für die Zustandslogik (`tauschBestaetigen` usw.).
 
-### 2. Backend, erste echte API ohne Personenbezug (#38)
+### 2. Backend, erste echte API ohne Personenbezug (#38), **als Nächstes**
 
 - D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
 - Tabellen für Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.

@@ -36,7 +36,7 @@ function startzustand() {
 		/** Kind → erhaltene Abzeichen */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
 		/** Protokoll: wer hat wann welche Notfallkarte geöffnet (Konzept V13). */
-		zugriffe: [] as { kindId: string; wer: string; zeit: number }[],
+		zugriffe: [] as { was: string; wer: string; zeit: number }[],
 		infos: structuredClone(startInfos) as GruppenInfo[],
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[]
@@ -139,9 +139,14 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number
 	return neu;
 }
 
+/** Zugriff auf Gesundheitsdaten protokollieren (Konzept V13). */
+export function zugriffProtokollieren(was: string): void {
+	demo.zugriffe.push({ was, wer: ichLeitung.name, zeit: Date.now() });
+}
+
 /** Zugriff auf eine Notfallkarte protokollieren. */
 export function notfallkarteOeffnen(kindId: string): void {
-	demo.zugriffe.push({ kindId, wer: ichLeitung.name, zeit: Date.now() });
+	zugriffProtokollieren(`notfallkarte:${kindId}`);
 }
 
 let laufendeNummer = 0;
