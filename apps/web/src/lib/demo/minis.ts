@@ -10,6 +10,9 @@ export type Gottesdienst = {
 
 export const ich = 'Jonas';
 
+/** Alle Minis der Gruppe (Vornamen, erfunden). */
+export const minisDerGruppe = ['Elias', 'Hanna', 'Jonas', 'Leon', 'Mia', 'Paul', 'Sophie'];
+
 export const dienstplan: Gottesdienst[] = [
 	{
 		id: 'g-1018',
@@ -55,6 +58,8 @@ export type Tauschanfrage = {
 	rolle: Dienstrolle;
 	von: string;
 	grund?: string;
+	/** Wer übernehmen möchte (wartet auf Bestätigung der Mini-Verantwortlichen). */
+	uebernimmt?: string;
 };
 
 export const tauschboerse: Tauschanfrage[] = [
@@ -63,7 +68,8 @@ export const tauschboerse: Tauschanfrage[] = [
 		gottesdienstId: 'g-1025',
 		rolle: 'Weihrauchfass',
 		von: 'Elias',
-		grund: 'Familienfeier'
+		grund: 'Familienfeier',
+		uebernimmt: 'Hanna'
 	},
 	{ id: 'tb-2', gottesdienstId: 'g-1101', rolle: 'Leuchter', von: 'Hanna' }
 ];

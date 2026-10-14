@@ -8,15 +8,22 @@
 	import { formatDatumLang } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
-	import { demoStichtag, termine } from '#lib/demo/termine.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { freieDienste, wartendeTausche } from '#lib/leitung.ts';
 	import { abTag, tagSchluessel } from '#lib/kalender.ts';
 
 	// Die nächsten Termine nach dem hervorgehobenen (Testdaten).
 	const naechste = $derived(
-		abTag(termine, demoStichtag(tagSchluessel(new Date())))
+		abTag(demo.termine, demoStichtag(tagSchluessel(new Date())))
 			.filter((t) => t.id !== 'f-1016')
 			.sort((a, b) => a.start.localeCompare(b.start))
 			.slice(0, 4)
+	);
+	// Einstieg in den Leitungsbereich (nur in der Ansicht „Leitung“).
+	const offeneAufgaben = $derived(
+		wartendeTausche(demo.tausch).length +
+			freieDienste(demo.dienstplan, demoStichtag(tagSchluessel(new Date()))).length
 	);
 	const tag = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
@@ -37,6 +44,20 @@
 	<h1>Hallo, {familie.name}</h1>
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
+
+{#if demo.rolle === 'leitung'}
+	<a class="leitung" href={resolve('/leitung')}>
+		<span class="leitung-text">
+			<strong>Leitungsbereich</strong>
+			<span
+				>{offeneAufgaben === 0
+					? 'Gerade ist nichts offen.'
+					: `${offeneAufgaben} offene Punkte bei Tauschen und Mini-Diensten`}</span
+			>
+		</span>
+		<span class="pfeil" aria-hidden="true">→</span>
+	</a>
+{/if}
 
 <div class="raster">
 	<div class="spalte">
@@ -101,6 +122,35 @@
 		margin: 0;
 		font-size: 13px;
 		color: var(--text-leise);
+	}
+	.leitung {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 14px;
+		padding: 16px 18px;
+		min-height: 64px;
+		border-radius: 22px;
+		background: var(--navigation);
+		color: var(--navigation-text);
+		text-decoration: none;
+	}
+	.leitung-text {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: 14px;
+	}
+	.leitung strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 21px;
+		color: #ffffff;
+	}
+	.pfeil {
+		font-size: 20px;
+		color: var(--farbe-gelb);
 	}
 	.raster {
 		display: grid;
