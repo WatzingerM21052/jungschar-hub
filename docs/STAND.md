@@ -25,7 +25,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 | Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht, Gruppenfilter, Hinweis zum Kalender-Abo |
 | Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelden zeigt nur einen Hinweis. |
 | Minis | `/minis` | Meine Dienste, Dienstplan, Tauschbörse (Anfragen an die Gruppe, Übernahme mit Bestätigung), Glossar „Was ist was?“ |
-| Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur mit Rückfrage vor dem Wählen**, Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
+| Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
 | Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
 | Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
@@ -218,7 +218,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Farben:** zuerst Jungschar-Petrol, dann Pfarre und Diözese (Ocker, Gelb), die Gemeindewappenfarben nur für kleine Details.
 - **Navigation:** übersichtlich, feste Bereiche, kein Menüpunkt pro Event.
 - **Funktionen selbst bauen**, aber immer mit Link zum offiziellen Jungschar-Angebot.
-- **Notrufe** nie direkt wählen, immer mit Rückfrage. Verbindliche Aktionen immer mit Bestätigungsdialog.
+- **Notrufe:** Die App wählt nie selbst, auch nicht nach Rückfrage. Die Nummern stehen nur als Text da, damit Kinder nicht aus Versehen anrufen (Wunsch vom 14. Oktober 2026). Verbindliche Aktionen laufen immer mit Bestätigungsdialog.
 - Die **Wahl- und Geschäftsordnung** der KJS Linz dient nur als Verweis und als Wissensquelle für die KI, das Konzept baut kein DiLK-Werkzeug.
 - **Diözese erst vor der öffentlichen Nutzung kontaktieren.** Bis dahin wird mit Fantasiedaten gebaut.
 - **Datenschutzreferent erst ganz am Ende, dann alles auf einmal.** Bis dahin nicht pro Änderung nachfragen. Offene Fragen kommen in [docs/datenschutz-pruefliste.md](datenschutz-pruefliste.md).
