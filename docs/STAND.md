@@ -29,7 +29,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
 | Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
 | Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
-| Leitungsbereich | `/leitung`, `/leitung/minis` | Übersicht mit Kennzahlen und Aufgaben, Dienstplan bearbeiten, Tausch bestätigen oder ablehnen (Teil 1 von #37) |
+| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/minis`, `/leitung/abzeichen` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. |
 | Mehr | `/mehr` | Übersicht der Werkzeuge |
 | Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
 
@@ -101,7 +101,7 @@ npm run lint -w @jungschar-hub/web       # Prettier + ESLint
 npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 ```
 
-**Teststand:** 39 Unit-Tests, 2 API-Tests, 58 E2E-Tests, alle grün.
+**Teststand:** 43 Unit-Tests, 2 API-Tests, 80 E2E-Tests, alle grün.
 
 ---
 
@@ -132,14 +132,14 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 ### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **in Arbeit**
 
-**Erledigt (PR #43):**
-- Punkt 1 (Rollenwechsel)
-- Punkt 2 (Navigation)
-- Punkt 3 (Übersicht)
-- Punkt 6 (Dienstplan und Tausch)
+**Erledigt:**
+- PR #43: Punkt 1 (Rollenwechsel), Punkt 2 (Navigation), Punkt 3 (Übersicht), Punkt 6 (Dienstplan und Tausch)
+- Danach: Punkt 4 (Gruppen, Anwesenheit, Notfallkarte) und Punkt 8 (Abzeichen)
 
 **Offen als Nächstes:**
-- Punkte 4, 5, 7, 8, 9: Gruppen, Termine planen, Anmeldungen, Abzeichen, Info an die Gruppe.
+- Punkt 5: Termine planen
+- Punkt 9: Info an die Gruppe
+- Punkt 7: Anmeldungen und Küchenübersicht (Allergene liegen schon in `lib/allergene.ts`)
 - Neue Seiten jeweils in `leitungNavigation` eintragen. Sie dürfen erst dort stehen, wenn die Seite existiert, sonst bricht das Prerendering.
 
 Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übersichtlich. Der Umbau soll so laufen:
@@ -214,6 +214,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Notrufe** nie direkt wählen, immer mit Rückfrage. Verbindliche Aktionen immer mit Bestätigungsdialog.
 - Die **Wahl- und Geschäftsordnung** der KJS Linz dient nur als Verweis und als Wissensquelle für die KI, das Konzept baut kein DiLK-Werkzeug.
 - **Diözese erst vor der öffentlichen Nutzung kontaktieren.** Bis dahin wird mit Fantasiedaten gebaut.
+- **Datenschutzreferent erst ganz am Ende, dann alles auf einmal.** Bis dahin nicht pro Änderung nachfragen. Offene Fragen kommen in [docs/datenschutz-pruefliste.md](datenschutz-pruefliste.md).
 - **Immer höchste Sicherheitsstandards, Best Practices und moderne Technik.** Im Zweifel die sicherere Variante wählen.
 - **Alles verständlich und intuitiv:** Es muss klar erkennbar sein, was z. B. ein Gruppenname ist.
 - **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich.

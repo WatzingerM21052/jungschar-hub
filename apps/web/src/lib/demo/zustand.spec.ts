@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	abzeichenVergeben,
 	albumSichtbarkeit,
+	anwesenheitSpeichern,
+	notfallkarteOeffnen,
 	demo,
 	demoZuruecksetzen,
 	dienstEinteilen,
@@ -60,6 +63,25 @@ describe('Demo-Zustand: Leitung', () => {
 			'oeffentlich',
 			'teilnehmende'
 		]);
+	});
+
+	it('speichert Anwesenheit ohne Doppelte und überschreibt den alten Stand', () => {
+		anwesenheitSpeichern('f-1009', ['k-lena', 'k-ben', 'k-lena']);
+		expect(demo.anwesenheit['f-1009']).toEqual(['k-lena', 'k-ben']);
+		anwesenheitSpeichern('f-1009', ['k-anna']);
+		expect(demo.anwesenheit['f-1009']).toEqual(['k-anna']);
+	});
+
+	it('vergibt Abzeichen nur einmal pro Kind', () => {
+		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'])).toBe(1);
+		expect(demo.abzeichen['k-clara']).toEqual(['rallye']);
+		expect(demo.abzeichen['k-lena'].filter((a) => a === 'rallye')).toHaveLength(1);
+	});
+
+	it('protokolliert jeden Blick auf eine Notfallkarte', () => {
+		notfallkarteOeffnen('k-ben');
+		expect(demo.zugriffe).toHaveLength(1);
+		expect(demo.zugriffe[0]).toMatchObject({ kindId: 'k-ben', wer: 'Katrin' });
 	});
 
 	it('setzt alles zurück', () => {

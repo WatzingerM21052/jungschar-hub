@@ -3,6 +3,7 @@ import { aktionen } from './demo/aktionen';
 import { dienstplan, tauschboerse } from './demo/minis';
 import { termine } from './demo/termine';
 import {
+	anwesenheitOffen,
 	aufgaben,
 	freieDienste,
 	offeneAnmeldungen,
@@ -36,8 +37,17 @@ describe('Leitung: Kennzahlen', () => {
 		expect(offeneAnmeldungen(aktionen, '2026-11-15')).toBe(14 + 23);
 	});
 
+	it('findet Gruppenstunden der eigenen Gruppen ohne Anwesenheit', () => {
+		const offen = anwesenheitOffen(termine, {}, ['fuechse'], '2026-10-14');
+		expect(offen.map((t) => t.id)).toEqual(['f-1009']);
+		expect(anwesenheitOffen(termine, { 'f-1009': [] }, ['fuechse'], '2026-10-14')).toEqual([]);
+	});
+
 	it('baut die Aufgabenliste mit Einzahl und Mehrzahl', () => {
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
+		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, anwesenheitOffen: 1 })[0].text).toBe(
+			'Anwesenheit für 1 Gruppenstunde eintragen'
+		);
 		const liste = aufgaben({ wartend: 1, frei: 2, fundGemeldet: 1 });
 		expect(liste.map((a) => a.text)).toEqual([
 			'1 Tausch wartet auf Bestätigung',

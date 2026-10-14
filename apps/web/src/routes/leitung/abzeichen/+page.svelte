@@ -1,0 +1,341 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
+	import { abzeichenKatalog, gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
+	import { formatTag } from '#lib/format.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+
+	// Nur die eigenen Gruppen.
+	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
+	let gruppeId = $state(meineGruppen[0].id);
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+
+	let abzeichenId = $state(abzeichenKatalog[3].id);
+	const abzeichen = $derived(abzeichenKatalog.find((a) => a.id === abzeichenId)!);
+	const hatSchon = (kindId: string) => demo.abzeichen[kindId]?.includes(abzeichenId) ?? false;
+
+	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
+	let auswahl = $derived.by(() => {
+		void abzeichenId;
+		void gruppeId;
+		return [] as string[];
+	});
+	const ohne = $derived(gruppe.kinder.filter((k) => !hatSchon(k.id)));
+
+	// Eingetragene Gruppenstunden dieser Gruppe, um die Anwesenden zu übernehmen.
+	const stunden = $derived(
+		demo.termine
+			.filter((t) => t.gruppe === gruppeId && t.id in demo.anwesenheit)
+			.sort((a, b) => b.start.localeCompare(a.start))
+	);
+	function ausStunde(terminId: string) {
+		auswahl = (demo.anwesenheit[terminId] ?? []).filter((id) => !hatSchon(id));
+	}
+
+	let fragen = $state(false);
+	function vergeben() {
+		const neu = abzeichenVergeben(abzeichenId, auswahl);
+		const titel = abzeichen.titel.replace('­', '');
+		melden(`„${titel}“ an ${neu} ${neu === 1 ? 'Kind' : 'Kinder'} vergeben.`);
+		auswahl = [];
+	}
+</script>
+
+<svelte:head><title>Abzeichen · Leitung · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf
+	ueber="Leitungsbereich"
+	titel="Abzeichen vergeben"
+	untertitel="Für den Abenteuer-Pass der Kinder."
+/>
+
+<InfoBox>
+	Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien
+	sehen sie im Abenteuer-Pass.
+</InfoBox>
+
+<section aria-labelledby="schritt-1">
+	<h2 class="abschnitt" id="schritt-1"><span class="nr">1</span> Welches Abzeichen?</h2>
+	<div class="katalog" role="radiogroup" aria-labelledby="schritt-1">
+		{#each abzeichenKatalog as a (a.id)}
+			<label class="abzeichen" class:gewaehlt={abzeichenId === a.id}>
+				<input type="radio" name="abzeichen" value={a.id} bind:group={abzeichenId} />
+				<span class="sticker {a.farbe}" aria-hidden="true">{a.titel}</span>
+				<span class="wofuer">
+					<strong>{a.titel.replace('­', '')}</strong>
+					<span>{a.wofuer}</span>
+				</span>
+			</label>
+		{/each}
+	</div>
+</section>
+
+<section aria-labelledby="schritt-2">
+	<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
+	{#if meineGruppen.length > 1}
+		<div class="werkzeug">
+			<Umschalter
+				bezeichnung="Gruppe"
+				optionen={meineGruppen.map((g) => ({ id: g.id, label: `Gruppe ${g.name}` }))}
+				bind:wert={gruppeId}
+			/>
+		</div>
+	{/if}
+	<div class="karte">
+		<p class="gruppe-titel">Gruppe {gruppe.name}</p>
+		<div class="schnell">
+			<span class="leise">Schnell auswählen:</span>
+			{#each stunden as t (t.id)}
+				<button type="button" class="zweit klein" onclick={() => ausStunde(t.id)}
+					>Alle von {formatTag(t.start)}</button
+				>
+			{/each}
+			<button
+				type="button"
+				class="zweit klein"
+				disabled={ohne.length === 0}
+				onclick={() => (auswahl = ohne.map((k) => k.id))}>Ganze Gruppe</button
+			>
+		</div>
+		<fieldset>
+			<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
+			<div class="kinder">
+				{#each gruppe.kinder as kind (kind.id)}
+					{@const schon = hatSchon(kind.id)}
+					<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
+						<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
+						{kind.vorname}{#if schon}<span class="hat"> · hat es schon</span>{/if}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<button
+			type="button"
+			class="haupt"
+			disabled={auswahl.length === 0}
+			onclick={() => (fragen = true)}
+		>
+			{auswahl.length === 0
+				? 'Erst Kinder auswählen'
+				: `An ${auswahl.length} ${auswahl.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
+		</button>
+	</div>
+</section>
+
+<Bestaetigung
+	bind:offen={fragen}
+	titel="Abzeichen vergeben?"
+	bestaetigenText="Ja, vergeben"
+	onbestaetigen={vergeben}
+>
+	„{abzeichen.titel.replace('­', '')}“ für {auswahl.length}
+	{auswahl.length === 1 ? 'Kind' : 'Kinder'}:
+	{gruppe.kinder
+		.filter((k) => auswahl.includes(k.id))
+		.map((k) => k.vorname)
+		.join(', ')}. Die Familien sehen es danach im Abenteuer-Pass.
+</Bestaetigung>
+
+<style>
+	.abschnitt {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 24px 0 12px;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+	}
+	.nr {
+		width: 30px;
+		height: 30px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		background: var(--navigation);
+		color: #ffffff;
+		font-family: var(--schrift-text);
+		font-size: 15px;
+		font-weight: 700;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.katalog {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+		gap: 10px;
+	}
+	.abzeichen {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 10px 14px 10px 10px;
+		background: var(--flaeche);
+		border: 2px solid transparent;
+		border-radius: 20px;
+		cursor: pointer;
+	}
+	.abzeichen.gewaehlt {
+		border-color: var(--akzent);
+		background: var(--farbe-petrol-50);
+	}
+	.abzeichen input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+	.abzeichen:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.sticker {
+		width: 62px;
+		height: 62px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1.1;
+		padding: 6px;
+		hyphens: manual;
+	}
+	.sticker.petrol {
+		background: var(--akzent);
+		color: #ffffff;
+	}
+	.sticker.gelb {
+		background: var(--farbe-gelb);
+		color: var(--text);
+	}
+	.sticker.rot {
+		background: var(--farbe-wappen-rot);
+		color: #ffffff;
+	}
+	.wofuer {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.wofuer span {
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+	.werkzeug {
+		padding-bottom: 14px;
+	}
+	.karte {
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.gruppe-titel {
+		margin: 0;
+		font-weight: 700;
+	}
+	.schnell {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+	.leise {
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+	fieldset {
+		border: none;
+		margin: 0;
+		padding: 0;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.kinder {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.kind {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 16px 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.kind.da {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
+		color: var(--navigation);
+	}
+	.kind.schon {
+		cursor: default;
+		color: var(--text-leise);
+		border-style: dashed;
+	}
+	.hat {
+		font-weight: 400;
+		font-size: 13px;
+	}
+	.kind input {
+		width: 18px;
+		height: 18px;
+		margin: 0;
+		accent-color: var(--akzent);
+	}
+	.kind:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	button {
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+	.haupt,
+	.zweit {
+		min-height: 44px;
+		padding: 0 18px;
+		border-radius: var(--radius-pille);
+	}
+	.haupt {
+		align-self: flex-start;
+		border: none;
+		background: var(--akzent);
+		color: #ffffff;
+	}
+	.zweit {
+		border: 1.5px solid var(--farbe-linie);
+		background: var(--flaeche);
+		color: var(--text);
+	}
+	.klein {
+		min-height: 44px;
+		padding: 0 14px;
+		font-size: 14px;
+	}
+</style>

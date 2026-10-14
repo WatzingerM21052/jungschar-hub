@@ -10,7 +10,9 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { ichLeitung } from '#lib/demo/gruppen.ts';
 	import {
+		anwesenheitOffen,
 		aufgaben,
 		freieDienste,
 		offeneAnmeldungen,
@@ -28,7 +30,9 @@
 		aufgaben({
 			wartend: wartend.length,
 			frei: frei.length,
-			fundGemeldet: demo.fundGemeldet.length
+			fundGemeldet: demo.fundGemeldet.length,
+			anwesenheitOffen: anwesenheitOffen(demo.termine, demo.anwesenheit, ichLeitung.gruppen, heute)
+				.length
 		})
 	);
 

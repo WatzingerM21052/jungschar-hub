@@ -4,7 +4,8 @@
 	import MiniDienstKarte from '#lib/components/MiniDienstKarte.svelte';
 	import TerminKarte from '#lib/components/TerminKarte.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
-	import { abenteuerPass, familie, lager, miniDienst, naechsterTermin } from '#lib/demo/daten.ts';
+	import { familie, lager, miniDienst, naechsterTermin, type Abzeichen } from '#lib/demo/daten.ts';
+	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { formatDatumLang } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
@@ -20,6 +21,14 @@
 			.sort((a, b) => a.start.localeCompare(b.start))
 			.slice(0, 4)
 	);
+	// Abenteuer-Pass von Lena aus dem gemeinsamen Zustand, plus ein freies Feld.
+	const passAbzeichen = $derived<Abzeichen[]>([
+		...abzeichenKatalog
+			.filter((a) => demo.abzeichen['k-lena']?.includes(a.id))
+			.map((a) => ({ id: a.id, titel: a.titel, farbe: a.farbe, erhalten: true })),
+		{ id: 'frei', titel: 'noch frei', farbe: 'petrol', erhalten: false }
+	]);
+
 	// Einstieg in den Leitungsbereich (nur in der Ansicht „Leitung“).
 	const offeneAufgaben = $derived(
 		wartendeTausche(demo.tausch).length +
@@ -66,7 +75,7 @@
 	</div>
 	<div class="spalte">
 		<AktionKarte aktion={lager} kind="Lena" />
-		<AbenteuerPass kind={abenteuerPass.kind} abzeichen={abenteuerPass.abzeichen} />
+		<AbenteuerPass kind="Lena" abzeichen={passAbzeichen} />
 	</div>
 </div>
 
