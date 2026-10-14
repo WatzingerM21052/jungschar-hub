@@ -8,6 +8,7 @@ Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der P
 
 | Dokument | Inhalt |
 |---|---|
+| [docs/STAND.md](docs/STAND.md) | **Projektstand & Übergabe**: was fertig ist, Stolperfallen, nächste Schritte (zuerst lesen) |
 | [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md) | **Aktuelles Gesamtkonzept**: Module, Rollen, Datenschutz, Kinderschutz, KI, Architektur, Roadmap, offene Entscheidungen, Quellen |
 | [docs/konzept/entwurf-v1.pdf](docs/konzept/entwurf-v1.pdf) | Ursprünglicher Entwurf (v1), zur Nachvollziehbarkeit |
 | [docs/entscheidungen/](docs/entscheidungen/) | Entscheidungslog (offene Fragen E1–E11 und getroffene Entscheidungen) |

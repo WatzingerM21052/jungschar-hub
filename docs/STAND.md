@@ -1,0 +1,193 @@
+# Projektstand & Übergabe
+
+**Stand:** 14. Oktober 2026 · nach PR #36 · `main` = live
+
+Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
+
+---
+
+## 1. Kurzfassung
+
+- **Was ist das?** Eine mobile Web-App (PWA) für die Jungschar und die Minis der **Pfarre Hofkirchen an der Trattnach**. Später vielleicht ein Vorzeigemodell für die KJS OÖ.
+- **Phase:** Phase 1 (MVP) wird gebaut, **ausschließlich mit Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten braucht es die Freigabe von Pfarre und diözesanem Datenschutzreferat (Phase 0 als „Tor vor dem Go-live“).
+- **Live (Testversion):** https://watzingerm21052.github.io/jungschar-hub/ (Suchmaschinen sind gesperrt)
+- **Repo:** https://github.com/WatzingerM21052/jungschar-hub (privat)
+- **Design-Leinwand:** https://claude.ai/artifact/B6EEaQAHWNFJB7TRVwYP1N (Runde 1: 15 Richtungen, Runde 2: R1–R5 + Farbtafel)
+- **Konzept:** [docs/konzept/konzept-v2.md](konzept/konzept-v2.md) (Version 2.1)
+
+---
+
+## 2. Was fertig ist (Frontend, nur Fantasiedaten)
+
+| Bereich | Pfad | Inhalt |
+|---|---|---|
+| Start | `/` | Begrüßung, nächster Termin, Mini-Dienst (Zusage/Tausch mit Bestätigung), Lager-Anmeldung, Abenteuer-Pass, „Als Nächstes“ |
+| Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht, Gruppenfilter, Hinweis zum Kalender-Abo |
+| Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelden zeigt nur einen Hinweis. |
+| Minis | `/minis` | Meine Dienste, Dienstplan, Tauschbörse (Anfragen an die Gruppe, Übernahme mit Bestätigung), Glossar „Was ist was?“ |
+| Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur mit Rückfrage vor dem Wählen**, Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
+| Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
+| Fundbüro | `/fundbuero` | Nur Gegenstände, Löschdatum nach 8 Wochen, „Das gehört uns!“ mit Bestätigung |
+| Galerie | `/galerie` | Bewusst ohne Fotos, Erklärung zum Fotoschutz |
+| Mehr | `/mehr` | Übersicht der Werkzeuge |
+| Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
+
+**Querschnitt:**
+- **Navigation:**
+  - Handy: Kopfleiste (Logo, Hilfe-Knopf) und untere Leiste mit Start · Kalender · Aktionen · Minis · Mehr.
+  - PC ab 960 px: Seitenleiste mit der Gruppe „Werkzeuge“, unten Hilfe & Kinderschutz und Einstellungen.
+  - **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das.
+- **Verbindliche Aktionen** laufen immer über den Bestätigungsdialog (`Bestaetigung.svelte`). Danach erscheint eine kurze Rückmeldung (`melden()` aus `lib/meldung.svelte.ts`).
+- **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`: Zusagen, Dienstplan, Tausch und Fundbüro. Er bleibt beim Seitenwechsel erhalten, beim Neuladen wird er zurückgesetzt.
+- **Logo, Favicon und App-Icon** sind das Jungschar-Bildzeichen, ausgeschnitten aus dem Logo auf jungschar.at. ⚠️ Die Zustimmung der KJS ist offen (E8, #10).
+- **Barrierefreiheit:**
+  - „Zum Inhalt springen“, `aria-current` in der Navigation.
+  - Umschalter und Filter sind echte Radio-Gruppen, Dialoge nutzen das native `<dialog>`.
+  - `prefers-reduced-motion` wird beachtet, Touch-Ziele sind mindestens 44 px groß.
+- **Backend** (`apps/api`): bisher nur `GET /api/status` und CORS. Noch keine Datenbank angelegt.
+
+---
+
+## 3. Technik
+
+| Teil | Technik | Ort |
+|---|---|---|
+| Frontend | SvelteKit 3 + Svelte 5 (Runes), TypeScript 6, `adapter-static`, Basispfad `/jungschar-hub` | `apps/web` |
+| Backend | Hono auf Cloudflare Workers (portabel gehalten) | `apps/api` |
+| Hosting | GitHub Pages (Frontend), Cloudflare Workers / D1 / R2 mit **EU-Jurisdiktion** (Backend, noch nicht deployt) | Entscheidungen 0001, 0002 |
+| Design | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css`, Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003 |
+| Tests | Vitest (Unit, Projekt `server`), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900) | `*.spec.ts`, `*.e2e.ts` |
+| CI | `ci.yml` (Typen, Lint, Unit, E2E, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien) | `.github/workflows` |
+| Deploy | `deploy-pages.yml`: auf `main` erst nach grüner CI | |
+
+### Wichtige Dateien
+
+```
+apps/web/src/
+  lib/design/tokens.css        Farben, Schriften, Radien (Rollen-Tokens!)
+  lib/navigation.ts            feste Navigation (+ Tests)
+  lib/kalender.ts              Monatsraster, Gruppierung (+ Tests)
+  lib/demo/*.ts                Fantasiedaten: termine, aktionen, minis, spiele, fundbuero, daten
+  lib/demo/zustand.svelte.ts   gemeinsamer Demo-Zustand (Tausch bestätigen usw.)
+  lib/meldung.svelte.ts        Rückmeldungen (Toast)
+  lib/components/              Bausteine (SeitenKopf, Umschalter, FilterChips, InfoBox,
+                               Bestaetigung, AnrufKnopf, Schalter, StatusChip, Fortschritt …)
+  routes/                      Seiten (siehe Tabelle oben)
+apps/api/src/index.ts          Hono-Worker
+docs/konzept/konzept-v2.md     Gesamtkonzept
+docs/entscheidungen/           Entscheidungslog (0001 Hosting, 0002 Framework, 0003 Design)
+```
+
+### Befehle
+
+```sh
+npm install
+npm run dev:web                          # http://localhost:5173
+npm run check                            # Typen Web + API
+npm test                                 # Unit-Tests Web + API
+npm run lint -w @jungschar-hub/web       # Prettier + ESLint
+npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
+```
+
+**Teststand:** 24 Unit-Tests, 2 API-Tests, 46 E2E-Tests, alle grün.
+
+---
+
+## 4. Arbeitsweise und Stolperfallen
+
+**Arbeitsweise:**
+- **Immer auf einem eigenen Branch arbeiten** (`feat/…`, `fix/…`, `docs/…`). `main` ist geschützt und nimmt nur PRs mit grünen Checks an. Vor jedem Commit `git branch --show-current` prüfen.
+- **Nur explizite Pfade stagen**, nie ganze Ordner (`git add -- <dateien>`).
+- **PR → Checks abwarten → Squash-Merge.** Branches werden danach automatisch gelöscht.
+
+**Werkzeuge und Fallen:**
+- **Git unter Windows:** Netzbefehle mit `git -c http.sslBackend=schannel push|pull|fetch`.
+- **Basispfad in Git Bash:** Ein lokaler Build mit Basispfad braucht `MSYS_NO_PATHCONV=1 BASE_PATH=/jungschar-hub …`, sonst wird der Pfad umgewandelt.
+- **Playwright lokal:** Er läuft mit `workers: 1`. Mehrere parallele Chromium-Instanzen ließen Seitenaufrufe hängen, wenn wenig Arbeitsspeicher frei war. In der CI läuft er parallel mit 2 Wiederholungen.
+- **Vorschau-Server nach jedem Build neu starten:** `vite preview` kennt sonst die neuen Dateinamen nicht und liefert 404.
+- **Brave-Screenshots** (claude-in-chrome) hängen gelegentlich direkt nach einem Fenster-Resize. Ein zweiter Versuch klappt meist. Die Handy-Breite (390 px) wird mit Playwright geprüft.
+
+**Abhängigkeiten:**
+- **TypeScript 7** und **@types/node 26** sind zurückgestellt, Dependabot ignoriert diese Major-Updates. Grund: TS 7 bricht `eslint-plugin-svelte`, und die Laufzeit ist Node 24.
+
+**Inhalte und Datenschutz:**
+- **Svelte-Links** brauchen `resolve()` aus `$app/paths` (ESLint-Regel). Externe Links bekommen einen Kommentar `eslint-disable-next-line svelte/no-navigation-without-resolve`.
+- **Keine echten Daten** im Repo, in Issues oder in Screenshots. Fremde Dokumente nur verlinken.
+
+---
+
+## 5. Nächste Schritte
+
+### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **als Nächstes**
+
+Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übersichtlich. Der Umbau soll so laufen:
+
+1. **Rollenwechsel für die Demo:** Schalter „Ansicht: Familie / Leitung“ in der Seitenleiste bzw. unter Mehr, gespeichert im Demo-Zustand.
+2. **Navigation bleibt fest:**
+   - PC: neue Seitenleisten-Gruppe „Leitung“ (Übersicht, Gruppen, Termine planen, Dienstplan, Anmeldungen, Abzeichen).
+   - Handy: Einstieg über „Mehr → Leitungsbereich“ und auf der Startseite. Dort gibt es Unter-Tabs, keine neuen Menüpunkte pro Termin.
+3. **`/leitung` Übersicht:** Kennzahlen (Termine der Woche, offene Mini-Dienste, Tauschanfragen, Anmeldungen) und eine Aufgabenliste („3 Tausche warten auf Bestätigung“, „Abzeichen nach Gruppenstunde vergeben“, „Fundstück übergeben“).
+4. **`/leitung/gruppen`:**
+   - Teilnehmerliste mit Vornamen.
+   - Anwesenheit pro Gruppenstunde abhaken.
+   - Notfallkarte (Notfallkontakt, Allergien) nur für die eigene Gruppe, erfundene Daten, mit Hinweis auf Phase 2.
+5. **`/leitung/termine`:** Formular „Neuer Termin“ (Titel, Datum, Zeit, Gruppe, Ort, Hinweis, Prüfung der Eingaben). Speichern mit Bestätigung, Ergebnis in `demo.termine` → erscheint im Kalender.
+6. **`/leitung/minis`:**
+   - Dienstplan bearbeiten (Mini einem Dienst zuweisen).
+   - **Tausch bestätigen** über `tauschBestaetigen()`, das in `zustand.svelte.ts` schon vorbereitet ist.
+   - Freie Dienste hervorheben.
+7. **`/leitung/aktionen`:**
+   - Anmeldeliste je Aktion (erfundene Kinder).
+   - Küchenübersicht zusammengefasst nach den 14 LMIV-Allergenen.
+   - Export als PDF (deaktiviert, Phase 2).
+8. **`/leitung/abzeichen`:** Abzeichen an mehrere Kinder einer Gruppe vergeben, mit Bestätigung.
+9. **„Info an die Gruppe“:** Nachricht an alle Eltern einer Gruppe, sichtbar für mindestens zwei Leiter*innen, **keine 1:1-Nachrichten an Kinder** (Konzept Kap. 7.1).
+10. **Tests:**
+    - E2E für jeden Ablauf, inklusive „Abbrechen ändert nichts“.
+    - Unit-Tests für die Zustandslogik (`tauschBestaetigen` usw.).
+
+### 2. Backend, erste echte API ohne Personenbezug (#38)
+
+- D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
+- Tabellen für Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.
+- Lesen ohne Login. Schreiben erst mit Leitungs-Login (Passkeys laut Konzept Kap. 11.3).
+- Frontend: Wechsel von `lib/demo` auf `fetch`, mit Lade- und Fehlerzuständen.
+
+### 3. Weitere Bausteine
+
+- Impressum, Datenschutzinformation, Nutzungsbedingungen (#39). Pflicht vor dem Go-live.
+- PWA mit Offline-Modus und Installation (#40).
+- Dunkles Theme und Theme-Auswahl (#41).
+- Später, nach DSFA-Freigabe (Phase 2): Anmeldung mit Notfalldaten, Lager-Modus offline, Galerie mit echten Fotos.
+
+### 4. Organisatorisch: Phase 0, vor dem Go-live (Issues #14–#20)
+
+Gespräch mit der Pfarrleitung (#14), Datenschutzreferat der Diözese (#15), KJS Linz (#16), DSFA (#17), AVV (#18), Einwilligungstexte (#19), Leiter-Onboarding (#20).
+
+### Offene Entscheidungen
+
+| # | Frage | Issue |
+|---|---|---|
+| E2 | Pfarrleitung als Verantwortlicher | #4 |
+| E3 | Nutzt die Pfarre die Mini-App der KJSÖ? | #5 |
+| E4 | Rechtsgrundlage Gruppenzugehörigkeit | #6 |
+| E6 | Pfarr-Admin und Datenschutzzuständige*r | #8 |
+| E7 | Speicherfristen | #9 |
+| E8 | Projektname und **Jungschar-Logo** | #10 |
+| E9 | Interesse der KJS OÖ (DiLK) | #11 |
+| E10 | Haftpflicht für den ehrenamtlichen Betrieb | #12 |
+| E11 | Foto-Einwilligung 14–17 | #13 |
+
+E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
+
+---
+
+## 6. Wünsche und Vorgaben des Projektinitiators (bisher)
+
+- **Design:** Theme „Wald“ als Standard, Abenteuer-Pass aus R5, andere Richtungen später als Themes. Modern, klar und intuitiv für Kinder, Jugendliche und Erwachsene. Am PC und am Handy gleich gut, mit eigenem Layout je Gerät.
+- **Farben:** zuerst Jungschar-Petrol, dann Pfarre und Diözese (Ocker, Gelb), die Gemeindewappenfarben nur für kleine Details.
+- **Navigation:** übersichtlich, feste Bereiche, kein Menüpunkt pro Event.
+- **Funktionen selbst bauen**, aber immer mit Link zum offiziellen Jungschar-Angebot.
+- **Notrufe** nie direkt wählen, immer mit Rückfrage. Verbindliche Aktionen immer mit Bestätigungsdialog.
+- Die **Wahl- und Geschäftsordnung** der KJS Linz dient nur als Verweis und als Wissensquelle für die KI, das Konzept baut kein DiLK-Werkzeug.
+- **Diözese erst vor der öffentlichen Nutzung kontaktieren.** Bis dahin wird mit Fantasiedaten gebaut.
