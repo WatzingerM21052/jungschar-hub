@@ -65,6 +65,7 @@ export const leitungNavigation: NavEintrag[] = [
 	{ id: 'leitung-gruppen', label: 'Gruppen', pfad: '/leitung/gruppen', icon: 'gruppen' },
 	{ id: 'leitung-termine', label: 'Termine planen', pfad: '/leitung/termine', icon: 'kalender' },
 	{ id: 'leitung-minis', label: 'Dienstplan', pfad: '/leitung/minis', icon: 'dienstplan' },
+	{ id: 'leitung-aktionen', label: 'Anmeldungen', pfad: '/leitung/aktionen', icon: 'aktionen' },
 	{ id: 'leitung-abzeichen', label: 'Abzeichen', pfad: '/leitung/abzeichen', icon: 'abzeichen' },
 	{ id: 'leitung-info', label: 'Info an die Gruppe', pfad: '/leitung/info', icon: 'info' }
 ];

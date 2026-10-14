@@ -1,0 +1,312 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import Feld from '#lib/components/Feld.svelte';
+	import Fortschritt from '#lib/components/Fortschritt.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { anmeldungen } from '#lib/demo/anmeldungen.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { zugriffProtokollieren } from '#lib/demo/zustand.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
+
+	const heute = demoStichtag(tagSchluessel(new Date()));
+
+	let aktionId = $state(aktionen[0].id);
+	const aktion = $derived(aktionen.find((a) => a.id === aktionId)!);
+	const liste = $derived(anmeldungen[aktionId] ?? []);
+	const allergieZeilen = $derived(allergenUebersicht(liste));
+	const ernaehrung = $derived(ernaehrungUebersicht(liste));
+	const ohne = $derived(ohneAllergene(liste));
+
+	// Namen zu den Allergien nur auf Nachfrage, der Blick wird protokolliert.
+	// Beim Wechsel der Aktion sind die Namen wieder verborgen.
+	let namenSichtbar = $derived.by(() => {
+		void aktionId;
+		return false;
+	});
+	function namenZeigen() {
+		zugriffProtokollieren(`kueche:${aktionId}`);
+		namenSichtbar = true;
+	}
+
+	const gruppenMarke = (gruppe: string) => (gruppe === 'Minis' ? 'Minis' : `Gruppe ${gruppe}`);
+</script>
+
+<svelte:head><title>Anmeldungen · Leitung · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf
+	ueber="Leitungsbereich"
+	titel="Anmeldungen"
+	untertitel="Wer kommt mit, und was muss die Küche wissen?"
+/>
+
+<div class="auswahl">
+	<Feld id="a-aktion" label="Aktion" pflicht>
+		{#snippet children(a)}
+			<select {...a} bind:value={aktionId}>
+				{#each aktionen as x (x.id)}
+					<option value={x.id}>{x.titel} · {x.zeitraum}</option>
+				{/each}
+			</select>
+		{/snippet}
+	</Feld>
+</div>
+
+<section class="karte kopf" aria-labelledby="aktion-titel">
+	<div class="kopfzeile">
+		<h2 id="aktion-titel">{aktion.titel}</h2>
+		<StatusChip status={anmeldeStatus(aktion, heute)} />
+	</div>
+	<p class="leise">
+		{aktion.angemeldet} von {aktion.plaetze} Plätzen · Anmeldeschluss {aktion.anmeldeschlussText} ·
+		<a href={resolve('/aktionen/[id]', { id: aktion.id })}>Seite für Familien ansehen</a>
+	</p>
+	<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+</section>
+
+<div class="spalten">
+	<section aria-labelledby="liste-titel">
+		<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
+		<ol class="liste">
+			{#each liste as k, i (k.id)}
+				<li>
+					<span class="nr">{i + 1}</span>
+					<span class="name">{k.vorname}</span>
+					<span class="marke">{gruppenMarke(k.gruppe)}</span>
+				</li>
+			{/each}
+		</ol>
+		<button type="button" class="zweit" disabled>Als PDF exportieren</button>
+		<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
+	</section>
+
+	<section aria-labelledby="kueche-titel">
+		<h2 class="abschnitt" id="kueche-titel">Küchenübersicht</h2>
+		<div class="karte">
+			<h3>Ernährung</h3>
+			<ul class="zahlen">
+				<li><strong>{ernaehrung.alles}</strong> isst alles</li>
+				<li><strong>{ernaehrung.vegetarisch}</strong> vegetarisch</li>
+				<li><strong>{ernaehrung.vegan}</strong> vegan</li>
+			</ul>
+
+			<h3>Allergien und Unverträglichkeiten</h3>
+			{#if allergieZeilen.length === 0}
+				<p class="leise">Keine Allergien angegeben.</p>
+			{:else}
+				<table>
+					<caption class="unsichtbar">Allergene nach LMIV mit Anzahl der Kinder</caption>
+					<thead>
+						<tr>
+							<th scope="col">Allergen</th>
+							<th scope="col" class="zahl">Kinder</th>
+							{#if namenSichtbar}<th scope="col">Namen</th>{/if}
+						</tr>
+					</thead>
+					<tbody>
+						{#each allergieZeilen as z (z.id)}
+							<tr>
+								<td><span class="code">{z.id}</span> {z.name}</td>
+								<td class="zahl">{z.anzahl}</td>
+								{#if namenSichtbar}<td>{z.kinder.join(', ')}</td>{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+			<p class="leise">{ohne} Kinder ohne Allergien.</p>
+
+			{#if !namenSichtbar && allergieZeilen.length > 0}
+				<button type="button" class="zweit" onclick={namenZeigen}>Namen für die Küche zeigen</button
+				>
+				<p class="leise klein">
+					Nur bei Bedarf, z. B. beim Ausgeben des Essens. Der Zugriff wird protokolliert.
+				</p>
+			{/if}
+		</div>
+		<div class="hinweis">
+			<InfoBox>
+				Die Buchstaben sind die Allergen-Codes laut LMIV, wie auf österreichischen Speisekarten.
+				Alle Angaben sind erfunden.
+			</InfoBox>
+		</div>
+	</section>
+</div>
+
+<style>
+	.auswahl {
+		max-width: 520px;
+		padding-bottom: 16px;
+	}
+	.karte {
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.kopfzeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+	}
+	h3 {
+		margin: 4px 0 0;
+		font-size: 15px;
+	}
+	.leise {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: 14px;
+	}
+	.klein {
+		font-size: 13px;
+		margin-top: 6px;
+	}
+	.spalten {
+		display: grid;
+		gap: 8px;
+	}
+	.spalten > section {
+		min-width: 0;
+	}
+	@media (min-width: 960px) {
+		.spalten {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: 28px;
+			align-items: start;
+		}
+	}
+	.abschnitt {
+		margin: 22px 0 10px;
+	}
+	.liste {
+		list-style: none;
+		margin: 0 0 12px;
+		padding: 6px 0;
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+	}
+	.liste li {
+		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 16px;
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.liste li:first-child {
+		border-top: none;
+	}
+	.nr {
+		font-size: 13px;
+		color: var(--text-leise);
+		font-variant-numeric: tabular-nums;
+	}
+	.name {
+		font-weight: 700;
+	}
+	.marke {
+		font-size: 12px;
+		font-weight: 700;
+		padding: 3px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--hintergrund);
+		color: var(--text-leise);
+	}
+	.zahlen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.zahlen li {
+		padding: 8px 14px;
+		border-radius: 14px;
+		background: var(--hintergrund);
+	}
+	.zahlen strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 22px;
+		margin-right: 4px;
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 15px;
+	}
+	th {
+		text-align: left;
+		font-size: 12px;
+		color: var(--text-leise);
+		padding: 0 0 6px;
+	}
+	td {
+		padding: 8px 0;
+		border-top: 1px solid var(--farbe-linie);
+		vertical-align: top;
+	}
+	td + td,
+	th + th {
+		padding-left: 12px;
+	}
+	.zahl {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+	}
+	.code {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 6px;
+		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
+		font-size: 12px;
+		font-weight: 700;
+		margin-right: 4px;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.zweit {
+		align-self: flex-start;
+		min-height: 44px;
+		padding: 0 18px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.zweit:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+	.hinweis {
+		margin-top: 14px;
+	}
+</style>

@@ -84,7 +84,7 @@ describe('Demo-Zustand: Leitung', () => {
 	it('protokolliert jeden Blick auf eine Notfallkarte', () => {
 		notfallkarteOeffnen('k-ben');
 		expect(demo.zugriffe).toHaveLength(1);
-		expect(demo.zugriffe[0]).toMatchObject({ kindId: 'k-ben', wer: 'Katrin' });
+		expect(demo.zugriffe[0]).toMatchObject({ was: 'notfallkarte:k-ben', wer: 'Katrin' });
 	});
 
 	it('legt einen Termin an, der im gemeinsamen Kalender steht', () => {

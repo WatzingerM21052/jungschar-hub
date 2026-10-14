@@ -261,3 +261,21 @@ test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar',
 	await hilfe.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
 });
+
+test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage', async ({
+	page
+}) => {
+	await page.goto('/leitung/aktionen');
+	await expect(page.getByRole('heading', { name: 'Anmeldeliste (18)' })).toBeVisible();
+	const tabelle = page.getByRole('table');
+	await expect(tabelle).toContainText('Gluten');
+	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Namen für die Küche zeigen' }).click();
+	await expect(tabelle.getByRole('row').filter({ hasText: 'Gluten' })).toContainText('Ben');
+
+	await page.getByLabel('Aktion').selectOption('lager-2027');
+	await expect(page.getByRole('heading', { name: 'Anmeldeliste (23)' })).toBeVisible();
+	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Als PDF exportieren' })).toBeDisabled();
+});

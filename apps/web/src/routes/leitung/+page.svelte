@@ -49,7 +49,7 @@
 			id: 'anmeldungen',
 			zahl: anmeldungen,
 			text: 'Anmeldungen zu offenen Aktionen',
-			pfad: '/aktionen'
+			pfad: '/leitung/aktionen'
 		}
 	]);
 </script>
