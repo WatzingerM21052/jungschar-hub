@@ -56,7 +56,9 @@ for (const pfad of [
 	'/leitung',
 	'/leitung/gruppen',
 	'/leitung/minis',
-	'/leitung/abzeichen'
+	'/leitung/abzeichen',
+	'/leitung/termine',
+	'/leitung/info'
 ]) {
 	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
 		await page.goto(pfad);

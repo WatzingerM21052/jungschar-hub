@@ -23,6 +23,21 @@ async function alsLeitung(page: Page, handy: boolean) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
 }
 
+/** In der App zur Startseite (ohne Neuladen, damit der Demo-Zustand bleibt). */
+async function zurStartseite(page: Page, handy: boolean) {
+	if (handy) {
+		await page.getByRole('link', { name: 'Start' }).click();
+	} else {
+		await page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('link', { name: 'Übersicht' })
+			.first()
+			.click();
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+}
+
 /** Auf „Mehr“ zur Leitung wechseln und dann in der App weiter (Neuladen setzt die Rolle zurück). */
 async function ueberMehrAlsLeitung(page: Page, ziel: string) {
 	await page.goto('/mehr');
@@ -169,15 +184,80 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, vergeben' }).click();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 
-	if (info.project.name === 'handy') {
-		await page.getByRole('link', { name: 'Start' }).click();
-	} else {
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Übersicht' })
-			.first()
-			.click();
-	}
+	await zurStartseite(page, info.project.name === 'handy');
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
+});
+
+test('Termine planen: Prüfung, Abbrechen, Speichern, erscheint im Kalender', async ({ page }) => {
+	await page.goto('/leitung/termine');
+	await page.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect(page.getByText('Bitte prüfe die markierten Felder.')).toBeVisible();
+	await expect(page.getByLabel('Titel')).toBeFocused();
+	await expect(page.getByLabel('Titel')).toHaveAttribute('aria-invalid', 'true');
+
+	await page.getByLabel('Titel').fill('Kekse backen');
+	await page.getByLabel('Datum').fill('2026-12-04');
+	await page.getByLabel('Beginn').fill('16:00');
+	await page.getByLabel('Ort').fill('Pfarrheim');
+	await expect(page.getByText('Bitte prüfe die markierten Felder.')).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Termin speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(
+		page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' })
+	).not.toContainText('Kekse backen');
+
+	await page.getByRole('button', { name: 'Termin speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' })).toContainText(
+		'Kekse backen'
+	);
+	await page.getByRole('link', { name: 'Im Kalender ansehen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
+	await expect(page.getByRole('main').getByText('Kekse backen')).toBeVisible();
+});
+
+test('Termine planen: Absagen markiert den Termin im Kalender', async ({ page }) => {
+	await page.goto('/leitung/termine');
+	await page.getByRole('button', { name: /Herbstwerkstatt am .* absagen/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
+	await expect(
+		page.getByRole('listitem').filter({ hasText: 'Herbstwerkstatt' }).getByText('Abgesagt')
+	).toBeVisible();
+});
+
+test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async ({
+	page
+}, info) => {
+	await page.goto('/leitung/info');
+	await expect(page.getByLabel('An', { exact: true })).toHaveValue('fuechse');
+	await expect(page.getByRole('checkbox')).toHaveCount(0);
+	await page.getByLabel('Betreff').fill('Ausflug am Samstag');
+	await page.getByLabel('Nachricht').fill('Bitte Regenjacke mitnehmen.');
+	await page.getByRole('button', { name: 'Info schicken' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
+	await expect(page.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
+
+	await zurStartseite(page, info.project.name === 'handy');
+	await expect(page.getByRole('region', { name: 'Ausflug am Samstag' })).toContainText(
+		'Bitte Regenjacke mitnehmen.'
+	);
+});
+
+test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar', async ({
+	page
+}, info) => {
+	test.skip(info.project.name === 'handy', 'Seitenleiste gibt es nur am PC');
+	await page.setViewportSize({ width: 1280, height: 640 });
+	await page.goto('/leitung');
+	const hilfe = page
+		.getByRole('navigation', { name: 'Hauptnavigation' })
+		.locator('visible=true')
+		.getByRole('link', { name: 'Hilfe & Kinderschutz' });
+	await hilfe.scrollIntoViewIfNeeded();
+	await expect(hilfe).toBeInViewport();
+	// Die Seitenleiste scrollt in sich, die Seite selbst bleibt oben.
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	await hilfe.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
 });

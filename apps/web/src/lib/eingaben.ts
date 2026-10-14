@@ -1,0 +1,80 @@
+/**
+ * Prüfung von Formulareingaben im Leitungsbereich. Reine Funktionen, damit
+ * sie im Browser und später im Backend gleich prüfen (nie nur im Browser
+ * verlassen: das Backend prüft im Echtbetrieb noch einmal).
+ */
+
+export const grenzen = {
+	titel: 80,
+	ort: 60,
+	hinweis: 140,
+	betreff: 80,
+	nachricht: 1000
+} as const;
+
+export type TerminEingabe = {
+	titel: string;
+	datum: string; // JJJJ-MM-TT
+	beginn: string; // HH:MM
+	ende: string; // HH:MM oder leer
+	ort: string;
+	hinweis: string;
+};
+
+export type Fehler<T> = Partial<Record<keyof T, string>>;
+
+const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+const ZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Gibt es das Datum wirklich (kein 31. Februar)? */
+function gueltigesDatum(datum: string): boolean {
+	if (!DATUM.test(datum)) return false;
+	const [j, m, t] = datum.split('-').map(Number);
+	const d = new Date(j, m - 1, t);
+	return d.getFullYear() === j && d.getMonth() === m - 1 && d.getDate() === t;
+}
+
+/** Prüft einen neuen Termin. Leeres Ergebnis heißt: alles in Ordnung. */
+export function pruefeTermin(e: TerminEingabe, heute: string): Fehler<TerminEingabe> {
+	const f: Fehler<TerminEingabe> = {};
+	const titel = e.titel.trim();
+	if (!titel) f.titel = 'Bitte gib einen Titel ein.';
+	else if (titel.length > grenzen.titel) f.titel = `Höchstens ${grenzen.titel} Zeichen.`;
+
+	if (!e.datum) f.datum = 'Bitte wähle ein Datum.';
+	else if (!gueltigesDatum(e.datum)) f.datum = 'Dieses Datum gibt es nicht.';
+	else if (e.datum < heute) f.datum = 'Das Datum liegt in der Vergangenheit.';
+
+	if (!e.beginn) f.beginn = 'Bitte gib eine Uhrzeit ein.';
+	else if (!ZEIT.test(e.beginn)) f.beginn = 'Bitte im Format 16:00.';
+
+	if (e.ende) {
+		if (!ZEIT.test(e.ende)) f.ende = 'Bitte im Format 17:30.';
+		else if (ZEIT.test(e.beginn) && e.ende <= e.beginn)
+			f.ende = 'Das Ende muss nach dem Beginn liegen.';
+	}
+
+	const ort = e.ort.trim();
+	if (!ort) f.ort = 'Bitte gib einen Ort ein.';
+	else if (ort.length > grenzen.ort) f.ort = `Höchstens ${grenzen.ort} Zeichen.`;
+
+	if (e.hinweis.trim().length > grenzen.hinweis)
+		f.hinweis = `Höchstens ${grenzen.hinweis} Zeichen.`;
+	return f;
+}
+
+export type InfoEingabe = { betreff: string; nachricht: string };
+
+/** Prüft eine Info an die Gruppe. */
+export function pruefeInfo(e: InfoEingabe): Fehler<InfoEingabe> {
+	const f: Fehler<InfoEingabe> = {};
+	const betreff = e.betreff.trim();
+	if (!betreff) f.betreff = 'Bitte gib einen Betreff ein.';
+	else if (betreff.length > grenzen.betreff) f.betreff = `Höchstens ${grenzen.betreff} Zeichen.`;
+	const text = e.nachricht.trim();
+	if (!text) f.nachricht = 'Bitte schreib eine Nachricht.';
+	else if (text.length > grenzen.nachricht) f.nachricht = `Höchstens ${grenzen.nachricht} Zeichen.`;
+	return f;
+}
+
+export const hatFehler = (f: object): boolean => Object.keys(f).length > 0;
