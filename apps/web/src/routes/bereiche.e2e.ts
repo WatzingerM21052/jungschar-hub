@@ -54,7 +54,13 @@ test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ pa
 			.click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
-	await expect(page.getByRole('link', { name: /147/ }).first()).toHaveAttribute('href', 'tel:147');
+	// Kein direkter Anruf: erst eine Rückfrage, dann der Link zum Wählen.
+	await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+	await page.getByRole('button', { name: /112/ }).click();
+	await expect(page.getByText('112 jetzt anrufen?')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Anrufen' })).toHaveAttribute('href', 'tel:112');
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
 test('Einstellungen: Foto-Zustimmungen erst nach Grundzustimmung', async ({ page }) => {
