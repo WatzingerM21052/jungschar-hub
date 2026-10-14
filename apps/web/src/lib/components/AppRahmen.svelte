@@ -1,14 +1,17 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import KopfleisteHandy from './KopfleisteHandy.svelte';
 	import Seitenleiste from './Seitenleiste.svelte';
 	import UntereNavigation from './UntereNavigation.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>
 
+<a class="zum-inhalt" href="#inhalt">Zum Inhalt springen</a>
+<div class="nur-handy"><KopfleisteHandy /></div>
 <div class="rahmen">
 	<div class="nur-pc"><Seitenleiste /></div>
-	<main class="inhalt">
+	<main class="inhalt" id="inhalt" tabindex="-1">
 		{@render children()}
 	</main>
 	<div class="nur-handy"><UntereNavigation /></div>
@@ -19,8 +22,23 @@
 		min-height: 100vh;
 	}
 	.inhalt {
-		padding: 28px 18px 110px;
+		padding: 8px 16px 112px;
 		max-width: 1180px;
+		outline: none;
+	}
+	.zum-inhalt {
+		position: absolute;
+		left: 12px;
+		top: -60px;
+		z-index: 20;
+		background: var(--navigation);
+		color: #ffffff;
+		padding: 10px 16px;
+		border-radius: var(--radius-pille);
+		font-weight: 700;
+	}
+	.zum-inhalt:focus {
+		top: 12px;
 	}
 	.nur-pc {
 		display: none;

@@ -1,0 +1,106 @@
+/** Fantasie-Aktionen mit Anmeldung (Testversion). */
+export type AktionDetail = {
+	id: string;
+	titel: string;
+	kurz: string;
+	zeitraum: string;
+	ort: string;
+	anmeldeschluss: string; // ISO-Datum
+	anmeldeschlussText: string;
+	plaetze: number;
+	angemeldet: number;
+	kosten: string;
+	fuer: string;
+	beschreibung: string;
+	mitbringen: string[];
+	ablauf: { wann: string; was: string }[];
+};
+
+export const aktionen: AktionDetail[] = [
+	{
+		id: 'herbstausflug',
+		titel: 'Herbstausflug Tierpark',
+		kurz: 'Ein Tag mit Tieren, Picknick und Rätselrallye',
+		zeitraum: 'Sa, 7. November 2026',
+		ort: 'Tierpark, Abfahrt Kirchenplatz',
+		anmeldeschluss: '2026-10-30',
+		anmeldeschlussText: '30. Oktober',
+		plaetze: 25,
+		angemeldet: 18,
+		kosten: '12 € (Eintritt und Bus)',
+		fuer: 'Füchse und Wichtel',
+		beschreibung:
+			'Wir fahren gemeinsam mit dem Bus in den Tierpark. Dort gibt es eine Rätselrallye in Kleingruppen und mittags ein Picknick.',
+		mitbringen: ['Jause und Getränk', 'Regenjacke', 'Bequeme Schuhe'],
+		ablauf: [
+			{ wann: '8:30', was: 'Treffpunkt Kirchenplatz' },
+			{ wann: '10:00', was: 'Rätselrallye im Tierpark' },
+			{ wann: '12:30', was: 'Picknick' },
+			{ wann: '17:00', was: 'Rückkehr Kirchenplatz' }
+		]
+	},
+	{
+		id: 'sternsingen-2027',
+		titel: 'Sternsingen 2027',
+		kurz: 'Als Königinnen und Könige Segen bringen und Spenden sammeln',
+		zeitraum: '2.–5. Jänner 2027',
+		ort: 'Pfarrgebiet, Start Pfarrsaal',
+		anmeldeschluss: '2026-12-01',
+		anmeldeschlussText: '1. Dezember',
+		plaetze: 30,
+		angemeldet: 14,
+		kosten: 'kostenlos',
+		fuer: 'alle Kinder ab 8 Jahren',
+		beschreibung:
+			'In kleinen Gruppen mit einer Begleitperson ziehen wir von Haus zu Haus. Die Spenden gehen an die Projekte der Dreikönigsaktion.',
+		mitbringen: ['Warme Kleidung unter dem Gewand', 'Gute Laune'],
+		ablauf: [
+			{ wann: '12. Dez', was: 'Probe und Gewand-Anprobe' },
+			{ wann: '2. Jän', was: 'Aussendung im Gottesdienst' },
+			{ wann: '2.–5. Jän', was: 'Unterwegs in den Ortsteilen' },
+			{ wann: '6. Jän', was: 'Dankfeier' }
+		]
+	},
+	{
+		id: 'lager-2027',
+		titel: 'Jungscharlager 2027',
+		kurz: 'Eine Woche Abenteuer, Lagerfeuer und Gemeinschaft',
+		zeitraum: '12.–18. Juli 2027',
+		ort: 'Jungscharhaus im Mühlviertel',
+		anmeldeschluss: '2027-03-31',
+		anmeldeschlussText: '31. März',
+		plaetze: 40,
+		angemeldet: 23,
+		kosten: '190 € (Ermäßigung möglich, bitte ansprechen)',
+		fuer: 'Kinder von 8 bis 13 Jahren',
+		beschreibung:
+			'Eine Woche mit Spielgeschichte, Geländespiel, Wanderung, Badetag und Abschlussfest. Für Allergien und Ernährung sorgt unser Küchenteam.',
+		mitbringen: ['Packliste folgt im Frühling'],
+		ablauf: [
+			{ wann: 'März', was: 'Anmeldeschluss' },
+			{ wann: 'Juni', was: 'Elternabend mit Packliste' },
+			{ wann: '12. Juli', was: 'Abfahrt' },
+			{ wann: '18. Juli', was: 'Rückkehr und Abschlussfest' }
+		]
+	}
+];
+
+export type AnmeldeStatus = 'offen' | 'fast-voll' | 'warteliste' | 'geschlossen';
+
+/** Status einer Aktion an einem Stichtag (ISO-Datum). */
+export function anmeldeStatus(
+	a: Pick<AktionDetail, 'plaetze' | 'angemeldet' | 'anmeldeschluss'>,
+	heute: string
+): AnmeldeStatus {
+	if (heute > a.anmeldeschluss) return 'geschlossen';
+	if (a.angemeldet >= a.plaetze) return 'warteliste';
+	if (a.plaetze - a.angemeldet <= Math.max(3, Math.ceil(a.plaetze * 0.1))) return 'fast-voll';
+	return 'offen';
+}
+
+export const statusText: Record<AnmeldeStatus, string> = {
+	offen: 'Anmeldung offen',
+	'fast-voll': 'Nur noch wenige Plätze',
+	warteliste: 'Warteliste',
+	geschlossen: 'Anmeldung beendet'
+};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { belegung, type Aktion } from '#lib/demo/daten.ts';
 
 	let { aktion, kind }: { aktion: Aktion; kind: string } = $props();
@@ -21,7 +22,7 @@
 		<span class="details"
 			>{aktion.zeitraum} · {aktion.angemeldet} von {aktion.plaetze} Plätzen · bis {aktion.anmeldeschluss}</span
 		>
-		<a href="#anmelden">{kind} anmelden</a>
+		<a href={resolve('/aktionen/[id]', { id: aktion.id })}>{kind} anmelden</a>
 	</div>
 </article>
 

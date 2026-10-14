@@ -1,10 +1,135 @@
 <script lang="ts">
-	import Platzhalter from '#lib/components/Platzhalter.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { fundstuecke, loeschDatum } from '#lib/demo/fundbuero.ts';
+
+	let gemeldet = $state<string[]>([]);
+	const datum = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long' });
 </script>
 
 <svelte:head><title>Fundbüro · Jungschar-Hub</title></svelte:head>
 
-<Platzhalter
+<SeitenKopf
 	titel="Fundbüro"
-	text="Liegengebliebene Sachen von Gruppenstunden und Ausflügen (nur Fotos von Gegenständen)."
+	untertitel="Liegen gebliebene Sachen von Gruppenstunden und Ausflügen."
 />
+
+<InfoBox
+	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Jedes Fundstück
+	wird nach 8 Wochen automatisch gelöscht.</InfoBox
+>
+
+<ul class="raster">
+	{#each fundstuecke as f (f.id)}
+		<li class="karte">
+			<div class="bild" style="--farbe: {f.farbe}" aria-hidden="true">
+				<span>{f.was.slice(0, 1)}</span>
+			</div>
+			<div class="text">
+				<h2>{f.was}</h2>
+				<p>{f.beschreibung}</p>
+				<p class="leise">{f.wo} · gefunden am {datum.format(new Date(f.gefunden + 'T12:00'))}</p>
+				<p class="leise">wird am {datum.format(loeschDatum(f.gefunden))} gelöscht</p>
+			</div>
+			{#if gemeldet.includes(f.id)}
+				<p class="status" role="status">
+					Danke! Die Leitung meldet sich wegen der Übergabe.
+					<button
+						type="button"
+						class="link"
+						onclick={() => (gemeldet = gemeldet.filter((x) => x !== f.id))}>Rückgängig</button
+					>
+				</p>
+			{:else}
+				<button type="button" class="gehoert" onclick={() => (gemeldet = [...gemeldet, f.id])}
+					>Das gehört uns!</button
+				>
+			{/if}
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.raster {
+		list-style: none;
+		margin: 16px 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+		gap: 14px;
+	}
+	.karte {
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+		padding: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.bild {
+		aspect-ratio: 4 / 3;
+		border-radius: 18px;
+		background: color-mix(in srgb, var(--farbe) 22%, #ffffff);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.bild span {
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		background: var(--farbe);
+		color: #ffffff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--schrift-anzeige);
+		font-size: 30px;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 0 4px;
+	}
+	h2 {
+		margin: 0 0 2px;
+		font-size: 17px;
+	}
+	p {
+		margin: 0;
+	}
+	.leise {
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.gehoert {
+		margin-top: auto;
+		min-height: 44px;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: var(--akzent);
+		color: #ffffff;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.status {
+		margin-top: auto;
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		border-radius: 14px;
+		padding: 10px 12px;
+		font-size: 14px;
+	}
+	.link {
+		border: none;
+		background: none;
+		padding: 0 0 0 6px;
+		color: var(--akzent);
+		text-decoration: underline;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+</style>

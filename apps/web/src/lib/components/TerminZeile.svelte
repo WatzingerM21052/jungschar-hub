@@ -1,0 +1,90 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { gruppenNamen, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { formatUhrzeit } from '#lib/format.ts';
+
+	let { termin }: { termin: KalenderTermin } = $props();
+
+	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
+</script>
+
+<li class="zeile gruppe-{termin.gruppe}">
+	<span class="zeit">
+		{formatUhrzeit(termin.start)}{#if termin.ende}<span class="bis"
+				>–{formatUhrzeit(termin.ende)}</span
+			>{/if}
+	</span>
+	<span class="inhalt">
+		<span class="titel">
+			{#if termin.aktionId}
+				<a href={resolve('/aktionen/[id]', { id: termin.aktionId })}>{termin.titel}</a>
+			{:else}
+				{termin.titel}
+			{/if}
+		</span>
+		<span class="ort">{ortZeile}</span>
+	</span>
+	<span class="marke">{termin.fuer ?? gruppenNamen[termin.gruppe]}</span>
+</li>
+
+<style>
+	.zeile {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr) auto;
+		gap: 12px;
+		align-items: start;
+		padding: 14px 16px;
+		background: var(--flaeche);
+		border-radius: 18px;
+		border-left: 5px solid var(--gruppenfarbe);
+	}
+	.gruppe-fuechse {
+		--gruppenfarbe: var(--farbe-petrol-700);
+	}
+	.gruppe-wichtel {
+		--gruppenfarbe: var(--farbe-petrol-500);
+	}
+	.gruppe-minis {
+		--gruppenfarbe: var(--farbe-ocker);
+	}
+	.gruppe-pfarre {
+		--gruppenfarbe: var(--farbe-wappen-gruen);
+	}
+	.gruppe-aktion {
+		--gruppenfarbe: var(--farbe-gelb);
+	}
+	.zeit {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		display: flex;
+		flex-direction: column;
+		line-height: 1.2;
+	}
+	.bis {
+		font-weight: 400;
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.inhalt {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.titel {
+		font-weight: 700;
+	}
+	.ort {
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+	.marke {
+		font-size: 12px;
+		font-weight: 700;
+		padding: 4px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--hintergrund);
+		color: var(--text-leise);
+		white-space: nowrap;
+	}
+</style>

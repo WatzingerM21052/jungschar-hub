@@ -21,3 +21,10 @@ Das vollständige, kommentierte Quellenverzeichnis steht im Konzept: [konzept-v2
 | Datenschutz Diözese Linz | https://www.dioezese-linz.at/datenschutz |
 | Kirchliche Datenschutzverordnung | https://www.bischofskonferenz.at/datenschutz/rechtsgrundlagen |
 | Rechtsinformationssystem (DSG, UrhG, ABGB …) | https://www.ris.bka.gv.at |
+
+## Verwendete Marken und Grafiken
+
+| Datei | Herkunft | Status |
+|---|---|---|
+| `apps/web/src/lib/assets/jungschar-zeichen.png`, `apps/web/static/icons/*` | Bildzeichen aus dem Logo der Katholischen Jungschar Österreichs (jungschar.at), ausgeschnitten und skaliert | ⚠️ Nutzung mit der KJS OÖ / KJSÖ abstimmen (offene Entscheidung E8, Issue #10). Bis dahin nur in der Testversion. Lässt sich durch Austausch der Dateien ersetzen. |
+| Schriften DM Sans, DM Serif Display | `@fontsource` (SIL Open Font License) | frei nutzbar, selbst gehostet |

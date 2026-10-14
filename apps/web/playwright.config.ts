@@ -9,9 +9,11 @@ export default defineConfig({
 	},
 	use: { baseURL: 'http://127.0.0.1:4173' },
 	testMatch: '**/*.e2e.{ts,js}',
-	// Reine Client-App: der erste Aufruf nach dem Start des Vorschau-Servers kann dauern.
 	expect: { timeout: 10_000 },
 	retries: process.env.CI ? 2 : 0,
+	// Lokal nur ein Browser gleichzeitig: Mehrere parallele Chromium-Instanzen
+	// brachten Seitenaufrufe bei wenig freiem Arbeitsspeicher zum Hängen.
+	workers: process.env.CI ? undefined : 1,
 	projects: [
 		{ name: 'handy', use: { ...devices['Pixel 7'] } },
 		{ name: 'pc', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }

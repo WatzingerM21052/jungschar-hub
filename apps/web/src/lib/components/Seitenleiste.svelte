@@ -2,17 +2,21 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { fussNavigation, istAktiv, ohneBasis, pcNavigation } from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
 <nav class="seitenleiste" aria-label="Hauptnavigation">
-	<div class="marke">
-		<span class="name">Jungschar-Hub</span>
-		<span class="ort">Hofkirchen a. d. Trattnach</span>
-		<span class="wappen" aria-hidden="true"><i></i><i></i><i></i></span>
-	</div>
+	<a class="marke" href={resolve('/')}>
+		<span class="logo"><img src={zeichen} alt="" width="34" height="35" /></span>
+		<span class="marke-text">
+			<span class="name">Jungschar-Hub</span>
+			<span class="ort">Hofkirchen a. d. Trattnach</span>
+			<span class="wappen" aria-hidden="true"><i></i><i></i><i></i></span>
+		</span>
+	</a>
 
 	{#each pcNavigation as gruppe (gruppe.titel ?? 'haupt')}
 		{#if gruppe.titel}<span class="gruppe">{gruppe.titel}</span>{/if}
@@ -56,16 +60,38 @@
 	}
 	.marke {
 		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 8px 22px;
+		min-height: 0;
+		border-radius: 0;
+	}
+	.marke:hover {
+		background: none;
+	}
+	.logo {
+		width: 48px;
+		height: 48px;
+		flex-shrink: 0;
+		border-radius: 14px;
+		background: #ffffff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.marke-text {
+		display: flex;
 		flex-direction: column;
-		padding: 0 12px 22px;
 	}
 	.name {
 		font-family: var(--schrift-anzeige);
-		font-size: 25px;
+		font-size: 22px;
+		line-height: 1.1;
 		color: #ffffff;
 	}
 	.ort {
-		font-size: 13px;
+		font-size: 12px;
+		font-weight: 400;
 	}
 	.wappen {
 		display: flex;
