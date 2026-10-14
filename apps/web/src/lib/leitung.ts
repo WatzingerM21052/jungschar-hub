@@ -38,6 +38,25 @@ export function wartendeTausche(tausch: Tauschanfrage[]): Tauschanfrage[] {
 	return tausch.filter((t) => t.uebernimmt);
 }
 
+/**
+ * Vergangene Gruppenstunden der eigenen Gruppen ohne eingetragene Anwesenheit.
+ */
+export function anwesenheitOffen(
+	termine: KalenderTermin[],
+	anwesenheit: Record<string, string[]>,
+	eigeneGruppen: string[],
+	stichtag: string
+): KalenderTermin[] {
+	return termine
+		.filter(
+			(t) =>
+				eigeneGruppen.includes(t.gruppe) &&
+				t.start.slice(0, 10) < stichtag &&
+				!(t.id in anwesenheit)
+		)
+		.sort((a, b) => b.start.localeCompare(a.start));
+}
+
 /** Anmeldungen über alle Aktionen mit offenem Anmeldeschluss. */
 export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): number {
 	return aktionen
@@ -52,8 +71,19 @@ export function aufgaben(eingabe: {
 	wartend: number;
 	frei: number;
 	fundGemeldet: number;
+	anwesenheitOffen?: number;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
+	const offen = eingabe.anwesenheitOffen ?? 0;
+	if (offen > 0)
+		liste.push({
+			id: 'anwesenheit',
+			text:
+				offen === 1
+					? 'Anwesenheit für 1 Gruppenstunde eintragen'
+					: `Anwesenheit für ${offen} Gruppenstunden eintragen`,
+			pfad: '/leitung/gruppen'
+		});
 	if (eingabe.wartend > 0)
 		liste.push({
 			id: 'tausch',
@@ -82,5 +112,6 @@ export function aufgaben(eingabe: {
 					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
 			pfad: '/fundbuero'
 		});
-	return liste;
+	// Dringendes zuerst, sonst Reihenfolge wie oben.
+	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }

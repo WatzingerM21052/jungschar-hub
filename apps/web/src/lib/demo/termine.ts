@@ -32,6 +32,23 @@ export const gruppenMarke: Record<Gruppe, string> = {
 
 export const termine: KalenderTermin[] = [
 	{
+		id: 'f-1009',
+		start: '2026-10-09T16:00',
+		ende: '2026-10-09T17:30',
+		titel: 'Gruppenstunde Füchse',
+		ort: 'Pfarrheim',
+		gruppe: 'fuechse',
+		fuer: 'Lena'
+	},
+	{
+		id: 'w-1009',
+		start: '2026-10-09T17:30',
+		ende: '2026-10-09T18:30',
+		titel: 'Gruppenstunde Wichtel',
+		ort: 'Pfarrheim',
+		gruppe: 'wichtel'
+	},
+	{
 		id: 'f-1016',
 		start: '2026-10-16T16:00',
 		ende: '2026-10-16T17:30',

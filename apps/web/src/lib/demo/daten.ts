@@ -67,21 +67,6 @@ export const lager: Aktion = {
 	angemeldet: 23
 };
 
-export const abenteuerPass: { kind: string; abzeichen: Abzeichen[] } = {
-	kind: 'Lena',
-	abzeichen: [
-		{ id: 'lager-1', titel: '1. Lager', farbe: 'petrol', erhalten: true },
-		{
-			id: 'sternsingen',
-			titel: 'Stern­singen' /* weicher Trennstrich für den Sticker */,
-			farbe: 'gelb',
-			erhalten: true
-		},
-		{ id: 'rallye', titel: 'Rallye', farbe: 'rot', erhalten: true },
-		{ id: 'frei', titel: 'noch frei', farbe: 'petrol', erhalten: false }
-	]
-};
-
 /** Anteil belegter Plätze in Prozent (gerundet, 0–100). */
 export function belegung(aktion: Pick<Aktion, 'plaetze' | 'angemeldet'>): number {
 	if (aktion.plaetze <= 0) return 0;

@@ -47,10 +47,23 @@ test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info
 	}
 });
 
-test('Seite scrollt am Handy nicht seitwärts', async ({ page }) => {
-	await page.goto('/');
-	const breiter = await page.evaluate(
-		() => document.documentElement.scrollWidth > window.innerWidth
-	);
-	expect(breiter).toBe(false);
-});
+for (const pfad of [
+	'/',
+	'/kalender',
+	'/minis',
+	'/galerie',
+	'/fundbuero',
+	'/leitung',
+	'/leitung/gruppen',
+	'/leitung/minis',
+	'/leitung/abzeichen'
+]) {
+	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
+		await page.goto(pfad);
+		await page.locator('h1').first().waitFor();
+		const breiter = await page.evaluate(
+			() => document.documentElement.scrollWidth > window.innerWidth
+		);
+		expect(breiter).toBe(false);
+	});
+}

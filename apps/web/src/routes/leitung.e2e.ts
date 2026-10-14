@@ -123,3 +123,61 @@ test('Fundbüro: Familien sehen kein Austragen, die Leitung trägt Abgeholtes au
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, austragen' }).click();
 	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
 });
+
+test('Gruppen: Anwesenheit speichern, Abbrechen ändert nichts', async ({ page }) => {
+	await page.goto('/leitung/gruppen');
+	await expect(page.getByText('Deine Gruppe')).toBeVisible();
+	await page.getByRole('checkbox', { name: 'Lena' }).check();
+	await page.getByRole('checkbox', { name: 'Ben' }).check();
+	await expect(page.getByText('2 von 7', { exact: true })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Anwesenheit speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByText('Noch nicht eingetragen.')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Anwesenheit speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Für diese Stunde ist die Anwesenheit eingetragen.')).toBeVisible();
+});
+
+test('Gruppen: Notfallkarte nur aufgeklappt und nur für die eigene Gruppe', async ({ page }) => {
+	await page.goto('/leitung/gruppen');
+	await expect(page.getByText('Zöliakie')).toHaveCount(0);
+	const ben = page.getByRole('button', { name: /^Ben/ });
+	await ben.click();
+	await expect(ben).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByText('Zöliakie, nur glutenfreie Jause')).toBeVisible();
+
+	await page.getByRole('radio', { name: 'Gruppe Wichtel' }).check();
+	await expect(page.getByText('Nur für die Leitung dieser Gruppe')).toBeVisible();
+	await expect(page.getByRole('button', { name: /Notfallkarte/ })).toHaveCount(0);
+	await expect(page.getByRole('checkbox')).toHaveCount(0);
+});
+
+test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({
+	page
+}, info) => {
+	await page.goto('/leitung/abzeichen');
+	await page.getByRole('radio', { name: /Rallye/ }).check();
+	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
+	await page.getByRole('button', { name: 'Ganze Gruppe' }).click();
+	await expect(page.getByRole('button', { name: 'An 4 Kinder vergeben' })).toBeVisible();
+
+	await page.getByRole('radio', { name: /Laternen gebastelt/ }).check();
+	await page.getByRole('checkbox', { name: 'Lena' }).check();
+	await page.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, vergeben' }).click();
+	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
+
+	if (info.project.name === 'handy') {
+		await page.getByRole('link', { name: 'Start' }).click();
+	} else {
+		await page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('link', { name: 'Übersicht' })
+			.first()
+			.click();
+	}
+	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
+});

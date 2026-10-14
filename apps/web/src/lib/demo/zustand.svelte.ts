@@ -10,6 +10,7 @@ import {
 } from './minis';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
+import { ichLeitung, startAbzeichen, startAnwesenheit } from './gruppen';
 import { termine as starttermine, type KalenderTermin } from './termine';
 
 export type Tausch = Tauschanfrage;
@@ -27,7 +28,13 @@ function startzustand() {
 		termine: structuredClone(starttermine) as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
 		fundGemeldet: [] as string[],
-		alben: structuredClone(startalben) as Album[]
+		alben: structuredClone(startalben) as Album[],
+		/** Termin → anwesende Kinder */
+		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
+		/** Kind → erhaltene Abzeichen */
+		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
+		/** Protokoll: wer hat wann welche Notfallkarte geöffnet (Konzept V13). */
+		zugriffe: [] as { kindId: string; wer: string; zeit: number }[]
 	};
 }
 
@@ -102,4 +109,32 @@ export function fundAustragen(id: string): void {
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): void {
 	const album = demo.alben.find((a) => a.id === id);
 	if (album) album.sichtbarkeit = sichtbarkeit;
+}
+
+const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x) === i);
+
+/** Anwesenheit einer Gruppenstunde speichern (ersetzt den bisherigen Stand). */
+export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
+	demo.anwesenheit[terminId] = ohneDoppelte(kinder);
+}
+
+/**
+ * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
+ * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
+ */
+export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number {
+	let neu = 0;
+	for (const kind of ohneDoppelte(kinder)) {
+		const liste = (demo.abzeichen[kind] ??= []);
+		if (!liste.includes(abzeichenId)) {
+			liste.push(abzeichenId);
+			neu++;
+		}
+	}
+	return neu;
+}
+
+/** Zugriff auf eine Notfallkarte protokollieren. */
+export function notfallkarteOeffnen(kindId: string): void {
+	demo.zugriffe.push({ kindId, wer: ichLeitung.name, zeit: Date.now() });
 }

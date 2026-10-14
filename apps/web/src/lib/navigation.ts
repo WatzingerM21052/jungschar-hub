@@ -21,7 +21,9 @@ export type NavEintrag = {
 		| 'hilfe'
 		| 'einstellungen'
 		| 'leitung'
-		| 'dienstplan';
+		| 'dienstplan'
+		| 'gruppen'
+		| 'abzeichen';
 };
 
 /** Untere Leiste am Handy: genau fünf Punkte. */
@@ -59,7 +61,9 @@ export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
  */
 export const leitungNavigation: NavEintrag[] = [
 	{ id: 'leitung', label: 'Übersicht', pfad: '/leitung', icon: 'leitung', exakt: true },
-	{ id: 'leitung-minis', label: 'Dienstplan', pfad: '/leitung/minis', icon: 'dienstplan' }
+	{ id: 'leitung-gruppen', label: 'Gruppen', pfad: '/leitung/gruppen', icon: 'gruppen' },
+	{ id: 'leitung-minis', label: 'Dienstplan', pfad: '/leitung/minis', icon: 'dienstplan' },
+	{ id: 'leitung-abzeichen', label: 'Abzeichen', pfad: '/leitung/abzeichen', icon: 'abzeichen' }
 ];
 
 /** Immer unten in der Seitenleiste bzw. unter „Mehr“. */
