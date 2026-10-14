@@ -1,9 +1,19 @@
 <script lang="ts">
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { fundstuecke, loeschDatum } from '#lib/demo/fundbuero.ts';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import { fundstuecke, loeschDatum, type Fundstueck } from '#lib/demo/fundbuero.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
 
-	let gemeldet = $state<string[]>([]);
+	let auswahl = $state<Fundstueck | null>(null);
+	let frageOffen = $state(false);
+
+	function melde() {
+		if (!auswahl) return;
+		demo.fundGemeldet.push(auswahl.id);
+		melden(`Gemeldet: ${auswahl.was}. Die Leitung meldet sich wegen der Übergabe.`);
+	}
 	const datum = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long' });
 </script>
 
@@ -31,23 +41,39 @@
 				<p class="leise">{f.wo} · gefunden am {datum.format(new Date(f.gefunden + 'T12:00'))}</p>
 				<p class="leise">wird am {datum.format(loeschDatum(f.gefunden))} gelöscht</p>
 			</div>
-			{#if gemeldet.includes(f.id)}
-				<p class="status" role="status">
+			{#if demo.fundGemeldet.includes(f.id)}
+				<p class="status">
 					Danke! Die Leitung meldet sich wegen der Übergabe.
 					<button
 						type="button"
 						class="link"
-						onclick={() => (gemeldet = gemeldet.filter((x) => x !== f.id))}>Rückgängig</button
+						onclick={() => (demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== f.id))}
+						>Rückgängig</button
 					>
 				</p>
 			{:else}
-				<button type="button" class="gehoert" onclick={() => (gemeldet = [...gemeldet, f.id])}
-					>Das gehört uns!</button
+				<button
+					type="button"
+					class="gehoert"
+					onclick={() => {
+						auswahl = f;
+						frageOffen = true;
+					}}>Das gehört uns!</button
 				>
 			{/if}
 		</li>
 	{/each}
 </ul>
+
+<Bestaetigung
+	bind:offen={frageOffen}
+	titel="Gehört das euch?"
+	bestaetigenText="Ja, das gehört uns"
+	onbestaetigen={melde}
+>
+	{#if auswahl}<strong>{auswahl.was}</strong> ({auswahl.beschreibung}). Die Leitung bekommt eine
+		Nachricht und vereinbart mit euch die Übergabe.{/if}
+</Bestaetigung>
 
 <style>
 	.raster {

@@ -28,9 +28,20 @@ test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
 	await page.goto('/minis');
 	await page.getByRole('radio', { name: /Tausch/ }).check();
 	await page.getByRole('button', { name: 'Ich kann übernehmen' }).first().click();
-	await expect(page.getByRole('status').first()).toContainText('Danke');
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, ich übernehme' }).click();
+	await expect(page.getByText('Du hast dich gemeldet')).toBeVisible();
 	await page.getByRole('radio', { name: 'Was ist was?' }).check();
 	await expect(page.getByText('Thuribel')).toBeVisible();
+});
+
+test('Fundbüro: Meldung nur nach Bestätigung', async ({ page }) => {
+	await page.goto('/fundbuero');
+	await page.getByRole('button', { name: 'Das gehört uns!' }).first().click();
+	await page
+		.getByRole('dialog', { name: 'Gehört das euch?' })
+		.getByRole('button', { name: 'Ja, das gehört uns' })
+		.click();
+	await expect(page.getByText('Die Leitung meldet sich wegen der Übergabe.').first()).toBeVisible();
 });
 
 test('Spielesammlung: Suche und Filter', async ({ page }) => {
@@ -39,7 +50,7 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Laternen-Staffel']);
 	await page.getByRole('searchbox').fill('');
 	await page.getByRole('radio', { name: 'bis 15 Min' }).check();
-	await expect(page.getByRole('status')).toHaveText('4 Spiele');
+	await expect(page.getByText('4 Spiele')).toBeVisible();
 });
 
 test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }, info) => {

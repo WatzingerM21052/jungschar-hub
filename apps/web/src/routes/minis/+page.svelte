@@ -1,26 +1,69 @@
 <script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { dienstplan, glossar, ich, tauschboerse } from '#lib/demo/minis.ts';
+	import { glossar, ich, type Dienstrolle } from '#lib/demo/minis.ts';
+	import {
+		demo,
+		tauschAnfragen,
+		tauschZurueckziehen,
+		type Tausch
+	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
 
 	type Bereich = 'meine' | 'plan' | 'tausch' | 'wissen';
 	let bereich = $state<Bereich>('meine');
 
-	// Lokaler Zustand der Demo: Tauschanfragen und Übernahmen werden nicht gespeichert.
-	let angefragt = $state<string[]>([]);
-	let uebernommen = $state<string[]>([]);
-
 	const meineDienste = $derived(
-		dienstplan.flatMap((g) =>
+		demo.dienstplan.flatMap((g) =>
 			g.dienste.filter((d) => d.mini === ich).map((d) => ({ gottesdienst: g, rolle: d.rolle }))
 		)
 	);
-	const offeneTausche = $derived(tauschboerse.filter((t) => t.von !== ich));
-	const gd = (id: string) => dienstplan.find((g) => g.id === id)!;
+	const offeneTausche = $derived(demo.tausch.filter((t) => t.von !== ich));
+	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id)!;
+	const angefragt = (gottesdienstId: string, rolle: Dienstrolle) =>
+		demo.tausch.some(
+			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === ich
+		);
+
+	// Ein Dialog für alle verbindlichen Aktionen dieser Seite.
+	type Frage = { titel: string; text: string; knopf: string; aktion: () => void };
+	let frage = $state<Frage | null>(null);
+	let frageOffen = $state(false);
+	function fragen(f: Frage) {
+		frage = f;
+		frageOffen = true;
+	}
+
+	function tauschFragen(gottesdienstId: string, rolle: Dienstrolle) {
+		const g = gd(gottesdienstId);
+		fragen({
+			titel: 'Tausch anfragen?',
+			text: `${rolle} am ${formatTag(g.start)}: Die Anfrage geht an alle Minis der Gruppe. Bis jemand übernimmt und der Tausch bestätigt ist, bleibst du eingeteilt.`,
+			knopf: 'Anfrage schicken',
+			aktion: () => {
+				tauschAnfragen(gottesdienstId, rolle, ich);
+				melden('Tauschanfrage an die Minis der Gruppe geschickt.');
+			}
+		});
+	}
+
+	function uebernehmenFragen(t: Tausch) {
+		const g = gd(t.gottesdienstId);
+		fragen({
+			titel: 'Dienst übernehmen?',
+			text: `Du übernimmst ${t.rolle} am ${formatTag(g.start)} um ${formatUhrzeit(g.start)} Uhr für ${t.von}. Die Mini-Verantwortlichen bestätigen den Tausch, dann bist du eingeteilt.`,
+			knopf: 'Ja, ich übernehme',
+			aktion: () => {
+				t.uebernimmt = ich;
+				melden('Danke! Deine Meldung wartet auf Bestätigung.');
+			}
+		});
+	}
 </script>
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
@@ -49,7 +92,6 @@
 	{:else}
 		<ul class="liste">
 			{#each meineDienste as d (d.gottesdienst.id + d.rolle)}
-				{@const schluessel = d.gottesdienst.id + d.rolle}
 				<li class="karte">
 					<div class="kopf">
 						<span class="datum"
@@ -58,22 +100,24 @@
 						<span class="rolle">{d.rolle}</span>
 					</div>
 					<h2>{d.gottesdienst.titel}</h2>
-					{#if angefragt.includes(schluessel)}
-						<p class="status" role="status">
+					{#if angefragt(d.gottesdienst.id, d.rolle)}
+						<p class="status">
 							Tausch angefragt. Die Minis werden benachrichtigt, die Mini-Verantwortlichen
 							bestätigen.
 							<button
 								type="button"
 								class="link"
-								onclick={() => (angefragt = angefragt.filter((x) => x !== schluessel))}
-								>Zurückziehen</button
+								onclick={() => {
+									tauschZurueckziehen(d.gottesdienst.id, d.rolle, ich);
+									melden('Tauschanfrage zurückgezogen.');
+								}}>Zurückziehen</button
 							>
 						</p>
 					{:else}
 						<button
 							type="button"
 							class="zweit"
-							onclick={() => (angefragt = [...angefragt, schluessel])}>Tausch anfragen</button
+							onclick={() => tauschFragen(d.gottesdienst.id, d.rolle)}>Tausch anfragen</button
 						>
 					{/if}
 				</li>
@@ -82,7 +126,7 @@
 	{/if}
 {:else if bereich === 'plan'}
 	<div class="plan">
-		{#each dienstplan as g (g.id)}
+		{#each demo.dienstplan as g (g.id)}
 			<section class="karte" aria-labelledby="gd-{g.id}">
 				<div class="kopf">
 					<span class="datum">{formatTag(g.start)} · {formatUhrzeit(g.start)}</span>
@@ -114,18 +158,22 @@
 				</div>
 				<h2>{t.von} sucht eine Vertretung</h2>
 				<p class="leise">{g.titel}{t.grund ? ` · ${t.grund}` : ''}</p>
-				{#if uebernommen.includes(t.id)}
-					<p class="status" role="status">
+				{#if t.uebernimmt === ich}
+					<p class="status">
 						Danke! Du hast dich gemeldet. Die Mini-Verantwortlichen bestätigen den Tausch.
 						<button
 							type="button"
 							class="link"
-							onclick={() => (uebernommen = uebernommen.filter((x) => x !== t.id))}
-							>Zurückziehen</button
+							onclick={() => {
+								t.uebernimmt = undefined;
+								melden('Meldung zurückgezogen.');
+							}}>Zurückziehen</button
 						>
 					</p>
+				{:else if t.uebernimmt}
+					<p class="leise">{t.uebernimmt} hat sich schon gemeldet.</p>
 				{:else}
-					<button type="button" class="haupt" onclick={() => (uebernommen = [...uebernommen, t.id])}
+					<button type="button" class="haupt" onclick={() => uebernehmenFragen(t)}
 						>Ich kann übernehmen</button
 					>
 				{/if}
@@ -147,6 +195,17 @@
 			</div>
 		{/each}
 	</dl>
+{/if}
+
+{#if frage}
+	<Bestaetigung
+		bind:offen={frageOffen}
+		titel={frage.titel}
+		bestaetigenText={frage.knopf}
+		onbestaetigen={frage.aktion}
+	>
+		{frage.text}
+	</Bestaetigung>
 {/if}
 
 <div class="offiziell">
