@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AnrufKnopf from '#lib/components/AnrufKnopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 
 	// Kontakte laut KJS Linz, „Kinderschutz: Im Anlassfall – was tun?“ (Stand Oktober 2026).
@@ -56,22 +57,23 @@
 		Auch nicht Erwachsene, die du kennst. Es ist nie deine Schuld. Erzähl es einer Person, der du
 		vertraust, oder ruf an.
 	</p>
-	<a class="gross" href="tel:147"
-		><span class="nummer">147</span><span
-			>Rat auf Draht anrufen<br /><small>anonym · kostenlos · rund um die Uhr</small></span
-		></a
-	>
+	<AnrufKnopf
+		gross
+		nummer="147"
+		name="Rat auf Draht anrufen"
+		text="anonym · kostenlos · rund um die Uhr"
+	/>
 </section>
 
 <section aria-labelledby="notrufe">
 	<h2 id="notrufe">Notrufe</h2>
+	<p class="einleitung">
+		Tippe auf eine Nummer, dann fragen wir noch einmal nach, bevor dein Handy wählt.
+	</p>
 	<ul class="notrufe">
 		{#each notrufe as n (n.nummer)}
 			<li>
-				<a href="tel:{n.nummer}" class="notruf">
-					<span class="nummer">{n.nummer}</span>
-					<span class="text"><strong>{n.name}</strong><span>{n.text}</span></span>
-				</a>
+				<AnrufKnopf nummer={n.nummer} name={n.name} text={n.text} />
 			</li>
 		{/each}
 	</ul>
@@ -121,28 +123,6 @@
 		padding: 22px;
 		margin-bottom: 24px;
 	}
-	.gross {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		padding: 14px 18px;
-		border-radius: 20px;
-		background: var(--farbe-wappen-rot);
-		color: #ffffff;
-		text-decoration: none;
-		font-weight: 700;
-		align-self: flex-start;
-	}
-	.gross .nummer {
-		font-family: var(--schrift-anzeige);
-		font-size: 40px;
-		font-weight: 400;
-		line-height: 1;
-	}
-	small {
-		font-weight: 400;
-		opacity: 0.9;
-	}
 	.notrufe,
 	.stellen {
 		list-style: none;
@@ -159,7 +139,6 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
-	.notruf,
 	.stelle {
 		height: 100%;
 		display: flex;
@@ -170,14 +149,6 @@
 		color: var(--text);
 		text-decoration: none;
 	}
-	.notruf .nummer {
-		font-family: var(--schrift-anzeige);
-		font-size: 30px;
-		color: var(--farbe-wappen-rot);
-		line-height: 1;
-		min-width: 52px;
-	}
-	.text,
 	.stelle {
 		display: flex;
 		flex-direction: column;
