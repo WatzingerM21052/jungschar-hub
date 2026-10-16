@@ -61,7 +61,7 @@
 <svelte:head><title>Gruppen · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Gruppen"
 	untertitel="Teilnehmende, Anwesenheit und Notfallkarten."
 />

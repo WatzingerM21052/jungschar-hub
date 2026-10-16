@@ -51,7 +51,7 @@
 <svelte:head><title>Info an die Gruppe · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Info an die Gruppe"
 	untertitel="Eine Nachricht an alle Eltern einer Gruppe."
 />

@@ -18,11 +18,11 @@ export async function kontoWechseln(page: Page, konto: RegExp) {
 	}
 }
 
-/** Als Leiter*in anmelden: Der Wechsel führt zur Übersicht. */
+/** Als Leiter*in anmelden: Der Wechsel führt in den Leitungsraum. */
 export async function alsLeitung(page: Page) {
 	await page.goto('/');
 	await kontoWechseln(page, /Leiter\*in/);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 }
 
 /** Zurück zum Elternkonto: Der Wechsel führt zur Startseite der Familie. */

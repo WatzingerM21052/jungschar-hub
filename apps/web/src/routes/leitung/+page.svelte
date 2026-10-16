@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -10,7 +11,8 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { ichLeitung } from '#lib/demo/gruppen.ts';
+	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import type { NavEintrag } from '#lib/navigation.ts';
 	import {
 		anwesenheitOffen,
 		aufgaben,
@@ -26,30 +28,69 @@
 	const frei = $derived(freieDienste(demo.dienstplan, heute));
 	const wartend = $derived(wartendeTausche(demo.tausch));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
+	const gruppe = gruppen.find((g) => g.id === ichLeitung.gruppen[0])!;
+	const offen = $derived(
+		anwesenheitOffen(demo.termine, demo.anwesenheit, ichLeitung.gruppen, heute).length
+	);
 	const liste = $derived(
 		aufgaben({
 			wartend: wartend.length,
 			frei: frei.length,
 			fundGemeldet: demo.fundGemeldet.length,
-			anwesenheitOffen: anwesenheitOffen(demo.termine, demo.anwesenheit, ichLeitung.gruppen, heute)
-				.length
+			anwesenheitOffen: offen
 		})
 	);
 
-	const kennzahlen = $derived([
-		{ id: 'woche', zahl: woche.length, text: 'Termine in den nächsten 7 Tagen', pfad: '/kalender' },
-		{ id: 'frei', zahl: frei.length, text: 'Mini-Dienste noch frei', pfad: '/leitung/minis' },
+	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
+
+	// Die Bereiche des Leitungsraums: je eine Karte mit dem aktuellen Stand und
+	// Schnellwegen. Keine zweite Navigationsleiste (Wunsch vom 16.10.2026).
+	type Bereich = {
+		id: string;
+		titel: string;
+		pfad: string;
+		icon: NavEintrag['icon'];
+		ton: string;
+		stand: string;
+		schnell?: { text: string; pfad: string }[];
+	};
+	const bereiche = $derived<Bereich[]>([
 		{
-			id: 'tausch',
-			zahl: wartend.length,
-			text: 'Tausche zu bestätigen',
-			pfad: '/leitung/minis'
+			id: 'gruppe',
+			titel: `Gruppe ${gruppe.name}`,
+			pfad: '/leitung/gruppen',
+			icon: 'gruppen',
+			ton: 'var(--farbe-petrol-500)',
+			stand:
+				offen > 0
+					? `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · Anwesenheit offen`
+					: `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · alles eingetragen`,
+			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/abzeichen' }]
 		},
 		{
-			id: 'anmeldungen',
-			zahl: anmeldungen,
-			text: 'Anmeldungen zu offenen Aktionen',
-			pfad: '/leitung/aktionen'
+			id: 'planen',
+			titel: 'Planen',
+			pfad: '/leitung/termine',
+			icon: 'kalender',
+			ton: 'var(--farbe-ocker)',
+			stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
+			schnell: [{ text: 'Info an die Gruppe', pfad: '/leitung/info' }]
+		},
+		{
+			id: 'minis',
+			titel: 'Minis',
+			pfad: '/leitung/minis',
+			icon: 'dienstplan',
+			ton: 'var(--farbe-gelb)',
+			stand: `${mehrzahl(frei.length, 'Dienst', 'Dienste')} frei · ${mehrzahl(wartend.length, 'Tausch', 'Tausche')} zu bestätigen`
+		},
+		{
+			id: 'aktionen',
+			titel: 'Aktionen',
+			pfad: '/leitung/aktionen',
+			icon: 'aktionen',
+			ton: 'var(--farbe-wappen-gruen)',
+			stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
 		}
 	]);
 </script>
@@ -57,60 +98,71 @@
 <svelte:head><title>Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
-	titel="Übersicht"
-	untertitel="Was in den nächsten Tagen ansteht und was noch zu tun ist."
+	titel="Leitungsraum"
+	untertitel="Gruppe {gruppe.name} · {gruppe.alter} · {gruppe.treffen}"
 >
 	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
 </SeitenKopf>
 
-<ul class="kennzahlen" aria-label="Kennzahlen">
-	{#each kennzahlen as k (k.id)}
-		<li>
-			<a href={resolve(k.pfad as '/')} class="kennzahl">
-				<span class="zahl">{k.zahl}</span>
-				<span class="text">{k.text}</span>
-			</a>
-		</li>
-	{/each}
-</ul>
+<section class="erledigen" aria-labelledby="aufgaben-titel">
+	<h2 id="aufgaben-titel">Bitte erledigen{liste.length ? ` (${liste.length})` : ''}</h2>
+	{#if liste.length === 0}
+		<Leer titel="Alles erledigt" text="Gerade wartet nichts auf euch." />
+	{:else}
+		<ul class="aufgaben">
+			{#each liste as a (a.id)}
+				<li>
+					<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
+						<span class="punkt" aria-hidden="true"></span>
+						<span class="aufgabe-text">{a.text}</span>
+						<span class="pfeil" aria-hidden="true">→</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</section>
 
-<div class="raster">
-	<section aria-labelledby="aufgaben-titel">
-		<h2 id="aufgaben-titel">Zu tun</h2>
-		{#if liste.length === 0}
-			<Leer titel="Alles erledigt" text="Gerade wartet nichts auf euch." />
-		{:else}
-			<ul class="aufgaben">
-				{#each liste as a (a.id)}
-					<li>
-						<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
-							<span class="punkt" aria-hidden="true"></span>
-							<span class="aufgabe-text">{a.text}</span>
-							<span class="pfeil" aria-hidden="true">→</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-
-	<section aria-labelledby="woche-titel">
-		<h2 id="woche-titel">Die nächsten 7 Tage</h2>
-		{#if woche.length === 0}
-			<Leer titel="Keine Termine" />
-		{:else}
-			<div class="woche">
-				{#each woche as termin (termin.id)}
-					<div class="mit-tag">
-						<span class="tag">{formatTag(termin.start)}</span>
-						<ul><TerminZeile {termin} nurGruppe /></ul>
+<section class="bereiche-abschnitt" aria-labelledby="bereiche-titel">
+	<h2 id="bereiche-titel">Deine Bereiche</h2>
+	<ul class="bereiche">
+		{#each bereiche as b (b.id)}
+			<li class="bereich" style="--ton: {b.ton}">
+				<a href={resolve(b.pfad as '/')} class="bereich-haupt">
+					<span class="symbol" aria-hidden="true"><Icon name={b.icon} groesse={26} /></span>
+					<span class="bereich-text">
+						<strong>{b.titel}</strong>
+						<span>{b.stand}</span>
+					</span>
+					<span class="pfeil" aria-hidden="true">→</span>
+				</a>
+				{#if b.schnell}
+					<div class="schnell">
+						{#each b.schnell as s (s.pfad)}
+							<a href={resolve(s.pfad as '/')}>{s.text}</a>
+						{/each}
 					</div>
-				{/each}
-			</div>
-		{/if}
-	</section>
-</div>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+</section>
+
+<section class="woche-abschnitt" aria-labelledby="woche-titel">
+	<h2 id="woche-titel">Die nächsten 7 Tage</h2>
+	{#if woche.length === 0}
+		<Leer titel="Keine Termine" />
+	{:else}
+		<div class="woche">
+			{#each woche as termin (termin.id)}
+				<div class="mit-tag">
+					<span class="tag">{formatTag(termin.start)}</span>
+					<ul><TerminZeile {termin} nurGruppe /></ul>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</section>
 
 <div class="hinweis">
 	<InfoBox titel="Datenschutz im Leitungsbereich">
@@ -121,44 +173,78 @@
 </div>
 
 <style>
-	.kennzahlen {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	section {
+		padding-top: 26px;
+	}
+	.erledigen {
+		padding-top: 4px;
+	}
+	.bereiche {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 	}
-	.kennzahl {
+	.bereich {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		height: 100%;
-		padding: 16px;
 		background: var(--flaeche);
 		border-radius: 22px;
+		border-top: 4px solid var(--ton);
+		overflow: hidden;
+	}
+	.bereich-haupt {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 76px;
+		padding: 16px;
 		color: var(--text);
 		text-decoration: none;
 	}
-	.kennzahl:hover {
-		box-shadow: inset 0 0 0 2px var(--akzent-hell);
+	.bereich-haupt:hover {
+		background: color-mix(in srgb, var(--ton) 8%, var(--flaeche));
 	}
-	.zahl {
-		font-family: var(--schrift-anzeige);
-		font-size: 40px;
-		line-height: 1;
+	.symbol {
+		width: 50px;
+		height: 50px;
+		flex-shrink: 0;
+		border-radius: 16px;
+		background: color-mix(in srgb, var(--ton) 18%, var(--flaeche));
 		color: var(--navigation);
-		font-variant-numeric: tabular-nums;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
-	.text {
+	.bereich-text {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.bereich-text strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 22px;
+		line-height: 1.15;
+	}
+	.bereich-text span {
 		font-size: 14px;
 		color: var(--text-leise);
-		line-height: 1.35;
 	}
-	.raster {
-		display: grid;
-		gap: 26px;
-		padding-top: 26px;
+	.schnell {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		padding: 0 16px 12px 80px;
+	}
+	.schnell a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--akzent);
+		text-underline-offset: 3px;
 	}
 	h2 {
 		margin: 0 0 10px;
@@ -223,17 +309,9 @@
 		padding-top: 26px;
 	}
 	@media (min-width: 960px) {
-		.kennzahlen {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+		.bereiche {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 16px;
-		}
-		.kennzahl {
-			padding: 20px;
-		}
-		.raster {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-			gap: 28px;
-			align-items: start;
 		}
 	}
 </style>

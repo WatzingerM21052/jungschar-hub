@@ -60,76 +60,39 @@ export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
 	}
 ];
 
-/**
- * Leitungsbereich: eigene Gruppe in der Seitenleiste, nur in der Ansicht „Leitung“.
- * Am Handy erreichbar über „Mehr“ und die Startseite, dort mit Unter-Tabs.
- */
-export const leitungNavigation: NavEintrag[] = [
-	{ id: 'leitung', label: 'Übersicht', pfad: '/leitung', icon: 'leitung', exakt: true },
-	{ id: 'leitung-gruppen', label: 'Gruppen', pfad: '/leitung/gruppen', icon: 'gruppen' },
-	{ id: 'leitung-termine', label: 'Termine planen', pfad: '/leitung/termine', icon: 'kalender' },
-	{ id: 'leitung-minis', label: 'Dienstplan', pfad: '/leitung/minis', icon: 'dienstplan' },
-	{ id: 'leitung-aktionen', label: 'Anmeldungen', pfad: '/leitung/aktionen', icon: 'aktionen' },
-	{ id: 'leitung-abzeichen', label: 'Abzeichen', pfad: '/leitung/abzeichen', icon: 'abzeichen' },
-	{ id: 'leitung-info', label: 'Info an die Gruppe', pfad: '/leitung/info', icon: 'info' }
-];
-
 /** Immer unten in der Seitenleiste bzw. unter „Mehr“. */
 export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
 	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
 ];
 
-/** Leitung: Übersicht, Gruppe, Planen, Minis (Spez. §1.2, Variante A). */
-const leitungBereiche: NavEintrag[] = [
-	{ id: 'leitung', label: 'Übersicht', pfad: '/leitung', icon: 'leitung', exakt: true },
-	{
-		id: 'leitung-gruppe',
-		label: 'Gruppe',
-		pfad: '/leitung/gruppen',
-		icon: 'gruppen',
-		auch: ['/leitung/abzeichen']
-	},
-	{
-		id: 'leitung-planen',
-		label: 'Planen',
-		pfad: '/leitung/termine',
-		icon: 'kalender',
-		auch: ['/leitung/info']
-	},
-	{ id: 'leitung-minis', label: 'Minis', pfad: '/leitung/minis', icon: 'dienstplan' }
-];
-const leitungAktionen: NavEintrag = {
-	id: 'leitung-aktionen',
-	label: 'Aktionen',
-	pfad: '/leitung/aktionen',
-	icon: 'aktionen'
+/**
+ * Leitung: dieselbe Navigation wie alle, an erster Stelle EIN Punkt
+ * „Leitungsraum“ statt „Start“ (Wunsch des Projektinitiators, 16.10.2026).
+ * Er bleibt auf allen Seiten des Leitungsbereichs aktiv.
+ */
+const leitungsraum: NavEintrag = {
+	id: 'leitung',
+	label: 'Leitungsraum',
+	pfad: '/leitung',
+	icon: 'leitung'
 };
-const mehrEintrag = handyNavigation[4];
-const werkzeuge = pcNavigation[1];
 
 /** Untere Leiste am Handy je Kontoart: genau fünf Punkte. */
 export function hauptNavigation(rolle: Rolle): NavEintrag[] {
-	return rolle === 'leitung' ? [...leitungBereiche, mehrEintrag] : handyNavigation;
+	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
 }
 
 /** Seitenleiste am PC je Kontoart. */
 export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[] {
-	return rolle === 'leitung'
-		? [{ eintraege: [...leitungBereiche, leitungAktionen] }, werkzeuge]
-		: pcNavigation;
+	if (rolle !== 'leitung') return pcNavigation;
+	const [haupt, ...rest] = pcNavigation;
+	return [{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] }, ...rest];
 }
 
 /** Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht. */
-export function mehrNavigation(rolle: Rolle): NavEintrag[] {
-	const vorne =
-		rolle === 'leitung'
-			? [
-					{ ...leitungAktionen, label: 'Aktionen & Anmeldungen' },
-					{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' } as NavEintrag
-				]
-			: [];
-	return [...vorne, ...werkzeuge.eintraege, ...fussNavigation];
+export function mehrNavigation(): NavEintrag[] {
+	return [...pcNavigation[1].eintraege, ...fussNavigation];
 }
 
 /** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */

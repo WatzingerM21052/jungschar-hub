@@ -1,12 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { alsLeitung, hauptnavigation, ueberMehrAlsLeitung, zurStartseite } from '../lib/e2e-hilfen';
 
-test('Leitung: Rollenwechsel öffnet den Bereich mit Kennzahlen und Aufgaben', async ({ page }) => {
+test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
-	await expect(page.getByRole('list', { name: 'Kennzahlen' })).toContainText(
-		'Tausche zu bestätigen'
-	);
 	await expect(page.getByRole('link', { name: /1 Tausch wartet auf Bestätigung/ })).toBeVisible();
+	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+	await expect(bereiche.getByRole('link', { name: /Minis.*1 Tausch zu bestätigen/ })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Leitungsbereich' })).toHaveCount(0);
+
+	// Schnellweg auf der Karte „Gruppe“, zurück über den Rücklink.
+	await bereiche.getByRole('link', { name: 'Abzeichen vergeben' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abzeichen vergeben');
+	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 });
 
 test('Leitung: Tausch bestätigen ändert den Dienstplan', async ({ page }) => {
@@ -47,7 +57,7 @@ test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) 
 	await alsLeitung(page);
 	await zurStartseite(page);
 	await expect(page).toHaveURL(/\/$/);
-	await expect(hauptnavigation(page).getByRole('link', { name: 'Planen' })).toHaveCount(0);
+	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveCount(0);
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 });
 

@@ -34,23 +34,27 @@ Man sieht immer nur die Navigation der eigenen Rolle.
 |---|---|---|
 | Elternteil | Start · Kalender · Aktionen · Minis · Mehr | dieselben Punkte, darunter „Werkzeuge“ (Spiele, Fundbüro, Galerie) |
 | Jugendliche*r ab 14 | Start · Kalender · Aktionen · Minis · Mehr | wie Elternteil |
-| Leiter*in | Übersicht · Gruppe · Planen · Minis · Mehr | Übersicht, Gruppe, Planen, Minis, Aktionen, dann „Werkzeuge“ |
+| Leiter*in | **Leitungsraum** · Kalender · Aktionen · Minis · Mehr | dieselben Punkte wie Elternteil, nur „Leitungsraum“ statt „Übersicht“ |
+
+> **Geändert am 16. Oktober 2026 (Wunsch des Projektinitiators):** Die Leitung bekommt keine eigene Leiste mehr mit vielen Punkten, sondern nur **einen** zusätzlichen Punkt „Leitungsraum“ an erster Stelle. Die Navigation bleibt sonst für alle gleich.
 
 Gemeinsam für alle Kontoarten:
 - „Hilfe & Kinderschutz“ und „Einstellungen“ sind immer erreichbar: am PC unten in der Seitenleiste, am Handy über den Hilfe-Knopf oben bzw. „Mehr“.
 - Weiterhin gilt: kein Menüpunkt pro Termin oder Aktion.
 
-### 1.3 Leitungsbereich: 7 → 5 Bereiche
+### 1.3 Leitungsraum: 7 → 5 Bereiche
 
 | Neu | enthält (bisher eigene Seiten) |
 |---|---|
-| **Übersicht** `/leitung` | Bitte erledigen, nächste Gruppenstunde, Gut zu wissen |
+| **Leitungsraum** `/leitung` | Bitte erledigen, nächste Gruppenstunde, Gut zu wissen |
 | **Gruppe** `/leitung/gruppe` | Anwesenheit, Kinder (mit Notfallkarte und Abzeichen je Kind), Abzeichen vergeben |
 | **Planen** `/leitung/planen` | Termine (anlegen, absagen, löschen) und Infos an die Gruppe (schicken, zurückziehen) |
 | **Minis** `/leitung/minis` | Tausche, Dienstplan (wie bisher) |
 | **Aktionen** `/leitung/aktionen` | Anmeldungen und Küche (wie bisher) |
 
-- Innerhalb eines Bereichs gibt es Unter-Tabs (Segment-Umschalter), keine weiteren Menüpunkte.
+- **Keine zweite Navigationsleiste** im Leitungsraum (Wunsch vom 16. Oktober 2026). Die Startseite des Leitungsraums ist eine eigene, lebendige Seite: „Bitte erledigen“, dann große Karten „Deine Bereiche“ mit dem aktuellen Stand und Schnellwegen, dann die nächsten 7 Tage.
+- Jede Unterseite hat oben nur einen Rücklink „← Leitungsraum“.
+- Innerhalb **eines** Bereichs darf es einen Segment-Umschalter geben (z. B. Gruppe: Anwesenheit / Kinder / Abzeichen), aber nie eine Leiste zu allen Bereichen.
 - Alte Pfade (`/leitung/gruppen`, `/leitung/termine`, `/leitung/info`, `/leitung/abzeichen`) leiten auf die neuen um.
 
 ### 1.4 Konto wechseln (nur Testversion)

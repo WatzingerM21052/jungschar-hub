@@ -91,9 +91,10 @@ MehrMenue.svelte  Props: bezeichnung: string (→ aria-label „Weitere Aktionen
 |---|---|---|---|
 | 1 | `feat/ux-grundlagen` | Bausteine, Umkehrfunktionen, Fundbüro als erster Anwender, dieser Plan | siehe Teil B |
 | 2 | `feat/ux-rahmen` | bündige Leisten, Navigation je Kontoart (5 Punkte), Kontowechsel mit 3 Rollen, Kopfleiste mit angemeldeter Person | `navigation.ts`, `AppRahmen`, `KopfleisteHandy`, `UntereNavigation`, `Seitenleiste`, `RollenSchalter`, `zustand.svelte.ts` (`Rolle = 'eltern' \| 'jugend' \| 'leitung'`) |
+| 2b | `feat/ux-leitungsraum` | Ein Punkt „Leitungsraum“ statt eigener Leitungs-Leiste, Leitungsraum mit Bereichskarten, Rücklink statt Unter-Tabs (Wunsch 16.10.) | `navigation.ts`, `routes/leitung/+layout.svelte`, `routes/leitung/+page.svelte` |
 | 3 | `feat/ux-konten` | Kinder der Familie Berger mit Farbe/Initial, Kinder-Leiste mit Filter, Jonas in Füchse + Minis, Sophie (15), zweite Anna, `nachname` in den Daten | `demo/familie.ts` (neu), `demo/gruppen.ts`, `demo/termine.ts`, `KinderLeiste.svelte` (neu), `KindMarke.svelte` (neu) |
 | 4 | `feat/ux-startseiten` | „Als Nächstes + Bitte erledigen + Freiwillig“ für Eltern, Jugend, Leitung; Infos-Liste unter „Mehr“; Abenteuer-Pass unter „Mehr“ | `routes/+page.svelte`, `routes/leitung/+page.svelte`, `routes/mehr/infos/+page.svelte` (neu), `lib/aufgaben.ts` (neu) |
-| 5 | `feat/ux-leitung` | Leitung 7 → 5 Bereiche mit Unter-Tabs, Kind-Detail mit „⋯“, Weiterleitungen der alten Pfade | `routes/leitung/gruppe`, `routes/leitung/planen`, alte Pfade als Weiterleitung, `leitung.e2e.ts` |
+| 5 | `feat/ux-leitung` | Leitungsraum 7 → 5 Bereiche (Bereichskarten statt Leiste, Rücklink), Kind-Detail mit „⋯“, Weiterleitungen der alten Pfade | `routes/leitung/gruppe`, `routes/leitung/planen`, alte Pfade als Weiterleitung, `leitung.e2e.ts` |
 | 6 | `feat/ux-familienseiten` | Kalender, Minis, Aktionen, Galerie auf die neue Ordnung und Rückgängig umstellen | `routes/kalender`, `routes/minis`, `MiniDienstKarte`, `routes/galerie`, `routes/aktionen` |
 | 7 | `docs/ux-stand` | STAND.md und Datenschutz-Prüfliste nachziehen | `docs/STAND.md`, `docs/datenschutz-pruefliste.md` |
 
@@ -1207,3 +1208,15 @@ export function eintragAktiv(e: NavEintrag, pfad: string): boolean;       // ist
      - die Kopfleiste bzw. Seitenleiste nennt die Person
      - bündig: Kopfleiste `top = 0` und `left = 0`, untere Leiste `bottom = innerHeight`, `left = 0`, `right = innerWidth`, Seitenleiste `left = 0` und `top = 0`
 4. **Prüfen:** alle Suiten, Sichtprüfung in Brave (PC) und mit Playwright bei 390 px, dann der PR.
+
+---
+
+## Teil C2: Paket 2b, Leitungsraum (`feat/ux-leitungsraum`)
+
+Wunsch des Projektinitiators nach Paket 2 (16.10.2026): Die Leitung soll keine überfüllte eigene Leiste bekommen.
+
+- **Navigation:** Die Leitung hat dieselbe Navigation wie alle, an erster Stelle steht **„Leitungsraum“** statt „Start“ bzw. „Übersicht“. Er bleibt auf allen `/leitung/*`-Seiten aktiv.
+- **Wegfall:** `leitungNavigation` und die Unter-Tab-Leiste entfallen. Jede Unterseite hat einen Rücklink „Zurück zum Leitungsraum“.
+- **`/leitung`:** Seitenkopf mit Gruppe und Treffzeit, „Bitte erledigen“, Karten „Deine Bereiche“ (Gruppe, Planen, Minis, Aktionen) mit Stand und Schnellwegen (Abzeichen vergeben, Info an die Gruppe), dann die nächsten 7 Tage.
+- **Später gemeinsam:** Name und Gestaltung werden noch genau angesehen. Weitere Namensideen sind Leiterzimmer, Kompass, Lagerfeuer, Zentrale und Gruppenbüro.
+- **Für Paket 5:** Die Karten zeigen dann auf `/leitung/gruppe` und `/leitung/planen`. Die Schnellwege bleiben.

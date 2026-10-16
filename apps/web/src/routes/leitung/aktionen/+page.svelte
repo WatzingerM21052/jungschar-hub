@@ -38,7 +38,7 @@
 <svelte:head><title>Anmeldungen · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Anmeldungen"
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />

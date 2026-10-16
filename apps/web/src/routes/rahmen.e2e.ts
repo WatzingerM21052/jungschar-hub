@@ -22,21 +22,29 @@ test('Jugendliche: eigenes Konto, gleiche fünf Punkte wie Eltern', async ({ pag
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByText('Sophie').locator('visible=true').first()).toBeVisible();
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Minis' })).toBeVisible();
-	await expect(hauptnavigation(page).getByRole('link', { name: 'Planen' })).toHaveCount(0);
+	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveCount(0);
 });
 
-test('Leitung: Übersicht · Gruppe · Planen · Minis, Katrin ist angemeldet', async ({ page }) => {
+test('Leitung: ein Punkt „Leitungsraum“ statt eigener Leiste, Katrin ist angemeldet', async ({
+	page
+}) => {
 	await alsLeitung(page);
 	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
-	const nav = hauptnavigation(page);
 	if (amHandy(page)) {
-		expect(await hauptpunkte(page)).toEqual(['Übersicht', 'Gruppe', 'Planen', 'Minis', 'Mehr']);
+		expect(await hauptpunkte(page)).toEqual([
+			'Leitungsraum',
+			'Kalender',
+			'Aktionen',
+			'Minis',
+			'Mehr'
+		]);
 	} else {
-		await expect(nav.getByRole('link', { name: 'Aktionen', exact: true })).toBeVisible();
+		await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await expect(hauptnavigation(page).getByRole('link', { name: 'Start' })).toHaveCount(0);
 	}
-	// Abzeichen gehören zur Gruppe: Der Punkt „Gruppe“ bleibt markiert.
-	await page.getByRole('main').getByRole('link', { name: 'Abzeichen' }).click();
-	await expect(nav.getByRole('link', { name: 'Gruppe' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('Leisten sitzen bündig am Rand', async ({ page }) => {
