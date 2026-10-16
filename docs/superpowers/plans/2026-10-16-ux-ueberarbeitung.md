@@ -23,7 +23,9 @@
 - **Rückfrage nur, wenn andere betroffen sind** (Spez. §4.2): Info schicken/zurückziehen, Termin anlegen/absagen/Absage zurücknehmen/löschen, Tausch bestätigen/ablehnen, Abzeichen vergeben/entfernen, Galerie auf „Öffentlich“. Alles andere passiert sofort, mit „Rückgängig“ in der Meldung.
 - Notrufnummern bleiben ohne Anruf-Knopf und ohne `tel:`-Link.
 - Touch-Ziele mindestens 44 px. `prefers-reduced-motion` wird beachtet (global in `tokens.css`).
-- Kein Menüpunkt pro Termin oder Aktion. Höchstens eine Hauptaktion pro Bereich.
+- Kein Menüpunkt pro Termin oder Aktion.
+- Höchstens eine Hauptaktion (`haupt`) pro Bereich. **Bereich = Seite bzw. Unter-Tab, nicht die einzelne Karte.** Wiederholte Aktionen auf Karten sind `neben`. Entfernen/Austragen ist immer `gefahr` (im „⋯“-Menü `gefahr: true`).
+- `demoStichtag()` reicht das echte Datum bis 12.12.2026 durch. E2E-Tests dürfen sich deshalb nicht auf „vergangen/kommend“ einzelner Fantasietermine verlassen.
 - Keine Testseiten unter `routes/`, weil sie vorgerendert und veröffentlicht würden.
 - Unit-Tests laufen im Vitest-Projekt `server`, so auch in der CI. Das Projekt `client` hat keine Tests und läuft nicht in der CI. Oberflächen werden deshalb per E2E geprüft.
 - Git:

@@ -62,7 +62,9 @@
 					{#if leitung}
 						<MehrMenue
 							bezeichnung={f.was}
-							eintraege={[{ text: 'Abgeholt, austragen', aktion: () => austragen(f) }]}
+							eintraege={[
+								{ text: 'Abgeholt, austragen', aktion: () => austragen(f), gefahr: true }
+							]}
 						/>
 					{/if}
 				</div>
@@ -80,7 +82,7 @@
 					>
 				</p>
 			{:else}
-				<Knopf variante="haupt" class="unten" onclick={() => melde(f)}>Das gehört uns!</Knopf>
+				<Knopf variante="neben" class="unten" onclick={() => melde(f)}>Das gehört uns!</Knopf>
 			{/if}
 		</li>
 	{/each}
