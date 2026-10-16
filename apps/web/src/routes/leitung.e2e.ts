@@ -16,7 +16,8 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 
 	// Schnellweg auf der Karte „Gruppe“, zurück über den Rücklink.
 	await bereiche.getByRole('link', { name: 'Abzeichen vergeben' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abzeichen vergeben');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByRole('radio', { name: 'Abzeichen' })).toBeChecked();
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -107,34 +108,68 @@ test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) 
 	await expect(ausloeser).toBeFocused();
 });
 
-test('Gruppen: Anwesenheit speichern, Abbrechen ändert nichts', async ({ page }) => {
-	await page.goto('/leitung/gruppen');
-	await expect(page.getByText('Deine Gruppe')).toBeVisible();
+test('Gruppe: Anwesenheit speichert sofort, „Alle da“ mit Rückgängig', async ({ page }) => {
+	await page.goto('/leitung/gruppe');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByText('Noch nicht eingetragen.', { exact: false })).toBeVisible();
 	await page.getByRole('checkbox', { name: 'Lena' }).check();
 	await page.getByRole('checkbox', { name: 'Ben' }).check();
 	await expect(page.getByText('2 von 9', { exact: true })).toBeVisible();
+	// Kein Speichern-Knopf, keine Rückfrage: es ist schon gespeichert.
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /speichern/i })).toHaveCount(0);
+	await expect(page.getByText(/^Gespeichert\./)).toBeVisible();
+	// Wieder abhaken nimmt es zurück.
+	await page.getByRole('checkbox', { name: 'Ben' }).uncheck();
+	await expect(page.getByText('1 von 9', { exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Anwesenheit speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(page.getByText('Noch nicht eingetragen.')).toBeVisible();
-
-	await page.getByRole('button', { name: 'Anwesenheit speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Für diese Stunde ist die Anwesenheit eingetragen.')).toBeVisible();
+	await page.getByRole('button', { name: 'Alle da' }).click();
+	await expect(page.getByText('9 von 9', { exact: true })).toBeVisible();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText('1 von 9', { exact: true })).toBeVisible();
 });
 
-test('Gruppen: Notfallkarte nur aufgeklappt und nur für die eigene Gruppe', async ({ page }) => {
-	await page.goto('/leitung/gruppen');
-	await expect(page.getByText('Zöliakie')).toHaveCount(0);
-	const ben = page.getByRole('button', { name: /^Ben/ });
-	await ben.click();
-	await expect(ben).toHaveAttribute('aria-expanded', 'true');
-	await expect(page.getByText('Zöliakie, nur glutenfreie Jause')).toBeVisible();
+test('Kind-Detail: voller Name, Notfallkarte protokolliert, Abzeichen entfernen mit Rückfrage', async ({
+	page
+}) => {
+	await page.goto('/leitung/gruppe#kinder');
+	await page.getByRole('link', { name: /Anna K\./ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anna Kraml');
 
-	await page.getByRole('radio', { name: 'Gruppe Wichtel' }).check();
-	await expect(page.getByText('Nur für die Leitung dieser Gruppe')).toBeVisible();
-	await expect(page.getByRole('button', { name: /Notfallkarte/ })).toHaveCount(0);
-	await expect(page.getByRole('checkbox')).toHaveCount(0);
+	await expect(page.getByText('Gluten', { exact: false })).toHaveCount(0);
+	const karte = page.getByRole('button', { name: /Notfallkarte/ });
+	await karte.click();
+	await expect(karte).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByText('Papa (Martin)')).toBeVisible();
+
+	await page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).click();
+	await page.goto('/leitung/gruppe/k-lena');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
+	await page.getByRole('button', { name: 'Weitere Aktionen: Rallye' }).click();
+	await page.getByRole('button', { name: 'Abzeichen entfernen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Abzeichen entfernen?' });
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('heading', { name: 'Abzeichen (3)' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Aktionen: Rallye' }).click();
+	await page.getByRole('button', { name: 'Abzeichen entfernen' }).click();
+	await dialog.getByRole('button', { name: 'Ja, entfernen' }).click();
+	await expect(page.getByRole('heading', { name: 'Abzeichen (2)' })).toBeVisible();
+});
+
+test('Kind-Detail gibt es nur für Kinder der eigenen Gruppe', async ({ page }) => {
+	await page.goto('/leitung/gruppe/k-ida');
+	await expect(page.getByText('Dieses Kind gehört nicht zu deiner Gruppe.')).toBeVisible();
+});
+
+test('Alte Pfade leiten in die neuen Bereiche weiter', async ({ page }) => {
+	await page.goto('/leitung/gruppen');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await page.goto('/leitung/abzeichen');
+	await expect(page.getByRole('radio', { name: 'Abzeichen' })).toBeChecked();
+	await page.goto('/leitung/termine');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planen');
+	await page.goto('/leitung/info');
+	await expect(page.getByRole('radio', { name: 'Infos an die Gruppe' })).toBeChecked();
 });
 
 test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({ page }) => {
@@ -184,13 +219,43 @@ test('Termine planen: Prüfung, Abbrechen, Speichern, erscheint im Kalender', as
 	await expect(page.getByRole('main').getByText('Kekse backen')).toBeVisible();
 });
 
+test('Termine planen: nur selbst angelegte Termine lassen sich löschen, mit Rückfrage', async ({
+	page
+}) => {
+	await page.goto('/leitung/planen');
+	// Vorhandene Termine haben kein „⋯“.
+	await expect(page.getByRole('button', { name: /Weitere Aktionen: Herbstwerkstatt/ })).toHaveCount(
+		0
+	);
+	await page.getByLabel('Titel').fill('Kekse backen');
+	await page.getByLabel('Datum').fill('2026-12-04');
+	await page.getByLabel('Beginn').fill('16:00');
+	await page.getByLabel('Ort').fill('Pfarrheim');
+	await page.getByRole('button', { name: 'Termin speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	const kommende = page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' });
+	await expect(kommende).toContainText('Kekse backen');
+
+	await page.getByRole('button', { name: /Weitere Aktionen: Kekse backen/ }).click();
+	await page.getByRole('button', { name: 'Termin löschen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Termin löschen?' })
+		.getByRole('button', { name: 'Ja, löschen' })
+		.click();
+	await expect(kommende).not.toContainText('Kekse backen');
+});
+
 test('Termine planen: Absagen markiert den Termin im Kalender', async ({ page }) => {
 	await page.goto('/leitung/termine');
 	await page.getByRole('button', { name: /Herbstwerkstatt am .* absagen/ }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
-	await expect(
-		page.getByRole('listitem').filter({ hasText: 'Herbstwerkstatt' }).getByText('Abgesagt')
-	).toBeVisible();
+	const eintrag = page.getByRole('listitem').filter({ hasText: 'Herbstwerkstatt' });
+	await expect(eintrag.getByText('Abgesagt')).toBeVisible();
+
+	// Absage zurücknehmen, ebenfalls mit Rückfrage (die Familien bekommen eine Nachricht).
+	await eintrag.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, findet statt' }).click();
+	await expect(eintrag.getByText('Abgesagt')).toHaveCount(0);
 });
 
 test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async ({ page }) => {
@@ -207,6 +272,19 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 	await zurStartseite(page);
 	await page.getByRole('link', { name: /Neue Info der Füchse lesen.*Ausflug am Samstag/ }).click();
 	await expect(page.getByText('Bitte Regenjacke mitnehmen.')).toBeVisible();
+});
+
+test('Info zurückziehen: verschwindet bei der Familie', async ({ page }) => {
+	await page.goto('/leitung/planen#infos');
+	await page
+		.getByRole('button', { name: 'Weitere Aktionen: Laternen für das Martinsfest' })
+		.click();
+	await page.getByRole('button', { name: 'Info zurückziehen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ja, zurückziehen' }).click();
+	await expect(page.getByRole('heading', { name: 'Laternen für das Martinsfest' })).toHaveCount(0);
+
+	await zurStartseite(page);
+	await expect(page.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
 });
 
 test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar', async ({

@@ -105,7 +105,9 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
 export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number {
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
-		const liste = (demo.abzeichen[kind] ??= []);
+		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
+		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
+		const liste = demo.abzeichen[kind];
 		if (!liste.includes(abzeichenId)) {
 			liste.push(abzeichenId);
 			neu++;
@@ -260,10 +262,24 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
 
 /** Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen = Umkehr). */
 export function anwesenheitUmschalten(terminId: string, kindId: string): void {
-	const liste = (demo.anwesenheit[terminId] ??= []);
+	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
+	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
+	const liste = demo.anwesenheit[terminId];
 	const i = liste.indexOf(kindId);
 	if (i >= 0) liste.splice(i, 1);
 	else liste.push(kindId);
+}
+
+/** Leitung: „Alle da“ für eine Gruppenstunde (sofort, mit Rückgängig). */
+export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null {
+	const hatte = terminId in demo.anwesenheit;
+	const vorher = [...(demo.anwesenheit[terminId] ?? [])];
+	if (hatte && kinder.every((k) => vorher.includes(k))) return null;
+	demo.anwesenheit[terminId] = ohneDoppelte([...vorher, ...kinder]);
+	return () => {
+		if (hatte) demo.anwesenheit[terminId] = vorher;
+		else delete demo.anwesenheit[terminId];
+	};
 }
 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */

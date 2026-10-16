@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	alleAnwesend,
 	absageZuruecknehmen,
 	abzeichenEntfernen,
 	anwesenheitUmschalten,
@@ -263,5 +264,45 @@ describe('Demo-Zustand: Infos', () => {
 		infoGelesen('i-1');
 		infoGelesen('i-1');
 		expect(demo.gelesen).toEqual(['i-1']);
+	});
+});
+
+describe('Demo-Zustand: Anwesenheit', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('„Alle da“ hakt alle ab und lässt sich zurücknehmen', () => {
+		anwesenheitUmschalten('f-1009', 'k-lena');
+		const vorher = JSON.parse(JSON.stringify(demo.anwesenheit));
+		const umkehr = alleAnwesend('f-1009', ['k-lena', 'k-ben', 'k-anna']);
+		expect(new Set(demo.anwesenheit['f-1009'])).toEqual(new Set(['k-lena', 'k-ben', 'k-anna']));
+		umkehr!();
+		expect(JSON.parse(JSON.stringify(demo.anwesenheit))).toEqual(vorher);
+	});
+
+	it('„Alle da“ ändert nichts, wenn schon alle da sind', () => {
+		alleAnwesend('f-1009', ['k-lena']);
+		expect(alleAnwesend('f-1009', ['k-lena'])).toBeNull();
+	});
+
+	it('Umkehr entfernt einen vorher leeren Eintrag wieder ganz', () => {
+		const umkehr = alleAnwesend('f-1016', ['k-lena']);
+		umkehr!();
+		expect('f-1016' in demo.anwesenheit).toBe(false);
+	});
+});
+
+describe('Demo-Zustand: neue Einträge', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('Anwesenheit für eine noch leere Stunde wird gespeichert', () => {
+		anwesenheitUmschalten('f-1016', 'k-lena');
+		expect(demo.anwesenheit['f-1016']).toEqual(['k-lena']);
+		anwesenheitUmschalten('f-1016', 'k-ben');
+		expect(demo.anwesenheit['f-1016']).toEqual(['k-lena', 'k-ben']);
+	});
+
+	it('Abzeichen für ein Kind ohne Abzeichen wird gespeichert', () => {
+		expect(abzeichenVergeben('lager-1', ['k-felix'])).toBe(1);
+		expect(demo.abzeichen['k-felix']).toEqual(['lager-1']);
 	});
 });

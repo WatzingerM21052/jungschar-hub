@@ -58,23 +58,23 @@
 		{
 			id: 'gruppe',
 			titel: `Gruppe ${gruppe.name}`,
-			pfad: '/leitung/gruppen',
+			pfad: '/leitung/gruppe',
 			icon: 'gruppen',
 			ton: 'var(--farbe-petrol-500)',
 			stand:
 				offen > 0
 					? `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · Anwesenheit offen`
 					: `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · alles eingetragen`,
-			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/abzeichen' }]
+			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
 		},
 		{
 			id: 'planen',
 			titel: 'Planen',
-			pfad: '/leitung/termine',
+			pfad: '/leitung/planen',
 			icon: 'kalender',
 			ton: 'var(--farbe-ocker)',
 			stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
-			schnell: [{ text: 'Info an die Gruppe', pfad: '/leitung/info' }]
+			schnell: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
 		},
 		{
 			id: 'minis',

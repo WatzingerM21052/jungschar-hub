@@ -1336,3 +1336,66 @@ mehrNavigation(rolle): Eltern zusätzlich „Infos“ und „Abenteuer-Pass“ v
   - Mini-Dienst: Aufgabe → Minis → „Bin da“ sofort mit Rückgängig
   - Sophie: nächster Dienst und Tauschbörse
   - Abenteuer-Pass unter Mehr
+
+---
+
+## Teil F: Paket 5, Leitungsraum 7 → 5 (`feat/ux-leitung`)
+
+**Ziel:** Spez. §1.3, §4.2 und §4.3 für die Leitung. Neben dem Leitungsraum gibt es die Bereiche Gruppe, Planen, Minis und Aktionen.
+
+### Aufbau
+
+- **`/leitung/gruppe`** (eigene Gruppe, Kopf mit Alter, Treffen und Leitung). Segment-Umschalter mit drei Teilen:
+  - **Anwesenheit:**
+    - Abhaken speichert sofort (`anwesenheitUmschalten`), ohne Speichern-Knopf und ohne Rückfrage. Das Umschalten ist selbst die Umkehr (Spez. §4.3).
+    - „Alle da“ gilt sofort, mit Rückgängig in der Meldung.
+  - **Kinder:** Liste (`anzeigeNamen()`, Zahl der Abzeichen, Allergie-Hinweis ohne Details). Ein Tipp öffnet das Kind-Detail.
+  - **Abzeichen:** „Abzeichen vergeben“ wie bisher, mit Rückfrage.
+- **`/leitung/gruppe/[kind]`** (vorgerendert für die Kinder der eigenen Gruppe), das Kind-Detail:
+  - Der **volle Name** steht nur hier.
+  - Die Notfallkarte (aufklappen, protokolliert) wandert hierher.
+  - Die Abzeichen bekommen „⋯“ → „Abzeichen entfernen“, mit Rückfrage, weil die Familie es sieht.
+  - Dazu „War bei n von m Gruppenstunden“.
+- **`/leitung/planen`**, Umschalter mit zwei Teilen:
+  - **Termine:**
+    - Anlegen wie bisher.
+    - „Absagen“ und „Absage zurücknehmen“ (leise Aktion), mit Rückfrage.
+    - Bei selbst angelegten Terminen „⋯“ → „Termin löschen“, mit Rückfrage.
+  - **Infos:** Schicken wie bisher, gesendete Infos bekommen „⋯“ → „Info zurückziehen“, mit Rückfrage.
+- **Unter-Ansicht per Hash:** `#anwesenheit|kinder|abzeichen` und `#termine|infos` wählen den Teil vor (Schnellwege und Weiterleitungen).
+- **Weiterleitungen:**
+  - `/leitung/gruppen` → `/leitung/gruppe`
+  - `/leitung/abzeichen` → `/leitung/gruppe#abzeichen`
+  - `/leitung/termine` → `/leitung/planen`
+  - `/leitung/info` → `/leitung/planen#infos`
+  - Umgesetzt als `+page.ts` mit `redirect()`.
+- **Nicht mehr in der Gruppenansicht:** der Gruppenwechsel zu den Wichteln. Für die Testversion gibt es nur eine eigene Gruppe (Spez. §2), der Datenaufbau erlaubt mehrere.
+- **Umbau zu Komponenten:**
+  - Die bisherigen Seiten werden Komponenten in `lib/components/leitung/` (`TerminePlanen`, `InfosSchicken`, `AbzeichenVergeben`, `Anwesenheit`).
+  - Neu dazu `Notfallkarte`.
+- **Pfade nachziehen:** Karten im Leitungsraum und Aufgaben in `lib/leitung.ts` zeigen auf die neuen Pfade.
+
+### Tests
+
+- **Unit:** `alleAnwesend(terminId, kinder)` → Umkehr stellt den vorigen Stand her.
+- **E2E:**
+  - Anwesenheit sofort und „Alle da“ mit Rückgängig
+  - Kind-Detail mit vollem Namen, Notfallkarte und „Abzeichen entfernen“ mit Rückfrage
+  - Termin löschen und Absage zurücknehmen
+  - Info zurückziehen verschwindet bei der Familie
+  - Weiterleitungen der vier alten Pfade
+  - Die bisherigen Leitungstests werden auf die neuen Pfade angepasst
+
+---
+
+## Nach der UX-Überarbeitung: Wünsche des Projektinitiators (16.10.2026)
+
+- **Gruppen verwalten:** Gruppen anlegen, bearbeiten und auflösen (Name, Alter, Treffzeit, Ort, Leitung), dazu mehrere Gruppen pro Leiter*in.
+- **Kinder und Jugendliche verwalten:**
+  - Eine Liste aller Kinder und Jugendlichen mit Infos, die für die eigene Leitung und andere Leiter*innen relevant sind, z. B. Hinweise für Gruppenstunden oder Lager.
+  - Ansehen und bearbeiten, Zuordnung zu Gruppen.
+  - ⚠️ **Datenschutz:**
+    - Notizen über Kinder sind personenbezogen, manche sogar besonders schutzwürdig.
+    - Vorher klären: Wer sieht was (nur die eigene Gruppe?), Speicherfristen, Protokollierung, Freitext vs. feste Felder, Zustimmung der Eltern.
+    - Das kommt in `docs/datenschutz-pruefliste.md` und wird mit dem Projektinitiator gemeinsam entworfen.
+- **Design- und Struktur-Runde:** wenn die meiste Funktionalität steht, gemeinsam Gestaltung und Aufbau aller Seiten ansehen. Dazu gehört z. B. der doppelte Hinweis „Leitungsraum“ über dem Rücklink.

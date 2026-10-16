@@ -4,12 +4,19 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
-	import { demo, terminAbsagen, terminAnlegen } from '#lib/demo/zustand.svelte.ts';
+	import {
+		absageZuruecknehmen,
+		demo,
+		terminAbsagen,
+		terminAnlegen,
+		terminLoeschen
+	} from '#lib/demo/zustand.svelte.ts';
 	import {
 		grenzen,
 		hatFehler,
@@ -70,17 +77,37 @@
 			.sort((a, b) => a.start.localeCompare(b.start))
 	);
 
-	let absage = $state<KalenderTermin | null>(null);
-	let absageOffen = $state(false);
+	// Betrifft die Familien: immer mit Rückfrage (Spez. §4.2).
+	type Frage = 'absagen' | 'zuruecknehmen' | 'loeschen';
+	let frage = $state<{ art: Frage; termin: KalenderTermin } | null>(null);
+	let frageOffen = $state(false);
+	function nachfragen(art: Frage, termin: KalenderTermin) {
+		frage = { art, termin };
+		frageOffen = true;
+	}
+	const fragenText: Record<Frage, { titel: string; knopf: string; gefaehrlich: boolean }> = {
+		absagen: { titel: 'Termin absagen?', knopf: 'Ja, absagen', gefaehrlich: true },
+		zuruecknehmen: {
+			titel: 'Absage zurücknehmen?',
+			knopf: 'Ja, findet statt',
+			gefaehrlich: false
+		},
+		loeschen: { titel: 'Termin löschen?', knopf: 'Ja, löschen', gefaehrlich: true }
+	};
+	function ausfuehren() {
+		if (!frage) return;
+		const { art, termin } = frage;
+		if (art === 'absagen') {
+			terminAbsagen(termin.id);
+			melden(`„${termin.titel}“ ist abgesagt. Die Familien werden benachrichtigt.`);
+		} else if (art === 'zuruecknehmen') {
+			absageZuruecknehmen(termin.id);
+			melden(`„${termin.titel}“ findet wieder statt. Die Familien werden benachrichtigt.`);
+		} else if (terminLoeschen(termin.id)) {
+			melden(`„${termin.titel}“ ist gelöscht.`);
+		}
+	}
 </script>
-
-<svelte:head><title>Termine planen · Leitung · Jungschar-Hub</title></svelte:head>
-
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Termine planen"
-	untertitel="Neue Termine erscheinen sofort im Kalender der Familien."
-/>
 
 <div class="spalten">
 	<section aria-labelledby="neu-titel">
@@ -174,17 +201,32 @@
 					<li class="eintrag">
 						<span class="tag">{formatTag(t.start)}</span>
 						<ul><TerminZeile termin={t} nurGruppe /></ul>
-						{#if !demo.abgesagt.includes(t.id)}
-							<button
-								type="button"
-								class="absagen"
-								aria-label="{t.titel} am {formatTag(t.start)} absagen"
-								onclick={() => {
-									absage = t;
-									absageOffen = true;
-								}}>Absagen</button
-							>
-						{/if}
+						<div class="aktionen">
+							{#if demo.abgesagt.includes(t.id)}
+								<Knopf variante="leise" onclick={() => nachfragen('zuruecknehmen', t)}
+									>Absage zurücknehmen</Knopf
+								>
+							{:else}
+								<button
+									type="button"
+									class="absagen"
+									aria-label="{t.titel} am {formatTag(t.start)} absagen"
+									onclick={() => nachfragen('absagen', t)}>Absagen</button
+								>
+							{/if}
+							{#if demo.eigeneTermine.includes(t.id)}
+								<MehrMenue
+									bezeichnung="{t.titel} am {formatTag(t.start)}"
+									eintraege={[
+										{
+											text: 'Termin löschen',
+											aktion: () => nachfragen('loeschen', t),
+											gefahr: true
+										}
+									]}
+								/>
+							{/if}
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -204,24 +246,35 @@
 		)} Uhr{/if}, {eingabe.ort.trim()}. Der Termin erscheint sofort im Kalender der Familien.
 </Bestaetigung>
 
-{#if absage}
+{#if frage}
+	{@const f = fragenText[frage.art]}
 	<Bestaetigung
-		bind:offen={absageOffen}
-		titel="Termin absagen?"
-		bestaetigenText="Ja, absagen"
-		gefaehrlich
-		onbestaetigen={() => {
-			if (!absage) return;
-			terminAbsagen(absage.id);
-			melden(`„${absage.titel}“ ist abgesagt. Die Familien werden benachrichtigt.`);
-		}}
+		bind:offen={frageOffen}
+		titel={f.titel}
+		bestaetigenText={f.knopf}
+		gefaehrlich={f.gefaehrlich}
+		onbestaetigen={ausfuehren}
 	>
-		<strong>{absage.titel}</strong> am {formatTag(absage.start)}. Der Termin bleibt im Kalender
-		sichtbar, aber als abgesagt markiert, und die Familien der Gruppe bekommen eine Nachricht.
+		<strong>{frage.termin.titel}</strong> am {formatTag(frage.termin.start)}.
+		{#if frage.art === 'absagen'}
+			Der Termin bleibt im Kalender sichtbar, aber als abgesagt markiert, und die Familien der
+			Gruppe bekommen eine Nachricht.
+		{:else if frage.art === 'zuruecknehmen'}
+			Der Termin findet doch statt. Die Familien der Gruppe bekommen eine Nachricht.
+		{:else}
+			Der Termin verschwindet aus dem Kalender der Familien.
+		{/if}
 	</Bestaetigung>
 {/if}
 
 <style>
+	.aktionen {
+		align-self: flex-end;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex-wrap: wrap;
+	}
 	.spalten {
 		display: grid;
 		gap: 8px;
@@ -299,7 +352,6 @@
 		padding-left: 4px;
 	}
 	.absagen {
-		align-self: flex-end;
 		min-height: 44px;
 		padding: 0 14px;
 		border: none;

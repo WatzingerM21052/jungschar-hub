@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { abzeichenKatalog, gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
@@ -46,14 +45,6 @@
 		auswahl = [];
 	}
 </script>
-
-<svelte:head><title>Abzeichen · Leitung · Jungschar-Hub</title></svelte:head>
-
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Abzeichen vergeben"
-	untertitel="Für den Abenteuer-Pass der Kinder."
-/>
 
 <InfoBox>
 	Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien
