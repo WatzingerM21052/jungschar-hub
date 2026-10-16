@@ -19,7 +19,8 @@ let naechsteId = 1;
 
 export const meldungen = $state<{ liste: Meldung[] }>({ liste: [] });
 
-/** Laufende Uhren je Meldung (bewusst nicht reaktiv). */
+/** Laufende Uhren je Meldung (bewusst nicht reaktiv, die Oberfläche liest sie nie). */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const uhren = new Map<
 	number,
 	{ handle?: ReturnType<typeof setTimeout>; rest: number; start: number }
