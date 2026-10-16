@@ -46,6 +46,8 @@ function startzustand() {
 		abgesagt: [] as string[],
 		/** Kinder-Filter der Eltern (null = alle Kinder), gilt für Startseite und Kalender. */
 		kind: null as string | null,
+		/** Infos der Leitung, die die Familie geöffnet hat. */
+		gelesen: [] as string[],
 		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
 		eigeneTermine: [] as string[]
 	};
@@ -287,4 +289,9 @@ export function terminLoeschen(terminId: string): boolean {
 /** Info zurückziehen: Sie verschwindet bei den Familien. */
 export function infoZurueckziehen(infoId: string): void {
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
+}
+
+/** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5). */
+export function infoGelesen(infoId: string): void {
+	if (!demo.gelesen.includes(infoId)) demo.gelesen.push(infoId);
 }

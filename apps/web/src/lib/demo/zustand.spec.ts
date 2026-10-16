@@ -6,6 +6,7 @@ import {
 	dienstZusagen,
 	fundMelden,
 	fundMeldungZurueckziehen,
+	infoGelesen,
 	infoZurueckziehen,
 	tauschAnfragen,
 	terminLoeschen,
@@ -251,5 +252,16 @@ describe('Demo-Zustand: Konto', () => {
 
 	it('startet als Elternteil', () => {
 		expect(demo.rolle).toBe('eltern');
+	});
+});
+
+describe('Demo-Zustand: Infos', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('merkt sich gelesene Infos nur einmal', () => {
+		expect(demo.gelesen).toEqual([]);
+		infoGelesen('i-1');
+		infoGelesen('i-1');
+		expect(demo.gelesen).toEqual(['i-1']);
 	});
 });

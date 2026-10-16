@@ -78,6 +78,12 @@ const leitungsraum: NavEintrag = {
 	icon: 'leitung'
 };
 
+/** Nur für Eltern: Infos der Leitung und der Abenteuer-Pass der Kinder (Spez. §3). */
+const familienEintraege: NavEintrag[] = [
+	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
+	{ id: 'pass', label: 'Abenteuer-Pass', pfad: '/mehr/pass', icon: 'abzeichen' }
+];
+
 /** Untere Leiste am Handy je Kontoart: genau fünf Punkte. */
 export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
@@ -85,14 +91,21 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 
 /** Seitenleiste am PC je Kontoart. */
 export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[] {
+	// Am PC gibt es kein „Mehr“: Eltern bekommen Infos und Abenteuer-Pass als eigene kleine Gruppe.
+	if (rolle === 'eltern')
+		return [pcNavigation[0], { titel: 'Familie', eintraege: familienEintraege }, pcNavigation[1]];
 	if (rolle !== 'leitung') return pcNavigation;
 	const [haupt, ...rest] = pcNavigation;
 	return [{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] }, ...rest];
 }
 
 /** Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht. */
-export function mehrNavigation(): NavEintrag[] {
-	return [...pcNavigation[1].eintraege, ...fussNavigation];
+export function mehrNavigation(rolle: Rolle): NavEintrag[] {
+	return [
+		...(rolle === 'eltern' ? familienEintraege : []),
+		...pcNavigation[1].eintraege,
+		...fussNavigation
+	];
 }
 
 /** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */

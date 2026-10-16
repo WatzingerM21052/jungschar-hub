@@ -82,7 +82,8 @@ describe('Navigation', () => {
 	it('gibt der Leitung am PC nur einen zusätzlichen Punkt statt eigener Gruppe', () => {
 		const leitung = seitenNavigation('leitung');
 		const eltern = seitenNavigation('eltern');
-		expect(leitung.map((g) => g.titel)).toEqual(eltern.map((g) => g.titel));
+		expect(leitung.map((g) => g.titel)).toEqual([undefined, 'Werkzeuge']);
+		expect(eltern.map((g) => g.titel)).toEqual([undefined, 'Familie', 'Werkzeuge']);
 		expect(leitung[0].eintraege.map((e) => e.label)).toEqual([
 			'Leitungsraum',
 			'Kalender',
@@ -94,9 +95,15 @@ describe('Navigation', () => {
 	it('führt unter „Mehr“ nur, was nicht schon in der Leiste steht', () => {
 		for (const rolle of rollen) {
 			const leiste = hauptNavigation(rolle).map((e) => e.pfad);
-			expect(mehrNavigation().some((e) => leiste.includes(e.pfad))).toBe(false);
+			expect(mehrNavigation(rolle).some((e) => leiste.includes(e.pfad))).toBe(false);
+			expect(mehrNavigation(rolle).some((e) => e.pfad === '/hilfe')).toBe(true);
 		}
-		expect(mehrNavigation().some((e) => e.pfad === '/hilfe')).toBe(true);
+		expect(
+			mehrNavigation('eltern')
+				.map((e) => e.label)
+				.slice(0, 2)
+		).toEqual(['Infos', 'Abenteuer-Pass']);
+		expect(mehrNavigation('jugend').some((e) => e.label === 'Infos')).toBe(false);
 	});
 
 	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
@@ -111,7 +118,7 @@ describe('Navigation', () => {
 			const alle = [
 				...hauptNavigation(rolle),
 				...seitenNavigation(rolle).flatMap((g) => g.eintraege),
-				...mehrNavigation()
+				...mehrNavigation(rolle)
 			];
 			for (const e of alle) expect(e.label).not.toMatch(/\d{4}|Lager|Sternsingen/);
 		}

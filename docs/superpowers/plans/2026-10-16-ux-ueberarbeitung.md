@@ -1276,3 +1276,63 @@ Wunsch des Projektinitiators nach Paket 2 (16.10.2026): Die Leitung soll keine �
   - Sophie sieht im Kalender keine Füchse-Termine, und unter „Meine Dienste“ stehen ihre Dienste.
   - Die Leitung sieht in der Anwesenheit „Anna B.“ und „Anna K.“.
 - Die Zahlen bestehender Tests (z. B. „2 von 7“) werden auf 9 Kinder angepasst.
+
+---
+
+## Teil E: Paket 4, Startseiten (`feat/ux-startseiten`)
+
+**Ziel:** Spez. §3 nach den Entwürfen `startseite.html` (Variante 1 „Als Nächstes + Zu tun“) und `konten.html` (Startseite je Konto).
+
+### Aufbau der Startseite (Eltern und Jugendliche)
+
+1. **Begrüßung** „Hallo, Familie Berger“ bzw. „Hallo, Sophie“. Eltern bekommen darunter die Kinder-Leiste.
+2. **Als Nächstes:**
+   - Eine große Karte mit Datum und Uhrzeit, Titel, Ort und Hinweis sowie den Kind-Marken mit Gruppe.
+   - Eltern sehen den nächsten Termin ihrer Kinder (Filter beachtet).
+   - Jugendliche sehen „Dein nächster Dienst“ (Gottesdienst, Rolle und Treffpunkt).
+3. **Bitte erledigen (n):** nur Pflichten, ein Tipp führt hin.
+   - **Mini-Dienst bestätigen:** Für jeden eigenen Mini gilt jeder Dienst der nächsten 14 Tage, der weder zugesagt noch zum Tausch angefragt ist. Er führt zu `/minis`.
+   - **Neue Info lesen** (nur Eltern): ungelesene Infos der Gruppen der Kinder. Sie führen zu `/mehr/infos#<id>`, dort öffnet sich die Info und gilt dann als gelesen.
+   - Ist nichts offen, erscheint „Alles erledigt“.
+4. **Freiwillig · könnte euch interessieren** (leiser, gestrichelt):
+   - Eltern: Aktionen mit offener Anmeldung (Lager 2027).
+   - Jugendliche heißt der Abschnitt „Tauschbörse“: Anfragen anderer Minis.
+5. **Ganz unten** steht nur der Link „Alle Termine im Kalender ›“.
+
+### Was wegfällt
+
+- **Entfällt auf der Startseite:** Info-Karte, Mini-Dienst-Karte, Lager-Karte, Abenteuer-Pass und die Terminliste.
+- **Abenteuer-Pass:** steht jetzt unter **Mehr → Abenteuer-Pass** (`/mehr/pass`, je Kind).
+- **Infos:** stehen unter **Mehr → Infos** (`/mehr/infos`, mit „Neu“-Marke für Ungelesenes).
+- **„Bin da“:** ist jetzt auf der Minis-Seite unter „Meine Dienste“, sofort mit Rückgängig (Spez. §4.1).
+- **Unbenutzte Bausteine** werden entfernt: `MiniDienstKarte`, `TerminKarte`, `AktionKarte` und die alten Einzeldaten in `daten.ts`.
+
+### Schnittstellen
+
+```ts
+// lib/aufgaben.ts (rein, getestet)
+export type Aufgabe = { id: string; text: string; unter: string; kindId?: string; pfad: string };
+export function dienstAufgaben(dienstplan, minis: string[], zugesagt: string[], tausch, heute: string): Aufgabe[];
+export function infoAufgaben(infos, gruppen: string[], gelesen: string[]): Aufgabe[];
+export function naechsterTermin(termine: KalenderTermin[], heute: string): KalenderTermin | undefined;
+export function naechsterDienst(dienstplan, mini: string, heute: string): { gottesdienst; rolle } | undefined;
+// zustand.svelte.ts
+demo.gelesen: string[]; infoGelesen(id): void
+// navigation.ts
+mehrNavigation(rolle): Eltern zusätzlich „Infos“ und „Abenteuer-Pass“ vorne
+```
+
+### Tests
+
+- **Unit:**
+  - `dienstAufgaben` (zugesagt, angefragt und außerhalb der 14 Tage fallen weg)
+  - `infoAufgaben` (gelesen fällt weg)
+  - `naechsterTermin`
+  - `naechsterDienst`
+  - `infoGelesen`
+- **E2E:**
+  - Startseite der Eltern: Als Nächstes, Bitte erledigen (2), Freiwillig mit Lager
+  - Info öffnen → gilt als gelesen → Bitte erledigen (1)
+  - Mini-Dienst: Aufgabe → Minis → „Bin da“ sofort mit Rückgängig
+  - Sophie: nächster Dienst und Tauschbörse
+  - Abenteuer-Pass unter Mehr

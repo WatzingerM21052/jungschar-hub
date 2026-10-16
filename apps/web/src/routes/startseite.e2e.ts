@@ -1,29 +1,61 @@
 import { expect, test } from '@playwright/test';
+import { kontoWechseln } from '../lib/e2e-hilfen';
 
-test('Startseite zeigt Begrüßung, Testhinweis und alle Karten', async ({ page }) => {
+test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
 	await expect(page.getByText('alle Inhalte sind erfunden')).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Gruppenstunde Füchse' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Jungscharlager 2027' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Lenas Abenteuer-Pass' })).toBeVisible();
+	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
+	await expect(naechstes.getByRole('heading', { name: 'Gruppenstunde Füchse' })).toBeVisible();
+	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
+	await expect(erledigen).toContainText('Mini-Dienst bestätigen');
+	await expect(erledigen).toContainText('Neue Info der Füchse lesen');
+	// Freiwilliges steht nie unter „Bitte erledigen“.
+	await expect(erledigen).not.toContainText('Jungscharlager');
+	await expect(page.getByRole('region', { name: /Freiwillig/ })).toContainText(
+		'Jungscharlager 2027'
+	);
+	// Abenteuer-Pass und Terminliste stehen nicht mehr auf der Startseite.
+	await expect(page.getByRole('region', { name: /Abenteuer-Pass/ })).toHaveCount(0);
 });
 
-test('Mini-Dienst: Zusage nur nach Bestätigung, Abbrechen ändert nichts', async ({ page }) => {
+test('Info öffnen: gilt danach als gelesen', async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Bin da' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Dienst zusagen?' });
-	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(dialog).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Bin da' })).toBeVisible();
+	await page.getByRole('link', { name: /Neue Info der Füchse lesen/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Infos');
+	await expect(page.getByText('marmeladeglas', { exact: false }).first()).toBeVisible();
+	await page
+		.getByRole('navigation', { name: 'Hauptnavigation' })
+		.locator('visible=true')
+		.getByRole('link', { name: /Start|Übersicht/ })
+		.first()
+		.click();
+	await expect(page.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
+});
 
-	await page.getByRole('button', { name: 'Bin da' }).click();
-	await dialog.getByRole('button', { name: 'Ja, Jonas ist da' }).click();
-	await expect(page.getByText('Der Dienst ist bestätigt.')).toBeVisible();
-	await expect(page.getByText('Jonas ist für')).toBeVisible();
-	await page.getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('button', { name: 'Tausch anfragen' })).toBeVisible();
+test('Mini-Dienst: Aufgabe führt zu den Minis, „Bin da“ sofort mit Rückgängig', async ({
+	page
+}) => {
+	await page.goto('/');
+	const aufgaben = page.getByRole('link', { name: /Mini-Dienst bestätigen/ });
+	await expect(aufgaben.first()).toBeVisible();
+	await aufgaben.first().click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
+	await page.getByRole('button', { name: 'Bin da' }).first().click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByText(/Zugesagt: Jonas ist da/).first()).toBeVisible();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText(/Zugesagt: Jonas ist da/)).toHaveCount(0);
+});
+
+test('Sophie: nächster Dienst und Tauschbörse', async ({ page }) => {
+	await page.goto('/');
+	await kontoWechseln(page, /Jugendliche\*r/);
+	await expect(page.getByRole('region', { name: /Dein nächster Dienst/ })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Tauschbörse' })).toContainText(
+		'sucht eine Vertretung'
+	);
+	await expect(page.getByRole('region', { name: /Freiwillig/ })).toHaveCount(0);
 });
 
 test('Hauptnavigation führt zum Kalender und markiert ihn aktiv', async ({ page }) => {
@@ -59,7 +91,9 @@ for (const pfad of [
 	'/leitung/abzeichen',
 	'/leitung/termine',
 	'/leitung/info',
-	'/leitung/aktionen'
+	'/leitung/aktionen',
+	'/mehr/infos',
+	'/mehr/pass'
 ]) {
 	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
 		await page.goto(pfad);

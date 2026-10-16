@@ -3,10 +3,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RollenSchalter from '#lib/components/RollenSchalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrNavigation } from '#lib/navigation.ts';
 
-	const kacheln = mehrNavigation();
+	const kacheln = $derived(mehrNavigation(demo.rolle));
 	const beschreibung: Record<string, string> = {
+		infos: 'Nachrichten der Leitung an eure Gruppen',
+		pass: 'Abzeichen eurer Kinder',
 		spiele: 'Spiele für Gruppenstunde und Lager',
 		fundbuero: 'Liegen gebliebene Sachen',
 		galerie: 'Fotos von Aktionen',

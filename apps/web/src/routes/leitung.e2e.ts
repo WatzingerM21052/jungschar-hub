@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { alsLeitung, hauptnavigation, ueberMehrAlsLeitung, zurStartseite } from '../lib/e2e-hilfen';
+import {
+	alsLeitung,
+	hauptnavigation,
+	ueberMehr,
+	ueberMehrAlsLeitung,
+	zurStartseite
+} from '../lib/e2e-hilfen';
 
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
@@ -145,6 +151,7 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 
 	await zurStartseite(page);
+	await ueberMehr(page, 'Abenteuer-Pass');
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
 });
 
@@ -196,10 +203,10 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
 	await expect(page.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
 
+	// Bei der Familie steht die neue Info unter „Bitte erledigen“, Antippen öffnet sie.
 	await zurStartseite(page);
-	await expect(page.getByRole('region', { name: 'Ausflug am Samstag' })).toContainText(
-		'Bitte Regenjacke mitnehmen.'
-	);
+	await page.getByRole('link', { name: /Neue Info der Füchse lesen.*Ausflug am Samstag/ }).click();
+	await expect(page.getByText('Bitte Regenjacke mitnehmen.')).toBeVisible();
 });
 
 test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar', async ({
