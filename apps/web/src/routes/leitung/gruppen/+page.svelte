@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -25,9 +26,13 @@
 			.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	// Vorauswahl: jüngste Stunde ohne Eintrag, sonst die jüngste. Wählbar über das Auswahlfeld.
-	let terminId = $derived(
-		(stunden.find((t) => !(t.id in demo.anwesenheit)) ?? stunden[0])?.id ?? ''
-	);
+	// Nur beim Gruppenwechsel neu berechnen, nicht nach dem Speichern (sonst springt die Ansicht weg).
+	let terminId = $derived.by(() => {
+		void gruppeId;
+		return untrack(
+			() => (stunden.find((t) => !(t.id in demo.anwesenheit)) ?? stunden[0])?.id ?? ''
+		);
+	});
 	const termin = $derived(stunden.find((t) => t.id === terminId));
 	const eingetragen = $derived(terminId in demo.anwesenheit);
 	// Entwurf: wird beim Speichern übernommen, Abbrechen lässt den Stand unverändert.
