@@ -44,6 +44,8 @@ function startzustand() {
 		infos: structuredClone(startInfos) as GruppenInfo[],
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],
+		/** Kinder-Filter der Eltern (null = alle Kinder), gilt für Startseite und Kalender. */
+		kind: null as string | null,
 		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
 		eigeneTermine: [] as string[]
 	};
@@ -125,7 +127,6 @@ const neueId = (praefix: string) => `${praefix}-${Date.now().toString(36)}-${++l
 
 /**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
- * „fuer“ ist in der Testversion fest die Familie Berger: Lena ist bei den Füchsen.
  */
 export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
 	const id = neueId('t');
@@ -136,7 +137,6 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
 		titel: e.titel.trim(),
 		ort: e.ort.trim(),
 		gruppe,
-		fuer: gruppe === 'fuechse' ? 'Lena' : undefined,
 		hinweis: e.hinweis.trim() || undefined
 	});
 	demo.eigeneTermine.push(id);

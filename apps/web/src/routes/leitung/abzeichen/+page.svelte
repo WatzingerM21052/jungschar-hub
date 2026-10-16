@@ -7,11 +7,14 @@
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { anzeigeNamen } from '#lib/namen.ts';
 
 	// Nur die eigenen Gruppen.
 	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
 	let gruppeId = $state(meineGruppen[0].id);
 	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
+	const namen = $derived(anzeigeNamen(gruppe.kinder));
 
 	let abzeichenId = $state(abzeichenKatalog[3].id);
 	const abzeichen = $derived(abzeichenKatalog.find((a) => a.id === abzeichenId)!);
@@ -107,7 +110,7 @@
 					{@const schon = hatSchon(kind.id)}
 					<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
 						<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
-						{kind.vorname}{#if schon}<span class="hat"> · hat es schon</span>{/if}
+						{namen.get(kind.id)}{#if schon}<span class="hat"> · hat es schon</span>{/if}
 					</label>
 				{/each}
 			</div>
@@ -135,7 +138,7 @@
 	{auswahl.length === 1 ? 'Kind' : 'Kinder'}:
 	{gruppe.kinder
 		.filter((k) => auswahl.includes(k.id))
-		.map((k) => k.vorname)
+		.map((k) => namen.get(k.id))
 		.join(', ')}. Die Familien sehen es danach im Abenteuer-Pass.
 </Bestaetigung>
 

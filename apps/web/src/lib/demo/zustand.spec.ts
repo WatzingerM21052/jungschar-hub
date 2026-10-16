@@ -112,7 +112,11 @@ describe('Demo-Zustand: Leitung', () => {
 			'fuechse'
 		);
 		const t = demo.termine.find((x) => x.id === id);
-		expect(t).toMatchObject({ titel: 'Kekse backen', start: '2026-12-04T16:00', fuer: 'Lena' });
+		expect(t).toMatchObject({
+			titel: 'Kekse backen',
+			start: '2026-12-04T16:00',
+			gruppe: 'fuechse'
+		});
 		expect(t?.ende).toBeUndefined();
 		expect(t?.hinweis).toBeUndefined();
 	});

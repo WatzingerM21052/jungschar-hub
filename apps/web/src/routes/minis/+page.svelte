@@ -5,7 +5,8 @@
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { glossar, ich, type Dienstrolle } from '#lib/demo/minis.ts';
+	import { meineMinis } from '#lib/demo/familie.ts';
+	import { glossar, type Dienstrolle } from '#lib/demo/minis.ts';
 	import {
 		demo,
 		tauschAnfragen,
@@ -16,6 +17,10 @@
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+
+	// Wessen Dienste: Eltern die ihres Mini-Kindes, Jugendliche die eigenen (Spez. §2).
+	// Die Leitung hat hier keine eigenen Dienste (das macht sie im Leitungsraum).
+	const ich = $derived(meineMinis(demo.rolle)[0] ?? '');
 
 	type Bereich = 'meine' | 'plan' | 'tausch' | 'wissen';
 	let bereich = $state<Bereich>('meine');
@@ -160,7 +165,7 @@
 				</div>
 				<h2>{t.von} sucht eine Vertretung</h2>
 				<p class="leise">{g.titel}{t.grund ? ` · ${t.grund}` : ''}</p>
-				{#if t.uebernimmt === ich}
+				{#if ich && t.uebernimmt === ich}
 					<p class="status">
 						Danke! Du hast dich gemeldet. Die Mini-Verantwortlichen bestätigen den Tausch.
 						<button
@@ -174,7 +179,7 @@
 					</p>
 				{:else if t.uebernimmt}
 					<p class="leise">{t.uebernimmt} hat sich schon gemeldet.</p>
-				{:else}
+				{:else if ich}
 					<button type="button" class="haupt" onclick={() => uebernehmenFragen(t)}
 						>Ich kann übernehmen</button
 					>

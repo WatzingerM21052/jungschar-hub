@@ -12,11 +12,14 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { anzeigeNamen } from '#lib/namen.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	let gruppeId = $state<JungscharGruppe['id']>(ichLeitung.gruppen[0]);
 	const gruppe = $derived(gruppen.find((g) => g.id === gruppeId)!);
+	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
+	const namen = $derived(anzeigeNamen(gruppe.kinder));
 	const eigene = $derived(ichLeitung.gruppen.includes(gruppeId));
 
 	// Gruppenstunden bis heute, die jüngste zuerst.
@@ -140,7 +143,7 @@
 							{#each gruppe.kinder as kind (kind.id)}
 								<label class="kind" class:da={anwesend.includes(kind.id)}>
 									<input type="checkbox" value={kind.id} bind:group={anwesend} />
-									{kind.vorname}
+									{namen.get(kind.id)}
 								</label>
 							{/each}
 						</div>
@@ -182,7 +185,7 @@
 							aria-controls="karte-{kind.id}"
 							onclick={() => karteUmschalten(kind.id)}
 						>
-							<span>{kind.vorname}</span>
+							<span>{namen.get(kind.id)}</span>
 							<span class="aktion">{offen ? 'Schließen' : 'Notfallkarte'}</span>
 						</button>
 						{#if offen}

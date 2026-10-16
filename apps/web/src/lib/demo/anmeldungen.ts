@@ -13,6 +13,7 @@ export type Ernaehrung = 'alles' | 'vegetarisch' | 'vegan';
 export type Anmeldung = {
 	id: string;
 	vorname: string;
+	nachname?: string;
 	gruppe: string;
 	allergene: AllergenId[];
 	ernaehrung: Ernaehrung;
@@ -90,6 +91,7 @@ function liste(
 		return {
 			id: `${aktionId}-${i + 1}`,
 			vorname,
+			nachname: bekannt?.kind.nachname,
 			gruppe:
 				bekannt?.gruppe ??
 				(!nurJungschar && minisDerGruppe.includes(vorname)

@@ -8,7 +8,8 @@ export type KalenderTermin = {
 	titel: string;
 	ort: string;
 	gruppe: Gruppe;
-	fuer?: string;
+	/** Nur bei Aktionen: angemeldete Kinder (IDs). Sonst über die Gruppe. */
+	fuer?: string[];
 	hinweis?: string;
 	aktionId?: string;
 };
@@ -37,8 +38,7 @@ export const termine: KalenderTermin[] = [
 		ende: '2026-10-09T17:30',
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
-		gruppe: 'fuechse',
-		fuer: 'Lena'
+		gruppe: 'fuechse'
 	},
 	{
 		id: 'w-1009',
@@ -55,7 +55,6 @@ export const termine: KalenderTermin[] = [
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
 		gruppe: 'fuechse',
-		fuer: 'Lena',
 		hinweis: 'Hausschuhe mitnehmen'
 	},
 	{
@@ -72,8 +71,7 @@ export const termine: KalenderTermin[] = [
 		ende: '2026-10-17T11:00',
 		titel: 'Mini-Probe',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis',
-		fuer: 'Jonas'
+		gruppe: 'minis'
 	},
 	{
 		id: 'm-1018',
@@ -81,7 +79,6 @@ export const termine: KalenderTermin[] = [
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
 		gruppe: 'minis',
-		fuer: 'Jonas',
 		hinweis: '9:10 in der Sakristei'
 	},
 	{
@@ -91,7 +88,6 @@ export const termine: KalenderTermin[] = [
 		titel: 'Herbstwerkstatt',
 		ort: 'Pfarrheim',
 		gruppe: 'fuechse',
-		fuer: 'Lena',
 		hinweis: 'Alte Kleidung anziehen'
 	},
 	{
@@ -106,8 +102,7 @@ export const termine: KalenderTermin[] = [
 		start: '2026-11-01T14:00',
 		titel: 'Allerheiligen mit Friedhofsgang',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis',
-		fuer: 'Jonas'
+		gruppe: 'minis'
 	},
 	{
 		id: 'a-1107',
@@ -116,7 +111,7 @@ export const termine: KalenderTermin[] = [
 		titel: 'Herbstausflug Tierpark',
 		ort: 'Treffpunkt Kirchenplatz',
 		gruppe: 'aktion',
-		fuer: 'Lena',
+		fuer: ['k-lena'],
 		aktionId: 'herbstausflug'
 	},
 	{
@@ -133,8 +128,7 @@ export const termine: KalenderTermin[] = [
 		ende: '2026-11-13T17:30',
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
-		gruppe: 'fuechse',
-		fuer: 'Lena'
+		gruppe: 'fuechse'
 	},
 	{
 		id: 'f-1120',
@@ -142,8 +136,7 @@ export const termine: KalenderTermin[] = [
 		ende: '2026-11-20T17:30',
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
-		gruppe: 'fuechse',
-		fuer: 'Lena'
+		gruppe: 'fuechse'
 	},
 	{
 		id: 'p-1122',
@@ -166,7 +159,7 @@ export const termine: KalenderTermin[] = [
 		titel: 'Sternsinger-Probe',
 		ort: 'Pfarrsaal',
 		gruppe: 'aktion',
-		fuer: 'Lena, Jonas',
+		fuer: ['k-lena', 'k-jonas'],
 		aktionId: 'sternsingen-2027'
 	}
 ];

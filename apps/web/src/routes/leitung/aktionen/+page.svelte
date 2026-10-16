@@ -11,13 +11,19 @@
 	import { zugriffProtokollieren } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
+	import { anzeigeNamen } from '#lib/namen.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	let aktionId = $state(aktionen[0].id);
 	const aktion = $derived(aktionen.find((a) => a.id === aktionId)!);
 	const liste = $derived(anmeldungen[aktionId] ?? []);
-	const allergieZeilen = $derived(allergenUebersicht(liste));
+	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
+	const namen = $derived(anzeigeNamen(liste));
+	// Namen in der Küchenübersicht ebenso eindeutig wie in der Liste.
+	const allergieZeilen = $derived(
+		allergenUebersicht(liste.map((k) => ({ ...k, vorname: namen.get(k.id) ?? k.vorname })))
+	);
 	const ernaehrung = $derived(ernaehrungUebersicht(liste));
 	const ohne = $derived(ohneAllergene(liste));
 
@@ -74,7 +80,7 @@
 			{#each liste as k, i (k.id)}
 				<li>
 					<span class="nr">{i + 1}</span>
-					<span class="name">{k.vorname}</span>
+					<span class="name">{namen.get(k.id)}</span>
 					<span class="marke">{gruppenMarke(k.gruppe)}</span>
 				</li>
 			{/each}
