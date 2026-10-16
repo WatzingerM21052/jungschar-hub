@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import KindMarke from './KindMarke.svelte';
+	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.ts';
 	import { gruppenMarke, type KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
@@ -8,6 +10,13 @@
 	let { termin, nurGruppe = false }: { termin: KalenderTermin; nurGruppe?: boolean } = $props();
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
+	const kinder = $derived(nurGruppe ? [] : kinderFuer(termin, eigeneKinder(demo.rolle)));
+	// „Jonas · Minis“ bzw. „Lena, Jonas · Gruppe Füchse“
+	const markenText = $derived(
+		(kinder.length ? `${kinder.map((k) => k.vorname).join(', ')} · ` : '') +
+			gruppenMarke[termin.gruppe]
+	);
 	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
 </script>
 
@@ -28,16 +37,19 @@
 		<span class="ort">{ortZeile}</span>
 		{#if abgesagt}<span class="abgesagt-hinweis">Abgesagt</span>{/if}
 	</span>
-	<span class="marke"
-		>{!nurGruppe && termin.fuer ? `für ${termin.fuer}` : gruppenMarke[termin.gruppe]}</span
-	>
+	<span class="marke">
+		{#each kinder as kind (kind.id)}<KindMarke {kind} groesse={18} />{/each}
+		<span>{markenText}</span>
+	</span>
 </li>
 
 <style>
 	.zeile {
 		display: grid;
-		grid-template-columns: 64px minmax(0, 1fr) auto;
-		gap: 12px;
+		/* Schmal: Marke unter dem Text, damit der Titel nicht gequetscht wird. */
+		grid-template-columns: 64px minmax(0, 1fr);
+		grid-template-areas: 'zeit inhalt' 'zeit marke';
+		gap: 8px 12px;
 		align-items: start;
 		padding: 14px 16px;
 		background: var(--flaeche);
@@ -75,6 +87,7 @@
 		color: var(--farbe-warnung);
 	}
 	.zeit {
+		grid-area: zeit;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		display: flex;
@@ -87,6 +100,7 @@
 		color: var(--text-leise);
 	}
 	.inhalt {
+		grid-area: inhalt;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -100,6 +114,11 @@
 		color: var(--text-leise);
 	}
 	.marke {
+		grid-area: marke;
+		justify-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
 		font-size: 12px;
 		font-weight: 700;
 		padding: 4px 10px;
@@ -107,5 +126,11 @@
 		background: var(--hintergrund);
 		color: var(--text-leise);
 		white-space: nowrap;
+	}
+	@media (min-width: 640px) {
+		.zeile {
+			grid-template-columns: 64px minmax(0, 1fr) auto;
+			grid-template-areas: 'zeit inhalt marke';
+		}
 	}
 </style>

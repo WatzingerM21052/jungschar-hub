@@ -3,9 +3,11 @@ import { expect, test } from '@playwright/test';
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
-	await page.getByRole('radio', { name: 'Minis' }).check();
-	await expect(page.getByText('Pfarrgottesdienst').first()).toBeVisible();
-	await expect(page.getByText('Gruppenstunde Füchse')).toHaveCount(0);
+	// Eltern filtern nach Kind: Lena ist nur bei den Füchsen, also kein Gottesdienst.
+	await page.getByRole('radio', { name: /Lena/ }).check();
+	await expect(page.getByText('Gruppenstunde Füchse').first()).toBeVisible();
+	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Alle Kinder' }).check();
 	await page.getByRole('radio', { name: 'Monat' }).check();
 	await page.getByRole('gridcell', { name: /Sonntag, 18\. Oktober/ }).click();
 	await expect(page.getByRole('heading', { name: 'Sonntag, 18. Oktober' })).toBeVisible();

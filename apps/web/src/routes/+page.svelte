@@ -4,7 +4,10 @@
 	import MiniDienstKarte from '#lib/components/MiniDienstKarte.svelte';
 	import TerminKarte from '#lib/components/TerminKarte.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
-	import { familie, lager, miniDienst, naechsterTermin, type Abzeichen } from '#lib/demo/daten.ts';
+	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
+	import { lager, miniDienst, naechsterTermin, type Abzeichen } from '#lib/demo/daten.ts';
+	import { termineFuer } from '#lib/demo/familie.ts';
+	import { konten } from '#lib/demo/konten.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { formatDatumLang } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
@@ -16,7 +19,7 @@
 
 	// Die nächsten Termine nach dem hervorgehobenen (Testdaten).
 	const naechste = $derived(
-		abTag(demo.termine, demoStichtag(tagSchluessel(new Date())))
+		abTag(termineFuer(demo.termine, demo.rolle, demo.kind), demoStichtag(tagSchluessel(new Date())))
 			.filter((t) => t.id !== 'f-1016')
 			.sort((a, b) => a.start.localeCompare(b.start))
 			.slice(0, 4)
@@ -58,9 +61,13 @@
 		<span class="datum">{formatDatumLang(new Date())}</span>
 		<TestdatenHinweis />
 	</div>
-	<h1>Hallo, {familie.name}</h1>
+	<h1>Hallo, {konten[demo.rolle].name}</h1>
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
+
+{#if demo.rolle === 'eltern'}
+	<div class="kinder"><KinderLeiste /></div>
+{/if}
 
 {#if demo.rolle === 'leitung'}
 	<a class="leitung" href={resolve('/leitung')}>
@@ -113,6 +120,9 @@
 </section>
 
 <style>
+	.kinder {
+		margin-bottom: 16px;
+	}
 	.blatt {
 		position: fixed;
 		top: -100px;

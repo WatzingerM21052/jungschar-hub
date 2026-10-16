@@ -10,6 +10,8 @@ import type { AllergenId } from '../allergene';
 export type Kind = {
 	id: string;
 	vorname: string;
+	/** Voller Nachname nur für die Leitung der eigenen Gruppe (Kind-Detail). Listen nutzen anzeigeNamen(). */
+	nachname: string;
 	notfall: {
 		kontakt: string;
 		telefon: string;
@@ -43,16 +45,19 @@ export const gruppen: JungscharGruppe[] = [
 			{
 				id: 'k-lena',
 				vorname: 'Lena',
+				nachname: 'Berger',
 				notfall: { kontakt: 'Mama (Sabine)', telefon: nr(1), allergene: ['H'] }
 			},
 			{
 				id: 'k-anna',
 				vorname: 'Anna',
+				nachname: 'Bauer',
 				notfall: { kontakt: 'Papa (Thomas)', telefon: nr(2), allergene: [] }
 			},
 			{
 				id: 'k-ben',
 				vorname: 'Ben',
+				nachname: 'Huber',
 				notfall: {
 					kontakt: 'Mama (Julia)',
 					telefon: nr(3),
@@ -63,11 +68,13 @@ export const gruppen: JungscharGruppe[] = [
 			{
 				id: 'k-clara',
 				vorname: 'Clara',
+				nachname: 'Leitner',
 				notfall: { kontakt: 'Oma (Gerlinde)', telefon: nr(4), allergene: [] }
 			},
 			{
 				id: 'k-david',
 				vorname: 'David',
+				nachname: 'Wagner',
 				notfall: {
 					kontakt: 'Papa (Stefan)',
 					telefon: nr(5),
@@ -78,11 +85,25 @@ export const gruppen: JungscharGruppe[] = [
 			{
 				id: 'k-emma',
 				vorname: 'Emma',
+				nachname: 'Pichler',
 				notfall: { kontakt: 'Mama (Petra)', telefon: nr(6), allergene: [] }
+			},
+			{
+				id: 'k-jonas',
+				vorname: 'Jonas',
+				nachname: 'Berger',
+				notfall: { kontakt: 'Mama (Sabine)', telefon: nr(1), allergene: [] }
+			},
+			{
+				id: 'k-anna-k',
+				vorname: 'Anna',
+				nachname: 'Kraml',
+				notfall: { kontakt: 'Papa (Martin)', telefon: nr(8), allergene: ['G'] }
 			},
 			{
 				id: 'k-felix',
 				vorname: 'Felix',
+				nachname: 'Moser',
 				notfall: { kontakt: 'Mama (Andrea)', telefon: nr(7), allergene: ['C'] }
 			}
 		]
@@ -97,26 +118,31 @@ export const gruppen: JungscharGruppe[] = [
 			{
 				id: 'k-ida',
 				vorname: 'Ida',
+				nachname: 'Gruber',
 				notfall: { kontakt: 'Mama (Eva)', telefon: nr(11), allergene: [] }
 			},
 			{
 				id: 'k-jakob',
 				vorname: 'Jakob',
+				nachname: 'Steiner',
 				notfall: { kontakt: 'Papa (Martin)', telefon: nr(12), allergene: ['G'] }
 			},
 			{
 				id: 'k-lea',
 				vorname: 'Lea',
+				nachname: 'Hofer',
 				notfall: { kontakt: 'Mama (Karin)', telefon: nr(13), allergene: [] }
 			},
 			{
 				id: 'k-max',
 				vorname: 'Max',
+				nachname: 'Eder',
 				notfall: { kontakt: 'Papa (Peter)', telefon: nr(14), allergene: [] }
 			},
 			{
 				id: 'k-nora',
 				vorname: 'Nora',
+				nachname: 'Lang',
 				notfall: { kontakt: 'Mama (Lisa)', telefon: nr(15), allergene: ['L', 'M'] }
 			}
 		]

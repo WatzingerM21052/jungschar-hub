@@ -106,7 +106,7 @@ test('Gruppen: Anwesenheit speichern, Abbrechen ändert nichts', async ({ page }
 	await expect(page.getByText('Deine Gruppe')).toBeVisible();
 	await page.getByRole('checkbox', { name: 'Lena' }).check();
 	await page.getByRole('checkbox', { name: 'Ben' }).check();
-	await expect(page.getByText('2 von 7', { exact: true })).toBeVisible();
+	await expect(page.getByText('2 von 9', { exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Anwesenheit speichern' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
@@ -136,7 +136,7 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await page.getByRole('radio', { name: /Rallye/ }).check();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Ganze Gruppe' }).click();
-	await expect(page.getByRole('button', { name: 'An 4 Kinder vergeben' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'An 6 Kinder vergeben' })).toBeVisible();
 
 	await page.getByRole('radio', { name: /Laternen gebastelt/ }).check();
 	await page.getByRole('checkbox', { name: 'Lena' }).check();

@@ -28,6 +28,11 @@
 	--farbe-wappen-rot: #b8312f;
 	--farbe-wappen-gruen: #3b7a3f;
 
+	/* Kinder der Familie: je eine eigene Farbe, weiße Initiale ≥ 4,5:1 */
+	--farbe-kind-1: #b04a1f;
+	--farbe-kind-2: #5a4aa0;
+	--farbe-kind-3: #2f6f4f;
+
 	/* Neutral & Status */
 	--farbe-tinte: #15282a;
 	--farbe-text-2: #4e6567;

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { demoStichtag, gruppenMarke, type Gruppe } from '#lib/demo/termine.ts';
+	import { termineFuer } from '#lib/demo/familie.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { abTag, monatsRaster, nachTag, tagSchluessel } from '#lib/kalender.ts';
 
@@ -19,8 +21,12 @@
 	let gewaehlterTag = $state<string | null>(null);
 	let aboHinweis = $state(false);
 
+	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.
+	const sichtbar = $derived(termineFuer(demo.termine, demo.rolle, demo.kind));
 	const gefiltert = $derived(
-		filter === 'alle' ? demo.termine : demo.termine.filter((t) => t.gruppe === filter)
+		demo.rolle !== 'leitung' || filter === 'alle'
+			? sichtbar
+			: sichtbar.filter((t) => t.gruppe === filter)
 	);
 	const liste = $derived(nachTag(abTag(gefiltert, heute)));
 	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
@@ -78,18 +84,22 @@
 		]}
 		bind:wert={ansicht}
 	/>
-	<FilterChips
-		bezeichnung="Termine von"
-		optionen={[
-			{ id: 'alle', label: 'Alle' },
-			{ id: 'fuechse', label: 'Gruppe Füchse' },
-			{ id: 'wichtel', label: 'Gruppe Wichtel' },
-			{ id: 'minis', label: 'Minis' },
-			{ id: 'aktion', label: 'Aktionen' },
-			{ id: 'pfarre', label: 'Pfarre' }
-		]}
-		bind:wert={filter}
-	/>
+	{#if demo.rolle === 'eltern'}
+		<KinderLeiste />
+	{:else if demo.rolle === 'leitung'}
+		<FilterChips
+			bezeichnung="Termine von"
+			optionen={[
+				{ id: 'alle', label: 'Alle' },
+				{ id: 'fuechse', label: 'Gruppe Füchse' },
+				{ id: 'wichtel', label: 'Gruppe Wichtel' },
+				{ id: 'minis', label: 'Minis' },
+				{ id: 'aktion', label: 'Aktionen' },
+				{ id: 'pfarre', label: 'Pfarre' }
+			]}
+			bind:wert={filter}
+		/>
+	{/if}
 </div>
 
 {#if ansicht === 'liste'}
