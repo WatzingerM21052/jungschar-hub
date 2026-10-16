@@ -4,8 +4,10 @@
 	import {
 		demo,
 		dienstSchluessel,
+		dienstZusagen,
 		tauschAnfragen,
-		tauschZurueckziehen
+		tauschZurueckziehen,
+		zusageZuruecknehmen
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -30,7 +32,7 @@
 	let frageTausch = $state(false);
 
 	function zusagen() {
-		demo.zugesagt.push(schluessel);
+		dienstZusagen(schluessel);
 		melden(`${dienst.mini} ist für ${formatTag(dienst.datum)} eingetragen.`);
 	}
 	function tausch() {
@@ -42,7 +44,7 @@
 			tauschZurueckziehen(dienst.gottesdienstId, dienst.dienst, dienst.mini);
 			melden('Tauschanfrage zurückgezogen.');
 		} else {
-			demo.zugesagt = demo.zugesagt.filter((x) => x !== schluessel);
+			zusageZuruecknehmen(schluessel);
 			melden('Zusage zurückgenommen.');
 		}
 	}

@@ -20,6 +20,9 @@ export type Tausch = Tauschanfrage;
 /** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
 export type Rolle = 'familie' | 'leitung';
 
+/** Nimmt eine Sofort-Aktion zurück (für „Rückgängig“ in der Meldung). */
+export type Umkehr = () => void;
+
 function startzustand() {
 	return {
 		rolle: 'familie' as Rolle,
@@ -39,7 +42,9 @@ function startzustand() {
 		zugriffe: [] as { was: string; wer: string; zeit: number }[],
 		infos: structuredClone(startInfos) as GruppenInfo[],
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
-		abgesagt: [] as string[]
+		abgesagt: [] as string[],
+		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
+		eigeneTermine: [] as string[]
 	};
 }
 
@@ -52,17 +57,6 @@ export function demoZuruecksetzen(): void {
 
 export const dienstSchluessel = (gottesdienstId: string, rolle: string, mini: string) =>
 	`${gottesdienstId}:${rolle}:${mini}`;
-
-/** Eigene Tauschanfrage stellen. */
-export function tauschAnfragen(gottesdienstId: string, rolle: Dienstrolle, von: string): void {
-	if (
-		demo.tausch.some(
-			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von
-		)
-	)
-		return;
-	demo.tausch.push({ id: `tb-${Date.now()}`, gottesdienstId, rolle, von });
-}
 
 export function tauschZurueckziehen(gottesdienstId: string, rolle: Dienstrolle, von: string): void {
 	demo.tausch = demo.tausch.filter(
@@ -90,30 +84,6 @@ export function tauschBestaetigen(id: string): void {
 export function uebernahmeAblehnen(id: string): void {
 	const t = demo.tausch.find((x) => x.id === id);
 	if (t) t.uebernimmt = undefined;
-}
-
-/**
- * Einen Dienst im Plan neu besetzen (null = frei). Ein Mini kann pro
- * Gottesdienst nur einen Dienst haben.
- */
-export function dienstEinteilen(gottesdienstId: string, index: number, mini: string | null): void {
-	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
-	const dienst = gd?.dienste[index];
-	if (!gd || !dienst) return;
-	if (mini && gd.dienste.some((d, i) => i !== index && d.mini === mini)) return;
-	dienst.mini = mini;
-}
-
-/** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
-export function fundAustragen(id: string): void {
-	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
-	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
-}
-
-/** Leitung: festlegen, wer ein Album sehen darf. */
-export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): void {
-	const album = demo.alben.find((a) => a.id === id);
-	if (album) album.sichtbarkeit = sichtbarkeit;
 }
 
 const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x) === i);
@@ -168,6 +138,7 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
 		fuer: gruppe === 'fuechse' ? 'Lena' : undefined,
 		hinweis: e.hinweis.trim() || undefined
 	});
+	demo.eigeneTermine.push(id);
 	return id;
 }
 
@@ -191,4 +162,128 @@ export function infoSenden(e: InfoEingabe, gruppe: GruppenInfo['gruppe'], von: s
 		zeit: jetztIso()
 	});
 	return id;
+}
+
+export function tauschAnfragen(
+	gottesdienstId: string,
+	rolle: Dienstrolle,
+	von: string
+): Umkehr | null {
+	if (
+		demo.tausch.some(
+			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von
+		)
+	)
+		return null;
+	demo.tausch.push({ id: `tb-${Date.now()}`, gottesdienstId, rolle, von });
+	return () => tauschZurueckziehen(gottesdienstId, rolle, von);
+}
+
+/** Familie/Jugendliche: „Bin da“ für einen Dienst. */
+export function dienstZusagen(schluessel: string): Umkehr | null {
+	if (demo.zugesagt.includes(schluessel)) return null;
+	demo.zugesagt.push(schluessel);
+	return () => zusageZuruecknehmen(schluessel);
+}
+
+export function zusageZuruecknehmen(schluessel: string): void {
+	demo.zugesagt = demo.zugesagt.filter((x) => x !== schluessel);
+}
+
+/** „Ich kann übernehmen“ in der Tauschbörse. */
+export function uebernehmen(tauschId: string, wer: string): Umkehr | null {
+	const t = demo.tausch.find((x) => x.id === tauschId);
+	if (!t || t.uebernimmt) return null;
+	t.uebernimmt = wer;
+	return () => uebernahmeZurueckziehen(tauschId);
+}
+
+export function uebernahmeZurueckziehen(tauschId: string): void {
+	const t = demo.tausch.find((x) => x.id === tauschId);
+	if (t) t.uebernimmt = undefined;
+}
+
+export function dienstEinteilen(
+	gottesdienstId: string,
+	index: number,
+	mini: string | null
+): Umkehr | null {
+	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
+	const dienst = gd?.dienste[index];
+	if (!gd || !dienst || dienst.mini === mini) return null;
+	if (mini && gd.dienste.some((d, i) => i !== index && d.mini === mini)) return null;
+	const vorher = dienst.mini;
+	dienst.mini = mini;
+	return () => {
+		dienst.mini = vorher;
+	};
+}
+
+/** Familie: „Das gehört uns!“ */
+export function fundMelden(id: string): Umkehr | null {
+	if (demo.fundGemeldet.includes(id) || !demo.fundstuecke.some((f) => f.id === id)) return null;
+	demo.fundGemeldet.push(id);
+	return () => fundMeldungZurueckziehen(id);
+}
+
+export function fundMeldungZurueckziehen(id: string): void {
+	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+}
+
+/** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
+export function fundAustragen(id: string): Umkehr | null {
+	const index = demo.fundstuecke.findIndex((f) => f.id === id);
+	if (index < 0) return null;
+	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
+	const warGemeldet = demo.fundGemeldet.indexOf(id);
+	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
+	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	return () => {
+		demo.fundstuecke.splice(index, 0, stueck);
+		if (warGemeldet >= 0) demo.fundGemeldet.splice(warGemeldet, 0, id);
+	};
+}
+
+/** Leitung: festlegen, wer ein Album sehen darf. */
+export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
+	const album = demo.alben.find((a) => a.id === id);
+	if (!album || album.sichtbarkeit === sichtbarkeit) return null;
+	const vorher = album.sichtbarkeit;
+	album.sichtbarkeit = sichtbarkeit;
+	return () => {
+		album.sichtbarkeit = vorher;
+	};
+}
+
+/** Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen = Umkehr). */
+export function anwesenheitUmschalten(terminId: string, kindId: string): void {
+	const liste = (demo.anwesenheit[terminId] ??= []);
+	const i = liste.indexOf(kindId);
+	if (i >= 0) liste.splice(i, 1);
+	else liste.push(kindId);
+}
+
+/** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
+export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
+	const liste = demo.abzeichen[kindId];
+	if (liste) demo.abzeichen[kindId] = liste.filter((a) => a !== abzeichenId);
+}
+
+export function absageZuruecknehmen(terminId: string): void {
+	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
+}
+
+/** Nur selbst angelegte Termine lassen sich löschen. */
+export function terminLoeschen(terminId: string): boolean {
+	if (!demo.eigeneTermine.includes(terminId)) return false;
+	demo.termine = demo.termine.filter((t) => t.id !== terminId);
+	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
+	absageZuruecknehmen(terminId);
+	delete demo.anwesenheit[terminId];
+	return true;
+}
+
+/** Info zurückziehen: Sie verschwindet bei den Familien. */
+export function infoZurueckziehen(infoId: string): void {
+	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
