@@ -39,8 +39,9 @@
 
 <InfoBox
 	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Fundstücke
-	bleiben hier, bis sie abgeholt sind.{#if leitung}
-		Beim Austragen wird das Foto gelöscht.{/if}</InfoBox
+	bleiben hier, bis sie abgeholt sind.{leitung
+		? ' Beim Austragen wird das Foto gelöscht.'
+		: ''}</InfoBox
 >
 
 {#if demo.fundstuecke.length === 0}
