@@ -82,7 +82,7 @@ export function aufgaben(eingabe: {
 				offen === 1
 					? 'Anwesenheit für 1 Gruppenstunde eintragen'
 					: `Anwesenheit für ${offen} Gruppenstunden eintragen`,
-			pfad: '/leitung/gruppen'
+			pfad: '/leitung/gruppe'
 		});
 	if (eingabe.wartend > 0)
 		liste.push({

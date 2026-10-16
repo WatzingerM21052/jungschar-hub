@@ -1385,3 +1385,17 @@ mehrNavigation(rolle): Eltern zusätzlich „Infos“ und „Abenteuer-Pass“ v
   - Info zurückziehen verschwindet bei der Familie
   - Weiterleitungen der vier alten Pfade
   - Die bisherigen Leitungstests werden auf die neuen Pfade angepasst
+
+---
+
+## Nach der UX-Überarbeitung: Wünsche des Projektinitiators (16.10.2026)
+
+- **Gruppen verwalten:** Gruppen anlegen, bearbeiten und auflösen (Name, Alter, Treffzeit, Ort, Leitung), dazu mehrere Gruppen pro Leiter*in.
+- **Kinder und Jugendliche verwalten:**
+  - Eine Liste aller Kinder und Jugendlichen mit Infos, die für die eigene Leitung und andere Leiter*innen relevant sind, z. B. Hinweise für Gruppenstunden oder Lager.
+  - Ansehen und bearbeiten, Zuordnung zu Gruppen.
+  - ⚠️ **Datenschutz:**
+    - Notizen über Kinder sind personenbezogen, manche sogar besonders schutzwürdig.
+    - Vorher klären: Wer sieht was (nur die eigene Gruppe?), Speicherfristen, Protokollierung, Freitext vs. feste Felder, Zustimmung der Eltern.
+    - Das kommt in `docs/datenschutz-pruefliste.md` und wird mit dem Projektinitiator gemeinsam entworfen.
+- **Design- und Struktur-Runde:** wenn die meiste Funktionalität steht, gemeinsam Gestaltung und Aufbau aller Seiten ansehen. Dazu gehört z. B. der doppelte Hinweis „Leitungsraum“ über dem Rücklink.

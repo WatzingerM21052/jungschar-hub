@@ -109,7 +109,7 @@ describe('Navigation', () => {
 	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
 		const raum = hauptNavigation('leitung')[0];
 		expect(eintragAktiv(raum, '/leitung')).toBe(true);
-		expect(eintragAktiv(raum, '/leitung/abzeichen')).toBe(true);
+		expect(eintragAktiv(raum, '/leitung/gruppe/k-lena')).toBe(true);
 		expect(eintragAktiv(raum, '/kalender')).toBe(false);
 	});
 

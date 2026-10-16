@@ -4,9 +4,10 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
-	import { demo, infoSenden } from '#lib/demo/zustand.svelte.ts';
+	import { demo, infoSenden, infoZurueckziehen } from '#lib/demo/zustand.svelte.ts';
+	import type { GruppenInfo } from '#lib/demo/infos.ts';
 	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
@@ -40,6 +41,10 @@
 		fragen = true;
 	}
 
+	// Zurückziehen betrifft die Familien: mit Rückfrage (Spez. §4.2).
+	let zurueck = $state<GruppenInfo | null>(null);
+	let zurueckOffen = $state(false);
+
 	function senden() {
 		infoSenden(eingabe, gruppeId, ichLeitung.name);
 		melden(`Info an alle Eltern der Gruppe ${gruppe.name} geschickt.`);
@@ -47,14 +52,6 @@
 		gesendet = false;
 	}
 </script>
-
-<svelte:head><title>Info an die Gruppe · Leitung · Jungschar-Hub</title></svelte:head>
-
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Info an die Gruppe"
-	untertitel="Eine Nachricht an alle Eltern einer Gruppe."
-/>
 
 <InfoBox titel="Immer an die ganze Gruppe">
 	Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe sehen
@@ -115,7 +112,22 @@
 			<ul class="verlauf">
 				{#each verlauf as info (info.id)}
 					<li class="karte info">
-						<span class="meta">{zeit.format(new Date(info.zeit))} · von {info.von}</span>
+						<div class="info-kopf">
+							<span class="meta">{zeit.format(new Date(info.zeit))} · von {info.von}</span>
+							<MehrMenue
+								bezeichnung={info.betreff}
+								eintraege={[
+									{
+										text: 'Info zurückziehen',
+										gefahr: true,
+										aktion: () => {
+											zurueck = info;
+											zurueckOffen = true;
+										}
+									}
+								]}
+							/>
+						</div>
 						<h3>{info.betreff}</h3>
 						<p>{info.text}</p>
 					</li>
@@ -135,7 +147,30 @@
 	Verschickt ist verschickt: Bitte noch einmal kurz durchlesen.
 </Bestaetigung>
 
+{#if zurueck}
+	<Bestaetigung
+		bind:offen={zurueckOffen}
+		titel="Info zurückziehen?"
+		bestaetigenText="Ja, zurückziehen"
+		gefaehrlich
+		onbestaetigen={() => {
+			if (!zurueck) return;
+			infoZurueckziehen(zurueck.id);
+			melden(`„${zurueck.betreff}“ ist zurückgezogen.`);
+		}}
+	>
+		<strong>{zurueck.betreff}</strong> verschwindet bei allen Familien der Gruppe. Wer sie schon gelesen
+		hat, sieht sie danach auch nicht mehr.
+	</Bestaetigung>
+{/if}
+
 <style>
+	.info-kopf {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
 	.spalten {
 		display: grid;
 		gap: 8px;

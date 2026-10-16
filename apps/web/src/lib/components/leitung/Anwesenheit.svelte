@@ -1,0 +1,184 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import type { JungscharGruppe } from '#lib/demo/gruppen.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { alleAnwesend, anwesenheitUmschalten, demo } from '#lib/demo/zustand.svelte.ts';
+	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { anzeigeNamen } from '#lib/namen.ts';
+
+	/*
+	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Haken speichert sofort, ein
+	 * zweiter Tipp nimmt ihn zurück. Kein Speichern-Knopf, keine Rückfrage.
+	 */
+	let { gruppe }: { gruppe: JungscharGruppe } = $props();
+
+	const heute = demoStichtag(tagSchluessel(new Date()));
+	const namen = $derived(anzeigeNamen(gruppe.kinder));
+
+	// Gruppenstunden bis heute, die jüngste zuerst.
+	const stunden = $derived(
+		demo.termine
+			.filter((t) => t.gruppe === gruppe.id && t.start.slice(0, 10) <= heute)
+			.sort((a, b) => b.start.localeCompare(a.start))
+	);
+	// Vorauswahl einmal beim Öffnen: jüngste Stunde ohne Eintrag, sonst die jüngste.
+	// Nicht nach jedem Haken neu berechnen, sonst springt die Ansicht weg.
+	let terminId = $state(
+		untrack(() => (stunden.find((t) => !(t.id in demo.anwesenheit)) ?? stunden[0])?.id ?? '')
+	);
+	const termin = $derived(stunden.find((t) => t.id === terminId));
+	const anwesend = $derived(demo.anwesenheit[terminId] ?? []);
+
+	function alleDa() {
+		if (!termin) return;
+		const umkehr = alleAnwesend(
+			terminId,
+			gruppe.kinder.map((k) => k.id)
+		);
+		if (umkehr)
+			melden(`Alle ${gruppe.kinder.length} Kinder für ${formatTag(termin.start)} eingetragen.`, {
+				rueckgaengig: umkehr
+			});
+	}
+</script>
+
+{#if stunden.length === 0}
+	<Leer titel="Noch keine Gruppenstunde" text="Nach der ersten Stunde kannst du hier abhaken." />
+{:else}
+	<div class="karte">
+		<label class="feld">
+			<span>Gruppenstunde</span>
+			<select bind:value={terminId}>
+				{#each stunden as t (t.id)}
+					<option value={t.id}
+						>{formatTag(t.start)}, {formatUhrzeit(t.start)} · {t.titel}{t.id in demo.anwesenheit
+							? ''
+							: ' (offen)'}</option
+					>
+				{/each}
+			</select>
+		</label>
+
+		<fieldset>
+			<legend>
+				Wer war da?
+				<span class="zaehler">{anwesend.length} von {gruppe.kinder.length}</span>
+			</legend>
+			<div class="kinder">
+				{#each gruppe.kinder as kind (kind.id)}
+					<label class="kind" class:da={anwesend.includes(kind.id)}>
+						<input
+							type="checkbox"
+							checked={anwesend.includes(kind.id)}
+							onchange={() => anwesenheitUmschalten(terminId, kind.id)}
+						/>
+						{namen.get(kind.id)}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+
+		<div class="fuss">
+			<Knopf onclick={alleDa}>Alle da</Knopf>
+			<p class="leise" role="status">
+				{terminId in demo.anwesenheit
+					? 'Gespeichert. Jede Änderung wird sofort übernommen.'
+					: 'Noch nicht eingetragen. Ein Haken speichert sofort.'}
+			</p>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.karte {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding: 18px;
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+	}
+	.feld {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-weight: 700;
+		font-size: 14px;
+	}
+	select {
+		font: inherit;
+		font-weight: 400;
+		min-height: 46px;
+		padding: 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		background: var(--flaeche);
+		color: var(--text);
+		width: 100%;
+		min-width: 0;
+		text-overflow: ellipsis;
+	}
+	fieldset {
+		border: none;
+		margin: 0;
+		padding: 0;
+	}
+	legend {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+		font-weight: 700;
+		font-size: 14px;
+		padding: 0 0 8px;
+	}
+	.zaehler {
+		font-weight: 400;
+		color: var(--text-leise);
+	}
+	.kinder {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.kind {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 16px 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.kind.da {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
+		color: var(--navigation);
+	}
+	.kind input {
+		width: 18px;
+		height: 18px;
+		margin: 0;
+		accent-color: var(--akzent);
+	}
+	.kind:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.fuss {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+	.leise {
+		margin: 0;
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+</style>
