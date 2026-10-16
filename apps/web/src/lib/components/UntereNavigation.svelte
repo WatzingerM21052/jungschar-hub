@@ -47,8 +47,22 @@
 		font-size: 11px;
 		font-weight: 700;
 	}
+	/* Aktiv: gelb wie im Entwurf (navigation.html), ohne Fläche. */
+	a {
+		position: relative;
+	}
 	a.aktiv {
-		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--hinweis);
+	}
+	/* Nicht nur über die Farbe: ein Strich zeigt den aktiven Punkt (WCAG 1.4.1). */
+	a.aktiv::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 28%;
+		right: 28%;
+		height: 3px;
+		border-radius: 0 0 3px 3px;
+		background: var(--hinweis);
 	}
 </style>

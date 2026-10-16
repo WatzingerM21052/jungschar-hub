@@ -11,17 +11,29 @@ export type Konto = {
 	/** Wer angemeldet ist. */
 	name: string;
 	zusatz?: string;
+	/** Kreis mit Initialen in der Kopfleiste (Entwurf konten.html). */
+	initialen: string;
+	farbe: string;
 	/** Startseite dieser Kontoart. */
 	start: '/' | '/leitung';
 };
 
 export const konten: Record<Rolle, Konto> = {
-	eltern: { rolle: 'eltern', titel: 'Elternteil', name: 'Familie Berger', start: '/' },
+	eltern: {
+		rolle: 'eltern',
+		titel: 'Elternteil',
+		name: 'Familie Berger',
+		initialen: 'SB',
+		farbe: 'var(--farbe-petrol-500)',
+		start: '/'
+	},
 	jugend: {
 		rolle: 'jugend',
 		titel: 'Jugendliche*r',
 		name: 'Sophie',
 		zusatz: '15 Jahre',
+		initialen: 'S',
+		farbe: 'var(--farbe-wappen-gruen)',
 		start: '/'
 	},
 	leitung: {
@@ -29,6 +41,8 @@ export const konten: Record<Rolle, Konto> = {
 		titel: 'Leiter*in',
 		name: 'Katrin',
 		zusatz: 'Leitung Füchse',
+		initialen: 'K',
+		farbe: 'var(--farbe-ocker)',
 		start: '/leitung'
 	}
 };

@@ -3,19 +3,42 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/* Wer gerade angemeldet ist (Spez. §1.4). Im Echtbetrieb aus der Anmeldung. */
-	let { dunkel = false }: { dunkel?: boolean } = $props();
 	const konto = $derived(konten[demo.rolle]);
 </script>
 
-<p class="angemeldet" class:dunkel>
-	<span class="unsichtbar">Angemeldet als </span>
-	<strong>{konto.name}</strong>
-	{#if konto.zusatz}<span class="zusatz">{konto.zusatz}</span>{/if}
+<p class="angemeldet">
+	<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">{konto.initialen}</span>
+	<span class="text">
+		<span class="unsichtbar">Angemeldet als </span>
+		<strong>{konto.name}</strong>
+		{#if konto.zusatz}<span class="zusatz">{konto.zusatz}</span>{/if}
+	</span>
 </p>
 
 <style>
+	/* Steht immer auf dunklem Grund (Kopfleiste, Seitenleiste). */
 	.angemeldet {
 		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+	}
+	.kreis {
+		width: 34px;
+		height: 34px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		background: var(--farbe);
+		color: #ffffff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 13px;
+		font-weight: 700;
+		box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+	}
+	.text {
 		display: flex;
 		flex-direction: column;
 		line-height: 1.2;
@@ -23,20 +46,15 @@
 	}
 	strong {
 		font-size: 15px;
+		color: #ffffff;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.zusatz {
 		font-size: 12px;
-		color: var(--text-leise);
-		white-space: nowrap;
-	}
-	.dunkel strong {
-		color: #ffffff;
-	}
-	.dunkel .zusatz {
 		color: #8fc3c7;
+		white-space: nowrap;
 	}
 	.unsichtbar {
 		position: absolute;

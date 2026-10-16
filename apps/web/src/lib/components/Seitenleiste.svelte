@@ -23,7 +23,7 @@
 		</span>
 	</a>
 
-	<div class="konto"><Angemeldet dunkel /></div>
+	<div class="konto"><Angemeldet /></div>
 
 	{#each gruppen as gruppe (gruppe.titel ?? 'haupt')}
 		{#if gruppe.titel}<span class="gruppe">{gruppe.titel}</span>{/if}

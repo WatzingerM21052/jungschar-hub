@@ -64,3 +64,16 @@ test('Leisten sitzen bündig am Rand', async ({ page }) => {
 		expect(innerWidth).toBeGreaterThan(seite.width);
 	}
 });
+
+test('Meldungen stehen am Handy über der unteren Leiste', async ({ page }) => {
+	test.skip(!amHandy(page), 'untere Leiste gibt es nur am Handy');
+	await page.goto('/fundbuero');
+	const knoepfe = page.getByRole('button', { name: 'Das gehört uns!' });
+	await expect(knoepfe).toHaveCount(5);
+	await knoepfe.first().click();
+	const meldung = page.getByRole('status').getByRole('group').first();
+	await expect(meldung).toBeVisible();
+	const m = (await meldung.boundingBox())!;
+	const leiste = (await hauptnavigation(page).boundingBox())!;
+	expect(m.y + m.height).toBeLessThanOrEqual(leiste.y);
+});
