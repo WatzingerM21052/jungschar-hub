@@ -3,9 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Icon from '#lib/components/Icon.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { istAktiv, leitungNavigation, ohneBasis } from '#lib/navigation.ts';
+	import { ohneBasis } from '#lib/navigation.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -16,60 +15,33 @@
 		if (demo.rolle !== 'leitung') goto(resolve('/'));
 	});
 
-	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+	// Keine zweite Navigationsleiste: Der Leitungsraum führt zu den Bereichen,
+	// jede Unterseite hat nur einen Weg zurück.
+	const imRaum = $derived(
+		ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') === '/leitung'
+	);
 </script>
 
-<!--
-	Unter-Tabs statt weiterer Menüpunkte. Übergangsweise auch am PC, bis Paket 5
-	den Bereich auf fünf Teile mit eigenen Unter-Tabs umbaut.
--->
-<nav class="unter" aria-label="Leitungsbereich">
-	{#each leitungNavigation as eintrag (eintrag.id)}
-		{@const aktiv = istAktiv(eintrag.pfad, pfadOhneBasis, eintrag.exakt)}
-		<a href={resolve(eintrag.pfad as '/')} class:aktiv aria-current={aktiv ? 'page' : undefined}>
-			<Icon name={eintrag.icon} groesse={18} />{eintrag.label}
-		</a>
-	{/each}
-</nav>
+{#if !imRaum}
+	<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
+		><span aria-hidden="true">←</span> Leitungsraum</a
+	>
+{/if}
 
 {@render children()}
 
 <style>
-	.unter {
-		display: flex;
-		gap: 6px;
-		overflow-x: auto;
-		scrollbar-width: none;
-		margin: 0 -16px 14px;
-		padding: 2px 16px 4px;
-	}
-	.unter a {
-		display: flex;
+	.zurueck {
+		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 		min-height: 44px;
-		padding: 0 14px;
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		border: 1px solid var(--farbe-linie);
-		color: var(--text);
-		font-size: 14px;
+		margin-bottom: 4px;
+		color: var(--akzent);
 		font-weight: 700;
 		text-decoration: none;
-		white-space: nowrap;
-		flex-shrink: 0;
 	}
-	.unter a.aktiv {
-		background: var(--navigation);
-		border-color: var(--navigation);
-		color: #ffffff;
-	}
-	@media (min-width: 960px) {
-		.unter {
-			flex-wrap: wrap;
-			overflow: visible;
-			margin: 0 0 18px;
-			padding: 0;
-		}
+	.zurueck:hover {
+		text-decoration: underline;
 	}
 </style>

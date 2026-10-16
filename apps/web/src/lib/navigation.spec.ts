@@ -7,7 +7,6 @@ import {
 	seitenNavigation,
 	handyNavigation,
 	istAktiv,
-	leitungNavigation,
 	ohneBasis,
 	pcNavigation
 } from './navigation';
@@ -28,7 +27,6 @@ describe('Navigation', () => {
 		const alle = [
 			...handyNavigation,
 			...pcNavigation.flatMap((g) => g.eintraege),
-			...leitungNavigation,
 			...fussNavigation
 		];
 		for (const eintrag of alle) {
@@ -71,54 +69,41 @@ describe('Navigation', () => {
 			'Minis',
 			'Mehr'
 		]);
-		expect(hauptNavigation('jugend').map((e) => e.label)).toEqual(
-			hauptNavigation('eltern').map((e) => e.label)
-		);
+		expect(hauptNavigation('jugend')).toEqual(hauptNavigation('eltern'));
 		expect(hauptNavigation('leitung').map((e) => e.label)).toEqual([
-			'Übersicht',
-			'Gruppe',
-			'Planen',
+			'Leitungsraum',
+			'Kalender',
+			'Aktionen',
 			'Minis',
 			'Mehr'
 		]);
 	});
 
-	it('zeigt der Leitung am PC ihre fünf Bereiche, dann die Werkzeuge', () => {
-		const [haupt, werkzeuge] = seitenNavigation('leitung');
-		expect(haupt.eintraege.map((e) => e.label)).toEqual([
-			'Übersicht',
-			'Gruppe',
-			'Planen',
-			'Minis',
-			'Aktionen'
-		]);
-		expect(werkzeuge.titel).toBe('Werkzeuge');
-		expect(seitenNavigation('eltern')[0].eintraege.map((e) => e.id)).toEqual([
-			'start',
-			'kalender',
-			'aktionen',
-			'minis'
+	it('gibt der Leitung am PC nur einen zusätzlichen Punkt statt eigener Gruppe', () => {
+		const leitung = seitenNavigation('leitung');
+		const eltern = seitenNavigation('eltern');
+		expect(leitung.map((g) => g.titel)).toEqual(eltern.map((g) => g.titel));
+		expect(leitung[0].eintraege.map((e) => e.label)).toEqual([
+			'Leitungsraum',
+			'Kalender',
+			'Aktionen & Anmeldungen',
+			'Minis'
 		]);
 	});
 
 	it('führt unter „Mehr“ nur, was nicht schon in der Leiste steht', () => {
 		for (const rolle of rollen) {
 			const leiste = hauptNavigation(rolle).map((e) => e.pfad);
-			const mehr = mehrNavigation(rolle);
-			expect(mehr.some((e) => leiste.includes(e.pfad))).toBe(false);
-			expect(mehr.some((e) => e.pfad === '/hilfe')).toBe(true);
+			expect(mehrNavigation().some((e) => leiste.includes(e.pfad))).toBe(false);
 		}
-		expect(mehrNavigation('leitung').map((e) => e.pfad)).toContain('/leitung/aktionen');
+		expect(mehrNavigation().some((e) => e.pfad === '/hilfe')).toBe(true);
 	});
 
-	it('markiert Bereiche auch auf zugehörigen Seiten', () => {
-		const gruppe = hauptNavigation('leitung').find((e) => e.label === 'Gruppe')!;
-		expect(eintragAktiv(gruppe, '/leitung/gruppen')).toBe(true);
-		expect(eintragAktiv(gruppe, '/leitung/abzeichen')).toBe(true);
-		expect(eintragAktiv(gruppe, '/leitung/termine')).toBe(false);
-		const uebersicht = hauptNavigation('leitung')[0];
-		expect(eintragAktiv(uebersicht, '/leitung')).toBe(true);
-		expect(eintragAktiv(uebersicht, '/leitung/minis')).toBe(false);
+	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
+		const raum = hauptNavigation('leitung')[0];
+		expect(eintragAktiv(raum, '/leitung')).toBe(true);
+		expect(eintragAktiv(raum, '/leitung/abzeichen')).toBe(true);
+		expect(eintragAktiv(raum, '/kalender')).toBe(false);
 	});
 
 	it('enthält auch je Rolle keine einzelnen Termine oder Aktionen', () => {
@@ -126,7 +111,7 @@ describe('Navigation', () => {
 			const alle = [
 				...hauptNavigation(rolle),
 				...seitenNavigation(rolle).flatMap((g) => g.eintraege),
-				...mehrNavigation(rolle)
+				...mehrNavigation()
 			];
 			for (const e of alle) expect(e.label).not.toMatch(/\d{4}|Lager|Sternsingen/);
 		}

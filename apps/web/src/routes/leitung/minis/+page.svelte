@@ -96,7 +96,7 @@
 <svelte:head><title>Dienstplan · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Dienstplan"
 	untertitel="Minis einteilen und Tausche bestätigen."
 />

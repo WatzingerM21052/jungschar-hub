@@ -47,7 +47,7 @@
 <svelte:head><title>Abzeichen · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Abzeichen vergeben"
 	untertitel="Für den Abenteuer-Pass der Kinder."
 />

@@ -77,7 +77,7 @@
 <svelte:head><title>Termine planen · Leitung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsbereich"
+	ueber="Leitungsraum"
 	titel="Termine planen"
 	untertitel="Neue Termine erscheinen sofort im Kalender der Familien."
 />
