@@ -31,9 +31,8 @@ export async function zurStartseite(page: Page) {
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 }
 
-/** Als Leitung zu einem Werkzeug (am Handy über „Mehr“). */
-export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
-	await alsLeitung(page);
+/** In der App zu einem Punkt unter „Mehr“ (am PC direkt in der Seitenleiste). */
+export async function ueberMehr(page: Page, ziel: string) {
 	if (amHandy(page)) {
 		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
 		await page
@@ -44,4 +43,10 @@ export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
 		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
+}
+
+/** Als Leitung zu einem Werkzeug (am Handy über „Mehr“). */
+export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
+	await alsLeitung(page);
+	await ueberMehr(page, ziel);
 }

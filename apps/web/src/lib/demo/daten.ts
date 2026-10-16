@@ -2,25 +2,6 @@
  * Fantasiedaten für die Testversion. Alle Namen und Angaben sind erfunden
  * (Konzept: bis zur Freigabe keine echten Daten).
  */
-export type Termin = {
-	id: string;
-	datum: string; // ISO, lokale Zeit
-	titel: string;
-	ort: string;
-	fuer: string;
-	hinweis?: string;
-};
-
-export type MiniDienst = {
-	id: string;
-	gottesdienstId: string;
-	datum: string;
-	gottesdienst: string;
-	dienst: 'Leuchter' | 'Kreuz' | 'Weihrauchfass' | 'Schiffchen';
-	mini: string;
-	treffpunkt: string;
-};
-
 export type Aktion = {
 	id: string;
 	titel: string;
@@ -35,36 +16,6 @@ export type Abzeichen = {
 	titel: string;
 	farbe: 'petrol' | 'gelb' | 'rot';
 	erhalten: boolean;
-};
-
-export const familie = { name: 'Familie Berger', kinder: ['Lena', 'Jonas'] };
-
-export const naechsterTermin: Termin = {
-	id: 't-fuechse-16',
-	datum: '2026-10-16T16:00:00',
-	titel: 'Gruppenstunde Füchse',
-	ort: 'Pfarrheim',
-	fuer: 'Lena',
-	hinweis: 'Hausschuhe mitnehmen'
-};
-
-export const miniDienst: MiniDienst = {
-	id: 'm-18',
-	gottesdienstId: 'g-1018',
-	datum: '2026-10-18T09:30:00',
-	gottesdienst: 'Pfarrgottesdienst',
-	dienst: 'Leuchter',
-	mini: 'Jonas',
-	treffpunkt: '9:10 in der Sakristei'
-};
-
-export const lager: Aktion = {
-	id: 'lager-2027',
-	titel: 'Jungscharlager 2027',
-	zeitraum: '12.–18. Juli',
-	anmeldeschluss: '31. März',
-	plaetze: 40,
-	angemeldet: 23
 };
 
 /** Anteil belegter Plätze in Prozent (gerundet, 0–100). */

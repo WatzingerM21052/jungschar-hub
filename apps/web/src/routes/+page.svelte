@@ -1,55 +1,73 @@
 <script lang="ts">
-	import AbenteuerPass from '#lib/components/AbenteuerPass.svelte';
-	import AktionKarte from '#lib/components/AktionKarte.svelte';
-	import MiniDienstKarte from '#lib/components/MiniDienstKarte.svelte';
-	import TerminKarte from '#lib/components/TerminKarte.svelte';
-	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
-	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
-	import { lager, miniDienst, naechsterTermin, type Abzeichen } from '#lib/demo/daten.ts';
-	import { termineFuer } from '#lib/demo/familie.ts';
-	import { konten } from '#lib/demo/konten.ts';
-	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
-	import { formatDatumLang } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
-	import TerminZeile from '#lib/components/TerminZeile.svelte';
-	import { demoStichtag } from '#lib/demo/termine.ts';
+	import KindMarke from '#lib/components/KindMarke.svelte';
+	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
+	import { aktionen, anmeldeStatus, statusText } from '#lib/demo/aktionen.ts';
+	import {
+		eigeneKinder,
+		familie,
+		jugendliche,
+		kinderFuer,
+		meineMinis,
+		termineFuer
+	} from '#lib/demo/familie.ts';
+	import { konten } from '#lib/demo/konten.ts';
+	import { demoStichtag, gruppenMarke } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { freieDienste, wartendeTausche } from '#lib/leitung.ts';
-	import { abTag, tagSchluessel } from '#lib/kalender.ts';
+	import {
+		dienstAufgaben,
+		infoAufgaben,
+		naechsterDienst,
+		naechsterTermin,
+		type Aufgabe
+	} from '#lib/aufgaben.ts';
+	import { formatDatumLang, formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 
-	// Die nächsten Termine nach dem hervorgehobenen (Testdaten).
-	const naechste = $derived(
-		abTag(termineFuer(demo.termine, demo.rolle, demo.kind), demoStichtag(tagSchluessel(new Date())))
-			.filter((t) => t.id !== 'f-1016')
-			.sort((a, b) => a.start.localeCompare(b.start))
-			.slice(0, 4)
-	);
-	// Abenteuer-Pass von Lena aus dem gemeinsamen Zustand, plus ein freies Feld.
-	const passAbzeichen = $derived<Abzeichen[]>([
-		...abzeichenKatalog
-			.filter((a) => demo.abzeichen['k-lena']?.includes(a.id))
-			.map((a) => ({ id: a.id, titel: a.titel, farbe: a.farbe, erhalten: true })),
-		{ id: 'frei', titel: 'noch frei', farbe: 'petrol', erhalten: false }
+	/*
+	 * Startseite für Eltern und Jugendliche (Spez. §3, Entwürfe startseite.html
+	 * und konten.html): groß nur das Nächste, darunter „Bitte erledigen“ (nur
+	 * Pflichten), leiser das Freiwillige. Alles Weitere steht in den Bereichen.
+	 */
+	const heute = demoStichtag(tagSchluessel(new Date()));
+	const jugend = $derived(demo.rolle === 'jugend');
+
+	// Kinder, um die es gerade geht (Eltern: Filter der Kinder-Leiste).
+	const kinder = $derived(eigeneKinder(demo.rolle).filter((k) => !demo.kind || k.id === demo.kind));
+
+	// Als Nächstes: Eltern der nächste Termin der Kinder, Jugendliche der nächste Dienst.
+	const termin = $derived(naechsterTermin(termineFuer(demo.termine, demo.rolle, demo.kind), heute));
+	const terminKinder = $derived(termin ? kinderFuer(termin, kinder) : []);
+	const dienst = $derived(naechsterDienst(demo.dienstplan, jugendliche.vorname, heute));
+
+	// Bitte erledigen: nur Pflichten.
+	const aufgaben = $derived<Aufgabe[]>([
+		...dienstAufgaben(
+			demo.dienstplan,
+			meineMinis(demo.rolle).filter((m) => kinder.some((k) => k.vorname === m)),
+			demo.zugesagt,
+			demo.tausch,
+			heute
+		),
+		...(jugend
+			? []
+			: infoAufgaben(
+					demo.infos,
+					kinder.flatMap((k) => k.gruppen),
+					demo.gelesen
+				))
 	]);
+	const kinderDerAufgabe = (a: Aufgabe) =>
+		a.mini
+			? kinder.filter((k) => k.vorname === a.mini)
+			: kinder.filter((k) => (k.gruppen as string[]).includes(a.gruppe ?? ''));
 
-	// Neueste Info der Leitung an Lenas Gruppe (Füchse).
-	const neuesteInfo = $derived(demo.infos.find((i) => i.gruppe === 'fuechse'));
-	const infoZeit = new Intl.DateTimeFormat('de-AT', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short'
-	});
-
-	// Einstieg in den Leitungsbereich (nur in der Ansicht „Leitung“).
-	const offeneAufgaben = $derived(
-		wartendeTausche(demo.tausch).length +
-			freieDienste(demo.dienstplan, demoStichtag(tagSchluessel(new Date()))).length
-	);
-	const tag = new Intl.DateTimeFormat('de-AT', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short'
-	});
+	// Freiwillig: Eltern offene Anmeldungen, Jugendliche die Tauschbörse.
+	const offeneAktionen = aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen');
+	const tauschboerse = $derived(demo.tausch.filter((t) => t.von !== jugendliche.vorname));
+	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id);
 </script>
 
 <svelte:head><title>Start · Jungschar-Hub</title></svelte:head>
@@ -65,64 +83,119 @@
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
 
-{#if demo.rolle === 'eltern'}
-	<div class="kinder"><KinderLeiste /></div>
-{/if}
-
 {#if demo.rolle === 'leitung'}
-	<a class="leitung" href={resolve('/leitung')}>
-		<span class="leitung-text">
-			<strong>Leitungsbereich</strong>
-			<span
-				>{offeneAufgaben === 0
-					? 'Gerade ist nichts offen.'
-					: `${offeneAufgaben} offene Punkte bei Tauschen und Mini-Diensten`}</span
-			>
-		</span>
+	<a class="weiter-leitung" href={resolve('/leitung')}>
+		<strong>Zum Leitungsraum</strong>
 		<span class="pfeil" aria-hidden="true">→</span>
 	</a>
-{/if}
+{:else}
+	{#if demo.rolle === 'eltern' && familie.kinder.length > 1}
+		<div class="kinder"><KinderLeiste /></div>
+	{/if}
 
-{#if neuesteInfo}
-	<section class="info" aria-labelledby="info-titel">
-		<span class="info-meta"
-			>Info an die Gruppe Füchse · {infoZeit.format(new Date(neuesteInfo.zeit))} · von {neuesteInfo.von}</span
-		>
-		<h2 id="info-titel">{neuesteInfo.betreff}</h2>
-		<p>{neuesteInfo.text}</p>
+	<section class="naechstes" aria-labelledby="naechstes-titel">
+		{#if jugend}
+			{#if dienst}
+				<span class="naechstes-meta" id="naechstes-titel"
+					>Dein nächster Dienst · {formatTag(dienst.gottesdienst.start)} · {formatUhrzeit(
+						dienst.gottesdienst.start
+					)}</span
+				>
+				<h2>{dienst.rolle} · {dienst.gottesdienst.titel}</h2>
+				<p>Pfarrkirche · 20 Minuten vorher in der Sakristei</p>
+			{:else}
+				<span class="naechstes-meta" id="naechstes-titel">Als Nächstes</span>
+				<h2>Gerade kein Dienst geplant</h2>
+			{/if}
+		{:else if termin}
+			<span class="naechstes-meta" id="naechstes-titel"
+				>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
+			>
+			<h2>{termin.titel}</h2>
+			<p>{[termin.ort, termin.hinweis].filter(Boolean).join(' · ')}</p>
+			{#if terminKinder.length}
+				<span class="fuer">
+					{#each terminKinder as kind (kind.id)}<KindMarke {kind} groesse={20} />{/each}
+					<span
+						>{terminKinder.map((k) => k.vorname).join(', ')} · {gruppenMarke[termin.gruppe]}</span
+					>
+				</span>
+			{/if}
+		{:else}
+			<span class="naechstes-meta" id="naechstes-titel">Als Nächstes</span>
+			<h2>Gerade nichts geplant</h2>
+		{/if}
 	</section>
+
+	<section aria-labelledby="erledigen-titel">
+		<h2 class="abschnitt" id="erledigen-titel">
+			Bitte erledigen{aufgaben.length ? ` (${aufgaben.length})` : ''}
+		</h2>
+		{#if aufgaben.length === 0}
+			<Leer titel="Alles erledigt" text="Gerade gibt es nichts zu tun." />
+		{:else}
+			<ul class="liste">
+				{#each aufgaben as a (a.id)}
+					<li>
+						<a class="eintrag" href={resolve(a.pfad as '/')}>
+							{#each kinderDerAufgabe(a) as kind (kind.id)}<KindMarke {kind} groesse={30} />{/each}
+							<span class="eintrag-text">
+								<strong>{a.text}</strong>
+								<span>{a.unter}</span>
+							</span>
+							<span class="pfeil" aria-hidden="true">›</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	{#if jugend}
+		<section aria-labelledby="freiwillig-titel">
+			<h2 class="abschnitt leise" id="freiwillig-titel">Tauschbörse</h2>
+			{#if tauschboerse.length === 0}
+				<p class="still">Gerade sucht niemand eine Vertretung.</p>
+			{:else}
+				<ul class="liste">
+					{#each tauschboerse as t (t.id)}
+						{@const g = gd(t.gottesdienstId)}
+						<li>
+							<a class="eintrag freiwillig" href={resolve('/minis')}>
+								<span class="eintrag-text">
+									<strong>{t.von} sucht eine Vertretung</strong>
+									<span>{g ? formatTag(g.start) : ''} · {t.rolle}</span>
+								</span>
+								<span class="pfeil" aria-hidden="true">›</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{:else}
+		<section aria-labelledby="freiwillig-titel">
+			<h2 class="abschnitt leise" id="freiwillig-titel">Freiwillig · könnte euch interessieren</h2>
+			<ul class="liste">
+				{#each offeneAktionen as a (a.id)}
+					<li>
+						<a class="eintrag freiwillig" href={resolve('/aktionen/[id]', { id: a.id })}>
+							<span class="eintrag-text">
+								<strong>{a.titel}</strong>
+								<span>{statusText[anmeldeStatus(a, heute)]} bis {a.anmeldeschlussText}</span>
+							</span>
+							<span class="pfeil" aria-hidden="true">›</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	<a class="kalender-link" href={resolve('/kalender')}>Alle Termine im Kalender ›</a>
 {/if}
-
-<div class="raster">
-	<div class="spalte">
-		<TerminKarte termin={naechsterTermin} />
-		<MiniDienstKarte dienst={miniDienst} />
-	</div>
-	<div class="spalte">
-		<AktionKarte aktion={lager} kind="Lena" />
-		<AbenteuerPass kind="Lena" abzeichen={passAbzeichen} />
-	</div>
-</div>
-
-<section class="naechste" aria-labelledby="naechste-titel">
-	<div class="naechste-kopf">
-		<h2 id="naechste-titel">Als Nächstes</h2>
-		<a href={resolve('/kalender')}>Ganzer Kalender →</a>
-	</div>
-	<div class="liste">
-		{#each naechste as termin (termin.id)}
-			<div class="mit-tag">
-				<span class="tag">{tag.format(new Date(termin.start))}</span>
-				<ul><TerminZeile {termin} /></ul>
-			</div>
-		{/each}
-	</div>
-</section>
 
 <style>
-	.kinder {
-		margin-bottom: 16px;
-	}
 	.blatt {
 		position: fixed;
 		top: -100px;
@@ -137,144 +210,151 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		padding-bottom: 18px;
+		padding-bottom: 14px;
 	}
 	.zeile {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		gap: 12px;
 	}
 	.datum {
-		font-size: 14px;
+		font-size: 13px;
 		color: var(--text-leise);
 	}
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: clamp(32px, 5vw, 44px);
-		line-height: 1.05;
+		font-size: clamp(30px, 6vw, 40px);
+		line-height: 1.1;
 	}
 	.testversion {
 		margin: 0;
-		font-size: 13px;
+		font-size: 12px;
 		color: var(--text-leise);
 	}
-	.leitung {
+	.kinder {
+		margin-bottom: 16px;
+	}
+	section {
+		max-width: 760px;
+	}
+	.naechstes {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 20px;
+		border-radius: var(--radius-blatt-a);
+		background: var(--akzent);
+		color: #ffffff;
+	}
+	.naechstes-meta {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--akzent-hell);
+	}
+	.naechstes h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 28px;
+		line-height: 1.15;
+	}
+	.naechstes p {
+		margin: 0;
+		color: var(--akzent-hell);
+	}
+	.fuer {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 8px;
+		padding: 4px 12px 4px 4px;
+		border-radius: var(--radius-pille);
+		background: rgba(255, 255, 255, 0.16);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.abschnitt {
+		margin: 26px 0 10px;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text);
+	}
+	.abschnitt.leise {
+		color: var(--text-leise);
+	}
+	.liste {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.eintrag {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		margin-bottom: 14px;
-		padding: 16px 18px;
-		min-height: 64px;
-		border-radius: 22px;
-		background: var(--navigation);
-		color: var(--navigation-text);
+		min-height: 60px;
+		padding: 10px 16px;
+		background: var(--flaeche);
+		border-radius: 18px;
+		color: var(--text);
 		text-decoration: none;
 	}
-	.leitung-text {
+	.eintrag:hover {
+		box-shadow: inset 0 0 0 2px var(--akzent-hell);
+	}
+	/* Freiwilliges leiser: gestrichelt statt Fläche (Entwurf konten.html). */
+	.eintrag.freiwillig {
+		background: transparent;
+		border: 1.5px dashed var(--farbe-linie);
+	}
+	.eintrag-text {
 		flex: 1;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		font-size: 14px;
+		min-width: 0;
 	}
-	.leitung strong {
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 21px;
-		color: #ffffff;
+	.eintrag-text span {
+		font-size: 14px;
+		color: var(--text-leise);
 	}
 	.pfeil {
-		font-size: 20px;
-		color: var(--farbe-gelb);
+		color: var(--akzent);
+		font-size: 22px;
+		line-height: 1;
 	}
-	.info {
-		margin-bottom: 14px;
-		padding: 16px 18px;
-		border-radius: 22px;
-		background: var(--zweit-flaeche);
-		border-left: 6px solid var(--zweit-akzent);
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
+	.still {
+		margin: 0;
+		color: var(--text-leise);
 	}
-	.info-meta {
-		font-size: 12px;
+	.kalender-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		margin-top: 18px;
 		font-weight: 700;
-		color: var(--zweit-text);
+		color: var(--akzent);
 	}
-	.info h2 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 21px;
-	}
-	.info p {
-		margin: 0;
-		line-height: 1.5;
-		white-space: pre-line;
-		overflow-wrap: anywhere;
-	}
-	.raster {
-		display: grid;
-		gap: 14px;
-	}
-	.spalte {
+	.weiter-leitung {
 		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-	.naechste {
-		padding-top: 26px;
-	}
-	.naechste-kopf {
-		display: flex;
+		align-items: center;
 		justify-content: space-between;
-		align-items: baseline;
-		padding-bottom: 10px;
-	}
-	.naechste-kopf h2 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 24px;
-	}
-	.naechste-kopf a {
-		font-weight: 700;
+		max-width: 760px;
+		min-height: 64px;
+		padding: 16px 20px;
+		border-radius: 20px;
+		background: var(--navigation);
+		color: #ffffff;
 		text-decoration: none;
 	}
-	.liste {
-		display: grid;
-		gap: 10px;
-	}
-	.liste ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.mit-tag {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-	}
-	.tag {
-		font-size: 12px;
-		font-weight: 700;
-		color: var(--text-leise);
-		padding-left: 4px;
-	}
-	@media (min-width: 960px) {
-		.liste {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.raster {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 20px;
-			align-items: start;
-		}
-		.spalte {
-			gap: 20px;
-		}
+	.weiter-leitung .pfeil {
+		color: var(--hinweis);
 	}
 </style>

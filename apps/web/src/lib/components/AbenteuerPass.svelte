@@ -3,14 +3,20 @@
 
 	let { kind, abzeichen }: { kind: string; abzeichen: Abzeichen[] } = $props();
 
+	// Eigene ID je Pass: Auf „Mehr → Abenteuer-Pass“ stehen mehrere Pässe nebeneinander.
+	const uid = $props.id();
+	const titelId = `pass-${uid}`;
+	// Deutscher Genitiv: „Lenas“, aber „Jonas’“ (Name endet auf s, ß, x, z).
+	const wessen = $derived(/[sßxz]$/i.test(kind) ? `${kind}’` : `${kind}s`);
+
 	const erhalten = $derived(abzeichen.filter((a) => a.erhalten).length);
 	// Leicht unterschiedliche Neigung, damit es wie aufgeklebt wirkt.
 	const neigung = [-8, 6, -3, 4];
 </script>
 
-<section class="pass" aria-labelledby="pass-titel">
+<section class="pass" aria-labelledby={titelId}>
 	<div class="kopf">
-		<h2 id="pass-titel">{kind}s Abenteuer-Pass</h2>
+		<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
 		<span class="anzahl">{erhalten} Abzeichen</span>
 	</div>
 	<ul>

@@ -2,7 +2,8 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { familie } from '#lib/demo/daten.ts';
+	import KindMarke from '#lib/components/KindMarke.svelte';
+	import { familie, gruppenText } from '#lib/demo/familie.ts';
 
 	// Testversion: nichts wird gespeichert.
 	let push = $state(false);
@@ -26,8 +27,9 @@
 		<h2>Familie</h2>
 		<p><strong>{familie.name}</strong></p>
 		<ul class="kinder">
-			<li><span class="avatar">L</span> Lena · Füchse</li>
-			<li><span class="avatar">J</span> Jonas · Minis</li>
+			{#each familie.kinder as kind (kind.id)}
+				<li><KindMarke {kind} groesse={30} /> {kind.vorname} · {gruppenText(kind)}</li>
+			{/each}
 		</ul>
 	</section>
 
@@ -158,17 +160,6 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-	}
-	.avatar {
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--akzent-hell);
-		color: var(--navigation);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 700;
 	}
 	.themes {
 		list-style: none;

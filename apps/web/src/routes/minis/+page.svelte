@@ -9,6 +9,9 @@
 	import { glossar, type Dienstrolle } from '#lib/demo/minis.ts';
 	import {
 		demo,
+		dienstSchluessel,
+		dienstZusagen,
+		zusageZuruecknehmen,
 		tauschAnfragen,
 		tauschZurueckziehen,
 		uebernahmeZurueckziehen,
@@ -44,6 +47,15 @@
 	function fragen(f: Frage) {
 		frage = f;
 		frageOffen = true;
+	}
+
+	// Betrifft nur das eigene Kind: sofort, mit Rückgängig (Spez. §4.1).
+	function binDa(gottesdienstId: string, rolle: Dienstrolle) {
+		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, ich));
+		if (umkehr)
+			melden(`Zugesagt: ${ich} ist am ${formatTag(gd(gottesdienstId).start)} da.`, {
+				rueckgaengig: umkehr
+			});
 	}
 
 	function tauschFragen(gottesdienstId: string, rolle: Dienstrolle) {
@@ -120,12 +132,28 @@
 								}}>Zurückziehen</button
 							>
 						</p>
+					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
+						<p class="status">
+							Zugesagt: {ich} ist da.
+							<button
+								type="button"
+								class="link"
+								onclick={() =>
+									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
+								>Zurücknehmen</button
+							>
+						</p>
 					{:else}
-						<button
-							type="button"
-							class="zweit"
-							onclick={() => tauschFragen(d.gottesdienst.id, d.rolle)}>Tausch anfragen</button
-						>
+						<div class="knoepfe">
+							<button
+								type="button"
+								class="zweit"
+								onclick={() => tauschFragen(d.gottesdienst.id, d.rolle)}>Tausch anfragen</button
+							>
+							<button type="button" class="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle)}
+								>Bin da</button
+							>
+						</div>
 					{/if}
 				</li>
 			{/each}
@@ -317,6 +345,14 @@
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
+	}
+	.knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.knoepfe button {
+		flex: 1 1 140px;
 	}
 	.zweit,
 	.haupt {
