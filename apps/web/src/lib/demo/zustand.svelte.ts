@@ -17,15 +17,16 @@ import type { InfoEingabe, TerminEingabe } from '../eingaben';
 
 export type Tausch = Tauschanfrage;
 
-/** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
-export type Rolle = 'familie' | 'leitung';
+import type { Rolle } from './konten';
+export type { Rolle } from './konten';
 
 /** Nimmt eine Sofort-Aktion zurück (für „Rückgängig“ in der Meldung). */
 export type Umkehr = () => void;
 
 function startzustand() {
 	return {
-		rolle: 'familie' as Rolle,
+		/** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
+		rolle: 'eltern' as Rolle,
 		/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
 		zugesagt: [] as string[],
 		dienstplan: structuredClone(startplan),

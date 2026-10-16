@@ -1129,3 +1129,81 @@ git commit -m "feat: Fundbüro ohne Rückfrage, mit Rückgängig und ⋯-Menü"
 - [ ] `git show --stat HEAD~6..HEAD` prüfen: nur erwartete Dateien.
 - [ ] `git -c http.sslBackend=schannel push -u origin feat/ux-grundlagen`, PR „UX-Überarbeitung, Paket 1: Grundlagen“ mit Kurzbeschreibung, Testergebnissen und Verweis auf die Spezifikation.
 - [ ] Checks abwarten, kurz reviewen, Squash-Merge.
+
+---
+
+## Teil C: Paket 2, Rahmen (`feat/ux-rahmen`)
+
+**Ziel:** Spez. §1.1, §1.2 und §1.4 umsetzen: bündige Leisten, Navigation je Kontoart, Kontowechsel mit drei Rollen, angemeldete Person in der Kopfleiste.
+
+### Entscheidungen
+
+- **Rollen:** `Rolle = 'eltern' | 'jugend' | 'leitung'`, Standard ist `eltern`. Die Konten stehen in `lib/demo/konten.ts`:
+  - `eltern`: Elternteil, „Familie Berger“, Start `/`
+  - `jugend`: Jugendliche*r, „Sophie“, „15 Jahre“, Start `/`
+  - `leitung`: Leiter*in, „Katrin“, „Leitung Füchse“, Start `/leitung`
+  - `Rolle` wird in `konten.ts` definiert und von `zustand.svelte.ts` wieder exportiert, damit kein Import-Kreis entsteht.
+- **Übergang bis Paket 5:**
+  - „Gruppe“ zeigt auf `/leitung/gruppen` und ist auch auf `/leitung/abzeichen` aktiv.
+  - „Planen“ zeigt auf `/leitung/termine` und ist auch auf `/leitung/info` aktiv.
+  - Dafür bekommt `NavEintrag` das neue Feld `auch?: string[]`. Es bleibt nützlich für die Weiterleitungen in Paket 5.
+  - Die Unter-Tabs im Leitungsbereich sind übergangsweise auch am PC sichtbar, damit Abzeichen und Info erreichbar bleiben.
+- **Kontowechsel:**
+  - Eine Radio-Gruppe „Du siehst die App als“ mit drei Einträgen (Rolle plus Name).
+  - Ein Wechsel führt zur Startseite der neuen Rolle. Das ist klarer, als auf einer Seite der alten Rolle zu bleiben.
+  - Der Schalter steht am PC unten in der Seitenleiste und am Handy unter „Mehr“.
+- **Kopfleiste am Handy:** Bildzeichen (Link zur Startseite), in der Mitte die angemeldete Person (Name fett, darunter der Zusatz), rechts „Hilfe“. Am PC steht die Person in der Seitenleiste unter der Marke.
+- **„Mehr“ je Rolle:**
+  - Leitung: Aktionen (Anmeldungen), Kalender, Werkzeuge, Hilfe, Einstellungen.
+  - Eltern und Jugendliche: Werkzeuge, Hilfe, Einstellungen.
+- **Bündig:**
+  - Handy:
+    - Die Kopfleiste ist `sticky` bei `top: 0`, volle Breite, mit fester Fläche und Linie unten.
+    - Die untere Leiste ist `fixed` mit `left/right/bottom: 0`, ohne Rundung außen, mit `padding-bottom: env(safe-area-inset-bottom)`.
+    - Die Meldungen sitzen darüber.
+  - PC: Die Seitenleiste ist `sticky` bei `top: 0`, `height: 100vh`, ohne Rundung, und der Rahmen hat keinen Außenabstand.
+
+### Schnittstellen
+
+```ts
+// lib/demo/konten.ts
+export type Rolle = 'eltern' | 'jugend' | 'leitung';
+export type Konto = { rolle: Rolle; titel: string; name: string; zusatz?: string; start: '/' | '/leitung' };
+export const konten: Record<Rolle, Konto>;
+export const rollen: Rolle[]; // Reihenfolge im Schalter
+
+// lib/navigation.ts
+NavEintrag.auch?: string[]
+export function hauptNavigation(rolle: Rolle): NavEintrag[];              // genau 5, untere Leiste
+export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[];
+export function mehrNavigation(rolle: Rolle): NavEintrag[];                // Kacheln unter „Mehr“
+export function eintragAktiv(e: NavEintrag, pfad: string): boolean;       // istAktiv + auch
+```
+
+### Tasks
+
+1. **Konten und Navigation (TDD):**
+   - `navigation.spec.ts` prüft:
+     - genau 5 Punkte je Rolle
+     - die Leitung hat „Übersicht · Gruppe · Planen · Minis · Mehr“
+     - am PC hat die Leitung „Übersicht, Gruppe, Planen, Minis, Aktionen“ und danach „Werkzeuge“
+     - `eintragAktiv` mit `auch`
+     - kein Termin- oder Aktionsname als Menüpunkt
+   - `zustand.spec.ts`: Der Standard ist `eltern`.
+   - Dann `konten.ts`, `navigation.ts` und `Rolle` in `zustand.svelte.ts`.
+2. **Komponenten:**
+   - `RollenSchalter` (drei Rollen, Wechsel mit `goto`)
+   - `UntereNavigation` und `Seitenleiste` (Navigation je Rolle, Person, bündig)
+   - `KopfleisteHandy` (Person)
+   - `AppRahmen` (bündig, Abstände)
+   - `Meldungen` (Abstand unten)
+   - `mehr/+page.svelte` (`mehrNavigation`)
+   - `leitung/+layout.svelte` (`rolle !== 'leitung'` → `/`, Unter-Tabs auch am PC)
+3. **E2E:**
+   - Die Hilfsfunktionen in `leitung.e2e.ts` laufen über den neuen Schalter, weil der Wechsel jetzt zur Übersicht führt.
+   - Neue Tests:
+     - 5 Links je Rolle in der unteren Leiste (Handy)
+     - die Leitung sieht „Gruppe“/„Planen“ in der Hauptnavigation
+     - die Kopfleiste bzw. Seitenleiste nennt die Person
+     - bündig: Kopfleiste `top = 0` und `left = 0`, untere Leiste `bottom = innerHeight`, `left = 0`, `right = innerWidth`, Seitenleiste `left = 0` und `top = 0`
+4. **Prüfen:** alle Suiten, Sichtprüfung in Brave (PC) und mit Playwright bei 390 px, dann der PR.

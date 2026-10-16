@@ -1,58 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { alsLeitung, hauptnavigation, ueberMehrAlsLeitung, zurStartseite } from '../lib/e2e-hilfen';
 
-/** Rollenwechsel wie in der Testversion: über „Mehr“ (Handy) bzw. die Seitenleiste (PC). */
-async function alsLeitung(page: Page, handy: boolean) {
-	if (handy) {
-		await page.goto('/mehr');
-		await page.getByRole('radio', { name: 'Leitung' }).check();
-		await page.getByRole('link', { name: /Leitungsbereich/ }).click();
-	} else {
-		await page.goto('/');
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('radio', { name: 'Leitung' })
-			.check();
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Übersicht' })
-			.last()
-			.click();
-	}
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
-}
-
-/** In der App zur Startseite (ohne Neuladen, damit der Demo-Zustand bleibt). */
-async function zurStartseite(page: Page, handy: boolean) {
-	if (handy) {
-		await page.getByRole('link', { name: 'Start' }).click();
-	} else {
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Übersicht' })
-			.first()
-			.click();
-	}
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
-}
-
-/** Auf „Mehr“ zur Leitung wechseln und dann in der App weiter (Neuladen setzt die Rolle zurück). */
-async function ueberMehrAlsLeitung(page: Page, ziel: string) {
-	await page.goto('/mehr');
-	await page.getByRole('main').getByRole('radio', { name: 'Leitung' }).check();
-	await page
-		.getByRole('main')
-		.getByRole('link', { name: new RegExp(ziel) })
-		.click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
-}
-
-test('Leitung: Rollenwechsel öffnet den Bereich mit Kennzahlen und Aufgaben', async ({
-	page
-}, info) => {
-	await alsLeitung(page, info.project.name === 'handy');
+test('Leitung: Rollenwechsel öffnet den Bereich mit Kennzahlen und Aufgaben', async ({ page }) => {
+	await alsLeitung(page);
 	await expect(page.getByRole('list', { name: 'Kennzahlen' })).toContainText(
 		'Tausche zu bestätigen'
 	);
@@ -93,21 +43,12 @@ test('Leitung: freien Dienst einteilen, doppelt Eingeteilte sind gesperrt', asyn
 	await expect(plan.getByRole('listitem').filter({ hasText: 'Schiffchen' })).toContainText('Paul');
 });
 
-test('Leitung: zurück auf „Familie“ verlässt den Bereich', async ({ page }, info) => {
-	await alsLeitung(page, info.project.name === 'handy');
-	const schalter =
-		info.project.name === 'handy'
-			? page.getByRole('link', { name: 'Mehr' })
-			: page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
-	if (info.project.name === 'handy') {
-		await schalter.click();
-		await page.getByRole('radio', { name: 'Familie' }).check();
-		await expect(page.getByRole('link', { name: /Leitungsbereich/ })).toHaveCount(0);
-	} else {
-		await schalter.getByRole('radio', { name: 'Familie' }).check();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(schalter.getByRole('link', { name: 'Dienstplan' })).toHaveCount(0);
-	}
+test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {
+	await alsLeitung(page);
+	await zurStartseite(page);
+	await expect(page).toHaveURL(/\/$/);
+	await expect(hauptnavigation(page).getByRole('link', { name: 'Planen' })).toHaveCount(0);
+	await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 });
 
 test('Galerie: Leitung stellt die Sichtbarkeit pro Album ein', async ({ page }) => {
@@ -180,9 +121,7 @@ test('Gruppen: Notfallkarte nur aufgeklappt und nur für die eigene Gruppe', asy
 	await expect(page.getByRole('checkbox')).toHaveCount(0);
 });
 
-test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({
-	page
-}, info) => {
+test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({ page }) => {
 	await page.goto('/leitung/abzeichen');
 	await page.getByRole('radio', { name: /Rallye/ }).check();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
@@ -195,7 +134,7 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, vergeben' }).click();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 
-	await zurStartseite(page, info.project.name === 'handy');
+	await zurStartseite(page);
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
 });
 
@@ -237,9 +176,7 @@ test('Termine planen: Absagen markiert den Termin im Kalender', async ({ page })
 	).toBeVisible();
 });
 
-test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async ({
-	page
-}, info) => {
+test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async ({ page }) => {
 	await page.goto('/leitung/info');
 	await expect(page.getByLabel('An', { exact: true })).toHaveValue('fuechse');
 	await expect(page.getByRole('checkbox')).toHaveCount(0);
@@ -249,7 +186,7 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
 	await expect(page.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
 
-	await zurStartseite(page, info.project.name === 'handy');
+	await zurStartseite(page);
 	await expect(page.getByRole('region', { name: 'Ausflug am Samstag' })).toContainText(
 		'Bitte Regenjacke mitnehmen.'
 	);

@@ -3,12 +3,16 @@
  * Termine und Aktionen bekommen nie einen eigenen Menüpunkt, sie erscheinen
  * nur als Einträge in diesen Bereichen.
  */
+import type { Rolle } from './demo/konten';
+
 export type NavEintrag = {
 	id: string;
 	label: string;
 	pfad: string;
 	/** Nur auf genau diesem Pfad aktiv, nicht auf Unterseiten (z. B. Übersichten). */
 	exakt?: boolean;
+	/** Weitere Pfade, auf denen der Punkt als aktiv gilt (zugehörige Seiten). */
+	auch?: string[];
 	icon:
 		| 'start'
 		| 'kalender'
@@ -75,6 +79,63 @@ export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
 	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
 ];
+
+/** Leitung: Übersicht, Gruppe, Planen, Minis (Spez. §1.2, Variante A). */
+const leitungBereiche: NavEintrag[] = [
+	{ id: 'leitung', label: 'Übersicht', pfad: '/leitung', icon: 'leitung', exakt: true },
+	{
+		id: 'leitung-gruppe',
+		label: 'Gruppe',
+		pfad: '/leitung/gruppen',
+		icon: 'gruppen',
+		auch: ['/leitung/abzeichen']
+	},
+	{
+		id: 'leitung-planen',
+		label: 'Planen',
+		pfad: '/leitung/termine',
+		icon: 'kalender',
+		auch: ['/leitung/info']
+	},
+	{ id: 'leitung-minis', label: 'Minis', pfad: '/leitung/minis', icon: 'dienstplan' }
+];
+const leitungAktionen: NavEintrag = {
+	id: 'leitung-aktionen',
+	label: 'Aktionen',
+	pfad: '/leitung/aktionen',
+	icon: 'aktionen'
+};
+const mehrEintrag = handyNavigation[4];
+const werkzeuge = pcNavigation[1];
+
+/** Untere Leiste am Handy je Kontoart: genau fünf Punkte. */
+export function hauptNavigation(rolle: Rolle): NavEintrag[] {
+	return rolle === 'leitung' ? [...leitungBereiche, mehrEintrag] : handyNavigation;
+}
+
+/** Seitenleiste am PC je Kontoart. */
+export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[] {
+	return rolle === 'leitung'
+		? [{ eintraege: [...leitungBereiche, leitungAktionen] }, werkzeuge]
+		: pcNavigation;
+}
+
+/** Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht. */
+export function mehrNavigation(rolle: Rolle): NavEintrag[] {
+	const vorne =
+		rolle === 'leitung'
+			? [
+					{ ...leitungAktionen, label: 'Aktionen & Anmeldungen' },
+					{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' } as NavEintrag
+				]
+			: [];
+	return [...vorne, ...werkzeuge.eintraege, ...fussNavigation];
+}
+
+/** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */
+export function eintragAktiv(e: NavEintrag, pfad: string): boolean {
+	return istAktiv(e.pfad, pfad, e.exakt) || (e.auch ?? []).some((p) => istAktiv(p, pfad));
+}
 
 /** Ist ein Menüpunkt für den aktuellen Pfad aktiv? Start nur exakt, sonst auch Unterseiten. */
 export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = false): boolean {

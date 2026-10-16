@@ -4,22 +4,12 @@
 	import RollenSchalter from '#lib/components/RollenSchalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import {
-		fussNavigation,
-		leitungNavigation,
-		pcNavigation,
-		type NavEintrag
-	} from '#lib/navigation.ts';
+	import { mehrNavigation } from '#lib/navigation.ts';
 
-	const werkzeuge = pcNavigation.find((g) => g.titel === 'Werkzeuge')?.eintraege ?? [];
-	const leitung: NavEintrag = { ...leitungNavigation[0], label: 'Leitungsbereich' };
-	const kacheln = $derived(
-		demo.rolle === 'leitung'
-			? [leitung, ...werkzeuge, ...fussNavigation]
-			: [...werkzeuge, ...fussNavigation]
-	);
+	const kacheln = $derived(mehrNavigation(demo.rolle));
 	const beschreibung: Record<string, string> = {
-		leitung: 'Gruppen, Termine, Dienstplan, Anmeldungen',
+		'leitung-aktionen': 'Anmeldelisten und Küchenübersicht',
+		kalender: 'Alle Termine der Pfarre',
 		spiele: 'Spiele für Gruppenstunde und Lager',
 		fundbuero: 'Liegen gebliebene Sachen',
 		galerie: 'Fotos von Aktionen',
@@ -37,12 +27,7 @@
 <ul class="kacheln">
 	{#each kacheln as eintrag (eintrag.id)}
 		<li>
-			<a
-				href={resolve(eintrag.pfad as '/')}
-				class="kachel"
-				class:hilfe={eintrag.id === 'hilfe'}
-				class:leitung={eintrag.id === 'leitung'}
-			>
+			<a href={resolve(eintrag.pfad as '/')} class="kachel" class:hilfe={eintrag.id === 'hilfe'}>
 				<span class="icon"><Icon name={eintrag.icon} groesse={24} /></span>
 				<span class="text">
 					<strong>{eintrag.label}</strong>
@@ -91,13 +76,6 @@
 	}
 	.rolle {
 		padding-bottom: 18px;
-	}
-	.leitung {
-		background: var(--navigation);
-		color: #ffffff;
-	}
-	.leitung .text span {
-		color: var(--navigation-text);
 	}
 	.hilfe .icon {
 		background: #fdecea;

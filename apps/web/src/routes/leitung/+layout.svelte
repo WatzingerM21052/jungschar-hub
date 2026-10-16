@@ -11,15 +11,18 @@
 
 	// Testversion: Wer den Leitungsbereich direkt aufruft, sieht ihn als Leitung.
 	demo.rolle = 'leitung';
-	// Wechsel zurück auf „Familie“ verlässt den Bereich.
+	// Wer zu einem anderen Konto wechselt, verlässt den Bereich.
 	$effect(() => {
-		if (demo.rolle === 'familie') goto(resolve('/'));
+		if (demo.rolle !== 'leitung') goto(resolve('/'));
 	});
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
-<!-- Am Handy: Unter-Tabs statt weiterer Menüpunkte in der unteren Leiste. -->
+<!--
+	Unter-Tabs statt weiterer Menüpunkte. Übergangsweise auch am PC, bis Paket 5
+	den Bereich auf fünf Teile mit eigenen Unter-Tabs umbaut.
+-->
 <nav class="unter" aria-label="Leitungsbereich">
 	{#each leitungNavigation as eintrag (eintrag.id)}
 		{@const aktiv = istAktiv(eintrag.pfad, pfadOhneBasis, eintrag.exakt)}
@@ -61,10 +64,12 @@
 		border-color: var(--navigation);
 		color: #ffffff;
 	}
-	/* Am PC übernimmt die Seitenleiste. */
 	@media (min-width: 960px) {
 		.unter {
-			display: none;
+			flex-wrap: wrap;
+			overflow: visible;
+			margin: 0 0 18px;
+			padding: 0;
 		}
 	}
 </style>

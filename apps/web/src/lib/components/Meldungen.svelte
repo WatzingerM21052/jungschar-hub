@@ -39,7 +39,7 @@
 	.meldungen {
 		position: fixed;
 		left: 50%;
-		bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 		transform: translateX(-50%);
 		z-index: 30;
 		display: flex;

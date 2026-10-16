@@ -1,0 +1,47 @@
+/** Gemeinsame Schritte für die Playwright-Tests (nur Tests, nie von der App importiert). */
+import { expect, type Page } from '@playwright/test';
+
+export const amHandy = (page: Page) => (page.viewportSize()?.width ?? 0) < 960;
+export const hauptnavigation = (page: Page) =>
+	page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
+
+/**
+ * Konto wechseln wie in der Testversion: am PC in der Seitenleiste, am Handy
+ * unter „Mehr“. Ohne Neuladen, damit der Demo-Zustand bleibt.
+ */
+export async function kontoWechseln(page: Page, konto: RegExp) {
+	if (amHandy(page)) {
+		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
+		await page.getByRole('main').getByRole('radio', { name: konto }).check();
+	} else {
+		await hauptnavigation(page).getByRole('radio', { name: konto }).check();
+	}
+}
+
+/** Als Leiter*in anmelden: Der Wechsel führt zur Übersicht. */
+export async function alsLeitung(page: Page) {
+	await page.goto('/');
+	await kontoWechseln(page, /Leiter\*in/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Übersicht');
+}
+
+/** Zurück zum Elternkonto: Der Wechsel führt zur Startseite der Familie. */
+export async function zurStartseite(page: Page) {
+	await kontoWechseln(page, /Elternteil/);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+}
+
+/** Als Leitung zu einem Werkzeug (am Handy über „Mehr“). */
+export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
+	await alsLeitung(page);
+	if (amHandy(page)) {
+		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
+		await page
+			.getByRole('main')
+			.getByRole('link', { name: new RegExp(ziel) })
+			.click();
+	} else {
+		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
+}

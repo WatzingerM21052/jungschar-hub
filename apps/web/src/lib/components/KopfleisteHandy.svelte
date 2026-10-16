@@ -1,43 +1,31 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import zeichen from '#lib/assets/jungschar-zeichen.png';
+	import Angemeldet from './Angemeldet.svelte';
 	import Icon from './Icon.svelte';
 </script>
 
-<!-- Kopfleiste am Handy: Logo und schneller Weg zu Hilfe & Kinderschutz. -->
+<!-- Kopfleiste am Handy: wer angemeldet ist, schneller Weg zu Hilfe & Kinderschutz (Entwurf konten.html). -->
 <header class="kopfleiste">
-	<a class="marke" href={resolve('/')}>
-		<img src={zeichen} alt="" width="30" height="31" />
-		<span>Jungschar-Hub</span>
-	</a>
+	<Angemeldet />
 	<a class="hilfe" href={resolve('/hilfe')} aria-label="Hilfe und Kinderschutz">
-		<Icon name="hilfe" groesse={20} />
+		<Icon name="hilfe" groesse={18} />
 		<span>Hilfe</span>
 	</a>
 </header>
 
 <style>
 	.kopfleiste {
+		/* Bündig am oberen Rand, volle Breite (Spez. §1.1). */
 		position: sticky;
 		top: 0;
 		z-index: 9;
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
-		align-items: center;
-		padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
-		background: color-mix(in srgb, var(--hintergrund) 88%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-	}
-	.marke {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		color: var(--text);
-		text-decoration: none;
-		font-family: var(--schrift-anzeige);
-		font-size: 20px;
-		min-height: 44px;
+		gap: 12px;
+		min-height: 56px;
+		padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
+		background: var(--navigation);
 	}
 	.hilfe {
 		display: flex;
@@ -45,9 +33,10 @@
 		gap: 6px;
 		min-height: 44px;
 		padding: 0 14px;
+		flex-shrink: 0;
 		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--farbe-wappen-rot);
+		background: var(--hinweis);
+		color: var(--farbe-tinte);
 		font-weight: 700;
 		font-size: 14px;
 		text-decoration: none;
