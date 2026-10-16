@@ -1,49 +1,56 @@
 # Projektstand & Übergabe
 
-**Stand:** 14. Oktober 2026, abends · nach PR #49 · `main` = live · **Als Nächstes: UX-Überarbeitung umsetzen (siehe §0)**
+**Stand:** 17. Oktober 2026 · nach PR #57 · `main` = live · **Als Nächstes: Gruppen und Kinder verwalten (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 14. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 17. Oktober 2026)
 
-**Nächste Aufgabe: die UX-Überarbeitung umsetzen.** Sie ist mit dem Projektinitiator fertig abgestimmt.
-- **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md). Dort stehen alle Entscheidungen, die 6 Umsetzungspakete (§8) und die Tests (§7).
-- **Ablauf:**
-  1. Aus der Spezifikation mit dem Skill `superpowers:writing-plans` einen Umsetzungsplan schreiben, unter `docs/superpowers/plans/`.
-  2. Die Pakete der Reihe nach umsetzen, jedes als eigener PR. Wie immer: eigener Branch, nur explizite Pfade stagen, Checks abwarten, Squash-Merge.
-- **Danach:** Backend #38 (siehe §5.2).
+**Die UX-Überarbeitung ist fertig** (PR #51–#58).
+- **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
+- **Plan mit allen Paketen:** [docs/superpowers/plans/2026-10-16-ux-ueberarbeitung.md](superpowers/plans/2026-10-16-ux-ueberarbeitung.md)
 
-**Entscheidungen aus dem Gespräch am 14. Oktober 2026 (Kurzfassung der Spezifikation):**
-1. **Leisten bündig am Rand:** am Handy oben und unten, am PC links. Kein weißer Abstand und keine schwebenden Inseln.
-2. **Navigation je Kontoart (Variante A):** Eltern und Jugendliche haben Start · Kalender · Aktionen · Minis · Mehr. Leiter*innen haben Übersicht · Gruppe · Planen · Minis · Mehr. Der Leitungsbereich schrumpft von 7 auf 5 Bereiche (Übersicht, Gruppe, Planen, Minis, Aktionen).
-3. **Konto wechseln (Testversion):** Der Schalter „Du siehst die App als“ hat drei Werte: Elternteil (Familie Berger) / Jugendliche*r (Sophie, 15) / Leiter*in (Katrin). Die Kopfleiste zeigt immer, wer angemeldet ist.
-4. **Kontenmodell sichtbar:**
-   - Elternkonto mit mehreren Kindern. Jedes Kind hat Farbe und Initial, oben gibt es eine Kinder-Leiste mit Filter.
-   - Kinder können in mehreren Gruppen sein (Jonas: Füchse und Minis). Jeder Eintrag zeigt Kind und Gruppe.
-   - Ab 14 gibt es ein eigenes Konto.
-5. **Gleiche Vornamen:** Der Nachnamen-Initial kommt automatisch dazu, wenn ein Vorname in derselben Liste doppelt vorkommt („Anna B.“, „Anna K.“). Den vollen Nachnamen sieht nur die Leitung der eigenen Gruppe im Kind-Detail.
-6. **Seitenaufbau „Als Nächstes + Bitte erledigen“:**
-   - „Bitte erledigen“ enthält nur Pflichten.
-   - Freiwilliges wie das Lager steht getrennt unter „Freiwillig“ bzw. „Gut zu wissen“.
-   - Alles andere steht in den eigenen Bereichen statt auf der Startseite.
-7. **Rückgängig statt Rückfrage:**
-   - Was nur einen selbst oder die App-Daten betrifft, passiert sofort, mit „Rückgängig“ in der Meldung.
-   - Rückfragen gibt es nur, wenn andere betroffen sind: Info, Termin, Tausch bestätigen, Abzeichen, Galerie „öffentlich“.
-8. **Alles später entfernbar:** Abzeichen entfernen, Absage zurücknehmen, eigenen Termin löschen, Info zurückziehen.
-9. **Einheitliche Knöpfe:**
-   - Hauptaktion (gefüllt, höchstens eine pro Bereich), Nebenaktion (mit Rahmen), leise Aktion (unterstrichen), Entfernen (rot).
-   - Ein „⋯“-Menü für seltene Aktionen pro Eintrag.
-   - Gemeinsame Komponenten `Knopf.svelte` und `MehrMenue.svelte`.
+**Nächste Aufgabe: Gruppen und Kinder verwalten** (Wunsch des Projektinitiators vom 16. Oktober 2026, steht im Plan unter „Nach der UX-Überarbeitung“):
+- **Gruppen** anlegen, bearbeiten und auflösen (Name, Alter, Treffzeit, Ort, Leitung), auch mehrere Gruppen pro Leiter*in.
+- **Liste der Kinder und Jugendlichen** mit Infos, die für die eigene und andere Leiter*innen relevant sind.
+- ⚠️ **Vorher gemeinsam klären** (Datenschutz-Prüfliste L10):
+  - Wer sieht was?
+  - Freitext oder feste Felder?
+  - Speicherfrist, Protokollierung, Zustimmung der Eltern?
+- **Ablauf:** zuerst mit `superpowers:brainstorming` gemeinsam entwerfen, dann Spezifikation, dann Plan.
 
-**Design-Entwürfe:** Die HTML-Mockups aus dem Gespräch liegen nur lokal unter `.superpowers/brainstorm/` (in `.gitignore`):
-- `navigation.html`
-- `startseite.html`
-- `konten.html`
-- `rueckgaengig.html`
+**Danach:**
+1. Gemeinsame Design- und Struktur-Runde über alle Seiten, wenn das meiste an Funktionalität steht. Bekannt ist z. B. der doppelte Hinweis „Leitungsraum“ über dem Rücklink.
+2. Backend #38 (siehe §5.2).
 
-Die Spezifikation ist vollständig auch ohne sie.
+**Was die UX-Überarbeitung gebracht hat (Kurzfassung):**
+- **Rahmen:**
+  - Die Leisten sitzen bündig am Rand. Die Kopfleiste ist dunkel und zeigt die angemeldete Person mit Kreis-Initial.
+  - Der Kontowechsel hat drei Rollen: Elternteil (Familie Berger), Jugendliche*r (Sophie, 15) und Leiter*in (Katrin).
+- **Navigation:** für alle gleich. Die Leitung hat an erster Stelle **einen** Punkt „Leitungsraum“ statt einer eigenen Leiste (Wunsch vom 16. Oktober 2026).
+- **Leitungsraum:**
+  - Die Startseite zeigt „Bitte erledigen“, Bereichskarten mit Stand und Schnellwegen sowie die nächsten 7 Tage. Es gibt keine zweite Leiste.
+  - **Gruppe:** Anwesenheit (sofort gespeichert), Kinder mit Kind-Detail (voller Name nur dort, Notfallkarte, Abzeichen entfernen) und Abzeichen vergeben.
+  - **Planen:** Termine (Absage zurücknehmen, eigene löschen) und Infos (zurückziehen).
+  - Minis und Aktionen wie bisher.
+- **Kontenmodell:**
+  - Lena (Füchse) und Jonas (Füchse + Minis) haben je eine Farbe. Die Kinder-Leiste filtert Startseite und Kalender.
+  - Sophie (15) sieht nur Eigenes.
+  - Gleiche Vornamen bekommen den Nachnamen-Initial („Anna B.“, „Anna K.“).
+- **Startseite:**
+  - „Als Nächstes“ (eine große Karte), „Bitte erledigen“ (nur Pflichten) und „Freiwillig“ (leiser).
+  - Infos und Abenteuer-Pass stehen unter „Mehr“, am PC in der Seitengruppe „Familie“.
+- **Rückgängig statt Rückfrage:**
+  - Was nur einen selbst betrifft, passiert sofort, mit „Rückgängig“ in der Meldung.
+  - Rückfragen gibt es nur noch, wenn andere betroffen sind: Info schicken oder zurückziehen, Termin anlegen, absagen, Absage zurücknehmen oder löschen, Tausch bestätigen oder ablehnen, Abzeichen vergeben oder entfernen, Galerie auf „Öffentlich“.
+- **Knopf-Sprache:** `Knopf.svelte` (haupt/neben/leise/gefahr) und `MehrMenue.svelte` („⋯“ für seltene Aktionen).
+  - Höchstens eine Hauptaktion pro Bereich.
+  - Bereich heißt hier Seite bzw. Unter-Tab, nicht die einzelne Karte.
+
+**Design-Entwürfe** (nur lokal, in `.gitignore`): `.superpowers/brainstorm/29890-1791987239/content/` (navigation, startseite, konten, rueckgaengig).
+- Zum Ansehen per `python -m http.server` ausliefern, `file://` geht in Brave nicht.
 
 ---
 
@@ -62,34 +69,42 @@ Die Spezifikation ist vollständig auch ohne sie.
 
 | Bereich | Pfad | Inhalt |
 |---|---|---|
-| Start | `/` | Begrüßung, nächster Termin, Mini-Dienst (Zusage/Tausch mit Bestätigung), Lager-Anmeldung, Abenteuer-Pass, „Als Nächstes“ |
-| Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht, Gruppenfilter, Hinweis zum Kalender-Abo |
-| Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelden zeigt nur einen Hinweis. |
-| Minis | `/minis` | Meine Dienste, Dienstplan, Tauschbörse (Anfragen an die Gruppe, Übernahme mit Bestätigung), Glossar „Was ist was?“ |
+| Start | `/` | Begrüßung, Kinder-Leiste (Eltern), „Als Nächstes“, „Bitte erledigen“ (Mini-Dienst bestätigen, neue Info lesen), „Freiwillig“ (offene Anmeldungen) bzw. Tauschbörse (Jugendliche), Link zum Kalender |
+| Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht. Eltern filtern nach Kind, Jugendliche sehen nur Eigenes, die Leitung filtert nach Gruppe. Marken „Jonas · Minis“ mit Kreis-Initial. Hinweis zum Kalender-Abo |
+| Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelde-Knöpfe je Konto (je Kind, „Mich“, Leitung → Anmeldeliste), zeigen nur einen Hinweis. |
+| Minis | `/minis` | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Bin da“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Glossar „Was ist was?“ |
 | Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
-| Fundbüro | `/fundbuero` | Nur Gegenstände, „Das gehört uns!“ mit Bestätigung. Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt. |
-| Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt pro Album die Sichtbarkeit ein (4 Stufen bis „öffentlich“). Fotos bleiben dauerhaft. |
-| Leitungsbereich | `/leitung`, `/leitung/gruppen`, `/leitung/termine`, `/leitung/minis`, `/leitung/aktionen`, `/leitung/abzeichen`, `/leitung/info` | Übersicht mit Kennzahlen und Aufgaben. Gruppen: Steckbrief, Anwesenheit, Notfallkarten nur für die eigene Gruppe, Zugriffe protokolliert. Dienstplan und Tausch bestätigen. Abzeichen an mehrere Kinder vergeben, erscheinen im Abenteuer-Pass. Termine planen (geprüftes Formular, erscheint im Kalender) und absagen (bleibt sichtbar, als abgesagt markiert). Info an alle Eltern einer Gruppe, die neueste steht auf der Startseite der Familie. Anmeldelisten je Aktion und Küchenübersicht: Ernährung und 14 LMIV-Allergene als Zahlen, Namen erst auf Nachfrage (protokolliert). |
-| Mehr | `/mehr` | Übersicht der Werkzeuge |
+| Fundbüro | `/fundbuero` | Nur Gegenstände. „Das gehört uns!“ sofort mit Rückgängig. Fundstücke bleiben, bis die Leitung sie über „⋯“ als abgeholt austrägt (sofort, mit Rückgängig). |
+| Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (4 Stufen), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft. |
+| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/gruppen`, `/abzeichen`, `/termine`, `/info` leiten weiter) | Startseite mit „Bitte erledigen“, Bereichskarten und den nächsten 7 Tagen. **Gruppe:** Anwesenheit (sofort gespeichert, „Alle da“ mit Rückgängig), Kinder-Liste, Abzeichen vergeben. **Kind-Detail:** voller Name (nur hier), Abzeichen entfernen, Anwesenheitsquote, Notfallkarte (protokolliert). **Planen:** Termine (anlegen, absagen, Absage zurücknehmen, eigene löschen) und Infos (schicken, zurückziehen). **Minis:** Tausche bestätigen, Dienste einteilen (mit Rückgängig). **Aktionen:** Anmeldelisten und Küchenübersicht (Namen erst auf Nachfrage, protokolliert). |
+| Mehr | `/mehr`, `/mehr/infos`, `/mehr/pass` | Kontowechsel, für Eltern Infos (mit „Neu“, öffnen = gelesen) und Abenteuer-Pass je Kind, Werkzeuge, Hilfe, Einstellungen |
 | Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
 
 **Querschnitt:**
 - **Navigation:**
-  - Handy: Kopfleiste (Logo, Hilfe-Knopf) und untere Leiste mit Start · Kalender · Aktionen · Minis · Mehr.
-  - PC ab 960 px: Seitenleiste mit der Gruppe „Werkzeuge“, unten Hilfe & Kinderschutz und Einstellungen.
-  - **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das.
-- **Verbindliche Aktionen** laufen immer über den Bestätigungsdialog (`Bestaetigung.svelte`). Danach erscheint eine kurze Rückmeldung (`melden()` aus `lib/meldung.svelte.ts`).
+  - Handy:
+    - Kopfleiste bündig oben, dunkel, mit angemeldeter Person und Hilfe-Knopf.
+    - Untere Leiste bündig unten mit genau 5 Punkten: Eltern und Jugendliche Start · Kalender · Aktionen · Minis · Mehr, die Leitung **Leitungsraum** · Kalender · Aktionen · Minis · Mehr.
+  - PC ab 960 px: Seitenleiste bündig links (für Eltern mit Gruppe „Familie“), unten Kontowechsel, Hilfe & Kinderschutz und Einstellungen.
+  - Logik in `lib/navigation.ts` (`hauptNavigation`, `seitenNavigation`, `mehrNavigation` je Rolle).
+  - **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das. **Keine zweite Navigationsleiste** innerhalb eines Bereichs.
+- **Rückgängig statt Rückfrage** (Spez. §4):
+  - Was nur einen selbst oder die App-Daten betrifft, passiert sofort. `melden(text, { rueckgaengig })` zeigt dann „Rückgängig“ mit Zeitbalken, ca. 8 Sekunden, pausiert bei Hover oder Fokus.
+  - Rückfragen (`Bestaetigung.svelte`) gibt es nur, wenn andere betroffen sind (siehe §0).
+  - Jede Zustandsänderung in `zustand.svelte.ts` hat eine Umkehr. Sofort-Aktionen geben `Umkehr | null` zurück.
 - **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`:
-  - Inhalt: Rolle, Zusagen, Dienstplan, Tausch, Termine, Fundbüro und Alben.
+  - Inhalt: Rolle, Kinder-Filter, Zusagen, Dienstplan, Tausch, Termine (und eigene), Fundbüro, Alben, Anwesenheit, Abzeichen, Infos und gelesene Infos.
   - Er bleibt beim Seitenwechsel erhalten, beim Neuladen wird er zurückgesetzt.
   - `demoZuruecksetzen()` für Unit-Tests.
-- **Rollenwechsel (Testversion):**
-  - „Ansicht: Familie / Leitung“ in der Seitenleiste und unter „Mehr“.
+- **Konten (Testversion):**
+  - `lib/demo/konten.ts` (Rollen) und `lib/demo/familie.ts` (Kinder, Gruppen, `termineFuer`, `meineMinis`).
+  - „Du siehst die App als“ steht am PC unten in der Seitenleiste und am Handy unter „Mehr“. Ein Wechsel führt zur Startseite des Kontos.
   - Ein Direktaufruf von `/leitung/*` setzt die Rolle auf Leitung.
-  - In E2E-Tests deshalb über „Mehr“ wechseln und in der App weiterklicken, nicht mit `goto` neu laden.
+  - In E2E-Tests über `lib/e2e-hilfen.ts` wechseln (`kontoWechseln`, `alsLeitung`, `ueberMehr`), nicht mit `goto` neu laden.
+- **Namen:** `anzeigeNamen()` in `lib/namen.ts` (Vorname, bei Doppelten das Nachnamen-Initial, sonst Nummer).
 - **Verständlichkeit:**
-  - Marken an Terminen sagen „Gruppe Füchse“ bzw. „für Lena“.
+  - Marken an Terminen nennen Kind und Gruppe („Lena, Jonas · Gruppe Füchse“).
   - Filter haben eine sichtbare Überschrift.
   - Die Monatsansicht hat eine Farblegende.
 - **Logo, Favicon und App-Icon** sind das Jungschar-Bildzeichen, ausgeschnitten aus dem Logo auf jungschar.at. ⚠️ Die Zustimmung der KJS ist offen (E8, #10).
@@ -120,11 +135,17 @@ apps/web/src/
   lib/design/tokens.css        Farben, Schriften, Radien (Rollen-Tokens!)
   lib/navigation.ts            feste Navigation (+ Tests)
   lib/kalender.ts              Monatsraster, Gruppierung (+ Tests)
-  lib/demo/*.ts                Fantasiedaten: termine, aktionen, minis, spiele, fundbuero, daten
-  lib/demo/zustand.svelte.ts   gemeinsamer Demo-Zustand (Tausch bestätigen usw.)
-  lib/meldung.svelte.ts        Rückmeldungen (Toast)
-  lib/components/              Bausteine (SeitenKopf, Umschalter, FilterChips, InfoBox,
-                               Bestaetigung, AnrufKnopf, Schalter, StatusChip, Fortschritt …)
+  lib/demo/*.ts                Fantasiedaten: termine, aktionen, minis, spiele, fundbuero, gruppen,
+                               konten (Rollen), familie (Kinder, Gruppen, Filter)
+  lib/demo/zustand.svelte.ts   gemeinsamer Demo-Zustand mit Umkehrfunktionen
+  lib/meldung.svelte.ts        Rückmeldungen (Toast) mit Rückgängig
+  lib/aufgaben.ts              „Bitte erledigen“ und „Als Nächstes“ (+ Tests)
+  lib/namen.ts                 anzeigeNamen() (+ Tests)
+  lib/e2e-hilfen.ts            gemeinsame Schritte für Playwright
+  lib/components/              Bausteine (Knopf, MehrMenue, KinderLeiste, KindMarke, Angemeldet,
+                               SeitenKopf, Umschalter, InfoBox, Bestaetigung, …)
+  lib/components/leitung/      Teile des Leitungsraums (Anwesenheit, Notfallkarte,
+                               TerminePlanen, InfosSchicken, AbzeichenVergeben)
   routes/                      Seiten (siehe Tabelle oben)
 apps/api/src/index.ts          Hono-Worker
 docs/konzept/konzept-v2.md     Gesamtkonzept
@@ -135,14 +156,14 @@ docs/entscheidungen/           Entscheidungslog (0001 Hosting, 0002 Framework, 0
 
 ```sh
 npm install
-npm run dev:web                          # http://localhost:5173
+npx vite dev --host 127.0.0.1 --port 5173   # in apps/web (siehe §4)
 npm run check                            # Typen Web + API
 npm test                                 # Unit-Tests Web + API
 npm run lint -w @jungschar-hub/web       # Prettier + ESLint
 npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 ```
 
-**Teststand:** 59 Unit-Tests, 2 API-Tests, 95 E2E-Tests (plus 1 nur am PC), alle grün.
+**Teststand:** 108 Unit-Tests, 2 API-Tests, 144 E2E-Tests (plus 2 nur auf Handy bzw. PC), alle grün.
 
 ---
 
@@ -159,6 +180,14 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 - **Playwright lokal:** Er läuft mit `workers: 1`. Mehrere parallele Chromium-Instanzen ließen Seitenaufrufe hängen, wenn wenig Arbeitsspeicher frei war. In der CI läuft er parallel mit 2 Wiederholungen.
 - **Vorschau-Server nach jedem Build neu starten:** `vite preview` kennt sonst die neuen Dateinamen nicht und liefert 404.
 - **Brave-Screenshots** (claude-in-chrome) hängen gelegentlich direkt nach einem Fenster-Resize. Ein zweiter Versuch klappt meist. Die Handy-Breite (390 px) wird mit Playwright geprüft.
+- **Dev-Server:**
+  - `npm run dev:web -- --port …` reicht das Argument falsch weiter. Besser in `apps/web` `npx vite dev --host 127.0.0.1 --port 5173 --strictPort`.
+  - Nach vielen Hot-Reloads lädt Vite Module doppelt (`?t=…`), die Anzeige wirkt dann inkonsistent, oder der Server hängt. Neu starten.
+  - Unter Windows beendet das Stoppen der Shell den Vite-Prozess nicht. Den Node-Prozess gezielt beenden.
+  - Für Sichtprüfungen ist `vite preview` am Build stabiler.
+- **Svelte-Falle:** `obj[key] ??= []` auf `$state` gibt das rohe Array zurück, nicht den Proxy (`assignment_value_stale`). Deshalb erst zuweisen, dann lesen. Unit-Tests (Node, ohne Proxys) fangen das **nicht**, nur E2E.
+- **Testdaten folgen dem echten Datum:** `demoStichtag()` reicht das echte Datum bis 12.12.2026 durch. E2E-Tests dürfen nicht an „vergangen“ oder „kommend“ einzelner Termine hängen. Am 16. und 17.10. kippten deshalb schon zwei Tests.
+- **E2E:** Vor einem Klick nicht `count()` auf noch nicht gerenderte Listen verwenden, sondern auf `toHaveCount(n)` bzw. `toBeVisible()` warten.
 
 **Abhängigkeiten:**
 - **TypeScript 7** und **@types/node 26** sind zurückgestellt, Dependabot ignoriert diese Major-Updates. Grund: TS 7 bricht `eslint-plugin-svelte`, und die Laufzeit ist Node 24.
@@ -171,7 +200,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 ## 5. Nächste Schritte
 
-### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **fertig** (wird mit der UX-Überarbeitung umgebaut, siehe §0)
+### 1. Leitungsbereich: Verwaltungszentrum für Gruppenleiter*innen (#37), **fertig** (mit der UX-Überarbeitung zum Leitungsraum umgebaut, siehe §0; die Liste unten ist Geschichte)
 
 **Erledigt:**
 - PR #43: Punkt 1 (Rollenwechsel), Punkt 2 (Navigation), Punkt 3 (Übersicht), Punkt 6 (Dienstplan und Tausch)
@@ -216,7 +245,7 @@ Ziel: Alles, was Leiter*innen organisieren, an einem Ort, professionell und übe
     - E2E für jeden Ablauf, inklusive „Abbrechen ändert nichts“.
     - Unit-Tests für die Zustandslogik (`tauschBestaetigen` usw.).
 
-### 2. Backend, erste echte API ohne Personenbezug (#38), **nach der UX-Überarbeitung**
+### 2. Backend, erste echte API ohne Personenbezug (#38), **nach „Gruppen und Kinder verwalten“ und der Design-Runde**
 
 - D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
 - Tabellen für Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.
@@ -257,9 +286,12 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 
 - **Design:** Theme „Wald“ als Standard, Abenteuer-Pass aus R5, andere Richtungen später als Themes. Modern, klar und intuitiv für Kinder, Jugendliche und Erwachsene. Am PC und am Handy gleich gut, mit eigenem Layout je Gerät.
 - **Farben:** zuerst Jungschar-Petrol, dann Pfarre und Diözese (Ocker, Gelb), die Gemeindewappenfarben nur für kleine Details.
-- **Navigation:** übersichtlich, feste Bereiche, kein Menüpunkt pro Event.
+- **Navigation:** übersichtlich, feste Bereiche, kein Menüpunkt pro Event. Keine überfüllten Leisten: Die Leitung bekommt einen Punkt „Leitungsraum“, darin keine zweite Leiste, sondern eine eigene, lebendige Seite (16. Oktober 2026).
+- **Funktion zuerst, Design später gemeinsam:** Gestaltung und Struktur aller Seiten werden in einer eigenen Runde angesehen, wenn das meiste an Funktionalität steht (16. Oktober 2026).
+- **Gruppen und Kinder verwalten:** Gruppen anlegen und verwalten, Liste der Kinder und Jugendlichen mit Infos für die Leitung (16. Oktober 2026, Datenschutz gemeinsam klären).
 - **Funktionen selbst bauen**, aber immer mit Link zum offiziellen Jungschar-Angebot.
-- **Notrufe:** Die App wählt nie selbst, auch nicht nach Rückfrage. Die Nummern stehen nur als Text da, damit Kinder nicht aus Versehen anrufen (Wunsch vom 14. Oktober 2026). Verbindliche Aktionen laufen immer mit Bestätigungsdialog.
+- **Notrufe:** Die App wählt nie selbst, auch nicht nach Rückfrage. Die Nummern stehen nur als Text da, damit Kinder nicht aus Versehen anrufen (Wunsch vom 14. Oktober 2026).
+- **Rückfragen nur, wenn andere betroffen sind**, sonst sofort mit „Rückgängig“ (Spezifikation vom 14. Oktober 2026, löst die frühere Regel „immer Bestätigungsdialog“ ab).
 - Die **Wahl- und Geschäftsordnung** der KJS Linz dient nur als Verweis und als Wissensquelle für die KI, das Konzept baut kein DiLK-Werkzeug.
 - **Diözese erst vor der öffentlichen Nutzung kontaktieren.** Bis dahin wird mit Fantasiedaten gebaut.
 - **Datenschutzreferent erst ganz am Ende, dann alles auf einmal.** Bis dahin nicht pro Änderung nachfragen. Offene Fragen kommen in [docs/datenschutz-pruefliste.md](datenschutz-pruefliste.md).
