@@ -88,8 +88,11 @@
 		const rolle = g.dienste[index].rolle;
 		const neu = auswahl || null;
 		if (neu === g.dienste[index].mini) return;
-		dienstEinteilen(g.id, index, neu);
-		melden(neu ? `${neu} ist für ${rolle} eingeteilt.` : `${rolle} ist jetzt frei.`);
+		const umkehr = dienstEinteilen(g.id, index, neu);
+		if (umkehr)
+			melden(neu ? `${neu} ist für ${rolle} eingeteilt.` : `${rolle} ist jetzt frei.`, {
+				rueckgaengig: umkehr
+			});
 	}
 </script>
 

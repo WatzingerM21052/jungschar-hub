@@ -26,12 +26,30 @@ test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Herbstausflug Tierpark');
 });
 
+test('Minis: Tausch anfragen sofort, mit Rückgängig', async ({ page }) => {
+	await page.goto('/minis');
+	await page.getByRole('button', { name: 'Tausch anfragen' }).first().click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByText('Tausch angefragt.', { exact: false })).toBeVisible();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText('Tausch angefragt.', { exact: false })).toHaveCount(0);
+});
+
+test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
+	await page.goto('/aktionen/lager-2027');
+	await expect(page.getByRole('button', { name: 'Lena anmelden' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Jonas anmelden' })).toBeVisible();
+});
+
 test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
 	await page.goto('/minis');
 	await page.getByRole('radio', { name: /Tausch/ }).check();
+	// Betrifft nur einen selbst: sofort, mit Rückgängig (Spez. §4.1).
 	await page.getByRole('button', { name: 'Ich kann übernehmen' }).first().click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, ich übernehme' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('Du hast dich gemeldet')).toBeVisible();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText('Du hast dich gemeldet')).toHaveCount(0);
 	await page.getByRole('radio', { name: 'Was ist was?' }).check();
 	await expect(page.getByText('Thuribel')).toBeVisible();
 });

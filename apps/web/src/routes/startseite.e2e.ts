@@ -6,7 +6,9 @@ test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
 	await expect(page.getByText('alle Inhalte sind erfunden')).toBeVisible();
 	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
-	await expect(naechstes.getByRole('heading', { name: 'Gruppenstunde Füchse' })).toBeVisible();
+	// Welcher Termin das ist, hängt vom Datum ab (Testdaten folgen dem echten Kalender).
+	await expect(naechstes.getByRole('heading', { level: 2 })).toBeVisible();
+	await expect(naechstes).toContainText(/Lena|Jonas/);
 	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
 	await expect(erledigen).toContainText('Mini-Dienst bestätigen');
 	await expect(erledigen).toContainText('Neue Info der Füchse lesen');
@@ -92,7 +94,13 @@ for (const pfad of [
 	'/leitung/minis',
 	'/leitung/aktionen',
 	'/mehr/infos',
-	'/mehr/pass'
+	'/mehr/pass',
+	'/mehr',
+	'/aktionen',
+	'/aktionen/lager-2027',
+	'/spiele',
+	'/hilfe',
+	'/einstellungen'
 ]) {
 	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
 		await page.goto(pfad);

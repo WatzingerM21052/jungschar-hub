@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -40,16 +40,8 @@
 			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === ich
 		);
 
-	// Ein Dialog für alle verbindlichen Aktionen dieser Seite.
-	type Frage = { titel: string; text: string; knopf: string; aktion: () => void };
-	let frage = $state<Frage | null>(null);
-	let frageOffen = $state(false);
-	function fragen(f: Frage) {
-		frage = f;
-		frageOffen = true;
-	}
-
-	// Betrifft nur das eigene Kind: sofort, mit Rückgängig (Spez. §4.1).
+	// Alles hier betrifft nur das eigene Kind bzw. einen selbst: sofort, mit
+	// Rückgängig in der Meldung (Spez. §4.1). Bestätigen tun die Mini-Verantwortlichen.
 	function binDa(gottesdienstId: string, rolle: Dienstrolle) {
 		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, ich));
 		if (umkehr)
@@ -58,30 +50,18 @@
 			});
 	}
 
-	function tauschFragen(gottesdienstId: string, rolle: Dienstrolle) {
-		const g = gd(gottesdienstId);
-		fragen({
-			titel: 'Tausch anfragen?',
-			text: `${rolle} am ${formatTag(g.start)}: Die Anfrage geht an alle Minis der Gruppe. Bis jemand übernimmt und der Tausch bestätigt ist, bleibst du eingeteilt.`,
-			knopf: 'Anfrage schicken',
-			aktion: () => {
-				tauschAnfragen(gottesdienstId, rolle, ich);
-				melden('Tauschanfrage an die Minis der Gruppe geschickt.');
-			}
-		});
+	function tauschAnfrage(gottesdienstId: string, rolle: Dienstrolle) {
+		const umkehr = tauschAnfragen(gottesdienstId, rolle, ich);
+		if (umkehr)
+			melden('Tauschanfrage an alle Minis der Gruppe geschickt.', { rueckgaengig: umkehr });
 	}
 
-	function uebernehmenFragen(t: Tausch) {
-		const g = gd(t.gottesdienstId);
-		fragen({
-			titel: 'Dienst übernehmen?',
-			text: `Du übernimmst ${t.rolle} am ${formatTag(g.start)} um ${formatUhrzeit(g.start)} Uhr für ${t.von}. Die Mini-Verantwortlichen bestätigen den Tausch, dann bist du eingeteilt.`,
-			knopf: 'Ja, ich übernehme',
-			aktion: () => {
-				uebernehmen(t.id, ich);
-				melden('Danke! Deine Meldung wartet auf Bestätigung.');
-			}
-		});
+	function uebernehmenJetzt(t: Tausch) {
+		const umkehr = uebernehmen(t.id, ich);
+		if (umkehr)
+			melden(`Danke! Du übernimmst ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`, {
+				rueckgaengig: umkehr
+			});
 	}
 </script>
 
@@ -123,35 +103,31 @@
 						<p class="status">
 							Tausch angefragt. Die Minis werden benachrichtigt, die Mini-Verantwortlichen
 							bestätigen.
-							<button
-								type="button"
-								class="link"
+							<Knopf
+								variante="leise"
 								onclick={() => {
 									tauschZurueckziehen(d.gottesdienst.id, d.rolle, ich);
 									melden('Tauschanfrage zurückgezogen.');
-								}}>Zurückziehen</button
+								}}>Zurückziehen</Knopf
 							>
 						</p>
 					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
 						<p class="status">
 							Zugesagt: {ich} ist da.
-							<button
-								type="button"
-								class="link"
+							<Knopf
+								variante="leise"
 								onclick={() =>
 									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
-								>Zurücknehmen</button
+								>Zurücknehmen</Knopf
 							>
 						</p>
 					{:else}
 						<div class="knoepfe">
-							<button
-								type="button"
-								class="zweit"
-								onclick={() => tauschFragen(d.gottesdienst.id, d.rolle)}>Tausch anfragen</button
+							<Knopf onclick={() => tauschAnfrage(d.gottesdienst.id, d.rolle)}
+								>Tausch anfragen</Knopf
 							>
-							<button type="button" class="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle)}
-								>Bin da</button
+							<Knopf variante="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle)}
+								>Bin da</Knopf
 							>
 						</div>
 					{/if}
@@ -196,21 +172,18 @@
 				{#if ich && t.uebernimmt === ich}
 					<p class="status">
 						Danke! Du hast dich gemeldet. Die Mini-Verantwortlichen bestätigen den Tausch.
-						<button
-							type="button"
-							class="link"
+						<Knopf
+							variante="leise"
 							onclick={() => {
 								uebernahmeZurueckziehen(t.id);
 								melden('Meldung zurückgezogen.');
-							}}>Zurückziehen</button
+							}}>Zurückziehen</Knopf
 						>
 					</p>
 				{:else if t.uebernimmt}
 					<p class="leise">{t.uebernimmt} hat sich schon gemeldet.</p>
 				{:else if ich}
-					<button type="button" class="haupt" onclick={() => uebernehmenFragen(t)}
-						>Ich kann übernehmen</button
-					>
+					<Knopf onclick={() => uebernehmenJetzt(t)}>Ich kann übernehmen</Knopf>
 				{/if}
 			</li>
 		{/each}
@@ -230,17 +203,6 @@
 			</div>
 		{/each}
 	</dl>
-{/if}
-
-{#if frage}
-	<Bestaetigung
-		bind:offen={frageOffen}
-		titel={frage.titel}
-		bestaetigenText={frage.knopf}
-		onbestaetigen={frage.aktion}
-	>
-		{frage.text}
-	</Bestaetigung>
 {/if}
 
 <div class="offiziell">
@@ -341,35 +303,16 @@
 		font-weight: 500;
 		font-style: italic;
 	}
-	button {
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
 	}
-	.knoepfe button {
+	.knoepfe :global(.knopf) {
 		flex: 1 1 140px;
 	}
-	.zweit,
-	.haupt {
+	.karte > :global(.knopf) {
 		align-self: flex-start;
-		min-height: 44px;
-		padding: 0 18px;
-		border-radius: var(--radius-pille);
-	}
-	.zweit {
-		border: 1.5px solid var(--akzent);
-		background: var(--flaeche);
-		color: var(--akzent);
-	}
-	.haupt {
-		border: none;
-		background: var(--akzent);
-		color: #ffffff;
 	}
 	.status {
 		margin: 0;
@@ -378,13 +321,6 @@
 		border-radius: 14px;
 		padding: 10px 12px;
 		font-size: 14px;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0 0 0 6px;
-		color: var(--akzent);
-		text-decoration: underline;
 	}
 	.einleitung {
 		margin: 0 0 14px;
