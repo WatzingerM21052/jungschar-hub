@@ -134,7 +134,7 @@ describe('Demo-Zustand: Leitung', () => {
 		demo.rolle = 'leitung';
 		tauschBestaetigen('tb-1');
 		demoZuruecksetzen();
-		expect(demo.rolle).toBe('familie');
+		expect(demo.rolle).toBe('eltern');
 		expect(demo.tausch).toHaveLength(2);
 		expect(dienst('g-1025', 3).mini).toBe('Elias');
 	});
@@ -239,5 +239,13 @@ describe('Demo-Zustand: Umkehr', () => {
 	it('Info zurückziehen entfernt sie bei den Familien', () => {
 		infoZurueckziehen('i-1');
 		expect(demo.infos.some((i) => i.id === 'i-1')).toBe(false);
+	});
+});
+
+describe('Demo-Zustand: Konto', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('startet als Elternteil', () => {
+		expect(demo.rolle).toBe('eltern');
 	});
 });
