@@ -1220,3 +1220,59 @@ Wunsch des Projektinitiators nach Paket 2 (16.10.2026): Die Leitung soll keine �
 - **`/leitung`:** Seitenkopf mit Gruppe und Treffzeit, „Bitte erledigen“, Karten „Deine Bereiche“ (Gruppe, Planen, Minis, Aktionen) mit Stand und Schnellwegen (Abzeichen vergeben, Info an die Gruppe), dann die nächsten 7 Tage.
 - **Später gemeinsam:** Name und Gestaltung werden noch genau angesehen. Weitere Namensideen sind Leiterzimmer, Kompass, Lagerfeuer, Zentrale und Gruppenbüro.
 - **Für Paket 5:** Die Karten zeigen dann auf `/leitung/gruppe` und `/leitung/planen`. Die Schnellwege bleiben.
+
+---
+
+## Teil D: Paket 3, Kontenmodell und Daten (`feat/ux-konten`)
+
+**Ziel:** Spez. §2 umsetzen, also Familie mit mehreren Kindern, Kinder in mehreren Gruppen, ein eigenes Konto ab 14 und gleiche Vornamen.
+
+### Entscheidungen
+
+- **`lib/demo/familie.ts`** (neu):
+  - `FamilienKind = { id, vorname, nachname, farbe, gruppen: Gruppe[] }`
+  - Familie Berger: Lena (Füchse) und Jonas (Füchse + Minis)
+  - Jugendliche Sophie Mayr (15, Minis)
+  - Die Farben kommen aus neuen Tokens `--farbe-kind-1/2/3`. Sie sind dunkel genug für eine weiße Initiale (≥ 4,5:1).
+- **Wem gehört ein Termin?**
+  - Bei Gruppenterminen über die Gruppen der Kinder.
+  - Bei Aktionen über die Anmeldung, nämlich `KalenderTermin.fuer?: string[]` (Kind-IDs statt Freitext).
+  - Funktion `kinderFuer(termin, kinder)`.
+- **Was jedes Konto sieht** (`termineFuer(termine, rolle, kindId)`):
+  - Eltern bei „Alle Kinder“: alles wie bisher. Bei einem Kind: nur dessen Termine.
+  - Jugendliche: die eigenen Gruppen und die Pfarre.
+  - Leitung: alles.
+- **Kinder-Leiste:**
+  - `KinderLeiste.svelte` ist eine Radio-Gruppe „Alle Kinder“ plus ein Eintrag je Kind (Kreis-Initial und „Jonas · Füchse + Minis“).
+  - Der gewählte Filter steht im Demo-Zustand `demo.kind` (`null` = alle). Er gilt für Startseite und Kalender.
+  - Nur Eltern sehen die Leiste.
+- **Marken an Terminen** (`KindMarke.svelte`): Je Kind gibt es einen Kreis mit Initiale, dazu den Text „Lena · Gruppe Füchse“ bzw. „Jonas · Minis“. Die Leitung sieht weiterhin nur die Gruppe.
+- **Kalender:**
+  - Eltern bekommen die Kinder-Leiste statt der Gruppen-Chips.
+  - Die Leitung behält die Gruppen-Chips.
+  - Jugendliche haben keinen Filter.
+- **Minis:**
+  - `meineMinis(rolle)` ergibt für Eltern `['Jonas']`, für Jugendliche `['Sophie']` und für die Leitung `[]`.
+  - Die Minis-Seite nutzt das statt der Konstante `ich`.
+- **Gleiche Vornamen:**
+  - Alle Kinder in `gruppen.ts` bekommen einen `nachname`.
+  - Neu bei den Füchsen: Jonas (Berger) und eine zweite Anna (Anna Kraml, die bisherige Anna heißt Bauer).
+  - Alle Leitungslisten (Gruppen, Abzeichen, Anmeldungen) nutzen `anzeigeNamen()`. Den vollen Nachnamen zeigt erst das Kind-Detail in Paket 5.
+- **Startseite (nur das Nötigste bis Paket 4):**
+  - Die Begrüßung nennt das angemeldete Konto.
+  - „Als Nächstes“ folgt dem Kinder-Filter.
+  - Für Eltern steht die Kinder-Leiste oben.
+
+### Tests
+
+- **Unit:**
+  - `kinderFuer` mit Gruppen, mehreren Gruppen und `fuer`
+  - `termineFuer` je Rolle und Kind
+  - `meineMinis`
+  - `gruppenText`
+- **E2E:**
+  - Kalender mit dem Filter „Jonas“: zeigt den Gottesdienst (Minis) und die Gruppenstunde Füchse, aber keine Wichtel-Stunde.
+  - Marke „Jonas · Minis“.
+  - Sophie sieht im Kalender keine Füchse-Termine, und unter „Meine Dienste“ stehen ihre Dienste.
+  - Die Leitung sieht in der Anwesenheit „Anna B.“ und „Anna K.“.
+- Die Zahlen bestehender Tests (z. B. „2 von 7“) werden auf 9 Kinder angepasst.
