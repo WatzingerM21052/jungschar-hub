@@ -2,18 +2,17 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
-	import { handyNavigation, istAktiv, ohneBasis } from '#lib/navigation.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { eintragAktiv, hauptNavigation, ohneBasis } from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+	const eintraege = $derived(hauptNavigation(demo.rolle));
 </script>
 
 <nav class="untere-navigation" aria-label="Hauptnavigation">
-	{#each handyNavigation as eintrag (eintrag.id)}
-		<a
-			href={resolve(eintrag.pfad as '/')}
-			class:aktiv={istAktiv(eintrag.pfad, pfadOhneBasis)}
-			aria-current={istAktiv(eintrag.pfad, pfadOhneBasis) ? 'page' : undefined}
-		>
+	{#each eintraege as eintrag (eintrag.id)}
+		{@const aktiv = eintragAktiv(eintrag, pfadOhneBasis)}
+		<a href={resolve(eintrag.pfad as '/')} class:aktiv aria-current={aktiv ? 'page' : undefined}>
 			<Icon name={eintrag.icon} groesse={20} />
 			<span>{eintrag.label}</span>
 		</a>
@@ -22,17 +21,16 @@
 
 <style>
 	.untere-navigation {
+		/* Bündig am unteren Rand (Spez. §1.1). */
 		position: fixed;
-		left: 12px;
-		right: 12px;
-		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+		left: 0;
+		right: 0;
+		bottom: 0;
 		display: flex;
 		justify-content: space-between;
 		gap: 2px;
 		background: var(--navigation);
-		border-radius: var(--radius-pille);
-		padding: 6px;
-		box-shadow: 0 8px 24px rgba(11, 74, 80, 0.25);
+		padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 		z-index: 10;
 	}
 	a {

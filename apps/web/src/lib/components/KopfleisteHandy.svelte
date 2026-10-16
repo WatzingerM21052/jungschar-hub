@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
+	import { konten } from '#lib/demo/konten.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import Angemeldet from './Angemeldet.svelte';
 	import Icon from './Icon.svelte';
 </script>
 
-<!-- Kopfleiste am Handy: Logo und schneller Weg zu Hilfe & Kinderschutz. -->
+<!-- Kopfleiste am Handy: Bildzeichen, wer angemeldet ist, schneller Weg zu Hilfe & Kinderschutz. -->
 <header class="kopfleiste">
-	<a class="marke" href={resolve('/')}>
+	<a class="marke" href={resolve(konten[demo.rolle].start)} aria-label="Jungschar-Hub, Startseite">
 		<img src={zeichen} alt="" width="30" height="31" />
-		<span>Jungschar-Hub</span>
 	</a>
+	<Angemeldet />
 	<a class="hilfe" href={resolve('/hilfe')} aria-label="Hilfe und Kinderschutz">
 		<Icon name="hilfe" groesse={20} />
 		<span>Hilfe</span>
@@ -18,26 +21,27 @@
 
 <style>
 	.kopfleiste {
+		/* Bündig am oberen Rand, volle Breite (Spez. §1.1). */
 		position: sticky;
 		top: 0;
 		z-index: 9;
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
-		background: color-mix(in srgb, var(--hintergrund) 88%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
+		gap: 12px;
+		padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
+		background: var(--flaeche);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.kopfleiste > :global(.angemeldet) {
+		flex: 1;
 	}
 	.marke {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		color: var(--text);
-		text-decoration: none;
-		font-family: var(--schrift-anzeige);
-		font-size: 20px;
-		min-height: 44px;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
 	}
 	.hilfe {
 		display: flex;
@@ -46,7 +50,8 @@
 		min-height: 44px;
 		padding: 0 14px;
 		border-radius: var(--radius-pille);
-		background: var(--flaeche);
+		flex-shrink: 0;
+		background: #fdecea;
 		color: var(--farbe-wappen-rot);
 		font-weight: 700;
 		font-size: 14px;

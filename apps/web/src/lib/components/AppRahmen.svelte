@@ -24,7 +24,8 @@
 		min-height: 100vh;
 	}
 	.inhalt {
-		padding: 8px 16px 112px;
+		/* Platz für die untere Leiste (ca. 64 px + sichere Zone). */
+		padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px));
 		max-width: 1180px;
 		outline: none;
 	}
@@ -50,9 +51,7 @@
 	@media (min-width: 960px) {
 		.rahmen {
 			display: grid;
-			grid-template-columns: 260px minmax(0, 1fr);
-			gap: 8px;
-			padding: 16px;
+			grid-template-columns: 272px minmax(0, 1fr);
 		}
 		.nur-pc {
 			display: block;
@@ -61,7 +60,7 @@
 			display: none;
 		}
 		.inhalt {
-			padding: 22px 28px 40px;
+			padding: 32px 40px 48px;
 		}
 	}
 </style>
