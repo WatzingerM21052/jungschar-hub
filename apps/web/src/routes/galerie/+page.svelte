@@ -14,20 +14,30 @@
 	// Testversion: bewusst keine Fotos. Alben zeigen nur Titel, Anzahl und Sichtbarkeit.
 	const leitung = $derived(demo.rolle === 'leitung');
 
-	let album = $state<Album | null>(null);
-	let dialogOffen = $state(false);
-	let auswahl = $state<Sichtbarkeit>('teilnehmende');
+	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
+	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.
+	let oeffentlich = $state<Album | null>(null);
+	let frageOffen = $state(false);
 
-	function oeffnen(a: Album) {
-		album = a;
-		auswahl = a.sichtbarkeit;
-		dialogOffen = true;
+	function aendern(a: Album, e: Event) {
+		const auswahl = e.currentTarget as HTMLSelectElement;
+		const neu = auswahl.value as Sichtbarkeit;
+		if (neu === 'oeffentlich') {
+			// Erst nach der Rückfrage übernehmen; bis dahin bleibt die alte Auswahl stehen.
+			auswahl.value = a.sichtbarkeit;
+			oeffentlich = a;
+			frageOffen = true;
+			return;
+		}
+		uebernehmen(a, neu);
 	}
 
-	function speichern() {
-		if (!album || auswahl === album.sichtbarkeit) return;
-		albumSichtbarkeit(album.id, auswahl);
-		melden(`„${album.titel}“ ist jetzt sichtbar für: ${sichtbarkeitKurz(auswahl)}.`);
+	function uebernehmen(a: Album, neu: Sichtbarkeit) {
+		const umkehr = albumSichtbarkeit(a.id, neu);
+		if (umkehr)
+			melden(`„${a.titel}“ ist jetzt sichtbar für: ${sichtbarkeitKurz(neu)}.`, {
+				rueckgaengig: umkehr
+			});
 	}
 </script>
 
@@ -56,49 +66,59 @@
 				</p>
 			</div>
 			{#if leitung}
-				<button
-					type="button"
-					class="aendern"
-					aria-label="Sichtbarkeit von {a.titel} ändern"
-					onclick={() => oeffnen(a)}>Sichtbarkeit ändern</button
-				>
+				<label class="aendern">
+					<span>Wer darf es sehen?</span>
+					<select
+						aria-label="Sichtbarkeit von {a.titel}"
+						value={a.sichtbarkeit}
+						onchange={(e) => aendern(a, e)}
+					>
+						{#each sichtbarkeiten as s (s.id)}
+							<option value={s.id}>{s.titel}</option>
+						{/each}
+					</select>
+				</label>
 			{/if}
 		</li>
 	{/each}
 </ul>
 <p class="hinweis">In der Testversion sind bewusst keine Fotos hinterlegt.</p>
 
-{#if album}
+{#if oeffentlich}
 	<Bestaetigung
-		bind:offen={dialogOffen}
-		titel="Wer darf „{album.titel}“ sehen?"
-		bestaetigenText="Speichern"
-		onbestaetigen={speichern}
+		bind:offen={frageOffen}
+		titel="„{oeffentlich.titel}“ öffentlich machen?"
+		bestaetigenText="Ja, öffentlich"
+		gefaehrlich
+		onbestaetigen={() => oeffentlich && uebernehmen(oeffentlich, 'oeffentlich')}
 	>
-		<fieldset>
-			<legend class="unsichtbar">Sichtbarkeit</legend>
-			{#each sichtbarkeiten as s (s.id)}
-				<label class="wahl" class:gewaehlt={auswahl === s.id}>
-					<input type="radio" name="sichtbarkeit" value={s.id} bind:group={auswahl} />
-					<span>
-						<strong>{s.titel}</strong>
-						<span class="wahl-text">{s.text}</span>
-					</span>
-				</label>
-			{/each}
-		</fieldset>
-		{#if auswahl === 'oeffentlich'}
-			<div class="warnung">
-				<InfoBox art="achtung" titel="Öffentlich heißt: für alle im Internet">
-					Kinder sind nur zu sehen, wenn ihre Familie Fotos im Internet erlaubt hat. Alle anderen
-					werden automatisch ausgeblendet.
-				</InfoBox>
-			</div>
-		{/if}
+		<InfoBox art="achtung" titel="Öffentlich heißt: für alle im Internet">
+			Kinder sind nur zu sehen, wenn ihre Familie Fotos im Internet erlaubt hat. Alle anderen werden
+			automatisch ausgeblendet.
+		</InfoBox>
 	</Bestaetigung>
 {/if}
 
 <style>
+	.aendern {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.aendern select {
+		font: inherit;
+		font-size: 15px;
+		font-weight: 500;
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		background: var(--flaeche);
+		color: var(--text);
+	}
 	.alben {
 		list-style: none;
 		margin: 16px 0 0;
@@ -171,67 +191,7 @@
 		border-radius: 50%;
 		background: currentColor;
 	}
-	.aendern {
-		align-self: flex-start;
-		min-height: 44px;
-		padding: 0 16px;
-		border: 1.5px solid var(--akzent);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--akzent);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
 	.hinweis {
 		padding-top: 16px;
-	}
-	fieldset {
-		border: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-	.wahl {
-		display: flex;
-		align-items: flex-start;
-		gap: 10px;
-		padding: 12px;
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: 16px;
-		cursor: pointer;
-		color: var(--text);
-	}
-	.wahl.gewaehlt {
-		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
-	}
-	.wahl input {
-		margin: 3px 0 0;
-		width: 18px;
-		height: 18px;
-		accent-color: var(--akzent);
-		flex-shrink: 0;
-	}
-	.wahl span {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-	.wahl-text {
-		font-size: 14px;
-		color: var(--text-leise);
-	}
-	.warnung {
-		margin-top: 10px;
 	}
 </style>

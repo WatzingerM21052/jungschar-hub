@@ -68,21 +68,32 @@ test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) 
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 });
 
-test('Galerie: Leitung stellt die Sichtbarkeit pro Album ein', async ({ page }) => {
+test('Galerie: Sichtbarkeit sofort ändern, nur „Öffentlich“ fragt nach', async ({ page }) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
-	await page.getByRole('button', { name: 'Sichtbarkeit von Lager 2026 ändern' }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('radio', { name: /Öffentlich/ }).check();
-	await expect(dialog.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
-	// Abbrechen ändert nichts.
-	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
-	await expect(lager).toContainText('Familien, die dabei waren');
+	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
 
-	await page.getByRole('button', { name: 'Sichtbarkeit von Lager 2026 ändern' }).click();
-	await dialog.getByRole('radio', { name: /Alle Familien der Pfarre/ }).check();
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await auswahl.selectOption({ label: 'Alle Familien der Pfarre' });
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(lager).toContainText('Sichtbar für: Familien der Pfarre');
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(lager).toContainText('Familien, die dabei waren');
+});
+
+test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Galerie');
+	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
+	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
+	await auswahl.selectOption({ label: 'Öffentlich' });
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(lager).toContainText('Familien, die dabei waren');
+	await expect(auswahl).toHaveValue('teilnehmende');
+	await auswahl.selectOption({ label: 'Öffentlich' });
+	await dialog.getByRole('button', { name: 'Ja, öffentlich' }).click();
+	await expect(lager).toContainText('Sichtbar für:');
+	await expect(auswahl).toHaveValue('oeffentlich');
 });
 
 test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
@@ -173,6 +184,8 @@ test('Alte Pfade leiten in die neuen Bereiche weiter', async ({ page }) => {
 });
 
 test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({ page }) => {
+	// Langer Ablauf über drei Seiten: unter Last mehr Zeit geben.
+	test.slow();
 	await page.goto('/leitung/abzeichen');
 	await page.getByRole('radio', { name: /Rallye/ }).check();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();

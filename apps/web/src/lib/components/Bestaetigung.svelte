@@ -42,7 +42,11 @@
 <dialog
 	bind:this={dialog}
 	aria-labelledby={titelId}
-	onclose={() => (offen = false)}
+	onclose={() => {
+		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
+		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
+		if (!dialog?.open) offen = false;
+	}}
 	onclick={(e) => {
 		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.
 		if (e.target === dialog) offen = false;

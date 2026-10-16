@@ -2,9 +2,12 @@
 	import { resolve } from '$app/paths';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { eigeneKinder } from '#lib/demo/familie.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import type { PageProps } from './$types';
@@ -13,6 +16,10 @@
 	const aktion = $derived(data.aktion);
 	const status = $derived(anmeldeStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	let anmeldeHinweis = $state(false);
+	// Wer angemeldet werden kann: Eltern je Kind, Jugendliche sich selbst (Spez. §2).
+	const wer = $derived(
+		demo.rolle === 'jugend' ? ['Mich'] : eigeneKinder(demo.rolle).map((k) => k.vorname)
+	);
 </script>
 
 <svelte:head><title>{aktion.titel} · Jungschar-Hub</title></svelte:head>
@@ -63,14 +70,21 @@
 		<StatusChip {status} />
 		<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
-		<button
-			type="button"
-			class="anmelden"
-			onclick={() => (anmeldeHinweis = true)}
-			disabled={status === 'geschlossen'}
-		>
-			{status === 'warteliste' ? 'Auf die Warteliste' : 'Lena anmelden'}
-		</button>
+		{#if demo.rolle === 'leitung'}
+			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
+		{:else}
+			<div class="knoepfe">
+				{#each wer as name (name)}
+					<Knopf
+						variante={wer.length === 1 ? 'haupt' : 'neben'}
+						onclick={() => (anmeldeHinweis = true)}
+						disabled={status === 'geschlossen'}
+					>
+						{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
+					</Knopf>
+				{/each}
+			</div>
+		{/if}
 		{#if anmeldeHinweis}
 			<InfoBox titel="Noch nicht verfügbar">
 				Die Anmeldung mit Notfall- und Allergiedaten wird erst freigeschaltet, wenn Pfarre und
@@ -178,19 +192,15 @@
 	.schluss {
 		font-size: 14px;
 	}
-	.anmelden {
-		min-height: 48px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: var(--akzent);
-		color: #ffffff;
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
+	.knoepfe {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
 	}
-	.anmelden:disabled {
-		background: var(--farbe-linie);
-		color: var(--text-leise);
-		cursor: not-allowed;
+	.liste {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 700;
 	}
 </style>
