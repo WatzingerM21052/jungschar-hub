@@ -1,24 +1,31 @@
 <script lang="ts">
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import type { Fundstueck } from '#lib/demo/fundbuero.ts';
-	import { demo, fundAustragen } from '#lib/demo/zustand.svelte.ts';
+	import {
+		demo,
+		fundAustragen,
+		fundMelden,
+		fundMeldungZurueckziehen
+	} from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
-	let auswahl = $state<Fundstueck | null>(null);
-	let frageOffen = $state(false);
-
-	// Leitung: abgeholte Fundstücke austragen (mit Bestätigung).
-	let austragen = $state<Fundstueck | null>(null);
-	let austragenOffen = $state(false);
 	const leitung = $derived(demo.rolle === 'leitung');
 
-	function melde() {
-		if (!auswahl) return;
-		demo.fundGemeldet.push(auswahl.id);
-		melden(`Gemeldet: ${auswahl.was}. Die Leitung meldet sich wegen der Übergabe.`);
+	// Betrifft nur die eigene Familie bzw. die App-Daten: sofort, mit Rückgängig (Spez. §4.1).
+	function melde(f: Fundstueck) {
+		const umkehr = fundMelden(f.id);
+		if (umkehr)
+			melden(`Gemeldet: ${f.was}. Die Leitung meldet sich wegen der Übergabe.`, {
+				rueckgaengig: umkehr
+			});
+	}
+	function austragen(f: Fundstueck) {
+		const umkehr = fundAustragen(f.id);
+		if (umkehr) melden(`${f.was} ist ausgetragen.`, { rueckgaengig: umkehr });
 	}
 	const datum = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long' });
 </script>
@@ -32,7 +39,9 @@
 
 <InfoBox
 	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Fundstücke
-	bleiben hier, bis sie abgeholt sind.</InfoBox
+	bleiben hier, bis sie abgeholt sind.{leitung
+		? ' Beim Austragen wird das Foto gelöscht.'
+		: ''}</InfoBox
 >
 
 {#if demo.fundstuecke.length === 0}
@@ -48,7 +57,17 @@
 				<span>{f.was.slice(0, 1)}</span>
 			</div>
 			<div class="text">
-				<h2>{f.was}</h2>
+				<div class="titelzeile">
+					<h2>{f.was}</h2>
+					{#if leitung}
+						<MehrMenue
+							bezeichnung={f.was}
+							eintraege={[
+								{ text: 'Abgeholt, austragen', aktion: () => austragen(f), gefahr: true }
+							]}
+						/>
+					{/if}
+				</div>
 				<p>{f.beschreibung}</p>
 				<p class="leise">{f.wo} · gefunden am {datum.format(new Date(f.gefunden + 'T12:00'))}</p>
 			</div>
@@ -56,78 +75,22 @@
 				{#if demo.fundGemeldet.includes(f.id)}
 					<p class="status">Eine Familie hat sich gemeldet. Bitte die Übergabe vereinbaren.</p>
 				{/if}
-				<button
-					type="button"
-					class="austragen"
-					onclick={() => {
-						austragen = f;
-						austragenOffen = true;
-					}}>Abgeholt, austragen</button
-				>
 			{:else if demo.fundGemeldet.includes(f.id)}
 				<p class="status">
 					Danke! Die Leitung meldet sich wegen der Übergabe.
-					<button
-						type="button"
-						class="link"
-						onclick={() => (demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== f.id))}
-						>Rückgängig</button
+					<Knopf variante="leise" onclick={() => fundMeldungZurueckziehen(f.id)}>Zurücknehmen</Knopf
 					>
 				</p>
 			{:else}
-				<button
-					type="button"
-					class="gehoert"
-					onclick={() => {
-						auswahl = f;
-						frageOffen = true;
-					}}>Das gehört uns!</button
-				>
+				<Knopf variante="neben" class="unten" onclick={() => melde(f)}>Das gehört uns!</Knopf>
 			{/if}
 		</li>
 	{/each}
 </ul>
 
-<Bestaetigung
-	bind:offen={frageOffen}
-	titel="Gehört das euch?"
-	bestaetigenText="Ja, das gehört uns"
-	onbestaetigen={melde}
->
-	{#if auswahl}<strong>{auswahl.was}</strong> ({auswahl.beschreibung}). Die Leitung bekommt eine
-		Nachricht und vereinbart mit euch die Übergabe.{/if}
-</Bestaetigung>
-
-{#if austragen}
-	<Bestaetigung
-		bind:offen={austragenOffen}
-		titel="Fundstück austragen?"
-		bestaetigenText="Ja, austragen"
-		onbestaetigen={() => {
-			if (!austragen) return;
-			fundAustragen(austragen.id);
-			melden(`${austragen.was} ist ausgetragen.`);
-		}}
-	>
-		<strong>{austragen.was}</strong> wurde abgeholt und verschwindet aus dem Fundbüro. Das Foto wird dabei
-		gelöscht.
-	</Bestaetigung>
-{/if}
-
 <style>
 	.abstand {
 		margin-top: 16px;
-	}
-	.austragen {
-		min-height: 44px;
-		padding: 0 16px;
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
 	}
 	.raster {
 		list-style: none;
@@ -182,16 +145,14 @@
 		font-size: 13px;
 		color: var(--text-leise);
 	}
-	.gehoert {
+	.karte :global(.unten) {
 		margin-top: auto;
-		min-height: 44px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: var(--akzent);
-		color: #ffffff;
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
+	}
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
 	}
 	.status {
 		margin-top: auto;
@@ -200,15 +161,5 @@
 		border-radius: 14px;
 		padding: 10px 12px;
 		font-size: 14px;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0 0 0 6px;
-		color: var(--akzent);
-		text-decoration: underline;
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
 	}
 </style>

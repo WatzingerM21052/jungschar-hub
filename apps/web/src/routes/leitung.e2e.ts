@@ -127,16 +127,27 @@ test('Galerie: Leitung stellt die Sichtbarkeit pro Album ein', async ({ page }) 
 	await expect(lager).toContainText('Sichtbar für: Familien der Pfarre');
 });
 
-test('Fundbüro: Familien sehen kein Austragen, die Leitung trägt Abgeholtes aus', async ({
-	page
-}) => {
+test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
 	await expect(page.getByText('nach 8 Wochen')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Abgeholt, austragen' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Weitere Aktionen/ })).toHaveCount(0);
 	await ueberMehrAlsLeitung(page, 'Fundbüro');
-	await page.getByRole('button', { name: 'Abgeholt, austragen' }).first().click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, austragen' }).click();
+	await page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' }).click();
+	await page.getByRole('button', { name: 'Abgeholt, austragen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toBeVisible();
+});
+
+test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Fundbüro');
+	const ausloeser = page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' });
+	await ausloeser.click();
+	await expect(ausloeser).toHaveAttribute('aria-expanded', 'true');
+	await page.keyboard.press('Escape');
+	await expect(ausloeser).toHaveAttribute('aria-expanded', 'false');
+	await expect(ausloeser).toBeFocused();
 });
 
 test('Gruppen: Anwesenheit speichern, Abbrechen ändert nichts', async ({ page }) => {

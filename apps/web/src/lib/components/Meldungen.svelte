@@ -1,10 +1,37 @@
 <script lang="ts">
-	import { meldungen } from '#lib/meldung.svelte.ts';
+	import {
+		meldungen,
+		meldungFortsetzen,
+		meldungPausieren,
+		meldungRueckgaengig
+	} from '#lib/meldung.svelte.ts';
+
+	// Fokus verlässt die Meldung erst, wenn er nicht in ein Kind-Element wandert.
+	function fokusRaus(e: FocusEvent, id: number) {
+		const ziel = e.relatedTarget as Node | null;
+		if (!ziel || !(e.currentTarget as HTMLElement).contains(ziel)) meldungFortsetzen(id);
+	}
 </script>
 
 <div class="meldungen" role="status" aria-live="polite">
 	{#each meldungen.liste as m (m.id)}
-		<p class="meldung">{m.text}</p>
+		<div
+			class="meldung"
+			role="group"
+			aria-label="Meldung"
+			class:pausiert={m.pausiert}
+			style="--dauer: {m.dauer}ms"
+			onmouseenter={() => meldungPausieren(m.id)}
+			onmouseleave={() => meldungFortsetzen(m.id)}
+			onfocusin={() => meldungPausieren(m.id)}
+			onfocusout={(e) => fokusRaus(e, m.id)}
+		>
+			<p>{m.text}</p>
+			{#if m.rueckgaengig}
+				<button type="button" onclick={() => meldungRueckgaengig(m.id)}>Rückgängig</button>
+				<span class="zeit" aria-hidden="true"></span>
+			{/if}
+		</div>
 	{/each}
 </div>
 
@@ -27,19 +54,61 @@
 		}
 	}
 	.meldung {
-		margin: 0;
+		position: relative;
+		overflow: hidden;
+		display: flex;
+		align-items: center;
+		gap: 12px;
 		background: var(--navigation);
 		color: #ffffff;
-		padding: 14px 18px;
+		padding: 6px 8px 6px 18px;
+		min-height: 52px;
 		border-radius: 18px;
 		font-weight: 500;
 		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.3);
 		animation: rein 0.2s ease-out;
+		pointer-events: auto;
+	}
+	p {
+		margin: 0;
+		flex: 1;
+		padding: 8px 0;
+	}
+	button {
+		min-height: 44px;
+		padding: 0 14px;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--hinweis);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.zeit {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		height: 3px;
+		width: 100%;
+		background: var(--hinweis);
+		transform-origin: left;
+		animation: ablauf var(--dauer) linear forwards;
+	}
+	.pausiert .zeit {
+		animation-play-state: paused;
 	}
 	@keyframes rein {
 		from {
 			opacity: 0;
 			transform: translateY(10px);
+		}
+	}
+	@keyframes ablauf {
+		to {
+			transform: scaleX(0);
 		}
 	}
 </style>

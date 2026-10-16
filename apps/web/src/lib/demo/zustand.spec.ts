@@ -1,5 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	absageZuruecknehmen,
+	abzeichenEntfernen,
+	anwesenheitUmschalten,
+	dienstZusagen,
+	fundMelden,
+	fundMeldungZurueckziehen,
+	infoZurueckziehen,
+	tauschAnfragen,
+	terminLoeschen,
+	uebernahmeZurueckziehen,
+	uebernehmen,
+	zusageZuruecknehmen,
 	abzeichenVergeben,
 	albumSichtbarkeit,
 	anwesenheitSpeichern,
@@ -125,5 +137,107 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.rolle).toBe('familie');
 		expect(demo.tausch).toHaveLength(2);
 		expect(dienst('g-1025', 3).mini).toBe('Elias');
+	});
+});
+
+describe('Demo-Zustand: Umkehr', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	const kopie = () => JSON.parse(JSON.stringify(demo));
+
+	/** vorher → Aktion → Umkehr → wieder wie vorher */
+	function umkehrbar(aktion: () => (() => void) | null) {
+		const vorher = kopie();
+		const umkehr = aktion();
+		expect(umkehr).not.toBeNull();
+		expect(kopie()).not.toEqual(vorher);
+		umkehr!();
+		expect(kopie()).toEqual(vorher);
+	}
+
+	it('Fundstück austragen lässt sich samt Position und Meldung zurückholen', () => {
+		demo.fundGemeldet.push('fs-2');
+		umkehrbar(() => fundAustragen('fs-2'));
+	});
+	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
+	it('Dienst einteilen stellt die vorige Person wieder her', () =>
+		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul')));
+	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () =>
+		umkehrbar(() => albumSichtbarkeit(demo.alben[0].id, 'oeffentlich')));
+	it('Zusage „Bin da“ lässt sich zurücknehmen', () => umkehrbar(() => dienstZusagen('g-1:x:Lena')));
+	it('Tauschanfrage lässt sich zurückziehen', () =>
+		umkehrbar(() => tauschAnfragen('g-1018', 'Leuchter', 'Mia')));
+	it('„Ich kann übernehmen“ lässt sich zurückziehen', () =>
+		umkehrbar(() => uebernehmen('tb-2', 'Lena')));
+
+	it('gibt null zurück, wenn sich nichts ändert', () => {
+		expect(fundAustragen('gibt-es-nicht')).toBeNull();
+		expect(dienstEinteilen('g-1018', 4, 'Mia')).toBeNull(); // Mia ist schon eingeteilt
+		dienstZusagen('s');
+		expect(dienstZusagen('s')).toBeNull();
+		expect(uebernehmen('tb-1', 'Lena')).toBeNull(); // hat schon jemand übernommen
+	});
+
+	it('benannte Gegenstücke heben die Aktion auf', () => {
+		const vorher = kopie();
+		dienstZusagen('s');
+		zusageZuruecknehmen('s');
+		fundMelden('fs-1');
+		fundMeldungZurueckziehen('fs-1');
+		uebernehmen('tb-2', 'Lena');
+		uebernahmeZurueckziehen('tb-2');
+		expect(kopie()).toEqual(vorher);
+	});
+
+	it('Anwesenheit umschalten ist ihre eigene Umkehr', () => {
+		const termin = Object.keys(demo.anwesenheit)[0];
+		const vorher = JSON.parse(JSON.stringify(demo.anwesenheit));
+		anwesenheitUmschalten(termin, 'k-lena');
+		expect(JSON.parse(JSON.stringify(demo.anwesenheit))).not.toEqual(vorher);
+		anwesenheitUmschalten(termin, 'k-lena');
+		expect(new Set(demo.anwesenheit[termin])).toEqual(new Set(vorher[termin]));
+	});
+
+	it('Abzeichen entfernen nimmt nur dieses Abzeichen weg', () => {
+		abzeichenVergeben('ab-test', ['k-lena']);
+		const vorher = [...(demo.abzeichen['k-lena'] ?? [])];
+		abzeichenEntfernen('k-lena', 'ab-test');
+		expect(demo.abzeichen['k-lena']).toEqual(vorher.filter((a) => a !== 'ab-test'));
+	});
+
+	it('Absage zurücknehmen macht den Termin wieder normal', () => {
+		terminAbsagen('f-1009');
+		absageZuruecknehmen('f-1009');
+		expect(demo.abgesagt).toEqual([]);
+	});
+
+	it('löscht nur selbst angelegte Termine und räumt dabei auf', () => {
+		const fremd = demo.termine[0].id;
+		expect(terminLoeschen(fremd)).toBe(false);
+		expect(demo.termine.some((t) => t.id === fremd)).toBe(true);
+
+		const id = terminAnlegen(
+			{
+				titel: 'Test',
+				datum: '2026-11-06',
+				beginn: '16:00',
+				ende: '',
+				ort: 'Pfarrheim',
+				hinweis: ''
+			},
+			'fuechse'
+		);
+		terminAbsagen(id);
+		anwesenheitUmschalten(id, 'k-lena');
+		expect(terminLoeschen(id)).toBe(true);
+		expect(demo.termine.some((t) => t.id === id)).toBe(false);
+		expect(demo.abgesagt).not.toContain(id);
+		expect(demo.anwesenheit[id]).toBeUndefined();
+		expect(demo.eigeneTermine).not.toContain(id);
+	});
+
+	it('Info zurückziehen entfernt sie bei den Familien', () => {
+		infoZurueckziehen('i-1');
+		expect(demo.infos.some((i) => i.id === 'i-1')).toBe(false);
 	});
 });

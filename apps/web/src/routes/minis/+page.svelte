@@ -10,6 +10,8 @@
 		demo,
 		tauschAnfragen,
 		tauschZurueckziehen,
+		uebernahmeZurueckziehen,
+		uebernehmen,
 		type Tausch
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
@@ -59,7 +61,7 @@
 			text: `Du übernimmst ${t.rolle} am ${formatTag(g.start)} um ${formatUhrzeit(g.start)} Uhr für ${t.von}. Die Mini-Verantwortlichen bestätigen den Tausch, dann bist du eingeteilt.`,
 			knopf: 'Ja, ich übernehme',
 			aktion: () => {
-				t.uebernimmt = ich;
+				uebernehmen(t.id, ich);
 				melden('Danke! Deine Meldung wartet auf Bestätigung.');
 			}
 		});
@@ -165,7 +167,7 @@
 							type="button"
 							class="link"
 							onclick={() => {
-								t.uebernimmt = undefined;
+								uebernahmeZurueckziehen(t.id);
 								melden('Meldung zurückgezogen.');
 							}}>Zurückziehen</button
 						>
