@@ -34,14 +34,16 @@ test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
 	await expect(page.getByText('Thuribel')).toBeVisible();
 });
 
-test('Fundbüro: Meldung nur nach Bestätigung', async ({ page }) => {
+test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
-	await page.getByRole('button', { name: 'Das gehört uns!' }).first().click();
-	await page
-		.getByRole('dialog', { name: 'Gehört das euch?' })
-		.getByRole('button', { name: 'Ja, das gehört uns' })
-		.click();
+	const knoepfe = page.getByRole('button', { name: 'Das gehört uns!' });
+	await expect(knoepfe).toHaveCount(5);
+	await knoepfe.first().click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('Die Leitung meldet sich wegen der Übergabe.').first()).toBeVisible();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByRole('status')).toContainText('Rückgängig gemacht.');
+	await expect(knoepfe).toHaveCount(5);
 });
 
 test('Spielesammlung: Suche und Filter', async ({ page }) => {
