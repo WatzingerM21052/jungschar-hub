@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { alsLeitung, kontoWechseln } from '../lib/e2e-hilfen';
+import { alsLeitung, expect, kontoWechseln, test } from '../lib/e2e-hilfen';
 
 test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Startseite', async ({
 	page

@@ -1,5 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
-import { alsLeitung, amHandy, hauptnavigation, kontoWechseln } from '../lib/e2e-hilfen';
+import type { Page } from '@playwright/test';
+import {
+	alsLeitung,
+	amHandy,
+	expect,
+	hauptnavigation,
+	kontoWechseln,
+	test
+} from '../lib/e2e-hilfen';
 
 /** Beschriftungen der Punkte in der unteren Leiste (Handy). */
 async function hauptpunkte(page: Page) {

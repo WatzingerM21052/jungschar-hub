@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ansichten, ansichtVon, konten, type Ansicht } from '#lib/demo/konten.ts';
+	import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -18,9 +19,15 @@
 
 	function wechseln(ansicht: Ansicht) {
 		const konto = konten[ansicht];
-		demo.rolle = konto.rolle;
-		if (konto.person) demo.ichId = konto.person;
+		anmelden(ansicht);
 		goto(resolve(konto.start));
+	}
+
+	async function raus() {
+		// Erst navigieren, dann abmelden: sonst rendert +layout.svelte kurz die
+		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
+		await goto(resolve('/anmelden'));
+		abmelden();
 	}
 </script>
 
@@ -43,6 +50,7 @@
 		</label>
 	{/each}
 </fieldset>
+<button type="button" class="abmelden" class:dunkel onclick={raus}>Abmelden</button>
 
 <style>
 	.rollen {
@@ -114,5 +122,28 @@
 	}
 	.dunkel label.aktiv .name {
 		color: var(--navigation);
+	}
+	.abmelden {
+		margin-top: 8px;
+		width: 100%;
+		min-height: 44px;
+		padding: 0 12px;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: none;
+		color: var(--text-leise);
+		font-weight: 600;
+		font-size: 14px;
+		text-align: left;
+		cursor: pointer;
+	}
+	.abmelden:hover {
+		background: var(--farbe-linie);
+	}
+	.abmelden.dunkel {
+		color: var(--navigation-text);
+	}
+	.abmelden.dunkel:hover {
+		background: rgba(255, 255, 255, 0.08);
 	}
 </style>

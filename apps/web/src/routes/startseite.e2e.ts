@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { kontoWechseln } from '../lib/e2e-hilfen';
+import { expect, kontoWechseln, test } from '../lib/e2e-hilfen';
 
 test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async ({ page }) => {
 	await page.goto('/');
@@ -100,7 +99,8 @@ for (const pfad of [
 	'/aktionen/lager-2027',
 	'/spiele',
 	'/hilfe',
-	'/einstellungen'
+	'/einstellungen',
+	'/anmelden'
 ]) {
 	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
 		await page.goto(pfad);

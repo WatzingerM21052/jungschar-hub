@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../lib/e2e-hilfen';
 
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
