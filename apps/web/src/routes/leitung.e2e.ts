@@ -345,7 +345,7 @@ const bereichsKarte = (page: Page, name: RegExp) =>
 test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => {
 	await alsAnsicht(page, /^Admin/);
 	await bereichsKarte(page, /^Gruppen/).click();
-	await page.getByRole('radio', { name: 'Wichtel' }).check();
+	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 
 	// Abzeichen folgt der oberen Gruppen-Auswahl statt einem eigenen Schalter (F1).
