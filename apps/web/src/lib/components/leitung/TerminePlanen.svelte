@@ -8,8 +8,8 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
-	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
-	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { meineGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
+	import { demoStichtag, type Gruppe, type KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		absageZuruecknehmen,
 		demo,
@@ -30,7 +30,7 @@
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	// Termine nur für die eigenen Gruppen.
-	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
+	const meineGruppen = $derived(sichtbar());
 
 	const leer = (): TerminEingabe => ({
 		titel: '',
@@ -41,7 +41,7 @@
 		hinweis: ''
 	});
 	let eingabe = $state(leer());
-	let gruppeId = $state(meineGruppen[0].id);
+	let gruppeId = $state(sichtbar()[0].id);
 	let gesendet = $state(false); // erst nach dem ersten Absenden live prüfen
 	const fehler: Fehler<TerminEingabe> = $derived(gesendet ? pruefeTermin(eingabe, heute) : {});
 	let fragen = $state(false);
@@ -62,7 +62,7 @@
 	}
 
 	function speichern() {
-		terminAnlegen(eingabe, gruppeId);
+		terminAnlegen(eingabe, gruppeId as Gruppe);
 		melden(`„${eingabe.titel.trim()}“ steht jetzt im Kalender.`);
 		zuletzt = eingabe.titel.trim();
 		eingabe = leer();
@@ -71,9 +71,7 @@
 
 	const kommende = $derived(
 		demo.termine
-			.filter(
-				(t) => (ichLeitung.gruppen as string[]).includes(t.gruppe) && t.start.slice(0, 10) >= heute
-			)
+			.filter((t) => meineGruppen.some((g) => g.id === t.gruppe) && t.start.slice(0, 10) >= heute)
 			.sort((a, b) => a.start.localeCompare(b.start))
 	);
 

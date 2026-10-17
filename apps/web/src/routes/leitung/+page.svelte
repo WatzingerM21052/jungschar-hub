@@ -11,7 +11,8 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { kinderDerGruppe, meineGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import {
 		anwesenheitOffen,
@@ -28,9 +29,18 @@
 	const frei = $derived(freieDienste(demo.dienstplan, heute));
 	const wartend = $derived(wartendeTausche(demo.tausch));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
-	const gruppe = gruppen.find((g) => g.id === ichLeitung.gruppen[0])!;
+	const gruppenListe = $derived(meineGruppen());
+	const gruppe = $derived(gruppenListe[0]);
+	const anzahlKinder = $derived(
+		gruppenListe.reduce((summe, g) => summe + kinderDerGruppe(g.id).length, 0)
+	);
 	const offen = $derived(
-		anwesenheitOffen(demo.termine, demo.anwesenheit, ichLeitung.gruppen, heute).length
+		anwesenheitOffen(
+			demo.termine,
+			demo.anwesenheit,
+			gruppenListe.map((g) => g.id),
+			heute
+		).length
 	);
 	const liste = $derived(
 		aufgaben({
@@ -57,14 +67,14 @@
 	const bereiche = $derived<Bereich[]>([
 		{
 			id: 'gruppe',
-			titel: `Gruppe ${gruppe.name}`,
+			titel: gruppenListe.length === 1 ? `Gruppe ${gruppe.name}` : 'Gruppen',
 			pfad: '/leitung/gruppe',
 			icon: 'gruppen',
 			ton: 'var(--farbe-petrol-500)',
 			stand:
 				offen > 0
-					? `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · Anwesenheit offen`
-					: `${mehrzahl(gruppe.kinder.length, 'Kind', 'Kinder')} · alles eingetragen`,
+					? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
+					: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
 			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
 		},
 		{
@@ -99,7 +109,9 @@
 
 <SeitenKopf
 	titel="Leitungsraum"
-	untertitel="Gruppe {gruppe.name} · {gruppe.alter} · {gruppe.treffen}"
+	untertitel={gruppenListe.length === 1
+		? `Gruppe ${gruppe.name} · ${alterText(gruppe)}`
+		: `${gruppenListe.length} Gruppen`}
 >
 	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
 </SeitenKopf>

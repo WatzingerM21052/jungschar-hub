@@ -95,10 +95,39 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.abzeichen['k-lena'].filter((a) => a === 'rallye')).toHaveLength(1);
 	});
 
-	it('protokolliert jeden Blick auf eine Notfallkarte', () => {
+	it('protokolliert jeden Blick auf eine Notfallkarte mit Person und Kind', () => {
 		notfallkarteOeffnen('k-ben');
-		expect(demo.zugriffe).toHaveLength(1);
-		expect(demo.zugriffe[0]).toMatchObject({ was: 'notfallkarte:k-ben', wer: 'Katrin' });
+		expect(demo.protokoll).toHaveLength(1);
+		expect(demo.protokoll[0]).toMatchObject({
+			wer: 'p-katrin',
+			aktion: 'notfallkarte-geoeffnet',
+			kindId: 'k-ben'
+		});
+	});
+
+	it('protokolliert als die Person der aktuellen Stufe', () => {
+		demo.stufe = 'admin';
+		notfallkarteOeffnen('k-ida');
+		expect(demo.protokoll[0].wer).toBe('p-johanna');
+	});
+
+	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
+		abzeichenVergeben('rallye', ['k-lena', 'k-clara']);
+		abzeichenEntfernen('k-lena', 'rallye');
+		expect(demo.protokoll.map((e) => [e.aktion, e.kindId, e.abzeichenId])).toEqual([
+			['abzeichen-vergeben', 'k-clara', 'rallye'],
+			['abzeichen-entfernt', 'k-lena', 'rallye']
+		]);
+	});
+
+	it('setzt Stufe, Kinder und Protokoll beim Zurücksetzen zurück', () => {
+		demo.stufe = 'admin';
+		demo.kinder[0].status = 'gesperrt';
+		notfallkarteOeffnen('k-ben');
+		demoZuruecksetzen();
+		expect(demo.stufe).toBe('gl');
+		expect(demo.kinder[0].status).toBe('aktiv');
+		expect(demo.protokoll).toEqual([]);
 	});
 
 	it('legt einen Termin an, der im gemeinsamen Kalender steht', () => {

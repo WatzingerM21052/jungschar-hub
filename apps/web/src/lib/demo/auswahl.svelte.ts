@@ -1,0 +1,28 @@
+/**
+ * Lesende Zugriffe auf Gruppen, Kinder und Personen im Demo-Zustand. Die
+ * Regeln selbst stehen rein in ../verwaltung/rechte.ts.
+ */
+import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
+import { darfKindSehen, sichtbareGruppen } from '../verwaltung/rechte';
+import { ichIds } from './verwaltung';
+import { demo } from './zustand.svelte';
+
+/** Die Person, als die man die Leitungsansicht gerade sieht. */
+export const ich = (): Person => demo.personen.find((p) => p.id === ichIds[demo.stufe])!;
+
+export const meineGruppen = (): Verwaltungsgruppe[] => sichtbareGruppen(ich(), demo.gruppen);
+
+export const gruppePerId = (id: string): Verwaltungsgruppe | undefined =>
+	demo.gruppen.find((g) => g.id === id);
+
+export const kindPerId = (id: string): Kind | undefined => demo.kinder.find((k) => k.id === id);
+
+/** Aktive Kinder einer Gruppe, in der Reihenfolge der Startdaten. */
+export const kinderDerGruppe = (gruppeId: string): Kind[] =>
+	demo.kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId));
+
+export const leitungNamen = (g: Verwaltungsgruppe): string[] =>
+	g.leitung.map((id) => demo.personen.find((p) => p.id === id)?.name ?? id);
+
+export const darfIchSehen = (kind: Kind, stichtag: string): boolean =>
+	darfKindSehen(ich(), kind, demo.gruppen, demo.einteilungen, stichtag);

@@ -8,7 +8,7 @@
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { anmeldungen } from '#lib/demo/anmeldungen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { zugriffProtokollieren } from '#lib/demo/zustand.svelte.ts';
+	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -34,7 +34,7 @@
 		return false;
 	});
 	function namenZeigen() {
-		zugriffProtokollieren(`kueche:${aktionId}`);
+		kuecheNamenAnsehen(aktionId);
 		namenSichtbar = true;
 	}
 
@@ -128,9 +128,7 @@
 			{#if !namenSichtbar && allergieZeilen.length > 0}
 				<button type="button" class="zweit" onclick={namenZeigen}>Namen für die Küche zeigen</button
 				>
-				<p class="leise klein">
-					Nur bei Bedarf, z. B. beim Ausgeben des Essens. Der Zugriff wird protokolliert.
-				</p>
+				<p class="leise klein">Nur bei Bedarf, z. B. beim Ausgeben des Essens.</p>
 			{/if}
 		</div>
 		<div class="hinweis">

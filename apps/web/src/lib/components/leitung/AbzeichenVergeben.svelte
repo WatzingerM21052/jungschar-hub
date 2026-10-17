@@ -2,18 +2,20 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { abzeichenKatalog, gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
+	import { kinderDerGruppe, meineGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 
 	// Nur die eigenen Gruppen.
-	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
-	let gruppeId = $state(meineGruppen[0].id);
+	const meineGruppen = $derived(sichtbar());
+	let gruppeId = $state(sichtbar()[0].id);
 	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+	const kinder = $derived(kinderDerGruppe(gruppeId));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
-	const namen = $derived(anzeigeNamen(gruppe.kinder));
+	const namen = $derived(anzeigeNamen(kinder));
 
 	let abzeichenId = $state(abzeichenKatalog[3].id);
 	const abzeichen = $derived(abzeichenKatalog.find((a) => a.id === abzeichenId)!);
@@ -25,7 +27,7 @@
 		void gruppeId;
 		return [] as string[];
 	});
-	const ohne = $derived(gruppe.kinder.filter((k) => !hatSchon(k.id)));
+	const ohne = $derived(kinder.filter((k) => !hatSchon(k.id)));
 
 	// Eingetragene Gruppenstunden dieser Gruppe, um die Anwesenden zu übernehmen.
 	const stunden = $derived(
@@ -97,7 +99,7 @@
 		<fieldset>
 			<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
 			<div class="kinder">
-				{#each gruppe.kinder as kind (kind.id)}
+				{#each kinder as kind (kind.id)}
 					{@const schon = hatSchon(kind.id)}
 					<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
 						<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
@@ -127,7 +129,7 @@
 >
 	„{abzeichen.titel.replace('­', '')}“ für {auswahl.length}
 	{auswahl.length === 1 ? 'Kind' : 'Kinder'}:
-	{gruppe.kinder
+	{kinder
 		.filter((k) => auswahl.includes(k.id))
 		.map((k) => namen.get(k.id))
 		.join(', ')}. Die Familien sehen es danach im Abenteuer-Pass.

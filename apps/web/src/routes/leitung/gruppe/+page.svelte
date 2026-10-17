@@ -6,8 +6,9 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
-	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { kinderDerGruppe, leitungNamen, meineGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { alterText } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 
 	/*
@@ -20,9 +21,12 @@
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'anwesenheit');
 
-	// Testversion: eine eigene Gruppe. Der Datenaufbau erlaubt mehrere (Spez. §2).
-	const gruppe = gruppen.find((g) => g.id === ichLeitung.gruppen[0])!;
-	const namen = anzeigeNamen(gruppe.kinder);
+	// GL sehen ihre Gruppe(n), Verantwortliche und Admin alle (Spez. §1).
+	const gruppenListe = $derived(meineGruppen());
+	let gruppeId = $state(meineGruppen()[0].id);
+	const gruppe = $derived(gruppenListe.find((g) => g.id === gruppeId) ?? gruppenListe[0]);
+	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	const namen = $derived(anzeigeNamen(kinder));
 	const anzahlAbzeichen = (kindId: string) => demo.abzeichen[kindId]?.length ?? 0;
 </script>
 
@@ -31,15 +35,25 @@
 <SeitenKopf
 	ueber="Leitungsraum"
 	titel="Gruppe {gruppe.name}"
-	untertitel="{gruppe.alter} · {gruppe.treffen} · Leitung {gruppe.leitung.join(' und ')}"
+	untertitel="{alterText(gruppe)} · Leitung {leitungNamen(gruppe).join(' und ')}"
 />
+
+{#if gruppenListe.length > 1}
+	<div class="werkzeug">
+		<Umschalter
+			bezeichnung="Gruppe"
+			optionen={gruppenListe.map((g) => ({ id: g.id, label: g.name }))}
+			bind:wert={gruppeId}
+		/>
+	</div>
+{/if}
 
 <div class="werkzeug">
 	<Umschalter
 		bezeichnung="Teil der Gruppe"
 		optionen={[
 			{ id: 'anwesenheit', label: 'Anwesenheit' },
-			{ id: 'kinder', label: `Kinder (${gruppe.kinder.length})` },
+			{ id: 'kinder', label: `Kinder (${kinder.length})` },
 			{ id: 'abzeichen', label: 'Abzeichen' }
 		]}
 		bind:wert={teil}
@@ -47,14 +61,13 @@
 </div>
 
 {#if teil === 'anwesenheit'}
-	<Anwesenheit {gruppe} />
+	{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
 {:else if teil === 'kinder'}
 	<InfoBox>
 		Notfallkarten und volle Namen siehst nur du als Leitung dieser Gruppe, im Detail des Kindes.
-		Jeder Blick auf eine Notfallkarte wird protokolliert.
 	</InfoBox>
 	<ul class="kinder">
-		{#each gruppe.kinder as kind (kind.id)}
+		{#each kinder as kind (kind.id)}
 			<li>
 				<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 					<span class="name">{namen.get(kind.id)}</span>

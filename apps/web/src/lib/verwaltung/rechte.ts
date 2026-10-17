@@ -1,0 +1,43 @@
+/**
+ * Wer sieht was (Spez. §1). Reine Funktionen: Der Stichtag kommt immer von
+ * außen, damit die Regeln ohne Uhrzeit testbar sind.
+ */
+import type { Einteilung, Kind, Person, Verwaltungsgruppe } from './modell';
+
+/** Gruppen, die eine Person leitet. */
+export function eigeneGruppenIds(person: Person, gruppen: Verwaltungsgruppe[]): string[] {
+	return gruppen.filter((g) => g.leitung.includes(person.id)).map((g) => g.id);
+}
+
+/** GL sehen ihre Gruppen, Verantwortliche und Admin alle. */
+export function sichtbareGruppen(
+	person: Person,
+	gruppen: Verwaltungsgruppe[]
+): Verwaltungsgruppe[] {
+	if (person.stufe !== 'gl') return gruppen;
+	return gruppen.filter((g) => g.leitung.includes(person.id));
+}
+
+/**
+ * GL: Kinder der eigenen Gruppen und Kinder, für die man am Stichtag
+ * eingeteilt ist; gesperrte Kinder nie. Verantwortliche und Admin: alle.
+ */
+export function darfKindSehen(
+	person: Person,
+	kind: Kind,
+	gruppen: Verwaltungsgruppe[],
+	einteilungen: Einteilung[],
+	stichtag: string
+): boolean {
+	if (person.stufe !== 'gl') return true;
+	if (kind.status === 'gesperrt') return false;
+	const eigene = eigeneGruppenIds(person, gruppen);
+	if (kind.gruppen.some((g) => eigene.includes(g))) return true;
+	return einteilungen.some(
+		(e) =>
+			e.personId === person.id &&
+			e.kinder.includes(kind.id) &&
+			e.von <= stichtag &&
+			stichtag <= e.bis
+	);
+}

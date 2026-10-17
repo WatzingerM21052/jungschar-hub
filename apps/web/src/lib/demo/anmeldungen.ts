@@ -5,7 +5,7 @@
  */
 import type { AllergenId } from '../allergene';
 import { aktionen } from './aktionen';
-import { gruppen as jungschargruppen } from './gruppen';
+import { startKinder, startVerwaltungsgruppen } from './verwaltung';
 import { minisDerGruppe } from './minis';
 
 export type Ernaehrung = 'alles' | 'vegetarisch' | 'vegan';
@@ -85,8 +85,11 @@ function liste(
 		const n = (i + versatz) % namen.length;
 		const vorname = namen[n];
 		// Bekannte Kinder: Gruppe und Allergien wie in den Gruppendaten (Notfallkarte).
-		const bekannt = jungschargruppen
-			.flatMap((g) => g.kinder.map((k) => ({ gruppe: g.name, kind: k })))
+		const bekannt = startKinder
+			.map((k) => ({
+				gruppe: startVerwaltungsgruppen.find((g) => g.id === k.gruppen[0])!.name,
+				kind: k
+			}))
 			.find((x) => x.kind.vorname === vorname);
 		return {
 			id: `${aktionId}-${i + 1}`,

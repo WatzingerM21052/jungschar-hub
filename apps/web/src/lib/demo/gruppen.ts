@@ -1,16 +1,13 @@
 /**
- * Fantasie-Gruppen mit erfundenen Kindern (Testversion). Alle Namen, Kontakte
+ * Rohdaten der Fantasie-Kinder und Abzeichen (Testversion). Alle Namen, Kontakte
  * und Gesundheitsangaben sind erfunden, Telefonnummern sind keine echten Nummern.
- *
- * Im Echtbetrieb (Phase 2) sehen Leiter*innen nur ihre eigenen Gruppen, und
- * Notfalldaten nur mit Zustimmung der Eltern. Jeder Zugriff wird protokolliert.
+ * Gruppen, Personen und Kinder für die App entstehen daraus in ./verwaltung.ts.
  */
 import type { AllergenId } from '../allergene';
 
-export type Kind = {
+type RohKind = {
 	id: string;
 	vorname: string;
-	/** Voller Nachname nur für die Leitung der eigenen Gruppe (Kind-Detail). Listen nutzen anzeigeNamen(). */
 	nachname: string;
 	notfall: {
 		kontakt: string;
@@ -20,27 +17,11 @@ export type Kind = {
 	};
 };
 
-export type JungscharGruppe = {
-	id: 'fuechse' | 'wichtel';
-	name: string;
-	alter: string;
-	treffen: string;
-	leitung: string[];
-	kinder: Kind[];
-};
-
-/** Die Leiterin, als die man die Testversion ansieht. */
-export const ichLeitung = { name: 'Katrin', gruppen: ['fuechse'] as JungscharGruppe['id'][] };
-
 const nr = (n: number) => `0000 000 00 ${String(n).padStart(2, '0')}`;
 
-export const gruppen: JungscharGruppe[] = [
+export const kinderRohdaten: { gruppe: 'fuechse' | 'wichtel'; kinder: RohKind[] }[] = [
 	{
-		id: 'fuechse',
-		name: 'Füchse',
-		alter: '8–10 Jahre',
-		treffen: 'Freitag, 16:00–17:30, Pfarrheim',
-		leitung: ['Katrin', 'Michael'],
+		gruppe: 'fuechse',
 		kinder: [
 			{
 				id: 'k-lena',
@@ -109,11 +90,7 @@ export const gruppen: JungscharGruppe[] = [
 		]
 	},
 	{
-		id: 'wichtel',
-		name: 'Wichtel',
-		alter: '6–7 Jahre',
-		treffen: 'Freitag, 17:30–18:30, Pfarrheim',
-		leitung: ['Sarah', 'Lukas'],
+		gruppe: 'wichtel',
 		kinder: [
 			{
 				id: 'k-ida',
@@ -148,9 +125,6 @@ export const gruppen: JungscharGruppe[] = [
 		]
 	}
 ];
-
-export const kindName = (id: string): string =>
-	gruppen.flatMap((g) => g.kinder).find((k) => k.id === id)?.vorname ?? id;
 
 /** Abzeichen für den Abenteuer-Pass. Es gibt sie für Erlebnisse, nicht für Leistung. */
 export type AbzeichenArt = {
