@@ -10,6 +10,14 @@ test('Ohne Anmeldung geht es zur Anmeldeseite, Hilfe bleibt offen', async ({ pag
 
 	await page.goto('/hilfe');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
+
+	// Ohne Anmeldung kein voller Rahmen mit (veralteter) Identität (K-2, Review Task 2).
+	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	await expect(page.getByText('Du siehst die App als')).toHaveCount(0);
+	const zurAnmeldung = page.getByRole('link', { name: 'Zur Anmeldung' });
+	await expect(zurAnmeldung).toBeVisible();
+	await zurAnmeldung.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
 });
 
 test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ page }) => {
@@ -41,6 +49,12 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 			.click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+
+	// Regression (K-1, Review Task 2): Browser-Zurück ist eine clientseitige
+	// Navigation; der Wächter muss auch dabei greifen, nicht nur bei page.goto.
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+
 	await page.goto('/leitung');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
 });

@@ -4,7 +4,10 @@ import { expect as basisExpect, test as basis, type Page } from '@playwright/tes
 /**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
  * angemeldet (wie vor Paket 1b). So setzt `page.goto` die Rolle wie bisher
- * auf Elternteil zurück. Tests der Anmeldeseite nutzen `@playwright/test` direkt.
+ * auf Elternteil zurück. Das gilt für jeden Dokument-Laden, auch `page.reload()` —
+ * Tests, die Persistenz über ein Neuladen oder einen abgemeldeten Zustand prüfen
+ * wollen, müssen daher `@playwright/test` direkt nutzen, nicht dieses `test`.
+ * Tests der Anmeldeseite nutzen `@playwright/test` direkt.
  */
 export const test = basis.extend({
 	page: async ({ page }, nutzen) => {

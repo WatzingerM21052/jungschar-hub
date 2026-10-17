@@ -14,8 +14,13 @@ const frei = ['/anmelden', '/hilfe'];
 // Testversion (Paket 1b): Ohne Anmeldung geht es zur Anmeldeseite.
 export const load: LayoutLoad = ({ url }) => {
 	if (!browser) return;
-	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
+	// `url.pathname` muss gelesen werden, BEVOR wir bei bestehender Anmeldung
+	// früh zurückkehren: SvelteKit merkt sich eine Abhängigkeit von `url` nur,
+	// wenn sie tatsächlich gelesen wurde, und führt `load` sonst bei rein
+	// clientseitiger Navigation (z. B. Browser-Zurück) nicht erneut aus. Ohne
+	// das würde der Wächter nach „Abmelden“ bei Browser-Zurück nicht greifen.
 	const pfad = url.pathname.replace(/\/$/, '') || '/';
+	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
 	if (frei.some((f) => pfad.endsWith(f))) return;
 	redirect(307, resolve('/anmelden'));
 };
