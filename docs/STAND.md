@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 17. Oktober 2026 · nach PR #61 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Paket 1 fertig, als Nächstes 1b (siehe §0)**
+**Stand:** 18. Oktober 2026 · nach PR #62 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1 und 1b fertig, als Nächstes 2 Stammblatt (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -20,8 +20,16 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Die Sichtbarkeitsregel steht in `lib/verwaltung/rechte.ts`.
   - Das Protokoll speichert Namen und Gruppen zum Zeitpunkt des Eintrags.
   - Der Kontowechsel kennt zusätzlich Jungschar-Verantwortliche*r (Theresa) und Admin (Johanna).
-- **Als Nächstes: Paket 1b Test-Anmeldung.** Statt des Kontowechsels gibt es eine Anmeldeseite mit Knöpfen je Rolle: Admin, Verantwortliche, GL, Elternteil, Mitglied ab 18, Jugendliche*r. Die Wahl übersteht ein Neuladen.
-- **Danach:** Paket 2 Stammblatt.
+- **Paket 1b (Test-Anmeldung) erledigt:**
+  - Die App startet auf `/anmelden` mit Knöpfen je Rolle: Elternteil, Jugendliche*r, Leiter*in Katrin (Füchse), Leiter*in Sarah (Wichtel), Jungschar-Verantwortliche*r, Admin. „Mitglied ab 18“ ist ausgegraut und kommt mit Paket 4.
+  - Die Anmeldung steht im `sessionStorage` (`lib/demo/anmeldung.ts`, `lib/demo/sitzung.svelte.ts`) und übersteht ein Neuladen.
+  - Ein Wächter in `routes/+layout.ts` und ein Schutz in `routes/+layout.svelte` leiten Abgemeldete zur Anmeldung. Ohne Anmeldung offen sind nur `/anmelden` und `/hilfe` (`lib/demo/freieSeiten.ts`). Hilfe zeigt Abgemeldeten einen schlanken Rahmen ohne Menü.
+  - „Abmelden“ steht unter dem Kontowechsel. Der Kontowechsel bleibt als Abkürzung.
+  - **E2E-Tests:** `test`/`expect` kommen aus `lib/e2e-hilfen.ts` (jede Seite startet als Elternteil). Tests der Anmeldung selbst nutzen `@playwright/test` direkt.
+- **Für Paket 4 vorgemerkt:**
+  - Eltern-, Jugend- und Mitglied-Konten brauchen eine eigene Kennung. Heute bleibt `demo.ichId` die zuletzt gewählte Leitungsperson.
+  - Wer angemeldet ist und `/anmelden` öffnet, sieht keinen Hinweis darauf.
+- **Als Nächstes:** Paket 2 Stammblatt.
 - **Für Paket 3 vorgemerkt:**
   - Mitglieder ohne feste Gruppe bekommen eine selbst angelegte Gruppe, z. B. „Ohne feste Gruppe“.
   - Der Spez.-Bereich „Ohne Gruppe“ heißt in der App „Nicht zugeordnet“.
