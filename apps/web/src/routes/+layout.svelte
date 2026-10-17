@@ -5,9 +5,10 @@
 	import '@fontsource/dm-serif-display/400.css';
 	import '#lib/design/tokens.css';
 	import { asset, resolve } from '$app/paths';
-	import { onNavigate } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
+	import { istFrei } from '#lib/demo/freieSeiten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -23,6 +24,20 @@
 			});
 		});
 	});
+
+	// Verteidigung unabhängig vom Timing (Review, Race Browser-Zurück beim
+	// Abmelden): Der Wächter in +layout.ts kann durch eine überholende
+	// clientseitige Navigation umgangen werden (RollenSchalter `raus()` meldet
+	// erst nach dem `goto` ab). Dieser Effekt greift zusätzlich hier: Sobald
+	// `sitzung.angemeldet` auf einer nicht-freien Route falsch wird, navigieren
+	// wir sofort weg. Das Markup unten rendert für diesen Fall ohnehin keine
+	// `children()`, damit nichts Geschütztes zwischen Abmelden und Ankunft auf
+	// /anmelden aufblitzt.
+	$effect(() => {
+		if (!sitzung.angemeldet && !istFrei(page.route.id)) {
+			goto(resolve('/anmelden'), { replaceState: true });
+		}
+	});
 </script>
 
 <svelte:head>
@@ -37,14 +52,20 @@
 	{@render children()}
 {:else if !sitzung.angemeldet}
 	<!--
-		Ohne Anmeldung erreichbar ist nur /hilfe (Wächter in +layout.ts). Ohne
-		Anmeldung macht der volle Rahmen (Rollen-Umschalter, Abmelden, Konto)
-		keinen Sinn und zeigt sonst eine veraltete Identität (K-2, Review Task 2).
+		Ohne Anmeldung erreichbar ist nur /hilfe (Wächter in +layout.ts, gleiche
+		Prüfung hier über istFrei). Ohne Anmeldung macht der volle Rahmen
+		(Rollen-Umschalter, Abmelden, Konto) keinen Sinn und zeigt sonst eine
+		veraltete Identität (K-2, Review Task 2). Für jede andere Route rendern
+		wir hier absichtlich nichts: der Effekt oben navigiert weg, aber bis das
+		passiert, darf kein geschützter Inhalt im abgemeldeten Rahmen aufblitzen
+		(Race Browser-Zurück beim Abmelden).
 	-->
-	<main id="inhalt" class="schlank" tabindex="-1">
-		{@render children()}
-		<a class="zur-anmeldung" href={resolve('/anmelden')}>Zur Anmeldung</a>
-	</main>
+	{#if istFrei(page.route.id)}
+		<main id="inhalt" class="schlank" tabindex="-1">
+			{@render children()}
+			<a class="zur-anmeldung" href={resolve('/anmelden')}>Zur Anmeldung</a>
+		</main>
+	{/if}
 {:else}
 	<AppRahmen>
 		{@render children()}

@@ -83,3 +83,43 @@ test('Als Elternteil anmelden führt zur Startseite der Familie', async ({ page 
 	await anmeldeKnopf(page, /Als Elternteil anmelden/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 });
+
+test('Browser-Zurück im selben Moment wie Abmelden zeigt den Leitungsraum nicht kurz an', async ({
+	page
+}) => {
+	// Regression: RollenSchalter `raus()` navigiert erst (await goto zu
+	// /anmelden), meldet danach ab. Browser-Zurück kann dieses `goto`
+	// überholen: Es landet wieder auf /leitung, während `sitzung.angemeldet`
+	// im Moment der Routenprüfung noch `true` ist (der Wächter in +layout.ts
+	// lässt das durch); erst danach wird abgemeldet. +layout.svelte darf dann
+	// nicht kurz den Leitungsraum im abgemeldeten Rahmen zeigen.
+	await page.goto('/');
+	await anmeldeKnopf(page, /Als Admin anmelden/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+
+	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
+	if (amHandy) {
+		await page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('link', { name: 'Mehr' })
+			.click();
+	}
+	const abmeldenKnopf = amHandy
+		? page.getByRole('main').getByRole('button', { name: 'Abmelden' })
+		: page
+				.getByRole('navigation', { name: 'Hauptnavigation' })
+				.locator('visible=true')
+				.getByRole('button', { name: 'Abmelden' });
+
+	// Klick und Browser-Zurück in einer `evaluate`-Ausführung (also im selben
+	// Tick, bevor das `await goto` in `raus()` fertig ist) – nur so entsteht
+	// das Zeitfenster des Bugs zuverlässig, nicht nur gelegentlich.
+	await abmeldenKnopf.evaluate((knopf) => {
+		(knopf as HTMLButtonElement).click();
+		history.back();
+	});
+
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(page.getByRole('heading', { level: 1, name: 'Leitungsraum' })).toBeHidden();
+});
