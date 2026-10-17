@@ -4,10 +4,10 @@ test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
 	// Eltern filtern nach Kind: Lena ist nur bei den Füchsen, also kein Gottesdienst.
-	await page.getByRole('radio', { name: /Lena/ }).check();
+	await page.getByLabel('Ansicht für').selectOption({ label: 'Lena · Füchse' });
 	await expect(page.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);
-	await page.getByRole('radio', { name: 'Alle Kinder' }).check();
+	await page.getByLabel('Ansicht für').selectOption({ label: 'Alle Kinder' });
 	await page.getByRole('radio', { name: 'Monat' }).check();
 	await page.getByRole('gridcell', { name: /Sonntag, 18\. Oktober/ }).click();
 	await expect(page.getByRole('heading', { name: 'Sonntag, 18. Oktober' })).toBeVisible();
@@ -37,7 +37,10 @@ test('Minis: Tausch anfragen sofort, mit Rückgängig', async ({ page }) => {
 
 test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 	await page.goto('/aktionen/lager-2027');
+	// Ein Knopf, das Kind wählt man im Auswahlfeld.
+	await expect(page.getByRole('button', { name: /anmelden/ })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Lena anmelden' })).toBeVisible();
+	await page.getByLabel('Wen anmelden?').selectOption({ label: 'Jonas' });
 	await expect(page.getByRole('button', { name: 'Jonas anmelden' })).toBeVisible();
 });
 

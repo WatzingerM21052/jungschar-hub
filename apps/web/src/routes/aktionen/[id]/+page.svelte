@@ -16,9 +16,16 @@
 	const aktion = $derived(data.aktion);
 	const status = $derived(anmeldeStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	let anmeldeHinweis = $state(false);
-	// Wer angemeldet werden kann: Eltern je Kind, Jugendliche sich selbst (Spez. §2).
-	const wer = $derived(
-		demo.rolle === 'jugend' ? ['Mich'] : eigeneKinder(demo.rolle).map((k) => k.vorname)
+	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
+	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
+	const kinder = $derived(eigeneKinder(demo.rolle));
+	const uid = $props.id();
+	let kindId = $state(demo.kind ?? familieErstesKind());
+	function familieErstesKind() {
+		return eigeneKinder(demo.rolle)[0]?.id ?? '';
+	}
+	const name = $derived(
+		demo.rolle === 'jugend' ? 'Mich' : (kinder.find((k) => k.id === kindId)?.vorname ?? '')
 	);
 </script>
 
@@ -74,15 +81,21 @@
 			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
 		{:else}
 			<div class="knoepfe">
-				{#each wer as name (name)}
-					<Knopf
-						variante={wer.length === 1 ? 'haupt' : 'neben'}
-						onclick={() => (anmeldeHinweis = true)}
-						disabled={status === 'geschlossen'}
-					>
-						{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
-					</Knopf>
-				{/each}
+				{#if demo.rolle === 'eltern' && kinder.length > 1}
+					<label class="wen" for="wen-{uid}">Wen anmelden?</label>
+					<select id="wen-{uid}" bind:value={kindId}>
+						{#each kinder as kind (kind.id)}
+							<option value={kind.id}>{kind.vorname}</option>
+						{/each}
+					</select>
+				{/if}
+				<Knopf
+					variante="haupt"
+					onclick={() => (anmeldeHinweis = true)}
+					disabled={status === 'geschlossen'}
+				>
+					{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
+				</Knopf>
 			</div>
 		{/if}
 		{#if anmeldeHinweis}
@@ -196,6 +209,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+	}
+	.wen {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	select {
+		font: inherit;
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		background: var(--flaeche);
+		color: var(--text);
 	}
 	.liste {
 		display: inline-flex;

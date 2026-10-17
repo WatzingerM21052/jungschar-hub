@@ -5,8 +5,7 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 	page
 }) => {
 	await page.goto('/kalender');
-	const jonas = page.getByRole('radio', { name: /Jonas · Füchse \+ Minis/ });
-	await jonas.check();
+	await page.getByLabel('Ansicht für').selectOption({ label: 'Jonas · Füchse + Minis' });
 	const liste = page.getByRole('main');
 	await expect(liste.getByText('Pfarrgottesdienst').first()).toBeVisible();
 	await expect(liste.getByText('Gruppenstunde Füchse').first()).toBeVisible();
@@ -21,14 +20,14 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 		.getByRole('link', { name: /Start|Übersicht/ })
 		.first()
 		.click();
-	await expect(page.getByRole('radio', { name: /Jonas/ })).toBeChecked();
+	await expect(page.getByLabel('Ansicht für')).toHaveValue('k-jonas');
 });
 
 test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page }) => {
 	await page.goto('/');
 	await kontoWechseln(page, /Jugendliche\*r/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo, Sophie');
-	await expect(page.getByRole('radiogroup', { name: 'Kinder der Familie' })).toHaveCount(0);
+	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
 	await page
 		.getByRole('navigation', { name: 'Hauptnavigation' })

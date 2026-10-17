@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import KindMarke from '#lib/components/KindMarke.svelte';
-	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
+	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
 	import { aktionen, anmeldeStatus, statusText } from '#lib/demo/aktionen.ts';
@@ -90,7 +90,7 @@
 	</a>
 {:else}
 	{#if demo.rolle === 'eltern' && familie.kinder.length > 1}
-		<div class="kinder"><KinderLeiste /></div>
+		<div class="kinder"><KindAuswahl /></div>
 	{/if}
 
 	<section class="naechstes" aria-labelledby="naechstes-titel">
