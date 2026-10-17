@@ -58,11 +58,12 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 	// pushState) – die Leiste bliebe bei der alten (geschützten) URL, auch wenn
 	// der Wächter korrekt greift und die geschützte Seite nicht mehr zeigt.
 	await page.goBack();
-	// Direkt nach goBack() kann kurz die zwischengespeicherte alte /anmelden-
-	// Momentaufnahme aufblitzen, bevor SvelteKit den Wächter wirklich ausführt
-	// (dasselbe Zeitfenster, das die reine Überschriften-Prüfung hier blind für
-	// den Regressionsfall machen würde). Kurze Wartezeit, damit wir den
-	// tatsächlich geladenen – nicht den kurz aufblitzenden – Zustand prüfen.
+	// page.goBack() kehrt zurück, bevor SvelteKit die zurückgesprungene Route
+	// fertig geladen hat; direkt danach kann noch kurz die alte /anmelden-Seite
+	// sichtbar sein, auch wenn der Wächter (Bug) gar nicht greift und die Seite
+	// gleich darauf zur geschützten Ansicht wechselt. Kurze Wartezeit, damit wir
+	// den tatsächlich geladenen – nicht den kurz noch sichtbaren alten – Zustand
+	// prüfen (sonst wäre dieser Test für den Regressionsfall blind).
 	await page.waitForTimeout(300);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
 	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
