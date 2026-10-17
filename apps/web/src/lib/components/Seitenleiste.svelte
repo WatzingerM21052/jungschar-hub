@@ -5,7 +5,7 @@
 	import Icon from './Icon.svelte';
 	import RollenSchalter from './RollenSchalter.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
-	import { konten } from '#lib/demo/konten.ts';
+	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { eintragAktiv, fussNavigation, ohneBasis, seitenNavigation } from '#lib/navigation.ts';
 
@@ -14,7 +14,7 @@
 </script>
 
 <nav class="seitenleiste" aria-label="Hauptnavigation">
-	<a class="marke" href={resolve(konten[demo.rolle].start)}>
+	<a class="marke" href={resolve(konten[ansichtVon(demo.rolle, demo.stufe)].start)}>
 		<span class="logo"><img src={zeichen} alt="" width="34" height="35" /></span>
 		<span class="marke-text">
 			<span class="name">Jungschar-Hub</span>

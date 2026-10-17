@@ -19,14 +19,14 @@
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
 	const meineGruppen = $derived(sichtbar());
 	let gruppeId = $state(sichtbar()[0].id);
-	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
 
 	let eingabe = $state<InfoEingabe>({ betreff: '', nachricht: '' });
 	let gesendet = $state(false);
 	const fehler: Fehler<InfoEingabe> = $derived(gesendet ? pruefeInfo(eingabe) : {});
 	let fragen = $state(false);
 
-	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppeId));
+	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppe.id));
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
 		day: 'numeric',
@@ -51,7 +51,7 @@
 	let zurueckOffen = $state(false);
 
 	function senden() {
-		infoSenden(eingabe, gruppeId as GruppenInfo['gruppe'], ich().name);
+		infoSenden(eingabe, gruppe.id as GruppenInfo['gruppe'], ich().name);
 		melden(`Info an alle Eltern der Gruppe ${gruppe.name} geschickt.`);
 		eingabe = { betreff: '', nachricht: '' };
 		gesendet = false;

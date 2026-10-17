@@ -12,8 +12,8 @@
 	// Nur die eigenen Gruppen.
 	const meineGruppen = $derived(sichtbar());
 	let gruppeId = $state(sichtbar()[0].id);
-	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
-	const kinder = $derived(kinderDerGruppe(gruppeId));
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
+	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
 
@@ -24,7 +24,7 @@
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
 		void abzeichenId;
-		void gruppeId;
+		void gruppe.id;
 		return [] as string[];
 	});
 	const ohne = $derived(kinder.filter((k) => !hatSchon(k.id)));
@@ -32,7 +32,7 @@
 	// Eingetragene Gruppenstunden dieser Gruppe, um die Anwesenden zu übernehmen.
 	const stunden = $derived(
 		demo.termine
-			.filter((t) => t.gruppe === gruppeId && t.id in demo.anwesenheit)
+			.filter((t) => t.gruppe === gruppe.id && t.id in demo.anwesenheit)
 			.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	function ausStunde(terminId: string) {

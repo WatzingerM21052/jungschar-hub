@@ -13,7 +13,7 @@
 		meineMinis,
 		termineFuer
 	} from '#lib/demo/familie.ts';
-	import { konten } from '#lib/demo/konten.ts';
+	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demoStichtag, gruppenMarke } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
@@ -79,7 +79,7 @@
 		<span class="datum">{formatDatumLang(new Date())}</span>
 		<TestdatenHinweis />
 	</div>
-	<h1>Hallo, {konten[demo.rolle].name}</h1>
+	<h1>Hallo, {konten[ansichtVon(demo.rolle, demo.stufe)].name}</h1>
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
 

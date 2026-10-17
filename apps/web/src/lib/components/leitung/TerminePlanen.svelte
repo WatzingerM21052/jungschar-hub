@@ -47,7 +47,8 @@
 	let fragen = $state(false);
 	let zuletzt = $state<string | null>(null);
 
-	const gruppeName = $derived(meineGruppen.find((g) => g.id === gruppeId)!.name);
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
+	const gruppeName = $derived(gruppe.name);
 
 	async function absenden(e: SubmitEvent) {
 		e.preventDefault();
@@ -62,7 +63,7 @@
 	}
 
 	function speichern() {
-		terminAnlegen(eingabe, gruppeId as Gruppe);
+		terminAnlegen(eingabe, gruppe.id as Gruppe);
 		melden(`„${eingabe.titel.trim()}“ steht jetzt im Kalender.`);
 		zuletzt = eingabe.titel.trim();
 		eingabe = leer();
