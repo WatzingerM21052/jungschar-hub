@@ -32,7 +32,7 @@ Jedes Paket bekommt einen eigenen Plan, geschrieben **nach** dem Merge des vorhe
 | Plan | Inhalt (Spez.-Abschnitt) | Hängt ab von |
 |---|---|---|
 | **1 · Fundament** (dieser Plan) | Datenmodell Kinder/Gruppen/Personen im Zustand, Stufen GL/Verantwortliche/Admin, Sichtbarkeitsregel, Protokoll-Grundlage (§1, Teile von §6) | – |
-| 1b · Test-Anmeldung | Wunsch des Projektinitiators (17.10.): eine Anmeldeseite wie im Echtbetrieb, aber nur mit Knöpfen „Als Admin anmelden“, „Als Jungschar-Verantwortliche*r“, „Als GL“, „Als Elternteil“, „Als Erwachsene*r (18+)“, „Als Jugendliche*r“ usw., um alle Rollen und Funktionen durchzutesten. Die Wahl übersteht ein Neuladen (sessionStorage, mit try/catch). Abmelden führt zurück zur Anmeldeseite. Der Rollen-Schalter wird dadurch ersetzt oder bleibt nur als Abkürzung. | 1 |
+| 1b · Test-Anmeldung | Wunsch des Projektinitiators (17.10.): eine Anmeldeseite wie im Echtbetrieb, aber nur mit Knöpfen „Als Admin anmelden“, „Als Jungschar-Verantwortliche*r“, „Als GL“, „Als Elternteil“, „Als Mitglied ab 18“ (ehemaliges Kind mit eigenem Konto; Erwachsene ohne Kind oder Mitgliedschaft bekommen kein Konto), „Als Jugendliche*r“ usw., um alle Rollen und Funktionen durchzutesten. Die Wahl übersteht ein Neuladen (sessionStorage, mit try/catch). Abmelden führt zurück zur Anmeldeseite. Der Rollen-Schalter wird dadurch ersetzt oder bleibt nur als Abkürzung. | 1 |
 | 2 · Stammblatt | Kind-Datensatz erweitern (Stammdaten, Erlaubnisse, Abholung, Notfallkarte mit 2 Kontakten, Hinweis), Variante A + Raster + Ausweis, PC Variante F, Vorschläge der GL (§3) | 1 |
 | 3 · Gruppe verwalten | Kind anlegen, Einladungs-Link, Gruppen-Code (14 Tage), „Anmeldung wartet“, Wechsel vorschlagen/annehmen, aus Gruppe nehmen, „Ohne Gruppe“, Jahreswechsel, zur Laufzeit angelegte Gruppen auch im Kalender (`Gruppe`-Typ in `termine.ts` öffnen) (§2, §4.1) | 1, 2 |
 | 4 · Mein Kind (Eltern/Jugendliche) | `familie.ts` auf die gemeinsamen Kind-Datensätze umstellen (eine Quelle für Eltern und GL), ausfüllen, Einwilligung, Widerruf, zweites Elternteil, 14+-Sichtbarkeit, 18 ohne Konto (§4.2–4.5) | 2, 3 |
@@ -857,6 +857,12 @@ export const load: PageLoad = ({ params }) => ({ kindId: params.kind });
 `src/routes/leitung/aktionen/+page.svelte`:
 - `import { zugriffProtokollieren } from '#lib/demo/zustand.svelte.ts';` → `import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';`
 - `zugriffProtokollieren(\`kueche:${aktionId}\`);` → `kuecheNamenAnsehen(aktionId);`
+- Im Hinweistext (bisher Zeile 132) „Der Zugriff wird protokolliert.“ löschen.
+
+Der Projektinitiator will den Hinweis „wird protokolliert“ **nirgends** in der Oberfläche (17.10.). Protokolliert wird weiter, das steht einmal in der Datenschutzinfo. Zum Schluss prüfen:
+
+Run: `grep -rn "protokolliert" src --include=*.svelte`
+Expected: Treffer nur noch in Code-Kommentaren, nicht in sichtbarem Text. Ein E2E-Test, der den Text sucht, wird angepasst.
 
 - [ ] **Step 9: Typen und Lint prüfen**
 

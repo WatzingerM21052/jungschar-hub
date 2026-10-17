@@ -41,9 +41,26 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 | L6 | **Anmeldelisten und Küchenübersicht** | Die Leitung sieht die Anmeldeliste der Aktion (Vorname, Gruppe). Die Küche sieht Ernährung und Allergene zuerst nur als Zahlen. Namen erst auf Klick, der Zugriff wird protokolliert. Kopie pro Veranstaltung laut Konzept V5: 14 Tage nach Ende löschen. | Datenminimierung ausreichend? Darf die Küche (evtl. Nicht-Leiter*innen) die Namen sehen? |
 | L7 | **Namen in Listen** | Listen zeigen Vornamen. Bei gleichem Vornamen in derselben Liste kommt der Nachnamen-Initial dazu („Anna B.“). Haben zwei auch dasselbe Initial, wird durchnummeriert („Anna B. (1)“), statt mehr vom Nachnamen zu zeigen. Den vollen Nachnamen sieht nur die Leitung der eigenen Gruppe im Kind-Detail. (umgesetzt) | Ausreichend datensparsam? |
 | L9 | **Kind-Detail** | Nur für Kinder der eigenen Gruppe: voller Name, Abzeichen (entfernbar mit Rückfrage), Anwesenheitsquote und Notfallkarte (aufklappen, protokolliert). Kinder anderer Gruppen haben keine Detailseite. (umgesetzt) | Ist die Anwesenheitsquote je Kind nötig oder zu viel? |
-| L10 | **Kinder und Jugendliche verwalten** (geplant, Wunsch des Projektinitiators) | Liste aller Kinder und Jugendlichen mit Infos, die für die eigene und andere Leiter*innen relevant sind (z. B. Hinweise für Gruppenstunde oder Lager), dazu Gruppen anlegen und verwalten. Noch nicht gebaut. | Wer darf welche Infos sehen (nur eigene Gruppe oder alle Leiter*innen)? Freitext oder feste Felder? Speicherfrist? Protokollierung? Zustimmung der Eltern? Gesundheitsdaten nur über die Notfallkarte? |
+| L10 | **Kinder und Jugendliche verwalten** (entworfen 17.10.2026, im Bau) | Gruppen und Stammblatt je Kind, Spezifikation `docs/superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md`. Die einzelnen Fragen stehen unten im Abschnitt „Gruppen und Kinder verwalten“ (V1–V10). | siehe V1–V10 |
 | L8 | **Konten** | Elternkonto mit mehreren Kindern (je Kind Farbe und Initial), Kinder in mehreren Gruppen, eigenes Konto ab 14 (Konzept Kap. 4), Leitungskonten nur für eigene Gruppen. Jugendliche sehen nur eigene Termine und Dienste. (umgesetzt) | Altersgrenze 14 und Übergabe bestätigen (E11, #13) |
 | L5 | Rollen | In der Testversion ein Umschalter, im Echtbetrieb Rollen aus dem Login (Passkeys) | Rollen- und Rechtekonzept prüfen (Konzept Kap. 11) |
+
+## Gruppen und Kinder verwalten
+
+Entschieden mit dem Projektinitiator am 17. Oktober 2026 (Spezifikation siehe L10).
+
+| # | Thema | Was die App macht | Frage an den Referenten |
+|---|---|---|---|
+| V1 | **Admin sieht Gesundheitsdaten** | Der Admin sieht alles, auch Notfallkarten. Jeder Blick wird protokolliert. Abweichung von Konzept v2, Kap. 4.2 („pfarr_admin ohne Lesezugriff auf Gesundheitsdaten“). | Zulässig, oder braucht es eine Trennung wie im Konzept? |
+| V2 | **Wer sieht welches Kind** | Gruppenleitung: eigene Gruppe, andere Kinder nur während einer Einteilung (Lager, Aktion). Jungschar-Verantwortliche und Admin: alle. | Berechtigungskonzept ausreichend? |
+| V3 | Einwilligung ab 14 in Gesundheitsdaten | Jugendliche ab 14 pflegen ihre Notfallkarte selbst, wenn sie die Eltern auf „nur Zustimmungen“ stellen. | Reicht ab 14 die eigene Einwilligung (§ 4 Abs. 4 DSG)? |
+| V4 | Fotos 14–17 | Zustimmung der oder des Jugendlichen **und** eines Elternteils (wie KJS Linz). | Beide nötig, oder reicht die eigene (Handbuch der Diözese, S. 20)? |
+| V5 | **Widerruf während einer Aktion** | Ein Widerruf zu Gesundheitsdaten wird erst nach dem Ende bereits angemeldeter Aktionen wirksam, damit das Kind am Lager sicher versorgt ist. | Zulässig (Art. 9 Abs. 2 lit. c DSGVO, lebenswichtige Interessen)? |
+| V6 | Widerruf von Fotos | Wirkt für die Zukunft. Alte Fotos werden nicht durchsucht, nur konkret benannte entfernt. Keine Gesichtserkennung. | Ausreichend? |
+| V7 | **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar, auch bei Löschanträgen der Familie. Jede Löschung bestätigt Admin oder Verantwortliche. | 30 Tage vertretbar? |
+| V8 | **Protokoll** | Wer, was, wann, bei wem (voller Name des Kindes, nie der Inhalt). 1 Jahr live, danach Archiv-Datei für den Admin, nach 3 weiteren Jahren gelöscht. Auch der Admin wird protokolliert. | Fristen und Namensnennung ok? |
+| V9 | Papier-Einwilligungen | Unterschriebene Erklärungen als PDF oder Foto, sichtbar nur für Admin und Verantwortliche, gelöscht mit dem Kind. | Aufbewahrung und Zugriff ok? |
+| V10 | Keine erziehungsberechtigte Person erreichbar | Bis zur Klärung gilt bei Fotos „nein“; der Admin kann Vormund oder Pflegeeltern verbinden. | Wie ist dieser Sonderfall zu handhaben? |
 
 ## Kommunikation
 
