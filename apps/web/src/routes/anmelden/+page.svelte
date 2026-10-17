@@ -18,6 +18,19 @@
 	}
 </script>
 
+{#snippet wahl(ansicht: Ansicht)}
+	{@const konto = konten[ansicht]}
+	<button type="button" class="wahl" onclick={() => los(ansicht)}>
+		<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">
+			{konto.initialen}
+		</span>
+		<span class="text">
+			<strong>Als {konto.titel} anmelden</strong>
+			<span>{konto.name}{konto.zusatz ? ` · ${konto.zusatz}` : ''}</span>
+		</span>
+	</button>
+{/snippet}
+
 <svelte:head><title>Anmelden · Jungschar-Hub</title></svelte:head>
 
 <main class="seite" id="inhalt">
@@ -34,16 +47,7 @@
 		<section aria-labelledby="familien-titel">
 			<h2 id="familien-titel">Familien</h2>
 			{#each familien as ansicht (ansicht)}
-				{@const konto = konten[ansicht]}
-				<button type="button" class="wahl" onclick={() => los(ansicht)}>
-					<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">
-						{konto.initialen}
-					</span>
-					<span class="text">
-						<strong>Als {konto.titel} anmelden</strong>
-						<span>{konto.name}{konto.zusatz ? ` · ${konto.zusatz}` : ''}</span>
-					</span>
-				</button>
+				{@render wahl(ansicht)}
 			{/each}
 
 			<button type="button" class="wahl" disabled>
@@ -58,16 +62,7 @@
 		<section aria-labelledby="leitung-titel">
 			<h2 id="leitung-titel">Leitung</h2>
 			{#each leitung as ansicht (ansicht)}
-				{@const konto = konten[ansicht]}
-				<button type="button" class="wahl" onclick={() => los(ansicht)}>
-					<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">
-						{konto.initialen}
-					</span>
-					<span class="text">
-						<strong>Als {konto.titel} anmelden</strong>
-						<span>{konto.name}{konto.zusatz ? ` · ${konto.zusatz}` : ''}</span>
-					</span>
-				</button>
+				{@render wahl(ansicht)}
 			{/each}
 		</section>
 

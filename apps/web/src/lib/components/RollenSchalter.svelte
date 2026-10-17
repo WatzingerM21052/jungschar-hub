@@ -23,9 +23,11 @@
 		goto(resolve(konto.start));
 	}
 
-	function raus() {
+	async function raus() {
+		// Erst navigieren, dann abmelden: sonst rendert +layout.svelte kurz die
+		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
+		await goto(resolve('/anmelden'));
 		abmelden();
-		goto(resolve('/anmelden'));
 	}
 </script>
 

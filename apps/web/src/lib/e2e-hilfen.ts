@@ -1,5 +1,6 @@
 /** Gemeinsame Schritte für die Playwright-Tests (nur Tests, nie von der App importiert). */
 import { expect as basisExpect, test as basis, type Page } from '@playwright/test';
+import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 
 /**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
@@ -11,9 +12,10 @@ import { expect as basisExpect, test as basis, type Page } from '@playwright/tes
  */
 export const test = basis.extend({
 	page: async ({ page }, nutzen) => {
-		await page.addInitScript(() => {
-			sessionStorage.setItem('jungschar-hub:anmeldung', JSON.stringify('eltern'));
-		});
+		await page.addInitScript(
+			([k]) => sessionStorage.setItem(k, JSON.stringify('eltern')),
+			[ANMELDUNG_SCHLUESSEL]
+		);
 		await nutzen(page);
 	}
 });

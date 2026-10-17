@@ -9,7 +9,7 @@ export const prerender = true;
 export const ssr = false;
 
 /** Ohne Anmeldung erreichbar. Hilfe & Kinderschutz muss immer offen sein. */
-const frei = ['/anmelden', '/hilfe'];
+const frei = [resolve('/anmelden'), resolve('/hilfe')].map((f) => f.replace(/\/$/, '') || '/');
 
 // Testversion (Paket 1b): Ohne Anmeldung geht es zur Anmeldeseite.
 export const load: LayoutLoad = ({ url }) => {
@@ -21,6 +21,8 @@ export const load: LayoutLoad = ({ url }) => {
 	// das würde der Wächter nach „Abmelden“ bei Browser-Zurück nicht greifen.
 	const pfad = url.pathname.replace(/\/$/, '') || '/';
 	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
-	if (frei.some((f) => pfad.endsWith(f))) return;
+	// Exakter Vergleich (nicht endsWith): sonst käme z. B. ein künftiges
+	// /leitung/hilfe ungeschützt durch (F2, Review).
+	if (frei.includes(pfad)) return;
 	redirect(307, resolve('/anmelden'));
 };

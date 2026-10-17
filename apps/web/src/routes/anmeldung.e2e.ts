@@ -52,8 +52,20 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 
 	// Regression (K-1, Review Task 2): Browser-Zurück ist eine clientseitige
 	// Navigation; der Wächter muss auch dabei greifen, nicht nur bei page.goto.
+	// Keine Prüfung auf page.toHaveURL hier (F3, Review): SvelteKit aktualisiert
+	// die Adresszeile bei einem redirect() aus load während einer Popstate-
+	// Navigation nicht (siehe client.js, `popped` überspringt replaceState/
+	// pushState) – die Leiste bliebe bei der alten (geschützten) URL, auch wenn
+	// der Wächter korrekt greift und die geschützte Seite nicht mehr zeigt.
 	await page.goBack();
+	// Direkt nach goBack() kann kurz die zwischengespeicherte alte /anmelden-
+	// Momentaufnahme aufblitzen, bevor SvelteKit den Wächter wirklich ausführt
+	// (dasselbe Zeitfenster, das die reine Überschriften-Prüfung hier blind für
+	// den Regressionsfall machen würde). Kurze Wartezeit, damit wir den
+	// tatsächlich geladenen – nicht den kurz aufblitzenden – Zustand prüfen.
+	await page.waitForTimeout(300);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
 
 	await page.goto('/leitung');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
