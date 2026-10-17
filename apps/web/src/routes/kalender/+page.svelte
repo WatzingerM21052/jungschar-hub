@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import KinderLeiste from '#lib/components/KinderLeiste.svelte';
+	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
@@ -85,7 +85,7 @@
 		bind:wert={ansicht}
 	/>
 	{#if demo.rolle === 'eltern'}
-		<KinderLeiste />
+		<KindAuswahl />
 	{:else if demo.rolle === 'leitung'}
 		<FilterChips
 			bezeichnung="Termine von"
