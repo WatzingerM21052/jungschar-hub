@@ -5,7 +5,7 @@
 export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
-export type Ansicht = Rolle | 'verantwortlich' | 'admin';
+export type Ansicht = Rolle | 'leitungWichtel' | 'verantwortlich' | 'admin';
 
 export type Konto = {
 	rolle: Rolle;
@@ -51,6 +51,16 @@ export const konten: Record<Ansicht, Konto> = {
 		farbe: 'var(--farbe-ocker)',
 		start: '/leitung'
 	},
+	leitungWichtel: {
+		rolle: 'leitung',
+		person: 'p-sarah',
+		titel: 'Leiter*in',
+		name: 'Sarah',
+		zusatz: 'Leitung Wichtel',
+		initialen: 'S',
+		farbe: 'var(--farbe-ocker)',
+		start: '/leitung'
+	},
 	verantwortlich: {
 		rolle: 'leitung',
 		person: 'p-theresa',
@@ -79,8 +89,15 @@ export const konten: Record<Ansicht, Konto> = {
  */
 export const rollen: Rolle[] = ['eltern', 'jugend', 'leitung'];
 
-/** Reihenfolge im Schalter „Du siehst die App als“. */
-export const ansichten: Ansicht[] = ['eltern', 'jugend', 'leitung', 'verantwortlich', 'admin'];
+/** Reihenfolge im Schalter „Du siehst die App als”. */
+export const ansichten: Ansicht[] = [
+	'eltern',
+	'jugend',
+	'leitung',
+	'leitungWichtel',
+	'verantwortlich',
+	'admin'
+];
 
 /** Welche Ansicht gerade gewählt ist: die Leitungsansicht dieser Person, sonst „leitung“. */
 export function ansichtVon(rolle: Rolle, ichId: string): Ansicht {
