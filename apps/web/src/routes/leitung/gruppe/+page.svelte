@@ -6,7 +6,7 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
-	import { kinderDerGruppe, leitungNamen, meineGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import { kinderDerGruppe, leitungNamen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -22,8 +22,8 @@
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'anwesenheit');
 
 	// GL sehen ihre Gruppe(n), Verantwortliche und Admin alle (Spez. §1).
-	const gruppenListe = $derived(meineGruppen());
-	let gruppeId = $state(meineGruppen()[0].id);
+	const gruppenListe = $derived(sichtbareGruppen());
+	let gruppeId = $state(sichtbareGruppen()[0].id);
 	const gruppe = $derived(gruppenListe.find((g) => g.id === gruppeId) ?? gruppenListe[0]);
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	const namen = $derived(anzeigeNamen(kinder));
@@ -63,9 +63,7 @@
 {#if teil === 'anwesenheit'}
 	{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
 {:else if teil === 'kinder'}
-	<InfoBox>
-		Notfallkarten und volle Namen siehst nur du als Leitung dieser Gruppe, im Detail des Kindes.
-	</InfoBox>
+	<InfoBox>Notfallkarten und volle Namen stehen im Detail des Kindes.</InfoBox>
 	<ul class="kinder">
 		{#each kinder as kind (kind.id)}
 			<li>
@@ -82,7 +80,7 @@
 		{/each}
 	</ul>
 {:else}
-	<AbzeichenVergeben />
+	{#key gruppe.id}<AbzeichenVergeben {gruppe} />{/key}
 {/if}
 
 <style>

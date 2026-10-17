@@ -3,7 +3,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/* Wer gerade angemeldet ist (Spez. §1.4). Im Echtbetrieb aus der Anmeldung. */
-	const konto = $derived(konten[ansichtVon(demo.rolle, demo.stufe)]);
+	const konto = $derived(konten[ansichtVon(demo.rolle, demo.ichId)]);
 </script>
 
 <p class="angemeldet">

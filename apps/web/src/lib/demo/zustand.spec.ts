@@ -105,10 +105,23 @@ describe('Demo-Zustand: Leitung', () => {
 		});
 	});
 
-	it('protokolliert als die Person der aktuellen Stufe', () => {
-		demo.stufe = 'admin';
+	it('protokolliert als die aktuell angemeldete Person', () => {
+		demo.ichId = 'p-johanna';
 		notfallkarteOeffnen('k-ida');
 		expect(demo.protokoll[0].wer).toBe('p-johanna');
+	});
+
+	it('merkt sich Name und Gruppen des Kindes als Schnappschuss (Spez. §6)', () => {
+		notfallkarteOeffnen('k-anna-k');
+		expect(demo.protokoll[0]).toMatchObject({
+			werName: 'Katrin',
+			kindName: 'Anna Kraml',
+			gruppeIds: ['fuechse']
+		});
+		// Verschiebt man das Kind danach, bleibt der Eintrag unverändert.
+		const kind = demo.kinder.find((k) => k.id === 'k-anna-k')!;
+		kind.gruppen = ['wichtel'];
+		expect(demo.protokoll[0].gruppeIds).toEqual(['fuechse']);
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
@@ -120,12 +133,12 @@ describe('Demo-Zustand: Leitung', () => {
 		]);
 	});
 
-	it('setzt Stufe, Kinder und Protokoll beim Zurücksetzen zurück', () => {
-		demo.stufe = 'admin';
+	it('setzt ichId, Kinder und Protokoll beim Zurücksetzen zurück', () => {
+		demo.ichId = 'p-johanna';
 		demo.kinder[0].status = 'gesperrt';
 		notfallkarteOeffnen('k-ben');
 		demoZuruecksetzen();
-		expect(demo.stufe).toBe('gl');
+		expect(demo.ichId).toBe('p-katrin');
 		expect(demo.kinder[0].status).toBe('aktiv');
 		expect(demo.protokoll).toEqual([]);
 	});

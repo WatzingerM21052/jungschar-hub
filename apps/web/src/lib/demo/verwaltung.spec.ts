@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ichIds, startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
+import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
 
 describe('Startdaten der Verwaltung', () => {
 	it('hat für jede Stufe eine Person, Johanna ist Ursprungs-Admin', () => {
 		const person = (id: string) => startPersonen.find((p) => p.id === id)!;
-		expect(person(ichIds.gl)).toMatchObject({ name: 'Katrin', stufe: 'gl' });
-		expect(person(ichIds.verantwortlich)).toMatchObject({
+		expect(person('p-katrin')).toMatchObject({ name: 'Katrin', stufe: 'gl' });
+		expect(person('p-theresa')).toMatchObject({
 			name: 'Theresa',
 			stufe: 'verantwortlich'
 		});
-		expect(person(ichIds.admin)).toMatchObject({ name: 'Johanna', stufe: 'admin', ursprung: true });
+		expect(person('p-johanna')).toMatchObject({ name: 'Johanna', stufe: 'admin', ursprung: true });
 	});
 
 	it('übernimmt Füchse und Wichtel mit Leitung', () => {

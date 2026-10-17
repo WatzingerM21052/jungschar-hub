@@ -3,14 +3,25 @@
  * Regeln selbst stehen rein in ../verwaltung/rechte.ts.
  */
 import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
-import { darfKindSehen, sichtbareGruppen } from '../verwaltung/rechte';
-import { ichIds } from './verwaltung';
+import {
+	darfKindSehen,
+	eigeneGruppenIds,
+	sichtbareGruppen as regelSichtbareGruppen
+} from '../verwaltung/rechte';
 import { demo } from './zustand.svelte';
 
 /** Die Person, als die man die Leitungsansicht gerade sieht. */
-export const ich = (): Person => demo.personen.find((p) => p.id === ichIds[demo.stufe])!;
+export const ich = (): Person => demo.personen.find((p) => p.id === demo.ichId)!;
 
-export const meineGruppen = (): Verwaltungsgruppe[] => sichtbareGruppen(ich(), demo.gruppen);
+/** Gruppen, die man als Leitung sehen darf (GL: eigene; Verantwortliche/Admin: alle). */
+export const sichtbareGruppen = (): Verwaltungsgruppe[] =>
+	regelSichtbareGruppen(ich(), demo.gruppen);
+
+/** Gruppen, die man selbst leitet (unabhängig davon, wer sonst noch alles sieht). */
+export const eigeneGruppen = (): Verwaltungsgruppe[] => {
+	const ids = eigeneGruppenIds(ich(), demo.gruppen);
+	return demo.gruppen.filter((g) => ids.includes(g.id));
+};
 
 export const gruppePerId = (id: string): Verwaltungsgruppe | undefined =>
 	demo.gruppen.find((g) => g.id === id);

@@ -11,7 +11,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { kinderDerGruppe, meineGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import { eigeneGruppen, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import {
@@ -29,12 +29,24 @@
 	const frei = $derived(freieDienste(demo.dienstplan, heute));
 	const wartend = $derived(wartendeTausche(demo.tausch));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
-	const gruppenListe = $derived(meineGruppen());
+	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);
 	const anzahlKinder = $derived(
 		gruppenListe.reduce((summe, g) => summe + kinderDerGruppe(g.id).length, 0)
 	);
-	const offen = $derived(
+	// Die Anwesenheits-Erinnerung unter „Bitte erledigen“ gilt nur den eigenen Gruppen,
+	// nicht allen sichtbaren (Verantwortliche/Admin sollen nicht an fremde
+	// Gruppenstunden erinnert werden). Die Bereichskarte „Gruppe“ zeigt dagegen den
+	// Stand aller sichtbaren Gruppen.
+	const offenEigene = $derived(
+		anwesenheitOffen(
+			demo.termine,
+			demo.anwesenheit,
+			eigeneGruppen().map((g) => g.id),
+			heute
+		).length
+	);
+	const offenSichtbar = $derived(
 		anwesenheitOffen(
 			demo.termine,
 			demo.anwesenheit,
@@ -47,7 +59,7 @@
 			wartend: wartend.length,
 			frei: frei.length,
 			fundGemeldet: demo.fundGemeldet.length,
-			anwesenheitOffen: offen
+			anwesenheitOffen: offenEigene
 		})
 	);
 
@@ -72,7 +84,7 @@
 			icon: 'gruppen',
 			ton: 'var(--farbe-petrol-500)',
 			stand:
-				offen > 0
+				offenSichtbar > 0
 					? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
 					: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
 			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]

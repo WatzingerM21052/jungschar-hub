@@ -345,6 +345,12 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 	await bereichsKarte(page, /^Gruppen/).click();
 	await page.getByRole('radio', { name: 'Wichtel' }).check();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
+
+	// Abzeichen folgt der oberen Gruppen-Auswahl statt einem eigenen Schalter (F1).
+	await page.getByRole('radio', { name: 'Abzeichen', exact: true }).check();
+	await expect(page.getByRole('checkbox', { name: 'Ida' })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Lena' })).toHaveCount(0);
+
 	await page.getByRole('radio', { name: /Kinder \(5\)/ }).check();
 	await page.getByRole('link', { name: /Ida/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ida Gruber');

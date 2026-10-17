@@ -2,7 +2,7 @@
  * Startdaten „Gruppen und Kinder verwalten“ (Testversion, alles erfunden).
  * Im Echtbetrieb kommen Personen, Gruppen und Kinder aus dem Backend (#38).
  */
-import type { Kind, Person, Stufe, Verwaltungsgruppe } from '../verwaltung/modell';
+import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
 import { kinderRohdaten } from './gruppen';
 
 export const startPersonen: Person[] = [
@@ -36,10 +36,3 @@ export const startVerwaltungsgruppen: Verwaltungsgruppe[] = [
 export const startKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 	kinder.map((k) => ({ ...k, gruppen: [gruppe], status: 'aktiv' as const }))
 );
-
-/** Als wer man die Testversion je Stufe ansieht. */
-export const ichIds: Record<Stufe, string> = {
-	gl: 'p-katrin',
-	verantwortlich: 'p-theresa',
-	admin: 'p-johanna'
-};

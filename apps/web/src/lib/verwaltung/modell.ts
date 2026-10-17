@@ -48,19 +48,31 @@ export type Einteilung = {
 	kinder: string[];
 	von: string;
 	bis: string;
+	/** Für einen gemeinsamen Termin eingeteilt (Spez. §1); Oberfläche kommt später. */
+	aktionId?: string;
 };
 
 export type ProtokollAktion =
 	'notfallkarte-geoeffnet' | 'abzeichen-vergeben' | 'abzeichen-entfernt' | 'kueche-namen-angesehen';
 
-/** Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6). */
+/**
+ * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).
+ * Name, Kind und Gruppen sind ein Schnappschuss zum Zeitpunkt des Eintrags und
+ * ändern sich nicht mehr, auch wenn sich Person oder Kind später ändern.
+ */
 export type ProtokollEintrag = {
 	id: string;
 	zeit: number;
 	/** Person-ID */
 	wer: string;
+	/** Name der Person zu diesem Zeitpunkt. */
+	werName: string;
 	aktion: ProtokollAktion;
 	kindId?: string;
+	/** „Vorname Nachname“ des Kindes zu diesem Zeitpunkt (wenn kindId angegeben). */
+	kindName?: string;
+	/** Gruppen des Kindes zu diesem Zeitpunkt (wenn kindId angegeben). */
+	gruppeIds?: string[];
 	aktionId?: string;
 	abzeichenId?: string;
 };

@@ -11,14 +11,13 @@ import {
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
-import { ichIds, startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
+import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
 import type {
 	Einteilung,
 	Kind,
 	Person,
 	ProtokollAktion,
 	ProtokollEintrag,
-	Stufe,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
 import { startInfos, type GruppenInfo } from './infos';
@@ -49,8 +48,8 @@ function startzustand() {
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
-		/** Stufe der Leitungsansicht (Testversion: über den Rollen-Schalter). */
-		stufe: 'gl' as Stufe,
+		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
+		ichId: 'p-katrin' as string,
 		personen: structuredClone(startPersonen) as Person[],
 		gruppen: structuredClone(startVerwaltungsgruppen) as Verwaltungsgruppe[],
 		kinder: structuredClone(startKinder) as Kind[],
@@ -136,17 +135,28 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number
 
 let protokollNummer = 0;
 
-/** Einen Eintrag ins Protokoll schreiben, als die Person der aktuellen Stufe. */
+/**
+ * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person.
+ * Name, Kind und Gruppen werden als Schnappschuss übernommen (Spez. §6): Sie
+ * ändern sich später nicht mehr mit, auch wenn Person oder Kind sich ändern.
+ * Schaut dafür direkt in demo.personen/demo.kinder (kein Import von
+ * auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
+ */
 export function protokollieren(
 	aktion: ProtokollAktion,
 	ziel: { kindId?: string; aktionId?: string; abzeichenId?: string } = {}
 ): void {
+	const wer = demo.ichId;
+	const werName = demo.personen.find((p) => p.id === wer)?.name ?? wer;
+	const kind = ziel.kindId ? demo.kinder.find((k) => k.id === ziel.kindId) : undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
 		zeit: Date.now(),
-		wer: ichIds[demo.stufe],
+		wer,
+		werName,
 		aktion,
-		...ziel
+		...ziel,
+		...(kind ? { kindName: `${kind.vorname} ${kind.nachname}`, gruppeIds: [...kind.gruppen] } : {})
 	});
 }
 

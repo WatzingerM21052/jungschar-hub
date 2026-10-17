@@ -14,12 +14,12 @@
 	const uid = $props.id();
 	const name = `rolle-${uid}`;
 
-	const aktuell = $derived(ansichtVon(demo.rolle, demo.stufe));
+	const aktuell = $derived(ansichtVon(demo.rolle, demo.ichId));
 
 	function wechseln(ansicht: Ansicht) {
 		const konto = konten[ansicht];
 		demo.rolle = konto.rolle;
-		if (konto.stufe) demo.stufe = konto.stufe;
+		if (konto.person) demo.ichId = konto.person;
 		goto(resolve(konto.start));
 	}
 </script>

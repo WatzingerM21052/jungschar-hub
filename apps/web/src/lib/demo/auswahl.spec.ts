@@ -1,28 +1,34 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	darfIchSehen,
+	eigeneGruppen,
 	gruppePerId,
 	ich,
 	kindPerId,
 	kinderDerGruppe,
 	leitungNamen,
-	meineGruppen
+	sichtbareGruppen
 } from './auswahl.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
 describe('Selektoren der Verwaltung', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('ich richtet sich nach der Stufe', () => {
+	it('ich richtet sich nach der angemeldeten Person', () => {
 		expect(ich().name).toBe('Katrin');
-		demo.stufe = 'admin';
+		demo.ichId = 'p-johanna';
 		expect(ich().name).toBe('Johanna');
 	});
 
-	it('GL sieht ihre Gruppe, Verantwortliche alle', () => {
-		expect(meineGruppen().map((g) => g.id)).toEqual(['fuechse']);
-		demo.stufe = 'verantwortlich';
-		expect(meineGruppen().map((g) => g.id)).toEqual(['fuechse', 'wichtel']);
+	it('sichtbareGruppen: GL sieht ihre Gruppe, Verantwortliche/Admin alle; eigeneGruppen: nur die eigenen', () => {
+		// GL Katrin: sichtbar und eigene sind dieselbe Gruppe.
+		expect(sichtbareGruppen().map((g) => g.id)).toEqual(['fuechse']);
+		expect(eigeneGruppen().map((g) => g.id)).toEqual(['fuechse']);
+
+		// Admin Johanna: sieht alle Gruppen, leitet aber keine.
+		demo.ichId = 'p-johanna';
+		expect(sichtbareGruppen().map((g) => g.id)).toEqual(['fuechse', 'wichtel']);
+		expect(eigeneGruppen()).toEqual([]);
 	});
 
 	it('liefert die aktiven Kinder einer Gruppe', () => {
@@ -38,7 +44,7 @@ describe('Selektoren der Verwaltung', () => {
 	it('GL sieht fremde Kinder nicht, Admin schon', () => {
 		const ida = kindPerId('k-ida')!;
 		expect(darfIchSehen(ida, '2026-10-17')).toBe(false);
-		demo.stufe = 'admin';
+		demo.ichId = 'p-johanna';
 		expect(darfIchSehen(ida, '2026-10-17')).toBe(true);
 	});
 });

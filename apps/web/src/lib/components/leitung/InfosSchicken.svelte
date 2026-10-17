@@ -9,7 +9,7 @@
 		ich,
 		kinderDerGruppe,
 		leitungNamen,
-		meineGruppen as sichtbar
+		sichtbareGruppen as sichtbar
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { demo, infoSenden, infoZurueckziehen } from '#lib/demo/zustand.svelte.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';

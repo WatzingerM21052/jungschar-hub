@@ -79,7 +79,7 @@
 		<span class="datum">{formatDatumLang(new Date())}</span>
 		<TestdatenHinweis />
 	</div>
-	<h1>Hallo, {konten[ansichtVon(demo.rolle, demo.stufe)].name}</h1>
+	<h1>Hallo, {konten[ansichtVon(demo.rolle, demo.ichId)].name}</h1>
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
 

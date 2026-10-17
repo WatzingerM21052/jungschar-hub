@@ -2,8 +2,6 @@
  * Konten der Testversion (Spez. §1.4, §2). Im Echtbetrieb ergibt sich das
  * Konto aus der Anmeldung. Alle Namen sind erfunden.
  */
-import type { Stufe } from '../verwaltung/modell';
-
 export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
@@ -11,8 +9,8 @@ export type Ansicht = Rolle | 'verantwortlich' | 'admin';
 
 export type Konto = {
 	rolle: Rolle;
-	/** Nur Leitungsansichten. */
-	stufe?: Stufe;
+	/** Nur Leitungsansichten: die Person, als die man dann sieht. */
+	person?: string;
 	/** Kontoart, wie sie im Schalter steht. */
 	titel: string;
 	/** Wer angemeldet ist. */
@@ -45,7 +43,7 @@ export const konten: Record<Ansicht, Konto> = {
 	},
 	leitung: {
 		rolle: 'leitung',
-		stufe: 'gl',
+		person: 'p-katrin',
 		titel: 'Leiter*in',
 		name: 'Katrin',
 		zusatz: 'Leitung Füchse',
@@ -55,7 +53,7 @@ export const konten: Record<Ansicht, Konto> = {
 	},
 	verantwortlich: {
 		rolle: 'leitung',
-		stufe: 'verantwortlich',
+		person: 'p-theresa',
 		titel: 'Jungschar-Verantwortliche*r',
 		name: 'Theresa',
 		zusatz: 'alle Gruppen',
@@ -65,7 +63,7 @@ export const konten: Record<Ansicht, Konto> = {
 	},
 	admin: {
 		rolle: 'leitung',
-		stufe: 'admin',
+		person: 'p-johanna',
 		titel: 'Admin',
 		name: 'Johanna',
 		zusatz: 'alle Gruppen',
@@ -84,8 +82,9 @@ export const rollen: Rolle[] = ['eltern', 'jugend', 'leitung'];
 /** Reihenfolge im Schalter „Du siehst die App als“. */
 export const ansichten: Ansicht[] = ['eltern', 'jugend', 'leitung', 'verantwortlich', 'admin'];
 
-/** Welche Ansicht gerade gewählt ist. */
-export function ansichtVon(rolle: Rolle, stufe: Stufe): Ansicht {
+/** Welche Ansicht gerade gewählt ist: die Leitungsansicht dieser Person, sonst „leitung“. */
+export function ansichtVon(rolle: Rolle, ichId: string): Ansicht {
 	if (rolle !== 'leitung') return rolle;
-	return stufe === 'gl' ? 'leitung' : stufe;
+	const gefunden = ansichten.find((a) => konten[a].person === ichId);
+	return gefunden ?? 'leitung';
 }

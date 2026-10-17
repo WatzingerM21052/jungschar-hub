@@ -6,25 +6,33 @@ describe('Ansichten der Testversion', () => {
 		expect(ansichten).toEqual(['eltern', 'jugend', 'leitung', 'verantwortlich', 'admin']);
 	});
 
-	it('Leitungsansichten nutzen die Leitungsnavigation und haben eine Stufe', () => {
-		expect(konten.leitung).toMatchObject({ rolle: 'leitung', stufe: 'gl', start: '/leitung' });
+	it('Leitungsansichten nutzen die Leitungsnavigation und haben eine Person', () => {
+		expect(konten.leitung).toMatchObject({
+			rolle: 'leitung',
+			person: 'p-katrin',
+			start: '/leitung'
+		});
 		expect(konten.verantwortlich).toMatchObject({
 			rolle: 'leitung',
-			stufe: 'verantwortlich',
+			person: 'p-theresa',
 			titel: 'Jungschar-Verantwortliche*r',
 			name: 'Theresa'
 		});
 		expect(konten.admin).toMatchObject({
 			rolle: 'leitung',
-			stufe: 'admin',
+			person: 'p-johanna',
 			titel: 'Admin',
 			name: 'Johanna'
 		});
 	});
 
-	it('findet die Ansicht zu Rolle und Stufe', () => {
-		expect(ansichtVon('eltern', 'admin')).toBe('eltern');
-		expect(ansichtVon('leitung', 'gl')).toBe('leitung');
-		expect(ansichtVon('leitung', 'admin')).toBe('admin');
+	it('findet die Ansicht zu Rolle und Person', () => {
+		expect(ansichtVon('eltern', 'p-johanna')).toBe('eltern');
+		expect(ansichtVon('leitung', 'p-katrin')).toBe('leitung');
+		expect(ansichtVon('leitung', 'p-johanna')).toBe('admin');
+	});
+
+	it('eine GL ohne eigene Ansicht fällt auf die Leitungsansicht zurück', () => {
+		expect(ansichtVon('leitung', 'p-sarah')).toBe('leitung');
 	});
 });

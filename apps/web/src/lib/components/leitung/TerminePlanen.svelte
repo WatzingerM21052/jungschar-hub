@@ -8,7 +8,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
-	import { meineGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
+	import { sichtbareGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type Gruppe, type KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		absageZuruecknehmen,

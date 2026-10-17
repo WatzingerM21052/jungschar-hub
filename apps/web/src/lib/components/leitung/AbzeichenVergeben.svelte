@@ -1,18 +1,16 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
-	import { kinderDerGruppe, meineGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
+	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 
-	// Nur die eigenen Gruppen.
-	const meineGruppen = $derived(sichtbar());
-	let gruppeId = $state(sichtbar()[0].id);
-	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
+	// Die Gruppe kommt von außen (Spez.: ein Gruppen-Umschalter pro Seite, nicht mehrere).
+	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
@@ -71,15 +69,6 @@
 
 <section aria-labelledby="schritt-2">
 	<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
-	{#if meineGruppen.length > 1}
-		<div class="werkzeug">
-			<Umschalter
-				bezeichnung="Gruppe"
-				optionen={meineGruppen.map((g) => ({ id: g.id, label: `Gruppe ${g.name}` }))}
-				bind:wert={gruppeId}
-			/>
-		</div>
-	{/if}
 	<div class="karte">
 		<p class="gruppe-titel">Gruppe {gruppe.name}</p>
 		<div class="schnell">
@@ -225,9 +214,6 @@
 	.wofuer span {
 		font-size: 14px;
 		color: var(--text-leise);
-	}
-	.werkzeug {
-		padding-bottom: 14px;
 	}
 	.karte {
 		background: var(--flaeche);
