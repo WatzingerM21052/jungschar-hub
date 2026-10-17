@@ -1,5 +1,20 @@
 /** Gemeinsame Schritte für die Playwright-Tests (nur Tests, nie von der App importiert). */
-import { expect, type Page } from '@playwright/test';
+import { expect as basisExpect, test as basis, type Page } from '@playwright/test';
+
+/**
+ * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
+ * angemeldet (wie vor Paket 1b). So setzt `page.goto` die Rolle wie bisher
+ * auf Elternteil zurück. Tests der Anmeldeseite nutzen `@playwright/test` direkt.
+ */
+export const test = basis.extend({
+	page: async ({ page }, nutzen) => {
+		await page.addInitScript(() => {
+			sessionStorage.setItem('jungschar-hub:anmeldung', JSON.stringify('eltern'));
+		});
+		await nutzen(page);
+	}
+});
+export const expect = basisExpect;
 
 export const amHandy = (page: Page) => (page.viewportSize()?.width ?? 0) < 960;
 export const hauptnavigation = (page: Page) =>
@@ -21,7 +36,7 @@ export async function kontoWechseln(page: Page, konto: RegExp) {
 /** Als Leiter*in anmelden: Der Wechsel führt in den Leitungsraum. */
 export async function alsLeitung(page: Page) {
 	await page.goto('/');
-	await kontoWechseln(page, /Leiter\*in/);
+	await kontoWechseln(page, /Katrin/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 }
 

@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+
+const anmeldeKnopf = (page: import('@playwright/test').Page, name: RegExp) =>
+	page.getByRole('button', { name });
+
+test('Ohne Anmeldung geht es zur Anmeldeseite, Hilfe bleibt offen', async ({ page }) => {
+	await page.goto('/kalender');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/)).toBeDisabled();
+
+	await page.goto('/hilfe');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
+});
+
+test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ page }) => {
+	await page.goto('/');
+	await anmeldeKnopf(page, /Als Admin anmelden/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await expect(page.getByText('2 Gruppen')).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await expect(page.getByText('2 Gruppen')).toBeVisible();
+
+	// Abmelden sitzt am Handy unter „Mehr“, am PC in der Seitenleiste.
+	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
+	if (amHandy) {
+		await page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('link', { name: 'Mehr' })
+			.click();
+		await page.getByRole('main').getByRole('button', { name: 'Abmelden' }).click();
+	} else {
+		// „visible=true" muss an einen Locator angehängt werden (sonst liefert es 0 Treffer);
+		// dieselbe Technik wie `hauptnavigation` in e2e-hilfen.ts.
+		await page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('button', { name: 'Abmelden' })
+			.click();
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await page.goto('/leitung');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+});
+
+test('Als Sarah anmelden zeigt die Gruppe Wichtel', async ({ page }) => {
+	await page.goto('/anmelden');
+	await anmeldeKnopf(page, /Sarah/).click();
+	await expect(page.getByText('Gruppe Wichtel · 6–7 Jahre')).toBeVisible();
+});
+
+test('Als Elternteil anmelden führt zur Startseite der Familie', async ({ page }) => {
+	await page.goto('/anmelden');
+	await anmeldeKnopf(page, /Als Elternteil anmelden/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+});

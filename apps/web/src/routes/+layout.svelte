@@ -6,6 +6,7 @@
 	import '#lib/design/tokens.css';
 	import { asset } from '$app/paths';
 	import { onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -31,6 +32,10 @@
 	<title>Jungschar-Hub</title>
 </svelte:head>
 
-<AppRahmen>
+{#if page.route.id === '/anmelden'}
 	{@render children()}
-</AppRahmen>
+{:else}
+	<AppRahmen>
+		{@render children()}
+	</AppRahmen>
+{/if}

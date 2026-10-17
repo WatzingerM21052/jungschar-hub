@@ -57,7 +57,7 @@ export const konten: Record<Ansicht, Konto> = {
 		titel: 'Leiter*in',
 		name: 'Sarah',
 		zusatz: 'Leitung Wichtel',
-		initialen: 'S',
+		initialen: 'SA',
 		farbe: 'var(--farbe-ocker)',
 		start: '/leitung'
 	},
@@ -89,7 +89,7 @@ export const konten: Record<Ansicht, Konto> = {
  */
 export const rollen: Rolle[] = ['eltern', 'jugend', 'leitung'];
 
-/** Reihenfolge im Schalter „Du siehst die App als”. */
+/** Reihenfolge im Schalter „Du siehst die App als“. */
 export const ansichten: Ansicht[] = [
 	'eltern',
 	'jugend',
