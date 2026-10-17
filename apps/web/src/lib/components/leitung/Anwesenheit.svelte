@@ -2,7 +2,8 @@
 	import { untrack } from 'svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import type { JungscharGruppe } from '#lib/demo/gruppen.ts';
+	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { alleAnwesend, anwesenheitUmschalten, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
@@ -14,10 +15,11 @@
 	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Haken speichert sofort, ein
 	 * zweiter Tipp nimmt ihn zurück. Kein Speichern-Knopf, keine Rückfrage.
 	 */
-	let { gruppe }: { gruppe: JungscharGruppe } = $props();
+	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
+	const kinder = $derived(kinderDerGruppe(gruppe.id));
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const namen = $derived(anzeigeNamen(gruppe.kinder));
+	const namen = $derived(anzeigeNamen(kinder));
 
 	// Gruppenstunden bis heute, die jüngste zuerst.
 	const stunden = $derived(
@@ -37,10 +39,10 @@
 		if (!termin) return;
 		const umkehr = alleAnwesend(
 			terminId,
-			gruppe.kinder.map((k) => k.id)
+			kinder.map((k) => k.id)
 		);
 		if (umkehr)
-			melden(`Alle ${gruppe.kinder.length} Kinder für ${formatTag(termin.start)} eingetragen.`, {
+			melden(`Alle ${kinder.length} Kinder für ${formatTag(termin.start)} eingetragen.`, {
 				rueckgaengig: umkehr
 			});
 	}
@@ -66,10 +68,10 @@
 		<fieldset>
 			<legend>
 				Wer war da?
-				<span class="zaehler">{anwesend.length} von {gruppe.kinder.length}</span>
+				<span class="zaehler">{anwesend.length} von {kinder.length}</span>
 			</legend>
 			<div class="kinder">
-				{#each gruppe.kinder as kind (kind.id)}
+				{#each kinder as kind (kind.id)}
 					<label class="kind" class:da={anwesend.includes(kind.id)}>
 						<input
 							type="checkbox"

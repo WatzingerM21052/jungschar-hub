@@ -5,23 +5,28 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
-	import { gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import {
+		ich,
+		kinderDerGruppe,
+		leitungNamen,
+		sichtbareGruppen as sichtbar
+	} from '#lib/demo/auswahl.svelte.ts';
 	import { demo, infoSenden, infoZurueckziehen } from '#lib/demo/zustand.svelte.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';
 	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
-	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
-	let gruppeId = $state(meineGruppen[0].id);
-	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+	const meineGruppen = $derived(sichtbar());
+	let gruppeId = $state(sichtbar()[0].id);
+	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
 
 	let eingabe = $state<InfoEingabe>({ betreff: '', nachricht: '' });
 	let gesendet = $state(false);
 	const fehler: Fehler<InfoEingabe> = $derived(gesendet ? pruefeInfo(eingabe) : {});
 	let fragen = $state(false);
 
-	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppeId));
+	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppe.id));
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
 		day: 'numeric',
@@ -46,7 +51,7 @@
 	let zurueckOffen = $state(false);
 
 	function senden() {
-		infoSenden(eingabe, gruppeId, ichLeitung.name);
+		infoSenden(eingabe, gruppe.id as GruppenInfo['gruppe'], ich().name);
 		melden(`Info an alle Eltern der Gruppe ${gruppe.name} geschickt.`);
 		eingabe = { betreff: '', nachricht: '' };
 		gesendet = false;
@@ -72,7 +77,9 @@
 				{/snippet}
 			</Feld>
 			<p class="empfaenger">
-				{gruppe.kinder.length} Familien · sichtbar für die Leitung {gruppe.leitung.join(' und ')}
+				{kinderDerGruppe(gruppe.id).length} Familien · sichtbar für die Leitung {leitungNamen(
+					gruppe
+				).join(' und ')}
 			</p>
 			<Feld id="i-betreff" label="Betreff" pflicht fehler={fehler.betreff}>
 				{#snippet children(a)}
@@ -143,7 +150,7 @@
 	bestaetigenText="Jetzt schicken"
 	onbestaetigen={senden}
 >
-	„{eingabe.betreff.trim()}“ geht an alle {gruppe.kinder.length} Familien der Gruppe {gruppe.name}.
+	„{eingabe.betreff.trim()}“ geht an alle {kinderDerGruppe(gruppe.id).length} Familien der Gruppe {gruppe.name}.
 	Verschickt ist verschickt: Bitte noch einmal kurz durchlesen.
 </Bestaetigung>
 

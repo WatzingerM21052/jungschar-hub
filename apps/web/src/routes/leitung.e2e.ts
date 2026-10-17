@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
+	alsAnsicht,
 	alsLeitung,
 	hauptnavigation,
 	ueberMehr,
@@ -213,7 +214,7 @@ test('Termine planen: Prüfung, Abbrechen, Speichern, erscheint im Kalender', as
 	await page.getByLabel('Titel').fill('Kekse backen');
 	await page.getByLabel('Datum').fill('2026-12-04');
 	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort').fill('Pfarrheim');
+	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
 	await expect(page.getByText('Bitte prüfe die markierten Felder.')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Termin speichern' }).click();
@@ -243,7 +244,7 @@ test('Termine planen: nur selbst angelegte Termine lassen sich löschen, mit Rü
 	await page.getByLabel('Titel').fill('Kekse backen');
 	await page.getByLabel('Datum').fill('2026-12-04');
 	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort').fill('Pfarrheim');
+	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
 	await page.getByRole('button', { name: 'Termin speichern' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
 	const kommende = page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' });
@@ -334,4 +335,33 @@ test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage
 	await expect(page.getByRole('heading', { name: 'Anmeldeliste (23)' })).toBeVisible();
 	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Als PDF exportieren' })).toBeDisabled();
+});
+
+const bereichsKarte = (page: Page, name: RegExp) =>
+	page.getByRole('region', { name: 'Deine Bereiche' }).getByRole('link', { name }).first();
+
+test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => {
+	await alsAnsicht(page, /^Admin/);
+	await bereichsKarte(page, /^Gruppen/).click();
+	await page.getByRole('radio', { name: 'Wichtel' }).check();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
+
+	// Abzeichen folgt der oberen Gruppen-Auswahl statt einem eigenen Schalter (F1).
+	await page.getByRole('radio', { name: 'Abzeichen', exact: true }).check();
+	await expect(page.getByRole('checkbox', { name: 'Ida' })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Lena' })).toHaveCount(0);
+
+	await page.getByRole('radio', { name: /Kinder \(5\)/ }).check();
+	await page.getByRole('link', { name: /Ida/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ida Gruber');
+});
+
+test('Jungschar-Verantwortliche sehen alle Gruppen, Leiter*in nur die eigene', async ({ page }) => {
+	await alsAnsicht(page, /Jungschar-Verantwortliche/);
+	await bereichsKarte(page, /^Gruppen/).click();
+	await expect(page.getByRole('radiogroup', { name: 'Gruppe', exact: true })).toBeVisible();
+
+	await alsLeitung(page);
+	await bereichsKarte(page, /^Gruppe Füchse/).click();
+	await expect(page.getByRole('radiogroup', { name: 'Gruppe', exact: true })).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 17. Oktober 2026 · nach PR #57 · `main` = live · **Als Nächstes: Gruppen und Kinder verwalten (siehe §0)**
+**Stand:** 17. Oktober 2026 · nach PR #61 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Paket 1 fertig, als Nächstes 1b (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -12,14 +12,20 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
 - **Plan mit allen Paketen:** [docs/superpowers/plans/2026-10-16-ux-ueberarbeitung.md](superpowers/plans/2026-10-16-ux-ueberarbeitung.md)
 
-**Nächste Aufgabe: Gruppen und Kinder verwalten** (Wunsch des Projektinitiators vom 16. Oktober 2026, steht im Plan unter „Nach der UX-Überarbeitung“):
-- **Gruppen** anlegen, bearbeiten und auflösen (Name, Alter, Treffzeit, Ort, Leitung), auch mehrere Gruppen pro Leiter*in.
-- **Liste der Kinder und Jugendlichen** mit Infos, die für die eigene und andere Leiter*innen relevant sind.
-- ⚠️ **Vorher gemeinsam klären** (Datenschutz-Prüfliste L10):
-  - Wer sieht was?
-  - Freitext oder feste Felder?
-  - Speicherfrist, Protokollierung, Zustimmung der Eltern?
-- **Ablauf:** zuerst mit `superpowers:brainstorming` gemeinsam entwerfen, dann Spezifikation, dann Plan.
+**Aktuelle Aufgabe: Gruppen und Kinder verwalten** (gemeinsam entworfen am 17. Oktober 2026):
+- **Spezifikation:** [docs/superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md). Dort stehen alle Entscheidungen: Rollen GL, Jungschar-Verantwortliche, Admin und Ursprungs-Admin, Stammblatt, Löschen mit Papierkorb, Protokoll, Regeln ab 14.
+- **Fahrplan mit allen Paketen:** [docs/superpowers/plans/2026-10-17-gruppen-kinder-paket-1-fundament.md](superpowers/plans/2026-10-17-gruppen-kinder-paket-1-fundament.md). Jedes Paket bekommt seinen Detailplan erst nach dem Merge des vorherigen.
+- **Paket 1 (Fundament) erledigt:**
+  - Kinder, Gruppen und Personen sind eine Quelle im Zustand (`demo.kinder`, `demo.gruppen`, `demo.personen`, `demo.ichId`).
+  - Die Sichtbarkeitsregel steht in `lib/verwaltung/rechte.ts`.
+  - Das Protokoll speichert Namen und Gruppen zum Zeitpunkt des Eintrags.
+  - Der Kontowechsel kennt zusätzlich Jungschar-Verantwortliche*r (Theresa) und Admin (Johanna).
+- **Als Nächstes: Paket 1b Test-Anmeldung.** Statt des Kontowechsels gibt es eine Anmeldeseite mit Knöpfen je Rolle: Admin, Verantwortliche, GL, Elternteil, Mitglied ab 18, Jugendliche*r. Die Wahl übersteht ein Neuladen.
+- **Danach:** Paket 2 Stammblatt.
+- **Für Paket 3 vorgemerkt:**
+  - Mitglieder ohne feste Gruppe bekommen eine selbst angelegte Gruppe, z. B. „Ohne feste Gruppe“.
+  - Der Spez.-Bereich „Ohne Gruppe“ heißt in der App „Nicht zugeordnet“.
+- „wird protokolliert“ steht nirgends in der Oberfläche (Wunsch des Projektinitiators).
 
 **Danach:**
 1. Gemeinsame Design- und Struktur-Runde über alle Seiten, wenn das meiste an Funktionalität steht. Bekannt ist z. B. der doppelte Hinweis „Leitungsraum“ über dem Rücklink.

@@ -25,6 +25,13 @@ export async function alsLeitung(page: Page) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 }
 
+/** In eine Leitungsstufe wechseln (Testversion): Verantwortliche oder Admin. */
+export async function alsAnsicht(page: Page, konto: RegExp) {
+	await page.goto('/');
+	await kontoWechseln(page, konto);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+}
+
 /** Zurück zum Elternkonto: Der Wechsel führt zur Startseite der Familie. */
 export async function zurStartseite(page: Page) {
 	await kontoWechseln(page, /Elternteil/);

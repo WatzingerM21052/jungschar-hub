@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { allergenName } from '#lib/allergene.ts';
-	import type { Kind } from '#lib/demo/gruppen.ts';
+	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { notfallkarteOeffnen } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -25,7 +25,7 @@
 		onclick={umschalten}
 	>
 		<span>Notfallkarte</span>
-		<span class="aktion">{offen ? 'Schließen' : 'Öffnen (wird protokolliert)'}</span>
+		<span class="aktion">{offen ? 'Schließen' : 'Öffnen'}</span>
 	</button>
 	{#if offen}
 		<dl class="inhalt" id="karte-{kind.id}">

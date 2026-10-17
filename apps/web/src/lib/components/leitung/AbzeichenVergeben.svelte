@@ -1,19 +1,19 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { abzeichenKatalog, gruppen, ichLeitung } from '#lib/demo/gruppen.ts';
+	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
+	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 
-	// Nur die eigenen Gruppen.
-	const meineGruppen = gruppen.filter((g) => ichLeitung.gruppen.includes(g.id));
-	let gruppeId = $state(meineGruppen[0].id);
-	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId)!);
+	// Die Gruppe kommt von außen (Spez.: ein Gruppen-Umschalter pro Seite, nicht mehrere).
+	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
+	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
-	const namen = $derived(anzeigeNamen(gruppe.kinder));
+	const namen = $derived(anzeigeNamen(kinder));
 
 	let abzeichenId = $state(abzeichenKatalog[3].id);
 	const abzeichen = $derived(abzeichenKatalog.find((a) => a.id === abzeichenId)!);
@@ -22,15 +22,15 @@
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
 		void abzeichenId;
-		void gruppeId;
+		void gruppe.id;
 		return [] as string[];
 	});
-	const ohne = $derived(gruppe.kinder.filter((k) => !hatSchon(k.id)));
+	const ohne = $derived(kinder.filter((k) => !hatSchon(k.id)));
 
 	// Eingetragene Gruppenstunden dieser Gruppe, um die Anwesenden zu übernehmen.
 	const stunden = $derived(
 		demo.termine
-			.filter((t) => t.gruppe === gruppeId && t.id in demo.anwesenheit)
+			.filter((t) => t.gruppe === gruppe.id && t.id in demo.anwesenheit)
 			.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	function ausStunde(terminId: string) {
@@ -69,15 +69,6 @@
 
 <section aria-labelledby="schritt-2">
 	<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
-	{#if meineGruppen.length > 1}
-		<div class="werkzeug">
-			<Umschalter
-				bezeichnung="Gruppe"
-				optionen={meineGruppen.map((g) => ({ id: g.id, label: `Gruppe ${g.name}` }))}
-				bind:wert={gruppeId}
-			/>
-		</div>
-	{/if}
 	<div class="karte">
 		<p class="gruppe-titel">Gruppe {gruppe.name}</p>
 		<div class="schnell">
@@ -97,7 +88,7 @@
 		<fieldset>
 			<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
 			<div class="kinder">
-				{#each gruppe.kinder as kind (kind.id)}
+				{#each kinder as kind (kind.id)}
 					{@const schon = hatSchon(kind.id)}
 					<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
 						<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
@@ -127,7 +118,7 @@
 >
 	„{abzeichen.titel.replace('­', '')}“ für {auswahl.length}
 	{auswahl.length === 1 ? 'Kind' : 'Kinder'}:
-	{gruppe.kinder
+	{kinder
 		.filter((k) => auswahl.includes(k.id))
 		.map((k) => namen.get(k.id))
 		.join(', ')}. Die Familien sehen es danach im Abenteuer-Pass.
@@ -223,9 +214,6 @@
 	.wofuer span {
 		font-size: 14px;
 		color: var(--text-leise);
-	}
-	.werkzeug {
-		padding-bottom: 14px;
 	}
 	.karte {
 		background: var(--flaeche);

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { konten } from '#lib/demo/konten.ts';
+	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/* Wer gerade angemeldet ist (Spez. §1.4). Im Echtbetrieb aus der Anmeldung. */
-	const konto = $derived(konten[demo.rolle]);
+	const konto = $derived(konten[ansichtVon(demo.rolle, demo.ichId)]);
 </script>
 
 <p class="angemeldet">

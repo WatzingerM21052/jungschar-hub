@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { konten, rollen, type Rolle } from '#lib/demo/konten.ts';
+	import { ansichten, ansichtVon, konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -14,23 +14,27 @@
 	const uid = $props.id();
 	const name = `rolle-${uid}`;
 
-	function wechseln(rolle: Rolle) {
-		demo.rolle = rolle;
-		goto(resolve(konten[rolle].start));
+	const aktuell = $derived(ansichtVon(demo.rolle, demo.ichId));
+
+	function wechseln(ansicht: Ansicht) {
+		const konto = konten[ansicht];
+		demo.rolle = konto.rolle;
+		if (konto.person) demo.ichId = konto.person;
+		goto(resolve(konto.start));
 	}
 </script>
 
 <fieldset class="rollen" class:dunkel>
 	<legend>Du siehst die App als <span class="test">(Testversion)</span></legend>
-	{#each rollen as rolle (rolle)}
-		{@const konto = konten[rolle]}
-		<label class:aktiv={demo.rolle === rolle}>
+	{#each ansichten as ansicht (ansicht)}
+		{@const konto = konten[ansicht]}
+		<label class:aktiv={aktuell === ansicht}>
 			<input
 				type="radio"
 				{name}
-				value={rolle}
-				checked={demo.rolle === rolle}
-				onchange={() => wechseln(rolle)}
+				value={ansicht}
+				checked={aktuell === ansicht}
+				onchange={() => wechseln(ansicht)}
 			/>
 			<span class="text">
 				<span class="titel">{konto.titel}</span>

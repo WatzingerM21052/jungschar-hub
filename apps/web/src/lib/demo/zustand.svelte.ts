@@ -10,7 +10,16 @@ import {
 } from './minis';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
-import { ichLeitung, startAbzeichen, startAnwesenheit } from './gruppen';
+import { startAbzeichen, startAnwesenheit } from './gruppen';
+import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
+import type {
+	Einteilung,
+	Kind,
+	Person,
+	ProtokollAktion,
+	ProtokollEintrag,
+	Verwaltungsgruppe
+} from '../verwaltung/modell';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -39,8 +48,15 @@ function startzustand() {
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
-		/** Protokoll: wer hat wann welche Notfallkarte geöffnet (Konzept V13). */
-		zugriffe: [] as { was: string; wer: string; zeit: number }[],
+		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
+		ichId: 'p-katrin' as string,
+		personen: structuredClone(startPersonen) as Person[],
+		gruppen: structuredClone(startVerwaltungsgruppen) as Verwaltungsgruppe[],
+		kinder: structuredClone(startKinder) as Kind[],
+		/** Einteilungen auf Zeit (Lager, Aktion); Oberfläche kommt mit Paket 5. */
+		einteilungen: [] as Einteilung[],
+		/** Wer hat was wann bei wem gemacht (Spez. §6). Nie der Inhalt. */
+		protokoll: [] as ProtokollEintrag[],
 		infos: structuredClone(startInfos) as GruppenInfo[],
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],
@@ -111,19 +127,47 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number
 		if (!liste.includes(abzeichenId)) {
 			liste.push(abzeichenId);
 			neu++;
+			protokollieren('abzeichen-vergeben', { kindId: kind, abzeichenId });
 		}
 	}
 	return neu;
 }
 
-/** Zugriff auf Gesundheitsdaten protokollieren (Konzept V13). */
-export function zugriffProtokollieren(was: string): void {
-	demo.zugriffe.push({ was, wer: ichLeitung.name, zeit: Date.now() });
+let protokollNummer = 0;
+
+/**
+ * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person.
+ * Name, Kind und Gruppen werden als Schnappschuss übernommen (Spez. §6): Sie
+ * ändern sich später nicht mehr mit, auch wenn Person oder Kind sich ändern.
+ * Schaut dafür direkt in demo.personen/demo.kinder (kein Import von
+ * auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
+ */
+export function protokollieren(
+	aktion: ProtokollAktion,
+	ziel: { kindId?: string; aktionId?: string; abzeichenId?: string } = {}
+): void {
+	const wer = demo.ichId;
+	const werName = demo.personen.find((p) => p.id === wer)?.name ?? wer;
+	const kind = ziel.kindId ? demo.kinder.find((k) => k.id === ziel.kindId) : undefined;
+	demo.protokoll.push({
+		id: `pr-${++protokollNummer}`,
+		zeit: Date.now(),
+		wer,
+		werName,
+		aktion,
+		...ziel,
+		...(kind ? { kindName: `${kind.vorname} ${kind.nachname}`, gruppeIds: [...kind.gruppen] } : {})
+	});
 }
 
-/** Zugriff auf eine Notfallkarte protokollieren. */
+/** Blick auf eine Notfallkarte (Konzept V13, Spez. §6: Routine, aber protokolliert). */
 export function notfallkarteOeffnen(kindId: string): void {
-	zugriffProtokollieren(`notfallkarte:${kindId}`);
+	protokollieren('notfallkarte-geoeffnet', { kindId });
+}
+
+/** Namen zu den Allergien in der Küchenübersicht angesehen. */
+export function kuecheNamenAnsehen(aktionId: string): void {
+	protokollieren('kueche-namen-angesehen', { aktionId });
 }
 
 let laufendeNummer = 0;
@@ -285,7 +329,9 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	const liste = demo.abzeichen[kindId];
-	if (liste) demo.abzeichen[kindId] = liste.filter((a) => a !== abzeichenId);
+	if (!liste?.includes(abzeichenId)) return;
+	demo.abzeichen[kindId] = liste.filter((a) => a !== abzeichenId);
+	protokollieren('abzeichen-entfernt', { kindId, abzeichenId });
 }
 
 export function absageZuruecknehmen(terminId: string): void {
