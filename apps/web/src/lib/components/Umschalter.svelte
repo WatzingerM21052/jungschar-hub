@@ -2,8 +2,19 @@
 	let {
 		optionen,
 		wert = $bindable(),
-		bezeichnung
-	}: { optionen: { id: T; label: string }[]; wert: T; bezeichnung: string } = $props();
+		bezeichnung,
+		id,
+		beschrieben,
+		ungueltig = false
+	}: {
+		optionen: { id: T; label: string }[];
+		wert: T;
+		bezeichnung: string;
+		id?: string;
+		/** id eines Hilfe- oder Fehlertexts (aria-describedby). */
+		beschrieben?: string;
+		ungueltig?: boolean;
+	} = $props();
 
 	// Eigener Gruppenname je Umschalter, damit gleich benannte Umschalter
 	// (z. B. in Seitenleiste und Seite) sich nicht gegenseitig abwählen.
@@ -12,7 +23,14 @@
 </script>
 
 <!-- Segment-Umschalter als echte Radio-Gruppe (Tastatur: Pfeiltasten). -->
-<div class="umschalter" role="radiogroup" aria-label={bezeichnung}>
+<div
+	{id}
+	class="umschalter"
+	role="radiogroup"
+	aria-label={bezeichnung}
+	aria-describedby={beschrieben}
+	aria-invalid={ungueltig ? 'true' : undefined}
+>
 	{#each optionen as option (option.id)}
 		<label class:aktiv={wert === option.id}>
 			<input type="radio" {name} value={option.id} bind:group={wert} />

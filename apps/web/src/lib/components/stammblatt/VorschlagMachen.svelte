@@ -62,7 +62,14 @@
 
 	function pruefen(): boolean {
 		versucht = true;
-		return !fehler;
+		if (!fehler) return true;
+		// Fokus auf das erste ungültige Feld, wie beim Hinweis.
+		const ziel =
+			bereich === 'allergie'
+				? document.getElementById(`vorschlag-allergen-${kind.id}`)
+				: document.querySelector<HTMLInputElement>(`#vorschlag-wert-${kind.id} input:checked`);
+		ziel?.focus();
+		return false;
 	}
 
 	function bestaetigen() {
@@ -121,14 +128,17 @@
 			<div class="neu">
 				<span class="neu-label" aria-hidden="true">Neu</span>
 				<Umschalter
+					id="vorschlag-wert-{kind.id}"
 					bezeichnung="Neuer Wert"
 					optionen={[
 						{ id: 'ja', label: 'Ja' },
 						{ id: 'nein', label: 'Nein' }
 					]}
+					beschrieben={fehler ? `vorschlag-wert-${kind.id}-fehler` : undefined}
+					ungueltig={!!fehler}
 					bind:wert
 				/>
-				{#if fehler}<span class="fehler" role="alert">{fehler}</span>{/if}
+				{#if fehler}<span class="fehler" id="vorschlag-wert-{kind.id}-fehler">{fehler}</span>{/if}
 			</div>
 		{/if}
 		<p class="gilt">Gilt sofort. Die Eltern bekommen den Vorschlag zum Bestätigen.</p>

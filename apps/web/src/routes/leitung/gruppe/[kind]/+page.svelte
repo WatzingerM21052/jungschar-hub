@@ -96,8 +96,9 @@
 
 	// Einmal pro Seitenbesuch und Kind protokollieren (Spez. §6). Neuer Merker je
 	// Kind: Wer in der Liste zu einem anderen Kind und zurück wechselt, besucht neu.
+	const kindId = $derived(data.kindId);
 	const einmal = $derived.by(() => {
-		void data.kindId;
+		void kindId;
 		return einmalProBesuch();
 	});
 
