@@ -614,5 +614,8 @@ test('Gruppe bearbeiten: neuer Name in Kopf und Kalender', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Rote Füchse');
 
 	await hauptnavigation(page).getByRole('link', { name: 'Kalender' }).click();
-	await expect(page.getByText('Gruppe Rote Füchse').first()).toBeVisible();
+	// Die Marke an einem Termin, nicht nur Filter-Chip oder Legende.
+	await expect(
+		page.locator('li.zeile .marke').filter({ hasText: 'Gruppe Rote Füchse' }).first()
+	).toBeVisible();
 });
