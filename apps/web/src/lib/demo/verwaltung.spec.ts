@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
+import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
+import {
+	startKinder,
+	startPersonen,
+	startVerwaltungsgruppen,
+	startWartend,
+	startWechsel
+} from './verwaltung';
 
 describe('Startdaten der Verwaltung', () => {
 	it('hat für jede Stufe eine Person, Johanna ist Ursprungs-Admin', () => {
 		const person = (id: string) => startPersonen.find((p) => p.id === id)!;
 		expect(person('p-katrin')).toMatchObject({ name: 'Katrin', stufe: 'gl' });
+		expect(person('p-maria')).toMatchObject({ name: 'Maria', stufe: 'gl' });
 		expect(person('p-theresa')).toMatchObject({
 			name: 'Theresa',
 			stufe: 'verantwortlich'
@@ -12,11 +20,68 @@ describe('Startdaten der Verwaltung', () => {
 		expect(person('p-johanna')).toMatchObject({ name: 'Johanna', stufe: 'admin', ursprung: true });
 	});
 
-	it('übernimmt Füchse und Wichtel mit Leitung', () => {
+	it('übernimmt Füchse, Wichtel und Adler mit Leitung, Adler ohne Kinder', () => {
 		expect(startVerwaltungsgruppen.map((g) => [g.id, g.name, g.leitung])).toEqual([
 			['fuechse', 'Füchse', ['p-katrin', 'p-michael']],
-			['wichtel', 'Wichtel', ['p-sarah', 'p-lukas']]
+			['wichtel', 'Wichtel', ['p-sarah', 'p-lukas']],
+			['adler', 'Adler', ['p-maria']]
 		]);
+		expect(startKinder.some((k) => k.gruppen.includes('adler'))).toBe(false);
+	});
+
+	it('Felix Moser ist am 2026-10-18 elf und damit Jahreswechsel-Kandidat für Adler', () => {
+		const felix = startKinder.find((k) => k.id === 'k-felix')!;
+		expect(felix.geburtsdatum).toBe('2015-05-20');
+		const vorschlaege = jahreswechselVorschlaege(
+			startKinder,
+			startVerwaltungsgruppen,
+			'fuechse',
+			'2026-10-18'
+		);
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].kind.id).toBe('k-felix');
+		expect(vorschlaege[0].alter).toBe(11);
+		expect(vorschlaege[0].ziel?.id).toBe('adler');
+	});
+
+	it('die Wechselanfrage für Ida ist am 2026-10-18 überfällig', () => {
+		expect(wechselUeberfaellig(startWechsel[0], '2026-10-18')).toBe(true);
+	});
+
+	it('Mia Hofer wartet auf die GL der Füchse', () => {
+		expect(startWartend).toEqual([
+			{
+				id: 'w-mia',
+				gruppeId: 'fuechse',
+				vorname: 'Mia',
+				nachname: 'Hofer',
+				geburtsdatum: '2017-06-02',
+				elternName: 'Karin Hofer',
+				datum: '2026-10-10'
+			}
+		]);
+	});
+
+	/**
+	 * `demoStichtag` liefert zwischen Oktober und Dezember 2026 das echte Datum,
+	 * sonst den Rückfall `'2026-10-13'` (nie davor). Diese Seeds müssen für jeden
+	 * dieser Stichtage stimmen, nicht nur für das heutige Datum der Session.
+	 */
+	it('die Seeds stimmen auch am Rückfall-Stichtag 2026-10-13', () => {
+		const stichtag = '2026-10-13';
+		expect(wechselUeberfaellig(startWechsel[0], stichtag)).toBe(true);
+		expect(startWartend[0].datum <= stichtag).toBe(true);
+		const felix = startKinder.find((k) => k.id === 'k-felix')!;
+		const vorschlaege = jahreswechselVorschlaege(
+			startKinder,
+			startVerwaltungsgruppen,
+			'fuechse',
+			stichtag
+		);
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].kind.id).toBe(felix.id);
+		expect(vorschlaege[0].alter).toBe(11);
+		expect(vorschlaege[0].ziel?.id).toBe('adler');
 	});
 
 	it('übernimmt alle 14 Kinder mit ihrer Gruppe, alle aktiv', () => {

@@ -1,13 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	darfGruppeVerwalten,
 	darfIchSehen,
 	eigeneGruppen,
+	eingehendeWechselAnsicht,
+	ausgehendeWechselAus,
+	eingehendeWechsel,
+	ausgehendeWechsel,
 	gruppePerId,
 	ich,
 	kindPerId,
 	kinderDerGruppe,
 	leitungNamen,
-	sichtbareGruppen
+	nichtZugeordneteKinder,
+	sichtbareGruppen,
+	wartendeAnmeldungen
 } from './auswahl.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
@@ -27,7 +34,7 @@ describe('Selektoren der Verwaltung', () => {
 
 		// Admin Johanna: sieht alle Gruppen, leitet aber keine.
 		demo.ichId = 'p-johanna';
-		expect(sichtbareGruppen().map((g) => g.id)).toEqual(['fuechse', 'wichtel']);
+		expect(sichtbareGruppen().map((g) => g.id)).toEqual(['fuechse', 'wichtel', 'adler']);
 		expect(eigeneGruppen()).toEqual([]);
 	});
 
@@ -46,5 +53,120 @@ describe('Selektoren der Verwaltung', () => {
 		expect(darfIchSehen(ida, '2026-10-17')).toBe(false);
 		demo.ichId = 'p-johanna';
 		expect(darfIchSehen(ida, '2026-10-17')).toBe(true);
+	});
+});
+
+describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('nichtZugeordneteKinder: GL sieht keine, Verantwortliche/Admin die Liste', () => {
+		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen = [];
+		expect(nichtZugeordneteKinder()).toEqual([]); // Katrin ist GL
+
+		demo.ichId = 'p-theresa';
+		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena']);
+
+		demo.ichId = 'p-johanna';
+		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena']);
+	});
+
+	it('eingehende/ausgehende Wechsel: Katrin (Füchse) sieht x-ida eingehend, Sarah (Wichtel) ausgehend', () => {
+		// x-ida: von wichtel nach fuechse.
+		expect(eingehendeWechsel().map((w) => w.id)).toEqual(['x-ida']); // Katrin (Füchse)
+		expect(ausgehendeWechsel()).toEqual([]);
+
+		demo.ichId = 'p-sarah';
+		expect(ausgehendeWechsel().map((w) => w.id)).toEqual(['x-ida']);
+		expect(eingehendeWechsel()).toEqual([]);
+	});
+
+	it('Verantwortliche und Admin sehen eingehend und ausgehend beide', () => {
+		demo.ichId = 'p-theresa';
+		expect(eingehendeWechsel().map((w) => w.id)).toEqual(['x-ida']);
+		expect(ausgehendeWechsel().map((w) => w.id)).toEqual(['x-ida']);
+
+		demo.ichId = 'p-johanna';
+		expect(eingehendeWechsel().map((w) => w.id)).toEqual(['x-ida']);
+		expect(ausgehendeWechsel().map((w) => w.id)).toEqual(['x-ida']);
+	});
+
+	it('ein Kind mit eingehender Wechselanfrage ist für die Ziel-GL noch nicht sichtbar', () => {
+		const ida = kindPerId('k-ida')!;
+		// Katrin leitet die Zielgruppe (fuechse) der Anfrage, sieht Ida aber erst nach dem Annehmen.
+		expect(darfIchSehen(ida, '2026-10-18')).toBe(false);
+		expect(kinderDerGruppe('fuechse').some((k) => k.id === 'k-ida')).toBe(false);
+	});
+
+	it('wartendeAnmeldungen liefert die Anmeldungen einer Gruppe', () => {
+		expect(wartendeAnmeldungen('fuechse').map((w) => w.id)).toEqual(['w-mia']);
+		expect(wartendeAnmeldungen('wichtel')).toEqual([]);
+	});
+
+	it('darfGruppeVerwalten: GL nur die eigene Gruppe, Maria nur Adler', () => {
+		expect(darfGruppeVerwalten('fuechse')).toBe(true); // Katrin
+		expect(darfGruppeVerwalten('wichtel')).toBe(false);
+
+		demo.ichId = 'p-maria';
+		expect(darfGruppeVerwalten('adler')).toBe(true);
+		expect(darfGruppeVerwalten('fuechse')).toBe(false);
+	});
+
+	it('darfGruppeVerwalten: Verantwortliche und Admin dürfen jede Gruppe', () => {
+		demo.ichId = 'p-theresa';
+		expect(darfGruppeVerwalten('wichtel')).toBe(true);
+		demo.ichId = 'p-johanna';
+		expect(darfGruppeVerwalten('wichtel')).toBe(true);
+	});
+
+	it('eingehendeWechselAnsicht: nur Vorname, Initial, Alter und Herkunft, keine Kind-ID', () => {
+		const [ansicht, ...rest] = eingehendeWechselAnsicht('fuechse', '2026-10-18');
+		expect(rest).toEqual([]);
+		expect(ansicht).toMatchObject({
+			id: 'x-ida',
+			vorname: 'Ida',
+			nachnameInitial: 'G',
+			vonGruppeName: 'Wichtel',
+			vonName: 'Sarah',
+			datum: '2026-09-25',
+			ueberfaellig: true
+		});
+		// Genau diese Schlüssel: nichts aus dem Stammblatt, keine kindId.
+		const erlaubt = [
+			'id',
+			'vorname',
+			'nachnameInitial',
+			'alter',
+			'vonGruppeName',
+			'vonName',
+			'datum',
+			'ueberfaellig'
+		];
+		expect(Object.keys(ansicht).every((k) => erlaubt.includes(k))).toBe(true);
+		expect(ansicht).not.toHaveProperty('kindId');
+	});
+
+	it('eingehendeWechselAnsicht: Alter nur mit Geburtsdatum, noch nicht überfällig vor 14 Tagen', () => {
+		demo.kinder.find((k) => k.id === 'k-ida')!.geburtsdatum = '2018-03-04';
+		// x-ida.datum ist '2026-09-25'; einen Tag vor der 14-Tage-Grenze (2026-10-09) noch nicht überfällig.
+		const [ansicht] = eingehendeWechselAnsicht('fuechse', '2026-10-08');
+		expect(ansicht.alter).toBe(8);
+		expect(ansicht.ueberfaellig).toBe(false);
+	});
+
+	it('eingehendeWechselAnsicht: Admin sieht pro Gruppe nur die Anfragen in diese Gruppe', () => {
+		demo.ichId = 'p-johanna';
+		expect(eingehendeWechselAnsicht('adler', '2026-10-18')).toEqual([]);
+		expect(eingehendeWechselAnsicht('fuechse', '2026-10-18').map((w) => w.id)).toEqual(['x-ida']);
+	});
+
+	it('eingehendeWechselAnsicht: fehlt das Kind, fehlt auch der Eintrag', () => {
+		demo.kinder = demo.kinder.filter((k) => k.id !== 'k-ida');
+		expect(eingehendeWechselAnsicht('fuechse', '2026-10-18')).toEqual([]);
+	});
+
+	it('ausgehendeWechselAus: nur Anfragen aus genau dieser Gruppe', () => {
+		demo.ichId = 'p-johanna';
+		expect(ausgehendeWechselAus('wichtel').map((w) => w.id)).toEqual(['x-ida']);
+		expect(ausgehendeWechselAus('fuechse')).toEqual([]);
 	});
 });

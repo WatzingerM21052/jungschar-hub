@@ -11,7 +11,18 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { eigeneGruppen, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		eigeneGruppen,
+		eingehendeWechsel,
+		kinderDerGruppe,
+		sichtbareGruppen,
+		wartendeAnmeldungen
+	} from '#lib/demo/auswahl.svelte.ts';
+	import {
+		istJahreswechselZeit,
+		jahreswechselVorschlaege,
+		wechselUeberfaellig
+	} from '#lib/verwaltung/gruppen.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import {
@@ -54,12 +65,51 @@
 			heute
 		).length
 	);
+
+	/*
+	 * Paket 3, Task 4: Anmeldungen, Wechsel-Anfragen und Jahreswechsel nur für
+	 * die eigenen Gruppen, wie schon `offenEigene` (Verantwortliche/Admin haben
+	 * meist keine eigenen Gruppen und sehen diese Erinnerungen daher hier
+	 * nicht, wohl aber auf der Gruppenseite selbst). Kinder mit schon offenem
+	 * Wechsel zählen beim Jahreswechsel nicht mehr mit, damit die Aufgabe
+	 * verschwindet, sobald alle vorgeschlagen sind.
+	 */
+	const eigeneIds = $derived(eigeneGruppen().map((g) => g.id));
+	const anmeldungenEigene = $derived(
+		eigeneIds.reduce((summe, id) => summe + wartendeAnmeldungen(id).length, 0)
+	);
+	// `eingehendeWechsel()` liefert für Verantwortliche/Admin bewusst alle Anfragen (siehe
+	// dort); diese Erinnerung bleibt aber auf die eigenen Gruppen beschränkt, darum zusätzlich
+	// nach `eigeneIds` gefiltert statt die Fallunterscheidung hier zu duplizieren.
+	const wechselEigen = $derived(
+		eingehendeWechsel().filter((w) => eigeneIds.includes(w.nachGruppe))
+	);
+	const wechselUeberfaelligAnzahl = $derived(
+		wechselEigen.filter((w) => wechselUeberfaellig(w, heute)).length
+	);
+	const jahreswechselAnzahl = $derived(
+		istJahreswechselZeit(heute)
+			? eigeneIds.reduce(
+					(summe, id) =>
+						summe +
+						jahreswechselVorschlaege(demo.kinder, demo.gruppen, id, heute).filter(
+							({ kind }) => !demo.wechsel.some((w) => w.kindId === kind.id)
+						).length,
+					0
+				)
+			: 0
+	);
+
 	const liste = $derived(
 		aufgaben({
 			wartend: wartend.length,
 			frei: frei.length,
 			fundGemeldet: demo.fundGemeldet.length,
-			anwesenheitOffen: offenEigene
+			anwesenheitOffen: offenEigene,
+			anmeldungenWartend: anmeldungenEigene,
+			wechselOffen: wechselEigen.length,
+			wechselUeberfaellig: wechselUeberfaelligAnzahl,
+			jahreswechsel: jahreswechselAnzahl
 		})
 	);
 

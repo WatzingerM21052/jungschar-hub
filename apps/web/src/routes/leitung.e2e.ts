@@ -5,6 +5,7 @@ import {
 	amHandy,
 	expect,
 	hauptnavigation,
+	kontoWechseln,
 	test,
 	ueberMehr,
 	ueberMehrAlsLeitung,
@@ -466,4 +467,237 @@ test('Jungschar-Verantwortliche sehen alle Gruppen, Leiter*in nur die eigene', a
 	await alsLeitung(page);
 	await bereichsKarte(page, /^Gruppe Füchse/).click();
 	await expect(page.getByRole('radiogroup', { name: 'Gruppe', exact: true })).toHaveCount(0);
+});
+
+/* Paket 3: Gruppe verwalten (Aufnehmen, Wechsel, Stammblatt-Menü, Nicht zugeordnet). */
+
+async function zuFuechsen(page: Page, teil?: RegExp) {
+	await alsLeitung(page);
+	await bereichsKarte(page, /^Gruppe Füchse/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	if (teil) await page.getByRole('radio', { name: teil }).check();
+}
+
+async function stammblattMenue(page: Page, vorname: string, eintrag: string) {
+	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: new RegExp(`^${vorname}`) })
+		.first()
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(vorname);
+	await page.getByRole('button', { name: `Weitere Aktionen: ${vorname}` }).click();
+	await page.getByRole('button', { name: eintrag }).click();
+}
+
+test('Aufnehmen: wartende Anmeldung bestätigen, überfälligen Wechsel annehmen', async ({
+	page
+}) => {
+	await zuFuechsen(page, /^Aufnehmen \(2\)/);
+
+	const mia = page.getByRole('listitem').filter({ hasText: 'Mia Hofer' });
+	await expect(mia).toContainText('angemeldet von Karin Hofer am 10.10.2026');
+	// Follow-up D: der Name steckt im zugänglichen Namen des Knopfs.
+	await mia.getByRole('button', { name: 'Bestätigen Mia Hofer', exact: true }).click();
+	await expect(page.getByText('Mia ist jetzt in der Gruppe.')).toBeVisible();
+	// Die Anmeldung war die einzige, aber „Möchte zu euch wechseln“ bleibt: Fokus bleibt dort.
+	await expect(page.getByRole('heading', { name: 'Möchte zu euch wechseln' })).toBeFocused();
+
+	// Eingehend nur Vorname, Initial und Alter, nie der volle Name.
+	const ida = page.getByRole('listitem').filter({ hasText: 'Ida G.' });
+	await expect(ida.getByText('seit über 2 Wochen offen')).toBeVisible();
+	await expect(page.getByText('Ida Gruber')).toHaveCount(0);
+	await ida.getByRole('button', { name: 'Annehmen Ida G.', exact: true }).click();
+	await expect(page.getByText('Ida ist jetzt in der Gruppe.')).toBeVisible();
+	// Jetzt ist auch „Möchte zu euch wechseln“ weg: Fokus fällt auf „Neue Kinder aufnehmen“.
+	await expect(page.getByRole('heading', { name: 'Neue Kinder aufnehmen' })).toBeFocused();
+	await expect(page.getByRole('radio', { name: 'Aufnehmen', exact: true })).toBeChecked();
+
+	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
+	await expect(page.getByRole('link', { name: /^Mia/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Ida/ })).toBeVisible();
+});
+
+test('Aufnehmen: Anmeldung ablehnen (Dialog) setzt den Fokus nach dem Schließen', async ({
+	page
+}) => {
+	await zuFuechsen(page, /^Aufnehmen \(2\)/);
+	const mia = page.getByRole('listitem').filter({ hasText: 'Mia Hofer' });
+	await mia.getByRole('button', { name: 'Ablehnen Mia Hofer', exact: true }).click();
+	await page
+		.getByRole('dialog', { name: 'Anmeldung von Mia ablehnen?' })
+		.getByRole('button', { name: 'Ablehnen' })
+		.click();
+	await expect(page.getByText('Anmeldung abgelehnt.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Möchte zu euch wechseln' })).toBeFocused();
+});
+
+test('Aufnehmen: Kind anlegen zeigt den Einladungs-Link', async ({ page }) => {
+	await zuFuechsen(page, /^Kinder \(/);
+	await page.getByRole('button', { name: 'Kind anlegen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Kind anlegen' });
+	// Ohne Namen bleibt der Dialog offen.
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(dialog.getByText('Bitte gib den Vornamen ein.')).toBeVisible();
+	await dialog.getByLabel('Vorname').fill('Tom');
+	await dialog.getByLabel('Nachname').fill('Test');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+
+	// Follow-up E: im Teil „Kinder“ (direkt unter der Seiten-h1) ist das ein h2, kein h3.
+	await expect(page.getByRole('heading', { level: 2, name: 'Tom ist angelegt' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Einladungs-Link für die Eltern' })).toHaveValue(
+		/\/einladung\/FUE-[A-Z0-9]{4}$/
+	);
+	await expect(page.getByText(/Gültig bis \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Tom/ })).toBeVisible();
+});
+
+test('Aufnehmen: Gruppen-Code erzeugen, neuer Code nur nach Rückfrage', async ({ page }) => {
+	await zuFuechsen(page, /^Aufnehmen/);
+	await page.getByRole('button', { name: 'Code erzeugen' }).click();
+	const code = page.getByText(/^FUE-[A-Z0-9]{4}$/);
+	await expect(code).toBeVisible();
+	const alt = (await code.textContent()) ?? '';
+
+	await page.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
+	const rueckfrage = page.getByRole('dialog', { name: 'Neuen Code erzeugen?' });
+	await expect(rueckfrage.getByText('Der alte Code gilt dann nicht mehr.')).toBeVisible();
+	await rueckfrage.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
+	await expect(code).not.toHaveText(alt);
+	await expect(code).toBeVisible();
+});
+
+test('Stammblatt: Wechsel vorschlagen, die neue Gruppe sieht ihn eingehend', async ({ page }) => {
+	await zuFuechsen(page);
+	await stammblattMenue(page, 'Felix', 'In andere Gruppe wechseln…');
+	const dialog = page.getByRole('dialog', { name: 'Felix in andere Gruppe wechseln' });
+	// Follow-up C: Wortlaut nennt auch das Nachnamen-Initial.
+	await expect(dialog).toContainText(
+		'Bis dahin sieht sie nur Vorname, Nachnamen-Initial und Alter.'
+	);
+	await dialog.getByRole('radio', { name: /Adler/ }).check();
+	await dialog.getByRole('button', { name: 'Wechsel vorschlagen' }).click();
+	await expect(
+		page.getByText('Wechsel vorgeschlagen. Die Leitung der Gruppe Adler nimmt an.')
+	).toBeVisible();
+	await expect(page.getByText('Wechsel zu Adler vorgeschlagen')).toBeVisible();
+
+	// Ohne Neuladen zum Admin, damit der Vorschlag im Demo-Zustand bleibt.
+	await kontoWechseln(page, /^Admin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await bereichsKarte(page, /^Gruppen/).click();
+	await page.getByRole('radio', { name: 'Adler', exact: true }).check();
+	await page.getByRole('radio', { name: /^Aufnehmen/ }).check();
+	const felix = page.getByRole('listitem').filter({ hasText: 'Felix M.' });
+	await expect(felix).toContainText('von Gruppe Füchse, vorgeschlagen von Katrin');
+	await expect(page.getByText('Felix Moser')).toHaveCount(0);
+});
+
+test('Stammblatt: „Nicht mehr dabei“ sperrt das Kind für die Gruppe', async ({ page }) => {
+	await zuFuechsen(page);
+	await stammblattMenue(page, 'Clara', 'Nicht mehr dabei melden');
+	const dialog = page.getByRole('dialog', { name: 'Clara nicht mehr dabei?' });
+	await expect(dialog).toContainText('Gelöscht wird erst nach ihrer Bestätigung.');
+	await dialog.getByRole('button', { name: 'Nicht mehr dabei melden' }).click();
+
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
+	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toHaveCount(0);
+});
+
+test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async ({ page }) => {
+	await alsAnsicht(page, /^Admin/);
+	await bereichsKarte(page, /^Gruppen/).click();
+	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
+	await stammblattMenue(page, 'Jakob', 'Aus der Gruppe nehmen');
+	const dialog = page.getByRole('dialog', { name: /Jakob aus der Gruppe Wichtel nehmen/ });
+	await expect(dialog).toContainText('Jakob ist dann in keiner Gruppe mehr');
+	await dialog.getByRole('button', { name: 'Aus der Gruppe nehmen' }).click();
+
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nicht zugeordnet');
+	await expect(
+		page.getByText('Diese Kinder sind in keiner Gruppe. Gelöscht wird nichts automatisch.')
+	).toBeVisible();
+	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
+	// Keine Gruppe: kein Teil-Umschalter, keine Anwesenheit, kein Bearbeiten.
+	await expect(page.getByRole('radiogroup', { name: 'Teil der Gruppe' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toHaveCount(0);
+});
+
+test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach leer (Follow-up A)', async ({
+	page
+}) => {
+	await alsAnsicht(page, /^Admin/);
+	await bereichsKarte(page, /^Gruppen/).click();
+	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
+	await stammblattMenue(page, 'Jakob', 'Aus der Gruppe nehmen');
+	await page
+		.getByRole('dialog', { name: /Jakob aus der Gruppe Wichtel nehmen/ })
+		.getByRole('button', { name: 'Aus der Gruppe nehmen' })
+		.click();
+
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	await page.getByRole('button', { name: 'Einer Gruppe zuordnen…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Jakob einer Gruppe zuordnen' });
+	await dialog.getByRole('radio', { name: /Wichtel/ }).check();
+	await dialog.getByRole('button', { name: 'Zuordnen' }).click();
+	await expect(page.getByText('Jakob ist jetzt in der Gruppe Wichtel.')).toBeVisible();
+
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
+	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
+	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
+	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+});
+
+test('Gruppe bearbeiten: neuer Name in Kopf und Kalender', async ({ page }) => {
+	await zuFuechsen(page);
+	await page.getByRole('button', { name: 'Gruppe bearbeiten' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Gruppe bearbeiten' });
+	await dialog.getByLabel('Name').fill('');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Bitte gib einen Namen ein.')).toBeVisible();
+	await dialog.getByLabel('Name').fill('Rote Füchse');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Rote Füchse');
+
+	await hauptnavigation(page).getByRole('link', { name: 'Kalender' }).click();
+	// Die Marke an einem Termin, nicht nur Filter-Chip oder Legende.
+	await expect(
+		page.locator('li.zeile .marke').filter({ hasText: 'Gruppe Rote Füchse' }).first()
+	).toBeVisible();
+});
+
+test('Bitte erledigen: Anmeldung und Wechsel-Anfrage, Klick führt zu Aufnehmen', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
+	await expect(
+		erledigen.getByRole('link', { name: '1 Anmeldung wartet auf Bestätigung' })
+	).toBeVisible();
+	const wechselLink = erledigen.getByRole('link', { name: '1 Wechsel-Anfrage zu beantworten' });
+	await expect(wechselLink).toBeVisible();
+	await wechselLink.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByRole('radio', { name: /^Aufnehmen/ })).toBeChecked();
+});
+
+test('Jahreswechsel: über den Link in „Kinder“ erreichbar, Felix passt zu Gruppe Adler', async ({
+	page
+}) => {
+	await zuFuechsen(page, /^Kinder \(/);
+	await page.getByRole('link', { name: 'Jahreswechsel vorbereiten' }).click();
+	await expect(page.getByRole('heading', { name: 'Neues Jungscharjahr' })).toBeVisible();
+
+	const felix = page.getByRole('listitem').filter({ hasText: 'Felix Moser' });
+	await expect(felix).toContainText('passt zu Gruppe Adler');
+	await expect(felix.getByRole('link', { name: /^Macht nicht weiter\?/ })).toBeVisible();
+
+	await felix.getByRole('button', { name: /^Wechsel vorschlagen/ }).click();
+	await expect(
+		page.getByText('Wechsel vorgeschlagen. Die Leitung der Gruppe Adler nimmt an.')
+	).toBeVisible();
+	await expect(felix).toContainText('Wechsel zu Adler vorgeschlagen');
 });

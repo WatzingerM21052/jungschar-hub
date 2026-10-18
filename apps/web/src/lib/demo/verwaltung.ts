@@ -2,7 +2,16 @@
  * Startdaten „Gruppen und Kinder verwalten“ (Testversion, alles erfunden).
  * Im Echtbetrieb kommen Personen, Gruppen und Kinder aus dem Backend (#38).
  */
-import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
+import type {
+	Einladung,
+	GruppenCode,
+	Kind,
+	Loeschanfrage,
+	Person,
+	Verwaltungsgruppe,
+	Wechselanfrage,
+	WartendeAnmeldung
+} from '../verwaltung/modell';
 import { kinderRohdaten, type RohKind } from './gruppen';
 
 const nr = (n: number) => `0000 000 00 ${String(n).padStart(2, '0')}`;
@@ -63,6 +72,11 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 	};
 }
 
+/** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */
+function felixSonderbehandlung(kind: Kind): Kind {
+	return { ...kind, geburtsdatum: '2015-05-20' };
+}
+
 /** Anna Kraml (`k-anna-k`) bekommt feste Stammblatt-Daten wie im Entwurf. */
 function annaSonderbehandlung(kind: Kind): Kind {
 	return {
@@ -109,6 +123,7 @@ export const startPersonen: Person[] = [
 	{ id: 'p-michael', name: 'Michael', stufe: 'gl' },
 	{ id: 'p-sarah', name: 'Sarah', stufe: 'gl' },
 	{ id: 'p-lukas', name: 'Lukas', stufe: 'gl' },
+	{ id: 'p-maria', name: 'Maria', stufe: 'gl' },
 	{ id: 'p-theresa', name: 'Theresa', stufe: 'verantwortlich' },
 	{ id: 'p-johanna', name: 'Johanna', stufe: 'admin', ursprung: true }
 ];
@@ -129,6 +144,15 @@ export const startVerwaltungsgruppen: Verwaltungsgruppe[] = [
 		alterVon: 6,
 		alterBis: 7,
 		leitung: ['p-sarah', 'p-lukas']
+	},
+	// Noch ohne Kinder: Ziel für Jahreswechsel-Vorschläge aus den Füchsen.
+	{
+		id: 'adler',
+		name: 'Adler',
+		symbol: '🦅',
+		alterVon: 11,
+		alterBis: 13,
+		leitung: ['p-maria']
 	}
 ];
 
@@ -136,7 +160,47 @@ let laufendeNummer = 0;
 
 export const startKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 	kinder.map((roh) => {
-		const kind = anreichern(roh, gruppe, laufendeNummer++);
-		return kind.id === 'k-anna-k' ? annaSonderbehandlung(kind) : kind;
+		let kind = anreichern(roh, gruppe, laufendeNummer++);
+		if (kind.id === 'k-anna-k') kind = annaSonderbehandlung(kind);
+		if (kind.id === 'k-felix') kind = felixSonderbehandlung(kind);
+		return kind;
 	})
 );
+
+/**
+ * Mia Hofer meldet sich über den Gruppen-Code der Füchse an und wartet auf die GL.
+ * Datum liegt fix vor dem frühesten möglichen Stichtag der Demo (`demoStichtag` gibt
+ * nie ein Datum vor dem 13.10.2026 zurück), damit „angemeldet am … ≤ heute" immer gilt.
+ */
+export const startWartend: WartendeAnmeldung[] = [
+	{
+		id: 'w-mia',
+		gruppeId: 'fuechse',
+		vorname: 'Mia',
+		nachname: 'Hofer',
+		geburtsdatum: '2017-06-02',
+		elternName: 'Karin Hofer',
+		datum: '2026-10-10'
+	}
+];
+
+/**
+ * Sarah schlägt vor, Ida von den Wichteln zu den Füchsen zu wechseln. Überfällig ab
+ * 2026-10-09 (14 Tage später) — also an jedem Stichtag, den die Demo zwischen
+ * Oktober und Dezember 2026 liefert, inklusive des Rückfalldatums 2026-10-13.
+ */
+export const startWechsel: Wechselanfrage[] = [
+	{
+		id: 'x-ida',
+		kindId: 'k-ida',
+		vonGruppe: 'wichtel',
+		nachGruppe: 'fuechse',
+		vonId: 'p-sarah',
+		vonName: 'Sarah',
+		datum: '2026-09-25'
+	}
+];
+
+export const startGruppenCodes: GruppenCode[] = [];
+export const startEinladungen: Einladung[] = [];
+export const startLoeschanfragen: Loeschanfrage[] = [];

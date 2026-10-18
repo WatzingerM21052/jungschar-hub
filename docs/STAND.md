@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 18. Oktober 2026 · nach PR #63 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1, 1b und 2 fertig, als Nächstes 3 Gruppe verwalten (siehe §0)**
+**Stand:** 18. Oktober 2026 · nach PR #65 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–3 fertig, als Nächstes 4 Mein Kind (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -39,11 +39,30 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
     - Ein Vorschlag, der nichts ändert, wird nicht angelegt.
   - Protokoll: Notfallkarte und Abholung werden einmal pro Besuch protokolliert (Browser-Test `protokoll.svelte.spec.ts`), dazu Hinweis und Vorschlag. Allergie-Namen sind vor dem Aufklappen sichtbar (Entscheidung 18.10., Prüfliste V11).
   - CI führt jetzt auch die Browser-Komponententests aus (`--project client`).
-- **Als Nächstes: Paket 3 Gruppe verwalten.** Dazu ist vorgemerkt:
-  - Keine Sondergruppe: Wer Kinder ohne feste Gruppe irgendwo dabei haben will, legt selbst eine Gruppe mit passendem Namen an (normale Gruppenverwaltung, nichts Eigenes bauen).
-  - „Nicht zugeordnet“ (Spez.: „Ohne Gruppe“) ist **keine Gruppe**, sondern eine Markierung bzw. Liste für Admin und Verantwortliche: Kinder, die gerade in keiner Gruppe sind.
-  - Zur Laufzeit angelegte Gruppen auch im Kalender: Den Typ `Gruppe` in `termine.ts` öffnen.
+- **Paket 3 (Gruppe verwalten) erledigt:**
+  - Gruppen-IDs sind zur Laufzeit offen; Namen und Marken kommen aus dem Zustand (`lib/demo/gruppenNamen.svelte.ts`).
+  - Auf der Gruppenseite gibt es den Teil „Aufnehmen“:
+    - Kind anlegen mit Einladungs-Link (14 Tage gültig)
+    - Gruppen-Code (14 Tage gültig, ein neuer Code ersetzt den alten)
+    - wartende Anmeldungen bestätigen oder ablehnen
+    - Wechsel-Anfragen: Die neue Gruppenleitung sieht nur Vorname, Nachnamen-Initial und Alter und nimmt an oder lehnt ab.
+  - Gruppe bearbeiten.
+  - Im Stammblatt gibt es ein ⋯-Menü: wechseln, Einladungs-Link, aus der Gruppe nehmen, „nicht mehr dabei“. „Nicht mehr dabei“ sperrt das Kind und erzeugt eine Löschanfrage, gelöscht wird nichts.
+  - „Nicht zugeordnet“ ist eine Liste (keine Gruppe) für Verantwortliche und Admin. Dort lässt sich ein Kind mit „Einer Gruppe zuordnen…“ wieder unterbringen.
+  - Jahreswechsel-Ansicht: Die Erinnerung kommt im September und Oktober, die Ansicht ist jederzeit über „Kinder“ erreichbar.
+  - Unter „Bitte erledigen“ stehen jetzt auch Anmeldungen, Wechsel und der Jahreswechsel, jeweils für die eigenen Gruppen.
+  - Startdaten:
+    - Gruppe Adler (Maria, 11–13 Jahre)
+    - Felix ist 11 und damit ein Fall für den Jahreswechsel.
+    - Mia wartet als Anmeldung.
+    - Ida soll zu den Füchsen wechseln, die Anfrage ist überfällig.
+    - Die Daten funktionieren für jeden Stichtag von Oktober bis Dezember.
+- **Als Nächstes: Paket 4 Mein Kind** (Eltern und Jugendliche).
+- **Für Paket 5:**
+  - Verantwortliche und Admin ohne eigene Gruppe sehen die neuen Erinnerungen nicht in „Bitte erledigen“.
+  - Rollenprüfungen als Positivliste statt `stufe !== 'gl'`.
 - **Für Paket 4 zusätzlich:**
+  - `WartendeAnmeldung` bekommt eine Eltern-Konto-ID, `Kind` bekommt `eltern`, und `familie.ts` wird aus `demo.kinder` abgeleitet.
   - Vorschläge bestätigen oder ablehnen (mit `vorher`). Ein Vorschlag mit Netto-Null-Wirkung, also erst ergänzen, dann entfernen, bleibt derzeit stehen.
   - Vorschläge zu Abholung und Kontakten.
 - „wird protokolliert“ steht nirgends in der Oberfläche (Wunsch des Projektinitiators).

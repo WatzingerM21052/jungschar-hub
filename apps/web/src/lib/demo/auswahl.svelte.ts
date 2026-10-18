@@ -2,7 +2,15 @@
  * Lesende Zugriffe auf Gruppen, Kinder und Personen im Demo-Zustand. Die
  * Regeln selbst stehen rein in ../verwaltung/rechte.ts.
  */
-import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
+import type {
+	Kind,
+	Person,
+	Verwaltungsgruppe,
+	WartendeAnmeldung,
+	Wechselanfrage
+} from '../verwaltung/modell';
+import { nichtZugeordnet, wechselUeberfaellig } from '../verwaltung/gruppen';
+import { alterAm } from '../verwaltung/stammblatt';
 import {
 	darfKindSehen,
 	eigeneGruppenIds,
@@ -37,3 +45,78 @@ export const leitungNamen = (g: Verwaltungsgruppe): string[] =>
 
 export const darfIchSehen = (kind: Kind, stichtag: string): boolean =>
 	darfKindSehen(ich(), kind, demo.gruppen, demo.einteilungen, stichtag);
+
+/** Aktive Kinder ohne Gruppe: nur für Verantwortliche und Admin, GL sieht keine. */
+export const nichtZugeordneteKinder = (): Kind[] =>
+	ich().stufe === 'gl' ? [] : nichtZugeordnet(demo.kinder);
+
+/** Eingehende Wechselanfragen: deren Ziel eine eigene Gruppe ist (GL), sonst alle. */
+export const eingehendeWechsel = (): Wechselanfrage[] => {
+	const person = ich();
+	if (person.stufe !== 'gl') return demo.wechsel;
+	const eigene = eigeneGruppenIds(person, demo.gruppen);
+	return demo.wechsel.filter((w) => eigene.includes(w.nachGruppe));
+};
+
+/** Ausgehende Wechselanfragen: deren Ursprung eine eigene Gruppe ist (GL), sonst alle. */
+export const ausgehendeWechsel = (): Wechselanfrage[] => {
+	const person = ich();
+	if (person.stufe !== 'gl') return demo.wechsel;
+	const eigene = eigeneGruppenIds(person, demo.gruppen);
+	return demo.wechsel.filter((w) => eigene.includes(w.vonGruppe));
+};
+
+/**
+ * Was die neue Gruppe über ein Kind sieht, bevor sie den Wechsel annimmt
+ * (Datenschutz durch Technik): nur Vorname, Nachnamen-Initial und Alter, nie
+ * Stammblatt-Daten und nicht einmal die Kind-ID. Die Oberfläche für
+ * eingehende Wechsel liest ausschließlich diese Projektion.
+ */
+export type EingehenderWechsel = {
+	id: string;
+	vorname: string;
+	nachnameInitial: string;
+	alter?: number;
+	vonGruppeName: string;
+	vonName: string;
+	datum: string;
+	ueberfaellig: boolean;
+};
+
+/** Eingehende Wechsel in genau diese Gruppe, als schmale Projektion (siehe oben). */
+export const eingehendeWechselAnsicht = (
+	gruppeId: string,
+	stichtag: string
+): EingehenderWechsel[] =>
+	eingehendeWechsel()
+		.filter((w) => w.nachGruppe === gruppeId)
+		.flatMap((w) => {
+			const kind = demo.kinder.find((k) => k.id === w.kindId);
+			if (!kind) return [];
+			const ansicht: EingehenderWechsel = {
+				id: w.id,
+				vorname: kind.vorname,
+				nachnameInitial: kind.nachname.slice(0, 1),
+				vonGruppeName: gruppePerId(w.vonGruppe)?.name ?? w.vonGruppe,
+				vonName: w.vonName,
+				datum: w.datum,
+				ueberfaellig: wechselUeberfaellig(w, stichtag)
+			};
+			if (kind.geburtsdatum) ansicht.alter = alterAm(kind.geburtsdatum, stichtag);
+			return [ansicht];
+		});
+
+/** Ausgehende Wechsel aus genau dieser Gruppe (eigene Kinder, daher mit Kind-ID). */
+export const ausgehendeWechselAus = (gruppeId: string): Wechselanfrage[] =>
+	ausgehendeWechsel().filter((w) => w.vonGruppe === gruppeId);
+
+/** Wartende Anmeldungen einer Gruppe. */
+export const wartendeAnmeldungen = (gruppeId: string): WartendeAnmeldung[] =>
+	demo.wartend.filter((w) => w.gruppeId === gruppeId);
+
+/** Darf diese Gruppe verwalten: GL der Gruppe, Verantwortliche oder Admin. */
+export const darfGruppeVerwalten = (gruppeId: string): boolean => {
+	const person = ich();
+	if (person.stufe !== 'gl') return true;
+	return eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
+};

@@ -66,12 +66,24 @@ export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): n
 
 export type Aufgabe = { id: string; text: string; pfad: string; dringend?: boolean };
 
-/** Aufgabenliste der Übersicht, die dringenden zuerst. */
+/**
+ * Aufgabenliste der Übersicht, die dringenden zuerst. `anmeldungenWartend`,
+ * `wechselOffen`/`wechselUeberfaellig` und `jahreswechsel` sind reine Zähler
+ * (Paket 3, Task 4): Anmeldungen und Wechsel-Anfragen zählen nur die eigenen
+ * Gruppen, wie schon `anwesenheitOffen`. Der Jahreswechsel-Monatscheck selbst
+ * passiert beim Aufrufer mit `istJahreswechselZeit` (reine Regel, eigene
+ * Tests in gruppen.spec.ts); hier kommt nur die fertige Zahl an (0 außerhalb
+ * von September/Oktober).
+ */
 export function aufgaben(eingabe: {
 	wartend: number;
 	frei: number;
 	fundGemeldet: number;
 	anwesenheitOffen?: number;
+	anmeldungenWartend?: number;
+	wechselOffen?: number;
+	wechselUeberfaellig?: number;
+	jahreswechsel?: number;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
 	const offen = eingabe.anwesenheitOffen ?? 0;
@@ -83,6 +95,28 @@ export function aufgaben(eingabe: {
 					? 'Anwesenheit für 1 Gruppenstunde eintragen'
 					: `Anwesenheit für ${offen} Gruppenstunden eintragen`,
 			pfad: '/leitung/gruppe'
+		});
+	const anmeldungen = eingabe.anmeldungenWartend ?? 0;
+	if (anmeldungen > 0)
+		liste.push({
+			id: 'anmeldungen',
+			text:
+				anmeldungen === 1
+					? '1 Anmeldung wartet auf Bestätigung'
+					: `${anmeldungen} Anmeldungen warten auf Bestätigung`,
+			pfad: '/leitung/gruppe#aufnehmen',
+			dringend: true
+		});
+	const wechsel = eingabe.wechselOffen ?? 0;
+	if (wechsel > 0)
+		liste.push({
+			id: 'wechsel',
+			text:
+				wechsel === 1
+					? '1 Wechsel-Anfrage zu beantworten'
+					: `${wechsel} Wechsel-Anfragen zu beantworten`,
+			pfad: '/leitung/gruppe#aufnehmen',
+			dringend: (eingabe.wechselUeberfaellig ?? 0) > 0
 		});
 	if (eingabe.wartend > 0)
 		liste.push({
@@ -111,6 +145,16 @@ export function aufgaben(eingabe: {
 					? '1 Fundstück übergeben'
 					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
 			pfad: '/fundbuero'
+		});
+	const jahreswechsel = eingabe.jahreswechsel ?? 0;
+	if (jahreswechsel > 0)
+		liste.push({
+			id: 'jahreswechsel',
+			text:
+				jahreswechsel === 1
+					? 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus'
+					: `Neues Jungscharjahr: ${jahreswechsel} Kinder wachsen aus der Gruppe heraus`,
+			pfad: '/leitung/gruppe#jahreswechsel'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));

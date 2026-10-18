@@ -29,7 +29,20 @@ import {
 	uebernahmeAblehnen,
 	abholungAnsehen,
 	hinweisSetzen,
-	vorschlagMachen
+	vorschlagMachen,
+	anmeldungAblehnen,
+	anmeldungBestaetigen,
+	ausGruppeNehmen,
+	einladungErneuern,
+	gruppeBearbeiten,
+	gruppenCodeErzeugen,
+	kindAnlegen,
+	kindZuordnen,
+	nichtMehrDabei,
+	wechselAblehnen,
+	wechselAnnehmen,
+	wechselVorschlagen,
+	wechselZurueckziehen
 } from './zustand.svelte';
 
 const dienst = (gottesdienstId: string, index: number) =>
@@ -493,5 +506,445 @@ describe('Demo-Zustand: neue Einträge', () => {
 	it('Abzeichen für ein Kind ohne Abzeichen wird gespeichert', () => {
 		expect(abzeichenVergeben('lager-1', ['k-felix'], '2026-10-18')).toBe(1);
 		expect(demo.abzeichen['k-felix']).toEqual([{ id: 'lager-1', datum: '2026-10-18' }]);
+	});
+});
+
+describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('legt ein Kind mit Einladung an, getrimmt', () => {
+		const ergebnis = kindAnlegen('fuechse', '  Tom  ', '  Neu  ', '2026-10-18');
+		expect(ergebnis).not.toBeNull();
+		const { kindId, code } = ergebnis!;
+		const kind = demo.kinder.find((k) => k.id === kindId)!;
+		expect(kind).toMatchObject({
+			vorname: 'Tom',
+			nachname: 'Neu',
+			gruppen: ['fuechse'],
+			status: 'aktiv',
+			erlaubnisse: {},
+			abholung: [],
+			vorschlaege: []
+		});
+		expect(kind.geburtsdatum).toBeUndefined();
+		expect(kind.notfall).toEqual({ kontakte: [], allergene: [] });
+		expect(code).toMatch(/^FUE-[A-Z0-9]{4}$/);
+		expect(demo.einladungen).toEqual([{ code, kindId, erstellt: '2026-10-18', eingeloest: false }]);
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'kind-angelegt', kindId });
+	});
+
+	it('leere Felder ergeben null, nichts wird angelegt', () => {
+		const vorher = demo.kinder.length;
+		expect(kindAnlegen('fuechse', '  ', 'Neu', '2026-10-18')).toBeNull();
+		expect(kindAnlegen('fuechse', 'Tom', '  ', '2026-10-18')).toBeNull();
+		expect(demo.kinder).toHaveLength(vorher);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('unbekannte Gruppe ergibt null, nichts wird angelegt oder protokolliert', () => {
+		const vorher = demo.kinder.length;
+		expect(kindAnlegen('gibt-es-nicht', 'Tom', 'Neu', '2026-10-18')).toBeNull();
+		expect(demo.kinder).toHaveLength(vorher);
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('Namen bis 40 Zeichen (nach dem Trimmen) sind erlaubt (Follow-up F)', () => {
+		const lang = 'x'.repeat(40);
+		const ergebnis = kindAnlegen('fuechse', `  ${lang}  `, 'Neu', '2026-10-18');
+		expect(ergebnis).not.toBeNull();
+		expect(demo.kinder.find((k) => k.id === ergebnis!.kindId)?.vorname).toBe(lang);
+	});
+
+	it('mehr als 40 Zeichen ergibt null, nichts wird angelegt oder protokolliert (Follow-up F)', () => {
+		const vorher = demo.kinder.length;
+		expect(kindAnlegen('fuechse', 'x'.repeat(41), 'Neu', '2026-10-18')).toBeNull();
+		expect(kindAnlegen('fuechse', 'Tom', 'x'.repeat(41), '2026-10-18')).toBeNull();
+		expect(demo.kinder).toHaveLength(vorher);
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('einladungErneuern für ein unbekanntes Kind ergibt null, ohne Einladung und Protokoll', () => {
+		expect(einladungErneuern('gibt-es-nicht', '2026-10-18')).toBeNull();
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('einladungErneuern ersetzt die alte Einladung und liefert einen neuen Code', () => {
+		const erste = kindAnlegen('fuechse', 'Tom', 'Neu', '2026-10-18')!;
+		const neuerCode = einladungErneuern(erste.kindId, '2026-10-19');
+		expect(neuerCode).not.toBe(erste.code);
+		expect(demo.einladungen).toEqual([
+			{ code: neuerCode, kindId: erste.kindId, erstellt: '2026-10-19', eingeloest: false }
+		]);
+		expect(demo.protokoll.filter((e) => e.aktion === 'einladung-erstellt')).toHaveLength(1);
+	});
+
+	it('gruppenCodeErzeugen ersetzt den alten Code der Gruppe', () => {
+		const erster = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		expect(erster).toMatch(/^FUE-[A-Z0-9]{4}$/);
+		const zweiter = gruppenCodeErzeugen('fuechse', '2026-10-18');
+		expect(zweiter).not.toBe(erster);
+		expect(demo.gruppenCodes).toEqual([
+			{ code: zweiter, gruppeId: 'fuechse', erstellt: '2026-10-18' }
+		]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gruppencode-erstellt',
+			gruppeId: 'fuechse'
+		});
+		expect(demo.protokoll.at(-1)).not.toHaveProperty('kindId');
+	});
+});
+
+describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('bestätigt eine Anmeldung: aktives Kind mit Geburtsdatum in der Gruppe, Anmeldung verschwindet', () => {
+		const kindId = anmeldungBestaetigen('w-mia');
+		expect(kindId).not.toBeNull();
+		const kind = demo.kinder.find((k) => k.id === kindId)!;
+		expect(kind).toMatchObject({
+			vorname: 'Mia',
+			nachname: 'Hofer',
+			geburtsdatum: '2017-06-02',
+			gruppen: ['fuechse'],
+			status: 'aktiv'
+		});
+		expect(demo.wartend).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'anmeldung-bestaetigt', kindId });
+	});
+
+	it('unbekannte Anmeldung ergibt null', () => {
+		expect(anmeldungBestaetigen('gibt-es-nicht')).toBeNull();
+	});
+
+	it('lehnt eine Anmeldung ohne Kind ab', () => {
+		expect(anmeldungAblehnen('w-mia')).toBe(true);
+		expect(demo.wartend).toEqual([]);
+		expect(demo.kinder.some((k) => k.vorname === 'Mia')).toBe(false);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'anmeldung-abgelehnt',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('unbekannte Anmeldung ablehnen ergibt false', () => {
+		expect(anmeldungAblehnen('gibt-es-nicht')).toBe(false);
+	});
+});
+
+describe('Gruppe verwalten (Paket 3): Wechsel', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('schlägt einen Wechsel vor', () => {
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(true);
+		const anfrage = demo.wechsel.find((w) => w.kindId === 'k-lena')!;
+		expect(anfrage).toMatchObject({
+			vonGruppe: 'fuechse',
+			nachGruppe: 'adler',
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-18'
+		});
+		expect(anfrage.jahreswechsel).toBeUndefined();
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-vorgeschlagen',
+			kindId: 'k-lena',
+			gruppeId: 'adler'
+		});
+	});
+
+	it('merkt den Jahreswechsel nur, wenn er wahr ist', () => {
+		wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18', true);
+		expect(demo.wechsel.find((w) => w.kindId === 'k-lena')?.jahreswechsel).toBe(true);
+	});
+
+	it('lehnt einen zweiten Vorschlag für dasselbe Kind ab', () => {
+		expect(wechselVorschlagen('k-ida', 'wichtel', 'fuechse', '2026-10-18')).toBe(false); // schon x-ida offen
+	});
+
+	it('lehnt ab, wenn von und nach gleich sind', () => {
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'fuechse', '2026-10-18')).toBe(false);
+	});
+
+	it('lehnt ab, wenn das Kind nicht in vonGruppe ist', () => {
+		expect(wechselVorschlagen('k-lena', 'wichtel', 'adler', '2026-10-18')).toBe(false);
+	});
+
+	it('lehnt ab, wenn das Kind nicht aktiv ist', () => {
+		demo.kinder.find((k) => k.id === 'k-lena')!.status = 'gesperrt';
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(false);
+		expect(demo.wechsel.some((w) => w.kindId === 'k-lena')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('lehnt ab, wenn das Kind schon in nachGruppe ist', () => {
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		lena.gruppen = ['fuechse', 'adler'];
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(false);
+	});
+
+	it('nimmt einen Wechsel an: Kind wechselt die Gruppe, Anfrage verschwindet', () => {
+		expect(wechselAnnehmen('x-ida')).toBe(true);
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		expect(ida.gruppen).toEqual(['fuechse']);
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-angenommen',
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('nimmt einen Wechsel an, auch wenn das Kind vonGruppe schon verlassen hat: nachGruppe wird ergänzt', () => {
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		ida.gruppen = [];
+		wechselAnnehmen('x-ida');
+		expect(ida.gruppen).toEqual(['fuechse']);
+	});
+
+	it('gibt es das Kind nicht mehr, verschwindet die Anfrage ohne Protokoll', () => {
+		demo.kinder = demo.kinder.filter((k) => k.id !== 'k-ida');
+		expect(wechselAnnehmen('x-ida')).toBe(false);
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('unbekannte Wechselanfrage annehmen ergibt false', () => {
+		expect(wechselAnnehmen('gibt-es-nicht')).toBe(false);
+	});
+
+	it('lehnt einen Wechsel ab, ohne das Kind zu ändern', () => {
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		const gruppenVorher = [...ida.gruppen];
+		expect(wechselAblehnen('x-ida')).toBe(true);
+		expect(ida.gruppen).toEqual(gruppenVorher);
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-abgelehnt',
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('zieht einen Wechsel zurück, ohne das Kind zu ändern', () => {
+		expect(wechselZurueckziehen('x-ida')).toBe(true);
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-zurueckgezogen',
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
+		});
+	});
+});
+
+describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('nimmt ein Kind aus der Gruppe: danach „Nicht zugeordnet“', () => {
+		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.gruppen).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aus-gruppe-genommen',
+			kindId: 'k-lena',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('entfernt dabei nur die offene Wechselanfrage dieses Kindes aus dieser Gruppe', () => {
+		// Eine zweite Anfrage eines anderen Kindes aus derselben Gruppe bleibt erhalten.
+		wechselVorschlagen('k-jakob', 'wichtel', 'fuechse', '2026-10-17');
+		expect(ausGruppeNehmen('k-ida', 'wichtel')).toBe(true);
+		expect(demo.wechsel.map((w) => w.kindId)).toEqual(['k-jakob']);
+	});
+
+	it('Kind nicht in der Gruppe ergibt false, ändert nichts', () => {
+		expect(ausGruppeNehmen('k-lena', 'wichtel')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toEqual(['fuechse']);
+	});
+
+	it('meldet ein Kind als nicht mehr dabei: gesperrt, Löschanfrage, offene Wechsel verschwinden', () => {
+		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		expect(ida.status).toBe('gesperrt');
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.loeschanfragen).toEqual([
+			{
+				id: expect.any(String),
+				kindId: 'k-ida',
+				grund: 'nicht-mehr-dabei',
+				vonId: 'p-katrin',
+				vonName: 'Katrin',
+				datum: '2026-10-18'
+			}
+		]);
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'nicht-mehr-dabei', kindId: 'k-ida' });
+	});
+
+	it('entfernt dabei auch die offene (noch nicht eingelöste) Einladung des Kindes', () => {
+		einladungErneuern('k-ida', '2026-10-18');
+		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(true);
+		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(false);
+	});
+
+	it('lässt eine bereits eingelöste Einladung des Kindes unberührt', () => {
+		einladungErneuern('k-ida', '2026-10-18');
+		const idaEinladung = demo.einladungen.find((e) => e.kindId === 'k-ida')!;
+		idaEinladung.eingeloest = true;
+		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(demo.einladungen).toContainEqual(idaEinladung);
+	});
+
+	it('erzeugt keine zweite Löschanfrage, egal aus welchem Grund die erste war', () => {
+		demo.loeschanfragen.push({
+			id: 'l-vorher',
+			kindId: 'k-lena',
+			grund: 'eltern',
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-01'
+		});
+		expect(nichtMehrDabei('k-lena', '2026-10-18')).toBe(true);
+		expect(demo.loeschanfragen).toHaveLength(1);
+		expect(demo.loeschanfragen[0].id).toBe('l-vorher');
+	});
+
+	it('unbekanntes Kind ergibt false', () => {
+		expect(nichtMehrDabei('gibt-es-nicht', '2026-10-18')).toBe(false);
+	});
+
+	it('schon gesperrt mit offener Löschanfrage: false, kein zweites Protokoll', () => {
+		expect(nichtMehrDabei('k-lena', '2026-10-18')).toBe(true);
+		const vorher = demo.protokoll.length;
+		expect(nichtMehrDabei('k-lena', '2026-10-19')).toBe(false);
+		expect(demo.loeschanfragen).toHaveLength(1);
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+});
+
+describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuordnen', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('ordnet ein aktives Kind ohne Gruppe einer Gruppe zu', () => {
+		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
+		jakob.gruppen = [];
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(true);
+		expect(jakob.gruppen).toEqual(['wichtel']);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'kind-zugeordnet',
+			kindId: 'k-jakob',
+			gruppeId: 'wichtel'
+		});
+	});
+
+	it('eine zweite Gruppe kommt einfach dazu', () => {
+		expect(kindZuordnen('k-lena', 'adler')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toEqual(['fuechse', 'adler']);
+	});
+
+	it('ist das Kind schon in der Gruppe: false, kein Protokoll', () => {
+		expect(kindZuordnen('k-lena', 'fuechse')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('unbekanntes Kind oder unbekannte Gruppe ergibt false', () => {
+		expect(kindZuordnen('gibt-es-nicht', 'fuechse')).toBe(false);
+		expect(kindZuordnen('k-jakob', 'gibt-es-nicht')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('ein gesperrtes Kind lässt sich nicht zuordnen', () => {
+		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
+		jakob.gruppen = [];
+		jakob.status = 'gesperrt';
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(false);
+		expect(jakob.gruppen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+});
+
+describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('ändert Name, Symbol und Altersbereich', () => {
+		expect(
+			gruppeBearbeiten('adler', { name: ' Falken ', symbol: '🦅', alterVon: 11, alterBis: 14 })
+		).toBe(true);
+		const gruppe = demo.gruppen.find((g) => g.id === 'adler')!;
+		expect(gruppe).toMatchObject({ name: 'Falken', symbol: '🦅', alterVon: 11, alterBis: 14 });
+		const eintrag = demo.protokoll.at(-1)!;
+		expect(eintrag).toMatchObject({ aktion: 'gruppe-bearbeitet', gruppeId: 'adler' });
+		// Nie der Inhalt: ein reiner Gruppen-Eintrag ohne Kind hat keinen Namen/Schnappschuss.
+		expect(Object.keys(eintrag).sort()).toEqual(
+			['aktion', 'gruppeId', 'id', 'wer', 'werName', 'zeit'].sort()
+		);
+	});
+
+	it('ein leeres Symbol entfernt es', () => {
+		gruppeBearbeiten('adler', { name: 'Adler', symbol: '  ', alterVon: 11, alterBis: 13 });
+		expect(demo.gruppen.find((g) => g.id === 'adler')!.symbol).toBeUndefined();
+	});
+
+	it('zählt ein einzelnes Emoji als ein Zeichen', () => {
+		expect(
+			gruppeBearbeiten('adler', { name: 'Adler', symbol: '🦅', alterVon: 11, alterBis: 13 })
+		).toBe(true);
+	});
+
+	it('leerer Name ist ungültig und ändert nichts', () => {
+		const vorher = { ...demo.gruppen.find((g) => g.id === 'adler')! };
+		expect(gruppeBearbeiten('adler', { name: '  ', alterVon: 11, alterBis: 13 })).toBe(false);
+		expect(demo.gruppen.find((g) => g.id === 'adler')).toEqual(vorher);
+	});
+
+	it('Name über 30 Zeichen ist ungültig', () => {
+		expect(gruppeBearbeiten('adler', { name: 'x'.repeat(31), alterVon: 11, alterBis: 13 })).toBe(
+			false
+		);
+	});
+
+	it('Symbol über 4 Zeichen ist ungültig', () => {
+		expect(
+			gruppeBearbeiten('adler', { name: 'Adler', symbol: 'xxxxx', alterVon: 11, alterBis: 13 })
+		).toBe(false);
+	});
+
+	it('alterVon > alterBis ist ungültig', () => {
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 14, alterBis: 13 })).toBe(false);
+	});
+
+	it('alterBis > 18 ist ungültig', () => {
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 11, alterBis: 19 })).toBe(false);
+	});
+
+	it('alterVon < 0 ist ungültig', () => {
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: -1, alterBis: 13 })).toBe(false);
+	});
+
+	it('Alter müssen ganze Zahlen sein', () => {
+		const vorher = { ...demo.gruppen.find((g) => g.id === 'adler')! };
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 10.5, alterBis: 13 })).toBe(false);
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 11, alterBis: NaN })).toBe(false);
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: null, alterBis: 13 })).toBe(false);
+		expect(demo.gruppen.find((g) => g.id === 'adler')).toEqual(vorher);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('unbekannte Gruppe ergibt false', () => {
+		expect(gruppeBearbeiten('gibt-es-nicht', { name: 'Adler', alterVon: 11, alterBis: 13 })).toBe(
+			false
+		);
+	});
+
+	it('ändert sich nichts, gibt es true ohne neuen Protokoll-Eintrag', () => {
+		gruppeBearbeiten('adler', { name: 'Adler', symbol: '🦅', alterVon: 11, alterBis: 13 });
+		const vorher = demo.protokoll.length;
+		expect(
+			gruppeBearbeiten('adler', { name: 'Adler', symbol: '🦅', alterVon: 11, alterBis: 13 })
+		).toBe(true);
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 });

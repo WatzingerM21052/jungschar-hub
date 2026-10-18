@@ -102,7 +102,20 @@ export type ProtokollAktion =
 	| 'kueche-namen-angesehen'
 	| 'abholung-angesehen'
 	| 'hinweis-geaendert'
-	| 'vorschlag-gemacht';
+	| 'vorschlag-gemacht'
+	| 'kind-angelegt'
+	| 'einladung-erstellt'
+	| 'gruppencode-erstellt'
+	| 'anmeldung-bestaetigt'
+	| 'anmeldung-abgelehnt'
+	| 'wechsel-vorgeschlagen'
+	| 'wechsel-angenommen'
+	| 'wechsel-abgelehnt'
+	| 'wechsel-zurueckgezogen'
+	| 'aus-gruppe-genommen'
+	| 'nicht-mehr-dabei'
+	| 'gruppe-bearbeitet'
+	| 'kind-zugeordnet';
 
 /**
  * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).
@@ -126,7 +139,49 @@ export type ProtokollEintrag = {
 	gruppenNamen?: string[];
 	aktionId?: string;
 	abzeichenId?: string;
+	/** Bei gruppenbezogenen Einträgen ohne Kind (z. B. Gruppencode, Gruppe bearbeitet). */
+	gruppeId?: string;
 };
 
 /** „8–10 Jahre“ */
 export const alterText = (g: Verwaltungsgruppe): string => `${g.alterVon}–${g.alterBis} Jahre`;
+
+/** Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez. §4.1 Weg 1). */
+export type Einladung = { code: string; kindId: string; erstellt: string; eingeloest: boolean };
+
+/** Gruppen-Code für Anmeldungen durch Eltern (Spez. §4.1 Weg 2). Einer pro Gruppe. */
+export type GruppenCode = { code: string; gruppeId: string; erstellt: string };
+
+/** Anmeldung über den Gruppen-Code, wartet auf die GL. Bis dahin sieht niemand außer den Eltern Notfalldaten. */
+export type WartendeAnmeldung = {
+	id: string;
+	gruppeId: string;
+	vorname: string;
+	nachname: string;
+	geburtsdatum?: string;
+	elternName: string;
+	datum: string;
+};
+
+/** Wechsel in eine andere Gruppe: alte GL schlägt vor, neue GL nimmt an (Spez. §2.1). */
+export type Wechselanfrage = {
+	id: string;
+	kindId: string;
+	vonGruppe: string;
+	nachGruppe: string;
+	vonId: string;
+	vonName: string;
+	datum: string;
+	/** Aus dem Jahreswechsel entstanden. */
+	jahreswechsel?: boolean;
+};
+
+/** Löschanfrage (Spez. §5). Bearbeitet in Paket 5. */
+export type Loeschanfrage = {
+	id: string;
+	kindId: string;
+	grund: 'nicht-mehr-dabei' | 'eltern';
+	vonId: string;
+	vonName: string;
+	datum: string;
+};

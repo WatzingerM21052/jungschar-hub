@@ -24,11 +24,11 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 	await page.goto('/');
 	await anmeldeKnopf(page, /Als Admin anmelden/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
-	await expect(page.getByText('2 Gruppen')).toBeVisible();
+	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
-	await expect(page.getByText('2 Gruppen')).toBeVisible();
+	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
 	// Abmelden sitzt am Handy unter „Mehr“, am PC in der Seitenleiste.
 	const amHandy = (page.viewportSize()?.width ?? 0) < 960;

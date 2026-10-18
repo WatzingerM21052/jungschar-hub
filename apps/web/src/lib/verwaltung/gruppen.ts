@@ -1,0 +1,106 @@
+/**
+ * Reine Regeln rund um Gruppen: Gültigkeit von Codes/Links, Jahreswechsel und
+ * Wechselanfragen (Spez. §2, §4.1). Der Stichtag kommt immer von außen, damit
+ * alles ohne Uhrzeit testbar ist.
+ */
+import { tagPlus } from '../leitung';
+import { alterAm } from './stammblatt';
+import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
+
+export const GUELTIG_TAGE = 14;
+export const WECHSEL_ERINNERN_TAGE = 14;
+
+/** Gültig von `erstellt` bis einschließlich erstellt + 13 Tage (14 Tage). */
+export function istGueltig(erstellt: string, stichtag: string): boolean {
+	return erstellt <= stichtag && stichtag <= gueltigBis(erstellt);
+}
+
+/** erstellt + 13 Tage, JJJJ-MM-TT. */
+export function gueltigBis(erstellt: string): string {
+	return tagPlus(erstellt, GUELTIG_TAGE - 1);
+}
+
+/** September und Oktober: Beginn des Jungscharjahrs. */
+export function istJahreswechselZeit(stichtag: string): boolean {
+	const monat = stichtag.slice(5, 7);
+	return monat === '09' || monat === '10';
+}
+
+/**
+ * Aktive Kinder der Gruppe, die am Stichtag älter als `alterBis` dieser
+ * Gruppe sind; mit der ersten anderen Gruppe als Ziel, deren Altersbereich
+ * das Alter enthält (falls es eine gibt). Kinder ohne Geburtsdatum und
+ * gesperrte Kinder tauchen nie auf.
+ */
+export function jahreswechselVorschlaege(
+	kinder: Kind[],
+	gruppen: Verwaltungsgruppe[],
+	gruppeId: string,
+	stichtag: string
+): { kind: Kind; alter: number; ziel?: Verwaltungsgruppe }[] {
+	const quelle = gruppen.find((g) => g.id === gruppeId);
+	if (!quelle) return [];
+	return kinder
+		.filter(
+			(k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId) && k.geburtsdatum !== undefined
+		)
+		.map((k) => ({ kind: k, alter: alterAm(k.geburtsdatum!, stichtag) }))
+		.filter(({ alter }) => alter > quelle.alterBis)
+		.map(({ kind, alter }) => ({
+			kind,
+			alter,
+			ziel: gruppen.find(
+				(g) => !kind.gruppen.includes(g.id) && g.alterVon <= alter && alter <= g.alterBis
+			)
+		}));
+}
+
+/** Aktive Kinder ohne Gruppe („Nicht zugeordnet“, keine Gruppe!). */
+export function nichtZugeordnet(kinder: Kind[]): Kind[] {
+	return kinder.filter((k) => k.status === 'aktiv' && k.gruppen.length === 0);
+}
+
+/** Ab dem 14. Tag ohne Antwort gilt eine Wechselanfrage als überfällig. */
+export function wechselUeberfaellig(a: Wechselanfrage, stichtag: string): boolean {
+	return stichtag >= tagPlus(a.datum, WECHSEL_ERINNERN_TAGE);
+}
+
+export const GRUPPENNAME_MAX = 30;
+export const SYMBOL_MAX = 4;
+export const ALTER_MAX = 18;
+/** Vor-/Nachname eines Kindes beim Anlegen (Spez. §4.1), wie `maxlength` im Dialog. */
+export const KIND_NAME_MAX = 40;
+
+/** Eingabe für das Bearbeiten einer Gruppe: wie `Verwaltungsgruppe`, ohne `id`/`leitung`. */
+export type GruppeBearbeitenEingabe = {
+	name: string;
+	symbol?: string;
+	/** Aus einem leeren Zahlenfeld kommt `null`: ungültig. */
+	alterVon: number | null;
+	alterBis: number | null;
+};
+
+/**
+ * Prüft die Eingabe für eine Gruppe. Leeres Ergebnis heißt gültig. Dieselbe
+ * Prüfung nutzen Dialog und Zustand, damit beide nie auseinanderlaufen.
+ * Symbol-Länge in Unicode-Zeichen (🦅 zählt als eins).
+ */
+export function gruppeEingabeFehler(e: GruppeBearbeitenEingabe): {
+	name?: string;
+	symbol?: string;
+	alter?: string;
+} {
+	const fehler: { name?: string; symbol?: string; alter?: string } = {};
+	const name = e.name.trim();
+	if (!name) fehler.name = 'Bitte gib einen Namen ein.';
+	else if (name.length > GRUPPENNAME_MAX) fehler.name = `Höchstens ${GRUPPENNAME_MAX} Zeichen.`;
+	const symbol = e.symbol?.trim() ?? '';
+	if ([...symbol].length > SYMBOL_MAX) fehler.symbol = `Höchstens ${SYMBOL_MAX} Zeichen.`;
+	const { alterVon: von, alterBis: bis } = e;
+	if (!Number.isInteger(von) || !Number.isInteger(bis))
+		fehler.alter = 'Bitte ganze Jahre eingeben.';
+	else if (von! < 0 || bis! > ALTER_MAX)
+		fehler.alter = `Das Alter liegt zwischen 0 und ${ALTER_MAX} Jahren.`;
+	else if (von! > bis!) fehler.alter = '„Von“ darf nicht größer sein als „bis“.';
+	return fehler;
+}

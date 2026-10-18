@@ -1,0 +1,134 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import { demo, gruppenCodeErzeugen } from '#lib/demo/zustand.svelte.ts';
+	import { kopieren } from '#lib/kopieren.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { gueltigBis, istGueltig } from '#lib/verwaltung/gruppen.ts';
+	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import { datumText } from '#lib/verwaltung/stammblatt.ts';
+
+	/*
+	 * Anmeldung mit Gruppen-Code (Spez. §4.1 Weg 2): Eltern melden ihr Kind
+	 * selbst an, die GL bestätigt danach. Ein Code gilt 14 Tage, ein neuer
+	 * ersetzt den alten sofort (deshalb die Rückfrage).
+	 */
+	let { gruppe, stichtag }: { gruppe: Verwaltungsgruppe; stichtag: string } = $props();
+
+	const uid = $props.id();
+	let rueckfrage = $state(false);
+
+	const eintrag = $derived(demo.gruppenCodes.find((c) => c.gruppeId === gruppe.id));
+	const gueltig = $derived(eintrag ? istGueltig(eintrag.erstellt, stichtag) : false);
+
+	function erzeugen() {
+		const neu = !eintrag;
+		gruppenCodeErzeugen(gruppe.id, stichtag);
+		melden(neu ? 'Code erzeugt.' : 'Neuer Code erzeugt. Der alte gilt nicht mehr.');
+	}
+</script>
+
+<section class="karte" aria-labelledby="code-{uid}">
+	<h3 id="code-{uid}">Anmeldung mit Gruppen-Code</h3>
+	<p class="erklaerung">
+		Eltern geben den Code in der App ein und melden ihr Kind selbst an. Du bestätigst danach.
+	</p>
+
+	{#if !eintrag}
+		<div class="knoepfe">
+			<Knopf variante="haupt" onclick={erzeugen}>Code erzeugen</Knopf>
+		</div>
+	{:else}
+		<div class={['code', { abgelaufen: !gueltig }]}>
+			<span class="wert">{eintrag.code}</span>
+			<span class="stand">
+				{#if gueltig}
+					gültig bis {datumText(gueltigBis(eintrag.erstellt))}
+				{:else}
+					abgelaufen
+				{/if}
+			</span>
+		</div>
+		<div class="knoepfe">
+			{#if gueltig}
+				<Knopf onclick={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</Knopf>
+				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erzeugen</Knopf>
+			{:else}
+				<Knopf variante="haupt" onclick={erzeugen}>Neuen Code erzeugen</Knopf>
+			{/if}
+		</div>
+	{/if}
+	<p class="hinweis">Gilt 14 Tage. In der Testversion wird nichts verschickt.</p>
+</section>
+
+<Bestaetigung
+	bind:offen={rueckfrage}
+	titel="Neuen Code erzeugen?"
+	bestaetigenText="Neuen Code erzeugen"
+	onbestaetigen={erzeugen}
+>
+	Der alte Code gilt dann nicht mehr.
+</Bestaetigung>
+
+<style>
+	.karte {
+		background: var(--flaeche);
+		border-radius: var(--radius-karte);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+	}
+	h3 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 21px;
+	}
+	.erklaerung {
+		margin: 0;
+		color: var(--text-leise);
+		line-height: 1.5;
+	}
+	.code {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 14px;
+		padding: 14px 16px;
+		border: 1.5px dashed var(--farbe-linie);
+		border-radius: 18px;
+		background: var(--hintergrund);
+	}
+	.wert {
+		font-size: 30px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		font-variant-numeric: tabular-nums;
+		user-select: all;
+		color: var(--text);
+	}
+	.stand {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.abgelaufen .wert {
+		color: var(--text-leise);
+		text-decoration: line-through;
+	}
+	.abgelaufen .stand {
+		color: var(--farbe-warnung);
+	}
+	.knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.hinweis {
+		margin: 0;
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+</style>

@@ -2,85 +2,255 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import GruppeBearbeiten from '#lib/components/gruppe/GruppeBearbeiten.svelte';
+	import GruppenCode from '#lib/components/gruppe/GruppenCode.svelte';
+	import Jahreswechsel from '#lib/components/gruppe/Jahreswechsel.svelte';
+	import KindAnlegen from '#lib/components/gruppe/KindAnlegen.svelte';
+	import KindZuordnenDialog from '#lib/components/gruppe/KindZuordnenDialog.svelte';
+	import WartendeAnmeldungen from '#lib/components/gruppe/WartendeAnmeldungen.svelte';
+	import Wechselanfragen from '#lib/components/gruppe/Wechselanfragen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
-	import { kinderDerGruppe, leitungNamen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		ausgehendeWechselAus,
+		darfGruppeVerwalten,
+		eingehendeWechselAnsicht,
+		kinderDerGruppe,
+		leitungNamen,
+		nichtZugeordneteKinder,
+		sichtbareGruppen,
+		wartendeAnmeldungen
+	} from '#lib/demo/auswahl.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { alterText } from '#lib/verwaltung/modell.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
+	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 
 	/*
-	 * Bereich „Gruppe“ (Spez. §1.3): Anwesenheit, Kinder (mit Kind-Detail) und
-	 * Abzeichen vergeben. Ein Segment-Umschalter innerhalb des Bereichs, keine
-	 * Leiste zu anderen Bereichen. „#kinder“ usw. wählt den Teil vor.
+	 * Bereich „Gruppe“ (Spez. §1.3): Anwesenheit, Kinder (mit Kind-Detail),
+	 * Abzeichen vergeben, Aufnehmen und Jahreswechsel (Paket 3: Anmeldungen,
+	 * Gruppen-Code, Kind anlegen, Wechsel, Jahreswechsel-Vorschläge). Ein
+	 * Segment-Umschalter innerhalb des Bereichs, keine Leiste zu anderen
+	 * Bereichen. „#kinder“ usw. wählt den Teil vor.
 	 */
-	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen';
-	const teile: Teil[] = ['anwesenheit', 'kinder', 'abzeichen'];
+	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen' | 'jahreswechsel';
+	const teile: Teil[] = ['anwesenheit', 'kinder', 'abzeichen', 'aufnehmen', 'jahreswechsel'];
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'anwesenheit');
 
+	const heute = demoStichtag(tagSchluessel(new Date()));
+
+	/*
+	 * „Nicht zugeordnet“ ist bewusst keine Gruppe (Wunsch 18.10.): nur eine
+	 * Liste aktiver Kinder ohne Gruppe für Verantwortliche und Admin, als
+	 * zusätzliche Option im Gruppen-Umschalter. Keine Anwesenheit, keine
+	 * Abzeichen, kein Bearbeiten.
+	 */
+	const OHNE_GRUPPE = 'nicht-zugeordnet';
+
 	// GL sehen ihre Gruppe(n), Verantwortliche und Admin alle (Spez. §1).
 	const gruppenListe = $derived(sichtbareGruppen());
+	const ohneGruppeKinder = $derived(nichtZugeordneteKinder());
 	let gruppeId = $state(sichtbareGruppen()[0].id);
+
+	// „Nicht zugeordnet“: ein Kind einer Gruppe zuordnen (Follow-up A). Wird die
+	// Liste danach leer, springt die Seite auf die Zielgruppe (Kinder-Teil),
+	// statt stillschweigend auf die erste Gruppe zurückzufallen.
+	let zuordnenKind = $state<Kind>();
+	let zuordnenOffen = $state(false);
+	function zuordnenOeffnen(kind: Kind) {
+		zuordnenKind = kind;
+		zuordnenOffen = true;
+	}
+	function nachZuordnen(ziel: string) {
+		gruppeId = ziel;
+		teil = 'kinder';
+	}
+
+	// Fokus-Ziel für Follow-up D, wenn in „Aufnehmen“ eine Liste leer wird: die
+	// nächste noch vorhandene Überschrift im Teil, sonst „Neue Kinder aufnehmen“.
+	let aufnehmenDiv = $state<HTMLElement>();
+	function fokusNaechste() {
+		aufnehmenDiv?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
+	}
+	const ohneGruppe = $derived(gruppeId === OHNE_GRUPPE && ohneGruppeKinder.length > 0);
 	const gruppe = $derived(gruppenListe.find((g) => g.id === gruppeId) ?? gruppenListe[0]);
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
-	const namen = $derived(anzeigeNamen(kinder));
+	const namen = $derived(anzeigeNamen(ohneGruppe ? ohneGruppeKinder : kinder));
 	const anzahlAbzeichen = (kindId: string) => demo.abzeichen[kindId]?.length ?? 0;
+
+	const darfVerwalten = $derived(darfGruppeVerwalten(gruppe.id));
+	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel.
+	const offenAufnehmen = $derived(
+		darfVerwalten
+			? wartendeAnmeldungen(gruppe.id).length + eingehendeWechselAnsicht(gruppe.id, heute).length
+			: 0
+	);
+	const nichtsOffen = $derived(
+		offenAufnehmen === 0 && ausgehendeWechselAus(gruppe.id).length === 0
+	);
+
+	const gruppenOptionen = $derived([
+		...gruppenListe.map((g) => ({ id: g.id, label: g.name })),
+		...(ohneGruppeKinder.length
+			? [{ id: OHNE_GRUPPE, label: `Nicht zugeordnet (${ohneGruppeKinder.length})` }]
+			: [])
+	]);
+	const teilOptionen = $derived<{ id: Teil; label: string }[]>([
+		{ id: 'anwesenheit', label: 'Anwesenheit' },
+		{ id: 'kinder', label: `Kinder (${kinder.length})` },
+		{ id: 'abzeichen', label: 'Abzeichen' },
+		...(darfVerwalten
+			? [
+					{
+						id: 'aufnehmen' as const,
+						label: offenAufnehmen ? `Aufnehmen (${offenAufnehmen})` : 'Aufnehmen'
+					}
+				]
+			: []),
+		// Fünfter Teil nur im September/Oktober (Beginn des Jungscharjahrs); sonst
+		// bleibt die Ansicht über den Link unten in „Kinder“ erreichbar. Zeigt der
+		// Hash/Link trotzdem auf „jahreswechsel“ (außerhalb Sep/Okt), kommt die Option
+		// vorübergehend dazu, damit der Umschalter nie ohne ausgewähltes Radio bleibt.
+		...(darfVerwalten && (istJahreswechselZeit(heute) || teil === 'jahreswechsel')
+			? [{ id: 'jahreswechsel' as const, label: 'Jahreswechsel' }]
+			: [])
+	]);
+	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 </script>
 
-<svelte:head><title>Gruppe {gruppe.name} · Leitungsraum · Jungschar-Hub</title></svelte:head>
+<svelte:head>
+	<title
+		>{ohneGruppe ? 'Nicht zugeordnet' : `Gruppe ${gruppe.name}`} · Leitungsraum · Jungschar-Hub</title
+	>
+</svelte:head>
 
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Gruppe {gruppe.name}"
-	untertitel="{alterText(gruppe)} · Leitung {leitungNamen(gruppe).join(' und ')}"
-/>
+{#if ohneGruppe}
+	<SeitenKopf
+		ueber="Leitungsraum"
+		titel="Nicht zugeordnet"
+		untertitel="{mehrzahl(ohneGruppeKinder.length, 'Kind', 'Kinder')} ohne Gruppe"
+	/>
+{:else}
+	<SeitenKopf
+		ueber="Leitungsraum"
+		titel="Gruppe {gruppe.name}"
+		untertitel="{gruppe.symbol ? `${gruppe.symbol} · ` : ''}{alterText(
+			gruppe
+		)} · Leitung {leitungNamen(gruppe).join(' und ')}"
+	>
+		{#snippet aktionen()}
+			{#if darfVerwalten}<GruppeBearbeiten {gruppe} />{/if}
+		{/snippet}
+	</SeitenKopf>
+{/if}
 
-{#if gruppenListe.length > 1}
+{#if gruppenOptionen.length > 1}
 	<div class="werkzeug">
-		<Umschalter
-			bezeichnung="Gruppe"
-			optionen={gruppenListe.map((g) => ({ id: g.id, label: g.name }))}
-			bind:wert={gruppeId}
-		/>
+		<Umschalter bezeichnung="Gruppe" optionen={gruppenOptionen} bind:wert={gruppeId} />
 	</div>
 {/if}
 
-<div class="werkzeug">
-	<Umschalter
-		bezeichnung="Teil der Gruppe"
-		optionen={[
-			{ id: 'anwesenheit', label: 'Anwesenheit' },
-			{ id: 'kinder', label: `Kinder (${kinder.length})` },
-			{ id: 'abzeichen', label: 'Abzeichen' }
-		]}
-		bind:wert={teil}
-	/>
-</div>
-
-{#if teil === 'anwesenheit'}
-	{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
-{:else if teil === 'kinder'}
-	<InfoBox>Notfallkarten und volle Namen stehen im Detail des Kindes.</InfoBox>
+{#if ohneGruppe}
+	<InfoBox>Diese Kinder sind in keiner Gruppe. Gelöscht wird nichts automatisch.</InfoBox>
 	<ul class="kinder">
-		{#each kinder as kind (kind.id)}
-			<li>
+		{#each ohneGruppeKinder as kind (kind.id)}
+			<li class="ohne-gruppe-zeile">
 				<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 					<span class="name">{namen.get(kind.id)}</span>
-					<span class="info"
-						>{anzahlAbzeichen(kind.id)} Abzeichen{kind.notfall.allergene.length
-							? ' · Allergie hinterlegt'
-							: ''}</span
-					>
+					<span class="info">ohne Gruppe · Stammblatt öffnen</span>
 					<span class="pfeil" aria-hidden="true">›</span>
 				</a>
+				<div class="zuordnen">
+					<Knopf onclick={() => zuordnenOeffnen(kind)}>Einer Gruppe zuordnen…</Knopf>
+				</div>
 			</li>
 		{/each}
 	</ul>
+	{#if zuordnenKind}
+		<KindZuordnenDialog
+			kind={zuordnenKind}
+			gruppen={gruppenListe}
+			stichtag={heute}
+			bind:offen={zuordnenOffen}
+			onzugeordnet={nachZuordnen}
+		/>
+	{/if}
 {:else}
-	{#key gruppe.id}<AbzeichenVergeben {gruppe} />{/key}
+	<div class="werkzeug">
+		<Umschalter bezeichnung="Teil der Gruppe" optionen={teilOptionen} bind:wert={teil} />
+	</div>
+
+	<!-- Am Handy liegt „Aufnehmen“ oft außerhalb des sichtbaren Umschalters. -->
+	{#if offenAufnehmen > 0 && teil !== 'aufnehmen'}
+		<button type="button" class="offen-hinweis" onclick={() => (teil = 'aufnehmen')}>
+			<span
+				>{offenAufnehmen === 1
+					? '1 Anfrage wartet auf euch'
+					: `${offenAufnehmen} Anfragen warten auf euch`}</span
+			>
+			<span class="ansehen">Ansehen <span aria-hidden="true">›</span></span>
+		</button>
+	{/if}
+
+	{#if teil === 'anwesenheit'}
+		{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
+	{:else if teil === 'kinder'}
+		{#if darfVerwalten}
+			<div class="leiste">
+				{#key gruppe.id}<KindAnlegen {gruppe} stichtag={heute} />{/key}
+			</div>
+		{/if}
+		<InfoBox>Notfallkarten und volle Namen stehen im Detail des Kindes.</InfoBox>
+		<ul class="kinder">
+			{#each kinder as kind (kind.id)}
+				<li>
+					<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
+						<span class="name">{namen.get(kind.id)}</span>
+						<span class="info"
+							>{anzahlAbzeichen(kind.id)} Abzeichen{kind.notfall.allergene.length
+								? ' · Allergie hinterlegt'
+								: ''}</span
+						>
+						<span class="pfeil" aria-hidden="true">›</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+		{#if darfVerwalten}
+			<p class="jahreswechsel-link">
+				<a href="#jahreswechsel" onclick={() => (teil = 'jahreswechsel')}
+					>Jahreswechsel vorbereiten</a
+				>
+			</p>
+		{/if}
+	{:else if teil === 'aufnehmen' && darfVerwalten}
+		{#key gruppe.id}
+			<div class="aufnehmen" bind:this={aufnehmenDiv}>
+				<WartendeAnmeldungen {gruppe} stichtag={heute} fokusNachLeer={fokusNaechste} />
+				<Wechselanfragen {gruppe} stichtag={heute} fokusNachLeer={fokusNaechste} />
+				{#if nichtsOffen}
+					<p class="ruhig">Gerade wartet keine Anmeldung und kein Wechsel auf euch.</p>
+				{/if}
+				<section aria-labelledby="neu-titel">
+					<h2 class="abschnitt" id="neu-titel" tabindex="-1">Neue Kinder aufnehmen</h2>
+					<div class="wege">
+						<KindAnlegen {gruppe} stichtag={heute} karte />
+						<GruppenCode {gruppe} stichtag={heute} />
+					</div>
+				</section>
+			</div>
+		{/key}
+	{:else if teil === 'jahreswechsel' && darfVerwalten}
+		{#key gruppe.id}<Jahreswechsel {gruppe} stichtag={heute} />{/key}
+	{:else}
+		{#key gruppe.id}<AbzeichenVergeben {gruppe} />{/key}
+	{/if}
 {/if}
 
 <style>
@@ -88,6 +258,41 @@
 		padding-bottom: 18px;
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+	.offen-hinweis {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		width: 100%;
+		min-height: 48px;
+		margin: -6px 0 16px;
+		padding: 0 16px;
+		border: none;
+		border-radius: 16px;
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 700;
+		text-align: left;
+		cursor: pointer;
+	}
+	.offen-hinweis:hover {
+		box-shadow: inset 0 0 0 2px var(--akzent);
+	}
+	.ansehen {
+		white-space: nowrap;
+		color: var(--akzent);
+	}
+	/* Am PC zeigt der Umschalter „Aufnehmen (n)“ ohnehin vollständig. */
+	@media (min-width: 960px) {
+		.offen-hinweis {
+			display: none;
+		}
+	}
+	.leiste {
+		margin-bottom: 14px;
 	}
 	.kinder {
 		list-style: none;
@@ -126,5 +331,52 @@
 		grid-area: pfeil;
 		color: var(--akzent);
 		font-size: 22px;
+	}
+	.ohne-gruppe-zeile {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.zuordnen {
+		display: flex;
+	}
+	.jahreswechsel-link {
+		margin: 16px 0 0;
+	}
+	.jahreswechsel-link a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--akzent);
+		font-weight: 700;
+		text-underline-offset: 3px;
+	}
+	.aufnehmen {
+		display: grid;
+		gap: 28px;
+		max-width: 960px;
+	}
+	.ruhig {
+		margin: 0;
+		color: var(--text-leise);
+	}
+	.abschnitt {
+		margin: 0 0 12px;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+	}
+	.abschnitt:focus {
+		outline: none;
+	}
+	.wege {
+		display: grid;
+		gap: 12px;
+		align-items: start;
+	}
+	@media (min-width: 960px) {
+		.wege {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
 	}
 </style>
