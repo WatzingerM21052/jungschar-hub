@@ -13,6 +13,7 @@ import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
 import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
 import type {
+	Aenderung,
 	Einteilung,
 	Kind,
 	Person,
@@ -21,6 +22,7 @@ import type {
 	VergebenesAbzeichen,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
+import { aenderungAnwenden, HINWEIS_MAX } from '../verwaltung/stammblatt';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -357,4 +359,40 @@ export function infoZurueckziehen(infoId: string): void {
 /** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5). */
 export function infoGelesen(infoId: string): void {
 	if (!demo.gelesen.includes(infoId)) demo.gelesen.push(infoId);
+}
+
+/**
+ * GL macht einen Vorschlag zu Allergie oder Erlaubnis: Er gilt sofort und
+ * wartet auf die Eltern (Spez. §3.2). Das Bestätigen kommt mit Paket 4.
+ */
+export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): void {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return;
+	aenderungAnwenden(kind, aenderung);
+	const vonId = demo.ichId;
+	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
+	kind.vorschlaege.push({ id: neueId('v'), aenderung, vonId, vonName, datum });
+	protokollieren('vorschlag-gemacht', { kindId });
+}
+
+/**
+ * Hinweis für die Leitung setzen, kürzen oder (leer) entfernen. Mehr als
+ * HINWEIS_MAX Zeichen ändert nichts und gibt false zurück. Protokolliert nur
+ * bei einer echten Änderung.
+ */
+export function hinweisSetzen(kindId: string, text: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+	const gekuerzt = text.trim();
+	if (gekuerzt.length > HINWEIS_MAX) return false;
+	const neu = gekuerzt || undefined;
+	if (neu === kind.hinweisLeitung) return true;
+	kind.hinweisLeitung = neu;
+	protokollieren('hinweis-geaendert', { kindId });
+	return true;
+}
+
+/** Blick auf die Abholung eines Kindes (Spez. §6: Routine, aber protokolliert). */
+export function abholungAnsehen(kindId: string): void {
+	protokollieren('abholung-angesehen', { kindId });
 }

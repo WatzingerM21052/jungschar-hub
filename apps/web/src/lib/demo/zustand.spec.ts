@@ -26,7 +26,10 @@ import {
 	fundAustragen,
 	infoSenden,
 	tauschBestaetigen,
-	uebernahmeAblehnen
+	uebernahmeAblehnen,
+	abholungAnsehen,
+	hinweisSetzen,
+	vorschlagMachen
 } from './zustand.svelte';
 
 const dienst = (gottesdienstId: string, index: number) =>
@@ -330,6 +333,55 @@ describe('Demo-Zustand: Anwesenheit', () => {
 		const umkehr = alleAnwesend('f-1016', ['k-lena']);
 		umkehr!();
 		expect('f-1016' in demo.anwesenheit).toBe(false);
+	});
+});
+
+describe('Stammblatt: Aktionen der Leitung', () => {
+	beforeEach(() => demoZuruecksetzen());
+	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+
+	it('ein Vorschlag gilt sofort und wird protokolliert', () => {
+		vorschlagMachen(
+			'k-ben',
+			{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+			'2026-10-18'
+		);
+		expect(kind('k-ben').notfall.allergene).toContain('C');
+		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-18'
+		});
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'vorschlag-gemacht', kindId: 'k-ben' });
+	});
+
+	it('Erlaubnis-Vorschlag ändert die Erlaubnis', () => {
+		vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false }, '2026-10-18');
+		expect(kind('k-ben').erlaubnisse.rad).toBe(false);
+	});
+
+	it('Hinweis: setzen, kürzen, entfernen, höchstens 200 Zeichen', () => {
+		expect(hinweisSetzen('k-ben', '  mag nicht vorne sitzen  ')).toBe(true);
+		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
+		expect(hinweisSetzen('k-ben', 'x'.repeat(201))).toBe(false);
+		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
+		expect(hinweisSetzen('k-ben', '   ')).toBe(true);
+		expect(kind('k-ben').hinweisLeitung).toBeUndefined();
+		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(2);
+	});
+
+	it('gleicher Hinweis wird nicht erneut protokolliert', () => {
+		hinweisSetzen('k-ben', 'a');
+		hinweisSetzen('k-ben', 'a');
+		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(1);
+	});
+
+	it('Blick auf die Abholung wird protokolliert', () => {
+		abholungAnsehen('k-anna-k');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'abholung-angesehen',
+			kindName: 'Anna Kraml'
+		});
 	});
 });
 
