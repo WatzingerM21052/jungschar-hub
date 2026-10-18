@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	darfIchBearbeiten,
 	eigeneKinder,
 	familie,
 	gruppenText,
 	kinderFuer,
+	meineKinder,
 	meineMinis,
 	termineFuer
 } from './familie.svelte';
@@ -102,5 +104,34 @@ describe('Familie und Konten', () => {
 		expect(meineMinis()).toEqual(['Elias']);
 		anmelden('leitung');
 		expect(meineMinis()).toEqual([]);
+	});
+
+	it('meineKinder liefert die vollen Kind-Objekte (Paket 4 „Mein Kind“)', () => {
+		expect(meineKinder().map((k) => k.id)).toEqual(['k-lena', 'k-jonas']);
+		anmelden('jugend');
+		expect(meineKinder().map((k) => k.id)).toEqual(['k-sophie']);
+		anmelden('leitung');
+		expect(meineKinder()).toEqual([]);
+	});
+
+	it('darfIchBearbeiten: nur die eigenen Kinder', () => {
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		expect(darfIchBearbeiten(lena)).toBe(true);
+		expect(darfIchBearbeiten(ida)).toBe(false);
+		anmelden('jugend');
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		expect(darfIchBearbeiten(sophie)).toBe(true);
+		expect(darfIchBearbeiten(lena)).toBe(false);
+	});
+
+	it('darfIchBearbeiten: Eltern nicht mehr, wenn das Kind nur Zustimmungsanfragen zeigt (Spez. §4.3)', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.sichtbarFuerEltern = 'zustimmungen';
+		anmelden('eltern');
+		demo.kontoId = 'k-familie-mayr';
+		expect(darfIchBearbeiten(sophie)).toBe(false);
+		anmelden('jugend');
+		expect(darfIchBearbeiten(sophie)).toBe(true);
 	});
 });

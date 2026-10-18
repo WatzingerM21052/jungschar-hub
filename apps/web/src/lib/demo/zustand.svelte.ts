@@ -26,9 +26,11 @@ import type {
 	Aenderung,
 	Einladung,
 	Einteilung,
+	Erlaubnisse,
 	GruppenCode,
 	Kind,
 	Konto,
+	Kontaktperson,
 	Loeschanfrage,
 	Person,
 	ProtokollAktion,
@@ -38,14 +40,29 @@ import type {
 	WartendeAnmeldung,
 	Wechselanfrage
 } from '../verwaltung/modell';
-import { aenderungAnwenden, feldWert, vorschlagFuer, HINWEIS_MAX } from '../verwaltung/stammblatt';
+import {
+	aenderungAnwenden,
+	alterAm,
+	feldWert,
+	vorschlagFuer,
+	HINWEIS_MAX
+} from '../verwaltung/stammblatt';
 import {
 	gruppeEingabeFehler,
+	istGueltig,
 	KIND_NAME_MAX,
 	type GruppeBearbeitenEingabe
 } from '../verwaltung/gruppen';
+import { elternSehenAlles, gesundheitGueltig, widerrufWirksamAb } from '../verwaltung/einwilligung';
+import { istEigenesKind } from '../verwaltung/rechte';
 import { startInfos, type GruppenInfo } from './infos';
-import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
+import {
+	sondergruppen,
+	termine as starttermine,
+	type Gruppe,
+	type KalenderTermin,
+	type Sondergruppe
+} from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
 
 export type Tausch = Tauschanfrage;
@@ -202,7 +219,11 @@ export function protokollieren(
 			? {
 					kindName: `${kind.vorname} ${kind.nachname}`,
 					gruppeIds: [...kind.gruppen],
-					gruppenNamen: kind.gruppen.map((id) => demo.gruppen.find((g) => g.id === id)?.name ?? id)
+					gruppenNamen: kind.gruppen.map((id) =>
+						Object.hasOwn(sondergruppen, id)
+							? sondergruppen[id as Sondergruppe].name
+							: (demo.gruppen.find((g) => g.id === id)?.name ?? id)
+					)
 				}
 			: {})
 	});
@@ -583,7 +604,8 @@ export function anmeldungBestaetigen(id: string): string | null {
 		abholung: [],
 		notfall: { kontakte: [], allergene: [] },
 		vorschlaege: [],
-		eltern: [],
+		// Die Eltern, die über den Gruppen-Code angemeldet haben, bleiben verbunden (Spez. §4.2).
+		eltern: [w.elternKontoId],
 		einwilligung: {}
 	};
 	demo.kinder.push(kind);
@@ -712,19 +734,32 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
 }
 
 /**
- * Die GL meldet ein Kind als „nicht mehr dabei” (Spez. §5): Es wird für die
- * GL gesperrt, offene Wechselanfragen und die offene Einladung (noch nicht
- * eingelöst) verschwinden, und es entsteht eine Löschanfrage (bearbeitet
- * erst in Paket 5). Nichts wird automatisch gelöscht. Hat das Kind schon
- * eine offene Löschanfrage (gleich aus welchem Grund), entsteht keine
- * zweite. Ist es schon gesperrt und hat eine offene Löschanfrage, ist
- * nichts mehr zu tun: `false`, kein Protokoll.
+ * Die GL meldet ein Kind für eine Gruppe als „nicht mehr dabei” (Spez. §5,
+ * Produktentscheidung 18.10.: nur diese Gruppe, Sondergruppen wie `minis`
+ * zählen mit). Bleibt danach keine Gruppe mehr übrig (auch ein Kind, das
+ * schon ohne Gruppe war, zählt dazu), wird das Kind für die GL gesperrt,
+ * offene Wechselanfragen und die offene Einladung (noch nicht eingelöst)
+ * verschwinden, und es entsteht eine Löschanfrage (bearbeitet erst in Paket
+ * 5). Nichts wird automatisch gelöscht. Hat das Kind schon eine offene
+ * Löschanfrage (gleich aus welchem Grund), entsteht keine zweite. Schon
+ * gesperrt, oder `gruppeId` ändert nichts und es bleiben andere Gruppen
+ * übrig: `false`, kein Protokoll.
  */
-export function nichtMehrDabei(kindId: string, datum: string): boolean {
+export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
+	if (!kind || kind.status === 'gesperrt') return false;
+	const warInGruppe = kind.gruppen.includes(gruppeId);
+	if (warInGruppe) {
+		kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
+		demo.wechsel = demo.wechsel.filter((w) => !(w.kindId === kindId && w.vonGruppe === gruppeId));
+	}
+	if (kind.gruppen.length > 0) {
+		if (!warInGruppe) return false;
+		protokollieren('nicht-mehr-dabei', { kindId, gruppeId });
+		return true;
+	}
+	// Keine Gruppe (mehr) übrig: wie bisher sperren und Löschanfrage erzeugen.
 	const hatAnfrage = demo.loeschanfragen.some((l) => l.kindId === kindId);
-	if (kind.status === 'gesperrt' && hatAnfrage) return false;
 	kind.status = 'gesperrt';
 	demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
 	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
@@ -740,7 +775,7 @@ export function nichtMehrDabei(kindId: string, datum: string): boolean {
 			datum
 		});
 	}
-	protokollieren('nicht-mehr-dabei', { kindId });
+	protokollieren('nicht-mehr-dabei', { kindId, gruppeId });
 	return true;
 }
 
@@ -775,4 +810,334 @@ export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEing
 	gruppe.alterBis = alterBis;
 	protokollieren('gruppe-bearbeitet', { gruppeId });
 	return true;
+}
+
+/*
+ * Paket 4 „Mein Kind“ (Spez. §3.2, §4.2, §4.3, §4.5): Eltern und Jugendliche
+ * bearbeiten ihr eigenes Kind, willigen ein oder widerrufen, bestätigen oder
+ * lehnen Vorschläge der GL ab, bestätigen „Daten noch aktuell?“, stellen die
+ * Sichtbarkeit für Jugendliche ein, beantragen die Löschung, laden ein
+ * weiteres Elternteil ein und lösen Codes ein. Protokolliert wird, wie
+ * überall sonst, nie der Inhalt. `wer` ist in diesen Aktionen immer
+ * `demo.kontoId` (Eltern/Jugendliche/Mitglieder), siehe `protokollieren`.
+ */
+
+export type KindBearbeitenEingabe = Partial<Pick<Kind, 'rufname' | 'geburtsdatum' | 'tshirt'>> & {
+	erlaubnisse?: Erlaubnisse;
+	abholung?: Kontaktperson[];
+	notfall?: Kind['notfall'];
+};
+
+const kontaktGueltig = (k: Kontaktperson): boolean =>
+	k.name.trim() !== '' && k.telefon.trim() !== '';
+
+/**
+ * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten,
+ * Erlaubnisse, Abholung und/oder Notfallkarte. `notfall` nur mit gültiger
+ * Einwilligung in Gesundheitsdaten, sonst `false`. Validierung: Name und
+ * Telefon jeder Abhol- bzw. Notfallperson nicht leer, höchstens 2
+ * Notfallkontakte. Ungültige Eingaben oder ein fremdes Kind ändern nichts
+ * und ergeben `false`. Gibt es keine echte Änderung, ebenfalls `false`, aber
+ * ohne Protokoll.
+ */
+/** Das Konto des angemeldeten Kontos (`demo.kontoId`), falls vorhanden. */
+function meinKonto(): Konto | undefined {
+	const kontoId = demo.kontoId;
+	return kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
+}
+
+/** Gehört dieses Kind zum angemeldeten Konto (Eltern oder das Kind selbst)? */
+function eigenesKind(kind: Kind): boolean {
+	return istEigenesKind(kind, demo.rolle, demo.kontoId, meinKonto());
+}
+
+export function kindBearbeiten(
+	kindId: string,
+	aenderung: KindBearbeitenEingabe,
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+	const konto = meinKonto();
+	if (!istEigenesKind(kind, demo.rolle, demo.kontoId, konto)) return false;
+	// Sehen die Eltern nur Zustimmungsanfragen (Spez. §4.3), dürfen sie
+	// Stammblatt/Notfallkarte nicht bearbeiten; das Kind selbst schon.
+	if (konto?.art === 'eltern' && !elternSehenAlles(kind)) return false;
+
+	if (aenderung.notfall) {
+		if (!gesundheitGueltig(kind.einwilligung, stichtag)) return false;
+		if (aenderung.notfall.kontakte.length > 2) return false;
+		if (!aenderung.notfall.kontakte.every(kontaktGueltig)) return false;
+	}
+	if (aenderung.abholung && !aenderung.abholung.every(kontaktGueltig)) return false;
+
+	let geaendert = false;
+	if ('rufname' in aenderung && aenderung.rufname !== kind.rufname) {
+		kind.rufname = aenderung.rufname;
+		geaendert = true;
+	}
+	if ('geburtsdatum' in aenderung && aenderung.geburtsdatum !== kind.geburtsdatum) {
+		kind.geburtsdatum = aenderung.geburtsdatum;
+		geaendert = true;
+	}
+	if ('tshirt' in aenderung && aenderung.tshirt !== kind.tshirt) {
+		kind.tshirt = aenderung.tshirt;
+		geaendert = true;
+	}
+	if (
+		aenderung.erlaubnisse &&
+		JSON.stringify(aenderung.erlaubnisse) !== JSON.stringify(kind.erlaubnisse)
+	) {
+		kind.erlaubnisse = aenderung.erlaubnisse;
+		geaendert = true;
+	}
+	if (aenderung.abholung && JSON.stringify(aenderung.abholung) !== JSON.stringify(kind.abholung)) {
+		kind.abholung = aenderung.abholung;
+		geaendert = true;
+	}
+	if (aenderung.notfall && JSON.stringify(aenderung.notfall) !== JSON.stringify(kind.notfall)) {
+		kind.notfall = aenderung.notfall;
+		geaendert = true;
+	}
+	if (!geaendert) return false;
+	protokollieren('kind-bearbeitet', { kindId });
+	return true;
+}
+
+/**
+ * Darf das angemeldete Konto diese Einwilligung ändern (einwilligen oder
+ * widerrufen)? `fotosSelbst` ist immer Sache des Kindes selbst (die
+ * Jugendlichen behalten ihr eigenes Veto, Spez. §4.4). Die drei
+ * Eltern-Einwilligungen (`datenschutz`, `gesundheit`, `fotos`) bestätigen
+ * laut global constraints „die Eltern“ — solange es ein Elternkonto gibt,
+ * zählt nur dieses, nicht das Kind selbst (sonst wäre deren Zustimmung
+ * vorgetäuscht); ohne Elternkonto (z. B. Elias) entscheidet das Kind selbst.
+ */
+function darfEinwilligungAendern(
+	kind: Kind,
+	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst'
+): boolean {
+	if (!eigenesKind(kind)) return false;
+	if (art === 'fotosSelbst') return kind.selbst === demo.kontoId;
+	return kind.eltern.length === 0 || kind.eltern.includes(demo.kontoId ?? '');
+}
+
+/**
+ * Einwilligung erteilen: setzt `am` auf den Stichtag und entfernt einen
+ * alten Widerruf (die neue Einwilligung ersetzt den ganzen Eintrag). Wer
+ * darf, entscheidet `darfEinwilligungAendern`.
+ */
+export function einwilligen(
+	kindId: string,
+	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst',
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfEinwilligungAendern(kind, art)) return false;
+	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
+	else kind.einwilligung[art] = { am: stichtag };
+	protokollieren('einwilligung-erteilt', { kindId });
+	return true;
+}
+
+/**
+ * Einwilligung widerrufen. Wer darf, entscheidet `darfEinwilligungAendern`
+ * (dieselbe Regel wie bei `einwilligen`, damit niemand widerrufen kann, was
+ * er nicht selbst erteilen dürfte). Gesundheitsdaten: `widerrufenAm` und
+ * `wirksamAb` über `widerrufWirksamAb`, Rückgabe `{ wirksamAb, titel? }`;
+ * schon widerrufen ändert nichts mehr (sonst würde eine neue, spätere Aktion
+ * einen längst wirksamen Widerruf wieder zurückdrehen). Fotos (auch
+ * `fotosSelbst`): `widerrufenAm`, bei `fotos` zusätzlich
+ * `erlaubnisse.fotos = false`, Rückgabe `true`. Ohne bestehende Einwilligung
+ * zu diesem Teilbereich, ein fremdes oder unbekanntes Kind: `false`.
+ */
+export function widerrufen(
+	kindId: string,
+	art: 'gesundheit' | 'fotos' | 'fotosSelbst',
+	stichtag: string,
+	termine: KalenderTermin[]
+): { wirksamAb: string; titel?: string } | boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfEinwilligungAendern(kind, art)) return false;
+	if (art === 'gesundheit') {
+		const bestehend = kind.einwilligung.gesundheit;
+		if (!bestehend || bestehend.widerrufenAm) return false;
+		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
+		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+		protokollieren('einwilligung-widerrufen', { kindId });
+		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
+	}
+	const bestehend = kind.einwilligung[art];
+	if (!bestehend) return false;
+	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
+	if (art === 'fotos') kind.erlaubnisse.fotos = false;
+	protokollieren('einwilligung-widerrufen', { kindId });
+	return true;
+}
+
+/**
+ * Eltern (oder das Kind selbst) bestätigen einen Vorschlag der GL für ihr
+ * eigenes Kind: Er verschwindet, der Wert bleibt (Spez. §3.2).
+ */
+export function vorschlagBestaetigen(kindId: string, vorschlagId: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !eigenesKind(kind) || !kind.vorschlaege.some((v) => v.id === vorschlagId))
+		return false;
+	kind.vorschlaege = kind.vorschlaege.filter((v) => v.id !== vorschlagId);
+	protokollieren('vorschlag-bestaetigt', { kindId });
+	return true;
+}
+
+/**
+ * Eltern (oder das Kind selbst) lehnen einen Vorschlag der GL für ihr
+ * eigenes Kind ab: Das Feld wird auf `vorher` zurückgesetzt (bei Allergien:
+ * `true` = wieder hinzufügen, `false` = entfernen; bei Erlaubnissen der
+ * Wert, auch `undefined`), der Vorschlag verschwindet.
+ */
+export function vorschlagAblehnen(kindId: string, vorschlagId: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const vorschlag = kind?.vorschlaege.find((v) => v.id === vorschlagId);
+	if (!kind || !eigenesKind(kind) || !vorschlag) return false;
+	const { aenderung, vorher } = vorschlag;
+	if (aenderung.bereich === 'allergie') {
+		const liste = kind.notfall.allergene;
+		if (vorher) {
+			if (!liste.includes(aenderung.allergen)) liste.push(aenderung.allergen);
+		} else {
+			kind.notfall.allergene = liste.filter((a) => a !== aenderung.allergen);
+		}
+	} else {
+		kind.erlaubnisse[aenderung.erlaubnis] = vorher;
+	}
+	kind.vorschlaege = kind.vorschlaege.filter((v) => v.id !== vorschlagId);
+	protokollieren('vorschlag-abgelehnt', { kindId });
+	return true;
+}
+
+/** Eltern/das Kind selbst bestätigen „Daten noch aktuell?“: setzt `bestaetigtAm` auf den Stichtag. */
+export function datenBestaetigen(kindId: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !eigenesKind(kind)) return false;
+	if (kind.bestaetigtAm === stichtag) return true;
+	kind.bestaetigtAm = stichtag;
+	protokollieren('daten-bestaetigt', { kindId });
+	return true;
+}
+
+/**
+ * Nur das Kind selbst mit eigenem Konto, das am Stichtag 14 bis 17 ist,
+ * stellt ein, was die Eltern sehen (Spez. §4.3). Abweichung vom Brief: der
+ * Stichtag kommt als Parameter dazu, weil Zeitregeln hier nie `Date.now()`
+ * verwenden dürfen und diese Altersgrenze sonst nur die Oberfläche prüfen
+ * würde.
+ */
+export function sichtbarkeitSetzen(
+	kindId: string,
+	wert: 'alles' | 'zustimmungen',
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || kind.selbst !== demo.kontoId || !kind.geburtsdatum) return false;
+	const alter = alterAm(kind.geburtsdatum, stichtag);
+	if (alter < 14 || alter > 17) return false;
+	if (kind.sichtbarFuerEltern === wert) return true;
+	kind.sichtbarFuerEltern = wert;
+	protokollieren('sichtbarkeit-geaendert', { kindId });
+	return true;
+}
+
+/**
+ * Eltern (oder das Kind selbst) beantragen die Löschung ihres eigenen
+ * Kindes (Spez. §5): Höchstens eine offene Löschanfrage pro Kind. Nichts
+ * wird automatisch gelöscht, bearbeitet wird das erst in Paket 5.
+ */
+export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !eigenesKind(kind)) return false;
+	if (demo.loeschanfragen.some((l) => l.kindId === kindId)) return false;
+	const vonId = demo.kontoId ?? '';
+	const vonName = demo.konten.find((k) => k.id === vonId)?.name ?? vonId;
+	demo.loeschanfragen.push({
+		id: neueId('l'),
+		kindId,
+		grund: 'eltern',
+		vonId,
+		vonName,
+		datum: stichtag
+	});
+	protokollieren('loeschung-beantragt', { kindId });
+	return true;
+}
+
+/**
+ * Eltern (oder das Kind selbst) laden ein weiteres Elternteil zu ihrem
+ * eigenen Kind ein (wie bei der GL, Spez. §4.1/§4.2): ersetzt eine noch
+ * offene Einladung dieses Kindes.
+ */
+export function elternteilEinladen(kindId: string, stichtag: string): string | null {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !eigenesKind(kind)) return null;
+	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
+	const code = codeErzeugen(gruppe?.name ?? '');
+	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId);
+	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
+	protokollieren('elternteil-eingeladen', { kindId });
+	return code;
+}
+
+export type CodeEinloesenErgebnis =
+	| { art: 'einladung'; kindId: string }
+	| { art: 'anmeldung'; gruppeId: string }
+	| { fehler: 'ungueltig' | 'abgelaufen' };
+
+/**
+ * Einen Code einlösen (Spez. §4.1): Groß-/Kleinschreibung zählt nicht,
+ * Leerzeichen werden getrimmt. Ein Einladungscode braucht ein aktives Kind
+ * und darf nicht schon eingelöst sein, dann kommt `kontoId` zu
+ * `kind.eltern` dazu. Ein Gruppen-Code braucht `daten` (Pflicht) und erzeugt
+ * eine wartende Anmeldung. Ungültig oder abgelaufen ergibt einen Fehler.
+ */
+export function codeEinloesen(
+	code: string,
+	stichtag: string,
+	daten?: { vorname: string; nachname: string; geburtsdatum?: string }
+): CodeEinloesenErgebnis {
+	const kontoId = demo.kontoId;
+	if (!kontoId) return { fehler: 'ungueltig' };
+	const norm = code.trim().toUpperCase();
+
+	const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
+	if (einladung) {
+		if (einladung.eingeloest) return { fehler: 'ungueltig' };
+		if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
+		const kind = demo.kinder.find((k) => k.id === einladung.kindId);
+		if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
+		if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
+		einladung.eingeloest = true;
+		protokollieren('einladung-eingeloest', { kindId: kind.id });
+		return { art: 'einladung', kindId: kind.id };
+	}
+
+	const gruppenCode = demo.gruppenCodes.find((c) => c.code.toUpperCase() === norm);
+	if (gruppenCode) {
+		if (!istGueltig(gruppenCode.erstellt, stichtag)) return { fehler: 'abgelaufen' };
+		const vorname = daten?.vorname.trim();
+		const nachname = daten?.nachname.trim();
+		if (!vorname || !nachname) return { fehler: 'ungueltig' };
+		const elternName = demo.konten.find((k) => k.id === kontoId)?.name ?? kontoId;
+		demo.wartend.push({
+			id: neueId('w'),
+			gruppeId: gruppenCode.gruppeId,
+			vorname,
+			nachname,
+			geburtsdatum: daten?.geburtsdatum,
+			elternName,
+			elternKontoId: kontoId,
+			datum: stichtag
+		});
+		protokollieren('kind-angemeldet', { gruppeId: gruppenCode.gruppeId });
+		return { art: 'anmeldung', gruppeId: gruppenCode.gruppeId };
+	}
+
+	return { fehler: 'ungueltig' };
 }

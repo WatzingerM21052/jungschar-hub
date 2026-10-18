@@ -83,12 +83,18 @@ function alleEinwilligungen(am: string): Einwilligung {
 	return { datenschutz: am, gesundheit: { am }, fotos: { am } };
 }
 
-/** Konten ohne Leitungsrolle (Spez. §4). Familie Berger ist das Elternkonto der Testversion. */
+/**
+ * Konten ohne Leitungsrolle (Spez. §4). Familie Berger ist das Elternkonto
+ * der Testversion. Familie Hofer hat kein umschaltbares Konto im Schalter,
+ * meldet sich aber über den Gruppen-Code an (Mia, Task 1) und braucht daher
+ * einen echten Eintrag hier (Paket 4, Extra B).
+ */
 export const startKonten: Konto[] = [
 	{ id: 'k-familie-berger', name: 'Familie Berger', art: 'eltern' },
 	{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
 	{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
-	{ id: 'k-elias', name: 'Elias', art: 'mitglied' }
+	{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
+	{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' }
 ];
 
 /** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */

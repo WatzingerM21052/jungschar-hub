@@ -106,7 +106,8 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-familie-berger', name: 'Familie Berger', art: 'eltern' },
 			{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
 			{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
-			{ id: 'k-elias', name: 'Elias', art: 'mitglied' }
+			{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
+			{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' }
 		]);
 	});
 

@@ -5,11 +5,19 @@
  * Kinder, bei denen ihr Konto unter `eltern` steht, Jugendliche und Mitglieder
  * ab 18 nur sich selbst (`selbst`). Alle Namen sind erfunden.
  */
-import type { Kind } from '../verwaltung/modell';
+import { elternSehenAlles } from '../verwaltung/einwilligung';
+import type { Kind, Konto } from '../verwaltung/modell';
+import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
 import type { Gruppe, KalenderTermin } from './termine';
 import { demo } from './zustand.svelte';
+
+/** Das Konto des angemeldeten Kontos (`demo.kontoId`), falls vorhanden. */
+function meinKonto(): Konto | undefined {
+	const kontoId = demo.kontoId;
+	return kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
+}
 
 /** Anzeige-Typ für ein Kind der Familie (Kinder-Leiste, Marken, Termine). */
 export type FamilienKind = {
@@ -33,18 +41,31 @@ const alsFamilienKind = (kind: Kind, i: number): FamilienKind => ({
 });
 
 /**
- * Die Kinder, um die es für das angemeldete Konto geht: Eltern ihre Kinder,
- * Jugendliche und Mitglieder sich selbst. Die Leitung hat keine eigenen.
+ * Die Kinder, um die es für das angemeldete Konto geht (volle Kind-Objekte,
+ * Paket 4 „Mein Kind“): Eltern ihre Kinder, Jugendliche und Mitglieder sich
+ * selbst. Die Leitung hat keine eigenen.
  */
+export function meineKinder(): Kind[] {
+	const konto = meinKonto();
+	return demo.kinder.filter((k) => istEigenesKind(k, demo.rolle, demo.kontoId, konto));
+}
+
+/**
+ * Darf das angemeldete Konto dieses Kind bearbeiten: Eltern oder das Kind
+ * selbst. Hat das Kind ein eigenes Konto und zeigt den Eltern nur
+ * Zustimmungsanfragen (`sichtbarFuerEltern === 'zustimmungen'`), dürfen die
+ * Eltern Stammblatt und Notfallkarte nicht mehr bearbeiten (Spez. §4.3) —
+ * das Kind selbst schon.
+ */
+export function darfIchBearbeiten(kind: Kind): boolean {
+	const konto = meinKonto();
+	if (!istEigenesKind(kind, demo.rolle, demo.kontoId, konto)) return false;
+	return konto?.art !== 'eltern' || elternSehenAlles(kind);
+}
+
+/** Wie `meineKinder`, aber als schmale Anzeige-Projektion fürs Raster/die Marken. */
 export function eigeneKinder(): FamilienKind[] {
-	const kontoId = demo.kontoId;
-	if (demo.rolle === 'leitung' || !kontoId) return [];
-	const konto = demo.konten.find((k) => k.id === kontoId);
-	const kinder =
-		konto?.art === 'eltern'
-			? demo.kinder.filter((k) => k.eltern.includes(kontoId))
-			: demo.kinder.filter((k) => k.selbst === kontoId);
-	return kinder.map(alsFamilienKind);
+	return meineKinder().map(alsFamilienKind);
 }
 
 /** Name und Kinder des angemeldeten Kontos, z. B. „Familie Berger“ mit Lena und Jonas. */

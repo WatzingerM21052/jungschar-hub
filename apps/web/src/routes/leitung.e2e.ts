@@ -605,6 +605,23 @@ test('Stammblatt: „Nicht mehr dabei“ sperrt das Kind für die Gruppe', async
 	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toHaveCount(0);
 });
 
+test('Stammblatt: „Nicht mehr dabei“ bei mehreren Gruppen nimmt nur diese Gruppe (Extra A)', async ({
+	page
+}) => {
+	// Jonas ist bei den Füchsen und bei den Minis (Sondergruppe).
+	await zuFuechsen(page);
+	await stammblattMenue(page, 'Jonas', 'Nicht mehr dabei melden');
+	const dialog = page.getByRole('dialog', { name: 'Jonas nicht mehr dabei?' });
+	await expect(dialog).toContainText('Jonas ist auch bei Minis. Nur aus der Gruppe Füchse nehmen?');
+	await expect(dialog).not.toContainText('Gelöscht wird erst nach ihrer Bestätigung.');
+	await dialog.getByRole('button', { name: 'Nicht mehr dabei melden' }).click();
+
+	// Jonas ist weiterhin aktiv (nur aus der Gruppe Füchse genommen), nicht gesperrt.
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
+	await expect(page.getByRole('main').getByRole('link', { name: /^Jonas/ })).toHaveCount(0);
+});
+
 test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async ({ page }) => {
 	await alsAnsicht(page, /^Admin/);
 	await bereichsKarte(page, /^Gruppen/).click();

@@ -112,7 +112,7 @@
 
 	async function nichtMehr() {
 		const vorname = kind.vorname;
-		if (!nichtMehrDabei(kind.id, stichtag)) {
+		if (!nichtMehrDabei(kind.id, gruppe?.id ?? '', stichtag)) {
 			melden(`${vorname} ist schon als nicht mehr dabei gemeldet.`);
 			return;
 		}
@@ -220,8 +220,15 @@
 		gefaehrlich
 		onbestaetigen={nichtMehr}
 	>
-		{kind.vorname} ist danach für die Leitung gesperrt. Die Verantwortlichen bekommen eine Löschanfrage.
-		Gelöscht wird erst nach ihrer Bestätigung.
+		{#if gruppe && kind.gruppen.length > 1}
+			{kind.vorname} ist auch bei {kind.gruppen
+				.filter((g) => g !== gruppe.id)
+				.map((g) => gruppenName(g))
+				.join(', ')}. Nur aus der Gruppe {gruppe.name} nehmen?
+		{:else}
+			{kind.vorname} ist danach für die Leitung gesperrt. Die Verantwortlichen bekommen eine Löschanfrage.
+			Gelöscht wird erst nach ihrer Bestätigung.
+		{/if}
 	</Bestaetigung>
 {/if}
 
