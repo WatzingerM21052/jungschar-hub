@@ -2,7 +2,14 @@
  * Lesende Zugriffe auf Gruppen, Kinder und Personen im Demo-Zustand. Die
  * Regeln selbst stehen rein in ../verwaltung/rechte.ts.
  */
-import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
+import type {
+	Kind,
+	Person,
+	Verwaltungsgruppe,
+	WartendeAnmeldung,
+	Wechselanfrage
+} from '../verwaltung/modell';
+import { nichtZugeordnet } from '../verwaltung/gruppen';
 import {
 	darfKindSehen,
 	eigeneGruppenIds,
@@ -37,3 +44,34 @@ export const leitungNamen = (g: Verwaltungsgruppe): string[] =>
 
 export const darfIchSehen = (kind: Kind, stichtag: string): boolean =>
 	darfKindSehen(ich(), kind, demo.gruppen, demo.einteilungen, stichtag);
+
+/** Aktive Kinder ohne Gruppe: nur für Verantwortliche und Admin, GL sieht keine. */
+export const nichtZugeordneteKinder = (): Kind[] =>
+	ich().stufe === 'gl' ? [] : nichtZugeordnet(demo.kinder);
+
+/** Eingehende Wechselanfragen: deren Ziel eine eigene Gruppe ist (GL), sonst alle. */
+export const eingehendeWechsel = (): Wechselanfrage[] => {
+	const person = ich();
+	if (person.stufe !== 'gl') return demo.wechsel;
+	const eigene = eigeneGruppenIds(person, demo.gruppen);
+	return demo.wechsel.filter((w) => eigene.includes(w.nachGruppe));
+};
+
+/** Ausgehende Wechselanfragen: deren Ursprung eine eigene Gruppe ist (GL), sonst alle. */
+export const ausgehendeWechsel = (): Wechselanfrage[] => {
+	const person = ich();
+	if (person.stufe !== 'gl') return demo.wechsel;
+	const eigene = eigeneGruppenIds(person, demo.gruppen);
+	return demo.wechsel.filter((w) => eigene.includes(w.vonGruppe));
+};
+
+/** Wartende Anmeldungen einer Gruppe. */
+export const wartendeAnmeldungen = (gruppeId: string): WartendeAnmeldung[] =>
+	demo.wartend.filter((w) => w.gruppeId === gruppeId);
+
+/** Darf diese Gruppe verwalten: GL der Gruppe, Verantwortliche oder Admin. */
+export const darfGruppeVerwalten = (gruppeId: string): boolean => {
+	const person = ich();
+	if (person.stufe !== 'gl') return true;
+	return eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
+};

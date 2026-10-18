@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
+import {
+	gueltigBis,
+	istGueltig,
+	istJahreswechselZeit,
+	jahreswechselVorschlaege,
+	nichtZugeordnet,
+	wechselUeberfaellig
+} from './gruppen';
+
+const gruppen: Verwaltungsgruppe[] = [
+	{ id: 'fuechse', name: 'Füchse', alterVon: 8, alterBis: 10, leitung: [] },
+	{ id: 'adler', name: 'Adler', alterVon: 11, alterBis: 13, leitung: [] },
+	{ id: 'wichtel', name: 'Wichtel', alterVon: 6, alterBis: 7, leitung: [] }
+];
+
+const kind = (eingabe: Partial<Kind> & { id: string }): Kind => ({
+	vorname: eingabe.id,
+	nachname: 'Test',
+	gruppen: ['fuechse'],
+	status: 'aktiv',
+	erlaubnisse: {},
+	abholung: [],
+	notfall: { kontakte: [], allergene: [] },
+	vorschlaege: [],
+	...eingabe
+});
+
+describe('Gültigkeit von Codes/Links', () => {
+	it('istGueltig: gültig von erstellt bis einschließlich +13 Tage', () => {
+		expect(istGueltig('2026-10-01', '2026-10-14')).toBe(true);
+		expect(istGueltig('2026-10-01', '2026-10-15')).toBe(false);
+	});
+
+	it('istGueltig: noch nicht gültig vor dem Erstellungstag', () => {
+		expect(istGueltig('2026-10-01', '2026-09-30')).toBe(false);
+	});
+
+	it('gueltigBis: erstellt + 13 Tage', () => {
+		expect(gueltigBis('2026-10-01')).toBe('2026-10-14');
+	});
+});
+
+describe('istJahreswechselZeit', () => {
+	it('September und Oktober sind Jahreswechsel-Zeit', () => {
+		expect(istJahreswechselZeit('2026-09-01')).toBe(true);
+		expect(istJahreswechselZeit('2026-10-31')).toBe(true);
+	});
+
+	it('sonst nicht', () => {
+		expect(istJahreswechselZeit('2026-11-01')).toBe(false);
+		expect(istJahreswechselZeit('2026-08-31')).toBe(false);
+	});
+});
+
+describe('jahreswechselVorschlaege', () => {
+	it('schlägt ein zu altes Kind mit passender Zielgruppe vor', () => {
+		// 2026-10-18 minus 11 Jahre: am Stichtag genau 11.
+		const elf = kind({ id: 'k-elf', geburtsdatum: '2015-05-20' });
+		const vorschlaege = jahreswechselVorschlaege([elf], gruppen, 'fuechse', '2026-10-18');
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].alter).toBe(11);
+		expect(vorschlaege[0].ziel?.id).toBe('adler');
+	});
+
+	it('schlägt ein genau passendes Kind nicht vor', () => {
+		const zehn = kind({ id: 'k-zehn', geburtsdatum: '2016-05-20' });
+		expect(jahreswechselVorschlaege([zehn], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
+	});
+
+	it('ohne passende Zielgruppe gibt es kein ziel, das Kind erscheint trotzdem', () => {
+		const ohneZiel: Verwaltungsgruppe[] = [
+			{ id: 'fuechse', name: 'Füchse', alterVon: 8, alterBis: 10, leitung: [] }
+		];
+		const elf = kind({ id: 'k-elf', geburtsdatum: '2015-05-20' });
+		const vorschlaege = jahreswechselVorschlaege([elf], ohneZiel, 'fuechse', '2026-10-18');
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].ziel).toBeUndefined();
+	});
+
+	it('ein Kind ohne Geburtsdatum wird nie vorgeschlagen', () => {
+		const ohneDatum = kind({ id: 'k-ohne' });
+		expect(jahreswechselVorschlaege([ohneDatum], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
+	});
+
+	it('gesperrte Kinder werden nie vorgeschlagen', () => {
+		const gesperrt = kind({
+			id: 'k-gesperrt',
+			geburtsdatum: '2015-05-20',
+			status: 'gesperrt'
+		});
+		expect(jahreswechselVorschlaege([gesperrt], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
+	});
+
+	it('Kinder einer anderen Gruppe bleiben außen vor', () => {
+		const anderswo = kind({
+			id: 'k-anderswo',
+			geburtsdatum: '2015-05-20',
+			gruppen: ['wichtel']
+		});
+		expect(jahreswechselVorschlaege([anderswo], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
+	});
+});
+
+describe('nichtZugeordnet', () => {
+	it('liefert nur aktive Kinder ohne Gruppe', () => {
+		const ohneGruppe = kind({ id: 'k-ohne-gruppe', gruppen: [] });
+		const mitGruppe = kind({ id: 'k-mit-gruppe', gruppen: ['fuechse'] });
+		const gesperrtOhneGruppe = kind({ id: 'k-gesperrt', gruppen: [], status: 'gesperrt' });
+		expect(nichtZugeordnet([ohneGruppe, mitGruppe, gesperrtOhneGruppe])).toEqual([ohneGruppe]);
+	});
+});
+
+describe('wechselUeberfaellig', () => {
+	const anfrage: Wechselanfrage = {
+		id: 'x-1',
+		kindId: 'k-1',
+		vonGruppe: 'wichtel',
+		nachGruppe: 'fuechse',
+		vonId: 'p-1',
+		vonName: 'Test',
+		datum: '2026-10-01'
+	};
+
+	it('ist nach 13 Tagen noch nicht überfällig', () => {
+		expect(wechselUeberfaellig(anfrage, '2026-10-14')).toBe(false);
+	});
+
+	it('ist am 14. Tag überfällig', () => {
+		expect(wechselUeberfaellig(anfrage, '2026-10-15')).toBe(true);
+	});
+
+	it('bleibt danach überfällig', () => {
+		expect(wechselUeberfaellig(anfrage, '2026-10-18')).toBe(true);
+	});
+});
