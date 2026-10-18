@@ -3,6 +3,8 @@ import {
 	darfGruppeVerwalten,
 	darfIchSehen,
 	eigeneGruppen,
+	eingehendeWechselAnsicht,
+	ausgehendeWechselAus,
 	eingehendeWechsel,
 	ausgehendeWechsel,
 	gruppePerId,
@@ -114,5 +116,56 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 		expect(darfGruppeVerwalten('wichtel')).toBe(true);
 		demo.ichId = 'p-johanna';
 		expect(darfGruppeVerwalten('wichtel')).toBe(true);
+	});
+
+	it('eingehendeWechselAnsicht: nur Vorname, Initial, Alter und Herkunft, keine Kind-ID', () => {
+		const [ansicht, ...rest] = eingehendeWechselAnsicht('fuechse', '2026-10-18');
+		expect(rest).toEqual([]);
+		expect(ansicht).toMatchObject({
+			id: 'x-ida',
+			vorname: 'Ida',
+			nachnameInitial: 'G',
+			vonGruppeName: 'Wichtel',
+			vonName: 'Sarah',
+			datum: '2026-10-01',
+			ueberfaellig: true
+		});
+		// Genau diese Schlüssel: nichts aus dem Stammblatt, keine kindId.
+		const erlaubt = [
+			'id',
+			'vorname',
+			'nachnameInitial',
+			'alter',
+			'vonGruppeName',
+			'vonName',
+			'datum',
+			'ueberfaellig'
+		];
+		expect(Object.keys(ansicht).every((k) => erlaubt.includes(k))).toBe(true);
+		expect(ansicht).not.toHaveProperty('kindId');
+	});
+
+	it('eingehendeWechselAnsicht: Alter nur mit Geburtsdatum, noch nicht überfällig vor 14 Tagen', () => {
+		demo.kinder.find((k) => k.id === 'k-ida')!.geburtsdatum = '2018-03-04';
+		const [ansicht] = eingehendeWechselAnsicht('fuechse', '2026-10-14');
+		expect(ansicht.alter).toBe(8);
+		expect(ansicht.ueberfaellig).toBe(false);
+	});
+
+	it('eingehendeWechselAnsicht: Admin sieht pro Gruppe nur die Anfragen in diese Gruppe', () => {
+		demo.ichId = 'p-johanna';
+		expect(eingehendeWechselAnsicht('adler', '2026-10-18')).toEqual([]);
+		expect(eingehendeWechselAnsicht('fuechse', '2026-10-18').map((w) => w.id)).toEqual(['x-ida']);
+	});
+
+	it('eingehendeWechselAnsicht: fehlt das Kind, fehlt auch der Eintrag', () => {
+		demo.kinder = demo.kinder.filter((k) => k.id !== 'k-ida');
+		expect(eingehendeWechselAnsicht('fuechse', '2026-10-18')).toEqual([]);
+	});
+
+	it('ausgehendeWechselAus: nur Anfragen aus genau dieser Gruppe', () => {
+		demo.ichId = 'p-johanna';
+		expect(ausgehendeWechselAus('wichtel').map((w) => w.id)).toEqual(['x-ida']);
+		expect(ausgehendeWechselAus('fuechse')).toEqual([]);
 	});
 });

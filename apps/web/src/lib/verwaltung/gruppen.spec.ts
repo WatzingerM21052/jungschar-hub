@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
 import {
 	gueltigBis,
+	gruppeEingabeFehler,
 	istGueltig,
 	istJahreswechselZeit,
 	jahreswechselVorschlaege,
@@ -133,5 +134,34 @@ describe('wechselUeberfaellig', () => {
 
 	it('bleibt danach überfällig', () => {
 		expect(wechselUeberfaellig(anfrage, '2026-10-18')).toBe(true);
+	});
+});
+
+describe('gruppeEingabeFehler', () => {
+	const gut = { name: 'Adler', symbol: '🦅', alterVon: 11, alterBis: 13 };
+
+	it('gültige Eingabe ergibt keine Fehler', () => {
+		expect(gruppeEingabeFehler(gut)).toEqual({});
+		expect(gruppeEingabeFehler({ ...gut, symbol: undefined })).toEqual({});
+	});
+
+	it('Name: Pflicht und höchstens 30 Zeichen', () => {
+		expect(gruppeEingabeFehler({ ...gut, name: '  ' })).toHaveProperty('name');
+		expect(gruppeEingabeFehler({ ...gut, name: 'x'.repeat(31) })).toHaveProperty('name');
+		expect(gruppeEingabeFehler({ ...gut, name: 'x'.repeat(30) })).toEqual({});
+	});
+
+	it('Symbol: höchstens 4 Zeichen, ein Emoji zählt als eins', () => {
+		expect(gruppeEingabeFehler({ ...gut, symbol: '🦅🦊🐻🦉' })).toEqual({});
+		expect(gruppeEingabeFehler({ ...gut, symbol: 'xxxxx' })).toHaveProperty('symbol');
+	});
+
+	it('Alter: ganze Zahlen, 0 bis 18, von nicht größer als bis', () => {
+		expect(gruppeEingabeFehler({ ...gut, alterVon: null })).toHaveProperty('alter');
+		expect(gruppeEingabeFehler({ ...gut, alterVon: 10.5 })).toHaveProperty('alter');
+		expect(gruppeEingabeFehler({ ...gut, alterVon: -1 })).toHaveProperty('alter');
+		expect(gruppeEingabeFehler({ ...gut, alterBis: 19 })).toHaveProperty('alter');
+		expect(gruppeEingabeFehler({ ...gut, alterVon: 14 })).toHaveProperty('alter');
+		expect(gruppeEingabeFehler({ ...gut, alterVon: 0, alterBis: 18 })).toEqual({});
 	});
 });

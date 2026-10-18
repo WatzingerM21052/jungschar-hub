@@ -62,3 +62,41 @@ export function nichtZugeordnet(kinder: Kind[]): Kind[] {
 export function wechselUeberfaellig(a: Wechselanfrage, stichtag: string): boolean {
 	return stichtag >= tagPlus(a.datum, WECHSEL_ERINNERN_TAGE);
 }
+
+export const GRUPPENNAME_MAX = 30;
+export const SYMBOL_MAX = 4;
+export const ALTER_MAX = 18;
+
+/** Eingabe für das Bearbeiten einer Gruppe: wie `Verwaltungsgruppe`, ohne `id`/`leitung`. */
+export type GruppeBearbeitenEingabe = {
+	name: string;
+	symbol?: string;
+	/** Aus einem leeren Zahlenfeld kommt `null`: ungültig. */
+	alterVon: number | null;
+	alterBis: number | null;
+};
+
+/**
+ * Prüft die Eingabe für eine Gruppe. Leeres Ergebnis heißt gültig. Dieselbe
+ * Prüfung nutzen Dialog und Zustand, damit beide nie auseinanderlaufen.
+ * Symbol-Länge in Unicode-Zeichen (🦅 zählt als eins).
+ */
+export function gruppeEingabeFehler(e: GruppeBearbeitenEingabe): {
+	name?: string;
+	symbol?: string;
+	alter?: string;
+} {
+	const fehler: { name?: string; symbol?: string; alter?: string } = {};
+	const name = e.name.trim();
+	if (!name) fehler.name = 'Bitte gib einen Namen ein.';
+	else if (name.length > GRUPPENNAME_MAX) fehler.name = `Höchstens ${GRUPPENNAME_MAX} Zeichen.`;
+	const symbol = e.symbol?.trim() ?? '';
+	if ([...symbol].length > SYMBOL_MAX) fehler.symbol = `Höchstens ${SYMBOL_MAX} Zeichen.`;
+	const { alterVon: von, alterBis: bis } = e;
+	if (!Number.isInteger(von) || !Number.isInteger(bis))
+		fehler.alter = 'Bitte ganze Jahre eingeben.';
+	else if (von! < 0 || bis! > ALTER_MAX)
+		fehler.alter = `Das Alter liegt zwischen 0 und ${ALTER_MAX} Jahren.`;
+	else if (von! > bis!) fehler.alter = '„Von“ darf nicht größer sein als „bis“.';
+	return fehler;
+}

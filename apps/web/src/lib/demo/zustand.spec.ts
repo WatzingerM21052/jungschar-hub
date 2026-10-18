@@ -540,6 +540,20 @@ describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', ()
 		expect(demo.protokoll).toEqual([]);
 	});
 
+	it('unbekannte Gruppe ergibt null, nichts wird angelegt oder protokolliert', () => {
+		const vorher = demo.kinder.length;
+		expect(kindAnlegen('gibt-es-nicht', 'Tom', 'Neu', '2026-10-18')).toBeNull();
+		expect(demo.kinder).toHaveLength(vorher);
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('einladungErneuern für ein unbekanntes Kind ergibt null, ohne Einladung und Protokoll', () => {
+		expect(einladungErneuern('gibt-es-nicht', '2026-10-18')).toBeNull();
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
 	it('einladungErneuern ersetzt die alte Einladung und liefert einen neuen Code', () => {
 		const erste = kindAnlegen('fuechse', 'Tom', 'Neu', '2026-10-18')!;
 		const neuerCode = einladungErneuern(erste.kindId, '2026-10-19');
@@ -640,6 +654,13 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		expect(wechselVorschlagen('k-lena', 'wichtel', 'adler', '2026-10-18')).toBe(false);
 	});
 
+	it('lehnt ab, wenn das Kind nicht aktiv ist', () => {
+		demo.kinder.find((k) => k.id === 'k-lena')!.status = 'gesperrt';
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(false);
+		expect(demo.wechsel.some((w) => w.kindId === 'k-lena')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
 	it('lehnt ab, wenn das Kind schon in nachGruppe ist', () => {
 		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
 		lena.gruppen = ['fuechse', 'adler'];
@@ -659,6 +680,13 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		ida.gruppen = [];
 		wechselAnnehmen('x-ida');
 		expect(ida.gruppen).toEqual(['fuechse']);
+	});
+
+	it('gibt es das Kind nicht mehr, verschwindet die Anfrage ohne Protokoll', () => {
+		demo.kinder = demo.kinder.filter((k) => k.id !== 'k-ida');
+		expect(wechselAnnehmen('x-ida')).toBe(false);
+		expect(demo.wechsel).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
 	});
 
 	it('unbekannte Wechselanfrage annehmen ergibt false', () => {
@@ -745,6 +773,14 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	it('unbekanntes Kind ergibt false', () => {
 		expect(nichtMehrDabei('gibt-es-nicht', '2026-10-18')).toBe(false);
 	});
+
+	it('schon gesperrt mit offener Löschanfrage: false, kein zweites Protokoll', () => {
+		expect(nichtMehrDabei('k-lena', '2026-10-18')).toBe(true);
+		const vorher = demo.protokoll.length;
+		expect(nichtMehrDabei('k-lena', '2026-10-19')).toBe(false);
+		expect(demo.loeschanfragen).toHaveLength(1);
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
 });
 
 describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
@@ -803,6 +839,15 @@ describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
 
 	it('alterVon < 0 ist ungültig', () => {
 		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: -1, alterBis: 13 })).toBe(false);
+	});
+
+	it('Alter müssen ganze Zahlen sein', () => {
+		const vorher = { ...demo.gruppen.find((g) => g.id === 'adler')! };
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 10.5, alterBis: 13 })).toBe(false);
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 11, alterBis: NaN })).toBe(false);
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: null, alterBis: 13 })).toBe(false);
+		expect(demo.gruppen.find((g) => g.id === 'adler')).toEqual(vorher);
+		expect(demo.protokoll).toEqual([]);
 	});
 
 	it('unbekannte Gruppe ergibt false', () => {

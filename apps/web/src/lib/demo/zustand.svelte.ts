@@ -37,6 +37,7 @@ import type {
 	Wechselanfrage
 } from '../verwaltung/modell';
 import { aenderungAnwenden, feldWert, vorschlagFuer, HINWEIS_MAX } from '../verwaltung/stammblatt';
+import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -488,7 +489,7 @@ function codeErzeugen(name: string): string {
 /**
  * Neues Kind in einer Gruppe anlegen (Spez. §4.1 Weg 1): Vorname und
  * Nachname sind Pflicht und werden getrimmt. Dazu entsteht eine persönliche
- * Einladung mit Code. Leere Felder ergeben `null`.
+ * Einladung mit Code. Leere Felder oder eine unbekannte Gruppe ergeben `null`.
  */
 export function kindAnlegen(
 	gruppeId: string,
@@ -498,7 +499,8 @@ export function kindAnlegen(
 ): { kindId: string; code: string } | null {
 	const v = vorname.trim();
 	const n = nachname.trim();
-	if (!v || !n) return null;
+	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
+	if (!v || !n || !gruppe) return null;
 	const kindId = neueId('k');
 	const kind: Kind = {
 		id: kindId,
@@ -512,17 +514,20 @@ export function kindAnlegen(
 		vorschlaege: []
 	};
 	demo.kinder.push(kind);
-	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
-	const code = codeErzeugen(gruppe?.name ?? '');
+	const code = codeErzeugen(gruppe.name);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('kind-angelegt', { kindId });
 	return { kindId, code };
 }
 
-/** Einladung eines Kindes erneuern: Die alte wird ersetzt, ein neuer Code entsteht. */
-export function einladungErneuern(kindId: string, stichtag: string): string {
+/**
+ * Einladung eines Kindes erneuern: Die alte wird ersetzt, ein neuer Code
+ * entsteht. Unbekanntes Kind ergibt `null`.
+ */
+export function einladungErneuern(kindId: string, stichtag: string): string | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	const gruppe = kind ? demo.gruppen.find((g) => g.id === kind.gruppen[0]) : undefined;
+	if (!kind) return null;
+	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
@@ -580,8 +585,8 @@ export function anmeldungAblehnen(id: string): boolean {
 /**
  * Die alte GL schlägt einen Wechsel vor (Spez. §2.1). `false`, wenn schon
  * eine offene Anfrage für dieses Kind besteht, `vonGruppe` und `nachGruppe`
- * gleich sind, das Kind nicht in `vonGruppe` ist oder es schon in
- * `nachGruppe` ist.
+ * gleich sind, das Kind nicht aktiv oder nicht in `vonGruppe` ist oder es
+ * schon in `nachGruppe` ist.
  */
 export function wechselVorschlagen(
 	kindId: string,
@@ -593,7 +598,13 @@ export function wechselVorschlagen(
 	if (vonGruppe === nachGruppe) return false;
 	if (demo.wechsel.some((w) => w.kindId === kindId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !kind.gruppen.includes(vonGruppe) || kind.gruppen.includes(nachGruppe)) return false;
+	if (
+		!kind ||
+		kind.status !== 'aktiv' ||
+		!kind.gruppen.includes(vonGruppe) ||
+		kind.gruppen.includes(nachGruppe)
+	)
+		return false;
 	const vonId = demo.ichId;
 	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
 	const eintrag: Wechselanfrage = {
@@ -613,19 +624,19 @@ export function wechselVorschlagen(
 
 /**
  * Die neue GL nimmt einen Wechsel an: Das Kind wechselt die Gruppe, die
- * Anfrage wird entfernt. Unbekannte `id` ergibt `false`.
+ * Anfrage wird entfernt. Unbekannte `id` ergibt `false`. Gibt es das Kind
+ * nicht mehr, verschwindet die Anfrage ohne Protokoll und es gibt `false`.
  */
 export function wechselAnnehmen(id: string): boolean {
 	const index = demo.wechsel.findIndex((w) => w.id === id);
 	if (index < 0) return false;
 	const w = demo.wechsel[index];
 	const kind = demo.kinder.find((k) => k.id === w.kindId);
-	if (kind) {
-		const i = kind.gruppen.indexOf(w.vonGruppe);
-		if (i >= 0) kind.gruppen.splice(i, 1);
-		if (!kind.gruppen.includes(w.nachGruppe)) kind.gruppen.push(w.nachGruppe);
-	}
 	demo.wechsel.splice(index, 1);
+	if (!kind) return false;
+	const i = kind.gruppen.indexOf(w.vonGruppe);
+	if (i >= 0) kind.gruppen.splice(i, 1);
+	if (!kind.gruppen.includes(w.nachGruppe)) kind.gruppen.push(w.nachGruppe);
 	protokollieren('wechsel-angenommen', { kindId: w.kindId });
 	return true;
 }
@@ -669,14 +680,17 @@ export function ausGruppeNehmen(kindId: string, gruppeId: string): boolean {
  * GL gesperrt, offene Wechselanfragen verschwinden, und es entsteht eine
  * Löschanfrage (bearbeitet erst in Paket 5). Nichts wird automatisch
  * gelöscht. Hat das Kind schon eine offene Löschanfrage (gleich aus
- * welchem Grund), entsteht keine zweite.
+ * welchem Grund), entsteht keine zweite. Ist es schon gesperrt und hat eine
+ * offene Löschanfrage, ist nichts mehr zu tun: `false`, kein Protokoll.
  */
 export function nichtMehrDabei(kindId: string, datum: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return false;
+	const hatAnfrage = demo.loeschanfragen.some((l) => l.kindId === kindId);
+	if (kind.status === 'gesperrt' && hatAnfrage) return false;
 	kind.status = 'gesperrt';
 	demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
-	if (!demo.loeschanfragen.some((l) => l.kindId === kindId)) {
+	if (!hatAnfrage) {
 		const vonId = demo.ichId;
 		const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
 		demo.loeschanfragen.push({
@@ -692,29 +706,24 @@ export function nichtMehrDabei(kindId: string, datum: string): boolean {
 	return true;
 }
 
-/** Eingabe für `gruppeBearbeiten`: dieselben Felder wie `Verwaltungsgruppe`, ohne `id`/`leitung`. */
-export type GruppeBearbeitenEingabe = {
-	name: string;
-	symbol?: string;
-	alterVon: number;
-	alterBis: number;
-};
+export type { GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 
 /**
  * Gruppe bearbeiten: Name getrimmt und Pflicht (höchstens 30 Zeichen),
  * Symbol optional (höchstens 4 Zeichen, leer entfernt es), Altersbereich
- * `0 ≤ alterVon ≤ alterBis ≤ 18`. Ungültige Eingaben ändern nichts und
+ * ganzzahlig mit `0 ≤ alterVon ≤ alterBis ≤ 18` (Prüfung in
+ * `gruppeEingabeFehler`, dieselbe wie im Dialog). Ungültige Eingaben ändern nichts und
  * ergeben `false`. Ändert sich nichts, gibt es `true` ohne Protokoll.
  */
 export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEingabe): boolean {
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!gruppe) return false;
+	if (Object.keys(gruppeEingabeFehler(eingabe)).length) return false;
 	const name = eingabe.name.trim();
-	if (!name || name.length > 30) return false;
 	const symbol = eingabe.symbol?.trim() || undefined;
-	if (symbol && [...symbol].length > 4) return false;
-	const { alterVon, alterBis } = eingabe;
-	if (!(alterVon >= 0 && alterVon <= alterBis && alterBis <= 18)) return false;
+	// Nach der Prüfung sind beide Alter ganze Zahlen.
+	const alterVon = eingabe.alterVon!;
+	const alterBis = eingabe.alterBis!;
 	if (
 		gruppe.name === name &&
 		gruppe.symbol === symbol &&

@@ -6,7 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import {
 		demoStichtag,
 		sondergruppen,
@@ -46,7 +46,11 @@
 	]);
 	const filterOptionen = $derived([
 		{ id: 'alle' as const, label: 'Alle' },
-		...gruppenOptionen.map((id) => ({ id, label: gruppenMarke(id) }))
+		// Sondergruppen als Mehrzahl („Aktionen“), die Legende behält die Marke („Aktion“).
+		...gruppenOptionen.map((id) => ({
+			id,
+			label: id in sondergruppen ? gruppenName(id) : gruppenMarke(id)
+		}))
 	]);
 
 	const monatsTitel = $derived(
