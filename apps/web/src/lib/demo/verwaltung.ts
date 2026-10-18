@@ -13,6 +13,9 @@ const zweiteVornamen = {
 	Papa: ['Thomas', 'Michael', 'Andreas', 'Stefan']
 } as const;
 
+/** Jede Familie (Nachname) bekommt eine eigene Nummer für den zweiten Kontakt. */
+const familien = [...new Set(kinderRohdaten.flatMap((g) => g.kinder.map((k) => k.nachname)))];
+
 /** Erfundene, aber feste Stammdaten je Kind (Testversion). */
 function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kind {
 	const jahr = gruppe === 'fuechse' ? 2016 + (i % 3) : 2019 + (i % 2);
@@ -49,7 +52,7 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 				{
 					name: `${zweiterVorname} ${roh.nachname}`,
 					beziehung: zweite,
-					telefon: nr(40 + (familie % 60))
+					telefon: nr(40 + familien.indexOf(roh.nachname))
 				}
 			],
 			allergene: [...roh.notfall.allergene],

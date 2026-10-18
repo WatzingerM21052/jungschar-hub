@@ -54,6 +54,13 @@ describe('Startdaten der Verwaltung', () => {
 		const jonas = startKinder.find((k) => k.id === 'k-jonas')!;
 		expect(lena.notfall.kontakte[1]).toEqual(jonas.notfall.kontakte[1]);
 		expect(lena.notfall.kontakte[1].name).toMatch(/^(Thomas|Michael|Andreas|Stefan) Berger$/);
+		// Verschiedene Familien haben verschiedene Nummern.
+		const nummer = new Map<string, string>();
+		for (const k of startKinder) {
+			const t = k.notfall.kontakte[1].telefon;
+			expect(nummer.get(t) ?? k.nachname).toBe(k.nachname);
+			nummer.set(t, k.nachname);
+		}
 	});
 
 	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse', () => {
