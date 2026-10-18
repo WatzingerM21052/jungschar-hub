@@ -2,7 +2,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { familie } from '#lib/demo/familie.ts';
-	import { gruppenMarke } from '#lib/demo/termine.ts';
+	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demo, infoGelesen } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -56,7 +56,7 @@
 				>
 					<summary>
 						<span class="meta">
-							{gruppenMarke[info.gruppe]} · {zeit.format(new Date(info.zeit))} · von {info.von}
+							{gruppenMarke(info.gruppe)} · {zeit.format(new Date(info.zeit))} · von {info.von}
 							{#if !demo.gelesen.includes(info.id)}<span class="neu">Neu</span>{/if}
 						</span>
 						<span class="betreff">{info.betreff}</span>

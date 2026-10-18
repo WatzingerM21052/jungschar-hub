@@ -4,7 +4,7 @@
  */
 export type GruppenInfo = {
 	id: string;
-	gruppe: 'fuechse' | 'wichtel';
+	gruppe: string;
 	betreff: string;
 	text: string;
 	von: string;

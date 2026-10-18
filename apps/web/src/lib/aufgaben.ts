@@ -3,7 +3,8 @@
  * Reine Funktionen, damit sie ohne Browser getestet werden können.
  * In „Bitte erledigen“ stehen nur Pflichten, nie Freiwilliges.
  */
-import { gruppenNamen, type KalenderTermin } from './demo/termine';
+import { gruppenName } from './demo/gruppenNamen.svelte';
+import type { KalenderTermin } from './demo/termine';
 import type { Gottesdienst, Tauschanfrage } from './demo/minis';
 import type { GruppenInfo } from './demo/infos';
 import { formatTag } from './format';
@@ -65,7 +66,7 @@ export function infoAufgaben(
 		.filter((i) => gruppen.includes(i.gruppe) && !gelesen.includes(i.id))
 		.map((i) => ({
 			id: `info:${i.id}`,
-			text: `Neue Info der ${gruppenNamen[i.gruppe]} lesen`,
+			text: `Neue Info der ${gruppenName(i.gruppe)} lesen`,
 			unter: i.betreff,
 			pfad: `/mehr/infos#${i.id}`,
 			gruppe: i.gruppe

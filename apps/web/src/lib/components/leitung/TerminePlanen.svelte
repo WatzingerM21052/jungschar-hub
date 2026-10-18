@@ -9,7 +9,7 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import { sichtbareGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
-	import { demoStichtag, type Gruppe, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		absageZuruecknehmen,
 		demo,
@@ -63,7 +63,7 @@
 	}
 
 	function speichern() {
-		terminAnlegen(eingabe, gruppe.id as Gruppe);
+		terminAnlegen(eingabe, gruppe.id);
 		melden(`„${eingabe.titel.trim()}“ steht jetzt im Kalender.`);
 		zuletzt = eingabe.titel.trim();
 		eingabe = leer();

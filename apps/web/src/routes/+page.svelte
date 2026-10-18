@@ -14,7 +14,8 @@
 		termineFuer
 	} from '#lib/demo/familie.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
-	import { demoStichtag, gruppenMarke } from '#lib/demo/termine.ts';
+	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		dienstAufgaben,
@@ -117,7 +118,7 @@
 				<span class="fuer">
 					{#each terminKinder as kind (kind.id)}<KindMarke {kind} groesse={20} />{/each}
 					<span
-						>{terminKinder.map((k) => k.vorname).join(', ')} · {gruppenMarke[termin.gruppe]}</span
+						>{terminKinder.map((k) => k.vorname).join(', ')} · {gruppenMarke(termin.gruppe)}</span
 					>
 				</span>
 			{/if}

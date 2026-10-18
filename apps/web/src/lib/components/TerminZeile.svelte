@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import KindMarke from './KindMarke.svelte';
 	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.ts';
-	import { gruppenMarke, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
 
@@ -15,7 +16,7 @@
 	// „Jonas · Minis“ bzw. „Lena, Jonas · Gruppe Füchse“
 	const markenText = $derived(
 		(kinder.length ? `${kinder.map((k) => k.vorname).join(', ')} · ` : '') +
-			gruppenMarke[termin.gruppe]
+			gruppenMarke(termin.gruppe)
 	);
 	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
 </script>
@@ -54,7 +55,8 @@
 		padding: 14px 16px;
 		background: var(--flaeche);
 		border-radius: 18px;
-		border-left: 5px solid var(--gruppenfarbe);
+		/* Unbekannte Gruppen-IDs bekommen keine eigene Farbe, daher der neutrale Rückfall. */
+		border-left: 5px solid var(--gruppenfarbe, var(--akzent));
 	}
 	.gruppe-fuechse {
 		--gruppenfarbe: var(--farbe-petrol-700);

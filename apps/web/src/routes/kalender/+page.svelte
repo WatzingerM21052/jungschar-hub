@@ -6,7 +6,13 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { demoStichtag, gruppenMarke, type Gruppe } from '#lib/demo/termine.ts';
+	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import {
+		demoStichtag,
+		sondergruppen,
+		type Gruppe,
+		type Sondergruppe
+	} from '#lib/demo/termine.ts';
 	import { termineFuer } from '#lib/demo/familie.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { abTag, monatsRaster, nachTag, tagSchluessel } from '#lib/kalender.ts';
@@ -32,6 +38,16 @@
 	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
 	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
 	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
+
+	// Filter und Legende: die Jungschar-Gruppen aus dem Zustand, dann die Sondergruppen.
+	const gruppenOptionen = $derived([
+		...demo.gruppen.map((g) => g.id),
+		...(Object.keys(sondergruppen) as Sondergruppe[])
+	]);
+	const filterOptionen = $derived([
+		{ id: 'alle' as const, label: 'Alle' },
+		...gruppenOptionen.map((id) => ({ id, label: gruppenMarke(id) }))
+	]);
 
 	const monatsTitel = $derived(
 		new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' }).format(
@@ -87,18 +103,7 @@
 	{#if demo.rolle === 'eltern'}
 		<KindAuswahl />
 	{:else if demo.rolle === 'leitung'}
-		<FilterChips
-			bezeichnung="Termine von"
-			optionen={[
-				{ id: 'alle', label: 'Alle' },
-				{ id: 'fuechse', label: 'Gruppe Füchse' },
-				{ id: 'wichtel', label: 'Gruppe Wichtel' },
-				{ id: 'minis', label: 'Minis' },
-				{ id: 'aktion', label: 'Aktionen' },
-				{ id: 'pfarre', label: 'Pfarre' }
-			]}
-			bind:wert={filter}
-		/>
+		<FilterChips bezeichnung="Termine von" optionen={filterOptionen} bind:wert={filter} />
 	{/if}
 </div>
 
@@ -166,8 +171,8 @@
 			{/each}
 		</div>
 		<ul class="legende" aria-label="Farben im Kalender">
-			{#each Object.entries(gruppenMarke) as [id, name] (id)}
-				<li><i class="punkt gruppe-{id}" aria-hidden="true"></i>{name}</li>
+			{#each gruppenOptionen as id (id)}
+				<li><i class="punkt gruppe-{id}" aria-hidden="true"></i>{gruppenMarke(id)}</li>
 			{/each}
 		</ul>
 	</section>

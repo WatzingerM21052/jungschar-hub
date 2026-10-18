@@ -4,7 +4,8 @@
  * Alle Namen sind erfunden.
  */
 import type { Rolle } from './konten';
-import { gruppenNamen, type Gruppe, type KalenderTermin } from './termine';
+import { gruppenName } from './gruppenNamen.svelte';
+import type { Gruppe, KalenderTermin } from './termine';
 
 export type FamilienKind = {
 	id: string;
@@ -53,7 +54,7 @@ export function eigeneKinder(rolle: Rolle): FamilienKind[] {
 
 /** „Füchse + Minis“ */
 export function gruppenText(kind: FamilienKind): string {
-	return kind.gruppen.map((g) => gruppenNamen[g]).join(' + ');
+	return kind.gruppen.map((g) => gruppenName(g)).join(' + ');
 }
 
 /**

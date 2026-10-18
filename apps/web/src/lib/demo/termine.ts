@@ -1,5 +1,12 @@
 /** Fantasie-Termine Oktober–Dezember 2026 (Testversion). */
-export type Gruppe = 'fuechse' | 'wichtel' | 'minis' | 'pfarre' | 'aktion';
+export type Sondergruppe = 'minis' | 'pfarre' | 'aktion';
+/** Jungschar-Gruppen-ID (aus demo.gruppen) oder eine Sondergruppe. */
+export type Gruppe = string;
+export const sondergruppen: Record<Sondergruppe, { name: string; marke: string }> = {
+	minis: { name: 'Minis', marke: 'Minis' },
+	pfarre: { name: 'Pfarre', marke: 'Pfarre' },
+	aktion: { name: 'Aktionen', marke: 'Aktion' }
+};
 
 export type KalenderTermin = {
 	id: string;
@@ -12,23 +19,6 @@ export type KalenderTermin = {
 	fuer?: string[];
 	hinweis?: string;
 	aktionId?: string;
-};
-
-export const gruppenNamen: Record<Gruppe, string> = {
-	fuechse: 'Füchse',
-	wichtel: 'Wichtel',
-	minis: 'Minis',
-	pfarre: 'Pfarre',
-	aktion: 'Aktionen'
-};
-
-/** Eindeutige Beschriftung für Marken an Terminen: Was ist eine Gruppe, was nicht? */
-export const gruppenMarke: Record<Gruppe, string> = {
-	fuechse: 'Gruppe Füchse',
-	wichtel: 'Gruppe Wichtel',
-	minis: 'Minis',
-	pfarre: 'Pfarre',
-	aktion: 'Aktion'
 };
 
 export const termine: KalenderTermin[] = [
