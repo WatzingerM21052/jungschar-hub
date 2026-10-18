@@ -699,8 +699,10 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('entfernt dabei nur die offene Wechselanfrage dieses Kindes aus dieser Gruppe', () => {
+		// Eine zweite Anfrage eines anderen Kindes aus derselben Gruppe bleibt erhalten.
+		wechselVorschlagen('k-jakob', 'wichtel', 'fuechse', '2026-10-17');
 		expect(ausGruppeNehmen('k-ida', 'wichtel')).toBe(true);
-		expect(demo.wechsel).toEqual([]);
+		expect(demo.wechsel.map((w) => w.kindId)).toEqual(['k-jakob']);
 	});
 
 	it('Kind nicht in der Gruppe ergibt false, ändert nichts', () => {
@@ -754,7 +756,12 @@ describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
 		).toBe(true);
 		const gruppe = demo.gruppen.find((g) => g.id === 'adler')!;
 		expect(gruppe).toMatchObject({ name: 'Falken', symbol: '🦅', alterVon: 11, alterBis: 14 });
-		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'gruppe-bearbeitet', gruppeId: 'adler' });
+		const eintrag = demo.protokoll.at(-1)!;
+		expect(eintrag).toMatchObject({ aktion: 'gruppe-bearbeitet', gruppeId: 'adler' });
+		// Nie der Inhalt: ein reiner Gruppen-Eintrag ohne Kind hat keinen Namen/Schnappschuss.
+		expect(Object.keys(eintrag).sort()).toEqual(
+			['aktion', 'gruppeId', 'id', 'wer', 'werName', 'zeit'].sort()
+		);
 	});
 
 	it('ein leeres Symbol entfernt es', () => {
