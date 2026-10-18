@@ -103,7 +103,12 @@ function liste(
 						? 'Füchse'
 						: 'Wichtel'),
 			allergene: bekannt?.kind.notfall.allergene ?? allergenMuster[n % allergenMuster.length],
-			ernaehrung: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
+			// Bekannte Kinder: Ernährung wie auf der Notfallkarte, sonst das erfundene Muster.
+			ernaehrung: bekannt
+				? bekannt.kind.notfall.ernaehrung === 'vegetarisch'
+					? 'vegetarisch'
+					: 'alles'
+				: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
 		};
 	});
 }
