@@ -37,7 +37,11 @@ import type {
 	Wechselanfrage
 } from '../verwaltung/modell';
 import { aenderungAnwenden, feldWert, vorschlagFuer, HINWEIS_MAX } from '../verwaltung/stammblatt';
-import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
+import {
+	gruppeEingabeFehler,
+	KIND_NAME_MAX,
+	type GruppeBearbeitenEingabe
+} from '../verwaltung/gruppen';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -488,8 +492,10 @@ function codeErzeugen(name: string): string {
 
 /**
  * Neues Kind in einer Gruppe anlegen (Spez. §4.1 Weg 1): Vorname und
- * Nachname sind Pflicht und werden getrimmt. Dazu entsteht eine persönliche
- * Einladung mit Code. Leere Felder oder eine unbekannte Gruppe ergeben `null`.
+ * Nachname sind Pflicht, werden getrimmt und dürfen höchstens KIND_NAME_MAX
+ * Zeichen haben (wie `maxlength` im Dialog). Dazu entsteht eine persönliche
+ * Einladung mit Code. Leere oder zu lange Felder oder eine unbekannte Gruppe
+ * ergeben `null`.
  */
 export function kindAnlegen(
 	gruppeId: string,
@@ -500,7 +506,7 @@ export function kindAnlegen(
 	const v = vorname.trim();
 	const n = nachname.trim();
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
-	if (!v || !n || !gruppe) return null;
+	if (!v || !n || v.length > KIND_NAME_MAX || n.length > KIND_NAME_MAX || !gruppe) return null;
 	const kindId = neueId('k');
 	const kind: Kind = {
 		id: kindId,
@@ -672,6 +678,22 @@ export function ausGruppeNehmen(kindId: string, gruppeId: string): boolean {
 	kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
 	demo.wechsel = demo.wechsel.filter((w) => !(w.kindId === kindId && w.vonGruppe === gruppeId));
 	protokollieren('aus-gruppe-genommen', { kindId, gruppeId });
+	return true;
+}
+
+/**
+ * Verantwortliche/Admin ordnen ein aktives Kind (meist „nicht zugeordnet“,
+ * aber auch sonst) einer weiteren Gruppe zu (Follow-up A, Paket 3). `false`
+ * bei unbekanntem Kind/unbekannter Gruppe, bei einem nicht aktiven Kind oder
+ * wenn das Kind schon in der Gruppe ist (dann auch kein Protokoll).
+ */
+export function kindZuordnen(kindId: string, gruppeId: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
+	if (!kind || !gruppe || kind.status !== 'aktiv') return false;
+	if (kind.gruppen.includes(gruppeId)) return false;
+	kind.gruppen.push(gruppeId);
+	protokollieren('kind-zugeordnet', { kindId, gruppeId });
 	return true;
 }
 

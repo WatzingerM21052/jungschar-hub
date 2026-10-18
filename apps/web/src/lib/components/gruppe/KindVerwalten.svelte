@@ -4,7 +4,13 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
-	import { darfGruppeVerwalten, gruppePerId, ich } from '#lib/demo/auswahl.svelte.ts';
+	import KindZuordnenDialog from '#lib/components/gruppe/KindZuordnenDialog.svelte';
+	import {
+		darfGruppeVerwalten,
+		gruppePerId,
+		ich,
+		sichtbareGruppen
+	} from '#lib/demo/auswahl.svelte.ts';
 	import {
 		ausGruppeNehmen,
 		demo,
@@ -23,8 +29,10 @@
 	 * Link, aus der Gruppe nehmen, „nicht mehr dabei“. Verwaltet wird die erste
 	 * Gruppe des Kindes, die man verwalten darf. Ein Kind ohne Gruppe
 	 * („Nicht zugeordnet“) sehen nur Verantwortliche und Admin: Für sie gibt es
-	 * nur den Link und „nicht mehr dabei“, denn Wechsel und Herausnehmen
-	 * brauchen eine Gruppe.
+	 * nur „Einer Gruppe zuordnen…“ (Follow-up A), den Link und „nicht mehr
+	 * dabei“, denn Wechsel und Herausnehmen brauchen eine Gruppe. Ein
+	 * gesperrtes Kind („nicht mehr dabei“ gemeldet) bekommt gar kein Menü mehr
+	 * (Follow-up B).
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -32,7 +40,8 @@
 	const gruppeId = $derived(kind.gruppen.find((g) => darfGruppeVerwalten(g)));
 	const gruppe = $derived(gruppeId ? gruppePerId(gruppeId) : undefined);
 	const darf = $derived(
-		gruppe !== undefined || (kind.gruppen.length === 0 && ich().stufe !== 'gl')
+		kind.status === 'aktiv' &&
+			(gruppe !== undefined || (kind.gruppen.length === 0 && ich().stufe !== 'gl'))
 	);
 	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
 	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
@@ -45,6 +54,7 @@
 	let linkOffen = $state(false);
 	let ausGruppeOffen = $state(false);
 	let nichtMehrOffen = $state(false);
+	let zuordnenOffen = $state(false);
 
 	// Wechsel: vorgeschlagen wird die Gruppe, in deren Altersbereich das Kind passt.
 	let ziel = $state('');
@@ -110,6 +120,7 @@
 	}
 
 	const eintraege = $derived([
+		...(!gruppe ? [{ text: 'Einer Gruppe zuordnen…', aktion: () => (zuordnenOffen = true) }] : []),
 		...(gruppe && !offenerWechsel && ziele.length
 			? [{ text: 'In andere Gruppe wechseln…', aktion: wechselOeffnen }]
 			: []),
@@ -125,6 +136,10 @@
 {#if darf}
 	<MehrMenue bezeichnung={kind.vorname} {eintraege} />
 
+	{#if !gruppe}
+		<KindZuordnenDialog {kind} gruppen={sichtbareGruppen()} {stichtag} bind:offen={zuordnenOffen} />
+	{/if}
+
 	<Bestaetigung
 		bind:offen={wechselOffen}
 		titel="{kind.vorname} in andere Gruppe wechseln"
@@ -133,7 +148,8 @@
 		onbestaetigen={vorschlagen}
 	>
 		<p class="absatz">
-			Die Leitung der neuen Gruppe nimmt den Wechsel an. Bis dahin sieht sie nur Vorname und Alter.
+			Die Leitung der neuen Gruppe nimmt den Wechsel an. Bis dahin sieht sie nur Vorname,
+			Nachnamen-Initial und Alter.
 		</p>
 		<fieldset
 			id="ziele-{uid}"

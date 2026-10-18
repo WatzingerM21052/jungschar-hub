@@ -37,6 +37,7 @@ import {
 	gruppeBearbeiten,
 	gruppenCodeErzeugen,
 	kindAnlegen,
+	kindZuordnen,
 	nichtMehrDabei,
 	wechselAblehnen,
 	wechselAnnehmen,
@@ -548,6 +549,22 @@ describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', ()
 		expect(demo.protokoll).toEqual([]);
 	});
 
+	it('Namen bis 40 Zeichen (nach dem Trimmen) sind erlaubt (Follow-up F)', () => {
+		const lang = 'x'.repeat(40);
+		const ergebnis = kindAnlegen('fuechse', `  ${lang}  `, 'Neu', '2026-10-18');
+		expect(ergebnis).not.toBeNull();
+		expect(demo.kinder.find((k) => k.id === ergebnis!.kindId)?.vorname).toBe(lang);
+	});
+
+	it('mehr als 40 Zeichen ergibt null, nichts wird angelegt oder protokolliert (Follow-up F)', () => {
+		const vorher = demo.kinder.length;
+		expect(kindAnlegen('fuechse', 'x'.repeat(41), 'Neu', '2026-10-18')).toBeNull();
+		expect(kindAnlegen('fuechse', 'Tom', 'x'.repeat(41), '2026-10-18')).toBeNull();
+		expect(demo.kinder).toHaveLength(vorher);
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
 	it('einladungErneuern für ein unbekanntes Kind ergibt null, ohne Einladung und Protokoll', () => {
 		expect(einladungErneuern('gibt-es-nicht', '2026-10-18')).toBeNull();
 		expect(demo.einladungen).toEqual([]);
@@ -780,6 +797,47 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		expect(nichtMehrDabei('k-lena', '2026-10-19')).toBe(false);
 		expect(demo.loeschanfragen).toHaveLength(1);
 		expect(demo.protokoll).toHaveLength(vorher);
+	});
+});
+
+describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuordnen', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('ordnet ein aktives Kind ohne Gruppe einer Gruppe zu', () => {
+		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
+		jakob.gruppen = [];
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(true);
+		expect(jakob.gruppen).toEqual(['wichtel']);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'kind-zugeordnet',
+			kindId: 'k-jakob',
+			gruppeId: 'wichtel'
+		});
+	});
+
+	it('eine zweite Gruppe kommt einfach dazu', () => {
+		expect(kindZuordnen('k-lena', 'adler')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toEqual(['fuechse', 'adler']);
+	});
+
+	it('ist das Kind schon in der Gruppe: false, kein Protokoll', () => {
+		expect(kindZuordnen('k-lena', 'fuechse')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('unbekanntes Kind oder unbekannte Gruppe ergibt false', () => {
+		expect(kindZuordnen('gibt-es-nicht', 'fuechse')).toBe(false);
+		expect(kindZuordnen('k-jakob', 'gibt-es-nicht')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('ein gesperrtes Kind lässt sich nicht zuordnen', () => {
+		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
+		jakob.gruppen = [];
+		jakob.status = 'gesperrt';
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(false);
+		expect(jakob.gruppen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
 	});
 });
 

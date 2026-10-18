@@ -6,13 +6,17 @@
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
 	import { kindAnlegen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { KIND_NAME_MAX } from '#lib/verwaltung/gruppen.ts';
 	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 
 	/*
 	 * Kind selbst anlegen (Spez. §4.1 Weg 1): nur Vor- und Nachname. Danach
 	 * erscheint gleich darunter der Einladungs-Link für die Eltern, die den Rest
 	 * (Notfallkarte, Erlaubnisse, Abholung) selbst eintragen. Mit `karte` steht
-	 * alles in einer Karte mit Überschrift und Erklärung (Teil „Aufnehmen“).
+	 * alles in einer Karte mit Überschrift und Erklärung (Teil „Aufnehmen“,
+	 * darunter steht schon ein h2) — ohne `karte` (Teil „Kinder“, direkt unter
+	 * der Seiten-h1) ist die Ergebnis-Überschrift ein h2 statt h3, damit keine
+	 * Ebene überspringt (Follow-up E).
 	 */
 	let {
 		gruppe,
@@ -76,9 +80,15 @@
 
 	{#if angelegt}
 		<section class="ergebnis" aria-labelledby="ergebnis-{uid}">
-			<h3 id="ergebnis-{uid}" tabindex="-1" bind:this={ergebnisTitel}>
+			<svelte:element
+				this={karte ? 'h3' : 'h2'}
+				id="ergebnis-{uid}"
+				class="ergebnis-titel"
+				tabindex="-1"
+				bind:this={ergebnisTitel}
+			>
 				{angelegt.vorname} ist angelegt
-			</h3>
+			</svelte:element>
 			<p class="erklaerung">
 				Schick den Eltern diesen Link. Damit tragen sie Notfallkarte, Erlaubnisse und Abholung
 				selbst ein.
@@ -104,12 +114,24 @@
 	<div class="felder">
 		<Feld id="vorname-{uid}" label="Vorname" pflicht fehler={fehlerVorname}>
 			{#snippet children(a)}
-				<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={vorname} />
+				<input
+					{...a}
+					type="text"
+					autocomplete="off"
+					maxlength={KIND_NAME_MAX}
+					bind:value={vorname}
+				/>
 			{/snippet}
 		</Feld>
 		<Feld id="nachname-{uid}" label="Nachname" pflicht fehler={fehlerNachname}>
 			{#snippet children(a)}
-				<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={nachname} />
+				<input
+					{...a}
+					type="text"
+					autocomplete="off"
+					maxlength={KIND_NAME_MAX}
+					bind:value={nachname}
+				/>
 			{/snippet}
 		</Feld>
 	</div>
@@ -127,13 +149,14 @@
 		border-radius: var(--radius-karte);
 		padding: 18px;
 	}
-	h3 {
+	h3,
+	.ergebnis-titel {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: 21px;
 	}
-	h3:focus {
+	.ergebnis-titel:focus {
 		outline: none;
 	}
 	.erklaerung {

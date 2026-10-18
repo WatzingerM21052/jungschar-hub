@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { wartendeAnmeldungen } from '#lib/demo/auswahl.svelte.ts';
@@ -10,16 +11,38 @@
 	/*
 	 * Anmeldungen über den Gruppen-Code, die auf die GL warten (Spez. §4.1
 	 * Weg 2). Ohne wartende Anmeldung zeigt die Komponente nichts.
+	 *
+	 * Follow-up D: „Bestätigen“/„Ablehnen“ bekommen den Namen des Kindes als
+	 * sichtbar angehängten, aber visuell versteckten Teil ihres zugänglichen
+	 * Namens (WCAG 2.5.3: der sichtbare Text bleibt am Anfang enthalten). Nach
+	 * dem Verschwinden einer Zeile springt der Fokus auf die eigene
+	 * Überschrift, wenn sie noch da ist, sonst (Liste jetzt leer) ruft die
+	 * Komponente `fokusNachLeer`, das die Gruppenseite auf die nächste noch
+	 * vorhandene Überschrift im Teil „Aufnehmen“ setzt.
 	 */
-	let { gruppe, stichtag }: { gruppe: Verwaltungsgruppe; stichtag: string } = $props();
+	let {
+		gruppe,
+		stichtag,
+		fokusNachLeer
+	}: { gruppe: Verwaltungsgruppe; stichtag: string; fokusNachLeer?: () => void } = $props();
 
 	const uid = $props.id();
 	const liste = $derived(wartendeAnmeldungen(gruppe.id));
 	let abzulehnen = $state<WartendeAnmeldung>();
 	let rueckfrage = $state(false);
+	let ueberschrift = $state<HTMLElement>();
 
-	function bestaetigen(a: WartendeAnmeldung) {
-		if (anmeldungBestaetigen(a.id)) melden(`${a.vorname} ist jetzt in der Gruppe.`);
+	async function nachAenderung() {
+		await tick();
+		if (ueberschrift?.isConnected) ueberschrift.focus();
+		else fokusNachLeer?.();
+	}
+
+	async function bestaetigen(a: WartendeAnmeldung) {
+		if (anmeldungBestaetigen(a.id)) {
+			melden(`${a.vorname} ist jetzt in der Gruppe.`);
+			await nachAenderung();
+		}
 	}
 
 	function ablehnenFragen(a: WartendeAnmeldung) {
@@ -27,14 +50,19 @@
 		rueckfrage = true;
 	}
 
-	function ablehnen() {
-		if (abzulehnen && anmeldungAblehnen(abzulehnen.id)) melden('Anmeldung abgelehnt.');
+	async function ablehnen() {
+		if (abzulehnen && anmeldungAblehnen(abzulehnen.id)) {
+			melden('Anmeldung abgelehnt.');
+			await nachAenderung();
+		}
 	}
 </script>
 
 {#if liste.length}
 	<section aria-labelledby="wartend-{uid}">
-		<h2 class="abschnitt" id="wartend-{uid}">Anmeldung wartet ({liste.length})</h2>
+		<h2 class="abschnitt" id="wartend-{uid}" tabindex="-1" bind:this={ueberschrift}>
+			Anmeldung wartet ({liste.length})
+		</h2>
 		<ul class="liste">
 			{#each liste as a (a.id)}
 				<li class="eintrag">
@@ -48,8 +76,12 @@
 						<span class="meta">angemeldet von {a.elternName} am {datumText(a.datum)}</span>
 					</div>
 					<div class="knoepfe">
-						<Knopf variante="haupt" onclick={() => bestaetigen(a)}>Bestätigen</Knopf>
-						<Knopf onclick={() => ablehnenFragen(a)}>Ablehnen</Knopf>
+						<Knopf variante="haupt" onclick={() => bestaetigen(a)}
+							>Bestätigen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+						>
+						<Knopf onclick={() => ablehnenFragen(a)}
+							>Ablehnen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+						>
 					</div>
 				</li>
 			{/each}
@@ -74,6 +106,17 @@
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: 24px;
+	}
+	.abschnitt:focus {
+		outline: none;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.liste {
 		list-style: none;

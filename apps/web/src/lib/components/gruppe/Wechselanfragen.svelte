@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import {
@@ -23,8 +24,18 @@
 	 * `eingehendeWechselAnsicht` (Vorname, Initial, Alter), nie das Stammblatt:
 	 * Die neue Gruppe sieht das Kind erst nach dem Annehmen. Leere Listen
 	 * erscheinen gar nicht.
+	 *
+	 * Follow-up D: „Annehmen“/„Ablehnen“ bekommen den (projizierten) Namen als
+	 * versteckten Zusatz im zugänglichen Namen. Verschwindet eine eingehende
+	 * Zeile, springt der Fokus auf die eigene Überschrift oder, ist sie jetzt
+	 * weg, über `fokusNachLeer` auf die nächste Überschrift im Teil
+	 * „Aufnehmen“. Für „Zurückziehen“ (ausgehend) gilt das nicht.
 	 */
-	let { gruppe, stichtag }: { gruppe: Verwaltungsgruppe; stichtag: string } = $props();
+	let {
+		gruppe,
+		stichtag,
+		fokusNachLeer
+	}: { gruppe: Verwaltungsgruppe; stichtag: string; fokusNachLeer?: () => void } = $props();
 
 	const uid = $props.id();
 	const eingehend = $derived(eingehendeWechselAnsicht(gruppe.id, stichtag));
@@ -42,10 +53,19 @@
 
 	let abzulehnen = $state<EingehenderWechsel>();
 	let rueckfrage = $state(false);
+	let ueberschrift = $state<HTMLElement>();
 
-	function annehmen(w: EingehenderWechsel) {
-		if (wechselAnnehmen(w.id)) melden(`${w.vorname} ist jetzt in der Gruppe.`);
-		else melden('Diesen Wechsel gibt es nicht mehr.');
+	async function nachAenderung() {
+		await tick();
+		if (ueberschrift?.isConnected) ueberschrift.focus();
+		else fokusNachLeer?.();
+	}
+
+	async function annehmen(w: EingehenderWechsel) {
+		if (wechselAnnehmen(w.id)) {
+			melden(`${w.vorname} ist jetzt in der Gruppe.`);
+			await nachAenderung();
+		} else melden('Diesen Wechsel gibt es nicht mehr.');
 	}
 
 	function ablehnenFragen(w: EingehenderWechsel) {
@@ -53,8 +73,11 @@
 		rueckfrage = true;
 	}
 
-	function ablehnen() {
-		if (abzulehnen && wechselAblehnen(abzulehnen.id)) melden('Wechsel abgelehnt.');
+	async function ablehnen() {
+		if (abzulehnen && wechselAblehnen(abzulehnen.id)) {
+			melden('Wechsel abgelehnt.');
+			await nachAenderung();
+		}
 	}
 
 	function zurueckziehen(id: string) {
@@ -64,7 +87,9 @@
 
 {#if eingehend.length}
 	<section aria-labelledby="ein-{uid}">
-		<h2 class="abschnitt" id="ein-{uid}">Möchte zu euch wechseln</h2>
+		<h2 class="abschnitt" id="ein-{uid}" tabindex="-1" bind:this={ueberschrift}>
+			Möchte zu euch wechseln
+		</h2>
 		<ul class="liste">
 			{#each eingehend as w (w.id)}
 				<li class="eintrag ein">
@@ -83,8 +108,12 @@
 						{#if w.ueberfaellig}<span class="marke">seit über 2 Wochen offen</span>{/if}
 					</div>
 					<div class="knoepfe">
-						<Knopf variante="haupt" onclick={() => annehmen(w)}>Annehmen</Knopf>
-						<Knopf onclick={() => ablehnenFragen(w)}>Ablehnen</Knopf>
+						<Knopf variante="haupt" onclick={() => annehmen(w)}
+							>Annehmen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+						>
+						<Knopf onclick={() => ablehnenFragen(w)}
+							>Ablehnen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+						>
 					</div>
 				</li>
 			{/each}
@@ -135,6 +164,9 @@
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: 24px;
+	}
+	.abschnitt:focus {
+		outline: none;
 	}
 	.liste {
 		list-style: none;

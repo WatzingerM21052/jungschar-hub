@@ -114,7 +114,8 @@ export type ProtokollAktion =
 	| 'wechsel-zurueckgezogen'
 	| 'aus-gruppe-genommen'
 	| 'nicht-mehr-dabei'
-	| 'gruppe-bearbeitet';
+	| 'gruppe-bearbeitet'
+	| 'kind-zugeordnet';
 
 /**
  * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).

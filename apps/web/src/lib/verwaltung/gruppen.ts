@@ -66,6 +66,8 @@ export function wechselUeberfaellig(a: Wechselanfrage, stichtag: string): boolea
 export const GRUPPENNAME_MAX = 30;
 export const SYMBOL_MAX = 4;
 export const ALTER_MAX = 18;
+/** Vor-/Nachname eines Kindes beim Anlegen (Spez. §4.1), wie `maxlength` im Dialog. */
+export const KIND_NAME_MAX = 40;
 
 /** Eingabe für das Bearbeiten einer Gruppe: wie `Verwaltungsgruppe`, ohne `id`/`leitung`. */
 export type GruppeBearbeitenEingabe = {

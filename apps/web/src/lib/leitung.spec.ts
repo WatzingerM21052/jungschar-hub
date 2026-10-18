@@ -56,4 +56,61 @@ describe('Leitung: Kennzahlen', () => {
 		]);
 		expect(liste[0].dringend).toBe(true);
 	});
+
+	it('ergänzt Anmeldungen und Wechsel-Anfragen (Paket 3, Task 4): Anmeldung immer dringend, Wechsel nur bei Überfälligkeit', () => {
+		const liste = aufgaben({
+			wartend: 0,
+			frei: 0,
+			fundGemeldet: 0,
+			anmeldungenWartend: 1,
+			wechselOffen: 1
+		});
+		expect(liste.map((a) => a.text)).toEqual([
+			'1 Anmeldung wartet auf Bestätigung',
+			'1 Wechsel-Anfrage zu beantworten'
+		]);
+		expect(liste.every((a) => a.pfad === '/leitung/gruppe#aufnehmen')).toBe(true);
+		expect(liste[0].dringend).toBe(true);
+		expect(liste[1].dringend).toBeFalsy();
+
+		const mitUeberfaelligem = aufgaben({
+			wartend: 0,
+			frei: 0,
+			fundGemeldet: 0,
+			wechselOffen: 1,
+			wechselUeberfaellig: 1
+		});
+		expect(mitUeberfaelligem[0].dringend).toBe(true);
+	});
+
+	it('Anmeldungen und Wechsel-Anfragen in der Mehrzahl', () => {
+		const liste = aufgaben({
+			wartend: 0,
+			frei: 0,
+			fundGemeldet: 0,
+			anmeldungenWartend: 2,
+			wechselOffen: 3
+		});
+		expect(liste.map((a) => a.text)).toEqual([
+			'2 Anmeldungen warten auf Bestätigung',
+			'3 Wechsel-Anfragen zu beantworten'
+		]);
+	});
+
+	it('Jahreswechsel-Aufgabe mit Einzahl/Mehrzahl, nie dringend', () => {
+		const einzahl = aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, jahreswechsel: 1 });
+		expect(einzahl).toEqual([
+			{
+				id: 'jahreswechsel',
+				text: '1 Kind wächst aus der Gruppe heraus',
+				pfad: '/leitung/gruppe#jahreswechsel'
+			}
+		]);
+		const mehrzahlListe = aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, jahreswechsel: 3 });
+		expect(mehrzahlListe[0].text).toBe('3 Kinder wachsen aus der Gruppe heraus');
+	});
+
+	it('ohne die neuen Zähler bleibt die Liste wie zuvor', () => {
+		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
+	});
 });
