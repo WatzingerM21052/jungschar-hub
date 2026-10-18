@@ -49,14 +49,23 @@
 	const gefunden = $derived(kindPerId(data.kindId));
 	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
 	const kind = $derived(sichtbar!);
-	const gruppe = $derived(sichtbar ? gruppePerId(sichtbar.gruppen[0])! : undefined!);
+	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
+	const gruppe = $derived(sichtbar ? gruppePerId(sichtbar.gruppen[0]) : undefined);
+	const gruppenLabel = $derived(gruppe ? `Gruppe ${gruppe.name}` : 'ohne Gruppe');
 	const gruppenNamen = $derived(
 		sichtbar ? kind.gruppen.map((id) => gruppePerId(id)?.name ?? id).join(', ') : ''
 	);
-	const alter = $derived(sichtbar ? alterAm(kind.geburtsdatum, heute) : 0);
+	const alter = $derived(
+		sichtbar && kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined
+	);
+	const alterUndGeburtstag = $derived(
+		sichtbar && kind.geburtsdatum
+			? `${alter} Jahre · Geburtstag ${geburtstagText(kind.geburtsdatum)}`
+			: 'Alter offen'
+	);
 
 	const stunden = $derived(
-		sichtbar
+		sichtbar && gruppe
 			? demo.termine.filter(
 					(t) => t.gruppe === gruppe.id && t.start.slice(0, 10) <= heute && t.id in demo.anwesenheit
 				)
@@ -110,7 +119,7 @@
 </script>
 
 <svelte:head>
-	<title>{sichtbar ? `${kind.vorname} · Gruppe ${gruppe.name}` : 'Kind'} · Jungschar-Hub</title>
+	<title>{sichtbar ? `${kind.vorname} · ${gruppenLabel}` : 'Kind'} · Jungschar-Hub</title>
 </svelte:head>
 
 {#if sichtbar}
@@ -121,15 +130,17 @@
 	>
 		{#if amPc.current}
 			<div class="liste">
-				<KinderListe gruppeId={gruppe.id} aktivId={kind.id} />
+				{#if gruppe}
+					<KinderListe gruppeId={gruppe.id} aktivId={kind.id} />
+				{/if}
 			</div>
 		{/if}
 
 		<div class="blatt">
 			<SeitenKopf
-				ueber="Gruppe {gruppe.name}"
+				ueber={gruppenLabel}
 				titel="{kind.vorname} {kind.nachname}"
-				untertitel="{alter} Jahre · Geburtstag {geburtstagText(kind.geburtsdatum)} · {gruppenNamen}"
+				untertitel="{alterUndGeburtstag}{gruppenNamen ? ` · ${gruppenNamen}` : ''}"
 			/>
 
 			{#key kind.id}
@@ -170,7 +181,7 @@
 								</div>
 								<div>
 									<dt>Geboren</dt>
-									<dd>{datumText(kind.geburtsdatum)}</dd>
+									<dd>{kind.geburtsdatum ? datumText(kind.geburtsdatum) : '—'}</dd>
 								</div>
 								<div>
 									<dt>T-Shirt</dt>
@@ -178,7 +189,7 @@
 								</div>
 								<div>
 									<dt>Gruppen</dt>
-									<dd>{gruppenNamen}</dd>
+									<dd>{gruppenNamen || '—'}</dd>
 								</div>
 								<div>
 									<dt>Anwesenheit</dt>
@@ -325,7 +336,7 @@
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
 							fest={amPc.current}
 						>
-							<AusweisKarte {kind} gruppe={gruppe.name} {alter} />
+							<AusweisKarte {kind} gruppe={gruppe?.name ?? 'ohne Gruppe'} {alter} />
 						</Abschnitt>
 					</div>
 				</div>
@@ -427,7 +438,7 @@
 		font-weight: 700;
 	}
 	.marke.warnung {
-		background: #fdecea;
+		background: var(--warnung-flaeche);
 		color: var(--farbe-warnung);
 	}
 	.marke.vorschlag {

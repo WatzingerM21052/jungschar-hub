@@ -68,14 +68,16 @@ describe('Stammblatt-Hilfen', () => {
 				aenderung: { bereich: 'allergie', allergen: 'G', hinzufuegen: true },
 				vonId: 'p-katrin',
 				vonName: 'Katrin',
-				datum: '2026-10-01'
+				datum: '2026-10-01',
+				vorher: false
 			},
 			{
 				id: 'v2',
 				aenderung: { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
 				vonId: 'p-katrin',
 				vonName: 'Katrin',
-				datum: '2026-10-02'
+				datum: '2026-10-02',
+				vorher: true
 			}
 		];
 		expect(vorschlagFuer(k, { bereich: 'allergie', allergen: 'G' })?.id).toBe('v1');

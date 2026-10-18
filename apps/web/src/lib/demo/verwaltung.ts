@@ -97,7 +97,8 @@ function annaSonderbehandlung(kind: Kind): Kind {
 				aenderung: { bereich: 'allergie', allergen: 'G', hinzufuegen: true },
 				vonId: 'p-katrin',
 				vonName: 'Katrin',
-				datum: '2026-10-09'
+				datum: '2026-10-09',
+				vorher: false
 			}
 		]
 	};

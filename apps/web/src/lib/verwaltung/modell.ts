@@ -45,14 +45,26 @@ export type Vorschlag = {
 	vonId: string;
 	vonName: string;
 	datum: string; // JJJJ-MM-TT
+	/**
+	 * Stand des Feldes, bevor dieser Vorschlag es geändert hat: bei Allergien,
+	 * ob das Allergen schon da war; bei Erlaubnissen der bisherige Wert,
+	 * `undefined` = noch offen. Bei einem Ersatz-Vorschlag auf dasselbe Feld
+	 * bleibt der ursprüngliche Wert erhalten, damit eine spätere Ablehnung den
+	 * Stand der Eltern wiederherstellt, nicht den des abgelösten Vorschlags.
+	 */
+	vorher: boolean | undefined;
 };
+
+/** Ernährung laut Notfallkarte (Spez. §3). */
+export type KindErnaehrung = 'isst alles' | 'vegetarisch' | 'vegan';
 
 export type Kind = {
 	id: string;
 	vorname: string;
 	nachname: string;
 	rufname?: string;
-	geburtsdatum: string; // JJJJ-MM-TT
+	/** JJJJ-MM-TT; fehlt bei Jugendlichen, die ihr Geburtsdatum nicht angegeben haben. */
+	geburtsdatum?: string;
 	tshirt?: string;
 	gruppen: string[];
 	/** „gesperrt“: von der GL als „nicht mehr dabei“ gemeldet (Spez. §5). */
@@ -63,7 +75,7 @@ export type Kind = {
 		kontakte: Kontaktperson[]; // höchstens 2
 		allergene: AllergenId[];
 		medikamente?: string;
-		ernaehrung?: string;
+		ernaehrung?: KindErnaehrung;
 		hinweis?: string;
 	};
 	/** Hinweis für die Leitung, höchstens 200 Zeichen (Spez. §3.1). */
@@ -110,6 +122,8 @@ export type ProtokollEintrag = {
 	kindName?: string;
 	/** Gruppen des Kindes zu diesem Zeitpunkt (wenn kindId angegeben). */
 	gruppeIds?: string[];
+	/** Gruppennamen des Kindes zu diesem Zeitpunkt (wenn kindId angegeben). */
+	gruppenNamen?: string[];
 	aktionId?: string;
 	abzeichenId?: string;
 };

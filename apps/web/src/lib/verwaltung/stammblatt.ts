@@ -74,8 +74,15 @@ export function aenderungAnwenden(kind: Kind, a: Aenderung): void {
 	}
 }
 
-type Feld =
+export type Feld =
 	{ bereich: 'allergie'; allergen: AllergenId } | { bereich: 'erlaubnis'; erlaubnis: ErlaubnisId };
+
+/** Jetziger Stand eines Feldes: bei Allergien, ob das Allergen da ist; bei Erlaubnissen der Wert. */
+export function feldWert(kind: Kind, feld: Feld): boolean | undefined {
+	return feld.bereich === 'allergie'
+		? kind.notfall.allergene.includes(feld.allergen)
+		: kind.erlaubnisse[feld.erlaubnis];
+}
 
 export function vorschlagFuer(kind: Kind, feld: Feld): Vorschlag | undefined {
 	return [...kind.vorschlaege].reverse().find((v) => {

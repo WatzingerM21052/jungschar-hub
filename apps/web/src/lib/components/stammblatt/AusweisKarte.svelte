@@ -12,9 +12,16 @@
 	 * die Abzeichen mit Datum und Anlass. Entfernen sieht die Familie im
 	 * Abenteuer-Pass, darum mit Rückfrage (Spez. §4.2).
 	 */
-	let { kind, gruppe, alter }: { kind: Kind; gruppe: string; alter: number } = $props();
+	let { kind, gruppe, alter }: { kind: Kind; gruppe: string; alter: number | undefined } = $props();
 
 	const ohneTrennung = (titel: string) => titel.replace('­', '');
+
+	// Rufname und Alter können beide fehlen; leer bleibt die Zeile ganz weg.
+	const zusatzText = $derived(
+		[kind.rufname ? `„${kind.rufname}“` : null, alter !== undefined ? `${alter} Jahre` : null]
+			.filter((t): t is string => !!t)
+			.join(' · ')
+	);
 
 	const abzeichen = $derived(
 		(demo.abzeichen[kind.id] ?? [])
@@ -34,7 +41,7 @@
 			<span class="initiale" aria-hidden="true">{kind.vorname.charAt(0)}</span>
 			<div>
 				<p class="name">{kind.vorname} {kind.nachname}</p>
-				<p class="zusatz">{kind.rufname ? `„${kind.rufname}“ · ` : ''}{alter} Jahre</p>
+				{#if zusatzText}<p class="zusatz">{zusatzText}</p>{/if}
 			</div>
 		</div>
 	</div>

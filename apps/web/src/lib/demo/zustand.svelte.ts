@@ -22,7 +22,7 @@ import type {
 	VergebenesAbzeichen,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
-import { aenderungAnwenden, HINWEIS_MAX } from '../verwaltung/stammblatt';
+import { aenderungAnwenden, feldWert, vorschlagFuer, HINWEIS_MAX } from '../verwaltung/stammblatt';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -159,7 +159,13 @@ export function protokollieren(
 		werName,
 		aktion,
 		...ziel,
-		...(kind ? { kindName: `${kind.vorname} ${kind.nachname}`, gruppeIds: [...kind.gruppen] } : {})
+		...(kind
+			? {
+					kindName: `${kind.vorname} ${kind.nachname}`,
+					gruppeIds: [...kind.gruppen],
+					gruppenNamen: kind.gruppen.map((id) => demo.gruppen.find((g) => g.id === id)?.name ?? id)
+				}
+			: {})
 	});
 }
 
@@ -363,16 +369,35 @@ export function infoGelesen(infoId: string): void {
 
 /**
  * GL macht einen Vorschlag zu Allergie oder Erlaubnis: Er gilt sofort und
- * wartet auf die Eltern (Spez. §3.2). Das Bestätigen kommt mit Paket 4.
+ * wartet auf die Eltern (Spez. §3.2). Das Bestätigen kommt mit Paket 4. Ändert
+ * sich dadurch nichts (Allergen schon da/schon weg, Erlaubnis schon auf dem
+ * Wert), gibt es keinen Vorschlag und kein Protokoll, nur `false`. Gibt es
+ * schon einen offenen Vorschlag zu genau diesem Feld, ersetzt der neue ihn,
+ * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
  */
-export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): void {
+export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return;
+	if (!kind) return false;
+
+	const feld =
+		aenderung.bereich === 'allergie'
+			? { bereich: 'allergie' as const, allergen: aenderung.allergen }
+			: { bereich: 'erlaubnis' as const, erlaubnis: aenderung.erlaubnis };
+
+	const jetzt = feldWert(kind, feld);
+	const ziel = aenderung.bereich === 'allergie' ? aenderung.hinzufuegen : aenderung.wert;
+	if (jetzt === ziel) return false;
+
+	const alt = vorschlagFuer(kind, feld);
+	const vorher = alt ? alt.vorher : jetzt;
+	if (alt) kind.vorschlaege = kind.vorschlaege.filter((v) => v.id !== alt.id);
+
 	aenderungAnwenden(kind, aenderung);
 	const vonId = demo.ichId;
 	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
-	kind.vorschlaege.push({ id: neueId('v'), aenderung, vonId, vonName, datum });
+	kind.vorschlaege.push({ id: neueId('v'), aenderung, vonId, vonName, datum, vorher });
 	protokollieren('vorschlag-gemacht', { kindId });
+	return true;
 }
 
 /**

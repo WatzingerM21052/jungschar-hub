@@ -1,7 +1,9 @@
 /**
  * Erfundene Anmeldungen zu den Aktionen (Testversion). Die Anzahl stimmt mit
  * „angemeldet“ in aktionen.ts überein (Unit-Test). Allergien und Ernährung
- * sind erfunden und nur für die Küchenübersicht da.
+ * sind erfunden und nur für die Küchenübersicht da. Bekannte Kinder übernehmen
+ * ihre Ernährung von der Notfallkarte (`KindErnaehrung`): 'vegetarisch' und
+ * 'vegan' 1:1, alles andere (inkl. „isst alles“) wird zu 'alles'.
  */
 import type { AllergenId } from '../allergene';
 import { aktionen } from './aktionen';
@@ -87,7 +89,7 @@ function liste(
 		// Bekannte Kinder: Gruppe und Allergien wie in den Gruppendaten (Notfallkarte).
 		const bekannt = startKinder
 			.map((k) => ({
-				gruppe: startVerwaltungsgruppen.find((g) => g.id === k.gruppen[0])!.name,
+				gruppe: startVerwaltungsgruppen.find((g) => g.id === k.gruppen[0])?.name ?? 'ohne Gruppe',
 				kind: k
 			}))
 			.find((x) => x.kind.vorname === vorname);
@@ -107,7 +109,9 @@ function liste(
 			ernaehrung: bekannt
 				? bekannt.kind.notfall.ernaehrung === 'vegetarisch'
 					? 'vegetarisch'
-					: 'alles'
+					: bekannt.kind.notfall.ernaehrung === 'vegan'
+						? 'vegan'
+						: 'alles'
 				: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
 		};
 	});

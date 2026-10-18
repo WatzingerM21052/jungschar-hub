@@ -77,8 +77,8 @@
 			bereich === 'allergie'
 				? { bereich, allergen: allergen as AllergenId, hinzufuegen: richtung === 'ergaenzen' }
 				: { bereich, erlaubnis, wert: wert === 'ja' };
-		vorschlagMachen(kind.id, aenderung, stichtag);
-		melden(aenderungText(aenderung));
+		const geaendert = vorschlagMachen(kind.id, aenderung, stichtag);
+		melden(geaendert ? aenderungText(aenderung) : 'Das ist schon so eingetragen.');
 	}
 </script>
 

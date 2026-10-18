@@ -119,12 +119,18 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.protokoll[0]).toMatchObject({
 			werName: 'Katrin',
 			kindName: 'Anna Kraml',
-			gruppeIds: ['fuechse']
+			gruppeIds: ['fuechse'],
+			gruppenNamen: ['Füchse']
 		});
+		// Auch eine spätere Umbenennung der Gruppe ändert den Schnappschuss nicht.
+		const gruppe = demo.gruppen.find((g) => g.id === 'fuechse')!;
+		gruppe.name = 'Luchse';
+		expect(demo.protokoll[0].gruppenNamen).toEqual(['Füchse']);
 		// Verschiebt man das Kind danach, bleibt der Eintrag unverändert.
 		const kind = demo.kinder.find((k) => k.id === 'k-anna-k')!;
 		kind.gruppen = ['wichtel'];
 		expect(demo.protokoll[0].gruppeIds).toEqual(['fuechse']);
+		expect(demo.protokoll[0].gruppenNamen).toEqual(['Füchse']);
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
@@ -341,23 +347,112 @@ describe('Stammblatt: Aktionen der Leitung', () => {
 	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 
 	it('ein Vorschlag gilt sofort und wird protokolliert', () => {
+		// Vorbedingung: Ben hat C noch nicht, die Allergie wird also wirklich ergänzt.
+		expect(kind('k-ben').notfall.allergene).not.toContain('C');
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').notfall.allergene).toContain('C');
+		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-18',
+			vorher: false
+		});
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'vorschlag-gemacht', kindId: 'k-ben' });
+	});
+
+	it('Erlaubnis-Vorschlag ändert die Erlaubnis und merkt sich den vorherigen Wert', () => {
+		// Vorbedingung: Ben darf im Rad-Erlaubnis jetzt „ja“.
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').erlaubnisse.rad).toBe(false);
+		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({ vorher: true });
+	});
+
+	it('merkt sich „noch offen“ (undefined) als vorherigen Wert einer unbeantworteten Erlaubnis', () => {
+		delete kind('k-ben').erlaubnisse.schwimmen;
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'schwimmen', wert: true },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').vorschlaege.at(-1)).toHaveProperty('vorher', undefined);
+	});
+
+	it('ein Vorschlag ohne echte Änderung wird abgelehnt: kein Vorschlag, kein Protokoll', () => {
+		// Ben hat A schon, Rad steht schon auf „ja“.
+		expect(kind('k-ben').notfall.allergene).toContain('A');
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'allergie', allergen: 'A', hinzufuegen: true },
+				'2026-10-18'
+			)
+		).toBe(false);
+		expect(kind('k-ben').vorschlaege).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+		expect(
+			vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: true }, '2026-10-18')
+		).toBe(false);
+		expect(kind('k-ben').vorschlaege).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ein zweiter Vorschlag zum selben Feld ersetzt den ersten und behält dessen ursprünglichen Wert', () => {
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').vorschlaege).toHaveLength(1);
+		expect(kind('k-ben').vorschlaege[0]).toMatchObject({ vorher: true, datum: '2026-10-18' });
+
+		expect(
+			vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: true }, '2026-10-19')
+		).toBe(true);
+		// Ersetzt, nicht ergänzt: weiterhin nur ein offener Vorschlag zu diesem Feld.
+		expect(kind('k-ben').vorschlaege).toHaveLength(1);
+		expect(kind('k-ben').vorschlaege[0]).toMatchObject({ vorher: true, datum: '2026-10-19' });
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+	});
+
+	it('das Protokoll zu einem Vorschlag enthält nie den Inhalt (nur wer, wann, bei wem)', () => {
 		vorschlagMachen(
 			'k-ben',
 			{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
 			'2026-10-18'
 		);
-		expect(kind('k-ben').notfall.allergene).toContain('C');
-		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({
-			vonId: 'p-katrin',
-			vonName: 'Katrin',
-			datum: '2026-10-18'
-		});
-		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'vorschlag-gemacht', kindId: 'k-ben' });
-	});
-
-	it('Erlaubnis-Vorschlag ändert die Erlaubnis', () => {
-		vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false }, '2026-10-18');
-		expect(kind('k-ben').erlaubnisse.rad).toBe(false);
+		const eintrag = demo.protokoll.at(-1)!;
+		expect(Object.keys(eintrag).sort()).toEqual(
+			[
+				'aktion',
+				'gruppeIds',
+				'gruppenNamen',
+				'id',
+				'kindId',
+				'kindName',
+				'wer',
+				'werName',
+				'zeit'
+			].sort()
+		);
 	});
 
 	it('Hinweis: setzen, kürzen, entfernen, höchstens 200 Zeichen', () => {

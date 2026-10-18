@@ -108,7 +108,7 @@
 		font-size: 19px;
 	}
 	.notfall .symbol {
-		background: #fdecea;
+		background: var(--warnung-flaeche);
 	}
 	.pass .symbol {
 		background: var(--zweit-flaeche);
@@ -142,6 +142,6 @@
 		padding: 2px 14px 16px;
 	}
 	.notfall[open] {
-		box-shadow: inset 0 0 0 2px #f4c7c2;
+		box-shadow: inset 0 0 0 2px var(--warnung-rand);
 	}
 </style>
