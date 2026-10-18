@@ -4,10 +4,10 @@ import { startKinder } from './verwaltung';
 
 /*
  * Bekannte Kinder übernehmen ihre Ernährung aus der Notfallkarte (Spez. §3):
- * 'vegetarisch' bleibt 'vegetarisch', alles andere wird zu 'alles'. Welches
- * Kind in den Testdaten vegetarisch ist, hängt von erfundenen Mustern ab, die
- * Zuordnung in anmeldungen.ts prüft daher gegen die Startdaten statt gegen
- * eine fest angenommene ID.
+ * 'vegetarisch' und 'vegan' bleiben wie sie sind, alles andere wird zu
+ * 'alles'. Welches Kind in den Testdaten vegetarisch ist, hängt von
+ * erfundenen Mustern ab, die Zuordnung in anmeldungen.ts prüft daher gegen
+ * die Startdaten statt gegen eine fest angenommene ID.
  */
 describe('Anmeldungen: Ernährung bekannter Kinder', () => {
 	it('übernimmt „vegetarisch“ von einem bekannten Kind auf der Notfallkarte', () => {
