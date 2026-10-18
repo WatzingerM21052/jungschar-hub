@@ -1,0 +1,20 @@
+<script lang="ts">
+	/* Vorschlag der GL: gilt sofort, wartet auf die Eltern (Spez. §3.2). */
+	let { vonName }: { vonName: string } = $props();
+</script>
+
+<span class="vorschlag">Vorschlag von {vonName} · gilt schon · wartet auf die Eltern</span>
+
+<style>
+	.vorschlag {
+		display: inline-block;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+		padding: 3px 10px;
+		border-radius: 12px;
+		background: #fff4d6;
+		color: #6e4a00;
+		border: 1.5px dashed #c99a1a;
+	}
+</style>

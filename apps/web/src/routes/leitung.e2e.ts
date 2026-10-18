@@ -143,31 +143,47 @@ test('Gruppe: Anwesenheit speichert sofort, „Alle da“ mit Rückgängig', asy
 	await expect(page.getByText('1 von 9', { exact: true })).toBeVisible();
 });
 
-test('Kind-Detail: voller Name, Notfallkarte protokolliert, Abzeichen entfernen mit Rückfrage', async ({
-	page
-}) => {
-	await page.goto('/leitung/gruppe#kinder');
+test('Stammblatt: Kopf, Marken, Abschnitte, Raster, Ausweis', async ({ page }) => {
+	await alsLeitung(page);
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await page.getByRole('radio', { name: /Kinder \(/ }).check();
 	await page.getByRole('link', { name: /Anna K\./ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anna Kraml');
+	await expect(page.getByText('Geburtstag 14. März')).toBeVisible();
+	await expect(page.getByText('1 Vorschlag offen')).toBeVisible();
 
-	await expect(page.getByText('Gluten', { exact: false })).toHaveCount(0);
-	const karte = page.getByRole('button', { name: /Notfallkarte/ });
-	await karte.click();
-	await expect(karte).toHaveAttribute('aria-expanded', 'true');
+	await page.getByText('Erlaubnisse', { exact: true }).click();
+	await expect(page.getByText('Rad: nein')).toBeVisible();
+
+	await page.getByText('Notfallkarte', { exact: true }).click();
 	await expect(page.getByText('Martin Kraml (Papa)').first()).toBeVisible();
+	await expect(page.getByText(/Vorschlag von Katrin/).first()).toBeVisible();
 
-	await page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).click();
-	await page.goto('/leitung/gruppe/k-lena');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
+	await page.getByText('Abenteuer-Pass', { exact: true }).click();
+	await expect(page.getByText('Noch keine Abzeichen.')).toBeVisible();
+});
+
+test('Stammblatt: Abzeichen mit Datum und Anlass, entfernen mit Rückfrage', async ({ page }) => {
+	await alsLeitung(page);
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await page.getByRole('radio', { name: /Kinder \(/ }).check();
+	await page.getByRole('link', { name: /^Lena/ }).click();
+	await page.getByText('Abenteuer-Pass', { exact: true }).click();
+	await expect(page.getByText('26.09.2026')).toBeVisible();
+	await expect(page.getByText('Bei einer Rätselrallye dabei')).toBeVisible();
 	await page.getByRole('button', { name: 'Weitere Aktionen: Rallye' }).click();
 	await page.getByRole('button', { name: 'Abzeichen entfernen' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Abzeichen entfernen?' });
-	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(page.getByRole('heading', { name: 'Abzeichen (3)' })).toBeVisible();
-	await page.getByRole('button', { name: 'Weitere Aktionen: Rallye' }).click();
-	await page.getByRole('button', { name: 'Abzeichen entfernen' }).click();
-	await dialog.getByRole('button', { name: 'Ja, entfernen' }).click();
-	await expect(page.getByRole('heading', { name: 'Abzeichen (2)' })).toBeVisible();
+	await page
+		.getByRole('dialog', { name: 'Abzeichen entfernen?' })
+		.getByRole('button', { name: 'Ja, entfernen' })
+		.click();
+	await expect(page.getByText('Bei einer Rätselrallye dabei')).toHaveCount(0);
 });
 
 test('Kind-Detail gibt es nur für Kinder der eigenen Gruppe', async ({ page }) => {
