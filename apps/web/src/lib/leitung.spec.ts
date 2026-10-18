@@ -102,12 +102,14 @@ describe('Leitung: Kennzahlen', () => {
 		expect(einzahl).toEqual([
 			{
 				id: 'jahreswechsel',
-				text: '1 Kind wächst aus der Gruppe heraus',
+				text: 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus',
 				pfad: '/leitung/gruppe#jahreswechsel'
 			}
 		]);
 		const mehrzahlListe = aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, jahreswechsel: 3 });
-		expect(mehrzahlListe[0].text).toBe('3 Kinder wachsen aus der Gruppe heraus');
+		expect(mehrzahlListe[0].text).toBe(
+			'Neues Jungscharjahr: 3 Kinder wachsen aus der Gruppe heraus'
+		);
 	});
 
 	it('ohne die neuen Zähler bleibt die Liste wie zuvor', () => {

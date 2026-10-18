@@ -152,8 +152,8 @@ export function aufgaben(eingabe: {
 			id: 'jahreswechsel',
 			text:
 				jahreswechsel === 1
-					? '1 Kind wächst aus der Gruppe heraus'
-					: `${jahreswechsel} Kinder wachsen aus der Gruppe heraus`,
+					? 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus'
+					: `Neues Jungscharjahr: ${jahreswechsel} Kinder wachsen aus der Gruppe heraus`,
 			pfad: '/leitung/gruppe#jahreswechsel'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
