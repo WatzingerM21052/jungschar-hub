@@ -26,7 +26,10 @@ import {
 	fundAustragen,
 	infoSenden,
 	tauschBestaetigen,
-	uebernahmeAblehnen
+	uebernahmeAblehnen,
+	abholungAnsehen,
+	hinweisSetzen,
+	vorschlagMachen
 } from './zustand.svelte';
 
 const dienst = (gottesdienstId: string, index: number) =>
@@ -90,9 +93,9 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('vergibt Abzeichen nur einmal pro Kind', () => {
-		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'])).toBe(1);
-		expect(demo.abzeichen['k-clara']).toEqual(['rallye']);
-		expect(demo.abzeichen['k-lena'].filter((a) => a === 'rallye')).toHaveLength(1);
+		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
+		expect(demo.abzeichen['k-clara']).toEqual([{ id: 'rallye', datum: '2026-10-18' }]);
+		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
 	});
 
 	it('protokolliert jeden Blick auf eine Notfallkarte mit Person und Kind', () => {
@@ -116,16 +119,22 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.protokoll[0]).toMatchObject({
 			werName: 'Katrin',
 			kindName: 'Anna Kraml',
-			gruppeIds: ['fuechse']
+			gruppeIds: ['fuechse'],
+			gruppenNamen: ['Füchse']
 		});
+		// Auch eine spätere Umbenennung der Gruppe ändert den Schnappschuss nicht.
+		const gruppe = demo.gruppen.find((g) => g.id === 'fuechse')!;
+		gruppe.name = 'Luchse';
+		expect(demo.protokoll[0].gruppenNamen).toEqual(['Füchse']);
 		// Verschiebt man das Kind danach, bleibt der Eintrag unverändert.
 		const kind = demo.kinder.find((k) => k.id === 'k-anna-k')!;
 		kind.gruppen = ['wichtel'];
 		expect(demo.protokoll[0].gruppeIds).toEqual(['fuechse']);
+		expect(demo.protokoll[0].gruppenNamen).toEqual(['Füchse']);
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
-		abzeichenVergeben('rallye', ['k-lena', 'k-clara']);
+		abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18');
 		abzeichenEntfernen('k-lena', 'rallye');
 		expect(demo.protokoll.map((e) => [e.aktion, e.kindId, e.abzeichenId])).toEqual([
 			['abzeichen-vergeben', 'k-clara', 'rallye'],
@@ -247,10 +256,10 @@ describe('Demo-Zustand: Umkehr', () => {
 	});
 
 	it('Abzeichen entfernen nimmt nur dieses Abzeichen weg', () => {
-		abzeichenVergeben('ab-test', ['k-lena']);
+		abzeichenVergeben('ab-test', ['k-lena'], '2026-10-18');
 		const vorher = [...(demo.abzeichen['k-lena'] ?? [])];
 		abzeichenEntfernen('k-lena', 'ab-test');
-		expect(demo.abzeichen['k-lena']).toEqual(vorher.filter((a) => a !== 'ab-test'));
+		expect(demo.abzeichen['k-lena']).toEqual(vorher.filter((a) => a.id !== 'ab-test'));
 	});
 
 	it('Absage zurücknehmen macht den Termin wieder normal', () => {
@@ -333,6 +342,144 @@ describe('Demo-Zustand: Anwesenheit', () => {
 	});
 });
 
+describe('Stammblatt: Aktionen der Leitung', () => {
+	beforeEach(() => demoZuruecksetzen());
+	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+
+	it('ein Vorschlag gilt sofort und wird protokolliert', () => {
+		// Vorbedingung: Ben hat C noch nicht, die Allergie wird also wirklich ergänzt.
+		expect(kind('k-ben').notfall.allergene).not.toContain('C');
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').notfall.allergene).toContain('C');
+		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-18',
+			vorher: false
+		});
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'vorschlag-gemacht', kindId: 'k-ben' });
+	});
+
+	it('Erlaubnis-Vorschlag ändert die Erlaubnis und merkt sich den vorherigen Wert', () => {
+		// Vorbedingung: Ben darf im Rad-Erlaubnis jetzt „ja“.
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').erlaubnisse.rad).toBe(false);
+		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({ vorher: true });
+	});
+
+	it('merkt sich „noch offen“ (undefined) als vorherigen Wert einer unbeantworteten Erlaubnis', () => {
+		delete kind('k-ben').erlaubnisse.schwimmen;
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'schwimmen', wert: true },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').vorschlaege.at(-1)).toHaveProperty('vorher', undefined);
+	});
+
+	it('ein Vorschlag ohne echte Änderung wird abgelehnt: kein Vorschlag, kein Protokoll', () => {
+		// Ben hat A schon, Rad steht schon auf „ja“.
+		expect(kind('k-ben').notfall.allergene).toContain('A');
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'allergie', allergen: 'A', hinzufuegen: true },
+				'2026-10-18'
+			)
+		).toBe(false);
+		expect(kind('k-ben').vorschlaege).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+		expect(
+			vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: true }, '2026-10-18')
+		).toBe(false);
+		expect(kind('k-ben').vorschlaege).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ein zweiter Vorschlag zum selben Feld ersetzt den ersten und behält dessen ursprünglichen Wert', () => {
+		expect(
+			vorschlagMachen(
+				'k-ben',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(kind('k-ben').vorschlaege).toHaveLength(1);
+		expect(kind('k-ben').vorschlaege[0]).toMatchObject({ vorher: true, datum: '2026-10-18' });
+
+		expect(
+			vorschlagMachen('k-ben', { bereich: 'erlaubnis', erlaubnis: 'rad', wert: true }, '2026-10-19')
+		).toBe(true);
+		// Ersetzt, nicht ergänzt: weiterhin nur ein offener Vorschlag zu diesem Feld.
+		expect(kind('k-ben').vorschlaege).toHaveLength(1);
+		expect(kind('k-ben').vorschlaege[0]).toMatchObject({ vorher: true, datum: '2026-10-19' });
+		expect(kind('k-ben').erlaubnisse.rad).toBe(true);
+	});
+
+	it('das Protokoll zu einem Vorschlag enthält nie den Inhalt (nur wer, wann, bei wem)', () => {
+		vorschlagMachen(
+			'k-ben',
+			{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+			'2026-10-18'
+		);
+		const eintrag = demo.protokoll.at(-1)!;
+		expect(Object.keys(eintrag).sort()).toEqual(
+			[
+				'aktion',
+				'gruppeIds',
+				'gruppenNamen',
+				'id',
+				'kindId',
+				'kindName',
+				'wer',
+				'werName',
+				'zeit'
+			].sort()
+		);
+	});
+
+	it('Hinweis: setzen, kürzen, entfernen, höchstens 200 Zeichen', () => {
+		expect(hinweisSetzen('k-ben', '  mag nicht vorne sitzen  ')).toBe(true);
+		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
+		expect(hinweisSetzen('k-ben', 'x'.repeat(201))).toBe(false);
+		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
+		expect(hinweisSetzen('k-ben', '   ')).toBe(true);
+		expect(kind('k-ben').hinweisLeitung).toBeUndefined();
+		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(2);
+	});
+
+	it('gleicher Hinweis wird nicht erneut protokolliert', () => {
+		hinweisSetzen('k-ben', 'a');
+		hinweisSetzen('k-ben', 'a');
+		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(1);
+	});
+
+	it('Blick auf die Abholung wird protokolliert', () => {
+		abholungAnsehen('k-anna-k');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'abholung-angesehen',
+			kindName: 'Anna Kraml'
+		});
+	});
+});
+
 describe('Demo-Zustand: neue Einträge', () => {
 	beforeEach(() => demoZuruecksetzen());
 
@@ -344,7 +491,7 @@ describe('Demo-Zustand: neue Einträge', () => {
 	});
 
 	it('Abzeichen für ein Kind ohne Abzeichen wird gespeichert', () => {
-		expect(abzeichenVergeben('lager-1', ['k-felix'])).toBe(1);
-		expect(demo.abzeichen['k-felix']).toEqual(['lager-1']);
+		expect(abzeichenVergeben('lager-1', ['k-felix'], '2026-10-18')).toBe(1);
+		expect(demo.abzeichen['k-felix']).toEqual([{ id: 'lager-1', datum: '2026-10-18' }]);
 	});
 });

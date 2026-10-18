@@ -56,6 +56,15 @@
 	--zweit-akzent: var(--farbe-ocker);
 	--hinweis: var(--farbe-gelb);
 
+	/* Vorschlag der Leitung: gelb gestrichelt, gilt schon, wartet auf die Eltern */
+	--vorschlag-flaeche: #fff4d6;
+	--vorschlag-rand: #c99a1a;
+	--vorschlag-text: #6e4a00; /* 7,9:1 auf der Fläche */
+
+	/* Warnung (z. B. Notfallkarte): helle Warnfläche und -rand */
+	--warnung-flaeche: #fdecea;
+	--warnung-rand: #f4c7c2;
+
 	/* Schrift */
 	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
 	--schrift-text: 'DM Sans', system-ui, sans-serif;

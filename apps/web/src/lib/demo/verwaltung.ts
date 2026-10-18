@@ -3,7 +3,106 @@
  * Im Echtbetrieb kommen Personen, Gruppen und Kinder aus dem Backend (#38).
  */
 import type { Kind, Person, Verwaltungsgruppe } from '../verwaltung/modell';
-import { kinderRohdaten } from './gruppen';
+import { kinderRohdaten, type RohKind } from './gruppen';
+
+const nr = (n: number) => `0000 000 00 ${String(n).padStart(2, '0')}`;
+
+/** Erfundene Vornamen für den zweiten Notfallkontakt. */
+const zweiteVornamen = {
+	Mama: ['Claudia', 'Petra', 'Sandra', 'Birgit'],
+	Papa: ['Thomas', 'Michael', 'Andreas', 'Stefan']
+} as const;
+
+/** Jede Familie (Nachname) bekommt eine eigene Nummer für den zweiten Kontakt. */
+const familien = [...new Set(kinderRohdaten.flatMap((g) => g.kinder.map((k) => k.nachname)))];
+
+/** Erfundene, aber feste Stammdaten je Kind (Testversion). */
+function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kind {
+	const jahr = gruppe === 'fuechse' ? 2016 + (i % 3) : 2019 + (i % 2);
+	const monat = String((i % 12) + 1).padStart(2, '0');
+	const tag = String(((i * 7) % 27) + 1).padStart(2, '0');
+	const [rolle, vorname] = roh.notfall.kontakt.replace(')', '').split(' (');
+	const zweite = rolle === 'Mama' ? 'Papa' : 'Mama';
+	// Fest je Familie (Nachname), damit Geschwister denselben zweiten Kontakt haben.
+	const familie = [...roh.nachname].reduce((summe, z) => summe + z.charCodeAt(0), 0);
+	const zweiterVorname = zweiteVornamen[zweite][familie % 4];
+	return {
+		id: roh.id,
+		vorname: roh.vorname,
+		nachname: roh.nachname,
+		geburtsdatum: `${jahr}-${monat}-${tag}`,
+		tshirt: gruppe === 'fuechse' ? '140' : '122',
+		gruppen: [gruppe],
+		status: 'aktiv',
+		erlaubnisse: {
+			alleinHeim: i % 3 === 0,
+			privatauto: true,
+			kleingruppe: gruppe === 'fuechse',
+			rad: i % 2 === 0,
+			schwimmen: i % 4 !== 1,
+			ersteHilfe: true,
+			fotos: i % 5 !== 2
+		},
+		abholung: [
+			{ name: `${vorname} ${roh.nachname}`, beziehung: rolle, telefon: roh.notfall.telefon }
+		],
+		notfall: {
+			kontakte: [
+				{ name: `${vorname} ${roh.nachname}`, beziehung: rolle, telefon: roh.notfall.telefon },
+				{
+					name: `${zweiterVorname} ${roh.nachname}`,
+					beziehung: zweite,
+					telefon: nr(40 + familien.indexOf(roh.nachname))
+				}
+			],
+			allergene: [...roh.notfall.allergene],
+			ernaehrung: i % 6 === 3 ? 'vegetarisch' : 'isst alles',
+			hinweis: roh.notfall.hinweis
+		},
+		vorschlaege: []
+	};
+}
+
+/** Anna Kraml (`k-anna-k`) bekommt feste Stammblatt-Daten wie im Entwurf. */
+function annaSonderbehandlung(kind: Kind): Kind {
+	return {
+		...kind,
+		rufname: 'Anni',
+		geburtsdatum: '2017-03-14',
+		tshirt: '140',
+		erlaubnisse: {
+			alleinHeim: false,
+			privatauto: true,
+			kleingruppe: true,
+			rad: false,
+			schwimmen: true,
+			ersteHilfe: true,
+			fotos: true
+		},
+		abholung: [
+			{ name: 'Martin Kraml', beziehung: 'Papa', telefon: nr(8) },
+			{ name: 'Gerlinde Kraml', beziehung: 'Oma', telefon: nr(18) }
+		],
+		notfall: {
+			...kind.notfall,
+			kontakte: [
+				{ name: 'Martin Kraml', beziehung: 'Papa', telefon: nr(8) },
+				{ name: 'Eva Kraml', beziehung: 'Mama', telefon: nr(28) }
+			],
+			ernaehrung: 'isst alles'
+		},
+		vorschlaege: [
+			{
+				id: 'v-anna-milch',
+				aenderung: { bereich: 'allergie', allergen: 'G', hinzufuegen: true },
+				vonId: 'p-katrin',
+				vonName: 'Katrin',
+				datum: '2026-10-09',
+				vorher: false
+			}
+		]
+	};
+}
 
 export const startPersonen: Person[] = [
 	{ id: 'p-katrin', name: 'Katrin', stufe: 'gl' },
@@ -33,6 +132,11 @@ export const startVerwaltungsgruppen: Verwaltungsgruppe[] = [
 	}
 ];
 
+let laufendeNummer = 0;
+
 export const startKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
-	kinder.map((k) => ({ ...k, gruppen: [gruppe], status: 'aktiv' as const }))
+	kinder.map((roh) => {
+		const kind = anreichern(roh, gruppe, laufendeNummer++);
+		return kind.id === 'k-anna-k' ? annaSonderbehandlung(kind) : kind;
+	})
 );

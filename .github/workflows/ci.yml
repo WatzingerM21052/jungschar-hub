@@ -35,6 +35,8 @@ jobs:
       - name: Playwright-Browser installieren
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
+      - name: Komponenten-Tests (Browser)
+        run: npm run test:unit -w @jungschar-hub/web -- --run --project client
       - name: E2E-Tests (Handy + PC)
         run: npm run test:e2e -w @jungschar-hub/web
 

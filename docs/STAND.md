@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 18. Oktober 2026 · nach PR #62 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1 und 1b fertig, als Nächstes 2 Stammblatt (siehe §0)**
+**Stand:** 18. Oktober 2026 · nach PR #63 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1, 1b und 2 fertig, als Nächstes 3 Gruppe verwalten (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -29,10 +29,23 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Für Paket 4 vorgemerkt:**
   - Eltern-, Jugend- und Mitglied-Konten brauchen eine eigene Kennung. Heute bleibt `demo.ichId` die zuletzt gewählte Leitungsperson.
   - Wer angemeldet ist und `/anmelden` öffnet, sieht keinen Hinweis darauf.
-- **Als Nächstes:** Paket 2 Stammblatt.
-- **Für Paket 3 vorgemerkt:**
+- **Paket 2 (Stammblatt) erledigt:**
+  - `/leitung/gruppe/[kind]` ist das Stammblatt.
+    - **Handy:** Abschnitte zum Aufklappen, ✓/✕-Raster für die Erlaubnisse, Abenteuer-Pass als Ausweis-Karte mit Datum und Anlass je Abzeichen.
+    - **PC:** links die Kinderliste, rechts die Sprungmarken. Die Notfallkarte bleibt zugeklappt.
+  - Datenmodell `Kind` mit Stammdaten (Geburtsdatum optional), Erlaubnissen, Abholung, Notfallkarte mit zwei Kontakten, Hinweis für die Leitung und Vorschlägen (`lib/verwaltung/modell.ts`, Hilfen in `lib/verwaltung/stammblatt.ts`). Abzeichen speichern ein Datum.
+  - Die GL kann den Hinweis bearbeiten (höchstens 200 Zeichen) und Vorschläge zu Allergien und Erlaubnissen machen.
+    - Ein Vorschlag gilt sofort und merkt sich den alten Wert (`vorher`), damit die Eltern ihn ablehnen können.
+    - Ein Vorschlag, der nichts ändert, wird nicht angelegt.
+  - Protokoll: Notfallkarte und Abholung werden einmal pro Besuch protokolliert (Browser-Test `protokoll.svelte.spec.ts`), dazu Hinweis und Vorschlag. Allergie-Namen sind vor dem Aufklappen sichtbar (Entscheidung 18.10., Prüfliste V11).
+  - CI führt jetzt auch die Browser-Komponententests aus (`--project client`).
+- **Als Nächstes: Paket 3 Gruppe verwalten.** Dazu ist vorgemerkt:
   - Mitglieder ohne feste Gruppe bekommen eine selbst angelegte Gruppe, z. B. „Ohne feste Gruppe“.
   - Der Spez.-Bereich „Ohne Gruppe“ heißt in der App „Nicht zugeordnet“.
+  - Zur Laufzeit angelegte Gruppen auch im Kalender: Den Typ `Gruppe` in `termine.ts` öffnen.
+- **Für Paket 4 zusätzlich:**
+  - Vorschläge bestätigen oder ablehnen (mit `vorher`). Ein Vorschlag mit Netto-Null-Wirkung, also erst ergänzen, dann entfernen, bleibt derzeit stehen.
+  - Vorschläge zu Abholung und Kontakten.
 - „wird protokolliert“ steht nirgends in der Oberfläche (Wunsch des Projektinitiators).
 
 **Danach:**

@@ -1,0 +1,147 @@
+<script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
+
+	/*
+	 * Abschnitt des Stammblatts. Am Handy zum Aufklappen (Entwurf A): Der Inhalt
+	 * steht nur im Dokument, solange er offen ist, Notfallkarte und Abholung sind
+	 * also erst nach dem Aufklappen da. Mit `fest` (am PC, Entwurf F) ist er ein
+	 * fester, offener Abschnitt ohne Aufklappen. `onzeigen` läuft jedes Mal, wenn
+	 * der Inhalt erscheint (das „einmal pro Besuch“ regelt die Seite).
+	 */
+	let {
+		id,
+		symbol,
+		titel,
+		zusammenfassung,
+		offen = $bindable(false),
+		fest = false,
+		onzeigen,
+		ton,
+		children
+	}: {
+		id: string;
+		symbol: string;
+		titel: string;
+		zusammenfassung: string;
+		offen?: boolean;
+		fest?: boolean;
+		onzeigen?: () => void;
+		ton?: 'notfall' | 'pass';
+		children: Snippet;
+	} = $props();
+
+	const titelId = $derived(`${id}-titel`);
+	const gezeigt = () => untrack(() => onzeigen?.());
+</script>
+
+{#if fest}
+	<section {id} class="abschnitt fest {ton ?? ''}" aria-labelledby={titelId}>
+		<div class="kopf">
+			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<h2 class="titel" id={titelId}>{titel}</h2>
+		</div>
+		<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
+	</section>
+{:else}
+	<details {id} class="abschnitt {ton ?? ''}" bind:open={offen}>
+		<summary class="kopf">
+			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<span class="titel">{titel}</span>
+			<span class="zusammenfassung">{zusammenfassung}</span>
+			<span class="pfeil" aria-hidden="true">
+				<svg viewBox="0 0 16 16" width="16" height="16"
+					><path
+						d={offen ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6'}
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/></svg
+				>
+			</span>
+		</summary>
+		{#if offen}
+			<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
+		{/if}
+	</details>
+{/if}
+
+<style>
+	.abschnitt {
+		background: var(--flaeche);
+		border-radius: 20px;
+		scroll-margin-top: 16px;
+	}
+	.kopf {
+		list-style: none;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 60px;
+		padding: 8px 14px 8px 10px;
+		border-radius: 20px;
+	}
+	summary {
+		cursor: pointer;
+	}
+	.fest .kopf {
+		min-height: 56px;
+		padding-top: 10px;
+		padding-bottom: 4px;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:hover .pfeil {
+		background: var(--akzent-hell);
+		color: var(--text);
+	}
+	.symbol {
+		width: 40px;
+		height: 40px;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		border-radius: 13px;
+		background: var(--akzent-hell);
+		font-size: 19px;
+	}
+	.notfall .symbol {
+		background: var(--warnung-flaeche);
+	}
+	.pass .symbol {
+		background: var(--zweit-flaeche);
+	}
+	.titel {
+		margin: 0;
+		font-size: inherit;
+		font-weight: 700;
+		flex-shrink: 0;
+	}
+	.zusammenfassung {
+		flex: 1;
+		min-width: 0;
+		text-align: right;
+		font-size: 14px;
+		color: var(--text-leise);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.pfeil {
+		width: 28px;
+		height: 28px;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		color: var(--text-leise);
+	}
+	.inhalt {
+		padding: 2px 14px 16px;
+	}
+	.notfall[open] {
+		box-shadow: inset 0 0 0 2px var(--warnung-rand);
+	}
+</style>

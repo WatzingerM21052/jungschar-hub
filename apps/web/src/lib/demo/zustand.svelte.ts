@@ -13,13 +13,16 @@ import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
 import { startKinder, startPersonen, startVerwaltungsgruppen } from './verwaltung';
 import type {
+	Aenderung,
 	Einteilung,
 	Kind,
 	Person,
 	ProtokollAktion,
 	ProtokollEintrag,
+	VergebenesAbzeichen,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
+import { aenderungAnwenden, feldWert, vorschlagFuer, HINWEIS_MAX } from '../verwaltung/stammblatt';
 import { startInfos, type GruppenInfo } from './infos';
 import { termine as starttermine, type Gruppe, type KalenderTermin } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
@@ -46,8 +49,8 @@ function startzustand() {
 		alben: structuredClone(startalben) as Album[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
-		/** Kind → erhaltene Abzeichen */
-		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
+		/** Kind → erhaltene Abzeichen mit Datum */
+		abzeichen: structuredClone(startAbzeichen) as Record<string, VergebenesAbzeichen[]>,
 		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
 		ichId: 'p-katrin' as string,
 		personen: structuredClone(startPersonen) as Person[],
@@ -118,14 +121,14 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
  * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
  */
-export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number {
+export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
-		if (!liste.includes(abzeichenId)) {
-			liste.push(abzeichenId);
+		if (!liste.some((a) => a.id === abzeichenId)) {
+			liste.push({ id: abzeichenId, datum });
 			neu++;
 			protokollieren('abzeichen-vergeben', { kindId: kind, abzeichenId });
 		}
@@ -156,7 +159,13 @@ export function protokollieren(
 		werName,
 		aktion,
 		...ziel,
-		...(kind ? { kindName: `${kind.vorname} ${kind.nachname}`, gruppeIds: [...kind.gruppen] } : {})
+		...(kind
+			? {
+					kindName: `${kind.vorname} ${kind.nachname}`,
+					gruppeIds: [...kind.gruppen],
+					gruppenNamen: kind.gruppen.map((id) => demo.gruppen.find((g) => g.id === id)?.name ?? id)
+				}
+			: {})
 	});
 }
 
@@ -329,8 +338,8 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	const liste = demo.abzeichen[kindId];
-	if (!liste?.includes(abzeichenId)) return;
-	demo.abzeichen[kindId] = liste.filter((a) => a !== abzeichenId);
+	if (!liste?.some((a) => a.id === abzeichenId)) return;
+	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
 	protokollieren('abzeichen-entfernt', { kindId, abzeichenId });
 }
 
@@ -356,4 +365,59 @@ export function infoZurueckziehen(infoId: string): void {
 /** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5). */
 export function infoGelesen(infoId: string): void {
 	if (!demo.gelesen.includes(infoId)) demo.gelesen.push(infoId);
+}
+
+/**
+ * GL macht einen Vorschlag zu Allergie oder Erlaubnis: Er gilt sofort und
+ * wartet auf die Eltern (Spez. §3.2). Das Bestätigen kommt mit Paket 4. Ändert
+ * sich dadurch nichts (Allergen schon da/schon weg, Erlaubnis schon auf dem
+ * Wert), gibt es keinen Vorschlag und kein Protokoll, nur `false`. Gibt es
+ * schon einen offenen Vorschlag zu genau diesem Feld, ersetzt der neue ihn,
+ * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
+ */
+export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+
+	const feld =
+		aenderung.bereich === 'allergie'
+			? { bereich: 'allergie' as const, allergen: aenderung.allergen }
+			: { bereich: 'erlaubnis' as const, erlaubnis: aenderung.erlaubnis };
+
+	const jetzt = feldWert(kind, feld);
+	const ziel = aenderung.bereich === 'allergie' ? aenderung.hinzufuegen : aenderung.wert;
+	if (jetzt === ziel) return false;
+
+	const alt = vorschlagFuer(kind, feld);
+	const vorher = alt ? alt.vorher : jetzt;
+	if (alt) kind.vorschlaege = kind.vorschlaege.filter((v) => v.id !== alt.id);
+
+	aenderungAnwenden(kind, aenderung);
+	const vonId = demo.ichId;
+	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
+	kind.vorschlaege.push({ id: neueId('v'), aenderung, vonId, vonName, datum, vorher });
+	protokollieren('vorschlag-gemacht', { kindId });
+	return true;
+}
+
+/**
+ * Hinweis für die Leitung setzen, kürzen oder (leer) entfernen. Mehr als
+ * HINWEIS_MAX Zeichen ändert nichts und gibt false zurück. Protokolliert nur
+ * bei einer echten Änderung.
+ */
+export function hinweisSetzen(kindId: string, text: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+	const gekuerzt = text.trim();
+	if (gekuerzt.length > HINWEIS_MAX) return false;
+	const neu = gekuerzt || undefined;
+	if (neu === kind.hinweisLeitung) return true;
+	kind.hinweisLeitung = neu;
+	protokollieren('hinweis-geaendert', { kindId });
+	return true;
+}
+
+/** Blick auf die Abholung eines Kindes (Spez. §6: Routine, aber protokolliert). */
+export function abholungAnsehen(kindId: string): void {
+	protokollieren('abholung-angesehen', { kindId });
 }
