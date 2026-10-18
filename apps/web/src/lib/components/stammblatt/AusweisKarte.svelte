@@ -10,9 +10,15 @@
 	/*
 	 * Abenteuer-Pass als Jungschar-Ausweis (Entwurf E): oben die Karte, darunter
 	 * die Abzeichen mit Datum und Anlass. Entfernen sieht die Familie im
-	 * Abenteuer-Pass, darum mit Rückfrage (Spez. §4.2).
+	 * Abenteuer-Pass, darum mit Rückfrage (Spez. §4.2). Die Familie sieht die
+	 * Karte ohne Entfernen-Menü (`entfernbar = false`, Paket 4).
 	 */
-	let { kind, gruppe, alter }: { kind: Kind; gruppe: string; alter: number | undefined } = $props();
+	let {
+		kind,
+		gruppe,
+		alter,
+		entfernbar = true
+	}: { kind: Kind; gruppe: string; alter: number | undefined; entfernbar?: boolean } = $props();
 
 	const ohneTrennung = (titel: string) => titel.replace('­', '');
 
@@ -60,19 +66,21 @@
 						</span>
 						<span class="anlass">{a.art.wofuer}</span>
 					</div>
-					<MehrMenue
-						bezeichnung={ohneTrennung(a.art.titel)}
-						eintraege={[
-							{
-								text: 'Abzeichen entfernen',
-								gefahr: true,
-								aktion: () => {
-									entfernen = a.art;
-									entfernenOffen = true;
+					{#if entfernbar}
+						<MehrMenue
+							bezeichnung={ohneTrennung(a.art.titel)}
+							eintraege={[
+								{
+									text: 'Abzeichen entfernen',
+									gefahr: true,
+									aktion: () => {
+										entfernen = a.art;
+										entfernenOffen = true;
+									}
 								}
-							}
-						]}
-					/>
+							]}
+						/>
+					{/if}
 				</li>
 			{/each}
 		</ul>

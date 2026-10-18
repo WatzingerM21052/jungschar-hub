@@ -8,6 +8,8 @@
 
 	const kacheln = $derived(mehrNavigation(demo.rolle));
 	const beschreibung: Record<string, string> = {
+		kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
+		daten: 'Dein Stammblatt und was deine Eltern sehen',
 		infos: 'Nachrichten der Leitung an eure Gruppen',
 		pass: 'Abzeichen eurer Kinder',
 		spiele: 'Spiele für Gruppenstunde und Lager',

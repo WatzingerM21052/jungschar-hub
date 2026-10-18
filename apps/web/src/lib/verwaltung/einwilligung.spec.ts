@@ -6,6 +6,7 @@ import {
 	elternSehenAlles,
 	fotosErlaubt,
 	gesundheitGueltig,
+	sichtbareVorschlaege,
 	widerrufLaeuftBis,
 	widerrufWirksamAb
 } from './einwilligung';
@@ -162,5 +163,61 @@ describe('elternSehenAlles', () => {
 		expect(elternSehenAlles({ ...kind('k-sophie'), sichtbarFuerEltern: 'zustimmungen' })).toBe(
 			false
 		);
+	});
+});
+
+describe('sichtbareVorschlaege', () => {
+	const mitVorschlaegen = (k: Kind): Kind => ({
+		...k,
+		vorschlaege: [
+			{
+				id: 'v1',
+				aenderung: { bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+				vonId: 'p-katrin',
+				vonName: 'Katrin',
+				datum: '2026-10-10',
+				vorher: false
+			},
+			{
+				id: 'v2',
+				aenderung: { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+				vonId: 'p-katrin',
+				vonName: 'Katrin',
+				datum: '2026-10-10',
+				vorher: true
+			}
+		]
+	});
+	const ids = (k: Kind, r: { daten: boolean; erlaubnisse: boolean; einwilligungen: boolean }) =>
+		sichtbareVorschlaege(k, r, '2026-10-18').map((v) => v.id);
+
+	it('Eltern mit allen Rechten sehen Allergie- und Erlaubnis-Vorschläge', () => {
+		const alle = { daten: true, erlaubnisse: true, einwilligungen: true };
+		expect(ids(mitVorschlaegen(kind('k-lena')), alle)).toEqual(['v1', 'v2']);
+	});
+
+	it('Eltern bei „nur Zustimmungen“ sehen keine Allergien, nur Erlaubnisse', () => {
+		expect(
+			ids(mitVorschlaegen(kind('k-sophie')), {
+				daten: false,
+				erlaubnisse: true,
+				einwilligungen: true
+			})
+		).toEqual(['v2']);
+	});
+
+	it('Jugendliche 14–17 sehen nur Allergien, Erlaubnisse sind Sache der Eltern', () => {
+		expect(
+			ids(mitVorschlaegen(kind('k-sophie')), {
+				daten: true,
+				erlaubnisse: false,
+				einwilligungen: false
+			})
+		).toEqual(['v1']);
+	});
+
+	it('ohne gültige Einwilligung in Gesundheitsdaten keine Allergie-Vorschläge', () => {
+		const alle = { daten: true, erlaubnisse: true, einwilligungen: true };
+		expect(ids(mitVorschlaegen(kind('k-jonas')), alle)).toEqual(['v2']);
 	});
 });

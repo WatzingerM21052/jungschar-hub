@@ -5,7 +5,7 @@
 import { tagPlus } from '../leitung';
 import type { KalenderTermin } from '../demo/termine';
 import { istJahreswechselZeit } from './gruppen';
-import type { Einwilligung, Kind } from './modell';
+import type { Einwilligung, Kind, Vorschlag } from './modell';
 import { alterAm } from './stammblatt';
 
 /**
@@ -147,4 +147,22 @@ export function selbstDarf(kind: Kind, stichtag: string): MeinKindRechte {
 	if (mitgliedEntscheidetSelbst(kind, stichtag))
 		return { daten: true, erlaubnisse: true, einwilligungen: true };
 	return { daten: true, erlaubnisse: false, einwilligungen: false };
+}
+
+/**
+ * Welche Vorschläge der GL ein Konto sehen und beantworten darf (Paket 4,
+ * Task 3): Allergien gehören zur Notfallkarte (`daten`, und nur mit gültiger
+ * Einwilligung in Gesundheitsdaten), Erlaubnisse zu `erlaubnisse`. So sehen
+ * Eltern bei „nur Zustimmungen“ keine Gesundheitsdaten, und Jugendliche
+ * bestätigen keine Erlaubnisse, die Sache der Eltern sind.
+ */
+export function sichtbareVorschlaege(
+	kind: Kind,
+	rechte: MeinKindRechte,
+	stichtag: string
+): Vorschlag[] {
+	const gesundheit = rechte.daten && gesundheitGueltig(kind.einwilligung, stichtag);
+	return kind.vorschlaege.filter((v) =>
+		v.aenderung.bereich === 'allergie' ? gesundheit : rechte.erlaubnisse
+	);
 }

@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import Seite from './+page.svelte';
+
+/*
+ * Stammblatt der Familie (Paket 4) nach Rechten (Spez. §4.3). Sophie (15)
+ * gehört zur Familie Mayr, nicht zum Testkonto Berger: Darum prüft dieser
+ * Komponententest statt eines E2E-Tests, was die Eltern bei „Nur
+ * Zustimmungen“ sehen. Am PC, damit alle Abschnitte offen im Dokument stehen.
+ */
+const sophie = () => demo.kinder.find((k) => k.id === 'k-sophie')!;
+const ueberschriften = () =>
+	[...document.querySelectorAll('h2, summary .titel')].map((e) => e.textContent?.trim());
+
+describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Eltern bei „Nur Zustimmungen“: nur der Hinweis, Erlaubnisse und Einwilligungen', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		sophie().sichtbarFuerEltern = 'zustimmungen';
+
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+
+		await expect
+			.element(page.getByText(/Sophie hat entschieden, dass ihr nur Zustimmungen seht./))
+			.toBeVisible();
+		const titel = ueberschriften();
+		expect(titel).toContain('Erlaubnisse');
+		expect(titel).toContain('Einwilligungen und Rechte');
+		for (const fehlt of ['Stammdaten', 'Notfallkarte', 'Abholung', 'Hinweis der Leitung'])
+			expect(titel).not.toContain(fehlt);
+		expect(document.getElementById('notfall')).toBeNull();
+		expect(document.body.textContent).not.toContain('Claudia Mayr');
+		// Erlaubnisse und die Einwilligungen der Eltern bleiben bei den Eltern.
+		await expect
+			.element(page.getByRole('button', { name: 'Erlaubnisse bearbeiten' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Gesundheitsdaten widerrufen' }))
+			.toBeVisible();
+	});
+
+	it('Eltern bei „Alles“: das ganze Stammblatt', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+
+		const titel = ueberschriften();
+		for (const da of ['Stammdaten', 'Erlaubnisse', 'Notfallkarte', 'Einwilligungen und Rechte'])
+			expect(titel).toContain(da);
+		expect(document.body.textContent).not.toContain('nur Zustimmungen seht');
+		await expect.element(page.getByText('Claudia Mayr (Mama)')).toBeVisible();
+	});
+
+	it('Sophie selbst: „Was sehen deine Eltern?“, Erlaubnisse nur lesen, eigene Foto-Zustimmung', async () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Meine Daten');
+		await expect
+			.element(page.getByRole('radiogroup', { name: 'Was sehen deine Eltern?' }))
+			.toBeVisible();
+		expect(document.body.textContent).toContain('Die Erlaubnisse geben deine Eltern.');
+		expect(document.querySelector('button[aria-label="Erlaubnisse bearbeiten"]')).toBeNull();
+		expect(document.querySelector('button[aria-label="Gesundheitsdaten widerrufen"]')).toBeNull();
+		await expect
+			.element(page.getByRole('button', { name: 'Zustimmung zu Fotos widerrufen' }))
+			.toBeVisible();
+
+		await page.getByRole('radio', { name: 'Nur Zustimmungen' }).click();
+		expect(sophie().sichtbarFuerEltern).toBe('zustimmungen');
+	});
+
+	it('Fremdes Kind: „gehört nicht zu deinem Konto“', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+
+		await expect.element(page.getByText('Dieses Kind gehört nicht zu deinem Konto.')).toBeVisible();
+	});
+});

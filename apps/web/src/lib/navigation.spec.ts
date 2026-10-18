@@ -101,9 +101,31 @@ describe('Navigation', () => {
 		expect(
 			mehrNavigation('eltern')
 				.map((e) => e.label)
-				.slice(0, 2)
-		).toEqual(['Infos', 'Abenteuer-Pass']);
+				.slice(0, 3)
+		).toEqual(['Meine Kinder', 'Infos', 'Abenteuer-Pass']);
 		expect(mehrNavigation('jugend').some((e) => e.label === 'Infos')).toBe(false);
+	});
+
+	it('führt Eltern zu „Meine Kinder“, Jugendliche und Mitglieder zu „Meine Daten“ (Paket 4)', () => {
+		const kinder = mehrNavigation('eltern').find((e) => e.label === 'Meine Kinder');
+		expect(kinder?.pfad).toBe('/mehr/kinder');
+		expect(mehrNavigation('jugend')[0]).toMatchObject({
+			label: 'Meine Daten',
+			pfad: '/mehr/kinder'
+		});
+		expect(mehrNavigation('eltern').some((e) => e.label === 'Meine Daten')).toBe(false);
+		expect(mehrNavigation('jugend').some((e) => e.label === 'Meine Kinder')).toBe(false);
+		expect(mehrNavigation('leitung').some((e) => e.pfad === '/mehr/kinder')).toBe(false);
+
+		// Am PC: je eine kleine Gruppe, die untere Leiste bleibt bei fünf Punkten.
+		expect(seitenNavigation('eltern')[1].eintraege[0].label).toBe('Meine Kinder');
+		expect(seitenNavigation('jugend').map((g) => g.titel)).toEqual([undefined, 'Ich', 'Werkzeuge']);
+		expect(seitenNavigation('jugend')[1].eintraege.map((e) => e.label)).toEqual(['Meine Daten']);
+		expect(
+			seitenNavigation('leitung')
+				.flatMap((g) => g.eintraege)
+				.some((e) => e.pfad === '/mehr/kinder')
+		).toBe(false);
 	});
 
 	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
