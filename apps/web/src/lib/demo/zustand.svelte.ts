@@ -624,7 +624,7 @@ export function wechselVorschlagen(
 	};
 	if (jahreswechsel) eintrag.jahreswechsel = true;
 	demo.wechsel.push(eintrag);
-	protokollieren('wechsel-vorgeschlagen', { kindId });
+	protokollieren('wechsel-vorgeschlagen', { kindId, gruppeId: nachGruppe });
 	return true;
 }
 
@@ -643,7 +643,7 @@ export function wechselAnnehmen(id: string): boolean {
 	const i = kind.gruppen.indexOf(w.vonGruppe);
 	if (i >= 0) kind.gruppen.splice(i, 1);
 	if (!kind.gruppen.includes(w.nachGruppe)) kind.gruppen.push(w.nachGruppe);
-	protokollieren('wechsel-angenommen', { kindId: w.kindId });
+	protokollieren('wechsel-angenommen', { kindId: w.kindId, gruppeId: w.nachGruppe });
 	return true;
 }
 
@@ -651,9 +651,9 @@ export function wechselAnnehmen(id: string): boolean {
 function wechselEntfernen(id: string, aktion: ProtokollAktion): boolean {
 	const index = demo.wechsel.findIndex((w) => w.id === id);
 	if (index < 0) return false;
-	const kindId = demo.wechsel[index].kindId;
+	const { kindId, nachGruppe } = demo.wechsel[index];
 	demo.wechsel.splice(index, 1);
-	protokollieren(aktion, { kindId });
+	protokollieren(aktion, { kindId, gruppeId: nachGruppe });
 	return true;
 }
 
@@ -698,12 +698,13 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
 }
 
 /**
- * Die GL meldet ein Kind als „nicht mehr dabei“ (Spez. §5): Es wird für die
- * GL gesperrt, offene Wechselanfragen verschwinden, und es entsteht eine
- * Löschanfrage (bearbeitet erst in Paket 5). Nichts wird automatisch
- * gelöscht. Hat das Kind schon eine offene Löschanfrage (gleich aus
- * welchem Grund), entsteht keine zweite. Ist es schon gesperrt und hat eine
- * offene Löschanfrage, ist nichts mehr zu tun: `false`, kein Protokoll.
+ * Die GL meldet ein Kind als „nicht mehr dabei” (Spez. §5): Es wird für die
+ * GL gesperrt, offene Wechselanfragen und die offene Einladung (noch nicht
+ * eingelöst) verschwinden, und es entsteht eine Löschanfrage (bearbeitet
+ * erst in Paket 5). Nichts wird automatisch gelöscht. Hat das Kind schon
+ * eine offene Löschanfrage (gleich aus welchem Grund), entsteht keine
+ * zweite. Ist es schon gesperrt und hat eine offene Löschanfrage, ist
+ * nichts mehr zu tun: `false`, kein Protokoll.
  */
 export function nichtMehrDabei(kindId: string, datum: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -712,6 +713,7 @@ export function nichtMehrDabei(kindId: string, datum: string): boolean {
 	if (kind.status === 'gesperrt' && hatAnfrage) return false;
 	kind.status = 'gesperrt';
 	demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
+	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
 	if (!hatAnfrage) {
 		const vonId = demo.ichId;
 		const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;

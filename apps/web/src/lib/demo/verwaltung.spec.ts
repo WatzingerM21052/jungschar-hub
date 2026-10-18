@@ -57,9 +57,31 @@ describe('Startdaten der Verwaltung', () => {
 				nachname: 'Hofer',
 				geburtsdatum: '2017-06-02',
 				elternName: 'Karin Hofer',
-				datum: '2026-10-15'
+				datum: '2026-10-10'
 			}
 		]);
+	});
+
+	/**
+	 * `demoStichtag` liefert zwischen Oktober und Dezember 2026 das echte Datum,
+	 * sonst den Rückfall `'2026-10-13'` (nie davor). Diese Seeds müssen für jeden
+	 * dieser Stichtage stimmen, nicht nur für das heutige Datum der Session.
+	 */
+	it('die Seeds stimmen auch am Rückfall-Stichtag 2026-10-13', () => {
+		const stichtag = '2026-10-13';
+		expect(wechselUeberfaellig(startWechsel[0], stichtag)).toBe(true);
+		expect(startWartend[0].datum <= stichtag).toBe(true);
+		const felix = startKinder.find((k) => k.id === 'k-felix')!;
+		const vorschlaege = jahreswechselVorschlaege(
+			startKinder,
+			startVerwaltungsgruppen,
+			'fuechse',
+			stichtag
+		);
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].kind.id).toBe(felix.id);
+		expect(vorschlaege[0].alter).toBe(11);
+		expect(vorschlaege[0].ziel?.id).toBe('adler');
 	});
 
 	it('übernimmt alle 14 Kinder mit ihrer Gruppe, alle aktiv', () => {

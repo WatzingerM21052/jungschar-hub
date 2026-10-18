@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { kopieren } from '#lib/kopieren.ts';
@@ -14,7 +15,9 @@
 	let { code, erstellt }: { code: string; erstellt: string } = $props();
 
 	const uid = $props.id();
-	const link = $derived(`${page.url.origin}/einladung/${code}`);
+	// `resolve()` statt der (in dieser Kit-Version nicht mehr aus `$app/paths`
+	// exportierten) `base`: stellt den Link auch mit Projektseiten-Präfix richtig.
+	const link = $derived(`${page.url.origin}${resolve(`/einladung/${code}` as '/')}`);
 </script>
 
 <div class="einladung">

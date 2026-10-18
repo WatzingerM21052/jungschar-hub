@@ -32,16 +32,22 @@
 	let versucht = $state(false);
 	const fehler = $derived(versucht && !ziel ? 'Bitte wähle eine Gruppe.' : undefined);
 
-	// Beim Öffnen die zum Alter passende Gruppe vorauswählen, wie beim Wechsel-Dialog.
+	// Beim Öffnen (Übergang geschlossen → offen) die zum Alter passende Gruppe
+	// vorauswählen, wie beim Wechsel-Dialog. Nicht bei jeder reaktiven Änderung,
+	// solange der Dialog schon offen ist, sonst verliert man eine schon getroffene
+	// Auswahl, sobald sich z. B. `stichtag` im Hintergrund ändert.
+	let warOffen = false;
 	$effect(() => {
-		if (!offen) return;
-		const alter = kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined;
-		const passend =
-			alter === undefined
-				? undefined
-				: gruppen.find((g) => g.alterVon <= alter && alter <= g.alterBis);
-		ziel = passend?.id ?? (gruppen.length === 1 ? gruppen[0].id : '');
-		versucht = false;
+		if (offen && !warOffen) {
+			const alter = kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined;
+			const passend =
+				alter === undefined
+					? undefined
+					: gruppen.find((g) => g.alterVon <= alter && alter <= g.alterBis);
+			ziel = passend?.id ?? (gruppen.length === 1 ? gruppen[0].id : '');
+			versucht = false;
+		}
+		warOffen = offen;
 	});
 
 	function pruefen(): boolean {

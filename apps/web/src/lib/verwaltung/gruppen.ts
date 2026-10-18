@@ -49,7 +49,9 @@ export function jahreswechselVorschlaege(
 		.map(({ kind, alter }) => ({
 			kind,
 			alter,
-			ziel: gruppen.find((g) => g.id !== gruppeId && g.alterVon <= alter && alter <= g.alterBis)
+			ziel: gruppen.find(
+				(g) => !kind.gruppen.includes(g.id) && g.alterVon <= alter && alter <= g.alterBis
+			)
 		}));
 }
 

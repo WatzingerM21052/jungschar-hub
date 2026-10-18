@@ -650,7 +650,8 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		expect(anfrage.jahreswechsel).toBeUndefined();
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'wechsel-vorgeschlagen',
-			kindId: 'k-lena'
+			kindId: 'k-lena',
+			gruppeId: 'adler'
 		});
 	});
 
@@ -689,7 +690,11 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
 		expect(ida.gruppen).toEqual(['fuechse']);
 		expect(demo.wechsel).toEqual([]);
-		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'wechsel-angenommen', kindId: 'k-ida' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-angenommen',
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
+		});
 	});
 
 	it('nimmt einen Wechsel an, auch wenn das Kind vonGruppe schon verlassen hat: nachGruppe wird ergänzt', () => {
@@ -716,7 +721,11 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		expect(wechselAblehnen('x-ida')).toBe(true);
 		expect(ida.gruppen).toEqual(gruppenVorher);
 		expect(demo.wechsel).toEqual([]);
-		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'wechsel-abgelehnt', kindId: 'k-ida' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'wechsel-abgelehnt',
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
+		});
 	});
 
 	it('zieht einen Wechsel zurück, ohne das Kind zu ändern', () => {
@@ -724,7 +733,8 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 		expect(demo.wechsel).toEqual([]);
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'wechsel-zurueckgezogen',
-			kindId: 'k-ida'
+			kindId: 'k-ida',
+			gruppeId: 'fuechse'
 		});
 	});
 });
@@ -771,6 +781,21 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 			}
 		]);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'nicht-mehr-dabei', kindId: 'k-ida' });
+	});
+
+	it('entfernt dabei auch die offene (noch nicht eingelöste) Einladung des Kindes', () => {
+		einladungErneuern('k-ida', '2026-10-18');
+		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(true);
+		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(false);
+	});
+
+	it('lässt eine bereits eingelöste Einladung des Kindes unberührt', () => {
+		einladungErneuern('k-ida', '2026-10-18');
+		const idaEinladung = demo.einladungen.find((e) => e.kindId === 'k-ida')!;
+		idaEinladung.eingeloest = true;
+		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(demo.einladungen).toContainEqual(idaEinladung);
 	});
 
 	it('erzeugt keine zweite Löschanfrage, egal aus welchem Grund die erste war', () => {

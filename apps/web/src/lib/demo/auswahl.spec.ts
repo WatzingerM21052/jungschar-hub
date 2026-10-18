@@ -127,7 +127,7 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 			nachnameInitial: 'G',
 			vonGruppeName: 'Wichtel',
 			vonName: 'Sarah',
-			datum: '2026-10-01',
+			datum: '2026-09-25',
 			ueberfaellig: true
 		});
 		// Genau diese Schlüssel: nichts aus dem Stammblatt, keine kindId.
@@ -147,7 +147,8 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 
 	it('eingehendeWechselAnsicht: Alter nur mit Geburtsdatum, noch nicht überfällig vor 14 Tagen', () => {
 		demo.kinder.find((k) => k.id === 'k-ida')!.geburtsdatum = '2018-03-04';
-		const [ansicht] = eingehendeWechselAnsicht('fuechse', '2026-10-14');
+		// x-ida.datum ist '2026-09-25'; einen Tag vor der 14-Tage-Grenze (2026-10-09) noch nicht überfällig.
+		const [ansicht] = eingehendeWechselAnsicht('fuechse', '2026-10-08');
 		expect(ansicht.alter).toBe(8);
 		expect(ansicht.ueberfaellig).toBe(false);
 	});

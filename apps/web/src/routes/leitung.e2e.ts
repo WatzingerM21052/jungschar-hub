@@ -496,7 +496,7 @@ test('Aufnehmen: wartende Anmeldung bestätigen, überfälligen Wechsel annehmen
 	await zuFuechsen(page, /^Aufnehmen \(2\)/);
 
 	const mia = page.getByRole('listitem').filter({ hasText: 'Mia Hofer' });
-	await expect(mia).toContainText('angemeldet von Karin Hofer am 15.10.2026');
+	await expect(mia).toContainText('angemeldet von Karin Hofer am 10.10.2026');
 	// Follow-up D: der Name steckt im zugänglichen Namen des Knopfs.
 	await mia.getByRole('button', { name: 'Bestätigen Mia Hofer', exact: true }).click();
 	await expect(page.getByText('Mia ist jetzt in der Gruppe.')).toBeVisible();

@@ -16,4 +16,9 @@ describe('Gruppennamen', () => {
 	it('gibt unbekannte IDs zurück', () => {
 		expect(gruppenName('g-neu')).toBe('g-neu');
 	});
+	it('fällt nicht auf vererbte Object-Eigenschaften herein (Object.hasOwn statt `in`)', () => {
+		expect(gruppenName('constructor')).toBe('constructor');
+		expect(gruppenMarke('constructor')).toBe('Gruppe constructor');
+		expect(gruppenName('toString')).toBe('toString');
+	});
 });

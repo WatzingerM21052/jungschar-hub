@@ -167,7 +167,11 @@ export const startKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =
 	})
 );
 
-/** Mia Hofer meldet sich über den Gruppen-Code der Füchse an und wartet auf die GL. */
+/**
+ * Mia Hofer meldet sich über den Gruppen-Code der Füchse an und wartet auf die GL.
+ * Datum liegt fix vor dem frühesten möglichen Stichtag der Demo (`demoStichtag` gibt
+ * nie ein Datum vor dem 13.10.2026 zurück), damit „angemeldet am … ≤ heute" immer gilt.
+ */
 export const startWartend: WartendeAnmeldung[] = [
 	{
 		id: 'w-mia',
@@ -176,11 +180,15 @@ export const startWartend: WartendeAnmeldung[] = [
 		nachname: 'Hofer',
 		geburtsdatum: '2017-06-02',
 		elternName: 'Karin Hofer',
-		datum: '2026-10-15'
+		datum: '2026-10-10'
 	}
 ];
 
-/** Sarah schlägt vor, Ida von den Wichteln zu den Füchsen zu wechseln; am 2026-10-18 überfällig. */
+/**
+ * Sarah schlägt vor, Ida von den Wichteln zu den Füchsen zu wechseln. Überfällig ab
+ * 2026-10-09 (14 Tage später) — also an jedem Stichtag, den die Demo zwischen
+ * Oktober und Dezember 2026 liefert, inklusive des Rückfalldatums 2026-10-13.
+ */
 export const startWechsel: Wechselanfrage[] = [
 	{
 		id: 'x-ida',
@@ -189,7 +197,7 @@ export const startWechsel: Wechselanfrage[] = [
 		nachGruppe: 'fuechse',
 		vonId: 'p-sarah',
 		vonName: 'Sarah',
-		datum: '2026-10-01'
+		datum: '2026-09-25'
 	}
 ];
 

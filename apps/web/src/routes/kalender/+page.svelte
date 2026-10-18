@@ -49,7 +49,7 @@
 		// Sondergruppen als Mehrzahl („Aktionen“), die Legende behält die Marke („Aktion“).
 		...gruppenOptionen.map((id) => ({
 			id,
-			label: id in sondergruppen ? gruppenName(id) : gruppenMarke(id)
+			label: Object.hasOwn(sondergruppen, id) ? gruppenName(id) : gruppenMarke(id)
 		}))
 	]);
 
@@ -338,6 +338,11 @@
 		height: 6px;
 		border-radius: 50%;
 		background: var(--akzent);
+	}
+	/* Eigene Farbe für Füchse, sonst gleich mit dem Fallback (--akzent) für
+	   unbekannte Gruppen-IDs und damit nicht von diesem zu unterscheiden. */
+	.punkt.gruppe-fuechse {
+		background: var(--farbe-kind-1);
 	}
 	.punkt.gruppe-wichtel {
 		background: var(--farbe-petrol-500);

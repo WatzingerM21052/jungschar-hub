@@ -114,8 +114,10 @@
 				]
 			: []),
 		// Fünfter Teil nur im September/Oktober (Beginn des Jungscharjahrs); sonst
-		// bleibt die Ansicht über den Link unten in „Kinder“ erreichbar.
-		...(darfVerwalten && istJahreswechselZeit(heute)
+		// bleibt die Ansicht über den Link unten in „Kinder“ erreichbar. Zeigt der
+		// Hash/Link trotzdem auf „jahreswechsel“ (außerhalb Sep/Okt), kommt die Option
+		// vorübergehend dazu, damit der Umschalter nie ohne ausgewähltes Radio bleibt.
+		...(darfVerwalten && (istJahreswechselZeit(heute) || teil === 'jahreswechsel')
 			? [{ id: 'jahreswechsel' as const, label: 'Jahreswechsel' }]
 			: [])
 	]);

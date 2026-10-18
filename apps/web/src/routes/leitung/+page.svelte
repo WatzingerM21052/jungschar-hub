@@ -13,6 +13,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import {
 		eigeneGruppen,
+		eingehendeWechsel,
 		kinderDerGruppe,
 		sichtbareGruppen,
 		wartendeAnmeldungen
@@ -77,7 +78,12 @@
 	const anmeldungenEigene = $derived(
 		eigeneIds.reduce((summe, id) => summe + wartendeAnmeldungen(id).length, 0)
 	);
-	const wechselEigen = $derived(demo.wechsel.filter((w) => eigeneIds.includes(w.nachGruppe)));
+	// `eingehendeWechsel()` liefert für Verantwortliche/Admin bewusst alle Anfragen (siehe
+	// dort); diese Erinnerung bleibt aber auf die eigenen Gruppen beschränkt, darum zusätzlich
+	// nach `eigeneIds` gefiltert statt die Fallunterscheidung hier zu duplizieren.
+	const wechselEigen = $derived(
+		eingehendeWechsel().filter((w) => eigeneIds.includes(w.nachGruppe))
+	);
 	const wechselUeberfaelligAnzahl = $derived(
 		wechselEigen.filter((w) => wechselUeberfaellig(w, heute)).length
 	);

@@ -102,6 +102,18 @@ describe('jahreswechselVorschlaege', () => {
 		});
 		expect(jahreswechselVorschlaege([anderswo], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
 	});
+
+	it('schlägt nie eine Gruppe vor, in der das Kind schon ist, auch keine andere eigene', () => {
+		// In Füchsen (zu alt) und schon zusätzlich in Adler (würde sonst passen).
+		const schonDrin = kind({
+			id: 'k-schon-drin',
+			geburtsdatum: '2015-05-20',
+			gruppen: ['fuechse', 'adler']
+		});
+		const vorschlaege = jahreswechselVorschlaege([schonDrin], gruppen, 'fuechse', '2026-10-18');
+		expect(vorschlaege).toHaveLength(1);
+		expect(vorschlaege[0].ziel).toBeUndefined();
+	});
 });
 
 describe('nichtZugeordnet', () => {
