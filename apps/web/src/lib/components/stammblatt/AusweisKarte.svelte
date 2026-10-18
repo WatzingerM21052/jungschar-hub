@@ -103,11 +103,10 @@
 	}
 	.kennung {
 		margin: 0 0 12px;
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		opacity: 0.9;
 	}
 	.person {
 		display: flex;

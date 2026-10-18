@@ -1,10 +1,12 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 
 	/*
-	 * Aufklappbarer Abschnitt des Stammblatts (Entwurf A). Der Inhalt steht nur
-	 * im Dokument, solange der Abschnitt offen ist: Notfallkarte und Abholung
-	 * sind erst nach dem (protokollierten) Aufklappen da.
+	 * Abschnitt des Stammblatts. Am Handy zum Aufklappen (Entwurf A): Der Inhalt
+	 * steht nur im Dokument, solange er offen ist, Notfallkarte und Abholung sind
+	 * also erst nach dem Aufklappen da. Mit `fest` (am PC, Entwurf F) ist er ein
+	 * fester, offener Abschnitt ohne Aufklappen. `onzeigen` läuft jedes Mal, wenn
+	 * der Inhalt erscheint (das „einmal pro Besuch“ regelt die Seite).
 	 */
 	let {
 		id,
@@ -12,7 +14,8 @@
 		titel,
 		zusammenfassung,
 		offen = $bindable(false),
-		ontoggle,
+		fest = false,
+		onzeigen,
 		ton,
 		children
 	}: {
@@ -21,39 +24,48 @@
 		titel: string;
 		zusammenfassung: string;
 		offen?: boolean;
-		ontoggle?: (offen: boolean) => void;
+		fest?: boolean;
+		onzeigen?: () => void;
 		ton?: 'notfall' | 'pass';
 		children: Snippet;
 	} = $props();
+
+	const titelId = $derived(`${id}-titel`);
+	const gezeigt = () => untrack(() => onzeigen?.());
 </script>
 
-<details
-	{id}
-	class="abschnitt {ton ?? ''}"
-	bind:open={offen}
-	ontoggle={(e) => ontoggle?.(e.currentTarget.open)}
->
-	<summary>
-		<span class="symbol" aria-hidden="true">{symbol}</span>
-		<span class="titel">{titel}</span>
-		<span class="zusammenfassung">{zusammenfassung}</span>
-		<span class="pfeil" aria-hidden="true">
-			<svg viewBox="0 0 16 16" width="16" height="16"
-				><path
-					d={offen ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6'}
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				/></svg
-			>
-		</span>
-	</summary>
-	{#if offen}
-		<div class="inhalt">{@render children()}</div>
-	{/if}
-</details>
+{#if fest}
+	<section {id} class="abschnitt fest {ton ?? ''}" aria-labelledby={titelId}>
+		<div class="kopf">
+			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<h2 class="titel" id={titelId}>{titel}</h2>
+		</div>
+		<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
+	</section>
+{:else}
+	<details {id} class="abschnitt {ton ?? ''}" bind:open={offen}>
+		<summary class="kopf">
+			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<span class="titel">{titel}</span>
+			<span class="zusammenfassung">{zusammenfassung}</span>
+			<span class="pfeil" aria-hidden="true">
+				<svg viewBox="0 0 16 16" width="16" height="16"
+					><path
+						d={offen ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6'}
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/></svg
+				>
+			</span>
+		</summary>
+		{#if offen}
+			<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
+		{/if}
+	</details>
+{/if}
 
 <style>
 	.abschnitt {
@@ -61,7 +73,7 @@
 		border-radius: 20px;
 		scroll-margin-top: 16px;
 	}
-	summary {
+	.kopf {
 		list-style: none;
 		display: flex;
 		align-items: center;
@@ -69,7 +81,14 @@
 		min-height: 60px;
 		padding: 8px 14px 8px 10px;
 		border-radius: 20px;
+	}
+	summary {
 		cursor: pointer;
+	}
+	.fest .kopf {
+		min-height: 56px;
+		padding-top: 10px;
+		padding-bottom: 4px;
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -95,6 +114,8 @@
 		background: var(--zweit-flaeche);
 	}
 	.titel {
+		margin: 0;
+		font-size: inherit;
 		font-weight: 700;
 		flex-shrink: 0;
 	}

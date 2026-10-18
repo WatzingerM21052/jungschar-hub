@@ -7,6 +7,12 @@ import { kinderRohdaten, type RohKind } from './gruppen';
 
 const nr = (n: number) => `0000 000 00 ${String(n).padStart(2, '0')}`;
 
+/** Erfundene Vornamen für den zweiten Notfallkontakt. */
+const zweiteVornamen = {
+	Mama: ['Claudia', 'Petra', 'Sandra', 'Birgit'],
+	Papa: ['Thomas', 'Michael', 'Andreas', 'Stefan']
+} as const;
+
 /** Erfundene, aber feste Stammdaten je Kind (Testversion). */
 function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kind {
 	const jahr = gruppe === 'fuechse' ? 2016 + (i % 3) : 2019 + (i % 2);
@@ -14,6 +20,9 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 	const tag = String(((i * 7) % 27) + 1).padStart(2, '0');
 	const [rolle, vorname] = roh.notfall.kontakt.replace(')', '').split(' (');
 	const zweite = rolle === 'Mama' ? 'Papa' : 'Mama';
+	// Fest je Familie (Nachname), damit Geschwister denselben zweiten Kontakt haben.
+	const familie = [...roh.nachname].reduce((summe, z) => summe + z.charCodeAt(0), 0);
+	const zweiterVorname = zweiteVornamen[zweite][familie % 4];
 	return {
 		id: roh.id,
 		vorname: roh.vorname,
@@ -37,7 +46,11 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 		notfall: {
 			kontakte: [
 				{ name: `${vorname} ${roh.nachname}`, beziehung: rolle, telefon: roh.notfall.telefon },
-				{ name: `${zweite} ${roh.nachname}`, beziehung: zweite, telefon: nr(40 + i) }
+				{
+					name: `${zweiterVorname} ${roh.nachname}`,
+					beziehung: zweite,
+					telefon: nr(40 + (familie % 60))
+				}
 			],
 			allergene: [...roh.notfall.allergene],
 			ernaehrung: i % 6 === 3 ? 'vegetarisch' : 'isst alles',

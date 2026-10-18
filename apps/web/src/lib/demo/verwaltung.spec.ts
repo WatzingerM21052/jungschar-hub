@@ -45,6 +45,17 @@ describe('Startdaten der Verwaltung', () => {
 		expect(anna.vorschlaege).toHaveLength(1);
 	});
 
+	it('zweiter Notfallkontakt hat einen echten Vornamen, Geschwister denselben', () => {
+		for (const k of startKinder) {
+			const [vorname] = k.notfall.kontakte[1].name.split(' ');
+			expect(vorname).not.toBe(k.notfall.kontakte[1].beziehung);
+		}
+		const lena = startKinder.find((k) => k.id === 'k-lena')!;
+		const jonas = startKinder.find((k) => k.id === 'k-jonas')!;
+		expect(lena.notfall.kontakte[1]).toEqual(jonas.notfall.kontakte[1]);
+		expect(lena.notfall.kontakte[1].name).toMatch(/^(Thomas|Michael|Andreas|Stefan) Berger$/);
+	});
+
 	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse', () => {
 		for (const k of startKinder) {
 			expect(k.notfall.kontakte).toHaveLength(2);

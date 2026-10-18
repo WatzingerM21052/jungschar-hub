@@ -11,6 +11,7 @@
 		bestaetigenText = 'Bestätigen',
 		abbrechenText = 'Abbrechen',
 		gefaehrlich = false,
+		pruefen,
 		onbestaetigen,
 		children
 	}: {
@@ -19,6 +20,8 @@
 		bestaetigenText?: string;
 		abbrechenText?: string;
 		gefaehrlich?: boolean;
+		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
+		pruefen?: () => boolean;
 		onbestaetigen: () => void;
 		children?: Snippet;
 	} = $props();
@@ -34,6 +37,7 @@
 	});
 
 	function bestaetigen() {
+		if (pruefen && !pruefen()) return;
 		offen = false;
 		onbestaetigen();
 	}

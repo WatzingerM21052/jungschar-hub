@@ -25,7 +25,7 @@
 
 <ul class="raster">
 	{#each karten as k (k.id)}
-		<li class="karte {k.stand}" class:vorschlag={k.vorschlag} title={k.label}>
+		<li class="karte {k.stand}" class:vorschlag={k.vorschlag}>
 			<span class="punkt" aria-hidden="true">{zeichen[k.stand]}</span>
 			<span class="symbol" aria-hidden="true">{k.symbol}</span>
 			<span class="name"
@@ -110,8 +110,8 @@
 		border: 1.5px dashed var(--farbe-linie);
 	}
 	.karte.vorschlag {
-		background: #fff8e6;
-		border: 1.5px dashed #c99a1a;
+		background: var(--vorschlag-flaeche);
+		border: 1.5px dashed var(--vorschlag-rand);
 	}
 	.vorschlag .punkt {
 		background: var(--hinweis);
@@ -131,8 +131,8 @@
 		height: 12px;
 		flex-shrink: 0;
 		border-radius: 4px;
-		background: #fff8e6;
-		border: 1.5px dashed #c99a1a;
+		background: var(--vorschlag-flaeche);
+		border: 1.5px dashed var(--vorschlag-rand);
 	}
 	.unsichtbar {
 		position: absolute;

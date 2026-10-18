@@ -13,8 +13,8 @@
 		line-height: 1.35;
 		padding: 3px 10px;
 		border-radius: 12px;
-		background: #fff4d6;
-		color: #6e4a00;
-		border: 1.5px dashed #c99a1a;
+		background: var(--vorschlag-flaeche);
+		color: var(--vorschlag-text);
+		border: 1.5px dashed var(--vorschlag-rand);
 	}
 </style>

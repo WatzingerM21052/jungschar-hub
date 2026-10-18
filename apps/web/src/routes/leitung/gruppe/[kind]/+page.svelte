@@ -4,12 +4,16 @@
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
+	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
+	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
+	import VorschlagMachen from '#lib/components/stammblatt/VorschlagMachen.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
 	import { darfIchSehen, gruppePerId, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { abholungAnsehen, demo, notfallkarteOeffnen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
 	import {
 		alterAm,
 		datumText,
@@ -17,17 +21,31 @@
 		geburtstagText,
 		vorschlagFuer
 	} from '#lib/verwaltung/stammblatt.ts';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
 
 	/*
 	 * Stammblatt eines Kindes (Spez. §3, Entwurf A): Kopf mit Marken, darunter
 	 * Abschnitte zum Aufklappen. Nur hier steht der volle Nachname, nur für die
-	 * Leitung der eigenen Gruppe. Notfallkarte und Abholung werden beim
-	 * Aufklappen protokolliert, einmal pro Seitenbesuch und Kind.
+	 * Leitung der eigenen Gruppe. Am PC (Entwurf F) links die Kinder der Gruppe,
+	 * die Abschnitte fest offen, nur die Notfallkarte zum Aufklappen, rechts
+	 * Sprungmarken. Notfallkarte und Abholung werden protokolliert, sobald ihr
+	 * Inhalt erscheint, einmal pro Seitenbesuch und Kind.
 	 */
 	let { data }: PageProps = $props();
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	const amPc = new MediaQuery('min-width: 960px');
+	// Sprungmarken brauchen Platz neben Liste und Stammblatt.
+	const mitSprungmarken = new MediaQuery('min-width: 1240px');
+	const sprungmarken = [
+		{ id: 'stammdaten', text: 'Stammdaten' },
+		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
+		{ id: 'abholung', text: 'Abholung' },
+		{ id: 'notfall', text: 'Notfall' },
+		{ id: 'hinweis', text: 'Hinweis' },
+		{ id: 'pass', text: 'Pass' }
+	];
 	const gefunden = $derived(kindPerId(data.kindId));
 	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
 	const kind = $derived(sichtbar!);
@@ -76,12 +94,17 @@
 		return woerter.length > anzahl ? `${woerter.slice(0, anzahl).join(' ')} …` : text;
 	}
 
-	// Einmal pro Seitenbesuch und Kind protokollieren (Spez. §6). Bewusst nicht reaktiv.
-	const protokolliert: Record<string, true> = {};
-	function einmal(schluessel: string, aktion: () => void) {
-		if (protokolliert[schluessel]) return;
-		protokolliert[schluessel] = true;
-		aktion();
+	// Einmal pro Seitenbesuch und Kind protokollieren (Spez. §6). Neuer Merker je
+	// Kind: Wer in der Liste zu einem anderen Kind und zurück wechselt, besucht neu.
+	const einmal = $derived.by(() => {
+		void data.kindId;
+		return einmalProBesuch();
+	});
+
+	// Sprungmarke auf die Notfallkarte klappt sie auf (protokolliert wie ein Klick).
+	function springen(id: string) {
+		const ziel = document.getElementById(id);
+		if (ziel instanceof HTMLDetailsElement) ziel.open = true;
 	}
 </script>
 
@@ -90,198 +113,234 @@
 </svelte:head>
 
 {#if sichtbar}
-	<SeitenKopf
-		ueber="Gruppe {gruppe.name}"
-		titel="{kind.vorname} {kind.nachname}"
-		untertitel="{alter} Jahre · Geburtstag {geburtstagText(kind.geburtsdatum)} · {gruppenNamen}"
-	/>
-
-	{#key kind.id}
-		<div class="stammblatt">
-			{#if kind.notfall.allergene.length || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege}
-				<ul class="marken" aria-label="Auf einen Blick">
-					{#if kind.notfall.allergene.length}
-						<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
-					{/if}
-					{#if kind.erlaubnisse.fotos === false}
-						<li class="marke">Fotos: nein</li>
-					{/if}
-					{#if kind.erlaubnisse.alleinHeim === true}
-						<li class="marke">Allein heim: ja</li>
-					{/if}
-					{#if vorschlaege}
-						<li class="marke vorschlag">
-							{vorschlaege}
-							{vorschlaege === 1 ? 'Vorschlag offen' : 'Vorschläge offen'}
-						</li>
-					{/if}
-				</ul>
-			{/if}
-
-			<div class="abschnitte">
-				<Abschnitt
-					id="stammdaten"
-					symbol="🪪"
-					titel="Stammdaten"
-					zusammenfassung="Rufname, Größe …"
-					offen
-				>
-					<dl class="zeilen">
-						<div>
-							<dt>Rufname</dt>
-							<dd>{kind.rufname ?? '—'}</dd>
-						</div>
-						<div>
-							<dt>Geboren</dt>
-							<dd>{datumText(kind.geburtsdatum)}</dd>
-						</div>
-						<div>
-							<dt>T-Shirt</dt>
-							<dd>{kind.tshirt ?? '—'}</dd>
-						</div>
-						<div>
-							<dt>Gruppen</dt>
-							<dd>{gruppenNamen}</dd>
-						</div>
-						<div>
-							<dt>Anwesenheit</dt>
-							<dd>
-								{stunden.length
-									? `War bei ${dabei} von ${stunden.length} eingetragenen Gruppenstunden`
-									: 'Noch keine Anwesenheit eingetragen'}
-							</dd>
-						</div>
-					</dl>
-				</Abschnitt>
-
-				<Abschnitt
-					id="erlaubnisse"
-					symbol="🚸"
-					titel="Erlaubnisse"
-					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
-						? ` · ${stand.offen} offen`
-						: ''}"
-				>
-					<ErlaubnisRaster {kind} />
-				</Abschnitt>
-
-				<Abschnitt
-					id="abholung"
-					symbol="👨‍👧"
-					titel="Abholung"
-					zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
-						? 'Person'
-						: 'Personen'}"
-					ontoggle={(offen) =>
-						offen && einmal(`${kind.id}:abholung`, () => abholungAnsehen(kind.id))}
-				>
-					{#if kind.abholung.length}
-						<dl class="zeilen">
-							{#each kind.abholung as p, i (i)}
-								<div>
-									<dt class="person">{p.name} ({p.beziehung})</dt>
-									<dd class="nummer">{p.telefon}</dd>
-								</div>
-							{/each}
-						</dl>
-					{:else}
-						<p class="leise">Niemand eingetragen.</p>
-					{/if}
-				</Abschnitt>
-
-				<Abschnitt
-					id="notfall"
-					symbol="🩹"
-					titel="Notfallkarte"
-					ton="notfall"
-					zusammenfassung={kind.notfall.allergene.length
-						? kind.notfall.allergene.map(kurzAllergen).join(', ')
-						: 'keine Allergien'}
-					ontoggle={(offen) =>
-						offen && einmal(`${kind.id}:notfall`, () => notfallkarteOeffnen(kind.id))}
-				>
-					<dl class="zeilen">
-						{#each kind.notfall.kontakte as k, i (i)}
-							<div class="gestapelt">
-								<dt>Kontakt {i + 1}</dt>
-								<dd>
-									<span class="person">{k.name} ({k.beziehung})</span>
-									<span class="nummer">{k.telefon}</span>
-								</dd>
-							</div>
-						{/each}
-						<div class="gestapelt">
-							<dt>Allergien</dt>
-							<dd>
-								{#if kind.notfall.allergene.length || entfernteAllergene.length}
-									<ul class="allergien">
-										{#each kind.notfall.allergene as a (a)}
-											{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
-											<li>
-												<strong>{allergenName(a)}</strong>
-												{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
-											</li>
-										{/each}
-										{#each entfernteAllergene as a (a)}
-											{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
-											<li>
-												<s>{allergenName(a)}</s>
-												<span class="leise">entfernt</span>
-												{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
-											</li>
-										{/each}
-									</ul>
-								{:else}
-									keine angegeben
-								{/if}
-							</dd>
-						</div>
-						{#if kind.notfall.medikamente}
-							<div class="gestapelt">
-								<dt>Medikamente</dt>
-								<dd>{kind.notfall.medikamente}</dd>
-							</div>
-						{/if}
-						{#if kind.notfall.ernaehrung}
-							<div>
-								<dt>Ernährung</dt>
-								<dd>{kind.notfall.ernaehrung}</dd>
-							</div>
-						{/if}
-						{#if kind.notfall.hinweis}
-							<div class="gestapelt">
-								<dt>Hinweis</dt>
-								<dd>{kind.notfall.hinweis}</dd>
-							</div>
-						{/if}
-					</dl>
-				</Abschnitt>
-
-				<Abschnitt
-					id="hinweis"
-					symbol="💬"
-					titel="Hinweis für die Leitung"
-					zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
-				>
-					{#if kind.hinweisLeitung}
-						<p class="hinweis">{kind.hinweisLeitung}</p>
-					{:else}
-						<p class="leise">Kein Hinweis.</p>
-					{/if}
-				</Abschnitt>
-
-				<Abschnitt
-					id="pass"
-					symbol="⭐"
-					titel="Abenteuer-Pass"
-					ton="pass"
-					zusammenfassung="{abzeichenAnzahl} Abzeichen"
-				>
-					<AusweisKarte {kind} gruppe={gruppe.name} {alter} />
-				</Abschnitt>
+	<div
+		class="ansicht"
+		class:pc={amPc.current}
+		class:mit-marken={amPc.current && mitSprungmarken.current}
+	>
+		{#if amPc.current}
+			<div class="liste">
+				<KinderListe gruppeId={gruppe.id} aktivId={kind.id} />
 			</div>
+		{/if}
+
+		<div class="blatt">
+			<SeitenKopf
+				ueber="Gruppe {gruppe.name}"
+				titel="{kind.vorname} {kind.nachname}"
+				untertitel="{alter} Jahre · Geburtstag {geburtstagText(kind.geburtsdatum)} · {gruppenNamen}"
+			/>
+
+			{#key kind.id}
+				<div class="stammblatt">
+					{#if kind.notfall.allergene.length || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege}
+						<ul class="marken" aria-label="Auf einen Blick">
+							{#if kind.notfall.allergene.length}
+								<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
+							{/if}
+							{#if kind.erlaubnisse.fotos === false}
+								<li class="marke">Fotos: nein</li>
+							{/if}
+							{#if kind.erlaubnisse.alleinHeim === true}
+								<li class="marke">Allein heim: ja</li>
+							{/if}
+							{#if vorschlaege}
+								<li class="marke vorschlag">
+									{vorschlaege}
+									{vorschlaege === 1 ? 'Vorschlag offen' : 'Vorschläge offen'}
+								</li>
+							{/if}
+						</ul>
+					{/if}
+
+					<div class="abschnitte">
+						<Abschnitt
+							id="stammdaten"
+							symbol="🪪"
+							titel="Stammdaten"
+							zusammenfassung="Rufname, Geburtstag, T-Shirt"
+							fest={amPc.current}
+							offen
+						>
+							<dl class="zeilen">
+								<div>
+									<dt>Rufname</dt>
+									<dd>{kind.rufname || '—'}</dd>
+								</div>
+								<div>
+									<dt>Geboren</dt>
+									<dd>{datumText(kind.geburtsdatum)}</dd>
+								</div>
+								<div>
+									<dt>T-Shirt</dt>
+									<dd>{kind.tshirt || '—'}</dd>
+								</div>
+								<div>
+									<dt>Gruppen</dt>
+									<dd>{gruppenNamen}</dd>
+								</div>
+								<div>
+									<dt>Anwesenheit</dt>
+									<dd>
+										{stunden.length
+											? `War bei ${dabei} von ${stunden.length} eingetragenen Gruppenstunden`
+											: 'Noch keine Anwesenheit eingetragen'}
+									</dd>
+								</div>
+							</dl>
+						</Abschnitt>
+
+						<Abschnitt
+							id="erlaubnisse"
+							symbol="🚸"
+							titel="Erlaubnisse"
+							zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
+								? ` · ${stand.offen} offen`
+								: ''}"
+							fest={amPc.current}
+						>
+							<ErlaubnisRaster {kind} />
+							<div class="aktion">
+								<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
+							</div>
+						</Abschnitt>
+
+						<Abschnitt
+							id="abholung"
+							symbol="👨‍👧"
+							titel="Abholung"
+							zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
+								? 'Person'
+								: 'Personen'}"
+							fest={amPc.current}
+							onzeigen={() => einmal(`${kind.id}:abholung`, () => abholungAnsehen(kind.id))}
+						>
+							{#if kind.abholung.length}
+								<dl class="zeilen">
+									{#each kind.abholung as p, i (i)}
+										<div>
+											<dt class="person">{p.name} ({p.beziehung})</dt>
+											<dd class="nummer">{p.telefon}</dd>
+										</div>
+									{/each}
+								</dl>
+							{:else}
+								<p class="leise">Niemand eingetragen.</p>
+							{/if}
+						</Abschnitt>
+
+						<Abschnitt
+							id="notfall"
+							symbol="🩹"
+							titel="Notfallkarte"
+							ton="notfall"
+							zusammenfassung={kind.notfall.allergene.length
+								? kind.notfall.allergene.map(kurzAllergen).join(', ')
+								: 'keine Allergien'}
+							onzeigen={() => einmal(`${kind.id}:notfall`, () => notfallkarteOeffnen(kind.id))}
+						>
+							<dl class="zeilen">
+								{#each kind.notfall.kontakte as k, i (i)}
+									<div class="gestapelt">
+										<dt>Kontakt {i + 1}</dt>
+										<dd>
+											<span class="person">{k.name} ({k.beziehung})</span>
+											<span class="nummer">{k.telefon}</span>
+										</dd>
+									</div>
+								{/each}
+								<div class="gestapelt">
+									<dt>Allergien</dt>
+									<dd>
+										{#if kind.notfall.allergene.length || entfernteAllergene.length}
+											<ul class="allergien">
+												{#each kind.notfall.allergene as a (a)}
+													{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
+													<li>
+														<strong>{allergenName(a)}</strong>
+														{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
+													</li>
+												{/each}
+												{#each entfernteAllergene as a (a)}
+													{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
+													<li>
+														<s>{allergenName(a)}</s>
+														<span class="leise">entfernt</span>
+														{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
+													</li>
+												{/each}
+											</ul>
+										{:else}
+											<span class="leise">keine angegeben</span>
+										{/if}
+										<span class="aktion">
+											<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
+										</span>
+									</dd>
+								</div>
+								{#if kind.notfall.medikamente}
+									<div class="gestapelt">
+										<dt>Medikamente</dt>
+										<dd>{kind.notfall.medikamente}</dd>
+									</div>
+								{/if}
+								{#if kind.notfall.ernaehrung}
+									<div class="gestapelt">
+										<dt>Ernährung</dt>
+										<dd>{kind.notfall.ernaehrung}</dd>
+									</div>
+								{/if}
+								{#if kind.notfall.hinweis}
+									<div class="gestapelt">
+										<dt>Hinweis</dt>
+										<dd>{kind.notfall.hinweis}</dd>
+									</div>
+								{/if}
+							</dl>
+						</Abschnitt>
+
+						<Abschnitt
+							id="hinweis"
+							symbol="💬"
+							titel="Hinweis für die Leitung"
+							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
+							fest={amPc.current}
+						>
+							{#if kind.hinweisLeitung}
+								<p class="hinweis">{kind.hinweisLeitung}</p>
+							{:else}
+								<p class="leise">Kein Hinweis.</p>
+							{/if}
+							<div class="aktion">
+								<HinweisBearbeiten {kind} />
+							</div>
+						</Abschnitt>
+
+						<Abschnitt
+							id="pass"
+							symbol="⭐"
+							titel="Abenteuer-Pass"
+							ton="pass"
+							zusammenfassung="{abzeichenAnzahl} Abzeichen"
+							fest={amPc.current}
+						>
+							<AusweisKarte {kind} gruppe={gruppe.name} {alter} />
+						</Abschnitt>
+					</div>
+				</div>
+			{/key}
 		</div>
-	{/key}
+
+		{#if amPc.current && mitSprungmarken.current}
+			<nav class="sprungmarken" aria-label="Sprungmarken">
+				<ul>
+					{#each sprungmarken as m (m.id)}
+						<li><a href="#{m.id}" onclick={() => springen(m.id)}>{m.text}</a></li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
+	</div>
 {:else}
 	<SeitenKopf ueber="Leitungsraum" titel="Kind nicht sichtbar" />
 	<Leer
@@ -291,10 +350,61 @@
 {/if}
 
 <style>
+	/* Am PC (Entwurf F): Kinderliste | Stammblatt | Sprungmarken. */
+	.ansicht.pc {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		gap: 28px;
+		align-items: start;
+	}
+	.ansicht.pc.mit-marken {
+		grid-template-columns: 220px minmax(0, 720px) 150px;
+	}
+	.liste,
+	.sprungmarken {
+		position: sticky;
+		top: 32px;
+		max-height: calc(100vh - 64px);
+		overflow-y: auto;
+	}
+	.blatt {
+		min-width: 0;
+	}
 	.stammblatt {
 		max-width: 720px;
 		display: grid;
 		gap: 14px;
+	}
+	.sprungmarken ul {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 12px;
+		border-left: 2px solid var(--farbe-linie);
+		display: grid;
+		gap: 2px;
+	}
+	.sprungmarken a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 12px;
+		border-radius: 12px;
+		color: var(--text-leise);
+		font-size: 14px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.sprungmarken a:hover {
+		background: var(--flaeche);
+		color: var(--akzent);
+	}
+	.aktion {
+		display: flex;
+		margin-top: 14px;
+	}
+	dd .aktion {
+		flex-basis: 100%;
+		margin-top: 8px;
 	}
 	.marken {
 		list-style: none;
@@ -320,9 +430,9 @@
 		color: var(--farbe-warnung);
 	}
 	.marke.vorschlag {
-		background: #fff4d6;
-		color: #6e4a00;
-		border: 1.5px dashed #c99a1a;
+		background: var(--vorschlag-flaeche);
+		color: var(--vorschlag-text);
+		border: 1.5px dashed var(--vorschlag-rand);
 		padding: 2.5px 9.5px;
 	}
 	.abschnitte {

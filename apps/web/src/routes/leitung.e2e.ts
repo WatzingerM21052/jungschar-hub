@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import {
 	alsAnsicht,
 	alsLeitung,
+	amHandy,
 	expect,
 	hauptnavigation,
 	test,
@@ -143,6 +144,27 @@ test('Gruppe: Anwesenheit speichert sofort, „Alle da“ mit Rückgängig', asy
 	await expect(page.getByText('1 von 9', { exact: true })).toBeVisible();
 });
 
+/** Abschnitt des Stammblatts aufklappen. Am PC sind die meisten fest offen (ohne summary). */
+async function aufklappen(page: Page, titel: string) {
+	const abschnitt = page
+		.locator('.abschnitt')
+		.filter({ has: page.getByText(titel, { exact: true }) });
+	await expect(abschnitt).toBeVisible();
+	const zu = await abschnitt.evaluate((el) => el instanceof HTMLDetailsElement && !el.open);
+	if (zu) await abschnitt.locator('summary').click();
+}
+
+async function zuBen(page: Page) {
+	await alsLeitung(page);
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await page.getByRole('radio', { name: /Kinder \(/ }).check();
+	await page.getByRole('link', { name: /^Ben/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
+}
+
 test('Stammblatt: Kopf, Marken, Abschnitte, Raster, Ausweis', async ({ page }) => {
 	await alsLeitung(page);
 	await page
@@ -155,14 +177,14 @@ test('Stammblatt: Kopf, Marken, Abschnitte, Raster, Ausweis', async ({ page }) =
 	await expect(page.getByText('Geburtstag 14. März')).toBeVisible();
 	await expect(page.getByText('1 Vorschlag offen')).toBeVisible();
 
-	await page.getByText('Erlaubnisse', { exact: true }).click();
+	await aufklappen(page, 'Erlaubnisse');
 	await expect(page.getByText('Rad: nein')).toBeVisible();
 
-	await page.getByText('Notfallkarte', { exact: true }).click();
+	await aufklappen(page, 'Notfallkarte');
 	await expect(page.getByText('Martin Kraml (Papa)').first()).toBeVisible();
 	await expect(page.getByText(/Vorschlag von Katrin/).first()).toBeVisible();
 
-	await page.getByText('Abenteuer-Pass', { exact: true }).click();
+	await aufklappen(page, 'Abenteuer-Pass');
 	await expect(page.getByText('Noch keine Abzeichen.')).toBeVisible();
 });
 
@@ -174,7 +196,7 @@ test('Stammblatt: Abzeichen mit Datum und Anlass, entfernen mit Rückfrage', asy
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
 	await page.getByRole('link', { name: /^Lena/ }).click();
-	await page.getByText('Abenteuer-Pass', { exact: true }).click();
+	await aufklappen(page, 'Abenteuer-Pass');
 	await expect(page.getByText('26.09.2026')).toBeVisible();
 	await expect(page.getByText('Bei einer Rätselrallye dabei')).toBeVisible();
 	await page.getByRole('button', { name: 'Weitere Aktionen: Rallye' }).click();
@@ -184,6 +206,68 @@ test('Stammblatt: Abzeichen mit Datum und Anlass, entfernen mit Rückfrage', asy
 		.getByRole('button', { name: 'Ja, entfernen' })
 		.click();
 	await expect(page.getByText('Bei einer Rätselrallye dabei')).toHaveCount(0);
+});
+
+test('Stammblatt: Hinweis bearbeiten und Vorschlag machen', async ({ page }) => {
+	await zuBen(page);
+
+	await aufklappen(page, 'Hinweis für die Leitung');
+	await page.getByRole('button', { name: 'Hinweis bearbeiten' }).click();
+	const dialog = page.getByRole('dialog');
+	// Mehr als 200 Zeichen: Fehler am Feld, der Dialog bleibt offen.
+	await dialog.getByRole('textbox').fill('x'.repeat(201));
+	await expect(dialog.getByText('201 / 200')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText(/Höchstens 200 Zeichen/)).toBeVisible();
+	await dialog.getByRole('textbox').fill('mag nicht vorne sitzen');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status').getByText('Hinweis gespeichert.')).toBeVisible();
+	await expect(page.locator('#hinweis .hinweis')).toHaveText('mag nicht vorne sitzen');
+
+	await aufklappen(page, 'Notfallkarte');
+	const notfall = page.locator('#notfall');
+	await notfall.getByRole('button', { name: 'Vorschlag machen' }).click();
+	const vorschlag = page.getByRole('dialog', { name: 'Allergie ändern' });
+	await expect(
+		vorschlag.getByText('Gilt sofort. Die Eltern bekommen den Vorschlag zum Bestätigen.')
+	).toBeVisible();
+	await vorschlag.getByLabel('Allergen', { exact: true }).selectOption({ label: 'Eier' });
+	await vorschlag.getByRole('button', { name: 'Vorschlag eintragen' }).click();
+	await expect(page.getByText(/Allergie ergänzt: Eier/)).toBeVisible();
+	// Gilt sofort: steht in der Notfallkarte, gelb markiert.
+	await expect(notfall.getByRole('listitem').filter({ hasText: 'Eier' })).toContainText(
+		'Vorschlag von Katrin'
+	);
+
+	await aufklappen(page, 'Erlaubnisse');
+	await page.locator('#erlaubnisse').getByRole('button', { name: 'Vorschlag machen' }).click();
+	const erlaubnis = page.getByRole('dialog', { name: 'Erlaubnis ändern' });
+	await erlaubnis.getByLabel('Erlaubnis', { exact: true }).selectOption('rad');
+	await erlaubnis.getByRole('radio', { name: 'Nein' }).check();
+	await erlaubnis.getByRole('button', { name: 'Vorschlag eintragen' }).click();
+	await expect(page.getByText('Mit dem Rad: nein')).toBeVisible();
+});
+
+test('Stammblatt am PC: Kinderliste und Sprungmarken', async ({ page }) => {
+	test.skip(amHandy(page));
+	await zuBen(page);
+	const liste = page.getByRole('navigation', { name: 'Kinder der Gruppe Füchse' });
+	await expect(liste).toBeVisible();
+	await expect(liste.getByRole('link', { name: /^Ben/ })).toHaveAttribute('aria-current', 'page');
+	await liste.getByRole('link', { name: 'Clara' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clara Leitner');
+
+	const marken = page.getByRole('navigation', { name: 'Sprungmarken' });
+	await expect(marken.getByRole('link', { name: 'Pass', exact: true })).toHaveAttribute(
+		'href',
+		'#pass'
+	);
+	// Abschnitte sind am PC offen, die Notfallkarte bleibt zu, bis man sie öffnet.
+	await expect(page.getByText('Rad: nein')).toBeVisible();
+	await expect(page.locator('#notfall')).not.toHaveAttribute('open');
+	await marken.getByRole('link', { name: 'Notfall', exact: true }).click();
+	await expect(page.locator('#notfall')).toHaveAttribute('open');
+	await expect(page.locator('#notfall').getByText('Gerlinde Leitner (Oma)')).toBeVisible();
 });
 
 test('Kind-Detail gibt es nur für Kinder der eigenen Gruppe', async ({ page }) => {
