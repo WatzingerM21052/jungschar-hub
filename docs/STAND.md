@@ -40,8 +40,8 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Protokoll: Notfallkarte und Abholung werden einmal pro Besuch protokolliert (Browser-Test `protokoll.svelte.spec.ts`), dazu Hinweis und Vorschlag. Allergie-Namen sind vor dem Aufklappen sichtbar (Entscheidung 18.10., Prüfliste V11).
   - CI führt jetzt auch die Browser-Komponententests aus (`--project client`).
 - **Als Nächstes: Paket 3 Gruppe verwalten.** Dazu ist vorgemerkt:
-  - Mitglieder ohne feste Gruppe bekommen eine selbst angelegte Gruppe, z. B. „Ohne feste Gruppe“.
-  - Der Spez.-Bereich „Ohne Gruppe“ heißt in der App „Nicht zugeordnet“.
+  - Keine Sondergruppe: Wer Kinder ohne feste Gruppe irgendwo dabei haben will, legt selbst eine Gruppe mit passendem Namen an (normale Gruppenverwaltung, nichts Eigenes bauen).
+  - „Nicht zugeordnet“ (Spez.: „Ohne Gruppe“) ist **keine Gruppe**, sondern eine Markierung bzw. Liste für Admin und Verantwortliche: Kinder, die gerade in keiner Gruppe sind.
   - Zur Laufzeit angelegte Gruppen auch im Kalender: Den Typ `Gruppe` in `termine.ts` öffnen.
 - **Für Paket 4 zusätzlich:**
   - Vorschläge bestätigen oder ablehnen (mit `vorher`). Ein Vorschlag mit Netto-Null-Wirkung, also erst ergänzen, dann entfernen, bleibt derzeit stehen.
