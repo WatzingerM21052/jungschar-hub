@@ -92,3 +92,59 @@ export function datenAktuellFaellig(kind: Kind, stichtag: string): boolean {
 export function elternSehenAlles(kind: Kind): boolean {
 	return !kind.selbst || kind.sichtbarFuerEltern !== 'zustimmungen';
 }
+
+/**
+ * Hat das Kind ein eigenes Konto und ist es am Stichtag volljährig? Dann
+ * entscheidet es ab sofort überall selbst, auch wenn noch Elternkonten
+ * verbunden sind (Produktentscheidung Paket 4, Task 2 Fix-Runde 1, Punkt b).
+ * Ohne Geburtsdatum: nein (kann nicht geprüft werden).
+ */
+export function mitgliedEntscheidetSelbst(kind: Kind, stichtag: string): boolean {
+	return kind.selbst !== undefined && kind.geburtsdatum !== undefined
+		? alterAm(kind.geburtsdatum, stichtag) >= 18
+		: false;
+}
+
+/**
+ * Was ein Konto bei einem (eigenen!) Kind sehen/bearbeiten darf (Paket 4,
+ * Task 3 soll diese Selektoren für die Oberfläche nutzen):
+ * - `daten`: Stammdaten (Rufname/Geburtsdatum/T-Shirt), Abholung, Notfallkarte.
+ * - `erlaubnisse`: die von der GL vorgeschlagenen Felder (Allein heim, Rad, …).
+ * - `einwilligungen`: die drei Eltern-Einwilligungen (Datenschutz, Gesundheit,
+ *   Fotos) einwilligen/widerrufen. `fotosSelbst` ist davon unabhängig immer
+ *   Sache des Kindes selbst (eigenes Veto), siehe Aufrufer.
+ */
+export type MeinKindRechte = {
+	daten: boolean;
+	erlaubnisse: boolean;
+	einwilligungen: boolean;
+};
+
+/**
+ * Rechte der Eltern (Spez. §4.3): Ist das Kind volljährig mit eigenem Konto,
+ * entscheidet nur noch das Kind selbst — die Eltern dürfen dann gar nichts
+ * mehr (auch keine Erlaubnisse/Einwilligungen). Sonst dürfen die Eltern
+ * Erlaubnisse und Einwilligungen immer ändern, auch wenn das Kind
+ * `sichtbarFuerEltern === 'zustimmungen'` eingestellt hat — nur Stammdaten,
+ * Abholung und Notfallkarte sehen/bearbeiten sie dann nicht mehr
+ * (`elternSehenAlles`).
+ */
+export function elternDuerfen(kind: Kind, stichtag: string): MeinKindRechte {
+	if (mitgliedEntscheidetSelbst(kind, stichtag))
+		return { daten: false, erlaubnisse: false, einwilligungen: false };
+	return { daten: elternSehenAlles(kind), erlaubnisse: true, einwilligungen: true };
+}
+
+/**
+ * Rechte des Kindes selbst (nur mit eigenem Konto, sonst alles `false`):
+ * Stammdaten/Abholung/Notfallkarte darf es immer bearbeiten. Erlaubnisse
+ * (Sache der Eltern) und die drei Eltern-Einwilligungen darf es erst ab der
+ * Volljährigkeit selbst ändern; bis dahin bleibt nur `fotosSelbst` sein
+ * eigenes Veto (siehe Aufrufer, nicht Teil dieser Rechte).
+ */
+export function selbstDarf(kind: Kind, stichtag: string): MeinKindRechte {
+	if (!kind.selbst) return { daten: false, erlaubnisse: false, einwilligungen: false };
+	if (mitgliedEntscheidetSelbst(kind, stichtag))
+		return { daten: true, erlaubnisse: true, einwilligungen: true };
+	return { daten: true, erlaubnisse: false, einwilligungen: false };
+}

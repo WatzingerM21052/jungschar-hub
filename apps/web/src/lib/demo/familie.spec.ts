@@ -7,6 +7,7 @@ import {
 	kinderFuer,
 	meineKinder,
 	meineMinis,
+	meineRechteFuer,
 	termineFuer
 } from './familie.svelte';
 import { anmelden } from './sitzung.svelte';
@@ -117,12 +118,12 @@ describe('Familie und Konten', () => {
 	it('darfIchBearbeiten: nur die eigenen Kinder', () => {
 		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
 		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
-		expect(darfIchBearbeiten(lena)).toBe(true);
-		expect(darfIchBearbeiten(ida)).toBe(false);
+		expect(darfIchBearbeiten(lena, '2026-10-18')).toBe(true);
+		expect(darfIchBearbeiten(ida, '2026-10-18')).toBe(false);
 		anmelden('jugend');
 		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
-		expect(darfIchBearbeiten(sophie)).toBe(true);
-		expect(darfIchBearbeiten(lena)).toBe(false);
+		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(true);
+		expect(darfIchBearbeiten(lena, '2026-10-18')).toBe(false);
 	});
 
 	it('darfIchBearbeiten: Eltern nicht mehr, wenn das Kind nur Zustimmungsanfragen zeigt (Spez. §4.3)', () => {
@@ -130,8 +131,64 @@ describe('Familie und Konten', () => {
 		sophie.sichtbarFuerEltern = 'zustimmungen';
 		anmelden('eltern');
 		demo.kontoId = 'k-familie-mayr';
-		expect(darfIchBearbeiten(sophie)).toBe(false);
+		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(false);
 		anmelden('jugend');
-		expect(darfIchBearbeiten(sophie)).toBe(true);
+		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(true);
+	});
+
+	it('darfIchBearbeiten: ab 18 entscheidet nur noch das Mitglied selbst, auch mit verbundenen Eltern', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		// Sophie wäre mit diesem Geburtsdatum am Stichtag 19, Eltern bleiben verbunden.
+		sophie.geburtsdatum = '2007-04-02';
+		anmelden('eltern');
+		demo.kontoId = 'k-familie-mayr';
+		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(false);
+		anmelden('jugend');
+		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(true);
+	});
+
+	it('meineRechteFuer: Eltern dürfen Erlaubnisse/Einwilligungen immer, Daten nur ohne „nur Zustimmungen“', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		anmelden('eltern');
+		demo.kontoId = 'k-familie-mayr';
+		expect(meineRechteFuer(sophie, '2026-10-18')).toEqual({
+			daten: true,
+			erlaubnisse: true,
+			einwilligungen: true
+		});
+		sophie.sichtbarFuerEltern = 'zustimmungen';
+		expect(meineRechteFuer(sophie, '2026-10-18')).toEqual({
+			daten: false,
+			erlaubnisse: true,
+			einwilligungen: true
+		});
+	});
+
+	it('meineRechteFuer: das Kind selbst (14–17) darf Daten, aber nicht Erlaubnisse/Einwilligungen', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		anmelden('jugend');
+		expect(meineRechteFuer(sophie, '2026-10-18')).toEqual({
+			daten: true,
+			erlaubnisse: false,
+			einwilligungen: false
+		});
+	});
+
+	it('meineRechteFuer: ab 18 darf das Mitglied alles selbst, die Eltern nichts mehr', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.geburtsdatum = '2007-04-02'; // 19 am Stichtag
+		anmelden('jugend');
+		expect(meineRechteFuer(sophie, '2026-10-18')).toEqual({
+			daten: true,
+			erlaubnisse: true,
+			einwilligungen: true
+		});
+		anmelden('eltern');
+		demo.kontoId = 'k-familie-mayr';
+		expect(meineRechteFuer(sophie, '2026-10-18')).toEqual({
+			daten: false,
+			erlaubnisse: false,
+			einwilligungen: false
+		});
 	});
 });

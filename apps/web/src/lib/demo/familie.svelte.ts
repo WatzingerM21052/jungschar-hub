@@ -5,7 +5,7 @@
  * Kinder, bei denen ihr Konto unter `eltern` steht, Jugendliche und Mitglieder
  * ab 18 nur sich selbst (`selbst`). Alle Namen sind erfunden.
  */
-import { elternSehenAlles } from '../verwaltung/einwilligung';
+import { elternDuerfen, selbstDarf, type MeinKindRechte } from '../verwaltung/einwilligung';
 import type { Kind, Konto } from '../verwaltung/modell';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
@@ -51,16 +51,29 @@ export function meineKinder(): Kind[] {
 }
 
 /**
- * Darf das angemeldete Konto dieses Kind bearbeiten: Eltern oder das Kind
- * selbst. Hat das Kind ein eigenes Konto und zeigt den Eltern nur
- * Zustimmungsanfragen (`sichtbarFuerEltern === 'zustimmungen'`), dürfen die
- * Eltern Stammblatt und Notfallkarte nicht mehr bearbeiten (Spez. §4.3) —
- * das Kind selbst schon.
+ * Was das angemeldete Konto bei diesem (eigenen!) Kind sehen/bearbeiten
+ * darf — für die Oberfläche (Paket 4, Task 3): Stammdaten/Abholung/
+ * Notfallkarte, Erlaubnisse und die drei Eltern-Einwilligungen können sich
+ * unabhängig voneinander unterscheiden (Spez. §4.3, Produktentscheidungen
+ * zu Paket 4 Task 2). Siehe `elternDuerfen`/`selbstDarf` in
+ * `verwaltung/einwilligung.ts` für die genaue Regel je Bereich. Prüft nicht
+ * selbst, ob es das eigene Kind ist — das macht `darfIchBearbeiten`.
  */
-export function darfIchBearbeiten(kind: Kind): boolean {
-	const konto = meinKonto();
-	if (!istEigenesKind(kind, demo.rolle, demo.kontoId, konto)) return false;
-	return konto?.art !== 'eltern' || elternSehenAlles(kind);
+export function meineRechteFuer(kind: Kind, stichtag: string): MeinKindRechte {
+	return meinKonto()?.art === 'eltern' ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
+}
+
+/**
+ * Darf das angemeldete Konto Stammdaten/Abholung/Notfallkarte dieses Kindes
+ * bearbeiten: nur das eigene Kind (Eltern oder das Kind selbst), und nur
+ * wenn `meineRechteFuer(...).daten` zutrifft (Spez. §4.3: Eltern nicht mehr,
+ * wenn das Kind nur Zustimmungsanfragen zeigt; ab der Volljährigkeit mit
+ * eigenem Konto nicht mehr die Eltern, sondern nur noch das Kind selbst).
+ * Für Erlaubnisse/Einwilligungen `meineRechteFuer` direkt verwenden.
+ */
+export function darfIchBearbeiten(kind: Kind, stichtag: string): boolean {
+	if (!istEigenesKind(kind, demo.rolle, demo.kontoId, meinKonto())) return false;
+	return meineRechteFuer(kind, stichtag).daten;
 }
 
 /** Wie `meineKinder`, aber als schmale Anzeige-Projektion fürs Raster/die Marken. */

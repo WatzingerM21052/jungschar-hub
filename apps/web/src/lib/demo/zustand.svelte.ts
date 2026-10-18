@@ -53,7 +53,13 @@ import {
 	KIND_NAME_MAX,
 	type GruppeBearbeitenEingabe
 } from '../verwaltung/gruppen';
-import { elternSehenAlles, gesundheitGueltig, widerrufWirksamAb } from '../verwaltung/einwilligung';
+import {
+	elternDuerfen,
+	gesundheitGueltig,
+	selbstDarf,
+	widerrufWirksamAb,
+	type MeinKindRechte
+} from '../verwaltung/einwilligung';
 import { istEigenesKind } from '../verwaltung/rechte';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -831,15 +837,9 @@ export type KindBearbeitenEingabe = Partial<Pick<Kind, 'rufname' | 'geburtsdatum
 const kontaktGueltig = (k: Kontaktperson): boolean =>
 	k.name.trim() !== '' && k.telefon.trim() !== '';
 
-/**
- * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten,
- * Erlaubnisse, Abholung und/oder Notfallkarte. `notfall` nur mit gültiger
- * Einwilligung in Gesundheitsdaten, sonst `false`. Validierung: Name und
- * Telefon jeder Abhol- bzw. Notfallperson nicht leer, höchstens 2
- * Notfallkontakte. Ungültige Eingaben oder ein fremdes Kind ändern nichts
- * und ergeben `false`. Gibt es keine echte Änderung, ebenfalls `false`, aber
- * ohne Protokoll.
- */
+/** JJJJ-MM-TT, wie `<input type="date">` liefert. */
+const GEBURTSDATUM_MUSTER = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Das Konto des angemeldeten Kontos (`demo.kontoId`), falls vorhanden. */
 function meinKonto(): Konto | undefined {
 	const kontoId = demo.kontoId;
@@ -851,19 +851,52 @@ function eigenesKind(kind: Kind): boolean {
 	return istEigenesKind(kind, demo.rolle, demo.kontoId, meinKonto());
 }
 
+/**
+ * Was das angemeldete Konto bei diesem Kind sehen/bearbeiten darf: Eltern
+ * über `elternDuerfen`, Jugendliche/Mitglieder über `selbstDarf` (siehe dort,
+ * `verwaltung/einwilligung.ts`). Setzt nicht voraus, dass es das eigene Kind
+ * ist — das prüfen die Aufrufer über `eigenesKind`/`istEigenesKind` zuerst.
+ */
+function meineRechte(kind: Kind, stichtag: string): MeinKindRechte {
+	return meinKonto()?.art === 'eltern' ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
+}
+
+/**
+ * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten
+ * (Rufname/Geburtsdatum/T-Shirt), Abholung und/oder Notfallkarte
+ * (`daten`-Rechte, `meineRechte`) bzw. die Erlaubnisse (`erlaubnisse`-Recht,
+ * bei 14–17 bleibt das Sache der Eltern, ab 18 oder ohne eigenes Kind-Konto
+ * entscheidet, wer die `daten`/`erlaubnisse` laut `meineRechte` darf).
+ * `notfall` nur mit gültiger Einwilligung in Gesundheitsdaten, sonst
+ * `false`. Validierung: `geburtsdatum`, wenn angegeben, im Format
+ * JJJJ-MM-TT, nicht leer und nicht nach dem Stichtag; Name und Telefon
+ * jeder Abhol- bzw. Notfallperson nicht leer; höchstens 2 Notfallkontakte.
+ * Ungültige Eingaben, ein fremdes Kind oder ein nicht erlaubter Bereich
+ * ändern nichts und ergeben `false`. Gibt es keine echte Änderung,
+ * ebenfalls `false`, aber ohne Protokoll.
+ */
 export function kindBearbeiten(
 	kindId: string,
 	aenderung: KindBearbeitenEingabe,
 	stichtag: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
-	const konto = meinKonto();
-	if (!istEigenesKind(kind, demo.rolle, demo.kontoId, konto)) return false;
-	// Sehen die Eltern nur Zustimmungsanfragen (Spez. §4.3), dürfen sie
-	// Stammblatt/Notfallkarte nicht bearbeiten; das Kind selbst schon.
-	if (konto?.art === 'eltern' && !elternSehenAlles(kind)) return false;
+	if (!kind || !eigenesKind(kind)) return false;
+	const rechte = meineRechte(kind, stichtag);
 
+	const beruehrtDaten =
+		'rufname' in aenderung ||
+		'geburtsdatum' in aenderung ||
+		'tshirt' in aenderung ||
+		aenderung.abholung !== undefined ||
+		aenderung.notfall !== undefined;
+	if (beruehrtDaten && !rechte.daten) return false;
+	if (aenderung.erlaubnisse !== undefined && !rechte.erlaubnisse) return false;
+
+	if ('geburtsdatum' in aenderung) {
+		const g = aenderung.geburtsdatum;
+		if (!g || !GEBURTSDATUM_MUSTER.test(g) || g > stichtag) return false;
+	}
 	if (aenderung.notfall) {
 		if (!gesundheitGueltig(kind.einwilligung, stichtag)) return false;
 		if (aenderung.notfall.kontakte.length > 2) return false;
@@ -906,26 +939,29 @@ export function kindBearbeiten(
 
 /**
  * Darf das angemeldete Konto diese Einwilligung ändern (einwilligen oder
- * widerrufen)? `fotosSelbst` ist immer Sache des Kindes selbst (die
- * Jugendlichen behalten ihr eigenes Veto, Spez. §4.4). Die drei
- * Eltern-Einwilligungen (`datenschutz`, `gesundheit`, `fotos`) bestätigen
- * laut global constraints „die Eltern“ — solange es ein Elternkonto gibt,
- * zählt nur dieses, nicht das Kind selbst (sonst wäre deren Zustimmung
- * vorgetäuscht); ohne Elternkonto (z. B. Elias) entscheidet das Kind selbst.
+ * widerrufen)? `fotosSelbst` ist immer Sache des Kindes selbst (eigenes
+ * Veto, Spez. §4.4), unabhängig von `meineRechte`. Die drei
+ * Eltern-Einwilligungen (`datenschutz`, `gesundheit`, `fotos`) richten sich
+ * nach `meineRechte(kind, stichtag).einwilligungen`: Eltern dürfen sie immer
+ * (auch bei „nur Zustimmungen“), außer das Kind ist mit eigenem Konto schon
+ * volljährig — dann nur noch das Kind selbst (`elternDuerfen`/`selbstDarf`).
  */
 function darfEinwilligungAendern(
 	kind: Kind,
-	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst'
+	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst',
+	stichtag: string
 ): boolean {
 	if (!eigenesKind(kind)) return false;
 	if (art === 'fotosSelbst') return kind.selbst === demo.kontoId;
-	return kind.eltern.length === 0 || kind.eltern.includes(demo.kontoId ?? '');
+	return meineRechte(kind, stichtag).einwilligungen;
 }
 
 /**
  * Einwilligung erteilen: setzt `am` auf den Stichtag und entfernt einen
  * alten Widerruf (die neue Einwilligung ersetzt den ganzen Eintrag). Wer
- * darf, entscheidet `darfEinwilligungAendern`.
+ * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
+ * zusätzlich `erlaubnisse.fotos = true` zurück, sonst würde ein früherer
+ * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
  */
 export function einwilligen(
 	kindId: string,
@@ -933,9 +969,10 @@ export function einwilligen(
 	stichtag: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !darfEinwilligungAendern(kind, art)) return false;
+	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
 	else kind.einwilligung[art] = { am: stichtag };
+	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
 	protokollieren('einwilligung-erteilt', { kindId });
 	return true;
 }
@@ -944,12 +981,14 @@ export function einwilligen(
  * Einwilligung widerrufen. Wer darf, entscheidet `darfEinwilligungAendern`
  * (dieselbe Regel wie bei `einwilligen`, damit niemand widerrufen kann, was
  * er nicht selbst erteilen dürfte). Gesundheitsdaten: `widerrufenAm` und
- * `wirksamAb` über `widerrufWirksamAb`, Rückgabe `{ wirksamAb, titel? }`;
- * schon widerrufen ändert nichts mehr (sonst würde eine neue, spätere Aktion
- * einen längst wirksamen Widerruf wieder zurückdrehen). Fotos (auch
- * `fotosSelbst`): `widerrufenAm`, bei `fotos` zusätzlich
- * `erlaubnisse.fotos = false`, Rückgabe `true`. Ohne bestehende Einwilligung
- * zu diesem Teilbereich, ein fremdes oder unbekanntes Kind: `false`.
+ * `wirksamAb` über `widerrufWirksamAb`, Rückgabe `{ wirksamAb, titel? }`.
+ * Schon widerrufen ändert in jedem Teilbereich nichts mehr (sonst würde bei
+ * Gesundheitsdaten eine neue, spätere Aktion einen längst wirksamen
+ * Widerruf wieder zurückdrehen, und bei Fotos gäbe es einen doppelten
+ * Protokoll-Eintrag ohne echte Änderung). Fotos (auch `fotosSelbst`):
+ * `widerrufenAm`, bei `fotos` zusätzlich `erlaubnisse.fotos = false`,
+ * Rückgabe `true`. Ohne bestehende Einwilligung zu diesem Teilbereich, ein
+ * fremdes oder unbekanntes Kind: `false`.
  */
 export function widerrufen(
 	kindId: string,
@@ -958,7 +997,7 @@ export function widerrufen(
 	termine: KalenderTermin[]
 ): { wirksamAb: string; titel?: string } | boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !darfEinwilligungAendern(kind, art)) return false;
+	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
 	if (art === 'gesundheit') {
 		const bestehend = kind.einwilligung.gesundheit;
 		if (!bestehend || bestehend.widerrufenAm) return false;
@@ -968,7 +1007,7 @@ export function widerrufen(
 		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
 	}
 	const bestehend = kind.einwilligung[art];
-	if (!bestehend) return false;
+	if (!bestehend || bestehend.widerrufenAm) return false;
 	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
 	if (art === 'fotos') kind.erlaubnisse.fotos = false;
 	protokollieren('einwilligung-widerrufen', { kindId });
@@ -1079,7 +1118,9 @@ export function elternteilEinladen(kindId: string, stichtag: string): string | n
 	if (!kind || !eigenesKind(kind)) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId);
+	// Nur eine noch offene (nicht eingelöste) Einladung wird ersetzt; eine
+	// schon eingelöste bleibt als Beleg stehen.
+	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('elternteil-eingeladen', { kindId });
 	return code;
@@ -1092,10 +1133,14 @@ export type CodeEinloesenErgebnis =
 
 /**
  * Einen Code einlösen (Spez. §4.1): Groß-/Kleinschreibung zählt nicht,
- * Leerzeichen werden getrimmt. Ein Einladungscode braucht ein aktives Kind
- * und darf nicht schon eingelöst sein, dann kommt `kontoId` zu
- * `kind.eltern` dazu. Ein Gruppen-Code braucht `daten` (Pflicht) und erzeugt
- * eine wartende Anmeldung. Ungültig oder abgelaufen ergibt einen Fehler.
+ * Leerzeichen werden getrimmt. Nur ein angemeldetes Elternkonto (nicht die
+ * Leitung, auch nicht mit einem alten `kontoId`, und nicht Jugendliche oder
+ * Mitglieder) darf überhaupt einen Code einlösen — sonst könnte sich jede
+ * Rolle selbst zu Eltern eines fremden Kindes machen. Ein Einladungscode
+ * braucht ein aktives Kind und darf nicht schon eingelöst sein, dann kommt
+ * `kontoId` zu `kind.eltern` dazu. Ein Gruppen-Code braucht `daten`
+ * (Pflicht) und erzeugt eine wartende Anmeldung. Ungültig oder abgelaufen
+ * ergibt einen Fehler.
  */
 export function codeEinloesen(
 	code: string,
@@ -1103,7 +1148,9 @@ export function codeEinloesen(
 	daten?: { vorname: string; nachname: string; geburtsdatum?: string }
 ): CodeEinloesenErgebnis {
 	const kontoId = demo.kontoId;
-	if (!kontoId) return { fehler: 'ungueltig' };
+	const konto = kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
+	if (demo.rolle === 'leitung' || !kontoId || konto?.art !== 'eltern')
+		return { fehler: 'ungueltig' };
 	const norm = code.trim().toUpperCase();
 
 	const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
