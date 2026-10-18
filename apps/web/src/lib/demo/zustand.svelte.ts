@@ -18,6 +18,7 @@ import type {
 	Person,
 	ProtokollAktion,
 	ProtokollEintrag,
+	VergebenesAbzeichen,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
 import { startInfos, type GruppenInfo } from './infos';
@@ -46,8 +47,8 @@ function startzustand() {
 		alben: structuredClone(startalben) as Album[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
-		/** Kind → erhaltene Abzeichen */
-		abzeichen: structuredClone(startAbzeichen) as Record<string, string[]>,
+		/** Kind → erhaltene Abzeichen mit Datum */
+		abzeichen: structuredClone(startAbzeichen) as Record<string, VergebenesAbzeichen[]>,
 		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
 		ichId: 'p-katrin' as string,
 		personen: structuredClone(startPersonen) as Person[],
@@ -118,14 +119,14 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
  * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
  */
-export function abzeichenVergeben(abzeichenId: string, kinder: string[]): number {
+export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
-		if (!liste.includes(abzeichenId)) {
-			liste.push(abzeichenId);
+		if (!liste.some((a) => a.id === abzeichenId)) {
+			liste.push({ id: abzeichenId, datum });
 			neu++;
 			protokollieren('abzeichen-vergeben', { kindId: kind, abzeichenId });
 		}
@@ -329,8 +330,8 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	const liste = demo.abzeichen[kindId];
-	if (!liste?.includes(abzeichenId)) return;
-	demo.abzeichen[kindId] = liste.filter((a) => a !== abzeichenId);
+	if (!liste?.some((a) => a.id === abzeichenId)) return;
+	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
 	protokollieren('abzeichen-entfernt', { kindId, abzeichenId });
 }
 

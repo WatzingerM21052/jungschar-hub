@@ -90,9 +90,9 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('vergibt Abzeichen nur einmal pro Kind', () => {
-		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'])).toBe(1);
-		expect(demo.abzeichen['k-clara']).toEqual(['rallye']);
-		expect(demo.abzeichen['k-lena'].filter((a) => a === 'rallye')).toHaveLength(1);
+		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
+		expect(demo.abzeichen['k-clara']).toEqual([{ id: 'rallye', datum: '2026-10-18' }]);
+		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
 	});
 
 	it('protokolliert jeden Blick auf eine Notfallkarte mit Person und Kind', () => {
@@ -125,7 +125,7 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
-		abzeichenVergeben('rallye', ['k-lena', 'k-clara']);
+		abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18');
 		abzeichenEntfernen('k-lena', 'rallye');
 		expect(demo.protokoll.map((e) => [e.aktion, e.kindId, e.abzeichenId])).toEqual([
 			['abzeichen-vergeben', 'k-clara', 'rallye'],
@@ -247,10 +247,10 @@ describe('Demo-Zustand: Umkehr', () => {
 	});
 
 	it('Abzeichen entfernen nimmt nur dieses Abzeichen weg', () => {
-		abzeichenVergeben('ab-test', ['k-lena']);
+		abzeichenVergeben('ab-test', ['k-lena'], '2026-10-18');
 		const vorher = [...(demo.abzeichen['k-lena'] ?? [])];
 		abzeichenEntfernen('k-lena', 'ab-test');
-		expect(demo.abzeichen['k-lena']).toEqual(vorher.filter((a) => a !== 'ab-test'));
+		expect(demo.abzeichen['k-lena']).toEqual(vorher.filter((a) => a.id !== 'ab-test'));
 	});
 
 	it('Absage zurücknehmen macht den Termin wieder normal', () => {
@@ -344,7 +344,7 @@ describe('Demo-Zustand: neue Einträge', () => {
 	});
 
 	it('Abzeichen für ein Kind ohne Abzeichen wird gespeichert', () => {
-		expect(abzeichenVergeben('lager-1', ['k-felix'])).toBe(1);
-		expect(demo.abzeichen['k-felix']).toEqual(['lager-1']);
+		expect(abzeichenVergeben('lager-1', ['k-felix'], '2026-10-18')).toBe(1);
+		expect(demo.abzeichen['k-felix']).toEqual([{ id: 'lager-1', datum: '2026-10-18' }]);
 	});
 });

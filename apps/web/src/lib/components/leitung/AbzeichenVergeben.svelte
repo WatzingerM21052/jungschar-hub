@@ -3,8 +3,10 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
@@ -14,10 +16,12 @@
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
+	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	let abzeichenId = $state(abzeichenKatalog[3].id);
 	const abzeichen = $derived(abzeichenKatalog.find((a) => a.id === abzeichenId)!);
-	const hatSchon = (kindId: string) => demo.abzeichen[kindId]?.includes(abzeichenId) ?? false;
+	const hatSchon = (kindId: string) =>
+		demo.abzeichen[kindId]?.some((a) => a.id === abzeichenId) ?? false;
 
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
@@ -39,7 +43,7 @@
 
 	let fragen = $state(false);
 	function vergeben() {
-		const neu = abzeichenVergeben(abzeichenId, auswahl);
+		const neu = abzeichenVergeben(abzeichenId, auswahl, heute);
 		const titel = abzeichen.titel.replace('­', '');
 		melden(`„${titel}“ an ${neu} ${neu === 1 ? 'Kind' : 'Kinder'} vergeben.`);
 		auswahl = [];

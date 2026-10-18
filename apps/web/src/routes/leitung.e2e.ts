@@ -154,7 +154,7 @@ test('Kind-Detail: voller Name, Notfallkarte protokolliert, Abzeichen entfernen 
 	const karte = page.getByRole('button', { name: /Notfallkarte/ });
 	await karte.click();
 	await expect(karte).toHaveAttribute('aria-expanded', 'true');
-	await expect(page.getByText('Papa (Martin)')).toBeVisible();
+	await expect(page.getByText('Martin Kraml (Papa)').first()).toBeVisible();
 
 	await page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).click();
 	await page.goto('/leitung/gruppe/k-lena');

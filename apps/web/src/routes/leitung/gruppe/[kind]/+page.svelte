@@ -25,7 +25,7 @@
 	const gruppe = $derived(sichtbar ? gruppePerId(sichtbar.gruppen[0])! : undefined!);
 
 	const abzeichen = $derived(
-		abzeichenKatalog.filter((a) => demo.abzeichen[kind.id]?.includes(a.id))
+		abzeichenKatalog.filter((a) => demo.abzeichen[kind.id]?.some((x) => x.id === a.id))
 	);
 	const stunden = $derived(
 		demo.termine.filter(

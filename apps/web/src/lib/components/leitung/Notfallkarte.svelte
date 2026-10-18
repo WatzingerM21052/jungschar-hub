@@ -29,14 +29,15 @@
 	</button>
 	{#if offen}
 		<dl class="inhalt" id="karte-{kind.id}">
-			<div>
-				<dt>Notfallkontakt</dt>
-				<dd>{kind.notfall.kontakt}</dd>
-			</div>
-			<div>
-				<dt>Telefon</dt>
-				<dd>{kind.notfall.telefon} <span class="leise">(Testnummer)</span></dd>
-			</div>
+			{#each kind.notfall.kontakte as kontakt, i (i)}
+				<div>
+					<dt>Kontakt {i + 1}</dt>
+					<dd>
+						{kontakt.name} ({kontakt.beziehung}) · {kontakt.telefon}
+						<span class="leise">(Testnummer)</span>
+					</dd>
+				</div>
+			{/each}
 			<div>
 				<dt>Allergien</dt>
 				<dd>
@@ -45,6 +46,18 @@
 						: 'keine angegeben'}
 				</dd>
 			</div>
+			{#if kind.notfall.medikamente}
+				<div>
+					<dt>Medikamente</dt>
+					<dd>{kind.notfall.medikamente}</dd>
+				</div>
+			{/if}
+			{#if kind.notfall.ernaehrung}
+				<div>
+					<dt>Ernährung</dt>
+					<dd>{kind.notfall.ernaehrung}</dd>
+				</div>
+			{/if}
 			{#if kind.notfall.hinweis}
 				<div>
 					<dt>Hinweis</dt>

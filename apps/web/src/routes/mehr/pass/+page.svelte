@@ -11,7 +11,7 @@
 	function pass(kindId: string): Abzeichen[] {
 		return [
 			...abzeichenKatalog
-				.filter((a) => demo.abzeichen[kindId]?.includes(a.id))
+				.filter((a) => demo.abzeichen[kindId]?.some((x) => x.id === a.id))
 				.map((a) => ({ id: a.id, titel: a.titel, farbe: a.farbe, erhalten: true })),
 			{ id: 'frei', titel: 'noch frei', farbe: 'petrol', erhalten: false }
 		];

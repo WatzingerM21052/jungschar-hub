@@ -4,8 +4,9 @@
  * Gruppen, Personen und Kinder für die App entstehen daraus in ./verwaltung.ts.
  */
 import type { AllergenId } from '../allergene';
+import type { VergebenesAbzeichen } from '../verwaltung/modell';
 
-type RohKind = {
+export type RohKind = {
 	id: string;
 	vorname: string;
 	nachname: string;
@@ -148,12 +149,19 @@ export const abzeichenKatalog: AbzeichenArt[] = [
 	{ id: 'tierpark', titel: 'Tierpark', farbe: 'rot', wofuer: 'Beim Herbstausflug dabei' }
 ];
 
-/** Bereits vergebene Abzeichen (Kind → Abzeichen). */
-export const startAbzeichen: Record<string, string[]> = {
-	'k-lena': ['lager-1', 'sternsingen', 'rallye'],
-	'k-anna': ['rallye'],
-	'k-ben': ['lager-1', 'rallye'],
-	'k-david': ['sternsingen']
+/** Bereits vergebene Abzeichen (Kind → Abzeichen mit Datum). */
+export const startAbzeichen: Record<string, VergebenesAbzeichen[]> = {
+	'k-lena': [
+		{ id: 'lager-1', datum: '2026-07-18' },
+		{ id: 'sternsingen', datum: '2026-01-05' },
+		{ id: 'rallye', datum: '2026-09-26' }
+	],
+	'k-anna': [{ id: 'rallye', datum: '2026-09-26' }],
+	'k-ben': [
+		{ id: 'lager-1', datum: '2026-07-18' },
+		{ id: 'rallye', datum: '2026-09-26' }
+	],
+	'k-david': [{ id: 'sternsingen', datum: '2026-01-05' }]
 };
 
 /** Anwesenheit bisheriger Gruppenstunden (Termin → anwesende Kinder). */

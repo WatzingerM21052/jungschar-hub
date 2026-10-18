@@ -26,21 +26,52 @@ export type Verwaltungsgruppe = {
 	leitung: string[];
 };
 
+export type ErlaubnisId =
+	'alleinHeim' | 'privatauto' | 'kleingruppe' | 'rad' | 'schwimmen' | 'ersteHilfe' | 'fotos';
+
+/** true = ja, false = nein, undefined = noch nicht beantwortet */
+export type Erlaubnisse = Partial<Record<ErlaubnisId, boolean>>;
+
+export type Kontaktperson = { name: string; beziehung: string; telefon: string };
+
+export type Aenderung =
+	| { bereich: 'allergie'; allergen: AllergenId; hinzufuegen: boolean }
+	| { bereich: 'erlaubnis'; erlaubnis: ErlaubnisId; wert: boolean };
+
+/** Vorschlag der GL: gilt sofort, wartet auf die Eltern (Spez. §3.2). */
+export type Vorschlag = {
+	id: string;
+	aenderung: Aenderung;
+	vonId: string;
+	vonName: string;
+	datum: string; // JJJJ-MM-TT
+};
+
 export type Kind = {
 	id: string;
 	vorname: string;
 	nachname: string;
-	/** Gruppen-IDs; ein Kind kann in mehreren Gruppen sein. */
+	rufname?: string;
+	geburtsdatum: string; // JJJJ-MM-TT
+	tshirt?: string;
 	gruppen: string[];
 	/** „gesperrt“: von der GL als „nicht mehr dabei“ gemeldet (Spez. §5). */
 	status: 'aktiv' | 'gesperrt';
+	erlaubnisse: Erlaubnisse;
+	abholung: Kontaktperson[];
 	notfall: {
-		kontakt: string;
-		telefon: string;
+		kontakte: Kontaktperson[]; // höchstens 2
 		allergene: AllergenId[];
+		medikamente?: string;
+		ernaehrung?: string;
 		hinweis?: string;
 	};
+	/** Hinweis für die Leitung, höchstens 200 Zeichen (Spez. §3.1). */
+	hinweisLeitung?: string;
+	vorschlaege: Vorschlag[];
 };
+
+export type VergebenesAbzeichen = { id: string; datum: string };
 
 /** Einteilung auf Zeit, z. B. fürs Lager (Spez. §1). Tage inklusive. */
 export type Einteilung = {
@@ -53,7 +84,13 @@ export type Einteilung = {
 };
 
 export type ProtokollAktion =
-	'notfallkarte-geoeffnet' | 'abzeichen-vergeben' | 'abzeichen-entfernt' | 'kueche-namen-angesehen';
+	| 'notfallkarte-geoeffnet'
+	| 'abzeichen-vergeben'
+	| 'abzeichen-entfernt'
+	| 'kueche-namen-angesehen'
+	| 'abholung-angesehen'
+	| 'hinweis-geaendert'
+	| 'vorschlag-gemacht';
 
 /**
  * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).
