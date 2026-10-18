@@ -1,0 +1,270 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
+	import { darfGruppeVerwalten, gruppePerId, ich } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		ausGruppeNehmen,
+		demo,
+		einladungErneuern,
+		nichtMehrDabei,
+		wechselVorschlagen,
+		wechselZurueckziehen
+	} from '#lib/demo/zustand.svelte.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
+	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
+	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
+
+	/*
+	 * ⋯-Menü am Kopf des Stammblatts (Paket 3): Wechsel vorschlagen, Einladungs-
+	 * Link, aus der Gruppe nehmen, „nicht mehr dabei“. Verwaltet wird die erste
+	 * Gruppe des Kindes, die man verwalten darf. Ein Kind ohne Gruppe
+	 * („Nicht zugeordnet“) sehen nur Verantwortliche und Admin: Für sie gibt es
+	 * nur den Link und „nicht mehr dabei“, denn Wechsel und Herausnehmen
+	 * brauchen eine Gruppe.
+	 */
+	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
+
+	const uid = $props.id();
+	const gruppeId = $derived(kind.gruppen.find((g) => darfGruppeVerwalten(g)));
+	const gruppe = $derived(gruppeId ? gruppePerId(gruppeId) : undefined);
+	const darf = $derived(
+		gruppe !== undefined || (kind.gruppen.length === 0 && ich().stufe !== 'gl')
+	);
+	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
+	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
+	const einladung = $derived(demo.einladungen.find((e) => e.kindId === kind.id));
+	const einladungGueltig = $derived(
+		einladung ? !einladung.eingeloest && istGueltig(einladung.erstellt, stichtag) : false
+	);
+
+	let wechselOffen = $state(false);
+	let linkOffen = $state(false);
+	let ausGruppeOffen = $state(false);
+	let nichtMehrOffen = $state(false);
+
+	// Wechsel: vorgeschlagen wird die Gruppe, in deren Altersbereich das Kind passt.
+	let ziel = $state('');
+	let zielVersucht = $state(false);
+	const zielFehler = $derived(zielVersucht && !ziel ? 'Bitte wähle eine Gruppe.' : undefined);
+
+	function wechselOeffnen() {
+		const alter = kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined;
+		const passend =
+			alter === undefined
+				? undefined
+				: ziele.find((g) => g.alterVon <= alter && alter <= g.alterBis);
+		ziel = passend?.id ?? (ziele.length === 1 ? ziele[0].id : '');
+		zielVersucht = false;
+		wechselOffen = true;
+	}
+
+	function wechselPruefen(): boolean {
+		zielVersucht = true;
+		if (ziel) return true;
+		document.querySelector<HTMLInputElement>(`#ziele-${uid} input`)?.focus();
+		return false;
+	}
+
+	function vorschlagen() {
+		if (!gruppe) return;
+		const name = gruppePerId(ziel)?.name ?? ziel;
+		if (wechselVorschlagen(kind.id, gruppe.id, ziel, stichtag))
+			melden(`Wechsel vorgeschlagen. Die Leitung der Gruppe ${name} nimmt an.`);
+		else melden('Der Wechsel ist so nicht möglich.');
+	}
+
+	function zurueckziehen() {
+		if (offenerWechsel && wechselZurueckziehen(offenerWechsel.id)) melden('Wechsel zurückgezogen.');
+	}
+
+	function linkErzeugen() {
+		const ersetzt = einladungGueltig;
+		if (einladungErneuern(kind.id, stichtag) === null) return;
+		melden(ersetzt ? 'Neuer Link erzeugt. Der alte gilt nicht mehr.' : 'Link erzeugt.');
+		// Der Dialog bleibt offen und zeigt gleich den neuen Link.
+		linkOffen = true;
+	}
+
+	const nachher = (): Promise<void> => goto(resolve('/leitung/gruppe#kinder' as '/leitung/gruppe'));
+
+	async function herausnehmen() {
+		// Vorher merken: Danach ist das Kind nicht mehr in der Gruppe, `gruppe` wird leer.
+		const g = gruppe;
+		if (!g || !ausGruppeNehmen(kind.id, g.id)) return;
+		melden(`${kind.vorname} ist nicht mehr in der Gruppe ${g.name}.`);
+		await nachher();
+	}
+
+	async function nichtMehr() {
+		const vorname = kind.vorname;
+		if (!nichtMehrDabei(kind.id, stichtag)) {
+			melden(`${vorname} ist schon als nicht mehr dabei gemeldet.`);
+			return;
+		}
+		melden(`${vorname} ist als nicht mehr dabei gemeldet.`);
+		await nachher();
+	}
+
+	const eintraege = $derived([
+		...(gruppe && !offenerWechsel && ziele.length
+			? [{ text: 'In andere Gruppe wechseln…', aktion: wechselOeffnen }]
+			: []),
+		...(gruppe && offenerWechsel && offenerWechsel.vonGruppe === gruppe.id
+			? [{ text: 'Wechsel zurückziehen', aktion: zurueckziehen }]
+			: []),
+		{ text: 'Einladungs-Link für die Eltern', aktion: () => (linkOffen = true) },
+		...(gruppe ? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }] : []),
+		{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true }
+	]);
+</script>
+
+{#if darf}
+	<MehrMenue bezeichnung={kind.vorname} {eintraege} />
+
+	<Bestaetigung
+		bind:offen={wechselOffen}
+		titel="{kind.vorname} in andere Gruppe wechseln"
+		bestaetigenText="Wechsel vorschlagen"
+		pruefen={wechselPruefen}
+		onbestaetigen={vorschlagen}
+	>
+		<p class="absatz">
+			Die Leitung der neuen Gruppe nimmt den Wechsel an. Bis dahin sieht sie nur Vorname und Alter.
+		</p>
+		<fieldset
+			id="ziele-{uid}"
+			class="ziele"
+			aria-describedby={zielFehler ? `ziele-${uid}-fehler` : undefined}
+		>
+			<legend>Neue Gruppe</legend>
+			{#each ziele as g (g.id)}
+				<label class="ziel" class:gewaehlt={ziel === g.id}>
+					<input type="radio" name="ziel-{uid}" value={g.id} bind:group={ziel} />
+					<span class="ziel-name">{g.symbol ? `${g.symbol} ` : ''}{g.name}</span>
+					<span class="ziel-alter">{alterText(g)}</span>
+				</label>
+			{/each}
+			{#if zielFehler}<span class="fehler" id="ziele-{uid}-fehler">{zielFehler}</span>{/if}
+		</fieldset>
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={linkOffen}
+		titel="Einladungs-Link für die Eltern"
+		bestaetigenText={einladungGueltig ? 'Neuen Link erzeugen' : 'Link erzeugen'}
+		abbrechenText="Schließen"
+		onbestaetigen={linkErzeugen}
+	>
+		{#if einladung && einladungGueltig}
+			<p class="absatz">
+				Damit tragen die Eltern Notfallkarte, Erlaubnisse und Abholung von {kind.vorname} selbst ein.
+				Ein neuer Link ersetzt den alten sofort.
+			</p>
+			<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
+		{:else if einladung?.eingeloest}
+			<p class="absatz">
+				Die Eltern haben den Link schon benutzt. Brauchen sie einen neuen, erzeug ihn hier.
+			</p>
+		{:else}
+			<p class="absatz">
+				{einladung ? 'Der letzte Link ist abgelaufen.' : 'Es gibt noch keinen Link.'} Mit dem Link tragen
+				die Eltern Notfallkarte, Erlaubnisse und Abholung von {kind.vorname} selbst ein. Er gilt 14 Tage.
+			</p>
+		{/if}
+	</Bestaetigung>
+
+	{#if gruppe}
+		<Bestaetigung
+			bind:offen={ausGruppeOffen}
+			titel="{kind.vorname} aus der Gruppe {gruppe.name} nehmen?"
+			bestaetigenText="Aus der Gruppe nehmen"
+			onbestaetigen={herausnehmen}
+		>
+			{#if kind.gruppen.length === 1}
+				{kind.vorname} ist dann in keiner Gruppe mehr und steht bei den Verantwortlichen unter „Nicht
+				zugeordnet“.
+			{:else}
+				{kind.vorname} bleibt in der Gruppe {kind.gruppen
+					.filter((g) => g !== gruppe.id)
+					.map((g) => gruppePerId(g)?.name ?? g)
+					.join(', ')}.
+			{/if}
+		</Bestaetigung>
+	{/if}
+
+	<Bestaetigung
+		bind:offen={nichtMehrOffen}
+		titel="{kind.vorname} nicht mehr dabei?"
+		bestaetigenText="Nicht mehr dabei melden"
+		gefaehrlich
+		onbestaetigen={nichtMehr}
+	>
+		{kind.vorname} ist danach für die Leitung gesperrt. Die Verantwortlichen bekommen eine Löschanfrage.
+		Gelöscht wird erst nach ihrer Bestätigung.
+	</Bestaetigung>
+{/if}
+
+<style>
+	.absatz {
+		margin: 0 0 12px;
+	}
+	.ziele {
+		margin: 0;
+		padding: 0;
+		border: none;
+		display: grid;
+		gap: 8px;
+		min-width: 0;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 8px;
+		font-weight: 700;
+		font-size: 14px;
+		color: var(--text);
+	}
+	.ziel {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 48px;
+		padding: 0 16px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.ziel.gewaehlt {
+		border-color: var(--akzent);
+		box-shadow: inset 0 0 0 1px var(--akzent);
+	}
+	.ziel input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.ziel:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.ziel-name {
+		font-weight: 700;
+	}
+	.ziel-alter {
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.fehler {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--farbe-warnung);
+	}
+</style>

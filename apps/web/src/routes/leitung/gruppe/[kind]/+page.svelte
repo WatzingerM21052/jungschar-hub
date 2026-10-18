@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import KindVerwalten from '#lib/components/gruppe/KindVerwalten.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
@@ -77,6 +78,11 @@
 		sichtbar ? erlaubnisStand(kind.erlaubnisse) : { ja: 0, nein: 0, offen: 0 }
 	);
 	const vorschlaege = $derived(sichtbar ? kind.vorschlaege.length : 0);
+	// Offener Wechsel aus einer Gruppe des Kindes: als Marke im Kopf.
+	const wechselZiel = $derived.by(() => {
+		const w = sichtbar ? demo.wechsel.find((x) => x.kindId === kind.id) : undefined;
+		return w ? (gruppePerId(w.nachGruppe)?.name ?? w.nachGruppe) : undefined;
+	});
 	const abzeichenAnzahl = $derived(sichtbar ? (demo.abzeichen[kind.id]?.length ?? 0) : 0);
 
 	// Kurzname für die Zusammenfassung: „Milch (inkl. Laktose)“ → „Milch“.
@@ -137,15 +143,20 @@
 		{/if}
 
 		<div class="blatt">
-			<SeitenKopf
-				ueber={gruppenLabel}
-				titel="{kind.vorname} {kind.nachname}"
-				untertitel="{alterUndGeburtstag}{gruppenNamen ? ` · ${gruppenNamen}` : ''}"
-			/>
+			<div class="kopf">
+				<SeitenKopf
+					ueber={gruppenLabel}
+					titel="{kind.vorname} {kind.nachname}"
+					untertitel="{alterUndGeburtstag}{gruppenNamen ? ` · ${gruppenNamen}` : ''}"
+				/>
+				<div class="menue">
+					{#key kind.id}<KindVerwalten {kind} stichtag={heute} />{/key}
+				</div>
+			</div>
 
 			{#key kind.id}
 				<div class="stammblatt">
-					{#if kind.notfall.allergene.length || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege}
+					{#if kind.notfall.allergene.length || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
 						<ul class="marken" aria-label="Auf einen Blick">
 							{#if kind.notfall.allergene.length}
 								<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
@@ -155,6 +166,9 @@
 							{/if}
 							{#if kind.erlaubnisse.alleinHeim === true}
 								<li class="marke">Allein heim: ja</li>
+							{/if}
+							{#if wechselZiel}
+								<li class="marke">Wechsel zu {wechselZiel} vorgeschlagen</li>
 							{/if}
 							{#if vorschlaege}
 								<li class="marke vorschlag">
@@ -382,9 +396,22 @@
 	.blatt {
 		min-width: 0;
 	}
+	/* ⋯-Menü rechts neben dem Kopf, auch am Handy (das Menü klappt nach links auf). */
+	.kopf {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 8px;
+		align-items: start;
+		max-width: 720px;
+	}
+	.menue {
+		padding-top: 2px;
+	}
 	.stammblatt {
 		max-width: 720px;
 		display: grid;
+		/* Spalte darf schrumpfen: lange Zusammenfassungen sonst breiter als 390 px. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 	}
 	.sprungmarken ul {
@@ -449,6 +476,7 @@
 	}
 	.abschnitte {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
 	}
 	.zeilen {

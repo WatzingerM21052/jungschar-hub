@@ -78,6 +78,9 @@
 		top: calc(100% + 4px);
 		z-index: 20;
 		min-width: 220px;
+		/* Einträge möglichst einzeilig, aber nie breiter als der Bildschirm. */
+		width: max-content;
+		max-width: min(320px, calc(100vw - 32px));
 		margin: 0;
 		padding: 6px;
 		list-style: none;
