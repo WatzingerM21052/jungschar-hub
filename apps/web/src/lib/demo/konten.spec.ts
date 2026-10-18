@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ansichten, ansichtVon, konten } from './konten';
 
 describe('Ansichten der Testversion', () => {
-	it('bietet Eltern, Jugendliche und vier Leitungsstufen', () => {
+	it('bietet Eltern, Jugendliche, Mitglied ab 18 und vier Leitungsstufen', () => {
 		expect(ansichten).toEqual([
 			'eltern',
 			'jugend',
+			'mitglied',
 			'leitung',
 			'leitungWichtel',
 			'verantwortlich',
@@ -48,6 +49,28 @@ describe('Ansichten der Testversion', () => {
 		expect(ansichtVon('eltern', 'p-johanna')).toBe('eltern');
 		expect(ansichtVon('leitung', 'p-katrin')).toBe('leitung');
 		expect(ansichtVon('leitung', 'p-johanna')).toBe('admin');
+	});
+
+	it('Familien- und Jugendansichten haben ein Konto', () => {
+		expect(konten.eltern.konto).toBe('k-familie-berger');
+		expect(konten.jugend.konto).toBe('k-sophie');
+		expect(konten.mitglied).toMatchObject({
+			rolle: 'jugend',
+			konto: 'k-elias',
+			titel: 'Mitglied ab 18',
+			name: 'Elias',
+			zusatz: '19 Jahre',
+			start: '/'
+		});
+	});
+
+	it('unterscheidet Sophie und Elias über das Konto', () => {
+		expect(ansichtVon('jugend', 'p-katrin', 'k-sophie')).toBe('jugend');
+		expect(ansichtVon('jugend', 'p-katrin', 'k-elias')).toBe('mitglied');
+		expect(ansichtVon('eltern', 'p-katrin', 'k-familie-berger')).toBe('eltern');
+		// Unbekanntes oder fehlendes Konto: die Ansicht der Rolle.
+		expect(ansichtVon('jugend', 'p-katrin', null)).toBe('jugend');
+		expect(ansichtVon('leitung', 'p-johanna', 'k-elias')).toBe('admin');
 	});
 
 	it('eine GL ohne eigene Ansicht fällt auf die Leitungsansicht zurück', () => {

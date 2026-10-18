@@ -1,6 +1,6 @@
 <script lang="ts">
 	import KindMarke from './KindMarke.svelte';
-	import { familie, gruppenText } from '#lib/demo/familie.ts';
+	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*

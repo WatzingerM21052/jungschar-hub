@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
 import {
 	startKinder,
+	startKonten,
 	startPersonen,
 	startVerwaltungsgruppen,
 	startWartend,
@@ -57,6 +58,7 @@ describe('Startdaten der Verwaltung', () => {
 				nachname: 'Hofer',
 				geburtsdatum: '2017-06-02',
 				elternName: 'Karin Hofer',
+				elternKontoId: 'k-familie-hofer',
 				datum: '2026-10-10'
 			}
 		]);
@@ -84,8 +86,11 @@ describe('Startdaten der Verwaltung', () => {
 		expect(vorschlaege[0].ziel?.id).toBe('adler');
 	});
 
-	it('übernimmt alle 14 Kinder mit ihrer Gruppe, alle aktiv', () => {
-		expect(startKinder).toHaveLength(14);
+	it('übernimmt alle 14 Kinder mit ihrer Gruppe, dazu Sophie und Elias, alle aktiv', () => {
+		expect(startKinder).toHaveLength(16);
+		expect(
+			startKinder.filter((k) => k.gruppen.includes('fuechse') || k.gruppen.includes('wichtel'))
+		).toHaveLength(14);
 		expect(startKinder.find((k) => k.id === 'k-anna-k')).toMatchObject({
 			vorname: 'Anna',
 			nachname: 'Kraml',
@@ -94,6 +99,73 @@ describe('Startdaten der Verwaltung', () => {
 		});
 		expect(startKinder.find((k) => k.id === 'k-ida')?.gruppen).toEqual(['wichtel']);
 		expect(startKinder.every((k) => k.status === 'aktiv')).toBe(true);
+	});
+
+	it('Konten der Familien, Jugendlichen und Mitglieder', () => {
+		expect(startKonten).toEqual([
+			{ id: 'k-familie-berger', name: 'Familie Berger', art: 'eltern' },
+			{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
+			{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
+			{ id: 'k-elias', name: 'Elias', art: 'mitglied' }
+		]);
+	});
+
+	it('Lena und Jonas gehören zur Familie Berger, Jonas ist auch Mini', () => {
+		const kind = (id: string) => startKinder.find((k) => k.id === id)!;
+		expect(kind('k-lena')).toMatchObject({ eltern: ['k-familie-berger'], gruppen: ['fuechse'] });
+		expect(kind('k-lena').einwilligung).toEqual({
+			datenschutz: '2026-09-10',
+			gesundheit: { am: '2026-09-10' },
+			fotos: { am: '2026-09-10' }
+		});
+		expect(kind('k-jonas')).toMatchObject({
+			eltern: ['k-familie-berger'],
+			gruppen: ['fuechse', 'minis']
+		});
+		// Nur die Datenschutzinfo: Notfallkarte „nicht ausgefüllt“.
+		expect(kind('k-jonas').einwilligung).toEqual({ datenschutz: '2026-09-10' });
+	});
+
+	it('Sophie (15) und Elias (19) haben ein eigenes Konto und sind Minis', () => {
+		const sophie = startKinder.find((k) => k.id === 'k-sophie')!;
+		expect(sophie).toMatchObject({
+			vorname: 'Sophie',
+			nachname: 'Mayr',
+			gruppen: ['minis'],
+			geburtsdatum: '2011-04-02',
+			eltern: ['k-familie-mayr'],
+			selbst: 'k-sophie',
+			sichtbarFuerEltern: 'alles'
+		});
+		expect(sophie.einwilligung).toMatchObject({
+			datenschutz: expect.any(String),
+			gesundheit: { am: expect.any(String) },
+			fotos: { am: expect.any(String) },
+			fotosSelbst: { am: expect.any(String) }
+		});
+		expect(startKinder.find((k) => k.id === 'k-elias')).toMatchObject({
+			vorname: 'Elias',
+			nachname: 'Pichler',
+			gruppen: ['minis'],
+			geburtsdatum: '2007-02-11',
+			eltern: [],
+			selbst: 'k-elias'
+		});
+	});
+
+	it('andere Kinder haben kein Elternkonto, ihre Notfalldaten bleiben gültig', () => {
+		const andere = startKinder.filter(
+			(k) => !['k-lena', 'k-jonas', 'k-sophie', 'k-elias'].includes(k.id)
+		);
+		expect(andere).toHaveLength(12);
+		for (const k of andere) {
+			expect(k.eltern).toEqual([]);
+			expect(k.einwilligung).toEqual({
+				datenschutz: '2026-09-01',
+				gesundheit: { am: '2026-09-01' },
+				fotos: { am: '2026-09-01' }
+			});
+		}
 	});
 
 	it('jede Leitungsperson gibt es auch als Person', () => {

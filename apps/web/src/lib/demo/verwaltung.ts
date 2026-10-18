@@ -4,8 +4,10 @@
  */
 import type {
 	Einladung,
+	Einwilligung,
 	GruppenCode,
 	Kind,
+	Konto,
 	Loeschanfrage,
 	Person,
 	Verwaltungsgruppe,
@@ -68,9 +70,109 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 			ernaehrung: i % 6 === 3 ? 'vegetarisch' : 'isst alles',
 			hinweis: roh.notfall.hinweis
 		},
-		vorschlaege: []
+		vorschlaege: [],
+		// Ihre Eltern haben in der Testversion kein Konto.
+		eltern: [],
+		// Vorhandene Notfalldaten bleiben gültig: Einwilligung schon erteilt.
+		einwilligung: alleEinwilligungen('2026-09-01')
 	};
 }
+
+/** Datenschutzinfo, Gesundheitsdaten und Fotos am selben Tag bestätigt. */
+function alleEinwilligungen(am: string): Einwilligung {
+	return { datenschutz: am, gesundheit: { am }, fotos: { am } };
+}
+
+/** Konten ohne Leitungsrolle (Spez. §4). Familie Berger ist das Elternkonto der Testversion. */
+export const startKonten: Konto[] = [
+	{ id: 'k-familie-berger', name: 'Familie Berger', art: 'eltern' },
+	{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
+	{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
+	{ id: 'k-elias', name: 'Elias', art: 'mitglied' }
+];
+
+/** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */
+function bergerSonderbehandlung(kind: Kind): Kind {
+	if (kind.id === 'k-lena')
+		return {
+			...kind,
+			eltern: ['k-familie-berger'],
+			einwilligung: alleEinwilligungen('2026-09-10')
+		};
+	return {
+		...kind,
+		gruppen: ['fuechse', 'minis'],
+		eltern: ['k-familie-berger'],
+		einwilligung: { datenschutz: '2026-09-10' }
+	};
+}
+
+/** Sophie Mayr (15): Mini mit eigenem Konto, die Eltern bleiben verbunden (Spez. §4.3). */
+const sophie: Kind = {
+	id: 'k-sophie',
+	vorname: 'Sophie',
+	nachname: 'Mayr',
+	geburtsdatum: '2011-04-02',
+	tshirt: 'S',
+	gruppen: ['minis'],
+	status: 'aktiv',
+	erlaubnisse: {
+		alleinHeim: true,
+		privatauto: true,
+		kleingruppe: true,
+		rad: true,
+		schwimmen: true,
+		ersteHilfe: true,
+		fotos: true
+	},
+	abholung: [],
+	notfall: {
+		kontakte: [
+			{ name: 'Claudia Mayr', beziehung: 'Mama', telefon: nr(60) },
+			{ name: 'Thomas Mayr', beziehung: 'Papa', telefon: nr(61) }
+		],
+		allergene: [],
+		ernaehrung: 'isst alles'
+	},
+	vorschlaege: [],
+	eltern: ['k-familie-mayr'],
+	selbst: 'k-sophie',
+	sichtbarFuerEltern: 'alles',
+	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
+};
+
+/**
+ * Elias Pichler (19): Mitglied ab 18 und Mini, ohne Elternkonto. Großer Bruder
+ * von Emma, daher dieselben Notfallkontakte.
+ */
+const elias = (emma: Kind): Kind => ({
+	id: 'k-elias',
+	vorname: 'Elias',
+	nachname: 'Pichler',
+	geburtsdatum: '2007-02-11',
+	tshirt: 'L',
+	gruppen: ['minis'],
+	status: 'aktiv',
+	erlaubnisse: {
+		alleinHeim: true,
+		privatauto: true,
+		kleingruppe: true,
+		rad: true,
+		schwimmen: true,
+		ersteHilfe: true,
+		fotos: true
+	},
+	abholung: [],
+	notfall: {
+		kontakte: structuredClone(emma.notfall.kontakte),
+		allergene: [],
+		ernaehrung: 'vegetarisch'
+	},
+	vorschlaege: [],
+	eltern: [],
+	selbst: 'k-elias',
+	einwilligung: alleEinwilligungen('2026-09-01')
+});
 
 /** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */
 function felixSonderbehandlung(kind: Kind): Kind {
@@ -158,14 +260,22 @@ export const startVerwaltungsgruppen: Verwaltungsgruppe[] = [
 
 let laufendeNummer = 0;
 
-export const startKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
+const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 	kinder.map((roh) => {
 		let kind = anreichern(roh, gruppe, laufendeNummer++);
 		if (kind.id === 'k-anna-k') kind = annaSonderbehandlung(kind);
 		if (kind.id === 'k-felix') kind = felixSonderbehandlung(kind);
+		if (kind.id === 'k-lena' || kind.id === 'k-jonas') kind = bergerSonderbehandlung(kind);
 		return kind;
 	})
 );
+
+/** Alle Kinder: die der Jungschar-Gruppen, dazu Sophie und Elias (nur Minis). */
+export const startKinder: Kind[] = [
+	...gruppenKinder,
+	sophie,
+	elias(gruppenKinder.find((k) => k.id === 'k-emma')!)
+];
 
 /**
  * Mia Hofer meldet sich über den Gruppen-Code der Füchse an und wartet auf die GL.
@@ -180,6 +290,8 @@ export const startWartend: WartendeAnmeldung[] = [
 		nachname: 'Hofer',
 		geburtsdatum: '2017-06-02',
 		elternName: 'Karin Hofer',
+		// Familie Hofer hat in der Testversion kein umschaltbares Konto.
+		elternKontoId: 'k-familie-hofer',
 		datum: '2026-10-10'
 	}
 ];

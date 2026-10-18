@@ -15,6 +15,7 @@ import {
 	startEinladungen,
 	startGruppenCodes,
 	startKinder,
+	startKonten,
 	startLoeschanfragen,
 	startPersonen,
 	startVerwaltungsgruppen,
@@ -27,6 +28,7 @@ import type {
 	Einteilung,
 	GruppenCode,
 	Kind,
+	Konto,
 	Loeschanfrage,
 	Person,
 	ProtokollAktion,
@@ -72,6 +74,10 @@ function startzustand() {
 		abzeichen: structuredClone(startAbzeichen) as Record<string, VergebenesAbzeichen[]>,
 		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
 		ichId: 'p-katrin' as string,
+		/** Konto der Familie, Jugendlichen oder des Mitglieds (null in der Leitungsansicht). */
+		kontoId: 'k-familie-berger' as string | null,
+		/** Konten ohne Leitungsrolle (Spez. §4). */
+		konten: structuredClone(startKonten) as Konto[],
 		personen: structuredClone(startPersonen) as Person[],
 		gruppen: structuredClone(startVerwaltungsgruppen) as Verwaltungsgruppe[],
 		kinder: structuredClone(startKinder) as Kind[],
@@ -168,7 +174,8 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 let protokollNummer = 0;
 
 /**
- * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person.
+ * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person
+ * (Leitung) bzw. als das angemeldete Konto (Eltern, Jugendliche, Mitglieder).
  * Name, Kind und Gruppen werden als Schnappschuss übernommen (Spez. §6): Sie
  * ändern sich später nicht mehr mit, auch wenn Person oder Kind sich ändern.
  * Schaut dafür direkt in demo.personen/demo.kinder (kein Import von
@@ -178,8 +185,11 @@ export function protokollieren(
 	aktion: ProtokollAktion,
 	ziel: { kindId?: string; aktionId?: string; abzeichenId?: string; gruppeId?: string } = {}
 ): void {
-	const wer = demo.ichId;
-	const werName = demo.personen.find((p) => p.id === wer)?.name ?? wer;
+	const leitung = demo.rolle === 'leitung';
+	const wer = leitung ? demo.ichId : (demo.kontoId ?? '');
+	const werName = leitung
+		? (demo.personen.find((p) => p.id === wer)?.name ?? wer)
+		: (demo.konten.find((k) => k.id === wer)?.name ?? wer);
 	const kind = ziel.kindId ? demo.kinder.find((k) => k.id === ziel.kindId) : undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
@@ -517,7 +527,9 @@ export function kindAnlegen(
 		erlaubnisse: {},
 		abholung: [],
 		notfall: { kontakte: [], allergene: [] },
-		vorschlaege: []
+		vorschlaege: [],
+		eltern: [],
+		einwilligung: {}
 	};
 	demo.kinder.push(kind);
 	const code = codeErzeugen(gruppe.name);
@@ -570,7 +582,9 @@ export function anmeldungBestaetigen(id: string): string | null {
 		erlaubnisse: {},
 		abholung: [],
 		notfall: { kontakte: [], allergene: [] },
-		vorschlaege: []
+		vorschlaege: [],
+		eltern: [],
+		einwilligung: {}
 	};
 	demo.kinder.push(kind);
 	demo.wartend.splice(index, 1);

@@ -49,7 +49,11 @@ const dienst = (gottesdienstId: string, index: number) =>
 	demo.dienstplan.find((g) => g.id === gottesdienstId)!.dienste[index];
 
 describe('Demo-Zustand: Leitung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('bestätigt einen Tausch: Dienst wechselt, Anfrage ist erledigt', () => {
 		tauschBestaetigen('tb-1');
@@ -317,6 +321,30 @@ describe('Demo-Zustand: Konto', () => {
 
 	it('startet als Elternteil', () => {
 		expect(demo.rolle).toBe('eltern');
+		expect(demo.kontoId).toBe('k-familie-berger');
+	});
+
+	it('protokolliert als Elternteil mit dem Konto, nicht mit der Leitungsperson', () => {
+		notfallkarteOeffnen('k-lena');
+		expect(demo.protokoll[0]).toMatchObject({
+			wer: 'k-familie-berger',
+			werName: 'Familie Berger',
+			kindId: 'k-lena'
+		});
+	});
+
+	it('kennt die Konten und setzt sie zurück', () => {
+		expect(demo.konten.map((k) => k.id)).toEqual([
+			'k-familie-berger',
+			'k-sophie',
+			'k-familie-mayr',
+			'k-elias'
+		]);
+		demo.kontoId = 'k-elias';
+		demo.konten[0].name = 'Geändert';
+		demoZuruecksetzen();
+		expect(demo.kontoId).toBe('k-familie-berger');
+		expect(demo.konten[0].name).toBe('Familie Berger');
 	});
 });
 
@@ -356,7 +384,11 @@ describe('Demo-Zustand: Anwesenheit', () => {
 });
 
 describe('Stammblatt: Aktionen der Leitung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 
 	it('ein Vorschlag gilt sofort und wird protokolliert', () => {
@@ -510,7 +542,11 @@ describe('Demo-Zustand: neue Einträge', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('legt ein Kind mit Einladung an, getrimmt', () => {
 		const ergebnis = kindAnlegen('fuechse', '  Tom  ', '  Neu  ', '2026-10-18');
@@ -598,7 +634,11 @@ describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', ()
 });
 
 describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('bestätigt eine Anmeldung: aktives Kind mit Geburtsdatum in der Gruppe, Anmeldung verschwindet', () => {
 		const kindId = anmeldungBestaetigen('w-mia');
@@ -635,7 +675,11 @@ describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): Wechsel', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('schlägt einen Wechsel vor', () => {
 		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(true);
@@ -740,7 +784,11 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('nimmt ein Kind aus der Gruppe: danach „Nicht zugeordnet“', () => {
 		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
@@ -826,7 +874,11 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 });
 
 describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuordnen', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('ordnet ein aktives Kind ohne Gruppe einer Gruppe zu', () => {
 		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
@@ -867,7 +919,11 @@ describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuor
 });
 
 describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('ändert Name, Symbol und Altersbereich', () => {
 		expect(

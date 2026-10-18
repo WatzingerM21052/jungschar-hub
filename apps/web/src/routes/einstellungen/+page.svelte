@@ -3,7 +3,7 @@
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
-	import { familie, gruppenText } from '#lib/demo/familie.ts';
+	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 
 	// Testversion: nichts wird gespeichert.
 	let push = $state(false);

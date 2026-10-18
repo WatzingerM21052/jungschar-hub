@@ -19,6 +19,7 @@
 		wechselVorschlagen,
 		wechselZurueckziehen
 	} from '#lib/demo/zustand.svelte.ts';
+	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
@@ -206,7 +207,7 @@
 			{:else}
 				{kind.vorname} bleibt in der Gruppe {kind.gruppen
 					.filter((g) => g !== gruppe.id)
-					.map((g) => gruppePerId(g)?.name ?? g)
+					.map((g) => gruppenName(g))
 					.join(', ')}.
 			{/if}
 		</Bestaetigung>

@@ -25,6 +25,8 @@ const kind = (eingabe: Partial<Kind> & { id: string }): Kind => ({
 	abholung: [],
 	notfall: { kontakte: [], allergene: [] },
 	vorschlaege: [],
+	eltern: [],
+	einwilligung: {},
 	...eingabe
 });
 

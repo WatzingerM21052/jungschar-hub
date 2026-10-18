@@ -14,7 +14,7 @@
 </script>
 
 <nav class="seitenleiste" aria-label="Hauptnavigation">
-	<a class="marke" href={resolve(konten[ansichtVon(demo.rolle, demo.ichId)].start)}>
+	<a class="marke" href={resolve(konten[ansichtVon(demo.rolle, demo.ichId, demo.kontoId)].start)}>
 		<span class="logo"><img src={zeichen} alt="" width="34" height="35" /></span>
 		<span class="marke-text">
 			<span class="name">Jungschar-Hub</span>

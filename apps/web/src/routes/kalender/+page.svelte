@@ -13,7 +13,7 @@
 		type Gruppe,
 		type Sondergruppe
 	} from '#lib/demo/termine.ts';
-	import { termineFuer } from '#lib/demo/familie.ts';
+	import { termineFuer } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { abTag, monatsRaster, nachTag, tagSchluessel } from '#lib/kalender.ts';
 

@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { familie, gruppenText, jugendliche, kinderFuer, meineMinis, termineFuer } from './familie';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	eigeneKinder,
+	familie,
+	gruppenText,
+	kinderFuer,
+	meineMinis,
+	termineFuer
+} from './familie.svelte';
+import { anmelden } from './sitzung.svelte';
 import type { KalenderTermin } from './termine';
+import { demo, demoZuruecksetzen } from './zustand.svelte';
 
 const termin = (gruppe: KalenderTermin['gruppe'], fuer?: string[]): KalenderTermin => ({
 	id: `t-${gruppe}`,
@@ -11,7 +20,44 @@ const termin = (gruppe: KalenderTermin['gruppe'], fuer?: string[]): KalenderTerm
 	fuer
 });
 
+const vornamen = () => eigeneKinder().map((k) => k.vorname);
+
 describe('Familie und Konten', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+	});
+
+	it('Familie Berger sieht Lena und Jonas', () => {
+		expect(familie.name).toBe('Familie Berger');
+		expect(vornamen()).toEqual(['Lena', 'Jonas']);
+		expect(familie.kinder.map((k) => k.farbe)).toEqual([
+			'var(--farbe-kind-1)',
+			'var(--farbe-kind-2)'
+		]);
+	});
+
+	it('Sophie sieht nur sich selbst', () => {
+		anmelden('jugend');
+		expect(familie.name).toBe('Sophie');
+		expect(vornamen()).toEqual(['Sophie']);
+	});
+
+	it('Elias (Mitglied ab 18) sieht nur sich selbst', () => {
+		anmelden('mitglied');
+		expect(vornamen()).toEqual(['Elias']);
+	});
+
+	it('die Leitung hat keine eigenen Kinder', () => {
+		anmelden('leitung');
+		expect(eigeneKinder()).toEqual([]);
+	});
+
+	it('folgt dem Zustand: ein neues Kind der Familie erscheint sofort', () => {
+		demo.kinder.find((k) => k.id === 'k-ben')!.eltern.push('k-familie-berger');
+		expect(vornamen()).toEqual(['Lena', 'Ben', 'Jonas']);
+	});
+
 	it('ordnet Gruppentermine über die Gruppen der Kinder zu', () => {
 		expect(kinderFuer(termin('fuechse'), familie.kinder).map((k) => k.vorname)).toEqual([
 			'Lena',
@@ -29,7 +75,8 @@ describe('Familie und Konten', () => {
 
 	it('beschreibt Kinder in mehreren Gruppen', () => {
 		expect(gruppenText(familie.kinder[1])).toBe('Füchse + Minis');
-		expect(gruppenText(jugendliche)).toBe('Minis');
+		anmelden('jugend');
+		expect(gruppenText(familie.kinder[0])).toBe('Minis');
 	});
 
 	it('zeigt jedem Konto die passenden Termine', () => {
@@ -40,13 +87,20 @@ describe('Familie und Konten', () => {
 			'minis'
 		]);
 		expect(termineFuer(alle, 'eltern', 'k-lena').map((t) => t.gruppe)).toEqual(['fuechse']);
+		anmelden('jugend');
+		expect(termineFuer(alle, 'jugend', null).map((t) => t.gruppe)).toEqual(['minis', 'pfarre']);
+		anmelden('mitglied');
 		expect(termineFuer(alle, 'jugend', null).map((t) => t.gruppe)).toEqual(['minis', 'pfarre']);
 		expect(termineFuer(alle, 'leitung', 'k-lena')).toHaveLength(4);
 	});
 
 	it('kennt die eigenen Minis je Konto', () => {
-		expect(meineMinis('eltern')).toEqual(['Jonas']);
-		expect(meineMinis('jugend')).toEqual(['Sophie']);
-		expect(meineMinis('leitung')).toEqual([]);
+		expect(meineMinis()).toEqual(['Jonas']);
+		anmelden('jugend');
+		expect(meineMinis()).toEqual(['Sophie']);
+		anmelden('mitglied');
+		expect(meineMinis()).toEqual(['Elias']);
+		anmelden('leitung');
+		expect(meineMinis()).toEqual([]);
 	});
 });

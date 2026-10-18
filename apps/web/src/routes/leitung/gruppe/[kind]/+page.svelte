@@ -11,6 +11,7 @@
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
 	import { darfIchSehen, gruppePerId, kindPerId } from '#lib/demo/auswahl.svelte.ts';
+	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { abholungAnsehen, demo, notfallkarteOeffnen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -51,10 +52,21 @@
 	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
 	const kind = $derived(sichtbar!);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
-	const gruppe = $derived(sichtbar ? gruppePerId(sichtbar.gruppen[0]) : undefined);
-	const gruppenLabel = $derived(gruppe ? `Gruppe ${gruppe.name}` : 'ohne Gruppe');
+	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
+	const gruppe = $derived(
+		sichtbar
+			? sichtbar.gruppen.map((id) => gruppePerId(id)).find((g) => g !== undefined)
+			: undefined
+	);
+	const gruppenLabel = $derived(
+		gruppe
+			? `Gruppe ${gruppe.name}`
+			: sichtbar?.gruppen.length
+				? gruppenMarke(sichtbar.gruppen[0])
+				: 'ohne Gruppe'
+	);
 	const gruppenNamen = $derived(
-		sichtbar ? kind.gruppen.map((id) => gruppePerId(id)?.name ?? id).join(', ') : ''
+		sichtbar ? kind.gruppen.map((id) => gruppenName(id)).join(', ') : ''
 	);
 	const alter = $derived(
 		sichtbar && kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined
@@ -350,7 +362,12 @@
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
 							fest={amPc.current}
 						>
-							<AusweisKarte {kind} gruppe={gruppe?.name ?? 'ohne Gruppe'} {alter} />
+							<AusweisKarte
+								{kind}
+								gruppe={gruppe?.name ??
+									(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')}
+								{alter}
+							/>
 						</Abschnitt>
 					</div>
 				</div>

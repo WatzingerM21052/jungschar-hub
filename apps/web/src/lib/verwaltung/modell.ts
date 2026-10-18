@@ -55,6 +55,20 @@ export type Vorschlag = {
 	vorher: boolean | undefined;
 };
 
+export type KontoArt = 'eltern' | 'jugend' | 'mitglied';
+/** Konto ohne Leitungsrolle (Spez. §4). */
+export type Konto = { id: string; name: string; art: KontoArt };
+
+/** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */
+export type Einwilligung = {
+	/** Datum der Bestätigung von Datenschutzinfo/Gesundheitsdaten/Fotos; fehlt = noch nicht. */
+	datenschutz?: string;
+	gesundheit?: { am: string; widerrufenAm?: string; wirksamAb?: string };
+	fotos?: { am: string; widerrufenAm?: string };
+	/** 14–17: Zustimmung der Jugendlichen selbst zu Fotos. */
+	fotosSelbst?: { am: string; widerrufenAm?: string };
+};
+
 /** Ernährung laut Notfallkarte (Spez. §3). */
 export type KindErnaehrung = 'isst alles' | 'vegetarisch' | 'vegan';
 
@@ -81,6 +95,15 @@ export type Kind = {
 	/** Hinweis für die Leitung, höchstens 200 Zeichen (Spez. §3.1). */
 	hinweisLeitung?: string;
 	vorschlaege: Vorschlag[];
+	/** Konto-IDs der Erziehungsberechtigten (Spez. §4.2). */
+	eltern: string[];
+	/** Eigenes Konto (ab 14, Spez. §4.3). */
+	selbst?: string;
+	/** Nur mit eigenem Konto: was die Eltern sehen, Standard „alles“ (Spez. §4.3). */
+	sichtbarFuerEltern?: 'alles' | 'zustimmungen';
+	einwilligung: Einwilligung;
+	/** „Daten noch aktuell?“ zuletzt bestätigt (JJJJ-MM-TT). */
+	bestaetigtAm?: string;
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };
@@ -115,7 +138,18 @@ export type ProtokollAktion =
 	| 'aus-gruppe-genommen'
 	| 'nicht-mehr-dabei'
 	| 'gruppe-bearbeitet'
-	| 'kind-zugeordnet';
+	| 'kind-zugeordnet'
+	| 'kind-bearbeitet'
+	| 'einwilligung-erteilt'
+	| 'einwilligung-widerrufen'
+	| 'vorschlag-bestaetigt'
+	| 'vorschlag-abgelehnt'
+	| 'kind-angemeldet'
+	| 'einladung-eingeloest'
+	| 'elternteil-eingeladen'
+	| 'loeschung-beantragt'
+	| 'daten-bestaetigt'
+	| 'sichtbarkeit-geaendert';
 
 /**
  * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).
@@ -125,9 +159,9 @@ export type ProtokollAktion =
 export type ProtokollEintrag = {
 	id: string;
 	zeit: number;
-	/** Person-ID */
+	/** Person-ID (Leitung) oder Konto-ID (Eltern, Jugendliche, Mitglieder). */
 	wer: string;
-	/** Name der Person zu diesem Zeitpunkt. */
+	/** Name der Person bzw. des Kontos zu diesem Zeitpunkt. */
 	werName: string;
 	aktion: ProtokollAktion;
 	kindId?: string;
@@ -160,6 +194,8 @@ export type WartendeAnmeldung = {
 	nachname: string;
 	geburtsdatum?: string;
 	elternName: string;
+	/** Konto der Eltern, die angemeldet haben. */
+	elternKontoId: string;
 	datum: string;
 };
 

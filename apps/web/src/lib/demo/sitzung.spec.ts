@@ -36,6 +36,24 @@ describe('Sitzung der Testversion', () => {
 		expect(speicher.daten[ANMELDUNG_SCHLUESSEL]).toBe('"admin"');
 	});
 
+	it('anmelden setzt das Konto: Familie, Jugendliche, Mitglied, Leitung ohne', () => {
+		anmelden('jugend');
+		expect(demo.kontoId).toBe('k-sophie');
+		anmelden('mitglied');
+		expect(demo.rolle).toBe('jugend');
+		expect(demo.kontoId).toBe('k-elias');
+		anmelden('eltern');
+		expect(demo.kontoId).toBe('k-familie-berger');
+		anmelden('leitung');
+		expect(demo.kontoId).toBeNull();
+	});
+
+	it('stellt auch die Ansicht „Mitglied ab 18“ nach dem Neuladen wieder her', () => {
+		speicher.daten[ANMELDUNG_SCHLUESSEL] = '"mitglied"';
+		expect(sitzungWiederherstellen()).toBe(true);
+		expect(demo.kontoId).toBe('k-elias');
+	});
+
 	it('Eltern ändern die Person der Leitung nicht', () => {
 		anmelden('leitungWichtel');
 		anmelden('eltern');

@@ -21,6 +21,7 @@ function uebernehmen(ansicht: Ansicht): void {
 	const konto = konten[ansicht];
 	demo.rolle = konto.rolle;
 	if (konto.person) demo.ichId = konto.person;
+	demo.kontoId = konto.konto ?? null;
 	sitzung.angemeldet = true;
 }
 

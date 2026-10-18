@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { familie } from '#lib/demo/familie.ts';
+	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demo, infoGelesen } from '#lib/demo/zustand.svelte.ts';
 
@@ -10,7 +10,7 @@
 	 * Eine Info gilt als gelesen, sobald sie geöffnet wird. Ein Link mit
 	 * „#<id>“ (aus „Bitte erledigen“) öffnet sie direkt.
 	 */
-	const gruppen = familie.kinder.flatMap((k) => k.gruppen);
+	const gruppen = $derived(familie.kinder.flatMap((k) => k.gruppen));
 	const infos = $derived(
 		demo.rolle === 'eltern'
 			? demo.infos

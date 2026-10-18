@@ -87,7 +87,9 @@ function liste(
 		const n = (i + versatz) % namen.length;
 		const vorname = namen[n];
 		// Bekannte Kinder: Gruppe und Allergien wie in den Gruppendaten (Notfallkarte).
+		// Nur Kinder einer Jungschar-Gruppe (Minis wie Sophie und Elias bleiben erfunden).
 		const bekannt = startKinder
+			.filter((k) => startVerwaltungsgruppen.some((g) => g.id === k.gruppen[0]))
 			.map((k) => ({
 				gruppe: startVerwaltungsgruppen.find((g) => g.id === k.gruppen[0])?.name ?? 'ohne Gruppe',
 				kind: k
