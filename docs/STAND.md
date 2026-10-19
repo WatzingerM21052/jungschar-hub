@@ -1,12 +1,12 @@
 # Projektstand & Übergabe
 
-**Stand:** 18. Oktober 2026 · nach PR #65 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–3 fertig, als Nächstes 4 Mein Kind (siehe §0)**
+**Stand:** 19. Oktober 2026 · nach PR #66 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–4 fertig, als Nächstes 5 Verwaltung (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 17. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 19. Oktober 2026)
 
 **Die UX-Überarbeitung ist fertig** (PR #51–#58).
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
@@ -57,14 +57,42 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
     - Mia wartet als Anmeldung.
     - Ida soll zu den Füchsen wechseln, die Anfrage ist überfällig.
     - Die Daten funktionieren für jeden Stichtag von Oktober bis Dezember.
-- **Als Nächstes: Paket 4 Mein Kind** (Eltern und Jugendliche).
-- **Für Paket 5:**
-  - Verantwortliche und Admin ohne eigene Gruppe sehen die neuen Erinnerungen nicht in „Bitte erledigen“.
+- **Paket 4 (Mein Kind) erledigt:**
+  - **Konten:** Eltern-, Jugend- und Mitglieds-Konten stehen in `demo.konten` und `demo.kontoId`. `demo.ichId` bleibt die Leitungsperson.
+    - Familie Berger hat Lena und Jonas, Familie Mayr hat Sophie (15, eigenes Konto), Familie Hofer hat Mia.
+    - Elias (19) ist Mitglied ab 18. „Mitglied ab 18“ ist in der Test-Anmeldung freigeschaltet.
+  - `familie.svelte.ts` wird aus `demo.kinder` abgeleitet. Für Kinder gibt es keine zweite Datenquelle mehr.
+  - **Seite „Meine Kinder“ bzw. „Meine Daten“** (`/mehr/kinder`, `/mehr/kinder/[kind]`): Bei den Eltern steht der Eintrag in der Gruppe „Familie“, bei Jugendlichen und Mitgliedern am PC in der Gruppe „Ich“, am Handy unter „Mehr“.
+    - Stammblatt ausfüllen und bearbeiten.
+    - Einwilligung beim ersten Mal: Datenschutzinfo ist Pflicht, Gesundheitsdaten und Fotos sind freiwillig.
+    - Widerruf der Gesundheitsdaten erst nach den angemeldeten Aktionen. Die Leitung sieht „✎ Widerruf läuft bis …“.
+    - Widerruf der Fotos gilt sofort.
+    - Vorschläge der Leitung: „Passt so“ oder „Stimmt nicht“. Bei „Stimmt nicht“ kommt der alte Wert zurück.
+    - Zweites Elternteil einladen, Löschung beantragen (es wird nichts automatisch gelöscht).
+  - **Rechte** (Regeln in `lib/verwaltung/einwilligung.ts`: `elternDuerfen`, `selbstDarf`, `mitgliedEntscheidetSelbst`):
+    - **Unter 14:** Die Eltern dürfen alles.
+    - **14–17:** Erlaubnisse und Einwilligungen bleiben bei den Eltern. Die Jugendlichen pflegen Stammdaten, Abholung und Notfallkarte und wählen, ob die Eltern „Alles“ oder „Nur Zustimmungen“ sehen. Fotos brauchen beide Zustimmungen.
+    - **Ab 18:** Das Mitglied entscheidet allein.
+  - **Kind anmelden** (`/mehr/kinder/anmelden`): Mit dem Gruppen-Code entsteht eine Anmeldung, die auf die Gruppenleitung wartet. Bestätigt sie, wird das Kind mit dem Eltern-Konto verbunden. Eine Einladung lässt sich als Link oder Code einmal einlösen. Codes einlösen dürfen nur Eltern-Konten.
+  - **Startseite der Familie:** „Daten noch aktuell?“ (im September und Oktober) und „Vorschlag zu bestätigen“.
+  - **Datenschutz:** Gesundheitsdaten (Allergien, Ernährung) erscheinen überall nur mit gültiger Einwilligung, auch in der Küche und in den Gruppenlisten.
+  - **„Nicht mehr dabei“:** Bei mehreren Gruppen nimmt es das Kind nur aus dieser Gruppe (Entscheidung vom 18.10.). Gesperrt wird es und eine Löschanfrage entsteht erst, wenn keine Gruppe mehr übrig ist.
+- **Als Nächstes: Paket 5 Verwaltung.** Der Fahrplan steht in `docs/superpowers/plans/2026-10-17-gruppen-kinder-paket-1-fundament.md`. Dazu gehören:
+  - Karte „Verwaltung“ im Leitungsraum für Verantwortliche und Admin
+  - Gruppen anlegen und auflösen (mit Anfrage an den Admin), GL ernennen
+  - Anfragen bearbeiten: Löschanfragen bestätigen (die Erinnerung bei Löschanträgen von Eltern kommt nach 2 Wochen), Papierkorb 30 Tage, Massen-Löschung nur durch den Admin
+  - Papier-Einwilligung hochladen, einzelne Rechte einschränken, Einteilung auf Zeit
+- **Vorgemerkt für Paket 5:**
+  - Verantwortliche und Admin ohne eigene Gruppe sehen die Erinnerungen in „Bitte erledigen“ nicht.
   - Rollenprüfungen als Positivliste statt `stufe !== 'gl'`.
-- **Für Paket 4 zusätzlich:**
-  - `WartendeAnmeldung` bekommt eine Eltern-Konto-ID, `Kind` bekommt `eltern`, und `familie.ts` wird aus `demo.kinder` abgeleitet.
-  - Vorschläge bestätigen oder ablehnen (mit `vorher`). Ein Vorschlag mit Netto-Null-Wirkung, also erst ergänzen, dann entfernen, bleibt derzeit stehen.
-  - Vorschläge zu Abholung und Kontakten.
+  - Jugendliche unter 18 mit eigenem Konto, aber ohne Eltern-Konto: Einwilligung nur auf Papier (§4.4).
+  - Ein offener Vorschlag bleibt stehen, wenn die Eltern dasselbe Feld selbst ändern.
+- **Danach:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Design-Runde** (Wünsche vom 19.10.):
+  - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.
+  - Jede Bezeichnung ohne Vorwissen verständlich, z. B. nicht nur „Erlaubnisse: Kleingruppe“.
+  - Kompakter und übersichtlicher, jugendfreundlich und freundlich für Eltern, die mit Technik wenig zu tun haben.
+  - Dazu: die Foto-Karte in den Einstellungen (sechs Foto-Schalter aus dem Konzept) mit den Einwilligungen im Stammblatt zusammenführen, die Farbe der Füchse im Kalender.
 - „wird protokolliert“ steht nirgends in der Oberfläche (Wunsch des Projektinitiators).
 
 **Danach:**
