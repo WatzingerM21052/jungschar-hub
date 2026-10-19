@@ -14,6 +14,7 @@ import { alterAm } from '../verwaltung/stammblatt';
 import {
 	darfKindSehen,
 	eigeneGruppenIds,
+	istVerwaltung,
 	sichtbareGruppen as regelSichtbareGruppen
 } from '../verwaltung/rechte';
 import { demo } from './zustand.svelte';
@@ -48,12 +49,12 @@ export const darfIchSehen = (kind: Kind, stichtag: string): boolean =>
 
 /** Aktive Kinder ohne Gruppe: nur für Verantwortliche und Admin, GL sieht keine. */
 export const nichtZugeordneteKinder = (): Kind[] =>
-	ich().stufe === 'gl' ? [] : nichtZugeordnet(demo.kinder);
+	istVerwaltung(ich()) ? nichtZugeordnet(demo.kinder) : [];
 
 /** Eingehende Wechselanfragen: deren Ziel eine eigene Gruppe ist (GL), sonst alle. */
 export const eingehendeWechsel = (): Wechselanfrage[] => {
 	const person = ich();
-	if (person.stufe !== 'gl') return demo.wechsel;
+	if (istVerwaltung(person)) return demo.wechsel;
 	const eigene = eigeneGruppenIds(person, demo.gruppen);
 	return demo.wechsel.filter((w) => eigene.includes(w.nachGruppe));
 };
@@ -61,7 +62,7 @@ export const eingehendeWechsel = (): Wechselanfrage[] => {
 /** Ausgehende Wechselanfragen: deren Ursprung eine eigene Gruppe ist (GL), sonst alle. */
 export const ausgehendeWechsel = (): Wechselanfrage[] => {
 	const person = ich();
-	if (person.stufe !== 'gl') return demo.wechsel;
+	if (istVerwaltung(person)) return demo.wechsel;
 	const eigene = eigeneGruppenIds(person, demo.gruppen);
 	return demo.wechsel.filter((w) => eigene.includes(w.vonGruppe));
 };
@@ -97,7 +98,7 @@ export const eingehendeWechselAnsicht = (
 				id: w.id,
 				vorname: kind.vorname,
 				nachnameInitial: kind.nachname.slice(0, 1),
-				vonGruppeName: gruppePerId(w.vonGruppe)?.name ?? w.vonGruppe,
+				vonGruppeName: gruppePerId(w.vonGruppe)?.name ?? w.vonGruppeName ?? w.vonGruppe,
 				vonName: w.vonName,
 				datum: w.datum,
 				ueberfaellig: wechselUeberfaellig(w, stichtag)
@@ -117,6 +118,6 @@ export const wartendeAnmeldungen = (gruppeId: string): WartendeAnmeldung[] =>
 /** Darf diese Gruppe verwalten: GL der Gruppe, Verantwortliche oder Admin. */
 export const darfGruppeVerwalten = (gruppeId: string): boolean => {
 	const person = ich();
-	if (person.stufe !== 'gl') return true;
+	if (istVerwaltung(person)) return true;
 	return eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
 };

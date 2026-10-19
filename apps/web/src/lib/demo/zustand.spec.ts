@@ -45,6 +45,7 @@ import {
 	kindZuordnen,
 	loeschungBeantragen,
 	nichtMehrDabei,
+	protokollieren,
 	sichtbarkeitSetzen,
 	vorschlagAblehnen,
 	vorschlagBestaetigen,
@@ -1220,6 +1221,100 @@ describe('Paket 4 „Mein Kind“: Eltern/Jugendliche bearbeiten ihr Kind', () =
 		expect(kindBearbeiten('k-lena', { geburtsdatum: '2026-10-18' }, '2026-10-18')).toBe(true);
 		expect(demo.kinder.find((k) => k.id === 'k-lena')!.geburtsdatum).toBe('2026-10-18');
 	});
+
+	it('vorgemerkter Fix: die eigene Eingabe der Notfallkarte verwirft einen offenen Allergie-Vorschlag', () => {
+		// Katrin (GL der Füchse) schlägt Eier als neue Allergie für Lena vor.
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-katrin';
+		expect(
+			vorschlagMachen(
+				'k-lena',
+				{ bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+				'2026-10-10'
+			)
+		).toBe(true);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.notfall.allergene).toContain('C');
+		expect(lena.vorschlaege).toHaveLength(1);
+
+		// Die Eltern speichern die Notfallkarte wieder ohne Eier: ihre Eingabe ersetzt den Vorschlag.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		const notfallOhneEier = {
+			...lena.notfall,
+			allergene: lena.notfall.allergene.filter((a) => a !== 'C')
+		};
+		expect(kindBearbeiten('k-lena', { notfall: notfallOhneEier }, '2026-10-18')).toBe(true);
+		expect(lena.vorschlaege).toEqual([]);
+		expect(lena.notfall.allergene).not.toContain('C');
+	});
+
+	it('vorgemerkter Fix: ein Vorschlag zu einer anderen Erlaubnis bleibt bestehen', () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-katrin';
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		const radNeu = !lena.erlaubnisse.rad;
+		const schwimmenNeu = !lena.erlaubnisse.schwimmen;
+		expect(
+			vorschlagMachen(
+				'k-lena',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: radNeu },
+				'2026-10-10'
+			)
+		).toBe(true);
+		expect(
+			vorschlagMachen(
+				'k-lena',
+				{ bereich: 'erlaubnis', erlaubnis: 'schwimmen', wert: schwimmenNeu },
+				'2026-10-11'
+			)
+		).toBe(true);
+		expect(lena.vorschlaege.map((v) => v.aenderung)).toEqual([
+			{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: radNeu },
+			{ bereich: 'erlaubnis', erlaubnis: 'schwimmen', wert: schwimmenNeu }
+		]);
+
+		// Die Eltern ändern nur „Rad“ zurück, „Schwimmen“ bleibt unberührt.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(
+			kindBearbeiten(
+				'k-lena',
+				{ erlaubnisse: { ...lena.erlaubnisse, rad: !lena.erlaubnisse.rad } },
+				'2026-10-18'
+			)
+		).toBe(true);
+		expect(lena.vorschlaege).toHaveLength(1);
+		expect(lena.vorschlaege[0].aenderung).toEqual({
+			bereich: 'erlaubnis',
+			erlaubnis: 'schwimmen',
+			wert: false
+		});
+	});
+});
+
+describe('Protokoll mit Zielperson (Paket 5a, Task 1)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+	});
+
+	it('protokolliert eine Zielperson mit Namens-Schnappschuss', () => {
+		protokollieren('gl-ernannt', { zielPersonId: 'p-katrin', gruppeId: 'fuechse' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gl-ernannt',
+			wer: 'p-theresa',
+			zielPersonId: 'p-katrin',
+			zielPersonName: 'Katrin',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('ohne zielPersonId bleibt zielPersonName weg', () => {
+		protokollieren('gruppe-angelegt', { gruppeId: 'fuechse' });
+		expect(demo.protokoll.at(-1)).not.toHaveProperty('zielPersonName');
+	});
 });
 
 describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
@@ -1516,6 +1611,17 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 		]);
 		expect(loeschungBeantragen('k-lena', '2026-10-19')).toBe(false);
 		expect(demo.loeschanfragen).toHaveLength(1);
+	});
+
+	it('loeschungBeantragen: eine neue Anfrage löscht eine frühere Ablehnung (Paket 5a, Task 1)', () => {
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		lena.loeschAblehnung = {
+			am: '2026-10-01',
+			vonName: 'Johanna',
+			begruendung: 'Noch nicht möglich.'
+		};
+		expect(loeschungBeantragen('k-lena', '2026-10-18')).toBe(true);
+		expect(lena.loeschAblehnung).toBeUndefined();
 	});
 
 	it('elternteilEinladen erzeugt eine Einladung und ersetzt eine bestehende', () => {

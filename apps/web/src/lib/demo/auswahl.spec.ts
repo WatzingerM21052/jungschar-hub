@@ -169,4 +169,37 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 		expect(ausgehendeWechselAus('wichtel').map((w) => w.id)).toEqual(['x-ida']);
 		expect(ausgehendeWechselAus('fuechse')).toEqual([]);
 	});
+
+	it('eingehendeWechselAnsicht: vonGruppeName als Schnappschuss, wenn die Ursprungsgruppe nicht mehr existiert (Paket 5a, Task 1)', () => {
+		demo.wechsel.push({
+			id: 'x-aufgeloest',
+			kindId: 'k-ida',
+			vonGruppe: 'gibt-es-nicht-mehr',
+			vonGruppeName: 'Delfine',
+			nachGruppe: 'fuechse',
+			vonId: 'p-sarah',
+			vonName: 'Sarah',
+			datum: '2026-09-25'
+		});
+		const ansicht = eingehendeWechselAnsicht('fuechse', '2026-10-18').find(
+			(w) => w.id === 'x-aufgeloest'
+		);
+		expect(ansicht?.vonGruppeName).toBe('Delfine');
+	});
+
+	it('eingehendeWechselAnsicht: ohne vonGruppeName bleibt die rohe ID als letzter Rückfall', () => {
+		demo.wechsel.push({
+			id: 'x-ohne-namen',
+			kindId: 'k-ida',
+			vonGruppe: 'gibt-es-nicht-mehr',
+			nachGruppe: 'fuechse',
+			vonId: 'p-sarah',
+			vonName: 'Sarah',
+			datum: '2026-09-25'
+		});
+		const ansicht = eingehendeWechselAnsicht('fuechse', '2026-10-18').find(
+			(w) => w.id === 'x-ohne-namen'
+		);
+		expect(ansicht?.vonGruppeName).toBe('gibt-es-nicht-mehr');
+	});
 });

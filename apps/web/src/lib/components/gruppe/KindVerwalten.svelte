@@ -23,6 +23,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -42,7 +43,7 @@
 	const gruppe = $derived(gruppeId ? gruppePerId(gruppeId) : undefined);
 	const darf = $derived(
 		kind.status === 'aktiv' &&
-			(gruppe !== undefined || (kind.gruppen.length === 0 && ich().stufe !== 'gl'))
+			(gruppe !== undefined || (kind.gruppen.length === 0 && istVerwaltung(ich())))
 	);
 	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
 	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
