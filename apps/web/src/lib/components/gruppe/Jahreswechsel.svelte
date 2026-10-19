@@ -76,9 +76,7 @@
 		</ul>
 	{/if}
 
-	<p class="hinweis-unten">
-		Die Eltern bekommen die Bitte „Daten noch aktuell?“ (kommt mit Paket 4).
-	</p>
+	<p class="hinweis-unten">Die Eltern bekommen die Bitte „Daten noch aktuell?“.</p>
 </section>
 
 <style>

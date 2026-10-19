@@ -4,6 +4,7 @@ import {
 	eigeneKinder,
 	familie,
 	gruppenText,
+	istElternKonto,
 	kinderFuer,
 	meineKinder,
 	meineMinis,
@@ -145,6 +146,16 @@ describe('Familie und Konten', () => {
 		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(false);
 		anmelden('jugend');
 		expect(darfIchBearbeiten(sophie, '2026-10-18')).toBe(true);
+	});
+
+	it('istElternKonto: entscheidet über die Kontoart, nicht über demo.rolle', () => {
+		anmelden('eltern');
+		expect(istElternKonto()).toBe(true);
+		// Jugend und Mitglied teilen sich rolle === 'jugend', aber beide sind kein Elternkonto.
+		anmelden('jugend');
+		expect(istElternKonto()).toBe(false);
+		anmelden('mitglied');
+		expect(istElternKonto()).toBe(false);
 	});
 
 	it('meineRechteFuer: Eltern dürfen Erlaubnisse/Einwilligungen immer, Daten nur ohne „nur Zustimmungen“', () => {

@@ -154,6 +154,19 @@ describe('kindAufgaben', () => {
 		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([]);
 	});
 
+	it('Jugendliche/Mitglieder selbst: „Deine Daten noch aktuell?“ statt dritter Person', () => {
+		const sophie = kind('k-sophie');
+		sophie.bestaetigtAm = undefined;
+		expect(kindAufgaben([sophie], false, '2026-10-18')).toEqual([
+			expect.objectContaining({
+				id: `daten-aktuell:${sophie.id}`,
+				text: 'Deine Daten noch aktuell?',
+				pfad: '/mehr/kinder/k-sophie',
+				mini: 'Sophie'
+			})
+		]);
+	});
+
 	it('zählt offene Vorschläge der Leitung, Mehrzahl ab zwei', () => {
 		const lena = kind('k-lena');
 		lena.bestaetigtAm = '2026-09-01'; // kein zusätzliches „Daten aktuell?“ in diesem Test.

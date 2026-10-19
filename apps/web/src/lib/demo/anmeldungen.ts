@@ -1,9 +1,10 @@
 /**
  * Erfundene Anmeldungen zu den Aktionen (Testversion). Die Anzahl stimmt mit
  * „angemeldet“ in aktionen.ts überein (Unit-Test). Allergien und Ernährung
- * sind erfunden und nur für die Küchenübersicht da. Bekannte Kinder übernehmen
- * ihre Ernährung von der Notfallkarte (`KindErnaehrung`): 'vegetarisch' und
- * 'vegan' 1:1, alles andere (inkl. „isst alles“) wird zu 'alles'.
+ * sind erfunden und nur für die Küchenübersicht da. Bekannte Kinder
+ * übernehmen Allergene und Ernährung von der Notfallkarte, aber nur mit
+ * gültiger Einwilligung in Gesundheitsdaten (Spez. §4.5, Paket 4 Follow-up A),
+ * siehe `allergeneFuerAnmeldung`/`ernaehrungFuerAnmeldung`.
  */
 import type { AllergenId } from '../allergene';
 import { gesundheitGueltig } from '../verwaltung/einwilligung';
@@ -36,6 +37,23 @@ export function allergeneFuerAnmeldung(
 }
 
 export type Ernaehrung = 'alles' | 'vegetarisch' | 'vegan';
+
+/**
+ * Ernährung für eine Anmeldung (Küchenübersicht): wie `allergeneFuerAnmeldung`
+ * ist auch die Ernährung Teil der Notfallkarte (Spez. §3) und zeigt sich bei
+ * einem bekannten Kind nur mit gültiger Einwilligung in Gesundheitsdaten,
+ * sonst `'alles'` (keine Angabe, nie 'vegetarisch'/'vegan'). 'vegetarisch'
+ * und 'vegan' bleiben 1:1, alles andere (inkl. „isst alles“) wird zu 'alles'.
+ */
+export function ernaehrungFuerAnmeldung(
+	bekanntesKind: Kind | undefined,
+	erfundenesMuster: Ernaehrung
+): Ernaehrung {
+	if (!bekanntesKind) return erfundenesMuster;
+	if (!gesundheitGueltig(bekanntesKind.einwilligung, STICHTAG)) return 'alles';
+	const e = bekanntesKind.notfall.ernaehrung;
+	return e === 'vegetarisch' ? 'vegetarisch' : e === 'vegan' ? 'vegan' : 'alles';
+}
 
 export type Anmeldung = {
 	id: string;
@@ -132,14 +150,10 @@ function liste(
 						? 'Füchse'
 						: 'Wichtel'),
 			allergene: allergeneFuerAnmeldung(bekannt?.kind, allergenMuster[n % allergenMuster.length]),
-			// Bekannte Kinder: Ernährung wie auf der Notfallkarte, sonst das erfundene Muster.
-			ernaehrung: bekannt
-				? bekannt.kind.notfall.ernaehrung === 'vegetarisch'
-					? 'vegetarisch'
-					: bekannt.kind.notfall.ernaehrung === 'vegan'
-						? 'vegan'
-						: 'alles'
-				: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
+			ernaehrung: ernaehrungFuerAnmeldung(
+				bekannt?.kind,
+				ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
+			)
 		};
 	});
 }

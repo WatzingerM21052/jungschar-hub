@@ -95,6 +95,7 @@ for (const pfad of [
 	'/mehr/infos',
 	'/mehr/pass',
 	'/mehr/kinder',
+	'/mehr/kinder/anmelden',
 	'/mehr/kinder/k-lena',
 	'/mehr/kinder/k-jonas',
 	'/mehr',

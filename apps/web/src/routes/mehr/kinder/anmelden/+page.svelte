@@ -10,7 +10,7 @@
 	import { codeEinloesen, demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { KIND_NAME_MAX, istGueltig } from '#lib/verwaltung/gruppen.ts';
+	import { KIND_NAME_MAX, codeAusEingabe, istGueltig } from '#lib/verwaltung/gruppen.ts';
 
 	/*
 	 * Kind anmelden (Paket 4, Spez. §4.1): Eltern lösen entweder eine
@@ -48,7 +48,8 @@
 	);
 
 	function weiter() {
-		const norm = code.trim().toUpperCase();
+		// Nimmt auch den ganzen eingefügten Einladungs-Link an, nicht nur den Code.
+		const norm = codeAusEingabe(code);
 		if (!norm) {
 			codeFehler = 'Dieser Code ist ungültig.';
 			return;
@@ -90,6 +91,12 @@
 		codeFehler = 'Dieser Code ist ungültig.';
 	}
 
+	/** Zurück zum Code-Feld, z. B. wenn der Code zwischen den Schritten abgelaufen ist. */
+	function zumCodeZurueck(fehler?: string) {
+		schritt = 'code';
+		codeFehler = fehler;
+	}
+
 	function abschicken() {
 		versuchtFormular = true;
 		if (fehlerVorname) {
@@ -109,7 +116,16 @@
 			nachname,
 			geburtsdatum: geburtsdatum || undefined
 		});
-		if (!('fehler' in ergebnis) && ergebnis.art === 'anmeldung') schritt = 'bestaetigt';
+		if ('fehler' in ergebnis) {
+			// Der Gruppen-Code ist zwischen den Schritten abgelaufen oder wurde erneuert.
+			zumCodeZurueck(
+				ergebnis.fehler === 'abgelaufen'
+					? 'Dieser Code ist abgelaufen. Bitte frag die Leitung nach einem neuen.'
+					: 'Dieser Code ist ungültig.'
+			);
+			return;
+		}
+		if (ergebnis.art === 'anmeldung') schritt = 'bestaetigt';
 	}
 </script>
 
@@ -178,7 +194,10 @@
 					<input {...a} type="date" max={heute} bind:value={geburtsdatum} />
 				{/snippet}
 			</Feld>
-			<div class="aktion"><Knopf variante="haupt" type="submit">Anmeldung abschicken</Knopf></div>
+			<div class="aktion">
+				<Knopf variante="haupt" type="submit">Anmeldung abschicken</Knopf>
+				<Knopf variante="leise" type="button" onclick={() => zumCodeZurueck()}>Zurück</Knopf>
+			</div>
 		</form>
 	{:else}
 		<div class="bestaetigung" role="status">
@@ -214,6 +233,8 @@
 	}
 	.aktion {
 		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 	.bestaetigung {
 		display: flex;

@@ -48,6 +48,7 @@ import {
 	HINWEIS_MAX
 } from '../verwaltung/stammblatt';
 import {
+	codeAusEingabe,
 	gruppeEingabeFehler,
 	istGueltig,
 	KIND_NAME_MAX,
@@ -1133,14 +1134,15 @@ export type CodeEinloesenErgebnis =
 
 /**
  * Einen Code einlösen (Spez. §4.1): Groß-/Kleinschreibung zählt nicht,
- * Leerzeichen werden getrimmt. Nur ein angemeldetes Elternkonto (nicht die
- * Leitung, auch nicht mit einem alten `kontoId`, und nicht Jugendliche oder
- * Mitglieder) darf überhaupt einen Code einlösen — sonst könnte sich jede
- * Rolle selbst zu Eltern eines fremden Kindes machen. Ein Einladungscode
- * braucht ein aktives Kind und darf nicht schon eingelöst sein, dann kommt
- * `kontoId` zu `kind.eltern` dazu. Ein Gruppen-Code braucht `daten`
- * (Pflicht) und erzeugt eine wartende Anmeldung. Ungültig oder abgelaufen
- * ergibt einen Fehler.
+ * Leerzeichen werden getrimmt, und ein eingefügter Einladungs-Link (statt
+ * des reinen Codes) wird über `codeAusEingabe` auf den Code reduziert. Nur
+ * ein angemeldetes Elternkonto (nicht die Leitung, auch nicht mit einem
+ * alten `kontoId`, und nicht Jugendliche oder Mitglieder) darf überhaupt
+ * einen Code einlösen — sonst könnte sich jede Rolle selbst zu Eltern eines
+ * fremden Kindes machen. Ein Einladungscode braucht ein aktives Kind und
+ * darf nicht schon eingelöst sein, dann kommt `kontoId` zu `kind.eltern`
+ * dazu. Ein Gruppen-Code braucht `daten` (Pflicht) und erzeugt eine
+ * wartende Anmeldung. Ungültig oder abgelaufen ergibt einen Fehler.
  */
 export function codeEinloesen(
 	code: string,
@@ -1151,7 +1153,8 @@ export function codeEinloesen(
 	const konto = kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
 	if (demo.rolle === 'leitung' || !kontoId || konto?.art !== 'eltern')
 		return { fehler: 'ungueltig' };
-	const norm = code.trim().toUpperCase();
+	// Nimmt auch den ganzen Einladungs-Link an, nicht nur den reinen Code.
+	const norm = codeAusEingabe(code);
 
 	const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
 	if (einladung) {

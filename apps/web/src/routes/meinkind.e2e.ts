@@ -232,15 +232,15 @@ test('Kind anmelden mit Einladung: Kind anlegen, Code einlösen, Kind steht in �
 	await dialog.getByLabel('Vorname').fill('Nina');
 	await dialog.getByLabel('Nachname').fill('Keller');
 	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	// Der ganze Link wird eingefügt (Paste), nicht nur der Code am Ende.
 	const link = await page
 		.getByRole('textbox', { name: 'Einladungs-Link für die Eltern' })
 		.inputValue();
-	const code = link.split('/').pop()!;
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Meine Kinder');
 	await page.getByRole('button', { name: 'Kind anmelden' }).click();
-	await page.getByLabel('Code oder Einladung').fill(code);
+	await page.getByLabel('Code oder Einladung').fill(link);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
 	await expect(page.getByText('Nina ist jetzt mit deinem Konto verbunden.')).toBeVisible();

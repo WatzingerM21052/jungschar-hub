@@ -8,6 +8,7 @@
 	import {
 		eigeneKinder,
 		familie,
+		istElternKonto,
 		kinderFuer,
 		meineKinder,
 		meineMinis,
@@ -64,7 +65,7 @@
 					kinder.flatMap((k) => k.gruppen),
 					demo.gelesen
 				)),
-		...kindAufgaben(vollKinder, demo.rolle === 'eltern', heute)
+		...kindAufgaben(vollKinder, istElternKonto(), heute)
 	]);
 	const kinderDerAufgabe = (a: Aufgabe) =>
 		a.mini

@@ -27,6 +27,21 @@ export function istJahreswechselZeit(stichtag: string): boolean {
 }
 
 /**
+ * Macht aus einer Eingabe im Feld „Code oder Einladung“ den reinen Code
+ * (Spez. §4.1): Ein eingefügter Einladungs-Link (`EinladungsLink.svelte`,
+ * z. B. „https://host/basis/einladung/FUE-7K2Q“, auch mit Schrägstrich am
+ * Ende oder `?…`/`#…` danach) wird auf sein letztes Pfadsegment reduziert.
+ * Ein pur eingegebener Code bleibt dabei unverändert. Danach immer getrimmt
+ * und groß geschrieben — Codes gelten unabhängig von Groß-/Kleinschreibung.
+ */
+export function codeAusEingabe(eingabe: string): string {
+	const ohneAnhang = eingabe.split(/[?#]/)[0];
+	const segmente = ohneAnhang.split('/').filter((s) => s.trim());
+	const letztes = segmente.at(-1) ?? '';
+	return letztes.trim().toUpperCase();
+}
+
+/**
  * Aktive Kinder der Gruppe, die am Stichtag älter als `alterBis` dieser
  * Gruppe sind; mit der ersten anderen Gruppe als Ziel, deren Altersbereich
  * das Alter enthält (falls es eine gibt). Kinder ohne Geburtsdatum und

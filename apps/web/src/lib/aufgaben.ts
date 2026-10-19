@@ -92,7 +92,8 @@ export function naechsterTermin(
 
 /**
  * Aufgaben zu den eigenen Kindern (Paket 4, Spez. §3.2, §4.3): „Daten von
- * {Vorname} noch aktuell?“, wenn fällig, und „{n} Vorschlag/Vorschläge der
+ * {Vorname} noch aktuell?“ (bei Jugendlichen/Mitgliedern selbst: „Deine
+ * Daten noch aktuell?“), wenn fällig, und „{n} Vorschlag/Vorschläge der
  * Leitung zu bestätigen“, wenn Vorschläge offen sind, je nach Rechten am
  * Kind (Eltern oder das Kind/Mitglied selbst). Führt beide zum Stammblatt.
  */
@@ -106,7 +107,7 @@ export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: strin
 		if (rechte.daten && datenAktuellFaellig(kind, stichtag))
 			aufgaben.push({
 				id: `daten-aktuell:${kind.id}`,
-				text: `Daten von ${kind.vorname} noch aktuell?`,
+				text: istEltern ? `Daten von ${kind.vorname} noch aktuell?` : 'Deine Daten noch aktuell?',
 				unter: gruppen,
 				pfad,
 				mini: kind.vorname

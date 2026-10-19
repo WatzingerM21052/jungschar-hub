@@ -19,6 +19,16 @@ function meinKonto(): Konto | undefined {
 	return kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
 }
 
+/**
+ * Ist das angemeldete Konto ein Elternkonto (Spez. §4.2)? Entscheidet über
+ * die Kontoart (`demo.konten`), nicht über `demo.rolle` — die Leitung hat
+ * `rolle === 'leitung'`, aber Jugendliche und Mitglieder teilen sich
+ * `rolle === 'jugend'` mit unterschiedlicher Kontoart, siehe `meineRechteFuer`.
+ */
+export function istElternKonto(): boolean {
+	return meinKonto()?.art === 'eltern';
+}
+
 /** Anzeige-Typ für ein Kind der Familie (Kinder-Leiste, Marken, Termine). */
 export type FamilienKind = {
 	id: string;
@@ -60,7 +70,7 @@ export function meineKinder(): Kind[] {
  * selbst, ob es das eigene Kind ist — das macht `darfIchBearbeiten`.
  */
 export function meineRechteFuer(kind: Kind, stichtag: string): MeinKindRechte {
-	return meinKonto()?.art === 'eltern' ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
+	return istElternKonto() ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
 }
 
 /**

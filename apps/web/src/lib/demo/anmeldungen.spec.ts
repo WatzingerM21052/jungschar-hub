@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allergeneFuerAnmeldung, anmeldungen } from './anmeldungen';
+import { allergeneFuerAnmeldung, anmeldungen, ernaehrungFuerAnmeldung } from './anmeldungen';
 import { startKinder } from './verwaltung';
 
 /*
@@ -20,6 +20,28 @@ describe('Anmeldungen: Ernährung bekannter Kinder', () => {
 
 		expect(treffer.length).toBeGreaterThan(0);
 		for (const a of treffer) expect(a.ernaehrung).toBe('vegetarisch');
+	});
+});
+
+/*
+ * Follow-up (Final-Fix-Runde, Paket 4): wie bei den Allergenen zeigt sich
+ * auch die Ernährung eines bekannten Kindes nur mit gültiger Einwilligung in
+ * Gesundheitsdaten — sonst 'alles' (keine Angabe), nie 'vegetarisch'/'vegan'.
+ */
+describe('ernaehrungFuerAnmeldung', () => {
+	it('unbekanntes Kind: das erfundene Muster', () => {
+		expect(ernaehrungFuerAnmeldung(undefined, 'vegan')).toBe('vegan');
+	});
+
+	it('bekanntes Kind ohne gültige Einwilligung: „alles“, nie „vegetarisch“/„vegan“', () => {
+		const jonas = structuredClone(startKinder.find((k) => k.id === 'k-jonas')!);
+		jonas.notfall.ernaehrung = 'vegan'; // hätte er (hat er laut Startdaten nicht), zählt trotzdem nicht.
+		expect(ernaehrungFuerAnmeldung(jonas, 'alles')).toBe('alles');
+	});
+
+	it('bekanntes Kind mit gültiger Einwilligung: die echte Ernährung', () => {
+		const vegetarisch = startKinder.find((k) => k.notfall.ernaehrung === 'vegetarisch')!;
+		expect(ernaehrungFuerAnmeldung(vegetarisch, 'alles')).toBe('vegetarisch');
 	});
 });
 
