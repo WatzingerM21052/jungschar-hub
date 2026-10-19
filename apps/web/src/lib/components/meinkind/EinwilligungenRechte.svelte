@@ -53,6 +53,8 @@
 	const jugendlich = $derived(!!kind.selbst && alter !== undefined && alter >= 14 && alter <= 17);
 	const laeuftBis = $derived(widerrufLaeuftBis(e, stichtag));
 	const name = $derived(istSelbst ? 'dich' : kind.vorname);
+	// Dativ („von dir“, nicht „von dich“) für den Fotos-Hinweis unten.
+	const nameDativ = $derived(istSelbst ? 'dir' : kind.vorname);
 
 	/** Letzter Tag, an dem die Notfallkarte bei laufendem Widerruf noch sichtbar ist. */
 	const letzterTag = (wirksamAb: string) => datumText(tagPlus(wirksamAb, -1));
@@ -308,7 +310,7 @@
 				</p>
 			{/if}
 		{:else}
-			<p>Ab sofort gibt es keine neuen Fotos von {name}.</p>
+			<p>Ab sofort gibt es keine neuen Fotos von {nameDativ}.</p>
 			<p>
 				{istSelbst
 					? 'Alte Fotos werden nicht durchsucht. Nenn uns ein konkretes Foto, dann entfernen wir es. Gedrucktes bleibt.'

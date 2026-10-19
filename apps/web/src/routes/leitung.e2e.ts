@@ -567,6 +567,20 @@ test('Aufnehmen: Gruppen-Code erzeugen, neuer Code nur nach Rückfrage', async (
 	await expect(code).toBeVisible();
 });
 
+test('Kinder-Liste: „Allergie hinterlegt“ nur mit gültiger Einwilligung (Paket 4, Follow-up A)', async ({
+	page
+}) => {
+	await zuFuechsen(page, /^Kinder \(/);
+	// Jonas hat keine Einwilligung in Gesundheitsdaten: keine Marke, auch ohne Allergene auf der Karte.
+	await expect(page.getByRole('listitem').filter({ hasText: 'Jonas' })).not.toContainText(
+		'Allergie hinterlegt'
+	);
+	// Ben hat gültige Einwilligung und echte Allergene: die Marke bleibt.
+	await expect(page.getByRole('listitem').filter({ hasText: 'Ben' })).toContainText(
+		'Allergie hinterlegt'
+	);
+});
+
 test('Stammblatt: Wechsel vorschlagen, die neue Gruppe sieht ihn eingehend', async ({ page }) => {
 	await zuFuechsen(page);
 	await stammblattMenue(page, 'Felix', 'In andere Gruppe wechseln…');

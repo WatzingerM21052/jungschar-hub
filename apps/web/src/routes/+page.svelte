@@ -9,6 +9,7 @@
 		eigeneKinder,
 		familie,
 		kinderFuer,
+		meineKinder,
 		meineMinis,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
@@ -19,6 +20,7 @@
 	import {
 		dienstAufgaben,
 		infoAufgaben,
+		kindAufgaben,
 		naechsterDienst,
 		naechsterTermin,
 		type Aufgabe
@@ -36,6 +38,8 @@
 
 	// Kinder, um die es gerade geht (Eltern: Filter der Kinder-Leiste).
 	const kinder = $derived(eigeneKinder().filter((k) => !demo.kind || k.id === demo.kind));
+	// Volle Kind-Objekte für die Aufgaben zu den eigenen Kindern (Paket 4), gleicher Filter.
+	const vollKinder = $derived(meineKinder().filter((k) => !demo.kind || k.id === demo.kind));
 
 	// Als Nächstes: Eltern der nächste Termin der Kinder, Jugendliche der nächste Dienst.
 	const termin = $derived(naechsterTermin(termineFuer(demo.termine, demo.rolle, demo.kind), heute));
@@ -59,7 +63,8 @@
 					demo.infos,
 					kinder.flatMap((k) => k.gruppen),
 					demo.gelesen
-				))
+				)),
+		...kindAufgaben(vollKinder, demo.rolle === 'eltern', heute)
 	]);
 	const kinderDerAufgabe = (a: Aufgabe) =>
 		a.mini

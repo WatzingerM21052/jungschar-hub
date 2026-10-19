@@ -105,10 +105,13 @@ function bergerSonderbehandlung(kind: Kind): Kind {
 			eltern: ['k-familie-berger'],
 			einwilligung: alleEinwilligungen('2026-09-10')
 		};
+	// Jonas: keine Einwilligung in Gesundheitsdaten → die Notfallkarte bleibt leer
+	// (Spez. §4.5, Paket 4 Follow-up B), nicht nur „nicht ausgefüllt“ angezeigt.
 	return {
 		...kind,
 		gruppen: ['fuechse', 'minis'],
 		eltern: ['k-familie-berger'],
+		notfall: { kontakte: [], allergene: [] },
 		einwilligung: { datenschutz: '2026-09-10' }
 	};
 }
@@ -177,7 +180,9 @@ const elias = (emma: Kind): Kind => ({
 	vorschlaege: [],
 	eltern: [],
 	selbst: 'k-elias',
-	einwilligung: alleEinwilligungen('2026-09-01')
+	// Volljährig ohne Elternkonto: `fotosSelbst` ist seine eigene Zustimmung, wie
+	// seine anderen Einwilligungen am selben Tag (Paket 4 Follow-up B).
+	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
 });
 
 /** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */

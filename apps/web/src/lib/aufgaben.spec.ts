@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { dienstAufgaben, infoAufgaben, naechsterDienst, naechsterTermin } from './aufgaben';
+import {
+	dienstAufgaben,
+	infoAufgaben,
+	kindAufgaben,
+	naechsterDienst,
+	naechsterTermin
+} from './aufgaben';
+import { startKinder } from './demo/verwaltung';
 import type { Gottesdienst, Tauschanfrage } from './demo/minis';
 import type { GruppenInfo } from './demo/infos';
 import type { KalenderTermin } from './demo/termine';
+import type { Kind, Vorschlag } from './verwaltung/modell';
 
 const plan: Gottesdienst[] = [
 	{
@@ -104,5 +112,102 @@ describe('Aufgaben auf der Startseite', () => {
 			rolle: 'Leuchter'
 		});
 		expect(naechsterDienst(plan, 'Niemand', heute)).toBeUndefined();
+	});
+});
+
+describe('kindAufgaben', () => {
+	const kind = (id: string): Kind => structuredClone(startKinder.find((k) => k.id === id)!);
+	const vorschlagAllergie: Vorschlag = {
+		id: 'v-allergie',
+		aenderung: { bereich: 'allergie', allergen: 'C', hinzufuegen: true },
+		vonId: 'p-katrin',
+		vonName: 'Katrin',
+		datum: '2026-10-10',
+		vorher: false
+	};
+	const vorschlagErlaubnis: Vorschlag = {
+		id: 'v-erlaubnis',
+		aenderung: { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+		vonId: 'p-katrin',
+		vonName: 'Katrin',
+		datum: '2026-10-10',
+		vorher: true
+	};
+
+	it('„Daten noch aktuell?“ nur in September/Oktober ohne Bestätigung seit 1.9.', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = undefined;
+		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([
+			expect.objectContaining({
+				id: `daten-aktuell:${lena.id}`,
+				text: 'Daten von Lena noch aktuell?',
+				pfad: '/mehr/kinder/k-lena',
+				mini: 'Lena'
+			})
+		]);
+		expect(kindAufgaben([lena], true, '2026-07-01')).toEqual([]);
+	});
+
+	it('kein „Daten aktuell“ mehr nach Bestätigung seit 1.9.', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = '2026-09-01';
+		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([]);
+	});
+
+	it('zählt offene Vorschläge der Leitung, Mehrzahl ab zwei', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = '2026-09-01'; // kein zusätzliches „Daten aktuell?“ in diesem Test.
+		lena.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
+		const a = kindAufgaben([lena], true, '2026-10-18');
+		expect(a).toHaveLength(1);
+		expect(a[0]).toMatchObject({ text: '2 Vorschläge der Leitung zu bestätigen' });
+	});
+
+	it('Einzahl bei einem Vorschlag', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = '2026-09-01';
+		lena.vorschlaege = [vorschlagErlaubnis];
+		expect(kindAufgaben([lena], true, '2026-10-18')[0]).toMatchObject({
+			text: '1 Vorschlag der Leitung zu bestätigen'
+		});
+	});
+
+	it('Eltern bei „nur Zustimmungen“ sehen keine „Daten aktuell“-Aufgabe, aber Erlaubnis-Vorschläge', () => {
+		const sophie = kind('k-sophie');
+		sophie.sichtbarFuerEltern = 'zustimmungen';
+		sophie.bestaetigtAm = undefined;
+		sophie.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
+		const a = kindAufgaben([sophie], true, '2026-10-18');
+		expect(a.map((x) => x.text)).toEqual(['1 Vorschlag der Leitung zu bestätigen']);
+	});
+
+	it('Jugendliche 14–17 sehen Allergie-Vorschläge selbst, Erlaubnisse sind Sache der Eltern', () => {
+		const sophie = kind('k-sophie');
+		sophie.bestaetigtAm = '2026-09-01';
+		sophie.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
+		const a = kindAufgaben([sophie], false, '2026-10-18');
+		expect(a.map((x) => x.text)).toEqual(['1 Vorschlag der Leitung zu bestätigen']);
+	});
+
+	it('ohne gültige Gesundheits-Einwilligung keine Allergie-Vorschläge (Jonas)', () => {
+		const jonas = kind('k-jonas');
+		jonas.bestaetigtAm = '2026-09-01';
+		jonas.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
+		const a = kindAufgaben([jonas], true, '2026-10-18');
+		expect(a.map((x) => x.text)).toEqual(['1 Vorschlag der Leitung zu bestätigen']);
+	});
+
+	it('volljähriges Mitglied selbst (Elias): beide Bereiche sichtbar', () => {
+		const elias = kind('k-elias');
+		elias.bestaetigtAm = '2026-09-01';
+		elias.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
+		const a = kindAufgaben([elias], false, '2026-10-18');
+		expect(a.map((x) => x.text)).toEqual(['2 Vorschläge der Leitung zu bestätigen']);
+	});
+
+	it('ohne Aufgaben: leeres Array', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = '2026-09-01';
+		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([]);
 	});
 });

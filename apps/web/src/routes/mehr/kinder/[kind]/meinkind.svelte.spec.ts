@@ -90,3 +90,32 @@ describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
 		await expect.element(page.getByText('Dieses Kind gehört nicht zu deinem Konto.')).toBeVisible();
 	});
 });
+
+describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	/**
+	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, setzt
+	 * der Fotos-Schalter beim ersten Ausfüllen `fotosSelbst`, nicht `fotos` —
+	 * sonst würde `fotosErlaubt` die eigene Zustimmung ignorieren (Spez. §4.5).
+	 */
+	it('Fotos-Schalter bestätigt `fotosSelbst`, nicht `fotos`', async () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
+		elias.einwilligung = {};
+
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+
+		await page.getByRole('switch', { name: /^Datenschutzinfo gelesen/ }).click();
+		await page.getByRole('switch', { name: /^Fotos/ }).click();
+		await page.getByRole('button', { name: 'Bestätigen' }).click();
+
+		expect(elias.einwilligung.fotos).toBeUndefined();
+		expect(elias.einwilligung.fotosSelbst?.am).toBeDefined();
+	});
+});

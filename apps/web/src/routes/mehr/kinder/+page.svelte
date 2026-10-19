@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import FamilienStammblatt from '#lib/components/meinkind/FamilienStammblatt.svelte';
@@ -31,6 +33,10 @@
 	type Marke = { text: string; ton?: 'warnung' | 'vorschlag' | 'zweit' };
 	function marken(kind: Kind): Marke[] {
 		const rechte = meineRechteFuer(kind, heute);
+		// Volljähriges Mitglied mit eigenem Konto entscheidet allein: die Eltern
+		// dürfen hier gar nichts mehr (Spez. §4.3, Follow-up G, Task 3 Review).
+		if (!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen)
+			return [{ text: 'Entscheidet selbst' }];
 		const m: Marke[] = [];
 		if (!kind.einwilligung.datenschutz && rechte.einwilligungen)
 			m.push({ text: 'Datenschutzinfo bestätigen', ton: 'zweit' });
@@ -70,7 +76,13 @@
 	<SeitenKopf
 		titel="Meine Kinder"
 		untertitel="{familie.name} · Stammblatt, Notfallkarte und Einwilligungen"
-	/>
+	>
+		{#snippet aktionen()}
+			<Knopf variante="haupt" onclick={() => goto(resolve('/mehr/kinder/anmelden'))}
+				>Kind anmelden</Knopf
+			>
+		{/snippet}
+	</SeitenKopf>
 	{#if kinder.length}
 		<ul class="karten">
 			{#each kinder as kind (kind.id)}

@@ -17,7 +17,11 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { tagPlus } from '#lib/leitung.ts';
 	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
-	import { gesundheitGueltig, widerrufLaeuftBis } from '#lib/verwaltung/einwilligung.ts';
+	import {
+		gesundheitGueltig,
+		mitgliedEntscheidetSelbst,
+		widerrufLaeuftBis
+	} from '#lib/verwaltung/einwilligung.ts';
 	import {
 		alterAm,
 		datumText,
@@ -91,15 +95,25 @@
 	const stand = $derived(
 		sichtbar ? erlaubnisStand(kind.erlaubnisse) : { ja: 0, nein: 0, offen: 0 }
 	);
-	const vorschlaege = $derived(sichtbar ? kind.vorschlaege.length : 0);
 	// Notfallkarte nur mit gültiger Einwilligung in Gesundheitsdaten (Spez. §4.5).
 	// Läuft ein Widerruf, bleibt sie bis zum Ende der angemeldeten Aktionen sichtbar.
 	const gesundheit = $derived(sichtbar ? gesundheitGueltig(kind.einwilligung, heute) : false);
+	// Kopf-Marke zählt nur sichtbare Vorschläge: eine Allergie ohne gültige
+	// Einwilligung ist in der Notfallkarte ausgeblendet, zählt darum auch hier
+	// nicht mit (Follow-up F, Task 3 Review).
+	const vorschlaege = $derived(
+		sichtbar
+			? kind.vorschlaege.filter((v) => v.aenderung.bereich !== 'allergie' || gesundheit).length
+			: 0
+	);
 	const widerrufBis = $derived.by(() => {
 		const bis = sichtbar ? widerrufLaeuftBis(kind.einwilligung, heute) : undefined;
 		return bis ? datumText(tagPlus(bis, -1)) : undefined;
 	});
 	const widerrufen = $derived(sichtbar ? !!kind.einwilligung.gesundheit?.widerrufenAm : false);
+	// Volljähriges Mitglied mit eigenem Konto entscheidet allein: „{Vorname} hat …“
+	// statt „Die Eltern haben …“ (Follow-up E, Task 3 Review).
+	const volljaehrig = $derived(sichtbar ? mitgliedEntscheidetSelbst(kind, heute) : false);
 	// Offener Wechsel aus einer Gruppe des Kindes: als Marke im Kopf.
 	const wechselZiel = $derived.by(() => {
 		const w = sichtbar ? demo.wechsel.find((x) => x.kindId === kind.id) : undefined;
@@ -302,17 +316,26 @@
 										>{widerrufen ? 'Keine Einwilligung (widerrufen)' : 'Nicht ausgefüllt'}</strong
 									>
 									<span class="leise"
-										>{widerrufen
-											? 'Die Eltern haben die Einwilligung in Gesundheitsdaten widerrufen.'
-											: 'Die Eltern haben noch nicht in Gesundheitsdaten eingewilligt.'}
+										>{volljaehrig
+											? `${kind.vorname} hat ${
+													widerrufen
+														? 'die Einwilligung in Gesundheitsdaten widerrufen.'
+														: 'noch nicht in Gesundheitsdaten eingewilligt.'
+												}`
+											: widerrufen
+												? 'Die Eltern haben die Einwilligung in Gesundheitsdaten widerrufen.'
+												: 'Die Eltern haben noch nicht in Gesundheitsdaten eingewilligt.'}
 										{kind.vorname} darf trotzdem dabei sein.</span
 									>
 								</p>
 							{:else}
 								{#if widerrufBis}
 									<p class="widerruf">
-										Die Eltern haben widerrufen. Sichtbar bis {widerrufBis}, damit {kind.vorname} bei
-										den angemeldeten Aktionen sicher versorgt ist.
+										{volljaehrig
+											? `${kind.vorname} hat widerrufen.`
+											: 'Die Eltern haben widerrufen.'}
+										Sichtbar bis {widerrufBis}, damit {kind.vorname} bei den angemeldeten Aktionen sicher
+										versorgt ist.
 									</p>
 								{/if}
 								<dl class="zeilen">

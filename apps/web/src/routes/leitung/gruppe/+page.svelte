@@ -27,6 +27,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -213,7 +214,8 @@
 					<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 						<span class="name">{namen.get(kind.id)}</span>
 						<span class="info"
-							>{anzahlAbzeichen(kind.id)} Abzeichen{kind.notfall.allergene.length
+							>{anzahlAbzeichen(kind.id)} Abzeichen{kind.notfall.allergene.length &&
+							gesundheitGueltig(kind.einwilligung, heute)
 								? ' · Allergie hinterlegt'
 								: ''}</span
 						>

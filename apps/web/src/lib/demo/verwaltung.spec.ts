@@ -125,6 +125,9 @@ describe('Startdaten der Verwaltung', () => {
 		});
 		// Nur die Datenschutzinfo: Notfallkarte „nicht ausgefüllt“.
 		expect(kind('k-jonas').einwilligung).toEqual({ datenschutz: '2026-09-10' });
+		// Follow-up B: ohne Einwilligung in Gesundheitsdaten bleibt die Notfallkarte leer,
+		// nicht nur unsichtbar.
+		expect(kind('k-jonas').notfall).toEqual({ kontakte: [], allergene: [] });
 	});
 
 	it('Sophie (15) und Elias (19) haben ein eigenes Konto und sind Minis', () => {
@@ -144,13 +147,21 @@ describe('Startdaten der Verwaltung', () => {
 			fotos: { am: expect.any(String) },
 			fotosSelbst: { am: expect.any(String) }
 		});
-		expect(startKinder.find((k) => k.id === 'k-elias')).toMatchObject({
+		const elias = startKinder.find((k) => k.id === 'k-elias')!;
+		expect(elias).toMatchObject({
 			vorname: 'Elias',
 			nachname: 'Pichler',
 			gruppen: ['minis'],
 			geburtsdatum: '2007-02-11',
 			eltern: [],
 			selbst: 'k-elias'
+		});
+		// Follow-up B: Elias entscheidet ab 18 allein, auch über Fotos von sich selbst.
+		expect(elias.einwilligung).toMatchObject({
+			datenschutz: expect.any(String),
+			gesundheit: { am: expect.any(String) },
+			fotos: { am: expect.any(String) },
+			fotosSelbst: { am: expect.any(String) }
 		});
 	});
 
@@ -183,26 +194,28 @@ describe('Startdaten der Verwaltung', () => {
 		expect(anna.vorschlaege).toHaveLength(1);
 	});
 
+	// Jonas hat keine Einwilligung in Gesundheitsdaten: seine Notfallkarte bleibt
+	// absichtlich leer (Follow-up B), darum bei den folgenden Prüfungen ausgenommen.
 	it('zweiter Notfallkontakt hat einen echten Vornamen, Geschwister denselben', () => {
-		for (const k of startKinder) {
+		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
 			const [vorname] = k.notfall.kontakte[1].name.split(' ');
 			expect(vorname).not.toBe(k.notfall.kontakte[1].beziehung);
 		}
 		const lena = startKinder.find((k) => k.id === 'k-lena')!;
-		const jonas = startKinder.find((k) => k.id === 'k-jonas')!;
-		expect(lena.notfall.kontakte[1]).toEqual(jonas.notfall.kontakte[1]);
 		expect(lena.notfall.kontakte[1].name).toMatch(/^(Thomas|Michael|Andreas|Stefan) Berger$/);
 		// Verschiedene Familien haben verschiedene Nummern.
 		const nummer = new Map<string, string>();
-		for (const k of startKinder) {
+		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
 			const t = k.notfall.kontakte[1].telefon;
 			expect(nummer.get(t) ?? k.nachname).toBe(k.nachname);
 			nummer.set(t, k.nachname);
 		}
 	});
 
-	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse', () => {
-		for (const k of startKinder) {
+	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse (außer Jonas: keine Einwilligung)', () => {
+		const jonas = startKinder.find((k) => k.id === 'k-jonas')!;
+		expect(jonas.notfall.kontakte).toHaveLength(0);
+		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
 			expect(k.notfall.kontakte).toHaveLength(2);
 			expect(k.geburtsdatum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 			expect(Object.keys(k.erlaubnisse).length).toBeGreaterThan(0);

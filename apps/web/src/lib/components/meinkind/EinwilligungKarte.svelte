@@ -3,6 +3,7 @@
 	import Schalter from '#lib/components/Schalter.svelte';
 	import { einwilligen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { mitgliedEntscheidetSelbst } from '#lib/verwaltung/einwilligung.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 
 	/*
@@ -24,6 +25,12 @@
 	const uid = $props.id();
 
 	const wer = $derived(selbst ? 'dich' : kind.vorname);
+	// Ab 18 mit eigenem Konto entscheidet das Mitglied allein, auch über Fotos von
+	// sich selbst: der Schalter bestätigt dann `fotosSelbst`, nicht `fotos` (Paket 4,
+	// Task 3 Review).
+	const fotosArt = $derived<'fotos' | 'fotosSelbst'>(
+		mitgliedEntscheidetSelbst(kind, stichtag) ? 'fotosSelbst' : 'fotos'
+	);
 	const fehler = $derived(
 		versucht && !datenschutz
 			? `Bitte ${selbst ? 'bestätige' : 'bestätigt'} zuerst die Datenschutzinfo.`
@@ -38,7 +45,7 @@
 		}
 		if (!einwilligen(kind.id, 'datenschutz', stichtag)) return;
 		if (gesundheit) einwilligen(kind.id, 'gesundheit', stichtag);
-		if (fotos) einwilligen(kind.id, 'fotos', stichtag);
+		if (fotos) einwilligen(kind.id, fotosArt, stichtag);
 		melden('Danke, bestätigt.');
 	}
 </script>
