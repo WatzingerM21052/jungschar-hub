@@ -21,7 +21,9 @@ const kind = (): Kind => ({
 	erlaubnisse: { alleinHeim: false, privatauto: true },
 	abholung: [],
 	notfall: { kontakte: [], allergene: ['G'] },
-	vorschlaege: []
+	vorschlaege: [],
+	eltern: [],
+	einwilligung: {}
 });
 
 describe('Stammblatt-Hilfen', () => {

@@ -3,7 +3,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import type { Abzeichen } from '#lib/demo/daten.ts';
-	import { familie } from '#lib/demo/familie.ts';
+	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 

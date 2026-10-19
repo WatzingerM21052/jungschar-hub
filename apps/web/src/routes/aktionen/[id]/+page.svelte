@@ -6,7 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
-	import { eigeneKinder } from '#lib/demo/familie.ts';
+	import { eigeneKinder } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -18,11 +18,11 @@
 	let anmeldeHinweis = $state(false);
 	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
 	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
-	const kinder = $derived(eigeneKinder(demo.rolle));
+	const kinder = $derived(eigeneKinder());
 	const uid = $props.id();
 	let kindId = $state(demo.kind ?? familieErstesKind());
 	function familieErstesKind() {
-		return eigeneKinder(demo.rolle)[0]?.id ?? '';
+		return eigeneKinder()[0]?.id ?? '';
 	}
 	const name = $derived(
 		demo.rolle === 'jugend' ? 'Mich' : (kinder.find((k) => k.id === kindId)?.vorname ?? '')

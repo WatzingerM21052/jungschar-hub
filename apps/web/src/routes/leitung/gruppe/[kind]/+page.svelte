@@ -11,10 +11,17 @@
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
 	import { darfIchSehen, gruppePerId, kindPerId } from '#lib/demo/auswahl.svelte.ts';
+	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { abholungAnsehen, demo, notfallkarteOeffnen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { tagPlus } from '#lib/leitung.ts';
 	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
+	import {
+		gesundheitGueltig,
+		mitgliedEntscheidetSelbst,
+		widerrufLaeuftBis
+	} from '#lib/verwaltung/einwilligung.ts';
 	import {
 		alterAm,
 		datumText,
@@ -51,10 +58,21 @@
 	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
 	const kind = $derived(sichtbar!);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
-	const gruppe = $derived(sichtbar ? gruppePerId(sichtbar.gruppen[0]) : undefined);
-	const gruppenLabel = $derived(gruppe ? `Gruppe ${gruppe.name}` : 'ohne Gruppe');
+	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
+	const gruppe = $derived(
+		sichtbar
+			? sichtbar.gruppen.map((id) => gruppePerId(id)).find((g) => g !== undefined)
+			: undefined
+	);
+	const gruppenLabel = $derived(
+		gruppe
+			? `Gruppe ${gruppe.name}`
+			: sichtbar?.gruppen.length
+				? gruppenMarke(sichtbar.gruppen[0])
+				: 'ohne Gruppe'
+	);
 	const gruppenNamen = $derived(
-		sichtbar ? kind.gruppen.map((id) => gruppePerId(id)?.name ?? id).join(', ') : ''
+		sichtbar ? kind.gruppen.map((id) => gruppenName(id)).join(', ') : ''
 	);
 	const alter = $derived(
 		sichtbar && kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined
@@ -77,7 +95,25 @@
 	const stand = $derived(
 		sichtbar ? erlaubnisStand(kind.erlaubnisse) : { ja: 0, nein: 0, offen: 0 }
 	);
-	const vorschlaege = $derived(sichtbar ? kind.vorschlaege.length : 0);
+	// Notfallkarte nur mit gültiger Einwilligung in Gesundheitsdaten (Spez. §4.5).
+	// Läuft ein Widerruf, bleibt sie bis zum Ende der angemeldeten Aktionen sichtbar.
+	const gesundheit = $derived(sichtbar ? gesundheitGueltig(kind.einwilligung, heute) : false);
+	// Kopf-Marke zählt nur sichtbare Vorschläge: eine Allergie ohne gültige
+	// Einwilligung ist in der Notfallkarte ausgeblendet, zählt darum auch hier
+	// nicht mit (Follow-up F, Task 3 Review).
+	const vorschlaege = $derived(
+		sichtbar
+			? kind.vorschlaege.filter((v) => v.aenderung.bereich !== 'allergie' || gesundheit).length
+			: 0
+	);
+	const widerrufBis = $derived.by(() => {
+		const bis = sichtbar ? widerrufLaeuftBis(kind.einwilligung, heute) : undefined;
+		return bis ? datumText(tagPlus(bis, -1)) : undefined;
+	});
+	const widerrufen = $derived(sichtbar ? !!kind.einwilligung.gesundheit?.widerrufenAm : false);
+	// Volljähriges Mitglied mit eigenem Konto entscheidet allein: „{Vorname} hat …“
+	// statt „Die Eltern haben …“ (Follow-up E, Task 3 Review).
+	const volljaehrig = $derived(sichtbar ? mitgliedEntscheidetSelbst(kind, heute) : false);
 	// Offener Wechsel aus einer Gruppe des Kindes: als Marke im Kopf.
 	const wechselZiel = $derived.by(() => {
 		const w = sichtbar ? demo.wechsel.find((x) => x.kindId === kind.id) : undefined;
@@ -156,10 +192,13 @@
 
 			{#key kind.id}
 				<div class="stammblatt">
-					{#if kind.notfall.allergene.length || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
+					{#if (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
 						<ul class="marken" aria-label="Auf einen Blick">
-							{#if kind.notfall.allergene.length}
+							{#if gesundheit && kind.notfall.allergene.length}
 								<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
+							{/if}
+							{#if widerrufBis}
+								<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
 							{/if}
 							{#if kind.erlaubnisse.fotos === false}
 								<li class="marke">Fotos: nein</li>
@@ -260,69 +299,104 @@
 							symbol="🩹"
 							titel="Notfallkarte"
 							ton="notfall"
-							zusammenfassung={kind.notfall.allergene.length
-								? kind.notfall.allergene.map(kurzAllergen).join(', ')
-								: 'keine Allergien'}
-							onzeigen={() => einmal(`${kind.id}:notfall`, () => notfallkarteOeffnen(kind.id))}
+							zusammenfassung={!gesundheit
+								? widerrufen
+									? 'keine Einwilligung'
+									: 'nicht ausgefüllt'
+								: kind.notfall.allergene.length
+									? kind.notfall.allergene.map(kurzAllergen).join(', ')
+									: 'keine Allergien'}
+							onzeigen={gesundheit
+								? () => einmal(`${kind.id}:notfall`, () => notfallkarteOeffnen(kind.id))
+								: undefined}
 						>
-							<dl class="zeilen">
-								{#each kind.notfall.kontakte as k, i (i)}
+							{#if !gesundheit}
+								<p class="ohne-einwilligung">
+									<strong
+										>{widerrufen ? 'Keine Einwilligung (widerrufen)' : 'Nicht ausgefüllt'}</strong
+									>
+									<span class="leise"
+										>{volljaehrig
+											? `${kind.vorname} hat ${
+													widerrufen
+														? 'die Einwilligung in Gesundheitsdaten widerrufen.'
+														: 'noch nicht in Gesundheitsdaten eingewilligt.'
+												}`
+											: widerrufen
+												? 'Die Eltern haben die Einwilligung in Gesundheitsdaten widerrufen.'
+												: 'Die Eltern haben noch nicht in Gesundheitsdaten eingewilligt.'}
+										{kind.vorname} darf trotzdem dabei sein.</span
+									>
+								</p>
+							{:else}
+								{#if widerrufBis}
+									<p class="widerruf">
+										{volljaehrig
+											? `${kind.vorname} hat widerrufen.`
+											: 'Die Eltern haben widerrufen.'}
+										Sichtbar bis {widerrufBis}, damit {kind.vorname} bei den angemeldeten Aktionen sicher
+										versorgt ist.
+									</p>
+								{/if}
+								<dl class="zeilen">
+									{#each kind.notfall.kontakte as k, i (i)}
+										<div class="gestapelt">
+											<dt>Kontakt {i + 1}</dt>
+											<dd>
+												<span class="person">{k.name} ({k.beziehung})</span>
+												<span class="nummer">{k.telefon}</span>
+											</dd>
+										</div>
+									{/each}
 									<div class="gestapelt">
-										<dt>Kontakt {i + 1}</dt>
+										<dt>Allergien</dt>
 										<dd>
-											<span class="person">{k.name} ({k.beziehung})</span>
-											<span class="nummer">{k.telefon}</span>
+											{#if kind.notfall.allergene.length || entfernteAllergene.length}
+												<ul class="allergien">
+													{#each kind.notfall.allergene as a (a)}
+														{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
+														<li>
+															<strong>{allergenName(a)}</strong>
+															{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
+														</li>
+													{/each}
+													{#each entfernteAllergene as a (a)}
+														{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
+														<li>
+															<s>{allergenName(a)}</s>
+															<span class="leise">entfernt</span>
+															{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
+														</li>
+													{/each}
+												</ul>
+											{:else}
+												<span class="leise">keine angegeben</span>
+											{/if}
+											<span class="aktion">
+												<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
+											</span>
 										</dd>
 									</div>
-								{/each}
-								<div class="gestapelt">
-									<dt>Allergien</dt>
-									<dd>
-										{#if kind.notfall.allergene.length || entfernteAllergene.length}
-											<ul class="allergien">
-												{#each kind.notfall.allergene as a (a)}
-													{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
-													<li>
-														<strong>{allergenName(a)}</strong>
-														{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
-													</li>
-												{/each}
-												{#each entfernteAllergene as a (a)}
-													{@const v = vorschlagFuer(kind, { bereich: 'allergie', allergen: a })}
-													<li>
-														<s>{allergenName(a)}</s>
-														<span class="leise">entfernt</span>
-														{#if v}<VorschlagMarke vonName={v.vonName} />{/if}
-													</li>
-												{/each}
-											</ul>
-										{:else}
-											<span class="leise">keine angegeben</span>
-										{/if}
-										<span class="aktion">
-											<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
-										</span>
-									</dd>
-								</div>
-								{#if kind.notfall.medikamente}
-									<div class="gestapelt">
-										<dt>Medikamente</dt>
-										<dd>{kind.notfall.medikamente}</dd>
-									</div>
-								{/if}
-								{#if kind.notfall.ernaehrung}
-									<div class="gestapelt">
-										<dt>Ernährung</dt>
-										<dd>{kind.notfall.ernaehrung}</dd>
-									</div>
-								{/if}
-								{#if kind.notfall.hinweis}
-									<div class="gestapelt">
-										<dt>Hinweis</dt>
-										<dd>{kind.notfall.hinweis}</dd>
-									</div>
-								{/if}
-							</dl>
+									{#if kind.notfall.medikamente}
+										<div class="gestapelt">
+											<dt>Medikamente</dt>
+											<dd>{kind.notfall.medikamente}</dd>
+										</div>
+									{/if}
+									{#if kind.notfall.ernaehrung}
+										<div class="gestapelt">
+											<dt>Ernährung</dt>
+											<dd>{kind.notfall.ernaehrung}</dd>
+										</div>
+									{/if}
+									{#if kind.notfall.hinweis}
+										<div class="gestapelt">
+											<dt>Hinweis</dt>
+											<dd>{kind.notfall.hinweis}</dd>
+										</div>
+									{/if}
+								</dl>
+							{/if}
 						</Abschnitt>
 
 						<Abschnitt
@@ -350,7 +424,12 @@
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
 							fest={amPc.current}
 						>
-							<AusweisKarte {kind} gruppe={gruppe?.name ?? 'ohne Gruppe'} {alter} />
+							<AusweisKarte
+								{kind}
+								gruppe={gruppe?.name ??
+									(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')}
+								{alter}
+							/>
 						</Abschnitt>
 					</div>
 				</div>
@@ -553,5 +632,26 @@
 	}
 	.allergien .leise {
 		margin: 0;
+	}
+	.ohne-einwilligung {
+		margin: 4px 0 0;
+		display: grid;
+		gap: 4px;
+	}
+	.ohne-einwilligung strong {
+		color: var(--farbe-warnung);
+	}
+	.ohne-einwilligung .leise {
+		margin: 0;
+	}
+	.widerruf {
+		margin: 0 0 8px;
+		padding: 10px 12px;
+		border-radius: 14px;
+		background: var(--vorschlag-flaeche);
+		color: var(--vorschlag-text);
+		border: 1.5px dashed var(--vorschlag-rand);
+		font-size: 14px;
+		font-weight: 700;
 	}
 </style>

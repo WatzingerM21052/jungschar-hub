@@ -15,7 +15,7 @@
 	const uid = $props.id();
 	const name = `rolle-${uid}`;
 
-	const aktuell = $derived(ansichtVon(demo.rolle, demo.ichId));
+	const aktuell = $derived(ansichtVon(demo.rolle, demo.ichId, demo.kontoId));
 
 	function wechseln(ansicht: Ansicht) {
 		const konto = konten[ansicht];

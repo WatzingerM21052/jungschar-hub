@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
 import {
+	codeAusEingabe,
 	gueltigBis,
 	gruppeEingabeFehler,
 	istGueltig,
@@ -25,7 +26,34 @@ const kind = (eingabe: Partial<Kind> & { id: string }): Kind => ({
 	abholung: [],
 	notfall: { kontakte: [], allergene: [] },
 	vorschlaege: [],
+	eltern: [],
+	einwilligung: {},
 	...eingabe
+});
+
+describe('codeAusEingabe', () => {
+	it('ein pur eingegebener Code bleibt (nur getrimmt, groß geschrieben)', () => {
+		expect(codeAusEingabe(' fue-7k2q ')).toBe('FUE-7K2Q');
+	});
+
+	it('der ganze Einladungs-Link (mit Basis-Pfad): nur das letzte Segment', () => {
+		expect(codeAusEingabe('https://jungschar-hub.example/app/einladung/FUE-7K2Q')).toBe('FUE-7K2Q');
+	});
+
+	it('Link mit Schrägstrich am Ende', () => {
+		expect(codeAusEingabe('https://jungschar-hub.example/einladung/FUE-7K2Q/')).toBe('FUE-7K2Q');
+	});
+
+	it('Link mit Query/Hash danach', () => {
+		expect(codeAusEingabe('https://jungschar-hub.example/einladung/FUE-7K2Q?x=1')).toBe('FUE-7K2Q');
+		expect(codeAusEingabe('https://jungschar-hub.example/einladung/FUE-7K2Q#oben')).toBe(
+			'FUE-7K2Q'
+		);
+	});
+
+	it('leere Eingabe bleibt leer', () => {
+		expect(codeAusEingabe('   ')).toBe('');
+	});
 });
 
 describe('Gültigkeit von Codes/Links', () => {

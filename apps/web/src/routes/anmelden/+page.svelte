@@ -9,7 +9,7 @@
 	 * Anmeldeseite der Testversion (Paket 1b). Im Echtbetrieb meldet man sich
 	 * mit Passkey an; hier wählt man, als wer man die App ausprobiert.
 	 */
-	const familien: Ansicht[] = ['eltern', 'jugend'];
+	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = ['leitung', 'leitungWichtel', 'verantwortlich', 'admin'];
 
 	function los(ansicht: Ansicht) {
@@ -49,14 +49,6 @@
 			{#each familien as ansicht (ansicht)}
 				{@render wahl(ansicht)}
 			{/each}
-
-			<button type="button" class="wahl" disabled>
-				<span class="kreis leer" aria-hidden="true">18</span>
-				<span class="text">
-					<strong>Als Mitglied ab 18 anmelden</strong>
-					<span>kommt mit Paket 4</span>
-				</span>
-			</button>
 		</section>
 
 		<section aria-labelledby="leitung-titel">
@@ -144,14 +136,6 @@
 		background: var(--akzent-hell);
 		border-color: var(--akzent-hell);
 	}
-	.wahl:disabled {
-		cursor: not-allowed;
-		opacity: 0.55;
-	}
-	.wahl:disabled:hover {
-		background: var(--flaeche);
-		border-color: var(--farbe-linie);
-	}
 	.kreis {
 		width: 44px;
 		height: 44px;
@@ -164,10 +148,6 @@
 		justify-content: center;
 		font-size: 13px;
 		font-weight: 700;
-	}
-	.kreis.leer {
-		background: var(--farbe-linie);
-		color: var(--text-leise);
 	}
 	.text {
 		display: flex;

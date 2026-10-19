@@ -8,11 +8,12 @@
 	import {
 		eigeneKinder,
 		familie,
-		jugendliche,
+		istElternKonto,
 		kinderFuer,
+		meineKinder,
 		meineMinis,
 		termineFuer
-	} from '#lib/demo/familie.ts';
+	} from '#lib/demo/familie.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -20,6 +21,7 @@
 	import {
 		dienstAufgaben,
 		infoAufgaben,
+		kindAufgaben,
 		naechsterDienst,
 		naechsterTermin,
 		type Aufgabe
@@ -36,18 +38,22 @@
 	const jugend = $derived(demo.rolle === 'jugend');
 
 	// Kinder, um die es gerade geht (Eltern: Filter der Kinder-Leiste).
-	const kinder = $derived(eigeneKinder(demo.rolle).filter((k) => !demo.kind || k.id === demo.kind));
+	const kinder = $derived(eigeneKinder().filter((k) => !demo.kind || k.id === demo.kind));
+	// Volle Kind-Objekte für die Aufgaben zu den eigenen Kindern (Paket 4), gleicher Filter.
+	const vollKinder = $derived(meineKinder().filter((k) => !demo.kind || k.id === demo.kind));
 
 	// Als Nächstes: Eltern der nächste Termin der Kinder, Jugendliche der nächste Dienst.
 	const termin = $derived(naechsterTermin(termineFuer(demo.termine, demo.rolle, demo.kind), heute));
 	const terminKinder = $derived(termin ? kinderFuer(termin, kinder) : []);
-	const dienst = $derived(naechsterDienst(demo.dienstplan, jugendliche.vorname, heute));
+	// Jugendliche und Mitglieder: das eigene Kind-Profil.
+	const ich = $derived(eigeneKinder()[0]?.vorname ?? '');
+	const dienst = $derived(naechsterDienst(demo.dienstplan, ich, heute));
 
 	// Bitte erledigen: nur Pflichten.
 	const aufgaben = $derived<Aufgabe[]>([
 		...dienstAufgaben(
 			demo.dienstplan,
-			meineMinis(demo.rolle).filter((m) => kinder.some((k) => k.vorname === m)),
+			meineMinis().filter((m) => kinder.some((k) => k.vorname === m)),
 			demo.zugesagt,
 			demo.tausch,
 			heute
@@ -58,7 +64,8 @@
 					demo.infos,
 					kinder.flatMap((k) => k.gruppen),
 					demo.gelesen
-				))
+				)),
+		...kindAufgaben(vollKinder, istElternKonto(), heute)
 	]);
 	const kinderDerAufgabe = (a: Aufgabe) =>
 		a.mini
@@ -67,7 +74,7 @@
 
 	// Freiwillig: Eltern offene Anmeldungen, Jugendliche die Tauschbörse.
 	const offeneAktionen = aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen');
-	const tauschboerse = $derived(demo.tausch.filter((t) => t.von !== jugendliche.vorname));
+	const tauschboerse = $derived(demo.tausch.filter((t) => t.von !== ich));
 	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id);
 </script>
 
@@ -80,7 +87,7 @@
 		<span class="datum">{formatDatumLang(new Date())}</span>
 		<TestdatenHinweis />
 	</div>
-	<h1>Hallo, {konten[ansichtVon(demo.rolle, demo.ichId)].name}</h1>
+	<h1>Hallo, {konten[ansichtVon(demo.rolle, demo.ichId, demo.kontoId)].name}</h1>
 	<p class="testversion">Testversion: alle Inhalte sind erfunden.</p>
 </header>
 

@@ -1,8 +1,9 @@
 /**
- * Wer sieht was (Spez. §1). Reine Funktionen: Der Stichtag kommt immer von
- * außen, damit die Regeln ohne Uhrzeit testbar sind.
+ * Wer sieht was (Spez. §1, §4). Reine Funktionen: Der Stichtag kommt immer
+ * von außen, damit die Regeln ohne Uhrzeit testbar sind.
  */
-import type { Einteilung, Kind, Person, Verwaltungsgruppe } from './modell';
+import type { Rolle } from '../demo/konten';
+import type { Einteilung, Kind, Konto, Person, Verwaltungsgruppe } from './modell';
 
 /** Gruppen, die eine Person leitet. */
 export function eigeneGruppenIds(person: Person, gruppen: Verwaltungsgruppe[]): string[] {
@@ -40,4 +41,20 @@ export function darfKindSehen(
 			e.von <= stichtag &&
 			stichtag <= e.bis
 	);
+}
+
+/**
+ * Gehört dieses Kind zum angemeldeten Konto (Paket 4 „Mein Kind“, Spez.
+ * §4.2/§4.3): Eltern ihre Kinder (`kind.eltern`), Jugendliche und Mitglieder
+ * nur sich selbst (`kind.selbst`). Die Leitung hat nie eigene Kinder, auch
+ * wenn `kontoId` (z. B. in Tests) noch einen alten Wert trägt.
+ */
+export function istEigenesKind(
+	kind: Kind,
+	rolle: Rolle,
+	kontoId: string | null,
+	konto: Konto | undefined
+): boolean {
+	if (rolle === 'leitung' || !kontoId) return false;
+	return konto?.art === 'eltern' ? kind.eltern.includes(kontoId) : kind.selbst === kontoId;
 }

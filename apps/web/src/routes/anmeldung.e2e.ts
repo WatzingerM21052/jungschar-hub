@@ -6,7 +6,7 @@ const anmeldeKnopf = (page: import('@playwright/test').Page, name: RegExp) =>
 test('Ohne Anmeldung geht es zur Anmeldeseite, Hilfe bleibt offen', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
-	await expect(anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/)).toBeDisabled();
+	await expect(anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/)).toBeEnabled();
 
 	await page.goto('/hilfe');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
@@ -82,6 +82,16 @@ test('Als Elternteil anmelden führt zur Startseite der Familie', async ({ page 
 	await page.goto('/anmelden');
 	await anmeldeKnopf(page, /Als Elternteil anmelden/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+});
+
+test('Als Mitglied ab 18 anmelden führt zur eigenen Startseite von Elias', async ({ page }) => {
+	await page.goto('/anmelden');
+	await anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
+
+	// Neuladen behält die Ansicht: weiter Elias, nicht Sophie (beide „jugend“).
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
 });
 
 test('Browser-Zurück im selben Moment wie Abmelden zeigt den Leitungsraum nicht kurz an', async ({

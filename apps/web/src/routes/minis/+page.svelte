@@ -5,7 +5,7 @@
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { meineMinis } from '#lib/demo/familie.ts';
+	import { meineMinis } from '#lib/demo/familie.svelte.ts';
 	import { glossar, type Dienstrolle } from '#lib/demo/minis.ts';
 	import {
 		demo,
@@ -23,7 +23,7 @@
 
 	// Wessen Dienste: Eltern die ihres Mini-Kindes, Jugendliche die eigenen (Spez. §2).
 	// Die Leitung hat hier keine eigenen Dienste (das macht sie im Leitungsraum).
-	const ich = $derived(meineMinis(demo.rolle)[0] ?? '');
+	const ich = $derived(meineMinis()[0] ?? '');
 
 	type Bereich = 'meine' | 'plan' | 'tausch' | 'wissen';
 	let bereich = $state<Bereich>('meine');

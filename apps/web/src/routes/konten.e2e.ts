@@ -44,6 +44,22 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 	await expect(page.getByRole('main').getByText('Schiffchen').first()).toBeVisible();
 });
 
+test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansicht', async ({
+	page
+}) => {
+	await page.goto('/');
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
+	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
+
+	await page
+		.getByRole('navigation', { name: 'Hauptnavigation' })
+		.locator('visible=true')
+		.getByRole('link', { name: 'Minis' })
+		.click();
+	await expect(page.getByRole('main').getByText('Weihrauchfass').first()).toBeVisible();
+});
+
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {
 	await alsLeitung(page);
 	await page.getByRole('link', { name: /Gruppe Füchse/ }).click();

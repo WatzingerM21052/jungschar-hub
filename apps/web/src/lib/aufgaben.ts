@@ -9,6 +9,13 @@ import type { Gottesdienst, Tauschanfrage } from './demo/minis';
 import type { GruppenInfo } from './demo/infos';
 import { formatTag } from './format';
 import { tagPlus } from './leitung';
+import {
+	datenAktuellFaellig,
+	elternDuerfen,
+	selbstDarf,
+	sichtbareVorschlaege
+} from './verwaltung/einwilligung';
+import type { Kind } from './verwaltung/modell';
 
 export type Aufgabe = {
 	id: string;
@@ -81,6 +88,43 @@ export function naechsterTermin(
 	return termine
 		.filter((t) => t.start.slice(0, 10) >= heute)
 		.sort((a, b) => a.start.localeCompare(b.start))[0];
+}
+
+/**
+ * Aufgaben zu den eigenen Kindern (Paket 4, Spez. §3.2, §4.3): „Daten von
+ * {Vorname} noch aktuell?“ (bei Jugendlichen/Mitgliedern selbst: „Deine
+ * Daten noch aktuell?“), wenn fällig, und „{n} Vorschlag/Vorschläge der
+ * Leitung zu bestätigen“, wenn Vorschläge offen sind, je nach Rechten am
+ * Kind (Eltern oder das Kind/Mitglied selbst). Führt beide zum Stammblatt.
+ */
+export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: string): Aufgabe[] {
+	return kinder.flatMap((kind) => {
+		const rechte = istEltern ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
+		const gruppen = kind.gruppen.map(gruppenName).join(' + ') || 'ohne Gruppe';
+		const pfad = `/mehr/kinder/${kind.id}`;
+		const aufgaben: Aufgabe[] = [];
+
+		if (rechte.daten && datenAktuellFaellig(kind, stichtag))
+			aufgaben.push({
+				id: `daten-aktuell:${kind.id}`,
+				text: istEltern ? `Daten von ${kind.vorname} noch aktuell?` : 'Deine Daten noch aktuell?',
+				unter: gruppen,
+				pfad,
+				mini: kind.vorname
+			});
+
+		const n = sichtbareVorschlaege(kind, rechte, stichtag).length;
+		if (n)
+			aufgaben.push({
+				id: `vorschlag:${kind.id}`,
+				text: `${n} ${n === 1 ? 'Vorschlag' : 'Vorschläge'} der Leitung zu bestätigen`,
+				unter: gruppen,
+				pfad,
+				mini: kind.vorname
+			});
+
+		return aufgaben;
+	});
 }
 
 /** Der nächste eigene Dienst eines Minis ab heute. */

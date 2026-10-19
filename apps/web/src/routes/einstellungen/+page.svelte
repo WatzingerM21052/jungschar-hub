@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
-	import { familie, gruppenText } from '#lib/demo/familie.ts';
+	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 
 	// Testversion: nichts wird gespeichert.
 	let push = $state(false);
@@ -28,7 +29,11 @@
 		<p><strong>{familie.name}</strong></p>
 		<ul class="kinder">
 			{#each familie.kinder as kind (kind.id)}
-				<li><KindMarke {kind} groesse={30} /> {kind.vorname} · {gruppenText(kind)}</li>
+				<li>
+					<a href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
+						><KindMarke {kind} groesse={30} /> {kind.vorname} · {gruppenText(kind)}</a
+					>
+				</li>
 			{/each}
 		</ul>
 	</section>
@@ -156,10 +161,18 @@
 		flex-direction: column;
 		gap: 8px;
 	}
-	.kinder li {
+	.kinder a {
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		min-height: 44px;
+		color: var(--text);
+		text-decoration: underline;
+		text-decoration-color: var(--farbe-linie);
+		text-underline-offset: 4px;
+	}
+	.kinder a:hover {
+		text-decoration-color: var(--akzent);
 	}
 	.themes {
 		list-style: none;

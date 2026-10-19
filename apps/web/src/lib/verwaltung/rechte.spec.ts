@@ -24,7 +24,9 @@ const kind = (id: string, gruppenIds: string[], status: Kind['status'] = 'aktiv'
 		kontakte: [{ name: 'Mama Test', beziehung: 'Mama', telefon: '0000 000 00 01' }],
 		allergene: []
 	},
-	vorschlaege: []
+	vorschlaege: [],
+	eltern: [],
+	einwilligung: {}
 });
 
 describe('Rechte: Gruppen', () => {

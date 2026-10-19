@@ -5,12 +5,14 @@
 export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
-export type Ansicht = Rolle | 'leitungWichtel' | 'verantwortlich' | 'admin';
+export type Ansicht = Rolle | 'mitglied' | 'leitungWichtel' | 'verantwortlich' | 'admin';
 
 export type Konto = {
 	rolle: Rolle;
 	/** Nur Leitungsansichten: die Person, als die man dann sieht. */
 	person?: string;
+	/** Nur Familien- und Jugendansichten: das Konto (demo.konten), als das man dann sieht. */
+	konto?: string;
 	/** Kontoart, wie sie im Schalter steht. */
 	titel: string;
 	/** Wer angemeldet ist. */
@@ -26,6 +28,7 @@ export type Konto = {
 export const konten: Record<Ansicht, Konto> = {
 	eltern: {
 		rolle: 'eltern',
+		konto: 'k-familie-berger',
 		titel: 'Elternteil',
 		name: 'Familie Berger',
 		initialen: 'SB',
@@ -34,10 +37,21 @@ export const konten: Record<Ansicht, Konto> = {
 	},
 	jugend: {
 		rolle: 'jugend',
+		konto: 'k-sophie',
 		titel: 'Jugendliche*r',
 		name: 'Sophie',
 		zusatz: '15 Jahre',
 		initialen: 'S',
+		farbe: 'var(--farbe-wappen-gruen)',
+		start: '/'
+	},
+	mitglied: {
+		rolle: 'jugend',
+		konto: 'k-elias',
+		titel: 'Mitglied ab 18',
+		name: 'Elias',
+		zusatz: '19 Jahre',
+		initialen: 'E',
 		farbe: 'var(--farbe-wappen-gruen)',
 		start: '/'
 	},
@@ -93,15 +107,21 @@ export const rollen: Rolle[] = ['eltern', 'jugend', 'leitung'];
 export const ansichten: Ansicht[] = [
 	'eltern',
 	'jugend',
+	'mitglied',
 	'leitung',
 	'leitungWichtel',
 	'verantwortlich',
 	'admin'
 ];
 
-/** Welche Ansicht gerade gewählt ist: die Leitungsansicht dieser Person, sonst „leitung“. */
-export function ansichtVon(rolle: Rolle, ichId: string): Ansicht {
-	if (rolle !== 'leitung') return rolle;
+/**
+ * Welche Ansicht gerade gewählt ist: die Leitungsansicht dieser Person, sonst
+ * „leitung“. Ohne Leitungsrolle entscheidet das Konto (Sophie oder Elias sind
+ * beide „jugend“), sonst die Rolle.
+ */
+export function ansichtVon(rolle: Rolle, ichId: string, kontoId: string | null = null): Ansicht {
+	if (rolle !== 'leitung')
+		return ansichten.find((a) => konten[a].rolle === rolle && konten[a].konto === kontoId) ?? rolle;
 	const gefunden = ansichten.find((a) => konten[a].person === ichId);
 	return gefunden ?? 'leitung';
 }

@@ -4,6 +4,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 
 	/*
 	 * Kinder der Gruppe neben dem Stammblatt (Entwurf F, nur am PC). Namen wie in
@@ -28,7 +29,7 @@
 					aria-current={k.id === aktivId ? 'page' : undefined}
 				>
 					<span class="name">{namen.get(k.id)}</span>
-					{#if k.notfall.allergene.length}
+					{#if k.notfall.allergene.length && gesundheitGueltig(k.einwilligung, heute)}
 						<span class="warnung"
 							><span aria-hidden="true">⚠</span><span class="unsichtbar">, Allergie</span></span
 						>

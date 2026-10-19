@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { FamilienKind } from '#lib/demo/familie.ts';
+	import type { FamilienKind } from '#lib/demo/familie.svelte.ts';
 
 	/* Kreis mit Initiale in der Farbe des Kindes (Spez. §2). Der Name steht daneben im Text. */
 	let { kind, groesse = 22 }: { kind: FamilienKind; groesse?: number } = $props();

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import KindMarke from './KindMarke.svelte';
-	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.ts';
+	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -12,7 +12,7 @@
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
-	const kinder = $derived(nurGruppe ? [] : kinderFuer(termin, eigeneKinder(demo.rolle)));
+	const kinder = $derived(nurGruppe ? [] : kinderFuer(termin, eigeneKinder()));
 	// „Jonas · Minis“ bzw. „Lena, Jonas · Gruppe Füchse“
 	const markenText = $derived(
 		(kinder.length ? `${kinder.map((k) => k.vorname).join(', ')} · ` : '') +

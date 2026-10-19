@@ -28,7 +28,8 @@ export type NavEintrag = {
 		| 'dienstplan'
 		| 'gruppen'
 		| 'abzeichen'
-		| 'info';
+		| 'info'
+		| 'person';
 };
 
 /** Untere Leiste am Handy: genau fünf Punkte. */
@@ -78,10 +79,23 @@ const leitungsraum: NavEintrag = {
 	icon: 'leitung'
 };
 
-/** Nur für Eltern: Infos der Leitung und der Abenteuer-Pass der Kinder (Spez. §3). */
+/**
+ * Nur für Eltern: das Stammblatt der eigenen Kinder (Paket 4), Infos der
+ * Leitung und der Abenteuer-Pass der Kinder (Spez. §3).
+ */
 const familienEintraege: NavEintrag[] = [
+	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'gruppen' },
 	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: 'Abenteuer-Pass', pfad: '/mehr/pass', icon: 'abzeichen' }
+];
+
+/**
+ * Jugendliche und Mitglieder ab 18 (beide Rolle `jugend`): ihr eigenes
+ * Stammblatt. Am PC als kleine Gruppe „Ich“, genau wie „Familie“ bei den
+ * Eltern, statt eines persönlichen Punkts zwischen den Werkzeugen.
+ */
+const ichEintraege: NavEintrag[] = [
+	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'person' }
 ];
 
 /** Untere Leiste am Handy je Kontoart: genau fünf Punkte. */
@@ -91,10 +105,12 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 
 /** Seitenleiste am PC je Kontoart. */
 export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[] {
-	// Am PC gibt es kein „Mehr“: Eltern bekommen Infos und Abenteuer-Pass als eigene kleine Gruppe.
+	// Am PC gibt es kein „Mehr“: Eltern bekommen ihre Familienpunkte, Jugendliche
+	// und Mitglieder „Meine Daten“ als eigene kleine Gruppe.
 	if (rolle === 'eltern')
 		return [pcNavigation[0], { titel: 'Familie', eintraege: familienEintraege }, pcNavigation[1]];
-	if (rolle !== 'leitung') return pcNavigation;
+	if (rolle === 'jugend')
+		return [pcNavigation[0], { titel: 'Ich', eintraege: ichEintraege }, pcNavigation[1]];
 	const [haupt, ...rest] = pcNavigation;
 	return [{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] }, ...rest];
 }
@@ -103,6 +119,7 @@ export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: Nav
 export function mehrNavigation(rolle: Rolle): NavEintrag[] {
 	return [
 		...(rolle === 'eltern' ? familienEintraege : []),
+		...(rolle === 'jugend' ? ichEintraege : []),
 		...pcNavigation[1].eintraege,
 		...fussNavigation
 	];

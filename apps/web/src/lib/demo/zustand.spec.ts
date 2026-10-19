@@ -33,23 +33,38 @@ import {
 	anmeldungAblehnen,
 	anmeldungBestaetigen,
 	ausGruppeNehmen,
+	codeEinloesen,
+	datenBestaetigen,
 	einladungErneuern,
+	einwilligen,
+	elternteilEinladen,
 	gruppeBearbeiten,
 	gruppenCodeErzeugen,
 	kindAnlegen,
+	kindBearbeiten,
 	kindZuordnen,
+	loeschungBeantragen,
 	nichtMehrDabei,
+	sichtbarkeitSetzen,
+	vorschlagAblehnen,
+	vorschlagBestaetigen,
 	wechselAblehnen,
 	wechselAnnehmen,
 	wechselVorschlagen,
-	wechselZurueckziehen
+	wechselZurueckziehen,
+	widerrufen
 } from './zustand.svelte';
+import { termine } from './termine';
 
 const dienst = (gottesdienstId: string, index: number) =>
 	demo.dienstplan.find((g) => g.id === gottesdienstId)!.dienste[index];
 
 describe('Demo-Zustand: Leitung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('bestätigt einen Tausch: Dienst wechselt, Anfrage ist erledigt', () => {
 		tauschBestaetigen('tb-1');
@@ -144,6 +159,15 @@ describe('Demo-Zustand: Leitung', () => {
 		kind.gruppen = ['wichtel'];
 		expect(demo.protokoll[0].gruppeIds).toEqual(['fuechse']);
 		expect(demo.protokoll[0].gruppenNamen).toEqual(['Füchse']);
+	});
+
+	it('löst Sondergruppen im Schnappschuss über ihren Namen auf, nicht die rohe ID (Extra C)', () => {
+		// Jonas ist in „fuechse“ (echte Verwaltungsgruppe) und „minis“ (Sondergruppe).
+		notfallkarteOeffnen('k-jonas');
+		expect(demo.protokoll[0]).toMatchObject({
+			gruppeIds: ['fuechse', 'minis'],
+			gruppenNamen: ['Füchse', 'Minis']
+		});
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
@@ -317,6 +341,31 @@ describe('Demo-Zustand: Konto', () => {
 
 	it('startet als Elternteil', () => {
 		expect(demo.rolle).toBe('eltern');
+		expect(demo.kontoId).toBe('k-familie-berger');
+	});
+
+	it('protokolliert als Elternteil mit dem Konto, nicht mit der Leitungsperson', () => {
+		notfallkarteOeffnen('k-lena');
+		expect(demo.protokoll[0]).toMatchObject({
+			wer: 'k-familie-berger',
+			werName: 'Familie Berger',
+			kindId: 'k-lena'
+		});
+	});
+
+	it('kennt die Konten und setzt sie zurück', () => {
+		expect(demo.konten.map((k) => k.id)).toEqual([
+			'k-familie-berger',
+			'k-sophie',
+			'k-familie-mayr',
+			'k-elias',
+			'k-familie-hofer'
+		]);
+		demo.kontoId = 'k-elias';
+		demo.konten[0].name = 'Geändert';
+		demoZuruecksetzen();
+		expect(demo.kontoId).toBe('k-familie-berger');
+		expect(demo.konten[0].name).toBe('Familie Berger');
 	});
 });
 
@@ -356,7 +405,11 @@ describe('Demo-Zustand: Anwesenheit', () => {
 });
 
 describe('Stammblatt: Aktionen der Leitung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 
 	it('ein Vorschlag gilt sofort und wird protokolliert', () => {
@@ -510,7 +563,11 @@ describe('Demo-Zustand: neue Einträge', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('legt ein Kind mit Einladung an, getrimmt', () => {
 		const ergebnis = kindAnlegen('fuechse', '  Tom  ', '  Neu  ', '2026-10-18');
@@ -598,7 +655,11 @@ describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', ()
 });
 
 describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('bestätigt eine Anmeldung: aktives Kind mit Geburtsdatum in der Gruppe, Anmeldung verschwindet', () => {
 		const kindId = anmeldungBestaetigen('w-mia');
@@ -609,7 +670,9 @@ describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
 			nachname: 'Hofer',
 			geburtsdatum: '2017-06-02',
 			gruppen: ['fuechse'],
-			status: 'aktiv'
+			status: 'aktiv',
+			// Extra B: die Eltern, die über den Gruppen-Code angemeldet haben, bleiben verbunden.
+			eltern: ['k-familie-hofer']
 		});
 		expect(demo.wartend).toEqual([]);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'anmeldung-bestaetigt', kindId });
@@ -635,7 +698,11 @@ describe('Gruppe verwalten (Paket 3): wartende Anmeldung', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): Wechsel', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('schlägt einen Wechsel vor', () => {
 		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(true);
@@ -740,7 +807,11 @@ describe('Gruppe verwalten (Paket 3): Wechsel', () => {
 });
 
 describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('nimmt ein Kind aus der Gruppe: danach „Nicht zugeordnet“', () => {
 		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
@@ -766,9 +837,10 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('meldet ein Kind als nicht mehr dabei: gesperrt, Löschanfrage, offene Wechsel verschwinden', () => {
-		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
 		expect(ida.status).toBe('gesperrt');
+		expect(ida.gruppen).toEqual([]);
 		expect(demo.wechsel).toEqual([]);
 		expect(demo.loeschanfragen).toEqual([
 			{
@@ -780,13 +852,17 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 				datum: '2026-10-18'
 			}
 		]);
-		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'nicht-mehr-dabei', kindId: 'k-ida' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'nicht-mehr-dabei',
+			kindId: 'k-ida',
+			gruppeId: 'wichtel'
+		});
 	});
 
 	it('entfernt dabei auch die offene (noch nicht eingelöste) Einladung des Kindes', () => {
 		einladungErneuern('k-ida', '2026-10-18');
 		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(true);
-		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(false);
 	});
 
@@ -794,7 +870,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		einladungErneuern('k-ida', '2026-10-18');
 		const idaEinladung = demo.einladungen.find((e) => e.kindId === 'k-ida')!;
 		idaEinladung.eingeloest = true;
-		expect(nichtMehrDabei('k-ida', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		expect(demo.einladungen).toContainEqual(idaEinladung);
 	});
 
@@ -807,26 +883,74 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 			vonName: 'Katrin',
 			datum: '2026-10-01'
 		});
-		expect(nichtMehrDabei('k-lena', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 		expect(demo.loeschanfragen).toHaveLength(1);
 		expect(demo.loeschanfragen[0].id).toBe('l-vorher');
 	});
 
 	it('unbekanntes Kind ergibt false', () => {
-		expect(nichtMehrDabei('gibt-es-nicht', '2026-10-18')).toBe(false);
+		expect(nichtMehrDabei('gibt-es-nicht', 'fuechse', '2026-10-18')).toBe(false);
 	});
 
 	it('schon gesperrt mit offener Löschanfrage: false, kein zweites Protokoll', () => {
-		expect(nichtMehrDabei('k-lena', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 		const vorher = demo.protokoll.length;
-		expect(nichtMehrDabei('k-lena', '2026-10-19')).toBe(false);
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-19')).toBe(false);
 		expect(demo.loeschanfragen).toHaveLength(1);
 		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	/*
+	 * Extra A (Produktentscheidung 18.10.): ein Kind in mehreren Gruppen
+	 * (Sondergruppen wie `minis` zählen mit) verliert nur die gemeldete
+	 * Gruppe, ohne gesperrt zu werden, solange eine andere Gruppe bleibt.
+	 */
+	it('Kind in mehreren Gruppen: verliert nur die gemeldete Gruppe, bleibt aktiv ohne Löschanfrage', () => {
+		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
+		expect(jonas.gruppen).toEqual(['fuechse', 'minis']);
+		expect(nichtMehrDabei('k-jonas', 'fuechse', '2026-10-18')).toBe(true);
+		expect(jonas.gruppen).toEqual(['minis']);
+		expect(jonas.status).toBe('aktiv');
+		expect(demo.loeschanfragen).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'nicht-mehr-dabei',
+			kindId: 'k-jonas',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('Kind in mehreren Gruppen: verliert die letzte Gruppe und wird danach gesperrt', () => {
+		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
+		expect(nichtMehrDabei('k-jonas', 'fuechse', '2026-10-18')).toBe(true);
+		expect(nichtMehrDabei('k-jonas', 'minis', '2026-10-18')).toBe(true);
+		expect(jonas.gruppen).toEqual([]);
+		expect(jonas.status).toBe('gesperrt');
+		expect(demo.loeschanfragen).toHaveLength(1);
+	});
+
+	it('Kind nicht in der gemeldeten Gruppe, aber noch in einer anderen: false, ändert nichts', () => {
+		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
+		expect(nichtMehrDabei('k-jonas', 'wichtel', '2026-10-18')).toBe(false);
+		expect(jonas.gruppen).toEqual(['fuechse', 'minis']);
+		expect(jonas.status).toBe('aktiv');
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('Kind ohne Gruppe (Nicht zugeordnet): sperrt trotzdem direkt', () => {
+		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
+		jakob.gruppen = [];
+		expect(nichtMehrDabei('k-jakob', '', '2026-10-18')).toBe(true);
+		expect(jakob.status).toBe('gesperrt');
+		expect(demo.loeschanfragen).toHaveLength(1);
 	});
 });
 
 describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuordnen', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('ordnet ein aktives Kind ohne Gruppe einer Gruppe zu', () => {
 		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
@@ -867,7 +991,11 @@ describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuor
 });
 
 describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('ändert Name, Symbol und Altersbereich', () => {
 		expect(
@@ -946,5 +1074,562 @@ describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
 			gruppeBearbeiten('adler', { name: 'Adler', symbol: '🦅', alterVon: 11, alterBis: 13 })
 		).toBe(true);
 		expect(demo.protokoll).toHaveLength(vorher);
+	});
+});
+
+describe('Paket 4 „Mein Kind“: Eltern/Jugendliche bearbeiten ihr Kind', () => {
+	// Aktionen von Eltern/Jugendlichen: protokolliert wird das Konto, nicht die Leitungsperson.
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+	});
+
+	it('ändert Rufname und T-Shirt-Größe', () => {
+		expect(kindBearbeiten('k-lena', { rufname: 'Lenchen', tshirt: '146' }, '2026-10-18')).toBe(
+			true
+		);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.rufname).toBe('Lenchen');
+		expect(lena.tshirt).toBe('146');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'kind-bearbeitet',
+			kindId: 'k-lena',
+			wer: 'k-familie-berger',
+			werName: 'Familie Berger'
+		});
+	});
+
+	it('ändert die Notfallkarte nur mit gültiger Einwilligung in Gesundheitsdaten', () => {
+		// Jonas: nur Datenschutz bestätigt, keine Einwilligung in Gesundheitsdaten.
+		expect(
+			kindBearbeiten('k-jonas', { notfall: { kontakte: [], allergene: [] } }, '2026-10-18')
+		).toBe(false);
+		// Lena: vollständige Einwilligung.
+		expect(
+			kindBearbeiten(
+				'k-lena',
+				{
+					notfall: {
+						kontakte: [{ name: 'Mama Berger', beziehung: 'Mama', telefon: '0000 111' }],
+						allergene: []
+					}
+				},
+				'2026-10-18'
+			)
+		).toBe(true);
+	});
+
+	it('höchstens 2 Notfallkontakte', () => {
+		const drei = [
+			{ name: 'A', beziehung: 'Mama', telefon: '1' },
+			{ name: 'B', beziehung: 'Papa', telefon: '2' },
+			{ name: 'C', beziehung: 'Oma', telefon: '3' }
+		];
+		expect(
+			kindBearbeiten('k-lena', { notfall: { kontakte: drei, allergene: [] } }, '2026-10-18')
+		).toBe(false);
+	});
+
+	it('Name und Telefon der Abholperson dürfen nicht leer sein', () => {
+		expect(
+			kindBearbeiten(
+				'k-lena',
+				{ abholung: [{ name: '', beziehung: 'Mama', telefon: '123' }] },
+				'2026-10-18'
+			)
+		).toBe(false);
+		expect(
+			kindBearbeiten(
+				'k-lena',
+				{ abholung: [{ name: 'Mama', beziehung: 'Mama', telefon: '' }] },
+				'2026-10-18'
+			)
+		).toBe(false);
+	});
+
+	it('keine Änderung ergibt false, ohne Protokoll', () => {
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(kindBearbeiten('k-lena', { tshirt: lena.tshirt }, '2026-10-18')).toBe(false);
+		expect(demo.protokoll).toEqual([]);
+	});
+
+	it('fremdes Kind ergibt false', () => {
+		expect(kindBearbeiten('k-ida', { rufname: 'Test' }, '2026-10-18')).toBe(false);
+	});
+
+	it('unbekanntes Kind ergibt false', () => {
+		expect(kindBearbeiten('gibt-es-nicht', { rufname: 'Test' }, '2026-10-18')).toBe(false);
+	});
+
+	it('das Kind selbst mit eigenem Konto darf sich selbst bearbeiten', () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(true);
+	});
+
+	it('Eltern dürfen nicht mehr bearbeiten, wenn sie nur Zustimmungsanfragen sehen (Spez. §4.3)', () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		// Sophie stellt um: Ihre Eltern sehen nur noch Zustimmungsanfragen.
+		demo.kinder.find((k) => k.id === 'k-sophie')!.sichtbarFuerEltern = 'zustimmungen';
+		// Familie Mayr (Sophies Eltern) darf jetzt nicht mehr bearbeiten.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(false);
+		// Sophie selbst darf weiterhin.
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(true);
+	});
+
+	it('Eltern dürfen Erlaubnisse auch bei „nur Zustimmungen“ ändern (Controller-Entscheidung c)', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.sichtbarFuerEltern = 'zustimmungen';
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(kindBearbeiten('k-sophie', { erlaubnisse: { rad: false } }, '2026-10-18')).toBe(true);
+		expect(sophie.erlaubnisse.rad).toBe(false);
+	});
+
+	it('Die/der 14–17-Jährige selbst darf Erlaubnisse nicht über kindBearbeiten ändern (Controller-Entscheidung c)', () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(kindBearbeiten('k-sophie', { erlaubnisse: { rad: false } }, '2026-10-18')).toBe(false);
+		// Stammdaten/Abholung/Notfallkarte bleiben ihr erlaubt.
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(true);
+	});
+
+	it('ab 18 entscheidet nur noch das Mitglied selbst über kindBearbeiten, auch mit verbundenen Eltern (Controller-Entscheidung b)', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.geburtsdatum = '2007-04-02'; // 19 am Stichtag, Eltern bleiben in kind.eltern.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(false);
+		expect(kindBearbeiten('k-sophie', { erlaubnisse: { rad: false } }, '2026-10-18')).toBe(false);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(kindBearbeiten('k-sophie', { tshirt: 'M' }, '2026-10-18')).toBe(true);
+		expect(kindBearbeiten('k-sophie', { erlaubnisse: { rad: false } }, '2026-10-18')).toBe(true);
+	});
+
+	it('geburtsdatum: Format JJJJ-MM-TT, nicht leer, nicht nach dem Stichtag', () => {
+		expect(kindBearbeiten('k-lena', { geburtsdatum: '' }, '2026-10-18')).toBe(false);
+		expect(kindBearbeiten('k-lena', { geburtsdatum: '18.10.2016' }, '2026-10-18')).toBe(false);
+		expect(kindBearbeiten('k-lena', { geburtsdatum: '2026-10-19' }, '2026-10-18')).toBe(false);
+		expect(kindBearbeiten('k-lena', { geburtsdatum: '2026-10-18' }, '2026-10-18')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.geburtsdatum).toBe('2026-10-18');
+	});
+});
+
+describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+	});
+
+	it('einwilligen setzt das Datum und entfernt einen alten Widerruf', () => {
+		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
+		jonas.einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-09-15' };
+		expect(einwilligen('k-jonas', 'fotos', '2026-10-18')).toBe(true);
+		expect(jonas.einwilligung.fotos).toEqual({ am: '2026-10-18' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'einwilligung-erteilt',
+			kindId: 'k-jonas'
+		});
+	});
+
+	it('einwilligen in Datenschutz setzt das Feld direkt', () => {
+		expect(einwilligen('k-jonas', 'datenschutz', '2026-10-18')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-jonas')!.einwilligung.datenschutz).toBe(
+			'2026-10-18'
+		);
+	});
+
+	it('fotosSelbst nur für das Kind selbst mit eigenem Konto', () => {
+		expect(einwilligen('k-sophie', 'fotosSelbst', '2026-10-18')).toBe(false);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(einwilligen('k-sophie', 'fotosSelbst', '2026-10-18')).toBe(true);
+	});
+
+	it('einwilligen: unbekanntes oder fremdes Kind ergibt false', () => {
+		expect(einwilligen('gibt-es-nicht', 'fotos', '2026-10-18')).toBe(false);
+		expect(einwilligen('k-ida', 'datenschutz', '2026-10-18')).toBe(false);
+	});
+
+	it('fotos (KJS Linz, 14–17): braucht ein Elternkonto, nicht das Kind selbst, solange es Eltern gibt', () => {
+		// Sophie hat ein Elternkonto (Familie Mayr).
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(einwilligen('k-sophie', 'fotos', '2026-10-18')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(einwilligen('k-sophie', 'fotos', '2026-10-18')).toBe(true);
+	});
+
+	it('Eltern-Einwilligungen (Datenschutz/Gesundheit, nicht nur Fotos) sind Sache der Eltern, nicht des Kindes selbst', () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(false);
+		expect(einwilligen('k-sophie', 'datenschutz', '2026-10-18')).toBe(false);
+	});
+
+	it('Sophie kann die Gesundheitsdaten-Einwilligung ihrer Eltern nicht selbst widerrufen', () => {
+		// Familie Mayr (Sophies Eltern) dürfen widerrufen.
+		demo.kontoId = 'k-familie-mayr';
+		expect(widerrufen('k-sophie', 'gesundheit', '2026-10-18', [])).not.toBe(false);
+		// Sophie selbst nicht (egal ob schon widerrufen oder nicht).
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(widerrufen('k-sophie', 'gesundheit', '2026-10-19', [])).toBe(false);
+	});
+
+	it('fotosSelbst bleibt das eigene Veto der Jugendlichen: die Eltern dürfen es nicht widerrufen', () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(false);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(true);
+	});
+
+	it('fotos: ohne Elternkonto darf das Kind selbst einwilligen (Elias)', () => {
+		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
+		expect(elias.eltern).toEqual([]);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(einwilligen('k-elias', 'fotos', '2026-10-18')).toBe(true);
+	});
+
+	it('widerrufen von Gesundheitsdaten: wirksam am Folgetag der letzten angemeldeten Aktion', () => {
+		const ergebnis = widerrufen('k-lena', 'gesundheit', '2026-10-18', termine);
+		expect(ergebnis).toEqual({ wirksamAb: '2026-12-13', titel: 'Sternsinger-Probe' });
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.einwilligung.gesundheit).toEqual({
+			am: '2026-09-10',
+			widerrufenAm: '2026-10-18',
+			wirksamAb: '2026-12-13'
+		});
+	});
+
+	it('widerrufen von Fotos setzt auch erlaubnisse.fotos auf false', () => {
+		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.einwilligung.fotos).toEqual({ am: '2026-09-10', widerrufenAm: '2026-10-18' });
+		expect(lena.erlaubnisse.fotos).toBe(false);
+	});
+
+	it('schon widerrufene Fotos/fotosSelbst ändern sich nicht mehr, kein zweites Protokoll', () => {
+		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
+		const vorherLena = demo.protokoll.length;
+		expect(widerrufen('k-lena', 'fotos', '2026-10-19', [])).toBe(false);
+		expect(demo.protokoll).toHaveLength(vorherLena);
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(true);
+		const vorherSophie = demo.protokoll.length;
+		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-19', [])).toBe(false);
+		expect(demo.protokoll).toHaveLength(vorherSophie);
+	});
+
+	it('Controller-Entscheidung (a): einwilligen(fotos/fotosSelbst) erlaubt Fotos wieder (erlaubnisse.fotos = true)', () => {
+		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		expect(lena.erlaubnisse.fotos).toBe(false);
+		expect(einwilligen('k-lena', 'fotos', '2026-10-20')).toBe(true);
+		expect(lena.erlaubnisse.fotos).toBe(true);
+		expect(lena.einwilligung.fotos).toEqual({ am: '2026-10-20' });
+	});
+
+	it('Controller-Entscheidung (b): ab 18 entscheidet nur noch das Mitglied selbst, auch mit verbundenen Eltern', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.geburtsdatum = '2007-04-02'; // 19 am Stichtag, Eltern bleiben in kind.eltern.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(false);
+		expect(widerrufen('k-sophie', 'fotos', '2026-10-18', [])).toBe(false);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(true);
+	});
+
+	it('widerrufen ohne bestehende Einwilligung ergibt false', () => {
+		expect(widerrufen('k-jonas', 'gesundheit', '2026-10-18', termine)).toBe(false);
+	});
+
+	it('widerrufen: unbekanntes oder fremdes Kind ergibt false', () => {
+		expect(widerrufen('gibt-es-nicht', 'fotos', '2026-10-18', [])).toBe(false);
+		expect(widerrufen('k-ida', 'fotos', '2026-10-18', [])).toBe(false);
+	});
+
+	it('schon widerrufene Gesundheitsdaten ändern sich nicht mehr (kein Zurückdrehen von wirksamAb)', () => {
+		const erstes = widerrufen('k-lena', 'gesundheit', '2026-10-18', termine);
+		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+		const nachDemErsten = { ...lena.einwilligung.gesundheit };
+		// Eine neue, spätere Aktion dürfte den schon wirksamen Widerruf nicht mehr verschieben.
+		const spaetereAktion = [
+			{
+				id: 't-neu',
+				start: '2027-01-10T10:00',
+				titel: 'Neue Aktion',
+				ort: 'x',
+				gruppe: 'aktion',
+				fuer: ['k-lena']
+			}
+		];
+		expect(widerrufen('k-lena', 'gesundheit', '2026-12-20', spaetereAktion)).toBe(false);
+		expect(lena.einwilligung.gesundheit).toEqual(nachDemErsten);
+		expect(erstes).toEqual({ wirksamAb: '2026-12-13', titel: 'Sternsinger-Probe' });
+	});
+});
+
+describe('Paket 4 „Mein Kind“: Vorschläge bestätigen/ablehnen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		// Anna hat in den Startdaten kein Elternkonto; für diese Tests gehört
+		// sie zur Familie Berger, damit die Eigentums-Prüfung durchgeht.
+		demo.kinder.find((k) => k.id === 'k-anna-k')!.eltern.push('k-familie-berger');
+	});
+
+	it('bestätigt einen Vorschlag: er verschwindet, der Wert bleibt', () => {
+		const anna = demo.kinder.find((k) => k.id === 'k-anna-k')!;
+		expect(anna.notfall.allergene).toContain('G');
+		expect(vorschlagBestaetigen('k-anna-k', 'v-anna-milch')).toBe(true);
+		expect(anna.vorschlaege).toEqual([]);
+		expect(anna.notfall.allergene).toContain('G');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'vorschlag-bestaetigt',
+			kindId: 'k-anna-k'
+		});
+	});
+
+	it('lehnt einen Allergie-Vorschlag ab: vorher === false heißt entfernen', () => {
+		const anna = demo.kinder.find((k) => k.id === 'k-anna-k')!;
+		expect(vorschlagAblehnen('k-anna-k', 'v-anna-milch')).toBe(true);
+		expect(anna.notfall.allergene).not.toContain('G');
+		expect(anna.vorschlaege).toEqual([]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'vorschlag-abgelehnt',
+			kindId: 'k-anna-k'
+		});
+	});
+
+	it('lehnt einen Allergie-Vorschlag ab: vorher === true heißt wieder hinzufügen', () => {
+		const anna = demo.kinder.find((k) => k.id === 'k-anna-k')!;
+		// Simuliert: Die GL hat ein Allergen schon entfernt, der Vorschlag soll es ablehnen.
+		anna.notfall.allergene = anna.notfall.allergene.filter((a) => a !== 'G');
+		anna.vorschlaege.push({
+			id: 'v-anna-wieder',
+			aenderung: { bereich: 'allergie', allergen: 'G', hinzufuegen: false },
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-17',
+			vorher: true
+		});
+		expect(vorschlagAblehnen('k-anna-k', 'v-anna-wieder')).toBe(true);
+		expect(anna.notfall.allergene).toContain('G');
+	});
+
+	it('lehnt einen Erlaubnis-Vorschlag ab: setzt vorher zurück, auch undefined', () => {
+		const kind = demo.kinder.find((k) => k.id === 'k-lena')!;
+		kind.erlaubnisse.rad = true;
+		kind.vorschlaege.push({
+			id: 'v-test',
+			aenderung: { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false },
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-17',
+			vorher: undefined
+		});
+		expect(vorschlagAblehnen('k-lena', 'v-test')).toBe(true);
+		expect(kind.erlaubnisse.rad).toBeUndefined();
+	});
+
+	it('unbekannter Vorschlag bzw. unbekanntes Kind ergibt false', () => {
+		expect(vorschlagBestaetigen('k-anna-k', 'gibt-es-nicht')).toBe(false);
+		expect(vorschlagAblehnen('gibt-es-nicht', 'v-anna-milch')).toBe(false);
+	});
+
+	it('fremdes Kind ergibt false, auch mit gültiger Vorschlag-ID', () => {
+		// Ida gehört nicht zur Familie Berger.
+		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
+		ida.vorschlaege.push({
+			id: 'v-ida-test',
+			aenderung: { bereich: 'erlaubnis', erlaubnis: 'rad', wert: true },
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-17',
+			vorher: undefined
+		});
+		expect(vorschlagBestaetigen('k-ida', 'v-ida-test')).toBe(false);
+		expect(vorschlagAblehnen('k-ida', 'v-ida-test')).toBe(false);
+		expect(ida.vorschlaege).toHaveLength(1);
+	});
+});
+
+describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, Einladen, Codes', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+	});
+
+	it('datenBestaetigen setzt bestaetigtAm', () => {
+		expect(datenBestaetigen('k-lena', '2026-10-18')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.bestaetigtAm).toBe('2026-10-18');
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'daten-bestaetigt', kindId: 'k-lena' });
+	});
+
+	it('datenBestaetigen: unbekanntes Kind ergibt false', () => {
+		expect(datenBestaetigen('gibt-es-nicht', '2026-10-18')).toBe(false);
+	});
+
+	it('sichtbarkeitSetzen: nur das Kind selbst mit eigenem Konto', () => {
+		expect(sichtbarkeitSetzen('k-sophie', 'zustimmungen', '2026-10-18')).toBe(false);
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(sichtbarkeitSetzen('k-sophie', 'zustimmungen', '2026-10-18')).toBe(true);
+		expect(demo.kinder.find((k) => k.id === 'k-sophie')!.sichtbarFuerEltern).toBe('zustimmungen');
+	});
+
+	it('sichtbarkeitSetzen: nur 14 bis 17 Jahre (Elias ist 19)', () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(sichtbarkeitSetzen('k-elias', 'zustimmungen', '2026-10-18')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-elias')!.sichtbarFuerEltern).toBeUndefined();
+	});
+
+	it('loeschungBeantragen: fremdes Kind ergibt false', () => {
+		expect(loeschungBeantragen('k-ida', '2026-10-18')).toBe(false);
+		expect(demo.loeschanfragen).toEqual([]);
+	});
+
+	it('loeschungBeantragen: höchstens eine offene pro Kind', () => {
+		expect(loeschungBeantragen('k-lena', '2026-10-18')).toBe(true);
+		expect(demo.loeschanfragen).toMatchObject([
+			{ kindId: 'k-lena', grund: 'eltern', vonId: 'k-familie-berger', vonName: 'Familie Berger' }
+		]);
+		expect(loeschungBeantragen('k-lena', '2026-10-19')).toBe(false);
+		expect(demo.loeschanfragen).toHaveLength(1);
+	});
+
+	it('elternteilEinladen erzeugt eine Einladung und ersetzt eine bestehende', () => {
+		const ersterCode = elternteilEinladen('k-lena', '2026-10-18')!;
+		expect(ersterCode).toMatch(/^FUE-/);
+		const zweiterCode = elternteilEinladen('k-lena', '2026-10-19')!;
+		expect(demo.einladungen.filter((e) => e.kindId === 'k-lena')).toHaveLength(1);
+		expect(demo.einladungen[0].code).toBe(zweiterCode);
+	});
+
+	it('elternteilEinladen: fremdes Kind ergibt null', () => {
+		expect(elternteilEinladen('k-ida', '2026-10-18')).toBeNull();
+		expect(demo.einladungen).toEqual([]);
+	});
+
+	it('elternteilEinladen (Fix Minor 3): ersetzt nur eine noch offene Einladung, eine eingelöste bleibt als Beleg', () => {
+		elternteilEinladen('k-lena', '2026-10-01');
+		const erste = demo.einladungen.find((e) => e.kindId === 'k-lena')!;
+		erste.eingeloest = true;
+		const zweiterCode = elternteilEinladen('k-lena', '2026-10-19')!;
+		const alle = demo.einladungen.filter((e) => e.kindId === 'k-lena');
+		expect(alle).toHaveLength(2);
+		expect(alle).toContainEqual(erste);
+		expect(alle.find((e) => e.code === zweiterCode)?.eingeloest).toBe(false);
+	});
+
+	it('codeEinloesen: ohne angemeldetes Konto ist jeder Code ungültig', () => {
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		demo.kontoId = null;
+		expect(codeEinloesen(code, '2026-10-05', { vorname: 'Tom', nachname: 'Test' })).toEqual({
+			fehler: 'ungueltig'
+		});
+	});
+
+	it('codeEinloesen (Fix Important 1): nur ein Elternkonto darf einlösen, nicht Jugend/Mitglied/Leitung', () => {
+		elternteilEinladen('k-lena', '2026-10-01');
+		const einladungsCode = demo.einladungen.find((e) => e.kindId === 'k-lena')!.code;
+		const gruppenCode = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const daten = { vorname: 'Tom', nachname: 'Test' };
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(codeEinloesen(einladungsCode, '2026-10-05')).toEqual({ fehler: 'ungueltig' });
+		expect(codeEinloesen(gruppenCode, '2026-10-05', daten)).toEqual({ fehler: 'ungueltig' });
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(codeEinloesen(einladungsCode, '2026-10-05')).toEqual({ fehler: 'ungueltig' });
+		expect(codeEinloesen(gruppenCode, '2026-10-05', daten)).toEqual({ fehler: 'ungueltig' });
+
+		// Leitung mit einem alten kontoId aus demoZuruecksetzen (Rolle entscheidet).
+		demo.rolle = 'leitung';
+		expect(codeEinloesen(einladungsCode, '2026-10-05')).toEqual({ fehler: 'ungueltig' });
+		expect(codeEinloesen(gruppenCode, '2026-10-05', daten)).toEqual({ fehler: 'ungueltig' });
+
+		// Ein echtes Elternkonto darf weiterhin beide Arten einlösen.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-mayr';
+		expect(codeEinloesen(einladungsCode, '2026-10-05')).toEqual({
+			art: 'einladung',
+			kindId: 'k-lena'
+		});
+	});
+
+	it('codeEinloesen: Einladungscode trägt das Konto in kind.eltern ein, egal welche Schreibweise', () => {
+		elternteilEinladen('k-jonas', '2026-10-01');
+		const code = demo.einladungen.find((e) => e.kindId === 'k-jonas')!.code;
+		demo.kontoId = 'k-familie-mayr';
+		const ergebnis = codeEinloesen(` ${code.toLowerCase()} `, '2026-10-05');
+		expect(ergebnis).toEqual({ art: 'einladung', kindId: 'k-jonas' });
+		expect(demo.kinder.find((k) => k.id === 'k-jonas')!.eltern).toContain('k-familie-mayr');
+	});
+
+	it('codeEinloesen: eine Einladung lässt sich nicht zweimal einlösen', () => {
+		elternteilEinladen('k-jonas', '2026-10-01');
+		const code = demo.einladungen.find((e) => e.kindId === 'k-jonas')!.code;
+		codeEinloesen(code, '2026-10-05');
+		expect(codeEinloesen(code, '2026-10-06')).toEqual({ fehler: 'ungueltig' });
+	});
+
+	it('codeEinloesen: Einladungscode abgelaufen nach 14 Tagen', () => {
+		elternteilEinladen('k-jonas', '2026-10-01');
+		const code = demo.einladungen.find((e) => e.kindId === 'k-jonas')!.code;
+		expect(codeEinloesen(code, '2026-10-16')).toEqual({ fehler: 'abgelaufen' });
+	});
+
+	it('codeEinloesen: Gruppen-Code erzeugt eine wartende Anmeldung', () => {
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const ergebnis = codeEinloesen(code, '2026-10-05', { vorname: 'Tom', nachname: 'Test' });
+		expect(ergebnis).toEqual({ art: 'anmeldung', gruppeId: 'fuechse' });
+		expect(demo.wartend).toContainEqual(
+			expect.objectContaining({
+				gruppeId: 'fuechse',
+				vorname: 'Tom',
+				nachname: 'Test',
+				elternKontoId: 'k-familie-berger',
+				elternName: 'Familie Berger'
+			})
+		);
+	});
+
+	it('codeEinloesen: Gruppen-Code ohne daten ist ungültig', () => {
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		expect(codeEinloesen(code, '2026-10-05')).toEqual({ fehler: 'ungueltig' });
+	});
+
+	it('codeEinloesen: Gruppen-Code abgelaufen nach 14 Tagen', () => {
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		expect(codeEinloesen(code, '2026-10-16', { vorname: 'Tom', nachname: 'Test' })).toEqual({
+			fehler: 'abgelaufen'
+		});
+	});
+
+	it('codeEinloesen: unbekannter Code ist ungültig', () => {
+		expect(codeEinloesen('XXX-0000', '2026-10-05')).toEqual({ fehler: 'ungueltig' });
 	});
 });

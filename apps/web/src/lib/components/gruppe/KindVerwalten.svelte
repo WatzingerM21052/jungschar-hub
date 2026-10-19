@@ -19,6 +19,7 @@
 		wechselVorschlagen,
 		wechselZurueckziehen
 	} from '#lib/demo/zustand.svelte.ts';
+	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
@@ -111,7 +112,7 @@
 
 	async function nichtMehr() {
 		const vorname = kind.vorname;
-		if (!nichtMehrDabei(kind.id, stichtag)) {
+		if (!nichtMehrDabei(kind.id, gruppe?.id ?? '', stichtag)) {
 			melden(`${vorname} ist schon als nicht mehr dabei gemeldet.`);
 			return;
 		}
@@ -206,7 +207,7 @@
 			{:else}
 				{kind.vorname} bleibt in der Gruppe {kind.gruppen
 					.filter((g) => g !== gruppe.id)
-					.map((g) => gruppePerId(g)?.name ?? g)
+					.map((g) => gruppenName(g))
 					.join(', ')}.
 			{/if}
 		</Bestaetigung>
@@ -219,8 +220,15 @@
 		gefaehrlich
 		onbestaetigen={nichtMehr}
 	>
-		{kind.vorname} ist danach für die Leitung gesperrt. Die Verantwortlichen bekommen eine Löschanfrage.
-		Gelöscht wird erst nach ihrer Bestätigung.
+		{#if gruppe && kind.gruppen.length > 1}
+			{kind.vorname} ist auch bei {kind.gruppen
+				.filter((g) => g !== gruppe.id)
+				.map((g) => gruppenName(g))
+				.join(', ')}. Nur aus der Gruppe {gruppe.name} nehmen?
+		{:else}
+			{kind.vorname} ist danach für die Leitung gesperrt. Die Verantwortlichen bekommen eine Löschanfrage.
+			Gelöscht wird erst nach ihrer Bestätigung.
+		{/if}
 	</Bestaetigung>
 {/if}
 
