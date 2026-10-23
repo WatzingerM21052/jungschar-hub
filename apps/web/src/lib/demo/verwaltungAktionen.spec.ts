@@ -32,15 +32,25 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
-	it('loeschanfrageBestaetigen: eine GL darf nicht', () => {
-		demo.ichId = 'p-katrin';
+	it('loeschanfrageBestaetigen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin'; // GL
+		expect(loeschanfrageBestaetigen('l-max', '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna'; // Admin, aber nicht als Leitung angemeldet
 		expect(loeschanfrageBestaetigen('l-max', '2026-10-20')).toBe(false);
 		expect(demo.loeschanfragen).toHaveLength(1);
+		expect(demo.kinder.some((k) => k.id === 'k-max')).toBe(true);
+		expect(demo.papierkorb).toHaveLength(0);
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
-	it('loeschanfrageAblehnen: eine GL darf nicht', () => {
-		demo.ichId = 'p-katrin';
+	it('loeschanfrageAblehnen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin'; // GL
+		expect(loeschanfrageAblehnen('l-max', '2026-10-20', 'Eine ausreichend lange Begründung.')).toBe(
+			false
+		);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna'; // Admin, aber nicht als Leitung angemeldet
 		expect(loeschanfrageAblehnen('l-max', '2026-10-20', 'Eine ausreichend lange Begründung.')).toBe(
 			false
 		);
@@ -49,13 +59,16 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
-	it('wiederherstellen: eine GL darf nicht, eine Verantwortliche auch nicht', () => {
+	it('wiederherstellen: eine GL darf nicht, eine Verantwortliche auch nicht, auch nicht ohne Leitungsrolle', () => {
 		demo.ichId = 'p-johanna';
 		expect(kindLoeschen('k-lena', '2026-10-20')).toBe(true);
 		const eintragId = demo.papierkorb[0].id;
 		demo.ichId = 'p-katrin'; // GL
 		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(false);
 		demo.ichId = 'p-theresa'; // Verantwortliche
+		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna'; // Admin, aber nicht als Leitung angemeldet
 		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(false);
 		expect(demo.kinder.some((k) => k.id === 'k-lena')).toBe(false);
 		expect(demo.protokoll).toHaveLength(1); // nur „kind-geloescht“
@@ -146,6 +159,8 @@ describe('loeschanfrageAblehnen', () => {
 			begruendung: 'Das Kind bleibt vorerst angemeldet.'
 		});
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-max' });
+		// Nie der Inhalt im Protokoll (global constraints): auch keine Begründung.
+		expect(JSON.stringify(demo.protokoll)).not.toContain('bleibt vorerst');
 	});
 
 	it('"nicht mehr dabei" entsperrt das Kind, eine Begründung wird ignoriert', () => {
