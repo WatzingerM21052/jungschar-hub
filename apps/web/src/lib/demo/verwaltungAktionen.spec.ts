@@ -6,15 +6,31 @@ import {
 	nichtMehrDabei,
 	notfallkarteOeffnen
 } from './zustand.svelte';
+import { eingehendeWechselAnsicht, gruppeOhneLeitung } from './auswahl.svelte';
 import {
+	aufloesungBeantragen,
+	aufloesungBestaetigen,
+	aufloesungZurueckziehen,
+	glEntfernen,
+	glErnennen,
+	gruppeAnlegen,
+	gruppeAufloesenDirekt,
+	gruppeSamtKindernLoeschen,
 	kindLoeschen,
+	leereGruppeLoeschen,
 	loeschanfrageAblehnen,
 	loeschanfrageBestaetigen,
+	massenHinweisGesehen,
+	personAnlegen,
+	rolleNehmen,
 	sichtbarerPapierkorb,
+	stufeSetzen,
 	wiederherstellen
 } from './verwaltungAktionen.svelte';
 
 const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+const gruppe = (id: string) => demo.gruppen.find((g) => g.id === id)!;
+const person = (id: string) => demo.personen.find((p) => p.id === id)!;
 
 beforeEach(() => {
 	demoZuruecksetzen();
@@ -72,6 +88,156 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(false);
 		expect(demo.kinder.some((k) => k.id === 'k-lena')).toBe(false);
 		expect(demo.protokoll).toHaveLength(1); // nur „kind-geloescht“
+	});
+
+	const gueltigeEingabe = { name: 'Igel', symbol: '🦔', alterVon: 7, alterBis: 9 };
+
+	it('gruppeAnlegen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin';
+		expect(gruppeAnlegen(gueltigeEingabe)).toBeNull();
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(gruppeAnlegen(gueltigeEingabe)).toBeNull();
+		expect(demo.gruppen).toHaveLength(3);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('leereGruppeLoeschen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-maria'; // GL von Adler (leer)
+		expect(leereGruppeLoeschen('adler', '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(leereGruppeLoeschen('adler', '2026-10-20')).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'adler')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('aufloesungBeantragen: weder die GL einer fremden Gruppe noch jemand ohne Leitungsrolle darf', () => {
+		demo.ichId = 'p-sarah'; // GL Wichtel, nicht Füchse
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('aufloesungZurueckziehen: weder eine fremde Person noch jemand ohne Leitungsrolle darf', () => {
+		demo.ichId = 'p-katrin'; // GL Füchse, beantragt
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		demo.ichId = 'p-sarah'; // GL Wichtel, nicht die Antragstellerin
+		expect(aufloesungZurueckziehen(id)).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-katrin';
+		expect(aufloesungZurueckziehen(id)).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(1);
+		expect(demo.protokoll).toHaveLength(1); // nur „aufloesung-beantragt“
+	});
+
+	it('aufloesungBestaetigen: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		demo.ichId = 'p-theresa'; // Verantwortliche
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(1);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.protokoll).toHaveLength(1); // nur „aufloesung-beantragt“
+	});
+
+	it('gruppeAufloesenDirekt: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-theresa';
+		expect(gruppeAufloesenDirekt('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(gruppeAufloesenDirekt('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('gruppeSamtKindernLoeschen: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {
+		const bestaetigung = { gruppenname: 'Füchse', neuAngemeldet: true };
+		demo.ichId = 'p-theresa';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('massenHinweisGesehen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		const protokollVorher = demo.protokoll.length;
+		demo.ichId = 'p-katrin';
+		expect(massenHinweisGesehen(eintragId)).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(massenHinweisGesehen(eintragId)).toBe(false);
+		expect(demo.papierkorb[0].gesehenVon).toEqual(['p-johanna']);
+		expect(demo.protokoll).toHaveLength(protokollVorher);
+	});
+
+	it('personAnlegen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin';
+		expect(personAnlegen('Neue Person')).toBeNull();
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(personAnlegen('Neue Person')).toBeNull();
+		expect(demo.personen).toHaveLength(7);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('glErnennen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin';
+		expect(glErnennen('p-lukas', 'fuechse')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(glErnennen('p-lukas', 'fuechse')).toBe(false);
+		expect(gruppe('fuechse').leitung).toEqual(['p-katrin', 'p-michael']);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('glEntfernen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin';
+		expect(glEntfernen('p-michael', 'fuechse')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(glEntfernen('p-michael', 'fuechse')).toBe(false);
+		expect(gruppe('fuechse').leitung).toEqual(['p-katrin', 'p-michael']);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('rolleNehmen: eine GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-sarah';
+		expect(rolleNehmen('p-lukas')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(rolleNehmen('p-lukas')).toBe(false);
+		expect(demo.personen.some((p) => p.id === 'p-lukas')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('stufeSetzen: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-theresa';
+		expect(stufeSetzen('p-katrin', 'verantwortlich')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('p-katrin', 'verantwortlich')).toBe(false);
+		expect(person('p-katrin').stufe).toBe('gl');
+		expect(demo.protokoll).toHaveLength(0);
 	});
 });
 
@@ -301,6 +467,610 @@ describe('wiederherstellen', () => {
 		const eintragId = demo.papierkorb[0].id;
 		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'wiederhergestellt', kindId: 'k-lena' });
+	});
+
+	// Task 2, deferred minor: `art: 'gruppe'` (hier über die Massen-Löschung
+	// erzeugt, da sie in Task 2 noch nicht existierte).
+	describe('art: "gruppe" (Massen-Löschung)', () => {
+		it('Gruppen-ID schon vergeben: false, nichts ändert sich', () => {
+			demo.ichId = 'p-johanna';
+			expect(
+				gruppeSamtKindernLoeschen(
+					'fuechse',
+					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					'2026-10-20'
+				)
+			).toBe(true);
+			const eintragId = demo.papierkorb[0].id;
+			demo.gruppen.push({
+				id: 'fuechse',
+				name: 'Platzhalter',
+				alterVon: 0,
+				alterBis: 1,
+				leitung: []
+			});
+			const gruppenVorher = JSON.parse(JSON.stringify(demo.gruppen));
+			const kinderVorher = JSON.parse(JSON.stringify(demo.kinder));
+			expect(wiederherstellen(eintragId, '2026-10-20')).toBe(false);
+			expect(demo.papierkorb).toHaveLength(1);
+			expect(JSON.parse(JSON.stringify(demo.gruppen))).toEqual(gruppenVorher);
+			expect(JSON.parse(JSON.stringify(demo.kinder))).toEqual(kinderVorher);
+		});
+
+		it('die Leitung kommt ohne inzwischen entfernte Personen zurück', () => {
+			demo.ichId = 'p-johanna';
+			expect(
+				gruppeSamtKindernLoeschen(
+					'fuechse',
+					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					'2026-10-20'
+				)
+			).toBe(true);
+			const eintragId = demo.papierkorb[0].id;
+			expect(rolleNehmen('p-michael')).toBe(true);
+			expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
+			expect(gruppe('fuechse').leitung).toEqual(['p-katrin']);
+		});
+
+		it('die wiederhergestellten Kinder behalten die gerade wiederhergestellte Gruppe', () => {
+			demo.ichId = 'p-johanna';
+			expect(
+				gruppeSamtKindernLoeschen(
+					'fuechse',
+					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					'2026-10-20'
+				)
+			).toBe(true);
+			const eintragId = demo.papierkorb[0].id;
+			expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
+			expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+			expect(kind('k-lena').gruppen).toEqual(['fuechse']);
+		});
+	});
+});
+
+describe('gruppeAnlegen', () => {
+	it('ungültige Eingabe (gruppeEingabeFehler) ergibt null, nichts ändert sich', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeAnlegen({ name: '', symbol: '', alterVon: 7, alterBis: 9 })).toBeNull();
+		expect(demo.gruppen).toHaveLength(3);
+	});
+
+	it('legt eine Gruppe ohne Leitung an, Protokoll "gruppe-angelegt"', () => {
+		demo.ichId = 'p-johanna';
+		const id = gruppeAnlegen({ name: 'Igel', symbol: '🦔', alterVon: 7, alterBis: 9 });
+		expect(id).toBe('igel');
+		expect(gruppe('igel')).toMatchObject({
+			name: 'Igel',
+			symbol: '🦔',
+			alterVon: 7,
+			alterBis: 9,
+			leitung: []
+		});
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'gruppe-angelegt', gruppeId: 'igel' });
+	});
+
+	it('gruppeAnlegen("Füchse") ergibt fuechse-2, weil "fuechse" schon vergeben ist', () => {
+		demo.ichId = 'p-johanna';
+		const id = gruppeAnlegen({ name: 'Füchse', alterVon: 8, alterBis: 10 });
+		expect(id).toBe('fuechse-2');
+	});
+
+	it('eine Sondergruppen-ID (minis) ist tabu', () => {
+		demo.ichId = 'p-johanna';
+		const id = gruppeAnlegen({ name: 'Minis', alterVon: 6, alterBis: 8 });
+		expect(id).toBe('minis-2');
+	});
+});
+
+describe('leereGruppeLoeschen', () => {
+	it('unbekannte Gruppe ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(leereGruppeLoeschen('gibt-es-nicht', '2026-10-20')).toBe(false);
+	});
+
+	it('eine Gruppe mit (auch gesperrten) Kindern ergibt false, nichts ändert sich', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-lena').status = 'gesperrt';
+		expect(leereGruppeLoeschen('fuechse', '2026-10-20')).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('löscht eine leere Gruppe in den Papierkorb, räumt Codes/Anmeldungen/Wechsel/Anfragen auf', () => {
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-01')).toBe(true);
+		for (const id of [
+			'k-lena',
+			'k-anna',
+			'k-ben',
+			'k-clara',
+			'k-david',
+			'k-emma',
+			'k-anna-k',
+			'k-felix'
+		]) {
+			expect(kindLoeschen(id, '2026-10-02')).toBe(true);
+		}
+		expect(kindLoeschen('k-jonas', '2026-10-02')).toBe(true);
+		expect(leereGruppeLoeschen('fuechse', '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.papierkorb.at(-1)).toMatchObject({ art: 'gruppe', kinder: [] });
+		expect(demo.papierkorb.at(-1)?.gruppe?.id).toBe('fuechse');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gruppe-geloescht',
+			gruppeId: 'fuechse'
+		});
+	});
+});
+
+describe('aufloesungBeantragen', () => {
+	it('eine Gruppe ohne Kinder ergibt false', () => {
+		demo.ichId = 'p-maria'; // GL Adler (leer)
+		expect(aufloesungBeantragen('adler', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+	});
+
+	it('verschieben in eine unbekannte oder die eigene Gruppe ergibt false', () => {
+		demo.ichId = 'p-katrin';
+		expect(
+			aufloesungBeantragen('fuechse', { art: 'verschieben', zielGruppe: 'fuechse' }, '2026-10-20')
+		).toBe(false);
+		expect(
+			aufloesungBeantragen(
+				'fuechse',
+				{ art: 'verschieben', zielGruppe: 'gibt-es-nicht' },
+				'2026-10-20'
+			)
+		).toBe(false);
+	});
+
+	it('legt die Anfrage an, Protokoll "aufloesung-beantragt"', () => {
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		expect(demo.aufloesungen).toMatchObject([
+			{ gruppeId: 'fuechse', wahl: { art: 'herausnehmen' }, vonId: 'p-katrin', vonName: 'Katrin' }
+		]);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aufloesung-beantragt',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('höchstens eine offene Anfrage je Gruppe', () => {
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		expect(aufloesungBeantragen('fuechse', { art: 'nicht-mehr-dabei' }, '2026-10-21')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(1);
+	});
+
+	it('auch die Verwaltung darf beantragen, selbst für eine fremde Gruppe', () => {
+		demo.ichId = 'p-theresa'; // Verantwortliche, keine GL der Füchse
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+	});
+});
+
+describe('aufloesungZurueckziehen', () => {
+	it('unbekannte ID ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(aufloesungZurueckziehen('gibt-es-nicht')).toBe(false);
+	});
+
+	it('wer beantragt hat, zieht zurück, Protokoll "aufloesung-zurueckgezogen"', () => {
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungZurueckziehen(id)).toBe(true);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aufloesung-zurueckgezogen',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('die Verwaltung darf auch eine fremde Anfrage zurückziehen', () => {
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		demo.ichId = 'p-johanna';
+		expect(aufloesungZurueckziehen(id)).toBe(true);
+	});
+});
+
+describe('aufloesungBestaetigen', () => {
+	it('unbekannte ID ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBestaetigen('gibt-es-nicht', '2026-10-20')).toBe(false);
+	});
+
+	it('"verschieben": ist die Zielgruppe inzwischen verschwunden, false ohne Änderung', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			aufloesungBeantragen('wichtel', { art: 'verschieben', zielGruppe: 'adler' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(glEntfernen('p-maria', 'adler')).toBe(true); // irrelevant hier, nur Vorbereitung
+		expect(leereGruppeLoeschen('adler', '2026-10-20')).toBe(true); // Zielgruppe verschwindet
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'wichtel')).toBe(true);
+		expect(kind('k-ida').gruppen).toEqual(['wichtel']);
+		expect(demo.aufloesungen).toHaveLength(1);
+	});
+
+	it('"herausnehmen": ausGruppeNehmen je Kind, Gruppe weg, Anfrage weg, Protokoll "aufloesung-bestaetigt"', () => {
+		demo.ichId = 'p-sarah'; // GL Wichtel
+		expect(aufloesungBeantragen('wichtel', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		demo.ichId = 'p-johanna';
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'wichtel')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		for (const k of ['k-ida', 'k-jakob', 'k-lea', 'k-max', 'k-nora']) {
+			expect(kind(k).gruppen).toEqual([]);
+			expect(kind(k).status).toBe('aktiv');
+		}
+		expect(demo.kinder.some((k) => k.id === 'k-ida')).toBe(true); // nicht gelöscht
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aufloesung-bestaetigt',
+			gruppeId: 'wichtel'
+		});
+	});
+
+	it('"nicht-mehr-dabei": ein Kind zusätzlich bei den Minis bleibt dort und aktiv', () => {
+		demo.ichId = 'p-johanna';
+		expect(kind('k-jonas').gruppen).toEqual(['fuechse', 'minis']);
+		expect(aufloesungBeantragen('fuechse', { art: 'nicht-mehr-dabei' }, '2026-10-20')).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		expect(kind('k-jonas').gruppen).toEqual(['minis']);
+		expect(kind('k-jonas').status).toBe('aktiv');
+		// Ein Kind ohne weitere Gruppe wird gesperrt und bekommt eine Löschanfrage.
+		expect(kind('k-lena').status).toBe('gesperrt');
+		expect(demo.loeschanfragen.some((l) => l.kindId === 'k-lena')).toBe(true);
+	});
+
+	it('"verschieben": Kind verlässt die Gruppe, Wechselanfrage mit altem Gruppennamen entsteht', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			aufloesungBeantragen('fuechse', { art: 'verschieben', zielGruppe: 'adler' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(false);
+		expect(kind('k-lena').gruppen).toEqual([]);
+		const wechsel = demo.wechsel.find((w) => w.kindId === 'k-lena')!;
+		expect(wechsel).toMatchObject({
+			vonGruppe: 'fuechse',
+			nachGruppe: 'adler',
+			vonId: 'p-johanna'
+		});
+		demo.ichId = 'p-maria'; // GL Adler
+		const ansicht = eingehendeWechselAnsicht('adler', '2026-10-20');
+		const lena = ansicht.find((a) => a.id === wechsel.id)!;
+		expect(lena.vonGruppeName).toBe('Füchse');
+	});
+
+	it('"verschieben": schon in der Zielgruppe, kein Wechsel', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-ida').gruppen = ['wichtel', 'fuechse']; // schon Ziel-Mitglied
+		expect(
+			aufloesungBeantragen('wichtel', { art: 'verschieben', zielGruppe: 'fuechse' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		expect(kind('k-ida').gruppen).toEqual(['fuechse']);
+		expect(demo.wechsel.filter((w) => w.kindId === 'k-ida')).toEqual([]);
+		// Die übrigen Wichtel ohne weitere Gruppe bekommen den Wechsel nach Füchse.
+		const jakob = demo.wechsel.find((w) => w.kindId === 'k-jakob');
+		expect(jakob).toMatchObject({ nachGruppe: 'fuechse', vonGruppeName: 'Wichtel' });
+	});
+
+	it('"verschieben": ein schon offener Wechsel des Kindes (aus einer anderen Gruppe) wird ersetzt', () => {
+		demo.ichId = 'p-johanna';
+		// Ida hat schon einen offenen Wechsel aus einer DRITTEN Gruppe (nicht die
+		// aufgelöste): Das allgemeine Aufräumen in `gruppeEntfernen` (Wechsel von
+		// oder zu „wichtel“) würde ihn nicht entfernen, nur das „ersetzt“ in
+		// `gruppeAufloesen` darf das.
+		demo.wechsel.push({
+			id: 'x-ida-alt',
+			kindId: 'k-ida',
+			vonGruppe: 'fuechse',
+			nachGruppe: 'adler',
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-01'
+		});
+		expect(
+			aufloesungBeantragen('wichtel', { art: 'verschieben', zielGruppe: 'fuechse' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		const idaWechsel = demo.wechsel.filter((w) => w.kindId === 'k-ida');
+		expect(idaWechsel).toHaveLength(1);
+		expect(idaWechsel[0]).toMatchObject({ vonGruppe: 'wichtel', nachGruppe: 'fuechse' });
+	});
+});
+
+describe('gruppeAufloesenDirekt', () => {
+	it('eine Gruppe ohne Kinder oder eine unbekannte Zielgruppe ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeAufloesenDirekt('adler', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		expect(
+			gruppeAufloesenDirekt(
+				'fuechse',
+				{ art: 'verschieben', zielGruppe: 'gibt-es-nicht' },
+				'2026-10-20'
+			)
+		).toBe(false);
+	});
+
+	it('löst in einem Schritt auf, ohne liegen bleibende Anfrage', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeAufloesenDirekt('wichtel', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'wichtel')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aufloesung-bestaetigt',
+			gruppeId: 'wichtel'
+		});
+	});
+});
+
+describe('gruppeSamtKindernLoeschen', () => {
+	const bestaetigung = { gruppenname: 'Füchse', neuAngemeldet: true };
+
+	it('falscher Gruppenname ändert nichts', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Fuechse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ohne neuAngemeldet ändert nichts', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: false },
+				'2026-10-20'
+			)
+		).toBe(false);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+	});
+
+	it('löscht Kinder nur dieser Gruppe, nimmt Kinder mit weiteren Gruppen nur heraus', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(false);
+		// Jonas war auch bei den Minis: nur herausgenommen, nicht gelöscht.
+		expect(demo.kinder.some((k) => k.id === 'k-jonas')).toBe(true);
+		expect(kind('k-jonas').gruppen).toEqual(['minis']);
+		// Die anderen 8 Füchse: gelöscht.
+		for (const id of [
+			'k-lena',
+			'k-anna',
+			'k-ben',
+			'k-clara',
+			'k-david',
+			'k-emma',
+			'k-anna-k',
+			'k-felix'
+		]) {
+			expect(demo.kinder.some((k) => k.id === id)).toBe(false);
+		}
+		const eintrag = demo.papierkorb.at(-1)!;
+		expect(eintrag.art).toBe('gruppe');
+		expect(eintrag.kinder).toHaveLength(8);
+		expect(eintrag.gesehenVon).toEqual(['p-johanna']);
+		const kindGeloescht = demo.protokoll.filter((p) => p.aktion === 'kind-geloescht');
+		expect(kindGeloescht).toHaveLength(8);
+		// Protokolliert vor dem Entfernen: der Name ist noch im Schnappschuss,
+		// obwohl das Kind danach gelöscht ist.
+		expect(kindGeloescht.some((p) => p.kindName === 'Lena Berger')).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'massen-loeschung',
+			gruppeId: 'fuechse'
+		});
+	});
+
+	it('nach Massen-Löschung und Wiederherstellen sind Gruppe und Kinder wieder da', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		for (const id of [
+			'k-lena',
+			'k-anna',
+			'k-ben',
+			'k-clara',
+			'k-david',
+			'k-emma',
+			'k-anna-k',
+			'k-felix'
+		]) {
+			expect(demo.kinder.some((k) => k.id === id)).toBe(true);
+		}
+	});
+});
+
+describe('massenHinweisGesehen', () => {
+	it('unbekannte ID ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(massenHinweisGesehen('gibt-es-nicht')).toBe(false);
+	});
+
+	it('fügt die eigene Person zu gesehenVon hinzu, kein Protokoll', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(demo.papierkorb[0].gesehenVon).toEqual(['p-johanna']);
+		demo.ichId = 'p-theresa';
+		const vorProtokoll = demo.protokoll.length;
+		expect(massenHinweisGesehen(eintragId)).toBe(true);
+		expect(demo.papierkorb[0].gesehenVon).toEqual(['p-johanna', 'p-theresa']);
+		expect(demo.protokoll).toHaveLength(vorProtokoll);
+	});
+});
+
+describe('personAnlegen', () => {
+	it('leerer oder zu langer Name ergibt null', () => {
+		demo.ichId = 'p-johanna';
+		expect(personAnlegen('   ')).toBeNull();
+		expect(personAnlegen('x'.repeat(41))).toBeNull();
+		expect(demo.personen).toHaveLength(7);
+	});
+
+	it('legt eine neue Person als GL an, Protokoll "person-angelegt"', () => {
+		demo.ichId = 'p-johanna';
+		const id = personAnlegen('  Neue Person  ');
+		expect(id).not.toBeNull();
+		expect(person(id!)).toMatchObject({ name: 'Neue Person', stufe: 'gl' });
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'person-angelegt', zielPersonId: id });
+	});
+});
+
+describe('glErnennen', () => {
+	it('unbekannte Person oder Gruppe ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(glErnennen('gibt-es-nicht', 'fuechse')).toBe(false);
+		expect(glErnennen('p-lukas', 'gibt-es-nicht')).toBe(false);
+	});
+
+	it('schon GL dieser Gruppe ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(glErnennen('p-katrin', 'fuechse')).toBe(false);
+	});
+
+	it('ernennt die GL, Protokoll "gl-ernannt"', () => {
+		demo.ichId = 'p-johanna';
+		expect(glErnennen('p-lukas', 'fuechse')).toBe(true);
+		expect(gruppe('fuechse').leitung).toEqual(['p-katrin', 'p-michael', 'p-lukas']);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gl-ernannt',
+			gruppeId: 'fuechse',
+			zielPersonId: 'p-lukas'
+		});
+	});
+});
+
+describe('glEntfernen', () => {
+	it('war gar nicht GL dieser Gruppe: false', () => {
+		demo.ichId = 'p-johanna';
+		expect(glEntfernen('p-lukas', 'fuechse')).toBe(false);
+	});
+
+	it('entfernt die letzte GL erlaubt, die Gruppe steht ohne Leitung da', () => {
+		demo.ichId = 'p-johanna';
+		expect(glEntfernen('p-maria', 'adler')).toBe(true);
+		expect(gruppeOhneLeitung(gruppe('adler'))).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gl-entfernt',
+			gruppeId: 'adler',
+			zielPersonId: 'p-maria'
+		});
+	});
+});
+
+describe('rolleNehmen', () => {
+	it('auf sich selbst ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(rolleNehmen('p-johanna')).toBe(false);
+		expect(demo.personen).toHaveLength(7);
+	});
+
+	it('auf einen (anderen) Admin ergibt false', () => {
+		demo.personen.push({ id: 'p-zweite-admin', name: 'Zweite Admin', stufe: 'admin' });
+		demo.ichId = 'p-johanna';
+		expect(rolleNehmen('p-zweite-admin')).toBe(false);
+		expect(demo.personen.some((p) => p.id === 'p-zweite-admin')).toBe(true);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('unbekannte Person ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(rolleNehmen('gibt-es-nicht')).toBe(false);
+	});
+
+	it('eine Verantwortliche kann keine Verantwortliche absetzen, der Admin schon', () => {
+		demo.ichId = 'p-johanna';
+		const zweiteId = personAnlegen('Zweite Verantwortliche')!;
+		expect(stufeSetzen(zweiteId, 'verantwortlich')).toBe(true);
+		demo.ichId = 'p-theresa'; // Verantwortliche
+		expect(rolleNehmen(zweiteId)).toBe(false);
+		demo.ichId = 'p-johanna'; // Admin
+		expect(rolleNehmen(zweiteId)).toBe(true);
+		expect(demo.personen.some((p) => p.id === zweiteId)).toBe(false);
+	});
+
+	it('entfernt aus leitung, einteilungen und personen; protokolliert vor dem Entfernen', () => {
+		demo.ichId = 'p-johanna';
+		demo.einteilungen.push({
+			id: 'e-1',
+			personId: 'p-lukas',
+			kinder: [],
+			von: '2026-10-01',
+			bis: '2026-10-05'
+		});
+		expect(rolleNehmen('p-lukas')).toBe(true);
+		expect(gruppe('wichtel').leitung).toEqual(['p-sarah']);
+		expect(demo.einteilungen).toHaveLength(0);
+		expect(demo.personen.some((p) => p.id === 'p-lukas')).toBe(false);
+		// Protokolliert vor dem Entfernen (global constraints): der Name ist im
+		// Schnappschuss noch da, obwohl die Person danach verschwunden ist.
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'rolle-genommen',
+			zielPersonId: 'p-lukas',
+			zielPersonName: 'Lukas'
+		});
+	});
+});
+
+describe('stufeSetzen', () => {
+	it('auf sich selbst ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('p-johanna', 'verantwortlich')).toBe(false);
+	});
+
+	it('auf einen (anderen) Admin ergibt false', () => {
+		demo.personen.push({ id: 'p-zweite-admin', name: 'Zweite Admin', stufe: 'admin' });
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('p-zweite-admin', 'gl')).toBe(false);
+		expect(person('p-zweite-admin').stufe).toBe('admin');
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('unbekannte Person ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('gibt-es-nicht', 'gl')).toBe(false);
+	});
+
+	it('ändert sich nichts: false ohne Protokoll', () => {
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('p-katrin', 'gl')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ändert die Stufe, Protokoll "stufe-geaendert"', () => {
+		demo.ichId = 'p-johanna';
+		expect(stufeSetzen('p-katrin', 'verantwortlich')).toBe(true);
+		expect(person('p-katrin').stufe).toBe('verantwortlich');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'stufe-geaendert',
+			zielPersonId: 'p-katrin'
+		});
 	});
 });
 

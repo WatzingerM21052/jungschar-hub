@@ -6,14 +6,18 @@
  * `auswahl.svelte.ts` oder dieses Modul (siehe dort), die Aktionen hier
  * dürfen beides importieren.
  *
- * Task 2: Löschen und Papierkorb. Weitere Aktionen (GL ernennen, Gruppe
- * auflösen, Massen-Löschung) folgen in den Tasks 3–5.
+ * Task 2: Löschen und Papierkorb. Task 3: Gruppen anlegen/löschen/auflösen,
+ * Massen-Löschung, GL ernennen/entfernen, Personen/Rollen.
  */
-import { ich } from './auswahl.svelte';
-import { demo, neueId, protokollieren } from './zustand.svelte';
+import { darfGruppeVerwalten, ich } from './auswahl.svelte';
+import { ausGruppeNehmen, demo, neueId, nichtMehrDabei, protokollieren } from './zustand.svelte';
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
+import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { sondergruppen } from './termine';
 import type {
+	Aufloesungsanfrage,
+	AufloesungsWahl,
 	Kind,
 	KindSchnappschuss,
 	Papierkorbeintrag,
@@ -25,9 +29,18 @@ function darfVerwalten(): boolean {
 	return demo.rolle === 'leitung' && istVerwaltung(ich());
 }
 
-/** Wiederherstellen darf nur der Admin, egal wer gelöscht hat (global constraints). */
-function darfWiederherstellen(): boolean {
+/**
+ * Nur der Admin, in der Leitungsansicht: Wiederherstellen (egal wer gelöscht
+ * hat), eine Gruppe auflösen/samt Kindern löschen und Stufen ändern (global
+ * constraints).
+ */
+function nurAdmin(): boolean {
 	return demo.rolle === 'leitung' && istAdmin(ich());
+}
+
+/** GL dieser Gruppe oder Verwaltung, nur in der Leitungsansicht. */
+function darfGruppeOderVerwaltung(gruppeId: string): boolean {
+	return demo.rolle === 'leitung' && darfGruppeVerwalten(gruppeId);
 }
 
 const vonAngemeldeter = () => {
@@ -209,7 +222,7 @@ function kindWiederherstellen(schnappschuss: KindSchnappschuss): void {
  * — so behalten sie die gerade wiederhergestellte Gruppe in `kind.gruppen`.
  */
 export function wiederherstellen(eintragId: string, stichtag: string): boolean {
-	if (!darfWiederherstellen()) return false;
+	if (!nurAdmin()) return false;
 	const index = demo.papierkorb.findIndex((e) => e.id === eintragId);
 	if (index < 0) return false;
 	const eintrag = demo.papierkorb[index];
@@ -236,6 +249,389 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 		gruppeId: eintrag.gruppe?.id,
 		kindId: eintrag.kinder.length === 1 ? eintrag.kinder[0].kind.id : undefined
 	});
+	return true;
+}
+
+/** Höchstens so viele Zeichen für den Namen einer neu angelegten Person (Spez. §1.1). */
+const PERSON_NAME_MAX = 40;
+
+/**
+ * Großbuchstaben/Umlaute/Sonderzeichen raus: Kleinbuchstaben, `ä/ö/ü` als
+ * `ae/oe/ue`, `ß` als `ss`, alles andere (auch Leerzeichen) wird zu `-`.
+ * Bleibt nichts übrig (z. B. ein reiner Emoji-Name), gilt „gruppe“ als Basis.
+ */
+function gruppenSlug(name: string): string {
+	const slug = name
+		.trim()
+		.toLowerCase()
+		.replace(/ä/g, 'ae')
+		.replace(/ö/g, 'oe')
+		.replace(/ü/g, 'ue')
+		.replace(/ß/g, 'ss')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+	return slug || 'gruppe';
+}
+
+/** Schon vergeben: eine bestehende Gruppe oder eine Sondergruppe (minis usw.). */
+function gruppenIdVergeben(id: string): boolean {
+	return demo.gruppen.some((g) => g.id === id) || Object.hasOwn(sondergruppen, id);
+}
+
+/** Erste freie ID aus dem Namen, sonst mit `-2`, `-3` usw. */
+function eindeutigeGruppenId(name: string): string {
+	const basis = gruppenSlug(name);
+	if (!gruppenIdVergeben(basis)) return basis;
+	let n = 2;
+	while (gruppenIdVergeben(`${basis}-${n}`)) n++;
+	return `${basis}-${n}`;
+}
+
+/**
+ * Verantwortliche oder Admin legen eine neue Gruppe an (Spez. §2). Dieselbe
+ * Prüfung wie beim Bearbeiten (`gruppeEingabeFehler`): ungültige Eingabe
+ * ergibt `null`, nichts ändert sich. Die ID kommt aus dem Namen, Kollisionen
+ * (auch mit Sondergruppen wie `minis`) bekommen `-2`, `-3` usw. angehängt.
+ * Die neue Gruppe hat noch keine Leitung.
+ */
+export function gruppeAnlegen(eingabe: GruppeBearbeitenEingabe): string | null {
+	if (!darfVerwalten()) return null;
+	if (Object.keys(gruppeEingabeFehler(eingabe)).length) return null;
+	const id = eindeutigeGruppenId(eingabe.name);
+	const gruppe: Verwaltungsgruppe = {
+		id,
+		name: eingabe.name.trim(),
+		symbol: eingabe.symbol?.trim() || undefined,
+		alterVon: eingabe.alterVon!,
+		alterBis: eingabe.alterBis!,
+		leitung: []
+	};
+	demo.gruppen.push(gruppe);
+	protokollieren('gruppe-angelegt', { gruppeId: id });
+	return id;
+}
+
+/**
+ * Eine Gruppe entfernen und einen Papierkorbeintrag dafür anlegen: Codes,
+ * wartende Anmeldungen, Wechsel von oder zu dieser Gruppe und eine offene
+ * Auflösungsanfrage verschwinden mit. Setzt voraus, dass kein Kind mehr
+ * `gruppeId` in `gruppen` hat (vom Aufrufer sichergestellt) — sonst würden
+ * diese Kinder beim nächsten Blick auf eine verschwundene Gruppe zeigen.
+ */
+function gruppeEntfernen(
+	gruppeId: string,
+	stichtag: string,
+	aktion: 'gruppe-geloescht' | 'aufloesung-bestaetigt' | 'massen-loeschung',
+	kinder: KindSchnappschuss[] = [],
+	gesehenVon: string[] = []
+): void {
+	const index = demo.gruppen.findIndex((g) => g.id === gruppeId);
+	const gruppe: Verwaltungsgruppe = structuredClone($state.snapshot(demo.gruppen[index]));
+	protokollieren(aktion, { gruppeId });
+	demo.gruppen.splice(index, 1);
+	demo.gruppenCodes = demo.gruppenCodes.filter((c) => c.gruppeId !== gruppeId);
+	demo.wartend = demo.wartend.filter((w) => w.gruppeId !== gruppeId);
+	demo.wechsel = demo.wechsel.filter((w) => w.vonGruppe !== gruppeId && w.nachGruppe !== gruppeId);
+	demo.aufloesungen = demo.aufloesungen.filter((a) => a.gruppeId !== gruppeId);
+	const { vonId, vonName } = vonAngemeldeter();
+	demo.papierkorb.push({
+		id: neueId('pk'),
+		art: 'gruppe',
+		geloeschtAm: stichtag,
+		vonId,
+		vonName,
+		kinder,
+		gruppe,
+		gesehenVon
+	});
+}
+
+/**
+ * Verantwortliche oder Admin löschen eine leere Gruppe (mit Rückfrage in der
+ * Oberfläche, global constraints). „Leer“ heißt: kein Kind hat diese Gruppe
+ * in `gruppen`, auch kein gesperrtes. Unbekannte Gruppe oder eine mit
+ * Kindern: `false`, nichts ändert sich.
+ */
+export function leereGruppeLoeschen(gruppeId: string, stichtag: string): boolean {
+	if (!darfVerwalten()) return false;
+	if (!demo.gruppen.some((g) => g.id === gruppeId)) return false;
+	if (demo.kinder.some((k) => k.gruppen.includes(gruppeId))) return false;
+	gruppeEntfernen(gruppeId, stichtag, 'gruppe-geloescht');
+	return true;
+}
+
+/**
+ * Die GL dieser Gruppe oder die Verwaltung beantragen, eine Gruppe mit
+ * Kindern aufzulösen (Spez. §2.3). Die Gruppe muss Kinder haben, bei
+ * `verschieben` muss `zielGruppe` existieren und darf nicht die Gruppe
+ * selbst sein, und es darf noch keine offene Anfrage für diese Gruppe geben
+ * (höchstens eine, global constraints).
+ */
+export function aufloesungBeantragen(
+	gruppeId: string,
+	wahl: AufloesungsWahl,
+	datum: string
+): boolean {
+	if (!darfGruppeOderVerwaltung(gruppeId)) return false;
+	if (!demo.gruppen.some((g) => g.id === gruppeId)) return false;
+	if (!demo.kinder.some((k) => k.gruppen.includes(gruppeId))) return false;
+	if (wahl.art === 'verschieben') {
+		if (wahl.zielGruppe === gruppeId) return false;
+		if (!demo.gruppen.some((g) => g.id === wahl.zielGruppe)) return false;
+	}
+	if (demo.aufloesungen.some((a) => a.gruppeId === gruppeId)) return false;
+	const { vonId, vonName } = vonAngemeldeter();
+	demo.aufloesungen.push({ id: neueId('a'), gruppeId, wahl, vonId, vonName, datum });
+	protokollieren('aufloesung-beantragt', { gruppeId });
+	return true;
+}
+
+/** Wer eine Auflösungsanfrage zurückziehen darf: wer sie gestellt hat, oder die Verwaltung. */
+function darfAufloesungZurueckziehen(anfrage: Aufloesungsanfrage): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = ich();
+	return person.id === anfrage.vonId || istVerwaltung(person);
+}
+
+/** Wer beantragt hat, oder die Verwaltung, ziehen eine Auflösungsanfrage zurück. */
+export function aufloesungZurueckziehen(id: string): boolean {
+	const anfrage = demo.aufloesungen.find((a) => a.id === id);
+	if (!anfrage) return false;
+	if (!darfAufloesungZurueckziehen(anfrage)) return false;
+	demo.aufloesungen = demo.aufloesungen.filter((a) => a.id !== id);
+	protokollieren('aufloesung-zurueckgezogen', { gruppeId: anfrage.gruppeId });
+	return true;
+}
+
+/**
+ * Setzt die gewählte Auflösung einer Gruppe mit Kindern um (Spez. §2.3).
+ * `verschieben`: Jedes Kind verlässt die Gruppe; ist es noch nicht in der
+ * Zielgruppe, entsteht danach eine Wechselanfrage mit der Verwaltung als
+ * Absender und dem alten Gruppennamen als Schnappschuss (die Gruppe
+ * existiert ja danach nicht mehr) — ein schon offener Wechsel des Kindes
+ * wird dabei ersetzt. `herausnehmen`/`nicht-mehr-dabei` nutzen die
+ * bestehenden `ausGruppeNehmen`/`nichtMehrDabei` (ein Kind, das noch in einer
+ * weiteren Gruppe wie `minis` steht, bleibt dort). Danach verschwindet die
+ * Gruppe wie bei `leereGruppeLoeschen`, mit Protokoll `'aufloesung-bestaetigt'`.
+ * Die Wechselanfragen entstehen erst NACH diesem Schritt, damit das
+ * allgemeine Aufräumen der Wechsel „von oder zu dieser Gruppe“ sie nicht
+ * gleich wieder entfernt.
+ */
+function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: string): void {
+	const gruppenName = demo.gruppen.find((g) => g.id === gruppeId)!.name;
+	const kindIds = demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).map((k) => k.id);
+
+	if (wahl.art === 'verschieben') {
+		for (const kindId of kindIds) {
+			const kind = demo.kinder.find((k) => k.id === kindId)!;
+			kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
+		}
+	} else if (wahl.art === 'herausnehmen') {
+		for (const kindId of kindIds) ausGruppeNehmen(kindId, gruppeId);
+	} else {
+		for (const kindId of kindIds) nichtMehrDabei(kindId, gruppeId, stichtag);
+	}
+
+	gruppeEntfernen(gruppeId, stichtag, 'aufloesung-bestaetigt');
+
+	if (wahl.art === 'verschieben') {
+		const { vonId, vonName } = vonAngemeldeter();
+		for (const kindId of kindIds) {
+			const kind = demo.kinder.find((k) => k.id === kindId);
+			if (!kind || kind.gruppen.includes(wahl.zielGruppe)) continue;
+			demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
+			demo.wechsel.push({
+				id: neueId('x'),
+				kindId,
+				vonGruppe: gruppeId,
+				vonGruppeName: gruppenName,
+				nachGruppe: wahl.zielGruppe,
+				vonId,
+				vonName,
+				datum: stichtag
+			});
+		}
+	}
+}
+
+/**
+ * Der Admin bestätigt eine Auflösungsanfrage in einem Schritt (Spez. §2.3).
+ * Die Anfrage verschwindet dabei (sie gehört zur Gruppe und wird beim
+ * Aufräumen in `gruppeEntfernen` mitentfernt).
+ */
+export function aufloesungBestaetigen(id: string, stichtag: string): boolean {
+	if (!nurAdmin()) return false;
+	const anfrage = demo.aufloesungen.find((a) => a.id === id);
+	if (!anfrage) return false;
+	if (!demo.gruppen.some((g) => g.id === anfrage.gruppeId)) return false;
+	const wahl = anfrage.wahl;
+	// Zwischen Antrag und Bestätigung kann die Zielgruppe verschwunden sein
+	// (z. B. inzwischen selbst gelöscht): dann lieber `false` als Kinder mit
+	// einer Wechselanfrage in eine nicht mehr existierende Gruppe.
+	if (wahl.art === 'verschieben' && !demo.gruppen.some((g) => g.id === wahl.zielGruppe))
+		return false;
+	gruppeAufloesen(anfrage.gruppeId, wahl, stichtag);
+	return true;
+}
+
+/**
+ * Der Admin selbst führt die Auflösung nach Rückfrage direkt aus (Spez.
+ * §2.3): wie Beantragen und Bestätigen in einem Schritt, ohne liegen
+ * bleibende Anfrage. Dieselben Prüfungen wie `aufloesungBeantragen`, außer
+ * der schon offenen Anfrage (die räumt `gruppeEntfernen` ohnehin mit auf).
+ */
+export function gruppeAufloesenDirekt(
+	gruppeId: string,
+	wahl: AufloesungsWahl,
+	stichtag: string
+): boolean {
+	if (!nurAdmin()) return false;
+	if (!demo.gruppen.some((g) => g.id === gruppeId)) return false;
+	if (!demo.kinder.some((k) => k.gruppen.includes(gruppeId))) return false;
+	if (wahl.art === 'verschieben') {
+		if (wahl.zielGruppe === gruppeId) return false;
+		if (!demo.gruppen.some((g) => g.id === wahl.zielGruppe)) return false;
+	}
+	gruppeAufloesen(gruppeId, wahl, stichtag);
+	return true;
+}
+
+/**
+ * Nur der Admin löscht eine Gruppe samt allen Kindern (Spez. §5, global
+ * constraints „Massen-Löschung“): der abgetippte Gruppenname muss genau
+ * stimmen und die simulierte erneute Anmeldung muss bestätigt sein, sonst
+ * `false` ohne jede Änderung. Kinder nur in dieser Gruppe werden gelöscht
+ * (wie `kindLoeschen`, Protokoll vor dem Entfernen), Kinder mit weiteren
+ * Gruppen (z. B. `minis`) nur herausgenommen. Danach wie `leereGruppeLoeschen`,
+ * aber ein einziger Papierkorbeintrag mit allen gelöschten Kindern und
+ * `gesehenVon: [ich().id]` — alle anderen sehen den Hinweis erst, wenn sie
+ * ihn zur Kenntnis genommen haben (`massenHinweisGesehen`).
+ */
+export function gruppeSamtKindernLoeschen(
+	gruppeId: string,
+	bestaetigung: { gruppenname: string; neuAngemeldet: boolean },
+	stichtag: string
+): boolean {
+	if (!nurAdmin()) return false;
+	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
+	if (!gruppe) return false;
+	if (bestaetigung.gruppenname.trim() !== gruppe.name) return false;
+	if (bestaetigung.neuAngemeldet !== true) return false;
+
+	const kindIds = demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).map((k) => k.id);
+	const schnappschuesse: KindSchnappschuss[] = [];
+	for (const kindId of kindIds) {
+		const kind = demo.kinder.find((k) => k.id === kindId)!;
+		if (kind.gruppen.length === 1) {
+			protokollieren('kind-geloescht', { kindId });
+			schnappschuesse.push(kindEntfernen(kindId)!);
+		} else {
+			ausGruppeNehmen(kindId, gruppeId);
+		}
+	}
+
+	gruppeEntfernen(gruppeId, stichtag, 'massen-loeschung', schnappschuesse, [ich().id]);
+	return true;
+}
+
+/** Verantwortliche oder Admin nehmen einen Massen-Löschungs-Hinweis zur Kenntnis. */
+export function massenHinweisGesehen(eintragId: string): boolean {
+	if (!darfVerwalten()) return false;
+	const eintrag = demo.papierkorb.find((e) => e.id === eintragId);
+	if (!eintrag) return false;
+	if (!eintrag.gesehenVon.includes(ich().id)) eintrag.gesehenVon.push(ich().id);
+	return true;
+}
+
+/**
+ * Verantwortliche oder Admin legen eine neue Person mit Leitungsrolle an
+ * (Spez. §1.1): Name getrimmt, 1–`PERSON_NAME_MAX` Zeichen, sonst `null`.
+ * Startet immer als GL. In der Testversion gibt es keine Einladung per Mail
+ * (das kommt erst mit dem echten Backend, #38).
+ */
+export function personAnlegen(name: string): string | null {
+	if (!darfVerwalten()) return null;
+	const n = name.trim();
+	if (!n || n.length > PERSON_NAME_MAX) return null;
+	const id = neueId('p');
+	demo.personen.push({ id, name: n, stufe: 'gl' });
+	protokollieren('person-angelegt', { zielPersonId: id });
+	return id;
+}
+
+/**
+ * Verantwortliche oder Admin ernennen eine Person zur GL einer Gruppe (Spez.
+ * §1.1): Eine GL kann keine weiteren GL holen (das prüft schon
+ * `darfVerwalten`, da das nur in der Leitungsansicht als Verwaltung geht).
+ * Unbekannte Person/Gruppe oder schon GL dieser Gruppe: `false`.
+ */
+export function glErnennen(personId: string, gruppeId: string): boolean {
+	if (!darfVerwalten()) return false;
+	const person = demo.personen.find((p) => p.id === personId);
+	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
+	if (!person || !gruppe) return false;
+	if (gruppe.leitung.includes(personId)) return false;
+	gruppe.leitung.push(personId);
+	protokollieren('gl-ernannt', { gruppeId, zielPersonId: personId });
+	return true;
+}
+
+/**
+ * Verantwortliche oder Admin entfernen eine GL aus einer Gruppe. Die letzte
+ * GL einer Gruppe zu entfernen ist erlaubt, die Gruppe steht dann als „ohne
+ * Leitung“ da (`gruppeOhneLeitung`). War die Person gar nicht GL dieser
+ * Gruppe: `false`.
+ */
+export function glEntfernen(personId: string, gruppeId: string): boolean {
+	if (!darfVerwalten()) return false;
+	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
+	if (!gruppe) return false;
+	const index = gruppe.leitung.indexOf(personId);
+	if (index < 0) return false;
+	gruppe.leitung.splice(index, 1);
+	protokollieren('gl-entfernt', { gruppeId, zielPersonId: personId });
+	return true;
+}
+
+/**
+ * Verantwortliche oder Admin nehmen jemandem die Leitungsrolle ganz weg
+ * (Spez. §1.2): nicht sich selbst, nie einem Admin (Paket 7), und eine
+ * Verantwortliche nur durch den Admin. Die Person verschwindet aus jeder
+ * `leitung`, aus `demo.einteilungen` und aus `demo.personen`. Protokolliert
+ * wird zuerst, damit der Schnappschuss den Namen noch findet (global
+ * constraints).
+ */
+export function rolleNehmen(personId: string): boolean {
+	if (!darfVerwalten()) return false;
+	if (personId === ich().id) return false;
+	const person = demo.personen.find((p) => p.id === personId);
+	if (!person) return false;
+	if (person.stufe === 'admin') return false;
+	if (person.stufe === 'verantwortlich' && !istAdmin(ich())) return false;
+	protokollieren('rolle-genommen', { zielPersonId: personId });
+	for (const g of demo.gruppen) {
+		const index = g.leitung.indexOf(personId);
+		if (index >= 0) g.leitung.splice(index, 1);
+	}
+	demo.einteilungen = demo.einteilungen.filter((e) => e.personId !== personId);
+	demo.personen = demo.personen.filter((p) => p.id !== personId);
+	return true;
+}
+
+/**
+ * Nur der Admin ändert die Stufe einer Person zwischen GL und Verantwortliche
+ * (Spez. §1.2): nicht sich selbst, nie einen Admin (Paket 7). Ändert sich
+ * nichts, gibt es `false` ohne Protokoll (anders als bei `gruppeBearbeiten`).
+ */
+export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): boolean {
+	if (!nurAdmin()) return false;
+	if (personId === ich().id) return false;
+	const person = demo.personen.find((p) => p.id === personId);
+	if (!person) return false;
+	if (person.stufe === 'admin') return false;
+	if (person.stufe === stufe) return false;
+	person.stufe = stufe;
+	protokollieren('stufe-geaendert', { zielPersonId: personId });
 	return true;
 }
 

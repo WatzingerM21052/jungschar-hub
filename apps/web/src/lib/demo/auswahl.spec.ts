@@ -7,16 +7,27 @@ import {
 	ausgehendeWechselAus,
 	eingehendeWechsel,
 	ausgehendeWechsel,
+	gruppeOhneLeitung,
 	gruppePerId,
 	ich,
 	kindPerId,
 	kinderDerGruppe,
 	leitungNamen,
 	nichtZugeordneteKinder,
+	offeneAufloesungen,
+	offeneLoeschanfragen,
 	sichtbareGruppen,
+	ungeseheneMassenHinweise,
 	wartendeAnmeldungen
 } from './auswahl.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
+import {
+	aufloesungBeantragen,
+	glEntfernen,
+	gruppeSamtKindernLoeschen,
+	leereGruppeLoeschen,
+	massenHinweisGesehen
+} from './verwaltungAktionen.svelte';
 
 describe('Selektoren der Verwaltung', () => {
 	beforeEach(() => demoZuruecksetzen());
@@ -201,5 +212,66 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 			(w) => w.id === 'x-ohne-namen'
 		);
 		expect(ansicht?.vonGruppeName).toBe('gibt-es-nicht-mehr');
+	});
+});
+
+describe('Selektoren: Gruppen und Leitung verwalten (Paket 5a, Task 3)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
+
+	it('offeneLoeschanfragen/offeneAufloesungen liefern die offenen Listen', () => {
+		expect(offeneLoeschanfragen().map((l) => l.id)).toEqual(['l-max']);
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		expect(offeneAufloesungen()).toHaveLength(1);
+		expect(offeneAufloesungen()[0].gruppeId).toBe('fuechse');
+	});
+
+	it('gruppeOhneLeitung: erst nach dem Entfernen der letzten GL', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeOhneLeitung(gruppePerId('adler')!)).toBe(false);
+		expect(glEntfernen('p-maria', 'adler')).toBe(true);
+		expect(gruppeOhneLeitung(gruppePerId('adler')!)).toBe(true);
+	});
+
+	it('ungeseheneMassenHinweise: erst ungesehen, dann weg nach massenHinweisGesehen', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(true);
+		// Johanna hat selbst gelöscht: für sie gibt es keinen Hinweis mehr.
+		expect(ungeseheneMassenHinweise('2026-10-20')).toEqual([]);
+		demo.ichId = 'p-theresa';
+		expect(ungeseheneMassenHinweise('2026-10-20')).toHaveLength(1);
+		const eintragId = ungeseheneMassenHinweise('2026-10-20')[0].id;
+		expect(massenHinweisGesehen(eintragId)).toBe(true);
+		expect(ungeseheneMassenHinweise('2026-10-20')).toEqual([]);
+	});
+
+	it('ungeseheneMassenHinweise: abgelaufen (Tag 30) oder ohne Kinder (leereGruppeLoeschen) zählt nicht', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(true);
+		demo.ichId = 'p-theresa';
+		expect(ungeseheneMassenHinweise('2026-11-19')).toEqual([]); // Tag 30: abgelaufen
+
+		demo.ichId = 'p-johanna';
+		expect(leereGruppeLoeschen('adler', '2026-10-20')).toBe(true); // ohne Kinder, kein Hinweis
+		demo.ichId = 'p-theresa';
+		expect(ungeseheneMassenHinweise('2026-10-20').every((e) => e.kinder.length > 0)).toBe(true);
+		expect(ungeseheneMassenHinweise('2026-10-20').some((e) => e.gruppe?.id === 'adler')).toBe(
+			false
+		);
 	});
 });
