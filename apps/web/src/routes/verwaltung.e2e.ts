@@ -152,3 +152,23 @@ test('GL auf der Gruppenseite: „Gruppe auflösen…“ beantragen und zurückz
 	await expect(page.getByText('Auflösung beantragt')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Füchse' })).toBeVisible();
 });
+
+test('GL ohne Gruppe: Leitungsraum und Gruppenseite zeigen „Noch keine Gruppe“', async ({
+	page
+}) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Aus Füchse nehmen');
+	await expect(zeile(page, 'Katrin')).not.toContainText('Füchse');
+
+	await kontoWechseln(page, /Katrin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	const karte = bereiche(page).getByRole('link', { name: /^Gruppe Noch keine Gruppe/ });
+	await expect(karte).toBeVisible();
+	await karte.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe');
+	await expect(page.getByText('Noch keine Gruppe')).toBeVisible();
+	await expect(page.getByText('Du leitest gerade keine Gruppe.', { exact: false })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toHaveCount(0);
+});

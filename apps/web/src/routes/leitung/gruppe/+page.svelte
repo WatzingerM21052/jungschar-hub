@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -34,7 +35,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
-	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
+	import { alterText, type Kind, type Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
@@ -68,7 +69,7 @@
 	let gruppeId = $state(
 		page.url.hash === `#${OHNE_GRUPPE}` && nichtZugeordneteKinder().length > 0
 			? OHNE_GRUPPE
-			: sichtbareGruppen()[0].id
+			: (sichtbareGruppen()[0]?.id ?? '')
 	);
 
 	// „Nicht zugeordnet“: ein Kind einer Gruppe zuordnen (Follow-up A). Wird die
@@ -92,20 +93,25 @@
 		aufnehmenDiv?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
 	}
 	const ohneGruppe = $derived(gruppeId === OHNE_GRUPPE && ohneGruppeKinder.length > 0);
-	const gruppe = $derived(gruppenListe.find((g) => g.id === gruppeId) ?? gruppenListe[0]);
-	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	// Leer, wenn man (noch) keine Gruppe sieht, z. B. eine GL, die aus ihrer
+	// letzten Gruppe genommen wurde: Dann zeigt die Seite nur einen Hinweis.
+	const gruppe = $derived<Verwaltungsgruppe | undefined>(
+		gruppenListe.find((g) => g.id === gruppeId) ?? gruppenListe[0]
+	);
+	const aktuelleId = $derived(gruppe?.id ?? '');
+	const kinder = $derived(kinderDerGruppe(aktuelleId));
 	const namen = $derived(anzeigeNamen(ohneGruppe ? ohneGruppeKinder : kinder));
 	const anzahlAbzeichen = (kindId: string) => demo.abzeichen[kindId]?.length ?? 0;
 
-	const darfVerwalten = $derived(darfGruppeVerwalten(gruppe.id));
+	const darfVerwalten = $derived(gruppe !== undefined && darfGruppeVerwalten(aktuelleId));
 	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel.
 	const offenAufnehmen = $derived(
 		darfVerwalten
-			? wartendeAnmeldungen(gruppe.id).length + eingehendeWechselAnsicht(gruppe.id, heute).length
+			? wartendeAnmeldungen(aktuelleId).length + eingehendeWechselAnsicht(aktuelleId, heute).length
 			: 0
 	);
 	const nichtsOffen = $derived(
-		offenAufnehmen === 0 && ausgehendeWechselAus(gruppe.id).length === 0
+		offenAufnehmen === 0 && ausgehendeWechselAus(aktuelleId).length === 0
 	);
 
 	const gruppenOptionen = $derived([
@@ -143,8 +149,10 @@
 	 * beantragt“; zurückziehen darf, wer sie gestellt hat, oder die Verwaltung.
 	 */
 	let aufloesenOffen = $state(false);
-	const mitKindern = $derived(demo.kinder.some((k) => k.gruppen.includes(gruppe.id)));
-	const offeneAufloesung = $derived(offeneAufloesungen().find((a) => a.gruppeId === gruppe.id));
+	const mitKindern = $derived(
+		gruppe !== undefined && demo.kinder.some((k) => k.gruppen.includes(aktuelleId))
+	);
+	const offeneAufloesung = $derived(offeneAufloesungen().find((a) => a.gruppeId === aktuelleId));
 	const darfZurueckziehen = $derived(
 		offeneAufloesung !== undefined && (offeneAufloesung.vonId === ich().id || istVerwaltung(ich()))
 	);
@@ -156,7 +164,8 @@
 
 <svelte:head>
 	<title
-		>{ohneGruppe ? 'Nicht zugeordnet' : `Gruppe ${gruppe.name}`} · Leitungsraum · Jungschar-Hub</title
+		>{ohneGruppe ? 'Nicht zugeordnet' : gruppe ? `Gruppe ${gruppe.name}` : 'Gruppe'} · Leitungsraum ·
+		Jungschar-Hub</title
 	>
 </svelte:head>
 
@@ -166,7 +175,7 @@
 		titel="Nicht zugeordnet"
 		untertitel="{mehrzahl(ohneGruppeKinder.length, 'Kind', 'Kinder')} ohne Gruppe"
 	/>
-{:else}
+{:else if gruppe}
 	<SeitenKopf
 		ueber="Leitungsraum"
 		titel="Gruppe {gruppe.name}"
@@ -193,9 +202,17 @@
 			{/if}
 		{/snippet}
 	</SeitenKopf>
+{:else}
+	<SeitenKopf ueber="Leitungsraum" titel="Gruppe" />
+	<Leer
+		titel="Noch keine Gruppe"
+		text={istVerwaltung(ich())
+			? 'Gerade gibt es keine Gruppe. In der Verwaltung kannst du eine anlegen.'
+			: 'Du leitest gerade keine Gruppe. Die Jungschar-Verantwortlichen können dich einer Gruppe zuweisen.'}
+	/>
 {/if}
 
-{#if !ohneGruppe && darfVerwalten}
+{#if !ohneGruppe && gruppe && darfVerwalten}
 	{#key gruppe.id}<GruppeAufloesen {gruppe} bind:offen={aufloesenOffen} />{/key}
 {/if}
 
@@ -230,7 +247,7 @@
 			onzugeordnet={nachZuordnen}
 		/>
 	{/if}
-{:else}
+{:else if gruppe}
 	<div class="werkzeug">
 		<Umschalter bezeichnung="Teil der Gruppe" optionen={teilOptionen} bind:wert={teil} />
 	</div>

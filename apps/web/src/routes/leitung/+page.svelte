@@ -143,15 +143,25 @@
 	const bereiche = $derived<Bereich[]>([
 		{
 			id: 'gruppe',
-			titel: gruppenListe.length === 1 ? `Gruppe ${gruppe.name}` : 'Gruppen',
+			titel:
+				gruppenListe.length === 1
+					? `Gruppe ${gruppe.name}`
+					: gruppenListe.length === 0
+						? 'Gruppe'
+						: 'Gruppen',
 			pfad: '/leitung/gruppe',
 			icon: 'gruppen',
 			ton: 'var(--farbe-petrol-500)',
+			// Ohne Gruppe (z. B. GL aus der letzten Gruppe genommen): kein Kinder-Stand.
 			stand:
-				offenSichtbar > 0
-					? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
-					: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
-			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+				gruppenListe.length === 0
+					? 'Noch keine Gruppe'
+					: offenSichtbar > 0
+						? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
+						: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
+			schnell: gruppenListe.length
+				? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+				: undefined
 		},
 		{
 			id: 'planen',
@@ -200,7 +210,9 @@
 	titel="Leitungsraum"
 	untertitel={gruppenListe.length === 1
 		? `Gruppe ${gruppe.name} · ${alterText(gruppe)}`
-		: `${gruppenListe.length} Gruppen`}
+		: gruppenListe.length === 0
+			? 'Noch keine Gruppe'
+			: `${gruppenListe.length} Gruppen`}
 >
 	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
 </SeitenKopf>
