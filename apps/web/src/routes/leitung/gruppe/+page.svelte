@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import GruppeBearbeiten from '#lib/components/gruppe/GruppeBearbeiten.svelte';
@@ -12,32 +13,39 @@
 	import KindZuordnenDialog from '#lib/components/gruppe/KindZuordnenDialog.svelte';
 	import WartendeAnmeldungen from '#lib/components/gruppe/WartendeAnmeldungen.svelte';
 	import Wechselanfragen from '#lib/components/gruppe/Wechselanfragen.svelte';
+	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
 	import {
 		ausgehendeWechselAus,
 		darfGruppeVerwalten,
 		eingehendeWechselAnsicht,
+		ich,
 		kinderDerGruppe,
 		leitungNamen,
 		nichtZugeordneteKinder,
+		offeneAufloesungen,
 		sichtbareGruppen,
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { aufloesungZurueckziehen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Bereich „Gruppe“ (Spez. §1.3): Anwesenheit, Kinder (mit Kind-Detail),
 	 * Abzeichen vergeben, Aufnehmen und Jahreswechsel (Paket 3: Anmeldungen,
 	 * Gruppen-Code, Kind anlegen, Wechsel, Jahreswechsel-Vorschläge). Ein
 	 * Segment-Umschalter innerhalb des Bereichs, keine Leiste zu anderen
-	 * Bereichen. „#kinder“ usw. wählt den Teil vor.
+	 * Bereichen. „#kinder“ usw. wählt den Teil vor, „#nicht-zugeordnet“ die
+	 * Liste der Kinder ohne Gruppe (Link aus der Verwaltung).
 	 */
 	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen' | 'jahreswechsel';
 	const teile: Teil[] = ['anwesenheit', 'kinder', 'abzeichen', 'aufnehmen', 'jahreswechsel'];
@@ -57,7 +65,11 @@
 	// GL sehen ihre Gruppe(n), Verantwortliche und Admin alle (Spez. §1).
 	const gruppenListe = $derived(sichtbareGruppen());
 	const ohneGruppeKinder = $derived(nichtZugeordneteKinder());
-	let gruppeId = $state(sichtbareGruppen()[0].id);
+	let gruppeId = $state(
+		page.url.hash === `#${OHNE_GRUPPE}` && nichtZugeordneteKinder().length > 0
+			? OHNE_GRUPPE
+			: sichtbareGruppen()[0].id
+	);
 
 	// „Nicht zugeordnet“: ein Kind einer Gruppe zuordnen (Follow-up A). Wird die
 	// Liste danach leer, springt die Seite auf die Zielgruppe (Kinder-Teil),
@@ -123,6 +135,23 @@
 			: [])
 	]);
 	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
+
+	/*
+	 * „Gruppe auflösen…“ (Paket 5a, Spez. §2.3): seltene Aktion im ⋯-Menü neben
+	 * „Gruppe bearbeiten“, nur bei einer Gruppe mit Kindern (auch gesperrten,
+	 * wie in der Aktion). Ist schon eine Anfrage offen, steht dort „Auflösung
+	 * beantragt“; zurückziehen darf, wer sie gestellt hat, oder die Verwaltung.
+	 */
+	let aufloesenOffen = $state(false);
+	const mitKindern = $derived(demo.kinder.some((k) => k.gruppen.includes(gruppe.id)));
+	const offeneAufloesung = $derived(offeneAufloesungen().find((a) => a.gruppeId === gruppe.id));
+	const darfZurueckziehen = $derived(
+		offeneAufloesung !== undefined && (offeneAufloesung.vonId === ich().id || istVerwaltung(ich()))
+	);
+	function zurueckziehen() {
+		if (offeneAufloesung && aufloesungZurueckziehen(offeneAufloesung.id))
+			melden('Anfrage zurückgezogen.');
+	}
 </script>
 
 <svelte:head>
@@ -146,9 +175,28 @@
 		)} · Leitung {leitungNamen(gruppe).join(' und ')}"
 	>
 		{#snippet aktionen()}
-			{#if darfVerwalten}<GruppeBearbeiten {gruppe} />{/if}
+			{#if darfVerwalten}
+				<GruppeBearbeiten {gruppe} />
+				{#if offeneAufloesung}
+					<span class="beantragt">
+						<span class="marke">Auflösung beantragt</span>
+						{#if darfZurueckziehen}
+							<Knopf variante="leise" onclick={zurueckziehen}>Zurückziehen</Knopf>
+						{/if}
+					</span>
+				{:else if mitKindern}
+					<MehrMenue
+						bezeichnung="Gruppe {gruppe.name}"
+						eintraege={[{ text: 'Gruppe auflösen…', aktion: () => (aufloesenOffen = true) }]}
+					/>
+				{/if}
+			{/if}
 		{/snippet}
 	</SeitenKopf>
+{/if}
+
+{#if !ohneGruppe && darfVerwalten}
+	{#key gruppe.id}<GruppeAufloesen {gruppe} bind:offen={aufloesenOffen} />{/key}
 {/if}
 
 {#if gruppenOptionen.length > 1}
@@ -260,6 +308,23 @@
 		padding-bottom: 18px;
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+	.beantragt {
+		display: inline-flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 4px 8px;
+	}
+	.marke {
+		display: inline-flex;
+		align-items: center;
+		padding: 2px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-size: 12px;
+		font-weight: 700;
+		white-space: nowrap;
 	}
 	.offen-hinweis {
 		display: flex;

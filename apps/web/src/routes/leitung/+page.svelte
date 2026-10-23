@@ -14,10 +14,15 @@
 	import {
 		eigeneGruppen,
 		eingehendeWechsel,
+		ich,
 		kinderDerGruppe,
+		offeneAufloesungen,
+		offeneLoeschanfragen,
 		sichtbareGruppen,
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
+	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		istJahreswechselZeit,
 		jahreswechselVorschlaege,
@@ -126,6 +131,15 @@
 		stand: string;
 		schnell?: { text: string; pfad: string }[];
 	};
+	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
+	const anfragenAnzahl = $derived(offeneLoeschanfragen().length + offeneAufloesungen().length);
+	const papierkorbAnzahl = $derived(sichtbarerPapierkorb(heute).length);
+	const verwaltungStand = $derived(
+		anfragenAnzahl > 0
+			? `${mehrzahl(anfragenAnzahl, 'Anfrage', 'Anfragen')} · ${papierkorbAnzahl} im Papierkorb`
+			: 'Keine offenen Anfragen'
+	);
+
 	const bereiche = $derived<Bereich[]>([
 		{
 			id: 'gruppe',
@@ -163,7 +177,20 @@
 			icon: 'aktionen',
 			ton: 'var(--farbe-wappen-gruen)',
 			stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
-		}
+		},
+		...(istVerwaltung(ich())
+			? [
+					{
+						id: 'verwaltung',
+						titel: 'Verwaltung',
+						pfad: '/leitung/verwaltung',
+						icon: 'einstellungen' as const,
+						ton: 'var(--farbe-petrol-700)',
+						stand: verwaltungStand,
+						schnell: [{ text: 'Anfragen bearbeiten', pfad: '/leitung/verwaltung#anfragen' }]
+					}
+				]
+			: [])
 	]);
 </script>
 

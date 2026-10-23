@@ -92,6 +92,7 @@ for (const pfad of [
 	'/leitung/planen',
 	'/leitung/minis',
 	'/leitung/aktionen',
+	'/leitung/verwaltung',
 	'/mehr/infos',
 	'/mehr/pass',
 	'/mehr/kinder',
