@@ -417,3 +417,33 @@ test('Anfragen und Papierkorb scrollen bei 390 px nicht seitwärts', async ({ pa
 	await expect(page.getByText('Der Papierkorb ist leer')).toBeVisible();
 	expect(await breiter()).toBe(false);
 });
+
+test('Theresa nimmt Katrin die Rolle, als Katrin nur „Kein Zugriff“, kein Absturz', async ({
+	page
+}) => {
+	const fehler: string[] = [];
+	page.on('pageerror', (e) => fehler.push(e.message));
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Rolle nehmen…');
+	await page
+		.getByRole('dialog', { name: 'Katrin die Rolle nehmen?' })
+		.getByRole('button', { name: 'Rolle nehmen' })
+		.click();
+	await expect(zeile(page, 'Katrin')).toHaveCount(0);
+
+	await kontoWechseln(page, /Katrin/);
+	await expect(page.getByText('Kein Zugriff')).toBeVisible();
+	await expect(page.getByText('Du hast keine Leitungsrolle mehr.')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Deine Bereiche' })).toHaveCount(0);
+	expect(fehler).toEqual([]);
+});
+
+test('GL (Katrin) sieht in „Bitte erledigen“ keine Löschanfragen, obwohl Max offen ist', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	await expect(erledigen(page)).toBeVisible();
+	await expect(erledigen(page).getByText(/Löschantrag|Löschanfrage/)).toHaveCount(0);
+});

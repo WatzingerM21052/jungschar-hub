@@ -6,7 +6,11 @@ import {
 	nichtMehrDabei,
 	notfallkarteOeffnen
 } from './zustand.svelte';
-import { eingehendeWechselAnsicht, gruppeOhneLeitung } from './auswahl.svelte';
+import {
+	eingehendeWechselAnsicht,
+	gruppeOhneLeitung,
+	nichtZugeordneteKinder
+} from './auswahl.svelte';
 import {
 	aufloesungBeantragen,
 	aufloesungBestaetigen,
@@ -341,6 +345,28 @@ describe('loeschanfrageAblehnen', () => {
 		expect(ida.gruppen).toEqual([]);
 		expect(demo.loeschanfragen.some((l) => l.id === anfrage.id)).toBe(false);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-ida' });
+	});
+
+	it('Eltern-Antrag abgelehnt, Kind war inzwischen gesperrt: entsperrt, steht unter „Nicht zugeordnet“', () => {
+		// Gesamt-Review F2: Max hat schon den Eltern-Antrag l-max, Sarah meldet
+		// ihn „nicht mehr dabei“ (keine zweite Anfrage). Nach der Ablehnung darf
+		// Max nicht gesperrt ohne Gruppe und ohne Anfrage zurückbleiben.
+		const gruppeId = kind('k-max').gruppen[0];
+		demo.ichId = 'p-sarah';
+		expect(nichtMehrDabei('k-max', gruppeId, '2026-10-18')).toBe(true);
+		expect(kind('k-max').status).toBe('gesperrt');
+		expect(demo.loeschanfragen.filter((l) => l.kindId === 'k-max')).toHaveLength(1);
+
+		demo.ichId = 'p-theresa';
+		expect(
+			loeschanfrageAblehnen('l-max', '2026-10-20', 'Max ist noch für das Herbstlager angemeldet.')
+		).toBe(true);
+		const max = kind('k-max');
+		expect(max.status).toBe('aktiv');
+		expect(max.gruppen).toEqual([]);
+		expect(max.loeschAblehnung?.antragVom).toBe('2026-09-20');
+		expect(demo.loeschanfragen.some((l) => l.kindId === 'k-max')).toBe(false);
+		expect(nichtZugeordneteKinder().map((k) => k.id)).toContain('k-max');
 	});
 
 	it('unbekannte ID ergibt false', () => {
@@ -931,6 +957,25 @@ describe('gruppeSamtKindernLoeschen', () => {
 			expect(demo.kinder.some((k) => k.id === id)).toBe(true);
 		}
 	});
+	it('Wiederherstellen bringt herausgenommene Kinder zurück in die Gruppe (Jonas)', () => {
+		// Gesamt-Review F3: Jonas war auch bei den Minis und wurde nur herausgenommen.
+		demo.ichId = 'p-johanna';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(true);
+		const eintrag = demo.papierkorb[0];
+		expect(eintrag.herausgenommen).toEqual(['k-jonas']);
+		expect(wiederherstellen(eintrag.id, '2026-10-20')).toBe(true);
+		expect(kind('k-jonas').gruppen).toEqual(['minis', 'fuechse']);
+	});
+
+	it('Wiederherstellen: ein inzwischen gesperrtes herausgenommenes Kind bekommt die Gruppe nicht zurück', () => {
+		demo.ichId = 'p-johanna';
+		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(nichtMehrDabei('k-jonas', 'minis', '2026-10-21')).toBe(true);
+		expect(kind('k-jonas').status).toBe('gesperrt');
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+		expect(kind('k-jonas').gruppen).toEqual([]);
+	});
 });
 
 describe('massenHinweisGesehen', () => {
@@ -987,6 +1032,20 @@ describe('glErnennen', () => {
 		expect(glErnennen('p-katrin', 'fuechse')).toBe(false);
 	});
 
+	it('nicht sich selbst, nie einen Admin, Verantwortliche nur durch den Admin (wie rolleNehmen)', () => {
+		const vorher = [...gruppe('fuechse').leitung];
+		demo.ichId = 'p-theresa';
+		expect(glErnennen('p-theresa', 'fuechse')).toBe(false);
+		expect(glErnennen('p-johanna', 'fuechse')).toBe(false);
+		demo.personen.push({ id: 'p-zweite-v', name: 'Vera', stufe: 'verantwortlich' });
+		expect(glErnennen('p-zweite-v', 'fuechse')).toBe(false);
+		demo.ichId = 'p-johanna';
+		expect(glErnennen('p-johanna', 'fuechse')).toBe(false);
+		expect(gruppe('fuechse').leitung).toEqual(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+		expect(glErnennen('p-zweite-v', 'fuechse')).toBe(true);
+	});
+
 	it('ernennt die GL, Protokoll "gl-ernannt"', () => {
 		demo.ichId = 'p-johanna';
 		expect(glErnennen('p-lukas', 'fuechse')).toBe(true);
@@ -1003,6 +1062,27 @@ describe('glEntfernen', () => {
 	it('war gar nicht GL dieser Gruppe: false', () => {
 		demo.ichId = 'p-johanna';
 		expect(glEntfernen('p-lukas', 'fuechse')).toBe(false);
+	});
+
+	it('nicht sich selbst, nie einen Admin, Verantwortliche nur durch den Admin (wie rolleNehmen)', () => {
+		demo.personen.push({ id: 'p-zweite-v', name: 'Vera', stufe: 'verantwortlich' });
+		gruppe('fuechse').leitung.push('p-theresa', 'p-johanna', 'p-zweite-v');
+		const vorher = [...gruppe('fuechse').leitung];
+		demo.ichId = 'p-theresa';
+		expect(glEntfernen('p-theresa', 'fuechse')).toBe(false);
+		expect(glEntfernen('p-johanna', 'fuechse')).toBe(false);
+		expect(glEntfernen('p-zweite-v', 'fuechse')).toBe(false);
+		demo.ichId = 'p-johanna';
+		expect(glEntfernen('p-johanna', 'fuechse')).toBe(false);
+		expect(gruppe('fuechse').leitung).toEqual(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+		expect(glEntfernen('p-zweite-v', 'fuechse')).toBe(true);
+	});
+
+	it('eine nicht mehr vorhandene Person lässt sich weiter austragen', () => {
+		gruppe('fuechse').leitung.push('p-weg');
+		demo.ichId = 'p-theresa';
+		expect(glEntfernen('p-weg', 'fuechse')).toBe(true);
 	});
 
 	it('entfernt die letzte GL erlaubt, die Gruppe steht ohne Leitung da', () => {

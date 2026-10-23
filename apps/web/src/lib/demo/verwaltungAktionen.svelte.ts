@@ -164,6 +164,10 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 			begruendung: text.trim(),
 			antragVom: anfrage.datum
 		};
+		// Wurde das Kind inzwischen als „nicht mehr dabei“ gemeldet, hängt es
+		// sonst gesperrt ohne Gruppe und ohne Anfrage fest (Gesamt-Review F2):
+		// entsperren, es steht dann unter „Nicht zugeordnet“.
+		if (kind.status === 'gesperrt') kind.status = 'aktiv';
 	} else {
 		kind.status = 'aktiv';
 	}
@@ -248,6 +252,21 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 	}
 
 	for (const schnappschuss of eintrag.kinder) kindWiederherstellen(schnappschuss);
+
+	// Massen-Löschung: Kinder, die noch in einer weiteren Gruppe waren, wurden
+	// nur herausgenommen. Sie kommen zurück in die Gruppe, wenn es sie noch gibt
+	// und sie aktiv sind (ein inzwischen gesperrtes Kind bekäme sonst still eine
+	// Gruppe zurück). Gruppen-Codes und wartende Anmeldungen kommen bewusst
+	// nicht zurück: Ein Code läuft ohnehin ab, eine Anmeldung stellt man neu.
+	if (eintrag.art === 'gruppe' && eintrag.gruppe) {
+		const gruppeId = eintrag.gruppe.id;
+		for (const kindId of eintrag.herausgenommen ?? []) {
+			const kind = demo.kinder.find((k) => k.id === kindId);
+			if (kind && kind.status === 'aktiv' && !kind.gruppen.includes(gruppeId)) {
+				kind.gruppen.push(gruppeId);
+			}
+		}
+	}
 
 	demo.papierkorb.splice(index, 1);
 	protokollieren('wiederhergestellt', {
@@ -341,7 +360,8 @@ function gruppeEntfernen(
 	stichtag: string,
 	aktion: 'gruppe-geloescht' | 'aufloesung-bestaetigt' | 'massen-loeschung',
 	kinder: KindSchnappschuss[] = [],
-	gesehenVon: string[] = []
+	gesehenVon: string[] = [],
+	herausgenommen: string[] = []
 ): void {
 	const index = demo.gruppen.findIndex((g) => g.id === gruppeId);
 	const gruppe: Verwaltungsgruppe = structuredClone($state.snapshot(demo.gruppen[index]));
@@ -360,7 +380,8 @@ function gruppeEntfernen(
 		vonName,
 		kinder,
 		gruppe,
-		gesehenVon
+		gesehenVon,
+		...(herausgenommen.length > 0 ? { herausgenommen } : {})
 	});
 }
 
@@ -538,6 +559,7 @@ export function gruppeSamtKindernLoeschen(
 
 	const kindIds = demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).map((k) => k.id);
 	const schnappschuesse: KindSchnappschuss[] = [];
+	const herausgenommen: string[] = [];
 	for (const kindId of kindIds) {
 		const kind = demo.kinder.find((k) => k.id === kindId)!;
 		if (kind.gruppen.length === 1) {
@@ -545,10 +567,18 @@ export function gruppeSamtKindernLoeschen(
 			schnappschuesse.push(kindEntfernen(kindId)!);
 		} else {
 			ausGruppeNehmen(kindId, gruppeId);
+			herausgenommen.push(kindId);
 		}
 	}
 
-	gruppeEntfernen(gruppeId, stichtag, 'massen-loeschung', schnappschuesse, [ich().id]);
+	gruppeEntfernen(
+		gruppeId,
+		stichtag,
+		'massen-loeschung',
+		schnappschuesse,
+		[ich().id],
+		herausgenommen
+	);
 	return true;
 }
 
@@ -578,16 +608,32 @@ export function personAnlegen(name: string): string | null {
 }
 
 /**
+ * Dieselbe Grenze wie in `rolleNehmen` und im Menü der Oberfläche: nicht
+ * sich selbst, nie einen Admin (Paket 7), eine Verantwortliche nur durch den
+ * Admin. Eine nicht (mehr) vorhandene Person darf man austragen.
+ */
+function darfLeitungAendern(personId: string): boolean {
+	if (personId === ich().id) return false;
+	const person = demo.personen.find((p) => p.id === personId);
+	if (!person) return true;
+	if (person.stufe === 'admin') return false;
+	if (person.stufe === 'verantwortlich' && !istAdmin(ich())) return false;
+	return true;
+}
+
+/**
  * Verantwortliche oder Admin ernennen eine Person zur GL einer Gruppe (Spez.
  * §1.1): Eine GL kann keine weiteren GL holen (das prüft schon
  * `darfVerwalten`, da das nur in der Leitungsansicht als Verwaltung geht).
- * Unbekannte Person/Gruppe oder schon GL dieser Gruppe: `false`.
+ * Unbekannte Person/Gruppe, schon GL dieser Gruppe oder ein Ziel außerhalb
+ * von `darfLeitungAendern` (selbst, Admin, Verantwortliche ohne Admin): `false`.
  */
 export function glErnennen(personId: string, gruppeId: string): boolean {
 	if (!darfVerwalten()) return false;
 	const person = demo.personen.find((p) => p.id === personId);
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!person || !gruppe) return false;
+	if (!darfLeitungAendern(personId)) return false;
 	if (gruppe.leitung.includes(personId)) return false;
 	gruppe.leitung.push(personId);
 	protokollieren('gl-ernannt', { gruppeId, zielPersonId: personId });
@@ -598,7 +644,7 @@ export function glErnennen(personId: string, gruppeId: string): boolean {
  * Verantwortliche oder Admin entfernen eine GL aus einer Gruppe. Die letzte
  * GL einer Gruppe zu entfernen ist erlaubt, die Gruppe steht dann als „ohne
  * Leitung“ da (`gruppeOhneLeitung`). War die Person gar nicht GL dieser
- * Gruppe: `false`.
+ * Gruppe oder liegt sie außerhalb von `darfLeitungAendern`: `false`.
  */
 export function glEntfernen(personId: string, gruppeId: string): boolean {
 	if (!darfVerwalten()) return false;
@@ -606,6 +652,7 @@ export function glEntfernen(personId: string, gruppeId: string): boolean {
 	if (!gruppe) return false;
 	const index = gruppe.leitung.indexOf(personId);
 	if (index < 0) return false;
+	if (!darfLeitungAendern(personId)) return false;
 	gruppe.leitung.splice(index, 1);
 	protokollieren('gl-entfernt', { gruppeId, zielPersonId: personId });
 	return true;

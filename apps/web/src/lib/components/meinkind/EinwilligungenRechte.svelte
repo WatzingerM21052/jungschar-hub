@@ -293,7 +293,7 @@
 				<InfoBox>
 					Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
 					Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
-					Datenschutzbehörde beschweren.
+					Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
 				</InfoBox>
 			{/if}
 			<p class="leise">

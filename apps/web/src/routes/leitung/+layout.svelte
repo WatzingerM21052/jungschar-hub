@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Leer from '#lib/components/Leer.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { ohneBasis } from '#lib/navigation.ts';
 
@@ -20,15 +21,24 @@
 	const imRaum = $derived(
 		ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') === '/leitung'
 	);
+
+	// Wem die Leitungsrolle genommen wurde (`rolleNehmen`), der steht nicht mehr
+	// in `demo.personen`. Kein `$effect`-Umleiten (käme nach dem ersten Rendern
+	// zu spät): Die Seiten werden gar nicht erst gezeigt (Gesamt-Review F1).
+	const hatLeitungsrolle = $derived(demo.personen.some((p) => p.id === demo.ichId));
 </script>
 
-{#if !imRaum}
-	<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
-		><span aria-hidden="true">←</span> Leitungsraum</a
-	>
-{/if}
+{#if hatLeitungsrolle}
+	{#if !imRaum}
+		<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
+			><span aria-hidden="true">←</span> Leitungsraum</a
+		>
+	{/if}
 
-{@render children()}
+	{@render children()}
+{:else}
+	<Leer titel="Kein Zugriff" text="Du hast keine Leitungsrolle mehr." />
+{/if}
 
 <style>
 	.zurueck {

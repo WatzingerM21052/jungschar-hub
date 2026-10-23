@@ -304,6 +304,12 @@ export type Papierkorbeintrag = {
 	gruppe?: Verwaltungsgruppe;
 	/** Massen-Löschung: Person-IDs, die den Hinweis zur Kenntnis genommen haben. */
 	gesehenVon: string[];
+	/**
+	 * Massen-Löschung: Kind-IDs, die wegen einer weiteren Gruppe nur aus der
+	 * Gruppe genommen und nicht gelöscht wurden. Beim Wiederherstellen kommen
+	 * sie zurück in die Gruppe.
+	 */
+	herausgenommen?: string[];
 };
 
 export type AufloesungsWahl =

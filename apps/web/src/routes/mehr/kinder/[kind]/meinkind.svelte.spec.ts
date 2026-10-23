@@ -160,7 +160,7 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 		await expect
 			.element(
 				page.getByText(
-					'Eure Löschanfrage vom 20.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren.'
+					'Eure Löschanfrage vom 20.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.'
 				)
 			)
 			.toBeVisible();
