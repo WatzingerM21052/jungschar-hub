@@ -317,7 +317,10 @@ test('Theresa löscht ein Kind im Stammblatt, danach zurück zur Gruppe', async 
 	await dialog.getByRole('button', { name: 'Löschen' }).click();
 	await expect(page.getByText('Clara ist im Papierkorb.')).toBeVisible();
 	await expect(page).toHaveURL(/\/leitung\/gruppe$/);
-	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toHaveCount(0);
+	await zumLeitungsraum(page);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Papierkorb/);
+	await expect(zeile(page, 'Kind Clara Leitner')).toContainText('von Theresa');
 });
 
 test('Admin löscht die Füchse samt Kindern, Theresa nimmt den Hinweis zur Kenntnis', async ({
