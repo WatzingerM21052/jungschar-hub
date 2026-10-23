@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
+import { loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
 import {
 	startKinder,
 	startKonten,
+	startLoeschanfragen,
 	startPersonen,
 	startVerwaltungsgruppen,
 	startWartend,
@@ -107,7 +109,8 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
 			{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
 			{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
-			{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' }
+			{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' },
+			{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' }
 		]);
 	});
 
@@ -166,10 +169,11 @@ describe('Startdaten der Verwaltung', () => {
 	});
 
 	it('andere Kinder haben kein Elternkonto, ihre Notfalldaten bleiben gültig', () => {
+		// Max (Paket 5a, Task 2: Löschantrag von Familie Eder) hat jetzt auch ein Elternkonto.
 		const andere = startKinder.filter(
-			(k) => !['k-lena', 'k-jonas', 'k-sophie', 'k-elias'].includes(k.id)
+			(k) => !['k-lena', 'k-jonas', 'k-sophie', 'k-elias', 'k-max'].includes(k.id)
 		);
-		expect(andere).toHaveLength(12);
+		expect(andere).toHaveLength(11);
 		for (const k of andere) {
 			expect(k.eltern).toEqual([]);
 			expect(k.einwilligung).toEqual({
@@ -220,5 +224,27 @@ describe('Startdaten der Verwaltung', () => {
 			expect(k.geburtsdatum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 			expect(Object.keys(k.erlaubnisse).length).toBeGreaterThan(0);
 		}
+	});
+
+	// Paket 5a, Task 2: Max (Wichtel) ist mit Familie Eder verbunden, die seit
+	// 2026-09-20 eine Löschung beantragt hat.
+	it('Max gehört zur Familie Eder, die seine Löschung beantragt hat', () => {
+		const max = startKinder.find((k) => k.id === 'k-max')!;
+		expect(max).toMatchObject({ vorname: 'Max', nachname: 'Eder', eltern: ['k-familie-eder'] });
+		expect(startLoeschanfragen).toEqual([
+			{
+				id: 'l-max',
+				kindId: 'k-max',
+				grund: 'eltern',
+				vonId: 'k-familie-eder',
+				vonName: 'Familie Eder',
+				datum: '2026-09-20'
+			}
+		]);
+	});
+
+	it('die Löschanfrage von Max ist an jedem Demo-Stichtag überfällig (ab 13.10. bis 12.12.)', () => {
+		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-10-13')).toBe(true);
+		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-12-12')).toBe(true);
 	});
 });

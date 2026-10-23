@@ -360,7 +360,8 @@ describe('Demo-Zustand: Konto', () => {
 			'k-sophie',
 			'k-familie-mayr',
 			'k-elias',
-			'k-familie-hofer'
+			'k-familie-hofer',
+			'k-familie-eder'
 		]);
 		demo.kontoId = 'k-elias';
 		demo.konten[0].name = 'Geändert';
@@ -843,16 +844,16 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		expect(ida.status).toBe('gesperrt');
 		expect(ida.gruppen).toEqual([]);
 		expect(demo.wechsel).toEqual([]);
-		expect(demo.loeschanfragen).toEqual([
-			{
-				id: expect.any(String),
-				kindId: 'k-ida',
-				grund: 'nicht-mehr-dabei',
-				vonId: 'p-katrin',
-				vonName: 'Katrin',
-				datum: '2026-10-18'
-			}
-		]);
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(2);
+		expect(demo.loeschanfragen.find((l) => l.kindId === 'k-ida')).toEqual({
+			id: expect.any(String),
+			kindId: 'k-ida',
+			grund: 'nicht-mehr-dabei',
+			vonId: 'p-katrin',
+			vonName: 'Katrin',
+			datum: '2026-10-18'
+		});
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'nicht-mehr-dabei',
 			kindId: 'k-ida',
@@ -885,8 +886,9 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 			datum: '2026-10-01'
 		});
 		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-18')).toBe(true);
-		expect(demo.loeschanfragen).toHaveLength(1);
-		expect(demo.loeschanfragen[0].id).toBe('l-vorher');
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2), unverändert.
+		expect(demo.loeschanfragen).toHaveLength(2);
+		expect(demo.loeschanfragen.some((l) => l.id === 'l-vorher')).toBe(true);
 	});
 
 	it('unbekanntes Kind ergibt false', () => {
@@ -897,7 +899,8 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 		const vorher = demo.protokoll.length;
 		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-19')).toBe(false);
-		expect(demo.loeschanfragen).toHaveLength(1);
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(2);
 		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
@@ -912,7 +915,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		expect(nichtMehrDabei('k-jonas', 'fuechse', '2026-10-18')).toBe(true);
 		expect(jonas.gruppen).toEqual(['minis']);
 		expect(jonas.status).toBe('aktiv');
-		expect(demo.loeschanfragen).toEqual([]);
+		expect(demo.loeschanfragen.some((l) => l.kindId === 'k-jonas')).toBe(false);
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'nicht-mehr-dabei',
 			kindId: 'k-jonas',
@@ -926,7 +929,8 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		expect(nichtMehrDabei('k-jonas', 'minis', '2026-10-18')).toBe(true);
 		expect(jonas.gruppen).toEqual([]);
 		expect(jonas.status).toBe('gesperrt');
-		expect(demo.loeschanfragen).toHaveLength(1);
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(2);
 	});
 
 	it('Kind nicht in der gemeldeten Gruppe, aber noch in einer anderen: false, ändert nichts', () => {
@@ -942,7 +946,8 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 		jakob.gruppen = [];
 		expect(nichtMehrDabei('k-jakob', '', '2026-10-18')).toBe(true);
 		expect(jakob.status).toBe('gesperrt');
-		expect(demo.loeschanfragen).toHaveLength(1);
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(2);
 	});
 });
 
@@ -1601,16 +1606,21 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 
 	it('loeschungBeantragen: fremdes Kind ergibt false', () => {
 		expect(loeschungBeantragen('k-ida', '2026-10-18')).toBe(false);
-		expect(demo.loeschanfragen).toEqual([]);
+		// Unverändert: nur die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(1);
 	});
 
 	it('loeschungBeantragen: höchstens eine offene pro Kind', () => {
 		expect(loeschungBeantragen('k-lena', '2026-10-18')).toBe(true);
-		expect(demo.loeschanfragen).toMatchObject([
-			{ kindId: 'k-lena', grund: 'eltern', vonId: 'k-familie-berger', vonName: 'Familie Berger' }
-		]);
+		expect(demo.loeschanfragen.find((l) => l.kindId === 'k-lena')).toMatchObject({
+			kindId: 'k-lena',
+			grund: 'eltern',
+			vonId: 'k-familie-berger',
+			vonName: 'Familie Berger'
+		});
 		expect(loeschungBeantragen('k-lena', '2026-10-19')).toBe(false);
-		expect(demo.loeschanfragen).toHaveLength(1);
+		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
+		expect(demo.loeschanfragen).toHaveLength(2);
 	});
 
 	it('loeschungBeantragen: eine neue Anfrage löscht eine frühere Ablehnung (Paket 5a, Task 1)', () => {
