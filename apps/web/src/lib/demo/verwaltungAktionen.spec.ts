@@ -556,6 +556,38 @@ describe('gruppeAnlegen', () => {
 		expect(id).toBe('fuechse-2');
 	});
 
+	it('nach einer Auflösung mit "verschieben" bleibt die alte ID tabu (Wechsel zeigen noch darauf)', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			aufloesungBeantragen('fuechse', { art: 'verschieben', zielGruppe: 'adler' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(false);
+		expect(demo.wechsel.some((w) => w.vonGruppe === 'fuechse')).toBe(true); // noch offen
+		// Ohne den Fix würde die neue Gruppe wieder „fuechse“ heißen und die
+		// fremden Wechsel „erben“ (Sichtbarkeits-Leck).
+		const neueId = gruppeAnlegen({ name: 'Füchse', alterVon: 8, alterBis: 10 });
+		expect(neueId).toBe('fuechse-2');
+	});
+
+	it('eine Gruppe im Papierkorb hält ihre ID tabu, Wiederherstellen bleibt möglich', () => {
+		demo.ichId = 'p-johanna';
+		expect(
+			gruppeSamtKindernLoeschen(
+				'fuechse',
+				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				'2026-10-20'
+			)
+		).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		const neueId = gruppeAnlegen({ name: 'Füchse', alterVon: 8, alterBis: 10 });
+		expect(neueId).toBe('fuechse-2');
+		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
+		expect(demo.gruppen.some((g) => g.id === 'fuechse-2')).toBe(true);
+	});
+
 	it('eine Sondergruppen-ID (minis) ist tabu', () => {
 		demo.ichId = 'p-johanna';
 		const id = gruppeAnlegen({ name: 'Minis', alterVon: 6, alterBis: 8 });

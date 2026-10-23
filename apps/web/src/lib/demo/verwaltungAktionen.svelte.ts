@@ -273,9 +273,22 @@ function gruppenSlug(name: string): string {
 	return slug || 'gruppe';
 }
 
-/** Schon vergeben: eine bestehende Gruppe oder eine Sondergruppe (minis usw.). */
+/**
+ * Schon vergeben: eine bestehende Gruppe, eine Sondergruppe (minis usw.),
+ * eine Gruppe im Papierkorb (auch eine schon abgelaufene, solange sie noch
+ * im Zustand steht) oder eine Wechselanfrage, die noch auf diese ID zeigt
+ * (`vonGruppe`/`nachGruppe`, z. B. nach einer Auflösung mit „verschieben“).
+ * Sonst würde eine neu angelegte Gruppe mit demselben Namen wie eine
+ * verschwundene fremde Wechsel „erben“ (Sichtbarkeits-Leck) oder eine
+ * spätere Wiederherstellung aus dem Papierkorb blockieren.
+ */
 function gruppenIdVergeben(id: string): boolean {
-	return demo.gruppen.some((g) => g.id === id) || Object.hasOwn(sondergruppen, id);
+	return (
+		demo.gruppen.some((g) => g.id === id) ||
+		Object.hasOwn(sondergruppen, id) ||
+		demo.papierkorb.some((e) => e.gruppe?.id === id) ||
+		demo.wechsel.some((w) => w.vonGruppe === id || w.nachGruppe === id)
+	);
 }
 
 /** Erste freie ID aus dem Namen, sonst mit `-2`, `-3` usw. */
