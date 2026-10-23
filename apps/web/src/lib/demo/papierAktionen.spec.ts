@@ -224,6 +224,38 @@ describe('papierErsetzen / papierLoeschen (Korrekturfrist)', () => {
 	});
 });
 
+describe('Paket 5b Task 2: Recht „stammblatt“ (Wächter)', () => {
+	const sarah = () => demo.personen.find((p) => p.id === 'p-sarah')!;
+
+	it('papierHochladen: eine eingeschränkte GL darf nicht, ohne Einschränkung schon', () => {
+		sarah().eingeschraenkt = ['stammblatt'];
+		demo.ichId = 'p-sarah'; // GL Wichtel (Noahs Gruppe)
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')).toBeNull();
+		expect(kind('k-noah').papier).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+
+		sarah().eingeschraenkt = undefined;
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')
+		).not.toBeNull();
+	});
+
+	it('papierErsetzen/papierLoeschen: eine eingeschränkte GL darf die eigene Datei nicht mehr, ohne Einschränkung schon', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+
+		sarah().eingeschraenkt = ['stammblatt'];
+		expect(papierErsetzen('k-noah', id, '2026-09-21', datei, '2026-10-20')).toBe(false);
+		expect(kind('k-noah').papier?.[0].datum).toBe('2026-09-20');
+		expect(papierLoeschen('k-noah', id, '2026-10-20')).toBe(false);
+		expect(kind('k-noah').papier).toHaveLength(1);
+
+		sarah().eingeschraenkt = undefined;
+		expect(papierErsetzen('k-noah', id, '2026-09-21', datei, '2026-10-20')).toBe(true);
+		expect(papierLoeschen('k-noah', id, '2026-10-20')).toBe(true);
+	});
+});
+
 describe('papierWiderrufen', () => {
 	it('nur die Verwaltung darf, eine GL nicht, auch nicht ohne Leitungsrolle', () => {
 		demo.ichId = 'p-sarah';

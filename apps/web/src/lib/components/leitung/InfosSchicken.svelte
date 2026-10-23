@@ -51,7 +51,7 @@
 	let zurueckOffen = $state(false);
 
 	function senden() {
-		infoSenden(eingabe, gruppe.id, ich().name);
+		if (!infoSenden(eingabe, gruppe.id, ich().name)) return;
 		melden(`Info an alle Eltern der Gruppe ${gruppe.name} geschickt.`);
 		eingabe = { betreff: '', nachricht: '' };
 		gesendet = false;

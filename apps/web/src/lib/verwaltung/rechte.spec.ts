@@ -3,7 +3,9 @@ import type { Einteilung, Kind, Person, Stufe, Verwaltungsgruppe } from './model
 import {
 	darfKindSehen,
 	eigeneGruppenIds,
+	hatGlRecht,
 	istAdmin,
+	istEingeschraenkt,
 	istVerwaltung,
 	sichtbareGruppen
 } from './rechte';
@@ -115,5 +117,30 @@ describe('Rechte: Kind sehen (Spez. §1)', () => {
 	it('eine unbekannte Stufe ohne eigene Gruppe sieht kein Kind (Positivliste, nicht „alles außer GL“)', () => {
 		const fremd: Person = { id: 'p-fremd', name: 'Fremd', stufe: 'irgendwas' as Stufe };
 		expect(darfKindSehen(fremd, kind('k6', ['a']), gruppen, ohne, '2026-10-17')).toBe(false);
+	});
+});
+
+describe('Rechte einschränken (Paket 5b Task 2)', () => {
+	it('hatGlRecht: die Verwaltung darf immer, auch ohne gl zu sein', () => {
+		expect(hatGlRecht(verantwortlich, 'abzeichen')).toBe(true);
+		expect(hatGlRecht(admin, 'abzeichen')).toBe(true);
+	});
+
+	it('hatGlRecht: eine GL ohne Einschränkung darf alles', () => {
+		expect(hatGlRecht(gl, 'abzeichen')).toBe(true);
+		expect(hatGlRecht(gl, 'planen')).toBe(true);
+	});
+
+	it('hatGlRecht: eine GL mit entzogenem Abzeichen-Recht darf das nicht mehr, Anwesenheit schon', () => {
+		const eingeschraenkteGl: Person = { ...gl, eingeschraenkt: ['abzeichen'] };
+		expect(hatGlRecht(eingeschraenkteGl, 'abzeichen')).toBe(false);
+		expect(hatGlRecht(eingeschraenkteGl, 'anwesenheit')).toBe(true);
+	});
+
+	it('istEingeschraenkt: nur eine GL mit mindestens einem entzogenen Recht', () => {
+		expect(istEingeschraenkt(gl)).toBe(false);
+		expect(istEingeschraenkt({ ...gl, eingeschraenkt: [] })).toBe(false);
+		expect(istEingeschraenkt({ ...gl, eingeschraenkt: ['planen'] })).toBe(true);
+		expect(istEingeschraenkt({ ...verantwortlich, eingeschraenkt: ['planen'] })).toBe(false);
 	});
 });

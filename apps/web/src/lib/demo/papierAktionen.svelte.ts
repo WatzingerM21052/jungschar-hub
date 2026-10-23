@@ -8,7 +8,7 @@
  * `papierHochladen`/`papierErsetzen`/`papierLoeschen`.
  */
 import { ich } from './auswahl.svelte';
-import { demo, neueId, protokollieren } from './zustand.svelte';
+import { demo, glRechtFehlt, neueId, protokollieren } from './zustand.svelte';
 import { eigeneGruppenIds, istAdmin, istVerwaltung } from '../verwaltung/rechte';
 import { papierDarfVerwalten, papierDateiFehler, papierErlaubt } from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
@@ -34,14 +34,23 @@ function darfVerwalten(): boolean {
  */
 function darfPapierBearbeiten(kind: Kind): boolean {
 	if (demo.rolle !== 'leitung') return false;
+	if (glRechtFehlt('stammblatt')) return false;
 	const person = ich();
 	if (istVerwaltung(person)) return true;
 	return kind.gruppen.some((g) => eigeneGruppenIds(person, demo.gruppen).includes(g));
 }
 
-/** Ansehen/Ersetzen/Löschen eines einzelnen Nachweises: `papierDarfVerwalten`, mit Rollenprüfung. */
+/**
+ * Ansehen/Ersetzen/Löschen eines einzelnen Nachweises: `papierDarfVerwalten`,
+ * mit Rollenprüfung. Ansehen bleibt immer erlaubt (global constraints):
+ * Diese Hilfe wird nur von den Schreib-Aktionen (Ersetzen/Löschen) genutzt,
+ * das Recht `'stammblatt'` blockiert also nie das bloße Ansehen. `hatGlRecht`
+ * (über `glRechtFehlt`) lässt die Verwaltung ohnehin immer durch.
+ */
 function darfNachweisVerwalten(n: PapierNachweis, stichtag: string): boolean {
-	return demo.rolle === 'leitung' && papierDarfVerwalten(n, ich(), stichtag);
+	if (demo.rolle !== 'leitung') return false;
+	if (glRechtFehlt('stammblatt')) return false;
+	return papierDarfVerwalten(n, ich(), stichtag);
 }
 
 const vonAngemeldeter = () => {

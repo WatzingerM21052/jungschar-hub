@@ -13,7 +13,61 @@ export type Person = {
 	stufe: Stufe;
 	/** Ursprungs-Admin: kann andere Admins herabstufen (Spez. §1.2). */
 	ursprung?: boolean;
+	/**
+	 * Entzogene GL-Aktionen (Spez. §1, Paket 5b Task 2, Entscheidung 23.10.: nur
+	 * der Admin kann einzeln einschränken). Fehlt oder leer = alle Rechte.
+	 * Ansehen bleibt davon unberührt. Betrifft nur `stufe === 'gl'`: Bei der
+	 * Verwaltung greift `hatGlRecht` ohnehin immer (`istVerwaltung`).
+	 */
+	eingeschraenkt?: GlRecht[];
 };
+
+/** GL-Aktionen, die der Admin einzeln wegnehmen kann (Spez. §1, Entscheidung 23.10.: alle). */
+export type GlRecht =
+	| 'aufnehmen'
+	| 'stammblatt'
+	| 'abzeichen'
+	| 'anwesenheit'
+	| 'wechsel'
+	| 'herausnehmen'
+	| 'gruppe-bearbeiten'
+	| 'planen';
+
+/** Reihenfolge und Beschriftung für die Oberfläche (Paket 5b Task 2). */
+export const GL_RECHTE: readonly { recht: GlRecht; titel: string; text: string }[] = [
+	{
+		recht: 'aufnehmen',
+		titel: 'Kinder aufnehmen',
+		text: 'Kind anlegen, Einladungs-Link und Gruppen-Code, Anmeldungen bestätigen'
+	},
+	{
+		recht: 'stammblatt',
+		titel: 'Stammblatt',
+		text: 'Vorschläge, Hinweis für die Leitung, Papier-Erklärungen'
+	},
+	{ recht: 'abzeichen', titel: 'Abzeichen', text: 'Abzeichen vergeben und entfernen' },
+	{ recht: 'anwesenheit', titel: 'Anwesenheit', text: 'Anwesenheit eintragen' },
+	{
+		recht: 'wechsel',
+		titel: 'Gruppenwechsel',
+		text: 'Wechsel vorschlagen, annehmen und ablehnen'
+	},
+	{
+		recht: 'herausnehmen',
+		titel: 'Herausnehmen',
+		text: 'Aus der Gruppe nehmen, „nicht mehr dabei“ melden, Auflösung beantragen'
+	},
+	{
+		recht: 'gruppe-bearbeiten',
+		titel: 'Gruppe bearbeiten',
+		text: 'Name, Symbol und Alter der Gruppe ändern'
+	},
+	{
+		recht: 'planen',
+		titel: 'Termine und Infos',
+		text: 'Termine anlegen und absagen, Infos an die Gruppe schicken'
+	}
+];
 
 export type Verwaltungsgruppe = {
 	id: string;
@@ -221,7 +275,8 @@ export type ProtokollAktion =
 	| 'papier-hochgeladen'
 	| 'papier-ersetzt'
 	| 'papier-geloescht'
-	| 'papier-widerrufen';
+	| 'papier-widerrufen'
+	| 'rechte-geaendert';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -240,7 +295,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'stufe-geaendert',
 	'ohne-elternkonto-gesetzt',
 	'ohne-elternkonto-entfernt',
-	'papier-geloescht'
+	'papier-geloescht',
+	'rechte-geaendert'
 ];
 
 /**

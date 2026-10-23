@@ -10,7 +10,14 @@
  * Massen-Löschung, GL ernennen/entfernen, Personen/Rollen.
  */
 import { darfGruppeVerwalten, ich } from './auswahl.svelte';
-import { ausGruppeNehmen, demo, neueId, nichtMehrDabei, protokollieren } from './zustand.svelte';
+import {
+	ausGruppeNehmen,
+	demo,
+	glRechtFehlt,
+	neueId,
+	nichtMehrDabei,
+	protokollieren
+} from './zustand.svelte';
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
@@ -412,6 +419,7 @@ export function aufloesungBeantragen(
 	datum: string
 ): boolean {
 	if (!darfGruppeOderVerwaltung(gruppeId)) return false;
+	if (glRechtFehlt('herausnehmen')) return false;
 	if (!demo.gruppen.some((g) => g.id === gruppeId)) return false;
 	if (!demo.kinder.some((k) => k.gruppen.includes(gruppeId))) return false;
 	if (wahl.art === 'verschieben') {
@@ -696,6 +704,9 @@ export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): b
 	if (person.stufe === 'admin') return false;
 	if (person.stufe === stufe) return false;
 	person.stufe = stufe;
+	// Wird sie Verantwortliche, lebt eine Einschränkung nicht still wieder auf,
+	// wenn sie später wieder zur GL wird (Zustandskette Z4).
+	if (stufe === 'verantwortlich') person.eingeschraenkt = undefined;
 	protokollieren('stufe-geaendert', { zielPersonId: personId });
 	return true;
 }

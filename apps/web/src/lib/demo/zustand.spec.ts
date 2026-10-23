@@ -321,7 +321,7 @@ describe('Demo-Zustand: Umkehr', () => {
 				hinweis: ''
 			},
 			'fuechse'
-		);
+		)!;
 		terminAbsagen(id);
 		anwesenheitUmschalten(id, 'k-lena');
 		expect(terminLoeschen(id)).toBe(true);
@@ -1659,7 +1659,7 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 	});
 
 	it('codeEinloesen: ohne angemeldetes Konto ist jeder Code ungültig', () => {
-		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		demo.kontoId = null;
 		expect(codeEinloesen(code, '2026-10-05', { vorname: 'Tom', nachname: 'Test' })).toEqual({
 			fehler: 'ungueltig'
@@ -1669,7 +1669,7 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 	it('codeEinloesen (Fix Important 1): nur ein Elternkonto darf einlösen, nicht Jugend/Mitglied/Leitung', () => {
 		elternteilEinladen('k-lena', '2026-10-01');
 		const einladungsCode = demo.einladungen.find((e) => e.kindId === 'k-lena')!.code;
-		const gruppenCode = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const gruppenCode = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		const daten = { vorname: 'Tom', nachname: 'Test' };
 
 		demo.rolle = 'jugend';
@@ -1719,7 +1719,7 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 	});
 
 	it('codeEinloesen: Gruppen-Code erzeugt eine wartende Anmeldung', () => {
-		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		const ergebnis = codeEinloesen(code, '2026-10-05', { vorname: 'Tom', nachname: 'Test' });
 		expect(ergebnis).toEqual({ art: 'anmeldung', gruppeId: 'fuechse' });
 		expect(demo.wartend).toContainEqual(
@@ -1734,12 +1734,12 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 	});
 
 	it('codeEinloesen: Gruppen-Code ohne daten ist ungültig', () => {
-		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		expect(codeEinloesen(code, '2026-10-05')).toEqual({ fehler: 'ungueltig' });
 	});
 
 	it('codeEinloesen: Gruppen-Code abgelaufen nach 14 Tagen', () => {
-		const code = gruppenCodeErzeugen('fuechse', '2026-10-01');
+		const code = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		expect(codeEinloesen(code, '2026-10-16', { vorname: 'Tom', nachname: 'Test' })).toEqual({
 			fehler: 'abgelaufen'
 		});
@@ -1747,5 +1747,140 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 
 	it('codeEinloesen: unbekannter Code ist ungültig', () => {
 		expect(codeEinloesen('XXX-0000', '2026-10-05')).toEqual({ fehler: 'ungueltig' });
+	});
+});
+
+describe('Paket 5b Task 2: Rechte einschränken (Wächter)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-katrin'; // GL der Füchse
+	});
+
+	const katrin = () => demo.personen.find((p) => p.id === 'p-katrin')!;
+	const sarah = () => demo.personen.find((p) => p.id === 'p-sarah')!;
+
+	it('aufnehmen: kindAnlegen', () => {
+		katrin().eingeschraenkt = ['aufnehmen'];
+		expect(kindAnlegen('fuechse', 'Neu', 'Kind', '2026-10-18')).toBeNull();
+		expect(demo.kinder.some((k) => k.vorname === 'Neu')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(kindAnlegen('fuechse', 'Neu', 'Kind', '2026-10-18')).not.toBeNull();
+	});
+
+	it('stammblatt: hinweisSetzen', () => {
+		katrin().eingeschraenkt = ['stammblatt'];
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.hinweisLeitung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(true);
+	});
+
+	it('stammblatt: kindBearbeiten auf dem Leitungs-Weg (Noah, ohne Eltern-Konto)', () => {
+		demo.ichId = 'p-sarah'; // GL der Wichtel (Noahs Gruppe)
+		sarah().eingeschraenkt = ['stammblatt'];
+		expect(kindBearbeiten('k-noah', { rufname: 'Noahi' }, '2026-10-18')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-noah')!.rufname).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+
+		sarah().eingeschraenkt = undefined;
+		expect(kindBearbeiten('k-noah', { rufname: 'Noahi' }, '2026-10-18')).toBe(true);
+	});
+
+	it('abzeichen: abzeichenVergeben', () => {
+		katrin().eingeschraenkt = ['abzeichen'];
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-10-18')).toBe(0);
+		expect(demo.abzeichen['k-lena']?.some((a) => a.id === 'ab-test')).toBeFalsy();
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-10-18')).toBe(1);
+	});
+
+	it('anwesenheit: anwesenheitSpeichern', () => {
+		katrin().eingeschraenkt = ['anwesenheit'];
+		anwesenheitSpeichern('f-neu-5b', ['k-lena']);
+		expect(demo.anwesenheit['f-neu-5b']).toBeUndefined();
+
+		katrin().eingeschraenkt = undefined;
+		anwesenheitSpeichern('f-neu-5b', ['k-lena']);
+		expect(demo.anwesenheit['f-neu-5b']).toEqual(['k-lena']);
+	});
+
+	it('wechsel: wechselVorschlagen', () => {
+		katrin().eingeschraenkt = ['wechsel'];
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(false);
+		expect(demo.wechsel.some((w) => w.kindId === 'k-lena')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-18')).toBe(true);
+	});
+
+	it('herausnehmen: ausGruppeNehmen', () => {
+		katrin().eingeschraenkt = ['herausnehmen'];
+		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toContain('fuechse');
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
+	});
+
+	it('gruppe-bearbeiten: gruppeBearbeiten', () => {
+		const eingabe = { name: 'Füchse Neu', symbol: '🦊', alterVon: 8, alterBis: 10 };
+		katrin().eingeschraenkt = ['gruppe-bearbeiten'];
+		expect(gruppeBearbeiten('fuechse', eingabe)).toBe(false);
+		expect(demo.gruppen.find((g) => g.id === 'fuechse')!.name).toBe('Füchse');
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(gruppeBearbeiten('fuechse', eingabe)).toBe(true);
+	});
+
+	it('planen: terminAnlegen', () => {
+		const vorher = demo.termine.length;
+		katrin().eingeschraenkt = ['planen'];
+		expect(
+			terminAnlegen(
+				{
+					titel: 'Test',
+					datum: '2026-11-06',
+					beginn: '16:00',
+					ende: '',
+					ort: 'Pfarrheim',
+					hinweis: ''
+				},
+				'fuechse'
+			)
+		).toBeNull();
+		expect(demo.termine).toHaveLength(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+
+		katrin().eingeschraenkt = undefined;
+		expect(
+			terminAnlegen(
+				{
+					titel: 'Test',
+					datum: '2026-11-06',
+					beginn: '16:00',
+					ende: '',
+					ort: 'Pfarrheim',
+					hinweis: ''
+				},
+				'fuechse'
+			)
+		).not.toBeNull();
+	});
+
+	it('die Wächter blockieren nicht außerhalb der Leitung (kindBearbeiten auf dem Eltern-Weg klappt)', () => {
+		katrin().eingeschraenkt = ['stammblatt']; // irrelevant außerhalb der Leitung
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger'; // Eltern von k-lena
+		expect(kindBearbeiten('k-lena', { rufname: 'Lenchen' }, '2026-10-18')).toBe(true);
 	});
 });

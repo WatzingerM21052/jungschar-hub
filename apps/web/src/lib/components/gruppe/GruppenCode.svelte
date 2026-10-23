@@ -23,7 +23,7 @@
 
 	function erzeugen() {
 		const neu = !eintrag;
-		gruppenCodeErzeugen(gruppe.id, stichtag);
+		if (!gruppenCodeErzeugen(gruppe.id, stichtag)) return;
 		melden(neu ? 'Code erzeugt.' : 'Neuer Code erzeugt. Der alte gilt nicht mehr.');
 	}
 </script>

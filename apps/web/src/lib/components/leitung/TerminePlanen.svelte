@@ -63,7 +63,7 @@
 	}
 
 	function speichern() {
-		terminAnlegen(eingabe, gruppe.id);
+		if (!terminAnlegen(eingabe, gruppe.id)) return;
 		melden(`„${eingabe.titel.trim()}“ steht jetzt im Kalender.`);
 		zuletzt = eingabe.titel.trim();
 		eingabe = leer();

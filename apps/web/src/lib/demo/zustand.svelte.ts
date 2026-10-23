@@ -28,6 +28,7 @@ import type {
 	Einladung,
 	Einteilung,
 	Erlaubnisse,
+	GlRecht,
 	GruppenCode,
 	Kind,
 	Konto,
@@ -63,7 +64,7 @@ import {
 	widerrufWirksamAb,
 	type MeinKindRechte
 } from '../verwaltung/einwilligung';
-import { eigeneGruppenIds, istEigenesKind, istVerwaltung } from '../verwaltung/rechte';
+import { eigeneGruppenIds, hatGlRecht, istEigenesKind, istVerwaltung } from '../verwaltung/rechte';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -180,6 +181,7 @@ const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x
 
 /** Anwesenheit einer Gruppenstunde speichern (ersetzt den bisherigen Stand). */
 export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
+	if (glRechtFehlt('anwesenheit')) return;
 	demo.anwesenheit[terminId] = ohneDoppelte(kinder);
 }
 
@@ -188,6 +190,7 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
  * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
+	if (glRechtFehlt('abzeichen')) return 0;
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
@@ -269,9 +272,25 @@ export const neueId = (praefix: string) =>
 	`${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
 
 /**
+ * Wächter für die GL-Rechte (Spez. §1, Paket 5b Task 2): `true`, wenn die
+ * angemeldete Person in der Leitungsansicht eine GL ist, der der Admin
+ * `recht` entzogen hat. Außerhalb der Leitung (Eltern, Jugendliche,
+ * Mitglieder) greift der Wächter nie — deren Aktionen prüfen sich selbst.
+ * Verwaltung und eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
+ * blockieren nie.
+ */
+export function glRechtFehlt(recht: GlRecht): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return !hatGlRecht(person, recht);
+}
+
+/**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
  */
-export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
+export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
+	if (glRechtFehlt('planen')) return null;
 	const id = neueId('t');
 	demo.termine.push({
 		id,
@@ -288,6 +307,7 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
 
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
+	if (glRechtFehlt('planen')) return;
 	if (!demo.abgesagt.includes(id)) demo.abgesagt.push(id);
 }
 
@@ -295,7 +315,12 @@ export function terminAbsagen(id: string): void {
 const jetztIso = () => new Date().toISOString();
 
 /** Info an alle Eltern einer Gruppe schicken. */
-export function infoSenden(e: InfoEingabe, gruppe: GruppenInfo['gruppe'], von: string): string {
+export function infoSenden(
+	e: InfoEingabe,
+	gruppe: GruppenInfo['gruppe'],
+	von: string
+): string | null {
+	if (glRechtFehlt('planen')) return null;
 	const id = neueId('i');
 	demo.infos.unshift({
 		id,
@@ -401,6 +426,7 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
 
 /** Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen = Umkehr). */
 export function anwesenheitUmschalten(terminId: string, kindId: string): void {
+	if (glRechtFehlt('anwesenheit')) return;
 	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
 	const liste = demo.anwesenheit[terminId];
@@ -411,6 +437,7 @@ export function anwesenheitUmschalten(terminId: string, kindId: string): void {
 
 /** Leitung: „Alle da“ für eine Gruppenstunde (sofort, mit Rückgängig). */
 export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null {
+	if (glRechtFehlt('anwesenheit')) return null;
 	const hatte = terminId in demo.anwesenheit;
 	const vorher = [...(demo.anwesenheit[terminId] ?? [])];
 	if (hatte && kinder.every((k) => vorher.includes(k))) return null;
@@ -423,6 +450,7 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
+	if (glRechtFehlt('abzeichen')) return;
 	const liste = demo.abzeichen[kindId];
 	if (!liste?.some((a) => a.id === abzeichenId)) return;
 	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
@@ -430,11 +458,13 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 }
 
 export function absageZuruecknehmen(terminId: string): void {
+	if (glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 }
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
 export function terminLoeschen(terminId: string): boolean {
+	if (glRechtFehlt('planen')) return false;
 	if (!demo.eigeneTermine.includes(terminId)) return false;
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
@@ -445,6 +475,7 @@ export function terminLoeschen(terminId: string): boolean {
 
 /** Info zurückziehen: Sie verschwindet bei den Familien. */
 export function infoZurueckziehen(infoId: string): void {
+	if (glRechtFehlt('planen')) return;
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
 
@@ -462,6 +493,7 @@ export function infoGelesen(infoId: string): void {
  * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
  */
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
+	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return false;
 
@@ -492,6 +524,7 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
  * bei einer echten Änderung.
  */
 export function hinweisSetzen(kindId: string, text: string): boolean {
+	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return false;
 	const gekuerzt = text.trim();
@@ -560,6 +593,7 @@ export function kindAnlegen(
 	nachname: string,
 	stichtag: string
 ): { kindId: string; code: string } | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const v = vorname.trim();
 	const n = nachname.trim();
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
@@ -590,6 +624,7 @@ export function kindAnlegen(
  * entsteht. Unbekanntes Kind ergibt `null`.
  */
 export function einladungErneuern(kindId: string, stichtag: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
@@ -601,7 +636,8 @@ export function einladungErneuern(kindId: string, stichtag: string): string | nu
 }
 
 /** Gruppen-Code erzeugen (Spez. §4.1 Weg 2): ersetzt den bisherigen Code der Gruppe. */
-export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string {
+export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	demo.gruppenCodes = demo.gruppenCodes.filter((c) => c.gruppeId !== gruppeId);
@@ -615,6 +651,7 @@ export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string 
  * der Gruppe, die Anmeldung verschwindet. Unbekannte `id` ergibt `null`.
  */
 export function anmeldungBestaetigen(id: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return null;
 	const w = demo.wartend[index];
@@ -642,6 +679,7 @@ export function anmeldungBestaetigen(id: string): string | null {
 
 /** Die GL lehnt eine wartende Anmeldung ab: Sie verschwindet ohne Kind. */
 export function anmeldungAblehnen(id: string): boolean {
+	if (glRechtFehlt('aufnehmen')) return false;
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return false;
 	const gruppeId = demo.wartend[index].gruppeId;
@@ -663,6 +701,7 @@ export function wechselVorschlagen(
 	datum: string,
 	jahreswechsel = false
 ): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	if (vonGruppe === nachGruppe) return false;
 	if (demo.wechsel.some((w) => w.kindId === kindId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -696,6 +735,7 @@ export function wechselVorschlagen(
  * nicht mehr, verschwindet die Anfrage ohne Protokoll und es gibt `false`.
  */
 export function wechselAnnehmen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	const index = demo.wechsel.findIndex((w) => w.id === id);
 	if (index < 0) return false;
 	const w = demo.wechsel[index];
@@ -721,11 +761,13 @@ function wechselEntfernen(id: string, aktion: ProtokollAktion): boolean {
 
 /** Die neue GL lehnt einen vorgeschlagenen Wechsel ab. */
 export function wechselAblehnen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	return wechselEntfernen(id, 'wechsel-abgelehnt');
 }
 
 /** Die alte GL zieht einen vorgeschlagenen Wechsel zurück. */
 export function wechselZurueckziehen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	return wechselEntfernen(id, 'wechsel-zurueckgezogen');
 }
 
@@ -735,6 +777,7 @@ export function wechselZurueckziehen(id: string): boolean {
  * Wechselanfragen dieses Kindes aus dieser Gruppe werden entfernt.
  */
 export function ausGruppeNehmen(kindId: string, gruppeId: string): boolean {
+	if (glRechtFehlt('herausnehmen')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
@@ -772,6 +815,7 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
  * übrig: `false`, kein Protokoll.
  */
 export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string): boolean {
+	if (glRechtFehlt('herausnehmen')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || kind.status === 'gesperrt') return false;
 	const warInGruppe = kind.gruppen.includes(gruppeId);
@@ -815,6 +859,7 @@ export type { GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
  * ergeben `false`. Ändert sich nichts, gibt es `true` ohne Protokoll.
  */
 export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEingabe): boolean {
+	if (glRechtFehlt('gruppe-bearbeiten')) return false;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!gruppe) return false;
 	if (Object.keys(gruppeEingabeFehler(eingabe)).length) return false;
@@ -921,6 +966,7 @@ function vorschlaegeNachEigenerEingabeEntfernen(
  */
 function leitungDarfStammblatt(kind: Kind): boolean {
 	if (demo.rolle !== 'leitung' || !stammblattDurchLeitung(kind)) return false;
+	if (glRechtFehlt('stammblatt')) return false;
 	const person = demo.personen.find((p) => p.id === demo.ichId);
 	if (!person) return false;
 	if (istVerwaltung(person)) return true;

@@ -126,6 +126,17 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
+	it('aufloesungBeantragen (Paket 5b Task 2): das Recht „herausnehmen“ fehlt → false, ohne Einschränkung schon', () => {
+		demo.ichId = 'p-katrin'; // GL Füchse
+		person('p-katrin').eingeschraenkt = ['herausnehmen'];
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+
+		person('p-katrin').eingeschraenkt = undefined;
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+	});
+
 	it('aufloesungZurueckziehen: weder eine fremde Person noch jemand ohne Leitungsrolle darf', () => {
 		demo.ichId = 'p-katrin'; // GL Füchse, beantragt
 		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);

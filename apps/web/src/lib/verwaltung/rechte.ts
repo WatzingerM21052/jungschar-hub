@@ -3,7 +3,7 @@
  * von außen, damit die Regeln ohne Uhrzeit testbar sind.
  */
 import type { Rolle } from '../demo/konten';
-import type { Einteilung, Kind, Konto, Person, Verwaltungsgruppe } from './modell';
+import type { Einteilung, GlRecht, Kind, Konto, Person, Verwaltungsgruppe } from './modell';
 
 /**
  * Verantwortliche und Admin sehen und verwalten alles (Spez. §1). Als
@@ -17,6 +17,23 @@ export function istVerwaltung(p: Person): boolean {
 /** Nur der Admin (Spez. §1.2). */
 export function istAdmin(p: Person): boolean {
 	return p.stufe === 'admin';
+}
+
+/**
+ * Hat diese Person das GL-Recht `recht` (Spez. §1, Paket 5b Task 2)? Die
+ * Verwaltung immer; eine GL, solange der Admin ihr `recht` nicht einzeln
+ * entzogen hat (`person.eingeschraenkt`, fehlt oder leer = alle Rechte).
+ */
+export function hatGlRecht(person: Person, recht: GlRecht): boolean {
+	return istVerwaltung(person) || !(person.eingeschraenkt ?? []).includes(recht);
+}
+
+/**
+ * Zeigt die Oberfläche „GL (eingeschränkt)“ (Spez. §1, Paket 5b Task 2): nur
+ * bei einer GL mit mindestens einem entzogenen Recht.
+ */
+export function istEingeschraenkt(person: Person): boolean {
+	return person.stufe === 'gl' && (person.eingeschraenkt?.length ?? 0) > 0;
 }
 
 /** Gruppen, die eine Person leitet. */
