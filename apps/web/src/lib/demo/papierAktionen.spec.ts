@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { demo, demoZuruecksetzen, einwilligen, kindBearbeiten, widerrufen } from './zustand.svelte';
+import {
+	codeEinloesen,
+	demo,
+	demoZuruecksetzen,
+	einladungErneuern,
+	einwilligen,
+	kindBearbeiten,
+	widerrufen
+} from './zustand.svelte';
 import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
 import {
 	ohneElternKontoSetzen,
@@ -249,6 +257,21 @@ describe('papierWiderrufen', () => {
 		expect(kind('k-noah').einwilligung.papier?.fotos).toBeUndefined();
 		expect(demo.protokoll.filter((p) => p.aktion === 'papier-widerrufen')).toHaveLength(2);
 	});
+
+	it('ein bereits widerrufener Nachweis lässt sich nicht zweimal widerrufen, auch nicht wenn der Zeiger erneut gesetzt wäre', () => {
+		demo.ichId = 'p-sarah';
+		papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20');
+		demo.ichId = 'p-johanna';
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-21')).toBe(true);
+		const wirksamAbVorher = kind('k-noah').einwilligung.gesundheit?.wirksamAb;
+
+		// Die Guard-Prüfung steht für sich (nicht nur über das Fehlen von
+		// `papier.gesundheit`): selbst wenn der Zeiger wieder gesetzt wäre, darf
+		// ein zweiter Widerruf nichts mehr ändern.
+		kind('k-noah').einwilligung.papier = { gesundheit: 'pap-irgendwas' };
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-25')).toBe(false);
+		expect(kind('k-noah').einwilligung.gesundheit?.wirksamAb).toBe(wirksamAbVorher);
+	});
 });
 
 describe('kindBearbeiten: neuer Leitungsweg ohne Eltern-Konto', () => {
@@ -279,6 +302,23 @@ describe('kindBearbeiten: neuer Leitungsweg ohne Eltern-Konto', () => {
 		demo.ichId = 'p-theresa';
 		expect(kindBearbeiten('k-noah', { tshirt: '110' }, '2026-10-20')).toBe(true);
 	});
+
+	it('die Notfallkarte braucht weiter die gültige Gesundheits-Einwilligung, die über Papier kommt', () => {
+		demo.ichId = 'p-sarah';
+		const notfall = {
+			kontakte: [{ name: 'Johanna Steiner', beziehung: 'Mama', telefon: '0000 000 00 90' }],
+			allergene: []
+		};
+		// Noch keine Papier-Erklärung zur Gesundheit: keine gültige Einwilligung.
+		expect(kindBearbeiten('k-noah', { notfall }, '2026-10-20')).toBe(false);
+
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')
+		).not.toBeNull();
+
+		expect(kindBearbeiten('k-noah', { notfall }, '2026-10-20')).toBe(true);
+		expect(kind('k-noah').notfall.kontakte).toHaveLength(1);
+	});
 });
 
 describe('Zustandsketten (Querschnitt)', () => {
@@ -289,11 +329,24 @@ describe('Zustandsketten (Querschnitt)', () => {
 		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true);
 		expect(stammblattDurchLeitung(kind('k-noah'))).toBe(true);
 
-		// Die Mechanik des Einlösens kommt erst mit Task 4: hier wird nur das
-		// Ergebnis simuliert (Noah bekommt ein Elternkonto).
-		kind('k-noah').eltern = ['k-familie-berger'];
-		kind('k-noah').ohneElternKonto = undefined;
-		expect(stammblattDurchLeitung(kind('k-noah'))).toBe(false); // die GL darf nicht mehr
+		// Ein echter Einladungs-Link (wie bei jedem anderen Kind, Spez. §4.1),
+		// kein simulierter Zwischenschritt: Sarah erzeugt ihn, die Eltern lösen ihn ein.
+		const code = einladungErneuern('k-noah', '2026-10-20')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, '2026-10-20')).toEqual({ art: 'einladung', kindId: 'k-noah' });
+
+		expect(stammblattDurchLeitung(kind('k-noah'))).toBe(false); // eltern.length > 0 jetzt
+
+		// Die GL darf das Stammblatt tatsächlich nicht mehr bearbeiten.
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(kindBearbeiten('k-noah', { tshirt: '116' }, '2026-10-20')).toBe(false);
+
+		// `codeEinloesen` kümmert sich nicht um `ohneElternKonto` (das bleibt bis
+		// Task 4 gesetzt); harmlos, weil `eltern.length > 0` sowohl
+		// `stammblattDurchLeitung` als auch `papierErlaubt` sperrt.
+		expect(kind('k-noah').ohneElternKonto).toBeDefined();
 
 		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true); // bleibt gültig
 		expect(papierZustimmung(kind('k-noah'), 'gesundheit')).toMatchObject({
@@ -311,10 +364,11 @@ describe('Zustandsketten (Querschnitt)', () => {
 	it('Z2: Papier-Nachweis löschen nach Eltern-Einwilligung zum selben Punkt', () => {
 		demo.ichId = 'p-sarah';
 		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
-		kind('k-noah').eltern = ['k-familie-berger'];
-
+		const code = einladungErneuern('k-noah', '2026-10-20')!;
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, '2026-10-20')).toEqual({ art: 'einladung', kindId: 'k-noah' });
+
 		expect(einwilligen('k-noah', 'gesundheit', '2026-10-21')).toBe(true);
 		expect(kind('k-noah').einwilligung.papier?.gesundheit).toBeUndefined();
 

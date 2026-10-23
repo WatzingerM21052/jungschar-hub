@@ -454,7 +454,8 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 	await expect(page.getByRole('checkbox', { name: 'Ida' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Lena' })).toHaveCount(0);
 
-	await page.getByRole('radio', { name: /Kinder \(5\)/ }).check();
+	// Paket 5b Task 1: Noah (ohne Eltern-Konto) ist jetzt auch Wichtel, 5 → 6 Kinder.
+	await page.getByRole('radio', { name: /Kinder \(6\)/ }).check();
 	await page.getByRole('link', { name: /Ida/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ida Gruber');
 });

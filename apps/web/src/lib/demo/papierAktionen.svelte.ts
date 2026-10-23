@@ -207,12 +207,16 @@ export function papierWiderrufen(
 
 	if (art === 'gesundheit') {
 		const bestehend = kind.einwilligung.gesundheit;
-		if (!bestehend) return false;
+		// Schon widerrufen ändert nichts mehr (wie bei `widerrufen`): sonst würde
+		// ein zweiter Widerruf einen längst wirksamen `wirksamAb` zurückdrehen.
+		// Diese Prüfung steht hier für sich, unabhängig davon, dass ein
+		// erfolgreicher Widerruf unten `papier[art]` ebenfalls entfernt.
+		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum } = widerrufWirksamAb(kindId, demo.termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
 	} else {
 		const bestehend = kind.einwilligung.fotos;
-		if (!bestehend) return false;
+		if (!bestehend || bestehend.widerrufenAm) return false;
 		kind.einwilligung.fotos = { am: bestehend.am, widerrufenAm: stichtag };
 	}
 	kind.einwilligung.papier[art] = undefined;
