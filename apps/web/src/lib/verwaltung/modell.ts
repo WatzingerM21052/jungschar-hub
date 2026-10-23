@@ -59,6 +59,26 @@ export type KontoArt = 'eltern' | 'jugend' | 'mitglied';
 /** Konto ohne Leitungsrolle (Spez. §4). */
 export type Konto = { id: string; name: string; art: KontoArt };
 
+/** Welche Zustimmung eine Papier-Erklärung erfüllt (Spez. §4.4). */
+export type PapierArt = 'datenschutz' | 'gesundheit' | 'fotos';
+
+/**
+ * Unterschriebene Erklärung (PDF oder Foto, Spez. §4.4). Testversion: Nur
+ * Name, Typ und Größe der Datei werden gemerkt, nie der Inhalt.
+ */
+export type PapierNachweis = {
+	id: string;
+	art: PapierArt;
+	/** Datum auf der Erklärung (Unterschrift), JJJJ-MM-TT. */
+	datum: string;
+	hochgeladenAm: string;
+	vonId: string;
+	vonName: string;
+	dateiName: string;
+	dateiTyp: string;
+	groesse: number;
+};
+
 /** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */
 export type Einwilligung = {
 	/** Datum der Bestätigung von Datenschutzinfo/Gesundheitsdaten/Fotos; fehlt = noch nicht. */
@@ -67,6 +87,11 @@ export type Einwilligung = {
 	fotos?: { am: string; widerrufenAm?: string };
 	/** 14–17: Zustimmung der Jugendlichen selbst zu Fotos. */
 	fotosSelbst?: { am: string; widerrufenAm?: string };
+	/**
+	 * Welche Zustimmung gerade aus welchem Papier-Nachweis kommt (`nachweisId`,
+	 * Spez. §4.4, Paket 5b Task 1). Zeigt auf `Kind.papier`.
+	 */
+	papier?: Partial<Record<PapierArt, string>>;
 };
 
 /** Ernährung laut Notfallkarte (Spez. §3). */
@@ -97,11 +122,24 @@ export type Kind = {
 	vorschlaege: Vorschlag[];
 	/** Konto-IDs der Erziehungsberechtigten (Spez. §4.2). */
 	eltern: string[];
+	/**
+	 * Der Admin hat „Ohne Konto der Erziehungsberechtigten“ eingeschaltet
+	 * (Spez. §1, §4.4, Paket 5b Task 1): Die Leitung pflegt das Stammblatt,
+	 * solange keine Eltern dazukommen und kein eigenes Konto besteht
+	 * (`stammblattDurchLeitung`, `verwaltung/papier.ts`).
+	 */
+	ohneElternKonto?: { am: string; vonName: string };
 	/** Eigenes Konto (ab 14, Spez. §4.3). */
 	selbst?: string;
 	/** Nur mit eigenem Konto: was die Eltern sehen, Standard „alles“ (Spez. §4.3). */
 	sichtbarFuerEltern?: 'alles' | 'zustimmungen';
 	einwilligung: Einwilligung;
+	/**
+	 * Unterschriebene Papier-Erklärungen (Spez. §4.4, Paket 5b Task 1): auch
+	 * ein abgelöster, älterer Nachweis derselben Art bleibt hier als Beleg
+	 * stehen, bis er eigens gelöscht wird.
+	 */
+	papier?: PapierNachweis[];
 	/** „Daten noch aktuell?“ zuletzt bestätigt (JJJJ-MM-TT). */
 	bestaetigtAm?: string;
 	/**
@@ -177,7 +215,13 @@ export type ProtokollAktion =
 	| 'aufloesung-beantragt'
 	| 'aufloesung-bestaetigt'
 	| 'aufloesung-zurueckgezogen'
-	| 'massen-loeschung';
+	| 'massen-loeschung'
+	| 'ohne-elternkonto-gesetzt'
+	| 'ohne-elternkonto-entfernt'
+	| 'papier-hochgeladen'
+	| 'papier-ersetzt'
+	| 'papier-geloescht'
+	| 'papier-widerrufen';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -193,7 +237,10 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'gl-ernannt',
 	'gl-entfernt',
 	'rolle-genommen',
-	'stufe-geaendert'
+	'stufe-geaendert',
+	'ohne-elternkonto-gesetzt',
+	'ohne-elternkonto-entfernt',
+	'papier-geloescht'
 ];
 
 /**

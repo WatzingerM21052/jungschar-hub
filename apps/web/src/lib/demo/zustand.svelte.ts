@@ -63,7 +63,8 @@ import {
 	widerrufWirksamAb,
 	type MeinKindRechte
 } from '../verwaltung/einwilligung';
-import { istEigenesKind } from '../verwaltung/rechte';
+import { eigeneGruppenIds, istEigenesKind, istVerwaltung } from '../verwaltung/rechte';
+import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
 import {
 	sondergruppen,
@@ -910,11 +911,32 @@ function vorschlaegeNachEigenerEingabeEntfernen(
 }
 
 /**
+ * Pflegt die Leitung (ohne eigenes Kind-Konto) das Stammblatt dieses Kindes
+ * (Spez. §4.4, Paket 5b Task 1)? Nur wenn `stammblattDurchLeitung(kind)` gilt
+ * (ohne Eltern-Konto, keine Eltern, kein eigenes Konto) und die angemeldete
+ * Person Verwaltung oder GL einer Gruppe des Kindes ist. Task 2 ergänzt die
+ * zusätzliche Prüfung auf das Recht `'stammblatt'`. Holt die Person direkt
+ * über `demo.personen`, nicht über `auswahl.svelte.ts` (siehe Kopf dieser
+ * Datei: kein Import von dort).
+ */
+function leitungDarfStammblatt(kind: Kind): boolean {
+	if (demo.rolle !== 'leitung' || !stammblattDurchLeitung(kind)) return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	if (istVerwaltung(person)) return true;
+	return kind.gruppen.some((g) => eigeneGruppenIds(person, demo.gruppen).includes(g));
+}
+
+/**
  * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten
  * (Rufname/Geburtsdatum/T-Shirt), Abholung und/oder Notfallkarte
  * (`daten`-Rechte, `meineRechte`) bzw. die Erlaubnisse (`erlaubnisse`-Recht,
  * bei 14–17 bleibt das Sache der Eltern, ab 18 oder ohne eigenes Kind-Konto
- * entscheidet, wer die `daten`/`erlaubnisse` laut `meineRechte` darf).
+ * entscheidet, wer die `daten`/`erlaubnisse` laut `meineRechte` darf). Ohne
+ * Eltern-Konto (Spez. §4.4, Paket 5b Task 1) pflegt stattdessen die Leitung
+ * das Stammblatt (`leitungDarfStammblatt`), mit den Rechten `{ daten: true,
+ * erlaubnisse: true, einwilligungen: false }` — die Einwilligung bleibt
+ * Sache der Eltern bzw. läuft über Papier-Erklärungen (`papierAktionen.svelte.ts`).
  * `notfall` nur mit gültiger Einwilligung in Gesundheitsdaten, sonst
  * `false`. Validierung: `geburtsdatum`, wenn angegeben, im Format
  * JJJJ-MM-TT, nicht leer und nicht nach dem Stichtag; Name und Telefon
@@ -929,8 +951,12 @@ export function kindBearbeiten(
 	stichtag: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !eigenesKind(kind)) return false;
-	const rechte = meineRechte(kind, stichtag);
+	if (!kind) return false;
+	const ueberEigenesKind = eigenesKind(kind);
+	if (!ueberEigenesKind && !leitungDarfStammblatt(kind)) return false;
+	const rechte: MeinKindRechte = ueberEigenesKind
+		? meineRechte(kind, stichtag)
+		: { daten: true, erlaubnisse: true, einwilligungen: false };
 
 	const beruehrtDaten =
 		'rufname' in aenderung ||
@@ -1012,6 +1038,9 @@ function darfEinwilligungAendern(
  * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
  * zusätzlich `erlaubnisse.fotos = true` zurück, sonst würde ein früherer
  * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
+ * `datenschutz`/`gesundheit`/`fotos` entfernen zudem `einwilligung.papier[art]`
+ * (Paket 5b Task 1): Die Zustimmung kommt jetzt vom Konto, nicht mehr von
+ * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen).
  */
 export function einwilligen(
 	kindId: string,
@@ -1023,6 +1052,9 @@ export function einwilligen(
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
 	else kind.einwilligung[art] = { am: stichtag };
 	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
+	if (art !== 'fotosSelbst' && kind.einwilligung.papier?.[art] !== undefined) {
+		kind.einwilligung.papier[art] = undefined;
+	}
 	protokollieren('einwilligung-erteilt', { kindId });
 	return true;
 }
@@ -1038,7 +1070,9 @@ export function einwilligen(
  * Protokoll-Eintrag ohne echte Änderung). Fotos (auch `fotosSelbst`):
  * `widerrufenAm`, bei `fotos` zusätzlich `erlaubnisse.fotos = false`,
  * Rückgabe `true`. Ohne bestehende Einwilligung zu diesem Teilbereich, ein
- * fremdes oder unbekanntes Kind: `false`.
+ * fremdes oder unbekanntes Kind: `false`. Bei `gesundheit`/`fotos` entfernt
+ * ein erfolgreicher Widerruf zudem `einwilligung.papier[art]` (Paket 5b Task
+ * 1, derselbe Grund wie bei `einwilligen`).
  */
 export function widerrufen(
 	kindId: string,
@@ -1053,13 +1087,19 @@ export function widerrufen(
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+		if (kind.einwilligung.papier?.gesundheit !== undefined) {
+			kind.einwilligung.papier.gesundheit = undefined;
+		}
 		protokollieren('einwilligung-widerrufen', { kindId });
 		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
 	}
 	const bestehend = kind.einwilligung[art];
 	if (!bestehend || bestehend.widerrufenAm) return false;
 	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
-	if (art === 'fotos') kind.erlaubnisse.fotos = false;
+	if (art === 'fotos') {
+		kind.erlaubnisse.fotos = false;
+		if (kind.einwilligung.papier?.fotos !== undefined) kind.einwilligung.papier.fotos = undefined;
+	}
 	protokollieren('einwilligung-widerrufen', { kindId });
 	return true;
 }

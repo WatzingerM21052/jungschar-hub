@@ -1,0 +1,79 @@
+/**
+ * Reine Regeln rund um Papier-Einwilligungen ohne Eltern-Konto (Spez. §4.4,
+ * Paket 5b Task 1). Der Stichtag kommt immer von außen, damit alles ohne
+ * Uhrzeit testbar ist.
+ */
+import { tagPlus } from '../leitung';
+import { istVerwaltung } from './rechte';
+import type { Kind, PapierArt, PapierNachweis, Person } from './modell';
+
+/** So lange darf, wer hochgeladen hat, die eigene Datei noch ansehen, ersetzen oder löschen. */
+export const PAPIER_KORREKTUR_TAGE = 7;
+/** Höchstgröße einer hochgeladenen Datei (Testversion: nur die Angaben, nie die Datei selbst). */
+export const PAPIER_MAX_BYTES = 10 * 1024 * 1024;
+/** Erlaubte Dateitypen: PDF oder Foto. */
+export const PAPIER_TYPEN: string[] = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic'];
+
+/**
+ * Pflegt die Leitung das Stammblatt dieses Kindes (Spez. §4.4, Entscheidung
+ * „sobald ein Elternteil dazukommt …, übernehmen diese“)? Nur ohne Eltern,
+ * ohne eigenes Konto, und der Admin hat „Ohne Konto der Erziehungsberechtigten“
+ * eingeschaltet.
+ */
+export function stammblattDurchLeitung(kind: Kind): boolean {
+	return (
+		kind.ohneElternKonto !== undefined && kind.eltern.length === 0 && kind.selbst === undefined
+	);
+}
+
+/**
+ * Darf eine Papier-Erklärung die Zustimmung der Eltern ersetzen (Spez. §4.3,
+ * §4.4)? Nur ohne Eltern-Konto: entweder weil der Admin „Ohne Konto der
+ * Erziehungsberechtigten“ eingeschaltet hat, oder weil es eine*n Jugendliche*n
+ * mit eigenem Konto ohne Eltern-Konto betrifft.
+ */
+export function papierErlaubt(kind: Kind): boolean {
+	return (
+		kind.eltern.length === 0 && (kind.ohneElternKonto !== undefined || kind.selbst !== undefined)
+	);
+}
+
+/**
+ * Darf diese Person einen Papier-Nachweis ansehen, ersetzen oder löschen
+ * (Entscheidung des Projektinitiators 23.10.)? Die Verwaltung immer; wer
+ * hochgeladen hat, die eigene Datei `PAPIER_KORREKTUR_TAGE` Tage lang (Tag 6
+ * noch ja, Tag 7 nicht mehr). Andere GL sehen nur das ✓, nie die Datei.
+ */
+export function papierDarfVerwalten(n: PapierNachweis, person: Person, stichtag: string): boolean {
+	return (
+		istVerwaltung(person) ||
+		(n.vonId === person.id && stichtag < tagPlus(n.hochgeladenAm, PAPIER_KORREKTUR_TAGE))
+	);
+}
+
+/**
+ * Prüft eine hochzuladende Datei (Testversion: nur Name, Typ und Größe, nie
+ * der Inhalt). Leeres Ergebnis heißt gültig.
+ */
+export function papierDateiFehler(datei: {
+	name: string;
+	typ: string;
+	groesse: number;
+}): string | undefined {
+	if (!datei.name.trim()) return 'Bitte eine Datei wählen.';
+	if (!PAPIER_TYPEN.includes(datei.typ)) return 'Bitte ein PDF oder Foto (JPG, PNG, HEIC) wählen.';
+	if (datei.groesse > PAPIER_MAX_BYTES) return 'Die Datei ist größer als 10 MB.';
+	if (datei.groesse === 0) return 'Die Datei ist leer.';
+	return undefined;
+}
+
+/**
+ * Der Nachweis, aus dem die Zustimmung `art` gerade kommt (Oberfläche zeigt
+ * damit „✓ Papier, {Datum}“). `undefined`, wenn die Zustimmung nicht (mehr)
+ * von einem Papier-Nachweis kommt.
+ */
+export function papierZustimmung(kind: Kind, art: PapierArt): PapierNachweis | undefined {
+	const id = kind.einwilligung.papier?.[art];
+	if (!id) return undefined;
+	return kind.papier?.find((n) => n.id === id);
+}

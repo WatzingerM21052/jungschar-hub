@@ -187,6 +187,29 @@ const elias = (emma: Kind): Kind => ({
 	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
 });
 
+/**
+ * Noah Steiner (6, Wichtel): ohne Eltern-Konto, der Admin (Johanna) hat
+ * „Ohne Konto der Erziehungsberechtigten“ eingeschaltet (Spez. §4.4, Paket 5b
+ * Task 1). Ohne Eltern bleiben Erlaubnisse, Abholung und Einwilligung offen,
+ * bis die Leitung sie über das Stammblatt pflegt bzw. Papier-Erklärungen
+ * hochlädt.
+ */
+const noah: Kind = {
+	id: 'k-noah',
+	vorname: 'Noah',
+	nachname: 'Steiner',
+	geburtsdatum: '2019-05-04',
+	gruppen: ['wichtel'],
+	status: 'aktiv',
+	erlaubnisse: {},
+	abholung: [],
+	notfall: { kontakte: [], allergene: [] },
+	vorschlaege: [],
+	eltern: [],
+	ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' },
+	einwilligung: {}
+};
+
 /** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */
 function felixSonderbehandlung(kind: Kind): Kind {
 	return { ...kind, geburtsdatum: '2015-05-20' };
@@ -293,11 +316,12 @@ const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 	})
 );
 
-/** Alle Kinder: die der Jungschar-Gruppen, dazu Sophie und Elias (nur Minis). */
+/** Alle Kinder: die der Jungschar-Gruppen, dazu Sophie, Elias (nur Minis) und Noah (Wichtel). */
 export const startKinder: Kind[] = [
 	...gruppenKinder,
 	sophie,
-	elias(gruppenKinder.find((k) => k.id === 'k-emma')!)
+	elias(gruppenKinder.find((k) => k.id === 'k-emma')!),
+	noah
 ];
 
 /**

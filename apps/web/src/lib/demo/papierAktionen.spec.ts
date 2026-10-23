@@ -1,0 +1,343 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { demo, demoZuruecksetzen, einwilligen, kindBearbeiten, widerrufen } from './zustand.svelte';
+import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
+import {
+	ohneElternKontoSetzen,
+	papierErsetzen,
+	papierHochladen,
+	papierLoeschen,
+	papierWiderrufen
+} from './papierAktionen.svelte';
+import { fotosErlaubt, gesundheitGueltig } from '../verwaltung/einwilligung';
+import { papierZustimmung, stammblattDurchLeitung } from '../verwaltung/papier';
+
+const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+
+const datei = { name: 'erklaerung.pdf', typ: 'application/pdf', groesse: 1000 };
+
+beforeEach(() => {
+	demoZuruecksetzen();
+	demo.rolle = 'leitung';
+});
+
+describe('ohneElternKontoSetzen', () => {
+	it('nur der Admin darf, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-theresa'; // Verantwortliche
+		expect(ohneElternKontoSetzen('k-anna', true, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna'; // Admin, aber nicht als Leitung angemeldet
+		expect(ohneElternKontoSetzen('k-anna', true, '2026-10-20')).toBe(false);
+		expect(kind('k-anna').ohneElternKonto).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('nur wenn das Kind keine Eltern hat; ändert sich nichts → false ohne Protokoll', () => {
+		demo.ichId = 'p-johanna';
+		expect(ohneElternKontoSetzen('k-lena', true, '2026-10-20')).toBe(false); // hat Eltern
+		expect(ohneElternKontoSetzen('k-noah', true, '2026-10-20')).toBe(false); // schon gesetzt
+		expect(ohneElternKontoSetzen('k-anna', false, '2026-10-20')).toBe(false); // schon aus
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('schaltet ein und aus, Protokoll in beiden Fällen, Papier-Nachweise bleiben', () => {
+		demo.ichId = 'p-johanna';
+		expect(ohneElternKontoSetzen('k-anna', true, '2026-10-20')).toBe(true);
+		expect(kind('k-anna').ohneElternKonto).toEqual({ am: '2026-10-20', vonName: 'Johanna' });
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'ohne-elternkonto-gesetzt',
+			kindId: 'k-anna'
+		});
+
+		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-20', datei, '2026-10-21');
+		expect(id).not.toBeNull();
+
+		expect(ohneElternKontoSetzen('k-anna', false, '2026-10-22')).toBe(true);
+		expect(kind('k-anna').ohneElternKonto).toBeUndefined();
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'ohne-elternkonto-entfernt',
+			kindId: 'k-anna'
+		});
+		expect(kind('k-anna').papier).toHaveLength(1); // Papier-Nachweise bleiben
+	});
+});
+
+describe('papierHochladen', () => {
+	it('setzt gesundheit (gültig) und fotos (fotosErlaubt bei erlaubnisse.fotos === true)', () => {
+		demo.ichId = 'p-sarah'; // GL Wichtel
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')
+		).not.toBeNull();
+		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true);
+
+		expect(papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-20')).not.toBeNull();
+		kind('k-noah').erlaubnisse.fotos = true;
+		expect(fotosErlaubt(kind('k-noah'), '2026-10-20')).toBe(true);
+	});
+
+	it('bei einem Kind mit Eltern-Konto ergibt null', () => {
+		demo.ichId = 'p-johanna';
+		expect(papierHochladen('k-lena', 'gesundheit', '2026-09-20', datei, '2026-10-20')).toBeNull();
+		expect(kind('k-lena').papier).toBeUndefined();
+	});
+
+	it('Sarah (GL Wichtel) darf bei Noah hochladen, Katrin (Füchse) nicht', () => {
+		demo.ichId = 'p-katrin';
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')).toBeNull();
+		demo.ichId = 'p-sarah';
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')
+		).not.toBeNull();
+	});
+
+	it('eine fremde GL darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-katrin'; // GL Füchse, nicht Wichtel
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')).toBeNull();
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')).toBeNull();
+		expect(kind('k-noah').papier).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ungültiges Datum (Form oder nach dem Stichtag) oder eine fehlerhafte Datei ergibt null', () => {
+		demo.ichId = 'p-sarah';
+		expect(papierHochladen('k-noah', 'gesundheit', '20.09.2026', datei, '2026-10-20')).toBeNull();
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-10-21', datei, '2026-10-20')).toBeNull();
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', { ...datei, groesse: 0 }, '2026-10-20')
+		).toBeNull();
+		expect(kind('k-noah').papier).toBeUndefined();
+	});
+
+	it('ein zweiter Upload zur selben Art lässt den alten als Beleg stehen, Zustimmung zeigt auf den neuen', () => {
+		demo.ichId = 'p-sarah';
+		const ersteId = papierHochladen('k-noah', 'gesundheit', '2026-09-01', datei, '2026-09-10')!;
+		const zweiteId = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		expect(kind('k-noah').papier).toHaveLength(2);
+		expect(kind('k-noah').papier?.some((n) => n.id === ersteId)).toBe(true);
+		expect(papierZustimmung(kind('k-noah'), 'gesundheit')?.id).toBe(zweiteId);
+		expect(kind('k-noah').einwilligung.gesundheit).toEqual({ am: '2026-09-20' });
+	});
+
+	it('überschreibt einen früheren Widerruf zur selben Art (neue Erklärung)', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		kind('k-anna').einwilligung.fotos = { am: '2026-08-01', widerrufenAm: '2026-08-15' };
+		expect(papierHochladen('k-anna', 'fotos', '2026-09-20', datei, '2026-10-20')).not.toBeNull();
+		expect(kind('k-anna').einwilligung.fotos).toEqual({ am: '2026-09-20' });
+	});
+});
+
+describe('papierErsetzen / papierLoeschen (Korrekturfrist)', () => {
+	it('Katrin ersetzt/löscht den eigenen Upload in der Frist, ein fremder ergibt false', () => {
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		demo.ichId = 'p-katrin'; // GL Füchse
+		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-20', datei, '2026-10-01')!;
+		demo.ichId = 'p-theresa'; // Verwaltung, lädt eine zweite Erklärung hoch
+		const fremdeId = papierHochladen('k-anna', 'datenschutz', '2026-09-20', datei, '2026-10-01')!;
+
+		demo.ichId = 'p-katrin';
+		expect(papierLoeschen('k-anna', fremdeId, '2026-10-02')).toBe(false);
+		expect(papierErsetzen('k-anna', id, '2026-09-21', datei, '2026-10-07')).toBe(true); // Tag 6
+		expect(kind('k-anna').papier?.find((n) => n.id === id)?.datum).toBe('2026-09-21');
+		expect(kind('k-anna').einwilligung.gesundheit).toEqual({ am: '2026-09-21' });
+		expect(papierLoeschen('k-anna', id, '2026-10-07')).toBe(true);
+	});
+
+	it('nach Ablauf der Frist (Tag 7) darf die GL nicht mehr, die Verwaltung schon', () => {
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		demo.ichId = 'p-katrin';
+		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-20', datei, '2026-10-01')!;
+		expect(papierErsetzen('k-anna', id, '2026-09-21', datei, '2026-10-08')).toBe(false); // Tag 7
+		expect(papierLoeschen('k-anna', id, '2026-10-08')).toBe(false);
+		demo.ichId = 'p-theresa';
+		expect(papierLoeschen('k-anna', id, '2026-10-08')).toBe(true);
+	});
+
+	it('hochgeladenAm bleibt beim Ersetzen unverändert (die Frist läuft nicht neu)', () => {
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		demo.ichId = 'p-katrin';
+		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-20', datei, '2026-10-01')!;
+		expect(papierErsetzen('k-anna', id, '2026-09-22', datei, '2026-10-06')).toBe(true);
+		expect(kind('k-anna').papier?.find((n) => n.id === id)?.hochgeladenAm).toBe('2026-10-01');
+	});
+
+	it('papierErsetzen: eine fremde Person darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-katrin'; // nicht die Hochladende, keine Verwaltung
+		expect(papierErsetzen('k-noah', id, '2026-09-21', datei, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(papierErsetzen('k-noah', id, '2026-09-21', datei, '2026-10-20')).toBe(false);
+		expect(kind('k-noah').papier?.[0].datum).toBe('2026-09-20');
+		expect(demo.protokoll).toHaveLength(1); // nur „papier-hochgeladen“
+	});
+
+	it('papierLoeschen: eine fremde Person darf nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-katrin';
+		expect(papierLoeschen('k-noah', id, '2026-10-20')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(papierLoeschen('k-noah', id, '2026-10-20')).toBe(false);
+		expect(kind('k-noah').papier).toHaveLength(1);
+		expect(demo.protokoll).toHaveLength(1);
+	});
+
+	it('Löschen entfernt die Zustimmung, Protokoll nennt keinen Dateinamen', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-johanna';
+		expect(papierLoeschen('k-noah', id, '2026-10-20')).toBe(true);
+		expect(kind('k-noah').einwilligung.gesundheit).toBeUndefined();
+		expect(kind('k-noah').einwilligung.papier?.gesundheit).toBeUndefined();
+		expect(JSON.stringify(demo.protokoll)).not.toContain(datei.name);
+	});
+
+	it('ein älterer Nachweis derselben Art kommt nach dem Löschen nicht automatisch zurück', () => {
+		demo.ichId = 'p-sarah';
+		const ersteId = papierHochladen('k-noah', 'gesundheit', '2026-09-01', datei, '2026-09-10')!;
+		const zweiteId = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-johanna';
+		expect(papierLoeschen('k-noah', zweiteId, '2026-10-20')).toBe(true);
+		expect(kind('k-noah').einwilligung.gesundheit).toBeUndefined();
+		expect(kind('k-noah').papier?.some((n) => n.id === ersteId)).toBe(true);
+	});
+
+	it('unbekannter Nachweis oder unbekanntes Kind ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(papierLoeschen('k-noah', 'gibt-es-nicht', '2026-10-20')).toBe(false);
+		expect(papierLoeschen('gibt-es-nicht', 'pap-1', '2026-10-20')).toBe(false);
+		expect(papierErsetzen('k-noah', 'gibt-es-nicht', '2026-09-20', datei, '2026-10-20')).toBe(
+			false
+		);
+	});
+});
+
+describe('papierWiderrufen', () => {
+	it('nur die Verwaltung darf, eine GL nicht, auch nicht ohne Leitungsrolle', () => {
+		demo.ichId = 'p-sarah';
+		papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20');
+		demo.ichId = 'p-katrin'; // GL
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-21')).toBe(false);
+		demo.rolle = 'eltern';
+		demo.ichId = 'p-johanna';
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-21')).toBe(false);
+		expect(kind('k-noah').einwilligung.gesundheit?.widerrufenAm).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(1); // nur „papier-hochgeladen“
+	});
+
+	it('ohne Papier-Zustimmung zu dieser Art ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-21')).toBe(false);
+	});
+
+	it('Gesundheit: wirksamAb wie bei widerrufen, Fotos: sofort', () => {
+		demo.ichId = 'p-sarah';
+		papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20');
+		papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-20');
+		demo.ichId = 'p-johanna';
+		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-21')).toBe(true);
+		expect(kind('k-noah').einwilligung.gesundheit?.widerrufenAm).toBe('2026-10-21');
+		expect(kind('k-noah').einwilligung.gesundheit?.wirksamAb).toBeDefined();
+		expect(kind('k-noah').einwilligung.papier?.gesundheit).toBeUndefined();
+
+		expect(papierWiderrufen('k-noah', 'fotos', '2026-10-21')).toBe(true);
+		expect(kind('k-noah').einwilligung.fotos?.widerrufenAm).toBe('2026-10-21');
+		expect(kind('k-noah').einwilligung.papier?.fotos).toBeUndefined();
+		expect(demo.protokoll.filter((p) => p.aktion === 'papier-widerrufen')).toHaveLength(2);
+	});
+});
+
+describe('kindBearbeiten: neuer Leitungsweg ohne Eltern-Konto', () => {
+	it('Sarah (GL Wichtel) darf bei Noah die Abholung setzen, aber keine Einwilligung', () => {
+		demo.ichId = 'p-sarah';
+		expect(
+			kindBearbeiten(
+				'k-noah',
+				{ abholung: [{ name: 'Johanna Steiner', beziehung: 'Mama', telefon: '0000 000 00 90' }] },
+				'2026-10-20'
+			)
+		).toBe(true);
+		expect(kind('k-noah').abholung).toHaveLength(1);
+		expect(einwilligen('k-noah', 'gesundheit', '2026-10-20')).toBe(false);
+	});
+
+	it('Sarah bei Lena (Eltern-Konto): false', () => {
+		demo.ichId = 'p-sarah';
+		expect(kindBearbeiten('k-lena', { tshirt: '150' }, '2026-10-20')).toBe(false);
+	});
+
+	it('eine fremde GL (Katrin, Füchse) darf bei Noah nicht', () => {
+		demo.ichId = 'p-katrin';
+		expect(kindBearbeiten('k-noah', { tshirt: '110' }, '2026-10-20')).toBe(false);
+	});
+
+	it('die Verwaltung darf immer, auch ohne eigene Gruppe mit dem Kind', () => {
+		demo.ichId = 'p-theresa';
+		expect(kindBearbeiten('k-noah', { tshirt: '110' }, '2026-10-20')).toBe(true);
+	});
+});
+
+describe('Zustandsketten (Querschnitt)', () => {
+	it('Z1: Papier-Einwilligung Gesundheit → Elternteil löst Einladung ein', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20');
+		expect(id).not.toBeNull();
+		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true);
+		expect(stammblattDurchLeitung(kind('k-noah'))).toBe(true);
+
+		// Die Mechanik des Einlösens kommt erst mit Task 4: hier wird nur das
+		// Ergebnis simuliert (Noah bekommt ein Elternkonto).
+		kind('k-noah').eltern = ['k-familie-berger'];
+		kind('k-noah').ohneElternKonto = undefined;
+		expect(stammblattDurchLeitung(kind('k-noah'))).toBe(false); // die GL darf nicht mehr
+
+		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true); // bleibt gültig
+		expect(papierZustimmung(kind('k-noah'), 'gesundheit')).toMatchObject({
+			id,
+			datum: '2026-09-20'
+		});
+
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		const ergebnis = widerrufen('k-noah', 'gesundheit', '2026-10-20', demo.termine);
+		expect(ergebnis).not.toBe(false); // die Eltern können widerrufen
+		expect(kind('k-noah').einwilligung.papier?.gesundheit).toBeUndefined();
+	});
+
+	it('Z2: Papier-Nachweis löschen nach Eltern-Einwilligung zum selben Punkt', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		kind('k-noah').eltern = ['k-familie-berger'];
+
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(einwilligen('k-noah', 'gesundheit', '2026-10-21')).toBe(true);
+		expect(kind('k-noah').einwilligung.papier?.gesundheit).toBeUndefined();
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna'; // Verwaltung, darf immer
+		expect(papierLoeschen('k-noah', id, '2026-10-22')).toBe(true);
+
+		// Die Einwilligung der Eltern bleibt: papier[art] wurde schon vorher entfernt.
+		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-22')).toBe(true);
+		expect(kind('k-noah').einwilligung.gesundheit?.am).toBe('2026-10-21');
+	});
+
+	it('Z3: Kind mit Papier-Nachweisen löschen → wiederherstellen', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-johanna';
+		expect(kindLoeschen('k-noah', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
+
+		const noah = kind('k-noah');
+		expect(noah.papier).toHaveLength(1);
+		expect(noah.papier?.[0].id).toBe(id);
+		expect(noah.einwilligung.papier).toEqual({ gesundheit: id });
+	});
+});

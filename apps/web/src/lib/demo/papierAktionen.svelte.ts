@@ -1,0 +1,222 @@
+/**
+ * Papier-Erklärungen ohne Eltern-Konto (Paket 5b Task 1, Spez. §4.4). Eigenes
+ * Modul, damit `zustand.svelte.ts` schlank bleibt: Es importiert selbst nie
+ * `auswahl.svelte.ts` oder eines der `*Aktionen.svelte.ts`-Module, die
+ * Aktionen hier dürfen beides importieren.
+ *
+ * Task 2 ergänzt die Prüfung auf das GL-Recht `'stammblatt'` bei
+ * `papierHochladen`/`papierErsetzen`/`papierLoeschen`.
+ */
+import { ich } from './auswahl.svelte';
+import { demo, neueId, protokollieren } from './zustand.svelte';
+import { eigeneGruppenIds, istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { papierDarfVerwalten, papierDateiFehler, papierErlaubt } from '../verwaltung/papier';
+import { widerrufWirksamAb } from '../verwaltung/einwilligung';
+import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
+
+/** JJJJ-MM-TT, wie `<input type="date">` liefert. */
+const DATUM_MUSTER = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Nur der Admin, in der Leitungsansicht (global constraints: „Ohne Konto …“ nur der Admin). */
+function nurAdmin(): boolean {
+	return demo.rolle === 'leitung' && istAdmin(ich());
+}
+
+/** Verantwortliche oder Admin, nur in der Leitungsansicht. */
+function darfVerwalten(): boolean {
+	return demo.rolle === 'leitung' && istVerwaltung(ich());
+}
+
+/**
+ * Verwaltung oder die GL einer Gruppe des Kindes (Entscheidung des
+ * Projektinitiators 23.10.: hochladen dürfen die GL der Gruppe und die
+ * Verwaltung). Task 2 ergänzt die Prüfung auf das Recht `'stammblatt'`.
+ */
+function darfPapierBearbeiten(kind: Kind): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = ich();
+	if (istVerwaltung(person)) return true;
+	return kind.gruppen.some((g) => eigeneGruppenIds(person, demo.gruppen).includes(g));
+}
+
+/** Ansehen/Ersetzen/Löschen eines einzelnen Nachweises: `papierDarfVerwalten`, mit Rollenprüfung. */
+function darfNachweisVerwalten(n: PapierNachweis, stichtag: string): boolean {
+	return demo.rolle === 'leitung' && papierDarfVerwalten(n, ich(), stichtag);
+}
+
+const vonAngemeldeter = () => {
+	const vonId = demo.ichId;
+	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
+	return { vonId, vonName };
+};
+
+/** Setzt die Zustimmung einer Art aus einem Papier-Datum (ersetzt einen etwaigen Widerruf). */
+function zustimmungAusPapierSetzen(kind: Kind, art: PapierArt, datum: string): void {
+	if (art === 'datenschutz') kind.einwilligung.datenschutz = datum;
+	else kind.einwilligung[art] = { am: datum };
+}
+
+/**
+ * Nur der Admin schaltet „Ohne Konto der Erziehungsberechtigten“ ein oder aus
+ * (Spez. §1, Entscheidung des Projektinitiators 23.10.). Einschalten nur ohne
+ * Eltern. Ändert sich nichts (schon (nicht) gesetzt, oder das Kind hat
+ * Eltern), gibt es `false` ohne Protokoll. Papier-Nachweise bleiben in
+ * beiden Fällen unverändert.
+ */
+export function ohneElternKontoSetzen(kindId: string, an: boolean, stichtag: string): boolean {
+	if (!nurAdmin()) return false;
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+
+	if (an) {
+		if (kind.eltern.length > 0) return false;
+		if (kind.ohneElternKonto !== undefined) return false;
+		const { vonName } = vonAngemeldeter();
+		kind.ohneElternKonto = { am: stichtag, vonName };
+		protokollieren('ohne-elternkonto-gesetzt', { kindId });
+		return true;
+	}
+
+	if (kind.ohneElternKonto === undefined) return false;
+	kind.ohneElternKonto = undefined;
+	protokollieren('ohne-elternkonto-entfernt', { kindId });
+	return true;
+}
+
+/**
+ * Die GL einer Gruppe des Kindes oder die Verwaltung laden eine unterschriebene
+ * Papier-Erklärung hoch (Spez. §4.4, Entscheidung 23.10.): Die Zustimmung
+ * gilt sofort. Voraussetzungen: `papierErlaubt(kind)`, eine gültige Datei
+ * (`papierDateiFehler`) und ein Datum in der Form JJJJ-MM-TT, das nicht nach
+ * dem Stichtag liegt. Ein bestehender Nachweis derselben Art bleibt als
+ * Beleg stehen, die Zustimmung zeigt auf den neuen (auch wenn die alte
+ * Zustimmung zuvor widerrufen war: die neue Erklärung überschreibt das).
+ * Unbekanntes Kind, falsche Rolle oder eine ungültige Eingabe: `null`.
+ */
+export function papierHochladen(
+	kindId: string,
+	art: PapierArt,
+	datum: string,
+	datei: { name: string; typ: string; groesse: number },
+	stichtag: string
+): string | null {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return null;
+	if (!darfPapierBearbeiten(kind)) return null;
+	if (!papierErlaubt(kind)) return null;
+	if (papierDateiFehler(datei)) return null;
+	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
+
+	const { vonId, vonName } = vonAngemeldeter();
+	const id = neueId('pap');
+	const nachweis: PapierNachweis = {
+		id,
+		art,
+		datum,
+		hochgeladenAm: stichtag,
+		vonId,
+		vonName,
+		dateiName: datei.name,
+		dateiTyp: datei.typ,
+		groesse: datei.groesse
+	};
+	if (!kind.papier) kind.papier = [];
+	kind.papier.push(nachweis);
+
+	zustimmungAusPapierSetzen(kind, art, datum);
+	if (!kind.einwilligung.papier) kind.einwilligung.papier = {};
+	kind.einwilligung.papier[art] = id;
+
+	protokollieren('papier-hochgeladen', { kindId });
+	return id;
+}
+
+/**
+ * `papierDarfVerwalten` ersetzt Datum und Datei-Angaben eines bestehenden
+ * Nachweises (gleiche Prüfungen wie beim Hochladen). `hochgeladenAm` bleibt
+ * unverändert (die Korrekturfrist läuft nicht neu). Zeigt die Zustimmung
+ * gerade auf diesen Nachweis, wird ihr Datum mitgeändert.
+ */
+export function papierErsetzen(
+	kindId: string,
+	nachweisId: string,
+	datum: string,
+	datei: { name: string; typ: string; groesse: number },
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
+	if (!kind || !nachweis) return false;
+	if (!darfNachweisVerwalten(nachweis, stichtag)) return false;
+	if (!papierErlaubt(kind)) return false;
+	if (papierDateiFehler(datei)) return false;
+	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
+
+	nachweis.datum = datum;
+	nachweis.dateiName = datei.name;
+	nachweis.dateiTyp = datei.typ;
+	nachweis.groesse = datei.groesse;
+
+	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
+		zustimmungAusPapierSetzen(kind, nachweis.art, datum);
+	}
+
+	protokollieren('papier-ersetzt', { kindId });
+	return true;
+}
+
+/**
+ * `papierDarfVerwalten` löscht einen Papier-Nachweis. Protokolliert wird vor
+ * dem Entfernen (global constraints). Zeigt `einwilligung.papier[art]` auf
+ * diesen Nachweis, verschwindet die Zustimmung (`datenschutz`/`gesundheit`/
+ * `fotos`) mit; ein älterer Nachweis derselben Art kommt dabei bewusst nicht
+ * automatisch zurück.
+ */
+export function papierLoeschen(kindId: string, nachweisId: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
+	if (!kind || !nachweis) return false;
+	if (!darfNachweisVerwalten(nachweis, stichtag)) return false;
+
+	protokollieren('papier-geloescht', { kindId });
+
+	kind.papier = kind.papier!.filter((n) => n.id !== nachweisId);
+	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
+		kind.einwilligung.papier[nachweis.art] = undefined;
+		if (nachweis.art === 'datenschutz') kind.einwilligung.datenschutz = undefined;
+		else kind.einwilligung[nachweis.art] = undefined;
+	}
+	return true;
+}
+
+/**
+ * Nur die Verwaltung widerruft eine Papier-Zustimmung (Brief der
+ * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
+ * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
+ * `widerrufWirksamAb`), Fotos sofort.
+ */
+export function papierWiderrufen(
+	kindId: string,
+	art: 'gesundheit' | 'fotos',
+	stichtag: string
+): boolean {
+	if (!darfVerwalten()) return false;
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind) return false;
+	if (!kind.einwilligung.papier?.[art]) return false;
+
+	if (art === 'gesundheit') {
+		const bestehend = kind.einwilligung.gesundheit;
+		if (!bestehend) return false;
+		const { datum } = widerrufWirksamAb(kindId, demo.termine, stichtag);
+		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+	} else {
+		const bestehend = kind.einwilligung.fotos;
+		if (!bestehend) return false;
+		kind.einwilligung.fotos = { am: bestehend.am, widerrufenAm: stichtag };
+	}
+	kind.einwilligung.papier[art] = undefined;
+
+	protokollieren('papier-widerrufen', { kindId });
+	return true;
+}
