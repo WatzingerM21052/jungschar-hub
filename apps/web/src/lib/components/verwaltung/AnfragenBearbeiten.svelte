@@ -1,0 +1,446 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import {
+		gruppePerId,
+		ich,
+		kindPerId,
+		offeneAufloesungen,
+		offeneLoeschanfragen,
+		ungeseheneMassenHinweise
+	} from '#lib/demo/auswahl.svelte.ts';
+	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import {
+		aufloesungBestaetigen,
+		aufloesungZurueckziehen,
+		loeschanfrageAblehnen,
+		loeschanfrageBestaetigen,
+		massenHinweisGesehen
+	} from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import {
+		BEGRUENDUNG_MAX,
+		BEGRUENDUNG_MIN,
+		begruendungFehler,
+		loeschanfrageUeberfaellig,
+		loeschFrist
+	} from '#lib/verwaltung/loeschen.ts';
+	import type {
+		Aufloesungsanfrage,
+		AufloesungsWahl,
+		Kind,
+		Loeschanfrage,
+		Papierkorbeintrag
+	} from '#lib/verwaltung/modell.ts';
+	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { datumText } from '#lib/verwaltung/stammblatt.ts';
+
+	/*
+	 * Teil „Anfragen“ der Verwaltung (Paket 5a, Spez. §2.3, §5): Löschanfragen
+	 * (die überfälligen zuerst), Anfragen zum Auflösen einer Gruppe und
+	 * Hinweise auf Massen-Löschungen. Löschen und Bestätigen gehen nur mit
+	 * Rückfrage, Seltenes (Ablehnen, Doch behalten, Zurückziehen) steht im
+	 * ⋯-Menü. Auflösungen bestätigt nur der Admin.
+	 */
+	const heute = demoStichtag(tagSchluessel(new Date()));
+	const uid = $props.id();
+	const admin = $derived(istAdmin(ich()));
+	const verwaltung = $derived(istVerwaltung(ich()));
+
+	type LoeschZeile = { anfrage: Loeschanfrage; kind: Kind; ueberfaellig: boolean };
+	const loeschZeilen = $derived(
+		offeneLoeschanfragen()
+			.flatMap((anfrage): LoeschZeile[] => {
+				const kind = kindPerId(anfrage.kindId);
+				return kind
+					? [{ anfrage, kind, ueberfaellig: loeschanfrageUeberfaellig(anfrage, heute) }]
+					: [];
+			})
+			// Überfällige zuerst, sonst wie gestellt (sort ist stabil).
+			.sort((a, b) => Number(b.ueberfaellig) - Number(a.ueberfaellig))
+	);
+	const aufloesungen = $derived(offeneAufloesungen());
+	// Hinweise gelten nur Verantwortlichen und Admin (global constraints „Massen-Löschung“).
+	const hinweise = $derived(verwaltung ? ungeseheneMassenHinweise(heute) : []);
+	const leer = $derived(
+		loeschZeilen.length === 0 && aufloesungen.length === 0 && hinweise.length === 0
+	);
+
+	const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kindern`);
+	const gruppenText = (k: Kind) => k.gruppen.map((g) => gruppenName(g)).join(', ') || 'ohne Gruppe';
+	const grundText = (a: Loeschanfrage) =>
+		a.grund === 'eltern'
+			? 'Eltern beantragen die Löschung'
+			: `${a.vonName} meldet: nicht mehr dabei`;
+	const gruppeName = (id: string) => gruppePerId(id)?.name ?? gruppenName(id);
+
+	/** Die Wahl als kurzer Satz, z. B. „Kinder → Adler“. */
+	function wahlText(wahl: AufloesungsWahl): string {
+		if (wahl.art === 'verschieben') return `Kinder → ${gruppeName(wahl.zielGruppe)}`;
+		if (wahl.art === 'herausnehmen') return 'Kinder → Nicht zugeordnet';
+		return 'Kinder → nicht mehr dabei';
+	}
+
+	// --- Löschanfragen ---------------------------------------------------------
+	let gewaehlt = $state<LoeschZeile>();
+	let loeschenOffen = $state(false);
+	let ablehnenOffen = $state(false);
+	let behaltenOffen = $state(false);
+
+	let begruendung = $state('');
+	let versucht = $state(false);
+	const begruendungFehlerText = $derived(versucht ? begruendungFehler(begruendung) : undefined);
+
+	function waehle(z: LoeschZeile, oeffnen: () => void) {
+		gewaehlt = z;
+		oeffnen();
+	}
+
+	function ablehnenOeffnen(z: LoeschZeile) {
+		begruendung = '';
+		versucht = false;
+		waehle(z, () => (ablehnenOffen = true));
+	}
+
+	function ablehnenPruefen(): boolean {
+		versucht = true;
+		if (begruendungFehler(begruendung)) {
+			document.getElementById(`begruendung-${uid}`)?.focus();
+			return false;
+		}
+		return true;
+	}
+
+	function loeschen() {
+		if (!gewaehlt) return;
+		const vorname = gewaehlt.kind.vorname;
+		if (loeschanfrageBestaetigen(gewaehlt.anfrage.id, heute))
+			melden(`${vorname} ist im Papierkorb.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	function ablehnen() {
+		if (!gewaehlt) return;
+		if (loeschanfrageAblehnen(gewaehlt.anfrage.id, heute, begruendung))
+			melden('Abgelehnt. Die Familie sieht die Begründung bei „Mein Kind“.');
+		else melden('Das war nicht möglich.');
+	}
+
+	function behalten() {
+		if (!gewaehlt) return;
+		const vorname = gewaehlt.kind.vorname;
+		if (loeschanfrageAblehnen(gewaehlt.anfrage.id, heute))
+			melden(`${vorname} ist wieder entsperrt.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	const loeschEintraege = (z: LoeschZeile) => [
+		z.anfrage.grund === 'eltern'
+			? { text: 'Ablehnen…', aktion: () => ablehnenOeffnen(z) }
+			: { text: 'Doch behalten', aktion: () => waehle(z, () => (behaltenOffen = true)) }
+	];
+
+	// --- Auflösungen -----------------------------------------------------------
+	let aufloesung = $state<Aufloesungsanfrage>();
+	let bestaetigenOffen = $state(false);
+
+	const anzahlKinder = (gruppeId: string) =>
+		demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).length;
+
+	/** Die Folgen wie im Dialog „Gruppe auflösen“ (GruppeAufloesen.svelte). */
+	function folgen(a: Aufloesungsanfrage): string {
+		const n = anzahlKinder(a.gruppeId);
+		const kinder = n === 1 ? 'Das Kind' : `Die ${n} Kinder`;
+		if (a.wahl.art === 'verschieben')
+			return `${kinder} ${n === 1 ? 'wechselt' : 'wechseln'} zu ${gruppeName(a.wahl.zielGruppe)}. Die Leitung der neuen Gruppe nimmt ${n === 1 ? 'es' : 'sie'} an.`;
+		if (a.wahl.art === 'herausnehmen')
+			return `${kinder} ${n === 1 ? 'steht' : 'stehen'} dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.`;
+		return `${kinder} ${n === 1 ? 'wird' : 'werden'} gesperrt, und es entsteht je Kind eine Löschanfrage.`;
+	}
+
+	function bestaetigen() {
+		if (!aufloesung) return;
+		const name = gruppeName(aufloesung.gruppeId);
+		if (aufloesungBestaetigen(aufloesung.id, heute)) melden(`Gruppe ${name} aufgelöst.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	function zurueckziehen(a: Aufloesungsanfrage) {
+		if (aufloesungZurueckziehen(a.id)) melden('Anfrage zurückgezogen.');
+		else melden('Das war nicht möglich.');
+	}
+
+	const darfZurueckziehen = (a: Aufloesungsanfrage) => a.vonId === ich().id || verwaltung;
+
+	// --- Massen-Hinweise -------------------------------------------------------
+	const hinweisText = (h: Papierkorbeintrag) =>
+		`${h.vonName} hat die Gruppe ${h.gruppe?.name ?? ''} samt ${kinderText(h.kinder.length)} gelöscht (${datumText(h.geloeschtAm)}).`;
+
+	function gesehen(id: string) {
+		if (!massenHinweisGesehen(id)) melden('Das war nicht möglich.');
+	}
+</script>
+
+{#if leer}
+	<Leer titel="Keine offenen Anfragen" />
+{:else}
+	<div class="anfragen">
+		{#if hinweise.length}
+			<section aria-labelledby="hinweise-{uid}">
+				<h2 id="hinweise-{uid}">Hinweise</h2>
+				<ul class="liste">
+					{#each hinweise as h (h.id)}
+						<li class="zeile hinweis">
+							<p class="satz">
+								{hinweisText(h)}
+							</p>
+							<div class="knoepfe">
+								<Knopf onclick={() => gesehen(h.id)}>Zur Kenntnis genommen</Knopf>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if loeschZeilen.length}
+			<section aria-labelledby="loeschen-{uid}">
+				<h2 id="loeschen-{uid}">Löschanfragen</h2>
+				<ul class="liste">
+					{#each loeschZeilen as z (z.anfrage.id)}
+						{@const frist = loeschFrist(z.anfrage)}
+						<li class="zeile">
+							<div class="text">
+								<strong>{z.kind.vorname} {z.kind.nachname}</strong>
+								<span class="info">{gruppenText(z.kind)}</span>
+								<span class="info">{grundText(z.anfrage)} · {datumText(z.anfrage.datum)}</span>
+								{#if z.anfrage.grund === 'eltern'}
+									<div class="marken">
+										<span class="info" class:vorbei={heute > frist}
+											>{heute > frist
+												? `Frist war am ${datumText(frist)}`
+												: `Frist bis ${datumText(frist)}`}</span
+										>
+										{#if z.ueberfaellig}
+											<span class="marke warnung">seit über 2 Wochen offen</span>
+										{/if}
+									</div>
+								{/if}
+							</div>
+							<div class="knoepfe">
+								<Knopf
+									variante="gefahr"
+									aria-label="Löschen: {z.kind.vorname} {z.kind.nachname}"
+									onclick={() => waehle(z, () => (loeschenOffen = true))}>Löschen</Knopf
+								>
+								<MehrMenue
+									bezeichnung="Löschanfrage {z.kind.vorname} {z.kind.nachname}"
+									eintraege={loeschEintraege(z)}
+								/>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if aufloesungen.length}
+			<section aria-labelledby="aufloesen-{uid}">
+				<h2 id="aufloesen-{uid}">Gruppe auflösen</h2>
+				<ul class="liste">
+					{#each aufloesungen as a (a.id)}
+						<li class="zeile">
+							<div class="text">
+								<strong>{a.vonName} möchte {gruppeName(a.gruppeId)} auflösen</strong>
+								<span class="info">{wahlText(a.wahl)} · {datumText(a.datum)}</span>
+								{#if !admin}<span class="info">Wartet auf den Admin.</span>{/if}
+							</div>
+							<div class="knoepfe">
+								{#if admin}
+									<Knopf
+										aria-label="Bestätigen: {gruppeName(a.gruppeId)} auflösen"
+										onclick={() => {
+											aufloesung = a;
+											bestaetigenOffen = true;
+										}}>Bestätigen</Knopf
+									>
+								{/if}
+								{#if darfZurueckziehen(a)}
+									<MehrMenue
+										bezeichnung="Auflösung {gruppeName(a.gruppeId)}"
+										eintraege={[{ text: 'Zurückziehen', aktion: () => zurueckziehen(a) }]}
+									/>
+								{/if}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</div>
+{/if}
+
+{#if gewaehlt}
+	{#key gewaehlt.anfrage.id}
+		<Bestaetigung
+			bind:offen={loeschenOffen}
+			titel="{gewaehlt.kind.vorname} löschen?"
+			bestaetigenText="Löschen"
+			gefaehrlich
+			onbestaetigen={loeschen}
+		>
+			{gewaehlt.kind.vorname} wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.
+		</Bestaetigung>
+
+		<Bestaetigung
+			bind:offen={ablehnenOffen}
+			titel="Löschanfrage ablehnen"
+			bestaetigenText="Ablehnen"
+			pruefen={ablehnenPruefen}
+			onbestaetigen={ablehnen}
+		>
+			<div class="inhalt">
+				<p>
+					{gewaehlt.kind.vorname} wird nicht gelöscht. Die Familie sieht eure Begründung bei „Mein Kind“.
+				</p>
+				<Feld
+					id="begruendung-{uid}"
+					label="Begründung für die Familie"
+					pflicht
+					hilfe="{begruendung.trim()
+						.length}/{BEGRUENDUNG_MAX} Zeichen (mindestens {BEGRUENDUNG_MIN})"
+					fehler={begruendungFehlerText}
+				>
+					{#snippet children(a)}
+						<textarea {...a} maxlength={BEGRUENDUNG_MAX} bind:value={begruendung}></textarea>
+					{/snippet}
+				</Feld>
+			</div>
+		</Bestaetigung>
+
+		<Bestaetigung
+			bind:offen={behaltenOffen}
+			titel="{gewaehlt.kind.vorname} behalten?"
+			bestaetigenText="Doch behalten"
+			onbestaetigen={behalten}
+		>
+			{gewaehlt.kind.vorname} wird entsperrt und steht dann unter ‚Nicht zugeordnet‘.
+		</Bestaetigung>
+	{/key}
+{/if}
+
+{#if aufloesung && admin}
+	{#key aufloesung.id}
+		<Bestaetigung
+			bind:offen={bestaetigenOffen}
+			titel="Gruppe {gruppeName(aufloesung.gruppeId)} auflösen?"
+			bestaetigenText="Auflösen"
+			gefaehrlich
+			onbestaetigen={bestaetigen}
+		>
+			<p class="absatz">
+				Die Gruppe {gruppeName(aufloesung.gruppeId)} wird aufgelöst. {folgen(aufloesung)}
+			</p>
+			<p class="absatz">Kinder, die auch in einer anderen Gruppe sind, bleiben dort.</p>
+		</Bestaetigung>
+	{/key}
+{/if}
+
+<style>
+	.anfragen {
+		display: grid;
+		gap: 22px;
+		max-width: 760px;
+	}
+	section {
+		display: grid;
+		gap: 10px;
+		min-width: 0;
+	}
+	h2 {
+		margin: 0;
+		font-size: 17px;
+	}
+	.liste {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		min-height: 64px;
+		padding: 10px 8px 10px 14px;
+		background: var(--flaeche);
+		border-radius: 18px;
+	}
+	.zeile.hinweis {
+		background: var(--warnung-flaeche);
+	}
+	.text {
+		flex: 1 1 240px;
+		min-width: 0;
+		display: grid;
+		gap: 2px;
+	}
+	.satz {
+		flex: 1 1 240px;
+		min-width: 0;
+		margin: 0;
+	}
+	.info {
+		font-size: 13px;
+		color: var(--text-leise);
+		overflow-wrap: anywhere;
+	}
+	.info.vorbei {
+		color: var(--farbe-warnung);
+		font-weight: 700;
+	}
+	.marken {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 8px;
+		align-items: center;
+	}
+	.marke {
+		display: inline-flex;
+		align-items: center;
+		padding: 2px 10px;
+		border-radius: var(--radius-pille);
+		font-size: 12px;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.marke.warnung {
+		background: var(--warnung-flaeche);
+		color: var(--farbe-warnung);
+	}
+	.knoepfe {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: auto;
+	}
+	.inhalt {
+		display: grid;
+		gap: 14px;
+	}
+	.inhalt p,
+	.absatz {
+		margin: 0;
+	}
+	.absatz + .absatz {
+		margin-top: 8px;
+	}
+</style>

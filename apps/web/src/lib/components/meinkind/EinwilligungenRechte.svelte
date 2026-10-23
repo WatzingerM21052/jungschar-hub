@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
@@ -124,6 +126,18 @@
 	const loeschanfrage = $derived(demo.loeschanfragen.find((l) => l.kindId === kind.id));
 	let loeschenOffen = $state(false);
 	const uid = $props.id();
+
+	// Abgelehnte Löschanfrage (Paket 5a, Spez. §5): Datum des Antrags (ältere
+	// Einträge ohne `antragVom`: Tag der Ablehnung) und Begründung ohne
+	// doppelten Schlusspunkt im Satz.
+	const ablehnung = $derived(
+		kind.loeschAblehnung
+			? {
+					vom: datumText(kind.loeschAblehnung.antragVom ?? kind.loeschAblehnung.am),
+					grund: kind.loeschAblehnung.begruendung.replace(/\.$/, '')
+				}
+			: undefined
+	);
 </script>
 
 <div class="rechte">
@@ -272,7 +286,16 @@
 				Löschung beantragt am {datumText(loeschanfrage.datum)}. Die Verantwortlichen bestätigen sie
 				innerhalb eines Monats. Bis dahin bleibt alles, wie es ist.
 			</p>
+			<!-- Spez. §5: Angebot vor dem Löschen, den Abenteuer-Pass zu sichern. -->
+			<p class="pass"><a href={resolve('/mehr/pass')}>Abenteuer-Pass vorher sichern</a></p>
 		{:else}
+			{#if ablehnung}
+				<InfoBox>
+					Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+					Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
+					Datenschutzbehörde beschweren.
+				</InfoBox>
+			{/if}
 			<p class="leise">
 				Alle Daten über {name} werden gelöscht, wenn die Verantwortlichen den Antrag bestätigen.
 			</p>
@@ -394,6 +417,14 @@
 	}
 	.aktion {
 		display: flex;
+	}
+	.pass a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--akzent);
+		font-weight: 700;
+		text-underline-offset: 3px;
 	}
 	p {
 		margin: 0 0 8px;

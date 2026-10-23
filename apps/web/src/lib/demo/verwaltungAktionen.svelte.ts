@@ -158,7 +158,12 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 		const text = begruendung ?? '';
 		if (begruendungFehler(text)) return false;
 		const { vonName } = vonAngemeldeter();
-		kind.loeschAblehnung = { am: stichtag, vonName, begruendung: text.trim() };
+		kind.loeschAblehnung = {
+			am: stichtag,
+			vonName,
+			begruendung: text.trim(),
+			antragVom: anfrage.datum
+		};
 	} else {
 		kind.status = 'aktiv';
 	}

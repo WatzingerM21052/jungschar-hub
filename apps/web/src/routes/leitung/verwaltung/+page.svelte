@@ -3,9 +3,18 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import AnfragenBearbeiten from '#lib/components/verwaltung/AnfragenBearbeiten.svelte';
 	import GruppenVerwalten from '#lib/components/verwaltung/GruppenVerwalten.svelte';
 	import LeitungVerwalten from '#lib/components/verwaltung/LeitungVerwalten.svelte';
-	import { ich, offeneAufloesungen, offeneLoeschanfragen } from '#lib/demo/auswahl.svelte.ts';
+	import Papierkorb from '#lib/components/verwaltung/Papierkorb.svelte';
+	import {
+		ich,
+		offeneAufloesungen,
+		offeneLoeschanfragen,
+		ungeseheneMassenHinweise
+	} from '#lib/demo/auswahl.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
@@ -19,7 +28,13 @@
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'gruppen');
 
 	const darf = $derived(istVerwaltung(ich()));
-	const anfragen = $derived(offeneLoeschanfragen().length + offeneAufloesungen().length);
+	const heute = demoStichtag(tagSchluessel(new Date()));
+	// Wie im Teil „Anfragen“: auch die noch nicht gesehenen Massen-Löschungs-Hinweise.
+	const anfragen = $derived(
+		offeneLoeschanfragen().length +
+			offeneAufloesungen().length +
+			(darf ? ungeseheneMassenHinweise(heute).length : 0)
+	);
 </script>
 
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
@@ -51,9 +66,9 @@
 	{:else if teil === 'leitung'}
 		<LeitungVerwalten />
 	{:else if teil === 'anfragen'}
-		<Leer titel="Anfragen" text="Löschanfragen und Auflösungen bearbeitest du bald hier." />
+		<AnfragenBearbeiten />
 	{:else}
-		<Leer titel="Papierkorb" text="Gelöschtes findest du bald hier." />
+		<Papierkorb />
 	{/if}
 {/if}
 

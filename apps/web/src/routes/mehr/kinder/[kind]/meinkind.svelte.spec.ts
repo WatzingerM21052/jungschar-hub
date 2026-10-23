@@ -119,3 +119,54 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 		expect(elias.einwilligung.fotosSelbst?.am).toBeDefined();
 	});
 });
+
+/*
+ * Löschanfrage der Familie Eder für Max (Paket 5a Task 5, Spez. §5): Solange
+ * sie offen ist, gibt es das Angebot, den Abenteuer-Pass zu sichern. Lehnen
+ * die Verantwortlichen ab, sehen die Eltern Datum und Begründung.
+ */
+describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
+	const max = () => demo.kinder.find((k) => k.id === 'k-max')!;
+
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-eder';
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('offene Anfrage: „Abenteuer-Pass vorher sichern“ führt zum Pass', async () => {
+		await render(Seite, { data: { kindId: 'k-max' } } as never);
+
+		await expect.element(page.getByText(/Löschung beantragt am 20\.09\.2026/)).toBeVisible();
+		const link = page.getByRole('link', { name: 'Abenteuer-Pass vorher sichern' });
+		await expect.element(link).toBeVisible();
+		expect(link.element().getAttribute('href')).toMatch(/\/mehr\/pass$/);
+		expect(document.body.textContent).not.toContain('wurde nicht umgesetzt');
+	});
+
+	it('abgelehnt: Datum des Antrags und Begründung, kein Pass-Link mehr', async () => {
+		demo.loeschanfragen = [];
+		max().loeschAblehnung = {
+			am: '2026-10-22',
+			vonName: 'Theresa',
+			begruendung: 'Max ist für das Lager angemeldet.',
+			antragVom: '2026-09-20'
+		};
+
+		await render(Seite, { data: { kindId: 'k-max' } } as never);
+
+		await expect
+			.element(
+				page.getByText(
+					'Eure Löschanfrage vom 20.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren.'
+				)
+			)
+			.toBeVisible();
+		expect(
+			page.getByRole('link', { name: 'Abenteuer-Pass vorher sichern' }).elements()
+		).toHaveLength(0);
+		await expect.element(page.getByRole('button', { name: 'Löschung beantragen' })).toBeVisible();
+	});
+});

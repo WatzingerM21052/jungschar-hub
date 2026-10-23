@@ -74,6 +74,12 @@ export type Aufgabe = { id: string; text: string; pfad: string; dringend?: boole
  * passiert beim Aufrufer mit `istJahreswechselZeit` (reine Regel, eigene
  * Tests in gruppen.spec.ts); hier kommt nur die fertige Zahl an (0 außerhalb
  * von September/Oktober).
+ *
+ * Paket 5a (Verwaltung, nur Verantwortliche und Admin, sonst 0): `loeschanfragen`
+ * zählt die noch nicht überfälligen Löschanfragen, `loeschanfragenUeberfaellig`
+ * die Eltern-Anträge, die seit über 2 Wochen offen sind (eigene, dringende
+ * Zeile, damit kein Antrag doppelt zählt). `aufloesungen` gibt es nur für den
+ * Admin, `massenHinweise` sind noch nicht gesehene Massen-Löschungen.
  */
 export function aufgaben(eingabe: {
 	wartend: number;
@@ -84,6 +90,10 @@ export function aufgaben(eingabe: {
 	wechselOffen?: number;
 	wechselUeberfaellig?: number;
 	jahreswechsel?: number;
+	loeschanfragen?: number;
+	loeschanfragenUeberfaellig?: number;
+	aufloesungen?: number;
+	massenHinweise?: number;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
 	const offen = eingabe.anwesenheitOffen ?? 0;
@@ -155,6 +165,47 @@ export function aufgaben(eingabe: {
 					? 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus'
 					: `Neues Jungscharjahr: ${jahreswechsel} Kinder wachsen aus der Gruppe heraus`,
 			pfad: '/leitung/gruppe#jahreswechsel'
+		});
+	const ueberfaellig = eingabe.loeschanfragenUeberfaellig ?? 0;
+	if (ueberfaellig > 0)
+		liste.push({
+			id: 'loeschanfragen-ueberfaellig',
+			text:
+				ueberfaellig === 1
+					? '1 Löschantrag von Eltern seit über 2 Wochen offen'
+					: `${ueberfaellig} Löschanträge von Eltern seit über 2 Wochen offen`,
+			pfad: '/leitung/verwaltung#anfragen',
+			dringend: true
+		});
+	const loeschanfragen = eingabe.loeschanfragen ?? 0;
+	if (loeschanfragen > 0)
+		liste.push({
+			id: 'loeschanfragen',
+			text:
+				loeschanfragen === 1
+					? '1 Löschanfrage zu bearbeiten'
+					: `${loeschanfragen} Löschanfragen zu bearbeiten`,
+			pfad: '/leitung/verwaltung#anfragen'
+		});
+	const aufloesungen = eingabe.aufloesungen ?? 0;
+	if (aufloesungen > 0)
+		liste.push({
+			id: 'aufloesungen',
+			text:
+				aufloesungen === 1
+					? '1 Gruppe auflösen bestätigen'
+					: `${aufloesungen} Gruppen auflösen bestätigen`,
+			pfad: '/leitung/verwaltung#anfragen'
+		});
+	const massenHinweise = eingabe.massenHinweise ?? 0;
+	if (massenHinweise > 0)
+		liste.push({
+			id: 'massen-hinweise',
+			text:
+				massenHinweise === 1
+					? '1 Massen-Löschung zur Kenntnis nehmen'
+					: `${massenHinweise} Massen-Löschungen zur Kenntnis nehmen`,
+			pfad: '/leitung/verwaltung#anfragen'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));

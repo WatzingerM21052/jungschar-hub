@@ -322,7 +322,8 @@ describe('loeschanfrageAblehnen', () => {
 		expect(kind('k-max').loeschAblehnung).toEqual({
 			am: '2026-10-20',
 			vonName: 'Johanna',
-			begruendung: 'Das Kind bleibt vorerst angemeldet.'
+			begruendung: 'Das Kind bleibt vorerst angemeldet.',
+			antragVom: '2026-09-20'
 		});
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-max' });
 		// Nie der Inhalt im Protokoll (global constraints): auch keine Begründung.

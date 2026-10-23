@@ -109,7 +109,13 @@ export type Kind = {
 	 * Die Eltern sehen Begründung und Datum im Stammblatt „Mein Kind“.
 	 * Verschwindet, sobald eine neue Löschanfrage gestellt wird.
 	 */
-	loeschAblehnung?: { am: string; vonName: string; begruendung: string };
+	loeschAblehnung?: {
+		am: string;
+		vonName: string;
+		begruendung: string;
+		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Eure Löschanfrage vom …“. */
+		antragVom?: string;
+	};
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };

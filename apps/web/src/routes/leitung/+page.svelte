@@ -19,10 +19,12 @@
 		offeneAufloesungen,
 		offeneLoeschanfragen,
 		sichtbareGruppen,
+		ungeseheneMassenHinweise,
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
-	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { loeschanfrageUeberfaellig } from '#lib/verwaltung/loeschen.ts';
+	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		istJahreswechselZeit,
 		jahreswechselVorschlaege,
@@ -105,6 +107,23 @@
 			: 0
 	);
 
+	/*
+	 * Paket 5a: Löschanfragen, Auflösungen und Massen-Löschungs-Hinweise nur für
+	 * Verantwortliche und Admin (für GL bleiben die Zähler 0), Auflösungen
+	 * bestätigen nur der Admin. Überfällige Löschanträge stehen in einer eigenen,
+	 * dringenden Zeile und zählen bei den übrigen nicht noch einmal mit.
+	 */
+	const verwaltung = $derived(istVerwaltung(ich()));
+	const loeschUeberfaellig = $derived(
+		verwaltung
+			? offeneLoeschanfragen().filter((a) => loeschanfrageUeberfaellig(a, heute)).length
+			: 0
+	);
+	const loeschUebrige = $derived(
+		verwaltung ? offeneLoeschanfragen().length - loeschUeberfaellig : 0
+	);
+	const massenHinweise = $derived(verwaltung ? ungeseheneMassenHinweise(heute).length : 0);
+
 	const liste = $derived(
 		aufgaben({
 			wartend: wartend.length,
@@ -114,7 +133,11 @@
 			anmeldungenWartend: anmeldungenEigene,
 			wechselOffen: wechselEigen.length,
 			wechselUeberfaellig: wechselUeberfaelligAnzahl,
-			jahreswechsel: jahreswechselAnzahl
+			jahreswechsel: jahreswechselAnzahl,
+			loeschanfragen: loeschUebrige,
+			loeschanfragenUeberfaellig: loeschUeberfaellig,
+			aufloesungen: verwaltung && istAdmin(ich()) ? offeneAufloesungen().length : 0,
+			massenHinweise
 		})
 	);
 
@@ -132,7 +155,9 @@
 		schnell?: { text: string; pfad: string }[];
 	};
 	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
-	const anfragenAnzahl = $derived(offeneLoeschanfragen().length + offeneAufloesungen().length);
+	const anfragenAnzahl = $derived(
+		offeneLoeschanfragen().length + offeneAufloesungen().length + massenHinweise
+	);
 	const papierkorbAnzahl = $derived(sichtbarerPapierkorb(heute).length);
 	const verwaltungStand = $derived(
 		anfragenAnzahl > 0

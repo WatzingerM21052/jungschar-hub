@@ -47,3 +47,37 @@ describe('KindVerwalten: gesperrt (B) und ohne Gruppe (A), Admin-Sicht', () => {
 		expect(document.querySelector('dialog[open]')).toBeNull();
 	});
 });
+
+/*
+ * „Löschen…“ im ⋯-Menü (Paket 5a Task 5, Spez. §5): nur für Verantwortliche
+ * und Admin, nie für die GL.
+ */
+describe('KindVerwalten: Löschen nur für die Verwaltung', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
+
+	it('GL (Katrin) hat kein „Löschen…“', async () => {
+		demo.ichId = 'p-katrin';
+		await render(Seite, { data: { kindId: 'k-ben' } } as never);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Ben' }).click();
+		await expect
+			.element(page.getByRole('button', { name: 'Nicht mehr dabei melden' }))
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Löschen…' }).elements()).toHaveLength(0);
+	});
+
+	it('Verantwortliche (Theresa): „Löschen…“ mit Rückfrage', async () => {
+		demo.ichId = 'p-theresa';
+		await render(Seite, { data: { kindId: 'k-ben' } } as never);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Ben' }).click();
+		await page.getByRole('button', { name: 'Löschen…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Ben löschen?' });
+		await expect
+			.element(
+				dialog.getByText('Ben wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.')
+			)
+			.toBeVisible();
+	});
+});

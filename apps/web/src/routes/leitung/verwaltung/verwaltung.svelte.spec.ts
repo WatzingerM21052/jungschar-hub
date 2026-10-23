@@ -39,3 +39,61 @@ describe('Verwaltung: Zugriff', () => {
 		expect(document.body.textContent).not.toContain('Kein Zugriff');
 	});
 });
+
+/*
+ * Anfragen und Papierkorb (Paket 5a Task 5): Was nur der Admin darf, sehen
+ * Verantwortliche als Satz statt als Knopf.
+ */
+describe('Verwaltung: Anfragen und Papierkorb nach Rolle', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.aufloesungen = [
+			{
+				id: 'a-test',
+				gruppeId: 'fuechse',
+				wahl: { art: 'verschieben', zielGruppe: 'adler' },
+				vonId: 'p-katrin',
+				vonName: 'Katrin',
+				datum: '2026-10-20'
+			}
+		];
+	});
+
+	it('Theresa: „Wartet auf den Admin.“, kein „Bestätigen“; Papierkorb ohne Wiederherstellen', async () => {
+		demo.ichId = 'p-theresa';
+		await render(Seite, {} as never);
+		await page.getByRole('radio', { name: 'Anfragen (2)' }).click();
+
+		await expect.element(page.getByText('Katrin möchte Füchse auflösen')).toBeVisible();
+		await expect.element(page.getByText(/Kinder → Adler/)).toBeVisible();
+		await expect.element(page.getByText('Wartet auf den Admin.')).toBeVisible();
+		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(0);
+		// Max zuerst: überfällig, mit Marke und abgelaufener Frist.
+		await expect.element(page.getByText('seit über 2 Wochen offen')).toBeVisible();
+
+		await page.getByRole('radio', { name: 'Papierkorb' }).click();
+		await expect
+			.element(page.getByText('Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.'))
+			.toBeVisible();
+		await expect.element(page.getByText('Wiederherstellen kann nur der Admin.')).toBeVisible();
+	});
+
+	it('Johanna (Admin): „Bestätigen“ nennt die Folgen', async () => {
+		demo.ichId = 'p-johanna';
+		await render(Seite, {} as never);
+		await page.getByRole('radio', { name: 'Anfragen (2)' }).click();
+		await page.getByRole('button', { name: 'Bestätigen: Füchse auflösen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Gruppe Füchse auflösen?' });
+		await expect
+			.element(
+				dialog.getByText(
+					/^Die Gruppe Füchse wird aufgelöst\. .* zu Adler\. Die Leitung der neuen Gruppe nimmt sie an\.$/
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(dialog.getByText('Kinder, die auch in einer anderen Gruppe sind, bleiben dort.'))
+			.toBeVisible();
+	});
+});
