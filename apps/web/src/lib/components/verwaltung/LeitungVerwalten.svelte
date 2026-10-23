@@ -1,0 +1,363 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		glEntfernen,
+		glErnennen,
+		personAnlegen,
+		rolleNehmen,
+		stufeSetzen
+	} from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import type { Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+
+	/*
+	 * Teil „Leitung“ der Verwaltung (Paket 5a, Spez. §1.1, §1.2): alle Personen
+	 * mit Leitungsrolle, ihre Stufe und Gruppen. GL ernennen und entfernen
+	 * dürfen Verantwortliche und Admin, Stufen ändern nur der Admin. Für einen
+	 * selbst und für Admins gibt es kein Menü (Admins ändern kommt mit Paket 7).
+	 * Hauptaktion: „Person hinzufügen“.
+	 */
+	/** Wie `PERSON_NAME_MAX` in verwaltungAktionen.svelte.ts. */
+	const NAME_MAX = 40;
+
+	const uid = $props.id();
+	const ichSelbst = $derived(ich());
+	const admin = $derived(istAdmin(ichSelbst));
+
+	const stufeText: Record<Stufe, string> = {
+		gl: 'GL',
+		verantwortlich: 'Verantwortliche*r',
+		admin: 'Admin'
+	};
+
+	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
+	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
+	const gruppeText = (g: Verwaltungsgruppe) => `${g.symbol ? `${g.symbol} ` : ''}${g.name}`;
+
+	/** Menü nur für andere, nie für Admins; Verantwortliche ändert nur der Admin. */
+	const mitMenue = (p: Person) =>
+		istVerwaltung(ichSelbst) &&
+		p.id !== ichSelbst.id &&
+		p.stufe !== 'admin' &&
+		(p.stufe === 'gl' || admin);
+
+	let gewaehlt = $state<Person>();
+	let zuweisenOffen = $state(false);
+	let rolleOffen = $state(false);
+
+	// „Gruppe zuweisen…“
+	let ziel = $state('');
+	let zielVersucht = $state(false);
+	const zielFehler = $derived(zielVersucht && !ziel ? 'Bitte wähle eine Gruppe.' : undefined);
+
+	function eintraege(p: Person) {
+		const frei = freieGruppen(p);
+		return [
+			...(frei.length
+				? [
+						{
+							text: 'Gruppe zuweisen…',
+							aktion: () => {
+								gewaehlt = p;
+								ziel = frei.length === 1 ? frei[0].id : '';
+								zielVersucht = false;
+								zuweisenOffen = true;
+							}
+						}
+					]
+				: []),
+			...gruppenVon(p).map((g) => ({
+				text: `Aus ${g.name} nehmen`,
+				aktion: () => {
+					if (glEntfernen(p.id, g.id)) melden(`${p.name} leitet die Gruppe ${g.name} nicht mehr.`);
+					else melden('Das war nicht möglich.');
+				}
+			})),
+			...(admin && p.stufe === 'gl'
+				? [{ text: 'Zu Verantwortlichen machen', aktion: () => stufe(p, 'verantwortlich') }]
+				: []),
+			...(admin && p.stufe === 'verantwortlich'
+				? [{ text: 'Zur GL machen', aktion: () => stufe(p, 'gl') }]
+				: []),
+			{
+				text: 'Rolle nehmen…',
+				aktion: () => {
+					gewaehlt = p;
+					rolleOffen = true;
+				},
+				gefahr: true
+			}
+		];
+	}
+
+	function stufe(p: Person, neu: 'gl' | 'verantwortlich') {
+		if (stufeSetzen(p.id, neu)) melden(`${p.name} ist jetzt ${stufeText[neu]}.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	function zuweisenPruefen(): boolean {
+		zielVersucht = true;
+		if (ziel) return true;
+		document.querySelector<HTMLInputElement>(`#zuweisen-${uid} input`)?.focus();
+		return false;
+	}
+
+	function zuweisen() {
+		if (!gewaehlt) return;
+		const name = demo.gruppen.find((g) => g.id === ziel)?.name ?? ziel;
+		if (glErnennen(gewaehlt.id, ziel)) melden(`${gewaehlt.name} leitet jetzt die Gruppe ${name}.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	function rolleWeg() {
+		if (!gewaehlt) return;
+		const name = gewaehlt.name;
+		if (rolleNehmen(gewaehlt.id)) melden(`${name} hat keine Leitungsrolle mehr.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	// „Person hinzufügen“
+	let neuOffen = $state(false);
+	let neuName = $state('');
+	let neuGruppe = $state('');
+	let neuVersucht = $state(false);
+	const neuFehler = $derived.by(() => {
+		if (!neuVersucht) return undefined;
+		const n = neuName.trim();
+		if (!n) return 'Bitte gib einen Namen ein.';
+		if (n.length > NAME_MAX) return `Höchstens ${NAME_MAX} Zeichen.`;
+		return undefined;
+	});
+
+	function neuOeffnen() {
+		neuName = '';
+		neuGruppe = '';
+		neuVersucht = false;
+		neuOffen = true;
+	}
+
+	function neuPruefen(): boolean {
+		neuVersucht = true;
+		const n = neuName.trim();
+		if (n && n.length <= NAME_MAX) return true;
+		document.getElementById(`neu-name-${uid}`)?.focus();
+		return false;
+	}
+
+	function hinzufuegen() {
+		const n = neuName.trim();
+		const id = personAnlegen(n);
+		if (!id) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		if (neuGruppe && glErnennen(id, neuGruppe)) {
+			const g = demo.gruppen.find((x) => x.id === neuGruppe);
+			melden(`${n} hinzugefügt und leitet jetzt die Gruppe ${g?.name ?? neuGruppe}.`);
+		} else {
+			melden(`${n} hinzugefügt.`);
+		}
+	}
+</script>
+
+<div class="leiste">
+	<Knopf variante="haupt" onclick={neuOeffnen}>Person hinzufügen</Knopf>
+</div>
+
+<ul class="personen">
+	{#each demo.personen as p (p.id)}
+		<li class="person">
+			<div class="text">
+				<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
+				<span class="stufe">{stufeText[p.stufe]}</span>
+				{#if gruppenVon(p).length}
+					<div class="marken">
+						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
+					</div>
+				{/if}
+			</div>
+			{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
+		</li>
+	{/each}
+</ul>
+
+{#if gewaehlt}
+	<Bestaetigung
+		bind:offen={zuweisenOffen}
+		titel="{gewaehlt.name} eine Gruppe zuweisen"
+		bestaetigenText="Zuweisen"
+		pruefen={zuweisenPruefen}
+		onbestaetigen={zuweisen}
+	>
+		<fieldset
+			id="zuweisen-{uid}"
+			class="ziele"
+			aria-describedby={zielFehler ? `zuweisen-${uid}-fehler` : undefined}
+		>
+			<legend>Gruppe</legend>
+			{#each freieGruppen(gewaehlt) as g (g.id)}
+				<label class="ziel" class:gewaehlt={ziel === g.id}>
+					<input type="radio" name="zuweisen-{uid}" value={g.id} bind:group={ziel} />
+					<span class="ziel-name">{gruppeText(g)}</span>
+				</label>
+			{/each}
+			{#if zielFehler}<span class="fehler" id="zuweisen-{uid}-fehler">{zielFehler}</span>{/if}
+		</fieldset>
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={rolleOffen}
+		titel="{gewaehlt.name} die Rolle nehmen?"
+		bestaetigenText="Rolle nehmen"
+		gefaehrlich
+		onbestaetigen={rolleWeg}
+	>
+		{gewaehlt.name} sieht danach keine Kinder mehr und kommt nicht mehr in den Leitungsraum.
+	</Bestaetigung>
+{/if}
+
+<Bestaetigung
+	bind:offen={neuOffen}
+	titel="Person hinzufügen"
+	bestaetigenText="Hinzufügen"
+	pruefen={neuPruefen}
+	onbestaetigen={hinzufuegen}
+>
+	<div class="felder">
+		<Feld
+			id="neu-name-{uid}"
+			label="Name"
+			pflicht
+			hilfe="Höchstens {NAME_MAX} Zeichen"
+			fehler={neuFehler}
+		>
+			{#snippet children(a)}
+				<input {...a} type="text" autocomplete="off" bind:value={neuName} />
+			{/snippet}
+		</Feld>
+		<Feld id="neu-gruppe-{uid}" label="Gleich eine Gruppe leiten">
+			{#snippet children(a)}
+				<select {...a} bind:value={neuGruppe}>
+					<option value="">Noch keine Gruppe</option>
+					{#each demo.gruppen as g (g.id)}
+						<option value={g.id}>{gruppeText(g)}</option>
+					{/each}
+				</select>
+			{/snippet}
+		</Feld>
+		<p class="satz">Im Echtbetrieb bekommt die Person eine Einladung per Mail.</p>
+	</div>
+</Bestaetigung>
+
+<style>
+	.leiste {
+		margin-bottom: 14px;
+	}
+	.personen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+		max-width: 760px;
+	}
+	.person {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 64px;
+		padding: 10px 8px 10px 16px;
+		background: var(--flaeche);
+		border-radius: 18px;
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 2px;
+	}
+	.stufe {
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.marken {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 6px;
+		padding-top: 2px;
+	}
+	.marke {
+		display: inline-flex;
+		align-items: center;
+		padding: 2px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-size: 12px;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.ziele {
+		margin: 0;
+		padding: 0;
+		border: none;
+		display: grid;
+		gap: 8px;
+		min-width: 0;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 8px;
+		font-weight: 700;
+		font-size: 14px;
+		color: var(--text);
+	}
+	.ziel {
+		position: relative;
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		padding: 0 16px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.ziel.gewaehlt {
+		border-color: var(--akzent);
+		box-shadow: inset 0 0 0 1px var(--akzent);
+	}
+	.ziel input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.ziel:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.ziel-name {
+		font-weight: 700;
+	}
+	.felder {
+		display: grid;
+		gap: 14px;
+	}
+	.satz {
+		margin: 0;
+		font-size: 14px;
+	}
+	.fehler {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--farbe-warnung);
+	}
+</style>

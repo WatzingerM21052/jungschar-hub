@@ -3,17 +3,22 @@
  * Regeln selbst stehen rein in ../verwaltung/rechte.ts.
  */
 import type {
+	Aufloesungsanfrage,
 	Kind,
+	Loeschanfrage,
+	Papierkorbeintrag,
 	Person,
 	Verwaltungsgruppe,
 	WartendeAnmeldung,
 	Wechselanfrage
 } from '../verwaltung/modell';
 import { nichtZugeordnet, wechselUeberfaellig } from '../verwaltung/gruppen';
+import { papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { alterAm } from '../verwaltung/stammblatt';
 import {
 	darfKindSehen,
 	eigeneGruppenIds,
+	istVerwaltung,
 	sichtbareGruppen as regelSichtbareGruppen
 } from '../verwaltung/rechte';
 import { demo } from './zustand.svelte';
@@ -48,12 +53,12 @@ export const darfIchSehen = (kind: Kind, stichtag: string): boolean =>
 
 /** Aktive Kinder ohne Gruppe: nur für Verantwortliche und Admin, GL sieht keine. */
 export const nichtZugeordneteKinder = (): Kind[] =>
-	ich().stufe === 'gl' ? [] : nichtZugeordnet(demo.kinder);
+	istVerwaltung(ich()) ? nichtZugeordnet(demo.kinder) : [];
 
 /** Eingehende Wechselanfragen: deren Ziel eine eigene Gruppe ist (GL), sonst alle. */
 export const eingehendeWechsel = (): Wechselanfrage[] => {
 	const person = ich();
-	if (person.stufe !== 'gl') return demo.wechsel;
+	if (istVerwaltung(person)) return demo.wechsel;
 	const eigene = eigeneGruppenIds(person, demo.gruppen);
 	return demo.wechsel.filter((w) => eigene.includes(w.nachGruppe));
 };
@@ -61,7 +66,7 @@ export const eingehendeWechsel = (): Wechselanfrage[] => {
 /** Ausgehende Wechselanfragen: deren Ursprung eine eigene Gruppe ist (GL), sonst alle. */
 export const ausgehendeWechsel = (): Wechselanfrage[] => {
 	const person = ich();
-	if (person.stufe !== 'gl') return demo.wechsel;
+	if (istVerwaltung(person)) return demo.wechsel;
 	const eigene = eigeneGruppenIds(person, demo.gruppen);
 	return demo.wechsel.filter((w) => eigene.includes(w.vonGruppe));
 };
@@ -97,7 +102,7 @@ export const eingehendeWechselAnsicht = (
 				id: w.id,
 				vorname: kind.vorname,
 				nachnameInitial: kind.nachname.slice(0, 1),
-				vonGruppeName: gruppePerId(w.vonGruppe)?.name ?? w.vonGruppe,
+				vonGruppeName: gruppePerId(w.vonGruppe)?.name ?? w.vonGruppeName ?? w.vonGruppe,
 				vonName: w.vonName,
 				datum: w.datum,
 				ueberfaellig: wechselUeberfaellig(w, stichtag)
@@ -117,6 +122,29 @@ export const wartendeAnmeldungen = (gruppeId: string): WartendeAnmeldung[] =>
 /** Darf diese Gruppe verwalten: GL der Gruppe, Verantwortliche oder Admin. */
 export const darfGruppeVerwalten = (gruppeId: string): boolean => {
 	const person = ich();
-	if (person.stufe !== 'gl') return true;
+	if (istVerwaltung(person)) return true;
 	return eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
 };
+
+/** Offene Löschanfragen (Spez. §5), für „Bitte erledigen“. */
+export const offeneLoeschanfragen = (): Loeschanfrage[] => demo.loeschanfragen;
+
+/** Offene Anfragen, eine Gruppe mit Kindern aufzulösen (Spez. §2.3). */
+export const offeneAufloesungen = (): Aufloesungsanfrage[] => demo.aufloesungen;
+
+/**
+ * Massen-Löschungs-Hinweise, die man selbst noch nicht zur Kenntnis genommen
+ * hat (global constraints „Massen-Löschung“): nicht abgelaufen, mit Kindern,
+ * und `ich().id` noch nicht in `gesehenVon`.
+ */
+export const ungeseheneMassenHinweise = (stichtag: string): Papierkorbeintrag[] =>
+	demo.papierkorb.filter(
+		(e) =>
+			!papierkorbAbgelaufen(e, stichtag) &&
+			e.art === 'gruppe' &&
+			e.kinder.length > 0 &&
+			!e.gesehenVon.includes(ich().id)
+	);
+
+/** Gruppe ohne Gruppenleitung (z. B. nach `glEntfernen` der letzten GL). */
+export const gruppeOhneLeitung = (g: Verwaltungsgruppe): boolean => g.leitung.length === 0;

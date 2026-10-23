@@ -20,9 +20,11 @@
 		wechselZurueckziehen
 	} from '#lib/demo/zustand.svelte.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { kindLoeschen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -33,7 +35,8 @@
 	 * nur „Einer Gruppe zuordnen…“ (Follow-up A), den Link und „nicht mehr
 	 * dabei“, denn Wechsel und Herausnehmen brauchen eine Gruppe. Ein
 	 * gesperrtes Kind („nicht mehr dabei“ gemeldet) bekommt gar kein Menü mehr
-	 * (Follow-up B).
+	 * (Follow-up B). Nur Verantwortliche und Admin bekommen zusätzlich
+	 * „Löschen…“ (Paket 5a, Spez. §5), danach liegt das Kind im Papierkorb.
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -42,7 +45,7 @@
 	const gruppe = $derived(gruppeId ? gruppePerId(gruppeId) : undefined);
 	const darf = $derived(
 		kind.status === 'aktiv' &&
-			(gruppe !== undefined || (kind.gruppen.length === 0 && ich().stufe !== 'gl'))
+			(gruppe !== undefined || (kind.gruppen.length === 0 && istVerwaltung(ich())))
 	);
 	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
 	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
@@ -56,6 +59,8 @@
 	let ausGruppeOffen = $state(false);
 	let nichtMehrOffen = $state(false);
 	let zuordnenOffen = $state(false);
+	let loeschenOffen = $state(false);
+	const verwaltung = $derived(istVerwaltung(ich()));
 
 	// Wechsel: vorgeschlagen wird die Gruppe, in deren Altersbereich das Kind passt.
 	let ziel = $state('');
@@ -120,6 +125,16 @@
 		await nachher();
 	}
 
+	async function loeschen() {
+		const vorname = kind.vorname;
+		if (!kindLoeschen(kind.id, stichtag)) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		melden(`${vorname} ist im Papierkorb.`);
+		await goto(resolve('/leitung/gruppe'));
+	}
+
 	const eintraege = $derived([
 		...(!gruppe ? [{ text: 'Einer Gruppe zuordnen…', aktion: () => (zuordnenOffen = true) }] : []),
 		...(gruppe && !offenerWechsel && ziele.length
@@ -130,7 +145,10 @@
 			: []),
 		{ text: 'Einladungs-Link für die Eltern', aktion: () => (linkOffen = true) },
 		...(gruppe ? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }] : []),
-		{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true }
+		{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true },
+		...(verwaltung
+			? [{ text: 'Löschen…', aktion: () => (loeschenOffen = true), gefahr: true }]
+			: [])
 	]);
 </script>
 
@@ -230,6 +248,18 @@
 			Gelöscht wird erst nach ihrer Bestätigung.
 		{/if}
 	</Bestaetigung>
+
+	{#if verwaltung}
+		<Bestaetigung
+			bind:offen={loeschenOffen}
+			titel="{kind.vorname} löschen?"
+			bestaetigenText="Löschen"
+			gefaehrlich
+			onbestaetigen={loeschen}
+		>
+			{kind.vorname} wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.
+		</Bestaetigung>
+	{/if}
 {/if}
 
 <style>

@@ -104,12 +104,25 @@ export type Kind = {
 	einwilligung: Einwilligung;
 	/** „Daten noch aktuell?“ zuletzt bestätigt (JJJJ-MM-TT). */
 	bestaetigtAm?: string;
+	/**
+	 * Letzte abgelehnte Löschanfrage der Eltern (Spez. §5, Entscheidung 19.10.):
+	 * Die Eltern sehen Begründung und Datum im Stammblatt „Mein Kind“.
+	 * Verschwindet, sobald eine neue Löschanfrage gestellt wird.
+	 */
+	loeschAblehnung?: {
+		am: string;
+		vonName: string;
+		begruendung: string;
+		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Eure Löschanfrage vom …“. */
+		antragVom?: string;
+	};
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };
 
 /** Einteilung auf Zeit, z. B. fürs Lager (Spez. §1). Tage inklusive. */
 export type Einteilung = {
+	id: string;
 	personId: string;
 	kinder: string[];
 	von: string;
@@ -149,7 +162,39 @@ export type ProtokollAktion =
 	| 'elternteil-eingeladen'
 	| 'loeschung-beantragt'
 	| 'daten-bestaetigt'
-	| 'sichtbarkeit-geaendert';
+	| 'sichtbarkeit-geaendert'
+	| 'gruppe-angelegt'
+	| 'gruppe-geloescht'
+	| 'gl-ernannt'
+	| 'gl-entfernt'
+	| 'person-angelegt'
+	| 'rolle-genommen'
+	| 'stufe-geaendert'
+	| 'loeschung-bestaetigt'
+	| 'loeschung-abgelehnt'
+	| 'kind-geloescht'
+	| 'wiederhergestellt'
+	| 'aufloesung-beantragt'
+	| 'aufloesung-bestaetigt'
+	| 'aufloesung-zurueckgezogen'
+	| 'massen-loeschung';
+
+/**
+ * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
+ * (Oberfläche kommt erst mit Paket 6).
+ */
+export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
+	'kind-geloescht',
+	'loeschung-bestaetigt',
+	'wiederhergestellt',
+	'massen-loeschung',
+	'gruppe-geloescht',
+	'aufloesung-bestaetigt',
+	'gl-ernannt',
+	'gl-entfernt',
+	'rolle-genommen',
+	'stufe-geaendert'
+];
 
 /**
  * Ein Eintrag im Protokoll: wer, was, wann, bei wem. Nie der Inhalt (Spez. §6).
@@ -175,6 +220,10 @@ export type ProtokollEintrag = {
 	abzeichenId?: string;
 	/** Bei gruppenbezogenen Einträgen ohne Kind (z. B. Gruppencode, Gruppe bearbeitet). */
 	gruppeId?: string;
+	/** Bei Einträgen zu einer anderen Person (z. B. GL ernannt), Spez. §6. */
+	zielPersonId?: string;
+	/** Name der Zielperson zu diesem Zeitpunkt (Schnappschuss, wenn zielPersonId angegeben). */
+	zielPersonName?: string;
 };
 
 /** „8–10 Jahre“ */
@@ -210,13 +259,69 @@ export type Wechselanfrage = {
 	datum: string;
 	/** Aus dem Jahreswechsel entstanden. */
 	jahreswechsel?: boolean;
+	/**
+	 * Name der Ursprungsgruppe als Schnappschuss: nur gesetzt, wenn eine
+	 * Auflösung die Gruppe danach gelöscht hat und `vonGruppe` sie darum nicht
+	 * mehr findet (Spez. §2.3).
+	 */
+	vonGruppeName?: string;
 };
 
-/** Löschanfrage (Spez. §5). Bearbeitet in Paket 5. */
+/** Löschanfrage (Spez. §5). Bearbeitet in Paket 5a. */
 export type Loeschanfrage = {
 	id: string;
 	kindId: string;
 	grund: 'nicht-mehr-dabei' | 'eltern';
+	vonId: string;
+	vonName: string;
+	datum: string;
+};
+
+/** Kind samt allem, was beim Löschen mit verschwindet, zum Wiederherstellen (Spez. §5). */
+export type KindSchnappschuss = {
+	kind: Kind;
+	abzeichen: VergebenesAbzeichen[];
+	/** Termin-IDs, bei denen das Kind als anwesend eingetragen war. */
+	anwesenheit: string[];
+	/** Termin-IDs, bei denen das Kind in `fuer` stand (Anmeldungen zu Aktionen). */
+	fuer: string[];
+	einladungen: Einladung[];
+	wechsel: Wechselanfrage[];
+	/** Einteilungen (per `id`), in denen das Kind stand. */
+	einteilungen: string[];
+};
+
+/** Gelöscht, aber 30 Tage wiederherstellbar (Spez. §5). */
+export type Papierkorbeintrag = {
+	id: string;
+	art: 'kind' | 'gruppe';
+	geloeschtAm: string; // JJJJ-MM-TT
+	vonId: string;
+	vonName: string;
+	/** Bei `art: 'kind'` genau eins, bei einer Massen-Löschung alle gelöschten Kinder. */
+	kinder: KindSchnappschuss[];
+	/** Bei `art: 'gruppe'`. */
+	gruppe?: Verwaltungsgruppe;
+	/** Massen-Löschung: Person-IDs, die den Hinweis zur Kenntnis genommen haben. */
+	gesehenVon: string[];
+	/**
+	 * Massen-Löschung: Kind-IDs, die wegen einer weiteren Gruppe nur aus der
+	 * Gruppe genommen und nicht gelöscht wurden. Beim Wiederherstellen kommen
+	 * sie zurück in die Gruppe.
+	 */
+	herausgenommen?: string[];
+};
+
+export type AufloesungsWahl =
+	| { art: 'verschieben'; zielGruppe: string }
+	| { art: 'herausnehmen' }
+	| { art: 'nicht-mehr-dabei' };
+
+/** Anfrage an den Admin, eine Gruppe mit Kindern aufzulösen (Spez. §2.3). */
+export type Aufloesungsanfrage = {
+	id: string;
+	gruppeId: string;
+	wahl: AufloesungsWahl;
 	vonId: string;
 	vonName: string;
 	datum: string;

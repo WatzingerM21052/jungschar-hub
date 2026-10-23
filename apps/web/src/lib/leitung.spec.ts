@@ -112,6 +112,78 @@ describe('Leitung: Kennzahlen', () => {
 		);
 	});
 
+	const ohne = { wartend: 0, frei: 0, fundGemeldet: 0 };
+
+	it('Löschanfragen (Paket 5a): Einzahl/Mehrzahl, Pfad zu den Anfragen, nicht dringend', () => {
+		expect(aufgaben({ ...ohne, loeschanfragen: 1 })).toEqual([
+			{
+				id: 'loeschanfragen',
+				text: '1 Löschanfrage zu bearbeiten',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+		expect(aufgaben({ ...ohne, loeschanfragen: 2 })[0].text).toBe('2 Löschanfragen zu bearbeiten');
+	});
+
+	it('überfällige Löschanträge: eigene, dringende Zeile vor allem anderen', () => {
+		const liste = aufgaben({
+			...ohne,
+			frei: 1,
+			loeschanfragen: 1,
+			loeschanfragenUeberfaellig: 1
+		});
+		expect(liste.map((a) => a.text)).toEqual([
+			'1 Löschantrag von Eltern seit über 2 Wochen offen',
+			'1 Mini-Dienst ist noch frei',
+			'1 Löschanfrage zu bearbeiten'
+		]);
+		expect(liste[0]).toMatchObject({
+			id: 'loeschanfragen-ueberfaellig',
+			pfad: '/leitung/verwaltung#anfragen',
+			dringend: true
+		});
+		expect(aufgaben({ ...ohne, loeschanfragenUeberfaellig: 3 })[0].text).toBe(
+			'3 Löschanträge von Eltern seit über 2 Wochen offen'
+		);
+	});
+
+	it('Auflösungen bestätigen: Einzahl/Mehrzahl, nicht dringend', () => {
+		const einzahl = aufgaben({ ...ohne, aufloesungen: 1 });
+		expect(einzahl).toEqual([
+			{
+				id: 'aufloesungen',
+				text: '1 Gruppe auflösen bestätigen',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+		expect(aufgaben({ ...ohne, aufloesungen: 2 })[0].text).toBe('2 Gruppen auflösen bestätigen');
+	});
+
+	it('Massen-Löschungen zur Kenntnis nehmen: Einzahl/Mehrzahl', () => {
+		expect(aufgaben({ ...ohne, massenHinweise: 1 })).toEqual([
+			{
+				id: 'massen-hinweise',
+				text: '1 Massen-Löschung zur Kenntnis nehmen',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+		expect(aufgaben({ ...ohne, massenHinweise: 4 })[0].text).toBe(
+			'4 Massen-Löschungen zur Kenntnis nehmen'
+		);
+	});
+
+	it('Verwaltungs-Zähler mit 0 ergeben keine Zeile', () => {
+		expect(
+			aufgaben({
+				...ohne,
+				loeschanfragen: 0,
+				loeschanfragenUeberfaellig: 0,
+				aufloesungen: 0,
+				massenHinweise: 0
+			})
+		).toEqual([]);
+	});
+
 	it('ohne die neuen Zähler bleibt die Liste wie zuvor', () => {
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
 	});

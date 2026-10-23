@@ -5,6 +5,20 @@
 import type { Rolle } from '../demo/konten';
 import type { Einteilung, Kind, Konto, Person, Verwaltungsgruppe } from './modell';
 
+/**
+ * Verantwortliche und Admin sehen und verwalten alles (Spez. §1). Als
+ * Positivliste formuliert: Eine unbekannte oder künftige Stufe landet nie
+ * versehentlich bei den Rechten der Verwaltung, sondern bei denen einer GL.
+ */
+export function istVerwaltung(p: Person): boolean {
+	return p.stufe === 'verantwortlich' || p.stufe === 'admin';
+}
+
+/** Nur der Admin (Spez. §1.2). */
+export function istAdmin(p: Person): boolean {
+	return p.stufe === 'admin';
+}
+
 /** Gruppen, die eine Person leitet. */
 export function eigeneGruppenIds(person: Person, gruppen: Verwaltungsgruppe[]): string[] {
 	return gruppen.filter((g) => g.leitung.includes(person.id)).map((g) => g.id);
@@ -15,7 +29,7 @@ export function sichtbareGruppen(
 	person: Person,
 	gruppen: Verwaltungsgruppe[]
 ): Verwaltungsgruppe[] {
-	if (person.stufe !== 'gl') return gruppen;
+	if (istVerwaltung(person)) return gruppen;
 	return gruppen.filter((g) => g.leitung.includes(person.id));
 }
 
@@ -30,7 +44,7 @@ export function darfKindSehen(
 	einteilungen: Einteilung[],
 	stichtag: string
 ): boolean {
-	if (person.stufe !== 'gl') return true;
+	if (istVerwaltung(person)) return true;
 	if (kind.status === 'gesperrt') return false;
 	const eigene = eigeneGruppenIds(person, gruppen);
 	if (kind.gruppen.some((g) => eigene.includes(g))) return true;

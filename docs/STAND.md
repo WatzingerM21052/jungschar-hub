@@ -1,12 +1,12 @@
 # Projektstand & Übergabe
 
-**Stand:** 19. Oktober 2026 · nach PR #66 · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–4 fertig, als Nächstes 5 Verwaltung (siehe §0)**
+**Stand:** 23. Oktober 2026 · nach Paket 5a · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5a fertig, als Nächstes 5b (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 19. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 23. Oktober 2026)
 
 **Die UX-Überarbeitung ist fertig** (PR #51–#58).
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
@@ -77,17 +77,31 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - **Startseite der Familie:** „Daten noch aktuell?“ (im September und Oktober) und „Vorschlag zu bestätigen“.
   - **Datenschutz:** Gesundheitsdaten (Allergien, Ernährung) erscheinen überall nur mit gültiger Einwilligung, auch in der Küche und in den Gruppenlisten.
   - **„Nicht mehr dabei“:** Bei mehreren Gruppen nimmt es das Kind nur aus dieser Gruppe (Entscheidung vom 18.10.). Gesperrt wird es und eine Löschanfrage entsteht erst, wenn keine Gruppe mehr übrig ist.
-- **Als Nächstes: Paket 5 Verwaltung.** Der Fahrplan steht in `docs/superpowers/plans/2026-10-17-gruppen-kinder-paket-1-fundament.md`. Dazu gehören:
-  - Karte „Verwaltung“ im Leitungsraum für Verantwortliche und Admin
-  - Gruppen anlegen und auflösen (mit Anfrage an den Admin), GL ernennen
-  - Anfragen bearbeiten: Löschanfragen bestätigen (die Erinnerung bei Löschanträgen von Eltern kommt nach 2 Wochen), Papierkorb 30 Tage, Massen-Löschung nur durch den Admin
-  - Papier-Einwilligung hochladen, einzelne Rechte einschränken, Einteilung auf Zeit
-- **Vorgemerkt für Paket 5:**
-  - Verantwortliche und Admin ohne eigene Gruppe sehen die Erinnerungen in „Bitte erledigen“ nicht.
-  - Rollenprüfungen als Positivliste statt `stufe !== 'gl'`.
-  - Jugendliche unter 18 mit eigenem Konto, aber ohne Eltern-Konto: Einwilligung nur auf Papier (§4.4).
-  - Ein offener Vorschlag bleibt stehen, wenn die Eltern dasselbe Feld selbst ändern.
+- **Paket 5a (Verwaltung: Gruppen, Leitung, Löschen) erledigt** (Plan `docs/superpowers/plans/2026-10-19-gruppen-kinder-paket-5a-verwaltung.md`):
+  - **Rollen als Positivliste:** `istVerwaltung`/`istAdmin` in `lib/verwaltung/rechte.ts`. Eine unbekannte Stufe sieht nur die eigenen Gruppen. Wer keine Leitungsrolle mehr hat, sieht im Leitungsraum nur „Kein Zugriff“ (`routes/leitung/+layout.svelte`).
+  - **Aktionen** in `lib/demo/verwaltungAktionen.svelte.ts`, reine Fristen-Regeln in `lib/verwaltung/loeschen.ts`. Jede Aktion prüft die Rolle selbst, die Oberfläche blendet nur zusätzlich aus.
+  - **Seite `/leitung/verwaltung`** (Karte „Verwaltung“ im Leitungsraum, nur für Verantwortliche und Admin), Teile Gruppen · Leitung · Anfragen · Papierkorb:
+    - Gruppen anlegen, leere löschen, Gruppen mit Kindern auflösen (Anfrage an den Admin mit einer Wahl: verschieben, herausnehmen, „nicht mehr dabei“; der Admin löst direkt auf). Massen-Löschung samt Kindern nur durch den Admin, mit Gruppennamen und erneuter Anmeldung (simuliert).
+    - Personen hinzufügen, GL einer Gruppe zuweisen oder herausnehmen, Rolle nehmen. Nur der Admin macht jemanden zur Verantwortlichen oder zurück zur GL.
+    - Löschanfragen löschen oder ablehnen (Eltern-Antrag nur mit Begründung 10–300 Zeichen, „nicht mehr dabei“ mit „Doch behalten“). Überfällig nach 14 Tagen, DSGVO-Frist 1 Monat.
+    - Papierkorb 30 Tage, Wiederherstellen nur der Admin.
+  - **„Bitte erledigen“** zeigt Verantwortlichen und Admin Löschanfragen, überfällige Eltern-Anträge, Auflösungen (Admin) und Hinweise zu Massen-Löschungen, auch ohne eigene Gruppe.
+  - Im Stammblatt gibt es für die Verwaltung „Löschen…“. Die Eltern sehen eine Ablehnung mit Begründung und dem Hinweis auf Beschwerde und Rechtsweg, bei offener Anfrage den Link „Abenteuer-Pass vorher sichern“.
+  - Eine GL ohne Gruppe sieht „Noch keine Gruppe“. Kennungen gelöschter Gruppen werden nicht neu vergeben, solange der Papierkorb oder ein offener Wechsel darauf zeigt.
+  - **Startdaten:** Max Eder (Wichtel, Familie Eder) hat einen Löschantrag der Eltern vom 20.09., für jeden Stichtag überfällig. Der Papierkorb startet leer.
+  - **Entschieden am 23.10.:** Einladungen eines Kindes kommen beim Wiederherstellen nur zurück, wenn das Kind noch in einer bestehenden Gruppe ist.
+  - Neue Punkte in der Prüfliste: V15–V20.
+- **Als Nächstes: Paket 5b** (eigener Plan):
+  - Kinder ohne Konto der Erziehungsberechtigten mit Papier-Einwilligung (§4.4), auch Jugendliche unter 18 mit eigenem Konto und ohne Eltern-Konto
+  - Rechte einschränken: Der Admin kann einer GL einzelne GL-Aktionen wegnehmen, das Ansehen bleibt erlaubt.
+  - Einteilung auf Zeit aus einer Aktion
+  - Hinweise „seit 3 Monaten ohne Gruppe“ (§2.2) und „volljährig ohne eigenes Konto“ mit „Trennen“ (§4.3)
 - **Danach:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Eigener Punkt vor Backend #38: Gruppenleitung zugleich Elternteil** (Entscheidung 23.10., Prüfliste V20):
+  - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
+  - Am eigenen Kind ändert die Person, was Eltern zusteht (Einwilligungen, Notfallkarte), nur über „Meine Kinder“, damit das Protokoll die Rolle trennt. Am eigenen Kind gibt es keine GL-Vorschläge.
+  - „Rolle nehmen“ entfernt nur die Leitungsrolle. Das Eltern-Konto und die Verbindung zum Kind bleiben. Löschen auf der einen Seite reißt die andere nicht mit.
+- **Offene Kleinigkeiten aus den Reviews von 5a** (für die Design-Runde oder 5b): Fokus nach „Erneut anmelden“, Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, Protokoll je Kind beim Verschieben (Paket 6), am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
 - **Design-Runde** (Wünsche vom 19.10.):
   - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.
   - Jede Bezeichnung ohne Vorwissen verständlich, z. B. nicht nur „Erlaubnisse: Kleingruppe“.

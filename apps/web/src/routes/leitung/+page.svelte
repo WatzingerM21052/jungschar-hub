@@ -14,10 +14,17 @@
 	import {
 		eigeneGruppen,
 		eingehendeWechsel,
+		ich,
 		kinderDerGruppe,
+		offeneAufloesungen,
+		offeneLoeschanfragen,
 		sichtbareGruppen,
+		ungeseheneMassenHinweise,
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
+	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import { loeschanfrageUeberfaellig } from '#lib/verwaltung/loeschen.ts';
+	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		istJahreswechselZeit,
 		jahreswechselVorschlaege,
@@ -100,6 +107,23 @@
 			: 0
 	);
 
+	/*
+	 * Paket 5a: Löschanfragen, Auflösungen und Massen-Löschungs-Hinweise nur für
+	 * Verantwortliche und Admin (für GL bleiben die Zähler 0), Auflösungen
+	 * bestätigen nur der Admin. Überfällige Löschanträge stehen in einer eigenen,
+	 * dringenden Zeile und zählen bei den übrigen nicht noch einmal mit.
+	 */
+	const verwaltung = $derived(istVerwaltung(ich()));
+	const loeschUeberfaellig = $derived(
+		verwaltung
+			? offeneLoeschanfragen().filter((a) => loeschanfrageUeberfaellig(a, heute)).length
+			: 0
+	);
+	const loeschUebrige = $derived(
+		verwaltung ? offeneLoeschanfragen().length - loeschUeberfaellig : 0
+	);
+	const massenHinweise = $derived(verwaltung ? ungeseheneMassenHinweise(heute).length : 0);
+
 	const liste = $derived(
 		aufgaben({
 			wartend: wartend.length,
@@ -109,7 +133,11 @@
 			anmeldungenWartend: anmeldungenEigene,
 			wechselOffen: wechselEigen.length,
 			wechselUeberfaellig: wechselUeberfaelligAnzahl,
-			jahreswechsel: jahreswechselAnzahl
+			jahreswechsel: jahreswechselAnzahl,
+			loeschanfragen: loeschUebrige,
+			loeschanfragenUeberfaellig: loeschUeberfaellig,
+			aufloesungen: verwaltung && istAdmin(ich()) ? offeneAufloesungen().length : 0,
+			massenHinweise
 		})
 	);
 
@@ -126,18 +154,39 @@
 		stand: string;
 		schnell?: { text: string; pfad: string }[];
 	};
+	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
+	const anfragenAnzahl = $derived(
+		offeneLoeschanfragen().length + offeneAufloesungen().length + massenHinweise
+	);
+	const papierkorbAnzahl = $derived(sichtbarerPapierkorb(heute).length);
+	const verwaltungStand = $derived(
+		anfragenAnzahl > 0
+			? `${mehrzahl(anfragenAnzahl, 'Anfrage', 'Anfragen')} · ${papierkorbAnzahl} im Papierkorb`
+			: 'Keine offenen Anfragen'
+	);
+
 	const bereiche = $derived<Bereich[]>([
 		{
 			id: 'gruppe',
-			titel: gruppenListe.length === 1 ? `Gruppe ${gruppe.name}` : 'Gruppen',
+			titel:
+				gruppenListe.length === 1
+					? `Gruppe ${gruppe.name}`
+					: gruppenListe.length === 0
+						? 'Gruppe'
+						: 'Gruppen',
 			pfad: '/leitung/gruppe',
 			icon: 'gruppen',
 			ton: 'var(--farbe-petrol-500)',
+			// Ohne Gruppe (z. B. GL aus der letzten Gruppe genommen): kein Kinder-Stand.
 			stand:
-				offenSichtbar > 0
-					? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
-					: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
-			schnell: [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+				gruppenListe.length === 0
+					? 'Noch keine Gruppe'
+					: offenSichtbar > 0
+						? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
+						: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
+			schnell: gruppenListe.length
+				? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+				: undefined
 		},
 		{
 			id: 'planen',
@@ -163,7 +212,20 @@
 			icon: 'aktionen',
 			ton: 'var(--farbe-wappen-gruen)',
 			stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
-		}
+		},
+		...(istVerwaltung(ich())
+			? [
+					{
+						id: 'verwaltung',
+						titel: 'Verwaltung',
+						pfad: '/leitung/verwaltung',
+						icon: 'einstellungen' as const,
+						ton: 'var(--farbe-petrol-700)',
+						stand: verwaltungStand,
+						schnell: [{ text: 'Anfragen bearbeiten', pfad: '/leitung/verwaltung#anfragen' }]
+					}
+				]
+			: [])
 	]);
 </script>
 
@@ -173,7 +235,9 @@
 	titel="Leitungsraum"
 	untertitel={gruppenListe.length === 1
 		? `Gruppe ${gruppe.name} · ${alterText(gruppe)}`
-		: `${gruppenListe.length} Gruppen`}
+		: gruppenListe.length === 0
+			? 'Noch keine Gruppe'
+			: `${gruppenListe.length} Gruppen`}
 >
 	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
 </SeitenKopf>

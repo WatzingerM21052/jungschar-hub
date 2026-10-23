@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Einteilung, Kind, Person, Verwaltungsgruppe } from './modell';
-import { darfKindSehen, eigeneGruppenIds, sichtbareGruppen } from './rechte';
+import type { Einteilung, Kind, Person, Stufe, Verwaltungsgruppe } from './modell';
+import {
+	darfKindSehen,
+	eigeneGruppenIds,
+	istAdmin,
+	istVerwaltung,
+	sichtbareGruppen
+} from './rechte';
 
 const gl: Person = { id: 'p-gl', name: 'Gina', stufe: 'gl' };
 const verantwortlich: Person = { id: 'p-v', name: 'Vera', stufe: 'verantwortlich' };
@@ -29,6 +35,21 @@ const kind = (id: string, gruppenIds: string[], status: Kind['status'] = 'aktiv'
 	einwilligung: {}
 });
 
+describe('Rechte: Positivliste istVerwaltung/istAdmin', () => {
+	it('istVerwaltung: nur Verantwortliche und Admin, nicht GL oder eine unbekannte Stufe', () => {
+		expect(istVerwaltung(gl)).toBe(false);
+		expect(istVerwaltung(verantwortlich)).toBe(true);
+		expect(istVerwaltung(admin)).toBe(true);
+		expect(istVerwaltung({ id: 'p-x', name: 'X', stufe: 'irgendwas' as Stufe })).toBe(false);
+	});
+
+	it('istAdmin: nur Admin', () => {
+		expect(istAdmin(gl)).toBe(false);
+		expect(istAdmin(verantwortlich)).toBe(false);
+		expect(istAdmin(admin)).toBe(true);
+	});
+});
+
 describe('Rechte: Gruppen', () => {
 	it('kennt die eigenen Gruppen einer GL', () => {
 		expect(eigeneGruppenIds(gl, gruppen)).toEqual(['a']);
@@ -38,6 +59,11 @@ describe('Rechte: Gruppen', () => {
 		expect(sichtbareGruppen(gl, gruppen).map((g) => g.id)).toEqual(['a']);
 		expect(sichtbareGruppen(verantwortlich, gruppen).map((g) => g.id)).toEqual(['a', 'b']);
 		expect(sichtbareGruppen(admin, gruppen).map((g) => g.id)).toEqual(['a', 'b']);
+	});
+
+	it('eine unbekannte Stufe ohne eigene Gruppe sieht keine Gruppe (Positivliste, nicht „alles außer GL“)', () => {
+		const fremd: Person = { id: 'p-fremd', name: 'Fremd', stufe: 'irgendwas' as Stufe };
+		expect(sichtbareGruppen(fremd, gruppen)).toEqual([]);
 	});
 });
 
@@ -58,7 +84,7 @@ describe('Rechte: Kind sehen (Spez. §1)', () => {
 
 	it('GL sieht fremde Kinder nur während einer Einteilung', () => {
 		const lager: Einteilung[] = [
-			{ personId: 'p-gl', kinder: ['k3'], von: '2027-07-12', bis: '2027-07-18' }
+			{ id: 'e1', personId: 'p-gl', kinder: ['k3'], von: '2027-07-12', bis: '2027-07-18' }
 		];
 		const k = kind('k3', ['b']);
 		expect(darfKindSehen(gl, k, gruppen, lager, '2027-07-11')).toBe(false);
@@ -69,7 +95,7 @@ describe('Rechte: Kind sehen (Spez. §1)', () => {
 
 	it('Einteilungen anderer Personen zählen nicht', () => {
 		const fremd: Einteilung[] = [
-			{ personId: 'p-anders', kinder: ['k3'], von: '2026-01-01', bis: '2026-12-31' }
+			{ id: 'e2', personId: 'p-anders', kinder: ['k3'], von: '2026-01-01', bis: '2026-12-31' }
 		];
 		expect(darfKindSehen(gl, kind('k3', ['b']), gruppen, fremd, '2026-10-17')).toBe(false);
 	});
@@ -84,5 +110,10 @@ describe('Rechte: Kind sehen (Spez. §1)', () => {
 		const k = kind('k5', ['b'], 'gesperrt');
 		expect(darfKindSehen(verantwortlich, k, gruppen, ohne, '2026-10-17')).toBe(true);
 		expect(darfKindSehen(admin, k, gruppen, ohne, '2026-10-17')).toBe(true);
+	});
+
+	it('eine unbekannte Stufe ohne eigene Gruppe sieht kein Kind (Positivliste, nicht „alles außer GL“)', () => {
+		const fremd: Person = { id: 'p-fremd', name: 'Fremd', stufe: 'irgendwas' as Stufe };
+		expect(darfKindSehen(fremd, kind('k6', ['a']), gruppen, ohne, '2026-10-17')).toBe(false);
 	});
 });

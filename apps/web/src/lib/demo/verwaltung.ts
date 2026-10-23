@@ -94,7 +94,9 @@ export const startKonten: Konto[] = [
 	{ id: 'k-sophie', name: 'Sophie', art: 'jugend' },
 	{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
 	{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
-	{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' }
+	{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' },
+	// Familie Eder stellt seit 2026-09-20 einen Löschantrag für Max (Paket 5a, Task 2).
+	{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' }
 ];
 
 /** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */
@@ -190,6 +192,15 @@ function felixSonderbehandlung(kind: Kind): Kind {
 	return { ...kind, geburtsdatum: '2015-05-20' };
 }
 
+/**
+ * Max Eder (`k-max`, Wichtel) ist mit Familie Eder verbunden, die seit
+ * 2026-09-20 die Löschung beantragt hat (Paket 5a, Task 2). Kommt in keinem
+ * E2E-Test als Elternkind vor, darum die Wahl für diesen Startdaten-Fall.
+ */
+function maxSonderbehandlung(kind: Kind): Kind {
+	return { ...kind, eltern: ['k-familie-eder'] };
+}
+
 /** Anna Kraml (`k-anna-k`) bekommt feste Stammblatt-Daten wie im Entwurf. */
 function annaSonderbehandlung(kind: Kind): Kind {
 	return {
@@ -277,6 +288,7 @@ const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 		if (kind.id === 'k-anna-k') kind = annaSonderbehandlung(kind);
 		if (kind.id === 'k-felix') kind = felixSonderbehandlung(kind);
 		if (kind.id === 'k-lena' || kind.id === 'k-jonas') kind = bergerSonderbehandlung(kind);
+		if (kind.id === 'k-max') kind = maxSonderbehandlung(kind);
 		return kind;
 	})
 );
@@ -326,4 +338,20 @@ export const startWechsel: Wechselanfrage[] = [
 
 export const startGruppenCodes: GruppenCode[] = [];
 export const startEinladungen: Einladung[] = [];
-export const startLoeschanfragen: Loeschanfrage[] = [];
+
+/**
+ * Familie Eder beantragt die Löschung von Max seit 2026-09-20 (Spez. §5,
+ * Paket 5a Task 2): ab 2026-10-04 (14 Tage später) überfällig, also an jedem
+ * Stichtag der Demo zwischen Oktober und Dezember 2026 (`demoStichtag` gibt
+ * nie ein Datum vor dem 13.10.2026 zurück).
+ */
+export const startLoeschanfragen: Loeschanfrage[] = [
+	{
+		id: 'l-max',
+		kindId: 'k-max',
+		grund: 'eltern',
+		vonId: 'k-familie-eder',
+		vonName: 'Familie Eder',
+		datum: '2026-09-20'
+	}
+];

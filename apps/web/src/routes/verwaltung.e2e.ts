@@ -1,0 +1,449 @@
+import type { Page } from '@playwright/test';
+import {
+	alsAnsicht,
+	alsLeitung,
+	expect,
+	hauptnavigation,
+	kontoWechseln,
+	test
+} from '../lib/e2e-hilfen';
+
+/*
+ * Verwaltung (Paket 5a Task 4): Karte im Leitungsraum, Gruppen anlegen,
+ * löschen und auflösen, GL zuweisen, Stufen ändern. „Kein Zugriff“ für die
+ * GL prüft der Komponententest der Seite (`page.goto` setzt die Anmeldung
+ * auf Elternteil zurück).
+ */
+const bereiche = (page: Page) => page.getByRole('region', { name: 'Deine Bereiche' });
+
+async function zurVerwaltung(page: Page) {
+	await bereiche(page)
+		.getByRole('link', { name: /^Verwaltung/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
+}
+
+const zeile = (page: Page, name: string) =>
+	page.getByRole('main').getByRole('listitem').filter({ hasText: name });
+
+const erledigen = (page: Page) => page.getByRole('region', { name: /^Bitte erledigen/ });
+
+async function zumLeitungsraum(page: Page) {
+	await hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+}
+
+async function zumTeil(page: Page, teil: RegExp) {
+	await page.getByRole('radio', { name: teil }).check();
+}
+
+async function menue(page: Page, bezeichnung: string, eintrag: string) {
+	await page.getByRole('button', { name: `Weitere Aktionen: ${bezeichnung}`, exact: true }).click();
+	await page.getByRole('button', { name: eintrag, exact: true }).click();
+}
+
+test('GL (Katrin) sieht keine Karte „Verwaltung“', async ({ page }) => {
+	await alsLeitung(page);
+	await expect(bereiche(page).getByRole('link', { name: /^Gruppe Füchse/ })).toBeVisible();
+	await expect(bereiche(page).getByRole('link', { name: /^Verwaltung/ })).toHaveCount(0);
+});
+
+test('Verantwortliche: Karte mit Stand und Schnellweg zu den Anfragen', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await expect(bereiche(page).getByRole('link', { name: /^Verwaltung/ })).toContainText(
+		'1 Anfrage · 0 im Papierkorb'
+	);
+	await bereiche(page).getByRole('link', { name: 'Anfragen bearbeiten' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+});
+
+test('Theresa: Gruppe Biber anlegen, Katrin zuweisen, leere Gruppe löschen', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+
+	await page.getByRole('button', { name: 'Gruppe anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name', { exact: true }).fill('Biber');
+	await dialog.getByLabel(/^Symbol/).fill('🦫');
+	await dialog.getByLabel('von', { exact: true }).fill('6');
+	await dialog.getByLabel('bis', { exact: true }).fill('8');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(zeile(page, 'Biber')).toContainText('6–8 Jahre');
+	await expect(zeile(page, 'Biber')).toContainText('ohne Leitung');
+
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Gruppe zuweisen…');
+	await page.getByRole('dialog').getByRole('radio', { name: /Biber/ }).check();
+	await page.getByRole('dialog').getByRole('button', { name: 'Zuweisen' }).click();
+	await expect(zeile(page, 'Katrin')).toContainText('Biber');
+
+	// Zurück bei den Gruppen: Biber hat jetzt Leitung, ist aber noch leer.
+	await page.getByRole('radio', { name: 'Gruppen', exact: true }).check();
+	await expect(zeile(page, 'Biber')).toContainText('Leitung Katrin');
+	await menue(page, 'Gruppe Biber', 'Löschen…');
+	await expect(page.getByRole('dialog')).toContainText(
+		'Die Gruppe Biber wird gelöscht. Der Admin kann sie 30 Tage lang wiederherstellen.'
+	);
+	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+	await expect(zeile(page, 'Biber')).toHaveCount(0);
+	await expect(zeile(page, 'Füchse')).toBeVisible();
+});
+
+test('Johanna (Admin): Maria zur Verantwortlichen machen', async ({ page }) => {
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await expect(zeile(page, 'Maria')).toContainText('GL');
+	await menue(page, 'Maria', 'Zu Verantwortlichen machen');
+	await expect(zeile(page, 'Maria')).toContainText('Verantwortliche*r');
+	// Für sich selbst gibt es kein Menü.
+	await expect(page.getByRole('button', { name: 'Weitere Aktionen: Johanna' })).toHaveCount(0);
+});
+
+test('Theresa beantragt die Auflösung der Füchse, Johanna sieht die Marke', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+
+	await menue(page, 'Gruppe Füchse', 'Auflösen…');
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toContainText(
+		'Kinder, die auch in einer anderen Gruppe sind, bleiben dort.'
+	);
+	// Ohne Wahl bleibt der Dialog offen.
+	await dialog.getByRole('button', { name: 'Anfrage an den Admin' }).click();
+	await expect(dialog).toContainText('Bitte wähle, was mit den Kindern passiert.');
+	await dialog.getByRole('radio', { name: 'In eine andere Gruppe verschieben' }).check();
+	await dialog.getByLabel('Zielgruppe').selectOption({ label: '🦅 Adler' });
+	await dialog.getByRole('button', { name: 'Anfrage an den Admin' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(
+		page.getByText('Anfrage gestellt. Der Admin bestätigt die Auflösung.')
+	).toBeVisible();
+	await expect(zeile(page, 'Füchse')).toContainText('Auflösung beantragt');
+
+	await kontoWechseln(page, /^Admin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await expect(bereiche(page).getByRole('link', { name: /^Verwaltung/ })).toContainText(
+		'2 Anfragen'
+	);
+	await zurVerwaltung(page);
+	await expect(zeile(page, 'Füchse')).toContainText('Auflösung beantragt');
+});
+
+test('Verwaltung scrollt bei 390 px nicht seitwärts', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	const breiter = () =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+	expect(await breiter()).toBe(false);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await expect(zeile(page, 'Theresa')).toBeVisible();
+	expect(await breiter()).toBe(false);
+});
+
+test('GL auf der Gruppenseite: „Gruppe auflösen…“ beantragen und zurückziehen', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toBeVisible();
+
+	await menue(page, 'Gruppe Füchse', 'Gruppe auflösen…');
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('radio', { name: 'Nur aus der Gruppe nehmen' }).check();
+	await dialog.getByRole('button', { name: 'Anfrage an den Admin' }).click();
+	await expect(
+		page.getByText('Anfrage gestellt. Der Admin bestätigt die Auflösung.')
+	).toBeVisible();
+	await expect(page.getByText('Auflösung beantragt')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Füchse' })).toHaveCount(
+		0
+	);
+
+	await page.getByRole('button', { name: 'Zurückziehen' }).click();
+	await expect(page.getByText('Auflösung beantragt')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Füchse' })).toBeVisible();
+});
+
+test('GL ohne Gruppe: Leitungsraum und Gruppenseite zeigen „Noch keine Gruppe“', async ({
+	page
+}) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Aus Füchse nehmen');
+	await expect(zeile(page, 'Katrin')).not.toContainText('Füchse');
+
+	await kontoWechseln(page, /Katrin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	const karte = bereiche(page).getByRole('link', { name: /^Gruppe Noch keine Gruppe/ });
+	await expect(karte).toBeVisible();
+	await karte.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe');
+	await expect(page.getByText('Noch keine Gruppe')).toBeVisible();
+	await expect(page.getByText('Du leitest gerade keine Gruppe.', { exact: false })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toHaveCount(0);
+});
+
+/* Paket 5a Task 5: Anfragen, Papierkorb, „Bitte erledigen“, Löschen im Stammblatt. */
+
+test('Theresa: überfällige Löschanfrage von Max ablehnen, nur mit Begründung', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	const aufgabe = erledigen(page).getByRole('link', {
+		name: '1 Löschantrag von Eltern seit über 2 Wochen offen'
+	});
+	await expect(aufgabe).toBeVisible();
+	// Max zählt nur einmal: keine zweite Zeile „Löschanfrage zu bearbeiten“.
+	await expect(erledigen(page).getByText(/Löschanfrage zu bearbeiten/)).toHaveCount(0);
+	await aufgabe.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
+	await expect(page.getByRole('radio', { name: /^Anfragen/ })).toBeChecked();
+
+	const max = zeile(page, 'Max Eder');
+	await expect(max).toContainText('Eltern beantragen die Löschung');
+	await expect(max).toContainText('seit über 2 Wochen offen');
+	await expect(max).toContainText('Frist war am 20.10.2026');
+
+	await menue(page, 'Löschanfrage Max Eder', 'Ablehnen…');
+	const dialog = page.getByRole('dialog', { name: 'Löschanfrage ablehnen' });
+	await dialog.getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(dialog).toContainText('Bitte eine Begründung eingeben.');
+	await dialog.getByLabel('Begründung für die Familie').fill('Kurz');
+	await dialog.getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(dialog).toContainText('Mindestens 10 Zeichen.');
+	await dialog
+		.getByLabel('Begründung für die Familie')
+		.fill('Max ist noch für das Herbstlager angemeldet.');
+	await expect(dialog).toContainText('44/300 Zeichen');
+	await dialog.getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(zeile(page, 'Max Eder')).toHaveCount(0);
+	await expect(page.getByText('Keine offenen Anfragen')).toBeVisible();
+	await expect(page.getByRole('radio', { name: 'Anfragen (0)' })).toBeChecked();
+});
+
+test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin stellt wieder her', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /^Clara/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Clara');
+	await menue(page, 'Clara', 'Nicht mehr dabei melden');
+	await page
+		.getByRole('dialog', { name: 'Clara nicht mehr dabei?' })
+		.getByRole('button', { name: 'Nicht mehr dabei melden' })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+
+	await kontoWechseln(page, /Verantwortliche/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await expect(
+		erledigen(page).getByRole('link', { name: '1 Löschanfrage zu bearbeiten' })
+	).toBeVisible();
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Anfragen/);
+	const clara = zeile(page, 'Clara Leitner');
+	await expect(clara).toContainText('Katrin meldet: nicht mehr dabei');
+	await expect(clara).toContainText('ohne Gruppe');
+	await clara.getByRole('button', { name: 'Löschen: Clara Leitner' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Clara löschen?' });
+	await expect(dialog).toContainText(
+		'Clara wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.'
+	);
+	await dialog.getByRole('button', { name: 'Löschen' }).click();
+	await expect(page.getByText('Clara ist im Papierkorb.')).toBeVisible();
+	await expect(zeile(page, 'Clara Leitner')).toHaveCount(0);
+
+	await zumTeil(page, /^Papierkorb/);
+	await expect(
+		page.getByText('Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.')
+	).toBeVisible();
+	const eintrag = zeile(page, 'Kind Clara Leitner');
+	await expect(eintrag).toContainText(/gelöscht am \d\d\.\d\d\.\d{4} von Theresa/);
+	await expect(eintrag).toContainText('noch 30 Tage');
+	await expect(page.getByText('Wiederherstellen kann nur der Admin.')).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Wiederherstellen/ })).toHaveCount(0);
+
+	await kontoWechseln(page, /^Admin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await expect(bereiche(page).getByRole('link', { name: /^Verwaltung/ })).toContainText(
+		'1 im Papierkorb'
+	);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Papierkorb/);
+	await expect(page.getByText('Wiederherstellen kann nur der Admin.')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Wiederherstellen: Kind Clara Leitner' }).click();
+	await expect(page.getByText('Kind Clara Leitner ist wiederhergestellt.')).toBeVisible();
+	await expect(page.getByText('Der Papierkorb ist leer')).toBeVisible();
+
+	await zumLeitungsraum(page);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppen/ })
+		.click();
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toBeVisible();
+});
+
+test('Theresa löscht ein Kind im Stammblatt, danach zurück zur Gruppe', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppen/ })
+		.click();
+	await page.getByRole('radio', { name: 'Füchse', exact: true }).check();
+	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /^Clara/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Clara');
+	await menue(page, 'Clara', 'Löschen…');
+	const dialog = page.getByRole('dialog', { name: 'Clara löschen?' });
+	await expect(dialog).toContainText(
+		'Clara wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.'
+	);
+	await dialog.getByRole('button', { name: 'Löschen' }).click();
+	await expect(page.getByText('Clara ist im Papierkorb.')).toBeVisible();
+	await expect(page).toHaveURL(/\/leitung\/gruppe$/);
+	await zumLeitungsraum(page);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Papierkorb/);
+	await expect(zeile(page, 'Kind Clara Leitner')).toContainText('von Theresa');
+});
+
+test('Admin löscht die Füchse samt Kindern, Theresa nimmt den Hinweis zur Kenntnis', async ({
+	page
+}) => {
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await menue(page, 'Gruppe Füchse', 'Samt Kindern löschen…');
+	const dialog = page.getByRole('dialog', { name: 'Gruppe Füchse samt Kindern löschen' });
+	const loeschen = dialog.getByRole('button', { name: 'Löschen', exact: true });
+	// Gesperrt, solange Name oder „Erneut anmelden“ fehlen: Der Dialog bleibt offen.
+	await loeschen.click();
+	await expect(dialog).toContainText('Der Name stimmt noch nicht.');
+	await dialog.getByLabel('Zum Bestätigen den Gruppennamen eintippen').fill('Füchse');
+	await loeschen.click();
+	await expect(dialog).toContainText('Bitte melde dich zuerst erneut an.');
+	await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+	await loeschen.click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByText('Gruppe Füchse samt Kindern gelöscht.')).toBeVisible();
+	await expect(zeile(page, 'Füchse')).toHaveCount(0);
+	// Der Admin selbst bekommt keinen Hinweis.
+	await zumTeil(page, /^Anfragen/);
+	await expect(page.getByText(/samt \d+ Kindern gelöscht/)).toHaveCount(0);
+
+	await kontoWechseln(page, /Verantwortliche/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await erledigen(page)
+		.getByRole('link', { name: '1 Massen-Löschung zur Kenntnis nehmen' })
+		.click();
+	await expect(page.getByRole('radio', { name: /^Anfragen/ })).toBeChecked();
+	const hinweis = zeile(page, 'Johanna hat die Gruppe Füchse');
+	await expect(hinweis).toContainText(
+		/Johanna hat die Gruppe Füchse samt \d+ Kindern gelöscht \(\d\d\.\d\d\.\d{4}\)\./
+	);
+	await hinweis.getByRole('button', { name: 'Zur Kenntnis genommen' }).click();
+	await expect(zeile(page, 'Johanna hat die Gruppe Füchse')).toHaveCount(0);
+
+	await zumLeitungsraum(page);
+	await expect(erledigen(page).getByText(/Massen-Löschung/)).toHaveCount(0);
+});
+
+test('Auflösung zu Ende: Johanna bestätigt, Adler bekommt die Wechsel-Anfragen', async ({
+	page
+}) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await menue(page, 'Gruppe Füchse', 'Auflösen…');
+	const antrag = page.getByRole('dialog');
+	await antrag.getByRole('radio', { name: 'In eine andere Gruppe verschieben' }).check();
+	await antrag.getByLabel('Zielgruppe').selectOption({ label: '🦅 Adler' });
+	await antrag.getByRole('button', { name: 'Anfrage an den Admin' }).click();
+	await zumTeil(page, /^Anfragen/);
+	const anfrage = zeile(page, 'Theresa möchte Füchse auflösen');
+	await expect(anfrage).toContainText('Kinder → Adler');
+	await expect(anfrage).toContainText('Wartet auf den Admin.');
+	await expect(anfrage.getByRole('button', { name: /^Bestätigen/ })).toHaveCount(0);
+
+	await kontoWechseln(page, /^Admin/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await erledigen(page).getByRole('link', { name: '1 Gruppe auflösen bestätigen' }).click();
+	await page.getByRole('button', { name: 'Bestätigen: Füchse auflösen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Gruppe Füchse auflösen?' });
+	await expect(dialog).toContainText('Die Gruppe Füchse wird aufgelöst.');
+	await expect(dialog).toContainText('zu Adler. Die Leitung der neuen Gruppe nimmt sie an.');
+	await dialog.getByRole('button', { name: 'Auflösen' }).click();
+	await expect(page.getByText('Gruppe Füchse aufgelöst.')).toBeVisible();
+	await expect(zeile(page, 'Theresa möchte Füchse auflösen')).toHaveCount(0);
+
+	await zumLeitungsraum(page);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppen/ })
+		.click();
+	await page.getByRole('radio', { name: 'Adler', exact: true }).check();
+	await page.getByRole('radio', { name: /^Aufnehmen/ }).check();
+	await expect(
+		page
+			.getByRole('listitem')
+			.filter({ hasText: 'von Gruppe Füchse, vorgeschlagen von Johanna' })
+			.first()
+	).toBeVisible();
+});
+
+test('Anfragen und Papierkorb scrollen bei 390 px nicht seitwärts', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	const breiter = () =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+	await zumTeil(page, /^Anfragen/);
+	await expect(zeile(page, 'Max Eder')).toBeVisible();
+	expect(await breiter()).toBe(false);
+	await zumTeil(page, /^Papierkorb/);
+	await expect(page.getByText('Der Papierkorb ist leer')).toBeVisible();
+	expect(await breiter()).toBe(false);
+});
+
+test('Theresa nimmt Katrin die Rolle, als Katrin nur „Kein Zugriff“, kein Absturz', async ({
+	page
+}) => {
+	const fehler: string[] = [];
+	page.on('pageerror', (e) => fehler.push(e.message));
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Rolle nehmen…');
+	await page
+		.getByRole('dialog', { name: 'Katrin die Rolle nehmen?' })
+		.getByRole('button', { name: 'Rolle nehmen' })
+		.click();
+	await expect(zeile(page, 'Katrin')).toHaveCount(0);
+
+	await kontoWechseln(page, /Katrin/);
+	await expect(page.getByText('Kein Zugriff')).toBeVisible();
+	await expect(page.getByText('Du hast keine Leitungsrolle mehr.')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Deine Bereiche' })).toHaveCount(0);
+	expect(fehler).toEqual([]);
+});
+
+test('GL (Katrin) sieht in „Bitte erledigen“ keine Löschanfragen, obwohl Max offen ist', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	await expect(erledigen(page)).toBeVisible();
+	await expect(erledigen(page).getByText(/Löschantrag|Löschanfrage/)).toHaveCount(0);
+});

@@ -24,6 +24,7 @@ import {
 } from './verwaltung';
 import type {
 	Aenderung,
+	Aufloesungsanfrage,
 	Einladung,
 	Einteilung,
 	Erlaubnisse,
@@ -32,6 +33,7 @@ import type {
 	Konto,
 	Kontaktperson,
 	Loeschanfrage,
+	Papierkorbeintrag,
 	Person,
 	ProtokollAktion,
 	ProtokollEintrag,
@@ -113,10 +115,14 @@ function startzustand() {
 		wartend: structuredClone(startWartend) as WartendeAnmeldung[],
 		/** Offene Wechselanfragen zwischen Gruppen (Spez. §2.1). */
 		wechsel: structuredClone(startWechsel) as Wechselanfrage[],
-		/** Offene Löschanfragen (Spez. §5), bearbeitet erst in Paket 5. */
+		/** Offene Löschanfragen (Spez. §5), bearbeitet erst in Paket 5a. */
 		loeschanfragen: structuredClone(startLoeschanfragen) as Loeschanfrage[],
 		/** Einteilungen auf Zeit (Lager, Aktion); Oberfläche kommt mit Paket 5. */
 		einteilungen: [] as Einteilung[],
+		/** Gelöschtes, 30 Tage wiederherstellbar (Spez. §5); startet immer leer. */
+		papierkorb: [] as Papierkorbeintrag[],
+		/** Offene Anfragen, eine Gruppe mit Kindern aufzulösen (Spez. §2.3). */
+		aufloesungen: [] as Aufloesungsanfrage[],
 		/** Wer hat was wann bei wem gemacht (Spez. §6). Nie der Inhalt. */
 		protokoll: [] as ProtokollEintrag[],
 		infos: structuredClone(startInfos) as GruppenInfo[],
@@ -200,14 +206,20 @@ let protokollNummer = 0;
 /**
  * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person
  * (Leitung) bzw. als das angemeldete Konto (Eltern, Jugendliche, Mitglieder).
- * Name, Kind und Gruppen werden als Schnappschuss übernommen (Spez. §6): Sie
- * ändern sich später nicht mehr mit, auch wenn Person oder Kind sich ändern.
- * Schaut dafür direkt in demo.personen/demo.kinder (kein Import von
- * auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
+ * Name, Kind, Gruppen und Zielperson werden als Schnappschuss übernommen
+ * (Spez. §6): Sie ändern sich später nicht mehr mit, auch wenn Person oder
+ * Kind sich ändern. Schaut dafür direkt in demo.personen/demo.kinder (kein
+ * Import von auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
  */
 export function protokollieren(
 	aktion: ProtokollAktion,
-	ziel: { kindId?: string; aktionId?: string; abzeichenId?: string; gruppeId?: string } = {}
+	ziel: {
+		kindId?: string;
+		aktionId?: string;
+		abzeichenId?: string;
+		gruppeId?: string;
+		zielPersonId?: string;
+	} = {}
 ): void {
 	const leitung = demo.rolle === 'leitung';
 	const wer = leitung ? demo.ichId : (demo.kontoId ?? '');
@@ -215,6 +227,9 @@ export function protokollieren(
 		? (demo.personen.find((p) => p.id === wer)?.name ?? wer)
 		: (demo.konten.find((k) => k.id === wer)?.name ?? wer);
 	const kind = ziel.kindId ? demo.kinder.find((k) => k.id === ziel.kindId) : undefined;
+	const zielPerson = ziel.zielPersonId
+		? demo.personen.find((p) => p.id === ziel.zielPersonId)
+		: undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
 		zeit: Date.now(),
@@ -222,6 +237,7 @@ export function protokollieren(
 		werName,
 		aktion,
 		...ziel,
+		...(zielPerson ? { zielPersonName: zielPerson.name } : {}),
 		...(kind
 			? {
 					kindName: `${kind.vorname} ${kind.nachname}`,
@@ -247,7 +263,9 @@ export function kuecheNamenAnsehen(aktionId: string): void {
 }
 
 let laufendeNummer = 0;
-const neueId = (praefix: string) => `${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
+/** Eindeutige, nachvollziehbare ID, z. B. „k-m3x2z1-7“ (Präfix, Zeit, laufende Nummer). */
+export const neueId = (praefix: string) =>
+	`${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
 
 /**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
@@ -514,7 +532,7 @@ function ohneUmlaute(text: string): string {
  * eindeutig und nachvollziehbar sind. Ohne brauchbaren Namen (z. B. ein Kind
  * ohne Gruppe) wird „KIN“ als Präfix verwendet.
  */
-function codeErzeugen(name: string): string {
+export function codeErzeugen(name: string): string {
 	const praefix =
 		ohneUmlaute(name)
 			.replace(/[^A-Z]/g, '')
@@ -863,6 +881,35 @@ function meineRechte(kind: Kind, stichtag: string): MeinKindRechte {
 }
 
 /**
+ * Entfernt offene Vorschläge der GL zu Feldern, die eine eigene Eingabe der
+ * Eltern bzw. des Kindes selbst gerade ändert: Die eigene Eingabe ersetzt den
+ * Vorschlag (vorgemerkter Fix, Paket 5a). Betroffen sind Allergie-Vorschläge,
+ * wenn `notfall` geändert wird, und der Vorschlag zur jeweiligen Erlaubnis,
+ * wenn `erlaubnisse` geändert wird; ein Vorschlag zu einer anderen Erlaubnis
+ * bleibt. Muss aufgerufen werden, bevor `kind.notfall`/`kind.erlaubnisse`
+ * überschrieben werden, da hier noch der Stand vor der Eingabe zum Vergleich
+ * steht.
+ */
+function vorschlaegeNachEigenerEingabeEntfernen(
+	kind: Kind,
+	neuErlaubnisse: Erlaubnisse | undefined,
+	neuNotfall: Kind['notfall'] | undefined
+): void {
+	if (!neuErlaubnisse && !neuNotfall) return;
+	kind.vorschlaege = kind.vorschlaege.filter((v) => {
+		const { aenderung } = v;
+		if (aenderung.bereich === 'allergie') {
+			if (!neuNotfall) return true;
+			const vorher = kind.notfall.allergene.includes(aenderung.allergen);
+			const nachher = neuNotfall.allergene.includes(aenderung.allergen);
+			return vorher === nachher;
+		}
+		if (!neuErlaubnisse) return true;
+		return kind.erlaubnisse[aenderung.erlaubnis] === neuErlaubnisse[aenderung.erlaubnis];
+	});
+}
+
+/**
  * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten
  * (Rufname/Geburtsdatum/T-Shirt), Abholung und/oder Notfallkarte
  * (`daten`-Rechte, `meineRechte`) bzw. die Erlaubnisse (`erlaubnisse`-Recht,
@@ -904,6 +951,8 @@ export function kindBearbeiten(
 		if (!aenderung.notfall.kontakte.every(kontaktGueltig)) return false;
 	}
 	if (aenderung.abholung && !aenderung.abholung.every(kontaktGueltig)) return false;
+
+	vorschlaegeNachEigenerEingabeEntfernen(kind, aenderung.erlaubnisse, aenderung.notfall);
 
 	let geaendert = false;
 	if ('rufname' in aenderung && aenderung.rufname !== kind.rufname) {
@@ -1088,8 +1137,10 @@ export function sichtbarkeitSetzen(
 
 /**
  * Eltern (oder das Kind selbst) beantragen die Löschung ihres eigenen
- * Kindes (Spez. §5): Höchstens eine offene Löschanfrage pro Kind. Nichts
- * wird automatisch gelöscht, bearbeitet wird das erst in Paket 5.
+ * Kindes (Spez. §5): Höchstens eine offene Löschanfrage pro Kind. Eine
+ * frühere Ablehnung (`kind.loeschAblehnung`) verschwindet dabei, die neue
+ * Anfrage ersetzt sie. Nichts wird automatisch gelöscht, bearbeitet wird das
+ * erst in Paket 5a (`verwaltungAktionen.svelte.ts`).
  */
 export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -1097,6 +1148,7 @@ export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
 	if (demo.loeschanfragen.some((l) => l.kindId === kindId)) return false;
 	const vonId = demo.kontoId ?? '';
 	const vonName = demo.konten.find((k) => k.id === vonId)?.name ?? vonId;
+	kind.loeschAblehnung = undefined;
 	demo.loeschanfragen.push({
 		id: neueId('l'),
 		kindId,
