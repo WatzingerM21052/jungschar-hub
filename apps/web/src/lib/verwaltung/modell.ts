@@ -276,7 +276,9 @@ export type ProtokollAktion =
 	| 'papier-ersetzt'
 	| 'papier-geloescht'
 	| 'papier-widerrufen'
-	| 'rechte-geaendert';
+	| 'rechte-geaendert'
+	| 'einteilung-angelegt'
+	| 'einteilung-entfernt';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -296,7 +298,9 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'ohne-elternkonto-gesetzt',
 	'ohne-elternkonto-entfernt',
 	'papier-geloescht',
-	'rechte-geaendert'
+	'rechte-geaendert',
+	'einteilung-angelegt',
+	'einteilung-entfernt'
 ];
 
 /**
