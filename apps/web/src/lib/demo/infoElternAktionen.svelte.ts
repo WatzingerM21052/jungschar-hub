@@ -116,13 +116,17 @@ export function infoLoesen(kindId: string, kontoId: string): boolean {
 
 /**
  * Das gekoppelte Eltern-Konto (`demo.kontoId`) setzt seine Anmerkung, nur mit
- * `anmerkenErlaubt`. Ersetzt eine etwaige eigene, ältere Anmerkung.
- * `anmerkungFehler` muss leer sein. Keine Kopplung, keine Erlaubnis oder eine
- * ungültige Anmerkung: `false`.
+ * `anmerkenErlaubt`, bei einem aktiven Kind und nur, solange
+ * `infoKopplungErlaubt` (noch) gilt (Fix-Runde M2: eine Kopplung darf nicht
+ * weiterwirken, wenn das Mitglied inzwischen gesperrt ist oder die
+ * Voraussetzung sonst wegfällt). Ersetzt eine etwaige eigene, ältere
+ * Anmerkung. `anmerkungFehler` muss leer sein. Keine Kopplung, keine
+ * Erlaubnis oder eine ungültige Anmerkung: `false`.
  */
 export function anmerkungSetzen(kindId: string, text: string, stichtag: string): boolean {
 	const kind = findKind(kindId);
 	if (!kind || demo.rolle === 'leitung' || !demo.kontoId) return false;
+	if (kind.status !== 'aktiv' || !infoKopplungErlaubt(kind, stichtag)) return false;
 	const kopplung = infoSichtFuer(kind, demo.kontoId);
 	if (!kopplung?.anmerkenErlaubt) return false;
 	if (anmerkungFehler(text) !== undefined) return false;

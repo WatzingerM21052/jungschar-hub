@@ -8,13 +8,20 @@
  * `papierHochladen`/`papierErsetzen`/`papierLoeschen`.
  */
 import { ich } from './auswahl.svelte';
-import { demo, glRechtFehlt, neueId, protokollieren } from './zustand.svelte';
+import {
+	demo,
+	glRechtFehlt,
+	letztenWiderrufMerken,
+	neueId,
+	protokollieren
+} from './zustand.svelte';
 import { istAdmin, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
 import {
 	papierDarfVerwalten,
 	papierDateiFehler,
 	papierErlaubt,
-	papierVorWiderruf
+	papierVorWiderruf,
+	papierZielfeld
 } from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
 import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
@@ -63,10 +70,23 @@ const vonAngemeldeter = () => {
 	return { vonId, vonName };
 };
 
-/** Setzt die Zustimmung einer Art aus einem Papier-Datum (ersetzt einen etwaigen Widerruf). */
-function zustimmungAusPapierSetzen(kind: Kind, art: PapierArt, datum: string): void {
-	if (art === 'datenschutz') kind.einwilligung.datenschutz = datum;
-	else kind.einwilligung[art] = { am: datum };
+/**
+ * Setzt die Zustimmung einer Art aus einem Papier-Datum (ersetzt einen
+ * etwaigen Widerruf). Fotos: `papierZielfeld` (Fix-Runde M6) entscheidet, ob
+ * das Feld `fotos` oder (bei einem volljährigen Mitglied mit eigenem Konto)
+ * `fotosSelbst` gesetzt wird.
+ */
+function zustimmungAusPapierSetzen(
+	kind: Kind,
+	art: PapierArt,
+	datum: string,
+	stichtag: string
+): void {
+	if (art === 'datenschutz') {
+		kind.einwilligung.datenschutz = datum;
+		return;
+	}
+	kind.einwilligung[papierZielfeld(kind, art, stichtag)] = { am: datum };
 }
 
 /**
@@ -121,7 +141,7 @@ export function papierHochladen(
 	if (!papierErlaubt(kind)) return null;
 	if (papierDateiFehler(datei)) return null;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
-	if (papierVorWiderruf(kind, art, datum) !== undefined) return null;
+	if (papierVorWiderruf(kind, art, datum, stichtag) !== undefined) return null;
 
 	const { vonId, vonName } = vonAngemeldeter();
 	const id = neueId('pap');
@@ -139,7 +159,7 @@ export function papierHochladen(
 	if (!kind.papier) kind.papier = [];
 	kind.papier.push(nachweis);
 
-	zustimmungAusPapierSetzen(kind, art, datum);
+	zustimmungAusPapierSetzen(kind, art, datum, stichtag);
 	if (!kind.einwilligung.papier) kind.einwilligung.papier = {};
 	kind.einwilligung.papier[art] = id;
 
@@ -167,7 +187,7 @@ export function papierErsetzen(
 	if (!papierErlaubt(kind)) return false;
 	if (papierDateiFehler(datei)) return false;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
-	if (papierVorWiderruf(kind, nachweis.art, datum) !== undefined) return false;
+	if (papierVorWiderruf(kind, nachweis.art, datum, stichtag) !== undefined) return false;
 
 	nachweis.datum = datum;
 	nachweis.dateiName = datei.name;
@@ -175,7 +195,7 @@ export function papierErsetzen(
 	nachweis.groesse = datei.groesse;
 
 	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
-		zustimmungAusPapierSetzen(kind, nachweis.art, datum);
+		zustimmungAusPapierSetzen(kind, nachweis.art, datum, stichtag);
 	}
 
 	protokollieren('papier-ersetzt', { kindId });
@@ -186,8 +206,8 @@ export function papierErsetzen(
  * `papierDarfVerwalten` löscht einen Papier-Nachweis. Protokolliert wird vor
  * dem Entfernen (global constraints). Zeigt `einwilligung.papier[art]` auf
  * diesen Nachweis, verschwindet die Zustimmung (`datenschutz`/`gesundheit`/
- * `fotos`) mit; ein älterer Nachweis derselben Art kommt dabei bewusst nicht
- * automatisch zurück.
+ * `fotos`, Fotos über `papierZielfeld`, Fix-Runde M6) mit; ein älterer
+ * Nachweis derselben Art kommt dabei bewusst nicht automatisch zurück.
  */
 export function papierLoeschen(kindId: string, nachweisId: string, stichtag: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -201,7 +221,7 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
 	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
 		kind.einwilligung.papier[nachweis.art] = undefined;
 		if (nachweis.art === 'datenschutz') kind.einwilligung.datenschutz = undefined;
-		else kind.einwilligung[nachweis.art] = undefined;
+		else kind.einwilligung[papierZielfeld(kind, nachweis.art, stichtag)] = undefined;
 	}
 	return true;
 }
@@ -210,10 +230,13 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
  * Nur die Verwaltung widerruft eine Papier-Zustimmung (Brief der
  * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
  * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
- * `widerrufWirksamAb`), Fotos sofort. Paket 5d: markiert dabei auch den
- * Nachweis mit `widerrufen = { am: stichtag, von: 'papier' }` (der
- * Widerruf kommt von der Verwaltung, nicht vom Mitglied selbst); das Dokument
- * bleibt in `kind.papier`.
+ * `widerrufWirksamAb`), Fotos sofort — bei einem volljährigen Mitglied mit
+ * eigenem Konto betrifft „Fotos“ `fotosSelbst` statt `fotos` (Fix-Runde M6,
+ * `papierZielfeld`). Paket 5d: markiert dabei auch den Nachweis mit
+ * `widerrufen = { am: stichtag, von: 'papier' }` (der Widerruf kommt von der
+ * Verwaltung, nicht vom Mitglied selbst); das Dokument bleibt in
+ * `kind.papier`. Merkt sich zudem das Widerrufsdatum dauerhaft
+ * (`letztenWiderrufMerken`, Fix-Runde I1).
  */
 export function papierWiderrufen(
 	kindId: string,
@@ -235,10 +258,13 @@ export function papierWiderrufen(
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum } = widerrufWirksamAb(kindId, demo.termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+		letztenWiderrufMerken(kind, 'gesundheit', stichtag);
 	} else {
-		const bestehend = kind.einwilligung.fotos;
+		const feld = papierZielfeld(kind, 'fotos', stichtag);
+		const bestehend = kind.einwilligung[feld];
 		if (!bestehend || bestehend.widerrufenAm) return false;
-		kind.einwilligung.fotos = { am: bestehend.am, widerrufenAm: stichtag };
+		kind.einwilligung[feld] = { am: bestehend.am, widerrufenAm: stichtag };
+		letztenWiderrufMerken(kind, feld, stichtag);
 	}
 	const nachweis = kind.papier?.find((n) => n.id === nachweisId);
 	if (nachweis) nachweis.widerrufen = { am: stichtag, von: 'papier' };

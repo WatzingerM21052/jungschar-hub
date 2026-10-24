@@ -52,6 +52,15 @@ describe('Info-Seite der gekoppelten Eltern', () => {
 		expect(document.querySelector('button[aria-label="Erlaubnisse bearbeiten"]')).toBeNull();
 	});
 
+	it('M4: der Kopf zeigt nur den Vornamen, kein Alter und keine Gruppen', async () => {
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+		const kopf = document.querySelector('.seitenkopf')!;
+		expect(kopf.querySelector('h1')?.textContent?.trim()).toBe('Elias');
+		expect(kopf.querySelector('p')).toBeNull();
+		expect(kopf.textContent).not.toContain('19 Jahre');
+		expect(kopf.textContent).not.toContain('Minis');
+	});
+
 	it('ohne Pass, mit Notfallkarte und gültiger Einwilligung: nur lesen', async () => {
 		kopplung().sicht = { pass: false, notfallkarte: true };
 		await render(Seite, { data: { kindId: 'k-elias' } } as never);

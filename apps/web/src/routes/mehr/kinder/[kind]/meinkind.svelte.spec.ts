@@ -244,6 +244,14 @@ describe('„Meine Daten“: Abschnitt nur für volljährige Mitglieder selbst',
 		expect(document.body.textContent).not.toContain('Eltern informiert halten');
 	});
 
+	it('M1: ein Konto mit Kontoart "jugend" sieht ihn nicht, auch wenn das Kind testweise volljährig ist', async () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		sophie().geburtsdatum = '2000-01-01'; // testweise volljährig, Kontoart bleibt 'jugend'
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+		expect(document.body.textContent).not.toContain('Eltern informiert halten');
+	});
+
 	it('gekoppelte Familie Pichler kommt nicht auf die volle Seite von Elias', async () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-pichler';

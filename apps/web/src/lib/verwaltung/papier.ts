@@ -4,6 +4,7 @@
  * Uhrzeit testbar ist.
  */
 import { tagPlus } from '../leitung';
+import { mitgliedEntscheidetSelbst } from './einwilligung';
 import { istVerwaltung } from './rechte';
 import type { Kind, PapierArt, PapierNachweis, Person } from './modell';
 
@@ -42,17 +43,46 @@ export function papierErlaubt(kind: Kind): boolean {
 }
 
 /**
- * Schutzregel nach einem Widerruf in der App (Paket 5d, für alle Kinder, auch
- * Erwachsene): Nach einem Widerruf zählt nur noch eine Erklärung mit einem
- * Unterschriftsdatum *nach* dem Widerruf. Liefert das Widerrufsdatum, wenn
- * `datum` (Unterschrift der neuen Erklärung) am oder vor diesem Widerruf
- * liegt — die Oberfläche zeigt damit die Meldung. `datenschutz` hat keinen
- * Widerruf, die Regel greift dort nie.
+ * Welches Feld der Einwilligung eine Papier-Erklärung „Fotos“ tatsächlich
+ * betrifft (Fix-Runde M6): Bei einem volljährigen Mitglied mit eigenem Konto
+ * (`mitgliedEntscheidetSelbst`) ist das die eigene Zustimmung `fotosSelbst`,
+ * denn sonst wirkt eine Papier-Erklärung bei Erwachsenen nicht (`fotos`
+ * bleibt für `fotosErlaubt` dann unbeachtet). Für Gesundheit und Datenschutz
+ * gilt immer das bestehende Feld, ebenso für Fotos bei allen anderen
+ * Kindern (ohne Eltern-Konto, mit oder ohne eigenes Konto unter 18).
  */
-export function papierVorWiderruf(kind: Kind, art: PapierArt, datum: string): string | undefined {
+export function papierZielfeld(
+	kind: Kind,
+	art: 'gesundheit' | 'fotos',
+	stichtag: string
+): 'gesundheit' | 'fotos' | 'fotosSelbst' {
+	return art === 'fotos' && mitgliedEntscheidetSelbst(kind, stichtag) ? 'fotosSelbst' : art;
+}
+
+/**
+ * Schutzregel nach einem Widerruf in der App oder auf Papier (Paket 5d, für
+ * alle Kinder, auch Erwachsene): Nach einem Widerruf zählt nur noch eine
+ * Erklärung mit einem Unterschriftsdatum *nach* dem Widerruf. Liefert das
+ * Widerrufsdatum, wenn `datum` (Unterschrift der neuen Erklärung) am oder vor
+ * diesem Widerruf liegt — die Oberfläche zeigt damit die Meldung.
+ * `datenschutz` hat keinen Widerruf, die Regel greift dort nie. Prüft gegen
+ * `einwilligung.letzterWiderruf` (Fix-Runde I1), nicht gegen das aktuelle
+ * `widerrufenAm`: Eine erneute Zustimmung (`einwilligen`,
+ * `zustimmungAusPapierSetzen`) ersetzt nur den verschachtelten Eintrag und
+ * entfernt damit `widerrufenAm`, das Widerrufsdatum selbst bleibt hier aber
+ * stehen — sonst ließe sich die Regel mit einer zwischenzeitlichen neuen
+ * Zustimmung umgehen. Fotos: siehe `papierZielfeld`.
+ */
+export function papierVorWiderruf(
+	kind: Kind,
+	art: PapierArt,
+	datum: string,
+	stichtag: string
+): string | undefined {
 	if (art === 'datenschutz') return undefined;
-	const widerrufenAm = kind.einwilligung[art]?.widerrufenAm;
-	return widerrufenAm !== undefined && datum <= widerrufenAm ? widerrufenAm : undefined;
+	const feld = papierZielfeld(kind, art, stichtag);
+	const letzterWiderruf = kind.einwilligung.letzterWiderruf?.[feld];
+	return letzterWiderruf !== undefined && datum <= letzterWiderruf ? letzterWiderruf : undefined;
 }
 
 /**

@@ -320,7 +320,8 @@ test('Eltern lösen den Info-Link ein: nur die lesende Sicht, nicht das Stammbla
 	await expect(
 		page.getByText('Ihr seid jetzt mit Elias verbunden und werdet informiert.')
 	).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias Pichler');
+	// M4: der Kopf der nur lesenden Info-Seite zeigt nur den Vornamen, kein Alter, keine Gruppen.
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');
 	await expect(
 		page.getByText('Elias hält euch freiwillig informiert. Ändern könnt ihr hier nichts.')
 	).toBeVisible();
@@ -352,7 +353,7 @@ test('Eltern informiert halten scrollt bei 390 px nicht seitwärts', async ({ pa
 	await page.getByRole('button', { name: 'Kind anmelden' }).click();
 	await page.getByLabel('Code oder Einladung').fill(link);
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias Pichler');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');
 	await aufklappen(page, 'Abenteuer-Pass');
 	expect(await breiter()).toBe(false);
 });

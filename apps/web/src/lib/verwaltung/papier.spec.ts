@@ -108,27 +108,62 @@ describe('papierErlaubt', () => {
 describe('papierVorWiderruf', () => {
 	it('datenschutz hat keinen Widerruf: immer undefined', () => {
 		const kind = basisKind({ einwilligung: { datenschutz: '2026-09-01' } });
-		expect(papierVorWiderruf(kind, 'datenschutz', '2026-09-01')).toBeUndefined();
+		expect(papierVorWiderruf(kind, 'datenschutz', '2026-09-01', '2026-10-18')).toBeUndefined();
 	});
 
 	it('ohne Widerruf: undefined', () => {
 		const kind = basisKind({ einwilligung: { gesundheit: { am: '2026-09-01' } } });
-		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30')).toBeUndefined();
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30', '2026-10-18')).toBeUndefined();
 	});
 
-	it('Erklärung am oder vor dem Widerruf: liefert das Widerrufsdatum', () => {
+	it('Erklärung am oder vor dem letzten Widerruf: liefert das Widerrufsdatum', () => {
 		const kind = basisKind({
-			einwilligung: { gesundheit: { am: '2026-09-01', widerrufenAm: '2026-10-01' } }
+			einwilligung: {
+				gesundheit: { am: '2026-09-01', widerrufenAm: '2026-10-01' },
+				letzterWiderruf: { gesundheit: '2026-10-01' }
+			}
 		});
-		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30')).toBe('2026-10-01');
-		expect(papierVorWiderruf(kind, 'gesundheit', '2026-10-01')).toBe('2026-10-01');
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30', '2026-10-18')).toBe('2026-10-01');
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-10-01', '2026-10-18')).toBe('2026-10-01');
 	});
 
-	it('Erklärung nach dem Widerruf: undefined', () => {
+	it('Erklärung nach dem letzten Widerruf: undefined', () => {
 		const kind = basisKind({
-			einwilligung: { fotos: { am: '2026-09-01', widerrufenAm: '2026-10-01' } }
+			einwilligung: {
+				fotos: { am: '2026-09-01', widerrufenAm: '2026-10-01' },
+				letzterWiderruf: { fotos: '2026-10-01' }
+			}
 		});
-		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02')).toBeUndefined();
+		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02', '2026-10-18')).toBeUndefined();
+	});
+
+	it('I1: bleibt maßgeblich, auch wenn eine erneute Zustimmung `widerrufenAm` schon entfernt hat', () => {
+		const kind = basisKind({
+			einwilligung: {
+				fotos: { am: '2026-10-05' }, // erneut eingewilligt, kein widerrufenAm mehr
+				letzterWiderruf: { fotos: '2026-10-01' }
+			}
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-25', '2026-10-18')).toBe('2026-10-01');
+		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02', '2026-10-18')).toBeUndefined();
+	});
+
+	it('M6: bei einem volljährigen Mitglied mit eigenem Konto prüft „Fotos“ gegen fotosSelbst', () => {
+		const kind = basisKind({
+			selbst: 'k-test',
+			geburtsdatum: '2000-01-01',
+			einwilligung: { letzterWiderruf: { fotosSelbst: '2026-10-01' } }
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBe('2026-10-01');
+	});
+
+	it('M6: ein minderjähriges Mitglied bleibt bei fotos, auch wenn fotosSelbst einen Widerruf hätte', () => {
+		const kind = basisKind({
+			selbst: 'k-test',
+			geburtsdatum: '2012-01-01',
+			einwilligung: { letzterWiderruf: { fotosSelbst: '2026-10-01' } }
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBeUndefined();
 	});
 });
 

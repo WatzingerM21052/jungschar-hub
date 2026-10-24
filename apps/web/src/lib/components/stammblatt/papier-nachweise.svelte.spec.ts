@@ -252,6 +252,9 @@ describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
 
 	it('Schutzregel: Erklärung vor dem Widerruf meldet sich am Datumsfeld und lädt nichts hoch', async () => {
 		noah().einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
+		// Fix-Runde I1: Die Regel prüft gegen `letzterWiderruf`, nicht mehr
+		// direkt gegen `widerrufenAm` (das eine erneute Zustimmung ersetzen würde).
+		noah().einwilligung.letzterWiderruf = { fotos: '2026-10-01' };
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
 		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });

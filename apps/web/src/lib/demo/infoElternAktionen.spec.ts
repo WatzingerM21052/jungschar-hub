@@ -4,11 +4,14 @@ import {
 	demo,
 	demoZuruecksetzen,
 	einwilligen,
+	elternteilEinladen,
 	kindBearbeiten,
 	loeschungBeantragen,
 	widerrufen
 } from './zustand.svelte';
 import { meineKinder } from './familie.svelte';
+import { trennenEinladen } from './hinweisAktionen.svelte';
+import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
 import { istEigenesKind } from '../verwaltung/rechte';
 import {
 	anmerkungLoeschen,
@@ -128,6 +131,20 @@ describe('infoEinladen', () => {
 		alsFremdesMitglied();
 		const vorher = demo.protokoll.length;
 		expect(infoEinladen('k-elias', sicht, true, '2026-10-20')).toBeNull();
+		expect(demo.einladungen.filter((e) => e.art === 'info')).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('I2(b): ein Konto mit Kontoart "mitglied" unter 18 greift trotzdem nicht (die Altersprüfung wirkt wirklich)', () => {
+		// Die Kontoart allein reicht nicht: `k-test-mitglied` ist `art: 'mitglied'`
+		// und wird hier zum eigenen Konto von Sophie (14, aus den Startdaten
+		// unter 18) gemacht, um zu zeigen, dass `infoKopplungErlaubt` greift,
+		// nicht nur `istMitglied`.
+		kind('k-sophie').selbst = 'k-test-mitglied';
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-test-mitglied';
+		const vorher = demo.protokoll.length;
+		expect(infoEinladen('k-sophie', sicht, true, '2026-10-20')).toBeNull();
 		expect(demo.einladungen.filter((e) => e.art === 'info')).toHaveLength(0);
 		expect(demo.protokoll).toHaveLength(vorher);
 	});
@@ -300,19 +317,60 @@ describe('anmerkungSetzen', () => {
 		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
 	});
 
-	it('ohne Kopplung (fremdes Konto) ergibt false', () => {
+	it('M2: nicht (mehr) infoKopplungErlaubt (Testfall, Kopplung bleibt bestehen)', () => {
+		kind('k-elias').geburtsdatum = '2015-01-01'; // testweise minderjährig
+		alsEltern('k-familie-pichler');
+		const vorher = demo.protokoll.length;
+		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('M2: ein gesperrtes Kind ergibt false', () => {
+		kind('k-elias').status = 'gesperrt';
+		alsEltern('k-familie-pichler');
+		const vorher = demo.protokoll.length;
+		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('falsche Rolle: ohne Kopplung (fremdes Eltern-Konto)', () => {
 		alsEltern('k-familie-berger');
+		const vorher = demo.protokoll.length;
 		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
-	it('das Mitglied selbst darf keine Anmerkung setzen', () => {
+	it('falsche Rolle: das Mitglied selbst darf keine Anmerkung setzen', () => {
 		alsMitglied();
+		const vorher = demo.protokoll.length;
 		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
-	it('die Leitung darf nicht', () => {
-		alsLeitung();
+	it('falsche Rolle: Jugendliche*r unter 18 mit eigenem Konto', () => {
+		alsSophie();
+		const vorher = demo.protokoll.length;
 		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('falsche Rolle: ein fremdes Mitglied', () => {
+		alsFremdesMitglied();
+		const vorher = demo.protokoll.length;
+		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('falsche Rolle: die Leitung', () => {
+		alsLeitung();
+		const vorher = demo.protokoll.length;
+		expect(anmerkungSetzen('k-elias', 'Text', '2026-10-20')).toBe(false);
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 });
 
@@ -346,15 +404,35 @@ describe('anmerkungLoeschen', () => {
 		expect(kind('k-elias').infoEltern![0].anmerkung).toBeUndefined();
 	});
 
-	it('ein fremdes Eltern-Konto darf nicht', () => {
+	it('falsche Rolle: ein fremdes Eltern-Konto darf nicht', () => {
 		alsEltern('k-familie-berger');
+		const vorher = demo.protokoll.length;
 		expect(anmerkungLoeschen('k-elias', 'k-familie-pichler')).toBe(false);
 		expect(kind('k-elias').infoEltern![0].anmerkung).toBeDefined();
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
-	it('die Leitung darf nicht', () => {
-		alsLeitung();
+	it('falsche Rolle: Jugendliche*r unter 18 mit eigenem Konto', () => {
+		alsSophie();
+		const vorher = demo.protokoll.length;
 		expect(anmerkungLoeschen('k-elias', 'k-familie-pichler')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeDefined();
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('falsche Rolle: ein fremdes Mitglied', () => {
+		alsFremdesMitglied();
+		const vorher = demo.protokoll.length;
+		expect(anmerkungLoeschen('k-elias', 'k-familie-pichler')).toBe(false);
+		expect(kind('k-elias').infoEltern![0].anmerkung).toBeDefined();
+		expect(demo.protokoll).toHaveLength(vorher);
+	});
+
+	it('falsche Rolle: die Leitung', () => {
+		alsLeitung();
+		const vorher = demo.protokoll.length;
+		expect(anmerkungLoeschen('k-elias', 'k-familie-pichler')).toBe(false);
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
 	it('ohne vorhandene Anmerkung ergibt false', () => {
@@ -508,6 +586,24 @@ describe('codeEinloesen: art "info" (Paket 5d, nur per Unit-Test prüfbar)', () 
 });
 
 describe('Datenschutz-Grenze: die Kopplung gibt keine Eltern-Rechte (Startdaten Elias/Pichler)', () => {
+	// I2(a): Das oberste beforeEach entfernt die Startdaten-Kopplung
+	// Elias/Pichler (saubere Ausgangslage für die anderen describes). Hier
+	// wird sie extra wiederhergestellt: Diese Tests sollen beweisen, dass die
+	// Grenze auch dann gilt, wenn die Kopplung wirklich besteht — sonst wäre
+	// unklar, ob die Ablehnung an der fehlenden Kopplung liegt oder wirklich
+	// daran, dass eine Kopplung nie Eltern-Rechte gibt.
+	beforeEach(() => {
+		kind('k-elias').infoEltern = [
+			{
+				kontoId: 'k-familie-pichler',
+				seit: '2026-09-01',
+				sicht: { pass: true, notfallkarte: false },
+				anmerkenErlaubt: true,
+				anmerkung: { text: 'Bitte bei Ausflügen an die Sonnencreme denken.', am: '2026-09-15' }
+			}
+		];
+	});
+
 	it('meineKinder() zeigt Pichlers echtes Kind (Emma), nicht das gekoppelte Elias', () => {
 		alsEltern('k-familie-pichler');
 		const ids = meineKinder().map((k) => k.id);
@@ -534,5 +630,68 @@ describe('Datenschutz-Grenze: die Kopplung gibt keine Eltern-Rechte (Startdaten 
 
 		expect(demo.loeschanfragen).toHaveLength(vorherLoeschanfragen);
 		expect(demo.protokoll).toHaveLength(vorherProtokoll);
+	});
+
+	it('elternteilEinladen gibt für das gekoppelte Konto null zurück, keine neue Einladung', () => {
+		alsEltern('k-familie-pichler');
+		const vorher = demo.einladungen.length;
+		expect(elternteilEinladen('k-elias', '2026-10-20')).toBeNull();
+		expect(demo.einladungen).toHaveLength(vorher);
+	});
+});
+
+describe('Zustandskette I2: offene info-Einladung verschwindet beim Trennen', () => {
+	it('eine offene info-Einladung desselben Kindes wird beim Trennen mitentfernt', () => {
+		// Testweise direkt gesetzt (nicht über infoEinladen): Hannah hat noch
+		// kein eigenes Konto und könnte so eine Einladung in Wirklichkeit noch
+		// nicht erzeugen. Das Aufräumen beim Trennen (Paket 5b) betrifft aber
+		// jede offene Einladung des Kindes — dieser Test sichert das auch für
+		// `art: 'info'` ab.
+		demo.einladungen.push({
+			code: 'INFO-HANNAH',
+			kindId: 'k-hannah',
+			erstellt: '2026-10-13',
+			eingeloest: false,
+			art: 'info',
+			info: { sicht, anmerkenErlaubt: false }
+		});
+		alsLeitung();
+		const selbstCode = trennenEinladen('k-hannah', '2026-10-13')!;
+		demo.konten.push({ id: 'k-hannah-selbst', name: 'Hannah Leitner', art: 'mitglied' });
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-hannah-selbst';
+		expect(codeEinloesen(selbstCode, '2026-10-14')).toMatchObject({
+			art: 'einladung',
+			kindId: 'k-hannah'
+		});
+		expect(demo.einladungen.some((e) => e.code === 'INFO-HANNAH')).toBe(false);
+	});
+});
+
+describe('Zustandskette I2: gekoppeltes Mitglied löschen → wiederherstellen', () => {
+	it('Kopplung und Anmerkung sind nach dem Wiederherstellen wieder da', () => {
+		kind('k-elias').infoEltern = [
+			{
+				kontoId: 'k-familie-pichler',
+				seit: '2026-09-01',
+				sicht,
+				anmerkenErlaubt: true,
+				anmerkung: { text: 'Bitte an Sonnencreme denken.', am: '2026-09-15' }
+			}
+		];
+		alsLeitung();
+		expect(kindLoeschen('k-elias', '2026-10-20')).toBe(true);
+		expect(kind('k-elias')).toBeUndefined();
+		const eintrag = demo.papierkorb[0];
+		expect(wiederherstellen(eintrag.id, '2026-10-21')).toBe(true);
+		expect(kind('k-elias').infoEltern).toEqual([
+			{
+				kontoId: 'k-familie-pichler',
+				seit: '2026-09-01',
+				sicht,
+				anmerkenErlaubt: true,
+				anmerkung: { text: 'Bitte an Sonnencreme denken.', am: '2026-09-15' }
+			}
+		]);
 	});
 });

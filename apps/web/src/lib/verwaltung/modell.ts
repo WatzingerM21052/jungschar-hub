@@ -151,6 +151,15 @@ export type Einwilligung = {
 	/** 14–17: Zustimmung der Jugendlichen selbst zu Fotos. */
 	fotosSelbst?: { am: string; widerrufenAm?: string };
 	/**
+	 * Letztes Widerrufsdatum je Art, unabhängig von einer späteren erneuten
+	 * Zustimmung (Fix-Runde I1, Paket 5d Schutzregel für Papier-Erklärungen):
+	 * `gesundheit`/`fotos`/`fotosSelbst` oben werden bei einer erneuten
+	 * Zustimmung ersetzt und verlieren damit ihr `widerrufenAm`; dieses Feld
+	 * bleibt stehen, damit `papierVorWiderruf` eine spätere Papier-Erklärung
+	 * mit einem zu frühen Datum weiterhin ablehnt.
+	 */
+	letzterWiderruf?: Partial<Record<'gesundheit' | 'fotos' | 'fotosSelbst', string>>;
+	/**
 	 * Welche Zustimmung gerade aus welchem Papier-Nachweis kommt (`nachweisId`,
 	 * Spez. §4.4, Paket 5b Task 1). Zeigt auf `Kind.papier`.
 	 */

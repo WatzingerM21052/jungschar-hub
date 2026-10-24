@@ -1228,6 +1228,22 @@ function darfEinwilligungAendern(
 }
 
 /**
+ * Merkt sich ein Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf`
+ * (Fix-Runde I1, Paket 5d Schutzregel): Anders als `widerrufenAm` am
+ * verschachtelten Eintrag (`gesundheit`/`fotos`/`fotosSelbst`) überlebt
+ * dieses Feld eine spätere erneute Zustimmung, die den verschachtelten
+ * Eintrag ganz ersetzt. Exportiert, damit `papierAktionen.svelte.ts` (Papier-
+ * Widerruf durch die Verwaltung) dieselbe Stelle nutzt.
+ */
+export function letztenWiderrufMerken(
+	kind: Kind,
+	art: 'gesundheit' | 'fotos' | 'fotosSelbst',
+	stichtag: string
+): void {
+	kind.einwilligung.letzterWiderruf = { ...kind.einwilligung.letzterWiderruf, [art]: stichtag };
+}
+
+/**
  * Einwilligung erteilen: setzt `am` auf den Stichtag und entfernt einen
  * alten Widerruf (die neue Einwilligung ersetzt den ganzen Eintrag). Wer
  * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
@@ -1271,7 +1287,15 @@ export function einwilligen(
  * Papier-Erklärung, markiert der Widerruf zuvor den Nachweis mit `widerrufen
  * = { am: stichtag, von }` (Paket 5d, Schutzregel): `von` ist `'selbst'`,
  * wenn das Konto das Kind selbst ist (Mitglied widerruft in der App), sonst
- * `'eltern'`. Das Dokument bleibt in `kind.papier`.
+ * `'eltern'`. Das Dokument bleibt in `kind.papier`. Merkt sich zudem das
+ * Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf` (Fix-Runde I1):
+ * eine spätere erneute Zustimmung ersetzt nur `gesundheit`/`fotos`/
+ * `fotosSelbst`, dieses Feld bleibt davon unberührt, damit
+ * `papierVorWiderruf` eine zu früh datierte Papier-Erklärung weiterhin
+ * ablehnt. Fix-Runde M6: Bei einem volljährigen Mitglied mit eigenem Konto
+ * wirkt ein Widerruf von `fotosSelbst` wie einer von `fotos` (Erlaubnis
+ * zurücksetzen, Papier-Nachweis markieren), weil `fotosSelbst` dort die
+ * einzige Zustimmung ist.
  */
 export function widerrufen(
 	kindId: string,
@@ -1294,6 +1318,7 @@ export function widerrufen(
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+		letztenWiderrufMerken(kind, 'gesundheit', stichtag);
 		papierNachweisMarkieren('gesundheit');
 		protokollieren('einwilligung-widerrufen', { kindId });
 		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
@@ -1301,7 +1326,13 @@ export function widerrufen(
 	const bestehend = kind.einwilligung[art];
 	if (!bestehend || bestehend.widerrufenAm) return false;
 	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
-	if (art === 'fotos') {
+	letztenWiderrufMerken(kind, art, stichtag);
+	// M6: Bei einem volljährigen Mitglied mit eigenem Konto ist `fotosSelbst`
+	// die alleinige Zustimmung (`fotosErlaubt` übergeht `fotos` dann ganz),
+	// ein Widerruf wirkt darum wie bei `fotos` selbst: Erlaubnis zurücksetzen
+	// und einen verknüpften Papier-Nachweis markieren. Bei 14–17 bleibt
+	// `fotosSelbst` dagegen das eigene, unabhängige Veto ohne diese Wirkung.
+	if (art === 'fotos' || (art === 'fotosSelbst' && mitgliedEntscheidetSelbst(kind, stichtag))) {
 		kind.erlaubnisse.fotos = false;
 		papierNachweisMarkieren('fotos');
 	}

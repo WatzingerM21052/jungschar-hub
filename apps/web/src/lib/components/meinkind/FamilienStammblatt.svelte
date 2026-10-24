@@ -68,8 +68,14 @@
 	const nurZustimmungen = $derived(istEltern && !rechte.daten && rechte.einwilligungen);
 	const nichtsMehr = $derived(!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen);
 	// Paket 5d: Nur ein volljähriges Mitglied mit eigenem Konto hält seine Eltern
-	// freiwillig informiert, und nur es selbst sieht diesen Abschnitt.
-	const informiertZeigen = $derived(istSelbst && infoKopplungErlaubt(kind, stichtag));
+	// freiwillig informiert, und nur es selbst sieht diesen Abschnitt. Zusätzlich
+	// zur Volljährigkeit (`infoKopplungErlaubt`) muss das angemeldete Konto auch
+	// die Kontoart `'mitglied'` haben (Fix-Runde M1, wie `istMitglied` in
+	// `infoElternAktionen.svelte.ts`): Ein Jugend-Konto, dessen Kind rein
+	// testweise schon volljährig ist, sieht den Abschnitt sonst fälschlich.
+	const informiertZeigen = $derived(
+		istSelbst && konto?.art === 'mitglied' && infoKopplungErlaubt(kind, stichtag)
+	);
 	const gekoppelt = $derived(kind.infoEltern?.length ?? 0);
 
 	const alter = $derived(kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined);

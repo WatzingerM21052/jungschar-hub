@@ -35,7 +35,6 @@
 	const uid = $props.id();
 
 	const alter = $derived(kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined);
-	const gruppenText = $derived(kind.gruppen.map((g) => gruppenName(g)).join(' + '));
 	const ersteGruppe = $derived(
 		demo.gruppen.find((g) => kind.gruppen.includes(g.id))?.name ??
 			(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')
@@ -86,13 +85,7 @@
 </script>
 
 <a class="zurueck" href={resolve('/mehr/kinder')}>← Alle Kinder</a>
-<SeitenKopf
-	ueber="Ihr werdet informiert"
-	titel="{kind.vorname} {kind.nachname}"
-	untertitel={[alter !== undefined ? `${alter} Jahre` : null, gruppenText || null]
-		.filter(Boolean)
-		.join(' · ')}
-/>
+<SeitenKopf ueber="Ihr werdet informiert" titel={kind.vorname} />
 
 <div class="blatt" class:pc={amPc.current}>
 	<InfoBox>{kind.vorname} hält euch freiwillig informiert. Ändern könnt ihr hier nichts.</InfoBox>

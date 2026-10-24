@@ -81,7 +81,7 @@
 	const vorWiderruf = $derived.by(() => {
 		const a = nachweis?.art ?? art;
 		if (!a || !datum) return undefined;
-		const am = papierVorWiderruf(kind, a, datum);
+		const am = papierVorWiderruf(kind, a, datum, stichtag);
 		return am
 			? `Die Erklärung ist vom ${datumText(datum)}, der Widerruf vom ${datumText(am)}. Es zählt nur eine Erklärung, die nach dem Widerruf unterschrieben wurde.`
 			: undefined;

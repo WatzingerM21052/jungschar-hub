@@ -222,6 +222,14 @@ describe('papierErsetzen / papierLoeschen (Korrekturfrist)', () => {
 			false
 		);
 	});
+
+	it('M6: löscht bei Elias (volljährig, eigenes Konto) die Zustimmung in fotosSelbst, nicht in fotos', () => {
+		demo.ichId = 'p-theresa';
+		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+		expect(papierLoeschen('k-elias', id, '2026-10-20')).toBe(true);
+		expect(kind('k-elias').einwilligung.fotosSelbst).toBeUndefined();
+		expect(kind('k-elias').einwilligung.papier?.fotos).toBeUndefined();
+	});
 });
 
 describe('Paket 5b Task 2: Recht „stammblatt“ (Wächter)', () => {
@@ -315,13 +323,31 @@ describe('papierWiderrufen', () => {
 			von: 'papier'
 		});
 	});
+
+	it('M6: bei Elias (volljährig, eigenes Konto) widerruft die Verwaltung fotosSelbst, nicht fotos', () => {
+		demo.ichId = 'p-theresa';
+		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+		expect(papierWiderrufen('k-elias', 'fotos', '2026-10-21')).toBe(true);
+		expect(kind('k-elias').einwilligung.fotosSelbst?.widerrufenAm).toBe('2026-10-21');
+		expect(kind('k-elias').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
+			am: '2026-10-21',
+			von: 'papier'
+		});
+		expect(kind('k-elias').einwilligung.papier?.fotos).toBeUndefined();
+		expect(fotosErlaubt(kind('k-elias'), '2026-10-22')).toBe(false);
+		// Der Zeiger `einwilligung.papier.fotos` ist jetzt weg: ein zweiter
+		// Papier-Widerruf findet keinen Nachweis mehr und ändert nichts.
+		expect(papierWiderrufen('k-elias', 'fotos', '2026-10-22')).toBe(false);
+	});
 });
 
 describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)', () => {
 	it('papierHochladen: eine Erklärung am oder vor dem Widerruf ergibt null, danach geht es wieder', () => {
 		demo.ichId = 'p-johanna';
 		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		// I1: `letzterWiderruf` steht wie nach einem echten Widerruf, nicht nur `widerrufenAm`.
 		kind('k-anna').einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
+		kind('k-anna').einwilligung.letzterWiderruf = { fotos: '2026-10-01' };
 		expect(papierHochladen('k-anna', 'fotos', '2026-09-30', datei, '2026-10-05')).toBeNull();
 		expect(kind('k-anna').papier).toBeUndefined();
 		expect(papierHochladen('k-anna', 'fotos', '2026-10-02', datei, '2026-10-05')).not.toBeNull();
@@ -333,20 +359,65 @@ describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)
 		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
 		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-05', datei, '2026-09-10')!;
 		kind('k-anna').einwilligung.gesundheit = { am: '2026-09-05', widerrufenAm: '2026-10-01' };
+		kind('k-anna').einwilligung.letzterWiderruf = { gesundheit: '2026-10-01' };
 		expect(papierErsetzen('k-anna', id, '2026-09-30', datei, '2026-10-05')).toBe(false);
 		expect(kind('k-anna').papier?.find((n) => n.id === id)?.datum).toBe('2026-09-05');
 	});
 
-	it('Elias (volljähriges Mitglied, eigenes Konto, keine Eltern) widerruft selbst: Nachweis bleibt mit von === "selbst"', () => {
-		demo.ichId = 'p-theresa'; // Verwaltung: Minis ist keine Verwaltungsgruppe einer GL
-		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+	it('I1: Widerruf → späteres Papier angenommen → papierErsetzen/papierHochladen auf ein früheres Datum bleiben abgelehnt', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		const ersteId = papierHochladen('k-anna', 'gesundheit', '2026-08-01', datei, '2026-08-05')!;
+		// Widerruf am 01.10.
+		kind('k-anna').einwilligung.gesundheit = { am: '2026-08-01', widerrufenAm: '2026-10-01' };
+		kind('k-anna').einwilligung.letzterWiderruf = { gesundheit: '2026-10-01' };
+		kind('k-anna').einwilligung.papier!.gesundheit = undefined;
+		// Ein späteres Papier (05.10.) wird angenommen, `widerrufenAm` verschwindet damit.
+		const zweiteId = papierHochladen('k-anna', 'gesundheit', '2026-10-05', datei, '2026-10-06')!;
+		expect(kind('k-anna').einwilligung.gesundheit).toEqual({ am: '2026-10-05' });
+		// Ein papierErsetzen des neuen Nachweises auf ein Datum vor dem Widerruf bleibt abgelehnt.
+		expect(papierErsetzen('k-anna', zweiteId, '2026-09-25', datei, '2026-10-07')).toBe(false);
+		// Ein weiteres papierHochladen mit einem früheren Datum bleibt ebenfalls abgelehnt.
+		expect(papierHochladen('k-anna', 'gesundheit', '2026-09-20', datei, '2026-10-07')).toBeNull();
+		expect(kind('k-anna').einwilligung.gesundheit).toEqual({ am: '2026-10-05' });
+		expect(kind('k-anna').papier).toHaveLength(2);
+		expect(kind('k-anna').papier?.some((n) => n.id === ersteId)).toBe(true);
+	});
+
+	it('I1: Zustimmung in der App → Widerruf in der App → ein früheres Papier bleibt abgelehnt', () => {
+		// Elias hat ein eigenes Konto (volljährig, ohne Eltern): die Zustimmung
+		// und der Widerruf laufen hier über die App, nicht über Papier.
+		const elias = kind('k-elias');
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-elias';
-		expect(widerrufen('k-elias', 'fotos', '2026-10-21', demo.termine)).toBe(true);
+		expect(einwilligen('k-elias', 'gesundheit', '2026-09-15')).toBe(true);
+		expect(widerrufen('k-elias', 'gesundheit', '2026-10-01', [])).toEqual({
+			wirksamAb: '2026-10-01'
+		});
+		expect(elias.einwilligung.letzterWiderruf?.gesundheit).toBe('2026-10-01');
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa'; // Verwaltung: Minis ist keine Verwaltungsgruppe einer GL
+		expect(papierHochladen('k-elias', 'gesundheit', '2026-09-20', datei, '2026-10-05')).toBeNull();
+		expect(elias.papier).toBeUndefined();
+	});
+
+	it('M6: Elias (volljähriges Mitglied) widerruft selbst über fotosSelbst, der Papier-Nachweis bleibt mit von === "selbst"', () => {
+		// Die Oberfläche leitet für ein volljähriges Mitglied immer `fotosSelbst`
+		// ab (EinwilligungenRechte.svelte), nie `fotos` — das wird hier nachgebaut.
+		demo.ichId = 'p-theresa'; // Verwaltung: Minis ist keine Verwaltungsgruppe einer GL
+		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+		expect(kind('k-elias').einwilligung.fotosSelbst).toEqual({ am: '2026-09-20' });
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(widerrufen('k-elias', 'fotosSelbst', '2026-10-21', demo.termine)).toBe(true);
 		expect(kind('k-elias').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
 			am: '2026-10-21',
 			von: 'selbst'
 		});
+		expect(kind('k-elias').einwilligung.papier?.fotos).toBeUndefined();
+		expect(kind('k-elias').erlaubnisse.fotos).toBe(false);
+		expect(fotosErlaubt(kind('k-elias'), '2026-10-22')).toBe(false);
 	});
 
 	it('Eltern widerrufen eine Papier-Zustimmung in der App: Nachweis bleibt mit von === "eltern"', () => {
