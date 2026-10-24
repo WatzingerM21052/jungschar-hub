@@ -74,6 +74,16 @@
 				goto(resolve('/mehr/kinder/[kind]', { kind: ergebnis.kindId }));
 				return;
 			}
+			if (ergebnis.art === 'info') {
+				// Paket 5d: Info-Link eines volljährigen Mitglieds. Nur zur lesenden
+				// Sicht, nie zur vollen Seite eines eigenen Kindes.
+				const kind = demo.kinder.find((k) => k.id === ergebnis.kindId);
+				melden(
+					`Ihr seid jetzt mit ${kind?.vorname ?? 'dem Mitglied'} verbunden und werdet informiert.`
+				);
+				goto(resolve('/mehr/kinder/info/[kind]', { kind: ergebnis.kindId }));
+				return;
+			}
 			codeFehler = 'Dieser Code ist ungültig.';
 			return;
 		}

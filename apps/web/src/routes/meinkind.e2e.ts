@@ -259,3 +259,101 @@ test('Kind anmelden: ungültiger Code zeigt den Fehler am Feld', async ({ page }
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByText('Dieser Code ist ungültig.')).toBeVisible();
 });
+
+/*
+ * Paket 5d „Eltern informiert halten“: Elias (Mitglied ab 18) erzeugt einen
+ * Link mit Pass und löst die Kopplung aus den Startdaten (Familie Pichler).
+ * Das Konto Pichler hat keinen Knopf im Schalter: Die Sicht der gekoppelten
+ * Eltern prüft hier das Testkonto Berger, das den Link einlöst.
+ */
+async function alsEliasZuEltern(page: Page) {
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await ueberMehr(page, 'Meine Daten');
+	await aufklappen(page, 'Eltern informiert halten');
+}
+
+async function linkMitPassErzeugen(page: Page): Promise<string> {
+	await page.getByRole('button', { name: 'Link für die Eltern erzeugen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Link für die Eltern erzeugen' });
+	await expect(dialog.getByRole('switch', { name: /^Termine und Aktionen/ })).toBeDisabled();
+	await dialog.getByRole('switch', { name: 'Abenteuer-Pass' }).check();
+	await dialog.getByRole('button', { name: 'Link erzeugen' }).click();
+	const link = page.getByRole('textbox', { name: 'Einladungs-Link für die Eltern' });
+	await expect(link).toBeVisible();
+	return link.inputValue();
+}
+
+test('Mitglied ab 18: Link für die Eltern mit Pass erzeugen, Kopplung lösen', async ({ page }) => {
+	await page.goto('/');
+	await alsEliasZuEltern(page);
+
+	expect(await linkMitPassErzeugen(page)).toMatch(/\/einladung\/[A-Z]+-[A-Z0-9]{4}$/);
+	await expect(
+		page.getByText('Mit diesem Link sehen deine Eltern: Termine und Aktionen, Abenteuer-Pass.')
+	).toBeVisible();
+
+	const pichler = page.getByRole('listitem').filter({ hasText: 'Familie Pichler' });
+	await expect(pichler).toContainText('Bitte bei Ausflügen an die Sonnencreme denken.');
+	await pichler.getByRole('button', { name: 'Weitere Aktionen: Familie Pichler' }).click();
+	await page.getByRole('button', { name: 'Kopplung lösen…' }).click();
+	const rueckfrage = page.getByRole('dialog', { name: 'Kopplung lösen?' });
+	await expect(rueckfrage).toContainText('Familie Pichler sieht danach nichts mehr von dir.');
+	await rueckfrage.getByRole('button', { name: 'Kopplung lösen' }).click();
+
+	await expect(page.getByRole('status').getByText('Kopplung gelöst.')).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Familie Pichler' })).toHaveCount(0);
+});
+
+test('Eltern lösen den Info-Link ein: nur die lesende Sicht, nicht das Stammblatt', async ({
+	page
+}) => {
+	await page.goto('/');
+	await alsEliasZuEltern(page);
+	const link = await linkMitPassErzeugen(page);
+
+	await zurStartseite(page);
+	await ueberMehr(page, 'Meine Kinder');
+	await page.getByRole('button', { name: 'Kind anmelden' }).click();
+	await page.getByLabel('Code oder Einladung').fill(link);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+
+	await expect(
+		page.getByText('Ihr seid jetzt mit Elias verbunden und werdet informiert.')
+	).toBeVisible();
+	// M4: der Kopf der nur lesenden Info-Seite zeigt nur den Vornamen, kein Alter, keine Gruppen.
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');
+	await expect(
+		page.getByText('Elias hält euch freiwillig informiert. Ändern könnt ihr hier nichts.')
+	).toBeVisible();
+	await expect(page.getByText('Termine und Aktionen', { exact: true })).toBeVisible();
+	await expect(page.getByText('Stammdaten', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('Einwilligungen und Rechte', { exact: true })).toHaveCount(0);
+
+	await page.getByRole('link', { name: '← Alle Kinder' }).click();
+	await expect(page.getByRole('heading', { name: 'Ihr werdet informiert' })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Elias Pichler/ })).toHaveAttribute(
+		'href',
+		/\/mehr\/kinder\/info\/k-elias$/
+	);
+});
+
+test('Eltern informiert halten scrollt bei 390 px nicht seitwärts', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	const breiter = () =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+	await alsEliasZuEltern(page);
+	await page.getByRole('button', { name: 'Was heißt „Eltern informiert halten“?' }).click();
+	const link = await linkMitPassErzeugen(page);
+	await expect(page.getByText('Bitte bei Ausflügen an die Sonnencreme denken.')).toBeVisible();
+	expect(await breiter()).toBe(false);
+
+	await zurStartseite(page);
+	await ueberMehr(page, 'Meine Kinder');
+	await page.getByRole('button', { name: 'Kind anmelden' }).click();
+	await page.getByLabel('Code oder Einladung').fill(link);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');
+	await aufklappen(page, 'Abenteuer-Pass');
+	expect(await breiter()).toBe(false);
+});

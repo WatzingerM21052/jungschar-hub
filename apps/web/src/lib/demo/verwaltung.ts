@@ -179,7 +179,11 @@ const sophie: Kind = {
 
 /**
  * Elias Pichler (19): Mitglied ab 18 und Mini, ohne Elternkonto. Großer Bruder
- * von Emma, daher dieselben Notfallkontakte.
+ * von Emma, daher dieselben Notfallkontakte. Hält seine Eltern seit Paket 5d
+ * freiwillig informiert (`infoEltern`): dasselbe Konto wie Emmas echte
+ * Eltern (`k-familie-pichler`, Paket 5c) — Elias und Emma sind Geschwister,
+ * ein zweites Konto mit demselben Namen gäbe es doppelt in `startKonten`.
+ * Das kostet keine zusätzliche Zeile dort und keinen geänderten Zähler.
  */
 const elias = (emma: Kind): Kind => ({
 	id: 'k-elias',
@@ -207,6 +211,15 @@ const elias = (emma: Kind): Kind => ({
 	vorschlaege: [],
 	eltern: [],
 	selbst: 'k-elias',
+	infoEltern: [
+		{
+			kontoId: 'k-familie-pichler',
+			seit: '2026-09-01',
+			sicht: { pass: true, notfallkarte: false },
+			anmerkenErlaubt: true,
+			anmerkung: { text: 'Bitte bei Ausflügen an die Sonnencreme denken.', am: '2026-09-15' }
+		}
+	],
 	// Volljährig ohne Elternkonto: `fotosSelbst` ist seine eigene Zustimmung, wie
 	// seine anderen Einwilligungen am selben Tag (Paket 4 Follow-up B).
 	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }

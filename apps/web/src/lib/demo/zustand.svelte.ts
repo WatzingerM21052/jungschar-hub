@@ -74,6 +74,7 @@ import {
 	teamDarfKind
 } from '../verwaltung/rechte';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
+import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
 import {
 	sondergruppen,
@@ -1227,6 +1228,22 @@ function darfEinwilligungAendern(
 }
 
 /**
+ * Merkt sich ein Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf`
+ * (Fix-Runde I1, Paket 5d Schutzregel): Anders als `widerrufenAm` am
+ * verschachtelten Eintrag (`gesundheit`/`fotos`/`fotosSelbst`) überlebt
+ * dieses Feld eine spätere erneute Zustimmung, die den verschachtelten
+ * Eintrag ganz ersetzt. Exportiert, damit `papierAktionen.svelte.ts` (Papier-
+ * Widerruf durch die Verwaltung) dieselbe Stelle nutzt.
+ */
+export function letztenWiderrufMerken(
+	kind: Kind,
+	art: 'gesundheit' | 'fotos' | 'fotosSelbst',
+	stichtag: string
+): void {
+	kind.einwilligung.letzterWiderruf = { ...kind.einwilligung.letzterWiderruf, [art]: stichtag };
+}
+
+/**
  * Einwilligung erteilen: setzt `am` auf den Stichtag und entfernt einen
  * alten Widerruf (die neue Einwilligung ersetzt den ganzen Eintrag). Wer
  * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
@@ -1234,7 +1251,15 @@ function darfEinwilligungAendern(
  * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
  * `datenschutz`/`gesundheit`/`fotos` entfernen zudem `einwilligung.papier[art]`
  * (Paket 5b Task 1): Die Zustimmung kommt jetzt vom Konto, nicht mehr von
- * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen).
+ * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen). Bei
+ * `fotosSelbst` gilt das nur für ein volljähriges Mitglied mit eigenem Konto
+ * (Fix-Runde M6-Nachtrag): Dort ist `fotosSelbst` das Feld, das eine
+ * Papier-Erklärung „Fotos“ setzt (`papierZielfeld`), der Zeiger zeigt aber
+ * weiter auf `papier.fotos` — ohne diesen Zeiger zu räumen, würde ein
+ * späteres `papierLoeschen`/`papierWiderrufen` des alten Papiers die neue
+ * App-Zustimmung stillschweigend wieder entfernen. Bei 14–17 bleibt
+ * `fotosSelbst` dagegen das eigene, unabhängige Veto und rührt den
+ * Eltern-/Papier-Zeiger nicht an.
  */
 export function einwilligen(
 	kindId: string,
@@ -1246,7 +1271,14 @@ export function einwilligen(
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
 	else kind.einwilligung[art] = { am: stichtag };
 	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
-	if (art !== 'fotosSelbst' && kind.einwilligung.papier?.[art] !== undefined) {
+	if (art === 'fotosSelbst') {
+		if (
+			mitgliedEntscheidetSelbst(kind, stichtag) &&
+			kind.einwilligung.papier?.fotos !== undefined
+		) {
+			kind.einwilligung.papier.fotos = undefined;
+		}
+	} else if (kind.einwilligung.papier?.[art] !== undefined) {
 		kind.einwilligung.papier[art] = undefined;
 	}
 	protokollieren('einwilligung-erteilt', { kindId });
@@ -1266,7 +1298,19 @@ export function einwilligen(
  * Rückgabe `true`. Ohne bestehende Einwilligung zu diesem Teilbereich, ein
  * fremdes oder unbekanntes Kind: `false`. Bei `gesundheit`/`fotos` entfernt
  * ein erfolgreicher Widerruf zudem `einwilligung.papier[art]` (Paket 5b Task
- * 1, derselbe Grund wie bei `einwilligen`).
+ * 1, derselbe Grund wie bei `einwilligen`); kam die Zustimmung aus einer
+ * Papier-Erklärung, markiert der Widerruf zuvor den Nachweis mit `widerrufen
+ * = { am: stichtag, von }` (Paket 5d, Schutzregel): `von` ist `'selbst'`,
+ * wenn das Konto das Kind selbst ist (Mitglied widerruft in der App), sonst
+ * `'eltern'`. Das Dokument bleibt in `kind.papier`. Merkt sich zudem das
+ * Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf` (Fix-Runde I1):
+ * eine spätere erneute Zustimmung ersetzt nur `gesundheit`/`fotos`/
+ * `fotosSelbst`, dieses Feld bleibt davon unberührt, damit
+ * `papierVorWiderruf` eine zu früh datierte Papier-Erklärung weiterhin
+ * ablehnt. Fix-Runde M6: Bei einem volljährigen Mitglied mit eigenem Konto
+ * wirkt ein Widerruf von `fotosSelbst` wie einer von `fotos` (Erlaubnis
+ * zurücksetzen, Papier-Nachweis markieren), weil `fotosSelbst` dort die
+ * einzige Zustimmung ist.
  */
 export function widerrufen(
 	kindId: string,
@@ -1276,23 +1320,36 @@ export function widerrufen(
 ): { wirksamAb: string; titel?: string } | boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
+	const von = kind.selbst === demo.kontoId ? 'selbst' : 'eltern';
+	const papierNachweisMarkieren = (papierArt: 'gesundheit' | 'fotos') => {
+		const nachweisId = kind.einwilligung.papier?.[papierArt];
+		if (nachweisId === undefined) return;
+		const nachweis = kind.papier?.find((n) => n.id === nachweisId);
+		if (nachweis) nachweis.widerrufen = { am: stichtag, von };
+		kind.einwilligung.papier![papierArt] = undefined;
+	};
 	if (art === 'gesundheit') {
 		const bestehend = kind.einwilligung.gesundheit;
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
-		if (kind.einwilligung.papier?.gesundheit !== undefined) {
-			kind.einwilligung.papier.gesundheit = undefined;
-		}
+		letztenWiderrufMerken(kind, 'gesundheit', stichtag);
+		papierNachweisMarkieren('gesundheit');
 		protokollieren('einwilligung-widerrufen', { kindId });
 		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
 	}
 	const bestehend = kind.einwilligung[art];
 	if (!bestehend || bestehend.widerrufenAm) return false;
 	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
-	if (art === 'fotos') {
+	letztenWiderrufMerken(kind, art, stichtag);
+	// M6: Bei einem volljährigen Mitglied mit eigenem Konto ist `fotosSelbst`
+	// die alleinige Zustimmung (`fotosErlaubt` übergeht `fotos` dann ganz),
+	// ein Widerruf wirkt darum wie bei `fotos` selbst: Erlaubnis zurücksetzen
+	// und einen verknüpften Papier-Nachweis markieren. Bei 14–17 bleibt
+	// `fotosSelbst` dagegen das eigene, unabhängige Veto ohne diese Wirkung.
+	if (art === 'fotos' || (art === 'fotosSelbst' && mitgliedEntscheidetSelbst(kind, stichtag))) {
 		kind.erlaubnisse.fotos = false;
-		if (kind.einwilligung.papier?.fotos !== undefined) kind.einwilligung.papier.fotos = undefined;
+		papierNachweisMarkieren('fotos');
 	}
 	protokollieren('einwilligung-widerrufen', { kindId });
 	return true;
@@ -1423,6 +1480,7 @@ export function elternteilEinladen(kindId: string, stichtag: string): string | n
 export type CodeEinloesenErgebnis =
 	| { art: 'einladung'; kindId: string }
 	| { art: 'anmeldung'; gruppeId: string }
+	| { art: 'info'; kindId: string }
 	| { fehler: 'ungueltig' | 'abgelaufen' };
 
 /**
@@ -1435,7 +1493,11 @@ export type CodeEinloesenErgebnis =
  * kontoId`, `kind.eltern = []`, `ohneElternKonto` entfernt — die
  * Eltern-Konten waren bis hierher verbunden, erst das Einlösen koppelt sie
  * ab (Entscheidung des Projektinitiators 23.10.); danach sind alle offenen
- * Einladungen des Kindes weg (Gesamt-Review F3). In beiden Fällen: schon
+ * Einladungen des Kindes weg (Gesamt-Review F3). Ein Info-Link (`art:
+ * 'info'`, Paket 5d) braucht ein Elternkonto, das noch nicht in `kind.eltern`
+ * und noch nicht in `kind.infoEltern` steht, bei einem volljährigen Mitglied
+ * mit eigenem Konto (`infoKopplungErlaubt`): es entsteht eine neue
+ * `InfoKopplung`, `kind.eltern` bleibt unverändert. In allen Fällen: schon
  * eingelöst oder ein nicht passendes Konto ergibt `ungueltig`, ein
  * abgelaufener Code `abgelaufen`. Ein Eltern-Link zu einem volljährigen
  * Mitglied mit eigenem Konto ergibt immer `ungueltig`.
@@ -1447,12 +1509,14 @@ function einladungEinloesen(
 	stichtag: string
 ): CodeEinloesenErgebnis {
 	const istTrennenLink = einladung.art === 'selbst';
+	const istInfoLink = einladung.art === 'info';
 	// Die passende Kontoart zuerst prüfen: Ein nicht passendes Konto bekommt
 	// immer `ungueltig`, auch wenn der Code zufällig schon abgelaufen oder
 	// eingelöst ist — sonst würde die Ablauf-/Eingelöst-Prüfung verraten, dass
 	// der Code an sich einmal gültig war (und dem Brief nach wäre das auch
 	// bei einem noch gültigen, aber falschen Konto `ungueltig`, nicht
-	// `abgelaufen`).
+	// `abgelaufen`). Ein Info-Link braucht wie der gewöhnliche Eltern-Link ein
+	// Elternkonto.
 	if (istTrennenLink ? konto.art !== 'mitglied' : konto.art !== 'eltern') {
 		return { fehler: 'ungueltig' };
 	}
@@ -1461,8 +1525,24 @@ function einladungEinloesen(
 	// (Block-Review Fix L1): ein übrig gebliebener Eltern-Link darf die
 	// Trennung nicht rückgängig machen. Diese Prüfung steht vor „eingelöst“
 	// und „abgelaufen“ (Gesamt-Review F3), damit die Antwort dann immer
-	// `ungueltig` lautet und nichts über den alten Link verrät.
-	if (!istTrennenLink && kind && mitgliedEntscheidetSelbst(kind, stichtag)) {
+	// `ungueltig` lautet und nichts über den alten Link verrät. Ein Info-Link
+	// ist davon ausgenommen: dort ist die Volljährigkeit gerade die
+	// Voraussetzung, nicht der Ausschlussgrund.
+	if (!istTrennenLink && !istInfoLink && kind && mitgliedEntscheidetSelbst(kind, stichtag)) {
+		return { fehler: 'ungueltig' };
+	}
+	// Info-Link (Paket 5d): ein Konto, das schon in `kind.eltern` oder schon
+	// in `kind.infoEltern` steht, oder ein Kind, das (nicht mehr)
+	// `infoKopplungErlaubt` ist, bekommt `ungueltig` — ebenfalls vor
+	// „eingelöst“/„abgelaufen“, aus demselben Grund wie oben.
+	if (
+		istInfoLink &&
+		(!kind ||
+			!einladung.info ||
+			!infoKopplungErlaubt(kind, stichtag) ||
+			kind.eltern.includes(kontoId) ||
+			infoSichtFuer(kind, kontoId) !== undefined)
+	) {
 		return { fehler: 'ungueltig' };
 	}
 	if (einladung.eingeloest) return { fehler: 'ungueltig' };
@@ -1480,6 +1560,20 @@ function einladungEinloesen(
 		// kein Eltern-Link), die eingelösten bleiben als Beleg.
 		demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kind.id || e.eingeloest);
 		return { art: 'einladung', kindId: kind.id };
+	}
+
+	if (istInfoLink) {
+		const info = einladung.info!;
+		if (!kind.infoEltern) kind.infoEltern = [];
+		kind.infoEltern.push({
+			kontoId,
+			seit: stichtag,
+			sicht: { ...info.sicht },
+			anmerkenErlaubt: info.anmerkenErlaubt
+		});
+		einladung.eingeloest = true;
+		protokollieren('info-gekoppelt', { kindId: kind.id });
+		return { art: 'info', kindId: kind.id };
 	}
 
 	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);

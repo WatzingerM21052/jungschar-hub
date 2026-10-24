@@ -30,17 +30,59 @@ export function stammblattDurchLeitung(kind: Kind): boolean {
 /**
  * Darf eine Papier-Erklärung die Zustimmung der Eltern ersetzen (Spez. §4.3,
  * §4.4)? Nur ohne Eltern-Konto: entweder weil der Admin „Ohne Konto der
- * Erziehungsberechtigten“ eingeschaltet hat, oder weil es eine*n Jugendliche*n
- * mit eigenem Konto ohne Eltern-Konto betrifft. Ein volljähriges Mitglied mit
- * eigenem Konto entscheidet aber selbst (`mitgliedEntscheidetSelbst`,
- * Block-Review Fix L3): eine Papier-Erklärung darf dessen eigenen Widerruf
- * nicht überschreiben, also nicht erlaubt.
+ * Erziehungsberechtigten“ eingeschaltet hat, oder weil es ein Kind mit
+ * eigenem Konto ohne Eltern-Konto betrifft — das gilt seit Paket 5d
+ * (Entscheidung des Projektinitiators 24.10.2026) ausdrücklich auch für
+ * volljährige Mitglieder mit eigenem Konto: Paket 5b hatte das vorsorglich
+ * gesperrt (Block-Review Fix L3), diese Sperre entfällt.
  */
-export function papierErlaubt(kind: Kind, stichtag: string): boolean {
-	if (mitgliedEntscheidetSelbst(kind, stichtag)) return false;
+export function papierErlaubt(kind: Kind): boolean {
 	return (
 		kind.eltern.length === 0 && (kind.ohneElternKonto !== undefined || kind.selbst !== undefined)
 	);
+}
+
+/**
+ * Welches Feld der Einwilligung eine Papier-Erklärung „Fotos“ tatsächlich
+ * betrifft (Fix-Runde M6): Bei einem volljährigen Mitglied mit eigenem Konto
+ * (`mitgliedEntscheidetSelbst`) ist das die eigene Zustimmung `fotosSelbst`,
+ * denn sonst wirkt eine Papier-Erklärung bei Erwachsenen nicht (`fotos`
+ * bleibt für `fotosErlaubt` dann unbeachtet). Für Gesundheit und Datenschutz
+ * gilt immer das bestehende Feld, ebenso für Fotos bei allen anderen
+ * Kindern (ohne Eltern-Konto, mit oder ohne eigenes Konto unter 18).
+ */
+export function papierZielfeld(
+	kind: Kind,
+	art: 'gesundheit' | 'fotos',
+	stichtag: string
+): 'gesundheit' | 'fotos' | 'fotosSelbst' {
+	return art === 'fotos' && mitgliedEntscheidetSelbst(kind, stichtag) ? 'fotosSelbst' : art;
+}
+
+/**
+ * Schutzregel nach einem Widerruf in der App oder auf Papier (Paket 5d, für
+ * alle Kinder, auch Erwachsene): Nach einem Widerruf zählt nur noch eine
+ * Erklärung mit einem Unterschriftsdatum *nach* dem Widerruf. Liefert das
+ * Widerrufsdatum, wenn `datum` (Unterschrift der neuen Erklärung) am oder vor
+ * diesem Widerruf liegt — die Oberfläche zeigt damit die Meldung.
+ * `datenschutz` hat keinen Widerruf, die Regel greift dort nie. Prüft gegen
+ * `einwilligung.letzterWiderruf` (Fix-Runde I1), nicht gegen das aktuelle
+ * `widerrufenAm`: Eine erneute Zustimmung (`einwilligen`,
+ * `zustimmungAusPapierSetzen`) ersetzt nur den verschachtelten Eintrag und
+ * entfernt damit `widerrufenAm`, das Widerrufsdatum selbst bleibt hier aber
+ * stehen — sonst ließe sich die Regel mit einer zwischenzeitlichen neuen
+ * Zustimmung umgehen. Fotos: siehe `papierZielfeld`.
+ */
+export function papierVorWiderruf(
+	kind: Kind,
+	art: PapierArt,
+	datum: string,
+	stichtag: string
+): string | undefined {
+	if (art === 'datenschutz') return undefined;
+	const feld = papierZielfeld(kind, art, stichtag);
+	const letzterWiderruf = kind.einwilligung.letzterWiderruf?.[feld];
+	return letzterWiderruf !== undefined && datum <= letzterWiderruf ? letzterWiderruf : undefined;
 }
 
 /**

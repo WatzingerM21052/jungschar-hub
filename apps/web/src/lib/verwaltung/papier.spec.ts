@@ -7,6 +7,7 @@ import {
 	papierDarfVerwalten,
 	papierDateiFehler,
 	papierErlaubt,
+	papierVorWiderruf,
 	papierZustimmung,
 	stammblattDurchLeitung
 } from './papier';
@@ -73,12 +74,12 @@ describe('stammblattDurchLeitung', () => {
 describe('papierErlaubt', () => {
 	it('ohne Eltern-Konto: Papier ersetzt die Eltern-Zustimmung', () => {
 		const kind = basisKind({ ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' } });
-		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
+		expect(papierErlaubt(kind)).toBe(true);
 	});
 
 	it('Jugendliche mit eigenem Konto ohne Eltern-Konto: auch erlaubt (Spez. §4.3)', () => {
 		const kind = basisKind({ selbst: 'k-test' });
-		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
+		expect(papierErlaubt(kind)).toBe(true);
 	});
 
 	it('mit Eltern-Konto: nicht erlaubt', () => {
@@ -86,21 +87,83 @@ describe('papierErlaubt', () => {
 			ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' },
 			eltern: ['k-familie-berger']
 		});
-		expect(papierErlaubt(kind, '2026-10-18')).toBe(false);
+		expect(papierErlaubt(kind)).toBe(false);
 	});
 
 	it('weder ohne Eltern-Konto noch mit eigenem Konto: nicht erlaubt', () => {
-		expect(papierErlaubt(basisKind(), '2026-10-18')).toBe(false);
+		expect(papierErlaubt(basisKind())).toBe(false);
 	});
 
-	it('Fix L3 (Block-Review): ein volljähriges Mitglied mit eigenem Konto entscheidet selbst, kein Papier mehr', () => {
+	it('Paket 5d (hebt Fix L3 auf): auch ein volljähriges Mitglied mit eigenem Konto darf wieder Papier, solange keine Eltern verbunden sind', () => {
 		const kind = basisKind({ selbst: 'k-test', geburtsdatum: '2000-01-01' });
-		expect(papierErlaubt(kind, '2026-10-18')).toBe(false);
+		expect(papierErlaubt(kind)).toBe(true);
 	});
 
 	it('ein minderjähriges Mitglied mit eigenem Konto bleibt erlaubt', () => {
 		const kind = basisKind({ selbst: 'k-test', geburtsdatum: '2012-01-01' });
-		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
+		expect(papierErlaubt(kind)).toBe(true);
+	});
+});
+
+describe('papierVorWiderruf', () => {
+	it('datenschutz hat keinen Widerruf: immer undefined', () => {
+		const kind = basisKind({ einwilligung: { datenschutz: '2026-09-01' } });
+		expect(papierVorWiderruf(kind, 'datenschutz', '2026-09-01', '2026-10-18')).toBeUndefined();
+	});
+
+	it('ohne Widerruf: undefined', () => {
+		const kind = basisKind({ einwilligung: { gesundheit: { am: '2026-09-01' } } });
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30', '2026-10-18')).toBeUndefined();
+	});
+
+	it('Erklärung am oder vor dem letzten Widerruf: liefert das Widerrufsdatum', () => {
+		const kind = basisKind({
+			einwilligung: {
+				gesundheit: { am: '2026-09-01', widerrufenAm: '2026-10-01' },
+				letzterWiderruf: { gesundheit: '2026-10-01' }
+			}
+		});
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-09-30', '2026-10-18')).toBe('2026-10-01');
+		expect(papierVorWiderruf(kind, 'gesundheit', '2026-10-01', '2026-10-18')).toBe('2026-10-01');
+	});
+
+	it('Erklärung nach dem letzten Widerruf: undefined', () => {
+		const kind = basisKind({
+			einwilligung: {
+				fotos: { am: '2026-09-01', widerrufenAm: '2026-10-01' },
+				letzterWiderruf: { fotos: '2026-10-01' }
+			}
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02', '2026-10-18')).toBeUndefined();
+	});
+
+	it('I1: bleibt maßgeblich, auch wenn eine erneute Zustimmung `widerrufenAm` schon entfernt hat', () => {
+		const kind = basisKind({
+			einwilligung: {
+				fotos: { am: '2026-10-05' }, // erneut eingewilligt, kein widerrufenAm mehr
+				letzterWiderruf: { fotos: '2026-10-01' }
+			}
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-25', '2026-10-18')).toBe('2026-10-01');
+		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02', '2026-10-18')).toBeUndefined();
+	});
+
+	it('M6: bei einem volljährigen Mitglied mit eigenem Konto prüft „Fotos“ gegen fotosSelbst', () => {
+		const kind = basisKind({
+			selbst: 'k-test',
+			geburtsdatum: '2000-01-01',
+			einwilligung: { letzterWiderruf: { fotosSelbst: '2026-10-01' } }
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBe('2026-10-01');
+	});
+
+	it('M6: ein minderjähriges Mitglied bleibt bei fotos, auch wenn fotosSelbst einen Widerruf hätte', () => {
+		const kind = basisKind({
+			selbst: 'k-test',
+			geburtsdatum: '2012-01-01',
+			einwilligung: { letzterWiderruf: { fotosSelbst: '2026-10-01' } }
+		});
+		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBeUndefined();
 	});
 });
 
