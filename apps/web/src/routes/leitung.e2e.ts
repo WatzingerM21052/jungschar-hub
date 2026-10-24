@@ -640,14 +640,15 @@ test('Stammblatt: „Nicht mehr dabei“ bei mehreren Gruppen nimmt nur diese Gr
 test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async ({ page }) => {
 	await alsAnsicht(page, /^Admin/);
 	await bereichsKarte(page, /^Gruppen/).click();
-	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe.
+	await expect(page.getByRole('radio', { name: 'Nicht zugeordnet (1)' })).toHaveCount(1);
 	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
 	await stammblattMenue(page, 'Jakob', 'Aus der Gruppe nehmen');
 	const dialog = page.getByRole('dialog', { name: /Jakob aus der Gruppe Wichtel nehmen/ });
 	await expect(dialog).toContainText('Jakob ist dann in keiner Gruppe mehr');
 	await dialog.getByRole('button', { name: 'Aus der Gruppe nehmen' }).click();
 
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nicht zugeordnet');
 	await expect(
 		page.getByText('Diese Kinder sind in keiner Gruppe. Gelöscht wird nichts automatisch.')
@@ -670,8 +671,14 @@ test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach
 		.getByRole('button', { name: 'Aus der Gruppe nehmen' })
 		.click();
 
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
-	await page.getByRole('button', { name: 'Einer Gruppe zuordnen…' }).click();
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe, dazu jetzt Jakob:
+	// „Einer Gruppe zuordnen…“ gibt es jetzt zweimal, auf Jakobs Zeile eingrenzen.
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
+	await page
+		.getByRole('listitem')
+		.filter({ hasText: 'Jakob' })
+		.getByRole('button', { name: 'Einer Gruppe zuordnen…' })
+		.click();
 	const dialog = page.getByRole('dialog', { name: 'Jakob einer Gruppe zuordnen' });
 	await dialog.getByRole('radio', { name: /Wichtel/ }).check();
 	await dialog.getByRole('button', { name: 'Zuordnen' }).click();
@@ -680,7 +687,8 @@ test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
-	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+	// Paul bleibt übrig: genau ein „Nicht zugeordnet“-Radio, jetzt (1).
+	await expect(page.getByRole('radio', { name: 'Nicht zugeordnet (1)' })).toHaveCount(1);
 });
 
 test('Gruppe bearbeiten: neuer Name in Kopf und Kalender', async ({ page }) => {

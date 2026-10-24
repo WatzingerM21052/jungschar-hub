@@ -161,6 +161,8 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 	const kind = demo.kinder.find((k) => k.id === anfrage.kindId);
 	if (!kind) return false;
 
+	const warGesperrt = kind.status === 'gesperrt';
+
 	if (anfrage.grund === 'eltern') {
 		const text = begruendung ?? '';
 		if (begruendungFehler(text)) return false;
@@ -174,10 +176,14 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 		// Wurde das Kind inzwischen als „nicht mehr dabei“ gemeldet, hängt es
 		// sonst gesperrt ohne Gruppe und ohne Anfrage fest (Gesamt-Review F2):
 		// entsperren, es steht dann unter „Nicht zugeordnet“.
-		if (kind.status === 'gesperrt') kind.status = 'aktiv';
+		if (warGesperrt) kind.status = 'aktiv';
 	} else {
 		kind.status = 'aktiv';
 	}
+	// Wird das Kind dabei aktiv und hat keine Gruppe, ist es „ohne Gruppe“ im
+	// Sinn des Hinweises (Paket 5b Task 4). War es schon aktiv (kein echtes
+	// Entsperren hier), bleibt ein bestehendes ohneGruppeSeit unverändert.
+	if (warGesperrt && kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 
 	demo.loeschanfragen.splice(index, 1);
 	protokollieren('loeschung-abgelehnt', { kindId: anfrage.kindId });
@@ -185,12 +191,17 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 }
 
 /** Ein wiederhergestelltes Kind einfügen, mit allen Abhängigkeiten, die noch passen. */
-function kindWiederherstellen(schnappschuss: KindSchnappschuss): void {
+function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string): void {
 	const gruppenIds = demo.gruppen.map((g) => g.id);
+	const gruppen = schnappschuss.kind.gruppen.filter((g) => gruppenIds.includes(g));
 	const kind: Kind = {
 		...schnappschuss.kind,
-		gruppen: schnappschuss.kind.gruppen.filter((g) => gruppenIds.includes(g)),
-		status: 'aktiv'
+		gruppen,
+		status: 'aktiv',
+		// Paket 5b Task 4: hat das Kind jetzt eine Gruppe, zählt ein alter
+		// (überholter) Schnappschuss-Wert nicht mehr; ohne Gruppe gilt der Tag
+		// des Wiederherstellens als neuer Anfang.
+		ohneGruppeSeit: gruppen.length === 0 ? stichtag : undefined
 	};
 	demo.kinder.push(kind);
 
@@ -258,7 +269,7 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 		demo.gruppen.push(gruppe);
 	}
 
-	for (const schnappschuss of eintrag.kinder) kindWiederherstellen(schnappschuss);
+	for (const schnappschuss of eintrag.kinder) kindWiederherstellen(schnappschuss, stichtag);
 
 	// Massen-Löschung: Kinder, die noch in einer weiteren Gruppe waren, wurden
 	// nur herausgenommen. Sie kommen zurück in die Gruppe, wenn es sie noch gibt
@@ -472,9 +483,13 @@ function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: stri
 		for (const kindId of kindIds) {
 			const kind = demo.kinder.find((k) => k.id === kindId)!;
 			kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
+			// „verschieben“ geht nicht über ausGruppeNehmen, die allgemeine Regel
+			// gilt trotzdem: ein aktives Kind ohne Gruppe (bis die Wechselanfrage
+			// unten angenommen wird) ist „ohne Gruppe“ (Paket 5b Task 4).
+			if (kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 		}
 	} else if (wahl.art === 'herausnehmen') {
-		for (const kindId of kindIds) ausGruppeNehmen(kindId, gruppeId);
+		for (const kindId of kindIds) ausGruppeNehmen(kindId, gruppeId, stichtag);
 	} else {
 		for (const kindId of kindIds) nichtMehrDabei(kindId, gruppeId, stichtag);
 	}
@@ -574,7 +589,7 @@ export function gruppeSamtKindernLoeschen(
 			protokollieren('kind-geloescht', { kindId });
 			schnappschuesse.push(kindEntfernen(kindId)!);
 		} else {
-			ausGruppeNehmen(kindId, gruppeId);
+			ausGruppeNehmen(kindId, gruppeId, stichtag);
 			herausgenommen.push(kindId);
 		}
 	}

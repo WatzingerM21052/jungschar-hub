@@ -74,11 +74,12 @@ describe('Selektoren: Gruppen verwalten (Paket 3)', () => {
 		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen = [];
 		expect(nichtZugeordneteKinder()).toEqual([]); // Katrin ist GL
 
+		// Paul (Paket 5b Task 4) ist schon in den Startdaten ohne Gruppe.
 		demo.ichId = 'p-theresa';
-		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena']);
+		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena', 'k-paul']);
 
 		demo.ichId = 'p-johanna';
-		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena']);
+		expect(nichtZugeordneteKinder().map((k) => k.id)).toEqual(['k-lena', 'k-paul']);
 	});
 
 	it('eingehende/ausgehende Wechsel: Katrin (Füchse) sieht x-ida eingehend, Sarah (Wichtel) ausgehend', () => {

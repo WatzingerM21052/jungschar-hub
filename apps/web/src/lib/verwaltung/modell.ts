@@ -208,6 +208,13 @@ export type Kind = {
 		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Eure Löschanfrage vom …“. */
 		antragVom?: string;
 	};
+	/**
+	 * Seit wann ein aktives Kind ohne Gruppe ist (Paket 5b Task 4, JJJJ-MM-TT).
+	 * Gesetzt, sobald es die letzte Gruppe verliert; gelöscht, sobald es wieder
+	 * eine Gruppe hat. Gesperrt zählt nicht als „ohne Gruppe“ im Sinn des
+	 * Hinweises (`seitDreiMonatenOhneGruppe`, `verwaltung/hinweise.ts`).
+	 */
+	ohneGruppeSeit?: string;
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };
@@ -278,7 +285,9 @@ export type ProtokollAktion =
 	| 'papier-widerrufen'
 	| 'rechte-geaendert'
 	| 'einteilung-angelegt'
-	| 'einteilung-entfernt';
+	| 'einteilung-entfernt'
+	| 'trennen-eingeladen'
+	| 'konto-getrennt';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -300,7 +309,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'papier-geloescht',
 	'rechte-geaendert',
 	'einteilung-angelegt',
-	'einteilung-entfernt'
+	'einteilung-entfernt',
+	'konto-getrennt'
 ];
 
 /**
@@ -336,8 +346,19 @@ export type ProtokollEintrag = {
 /** „8–10 Jahre“ */
 export const alterText = (g: Verwaltungsgruppe): string => `${g.alterVon}–${g.alterBis} Jahre`;
 
-/** Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez. §4.1 Weg 1). */
-export type Einladung = { code: string; kindId: string; erstellt: string; eingeloest: boolean };
+/**
+ * Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez.
+ * §4.1 Weg 1). `art` unterscheidet seit Paket 5b Task 4 den gewöhnlichen
+ * Eltern-Link von einem Trennen-Link für ein eigenes Konto (Entscheidung des
+ * Projektinitiators 23.10.): fehlt `art`, gilt `'eltern'`.
+ */
+export type Einladung = {
+	code: string;
+	kindId: string;
+	erstellt: string;
+	eingeloest: boolean;
+	art?: 'eltern' | 'selbst';
+};
 
 /** Gruppen-Code für Anmeldungen durch Eltern (Spez. §4.1 Weg 2). Einer pro Gruppe. */
 export type GruppenCode = { code: string; gruppeId: string; erstellt: string };

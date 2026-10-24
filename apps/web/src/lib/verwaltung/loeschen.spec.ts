@@ -8,6 +8,7 @@ import {
 	begruendungFehler,
 	loeschFrist,
 	loeschanfrageUeberfaellig,
+	monatePlus,
 	papierkorbAbgelaufen,
 	papierkorbRestTage
 } from './loeschen';
@@ -91,6 +92,26 @@ describe('loeschFrist', () => {
 
 	it('Dezember rollt ins nächste Jahr', () => {
 		expect(loeschFrist(anfrage('eltern', '2026-12-15'))).toBe('2027-01-15');
+	});
+});
+
+describe('monatePlus (Paket 5b Task 4)', () => {
+	it('31.01. + 1 Monat -> kein 31.02., also der letzte Tag im Februar (2026, kein Schaltjahr)', () => {
+		expect(monatePlus('2026-01-31', 1)).toBe('2026-02-28');
+	});
+
+	it('29.02.2028 (Schaltjahr) + 12 Monate -> 2029 ist kein Schaltjahr, letzter Tag im Februar', () => {
+		expect(monatePlus('2028-02-29', 12)).toBe('2029-02-28');
+	});
+
+	it('15.06. + 3 Monate -> gleicher Tag im September', () => {
+		expect(monatePlus('2026-06-15', 3)).toBe('2026-09-15');
+	});
+
+	it('loeschFrist bleibt unverändert: entspricht monatePlus(datum, 1)', () => {
+		expect(loeschFrist(anfrage('eltern', '2026-09-20'))).toBe(monatePlus('2026-09-20', 1));
+		expect(loeschFrist(anfrage('eltern', '2026-01-31'))).toBe(monatePlus('2026-01-31', 1));
+		expect(loeschFrist(anfrage('eltern', '2026-12-15'))).toBe(monatePlus('2026-12-15', 1));
 	});
 });
 

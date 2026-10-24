@@ -293,7 +293,8 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 	await bereiche(page)
 		.getByRole('link', { name: /^Gruppen/ })
 		.click();
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe, dazu jetzt Clara.
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toBeVisible();
 });
 

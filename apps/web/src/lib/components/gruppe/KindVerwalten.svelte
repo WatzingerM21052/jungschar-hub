@@ -110,7 +110,7 @@
 	async function herausnehmen() {
 		// Vorher merken: Danach ist das Kind nicht mehr in der Gruppe, `gruppe` wird leer.
 		const g = gruppe;
-		if (!g || !ausGruppeNehmen(kind.id, g.id)) return;
+		if (!g || !ausGruppeNehmen(kind.id, g.id, stichtag)) return;
 		melden(`${kind.vorname} ist nicht mehr in der Gruppe ${g.name}.`);
 		await nachher();
 	}

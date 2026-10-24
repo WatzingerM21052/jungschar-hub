@@ -629,7 +629,10 @@ export function einladungErneuern(kindId: string, stichtag: string): string | nu
 	if (!kind) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId);
+	// Ein offener Trennen-Link (`art: 'selbst'`, Paket 5b Task 4) ist ein ganz
+	// eigenes Konto-Versprechen und bleibt unberührt, wenn die Leitung hier nur
+	// den gewöhnlichen Eltern-Link erneuert.
+	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.art === 'selbst');
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('einladung-erstellt', { kindId });
 	return code;
@@ -745,6 +748,7 @@ export function wechselAnnehmen(id: string): boolean {
 	const i = kind.gruppen.indexOf(w.vonGruppe);
 	if (i >= 0) kind.gruppen.splice(i, 1);
 	if (!kind.gruppen.includes(w.nachGruppe)) kind.gruppen.push(w.nachGruppe);
+	kind.ohneGruppeSeit = undefined; // hat jetzt wieder eine Gruppe (Paket 5b Task 4)
 	protokollieren('wechsel-angenommen', { kindId: w.kindId, gruppeId: w.nachGruppe });
 	return true;
 }
@@ -776,12 +780,15 @@ export function wechselZurueckziehen(id: string): boolean {
  * zugeordnet“ (keine eigene Gruppe, Spez. Entscheidung 18.10.). Offene
  * Wechselanfragen dieses Kindes aus dieser Gruppe werden entfernt.
  */
-export function ausGruppeNehmen(kindId: string, gruppeId: string): boolean {
+export function ausGruppeNehmen(kindId: string, gruppeId: string, stichtag: string): boolean {
 	if (glRechtFehlt('herausnehmen')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
 	demo.wechsel = demo.wechsel.filter((w) => !(w.kindId === kindId && w.vonGruppe === gruppeId));
+	// Verliert ein aktives Kind dadurch seine letzte Gruppe, ist es „ohne
+	// Gruppe“ im Sinn des Hinweises (Paket 5b Task 4, nie bei gesperrt).
+	if (kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 	protokollieren('aus-gruppe-genommen', { kindId, gruppeId });
 	return true;
 }
@@ -798,6 +805,7 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
 	if (!kind || !gruppe || kind.status !== 'aktiv') return false;
 	if (kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen.push(gruppeId);
+	kind.ohneGruppeSeit = undefined; // hat jetzt wieder eine Gruppe (Paket 5b Task 4)
 	protokollieren('kind-zugeordnet', { kindId, gruppeId });
 	return true;
 }
@@ -832,7 +840,11 @@ export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string):
 	const hatAnfrage = demo.loeschanfragen.some((l) => l.kindId === kindId);
 	kind.status = 'gesperrt';
 	demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
+	// Ein offener Trennen-Link (`art: 'selbst'`, Paket 5b Task 4) bleibt auch
+	// hier unberührt: Er gehört dem Kind selbst, nicht der Gruppenmitgliedschaft.
+	demo.einladungen = demo.einladungen.filter(
+		(e) => e.kindId !== kindId || e.eingeloest || e.art === 'selbst'
+	);
 	if (!hatAnfrage) {
 		const vonId = demo.ichId;
 		const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
@@ -1258,8 +1270,11 @@ export function elternteilEinladen(kindId: string, stichtag: string): string | n
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	// Nur eine noch offene (nicht eingelöste) Einladung wird ersetzt; eine
-	// schon eingelöste bleibt als Beleg stehen.
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
+	// schon eingelöste bleibt als Beleg stehen. Ein offener Trennen-Link
+	// (`art: 'selbst'`, Paket 5b Task 4) bleibt ebenfalls unberührt.
+	demo.einladungen = demo.einladungen.filter(
+		(e) => e.kindId !== kindId || e.eingeloest || e.art === 'selbst'
+	);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('elternteil-eingeladen', { kindId });
 	return code;
@@ -1271,16 +1286,56 @@ export type CodeEinloesenErgebnis =
 	| { fehler: 'ungueltig' | 'abgelaufen' };
 
 /**
+ * Einen Einladungscode einlösen: ein gewöhnlicher Eltern-Link (`art` fehlt
+ * oder `'eltern'`) braucht ein Elternkonto und ein aktives Kind, dann kommt
+ * `kontoId` zu `kind.eltern` dazu. Ein Trennen-Link (`art: 'selbst'`, Paket
+ * 5b Task 4) braucht ein Mitglieds-Konto, das bei keinem anderen Kind schon
+ * `selbst` ist: Protokolliert wird vor dem Ändern, danach `kind.selbst =
+ * kontoId`, `kind.eltern = []`, `ohneElternKonto` entfernt — die
+ * Eltern-Konten waren bis hierher verbunden, erst das Einlösen koppelt sie
+ * ab (Entscheidung des Projektinitiators 23.10.). In beiden Fällen: schon
+ * eingelöst oder ein nicht passendes Konto ergibt `ungueltig`, ein
+ * abgelaufener Code `abgelaufen`.
+ */
+function einladungEinloesen(
+	einladung: Einladung,
+	kontoId: string,
+	konto: Konto,
+	stichtag: string
+): CodeEinloesenErgebnis {
+	if (einladung.eingeloest) return { fehler: 'ungueltig' };
+	if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
+	const kind = demo.kinder.find((k) => k.id === einladung.kindId);
+	if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
+
+	if (einladung.art === 'selbst') {
+		if (konto.art !== 'mitglied') return { fehler: 'ungueltig' };
+		if (demo.kinder.some((k) => k.selbst === kontoId)) return { fehler: 'ungueltig' };
+		protokollieren('konto-getrennt', { kindId: kind.id });
+		kind.selbst = kontoId;
+		kind.eltern = [];
+		kind.ohneElternKonto = undefined;
+		einladung.eingeloest = true;
+		return { art: 'einladung', kindId: kind.id };
+	}
+
+	if (konto.art !== 'eltern') return { fehler: 'ungueltig' };
+	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
+	einladung.eingeloest = true;
+	protokollieren('einladung-eingeloest', { kindId: kind.id });
+	return { art: 'einladung', kindId: kind.id };
+}
+
+/**
  * Einen Code einlösen (Spez. §4.1): Groß-/Kleinschreibung zählt nicht,
  * Leerzeichen werden getrimmt, und ein eingefügter Einladungs-Link (statt
  * des reinen Codes) wird über `codeAusEingabe` auf den Code reduziert. Nur
- * ein angemeldetes Elternkonto (nicht die Leitung, auch nicht mit einem
- * alten `kontoId`, und nicht Jugendliche oder Mitglieder) darf überhaupt
- * einen Code einlösen — sonst könnte sich jede Rolle selbst zu Eltern eines
- * fremden Kindes machen. Ein Einladungscode braucht ein aktives Kind und
- * darf nicht schon eingelöst sein, dann kommt `kontoId` zu `kind.eltern`
- * dazu. Ein Gruppen-Code braucht `daten` (Pflicht) und erzeugt eine
- * wartende Anmeldung. Ungültig oder abgelaufen ergibt einen Fehler.
+ * ein angemeldetes Konto ohne Leitungsrolle darf überhaupt einen Code
+ * einlösen (nicht die Leitung, auch nicht mit einem alten `kontoId`) —
+ * welche Kontoart genau, entscheidet `einladungEinloesen` bzw., beim
+ * Gruppen-Code, die Eltern-Prüfung dort. Ein Gruppen-Code braucht `daten`
+ * (Pflicht) und erzeugt eine wartende Anmeldung. Ungültig oder abgelaufen
+ * ergibt einen Fehler.
  */
 export function codeEinloesen(
 	code: string,
@@ -1289,25 +1344,16 @@ export function codeEinloesen(
 ): CodeEinloesenErgebnis {
 	const kontoId = demo.kontoId;
 	const konto = kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
-	if (demo.rolle === 'leitung' || !kontoId || konto?.art !== 'eltern')
-		return { fehler: 'ungueltig' };
+	if (demo.rolle === 'leitung' || !kontoId || !konto) return { fehler: 'ungueltig' };
 	// Nimmt auch den ganzen Einladungs-Link an, nicht nur den reinen Code.
 	const norm = codeAusEingabe(code);
 
 	const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
-	if (einladung) {
-		if (einladung.eingeloest) return { fehler: 'ungueltig' };
-		if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
-		const kind = demo.kinder.find((k) => k.id === einladung.kindId);
-		if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
-		if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
-		einladung.eingeloest = true;
-		protokollieren('einladung-eingeloest', { kindId: kind.id });
-		return { art: 'einladung', kindId: kind.id };
-	}
+	if (einladung) return einladungEinloesen(einladung, kontoId, konto, stichtag);
 
 	const gruppenCode = demo.gruppenCodes.find((c) => c.code.toUpperCase() === norm);
 	if (gruppenCode) {
+		if (konto.art !== 'eltern') return { fehler: 'ungueltig' };
 		if (!istGueltig(gruppenCode.erstellt, stichtag)) return { fehler: 'abgelaufen' };
 		const vorname = daten?.vorname.trim();
 		const nachname = daten?.nachname.trim();

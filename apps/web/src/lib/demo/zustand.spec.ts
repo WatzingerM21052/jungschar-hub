@@ -361,7 +361,10 @@ describe('Demo-Zustand: Konto', () => {
 			'k-familie-mayr',
 			'k-elias',
 			'k-familie-hofer',
-			'k-familie-eder'
+			'k-familie-eder',
+			// Paket 5b Task 4: Eltern von Paul und Hannah.
+			'k-familie-wagner',
+			'k-familie-leitner'
 		]);
 		demo.kontoId = 'k-elias';
 		demo.konten[0].name = 'Geändert';
@@ -816,7 +819,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('nimmt ein Kind aus der Gruppe: danach „Nicht zugeordnet“', () => {
-		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
 		expect(lena.gruppen).toEqual([]);
 		expect(demo.protokoll.at(-1)).toMatchObject({
@@ -829,12 +832,12 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	it('entfernt dabei nur die offene Wechselanfrage dieses Kindes aus dieser Gruppe', () => {
 		// Eine zweite Anfrage eines anderen Kindes aus derselben Gruppe bleibt erhalten.
 		wechselVorschlagen('k-jakob', 'wichtel', 'fuechse', '2026-10-17');
-		expect(ausGruppeNehmen('k-ida', 'wichtel')).toBe(true);
+		expect(ausGruppeNehmen('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		expect(demo.wechsel.map((w) => w.kindId)).toEqual(['k-jakob']);
 	});
 
 	it('Kind nicht in der Gruppe ergibt false, ändert nichts', () => {
-		expect(ausGruppeNehmen('k-lena', 'wichtel')).toBe(false);
+		expect(ausGruppeNehmen('k-lena', 'wichtel', '2026-10-18')).toBe(false);
 		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toEqual(['fuechse']);
 	});
 
@@ -1823,12 +1826,12 @@ describe('Paket 5b Task 2: Rechte einschränken (Wächter)', () => {
 
 	it('herausnehmen: ausGruppeNehmen', () => {
 		katrin().eingeschraenkt = ['herausnehmen'];
-		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(false);
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-18')).toBe(false);
 		expect(demo.kinder.find((k) => k.id === 'k-lena')!.gruppen).toContain('fuechse');
 		expect(demo.protokoll).toHaveLength(0);
 
 		katrin().eingeschraenkt = undefined;
-		expect(ausGruppeNehmen('k-lena', 'fuechse')).toBe(true);
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 	});
 
 	it('gruppe-bearbeiten: gruppeBearbeiten', () => {
@@ -1882,5 +1885,69 @@ describe('Paket 5b Task 2: Rechte einschränken (Wächter)', () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-berger'; // Eltern von k-lena
 		expect(kindBearbeiten('k-lena', { rufname: 'Lenchen' }, '2026-10-18')).toBe(true);
+	});
+});
+
+describe('Paket 5b Task 4: ohneGruppeSeit pflegen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-katrin';
+	});
+
+	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+
+	it('ausGruppeNehmen setzt ohneGruppeSeit auf den Stichtag, wenn danach keine Gruppe übrig bleibt', () => {
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-20')).toBe(true);
+		expect(kind('k-lena').gruppen).toEqual([]);
+		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-10-20');
+	});
+
+	it('ausGruppeNehmen setzt ohneGruppeSeit nicht, wenn eine Gruppe übrig bleibt (Jonas: fuechse + minis)', () => {
+		expect(kind('k-jonas').gruppen).toEqual(['fuechse', 'minis']);
+		expect(ausGruppeNehmen('k-jonas', 'fuechse', '2026-10-20')).toBe(true);
+		expect(kind('k-jonas').gruppen).toEqual(['minis']);
+		expect(kind('k-jonas').ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('nichtMehrDabei setzt ohneGruppeSeit nicht: gesperrt ist nicht „ohne Gruppe“ im Sinn des Hinweises', () => {
+		expect(nichtMehrDabei('k-anna', 'fuechse', '2026-10-20')).toBe(true);
+		expect(kind('k-anna').status).toBe('gesperrt');
+		expect(kind('k-anna').gruppen).toEqual([]);
+		expect(kind('k-anna').ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('kindZuordnen löscht ein altes ohneGruppeSeit wieder', () => {
+		const jakob = kind('k-jakob');
+		jakob.gruppen = [];
+		jakob.ohneGruppeSeit = '2026-05-01'; // altes, jetzt überholtes Datum
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(true);
+		expect(jakob.ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('wechselAnnehmen löscht ein altes ohneGruppeSeit wieder', () => {
+		const ida = kind('k-ida');
+		ida.ohneGruppeSeit = '2026-05-01'; // altes, jetzt überholtes Datum (Wechsel x-ida: wichtel -> fuechse)
+		const id = demo.wechsel.find((w) => w.kindId === 'k-ida')!.id;
+		expect(wechselAnnehmen(id)).toBe(true);
+		expect(ida.ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('anmeldungBestaetigen/kindAnlegen: ein neu angelegtes Kind hat kein ohneGruppeSeit', () => {
+		const kindId = anmeldungBestaetigen('w-mia')!;
+		expect(kind(kindId).ohneGruppeSeit).toBeUndefined();
+		const angelegt = kindAnlegen('fuechse', 'Neu', 'Kind', '2026-10-18')!;
+		expect(kind(angelegt.kindId).ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('Z8: verliert die letzte Gruppe → bekommt wieder eine → verliert sie wieder: gesetzt, gelöscht, neu gesetzt', () => {
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-18')).toBe(true);
+		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-10-18');
+
+		expect(kindZuordnen('k-lena', 'fuechse')).toBe(true);
+		expect(kind('k-lena').ohneGruppeSeit).toBeUndefined();
+
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-11-02')).toBe(true);
+		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-11-02');
 	});
 });
