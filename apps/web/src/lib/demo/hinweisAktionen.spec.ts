@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { codeEinloesen, demo, demoZuruecksetzen } from './zustand.svelte';
+import {
+	codeEinloesen,
+	demo,
+	demoZuruecksetzen,
+	einladungErneuern,
+	elternteilEinladen
+} from './zustand.svelte';
 import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
 import {
 	kinderLangeOhneGruppe,
@@ -55,14 +61,52 @@ describe('codeEinloesen: Trennen-Link (Paket 5b Task 4, nur per Unit-Test prüfb
 	});
 
 	it('Z10: ein Mitglieds-Konto löst den Trennen-Code ein: selbst gesetzt, eltern leer, ohneElternKonto weg', () => {
+		// Wie k-elias (Mitglied ab 18): Mitglieds-Konten laufen über die Rolle
+		// „jugend“ im Schalter, nicht „eltern“.
+		kind('k-hannah').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
 		const code = trennenEinladen('k-hannah', '2026-10-13')!;
-		demo.rolle = 'eltern';
+		demo.rolle = 'jugend';
 		demo.kontoId = 'k-test-mitglied';
 		const ergebnis = codeEinloesen(code, '2026-10-14');
 		expect(ergebnis).toEqual({ art: 'einladung', kindId: 'k-hannah' });
 		expect(kind('k-hannah').selbst).toBe('k-test-mitglied');
 		expect(kind('k-hannah').eltern).toEqual([]);
+		expect(kind('k-hannah').ohneElternKonto).toBeUndefined();
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'konto-getrennt', kindId: 'k-hannah' });
+	});
+
+	it('Reihenfolge: ein Mitglied mit einem abgelaufenen Eltern-Code bekommt ungueltig, nicht abgelaufen', () => {
+		// Vor der Korrektur lief die Ablauf-Prüfung vor der Kontoart-Prüfung:
+		// ein nicht passendes Konto mit einem alten Code hätte fälschlich
+		// „abgelaufen“ statt „ungueltig“ bekommen.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner'; // Hannahs eigenes Elternkonto
+		elternteilEinladen('k-hannah', '2026-10-13');
+		const elternCode = demo.einladungen.find((e) => e.kindId === 'k-hannah')!.code;
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-test-mitglied';
+		expect(codeEinloesen(elternCode, '2026-11-01')).toEqual({ fehler: 'ungueltig' }); // Tag > 14
+	});
+
+	it('Reihenfolge: ein Eltern-Konto mit einem abgelaufenen Trennen-Code bekommt ungueltig, nicht abgelaufen', () => {
+		const selbstCode = trennenEinladen('k-hannah', '2026-10-13')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner';
+		expect(codeEinloesen(selbstCode, '2026-11-01')).toEqual({ fehler: 'ungueltig' }); // Tag > 14
+	});
+
+	it('ein offener Trennen-Link bleibt unberührt, wenn die Eltern einladen oder die Leitung erneuert', () => {
+		const selbstCode = trennenEinladen('k-hannah', '2026-10-13')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner';
+		elternteilEinladen('k-hannah', '2026-10-14');
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah'; // GL Wichtel (egal, Hannah hat testweise keine Gruppe nötig hier)
+		einladungErneuern('k-hannah', '2026-10-15');
+
+		const trennenLink = demo.einladungen.find((e) => e.code === selbstCode)!;
+		expect(trennenLink.eingeloest).toBe(false);
+		expect(trennenLink.art).toBe('selbst');
 	});
 
 	it('ein Eltern-Konto, das einen Trennen-Code einlöst, bekommt ungueltig', () => {

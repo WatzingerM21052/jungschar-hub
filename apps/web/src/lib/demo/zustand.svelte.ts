@@ -1303,13 +1303,22 @@ function einladungEinloesen(
 	konto: Konto,
 	stichtag: string
 ): CodeEinloesenErgebnis {
+	const istTrennenLink = einladung.art === 'selbst';
+	// Die passende Kontoart zuerst prüfen: Ein nicht passendes Konto bekommt
+	// immer `ungueltig`, auch wenn der Code zufällig schon abgelaufen oder
+	// eingelöst ist — sonst würde die Ablauf-/Eingelöst-Prüfung verraten, dass
+	// der Code an sich einmal gültig war (und dem Brief nach wäre das auch
+	// bei einem noch gültigen, aber falschen Konto `ungueltig`, nicht
+	// `abgelaufen`).
+	if (istTrennenLink ? konto.art !== 'mitglied' : konto.art !== 'eltern') {
+		return { fehler: 'ungueltig' };
+	}
 	if (einladung.eingeloest) return { fehler: 'ungueltig' };
 	if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
 	const kind = demo.kinder.find((k) => k.id === einladung.kindId);
 	if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
 
-	if (einladung.art === 'selbst') {
-		if (konto.art !== 'mitglied') return { fehler: 'ungueltig' };
+	if (istTrennenLink) {
 		if (demo.kinder.some((k) => k.selbst === kontoId)) return { fehler: 'ungueltig' };
 		protokollieren('konto-getrennt', { kindId: kind.id });
 		kind.selbst = kontoId;
@@ -1319,7 +1328,6 @@ function einladungEinloesen(
 		return { art: 'einladung', kindId: kind.id };
 	}
 
-	if (konto.art !== 'eltern') return { fehler: 'ungueltig' };
 	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
 	einladung.eingeloest = true;
 	protokollieren('einladung-eingeloest', { kindId: kind.id });

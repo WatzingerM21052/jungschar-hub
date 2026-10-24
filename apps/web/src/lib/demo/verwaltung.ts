@@ -214,8 +214,8 @@ const noah: Kind = {
 };
 
 /**
- * Paul Wagner (10, Wichtel): ohne Gruppe seit 2026-06-15 (Paket 5b Task 4).
- * Mit Eltern-Konto, aber ohne eigene Gruppe — ab jedem Demo-Stichtag
+ * Paul Wagner (10): ohne Gruppe seit 2026-06-15 (Paket 5b Task 4). Mit
+ * Eltern-Konto, aber ohne eigene Gruppe — ab jedem Demo-Stichtag
  * (13.10.–12.12.) gilt `seitDreiMonatenOhneGruppe` (3 Monate ab 2026-06-15 =
  * 2026-09-15), Hinweis für die Verwaltung.
  */
