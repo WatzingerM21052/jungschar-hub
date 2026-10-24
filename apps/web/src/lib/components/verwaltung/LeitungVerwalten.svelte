@@ -59,7 +59,15 @@
 	/** Termin zur Einteilung (`aktionId` ist die ID des Termins in `demo.termine`). */
 	const terminVon = (e: Einteilung) => demo.termine.find((t) => t.id === e.aktionId);
 	const aktionTitel = (e: Einteilung) => terminVon(e)?.titel ?? 'Aktion';
-	const markeText = (e: Einteilung) => `🗓 ${aktionTitel(e)} (${zeitraumText(e.von, e.bis)})`;
+	// Die Marke zeigt die Tage der Aktion, nicht den Vorlauf (Paket 5c): `von`
+	// liegt bis zu 30 Tage davor. Ohne Termin bleibt nur die Einteilung selbst.
+	const markeText = (e: Einteilung) => {
+		const t = terminVon(e);
+		const zeitraum = t
+			? zeitraumText(t.start.slice(0, 10), (t.ende ?? t.start).slice(0, 10))
+			: zeitraumText(e.von, e.bis);
+		return `🗓 ${aktionTitel(e)} (${zeitraum})`;
+	};
 
 	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
 	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
@@ -179,7 +187,8 @@
 			melden('Das war nicht möglich.');
 			return;
 		}
-		if (!einteilungEntfernen(e.id) || !einteilungAnlegen(p.id, termin.id)) {
+		// Derselbe Vorlauf wie vorher (Paket 5c), alte Einteilungen ohne Angabe: 0.
+		if (!einteilungEntfernen(e.id) || !einteilungAnlegen(p.id, termin.id, e.vorlaufTage ?? 0)) {
 			melden('Das war nicht möglich.');
 			return;
 		}

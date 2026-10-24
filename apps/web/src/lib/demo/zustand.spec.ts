@@ -16,7 +16,6 @@ import {
 	zusageZuruecknehmen,
 	abzeichenVergeben,
 	albumSichtbarkeit,
-	anwesenheitSpeichern,
 	notfallkarteOeffnen,
 	terminAbsagen,
 	terminAnlegen,
@@ -57,6 +56,7 @@ import {
 } from './zustand.svelte';
 import { termine } from './termine';
 import { einteilungAnlegen } from './einteilungAktionen.svelte';
+import { papierHochladen } from './papierAktionen.svelte';
 
 const dienst = (gottesdienstId: string, index: number) =>
 	demo.dienstplan.find((g) => g.id === gottesdienstId)!.dienste[index];
@@ -113,13 +113,6 @@ describe('Demo-Zustand: Leitung', () => {
 			'oeffentlich',
 			'teilnehmende'
 		]);
-	});
-
-	it('speichert Anwesenheit ohne Doppelte und überschreibt den alten Stand', () => {
-		anwesenheitSpeichern('f-1009', ['k-lena', 'k-ben', 'k-lena']);
-		expect(demo.anwesenheit['f-1009']).toEqual(['k-lena', 'k-ben']);
-		anwesenheitSpeichern('f-1009', ['k-anna']);
-		expect(demo.anwesenheit['f-1009']).toEqual(['k-anna']);
 	});
 
 	it('vergibt Abzeichen nur einmal pro Kind', () => {
@@ -288,9 +281,9 @@ describe('Demo-Zustand: Umkehr', () => {
 	it('Anwesenheit umschalten ist ihre eigene Umkehr', () => {
 		const termin = Object.keys(demo.anwesenheit)[0];
 		const vorher = JSON.parse(JSON.stringify(demo.anwesenheit));
-		anwesenheitUmschalten(termin, 'k-lena');
+		anwesenheitUmschalten(termin, 'k-lena', '2026-10-20');
 		expect(JSON.parse(JSON.stringify(demo.anwesenheit))).not.toEqual(vorher);
-		anwesenheitUmschalten(termin, 'k-lena');
+		anwesenheitUmschalten(termin, 'k-lena', '2026-10-20');
 		expect(new Set(demo.anwesenheit[termin])).toEqual(new Set(vorher[termin]));
 	});
 
@@ -324,7 +317,7 @@ describe('Demo-Zustand: Umkehr', () => {
 			'fuechse'
 		)!;
 		terminAbsagen(id);
-		anwesenheitUmschalten(id, 'k-lena');
+		anwesenheitUmschalten(id, 'k-lena', '2026-10-20');
 		expect(terminLoeschen(id)).toBe(true);
 		expect(demo.termine.some((t) => t.id === id)).toBe(false);
 		expect(demo.abgesagt).not.toContain(id);
@@ -365,7 +358,13 @@ describe('Demo-Zustand: Konto', () => {
 			'k-familie-eder',
 			// Paket 5b Task 4: Eltern von Paul und Hannah.
 			'k-familie-wagner',
-			'k-familie-leitner'
+			'k-familie-leitner',
+			// Paket 5c: Eltern von Ben, Emma, Felix, Ida und Nora.
+			'k-familie-huber',
+			'k-familie-pichler',
+			'k-familie-moser',
+			'k-familie-gruber',
+			'k-familie-lang'
 		]);
 		demo.kontoId = 'k-elias';
 		demo.konten[0].name = 'Geändert';
@@ -390,21 +389,21 @@ describe('Demo-Zustand: Anwesenheit', () => {
 	beforeEach(() => demoZuruecksetzen());
 
 	it('„Alle da“ hakt alle ab und lässt sich zurücknehmen', () => {
-		anwesenheitUmschalten('f-1009', 'k-lena');
+		anwesenheitUmschalten('f-1009', 'k-lena', '2026-10-20');
 		const vorher = JSON.parse(JSON.stringify(demo.anwesenheit));
-		const umkehr = alleAnwesend('f-1009', ['k-lena', 'k-ben', 'k-anna']);
+		const umkehr = alleAnwesend('f-1009', ['k-lena', 'k-ben', 'k-anna'], '2026-10-20');
 		expect(new Set(demo.anwesenheit['f-1009'])).toEqual(new Set(['k-lena', 'k-ben', 'k-anna']));
 		umkehr!();
 		expect(JSON.parse(JSON.stringify(demo.anwesenheit))).toEqual(vorher);
 	});
 
 	it('„Alle da“ ändert nichts, wenn schon alle da sind', () => {
-		alleAnwesend('f-1009', ['k-lena']);
-		expect(alleAnwesend('f-1009', ['k-lena'])).toBeNull();
+		alleAnwesend('f-1009', ['k-lena'], '2026-10-20');
+		expect(alleAnwesend('f-1009', ['k-lena'], '2026-10-20')).toBeNull();
 	});
 
 	it('Umkehr entfernt einen vorher leeren Eintrag wieder ganz', () => {
-		const umkehr = alleAnwesend('f-1016', ['k-lena']);
+		const umkehr = alleAnwesend('f-1016', ['k-lena'], '2026-10-20');
 		umkehr!();
 		expect('f-1016' in demo.anwesenheit).toBe(false);
 	});
@@ -528,18 +527,18 @@ describe('Stammblatt: Aktionen der Leitung', () => {
 	});
 
 	it('Hinweis: setzen, kürzen, entfernen, höchstens 200 Zeichen', () => {
-		expect(hinweisSetzen('k-ben', '  mag nicht vorne sitzen  ')).toBe(true);
+		expect(hinweisSetzen('k-ben', '  mag nicht vorne sitzen  ', '2026-10-20')).toBe(true);
 		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
-		expect(hinweisSetzen('k-ben', 'x'.repeat(201))).toBe(false);
+		expect(hinweisSetzen('k-ben', 'x'.repeat(201), '2026-10-20')).toBe(false);
 		expect(kind('k-ben').hinweisLeitung).toBe('mag nicht vorne sitzen');
-		expect(hinweisSetzen('k-ben', '   ')).toBe(true);
+		expect(hinweisSetzen('k-ben', '   ', '2026-10-20')).toBe(true);
 		expect(kind('k-ben').hinweisLeitung).toBeUndefined();
 		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(2);
 	});
 
 	it('gleicher Hinweis wird nicht erneut protokolliert', () => {
-		hinweisSetzen('k-ben', 'a');
-		hinweisSetzen('k-ben', 'a');
+		hinweisSetzen('k-ben', 'a', '2026-10-20');
+		hinweisSetzen('k-ben', 'a', '2026-10-20');
 		expect(demo.protokoll.filter((e) => e.aktion === 'hinweis-geaendert')).toHaveLength(1);
 	});
 
@@ -556,9 +555,9 @@ describe('Demo-Zustand: neue Einträge', () => {
 	beforeEach(() => demoZuruecksetzen());
 
 	it('Anwesenheit für eine noch leere Stunde wird gespeichert', () => {
-		anwesenheitUmschalten('f-1016', 'k-lena');
+		anwesenheitUmschalten('f-1016', 'k-lena', '2026-10-20');
 		expect(demo.anwesenheit['f-1016']).toEqual(['k-lena']);
-		anwesenheitUmschalten('f-1016', 'k-ben');
+		anwesenheitUmschalten('f-1016', 'k-ben', '2026-10-20');
 		expect(demo.anwesenheit['f-1016']).toEqual(['k-lena', 'k-ben']);
 	});
 
@@ -1803,12 +1802,12 @@ describe('Paket 5b Task 2: Rechte einschränken (Wächter)', () => {
 
 	it('stammblatt: hinweisSetzen', () => {
 		katrin().eingeschraenkt = ['stammblatt'];
-		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(false);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-10-20')).toBe(false);
 		expect(demo.kinder.find((k) => k.id === 'k-lena')!.hinweisLeitung).toBeUndefined();
 		expect(demo.protokoll).toHaveLength(0);
 
 		katrin().eingeschraenkt = undefined;
-		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(true);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-10-20')).toBe(true);
 	});
 
 	it('stammblatt: kindBearbeiten auf dem Leitungs-Weg (Noah, ohne Eltern-Konto)', () => {
@@ -1832,14 +1831,15 @@ describe('Paket 5b Task 2: Rechte einschränken (Wächter)', () => {
 		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-10-18')).toBe(1);
 	});
 
-	it('anwesenheit: anwesenheitSpeichern', () => {
+	it('anwesenheit: anwesenheitUmschalten und alleAnwesend (Fix M-2: statt anwesenheitSpeichern)', () => {
 		katrin().eingeschraenkt = ['anwesenheit'];
-		anwesenheitSpeichern('f-neu-5b', ['k-lena']);
-		expect(demo.anwesenheit['f-neu-5b']).toBeUndefined();
+		anwesenheitUmschalten('f-1113', 'k-lena', '2026-11-13');
+		expect(alleAnwesend('f-1113', ['k-lena'], '2026-11-13')).toBeNull();
+		expect(demo.anwesenheit['f-1113']).toBeUndefined();
 
 		katrin().eingeschraenkt = undefined;
-		anwesenheitSpeichern('f-neu-5b', ['k-lena']);
-		expect(demo.anwesenheit['f-neu-5b']).toEqual(['k-lena']);
+		anwesenheitUmschalten('f-1113', 'k-lena', '2026-11-13');
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena']);
 	});
 
 	it('wechsel: wechselVorschlagen', () => {
@@ -1983,72 +1983,319 @@ describe('Paket 5b Task 4: ohneGruppeSeit pflegen', () => {
 });
 
 /*
- * Gesamt-Review Paket 5b F1: Eine GL, die nur über eine Einteilung ein Kind
- * einer fremden Gruppe sieht, darf dort nichts schreiben (Spez. §1: Kinder
- * aus einer Einteilung sind nur zum Ansehen da). Sarah leitet die Wichtel,
- * Lena und Jonas sind Füchse; die Einteilung für a-1212 macht sie sichtbar.
+ * Gesamt-Review Paket 5b F1, gelockert mit Paket 5c (Entscheidung des
+ * Projektinitiators vom 24.10.2026): Eine GL, die über eine Einteilung ein
+ * Kind einer fremden Gruppe sieht, hilft dort während der Einteilung mit
+ * (Vorschläge, Hinweis, Abzeichen vergeben, Anwesenheit bei der Aktion). Die
+ * Gruppenverwaltung bleibt gesperrt. Sarah leitet die Wichtel, Lena und Jonas
+ * sind Füchse; die Einteilung für die Sternsinger-Probe (a-1212, 12.12.) mit
+ * 7 Tagen Vorlauf gilt vom 05.12. bis 12.12.
  */
-describe('Gesamt-Review F1: eingeteilte GL schreibt nicht bei Kindern fremder Gruppen', () => {
+describe('Paket 5c: eingeteilte GL hilft im Team mit', () => {
 	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+	const sarah = () => demo.personen.find((p) => p.id === 'p-sarah')!;
 	const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+	const IM_ZEITRAUM = ['2026-12-05', '2026-12-08', '2026-12-12'];
+	const AUSSERHALB = ['2026-12-04', '2026-12-13'];
+	const radWechsel = (id: string) => ({
+		bereich: 'erlaubnis' as const,
+		erlaubnis: 'rad' as const,
+		wert: !kind(id).erlaubnisse.rad
+	});
 
-	beforeEach(() => {
+	function sarahEinteilen() {
 		demoZuruecksetzen();
 		demo.rolle = 'leitung';
 		demo.ichId = 'p-johanna'; // Admin teilt ein
-		expect(einteilungAnlegen('p-sarah', 'a-1212')).not.toBeNull();
+		expect(einteilungAnlegen('p-sarah', 'a-1212', 7)).not.toBeNull();
 		demo.ichId = 'p-sarah';
 		demo.protokoll = [];
+	}
+
+	beforeEach(sarahEinteilen);
+
+	it('vorschlagMachen: im Zeitraum ja, mit Protokoll', () => {
+		for (const tag of IM_ZEITRAUM) {
+			sarahEinteilen();
+			expect(vorschlagMachen('k-lena', radWechsel('k-lena'), tag)).toBe(true);
+			expect(kind('k-lena').vorschlaege.at(-1)).toMatchObject({ vonId: 'p-sarah', datum: tag });
+			expect(demo.protokoll.map((e) => e.aktion)).toEqual(['vorschlag-gemacht']);
+		}
 	});
 
-	it('vorschlagMachen: false, keine Änderung, kein Protokoll', () => {
-		for (const id of ['k-lena', 'k-jonas']) {
-			const vorher = kopie(kind(id));
-			expect(
-				vorschlagMachen(
-					id,
-					{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: !kind(id).erlaubnisse.rad },
-					'2026-12-12'
-				)
-			).toBe(false);
-			expect(kopie(kind(id))).toEqual(vorher);
+	it('vorschlagMachen: außerhalb false, keine Änderung, kein Protokoll', () => {
+		for (const tag of AUSSERHALB) {
+			for (const id of ['k-lena', 'k-jonas']) {
+				const vorher = kopie(kind(id));
+				expect(vorschlagMachen(id, radWechsel(id), tag)).toBe(false);
+				expect(kopie(kind(id))).toEqual(vorher);
+			}
 		}
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
-	it('hinweisSetzen: false, keine Änderung, kein Protokoll', () => {
-		for (const id of ['k-lena', 'k-jonas']) {
-			expect(hinweisSetzen(id, 'Ein Hinweis')).toBe(false);
-			expect(kind(id).hinweisLeitung).toBeUndefined();
+	it('hinweisSetzen: außerhalb false ohne Änderung und Protokoll, im Zeitraum ja', () => {
+		for (const tag of AUSSERHALB) {
+			expect(hinweisSetzen('k-lena', 'Ein Hinweis', tag)).toBe(false);
+			expect(kind('k-lena').hinweisLeitung).toBeUndefined();
 		}
 		expect(demo.protokoll).toHaveLength(0);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-12-05')).toBe(true);
+		expect(kind('k-lena').hinweisLeitung).toBe('Ein Hinweis');
+		expect(demo.protokoll.map((e) => e.aktion)).toEqual(['hinweis-geaendert']);
 	});
 
-	it('abzeichenEntfernen: keine Änderung, kein Protokoll', () => {
+	it('abzeichenVergeben: außerhalb an keines, im Zeitraum an die Kinder der Einteilung', () => {
+		for (const tag of AUSSERHALB) {
+			expect(abzeichenVergeben('ab-test', ['k-lena', 'k-jonas'], tag)).toBe(0);
+		}
+		expect(demo.abzeichen['k-lena']?.some((a) => a.id === 'ab-test')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+		// Ben (Füchse) ist nicht in der Einteilung, Ida ist Sarahs eigenes Wichtel-Kind.
+		expect(
+			abzeichenVergeben('ab-test', ['k-lena', 'k-jonas', 'k-ben', 'k-ida'], '2026-12-12')
+		).toBe(3);
+		expect(demo.abzeichen['k-ben']?.some((a) => a.id === 'ab-test')).toBeFalsy();
+		expect(demo.protokoll.map((e) => e.kindId)).toEqual(['k-lena', 'k-jonas', 'k-ida']);
+	});
+
+	it('anwesenheitUmschalten bei der Aktion: außerhalb nicht, im Zeitraum ja', () => {
+		for (const tag of AUSSERHALB) anwesenheitUmschalten('a-1212', 'k-lena', tag);
+		expect(demo.anwesenheit['a-1212']).toBeUndefined();
+		anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-12');
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		// Ben ist nicht in der Einteilung.
+		anwesenheitUmschalten('a-1212', 'k-ben', '2026-12-12');
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+	});
+
+	it('alleAnwesend bei der Aktion: überspringt Kinder außerhalb der Einteilung', () => {
+		for (const tag of AUSSERHALB)
+			expect(alleAnwesend('a-1212', ['k-lena', 'k-jonas'], tag)).toBeNull();
+		expect(demo.anwesenheit['a-1212']).toBeUndefined();
+		const umkehr = alleAnwesend('a-1212', ['k-lena', 'k-ben', 'k-jonas'], '2026-12-12');
+		expect(umkehr).not.toBeNull();
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena', 'k-jonas']);
+		umkehr!();
+		expect('a-1212' in demo.anwesenheit).toBe(false);
+	});
+
+	it('Gruppentermin: nur die GL der Gruppe des Termins oder die Verwaltung', () => {
+		// f-1113 ist eine Gruppenstunde der Füchse, w-1016 eine der Wichtel.
+		anwesenheitUmschalten('f-1113', 'k-lena', '2026-12-12');
+		expect(alleAnwesend('f-1113', ['k-lena', 'k-jonas'], '2026-12-12')).toBeNull();
+		expect(demo.anwesenheit['f-1113']).toBeUndefined();
+		// Ein unbekannter Termin zählt nicht als eigene Gruppe.
+		anwesenheitUmschalten('gibt-es-nicht', 'k-ida', '2026-12-12');
+		expect(demo.anwesenheit['gibt-es-nicht']).toBeUndefined();
+
+		anwesenheitUmschalten('w-1016', 'k-ida', '2026-12-12');
+		expect(demo.anwesenheit['w-1016']).toEqual(['k-ida']);
+		demo.ichId = 'p-katrin';
+		anwesenheitUmschalten('f-1113', 'k-lena', '2026-12-12');
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena']);
+		demo.ichId = 'p-theresa';
+		expect(alleAnwesend('f-1113', ['k-jonas'], '2026-12-12')).not.toBeNull();
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena', 'k-jonas']);
+		demo.ichId = 'gibt-es-nicht';
+		anwesenheitUmschalten('f-1113', 'k-lena', '2026-12-12');
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena', 'k-jonas']);
+	});
+
+	it('abzeichenEntfernen bleibt gesperrt: keine Änderung, kein Protokoll', () => {
 		const vorher = kopie(demo.abzeichen['k-lena']);
 		abzeichenEntfernen('k-lena', 'rallye');
 		expect(kopie(demo.abzeichen['k-lena'])).toEqual(vorher);
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
+	it('ausGruppeNehmen bleibt gesperrt: false, keine Änderung, kein Protokoll', () => {
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-12-08')).toBe(false);
+		expect(kind('k-lena').gruppen).toEqual(['fuechse']);
+		expect(kind('k-lena').ohneGruppeSeit).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ohne Recht „Abzeichen“ vergibt die eingeteilte Sarah nichts', () => {
+		sarah().eingeschraenkt = ['abzeichen'];
+		expect(abzeichenVergeben('ab-test', ['k-lena', 'k-jonas'], '2026-12-08')).toBe(0);
+		expect(demo.abzeichen['k-lena']?.some((a) => a.id === 'ab-test')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ohne Recht „Stammblatt“ bzw. „Anwesenheit“ hilft sie auch bei der Aktion nicht', () => {
+		sarah().eingeschraenkt = ['stammblatt', 'anwesenheit'];
+		expect(vorschlagMachen('k-lena', radWechsel('k-lena'), '2026-12-08')).toBe(false);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-12-08')).toBe(false);
+		anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-12');
+		expect(alleAnwesend('a-1212', ['k-lena'], '2026-12-12')).toBeNull();
+		expect(demo.anwesenheit['a-1212']).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('gesperrte Kinder nie, auch nicht aus der Einteilung', () => {
+		kind('k-lena').status = 'gesperrt';
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-12-08')).toBe(false);
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-12-08')).toBe(0);
+		anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-12');
+		expect(demo.anwesenheit['a-1212']).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
 	it('die GL der eigenen Gruppe (Katrin, Füchse) und die Verwaltung dürfen weiter', () => {
 		demo.ichId = 'p-katrin';
-		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(true);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-10-20')).toBe(true);
 		abzeichenEntfernen('k-lena', 'rallye');
 		expect(demo.abzeichen['k-lena'].some((a) => a.id === 'rallye')).toBe(false);
 		demo.ichId = 'p-theresa';
-		expect(
-			vorschlagMachen(
-				'k-jonas',
-				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: !kind('k-jonas').erlaubnisse.rad },
-				'2026-12-12'
-			)
-		).toBe(true);
+		expect(vorschlagMachen('k-jonas', radWechsel('k-jonas'), '2026-10-20')).toBe(true);
 	});
 
 	it('eine unbekannte Person in der Leitungsansicht schreibt nie', () => {
 		demo.ichId = 'gibt-es-nicht';
-		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(false);
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis', '2026-12-08')).toBe(false);
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-12-08')).toBe(0);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	/*
+	 * Fix-Runde 5c, I-1: Anwesenheit bei einer Aktion nur für angemeldete
+	 * Kinder (`fuer`), nur über eine Einteilung genau dieser Aktion oder die
+	 * eigene Gruppe, und erst ab dem Starttag.
+	 */
+	describe('Fix I-1: Anwesenheit bei einer Aktion', () => {
+		it('Sarah, nur für a-1107 eingeteilt, hakt Lena bei a-1212 nicht ab', () => {
+			demoZuruecksetzen();
+			demo.rolle = 'leitung';
+			demo.ichId = 'p-johanna';
+			expect(einteilungAnlegen('p-sarah', 'a-1107', 7)).not.toBeNull(); // Lena, 31.10.–07.11.
+			// a-1212 auf den 05.11. ziehen: Nur die fremde Einteilung kann noch blockieren.
+			const probe = demo.termine.find((t) => t.id === 'a-1212')!;
+			probe.start = '2026-11-05T14:00';
+			probe.ende = '2026-11-05T16:00';
+			demo.ichId = 'p-sarah';
+			anwesenheitUmschalten('a-1212', 'k-lena', '2026-11-05');
+			expect(alleAnwesend('a-1212', ['k-lena'], '2026-11-05')).toBeNull();
+			expect(demo.anwesenheit['a-1212']).toBeUndefined();
+			// Bei ihrer eigenen Aktion (a-1107 ab dem Starttag) geht es.
+			anwesenheitUmschalten('a-1107', 'k-lena', '2026-11-07');
+			expect(demo.anwesenheit['a-1107']).toEqual(['k-lena']);
+		});
+
+		it('Katrin hakt Ben (eigene Gruppe, nicht angemeldet) bei a-1212 nicht ab', () => {
+			demo.ichId = 'p-katrin';
+			anwesenheitUmschalten('a-1212', 'k-ben', '2026-12-12');
+			expect(alleAnwesend('a-1212', ['k-ben'], '2026-12-12')).toBeNull();
+			expect(demo.anwesenheit['a-1212']).toBeUndefined();
+			anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-12');
+			expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		});
+
+		it('im Vorlauf nicht, weder eingeteilt noch eigene Gruppe', () => {
+			anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-08');
+			expect(alleAnwesend('a-1212', ['k-lena', 'k-jonas'], '2026-12-11')).toBeNull();
+			demo.ichId = 'p-katrin';
+			anwesenheitUmschalten('a-1212', 'k-lena', '2026-12-11');
+			expect(demo.anwesenheit['a-1212']).toBeUndefined();
+		});
+
+		it('die Verwaltung darf immer', () => {
+			demo.ichId = 'p-theresa';
+			anwesenheitUmschalten('a-1212', 'k-ben', '2026-12-08');
+			expect(demo.anwesenheit['a-1212']).toEqual(['k-ben']);
+		});
+	});
+
+	it('Fix M-8: Gruppentermin nur für Kinder dieser Gruppe, außer Verwaltung', () => {
+		demo.ichId = 'p-katrin';
+		anwesenheitUmschalten('f-1113', 'k-ida', '2026-12-12'); // Ida ist ein Wichtel
+		expect(demo.anwesenheit['f-1113']).toBeUndefined();
+		const umkehr = alleAnwesend('f-1113', ['k-lena', 'k-ida', 'gibt-es-nicht'], '2026-12-12');
+		expect(umkehr).not.toBeNull();
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena']);
+		demo.ichId = 'p-theresa';
+		anwesenheitUmschalten('f-1113', 'k-ida', '2026-12-12');
+		expect(demo.anwesenheit['f-1113']).toEqual(['k-lena', 'k-ida']);
+	});
+
+	/*
+	 * Fix M-1 (Controller-Entscheidung): Bei einem Kind ohne Eltern-Konto
+	 * macht eine nur eingeteilte GL nur Allergie-Vorschläge. Katrin (Füchse)
+	 * ist für a-1107 mit Noah (Wichtel, ohne Eltern-Konto) eingeteilt.
+	 */
+	describe('Fix M-1 und M-7: eingeteilte Katrin bei Noah', () => {
+		beforeEach(() => {
+			demoZuruecksetzen();
+			demo.rolle = 'leitung';
+			demo.ichId = 'p-johanna';
+			demo.termine.find((t) => t.id === 'a-1107')!.fuer = ['k-noah'];
+			expect(einteilungAnlegen('p-katrin', 'a-1107', 7)).not.toBeNull();
+			demo.ichId = 'p-katrin';
+			demo.protokoll = [];
+		});
+
+		it('M-1: Erlaubnis-Vorschlag nein, Allergie-Vorschlag ja', () => {
+			const vorher = kopie(kind('k-noah'));
+			expect(
+				vorschlagMachen(
+					'k-noah',
+					{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: true },
+					'2026-11-05'
+				)
+			).toBe(false);
+			expect(kopie(kind('k-noah'))).toEqual(vorher);
+			expect(demo.protokoll).toHaveLength(0);
+			expect(
+				vorschlagMachen(
+					'k-noah',
+					{ bereich: 'allergie', allergen: 'A', hinzufuegen: true },
+					'2026-11-05'
+				)
+			).toBe(true);
+			expect(kind('k-noah').notfall.allergene).toContain('A');
+		});
+
+		it('M-1: die eigene GL (Sarah) und die Verwaltung dürfen beides', () => {
+			const rad = (wert: boolean) => ({
+				bereich: 'erlaubnis' as const,
+				erlaubnis: 'rad' as const,
+				wert
+			});
+			demo.ichId = 'p-sarah';
+			expect(vorschlagMachen('k-noah', rad(true), '2026-11-05')).toBe(true);
+			demo.ichId = 'p-theresa';
+			expect(vorschlagMachen('k-noah', rad(false), '2026-11-05')).toBe(true);
+		});
+
+		it('M-7: kindBearbeiten und papierHochladen bei Noah → Fehlwert', () => {
+			const vorher = kopie(kind('k-noah'));
+			expect(kindBearbeiten('k-noah', { rufname: 'Noahi' }, '2026-11-05')).toBe(false);
+			expect(
+				papierHochladen(
+					'k-noah',
+					'gesundheit',
+					'2026-10-01',
+					{ name: 'erklaerung.pdf', typ: 'application/pdf', groesse: 1000 },
+					'2026-11-05'
+				)
+			).toBeNull();
+			expect(kopie(kind('k-noah'))).toEqual(vorher);
+			expect(demo.protokoll).toHaveLength(0);
+		});
+	});
+
+	it('M-7: einladungErneuern, wechselVorschlagen, nichtMehrDabei → Fehlwert', () => {
+		const lenaVorher = kopie(kind('k-lena'));
+		const einladungen = kopie(demo.einladungen);
+		const wechsel = kopie(demo.wechsel);
+		const anfragen = demo.loeschanfragen.length;
+		expect(einladungErneuern('k-lena', '2026-12-08')).toBeNull();
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-12-08')).toBe(false);
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-12-08')).toBe(false);
+		expect(kopie(kind('k-lena'))).toEqual(lenaVorher);
+		expect(kopie(demo.einladungen)).toEqual(einladungen);
+		expect(kopie(demo.wechsel)).toEqual(wechsel);
+		expect(demo.loeschanfragen).toHaveLength(anfragen);
 		expect(demo.protokoll).toHaveLength(0);
 	});
 });

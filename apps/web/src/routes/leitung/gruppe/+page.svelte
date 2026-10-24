@@ -112,6 +112,7 @@
 	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Aktionen sind ausgeblendet.
 	const ohneAufnehmen = $derived(glRechtFehlt('aufnehmen'));
 	const ohneWechsel = $derived(glRechtFehlt('wechsel'));
+	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
 	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel,
 	// nur soweit man sie gerade bearbeiten darf.
 	const offenAufnehmen = $derived(
@@ -175,14 +176,16 @@
 	/*
 	 * „Für Aktionen eingeteilt“ (Paket 5b Task 6, Spez. §1): die eigenen
 	 * Einteilungen, die heute gelten, mit den Kindern, die man dadurch sieht.
-	 * Auch für eine GL ohne eigene Gruppe.
+	 * Auch für eine GL ohne eigene Gruppe. Paket 5c: ab dem Starttag der Aktion
+	 * zusätzlich die Anwesenheit (vorher, im Vorlauf, gibt es nichts abzuhaken).
 	 */
 	const einteilungen = $derived(
 		meineAktivenEinteilungen(heute).map(({ einteilung, termin }) => {
 			const sichtbar = einteilung.kinder
 				.map((id) => kindPerId(id))
 				.filter((k): k is Kind => k !== undefined && darfIchSehen(k, heute));
-			return { einteilung, titel: termin?.titel ?? 'Aktion', kinder: sichtbar };
+			const abhaken = termin && termin.start.slice(0, 10) <= heute ? termin : undefined;
+			return { einteilung, titel: termin?.titel ?? 'Aktion', kinder: sichtbar, abhaken };
 		})
 	);
 	const einteilungNamen = $derived(anzeigeNamen(einteilungen.flatMap((e) => e.kinder)));
@@ -373,6 +376,16 @@
 					</ul>
 				{/if}
 				<p class="ruhig">Nur bis {datumText(e.einteilung.bis)} sichtbar.</p>
+				{#if e.abhaken && e.kinder.length}
+					<Anwesenheit aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+					<!-- Fix M-4: Abzeichen für die Kinder der Einteilung, nur mit dem Recht. -->
+					{#if !ohneAbzeichen}
+						<details class="abzeichen-vergeben">
+							<summary>Abzeichen vergeben</summary>
+							<AbzeichenVergeben aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+						</details>
+					{/if}
+				{/if}
 			</div>
 		{/each}
 	</section>
@@ -394,6 +407,17 @@
 	}
 	.einteilung .kinder {
 		margin: 0;
+	}
+	.abzeichen-vergeben summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.abzeichen-vergeben summary:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
 	}
 	.werkzeug {
 		padding-bottom: 18px;

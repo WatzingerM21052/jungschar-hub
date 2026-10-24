@@ -43,9 +43,11 @@ export function eigeneGruppenIds(person: Person, gruppen: Verwaltungsgruppe[]): 
 
 /**
  * Leitet diese Person mindestens eine Gruppe des Kindes (Spez. §1, Gesamt-
- * Review Paket 5b F1)? Schreiben dürfen nur die GL der eigenen Gruppen (und
- * die Verwaltung, das prüft der Aufrufer über `istVerwaltung`). Kinder, die
- * eine GL nur über eine Einteilung sieht, sind nur zum Ansehen da.
+ * Review Paket 5b F1)? Die Gruppenverwaltung (Abzeichen entfernen,
+ * Herausnehmen, Wechsel, Einladungen, „nicht mehr dabei“, Stammblatt pflegen
+ * ohne Eltern-Konto, Papier-Erklärungen) bleibt bei den GL der eigenen
+ * Gruppen (und der Verwaltung, das prüft der Aufrufer über `istVerwaltung`).
+ * Mithelfen bei einer Aktion regelt `teamDarfKind` (Paket 5c).
  */
 export function leitetGruppeVon(person: Person, kind: Kind, gruppen: Verwaltungsgruppe[]): boolean {
 	const eigene = eigeneGruppenIds(person, gruppen);
@@ -82,6 +84,27 @@ export function darfKindSehen(
 			e.von <= stichtag &&
 			stichtag <= e.bis
 	);
+}
+
+/**
+ * Darf diese Person bei diesem Kind im Team mithelfen (Paket 5c, Entscheidung
+ * des Projektinitiators vom 24.10.2026): Vorschläge machen, den Hinweis für
+ * die Leitung schreiben, Abzeichen vergeben und die Anwesenheit bei einer
+ * Aktion abhaken. Die GL der eigenen Gruppen und wer am Stichtag für das Kind
+ * eingeteilt ist (`von ≤ stichtag ≤ bis`, `von` enthält den Vorlauf);
+ * gesperrte Kinder nie. Die Verwaltung immer. Dieselbe Regel wie
+ * `darfKindSehen`, mit Absicht eigener Name: Wer ein Kind über die Einteilung
+ * sieht, hilft dort auch mit. Ob das einzelne Recht fehlt (`hatGlRecht`),
+ * prüft der Aufrufer.
+ */
+export function teamDarfKind(
+	person: Person,
+	kind: Kind,
+	gruppen: Verwaltungsgruppe[],
+	einteilungen: Einteilung[],
+	stichtag: string
+): boolean {
+	return darfKindSehen(person, kind, gruppen, einteilungen, stichtag);
 }
 
 /**

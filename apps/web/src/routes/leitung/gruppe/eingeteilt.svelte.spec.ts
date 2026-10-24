@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { einteilungAnlegen } from '#lib/demo/einteilungAktionen.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -17,9 +18,9 @@ function amTag(tag: string) {
 	vi.setSystemTime(new Date(`${tag}T10:00`));
 }
 
-function sarahEinteilen() {
+function sarahEinteilen(vorlaufTage = 7) {
 	demo.ichId = 'p-theresa';
-	expect(einteilungAnlegen('p-sarah', 'a-1212')).not.toBeNull();
+	expect(einteilungAnlegen('p-sarah', 'a-1212', vorlaufTage)).not.toBeNull();
 	demo.ichId = 'p-sarah';
 }
 
@@ -49,9 +50,9 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		await expect.element(abschnitt().getByText('Nur bis 12.12.2026 sichtbar.')).toBeVisible();
 	});
 
-	it('vor der Aktion (11.12.2026): kein Abschnitt', async () => {
+	it('vor der Aktion (11.12.2026) ohne Vorlauf: kein Abschnitt', async () => {
 		amTag('2026-12-11');
-		sarahEinteilen();
+		sarahEinteilen(0);
 		render(Seite, {} as never);
 
 		await expect
@@ -68,5 +69,87 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 
 		await expect.element(page.getByText('Noch keine Gruppe')).toBeVisible();
 		await expect.element(abschnitt().getByRole('link', { name: /Lena/ })).toBeVisible();
+	});
+
+	it('im Vorlauf (08.12.2026): Abschnitt mit Kindern, aber noch keine Anwesenheit', async () => {
+		amTag('2026-12-08');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await expect.element(abschnitt().getByRole('link', { name: /Lena/ })).toBeVisible();
+		expect(abschnitt().getByRole('checkbox').elements()).toHaveLength(0);
+	});
+
+	it('vor dem Vorlauf (04.12.2026): kein Abschnitt', async () => {
+		amTag('2026-12-04');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Gruppe Wichtel');
+		expect(abschnitt().elements()).toHaveLength(0);
+	});
+
+	it('am Tag der Aktion: Anwesenheit mit den Kindern der Einteilung abhaken', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		const anwesenheit = abschnitt().getByRole('group', {
+			name: /Wer war bei Sternsinger-Probe da/
+		});
+		await expect.element(anwesenheit).toBeVisible();
+		expect(anwesenheit.getByRole('checkbox').elements()).toHaveLength(2);
+		await anwesenheit.getByRole('checkbox', { name: /Lena/ }).click();
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
+		expect(new Set(demo.anwesenheit['a-1212'])).toEqual(new Set(['k-lena', 'k-jonas']));
+	});
+
+	it('Fix M-5: „Alle da“ nennt nur die tatsächlich eingetragenen Kinder', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		// Jonas ist inzwischen von der Aktion abgemeldet, steht aber noch in der Einteilung.
+		demo.termine.find((t) => t.id === 'a-1212')!.fuer = ['k-lena'];
+		render(Seite, {} as never);
+
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		expect(meldungen.liste.at(-1)?.text).toMatch(
+			/^1 von 2 Kindern für Sternsinger-Probe, .* eingetragen\.$/
+		);
+	});
+
+	it('Fix M-4: am Tag der Aktion Abzeichen an Kinder der Einteilung vergeben', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await abschnitt().getByText('Abzeichen vergeben', { exact: true }).click();
+		const kinder = abschnitt().getByRole('group', { name: 'Kinder von Sternsinger-Probe' });
+		await expect.element(kinder).toBeVisible();
+		expect(kinder.getByRole('checkbox').elements()).toHaveLength(2);
+		await kinder.getByRole('checkbox', { name: /Lena/ }).click();
+		await abschnitt().getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+		await page.getByRole('button', { name: 'Ja, vergeben' }).click();
+		expect(demo.abzeichen['k-lena'].some((a) => a.datum === '2026-12-12')).toBe(true);
+	});
+
+	it('Fix M-4: im Vorlauf kein Abzeichen vergeben', async () => {
+		amTag('2026-12-08');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+		await expect.element(abschnitt()).toBeVisible();
+		expect(abschnitt().getByText('Abzeichen vergeben', { exact: true }).elements()).toHaveLength(0);
+	});
+
+	it('Fix M-4: ohne Recht „Abzeichen“ kein Abzeichen vergeben', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		demo.personen.find((p) => p.id === 'p-sarah')!.eingeschraenkt = ['abzeichen'];
+		render(Seite, {} as never);
+		await expect.element(abschnitt().getByRole('button', { name: 'Alle da' })).toBeVisible();
+		expect(abschnitt().getByText('Abzeichen vergeben', { exact: true }).elements()).toHaveLength(0);
 	});
 });

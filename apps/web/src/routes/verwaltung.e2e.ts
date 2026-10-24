@@ -514,12 +514,19 @@ test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', asyn
 	await page.getByRole('button', { name: 'Für eine Aktion einteilen…', exact: true }).click();
 
 	const dialog = page.getByRole('dialog', { name: 'Sarah für eine Aktion einteilen' });
-	await expect(dialog).toContainText(
-		'Sarah sieht die Stammblätter dieser Kinder nur während der Aktion.'
-	);
 	const probe = dialog.getByRole('radio', { name: /Sternsinger-Probe/ });
 	await expect(dialog.getByText('12.12.2026 · 2 Kinder angemeldet')).toBeVisible();
 	await probe.check();
+	// Paket 5c: Vorlauf, vorausgewählt 7 Tage; der Satz folgt der Eingabe.
+	const vorlauf = dialog.getByLabel('Vorlauf in Tagen');
+	await expect(vorlauf).toHaveValue('7');
+	await expect(dialog).toContainText(
+		'Sarah sieht die Stammblätter dieser Kinder ab 05.12.2026 bis zum Ende der Aktion.'
+	);
+	await vorlauf.fill('10');
+	await expect(dialog).toContainText(
+		'Sarah sieht die Stammblätter dieser Kinder ab 02.12.2026 bis zum Ende der Aktion.'
+	);
 	await dialog.getByRole('button', { name: 'Einteilen' }).click();
 	await expect(page.getByText('Sarah ist für Sternsinger-Probe eingeteilt.')).toBeVisible();
 	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe (12.12.2026)');

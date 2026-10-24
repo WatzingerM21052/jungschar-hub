@@ -11,6 +11,7 @@
 import { ich } from './auswahl.svelte';
 import { demo, neueId, protokollieren } from './zustand.svelte';
 import { istVerwaltung } from '../verwaltung/rechte';
+import { tagPlus } from '../leitung';
 import type { Einteilung } from '../verwaltung/modell';
 import type { KalenderTermin } from './termine';
 
@@ -37,6 +38,15 @@ export function einteilbareAktionen(stichtag: string): KalenderTermin[] {
 		.sort((a, b) => a.start.localeCompare(b.start));
 }
 
+/** Vorlauf einer Einteilung in Tagen (Paket 5c): Standard und Höchstwert. */
+export const VORLAUF_STANDARD = 7;
+export const VORLAUF_MAX = 30;
+
+/** Ganze Zahl von 0 bis `VORLAUF_MAX`. */
+export function vorlaufGueltig(tage: number): boolean {
+	return Number.isInteger(tage) && tage >= 0 && tage <= VORLAUF_MAX;
+}
+
 /**
  * Nur die Verwaltung teilt eine GL zu einer Aktion ein (Paket 5b Task 3): Die
  * Zielperson muss existieren und `stufe === 'gl'` sein (die Verwaltung sieht
@@ -48,9 +58,18 @@ export function einteilbareAktionen(stichtag: string): KalenderTermin[] {
  * und neu anlegen) im Menü. Unbekannte Person/Termin, falsche Rolle, ein
  * Termin ohne `fuer`, eine Verantwortliche/Admin als Ziel oder eine doppelte
  * Einteilung ergeben `null`, ohne etwas zu ändern.
+ *
+ * Vorlauf (Paket 5c): Die Einteilung gilt schon `vorlaufTage` Tage vor dem
+ * Start der Aktion, zur Vorbereitung. Eine ganze Zahl von 0 bis 30, Standard
+ * 7; alles andere ergibt `null`. `von` enthält den Vorlauf bereits.
  */
-export function einteilungAnlegen(personId: string, terminId: string): string | null {
+export function einteilungAnlegen(
+	personId: string,
+	terminId: string,
+	vorlaufTage: number = VORLAUF_STANDARD
+): string | null {
 	if (!darfVerwalten()) return null;
+	if (!vorlaufGueltig(vorlaufTage)) return null;
 	const person = demo.personen.find((p) => p.id === personId);
 	if (!person || person.stufe !== 'gl') return null;
 	const termin = demo.termine.find((t) => t.id === terminId);
@@ -63,9 +82,10 @@ export function einteilungAnlegen(personId: string, terminId: string): string | 
 		id: neueId('e'),
 		personId,
 		kinder: termin.fuer.filter((id) => demo.kinder.some((k) => k.id === id)),
-		von: termin.start.slice(0, 10),
+		von: tagPlus(termin.start.slice(0, 10), -vorlaufTage),
 		bis: (termin.ende ?? termin.start).slice(0, 10),
-		aktionId: terminId
+		aktionId: terminId,
+		vorlaufTage
 	};
 	demo.einteilungen.push(einteilung);
 	protokollieren('einteilung-angelegt', { zielPersonId: personId });

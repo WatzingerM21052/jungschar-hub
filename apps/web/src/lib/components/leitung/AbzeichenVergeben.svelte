@@ -10,13 +10,26 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
-	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 
 	// Die Gruppe kommt von außen (Spez.: ein Gruppen-Umschalter pro Seite, nicht mehrere).
-	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
+	// Paket 5c (Fix M-4): mit `aktion` statt `gruppe` für die Kinder einer
+	// Einteilung; was jemand vergeben darf, prüft `abzeichenVergeben` selbst.
+	let {
+		gruppe,
+		aktion
+	}:
+		| { gruppe: Verwaltungsgruppe; aktion?: undefined }
+		| { gruppe?: undefined; aktion: { termin: KalenderTermin; kinder: Kind[] } } = $props();
+	const uid = $props.id();
 	// Ohne Recht „Abzeichen“ (Paket 5b Task 6): kein Vergeben, die Pässe bleiben im Stammblatt sichtbar.
 	const gesperrt = $derived(glRechtFehlt('abzeichen'));
-	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	const kinder = $derived(aktion ? aktion.kinder : kinderDerGruppe(gruppe!.id));
+	const titel = $derived(aktion ? aktion.termin.titel : `Gruppe ${gruppe!.name}`);
+	const kinderLegende = $derived(
+		aktion ? `Kinder von ${aktion.termin.titel}` : `Kinder der Gruppe ${gruppe!.name}`
+	);
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
 	const heute = demoStichtag(tagSchluessel(new Date()));
@@ -29,16 +42,20 @@
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
 		void abzeichenId;
-		void gruppe.id;
+		void (aktion ? aktion.termin.id : gruppe!.id);
 		return [] as string[];
 	});
 	const ohne = $derived(kinder.filter((k) => !hatSchon(k.id)));
 
 	// Eingetragene Gruppenstunden dieser Gruppe, um die Anwesenden zu übernehmen.
 	const stunden = $derived(
-		demo.termine
-			.filter((t) => t.gruppe === gruppe.id && t.id in demo.anwesenheit)
-			.sort((a, b) => b.start.localeCompare(a.start))
+		aktion
+			? aktion.termin.id in demo.anwesenheit
+				? [aktion.termin]
+				: []
+			: demo.termine
+					.filter((t) => t.gruppe === gruppe!.id && t.id in demo.anwesenheit)
+					.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	function ausStunde(terminId: string) {
 		auswahl = (demo.anwesenheit[terminId] ?? []).filter((id) => !hatSchon(id));
@@ -61,12 +78,12 @@
 {#if gesperrt}
 	<div class="gesperrt"><NichtFreigeschaltet /></div>
 {:else}
-	<section aria-labelledby="schritt-1">
-		<h2 class="abschnitt" id="schritt-1"><span class="nr">1</span> Welches Abzeichen?</h2>
-		<div class="katalog" role="radiogroup" aria-labelledby="schritt-1">
+	<section aria-labelledby="schritt-1-{uid}">
+		<h2 class="abschnitt" id="schritt-1-{uid}"><span class="nr">1</span> Welches Abzeichen?</h2>
+		<div class="katalog" role="radiogroup" aria-labelledby="schritt-1-{uid}">
 			{#each abzeichenKatalog as a (a.id)}
 				<label class="abzeichen" class:gewaehlt={abzeichenId === a.id}>
-					<input type="radio" name="abzeichen" value={a.id} bind:group={abzeichenId} />
+					<input type="radio" name="abzeichen-{uid}" value={a.id} bind:group={abzeichenId} />
 					<span class="sticker {a.farbe}" aria-hidden="true">{a.titel}</span>
 					<span class="wofuer">
 						<strong>{a.titel.replace('­', '')}</strong>
@@ -77,10 +94,10 @@
 		</div>
 	</section>
 
-	<section aria-labelledby="schritt-2">
-		<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
+	<section aria-labelledby="schritt-2-{uid}">
+		<h2 class="abschnitt" id="schritt-2-{uid}"><span class="nr">2</span> Wer bekommt es?</h2>
 		<div class="karte">
-			<p class="gruppe-titel">Gruppe {gruppe.name}</p>
+			<p class="gruppe-titel">{titel}</p>
 			<div class="schnell">
 				<span class="leise">Schnell auswählen:</span>
 				{#each stunden as t (t.id)}
@@ -92,11 +109,12 @@
 					type="button"
 					class="zweit klein"
 					disabled={ohne.length === 0}
-					onclick={() => (auswahl = ohne.map((k) => k.id))}>Ganze Gruppe</button
+					onclick={() => (auswahl = ohne.map((k) => k.id))}
+					>{aktion ? 'Alle Kinder' : 'Ganze Gruppe'}</button
 				>
 			</div>
 			<fieldset>
-				<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
+				<legend class="unsichtbar">{kinderLegende}</legend>
 				<div class="kinder">
 					{#each kinder as kind (kind.id)}
 						{@const schon = hatSchon(kind.id)}

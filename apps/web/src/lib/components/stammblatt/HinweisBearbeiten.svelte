@@ -10,8 +10,9 @@
 	/*
 	 * „Hinweis für die Leitung“ bearbeiten (Spez. §3): der einzige Freitext über
 	 * ein Kind, höchstens HINWEIS_MAX Zeichen. Leer speichern entfernt ihn.
+	 * Der Stichtag entscheidet, ob eine eingeteilte GL mithelfen darf (Paket 5c).
 	 */
-	let { kind }: { kind: Kind } = $props();
+	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
 	let offen = $state(false);
 	let entwurf = $state('');
@@ -39,7 +40,7 @@
 
 	function speichern() {
 		const vorher = kind.hinweisLeitung;
-		if (!hinweisSetzen(kind.id, entwurf)) return;
+		if (!hinweisSetzen(kind.id, entwurf, stichtag)) return;
 		melden(vorher && !kind.hinweisLeitung ? 'Hinweis entfernt.' : 'Hinweis gespeichert.');
 	}
 </script>
