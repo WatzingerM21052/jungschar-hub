@@ -2,6 +2,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindVerwalten from '#lib/components/gruppe/KindVerwalten.svelte';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import AbholungBearbeiten from '#lib/components/meinkind/AbholungBearbeiten.svelte';
 	import ErlaubnisseBearbeiten from '#lib/components/meinkind/ErlaubnisseBearbeiten.svelte';
 	import NotfallkarteBearbeiten from '#lib/components/meinkind/NotfallkarteBearbeiten.svelte';
@@ -78,6 +79,10 @@
 					(istVerwaltung(ich()) || kind.gruppen.some((g) => darfGruppeVerwalten(g)))
 			: false
 	);
+	// Ohne Recht „Stammblatt“ (Paket 5b Task 6): keine Vorschläge, kein Hinweis
+	// bearbeiten, keine Papier-Erklärungen. Ohne Recht „Abzeichen“ kein Entfernen.
+	const ohneStammblatt = $derived(glRechtFehlt('stammblatt'));
+	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
 	let ohneKontoInfo = $state(false);
 	const sprungmarken = $derived([
 		{ id: 'stammdaten', text: 'Stammdaten' },
@@ -269,6 +274,10 @@
 						</p>
 					{/if}
 
+					{#if ohneStammblatt}
+						<div class="nicht-frei"><NichtFreigeschaltet /></div>
+					{/if}
+
 					<div class="abschnitte">
 						<Abschnitt
 							id="stammdaten"
@@ -324,7 +333,7 @@
 							<div class="aktion">
 								{#if darfPflegen}
 									<ErlaubnisseBearbeiten {kind} stichtag={heute} />
-								{:else}
+								{:else if !ohneStammblatt}
 									<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
 								{/if}
 							</div>
@@ -441,7 +450,7 @@
 											{:else}
 												<span class="leise">keine angegeben</span>
 											{/if}
-											{#if !darfPflegen}
+											{#if !darfPflegen && !ohneStammblatt}
 												<span class="aktion">
 													<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
 												</span>
@@ -499,9 +508,11 @@
 							{:else}
 								<p class="leise">Kein Hinweis.</p>
 							{/if}
-							<div class="aktion">
-								<HinweisBearbeiten {kind} />
-							</div>
+							{#if !ohneStammblatt}
+								<div class="aktion">
+									<HinweisBearbeiten {kind} />
+								</div>
+							{/if}
 						</Abschnitt>
 
 						<Abschnitt
@@ -517,6 +528,7 @@
 								gruppe={gruppe?.name ??
 									(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')}
 								{alter}
+								entfernbar={!ohneAbzeichen}
 							/>
 						</Abschnitt>
 					</div>
@@ -543,6 +555,9 @@
 {/if}
 
 <style>
+	.nicht-frei {
+		margin-bottom: 14px;
+	}
 	/* Am PC (Entwurf F): Kinderliste | Stammblatt | Sprungmarken. */
 	.ansicht.pc {
 		display: grid;

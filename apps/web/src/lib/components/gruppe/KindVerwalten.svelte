@@ -15,6 +15,7 @@
 		ausGruppeNehmen,
 		demo,
 		einladungErneuern,
+		glRechtFehlt,
 		nichtMehrDabei,
 		wechselVorschlagen,
 		wechselZurueckziehen
@@ -41,7 +42,9 @@
 	 * „Löschen…“ (Paket 5a, Spez. §5), danach liegt das Kind im Papierkorb.
 	 * Nur der Admin schaltet „Ohne Eltern-Konto“ ein oder aus (Paket 5b Task 5,
 	 * Spez. §1). Ein volljähriges Mitglied mit eigenem Konto bekommt keinen
-	 * Eltern-Link mehr (`einladungErneuern` gäbe `null`).
+	 * Eltern-Link mehr (`einladungErneuern` gäbe `null`). Eingeschränkte Rechte
+	 * (Paket 5b Task 6) blenden Wechsel, Eltern-Link („Kinder aufnehmen“) und
+	 * Herausnehmen aus; bleibt nichts übrig, gibt es kein Menü.
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -75,7 +78,12 @@
 	const ohneKontoMoeglich = $derived(
 		admin && (ohneKontoAn || (kind.eltern.length === 0 && kind.selbst === undefined))
 	);
-	const elternLink = $derived(!mitgliedEntscheidetSelbst(kind, stichtag));
+	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Einträge stehen nicht im Menü.
+	const darfWechsel = $derived(!glRechtFehlt('wechsel'));
+	const darfHerausnehmen = $derived(!glRechtFehlt('herausnehmen'));
+	const elternLink = $derived(
+		!mitgliedEntscheidetSelbst(kind, stichtag) && !glRechtFehlt('aufnehmen')
+	);
 
 	// Wechsel: vorgeschlagen wird die Gruppe, in deren Altersbereich das Kind passt.
 	let ziel = $state('');
@@ -161,10 +169,10 @@
 
 	const eintraege = $derived([
 		...(!gruppe ? [{ text: 'Einer Gruppe zuordnen…', aktion: () => (zuordnenOffen = true) }] : []),
-		...(gruppe && !offenerWechsel && ziele.length
+		...(darfWechsel && gruppe && !offenerWechsel && ziele.length
 			? [{ text: 'In andere Gruppe wechseln…', aktion: wechselOeffnen }]
 			: []),
-		...(gruppe && offenerWechsel && offenerWechsel.vonGruppe === gruppe.id
+		...(darfWechsel && gruppe && offenerWechsel && offenerWechsel.vonGruppe === gruppe.id
 			? [{ text: 'Wechsel zurückziehen', aktion: zurueckziehen }]
 			: []),
 		...(elternLink
@@ -178,8 +186,12 @@
 					}
 				]
 			: []),
-		...(gruppe ? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }] : []),
-		{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true },
+		...(darfHerausnehmen && gruppe
+			? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }]
+			: []),
+		...(darfHerausnehmen
+			? [{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true }]
+			: []),
 		...(verwaltung
 			? [{ text: 'Löschen…', aktion: () => (loeschenOffen = true), gefahr: true }]
 			: [])
@@ -187,7 +199,7 @@
 </script>
 
 {#if darf}
-	<MehrMenue bezeichnung={kind.vorname} {eintraege} />
+	{#if eintraege.length}<MehrMenue bezeichnung={kind.vorname} {eintraege} />{/if}
 
 	{#if !gruppe}
 		<KindZuordnenDialog {kind} gruppen={sichtbareGruppen()} {stichtag} bind:offen={zuordnenOffen} />

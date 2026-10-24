@@ -89,6 +89,27 @@ describe('PapierNachweise', () => {
 		await expect.element(page.getByText('✓ Papier, 20.09.2026')).not.toBeInTheDocument();
 	});
 
+	it('älteren Beleg löschen (Nachtrag aus Task 5): die Zustimmung bleibt, eigener Satz', async () => {
+		const neuer = { name: 'noah-gesundheit-neu.pdf', typ: 'application/pdf', groesse: 1000 };
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-10-01', neuer, STICHTAG)).not.toBeNull();
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await page
+			.getByRole('button', { name: 'Weitere Aktionen: Gesundheitsdaten, 20.09.2026' })
+			.click();
+		await page.getByRole('button', { name: 'Löschen…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Erklärung löschen?' });
+		await expect
+			.element(
+				dialog.getByText(
+					'Die Erklärung wird gelöscht. Die Zustimmung zu Gesundheitsdaten bleibt, sie stützt sich auf eine neuere Erklärung.'
+				)
+			)
+			.toBeVisible();
+		await dialog.getByRole('button', { name: 'Löschen' }).click();
+		await expect.poll(() => noah().papier?.length).toBe(1);
+		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
+	});
+
 	it('Admin trägt einen Widerruf auf Papier ein: Status mit „widerrufen am“', async () => {
 		demo.ichId = 'p-johanna';
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });

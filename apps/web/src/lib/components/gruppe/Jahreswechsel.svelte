@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Knopf from '#lib/components/Knopf.svelte';
-	import { demo, wechselVorschlagen } from '#lib/demo/zustand.svelte.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import { demo, glRechtFehlt, wechselVorschlagen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { jahreswechselVorschlaege } from '#lib/verwaltung/gruppen.ts';
 	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
@@ -14,6 +15,8 @@
 	 * damit „Macht nicht weiter?“ weiter erreichbar ist.
 	 */
 	let { gruppe, stichtag }: { gruppe: Verwaltungsgruppe; stichtag: string } = $props();
+	// Ohne Recht „Gruppenwechsel“ (Paket 5b Task 6): nur ansehen, kein „Wechsel vorschlagen“.
+	const gesperrt = $derived(glRechtFehlt('wechsel'));
 
 	const vorschlaege = $derived(
 		jahreswechselVorschlaege(demo.kinder, demo.gruppen, gruppe.id, stichtag)
@@ -55,13 +58,13 @@
 								>Wechsel zu {demo.gruppen.find((g) => g.id === wechsel.nachGruppe)?.name ??
 									wechsel.nachGruppe} vorgeschlagen</span
 							>
-						{:else if ziel}
+						{:else if ziel && !gesperrt}
 							<Knopf variante="haupt" onclick={() => vorschlagen(kind.id, ziel.id, ziel.name)}
 								>Wechsel vorschlagen<span class="unsichtbar">
 									für {kind.vorname} {kind.nachname}</span
 								></Knopf
 							>
-						{:else}
+						{:else if !ziel}
 							<span class="hinweis">keine passende Gruppe</span>
 						{/if}
 						<a
@@ -76,6 +79,7 @@
 		</ul>
 	{/if}
 
+	{#if gesperrt && vorschlaege.length}<NichtFreigeschaltet />{/if}
 	<p class="hinweis-unten">Die Eltern bekommen die Bitte „Daten noch aktuell?“.</p>
 </section>
 

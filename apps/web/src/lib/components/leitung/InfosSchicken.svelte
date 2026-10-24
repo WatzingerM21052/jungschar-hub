@@ -11,13 +11,16 @@
 		leitungNamen,
 		sichtbareGruppen as sichtbar
 	} from '#lib/demo/auswahl.svelte.ts';
-	import { demo, infoSenden, infoZurueckziehen } from '#lib/demo/zustand.svelte.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import { demo, glRechtFehlt, infoSenden, infoZurueckziehen } from '#lib/demo/zustand.svelte.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';
 	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
 	const meineGruppen = $derived(sichtbar());
+	// Ohne Recht „Termine und Infos“ (Paket 5b Task 6): nur ansehen.
+	const gesperrt = $derived(glRechtFehlt('planen'));
 	let gruppeId = $state(sichtbar()[0].id);
 	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
 
@@ -66,49 +69,54 @@
 <div class="spalten">
 	<section aria-labelledby="neu-titel">
 		<h2 class="abschnitt" id="neu-titel">Neue Info</h2>
-		<form class="karte" novalidate onsubmit={absenden}>
-			<Feld id="i-gruppe" label="An" pflicht>
-				{#snippet children(a)}
-					<select {...a} bind:value={gruppeId}>
-						{#each meineGruppen as g (g.id)}
-							<option value={g.id}>Alle Eltern der Gruppe {g.name}</option>
-						{/each}
-					</select>
-				{/snippet}
-			</Feld>
-			<p class="empfaenger">
-				{kinderDerGruppe(gruppe.id).length} Familien · sichtbar für die Leitung {leitungNamen(
-					gruppe
-				).join(' und ')}
-			</p>
-			<Feld id="i-betreff" label="Betreff" pflicht fehler={fehler.betreff}>
-				{#snippet children(a)}
-					<input
-						{...a}
-						type="text"
-						maxlength={grenzen.betreff}
-						autocomplete="off"
-						bind:value={eingabe.betreff}
-					/>
-				{/snippet}
-			</Feld>
-			<Feld
-				id="i-nachricht"
-				label="Nachricht"
-				pflicht
-				fehler={fehler.nachricht}
-				hilfe="{eingabe.nachricht
-					.length} von {grenzen.nachricht} Zeichen. Bitte keine Gesundheitsdaten oder Infos über einzelne Kinder."
-			>
-				{#snippet children(a)}
-					<textarea {...a} maxlength={grenzen.nachricht} bind:value={eingabe.nachricht}></textarea>
-				{/snippet}
-			</Feld>
-			{#if gesendet && hatFehler(fehler)}
-				<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
-			{/if}
-			<button type="submit" class="haupt">Info schicken</button>
-		</form>
+		{#if gesperrt}
+			<NichtFreigeschaltet />
+		{:else}
+			<form class="karte" novalidate onsubmit={absenden}>
+				<Feld id="i-gruppe" label="An" pflicht>
+					{#snippet children(a)}
+						<select {...a} bind:value={gruppeId}>
+							{#each meineGruppen as g (g.id)}
+								<option value={g.id}>Alle Eltern der Gruppe {g.name}</option>
+							{/each}
+						</select>
+					{/snippet}
+				</Feld>
+				<p class="empfaenger">
+					{kinderDerGruppe(gruppe.id).length} Familien · sichtbar für die Leitung {leitungNamen(
+						gruppe
+					).join(' und ')}
+				</p>
+				<Feld id="i-betreff" label="Betreff" pflicht fehler={fehler.betreff}>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							maxlength={grenzen.betreff}
+							autocomplete="off"
+							bind:value={eingabe.betreff}
+						/>
+					{/snippet}
+				</Feld>
+				<Feld
+					id="i-nachricht"
+					label="Nachricht"
+					pflicht
+					fehler={fehler.nachricht}
+					hilfe="{eingabe.nachricht
+						.length} von {grenzen.nachricht} Zeichen. Bitte keine Gesundheitsdaten oder Infos über einzelne Kinder."
+				>
+					{#snippet children(a)}
+						<textarea {...a} maxlength={grenzen.nachricht} bind:value={eingabe.nachricht}
+						></textarea>
+					{/snippet}
+				</Feld>
+				{#if gesendet && hatFehler(fehler)}
+					<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
+				{/if}
+				<button type="submit" class="haupt">Info schicken</button>
+			</form>
+		{/if}
 	</section>
 
 	<section aria-labelledby="verlauf-titel">
@@ -121,19 +129,21 @@
 					<li class="karte info">
 						<div class="info-kopf">
 							<span class="meta">{zeit.format(new Date(info.zeit))} · von {info.von}</span>
-							<MehrMenue
-								bezeichnung={info.betreff}
-								eintraege={[
-									{
-										text: 'Info zurückziehen',
-										gefahr: true,
-										aktion: () => {
-											zurueck = info;
-											zurueckOffen = true;
+							{#if !gesperrt}
+								<MehrMenue
+									bezeichnung={info.betreff}
+									eintraege={[
+										{
+											text: 'Info zurückziehen',
+											gefahr: true,
+											aktion: () => {
+												zurueck = info;
+												zurueckOffen = true;
+											}
 										}
-									}
-								]}
-							/>
+									]}
+								/>
+							{/if}
 						</div>
 						<h3>{info.betreff}</h3>
 						<p>{info.text}</p>

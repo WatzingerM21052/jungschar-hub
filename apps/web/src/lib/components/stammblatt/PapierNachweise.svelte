@@ -211,7 +211,14 @@
 	onbestaetigen={loeschen}
 >
 	{#if loeschenNachweis}
-		Die Erklärung wird gelöscht. Die Zustimmung zu {artText(loeschenNachweis.art)} gilt dann nicht mehr.
+		<!-- Zeigt die Zustimmung auf einen anderen (neueren) Nachweis, bleibt sie beim Löschen eines älteren Belegs. -->
+		{@const aktiv = kind.einwilligung.papier?.[loeschenNachweis.art]}
+		{#if !aktiv || aktiv === loeschenNachweis.id}
+			Die Erklärung wird gelöscht. Die Zustimmung zu {artText(loeschenNachweis.art)} gilt dann nicht mehr.
+		{:else}
+			Die Erklärung wird gelöscht. Die Zustimmung zu {artText(loeschenNachweis.art)} bleibt, sie stützt
+			sich auf eine neuere Erklärung.
+		{/if}
 	{/if}
 </Bestaetigung>
 

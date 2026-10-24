@@ -3,7 +3,17 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import EinteilungAnlegen, {
+		zeitraumText
+	} from '#lib/components/verwaltung/EinteilungAnlegen.svelte';
+	import RechteEinschraenken from '#lib/components/verwaltung/RechteEinschraenken.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		einteilungAnlegen,
+		einteilungEntfernen,
+		einteilungenVon
+	} from '#lib/demo/einteilungAktionen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		glEntfernen,
 		glErnennen,
@@ -12,9 +22,10 @@
 		stufeSetzen
 	} from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import type { Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
-	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import type { Einteilung, Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import { istAdmin, istEingeschraenkt, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Teil „Leitung“ der Verwaltung (Paket 5a, Spez. §1.1, §1.2): alle Personen
@@ -22,6 +33,11 @@
 	 * dürfen Verantwortliche und Admin, Stufen ändern nur der Admin. Für einen
 	 * selbst und für Admins gibt es kein Menü (Admins ändern kommt mit Paket 7).
 	 * Hauptaktion: „Person hinzufügen“.
+	 *
+	 * Paket 5b Task 6 (Spez. §1): Der Admin schränkt die Rechte einer GL ein
+	 * („GL (eingeschränkt)“), die Verwaltung teilt eine GL für eine Aktion ein.
+	 * Einteilungen stehen als Marken an der Person, entfernen und neu einteilen
+	 * (damit spätere Anmeldungen dazukommen) gehen über das ⋯-Menü.
 	 */
 	/** Wie `PERSON_NAME_MAX` in verwaltungAktionen.svelte.ts. */
 	const NAME_MAX = 40;
@@ -29,12 +45,21 @@
 	const uid = $props.id();
 	const ichSelbst = $derived(ich());
 	const admin = $derived(istAdmin(ichSelbst));
+	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	const stufeText: Record<Stufe, string> = {
 		gl: 'GL',
 		verantwortlich: 'Verantwortliche*r',
 		admin: 'Admin'
 	};
+
+	const rolleText = (p: Person) =>
+		istEingeschraenkt(p) ? 'GL (eingeschränkt)' : stufeText[p.stufe];
+
+	/** Termin zur Einteilung (`aktionId` ist die ID des Termins in `demo.termine`). */
+	const terminVon = (e: Einteilung) => demo.termine.find((t) => t.id === e.aktionId);
+	const aktionTitel = (e: Einteilung) => terminVon(e)?.titel ?? 'Aktion';
+	const markeText = (e: Einteilung) => `🗓 ${aktionTitel(e)} (${zeitraumText(e.von, e.bis)})`;
 
 	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
 	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
@@ -50,6 +75,8 @@
 	let gewaehlt = $state<Person>();
 	let zuweisenOffen = $state(false);
 	let rolleOffen = $state(false);
+	let rechteOffen = $state(false);
+	let einteilenOffen = $state(false);
 
 	// „Gruppe zuweisen…“
 	let ziel = $state('');
@@ -79,6 +106,29 @@
 					else melden('Das war nicht möglich.');
 				}
 			})),
+			...(p.stufe === 'gl'
+				? [
+						{
+							text: 'Für eine Aktion einteilen…',
+							aktion: () => {
+								gewaehlt = p;
+								einteilenOffen = true;
+							}
+						}
+					]
+				: []),
+			...einteilungEintraege(p),
+			...(admin && p.stufe === 'gl'
+				? [
+						{
+							text: 'Rechte einschränken…',
+							aktion: () => {
+								gewaehlt = p;
+								rechteOffen = true;
+							}
+						}
+					]
+				: []),
 			...(admin && p.stufe === 'gl'
 				? [{ text: 'Zu Verantwortlichen machen', aktion: () => stufe(p, 'verantwortlich') }]
 				: []),
@@ -94,6 +144,42 @@
 				gefahr: true
 			}
 		];
+	}
+
+	/**
+	 * Je Einteilung „entfernen“ und „Neu einteilen“. Mit mehreren Einteilungen
+	 * steht der Name der Aktion auch bei „Neu einteilen“, sonst wären die
+	 * Einträge nicht zu unterscheiden.
+	 */
+	function einteilungEintraege(p: Person) {
+		const liste = einteilungenVon(p.id);
+		return liste.flatMap((e) => [
+			{ text: `Einteilung ${aktionTitel(e)} entfernen`, aktion: () => entfernen(p, e) },
+			{
+				text: liste.length === 1 ? 'Neu einteilen' : `${aktionTitel(e)} neu einteilen`,
+				aktion: () => neuEinteilen(p, e)
+			}
+		]);
+	}
+
+	function entfernen(p: Person, e: Einteilung) {
+		const titel = aktionTitel(e);
+		if (einteilungEntfernen(e.id)) melden(`${p.name} ist nicht mehr für ${titel} eingeteilt.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	/** Entfernen und neu anlegen, damit neue Anmeldungen dazukommen. Erst prüfen, dann entfernen. */
+	function neuEinteilen(p: Person, e: Einteilung) {
+		const termin = terminVon(e);
+		if (!termin || !termin.fuer?.length) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		if (!einteilungEntfernen(e.id) || !einteilungAnlegen(p.id, termin.id)) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		melden(`${p.name} ist neu für ${termin.titel} eingeteilt.`);
 	}
 
 	function stufe(p: Person, neu: 'gl' | 'verantwortlich') {
@@ -175,10 +261,13 @@
 		<li class="person">
 			<div class="text">
 				<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
-				<span class="stufe">{stufeText[p.stufe]}</span>
-				{#if gruppenVon(p).length}
+				<span class="stufe">{rolleText(p)}</span>
+				{#if gruppenVon(p).length || einteilungenVon(p.id).length}
 					<div class="marken">
 						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
+						{#each einteilungenVon(p.id) as e (e.id)}<span class="marke einteilung"
+								>{markeText(e)}</span
+							>{/each}
 					</div>
 				{/if}
 			</div>
@@ -188,6 +277,9 @@
 </ul>
 
 {#if gewaehlt}
+	{#if admin}<RechteEinschraenken person={gewaehlt} bind:offen={rechteOffen} />{/if}
+	<EinteilungAnlegen person={gewaehlt} stichtag={heute} bind:offen={einteilenOffen} />
+
 	<Bestaetigung
 		bind:offen={zuweisenOffen}
 		titel="{gewaehlt.name} eine Gruppe zuweisen"
@@ -302,6 +394,12 @@
 		font-size: 12px;
 		font-weight: 700;
 		white-space: nowrap;
+	}
+	/* Lange Aktions-Titel dürfen umbrechen, damit bei 390 px nichts seitwärts scrollt. */
+	.marke.einteilung {
+		white-space: normal;
+		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
 	}
 	.ziele {
 		margin: 0;

@@ -4,7 +4,8 @@
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import { abzeichenVergeben, demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -13,6 +14,8 @@
 
 	// Die Gruppe kommt von außen (Spez.: ein Gruppen-Umschalter pro Seite, nicht mehrere).
 	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
+	// Ohne Recht „Abzeichen“ (Paket 5b Task 6): kein Vergeben, die Pässe bleiben im Stammblatt sichtbar.
+	const gesperrt = $derived(glRechtFehlt('abzeichen'));
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
@@ -55,64 +58,68 @@
 	sehen sie im Abenteuer-Pass.
 </InfoBox>
 
-<section aria-labelledby="schritt-1">
-	<h2 class="abschnitt" id="schritt-1"><span class="nr">1</span> Welches Abzeichen?</h2>
-	<div class="katalog" role="radiogroup" aria-labelledby="schritt-1">
-		{#each abzeichenKatalog as a (a.id)}
-			<label class="abzeichen" class:gewaehlt={abzeichenId === a.id}>
-				<input type="radio" name="abzeichen" value={a.id} bind:group={abzeichenId} />
-				<span class="sticker {a.farbe}" aria-hidden="true">{a.titel}</span>
-				<span class="wofuer">
-					<strong>{a.titel.replace('­', '')}</strong>
-					<span>{a.wofuer}</span>
-				</span>
-			</label>
-		{/each}
-	</div>
-</section>
-
-<section aria-labelledby="schritt-2">
-	<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
-	<div class="karte">
-		<p class="gruppe-titel">Gruppe {gruppe.name}</p>
-		<div class="schnell">
-			<span class="leise">Schnell auswählen:</span>
-			{#each stunden as t (t.id)}
-				<button type="button" class="zweit klein" onclick={() => ausStunde(t.id)}
-					>Alle von {formatTag(t.start)}</button
-				>
+{#if gesperrt}
+	<div class="gesperrt"><NichtFreigeschaltet /></div>
+{:else}
+	<section aria-labelledby="schritt-1">
+		<h2 class="abschnitt" id="schritt-1"><span class="nr">1</span> Welches Abzeichen?</h2>
+		<div class="katalog" role="radiogroup" aria-labelledby="schritt-1">
+			{#each abzeichenKatalog as a (a.id)}
+				<label class="abzeichen" class:gewaehlt={abzeichenId === a.id}>
+					<input type="radio" name="abzeichen" value={a.id} bind:group={abzeichenId} />
+					<span class="sticker {a.farbe}" aria-hidden="true">{a.titel}</span>
+					<span class="wofuer">
+						<strong>{a.titel.replace('­', '')}</strong>
+						<span>{a.wofuer}</span>
+					</span>
+				</label>
 			{/each}
+		</div>
+	</section>
+
+	<section aria-labelledby="schritt-2">
+		<h2 class="abschnitt" id="schritt-2"><span class="nr">2</span> Wer bekommt es?</h2>
+		<div class="karte">
+			<p class="gruppe-titel">Gruppe {gruppe.name}</p>
+			<div class="schnell">
+				<span class="leise">Schnell auswählen:</span>
+				{#each stunden as t (t.id)}
+					<button type="button" class="zweit klein" onclick={() => ausStunde(t.id)}
+						>Alle von {formatTag(t.start)}</button
+					>
+				{/each}
+				<button
+					type="button"
+					class="zweit klein"
+					disabled={ohne.length === 0}
+					onclick={() => (auswahl = ohne.map((k) => k.id))}>Ganze Gruppe</button
+				>
+			</div>
+			<fieldset>
+				<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
+				<div class="kinder">
+					{#each kinder as kind (kind.id)}
+						{@const schon = hatSchon(kind.id)}
+						<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
+							<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
+							{namen.get(kind.id)}{#if schon}<span class="hat"> · hat es schon</span>{/if}
+						</label>
+					{/each}
+				</div>
+			</fieldset>
 			<button
 				type="button"
-				class="zweit klein"
-				disabled={ohne.length === 0}
-				onclick={() => (auswahl = ohne.map((k) => k.id))}>Ganze Gruppe</button
+				class="haupt"
+				disabled={auswahl.length === 0}
+				onclick={() => (fragen = true)}
 			>
+				{auswahl.length === 0
+					? 'Erst Kinder auswählen'
+					: `An ${auswahl.length} ${auswahl.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
+			</button>
 		</div>
-		<fieldset>
-			<legend class="unsichtbar">Kinder der Gruppe {gruppe.name}</legend>
-			<div class="kinder">
-				{#each kinder as kind (kind.id)}
-					{@const schon = hatSchon(kind.id)}
-					<label class="kind" class:da={auswahl.includes(kind.id)} class:schon>
-						<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
-						{namen.get(kind.id)}{#if schon}<span class="hat"> · hat es schon</span>{/if}
-					</label>
-				{/each}
-			</div>
-		</fieldset>
-		<button
-			type="button"
-			class="haupt"
-			disabled={auswahl.length === 0}
-			onclick={() => (fragen = true)}
-		>
-			{auswahl.length === 0
-				? 'Erst Kinder auswählen'
-				: `An ${auswahl.length} ${auswahl.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
-		</button>
-	</div>
-</section>
+	</section>
+{/if}
 
 <Bestaetigung
 	bind:offen={fragen}
@@ -129,6 +136,9 @@
 </Bestaetigung>
 
 <style>
+	.gesperrt {
+		margin-top: 16px;
+	}
 	.abschnitt {
 		display: flex;
 		align-items: center;

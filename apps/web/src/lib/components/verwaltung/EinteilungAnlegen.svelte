@@ -1,0 +1,168 @@
+<script lang="ts" module>
+	import { datumText } from '#lib/verwaltung/stammblatt.ts';
+
+	/** „12.12.2026“, bei mehreren Tagen „07.11.2026 – 08.11.2026“. */
+	export function zeitraumText(von: string, bis: string): string {
+		return von === bis ? datumText(von) : `${datumText(von)} – ${datumText(bis)}`;
+	}
+</script>
+
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import {
+		einteilbareAktionen,
+		einteilungAnlegen,
+		einteilungenVon
+	} from '#lib/demo/einteilungAktionen.svelte.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import type { Person } from '#lib/verwaltung/modell.ts';
+
+	/*
+	 * „Für eine Aktion einteilen…“ (Paket 5b Task 6, Spez. §1): Die Verwaltung
+	 * teilt eine GL für eine Aktion mit Anmeldungen ein. Dann sieht die GL die
+	 * Stammblätter der angemeldeten Kinder, aber nur während der Aktion.
+	 * Aktionen, für die die Person schon eingeteilt ist, stehen nicht zur Wahl
+	 * (`einteilungAnlegen` gäbe dort `null`).
+	 */
+	let {
+		person,
+		stichtag,
+		offen = $bindable(false)
+	}: { person: Person; stichtag: string; offen?: boolean } = $props();
+
+	const uid = $props.id();
+	const aktionen = $derived(
+		einteilbareAktionen(stichtag).filter(
+			(t) => !einteilungenVon(person.id).some((e) => e.aktionId === t.id)
+		)
+	);
+	const leer = $derived(aktionen.length === 0);
+
+	let ziel = $state('');
+	let versucht = $state(false);
+	const fehler = $derived(versucht && !ziel ? 'Bitte wähle eine Aktion.' : undefined);
+
+	$effect(() => {
+		if (!offen) return;
+		versucht = false;
+		ziel = aktionen.length === 1 ? aktionen[0].id : '';
+	});
+
+	const kinderText = (n: number) => `${n} ${n === 1 ? 'Kind' : 'Kinder'} angemeldet`;
+
+	function pruefen(): boolean {
+		if (leer) return true;
+		versucht = true;
+		if (ziel) return true;
+		document.querySelector<HTMLInputElement>(`#aktionen-${uid} input`)?.focus();
+		return false;
+	}
+
+	function einteilen() {
+		if (leer) return;
+		const titel = aktionen.find((t) => t.id === ziel)?.titel ?? '';
+		if (einteilungAnlegen(person.id, ziel)) melden(`${person.name} ist für ${titel} eingeteilt.`);
+		else melden('Das war nicht möglich.');
+	}
+</script>
+
+<Bestaetigung
+	bind:offen
+	titel="{person.name} für eine Aktion einteilen"
+	bestaetigenText={leer ? 'Verstanden' : 'Einteilen'}
+	{pruefen}
+	onbestaetigen={einteilen}
+>
+	{#if leer}
+		<Leer titel="Gerade gibt es keine Aktion mit Anmeldungen." />
+	{:else}
+		<div class="inhalt">
+			<fieldset
+				id="aktionen-{uid}"
+				class="ziele"
+				aria-describedby={fehler ? `aktionen-${uid}-fehler` : undefined}
+			>
+				<legend>Aktion</legend>
+				{#each aktionen as t (t.id)}
+					<label class="ziel" class:gewaehlt={ziel === t.id}>
+						<input type="radio" name="aktion-{uid}" value={t.id} bind:group={ziel} />
+						<span class="ziel-name">{t.titel}</span>
+						<span class="ziel-info"
+							>{zeitraumText(t.start.slice(0, 10), (t.ende ?? t.start).slice(0, 10))} · {kinderText(
+								t.fuer?.length ?? 0
+							)}</span
+						>
+					</label>
+				{/each}
+				{#if fehler}<span class="fehler" id="aktionen-{uid}-fehler">{fehler}</span>{/if}
+			</fieldset>
+			<p class="satz">{person.name} sieht die Stammblätter dieser Kinder nur während der Aktion.</p>
+		</div>
+	{/if}
+</Bestaetigung>
+
+<style>
+	.inhalt {
+		display: grid;
+		gap: 12px;
+	}
+	.ziele {
+		margin: 0;
+		padding: 0;
+		border: none;
+		display: grid;
+		gap: 8px;
+		min-width: 0;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 8px;
+		font-weight: 700;
+		font-size: 14px;
+		color: var(--text);
+	}
+	.ziel {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		min-height: 56px;
+		padding: 8px 16px;
+		align-content: center;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.ziel.gewaehlt {
+		border-color: var(--akzent);
+		box-shadow: inset 0 0 0 1px var(--akzent);
+	}
+	.ziel input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.ziel:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.ziel-name {
+		font-weight: 700;
+	}
+	.ziel-info {
+		font-size: 13px;
+		color: var(--text-leise);
+	}
+	.satz {
+		margin: 0;
+		font-size: 14px;
+	}
+	.fehler {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--farbe-warnung);
+	}
+</style>
