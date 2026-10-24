@@ -62,13 +62,17 @@
 			kinder.map((k) => k.id),
 			heute
 		);
-		if (umkehr)
-			melden(
-				`Alle ${kinder.length} Kinder für ${aktion ? `${termin.titel}, ` : ''}${formatTag(termin.start)} eingetragen.`,
-				{
-					rueckgaengig: umkehr
-				}
-			);
+		if (!umkehr) return;
+		// Fix M-5: die tatsächlich eingetragenen Kinder zählen, nicht die Liste.
+		const da = demo.anwesenheit[terminId] ?? [];
+		const n = kinder.filter((k) => da.includes(k.id)).length;
+		const wofuer = `${aktion ? `${termin.titel}, ` : ''}${formatTag(termin.start)}`;
+		melden(
+			n === kinder.length
+				? `Alle ${n} Kinder für ${wofuer} eingetragen.`
+				: `${n} von ${kinder.length} Kindern für ${wofuer} eingetragen.`,
+			{ rueckgaengig: umkehr }
+		);
 	}
 </script>
 

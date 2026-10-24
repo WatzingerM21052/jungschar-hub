@@ -78,9 +78,20 @@
 	const team = $derived(
 		sichtbar ? teamDarfKind(ich(), kind, demo.gruppen, demo.einteilungen, heute) : false
 	);
-	// Nur über eine Einteilung hier: ein Satz, was man darf und bis wann.
+	// Fix M-1: Ohne Eltern-Konto schlägt eine nur eingeteilte GL keine
+	// Erlaubnisse vor (nur Allergien); die eigene GL pflegt sie direkt.
+	const erlaubnisVorschlag = $derived(
+		sichtbar
+			? team && !glRechtFehlt('stammblatt') && (eigeneGruppe || !stammblattDurchLeitung(kind))
+			: false
+	);
+	// Nur über eine Einteilung hier: ein Satz, was man darf und bis wann, aber
+	// nur mit mindestens einem Recht zum Mithelfen (Fix M-6).
+	const kannMithelfen = $derived(
+		!glRechtFehlt('stammblatt') || !glRechtFehlt('abzeichen') || !glRechtFehlt('anwesenheit')
+	);
 	const ueberEinteilung = $derived.by(() => {
-		if (!sichtbar || eigeneGruppe) return undefined;
+		if (!sichtbar || eigeneGruppe || !kannMithelfen) return undefined;
 		const treffer = meineAktivenEinteilungen(heute).find(({ einteilung }) =>
 			einteilung.kinder.includes(kind.id)
 		);
@@ -356,7 +367,7 @@
 							<div class="aktion">
 								{#if darfPflegen}
 									<ErlaubnisseBearbeiten {kind} stichtag={heute} />
-								{:else if team && !ohneStammblatt}
+								{:else if erlaubnisVorschlag}
 									<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
 								{/if}
 							</div>

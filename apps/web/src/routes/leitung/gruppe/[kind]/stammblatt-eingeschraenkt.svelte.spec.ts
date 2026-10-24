@@ -154,4 +154,64 @@ describe('Stammblatt: über eine Einteilung sichtbar', () => {
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Ida Gruber' })).toBeVisible();
 		expect(document.body.textContent).not.toContain('eingeteilt und kannst bis');
 	});
+
+	it('Fix M-6: ohne jedes Recht zum Mithelfen kein Satz zur Einteilung', async () => {
+		amTag('2026-12-08');
+		demo.personen.find((p) => p.id === 'p-sarah')!.eingeschraenkt = [
+			'stammblatt',
+			'abzeichen',
+			'anwesenheit'
+		];
+		await render(Seite, { data: { kindId: 'k-lena' } } as never);
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Lena Berger' }))
+			.toBeVisible();
+		expect(document.body.textContent).not.toContain('eingeteilt und kannst bis');
+	});
+
+	it('Fix M-6: mit nur noch dem Recht „Anwesenheit“ bleibt der Satz', async () => {
+		amTag('2026-12-08');
+		demo.personen.find((p) => p.id === 'p-sarah')!.eingeschraenkt = ['stammblatt', 'abzeichen'];
+		await render(Seite, { data: { kindId: 'k-lena' } } as never);
+		await expect.element(page.getByText(/Du bist für Sternsinger-Probe eingeteilt/)).toBeVisible();
+	});
+});
+
+/*
+ * Fix M-1 (Controller-Entscheidung): Bei Noah (ohne Eltern-Konto) macht die
+ * nur eingeteilte Katrin nur Allergie-Vorschläge, keine Erlaubnis-Vorschläge.
+ */
+describe('Stammblatt: eingeteilt bei einem Kind ohne Eltern-Konto', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna';
+		demo.termine.find((t) => t.id === 'a-1107')!.fuer = ['k-noah'];
+		expect(einteilungAnlegen('p-katrin', 'a-1107', 7)).not.toBeNull();
+		// Mit Papier-Einwilligung, damit die Notfallkarte (und die Allergien) sichtbar sind.
+		demo.kinder.find((k) => k.id === 'k-noah')!.einwilligung.gesundheit = { am: '2026-10-01' };
+		demo.ichId = 'p-katrin';
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-11-05T10:00'));
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		return page.viewport(414, 896);
+	});
+
+	it('nur der Allergie-Vorschlag in der Notfallkarte, keiner bei den Erlaubnisse', async () => {
+		await render(Seite, { data: { kindId: 'k-noah' } } as never);
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Noah Steiner' }))
+			.toBeVisible();
+		// Die Notfallkarte ist auch am PC zum Aufklappen.
+		expect(page.getByRole('button', { name: 'Vorschlag machen' }).elements()).toHaveLength(0);
+		await page.getByText('Notfallkarte', { exact: true }).click();
+		const vorschlaege = page.getByRole('button', { name: 'Vorschlag machen' });
+		await expect.element(vorschlaege).toBeVisible();
+		expect(vorschlaege.elements()).toHaveLength(1);
+		expect(vorschlaege.element().closest('#notfall')).not.toBeNull();
+		expect(document.querySelector('#erlaubnisse button')).toBeNull();
+	});
 });

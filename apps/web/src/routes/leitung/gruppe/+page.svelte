@@ -112,6 +112,7 @@
 	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Aktionen sind ausgeblendet.
 	const ohneAufnehmen = $derived(glRechtFehlt('aufnehmen'));
 	const ohneWechsel = $derived(glRechtFehlt('wechsel'));
+	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
 	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel,
 	// nur soweit man sie gerade bearbeiten darf.
 	const offenAufnehmen = $derived(
@@ -377,6 +378,13 @@
 				<p class="ruhig">Nur bis {datumText(e.einteilung.bis)} sichtbar.</p>
 				{#if e.abhaken && e.kinder.length}
 					<Anwesenheit aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+					<!-- Fix M-4: Abzeichen für die Kinder der Einteilung, nur mit dem Recht. -->
+					{#if !ohneAbzeichen}
+						<details class="abzeichen-vergeben">
+							<summary>Abzeichen vergeben</summary>
+							<AbzeichenVergeben aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+						</details>
+					{/if}
 				{/if}
 			</div>
 		{/each}
@@ -399,6 +407,17 @@
 	}
 	.einteilung .kinder {
 		margin: 0;
+	}
+	.abzeichen-vergeben summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.abzeichen-vergeben summary:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
 	}
 	.werkzeug {
 		padding-bottom: 18px;

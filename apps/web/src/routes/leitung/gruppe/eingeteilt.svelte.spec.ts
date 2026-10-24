@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { einteilungAnlegen } from '#lib/demo/einteilungAktionen.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -104,5 +105,51 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
 		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
 		expect(new Set(demo.anwesenheit['a-1212'])).toEqual(new Set(['k-lena', 'k-jonas']));
+	});
+
+	it('Fix M-5: „Alle da“ nennt nur die tatsächlich eingetragenen Kinder', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		// Jonas ist inzwischen von der Aktion abgemeldet, steht aber noch in der Einteilung.
+		demo.termine.find((t) => t.id === 'a-1212')!.fuer = ['k-lena'];
+		render(Seite, {} as never);
+
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		expect(meldungen.liste.at(-1)?.text).toMatch(
+			/^1 von 2 Kindern für Sternsinger-Probe, .* eingetragen\.$/
+		);
+	});
+
+	it('Fix M-4: am Tag der Aktion Abzeichen an Kinder der Einteilung vergeben', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await abschnitt().getByText('Abzeichen vergeben', { exact: true }).click();
+		const kinder = abschnitt().getByRole('group', { name: 'Kinder von Sternsinger-Probe' });
+		await expect.element(kinder).toBeVisible();
+		expect(kinder.getByRole('checkbox').elements()).toHaveLength(2);
+		await kinder.getByRole('checkbox', { name: /Lena/ }).click();
+		await abschnitt().getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+		await page.getByRole('button', { name: 'Ja, vergeben' }).click();
+		expect(demo.abzeichen['k-lena'].some((a) => a.datum === '2026-12-12')).toBe(true);
+	});
+
+	it('Fix M-4: im Vorlauf kein Abzeichen vergeben', async () => {
+		amTag('2026-12-08');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+		await expect.element(abschnitt()).toBeVisible();
+		expect(abschnitt().getByText('Abzeichen vergeben', { exact: true }).elements()).toHaveLength(0);
+	});
+
+	it('Fix M-4: ohne Recht „Abzeichen“ kein Abzeichen vergeben', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		demo.personen.find((p) => p.id === 'p-sarah')!.eingeschraenkt = ['abzeichen'];
+		render(Seite, {} as never);
+		await expect.element(abschnitt().getByRole('button', { name: 'Alle da' })).toBeVisible();
+		expect(abschnitt().getByText('Abzeichen vergeben', { exact: true }).elements()).toHaveLength(0);
 	});
 });

@@ -187,12 +187,6 @@ export function uebernahmeAblehnen(id: string): void {
 
 const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x) === i);
 
-/** Anwesenheit einer Gruppenstunde speichern (ersetzt den bisherigen Stand). */
-export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
-	if (glRechtFehlt('anwesenheit')) return;
-	demo.anwesenheit[terminId] = ohneDoppelte(kinder);
-}
-
 /**
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
  * doppelt. In der Leitungsansicht nur an Kinder, bei denen die Person am
@@ -336,21 +330,47 @@ function leitungDarfMithelfen(kind: Kind, stichtag: string): boolean {
 }
 
 /**
+ * Fix M-1 (Paket 5c): Erlaubnis-Vorschläge bei einem Kind ohne Eltern-Konto
+ * (`stammblattDurchLeitung`) nur die GL einer Gruppe des Kindes oder die
+ * Verwaltung (`leitungDarfKindSchreiben`); sonst wie `leitungDarfMithelfen`.
+ */
+function leitungDarfErlaubnisVorschlag(kind: Kind): boolean {
+	return !stammblattDurchLeitung(kind) || leitungDarfKindSchreiben(kind);
+}
+
+/**
  * Darf die angemeldete Person bei diesem Termin die Anwesenheit dieses Kindes
- * ändern (Paket 5c)? Bei einer Aktion (`gruppe === 'aktion'` mit `fuer`) je
- * Kind nach `leitungDarfMithelfen`. Bei allen anderen Terminen wie bisher die
- * Gruppe des Termins: Verwaltung oder GL dieser Gruppe. Ein unbekannter Termin
- * nur für die Verwaltung. Außerhalb der Leitung greift der Wächter nicht.
+ * ändern (Paket 5c, Fix-Runde I-1/M-8)? Die Verwaltung immer. Sonst:
+ * - Aktion (`gruppe === 'aktion'` mit `fuer`): nur angemeldete Kinder
+ *   (`fuer`), erst ab dem Starttag, und nur über die eigene Gruppe des Kindes
+ *   oder eine am Stichtag laufende Einteilung genau dieser Aktion
+ *   (`aktionId === termin.id`); gesperrte Kinder nie.
+ * - Andere Termine: GL der Gruppe des Termins, und nur Kinder dieser Gruppe.
+ * - Unbekannter Termin, unbekanntes Kind oder unbekannte Person: nie.
+ * Außerhalb der Leitung greift der Wächter nicht.
  */
 function leitungDarfAnwesenheit(terminId: string, kindId: string, stichtag: string): boolean {
 	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	if (istVerwaltung(person)) return true;
 	const termin = demo.termine.find((t) => t.id === terminId);
-	if (termin?.gruppe === 'aktion' && termin.fuer) {
-		const kind = demo.kinder.find((k) => k.id === kindId);
-		return kind !== undefined && leitungDarfMithelfen(kind, stichtag);
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!termin || !kind) return false;
+	if (termin.gruppe === 'aktion' && termin.fuer) {
+		if (!termin.fuer.includes(kindId) || kind.status === 'gesperrt') return false;
+		if (stichtag < termin.start.slice(0, 10)) return false;
+		if (leitetGruppeVon(person, kind, demo.gruppen)) return true;
+		return demo.einteilungen.some(
+			(e) =>
+				e.personId === person.id &&
+				e.aktionId === termin.id &&
+				e.kinder.includes(kindId) &&
+				e.von <= stichtag &&
+				stichtag <= e.bis
+		);
 	}
-	if (!termin) return nurVerwaltung();
-	return leitungDarfGruppe(termin.gruppe);
+	return leitungDarfGruppe(termin.gruppe) && kind.gruppen.includes(termin.gruppe);
 }
 
 /**
@@ -597,6 +617,10 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	// `datum` ist der Stichtag (Paket 5c: auch eingeteilte GL während der Einteilung).
 	if (!kind || !leitungDarfMithelfen(kind, datum)) return false;
+	// Fix M-1 (Controller-Entscheidung): Ohne Eltern-Konto entscheidet über
+	// Erlaubnisse nur die eigene GL bzw. die Verwaltung, eine nur eingeteilte
+	// GL schlägt dort ausschließlich Allergien vor.
+	if (aenderung.bereich === 'erlaubnis' && !leitungDarfErlaubnisVorschlag(kind)) return false;
 
 	const feld =
 		aenderung.bereich === 'allergie'
