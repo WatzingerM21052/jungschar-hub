@@ -218,3 +218,36 @@ describe('Mein Kind: Zustimmung aus Papier', () => {
 		expect(noah().einwilligung.papier?.gesundheit).toBeUndefined();
 	});
 });
+
+/* Paket 5d: „Eltern informiert halten“ gibt es nur für volljährige Mitglieder selbst. */
+describe('„Meine Daten“: Abschnitt nur für volljährige Mitglieder selbst', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Elias sieht „Eltern informiert halten“', async () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+		await expect
+			.element(page.getByRole('heading', { name: 'Eltern informiert halten' }))
+			.toBeVisible();
+	});
+
+	it('Sophie (15) mit eigenem Konto sieht ihn nicht', async () => {
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Meine Daten');
+		expect(document.body.textContent).not.toContain('Eltern informiert halten');
+	});
+
+	it('gekoppelte Familie Pichler kommt nicht auf die volle Seite von Elias', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-pichler';
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+		await expect.element(page.getByText('Dieses Kind gehört nicht zu deinem Konto.')).toBeVisible();
+	});
+});

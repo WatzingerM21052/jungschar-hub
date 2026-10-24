@@ -305,14 +305,14 @@ describe('papierWiderrufen', () => {
 		expect(kind('k-noah').einwilligung.gesundheit?.wirksamAb).toBe(wirksamAbVorher);
 	});
 
-	it('Paket 5d: markiert den Nachweis mit widerrufen = { am, vonSelbst: false }', () => {
+	it('Paket 5d: markiert den Nachweis mit widerrufen = { am, von: "papier" }', () => {
 		demo.ichId = 'p-sarah';
 		const id = papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-20')!;
 		demo.ichId = 'p-johanna';
 		expect(papierWiderrufen('k-noah', 'fotos', '2026-10-21')).toBe(true);
 		expect(kind('k-noah').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
 			am: '2026-10-21',
-			vonSelbst: false
+			von: 'papier'
 		});
 	});
 });
@@ -337,7 +337,7 @@ describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)
 		expect(kind('k-anna').papier?.find((n) => n.id === id)?.datum).toBe('2026-09-05');
 	});
 
-	it('Elias (volljähriges Mitglied, eigenes Konto, keine Eltern) widerruft selbst: Nachweis bleibt mit vonSelbst === true', () => {
+	it('Elias (volljähriges Mitglied, eigenes Konto, keine Eltern) widerruft selbst: Nachweis bleibt mit von === "selbst"', () => {
 		demo.ichId = 'p-theresa'; // Verwaltung: Minis ist keine Verwaltungsgruppe einer GL
 		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
 		demo.rolle = 'jugend';
@@ -345,7 +345,21 @@ describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)
 		expect(widerrufen('k-elias', 'fotos', '2026-10-21', demo.termine)).toBe(true);
 		expect(kind('k-elias').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
 			am: '2026-10-21',
-			vonSelbst: true
+			von: 'selbst'
+		});
+	});
+
+	it('Eltern widerrufen eine Papier-Zustimmung in der App: Nachweis bleibt mit von === "eltern"', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-01')!;
+		const code = einladungErneuern('k-noah', '2026-10-01')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, '2026-10-01')).toEqual({ art: 'einladung', kindId: 'k-noah' });
+		expect(widerrufen('k-noah', 'fotos', '2026-10-21', demo.termine)).toBe(true);
+		expect(kind('k-noah').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
+			am: '2026-10-21',
+			von: 'eltern'
 		});
 	});
 });

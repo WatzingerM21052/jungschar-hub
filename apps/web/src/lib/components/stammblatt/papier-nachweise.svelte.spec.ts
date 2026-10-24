@@ -210,3 +210,68 @@ describe('PapierNachweise nach dem Eltern-Beitritt', () => {
 		expect(page.getByRole('button', { name: 'Ersetzen…' }).elements()).toHaveLength(0);
 	});
 });
+
+/*
+ * Paket 5d: Ein widerrufener Nachweis bleibt als Beleg stehen, mit Datum und
+ * Herkunft des Widerrufs. Die Schutzregel meldet sich schon am Datumsfeld.
+ */
+describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, STICHTAG)).not.toBeNull();
+		demo.ichId = 'p-johanna';
+	});
+
+	it('Widerruf auf Papier eingetragen: „Widerrufen am … (auf Papier)“ beim Dokument', async () => {
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await page
+			.getByRole('button', { name: 'Weitere Aktionen: Gesundheitsdaten', exact: true })
+			.click();
+		await page.getByRole('button', { name: 'Widerruf auf Papier eintragen…' }).click();
+		await page
+			.getByRole('dialog', { name: 'Widerruf zu Gesundheitsdaten eintragen?' })
+			.getByRole('button', { name: 'Widerruf eintragen' })
+			.click();
+		const liste = page.getByRole('region', { name: 'Hochgeladene Erklärungen' });
+		await expect
+			.element(liste.getByText('Widerrufen am 20.10.2026 (auf Papier)', { exact: true }))
+			.toBeVisible();
+	});
+
+	it.each([
+		['selbst', 'Widerrufen am 21.10.2026 (vom Mitglied selbst)'],
+		['eltern', 'Widerrufen am 21.10.2026 (von den Eltern in der App)']
+	] as const)('Widerruf %s: eigener Text', async (von, text) => {
+		noah().papier![0].widerrufen = { am: '2026-10-21', von };
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		const liste = page.getByRole('region', { name: 'Hochgeladene Erklärungen' });
+		await expect.element(liste.getByText(text, { exact: true })).toBeVisible();
+	});
+
+	it('Schutzregel: Erklärung vor dem Widerruf meldet sich am Datumsfeld und lädt nichts hoch', async () => {
+		noah().einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });
+		await dialog.getByRole('radio', { name: 'Fotos' }).click();
+		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-09-30');
+
+		const meldung = dialog.getByText(
+			'Die Erklärung ist vom 30.09.2026, der Widerruf vom 01.10.2026. Es zählt nur eine Erklärung, die nach dem Widerruf unterschrieben wurde.'
+		);
+		await expect.element(meldung).toBeVisible();
+		await expect
+			.element(dialog.getByLabelText('Datum der Unterschrift'))
+			.toHaveAttribute('aria-invalid', 'true');
+
+		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'fotos.pdf'));
+		await dialog.getByRole('button', { name: 'Hochladen' }).click();
+		await expect.element(dialog).toBeVisible();
+		expect(noah().papier).toHaveLength(1);
+
+		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-02');
+		await expect.element(meldung).not.toBeInTheDocument();
+	});
+});

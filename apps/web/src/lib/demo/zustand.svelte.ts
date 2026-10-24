@@ -1269,9 +1269,9 @@ export function einwilligen(
  * ein erfolgreicher Widerruf zudem `einwilligung.papier[art]` (Paket 5b Task
  * 1, derselbe Grund wie bei `einwilligen`); kam die Zustimmung aus einer
  * Papier-Erklärung, markiert der Widerruf zuvor den Nachweis mit `widerrufen
- * = { am: stichtag, vonSelbst }` (Paket 5d, Schutzregel): `vonSelbst` ist
- * `true`, wenn das Konto das Kind selbst ist (Mitglied widerruft in der
- * App), sonst `false`. Das Dokument bleibt in `kind.papier`.
+ * = { am: stichtag, von }` (Paket 5d, Schutzregel): `von` ist `'selbst'`,
+ * wenn das Konto das Kind selbst ist (Mitglied widerruft in der App), sonst
+ * `'eltern'`. Das Dokument bleibt in `kind.papier`.
  */
 export function widerrufen(
 	kindId: string,
@@ -1281,12 +1281,12 @@ export function widerrufen(
 ): { wirksamAb: string; titel?: string } | boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
-	const vonSelbst = kind.selbst === demo.kontoId;
+	const von = kind.selbst === demo.kontoId ? 'selbst' : 'eltern';
 	const papierNachweisMarkieren = (papierArt: 'gesundheit' | 'fotos') => {
 		const nachweisId = kind.einwilligung.papier?.[papierArt];
 		if (nachweisId === undefined) return;
 		const nachweis = kind.papier?.find((n) => n.id === nachweisId);
-		if (nachweis) nachweis.widerrufen = { am: stichtag, vonSelbst };
+		if (nachweis) nachweis.widerrufen = { am: stichtag, von };
 		kind.einwilligung.papier![papierArt] = undefined;
 	};
 	if (art === 'gesundheit') {

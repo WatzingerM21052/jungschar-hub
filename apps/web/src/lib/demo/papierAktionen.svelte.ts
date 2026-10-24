@@ -211,7 +211,7 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
  * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
  * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
  * `widerrufWirksamAb`), Fotos sofort. Paket 5d: markiert dabei auch den
- * Nachweis mit `widerrufen = { am: stichtag, vonSelbst: false }` (der
+ * Nachweis mit `widerrufen = { am: stichtag, von: 'papier' }` (der
  * Widerruf kommt von der Verwaltung, nicht vom Mitglied selbst); das Dokument
  * bleibt in `kind.papier`.
  */
@@ -241,7 +241,7 @@ export function papierWiderrufen(
 		kind.einwilligung.fotos = { am: bestehend.am, widerrufenAm: stichtag };
 	}
 	const nachweis = kind.papier?.find((n) => n.id === nachweisId);
-	if (nachweis) nachweis.widerrufen = { am: stichtag, vonSelbst: false };
+	if (nachweis) nachweis.widerrufen = { am: stichtag, von: 'papier' };
 	kind.einwilligung.papier![art] = undefined;
 
 	protokollieren('papier-widerrufen', { kindId });

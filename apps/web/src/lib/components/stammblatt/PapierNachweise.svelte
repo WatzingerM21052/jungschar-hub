@@ -84,6 +84,15 @@
 	const nachweise = $derived(
 		(kind.papier ?? []).filter((n) => papierDarfVerwalten(n, person, stichtag))
 	);
+	/** Wer widerrufen hat (Paket 5d): Das Dokument bleibt, der Widerruf steht dabei. */
+	const widerrufVon = {
+		selbst: 'vom Mitglied selbst',
+		eltern: 'von den Eltern in der App',
+		papier: 'auf Papier'
+	} as const;
+	const widerrufText = (w: NonNullable<PapierNachweis['widerrufen']>) =>
+		`Widerrufen am ${datumText(w.am)} (${widerrufVon[w.von]})`;
+
 	/** Letzter Tag, an dem die eigene Datei noch korrigiert werden kann. */
 	const korrigierbarBis = (n: PapierNachweis) =>
 		datumText(tagPlus(n.hochgeladenAm, PAPIER_KORREKTUR_TAGE - 1));
@@ -177,6 +186,9 @@
 							<strong>{artText(n.art)}, {datumText(n.datum)}</strong>
 							<span class="stand">hochgeladen am {datumText(n.hochgeladenAm)} von {n.vonName}</span>
 							<span class="datei">{n.dateiName}</span>
+							{#if n.widerrufen}
+								<span class="widerrufen">{widerrufText(n.widerrufen)}</span>
+							{/if}
 							{#if n.vonId === person.id && !verwaltung}
 								<span class="frist"
 									>Du kannst diese Datei bis {korrigierbarBis(n)} korrigieren.</span
@@ -305,6 +317,11 @@
 	.stand.fehlt {
 		color: var(--farbe-warnung);
 		font-weight: 700;
+	}
+	.widerrufen {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--farbe-warnung);
 	}
 	.frist {
 		font-size: 13px;

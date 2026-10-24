@@ -7,6 +7,7 @@
 	import FamilienStammblatt from '#lib/components/meinkind/FamilienStammblatt.svelte';
 	import { eigeneKinder, familie, meineKinder, meineRechteFuer } from '#lib/demo/familie.svelte.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { meineInfoKinder } from '#lib/demo/infoElternAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -29,6 +30,9 @@
 	const kinder = $derived(meineKinder());
 	const farben = $derived(new Map(eigeneKinder().map((k) => [k.id, k.farbe])));
 	const istEltern = $derived(demo.rolle === 'eltern');
+	// Paket 5d: Volljährige Mitglieder, die dieses Konto freiwillig informiert
+	// halten. Nur ansehen, darum ohne Marken und ohne Eltern-Rechte.
+	const infoKinder = $derived(istEltern ? meineInfoKinder(heute) : []);
 
 	type Marke = { text: string; ton?: 'warnung' | 'vorschlag' | 'zweit' };
 	function marken(kind: Kind): Marke[] {
@@ -115,6 +119,26 @@
 			titel="Noch kein Kind verbunden."
 			text="Mit dem Einladungs-Link der Gruppenleitung erscheint euer Kind hier."
 		/>
+	{/if}
+
+	{#if infoKinder.length}
+		<section class="informiert" aria-labelledby="informiert-titel">
+			<h2 id="informiert-titel">Ihr werdet informiert</h2>
+			<ul class="karten">
+				{#each infoKinder as { kind } (kind.id)}
+					<li>
+						<a class="karte" href={resolve('/mehr/kinder/info/[kind]', { kind: kind.id })}>
+							<span class="initiale info" aria-hidden="true">{kind.vorname.charAt(0)}</span>
+							<span class="text">
+								<strong class="name">{kind.vorname} {kind.nachname}</strong>
+								<span class="zusatz">Hält euch freiwillig informiert · nur ansehen</span>
+							</span>
+							<span class="pfeil" aria-hidden="true">›</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
 	{/if}
 {:else}
 	<SeitenKopf titel="Meine Daten" />
@@ -211,6 +235,18 @@
 		background: transparent;
 		color: var(--farbe-wappen-gruen);
 		padding-left: 0;
+	}
+	.informiert {
+		display: grid;
+		gap: 12px;
+		margin-top: 28px;
+	}
+	.informiert h2 {
+		margin: 0;
+		font-size: 18px;
+	}
+	.initiale.info {
+		background: var(--farbe-petrol-500);
 	}
 	.pfeil {
 		align-self: center;

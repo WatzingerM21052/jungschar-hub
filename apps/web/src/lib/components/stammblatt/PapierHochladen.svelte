@@ -16,7 +16,7 @@
 	import { papierErsetzen, papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind, PapierNachweis } from '#lib/verwaltung/modell.ts';
-	import { papierDateiFehler } from '#lib/verwaltung/papier.ts';
+	import { papierDateiFehler, papierVorWiderruf } from '#lib/verwaltung/papier.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -76,6 +76,16 @@
 		if (datum > stichtag) return 'Das Datum liegt in der Zukunft.';
 		return undefined;
 	});
+	// Schutzregel (Paket 5d): Nach einem Widerruf zählt nur eine Erklärung, die
+	// danach unterschrieben wurde. Die Meldung steht sofort am Datumsfeld.
+	const vorWiderruf = $derived.by(() => {
+		const a = nachweis?.art ?? art;
+		if (!a || !datum) return undefined;
+		const am = papierVorWiderruf(kind, a, datum);
+		return am
+			? `Die Erklärung ist vom ${datumText(datum)}, der Widerruf vom ${datumText(am)}. Es zählt nur eine Erklärung, die nach dem Widerruf unterschrieben wurde.`
+			: undefined;
+	});
 	const dateiFehler = $derived(
 		versucht ? papierDateiFehler(datei ?? { name: '', typ: '', groesse: 0 }) : undefined
 	);
@@ -96,7 +106,7 @@
 			document.querySelector<HTMLInputElement>(`#art-${uid} input`)?.focus();
 			return false;
 		}
-		if (datumFehler) {
+		if (datumFehler || vorWiderruf) {
 			document.getElementById(`datum-${uid}`)?.focus();
 			return false;
 		}
@@ -162,7 +172,12 @@
 			</fieldset>
 		{/if}
 
-		<Feld id="datum-{uid}" label="Datum der Unterschrift" pflicht fehler={datumFehler}>
+		<Feld
+			id="datum-{uid}"
+			label="Datum der Unterschrift"
+			pflicht
+			fehler={datumFehler ?? vorWiderruf}
+		>
 			{#snippet children(a)}
 				<input {...a} type="date" max={stichtag} bind:value={datum} />
 			{/snippet}

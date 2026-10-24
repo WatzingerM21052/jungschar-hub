@@ -42,3 +42,36 @@ describe('Übersicht „Meine Kinder“', () => {
 		expect(karte?.textContent).toContain('Alles aktuell');
 	});
 });
+
+/*
+ * Paket 5d: Gekoppelte Eltern sehen unter den eigenen Kindern „Ihr werdet
+ * informiert“. Die Karte führt nur zur lesenden Sicht, nie zum Stammblatt.
+ */
+describe('Übersicht „Meine Kinder“: Ihr werdet informiert', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('Familie Pichler: Emma als eigenes Kind, Elias unter „Ihr werdet informiert“', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-pichler';
+
+		await render(Seite, {} as never);
+
+		const abschnitt = document.querySelector('section.informiert');
+		expect(abschnitt?.querySelector('h2')?.textContent).toBe('Ihr werdet informiert');
+		const karte = [...(abschnitt?.querySelectorAll('a.karte') ?? [])];
+		expect(karte).toHaveLength(1);
+		expect(karte[0].textContent).toContain('Elias Pichler');
+		expect(karte[0].getAttribute('href')).toMatch(/\/mehr\/kinder\/info\/k-elias$/);
+		// Elias ist kein eigenes Kind: keine Karte zum vollen Stammblatt.
+		const eigene = [...document.querySelectorAll('a.karte')].filter((a) => !abschnitt?.contains(a));
+		expect(eigene.some((a) => a.textContent?.includes('Elias'))).toBe(false);
+		expect(eigene.some((a) => a.textContent?.includes('Emma'))).toBe(true);
+	});
+
+	it('Familie Berger ist nicht gekoppelt: kein Abschnitt', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		await render(Seite, {} as never);
+		expect(document.querySelector('section.informiert')).toBeNull();
+	});
+});

@@ -105,3 +105,35 @@ describe('Stammblatt: volljähriges Mitglied (Elias) ohne Elternkonto', () => {
 		expect(document.body.textContent).not.toContain('2 Vorschläge offen');
 	});
 });
+
+/*
+ * Paket 5d: Die Anmerkung gekoppelter Eltern steht im Stammblatt der Leitung,
+ * nur lesend, mit „von Familie …“ und Datum. Nie die Kopplung selbst.
+ */
+describe('Stammblatt: Anmerkung der Eltern (Elias)', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		demo.ichId = 'p-johanna';
+		await page.viewport(1440, 900);
+	});
+
+	it('zeigt „von Familie Pichler, 15.09.2026“ und den Text', async () => {
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+		const abschnitt = page.getByRole('region', { name: 'Anmerkung der Eltern' });
+		await expect.element(abschnitt.getByText('von Familie Pichler, 15.09.2026')).toBeVisible();
+		await expect
+			.element(abschnitt.getByText('Bitte bei Ausflügen an die Sonnencreme denken.'))
+			.toBeVisible();
+		expect(abschnitt.element().querySelector('button, textarea, input')).toBeNull();
+		expect(document.body.textContent).not.toContain('Anmerkungen erlaubt');
+	});
+
+	it('ohne Anmerkung: kein Abschnitt', async () => {
+		demo.kinder.find((k) => k.id === 'k-elias')!.infoEltern![0].anmerkung = undefined;
+		await render(Seite, { data: { kindId: 'k-elias' } } as never);
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Elias Pichler');
+		expect(document.getElementById('anmerkung-eltern')).toBeNull();
+	});
+});

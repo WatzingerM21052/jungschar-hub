@@ -134,11 +134,12 @@ export type PapierNachweis = {
 	/**
 	 * Widerruf in der App (Paket 5d, Schutzregel): Nach einem Widerruf zählt
 	 * nur noch eine Erklärung mit einem späteren Unterschriftsdatum. Das
-	 * Dokument selbst bleibt als Beleg stehen. `vonSelbst`: true, wenn das
-	 * Mitglied selbst widerrufen hat, false bei einem eingetragenen
-	 * Papier-Widerruf durch die Verwaltung.
+	 * Dokument selbst bleibt als Beleg stehen. `von`: `'selbst'`, wenn das
+	 * Mitglied selbst in der App widerrufen hat, `'eltern'` bei einem Widerruf
+	 * der Eltern in der App, `'papier'` bei einem von der Verwaltung
+	 * eingetragenen Papier-Widerruf.
 	 */
-	widerrufen?: { am: string; vonSelbst: boolean };
+	widerrufen?: { am: string; von: 'selbst' | 'eltern' | 'papier' };
 };
 
 /** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */

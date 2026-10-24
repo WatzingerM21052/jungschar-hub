@@ -113,6 +113,23 @@
 	const ohneStammblatt = $derived(glRechtFehlt('stammblatt'));
 	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
 	let ohneKontoInfo = $state(false);
+	// Paket 5d: Anmerkungen gekoppelter Eltern eines volljährigen Mitglieds,
+	// nur lesend. Nie die Kopplung selbst oder was die Eltern sehen.
+	const anmerkungen = $derived(
+		sichtbar
+			? (kind.infoEltern ?? []).flatMap((k) =>
+					k.anmerkung
+						? [
+								{
+									kontoId: k.kontoId,
+									name: demo.konten.find((x) => x.id === k.kontoId)?.name ?? 'Familie',
+									...k.anmerkung
+								}
+							]
+						: []
+				)
+			: []
+	);
 	const sprungmarken = $derived([
 		{ id: 'stammdaten', text: 'Stammdaten' },
 		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
@@ -120,6 +137,7 @@
 		{ id: 'notfall', text: 'Notfall' },
 		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
 		{ id: 'hinweis', text: 'Hinweis' },
+		...(anmerkungen.length ? [{ id: 'anmerkung-eltern', text: 'Anmerkung' }] : []),
 		{ id: 'pass', text: 'Pass' }
 	]);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
@@ -549,6 +567,27 @@
 							{/if}
 						</Abschnitt>
 
+						{#if anmerkungen.length}
+							<Abschnitt
+								id="anmerkung-eltern"
+								symbol="👪"
+								titel="Anmerkung der Eltern"
+								zusammenfassung={anmerkungen.length === 1
+									? 'eine Anmerkung'
+									: `${anmerkungen.length} Anmerkungen`}
+								fest={amPc.current}
+							>
+								<ul class="anmerkungen">
+									{#each anmerkungen as a (a.kontoId)}
+										<li>
+											<span class="von">von {a.name}, {datumText(a.am)}</span>
+											<p class="hinweis">{a.text}</p>
+										</li>
+									{/each}
+								</ul>
+							</Abschnitt>
+						{/if}
+
 						<Abschnitt
 							id="pass"
 							symbol="⭐"
@@ -790,6 +829,18 @@
 	.hinweis {
 		margin: 4px 0 0;
 		overflow-wrap: anywhere;
+	}
+	.anmerkungen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 10px;
+	}
+	.von {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--text-leise);
 	}
 	.leise {
 		margin: 4px 0 0;

@@ -7,6 +7,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import AbholungBearbeiten from '#lib/components/meinkind/AbholungBearbeiten.svelte';
+	import ElternInformiert from '#lib/components/meinkind/ElternInformiert.svelte';
 	import EinwilligungKarte from '#lib/components/meinkind/EinwilligungKarte.svelte';
 	import EinwilligungenRechte from '#lib/components/meinkind/EinwilligungenRechte.svelte';
 	import ErlaubnisseBearbeiten from '#lib/components/meinkind/ErlaubnisseBearbeiten.svelte';
@@ -29,6 +30,7 @@
 		sichtbareVorschlaege,
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
+	import { infoKopplungErlaubt } from '#lib/verwaltung/infoEltern.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { alterAm, datumText, erlaubnisStand, vorschlagFuer } from '#lib/verwaltung/stammblatt.ts';
 
@@ -65,6 +67,10 @@
 	const bearbeiten = $derived(darfIchBearbeiten(kind, stichtag));
 	const nurZustimmungen = $derived(istEltern && !rechte.daten && rechte.einwilligungen);
 	const nichtsMehr = $derived(!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen);
+	// Paket 5d: Nur ein volljähriges Mitglied mit eigenem Konto hält seine Eltern
+	// freiwillig informiert, und nur es selbst sieht diesen Abschnitt.
+	const informiertZeigen = $derived(istSelbst && infoKopplungErlaubt(kind, stichtag));
+	const gekoppelt = $derived(kind.infoEltern?.length ?? 0);
 
 	const alter = $derived(kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined);
 	const gruppenText = $derived(kind.gruppen.map((g) => gruppenName(g)).join(' + '));
@@ -331,6 +337,20 @@
 				</div>
 			{/if}
 		</div>
+
+		{#if informiertZeigen}
+			<Abschnitt
+				id="informiert"
+				symbol="👪"
+				titel="Eltern informiert halten"
+				zusammenfassung={gekoppelt
+					? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
+					: 'nicht gekoppelt'}
+				fest={amPc.current}
+			>
+				<ElternInformiert {kind} {stichtag} />
+			</Abschnitt>
+		{/if}
 
 		<Abschnitt
 			id="einwilligungen"
