@@ -13,7 +13,61 @@ export type Person = {
 	stufe: Stufe;
 	/** Ursprungs-Admin: kann andere Admins herabstufen (Spez. §1.2). */
 	ursprung?: boolean;
+	/**
+	 * Entzogene GL-Aktionen (Spez. §1, Paket 5b Task 2, Entscheidung 23.10.: nur
+	 * der Admin kann einzeln einschränken). Fehlt oder leer = alle Rechte.
+	 * Ansehen bleibt davon unberührt. Betrifft nur `stufe === 'gl'`: Bei der
+	 * Verwaltung greift `hatGlRecht` ohnehin immer (`istVerwaltung`).
+	 */
+	eingeschraenkt?: GlRecht[];
 };
+
+/** GL-Aktionen, die der Admin einzeln wegnehmen kann (Spez. §1, Entscheidung 23.10.: alle). */
+export type GlRecht =
+	| 'aufnehmen'
+	| 'stammblatt'
+	| 'abzeichen'
+	| 'anwesenheit'
+	| 'wechsel'
+	| 'herausnehmen'
+	| 'gruppe-bearbeiten'
+	| 'planen';
+
+/** Reihenfolge und Beschriftung für die Oberfläche (Paket 5b Task 2). */
+export const GL_RECHTE: readonly { recht: GlRecht; titel: string; text: string }[] = [
+	{
+		recht: 'aufnehmen',
+		titel: 'Kinder aufnehmen',
+		text: 'Kind anlegen, Einladungs-Link und Gruppen-Code, Anmeldungen bestätigen'
+	},
+	{
+		recht: 'stammblatt',
+		titel: 'Stammblatt',
+		text: 'Vorschläge, Hinweis für die Leitung, Papier-Erklärungen'
+	},
+	{ recht: 'abzeichen', titel: 'Abzeichen', text: 'Abzeichen vergeben und entfernen' },
+	{ recht: 'anwesenheit', titel: 'Anwesenheit', text: 'Anwesenheit eintragen' },
+	{
+		recht: 'wechsel',
+		titel: 'Gruppenwechsel',
+		text: 'Wechsel vorschlagen, annehmen und ablehnen'
+	},
+	{
+		recht: 'herausnehmen',
+		titel: 'Herausnehmen',
+		text: 'Aus der Gruppe nehmen, „nicht mehr dabei“ melden, Auflösung beantragen'
+	},
+	{
+		recht: 'gruppe-bearbeiten',
+		titel: 'Gruppe bearbeiten',
+		text: 'Name, Symbol und Alter der Gruppe ändern'
+	},
+	{
+		recht: 'planen',
+		titel: 'Termine und Infos',
+		text: 'Termine anlegen und absagen, Infos an die Gruppe schicken'
+	}
+];
 
 export type Verwaltungsgruppe = {
 	id: string;
@@ -59,6 +113,26 @@ export type KontoArt = 'eltern' | 'jugend' | 'mitglied';
 /** Konto ohne Leitungsrolle (Spez. §4). */
 export type Konto = { id: string; name: string; art: KontoArt };
 
+/** Welche Zustimmung eine Papier-Erklärung erfüllt (Spez. §4.4). */
+export type PapierArt = 'datenschutz' | 'gesundheit' | 'fotos';
+
+/**
+ * Unterschriebene Erklärung (PDF oder Foto, Spez. §4.4). Testversion: Nur
+ * Name, Typ und Größe der Datei werden gemerkt, nie der Inhalt.
+ */
+export type PapierNachweis = {
+	id: string;
+	art: PapierArt;
+	/** Datum auf der Erklärung (Unterschrift), JJJJ-MM-TT. */
+	datum: string;
+	hochgeladenAm: string;
+	vonId: string;
+	vonName: string;
+	dateiName: string;
+	dateiTyp: string;
+	groesse: number;
+};
+
 /** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */
 export type Einwilligung = {
 	/** Datum der Bestätigung von Datenschutzinfo/Gesundheitsdaten/Fotos; fehlt = noch nicht. */
@@ -67,6 +141,11 @@ export type Einwilligung = {
 	fotos?: { am: string; widerrufenAm?: string };
 	/** 14–17: Zustimmung der Jugendlichen selbst zu Fotos. */
 	fotosSelbst?: { am: string; widerrufenAm?: string };
+	/**
+	 * Welche Zustimmung gerade aus welchem Papier-Nachweis kommt (`nachweisId`,
+	 * Spez. §4.4, Paket 5b Task 1). Zeigt auf `Kind.papier`.
+	 */
+	papier?: Partial<Record<PapierArt, string>>;
 };
 
 /** Ernährung laut Notfallkarte (Spez. §3). */
@@ -97,11 +176,24 @@ export type Kind = {
 	vorschlaege: Vorschlag[];
 	/** Konto-IDs der Erziehungsberechtigten (Spez. §4.2). */
 	eltern: string[];
+	/**
+	 * Der Admin hat „Ohne Konto der Erziehungsberechtigten“ eingeschaltet
+	 * (Spez. §1, §4.4, Paket 5b Task 1): Die Leitung pflegt das Stammblatt,
+	 * solange keine Eltern dazukommen und kein eigenes Konto besteht
+	 * (`stammblattDurchLeitung`, `verwaltung/papier.ts`).
+	 */
+	ohneElternKonto?: { am: string; vonName: string };
 	/** Eigenes Konto (ab 14, Spez. §4.3). */
 	selbst?: string;
 	/** Nur mit eigenem Konto: was die Eltern sehen, Standard „alles“ (Spez. §4.3). */
 	sichtbarFuerEltern?: 'alles' | 'zustimmungen';
 	einwilligung: Einwilligung;
+	/**
+	 * Unterschriebene Papier-Erklärungen (Spez. §4.4, Paket 5b Task 1): auch
+	 * ein abgelöster, älterer Nachweis derselben Art bleibt hier als Beleg
+	 * stehen, bis er eigens gelöscht wird.
+	 */
+	papier?: PapierNachweis[];
 	/** „Daten noch aktuell?“ zuletzt bestätigt (JJJJ-MM-TT). */
 	bestaetigtAm?: string;
 	/**
@@ -116,6 +208,13 @@ export type Kind = {
 		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Eure Löschanfrage vom …“. */
 		antragVom?: string;
 	};
+	/**
+	 * Seit wann ein aktives Kind ohne Gruppe ist (Paket 5b Task 4, JJJJ-MM-TT).
+	 * Gesetzt, sobald es die letzte Gruppe verliert; gelöscht, sobald es wieder
+	 * eine Gruppe hat. Gesperrt zählt nicht als „ohne Gruppe“ im Sinn des
+	 * Hinweises (`seitDreiMonatenOhneGruppe`, `verwaltung/hinweise.ts`).
+	 */
+	ohneGruppeSeit?: string;
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };
@@ -177,7 +276,18 @@ export type ProtokollAktion =
 	| 'aufloesung-beantragt'
 	| 'aufloesung-bestaetigt'
 	| 'aufloesung-zurueckgezogen'
-	| 'massen-loeschung';
+	| 'massen-loeschung'
+	| 'ohne-elternkonto-gesetzt'
+	| 'ohne-elternkonto-entfernt'
+	| 'papier-hochgeladen'
+	| 'papier-ersetzt'
+	| 'papier-geloescht'
+	| 'papier-widerrufen'
+	| 'rechte-geaendert'
+	| 'einteilung-angelegt'
+	| 'einteilung-entfernt'
+	| 'trennen-eingeladen'
+	| 'konto-getrennt';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -193,7 +303,14 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'gl-ernannt',
 	'gl-entfernt',
 	'rolle-genommen',
-	'stufe-geaendert'
+	'stufe-geaendert',
+	'ohne-elternkonto-gesetzt',
+	'ohne-elternkonto-entfernt',
+	'papier-geloescht',
+	'rechte-geaendert',
+	'einteilung-angelegt',
+	'einteilung-entfernt',
+	'konto-getrennt'
 ];
 
 /**
@@ -229,8 +346,19 @@ export type ProtokollEintrag = {
 /** „8–10 Jahre“ */
 export const alterText = (g: Verwaltungsgruppe): string => `${g.alterVon}–${g.alterBis} Jahre`;
 
-/** Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez. §4.1 Weg 1). */
-export type Einladung = { code: string; kindId: string; erstellt: string; eingeloest: boolean };
+/**
+ * Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez.
+ * §4.1 Weg 1). `art` unterscheidet seit Paket 5b Task 4 den gewöhnlichen
+ * Eltern-Link von einem Trennen-Link für ein eigenes Konto (Entscheidung des
+ * Projektinitiators 23.10.): fehlt `art`, gilt `'eltern'`.
+ */
+export type Einladung = {
+	code: string;
+	kindId: string;
+	erstellt: string;
+	eingeloest: boolean;
+	art?: 'eltern' | 'selbst';
+};
 
 /** Gruppen-Code für Anmeldungen durch Eltern (Spez. §4.1 Weg 2). Einer pro Gruppe. */
 export type GruppenCode = { code: string; gruppeId: string; erstellt: string };

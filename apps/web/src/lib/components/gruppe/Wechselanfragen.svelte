@@ -9,7 +9,9 @@
 		kindPerId,
 		type EingehenderWechsel
 	} from '#lib/demo/auswahl.svelte.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import {
+		glRechtFehlt,
 		wechselAblehnen,
 		wechselAnnehmen,
 		wechselZurueckziehen
@@ -39,6 +41,8 @@
 
 	const uid = $props.id();
 	const eingehend = $derived(eingehendeWechselAnsicht(gruppe.id, stichtag));
+	// Ohne Recht „Gruppenwechsel“ (Paket 5b Task 6): nur ansehen.
+	const gesperrt = $derived(glRechtFehlt('wechsel'));
 	const ausgehend = $derived(
 		ausgehendeWechselAus(gruppe.id).map((w) => {
 			const kind = kindPerId(w.kindId);
@@ -107,14 +111,16 @@
 						>
 						{#if w.ueberfaellig}<span class="marke">seit über 2 Wochen offen</span>{/if}
 					</div>
-					<div class="knoepfe">
-						<Knopf variante="haupt" onclick={() => annehmen(w)}
-							>Annehmen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
-						>
-						<Knopf onclick={() => ablehnenFragen(w)}
-							>Ablehnen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
-						>
-					</div>
+					{#if !gesperrt}
+						<div class="knoepfe">
+							<Knopf variante="haupt" onclick={() => annehmen(w)}
+								>Annehmen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+							>
+							<Knopf onclick={() => ablehnenFragen(w)}
+								>Ablehnen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+							>
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -136,14 +142,18 @@
 							>vorgeschlagen am {datumText(w.datum)}, wartet auf die Leitung der Gruppe {w.ziel}</span
 						>
 					</div>
-					<div class="knoepfe">
-						<Knopf onclick={() => zurueckziehen(w.id)}>Zurückziehen</Knopf>
-					</div>
+					{#if !gesperrt}
+						<div class="knoepfe">
+							<Knopf onclick={() => zurueckziehen(w.id)}>Zurückziehen</Knopf>
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ul>
 	</section>
 {/if}
+
+{#if gesperrt && (eingehend.length || ausgehend.length)}<NichtFreigeschaltet />{/if}
 
 <Bestaetigung
 	bind:offen={rueckfrage}

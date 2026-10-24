@@ -28,6 +28,7 @@
 	} from '#lib/aufgaben.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { volljaehrigFuerEltern } from '#lib/verwaltung/hinweise.ts';
 
 	/*
 	 * Startseite für Eltern und Jugendliche (Spez. §3, Entwürfe startseite.html
@@ -67,6 +68,10 @@
 				)),
 		...kindAufgaben(vollKinder, istElternKonto(), heute)
 	]);
+	// Paket 5b Task 7: volljährige eigene Kinder ohne eigenes Konto, nur für Eltern-Konten.
+	const volljaehrigeKinder = $derived(
+		istElternKonto() ? vollKinder.filter((k) => volljaehrigFuerEltern(k, heute)) : []
+	);
 	const kinderDerAufgabe = (a: Aufgabe) =>
 		a.mini
 			? kinder.filter((k) => k.vorname === a.mini)
@@ -134,6 +139,17 @@
 			<h2>Gerade nichts geplant</h2>
 		{/if}
 	</section>
+
+	{#if volljaehrigeKinder.length}
+		<ul class="volljaehrig" aria-label="Hinweise zu euren Kindern">
+			{#each volljaehrigeKinder as kind (kind.id)}
+				<li class="volljaehrig-karte">
+					{kind.vorname} ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit {kind.vorname}
+					ein eigenes Konto bekommt.
+				</li>
+			{/each}
+		</ul>
+	{/if}
 
 	<section aria-labelledby="erledigen-titel">
 		<h2 class="abschnitt" id="erledigen-titel">
@@ -204,6 +220,21 @@
 {/if}
 
 <style>
+	.volljaehrig {
+		list-style: none;
+		margin: 18px 0 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.volljaehrig-karte {
+		padding: 14px 16px;
+		border-radius: 18px;
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-size: 15px;
+		line-height: 1.5;
+	}
 	.blatt {
 		position: fixed;
 		top: -100px;

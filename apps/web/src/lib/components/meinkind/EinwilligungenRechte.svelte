@@ -22,7 +22,8 @@
 		type MeinKindRechte
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
-	import type { Kind } from '#lib/verwaltung/modell.ts';
+	import type { Kind, PapierArt } from '#lib/verwaltung/modell.ts';
+	import { papierZustimmung } from '#lib/verwaltung/papier.ts';
 	import { alterAm, datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -89,6 +90,14 @@
 		if (einwilligen(kind.id, art, stichtag)) melden('Danke, eingewilligt.');
 	}
 
+	// Kommt die Zustimmung aus einer Papier-Erklärung (Paket 5b, Spez. §4.4),
+	// steht „✓ Papier, {Datum}“ statt des normalen Datums. Einwilligen oder
+	// Widerrufen hier löst die Papier-Quelle ab.
+	function papierStand(art: PapierArt): string | undefined {
+		const n = papierZustimmung(kind, art);
+		return n ? `✓ Papier, ${datumText(n.datum)}` : undefined;
+	}
+
 	// Stand einer Einwilligung mit Widerruf, als Zeile.
 	function stand(eintrag: { am: string; widerrufenAm?: string } | undefined): string {
 		if (!eintrag) return 'Nicht eingewilligt';
@@ -98,7 +107,7 @@
 	const gesundheitStand = $derived(
 		laeuftBis
 			? `Widerrufen am ${datumText(e.gesundheit!.widerrufenAm!)}. Die Notfallkarte bleibt bis ${letzterTag(laeuftBis)} sichtbar.`
-			: stand(e.gesundheit)
+			: (papierStand('gesundheit') ?? stand(e.gesundheit))
 	);
 
 	// Sichtbarkeit für die Eltern (nur das Kind selbst, 14–17).
@@ -115,7 +124,11 @@
 	// Zweites Elternteil einladen (nur Eltern).
 	const einladung = $derived(
 		demo.einladungen.find(
-			(x) => x.kindId === kind.id && !x.eingeloest && istGueltig(x.erstellt, stichtag)
+			(x) =>
+				x.kindId === kind.id &&
+				(x.art ?? 'eltern') === 'eltern' &&
+				!x.eingeloest &&
+				istGueltig(x.erstellt, stichtag)
 		)
 	);
 	function einladen() {
@@ -174,7 +187,7 @@
 					<strong>Datenschutzinfo</strong>
 					<span class="stand"
 						>{e.datenschutz
-							? `Bestätigt am ${datumText(e.datenschutz)}`
+							? (papierStand('datenschutz') ?? `Bestätigt am ${datumText(e.datenschutz)}`)
 							: 'Noch nicht bestätigt'}</span
 					>
 				</div>
@@ -206,7 +219,7 @@
 				<li>
 					<div class="was">
 						<strong>Fotos{jugendlich ? ' (Zustimmung der Eltern)' : ''}</strong>
-						<span class="stand">{stand(e.fotos)}</span>
+						<span class="stand">{papierStand('fotos') ?? stand(e.fotos)}</span>
 					</div>
 					{#if rechte.einwilligungen}
 						{#if e.fotos && !e.fotos.widerrufenAm}
@@ -261,7 +274,7 @@
 		</ul>
 	</section>
 
-	{#if istEltern}
+	{#if istEltern && !volljaehrig}
 		<section class="block" aria-labelledby="einladen-{uid}">
 			<h3 id="einladen-{uid}">Zweites Elternteil</h3>
 			<p class="leise">

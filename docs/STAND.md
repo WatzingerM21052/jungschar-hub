@@ -1,12 +1,12 @@
 # Projektstand & Übergabe
 
-**Stand:** 23. Oktober 2026 · nach Paket 5a · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5a fertig, als Nächstes 5b (siehe §0)**
+**Stand:** 24. Oktober 2026 · nach Paket 5b · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5b fertig, als Nächstes 6 Protokoll-Ansicht (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 23. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 24. Oktober 2026)
 
 **Die UX-Überarbeitung ist fertig** (PR #51–#58).
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
@@ -91,12 +91,38 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - **Startdaten:** Max Eder (Wichtel, Familie Eder) hat einen Löschantrag der Eltern vom 20.09., für jeden Stichtag überfällig. Der Papierkorb startet leer.
   - **Entschieden am 23.10.:** Einladungen eines Kindes kommen beim Wiederherstellen nur zurück, wenn das Kind noch in einer bestehenden Gruppe ist.
   - Neue Punkte in der Prüfliste: V15–V20.
-- **Als Nächstes: Paket 5b** (eigener Plan):
-  - Kinder ohne Konto der Erziehungsberechtigten mit Papier-Einwilligung (§4.4), auch Jugendliche unter 18 mit eigenem Konto und ohne Eltern-Konto
-  - Rechte einschränken: Der Admin kann einer GL einzelne GL-Aktionen wegnehmen, das Ansehen bleibt erlaubt.
-  - Einteilung auf Zeit aus einer Aktion
-  - Hinweise „seit 3 Monaten ohne Gruppe“ (§2.2) und „volljährig ohne eigenes Konto“ mit „Trennen“ (§4.3)
-- **Danach:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Paket 5b erledigt** (Plan `docs/superpowers/plans/2026-10-23-gruppen-kinder-paket-5b-verwaltung.md`, Entscheidungen vom 23./24.10.):
+  - **Ohne Eltern-Konto und Papier-Erklärungen** (`lib/verwaltung/papier.ts`, `lib/demo/papierAktionen.svelte.ts`):
+    - Der Admin schaltet „Ohne Eltern-Konto“ ein. Dann pflegt die GL der Gruppe das Stammblatt.
+    - Zustimmungen kommen als Erklärung, die GL und Verwaltung hochladen. Die Zustimmung steht in den normalen Einwilligungsfeldern, mit Quelle in `einwilligung.papier`.
+    - Wer hochgeladen hat, darf die eigene Datei 7 Tage lang korrigieren, die Verwaltung immer.
+    - Sobald Eltern sich verbinden, übernehmen sie.
+  - **Rechte einschränken** (`GlRecht`, `hatGlRecht`, Wächter `glRechtFehlt` in `zustand.svelte.ts`, `lib/demo/rechteAktionen.svelte.ts`):
+    - Der Admin nimmt einzelne GL-Aktionen weg, die Person erscheint dann als „GL (eingeschränkt)“.
+    - Gesperrte Knöpfe sind ausgeblendet, die Verwaltung wird nie blockiert.
+  - **Einteilung auf Zeit** (`lib/demo/einteilungAktionen.svelte.ts`):
+    - Die Verwaltung teilt eine GL für eine Aktion (`termine` mit `fuer`) ein.
+    - Die GL sieht diese Kinder nur während der Aktion, auf der Gruppenseite unter „Für Aktionen eingeteilt“.
+  - **Hinweise** (`lib/verwaltung/hinweise.ts`, `lib/demo/hinweisAktionen.svelte.ts`):
+    - „Seit 3 Monaten ohne Gruppe“ (Feld `ohneGruppeSeit`) und „volljährig ohne eigenes Konto“ erscheinen in „Bitte erledigen“ und unter Anfragen → Hinweise. Sie zählen nicht in „Anfragen ({n})“.
+    - „Trennen“ erzeugt einen Link. Die Eltern-Konten werden erst beim Einlösen getrennt, offene Eltern-Links verfallen.
+    - Die Eltern sehen ab dem 18. Geburtstag einen Hinweis.
+  - **Sicherere Varianten (Controller-Entscheidung, User bestätigen lassen):** Volljährige mit eigenem Konto bekommen keine neuen Eltern-Links und keine Papier-Erklärungen.
+  - **Startdaten:**
+    - Noah Steiner (Wichtel, ohne Eltern-Konto)
+    - Paul Wagner (ohne Gruppe seit 15.06., Familie Wagner)
+    - Hannah Leitner (Minis, 18 seit 10.03.2026, ohne eigenes Konto, Familie Leitner)
+  - Prüfliste: V9 aktualisiert, neu V21–V24.
+  - **E2E und Datum:** E2E laufen mit dem echten Datum (`demoStichtag`). Neue Tests legen ihre Termine selbst an.
+  - **Gruppen-Bezug:** GL-Aktionen (Vorschlag, Hinweis, Abzeichen, Einladung, Herausnehmen, Wechsel, „nicht mehr dabei“) prüfen jetzt in der Logik, ob die Person die betreffende Gruppe leitet (`leitetGruppeVon`). Eine nur eingeteilte GL darf ansehen, nicht schreiben. `kindZuordnen` darf nur die Verwaltung.
+  - **Fürs Backend #38 vorgemerkt:**
+    - GL-Aktionen verlangen dort ausdrücklich die Leitungsrolle. In der Testversion greifen die Wächter nur in der Leitungsansicht.
+    - Das Protokoll `einteilung-entfernt` beim Stufenwechsel soll die Aktion nennen.
+  - **Für die Design-Runde:**
+    - ein Satz für eingeteilte GL, warum sie nur ansehen kann
+    - deutscher Datei-Auswahl-Knopf statt „Choose File“
+    - der Aufnehmen-Teil einer eingeschränkten GL zeigt den Hinweis „nicht freigeschaltet“ teils mehrfach
+- **Als Nächstes:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
 - **Eigener Punkt vor Backend #38: Gruppenleitung zugleich Elternteil** (Entscheidung 23.10., Prüfliste V20):
   - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
   - Am eigenen Kind ändert die Person, was Eltern zusteht (Einwilligungen, Notfallkarte), nur über „Meine Kinder“, damit das Protokoll die Rolle trennt. Am eigenen Kind gibt es keine GL-Vorschläge.

@@ -2,10 +2,16 @@
 	import { untrack } from 'svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { alleAnwesend, anwesenheitUmschalten, demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		alleAnwesend,
+		anwesenheitUmschalten,
+		demo,
+		glRechtFehlt
+	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -17,6 +23,8 @@
 	 */
 	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	// Ohne Recht „Anwesenheit“ (Paket 5b Task 6) nur lesen: keine Haken, kein „Alle da“.
+	const gesperrt = $derived(glRechtFehlt('anwesenheit'));
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const namen = $derived(anzeigeNamen(kinder));
@@ -72,26 +80,39 @@
 			</legend>
 			<div class="kinder">
 				{#each kinder as kind (kind.id)}
-					<label class="kind" class:da={anwesend.includes(kind.id)}>
-						<input
-							type="checkbox"
-							checked={anwesend.includes(kind.id)}
-							onchange={() => anwesenheitUmschalten(terminId, kind.id)}
-						/>
-						{namen.get(kind.id)}
-					</label>
+					{#if gesperrt}
+						<span class="kind nur-lesen" class:da={anwesend.includes(kind.id)}
+							>{anwesend.includes(kind.id) ? '✓' : '–'}
+							{namen.get(kind.id)}<span class="unsichtbar"
+								>{anwesend.includes(kind.id) ? ': war da' : ': nicht da'}</span
+							></span
+						>
+					{:else}
+						<label class="kind" class:da={anwesend.includes(kind.id)}>
+							<input
+								type="checkbox"
+								checked={anwesend.includes(kind.id)}
+								onchange={() => anwesenheitUmschalten(terminId, kind.id)}
+							/>
+							{namen.get(kind.id)}
+						</label>
+					{/if}
 				{/each}
 			</div>
 		</fieldset>
 
-		<div class="fuss">
-			<Knopf onclick={alleDa}>Alle da</Knopf>
-			<p class="leise" role="status">
-				{terminId in demo.anwesenheit
-					? 'Gespeichert. Jede Änderung wird sofort übernommen.'
-					: 'Noch nicht eingetragen. Ein Haken speichert sofort.'}
-			</p>
-		</div>
+		{#if gesperrt}
+			<NichtFreigeschaltet />
+		{:else}
+			<div class="fuss">
+				<Knopf onclick={alleDa}>Alle da</Knopf>
+				<p class="leise" role="status">
+					{terminId in demo.anwesenheit
+						? 'Gespeichert. Jede Änderung wird sofort übernommen.'
+						: 'Noch nicht eingetragen. Ein Haken speichert sofort.'}
+				</p>
+			</div>
+		{/if}
 	</div>
 {/if}
 
@@ -182,5 +203,16 @@
 		margin: 0;
 		font-size: 14px;
 		color: var(--text-leise);
+	}
+	.nur-lesen {
+		cursor: default;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

@@ -10,9 +10,11 @@
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import { sichtbareGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import {
 		absageZuruecknehmen,
 		demo,
+		glRechtFehlt,
 		terminAbsagen,
 		terminAnlegen,
 		terminLoeschen
@@ -31,6 +33,8 @@
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	// Termine nur für die eigenen Gruppen.
 	const meineGruppen = $derived(sichtbar());
+	// Ohne Recht „Termine und Infos“ (Paket 5b Task 6): nur ansehen.
+	const gesperrt = $derived(glRechtFehlt('planen'));
 
 	const leer = (): TerminEingabe => ({
 		titel: '',
@@ -63,7 +67,7 @@
 	}
 
 	function speichern() {
-		terminAnlegen(eingabe, gruppe.id);
+		if (!terminAnlegen(eingabe, gruppe.id)) return;
 		melden(`„${eingabe.titel.trim()}“ steht jetzt im Kalender.`);
 		zuletzt = eingabe.titel.trim();
 		eingabe = leer();
@@ -111,83 +115,94 @@
 <div class="spalten">
 	<section aria-labelledby="neu-titel">
 		<h2 class="abschnitt" id="neu-titel">Neuer Termin</h2>
-		{#if zuletzt}
-			<div class="erfolg">
-				<InfoBox art="gut" titel="Gespeichert">
-					„{zuletzt}“ steht im Kalender. <a href={resolve('/kalender')}>Im Kalender ansehen</a>
-				</InfoBox>
-			</div>
-		{/if}
-		<form class="karte" novalidate onsubmit={absenden}>
-			<Feld id="t-gruppe" label="Für welche Gruppe?" pflicht>
-				{#snippet children(a)}
-					<select {...a} bind:value={gruppeId}>
-						{#each meineGruppen as g (g.id)}
-							<option value={g.id}>Gruppe {g.name}</option>
-						{/each}
-					</select>
-				{/snippet}
-			</Feld>
-			<Feld
-				id="t-titel"
-				label="Titel"
-				pflicht
-				fehler={fehler.titel}
-				hilfe="z. B. Gruppenstunde, Herbstwerkstatt"
-			>
-				{#snippet children(a)}
-					<input
-						{...a}
-						type="text"
-						maxlength={grenzen.titel}
-						autocomplete="off"
-						bind:value={eingabe.titel}
-					/>
-				{/snippet}
-			</Feld>
-			<div class="reihe">
-				<Feld id="t-datum" label="Datum" pflicht fehler={fehler.datum}>
-					{#snippet children(a)}
-						<input {...a} type="date" min={heute} bind:value={eingabe.datum} />
-					{/snippet}
-				</Feld>
-				<Feld id="t-beginn" label="Beginn" pflicht fehler={fehler.beginn}>
-					{#snippet children(a)}
-						<input {...a} type="time" bind:value={eingabe.beginn} />
-					{/snippet}
-				</Feld>
-				<Feld id="t-ende" label="Ende" fehler={fehler.ende}>
-					{#snippet children(a)}
-						<input {...a} type="time" bind:value={eingabe.ende} />
-					{/snippet}
-				</Feld>
-			</div>
-			<Feld id="t-ort" label="Ort" pflicht fehler={fehler.ort}>
-				{#snippet children(a)}
-					<input {...a} type="text" list="orte" maxlength={grenzen.ort} bind:value={eingabe.ort} />
-				{/snippet}
-			</Feld>
-			<datalist id="orte">
-				<option value="Pfarrheim"></option>
-				<option value="Pfarrkirche"></option>
-				<option value="Pfarrsaal"></option>
-				<option value="Kirchenplatz"></option>
-			</datalist>
-			<Feld
-				id="t-hinweis"
-				label="Hinweis für die Familien"
-				fehler={fehler.hinweis}
-				hilfe="{eingabe.hinweis.length} von {grenzen.hinweis} Zeichen, z. B. „Hausschuhe mitnehmen“"
-			>
-				{#snippet children(a)}
-					<input {...a} type="text" maxlength={grenzen.hinweis} bind:value={eingabe.hinweis} />
-				{/snippet}
-			</Feld>
-			{#if gesendet && hatFehler(fehler)}
-				<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
+		{#if gesperrt}
+			<NichtFreigeschaltet />
+		{:else}
+			{#if zuletzt}
+				<div class="erfolg">
+					<InfoBox art="gut" titel="Gespeichert">
+						„{zuletzt}“ steht im Kalender. <a href={resolve('/kalender')}>Im Kalender ansehen</a>
+					</InfoBox>
+				</div>
 			{/if}
-			<button type="submit" class="haupt">Termin speichern</button>
-		</form>
+			<form class="karte" novalidate onsubmit={absenden}>
+				<Feld id="t-gruppe" label="Für welche Gruppe?" pflicht>
+					{#snippet children(a)}
+						<select {...a} bind:value={gruppeId}>
+							{#each meineGruppen as g (g.id)}
+								<option value={g.id}>Gruppe {g.name}</option>
+							{/each}
+						</select>
+					{/snippet}
+				</Feld>
+				<Feld
+					id="t-titel"
+					label="Titel"
+					pflicht
+					fehler={fehler.titel}
+					hilfe="z. B. Gruppenstunde, Herbstwerkstatt"
+				>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							maxlength={grenzen.titel}
+							autocomplete="off"
+							bind:value={eingabe.titel}
+						/>
+					{/snippet}
+				</Feld>
+				<div class="reihe">
+					<Feld id="t-datum" label="Datum" pflicht fehler={fehler.datum}>
+						{#snippet children(a)}
+							<input {...a} type="date" min={heute} bind:value={eingabe.datum} />
+						{/snippet}
+					</Feld>
+					<Feld id="t-beginn" label="Beginn" pflicht fehler={fehler.beginn}>
+						{#snippet children(a)}
+							<input {...a} type="time" bind:value={eingabe.beginn} />
+						{/snippet}
+					</Feld>
+					<Feld id="t-ende" label="Ende" fehler={fehler.ende}>
+						{#snippet children(a)}
+							<input {...a} type="time" bind:value={eingabe.ende} />
+						{/snippet}
+					</Feld>
+				</div>
+				<Feld id="t-ort" label="Ort" pflicht fehler={fehler.ort}>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							list="orte"
+							maxlength={grenzen.ort}
+							bind:value={eingabe.ort}
+						/>
+					{/snippet}
+				</Feld>
+				<datalist id="orte">
+					<option value="Pfarrheim"></option>
+					<option value="Pfarrkirche"></option>
+					<option value="Pfarrsaal"></option>
+					<option value="Kirchenplatz"></option>
+				</datalist>
+				<Feld
+					id="t-hinweis"
+					label="Hinweis für die Familien"
+					fehler={fehler.hinweis}
+					hilfe="{eingabe.hinweis
+						.length} von {grenzen.hinweis} Zeichen, z. B. „Hausschuhe mitnehmen“"
+				>
+					{#snippet children(a)}
+						<input {...a} type="text" maxlength={grenzen.hinweis} bind:value={eingabe.hinweis} />
+					{/snippet}
+				</Feld>
+				{#if gesendet && hatFehler(fehler)}
+					<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
+				{/if}
+				<button type="submit" class="haupt">Termin speichern</button>
+			</form>
+		{/if}
 	</section>
 
 	<section aria-labelledby="kommend-titel">
@@ -200,32 +215,34 @@
 					<li class="eintrag">
 						<span class="tag">{formatTag(t.start)}</span>
 						<ul><TerminZeile termin={t} nurGruppe /></ul>
-						<div class="aktionen">
-							{#if demo.abgesagt.includes(t.id)}
-								<Knopf variante="leise" onclick={() => nachfragen('zuruecknehmen', t)}
-									>Absage zurücknehmen</Knopf
-								>
-							{:else}
-								<button
-									type="button"
-									class="absagen"
-									aria-label="{t.titel} am {formatTag(t.start)} absagen"
-									onclick={() => nachfragen('absagen', t)}>Absagen</button
-								>
-							{/if}
-							{#if demo.eigeneTermine.includes(t.id)}
-								<MehrMenue
-									bezeichnung="{t.titel} am {formatTag(t.start)}"
-									eintraege={[
-										{
-											text: 'Termin löschen',
-											aktion: () => nachfragen('loeschen', t),
-											gefahr: true
-										}
-									]}
-								/>
-							{/if}
-						</div>
+						{#if !gesperrt}
+							<div class="aktionen">
+								{#if demo.abgesagt.includes(t.id)}
+									<Knopf variante="leise" onclick={() => nachfragen('zuruecknehmen', t)}
+										>Absage zurücknehmen</Knopf
+									>
+								{:else}
+									<button
+										type="button"
+										class="absagen"
+										aria-label="{t.titel} am {formatTag(t.start)} absagen"
+										onclick={() => nachfragen('absagen', t)}>Absagen</button
+									>
+								{/if}
+								{#if demo.eigeneTermine.includes(t.id)}
+									<MehrMenue
+										bezeichnung="{t.titel} am {formatTag(t.start)}"
+										eintraege={[
+											{
+												text: 'Termin löschen',
+												aktion: () => nachfragen('loeschen', t),
+												gefahr: true
+											}
+										]}
+									/>
+								{/if}
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>

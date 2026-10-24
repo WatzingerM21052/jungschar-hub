@@ -95,8 +95,11 @@ export const startKonten: Konto[] = [
 	{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
 	{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
 	{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' },
-	// Familie Eder stellt seit 2026-09-20 einen Löschantrag für Max (Paket 5a, Task 2).
-	{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' }
+	// Familie Eder stellt seit 2026-09-10 einen Löschantrag für Max (Paket 5a, Task 2).
+	{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' },
+	// Paket 5b Task 4: Eltern von Paul (ohne Gruppe) und Hannah (volljährig ohne Konto).
+	{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
+	{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' }
 ];
 
 /** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */
@@ -187,6 +190,72 @@ const elias = (emma: Kind): Kind => ({
 	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
 });
 
+/**
+ * Noah Steiner (7, Wichtel): ohne Eltern-Konto, der Admin (Johanna) hat
+ * „Ohne Konto der Erziehungsberechtigten“ eingeschaltet (Spez. §4.4, Paket 5b
+ * Task 1). Ohne Eltern bleiben Erlaubnisse, Abholung und Einwilligung offen,
+ * bis die Leitung sie über das Stammblatt pflegt bzw. Papier-Erklärungen
+ * hochlädt.
+ */
+const noah: Kind = {
+	id: 'k-noah',
+	vorname: 'Noah',
+	nachname: 'Steiner',
+	geburtsdatum: '2019-05-04',
+	gruppen: ['wichtel'],
+	status: 'aktiv',
+	erlaubnisse: {},
+	abholung: [],
+	notfall: { kontakte: [], allergene: [] },
+	vorschlaege: [],
+	eltern: [],
+	ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' },
+	einwilligung: {}
+};
+
+/**
+ * Paul Wagner (10): ohne Gruppe seit 2026-06-15 (Paket 5b Task 4). Mit
+ * Eltern-Konto, aber ohne eigene Gruppe — ab jedem Demo-Stichtag
+ * (13.10.–12.12.) gilt `seitDreiMonatenOhneGruppe` (3 Monate ab 2026-06-15 =
+ * 2026-09-15), Hinweis für die Verwaltung.
+ */
+const paul: Kind = {
+	id: 'k-paul',
+	vorname: 'Paul',
+	nachname: 'Wagner',
+	geburtsdatum: '2016-02-11',
+	gruppen: [],
+	status: 'aktiv',
+	erlaubnisse: {},
+	abholung: [],
+	notfall: { kontakte: [], allergene: [] },
+	vorschlaege: [],
+	eltern: ['k-familie-wagner'],
+	ohneGruppeSeit: '2026-06-15',
+	einwilligung: {}
+};
+
+/**
+ * Hannah Leitner (Mini): 18 am 10.03.2026, ohne eigenes Konto (Paket 5b Task
+ * 4). An jedem Demo-Stichtag (13.10.–12.12.) gilt `volljaehrigFuerEltern`
+ * (ab dem Geburtstag) und ab 10.06.2026 auch `volljaehrigOhneKonto`
+ * (Geburtstag + 3 Monate) — Hinweis zum Trennen.
+ */
+const hannah: Kind = {
+	id: 'k-hannah',
+	vorname: 'Hannah',
+	nachname: 'Leitner',
+	geburtsdatum: '2008-03-10',
+	gruppen: ['minis'],
+	status: 'aktiv',
+	erlaubnisse: {},
+	abholung: [],
+	notfall: { kontakte: [], allergene: [] },
+	vorschlaege: [],
+	eltern: ['k-familie-leitner'],
+	einwilligung: {}
+};
+
 /** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */
 function felixSonderbehandlung(kind: Kind): Kind {
 	return { ...kind, geburtsdatum: '2015-05-20' };
@@ -194,7 +263,7 @@ function felixSonderbehandlung(kind: Kind): Kind {
 
 /**
  * Max Eder (`k-max`, Wichtel) ist mit Familie Eder verbunden, die seit
- * 2026-09-20 die Löschung beantragt hat (Paket 5a, Task 2). Kommt in keinem
+ * 2026-09-10 die Löschung beantragt hat (Paket 5a, Task 2). Kommt in keinem
  * E2E-Test als Elternkind vor, darum die Wahl für diesen Startdaten-Fall.
  */
 function maxSonderbehandlung(kind: Kind): Kind {
@@ -293,11 +362,17 @@ const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 	})
 );
 
-/** Alle Kinder: die der Jungschar-Gruppen, dazu Sophie und Elias (nur Minis). */
+/**
+ * Alle Kinder: die der Jungschar-Gruppen, dazu Sophie, Elias (nur Minis),
+ * Noah (Wichtel), Paul (ohne Gruppe) und Hannah (Mini, Paket 5b Task 4).
+ */
 export const startKinder: Kind[] = [
 	...gruppenKinder,
 	sophie,
-	elias(gruppenKinder.find((k) => k.id === 'k-emma')!)
+	elias(gruppenKinder.find((k) => k.id === 'k-emma')!),
+	noah,
+	paul,
+	hannah
 ];
 
 /**
@@ -340,10 +415,12 @@ export const startGruppenCodes: GruppenCode[] = [];
 export const startEinladungen: Einladung[] = [];
 
 /**
- * Familie Eder beantragt die Löschung von Max seit 2026-09-20 (Spez. §5,
- * Paket 5a Task 2): ab 2026-10-04 (14 Tage später) überfällig, also an jedem
- * Stichtag der Demo zwischen Oktober und Dezember 2026 (`demoStichtag` gibt
- * nie ein Datum vor dem 13.10.2026 zurück).
+ * Familie Eder beantragt die Löschung von Max seit 2026-09-10 (Spez. §5,
+ * Paket 5a Task 2): ab 2026-09-24 (14 Tage später) überfällig, die Frist von
+ * einem Monat endet am 2026-10-10 (Gesamt-Review Paket 5b F5). Beides liegt
+ * vor dem Prüffenster 13.10.–12.12. (`demoStichtag` gibt nie ein Datum vor
+ * dem 13.10.2026 zurück), die Anzeige „Frist war am 10.10.2026“ hängt also
+ * nicht vom echten Datum ab.
  */
 export const startLoeschanfragen: Loeschanfrage[] = [
 	{
@@ -352,6 +429,6 @@ export const startLoeschanfragen: Loeschanfrage[] = [
 		grund: 'eltern',
 		vonId: 'k-familie-eder',
 		vonName: 'Familie Eder',
-		datum: '2026-09-20'
+		datum: '2026-09-10'
 	}
 ];

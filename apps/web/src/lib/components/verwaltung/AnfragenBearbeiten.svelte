@@ -4,6 +4,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import HinweiseVerwaltung from '#lib/components/verwaltung/HinweiseVerwaltung.svelte';
 	import {
 		gruppePerId,
 		ich,
@@ -47,6 +48,11 @@
 	 * Hinweise auf Massen-Löschungen. Löschen und Bestätigen gehen nur mit
 	 * Rückfrage, Seltenes (Ablehnen, Doch behalten, Zurückziehen) steht im
 	 * ⋯-Menü. Auflösungen bestätigt nur der Admin.
+	 *
+	 * Darunter der Abschnitt „Hinweise“ (Paket 5b Task 7): zählt nicht bei
+	 * „Anfragen ({n})“ und steht auch, wenn keine Anfrage offen ist. Damit es
+	 * keine zwei Abschnitte „Hinweise“ gibt, heißen die Massen-Löschungen
+	 * (sie zählen als Anfrage) hier „Massen-Löschungen“.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const uid = $props.id();
@@ -193,7 +199,7 @@
 	<div class="anfragen">
 		{#if hinweise.length}
 			<section aria-labelledby="hinweise-{uid}">
-				<h2 id="hinweise-{uid}">Hinweise</h2>
+				<h2 id="hinweise-{uid}">Massen-Löschungen</h2>
 				<ul class="liste">
 					{#each hinweise as h (h.id)}
 						<li class="zeile hinweis">
@@ -286,6 +292,8 @@
 	</div>
 {/if}
 
+<div class="hinweise-abstand"><HinweiseVerwaltung stichtag={heute} /></div>
+
 {#if gewaehlt}
 	{#key gewaehlt.anfrage.id}
 		<Bestaetigung
@@ -353,6 +361,12 @@
 {/if}
 
 <style>
+	.hinweise-abstand {
+		margin-top: 22px;
+	}
+	.hinweise-abstand:empty {
+		display: none;
+	}
 	.anfragen {
 		display: grid;
 		gap: 22px;

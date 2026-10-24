@@ -28,6 +28,7 @@ import type {
 	Einladung,
 	Einteilung,
 	Erlaubnisse,
+	GlRecht,
 	GruppenCode,
 	Kind,
 	Konto,
@@ -59,11 +60,19 @@ import {
 import {
 	elternDuerfen,
 	gesundheitGueltig,
+	mitgliedEntscheidetSelbst,
 	selbstDarf,
 	widerrufWirksamAb,
 	type MeinKindRechte
 } from '../verwaltung/einwilligung';
-import { istEigenesKind } from '../verwaltung/rechte';
+import {
+	eigeneGruppenIds,
+	hatGlRecht,
+	istEigenesKind,
+	istVerwaltung,
+	leitetGruppeVon
+} from '../verwaltung/rechte';
+import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
 import {
 	sondergruppen,
@@ -179,16 +188,24 @@ const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x
 
 /** Anwesenheit einer Gruppenstunde speichern (ersetzt den bisherigen Stand). */
 export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
+	if (glRechtFehlt('anwesenheit')) return;
 	demo.anwesenheit[terminId] = ohneDoppelte(kinder);
 }
 
 /**
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
- * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
+ * doppelt. In der Leitungsansicht nur an Kinder der eigenen Gruppen (oder als
+ * Verwaltung); andere und unbekannte Kinder werden übersprungen (Extra-Welle
+ * nach dem Gesamt-Review). Gibt zurück, wie viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
+	if (glRechtFehlt('abzeichen')) return 0;
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
+		if (demo.rolle === 'leitung') {
+			const k = demo.kinder.find((x) => x.id === kind);
+			if (!k || !leitungDarfKindSchreiben(k)) continue;
+		}
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
@@ -268,9 +285,61 @@ export const neueId = (praefix: string) =>
 	`${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
 
 /**
+ * Wächter für die GL-Rechte (Spez. §1, Paket 5b Task 2): `true`, wenn die
+ * angemeldete Person in der Leitungsansicht eine GL ist, der der Admin
+ * `recht` entzogen hat. Außerhalb der Leitung (Eltern, Jugendliche,
+ * Mitglieder) greift der Wächter nie — deren Aktionen prüfen sich selbst.
+ * Verwaltung und eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
+ * blockieren nie.
+ */
+export function glRechtFehlt(recht: GlRecht): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return !hatGlRecht(person, recht);
+}
+
+/**
+ * Wächter für das Schreiben am Kind (Spez. §1, Gesamt-Review Paket 5b F1):
+ * In der Leitungsansicht nur die Verwaltung oder die GL einer Gruppe des
+ * Kindes. Kinder, die eine GL nur über eine Einteilung sieht, sind nur zum
+ * Ansehen da. Eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
+ * schreibt nie. Außerhalb der Leitung (Eltern, Jugendliche, Mitglieder)
+ * greift der Wächter nicht — deren Aktionen prüfen sich selbst.
+ */
+function leitungDarfKindSchreiben(kind: Kind): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return istVerwaltung(person) || leitetGruppeVon(person, kind, demo.gruppen);
+}
+
+/**
+ * Wie `leitungDarfKindSchreiben`, aber für eine bestimmte Gruppe (Extra-Welle
+ * nach dem Gesamt-Review, Kinderschutz): Herausnehmen, „nicht mehr dabei“ und
+ * Wechsel vorschlagen nur aus einer Gruppe, die die Person selbst leitet, oder
+ * als Verwaltung. Interne Aufrufe der Verwaltung (Auflösung, Gruppe samt
+ * Kindern löschen) laufen als Verwaltung und werden nie blockiert.
+ */
+function leitungDarfGruppe(gruppeId: string): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return istVerwaltung(person) || eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
+}
+
+/** Nur die Verwaltung (Verantwortliche, Admin), nur in der Leitungsansicht. */
+function nurVerwaltung(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	return person !== undefined && istVerwaltung(person);
+}
+
+/**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
  */
-export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
+export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
+	if (glRechtFehlt('planen')) return null;
 	const id = neueId('t');
 	demo.termine.push({
 		id,
@@ -287,6 +356,7 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string {
 
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
+	if (glRechtFehlt('planen')) return;
 	if (!demo.abgesagt.includes(id)) demo.abgesagt.push(id);
 }
 
@@ -294,7 +364,12 @@ export function terminAbsagen(id: string): void {
 const jetztIso = () => new Date().toISOString();
 
 /** Info an alle Eltern einer Gruppe schicken. */
-export function infoSenden(e: InfoEingabe, gruppe: GruppenInfo['gruppe'], von: string): string {
+export function infoSenden(
+	e: InfoEingabe,
+	gruppe: GruppenInfo['gruppe'],
+	von: string
+): string | null {
+	if (glRechtFehlt('planen')) return null;
 	const id = neueId('i');
 	demo.infos.unshift({
 		id,
@@ -400,6 +475,7 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
 
 /** Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen = Umkehr). */
 export function anwesenheitUmschalten(terminId: string, kindId: string): void {
+	if (glRechtFehlt('anwesenheit')) return;
 	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
 	const liste = demo.anwesenheit[terminId];
@@ -410,6 +486,7 @@ export function anwesenheitUmschalten(terminId: string, kindId: string): void {
 
 /** Leitung: „Alle da“ für eine Gruppenstunde (sofort, mit Rückgängig). */
 export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null {
+	if (glRechtFehlt('anwesenheit')) return null;
 	const hatte = terminId in demo.anwesenheit;
 	const vorher = [...(demo.anwesenheit[terminId] ?? [])];
 	if (hatte && kinder.every((k) => vorher.includes(k))) return null;
@@ -422,6 +499,9 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
+	if (glRechtFehlt('abzeichen')) return;
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !leitungDarfKindSchreiben(kind)) return;
 	const liste = demo.abzeichen[kindId];
 	if (!liste?.some((a) => a.id === abzeichenId)) return;
 	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
@@ -429,11 +509,13 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 }
 
 export function absageZuruecknehmen(terminId: string): void {
+	if (glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 }
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
 export function terminLoeschen(terminId: string): boolean {
+	if (glRechtFehlt('planen')) return false;
 	if (!demo.eigeneTermine.includes(terminId)) return false;
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
@@ -444,6 +526,7 @@ export function terminLoeschen(terminId: string): boolean {
 
 /** Info zurückziehen: Sie verschwindet bei den Familien. */
 export function infoZurueckziehen(infoId: string): void {
+	if (glRechtFehlt('planen')) return;
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
 
@@ -461,8 +544,9 @@ export function infoGelesen(infoId: string): void {
  * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
  */
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
+	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
+	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
 
 	const feld =
 		aenderung.bereich === 'allergie'
@@ -491,8 +575,9 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
  * bei einer echten Änderung.
  */
 export function hinweisSetzen(kindId: string, text: string): boolean {
+	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
+	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
 	const gekuerzt = text.trim();
 	if (gekuerzt.length > HINWEIS_MAX) return false;
 	const neu = gekuerzt || undefined;
@@ -559,6 +644,7 @@ export function kindAnlegen(
 	nachname: string,
 	stichtag: string
 ): { kindId: string; code: string } | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const v = vorname.trim();
 	const n = nachname.trim();
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
@@ -589,18 +675,28 @@ export function kindAnlegen(
  * entsteht. Unbekanntes Kind ergibt `null`.
  */
 export function einladungErneuern(kindId: string, stichtag: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return null;
+	// Nur für Kinder der eigenen Gruppen oder als Verwaltung (Extra-Welle, Kinderschutz).
+	if (!kind || !leitungDarfKindSchreiben(kind)) return null;
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst (Block-
+	// Review Fix L1): kein neuer Eltern-Link mehr, auch wenn noch Eltern
+	// verbunden sind.
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId);
+	// Ein offener Trennen-Link (`art: 'selbst'`, Paket 5b Task 4) ist ein ganz
+	// eigenes Konto-Versprechen und bleibt unberührt, wenn die Leitung hier nur
+	// den gewöhnlichen Eltern-Link erneuert.
+	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.art === 'selbst');
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('einladung-erstellt', { kindId });
 	return code;
 }
 
 /** Gruppen-Code erzeugen (Spez. §4.1 Weg 2): ersetzt den bisherigen Code der Gruppe. */
-export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string {
+export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	demo.gruppenCodes = demo.gruppenCodes.filter((c) => c.gruppeId !== gruppeId);
@@ -614,6 +710,7 @@ export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string 
  * der Gruppe, die Anmeldung verschwindet. Unbekannte `id` ergibt `null`.
  */
 export function anmeldungBestaetigen(id: string): string | null {
+	if (glRechtFehlt('aufnehmen')) return null;
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return null;
 	const w = demo.wartend[index];
@@ -641,6 +738,7 @@ export function anmeldungBestaetigen(id: string): string | null {
 
 /** Die GL lehnt eine wartende Anmeldung ab: Sie verschwindet ohne Kind. */
 export function anmeldungAblehnen(id: string): boolean {
+	if (glRechtFehlt('aufnehmen')) return false;
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return false;
 	const gruppeId = demo.wartend[index].gruppeId;
@@ -662,6 +760,9 @@ export function wechselVorschlagen(
 	datum: string,
 	jahreswechsel = false
 ): boolean {
+	if (glRechtFehlt('wechsel')) return false;
+	// Nur aus einer Gruppe, die die Person leitet, oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(vonGruppe)) return false;
 	if (vonGruppe === nachGruppe) return false;
 	if (demo.wechsel.some((w) => w.kindId === kindId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -695,6 +796,7 @@ export function wechselVorschlagen(
  * nicht mehr, verschwindet die Anfrage ohne Protokoll und es gibt `false`.
  */
 export function wechselAnnehmen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	const index = demo.wechsel.findIndex((w) => w.id === id);
 	if (index < 0) return false;
 	const w = demo.wechsel[index];
@@ -704,6 +806,7 @@ export function wechselAnnehmen(id: string): boolean {
 	const i = kind.gruppen.indexOf(w.vonGruppe);
 	if (i >= 0) kind.gruppen.splice(i, 1);
 	if (!kind.gruppen.includes(w.nachGruppe)) kind.gruppen.push(w.nachGruppe);
+	kind.ohneGruppeSeit = undefined; // hat jetzt wieder eine Gruppe (Paket 5b Task 4)
 	protokollieren('wechsel-angenommen', { kindId: w.kindId, gruppeId: w.nachGruppe });
 	return true;
 }
@@ -720,11 +823,13 @@ function wechselEntfernen(id: string, aktion: ProtokollAktion): boolean {
 
 /** Die neue GL lehnt einen vorgeschlagenen Wechsel ab. */
 export function wechselAblehnen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	return wechselEntfernen(id, 'wechsel-abgelehnt');
 }
 
 /** Die alte GL zieht einen vorgeschlagenen Wechsel zurück. */
 export function wechselZurueckziehen(id: string): boolean {
+	if (glRechtFehlt('wechsel')) return false;
 	return wechselEntfernen(id, 'wechsel-zurueckgezogen');
 }
 
@@ -733,27 +838,36 @@ export function wechselZurueckziehen(id: string): boolean {
  * zugeordnet“ (keine eigene Gruppe, Spez. Entscheidung 18.10.). Offene
  * Wechselanfragen dieses Kindes aus dieser Gruppe werden entfernt.
  */
-export function ausGruppeNehmen(kindId: string, gruppeId: string): boolean {
+export function ausGruppeNehmen(kindId: string, gruppeId: string, stichtag: string): boolean {
+	if (glRechtFehlt('herausnehmen')) return false;
+	// Nur aus einer Gruppe, die die Person leitet, oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(gruppeId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
 	demo.wechsel = demo.wechsel.filter((w) => !(w.kindId === kindId && w.vonGruppe === gruppeId));
+	// Verliert ein aktives Kind dadurch seine letzte Gruppe, ist es „ohne
+	// Gruppe“ im Sinn des Hinweises (Paket 5b Task 4, nie bei gesperrt).
+	if (kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 	protokollieren('aus-gruppe-genommen', { kindId, gruppeId });
 	return true;
 }
 
 /**
- * Verantwortliche/Admin ordnen ein aktives Kind (meist „nicht zugeordnet“,
+ * Nur Verantwortliche/Admin (in der Leitungsansicht) ordnen ein aktives Kind (meist „nicht zugeordnet“,
  * aber auch sonst) einer weiteren Gruppe zu (Follow-up A, Paket 3). `false`
  * bei unbekanntem Kind/unbekannter Gruppe, bei einem nicht aktiven Kind oder
  * wenn das Kind schon in der Gruppe ist (dann auch kein Protokoll).
  */
 export function kindZuordnen(kindId: string, gruppeId: string): boolean {
+	// Nur die Verwaltung (Aktion unter „Nicht zugeordnet“, Extra-Welle).
+	if (!nurVerwaltung()) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!kind || !gruppe || kind.status !== 'aktiv') return false;
 	if (kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen.push(gruppeId);
+	kind.ohneGruppeSeit = undefined; // hat jetzt wieder eine Gruppe (Paket 5b Task 4)
 	protokollieren('kind-zugeordnet', { kindId, gruppeId });
 	return true;
 }
@@ -771,6 +885,9 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
  * übrig: `false`, kein Protokoll.
  */
 export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string): boolean {
+	if (glRechtFehlt('herausnehmen')) return false;
+	// Nur für die angegebene eigene Gruppe oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(gruppeId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || kind.status === 'gesperrt') return false;
 	const warInGruppe = kind.gruppen.includes(gruppeId);
@@ -787,7 +904,11 @@ export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string):
 	const hatAnfrage = demo.loeschanfragen.some((l) => l.kindId === kindId);
 	kind.status = 'gesperrt';
 	demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
+	// Ein offener Trennen-Link (`art: 'selbst'`, Paket 5b Task 4) bleibt auch
+	// hier unberührt: Er gehört dem Kind selbst, nicht der Gruppenmitgliedschaft.
+	demo.einladungen = demo.einladungen.filter(
+		(e) => e.kindId !== kindId || e.eingeloest || e.art === 'selbst'
+	);
 	if (!hatAnfrage) {
 		const vonId = demo.ichId;
 		const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
@@ -814,6 +935,7 @@ export type { GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
  * ergeben `false`. Ändert sich nichts, gibt es `true` ohne Protokoll.
  */
 export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEingabe): boolean {
+	if (glRechtFehlt('gruppe-bearbeiten')) return false;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!gruppe) return false;
 	if (Object.keys(gruppeEingabeFehler(eingabe)).length) return false;
@@ -910,11 +1032,30 @@ function vorschlaegeNachEigenerEingabeEntfernen(
 }
 
 /**
+ * Pflegt die Leitung (ohne eigenes Kind-Konto) das Stammblatt dieses Kindes
+ * (Spez. §4.4, Paket 5b Task 1)? Nur wenn `stammblattDurchLeitung(kind)` gilt
+ * (ohne Eltern-Konto, keine Eltern, kein eigenes Konto) und die angemeldete
+ * Person Verwaltung oder GL einer Gruppe des Kindes ist. Task 2 ergänzt die
+ * zusätzliche Prüfung auf das Recht `'stammblatt'`. Holt die Person direkt
+ * über `demo.personen`, nicht über `auswahl.svelte.ts` (siehe Kopf dieser
+ * Datei: kein Import von dort).
+ */
+function leitungDarfStammblatt(kind: Kind): boolean {
+	if (demo.rolle !== 'leitung' || !stammblattDurchLeitung(kind)) return false;
+	if (glRechtFehlt('stammblatt')) return false;
+	return leitungDarfKindSchreiben(kind);
+}
+
+/**
  * Eltern oder das Kind selbst (mit eigenem Konto) bearbeiten Stammdaten
  * (Rufname/Geburtsdatum/T-Shirt), Abholung und/oder Notfallkarte
  * (`daten`-Rechte, `meineRechte`) bzw. die Erlaubnisse (`erlaubnisse`-Recht,
  * bei 14–17 bleibt das Sache der Eltern, ab 18 oder ohne eigenes Kind-Konto
- * entscheidet, wer die `daten`/`erlaubnisse` laut `meineRechte` darf).
+ * entscheidet, wer die `daten`/`erlaubnisse` laut `meineRechte` darf). Ohne
+ * Eltern-Konto (Spez. §4.4, Paket 5b Task 1) pflegt stattdessen die Leitung
+ * das Stammblatt (`leitungDarfStammblatt`), mit den Rechten `{ daten: true,
+ * erlaubnisse: true, einwilligungen: false }` — die Einwilligung bleibt
+ * Sache der Eltern bzw. läuft über Papier-Erklärungen (`papierAktionen.svelte.ts`).
  * `notfall` nur mit gültiger Einwilligung in Gesundheitsdaten, sonst
  * `false`. Validierung: `geburtsdatum`, wenn angegeben, im Format
  * JJJJ-MM-TT, nicht leer und nicht nach dem Stichtag; Name und Telefon
@@ -929,8 +1070,12 @@ export function kindBearbeiten(
 	stichtag: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !eigenesKind(kind)) return false;
-	const rechte = meineRechte(kind, stichtag);
+	if (!kind) return false;
+	const ueberEigenesKind = eigenesKind(kind);
+	if (!ueberEigenesKind && !leitungDarfStammblatt(kind)) return false;
+	const rechte: MeinKindRechte = ueberEigenesKind
+		? meineRechte(kind, stichtag)
+		: { daten: true, erlaubnisse: true, einwilligungen: false };
 
 	const beruehrtDaten =
 		'rufname' in aenderung ||
@@ -1012,6 +1157,9 @@ function darfEinwilligungAendern(
  * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
  * zusätzlich `erlaubnisse.fotos = true` zurück, sonst würde ein früherer
  * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
+ * `datenschutz`/`gesundheit`/`fotos` entfernen zudem `einwilligung.papier[art]`
+ * (Paket 5b Task 1): Die Zustimmung kommt jetzt vom Konto, nicht mehr von
+ * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen).
  */
 export function einwilligen(
 	kindId: string,
@@ -1023,6 +1171,9 @@ export function einwilligen(
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
 	else kind.einwilligung[art] = { am: stichtag };
 	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
+	if (art !== 'fotosSelbst' && kind.einwilligung.papier?.[art] !== undefined) {
+		kind.einwilligung.papier[art] = undefined;
+	}
 	protokollieren('einwilligung-erteilt', { kindId });
 	return true;
 }
@@ -1038,7 +1189,9 @@ export function einwilligen(
  * Protokoll-Eintrag ohne echte Änderung). Fotos (auch `fotosSelbst`):
  * `widerrufenAm`, bei `fotos` zusätzlich `erlaubnisse.fotos = false`,
  * Rückgabe `true`. Ohne bestehende Einwilligung zu diesem Teilbereich, ein
- * fremdes oder unbekanntes Kind: `false`.
+ * fremdes oder unbekanntes Kind: `false`. Bei `gesundheit`/`fotos` entfernt
+ * ein erfolgreicher Widerruf zudem `einwilligung.papier[art]` (Paket 5b Task
+ * 1, derselbe Grund wie bei `einwilligen`).
  */
 export function widerrufen(
 	kindId: string,
@@ -1053,13 +1206,19 @@ export function widerrufen(
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+		if (kind.einwilligung.papier?.gesundheit !== undefined) {
+			kind.einwilligung.papier.gesundheit = undefined;
+		}
 		protokollieren('einwilligung-widerrufen', { kindId });
 		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
 	}
 	const bestehend = kind.einwilligung[art];
 	if (!bestehend || bestehend.widerrufenAm) return false;
 	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
-	if (art === 'fotos') kind.erlaubnisse.fotos = false;
+	if (art === 'fotos') {
+		kind.erlaubnisse.fotos = false;
+		if (kind.einwilligung.papier?.fotos !== undefined) kind.einwilligung.papier.fotos = undefined;
+	}
 	protokollieren('einwilligung-widerrufen', { kindId });
 	return true;
 }
@@ -1169,11 +1328,18 @@ export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
 export function elternteilEinladen(kindId: string, stichtag: string): string | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !eigenesKind(kind)) return null;
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst (Block-
+	// Review Fix L1): kein neuer Eltern-Link mehr, auch wenn noch Eltern
+	// verbunden sind.
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	// Nur eine noch offene (nicht eingelöste) Einladung wird ersetzt; eine
-	// schon eingelöste bleibt als Beleg stehen.
-	demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kindId || e.eingeloest);
+	// schon eingelöste bleibt als Beleg stehen. Ein offener Trennen-Link
+	// (`art: 'selbst'`, Paket 5b Task 4) bleibt ebenfalls unberührt.
+	demo.einladungen = demo.einladungen.filter(
+		(e) => e.kindId !== kindId || e.eingeloest || e.art === 'selbst'
+	);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false });
 	protokollieren('elternteil-eingeladen', { kindId });
 	return code;
@@ -1185,16 +1351,84 @@ export type CodeEinloesenErgebnis =
 	| { fehler: 'ungueltig' | 'abgelaufen' };
 
 /**
+ * Einen Einladungscode einlösen: ein gewöhnlicher Eltern-Link (`art` fehlt
+ * oder `'eltern'`) braucht ein Elternkonto und ein aktives Kind, dann kommt
+ * `kontoId` zu `kind.eltern` dazu, und eine Marke „Ohne Eltern-Konto“ fällt
+ * weg (Gesamt-Review F4). Ein Trennen-Link (`art: 'selbst'`, Paket
+ * 5b Task 4) braucht ein Mitglieds-Konto, das bei keinem anderen Kind schon
+ * `selbst` ist: Protokolliert wird vor dem Ändern, danach `kind.selbst =
+ * kontoId`, `kind.eltern = []`, `ohneElternKonto` entfernt — die
+ * Eltern-Konten waren bis hierher verbunden, erst das Einlösen koppelt sie
+ * ab (Entscheidung des Projektinitiators 23.10.); danach sind alle offenen
+ * Einladungen des Kindes weg (Gesamt-Review F3). In beiden Fällen: schon
+ * eingelöst oder ein nicht passendes Konto ergibt `ungueltig`, ein
+ * abgelaufener Code `abgelaufen`. Ein Eltern-Link zu einem volljährigen
+ * Mitglied mit eigenem Konto ergibt immer `ungueltig`.
+ */
+function einladungEinloesen(
+	einladung: Einladung,
+	kontoId: string,
+	konto: Konto,
+	stichtag: string
+): CodeEinloesenErgebnis {
+	const istTrennenLink = einladung.art === 'selbst';
+	// Die passende Kontoart zuerst prüfen: Ein nicht passendes Konto bekommt
+	// immer `ungueltig`, auch wenn der Code zufällig schon abgelaufen oder
+	// eingelöst ist — sonst würde die Ablauf-/Eingelöst-Prüfung verraten, dass
+	// der Code an sich einmal gültig war (und dem Brief nach wäre das auch
+	// bei einem noch gültigen, aber falschen Konto `ungueltig`, nicht
+	// `abgelaufen`).
+	if (istTrennenLink ? konto.art !== 'mitglied' : konto.art !== 'eltern') {
+		return { fehler: 'ungueltig' };
+	}
+	const kind = demo.kinder.find((k) => k.id === einladung.kindId);
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst
+	// (Block-Review Fix L1): ein übrig gebliebener Eltern-Link darf die
+	// Trennung nicht rückgängig machen. Diese Prüfung steht vor „eingelöst“
+	// und „abgelaufen“ (Gesamt-Review F3), damit die Antwort dann immer
+	// `ungueltig` lautet und nichts über den alten Link verrät.
+	if (!istTrennenLink && kind && mitgliedEntscheidetSelbst(kind, stichtag)) {
+		return { fehler: 'ungueltig' };
+	}
+	if (einladung.eingeloest) return { fehler: 'ungueltig' };
+	if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
+	if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
+
+	if (istTrennenLink) {
+		if (demo.kinder.some((k) => k.selbst === kontoId)) return { fehler: 'ungueltig' };
+		protokollieren('konto-getrennt', { kindId: kind.id });
+		kind.selbst = kontoId;
+		kind.eltern = [];
+		kind.ohneElternKonto = undefined;
+		einladung.eingeloest = true;
+		// Gesamt-Review F3: Keine offene Einladung des Kindes bleibt übrig (auch
+		// kein Eltern-Link), die eingelösten bleiben als Beleg.
+		demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kind.id || e.eingeloest);
+		return { art: 'einladung', kindId: kind.id };
+	}
+
+	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
+	// Gesamt-Review F4: Mit dem ersten Eltern-Konto übernehmen die Eltern, die
+	// Marke „Ohne Eltern-Konto“ fällt weg (protokolliert vor dem Entfernen).
+	if (kind.ohneElternKonto !== undefined) {
+		protokollieren('ohne-elternkonto-entfernt', { kindId: kind.id });
+		kind.ohneElternKonto = undefined;
+	}
+	einladung.eingeloest = true;
+	protokollieren('einladung-eingeloest', { kindId: kind.id });
+	return { art: 'einladung', kindId: kind.id };
+}
+
+/**
  * Einen Code einlösen (Spez. §4.1): Groß-/Kleinschreibung zählt nicht,
  * Leerzeichen werden getrimmt, und ein eingefügter Einladungs-Link (statt
  * des reinen Codes) wird über `codeAusEingabe` auf den Code reduziert. Nur
- * ein angemeldetes Elternkonto (nicht die Leitung, auch nicht mit einem
- * alten `kontoId`, und nicht Jugendliche oder Mitglieder) darf überhaupt
- * einen Code einlösen — sonst könnte sich jede Rolle selbst zu Eltern eines
- * fremden Kindes machen. Ein Einladungscode braucht ein aktives Kind und
- * darf nicht schon eingelöst sein, dann kommt `kontoId` zu `kind.eltern`
- * dazu. Ein Gruppen-Code braucht `daten` (Pflicht) und erzeugt eine
- * wartende Anmeldung. Ungültig oder abgelaufen ergibt einen Fehler.
+ * ein angemeldetes Konto ohne Leitungsrolle darf überhaupt einen Code
+ * einlösen (nicht die Leitung, auch nicht mit einem alten `kontoId`) —
+ * welche Kontoart genau, entscheidet `einladungEinloesen` bzw., beim
+ * Gruppen-Code, die Eltern-Prüfung dort. Ein Gruppen-Code braucht `daten`
+ * (Pflicht) und erzeugt eine wartende Anmeldung. Ungültig oder abgelaufen
+ * ergibt einen Fehler.
  */
 export function codeEinloesen(
 	code: string,
@@ -1203,25 +1437,16 @@ export function codeEinloesen(
 ): CodeEinloesenErgebnis {
 	const kontoId = demo.kontoId;
 	const konto = kontoId ? demo.konten.find((k) => k.id === kontoId) : undefined;
-	if (demo.rolle === 'leitung' || !kontoId || konto?.art !== 'eltern')
-		return { fehler: 'ungueltig' };
+	if (demo.rolle === 'leitung' || !kontoId || !konto) return { fehler: 'ungueltig' };
 	// Nimmt auch den ganzen Einladungs-Link an, nicht nur den reinen Code.
 	const norm = codeAusEingabe(code);
 
 	const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
-	if (einladung) {
-		if (einladung.eingeloest) return { fehler: 'ungueltig' };
-		if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
-		const kind = demo.kinder.find((k) => k.id === einladung.kindId);
-		if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
-		if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
-		einladung.eingeloest = true;
-		protokollieren('einladung-eingeloest', { kindId: kind.id });
-		return { art: 'einladung', kindId: kind.id };
-	}
+	if (einladung) return einladungEinloesen(einladung, kontoId, konto, stichtag);
 
 	const gruppenCode = demo.gruppenCodes.find((c) => c.code.toUpperCase() === norm);
 	if (gruppenCode) {
+		if (konto.art !== 'eltern') return { fehler: 'ungueltig' };
 		if (!istGueltig(gruppenCode.erstellt, stichtag)) return { fehler: 'abgelaufen' };
 		const vorname = daten?.vorname.trim();
 		const nachname = daten?.nachname.trim();

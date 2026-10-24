@@ -15,16 +15,19 @@
 		ausGruppeNehmen,
 		demo,
 		einladungErneuern,
+		glRechtFehlt,
 		nichtMehrDabei,
 		wechselVorschlagen,
 		wechselZurueckziehen
 	} from '#lib/demo/zustand.svelte.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { ohneElternKontoSetzen } from '#lib/demo/papierAktionen.svelte.ts';
 	import { kindLoeschen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { mitgliedEntscheidetSelbst } from '#lib/verwaltung/einwilligung.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind } from '#lib/verwaltung/modell.ts';
-	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -37,6 +40,11 @@
 	 * gesperrtes Kind („nicht mehr dabei“ gemeldet) bekommt gar kein Menü mehr
 	 * (Follow-up B). Nur Verantwortliche und Admin bekommen zusätzlich
 	 * „Löschen…“ (Paket 5a, Spez. §5), danach liegt das Kind im Papierkorb.
+	 * Nur der Admin schaltet „Ohne Eltern-Konto“ ein oder aus (Paket 5b Task 5,
+	 * Spez. §1). Ein volljähriges Mitglied mit eigenem Konto bekommt keinen
+	 * Eltern-Link mehr (`einladungErneuern` gäbe `null`). Eingeschränkte Rechte
+	 * (Paket 5b Task 6) blenden Wechsel, Eltern-Link („Kinder aufnehmen“) und
+	 * Herausnehmen aus; bleibt nichts übrig, gibt es kein Menü.
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -49,7 +57,9 @@
 	);
 	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
 	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
-	const einladung = $derived(demo.einladungen.find((e) => e.kindId === kind.id));
+	const einladung = $derived(
+		demo.einladungen.find((e) => e.kindId === kind.id && (e.art ?? 'eltern') === 'eltern')
+	);
 	const einladungGueltig = $derived(
 		einladung ? !einladung.eingeloest && istGueltig(einladung.erstellt, stichtag) : false
 	);
@@ -60,7 +70,20 @@
 	let nichtMehrOffen = $state(false);
 	let zuordnenOffen = $state(false);
 	let loeschenOffen = $state(false);
+	let ohneKontoOffen = $state(false);
 	const verwaltung = $derived(istVerwaltung(ich()));
+	const admin = $derived(istAdmin(ich()));
+	const ohneKontoAn = $derived(kind.ohneElternKonto !== undefined);
+	// Einschalten nur ohne Eltern (und nicht bei einem eigenen Konto des Kindes).
+	const ohneKontoMoeglich = $derived(
+		admin && (ohneKontoAn || (kind.eltern.length === 0 && kind.selbst === undefined))
+	);
+	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Einträge stehen nicht im Menü.
+	const darfWechsel = $derived(!glRechtFehlt('wechsel'));
+	const darfHerausnehmen = $derived(!glRechtFehlt('herausnehmen'));
+	const elternLink = $derived(
+		!mitgliedEntscheidetSelbst(kind, stichtag) && !glRechtFehlt('aufnehmen')
+	);
 
 	// Wechsel: vorgeschlagen wird die Gruppe, in deren Altersbereich das Kind passt.
 	let ziel = $state('');
@@ -110,7 +133,7 @@
 	async function herausnehmen() {
 		// Vorher merken: Danach ist das Kind nicht mehr in der Gruppe, `gruppe` wird leer.
 		const g = gruppe;
-		if (!g || !ausGruppeNehmen(kind.id, g.id)) return;
+		if (!g || !ausGruppeNehmen(kind.id, g.id, stichtag)) return;
 		melden(`${kind.vorname} ist nicht mehr in der Gruppe ${g.name}.`);
 		await nachher();
 	}
@@ -125,6 +148,15 @@
 		await nachher();
 	}
 
+	function ohneKontoUmschalten() {
+		const an = !ohneKontoAn;
+		if (!ohneElternKontoSetzen(kind.id, an, stichtag)) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		melden(an ? 'Ohne Eltern-Konto ist eingeschaltet.' : 'Ohne Eltern-Konto ist ausgeschaltet.');
+	}
+
 	async function loeschen() {
 		const vorname = kind.vorname;
 		if (!kindLoeschen(kind.id, stichtag)) {
@@ -137,15 +169,29 @@
 
 	const eintraege = $derived([
 		...(!gruppe ? [{ text: 'Einer Gruppe zuordnen…', aktion: () => (zuordnenOffen = true) }] : []),
-		...(gruppe && !offenerWechsel && ziele.length
+		...(darfWechsel && gruppe && !offenerWechsel && ziele.length
 			? [{ text: 'In andere Gruppe wechseln…', aktion: wechselOeffnen }]
 			: []),
-		...(gruppe && offenerWechsel && offenerWechsel.vonGruppe === gruppe.id
+		...(darfWechsel && gruppe && offenerWechsel && offenerWechsel.vonGruppe === gruppe.id
 			? [{ text: 'Wechsel zurückziehen', aktion: zurueckziehen }]
 			: []),
-		{ text: 'Einladungs-Link für die Eltern', aktion: () => (linkOffen = true) },
-		...(gruppe ? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }] : []),
-		{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true },
+		...(elternLink
+			? [{ text: 'Einladungs-Link für die Eltern', aktion: () => (linkOffen = true) }]
+			: []),
+		...(ohneKontoMoeglich
+			? [
+					{
+						text: ohneKontoAn ? 'Ohne Eltern-Konto ausschalten…' : 'Ohne Eltern-Konto einschalten…',
+						aktion: () => (ohneKontoOffen = true)
+					}
+				]
+			: []),
+		...(darfHerausnehmen && gruppe
+			? [{ text: 'Aus der Gruppe nehmen', aktion: () => (ausGruppeOffen = true) }]
+			: []),
+		...(darfHerausnehmen
+			? [{ text: 'Nicht mehr dabei melden', aktion: () => (nichtMehrOffen = true), gefahr: true }]
+			: []),
 		...(verwaltung
 			? [{ text: 'Löschen…', aktion: () => (loeschenOffen = true), gefahr: true }]
 			: [])
@@ -153,7 +199,7 @@
 </script>
 
 {#if darf}
-	<MehrMenue bezeichnung={kind.vorname} {eintraege} />
+	{#if eintraege.length}<MehrMenue bezeichnung={kind.vorname} {eintraege} />{/if}
 
 	{#if !gruppe}
 		<KindZuordnenDialog {kind} gruppen={sichtbareGruppen()} {stichtag} bind:offen={zuordnenOffen} />
@@ -248,6 +294,23 @@
 			Gelöscht wird erst nach ihrer Bestätigung.
 		{/if}
 	</Bestaetigung>
+
+	{#if ohneKontoMoeglich}
+		<Bestaetigung
+			bind:offen={ohneKontoOffen}
+			titel={ohneKontoAn ? 'Ohne Eltern-Konto ausschalten?' : 'Ohne Eltern-Konto einschalten?'}
+			bestaetigenText={ohneKontoAn ? 'Ausschalten' : 'Einschalten'}
+			onbestaetigen={ohneKontoUmschalten}
+		>
+			{#if ohneKontoAn}
+				Die Gruppenleitung kann das Stammblatt dann nicht mehr bearbeiten. Hochgeladene Erklärungen
+				bleiben.
+			{:else}
+				Die Gruppenleitung pflegt dann das Stammblatt von {kind.vorname}, Zustimmungen kommen als
+				unterschriebene Erklärung.
+			{/if}
+		</Bestaetigung>
+	{/if}
 
 	{#if verwaltung}
 		<Bestaetigung

@@ -142,6 +142,14 @@ test('Verwaltung scrollt bei 390 px nicht seitwärts', async ({ page }) => {
 	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
 	await expect(zeile(page, 'Theresa')).toBeVisible();
 	expect(await breiter()).toBe(false);
+	// Mit einer Einteilungs-Marke (Paket 5b Task 6) bleibt es schmal.
+	await menue(page, 'Sarah', 'Für eine Aktion einteilen…');
+	const dialog = page.getByRole('dialog', { name: 'Sarah für eine Aktion einteilen' });
+	await dialog.getByRole('radio', { name: /Sternsinger-Probe/ }).check();
+	expect(await breiter()).toBe(false);
+	await dialog.getByRole('button', { name: 'Einteilen' }).click();
+	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe');
+	expect(await breiter()).toBe(false);
 });
 
 test('GL auf der Gruppenseite: „Gruppe auflösen…“ beantragen und zurückziehen', async ({
@@ -208,7 +216,7 @@ test('Theresa: überfällige Löschanfrage von Max ablehnen, nur mit Begründung
 	const max = zeile(page, 'Max Eder');
 	await expect(max).toContainText('Eltern beantragen die Löschung');
 	await expect(max).toContainText('seit über 2 Wochen offen');
-	await expect(max).toContainText('Frist war am 20.10.2026');
+	await expect(max).toContainText('Frist war am 10.10.2026');
 
 	await menue(page, 'Löschanfrage Max Eder', 'Ablehnen…');
 	const dialog = page.getByRole('dialog', { name: 'Löschanfrage ablehnen' });
@@ -293,7 +301,8 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 	await bereiche(page)
 		.getByRole('link', { name: /^Gruppen/ })
 		.click();
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe, dazu jetzt Clara.
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toBeVisible();
 });
 
@@ -446,4 +455,140 @@ test('GL (Katrin) sieht in „Bitte erledigen“ keine Löschanfragen, obwohl Ma
 	await alsLeitung(page);
 	await expect(erledigen(page)).toBeVisible();
 	await expect(erledigen(page).getByText(/Löschantrag|Löschanfrage/)).toHaveCount(0);
+});
+
+/*
+ * Paket 5b Task 6: Rechte einschränken (nur der Admin) und Einteilung auf
+ * Zeit (Verwaltung). Die Sicht der eingeteilten GL prüft der Komponententest
+ * der Gruppenseite mit festem Stichtag (`leitung/gruppe/eingeteilt.svelte.spec.ts`).
+ */
+test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit geht', async ({
+	page
+}) => {
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	await menue(page, 'Katrin', 'Rechte einschränken…');
+	const dialog = page.getByRole('dialog', { name: 'Rechte von Katrin' });
+	await expect(dialog).toContainText(
+		'Nimm nur weg, was gerade nicht klappt. Ansehen bleibt immer erlaubt.'
+	);
+	const abzeichen = dialog.getByRole('switch', { name: /^Abzeichen/ });
+	await expect(abzeichen).toBeChecked();
+	await abzeichen.click();
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Rechte von Katrin gespeichert.')).toBeVisible();
+	await expect(zeile(page, 'Katrin')).toContainText('GL (eingeschränkt)');
+
+	await kontoWechseln(page, /Katrin/);
+	await zumLeitungsraum(page);
+	await expect(bereiche(page).getByRole('link', { name: 'Abzeichen vergeben' })).toHaveCount(0);
+	await bereiche(page)
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
+
+	await page.getByRole('radio', { name: 'Abzeichen', exact: true }).check();
+	await expect(
+		page.getByText(
+			'Diese Aktion ist für dich gerade nicht freigeschaltet. Frag bei der Jungschar-Leitung nach.'
+		)
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: /vergeben|Erst Kinder auswählen/ })).toHaveCount(0);
+
+	// Die Anwesenheit darf Katrin weiter eintragen.
+	await page.getByRole('radio', { name: 'Anwesenheit', exact: true }).check();
+	await expect(page.getByRole('button', { name: 'Alle da' })).toBeVisible();
+	const haken = page.getByRole('main').getByRole('checkbox').first();
+	await haken.check();
+	await expect(haken).toBeChecked();
+});
+
+test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	// Rechte einschränken darf nur der Admin.
+	await page.getByRole('button', { name: 'Weitere Aktionen: Sarah', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Rechte einschränken…' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Für eine Aktion einteilen…', exact: true }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Sarah für eine Aktion einteilen' });
+	await expect(dialog).toContainText(
+		'Sarah sieht die Stammblätter dieser Kinder nur während der Aktion.'
+	);
+	const probe = dialog.getByRole('radio', { name: /Sternsinger-Probe/ });
+	await expect(dialog.getByText('12.12.2026 · 2 Kinder angemeldet')).toBeVisible();
+	await probe.check();
+	await dialog.getByRole('button', { name: 'Einteilen' }).click();
+	await expect(page.getByText('Sarah ist für Sternsinger-Probe eingeteilt.')).toBeVisible();
+	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe (12.12.2026)');
+
+	// Neu einteilen behält die Marke, entfernen nimmt sie weg.
+	await menue(page, 'Sarah', 'Neu einteilen');
+	await expect(page.getByText('Sarah ist neu für Sternsinger-Probe eingeteilt.')).toBeVisible();
+	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe (12.12.2026)');
+	await menue(page, 'Sarah', 'Einteilung Sternsinger-Probe entfernen');
+	await expect(zeile(page, 'Sarah')).not.toContainText('Sternsinger-Probe');
+});
+
+/*
+ * Paket 5b Task 7: Hinweise in „Bitte erledigen“ und im Teil „Anfragen“.
+ * Paul (ohne Gruppe seit 15.06.) und Hannah (18 seit 10.03.) gelten für
+ * jeden Stichtag der Testversion. Den Eltern-Hinweis zu Hannah prüft der
+ * Komponententest der Startseite (`startseite-volljaehrig.svelte.spec.ts`).
+ */
+test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await expect(
+		erledigen(page).getByRole('link', { name: '1 Kind seit 3 Monaten ohne Gruppe' })
+	).toBeVisible();
+	await erledigen(page).getByRole('link', { name: '1 volljährig ohne eigenes Konto' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+
+	const hinweise = page.getByRole('region', { name: 'Hinweise', exact: true });
+	await expect(hinweise).toContainText('Nur Hinweise, es wird nichts automatisch gelöscht.');
+	await expect(hinweise).toContainText('Paul Wagner ist seit 15.06.2026 ohne Gruppe.');
+	await expect(hinweise).toContainText(
+		'Hannah Leitner ist seit 10.03.2026 volljährig und hat kein eigenes Konto.'
+	);
+
+	// Paul einer Gruppe zuordnen: Der Hinweis ist weg.
+	await hinweise.getByRole('button', { name: 'Paul Wagner einer Gruppe zuordnen…' }).click();
+	const zuordnen = page.getByRole('dialog', { name: 'Paul einer Gruppe zuordnen' });
+	await zuordnen.getByRole('radio', { name: /Füchse/ }).check();
+	await zuordnen.getByRole('button', { name: 'Zuordnen' }).click();
+	await expect(hinweise).not.toContainText('Paul Wagner');
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+
+	// Hannah trennen: Link erzeugen, danach steht er zum Kopieren da.
+	await hinweise.getByRole('button', { name: 'Hannah Leitner trennen…' }).click();
+	const trennen = page.getByRole('dialog', { name: 'Hannah trennen' });
+	await expect(trennen).toContainText(
+		'Hannah bekommt einen Einladungs-Link für ein eigenes Konto mit allen Daten. Erst wenn Hannah ihn einlöst, werden die Eltern-Konten getrennt.'
+	);
+	await trennen.getByRole('button', { name: 'Link erzeugen' }).click();
+	const link = trennen.getByLabel('Einladungs-Link für Hannah');
+	await expect(link).toHaveValue(/\/einladung\//);
+	await expect(trennen.getByRole('button', { name: 'Link kopieren' })).toBeVisible();
+});
+
+test('GL (Katrin) sieht keine Hinweise zu Paul und Hannah', async ({ page }) => {
+	await alsLeitung(page);
+	await expect(erledigen(page)).toBeVisible();
+	await expect(erledigen(page).getByText(/seit 3 Monaten ohne Gruppe|volljährig ohne/)).toHaveCount(
+		0
+	);
+});
+
+test('Hinweise scrollen bei 390 px nicht seitwärts', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Anfragen/);
+	await expect(page.getByRole('region', { name: 'Hinweise', exact: true })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
+		false
+	);
 });

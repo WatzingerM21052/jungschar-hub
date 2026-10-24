@@ -3,7 +3,12 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { wartendeAnmeldungen } from '#lib/demo/auswahl.svelte.ts';
-	import { anmeldungAblehnen, anmeldungBestaetigen } from '#lib/demo/zustand.svelte.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import {
+		anmeldungAblehnen,
+		anmeldungBestaetigen,
+		glRechtFehlt
+	} from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Verwaltungsgruppe, WartendeAnmeldung } from '#lib/verwaltung/modell.ts';
 	import { alterAm, datumText } from '#lib/verwaltung/stammblatt.ts';
@@ -28,6 +33,8 @@
 
 	const uid = $props.id();
 	const liste = $derived(wartendeAnmeldungen(gruppe.id));
+	// Ohne Recht „Kinder aufnehmen“ (Paket 5b Task 6): nur ansehen.
+	const gesperrt = $derived(glRechtFehlt('aufnehmen'));
 	let abzulehnen = $state<WartendeAnmeldung>();
 	let rueckfrage = $state(false);
 	let ueberschrift = $state<HTMLElement>();
@@ -75,17 +82,20 @@
 						>
 						<span class="meta">angemeldet von {a.elternName} am {datumText(a.datum)}</span>
 					</div>
-					<div class="knoepfe">
-						<Knopf variante="haupt" onclick={() => bestaetigen(a)}
-							>Bestätigen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
-						>
-						<Knopf onclick={() => ablehnenFragen(a)}
-							>Ablehnen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
-						>
-					</div>
+					{#if !gesperrt}
+						<div class="knoepfe">
+							<Knopf variante="haupt" onclick={() => bestaetigen(a)}
+								>Bestätigen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+							>
+							<Knopf onclick={() => ablehnenFragen(a)}
+								>Ablehnen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+							>
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ul>
+		{#if gesperrt}<NichtFreigeschaltet />{/if}
 	</section>
 {/if}
 

@@ -12,6 +12,8 @@ import Seite from './+page.svelte';
 describe('KindVerwalten: gesperrt (B) und ohne Gruppe (A), Admin-Sicht', () => {
 	beforeEach(() => {
 		demoZuruecksetzen();
+		// Die Leitungsansicht: Zuordnen prüft seit der Extra-Welle die Rolle selbst.
+		demo.rolle = 'leitung';
 		demo.ichId = 'p-johanna'; // Admin
 	});
 

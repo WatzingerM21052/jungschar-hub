@@ -36,24 +36,34 @@ export function loeschanfrageUeberfaellig(a: Loeschanfrage, stichtag: string): b
 }
 
 /**
+ * Gleicher Tag `n` Monate später (Paket 5b Task 4). Gibt es den Tag im
+ * Zielmonat nicht (z. B. 31.01. + 1 Monat oder 29.02. in einem Nicht-
+ * Schaltjahr), gilt der letzte Tag dieses Monats.
+ */
+export function monatePlus(datum: string, n: number): string {
+	const [jahrText, monatText, tagText] = datum.split('-');
+	const jahr = Number(jahrText);
+	// 0-basiert (0 = Jänner), wie bei Date.
+	const monat0 = Number(monatText) - 1;
+	const tag = Number(tagText);
+	const zielMonat0 = monat0 + n;
+	const zielJahr = jahr + Math.floor(zielMonat0 / 12);
+	const zielMonatNorm = ((zielMonat0 % 12) + 12) % 12;
+	// Tag 0 des übernächsten Monats ist der letzte Tag des Zielmonats.
+	const letzterTagZielmonat = new Date(zielJahr, zielMonatNorm + 1, 0).getDate();
+	const zielTag = Math.min(tag, letzterTagZielmonat);
+	const mm = String(zielMonatNorm + 1).padStart(2, '0');
+	const tt = String(zielTag).padStart(2, '0');
+	return `${zielJahr}-${mm}-${tt}`;
+}
+
+/**
  * DSGVO-Frist (global constraints: 1 Monat ab Antrag): gleicher Tag im
  * Folgemonat. Gibt es den Tag im Folgemonat nicht (z. B. 31.01.), gilt der
  * letzte Tag dieses Monats (28./29.02.).
  */
 export function loeschFrist(a: Loeschanfrage): string {
-	const [jahrText, monatText, tagText] = a.datum.split('-');
-	const jahr = Number(jahrText);
-	// 0-basiert (0 = Jänner), wie bei Date.
-	const monat0 = Number(monatText) - 1;
-	const tag = Number(tagText);
-	const folgemonat0 = (monat0 + 1) % 12;
-	const folgejahr = jahr + (monat0 + 1 >= 12 ? 1 : 0);
-	// Tag 0 des übernächsten Monats ist der letzte Tag des Folgemonats.
-	const letzterTagFolgemonat = new Date(folgejahr, folgemonat0 + 1, 0).getDate();
-	const fristTag = Math.min(tag, letzterTagFolgemonat);
-	const mm = String(folgemonat0 + 1).padStart(2, '0');
-	const tt = String(fristTag).padStart(2, '0');
-	return `${folgejahr}-${mm}-${tt}`;
+	return monatePlus(a.datum, 1);
 }
 
 /**

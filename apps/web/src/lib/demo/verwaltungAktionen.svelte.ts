@@ -10,7 +10,14 @@
  * Massen-Löschung, GL ernennen/entfernen, Personen/Rollen.
  */
 import { darfGruppeVerwalten, ich } from './auswahl.svelte';
-import { ausGruppeNehmen, demo, neueId, nichtMehrDabei, protokollieren } from './zustand.svelte';
+import {
+	ausGruppeNehmen,
+	demo,
+	glRechtFehlt,
+	neueId,
+	nichtMehrDabei,
+	protokollieren
+} from './zustand.svelte';
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
@@ -154,6 +161,8 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 	const kind = demo.kinder.find((k) => k.id === anfrage.kindId);
 	if (!kind) return false;
 
+	const warGesperrt = kind.status === 'gesperrt';
+
 	if (anfrage.grund === 'eltern') {
 		const text = begruendung ?? '';
 		if (begruendungFehler(text)) return false;
@@ -167,10 +176,14 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 		// Wurde das Kind inzwischen als „nicht mehr dabei“ gemeldet, hängt es
 		// sonst gesperrt ohne Gruppe und ohne Anfrage fest (Gesamt-Review F2):
 		// entsperren, es steht dann unter „Nicht zugeordnet“.
-		if (kind.status === 'gesperrt') kind.status = 'aktiv';
+		if (warGesperrt) kind.status = 'aktiv';
 	} else {
 		kind.status = 'aktiv';
 	}
+	// Wird das Kind dabei aktiv und hat keine Gruppe, ist es „ohne Gruppe“ im
+	// Sinn des Hinweises (Paket 5b Task 4). War es schon aktiv (kein echtes
+	// Entsperren hier), bleibt ein bestehendes ohneGruppeSeit unverändert.
+	if (warGesperrt && kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 
 	demo.loeschanfragen.splice(index, 1);
 	protokollieren('loeschung-abgelehnt', { kindId: anfrage.kindId });
@@ -178,12 +191,23 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 }
 
 /** Ein wiederhergestelltes Kind einfügen, mit allen Abhängigkeiten, die noch passen. */
-function kindWiederherstellen(schnappschuss: KindSchnappschuss): void {
+function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string): void {
 	const gruppenIds = demo.gruppen.map((g) => g.id);
+	// Sondergruppen (minis/pfarre/aktion, termine.ts) sind keine
+	// `Verwaltungsgruppe` und stehen nie in `demo.gruppen` — sie kommen aber
+	// trotzdem zurück (Block-Review Fix L2). Nur eine echte Wechselanfrage
+	// bleibt unten auf `demo.gruppen` beschränkt.
+	const gruppen = schnappschuss.kind.gruppen.filter(
+		(g) => gruppenIds.includes(g) || Object.hasOwn(sondergruppen, g)
+	);
 	const kind: Kind = {
 		...schnappschuss.kind,
-		gruppen: schnappschuss.kind.gruppen.filter((g) => gruppenIds.includes(g)),
-		status: 'aktiv'
+		gruppen,
+		status: 'aktiv',
+		// Paket 5b Task 4: hat das Kind jetzt eine Gruppe, zählt ein alter
+		// (überholter) Schnappschuss-Wert nicht mehr; ohne Gruppe gilt der Tag
+		// des Wiederherstellens als neuer Anfang.
+		ohneGruppeSeit: gruppen.length === 0 ? stichtag : undefined
 	};
 	demo.kinder.push(kind);
 
@@ -251,7 +275,7 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 		demo.gruppen.push(gruppe);
 	}
 
-	for (const schnappschuss of eintrag.kinder) kindWiederherstellen(schnappschuss);
+	for (const schnappschuss of eintrag.kinder) kindWiederherstellen(schnappschuss, stichtag);
 
 	// Massen-Löschung: Kinder, die noch in einer weiteren Gruppe waren, wurden
 	// nur herausgenommen. Sie kommen zurück in die Gruppe, wenn es sie noch gibt
@@ -264,6 +288,9 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 			const kind = demo.kinder.find((k) => k.id === kindId);
 			if (kind && kind.status === 'aktiv' && !kind.gruppen.includes(gruppeId)) {
 				kind.gruppen.push(gruppeId);
+				// Block-Review Fix L4: hat die Gruppe zurück, ein altes
+				// ohneGruppeSeit zählt nicht mehr.
+				kind.ohneGruppeSeit = undefined;
 			}
 		}
 	}
@@ -412,6 +439,7 @@ export function aufloesungBeantragen(
 	datum: string
 ): boolean {
 	if (!darfGruppeOderVerwaltung(gruppeId)) return false;
+	if (glRechtFehlt('herausnehmen')) return false;
 	if (!demo.gruppen.some((g) => g.id === gruppeId)) return false;
 	if (!demo.kinder.some((k) => k.gruppen.includes(gruppeId))) return false;
 	if (wahl.art === 'verschieben') {
@@ -464,9 +492,13 @@ function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: stri
 		for (const kindId of kindIds) {
 			const kind = demo.kinder.find((k) => k.id === kindId)!;
 			kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
+			// „verschieben“ geht nicht über ausGruppeNehmen, die allgemeine Regel
+			// gilt trotzdem: ein aktives Kind ohne Gruppe (bis die Wechselanfrage
+			// unten angenommen wird) ist „ohne Gruppe“ (Paket 5b Task 4).
+			if (kind.gruppen.length === 0) kind.ohneGruppeSeit = stichtag;
 		}
 	} else if (wahl.art === 'herausnehmen') {
-		for (const kindId of kindIds) ausGruppeNehmen(kindId, gruppeId);
+		for (const kindId of kindIds) ausGruppeNehmen(kindId, gruppeId, stichtag);
 	} else {
 		for (const kindId of kindIds) nichtMehrDabei(kindId, gruppeId, stichtag);
 	}
@@ -566,7 +598,7 @@ export function gruppeSamtKindernLoeschen(
 			protokollieren('kind-geloescht', { kindId });
 			schnappschuesse.push(kindEntfernen(kindId)!);
 		} else {
-			ausGruppeNehmen(kindId, gruppeId);
+			ausGruppeNehmen(kindId, gruppeId, stichtag);
 			herausgenommen.push(kindId);
 		}
 	}
@@ -687,6 +719,9 @@ export function rolleNehmen(personId: string): boolean {
  * Nur der Admin ändert die Stufe einer Person zwischen GL und Verantwortliche
  * (Spez. §1.2): nicht sich selbst, nie einen Admin (Paket 7). Ändert sich
  * nichts, gibt es `false` ohne Protokoll (anders als bei `gruppeBearbeiten`).
+ * Wird sie Verantwortliche, verliert sie Einschränkung und Einteilungen
+ * (Zustandskette Z4, Gesamt-Review F6): Beides lebt sonst nach dem
+ * Zurückstufen still wieder auf. Protokolliert wird jeweils vor dem Entfernen.
  */
 export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): boolean {
 	if (!nurAdmin()) return false;
@@ -695,8 +730,15 @@ export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): b
 	if (!person) return false;
 	if (person.stufe === 'admin') return false;
 	if (person.stufe === stufe) return false;
-	person.stufe = stufe;
 	protokollieren('stufe-geaendert', { zielPersonId: personId });
+	if (stufe === 'verantwortlich') {
+		for (const e of demo.einteilungen.filter((x) => x.personId === personId)) {
+			protokollieren('einteilung-entfernt', { zielPersonId: personId });
+			demo.einteilungen = demo.einteilungen.filter((x) => x.id !== e.id);
+		}
+		person.eingeschraenkt = undefined;
+	}
+	person.stufe = stufe;
 	return true;
 }
 

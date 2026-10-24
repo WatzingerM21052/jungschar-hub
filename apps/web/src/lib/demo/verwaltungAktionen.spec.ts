@@ -126,6 +126,17 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
+	it('aufloesungBeantragen (Paket 5b Task 2): das Recht „herausnehmen“ fehlt → false, ohne Einschränkung schon', () => {
+		demo.ichId = 'p-katrin'; // GL Füchse
+		person('p-katrin').eingeschraenkt = ['herausnehmen'];
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+
+		person('p-katrin').eingeschraenkt = undefined;
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+	});
+
 	it('aufloesungZurueckziehen: weder eine fremde Person noch jemand ohne Leitungsrolle darf', () => {
 		demo.ichId = 'p-katrin'; // GL Füchse, beantragt
 		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
@@ -327,7 +338,7 @@ describe('loeschanfrageAblehnen', () => {
 			am: '2026-10-20',
 			vonName: 'Johanna',
 			begruendung: 'Das Kind bleibt vorerst angemeldet.',
-			antragVom: '2026-09-20'
+			antragVom: '2026-09-10'
 		});
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-max' });
 		// Nie der Inhalt im Protokoll (global constraints): auch keine Begründung.
@@ -345,6 +356,8 @@ describe('loeschanfrageAblehnen', () => {
 		expect(ida.gruppen).toEqual([]);
 		expect(demo.loeschanfragen.some((l) => l.id === anfrage.id)).toBe(false);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-ida' });
+		// Paket 5b Task 4: aktiv und ohne Gruppe → ohneGruppeSeit gesetzt.
+		expect(ida.ohneGruppeSeit).toBe('2026-10-20');
 	});
 
 	it('Eltern-Antrag abgelehnt, Kind war inzwischen gesperrt: entsperrt, steht unter „Nicht zugeordnet“', () => {
@@ -364,9 +377,30 @@ describe('loeschanfrageAblehnen', () => {
 		const max = kind('k-max');
 		expect(max.status).toBe('aktiv');
 		expect(max.gruppen).toEqual([]);
-		expect(max.loeschAblehnung?.antragVom).toBe('2026-09-20');
+		expect(max.loeschAblehnung?.antragVom).toBe('2026-09-10');
 		expect(demo.loeschanfragen.some((l) => l.kindId === 'k-max')).toBe(false);
 		expect(nichtZugeordneteKinder().map((k) => k.id)).toContain('k-max');
+		// Paket 5b Task 4: aktiv und ohne Gruppe → ohneGruppeSeit gesetzt.
+		expect(max.ohneGruppeSeit).toBe('2026-10-20');
+	});
+
+	it('Paket 5b Task 4: war das Kind schon aktiv (kein Entsperren), bleibt ein bestehendes ohneGruppeSeit unverändert', () => {
+		const clara = kind('k-clara');
+		clara.gruppen = [];
+		clara.ohneGruppeSeit = '2026-05-01';
+		demo.loeschanfragen.push({
+			id: 'l-clara-test',
+			kindId: 'k-clara',
+			grund: 'eltern',
+			vonId: 'k-familie-x',
+			vonName: 'Familie X',
+			datum: '2026-10-01'
+		});
+		demo.ichId = 'p-johanna';
+		expect(loeschanfrageAblehnen('l-clara-test', '2026-10-20', 'Bleibt vorerst angemeldet.')).toBe(
+			true
+		);
+		expect(clara.ohneGruppeSeit).toBe('2026-05-01');
 	});
 
 	it('unbekannte ID ergibt false', () => {
@@ -430,6 +464,42 @@ describe('wiederherstellen', () => {
 		const lena = kind('k-lena');
 		expect(lena.gruppen).toEqual([]);
 		expect(lena.status).toBe('aktiv');
+		// Paket 5b Task 4: ohne Gruppe nach dem Wiederherstellen → gesetzt auf
+		// den Tag des Wiederherstellens.
+		expect(lena.ohneGruppeSeit).toBe('2026-10-20');
+	});
+
+	it('Paket 5b Task 4: kommt das Kind mit Gruppe zurück, wird ein altes (überholtes) ohneGruppeSeit gelöscht', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-lena').ohneGruppeSeit = '2020-01-01'; // Altlast aus einer früheren Sperrung
+		expect(kindLoeschen('k-lena', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true); // Füchse besteht weiter
+		const lena = kind('k-lena');
+		expect(lena.gruppen).toEqual(['fuechse']);
+		expect(lena.ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('Fix L2 (Block-Review): Sondergruppen (z. B. minis) kommen beim Wiederherstellen zurück', () => {
+		demo.ichId = 'p-johanna';
+		expect(kind('k-jonas').gruppen).toEqual(['fuechse', 'minis']);
+		expect(kindLoeschen('k-jonas', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+		const jonas = kind('k-jonas');
+		expect(jonas.gruppen).toEqual(['fuechse', 'minis']);
+		expect(jonas.ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('Fix L2 (Block-Review): ein Kind nur in einer Sondergruppe bekommt beim Wiederherstellen kein ohneGruppeSeit', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-hannah').gruppen = ['minis'];
+		expect(kindLoeschen('k-hannah', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+		const hannah = kind('k-hannah');
+		expect(hannah.gruppen).toEqual(['minis']);
+		expect(hannah.ohneGruppeSeit).toBeUndefined();
 	});
 
 	it('ein Wechsel kommt zurück, wenn beide beteiligten Gruppen noch existieren', () => {
@@ -552,6 +622,25 @@ describe('wiederherstellen', () => {
 			expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
 			expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
 			expect(kind('k-lena').gruppen).toEqual(['fuechse']);
+		});
+
+		it('Fix L4 (Block-Review): die herausgenommenen Kinder bekommen beim Zurückgeben der Gruppe ein altes ohneGruppeSeit gelöscht', () => {
+			demo.ichId = 'p-johanna';
+			// Jonas hat zusätzlich „minis“ und wird darum nur herausgenommen, nicht
+			// gelöscht. Simuliert eine Altlast aus einer früheren Sperrung.
+			kind('k-jonas').ohneGruppeSeit = '2020-01-01';
+			expect(
+				gruppeSamtKindernLoeschen(
+					'fuechse',
+					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					'2026-10-20'
+				)
+			).toBe(true);
+			const eintragId = demo.papierkorb[0].id;
+			expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+			const jonas = kind('k-jonas');
+			expect(jonas.gruppen).toContain('fuechse');
+			expect(jonas.ohneGruppeSeit).toBeUndefined();
 		});
 	});
 });
@@ -767,6 +856,8 @@ describe('aufloesungBestaetigen', () => {
 		for (const k of ['k-ida', 'k-jakob', 'k-lea', 'k-max', 'k-nora']) {
 			expect(kind(k).gruppen).toEqual([]);
 			expect(kind(k).status).toBe('aktiv');
+			// Paket 5b Task 4: ausGruppeNehmen bekommt den Stichtag der Auflösung.
+			expect(kind(k).ohneGruppeSeit).toBe('2026-10-20');
 		}
 		expect(demo.kinder.some((k) => k.id === 'k-ida')).toBe(true); // nicht gelöscht
 		expect(demo.protokoll.at(-1)).toMatchObject({
@@ -797,6 +888,9 @@ describe('aufloesungBestaetigen', () => {
 		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
 		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(false);
 		expect(kind('k-lena').gruppen).toEqual([]);
+		// Paket 5b Task 4: „verschieben“ geht nicht über ausGruppeNehmen, die
+		// allgemeine Regel gilt trotzdem (aktives Kind verliert letzte Gruppe).
+		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-10-20');
 		const wechsel = demo.wechsel.find((w) => w.kindId === 'k-lena')!;
 		expect(wechsel).toMatchObject({
 			vonGruppe: 'fuechse',

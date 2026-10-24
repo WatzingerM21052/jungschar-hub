@@ -80,6 +80,11 @@ export type Aufgabe = { id: string; text: string; pfad: string; dringend?: boole
  * die Eltern-Anträge, die seit über 2 Wochen offen sind (eigene, dringende
  * Zeile, damit kein Antrag doppelt zählt). `aufloesungen` gibt es nur für den
  * Admin, `massenHinweise` sind noch nicht gesehene Massen-Löschungen.
+ *
+ * Paket 5b Task 7 (Hinweise, nur Verantwortliche und Admin, sonst 0, nie
+ * dringend): `ohneGruppeLange` zählt Kinder seit 3 Monaten ohne Gruppe,
+ * `volljaehrigOhneKonto` Volljährige ohne eigenes Konto. Beide führen zum
+ * Abschnitt „Hinweise“ im Teil „Anfragen“.
  */
 export function aufgaben(eingabe: {
 	wartend: number;
@@ -94,6 +99,8 @@ export function aufgaben(eingabe: {
 	loeschanfragenUeberfaellig?: number;
 	aufloesungen?: number;
 	massenHinweise?: number;
+	ohneGruppeLange?: number;
+	volljaehrigOhneKonto?: number;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
 	const offen = eingabe.anwesenheitOffen ?? 0;
@@ -205,6 +212,20 @@ export function aufgaben(eingabe: {
 				massenHinweise === 1
 					? '1 Massen-Löschung zur Kenntnis nehmen'
 					: `${massenHinweise} Massen-Löschungen zur Kenntnis nehmen`,
+			pfad: '/leitung/verwaltung#anfragen'
+		});
+	const ohneGruppeLange = eingabe.ohneGruppeLange ?? 0;
+	if (ohneGruppeLange > 0)
+		liste.push({
+			id: 'ohne-gruppe-lange',
+			text: `${ohneGruppeLange} ${ohneGruppeLange === 1 ? 'Kind' : 'Kinder'} seit 3 Monaten ohne Gruppe`,
+			pfad: '/leitung/verwaltung#anfragen'
+		});
+	const volljaehrig = eingabe.volljaehrigOhneKonto ?? 0;
+	if (volljaehrig > 0)
+		liste.push({
+			id: 'volljaehrig-ohne-konto',
+			text: `${volljaehrig} volljährig ohne eigenes Konto`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.

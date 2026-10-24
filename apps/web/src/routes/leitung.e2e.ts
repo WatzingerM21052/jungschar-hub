@@ -363,10 +363,22 @@ test('Termine planen: nur selbst angelegte Termine lassen sich löschen, mit Rü
 });
 
 test('Termine planen: Absagen markiert den Termin im Kalender', async ({ page }) => {
+	// Fix L5 (Block-Review, zeitabhängig): Die feste Fixture „Herbstwerkstatt“
+	// (23.10.) wandert mit dem echten Datum irgendwann in die Vergangenheit und
+	// verschwindet dann aus „Kommende Termine“ (CI brach deshalb ab dem 24.10.
+	// ab). Ein selbst angelegter Termin mit festem Datum weit in der Zukunft
+	// bleibt für jeden Demo-Stichtag bis 12.12.2026 „kommend“.
 	await page.goto('/leitung/termine');
-	await page.getByRole('button', { name: /Herbstwerkstatt am .* absagen/ }).click();
+	await page.getByLabel('Titel').fill('Laternenbasteln');
+	await page.getByLabel('Datum').fill('2026-12-10');
+	await page.getByLabel('Beginn').fill('16:00');
+	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
+	await page.getByRole('button', { name: 'Termin speichern' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+
+	await page.getByRole('button', { name: /Laternenbasteln am .* absagen/ }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
-	const eintrag = page.getByRole('listitem').filter({ hasText: 'Herbstwerkstatt' });
+	const eintrag = page.getByRole('listitem').filter({ hasText: 'Laternenbasteln' });
 	await expect(eintrag.getByText('Abgesagt')).toBeVisible();
 
 	// Absage zurücknehmen, ebenfalls mit Rückfrage (die Familien bekommen eine Nachricht).
@@ -454,7 +466,8 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 	await expect(page.getByRole('checkbox', { name: 'Ida' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Lena' })).toHaveCount(0);
 
-	await page.getByRole('radio', { name: /Kinder \(5\)/ }).check();
+	// Paket 5b Task 1: Noah (ohne Eltern-Konto) ist jetzt auch Wichtel, 5 → 6 Kinder.
+	await page.getByRole('radio', { name: /Kinder \(6\)/ }).check();
 	await page.getByRole('link', { name: /Ida/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ida Gruber');
 });
@@ -639,19 +652,27 @@ test('Stammblatt: „Nicht mehr dabei“ bei mehreren Gruppen nimmt nur diese Gr
 test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async ({ page }) => {
 	await alsAnsicht(page, /^Admin/);
 	await bereichsKarte(page, /^Gruppen/).click();
-	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe.
+	await expect(page.getByRole('radio', { name: 'Nicht zugeordnet (1)' })).toHaveCount(1);
 	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
 	await stammblattMenue(page, 'Jakob', 'Aus der Gruppe nehmen');
 	const dialog = page.getByRole('dialog', { name: /Jakob aus der Gruppe Wichtel nehmen/ });
 	await expect(dialog).toContainText('Jakob ist dann in keiner Gruppe mehr');
 	await dialog.getByRole('button', { name: 'Aus der Gruppe nehmen' }).click();
 
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nicht zugeordnet');
 	await expect(
 		page.getByText('Diese Kinder sind in keiner Gruppe. Gelöscht wird nichts automatisch.')
 	).toBeVisible();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
+	// Seit wann ohne Gruppe (Paket 5b Task 7); Jakobs Datum hängt vom Stichtag ab.
+	await expect(page.getByRole('main').getByRole('link', { name: /^Paul/ })).toContainText(
+		'ohne Gruppe seit 15.06.2026'
+	);
+	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toContainText(
+		'ohne Gruppe seit'
+	);
 	// Keine Gruppe: kein Teil-Umschalter, keine Anwesenheit, kein Bearbeiten.
 	await expect(page.getByRole('radiogroup', { name: 'Teil der Gruppe' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toHaveCount(0);
@@ -669,8 +690,14 @@ test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach
 		.getByRole('button', { name: 'Aus der Gruppe nehmen' })
 		.click();
 
-	await page.getByRole('radio', { name: 'Nicht zugeordnet (1)' }).check();
-	await page.getByRole('button', { name: 'Einer Gruppe zuordnen…' }).click();
+	// Paul (Paket 5b Task 4, Startdaten) ist schon ohne Gruppe, dazu jetzt Jakob:
+	// „Einer Gruppe zuordnen…“ gibt es jetzt zweimal, auf Jakobs Zeile eingrenzen.
+	await page.getByRole('radio', { name: 'Nicht zugeordnet (2)' }).check();
+	await page
+		.getByRole('listitem')
+		.filter({ hasText: 'Jakob' })
+		.getByRole('button', { name: 'Einer Gruppe zuordnen…' })
+		.click();
 	const dialog = page.getByRole('dialog', { name: 'Jakob einer Gruppe zuordnen' });
 	await dialog.getByRole('radio', { name: /Wichtel/ }).check();
 	await dialog.getByRole('button', { name: 'Zuordnen' }).click();
@@ -679,7 +706,8 @@ test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
-	await expect(page.getByRole('radio', { name: /Nicht zugeordnet/ })).toHaveCount(0);
+	// Paul bleibt übrig: genau ein „Nicht zugeordnet“-Radio, jetzt (1).
+	await expect(page.getByRole('radio', { name: 'Nicht zugeordnet (1)' })).toHaveCount(1);
 });
 
 test('Gruppe bearbeiten: neuer Name in Kopf und Kalender', async ({ page }) => {

@@ -17,12 +17,16 @@
 	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import {
 		ausgehendeWechselAus,
 		darfGruppeVerwalten,
+		darfIchSehen,
 		eingehendeWechselAnsicht,
 		ich,
 		kinderDerGruppe,
+		kindPerId,
 		leitungNamen,
 		nichtZugeordneteKinder,
 		offeneAufloesungen,
@@ -31,7 +35,7 @@
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { aufloesungZurueckziehen } from '#lib/demo/verwaltungAktionen.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
@@ -39,6 +43,7 @@
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
 	 * Bereich „Gruppe“ (Spez. §1.3): Anwesenheit, Kinder (mit Kind-Detail),
@@ -104,10 +109,15 @@
 	const anzahlAbzeichen = (kindId: string) => demo.abzeichen[kindId]?.length ?? 0;
 
 	const darfVerwalten = $derived(gruppe !== undefined && darfGruppeVerwalten(aktuelleId));
-	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel.
+	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Aktionen sind ausgeblendet.
+	const ohneAufnehmen = $derived(glRechtFehlt('aufnehmen'));
+	const ohneWechsel = $derived(glRechtFehlt('wechsel'));
+	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel,
+	// nur soweit man sie gerade bearbeiten darf.
 	const offenAufnehmen = $derived(
 		darfVerwalten
-			? wartendeAnmeldungen(aktuelleId).length + eingehendeWechselAnsicht(aktuelleId, heute).length
+			? (ohneAufnehmen ? 0 : wartendeAnmeldungen(aktuelleId).length) +
+					(ohneWechsel ? 0 : eingehendeWechselAnsicht(aktuelleId, heute).length)
 			: 0
 	);
 	const nichtsOffen = $derived(
@@ -159,7 +169,23 @@
 	function zurueckziehen() {
 		if (offeneAufloesung && aufloesungZurueckziehen(offeneAufloesung.id))
 			melden('Anfrage zurückgezogen.');
+		else melden('Das war nicht möglich.');
 	}
+
+	/*
+	 * „Für Aktionen eingeteilt“ (Paket 5b Task 6, Spez. §1): die eigenen
+	 * Einteilungen, die heute gelten, mit den Kindern, die man dadurch sieht.
+	 * Auch für eine GL ohne eigene Gruppe.
+	 */
+	const einteilungen = $derived(
+		meineAktivenEinteilungen(heute).map(({ einteilung, termin }) => {
+			const sichtbar = einteilung.kinder
+				.map((id) => kindPerId(id))
+				.filter((k): k is Kind => k !== undefined && darfIchSehen(k, heute));
+			return { einteilung, titel: termin?.titel ?? 'Aktion', kinder: sichtbar };
+		})
+	);
+	const einteilungNamen = $derived(anzeigeNamen(einteilungen.flatMap((e) => e.kinder)));
 </script>
 
 <svelte:head>
@@ -185,7 +211,7 @@
 	>
 		{#snippet aktionen()}
 			{#if darfVerwalten}
-				<GruppeBearbeiten {gruppe} />
+				{#if !glRechtFehlt('gruppe-bearbeiten')}<GruppeBearbeiten {gruppe} />{/if}
 				{#if offeneAufloesung}
 					<span class="beantragt">
 						<span class="marke">Auflösung beantragt</span>
@@ -193,7 +219,7 @@
 							<Knopf variante="leise" onclick={zurueckziehen}>Zurückziehen</Knopf>
 						{/if}
 					</span>
-				{:else if mitKindern}
+				{:else if mitKindern && !glRechtFehlt('herausnehmen')}
 					<MehrMenue
 						bezeichnung="Gruppe {gruppe.name}"
 						eintraege={[{ text: 'Gruppe auflösen…', aktion: () => (aufloesenOffen = true) }]}
@@ -229,7 +255,10 @@
 			<li class="ohne-gruppe-zeile">
 				<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 					<span class="name">{namen.get(kind.id)}</span>
-					<span class="info">ohne Gruppe · Stammblatt öffnen</span>
+					<span class="info"
+						>ohne Gruppe{kind.ohneGruppeSeit ? ` seit ${datumText(kind.ohneGruppeSeit)}` : ''} · Stammblatt
+						öffnen</span
+					>
 					<span class="pfeil" aria-hidden="true">›</span>
 				</a>
 				<div class="zuordnen">
@@ -267,7 +296,7 @@
 	{#if teil === 'anwesenheit'}
 		{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
 	{:else if teil === 'kinder'}
-		{#if darfVerwalten}
+		{#if darfVerwalten && !ohneAufnehmen}
 			<div class="leiste">
 				{#key gruppe.id}<KindAnlegen {gruppe} stichtag={heute} />{/key}
 			</div>
@@ -306,10 +335,14 @@
 				{/if}
 				<section aria-labelledby="neu-titel">
 					<h2 class="abschnitt" id="neu-titel" tabindex="-1">Neue Kinder aufnehmen</h2>
-					<div class="wege">
-						<KindAnlegen {gruppe} stichtag={heute} karte />
-						<GruppenCode {gruppe} stichtag={heute} />
-					</div>
+					{#if ohneAufnehmen}
+						<NichtFreigeschaltet />
+					{:else}
+						<div class="wege">
+							<KindAnlegen {gruppe} stichtag={heute} karte />
+							<GruppenCode {gruppe} stichtag={heute} />
+						</div>
+					{/if}
 				</section>
 			</div>
 		{/key}
@@ -320,7 +353,48 @@
 	{/if}
 {/if}
 
+{#if einteilungen.length}
+	<section class="eingeteilt" aria-labelledby="eingeteilt-titel">
+		<h2 class="abschnitt" id="eingeteilt-titel">Für Aktionen eingeteilt</h2>
+		{#each einteilungen as e (e.einteilung.id)}
+			<div class="einteilung">
+				<h3>{e.titel}</h3>
+				{#if e.kinder.length}
+					<ul class="kinder">
+						{#each e.kinder as kind (kind.id)}
+							<li>
+								<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
+									<span class="name">{einteilungNamen.get(kind.id)}</span>
+									<span class="info">Stammblatt öffnen</span>
+									<span class="pfeil" aria-hidden="true">›</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<p class="ruhig">Nur bis {datumText(e.einteilung.bis)} sichtbar.</p>
+			</div>
+		{/each}
+	</section>
+{/if}
+
 <style>
+	.eingeteilt {
+		display: grid;
+		gap: 12px;
+		margin-top: 28px;
+	}
+	.einteilung {
+		display: grid;
+		gap: 8px;
+	}
+	.einteilung h3 {
+		margin: 0;
+		font-size: 17px;
+	}
+	.einteilung .kinder {
+		margin: 0;
+	}
 	.werkzeug {
 		padding-bottom: 18px;
 		overflow-x: auto;

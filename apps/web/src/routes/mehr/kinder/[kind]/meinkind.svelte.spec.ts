@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
+import {
+	codeEinloesen,
+	demo,
+	demoZuruecksetzen,
+	einladungErneuern
+} from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -139,7 +145,7 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 	it('offene Anfrage: „Abenteuer-Pass vorher sichern“ führt zum Pass', async () => {
 		await render(Seite, { data: { kindId: 'k-max' } } as never);
 
-		await expect.element(page.getByText(/Löschung beantragt am 20\.09\.2026/)).toBeVisible();
+		await expect.element(page.getByText(/Löschung beantragt am 10\.09\.2026/)).toBeVisible();
 		const link = page.getByRole('link', { name: 'Abenteuer-Pass vorher sichern' });
 		await expect.element(link).toBeVisible();
 		expect(link.element().getAttribute('href')).toMatch(/\/mehr\/pass$/);
@@ -152,7 +158,7 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 			am: '2026-10-22',
 			vonName: 'Theresa',
 			begruendung: 'Max ist für das Lager angemeldet.',
-			antragVom: '2026-09-20'
+			antragVom: '2026-09-10'
 		};
 
 		await render(Seite, { data: { kindId: 'k-max' } } as never);
@@ -160,7 +166,7 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 		await expect
 			.element(
 				page.getByText(
-					'Eure Löschanfrage vom 20.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.'
+					'Eure Löschanfrage vom 10.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.'
 				)
 			)
 			.toBeVisible();
@@ -168,5 +174,47 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 			page.getByRole('link', { name: 'Abenteuer-Pass vorher sichern' }).elements()
 		).toHaveLength(0);
 		await expect.element(page.getByRole('button', { name: 'Löschung beantragen' })).toBeVisible();
+	});
+});
+
+/*
+ * Paket 5b Task 5 (Zustandskette Z1): Hat die Leitung eine Papier-Erklärung
+ * hochgeladen und kommt danach ein Elternteil dazu, sehen die Eltern
+ * „✓ Papier, {Datum}“. Widerrufen geht wie bisher und löst die Papier-Quelle ab.
+ */
+describe('Mein Kind: Zustimmung aus Papier', () => {
+	const noah = () => demo.kinder.find((k) => k.id === 'k-noah')!;
+	const datei = { name: 'erklaerung.pdf', typ: 'application/pdf', groesse: 1000 };
+
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		await page.viewport(1440, 900);
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-01')
+		).not.toBeNull();
+		// Danach löst ein Elternteil eine echte Einladung ein (wie in Z1), ohne
+		// den Zustand von Hand nachzustellen (Gesamt-Review F4).
+		const code = einladungErneuern('k-noah', '2026-10-01')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, '2026-10-01')).toEqual({ art: 'einladung', kindId: 'k-noah' });
+		expect(noah().eltern).toEqual(['k-familie-berger']);
+		expect(noah().ohneElternKonto).toBeUndefined();
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Eltern sehen „✓ Papier, {Datum}“ und können widerrufen', async () => {
+		await render(Seite, { data: { kindId: 'k-noah' } } as never);
+		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Gesundheitsdaten widerrufen' }).click();
+		await page
+			.getByRole('dialog', { name: 'Gesundheitsdaten widerrufen?' })
+			.getByRole('button', { name: 'Widerrufen' })
+			.click();
+		await expect.element(page.getByText('✓ Papier, 20.09.2026')).not.toBeInTheDocument();
+		expect(noah().einwilligung.papier?.gesundheit).toBeUndefined();
 	});
 });

@@ -9,9 +9,15 @@
 	/*
 	 * Wer darf abholen? (Paket 4): Liste mit Hinzufügen und Entfernen. Entfernen
 	 * geht ohne Rückfrage, die Meldung bietet „Rückgängig“ an. Ohne `darf` nur
-	 * die Liste.
+	 * die Liste. `leerText` erlaubt der Leitung (Stammblatt ohne Eltern-Konto)
+	 * einen Satz, der nicht die Eltern anspricht.
 	 */
-	let { kind, stichtag, darf }: { kind: Kind; stichtag: string; darf: boolean } = $props();
+	let {
+		kind,
+		stichtag,
+		darf,
+		leerText = 'Niemand eingetragen. Dann holt nur ihr selbst ab.'
+	}: { kind: Kind; stichtag: string; darf: boolean; leerText?: string } = $props();
 
 	let offen = $state(false);
 	let name = $state('');
@@ -79,7 +85,7 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="leer">Niemand eingetragen. Dann holt nur ihr selbst ab.</p>
+	<p class="leer">{leerText}</p>
 {/if}
 
 {#if darf}

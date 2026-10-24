@@ -8,7 +8,7 @@
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import {
@@ -23,6 +23,10 @@
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import {
+		kinderLangeOhneGruppe,
+		volljaehrigeOhneKonto
+	} from '#lib/demo/hinweisAktionen.svelte.ts';
 	import { loeschanfrageUeberfaellig } from '#lib/verwaltung/loeschen.ts';
 	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
@@ -124,20 +128,31 @@
 	);
 	const massenHinweise = $derived(verwaltung ? ungeseheneMassenHinweise(heute).length : 0);
 
+	/*
+	 * Paket 5b Task 6: Aufgaben, die eine eingeschränkte GL gerade nicht
+	 * erledigen darf, stehen nicht in „Bitte erledigen“.
+	 */
+	const ohneAnwesenheit = $derived(glRechtFehlt('anwesenheit'));
+	const ohneAufnehmen = $derived(glRechtFehlt('aufnehmen'));
+	const ohneWechsel = $derived(glRechtFehlt('wechsel'));
+
 	const liste = $derived(
 		aufgaben({
 			wartend: wartend.length,
 			frei: frei.length,
 			fundGemeldet: demo.fundGemeldet.length,
-			anwesenheitOffen: offenEigene,
-			anmeldungenWartend: anmeldungenEigene,
-			wechselOffen: wechselEigen.length,
-			wechselUeberfaellig: wechselUeberfaelligAnzahl,
-			jahreswechsel: jahreswechselAnzahl,
+			anwesenheitOffen: ohneAnwesenheit ? 0 : offenEigene,
+			anmeldungenWartend: ohneAufnehmen ? 0 : anmeldungenEigene,
+			wechselOffen: ohneWechsel ? 0 : wechselEigen.length,
+			wechselUeberfaellig: ohneWechsel ? 0 : wechselUeberfaelligAnzahl,
+			jahreswechsel: ohneWechsel ? 0 : jahreswechselAnzahl,
 			loeschanfragen: loeschUebrige,
 			loeschanfragenUeberfaellig: loeschUeberfaellig,
 			aufloesungen: verwaltung && istAdmin(ich()) ? offeneAufloesungen().length : 0,
-			massenHinweise
+			massenHinweise,
+			// Paket 5b Task 7: Hinweise, beide Selektoren sind für GL leer.
+			ohneGruppeLange: verwaltung ? kinderLangeOhneGruppe(heute).length : 0,
+			volljaehrigOhneKonto: verwaltung ? volljaehrigeOhneKonto(heute).length : 0
 		})
 	);
 
@@ -184,9 +199,10 @@
 					: offenSichtbar > 0
 						? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
 						: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
-			schnell: gruppenListe.length
-				? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
-				: undefined
+			schnell:
+				gruppenListe.length && !glRechtFehlt('abzeichen')
+					? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+					: undefined
 		},
 		{
 			id: 'planen',
@@ -195,7 +211,9 @@
 			icon: 'kalender',
 			ton: 'var(--farbe-ocker)',
 			stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
-			schnell: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
+			schnell: glRechtFehlt('planen')
+				? undefined
+				: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
 		},
 		{
 			id: 'minis',

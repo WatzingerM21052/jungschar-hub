@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
-import { loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
+import { loeschFrist, loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
 import {
 	startKinder,
 	startKonten,
@@ -88,11 +88,15 @@ describe('Startdaten der Verwaltung', () => {
 		expect(vorschlaege[0].ziel?.id).toBe('adler');
 	});
 
-	it('übernimmt alle 14 Kinder mit ihrer Gruppe, dazu Sophie und Elias, alle aktiv', () => {
-		expect(startKinder).toHaveLength(16);
+	it('übernimmt alle 15 Kinder mit ihrer Gruppe, dazu Sophie und Elias, alle aktiv', () => {
+		// Paket 5b Task 1: Noah (Wichtel, ohne Eltern-Konto) kommt dazu: 16 → 17,
+		// die Jungschar-Gruppen (Füchse/Wichtel) 14 → 15. Paket 5b Task 4: Paul
+		// (ohne Gruppe) und Hannah (Mini) kommen dazu: 17 → 19; keiner von
+		// beiden gehört zu Füchse/Wichtel, die 15 bleibt unverändert.
+		expect(startKinder).toHaveLength(19);
 		expect(
 			startKinder.filter((k) => k.gruppen.includes('fuechse') || k.gruppen.includes('wichtel'))
-		).toHaveLength(14);
+		).toHaveLength(15);
 		expect(startKinder.find((k) => k.id === 'k-anna-k')).toMatchObject({
 			vorname: 'Anna',
 			nachname: 'Kraml',
@@ -110,7 +114,10 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
 			{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
 			{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' },
-			{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' }
+			{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' },
+			// Paket 5b Task 4: Eltern von Paul und Hannah.
+			{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
+			{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' }
 		]);
 	});
 
@@ -169,9 +176,25 @@ describe('Startdaten der Verwaltung', () => {
 	});
 
 	it('andere Kinder haben kein Elternkonto, ihre Notfalldaten bleiben gültig', () => {
-		// Max (Paket 5a, Task 2: Löschantrag von Familie Eder) hat jetzt auch ein Elternkonto.
+		// Max (Paket 5a, Task 2: Löschantrag von Familie Eder) hat jetzt auch ein
+		// Elternkonto. Noah (Paket 5b Task 1) hat zwar auch kein Elternkonto, aber
+		// `einwilligung: {}` (ohne Eltern-Konto, noch nichts bestätigt) statt der
+		// sonst schon gültigen Notfalldaten — darum hier ausgenommen. Paul und
+		// Hannah (Paket 5b Task 4) haben ebenfalls ein Elternkonto und ebenfalls
+		// `einwilligung: {}` — macht zusammen 2 weitere Ausnahmen, Zahl bleibt bei
+		// 17 - 6 = 11 (19 Kinder gesamt, 8 Ausnahmen).
 		const andere = startKinder.filter(
-			(k) => !['k-lena', 'k-jonas', 'k-sophie', 'k-elias', 'k-max'].includes(k.id)
+			(k) =>
+				![
+					'k-lena',
+					'k-jonas',
+					'k-sophie',
+					'k-elias',
+					'k-max',
+					'k-noah',
+					'k-paul',
+					'k-hannah'
+				].includes(k.id)
 		);
 		expect(andere).toHaveLength(11);
 		for (const k of andere) {
@@ -182,6 +205,24 @@ describe('Startdaten der Verwaltung', () => {
 				fotos: { am: '2026-09-01' }
 			});
 		}
+	});
+
+	// Paket 5b, Task 1: Noah (Wichtel) ist ohne Eltern-Konto; der Admin (Johanna)
+	// hat das eingeschaltet. Noch keine Einwilligung, Erlaubnis oder Abholung.
+	it('Noah ist ohne Eltern-Konto, der Admin hat das eingeschaltet', () => {
+		const noah = startKinder.find((k) => k.id === 'k-noah')!;
+		expect(noah).toMatchObject({
+			vorname: 'Noah',
+			nachname: 'Steiner',
+			geburtsdatum: '2019-05-04',
+			gruppen: ['wichtel'],
+			status: 'aktiv',
+			eltern: [],
+			ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' }
+		});
+		expect(noah.einwilligung).toEqual({});
+		expect(noah.erlaubnisse).toEqual({});
+		expect(noah.abholung).toEqual([]);
 	});
 
 	it('jede Leitungsperson gibt es auch als Person', () => {
@@ -199,9 +240,15 @@ describe('Startdaten der Verwaltung', () => {
 	});
 
 	// Jonas hat keine Einwilligung in Gesundheitsdaten: seine Notfallkarte bleibt
-	// absichtlich leer (Follow-up B), darum bei den folgenden Prüfungen ausgenommen.
+	// absichtlich leer (Follow-up B), darum bei den folgenden Prüfungen
+	// ausgenommen. Noah (Paket 5b Task 1) hat noch gar keine Notfallkontakte
+	// (ohne Eltern-Konto, noch nichts gepflegt), ebenfalls ausgenommen. Paul
+	// und Hannah (Paket 5b Task 4) sind eigene Testfälle für Hinweise, noch
+	// ohne gepflegte Notfallkontakte, ebenfalls ausgenommen.
+	const ohneNotfallkontakte = ['k-jonas', 'k-noah', 'k-paul', 'k-hannah'];
+
 	it('zweiter Notfallkontakt hat einen echten Vornamen, Geschwister denselben', () => {
-		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
+		for (const k of startKinder.filter((k) => !ohneNotfallkontakte.includes(k.id))) {
 			const [vorname] = k.notfall.kontakte[1].name.split(' ');
 			expect(vorname).not.toBe(k.notfall.kontakte[1].beziehung);
 		}
@@ -209,17 +256,17 @@ describe('Startdaten der Verwaltung', () => {
 		expect(lena.notfall.kontakte[1].name).toMatch(/^(Thomas|Michael|Andreas|Stefan) Berger$/);
 		// Verschiedene Familien haben verschiedene Nummern.
 		const nummer = new Map<string, string>();
-		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
+		for (const k of startKinder.filter((k) => !ohneNotfallkontakte.includes(k.id))) {
 			const t = k.notfall.kontakte[1].telefon;
 			expect(nummer.get(t) ?? k.nachname).toBe(k.nachname);
 			nummer.set(t, k.nachname);
 		}
 	});
 
-	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse (außer Jonas: keine Einwilligung)', () => {
+	it('jedes Kind hat zwei Notfallkontakte, Geburtsdatum und Erlaubnisse (außer Jonas: keine Einwilligung, Noah/Paul/Hannah: noch nichts gepflegt)', () => {
 		const jonas = startKinder.find((k) => k.id === 'k-jonas')!;
 		expect(jonas.notfall.kontakte).toHaveLength(0);
-		for (const k of startKinder.filter((k) => k.id !== 'k-jonas')) {
+		for (const k of startKinder.filter((k) => !ohneNotfallkontakte.includes(k.id))) {
 			expect(k.notfall.kontakte).toHaveLength(2);
 			expect(k.geburtsdatum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 			expect(Object.keys(k.erlaubnisse).length).toBeGreaterThan(0);
@@ -227,7 +274,7 @@ describe('Startdaten der Verwaltung', () => {
 	});
 
 	// Paket 5a, Task 2: Max (Wichtel) ist mit Familie Eder verbunden, die seit
-	// 2026-09-20 eine Löschung beantragt hat.
+	// 2026-09-10 eine Löschung beantragt hat.
 	it('Max gehört zur Familie Eder, die seine Löschung beantragt hat', () => {
 		const max = startKinder.find((k) => k.id === 'k-max')!;
 		expect(max).toMatchObject({ vorname: 'Max', nachname: 'Eder', eltern: ['k-familie-eder'] });
@@ -238,7 +285,7 @@ describe('Startdaten der Verwaltung', () => {
 				grund: 'eltern',
 				vonId: 'k-familie-eder',
 				vonName: 'Familie Eder',
-				datum: '2026-09-20'
+				datum: '2026-09-10'
 			}
 		]);
 	});
@@ -246,5 +293,9 @@ describe('Startdaten der Verwaltung', () => {
 	it('die Löschanfrage von Max ist an jedem Demo-Stichtag überfällig (ab 13.10. bis 12.12.)', () => {
 		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-10-13')).toBe(true);
 		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-12-12')).toBe(true);
+		// Gesamt-Review F5: Die Frist liegt vor dem Prüffenster (13.10.–12.12.),
+		// „Frist war am 10.10.2026“ gilt also an jedem Demo-Stichtag.
+		expect(loeschFrist(startLoeschanfragen[0])).toBe('2026-10-10');
+		expect(loeschFrist(startLoeschanfragen[0]) < '2026-10-13').toBe(true);
 	});
 });
