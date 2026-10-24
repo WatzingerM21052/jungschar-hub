@@ -47,7 +47,8 @@
 		if (!termin) return;
 		const umkehr = alleAnwesend(
 			terminId,
-			kinder.map((k) => k.id)
+			kinder.map((k) => k.id),
+			heute
 		);
 		if (umkehr)
 			melden(`Alle ${kinder.length} Kinder für ${formatTag(termin.start)} eingetragen.`, {
@@ -92,7 +93,7 @@
 							<input
 								type="checkbox"
 								checked={anwesend.includes(kind.id)}
-								onchange={() => anwesenheitUmschalten(terminId, kind.id)}
+								onchange={() => anwesenheitUmschalten(terminId, kind.id, heute)}
 							/>
 							{namen.get(kind.id)}
 						</label>

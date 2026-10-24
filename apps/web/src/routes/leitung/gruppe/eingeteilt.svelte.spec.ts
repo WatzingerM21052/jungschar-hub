@@ -17,9 +17,9 @@ function amTag(tag: string) {
 	vi.setSystemTime(new Date(`${tag}T10:00`));
 }
 
-function sarahEinteilen() {
+function sarahEinteilen(vorlaufTage = 7) {
 	demo.ichId = 'p-theresa';
-	expect(einteilungAnlegen('p-sarah', 'a-1212')).not.toBeNull();
+	expect(einteilungAnlegen('p-sarah', 'a-1212', vorlaufTage)).not.toBeNull();
 	demo.ichId = 'p-sarah';
 }
 
@@ -49,9 +49,9 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		await expect.element(abschnitt().getByText('Nur bis 12.12.2026 sichtbar.')).toBeVisible();
 	});
 
-	it('vor der Aktion (11.12.2026): kein Abschnitt', async () => {
+	it('vor der Aktion (11.12.2026) ohne Vorlauf: kein Abschnitt', async () => {
 		amTag('2026-12-11');
-		sarahEinteilen();
+		sarahEinteilen(0);
 		render(Seite, {} as never);
 
 		await expect

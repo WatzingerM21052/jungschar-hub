@@ -228,6 +228,12 @@ export type Einteilung = {
 	bis: string;
 	/** Für einen gemeinsamen Termin eingeteilt (Spez. §1); Oberfläche kommt später. */
 	aktionId?: string;
+	/**
+	 * Tage vor dem Start der Aktion, ab denen die Einteilung gilt (Paket 5c,
+	 * 0–30, Standard 7). Schon in `von` eingerechnet; gemerkt, damit „Neu
+	 * einteilen“ denselben Vorlauf behält.
+	 */
+	vorlaufTage?: number;
 };
 
 export type ProtokollAktion =

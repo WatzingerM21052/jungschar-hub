@@ -117,8 +117,39 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' },
 			// Paket 5b Task 4: Eltern von Paul und Hannah.
 			{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
-			{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' }
+			{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' },
+			// Paket 5c: mehr Kinder mit Eltern-Konto (ohne Knopf in der Test-Anmeldung).
+			{ id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern' },
+			{ id: 'k-familie-pichler', name: 'Familie Pichler', art: 'eltern' },
+			{ id: 'k-familie-moser', name: 'Familie Moser', art: 'eltern' },
+			{ id: 'k-familie-gruber', name: 'Familie Gruber', art: 'eltern' },
+			{ id: 'k-familie-lang', name: 'Familie Lang', art: 'eltern' }
 		]);
+	});
+
+	it('Paket 5c: mindestens die Hälfte der aktiven Kinder je Gruppe hat ein Eltern-Konto', () => {
+		const kontoIds = new Set(startKonten.map((k) => k.id));
+		for (const g of startVerwaltungsgruppen) {
+			const aktiv = startKinder.filter((k) => k.gruppen.includes(g.id) && k.status === 'aktiv');
+			const mitKonto = aktiv.filter((k) => k.eltern.length > 0);
+			expect(mitKonto.length * 2, g.id).toBeGreaterThanOrEqual(aktiv.length);
+			// Jedes verbundene Konto gibt es wirklich und ist ein Eltern-Konto.
+			for (const k of mitKonto)
+				for (const id of k.eltern) {
+					expect(kontoIds.has(id), id).toBe(true);
+					expect(startKonten.find((x) => x.id === id)?.art).toBe('eltern');
+				}
+		}
+		// Noah bleibt ohne Eltern-Konto, Anna (Papier-Tests) ebenso.
+		const kind = (id: string) => startKinder.find((k) => k.id === id)!;
+		expect(kind('k-noah').eltern).toEqual([]);
+		expect(kind('k-noah').ohneElternKonto).toBeDefined();
+		expect(kind('k-anna').eltern).toEqual([]);
+		// Die neuen Kinder bringen eine Einwilligung vor dem 13.10. mit.
+		for (const id of ['k-ben', 'k-emma', 'k-felix', 'k-ida', 'k-nora']) {
+			expect(kind(id).eltern).toHaveLength(1);
+			expect(kind(id).einwilligung.datenschutz! < '2026-10-13').toBe(true);
+		}
 	});
 
 	it('Lena und Jonas gehören zur Familie Berger, Jonas ist auch Mini', () => {
@@ -182,7 +213,10 @@ describe('Startdaten der Verwaltung', () => {
 		// sonst schon gültigen Notfalldaten — darum hier ausgenommen. Paul und
 		// Hannah (Paket 5b Task 4) haben ebenfalls ein Elternkonto und ebenfalls
 		// `einwilligung: {}` — macht zusammen 2 weitere Ausnahmen, Zahl bleibt bei
-		// 17 - 6 = 11 (19 Kinder gesamt, 8 Ausnahmen).
+		// 17 - 6 = 11 (19 Kinder gesamt, 8 Ausnahmen). Paket 5c: Ben, Emma, Felix,
+		// Ida und Nora haben jetzt ein Eltern-Konto (gleiche Einwilligung), also
+		// 11 - 5 = 6.
+		const neu = ['k-ben', 'k-emma', 'k-felix', 'k-ida', 'k-nora'];
 		const andere = startKinder.filter(
 			(k) =>
 				![
@@ -193,12 +227,22 @@ describe('Startdaten der Verwaltung', () => {
 					'k-max',
 					'k-noah',
 					'k-paul',
-					'k-hannah'
+					'k-hannah',
+					...neu
 				].includes(k.id)
 		);
-		expect(andere).toHaveLength(11);
+		expect(andere).toHaveLength(6);
 		for (const k of andere) {
 			expect(k.eltern).toEqual([]);
+			expect(k.einwilligung).toEqual({
+				datenschutz: '2026-09-01',
+				gesundheit: { am: '2026-09-01' },
+				fotos: { am: '2026-09-01' }
+			});
+		}
+		for (const id of neu) {
+			const k = startKinder.find((x) => x.id === id)!;
+			expect(k.eltern).toHaveLength(1);
 			expect(k.einwilligung).toEqual({
 				datenschutz: '2026-09-01',
 				gesundheit: { am: '2026-09-01' },

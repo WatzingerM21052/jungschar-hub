@@ -512,7 +512,7 @@
 							{/if}
 							{#if eigeneGruppe && !ohneStammblatt}
 								<div class="aktion">
-									<HinweisBearbeiten {kind} />
+									<HinweisBearbeiten {kind} stichtag={heute} />
 								</div>
 							{/if}
 						</Abschnitt>

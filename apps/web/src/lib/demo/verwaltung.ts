@@ -84,6 +84,22 @@ function alleEinwilligungen(am: string): Einwilligung {
 }
 
 /**
+ * Paket 5c: Eltern-Konten je Kind (Kind-ID → Konto), nach dem Muster
+ * `k-familie-<name>`. Gewählt sind Kinder, deren fehlendes Konto kein Test
+ * braucht: nicht Noah (`ohneElternKonto`), nicht Anna Bauer (Papier-Tests),
+ * nicht Jakob Steiner (Noahs Familie) und keine Familie, die schon ein
+ * eigenes Konto mit eigenen Tests hat (Leitner, Wagner, Hofer). Die
+ * Einwilligungen bleiben die aus `anreichern` (01.09.2026, vor dem 13.10.).
+ */
+const neueElternKonten: Record<string, Konto> = {
+	'k-ben': { id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern' },
+	'k-emma': { id: 'k-familie-pichler', name: 'Familie Pichler', art: 'eltern' },
+	'k-felix': { id: 'k-familie-moser', name: 'Familie Moser', art: 'eltern' },
+	'k-ida': { id: 'k-familie-gruber', name: 'Familie Gruber', art: 'eltern' },
+	'k-nora': { id: 'k-familie-lang', name: 'Familie Lang', art: 'eltern' }
+};
+
+/**
  * Konten ohne Leitungsrolle (Spez. §4). Familie Berger ist das Elternkonto
  * der Testversion. Familie Hofer hat kein umschaltbares Konto im Schalter,
  * meldet sich aber über den Gruppen-Code an (Mia, Task 1) und braucht daher
@@ -99,7 +115,13 @@ export const startKonten: Konto[] = [
 	{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' },
 	// Paket 5b Task 4: Eltern von Paul (ohne Gruppe) und Hannah (volljährig ohne Konto).
 	{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
-	{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' }
+	{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' },
+	/*
+	 * Paket 5c: Mehr Kinder haben ein Eltern-Konto, damit nicht fast jedes Kind
+	 * „Ohne Eltern-Konto einschalten…“ anbietet. Ohne Knopf in der
+	 * Test-Anmeldung (`konten.ts`), sie sind nur mit ihren Kindern verbunden.
+	 */
+	...Object.values(neueElternKonten)
 ];
 
 /** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */
@@ -358,6 +380,8 @@ const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 		if (kind.id === 'k-felix') kind = felixSonderbehandlung(kind);
 		if (kind.id === 'k-lena' || kind.id === 'k-jonas') kind = bergerSonderbehandlung(kind);
 		if (kind.id === 'k-max') kind = maxSonderbehandlung(kind);
+		const konto = neueElternKonten[kind.id];
+		if (konto) kind = { ...kind, eltern: [konto.id] };
 		return kind;
 	})
 );

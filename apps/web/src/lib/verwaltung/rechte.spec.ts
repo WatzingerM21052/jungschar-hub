@@ -7,7 +7,8 @@ import {
 	istAdmin,
 	istEingeschraenkt,
 	istVerwaltung,
-	sichtbareGruppen
+	sichtbareGruppen,
+	teamDarfKind
 } from './rechte';
 
 const gl: Person = { id: 'p-gl', name: 'Gina', stufe: 'gl' };
@@ -142,5 +143,47 @@ describe('Rechte einschränken (Paket 5b Task 2)', () => {
 		expect(istEingeschraenkt({ ...gl, eingeschraenkt: [] })).toBe(false);
 		expect(istEingeschraenkt({ ...gl, eingeschraenkt: ['planen'] })).toBe(true);
 		expect(istEingeschraenkt({ ...verantwortlich, eingeschraenkt: ['planen'] })).toBe(false);
+	});
+});
+
+describe('Rechte: im Team mithelfen (Paket 5c Task 1)', () => {
+	const einteilung: Einteilung = {
+		id: 'e-1',
+		personId: 'p-gl',
+		kinder: ['k-b'],
+		von: '2026-12-05',
+		bis: '2026-12-12',
+		aktionId: 't-1'
+	};
+
+	it('GL der eigenen Gruppe: immer', () => {
+		expect(teamDarfKind(gl, kind('k-a', ['a']), gruppen, [], '2026-10-13')).toBe(true);
+	});
+
+	it('eingeteilte GL: nur von ≤ Stichtag ≤ bis, nur die Kinder der Einteilung', () => {
+		const b = kind('k-b', ['b']);
+		expect(teamDarfKind(gl, b, gruppen, [einteilung], '2026-12-04')).toBe(false);
+		expect(teamDarfKind(gl, b, gruppen, [einteilung], '2026-12-05')).toBe(true);
+		expect(teamDarfKind(gl, b, gruppen, [einteilung], '2026-12-12')).toBe(true);
+		expect(teamDarfKind(gl, b, gruppen, [einteilung], '2026-12-13')).toBe(false);
+		expect(teamDarfKind(gl, kind('k-c', ['b']), gruppen, [einteilung], '2026-12-06')).toBe(false);
+	});
+
+	it('eine Einteilung einer anderen Person zählt nicht', () => {
+		const fremd = { ...einteilung, personId: 'p-x' };
+		expect(teamDarfKind(gl, kind('k-b', ['b']), gruppen, [fremd], '2026-12-06')).toBe(false);
+	});
+
+	it('gesperrte Kinder nie, auch nicht in der eigenen Gruppe oder aus der Einteilung', () => {
+		expect(teamDarfKind(gl, kind('k-a', ['a'], 'gesperrt'), gruppen, [], '2026-10-13')).toBe(false);
+		expect(
+			teamDarfKind(gl, kind('k-b', ['b'], 'gesperrt'), gruppen, [einteilung], '2026-12-06')
+		).toBe(false);
+	});
+
+	it('Verwaltung: immer, auch bei gesperrten Kindern', () => {
+		for (const p of [verantwortlich, admin]) {
+			expect(teamDarfKind(p, kind('k-c', ['b'], 'gesperrt'), gruppen, [], '2026-10-13')).toBe(true);
+		}
 	});
 });

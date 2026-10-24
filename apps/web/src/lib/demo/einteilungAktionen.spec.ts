@@ -36,8 +36,8 @@ describe('einteilbareAktionen', () => {
 });
 
 describe('einteilungAnlegen', () => {
-	it('kopiert die angemeldeten Kinder und setzt von/bis auf die Termin-Tage', () => {
-		const id = einteilungAnlegen('p-katrin', 'a-1212');
+	it('kopiert die angemeldeten Kinder und setzt von/bis auf die Termin-Tage (Vorlauf 0)', () => {
+		const id = einteilungAnlegen('p-katrin', 'a-1212', 0);
 		expect(id).not.toBeNull();
 		const e = demo.einteilungen.find((x) => x.id === id)!;
 		expect(e).toMatchObject({
@@ -95,6 +95,51 @@ describe('einteilungAnlegen', () => {
 	});
 });
 
+describe('einteilungAnlegen mit Vorlauf (Paket 5c Task 1)', () => {
+	it('Standard 7 Tage: von liegt eine Woche vor dem Start, bis bleibt der letzte Tag', () => {
+		const id = einteilungAnlegen('p-katrin', 'a-1212')!;
+		expect(demo.einteilungen.find((e) => e.id === id)).toMatchObject({
+			von: '2026-12-05',
+			bis: '2026-12-12',
+			vorlaufTage: 7
+		});
+	});
+
+	it('Vorlauf 7: am Tag von sichtbar, am Tag davor nicht', () => {
+		termin('a-1107').fuer = ['k-jakob']; // Wichtel, nicht Katrins Füchse
+		expect(einteilungAnlegen('p-katrin', 'a-1107', 7)).not.toBeNull(); // Start 07.11.
+		const katrin = person('p-katrin');
+		const jakob = kind('k-jakob');
+		expect(darfKindSehen(katrin, jakob, demo.gruppen, demo.einteilungen, '2026-10-30')).toBe(false);
+		expect(darfKindSehen(katrin, jakob, demo.gruppen, demo.einteilungen, '2026-10-31')).toBe(true);
+		demo.ichId = 'p-katrin';
+		expect(meineAktivenEinteilungen('2026-10-30')).toHaveLength(0);
+		expect(meineAktivenEinteilungen('2026-10-31')).toHaveLength(1);
+	});
+
+	it('Vorlauf 0 wie bisher: von ist der Starttag', () => {
+		const id = einteilungAnlegen('p-katrin', 'a-1107', 0)!;
+		expect(demo.einteilungen.find((e) => e.id === id)).toMatchObject({
+			von: '2026-11-07',
+			bis: '2026-11-07',
+			vorlaufTage: 0
+		});
+	});
+
+	it('Vorlauf 30 geht, über den Monatswechsel', () => {
+		const id = einteilungAnlegen('p-katrin', 'a-1212', 30)!;
+		expect(demo.einteilungen.find((e) => e.id === id)!.von).toBe('2026-11-12');
+	});
+
+	it('31, -1, Kommazahlen und NaN ergeben null, ohne Änderung und Protokoll', () => {
+		for (const tage of [31, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+			expect(einteilungAnlegen('p-katrin', 'a-1212', tage)).toBeNull();
+		}
+		expect(demo.einteilungen).toHaveLength(0);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+});
+
 describe('einteilungEntfernen', () => {
 	it('protokolliert vor dem Entfernen und entfernt dann', () => {
 		const id = einteilungAnlegen('p-katrin', 'a-1212')!;
@@ -134,7 +179,7 @@ describe('einteilungenVon / meineAktivenEinteilungen', () => {
 	});
 
 	it('meineAktivenEinteilungen zeigt nur die der angemeldeten Person, die am Stichtag gelten', () => {
-		einteilungAnlegen('p-katrin', 'a-1212'); // von/bis 2026-12-12
+		einteilungAnlegen('p-katrin', 'a-1212', 0); // von/bis 2026-12-12
 		demo.ichId = 'p-katrin';
 		expect(meineAktivenEinteilungen('2026-12-11')).toHaveLength(0);
 		const aktiv = meineAktivenEinteilungen('2026-12-12');
@@ -151,7 +196,7 @@ describe('darfKindSehen über eine Einteilung (Paket 5b Task 3)', () => {
 		termin('a-1107').start = '2026-11-06T08:30';
 		termin('a-1107').ende = '2026-11-08T17:00';
 		termin('a-1107').fuer = ['k-jakob'];
-		einteilungAnlegen('p-katrin', 'a-1107');
+		einteilungAnlegen('p-katrin', 'a-1107', 0);
 
 		const katrin = person('p-katrin');
 		const jakob = kind('k-jakob');

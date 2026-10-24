@@ -70,7 +70,8 @@ import {
 	hatGlRecht,
 	istEigenesKind,
 	istVerwaltung,
-	leitetGruppeVon
+	leitetGruppeVon,
+	teamDarfKind
 } from '../verwaltung/rechte';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
@@ -194,9 +195,11 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
 
 /**
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
- * doppelt. In der Leitungsansicht nur an Kinder der eigenen Gruppen (oder als
- * Verwaltung); andere und unbekannte Kinder werden übersprungen (Extra-Welle
- * nach dem Gesamt-Review). Gibt zurück, wie viele Kinder es neu bekommen haben.
+ * doppelt. In der Leitungsansicht nur an Kinder, bei denen die Person am
+ * `datum` im Team mithelfen darf (`teamDarfKind`, Paket 5c: eigene Gruppen,
+ * eine laufende Einteilung oder Verwaltung); andere und unbekannte Kinder
+ * werden übersprungen (Extra-Welle nach dem Gesamt-Review). Gibt zurück, wie
+ * viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
 	if (glRechtFehlt('abzeichen')) return 0;
@@ -204,7 +207,7 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 	for (const kind of ohneDoppelte(kinder)) {
 		if (demo.rolle === 'leitung') {
 			const k = demo.kinder.find((x) => x.id === kind);
-			if (!k || !leitungDarfKindSchreiben(k)) continue;
+			if (!k || !leitungDarfMithelfen(k, datum)) continue;
 		}
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
@@ -300,10 +303,11 @@ export function glRechtFehlt(recht: GlRecht): boolean {
 }
 
 /**
- * Wächter für das Schreiben am Kind (Spez. §1, Gesamt-Review Paket 5b F1):
- * In der Leitungsansicht nur die Verwaltung oder die GL einer Gruppe des
- * Kindes. Kinder, die eine GL nur über eine Einteilung sieht, sind nur zum
- * Ansehen da. Eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
+ * Wächter für die Gruppenverwaltung am Kind (Spez. §1, Gesamt-Review Paket
+ * 5b F1): In der Leitungsansicht nur die Verwaltung oder die GL einer Gruppe
+ * des Kindes, nie eine nur eingeteilte GL (Abzeichen entfernen, Einladungen,
+ * Stammblatt pflegen ohne Eltern-Konto). Mithelfen bei einer Aktion regelt
+ * `leitungDarfMithelfen` (Paket 5c). Eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
  * schreibt nie. Außerhalb der Leitung (Eltern, Jugendliche, Mitglieder)
  * greift der Wächter nicht — deren Aktionen prüfen sich selbst.
  */
@@ -312,6 +316,41 @@ function leitungDarfKindSchreiben(kind: Kind): boolean {
 	const person = demo.personen.find((p) => p.id === demo.ichId);
 	if (!person) return false;
 	return istVerwaltung(person) || leitetGruppeVon(person, kind, demo.gruppen);
+}
+
+/**
+ * Wächter für die Mitarbeit im Team (Paket 5c, Entscheidung des
+ * Projektinitiators vom 24.10.2026): Vorschläge, Hinweis, Abzeichen vergeben
+ * und Anwesenheit bei einer Aktion. In der Leitungsansicht gilt
+ * `teamDarfKind` am `stichtag` (eigene Gruppen, eine laufende Einteilung,
+ * gesperrte Kinder nie, Verwaltung immer). Eine unbekannte Person schreibt
+ * nie. Außerhalb der Leitung greift der Wächter nicht, wie bei
+ * `leitungDarfKindSchreiben`. Die Gruppenverwaltung bleibt bei
+ * `leitungDarfKindSchreiben`.
+ */
+function leitungDarfMithelfen(kind: Kind, stichtag: string): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return teamDarfKind(person, kind, demo.gruppen, demo.einteilungen, stichtag);
+}
+
+/**
+ * Darf die angemeldete Person bei diesem Termin die Anwesenheit dieses Kindes
+ * ändern (Paket 5c)? Bei einer Aktion (`gruppe === 'aktion'` mit `fuer`) je
+ * Kind nach `leitungDarfMithelfen`. Bei allen anderen Terminen wie bisher die
+ * Gruppe des Termins: Verwaltung oder GL dieser Gruppe. Ein unbekannter Termin
+ * nur für die Verwaltung. Außerhalb der Leitung greift der Wächter nicht.
+ */
+function leitungDarfAnwesenheit(terminId: string, kindId: string, stichtag: string): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (termin?.gruppe === 'aktion' && termin.fuer) {
+		const kind = demo.kinder.find((k) => k.id === kindId);
+		return kind !== undefined && leitungDarfMithelfen(kind, stichtag);
+	}
+	if (!termin) return nurVerwaltung();
+	return leitungDarfGruppe(termin.gruppe);
 }
 
 /**
@@ -473,9 +512,13 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
 	};
 }
 
-/** Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen = Umkehr). */
-export function anwesenheitUmschalten(terminId: string, kindId: string): void {
+/**
+ * Anwesenheit eines Kindes umschalten (speichert sofort; erneut aufrufen =
+ * Umkehr). Nur, wo `leitungDarfAnwesenheit` am Stichtag gilt (Paket 5c).
+ */
+export function anwesenheitUmschalten(terminId: string, kindId: string, stichtag: string): void {
 	if (glRechtFehlt('anwesenheit')) return;
+	if (!leitungDarfAnwesenheit(terminId, kindId, stichtag)) return;
 	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
 	const liste = demo.anwesenheit[terminId];
@@ -484,9 +527,15 @@ export function anwesenheitUmschalten(terminId: string, kindId: string): void {
 	else liste.push(kindId);
 }
 
-/** Leitung: „Alle da“ für eine Gruppenstunde (sofort, mit Rückgängig). */
-export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null {
+/**
+ * Leitung: „Alle da“ für eine Gruppenstunde oder Aktion (sofort, mit
+ * Rückgängig). Kinder, bei denen `leitungDarfAnwesenheit` nicht gilt, werden
+ * übersprungen (Paket 5c); bleibt keines übrig, ändert sich nichts.
+ */
+export function alleAnwesend(terminId: string, alle: string[], stichtag: string): Umkehr | null {
 	if (glRechtFehlt('anwesenheit')) return null;
+	const kinder = alle.filter((k) => leitungDarfAnwesenheit(terminId, k, stichtag));
+	if (kinder.length === 0) return null;
 	const hatte = terminId in demo.anwesenheit;
 	const vorher = [...(demo.anwesenheit[terminId] ?? [])];
 	if (hatte && kinder.every((k) => vorher.includes(k))) return null;
@@ -546,7 +595,8 @@ export function infoGelesen(infoId: string): void {
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
 	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
+	// `datum` ist der Stichtag (Paket 5c: auch eingeteilte GL während der Einteilung).
+	if (!kind || !leitungDarfMithelfen(kind, datum)) return false;
 
 	const feld =
 		aenderung.bereich === 'allergie'
@@ -572,12 +622,13 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
 /**
  * Hinweis für die Leitung setzen, kürzen oder (leer) entfernen. Mehr als
  * HINWEIS_MAX Zeichen ändert nichts und gibt false zurück. Protokolliert nur
- * bei einer echten Änderung.
+ * bei einer echten Änderung. Auch eingeteilte GL während der Einteilung
+ * (Paket 5c, `leitungDarfMithelfen` am `stichtag`).
  */
-export function hinweisSetzen(kindId: string, text: string): boolean {
+export function hinweisSetzen(kindId: string, text: string, stichtag: string): boolean {
 	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
+	if (!kind || !leitungDarfMithelfen(kind, stichtag)) return false;
 	const gekuerzt = text.trim();
 	if (gekuerzt.length > HINWEIS_MAX) return false;
 	const neu = gekuerzt || undefined;
