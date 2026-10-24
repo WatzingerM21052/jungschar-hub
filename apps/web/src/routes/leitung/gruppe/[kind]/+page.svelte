@@ -2,18 +2,34 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindVerwalten from '#lib/components/gruppe/KindVerwalten.svelte';
+	import AbholungBearbeiten from '#lib/components/meinkind/AbholungBearbeiten.svelte';
+	import ErlaubnisseBearbeiten from '#lib/components/meinkind/ErlaubnisseBearbeiten.svelte';
+	import NotfallkarteBearbeiten from '#lib/components/meinkind/NotfallkarteBearbeiten.svelte';
+	import StammdatenBearbeiten from '#lib/components/meinkind/StammdatenBearbeiten.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
 	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
 	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
+	import PapierNachweise from '#lib/components/stammblatt/PapierNachweise.svelte';
 	import VorschlagMachen from '#lib/components/stammblatt/VorschlagMachen.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
-	import { darfIchSehen, gruppePerId, kindPerId } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		darfGruppeVerwalten,
+		darfIchSehen,
+		gruppePerId,
+		ich,
+		kindPerId
+	} from '#lib/demo/auswahl.svelte.ts';
 	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { abholungAnsehen, demo, notfallkarteOeffnen } from '#lib/demo/zustand.svelte.ts';
+	import {
+		abholungAnsehen,
+		demo,
+		glRechtFehlt,
+		notfallkarteOeffnen
+	} from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { tagPlus } from '#lib/leitung.ts';
 	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
@@ -22,6 +38,8 @@
 		mitgliedEntscheidetSelbst,
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
+	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		alterAm,
 		datumText,
@@ -46,17 +64,30 @@
 	const amPc = new MediaQuery('min-width: 960px');
 	// Sprungmarken brauchen Platz neben Liste und Stammblatt.
 	const mitSprungmarken = new MediaQuery('min-width: 1240px');
-	const sprungmarken = [
+	const gefunden = $derived(kindPerId(data.kindId));
+	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
+	const kind = $derived(sichtbar!);
+	// Ohne Eltern-Konto (Spez. §4.4, Paket 5b Task 5): Papier-Erklärungen statt
+	// Zustimmung der Eltern. Das Stammblatt pflegen dann die GL der Gruppe (mit
+	// dem Recht „Stammblatt“) und die Verwaltung, nie eine nur eingeteilte GL.
+	const papier = $derived(sichtbar ? papierErlaubt(kind, heute) : false);
+	const darfPflegen = $derived(
+		sichtbar
+			? stammblattDurchLeitung(kind) &&
+					!glRechtFehlt('stammblatt') &&
+					(istVerwaltung(ich()) || kind.gruppen.some((g) => darfGruppeVerwalten(g)))
+			: false
+	);
+	let ohneKontoInfo = $state(false);
+	const sprungmarken = $derived([
 		{ id: 'stammdaten', text: 'Stammdaten' },
 		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
 		{ id: 'abholung', text: 'Abholung' },
 		{ id: 'notfall', text: 'Notfall' },
+		...(papier ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
 		{ id: 'hinweis', text: 'Hinweis' },
 		{ id: 'pass', text: 'Pass' }
-	];
-	const gefunden = $derived(kindPerId(data.kindId));
-	const sichtbar = $derived(gefunden && darfIchSehen(gefunden, heute) ? gefunden : undefined);
-	const kind = $derived(sichtbar!);
+	]);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
 	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
 	const gruppe = $derived(
@@ -192,8 +223,22 @@
 
 			{#key kind.id}
 				<div class="stammblatt">
-					{#if (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
+					{#if kind.ohneElternKonto || (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
 						<ul class="marken" aria-label="Auf einen Blick">
+							{#if kind.ohneElternKonto}
+								<li class="mit-info">
+									<span class="marke">Ohne Eltern-Konto</span>
+									<button
+										type="button"
+										class="info-knopf"
+										aria-expanded={ohneKontoInfo}
+										aria-controls="ohne-konto-info"
+										aria-label="Was heißt „Ohne Eltern-Konto“?"
+										onclick={() => (ohneKontoInfo = !ohneKontoInfo)}
+										><span aria-hidden="true">ⓘ</span></button
+									>
+								</li>
+							{/if}
 							{#if gesundheit && kind.notfall.allergene.length}
 								<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
 							{/if}
@@ -216,6 +261,12 @@
 								</li>
 							{/if}
 						</ul>
+					{/if}
+					{#if kind.ohneElternKonto && ohneKontoInfo}
+						<p class="erklaerung" id="ohne-konto-info">
+							Die Erziehungsberechtigten haben kein Konto. Die Gruppenleitung pflegt das Stammblatt,
+							Zustimmungen kommen als unterschriebene Erklärung.
+						</p>
 					{/if}
 
 					<div class="abschnitte">
@@ -253,6 +304,11 @@
 									</dd>
 								</div>
 							</dl>
+							{#if darfPflegen}
+								<div class="aktion">
+									<StammdatenBearbeiten {kind} stichtag={heute} />
+								</div>
+							{/if}
 						</Abschnitt>
 
 						<Abschnitt
@@ -266,7 +322,11 @@
 						>
 							<ErlaubnisRaster {kind} />
 							<div class="aktion">
-								<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
+								{#if darfPflegen}
+									<ErlaubnisseBearbeiten {kind} stichtag={heute} />
+								{:else}
+									<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
+								{/if}
 							</div>
 						</Abschnitt>
 
@@ -280,7 +340,9 @@
 							fest={amPc.current}
 							onzeigen={() => einmal(`${kind.id}:abholung`, () => abholungAnsehen(kind.id))}
 						>
-							{#if kind.abholung.length}
+							{#if darfPflegen}
+								<AbholungBearbeiten {kind} stichtag={heute} darf leerText="Niemand eingetragen." />
+							{:else if kind.abholung.length}
 								<dl class="zeilen">
 									{#each kind.abholung as p, i (i)}
 										<div>
@@ -310,7 +372,14 @@
 								? () => einmal(`${kind.id}:notfall`, () => notfallkarteOeffnen(kind.id))
 								: undefined}
 						>
-							{#if !gesundheit}
+							{#if !gesundheit && darfPflegen}
+								<p class="ohne-einwilligung">
+									<strong
+										>{widerrufen ? 'Keine Einwilligung (widerrufen)' : 'Nicht ausgefüllt'}</strong
+									>
+									<span class="leise">Erst die Erklärung zu Gesundheitsdaten hochladen.</span>
+								</p>
+							{:else if !gesundheit}
 								<p class="ohne-einwilligung">
 									<strong
 										>{widerrufen ? 'Keine Einwilligung (widerrufen)' : 'Nicht ausgefüllt'}</strong
@@ -372,9 +441,11 @@
 											{:else}
 												<span class="leise">keine angegeben</span>
 											{/if}
-											<span class="aktion">
-												<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
-											</span>
+											{#if !darfPflegen}
+												<span class="aktion">
+													<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
+												</span>
+											{/if}
 										</dd>
 									</div>
 									{#if kind.notfall.medikamente}
@@ -396,8 +467,25 @@
 										</div>
 									{/if}
 								</dl>
+								{#if darfPflegen}
+									<div class="aktion">
+										<NotfallkarteBearbeiten {kind} stichtag={heute} darfEinwilligen={false} />
+									</div>
+								{/if}
 							{/if}
 						</Abschnitt>
+
+						{#if papier}
+							<Abschnitt
+								id="zustimmungen"
+								symbol="📝"
+								titel="Zustimmungen"
+								zusammenfassung="Erklärungen auf Papier"
+								fest={amPc.current}
+							>
+								<PapierNachweise {kind} stichtag={heute} />
+							</Abschnitt>
+						{/if}
 
 						<Abschnitt
 							id="hinweis"
@@ -542,6 +630,35 @@
 		color: var(--farbe-petrol-900);
 		font-size: 13px;
 		font-weight: 700;
+	}
+	.mit-info {
+		display: inline-flex;
+		align-items: center;
+	}
+	.info-knopf {
+		width: 44px;
+		height: 44px;
+		margin: -10px -6px -10px -2px;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--akzent);
+		font: inherit;
+		font-size: 18px;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.info-knopf:hover,
+	.info-knopf[aria-expanded='true'] {
+		background: var(--akzent-hell);
+	}
+	.erklaerung {
+		margin: 0;
+		padding: 10px 12px;
+		border-radius: 14px;
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-size: 14px;
 	}
 	.marke.warnung {
 		background: var(--warnung-flaeche);

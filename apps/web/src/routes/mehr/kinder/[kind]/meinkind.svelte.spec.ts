@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
@@ -168,5 +169,44 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 			page.getByRole('link', { name: 'Abenteuer-Pass vorher sichern' }).elements()
 		).toHaveLength(0);
 		await expect.element(page.getByRole('button', { name: 'Löschung beantragen' })).toBeVisible();
+	});
+});
+
+/*
+ * Paket 5b Task 5 (Zustandskette Z1): Hat die Leitung eine Papier-Erklärung
+ * hochgeladen und kommt danach ein Elternteil dazu, sehen die Eltern
+ * „✓ Papier, {Datum}“. Widerrufen geht wie bisher und löst die Papier-Quelle ab.
+ */
+describe('Mein Kind: Zustimmung aus Papier', () => {
+	const noah = () => demo.kinder.find((k) => k.id === 'k-noah')!;
+	const datei = { name: 'erklaerung.pdf', typ: 'application/pdf', groesse: 1000 };
+
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		await page.viewport(1440, 900);
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, '2026-10-01')
+		).not.toBeNull();
+		// Danach löst ein Elternteil eine Einladung ein (wie in Z1).
+		noah().eltern = ['k-familie-berger'];
+		noah().ohneElternKonto = undefined;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Eltern sehen „✓ Papier, {Datum}“ und können widerrufen', async () => {
+		await render(Seite, { data: { kindId: 'k-noah' } } as never);
+		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Gesundheitsdaten widerrufen' }).click();
+		await page
+			.getByRole('dialog', { name: 'Gesundheitsdaten widerrufen?' })
+			.getByRole('button', { name: 'Widerrufen' })
+			.click();
+		await expect.element(page.getByText('✓ Papier, 20.09.2026')).not.toBeInTheDocument();
+		expect(noah().einwilligung.papier?.gesundheit).toBeUndefined();
 	});
 });
