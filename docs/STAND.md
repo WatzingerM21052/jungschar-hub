@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 24. Oktober 2026 · nach Paket 5c · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5c fertig, als Nächstes 5d, dann 6 (siehe §0)**
+**Stand:** 24. Oktober 2026 · nach Paket 5d · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5d fertig, als Nächstes 6 Protokoll-Ansicht (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
@@ -127,15 +127,17 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Im Stammblatt steht für sie: „Du bist für {Aktion} eingeteilt und kannst bis {bis} mithelfen.“
   - **Vorlauf** beim Einteilen: 0–30 Tage, Standard 7.
   - **Testdaten:** fünf weitere Eltern-Konten (Huber, Pichler, Moser, Gruber, Lang), ohne Knopf in der Test-Anmeldung.
-- **Als Nächstes: Paket 5d** (Entscheidungen vom 24.10., eigener Plan):
-  - **Volljährige koppeln ihre Eltern freiwillig.** Nur das Mitglied selbst erzeugt den Link „Eltern informiert halten“.
-    - Es wählt, was die Eltern sehen: Termine und Aktionen immer, Pass und Notfallkarte nur nach Wahl.
-    - Es wählt auch, ob die Eltern eine Anmerkung schreiben dürfen (höchstens 200 Zeichen, sichtbar für das Mitglied und die Leitung).
-    - Die Einstellungen sind jederzeit änderbar, die Kopplung jederzeit lösbar. Ändern können die Eltern sonst nichts.
-  - **Papier-Erklärungen** gibt es auch wieder für volljährige Mitglieder mit eigenem Konto.
-    - Widerruft das Mitglied in der App, steht „Widerrufen am … (vom Mitglied selbst)“ beim Dokument.
-    - Für alle gilt: Nach einem Widerruf zählt nur eine Erklärung, die später unterschrieben wurde.
-- **Danach:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Paket 5d erledigt** (Plan `docs/superpowers/plans/2026-10-24-gruppen-kinder-paket-5d-eltern-info-papier.md`, Entscheidungen vom 24.10.):
+  - **Eltern informiert halten** (`lib/verwaltung/infoEltern.ts`, `lib/demo/infoElternAktionen.svelte.ts`):
+    - Ein volljähriges Mitglied mit eigenem Konto erzeugt unter „Meine Daten“ einen Link für seine Eltern. Es wählt, was sie sehen: Termine und Aktionen immer, Pass und Notfallkarte nur nach Wahl. Es wählt auch, ob sie eine Anmerkung schreiben dürfen.
+    - Die Kopplung steht in `kind.infoEltern`, **nicht** in `kind.eltern`. Gekoppelte Eltern haben keine Eltern-Rechte. Sie sehen nur die Seite `/mehr/kinder/info/[kind]`, und auf Startseite und Kalender erscheint das Mitglied bei ihnen nicht.
+    - Die Leitung sieht die Anmerkung im Stammblatt.
+  - **Papier für Erwachsene** ist wieder erlaubt.
+    - Ein Widerruf bleibt beim Dokument sichtbar, mit Herkunft: selbst, Eltern in der App oder auf Papier.
+    - Für alle gilt: Nach einem Widerruf zählt nur eine Erklärung, die später unterschrieben wurde (`papierVorWiderruf`).
+  - **Startdaten:** Elias ist mit Familie Pichler gekoppelt (Pass sichtbar, mit einer Anmerkung).
+  - Prüfliste: V9 und V23 aktualisiert, neu V25.
+- **Als Nächstes:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
 - **Für später:** mehrere Jungscharen aus verschiedenen Orten. Heute gibt es nur Gruppen einer Jungschar, dann müssen Sicht und Teamarbeit je Jungschar getrennt werden.
 - **Eigener Punkt vor Backend #38: Gruppenleitung zugleich Elternteil** (Entscheidung 23.10., Prüfliste V20):
   - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
