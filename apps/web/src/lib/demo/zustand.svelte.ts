@@ -65,7 +65,13 @@ import {
 	widerrufWirksamAb,
 	type MeinKindRechte
 } from '../verwaltung/einwilligung';
-import { hatGlRecht, istEigenesKind, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
+import {
+	eigeneGruppenIds,
+	hatGlRecht,
+	istEigenesKind,
+	istVerwaltung,
+	leitetGruppeVon
+} from '../verwaltung/rechte';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -188,12 +194,18 @@ export function anwesenheitSpeichern(terminId: string, kinder: string[]): void {
 
 /**
  * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
- * doppelt. Gibt zurück, wie viele Kinder es neu bekommen haben.
+ * doppelt. In der Leitungsansicht nur an Kinder der eigenen Gruppen (oder als
+ * Verwaltung); andere und unbekannte Kinder werden übersprungen (Extra-Welle
+ * nach dem Gesamt-Review). Gibt zurück, wie viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
 	if (glRechtFehlt('abzeichen')) return 0;
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
+		if (demo.rolle === 'leitung') {
+			const k = demo.kinder.find((x) => x.id === kind);
+			if (!k || !leitungDarfKindSchreiben(k)) continue;
+		}
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
@@ -300,6 +312,27 @@ function leitungDarfKindSchreiben(kind: Kind): boolean {
 	const person = demo.personen.find((p) => p.id === demo.ichId);
 	if (!person) return false;
 	return istVerwaltung(person) || leitetGruppeVon(person, kind, demo.gruppen);
+}
+
+/**
+ * Wie `leitungDarfKindSchreiben`, aber für eine bestimmte Gruppe (Extra-Welle
+ * nach dem Gesamt-Review, Kinderschutz): Herausnehmen, „nicht mehr dabei“ und
+ * Wechsel vorschlagen nur aus einer Gruppe, die die Person selbst leitet, oder
+ * als Verwaltung. Interne Aufrufe der Verwaltung (Auflösung, Gruppe samt
+ * Kindern löschen) laufen als Verwaltung und werden nie blockiert.
+ */
+function leitungDarfGruppe(gruppeId: string): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return istVerwaltung(person) || eigeneGruppenIds(person, demo.gruppen).includes(gruppeId);
+}
+
+/** Nur die Verwaltung (Verantwortliche, Admin), nur in der Leitungsansicht. */
+function nurVerwaltung(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	return person !== undefined && istVerwaltung(person);
 }
 
 /**
@@ -644,7 +677,8 @@ export function kindAnlegen(
 export function einladungErneuern(kindId: string, stichtag: string): string | null {
 	if (glRechtFehlt('aufnehmen')) return null;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return null;
+	// Nur für Kinder der eigenen Gruppen oder als Verwaltung (Extra-Welle, Kinderschutz).
+	if (!kind || !leitungDarfKindSchreiben(kind)) return null;
 	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst (Block-
 	// Review Fix L1): kein neuer Eltern-Link mehr, auch wenn noch Eltern
 	// verbunden sind.
@@ -727,6 +761,8 @@ export function wechselVorschlagen(
 	jahreswechsel = false
 ): boolean {
 	if (glRechtFehlt('wechsel')) return false;
+	// Nur aus einer Gruppe, die die Person leitet, oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(vonGruppe)) return false;
 	if (vonGruppe === nachGruppe) return false;
 	if (demo.wechsel.some((w) => w.kindId === kindId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -804,6 +840,8 @@ export function wechselZurueckziehen(id: string): boolean {
  */
 export function ausGruppeNehmen(kindId: string, gruppeId: string, stichtag: string): boolean {
 	if (glRechtFehlt('herausnehmen')) return false;
+	// Nur aus einer Gruppe, die die Person leitet, oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(gruppeId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !kind.gruppen.includes(gruppeId)) return false;
 	kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
@@ -816,12 +854,14 @@ export function ausGruppeNehmen(kindId: string, gruppeId: string, stichtag: stri
 }
 
 /**
- * Verantwortliche/Admin ordnen ein aktives Kind (meist „nicht zugeordnet“,
+ * Nur Verantwortliche/Admin (in der Leitungsansicht) ordnen ein aktives Kind (meist „nicht zugeordnet“,
  * aber auch sonst) einer weiteren Gruppe zu (Follow-up A, Paket 3). `false`
  * bei unbekanntem Kind/unbekannter Gruppe, bei einem nicht aktiven Kind oder
  * wenn das Kind schon in der Gruppe ist (dann auch kein Protokoll).
  */
 export function kindZuordnen(kindId: string, gruppeId: string): boolean {
+	// Nur die Verwaltung (Aktion unter „Nicht zugeordnet“, Extra-Welle).
+	if (!nurVerwaltung()) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!kind || !gruppe || kind.status !== 'aktiv') return false;
@@ -846,6 +886,8 @@ export function kindZuordnen(kindId: string, gruppeId: string): boolean {
  */
 export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string): boolean {
 	if (glRechtFehlt('herausnehmen')) return false;
+	// Nur für die angegebene eigene Gruppe oder als Verwaltung (Extra-Welle).
+	if (!leitungDarfGruppe(gruppeId)) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || kind.status === 'gesperrt') return false;
 	const warInGruppe = kind.gruppen.includes(gruppeId);

@@ -840,6 +840,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 
 	it('entfernt dabei nur die offene Wechselanfrage dieses Kindes aus dieser Gruppe', () => {
 		// Eine zweite Anfrage eines anderen Kindes aus derselben Gruppe bleibt erhalten.
+		demo.ichId = 'p-sarah'; // GL der Wichtel (Extra-Welle: nur die eigene Gruppe)
 		wechselVorschlagen('k-jakob', 'wichtel', 'fuechse', '2026-10-17');
 		expect(ausGruppeNehmen('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		expect(demo.wechsel.map((w) => w.kindId)).toEqual(['k-jakob']);
@@ -851,6 +852,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('meldet ein Kind als nicht mehr dabei: gesperrt, Löschanfrage, offene Wechsel verschwinden', () => {
+		demo.ichId = 'p-sarah'; // GL der Wichtel (Extra-Welle: nur die eigene Gruppe)
 		expect(nichtMehrDabei('k-ida', 'wichtel', '2026-10-18')).toBe(true);
 		const ida = demo.kinder.find((k) => k.id === 'k-ida')!;
 		expect(ida.status).toBe('gesperrt');
@@ -862,8 +864,8 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 			id: expect.any(String),
 			kindId: 'k-ida',
 			grund: 'nicht-mehr-dabei',
-			vonId: 'p-katrin',
-			vonName: 'Katrin',
+			vonId: 'p-sarah',
+			vonName: 'Sarah',
 			datum: '2026-10-18'
 		});
 		expect(demo.protokoll.at(-1)).toMatchObject({
@@ -874,6 +876,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('entfernt dabei auch die offene (noch nicht eingelöste) Einladung des Kindes', () => {
+		demo.ichId = 'p-sarah'; // GL der Wichtel (Extra-Welle: nur die eigene Gruppe)
 		einladungErneuern('k-ida', '2026-10-18');
 		expect(demo.einladungen.some((e) => e.kindId === 'k-ida')).toBe(true);
 		expect(nichtMehrDabei('k-ida', 'wichtel', '2026-10-18')).toBe(true);
@@ -881,6 +884,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	});
 
 	it('lässt eine bereits eingelöste Einladung des Kindes unberührt', () => {
+		demo.ichId = 'p-sarah'; // GL der Wichtel (Extra-Welle: nur die eigene Gruppe)
 		einladungErneuern('k-ida', '2026-10-18');
 		const idaEinladung = demo.einladungen.find((e) => e.kindId === 'k-ida')!;
 		idaEinladung.eingeloest = true;
@@ -938,6 +942,8 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	it('Kind in mehreren Gruppen: verliert die letzte Gruppe und wird danach gesperrt', () => {
 		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
 		expect(nichtMehrDabei('k-jonas', 'fuechse', '2026-10-18')).toBe(true);
+		// Die Minis leitet keine GL: das meldet die Verwaltung (Extra-Welle).
+		demo.ichId = 'p-theresa';
 		expect(nichtMehrDabei('k-jonas', 'minis', '2026-10-18')).toBe(true);
 		expect(jonas.gruppen).toEqual([]);
 		expect(jonas.status).toBe('gesperrt');
@@ -956,6 +962,7 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 	it('Kind ohne Gruppe (Nicht zugeordnet): sperrt trotzdem direkt', () => {
 		const jakob = demo.kinder.find((k) => k.id === 'k-jakob')!;
 		jakob.gruppen = [];
+		demo.ichId = 'p-theresa'; // „Nicht zugeordnet“ sieht nur die Verwaltung (Extra-Welle)
 		expect(nichtMehrDabei('k-jakob', '', '2026-10-18')).toBe(true);
 		expect(jakob.status).toBe('gesperrt');
 		// Dazu kommt die Start-Löschanfrage von Max (Paket 5a, Task 2).
@@ -965,9 +972,11 @@ describe('Gruppe verwalten (Paket 3): aus der Gruppe nehmen, nicht mehr dabei', 
 
 describe('Gruppe verwalten (Follow-up A, Paket 3 Task 4): Kind einer Gruppe zuordnen', () => {
 	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	// Zuordnen darf nur die Verwaltung (Extra-Welle nach dem Gesamt-Review).
 	beforeEach(() => {
 		demoZuruecksetzen();
 		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
 	});
 
 	it('ordnet ein aktives Kind ohne Gruppe einer Gruppe zu', () => {
@@ -1940,6 +1949,7 @@ describe('Paket 5b Task 4: ohneGruppeSeit pflegen', () => {
 		const jakob = kind('k-jakob');
 		jakob.gruppen = [];
 		jakob.ohneGruppeSeit = '2026-05-01'; // altes, jetzt überholtes Datum
+		demo.ichId = 'p-theresa'; // Zuordnen nur die Verwaltung (Extra-Welle)
 		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(true);
 		expect(jakob.ohneGruppeSeit).toBeUndefined();
 	});
@@ -1963,6 +1973,7 @@ describe('Paket 5b Task 4: ohneGruppeSeit pflegen', () => {
 		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-18')).toBe(true);
 		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-10-18');
 
+		demo.ichId = 'p-theresa'; // Zuordnen nur die Verwaltung (Extra-Welle)
 		expect(kindZuordnen('k-lena', 'fuechse')).toBe(true);
 		expect(kind('k-lena').ohneGruppeSeit).toBeUndefined();
 
@@ -2039,5 +2050,99 @@ describe('Gesamt-Review F1: eingeteilte GL schreibt nicht bei Kindern fremder Gr
 		demo.ichId = 'gibt-es-nicht';
 		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(false);
 		expect(demo.protokoll).toHaveLength(0);
+	});
+});
+
+/*
+ * Extra-Welle nach dem Gesamt-Review (Entscheidung des Controllers,
+ * Kinderschutz): Schreib-Aktionen der Leitung nur für Kinder der eigenen
+ * Gruppen bzw. für die angegebene eigene Gruppe, oder als Verwaltung.
+ * „Einer Gruppe zuordnen“ nur die Verwaltung. Sarah leitet die Wichtel,
+ * Lena und Jonas sind Füchse.
+ */
+describe('Extra-Welle: Schreib-Aktionen nur für die eigene Gruppe', () => {
+	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+	const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+	});
+
+	it('einladungErneuern: Sarah bei Lena → null, keine Einladung, kein Protokoll', () => {
+		const vorher = kopie(demo.einladungen);
+		expect(einladungErneuern('k-lena', '2026-10-20')).toBeNull();
+		expect(kopie(demo.einladungen)).toEqual(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('nichtMehrDabei: Sarah bei Lena (Füchse) → false, keine Änderung, kein Protokoll', () => {
+		const vorher = kopie(kind('k-lena'));
+		const anfragen = demo.loeschanfragen.length;
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-20')).toBe(false);
+		expect(kopie(kind('k-lena'))).toEqual(vorher);
+		expect(demo.loeschanfragen).toHaveLength(anfragen);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('nichtMehrDabei: Katrin (Füchse) bei Jonas für „minis“, die sie nicht leitet → false', () => {
+		demo.ichId = 'p-katrin';
+		expect(nichtMehrDabei('k-jonas', 'minis', '2026-10-20')).toBe(false);
+		expect(kind('k-jonas').gruppen).toEqual(['fuechse', 'minis']);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('ausGruppeNehmen: Sarah bei Lena → false, keine Änderung, kein Protokoll', () => {
+		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-10-20')).toBe(false);
+		expect(kind('k-lena').gruppen).toEqual(['fuechse']);
+		expect(kind('k-lena').ohneGruppeSeit).toBeUndefined();
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('wechselVorschlagen: Sarah schlägt für Lena keinen Wechsel vor', () => {
+		const vorher = kopie(demo.wechsel);
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-20')).toBe(false);
+		expect(kopie(demo.wechsel)).toEqual(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('abzeichenVergeben: nur Kinder der eigenen Gruppen, die Zahl zählt nur die vergebenen', () => {
+		// Ida ist ein Wichtel, Lena und Jonas sind Füchse.
+		expect(kind('k-ida').gruppen).toContain('wichtel');
+		expect(
+			abzeichenVergeben('ab-test', ['k-lena', 'k-ida', 'k-jonas', 'gibt-es-nicht'], '2026-10-20')
+		).toBe(1);
+		expect(demo.abzeichen['k-ida']?.some((a) => a.id === 'ab-test')).toBe(true);
+		expect(demo.abzeichen['k-lena']?.some((a) => a.id === 'ab-test')).toBe(false);
+		expect(demo.abzeichen['k-jonas']?.some((a) => a.id === 'ab-test')).toBeFalsy();
+		expect(demo.abzeichen['gibt-es-nicht']).toBeUndefined();
+		expect(demo.protokoll.map((e) => e.kindId)).toEqual(['k-ida']);
+	});
+
+	it('kindZuordnen: eine GL nie, auch nicht in die eigene Gruppe; die Verwaltung schon', () => {
+		const jakob = kind('k-jakob');
+		jakob.gruppen = [];
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(false);
+		expect(jakob.gruppen).toEqual([]);
+		expect(demo.protokoll).toHaveLength(0);
+
+		demo.rolle = 'eltern';
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+		expect(kindZuordnen('k-jakob', 'wichtel')).toBe(true);
+	});
+
+	it('die eigene Gruppe und die Verwaltung bleiben frei', () => {
+		demo.ichId = 'p-katrin';
+		expect(einladungErneuern('k-lena', '2026-10-20')).not.toBeNull();
+		expect(wechselVorschlagen('k-lena', 'fuechse', 'adler', '2026-10-20')).toBe(true);
+		expect(ausGruppeNehmen('k-jonas', 'fuechse', '2026-10-20')).toBe(true);
+		demo.ichId = 'p-theresa';
+		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-20')).toBe(true);
+		expect(abzeichenVergeben('ab-test', ['k-ida', 'k-ben'], '2026-10-20')).toBe(2);
 	});
 });
