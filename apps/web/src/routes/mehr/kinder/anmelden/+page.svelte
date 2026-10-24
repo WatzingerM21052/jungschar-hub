@@ -55,18 +55,20 @@
 			return;
 		}
 
+		// Einladung: Ob sie eingelöst, abgelaufen oder für dieses Konto nicht
+		// gedacht ist, entscheidet allein `codeEinloesen` (die Reihenfolge der
+		// Prüfungen dort ist Absicht, Paket 5b). Die Seite wertet nur das Ergebnis aus.
 		const einladung = demo.einladungen.find((e) => e.code.toUpperCase() === norm);
 		if (einladung) {
-			if (einladung.eingeloest) {
-				codeFehler = 'Dieser Code ist ungültig.';
-				return;
-			}
-			if (!istGueltig(einladung.erstellt, heute)) {
-				codeFehler = 'Dieser Code ist abgelaufen. Bitte frag die Leitung nach einem neuen.';
-				return;
-			}
 			const ergebnis = codeEinloesen(code, heute);
-			if (!('fehler' in ergebnis) && ergebnis.art === 'einladung') {
+			if ('fehler' in ergebnis) {
+				codeFehler =
+					ergebnis.fehler === 'abgelaufen'
+						? 'Dieser Code ist abgelaufen. Bitte frag die Leitung nach einem neuen.'
+						: 'Dieser Code ist ungültig.';
+				return;
+			}
+			if (ergebnis.art === 'einladung') {
 				const kind = demo.kinder.find((k) => k.id === ergebnis.kindId);
 				melden(`${kind?.vorname ?? 'Das Kind'} ist jetzt mit deinem Konto verbunden.`);
 				goto(resolve('/mehr/kinder/[kind]', { kind: ergebnis.kindId }));
