@@ -49,7 +49,9 @@
 	);
 	const offenerWechsel = $derived(demo.wechsel.find((w) => w.kindId === kind.id));
 	const ziele = $derived(demo.gruppen.filter((g) => !kind.gruppen.includes(g.id)));
-	const einladung = $derived(demo.einladungen.find((e) => e.kindId === kind.id));
+	const einladung = $derived(
+		demo.einladungen.find((e) => e.kindId === kind.id && (e.art ?? 'eltern') === 'eltern')
+	);
 	const einladungGueltig = $derived(
 		einladung ? !einladung.eingeloest && istGueltig(einladung.erstellt, stichtag) : false
 	);

@@ -87,15 +87,15 @@ export function ohneElternKontoSetzen(kindId: string, an: boolean, stichtag: str
 	}
 
 	if (kind.ohneElternKonto === undefined) return false;
-	kind.ohneElternKonto = undefined;
 	protokollieren('ohne-elternkonto-entfernt', { kindId });
+	kind.ohneElternKonto = undefined;
 	return true;
 }
 
 /**
  * Die GL einer Gruppe des Kindes oder die Verwaltung laden eine unterschriebene
  * Papier-Erklärung hoch (Spez. §4.4, Entscheidung 23.10.): Die Zustimmung
- * gilt sofort. Voraussetzungen: `papierErlaubt(kind)`, eine gültige Datei
+ * gilt sofort. Voraussetzungen: `papierErlaubt(kind, stichtag)`, eine gültige Datei
  * (`papierDateiFehler`) und ein Datum in der Form JJJJ-MM-TT, das nicht nach
  * dem Stichtag liegt. Ein bestehender Nachweis derselben Art bleibt als
  * Beleg stehen, die Zustimmung zeigt auf den neuen (auch wenn die alte
@@ -112,7 +112,7 @@ export function papierHochladen(
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
 	if (!darfPapierBearbeiten(kind)) return null;
-	if (!papierErlaubt(kind)) return null;
+	if (!papierErlaubt(kind, stichtag)) return null;
 	if (papierDateiFehler(datei)) return null;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
 
@@ -157,7 +157,7 @@ export function papierErsetzen(
 	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
 	if (!kind || !nachweis) return false;
 	if (!darfNachweisVerwalten(nachweis, stichtag)) return false;
-	if (!papierErlaubt(kind)) return false;
+	if (!papierErlaubt(kind, stichtag)) return false;
 	if (papierDateiFehler(datei)) return false;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
 

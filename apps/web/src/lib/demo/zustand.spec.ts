@@ -643,6 +643,14 @@ describe('Gruppe verwalten (Paket 3): Kind anlegen, Einladung, Gruppen-Code', ()
 		expect(demo.protokoll.filter((e) => e.aktion === 'einladung-erstellt')).toHaveLength(1);
 	});
 
+	it('Fix L1 (Block-Review): einladungErneuern gibt null für ein volljähriges Mitglied, das selbst entscheidet', () => {
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.geburtsdatum = '2000-01-01'; // testweise volljährig (mitgliedEntscheidetSelbst)
+		expect(einladungErneuern('k-sophie', '2026-10-18')).toBeNull();
+		expect(demo.einladungen).toEqual([]);
+		expect(demo.protokoll).toEqual([]);
+	});
+
 	it('gruppenCodeErzeugen ersetzt den alten Code der Gruppe', () => {
 		const erster = gruppenCodeErzeugen('fuechse', '2026-10-01');
 		expect(erster).toMatch(/^FUE-[A-Z0-9]{4}$/);
@@ -1659,6 +1667,16 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 		expect(alle).toHaveLength(2);
 		expect(alle).toContainEqual(erste);
 		expect(alle.find((e) => e.code === zweiterCode)?.eingeloest).toBe(false);
+	});
+
+	it('Fix L1 (Block-Review): elternteilEinladen gibt null für ein volljähriges Mitglied, das selbst entscheidet', () => {
+		// Sophie hat ein eigenes Konto und ist noch mit Familie Mayr verbunden;
+		// testweise volljährig gemacht (mitgliedEntscheidetSelbst).
+		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
+		sophie.geburtsdatum = '2000-01-01';
+		demo.kontoId = 'k-familie-mayr';
+		expect(elternteilEinladen('k-sophie', '2026-10-18')).toBeNull();
+		expect(demo.einladungen).toEqual([]);
 	});
 
 	it('codeEinloesen: ohne angemeldetes Konto ist jeder Code ungültig', () => {

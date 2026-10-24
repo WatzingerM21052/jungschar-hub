@@ -480,6 +480,28 @@ describe('wiederherstellen', () => {
 		expect(lena.ohneGruppeSeit).toBeUndefined();
 	});
 
+	it('Fix L2 (Block-Review): Sondergruppen (z. B. minis) kommen beim Wiederherstellen zurück', () => {
+		demo.ichId = 'p-johanna';
+		expect(kind('k-jonas').gruppen).toEqual(['fuechse', 'minis']);
+		expect(kindLoeschen('k-jonas', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+		const jonas = kind('k-jonas');
+		expect(jonas.gruppen).toEqual(['fuechse', 'minis']);
+		expect(jonas.ohneGruppeSeit).toBeUndefined();
+	});
+
+	it('Fix L2 (Block-Review): ein Kind nur in einer Sondergruppe bekommt beim Wiederherstellen kein ohneGruppeSeit', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-hannah').gruppen = ['minis'];
+		expect(kindLoeschen('k-hannah', '2026-10-20')).toBe(true);
+		const eintragId = demo.papierkorb[0].id;
+		expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+		const hannah = kind('k-hannah');
+		expect(hannah.gruppen).toEqual(['minis']);
+		expect(hannah.ohneGruppeSeit).toBeUndefined();
+	});
+
 	it('ein Wechsel kommt zurück, wenn beide beteiligten Gruppen noch existieren', () => {
 		demo.ichId = 'p-johanna';
 		expect(kindLoeschen('k-ida', '2026-10-20')).toBe(true);
@@ -600,6 +622,25 @@ describe('wiederherstellen', () => {
 			expect(wiederherstellen(eintragId, '2026-10-20')).toBe(true);
 			expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
 			expect(kind('k-lena').gruppen).toEqual(['fuechse']);
+		});
+
+		it('Fix L4 (Block-Review): die herausgenommenen Kinder bekommen beim Zurückgeben der Gruppe ein altes ohneGruppeSeit gelöscht', () => {
+			demo.ichId = 'p-johanna';
+			// Jonas hat zusätzlich „minis“ und wird darum nur herausgenommen, nicht
+			// gelöscht. Simuliert eine Altlast aus einer früheren Sperrung.
+			kind('k-jonas').ohneGruppeSeit = '2020-01-01';
+			expect(
+				gruppeSamtKindernLoeschen(
+					'fuechse',
+					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					'2026-10-20'
+				)
+			).toBe(true);
+			const eintragId = demo.papierkorb[0].id;
+			expect(wiederherstellen(eintragId, '2026-10-21')).toBe(true);
+			const jonas = kind('k-jonas');
+			expect(jonas.gruppen).toContain('fuechse');
+			expect(jonas.ohneGruppeSeit).toBeUndefined();
 		});
 	});
 });

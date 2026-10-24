@@ -60,6 +60,7 @@ import {
 import {
 	elternDuerfen,
 	gesundheitGueltig,
+	mitgliedEntscheidetSelbst,
 	selbstDarf,
 	widerrufWirksamAb,
 	type MeinKindRechte
@@ -627,6 +628,10 @@ export function einladungErneuern(kindId: string, stichtag: string): string | nu
 	if (glRechtFehlt('aufnehmen')) return null;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst (Block-
+	// Review Fix L1): kein neuer Eltern-Link mehr, auch wenn noch Eltern
+	// verbunden sind.
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	// Ein offener Trennen-Link (`art: 'selbst'`, Paket 5b Task 4) ist ein ganz
@@ -1267,6 +1272,10 @@ export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
 export function elternteilEinladen(kindId: string, stichtag: string): string | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !eigenesKind(kind)) return null;
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst (Block-
+	// Review Fix L1): kein neuer Eltern-Link mehr, auch wenn noch Eltern
+	// verbunden sind.
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
 	// Nur eine noch offene (nicht eingelöste) Einladung wird ersetzt; eine
@@ -1328,6 +1337,10 @@ function einladungEinloesen(
 		return { art: 'einladung', kindId: kind.id };
 	}
 
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst
+	// (Block-Review Fix L1): ein übrig gebliebener, noch gültiger Eltern-Link
+	// darf die Trennung nicht rückgängig machen.
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return { fehler: 'ungueltig' };
 	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
 	einladung.eingeloest = true;
 	protokollieren('einladung-eingeloest', { kindId: kind.id });

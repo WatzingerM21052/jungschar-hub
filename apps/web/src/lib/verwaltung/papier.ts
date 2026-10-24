@@ -4,6 +4,7 @@
  * Uhrzeit testbar ist.
  */
 import { tagPlus } from '../leitung';
+import { mitgliedEntscheidetSelbst } from './einwilligung';
 import { istVerwaltung } from './rechte';
 import type { Kind, PapierArt, PapierNachweis, Person } from './modell';
 
@@ -30,9 +31,13 @@ export function stammblattDurchLeitung(kind: Kind): boolean {
  * Darf eine Papier-Erklärung die Zustimmung der Eltern ersetzen (Spez. §4.3,
  * §4.4)? Nur ohne Eltern-Konto: entweder weil der Admin „Ohne Konto der
  * Erziehungsberechtigten“ eingeschaltet hat, oder weil es eine*n Jugendliche*n
- * mit eigenem Konto ohne Eltern-Konto betrifft.
+ * mit eigenem Konto ohne Eltern-Konto betrifft. Ein volljähriges Mitglied mit
+ * eigenem Konto entscheidet aber selbst (`mitgliedEntscheidetSelbst`,
+ * Block-Review Fix L3): eine Papier-Erklärung darf dessen eigenen Widerruf
+ * nicht überschreiben, also nicht erlaubt.
  */
-export function papierErlaubt(kind: Kind): boolean {
+export function papierErlaubt(kind: Kind, stichtag: string): boolean {
+	if (mitgliedEntscheidetSelbst(kind, stichtag)) return false;
 	return (
 		kind.eltern.length === 0 && (kind.ohneElternKonto !== undefined || kind.selbst !== undefined)
 	);

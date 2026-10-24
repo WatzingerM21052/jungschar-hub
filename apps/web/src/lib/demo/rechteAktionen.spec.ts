@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { demo, demoZuruecksetzen } from './zustand.svelte';
+import { ausGruppeNehmen, demo, demoZuruecksetzen } from './zustand.svelte';
 import {
 	aufloesungBeantragen,
 	aufloesungBestaetigen,
@@ -119,5 +119,12 @@ describe('Zustandsketten Z4/Z5 (Paket 5b Task 2)', () => {
 		const genommen = demo.protokoll.filter((e) => e.aktion === 'aus-gruppe-genommen');
 		expect(genommen.length).toBe(kinderVorher.length);
 		expect(genommen.every((e) => e.wer === 'p-johanna')).toBe(true);
+
+		// Fix L4 (Block-Review): Katrin selbst bleibt blockiert, auch nach dieser
+		// Auflösung über den Admin — der Wächter greift bei ihr sehr wohl, nur
+		// beim handelnden Admin nicht.
+		demo.ichId = 'p-katrin';
+		expect(ausGruppeNehmen('k-ida', 'wichtel', '2026-10-21')).toBe(false);
+		expect(demo.kinder.find((k) => k.id === 'k-ida')!.gruppen).toContain('wichtel');
 	});
 });

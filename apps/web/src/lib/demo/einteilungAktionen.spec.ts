@@ -118,6 +118,10 @@ describe('einteilungEntfernen', () => {
 		demo.ichId = 'p-johanna';
 		expect(einteilungEntfernen(id)).toBe(false);
 		expect(demo.einteilungen).toHaveLength(1);
+		// Fix L4 (Block-Review): kein zusätzlicher Protokoll-Eintrag, nur der
+		// eine von einteilungAnlegen oben.
+		expect(demo.protokoll).toHaveLength(1);
+		expect(demo.protokoll[0].aktion).toBe('einteilung-angelegt');
 	});
 });
 

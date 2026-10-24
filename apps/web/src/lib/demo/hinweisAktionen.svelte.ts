@@ -35,7 +35,10 @@ export function trennenEinladen(kindId: string, stichtag: string): string | null
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !volljaehrigFuerEltern(kind, stichtag)) return null;
 
-	const code = codeErzeugen(`${kind.vorname} ${kind.nachname}`);
+	// Datensparsamkeit (Block-Review Fix L4): wie bei den anderen Einladungen
+	// kommt der Code-Präfix aus dem Gruppennamen, nie aus dem Namen des Kindes.
+	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
+	const code = codeErzeugen(gruppe?.name ?? '');
 	demo.einladungen = demo.einladungen.filter(
 		(e) => !(e.kindId === kindId && e.art === 'selbst' && !e.eingeloest)
 	);

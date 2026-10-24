@@ -73,12 +73,12 @@ describe('stammblattDurchLeitung', () => {
 describe('papierErlaubt', () => {
 	it('ohne Eltern-Konto: Papier ersetzt die Eltern-Zustimmung', () => {
 		const kind = basisKind({ ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' } });
-		expect(papierErlaubt(kind)).toBe(true);
+		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
 	});
 
 	it('Jugendliche mit eigenem Konto ohne Eltern-Konto: auch erlaubt (Spez. §4.3)', () => {
 		const kind = basisKind({ selbst: 'k-test' });
-		expect(papierErlaubt(kind)).toBe(true);
+		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
 	});
 
 	it('mit Eltern-Konto: nicht erlaubt', () => {
@@ -86,11 +86,21 @@ describe('papierErlaubt', () => {
 			ohneElternKonto: { am: '2026-09-15', vonName: 'Johanna' },
 			eltern: ['k-familie-berger']
 		});
-		expect(papierErlaubt(kind)).toBe(false);
+		expect(papierErlaubt(kind, '2026-10-18')).toBe(false);
 	});
 
 	it('weder ohne Eltern-Konto noch mit eigenem Konto: nicht erlaubt', () => {
-		expect(papierErlaubt(basisKind())).toBe(false);
+		expect(papierErlaubt(basisKind(), '2026-10-18')).toBe(false);
+	});
+
+	it('Fix L3 (Block-Review): ein volljähriges Mitglied mit eigenem Konto entscheidet selbst, kein Papier mehr', () => {
+		const kind = basisKind({ selbst: 'k-test', geburtsdatum: '2000-01-01' });
+		expect(papierErlaubt(kind, '2026-10-18')).toBe(false);
+	});
+
+	it('ein minderjähriges Mitglied mit eigenem Konto bleibt erlaubt', () => {
+		const kind = basisKind({ selbst: 'k-test', geburtsdatum: '2012-01-01' });
+		expect(papierErlaubt(kind, '2026-10-18')).toBe(true);
 	});
 });
 

@@ -115,7 +115,11 @@
 	// Zweites Elternteil einladen (nur Eltern).
 	const einladung = $derived(
 		demo.einladungen.find(
-			(x) => x.kindId === kind.id && !x.eingeloest && istGueltig(x.erstellt, stichtag)
+			(x) =>
+				x.kindId === kind.id &&
+				(x.art ?? 'eltern') === 'eltern' &&
+				!x.eingeloest &&
+				istGueltig(x.erstellt, stichtag)
 		)
 	);
 	function einladen() {

@@ -191,7 +191,7 @@ const elias = (emma: Kind): Kind => ({
 });
 
 /**
- * Noah Steiner (6, Wichtel): ohne Eltern-Konto, der Admin (Johanna) hat
+ * Noah Steiner (7, Wichtel): ohne Eltern-Konto, der Admin (Johanna) hat
  * „Ohne Konto der Erziehungsberechtigten“ eingeschaltet (Spez. §4.4, Paket 5b
  * Task 1). Ohne Eltern bleiben Erlaubnisse, Abholung und Einwilligung offen,
  * bis die Leitung sie über das Stammblatt pflegt bzw. Papier-Erklärungen

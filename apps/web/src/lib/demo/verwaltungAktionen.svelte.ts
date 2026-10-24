@@ -193,7 +193,13 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 /** Ein wiederhergestelltes Kind einfügen, mit allen Abhängigkeiten, die noch passen. */
 function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string): void {
 	const gruppenIds = demo.gruppen.map((g) => g.id);
-	const gruppen = schnappschuss.kind.gruppen.filter((g) => gruppenIds.includes(g));
+	// Sondergruppen (minis/pfarre/aktion, termine.ts) sind keine
+	// `Verwaltungsgruppe` und stehen nie in `demo.gruppen` — sie kommen aber
+	// trotzdem zurück (Block-Review Fix L2). Nur eine echte Wechselanfrage
+	// bleibt unten auf `demo.gruppen` beschränkt.
+	const gruppen = schnappschuss.kind.gruppen.filter(
+		(g) => gruppenIds.includes(g) || Object.hasOwn(sondergruppen, g)
+	);
 	const kind: Kind = {
 		...schnappschuss.kind,
 		gruppen,
@@ -282,6 +288,9 @@ export function wiederherstellen(eintragId: string, stichtag: string): boolean {
 			const kind = demo.kinder.find((k) => k.id === kindId);
 			if (kind && kind.status === 'aktiv' && !kind.gruppen.includes(gruppeId)) {
 				kind.gruppen.push(gruppeId);
+				// Block-Review Fix L4: hat die Gruppe zurück, ein altes
+				// ohneGruppeSeit zählt nicht mehr.
+				kind.ohneGruppeSeit = undefined;
 			}
 		}
 	}

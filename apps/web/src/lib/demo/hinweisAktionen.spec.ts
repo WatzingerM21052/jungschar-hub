@@ -34,6 +34,19 @@ describe('trennenEinladen', () => {
 		});
 	});
 
+	it('Fix L4 (Block-Review): der Code kommt aus dem Gruppennamen, nie aus dem Namen des Kindes (Datensparsamkeit)', () => {
+		// Hannah ist nur bei den Minis (Sondergruppe, keine `demo.gruppen`-Gruppe)
+		// → wie bei den anderen Einladungen ohne Gruppe der „KIN“-Präfix, nicht
+		// „HAN“ (ihr Vorname).
+		const code = trennenEinladen('k-hannah', '2026-10-13')!;
+		expect(code).toMatch(/^KIN-[A-Z0-9]{4}$/);
+
+		// Mit einer echten Gruppe zählt deren Name (wie bei den anderen Einladungen).
+		kind('k-hannah').gruppen = ['fuechse'];
+		const codeMitGruppe = trennenEinladen('k-hannah', '2026-10-14')!;
+		expect(codeMitGruppe).toMatch(/^FUE-[A-Z0-9]{4}$/);
+	});
+
 	it('ersetzt eine offene Trennen-Einladung desselben Kindes, die Eltern bleiben verbunden', () => {
 		const erste = trennenEinladen('k-hannah', '2026-10-13');
 		const zweite = trennenEinladen('k-hannah', '2026-10-14');
@@ -123,18 +136,46 @@ describe('codeEinloesen: Trennen-Link (Paket 5b Task 4, nur per Unit-Test prüfb
 		expect(codeEinloesen(code, '2026-10-14')).toEqual({ fehler: 'ungueltig' });
 	});
 
-	it('Z9: Trennen-Link erzeugt → Kind gelöscht → wiederhergestellt: Einladung kommt zurück (Kind hat eine Gruppe), Eltern bleiben verbunden', () => {
-		// „minis“ ist eine Sondergruppe, keine `Verwaltungsgruppe`: `wiederherstellen`
-		// würde sie (unabhängig von Task 4) nicht wieder eintragen. Für diesen
-		// Test zählt nur „hat danach eine echte Gruppe“, darum testweise Füchse.
-		kind('k-hannah').gruppen = ['fuechse'];
+	it('Fix L1 (Block-Review): ein übrig gebliebener Eltern-Link kann Trennen nicht rückgängig machen', () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner';
+		const elternCode = elternteilEinladen('k-hannah', '2026-10-13')!;
+		expect(elternCode).not.toBeNull();
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna';
+		const selbstCode = trennenEinladen('k-hannah', '2026-10-14')!;
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-test-mitglied';
+		expect(codeEinloesen(selbstCode, '2026-10-15')).toEqual({
+			art: 'einladung',
+			kindId: 'k-hannah'
+		});
+		expect(kind('k-hannah').eltern).toEqual([]);
+
+		// Familie Leitner versucht, den übrig gebliebenen Eltern-Code E einzulösen.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner';
+		expect(codeEinloesen(elternCode, '2026-10-16')).toEqual({ fehler: 'ungueltig' });
+		expect(kind('k-hannah').eltern).toEqual([]);
+	});
+
+	it('Z9: Trennen-Link erzeugt → Kind gelöscht → wiederhergestellt: Einladung (art: "selbst") kommt zurück, Eltern bleiben verbunden', () => {
+		// Hannah ist in Wirklichkeit nur bei den Minis (Sondergruppe) — seit
+		// Fix L2 (Block-Review) kommt das beim Wiederherstellen jetzt zurück,
+		// kein Grund mehr, testweise eine echte Gruppe unterzuschieben.
+		expect(kind('k-hannah').gruppen).toEqual(['minis']);
 		const code = trennenEinladen('k-hannah', '2026-10-13')!;
 		expect(kindLoeschen('k-hannah', '2026-10-14')).toBe(true);
 		const eintragId = demo.papierkorb[0].id;
 		expect(wiederherstellen(eintragId, '2026-10-15')).toBe(true);
-		expect(demo.einladungen.some((e) => e.code === code && e.kindId === 'k-hannah')).toBe(true);
-		expect(kind('k-hannah').eltern).toEqual(['k-familie-leitner']);
-		expect(kind('k-hannah').selbst).toBeUndefined();
+		const hannah = kind('k-hannah');
+		expect(hannah.gruppen).toEqual(['minis']);
+		const einladung = demo.einladungen.find((e) => e.code === code && e.kindId === 'k-hannah');
+		expect(einladung).toMatchObject({ art: 'selbst', eingeloest: false });
+		expect(hannah.eltern).toEqual(['k-familie-leitner']);
+		expect(hannah.selbst).toBeUndefined();
 	});
 });
 
