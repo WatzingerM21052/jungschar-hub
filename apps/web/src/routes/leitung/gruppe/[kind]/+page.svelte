@@ -16,13 +16,7 @@
 	import VorschlagMachen from '#lib/components/stammblatt/VorschlagMachen.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
-	import {
-		darfGruppeVerwalten,
-		darfIchSehen,
-		gruppePerId,
-		ich,
-		kindPerId
-	} from '#lib/demo/auswahl.svelte.ts';
+	import { darfIchSehen, gruppePerId, ich, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
@@ -40,7 +34,7 @@
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
-	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
 	import {
 		alterAm,
 		datumText,
@@ -72,12 +66,20 @@
 	// Zustimmung der Eltern. Das Stammblatt pflegen dann die GL der Gruppe (mit
 	// dem Recht „Stammblatt“) und die Verwaltung, nie eine nur eingeteilte GL.
 	const papier = $derived(sichtbar ? papierErlaubt(kind, heute) : false);
+	// Schreiben nur bei Kindern der eigenen Gruppen oder als Verwaltung (Spez. §1,
+	// Gesamt-Review F1): Kinder aus einer Einteilung sind nur zum Ansehen da.
+	const verwaltung = $derived(istVerwaltung(ich()));
+	const eigeneGruppe = $derived(
+		sichtbar ? verwaltung || leitetGruppeVon(ich(), kind, demo.gruppen) : false
+	);
 	const darfPflegen = $derived(
-		sichtbar
-			? stammblattDurchLeitung(kind) &&
-					!glRechtFehlt('stammblatt') &&
-					(istVerwaltung(ich()) || kind.gruppen.some((g) => darfGruppeVerwalten(g)))
-			: false
+		sichtbar ? stammblattDurchLeitung(kind) && !glRechtFehlt('stammblatt') && eigeneGruppe : false
+	);
+	// Gesamt-Review F2: Nach dem Eltern-Beitritt, dem Trennen oder dem Ausschalten
+	// von „Ohne Eltern-Konto“ bleiben die Nachweise für die Verwaltung erreichbar
+	// (ansehen, löschen, Widerruf eintragen), Hochladen nur bei `papierErlaubt`.
+	const zustimmungenZeigen = $derived(
+		papier || (sichtbar ? verwaltung && (kind.papier?.length ?? 0) > 0 : false)
 	);
 	// Ohne Recht „Stammblatt“ (Paket 5b Task 6): keine Vorschläge, kein Hinweis
 	// bearbeiten, keine Papier-Erklärungen. Ohne Recht „Abzeichen“ kein Entfernen.
@@ -89,7 +91,7 @@
 		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
 		{ id: 'abholung', text: 'Abholung' },
 		{ id: 'notfall', text: 'Notfall' },
-		...(papier ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
+		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
 		{ id: 'hinweis', text: 'Hinweis' },
 		{ id: 'pass', text: 'Pass' }
 	]);
@@ -333,7 +335,7 @@
 							<div class="aktion">
 								{#if darfPflegen}
 									<ErlaubnisseBearbeiten {kind} stichtag={heute} />
-								{:else if !ohneStammblatt}
+								{:else if eigeneGruppe && !ohneStammblatt}
 									<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
 								{/if}
 							</div>
@@ -450,7 +452,7 @@
 											{:else}
 												<span class="leise">keine angegeben</span>
 											{/if}
-											{#if !darfPflegen && !ohneStammblatt}
+											{#if !darfPflegen && eigeneGruppe && !ohneStammblatt}
 												<span class="aktion">
 													<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
 												</span>
@@ -484,7 +486,7 @@
 							{/if}
 						</Abschnitt>
 
-						{#if papier}
+						{#if zustimmungenZeigen}
 							<Abschnitt
 								id="zustimmungen"
 								symbol="📝"
@@ -508,7 +510,7 @@
 							{:else}
 								<p class="leise">Kein Hinweis.</p>
 							{/if}
-							{#if !ohneStammblatt}
+							{#if eigeneGruppe && !ohneStammblatt}
 								<div class="aktion">
 									<HinweisBearbeiten {kind} />
 								</div>
@@ -528,7 +530,7 @@
 								gruppe={gruppe?.name ??
 									(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')}
 								{alter}
-								entfernbar={!ohneAbzeichen}
+								entfernbar={eigeneGruppe && !ohneAbzeichen}
 							/>
 						</Abschnitt>
 					</div>

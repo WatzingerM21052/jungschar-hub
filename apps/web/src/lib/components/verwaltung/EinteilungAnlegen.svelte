@@ -17,6 +17,7 @@
 	} from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Person } from '#lib/verwaltung/modell.ts';
+	import { untrack } from 'svelte';
 
 	/*
 	 * „Für eine Aktion einteilen…“ (Paket 5b Task 6, Spez. §1): Die Verwaltung
@@ -32,21 +33,30 @@
 	}: { person: Person; stichtag: string; offen?: boolean } = $props();
 
 	const uid = $props.id();
+	const einteilbar = $derived(einteilbareAktionen(stichtag));
 	const aktionen = $derived(
-		einteilbareAktionen(stichtag).filter(
-			(t) => !einteilungenVon(person.id).some((e) => e.aktionId === t.id)
-		)
+		einteilbar.filter((t) => !einteilungenVon(person.id).some((e) => e.aktionId === t.id))
 	);
 	const leer = $derived(aktionen.length === 0);
+	// Gibt es Aktionen, ist die Person aber schon überall eingeteilt, sagt das der Leertext.
+	const leerText = $derived(
+		einteilbar.length > 0
+			? `${person.name} ist schon für alle Aktionen mit Anmeldungen eingeteilt.`
+			: 'Gerade gibt es keine Aktion mit Anmeldungen.'
+	);
 
 	let ziel = $state('');
 	let versucht = $state(false);
 	const fehler = $derived(versucht && !ziel ? 'Bitte wähle eine Aktion.' : undefined);
 
+	// Nur beim Öffnen vorbelegen: Ändern sich danach die Aktionen (z. B. eine
+	// neue Anmeldung), springt die Auswahl nicht zurück (Gesamt-Review F6).
 	$effect(() => {
 		if (!offen) return;
-		versucht = false;
-		ziel = aktionen.length === 1 ? aktionen[0].id : '';
+		untrack(() => {
+			versucht = false;
+			ziel = aktionen.length === 1 ? aktionen[0].id : '';
+		});
 	});
 
 	const kinderText = (n: number) => `${n} ${n === 1 ? 'Kind' : 'Kinder'} angemeldet`;
@@ -75,7 +85,7 @@
 	onbestaetigen={einteilen}
 >
 	{#if leer}
-		<Leer titel="Gerade gibt es keine Aktion mit Anmeldungen." />
+		<Leer titel={leerText} />
 	{:else}
 		<div class="inhalt">
 			<fieldset

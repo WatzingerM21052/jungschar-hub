@@ -13,6 +13,8 @@ import {
 	volljaehrigeOhneKonto
 } from './hinweisAktionen.svelte';
 
+import type { ProtokollEintrag } from '../verwaltung/modell';
+
 const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 
 beforeEach(() => {
@@ -22,6 +24,22 @@ beforeEach(() => {
 });
 
 describe('trennenEinladen', () => {
+	it('Gesamt-Review F6: protokolliert, bevor die alte offene Einladung verschwindet', () => {
+		const alt = trennenEinladen('k-hannah', '2026-10-13')!;
+		const stand: boolean[] = [];
+		class Mitschnitt extends Array<ProtokollEintrag> {
+			override push(...eintraege: ProtokollEintrag[]): number {
+				stand.push(demo.einladungen.some((e) => e.code === alt));
+				return super.push(...eintraege);
+			}
+		}
+		demo.protokoll = new Mitschnitt();
+		const neu = trennenEinladen('k-hannah', '2026-10-14')!;
+		expect(stand).toEqual([true]);
+		expect(demo.einladungen.some((e) => e.code === alt)).toBe(false);
+		expect(demo.einladungen.some((e) => e.code === neu)).toBe(true);
+	});
+
 	it('nur bei Volljährigkeit (volljaehrigFuerEltern): Paul (10) nicht, Hannah (18) schon', () => {
 		expect(trennenEinladen('k-paul', '2026-10-13')).toBeNull();
 		const code = trennenEinladen('k-hannah', '2026-10-13');
@@ -159,6 +177,34 @@ describe('codeEinloesen: Trennen-Link (Paket 5b Task 4, nur per Unit-Test prüfb
 		demo.kontoId = 'k-familie-leitner';
 		expect(codeEinloesen(elternCode, '2026-10-16')).toEqual({ fehler: 'ungueltig' });
 		expect(kind('k-hannah').eltern).toEqual([]);
+		// Gesamt-Review F3: Nach dem Einlösen bleibt keine offene Einladung übrig,
+		// die eingelöste bleibt als Beleg.
+		const offen = demo.einladungen.filter((e) => e.kindId === 'k-hannah' && !e.eingeloest);
+		expect(offen).toEqual([]);
+		expect(demo.einladungen.find((e) => e.code === selbstCode)?.eingeloest).toBe(true);
+	});
+
+	it('Gesamt-Review F3: ein alter Eltern-Link nach dem Trennen ergibt immer „ungueltig“, auch abgelaufen oder eingelöst', () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna';
+		const selbstCode = trennenEinladen('k-hannah', '2026-10-14')!;
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-test-mitglied';
+		expect(codeEinloesen(selbstCode, '2026-10-15')).toMatchObject({ kindId: 'k-hannah' });
+
+		// Übrig gebliebene Eltern-Links, direkt in den Zustand gelegt: einer
+		// längst abgelaufen, einer schon eingelöst.
+		demo.einladungen.push(
+			{ code: 'ALT-1111', kindId: 'k-hannah', erstellt: '2026-01-02', eingeloest: false },
+			{ code: 'ALT-2222', kindId: 'k-hannah', erstellt: '2026-10-14', eingeloest: true }
+		);
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-leitner';
+		const vorher = demo.protokoll.length;
+		expect(codeEinloesen('ALT-1111', '2026-10-16')).toEqual({ fehler: 'ungueltig' });
+		expect(codeEinloesen('ALT-2222', '2026-10-16')).toEqual({ fehler: 'ungueltig' });
+		expect(kind('k-hannah').eltern).toEqual([]);
+		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
 	it('Z9: Trennen-Link erzeugt → Kind gelöscht → wiederhergestellt: Einladung (art: "selbst") kommt zurück, Eltern bleiben verbunden', () => {

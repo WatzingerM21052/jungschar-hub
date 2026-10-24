@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
-import { loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
+import { loeschFrist, loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
 import {
 	startKinder,
 	startKonten,
@@ -274,7 +274,7 @@ describe('Startdaten der Verwaltung', () => {
 	});
 
 	// Paket 5a, Task 2: Max (Wichtel) ist mit Familie Eder verbunden, die seit
-	// 2026-09-20 eine Löschung beantragt hat.
+	// 2026-09-10 eine Löschung beantragt hat.
 	it('Max gehört zur Familie Eder, die seine Löschung beantragt hat', () => {
 		const max = startKinder.find((k) => k.id === 'k-max')!;
 		expect(max).toMatchObject({ vorname: 'Max', nachname: 'Eder', eltern: ['k-familie-eder'] });
@@ -285,7 +285,7 @@ describe('Startdaten der Verwaltung', () => {
 				grund: 'eltern',
 				vonId: 'k-familie-eder',
 				vonName: 'Familie Eder',
-				datum: '2026-09-20'
+				datum: '2026-09-10'
 			}
 		]);
 	});
@@ -293,5 +293,9 @@ describe('Startdaten der Verwaltung', () => {
 	it('die Löschanfrage von Max ist an jedem Demo-Stichtag überfällig (ab 13.10. bis 12.12.)', () => {
 		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-10-13')).toBe(true);
 		expect(loeschanfrageUeberfaellig(startLoeschanfragen[0], '2026-12-12')).toBe(true);
+		// Gesamt-Review F5: Die Frist liegt vor dem Prüffenster (13.10.–12.12.),
+		// „Frist war am 10.10.2026“ gilt also an jedem Demo-Stichtag.
+		expect(loeschFrist(startLoeschanfragen[0])).toBe('2026-10-10');
+		expect(loeschFrist(startLoeschanfragen[0]) < '2026-10-13').toBe(true);
 	});
 });

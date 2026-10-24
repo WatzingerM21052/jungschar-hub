@@ -375,10 +375,11 @@ describe('Zustandsketten (Querschnitt)', () => {
 		demo.ichId = 'p-sarah';
 		expect(kindBearbeiten('k-noah', { tshirt: '116' }, '2026-10-20')).toBe(false);
 
-		// `codeEinloesen` kümmert sich nicht um `ohneElternKonto` (das bleibt bis
-		// Task 4 gesetzt); harmlos, weil `eltern.length > 0` sowohl
-		// `stammblattDurchLeitung` als auch `papierErlaubt` sperrt.
-		expect(kind('k-noah').ohneElternKonto).toBeDefined();
+		// Gesamt-Review F4: Mit dem Eltern-Beitritt verschwindet die Marke „Ohne
+		// Eltern-Konto“, protokolliert vor dem Entfernen.
+		expect(kind('k-noah').ohneElternKonto).toBeUndefined();
+		const aktionen = demo.protokoll.map((e) => e.aktion);
+		expect(aktionen.slice(-2)).toEqual(['ohne-elternkonto-entfernt', 'einladung-eingeloest']);
 
 		expect(gesundheitGueltig(kind('k-noah').einwilligung, '2026-10-20')).toBe(true); // bleibt gültig
 		expect(papierZustimmung(kind('k-noah'), 'gesundheit')).toMatchObject({

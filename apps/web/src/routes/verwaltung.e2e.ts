@@ -216,7 +216,7 @@ test('Theresa: überfällige Löschanfrage von Max ablehnen, nur mit Begründung
 	const max = zeile(page, 'Max Eder');
 	await expect(max).toContainText('Eltern beantragen die Löschung');
 	await expect(max).toContainText('seit über 2 Wochen offen');
-	await expect(max).toContainText('Frist war am 20.10.2026');
+	await expect(max).toContainText('Frist war am 10.10.2026');
 
 	await menue(page, 'Löschanfrage Max Eder', 'Ablehnen…');
 	const dialog = page.getByRole('dialog', { name: 'Löschanfrage ablehnen' });

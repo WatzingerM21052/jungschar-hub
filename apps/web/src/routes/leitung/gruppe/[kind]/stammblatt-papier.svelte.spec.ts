@@ -1,7 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
+import {
+	codeEinloesen,
+	demo,
+	demoZuruecksetzen,
+	einladungErneuern
+} from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -127,5 +133,59 @@ describe('Stammblatt ohne Eltern-Konto', () => {
 		await expect.element(page.getByRole('button', { name: 'Löschen…' })).toBeVisible();
 		expect(page.getByRole('button', { name: /^Ohne Eltern-Konto/ }).elements()).toHaveLength(0);
 		expect(page.getByText('Zustimmungen', { exact: true }).elements()).toHaveLength(0);
+	});
+});
+
+/*
+ * Gesamt-Review Paket 5b F2: Nach dem Eltern-Beitritt sind Nachweise und die
+ * Papier-Zustimmung noch da. Die Verwaltung erreicht sie weiter (ansehen,
+ * löschen), hochladen oder ersetzen geht nicht mehr. Die GL sieht den
+ * Abschnitt nicht mehr.
+ */
+describe('Stammblatt: Papier-Nachweise nach dem Eltern-Beitritt', () => {
+	const datei = { name: 'noah-gesundheit.pdf', typ: 'application/pdf', groesse: 1000 };
+
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(
+			papierHochladen('k-noah', 'gesundheit', '2026-10-01', datei, '2026-10-13')
+		).not.toBeNull();
+		const code = einladungErneuern('k-noah', '2026-10-13')!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, '2026-10-13')).toEqual({ art: 'einladung', kindId: 'k-noah' });
+		demo.rolle = 'leitung';
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Johanna (Admin) sieht die Liste und kann löschen, aber nicht hochladen oder ersetzen', async () => {
+		demo.ichId = 'p-johanna';
+		await render(Seite, { data: { kindId: 'k-noah' } } as never);
+		const liste = page.getByRole('region', { name: 'Hochgeladene Erklärungen' });
+		await expect.element(liste.getByText('noah-gesundheit.pdf')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Erklärung hochladen' }).elements()).toHaveLength(0);
+
+		await liste
+			.getByRole('button', { name: 'Weitere Aktionen: Gesundheitsdaten, 01.10.2026' })
+			.click();
+		await expect.element(page.getByRole('button', { name: 'Löschen…' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Ersetzen…' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Löschen…' }).click();
+		await page
+			.getByRole('dialog', { name: 'Erklärung löschen?' })
+			.getByRole('button', { name: 'Löschen' })
+			.click();
+		await expect.poll(() => noah().papier ?? []).toHaveLength(0);
+	});
+
+	it('Sarah (GL) sieht den Abschnitt nicht mehr', async () => {
+		demo.ichId = 'p-sarah';
+		await render(Seite, { data: { kindId: 'k-noah' } } as never);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Noah Steiner');
+		expect(page.getByText('Zustimmungen', { exact: true }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Erklärung hochladen' }).elements()).toHaveLength(0);
 	});
 });

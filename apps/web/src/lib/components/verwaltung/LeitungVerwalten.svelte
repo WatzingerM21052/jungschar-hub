@@ -168,10 +168,14 @@
 		else melden('Das war nicht möglich.');
 	}
 
-	/** Entfernen und neu anlegen, damit neue Anmeldungen dazukommen. Erst prüfen, dann entfernen. */
+	/**
+	 * Entfernen und neu anlegen, damit neue Anmeldungen dazukommen. Erst prüfen
+	 * (auch die Stufe, wie `einteilungAnlegen`), dann entfernen: nie zuerst
+	 * löschen und danach einen Fehler melden.
+	 */
 	function neuEinteilen(p: Person, e: Einteilung) {
 		const termin = terminVon(e);
-		if (!termin || !termin.fuer?.length) {
+		if (p.stufe !== 'gl' || !termin || !termin.fuer?.length) {
 			melden('Das war nicht möglich.');
 			return;
 		}

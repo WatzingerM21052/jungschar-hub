@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { einteilungAnlegen } from '#lib/demo/einteilungAktionen.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import type { GlRecht } from '#lib/verwaltung/modell.ts';
 import Seite from './+page.svelte';
@@ -84,6 +85,41 @@ describe('Stammblatt: eingeschränkte GL', () => {
 			.toBeVisible();
 		expect(
 			page.getByRole('button', { name: 'Einladungs-Link für die Eltern' }).elements()
+		).toHaveLength(0);
+	});
+});
+
+/*
+ * Gesamt-Review Paket 5b F1: Sarah leitet die Wichtel und sieht Lena (Füchse)
+ * nur über eine Einteilung. Das Stammblatt ist dann nur zum Ansehen da: kein
+ * Vorschlag, kein Hinweis bearbeiten, kein Abzeichen entfernen.
+ */
+describe('Stammblatt: nur über eine Einteilung sichtbar', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna';
+		const id = einteilungAnlegen('p-sarah', 'a-1212')!;
+		expect(id).not.toBeNull();
+		// Über den ganzen Demo-Zeitraum, damit Lena am heutigen Stichtag sichtbar ist.
+		const e = demo.einteilungen.find((x) => x.id === id)!;
+		e.von = '2026-10-13';
+		e.bis = '2026-12-12';
+		demo.ichId = 'p-sarah';
+		await page.viewport(1440, 900);
+	});
+	afterEach(() => page.viewport(414, 896));
+
+	it('Lena (fremde Gruppe): sichtbar, aber ohne Bedienelemente zum Schreiben', async () => {
+		await render(Seite, { data: { kindId: 'k-lena' } } as never);
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Lena Berger' }))
+			.toBeVisible();
+		await expect.element(page.getByText('Rallye').first()).toBeInTheDocument();
+		expect(page.getByRole('button', { name: 'Hinweis bearbeiten' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Vorschlag machen' }).elements()).toHaveLength(0);
+		expect(
+			page.getByRole('button', { name: /^Weitere Aktionen: (?!Lena$)/ }).elements()
 		).toHaveLength(0);
 	});
 });

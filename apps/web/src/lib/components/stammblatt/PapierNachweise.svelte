@@ -3,7 +3,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import PapierHochladen, { papierArten } from '#lib/components/stammblatt/PapierHochladen.svelte';
-	import { darfGruppeVerwalten, ich } from '#lib/demo/auswahl.svelte.ts';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { papierLoeschen, papierWiderrufen } from '#lib/demo/papierAktionen.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { tagPlus } from '#lib/leitung.ts';
@@ -13,9 +13,10 @@
 	import {
 		PAPIER_KORREKTUR_TAGE,
 		papierDarfVerwalten,
+		papierErlaubt,
 		papierZustimmung
 	} from '#lib/verwaltung/papier.ts';
-	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -24,7 +25,10 @@
 	 * der Gruppe und die Verwaltung. Die Liste der Nachweise (mit Dateiname)
 	 * sieht nur, wer `papierDarfVerwalten` darf: die Verwaltung immer, wer
 	 * hochgeladen hat, die eigene Datei 7 Tage lang. Andere GL sehen nur die
-	 * Statuszeilen.
+	 * Statuszeilen. Gibt es inzwischen ein Eltern-Konto (oder ist „Ohne
+	 * Eltern-Konto“ aus), bleibt der Abschnitt für die Verwaltung da (Gesamt-
+	 * Review F2): ansehen, löschen und Widerruf eintragen, aber nicht mehr
+	 * hochladen oder ersetzen.
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -32,8 +36,10 @@
 	const verwaltung = $derived(istVerwaltung(person));
 	// Ersetzen, Löschen und Hochladen sperrt das GL-Recht „Stammblatt“, Ansehen nie.
 	const gesperrt = $derived(glRechtFehlt('stammblatt'));
+	// Hochladen und Ersetzen nur, solange Papier die Eltern-Zustimmung ersetzt.
+	const erlaubt = $derived(papierErlaubt(kind, stichtag));
 	const darfHochladen = $derived(
-		!gesperrt && (verwaltung || kind.gruppen.some((g) => darfGruppeVerwalten(g)))
+		erlaubt && !gesperrt && (verwaltung || leitetGruppeVon(person, kind, demo.gruppen))
 	);
 
 	const artText = (art: PapierArt) => papierArten.find((a) => a.id === art)?.text ?? art;
@@ -122,7 +128,12 @@
 
 <div class="papier">
 	<p class="leise">
-		Ohne Eltern-Konto kommen die Zustimmungen als unterschriebene Erklärung auf Papier.
+		{#if erlaubt}
+			Ohne Eltern-Konto kommen die Zustimmungen als unterschriebene Erklärung auf Papier.
+		{:else}
+			Hier stehen die früheren Erklärungen auf Papier. Neue lassen sich nur hochladen, solange es
+			kein Eltern-Konto gibt.
+		{/if}
 	</p>
 
 	<ul class="zeilen" aria-label="Zustimmungen von {kind.vorname}">
@@ -176,13 +187,17 @@
 							<MehrMenue
 								bezeichnung="{artText(n.art)}, {datumText(n.datum)}"
 								eintraege={[
-									{
-										text: 'Ersetzen…',
-										aktion: () => {
-											ersetzen = n;
-											hochladenOffen = true;
-										}
-									},
+									...(erlaubt
+										? [
+												{
+													text: 'Ersetzen…',
+													aktion: () => {
+														ersetzen = n;
+														hochladenOffen = true;
+													}
+												}
+											]
+										: []),
 									{
 										text: 'Löschen…',
 										gefahr: true,

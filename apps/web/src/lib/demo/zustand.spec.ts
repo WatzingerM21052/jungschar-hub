@@ -56,6 +56,7 @@ import {
 	widerrufen
 } from './zustand.svelte';
 import { termine } from './termine';
+import { einteilungAnlegen } from './einteilungAktionen.svelte';
 
 const dienst = (gottesdienstId: string, index: number) =>
 	demo.dienstplan.find((g) => g.id === gottesdienstId)!.dienste[index];
@@ -1967,5 +1968,76 @@ describe('Paket 5b Task 4: ohneGruppeSeit pflegen', () => {
 
 		expect(ausGruppeNehmen('k-lena', 'fuechse', '2026-11-02')).toBe(true);
 		expect(kind('k-lena').ohneGruppeSeit).toBe('2026-11-02');
+	});
+});
+
+/*
+ * Gesamt-Review Paket 5b F1: Eine GL, die nur über eine Einteilung ein Kind
+ * einer fremden Gruppe sieht, darf dort nichts schreiben (Spez. §1: Kinder
+ * aus einer Einteilung sind nur zum Ansehen da). Sarah leitet die Wichtel,
+ * Lena und Jonas sind Füchse; die Einteilung für a-1212 macht sie sichtbar.
+ */
+describe('Gesamt-Review F1: eingeteilte GL schreibt nicht bei Kindern fremder Gruppen', () => {
+	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
+	const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-johanna'; // Admin teilt ein
+		expect(einteilungAnlegen('p-sarah', 'a-1212')).not.toBeNull();
+		demo.ichId = 'p-sarah';
+		demo.protokoll = [];
+	});
+
+	it('vorschlagMachen: false, keine Änderung, kein Protokoll', () => {
+		for (const id of ['k-lena', 'k-jonas']) {
+			const vorher = kopie(kind(id));
+			expect(
+				vorschlagMachen(
+					id,
+					{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: !kind(id).erlaubnisse.rad },
+					'2026-12-12'
+				)
+			).toBe(false);
+			expect(kopie(kind(id))).toEqual(vorher);
+		}
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('hinweisSetzen: false, keine Änderung, kein Protokoll', () => {
+		for (const id of ['k-lena', 'k-jonas']) {
+			expect(hinweisSetzen(id, 'Ein Hinweis')).toBe(false);
+			expect(kind(id).hinweisLeitung).toBeUndefined();
+		}
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('abzeichenEntfernen: keine Änderung, kein Protokoll', () => {
+		const vorher = kopie(demo.abzeichen['k-lena']);
+		abzeichenEntfernen('k-lena', 'rallye');
+		expect(kopie(demo.abzeichen['k-lena'])).toEqual(vorher);
+		expect(demo.protokoll).toHaveLength(0);
+	});
+
+	it('die GL der eigenen Gruppe (Katrin, Füchse) und die Verwaltung dürfen weiter', () => {
+		demo.ichId = 'p-katrin';
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(true);
+		abzeichenEntfernen('k-lena', 'rallye');
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === 'rallye')).toBe(false);
+		demo.ichId = 'p-theresa';
+		expect(
+			vorschlagMachen(
+				'k-jonas',
+				{ bereich: 'erlaubnis', erlaubnis: 'rad', wert: !kind('k-jonas').erlaubnisse.rad },
+				'2026-12-12'
+			)
+		).toBe(true);
+	});
+
+	it('eine unbekannte Person in der Leitungsansicht schreibt nie', () => {
+		demo.ichId = 'gibt-es-nicht';
+		expect(hinweisSetzen('k-lena', 'Ein Hinweis')).toBe(false);
+		expect(demo.protokoll).toHaveLength(0);
 	});
 });

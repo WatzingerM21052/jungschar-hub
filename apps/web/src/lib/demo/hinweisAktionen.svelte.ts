@@ -39,11 +39,12 @@ export function trennenEinladen(kindId: string, stichtag: string): string | null
 	// kommt der Code-Präfix aus dem Gruppennamen, nie aus dem Namen des Kindes.
 	const gruppe = demo.gruppen.find((g) => g.id === kind.gruppen[0]);
 	const code = codeErzeugen(gruppe?.name ?? '');
+	// Protokolliert wird vor dem Entfernen der alten Einladung (Gesamt-Review F6).
+	protokollieren('trennen-eingeladen', { kindId });
 	demo.einladungen = demo.einladungen.filter(
 		(e) => !(e.kindId === kindId && e.art === 'selbst' && !e.eingeloest)
 	);
 	demo.einladungen.push({ code, kindId, erstellt: stichtag, eingeloest: false, art: 'selbst' });
-	protokollieren('trennen-eingeladen', { kindId });
 	return code;
 }
 

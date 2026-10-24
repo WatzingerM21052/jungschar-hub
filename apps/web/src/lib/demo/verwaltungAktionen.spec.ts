@@ -338,7 +338,7 @@ describe('loeschanfrageAblehnen', () => {
 			am: '2026-10-20',
 			vonName: 'Johanna',
 			begruendung: 'Das Kind bleibt vorerst angemeldet.',
-			antragVom: '2026-09-20'
+			antragVom: '2026-09-10'
 		});
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'loeschung-abgelehnt', kindId: 'k-max' });
 		// Nie der Inhalt im Protokoll (global constraints): auch keine Begründung.
@@ -377,7 +377,7 @@ describe('loeschanfrageAblehnen', () => {
 		const max = kind('k-max');
 		expect(max.status).toBe('aktiv');
 		expect(max.gruppen).toEqual([]);
-		expect(max.loeschAblehnung?.antragVom).toBe('2026-09-20');
+		expect(max.loeschAblehnung?.antragVom).toBe('2026-09-10');
 		expect(demo.loeschanfragen.some((l) => l.kindId === 'k-max')).toBe(false);
 		expect(nichtZugeordneteKinder().map((k) => k.id)).toContain('k-max');
 		// Paket 5b Task 4: aktiv und ohne Gruppe → ohneGruppeSeit gesetzt.

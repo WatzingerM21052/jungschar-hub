@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
-import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import {
+	codeEinloesen,
+	demo,
+	demoZuruecksetzen,
+	einladungErneuern
+} from '#lib/demo/zustand.svelte.ts';
 import PapierNachweise from './PapierNachweise.svelte';
 
 /*
@@ -172,5 +177,36 @@ describe('PapierHochladen', () => {
 		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
 		expect(noah().papier?.[0]).toMatchObject({ art: 'fotos', dateiTyp: 'image/heic' });
 		expect(noah().einwilligung.fotos).toEqual({ am: '2026-10-01' });
+	});
+});
+
+/*
+ * Gesamt-Review Paket 5b F2: Nach dem Eltern-Beitritt ersetzt Papier keine
+ * Zustimmung mehr. Sarah (GL, eigener Upload in der Frist) kann nichts mehr
+ * hochladen oder ersetzen.
+ */
+describe('PapierNachweise nach dem Eltern-Beitritt', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
+		expect(papierHochladen('k-noah', 'gesundheit', '2026-09-20', datei, STICHTAG)).not.toBeNull();
+		const code = einladungErneuern('k-noah', STICHTAG)!;
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(codeEinloesen(code, STICHTAG)).toEqual({ art: 'einladung', kindId: 'k-noah' });
+		demo.rolle = 'leitung';
+	});
+
+	it('Sarah sieht kein „Erklärung hochladen“ und kein „Ersetzen…“', async () => {
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Erklärung hochladen' }).elements()).toHaveLength(0);
+		await page
+			.getByRole('region', { name: 'Hochgeladene Erklärungen' })
+			.getByRole('button', { name: 'Weitere Aktionen: Gesundheitsdaten, 20.09.2026' })
+			.click();
+		await expect.element(page.getByRole('button', { name: 'Löschen…' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Ersetzen…' }).elements()).toHaveLength(0);
 	});
 });

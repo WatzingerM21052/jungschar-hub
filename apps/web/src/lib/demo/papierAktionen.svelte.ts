@@ -9,7 +9,7 @@
  */
 import { ich } from './auswahl.svelte';
 import { demo, glRechtFehlt, neueId, protokollieren } from './zustand.svelte';
-import { eigeneGruppenIds, istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { istAdmin, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
 import { papierDarfVerwalten, papierDateiFehler, papierErlaubt } from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
 import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
@@ -36,8 +36,7 @@ function darfPapierBearbeiten(kind: Kind): boolean {
 	if (demo.rolle !== 'leitung') return false;
 	if (glRechtFehlt('stammblatt')) return false;
 	const person = ich();
-	if (istVerwaltung(person)) return true;
-	return kind.gruppen.some((g) => eigeneGruppenIds(person, demo.gruppen).includes(g));
+	return istVerwaltung(person) || leitetGruppeVon(person, kind, demo.gruppen);
 }
 
 /**

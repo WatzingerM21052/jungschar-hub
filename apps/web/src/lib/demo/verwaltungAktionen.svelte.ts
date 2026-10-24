@@ -719,6 +719,9 @@ export function rolleNehmen(personId: string): boolean {
  * Nur der Admin ändert die Stufe einer Person zwischen GL und Verantwortliche
  * (Spez. §1.2): nicht sich selbst, nie einen Admin (Paket 7). Ändert sich
  * nichts, gibt es `false` ohne Protokoll (anders als bei `gruppeBearbeiten`).
+ * Wird sie Verantwortliche, verliert sie Einschränkung und Einteilungen
+ * (Zustandskette Z4, Gesamt-Review F6): Beides lebt sonst nach dem
+ * Zurückstufen still wieder auf. Protokolliert wird jeweils vor dem Entfernen.
  */
 export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): boolean {
 	if (!nurAdmin()) return false;
@@ -727,11 +730,15 @@ export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): b
 	if (!person) return false;
 	if (person.stufe === 'admin') return false;
 	if (person.stufe === stufe) return false;
-	person.stufe = stufe;
-	// Wird sie Verantwortliche, lebt eine Einschränkung nicht still wieder auf,
-	// wenn sie später wieder zur GL wird (Zustandskette Z4).
-	if (stufe === 'verantwortlich') person.eingeschraenkt = undefined;
 	protokollieren('stufe-geaendert', { zielPersonId: personId });
+	if (stufe === 'verantwortlich') {
+		for (const e of demo.einteilungen.filter((x) => x.personId === personId)) {
+			protokollieren('einteilung-entfernt', { zielPersonId: personId });
+			demo.einteilungen = demo.einteilungen.filter((x) => x.id !== e.id);
+		}
+		person.eingeschraenkt = undefined;
+	}
+	person.stufe = stufe;
 	return true;
 }
 

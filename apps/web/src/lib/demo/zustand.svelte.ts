@@ -65,7 +65,7 @@ import {
 	widerrufWirksamAb,
 	type MeinKindRechte
 } from '../verwaltung/einwilligung';
-import { eigeneGruppenIds, hatGlRecht, istEigenesKind, istVerwaltung } from '../verwaltung/rechte';
+import { hatGlRecht, istEigenesKind, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -288,6 +288,21 @@ export function glRechtFehlt(recht: GlRecht): boolean {
 }
 
 /**
+ * Wächter für das Schreiben am Kind (Spez. §1, Gesamt-Review Paket 5b F1):
+ * In der Leitungsansicht nur die Verwaltung oder die GL einer Gruppe des
+ * Kindes. Kinder, die eine GL nur über eine Einteilung sieht, sind nur zum
+ * Ansehen da. Eine unbekannte Person (`demo.ichId` zeigt auf niemanden)
+ * schreibt nie. Außerhalb der Leitung (Eltern, Jugendliche, Mitglieder)
+ * greift der Wächter nicht — deren Aktionen prüfen sich selbst.
+ */
+function leitungDarfKindSchreiben(kind: Kind): boolean {
+	if (demo.rolle !== 'leitung') return true;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	return istVerwaltung(person) || leitetGruppeVon(person, kind, demo.gruppen);
+}
+
+/**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
  */
 export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
@@ -452,6 +467,8 @@ export function alleAnwesend(terminId: string, kinder: string[]): Umkehr | null 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	if (glRechtFehlt('abzeichen')) return;
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !leitungDarfKindSchreiben(kind)) return;
 	const liste = demo.abzeichen[kindId];
 	if (!liste?.some((a) => a.id === abzeichenId)) return;
 	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
@@ -496,7 +513,7 @@ export function infoGelesen(infoId: string): void {
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
 	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
+	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
 
 	const feld =
 		aenderung.bereich === 'allergie'
@@ -527,7 +544,7 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
 export function hinweisSetzen(kindId: string, text: string): boolean {
 	if (glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind) return false;
+	if (!kind || !leitungDarfKindSchreiben(kind)) return false;
 	const gekuerzt = text.trim();
 	if (gekuerzt.length > HINWEIS_MAX) return false;
 	const neu = gekuerzt || undefined;
@@ -984,10 +1001,7 @@ function vorschlaegeNachEigenerEingabeEntfernen(
 function leitungDarfStammblatt(kind: Kind): boolean {
 	if (demo.rolle !== 'leitung' || !stammblattDurchLeitung(kind)) return false;
 	if (glRechtFehlt('stammblatt')) return false;
-	const person = demo.personen.find((p) => p.id === demo.ichId);
-	if (!person) return false;
-	if (istVerwaltung(person)) return true;
-	return kind.gruppen.some((g) => eigeneGruppenIds(person, demo.gruppen).includes(g));
+	return leitungDarfKindSchreiben(kind);
 }
 
 /**
@@ -1297,14 +1311,17 @@ export type CodeEinloesenErgebnis =
 /**
  * Einen Einladungscode einlösen: ein gewöhnlicher Eltern-Link (`art` fehlt
  * oder `'eltern'`) braucht ein Elternkonto und ein aktives Kind, dann kommt
- * `kontoId` zu `kind.eltern` dazu. Ein Trennen-Link (`art: 'selbst'`, Paket
+ * `kontoId` zu `kind.eltern` dazu, und eine Marke „Ohne Eltern-Konto“ fällt
+ * weg (Gesamt-Review F4). Ein Trennen-Link (`art: 'selbst'`, Paket
  * 5b Task 4) braucht ein Mitglieds-Konto, das bei keinem anderen Kind schon
  * `selbst` ist: Protokolliert wird vor dem Ändern, danach `kind.selbst =
  * kontoId`, `kind.eltern = []`, `ohneElternKonto` entfernt — die
  * Eltern-Konten waren bis hierher verbunden, erst das Einlösen koppelt sie
- * ab (Entscheidung des Projektinitiators 23.10.). In beiden Fällen: schon
+ * ab (Entscheidung des Projektinitiators 23.10.); danach sind alle offenen
+ * Einladungen des Kindes weg (Gesamt-Review F3). In beiden Fällen: schon
  * eingelöst oder ein nicht passendes Konto ergibt `ungueltig`, ein
- * abgelaufener Code `abgelaufen`.
+ * abgelaufener Code `abgelaufen`. Ein Eltern-Link zu einem volljährigen
+ * Mitglied mit eigenem Konto ergibt immer `ungueltig`.
  */
 function einladungEinloesen(
 	einladung: Einladung,
@@ -1322,9 +1339,17 @@ function einladungEinloesen(
 	if (istTrennenLink ? konto.art !== 'mitglied' : konto.art !== 'eltern') {
 		return { fehler: 'ungueltig' };
 	}
+	const kind = demo.kinder.find((k) => k.id === einladung.kindId);
+	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst
+	// (Block-Review Fix L1): ein übrig gebliebener Eltern-Link darf die
+	// Trennung nicht rückgängig machen. Diese Prüfung steht vor „eingelöst“
+	// und „abgelaufen“ (Gesamt-Review F3), damit die Antwort dann immer
+	// `ungueltig` lautet und nichts über den alten Link verrät.
+	if (!istTrennenLink && kind && mitgliedEntscheidetSelbst(kind, stichtag)) {
+		return { fehler: 'ungueltig' };
+	}
 	if (einladung.eingeloest) return { fehler: 'ungueltig' };
 	if (!istGueltig(einladung.erstellt, stichtag)) return { fehler: 'abgelaufen' };
-	const kind = demo.kinder.find((k) => k.id === einladung.kindId);
 	if (!kind || kind.status !== 'aktiv') return { fehler: 'ungueltig' };
 
 	if (istTrennenLink) {
@@ -1334,14 +1359,19 @@ function einladungEinloesen(
 		kind.eltern = [];
 		kind.ohneElternKonto = undefined;
 		einladung.eingeloest = true;
+		// Gesamt-Review F3: Keine offene Einladung des Kindes bleibt übrig (auch
+		// kein Eltern-Link), die eingelösten bleiben als Beleg.
+		demo.einladungen = demo.einladungen.filter((e) => e.kindId !== kind.id || e.eingeloest);
 		return { art: 'einladung', kindId: kind.id };
 	}
 
-	// Ein volljähriges Mitglied mit eigenem Konto entscheidet selbst
-	// (Block-Review Fix L1): ein übrig gebliebener, noch gültiger Eltern-Link
-	// darf die Trennung nicht rückgängig machen.
-	if (mitgliedEntscheidetSelbst(kind, stichtag)) return { fehler: 'ungueltig' };
 	if (!kind.eltern.includes(kontoId)) kind.eltern.push(kontoId);
+	// Gesamt-Review F4: Mit dem ersten Eltern-Konto übernehmen die Eltern, die
+	// Marke „Ohne Eltern-Konto“ fällt weg (protokolliert vor dem Entfernen).
+	if (kind.ohneElternKonto !== undefined) {
+		protokollieren('ohne-elternkonto-entfernt', { kindId: kind.id });
+		kind.ohneElternKonto = undefined;
+	}
 	einladung.eingeloest = true;
 	protokollieren('einladung-eingeloest', { kindId: kind.id });
 	return { art: 'einladung', kindId: kind.id };

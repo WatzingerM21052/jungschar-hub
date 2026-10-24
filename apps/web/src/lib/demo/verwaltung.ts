@@ -95,7 +95,7 @@ export const startKonten: Konto[] = [
 	{ id: 'k-familie-mayr', name: 'Familie Mayr', art: 'eltern' },
 	{ id: 'k-elias', name: 'Elias', art: 'mitglied' },
 	{ id: 'k-familie-hofer', name: 'Familie Hofer', art: 'eltern' },
-	// Familie Eder stellt seit 2026-09-20 einen Löschantrag für Max (Paket 5a, Task 2).
+	// Familie Eder stellt seit 2026-09-10 einen Löschantrag für Max (Paket 5a, Task 2).
 	{ id: 'k-familie-eder', name: 'Familie Eder', art: 'eltern' },
 	// Paket 5b Task 4: Eltern von Paul (ohne Gruppe) und Hannah (volljährig ohne Konto).
 	{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
@@ -263,7 +263,7 @@ function felixSonderbehandlung(kind: Kind): Kind {
 
 /**
  * Max Eder (`k-max`, Wichtel) ist mit Familie Eder verbunden, die seit
- * 2026-09-20 die Löschung beantragt hat (Paket 5a, Task 2). Kommt in keinem
+ * 2026-09-10 die Löschung beantragt hat (Paket 5a, Task 2). Kommt in keinem
  * E2E-Test als Elternkind vor, darum die Wahl für diesen Startdaten-Fall.
  */
 function maxSonderbehandlung(kind: Kind): Kind {
@@ -415,10 +415,12 @@ export const startGruppenCodes: GruppenCode[] = [];
 export const startEinladungen: Einladung[] = [];
 
 /**
- * Familie Eder beantragt die Löschung von Max seit 2026-09-20 (Spez. §5,
- * Paket 5a Task 2): ab 2026-10-04 (14 Tage später) überfällig, also an jedem
- * Stichtag der Demo zwischen Oktober und Dezember 2026 (`demoStichtag` gibt
- * nie ein Datum vor dem 13.10.2026 zurück).
+ * Familie Eder beantragt die Löschung von Max seit 2026-09-10 (Spez. §5,
+ * Paket 5a Task 2): ab 2026-09-24 (14 Tage später) überfällig, die Frist von
+ * einem Monat endet am 2026-10-10 (Gesamt-Review Paket 5b F5). Beides liegt
+ * vor dem Prüffenster 13.10.–12.12. (`demoStichtag` gibt nie ein Datum vor
+ * dem 13.10.2026 zurück), die Anzeige „Frist war am 10.10.2026“ hängt also
+ * nicht vom echten Datum ab.
  */
 export const startLoeschanfragen: Loeschanfrage[] = [
 	{
@@ -427,6 +429,6 @@ export const startLoeschanfragen: Loeschanfrage[] = [
 		grund: 'eltern',
 		vonId: 'k-familie-eder',
 		vonName: 'Familie Eder',
-		datum: '2026-09-20'
+		datum: '2026-09-10'
 	}
 ];
