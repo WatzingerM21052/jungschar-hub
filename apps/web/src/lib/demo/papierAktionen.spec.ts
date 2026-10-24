@@ -420,6 +420,60 @@ describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)
 		expect(fotosErlaubt(kind('k-elias'), '2026-10-22')).toBe(false);
 	});
 
+	it('M6-Nachtrag: App-Neuzustimmung zu fotosSelbst räumt den alten Papier-Zeiger ab, papierLoeschen rührt die neue Zustimmung nicht mehr an', () => {
+		demo.ichId = 'p-theresa';
+		const alteId = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-01')!;
+		expect(kind('k-elias').einwilligung.papier?.fotos).toBe(alteId);
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(einwilligen('k-elias', 'fotosSelbst', '2026-10-15')).toBe(true);
+		// Der Zeiger auf das alte Papier ist jetzt weg, sonst würde ein späteres
+		// Löschen/Widerrufen des alten Papiers die neue App-Zustimmung mitreißen.
+		expect(kind('k-elias').einwilligung.papier?.fotos).toBeUndefined();
+		expect(kind('k-elias').einwilligung.fotosSelbst).toEqual({ am: '2026-10-15' });
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+		expect(papierLoeschen('k-elias', alteId, '2026-10-16')).toBe(true);
+		expect(kind('k-elias').einwilligung.fotosSelbst).toEqual({ am: '2026-10-15' });
+		expect(fotosErlaubt(kind('k-elias'), '2026-10-16')).toBe(true);
+	});
+
+	it('M6-Nachtrag: App-Neuzustimmung zu fotosSelbst räumt den Zeiger ab, ein späteres papierWiderrufen des alten Papiers findet keinen Nachweis mehr', () => {
+		demo.ichId = 'p-theresa';
+		papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-01');
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(einwilligen('k-elias', 'fotosSelbst', '2026-10-15')).toBe(true);
+
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+		expect(papierWiderrufen('k-elias', 'fotos', '2026-10-16')).toBe(false);
+		expect(kind('k-elias').einwilligung.fotosSelbst).toEqual({ am: '2026-10-15' });
+		expect(fotosErlaubt(kind('k-elias'), '2026-10-16')).toBe(true);
+	});
+
+	it('zum Vergleich: bei einem minderjährigen Mitglied rührt die eigene fotosSelbst-Zustimmung den Papier-Zeiger der Eltern-Zustimmung nicht an', () => {
+		demo.ichId = 'p-johanna';
+		const anna = kind('k-anna');
+		anna.ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		anna.selbst = 'k-anna-test';
+		anna.geburtsdatum = '2012-01-01'; // 14 am Stichtag, nicht `mitgliedEntscheidetSelbst`
+		demo.konten.push({ id: 'k-anna-test', name: 'Anna Test', art: 'mitglied' });
+		const id = papierHochladen('k-anna', 'fotos', '2026-09-20', datei, '2026-10-01')!;
+		// M6 greift nicht (minderjährig): Papier setzt `fotos`, nicht `fotosSelbst`.
+		expect(anna.einwilligung.fotos).toEqual({ am: '2026-09-20' });
+
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-anna-test';
+		expect(einwilligen('k-anna', 'fotosSelbst', '2026-10-05')).toBe(true);
+		// Das eigene Veto ist unabhängig von der Eltern-/Papier-Zustimmung: der
+		// Zeiger auf das Papier bleibt stehen.
+		expect(anna.einwilligung.papier?.fotos).toBe(id);
+	});
+
 	it('Eltern widerrufen eine Papier-Zustimmung in der App: Nachweis bleibt mit von === "eltern"', () => {
 		demo.ichId = 'p-sarah';
 		const id = papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-01')!;

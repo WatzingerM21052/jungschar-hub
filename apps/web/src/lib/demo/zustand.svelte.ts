@@ -1251,7 +1251,15 @@ export function letztenWiderrufMerken(
  * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
  * `datenschutz`/`gesundheit`/`fotos` entfernen zudem `einwilligung.papier[art]`
  * (Paket 5b Task 1): Die Zustimmung kommt jetzt vom Konto, nicht mehr von
- * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen).
+ * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen). Bei
+ * `fotosSelbst` gilt das nur für ein volljähriges Mitglied mit eigenem Konto
+ * (Fix-Runde M6-Nachtrag): Dort ist `fotosSelbst` das Feld, das eine
+ * Papier-Erklärung „Fotos“ setzt (`papierZielfeld`), der Zeiger zeigt aber
+ * weiter auf `papier.fotos` — ohne diesen Zeiger zu räumen, würde ein
+ * späteres `papierLoeschen`/`papierWiderrufen` des alten Papiers die neue
+ * App-Zustimmung stillschweigend wieder entfernen. Bei 14–17 bleibt
+ * `fotosSelbst` dagegen das eigene, unabhängige Veto und rührt den
+ * Eltern-/Papier-Zeiger nicht an.
  */
 export function einwilligen(
 	kindId: string,
@@ -1263,7 +1271,14 @@ export function einwilligen(
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
 	else kind.einwilligung[art] = { am: stichtag };
 	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
-	if (art !== 'fotosSelbst' && kind.einwilligung.papier?.[art] !== undefined) {
+	if (art === 'fotosSelbst') {
+		if (
+			mitgliedEntscheidetSelbst(kind, stichtag) &&
+			kind.einwilligung.papier?.fotos !== undefined
+		) {
+			kind.einwilligung.papier.fotos = undefined;
+		}
+	} else if (kind.einwilligung.papier?.[art] !== undefined) {
 		kind.einwilligung.papier[art] = undefined;
 	}
 	protokollieren('einwilligung-erteilt', { kindId });
