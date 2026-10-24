@@ -131,6 +131,14 @@ export type PapierNachweis = {
 	dateiName: string;
 	dateiTyp: string;
 	groesse: number;
+	/**
+	 * Widerruf in der App (Paket 5d, Schutzregel): Nach einem Widerruf zählt
+	 * nur noch eine Erklärung mit einem späteren Unterschriftsdatum. Das
+	 * Dokument selbst bleibt als Beleg stehen. `vonSelbst`: true, wenn das
+	 * Mitglied selbst widerrufen hat, false bei einem eingetragenen
+	 * Papier-Widerruf durch die Verwaltung.
+	 */
+	widerrufen?: { am: string; vonSelbst: boolean };
 };
 
 /** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */
@@ -146,6 +154,25 @@ export type Einwilligung = {
 	 * Spez. §4.4, Paket 5b Task 1). Zeigt auf `Kind.papier`.
 	 */
 	papier?: Partial<Record<PapierArt, string>>;
+};
+
+/**
+ * Was gekoppelte Eltern eines volljährigen Mitglieds sehen (Paket 5d).
+ * Termine und Aktionen sieht die Kopplung immer, unabhängig davon.
+ */
+export type InfoSicht = { pass: boolean; notfallkarte: boolean };
+
+/**
+ * Freiwillige Kopplung eines Eltern-Kontos an ein volljähriges Mitglied, ohne
+ * Eltern-Rechte (Paket 5d). Steht in `Kind.infoEltern`, nicht in `eltern`.
+ */
+export type InfoKopplung = {
+	kontoId: string;
+	seit: string; // JJJJ-MM-TT
+	sicht: InfoSicht;
+	anmerkenErlaubt: boolean;
+	/** Anmerkung der Eltern, höchstens 200 Zeichen (`ANMERKUNG_MAX`). */
+	anmerkung?: { text: string; am: string };
 };
 
 /** Ernährung laut Notfallkarte (Spez. §3). */
@@ -194,6 +221,14 @@ export type Kind = {
 	 * stehen, bis er eigens gelöscht wird.
 	 */
 	papier?: PapierNachweis[];
+	/**
+	 * Freiwillige Kopplungen von Eltern-Konten eines volljährigen Mitglieds
+	 * (Paket 5d, Entscheidung des Projektinitiators 24.10.2026): kein Eintrag
+	 * in `eltern` (der gibt volle Eltern-Rechte), sondern eine eigene, nur
+	 * lesende Sicht. Nur das Mitglied selbst erzeugt sie (`infoEltern.ts`,
+	 * `infoElternAktionen.svelte.ts`).
+	 */
+	infoEltern?: InfoKopplung[];
 	/** „Daten noch aktuell?“ zuletzt bestätigt (JJJJ-MM-TT). */
 	bestaetigtAm?: string;
 	/**
@@ -293,7 +328,13 @@ export type ProtokollAktion =
 	| 'einteilung-angelegt'
 	| 'einteilung-entfernt'
 	| 'trennen-eingeladen'
-	| 'konto-getrennt';
+	| 'konto-getrennt'
+	| 'info-eingeladen'
+	| 'info-gekoppelt'
+	| 'info-geaendert'
+	| 'info-geloest'
+	| 'info-anmerkung'
+	| 'info-anmerkung-geloescht';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
@@ -316,7 +357,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'rechte-geaendert',
 	'einteilung-angelegt',
 	'einteilung-entfernt',
-	'konto-getrennt'
+	'konto-getrennt',
+	'info-gekoppelt'
 ];
 
 /**
@@ -356,14 +398,18 @@ export const alterText = (g: Verwaltungsgruppe): string => `${g.alterVon}–${g.
  * Persönlicher Einladungs-Link für die Eltern eines angelegten Kindes (Spez.
  * §4.1 Weg 1). `art` unterscheidet seit Paket 5b Task 4 den gewöhnlichen
  * Eltern-Link von einem Trennen-Link für ein eigenes Konto (Entscheidung des
- * Projektinitiators 23.10.): fehlt `art`, gilt `'eltern'`.
+ * Projektinitiators 23.10.): fehlt `art`, gilt `'eltern'`. Seit Paket 5d dazu
+ * `'info'`: ein Mitglied lädt seine Eltern freiwillig zur nur lesenden Sicht
+ * ein (`info` trägt dann die gewählte Sicht).
  */
 export type Einladung = {
 	code: string;
 	kindId: string;
 	erstellt: string;
 	eingeloest: boolean;
-	art?: 'eltern' | 'selbst';
+	art?: 'eltern' | 'selbst' | 'info';
+	/** Nur bei `art: 'info'`: die beim Erzeugen gewählte Sicht. */
+	info?: { sicht: InfoSicht; anmerkenErlaubt: boolean };
 };
 
 /** Gruppen-Code für Anmeldungen durch Eltern (Spez. §4.1 Weg 2). Einer pro Gruppe. */

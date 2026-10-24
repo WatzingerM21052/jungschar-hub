@@ -37,7 +37,7 @@
 	// Ersetzen, Löschen und Hochladen sperrt das GL-Recht „Stammblatt“, Ansehen nie.
 	const gesperrt = $derived(glRechtFehlt('stammblatt'));
 	// Hochladen und Ersetzen nur, solange Papier die Eltern-Zustimmung ersetzt.
-	const erlaubt = $derived(papierErlaubt(kind, stichtag));
+	const erlaubt = $derived(papierErlaubt(kind));
 	const darfHochladen = $derived(
 		erlaubt && !gesperrt && (verwaltung || leitetGruppeVon(person, kind, demo.gruppen))
 	);

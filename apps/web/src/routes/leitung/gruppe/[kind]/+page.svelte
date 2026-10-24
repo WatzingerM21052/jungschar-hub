@@ -66,7 +66,7 @@
 	// Ohne Eltern-Konto (Spez. §4.4, Paket 5b Task 5): Papier-Erklärungen statt
 	// Zustimmung der Eltern. Das Stammblatt pflegen dann die GL der Gruppe (mit
 	// dem Recht „Stammblatt“) und die Verwaltung, nie eine nur eingeteilte GL.
-	const papier = $derived(sichtbar ? papierErlaubt(kind, heute) : false);
+	const papier = $derived(sichtbar ? papierErlaubt(kind) : false);
 	// Gruppenverwaltung nur bei Kindern der eigenen Gruppen oder als Verwaltung
 	// (Spez. §1, Gesamt-Review F1): Abzeichen entfernen, ⋯-Menü, Stammblatt pflegen.
 	const verwaltung = $derived(istVerwaltung(ich()));

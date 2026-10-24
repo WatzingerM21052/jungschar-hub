@@ -10,7 +10,12 @@
 import { ich } from './auswahl.svelte';
 import { demo, glRechtFehlt, neueId, protokollieren } from './zustand.svelte';
 import { istAdmin, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
-import { papierDarfVerwalten, papierDateiFehler, papierErlaubt } from '../verwaltung/papier';
+import {
+	papierDarfVerwalten,
+	papierDateiFehler,
+	papierErlaubt,
+	papierVorWiderruf
+} from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
 import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
 
@@ -94,12 +99,14 @@ export function ohneElternKontoSetzen(kindId: string, an: boolean, stichtag: str
 /**
  * Die GL einer Gruppe des Kindes oder die Verwaltung laden eine unterschriebene
  * Papier-Erklärung hoch (Spez. §4.4, Entscheidung 23.10.): Die Zustimmung
- * gilt sofort. Voraussetzungen: `papierErlaubt(kind, stichtag)`, eine gültige Datei
- * (`papierDateiFehler`) und ein Datum in der Form JJJJ-MM-TT, das nicht nach
- * dem Stichtag liegt. Ein bestehender Nachweis derselben Art bleibt als
- * Beleg stehen, die Zustimmung zeigt auf den neuen (auch wenn die alte
- * Zustimmung zuvor widerrufen war: die neue Erklärung überschreibt das).
- * Unbekanntes Kind, falsche Rolle oder eine ungültige Eingabe: `null`.
+ * gilt sofort. Voraussetzungen: `papierErlaubt(kind)`, eine gültige Datei
+ * (`papierDateiFehler`), ein Datum in der Form JJJJ-MM-TT, das nicht nach dem
+ * Stichtag liegt, und die Schutzregel nach einem Widerruf (Paket 5d,
+ * `papierVorWiderruf`: eine Erklärung am oder vor einem bestehenden Widerruf
+ * zählt nicht). Ein bestehender Nachweis derselben Art bleibt als Beleg
+ * stehen, die Zustimmung zeigt auf den neuen (auch wenn die alte Zustimmung
+ * zuvor widerrufen war: die neue Erklärung überschreibt das). Unbekanntes
+ * Kind, falsche Rolle oder eine ungültige Eingabe: `null`.
  */
 export function papierHochladen(
 	kindId: string,
@@ -111,9 +118,10 @@ export function papierHochladen(
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
 	if (!darfPapierBearbeiten(kind)) return null;
-	if (!papierErlaubt(kind, stichtag)) return null;
+	if (!papierErlaubt(kind)) return null;
 	if (papierDateiFehler(datei)) return null;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
+	if (papierVorWiderruf(kind, art, datum) !== undefined) return null;
 
 	const { vonId, vonName } = vonAngemeldeter();
 	const id = neueId('pap');
@@ -156,9 +164,10 @@ export function papierErsetzen(
 	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
 	if (!kind || !nachweis) return false;
 	if (!darfNachweisVerwalten(nachweis, stichtag)) return false;
-	if (!papierErlaubt(kind, stichtag)) return false;
+	if (!papierErlaubt(kind)) return false;
 	if (papierDateiFehler(datei)) return false;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
+	if (papierVorWiderruf(kind, nachweis.art, datum) !== undefined) return false;
 
 	nachweis.datum = datum;
 	nachweis.dateiName = datei.name;
@@ -201,7 +210,10 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
  * Nur die Verwaltung widerruft eine Papier-Zustimmung (Brief der
  * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
  * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
- * `widerrufWirksamAb`), Fotos sofort.
+ * `widerrufWirksamAb`), Fotos sofort. Paket 5d: markiert dabei auch den
+ * Nachweis mit `widerrufen = { am: stichtag, vonSelbst: false }` (der
+ * Widerruf kommt von der Verwaltung, nicht vom Mitglied selbst); das Dokument
+ * bleibt in `kind.papier`.
  */
 export function papierWiderrufen(
 	kindId: string,
@@ -211,7 +223,8 @@ export function papierWiderrufen(
 	if (!darfVerwalten()) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return false;
-	if (!kind.einwilligung.papier?.[art]) return false;
+	const nachweisId = kind.einwilligung.papier?.[art];
+	if (!nachweisId) return false;
 
 	if (art === 'gesundheit') {
 		const bestehend = kind.einwilligung.gesundheit;
@@ -227,7 +240,9 @@ export function papierWiderrufen(
 		if (!bestehend || bestehend.widerrufenAm) return false;
 		kind.einwilligung.fotos = { am: bestehend.am, widerrufenAm: stichtag };
 	}
-	kind.einwilligung.papier[art] = undefined;
+	const nachweis = kind.papier?.find((n) => n.id === nachweisId);
+	if (nachweis) nachweis.widerrufen = { am: stichtag, vonSelbst: false };
+	kind.einwilligung.papier![art] = undefined;
 
 	protokollieren('papier-widerrufen', { kindId });
 	return true;

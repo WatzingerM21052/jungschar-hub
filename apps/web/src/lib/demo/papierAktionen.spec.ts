@@ -304,6 +304,50 @@ describe('papierWiderrufen', () => {
 		expect(papierWiderrufen('k-noah', 'gesundheit', '2026-10-25')).toBe(false);
 		expect(kind('k-noah').einwilligung.gesundheit?.wirksamAb).toBe(wirksamAbVorher);
 	});
+
+	it('Paket 5d: markiert den Nachweis mit widerrufen = { am, vonSelbst: false }', () => {
+		demo.ichId = 'p-sarah';
+		const id = papierHochladen('k-noah', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+		demo.ichId = 'p-johanna';
+		expect(papierWiderrufen('k-noah', 'fotos', '2026-10-21')).toBe(true);
+		expect(kind('k-noah').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
+			am: '2026-10-21',
+			vonSelbst: false
+		});
+	});
+});
+
+describe('Paket 5d: Schutzregel nach einem Widerruf (für alle, auch Erwachsene)', () => {
+	it('papierHochladen: eine Erklärung am oder vor dem Widerruf ergibt null, danach geht es wieder', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		kind('k-anna').einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
+		expect(papierHochladen('k-anna', 'fotos', '2026-09-30', datei, '2026-10-05')).toBeNull();
+		expect(kind('k-anna').papier).toBeUndefined();
+		expect(papierHochladen('k-anna', 'fotos', '2026-10-02', datei, '2026-10-05')).not.toBeNull();
+		expect(kind('k-anna').einwilligung.fotos).toEqual({ am: '2026-10-02' });
+	});
+
+	it('papierErsetzen: ein neues Datum am oder vor dem Widerruf der Zustimmung ergibt false', () => {
+		demo.ichId = 'p-johanna';
+		kind('k-anna').ohneElternKonto = { am: '2026-09-01', vonName: 'Johanna' };
+		const id = papierHochladen('k-anna', 'gesundheit', '2026-09-05', datei, '2026-09-10')!;
+		kind('k-anna').einwilligung.gesundheit = { am: '2026-09-05', widerrufenAm: '2026-10-01' };
+		expect(papierErsetzen('k-anna', id, '2026-09-30', datei, '2026-10-05')).toBe(false);
+		expect(kind('k-anna').papier?.find((n) => n.id === id)?.datum).toBe('2026-09-05');
+	});
+
+	it('Elias (volljähriges Mitglied, eigenes Konto, keine Eltern) widerruft selbst: Nachweis bleibt mit vonSelbst === true', () => {
+		demo.ichId = 'p-theresa'; // Verwaltung: Minis ist keine Verwaltungsgruppe einer GL
+		const id = papierHochladen('k-elias', 'fotos', '2026-09-20', datei, '2026-10-20')!;
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-elias';
+		expect(widerrufen('k-elias', 'fotos', '2026-10-21', demo.termine)).toBe(true);
+		expect(kind('k-elias').papier?.find((n) => n.id === id)?.widerrufen).toEqual({
+			am: '2026-10-21',
+			vonSelbst: true
+		});
+	});
 });
 
 describe('kindBearbeiten: neuer Leitungsweg ohne Eltern-Konto', () => {

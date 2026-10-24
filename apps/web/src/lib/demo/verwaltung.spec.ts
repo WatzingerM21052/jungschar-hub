@@ -206,6 +206,31 @@ describe('Startdaten der Verwaltung', () => {
 		});
 	});
 
+	// Paket 5d: Elias (volljähriges Mitglied) hält seine Eltern freiwillig
+	// informiert. Dasselbe Konto wie Emmas Eltern (Familie Pichler, Geschwister,
+	// Paket 5c) — ein zweites Konto mit demselben Namen würde `startKonten`
+	// duplizieren, darum keine neue Zeile dort und kein geänderter Zähler.
+	it('Elias hält Familie Pichler freiwillig informiert (Paket 5d)', () => {
+		const elias = startKinder.find((k) => k.id === 'k-elias')!;
+		expect(elias.infoEltern).toEqual([
+			{
+				kontoId: 'k-familie-pichler',
+				seit: '2026-09-01',
+				sicht: { pass: true, notfallkarte: false },
+				anmerkenErlaubt: true,
+				anmerkung: { text: 'Bitte bei Ausflügen an die Sonnencreme denken.', am: '2026-09-15' }
+			}
+		]);
+		// Die Kopplung gibt keine Eltern-Rechte: Elias bleibt ohne Eltern.
+		expect(elias.eltern).toEqual([]);
+		// Familie Pichler bleibt wie bisher Emmas echtes Elternkonto, unverändert.
+		expect(startKonten.find((k) => k.id === 'k-familie-pichler')).toEqual({
+			id: 'k-familie-pichler',
+			name: 'Familie Pichler',
+			art: 'eltern'
+		});
+	});
+
 	it('andere Kinder haben kein Elternkonto, ihre Notfalldaten bleiben gültig', () => {
 		// Max (Paket 5a, Task 2: Löschantrag von Familie Eder) hat jetzt auch ein
 		// Elternkonto. Noah (Paket 5b Task 1) hat zwar auch kein Elternkonto, aber

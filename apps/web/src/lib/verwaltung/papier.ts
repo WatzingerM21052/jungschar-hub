@@ -4,7 +4,6 @@
  * Uhrzeit testbar ist.
  */
 import { tagPlus } from '../leitung';
-import { mitgliedEntscheidetSelbst } from './einwilligung';
 import { istVerwaltung } from './rechte';
 import type { Kind, PapierArt, PapierNachweis, Person } from './modell';
 
@@ -30,17 +29,30 @@ export function stammblattDurchLeitung(kind: Kind): boolean {
 /**
  * Darf eine Papier-Erklärung die Zustimmung der Eltern ersetzen (Spez. §4.3,
  * §4.4)? Nur ohne Eltern-Konto: entweder weil der Admin „Ohne Konto der
- * Erziehungsberechtigten“ eingeschaltet hat, oder weil es eine*n Jugendliche*n
- * mit eigenem Konto ohne Eltern-Konto betrifft. Ein volljähriges Mitglied mit
- * eigenem Konto entscheidet aber selbst (`mitgliedEntscheidetSelbst`,
- * Block-Review Fix L3): eine Papier-Erklärung darf dessen eigenen Widerruf
- * nicht überschreiben, also nicht erlaubt.
+ * Erziehungsberechtigten“ eingeschaltet hat, oder weil es ein Kind mit
+ * eigenem Konto ohne Eltern-Konto betrifft — das gilt seit Paket 5d
+ * (Entscheidung des Projektinitiators 24.10.2026) ausdrücklich auch für
+ * volljährige Mitglieder mit eigenem Konto: Paket 5b hatte das vorsorglich
+ * gesperrt (Block-Review Fix L3), diese Sperre entfällt.
  */
-export function papierErlaubt(kind: Kind, stichtag: string): boolean {
-	if (mitgliedEntscheidetSelbst(kind, stichtag)) return false;
+export function papierErlaubt(kind: Kind): boolean {
 	return (
 		kind.eltern.length === 0 && (kind.ohneElternKonto !== undefined || kind.selbst !== undefined)
 	);
+}
+
+/**
+ * Schutzregel nach einem Widerruf in der App (Paket 5d, für alle Kinder, auch
+ * Erwachsene): Nach einem Widerruf zählt nur noch eine Erklärung mit einem
+ * Unterschriftsdatum *nach* dem Widerruf. Liefert das Widerrufsdatum, wenn
+ * `datum` (Unterschrift der neuen Erklärung) am oder vor diesem Widerruf
+ * liegt — die Oberfläche zeigt damit die Meldung. `datenschutz` hat keinen
+ * Widerruf, die Regel greift dort nie.
+ */
+export function papierVorWiderruf(kind: Kind, art: PapierArt, datum: string): string | undefined {
+	if (art === 'datenschutz') return undefined;
+	const widerrufenAm = kind.einwilligung[art]?.widerrufenAm;
+	return widerrufenAm !== undefined && datum <= widerrufenAm ? widerrufenAm : undefined;
 }
 
 /**
