@@ -666,6 +666,13 @@ test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async 
 		page.getByText('Diese Kinder sind in keiner Gruppe. Gelöscht wird nichts automatisch.')
 	).toBeVisible();
 	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
+	// Seit wann ohne Gruppe (Paket 5b Task 7); Jakobs Datum hängt vom Stichtag ab.
+	await expect(page.getByRole('main').getByRole('link', { name: /^Paul/ })).toContainText(
+		'ohne Gruppe seit 15.06.2026'
+	);
+	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toContainText(
+		'ohne Gruppe seit'
+	);
 	// Keine Gruppe: kein Teil-Umschalter, keine Anwesenheit, kein Bearbeiten.
 	await expect(page.getByRole('radiogroup', { name: 'Teil der Gruppe' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Gruppe bearbeiten' })).toHaveCount(0);

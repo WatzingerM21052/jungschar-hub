@@ -12,7 +12,11 @@
 	 * Link steht in einem schreibgeschützten Feld, damit man ihn auch ohne
 	 * Zwischenablage markieren kann.
 	 */
-	let { code, erstellt }: { code: string; erstellt: string } = $props();
+	let {
+		code,
+		erstellt,
+		label = 'Einladungs-Link für die Eltern'
+	}: { code: string; erstellt: string; label?: string } = $props();
 
 	const uid = $props.id();
 	// `resolve()` statt der (in dieser Kit-Version nicht mehr aus `$app/paths`
@@ -21,7 +25,7 @@
 </script>
 
 <div class="einladung">
-	<label for="link-{uid}">Einladungs-Link für die Eltern</label>
+	<label for="link-{uid}">{label}</label>
 	<div class="zeile">
 		<input
 			id="link-{uid}"

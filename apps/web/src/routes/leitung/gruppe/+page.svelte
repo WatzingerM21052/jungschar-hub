@@ -255,7 +255,10 @@
 			<li class="ohne-gruppe-zeile">
 				<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 					<span class="name">{namen.get(kind.id)}</span>
-					<span class="info">ohne Gruppe · Stammblatt öffnen</span>
+					<span class="info"
+						>ohne Gruppe{kind.ohneGruppeSeit ? ` seit ${datumText(kind.ohneGruppeSeit)}` : ''} · Stammblatt
+						öffnen</span
+					>
 					<span class="pfeil" aria-hidden="true">›</span>
 				</a>
 				<div class="zuordnen">

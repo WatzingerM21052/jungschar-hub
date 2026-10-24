@@ -531,3 +531,64 @@ test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', asyn
 	await menue(page, 'Sarah', 'Einteilung Sternsinger-Probe entfernen');
 	await expect(zeile(page, 'Sarah')).not.toContainText('Sternsinger-Probe');
 });
+
+/*
+ * Paket 5b Task 7: Hinweise in „Bitte erledigen“ und im Teil „Anfragen“.
+ * Paul (ohne Gruppe seit 15.06.) und Hannah (18 seit 10.03.) gelten für
+ * jeden Stichtag der Testversion. Den Eltern-Hinweis zu Hannah prüft der
+ * Komponententest der Startseite (`startseite-volljaehrig.svelte.spec.ts`).
+ */
+test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({ page }) => {
+	await alsAnsicht(page, /Verantwortliche/);
+	await expect(
+		erledigen(page).getByRole('link', { name: '1 Kind seit 3 Monaten ohne Gruppe' })
+	).toBeVisible();
+	await erledigen(page).getByRole('link', { name: '1 volljährig ohne eigenes Konto' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+
+	const hinweise = page.getByRole('region', { name: 'Hinweise', exact: true });
+	await expect(hinweise).toContainText('Nur Hinweise, es wird nichts automatisch gelöscht.');
+	await expect(hinweise).toContainText('Paul Wagner ist seit 15.06.2026 ohne Gruppe.');
+	await expect(hinweise).toContainText(
+		'Hannah Leitner ist seit 10.03.2026 volljährig und hat kein eigenes Konto.'
+	);
+
+	// Paul einer Gruppe zuordnen: Der Hinweis ist weg.
+	await hinweise.getByRole('button', { name: 'Paul Wagner einer Gruppe zuordnen…' }).click();
+	const zuordnen = page.getByRole('dialog', { name: 'Paul einer Gruppe zuordnen' });
+	await zuordnen.getByRole('radio', { name: /Füchse/ }).check();
+	await zuordnen.getByRole('button', { name: 'Zuordnen' }).click();
+	await expect(hinweise).not.toContainText('Paul Wagner');
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+
+	// Hannah trennen: Link erzeugen, danach steht er zum Kopieren da.
+	await hinweise.getByRole('button', { name: 'Hannah Leitner trennen…' }).click();
+	const trennen = page.getByRole('dialog', { name: 'Hannah trennen' });
+	await expect(trennen).toContainText(
+		'Hannah bekommt einen Einladungs-Link für ein eigenes Konto mit allen Daten. Erst wenn Hannah ihn einlöst, werden die Eltern-Konten getrennt.'
+	);
+	await trennen.getByRole('button', { name: 'Link erzeugen' }).click();
+	const link = trennen.getByLabel('Einladungs-Link für Hannah');
+	await expect(link).toHaveValue(/\/einladung\//);
+	await expect(trennen.getByRole('button', { name: 'Link kopieren' })).toBeVisible();
+});
+
+test('GL (Katrin) sieht keine Hinweise zu Paul und Hannah', async ({ page }) => {
+	await alsLeitung(page);
+	await expect(erledigen(page)).toBeVisible();
+	await expect(erledigen(page).getByText(/seit 3 Monaten ohne Gruppe|volljährig ohne/)).toHaveCount(
+		0
+	);
+});
+
+test('Hinweise scrollen bei 390 px nicht seitwärts', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Anfragen/);
+	await expect(page.getByRole('region', { name: 'Hinweise', exact: true })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
+		false
+	);
+});

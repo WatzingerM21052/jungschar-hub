@@ -12,7 +12,7 @@ import type { Kind } from './modell';
  * Der 29.02. gilt dabei als 28.02. (es gibt sonst nicht in jedem Jahr einen
  * 29.02., ein Nicht-Schaltjahr würde sonst gar keinen Geburtstag treffen).
  */
-function achtzehnterGeburtstag(geburtsdatum: string): string {
+export function achtzehnterGeburtstag(geburtsdatum: string): string {
 	const [jahrText, monat, tagText] = geburtsdatum.split('-');
 	const jahr = Number(jahrText) + 18;
 	const tag = monat === '02' && tagText === '29' ? '28' : tagText;

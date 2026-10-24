@@ -172,6 +172,37 @@ describe('Leitung: Kennzahlen', () => {
 		);
 	});
 
+	it('Hinweise (Paket 5b Task 7): seit 3 Monaten ohne Gruppe, Einzahl/Mehrzahl/0, nicht dringend', () => {
+		expect(aufgaben({ ...ohne, ohneGruppeLange: 1 })).toEqual([
+			{
+				id: 'ohne-gruppe-lange',
+				text: '1 Kind seit 3 Monaten ohne Gruppe',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+		expect(aufgaben({ ...ohne, ohneGruppeLange: 3 })[0].text).toBe(
+			'3 Kinder seit 3 Monaten ohne Gruppe'
+		);
+		expect(aufgaben({ ...ohne, ohneGruppeLange: 0 })).toEqual([]);
+	});
+
+	it('Hinweise (Paket 5b Task 7): volljährig ohne eigenes Konto, Einzahl/Mehrzahl/0, nicht dringend', () => {
+		expect(aufgaben({ ...ohne, volljaehrigOhneKonto: 1 })).toEqual([
+			{
+				id: 'volljaehrig-ohne-konto',
+				text: '1 volljährig ohne eigenes Konto',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+		expect(aufgaben({ ...ohne, volljaehrigOhneKonto: 2 })[0].text).toBe(
+			'2 volljährig ohne eigenes Konto'
+		);
+		expect(aufgaben({ ...ohne, volljaehrigOhneKonto: 0 })).toEqual([]);
+		// Nie dringend: hinter einer dringenden Zeile.
+		const liste = aufgaben({ ...ohne, volljaehrigOhneKonto: 1, anmeldungenWartend: 1 });
+		expect(liste.map((a) => a.id)).toEqual(['anmeldungen', 'volljaehrig-ohne-konto']);
+	});
+
 	it('Verwaltungs-Zähler mit 0 ergeben keine Zeile', () => {
 		expect(
 			aufgaben({

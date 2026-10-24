@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Kind } from './modell';
-import { seitDreiMonatenOhneGruppe, volljaehrigFuerEltern, volljaehrigOhneKonto } from './hinweise';
+import {
+	achtzehnterGeburtstag,
+	seitDreiMonatenOhneGruppe,
+	volljaehrigFuerEltern,
+	volljaehrigOhneKonto
+} from './hinweise';
 
 const basisKind = (teil: Partial<Kind> = {}): Kind => ({
 	id: 'k-test',
@@ -96,5 +101,12 @@ describe('volljaehrigFuerEltern (Paket 5b Task 4)', () => {
 				'2026-12-01'
 			)
 		).toBe(false);
+	});
+});
+
+describe('achtzehnterGeburtstag (Paket 5b Task 7, Datum im Hinweis)', () => {
+	it('Geburtsjahr + 18, der 29.02. gilt als 28.02.', () => {
+		expect(achtzehnterGeburtstag('2008-03-10')).toBe('2026-03-10');
+		expect(achtzehnterGeburtstag('2008-02-29')).toBe('2026-02-28');
 	});
 });

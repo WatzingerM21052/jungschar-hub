@@ -23,6 +23,10 @@
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import {
+		kinderLangeOhneGruppe,
+		volljaehrigeOhneKonto
+	} from '#lib/demo/hinweisAktionen.svelte.ts';
 	import { loeschanfrageUeberfaellig } from '#lib/verwaltung/loeschen.ts';
 	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
@@ -145,7 +149,10 @@
 			loeschanfragen: loeschUebrige,
 			loeschanfragenUeberfaellig: loeschUeberfaellig,
 			aufloesungen: verwaltung && istAdmin(ich()) ? offeneAufloesungen().length : 0,
-			massenHinweise
+			massenHinweise,
+			// Paket 5b Task 7: Hinweise, beide Selektoren sind für GL leer.
+			ohneGruppeLange: verwaltung ? kinderLangeOhneGruppe(heute).length : 0,
+			volljaehrigOhneKonto: verwaltung ? volljaehrigeOhneKonto(heute).length : 0
 		})
 	);
 
