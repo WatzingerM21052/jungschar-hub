@@ -55,4 +55,45 @@ describe('EinteilungAnlegen', () => {
 		await tick();
 		await expect.element(radio).toBeChecked();
 	});
+
+	it('Vorlauf: vorausgewählt 7, der Satz nennt das Datum und folgt der Eingabe', async () => {
+		render(EinteilungAnlegen, { person: person('p-sarah'), stichtag: STICHTAG, offen: true });
+		const vorlauf = page.getByLabelText('Vorlauf in Tagen');
+		await expect.element(vorlauf).toHaveValue(7);
+		await page.getByRole('radio', { name: /Sternsinger-Probe/ }).click();
+		await expect
+			.element(
+				page.getByText(
+					'Sarah sieht die Stammblätter dieser Kinder ab 05.12.2026 bis zum Ende der Aktion.'
+				)
+			)
+			.toBeVisible();
+		await vorlauf.fill('0');
+		await expect
+			.element(
+				page.getByText(
+					'Sarah sieht die Stammblätter dieser Kinder ab 12.12.2026 bis zum Ende der Aktion.'
+				)
+			)
+			.toBeVisible();
+		await vorlauf.fill('3');
+		await page.getByRole('button', { name: 'Einteilen' }).click();
+		expect(demo.einteilungen).toHaveLength(1);
+		expect(demo.einteilungen[0]).toMatchObject({ von: '2026-12-09', vorlaufTage: 3 });
+	});
+
+	it('Vorlauf außerhalb von 0 bis 30: Fehler, keine Einteilung', async () => {
+		render(EinteilungAnlegen, { person: person('p-sarah'), stichtag: STICHTAG, offen: true });
+		await page.getByRole('radio', { name: /Sternsinger-Probe/ }).click();
+		const vorlauf = page.getByLabelText('Vorlauf in Tagen');
+		for (const falsch of ['31', '-1', '']) {
+			await vorlauf.fill(falsch);
+			await page.getByRole('button', { name: 'Einteilen' }).click();
+			await expect
+				.element(page.getByText('Bitte gib eine ganze Zahl von 0 bis 30 ein.'))
+				.toBeVisible();
+			await expect.element(vorlauf).toHaveAttribute('aria-invalid', 'true');
+		}
+		expect(demo.einteilungen).toHaveLength(0);
+	});
 });

@@ -69,4 +69,40 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		await expect.element(page.getByText('Noch keine Gruppe')).toBeVisible();
 		await expect.element(abschnitt().getByRole('link', { name: /Lena/ })).toBeVisible();
 	});
+
+	it('im Vorlauf (08.12.2026): Abschnitt mit Kindern, aber noch keine Anwesenheit', async () => {
+		amTag('2026-12-08');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await expect.element(abschnitt().getByRole('link', { name: /Lena/ })).toBeVisible();
+		expect(abschnitt().getByRole('checkbox').elements()).toHaveLength(0);
+	});
+
+	it('vor dem Vorlauf (04.12.2026): kein Abschnitt', async () => {
+		amTag('2026-12-04');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Gruppe Wichtel');
+		expect(abschnitt().elements()).toHaveLength(0);
+	});
+
+	it('am Tag der Aktion: Anwesenheit mit den Kindern der Einteilung abhaken', async () => {
+		amTag('2026-12-12');
+		sarahEinteilen(7);
+		render(Seite, {} as never);
+
+		const anwesenheit = abschnitt().getByRole('group', {
+			name: /Wer war bei Sternsinger-Probe da/
+		});
+		await expect.element(anwesenheit).toBeVisible();
+		expect(anwesenheit.getByRole('checkbox').elements()).toHaveLength(2);
+		await anwesenheit.getByRole('checkbox', { name: /Lena/ }).click();
+		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
+		expect(new Set(demo.anwesenheit['a-1212'])).toEqual(new Set(['k-lena', 'k-jonas']));
+	});
 });

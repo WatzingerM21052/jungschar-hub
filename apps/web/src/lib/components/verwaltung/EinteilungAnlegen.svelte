@@ -9,12 +9,17 @@
 
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import {
 		einteilbareAktionen,
 		einteilungAnlegen,
-		einteilungenVon
+		einteilungenVon,
+		VORLAUF_MAX,
+		VORLAUF_STANDARD,
+		vorlaufGueltig
 	} from '#lib/demo/einteilungAktionen.svelte.ts';
+	import { tagPlus } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Person } from '#lib/verwaltung/modell.ts';
 	import { untrack } from 'svelte';
@@ -23,6 +28,8 @@
 	 * „Für eine Aktion einteilen…“ (Paket 5b Task 6, Spez. §1): Die Verwaltung
 	 * teilt eine GL für eine Aktion mit Anmeldungen ein. Dann sieht die GL die
 	 * Stammblätter der angemeldeten Kinder, aber nur während der Aktion.
+	 * Paket 5c: dazu ein Vorlauf (0–30 Tage, vorausgewählt 7), ab dem die
+	 * Einteilung schon gilt, zur Vorbereitung. Der Satz unten nennt das Datum.
 	 * Aktionen, für die die Person schon eingeteilt ist, stehen nicht zur Wahl
 	 * (`einteilungAnlegen` gäbe dort `null`).
 	 */
@@ -46,8 +53,18 @@
 	);
 
 	let ziel = $state('');
+	let vorlauf = $state<number | null>(VORLAUF_STANDARD);
 	let versucht = $state(false);
 	const fehler = $derived(versucht && !ziel ? 'Bitte wähle eine Aktion.' : undefined);
+	const vorlaufOk = $derived(vorlauf !== null && vorlaufGueltig(vorlauf));
+	const vorlaufFehler = $derived(
+		versucht && !vorlaufOk ? `Bitte gib eine ganze Zahl von 0 bis ${VORLAUF_MAX} ein.` : undefined
+	);
+	// Ab wann die Einteilung gilt: Starttag der gewählten Aktion minus Vorlauf.
+	const gewaehlt = $derived(aktionen.find((t) => t.id === ziel));
+	const abDatum = $derived(
+		gewaehlt && vorlaufOk ? datumText(tagPlus(gewaehlt.start.slice(0, 10), -vorlauf!)) : undefined
+	);
 
 	// Nur beim Öffnen vorbelegen: Ändern sich danach die Aktionen (z. B. eine
 	// neue Anmeldung), springt die Auswahl nicht zurück (Gesamt-Review F6).
@@ -55,6 +72,7 @@
 		if (!offen) return;
 		untrack(() => {
 			versucht = false;
+			vorlauf = VORLAUF_STANDARD;
 			ziel = aktionen.length === 1 ? aktionen[0].id : '';
 		});
 	});
@@ -64,15 +82,22 @@
 	function pruefen(): boolean {
 		if (leer) return true;
 		versucht = true;
-		if (ziel) return true;
-		document.querySelector<HTMLInputElement>(`#aktionen-${uid} input`)?.focus();
-		return false;
+		if (!ziel) {
+			document.querySelector<HTMLInputElement>(`#aktionen-${uid} input`)?.focus();
+			return false;
+		}
+		if (!vorlaufOk) {
+			document.getElementById(`vorlauf-${uid}`)?.focus();
+			return false;
+		}
+		return true;
 	}
 
 	function einteilen() {
 		if (leer) return;
 		const titel = aktionen.find((t) => t.id === ziel)?.titel ?? '';
-		if (einteilungAnlegen(person.id, ziel)) melden(`${person.name} ist für ${titel} eingeteilt.`);
+		if (vorlauf !== null && einteilungAnlegen(person.id, ziel, vorlauf))
+			melden(`${person.name} ist für ${titel} eingeteilt.`);
 		else melden('Das war nicht möglich.');
 	}
 </script>
@@ -107,7 +132,30 @@
 				{/each}
 				{#if fehler}<span class="fehler" id="aktionen-{uid}-fehler">{fehler}</span>{/if}
 			</fieldset>
-			<p class="satz">{person.name} sieht die Stammblätter dieser Kinder nur während der Aktion.</p>
+			<Feld
+				id="vorlauf-{uid}"
+				label="Vorlauf in Tagen"
+				pflicht
+				hilfe="So viele Tage vor dem Start sieht {person.name} die Kinder schon, zur Vorbereitung (0 bis {VORLAUF_MAX})."
+				fehler={vorlaufFehler}
+			>
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="number"
+						inputmode="numeric"
+						min="0"
+						max={VORLAUF_MAX}
+						step="1"
+						bind:value={vorlauf}
+					/>
+				{/snippet}
+			</Feld>
+			{#if abDatum}
+				<p class="satz" role="status">
+					{person.name} sieht die Stammblätter dieser Kinder ab {abDatum} bis zum Ende der Aktion.
+				</p>
+			{/if}
 		</div>
 	{/if}
 </Bestaetigung>

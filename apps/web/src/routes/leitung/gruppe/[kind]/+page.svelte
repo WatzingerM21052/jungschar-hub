@@ -34,7 +34,8 @@
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
-	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
+	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
+	import { istVerwaltung, leitetGruppeVon, teamDarfKind } from '#lib/verwaltung/rechte.ts';
 	import {
 		alterAm,
 		datumText,
@@ -66,12 +67,27 @@
 	// Zustimmung der Eltern. Das Stammblatt pflegen dann die GL der Gruppe (mit
 	// dem Recht „Stammblatt“) und die Verwaltung, nie eine nur eingeteilte GL.
 	const papier = $derived(sichtbar ? papierErlaubt(kind, heute) : false);
-	// Schreiben nur bei Kindern der eigenen Gruppen oder als Verwaltung (Spez. §1,
-	// Gesamt-Review F1): Kinder aus einer Einteilung sind nur zum Ansehen da.
+	// Gruppenverwaltung nur bei Kindern der eigenen Gruppen oder als Verwaltung
+	// (Spez. §1, Gesamt-Review F1): Abzeichen entfernen, ⋯-Menü, Stammblatt pflegen.
 	const verwaltung = $derived(istVerwaltung(ich()));
 	const eigeneGruppe = $derived(
 		sichtbar ? verwaltung || leitetGruppeVon(ich(), kind, demo.gruppen) : false
 	);
+	// Mithelfen im Team (Paket 5c): auch eingeteilte GL während der Einteilung,
+	// für Vorschläge und den Hinweis für die Leitung.
+	const team = $derived(
+		sichtbar ? teamDarfKind(ich(), kind, demo.gruppen, demo.einteilungen, heute) : false
+	);
+	// Nur über eine Einteilung hier: ein Satz, was man darf und bis wann.
+	const ueberEinteilung = $derived.by(() => {
+		if (!sichtbar || eigeneGruppe) return undefined;
+		const treffer = meineAktivenEinteilungen(heute).find(({ einteilung }) =>
+			einteilung.kinder.includes(kind.id)
+		);
+		return treffer
+			? { titel: treffer.termin?.titel ?? 'eine Aktion', bis: datumText(treffer.einteilung.bis) }
+			: undefined;
+	});
 	const darfPflegen = $derived(
 		sichtbar ? stammblattDurchLeitung(kind) && !glRechtFehlt('stammblatt') && eigeneGruppe : false
 	);
@@ -230,6 +246,11 @@
 
 			{#key kind.id}
 				<div class="stammblatt">
+					{#if ueberEinteilung}
+						<p class="erklaerung">
+							Du bist für {ueberEinteilung.titel} eingeteilt und kannst bis {ueberEinteilung.bis} mithelfen.
+						</p>
+					{/if}
 					{#if kind.ohneElternKonto || (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
 						<ul class="marken" aria-label="Auf einen Blick">
 							{#if kind.ohneElternKonto}
@@ -335,7 +356,7 @@
 							<div class="aktion">
 								{#if darfPflegen}
 									<ErlaubnisseBearbeiten {kind} stichtag={heute} />
-								{:else if eigeneGruppe && !ohneStammblatt}
+								{:else if team && !ohneStammblatt}
 									<VorschlagMachen {kind} bereich="erlaubnis" stichtag={heute} />
 								{/if}
 							</div>
@@ -452,7 +473,7 @@
 											{:else}
 												<span class="leise">keine angegeben</span>
 											{/if}
-											{#if !darfPflegen && eigeneGruppe && !ohneStammblatt}
+											{#if !darfPflegen && team && !ohneStammblatt}
 												<span class="aktion">
 													<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
 												</span>
@@ -510,7 +531,7 @@
 							{:else}
 								<p class="leise">Kein Hinweis.</p>
 							{/if}
-							{#if eigeneGruppe && !ohneStammblatt}
+							{#if team && !ohneStammblatt}
 								<div class="aktion">
 									<HinweisBearbeiten {kind} stichtag={heute} />
 								</div>

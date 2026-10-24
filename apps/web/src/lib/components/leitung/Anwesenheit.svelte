@@ -3,9 +3,9 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
-	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
-	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		alleAnwesend,
 		anwesenheitUmschalten,
@@ -20,9 +20,19 @@
 	/*
 	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Haken speichert sofort, ein
 	 * zweiter Tipp nimmt ihn zurück. Kein Speichern-Knopf, keine Rückfrage.
+	 *
+	 * Paket 5c: Mit `aktion` statt `gruppe` für genau einen Aktionstermin und
+	 * die Kinder einer Einteilung (Gruppenseite, „Für Aktionen eingeteilt“).
+	 * Dann ohne Auswahl der Stunde; was jemand abhaken darf, prüfen
+	 * `anwesenheitUmschalten` und `alleAnwesend` selbst.
 	 */
-	let { gruppe }: { gruppe: Verwaltungsgruppe } = $props();
-	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	let {
+		gruppe,
+		aktion
+	}:
+		| { gruppe: Verwaltungsgruppe; aktion?: undefined }
+		| { gruppe?: undefined; aktion: { termin: KalenderTermin; kinder: Kind[] } } = $props();
+	const kinder = $derived(aktion ? aktion.kinder : kinderDerGruppe(gruppe!.id));
 	// Ohne Recht „Anwesenheit“ (Paket 5b Task 6) nur lesen: keine Haken, kein „Alle da“.
 	const gesperrt = $derived(glRechtFehlt('anwesenheit'));
 
@@ -31,9 +41,11 @@
 
 	// Gruppenstunden bis heute, die jüngste zuerst.
 	const stunden = $derived(
-		demo.termine
-			.filter((t) => t.gruppe === gruppe.id && t.start.slice(0, 10) <= heute)
-			.sort((a, b) => b.start.localeCompare(a.start))
+		aktion
+			? [aktion.termin]
+			: demo.termine
+					.filter((t) => t.gruppe === gruppe!.id && t.start.slice(0, 10) <= heute)
+					.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	// Vorauswahl einmal beim Öffnen: jüngste Stunde ohne Eintrag, sonst die jüngste.
 	// Nicht nach jedem Haken neu berechnen, sonst springt die Ansicht weg.
@@ -51,9 +63,12 @@
 			heute
 		);
 		if (umkehr)
-			melden(`Alle ${kinder.length} Kinder für ${formatTag(termin.start)} eingetragen.`, {
-				rueckgaengig: umkehr
-			});
+			melden(
+				`Alle ${kinder.length} Kinder für ${aktion ? `${termin.titel}, ` : ''}${formatTag(termin.start)} eingetragen.`,
+				{
+					rueckgaengig: umkehr
+				}
+			);
 	}
 </script>
 
@@ -61,22 +76,22 @@
 	<Leer titel="Noch keine Gruppenstunde" text="Nach der ersten Stunde kannst du hier abhaken." />
 {:else}
 	<div class="karte">
-		<label class="feld">
-			<span>Gruppenstunde</span>
-			<select bind:value={terminId}>
-				{#each stunden as t (t.id)}
-					<option value={t.id}
-						>{formatTag(t.start)}, {formatUhrzeit(t.start)} · {t.titel}{t.id in demo.anwesenheit
-							? ''
-							: ' (offen)'}</option
-					>
-				{/each}
-			</select>
-		</label>
+		{#if !aktion}<label class="feld">
+				<span>Gruppenstunde</span>
+				<select bind:value={terminId}>
+					{#each stunden as t (t.id)}
+						<option value={t.id}
+							>{formatTag(t.start)}, {formatUhrzeit(t.start)} · {t.titel}{t.id in demo.anwesenheit
+								? ''
+								: ' (offen)'}</option
+						>
+					{/each}
+				</select>
+			</label>{/if}
 
 		<fieldset>
 			<legend>
-				Wer war da?
+				{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
 				<span class="zaehler">{anwesend.length} von {kinder.length}</span>
 			</legend>
 			<div class="kinder">
