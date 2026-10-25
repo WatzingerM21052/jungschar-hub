@@ -473,7 +473,7 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 });
 
 test('Jungschar-Verantwortliche sehen alle Gruppen, Leiter*in nur die eigene', async ({ page }) => {
-	await alsAnsicht(page, /Jungschar-Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await bereichsKarte(page, /^Gruppen/).click();
 	await expect(page.getByRole('radiogroup', { name: 'Gruppe', exact: true })).toBeVisible();
 

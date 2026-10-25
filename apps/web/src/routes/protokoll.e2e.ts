@@ -65,7 +65,7 @@ const protokollAbschnitt = (page: Page) =>
 	page.locator('details.abschnitt').filter({ has: page.getByText('Protokoll', { exact: true }) });
 
 test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await lenasProtokoll(page);
 
 	// Alles zu Lena, auch der Archiv-Eintrag von 2024, kein Zeitraum.
@@ -101,7 +101,7 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 	).toBeVisible();
 
 	// Zurück zur Verantwortlichen: Freigabe zurücknehmen.
-	await kontoWechseln(page, /Verantwortliche/);
+	await kontoWechseln(page, /Theresa/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await lenasProtokoll(page);
 	await page.getByRole('button', { name: 'Weitere Aktionen: Protokoll von Lena' }).click();
@@ -117,7 +117,7 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 });
 
 test('Kind-Protokoll als PDF herunterladen', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await lenasProtokoll(page);
 	await expect(
 		page.getByText('Testversion: Die Datei wird nur heruntergeladen, es geht keine Mail hinaus.')
