@@ -22,6 +22,7 @@
 		ungeseheneMassenHinweise,
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
+	import { loeschbaresArchiv } from '#lib/demo/protokollAktionen.svelte.ts';
 	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import {
 		kinderLangeOhneGruppe,
@@ -152,7 +153,9 @@
 			massenHinweise,
 			// Paket 5b Task 7: Hinweise, beide Selektoren sind für GL leer.
 			ohneGruppeLange: verwaltung ? kinderLangeOhneGruppe(heute).length : 0,
-			volljaehrigOhneKonto: verwaltung ? volljaehrigeOhneKonto(heute).length : 0
+			volljaehrigOhneKonto: verwaltung ? volljaehrigeOhneKonto(heute).length : 0,
+			// Paket 6: löschbares Protokoll-Archiv, `loeschbaresArchiv` ist für alle außer dem Admin 0.
+			protokollLoeschbar: loeschbaresArchiv(heute)
 		})
 	);
 

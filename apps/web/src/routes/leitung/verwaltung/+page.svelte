@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -21,6 +22,7 @@
 	 * Bereich „Verwaltung“ (Paket 5a, Spez. §7): Gruppen, Leitung, Anfragen und
 	 * Papierkorb für die ganze Jungschar. Nur für Verantwortliche und Admin;
 	 * alle anderen sehen „Kein Zugriff“. „#leitung“ usw. wählt den Teil vor.
+	 * Das Protokoll (Paket 6) ist kein fünfter Teil, sondern ein Link im Kopf.
 	 */
 	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'papierkorb';
 	const teile: Teil[] = ['gruppen', 'leitung', 'anfragen', 'papierkorb'];
@@ -43,7 +45,13 @@
 	ueber="Leitungsraum"
 	titel="Verwaltung"
 	untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar."
-/>
+>
+	{#snippet aktionen()}
+		{#if darf}
+			<a class="kopf-link" href={resolve('/leitung/verwaltung/protokoll')}>Protokoll ansehen</a>
+		{/if}
+	{/snippet}
+</SeitenKopf>
 
 {#if !darf}
 	<Leer titel="Kein Zugriff" text="Diesen Bereich sehen nur Jungschar-Verantwortliche und Admin." />
@@ -73,6 +81,22 @@
 {/if}
 
 <style>
+	.kopf-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 18px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.kopf-link:hover {
+		background: var(--akzent-hell);
+	}
 	.werkzeug {
 		padding-bottom: 18px;
 		overflow-x: auto;

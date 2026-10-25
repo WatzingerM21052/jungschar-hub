@@ -17,6 +17,8 @@
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
+		// Gleiche Seite, nur andere Filter in der URL (z. B. Protokoll, Paket 6): kein Überblenden.
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
 		return new Promise((fertig) => {
 			document.startViewTransition(async () => {
 				fertig();

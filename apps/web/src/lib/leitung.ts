@@ -101,6 +101,8 @@ export function aufgaben(eingabe: {
 	massenHinweise?: number;
 	ohneGruppeLange?: number;
 	volljaehrigOhneKonto?: number;
+	/** Paket 6: Protokoll-Einträge älter als 4 Jahre (nur der Admin bekommt hier mehr als 0). */
+	protokollLoeschbar?: number;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
 	const offen = eingabe.anwesenheitOffen ?? 0;
@@ -227,6 +229,16 @@ export function aufgaben(eingabe: {
 			id: 'volljaehrig-ohne-konto',
 			text: `${volljaehrig} volljährig ohne eigenes Konto`,
 			pfad: '/leitung/verwaltung#anfragen'
+		});
+	const protokollLoeschbar = eingabe.protokollLoeschbar ?? 0;
+	if (protokollLoeschbar > 0)
+		liste.push({
+			id: 'protokoll-archiv',
+			text:
+				protokollLoeschbar === 1
+					? 'Protokoll-Archiv: 1 alter Eintrag darf gelöscht werden'
+					: `Protokoll-Archiv: ${protokollLoeschbar} alte Einträge dürfen gelöscht werden`,
+			pfad: '/leitung/verwaltung/protokoll#archiv'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));

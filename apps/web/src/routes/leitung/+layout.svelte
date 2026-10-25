@@ -21,6 +21,11 @@
 	const imRaum = $derived(
 		ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') === '/leitung'
 	);
+	// Das Protokoll (Paket 6) hängt an der Verwaltung: Dorthin führt sein Weg zurück.
+	const imProtokoll = $derived(
+		ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') ===
+			'/leitung/verwaltung/protokoll'
+	);
 
 	// Wem die Leitungsrolle genommen wurde (`rolleNehmen`), der steht nicht mehr
 	// in `demo.personen`. Kein `$effect`-Umleiten (käme nach dem ersten Rendern
@@ -30,9 +35,15 @@
 
 {#if hatLeitungsrolle}
 	{#if !imRaum}
-		<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
-			><span aria-hidden="true">←</span> Leitungsraum</a
-		>
+		{#if imProtokoll}
+			<a class="zurueck" href={resolve('/leitung/verwaltung')} aria-label="Zurück zur Verwaltung"
+				><span aria-hidden="true">←</span> Verwaltung</a
+			>
+		{:else}
+			<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
+				><span aria-hidden="true">←</span> Leitungsraum</a
+			>
+		{/if}
 	{/if}
 
 	{@render children()}

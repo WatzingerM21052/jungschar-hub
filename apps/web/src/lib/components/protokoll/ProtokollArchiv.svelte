@@ -1,0 +1,154 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import {
+		alleProtokollEintraege,
+		archivHerunterladen,
+		archivLoeschen,
+		loeschbaresArchiv
+	} from '#lib/demo/protokollAktionen.svelte.ts';
+	import { herunterladen } from '#lib/herunterladen.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { istArchiv } from '#lib/verwaltung/protokoll.ts';
+
+	/*
+	 * Archiv des Protokolls (Spez. §6.3), nur für den Admin: Einträge älter als
+	 * 1 Jahr als JSON-Datei herunterladen. Sind Einträge älter als 4 Jahre,
+	 * fragt ein Hinweis, ob sie gelöscht werden sollen (Rückfrage). Die Seite
+	 * zeigt diesen Teil nur dem Admin, die Aktionen prüfen die Rolle selbst.
+	 */
+	let { stichtag }: { stichtag: string } = $props();
+
+	const uid = $props.id();
+	const imArchiv = $derived(alleProtokollEintraege().filter((e) => istArchiv(e, stichtag)).length);
+	const loeschbar = $derived(loeschbaresArchiv(stichtag));
+	let loeschenOffen = $state(false);
+	let fehler = $state('');
+
+	const eintraegeText = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
+
+	function archivSpeichern() {
+		const json = archivHerunterladen(stichtag);
+		if (json === null) {
+			melden('Das war nicht möglich.');
+			return;
+		}
+		herunterladen(
+			new Blob([json], { type: 'application/json' }),
+			`protokoll-archiv-${stichtag}.json`
+		);
+		melden('Archiv heruntergeladen.');
+	}
+
+	function loeschenOeffnen() {
+		fehler = '';
+		loeschenOffen = true;
+	}
+
+	/** Gibt es inzwischen nichts mehr zu löschen, bleibt der Dialog mit einem Satz offen. */
+	function pruefen(): boolean {
+		if (loeschbaresArchiv(stichtag) === 0) {
+			fehler = 'Es gibt nichts mehr zu löschen.';
+			return false;
+		}
+		return true;
+	}
+
+	function loeschen() {
+		const n = loeschbar;
+		if (archivLoeschen(stichtag)) melden(`${eintraegeText(n)} endgültig gelöscht.`);
+		else melden('Das war nicht möglich.');
+	}
+</script>
+
+<section id="archiv" class="archiv" aria-labelledby="{uid}-titel">
+	<h2 id="{uid}-titel">Archiv</h2>
+	<p>
+		Archiv: {eintraegeText(imArchiv)} älter als 1 Jahr. Sie stehen nicht mehr in der Zeitleiste, nur im
+		Protokoll eines Kindes und in der Datei.
+	</p>
+	<div class="knoepfe">
+		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>
+	</div>
+
+	{#if loeschbar > 0}
+		<div class="hinweis" role="note">
+			<p>
+				<strong
+					>{loeschbar === 1
+						? '1 Eintrag ist älter als 4 Jahre. Er darf gelöscht werden.'
+						: `${loeschbar} Einträge sind älter als 4 Jahre. Sie dürfen gelöscht werden.`}</strong
+				>
+			</p>
+			<Knopf variante="gefahr" onclick={loeschenOeffnen}>Löschen…</Knopf>
+		</div>
+	{/if}
+</section>
+
+<Bestaetigung
+	bind:offen={loeschenOffen}
+	titel="Alte Einträge löschen?"
+	bestaetigenText="Endgültig löschen"
+	gefaehrlich
+	{pruefen}
+	onbestaetigen={loeschen}
+>
+	<p>
+		{loeschbar === 1
+			? 'Dieser 1 Eintrag wird endgültig gelöscht.'
+			: `Diese ${loeschbar} Einträge werden endgültig gelöscht.`} Vorher das Archiv herunterladen?
+	</p>
+	<div class="im-dialog">
+		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>
+	</div>
+	{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
+</Bestaetigung>
+
+<style>
+	.archiv {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 18px 20px;
+		border-radius: var(--radius-karte);
+		background: var(--flaeche);
+		scroll-margin-top: 16px;
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+		line-height: 1.15;
+	}
+	p {
+		margin: 0;
+	}
+	.archiv > p {
+		color: var(--text-leise);
+	}
+	.knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.hinweis {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px 16px;
+		padding: 14px 16px;
+		border-radius: 18px;
+		background: var(--warnung-flaeche);
+		border: 1.5px solid var(--warnung-rand);
+	}
+	.im-dialog {
+		margin-top: 12px;
+	}
+	.fehler {
+		margin-top: 8px;
+		color: var(--farbe-warnung);
+		font-weight: 700;
+	}
+</style>
