@@ -85,6 +85,9 @@ export type Aufgabe = { id: string; text: string; pfad: string; dringend?: boole
  * dringend): `ohneGruppeLange` zählt Kinder seit 3 Monaten ohne Gruppe,
  * `volljaehrigOhneKonto` Volljährige ohne eigenes Konto. Beide führen zum
  * Abschnitt „Hinweise“ im Teil „Anfragen“.
+ *
+ * Paket 7: `uebergabeLaeuft` (Admins, dringend) und `uebergabeBestaetigen`
+ * (Verantwortliche außer der Antragstellerin) führen zum Teil „Anfragen“.
  */
 export function aufgaben(eingabe: {
 	wartend: number;
@@ -103,8 +106,25 @@ export function aufgaben(eingabe: {
 	volljaehrigOhneKonto?: number;
 	/** Paket 6: Protokoll-Einträge älter als 4 Jahre (nur der Admin bekommt hier mehr als 0). */
 	protokollLoeschbar?: number;
+	/** Paket 7: Ein Antrag auf Admin-Übergabe läuft (nur Admins bekommen hier `true`). */
+	uebergabeLaeuft?: boolean;
+	/** Paket 7: Ein Entwurf wartet auf meine Bestätigung (Verantwortliche außer der Antragstellerin). */
+	uebergabeBestaetigen?: boolean;
 }): Aufgabe[] {
 	const liste: Aufgabe[] = [];
+	if (eingabe.uebergabeLaeuft)
+		liste.push({
+			id: 'uebergabe-laeuft',
+			text: 'Antrag auf Admin-Übergabe läuft: bitte ansehen',
+			pfad: '/leitung/verwaltung#anfragen',
+			dringend: true
+		});
+	if (eingabe.uebergabeBestaetigen)
+		liste.push({
+			id: 'uebergabe-bestaetigen',
+			text: 'Antrag auf Admin-Übergabe bestätigen',
+			pfad: '/leitung/verwaltung#anfragen'
+		});
 	const offen = eingabe.anwesenheitOffen ?? 0;
 	if (offen > 0)
 		liste.push({

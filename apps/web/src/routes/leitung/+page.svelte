@@ -6,6 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
+	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
@@ -24,6 +25,11 @@
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { loeschbaresArchiv } from '#lib/demo/protokollAktionen.svelte.ts';
 	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import {
+		darfUebergabeBestaetigen,
+		laufendeUebergabeFuerAdmin,
+		offeneUebergabe
+	} from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
 		kinderLangeOhneGruppe,
 		volljaehrigeOhneKonto
@@ -137,8 +143,16 @@
 	const ohneAufnehmen = $derived(glRechtFehlt('aufnehmen'));
 	const ohneWechsel = $derived(glRechtFehlt('wechsel'));
 
+	// Paket 7: Admin-Übergabe. Admins sehen den laufenden Antrag (Hinweis oben
+	// und „Bitte erledigen“), Verantwortliche außer der Antragstellerin einen
+	// Entwurf, den sie bestätigen können.
+	const uebergabeLaufend = $derived(laufendeUebergabeFuerAdmin());
+	const uebergabeOffen = $derived(offeneUebergabe());
+
 	const liste = $derived(
 		aufgaben({
+			uebergabeLaeuft: !!uebergabeLaufend,
+			uebergabeBestaetigen: !!uebergabeOffen && darfUebergabeBestaetigen(uebergabeOffen, heute),
 			wartend: wartend.length,
 			frei: frei.length,
 			fundGemeldet: demo.fundGemeldet.length,
@@ -174,7 +188,10 @@
 	};
 	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
 	const anfragenAnzahl = $derived(
-		offeneLoeschanfragen().length + offeneAufloesungen().length + massenHinweise
+		offeneLoeschanfragen().length +
+			offeneAufloesungen().length +
+			massenHinweise +
+			(uebergabeOffen ? 1 : 0)
 	);
 	const papierkorbAnzahl = $derived(sichtbarerPapierkorb(heute).length);
 	const verwaltungStand = $derived(
@@ -262,6 +279,12 @@
 >
 	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
 </SeitenKopf>
+
+{#if uebergabeLaufend}
+	{#key uebergabeLaufend.id}
+		<UebergabeHinweis antrag={uebergabeLaufend} stichtag={heute} />
+	{/key}
+{/if}
 
 <section class="erledigen" aria-labelledby="aufgaben-titel">
 	<h2 id="aufgaben-titel">Bitte erledigen{liste.length ? ` (${liste.length})` : ''}</h2>

@@ -1,16 +1,32 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { ohneBasis } from '#lib/navigation.ts';
 
 	let { children }: { children: Snippet } = $props();
 
 	// Testversion: Wer den Leitungsbereich direkt aufruft, sieht ihn als Leitung.
 	demo.rolle = 'leitung';
+	/*
+	 * Paket 7: Fristen der Admin-Übergabe prüfen (verfallene Entwürfe,
+	 * fällige Vollzüge). Das ist der Ersatz für einen zeitgesteuerten
+	 * Systemjob (im Backend #38 ein Cronjob) und darum absichtlich ohne
+	 * Rollenprüfung: Wer auch immer den Leitungsraum lädt, löst ihn aus, die
+	 * Einträge stehen als „Jungschar-Hub (Frist abgelaufen)“ im Protokoll.
+	 * Nur hier aufgerufen, einmal beim Laden und vor dem ersten Rendern, damit
+	 * Hinweise gleich stimmen. In `untrack`, nicht in einem `$effect`: Die
+	 * Funktion liest und schreibt `demo.uebergaben` und `demo.personen` und
+	 * würde einen Effekt sonst immer wieder selbst auslösen.
+	 */
+	untrack(() => uebergabenPruefen(demoStichtag(tagSchluessel(new Date()))));
+
 	// Wer zu einem anderen Konto wechselt, verlässt den Bereich.
 	$effect(() => {
 		if (demo.rolle !== 'leitung') goto(resolve('/'));

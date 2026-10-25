@@ -249,3 +249,36 @@ export function ursprungWeitergeben(personId: string, bestaetigungName: string):
 	delete ich.ursprung;
 	return true;
 }
+
+// --- Lesen für die Oberfläche (keine Änderung, kein Protokoll) ---------------
+
+/** Der offene Antrag (Entwurf oder laufend), falls es einen gibt. */
+export const offeneUebergabe = (): Uebergabeantrag | undefined => offenerAntrag(demo.uebergaben);
+
+/** Laufender Antrag, den ich als Admin sehe (Hinweis oben im Leitungsraum). */
+export const laufendeUebergabeFuerAdmin = (): Uebergabeantrag | undefined => {
+	const a = offeneUebergabe();
+	return a?.status === 'laeuft' && ichAdmin() ? a : undefined;
+};
+
+/**
+ * Darf ich diesen Entwurf jetzt bestätigen? Dieselben Bedingungen wie
+ * `uebergabeBestaetigen`, damit Knopf und „Bitte erledigen“ nur erscheinen,
+ * wenn es auch klappt.
+ */
+export function darfUebergabeBestaetigen(a: Uebergabeantrag, stichtag: string): boolean {
+	const ich = ichVerantwortlich();
+	if (!ich || a.status !== 'entwurf' || a.vonId === ich.id) return false;
+	if (entwurfVerfallen(a, stichtag)) return false;
+	if (paarGesperrtBis(demo.uebergaben, a.vonId, ich.id, stichtag)) return false;
+	return personPerId(a.zielId)?.stufe === 'verantwortlich';
+}
+
+/** Gesperrte Paare (widersprochen, Sperre läuft noch), mit dem letzten gesperrten Tag. */
+export function aktiveSperren(stichtag: string): { antrag: Uebergabeantrag; bis: string }[] {
+	return demo.uebergaben.flatMap((a) => {
+		if (a.status !== 'widersprochen' || !a.bestaetigtVonId) return [];
+		const bis = paarGesperrtBis([a], a.vonId, a.bestaetigtVonId, stichtag);
+		return bis ? [{ antrag: a, bis }] : [];
+	});
+}

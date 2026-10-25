@@ -14,6 +14,7 @@
 		einteilungenVon
 	} from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { adminHerabstufen, ursprungWeitergeben } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
 		glEntfernen,
 		glErnennen,
@@ -31,7 +32,8 @@
 	 * Teil „Leitung“ der Verwaltung (Paket 5a, Spez. §1.1, §1.2): alle Personen
 	 * mit Leitungsrolle, ihre Stufe und Gruppen. GL ernennen und entfernen
 	 * dürfen Verantwortliche und Admin, Stufen ändern nur der Admin. Für einen
-	 * selbst und für Admins gibt es kein Menü (Admins ändern kommt mit Paket 7).
+	 * selbst und für Admins gibt es kein Menü, außer für den Ursprungs-Admin
+	 * bei anderen Admins (Paket 7: herabstufen, Ursprungs-Rolle weitergeben).
 	 * Hauptaktion: „Person hinzufügen“.
 	 *
 	 * Paket 5b Task 6 (Spez. §1): Der Admin schränkt die Rechte einer GL ein
@@ -73,6 +75,8 @@
 	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
 	const gruppeText = (g: Verwaltungsgruppe) => `${g.symbol ? `${g.symbol} ` : ''}${g.name}`;
 
+	let gewaehlt = $state<Person>();
+
 	/** Menü nur für andere, nie für Admins; Verantwortliche ändert nur der Admin. */
 	const mitMenue = (p: Person) =>
 		istVerwaltung(ichSelbst) &&
@@ -80,7 +84,65 @@
 		p.stufe !== 'admin' &&
 		(p.stufe === 'gl' || admin);
 
-	let gewaehlt = $state<Person>();
+	/*
+	 * Paket 7: Nur der Ursprungs-Admin hat ein Menü bei anderen Admins (nie
+	 * beim Ursprungs-Admin selbst): herabstufen oder die Ursprungs-Rolle
+	 * weitergeben. Eigene Liste, nicht die GL-Einträge oben.
+	 */
+	const mitAdminMenue = (p: Person) =>
+		admin && !!ichSelbst.ursprung && p.id !== ichSelbst.id && p.stufe === 'admin' && !p.ursprung;
+
+	let herabOffen = $state(false);
+	let ursprungOffen = $state(false);
+	let ursprungName = $state('');
+	let ursprungVersucht = $state(false);
+	const ursprungFehler = $derived(
+		ursprungVersucht && gewaehlt && ursprungName.trim() !== gewaehlt.name
+			? `Bitte tippe genau „${gewaehlt.name}“ ein.`
+			: undefined
+	);
+	let ursprungInfo = $state(false);
+
+	const adminEintraege = (p: Person) => [
+		{
+			text: 'Ursprungs-Rolle weitergeben…',
+			aktion: () => {
+				gewaehlt = p;
+				ursprungName = '';
+				ursprungVersucht = false;
+				ursprungOffen = true;
+			}
+		},
+		{
+			text: 'Zur Verantwortlichen herabstufen…',
+			aktion: () => {
+				gewaehlt = p;
+				herabOffen = true;
+			},
+			gefahr: true
+		}
+	];
+
+	function herabstufen() {
+		if (!gewaehlt) return;
+		if (adminHerabstufen(gewaehlt.id)) melden(`${gewaehlt.name} ist jetzt Verantwortliche*r.`);
+		else melden('Das war nicht möglich.');
+	}
+
+	function ursprungPruefen(): boolean {
+		ursprungVersucht = true;
+		if (gewaehlt && ursprungName.trim() === gewaehlt.name) return true;
+		document.getElementById(`ursprung-name-${uid}`)?.focus();
+		return false;
+	}
+
+	function weitergeben() {
+		if (!gewaehlt) return;
+		if (ursprungWeitergeben(gewaehlt.id, ursprungName))
+			melden(`${gewaehlt.name} ist jetzt Ursprungs-Admin.`);
+		else melden('Das war nicht möglich.');
+	}
+
 	let zuweisenOffen = $state(false);
 	let rolleOffen = $state(false);
 	let rechteOffen = $state(false);
@@ -274,7 +336,28 @@
 		<li class="person">
 			<div class="text">
 				<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
-				<span class="stufe">{rolleText(p)}</span>
+				{#if p.ursprung}
+					<span class="stufe ursprung">
+						{rolleText(p)} · Ursprungs-Admin
+						<button
+							type="button"
+							class="info-knopf"
+							aria-expanded={ursprungInfo}
+							aria-controls="ursprung-info-{uid}"
+							aria-label="Was heißt „Ursprungs-Admin“?"
+							onclick={() => (ursprungInfo = !ursprungInfo)}
+							><span aria-hidden="true">ⓘ</span></button
+						>
+					</span>
+					{#if ursprungInfo}
+						<span class="info" id="ursprung-info-{uid}">
+							Der Ursprungs-Admin kann andere Admins wieder zu Verantwortlichen machen und selbst
+							nie herabgestuft werden.
+						</span>
+					{/if}
+				{:else}
+					<span class="stufe">{rolleText(p)}</span>
+				{/if}
 				{#if gruppenVon(p).length || einteilungenVon(p.id).length}
 					<div class="marken">
 						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
@@ -285,6 +368,7 @@
 				{/if}
 			</div>
 			{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
+			{#if mitAdminMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={adminEintraege(p)} />{/if}
 		</li>
 	{/each}
 </ul>
@@ -324,6 +408,41 @@
 		onbestaetigen={rolleWeg}
 	>
 		{gewaehlt.name} sieht danach keine Kinder mehr und kommt nicht mehr in den Leitungsraum.
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={herabOffen}
+		titel="{gewaehlt.name} herabstufen?"
+		bestaetigenText="Herabstufen"
+		gefaehrlich
+		onbestaetigen={herabstufen}
+	>
+		{gewaehlt.name} ist danach nicht mehr Admin, sondern Verantwortliche*r und sieht weiter alle Gruppen.
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={ursprungOffen}
+		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
+		bestaetigenText="Weitergeben"
+		pruefen={ursprungPruefen}
+		onbestaetigen={weitergeben}
+	>
+		<div class="felder">
+			<p class="satz">
+				{gewaehlt.name} wird Ursprungs-Admin. Du bist danach normaler Admin und kannst von {gewaehlt.name}
+				herabgestuft werden.
+			</p>
+			<Feld
+				id="ursprung-name-{uid}"
+				label="Zur Bestätigung den Namen eintippen: {gewaehlt.name}"
+				pflicht
+				fehler={ursprungFehler}
+			>
+				{#snippet children(a)}
+					<input {...a} type="text" autocomplete="off" bind:value={ursprungName} />
+				{/snippet}
+			</Feld>
+		</div>
 	</Bestaetigung>
 {/if}
 
@@ -390,6 +509,38 @@
 	.stufe {
 		font-size: 13px;
 		color: var(--text-leise);
+	}
+	.stufe.ursprung {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		font-weight: 700;
+	}
+	.info-knopf {
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+		margin: -12px 0;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--akzent);
+		font: inherit;
+		font-size: 18px;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.info-knopf:hover,
+	.info-knopf[aria-expanded='true'] {
+		background: var(--akzent-hell);
+	}
+	.info {
+		margin-top: 4px;
+		padding: 8px 12px;
+		border-radius: 14px;
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-size: 14px;
 	}
 	.marken {
 		display: flex;
