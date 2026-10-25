@@ -138,6 +138,11 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - **Startdaten:** Elias ist mit Familie Pichler gekoppelt (Pass sichtbar, mit einer Anmerkung).
   - Prüfliste: V9 und V23 aktualisiert, neu V25.
 - **Als Nächstes:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Für später (Wunsch vom 25.10.): Alles, was man hinzufügt, muss man auch wieder entfernen können.** Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
+  - Abzeichen auf der Ausweis-Karte bzw. im Pass entfernen. Die eigene GL kann das heute, eine eingeteilte GL kann ihre eigenen Vergaben bei der Aktion nicht zurücknehmen.
+  - Anwesenheit abwählen, auch nach „Alle da“ und bei Aktionen.
+  - Weitere Stellen, an denen nur Hinzufügen geht.
+  - Entfernen immer protokollieren. Rückgängig ist besser als Rückfrage, wo es nur einen selbst betrifft.
 - **Für später:** mehrere Jungscharen aus verschiedenen Orten. Heute gibt es nur Gruppen einer Jungschar, dann müssen Sicht und Teamarbeit je Jungschar getrennt werden.
 - **Eigener Punkt vor Backend #38: Gruppenleitung zugleich Elternteil** (Entscheidung 23.10., Prüfliste V20):
   - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
