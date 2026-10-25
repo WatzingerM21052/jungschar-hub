@@ -54,25 +54,38 @@
 	/*
 	 * „Einmal pro Besuch“ (Kette 14): Beim Öffnen ein Eintrag (mit Kind, wenn
 	 * der Link schon eins mitbringt), danach nur, wenn ein anderes Kind gewählt
-	 * wird. Der Effekt hängt nur an `kindId`; alles andere (Rolle, Protokoll)
+	 * wird. Der Effekt hängt nur an `kindId` und `darf`; das Protokollieren
 	 * läuft in `untrack`, sonst würde der neue Eintrag ihn selbst wieder
 	 * auslösen. Zeitraum, „nur heikle“, Person und Gruppe erzeugen nie einen
 	 * Eintrag, ebenso nicht das Zurückstellen auf „Alle Kinder“.
 	 */
 	let erstesMal = true;
+	let zuletztKind = '';
 	$effect(() => {
 		const id = kindId;
+		// Mitgelesen, damit „einmal beim Öffnen“ erst zählt, wenn man sehen darf
+		// (z. B. Rolle wechselt während die Seite offen ist). Ein Rollenwechsel
+		// bei schon gezähltem Kind erzeugt keinen zweiten Eintrag.
+		const sichtbar = darf;
 		untrack(() => {
+			if (!sichtbar) return;
 			if (erstesMal) {
 				erstesMal = false;
+				zuletztKind = id;
 				protokollAngesehen(id || undefined);
-			} else if (id) {
+			} else if (id && id !== zuletztKind) {
+				zuletztKind = id;
 				protokollAngesehen(id);
+			} else if (!id) {
+				zuletztKind = '';
 			}
 		});
 	});
 
 	// Filter in die URL schreiben (ohne Navigation), damit Neuladen und Teilen passen.
+	// Verglichen wird mit dem zuletzt selbst geschriebenen Stand, nicht mit
+	// `page.url`, das nach einem Shallow-`goto` nicht verlässlich aktuell ist.
+	let geschrieben = page.url.search.slice(1);
 	$effect(() => {
 		const teile = [
 			kindId && `kind=${encodeURIComponent(kindId)}`,
@@ -83,7 +96,8 @@
 		].filter(Boolean);
 		const suche = teile.join('&');
 		untrack(() => {
-			if (suche === page.url.search.slice(1)) return;
+			if (suche === geschrieben) return;
+			geschrieben = suche;
 			const ziel = `/leitung/verwaltung/protokoll${suche ? `?${suche}` : ''}${page.url.hash}`;
 			try {
 				goto(resolve(ziel as '/leitung/verwaltung/protokoll'), {

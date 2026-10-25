@@ -8,7 +8,7 @@
 import { demo, protokollieren } from './zustand.svelte';
 import { startProtokollVerlauf } from './protokollStart';
 import {
-	istArchiv,
+	istLive,
 	istLoeschbar,
 	minusJahre,
 	nichtGeloescht,
@@ -167,12 +167,26 @@ export function kindProtokollSchicken(kindId: string): ProtokollEintrag[] | null
 	return eintraege;
 }
 
-/** Admin: Archiv als JSON-Text (eingerückt), protokolliert. Sonst null. */
+/**
+ * Alle Einträge, die nicht mehr live sind (Archiv 1–4 Jahre UND löschbar
+ * älter als 4 Jahre), ohne bereits gelöschte, neueste zuerst. Keine
+ * Rollenprüfung (intern und für die Anzeige des Admins).
+ */
+export function archivEintraege(stichtag: string): ProtokollEintrag[] {
+	return alleProtokollEintraege().filter((e) => !istLive(e, stichtag));
+}
+
+/**
+ * Admin: Archiv als JSON-Text (eingerückt), protokolliert. Enthält auch die
+ * löschbaren Einträge (Fix-Runde 1, Controller-Entscheidung 25.10.): Nur so
+ * sichert „Vorher das Archiv herunterladen?“ die zu löschenden Einträge.
+ * Sonst null.
+ */
 export function archivHerunterladen(stichtag: string): string | null {
 	if (!istAdminAngemeldet()) return null;
-	const archivEintraege = alleProtokollEintraege().filter((e) => istArchiv(e, stichtag));
+	const eintraege = archivEintraege(stichtag);
 	protokollieren('protokoll-archiv-heruntergeladen');
-	return JSON.stringify(archivEintraege, null, 2);
+	return JSON.stringify(eintraege, null, 2);
 }
 
 /** Admin: Anzahl löschbarer Einträge (für „Bitte erledigen“ und den Hinweis); andere Rollen 0. */

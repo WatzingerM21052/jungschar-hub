@@ -148,7 +148,7 @@ test('Admin: Archiv-Hinweis in „Bitte erledigen“, herunterladen und löschen
 	await expect(page).toHaveURL(/#archiv$/);
 
 	const archiv = page.locator('#archiv');
-	await expect(archiv).toContainText('Archiv: 4 Einträge älter als 1 Jahr');
+	await expect(archiv).toContainText('Archiv: 7 Einträge älter als 1 Jahr');
 	await expect(archiv).toContainText(
 		'3 Einträge sind älter als 4 Jahre. Sie dürfen gelöscht werden.'
 	);
@@ -158,7 +158,8 @@ test('Admin: Archiv-Hinweis in „Bitte erledigen“, herunterladen und löschen
 	const datei = await download;
 	expect(datei.suggestedFilename()).toMatch(/^protokoll-archiv-\d{4}-\d{2}-\d{2}\.json$/);
 	const json = JSON.parse(await readFile(await datei.path(), 'utf8'));
-	expect(json).toHaveLength(4);
+	// Archiv (4) und die löschbaren (3): Die Datei sichert auch, was gleich gelöscht wird.
+	expect(json).toHaveLength(7);
 
 	await archiv.getByRole('button', { name: 'Löschen…' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Alte Einträge löschen?' });
@@ -168,6 +169,7 @@ test('Admin: Archiv-Hinweis in „Bitte erledigen“, herunterladen und löschen
 	await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
 	await expect(archiv.getByText(/älter als 4 Jahre/)).toHaveCount(0);
 	await expect(archiv.getByRole('button', { name: 'Löschen…' })).toHaveCount(0);
+	await expect(archiv).toContainText('Archiv: 4 Einträge älter als 1 Jahr');
 
 	const zeile = verlauf(page)
 		.getByRole('listitem')

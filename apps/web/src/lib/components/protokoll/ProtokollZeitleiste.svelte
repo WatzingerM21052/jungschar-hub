@@ -248,7 +248,7 @@
 	}
 	.heikel-marke {
 		background: var(--farbe-warnung);
-		color: #ffffff;
+		color: var(--farbe-flaeche);
 	}
 	.archiv-marke {
 		background: var(--zweit-flaeche);

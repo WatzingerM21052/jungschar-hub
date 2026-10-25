@@ -133,4 +133,23 @@ describe('Protokoll-Seite', () => {
 		await expect.element(page.getByRole('radio', { name: '1 Jahr' })).toBeChecked();
 		expect(angesehen()).toHaveLength(3);
 	});
+	it('Kette 14 / Kette 7: ohne Zugriff kein Eintrag, „einmal beim Öffnen“ zählt erst mit Zugriff', async () => {
+		demo.ichId = 'p-katrin';
+		await render(Seite, {} as never);
+		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
+		expect(angesehen()).toHaveLength(0);
+
+		// Testweise Rollenwechsel bei offener Seite: Jetzt sieht man das Protokoll.
+		demo.ichId = 'p-theresa';
+		await expect.element(page.getByText('Katrin hat 6× eine Notfallkarte geöffnet')).toBeVisible();
+		expect(angesehen()).toHaveLength(1);
+		expect(angesehen()[0].kindId).toBeUndefined();
+
+		// Hin und zurück: kein zweiter Eintrag.
+		demo.ichId = 'p-katrin';
+		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
+		demo.ichId = 'p-theresa';
+		await expect.element(page.getByText('Katrin hat 6× eine Notfallkarte geöffnet')).toBeVisible();
+		expect(angesehen()).toHaveLength(1);
+	});
 });

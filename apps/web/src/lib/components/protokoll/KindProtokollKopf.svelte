@@ -8,7 +8,8 @@
 		freigabeKonten,
 		kindProtokollFreigeben,
 		kindProtokollSchicken,
-		kindProtokollZuruecknehmen
+		kindProtokollZuruecknehmen,
+		kontoDarfKindProtokoll
 	} from '#lib/demo/protokollAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -31,16 +32,21 @@
 	const vorname = $derived(kind?.vorname ?? kindName.split(' ')[0]);
 	const konten = $derived(kind ? freigabeKonten(kind, stichtag) : []);
 	const freigabe = $derived(kind?.protokollFreigabe);
-	const freigabeNamen = $derived(
-		(freigabe?.kontoIds ?? [])
-			.map((id) => demo.konten.find((k) => k.id === id)?.name ?? id)
-			.join(', ')
+	// Nur Konten, die das Protokoll gerade wirklich sehen dürfen (z. B. nicht
+	// mehr die Eltern, wenn eine Jugendliche „Nur Zustimmungen“ gewählt hat).
+	const wirksameNamen = $derived(
+		kind && freigabe
+			? freigabe.kontoIds
+					.filter((id) => kontoDarfKindProtokoll(kind, id, stichtag))
+					.map((id) => demo.konten.find((k) => k.id === id)?.name ?? id)
+			: []
 	);
 
 	let freigebenOffen = $state(false);
 	let gewaehlt = $state<string[]>([]);
 	let fehler = $state('');
 	let zuruecknehmenOffen = $state(false);
+	let zuruecknehmenFehler = $state('');
 	let erstellt = $state(false);
 
 	function freigebenOeffnen() {
@@ -64,6 +70,20 @@
 		} else {
 			melden('Das war nicht möglich.');
 		}
+	}
+
+	function zuruecknehmenOeffnen() {
+		zuruecknehmenFehler = '';
+		zuruecknehmenOffen = true;
+	}
+
+	/** Ist die Freigabe inzwischen schon weg, bleibt der Dialog mit einem Satz offen. */
+	function zuruecknehmenPruefen(): boolean {
+		if (!kind?.protokollFreigabe) {
+			zuruecknehmenFehler = 'Die Freigabe ist schon zurückgenommen.';
+			return false;
+		}
+		return true;
 	}
 
 	function zuruecknehmen() {
@@ -109,7 +129,7 @@
 				eintraege={[
 					{
 						text: 'Freigabe zurücknehmen',
-						aktion: () => (zuruecknehmenOffen = true),
+						aktion: zuruecknehmenOeffnen,
 						gefahr: true
 					}
 				]}
@@ -119,13 +139,15 @@
 
 	{#if kind}
 		<div class="freigabe">
-			{#if freigabe}
+			{#if freigabe && wirksameNamen.length}
 				<p class="status">
 					<span class="haken" aria-hidden="true">✓</span>
-					Freigegeben für {freigabeNamen} seit {datumText(freigabe.am)}
+					Freigegeben für {wirksameNamen.join(', ')} seit {datumText(freigabe.am)}
 				</p>
+			{:else if freigabe}
+				<p class="leise">Die Freigabe wirkt derzeit für niemand.</p>
 			{/if}
-			{#if konten.length === 0}
+			{#if konten.length === 0 && wirksameNamen.length === 0}
 				<p class="leise">{vorname} hat kein verbundenes Konto.</p>
 			{/if}
 		</div>
@@ -178,9 +200,11 @@
 		titel="Freigabe zurücknehmen?"
 		bestaetigenText="Zurücknehmen"
 		gefaehrlich
+		pruefen={zuruecknehmenPruefen}
 		onbestaetigen={zuruecknehmen}
 	>
 		<p>Die Familie sieht das Protokoll von {vorname} dann nicht mehr.</p>
+		{#if zuruecknehmenFehler}<p class="fehler" role="alert">{zuruecknehmenFehler}</p>{/if}
 	</Bestaetigung>
 {/if}
 

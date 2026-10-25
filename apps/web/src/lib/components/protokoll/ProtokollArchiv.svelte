@@ -2,28 +2,31 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import {
-		alleProtokollEintraege,
+		archivEintraege,
 		archivHerunterladen,
 		archivLoeschen,
 		loeschbaresArchiv
 	} from '#lib/demo/protokollAktionen.svelte.ts';
 	import { herunterladen } from '#lib/herunterladen.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { istArchiv } from '#lib/verwaltung/protokoll.ts';
 
 	/*
 	 * Archiv des Protokolls (Spez. §6.3), nur für den Admin: Einträge älter als
-	 * 1 Jahr als JSON-Datei herunterladen. Sind Einträge älter als 4 Jahre,
+	 * 1 Jahr (auch die über 4 Jahre alten) als JSON-Datei herunterladen. Sind
+	 * Einträge älter als 4 Jahre,
 	 * fragt ein Hinweis, ob sie gelöscht werden sollen (Rückfrage). Die Seite
 	 * zeigt diesen Teil nur dem Admin, die Aktionen prüfen die Rolle selbst.
 	 */
 	let { stichtag }: { stichtag: string } = $props();
 
 	const uid = $props.id();
-	const imArchiv = $derived(alleProtokollEintraege().filter((e) => istArchiv(e, stichtag)).length);
+	// Gleiche Menge wie in der Datei: alles, was nicht mehr live ist, auch das Löschbare.
+	const imArchiv = $derived(archivEintraege(stichtag).length);
 	const loeschbar = $derived(loeschbaresArchiv(stichtag));
 	let loeschenOffen = $state(false);
 	let fehler = $state('');
+	// Beim Öffnen festgehalten: Nach dem Löschen blitzt sonst „Diese 0 Einträge“ auf.
+	let imDialog = $state(0);
 
 	const eintraegeText = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 
@@ -42,6 +45,7 @@
 
 	function loeschenOeffnen() {
 		fehler = '';
+		imDialog = loeschbar;
 		loeschenOffen = true;
 	}
 
@@ -55,7 +59,7 @@
 	}
 
 	function loeschen() {
-		const n = loeschbar;
+		const n = imDialog;
 		if (archivLoeschen(stichtag)) melden(`${eintraegeText(n)} endgültig gelöscht.`);
 		else melden('Das war nicht möglich.');
 	}
@@ -94,9 +98,9 @@
 	onbestaetigen={loeschen}
 >
 	<p>
-		{loeschbar === 1
+		{imDialog === 1
 			? 'Dieser 1 Eintrag wird endgültig gelöscht.'
-			: `Diese ${loeschbar} Einträge werden endgültig gelöscht.`} Vorher das Archiv herunterladen?
+			: `Diese ${imDialog} Einträge werden endgültig gelöscht.`} Vorher das Archiv herunterladen?
 	</p>
 	<div class="im-dialog">
 		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>

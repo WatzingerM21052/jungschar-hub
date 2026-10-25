@@ -16,7 +16,15 @@ import {
 	protokollAngesehen,
 	protokollAnsicht
 } from './protokollAktionen.svelte';
-import { istArchiv, protokollSatz, type ProtokollFilter } from '../verwaltung/protokoll';
+import {
+	istArchiv,
+	istLive,
+	istLoeschbar,
+	protokollSatz,
+	type ProtokollFilter
+} from '../verwaltung/protokoll';
+
+import type { ProtokollEintrag } from '../verwaltung/modell';
 
 const STICHTAG = '2026-10-13';
 const filter: ProtokollFilter = { zeitraum: 'jahr', nurHeikle: false };
@@ -327,12 +335,18 @@ describe('kindProtokollSchicken', () => {
 });
 
 describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () => {
-	it('archivHerunterladen: nur Admin, enthält nur Archiv-Einträge', () => {
+	it('archivHerunterladen: nur Admin, enthält Archiv UND löschbare Einträge, nie live', () => {
 		alsAdmin();
 		const text = archivHerunterladen(STICHTAG)!;
-		const eintraege: { id: string }[] = JSON.parse(text);
-		expect(eintraege.length).toBe(4);
+		const eintraege: ProtokollEintrag[] = JSON.parse(text);
+		// 4 Archiv-Einträge (1–4 Jahre) + 3 löschbare (älter als 4 Jahre).
+		expect(eintraege.length).toBe(7);
+		expect(eintraege.filter((e) => istArchiv(e, STICHTAG))).toHaveLength(4);
+		expect(eintraege.filter((e) => istLoeschbar(e, STICHTAG))).toHaveLength(3);
+		expect(eintraege.some((e) => istLive(e, STICHTAG))).toBe(false);
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'protokoll-archiv-heruntergeladen' });
+		// Der eigene neue Eintrag (live) steht nicht in der Datei.
+		expect(eintraege.some((e) => e.aktion === 'protokoll-archiv-heruntergeladen')).toBe(false);
 	});
 
 	it('archivHerunterladen: Verantwortliche/GL/Eltern → null, kein Protokoll', () => {
@@ -370,8 +384,10 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 		const alle = alleProtokollEintraege();
 		expect(alle.some((e) => e.zeit < Date.UTC(2022, 9, 13, 12))).toBe(false); // keine löschbaren mehr
 		expect(archivHerunterladen(STICHTAG)!).toBeTruthy();
-		const archivText = JSON.parse(archivHerunterladen(STICHTAG)!);
-		expect(archivText).toHaveLength(4); // Archiv-Einträge bleiben
+		const archivText: ProtokollEintrag[] = JSON.parse(archivHerunterladen(STICHTAG)!);
+		// Archiv-Einträge bleiben, die gelöschten stehen nicht mehr in der Datei.
+		expect(archivText).toHaveLength(4);
+		expect(archivText.some((e) => istLoeschbar(e, STICHTAG))).toBe(false);
 
 		// „In allen Lesewegen“: kindProtokoll und kindProtokollSchicken zeigen die
 		// 3 löschbaren Startverlauf-Einträge (David, Clara, Jonas) nicht mehr.
