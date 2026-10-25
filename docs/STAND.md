@@ -153,6 +153,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Beim Auflösen mit „verschieben“ bekommt jetzt jedes Kind die Einträge „aus der Gruppe genommen“ und „Wechsel vorgeschlagen“.
   - Prüfliste: V8 aktualisiert, neu V26.
   - **Offen, klein:** „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
+  - **Fürs Backend #38:** Beim PDF wird `kind-protokoll-geschickt` vor dem Erzeugen der Datei protokolliert. Scheitert das Erzeugen, steht der Eintrag trotzdem da. Im Backend erst erzeugen bzw. verschicken, dann protokollieren.
 - **Als Nächstes:** Paket 7 Admin-Übergabe.
 - **Für später (Wunsch vom 25.10.): Alles, was man hinzufügt, muss man auch wieder entfernen können.** Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
   - Abzeichen auf der Ausweis-Karte bzw. im Pass entfernen. Die eigene GL kann das heute, eine eingeteilte GL kann ihre eigenen Vergaben bei der Aktion nicht zurücknehmen.
