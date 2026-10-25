@@ -125,6 +125,20 @@ describe('Leitung: Kennzahlen', () => {
 		expect(aufgaben({ ...ohne, loeschanfragen: 2 })[0].text).toBe('2 Löschanfragen zu bearbeiten');
 	});
 
+	it('löschbares Protokoll-Archiv (Paket 6): Einzahl/Mehrzahl, Link zum Archiv, nicht dringend', () => {
+		expect(aufgaben({ ...ohne, protokollLoeschbar: 0 })).toEqual([]);
+		expect(aufgaben({ ...ohne, protokollLoeschbar: 1 })).toEqual([
+			{
+				id: 'protokoll-archiv',
+				text: 'Protokoll-Archiv: 1 alter Eintrag darf gelöscht werden',
+				pfad: '/leitung/verwaltung/protokoll#archiv'
+			}
+		]);
+		expect(aufgaben({ ...ohne, protokollLoeschbar: 3 })[0].text).toBe(
+			'Protokoll-Archiv: 3 alte Einträge dürfen gelöscht werden'
+		);
+	});
+
 	it('überfällige Löschanträge: eigene, dringende Zeile vor allem anderen', () => {
 		const liste = aufgaben({
 			...ohne,

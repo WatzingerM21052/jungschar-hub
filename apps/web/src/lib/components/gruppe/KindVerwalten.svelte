@@ -44,7 +44,8 @@
 	 * Spez. §1). Ein volljähriges Mitglied mit eigenem Konto bekommt keinen
 	 * Eltern-Link mehr (`einladungErneuern` gäbe `null`). Eingeschränkte Rechte
 	 * (Paket 5b Task 6) blenden Wechsel, Eltern-Link („Kinder aufnehmen“) und
-	 * Herausnehmen aus; bleibt nichts übrig, gibt es kein Menü.
+	 * Herausnehmen aus; bleibt nichts übrig, gibt es kein Menü. Die Verwaltung
+	 * kommt über „Protokoll ansehen“ zum Kind-Protokoll (Paket 6).
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
@@ -183,6 +184,20 @@
 					{
 						text: ohneKontoAn ? 'Ohne Eltern-Konto ausschalten…' : 'Ohne Eltern-Konto einschalten…',
 						aktion: () => (ohneKontoOffen = true)
+					}
+				]
+			: []),
+		// Paket 6: Kind-Protokoll, nur für die Verwaltung.
+		...(verwaltung
+			? [
+					{
+						text: 'Protokoll ansehen',
+						aktion: () =>
+							goto(
+								resolve(
+									`/leitung/verwaltung/protokoll?kind=${encodeURIComponent(kind.id)}` as '/leitung/verwaltung/protokoll'
+								)
+							)
 					}
 				]
 			: []),

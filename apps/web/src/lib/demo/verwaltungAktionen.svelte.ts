@@ -491,6 +491,10 @@ function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: stri
 	if (wahl.art === 'verschieben') {
 		for (const kindId of kindIds) {
 			const kind = demo.kinder.find((k) => k.id === kindId)!;
+			// Fix 5a-Review „Protokoll je Kind beim Verschieben“: protokollieren,
+			// bevor die Gruppe aus `kind.gruppen` verschwindet, damit der
+			// Schnappschuss noch den alten Gruppennamen enthält.
+			protokollieren('aus-gruppe-genommen', { kindId, gruppeId });
 			kind.gruppen = kind.gruppen.filter((g) => g !== gruppeId);
 			// „verschieben“ geht nicht über ausGruppeNehmen, die allgemeine Regel
 			// gilt trotzdem: ein aktives Kind ohne Gruppe (bis die Wechselanfrage
@@ -521,6 +525,7 @@ function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: stri
 				vonName,
 				datum: stichtag
 			});
+			protokollieren('wechsel-vorgeschlagen', { kindId, gruppeId: wahl.zielGruppe });
 		}
 	}
 }

@@ -903,6 +903,32 @@ describe('aufloesungBestaetigen', () => {
 		expect(lena.vonGruppeName).toBe('Füchse');
 	});
 
+	it('"verschieben": jedes Kind bekommt "aus-gruppe-genommen" (mit altem Gruppennamen) und "wechsel-vorgeschlagen"', () => {
+		demo.ichId = 'p-johanna';
+		const kinderVorher = demo.kinder.filter((k) => k.gruppen.includes('fuechse')).map((k) => k.id);
+		expect(
+			aufloesungBeantragen('fuechse', { art: 'verschieben', zielGruppe: 'adler' }, '2026-10-20')
+		).toBe(true);
+		const id = demo.aufloesungen[0].id;
+		expect(aufloesungBestaetigen(id, '2026-10-20')).toBe(true);
+		for (const kindId of kinderVorher) {
+			const ausGruppe = demo.protokoll.find(
+				(e) => e.aktion === 'aus-gruppe-genommen' && e.kindId === kindId
+			);
+			const wechselVorgeschlagen = demo.protokoll.find(
+				(e) => e.aktion === 'wechsel-vorgeschlagen' && e.kindId === kindId
+			);
+			expect(ausGruppe, kindId).toBeDefined();
+			expect(ausGruppe?.gruppenNamen, kindId).toContain('Füchse'); // Schnappschuss, bevor die Gruppe verschwindet
+			expect(wechselVorgeschlagen, kindId).toBeDefined();
+			expect(wechselVorgeschlagen?.gruppeId).toBe('adler');
+			// Reihenfolge: "aus-gruppe-genommen" kommt vor "wechsel-vorgeschlagen".
+			expect(demo.protokoll.indexOf(ausGruppe!)).toBeLessThan(
+				demo.protokoll.indexOf(wechselVorgeschlagen!)
+			);
+		}
+	});
+
 	it('"verschieben": schon in der Zielgruppe, kein Wechsel', () => {
 		demo.ichId = 'p-johanna';
 		kind('k-ida').gruppen = ['wichtel', 'fuechse']; // schon Ziel-Mitglied

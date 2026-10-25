@@ -1030,10 +1030,17 @@ describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
 		const gruppe = demo.gruppen.find((g) => g.id === 'adler')!;
 		expect(gruppe).toMatchObject({ name: 'Falken', symbol: '🦅', alterVon: 11, alterBis: 14 });
 		const eintrag = demo.protokoll.at(-1)!;
-		expect(eintrag).toMatchObject({ aktion: 'gruppe-bearbeitet', gruppeId: 'adler' });
-		// Nie der Inhalt: ein reiner Gruppen-Eintrag ohne Kind hat keinen Namen/Schnappschuss.
+		expect(eintrag).toMatchObject({
+			aktion: 'gruppe-bearbeitet',
+			gruppeId: 'adler',
+			// `gruppeBearbeiten` protokolliert NACH der Umbenennung, der
+			// Gruppennamen-Schnappschuss zeigt daher schon den neuen Namen.
+			gruppeName: 'Falken'
+		});
+		// Nie der Inhalt: ein reiner Gruppen-Eintrag ohne Kind hat keinen Namen/Kind-Schnappschuss,
+		// nur den Gruppennamen-Schnappschuss (Paket 6, Fix-Runde 1).
 		expect(Object.keys(eintrag).sort()).toEqual(
-			['aktion', 'gruppeId', 'id', 'wer', 'werName', 'zeit'].sort()
+			['aktion', 'gruppeId', 'gruppeName', 'id', 'wer', 'werName', 'zeit'].sort()
 		);
 	});
 
