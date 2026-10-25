@@ -6,7 +6,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 24. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 25. Oktober 2026)
 
 **Die UX-Überarbeitung ist fertig** (PR #51–#58).
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
@@ -137,7 +137,23 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
     - Für alle gilt: Nach einem Widerruf zählt nur eine Erklärung, die später unterschrieben wurde (`papierVorWiderruf`).
   - **Startdaten:** Elias ist mit Familie Pichler gekoppelt (Pass sichtbar, mit einer Anmerkung).
   - Prüfliste: V9 und V23 aktualisiert, neu V25.
-- **Als Nächstes:** Paket 6 Protokoll-Ansicht, dann Paket 7 Admin-Übergabe.
+- **Paket 6 erledigt** (Plan `docs/superpowers/plans/2026-10-25-gruppen-kinder-paket-6-protokoll.md`, Entscheidungen vom 25.10.):
+  - **Bestätigt am 25.10.:** Eine nur eingeteilte GL schlägt bei Kindern ohne Eltern-Konto nur Allergien vor (5c). Bei Erwachsenen zählt eine Papier-Erklärung „Fotos“ als eigene Zustimmung (5d).
+  - **Seite `/leitung/verwaltung/protokoll`** (nur Verwaltung, Link im Kopf der Verwaltung und „Protokoll ansehen“ im ⋯-Menü des Stammblatts):
+    - Zeitleiste nach Tagen. Routine derselben Person, Aktion und desselben Tages wird gebündelt und lässt sich aufklappen. Heikle Aktionen stehen einzeln mit der Marke „Heikel“.
+    - Filter Person, Kind, Gruppe, Zeitraum (7 Tage, 30 Tage, 1 Jahr, Standard 1 Jahr) und „Nur heikle Aktionen“. Die Filter stehen in der URL.
+    - Auch das Ansehen wird protokolliert, einmal pro Besuch und je neu gewähltem Kind.
+  - **Regeln** in `lib/verwaltung/protokoll.ts` (Sätze, Filter, Bündel, Fristen), Aktionen in `lib/demo/protokollAktionen.svelte.ts`. Jeder Eintrag speichert jetzt auch den Gruppennamen als Schnappschuss (`gruppeName`).
+  - **Kind-Protokoll:** Mit Kind-Filter zeigt die Seite alle Einträge zum Kind, auch aus dem Archiv.
+    - „Für die Familie freigeben…“ je Konto (`kind.protokollFreigabe`). Ob ein Konto sehen darf, wird bei jedem Lesen geprüft (`kontoDarfKindProtokoll`): nie gekoppelte Info-Eltern, ab 18 mit eigenem Konto nur das eigene Konto, bei 14–17 mit „Nur Zustimmungen“ nicht die Eltern.
+    - Die Familie sieht den Abschnitt „Protokoll“ unter `/mehr/kinder/[kind]`.
+    - „Als PDF herunterladen“ erzeugt eine echte Datei (`jspdf`, erst bei Bedarf geladen). Eine Mail geht nicht hinaus.
+  - **Fristen** in Kalenderjahren: 1 Jahr live, danach Archiv, nach 4 Jahren löschbar. Der Admin lädt das Archiv als JSON herunter, inklusive der löschbaren Einträge, und löscht nach Rückfrage. Das setzt nur `demo.protokollArchivGeloeschtBis`, kein Eintrag wird verändert. „Bitte erledigen“ zeigt dem Admin den Hinweis.
+  - **Startdaten:** fester Verlauf `lib/demo/protokollStart.ts` (live, Archiv, löschbar, für jeden Stichtag 13.10.–12.12.), getrennt von `demo.protokoll`, das weiter leer startet.
+  - Beim Auflösen mit „verschieben“ bekommt jetzt jedes Kind die Einträge „aus der Gruppe genommen“ und „Wechsel vorgeschlagen“.
+  - Prüfliste: V8 aktualisiert, neu V26.
+  - **Offen, klein:** „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
+- **Als Nächstes:** Paket 7 Admin-Übergabe.
 - **Für später (Wunsch vom 25.10.): Alles, was man hinzufügt, muss man auch wieder entfernen können.** Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
   - Abzeichen auf der Ausweis-Karte bzw. im Pass entfernen. Die eigene GL kann das heute, eine eingeteilte GL kann ihre eigenen Vergaben bei der Aktion nicht zurücknehmen.
   - Anwesenheit abwählen, auch nach „Alle da“ und bei Aktionen.
@@ -148,7 +164,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
   - Am eigenen Kind ändert die Person, was Eltern zusteht (Einwilligungen, Notfallkarte), nur über „Meine Kinder“, damit das Protokoll die Rolle trennt. Am eigenen Kind gibt es keine GL-Vorschläge.
   - „Rolle nehmen“ entfernt nur die Leitungsrolle. Das Eltern-Konto und die Verbindung zum Kind bleiben. Löschen auf der einen Seite reißt die andere nicht mit.
-- **Offene Kleinigkeiten aus den Reviews von 5a** (für die Design-Runde oder 5b): Fokus nach „Erneut anmelden“, Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, Protokoll je Kind beim Verschieben (Paket 6), am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
+- **Offene Kleinigkeiten aus den Reviews von 5a** (für die Design-Runde oder 5b): Fokus nach „Erneut anmelden“, Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
 - **Design-Runde** (Wünsche vom 19.10.):
   - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.
   - Jede Bezeichnung ohne Vorwissen verständlich, z. B. nicht nur „Erlaubnisse: Kleingruppe“.
