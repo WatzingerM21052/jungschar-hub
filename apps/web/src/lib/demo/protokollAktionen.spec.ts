@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demo, demoZuruecksetzen, notfallkarteOeffnen } from './zustand.svelte';
-import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
+import { gruppeAufloesenDirekt, kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
 import {
 	alleProtokollEintraege,
 	archivHerunterladen,
@@ -16,7 +16,7 @@ import {
 	protokollAngesehen,
 	protokollAnsicht
 } from './protokollAktionen.svelte';
-import type { ProtokollFilter } from '../verwaltung/protokoll';
+import { istArchiv, protokollSatz, type ProtokollFilter } from '../verwaltung/protokoll';
 
 const STICHTAG = '2026-10-13';
 const filter: ProtokollFilter = { zeitraum: 'jahr', nurHeikle: false };
@@ -271,8 +271,10 @@ describe('kindProtokollSchicken', () => {
 		alsAdmin();
 		const vor = demo.protokoll.length;
 		const eintraege = kindProtokollSchicken('k-lena')!;
-		expect(eintraege.some((e) => e.id === 'pr-s1' || e.kindId === 'k-lena')).toBe(true);
+		expect(eintraege.every((e) => e.kindId === 'k-lena')).toBe(true);
 		expect(eintraege.some((e) => e.id.startsWith('pr-s'))).toBe(true); // Startverlauf-IDs sind "pr-sN"
+		// Der Archiv-Eintrag (nicht nur live) ist dabei (Spez.: live UND Archiv).
+		expect(eintraege.some((e) => istArchiv(e, STICHTAG))).toBe(true);
 		// Der neue Eintrag selbst ist NICHT in den zurückgegebenen Daten (Kette 12).
 		expect(eintraege.some((e) => e.aktion === 'kind-protokoll-geschickt')).toBe(false);
 		expect(demo.protokoll.length).toBe(vor + 1);
@@ -339,6 +341,18 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 		const archivText = JSON.parse(archivHerunterladen(STICHTAG)!);
 		expect(archivText).toHaveLength(4); // Archiv-Einträge bleiben
 
+		// „In allen Lesewegen“: kindProtokoll und kindProtokollSchicken zeigen die
+		// 3 löschbaren Startverlauf-Einträge (David, Clara, Jonas) nicht mehr.
+		const grenze = Date.UTC(2022, 9, 13, 12);
+		expect(kindProtokoll('k-david')!.every((e) => e.zeit >= grenze)).toBe(true);
+		expect(kindProtokollSchicken('k-clara')!.every((e) => e.zeit >= grenze)).toBe(true);
+
+		// Kette 5: der neue heikle Eintrag selbst ist im Admin-Protokoll sichtbar.
+		const zeilen = protokollAnsicht(filter, STICHTAG)!;
+		expect(
+			zeilen.some((z) => z.art === 'einzeln' && z.eintrag.aktion === 'protokoll-archiv-geloescht')
+		).toBe(true);
+
 		expect(loeschbaresArchiv(STICHTAG)).toBe(0);
 		expect(archivLoeschen(STICHTAG)).toBe(false); // zweiter Aufruf
 		expect(demo.protokoll.filter((e) => e.aktion === 'protokoll-archiv-geloescht')).toHaveLength(1);
@@ -355,11 +369,21 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 });
 
 describe('Zustandskette 9: Gruppe "verschieben"-aufgelöst → Kind-Protokoll zeigt "aus Gruppe genommen" mit altem Gruppennamen', () => {
-	it('siehe verwaltungAktionen.spec.ts ("verschieben": Kind verlässt die Gruppe …) für den vollen Ablauf', () => {
-		// Platzhalter-Hinweis: Der eigentliche Test liegt bei `gruppeAufloesen`
-		// selbst (verwaltungAktionen.spec.ts), weil nur dort die Reihenfolge
-		// Protokoll-vor-Entfernen geprüft werden kann.
-		expect(true).toBe(true);
+	it('kindProtokoll(k-lena) zeigt beide neuen Einträge, der erste mit "Füchse" im Schnappschuss', () => {
+		alsAdmin();
+		expect(
+			gruppeAufloesenDirekt('fuechse', { art: 'verschieben', zielGruppe: 'adler' }, STICHTAG)
+		).toBe(true);
+
+		const eintraege = kindProtokoll('k-lena')!;
+		const ausGruppe = eintraege.find((e) => e.aktion === 'aus-gruppe-genommen');
+		const wechsel = eintraege.find((e) => e.aktion === 'wechsel-vorgeschlagen');
+		expect(ausGruppe?.gruppenNamen).toContain('Füchse');
+		expect(wechsel?.gruppeId).toBe('adler');
+		// Reihenfolge im Protokoll: "aus-gruppe-genommen" vor "wechsel-vorgeschlagen" (Protokoll vor dem Entfernen).
+		expect(demo.protokoll.indexOf(ausGruppe!)).toBeLessThan(demo.protokoll.indexOf(wechsel!));
+
+		expect(protokollSatz(ausGruppe!, () => 'NICHT VERWENDET')).toContain('Lena Berger (Füchse)');
 	});
 });
 

@@ -25,7 +25,10 @@ const eintraege: ProtokollEintrag[] = [
 		kindId: 'k-anna',
 		kindName: 'Anna Bauer',
 		gruppeIds: ['fuechse'],
-		gruppenNamen: ['Füchse']
+		gruppenNamen: ['Füchse'],
+		// Interne Felder, die NIE in den Zeilen auftauchen dürfen (nie der Inhalt).
+		abzeichenId: 'lager-1',
+		aktionId: 'a-geheim'
 	}
 ];
 
@@ -47,8 +50,13 @@ describe('kindProtokollZeilen', () => {
 		expect(zeilen.some((z) => z.includes('hat Anna Bauer (Füchse) ein Abzeichen vergeben.'))).toBe(
 			true
 		);
-		// Nie der Inhalt: kein Allergie-/Dateiname/Begründungstext in den Zeilen.
-		for (const zeile of zeilen) expect(zeile).not.toMatch(/undefined/);
+		// Nie der Inhalt: kein Allergie-/Dateiname/Begründungstext in den Zeilen,
+		// auch keine internen IDs wie `abzeichenId`/`aktionId`.
+		for (const zeile of zeilen) {
+			expect(zeile).not.toMatch(/undefined/);
+			expect(zeile).not.toContain('lager-1');
+			expect(zeile).not.toContain('a-geheim');
+		}
 	});
 
 	it('leere Einträge: nur Titel und Erstellt am/von', () => {

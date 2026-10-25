@@ -16,17 +16,20 @@ const tagVon = (e: ProtokollEintrag): string => tagSchluessel(new Date(e.zeit));
 /**
  * Kind samt Gruppen aus dem Schnappschuss, z. B. „Anna Kartoffel (Füchse)“.
  * Fehlt der Schnappschuss (z. B. Kind schon gelöscht, oder kein Kind
- * betroffen), steht „ein Kind“.
+ * betroffen), steht „ein Kind“ (Akkusativ, Standard) bzw. „einem Kind“
+ * (Dativ, z. B. nach „von“/„zu“/„mit“), je nach grammatischem Fall an der
+ * jeweiligen Stelle im Satz — ein echter Name wird davon nie berührt.
  */
-function kindTeil(e: ProtokollEintrag): string {
-	if (!e.kindName) return 'ein Kind';
+function kindTeil(e: ProtokollEintrag, fall: 'akkusativ' | 'dativ' = 'akkusativ'): string {
+	if (!e.kindName) return fall === 'dativ' ? 'einem Kind' : 'ein Kind';
 	const gruppen = e.gruppenNamen?.length ? ` (${e.gruppenNamen.join(', ')})` : '';
 	return `${e.kindName}${gruppen}`;
 }
 
-/** Zielperson aus dem Schnappschuss, z. B. bei „GL ernannt“. */
-function zielPersonTeil(e: ProtokollEintrag): string {
-	return e.zielPersonName ?? 'eine Person';
+/** Zielperson aus dem Schnappschuss, z. B. bei „GL ernannt“ (Fall wie bei `kindTeil`). */
+function zielPersonTeil(e: ProtokollEintrag, fall: 'akkusativ' | 'dativ' = 'akkusativ'): string {
+	if (e.zielPersonName) return e.zielPersonName;
+	return fall === 'dativ' ? 'einer Person' : 'eine Person';
 }
 
 /**
@@ -38,40 +41,41 @@ function zielPersonTeil(e: ProtokollEintrag): string {
  */
 export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => string): string {
 	const saetze: Record<ProtokollAktion, (e: ProtokollEintrag) => string> = {
-		'notfallkarte-geoeffnet': (e) => `hat die Notfallkarte von ${kindTeil(e)} geöffnet.`,
-		'abzeichen-vergeben': (e) => `hat ${kindTeil(e)} ein Abzeichen vergeben.`,
-		'abzeichen-entfernt': (e) => `hat ${kindTeil(e)} ein Abzeichen abgenommen.`,
+		'notfallkarte-geoeffnet': (e) => `hat die Notfallkarte von ${kindTeil(e, 'dativ')} geöffnet.`,
+		'abzeichen-vergeben': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen vergeben.`,
+		'abzeichen-entfernt': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen abgenommen.`,
 		'kueche-namen-angesehen': () =>
 			'hat die Namen zu den Allergien in der Küchenübersicht angesehen.',
-		'abholung-angesehen': (e) => `hat die Abholung von ${kindTeil(e)} angesehen.`,
-		'hinweis-geaendert': (e) => `hat den Hinweis für die Leitung von ${kindTeil(e)} geändert.`,
+		'abholung-angesehen': (e) => `hat die Abholung von ${kindTeil(e, 'dativ')} angesehen.`,
+		'hinweis-geaendert': (e) =>
+			`hat den Hinweis für die Leitung von ${kindTeil(e, 'dativ')} geändert.`,
 		'vorschlag-gemacht': (e) => `hat einen Vorschlag für ${kindTeil(e)} gemacht.`,
 		'kind-angelegt': (e) => `hat ${kindTeil(e)} angelegt.`,
 		'einladung-erstellt': (e) => `hat eine Einladung für ${kindTeil(e)} erstellt.`,
 		'gruppencode-erstellt': (e) =>
 			`hat einen Gruppen-Code für die Gruppe ${gruppenName(e.gruppeId!)} erstellt.`,
-		'anmeldung-bestaetigt': (e) => `hat die Anmeldung von ${kindTeil(e)} bestätigt.`,
+		'anmeldung-bestaetigt': (e) => `hat die Anmeldung von ${kindTeil(e, 'dativ')} bestätigt.`,
 		'anmeldung-abgelehnt': (e) =>
 			`hat eine Anmeldung für die Gruppe ${gruppenName(e.gruppeId!)} abgelehnt.`,
 		'wechsel-vorgeschlagen': (e) => `hat einen Gruppenwechsel für ${kindTeil(e)} vorgeschlagen.`,
-		'wechsel-angenommen': (e) => `hat den Gruppenwechsel von ${kindTeil(e)} angenommen.`,
-		'wechsel-abgelehnt': (e) => `hat den Gruppenwechsel von ${kindTeil(e)} abgelehnt.`,
+		'wechsel-angenommen': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} angenommen.`,
+		'wechsel-abgelehnt': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} abgelehnt.`,
 		'wechsel-zurueckgezogen': (e) =>
-			`hat den vorgeschlagenen Gruppenwechsel von ${kindTeil(e)} zurückgezogen.`,
+			`hat den vorgeschlagenen Gruppenwechsel von ${kindTeil(e, 'dativ')} zurückgezogen.`,
 		'aus-gruppe-genommen': (e) => `hat ${kindTeil(e)} aus der Gruppe genommen.`,
 		'nicht-mehr-dabei': (e) => `hat ${kindTeil(e)} als nicht mehr dabei gemeldet.`,
 		'gruppe-bearbeitet': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} bearbeitet.`,
 		'kind-zugeordnet': (e) => `hat ${kindTeil(e)} einer Gruppe zugeordnet.`,
-		'kind-bearbeitet': (e) => `hat die Daten von ${kindTeil(e)} bearbeitet.`,
+		'kind-bearbeitet': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bearbeitet.`,
 		'einwilligung-erteilt': (e) => `hat eine Einwilligung für ${kindTeil(e)} erteilt.`,
 		'einwilligung-widerrufen': (e) => `hat eine Einwilligung für ${kindTeil(e)} widerrufen.`,
 		'vorschlag-bestaetigt': (e) => `hat einen Vorschlag für ${kindTeil(e)} bestätigt.`,
 		'vorschlag-abgelehnt': (e) => `hat einen Vorschlag für ${kindTeil(e)} abgelehnt.`,
 		'kind-angemeldet': (e) => `hat ein Kind für die Gruppe ${gruppenName(e.gruppeId!)} angemeldet.`,
-		'einladung-eingeloest': (e) => `hat die Einladung von ${kindTeil(e)} eingelöst.`,
-		'elternteil-eingeladen': (e) => `hat ein Elternteil zu ${kindTeil(e)} eingeladen.`,
-		'loeschung-beantragt': (e) => `hat die Löschung von ${kindTeil(e)} beantragt.`,
-		'daten-bestaetigt': (e) => `hat die Daten von ${kindTeil(e)} bestätigt.`,
+		'einladung-eingeloest': (e) => `hat die Einladung von ${kindTeil(e, 'dativ')} eingelöst.`,
+		'elternteil-eingeladen': (e) => `hat ein Elternteil zu ${kindTeil(e, 'dativ')} eingeladen.`,
+		'loeschung-beantragt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} beantragt.`,
+		'daten-bestaetigt': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bestätigt.`,
 		'sichtbarkeit-geaendert': (e) => `hat die Sichtbarkeit für ${kindTeil(e)} geändert.`,
 		'gruppe-angelegt': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} angelegt.`,
 		'gruppe-geloescht': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} gelöscht.`,
@@ -80,10 +84,10 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'gl-entfernt': (e) =>
 			`hat ${zielPersonTeil(e)} als GL der Gruppe ${gruppenName(e.gruppeId!)} entfernt.`,
 		'person-angelegt': (e) => `hat ${zielPersonTeil(e)} als Person angelegt.`,
-		'rolle-genommen': (e) => `hat ${zielPersonTeil(e)} die Leitungsrolle genommen.`,
-		'stufe-geaendert': (e) => `hat die Stufe von ${zielPersonTeil(e)} geändert.`,
-		'loeschung-bestaetigt': (e) => `hat die Löschung von ${kindTeil(e)} bestätigt.`,
-		'loeschung-abgelehnt': (e) => `hat die Löschung von ${kindTeil(e)} abgelehnt.`,
+		'rolle-genommen': (e) => `hat ${zielPersonTeil(e, 'dativ')} die Leitungsrolle genommen.`,
+		'stufe-geaendert': (e) => `hat die Stufe von ${zielPersonTeil(e, 'dativ')} geändert.`,
+		'loeschung-bestaetigt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} bestätigt.`,
+		'loeschung-abgelehnt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} abgelehnt.`,
 		'kind-geloescht': (e) => `hat ${kindTeil(e)} gelöscht.`,
 		wiederhergestellt: (e) =>
 			e.kindId
@@ -106,24 +110,26 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'papier-ersetzt': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} ersetzt.`,
 		'papier-geloescht': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} gelöscht.`,
 		'papier-widerrufen': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} widerrufen.`,
-		'rechte-geaendert': (e) => `hat die Rechte von ${zielPersonTeil(e)} geändert.`,
+		'rechte-geaendert': (e) => `hat die Rechte von ${zielPersonTeil(e, 'dativ')} geändert.`,
 		'einteilung-angelegt': (e) => `hat eine Einteilung für ${zielPersonTeil(e)} angelegt.`,
 		'einteilung-entfernt': (e) => `hat eine Einteilung für ${zielPersonTeil(e)} entfernt.`,
 		'trennen-eingeladen': (e) => `hat einen Trennen-Link für ${kindTeil(e)} erstellt.`,
-		'konto-getrennt': (e) => `hat ein Konto von ${kindTeil(e)} getrennt.`,
-		'info-eingeladen': (e) => `hat Eltern zu ${kindTeil(e)} eingeladen.`,
-		'info-gekoppelt': (e) => `hat ein Eltern-Konto mit ${kindTeil(e)} gekoppelt.`,
+		'konto-getrennt': (e) => `hat ein Konto von ${kindTeil(e, 'dativ')} getrennt.`,
+		'info-eingeladen': (e) => `hat Eltern zu ${kindTeil(e, 'dativ')} eingeladen.`,
+		'info-gekoppelt': (e) => `hat ein Eltern-Konto mit ${kindTeil(e, 'dativ')} gekoppelt.`,
 		'info-geaendert': (e) => `hat die Sicht für ${kindTeil(e)} geändert.`,
-		'info-geloest': (e) => `hat die Kopplung zu ${kindTeil(e)} gelöst.`,
-		'info-anmerkung': (e) => `hat eine Anmerkung zu ${kindTeil(e)} gesetzt.`,
-		'info-anmerkung-geloescht': (e) => `hat die Anmerkung zu ${kindTeil(e)} gelöscht.`,
+		'info-geloest': (e) => `hat die Kopplung zu ${kindTeil(e, 'dativ')} gelöst.`,
+		'info-anmerkung': (e) => `hat eine Anmerkung zu ${kindTeil(e, 'dativ')} gesetzt.`,
+		'info-anmerkung-geloescht': (e) => `hat die Anmerkung zu ${kindTeil(e, 'dativ')} gelöscht.`,
 		'protokoll-angesehen': (e) =>
-			e.kindId ? `hat das Protokoll von ${kindTeil(e)} angesehen.` : 'hat das Protokoll angesehen.',
+			e.kindId
+				? `hat das Protokoll von ${kindTeil(e, 'dativ')} angesehen.`
+				: 'hat das Protokoll angesehen.',
 		'kind-protokoll-freigegeben': (e) =>
-			`hat das Protokoll von ${kindTeil(e)} für die Familie freigegeben.`,
+			`hat das Protokoll von ${kindTeil(e, 'dativ')} für die Familie freigegeben.`,
 		'kind-protokoll-zurueckgenommen': (e) =>
-			`hat die Freigabe des Protokolls von ${kindTeil(e)} zurückgenommen.`,
-		'kind-protokoll-geschickt': (e) => `hat das Protokoll von ${kindTeil(e)} verschickt.`,
+			`hat die Freigabe des Protokolls von ${kindTeil(e, 'dativ')} zurückgenommen.`,
+		'kind-protokoll-geschickt': (e) => `hat das Protokoll von ${kindTeil(e, 'dativ')} verschickt.`,
 		'protokoll-archiv-heruntergeladen': () => 'hat das Protokoll-Archiv heruntergeladen.',
 		'protokoll-archiv-geloescht': () => 'hat das Protokoll-Archiv gelöscht.'
 	};

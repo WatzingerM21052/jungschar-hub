@@ -114,11 +114,26 @@ describe('protokollSatz', () => {
 		expect(satz).toBe('Katrin Huber hat die Notfallkarte von Anna Kartoffel (Füchse) geöffnet.');
 	});
 
-	it('zeigt „ein Kind“, wenn der Schnappschuss fehlt', () => {
+	it('zeigt „einem Kind“ (Dativ), wenn der Schnappschuss fehlt', () => {
 		const e = vollerEintrag('loeschung-bestaetigt', { kindId: undefined, kindName: undefined });
 		expect(protokollSatz(e, gruppenName)).toBe(
-			'Katrin Huber hat die Löschung von ein Kind bestätigt.'
+			'Katrin Huber hat die Löschung von einem Kind bestätigt.'
 		);
+	});
+
+	it('nie der grammatisch falsche Fall „von/zu/mit ein Kind“ oder „eine Person“, wenn der Schnappschuss fehlt', () => {
+		for (const aktion of ALLE_AKTIONEN) {
+			const satz = protokollSatz(
+				vollerEintrag(aktion, {
+					kindId: undefined,
+					kindName: undefined,
+					zielPersonId: undefined,
+					zielPersonName: undefined
+				}),
+				gruppenName
+			);
+			expect(satz, `Aktion ${aktion}`).not.toMatch(/\b(von|zu|mit) (ein Kind|eine Person)\b/);
+		}
 	});
 
 	it('nennt eine Gruppe ohne Kind über den gruppenName-Parameter (live, kein Schnappschuss)', () => {
