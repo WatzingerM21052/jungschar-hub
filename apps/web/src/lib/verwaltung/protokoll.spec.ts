@@ -86,6 +86,7 @@ function vollerEintrag(
 		gruppeIds: ['fuechse'],
 		gruppenNamen: ['Füchse'],
 		gruppeId: 'fuechse',
+		gruppeName: 'Füchse',
 		zielPersonId: 'p-sarah',
 		zielPersonName: 'Sarah Berger',
 		aktionId: 'a-1',
@@ -136,13 +137,53 @@ describe('protokollSatz', () => {
 		}
 	});
 
-	it('nennt eine Gruppe ohne Kind über den gruppenName-Parameter (live, kein Schnappschuss)', () => {
+	it('ohne Gruppen-Schnappschuss (ältere Einträge): nutzt den live-Parameter gruppenName', () => {
 		const e = vollerEintrag('gruppe-angelegt', {
 			kindId: undefined,
 			kindName: undefined,
-			gruppeId: 'adler'
+			gruppeId: 'adler',
+			gruppeName: undefined
 		});
 		expect(protokollSatz(e, gruppenName)).toBe('Katrin Huber hat die Gruppe Adler angelegt.');
+	});
+
+	it('mit Gruppen-Schnappschuss: zeigt den alten Namen, auch wenn die Gruppe inzwischen gelöscht ist', () => {
+		const e = vollerEintrag('gruppe-geloescht', {
+			kindId: undefined,
+			kindName: undefined,
+			gruppeId: 'fuechse',
+			gruppeName: 'Füchse'
+		});
+		// Live-Resolver kennt die gelöschte Gruppe nicht mehr (gäbe nur die rohe ID zurück).
+		const liveResolverFuerGeloeschteGruppe = () => 'fuechse';
+		expect(protokollSatz(e, liveResolverFuerGeloeschteGruppe)).toBe(
+			'Katrin Huber hat die Gruppe Füchse gelöscht.'
+		);
+	});
+
+	it('ganz ohne gruppeId und ohne Schnappschuss: „eine Gruppe“', () => {
+		const e = vollerEintrag('gruppe-angelegt', {
+			kindId: undefined,
+			kindName: undefined,
+			gruppeId: undefined,
+			gruppeName: undefined
+		});
+		expect(protokollSatz(e, gruppenName)).toBe('Katrin Huber hat die Gruppe eine Gruppe angelegt.');
+	});
+
+	it('minimaler Eintrag (nur wer/werName/aktion/zeit) ergibt nie "undefined"', () => {
+		for (const aktion of ALLE_AKTIONEN) {
+			const minimal: ProtokollEintrag = {
+				id: `pr-min-${aktion}`,
+				zeit: Date.UTC(2026, 9, 10, 12),
+				wer: 'p-katrin',
+				werName: 'Katrin Huber',
+				aktion
+			};
+			const satz = protokollSatz(minimal, gruppenName);
+			expect(satz, `Aktion ${aktion}`).not.toMatch(/undefined/);
+			expect(satz.length, `Aktion ${aktion}`).toBeGreaterThan(0);
+		}
 	});
 
 	it('protokoll-angesehen: mit und ohne Kind', () => {
@@ -164,9 +205,12 @@ describe('buendelSatz', () => {
 		expect(buendelSatz('notfallkarte-geoeffnet', 14)).toBe('hat 14× eine Notfallkarte geöffnet');
 	});
 
-	it('andere Aktionen ergeben ebenfalls einen nichtleeren Text', () => {
+	it('jede Routine-Aktion hat eine eigene Kurzform, kein roher Aktions-Slug als Fallback', () => {
 		for (const aktion of ROUTINE_AKTIONEN) {
-			expect(buendelSatz(aktion, 3)).not.toMatch(/undefined/);
+			const satz = buendelSatz(aktion, 3);
+			const slugFallback = `hat 3× ${aktion.replace(/-/g, ' ')}`;
+			expect(satz, `Aktion ${aktion}`).not.toMatch(/undefined/);
+			expect(satz, `Aktion ${aktion}`).not.toBe(slugFallback);
 		}
 	});
 });

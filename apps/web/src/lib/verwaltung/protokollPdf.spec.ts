@@ -85,11 +85,21 @@ describe('kindProtokollPdf', () => {
 		expect(kopf).toBe('%PDF-');
 	});
 
-	it('baut viele Seiten mit Seitenumbruch und „Seite x von y“', async () => {
+	it('baut bei vielen Zeilen mehrere Seiten mit Seitenumbruch und „Seite x von y“ auf jeder Seite', async () => {
 		const vieleZeilen = Array.from({ length: 200 }, (_, i) => `Zeile ${i + 1}: Testinhalt`);
 		const blob = await kindProtokollPdf(vieleZeilen);
 		const kopf = await blob.slice(0, 5).text();
 		expect(kopf).toBe('%PDF-');
-		expect(blob.size).toBeGreaterThan(0);
+
+		// jsPDF komprimiert Textströme hier nicht, daher steht „Seite x von y“
+		// als lesbarer Text direkt in den Bytes – das beweist echte Mehrseitigkeit,
+		// nicht nur ein gültiges Blob.
+		const text = await blob.text();
+		const treffer = [...text.matchAll(/Seite (\d+) von (\d+)/g)].map((m) => Number(m[1]));
+		expect(treffer.length).toBeGreaterThan(1); // mehr als eine Seite
+		const gesamt = treffer.length;
+		expect(treffer).toEqual(Array.from({ length: gesamt }, (_, i) => i + 1)); // 1..N, jede Seite genau einmal
+		const [, gesamtLautText] = [...text.matchAll(/Seite \d+ von (\d+)/g)][0];
+		expect(Number(gesamtLautText)).toBe(gesamt);
 	});
 });

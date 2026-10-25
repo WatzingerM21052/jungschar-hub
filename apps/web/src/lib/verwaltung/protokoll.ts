@@ -33,13 +33,26 @@ function zielPersonTeil(e: ProtokollEintrag, fall: 'akkusativ' | 'dativ' = 'akku
 }
 
 /**
+ * Gruppe aus dem Schnappschuss (`gruppeName`, Paket 6, Fix-Runde 1): bleibt
+ * auch nach einer gelöschten/aufgelösten Gruppe lesbar. Ältere Einträge ohne
+ * Schnappschuss (vor Paket 6) fallen auf den live-Resolver `gruppenName`
+ * zurück, ganz ohne `gruppeId` steht „eine Gruppe“.
+ */
+function gruppeTeil(e: ProtokollEintrag, gruppenName: (id: string) => string): string {
+	if (e.gruppeName) return e.gruppeName;
+	if (e.gruppeId) return gruppenName(e.gruppeId);
+	return 'eine Gruppe';
+}
+
+/**
  * Ein ganzer deutscher Satz je Eintrag (Spez. §6, nie der Inhalt: nur Person,
  * Aktion, Kind und Gruppe). Kind mit Gruppen in Klammern aus dem Schnappschuss
  * (`kindName`, `gruppenNamen`), Zielperson aus `zielPersonName`, eine Gruppe
- * ohne Kind über den Parameter `gruppenName` (live, da es dafür keinen
- * Schnappschuss gibt).
+ * ohne Kind zuerst aus `gruppeName` (Schnappschuss), sonst über den Parameter
+ * `gruppenName` (live, für ältere Einträge ohne Schnappschuss).
  */
 export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => string): string {
+	const gruppe = (e: ProtokollEintrag) => gruppeTeil(e, gruppenName);
 	const saetze: Record<ProtokollAktion, (e: ProtokollEintrag) => string> = {
 		'notfallkarte-geoeffnet': (e) => `hat die Notfallkarte von ${kindTeil(e, 'dativ')} geöffnet.`,
 		'abzeichen-vergeben': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen vergeben.`,
@@ -52,11 +65,9 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'vorschlag-gemacht': (e) => `hat einen Vorschlag für ${kindTeil(e)} gemacht.`,
 		'kind-angelegt': (e) => `hat ${kindTeil(e)} angelegt.`,
 		'einladung-erstellt': (e) => `hat eine Einladung für ${kindTeil(e)} erstellt.`,
-		'gruppencode-erstellt': (e) =>
-			`hat einen Gruppen-Code für die Gruppe ${gruppenName(e.gruppeId!)} erstellt.`,
+		'gruppencode-erstellt': (e) => `hat einen Gruppen-Code für die Gruppe ${gruppe(e)} erstellt.`,
 		'anmeldung-bestaetigt': (e) => `hat die Anmeldung von ${kindTeil(e, 'dativ')} bestätigt.`,
-		'anmeldung-abgelehnt': (e) =>
-			`hat eine Anmeldung für die Gruppe ${gruppenName(e.gruppeId!)} abgelehnt.`,
+		'anmeldung-abgelehnt': (e) => `hat eine Anmeldung für die Gruppe ${gruppe(e)} abgelehnt.`,
 		'wechsel-vorgeschlagen': (e) => `hat einen Gruppenwechsel für ${kindTeil(e)} vorgeschlagen.`,
 		'wechsel-angenommen': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} angenommen.`,
 		'wechsel-abgelehnt': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} abgelehnt.`,
@@ -64,25 +75,23 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			`hat den vorgeschlagenen Gruppenwechsel von ${kindTeil(e, 'dativ')} zurückgezogen.`,
 		'aus-gruppe-genommen': (e) => `hat ${kindTeil(e)} aus der Gruppe genommen.`,
 		'nicht-mehr-dabei': (e) => `hat ${kindTeil(e)} als nicht mehr dabei gemeldet.`,
-		'gruppe-bearbeitet': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} bearbeitet.`,
+		'gruppe-bearbeitet': (e) => `hat die Gruppe ${gruppe(e)} bearbeitet.`,
 		'kind-zugeordnet': (e) => `hat ${kindTeil(e)} einer Gruppe zugeordnet.`,
 		'kind-bearbeitet': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bearbeitet.`,
 		'einwilligung-erteilt': (e) => `hat eine Einwilligung für ${kindTeil(e)} erteilt.`,
 		'einwilligung-widerrufen': (e) => `hat eine Einwilligung für ${kindTeil(e)} widerrufen.`,
 		'vorschlag-bestaetigt': (e) => `hat einen Vorschlag für ${kindTeil(e)} bestätigt.`,
 		'vorschlag-abgelehnt': (e) => `hat einen Vorschlag für ${kindTeil(e)} abgelehnt.`,
-		'kind-angemeldet': (e) => `hat ein Kind für die Gruppe ${gruppenName(e.gruppeId!)} angemeldet.`,
+		'kind-angemeldet': (e) => `hat ein Kind für die Gruppe ${gruppe(e)} angemeldet.`,
 		'einladung-eingeloest': (e) => `hat die Einladung von ${kindTeil(e, 'dativ')} eingelöst.`,
 		'elternteil-eingeladen': (e) => `hat ein Elternteil zu ${kindTeil(e, 'dativ')} eingeladen.`,
 		'loeschung-beantragt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} beantragt.`,
 		'daten-bestaetigt': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bestätigt.`,
 		'sichtbarkeit-geaendert': (e) => `hat die Sichtbarkeit für ${kindTeil(e)} geändert.`,
-		'gruppe-angelegt': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} angelegt.`,
-		'gruppe-geloescht': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} gelöscht.`,
-		'gl-ernannt': (e) =>
-			`hat ${zielPersonTeil(e)} zur GL der Gruppe ${gruppenName(e.gruppeId!)} ernannt.`,
-		'gl-entfernt': (e) =>
-			`hat ${zielPersonTeil(e)} als GL der Gruppe ${gruppenName(e.gruppeId!)} entfernt.`,
+		'gruppe-angelegt': (e) => `hat die Gruppe ${gruppe(e)} angelegt.`,
+		'gruppe-geloescht': (e) => `hat die Gruppe ${gruppe(e)} gelöscht.`,
+		'gl-ernannt': (e) => `hat ${zielPersonTeil(e)} zur GL der Gruppe ${gruppe(e)} ernannt.`,
+		'gl-entfernt': (e) => `hat ${zielPersonTeil(e)} als GL der Gruppe ${gruppe(e)} entfernt.`,
 		'person-angelegt': (e) => `hat ${zielPersonTeil(e)} als Person angelegt.`,
 		'rolle-genommen': (e) => `hat ${zielPersonTeil(e, 'dativ')} die Leitungsrolle genommen.`,
 		'stufe-geaendert': (e) => `hat die Stufe von ${zielPersonTeil(e, 'dativ')} geändert.`,
@@ -93,15 +102,12 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			e.kindId
 				? `hat ${kindTeil(e)} wiederhergestellt.`
 				: e.gruppeId
-					? `hat die Gruppe ${gruppenName(e.gruppeId)} wiederhergestellt.`
+					? `hat die Gruppe ${gruppe(e)} wiederhergestellt.`
 					: 'hat eine Löschung wiederhergestellt.',
-		'aufloesung-beantragt': (e) =>
-			`hat die Auflösung der Gruppe ${gruppenName(e.gruppeId!)} beantragt.`,
-		'aufloesung-bestaetigt': (e) =>
-			`hat die Auflösung der Gruppe ${gruppenName(e.gruppeId!)} bestätigt.`,
-		'aufloesung-zurueckgezogen': (e) =>
-			`hat die Auflösung der Gruppe ${gruppenName(e.gruppeId!)} zurückgezogen.`,
-		'massen-loeschung': (e) => `hat die Gruppe ${gruppenName(e.gruppeId!)} samt Kindern gelöscht.`,
+		'aufloesung-beantragt': (e) => `hat die Auflösung der Gruppe ${gruppe(e)} beantragt.`,
+		'aufloesung-bestaetigt': (e) => `hat die Auflösung der Gruppe ${gruppe(e)} bestätigt.`,
+		'aufloesung-zurueckgezogen': (e) => `hat die Auflösung der Gruppe ${gruppe(e)} zurückgezogen.`,
+		'massen-loeschung': (e) => `hat die Gruppe ${gruppe(e)} samt Kindern gelöscht.`,
 		'ohne-elternkonto-gesetzt': (e) =>
 			`hat „Ohne Konto der Erziehungsberechtigten“ für ${kindTeil(e)} eingeschaltet.`,
 		'ohne-elternkonto-entfernt': (e) =>
@@ -167,10 +173,17 @@ const BUENDEL_PHRASEN: Partial<Record<ProtokollAktion, string>> = {
 	'einladung-eingeloest': 'eine Einladung eingelöst',
 	'elternteil-eingeladen': 'ein Elternteil eingeladen',
 	'loeschung-beantragt': 'eine Löschung beantragt',
+	'loeschung-abgelehnt': 'eine Löschung abgelehnt',
 	'daten-bestaetigt': 'Daten bestätigt',
 	'sichtbarkeit-geaendert': 'eine Sichtbarkeit geändert',
 	'gruppe-angelegt': 'eine Gruppe angelegt',
 	'person-angelegt': 'eine Person angelegt',
+	'aufloesung-beantragt': 'eine Auflösung beantragt',
+	'aufloesung-zurueckgezogen': 'eine Auflösung zurückgezogen',
+	'papier-hochgeladen': 'eine Papier-Erklärung hochgeladen',
+	'papier-ersetzt': 'eine Papier-Erklärung ersetzt',
+	'papier-widerrufen': 'eine Papier-Erklärung widerrufen',
+	'trennen-eingeladen': 'einen Trennen-Link erstellt',
 	'info-eingeladen': 'Eltern eingeladen',
 	'info-geaendert': 'eine Sicht geändert',
 	'info-geloest': 'eine Kopplung gelöst',
@@ -200,8 +213,12 @@ function istSchaltjahr(jahr: number): boolean {
 
 /**
  * `tag` minus `jahre` Kalenderjahre, über die Jahreszahl (keine 365-Tage-
- * Rechnung). Der 29.02. wird zum 28.02., außer das Zieljahr ist selbst ein
- * Schaltjahr (dann bleibt der 29.02. gültig).
+ * Rechnung). Das Abziehen auf den 28.02. ist **nur** nötig, wenn der 29.02.
+ * im Zieljahr gar nicht existiert — also wenn das Zieljahr selbst **kein**
+ * Schaltjahr ist (z. B. Stichtag 2026-02-29 minus 1 Jahr → 2025-02-28).
+ * Bleibt das Zieljahr dagegen ein Schaltjahr (z. B. 2028-02-29 minus 4 Jahre
+ * → 2024-02-29, 2024 ist ein Schaltjahr), gibt es den 29.02. dort wirklich
+ * und wird unverändert übernommen.
  */
 export function minusJahre(tag: string, jahre: number): string {
 	const [j, m, t] = tag.split('-').map(Number);

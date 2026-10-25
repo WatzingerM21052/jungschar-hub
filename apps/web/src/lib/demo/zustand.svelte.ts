@@ -227,12 +227,25 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 let protokollNummer = 0;
 
 /**
+ * Gruppenname zu einer Gruppen-ID, wie `demo/gruppenNamen.svelte.ts` (eigene,
+ * kleine Kopie hier, damit `zustand.svelte.ts` kein weiteres Modul
+ * importiert): Sondergruppen (Minis, Pfarre, Aktionen) zuerst, sonst
+ * `demo.gruppen`, unbekannte IDs geben die ID zurück.
+ */
+function gruppenNameAufloesen(id: string): string {
+	return Object.hasOwn(sondergruppen, id)
+		? sondergruppen[id as Sondergruppe].name
+		: (demo.gruppen.find((g) => g.id === id)?.name ?? id);
+}
+
+/**
  * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person
  * (Leitung) bzw. als das angemeldete Konto (Eltern, Jugendliche, Mitglieder).
- * Name, Kind, Gruppen und Zielperson werden als Schnappschuss übernommen
- * (Spez. §6): Sie ändern sich später nicht mehr mit, auch wenn Person oder
- * Kind sich ändern. Schaut dafür direkt in demo.personen/demo.kinder (kein
- * Import von auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
+ * Name, Kind, Gruppen, Gruppe und Zielperson werden als Schnappschuss
+ * übernommen (Spez. §6): Sie ändern sich später nicht mehr mit, auch wenn
+ * Person, Kind oder Gruppe sich ändern oder die Gruppe gelöscht wird. Schaut
+ * dafür direkt in demo.personen/demo.kinder/demo.gruppen (kein Import von
+ * auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
  */
 export function protokollieren(
 	aktion: ProtokollAktion,
@@ -261,15 +274,12 @@ export function protokollieren(
 		aktion,
 		...ziel,
 		...(zielPerson ? { zielPersonName: zielPerson.name } : {}),
+		...(ziel.gruppeId ? { gruppeName: gruppenNameAufloesen(ziel.gruppeId) } : {}),
 		...(kind
 			? {
 					kindName: `${kind.vorname} ${kind.nachname}`,
 					gruppeIds: [...kind.gruppen],
-					gruppenNamen: kind.gruppen.map((id) =>
-						Object.hasOwn(sondergruppen, id)
-							? sondergruppen[id as Sondergruppe].name
-							: (demo.gruppen.find((g) => g.id === id)?.name ?? id)
-					)
+					gruppenNamen: kind.gruppen.map(gruppenNameAufloesen)
 				}
 			: {})
 	});

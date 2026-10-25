@@ -125,9 +125,10 @@ export function kindProtokollFreigeben(
 	if (!istVerwaltungAngemeldet()) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || kontoIds.length === 0) return false;
+	const ohneDoppelte = kontoIds.filter((id, i) => kontoIds.indexOf(id) === i);
 	const erlaubt = freigabeKonten(kind, stichtag).map((k) => k.kontoId);
-	if (!kontoIds.every((id) => erlaubt.includes(id))) return false;
-	kind.protokollFreigabe = { kontoIds: [...kontoIds], am: stichtag, vonName: angemeldeterName() };
+	if (!ohneDoppelte.every((id) => erlaubt.includes(id))) return false;
+	kind.protokollFreigabe = { kontoIds: ohneDoppelte, am: stichtag, vonName: angemeldeterName() };
 	protokollieren('kind-protokoll-freigegeben', { kindId });
 	return true;
 }

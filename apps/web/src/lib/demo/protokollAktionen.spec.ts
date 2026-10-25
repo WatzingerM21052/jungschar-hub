@@ -143,13 +143,26 @@ describe('Freigabe: freigabeKonten / kindProtokollFreigeben / kontoDarfKindProto
 		expect(kindProtokollFreigeben('k-lena', [], STICHTAG)).toBe(false);
 	});
 
-	it('GL/Eltern dürfen nicht freigeben oder zurücknehmen, kein Protokoll', () => {
+	it('dedupliziert kontoIds', () => {
+		alsAdmin();
+		expect(
+			kindProtokollFreigeben(
+				'k-lena',
+				['k-familie-berger', 'k-familie-berger', 'k-familie-berger'],
+				STICHTAG
+			)
+		).toBe(true);
+		expect(kind('k-lena').protokollFreigabe?.kontoIds).toEqual(['k-familie-berger']);
+	});
+
+	it('GL/Eltern dürfen nicht freigeben oder zurücknehmen, kein Protokoll, keine Änderung', () => {
 		alsGl();
 		const vor = demo.protokoll.length;
 		expect(kindProtokollFreigeben('k-lena', ['k-familie-berger'], STICHTAG)).toBe(false);
 		alsEltern();
 		expect(kindProtokollFreigeben('k-lena', ['k-familie-berger'], STICHTAG)).toBe(false);
 		expect(demo.protokoll.length).toBe(vor);
+		expect(kind('k-lena').protokollFreigabe).toBeUndefined();
 	});
 
 	it('Sophie Mayr (15, eigenes Konto): „Alles“ bietet Eltern + eigenes Konto, „Nur Zustimmungen“ nur das eigene', () => {
@@ -206,13 +219,27 @@ describe('Freigabe: freigabeKonten / kindProtokollFreigeben / kontoDarfKindProto
 		});
 	});
 
-	it('GL/Eltern dürfen nicht zurücknehmen', () => {
+	it('GL/Eltern dürfen nicht zurücknehmen: kein Protokoll, Freigabe bleibt bestehen', () => {
 		alsAdmin();
 		kindProtokollFreigeben('k-lena', ['k-familie-berger'], STICHTAG);
+		const freigabeVorher = kind('k-lena').protokollFreigabe;
+		const vor = demo.protokoll.length;
 		alsGl();
 		expect(kindProtokollZuruecknehmen('k-lena')).toBe(false);
 		alsEltern();
 		expect(kindProtokollZuruecknehmen('k-lena')).toBe(false);
+		expect(demo.protokoll.length).toBe(vor);
+		expect(kind('k-lena').protokollFreigabe).toEqual(freigabeVorher);
+	});
+});
+
+describe('freigegebenesKindProtokoll', () => {
+	it('falsche Rolle: in der Leitungsansicht (demo.rolle === "leitung") immer null, auch für die Verwaltung selbst', () => {
+		alsAdmin();
+		kindProtokollFreigeben('k-lena', ['k-familie-berger'], STICHTAG);
+		// Trotz Freigabe und trotz Admin: Leitung ist keine Familienrolle.
+		expect(demo.rolle).toBe('leitung');
+		expect(freigegebenesKindProtokoll('k-lena', STICHTAG)).toBeNull();
 	});
 });
 
@@ -284,11 +311,13 @@ describe('kindProtokollSchicken', () => {
 		});
 	});
 
-	it('GL/Eltern dürfen nicht schicken', () => {
+	it('GL/Eltern dürfen nicht schicken, kein Protokoll', () => {
+		const vor = demo.protokoll.length;
 		alsGl();
 		expect(kindProtokollSchicken('k-lena')).toBeNull();
 		alsEltern();
 		expect(kindProtokollSchicken('k-lena')).toBeNull();
+		expect(demo.protokoll.length).toBe(vor);
 	});
 
 	it('unbekanntes Kind → null', () => {
@@ -317,7 +346,8 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 		expect(demo.protokoll.length).toBe(vor);
 	});
 
-	it('loeschbaresArchiv: 3 für den Admin, 0 für andere Rollen', () => {
+	it('loeschbaresArchiv: 3 für den Admin, 0 für andere Rollen, keine Änderung', () => {
+		const vor = demo.protokoll.length;
 		alsAdmin();
 		expect(loeschbaresArchiv(STICHTAG)).toBe(3);
 		alsVerantwortliche();
@@ -326,6 +356,8 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 		expect(loeschbaresArchiv(STICHTAG)).toBe(0);
 		alsEltern();
 		expect(loeschbaresArchiv(STICHTAG)).toBe(0);
+		expect(demo.protokoll.length).toBe(vor);
+		expect(demo.protokollArchivGeloeschtBis).toBeUndefined();
 	});
 
 	it('archivLoeschen: löscht, zweiter Aufruf false, Archiv bleibt, demo.protokoll hat nur den neuen Eintrag', () => {
@@ -358,13 +390,16 @@ describe('Archiv: archivHerunterladen / loeschbaresArchiv / archivLoeschen', () 
 		expect(demo.protokoll.filter((e) => e.aktion === 'protokoll-archiv-geloescht')).toHaveLength(1);
 	});
 
-	it('GL/Eltern/Verantwortliche dürfen nicht löschen', () => {
+	it('GL/Eltern/Verantwortliche dürfen nicht löschen: demo.protokoll unverändert, protokollArchivGeloeschtBis bleibt undefined', () => {
+		const vor = demo.protokoll.length;
 		alsVerantwortliche();
 		expect(archivLoeschen(STICHTAG)).toBe(false);
 		alsGl();
 		expect(archivLoeschen(STICHTAG)).toBe(false);
 		alsEltern();
 		expect(archivLoeschen(STICHTAG)).toBe(false);
+		expect(demo.protokoll.length).toBe(vor);
+		expect(demo.protokollArchivGeloeschtBis).toBeUndefined();
 	});
 });
 

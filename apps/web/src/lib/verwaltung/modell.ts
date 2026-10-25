@@ -418,6 +418,12 @@ export type ProtokollEintrag = {
 	abzeichenId?: string;
 	/** Bei gruppenbezogenen Einträgen ohne Kind (z. B. Gruppencode, Gruppe bearbeitet). */
 	gruppeId?: string;
+	/**
+	 * Name der Gruppe `gruppeId` zu diesem Zeitpunkt (Schnappschuss, wenn
+	 * `gruppeId` angegeben, Paket 6): Bleibt lesbar, auch wenn die Gruppe
+	 * später gelöscht wird (z. B. `gruppe-geloescht`, `aufloesung-bestaetigt`).
+	 */
+	gruppeName?: string;
 	/** Bei Einträgen zu einer anderen Person (z. B. GL ernannt), Spez. §6. */
 	zielPersonId?: string;
 	/** Name der Zielperson zu diesem Zeitpunkt (Schnappschuss, wenn zielPersonId angegeben). */

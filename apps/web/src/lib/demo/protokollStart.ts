@@ -70,6 +70,7 @@ const live: ProtokollEintrag[] = [
 		werName: 'Johanna',
 		aktion: 'gl-ernannt',
 		gruppeId: 'adler',
+		gruppeName: 'Adler',
 		zielPersonId: 'p-maria',
 		zielPersonName: 'Maria'
 	},
@@ -100,7 +101,8 @@ const live: ProtokollEintrag[] = [
 		wer: 'p-theresa',
 		werName: 'Theresa',
 		aktion: 'gruppe-angelegt',
-		gruppeId: 'adler'
+		gruppeId: 'adler',
+		gruppeName: 'Adler'
 	},
 
 	// Mindestens 3 Einträge zu Lena Berger, damit das Kind-Protokoll etwas zeigt.
@@ -197,7 +199,8 @@ const archiv: ProtokollEintrag[] = [
 		wer: 'p-sarah',
 		werName: 'Sarah',
 		aktion: 'gruppencode-erstellt',
-		gruppeId: 'wichtel'
+		gruppeId: 'wichtel',
+		gruppeName: 'Wichtel'
 	}
 ];
 
@@ -239,9 +242,13 @@ const loeschbar: ProtokollEintrag[] = [
 	}
 ];
 
-/** Fester Verlauf der Fantasiedaten (nur lesen). IDs `pr-s1` … */
-export const startProtokollVerlauf: readonly ProtokollEintrag[] = [
-	...live,
-	...archiv,
-	...loeschbar
-];
+/**
+ * Fester Verlauf der Fantasiedaten (nur lesen). IDs `pr-s1` … Liste und jeder
+ * einzelne Eintrag sind eingefroren (`Object.freeze`), damit eine
+ * versehentliche Mutation (z. B. über `alleProtokollEintraege()`) sofort im
+ * Entwicklungsmodus auffällt statt den Startverlauf stillschweigend zu
+ * verändern.
+ */
+export const startProtokollVerlauf: readonly ProtokollEintrag[] = Object.freeze(
+	[...live, ...archiv, ...loeschbar].map((e) => Object.freeze(e))
+);

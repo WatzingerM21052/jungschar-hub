@@ -22,14 +22,11 @@ describe('startProtokollVerlauf', () => {
 				expect(personIds.has(e.zielPersonId), `zielPersonId ${e.zielPersonId} (${e.id})`).toBe(
 					true
 				);
-			if (e.gruppeId)
-				expect(
-					startVerwaltungsgruppen.some((g) => g.id === e.gruppeId) ||
-						e.gruppeId === 'wichtel' ||
-						e.gruppeId === 'fuechse' ||
-						e.gruppeId === 'adler',
-					`gruppeId ${e.gruppeId} (${e.id})`
-				).toBe(true);
+			if (e.gruppeId) {
+				const gruppe = startVerwaltungsgruppen.find((g) => g.id === e.gruppeId);
+				expect(gruppe, `gruppeId ${e.gruppeId} (${e.id})`).toBeDefined();
+				if (e.gruppeName) expect(e.gruppeName, `gruppeName (${e.id})`).toBe(gruppe!.name);
+			}
 		}
 	});
 
