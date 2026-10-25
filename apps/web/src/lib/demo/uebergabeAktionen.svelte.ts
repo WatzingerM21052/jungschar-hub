@@ -1,0 +1,251 @@
+/**
+ * Admin-Übergabe und Ursprungs-Admin (Spez. §1.2, Paket 7). Fällt der Admin
+ * aus, beantragen zwei Verantwortliche gemeinsam, dass eine Verantwortliche
+ * zusätzlich Admin wird. Jeder Admin kann 14 Tage lang widersprechen, danach
+ * vollzieht `uebergabenPruefen` den Antrag. Die reinen Fristen stehen in
+ * `verwaltung/uebergabe.ts`.
+ *
+ * Jede Aktion prüft ihre Rolle selbst (Leitungsansicht plus Stufe) und gibt
+ * bei falscher Rolle `false`/`null` zurück, ohne Änderung und ohne
+ * Protokoll. Ausnahme: `uebergabenPruefen` (siehe dort). Dieses Modul
+ * importiert keine anderen `*Aktionen`-Module; `verwaltungAktionen` holt sich
+ * umgekehrt `offeneUebergabenZurueckziehen` von hier.
+ */
+import { demo, neueId, protokollieren } from './zustand.svelte';
+import { demoStichtag } from './termine';
+import { tagSchluessel } from '../kalender';
+import type { Person, Uebergabeantrag } from '../verwaltung/modell';
+import {
+	entwurfVerfallen,
+	offenerAntrag,
+	paarGesperrtBis,
+	vollzugFaellig
+} from '../verwaltung/uebergabe';
+
+/** Stichtag, wenn eine Aufruferin keinen mitgibt (wie in den Seiten). */
+// Nur ein einmal gelesenes Datum, kein reaktiver Zustand.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+export const heuteDemo = (): string => demoStichtag(tagSchluessel(new Date()));
+
+/** Die angemeldete Person in der Leitungsansicht, sonst `undefined`. */
+function ichAlsLeitung(): Person | undefined {
+	if (demo.rolle !== 'leitung') return undefined;
+	return demo.personen.find((p) => p.id === demo.ichId);
+}
+
+/** Verantwortliche (nicht Admin) in der Leitungsansicht. */
+function ichVerantwortlich(): Person | undefined {
+	const ich = ichAlsLeitung();
+	return ich?.stufe === 'verantwortlich' ? ich : undefined;
+}
+
+/** Admin in der Leitungsansicht. */
+function ichAdmin(): Person | undefined {
+	const ich = ichAlsLeitung();
+	return ich?.stufe === 'admin' ? ich : undefined;
+}
+
+/** Ursprungs-Admin in der Leitungsansicht. */
+function ichUrsprung(): Person | undefined {
+	const ich = ichAdmin();
+	return ich?.ursprung ? ich : undefined;
+}
+
+const personPerId = (id: string) => demo.personen.find((p) => p.id === id);
+const istOffen = (a: Uebergabeantrag) => a.status === 'entwurf' || a.status === 'laeuft';
+
+/**
+ * Ohne eigene Rollenprüfung, nur für andere Aktionen nach deren Prüfung
+ * (`rolleNehmen`, `stufeSetzen`, `adminHerabstufen`, `sperreAufheben`): Ist
+ * `personId` Ziel, Antragstellerin oder Bestätigerin eines offenen Antrags,
+ * wird er zurückgezogen (protokolliert als die handelnde Person). Sonst
+ * könnte jemand über einen alten Antrag Admin werden. Gibt die Anzahl zurück.
+ */
+export function offeneUebergabenZurueckziehen(personId: string, stichtag: string): number {
+	let n = 0;
+	for (const a of demo.uebergaben) {
+		if (!istOffen(a)) continue;
+		if (a.zielId !== personId && a.vonId !== personId && a.bestaetigtVonId !== personId) continue;
+		protokollieren('uebergabe-zurueckgezogen', { zielPersonId: a.zielId });
+		a.status = 'zurueckgezogen';
+		a.erledigt = stichtag;
+		n++;
+	}
+	return n;
+}
+
+/**
+ * Verantwortliche (nicht Admin): stellt einen Antrag, dass `zielId` (stufe
+ * 'verantwortlich', auch sie selbst) zusätzlich Admin wird. Kein offener
+ * Antrag erlaubt. Die Sperre prüft erst das Bestätigen: Beim Beantragen steht
+ * die zweite Person noch nicht fest. Gibt die ID des Antrags zurück.
+ */
+export function uebergabeBeantragen(zielId: string, stichtag: string): string | null {
+	const ich = ichVerantwortlich();
+	if (!ich) return null;
+	if (personPerId(zielId)?.stufe !== 'verantwortlich') return null;
+	if (offenerAntrag(demo.uebergaben)) return null;
+	const id = neueId('u');
+	demo.uebergaben.push({
+		id,
+		zielId,
+		vonId: ich.id,
+		vonName: ich.name,
+		gestellt: stichtag,
+		status: 'entwurf'
+	});
+	protokollieren('uebergabe-beantragt', { zielPersonId: zielId });
+	return id;
+}
+
+/**
+ * Eine andere Verantwortliche als `vonId` bestätigt einen Entwurf. Schon
+ * verfallene Entwürfe (auch wenn `uebergabenPruefen` noch nicht lief), ein
+ * gesperrtes Paar oder eine Zielperson, die nicht mehr Verantwortliche ist:
+ * `false`. Startet die Frist von 14 Tagen.
+ */
+export function uebergabeBestaetigen(id: string, stichtag: string): boolean {
+	const ich = ichVerantwortlich();
+	if (!ich) return false;
+	const a = demo.uebergaben.find((x) => x.id === id);
+	if (!a || a.status !== 'entwurf') return false;
+	if (entwurfVerfallen(a, stichtag)) return false;
+	if (a.vonId === ich.id) return false;
+	if (paarGesperrtBis(demo.uebergaben, a.vonId, ich.id, stichtag)) return false;
+	if (personPerId(a.zielId)?.stufe !== 'verantwortlich') return false;
+	a.bestaetigtVonId = ich.id;
+	a.bestaetigtVonName = ich.name;
+	a.bestaetigt = stichtag;
+	a.status = 'laeuft';
+	protokollieren('uebergabe-bestaetigt', { zielPersonId: a.zielId });
+	return true;
+}
+
+/** Antragstellerin oder Bestätigerin ziehen zurück (entwurf oder laeuft). */
+export function uebergabeZurueckziehen(id: string, stichtag: string): boolean {
+	const ich = ichAlsLeitung();
+	if (!ich) return false;
+	const a = demo.uebergaben.find((x) => x.id === id);
+	if (!a || !istOffen(a)) return false;
+	if (a.vonId !== ich.id && a.bestaetigtVonId !== ich.id) return false;
+	protokollieren('uebergabe-zurueckgezogen', { zielPersonId: a.zielId });
+	a.status = 'zurueckgezogen';
+	a.erledigt = stichtag;
+	return true;
+}
+
+/** Jeder Admin widerspricht einem laufenden Antrag. Startet die 90-Tage-Sperre. */
+export function uebergabeWidersprechen(id: string, stichtag: string): boolean {
+	if (!ichAdmin()) return false;
+	const a = demo.uebergaben.find((x) => x.id === id);
+	if (!a || a.status !== 'laeuft') return false;
+	protokollieren('uebergabe-widersprochen', { zielPersonId: a.zielId });
+	a.status = 'widersprochen';
+	a.erledigt = stichtag;
+	return true;
+}
+
+/**
+ * Ein Admin hebt die Sperre nach einem Widerspruch vorzeitig auf (nur solange
+ * sie noch gilt). Mit `mitRolleNehmen` werden beide Antragstellenden GL,
+ * nicht gelöscht: je Person zuerst `stufe-geaendert` protokolliert, dann die
+ * Stufe geändert, danach hängt kein offener Antrag mehr an ihnen. Wer
+ * inzwischen Admin ist oder fehlt, bleibt unberührt.
+ */
+export function sperreAufheben(id: string, mitRolleNehmen: boolean, stichtag: string): boolean {
+	if (!ichAdmin()) return false;
+	const a = demo.uebergaben.find((x) => x.id === id);
+	if (!a || a.status !== 'widersprochen' || !a.bestaetigtVonId) return false;
+	if (!paarGesperrtBis([a], a.vonId, a.bestaetigtVonId, stichtag)) return false;
+	protokollieren('uebergabe-sperre-aufgehoben', { zielPersonId: a.zielId });
+	a.sperreAufgehoben = stichtag;
+	if (mitRolleNehmen) {
+		for (const personId of [a.vonId, a.bestaetigtVonId]) {
+			const person = personPerId(personId);
+			if (!person || person.stufe !== 'verantwortlich') continue;
+			protokollieren('stufe-geaendert', { zielPersonId: personId });
+			person.stufe = 'gl';
+			offeneUebergabenZurueckziehen(personId, stichtag);
+		}
+	}
+	return true;
+}
+
+/**
+ * Ersatz für einen zeitgesteuerten Systemjob (im Backend #38 ein Cronjob):
+ * Darum **ohne Rollenprüfung**, idempotent, und nur beim Laden des
+ * Leitungs-Layouts aufgerufen (`routes/leitung/+layout.svelte`), egal wer
+ * gerade angemeldet ist. Verfallene Entwürfe werden 'verfallen'; fällige
+ * laufende Anträge machen die Zielperson zusätzlich zum Admin (ohne
+ * `ursprung`; Einschränkung und Einteilungen fallen weg, wie bei
+ * `stufeSetzen` zur Verantwortlichen), aber nur, wenn sie noch existiert und
+ * noch 'verantwortlich' ist, sonst 'verfallen'. Alles protokolliert als
+ * System (`{ alsSystem: true }`), vor der Änderung. Gibt die Anzahl der
+ * geänderten Anträge zurück.
+ */
+export function uebergabenPruefen(stichtag: string): number {
+	const system = { alsSystem: true };
+	let n = 0;
+	for (const a of demo.uebergaben) {
+		if (entwurfVerfallen(a, stichtag)) {
+			protokollieren('uebergabe-verfallen', { zielPersonId: a.zielId }, system);
+			a.status = 'verfallen';
+			a.erledigt = stichtag;
+			n++;
+			continue;
+		}
+		if (!vollzugFaellig(a, stichtag)) continue;
+		const ziel = personPerId(a.zielId);
+		if (!ziel || ziel.stufe !== 'verantwortlich') {
+			protokollieren('uebergabe-verfallen', { zielPersonId: a.zielId }, system);
+			a.status = 'verfallen';
+			a.erledigt = stichtag;
+			n++;
+			continue;
+		}
+		protokollieren('uebergabe-vollzogen', { zielPersonId: ziel.id }, system);
+		for (const e of demo.einteilungen.filter((x) => x.personId === ziel.id)) {
+			protokollieren('einteilung-entfernt', { zielPersonId: ziel.id }, system);
+			demo.einteilungen = demo.einteilungen.filter((x) => x.id !== e.id);
+		}
+		ziel.eingeschraenkt = undefined;
+		ziel.stufe = 'admin';
+		a.status = 'vollzogen';
+		a.erledigt = stichtag;
+		n++;
+	}
+	return n;
+}
+
+/**
+ * Der Ursprungs-Admin stuft einen anderen Admin (nicht den Ursprungs-Admin,
+ * nicht sich selbst) zur Verantwortlichen herab.
+ */
+export function adminHerabstufen(personId: string): boolean {
+	const ich = ichUrsprung();
+	if (!ich) return false;
+	const person = personPerId(personId);
+	if (!person || person.id === ich.id) return false;
+	if (person.stufe !== 'admin' || person.ursprung) return false;
+	protokollieren('admin-herabgestuft', { zielPersonId: personId });
+	person.stufe = 'verantwortlich';
+	offeneUebergabenZurueckziehen(personId, heuteDemo());
+	return true;
+}
+
+/**
+ * Der Ursprungs-Admin gibt die Ursprungs-Rolle an einen anderen Admin weiter;
+ * `bestaetigungName` muss (ohne Leerzeichen am Rand) genau dessen Name sein.
+ * Danach ist er selbst normaler Admin: Es gibt immer genau einen.
+ */
+export function ursprungWeitergeben(personId: string, bestaetigungName: string): boolean {
+	const ich = ichUrsprung();
+	if (!ich) return false;
+	const person = personPerId(personId);
+	if (!person || person.id === ich.id || person.stufe !== 'admin') return false;
+	if (bestaetigungName.trim() !== person.name) return false;
+	protokollieren('ursprung-weitergegeben', { zielPersonId: personId });
+	person.ursprung = true;
+	delete ich.ursprung;
+	return true;
+}

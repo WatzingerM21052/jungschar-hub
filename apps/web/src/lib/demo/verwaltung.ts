@@ -353,6 +353,8 @@ export const startPersonen: Person[] = [
 	{ id: 'p-lukas', name: 'Lukas', stufe: 'gl' },
 	{ id: 'p-maria', name: 'Maria', stufe: 'gl' },
 	{ id: 'p-theresa', name: 'Theresa', stufe: 'verantwortlich' },
+	// Paket 7: zweite Verantwortliche, damit eine Admin-Übergabe zu zweit geht.
+	{ id: 'p-veronika', name: 'Veronika', stufe: 'verantwortlich' },
 	{ id: 'p-johanna', name: 'Johanna', stufe: 'admin', ursprung: true }
 ];
 

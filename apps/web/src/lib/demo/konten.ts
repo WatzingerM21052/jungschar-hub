@@ -5,7 +5,8 @@
 export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
-export type Ansicht = Rolle | 'mitglied' | 'leitungWichtel' | 'verantwortlich' | 'admin';
+export type Ansicht =
+	Rolle | 'mitglied' | 'leitungWichtel' | 'verantwortlich' | 'verantwortlich2' | 'admin';
 
 export type Konto = {
 	rolle: Rolle;
@@ -85,6 +86,18 @@ export const konten: Record<Ansicht, Konto> = {
 		farbe: 'var(--farbe-petrol-700)',
 		start: '/leitung'
 	},
+	// Paket 7: zweite Verantwortliche, ohne sie ließe sich die Admin-Übergabe
+	// (zu zweit beantragen) in der Testversion nicht ausprobieren.
+	verantwortlich2: {
+		rolle: 'leitung',
+		person: 'p-veronika',
+		titel: 'Jungschar-Verantwortliche*r',
+		name: 'Veronika',
+		zusatz: 'alle Gruppen',
+		initialen: 'V',
+		farbe: 'var(--farbe-petrol-700)',
+		start: '/leitung'
+	},
 	admin: {
 		rolle: 'leitung',
 		person: 'p-johanna',
@@ -111,6 +124,7 @@ export const ansichten: Ansicht[] = [
 	'leitung',
 	'leitungWichtel',
 	'verantwortlich',
+	'verantwortlich2',
 	'admin'
 ];
 

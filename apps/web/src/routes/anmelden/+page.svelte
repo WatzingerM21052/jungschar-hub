@@ -10,7 +10,13 @@
 	 * mit Passkey an; hier wählt man, als wer man die App ausprobiert.
 	 */
 	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
-	const leitung: Ansicht[] = ['leitung', 'leitungWichtel', 'verantwortlich', 'admin'];
+	const leitung: Ansicht[] = [
+		'leitung',
+		'leitungWichtel',
+		'verantwortlich',
+		'verantwortlich2',
+		'admin'
+	];
 
 	function los(ansicht: Ansicht) {
 		anmelden(ansicht);
