@@ -260,6 +260,19 @@ export type Kind = {
 	 * Hinweises (`seitDreiMonatenOhneGruppe`, `verwaltung/hinweise.ts`).
 	 */
 	ohneGruppeSeit?: string;
+	/**
+	 * Freigabe des Kind-Protokolls für die Familie (Spez. §6.2, Paket 6): nur
+	 * die Verwaltung setzt oder nimmt sie zurück (`protokollAktionen.svelte.ts`).
+	 */
+	protokollFreigabe?: ProtokollFreigabe;
+};
+
+/** Freigabe des Kind-Protokolls für bestimmte Konten der Familie (Spez. §6.2). */
+export type ProtokollFreigabe = {
+	/** Konto-IDs aus `kind.eltern` oder `kind.selbst`, nie aus `kind.infoEltern`. */
+	kontoIds: string[];
+	am: string; // JJJJ-MM-TT
+	vonName: string;
 };
 
 export type VergebenesAbzeichen = { id: string; datum: string };
@@ -344,11 +357,16 @@ export type ProtokollAktion =
 	| 'info-geaendert'
 	| 'info-geloest'
 	| 'info-anmerkung'
-	| 'info-anmerkung-geloescht';
+	| 'info-anmerkung-geloescht'
+	| 'protokoll-angesehen' // Routine, NICHT heikel
+	| 'kind-protokoll-freigegeben'
+	| 'kind-protokoll-zurueckgenommen'
+	| 'kind-protokoll-geschickt'
+	| 'protokoll-archiv-heruntergeladen'
+	| 'protokoll-archiv-geloescht';
 
 /**
- * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden
- * (Oberfläche kommt erst mit Paket 6).
+ * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
  */
 export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'kind-geloescht',
@@ -368,7 +386,12 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'einteilung-angelegt',
 	'einteilung-entfernt',
 	'konto-getrennt',
-	'info-gekoppelt'
+	'info-gekoppelt',
+	'kind-protokoll-freigegeben',
+	'kind-protokoll-zurueckgenommen',
+	'kind-protokoll-geschickt',
+	'protokoll-archiv-heruntergeladen',
+	'protokoll-archiv-geloescht'
 ];
 
 /**

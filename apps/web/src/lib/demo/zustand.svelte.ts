@@ -136,6 +136,14 @@ function startzustand() {
 		aufloesungen: [] as Aufloesungsanfrage[],
 		/** Wer hat was wann bei wem gemacht (Spez. §6). Nie der Inhalt. */
 		protokoll: [] as ProtokollEintrag[],
+		/**
+		 * Grenze fürs gelöschte Archiv (Spez. §6, Paket 6): Einträge vor diesem
+		 * Tag (exklusiv) gelten in allen Lesewegen als gelöscht
+		 * (`nichtGeloescht`, `verwaltung/protokoll.ts`). Nur der Admin setzt sie
+		 * (`protokollAktionen.svelte.ts`); das echte Löschen kommt mit dem
+		 * Backend (#38).
+		 */
+		protokollArchivGeloeschtBis: undefined as string | undefined,
 		infos: structuredClone(startInfos) as GruppenInfo[],
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],
