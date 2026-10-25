@@ -105,7 +105,7 @@
 										type="button"
 										class="aufklappen"
 										aria-expanded={ist}
-										aria-controls={listeId}
+										aria-controls={ist ? listeId : undefined}
 										onclick={() => (offen[schluessel] = !ist)}
 									>
 										{ist ? 'Einzeln ausblenden' : `Alle ${z.eintraege.length} einzeln zeigen`}

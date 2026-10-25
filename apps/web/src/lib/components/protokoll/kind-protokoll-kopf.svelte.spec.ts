@@ -56,8 +56,16 @@ describe('KindProtokollKopf: Freigabe-Status', () => {
 
 		kind('k-lena').eltern = [];
 
-		await expect.element(page.getByText('Die Freigabe wirkt derzeit für niemand.')).toBeVisible();
-		await expect.element(page.getByText('Lena hat kein verbundenes Konto.')).toBeVisible();
+		// Ein einziger Satz statt zwei (Gesamt-Review M1).
+		await expect
+			.element(
+				page.getByText('Die Freigabe wirkt derzeit für niemand, Lena hat kein verbundenes Konto.', {
+					exact: true
+				})
+			)
+			.toBeVisible();
+		expect(page.getByText('Die Freigabe wirkt derzeit für niemand.').elements()).toHaveLength(0);
+		expect(page.getByText('Lena hat kein verbundenes Konto.').elements()).toHaveLength(0);
 		expect(page.getByText(/Freigegeben für/).elements()).toHaveLength(0);
 		expect(
 			page.getByRole('button', { name: 'Für die Familie freigeben…' }).elements()

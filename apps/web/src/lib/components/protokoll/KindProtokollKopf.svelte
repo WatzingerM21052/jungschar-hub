@@ -144,10 +144,13 @@
 					<span class="haken" aria-hidden="true">✓</span>
 					Freigegeben für {wirksameNamen.join(', ')} seit {datumText(freigabe.am)}
 				</p>
+			{:else if freigabe && konten.length === 0}
+				<p class="leise">
+					Die Freigabe wirkt derzeit für niemand, {vorname} hat kein verbundenes Konto.
+				</p>
 			{:else if freigabe}
 				<p class="leise">Die Freigabe wirkt derzeit für niemand.</p>
-			{/if}
-			{#if konten.length === 0 && wirksameNamen.length === 0}
+			{:else if konten.length === 0}
 				<p class="leise">{vorname} hat kein verbundenes Konto.</p>
 			{/if}
 		</div>

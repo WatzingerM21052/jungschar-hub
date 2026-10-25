@@ -68,8 +68,8 @@
 <section id="archiv" class="archiv" aria-labelledby="{uid}-titel">
 	<h2 id="{uid}-titel">Archiv</h2>
 	<p>
-		Archiv: {eintraegeText(imArchiv)} älter als 1 Jahr. Sie stehen nicht mehr in der Zeitleiste, nur im
-		Protokoll eines Kindes und in der Datei.
+		Archiv: {eintraegeText(imArchiv)} älter als 1 Jahr. Sie stehen nicht mehr in der Zeitleiste. Einträge
+		zu einem Kind zeigt noch das Protokoll des Kindes, alle stehen in der Datei.
 	</p>
 	<div class="knoepfe">
 		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>

@@ -15,6 +15,7 @@
 		ungeseheneMassenHinweise
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
@@ -29,7 +30,7 @@
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'gruppen');
 
-	const darf = $derived(istVerwaltung(ich()));
+	const darf = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	// Wie im Teil „Anfragen“: auch die noch nicht gesehenen Massen-Löschungs-Hinweise.
 	const anfragen = $derived(

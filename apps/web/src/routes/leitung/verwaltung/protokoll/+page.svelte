@@ -36,13 +36,18 @@
 	 * zurück zur Verwaltung steht im Layout des Leitungsraums.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const darf = $derived(istVerwaltung(ich()));
+	const darf = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 	const admin = $derived(istAdmin(ich()));
 
 	const zeitraeume: Filter['zeitraum'][] = ['woche', 'monat', 'jahr'];
 	const url = page.url.searchParams;
 	const ausUrlZeitraum = url.get('zeitraum') as Filter['zeitraum'];
-	let kindId = $state(url.get('kind') ?? '');
+	// Nur ein Kind, das es in der Auswahl gibt (aktuell oder als Schnappschuss
+	// im Protokoll): Eine erfundene ID im Link wird ignoriert und nie protokolliert.
+	const ausUrlKind = url.get('kind') ?? '';
+	const kindBekannt = (id: string) =>
+		demo.kinder.some((k) => k.id === id) || alleProtokollEintraege().some((e) => e.kindId === id);
+	let kindId = $state(ausUrlKind && kindBekannt(ausUrlKind) ? ausUrlKind : '');
 	let personId = $state(url.get('person') ?? '');
 	let gruppeId = $state(url.get('gruppe') ?? '');
 	// Standard „1 Jahr“: Mit festen Startdaten wären 7 oder 30 Tage je nach Datum leer.
