@@ -2,13 +2,15 @@
 
 Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pfarre Hofkirchen/Tr.: Termine, Anmeldungen, Lager-Logistik, Mini-Dienste und eine Toolbox für Gruppenleiter*innen. Langfristig soll sie ein Vorzeigemodell für die Katholische Jungschar OÖ werden.
 
-> **Status: Konzept fertig, Entwicklung startet.** Gebaut und getestet wird ausschließlich mit **Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten holen wir die Freigabe von Pfarre und diözesanem Datenschutzreferat ein (siehe Konzept, Kap. 5.2 und Phase 0).
+> **Status: Phase 1 im Bau, Testversion live** (https://watzingerm21052.github.io/jungschar-hub/). Gebaut und getestet wird ausschließlich mit **Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten holen wir die Freigabe von Pfarre und diözesanem Datenschutzreferat ein (siehe Konzept, Kap. 5.2 und Phase 0).
 
 ## Dokumente
 
 | Dokument | Inhalt |
 |---|---|
+| [docs/README.md](docs/README.md) | **Wegweiser** durch alle Dokumente |
 | [docs/STAND.md](docs/STAND.md) | **Projektstand & Übergabe**: was fertig ist, Stolperfallen, nächste Schritte (zuerst lesen) |
+| [docs/datenschutz-pruefliste.md](docs/datenschutz-pruefliste.md) | Fragen an den Datenschutzreferenten, gesammelt bis zur Prüfung vor dem Go-live |
 | [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md) | **Aktuelles Gesamtkonzept**: Module, Rollen, Datenschutz, Kinderschutz, KI, Architektur, Roadmap, offene Entscheidungen, Quellen |
 | [docs/konzept/entwurf-v1.pdf](docs/konzept/entwurf-v1.pdf) | Ursprünglicher Entwurf (v1), zur Nachvollziehbarkeit |
 | [docs/entscheidungen/](docs/entscheidungen/) | Entscheidungslog (offene Fragen E1–E11 und getroffene Entscheidungen) |
@@ -44,7 +46,7 @@ npm run test:e2e -w @jungschar-hub/web   # E2E-Tests im Handy- und PC-Format
 |---|---|
 | `apps/web` | SvelteKit-Frontend (statisch, GitHub Pages) |
 | `apps/api` | Hono-Backend (Cloudflare Workers, D1/R2 mit EU-Jurisdiktion) |
-| `docs/` | Konzept, Entscheidungen, Quellen |
+| `docs/` | Stand, Konzept, Entscheidungen, Prüfliste, Spezifikationen, Pläne, Verlauf (siehe `docs/README.md`) |
 
 Pushes auf `main` deployen das Frontend automatisch auf GitHub Pages, aber nur wenn alle Tests grün sind.
 

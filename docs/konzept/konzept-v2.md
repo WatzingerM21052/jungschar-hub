@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 2.1 – Überarbeitung des Entwurfs „Concept Document“ (v1, PDF), inkl. Feedback-Runde 1 |
-| **Stand** | 13.10.2026 |
+| **Version** | 2.2 – Überarbeitung des Entwurfs „Concept Document“ (v1, PDF), inkl. Feedback-Runde 1 |
+| **Stand** | 30.10.2026 |
 | **Status** | Entwurf zur Abstimmung mit Pfarre, KJS OÖ und diözesanem Datenschutzreferat |
 | **Grundlage** | Entwurf v1, Vorgaben und Vorlagen der Kath. Jungschar Österreichs (KJSÖ) und der Kath. Jungschar der Diözese Linz (KJS OÖ), Datenschutz-Handbuch der Diözese Linz, Kirchliche Datenschutzverordnung, DSGVO/DSG, AI Act |
 
@@ -11,6 +11,7 @@
 |---|---|---|
 | 2.0 | 13.10.2026 | Erste Fassung von v2 |
 | 2.1 | 13.10.2026 | Feedback-Runde 1: sofort mit Fantasiedaten bauen, Freigabe vor der öffentlichen Nutzung; Funktionen selbst bauen und immer zusätzlich offiziell verlinken; Notfallkontakt und Allergien dauerhaft für die eigene Gruppenleitung; Glossar-Erklärer mit KI; Wahl- und Geschäftsordnung nur als Verweis und KI-Wissensquelle |
+| 2.2 | 30.10.2026 | Anmeldung: E-Mail + Passwort Pflicht, Passkey empfohlen, 2FA für die Leitung, Google/GitHub nur nachträglich verknüpfbar; externe Dienste erlaubt, aber mit möglichst wenig Daten (Entscheidung 0004, Kap. 6.9, 11.2, 11.3) |
 
 > **Wichtiger Hinweis:** Dieses Konzept wurde sorgfältig recherchiert, ist aber **keine Rechtsberatung**. Gebaut wird ab sofort mit Fantasiedaten. **Vor der öffentlichen Nutzung mit echten Daten** muss das Konzept vom **diözesanen Datenschutzreferenten der Diözese Linz** (datenschutz@dioezese-linz.at) geprüft und freigegeben werden. Das ist laut Handbuch der Diözese ohnehin Pflicht (siehe Kap. 5.2). Alle Stellen, die eine juristische Klärung brauchen, sind mit ⚖️ markiert.
 
@@ -145,7 +146,7 @@
 |---|---|---|---|
 | **unter 12** | Unterprofil, kein eigenes Login. Nutzung auf dem Gerät der Eltern oder einem von ihnen gekoppelten Gerät, entsperrt per PIN. | Alle durch die Eltern | Art. 8 DSGVO, § 4 Abs. 4 DSG |
 | **12–13** | Wie oben. Optional ein **gekoppeltes eigenes Gerät** (Freischaltung durch die Eltern per QR-Code, entsperrt per PIN), weiterhin im Elternkonto. | Alle durch die Eltern | Wie oben. Ein eigenes Gerät ohne eigenes Konto ist der Kompromiss für ältere Minis. |
-| **14–17** | Eigenes Konto (E-Mail oder Passkey). Eltern bleiben für Veranstaltungsanmeldungen verknüpft. | **Foto-Einwilligungen (F1–F6): jugendliche Person UND ein Elternteil.** Fehlt eine der beiden Zustimmungen, gilt „nein“. Konto-Nutzung und Push: die jugendliche Person selbst. **Veranstaltungsanmeldung** (Vertrag, Aufsicht): **Eltern**. | Die KJS Linz („Rechtliches & Versicherungen“) verlangt für die Veröffentlichung von Fotos die Zustimmung der abgebildeten Person **und** bei unter 18-Jährigen die eines Elternteils. Auch ihre Vorlagen haben zwei Unterschriftsfelder (Kind und Eltern). Das Handbuch der Diözese (S. 20) hält für 14- bis 17-Jährige die eigene Einwilligung für ausreichend (Religionsmündigkeit). v2 wählt die strengere Variante, bis der Datenschutzreferent entscheidet (E11). Zur Anmeldung sagt das Handbuch: „Die Anmeldung zu einem Sommercamp etwa ist keine datenschutzrechtliche Fragestellung“. Dafür braucht es die Unterschrift der Erziehungsberechtigten. |
+| **14–17** | Eigenes Konto (E-Mail + Passwort, Passkey empfohlen, Kap. 11.3). Eltern bleiben für Veranstaltungsanmeldungen verknüpft. | **Foto-Einwilligungen (F1–F6): jugendliche Person UND ein Elternteil.** Fehlt eine der beiden Zustimmungen, gilt „nein“. Konto-Nutzung und Push: die jugendliche Person selbst. **Veranstaltungsanmeldung** (Vertrag, Aufsicht): **Eltern**. | Die KJS Linz („Rechtliches & Versicherungen“) verlangt für die Veröffentlichung von Fotos die Zustimmung der abgebildeten Person **und** bei unter 18-Jährigen die eines Elternteils. Auch ihre Vorlagen haben zwei Unterschriftsfelder (Kind und Eltern). Das Handbuch der Diözese (S. 20) hält für 14- bis 17-Jährige die eigene Einwilligung für ausreichend (Religionsmündigkeit). v2 wählt die strengere Variante, bis der Datenschutzreferent entscheidet (E11). Zur Anmeldung sagt das Handbuch: „Die Anmeldung zu einem Sommercamp etwa ist keine datenschutzrechtliche Fragestellung“. Dafür braucht es die Unterschrift der Erziehungsberechtigten. |
 | **ab 18** | Eigenes Konto | Selbst | – |
 
 **Wechsel der Altersstufe:** Zum 14. Geburtstag lädt die App die Eltern ein, ein eigenes Konto für das Kind anzulegen („Übergabe“). Die bisherigen Daten werden übernommen. Die jugendliche Person bestätigt die bestehenden Foto-Einwilligungen zusätzlich selbst, die Zustimmung der Eltern bleibt bestehen. Bis zu dieser Bestätigung gilt für Veröffentlichungen „nein“. Eine Aufstufung zur Leitungsrolle passiert **nie automatisch**, sondern nur nach dem Onboarding (Kap. 7.3).
@@ -206,7 +207,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 
 | # | Zweck | Daten | Betroffene | Rechtsgrundlage (Vorschlag ⚖️) | Sichtbar für | Löschung |
 |---|---|---|---|---|---|---|
-| V1 | **Konto und Login** | Name, E-Mail, Passkey bzw. Passwort-Hash, Rolle | Eltern, Jugendliche, Leiter*innen | Art. 6 Abs. 1 lit. b (Nutzungsvertrag) | Person selbst, Admin (ohne Passwort) | Bei Kontolöschung. Inaktive Konten nach 24 Monaten Erinnerung, nach 27 Monaten Löschung. |
+| V1 | **Konto und Login** | Name, E-Mail, Passwort-Hash, ggf. Passkey, 2FA-Geheimnis, Kennung verknüpfter Konten, Rolle | Eltern, Jugendliche, Leiter*innen | Art. 6 Abs. 1 lit. b (Nutzungsvertrag) | Person selbst, Admin (ohne Passwort) | Bei Kontolöschung. Inaktive Konten nach 24 Monaten Erinnerung, nach 27 Monaten Löschung. |
 | V2 | **Gruppenzugehörigkeit** (Jungschar, Minis) | Vorname, Nachname, Geburtsjahr, Gruppe | Kinder, Jugendliche | Art. 6 Abs. 1 lit. b bzw. f **iVm Art. 9 Abs. 2 lit. d** (Mitglieder einer religiösen Organisation, keine Weitergabe nach außen). **Oder** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a, wie es die Mini-App macht. Die Diözese entscheidet. | Leitung der eigenen Gruppe, Eltern (eigenes Kind) | 12 Monate nach Austritt bzw. letzter Teilnahme |
 | V3 | **Termine und Infos** | Termindaten, Gruppe | – (keine Personendaten im Termin) | – | Gruppe | Termine 24 Monate nach dem Datum archivieren oder löschen |
 | V4 | **Veranstaltungsanmeldung** | Kind, Veranstaltung, Erziehungsberechtigte, Notfallkontakt, Abholregelung, Mitfahrgelegenheit | Kinder, Eltern | Art. 6 Abs. 1 lit. b (Teilnahmevertrag, Aufsicht) iVm Art. 9 Abs. 2 lit. d bzw. a | Veranstaltungsleitung | **3 Monate nach Ende** der Veranstaltung. Eine Rumpfliste für Haftungsfragen (wer war dabei) bleibt ⚖️ bis zu 3 Jahre (Verjährung nach § 1489 ABGB). |
@@ -289,7 +290,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 
 | Risiko | Eintritt | Schwere | Maßnahme |
 |---|---|---|---|
-| Unbefugter Zugriff auf Gesundheitsdaten (gehacktes Leiterkonto) | mittel | hoch | Passkeys oder 2FA verpflichtend für Rollen mit Vault-Zugriff, Zeitbegrenzung, Zugriffsprotokoll, Feldverschlüsselung |
+| Unbefugter Zugriff auf Gesundheitsdaten (gehacktes Leiterkonto) | mittel | hoch | 2FA verpflichtend für Rollen mit Vault-Zugriff (Passkey empfohlen), Zeitbegrenzung, Zugriffsprotokoll, Feldverschlüsselung |
 | Verlust des Lager-Handys mit Offline-Daten | mittel | hoch | Verschlüsselter Offline-Speicher, Gerätesperre Pflicht, Fernsperre, automatische Löschung nach der Veranstaltung |
 | Fotos werden aus der Galerie weiterverbreitet | mittel | mittel | Nur mit F2, Verpflichtungshinweis, Wasserzeichen, EXIF entfernen, Sichtbarkeit pro Album, Widerruf blendet sofort aus |
 | Kind wird über die App von Fremden kontaktiert | niedrig | sehr hoch | Keine Direktnachrichten, keine Profile mit Fotos, keine öffentliche Suche, geschlossene Gruppen |
@@ -319,7 +320,7 @@ Die Verpflichtung des Betreibers, Pannen **ohne schuldhaftes Zögern** an die Pf
 | Dateien (Fotos) | Cloudflare R2 mit EU-Jurisdiktion | Externe Foto-Dienste |
 | E-Mail-Versand | EU-Anbieter mit AVV | US-Massenmailer |
 | Push | Web Push. Der Inhalt ist laut Standard Ende-zu-Ende-verschlüsselt (RFC 8291), läuft aber über die Push-Dienste der Browser- und OS-Hersteller. **Deshalb nur generische Texte** („Neue Info in deiner Gruppe“), nie Namen oder Gesundheitsthemen. | Inhalte im Push-Text |
-| Schriften, Skripte | **Selbst gehostet** | Google Fonts, CDNs, Analytics, Social-Media-Plugins |
+| Schriften, Skripte, Assets | **Selbst gehostet, wenn es gleich gut geht.** Externe Inhalte (Schriften, Karten, Medien, Standort) sind erlaubt, wo sie gebraucht werden oder am besten passen, aber mit so wenig Daten wie möglich (Entscheidung 0004). | Analytics, Tracker, Social-Media-Plugins, unnötige Datenweitergabe |
 | Fehler-Monitoring | Selbst gehostet oder EU, ohne Personendaten im Payload | US-SaaS mit Session-Replay |
 | KI (Phase 4) | Anbieter mit EU-Verarbeitung, AVV, **keine Nutzung zum Training**, möglichst Zero Retention | Verbraucher-Chatbots, Konten ohne AVV |
 
@@ -330,7 +331,7 @@ Die Verpflichtung des Betreibers, Pannen **ohne schuldhaftes Zögern** an die Pf
 **Technisch:**
 
 - TLS überall, HSTS. Daten im Ruhezustand verschlüsselt (Datenträger + **Feldverschlüsselung für den Vault**, Kap. 11.4).
-- **Passkeys** als Standard-Login. Für Rollen mit Zugriff auf sensible Daten ist ein starker zweiter Faktor **Pflicht**.
+- **E-Mail + Passwort** als Pflicht-Login, **Passkey** empfohlen (Kap. 11.3). Für Rollen mit Zugriff auf sensible Daten ist ein zweiter Faktor **Pflicht**.
 - Rechte nach dem Prinzip der geringsten Berechtigung, zeitlich begrenzt. **Mandantentrennung** auf Datenbankebene (Row-Level-Security), schon für eine einzelne Pfarre.
 - **Unveränderliches Zugriffsprotokoll** für Vault, Exporte und Admin-Aktionen.
 - Backups täglich, verschlüsselt, in einem zweiten EU-Rechenzentrum. Wiederherstellung wird **halbjährlich getestet**. Löschungen wirken nach Ende des Backup-Zyklus (max. 30 Tage).
@@ -376,7 +377,7 @@ Laut KJSÖ-Kinderschutzrichtlinie sollen Telefonnummern von Beratungsstellen und
 
 ### 7.3 Leiter-Onboarding (Voraussetzung für die Freischaltung)
 
-1. Konto mit Passkey.
+1. Konto mit Passwort und 2FA (Passkey empfohlen).
 2. **Verpflichtungserklärung zur Kinderschutzrichtlinie** unterschrieben (Datum erfassen, das Dokument bleibt in der Pfarre).
 3. **Grundschulung bzw. Kinderschutzschulung** (mind. 4 Stunden laut KJSÖ) absolviert oder im ersten Jahr geplant.
 4. **Erweiterte Strafregisterbescheinigung (Kinder- und Jugendfürsorge)** in der Pfarre vorgelegt. Im Hub wird nur „vorgelegt am / gesehen von“ gespeichert, nie das Dokument.
@@ -596,14 +597,15 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 - **PWA** mit Offline-Fähigkeit, installierbar auf Android und iOS, ohne App-Store. Das spart Store-Konten, Altersfreigaben und Store-Richtlinien.
 - **Mandantenfähig von Anfang an** (`pfarre_id` an jedem Datensatz, Row-Level-Security). Mehrere Pfarren werden damit eine Konfigurationsfrage, die Pfarrstrukturreform wird beherrschbar.
 - **Stack:** GitHub Pages (Frontend) + Cloudflare Workers/D1/R2 mit EU-Jurisdiktion (Backend), siehe `docs/entscheidungen/0001-hosting.md`.
-- **Keine Drittanbieter-Ressourcen** im Frontend (Fonts, CDNs, Analytics). Damit ist kein Cookie-Banner nötig (§ 165 Abs. 3 TKG 2021: nur unbedingt erforderlicher Speicher).
+- **Externe Ressourcen nur mit möglichst wenig Daten** (Entscheidung 0004): selbst hosten, wenn es gleich gut geht; sonst erst nach Klick laden, keine Namen oder Kennungen mitschicken, keine Analytics und Tracker. Solange nur unbedingt erforderlicher Speicher genutzt wird, ist kein Cookie-Banner nötig (§ 165 Abs. 3 TKG 2021). Jeder externe Dienst mit Datenübertragung kommt in die Prüfliste (A3).
 
 ### 11.3 Authentifizierung
 
 | Wer | Methode |
 |---|---|
-| Eltern, Jugendliche | **Passkey** (bevorzugt) oder E-Mail-Magic-Link. Passwort optional mit Mindeststandard. |
-| Rollen mit sensiblen Daten | Passkey **verpflichtend** oder Passwort + TOTP. Sitzung kurz (z. B. 8 Stunden), erneute Bestätigung vor dem Vault-Zugriff. |
+| Eltern, Jugendliche | Registrierung über Einladung oder Gruppen-Code mit **E-Mail + Passwort (Pflicht)**, damit es immer einen Rückfallweg gibt. Danach **Passkey empfohlen**. „Passwort vergessen“ per E-Mail-Link. Passwörter nur als Hash (Argon2id), Schutz gegen Durchprobieren. |
+| Rollen mit sensiblen Daten (Leitung) | Passwort **+ 2FA verpflichtend** (z. B. TOTP), Passkey zusätzlich empfohlen. Sitzung kurz (z. B. 8 Stunden), **erneute Anmeldung** vor dem Vault-Zugriff und vor heiklen Aktionen (Massen-Löschung, Ursprungs-Rolle weitergeben). |
+| Verknüpfte Konten | Google, GitHub o. Ä. erst **nach** der Anmeldung freiwillig verknüpfbar, als schnellerer Weg. Nur Bereich `openid`, gespeichert wird nur die Kennung des Anbieters. Ersetzt bei der Leitung nicht den zweiten Faktor. Jederzeit lösbar (Entscheidung 0004). |
 | Kinder-Unterprofile | Keine eigene Anmeldung. Ein **gekoppeltes Gerät** (QR-Freigabe durch einen Elternteil) mit lokaler PIN-Entsperrung. Kein Login aus der Ferne. |
 
 ### 11.4 Vault (Gesundheits- und Notfalldaten)
