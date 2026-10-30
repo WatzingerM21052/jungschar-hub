@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import LeitungVerwalten from '#lib/components/verwaltung/LeitungVerwalten.svelte';
+import UebergabeVerwalten from '#lib/components/verwaltung/UebergabeVerwalten.svelte';
 import { demoStichtag } from '#lib/demo/termine.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
@@ -102,6 +103,24 @@ describe('Hinweis oben im Leitungsraum', () => {
 
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(page.getByText(/haben beantragt, dass/).elements()).toHaveLength(0);
+	});
+});
+
+describe('Admin-Übergabe in der Verwaltung (Anfragen)', () => {
+	it('Admin widerspricht dort, danach steht die Sperre da', async () => {
+		demo.ichId = 'p-johanna';
+		demo.uebergaben = [laufend(heute)];
+
+		await render(UebergabeVerwalten, { stichtag: heute });
+
+		await page.getByRole('button', { name: 'Widersprechen' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('button', { name: 'Widersprechen' }).click();
+
+		expect(demo.uebergaben[0]).toMatchObject({ status: 'widersprochen', erledigt: heute });
+		await expect
+			.element(page.getByText(/Theresa und Veronika können bis .* keinen neuen Antrag stellen\./))
+			.toBeVisible();
 	});
 });
 

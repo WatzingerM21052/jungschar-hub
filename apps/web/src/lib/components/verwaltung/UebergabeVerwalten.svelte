@@ -133,8 +133,11 @@
 		else melden('Das war nicht möglich.');
 	}
 	function widersprechen() {
-		if (antrag && uebergabeWidersprechen(antrag.id, stichtag))
-			melden(`Widersprochen. ${name(antrag.zielId)} wird nicht Admin.`);
+		// Antrag vorher festhalten: Nach dem Widerspruch ist er nicht mehr offen,
+		// `antrag` ist dann undefined.
+		const a = antrag;
+		if (a && uebergabeWidersprechen(a.id, stichtag))
+			melden(`Widersprochen. ${name(a.zielId)} wird nicht Admin.`);
 		else melden('Das war nicht möglich.');
 	}
 
