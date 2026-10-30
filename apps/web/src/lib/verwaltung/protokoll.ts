@@ -155,7 +155,10 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'admin-herabgestuft': (e) =>
 			`hat ${zielPersonTeil(e)} vom Admin zur Verantwortlichen herabgestuft.`,
 		'ursprung-weitergegeben': (e) =>
-			`hat die Ursprungs-Rolle an ${zielPersonTeil(e)} weitergegeben.`
+			`hat die Ursprungs-Rolle an ${zielPersonTeil(e)} weitergegeben.`,
+		'ursprung-hinzugefuegt': (e) =>
+			`hat ${zielPersonTeil(e)} zusätzlich zum Ursprungs-Admin gemacht.`,
+		'ursprung-abgegeben': () => 'hat die eigene Ursprungs-Rolle abgegeben.'
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;
 }

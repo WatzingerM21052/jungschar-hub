@@ -245,22 +245,58 @@ export function adminHerabstufen(personId: string): boolean {
 	return true;
 }
 
+export type UrsprungModus = 'zusaetzlich' | 'ersetzen';
+
 /**
- * Der Ursprungs-Admin gibt die Ursprungs-Rolle an einen anderen Admin weiter;
- * `bestaetigungName` muss (ohne Leerzeichen am Rand) genau dessen Name sein.
- * Danach ist er selbst normaler Admin: Es gibt immer genau einen.
+ * Ein Ursprungs-Admin macht einen anderen Admin (noch ohne Ursprungs-Rolle)
+ * zum Ursprungs-Admin (Entscheidung 30.10., Paket 7b). Zur Absicherung:
+ * eigenen Namen und den der Zielperson genau eintippen, danach erneut
+ * anmelden (Passkey bzw. Passwort mit zweitem Faktor; Testversion: simuliert). Dann wählt man:
+ * `zusaetzlich` (es gibt danach mehrere Ursprungs-Admins) oder `ersetzen`
+ * (man selbst ist danach normaler Admin).
  */
-export function ursprungWeitergeben(personId: string, bestaetigungName: string): boolean {
+export function ursprungWeitergeben(
+	personId: string,
+	eigenerName: string,
+	zielName: string,
+	erneutAngemeldet: boolean,
+	modus: UrsprungModus
+): boolean {
+	const ich = ichUrsprung();
+	if (!ich || !erneutAngemeldet) return false;
+	const person = personPerId(personId);
+	if (!person || person.id === ich.id || person.stufe !== 'admin' || person.ursprung) return false;
+	if (eigenerName.trim() !== ich.name || zielName.trim() !== person.name) return false;
+	if (modus === 'ersetzen') {
+		protokollieren('ursprung-weitergegeben', { zielPersonId: personId });
+		delete ich.ursprung;
+	} else {
+		protokollieren('ursprung-hinzugefuegt', { zielPersonId: personId });
+	}
+	person.ursprung = true;
+	return true;
+}
+
+/**
+ * Ein Ursprungs-Admin gibt die eigene Ursprungs-Rolle ab und bleibt normaler
+ * Admin. Nur, wenn danach noch ein anderer Ursprungs-Admin da ist: Es gibt
+ * immer mindestens einen, und niemand kann einem anderen die Rolle nehmen.
+ */
+export function ursprungAbgeben(): boolean {
 	const ich = ichUrsprung();
 	if (!ich) return false;
-	const person = personPerId(personId);
-	if (!person || person.id === ich.id || person.stufe !== 'admin') return false;
-	if (bestaetigungName.trim() !== person.name) return false;
-	protokollieren('ursprung-weitergegeben', { zielPersonId: personId });
-	person.ursprung = true;
+	if (!demo.personen.some((p) => p.id !== ich.id && p.stufe === 'admin' && p.ursprung))
+		return false;
+	protokollieren('ursprung-abgegeben', { zielPersonId: ich.id });
 	delete ich.ursprung;
 	return true;
 }
+
+/** Gibt es außer mir noch einen Ursprungs-Admin? (für das eigene ⋯-Menü) */
+export const weitererUrsprung = (): boolean => {
+	const ich = ichUrsprung();
+	return !!ich && demo.personen.some((p) => p.id !== ich.id && p.stufe === 'admin' && p.ursprung);
+};
 
 // --- Lesen für die Oberfläche (keine Änderung, kein Protokoll) ---------------
 

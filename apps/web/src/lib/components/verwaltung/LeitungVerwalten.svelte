@@ -14,7 +14,13 @@
 		einteilungenVon
 	} from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { adminHerabstufen, ursprungWeitergeben } from '#lib/demo/uebergabeAktionen.svelte.ts';
+	import {
+		adminHerabstufen,
+		ursprungAbgeben,
+		ursprungWeitergeben,
+		weitererUrsprung,
+		type UrsprungModus
+	} from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
 		glEntfernen,
 		glErnennen,
@@ -85,31 +91,56 @@
 		(p.stufe === 'gl' || admin);
 
 	/*
-	 * Paket 7: Nur der Ursprungs-Admin hat ein Menü bei anderen Admins (nie
-	 * beim Ursprungs-Admin selbst): herabstufen oder die Ursprungs-Rolle
-	 * weitergeben. Eigene Liste, nicht die GL-Einträge oben.
+	 * Paket 7/7b: Ursprungs-Admins haben ein Menü bei anderen Admins ohne
+	 * Ursprungs-Rolle: herabstufen oder die Ursprungs-Rolle weitergeben.
+	 * Andere Ursprungs-Admins haben kein Menü, niemand nimmt einem anderen die
+	 * Rolle. Beim eigenen Eintrag gibt es „abgeben“, wenn noch ein weiterer
+	 * Ursprungs-Admin da ist.
 	 */
 	const mitAdminMenue = (p: Person) =>
 		admin && !!ichSelbst.ursprung && p.id !== ichSelbst.id && p.stufe === 'admin' && !p.ursprung;
+	const mitAbgebenMenue = (p: Person) =>
+		p.id === ichSelbst.id && !!ichSelbst.ursprung && weitererUrsprung();
 
 	let herabOffen = $state(false);
+	let abgebenOffen = $state(false);
+
+	// Weitergeben in zwei Schritten (Entscheidung 30.10.): 1. eigenen Namen und
+	// den der Zielperson eintippen, erneut anmelden; 2. wählen, ob
+	// zusätzlich oder als Ersatz.
 	let ursprungOffen = $state(false);
-	let ursprungName = $state('');
+	let eigenerName = $state('');
+	let zielName = $state('');
 	let ursprungVersucht = $state(false);
-	const ursprungFehler = $derived(
-		ursprungVersucht && gewaehlt && ursprungName.trim() !== gewaehlt.name
+	let erneutAngemeldet = $state(false);
+	let wahlOffen = $state(false);
+	let modus = $state<UrsprungModus>();
+	let wahlVersucht = $state(false);
+	const eigenerFehler = $derived(
+		ursprungVersucht && eigenerName.trim() !== ichSelbst.name
+			? `Bitte tippe genau „${ichSelbst.name}“ ein.`
+			: undefined
+	);
+	const zielNameFehler = $derived(
+		ursprungVersucht && gewaehlt && zielName.trim() !== gewaehlt.name
 			? `Bitte tippe genau „${gewaehlt.name}“ ein.`
 			: undefined
 	);
-	let ursprungInfo = $state(false);
+	const modusFehler = $derived(
+		wahlVersucht && !modus ? 'Bitte wähle eine Möglichkeit.' : undefined
+	);
+	/** Welche ⓘ-Erklärung zum Ursprungs-Admin offen ist (je Person). */
+	let ursprungInfo = $state<string>();
 
 	const adminEintraege = (p: Person) => [
 		{
 			text: 'Ursprungs-Rolle weitergeben…',
 			aktion: () => {
 				gewaehlt = p;
-				ursprungName = '';
+				eigenerName = '';
+				zielName = '';
 				ursprungVersucht = false;
+				erneutAngemeldet = false;
 				ursprungOffen = true;
 			}
 		},
@@ -123,6 +154,10 @@
 		}
 	];
 
+	const abgebenEintraege = () => [
+		{ text: 'Ursprungs-Rolle abgeben…', aktion: () => (abgebenOffen = true), gefahr: true }
+	];
+
 	function herabstufen() {
 		if (!gewaehlt) return;
 		if (adminHerabstufen(gewaehlt.id)) melden(`${gewaehlt.name} ist jetzt Verantwortliche*r.`);
@@ -131,15 +166,48 @@
 
 	function ursprungPruefen(): boolean {
 		ursprungVersucht = true;
-		if (gewaehlt && ursprungName.trim() === gewaehlt.name) return true;
-		document.getElementById(`ursprung-name-${uid}`)?.focus();
+		if (eigenerName.trim() !== ichSelbst.name) {
+			document.getElementById(`ursprung-eigen-${uid}`)?.focus();
+			return false;
+		}
+		if (!gewaehlt || zielName.trim() !== gewaehlt.name) {
+			document.getElementById(`ursprung-name-${uid}`)?.focus();
+			return false;
+		}
+		return true;
+	}
+
+	/** Testversion: Die erneute Anmeldung (Passkey bzw. Passwort mit 2. Faktor) wird nur angedeutet. */
+	function erneutFertig() {
+		erneutAngemeldet = true;
+		modus = undefined;
+		wahlVersucht = false;
+		wahlOffen = true;
+	}
+
+	function wahlPruefen(): boolean {
+		wahlVersucht = true;
+		if (modus) return true;
+		document.getElementById(`ursprung-wahl-${uid}`)?.focus();
 		return false;
 	}
 
 	function weitergeben() {
-		if (!gewaehlt) return;
-		if (ursprungWeitergeben(gewaehlt.id, ursprungName))
-			melden(`${gewaehlt.name} ist jetzt Ursprungs-Admin.`);
+		if (!gewaehlt || !modus) return;
+		const name = gewaehlt.name;
+		const ok = ursprungWeitergeben(gewaehlt.id, eigenerName, zielName, erneutAngemeldet, modus);
+		erneutAngemeldet = false;
+		if (ok)
+			melden(
+				modus === 'ersetzen'
+					? `${name} ist jetzt Ursprungs-Admin, du bist normaler Admin.`
+					: `${name} ist jetzt zusätzlich Ursprungs-Admin.`
+			);
+		else melden('Das war nicht möglich.');
+	}
+
+	function abgeben() {
+		if (ursprungAbgeben()) melden('Du bist jetzt normaler Admin.');
 		else melden('Das war nicht möglich.');
 	}
 
@@ -342,17 +410,17 @@
 						<button
 							type="button"
 							class="info-knopf"
-							aria-expanded={ursprungInfo}
-							aria-controls="ursprung-info-{uid}"
+							aria-expanded={ursprungInfo === p.id}
+							aria-controls="ursprung-info-{uid}-{p.id}"
 							aria-label="Was heißt „Ursprungs-Admin“?"
-							onclick={() => (ursprungInfo = !ursprungInfo)}
+							onclick={() => (ursprungInfo = ursprungInfo === p.id ? undefined : p.id)}
 							><span aria-hidden="true">ⓘ</span></button
 						>
 					</span>
-					{#if ursprungInfo}
-						<span class="info" id="ursprung-info-{uid}">
-							Der Ursprungs-Admin kann andere Admins wieder zu Verantwortlichen machen und selbst
-							nie herabgestuft werden.
+					{#if ursprungInfo === p.id}
+						<span class="info" id="ursprung-info-{uid}-{p.id}">
+							Ursprungs-Admins können andere Admins wieder zu Verantwortlichen machen und selbst nie
+							herabgestuft werden. Die Rolle gibt jede*r nur selbst ab.
 						</span>
 					{/if}
 				{:else}
@@ -369,6 +437,7 @@
 			</div>
 			{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
 			{#if mitAdminMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={adminEintraege(p)} />{/if}
+			{#if mitAbgebenMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={abgebenEintraege()} />{/if}
 		</li>
 	{/each}
 </ul>
@@ -423,28 +492,77 @@
 	<Bestaetigung
 		bind:offen={ursprungOffen}
 		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
-		bestaetigenText="Weitergeben"
+		bestaetigenText="Erneut anmelden"
 		pruefen={ursprungPruefen}
-		onbestaetigen={weitergeben}
+		onbestaetigen={erneutFertig}
 	>
 		<div class="felder">
 			<p class="satz">
-				{gewaehlt.name} wird Ursprungs-Admin. Du bist danach normaler Admin und kannst von {gewaehlt.name}
-				herabgestuft werden.
+				{gewaehlt.name} wird Ursprungs-Admin. Zur Sicherheit tippst du beide Namen ein und meldest dich
+				erneut an.
 			</p>
 			<Feld
-				id="ursprung-name-{uid}"
-				label="Zur Bestätigung den Namen eintippen: {gewaehlt.name}"
+				id="ursprung-eigen-{uid}"
+				label="Dein Name: {ichSelbst.name}"
 				pflicht
-				fehler={ursprungFehler}
+				fehler={eigenerFehler}
 			>
 				{#snippet children(a)}
-					<input {...a} type="text" autocomplete="off" bind:value={ursprungName} />
+					<input {...a} type="text" autocomplete="off" bind:value={eigenerName} />
 				{/snippet}
 			</Feld>
+			<Feld
+				id="ursprung-name-{uid}"
+				label="Name der Zielperson: {gewaehlt.name}"
+				pflicht
+				fehler={zielNameFehler}
+			>
+				{#snippet children(a)}
+					<input {...a} type="text" autocomplete="off" bind:value={zielName} />
+				{/snippet}
+			</Feld>
+			<p class="satz">Testversion: Die erneute Anmeldung wird nur angedeutet.</p>
 		</div>
 	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={wahlOffen}
+		titel="Wie soll es weitergehen?"
+		bestaetigenText="Weitergeben"
+		pruefen={wahlPruefen}
+		onbestaetigen={weitergeben}
+	>
+		<fieldset
+			id="ursprung-wahl-{uid}"
+			class="ziele"
+			aria-describedby={modusFehler ? `ursprung-wahl-${uid}-fehler` : undefined}
+		>
+			<legend>Angemeldet. {gewaehlt.name} wird Ursprungs-Admin:</legend>
+			<label class="ziel" class:gewaehlt={modus === 'zusaetzlich'}>
+				<input type="radio" name="ursprung-wahl-{uid}" value="zusaetzlich" bind:group={modus} />
+				<span class="ziel-name">Zusätzlich: Ihr seid dann beide Ursprungs-Admin.</span>
+			</label>
+			<label class="ziel" class:gewaehlt={modus === 'ersetzen'}>
+				<input type="radio" name="ursprung-wahl-{uid}" value="ersetzen" bind:group={modus} />
+				<span class="ziel-name"
+					>Mich ersetzen: Du bist danach normaler Admin und kannst von {gewaehlt.name} herabgestuft werden.</span
+				>
+			</label>
+			{#if modusFehler}<span class="fehler" id="ursprung-wahl-{uid}-fehler">{modusFehler}</span
+				>{/if}
+		</fieldset>
+	</Bestaetigung>
 {/if}
+
+<Bestaetigung
+	bind:offen={abgebenOffen}
+	titel="Ursprungs-Rolle abgeben?"
+	bestaetigenText="Abgeben"
+	gefaehrlich
+	onbestaetigen={abgeben}
+>
+	Du bist danach normaler Admin. Die anderen Ursprungs-Admins können dich dann herabstufen.
+</Bestaetigung>
 
 <Bestaetigung
 	bind:offen={neuOffen}

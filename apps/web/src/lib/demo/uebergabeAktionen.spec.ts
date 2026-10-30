@@ -8,6 +8,7 @@ import {
 	uebergabenPruefen,
 	uebergabeWidersprechen,
 	uebergabeZurueckziehen,
+	ursprungAbgeben,
 	ursprungWeitergeben
 } from './uebergabeAktionen.svelte';
 import { rolleNehmen, stufeSetzen } from './verwaltungAktionen.svelte';
@@ -44,6 +45,15 @@ function widersprochen(tag = TAG): string {
 	expect(uebergabeWidersprechen(id, tag)).toBe(true);
 	return id;
 }
+
+/** Ursprung weitergeben mit richtigen Namen und erneuter Anmeldung (sofern nicht anders angegeben). */
+const weiter = (
+	ziel: string,
+	zielName: string,
+	modus: 'zusaetzlich' | 'ersetzen' = 'ersetzen',
+	eigenerName = demo.personen.find((p) => p.id === demo.ichId)?.name ?? '',
+	erneut = true
+) => ursprungWeitergeben(ziel, eigenerName, zielName, erneut, modus);
 
 /** Zustand, der sich bei einer abgelehnten Aktion nicht ändern darf. */
 const stand = () =>
@@ -144,12 +154,12 @@ describe('falsche Rolle: false/null, ohne Änderung, ohne Protokoll', () => {
 		person('p-veronika').stufe = 'admin';
 		const vorher = stand();
 		als('p-theresa');
-		expect(ursprungWeitergeben('p-veronika', 'Veronika')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika')).toBe(false);
 		als('p-veronika');
-		expect(ursprungWeitergeben('p-veronika', 'Veronika')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika')).toBe(false);
 		als('p-johanna');
 		demo.rolle = 'eltern';
-		expect(ursprungWeitergeben('p-veronika', 'Veronika')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika')).toBe(false);
 		expect(stand()).toBe(vorher);
 	});
 });
@@ -493,24 +503,79 @@ describe('Ursprungs-Admin', () => {
 		const vorher = stand();
 		als('p-veronika');
 		expect(adminHerabstufen('p-johanna')).toBe(false);
-		expect(ursprungWeitergeben('p-veronika', 'Veronika')).toBe(false);
-		expect(ursprungWeitergeben('p-johanna', 'Johanna')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika')).toBe(false);
+		expect(weiter('p-johanna', 'Johanna')).toBe(false);
 		expect(stand()).toBe(vorher);
 	});
 
-	it('Ursprung weitergeben mit falschem Namen → false; nur an einen Admin', () => {
+	it('Ursprung weitergeben: falsche Namen, ohne erneute Anmeldung, nur an einen Admin → false', () => {
 		const vorher = stand();
 		als('p-johanna');
-		expect(ursprungWeitergeben('p-veronika', 'veronika')).toBe(false);
-		expect(ursprungWeitergeben('p-veronika', 'Veronik')).toBe(false);
-		expect(ursprungWeitergeben('p-theresa', 'Theresa')).toBe(false);
-		expect(ursprungWeitergeben('p-johanna', 'Johanna')).toBe(false);
+		expect(weiter('p-veronika', 'veronika')).toBe(false);
+		expect(weiter('p-veronika', 'Veronik')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika', 'ersetzen', 'johanna')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika', 'ersetzen', 'Veronika')).toBe(false);
+		expect(weiter('p-veronika', 'Veronika', 'zusaetzlich', 'Johanna', false)).toBe(false);
+		expect(weiter('p-theresa', 'Theresa')).toBe(false);
+		expect(weiter('p-johanna', 'Johanna')).toBe(false);
+		expect(stand()).toBe(vorher);
+	});
+
+	it('zusätzlich: zwei Ursprungs-Admins, keiner kann den anderen herabstufen', () => {
+		als('p-johanna');
+		expect(weiter('p-veronika', ' Veronika', 'zusaetzlich', 'Johanna ')).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'ursprung-hinzugefuegt',
+			wer: 'p-johanna',
+			zielPersonId: 'p-veronika'
+		});
+		expect(
+			demo.personen
+				.filter((p) => p.ursprung)
+				.map((p) => p.id)
+				.sort()
+		).toEqual(['p-johanna', 'p-veronika']);
+		expect(adminHerabstufen('p-veronika')).toBe(false);
+		als('p-veronika');
+		expect(adminHerabstufen('p-johanna')).toBe(false);
+		// schon Ursprungs-Admin: nicht noch einmal
+		expect(weiter('p-johanna', 'Johanna', 'zusaetzlich')).toBe(false);
+	});
+
+	it('Ursprung abgeben: nur mit einem weiteren Ursprungs-Admin, danach normaler Admin', () => {
+		als('p-johanna');
+		const vorher = stand();
+		expect(ursprungAbgeben()).toBe(false); // einzige Ursprungs-Person
+		expect(stand()).toBe(vorher);
+		expect(weiter('p-veronika', 'Veronika', 'zusaetzlich')).toBe(true);
+		expect(ursprungAbgeben()).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'ursprung-abgegeben',
+			wer: 'p-johanna',
+			zielPersonId: 'p-johanna'
+		});
+		expect(person('p-johanna')).toMatchObject({ stufe: 'admin' });
+		expect(person('p-johanna').ursprung).toBeUndefined();
+		als('p-veronika');
+		expect(ursprungAbgeben()).toBe(false); // jetzt wieder die einzige
+	});
+
+	it('Ursprung abgeben: normaler Admin, Verantwortliche, ohne Leitungsansicht → false', () => {
+		als('p-johanna');
+		expect(weiter('p-veronika', 'Veronika', 'zusaetzlich')).toBe(true);
+		person('p-theresa').stufe = 'admin';
+		const vorher = stand();
+		als('p-theresa');
+		expect(ursprungAbgeben()).toBe(false);
+		als('p-johanna');
+		demo.rolle = 'eltern';
+		expect(ursprungAbgeben()).toBe(false);
 		expect(stand()).toBe(vorher);
 	});
 
 	it('Kette 9: weitergegeben → Johanna ist normaler Admin, Veronika kann sie herabstufen, immer genau eine Ursprungs-Person', () => {
 		als('p-johanna');
-		expect(ursprungWeitergeben('p-veronika', '  Veronika ')).toBe(true);
+		expect(weiter('p-veronika', '  Veronika ')).toBe(true);
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'ursprung-weitergegeben',
 			zielPersonId: 'p-veronika'
