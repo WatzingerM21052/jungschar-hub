@@ -1,4 +1,8 @@
-/** Fantasie-Termine Oktober–Dezember 2026 (Testversion). */
+/**
+ * Fantasie-Termine Oktober–Dezember 2026 (Testversion). Gruppenstunden der
+ * Füchse und Pfarrgottesdienste reichen bis nach dem 12.12., damit an jedem
+ * Stichtag des Prüffensters (13.10.–12.12.) noch welche anstehen.
+ */
 export type Sondergruppe = 'minis' | 'pfarre' | 'aktion';
 /** Jungschar-Gruppen-ID (aus demo.gruppen) oder eine Sondergruppe. */
 export type Gruppe = string;
@@ -105,6 +109,13 @@ export const termine: KalenderTermin[] = [
 		aktionId: 'herbstausflug'
 	},
 	{
+		id: 'm-1108',
+		start: '2026-11-08T09:30',
+		titel: 'Pfarrgottesdienst',
+		ort: 'Pfarrkirche',
+		gruppe: 'minis'
+	},
+	{
 		id: 'p-1111',
 		start: '2026-11-11T17:00',
 		titel: 'Martinsfest mit Laternenumzug',
@@ -119,6 +130,13 @@ export const termine: KalenderTermin[] = [
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
 		gruppe: 'fuechse'
+	},
+	{
+		id: 'm-1115',
+		start: '2026-11-15T09:30',
+		titel: 'Pfarrgottesdienst',
+		ort: 'Pfarrkirche',
+		gruppe: 'minis'
 	},
 	{
 		id: 'f-1120',
@@ -136,11 +154,49 @@ export const termine: KalenderTermin[] = [
 		gruppe: 'pfarre'
 	},
 	{
+		id: 'f-1127',
+		start: '2026-11-27T16:00',
+		ende: '2026-11-27T17:30',
+		titel: 'Gruppenstunde Füchse',
+		ort: 'Pfarrheim',
+		gruppe: 'fuechse'
+	},
+	{
 		id: 'p-1128',
 		start: '2026-11-28T17:00',
 		titel: 'Adventkranzsegnung',
 		ort: 'Pfarrkirche',
 		gruppe: 'pfarre'
+	},
+	{
+		id: 'm-1129',
+		start: '2026-11-29T09:30',
+		titel: 'Pfarrgottesdienst',
+		ort: 'Pfarrkirche',
+		gruppe: 'minis'
+	},
+	{
+		id: 'f-1204',
+		start: '2026-12-04T16:00',
+		ende: '2026-12-04T17:30',
+		titel: 'Gruppenstunde Füchse',
+		ort: 'Pfarrheim',
+		gruppe: 'fuechse'
+	},
+	{
+		id: 'm-1206',
+		start: '2026-12-06T09:30',
+		titel: 'Pfarrgottesdienst',
+		ort: 'Pfarrkirche',
+		gruppe: 'minis'
+	},
+	{
+		id: 'f-1211',
+		start: '2026-12-11T16:00',
+		ende: '2026-12-11T17:30',
+		titel: 'Gruppenstunde Füchse',
+		ort: 'Pfarrheim',
+		gruppe: 'fuechse'
 	},
 	{
 		id: 'a-1212',
@@ -151,6 +207,21 @@ export const termine: KalenderTermin[] = [
 		gruppe: 'aktion',
 		fuer: ['k-lena', 'k-jonas'],
 		aktionId: 'sternsingen-2027'
+	},
+	{
+		id: 'm-1213',
+		start: '2026-12-13T09:30',
+		titel: 'Pfarrgottesdienst',
+		ort: 'Pfarrkirche',
+		gruppe: 'minis'
+	},
+	{
+		id: 'f-1218',
+		start: '2026-12-18T16:00',
+		ende: '2026-12-18T17:30',
+		titel: 'Gruppenstunde Füchse',
+		ort: 'Pfarrheim',
+		gruppe: 'fuechse'
 	}
 ];
 
