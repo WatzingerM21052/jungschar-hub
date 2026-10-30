@@ -36,7 +36,7 @@ describe('Sitzung der Testversion', () => {
 		expect(speicher.daten[ANMELDUNG_SCHLUESSEL]).toBe('"admin"');
 	});
 
-	it('anmelden setzt das Konto: Familie, Jugendliche, Mitglied, Leitung ohne', () => {
+	it('anmelden setzt das Konto: Familie, Jugendliche, Mitglied, Leitung ohne Eltern-Konto', () => {
 		anmelden('jugend');
 		expect(demo.kontoId).toBe('k-sophie');
 		anmelden('mitglied');
@@ -44,8 +44,21 @@ describe('Sitzung der Testversion', () => {
 		expect(demo.kontoId).toBe('k-elias');
 		anmelden('eltern');
 		expect(demo.kontoId).toBe('k-familie-berger');
-		anmelden('leitung');
+		anmelden('admin');
 		expect(demo.kontoId).toBeNull();
+	});
+
+	it('GL zugleich Elternteil: Katrin bekommt ihr Eltern-Konto, Hauptrolle Leitung', () => {
+		anmelden('leitung');
+		expect(demo.hauptrolle).toBe('leitung');
+		expect(demo.rolle).toBe('leitung');
+		expect(demo.kontoId).toBe('k-familie-huber');
+		// Wechsel zu Theresa: kein altes Eltern-Konto bleibt hängen.
+		anmelden('verantwortlich');
+		expect(demo.kontoId).toBeNull();
+		anmelden('eltern');
+		expect(demo.hauptrolle).toBe('eltern');
+		expect(demo.kontoId).toBe('k-familie-berger');
 	});
 
 	it('stellt auch die Ansicht „Mitglied ab 18“ nach dem Neuladen wieder her', () => {

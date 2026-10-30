@@ -74,6 +74,7 @@ import {
 	leitetGruppeVon,
 	teamDarfKind
 } from '../verwaltung/rechte';
+import { istKindVonPerson } from '../verwaltung/doppelrolle';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
@@ -96,8 +97,14 @@ export type Umkehr = () => void;
 
 function startzustand() {
 	return {
-		/** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
+		/**
+		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
+		 * ergibt sich das aus dem Login. Bei einer GL mit Eltern-Konto im
+		 * Familienbereich 'eltern' (`bereichBetreten`, GL zugleich Elternteil).
+		 */
 		rolle: 'eltern' as Rolle,
+		/** Rolle aus der Anmeldung (Kontoart), für Navigation und Kopfzeile. */
+		hauptrolle: 'eltern' as Rolle,
 		/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
 		zugesagt: [] as string[],
 		dienstplan: structuredClone(startplan),
@@ -648,10 +655,14 @@ export function infoGelesen(infoId: string): void {
  * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
  */
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
-	if (glRechtFehlt('stammblatt')) return false;
+	// Nur die Leitung schlägt vor (Eltern ändern direkt über „Meine Kinder“).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	// `datum` ist der Stichtag (Paket 5c: auch eingeteilte GL während der Einteilung).
 	if (!kind || !leitungDarfMithelfen(kind, datum)) return false;
+	// GL zugleich Elternteil (Entscheidung 23.10.): am eigenen Kind keine
+	// GL-Vorschläge, das regelt die Person als Elternteil unter „Meine Kinder“.
+	if (istKindVonPerson(kind, demo.ichId, demo.konten)) return false;
 	// Fix M-1 (Controller-Entscheidung): Ohne Eltern-Konto entscheidet über
 	// Erlaubnisse nur die eigene GL bzw. die Verwaltung, eine nur eingeteilte
 	// GL schlägt dort ausschließlich Allergien vor.

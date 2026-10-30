@@ -2,6 +2,7 @@
  * Wer in der Testversion angemeldet ist (Paket 1b). Im Echtbetrieb kommt das
  * aus der echten Anmeldung (Entscheidung 0004).
  */
+import { bereichBetreten } from './bereich.svelte';
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
 import { konten, type Ansicht } from './konten';
 import { demo } from './zustand.svelte';
@@ -17,11 +18,20 @@ function speicher(): Speicher | null {
 	}
 }
 
+/**
+ * Anmeldung, Kontowechsel und Wiederherstellen: Die Hauptrolle ist die
+ * Kontoart. Bei Leitungsansichten setzt `bereichBetreten` das Eltern-Konto
+ * derselben Person (GL zugleich Elternteil) oder null. Die wirkende Rolle
+ * gilt zunächst für den gemeinsamen Bereich, Familien- und Leitungs-Layout
+ * setzen sie beim Betreten neu. Der Wechsel führt wie bisher zur Startseite
+ * des Kontos (`RollenSchalter`).
+ */
 function uebernehmen(ansicht: Ansicht): void {
 	const konto = konten[ansicht];
-	demo.rolle = konto.rolle;
+	demo.hauptrolle = konto.rolle;
 	if (konto.person) demo.ichId = konto.person;
-	demo.kontoId = konto.konto ?? null;
+	if (konto.rolle !== 'leitung') demo.kontoId = konto.konto ?? null;
+	bereichBetreten('gemeinsam');
 	sitzung.angemeldet = true;
 }
 

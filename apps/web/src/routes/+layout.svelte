@@ -5,9 +5,12 @@
 	import '@fontsource/dm-serif-display/400.css';
 	import '#lib/design/tokens.css';
 	import { asset, resolve } from '$app/paths';
+	import { untrack } from 'svelte';
 	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
+	import { bereichVon } from '#lib/verwaltung/doppelrolle.ts';
+	import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
 	import { istFrei } from '#lib/demo/freieSeiten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import type { LayoutProps } from './$types';
@@ -25,6 +28,19 @@
 				await navigation.complete;
 			});
 		});
+	});
+
+	/*
+	 * GL zugleich Elternteil: Die wirkende Rolle folgt dem Bereich der Route,
+	 * vor dem Rendern der Zielseite. Maßgeblich sind die Familien-Layouts und
+	 * das Leitungs-Layout (oben im Script), dieser Effekt deckt die gemeinsamen
+	 * Seiten ab (z. B. von „Meine Kinder“ zurück in den Kalender). Nur die
+	 * Route wird verfolgt, `bereichBetreten` liest und schreibt den Zustand
+	 * und läuft darum in `untrack`.
+	 */
+	$effect.pre(() => {
+		const bereich = bereichVon(page.route.id);
+		untrack(() => bereichBetreten(bereich));
 	});
 
 	// Verteidigung unabhängig vom Timing (Review, Race Browser-Zurück beim

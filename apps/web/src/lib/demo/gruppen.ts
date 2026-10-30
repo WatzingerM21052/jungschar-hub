@@ -41,7 +41,7 @@ export const kinderRohdaten: { gruppe: 'fuechse' | 'wichtel'; kinder: RohKind[] 
 				vorname: 'Ben',
 				nachname: 'Huber',
 				notfall: {
-					kontakt: 'Mama (Julia)',
+					kontakt: 'Mama (Katrin)',
 					telefon: nr(3),
 					allergene: ['A', 'G'],
 					hinweis: 'Zöliakie, nur glutenfreie Jause'

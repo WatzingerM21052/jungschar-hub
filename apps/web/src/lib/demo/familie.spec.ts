@@ -5,6 +5,7 @@ import {
 	familie,
 	gruppenText,
 	istElternKonto,
+	kinderDesKontos,
 	kinderFuer,
 	meineKinder,
 	meineMinis,
@@ -55,6 +56,22 @@ describe('Familie und Konten', () => {
 	it('die Leitung hat keine eigenen Kinder', () => {
 		anmelden('leitung');
 		expect(eigeneKinder()).toEqual([]);
+	});
+
+	it('kinderDesKontos: Katrin (Leitung) sieht Ben zum Anzeigen, ohne Rechte', () => {
+		anmelden('leitung');
+		expect(kinderDesKontos().map((k) => k.vorname)).toEqual(['Ben']);
+		expect(familie.kinder.map((k) => k.vorname)).toEqual(['Ben']);
+		expect(familie.name).toBe('Familie Huber');
+		// Rechte bleiben bei `istEigenesKind`: als Leitung keine eigenen Kinder.
+		expect(meineKinder()).toEqual([]);
+		expect(meineMinis()).toEqual([]);
+		const ben = demo.kinder.find((k) => k.id === 'k-ben')!;
+		expect(darfIchBearbeiten(ben, '2026-10-20')).toBe(false);
+		anmelden('verantwortlich');
+		expect(kinderDesKontos()).toEqual([]);
+		anmelden('eltern');
+		expect(kinderDesKontos().map((k) => k.vorname)).toEqual(['Lena', 'Jonas']);
 	});
 
 	it('folgt dem Zustand: ein neues Kind der Familie erscheint sofort', () => {

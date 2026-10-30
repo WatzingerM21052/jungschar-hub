@@ -3,10 +3,14 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RollenSchalter from '#lib/components/RollenSchalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { mehrNavigation } from '#lib/navigation.ts';
 
-	const kacheln = $derived(mehrNavigation(demo.rolle));
+	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (GL zugleich Elternteil).
+	const rolle = $derived(navRolle());
+	const kacheln = $derived(
+		mehrNavigation(rolle, rolle === 'leitung' && !!kontoSicht().elternKonto)
+	);
 	const beschreibung: Record<string, string> = {
 		kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 		daten: 'Dein Stammblatt und was deine Eltern sehen',

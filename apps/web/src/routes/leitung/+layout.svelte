@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
+	import { bereichBetreten, kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -12,8 +13,10 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	// Testversion: Wer den Leitungsbereich direkt aufruft, sieht ihn als Leitung.
-	demo.rolle = 'leitung';
+	// Im Leitungsbereich wirkt die Leitungsrolle (GL zugleich Elternteil), vor
+	// dem ersten Rendern. Testversion: Wer den Leitungsbereich direkt aufruft,
+	// sieht ihn als Leitung (`bereichBetreten` setzt dann die Hauptrolle).
+	untrack(() => bereichBetreten('leitung'));
 	/*
 	 * Paket 7: Fristen der Admin-Übergabe prüfen (verfallene Entwürfe,
 	 * fällige Vollzüge). Das ist der Ersatz für einen zeitgesteuerten
@@ -27,9 +30,11 @@
 	 */
 	untrack(() => uebergabenPruefen(demoStichtag(tagSchluessel(new Date()))));
 
-	// Wer zu einem anderen Konto wechselt, verlässt den Bereich.
+	// Wer zu einem anderen Konto wechselt, verlässt den Bereich. Nach der
+	// Hauptrolle, nicht der wirkenden: Eine GL mit Eltern-Konto wechselt
+	// zwischen Leitungsraum und „Meine Kinder“, ohne umgeleitet zu werden.
 	$effect(() => {
-		if (demo.rolle !== 'leitung') goto(resolve('/'));
+		if (demo.hauptrolle !== 'leitung') goto(resolve('/'));
 	});
 
 	// Keine zweite Navigationsleiste: Der Leitungsraum führt zu den Bereichen,
@@ -47,6 +52,8 @@
 	// in `demo.personen`. Kein `$effect`-Umleiten (käme nach dem ersten Rendern
 	// zu spät): Die Seiten werden gar nicht erst gezeigt (Gesamt-Review F1).
 	const hatLeitungsrolle = $derived(demo.personen.some((p) => p.id === demo.ichId));
+	// „Rolle nehmen“ entfernt nur die Leitungsrolle, das Eltern-Konto bleibt.
+	const mitElternKonto = $derived(!!kontoSicht().elternKonto);
 </script>
 
 {#if hatLeitungsrolle}
@@ -65,9 +72,18 @@
 	{@render children()}
 {:else}
 	<Leer titel="Kein Zugriff" text="Du hast keine Leitungsrolle mehr." />
+	{#if mitElternKonto}
+		<p class="weiter">Deine Kinder findest du weiter unter „Meine Kinder“.</p>
+		<a class="zurueck" href={resolve('/mehr/kinder')}
+			>Zu Meine Kinder <span aria-hidden="true">→</span></a
+		>
+	{/if}
 {/if}
 
 <style>
+	.weiter {
+		margin: 16px 0 0;
+	}
 	.zurueck {
 		display: inline-flex;
 		align-items: center;

@@ -128,6 +128,33 @@ describe('Navigation', () => {
 		).toBe(false);
 	});
 
+	it('GL zugleich Elternteil: Familie-Gruppe am PC, Familien-Kacheln unter „Mehr“, untere Leiste 5', () => {
+		const pc = seitenNavigation('leitung', true);
+		expect(pc.map((g) => g.titel)).toEqual([undefined, 'Familie', 'Werkzeuge']);
+		expect(pc[0].eintraege.map((e) => e.label)).toEqual([
+			'Leitungsraum',
+			'Kalender',
+			'Aktionen & Anmeldungen',
+			'Minis'
+		]);
+		expect(pc[1].eintraege.map((e) => e.label)).toEqual([
+			'Meine Kinder',
+			'Infos',
+			'Abenteuer-Pass'
+		]);
+		expect(
+			mehrNavigation('leitung', true)
+				.map((e) => e.label)
+				.slice(0, 3)
+		).toEqual(['Meine Kinder', 'Infos', 'Abenteuer-Pass']);
+		expect(mehrNavigation('leitung', true).slice(3)).toEqual(mehrNavigation('leitung'));
+		expect(hauptNavigation('leitung')).toHaveLength(5);
+		// Ohne Eltern-Konto (Standard) unverändert, bei Eltern und Jugend wirkungslos.
+		expect(seitenNavigation('leitung', false)).toEqual(seitenNavigation('leitung'));
+		expect(seitenNavigation('eltern', true)).toEqual(seitenNavigation('eltern'));
+		expect(mehrNavigation('jugend', true)).toEqual(mehrNavigation('jugend'));
+	});
+
 	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
 		const raum = hauptNavigation('leitung')[0];
 		expect(eintragAktiv(raum, '/leitung')).toBe(true);

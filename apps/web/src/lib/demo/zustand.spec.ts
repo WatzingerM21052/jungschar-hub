@@ -411,9 +411,12 @@ describe('Demo-Zustand: Anwesenheit', () => {
 
 describe('Stammblatt: Aktionen der Leitung', () => {
 	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
+	// Als Michael (zweite GL der Füchse): Ben ist Katrins eigenes Kind, an ihm
+	// macht Katrin keine GL-Vorschläge (GL zugleich Elternteil, eigener Block unten).
 	beforeEach(() => {
 		demoZuruecksetzen();
 		demo.rolle = 'leitung';
+		demo.ichId = 'p-michael';
 	});
 	const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 
@@ -429,8 +432,8 @@ describe('Stammblatt: Aktionen der Leitung', () => {
 		).toBe(true);
 		expect(kind('k-ben').notfall.allergene).toContain('C');
 		expect(kind('k-ben').vorschlaege.at(-1)).toMatchObject({
-			vonId: 'p-katrin',
-			vonName: 'Katrin',
+			vonId: 'p-michael',
+			vonName: 'Michael',
 			datum: '2026-10-18',
 			vorher: false
 		});
@@ -548,6 +551,44 @@ describe('Stammblatt: Aktionen der Leitung', () => {
 			aktion: 'abholung-angesehen',
 			kindName: 'Anna Kraml'
 		});
+	});
+});
+
+describe('GL zugleich Elternteil: kein GL-Vorschlag am eigenen Kind', () => {
+	const ALLERGIE = { bereich: 'allergie', allergen: 'F', hinzufuegen: true } as const;
+	const RAD = { bereich: 'erlaubnis', erlaubnis: 'rad', wert: false } as const;
+	/** Zustand, der sich bei einer abgelehnten Aktion nicht ändern darf. */
+	const stand = () => JSON.stringify({ k: demo.kinder, pr: demo.protokoll.length });
+
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.hauptrolle = 'leitung';
+		demo.ichId = 'p-katrin';
+	});
+
+	it('Katrin an Ben (Leitungsbereich): false, ohne Änderung, ohne Protokoll', () => {
+		const vorher = stand();
+		expect(vorschlagMachen('k-ben', ALLERGIE, '2026-10-18')).toBe(false);
+		expect(vorschlagMachen('k-ben', RAD, '2026-10-18')).toBe(false);
+		expect(stand()).toBe(vorher);
+	});
+
+	it('Katrin an Lena bleibt möglich', () => {
+		expect(vorschlagMachen('k-lena', ALLERGIE, '2026-10-18')).toBe(true);
+	});
+
+	it('Theresa (nicht Elternteil von Ben) an Ben: möglich', () => {
+		demo.ichId = 'p-theresa';
+		expect(vorschlagMachen('k-ben', ALLERGIE, '2026-10-18')).toBe(true);
+	});
+
+	it('ohne wirkende Leitungsrolle (Eltern) gibt es nie einen GL-Vorschlag', () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		const vorher = stand();
+		expect(vorschlagMachen('k-lena', ALLERGIE, '2026-10-18')).toBe(false);
+		expect(stand()).toBe(vorher);
 	});
 });
 

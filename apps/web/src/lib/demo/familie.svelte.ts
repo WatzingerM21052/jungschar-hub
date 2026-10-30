@@ -7,6 +7,7 @@
  */
 import { elternDuerfen, selbstDarf, type MeinKindRechte } from '../verwaltung/einwilligung';
 import type { Kind, Konto } from '../verwaltung/modell';
+import { elternKontoVon } from '../verwaltung/doppelrolle';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
@@ -91,13 +92,27 @@ export function eigeneKinder(): FamilienKind[] {
 	return meineKinder().map(alsFamilienKind);
 }
 
+/**
+ * Kinder des angemeldeten Benutzerkontos zum ANZEIGEN, unabhängig vom Bereich
+ * (GL zugleich Elternteil): Bei einem Leitungskonto die Kinder seines
+ * Eltern-Kontos, sonst `eigeneKinder()`. Vergibt keine Rechte: Bearbeiten
+ * prüft weiter `darfIchBearbeiten` über `istEigenesKind`, und das lässt die
+ * Leitung nie durch.
+ */
+export function kinderDesKontos(): FamilienKind[] {
+	if (demo.hauptrolle !== 'leitung') return eigeneKinder();
+	const konto = elternKontoVon(demo.ichId, demo.konten);
+	if (!konto) return [];
+	return demo.kinder.filter((k) => k.eltern.includes(konto.id)).map(alsFamilienKind);
+}
+
 /** Name und Kinder des angemeldeten Kontos, z. B. „Familie Berger“ mit Lena und Jonas. */
 export const familie: { readonly name: string; readonly kinder: FamilienKind[] } = {
 	get name() {
 		return demo.konten.find((k) => k.id === demo.kontoId)?.name ?? '';
 	},
 	get kinder() {
-		return eigeneKinder();
+		return kinderDesKontos();
 	}
 };
 
