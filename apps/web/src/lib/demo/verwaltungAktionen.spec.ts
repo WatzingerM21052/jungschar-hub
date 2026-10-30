@@ -211,7 +211,7 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		demo.rolle = 'eltern';
 		demo.ichId = 'p-johanna';
 		expect(personAnlegen('Neue Person')).toBeNull();
-		expect(demo.personen).toHaveLength(7);
+		expect(demo.personen).toHaveLength(8); // Paket 7: Veronika dazu
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
@@ -1128,7 +1128,7 @@ describe('personAnlegen', () => {
 		demo.ichId = 'p-johanna';
 		expect(personAnlegen('   ')).toBeNull();
 		expect(personAnlegen('x'.repeat(41))).toBeNull();
-		expect(demo.personen).toHaveLength(7);
+		expect(demo.personen).toHaveLength(8); // Paket 7: Veronika dazu
 	});
 
 	it('legt eine neue Person als GL an, Protokoll "person-angelegt"', () => {
@@ -1221,7 +1221,7 @@ describe('rolleNehmen', () => {
 	it('auf sich selbst ergibt false', () => {
 		demo.ichId = 'p-johanna';
 		expect(rolleNehmen('p-johanna')).toBe(false);
-		expect(demo.personen).toHaveLength(7);
+		expect(demo.personen).toHaveLength(8); // Paket 7: Veronika dazu
 	});
 
 	it('auf einen (anderen) Admin ergibt false', () => {

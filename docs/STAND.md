@@ -1,12 +1,12 @@
 # Projektstand & Übergabe
 
-**Stand:** 24. Oktober 2026 · nach Paket 5d · `main` = live · **In Arbeit: Gruppen und Kinder verwalten, Pakete 1–5d fertig, als Nächstes 6 Protokoll-Ansicht (siehe §0)**
+**Stand:** 30. Oktober 2026 · nach Paket 7 · `main` = live · **Gruppen und Kinder verwalten ist fertig (Pakete 1–7). Als Nächstes: „GL zugleich Elternteil“ (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes.
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 25. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 30. Oktober 2026)
 
 **Die UX-Überarbeitung ist fertig** (PR #51–#58).
 - **Spezifikation:** [docs/superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md)
@@ -154,7 +154,17 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Prüfliste: V8 aktualisiert, neu V26.
   - **Offen, klein:** „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
   - **Fürs Backend #38:** Beim PDF wird `kind-protokoll-geschickt` vor dem Erzeugen der Datei protokolliert. Scheitert das Erzeugen, steht der Eintrag trotzdem da. Im Backend erst erzeugen bzw. verschicken, dann protokollieren.
-- **Als Nächstes:** Paket 7 Admin-Übergabe.
+- **Paket 7 erledigt** (Plan `docs/superpowers/plans/2026-10-25-gruppen-kinder-paket-7-admin-uebergabe.md`, Spezifikation §1.2):
+  - **Entscheidungen vom 25.10.:** Eine Verantwortliche beantragt, eine **zweite, andere** bestätigt. Erst dann laufen 14 Tage Frist, der Admin wird benachrichtigt. Ohne Bestätigung verfällt der Entwurf nach 7 Tagen. Zielperson ist nur, wer schon Verantwortliche ist (darf eine der beiden sein).
+  - **Controller-Entscheidungen, noch vom Projektinitiator zu bestätigen:** Widersprechen darf jeder Admin. Nach Fristablauf ohne Widerspruch vollzieht das System den Antrag beim nächsten Laden des Leitungsraums (Protokoll: „Jungschar-Hub (Frist abgelaufen)“, im Backend ein zeitgesteuerter Job). Die 90-Tage-Sperre gilt für das Paar, egal in welcher Reihenfolge; der Admin kann sie aufheben und beiden wahlweise die Rolle nehmen (werden GL). Der Ursprungs-Admin kann andere Admins herabstufen und die Ursprungs-Rolle weitergeben (Name abtippen); es gibt immer genau einen.
+  - **Regeln** in `lib/verwaltung/uebergabe.ts`, Aktionen in `lib/demo/uebergabeAktionen.svelte.ts`, Zustand `demo.uebergaben` (startet leer, erledigte Anträge bleiben als Grundlage der Sperre). `uebergabenPruefen` läuft ohne Rollenprüfung nur im Leitungs-Layout (`untrack`), als Ersatz für den Systemjob. Rolle nehmen oder Herabstufen einer beteiligten Person zieht einen offenen Antrag zurück; der Vollzug prüft zusätzlich Ziel, Antragstellerin und Bestätigerin.
+  - **Oberfläche:** Abschnitt „Admin-Übergabe“ unter Verwaltung → Anfragen (Zeitleiste mit Mail-Hinweisen Tag 1/7/13, Testversion verschickt nichts), großer Hinweis oben im Leitungsraum für Admins (`role="alert"` nur beim ersten Erscheinen je Tab), Einträge in „Bitte erledigen“, „Ursprungs-Admin“ mit ⓘ und ⋯-Aktionen im Teil „Leitung“.
+  - **Startdaten:** zweite Verantwortliche **Veronika** (`p-veronika`) mit eigenem Konto und Knopf in der Test-Anmeldung. E2E wählen Theresa daher mit `/Theresa/`.
+  - Prüfliste: neu V27.
+  - **Offen, klein (aus dem Review):** Stuft ein Admin eine Antragstellerin herab, steht im Protokoll „… hat den Antrag zurückgezogen“, ein eigener Satz wäre klarer. „zur Verantwortlichen“ im Protokoll nicht gegendert. Admins sehen einen Entwurf schon vor der Bestätigung (Zähler, Kachel), **mit dem Projektinitiator klären**. Widersprechen/Zurückziehen prüfen nicht, ob die Frist schon um ist (offener Tab über den Vollzugstag), im Backend serverseitig prüfen.
+- **Testtermine (PR #74, 30.10.):** Pfarrgottesdienste und Gruppenstunden der Füchse reichen jetzt bis nach dem 12.12. Vorher scheiterten ab dem 26.10. Kalender-Tests auch auf `main`. Beim Ergänzen von Startdaten immer gegen das Ende des Prüffensters (12.12.) prüfen, nicht nur gegen heute.
+- **Bekannt unzuverlässig:** `protokoll.e2e.ts` „Kind-Protokoll: freigeben…“ (Klick auf Lena landet manchmal nicht im Stammblatt), auch auf `main`; CI fängt es mit Wiederholungen ab.
+- **Als Nächstes:** „Gruppenleitung zugleich Elternteil“ (unten), danach Design-Runde, dann Backend #38.
 - **Für später (Wunsch vom 25.10.): Alles, was man hinzufügt, muss man auch wieder entfernen können.** Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
   - Abzeichen auf der Ausweis-Karte bzw. im Pass entfernen. Die eigene GL kann das heute, eine eingeteilte GL kann ihre eigenen Vergaben bei der Aktion nicht zurücknehmen.
   - Anwesenheit abwählen, auch nach „Alle da“ und bei Aktionen.

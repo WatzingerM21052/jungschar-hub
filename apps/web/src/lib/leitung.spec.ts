@@ -139,6 +139,26 @@ describe('Leitung: Kennzahlen', () => {
 		);
 	});
 
+	it('Admin-Übergabe (Paket 7): laufender Antrag dringend für Admins, Entwurf zum Bestätigen', () => {
+		expect(aufgaben({ ...ohne, uebergabeLaeuft: false, uebergabeBestaetigen: false })).toEqual([]);
+		expect(aufgaben({ ...ohne, frei: 1, uebergabeLaeuft: true })).toEqual([
+			{
+				id: 'uebergabe-laeuft',
+				text: 'Antrag auf Admin-Übergabe läuft: bitte ansehen',
+				pfad: '/leitung/verwaltung#anfragen',
+				dringend: true
+			},
+			{ id: 'frei', text: '1 Mini-Dienst ist noch frei', pfad: '/leitung/minis' }
+		]);
+		expect(aufgaben({ ...ohne, uebergabeBestaetigen: true })).toEqual([
+			{
+				id: 'uebergabe-bestaetigen',
+				text: 'Antrag auf Admin-Übergabe bestätigen',
+				pfad: '/leitung/verwaltung#anfragen'
+			}
+		]);
+	});
+
 	it('überfällige Löschanträge: eigene, dringende Zeile vor allem anderen', () => {
 		const liste = aufgaben({
 			...ohne,

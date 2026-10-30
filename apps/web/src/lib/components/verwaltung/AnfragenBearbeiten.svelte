@@ -5,6 +5,8 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import HinweiseVerwaltung from '#lib/components/verwaltung/HinweiseVerwaltung.svelte';
+	import UebergabeVerwalten from '#lib/components/verwaltung/UebergabeVerwalten.svelte';
+	import { offeneUebergabe } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
 		gruppePerId,
 		ich,
@@ -53,6 +55,9 @@
 	 * „Anfragen ({n})“ und steht auch, wenn keine Anfrage offen ist. Damit es
 	 * keine zwei Abschnitte „Hinweise“ gibt, heißen die Massen-Löschungen
 	 * (sie zählen als Anfrage) hier „Massen-Löschungen“.
+	 *
+	 * Paket 7: Abschnitt „Admin-Übergabe“ (`UebergabeVerwalten`), auch ohne
+	 * offenen Antrag, damit Verantwortliche ihn beantragen können.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const uid = $props.id();
@@ -74,8 +79,12 @@
 	const aufloesungen = $derived(offeneAufloesungen());
 	// Hinweise gelten nur Verantwortlichen und Admin (global constraints „Massen-Löschung“).
 	const hinweise = $derived(verwaltung ? ungeseheneMassenHinweise(heute) : []);
+	// Paket 7: Ein offener Antrag auf Admin-Übergabe zählt als Anfrage (eigener Abschnitt unten).
 	const leer = $derived(
-		loeschZeilen.length === 0 && aufloesungen.length === 0 && hinweise.length === 0
+		loeschZeilen.length === 0 &&
+			aufloesungen.length === 0 &&
+			hinweise.length === 0 &&
+			!offeneUebergabe()
 	);
 
 	const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kindern`);
@@ -291,6 +300,8 @@
 		{/if}
 	</div>
 {/if}
+
+<UebergabeVerwalten stichtag={heute} />
 
 <div class="hinweise-abstand"><HinweiseVerwaltung stichtag={heute} /></div>
 

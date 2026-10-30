@@ -49,7 +49,7 @@ test('GL (Katrin) sieht keine Karte „Verwaltung“', async ({ page }) => {
 });
 
 test('Verantwortliche: Karte mit Stand und Schnellweg zu den Anfragen', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await expect(bereiche(page).getByRole('link', { name: /^Verwaltung/ })).toContainText(
 		'1 Anfrage · 0 im Papierkorb'
 	);
@@ -59,7 +59,7 @@ test('Verantwortliche: Karte mit Stand und Schnellweg zu den Anfragen', async ({
 });
 
 test('Theresa: Gruppe Biber anlegen, Katrin zuweisen, leere Gruppe löschen', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 
 	await page.getByRole('button', { name: 'Gruppe anlegen' }).click();
@@ -103,7 +103,7 @@ test('Johanna (Admin): Maria zur Verantwortlichen machen', async ({ page }) => {
 });
 
 test('Theresa beantragt die Auflösung der Füchse, Johanna sieht die Marke', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 
 	await menue(page, 'Gruppe Füchse', 'Auflösen…');
@@ -134,7 +134,7 @@ test('Theresa beantragt die Auflösung der Füchse, Johanna sieht die Marke', as
 
 test('Verwaltung scrollt bei 390 px nicht seitwärts', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 	const breiter = () =>
 		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -182,7 +182,7 @@ test('GL auf der Gruppenseite: „Gruppe auflösen…“ beantragen und zurückz
 test('GL ohne Gruppe: Leitungsraum und Gruppenseite zeigen „Noch keine Gruppe“', async ({
 	page
 }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
 	await menue(page, 'Katrin', 'Aus Füchse nehmen');
@@ -202,7 +202,7 @@ test('GL ohne Gruppe: Leitungsraum und Gruppenseite zeigen „Noch keine Gruppe�
 /* Paket 5a Task 5: Anfragen, Papierkorb, „Bitte erledigen“, Löschen im Stammblatt. */
 
 test('Theresa: überfällige Löschanfrage von Max ablehnen, nur mit Begründung', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	const aufgabe = erledigen(page).getByRole('link', {
 		name: '1 Löschantrag von Eltern seit über 2 Wochen offen'
 	});
@@ -256,7 +256,7 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 
-	await kontoWechseln(page, /Verantwortliche/);
+	await kontoWechseln(page, /Theresa/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(
 		erledigen(page).getByRole('link', { name: '1 Löschanfrage zu bearbeiten' })
@@ -307,7 +307,7 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 });
 
 test('Theresa löscht ein Kind im Stammblatt, danach zurück zur Gruppe', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await bereiche(page)
 		.getByRole('link', { name: /^Gruppen/ })
 		.click();
@@ -355,7 +355,7 @@ test('Admin löscht die Füchse samt Kindern, Theresa nimmt den Hinweis zur Kenn
 	await zumTeil(page, /^Anfragen/);
 	await expect(page.getByText(/samt \d+ Kindern gelöscht/)).toHaveCount(0);
 
-	await kontoWechseln(page, /Verantwortliche/);
+	await kontoWechseln(page, /Theresa/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await erledigen(page)
 		.getByRole('link', { name: '1 Massen-Löschung zur Kenntnis nehmen' })
@@ -375,7 +375,7 @@ test('Admin löscht die Füchse samt Kindern, Theresa nimmt den Hinweis zur Kenn
 test('Auflösung zu Ende: Johanna bestätigt, Adler bekommt die Wechsel-Anfragen', async ({
 	page
 }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 	await menue(page, 'Gruppe Füchse', 'Auflösen…');
 	const antrag = page.getByRole('dialog');
@@ -432,7 +432,7 @@ test('Theresa nimmt Katrin die Rolle, als Katrin nur „Kein Zugriff“, kein Ab
 }) => {
 	const fehler: string[] = [];
 	page.on('pageerror', (e) => fehler.push(e.message));
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
 	await menue(page, 'Katrin', 'Rolle nehmen…');
@@ -505,7 +505,7 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 });
 
 test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await zurVerwaltung(page);
 	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
 	// Rechte einschränken darf nur der Admin.
@@ -546,7 +546,7 @@ test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', asyn
  * Komponententest der Startseite (`startseite-volljaehrig.svelte.spec.ts`).
  */
 test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({ page }) => {
-	await alsAnsicht(page, /Verantwortliche/);
+	await alsAnsicht(page, /Theresa/);
 	await expect(
 		erledigen(page).getByRole('link', { name: '1 Kind seit 3 Monaten ohne Gruppe' })
 	).toBeVisible();

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ansichten, ansichtVon, konten } from './konten';
 
 describe('Ansichten der Testversion', () => {
-	it('bietet Eltern, Jugendliche, Mitglied ab 18 und vier Leitungsstufen', () => {
+	// Paket 7: Veronika als zweite Verantwortliche (Admin-Übergabe zu zweit).
+	it('bietet Eltern, Jugendliche, Mitglied ab 18 und fünf Leitungsansichten', () => {
 		expect(ansichten).toEqual([
 			'eltern',
 			'jugend',
@@ -10,6 +11,7 @@ describe('Ansichten der Testversion', () => {
 			'leitung',
 			'leitungWichtel',
 			'verantwortlich',
+			'verantwortlich2',
 			'admin'
 		]);
 	});
@@ -26,6 +28,13 @@ describe('Ansichten der Testversion', () => {
 			titel: 'Leiter*in',
 			name: 'Sarah'
 		});
+		expect(konten.verantwortlich2).toMatchObject({
+			rolle: 'leitung',
+			person: 'p-veronika',
+			titel: 'Jungschar-Verantwortliche*r',
+			name: 'Veronika'
+		});
+		expect(ansichtVon('leitung', 'p-veronika')).toBe('verantwortlich2');
 		expect(konten.verantwortlich).toMatchObject({
 			rolle: 'leitung',
 			person: 'p-theresa',

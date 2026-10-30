@@ -363,7 +363,16 @@ export type ProtokollAktion =
 	| 'kind-protokoll-zurueckgenommen'
 	| 'kind-protokoll-geschickt'
 	| 'protokoll-archiv-heruntergeladen'
-	| 'protokoll-archiv-geloescht';
+	| 'protokoll-archiv-geloescht'
+	| 'uebergabe-beantragt'
+	| 'uebergabe-bestaetigt'
+	| 'uebergabe-zurueckgezogen'
+	| 'uebergabe-widersprochen'
+	| 'uebergabe-vollzogen'
+	| 'uebergabe-verfallen'
+	| 'uebergabe-sperre-aufgehoben'
+	| 'admin-herabgestuft'
+	| 'ursprung-weitergegeben';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -391,7 +400,17 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'kind-protokoll-zurueckgenommen',
 	'kind-protokoll-geschickt',
 	'protokoll-archiv-heruntergeladen',
-	'protokoll-archiv-geloescht'
+	'protokoll-archiv-geloescht',
+	// Paket 7: Admin-Übergabe und Ursprungs-Admin, alle heikel.
+	'uebergabe-beantragt',
+	'uebergabe-bestaetigt',
+	'uebergabe-zurueckgezogen',
+	'uebergabe-widersprochen',
+	'uebergabe-vollzogen',
+	'uebergabe-verfallen',
+	'uebergabe-sperre-aufgehoben',
+	'admin-herabgestuft',
+	'ursprung-weitergegeben'
 ];
 
 /**
@@ -402,7 +421,11 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 export type ProtokollEintrag = {
 	id: string;
 	zeit: number;
-	/** Person-ID (Leitung) oder Konto-ID (Eltern, Jugendliche, Mitglieder). */
+	/**
+	 * Person-ID (Leitung) oder Konto-ID (Eltern, Jugendliche, Mitglieder).
+	 * `'system'` bei Einträgen ohne handelnde Person (Paket 7: Frist einer
+	 * Admin-Übergabe abgelaufen, `protokollieren(…, { alsSystem: true })`).
+	 */
 	wer: string;
 	/** Name der Person bzw. des Kontos zu diesem Zeitpunkt. */
 	werName: string;
@@ -544,4 +567,26 @@ export type Aufloesungsanfrage = {
 	vonId: string;
 	vonName: string;
 	datum: string;
+};
+
+/**
+ * Antrag auf Admin-Übergabe (Spez. §1.2, Paket 7): Eine Verantwortliche
+ * stellt ihn, eine zweite, andere Verantwortliche bestätigt ihn. Erst mit der
+ * Bestätigung beginnen die 14 Tage, in denen jeder Admin widersprechen kann.
+ * Erledigte Anträge bleiben mit ihrem Status stehen: Sie sind die Grundlage
+ * der 90-Tage-Sperre (`verwaltung/uebergabe.ts`).
+ */
+export type Uebergabeantrag = {
+	id: string;
+	zielId: string; // Person, die zusätzlich Admin werden soll (stufe 'verantwortlich')
+	vonId: string; // stellt den Antrag
+	vonName: string;
+	gestellt: string; // JJJJ-MM-TT
+	bestaetigtVonId?: string; // zweite, andere Verantwortliche
+	bestaetigtVonName?: string;
+	bestaetigt?: string; // JJJJ-MM-TT, Beginn der 14 Tage
+	status: 'entwurf' | 'laeuft' | 'widersprochen' | 'vollzogen' | 'verfallen' | 'zurueckgezogen';
+	erledigt?: string; // JJJJ-MM-TT
+	/** Bei 'widersprochen': Sperre vorzeitig aufgehoben am. */
+	sperreAufgehoben?: string;
 };

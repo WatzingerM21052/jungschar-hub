@@ -22,6 +22,7 @@ import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen'
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
 import { sondergruppen } from './termine';
+import { heuteDemo, offeneUebergabenZurueckziehen } from './uebergabeAktionen.svelte';
 import type {
 	Aufloesungsanfrage,
 	AufloesungsWahl,
@@ -699,17 +700,20 @@ export function glEntfernen(personId: string, gruppeId: string): boolean {
  * Verantwortliche oder Admin nehmen jemandem die Leitungsrolle ganz weg
  * (Spez. §1.2): nicht sich selbst, nie einem Admin (Paket 7), und eine
  * Verantwortliche nur durch den Admin. Die Person verschwindet aus jeder
- * `leitung`, aus `demo.einteilungen` und aus `demo.personen`. Protokolliert
+ * `leitung`, aus `demo.einteilungen` und aus `demo.personen`; ein offener
+ * Admin-Übergabe-Antrag, an dem sie hängt, wird zurückgezogen. Protokolliert
  * wird zuerst, damit der Schnappschuss den Namen noch findet (global
  * constraints).
  */
-export function rolleNehmen(personId: string): boolean {
+export function rolleNehmen(personId: string, stichtag: string = heuteDemo()): boolean {
 	if (!darfVerwalten()) return false;
 	if (personId === ich().id) return false;
 	const person = demo.personen.find((p) => p.id === personId);
 	if (!person) return false;
 	if (person.stufe === 'admin') return false;
 	if (person.stufe === 'verantwortlich' && !istAdmin(ich())) return false;
+	// Paket 7: Ein offener Admin-Übergabe-Antrag, an dem sie hängt, endet mit.
+	offeneUebergabenZurueckziehen(personId, stichtag);
 	protokollieren('rolle-genommen', { zielPersonId: personId });
 	for (const g of demo.gruppen) {
 		const index = g.leitung.indexOf(personId);
@@ -728,7 +732,11 @@ export function rolleNehmen(personId: string): boolean {
  * (Zustandskette Z4, Gesamt-Review F6): Beides lebt sonst nach dem
  * Zurückstufen still wieder auf. Protokolliert wird jeweils vor dem Entfernen.
  */
-export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): boolean {
+export function stufeSetzen(
+	personId: string,
+	stufe: 'gl' | 'verantwortlich',
+	stichtag: string = heuteDemo()
+): boolean {
 	if (!nurAdmin()) return false;
 	if (personId === ich().id) return false;
 	const person = demo.personen.find((p) => p.id === personId);
@@ -744,6 +752,11 @@ export function stufeSetzen(personId: string, stufe: 'gl' | 'verantwortlich'): b
 		person.eingeschraenkt = undefined;
 	}
 	person.stufe = stufe;
+	// Paket 7: Wer nicht mehr Verantwortliche ist, kann an keinem offenen
+	// Admin-Übergabe-Antrag mehr hängen (als Ziel, Antragstellerin oder
+	// Bestätigerin): Er wird zurückgezogen, damit niemand über einen alten
+	// Antrag Admin wird (auch nicht nach einem erneuten Hochstufen).
+	if (stufe === 'gl') offeneUebergabenZurueckziehen(personId, stichtag);
 	return true;
 }
 

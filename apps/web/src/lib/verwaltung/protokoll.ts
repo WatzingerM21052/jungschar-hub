@@ -137,7 +137,25 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			`hat die Freigabe des Protokolls von ${kindTeil(e, 'dativ')} zurückgenommen.`,
 		'kind-protokoll-geschickt': (e) => `hat das Protokoll von ${kindTeil(e, 'dativ')} verschickt.`,
 		'protokoll-archiv-heruntergeladen': () => 'hat das Protokoll-Archiv heruntergeladen.',
-		'protokoll-archiv-geloescht': () => 'hat das Protokoll-Archiv gelöscht.'
+		'protokoll-archiv-geloescht': () => 'hat das Protokoll-Archiv gelöscht.',
+		// Paket 7: Admin-Übergabe (Zielperson = wer zusätzlich Admin werden soll).
+		'uebergabe-beantragt': (e) => `hat beantragt, dass ${zielPersonTeil(e)} zusätzlich Admin wird.`,
+		'uebergabe-bestaetigt': (e) =>
+			`hat den Antrag bestätigt, dass ${zielPersonTeil(e)} zusätzlich Admin wird.`,
+		'uebergabe-zurueckgezogen': (e) =>
+			`hat den Antrag zurückgezogen, dass ${zielPersonTeil(e)} zusätzlich Admin wird.`,
+		'uebergabe-widersprochen': (e) =>
+			`hat dem Antrag widersprochen, dass ${zielPersonTeil(e)} zusätzlich Admin wird.`,
+		'uebergabe-vollzogen': (e) =>
+			`hat ${zielPersonTeil(e)} zusätzlich zum Admin gemacht, weil niemand widersprochen hat.`,
+		'uebergabe-verfallen': (e) =>
+			`hat den Antrag, dass ${zielPersonTeil(e)} zusätzlich Admin wird, als verfallen beendet.`,
+		'uebergabe-sperre-aufgehoben': (e) =>
+			`hat die Sperre nach dem Widerspruch zum Antrag für ${zielPersonTeil(e)} aufgehoben.`,
+		'admin-herabgestuft': (e) =>
+			`hat ${zielPersonTeil(e)} vom Admin zur Verantwortlichen herabgestuft.`,
+		'ursprung-weitergegeben': (e) =>
+			`hat die Ursprungs-Rolle an ${zielPersonTeil(e)} weitergegeben.`
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;
 }

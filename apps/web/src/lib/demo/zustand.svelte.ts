@@ -38,6 +38,7 @@ import type {
 	Person,
 	ProtokollAktion,
 	ProtokollEintrag,
+	Uebergabeantrag,
 	VergebenesAbzeichen,
 	Verwaltungsgruppe,
 	WartendeAnmeldung,
@@ -134,6 +135,11 @@ function startzustand() {
 		papierkorb: [] as Papierkorbeintrag[],
 		/** Offene Anfragen, eine Gruppe mit Kindern aufzulösen (Spez. §2.3). */
 		aufloesungen: [] as Aufloesungsanfrage[],
+		/**
+		 * Anträge auf Admin-Übergabe (Spez. §1.2, Paket 7); startet leer.
+		 * Erledigte bleiben mit Status stehen (Grundlage der 90-Tage-Sperre).
+		 */
+		uebergaben: [] as Uebergabeantrag[],
 		/** Wer hat was wann bei wem gemacht (Spez. §6). Nie der Inhalt. */
 		protokoll: [] as ProtokollEintrag[],
 		/**
@@ -238,6 +244,10 @@ function gruppenNameAufloesen(id: string): string {
 		: (demo.gruppen.find((g) => g.id === id)?.name ?? id);
 }
 
+/** Urheber von Systemeinträgen im Protokoll (Paket 7). */
+export const SYSTEM_ID = 'system';
+export const SYSTEM_NAME = 'Jungschar-Hub (Frist abgelaufen)';
+
 /**
  * Einen Eintrag ins Protokoll schreiben, als die aktuell angemeldete Person
  * (Leitung) bzw. als das angemeldete Konto (Eltern, Jugendliche, Mitglieder).
@@ -245,7 +255,8 @@ function gruppenNameAufloesen(id: string): string {
  * übernommen (Spez. §6): Sie ändern sich später nicht mehr mit, auch wenn
  * Person, Kind oder Gruppe sich ändern oder die Gruppe gelöscht wird. Schaut
  * dafür direkt in demo.personen/demo.kinder/demo.gruppen (kein Import von
- * auswahl.svelte.ts, um einen Kreisimport zu vermeiden).
+ * auswahl.svelte.ts, um einen Kreisimport zu vermeiden). Mit
+ * `{ alsSystem: true }` (Paket 7) ist der Urheber `SYSTEM_ID`/`SYSTEM_NAME`.
  */
 export function protokollieren(
 	aktion: ProtokollAktion,
@@ -255,13 +266,18 @@ export function protokollieren(
 		abzeichenId?: string;
 		gruppeId?: string;
 		zielPersonId?: string;
-	} = {}
+	} = {},
+	optionen: { alsSystem?: boolean } = {}
 ): void {
 	const leitung = demo.rolle === 'leitung';
-	const wer = leitung ? demo.ichId : (demo.kontoId ?? '');
-	const werName = leitung
-		? (demo.personen.find((p) => p.id === wer)?.name ?? wer)
-		: (demo.konten.find((k) => k.id === wer)?.name ?? wer);
+	// Paket 7: Ohne handelnde Person (Frist einer Admin-Übergabe abgelaufen)
+	// steht der Jungschar-Hub selbst als Urheber da, nie die angemeldete Person.
+	const wer = optionen.alsSystem ? SYSTEM_ID : leitung ? demo.ichId : (demo.kontoId ?? '');
+	const werName = optionen.alsSystem
+		? SYSTEM_NAME
+		: leitung
+			? (demo.personen.find((p) => p.id === wer)?.name ?? wer)
+			: (demo.konten.find((k) => k.id === wer)?.name ?? wer);
 	const kind = ziel.kindId ? demo.kinder.find((k) => k.id === ziel.kindId) : undefined;
 	const zielPerson = ziel.zielPersonId
 		? demo.personen.find((p) => p.id === ziel.zielPersonId)

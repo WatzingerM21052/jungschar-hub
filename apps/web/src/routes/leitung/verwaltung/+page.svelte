@@ -15,6 +15,7 @@
 		ungeseheneMassenHinweise
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { offeneUebergabe } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
@@ -36,7 +37,9 @@
 	const anfragen = $derived(
 		offeneLoeschanfragen().length +
 			offeneAufloesungen().length +
-			(darf ? ungeseheneMassenHinweise(heute).length : 0)
+			(darf ? ungeseheneMassenHinweise(heute).length : 0) +
+			// Paket 7: ein offener Antrag auf Admin-Übergabe
+			(offeneUebergabe() ? 1 : 0)
 	);
 </script>
 
