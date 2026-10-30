@@ -49,6 +49,8 @@ Nur Admin und Jungschar-Verantwortliche ernennen GL oder nehmen jemandem die Rol
 
 Der **Ursprungs-Admin** wird dadurch nie abgesetzt. Er bleibt voller Admin und kann einen so ernannten Admin jederzeit wieder herabstufen. Hört er bei der Jungschar auf, gibt er die Ursprungs-Rolle selbst weiter.
 
+> **Nachtrag 30.10.2026 (Paket 7b):** Beim Weitergeben tippt der Ursprungs-Admin seinen eigenen Namen und den der Zielperson ein, meldet sich erneut an und wählt dann, ob die Person **zusätzlich** Ursprungs-Admin wird oder ihn **ersetzt**. Es kann also mehrere Ursprungs-Admins geben. Keiner kann einem anderen die Rolle nehmen oder ihn herabstufen; jede*r gibt sie nur selbst ab, solange mindestens einer bleibt.
+
 ---
 
 ## 2. Gruppen

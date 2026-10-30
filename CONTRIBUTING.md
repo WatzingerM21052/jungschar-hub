@@ -12,7 +12,7 @@ Danke, dass du mithilfst! Damit das Projekt sicher und nachvollziehbar bleibt, g
 ## Ablauf
 
 1. **Issue** anlegen oder ein bestehendes übernehmen.
-2. **Branch** von `main` erstellen: `feature/<kurzbeschreibung>`, `fix/<kurzbeschreibung>` oder `docs/<kurzbeschreibung>`.
+2. **Branch** von `main` erstellen: `feat/<kurzbeschreibung>`, `fix/<kurzbeschreibung>` oder `docs/<kurzbeschreibung>`.
 3. **Commits** klein und sprechend halten, im Imperativ:
    - `docs: Löschfristen für Galerie ergänzen`
    - `feat: Kalender-Abo mit widerrufbarem Token`
@@ -24,6 +24,7 @@ Danke, dass du mithilfst! Damit das Projekt sicher und nachvollziehbar bleibt, g
 
 - Das Konzept (`docs/konzept/konzept-v2.md`) ist die gemeinsame Grundlage. Ändert sich eine Entscheidung, wird das Konzept im selben PR angepasst.
 - Getroffene Entscheidungen kommen als eigene Datei in `docs/entscheidungen/` (Vorlage dort).
+- Den Projektstand hält `docs/STAND.md` aktuell, Fragen an den Datenschutzreferenten sammelt `docs/datenschutz-pruefliste.md`. Einen Überblick gibt `docs/README.md`.
 - Quellen werden **verlinkt**, nicht als Datei abgelegt (siehe `docs/quellen/README.md`).
 
 ## Sprache

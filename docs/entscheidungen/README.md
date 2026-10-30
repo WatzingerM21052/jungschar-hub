@@ -50,3 +50,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen |
 | [0002](0002-frontend-framework.md) | Frontend SvelteKit (statisch), Backend Hono | angenommen |
 | [0003](0003-design-wald.md) | Design „Wald“ als Standard, weitere Themes später | angenommen |
+| [0004](0004-anmeldung-und-externe-dienste.md) | Anmeldung (Passwort Pflicht, Passkey empfohlen, 2FA für die Leitung) und externe Dienste mit möglichst wenig Daten | angenommen |
