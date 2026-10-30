@@ -136,27 +136,79 @@ describe('Ursprungs-Admin im Teil „Leitung“', () => {
 		await expect.element(page.getByText(/Ursprungs-Admin/).first()).toBeVisible();
 		await page.getByRole('button', { name: 'Was heißt „Ursprungs-Admin“?' }).click();
 		await expect
-			.element(page.getByText(/kann andere Admins wieder zu Verantwortlichen machen/))
+			.element(page.getByText(/können andere Admins wieder zu Verantwortlichen machen/))
 			.toBeVisible();
 	});
 
-	it('Ursprung weitergeben: falscher Name hält den Dialog offen, richtiger Name gibt weiter', async () => {
-		render(LeitungVerwalten);
-
+	/** Öffnet „Ursprungs-Rolle weitergeben…“ bei Veronika. */
+	async function weitergebenOeffnen() {
 		await page.getByRole('button', { name: 'Weitere Aktionen: Veronika' }).click();
 		await page.getByRole('button', { name: 'Ursprungs-Rolle weitergeben…' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Ursprungs-Rolle an Veronika weitergeben?' });
-		const feld = dialog.getByRole('textbox');
-		await feld.fill('Veronik');
-		await dialog.getByRole('button', { name: 'Weitergeben' }).click();
-		await expect.element(dialog.getByText('Bitte tippe genau „Veronika“ ein.')).toBeVisible();
-		expect(person('p-johanna').ursprung).toBe(true);
+		return page.getByRole('dialog', { name: 'Ursprungs-Rolle an Veronika weitergeben?' });
+	}
 
-		await feld.fill('Veronika');
-		await dialog.getByRole('button', { name: 'Weitergeben' }).click();
+	it('Ursprung weitergeben: falsche Namen halten den Dialog offen, dann erneut anmelden und ersetzen', async () => {
+		render(LeitungVerwalten);
+		const dialog = await weitergebenOeffnen();
+		const eigen = dialog.getByLabelText(/Dein Name/);
+		const ziel = dialog.getByLabelText(/Name der Zielperson/);
+
+		await eigen.fill('Johann');
+		await ziel.fill('Veronika');
+		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await expect.element(dialog.getByText('Bitte tippe genau „Johanna“ ein.')).toBeVisible();
+
+		await eigen.fill('Johanna');
+		await ziel.fill('Veronik');
+		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await expect.element(dialog.getByText('Bitte tippe genau „Veronika“ ein.')).toBeVisible();
+		expect(demo.protokoll).toHaveLength(0);
+
+		await ziel.fill('Veronika');
+		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		const wahl = page.getByRole('dialog', { name: 'Wie soll es weitergehen?' });
+		await wahl.getByRole('button', { name: 'Weitergeben' }).click();
+		await expect.element(wahl.getByText('Bitte wähle eine Möglichkeit.')).toBeVisible();
+		expect(person('p-veronika').ursprung).toBeUndefined();
+
+		await wahl.getByRole('radio', { name: /Mich ersetzen/ }).click();
+		await wahl.getByRole('button', { name: 'Weitergeben' }).click();
 		expect(person('p-veronika').ursprung).toBe(true);
 		expect(person('p-johanna').ursprung).toBeUndefined();
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'ursprung-weitergegeben' });
+	});
+
+	it('zusätzlich weitergeben, danach die eigene Ursprungs-Rolle abgeben', async () => {
+		render(LeitungVerwalten);
+		expect(page.getByRole('button', { name: 'Weitere Aktionen: Johanna' }).elements()).toHaveLength(
+			0
+		);
+		const dialog = await weitergebenOeffnen();
+		await dialog.getByLabelText(/Dein Name/).fill('Johanna');
+		await dialog.getByLabelText(/Name der Zielperson/).fill('Veronika');
+		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		const wahl = page.getByRole('dialog', { name: 'Wie soll es weitergehen?' });
+		await wahl.getByRole('radio', { name: /Zusätzlich/ }).click();
+		await wahl.getByRole('button', { name: 'Weitergeben' }).click();
+		expect(person('p-veronika').ursprung).toBe(true);
+		expect(person('p-johanna').ursprung).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'ursprung-hinzugefuegt' });
+
+		// Veronika ist jetzt Ursprungs-Admin: kein Menü mehr bei ihr, dafür „abgeben“ bei mir.
+		await expect
+			.element(page.getByRole('button', { name: 'Weitere Aktionen: Johanna' }))
+			.toBeVisible();
+		expect(
+			page.getByRole('button', { name: 'Weitere Aktionen: Veronika' }).elements()
+		).toHaveLength(0);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Johanna' }).click();
+		await page.getByRole('button', { name: 'Ursprungs-Rolle abgeben…' }).click();
+		await page
+			.getByRole('dialog', { name: 'Ursprungs-Rolle abgeben?' })
+			.getByRole('button', { name: 'Abgeben' })
+			.click();
+		expect(person('p-johanna').ursprung).toBeUndefined();
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'ursprung-abgegeben' });
 	});
 
 	it('Admin herabstufen mit Rückfrage; beim Ursprungs-Admin selbst gibt es kein Menü', async () => {

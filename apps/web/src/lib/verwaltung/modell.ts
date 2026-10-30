@@ -372,7 +372,9 @@ export type ProtokollAktion =
 	| 'uebergabe-verfallen'
 	| 'uebergabe-sperre-aufgehoben'
 	| 'admin-herabgestuft'
-	| 'ursprung-weitergegeben';
+	| 'ursprung-weitergegeben'
+	| 'ursprung-hinzugefuegt'
+	| 'ursprung-abgegeben';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -410,7 +412,9 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'uebergabe-verfallen',
 	'uebergabe-sperre-aufgehoben',
 	'admin-herabgestuft',
-	'ursprung-weitergegeben'
+	'ursprung-weitergegeben',
+	'ursprung-hinzugefuegt',
+	'ursprung-abgegeben'
 ];
 
 /**
