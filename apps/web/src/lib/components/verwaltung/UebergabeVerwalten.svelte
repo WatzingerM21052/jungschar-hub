@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import UebergabeZustimmen from '#lib/components/verwaltung/UebergabeZustimmen.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		aktiveSperren,
@@ -196,6 +197,7 @@
 					{#if darfUebergabeBestaetigen(antrag, stichtag)}
 						<Knopf variante="haupt" onclick={() => (bestaetigenOffen = true)}>Bestätigen</Knopf>
 					{/if}
+					<UebergabeZustimmen {antrag} {stichtag} />
 					{#if admin && antrag.status === 'laeuft'}
 						<Knopf variante="gefahr" onclick={() => (widerOffen = true)}>Widersprechen</Knopf>
 					{/if}

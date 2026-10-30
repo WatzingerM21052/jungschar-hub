@@ -242,7 +242,7 @@ describe('Selektoren: Gruppen und Leitung verwalten (Paket 5a, Task 3)', () => {
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				{ gruppenname: 'Füchse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(true);
@@ -260,7 +260,7 @@ describe('Selektoren: Gruppen und Leitung verwalten (Paket 5a, Task 3)', () => {
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				{ gruppenname: 'Füchse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(true);

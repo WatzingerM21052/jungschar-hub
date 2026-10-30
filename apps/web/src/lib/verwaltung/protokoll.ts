@@ -158,7 +158,10 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			`hat die Ursprungs-Rolle an ${zielPersonTeil(e)} weitergegeben.`,
 		'ursprung-hinzugefuegt': (e) =>
 			`hat ${zielPersonTeil(e)} zusätzlich zum Ursprungs-Admin gemacht.`,
-		'ursprung-abgegeben': () => 'hat die eigene Ursprungs-Rolle abgegeben.'
+		'ursprung-abgegeben': () => 'hat die eigene Ursprungs-Rolle abgegeben.',
+		'uebergabe-zugestimmt': (e) =>
+			`hat dem Antrag sofort zugestimmt, ${zielPersonTeil(e)} ist jetzt zusätzlich Admin.`,
+		'admin-ernannt': (e) => `hat ${zielPersonTeil(e)} zum Admin gemacht.`
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;
 }

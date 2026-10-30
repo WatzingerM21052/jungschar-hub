@@ -374,7 +374,9 @@ export type ProtokollAktion =
 	| 'admin-herabgestuft'
 	| 'ursprung-weitergegeben'
 	| 'ursprung-hinzugefuegt'
-	| 'ursprung-abgegeben';
+	| 'ursprung-abgegeben'
+	| 'uebergabe-zugestimmt'
+	| 'admin-ernannt';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -414,7 +416,9 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'admin-herabgestuft',
 	'ursprung-weitergegeben',
 	'ursprung-hinzugefuegt',
-	'ursprung-abgegeben'
+	'ursprung-abgegeben',
+	'uebergabe-zugestimmt',
+	'admin-ernannt'
 ];
 
 /**

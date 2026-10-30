@@ -604,7 +604,7 @@ Legende: ✅ ja · 👁 nur lesen · 👪 über die Eltern · ⏱ nur während d
 | Wer | Methode |
 |---|---|
 | Eltern, Jugendliche | Registrierung über Einladung oder Gruppen-Code mit **E-Mail + Passwort (Pflicht)**, damit es immer einen Rückfallweg gibt. Danach **Passkey empfohlen**. „Passwort vergessen“ per E-Mail-Link. Passwörter nur als Hash (Argon2id), Schutz gegen Durchprobieren. |
-| Rollen mit sensiblen Daten (Leitung) | Passwort **+ 2FA verpflichtend** (z. B. TOTP), Passkey zusätzlich empfohlen. Sitzung kurz (z. B. 8 Stunden), **erneute Anmeldung** vor dem Vault-Zugriff und vor heiklen Aktionen (Massen-Löschung, Ursprungs-Rolle weitergeben). |
+| Rollen mit sensiblen Daten (Leitung) | Passwort **+ 2FA verpflichtend** (z. B. TOTP), Passkey zusätzlich empfohlen. Sitzung kurz (z. B. 8 Stunden), **Passwort erneut eingeben** vor dem Vault-Zugriff und vor heiklen Aktionen (Massen-Löschung, Ursprungs-Rolle weitergeben, jemanden zum Admin machen). |
 | Verknüpfte Konten | Google, GitHub o. Ä. erst **nach** der Anmeldung freiwillig verknüpfbar, als schnellerer Weg. Nur Bereich `openid`, gespeichert wird nur die Kennung des Anbieters. Ersetzt bei der Leitung nicht den zweiten Faktor. Jederzeit lösbar (Entscheidung 0004). |
 | Kinder-Unterprofile | Keine eigene Anmeldung. Ein **gekoppeltes Gerät** (QR-Freigabe durch einen Elternteil) mit lokaler PIN-Entsperrung. Kein Login aus der Ferne. |
 

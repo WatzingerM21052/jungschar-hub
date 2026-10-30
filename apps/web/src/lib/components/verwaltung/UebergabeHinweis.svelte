@@ -10,6 +10,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import UebergabeZustimmen from '#lib/components/verwaltung/UebergabeZustimmen.svelte';
 	import { uebergabeWidersprechen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -51,6 +52,7 @@
 		Wenn du nicht widersprichst, passiert das am {datumText(vollzugAm(antrag))}.
 	</p>
 	<div class="knoepfe">
+		<UebergabeZustimmen {antrag} {stichtag} />
 		<Knopf variante="gefahr" onclick={() => (offen = true)}>Widersprechen</Knopf>
 	</div>
 </section>

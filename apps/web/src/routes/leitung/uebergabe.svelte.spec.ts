@@ -147,7 +147,7 @@ describe('Ursprungs-Admin im Teil „Leitung“', () => {
 		return page.getByRole('dialog', { name: 'Ursprungs-Rolle an Veronika weitergeben?' });
 	}
 
-	it('Ursprung weitergeben: falsche Namen halten den Dialog offen, dann erneut anmelden und ersetzen', async () => {
+	it('Ursprung weitergeben: falsche Namen halten den Dialog offen, ohne Passwort auch, dann ersetzen', async () => {
 		render(LeitungVerwalten);
 		const dialog = await weitergebenOeffnen();
 		const eigen = dialog.getByLabelText(/Dein Name/);
@@ -155,17 +155,21 @@ describe('Ursprungs-Admin im Teil „Leitung“', () => {
 
 		await eigen.fill('Johann');
 		await ziel.fill('Veronika');
-		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await dialog.getByRole('button', { name: 'Weiter' }).click();
 		await expect.element(dialog.getByText('Bitte tippe genau „Johanna“ ein.')).toBeVisible();
 
 		await eigen.fill('Johanna');
 		await ziel.fill('Veronik');
-		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await dialog.getByRole('button', { name: 'Weiter' }).click();
 		await expect.element(dialog.getByText('Bitte tippe genau „Veronika“ ein.')).toBeVisible();
 		expect(demo.protokoll).toHaveLength(0);
 
 		await ziel.fill('Veronika');
-		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await dialog.getByRole('button', { name: 'Weiter' }).click();
+		await expect.element(dialog.getByText('Bitte gib dein Passwort ein.')).toBeVisible();
+
+		await dialog.getByLabelText(/Dein Passwort/).fill('geheim');
+		await dialog.getByRole('button', { name: 'Weiter' }).click();
 		const wahl = page.getByRole('dialog', { name: 'Wie soll es weitergehen?' });
 		await wahl.getByRole('button', { name: 'Weitergeben' }).click();
 		await expect.element(wahl.getByText('Bitte wähle eine Möglichkeit.')).toBeVisible();
@@ -186,7 +190,8 @@ describe('Ursprungs-Admin im Teil „Leitung“', () => {
 		const dialog = await weitergebenOeffnen();
 		await dialog.getByLabelText(/Dein Name/).fill('Johanna');
 		await dialog.getByLabelText(/Name der Zielperson/).fill('Veronika');
-		await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+		await dialog.getByLabelText(/Dein Passwort/).fill('geheim');
+		await dialog.getByRole('button', { name: 'Weiter' }).click();
 		const wahl = page.getByRole('dialog', { name: 'Wie soll es weitergehen?' });
 		await wahl.getByRole('radio', { name: /Zusätzlich/ }).click();
 		await wahl.getByRole('button', { name: 'Weitergeben' }).click();
@@ -236,5 +241,84 @@ describe('Ursprungs-Admin im Teil „Leitung“', () => {
 		expect(page.getByRole('button', { name: 'Weitere Aktionen: Johanna' }).elements()).toHaveLength(
 			0
 		);
+	});
+});
+
+describe('Paket 7c: schneller als 14 Tage (nur Ursprungs-Admins)', () => {
+	it('„Zum Admin machen…“ bei einer Verantwortlichen, mit Passwort', async () => {
+		demo.ichId = 'p-johanna';
+		render(LeitungVerwalten);
+
+		await page.getByRole('button', { name: 'Weitere Aktionen: Theresa' }).click();
+		await page.getByRole('button', { name: 'Zum Admin machen…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Theresa zum Admin machen?' });
+		await dialog.getByRole('button', { name: 'Zum Admin machen' }).click();
+		await expect.element(dialog.getByText('Bitte gib dein Passwort ein.')).toBeVisible();
+		expect(person('p-theresa').stufe).toBe('verantwortlich');
+
+		await dialog.getByLabelText(/Dein Passwort/).fill('geheim');
+		await dialog.getByRole('button', { name: 'Zum Admin machen' }).click();
+		expect(person('p-theresa').stufe).toBe('admin');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'admin-ernannt',
+			zielPersonId: 'p-theresa'
+		});
+	});
+
+	it('ein normaler Admin hat kein „Zum Admin machen…“', async () => {
+		person('p-veronika').stufe = 'admin';
+		demo.ichId = 'p-veronika';
+		render(LeitungVerwalten);
+
+		await page.getByRole('button', { name: 'Weitere Aktionen: Theresa' }).click();
+		await expect.element(page.getByRole('button', { name: 'Zur GL machen' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Zum Admin machen…' }).elements()).toHaveLength(0);
+	});
+
+	it('Hinweis im Leitungsraum: Ursprungs-Admin stimmt sofort zu', async () => {
+		demo.ichId = 'p-johanna';
+		demo.uebergaben = [laufend(heute)];
+		await render(Leitungsraum, {} as never);
+
+		const hinweis = page.getByRole('region', { name: 'Antrag auf Admin-Übergabe' });
+		await hinweis.getByRole('button', { name: 'Jetzt zustimmen…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Dem Antrag jetzt zustimmen?' });
+		await dialog.getByLabelText(/Dein Passwort/).fill('geheim');
+		await dialog.getByRole('button', { name: 'Zustimmen' }).click();
+
+		expect(person('p-veronika').stufe).toBe('admin');
+		expect(demo.uebergaben[0]).toMatchObject({ status: 'vollzogen', erledigt: heute });
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'uebergabe-zugestimmt' });
+		await expect
+			.element(page.getByRole('region', { name: 'Antrag auf Admin-Übergabe' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('ein normaler Admin sieht im Hinweis nur „Widersprechen“', async () => {
+		person('p-theresa').stufe = 'admin';
+		demo.ichId = 'p-theresa';
+		demo.uebergaben = [laufend(heute)];
+		await render(Leitungsraum, {} as never);
+
+		await expect
+			.element(
+				page
+					.getByRole('region', { name: 'Antrag auf Admin-Übergabe' })
+					.getByRole('button', { name: 'Widersprechen' })
+			)
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Jetzt zustimmen…' }).elements()).toHaveLength(0);
+	});
+
+	it('Verwaltung → Anfragen: Ursprungs-Admin stimmt auch einem Entwurf sofort zu', async () => {
+		demo.ichId = 'p-johanna';
+		demo.uebergaben = [{ ...laufend(heute), status: 'entwurf', bestaetigt: undefined }];
+		await render(UebergabeVerwalten, { stichtag: heute });
+
+		await page.getByRole('button', { name: 'Jetzt zustimmen…' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Dem Antrag jetzt zustimmen?' });
+		await dialog.getByLabelText(/Dein Passwort/).fill('geheim');
+		await dialog.getByRole('button', { name: 'Zustimmen' }).click();
+		expect(person('p-veronika').stufe).toBe('admin');
 	});
 });

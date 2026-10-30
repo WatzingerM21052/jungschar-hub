@@ -1,6 +1,6 @@
 /**
  * Wer in der Testversion angemeldet ist (Paket 1b). Im Echtbetrieb kommt das
- * aus der Anmeldung mit Passkey.
+ * aus der echten Anmeldung (Entscheidung 0004).
  */
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
 import { konten, type Ansicht } from './konten';

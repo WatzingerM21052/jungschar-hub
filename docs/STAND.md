@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 30. Oktober 2026 · `main` = live · **„Gruppen und Kinder verwalten“ ist fertig (Pakete 1–7b). Als Nächstes: „Gruppenleitung zugleich Elternteil“ (siehe §0)**
+**Stand:** 30. Oktober 2026 · `main` = live · **„Gruppen und Kinder verwalten“ ist fertig (Pakete 1–7c). Als Nächstes: „Gruppenleitung zugleich Elternteil“ (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -9,7 +9,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 ## 0. ⚠️ Hier weitermachen (Übergabe 30. Oktober 2026)
 
 **Zuletzt fertig geworden:**
-- **Gruppen und Kinder verwalten**, Pakete 1–7b (PR #61–#76). Was jedes Paket gebracht hat: [verlauf/gruppen-kinder-verwalten.md](verlauf/gruppen-kinder-verwalten.md). Spezifikation: [2026-10-17-gruppen-und-kinder-verwalten-design.md](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md).
+- **Gruppen und Kinder verwalten**, Pakete 1–7c (PR #61–#78). Zuletzt 7c: Passwortfeld statt „Erneut anmelden“, Ursprungs-Admins können einer Übergabe sofort zustimmen oder jemanden direkt zum Admin machen. Was jedes Paket gebracht hat: [verlauf/gruppen-kinder-verwalten.md](verlauf/gruppen-kinder-verwalten.md). Spezifikation: [2026-10-17-gruppen-und-kinder-verwalten-design.md](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md).
 - **Testtermine** reichen bis 18.12. (PR #74). Vorher scheiterten ab dem 26.10. Kalender-Tests auch auf `main`.
 - **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
 
@@ -37,7 +37,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Dazu: die Foto-Karte in den Einstellungen (sechs Foto-Schalter aus dem Konzept) mit den Einwilligungen im Stammblatt zusammenführen, die Farbe der Füchse im Kalender, der doppelte Hinweis „Leitungsraum“ über dem Rücklink.
   - „wird protokolliert“ steht nirgends in der Oberfläche (Wunsch des Projektinitiators).
 - **Offene Kleinigkeiten aus Reviews:**
-  - Aus 5a: Fokus nach „Erneut anmelden“, Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
+  - Aus 5a: Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
   - Aus 6: „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
   - Aus 7: Stuft ein Admin eine Antragstellerin herab, steht im Protokoll „… hat den Antrag zurückgezogen“, ein eigener Satz wäre klarer. „zur Verantwortlichen“ im Protokoll nicht gegendert.
 - **Fürs Backend #38 vorgemerkt:**

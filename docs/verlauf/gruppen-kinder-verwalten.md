@@ -1,4 +1,4 @@
-# Verlauf: Gruppen und Kinder verwalten (Pakete 1–7b)
+# Verlauf: Gruppen und Kinder verwalten (Pakete 1–7c)
 
 Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert. Hier steht, was in jedem Paket gebaut und entschieden wurde. Den aktuellen Stand und die nächsten Schritte zeigt [STAND.md](../STAND.md).
 
@@ -159,4 +159,8 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - Es kann mehrere Ursprungs-Admins geben. Keiner kann einen anderen herabstufen oder ihm die Rolle nehmen. Jede*r gibt die Rolle nur selbst ab, solange mindestens ein weiterer bleibt (`ursprungAbgeben`).
   - Protokoll: neu `ursprung-hinzugefuegt`, `ursprung-abgegeben` (heikel).
   - In der Testversion gibt es ohne vollzogene Übergabe keinen zweiten Admin, die Dialoge sind über Komponententests geprüft.
+- **Paket 7c erledigt** (Entscheidungen vom 30.10.):
+  - Statt „Erneut anmelden“ steht in den Dialogen einfach ein Passwortfeld (Ursprung weitergeben, Massen-Löschung). Die Testversion nimmt jedes nicht leere Passwort an (`lib/demo/passwort.ts`), die Aktionen prüfen es selbst.
+  - **Schneller als 14 Tage:** Ursprungs-Admins können einem offenen Antrag (Entwurf oder laufend) mit „Jetzt zustimmen…“ sofort zustimmen (`uebergabeZustimmen`, Protokoll `uebergabe-zugestimmt`) oder eine Verantwortliche über „Zum Admin machen…“ direkt ernennen (`zumAdminErnennen`, Protokoll `admin-ernannt`; ist sie Ziel eines offenen Antrags, gilt das als Zustimmung). Normale Admins können nur widersprechen.
+  - Die Anmeldeseite nennt jetzt „E-Mail und Passwort oder Passkey“.
 - **Bestätigt am 30.10.:** Sperre gilt für das Paar in beiden Reihenfolgen. Admins sehen einen Entwurf schon vor der Bestätigung (offen sichtbar). Die 5b-„sicherere Variante“ ist überholt: Seit 5d dürfen Volljährige Papier-Erklärungen haben und ihre Eltern selbst koppeln; es bleibt nur, dass die **Leitung** für Volljährige mit eigenem Konto keine Eltern-Links erzeugt.

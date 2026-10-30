@@ -8,6 +8,8 @@ import {
 	uebergabenPruefen,
 	uebergabeWidersprechen,
 	uebergabeZurueckziehen,
+	uebergabeZustimmen,
+	zumAdminErnennen,
 	ursprungAbgeben,
 	ursprungWeitergeben
 } from './uebergabeAktionen.svelte';
@@ -46,14 +48,14 @@ function widersprochen(tag = TAG): string {
 	return id;
 }
 
-/** Ursprung weitergeben mit richtigen Namen und erneuter Anmeldung (sofern nicht anders angegeben). */
+/** Ursprung weitergeben mit richtigen Namen und Passwort (sofern nicht anders angegeben). */
 const weiter = (
 	ziel: string,
 	zielName: string,
 	modus: 'zusaetzlich' | 'ersetzen' = 'ersetzen',
 	eigenerName = demo.personen.find((p) => p.id === demo.ichId)?.name ?? '',
-	erneut = true
-) => ursprungWeitergeben(ziel, eigenerName, zielName, erneut, modus);
+	passwort = 'geheim'
+) => ursprungWeitergeben(ziel, eigenerName, zielName, passwort, modus);
 
 /** Zustand, der sich bei einer abgelehnten Aktion nicht ändern darf. */
 const stand = () =>
@@ -508,14 +510,14 @@ describe('Ursprungs-Admin', () => {
 		expect(stand()).toBe(vorher);
 	});
 
-	it('Ursprung weitergeben: falsche Namen, ohne erneute Anmeldung, nur an einen Admin → false', () => {
+	it('Ursprung weitergeben: falsche Namen, ohne Passwort, nur an einen Admin → false', () => {
 		const vorher = stand();
 		als('p-johanna');
 		expect(weiter('p-veronika', 'veronika')).toBe(false);
 		expect(weiter('p-veronika', 'Veronik')).toBe(false);
 		expect(weiter('p-veronika', 'Veronika', 'ersetzen', 'johanna')).toBe(false);
 		expect(weiter('p-veronika', 'Veronika', 'ersetzen', 'Veronika')).toBe(false);
-		expect(weiter('p-veronika', 'Veronika', 'zusaetzlich', 'Johanna', false)).toBe(false);
+		expect(weiter('p-veronika', 'Veronika', 'zusaetzlich', 'Johanna', '')).toBe(false);
 		expect(weiter('p-theresa', 'Theresa')).toBe(false);
 		expect(weiter('p-johanna', 'Johanna')).toBe(false);
 		expect(stand()).toBe(vorher);
@@ -587,5 +589,88 @@ describe('Ursprungs-Admin', () => {
 		expect(adminHerabstufen('p-johanna')).toBe(true);
 		expect(person('p-johanna').stufe).toBe('verantwortlich');
 		expect(demo.personen.filter((p) => p.ursprung).map((p) => p.id)).toEqual(['p-veronika']);
+	});
+});
+
+describe('Paket 7c: sofort zustimmen und direkt zum Admin machen (nur Ursprungs-Admins)', () => {
+	it('laufender Antrag: Johanna stimmt sofort zu, Veronika ist gleich Admin', () => {
+		const id = laufend(TAG);
+		demo.einteilungen = [
+			{ id: 'e-1', personId: 'p-veronika', kinder: [], von: TAG, bis: '2026-10-30' }
+		];
+		person('p-veronika').eingeschraenkt = ['abzeichen'];
+		als('p-johanna');
+		expect(uebergabeZustimmen(id, 'geheim', TAG)).toBe(true);
+		expect(antrag(id)).toMatchObject({ status: 'vollzogen', erledigt: TAG });
+		expect(person('p-veronika')).toMatchObject({ stufe: 'admin' });
+		expect(person('p-veronika').ursprung).toBeUndefined();
+		expect(person('p-veronika').eingeschraenkt).toBeUndefined();
+		expect(demo.einteilungen).toHaveLength(0);
+		const aktionen = demo.protokoll.map((e) => e.aktion);
+		expect(aktionen.indexOf('uebergabe-zugestimmt')).toBeLessThan(
+			aktionen.indexOf('einteilung-entfernt')
+		);
+		expect(demo.protokoll.find((e) => e.aktion === 'uebergabe-zugestimmt')).toMatchObject({
+			wer: 'p-johanna',
+			zielPersonId: 'p-veronika'
+		});
+		expect(offenerAntrag(demo.uebergaben)).toBeUndefined();
+		// danach ändert uebergabenPruefen nichts mehr
+		expect(uebergabenPruefen('2026-10-27')).toBe(0);
+	});
+
+	it('auch ein Entwurf lässt sich sofort annehmen', () => {
+		const id = entwurf(TAG);
+		als('p-johanna');
+		expect(uebergabeZustimmen(id, 'geheim', TAG)).toBe(true);
+		expect(person('p-veronika').stufe).toBe('admin');
+	});
+
+	it('direkt zum Admin machen ohne Antrag: admin-ernannt', () => {
+		als('p-johanna');
+		expect(zumAdminErnennen('p-theresa', 'geheim', TAG)).toBe(true);
+		expect(person('p-theresa').stufe).toBe('admin');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'admin-ernannt',
+			wer: 'p-johanna',
+			zielPersonId: 'p-theresa'
+		});
+	});
+
+	it('direkt ernennen der Zielperson eines offenen Antrags gilt als Zustimmung', () => {
+		const id = laufend(TAG);
+		als('p-johanna');
+		expect(zumAdminErnennen('p-veronika', 'geheim', TAG)).toBe(true);
+		expect(antrag(id).status).toBe('vollzogen');
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'uebergabe-zugestimmt' });
+	});
+
+	it('ohne Passwort, normaler Admin, Verantwortliche, ohne Leitungsansicht → false, ohne Änderung', () => {
+		const id = laufend(TAG);
+		person('p-theresa').stufe = 'admin'; // normaler Admin
+		const vorher = stand();
+		als('p-johanna');
+		expect(uebergabeZustimmen(id, '', TAG)).toBe(false);
+		expect(zumAdminErnennen('p-veronika', '', TAG)).toBe(false);
+		als('p-theresa');
+		expect(uebergabeZustimmen(id, 'geheim', TAG)).toBe(false);
+		expect(zumAdminErnennen('p-veronika', 'geheim', TAG)).toBe(false);
+		als('p-veronika');
+		expect(zumAdminErnennen('p-veronika', 'geheim', TAG)).toBe(false);
+		als('p-johanna');
+		demo.rolle = 'eltern';
+		expect(uebergabeZustimmen(id, 'geheim', TAG)).toBe(false);
+		expect(stand()).toBe(vorher);
+	});
+
+	it('nur Verantwortliche lassen sich ernennen; erledigte Anträge nicht annehmen', () => {
+		als('p-johanna');
+		expect(zumAdminErnennen('p-katrin', 'geheim', TAG)).toBe(false); // GL
+		expect(zumAdminErnennen('p-johanna', 'geheim', TAG)).toBe(false); // schon Admin
+		expect(zumAdminErnennen('p-niemand', 'geheim', TAG)).toBe(false);
+		const id = widersprochen(TAG);
+		als('p-johanna');
+		expect(uebergabeZustimmen(id, 'geheim', TAG)).toBe(false);
+		expect(person('p-veronika').stufe).toBe('verantwortlich');
 	});
 });
