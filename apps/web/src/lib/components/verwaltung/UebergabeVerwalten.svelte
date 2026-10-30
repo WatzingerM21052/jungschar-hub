@@ -22,7 +22,6 @@
 		benachrichtigungen,
 		ENTWURF_TAGE,
 		FRIST_TAGE,
-		paarGesperrtBis,
 		vollzugAm
 	} from '#lib/verwaltung/uebergabe.ts';
 
@@ -46,14 +45,6 @@
 	const name = (id: string | undefined) =>
 		demo.personen.find((p) => p.id === id)?.name ?? 'eine Person';
 	const sichtbar = $derived(verantwortlich || (admin && (!!antrag || sperren.length > 0)));
-
-	/** Gesperrter Partner beim Bestätigen: der Satz aus den Global Constraints. */
-	const meineSperre = $derived.by(() => {
-		if (!antrag || antrag.status !== 'entwurf' || !verantwortlich || antrag.vonId === person.id)
-			return null;
-		const bis = paarGesperrtBis(demo.uebergaben, antrag.vonId, person.id, stichtag);
-		return bis ? { a: antrag.vonName, b: person.name, bis } : null;
-	});
 
 	type Schritt = { titel: string; datum?: string; erledigt: boolean; mails?: string[] };
 	function schritte(a: Uebergabeantrag): Schritt[] {
@@ -201,12 +192,6 @@
 						</li>
 					{/each}
 				</ol>
-				{#if meineSperre}
-					<p class="sperre">
-						{meineSperre.a} und {meineSperre.b} können bis {datumText(meineSperre.bis)} keinen neuen Antrag
-						stellen.
-					</p>
-				{/if}
 				<div class="knoepfe">
 					{#if darfUebergabeBestaetigen(antrag, stichtag)}
 						<Knopf variante="haupt" onclick={() => (bestaetigenOffen = true)}>Bestätigen</Knopf>

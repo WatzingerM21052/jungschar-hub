@@ -321,6 +321,14 @@ describe('uebergabenPruefen: Fristen und Vollzug', () => {
 		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'uebergabe-verfallen', wer: 'system' });
 	});
 
+	it('Antragstellerin inzwischen keine Verantwortliche mehr (direkt gesetzt) → verfallen', () => {
+		const id = laufend('2026-10-13');
+		person('p-theresa').stufe = 'gl';
+		expect(uebergabenPruefen('2026-10-27')).toBe(1);
+		expect(antrag(id).status).toBe('verfallen');
+		expect(person('p-veronika').stufe).toBe('verantwortlich');
+	});
+
 	it('Zielperson inzwischen gar nicht mehr da (direkt entfernt) → verfallen', () => {
 		const id = laufend('2026-10-13');
 		demo.personen = demo.personen.filter((p) => p.id !== 'p-veronika');
@@ -448,6 +456,14 @@ describe('Ursprungs-Admin', () => {
 		laufend('2026-10-13');
 		uebergabenPruefen('2026-10-27');
 		expect(person('p-veronika').stufe).toBe('admin');
+	});
+
+	it('ein normaler Admin stuft einen anderen normalen Admin nicht herab', () => {
+		person('p-theresa').stufe = 'admin';
+		const vorher = stand();
+		als('p-veronika'); // Admin, aber nicht Ursprung
+		expect(adminHerabstufen('p-theresa')).toBe(false);
+		expect(stand()).toBe(vorher);
 	});
 
 	it('Johanna stuft Veronika zur Verantwortlichen herab', () => {

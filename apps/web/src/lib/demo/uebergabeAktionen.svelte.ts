@@ -196,7 +196,19 @@ export function uebergabenPruefen(stichtag: string): number {
 		}
 		if (!vollzugFaellig(a, stichtag)) continue;
 		const ziel = personPerId(a.zielId);
-		if (!ziel || ziel.stufe !== 'verantwortlich') {
+		// Zusätzliche Absicherung: Beide Antragstellenden müssen noch Verantwortliche
+		// (oder inzwischen Admin) sein. Rolle nehmen/Herabstufen zieht den Antrag
+		// zwar schon zurück, direkt geänderte Daten fängt das hier ab.
+		const traegt = (id: string | undefined) => {
+			const s = personPerId(id ?? '')?.stufe;
+			return s === 'verantwortlich' || s === 'admin';
+		};
+		if (
+			!ziel ||
+			ziel.stufe !== 'verantwortlich' ||
+			!traegt(a.vonId) ||
+			!traegt(a.bestaetigtVonId)
+		) {
 			protokollieren('uebergabe-verfallen', { zielPersonId: a.zielId }, system);
 			a.status = 'verfallen';
 			a.erledigt = stichtag;
