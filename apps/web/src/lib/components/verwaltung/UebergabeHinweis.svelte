@@ -35,8 +35,11 @@
 	let offen = $state(false);
 
 	function widersprechen() {
+		// Name vorher festhalten: Nach dem Widerspruch baut der Aufrufer den
+		// Hinweis ab, `antrag` ist dann schon weg.
+		const name = ziel;
 		if (uebergabeWidersprechen(antrag.id, stichtag))
-			melden(`Widersprochen. ${ziel} wird nicht Admin.`);
+			melden(`Widersprochen. ${name} wird nicht Admin.`);
 		else melden('Das war nicht möglich.');
 	}
 </script>
