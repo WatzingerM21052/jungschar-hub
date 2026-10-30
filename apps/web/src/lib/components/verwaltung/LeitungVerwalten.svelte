@@ -19,6 +19,7 @@
 		ursprungAbgeben,
 		ursprungWeitergeben,
 		weitererUrsprung,
+		zumAdminErnennen,
 		type UrsprungModus
 	} from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
@@ -106,13 +107,13 @@
 	let abgebenOffen = $state(false);
 
 	// Weitergeben in zwei Schritten (Entscheidung 30.10.): 1. eigenen Namen und
-	// den der Zielperson eintippen, erneut anmelden; 2. wählen, ob
+	// den der Zielperson eintippen, eigenes Passwort eingeben; 2. wählen, ob
 	// zusätzlich oder als Ersatz.
 	let ursprungOffen = $state(false);
 	let eigenerName = $state('');
 	let zielName = $state('');
 	let ursprungVersucht = $state(false);
-	let erneutAngemeldet = $state(false);
+	let passwort = $state('');
 	let wahlOffen = $state(false);
 	let modus = $state<UrsprungModus>();
 	let wahlVersucht = $state(false);
@@ -125,6 +126,9 @@
 		ursprungVersucht && gewaehlt && zielName.trim() !== gewaehlt.name
 			? `Bitte tippe genau „${gewaehlt.name}“ ein.`
 			: undefined
+	);
+	const passwortFehler = $derived(
+		ursprungVersucht && !passwort ? 'Bitte gib dein Passwort ein.' : undefined
 	);
 	const modusFehler = $derived(
 		wahlVersucht && !modus ? 'Bitte wähle eine Möglichkeit.' : undefined
@@ -140,7 +144,7 @@
 				eigenerName = '';
 				zielName = '';
 				ursprungVersucht = false;
-				erneutAngemeldet = false;
+				passwort = '';
 				ursprungOffen = true;
 			}
 		},
@@ -174,12 +178,14 @@
 			document.getElementById(`ursprung-name-${uid}`)?.focus();
 			return false;
 		}
+		if (!passwort) {
+			document.getElementById(`ursprung-passwort-${uid}`)?.focus();
+			return false;
+		}
 		return true;
 	}
 
-	/** Testversion: Die erneute Anmeldung (Passkey bzw. Passwort mit 2. Faktor) wird nur angedeutet. */
-	function erneutFertig() {
-		erneutAngemeldet = true;
+	function zurWahl() {
 		modus = undefined;
 		wahlVersucht = false;
 		wahlOffen = true;
@@ -195,8 +201,8 @@
 	function weitergeben() {
 		if (!gewaehlt || !modus) return;
 		const name = gewaehlt.name;
-		const ok = ursprungWeitergeben(gewaehlt.id, eigenerName, zielName, erneutAngemeldet, modus);
-		erneutAngemeldet = false;
+		const ok = ursprungWeitergeben(gewaehlt.id, eigenerName, zielName, passwort, modus);
+		passwort = '';
 		if (ok)
 			melden(
 				modus === 'ersetzen'
@@ -208,6 +214,37 @@
 
 	function abgeben() {
 		if (ursprungAbgeben()) melden('Du bist jetzt normaler Admin.');
+		else melden('Das war nicht möglich.');
+	}
+
+	// „Zum Admin machen…“ (Paket 7c): nur Ursprungs-Admins, sofort, mit Passwort.
+	let ernennenOffen = $state(false);
+	let ernennenPasswort = $state('');
+	let ernennenVersucht = $state(false);
+	const ernennenFehler = $derived(
+		ernennenVersucht && !ernennenPasswort ? 'Bitte gib dein Passwort ein.' : undefined
+	);
+	/** Hat die gewählte Person einen offenen Antrag auf Admin-Übergabe? */
+	const ernennenMitAntrag = $derived(
+		!!gewaehlt &&
+			demo.uebergaben.some(
+				(a) => (a.status === 'entwurf' || a.status === 'laeuft') && a.zielId === gewaehlt?.id
+			)
+	);
+
+	function ernennenPruefen(): boolean {
+		ernennenVersucht = true;
+		if (ernennenPasswort) return true;
+		document.getElementById(`ernennen-passwort-${uid}`)?.focus();
+		return false;
+	}
+
+	function ernennen() {
+		if (!gewaehlt) return;
+		const name = gewaehlt.name;
+		const ok = zumAdminErnennen(gewaehlt.id, ernennenPasswort);
+		ernennenPasswort = '';
+		if (ok) melden(`${name} ist jetzt zusätzlich Admin.`);
 		else melden('Das war nicht möglich.');
 	}
 
@@ -272,6 +309,19 @@
 				: []),
 			...(admin && p.stufe === 'verantwortlich'
 				? [{ text: 'Zur GL machen', aktion: () => stufe(p, 'gl') }]
+				: []),
+			...(admin && !!ichSelbst.ursprung && p.stufe === 'verantwortlich'
+				? [
+						{
+							text: 'Zum Admin machen…',
+							aktion: () => {
+								gewaehlt = p;
+								ernennenPasswort = '';
+								ernennenVersucht = false;
+								ernennenOffen = true;
+							}
+						}
+					]
 				: []),
 			{
 				text: 'Rolle nehmen…',
@@ -490,16 +540,48 @@
 	</Bestaetigung>
 
 	<Bestaetigung
-		bind:offen={ursprungOffen}
-		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
-		bestaetigenText="Erneut anmelden"
-		pruefen={ursprungPruefen}
-		onbestaetigen={erneutFertig}
+		bind:offen={ernennenOffen}
+		titel="{gewaehlt.name} zum Admin machen?"
+		bestaetigenText="Zum Admin machen"
+		pruefen={ernennenPruefen}
+		onbestaetigen={ernennen}
 	>
 		<div class="felder">
 			<p class="satz">
-				{gewaehlt.name} wird Ursprungs-Admin. Zur Sicherheit tippst du beide Namen ein und meldest dich
-				erneut an.
+				{gewaehlt.name} wird sofort zusätzlich Admin und sieht alles. Nur Ursprungs-Admins können
+				{gewaehlt.name} wieder herabstufen.{ernennenMitAntrag
+					? ' Damit ist auch der offene Antrag auf Admin-Übergabe angenommen.'
+					: ''}
+			</p>
+			<Feld
+				id="ernennen-passwort-{uid}"
+				label="Dein Passwort"
+				hilfe="Testversion: Jedes Passwort wird angenommen."
+				pflicht
+				fehler={ernennenFehler}
+			>
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="password"
+						autocomplete="current-password"
+						bind:value={ernennenPasswort}
+					/>
+				{/snippet}
+			</Feld>
+		</div>
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={ursprungOffen}
+		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
+		bestaetigenText="Weiter"
+		pruefen={ursprungPruefen}
+		onbestaetigen={zurWahl}
+	>
+		<div class="felder">
+			<p class="satz">
+				{gewaehlt.name} wird Ursprungs-Admin. Zur Sicherheit tippst du beide Namen und dein Passwort ein.
 			</p>
 			<Feld
 				id="ursprung-eigen-{uid}"
@@ -521,7 +603,17 @@
 					<input {...a} type="text" autocomplete="off" bind:value={zielName} />
 				{/snippet}
 			</Feld>
-			<p class="satz">Testversion: Die erneute Anmeldung wird nur angedeutet.</p>
+			<Feld
+				id="ursprung-passwort-{uid}"
+				label="Dein Passwort"
+				hilfe="Testversion: Jedes Passwort wird angenommen."
+				pflicht
+				fehler={passwortFehler}
+			>
+				{#snippet children(a)}
+					<input {...a} type="password" autocomplete="current-password" bind:value={passwort} />
+				{/snippet}
+			</Feld>
 		</div>
 	</Bestaetigung>
 
@@ -537,7 +629,7 @@
 			class="ziele"
 			aria-describedby={modusFehler ? `ursprung-wahl-${uid}-fehler` : undefined}
 		>
-			<legend>Angemeldet. {gewaehlt.name} wird Ursprungs-Admin:</legend>
+			<legend>{gewaehlt.name} wird Ursprungs-Admin:</legend>
 			<label class="ziel" class:gewaehlt={modus === 'zusaetzlich'}>
 				<input type="radio" name="ursprung-wahl-{uid}" value="zusaetzlich" bind:group={modus} />
 				<span class="ziel-name">Zusätzlich: Ihr seid dann beide Ursprungs-Admin.</span>

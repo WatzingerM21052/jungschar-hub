@@ -12,6 +12,7 @@
  * umgekehrt `offeneUebergabenZurueckziehen` von hier.
  */
 import { demo, neueId, protokollieren } from './zustand.svelte';
+import { passwortStimmt } from './passwort';
 import { demoStichtag } from './termine';
 import { tagSchluessel } from '../kalender';
 import type { Person, Uebergabeantrag } from '../verwaltung/modell';
@@ -216,17 +217,65 @@ export function uebergabenPruefen(stichtag: string): number {
 			continue;
 		}
 		protokollieren('uebergabe-vollzogen', { zielPersonId: ziel.id }, system);
-		for (const e of demo.einteilungen.filter((x) => x.personId === ziel.id)) {
-			protokollieren('einteilung-entfernt', { zielPersonId: ziel.id }, system);
-			demo.einteilungen = demo.einteilungen.filter((x) => x.id !== e.id);
-		}
-		ziel.eingeschraenkt = undefined;
-		ziel.stufe = 'admin';
+		adminMachen(ziel, system);
 		a.status = 'vollzogen';
 		a.erledigt = stichtag;
 		n++;
 	}
 	return n;
+}
+
+/**
+ * Macht eine Verantwortliche zum Admin (ohne `ursprung`). Einschränkungen und
+ * Einteilungen fallen weg, wie bei `stufeSetzen` zur Verantwortlichen. Ohne
+ * eigene Rollenprüfung: nur nach der Prüfung des Aufrufers.
+ */
+function adminMachen(ziel: Person, optionen?: { alsSystem?: boolean }) {
+	for (const e of demo.einteilungen.filter((x) => x.personId === ziel.id)) {
+		protokollieren('einteilung-entfernt', { zielPersonId: ziel.id }, optionen);
+		demo.einteilungen = demo.einteilungen.filter((x) => x.id !== e.id);
+	}
+	ziel.eingeschraenkt = undefined;
+	ziel.stufe = 'admin';
+}
+
+/**
+ * Ein Ursprungs-Admin macht eine Verantwortliche sofort zum Admin, nach
+ * Eingabe des eigenen Passworts (Entscheidung 30.10., Paket 7c: wenn es
+ * schneller gehen muss als 14 Tage). Ist sie Ziel eines offenen Antrags, gilt
+ * das als Zustimmung zum Antrag (`uebergabe-zugestimmt`), sonst als
+ * Ernennung (`admin-ernannt`).
+ */
+export function zumAdminErnennen(
+	personId: string,
+	passwort: string,
+	stichtag: string = heuteDemo()
+): boolean {
+	const ich = ichUrsprung();
+	if (!ich || !passwortStimmt(passwort)) return false;
+	const person = personPerId(personId);
+	if (!person || person.stufe !== 'verantwortlich') return false;
+	const antrag = demo.uebergaben.find((a) => istOffen(a) && a.zielId === personId);
+	if (antrag) {
+		protokollieren('uebergabe-zugestimmt', { zielPersonId: personId });
+		antrag.status = 'vollzogen';
+		antrag.erledigt = stichtag;
+	} else {
+		protokollieren('admin-ernannt', { zielPersonId: personId });
+	}
+	adminMachen(person);
+	return true;
+}
+
+/**
+ * Ein Ursprungs-Admin stimmt einem offenen Antrag (Entwurf oder laufend)
+ * sofort zu: Die Zielperson wird gleich Admin, ohne die 14 Tage abzuwarten.
+ */
+export function uebergabeZustimmen(id: string, passwort: string, stichtag: string): boolean {
+	if (!ichUrsprung()) return false;
+	const a = demo.uebergaben.find((x) => x.id === id);
+	if (!a || !istOffen(a)) return false;
+	return zumAdminErnennen(a.zielId, passwort, stichtag);
 }
 
 /**
@@ -249,21 +298,20 @@ export type UrsprungModus = 'zusaetzlich' | 'ersetzen';
 
 /**
  * Ein Ursprungs-Admin macht einen anderen Admin (noch ohne Ursprungs-Rolle)
- * zum Ursprungs-Admin (Entscheidung 30.10., Paket 7b). Zur Absicherung:
- * eigenen Namen und den der Zielperson genau eintippen, danach erneut
- * anmelden (Passkey bzw. Passwort mit zweitem Faktor; Testversion: simuliert). Dann wählt man:
- * `zusaetzlich` (es gibt danach mehrere Ursprungs-Admins) oder `ersetzen`
- * (man selbst ist danach normaler Admin).
+ * zum Ursprungs-Admin (Entscheidung 30.10., Paket 7b/7c). Zur Absicherung:
+ * eigenen Namen und den der Zielperson genau eintippen und das eigene
+ * Passwort eingeben. Dann wählt man: `zusaetzlich` (es gibt danach mehrere
+ * Ursprungs-Admins) oder `ersetzen` (man selbst ist danach normaler Admin).
  */
 export function ursprungWeitergeben(
 	personId: string,
 	eigenerName: string,
 	zielName: string,
-	erneutAngemeldet: boolean,
+	passwort: string,
 	modus: UrsprungModus
 ): boolean {
 	const ich = ichUrsprung();
-	if (!ich || !erneutAngemeldet) return false;
+	if (!ich || !passwortStimmt(passwort)) return false;
 	const person = personPerId(personId);
 	if (!person || person.id === ich.id || person.stufe !== 'admin' || person.ursprung) return false;
 	if (eigenerName.trim() !== ich.name || zielName.trim() !== person.name) return false;
@@ -291,6 +339,9 @@ export function ursprungAbgeben(): boolean {
 	delete ich.ursprung;
 	return true;
 }
+
+/** Bin ich Ursprungs-Admin (für „Jetzt zustimmen“ und „Zum Admin machen“)? */
+export const ichBinUrsprung = (): boolean => !!ichUrsprung();
 
 /** Gibt es außer mir noch einen Ursprungs-Admin? (für das eigene ⋯-Menü) */
 export const weitererUrsprung = (): boolean => {

@@ -15,7 +15,7 @@ Das Konzept v2 sah Passkeys als bevorzugten Login vor, mit E-Mail-Magic-Link und
 - Man registriert sich über eine Einladung (Link, QR-Code) oder einen Gruppen-Code mit **E-Mail und Passwort. Das Passwort ist Pflicht**, damit es immer einen Rückfallweg gibt.
 - Nach der Registrierung empfiehlt die App, **zusätzlich einen Passkey** anzulegen. Danach kann man sich mit Passkey oder Passwort anmelden.
 - **Leitung** (GL, Verantwortliche, Admin; sie sehen Gesundheits- und Notfalldaten): Passwort **und 2FA verpflichtend** (z. B. Code-App), Passkey zusätzlich empfohlen.
-- **Erneut anmelden** vor heiklen Aktionen (Massen-Löschung, Ursprungs-Rolle weitergeben, Vault-Zugriff): mit Passkey oder Passwort + zweitem Faktor.
+- **Passwort eingeben** vor heiklen Aktionen (Massen-Löschung, Ursprungs-Rolle weitergeben, jemanden zum Admin machen bzw. einer Übergabe sofort zustimmen, Vault-Zugriff). Im Dialog steht dafür einfach ein Passwortfeld (Entscheidung 30.10., Paket 7c).
 - **Google, GitHub und ähnliche Konten** lassen sich erst **nach** der Anmeldung im eigenen Konto verknüpfen, als schnellerer Weg zum Anmelden. Eine Registrierung nur über Google/GitHub gibt es nicht. Die Verknüpfung lässt sich jederzeit lösen.
 - Bei einer Verknüpfung fordert die App nur das Nötigste an (OpenID-Connect-Bereich `openid`, ohne Profil, Foto oder Kontakte) und speichert nur die Kennung des Anbieters für die Zuordnung. Für Leitungskonten ersetzt die Verknüpfung den zweiten Faktor nicht.
 

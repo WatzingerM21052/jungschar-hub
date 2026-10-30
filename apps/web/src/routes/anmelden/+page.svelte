@@ -7,7 +7,8 @@
 
 	/*
 	 * Anmeldeseite der Testversion (Paket 1b). Im Echtbetrieb meldet man sich
-	 * mit Passkey an; hier wählt man, als wer man die App ausprobiert.
+	 * mit E-Mail und Passwort oder Passkey an (Entscheidung 0004); hier wählt
+	 * man, als wer man die App ausprobiert.
 	 */
 	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
@@ -46,7 +47,7 @@
 			<h1>Anmelden</h1>
 			<p>
 				Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-				Echtbetrieb meldest du dich mit deinem Passkey an.
+				Echtbetrieb meldest du dich mit E-Mail und Passwort oder deinem Passkey an.
 			</p>
 		</header>
 

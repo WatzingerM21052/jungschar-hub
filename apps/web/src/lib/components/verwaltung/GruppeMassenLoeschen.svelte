@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { gruppeSamtKindernLoeschen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -11,8 +10,8 @@
 
 	/*
 	 * Nur der Admin: Gruppe samt Kindern löschen (Spez. §5, global constraints
-	 * „Massen-Löschung“). Zwei Hürden: Gruppenname abtippen und erneut
-	 * anmelden (in der Testversion nur ein simulierter Schritt).
+	 * „Massen-Löschung“). Zwei Hürden: Gruppenname abtippen und das eigene
+	 * Passwort eingeben (Entscheidung 0004; die Testversion nimmt jedes an).
 	 */
 	let { gruppe, offen = $bindable(false) }: { gruppe: Verwaltungsgruppe; offen?: boolean } =
 		$props();
@@ -23,20 +22,20 @@
 	const bleiben = $derived(kinder.length - geloescht);
 
 	let eingabe = $state('');
-	let neuAngemeldet = $state(false);
+	let passwort = $state('');
 	let versucht = $state(false);
 	const nameFehler = $derived(
 		versucht && eingabe.trim() !== gruppe.name ? 'Der Name stimmt noch nicht.' : undefined
 	);
-	const anmeldenFehler = $derived(
-		versucht && !neuAngemeldet ? 'Bitte melde dich zuerst erneut an.' : undefined
+	const passwortFehler = $derived(
+		versucht && !passwort ? 'Bitte gib dein Passwort ein.' : undefined
 	);
 
 	let warOffen = false;
 	$effect(() => {
 		if (offen && !warOffen) {
 			eingabe = '';
-			neuAngemeldet = false;
+			passwort = '';
 			versucht = false;
 		}
 		warOffen = offen;
@@ -48,8 +47,8 @@
 			document.getElementById(`name-${uid}`)?.focus();
 			return false;
 		}
-		if (!neuAngemeldet) {
-			document.getElementById(`anmelden-${uid}`)?.focus();
+		if (!passwort) {
+			document.getElementById(`passwort-${uid}`)?.focus();
 			return false;
 		}
 		return true;
@@ -58,7 +57,7 @@
 	function loeschen() {
 		const name = gruppe.name;
 		const heute = demoStichtag(tagSchluessel(new Date()));
-		if (gruppeSamtKindernLoeschen(gruppe.id, { gruppenname: eingabe, neuAngemeldet }, heute))
+		if (gruppeSamtKindernLoeschen(gruppe.id, { gruppenname: eingabe, passwort }, heute))
 			melden(`Gruppe ${name} samt Kindern gelöscht.`);
 		else melden('Das war nicht möglich.');
 	}
@@ -96,22 +95,17 @@
 				<input {...a} type="text" autocomplete="off" bind:value={eingabe} />
 			{/snippet}
 		</Feld>
-		<div class="anmelden">
-			{#if neuAngemeldet}
-				<span class="angemeldet" role="status">✓ Angemeldet</span>
-			{:else}
-				<Knopf
-					id="anmelden-{uid}"
-					aria-describedby="anmelden-{uid}-satz{anmeldenFehler ? ` anmelden-${uid}-fehler` : ''}"
-					onclick={() => (neuAngemeldet = true)}>Erneut anmelden</Knopf
-				>
-			{/if}
-			<span class="satz" id="anmelden-{uid}-satz"
-				>Testversion: Im Echtbetrieb meldest du dich hier mit Passkey oder Passwort neu an.</span
-			>
-			{#if anmeldenFehler}<span class="fehler" id="anmelden-{uid}-fehler">{anmeldenFehler}</span
-				>{/if}
-		</div>
+		<Feld
+			id="passwort-{uid}"
+			label="Dein Passwort"
+			pflicht
+			hilfe="Testversion: Jedes Passwort wird angenommen."
+			fehler={passwortFehler}
+		>
+			{#snippet children(a)}
+				<input {...a} type="password" autocomplete="current-password" bind:value={passwort} />
+			{/snippet}
+		</Feld>
 	</div>
 </Bestaetigung>
 
@@ -122,26 +116,5 @@
 	}
 	p {
 		margin: 0;
-	}
-	.anmelden {
-		display: grid;
-		justify-items: start;
-		gap: 6px;
-	}
-	.angemeldet {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		font-weight: 700;
-		color: var(--akzent);
-	}
-	.satz {
-		font-size: 13px;
-		color: var(--text-leise);
-	}
-	.fehler {
-		font-size: 14px;
-		font-weight: 700;
-		color: var(--farbe-warnung);
 	}
 </style>

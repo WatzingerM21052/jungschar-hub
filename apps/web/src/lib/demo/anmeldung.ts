@@ -2,7 +2,7 @@
  * Test-Anmeldung (Paket 1b): Die gewählte Ansicht bleibt im Sitzungsspeicher
  * des Tabs, damit sie ein Neuladen übersteht. Nur eine Bequemlichkeit: Ohne
  * Speicher läuft alles, man meldet sich dann eben neu an. Im Echtbetrieb
- * ersetzt das die Anmeldung mit Passkey.
+ * ersetzt das die echte Anmeldung (Entscheidung 0004).
  */
 import { ansichten, type Ansicht } from './konten';
 

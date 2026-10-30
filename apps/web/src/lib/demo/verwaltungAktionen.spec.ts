@@ -175,7 +175,7 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 	});
 
 	it('gruppeSamtKindernLoeschen: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {
-		const bestaetigung = { gruppenname: 'Füchse', neuAngemeldet: true };
+		const bestaetigung = { gruppenname: 'Füchse', passwort: 'geheim' };
 		demo.ichId = 'p-theresa';
 		expect(gruppeSamtKindernLoeschen('fuechse', bestaetigung, '2026-10-20')).toBe(false);
 		demo.rolle = 'eltern';
@@ -190,7 +190,7 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				{ gruppenname: 'Füchse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(true);
@@ -574,7 +574,7 @@ describe('wiederherstellen', () => {
 			expect(
 				gruppeSamtKindernLoeschen(
 					'fuechse',
-					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					{ gruppenname: 'Füchse', passwort: 'geheim' },
 					'2026-10-20'
 				)
 			).toBe(true);
@@ -599,7 +599,7 @@ describe('wiederherstellen', () => {
 			expect(
 				gruppeSamtKindernLoeschen(
 					'fuechse',
-					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					{ gruppenname: 'Füchse', passwort: 'geheim' },
 					'2026-10-20'
 				)
 			).toBe(true);
@@ -614,7 +614,7 @@ describe('wiederherstellen', () => {
 			expect(
 				gruppeSamtKindernLoeschen(
 					'fuechse',
-					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					{ gruppenname: 'Füchse', passwort: 'geheim' },
 					'2026-10-20'
 				)
 			).toBe(true);
@@ -632,7 +632,7 @@ describe('wiederherstellen', () => {
 			expect(
 				gruppeSamtKindernLoeschen(
 					'fuechse',
-					{ gruppenname: 'Füchse', neuAngemeldet: true },
+					{ gruppenname: 'Füchse', passwort: 'geheim' },
 					'2026-10-20'
 				)
 			).toBe(true);
@@ -692,7 +692,7 @@ describe('gruppeAnlegen', () => {
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				{ gruppenname: 'Füchse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(true);
@@ -996,14 +996,14 @@ describe('gruppeAufloesenDirekt', () => {
 });
 
 describe('gruppeSamtKindernLoeschen', () => {
-	const bestaetigung = { gruppenname: 'Füchse', neuAngemeldet: true };
+	const bestaetigung = { gruppenname: 'Füchse', passwort: 'geheim' };
 
 	it('falscher Gruppenname ändert nichts', () => {
 		demo.ichId = 'p-johanna';
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Fuechse', neuAngemeldet: true },
+				{ gruppenname: 'Fuechse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(false);
@@ -1011,14 +1011,10 @@ describe('gruppeSamtKindernLoeschen', () => {
 		expect(demo.protokoll).toHaveLength(0);
 	});
 
-	it('ohne neuAngemeldet ändert nichts', () => {
+	it('ohne Passwort ändert nichts', () => {
 		demo.ichId = 'p-johanna';
 		expect(
-			gruppeSamtKindernLoeschen(
-				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: false },
-				'2026-10-20'
-			)
+			gruppeSamtKindernLoeschen('fuechse', { gruppenname: 'Füchse', passwort: '' }, '2026-10-20')
 		).toBe(false);
 		expect(demo.gruppen.some((g) => g.id === 'fuechse')).toBe(true);
 	});
@@ -1109,7 +1105,7 @@ describe('massenHinweisGesehen', () => {
 		expect(
 			gruppeSamtKindernLoeschen(
 				'fuechse',
-				{ gruppenname: 'Füchse', neuAngemeldet: true },
+				{ gruppenname: 'Füchse', passwort: 'geheim' },
 				'2026-10-20'
 			)
 		).toBe(true);

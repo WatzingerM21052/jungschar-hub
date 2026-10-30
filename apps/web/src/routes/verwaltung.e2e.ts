@@ -340,13 +340,13 @@ test('Admin löscht die Füchse samt Kindern, Theresa nimmt den Hinweis zur Kenn
 	await menue(page, 'Gruppe Füchse', 'Samt Kindern löschen…');
 	const dialog = page.getByRole('dialog', { name: 'Gruppe Füchse samt Kindern löschen' });
 	const loeschen = dialog.getByRole('button', { name: 'Löschen', exact: true });
-	// Gesperrt, solange Name oder „Erneut anmelden“ fehlen: Der Dialog bleibt offen.
+	// Gesperrt, solange Name oder Passwort fehlen: Der Dialog bleibt offen.
 	await loeschen.click();
 	await expect(dialog).toContainText('Der Name stimmt noch nicht.');
 	await dialog.getByLabel('Zum Bestätigen den Gruppennamen eintippen').fill('Füchse');
 	await loeschen.click();
-	await expect(dialog).toContainText('Bitte melde dich zuerst erneut an.');
-	await dialog.getByRole('button', { name: 'Erneut anmelden' }).click();
+	await expect(dialog).toContainText('Bitte gib dein Passwort ein.');
+	await dialog.getByLabel('Dein Passwort').fill('geheim');
 	await loeschen.click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('Gruppe Füchse samt Kindern gelöscht.')).toBeVisible();

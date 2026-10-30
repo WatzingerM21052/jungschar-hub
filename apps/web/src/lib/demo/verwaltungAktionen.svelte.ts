@@ -21,6 +21,7 @@ import {
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { passwortStimmt } from './passwort';
 import { sondergruppen } from './termine';
 import { heuteDemo, offeneUebergabenZurueckziehen } from './uebergabeAktionen.svelte';
 import type {
@@ -576,7 +577,7 @@ export function gruppeAufloesenDirekt(
 /**
  * Nur der Admin löscht eine Gruppe samt allen Kindern (Spez. §5, global
  * constraints „Massen-Löschung“): der abgetippte Gruppenname muss genau
- * stimmen und die simulierte erneute Anmeldung muss bestätigt sein, sonst
+ * stimmen und das eigene Passwort muss eingegeben sein (Entscheidung 0004), sonst
  * `false` ohne jede Änderung. Kinder nur in dieser Gruppe werden gelöscht
  * (wie `kindLoeschen`, Protokoll vor dem Entfernen), Kinder mit weiteren
  * Gruppen (z. B. `minis`) nur herausgenommen. Danach wie `leereGruppeLoeschen`,
@@ -586,14 +587,14 @@ export function gruppeAufloesenDirekt(
  */
 export function gruppeSamtKindernLoeschen(
 	gruppeId: string,
-	bestaetigung: { gruppenname: string; neuAngemeldet: boolean },
+	bestaetigung: { gruppenname: string; passwort: string },
 	stichtag: string
 ): boolean {
 	if (!nurAdmin()) return false;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!gruppe) return false;
 	if (bestaetigung.gruppenname.trim() !== gruppe.name) return false;
-	if (bestaetigung.neuAngemeldet !== true) return false;
+	if (!passwortStimmt(bestaetigung.passwort)) return false;
 
 	const kindIds = demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).map((k) => k.id);
 	const schnappschuesse: KindSchnappschuss[] = [];
