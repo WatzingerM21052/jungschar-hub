@@ -183,12 +183,12 @@ Zusätzliche Regeln:
 - E2E `src/routes/uebergabe.e2e.ts`, nur was am selben Tag geht: Theresa beantragt für Veronika → Kontowechsel zu Veronika, sie bestätigt → Johanna sieht den Hinweis und widerspricht → Theresa sieht die Sperre → Johanna hebt die Sperre auf.
 - 390 px: kein seitliches Scrollen.
 
-- [ ] Step 1: Branch prüfen, Modell, `uebergabe.ts` mit Tests (testgetrieben).
-- [ ] Step 2: Aktionen mit Tests, `alsSystem` in `protokollieren`, Protokoll-Sätze, Startperson und Konto Veronika, Zähler anpassen. **Commit** (Logik grün), falls das Limit abbricht.
-- [ ] Step 3: Oberfläche (inkl. Knopf Veronika) und Client-Tests. **Commit.**
-- [ ] Step 4: E2E-Datei und die betroffenen bestehenden E2E-Dateien (verwaltung, leitung) einzeln laufen lassen.
-- [ ] Step 5: Sichtprüfung in Brave (PC) und mit Playwright bei 390 px, Screenshots in den SDD-Ordner.
-- [ ] Step 6: check, lint, server, betroffene Client-Specs grün, Commit(s).
+- [x] Step 1: Branch prüfen, Modell, `uebergabe.ts` mit Tests (testgetrieben).
+- [x] Step 2: Aktionen mit Tests, `alsSystem` in `protokollieren`, Protokoll-Sätze, Startperson und Konto Veronika, Zähler anpassen. **Commit** (Logik grün), falls das Limit abbricht.
+- [x] Step 3: Oberfläche (inkl. Knopf Veronika) und Client-Tests. **Commit.**
+- [x] Step 4: E2E-Datei und die betroffenen bestehenden E2E-Dateien (verwaltung, leitung) einzeln laufen lassen.
+- [x] Step 5: Sichtprüfung in Brave (PC) und mit Playwright bei 390 px, Screenshots in den SDD-Ordner.
+- [x] Step 6: check, lint, server, betroffene Client-Specs grün, Commit(s).
 
 ### Task 2: Doku (Controller)
 
@@ -208,7 +208,7 @@ Zusätzliche Regeln:
 | 2 | Entwurf → Antragstellerin bestätigt selbst | false |
 | 3 | Läuft → Admin widerspricht → dasselbe Paar (auch umgekehrt) | Beantragen bleibt erlaubt; Bestätigen durch den gesperrten Partner → false, Sperrtext sichtbar; ein anderes Paar darf bestätigen |
 | 4 | Widersprochen → Sperre aufgehoben mit Rolle nehmen | beide GL, Einträge `rolle`/`stufe` vor Änderung protokolliert, kein offener Antrag hängt an ihnen |
-| 5 | Läuft → Zielperson wird von Admin zur GL zurückgestuft → Frist um | `verfallen`, niemand wird Admin |
+| 5 | Läuft → Zielperson wird von Admin zur GL zurückgestuft → Frist um | `zurueckgezogen` (beim Zurückstufen, siehe „Zusätzliche Regeln“), niemand wird Admin |
 | 6 | Läuft → Antragstellerin verliert Rolle | Antrag `zurueckgezogen` |
 | 7 | Vollzogen → neuer Admin ist eingeschränkt/eingeteilt gewesen | Einschränkung und Einteilungen weg |
 | 8 | Neuer Admin versucht Ursprungs-Admin herabzustufen / Ursprung weiterzugeben | false |
