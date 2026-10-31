@@ -1,25 +1,22 @@
 # Projektstand & Übergabe
 
-**Stand:** 30. Oktober 2026 · `main` = live · **„Gruppen und Kinder verwalten“ ist fertig (Pakete 1–7c). Als Nächstes: „Gruppenleitung zugleich Elternteil“ (siehe §0)**
+**Stand:** 31. Oktober 2026 · `main` = live · **„Gruppen und Kinder verwalten“ ist fertig (Pakete 1–7c), „Gruppenleitung zugleich Elternteil“ auch. Als Nächstes: Design-Runde (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 30. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 31. Oktober 2026)
 
 **Zuletzt fertig geworden:**
+- **Gruppenleitung zugleich Elternteil** (Plan `docs/superpowers/plans/2026-10-30-gl-zugleich-elternteil.md`, Prüfliste V20). Details im [Verlauf](verlauf/gruppen-kinder-verwalten.md). Kurz: Katrin (GL Füchse) ist Mutter von Ben. Ein Konto, kein Umschalter, der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle` aus der Anmeldung, `demo.rolle` je Bereich über `bereichBetreten`).
 - **Gruppen und Kinder verwalten**, Pakete 1–7c (PR #61–#78). Zuletzt 7c: Passwortfeld statt „Erneut anmelden“, Ursprungs-Admins können einer Übergabe sofort zustimmen oder jemanden direkt zum Admin machen. Was jedes Paket gebracht hat: [verlauf/gruppen-kinder-verwalten.md](verlauf/gruppen-kinder-verwalten.md). Spezifikation: [2026-10-17-gruppen-und-kinder-verwalten-design.md](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md).
 - **Testtermine** reichen bis 18.12. (PR #74). Vorher scheiterten ab dem 26.10. Kalender-Tests auch auf `main`.
 - **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
 
 **Als Nächstes, in dieser Reihenfolge:**
-1. **Gruppenleitung zugleich Elternteil** (Entscheidung 23.10., Prüfliste V20), eigener Punkt vor dem Backend:
-   - Ein Konto mit mehreren Rollen: Leitungsraum und „Meine Kinder“ stehen nebeneinander, es gibt keinen Umschalter. Die Rechte addieren sich nie zu mehr als der Summe.
-   - Am eigenen Kind ändert die Person, was Eltern zusteht (Einwilligungen, Notfallkarte), nur über „Meine Kinder“, damit das Protokoll die Rolle trennt. Am eigenen Kind gibt es keine GL-Vorschläge.
-   - „Rolle nehmen“ entfernt nur die Leitungsrolle. Das Eltern-Konto und die Verbindung zum Kind bleiben. Löschen auf der einen Seite reißt die andere nicht mit.
-2. **Gemeinsame Design- und Struktur-Runde** über alle Seiten (siehe „Design-Runde“ unten).
-3. **Backend #38** (siehe §5).
+1. **Gemeinsame Design- und Struktur-Runde** über alle Seiten (siehe „Design-Runde“ unten).
+2. **Backend #38** (siehe §5).
 
 **Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
 
@@ -44,6 +41,8 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - PDF des Kind-Protokolls: `kind-protokoll-geschickt` wird heute vor dem Erzeugen der Datei protokolliert. Im Backend erst erzeugen bzw. verschicken, dann protokollieren.
   - Admin-Übergabe: Vollzug als zeitgesteuerter Job, Mail-Versand echt. Widersprechen und Zurückziehen serverseitig gegen die Frist prüfen (ein offener Tab über den Vollzugstag geht heute noch).
   - Anmeldung nach [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md).
+  - Ein Benutzerkonto hat Rollen (Leitungsperson, Eltern-Konto). Die wirkende Rolle ergibt sich je Anfrage aus dem Bereich, genau wie heute `bereichBetreten`. Meldet eine GL mit Eltern-Konto ihr Kind auf einer gemeinsamen Seite zu einer Aktion an, läuft das als Eltern-Konto.
+  - `demo.gelesen` (gelesene Infos) gilt heute global, im Backend je Konto.
 - **Bekannt unzuverlässig:** `protokoll.e2e.ts` „Kind-Protokoll: freigeben…“ (der Klick auf Lena landet manchmal nicht im Stammblatt), auch auf `main`. CI fängt es mit Wiederholungen ab.
 
 ---
@@ -196,7 +195,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 
 ## 5. Nächste Schritte nach §0
 
-### Backend, erste echte API (#38), **nach „GL zugleich Elternteil“ und der Design-Runde**
+### Backend, erste echte API (#38), **nach der Design-Runde**
 
 - D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
 - Zuerst Tabellen ohne Personenbezug: Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.

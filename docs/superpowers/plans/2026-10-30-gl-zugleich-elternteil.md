@@ -158,30 +158,30 @@
   - Bens Notfallkontakt heißt „Mama (Katrin)“. Vorher per `grep` prüfen, ob ein Test „Julia“ erwartet.
 - **Zurücksetzen:** `startzustand()` bekommt `hauptrolle: 'eltern' as Rolle`.
 
-- [ ] Step 1: `doppelrolle.ts` testgetrieben:
+- [x] Step 1: `doppelrolle.ts` testgetrieben:
   - `elternKontoVon`: nur `art === 'eltern'`, unbekannte Person → `undefined`.
   - `istKindVonPerson`: Ben → true, Lena → false, Person ohne Konto → false.
   - `bereichVon`: alle Fälle oben, auch `/mehr` (gemeinsam) und `/mehr/kinder/[kind]`.
   - `wirkendeRolle`: die volle Tabelle.
-- [ ] Step 2: `bereich.svelte.ts` und `uebernehmen` mit Tests (`bereich.spec.ts`, `sitzung.spec.ts`):
+- [x] Step 2: `bereich.svelte.ts` und `uebernehmen` mit Tests (`bereich.spec.ts`, `sitzung.spec.ts`):
   - Katrin anmelden → `hauptrolle 'leitung'`, `rolle 'leitung'`, `kontoId 'k-familie-huber'`.
   - `bereichBetreten('familie')` → `rolle 'eltern'`. Zurück mit `'gemeinsam'` → `'leitung'`.
   - Theresa (ohne Eltern-Konto) in `'familie'` → bleibt `'leitung'`, `kontoId null`.
   - Direktaufruf: Als Familie Berger angemeldet, dann `bereichBetreten('leitung')` → `hauptrolle 'leitung'`, `kontoId 'k-familie-huber'` (nicht Berger!). `kinderDesKontos()` enthält nur Ben.
   - Rolle genommen: Katrin aus `demo.personen` entfernen → `'gemeinsam'` ergibt `'eltern'`, `'leitung'` ergibt `'leitung'`. `navRolle()` ist `'eltern'`.
   - `demoZuruecksetzen` setzt `hauptrolle` auf `'eltern'`.
-- [ ] Step 3: `vorschlagMachen` am eigenen Kind (`zustand.spec.ts`):
+- [x] Step 3: `vorschlagMachen` am eigenen Kind (`zustand.spec.ts`):
   - Katrin, Leitungsbereich, Ben → `false`, ohne Änderung, ohne Protokoll (mit `stand()`-Vergleich).
   - Lena bleibt möglich.
   - Theresa (nicht Elternteil von Ben) → möglich.
-- [ ] Step 4: Protokoll trennt die Rolle (`bereich.spec.ts`):
+- [x] Step 4: Protokoll trennt die Rolle (`bereich.spec.ts`):
   - Katrin im Familienbereich bestätigt einen Vorschlag an Ben (`vorschlagBestaetigen`). Vorher legt Theresa einen Vorschlag an. Der Eintrag hat `wer: 'k-familie-huber'`.
   - Katrin im Leitungsbereich vergibt Ben ein Abzeichen oder schreibt den Hinweis für die Leitung → `wer: 'p-katrin'`.
-- [ ] Step 5: Löschen reißt nichts mit:
+- [x] Step 5: Löschen reißt nichts mit:
   - `rolleNehmen('p-katrin')` als Theresa: `demo.konten` enthält `k-familie-huber` weiter mit `personId: 'p-katrin'`, Ben hat weiter `eltern: ['k-familie-huber']`.
   - `kindLoeschen` von Ben als Verwaltung: Katrin steht weiter in `demo.personen`, Stufe unverändert.
-- [ ] Step 6: `familie.svelte.ts`, Navigation, Rahmen-Komponenten, Layouts wie oben. Tests in `navigation.spec.ts` für `mitFamilie`: Familie-Gruppe am PC, Familien-Kacheln unter „Mehr“, untere Leiste weiter 5.
-- [ ] Step 7: `npm run check`, `npm run lint`, `npx vitest run --project server`, betroffene Client-Specs. **Commit** „GL zugleich Elternteil, Task 1: Logik, Bereiche, Rahmen“.
+- [x] Step 6: `familie.svelte.ts`, Navigation, Rahmen-Komponenten, Layouts wie oben. Tests in `navigation.spec.ts` für `mitFamilie`: Familie-Gruppe am PC, Familien-Kacheln unter „Mehr“, untere Leiste weiter 5.
+- [x] Step 7: `npm run check`, `npm run lint`, `npx vitest run --project server`, betroffene Client-Specs. **Commit** „GL zugleich Elternteil, Task 1: Logik, Bereiche, Rahmen“.
 
 ### Task 2: Gemeinsame Seiten, Stammblatt, Tests
 
@@ -238,14 +238,14 @@
   6. Kontowechsel auf einer Familienseite zu Theresa: kein Ben unter „Mehr“, keine Gruppe „Familie“.
   7. 390 px: Leitungsraum und Stammblatt Ben scrollen nicht seitwärts.
 
-- [ ] Step 1: Client-Tests schreiben (rot), dann Leitungsraum, Kalender, Aktionen, Stammblatt umsetzen (grün).
-- [ ] Step 2: E2E-Datei schreiben und einzeln laufen lassen (Handy und PC).
-- [ ] Step 3: Betroffene bestehende E2E-Dateien einzeln laufen lassen. Zähler bzw. Regexe anpassen und im Commit begründen.
-- [ ] Step 4: Sichtprüfung:
+- [x] Step 1: Client-Tests schreiben (rot), dann Leitungsraum, Kalender, Aktionen, Stammblatt umsetzen (grün).
+- [x] Step 2: E2E-Datei schreiben und einzeln laufen lassen (Handy und PC).
+- [x] Step 3: Betroffene bestehende E2E-Dateien einzeln laufen lassen. Zähler bzw. Regexe anpassen und im Commit begründen.
+- [x] Step 4: Sichtprüfung:
   - in Brave am PC (claude-in-chrome). Hängen Screenshots, weil das Fenster im Hintergrund ist, den Inhalt per `javascript_tool` prüfen.
   - mit Playwright bei 390 px.
   - Screenshots in den SDD-Ordner.
-- [ ] Step 5: check, lint, server, betroffene Client-Specs grün. **Commit** „GL zugleich Elternteil, Task 2: gemeinsame Seiten und Stammblatt“.
+- [x] Step 5: check, lint, server, betroffene Client-Specs grün. **Commit** „GL zugleich Elternteil, Task 2: gemeinsame Seiten und Stammblatt“.
 
 ### Task 3: Doku (Controller)
 
