@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindVerwalten from '#lib/components/gruppe/KindVerwalten.svelte';
@@ -33,6 +35,7 @@
 		mitgliedEntscheidetSelbst,
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
+	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { istVerwaltung, leitetGruppeVon, teamDarfKind } from '#lib/verwaltung/rechte.ts';
@@ -78,11 +81,19 @@
 	const team = $derived(
 		sichtbar ? teamDarfKind(ich(), kind, demo.gruppen, demo.einteilungen, heute) : false
 	);
+	// GL zugleich Elternteil (Entscheidung 23.10./30.10.): Am eigenen Kind gibt
+	// es keine GL-Vorschläge (lehnt auch `vorschlagMachen` ab), Einwilligungen
+	// und Notfallkarte regelt die Person als Elternteil unter „Meine Kinder“.
+	// Anwesenheit, Abzeichen und der Hinweis für die Leitung bleiben.
+	const eigenesKind = $derived(sichtbar ? istKindVonPerson(kind, demo.ichId, demo.konten) : false);
 	// Fix M-1: Ohne Eltern-Konto schlägt eine nur eingeteilte GL keine
 	// Erlaubnisse vor (nur Allergien); die eigene GL pflegt sie direkt.
 	const erlaubnisVorschlag = $derived(
 		sichtbar
-			? team && !glRechtFehlt('stammblatt') && (eigeneGruppe || !stammblattDurchLeitung(kind))
+			? team &&
+					!eigenesKind &&
+					!glRechtFehlt('stammblatt') &&
+					(eigeneGruppe || !stammblattDurchLeitung(kind))
 			: false
 	);
 	// Nur über eine Einteilung hier: ein Satz, was man darf und bis wann, aber
@@ -275,6 +286,15 @@
 
 			{#key kind.id}
 				<div class="stammblatt">
+					{#if eigenesKind}
+						<InfoBox>
+							{kind.vorname} ist dein Kind. Einwilligungen, Notfallkarte und Vorschläge regelst du als
+							Elternteil unter „Meine Kinder“.
+							<a class="zu-familie" href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
+								>Zu Meine Kinder</a
+							>
+						</InfoBox>
+					{/if}
 					{#if ueberEinteilung}
 						<p class="erklaerung">
 							Du bist für {ueberEinteilung.titel} eingeteilt und kannst bis {ueberEinteilung.bis} mithelfen.
@@ -502,7 +522,7 @@
 											{:else}
 												<span class="leise">keine angegeben</span>
 											{/if}
-											{#if !darfPflegen && team && !ohneStammblatt}
+											{#if !darfPflegen && team && !ohneStammblatt && !eigenesKind}
 												<span class="aktion">
 													<VorschlagMachen {kind} bereich="allergie" stichtag={heute} />
 												</span>
@@ -739,6 +759,14 @@
 	.info-knopf:hover,
 	.info-knopf[aria-expanded='true'] {
 		background: var(--akzent-hell);
+	}
+	.zu-familie {
+		display: flex;
+		width: fit-content;
+		align-items: center;
+		min-height: 44px;
+		color: var(--akzent);
+		font-weight: 700;
 	}
 	.erklaerung {
 		margin: 0;

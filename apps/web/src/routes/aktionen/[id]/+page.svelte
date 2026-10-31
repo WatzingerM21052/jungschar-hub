@@ -6,7 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
-	import { eigeneKinder } from '#lib/demo/familie.svelte.ts';
+	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -18,11 +18,13 @@
 	let anmeldeHinweis = $state(false);
 	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
 	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
-	const kinder = $derived(eigeneKinder());
+	// Eine Leitung mit Eltern-Konto (GL zugleich Elternteil) meldet ihre Kinder
+	// hier ebenfalls an, im Backend dann als Eltern-Konto.
+	const kinder = $derived(kinderDesKontos());
 	const uid = $props.id();
 	let kindId = $state(demo.kind ?? familieErstesKind());
 	function familieErstesKind() {
-		return eigeneKinder()[0]?.id ?? '';
+		return kinderDesKontos()[0]?.id ?? '';
 	}
 	const name = $derived(
 		demo.rolle === 'jugend' ? 'Mich' : (kinder.find((k) => k.id === kindId)?.vorname ?? '')
@@ -79,9 +81,10 @@
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
 		{#if demo.rolle === 'leitung'}
 			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
-		{:else}
+		{/if}
+		{#if demo.rolle !== 'leitung' || kinder.length > 0}
 			<div class="knoepfe">
-				{#if demo.rolle === 'eltern' && kinder.length > 1}
+				{#if demo.rolle !== 'jugend' && kinder.length > 1}
 					<label class="wen" for="wen-{uid}">Wen anmelden?</label>
 					<select id="wen-{uid}" bind:value={kindId}>
 						{#each kinder as kind (kind.id)}
