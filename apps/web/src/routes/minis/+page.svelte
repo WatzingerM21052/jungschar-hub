@@ -5,8 +5,9 @@
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { meineMinis } from '#lib/demo/familie.svelte.ts';
-	import { glossar, type Dienstrolle } from '#lib/demo/minis.ts';
+	import { istElternKonto, meineMinis } from '#lib/demo/familie.svelte.ts';
+	import { glossar, gottesdienstVergangen, type Dienstrolle } from '#lib/demo/minis.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		demo,
 		dienstSchluessel,
@@ -19,49 +20,90 @@
 		type Tausch
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	// Wessen Dienste: Eltern die ihres Mini-Kindes, Jugendliche die eigenen (Spez. §2).
 	// Die Leitung hat hier keine eigenen Dienste (das macht sie im Leitungsraum).
-	const ich = $derived(meineMinis()[0] ?? '');
+	// Design-Runde D1: „Meine Dienste“ zeigt die Dienste aller eigenen Minis,
+	// sonst verspräche der Reiter „Dienste unserer Kinder“ mehr, als er zeigt.
+	const minis = $derived(meineMinis());
+	const ich = $derived(minis[0] ?? '');
+	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	type Bereich = 'meine' | 'plan' | 'tausch' | 'wissen';
 	let bereich = $state<Bereich>('meine');
 
+	// Name des Reiters (Spez. §3): Eltern nach Kind, Jugendliche und Mitglieder „Meine Dienste“.
+	const meineLabel = $derived(
+		istElternKonto() && minis.length > 1
+			? 'Dienste unserer Kinder'
+			: istElternKonto() && minis.length === 1
+				? `Dienste von ${minis[0]}`
+				: 'Meine Dienste'
+	);
+
 	const meineDienste = $derived(
 		demo.dienstplan.flatMap((g) =>
-			g.dienste.filter((d) => d.mini === ich).map((d) => ({ gottesdienst: g, rolle: d.rolle }))
+			g.dienste
+				.filter((d) => d.mini && minis.includes(d.mini))
+				.map((d) => ({ gottesdienst: g, rolle: d.rolle, mini: d.mini! }))
 		)
 	);
-	const offeneTausche = $derived(demo.tausch.filter((t) => t.von !== ich));
+	// Vergangen ist, was vor dem Stichtag lag (nur der Tag zählt, Spez. §3).
+	const kommende = $derived(
+		meineDienste.filter((d) => !gottesdienstVergangen(d.gottesdienst, heute))
+	);
+	const vergangene = $derived(
+		meineDienste.filter((d) => gottesdienstVergangen(d.gottesdienst, heute))
+	);
+	// Tauschbörse: Gesuche zu vergangenen Gottesdiensten nicht zeigen, die Daten bleiben.
+	// Gesuche der eigenen Mini-Kinder sind nicht „übernehmbar“ (Review D1).
+	const offeneTausche = $derived(
+		demo.tausch.filter((t) => {
+			const g = demo.dienstplan.find((x) => x.id === t.gottesdienstId);
+			return !minis.includes(t.von) && !!g && !gottesdienstVergangen(g, heute);
+		})
+	);
 	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id)!;
-	const angefragt = (gottesdienstId: string, rolle: Dienstrolle) =>
+	const angefragt = (gottesdienstId: string, rolle: Dienstrolle, mini: string) =>
 		demo.tausch.some(
-			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === ich
+			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === mini
 		);
 
 	// Alles hier betrifft nur das eigene Kind bzw. einen selbst: sofort, mit
 	// Rückgängig in der Meldung (Spez. §4.1). Bestätigen tun die Mini-Verantwortlichen.
-	function binDa(gottesdienstId: string, rolle: Dienstrolle) {
-		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, ich));
+	function binDa(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
+		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, mini));
 		if (umkehr)
-			melden(`Zugesagt: ${ich} ist am ${formatTag(gd(gottesdienstId).start)} da.`, {
+			melden(`Zugesagt: ${mini} ist am ${formatTag(gd(gottesdienstId).start)} da.`, {
 				rueckgaengig: umkehr
 			});
 	}
 
-	function tauschAnfrage(gottesdienstId: string, rolle: Dienstrolle) {
-		const umkehr = tauschAnfragen(gottesdienstId, rolle, ich);
+	function tauschAnfrage(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
+		const umkehr = tauschAnfragen(gottesdienstId, rolle, mini);
 		if (umkehr)
 			melden('Tauschanfrage an alle Minis der Gruppe geschickt.', { rueckgaengig: umkehr });
 	}
 
+	// Wer übernimmt: bei einem Mini-Kind dieses, bei mehreren wählt man oben in
+	// der Tauschbörse (Review D1). Rückfall auf das erste, falls die Wahl fehlt.
+	const uid = $props.id();
+	let uebernehmerWahl = $state('');
+	const uebernehmer = $derived(minis.includes(uebernehmerWahl) ? uebernehmerWahl : ich);
+	const mehrereMinis = $derived(minis.length > 1);
+
 	function uebernehmenJetzt(t: Tausch) {
-		const umkehr = uebernehmen(t.id, ich);
+		const wer = uebernehmer;
+		const umkehr = uebernehmen(t.id, wer);
 		if (umkehr)
-			melden(`Danke! Du übernimmst ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`, {
-				rueckgaengig: umkehr
-			});
+			melden(
+				mehrereMinis
+					? `Danke! ${wer} übernimmt ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`
+					: `Danke! Du übernimmst ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`,
+				{ rueckgaengig: umkehr }
+			);
 	}
 </script>
 
@@ -73,7 +115,7 @@
 	<Umschalter
 		bezeichnung="Bereich"
 		optionen={[
-			{ id: 'meine', label: 'Meine Dienste' },
+			{ id: 'meine', label: meineLabel },
 			{ id: 'plan', label: 'Dienstplan' },
 			{ id: 'tausch', label: `Tausch (${offeneTausche.length})` },
 			{ id: 'wissen', label: 'Was ist was?' }
@@ -82,51 +124,56 @@
 	/>
 </div>
 
+{#snippet dienstKopf(d: (typeof meineDienste)[number])}
+	<div class="kopf">
+		<span class="datum"
+			>{formatTag(d.gottesdienst.start)} · {formatUhrzeit(d.gottesdienst.start)}</span
+		>
+		<span class="rolle">{d.rolle}</span>
+	</div>
+	<h2>{d.gottesdienst.titel}</h2>
+	{#if minis.length > 1}<p class="leise">{d.mini}</p>{/if}
+{/snippet}
+
 {#if bereich === 'meine'}
-	{#if meineDienste.length === 0}
+	{#if kommende.length === 0}
 		<Leer
-			titel="Keine Dienste eingeteilt"
+			titel={vergangene.length ? 'Keine kommenden Dienste' : 'Keine Dienste eingeteilt'}
 			text="Sobald du eingeteilt bist, steht der Dienst hier."
 		/>
 	{:else}
 		<ul class="liste">
-			{#each meineDienste as d (d.gottesdienst.id + d.rolle)}
+			{#each kommende as d (d.gottesdienst.id + d.rolle + d.mini)}
 				<li class="karte">
-					<div class="kopf">
-						<span class="datum"
-							>{formatTag(d.gottesdienst.start)} · {formatUhrzeit(d.gottesdienst.start)}</span
-						>
-						<span class="rolle">{d.rolle}</span>
-					</div>
-					<h2>{d.gottesdienst.titel}</h2>
-					{#if angefragt(d.gottesdienst.id, d.rolle)}
+					{@render dienstKopf(d)}
+					{#if angefragt(d.gottesdienst.id, d.rolle, d.mini)}
 						<p class="status">
 							Tausch angefragt. Die Minis werden benachrichtigt, die Mini-Verantwortlichen
 							bestätigen.
 							<Knopf
 								variante="leise"
 								onclick={() => {
-									tauschZurueckziehen(d.gottesdienst.id, d.rolle, ich);
+									tauschZurueckziehen(d.gottesdienst.id, d.rolle, d.mini);
 									melden('Tauschanfrage zurückgezogen.');
 								}}>Zurückziehen</Knopf
 							>
 						</p>
-					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
+					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
 						<p class="status">
-							Zugesagt: {ich} ist da.
+							Zugesagt: {d.mini} ist da.
 							<Knopf
 								variante="leise"
 								onclick={() =>
-									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, ich))}
+									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
 								>Zurücknehmen</Knopf
 							>
 						</p>
 					{:else}
 						<div class="knoepfe">
-							<Knopf onclick={() => tauschAnfrage(d.gottesdienst.id, d.rolle)}
+							<Knopf onclick={() => tauschAnfrage(d.gottesdienst.id, d.rolle, d.mini)}
 								>Tausch anfragen</Knopf
 							>
-							<Knopf variante="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle)}
+							<Knopf variante="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle, d.mini)}
 								>Bin da</Knopf
 							>
 						</div>
@@ -134,6 +181,17 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+	{#if vergangene.length}
+		<!-- Design-Runde D1: Vergangenes eingeklappt und ohne Knöpfe. -->
+		<details class="vergangen">
+			<summary>Vergangen ({vergangene.length})</summary>
+			<ul class="liste">
+				{#each vergangene as d (d.gottesdienst.id + d.rolle + d.mini)}
+					<li class="karte">{@render dienstKopf(d)}</li>
+				{/each}
+			</ul>
+		</details>
 	{/if}
 {:else if bereich === 'plan'}
 	<div class="plan">
@@ -145,7 +203,7 @@
 				<h2 id="gd-{g.id}">{g.titel}</h2>
 				<ul class="dienste">
 					{#each g.dienste as d, i (i)}
-						<li class:ich={d.mini === ich} class:frei={!d.mini}>
+						<li class:ich={!!d.mini && minis.includes(d.mini)} class:frei={!d.mini}>
 							<span>{d.rolle}</span>
 							<strong>{d.mini ?? 'noch frei'}</strong>
 						</li>
@@ -159,6 +217,16 @@
 		>Tausch-Anfragen gehen immer an alle Minis der Gruppe, nie an eine einzelne Person. Die
 		Mini-Verantwortlichen bestätigen jeden Tausch.</InfoBox
 	>
+	{#if mehrereMinis && offeneTausche.length}
+		<div class="wer">
+			<label for="wer-{uid}">Wer übernimmt?</label>
+			<select id="wer-{uid}" bind:value={uebernehmerWahl}>
+				{#each minis as mini (mini)}
+					<option value={mini}>{mini}</option>
+				{/each}
+			</select>
+		</div>
+	{/if}
 	<ul class="liste abstand">
 		{#each offeneTausche as t (t.id)}
 			{@const g = gd(t.gottesdienstId)}
@@ -169,9 +237,11 @@
 				</div>
 				<h2>{t.von} sucht eine Vertretung</h2>
 				<p class="leise">{g.titel}{t.grund ? ` · ${t.grund}` : ''}</p>
-				{#if ich && t.uebernimmt === ich}
+				{#if t.uebernimmt && minis.includes(t.uebernimmt)}
 					<p class="status">
-						Danke! Du hast dich gemeldet. Die Mini-Verantwortlichen bestätigen den Tausch.
+						{mehrereMinis
+							? `Danke! ${t.uebernimmt} hat sich gemeldet.`
+							: 'Danke! Du hast dich gemeldet.'} Die Mini-Verantwortlichen bestätigen den Tausch.
 						<Knopf
 							variante="leise"
 							onclick={() => {
@@ -183,7 +253,9 @@
 				{:else if t.uebernimmt}
 					<p class="leise">{t.uebernimmt} hat sich schon gemeldet.</p>
 				{:else if ich}
-					<Knopf onclick={() => uebernehmenJetzt(t)}>Ich kann übernehmen</Knopf>
+					<Knopf onclick={() => uebernehmenJetzt(t)}
+						>{mehrereMinis ? `${uebernehmer} kann übernehmen` : 'Ich kann übernehmen'}</Knopf
+					>
 				{/if}
 			</li>
 		{/each}
@@ -339,6 +411,41 @@
 	dd {
 		margin: 0;
 		line-height: 1.55;
+	}
+	.wer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		margin-top: 14px;
+	}
+	.wer label {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.wer select {
+		font: inherit;
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		background: var(--flaeche);
+		color: var(--text);
+	}
+	.vergangen {
+		margin-top: 18px;
+	}
+	.vergangen summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 700;
+		color: var(--text-leise);
+		cursor: pointer;
+	}
+	.vergangen .liste {
+		margin-top: 8px;
 	}
 	.offiziell {
 		padding-top: 22px;

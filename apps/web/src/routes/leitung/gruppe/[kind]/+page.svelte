@@ -317,7 +317,15 @@
 								</li>
 							{/if}
 							{#if gesundheit && kind.notfall.allergene.length}
-								<li class="marke warnung"><span aria-hidden="true">⚠</span> Allergie</li>
+								<!-- Design-Runde D1: nennt die Allergene und springt zur Notfallkarte, öffnet
+								     sie aber nicht (kein `springen`, darum kein Protokolleintrag). -->
+								<li>
+									<a class="marke warnung allergie-chip" href="#notfall"
+										><span aria-hidden="true">⚠</span> Allergie: {kind.notfall.allergene
+											.map(kurzAllergen)
+											.join(', ')}</a
+									>
+								</li>
 							{/if}
 							{#if widerrufBis}
 								<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
@@ -779,6 +787,16 @@
 	.marke.warnung {
 		background: var(--warnung-flaeche);
 		color: var(--farbe-warnung);
+	}
+	/* Tippfläche 44 px, ohne den Chip optisch zu vergrößern. */
+	.allergie-chip {
+		position: relative;
+		text-decoration: none;
+	}
+	.allergie-chip::after {
+		content: '';
+		position: absolute;
+		inset: -12px 0;
 	}
 	.marke.vorschlag {
 		background: var(--vorschlag-flaeche);

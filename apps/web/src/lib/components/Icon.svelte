@@ -7,7 +7,8 @@
 		start: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
 		kalender:
 			'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
-		aktionen: 'M3 20L12 4l9 16zM12 4v16',
+		// Zelt mit Boden, offenem Eingang und Wimpel (Design-Runde D1), nie wie ein Warndreieck.
+		aktionen: 'M2 20h20M4 20l8-12 8 12M9.5 20l2.5-5.5 2.5 5.5M12 8V3l4 1.5-4 1.5',
 		minis: 'M12 3v18M7 8h10',
 		mehr: 'M4 7h16M4 12h16M4 17h16',
 		spiele: 'M7 7h10l3 10a2 2 0 0 1-3 2l-3-3h-4l-3 3a2 2 0 0 1-3-2zM9 11h2M10 10v2M15 11h.01',

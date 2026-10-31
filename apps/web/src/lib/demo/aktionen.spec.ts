@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { anmeldeStatus } from './aktionen';
+import { angemeldeteKinder, anmeldeStatus } from './aktionen';
+import type { KalenderTermin } from './termine';
 
 const basis = { plaetze: 40, angemeldet: 23, anmeldeschluss: '2027-03-31' };
 
@@ -19,5 +20,37 @@ describe('anmeldeStatus', () => {
 	it('ist nach dem Anmeldeschluss geschlossen, der Schlusstag zählt noch', () => {
 		expect(anmeldeStatus(basis, '2027-03-31')).toBe('offen');
 		expect(anmeldeStatus(basis, '2027-04-01')).toBe('geschlossen');
+	});
+});
+
+describe('angemeldeteKinder', () => {
+	const termin = (id: string, aktionId: string | undefined, fuer?: string[]): KalenderTermin => ({
+		id,
+		start: '2026-11-07T08:30',
+		titel: 'Termin',
+		ort: 'Ort',
+		gruppe: 'aktion',
+		aktionId,
+		fuer
+	});
+	const kinder = ['k-lena', 'k-jonas'];
+
+	it('keins: kein Termin der Aktion nennt eines der Kinder', () => {
+		expect(angemeldeteKinder('a', kinder, [termin('t1', 'a', ['k-ben'])])).toEqual([]);
+		expect(angemeldeteKinder('a', kinder, [])).toEqual([]);
+	});
+
+	it('eins: nur das Kind aus `fuer`', () => {
+		expect(angemeldeteKinder('a', kinder, [termin('t1', 'a', ['k-lena'])])).toEqual(['k-lena']);
+	});
+
+	it('mehrere, auch über mehrere Termine, in der Reihenfolge der Kinder und ohne Doppelte', () => {
+		const termine = [termin('t1', 'a', ['k-jonas']), termin('t2', 'a', ['k-lena', 'k-jonas'])];
+		expect(angemeldeteKinder('a', kinder, termine)).toEqual(['k-lena', 'k-jonas']);
+	});
+
+	it('fremde Aktion oder Termin ohne Aktion zählt nicht', () => {
+		const termine = [termin('t1', 'b', ['k-lena']), termin('t2', undefined, ['k-jonas'])];
+		expect(angemeldeteKinder('a', kinder, termine)).toEqual([]);
 	});
 });

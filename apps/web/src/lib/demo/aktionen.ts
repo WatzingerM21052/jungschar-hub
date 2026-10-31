@@ -1,4 +1,6 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
+import type { KalenderTermin } from './termine';
+
 export type AktionDetail = {
 	id: string;
 	titel: string;
@@ -104,3 +106,17 @@ export const statusText: Record<AnmeldeStatus, string> = {
 	warteliste: 'Warteliste',
 	geschlossen: 'Anmeldung beendet'
 };
+
+/**
+ * Welche der Kinder (`kindIds`) sind für diese Aktion angemeldet (Design-Runde
+ * D1, Spez. §2)? Angemeldet ist ein Kind, wenn ein Termin mit
+ * `aktionId === aktionId` es in `fuer` nennt. Reihenfolge wie `kindIds`.
+ */
+export function angemeldeteKinder(
+	aktionId: string,
+	kindIds: readonly string[],
+	termine: readonly KalenderTermin[]
+): string[] {
+	const termineDerAktion = termine.filter((t) => t.aktionId === aktionId);
+	return kindIds.filter((id) => termineDerAktion.some((t) => t.fuer?.includes(id)));
+}
