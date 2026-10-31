@@ -56,17 +56,17 @@ export function angemeldeteKinder(aktionId: string, kindIds: readonly string[], 
 export function gottesdienstVergangen(g: Pick<Gottesdienst, 'start'>, stichtag: string): boolean;
 ```
 
-- [ ] Step 1: Regeln testgetrieben: `angemeldeteKinder` (keins, eins, mehrere, fremde Aktion), `gottesdienstVergangen` (Vortag, selber Tag, Folgetag), Notfallkarte-Aufgabe in `kindAufgaben` (Eltern/Jugend, gültige Einwilligung → keine, ohne `rechte.daten` → keine, steht vorne).
-- [ ] Step 2: Icon und Allergie-Kennzeichnung.
-- [ ] Step 3: Aktionen-Liste und Detailseite (Familie, Jugend, Leitung mit eigenem Kind) nach Spez. §2.
-- [ ] Step 4: Minis nach Spez. §3.
-- [ ] Step 5: Komponententests bzw. E2E nach Spez. „Tests“, mit eigenen Daten statt Startdaten-Datumsabhängigkeit. Betroffene bestehende Tests einzeln laufen lassen und anpassen, Anpassungen im Commit begründen.
-- [ ] Step 6: Sichtprüfung:
+- [x] Step 1: Regeln testgetrieben: `angemeldeteKinder` (keins, eins, mehrere, fremde Aktion), `gottesdienstVergangen` (Vortag, selber Tag, Folgetag), Notfallkarte-Aufgabe in `kindAufgaben` (Eltern/Jugend, gültige Einwilligung → keine, ohne `rechte.daten` → keine, steht vorne).
+- [x] Step 2: Icon und Allergie-Kennzeichnung.
+- [x] Step 3: Aktionen-Liste und Detailseite (Familie, Jugend, Leitung mit eigenem Kind) nach Spez. §2.
+- [x] Step 4: Minis nach Spez. §3.
+- [x] Step 5: Komponententests bzw. E2E nach Spez. „Tests“, mit eigenen Daten statt Startdaten-Datumsabhängigkeit. Betroffene bestehende Tests einzeln laufen lassen und anpassen, Anpassungen im Commit begründen.
+- [x] Step 6: Sichtprüfung:
   - Handy 390 px und PC per Node-Playwright-Skript (`require('M:/FunProjects/JungscharHub/node_modules/playwright')`).
   - Seiten: Aktionen-Liste, Detail Herbstausflug, Minis als Eltern, Navigation mit neuem Icon.
   - Screenshots nach `.superpowers/sdd/2026-10-31-design-d1-widersprueche/`.
   - Das Icon zusätzlich vergrößert (z. B. 96 px) prüfen: Es darf nicht wie ein Warndreieck wirken.
-- [ ] Step 7: check, lint, server, betroffene Client-Specs grün. **Commit**.
+- [x] Step 7: check, lint, server, betroffene Client-Specs grün. **Commit**.
 
 ## Zustandsketten (Review)
 

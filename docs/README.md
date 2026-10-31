@@ -15,7 +15,7 @@ Wo steht was? Für den Einstieg in eine neue Arbeitssitzung zuerst [STAND.md](ST
 
 | Ordner | Inhalt |
 |---|---|
-| [verlauf/](verlauf/) | Was in größeren Arbeitsschritten gebaut und entschieden wurde, ausgelagert aus STAND.md: [Gruppen und Kinder verwalten](verlauf/gruppen-kinder-verwalten.md) (Pakete 1–7c), [UX-Überarbeitung](verlauf/ux-ueberarbeitung.md), [Leitungsbereich #37](verlauf/leitungsbereich-37.md) |
+| [verlauf/](verlauf/) | Was in größeren Arbeitsschritten gebaut und entschieden wurde, ausgelagert aus STAND.md: [Design-Runde](verlauf/design-runde.md), [Gruppen und Kinder verwalten](verlauf/gruppen-kinder-verwalten.md) (Pakete 1–7c), [UX-Überarbeitung](verlauf/ux-ueberarbeitung.md), [Leitungsbereich #37](verlauf/leitungsbereich-37.md) |
 | [superpowers/specs/](superpowers/specs/) | Spezifikationen (gemeinsam entworfen, vor dem Bauen): [UX-Überarbeitung](superpowers/specs/2026-10-14-ux-ueberarbeitung-design.md), [Gruppen und Kinder verwalten](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md) |
 | [superpowers/plans/](superpowers/plans/) | Umsetzungspläne je Paket, mit Global Constraints und „Zustandsketten“ fürs Review. Alle bisherigen Pläne sind erledigt. |
 | [konzept/entwurf-v1.pdf](konzept/entwurf-v1.pdf) | ursprünglicher Entwurf (v1), zur Nachvollziehbarkeit |
