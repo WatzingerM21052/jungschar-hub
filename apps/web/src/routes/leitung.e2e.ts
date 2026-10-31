@@ -210,7 +210,16 @@ test('Stammblatt: Abzeichen mit Datum und Anlass, entfernen mit Rückfrage', asy
 });
 
 test('Stammblatt: Hinweis bearbeiten und Vorschlag machen', async ({ page }) => {
-	await zuBen(page);
+	// An Lena statt Ben: Ben ist Katrins eigenes Kind (GL zugleich Elternteil),
+	// dort gibt es keine GL-Vorschläge (siehe doppelrolle.e2e.ts).
+	await alsLeitung(page);
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /^Gruppe Füchse/ })
+		.click();
+	await page.getByRole('radio', { name: /Kinder \(/ }).check();
+	await page.getByRole('link', { name: /^Lena/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
 
 	await aufklappen(page, 'Hinweis für die Leitung');
 	await page.getByRole('button', { name: 'Hinweis bearbeiten' }).click();

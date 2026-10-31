@@ -5,16 +5,25 @@
 	import Icon from './Icon.svelte';
 	import RollenSchalter from './RollenSchalter.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
+	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { eintragAktiv, fussNavigation, ohneBasis, seitenNavigation } from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
-	const gruppen = $derived(seitenNavigation(demo.rolle));
+	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle: So bleibt die
+	// Navigation beim Wechsel zwischen Leitungsraum und „Meine Kinder“ stabil.
+	const rolle = $derived(navRolle());
+	const gruppen = $derived(
+		seitenNavigation(rolle, rolle === 'leitung' && !!kontoSicht().elternKonto)
+	);
 </script>
 
 <nav class="seitenleiste" aria-label="Hauptnavigation">
-	<a class="marke" href={resolve(konten[ansichtVon(demo.rolle, demo.ichId, demo.kontoId)].start)}>
+	<a
+		class="marke"
+		href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
+	>
 		<span class="logo"><img src={zeichen} alt="" width="34" height="35" /></span>
 		<span class="marke-text">
 			<span class="name">Jungschar-Hub</span>

@@ -74,6 +74,7 @@ import {
 	leitetGruppeVon,
 	teamDarfKind
 } from '../verwaltung/rechte';
+import { istKindVonPerson } from '../verwaltung/doppelrolle';
 import { stammblattDurchLeitung } from '../verwaltung/papier';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
@@ -96,8 +97,14 @@ export type Umkehr = () => void;
 
 function startzustand() {
 	return {
-		/** Wer die Testversion gerade ansieht. Im Echtbetrieb ergibt sich das aus dem Login. */
+		/**
+		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
+		 * ergibt sich das aus dem Login. Bei einer GL mit Eltern-Konto im
+		 * Familienbereich 'eltern' (`bereichBetreten`, GL zugleich Elternteil).
+		 */
 		rolle: 'eltern' as Rolle,
+		/** Rolle aus der Anmeldung (Kontoart), für Navigation und Kopfzeile. */
+		hauptrolle: 'eltern' as Rolle,
 		/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
 		zugesagt: [] as string[],
 		dienstplan: structuredClone(startplan),
@@ -211,13 +218,12 @@ const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x
  * viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
-	if (glRechtFehlt('abzeichen')) return 0;
+	// Nur die Leitung vergibt Abzeichen (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('abzeichen')) return 0;
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
-		if (demo.rolle === 'leitung') {
-			const k = demo.kinder.find((x) => x.id === kind);
-			if (!k || !leitungDarfMithelfen(k, datum)) continue;
-		}
+		const k = demo.kinder.find((x) => x.id === kind);
+		if (!k || !leitungDarfMithelfen(k, datum)) continue;
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
@@ -572,7 +578,8 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
  * Umkehr). Nur, wo `leitungDarfAnwesenheit` am Stichtag gilt (Paket 5c).
  */
 export function anwesenheitUmschalten(terminId: string, kindId: string, stichtag: string): void {
-	if (glRechtFehlt('anwesenheit')) return;
+	// Nur die Leitung hakt die Anwesenheit ab (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('anwesenheit')) return;
 	if (!leitungDarfAnwesenheit(terminId, kindId, stichtag)) return;
 	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
@@ -588,7 +595,7 @@ export function anwesenheitUmschalten(terminId: string, kindId: string, stichtag
  * übersprungen (Paket 5c); bleibt keines übrig, ändert sich nichts.
  */
 export function alleAnwesend(terminId: string, alle: string[], stichtag: string): Umkehr | null {
-	if (glRechtFehlt('anwesenheit')) return null;
+	if (demo.rolle !== 'leitung' || glRechtFehlt('anwesenheit')) return null;
 	const kinder = alle.filter((k) => leitungDarfAnwesenheit(terminId, k, stichtag));
 	if (kinder.length === 0) return null;
 	const hatte = terminId in demo.anwesenheit;
@@ -648,10 +655,14 @@ export function infoGelesen(infoId: string): void {
  * behält aber dessen ursprünglichen `vorher`-Stand (Kette von Vorschlägen).
  */
 export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: string): boolean {
-	if (glRechtFehlt('stammblatt')) return false;
+	// Nur die Leitung schlägt vor (Eltern ändern direkt über „Meine Kinder“).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	// `datum` ist der Stichtag (Paket 5c: auch eingeteilte GL während der Einteilung).
 	if (!kind || !leitungDarfMithelfen(kind, datum)) return false;
+	// GL zugleich Elternteil (Entscheidung 23.10.): am eigenen Kind keine
+	// GL-Vorschläge, das regelt die Person als Elternteil unter „Meine Kinder“.
+	if (istKindVonPerson(kind, demo.ichId, demo.konten)) return false;
 	// Fix M-1 (Controller-Entscheidung): Ohne Eltern-Konto entscheidet über
 	// Erlaubnisse nur die eigene GL bzw. die Verwaltung, eine nur eingeteilte
 	// GL schlägt dort ausschließlich Allergien vor.
@@ -685,7 +696,8 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
  * (Paket 5c, `leitungDarfMithelfen` am `stichtag`).
  */
 export function hinweisSetzen(kindId: string, text: string, stichtag: string): boolean {
-	if (glRechtFehlt('stammblatt')) return false;
+	// Nur die Leitung schreibt den Hinweis für die Leitung (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !leitungDarfMithelfen(kind, stichtag)) return false;
 	const gekuerzt = text.trim();

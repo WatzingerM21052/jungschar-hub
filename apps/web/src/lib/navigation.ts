@@ -80,7 +80,7 @@ const leitungsraum: NavEintrag = {
 };
 
 /**
- * Nur für Eltern: das Stammblatt der eigenen Kinder (Paket 4), Infos der
+ * Für Eltern (und eine Leitung mit Eltern-Konto): das Stammblatt der eigenen Kinder (Paket 4), Infos der
  * Leitung und der Abenteuer-Pass der Kinder (Spez. §3).
  */
 const familienEintraege: NavEintrag[] = [
@@ -103,8 +103,15 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
 }
 
-/** Seitenleiste am PC je Kontoart. */
-export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: NavEintrag[] }[] {
+/**
+ * Seitenleiste am PC je Kontoart. `mitFamilie`: Leitung mit Eltern-Konto (GL
+ * zugleich Elternteil) bekommt die Gruppe „Familie“ an derselben Stelle wie
+ * Eltern, zwischen Hauptnavigation und Werkzeugen. Bei anderen Rollen ohne Wirkung.
+ */
+export function seitenNavigation(
+	rolle: Rolle,
+	mitFamilie = false
+): { titel?: string; eintraege: NavEintrag[] }[] {
 	// Am PC gibt es kein „Mehr“: Eltern bekommen ihre Familienpunkte, Jugendliche
 	// und Mitglieder „Meine Daten“ als eigene kleine Gruppe.
 	if (rolle === 'eltern')
@@ -112,13 +119,20 @@ export function seitenNavigation(rolle: Rolle): { titel?: string; eintraege: Nav
 	if (rolle === 'jugend')
 		return [pcNavigation[0], { titel: 'Ich', eintraege: ichEintraege }, pcNavigation[1]];
 	const [haupt, ...rest] = pcNavigation;
-	return [{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] }, ...rest];
+	return [
+		{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] },
+		...(mitFamilie ? [{ titel: 'Familie', eintraege: familienEintraege }] : []),
+		...rest
+	];
 }
 
-/** Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht. */
-export function mehrNavigation(rolle: Rolle): NavEintrag[] {
+/**
+ * Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht.
+ * `mitFamilie` wie bei `seitenNavigation`.
+ */
+export function mehrNavigation(rolle: Rolle, mitFamilie = false): NavEintrag[] {
 	return [
-		...(rolle === 'eltern' ? familienEintraege : []),
+		...(rolle === 'eltern' || (rolle === 'leitung' && mitFamilie) ? familienEintraege : []),
 		...(rolle === 'jugend' ? ichEintraege : []),
 		...pcNavigation[1].eintraege,
 		...fussNavigation

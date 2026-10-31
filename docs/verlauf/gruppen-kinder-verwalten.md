@@ -1,4 +1,4 @@
-# Verlauf: Gruppen und Kinder verwalten (Pakete 1–7c)
+# Verlauf: Gruppen und Kinder verwalten (Pakete 1–7c, GL zugleich Elternteil)
 
 Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert. Hier steht, was in jedem Paket gebaut und entschieden wurde. Den aktuellen Stand und die nächsten Schritte zeigt [STAND.md](../STAND.md).
 
@@ -164,3 +164,12 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - **Schneller als 14 Tage:** Ursprungs-Admins können einem offenen Antrag (Entwurf oder laufend) mit „Jetzt zustimmen…“ sofort zustimmen (`uebergabeZustimmen`, Protokoll `uebergabe-zugestimmt`) oder eine Verantwortliche über „Zum Admin machen…“ direkt ernennen (`zumAdminErnennen`, Protokoll `admin-ernannt`; ist sie Ziel eines offenen Antrags, gilt das als Zustimmung). Normale Admins können nur widersprechen.
   - Die Anmeldeseite nennt jetzt „E-Mail und Passwort oder Passkey“.
 - **Bestätigt am 30.10.:** Sperre gilt für das Paar in beiden Reihenfolgen. Admins sehen einen Entwurf schon vor der Bestätigung (offen sichtbar). Die 5b-„sicherere Variante“ ist überholt: Seit 5d dürfen Volljährige Papier-Erklärungen haben und ihre Eltern selbst koppeln; es bleibt nur, dass die **Leitung** für Volljährige mit eigenem Konto keine Eltern-Links erzeugt.
+- **Gruppenleitung zugleich Elternteil erledigt** (Plan `docs/superpowers/plans/2026-10-30-gl-zugleich-elternteil.md`, Entscheidungen vom 23. und 30.10.):
+  - **Testperson:** Katrin (GL Füchse) ist Mutter von Ben Huber (Füchse). Ihr Eltern-Konto `k-familie-huber` trägt `personId: 'p-katrin'`. Die Verbindung hängt am Konto, damit sie „Rolle nehmen“ (löscht die Person) übersteht.
+  - **Hauptrolle und wirkende Rolle:** `demo.hauptrolle` kommt aus der Anmeldung, `demo.rolle` setzt `bereichBetreten` (`lib/demo/bereich.svelte.ts`, Regeln in `lib/verwaltung/doppelrolle.ts`). Familienbereich (`/mehr/kinder…`, `/mehr/infos`, `/mehr/pass`) → als Elternteil, überall sonst als Leitung. Die Familien-Layouts und das Leitungs-Layout setzen den Bereich vor dem Rendern, das Root-Layout zusätzlich je Route und nach einem Kontowechsel.
+  - **Navigation, Kopfzeile, Kontowechsel** richten sich nach der Hauptrolle (`navRolle()`, `kontoSicht()`): Katrin hat zusätzlich die Gruppe „Familie“.
+  - **Gemeinsame Seiten:** Leitungsraum mit eigenem Bereich „Meine Kinder“, Kalender-Chip „Meine Kinder“, Anmelde-Knöpfe für eigene Kinder im Aktionen-Detail. Anzeige über `kinderDesKontos()`, das keine Rechte vergibt; `istEigenesKind`/`meineKinder` sind unverändert.
+  - **Stammblatt des eigenen Kindes im Leitungsraum:** Hinweis „Ben ist dein Kind…“ mit Link, keine Vorschläge (auch `vorschlagMachen` lehnt ab).
+  - **Lücken mit geschlossen:** `vorschlagMachen`, `abzeichenVergeben`, `anwesenheitUmschalten`, `alleAnwesend` und `hinweisSetzen` lehnten Nicht-Leitung vorher nicht selbst ab.
+  - **Bekannt:** Die Startdaten haben keine Aktion mit `fuer` Ben, der Kalender-Chip ist dafür nur über Gruppen-Termine getestet.
+

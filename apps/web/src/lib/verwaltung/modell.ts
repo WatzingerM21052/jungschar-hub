@@ -111,7 +111,17 @@ export type Vorschlag = {
 
 export type KontoArt = 'eltern' | 'jugend' | 'mitglied';
 /** Konto ohne Leitungsrolle (Spez. §4). */
-export type Konto = { id: string; name: string; art: KontoArt };
+export type Konto = {
+	id: string;
+	name: string;
+	art: KontoArt;
+	/**
+	 * Dasselbe Benutzerkonto wie diese Leitungsperson (GL zugleich Elternteil,
+	 * Entscheidung 23.10., Prüfliste V20). Am Konto, nicht an der Person:
+	 * `rolleNehmen` entfernt die Person, die Verbindung bleibt.
+	 */
+	personId?: string;
+};
 
 /** Welche Zustimmung eine Papier-Erklärung erfüllt (Spez. §4.4). */
 export type PapierArt = 'datenschutz' | 'gesundheit' | 'fotos';

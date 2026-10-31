@@ -119,7 +119,8 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-familie-wagner', name: 'Familie Wagner', art: 'eltern' },
 			{ id: 'k-familie-leitner', name: 'Familie Leitner', art: 'eltern' },
 			// Paket 5c: mehr Kinder mit Eltern-Konto (ohne Knopf in der Test-Anmeldung).
-			{ id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern' },
+			// GL zugleich Elternteil: Familie Huber ist dasselbe Benutzerkonto wie Katrin.
+			{ id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern', personId: 'p-katrin' },
 			{ id: 'k-familie-pichler', name: 'Familie Pichler', art: 'eltern' },
 			{ id: 'k-familie-moser', name: 'Familie Moser', art: 'eltern' },
 			{ id: 'k-familie-gruber', name: 'Familie Gruber', art: 'eltern' },

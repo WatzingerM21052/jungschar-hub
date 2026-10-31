@@ -2,11 +2,12 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { eintragAktiv, hauptNavigation, ohneBasis } from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
-	const eintraege = $derived(hauptNavigation(demo.rolle));
+	// Nach Hauptrolle und Konto (GL zugleich Elternteil), immer genau fünf Punkte.
+	const eintraege = $derived(hauptNavigation(navRolle()));
 </script>
 
 <nav class="untere-navigation" aria-label="Hauptnavigation">

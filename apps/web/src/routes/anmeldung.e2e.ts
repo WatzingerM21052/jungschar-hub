@@ -133,3 +133,39 @@ test('Browser-Zurück im selben Moment wie Abmelden zeigt den Leitungsraum nicht
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
 	await expect(page.getByRole('heading', { level: 1, name: 'Leitungsraum' })).toBeHidden();
 });
+
+test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elternteil, Kopfzeile Katrin', async ({
+	page
+}) => {
+	await page.goto('/');
+	await anmeldeKnopf(page, /Katrin · Leitung Füchse/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await page
+		.getByRole('region', { name: /^Meine Kinder/ })
+		.getByRole('link', { name: 'Alle Infos zu deinen Kindern' })
+		.click();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /^Ben Huber/ })
+		.click();
+	await expect(page).toHaveURL(/\/mehr\/kinder\/k-ben$/);
+
+	await page.reload();
+	await expect(page).toHaveURL(/\/mehr\/kinder\/k-ben$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
+	// Als Elternteil bearbeitbar (am Handy erst den Abschnitt aufklappen).
+	const erlaubnisse = page
+		.locator('.abschnitt')
+		.filter({ has: page.getByText('Erlaubnisse', { exact: true }) });
+	if (await erlaubnisse.evaluate((el) => el instanceof HTMLDetailsElement && !el.open))
+		await erlaubnisse.locator('summary').click();
+	await expect(page.getByRole('button', { name: 'Erlaubnisse bearbeiten' })).toBeVisible();
+	// Kopfzeile und Navigation bleiben bei Katrin (Leitung).
+	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+	await expect(
+		page
+			.getByRole('navigation', { name: 'Hauptnavigation' })
+			.locator('visible=true')
+			.getByRole('link', { name: 'Leitungsraum' })
+	).toBeVisible();
+});

@@ -7,7 +7,9 @@
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
+	import { infoAufgaben, kindAufgaben, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
+	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
@@ -41,6 +43,7 @@
 		jahreswechselVorschlaege,
 		wechselUeberfaellig
 	} from '#lib/verwaltung/gruppen.ts';
+	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import {
@@ -172,6 +175,25 @@
 			protokollLoeschbar: loeschbaresArchiv(heute)
 		})
 	);
+
+	/*
+	 * GL zugleich Elternteil (Entscheidung 30.10.): ein eigener Abschnitt
+	 * „Meine Kinder“ mit den Familien-Aufgaben, eigener Überschrift und eigener
+	 * Zahl, nicht Teil von „Bitte erledigen“. Die Wege führen in den
+	 * Familienbereich, wo die Person als Elternteil handelt.
+	 */
+	const mitKindern = $derived(!!kontoSicht().elternKonto);
+	const meineKinderVoll = $derived(
+		mitKindern ? demo.kinder.filter((k) => istKindVonPerson(k, demo.ichId, demo.konten)) : []
+	);
+	const kinderAufgaben = $derived<Aufgabe[]>([
+		...infoAufgaben(
+			demo.infos,
+			meineKinderVoll.flatMap((k) => k.gruppen),
+			demo.gelesen
+		),
+		...kindAufgaben(meineKinderVoll, true, heute)
+	]);
 
 	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
@@ -305,6 +327,32 @@
 	{/if}
 </section>
 
+{#if mitKindern}
+	<section class="meine-kinder" aria-labelledby="meine-kinder-titel">
+		<h2 id="meine-kinder-titel">
+			Meine Kinder{kinderAufgaben.length ? ` (${kinderAufgaben.length})` : ''}
+		</h2>
+		{#if kinderAufgaben.length === 0}
+			<p class="nichts">Bei deinen Kindern ist gerade nichts zu erledigen.</p>
+		{:else}
+			<ul class="aufgaben">
+				{#each kinderAufgaben as a (a.id)}
+					<li>
+						<a href={resolve(a.pfad as '/')} class="aufgabe">
+							<span class="punkt" aria-hidden="true"></span>
+							<span class="aufgabe-text">{a.text}</span>
+							<span class="pfeil" aria-hidden="true">→</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<a class="alle-kinder" href={resolve('/mehr/kinder')}
+			>Alle Infos zu deinen Kindern <span aria-hidden="true">→</span></a
+		>
+	</section>
+{/if}
+
 <section class="bereiche-abschnitt" aria-labelledby="bereiche-titel">
 	<h2 id="bereiche-titel">Deine Bereiche</h2>
 	<ul class="bereiche">
@@ -418,6 +466,20 @@
 		flex-wrap: wrap;
 		gap: 4px 16px;
 		padding: 0 16px 12px 80px;
+	}
+	.nichts {
+		margin: 0;
+		color: var(--text-leise);
+	}
+	.alle-kinder {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		margin-top: 4px;
+		font-weight: 700;
+		color: var(--akzent);
+		text-underline-offset: 3px;
 	}
 	.schnell a {
 		display: inline-flex;

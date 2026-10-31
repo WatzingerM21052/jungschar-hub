@@ -92,7 +92,8 @@ function alleEinwilligungen(am: string): Einwilligung {
  * Einwilligungen bleiben die aus `anreichern` (01.09.2026, vor dem 13.10.).
  */
 const neueElternKonten: Record<string, Konto> = {
-	'k-ben': { id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern' },
+	// GL zugleich Elternteil (Entscheidung 30.10.): Katrin (GL Füchse) ist Bens Mutter.
+	'k-ben': { id: 'k-familie-huber', name: 'Familie Huber', art: 'eltern', personId: 'p-katrin' },
 	'k-emma': { id: 'k-familie-pichler', name: 'Familie Pichler', art: 'eltern' },
 	'k-felix': { id: 'k-familie-moser', name: 'Familie Moser', art: 'eltern' },
 	'k-ida': { id: 'k-familie-gruber', name: 'Familie Gruber', art: 'eltern' },
