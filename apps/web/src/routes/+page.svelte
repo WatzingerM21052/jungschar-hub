@@ -15,6 +15,7 @@
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { gottesdienstVergangen } from '#lib/demo/minis.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -50,24 +51,27 @@
 	const ich = $derived(eigeneKinder()[0]?.vorname ?? '');
 	const dienst = $derived(naechsterDienst(demo.dienstplan, ich, heute));
 
-	// Bitte erledigen: nur Pflichten.
-	const aufgaben = $derived<Aufgabe[]>([
-		...dienstAufgaben(
-			demo.dienstplan,
-			meineMinis().filter((m) => kinder.some((k) => k.vorname === m)),
-			demo.zugesagt,
-			demo.tausch,
-			heute
-		),
-		...(jugend
-			? []
-			: infoAufgaben(
-					demo.infos,
-					kinder.flatMap((k) => k.gruppen),
-					demo.gelesen
-				)),
-		...kindAufgaben(vollKinder, istElternKonto(), heute)
-	]);
+	// Bitte erledigen: nur Pflichten. Dringendes (Notfallkarte, Design-Runde D1)
+	// steht ganz vorne, sonst bleibt die Reihenfolge (stabile Sortierung).
+	const aufgaben = $derived<Aufgabe[]>(
+		[
+			...dienstAufgaben(
+				demo.dienstplan,
+				meineMinis().filter((m) => kinder.some((k) => k.vorname === m)),
+				demo.zugesagt,
+				demo.tausch,
+				heute
+			),
+			...(jugend
+				? []
+				: infoAufgaben(
+						demo.infos,
+						kinder.flatMap((k) => k.gruppen),
+						demo.gelesen
+					)),
+			...kindAufgaben(vollKinder, istElternKonto(), heute)
+		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
+	);
 	// Paket 5b Task 7: volljährige eigene Kinder ohne eigenes Konto, nur für Eltern-Konten.
 	const volljaehrigeKinder = $derived(
 		istElternKonto() ? vollKinder.filter((k) => volljaehrigFuerEltern(k, heute)) : []
@@ -79,8 +83,14 @@
 
 	// Freiwillig: Eltern offene Anmeldungen, Jugendliche die Tauschbörse.
 	const offeneAktionen = aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen');
-	const tauschboerse = $derived(demo.tausch.filter((t) => t.von !== ich));
+	// Wie auf der Minis-Seite: keine Gesuche zu vergangenen Gottesdiensten (Design-Runde D1).
 	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id);
+	const tauschboerse = $derived(
+		demo.tausch.filter((t) => {
+			const g = gd(t.gottesdienstId);
+			return t.von !== ich && !!g && !gottesdienstVergangen(g, heute);
+		})
+	);
 </script>
 
 <svelte:head><title>Start · Jungschar-Hub</title></svelte:head>
@@ -161,7 +171,8 @@
 			<ul class="liste">
 				{#each aufgaben as a (a.id)}
 					<li>
-						<a class="eintrag" href={resolve(a.pfad as '/')}>
+						<a class="eintrag" class:dringend={a.dringend} href={resolve(a.pfad as '/')}>
+							{#if a.dringend}<span class="punkt" aria-hidden="true"></span>{/if}
 							{#each kinderDerAufgabe(a) as kind (kind.id)}<KindMarke {kind} groesse={30} />{/each}
 							<span class="eintrag-text">
 								<strong>{a.text}</strong>
@@ -344,6 +355,15 @@
 		border-radius: 18px;
 		color: var(--text);
 		text-decoration: none;
+	}
+	/* Dringend wie in der Leitung (gelber Punkt mit Ring), Design-Runde D1. */
+	.punkt {
+		width: 10px;
+		height: 10px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		background: var(--farbe-gelb);
+		box-shadow: 0 0 0 3px var(--farbe-ocker-hell);
 	}
 	.eintrag:hover {
 		box-shadow: inset 0 0 0 2px var(--akzent-hell);

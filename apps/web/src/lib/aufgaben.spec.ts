@@ -207,7 +207,11 @@ describe('kindAufgaben', () => {
 		jonas.bestaetigtAm = '2026-09-01';
 		jonas.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
 		const a = kindAufgaben([jonas], true, '2026-10-18');
-		expect(a.map((x) => x.text)).toEqual(['1 Vorschlag der Leitung zu bestätigen']);
+		// Design-Runde D1: ohne Einwilligung steht zusätzlich die Notfallkarte-Aufgabe vorne.
+		expect(a.map((x) => x.text)).toEqual([
+			'Notfallkarte von Jonas ausfüllen',
+			'1 Vorschlag der Leitung zu bestätigen'
+		]);
 	});
 
 	it('volljähriges Mitglied selbst (Elias): beide Bereiche sichtbar', () => {
@@ -216,6 +220,65 @@ describe('kindAufgaben', () => {
 		elias.vorschlaege = [vorschlagAllergie, vorschlagErlaubnis];
 		const a = kindAufgaben([elias], false, '2026-10-18');
 		expect(a.map((x) => x.text)).toEqual(['2 Vorschläge der Leitung zu bestätigen']);
+	});
+
+	it('Notfallkarte ohne gültige Gesundheits-Einwilligung: Eltern, dringend, zum Stammblatt', () => {
+		const jonas = kind('k-jonas');
+		jonas.bestaetigtAm = '2026-09-01';
+		expect(kindAufgaben([jonas], true, '2026-10-18')).toEqual([
+			{
+				id: 'notfallkarte:k-jonas',
+				text: 'Notfallkarte von Jonas ausfüllen',
+				unter: 'Füchse + Minis',
+				pfad: '/mehr/kinder/k-jonas',
+				mini: 'Jonas',
+				dringend: true
+			}
+		]);
+	});
+
+	it('Notfallkarte: Jugendliche selbst „Deine Notfallkarte ausfüllen“', () => {
+		const sophie = kind('k-sophie');
+		sophie.bestaetigtAm = '2026-09-01';
+		sophie.einwilligung = { ...sophie.einwilligung, gesundheit: undefined };
+		expect(kindAufgaben([sophie], false, '2026-10-18').map((a) => a.text)).toEqual([
+			'Deine Notfallkarte ausfüllen'
+		]);
+	});
+
+	it('Notfallkarte: keine Aufgabe bei gültiger Einwilligung, auch nicht bei laufendem Widerruf', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = '2026-09-01';
+		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([]);
+		lena.einwilligung = {
+			...lena.einwilligung,
+			gesundheit: { am: '2026-09-01', widerrufenAm: '2026-10-15', wirksamAb: '2026-10-29' }
+		};
+		expect(kindAufgaben([lena], true, '2026-10-18')).toEqual([]);
+		// Nach dem Wirksamwerden des Widerrufs fehlt die Einwilligung wieder.
+		expect(kindAufgaben([lena], true, '2026-10-29').map((a) => a.text)).toContain(
+			'Notfallkarte von Lena ausfüllen'
+		);
+	});
+
+	it('Notfallkarte: keine Aufgabe ohne `rechte.daten` (Eltern bei „nur Zustimmungen“)', () => {
+		const sophie = kind('k-sophie');
+		sophie.sichtbarFuerEltern = 'zustimmungen';
+		sophie.bestaetigtAm = '2026-09-01';
+		sophie.einwilligung = { ...sophie.einwilligung, gesundheit: undefined };
+		expect(kindAufgaben([sophie], true, '2026-10-18')).toEqual([]);
+	});
+
+	it('Notfallkarte steht ganz vorne, auch vor den Aufgaben früherer Kinder', () => {
+		const lena = kind('k-lena');
+		lena.bestaetigtAm = undefined;
+		const jonas = kind('k-jonas');
+		jonas.bestaetigtAm = undefined;
+		expect(kindAufgaben([lena, jonas], true, '2026-10-18').map((a) => a.text)).toEqual([
+			'Notfallkarte von Jonas ausfüllen',
+			'Daten von Lena noch aktuell?',
+			'Daten von Jonas noch aktuell?'
+		]);
 	});
 
 	it('ohne Aufgaben: leeres Array', () => {

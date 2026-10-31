@@ -71,13 +71,13 @@ describe('Demo-Zustand: Leitung', () => {
 	it('bestätigt einen Tausch: Dienst wechselt, Anfrage ist erledigt', () => {
 		tauschBestaetigen('tb-1');
 		expect(dienst('g-1025', 3)).toEqual({ rolle: 'Weihrauchfass', mini: 'Hanna' });
-		expect(demo.tausch.map((t) => t.id)).toEqual(['tb-2']);
+		expect(demo.tausch.map((t) => t.id)).toEqual(['tb-2', 'tb-3']);
 	});
 
 	it('ändert ohne Meldung nichts', () => {
 		tauschBestaetigen('tb-2');
 		expect(dienst('g-1101', 1).mini).toBe('Hanna');
-		expect(demo.tausch).toHaveLength(2);
+		expect(demo.tausch).toHaveLength(3); // tb-3 seit Design-Runde D1
 	});
 
 	it('lässt die Anfrage nach einer Ablehnung offen', () => {
@@ -224,7 +224,7 @@ describe('Demo-Zustand: Leitung', () => {
 		tauschBestaetigen('tb-1');
 		demoZuruecksetzen();
 		expect(demo.rolle).toBe('eltern');
-		expect(demo.tausch).toHaveLength(2);
+		expect(demo.tausch).toHaveLength(3); // tb-3 seit Design-Runde D1
 		expect(dienst('g-1025', 3).mini).toBe('Elias');
 	});
 });

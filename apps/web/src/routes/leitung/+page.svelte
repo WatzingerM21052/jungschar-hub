@@ -186,14 +186,17 @@
 	const meineKinderVoll = $derived(
 		mitKindern ? demo.kinder.filter((k) => istKindVonPerson(k, demo.ichId, demo.konten)) : []
 	);
-	const kinderAufgaben = $derived<Aufgabe[]>([
-		...infoAufgaben(
-			demo.infos,
-			meineKinderVoll.flatMap((k) => k.gruppen),
-			demo.gelesen
-		),
-		...kindAufgaben(meineKinderVoll, true, heute)
-	]);
+	// Dringendes (Notfallkarte, Design-Runde D1) zuerst, sonst gleiche Reihenfolge.
+	const kinderAufgaben = $derived<Aufgabe[]>(
+		[
+			...infoAufgaben(
+				demo.infos,
+				meineKinderVoll.flatMap((k) => k.gruppen),
+				demo.gelesen
+			),
+			...kindAufgaben(meineKinderVoll, true, heute)
+		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
+	);
 
 	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
@@ -338,7 +341,7 @@
 			<ul class="aufgaben">
 				{#each kinderAufgaben as a (a.id)}
 					<li>
-						<a href={resolve(a.pfad as '/')} class="aufgabe">
+						<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
 							<span class="punkt" aria-hidden="true"></span>
 							<span class="aufgabe-text">{a.text}</span>
 							<span class="pfeil" aria-hidden="true">→</span>

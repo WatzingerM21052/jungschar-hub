@@ -30,9 +30,8 @@
 				>
 					<span class="name">{namen.get(k.id)}</span>
 					{#if k.notfall.allergene.length && gesundheitGueltig(k.einwilligung, heute)}
-						<span class="warnung"
-							><span aria-hidden="true">⚠</span><span class="unsichtbar">, Allergie</span></span
-						>
+						<!-- Design-Runde D1: „Allergie“ sichtbar neben ⚠, nicht nur für Screenreader. -->
+						<span class="warnung"><span aria-hidden="true">⚠</span> Allergie</span>
 					{/if}
 				</a>
 			</li>
@@ -89,17 +88,7 @@
 	.warnung {
 		flex-shrink: 0;
 		color: var(--farbe-warnung);
-		font-size: 14px;
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-		border: 0;
+		font-size: 13px;
+		font-weight: 700;
 	}
 </style>

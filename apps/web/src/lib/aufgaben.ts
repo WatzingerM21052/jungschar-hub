@@ -12,6 +12,7 @@ import { tagPlus } from './leitung';
 import {
 	datenAktuellFaellig,
 	elternDuerfen,
+	gesundheitGueltig,
 	selbstDarf,
 	sichtbareVorschlaege
 } from './verwaltung/einwilligung';
@@ -26,6 +27,8 @@ export type Aufgabe = {
 	mini?: string;
 	/** Aus welcher Gruppe die Info kommt. */
 	gruppe?: string;
+	/** Dringend (Design-Runde D1): steht vorne und ist wie Überfälliges markiert. */
+	dringend?: boolean;
 };
 
 /** So weit im Voraus wird um eine Zusage gebeten. */
@@ -96,13 +99,32 @@ export function naechsterTermin(
  * Daten noch aktuell?“), wenn fällig, und „{n} Vorschlag/Vorschläge der
  * Leitung zu bestätigen“, wenn Vorschläge offen sind, je nach Rechten am
  * Kind (Eltern oder das Kind/Mitglied selbst). Führt beide zum Stammblatt.
+ *
+ * Design-Runde D1 (Spez. §4): Ganz vorne und dringend steht „Notfallkarte von
+ * {Vorname} ausfüllen“ (selbst: „Deine Notfallkarte ausfüllen“), wenn das Konto
+ * die Daten pflegen darf und keine gültige Gesundheits-Einwilligung besteht.
+ * Dieselbe Bedingung wie die Marke „Notfallkarte nicht ausgefüllt“ unter
+ * „Meine Kinder“.
  */
 export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: string): Aufgabe[] {
-	return kinder.flatMap((kind) => {
+	const notfall: Aufgabe[] = [];
+	const uebrige = kinder.flatMap((kind) => {
 		const rechte = istEltern ? elternDuerfen(kind, stichtag) : selbstDarf(kind, stichtag);
 		const gruppen = kind.gruppen.map(gruppenName).join(' + ') || 'ohne Gruppe';
 		const pfad = `/mehr/kinder/${kind.id}`;
 		const aufgaben: Aufgabe[] = [];
+
+		if (rechte.daten && !gesundheitGueltig(kind.einwilligung, stichtag))
+			notfall.push({
+				id: `notfallkarte:${kind.id}`,
+				text: istEltern
+					? `Notfallkarte von ${kind.vorname} ausfüllen`
+					: 'Deine Notfallkarte ausfüllen',
+				unter: gruppen,
+				pfad,
+				mini: kind.vorname,
+				dringend: true
+			});
 
 		if (rechte.daten && datenAktuellFaellig(kind, stichtag))
 			aufgaben.push({
@@ -125,6 +147,7 @@ export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: strin
 
 		return aufgaben;
 	});
+	return [...notfall, ...uebrige];
 }
 
 /** Der nächste eigene Dienst eines Minis ab heute. */

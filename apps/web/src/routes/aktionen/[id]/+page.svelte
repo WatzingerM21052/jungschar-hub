@@ -5,7 +5,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
-	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { angemeldeteKinder, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -15,23 +15,43 @@
 	let { data }: PageProps = $props();
 	const aktion = $derived(data.aktion);
 	const status = $derived(anmeldeStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
+	const beendet = $derived(status === 'geschlossen');
 	let anmeldeHinweis = $state(false);
 	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
 	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
 	// Eine Leitung mit Eltern-Konto (GL zugleich Elternteil) meldet ihre Kinder
 	// hier ebenfalls an, im Backend dann als Eltern-Konto.
 	const kinder = $derived(kinderDesKontos());
+	// Design-Runde D1 (Spez. §2): angemeldet ist, wer in einem Termin der Aktion
+	// steht. Auswahl und Knopf gibt es nur für die noch nicht angemeldeten Kinder.
+	const angemeldet = $derived(
+		angemeldeteKinder(
+			aktion.id,
+			kinder.map((k) => k.id),
+			demo.termine
+		)
+	);
+	const offen = $derived(kinder.filter((k) => !angemeldet.includes(k.id)));
 	const uid = $props.id();
 	let kindId = $state(startKind());
-	// Das Kind aus der Ansicht, sonst das erste eigene. `demo.kind` kann noch
-	// vom vorigen Konto stammen (Review M3), dann nie „ anmelden“ ohne Namen.
+	// Das Kind aus der Ansicht, sonst das erste noch nicht angemeldete. `demo.kind`
+	// kann noch vom vorigen Konto stammen (Review M3), dann nie „ anmelden“ ohne Namen.
 	function startKind() {
 		const eigene = kinderDesKontos();
-		return eigene.find((k) => k.id === demo.kind)?.id ?? eigene[0]?.id ?? '';
+		const frei = eigene.filter(
+			(k) =>
+				!angemeldeteKinder(
+					data.aktion.id,
+					eigene.map((e) => e.id),
+					demo.termine
+				).includes(k.id)
+		);
+		return frei.find((k) => k.id === demo.kind)?.id ?? frei[0]?.id ?? '';
 	}
-	const name = $derived(
-		demo.rolle === 'jugend' ? 'Mich' : (kinder.find((k) => k.id === kindId)?.vorname ?? '')
-	);
+	// Rückfall auf das erste freie Kind, damit der Knopf nie einen schon
+	// angemeldeten Namen trägt.
+	const gewaehlt = $derived(offen.find((k) => k.id === kindId) ?? offen[0]);
+	const name = $derived(demo.rolle === 'jugend' ? 'Mich' : (gewaehlt?.vorname ?? ''));
 </script>
 
 <svelte:head><title>{aktion.titel} · Jungschar-Hub</title></svelte:head>
@@ -85,24 +105,36 @@
 		{#if demo.rolle === 'leitung'}
 			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
 		{/if}
-		{#if demo.rolle !== 'leitung' || kinder.length > 0}
-			<div class="knoepfe">
-				{#if demo.rolle !== 'jugend' && kinder.length > 1}
-					<label class="wen" for="wen-{uid}">Wen anmelden?</label>
-					<select id="wen-{uid}" bind:value={kindId}>
-						{#each kinder as kind (kind.id)}
-							<option value={kind.id}>{kind.vorname}</option>
-						{/each}
-					</select>
-				{/if}
-				<Knopf
-					variante="haupt"
-					onclick={() => (anmeldeHinweis = true)}
-					disabled={status === 'geschlossen'}
-				>
-					{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
-				</Knopf>
-			</div>
+		{#if kinder.length > 0}
+			<ul class="stand" aria-label="Anmeldestand">
+				{#each kinder as kind (kind.id)}
+					{@const drin = angemeldet.includes(kind.id)}
+					<li class:drin>
+						{#if demo.rolle === 'jugend'}
+							{drin ? 'Du bist angemeldet ✓' : 'Du bist nicht angemeldet'}
+						{:else}
+							{kind.vorname} {drin ? '✓ angemeldet' : '– nicht angemeldet'}
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			{#if beendet}
+				<p class="beendet">Anmeldung beendet. Fragen? Die Gruppenleitung hilft weiter.</p>
+			{:else if offen.length > 0}
+				<div class="knoepfe">
+					{#if demo.rolle !== 'jugend' && offen.length > 1}
+						<label class="wen" for="wen-{uid}">Wen anmelden?</label>
+						<select id="wen-{uid}" bind:value={kindId}>
+							{#each offen as kind (kind.id)}
+								<option value={kind.id}>{kind.vorname}</option>
+							{/each}
+						</select>
+					{/if}
+					<Knopf variante="haupt" onclick={() => (anmeldeHinweis = true)}>
+						{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
+					</Knopf>
+				</div>
+			{/if}
 		{/if}
 		{#if anmeldeHinweis}
 			<InfoBox titel="Noch nicht verfügbar">
@@ -215,6 +247,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+	}
+	.stand {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 4px;
+		font-size: 15px;
+	}
+	.stand li.drin {
+		font-weight: 700;
+	}
+	.beendet {
+		font-size: 14px;
 	}
 	.wen {
 		font-size: 14px;

@@ -11,7 +11,12 @@ import Seite from './+page.svelte';
  * Eltern-Konto sieht neben dem Link zur Anmeldeliste die Anmelde-Knöpfe für
  * ihre Kinder. Ein Kinder-Filter vom vorigen Konto (`demo.kind`) darf den
  * Knopf nie namenlos machen.
+ *
+ * Design-Runde D1: Die Fälle laufen am Jungscharlager. Es ist im ganzen
+ * Prüffenster offen und hat keine Anmeldung in den Startterminen; der
+ * Herbstausflug ist ab 31.10. beendet und zeigt dann keinen Knopf mehr.
  */
+const lager = aktionen.find((a) => a.id === 'lager-2027')!;
 const knopf = () => page.getByRole('button', { name: /anmelden$|auf die Warteliste$/ });
 /** Text des Knopfs ohne Leerzeichen am Rand. */
 async function knopfText() {
@@ -25,7 +30,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 	it('Katrin mit altem Kinder-Filter Lena (Familie Berger): Knopf für Ben, Link zur Liste', async () => {
 		demo.kind = 'k-lena';
 		anmelden('leitung');
-		await render(Seite, { data: { aktion: aktionen[0] } } as never);
+		await render(Seite, { data: { aktion: lager } } as never);
 		await expect
 			.element(page.getByRole('link', { name: /Anmeldeliste im Leitungsraum/ }))
 			.toBeVisible();
@@ -34,7 +39,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 
 	it('Theresa (ohne Eltern-Konto): nur der Link, kein Anmelde-Knopf', async () => {
 		anmelden('verantwortlich');
-		await render(Seite, { data: { aktion: aktionen[0] } } as never);
+		await render(Seite, { data: { aktion: lager } } as never);
 		await expect
 			.element(page.getByRole('link', { name: /Anmeldeliste im Leitungsraum/ }))
 			.toBeVisible();
@@ -44,7 +49,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 	it('Familie Berger mit Filter Jonas: Auswahl vorbelegt mit Jonas', async () => {
 		anmelden('eltern');
 		demo.kind = 'k-jonas';
-		await render(Seite, { data: { aktion: aktionen[0] } } as never);
+		await render(Seite, { data: { aktion: lager } } as never);
 		expect(await knopfText()).toMatch(/^Jonas (anmelden|auf die Warteliste)$/);
 	});
 });
