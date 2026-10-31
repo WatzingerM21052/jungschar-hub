@@ -8,7 +8,7 @@
  * überall sonst als Leitung. Navigation, Kopfzeile und Begrüßung richten sich
  * nach `kontoSicht()` bzw. `navRolle()`, nie nach der wirkenden Rolle.
  */
-import { elternKontoVon, wirkendeRolle, type Bereich } from '../verwaltung/doppelrolle';
+import { bereichVon, elternKontoVon, wirkendeRolle, type Bereich } from '../verwaltung/doppelrolle';
 import type { Konto } from '../verwaltung/modell';
 import type { Rolle } from './konten';
 import { demo } from './zustand.svelte';
@@ -52,4 +52,18 @@ export function bereichBetreten(bereich: Bereich): void {
 		elternKonto: !!sicht.elternKonto
 	});
 	if (demo.rolle !== rolle) demo.rolle = rolle;
+}
+
+/**
+ * Für das Root-Layout: den Bereich der Route anwenden, nach jedem
+ * Routenwechsel und jedem Kontowechsel (Review M1: Kontowechsel direkt auf
+ * /leitung ändert die Route nicht). Löst nie einen Direktaufruf aus: Wer zu
+ * einem Eltern- oder Jugendkonto wechselt, während er im Leitungsbereich ist,
+ * würde sonst sofort wieder zur Leitung. Den Direktaufruf beim Betreten macht
+ * das Leitungs-Layout.
+ */
+export function bereichDerRoute(routeId: string | null): void {
+	const bereich = bereichVon(routeId);
+	if (bereich === 'leitung' && demo.hauptrolle !== 'leitung') return;
+	bereichBetreten(bereich);
 }

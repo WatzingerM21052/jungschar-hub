@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANMELDUNG_SCHLUESSEL } from './anmeldung';
-import { bereichBetreten, kontoSicht, navRolle } from './bereich.svelte';
+import { bereichBetreten, bereichDerRoute, kontoSicht, navRolle } from './bereich.svelte';
 import { kinderDesKontos } from './familie.svelte';
 import { ansichtVon } from './konten';
 import { anmelden, sitzungWiederherstellen } from './sitzung.svelte';
@@ -121,6 +121,36 @@ describe('GL zugleich Elternteil: Anmeldung und Bereiche', () => {
 		expect(demo.rolle).toBe('eltern');
 		expect(demo.kontoId).toBe('k-familie-huber');
 		expect(ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)).toBe('leitung');
+	});
+
+	it('Kontowechsel direkt auf /leitung nach „Rolle nehmen“ (Review M1): Bereich wird neu angewandt', () => {
+		anmelden('verantwortlich');
+		expect(rolleNehmen('p-katrin', TAG)).toBe(true);
+		bereichDerRoute('/leitung');
+		// Kontowechsel zu Katrin auf derselben Route: `uebernehmen` rechnet „gemeinsam“ …
+		anmelden('leitung');
+		expect(demo.rolle).toBe('eltern');
+		// … das Root-Layout wendet den Bereich der Route danach neu an.
+		bereichDerRoute('/leitung');
+		expect(demo.rolle).toBe('leitung');
+		expect(demo.hauptrolle).toBe('leitung');
+		expect(demo.kontoId).toBe('k-familie-huber');
+	});
+
+	it('bereichDerRoute löst nie einen Direktaufruf aus (Wechsel zu Eltern im Leitungsbereich)', () => {
+		anmelden('leitung');
+		bereichDerRoute('/leitung/minis');
+		anmelden('eltern');
+		bereichDerRoute('/leitung/minis');
+		expect(demo.hauptrolle).toBe('eltern');
+		expect(demo.rolle).toBe('eltern');
+		expect(demo.kontoId).toBe('k-familie-berger');
+		// Familien- und gemeinsame Routen wirken wie `bereichBetreten`.
+		anmelden('leitung');
+		bereichDerRoute('/mehr/kinder/[kind]');
+		expect(demo.rolle).toBe('eltern');
+		bereichDerRoute('/kalender');
+		expect(demo.rolle).toBe('leitung');
 	});
 
 	it('demoZuruecksetzen setzt die Hauptrolle auf Elternteil', () => {

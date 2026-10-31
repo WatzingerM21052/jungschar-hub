@@ -218,13 +218,12 @@ const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x
  * viele Kinder es neu bekommen haben.
  */
 export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: string): number {
-	if (glRechtFehlt('abzeichen')) return 0;
+	// Nur die Leitung vergibt Abzeichen (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('abzeichen')) return 0;
 	let neu = 0;
 	for (const kind of ohneDoppelte(kinder)) {
-		if (demo.rolle === 'leitung') {
-			const k = demo.kinder.find((x) => x.id === kind);
-			if (!k || !leitungDarfMithelfen(k, datum)) continue;
-		}
+		const k = demo.kinder.find((x) => x.id === kind);
+		if (!k || !leitungDarfMithelfen(k, datum)) continue;
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
@@ -579,7 +578,8 @@ export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkeh
  * Umkehr). Nur, wo `leitungDarfAnwesenheit` am Stichtag gilt (Paket 5c).
  */
 export function anwesenheitUmschalten(terminId: string, kindId: string, stichtag: string): void {
-	if (glRechtFehlt('anwesenheit')) return;
+	// Nur die Leitung hakt die Anwesenheit ab (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('anwesenheit')) return;
 	if (!leitungDarfAnwesenheit(terminId, kindId, stichtag)) return;
 	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 	if (!demo.anwesenheit[terminId]) demo.anwesenheit[terminId] = [];
@@ -595,7 +595,7 @@ export function anwesenheitUmschalten(terminId: string, kindId: string, stichtag
  * übersprungen (Paket 5c); bleibt keines übrig, ändert sich nichts.
  */
 export function alleAnwesend(terminId: string, alle: string[], stichtag: string): Umkehr | null {
-	if (glRechtFehlt('anwesenheit')) return null;
+	if (demo.rolle !== 'leitung' || glRechtFehlt('anwesenheit')) return null;
 	const kinder = alle.filter((k) => leitungDarfAnwesenheit(terminId, k, stichtag));
 	if (kinder.length === 0) return null;
 	const hatte = terminId in demo.anwesenheit;
@@ -696,7 +696,8 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
  * (Paket 5c, `leitungDarfMithelfen` am `stichtag`).
  */
 export function hinweisSetzen(kindId: string, text: string, stichtag: string): boolean {
-	if (glRechtFehlt('stammblatt')) return false;
+	// Nur die Leitung schreibt den Hinweis für die Leitung (Review GL zugleich Elternteil, M2).
+	if (demo.rolle !== 'leitung' || glRechtFehlt('stammblatt')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !leitungDarfMithelfen(kind, stichtag)) return false;
 	const gekuerzt = text.trim();

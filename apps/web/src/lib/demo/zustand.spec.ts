@@ -279,6 +279,8 @@ describe('Demo-Zustand: Umkehr', () => {
 	});
 
 	it('Anwesenheit umschalten ist ihre eigene Umkehr', () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa'; // Verwaltung: der erste Eintrag ist eine Stunde der Wichtel.
 		const termin = Object.keys(demo.anwesenheit)[0];
 		const vorher = JSON.parse(JSON.stringify(demo.anwesenheit));
 		anwesenheitUmschalten(termin, 'k-lena', '2026-10-20');
@@ -386,7 +388,11 @@ describe('Demo-Zustand: Infos', () => {
 });
 
 describe('Demo-Zustand: Anwesenheit', () => {
-	beforeEach(() => demoZuruecksetzen());
+	// Nur die Leitung hakt ab (Katrin, GL Füchse).
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
 
 	it('„Alle da“ hakt alle ab und lässt sich zurücknehmen', () => {
 		anwesenheitUmschalten('f-1009', 'k-lena', '2026-10-20');
@@ -592,10 +598,76 @@ describe('GL zugleich Elternteil: kein GL-Vorschlag am eigenen Kind', () => {
 	});
 });
 
+describe('Leitungsalltag: falsche Rolle → ohne Änderung, ohne Protokoll (Review M2)', () => {
+	/** Zustand, der sich bei einer abgelehnten Aktion nicht ändern darf. */
+	const stand = () =>
+		JSON.stringify({
+			a: demo.abzeichen,
+			w: demo.anwesenheit,
+			k: demo.kinder,
+			pr: demo.protokoll.length
+		});
+
+	// Katrin im Familienbereich (wirkt als Elternteil) und Familie Berger.
+	for (const [name, setzen] of [
+		[
+			'Katrin als Elternteil',
+			() => {
+				demo.hauptrolle = 'leitung';
+				demo.rolle = 'eltern';
+				demo.ichId = 'p-katrin';
+				demo.kontoId = 'k-familie-huber';
+			}
+		],
+		[
+			'Familie Berger',
+			() => {
+				demo.rolle = 'eltern';
+				demo.kontoId = 'k-familie-berger';
+			}
+		],
+		[
+			'Sophie (Jugend)',
+			() => {
+				demo.hauptrolle = 'jugend';
+				demo.rolle = 'jugend';
+				demo.kontoId = 'k-sophie';
+			}
+		]
+	] as const) {
+		describe(name, () => {
+			beforeEach(() => {
+				demoZuruecksetzen();
+				setzen();
+			});
+
+			it('abzeichenVergeben', () => {
+				const vorher = stand();
+				expect(abzeichenVergeben('martinsfest', ['k-ben', 'k-lena'], '2026-10-20')).toBe(0);
+				expect(stand()).toBe(vorher);
+			});
+
+			it('anwesenheitUmschalten und alleAnwesend', () => {
+				const vorher = stand();
+				anwesenheitUmschalten('f-1016', 'k-ben', '2026-10-20');
+				expect(alleAnwesend('f-1016', ['k-ben', 'k-lena'], '2026-10-20')).toBeNull();
+				expect(stand()).toBe(vorher);
+			});
+
+			it('hinweisSetzen', () => {
+				const vorher = stand();
+				expect(hinweisSetzen('k-ben', 'Ein Hinweis', '2026-10-20')).toBe(false);
+				expect(stand()).toBe(vorher);
+			});
+		});
+	}
+});
+
 describe('Demo-Zustand: neue Einträge', () => {
 	beforeEach(() => demoZuruecksetzen());
 
 	it('Anwesenheit für eine noch leere Stunde wird gespeichert', () => {
+		demo.rolle = 'leitung';
 		anwesenheitUmschalten('f-1016', 'k-lena', '2026-10-20');
 		expect(demo.anwesenheit['f-1016']).toEqual(['k-lena']);
 		anwesenheitUmschalten('f-1016', 'k-ben', '2026-10-20');
@@ -603,6 +675,8 @@ describe('Demo-Zustand: neue Einträge', () => {
 	});
 
 	it('Abzeichen für ein Kind ohne Abzeichen wird gespeichert', () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa'; // Verwaltung: Felix ist kein Kind der Füchse.
 		expect(abzeichenVergeben('lager-1', ['k-felix'], '2026-10-18')).toBe(1);
 		expect(demo.abzeichen['k-felix']).toEqual([{ id: 'lager-1', datum: '2026-10-18' }]);
 	});

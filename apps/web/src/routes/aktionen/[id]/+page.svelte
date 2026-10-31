@@ -22,9 +22,12 @@
 	// hier ebenfalls an, im Backend dann als Eltern-Konto.
 	const kinder = $derived(kinderDesKontos());
 	const uid = $props.id();
-	let kindId = $state(demo.kind ?? familieErstesKind());
-	function familieErstesKind() {
-		return kinderDesKontos()[0]?.id ?? '';
+	let kindId = $state(startKind());
+	// Das Kind aus der Ansicht, sonst das erste eigene. `demo.kind` kann noch
+	// vom vorigen Konto stammen (Review M3), dann nie „ anmelden“ ohne Namen.
+	function startKind() {
+		const eigene = kinderDesKontos();
+		return eigene.find((k) => k.id === demo.kind)?.id ?? eigene[0]?.id ?? '';
 	}
 	const name = $derived(
 		demo.rolle === 'jugend' ? 'Mich' : (kinder.find((k) => k.id === kindId)?.vorname ?? '')
