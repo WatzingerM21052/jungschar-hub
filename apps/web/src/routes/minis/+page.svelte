@@ -58,10 +58,11 @@
 		meineDienste.filter((d) => gottesdienstVergangen(d.gottesdienst, heute))
 	);
 	// Tauschbörse: Gesuche zu vergangenen Gottesdiensten nicht zeigen, die Daten bleiben.
+	// Gesuche der eigenen Mini-Kinder sind nicht „übernehmbar“ (Review D1).
 	const offeneTausche = $derived(
 		demo.tausch.filter((t) => {
 			const g = demo.dienstplan.find((x) => x.id === t.gottesdienstId);
-			return t.von !== ich && !!g && !gottesdienstVergangen(g, heute);
+			return !minis.includes(t.von) && !!g && !gottesdienstVergangen(g, heute);
 		})
 	);
 	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id)!;
@@ -86,12 +87,23 @@
 			melden('Tauschanfrage an alle Minis der Gruppe geschickt.', { rueckgaengig: umkehr });
 	}
 
+	// Wer übernimmt: bei einem Mini-Kind dieses, bei mehreren wählt man oben in
+	// der Tauschbörse (Review D1). Rückfall auf das erste, falls die Wahl fehlt.
+	const uid = $props.id();
+	let uebernehmerWahl = $state('');
+	const uebernehmer = $derived(minis.includes(uebernehmerWahl) ? uebernehmerWahl : ich);
+	const mehrereMinis = $derived(minis.length > 1);
+
 	function uebernehmenJetzt(t: Tausch) {
-		const umkehr = uebernehmen(t.id, ich);
+		const wer = uebernehmer;
+		const umkehr = uebernehmen(t.id, wer);
 		if (umkehr)
-			melden(`Danke! Du übernimmst ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`, {
-				rueckgaengig: umkehr
-			});
+			melden(
+				mehrereMinis
+					? `Danke! ${wer} übernimmt ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`
+					: `Danke! Du übernimmst ${t.rolle} für ${t.von}, sobald der Tausch bestätigt ist.`,
+				{ rueckgaengig: umkehr }
+			);
 	}
 </script>
 
@@ -191,7 +203,7 @@
 				<h2 id="gd-{g.id}">{g.titel}</h2>
 				<ul class="dienste">
 					{#each g.dienste as d, i (i)}
-						<li class:ich={d.mini === ich} class:frei={!d.mini}>
+						<li class:ich={!!d.mini && minis.includes(d.mini)} class:frei={!d.mini}>
 							<span>{d.rolle}</span>
 							<strong>{d.mini ?? 'noch frei'}</strong>
 						</li>
@@ -205,6 +217,16 @@
 		>Tausch-Anfragen gehen immer an alle Minis der Gruppe, nie an eine einzelne Person. Die
 		Mini-Verantwortlichen bestätigen jeden Tausch.</InfoBox
 	>
+	{#if mehrereMinis && offeneTausche.length}
+		<div class="wer">
+			<label for="wer-{uid}">Wer übernimmt?</label>
+			<select id="wer-{uid}" bind:value={uebernehmerWahl}>
+				{#each minis as mini (mini)}
+					<option value={mini}>{mini}</option>
+				{/each}
+			</select>
+		</div>
+	{/if}
 	<ul class="liste abstand">
 		{#each offeneTausche as t (t.id)}
 			{@const g = gd(t.gottesdienstId)}
@@ -215,9 +237,11 @@
 				</div>
 				<h2>{t.von} sucht eine Vertretung</h2>
 				<p class="leise">{g.titel}{t.grund ? ` · ${t.grund}` : ''}</p>
-				{#if ich && t.uebernimmt === ich}
+				{#if t.uebernimmt && minis.includes(t.uebernimmt)}
 					<p class="status">
-						Danke! Du hast dich gemeldet. Die Mini-Verantwortlichen bestätigen den Tausch.
+						{mehrereMinis
+							? `Danke! ${t.uebernimmt} hat sich gemeldet.`
+							: 'Danke! Du hast dich gemeldet.'} Die Mini-Verantwortlichen bestätigen den Tausch.
 						<Knopf
 							variante="leise"
 							onclick={() => {
@@ -229,7 +253,9 @@
 				{:else if t.uebernimmt}
 					<p class="leise">{t.uebernimmt} hat sich schon gemeldet.</p>
 				{:else if ich}
-					<Knopf onclick={() => uebernehmenJetzt(t)}>Ich kann übernehmen</Knopf>
+					<Knopf onclick={() => uebernehmenJetzt(t)}
+						>{mehrereMinis ? `${uebernehmer} kann übernehmen` : 'Ich kann übernehmen'}</Knopf
+					>
 				{/if}
 			</li>
 		{/each}
@@ -385,6 +411,27 @@
 	dd {
 		margin: 0;
 		line-height: 1.55;
+	}
+	.wer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		margin-top: 14px;
+	}
+	.wer label {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.wer select {
+		font: inherit;
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: 14px;
+		background: var(--flaeche);
+		color: var(--text);
 	}
 	.vergangen {
 		margin-top: 18px;

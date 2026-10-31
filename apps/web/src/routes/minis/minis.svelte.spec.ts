@@ -111,3 +111,44 @@ describe('Minis: Name des Reiters', () => {
 		await expect.element(page.getByRole('radio', { name: 'Meine Dienste' })).toBeChecked();
 	});
 });
+
+describe('Minis: mehrere eigene Mini-Kinder (Review D1)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen.push('minis');
+		demo.dienstplan = [
+			gd('g-a', tagPlus(heute, 1), 'Gottesdienst Jonas', 'Jonas'),
+			gd('g-b', tagPlus(heute, 2), 'Gottesdienst Lena', 'Lena')
+		];
+		demo.tausch = [
+			{ id: 't-jonas', gottesdienstId: 'g-a', rolle: 'Leuchter', von: 'Jonas' },
+			{ id: 't-mia', gottesdienstId: 'g-b', rolle: 'Kreuz', von: 'Mia' }
+		];
+	});
+
+	it('Aktionen je Dienst mit dem Kind des Dienstes', async () => {
+		demo.tausch = [];
+		await render(Seite);
+		const karteLena = page.getByRole('listitem').filter({ hasText: 'Gottesdienst Lena' });
+		await karteLena.getByRole('button', { name: 'Bin da' }).click();
+		expect(demo.zugesagt).toEqual(['g-b:Leuchter:Lena']);
+	});
+
+	it('Tauschbörse: Gesuche eigener Kinder nicht übernehmbar, Auswahl, wer übernimmt', async () => {
+		await render(Seite);
+		const reiter = page.getByRole('radio', { name: /^Tausch/ });
+		await expect.element(reiter).toHaveAccessibleName('Tausch (1)');
+		await reiter.click();
+		expect(document.body.textContent).not.toContain('Jonas sucht eine Vertretung');
+		await expect
+			.element(page.getByRole('heading', { name: 'Mia sucht eine Vertretung' }))
+			.toBeVisible();
+		// Vorbelegt mit dem ersten Mini-Kind (Lena), Jonas wählt man aus.
+		await expect.element(page.getByRole('button', { name: 'Lena kann übernehmen' })).toBeVisible();
+		await page.getByLabelText('Wer übernimmt?').selectOptions('Jonas');
+		await page.getByRole('button', { name: 'Jonas kann übernehmen' }).click();
+		expect(demo.tausch.find((t) => t.id === 't-mia')!.uebernimmt).toBe('Jonas');
+		await expect.element(page.getByText(/Danke! Jonas hat sich gemeldet\./)).toBeVisible();
+	});
+});

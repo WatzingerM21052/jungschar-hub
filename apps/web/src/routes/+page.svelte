@@ -4,7 +4,7 @@
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
-	import { aktionen, anmeldeStatus, statusText } from '#lib/demo/aktionen.ts';
+	import { aktionen, angemeldeteKinder, anmeldeStatus, statusText } from '#lib/demo/aktionen.ts';
 	import {
 		eigeneKinder,
 		familie,
@@ -82,7 +82,19 @@
 			: kinder.filter((k) => (k.gruppen as string[]).includes(a.gruppe ?? ''));
 
 	// Freiwillig: Eltern offene Anmeldungen, Jugendliche die Tauschbörse.
-	const offeneAktionen = aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen');
+	// Nur bei offener Anmeldung und solange noch ein Kind (der Ansicht) nicht
+	// angemeldet ist (Review D1), sonst widerspricht es dem Stand der Aktion.
+	const offeneAktionen = $derived(
+		aktionen.filter(
+			(a) =>
+				anmeldeStatus(a, heute) !== 'geschlossen' &&
+				angemeldeteKinder(
+					a.id,
+					kinder.map((k) => k.id),
+					demo.termine
+				).length < kinder.length
+		)
+	);
 	// Wie auf der Minis-Seite: keine Gesuche zu vergangenen Gottesdiensten (Design-Runde D1).
 	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id);
 	const tauschboerse = $derived(
@@ -208,7 +220,7 @@
 				</ul>
 			{/if}
 		</section>
-	{:else}
+	{:else if offeneAktionen.length}
 		<section aria-labelledby="freiwillig-titel">
 			<h2 class="abschnitt leise" id="freiwillig-titel">Freiwillig · könnte euch interessieren</h2>
 			<ul class="liste">
