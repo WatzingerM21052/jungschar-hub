@@ -12,7 +12,7 @@ import { erlaubnisStand } from '#lib/verwaltung/stammblatt.ts';
 /*
  * Design-Runde D2 (Spez. 2026-11-01 §3): Zeile „Fotos“ mit Zusammenfassung,
  * Dialog mit gesperrten Unterpunkten, „Übernehmen“ mit Rückgängig, bei 14–17
- * je Punkt „… → gilt: …“.
+ * je Punkt beide Seiten als Zeichen, die Zeile grün (gilt) oder rot (D2b).
  */
 const STICHTAG = '2026-10-20';
 const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
@@ -99,13 +99,25 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		expect(kind('k-lena').einwilligung.fotoSeiten?.eltern?.punkte.F2?.widerrufenAm).toBe(STICHTAG);
 	});
 
-	it('Eltern Mayr bei Sophie (15): je Punkt „Sophie: … · ihr: … → gilt: …“', async () => {
+	it('Eltern Mayr bei Sophie (15): je Punkt Kind- und Eltern-Zeichen, Zeile grün/rot', async () => {
 		alsEltern('k-familie-mayr', 'k-sophie');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von Sophie' });
-		await expect.element(dialog.getByText('Sophie: ja · ihr: ja → gilt: ja').first()).toBeVisible();
+		await expect
+			.element(schalter(/^Darf bei Aktionen/))
+			.toHaveAccessibleDescription('Sophie: ja, ihr: ja, gilt: ja');
 		await schalter(/^Fotos auf der Website/).click();
-		await expect.element(dialog.getByText('Sophie: nein · ihr: ja → gilt: nein')).toBeVisible();
+		await expect
+			.element(schalter(/^Fotos auf der Website/))
+			.toHaveAccessibleDescription('Sophie: nein, ihr: ja, gilt: nein');
+		// Sichtbar keine Satzkette, nur die Zeichen: Kind = Sophie, Erwachsene = ihr.
+		const website = dialog.element().querySelector('.vergleich[data-punkt="F4"]')!;
+		expect(website.getAttribute('data-kind')).toBe('nein');
+		expect(website.getAttribute('data-eltern')).toBe('ja');
+		expect(website.querySelector('[data-wer="kind"]')?.getAttribute('data-stand')).toBe('nein');
+		expect(website.querySelector('[data-wer="eltern"]')?.getAttribute('data-stand')).toBe('ja');
+		expect(website.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
+		expect(dialog.element().textContent).not.toContain('→');
 	});
 });
 
@@ -115,16 +127,29 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 		meldungen.liste = [];
 	});
 
-	it('Sophie: „Eltern: … · du: … → gilt: …“, gespeichert wird die eigene Seite', async () => {
+	it('Sophie: „Eltern: …, du: …, gilt: …“, gespeichert wird die eigene Seite', async () => {
 		alsSelbst('k-sophie');
 		await expect.element(zeile().getByText(/Es gilt nur, was du und deine Eltern/)).toBeVisible();
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-		await expect.element(dialog.getByText('Eltern: ja · du: ja → gilt: ja').first()).toBeVisible();
-		await schalter(/^Fotos in der Galerie für Familien/).click();
-		await expect
-			.element(dialog.getByText('Eltern: ja · du: nein → gilt: nein').first())
-			.toBeVisible();
+		const galerie = schalter(/^Fotos in der Galerie für Familien/);
+		await expect.element(galerie).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: ja');
+		expect(
+			dialog
+				.element()
+				.querySelector('.vergleich[data-punkt="F2"]')
+				?.closest('.punkt')
+				?.getAttribute('data-gilt')
+		).toBe('ja');
+		await galerie.click();
+		await expect.element(galerie).toHaveAccessibleDescription('Eltern: ja, du: nein, gilt: nein');
+		expect(
+			dialog
+				.element()
+				.querySelector('.vergleich[data-punkt="F2"]')
+				?.closest('.punkt')
+				?.getAttribute('data-gilt')
+		).toBe('nein');
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect
 			.element(zeile().getByText('Nur fotografieren, nicht zeigen', { exact: true }))
@@ -143,6 +168,12 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 		await expect
 			.element(page.getByRole('dialog').getByText('Eltern haben noch nicht gewählt.'))
 			.toBeVisible();
+		// Das Eltern-Zeichen mit grauem „?“, und keine Vergleichszeilen.
+		const dialog = page.getByRole('dialog').element();
+		expect(dialog.querySelector('.fehlt [data-wer="eltern"]')?.getAttribute('data-stand')).toBe(
+			'offen'
+		);
+		expect(dialog.querySelectorAll('.vergleich')).toHaveLength(0);
 		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeInTheDocument();
 	});
 
@@ -193,13 +224,13 @@ describe('Gesperrte Unterpunkte erklären sich (Review I-1, M-2)', () => {
 			.toHaveAccessibleDescription('Erst „Darf fotografiert werden“ einschalten.');
 	});
 
-	it('14–17: die Zeile „… → gilt: …“ gehört zum Schalter', async () => {
+	it('14–17: der Vergleich gehört zum Schalter', async () => {
 		alsSelbst('k-sophie');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		await schalter(/^Fotos auf der Website/).click();
 		await expect
 			.element(schalter(/^Fotos auf der Website/))
-			.toHaveAccessibleDescription('Eltern: nein · du: ja → gilt: nein');
+			.toHaveAccessibleDescription('Eltern: nein, du: ja, gilt: nein');
 	});
 });
 

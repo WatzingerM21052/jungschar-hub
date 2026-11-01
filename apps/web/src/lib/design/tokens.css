@@ -65,6 +65,11 @@
 	--warnung-flaeche: #fdecea;
 	--warnung-rand: #f4c7c2;
 
+	/* Erfolg (z. B. „gilt“ beim Foto-Vergleich): dunkles Grün 5,6:1 auf der Fläche */
+	--erfolg: #2e6b32;
+	--erfolg-flaeche: #e7f3e7;
+	--erfolg-rand: #b9dbbb;
+
 	/* Schrift */
 	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
 	--schrift-text: 'DM Sans', system-ui, sans-serif;
