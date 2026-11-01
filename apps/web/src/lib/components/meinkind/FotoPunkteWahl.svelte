@@ -30,6 +30,15 @@
 	const text = (p: FotoPunkt) => FOTO_PUNKTE.find((x) => x.punkt === p)!.text;
 	const frei = (p: FotoPunkt) => fotoVoraussetzung(p, menge);
 
+	// Warum ein Unterpunkt gesperrt ist (Review I-1): zuerst der eigentliche
+	// Grund, also F1, wenn er fehlt.
+	function gesperrtWeil(p: FotoPunkt): string | undefined {
+		if (frei(p)) return undefined;
+		if (!menge.has('F1')) return 'Erst „Darf fotografiert werden“ einschalten.';
+		if (p === 'F7') return 'Erst „Galerie für Familien, die dabei waren“ einschalten.';
+		return 'Erst einen Ort der Veröffentlichung wählen (Pfarrblatt, Website oder Social Media).';
+	}
+
 	function setzen(p: FotoPunkt, an: boolean) {
 		punkte = an ? [...punkte.filter((x) => x !== p), p] : punkte.filter((x) => x !== p);
 	}
@@ -37,14 +46,19 @@
 
 {#snippet punkt(p: FotoPunkt, beschreibung?: string)}
 	{@const zeile = vergleich?.(p)}
+	{@const grund = gesperrtWeil(p)}
 	<Schalter
 		id="{uid}-{p}"
 		label={text(p)}
 		{beschreibung}
-		gesperrt={!frei(p)}
+		gesperrt={!!grund}
+		beschriebenVon={[grund ? `${uid}-${p}-grund` : '', zeile ? `${uid}-${p}-gilt` : '']
+			.filter(Boolean)
+			.join(' ')}
 		bind:an={() => menge.has(p) && frei(p), (an: boolean) => setzen(p, an)}
 	/>
-	{#if zeile}<p class="vergleich" data-punkt={p}>{zeile}</p>{/if}
+	{#if grund}<p class="grund" id="{uid}-{p}-grund">{grund}</p>{/if}
+	{#if zeile}<p class="vergleich" id="{uid}-{p}-gilt" data-punkt={p}>{zeile}</p>{/if}
 {/snippet}
 
 <div class="wahl">
@@ -76,6 +90,7 @@
 	.vorname {
 		margin-top: 6px;
 	}
+	.grund,
 	.vergleich {
 		margin: -8px 0 10px;
 		font-size: 13px;

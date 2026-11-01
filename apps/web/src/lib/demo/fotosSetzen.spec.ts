@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { demo, demoZuruecksetzen, fotosSetzen } from './zustand.svelte';
+import { demo, demoZuruecksetzen, fotosSetzen, widerrufen } from './zustand.svelte';
 import { papierHochladen } from './papierAktionen.svelte';
 import { fotosWirksam, fotosZusammenfassung } from '../verwaltung/fotos';
 import type { FotoPunkt } from '../verwaltung/modell';
@@ -223,5 +223,43 @@ describe('fotosSetzen und Papier (Schutzregel)', () => {
 		expect(fotosSetzen('k-elias', 'selbst', ['F1', 'F2'], TAG)).not.toBeNull();
 		expect(kind('k-elias').einwilligung.papier?.fotos).toBeUndefined();
 		expect(kind('k-elias').papier![0].widerrufen).toBeUndefined();
+	});
+});
+
+describe('Rückgängig stellt nur die eigene Foto-Seite her (Review I-2)', () => {
+	const datei = { name: 'erklaerung.pdf', typ: 'application/pdf', groesse: 1000 };
+
+	it('A: ein Widerruf der Gesundheitsdaten dazwischen bleibt (letzterWiderruf, Papier-Zeiger)', () => {
+		als('leitung', 'p-theresa');
+		expect(papierHochladen('k-elias', 'gesundheit', '2026-10-15', datei, TAG)).not.toBeNull();
+		als('jugend', 'k-elias');
+		const umkehr = fotosSetzen('k-elias', 'selbst', ['F1'], TAG)!;
+		expect(widerrufen('k-elias', 'gesundheit', '2026-10-21', [])).not.toBe(false);
+		const e = kind('k-elias').einwilligung;
+		expect(e.letzterWiderruf?.gesundheit).toBe('2026-10-21');
+		expect(e.papier?.gesundheit).toBeUndefined();
+
+		umkehr();
+		expect(e.letzterWiderruf?.gesundheit).toBe('2026-10-21');
+		expect(e.letzterWiderruf?.fotosSelbst).toBeUndefined();
+		expect(e.papier?.gesundheit).toBeUndefined();
+		expect(e.gesundheit?.widerrufenAm).toBe('2026-10-21');
+		expect(wirksam('k-elias')).toEqual(['F1', 'F2']);
+	});
+
+	it('B: 14–17, Sophies Rückgängig lässt die spätere Wahl der Eltern stehen', () => {
+		als('jugend', 'k-sophie');
+		const umkehr = fotosSetzen('k-sophie', 'selbst', ['F1'], TAG)!;
+		als('eltern', 'k-familie-mayr');
+		expect(fotosSetzen('k-sophie', 'eltern', ['F1', 'F2', 'F4'], TAG)).not.toBeNull();
+		const eltern = JSON.stringify(kind('k-sophie').einwilligung.fotoSeiten?.eltern);
+		const elternWiderruf = kind('k-sophie').einwilligung.letzterWiderruf?.fotos;
+
+		als('jugend', 'k-sophie');
+		umkehr();
+		expect(JSON.stringify(kind('k-sophie').einwilligung.fotoSeiten?.eltern)).toBe(eltern);
+		expect(kind('k-sophie').einwilligung.letzterWiderruf?.fotos).toBe(elternWiderruf);
+		expect(kind('k-sophie').einwilligung.letzterWiderruf?.fotosSelbst).toBeUndefined();
+		expect(wirksam('k-sophie')).toEqual(['F1', 'F2']);
 	});
 });

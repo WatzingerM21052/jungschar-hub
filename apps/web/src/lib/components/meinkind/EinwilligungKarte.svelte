@@ -1,15 +1,19 @@
 <script lang="ts">
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
-	import { einwilligen, fotosSetzen } from '#lib/demo/zustand.svelte.ts';
+	import FotosDialog from '#lib/components/meinkind/FotosDialog.svelte';
+	import { einwilligen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 
 	/*
-	 * Erstes Ausfüllen (Spez. §4.5): einmal Datenschutzinfo, Gesundheitsdaten
-	 * und Fotos bestätigen, jeweils mit Datum. Nur die Datenschutzinfo ist
-	 * Pflicht. Gesundheitsdaten und Fotos sind freiwillig und später getrennt
-	 * widerrufbar. Mit `selbst` spricht die Karte das Mitglied direkt an.
+	 * Erstes Ausfüllen (Spez. §4.5): einmal Datenschutzinfo und Gesundheitsdaten
+	 * bestätigen, jeweils mit Datum. Nur die Datenschutzinfo ist Pflicht.
+	 * Fotos haben keinen eigenen Schalter mehr (Design-Runde D2, Review I-3,
+	 * Entscheidung des Projektinitiators): Die Zeile „Fotos“ öffnet denselben
+	 * Dialog wie bei den Einwilligungen. Mit `selbst` spricht die Karte das
+	 * Mitglied direkt an.
 	 */
 	let {
 		kind,
@@ -19,14 +23,12 @@
 
 	let datenschutz = $state(false);
 	let gesundheit = $state(false);
-	let fotos = $state(false);
+	let fotosOffen = $state(false);
 	let versucht = $state(false);
 	const uid = $props.id();
 
 	const wer = $derived(selbst ? 'dich' : kind.vorname);
-	// Fotos (Design-Runde D2): Der Schalter heißt wie früher „Fotos ja“ = F1 + F2
-	// auf der eigenen Seite, mit `selbst` also der Seite des Mitglieds. Fein
-	// einstellen geht danach im Dialog „Fotos“ bei den Einwilligungen.
+	const fotosText = $derived(fotosZusammenfassung(fotosWirksam(kind, stichtag)));
 	const fehler = $derived(
 		versucht && !datenschutz
 			? `Bitte ${selbst ? 'bestätige' : 'bestätigt'} zuerst die Datenschutzinfo.`
@@ -41,7 +43,6 @@
 		}
 		if (!einwilligen(kind.id, 'datenschutz', stichtag)) return;
 		if (gesundheit) einwilligen(kind.id, 'gesundheit', stichtag);
-		if (fotos) fotosSetzen(kind.id, selbst ? 'selbst' : 'eltern', ['F1', 'F2'], stichtag);
 		melden('Danke, bestätigt.');
 	}
 </script>
@@ -67,22 +68,25 @@
 			beschreibung="Freiwillig. Allergien, Medikamente, Notfallkontakte. Ohne Einwilligung bleibt die Notfallkarte leer."
 			bind:an={gesundheit}
 		/>
-		<Schalter
-			id="fo-{uid}"
-			label="Fotos"
-			beschreibung="Freiwillig. Fotos in der Gruppe und in der Galerie für Familien, die dabei waren."
-			bind:an={fotos}
-		/>
+	</div>
+	<div class="fotos">
+		<div class="was">
+			<strong>Fotos</strong>
+			<span class="leise">{fotosText}</span>
+		</div>
+		<Knopf aria-label="Fotos ändern" onclick={() => (fotosOffen = true)}>Ändern</Knopf>
 	</div>
 	{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
 	<p class="leise">
 		{selbst ? 'Du darfst' : `${kind.vorname} darf`} auch ohne die freiwilligen Punkte überall mitmachen.
-		Beides lässt sich später unten bei den Einwilligungen ändern.
+		Gesundheitsdaten und Fotos lassen sich später unten bei den Einwilligungen ändern.
 	</p>
 	<div class="aktion">
 		<Knopf variante="haupt" onclick={bestaetigen}>Bestätigen</Knopf>
 	</div>
 </section>
+
+<FotosDialog {kind} {stichtag} seite={selbst ? 'selbst' : 'eltern'} bind:offen={fotosOffen} />
 
 <style>
 	.karte {
@@ -107,6 +111,21 @@
 		display: grid;
 		gap: 4px;
 		padding: 4px 0;
+	}
+	.fotos {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6px 12px;
+		padding: 10px 0 4px;
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.was {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
 	}
 	.leise {
 		font-size: 14px;

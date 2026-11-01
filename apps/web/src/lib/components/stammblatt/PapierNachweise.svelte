@@ -73,6 +73,12 @@
 				? ` · ${fotosZusammenfassung(fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)]))}`
 				: '';
 		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}${fotos}`;
+		// Eine Foto-Seite ohne Punkte und ohne Widerruf heißt „Keine Fotos“ gewählt,
+		// nicht „Eingewilligt“ (Review M-1).
+		const fotoSeite =
+			art === 'fotos' ? kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)] : undefined;
+		if (fotoSeite && Object.keys(fotoSeite.punkte).length === 0)
+			return `Keine Fotos, gewählt am ${datumText(fotoSeite.am)}`;
 		const eintrag = eintragVon(art);
 		if (!eintrag) return 'fehlt';
 		if (eintrag.widerrufenAm) {

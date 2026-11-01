@@ -280,6 +280,13 @@ describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
 		await expect.element(liste.getByText(text, { exact: true })).toBeVisible();
 	});
 
+	it('Review M-1: eine Foto-Seite ohne Punkte zeigt „Keine Fotos“, nicht „Eingewilligt“', async () => {
+		noah().einwilligung.fotoSeiten = { eltern: { am: '2026-10-05', herkunft: 'app', punkte: {} } };
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await expect.element(page.getByText('Keine Fotos, gewählt am 05.10.2026')).toBeVisible();
+		expect(document.body.textContent).not.toContain('Eingewilligt am 05.10.2026');
+	});
+
 	it('Schutzregel: Erklärung vor dem Widerruf meldet sich am Datumsfeld und lädt nichts hoch', async () => {
 		// Fix-Runde I1: Die Regel prüft gegen `letzterWiderruf`, nicht mehr
 		// direkt gegen `widerrufenAm` (das eine erneute Zustimmung ersetzen würde).

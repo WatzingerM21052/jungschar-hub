@@ -1385,9 +1385,10 @@ function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): b
  * Widerruf wird der Nachweis zudem als widerrufen markiert, wie bei
  * `widerrufen`. Protokoll: `foto-zustimmung-geaendert`, nie mit den Punkten.
  *
- * Gibt eine Umkehr für „Rückgängig“ zurück, die den Stand davor genau
- * wiederherstellt (Seiten, `letzterWiderruf`, Papier-Zeiger und Markierung
- * des Nachweises) und das ebenfalls protokolliert. Falsche Rolle, fremdes
+ * Gibt eine Umkehr für „Rückgängig“ zurück, die nur das wiederherstellt,
+ * was diese Aktion geändert hat (die eigene Seite, ihren Eintrag in
+ * `letzterWiderruf`, den Papier-Zeiger für Fotos und die Markierung des
+ * Nachweises), und das ebenfalls protokolliert. Falsche Rolle, fremdes
  * oder unbekanntes Kind, oder keine echte Änderung: `null`, ohne Änderung
  * und ohne Protokoll.
  */
@@ -1413,18 +1414,23 @@ export function fotosSetzen(
 		e.papier?.fotos !== undefined && papierFotoSeite(kind, stichtag) === seite
 			? e.papier.fotos
 			: undefined;
-	// Eigene Kopie: `$state.snapshot` klont nur im Browser (Proxy), im Server-Test nicht.
+	// Nur, was diese Aktion berührt (Review I-2): die eigene Seite, ihr Eintrag
+	// in `letzterWiderruf`, der Papier-Zeiger für Fotos und die Markierung des
+	// einen Nachweises. Andere Einwilligungen und die andere Seite bleiben,
+	// auch wenn sie inzwischen geändert wurden. Eigene Kopie: `$state.snapshot`
+	// klont nur im Browser (Proxy), im Server-Test nicht.
+	const schluessel = fotoWiderrufSchluessel(seite);
 	const vorher = structuredClone(
 		$state.snapshot({
-			fotoSeiten: e.fotoSeiten,
-			letzterWiderruf: e.letzterWiderruf,
-			papier: e.papier,
+			seite: e.fotoSeiten?.[seite],
+			letzterWiderruf: e.letzterWiderruf?.[schluessel],
+			papierFotos: e.papier?.fotos,
 			nachweisWiderrufen: kind.papier?.find((n) => n.id === nachweisId)?.widerrufen
 		})
 	);
 
 	kind.einwilligung.fotoSeiten = { ...e.fotoSeiten, [seite]: stand };
-	if (widerrufen) letztenWiderrufMerken(kind, fotoWiderrufSchluessel(seite), stichtag);
+	if (widerrufen) letztenWiderrufMerken(kind, schluessel, stichtag);
 	if (nachweisId !== undefined) {
 		if (widerrufen) papierNachweisInAppWiderrufen(kind, 'fotos', stichtag);
 		else kind.einwilligung.papier!.fotos = undefined;
@@ -1434,11 +1440,22 @@ export function fotosSetzen(
 	return () => {
 		const k = demo.kinder.find((x) => x.id === kindId);
 		if (!k || !darfFotoSeiteAendern(k, seite, stichtag)) return;
-		k.einwilligung.fotoSeiten = vorher.fotoSeiten;
-		k.einwilligung.letzterWiderruf = vorher.letzterWiderruf;
-		k.einwilligung.papier = vorher.papier;
-		const nachweis = k.papier?.find((n) => n.id === nachweisId);
-		if (nachweis) nachweis.widerrufen = vorher.nachweisWiderrufen;
+		const ein = k.einwilligung;
+		const seiten = { ...ein.fotoSeiten };
+		if (vorher.seite) seiten[seite] = vorher.seite;
+		else delete seiten[seite];
+		ein.fotoSeiten = seiten;
+		if (widerrufen) {
+			const letzter = { ...ein.letzterWiderruf };
+			if (vorher.letzterWiderruf) letzter[schluessel] = vorher.letzterWiderruf;
+			else delete letzter[schluessel];
+			ein.letzterWiderruf = Object.keys(letzter).length ? letzter : undefined;
+		}
+		if (nachweisId !== undefined) {
+			ein.papier = { ...ein.papier, fotos: vorher.papierFotos };
+			const nachweis = k.papier?.find((n) => n.id === nachweisId);
+			if (nachweis) nachweis.widerrufen = vorher.nachweisWiderrufen;
+		}
 		protokollieren('foto-zustimmung-geaendert', { kindId });
 	};
 }

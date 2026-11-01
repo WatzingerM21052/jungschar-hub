@@ -104,12 +104,12 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 	afterEach(() => page.viewport(414, 896));
 
 	/**
-	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, setzt
-	 * der Fotos-Schalter beim ersten Ausfüllen die eigene Seite, nicht die der
-	 * Eltern — sonst würde `fotosWirksam` die eigene Zustimmung ignorieren
-	 * (Spez. §4.5). Design-Runde D2: „Fotos ja“ heißt F1 + F2.
+	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, gilt
+	 * die eigene Seite, nicht die der Eltern. Design-Runde D2, Review I-3
+	 * (Entscheidung des Projektinitiators): Beim ersten Ausfüllen gibt es keinen
+	 * eigenen Foto-Schalter mehr, die Zeile „Fotos“ öffnet denselben Dialog.
 	 */
-	it('Fotos-Schalter setzt die eigene Seite auf F1 + F2, nicht die der Eltern', async () => {
+	it('erstes Ausfüllen: kein Foto-Schalter, „Fotos · Ändern“ öffnet den Dialog für die eigene Seite', async () => {
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-elias';
 		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
@@ -117,9 +117,16 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 
 		await render(Seite, { data: { kindId: 'k-elias' } } as never);
 
-		await page.getByRole('switch', { name: /^Datenschutzinfo gelesen/ }).click();
-		await page.getByRole('switch', { name: /^Fotos/ }).click();
-		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		const karte = page.getByRole('region', { name: 'Kurz zum Datenschutz' });
+		await expect.element(karte.getByText('Keine Fotos', { exact: true })).toBeVisible();
+		expect(karte.getByRole('switch', { name: /^Fotos/ }).elements()).toHaveLength(0);
+
+		await karte.getByRole('button', { name: 'Fotos ändern' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
+		await dialog.getByRole('switch', { name: /^Darf bei Aktionen/ }).click();
+		await dialog.getByRole('switch', { name: /^Fotos in der Galerie für Familien/ }).click();
+		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect.element(karte.getByText('Galerie', { exact: true })).toBeVisible();
 
 		expect(elias.einwilligung.fotoSeiten?.eltern).toBeUndefined();
 		expect(Object.keys(elias.einwilligung.fotoSeiten?.selbst?.punkte ?? {})).toEqual(['F1', 'F2']);

@@ -6,6 +6,8 @@ import { meldungen } from '#lib/meldung.svelte.ts';
 import { elternDuerfen, selbstDarf } from '#lib/verwaltung/einwilligung.ts';
 import EinwilligungenRechte from './EinwilligungenRechte.svelte';
 import ErlaubnisseBearbeiten from './ErlaubnisseBearbeiten.svelte';
+import ErlaubnisRaster from '../stammblatt/ErlaubnisRaster.svelte';
+import { erlaubnisStand } from '#lib/verwaltung/stammblatt.ts';
 
 /*
  * Design-Runde D2 (Spez. 2026-11-01 §3): Zeile „Fotos“ mit Zusammenfassung,
@@ -163,5 +165,53 @@ describe('Erlaubnisse ohne „Fotos“ (Spez. D2 §3)', () => {
 		await expect.element(dialog.getByRole('listitem').nth(5)).toBeVisible();
 		expect(dialog.getByRole('listitem').elements()).toHaveLength(6);
 		expect(dialog.element().textContent).not.toContain('Fotos');
+	});
+});
+
+describe('Gesperrte Unterpunkte erklären sich (Review I-1, M-2)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('F6 ohne Ort und alles ohne F1: sichtbarer Grund, mit dem Schalter verknüpft', async () => {
+		alsEltern('k-familie-berger', 'k-lena');
+		await page.getByRole('button', { name: 'Fotos ändern' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Fotos von Lena' });
+		const ort =
+			'Erst einen Ort der Veröffentlichung wählen (Pfarrblatt, Website oder Social Media).';
+		await expect.element(dialog.getByText(ort)).toBeVisible();
+		await expect.element(schalter(/^Vorname darf/)).toHaveAccessibleDescription(ort);
+		// F7 ist frei (F2 an): kein Grund.
+		await expect.element(schalter(/^… auch für alle Familien/)).not.toHaveAccessibleDescription();
+
+		await schalter(/^Fotos in der Galerie für Familien/).click();
+		await expect
+			.element(schalter(/^… auch für alle Familien/))
+			.toHaveAccessibleDescription('Erst „Galerie für Familien, die dabei waren“ einschalten.');
+
+		await schalter(/^Darf bei Aktionen/).click();
+		await expect
+			.element(schalter(/^Fotos im Pfarrblatt/))
+			.toHaveAccessibleDescription('Erst „Darf fotografiert werden“ einschalten.');
+	});
+
+	it('14–17: die Zeile „… → gilt: …“ gehört zum Schalter', async () => {
+		alsSelbst('k-sophie');
+		await page.getByRole('button', { name: 'Fotos ändern' }).click();
+		await schalter(/^Fotos auf der Website/).click();
+		await expect
+			.element(schalter(/^Fotos auf der Website/))
+			.toHaveAccessibleDescription('Eltern: nein · du: ja → gilt: nein');
+	});
+});
+
+describe('Kette 11: Erlaubnisse der Leitung ohne „Fotos“ (Review M-3)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('Raster mit sechs Kacheln, Zähler ergeben sechs', async () => {
+		render(ErlaubnisRaster, { kind: kind('k-ben') });
+		await expect.element(page.getByRole('listitem').nth(5)).toBeVisible();
+		expect(page.getByRole('listitem').elements()).toHaveLength(6);
+		expect(document.body.textContent).not.toContain('Fotos');
+		const z = erlaubnisStand(kind('k-ben').erlaubnisse);
+		expect(z.ja + z.nein + z.offen).toBe(6);
 	});
 });
