@@ -69,7 +69,8 @@
 			bind:an={gesundheit}
 		/>
 	</div>
-	<div class="fotos">
+	<!-- Sprungziel aus den Einstellungen, solange die Karte die Foto-Zeile hat. -->
+	<div class="fotos" id="fotos">
 		<div class="was">
 			<strong>Fotos</strong>
 			<span class="leise">{fotosText}</span>

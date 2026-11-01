@@ -41,7 +41,8 @@
 		stichtag,
 		rechte,
 		istSelbst,
-		istEltern
+		istEltern,
+		fotosInErstKarte = false
 	}: {
 		kind: Kind;
 		stichtag: string;
@@ -50,6 +51,12 @@
 		istSelbst: boolean;
 		/** Das angemeldete Konto ist ein Elternkonto. */
 		istEltern: boolean;
+		/**
+		 * Die Erst-Karte „Kurz zum Datenschutz“ steht gerade über dem Stammblatt
+		 * und hat die Foto-Zeile (Re-Review D2): Dann fehlt sie hier, damit es zu
+		 * jedem Zeitpunkt genau eine Stelle mit „Ändern“ gibt.
+		 */
+		fotosInErstKarte?: boolean;
 	} = $props();
 
 	const e = $derived(kind.einwilligung);
@@ -216,21 +223,23 @@
 				{/if}
 			</li>
 
-			<li id="fotos">
-				<div class="was">
-					<strong>Fotos</strong>
-					<span class="stand">{fotosText}</span>
-					{#if jugendlich}
-						<span class="leise klein"
-							>Es gilt nur, was {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide
-							wählt.</span
-						>
+			{#if !fotosInErstKarte}
+				<li id="fotos">
+					<div class="was">
+						<strong>Fotos</strong>
+						<span class="stand">{fotosText}</span>
+						{#if jugendlich}
+							<span class="leise klein"
+								>Es gilt nur, was {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide
+								wählt.</span
+							>
+						{/if}
+					</div>
+					{#if fotoSeite}
+						<Knopf aria-label="Fotos ändern" onclick={() => (fotosOffen = true)}>Ändern</Knopf>
 					{/if}
-				</div>
-				{#if fotoSeite}
-					<Knopf aria-label="Fotos ändern" onclick={() => (fotosOffen = true)}>Ändern</Knopf>
-				{/if}
-			</li>
+				</li>
+			{/if}
 		</ul>
 	</section>
 

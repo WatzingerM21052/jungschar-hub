@@ -370,7 +370,15 @@
 			fest={amPc.current}
 			offen={nurZustimmungen || zuFotos}
 		>
-			<EinwilligungenRechte {kind} {stichtag} {rechte} {istSelbst} {istEltern} />
+			<!-- Solange oben die Erst-Karte steht, hat sie die einzige Foto-Zeile. -->
+			<EinwilligungenRechte
+				{kind}
+				{stichtag}
+				{rechte}
+				{istSelbst}
+				{istEltern}
+				fotosInErstKarte={!kind.einwilligung.datenschutz && rechte.einwilligungen}
+			/>
 		</Abschnitt>
 	</div>
 {/if}

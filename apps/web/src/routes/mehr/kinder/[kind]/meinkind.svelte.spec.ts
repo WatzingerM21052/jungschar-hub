@@ -131,6 +131,39 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 		expect(elias.einwilligung.fotoSeiten?.eltern).toBeUndefined();
 		expect(Object.keys(elias.einwilligung.fotoSeiten?.selbst?.punkte ?? {})).toEqual(['F1', 'F2']);
 	});
+
+	/** Re-Review D2: zu jedem Zeitpunkt genau eine Foto-Zeile mit „Ändern“, auf der ganzen Seite. */
+	it.each([
+		[1440, 900],
+		[390, 844]
+	])(
+		'erstes Ausfüllen bei %i px: genau ein „Fotos ändern“, danach eins im Stammblatt',
+		async (b, h) => {
+			await page.viewport(b, h);
+			demo.rolle = 'jugend';
+			demo.kontoId = 'k-elias';
+			const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
+			elias.einwilligung = {};
+
+			await render(Seite, { data: { kindId: 'k-elias' } } as never);
+			const knoepfe = page.getByRole('button', { name: 'Fotos ändern' });
+			await expect.element(knoepfe.first()).toBeVisible();
+			expect(knoepfe.elements()).toHaveLength(1);
+			expect(document.querySelectorAll('[aria-label="Fotos ändern"]')).toHaveLength(1);
+
+			await page.getByRole('switch', { name: /^Datenschutzinfo gelesen/ }).click();
+			await page.getByRole('button', { name: 'Bestätigen' }).click();
+			await expect
+				.element(page.getByRole('region', { name: 'Kurz zum Datenschutz' }))
+				.not.toBeInTheDocument();
+			// Am Handy ist der Abschnitt zugeklappt: dann steht die Zeile (noch) nicht im Dokument.
+			expect(document.querySelectorAll('[aria-label="Fotos ändern"]').length).toBeLessThanOrEqual(
+				1
+			);
+			if (b >= 960)
+				expect(document.querySelectorAll('[aria-label="Fotos ändern"]')).toHaveLength(1);
+		}
+	);
 });
 
 /*
