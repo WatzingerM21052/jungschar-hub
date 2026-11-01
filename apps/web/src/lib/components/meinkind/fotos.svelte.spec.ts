@@ -8,6 +8,7 @@ import EinwilligungenRechte from './EinwilligungenRechte.svelte';
 import ErlaubnisseBearbeiten from './ErlaubnisseBearbeiten.svelte';
 import ErlaubnisRaster from '../stammblatt/ErlaubnisRaster.svelte';
 import { erlaubnisStand } from '#lib/verwaltung/stammblatt.ts';
+import { fotoSeiteSetzen } from '#lib/verwaltung/fotos.ts';
 
 /*
  * Design-Runde D2 (Spez. 2026-11-01 §3): Zeile „Fotos“ mit Zusammenfassung,
@@ -118,7 +119,7 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		expect(website.querySelector('[data-wer="eltern"]')?.getAttribute('data-stand')).toBe('ja');
 		expect(website.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
 		// Uneinig: rot getönt.
-		expect(website.closest('.punkt')?.getAttribute('data-ton')).toBe('uneinig');
+		expect(website.closest('.punkt')?.getAttribute('data-ton')).toBe('gilt-nicht');
 		expect(dialog.element().textContent).not.toContain('→');
 	});
 });
@@ -157,7 +158,7 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 				.querySelector('.vergleich[data-punkt="F2"]')
 				?.closest('.punkt')
 				?.getAttribute('data-ton')
-		).toBe('uneinig');
+		).toBe('gilt-nicht');
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect
 			.element(zeile().getByText('Nur fotografieren, nicht zeigen', { exact: true }))
@@ -185,6 +186,23 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 		// Fehlt eine Seite, bleibt jede Zeile neutral.
 		expect(dialog.querySelectorAll('.punkt[data-ton]')).toHaveLength(0);
 		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeInTheDocument();
+	});
+
+	it('F6 bei beiden ja, aber verschiedenen Orten: gilt nicht, Zeile rot (Review I-1)', async () => {
+		const seite = (punkte: ('F1' | 'F3' | 'F4' | 'F6')[]) =>
+			fotoSeiteSetzen(undefined, punkte, STICHTAG, 'app').stand;
+		kind('k-sophie').einwilligung.fotoSeiten = {
+			eltern: seite(['F1', 'F3', 'F6']),
+			selbst: seite(['F1', 'F4', 'F6'])
+		};
+		alsSelbst('k-sophie');
+		await page.getByRole('button', { name: 'Fotos ändern' }).click();
+		const vorname = schalter(/^Vorname darf/);
+		await expect.element(vorname).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: nein');
+		const f6 = page.getByRole('dialog').element().querySelector('.vergleich[data-punkt="F6"]')!;
+		expect(f6.getAttribute('data-kind')).toBe('ja');
+		expect(f6.getAttribute('data-eltern')).toBe('ja');
+		expect(f6.closest('.punkt')?.getAttribute('data-ton')).toBe('gilt-nicht');
 	});
 
 	it('Elias (19, ohne Eltern-Konto) bei Eltern Pichler (nur informiert): kein Ändern', async () => {

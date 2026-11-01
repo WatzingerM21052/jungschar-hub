@@ -52,12 +52,13 @@
 
 	const janein = (wert: boolean) => (wert ? 'ja' : 'nein');
 
-	// Tönung der Zeile (Entscheidung 1.11.): grün, wenn der Punkt gilt; rot nur,
-	// wenn die Seiten uneinig sind; beide nein bleibt neutral.
-	function ton(v: FotoVergleich | undefined): 'gilt' | 'uneinig' | undefined {
+	// Tönung der Zeile (Entscheidung 1.11.): grün, wenn der Punkt gilt; rot,
+	// wenn eine Seite ja sagt und er trotzdem nicht gilt (uneinig, oder F6 bei
+	// verschiedenen Orten, Review I-1); beide nein bleibt neutral.
+	function ton(v: FotoVergleich | undefined): 'gilt' | 'gilt-nicht' | undefined {
 		if (!v) return undefined;
 		if (v.gilt) return 'gilt';
-		return v.kind !== v.eltern ? 'uneinig' : undefined;
+		return v.kind || v.eltern ? 'gilt-nicht' : undefined;
 	}
 
 	function setzen(p: FotoPunkt, an: boolean) {
@@ -130,7 +131,7 @@
 		font-size: 13px;
 		color: var(--text-leise);
 	}
-	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (uneinig), sonst neutral. */
+	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (gilt trotz Ja nicht), sonst neutral. */
 	/* Neutrale Zeilen gleich eingerückt, damit die Zeichen untereinander stehen. */
 	.punkt[data-gilt] {
 		margin: 3px 0;
@@ -142,7 +143,7 @@
 		border-color: var(--erfolg-rand);
 		background: var(--erfolg-flaeche);
 	}
-	.punkt[data-ton='uneinig'] {
+	.punkt[data-ton='gilt-nicht'] {
 		border-color: var(--warnung-rand);
 		background: var(--warnung-flaeche);
 	}
