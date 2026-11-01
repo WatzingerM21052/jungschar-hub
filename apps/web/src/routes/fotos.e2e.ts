@@ -104,8 +104,8 @@ test('Sophie (15) und Eltern Mayr wählen verschieden: es gilt das Gemeinsame', 
 		'nein'
 	);
 	await expect(dialog.locator('.punkt:has([data-punkt="F4"])')).toHaveAttribute(
-		'data-gilt',
-		'nein'
+		'data-ton',
+		'uneinig'
 	);
 	await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 	await expect(zeile).toContainText('Galerie');

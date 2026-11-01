@@ -117,6 +117,8 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		expect(website.querySelector('[data-wer="kind"]')?.getAttribute('data-stand')).toBe('nein');
 		expect(website.querySelector('[data-wer="eltern"]')?.getAttribute('data-stand')).toBe('ja');
 		expect(website.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
+		// Uneinig: rot getönt.
+		expect(website.closest('.punkt')?.getAttribute('data-ton')).toBe('uneinig');
 		expect(dialog.element().textContent).not.toContain('→');
 	});
 });
@@ -139,8 +141,14 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 				.element()
 				.querySelector('.vergleich[data-punkt="F2"]')
 				?.closest('.punkt')
-				?.getAttribute('data-gilt')
-		).toBe('ja');
+				?.getAttribute('data-ton')
+		).toBe('gilt');
+		// Beide nein (Pfarrblatt): gilt nicht, aber neutral, keine Tönung.
+		const pfarrblatt = dialog.element().querySelector('.vergleich[data-punkt="F3"]')!;
+		expect(pfarrblatt.getAttribute('data-kind')).toBe('nein');
+		expect(pfarrblatt.getAttribute('data-eltern')).toBe('nein');
+		expect(pfarrblatt.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
+		expect(pfarrblatt.closest('.punkt')?.hasAttribute('data-ton')).toBe(false);
 		await galerie.click();
 		await expect.element(galerie).toHaveAccessibleDescription('Eltern: ja, du: nein, gilt: nein');
 		expect(
@@ -148,8 +156,8 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 				.element()
 				.querySelector('.vergleich[data-punkt="F2"]')
 				?.closest('.punkt')
-				?.getAttribute('data-gilt')
-		).toBe('nein');
+				?.getAttribute('data-ton')
+		).toBe('uneinig');
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect
 			.element(zeile().getByText('Nur fotografieren, nicht zeigen', { exact: true }))
@@ -174,6 +182,8 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 			'offen'
 		);
 		expect(dialog.querySelectorAll('.vergleich')).toHaveLength(0);
+		// Fehlt eine Seite, bleibt jede Zeile neutral.
+		expect(dialog.querySelectorAll('.punkt[data-ton]')).toHaveLength(0);
 		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeInTheDocument();
 	});
 

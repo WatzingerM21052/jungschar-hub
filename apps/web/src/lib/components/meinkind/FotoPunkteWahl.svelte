@@ -52,6 +52,14 @@
 
 	const janein = (wert: boolean) => (wert ? 'ja' : 'nein');
 
+	// Tönung der Zeile (Entscheidung 1.11.): grün, wenn der Punkt gilt; rot nur,
+	// wenn die Seiten uneinig sind; beide nein bleibt neutral.
+	function ton(v: FotoVergleich | undefined): 'gilt' | 'uneinig' | undefined {
+		if (!v) return undefined;
+		if (v.gilt) return 'gilt';
+		return v.kind !== v.eltern ? 'uneinig' : undefined;
+	}
+
 	function setzen(p: FotoPunkt, an: boolean) {
 		punkte = an ? [...punkte.filter((x) => x !== p), p] : punkte.filter((x) => x !== p);
 	}
@@ -60,7 +68,7 @@
 {#snippet punkt(p: FotoPunkt, beschreibung?: string)}
 	{@const v = vergleich?.(p)}
 	{@const grund = gesperrtWeil(p)}
-	<div class="punkt" data-gilt={v ? janein(v.gilt) : undefined}>
+	<div class="punkt" data-gilt={v ? janein(v.gilt) : undefined} data-ton={ton(v)}>
 		<Schalter
 			id="{uid}-{p}"
 			label={text(p)}
@@ -122,19 +130,23 @@
 		font-size: 13px;
 		color: var(--text-leise);
 	}
-	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (gilt nicht). */
+	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (uneinig), sonst neutral. */
+	/* Neutrale Zeilen gleich eingerückt, damit die Zeichen untereinander stehen. */
 	.punkt[data-gilt] {
 		margin: 3px 0;
 		padding: 0 12px;
-		border: 1px solid var(--erfolg-rand);
+		border: 1px solid transparent;
 		border-radius: 14px;
+	}
+	.punkt[data-ton='gilt'] {
+		border-color: var(--erfolg-rand);
 		background: var(--erfolg-flaeche);
 	}
-	.punkt[data-gilt='nein'] {
+	.punkt[data-ton='uneinig'] {
 		border-color: var(--warnung-rand);
 		background: var(--warnung-flaeche);
 	}
-	.punkt[data-gilt] :global(.schalter-zeile) {
+	.punkt[data-ton] :global(.schalter-zeile) {
 		border-top: 0;
 	}
 	.vergleich {
