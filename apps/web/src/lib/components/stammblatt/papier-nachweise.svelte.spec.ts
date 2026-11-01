@@ -165,17 +165,44 @@ describe('PapierHochladen', () => {
 		expect(noah().papier).toBeUndefined();
 	});
 
+	it('Fotos (D2): ohne den ersten Punkt Fehler am Feld, nichts hochgeladen; Unterpunkte gesperrt', async () => {
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });
+		await dialog.getByRole('radio', { name: 'Fotos' }).click();
+		await expect
+			.element(dialog.getByRole('group', { name: 'Was ist auf dem Papier angekreuzt?' }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole('switch', { name: /^Fotos im Pfarrblatt/ }))
+			.toBeDisabled();
+		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
+		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'fotos.pdf'));
+		await dialog.getByRole('button', { name: 'Hochladen' }).click();
+		await expect
+			.element(dialog.getByText('Bitte mindestens den ersten Punkt ankreuzen.', { exact: false }))
+			.toBeVisible();
+		expect(noah().papier).toBeUndefined();
+	});
+
 	it('HEIC ohne Typ aus dem Browser zählt nach der Endung, die Zustimmung gilt sofort', async () => {
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
 		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });
 		await dialog.getByRole('radio', { name: 'Fotos' }).click();
+		// Design-Runde D2: angehakt wird, was auf dem Papier steht.
+		await dialog.getByRole('switch', { name: /^Darf bei Aktionen/ }).click();
+		await dialog.getByRole('switch', { name: /^Fotos in der Galerie für Familien/ }).click();
 		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
 		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'foto.HEIC'));
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 
-		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
-		expect(noah().papier?.[0]).toMatchObject({ art: 'fotos', dateiTyp: 'image/heic' });
+		await expect.element(page.getByText('✓ Papier, 01.10.2026 · Galerie')).toBeVisible();
+		expect(noah().papier?.[0]).toMatchObject({
+			art: 'fotos',
+			dateiTyp: 'image/heic',
+			fotoPunkte: ['F1', 'F2']
+		});
 		expect(noah().einwilligung.fotoSeiten?.eltern).toMatchObject({
 			am: '2026-10-01',
 			herkunft: 'papier'

@@ -13,9 +13,11 @@
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import FotoPunkteWahl from '#lib/components/meinkind/FotoPunkteWahl.svelte';
 	import { papierErsetzen, papierHochladen } from '#lib/demo/papierAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import type { Kind, PapierNachweis } from '#lib/verwaltung/modell.ts';
+	import { fotosBereinigt } from '#lib/verwaltung/fotos.ts';
+	import type { FotoPunkt, Kind, PapierNachweis } from '#lib/verwaltung/modell.ts';
 	import { papierDateiFehler, papierVorWiderruf } from '#lib/verwaltung/papier.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
@@ -23,7 +25,9 @@
 	 * Unterschriebene Papier-Erklärung hochladen oder ersetzen (Paket 5b Task 5,
 	 * Spez. §4.4). Testversion: Gemerkt werden nur Name, Typ und Größe der
 	 * Datei, nie die Datei selbst. Mit `nachweis` ersetzt der Dialog diesen
-	 * Nachweis, die Art steht dann fest.
+	 * Nachweis, die Art steht dann fest. Bei „Fotos“ (Design-Runde D2) wird
+	 * angehakt, was auf dem Papier steht: dieselben sieben Punkte wie im
+	 * Foto-Dialog, mindestens F1.
 	 */
 	let {
 		kind,
@@ -49,6 +53,7 @@
 	};
 
 	let art = $state<PapierArt | ''>('');
+	let fotoPunkte = $state<FotoPunkt[]>([]);
 	let datum = $state('');
 	let datei = $state<{ name: string; typ: string; groesse: number } | undefined>();
 	let versucht = $state(false);
@@ -60,6 +65,8 @@
 		const n = nachweis;
 		untrack(() => {
 			art = n?.art ?? '';
+			// Ältere Nachweise ohne Punkte hießen „Fotos ja“ = F1 + F2 (Übernahme).
+			fotoPunkte = n?.art === 'fotos' ? [...(n.fotoPunkte ?? ['F1', 'F2'])] : [];
 			datum = n?.datum ?? '';
 			datei = undefined;
 			versucht = false;
@@ -69,6 +76,12 @@
 
 	const artFehler = $derived(
 		versucht && !art ? 'Bitte wähle, wofür die Erklärung gilt.' : undefined
+	);
+	const istFotos = $derived((nachweis?.art ?? art) === 'fotos');
+	const fotoFehler = $derived(
+		versucht && istFotos && !fotosBereinigt(fotoPunkte).has('F1')
+			? 'Bitte mindestens den ersten Punkt ankreuzen. Ohne ihn gilt die Erklärung nicht.'
+			: undefined
 	);
 	const datumFehler = $derived.by(() => {
 		if (!versucht) return undefined;
@@ -106,6 +119,10 @@
 			document.querySelector<HTMLInputElement>(`#art-${uid} input`)?.focus();
 			return false;
 		}
+		if (fotoFehler) {
+			document.getElementById(`${uid}-punkte`)?.querySelector<HTMLInputElement>('input')?.focus();
+			return false;
+		}
 		if (datumFehler || vorWiderruf) {
 			document.getElementById(`datum-${uid}`)?.focus();
 			return false;
@@ -119,16 +136,18 @@
 
 	function speichern() {
 		if (!art || !datei) return;
+		// Wert vorher holen: Nach der Aktion nicht mehr aus abgeleiteten Werten lesen.
+		const punkte = istFotos ? [...fotoPunkte] : undefined;
 		if (nachweis) {
 			melden(
-				papierErsetzen(kind.id, nachweis.id, datum, datei, stichtag)
+				papierErsetzen(kind.id, nachweis.id, datum, datei, stichtag, punkte)
 					? 'Erklärung ersetzt.'
 					: 'Das war nicht möglich.'
 			);
 			return;
 		}
 		melden(
-			papierHochladen(kind.id, art, datum, datei, stichtag)
+			papierHochladen(kind.id, art, datum, datei, stichtag, punkte)
 				? 'Erklärung hochgeladen. Die Zustimmung gilt ab sofort.'
 				: 'Das war nicht möglich.'
 		);
@@ -169,6 +188,18 @@
 					</label>
 				{/each}
 				{#if artFehler}<span class="fehler" id="art-{uid}-fehler">{artFehler}</span>{/if}
+			</fieldset>
+		{/if}
+
+		{#if istFotos}
+			<fieldset
+				id="{uid}-punkte"
+				class="punkte"
+				aria-describedby={fotoFehler ? `${uid}-punkte-fehler` : undefined}
+			>
+				<legend>Was ist auf dem Papier angekreuzt?</legend>
+				<FotoPunkteWahl bind:punkte={fotoPunkte} />
+				{#if fotoFehler}<span class="fehler" id="{uid}-punkte-fehler">{fotoFehler}</span>{/if}
 			</fieldset>
 		{/if}
 
@@ -214,6 +245,15 @@
 	.absatz {
 		margin: 0;
 		color: var(--text-leise);
+	}
+	.punkte {
+		margin: 0;
+		padding: 0;
+		border: none;
+		min-width: 0;
+	}
+	.punkte legend {
+		margin-bottom: 0;
 	}
 	.arten {
 		margin: 0;

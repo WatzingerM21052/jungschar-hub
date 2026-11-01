@@ -9,14 +9,8 @@
 	// Testversion: nichts wird gespeichert.
 	let push = $state(false);
 	let erinnerungen = $state(true);
-	let foto = $state({
-		fotografieren: false,
-		galerie: false,
-		pfarrblatt: false,
-		website: false,
-		social: false,
-		vorname: false
-	});
+	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
+	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
 </script>
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
@@ -54,48 +48,21 @@
 		/>
 	</section>
 
-	<section class="karte breit">
-		<h2>Fotos von Lena</h2>
-		<p class="leise">
-			Jede Zustimmung ist freiwillig und jederzeit widerrufbar. Ohne Zustimmung kann Lena trotzdem
-			überall mitmachen.
-		</p>
-		<Schalter id="f1" label="Darf fotografiert werden" bind:an={foto.fotografieren} />
-		<Schalter
-			id="f2"
-			label="Interne Galerie"
-			beschreibung="Nur Familien, deren Kinder dabei waren"
-			bind:an={foto.galerie}
-			gesperrt={!foto.fotografieren}
-		/>
-		<Schalter
-			id="f3"
-			label="Pfarrblatt"
-			beschreibung="Ohne Namen"
-			bind:an={foto.pfarrblatt}
-			gesperrt={!foto.fotografieren}
-		/>
-		<Schalter
-			id="f4"
-			label="Website der Pfarre"
-			beschreibung="Ohne Namen"
-			bind:an={foto.website}
-			gesperrt={!foto.fotografieren}
-		/>
-		<Schalter
-			id="f5"
-			label="Social Media der Pfarre"
-			beschreibung="Ohne Namen"
-			bind:an={foto.social}
-			gesperrt={!foto.fotografieren}
-		/>
-		<Schalter
-			id="f6"
-			label="Vorname darf genannt werden"
-			bind:an={foto.vorname}
-			gesperrt={!foto.fotografieren}
-		/>
-	</section>
+	{#if familie.kinder.length}
+		<section class="karte">
+			<h2>Fotos</h2>
+			<p class="leise">Wo Fotos gezeigt werden dürfen, steht im Stammblatt.</p>
+			<ul class="kinder">
+				{#each familie.kinder as kind (kind.id)}
+					<li>
+						<a href="{resolve('/mehr/kinder/[kind]', { kind: kind.id })}#fotos"
+							>Fotos von {kind.vorname} im Stammblatt</a
+						>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<section class="karte">
 		<h2>Darstellung</h2>
@@ -128,9 +95,6 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 18px;
 			align-items: start;
-		}
-		.breit {
-			grid-row: span 2;
 		}
 	}
 	.karte {

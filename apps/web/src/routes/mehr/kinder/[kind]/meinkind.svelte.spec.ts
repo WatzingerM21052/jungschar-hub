@@ -79,9 +79,8 @@ describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
 		expect(document.body.textContent).toContain('Die Erlaubnisse geben deine Eltern.');
 		expect(document.querySelector('button[aria-label="Erlaubnisse bearbeiten"]')).toBeNull();
 		expect(document.querySelector('button[aria-label="Gesundheitsdaten widerrufen"]')).toBeNull();
-		await expect
-			.element(page.getByRole('button', { name: 'Zustimmung zu Fotos widerrufen' }))
-			.toBeVisible();
+		// Design-Runde D2: die eigene Foto-Seite über den Dialog „Fotos“.
+		await expect.element(page.getByRole('button', { name: 'Fotos ändern' })).toBeVisible();
 
 		await page.getByRole('radio', { name: 'Nur Zustimmungen' }).click();
 		expect(sophie().sichtbarFuerEltern).toBe('zustimmungen');

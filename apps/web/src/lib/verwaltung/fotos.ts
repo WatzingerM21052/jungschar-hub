@@ -117,6 +117,14 @@ export function fotosZusammenfassung(wirksam: ReadonlySet<FotoPunkt>): string {
 	return `${orte.join(', ')} · ${wirksam.has('F6') ? 'mit' : 'ohne'} Vorname`;
 }
 
+/**
+ * Dieselbe Zusammenfassung für die Leitung, lesend (Spez. D2 §3): „Fotos:
+ * Galerie, Pfarrblatt“ bzw. „Fotos: keine“.
+ */
+export function fotosMarke(wirksam: ReadonlySet<FotoPunkt>): string {
+	return wirksam.has('F1') ? `Fotos: ${fotosZusammenfassung(wirksam)}` : 'Fotos: keine';
+}
+
 /** Welcher Punkt eine Galerie-Stufe freigibt (Spez. D2 Entscheidung 2). */
 const STUFE_PUNKT: Record<AlbumStufe, FotoPunkt> = {
 	teilnehmende: 'F2',

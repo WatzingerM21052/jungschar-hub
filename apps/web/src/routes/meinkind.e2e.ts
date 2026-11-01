@@ -180,7 +180,8 @@ test('Mitglied ab 18: „Meine Daten“ zeigt Elias', async ({ page }) => {
 
 test('Einstellungen: die Familienkarte führt zum Stammblatt des Kindes', async ({ page }) => {
 	await page.goto('/einstellungen');
-	await page.getByRole('link', { name: /Jonas/ }).click();
+	// Seit D2 steht dort auch „Fotos von Jonas im Stammblatt“: die Familienkarte meinen.
+	await page.getByRole('link', { name: /Jonas · / }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 });
 

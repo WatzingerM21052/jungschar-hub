@@ -3,6 +3,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import {
+		sichtbarkeitKinder,
 		sichtbarkeitKurz,
 		sichtbarkeiten,
 		type Album,
@@ -64,6 +65,8 @@
 					<span class="auge" aria-hidden="true"></span>
 					<span>Sichtbar für: <strong>{sichtbarkeitKurz(a.sichtbarkeit)}</strong></span>
 				</p>
+				<!-- Design-Runde D2: welche Zustimmung ein Kind in diesem Album braucht. -->
+				<p class="kinder">{sichtbarkeitKinder(a.sichtbarkeit)}</p>
 			</div>
 			{#if leitung}
 				<label class="aendern">
@@ -93,8 +96,7 @@
 		onbestaetigen={() => oeffentlich && uebernehmen(oeffentlich, 'oeffentlich')}
 	>
 		<InfoBox art="achtung" titel="Öffentlich heißt: für alle im Internet">
-			Kinder sind nur zu sehen, wenn ihre Familie Fotos im Internet erlaubt hat. Alle anderen werden
-			automatisch ausgeblendet.
+			{sichtbarkeitKinder('oeffentlich')} Alle anderen werden automatisch ausgeblendet.
 		</InfoBox>
 	</Bestaetigung>
 {/if}
@@ -179,6 +181,11 @@
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 13px;
+	}
+	.kinder {
+		margin-top: 6px;
+		font-size: 13px;
+		color: var(--text-leise);
 	}
 	.sichtbar.offen {
 		background: var(--zweit-flaeche);

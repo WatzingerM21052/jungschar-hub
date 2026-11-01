@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -66,6 +67,9 @@
 	const rechte = $derived(meineRechteFuer(kind, stichtag));
 	const bearbeiten = $derived(darfIchBearbeiten(kind, stichtag));
 	const nurZustimmungen = $derived(istEltern && !rechte.daten && rechte.einwilligungen);
+	// Link „Fotos von … im Stammblatt“ aus den Einstellungen (Design-Runde D2):
+	// Am Handy klappt der Abschnitt mit der Foto-Zeile dann gleich auf.
+	const zuFotos = page.url.hash === '#fotos';
 	const nichtsMehr = $derived(!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen);
 	// Paket 5d: Nur ein volljähriges Mitglied mit eigenem Konto hält seine Eltern
 	// freiwillig informiert, und nur es selbst sieht diesen Abschnitt. Zusätzlich
@@ -364,7 +368,7 @@
 			titel="Einwilligungen und Rechte"
 			zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
 			fest={amPc.current}
-			offen={nurZustimmungen}
+			offen={nurZustimmungen || zuFotos}
 		>
 			<EinwilligungenRechte {kind} {stichtag} {rechte} {istSelbst} {istEltern} />
 		</Abschnitt>

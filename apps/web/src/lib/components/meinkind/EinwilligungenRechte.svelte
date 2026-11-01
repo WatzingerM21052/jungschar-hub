@@ -5,6 +5,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
+	import FotosDialog from '#lib/components/meinkind/FotosDialog.svelte';
 	import { tagPlus } from '#lib/leitung.ts';
 	import {
 		demo,
@@ -23,15 +24,16 @@
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
-	import type { Kind, PapierArt } from '#lib/verwaltung/modell.ts';
+	import type { FotoSeite, Kind, PapierArt } from '#lib/verwaltung/modell.ts';
 	import { papierZustimmung } from '#lib/verwaltung/papier.ts';
 	import { alterAm, datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
 	 * Einwilligungen und Rechte (Paket 4, Spez. §4.2, §4.3, §4.5): Stand je
-	 * Einwilligung mit Datum, Widerrufen und erneut Einwilligen, für
-	 * Jugendliche „Was sehen deine Eltern?“ und die eigene Zustimmung zu Fotos,
-	 * für Eltern „Zweites Elternteil einladen“, für alle „Löschung beantragen“.
+	 * Einwilligung mit Datum, Widerrufen und erneut Einwilligen, eine Zeile
+	 * „Fotos“ mit der Zusammenfassung und dem Dialog dazu (Design-Runde D2), für
+	 * Jugendliche „Was sehen deine Eltern?“, für Eltern „Zweites Elternteil
+	 * einladen“, für alle „Löschung beantragen“.
 	 * Wer was ändern darf, kommt aus `rechte` (dieselbe Regel wie im Zustand).
 	 */
 	let {
@@ -53,7 +55,7 @@
 	const e = $derived(kind.einwilligung);
 	const volljaehrig = $derived(mitgliedEntscheidetSelbst(kind, stichtag));
 	const alter = $derived(kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined);
-	// 14–17 mit eigenem Konto: eigene Zustimmung zu Fotos und die Sichtbarkeit (Spez. §4.3).
+	// 14–17 mit eigenem Konto: eigene Foto-Seite und die Sichtbarkeit (Spez. §4.3).
 	const jugendlich = $derived(!!kind.selbst && alter !== undefined && alter >= 14 && alter <= 17);
 	const laeuftBis = $derived(widerrufLaeuftBis(e, stichtag));
 	const name = $derived(istSelbst ? 'dich' : kind.vorname);
@@ -62,7 +64,13 @@
 	const letzterTag = (wirksamAb: string) => datumText(tagPlus(wirksamAb, -1));
 
 	// Fotos (Design-Runde D2): eine Zeile mit der Zusammenfassung des Wirksamen.
+	// Ändern darf das Kind selbst seine eigene Seite, Eltern die Eltern-Seite,
+	// solange sie Einwilligungen ändern dürfen (dieselbe Regel wie `fotosSetzen`).
 	const fotosText = $derived(fotosZusammenfassung(fotosWirksam(kind, stichtag)));
+	const fotoSeite = $derived<FotoSeite | undefined>(
+		istSelbst && kind.selbst ? 'selbst' : istEltern && rechte.einwilligungen ? 'eltern' : undefined
+	);
+	let fotosOffen = $state(false);
 
 	let widerrufOffen = $state(false);
 	const vorschau = $derived(widerrufWirksamAb(kind.id, demo.termine, stichtag));
@@ -172,7 +180,7 @@
 	<section class="block" aria-labelledby="einw-{uid}">
 		<h3 id="einw-{uid}">Einwilligungen</h3>
 		{#if !rechte.einwilligungen && istSelbst}
-			<p class="leise">Datenschutz, Gesundheitsdaten und Fotos bestätigen deine Eltern.</p>
+			<p class="leise">Datenschutz und Gesundheitsdaten bestätigen deine Eltern.</p>
 		{/if}
 		<ul class="zeilen">
 			<li>
@@ -208,11 +216,20 @@
 				{/if}
 			</li>
 
-			<li>
+			<li id="fotos">
 				<div class="was">
 					<strong>Fotos</strong>
 					<span class="stand">{fotosText}</span>
+					{#if jugendlich}
+						<span class="leise klein"
+							>Es gilt nur, was {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide
+							wählt.</span
+						>
+					{/if}
 				</div>
+				{#if fotoSeite}
+					<Knopf aria-label="Fotos ändern" onclick={() => (fotosOffen = true)}>Ändern</Knopf>
+				{/if}
 			</li>
 		</ul>
 	</section>
@@ -261,6 +278,10 @@
 		{/if}
 	</section>
 </div>
+
+{#if fotoSeite}
+	<FotosDialog {kind} {stichtag} seite={fotoSeite} bind:offen={fotosOffen} />
+{/if}
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
@@ -356,6 +377,9 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
+	}
+	.klein {
+		font-size: 13px;
 	}
 	.aktion {
 		display: flex;

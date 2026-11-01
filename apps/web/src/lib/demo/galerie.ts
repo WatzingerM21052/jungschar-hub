@@ -85,3 +85,7 @@ export const alben: Album[] = [
 
 export const sichtbarkeitKurz = (id: Sichtbarkeit) =>
 	sichtbarkeiten.find((s) => s.id === id)?.kurz ?? '';
+
+/** Wann ein Kind in einem Album dieser Stufe zu sehen ist (Spez. D2 §3). */
+export const sichtbarkeitKinder = (id: Sichtbarkeit) =>
+	sichtbarkeiten.find((s) => s.id === id)?.kinder ?? '';

@@ -3,6 +3,7 @@ import { startKinder } from '../demo/verwaltung';
 import {
 	darfInAlbum,
 	FOTO_PUNKTE,
+	fotosMarke,
 	fotoRegel,
 	fotosBereinigt,
 	fotoSeitePunkte,
@@ -177,6 +178,14 @@ describe('fotosZusammenfassung (Spez. D2 §3)', () => {
 		expect(fotosZusammenfassung(menge('F1', 'F3', 'F4', 'F5'))).toBe(
 			'Pfarrblatt, Website, Social Media · ohne Vorname'
 		);
+	});
+});
+
+describe('fotosMarke (Leitung, lesend)', () => {
+	it('„Fotos: keine“ bzw. „Fotos: “ mit der Zusammenfassung', () => {
+		expect(fotosMarke(menge())).toBe('Fotos: keine');
+		expect(fotosMarke(menge('F1'))).toBe('Fotos: Nur fotografieren, nicht zeigen');
+		expect(fotosMarke(menge('F1', 'F2', 'F3'))).toBe('Fotos: Galerie, Pfarrblatt · ohne Vorname');
 	});
 });
 

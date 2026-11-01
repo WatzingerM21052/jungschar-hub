@@ -17,7 +17,7 @@
 		papierFotoSeite,
 		papierZustimmung
 	} from '#lib/verwaltung/papier.ts';
-	import { fotoSeitePunkte } from '#lib/verwaltung/fotos.ts';
+	import { fotoSeitePunkte, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
@@ -67,7 +67,12 @@
 
 	function status(art: PapierArt): string {
 		const aktiv = papierZustimmung(kind, art);
-		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}`;
+		// Fotos (Design-Runde D2): dazu, was die Erklärung erlaubt.
+		const fotos =
+			art === 'fotos' && aktiv
+				? ` · ${fotosZusammenfassung(fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)]))}`
+				: '';
+		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}${fotos}`;
 		const eintrag = eintragVon(art);
 		if (!eintrag) return 'fehlt';
 		if (eintrag.widerrufenAm) {
