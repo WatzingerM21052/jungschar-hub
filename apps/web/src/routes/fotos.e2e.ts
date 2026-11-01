@@ -96,7 +96,17 @@ test('Sophie (15) und Eltern Mayr wählen verschieden: es gilt das Gemeinsame', 
 	const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
 	await schalter(page, 'Fotos auf der Website').check();
 	// Die Eltern Mayr haben nur F1 + F2 gewählt: Website gilt nicht.
-	await expect(dialog.getByText('Eltern: nein · du: ja → gilt: nein')).toBeVisible();
+	await expect(schalter(page, 'Fotos auf der Website')).toHaveAccessibleDescription(
+		'Eltern: nein, du: ja, gilt: nein'
+	);
+	await expect(dialog.locator('.vergleich[data-punkt="F4"]')).toHaveAttribute(
+		'data-eltern',
+		'nein'
+	);
+	await expect(dialog.locator('.punkt:has([data-punkt="F4"])')).toHaveAttribute(
+		'data-ton',
+		'gilt-nicht'
+	);
 	await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 	await expect(zeile).toContainText('Galerie');
 	await expect(zeile).not.toContainText('Website');

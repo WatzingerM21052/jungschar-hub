@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import FotoPunkteWahl from '#lib/components/meinkind/FotoPunkteWahl.svelte';
+	import FotoPunkteWahl, {
+		type FotoVergleich
+	} from '#lib/components/meinkind/FotoPunkteWahl.svelte';
+	import FotoSeitenZeichen from '#lib/components/meinkind/FotoSeitenZeichen.svelte';
 	import { fotosSetzen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
@@ -53,13 +56,20 @@
 		selbst ? 'Eltern haben noch nicht gewählt' : `${kind.vorname} hat noch nicht gewählt`
 	);
 
+	// Design-Runde D2b: je Punkt beide Seiten als Zeichen (Kind = Jugendliche,
+	// zwei Erwachsene = Eltern); der Satz bleibt nur für Screenreader.
 	const ja = (wert: boolean) => (wert ? 'ja' : 'nein');
-	function vergleich(p: FotoPunkt): string | undefined {
+	function vergleich(p: FotoPunkt): FotoVergleich | undefined {
 		if (!beide || !andereStand) return undefined;
 		const teile = selbst
-			? `Eltern: ${ja(andere.has(p))} · du: ${ja(eigen.has(p))}`
-			: `${kind.vorname}: ${ja(andere.has(p))} · ihr: ${ja(eigen.has(p))}`;
-		return `${teile} → gilt: ${ja(gilt.has(p))}`;
+			? `Eltern: ${ja(andere.has(p))}, du: ${ja(eigen.has(p))}`
+			: `${kind.vorname}: ${ja(andere.has(p))}, ihr: ${ja(eigen.has(p))}`;
+		return {
+			kind: selbst ? eigen.has(p) : andere.has(p),
+			eltern: selbst ? andere.has(p) : eigen.has(p),
+			gilt: gilt.has(p),
+			text: `${teile}, gilt: ${ja(gilt.has(p))}`
+		};
 	}
 
 	function uebernehmen() {
@@ -86,7 +96,12 @@
 				{selbst
 					? 'Es gilt nur, was du und deine Eltern beide ankreuzt.'
 					: `Es gilt nur, was ${kind.vorname} und ihr beide ankreuzt.`}
-				{#if !andereStand}<strong class="fehlt">{fehltText}.</strong>{/if}
+				{#if !andereStand}
+					<strong class="fehlt">
+						<FotoSeitenZeichen wer={selbst ? 'eltern' : 'kind'} stand="offen" />
+						{fehltText}.
+					</strong>
+				{/if}
 			</p>
 		{/if}
 		<FotoPunkteWahl bind:punkte={entwurf} {vergleich} />
@@ -111,7 +126,10 @@
 		font-size: 13px;
 	}
 	.fehlt {
-		display: block;
-		color: var(--vorschlag-text);
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 4px;
+		color: var(--text-leise);
 	}
 </style>

@@ -29,3 +29,12 @@ Spezifikation `docs/superpowers/specs/2026-11-01-design-runde-d2-fotos-design.md
 - Oberfläche: eine Zeile „Fotos“ mit Zusammenfassung im Stammblatt, Ändern im Dialog (Hauptschalter, abhängige Punkte gesperrt, bei 14–17 „Eltern · du → gilt“), Rückgängig. Die Erlaubnis „Fotos“ und die Foto-Karte in den Einstellungen sind weg, die Leitung sieht dieselbe Zusammenfassung, Papier-Erklärungen erfassen F1–F7.
 - Galerie: drei Stufen „Nur wer dabei war“ (F2), „Alle Familien der Jungschar“ (F7), „Öffentlich“ (F4).
 
+
+## D2b: Foto-Vergleich als Icons (1. November 2026)
+
+Wunsch des Projektinitiators: kompakter und bildhafter statt Textketten.
+- Im Foto-Dialog bei 14–17 zeigt jeder Punkt ein Kind- und ein Erwachsenen-Symbol mit Haken oder Kreuz (`FotoSeitenZeichen.svelte`) statt „Eltern: ja · du: nein → gilt: nein“. Der volle Satz bleibt für Screenreader am Schalter.
+- Zeilenfarbe: grün = gilt; rot = mindestens eine Seite ja, aber der Punkt gilt nicht (Uneinigkeit, auch F6 bei verschiedenen Orten); neutral = beide nein oder eine Seite fehlt („?“). Entscheidung: rot nur bei Uneinigkeit, damit nicht fast alles rot ist.
+- Neue Tokens `--erfolg`, `--erfolg-flaeche`, `--erfolg-rand`.
+- Allgemeiner Grundsatz ab jetzt: Wichtiges kompakt und bildhaft (Symbol + Farbe) statt Textketten, nicht zu viel auf einmal.
+- Design-Bericht (Ist-Stand nach D2, Farbpalette, alle Seiten): privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ), Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/`.

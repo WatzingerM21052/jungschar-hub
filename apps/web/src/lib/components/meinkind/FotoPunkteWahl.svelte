@@ -1,4 +1,15 @@
+<script lang="ts" module>
+	/**
+	 * Vergleich eines Punkts bei 14–17 (Design-Runde D2b): was die
+	 * Jugendlichen (`kind`) und die Eltern gewählt haben und was damit gilt.
+	 * `text` ist der volle Satz für Screenreader, z. B. „Eltern: ja, du: nein,
+	 * gilt: nein“; sichtbar sind nur die Zeichen und die Farbe der Zeile.
+	 */
+	export type FotoVergleich = { kind: boolean; eltern: boolean; gilt: boolean; text: string };
+</script>
+
 <script lang="ts">
+	import FotoSeitenZeichen from '#lib/components/meinkind/FotoSeitenZeichen.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import {
 		FOTO_HINWEIS_GALERIE,
@@ -21,8 +32,8 @@
 		vergleich
 	}: {
 		punkte?: FotoPunkt[];
-		/** Kleine Zeile unter einem Punkt, z. B. bei 14–17 „Eltern: ja · du: nein → gilt: nein“. */
-		vergleich?: (punkt: FotoPunkt) => string | undefined;
+		/** Bei 14–17: beide Seiten als Zeichen unter dem Punkt, die Zeile grün (gilt) oder rot. */
+		vergleich?: (punkt: FotoPunkt) => FotoVergleich | undefined;
 	} = $props();
 
 	const uid = $props.id();
@@ -39,26 +50,51 @@
 		return 'Erst einen Ort der Veröffentlichung wählen (Pfarrblatt, Website oder Social Media).';
 	}
 
+	const janein = (wert: boolean) => (wert ? 'ja' : 'nein');
+
+	// Tönung der Zeile (Entscheidung 1.11.): grün, wenn der Punkt gilt; rot,
+	// wenn eine Seite ja sagt und er trotzdem nicht gilt (uneinig, oder F6 bei
+	// verschiedenen Orten, Review I-1); beide nein bleibt neutral.
+	function ton(v: FotoVergleich | undefined): 'gilt' | 'gilt-nicht' | undefined {
+		if (!v) return undefined;
+		if (v.gilt) return 'gilt';
+		return v.kind || v.eltern ? 'gilt-nicht' : undefined;
+	}
+
 	function setzen(p: FotoPunkt, an: boolean) {
 		punkte = an ? [...punkte.filter((x) => x !== p), p] : punkte.filter((x) => x !== p);
 	}
 </script>
 
 {#snippet punkt(p: FotoPunkt, beschreibung?: string)}
-	{@const zeile = vergleich?.(p)}
+	{@const v = vergleich?.(p)}
 	{@const grund = gesperrtWeil(p)}
-	<Schalter
-		id="{uid}-{p}"
-		label={text(p)}
-		{beschreibung}
-		gesperrt={!!grund}
-		beschriebenVon={[grund ? `${uid}-${p}-grund` : '', zeile ? `${uid}-${p}-gilt` : '']
-			.filter(Boolean)
-			.join(' ')}
-		bind:an={() => menge.has(p) && frei(p), (an: boolean) => setzen(p, an)}
-	/>
-	{#if grund}<p class="grund" id="{uid}-{p}-grund">{grund}</p>{/if}
-	{#if zeile}<p class="vergleich" id="{uid}-{p}-gilt" data-punkt={p}>{zeile}</p>{/if}
+	<div class="punkt" data-gilt={v ? janein(v.gilt) : undefined} data-ton={ton(v)}>
+		<Schalter
+			id="{uid}-{p}"
+			label={text(p)}
+			{beschreibung}
+			gesperrt={!!grund}
+			beschriebenVon={[grund ? `${uid}-${p}-grund` : '', v ? `${uid}-${p}-gilt` : '']
+				.filter(Boolean)
+				.join(' ')}
+			bind:an={() => menge.has(p) && frei(p), (an: boolean) => setzen(p, an)}
+		/>
+		{#if grund}<p class="grund" id="{uid}-{p}-grund">{grund}</p>{/if}
+		{#if v}
+			<p
+				class="vergleich"
+				id="{uid}-{p}-gilt"
+				data-punkt={p}
+				data-kind={janein(v.kind)}
+				data-eltern={janein(v.eltern)}
+			>
+				<FotoSeitenZeichen wer="kind" stand={janein(v.kind)} />
+				<FotoSeitenZeichen wer="eltern" stand={janein(v.eltern)} />
+				<span class="unsichtbar">{v.text}</span>
+			</p>
+		{/if}
+	</div>
 {/snippet}
 
 <div class="wahl">
@@ -90,10 +126,41 @@
 	.vorname {
 		margin-top: 6px;
 	}
-	.grund,
-	.vergleich {
+	.grund {
 		margin: -8px 0 10px;
 		font-size: 13px;
 		color: var(--text-leise);
+	}
+	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (gilt trotz Ja nicht), sonst neutral. */
+	/* Neutrale Zeilen gleich eingerückt, damit die Zeichen untereinander stehen. */
+	.punkt[data-gilt] {
+		margin: 3px 0;
+		padding: 0 12px;
+		border: 1px solid transparent;
+		border-radius: 14px;
+	}
+	.punkt[data-ton='gilt'] {
+		border-color: var(--erfolg-rand);
+		background: var(--erfolg-flaeche);
+	}
+	.punkt[data-ton='gilt-nicht'] {
+		border-color: var(--warnung-rand);
+		background: var(--warnung-flaeche);
+	}
+	.punkt[data-ton] :global(.schalter-zeile) {
+		border-top: 0;
+	}
+	.vergleich {
+		display: flex;
+		gap: 14px;
+		margin: -8px 0 10px;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>
