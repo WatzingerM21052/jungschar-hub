@@ -176,7 +176,10 @@ describe('PapierHochladen', () => {
 
 		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
 		expect(noah().papier?.[0]).toMatchObject({ art: 'fotos', dateiTyp: 'image/heic' });
-		expect(noah().einwilligung.fotos).toEqual({ am: '2026-10-01' });
+		expect(noah().einwilligung.fotoSeiten?.eltern).toMatchObject({
+			am: '2026-10-01',
+			herkunft: 'papier'
+		});
 	});
 });
 
@@ -251,7 +254,6 @@ describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
 	});
 
 	it('Schutzregel: Erklärung vor dem Widerruf meldet sich am Datumsfeld und lädt nichts hoch', async () => {
-		noah().einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
 		// Fix-Runde I1: Die Regel prüft gegen `letzterWiderruf`, nicht mehr
 		// direkt gegen `widerrufenAm` (das eine erneute Zustimmung ersetzen würde).
 		noah().einwilligung.letzterWiderruf = { fotos: '2026-10-01' };

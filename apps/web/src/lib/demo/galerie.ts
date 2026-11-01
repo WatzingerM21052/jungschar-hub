@@ -3,33 +3,46 @@
  * fest, wer es sehen darf. Fotos bleiben dauerhaft. Ein Kind ist aber nur zu
  * sehen, solange die passende Zustimmung der Familie besteht.
  */
-export type Sichtbarkeit = 'teilnehmende' | 'pfarre' | 'angemeldet' | 'oeffentlich';
+import type { AlbumStufe } from '../verwaltung/fotos';
 
-/** Von eng nach weit. */
-export const sichtbarkeiten: { id: Sichtbarkeit; titel: string; kurz: string; text: string }[] = [
+/**
+ * Galerie-Stufen (Design-Runde D2, Entscheidung 31.10.): drei Stufen, jede
+ * klar einer Foto-Zustimmung zugeordnet (`darfInAlbum`). Die früheren Stufen
+ * „Familien der Pfarre“ und „Alle mit Konto“ sind in „Alle Familien der
+ * Jungschar“ aufgegangen.
+ */
+export type Sichtbarkeit = AlbumStufe;
+
+/** Von eng nach weit. `kinder`: wann ein Kind im Album zu sehen ist (Spez. D2 §3). */
+export const sichtbarkeiten: {
+	id: Sichtbarkeit;
+	titel: string;
+	kurz: string;
+	text: string;
+	kinder: string;
+}[] = [
 	{
 		id: 'teilnehmende',
 		titel: 'Nur wer dabei war',
 		kurz: 'Familien, die dabei waren',
-		text: 'Familien und Kinder, die bei dieser Aktion dabei waren.'
+		text: 'Familien und Kinder, die bei dieser Aktion dabei waren.',
+		kinder:
+			'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Galerie für wer dabei war).'
 	},
 	{
-		id: 'pfarre',
-		titel: 'Alle Familien der Pfarre',
-		kurz: 'Familien der Pfarre',
-		text: 'Alle Familien aus Hofkirchen an der Trattnach mit Konto im Jungschar-Hub.'
-	},
-	{
-		id: 'angemeldet',
-		titel: 'Alle angemeldeten Familien',
-		kurz: 'Alle mit Konto',
-		text: 'Jede Familie mit Konto im Jungschar-Hub, auch aus anderen Pfarren.'
+		id: 'jungschar',
+		titel: 'Alle Familien der Jungschar',
+		kurz: 'Familien der Jungschar',
+		text: 'Alle Familien der Jungschar mit Konto im Jungschar-Hub.',
+		kinder:
+			'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Galerie für alle Familien der Jungschar).'
 	},
 	{
 		id: 'oeffentlich',
 		titel: 'Öffentlich',
 		kurz: 'Öffentlich',
-		text: 'Ohne Anmeldung für alle sichtbar, auch im Internet.'
+		text: 'Ohne Anmeldung für alle sichtbar, auch im Internet.',
+		kinder: 'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Website).'
 	}
 ];
 
@@ -49,7 +62,8 @@ export const alben: Album[] = [
 		datum: '4. Oktober 2026',
 		anzahl: 18,
 		farbe: '#a17d49',
-		sichtbarkeit: 'pfarre'
+		// Bis D2 „Familien der Pfarre“: wird zu „Alle Familien der Jungschar“.
+		sichtbarkeit: 'jungschar'
 	},
 	{
 		id: 'start',

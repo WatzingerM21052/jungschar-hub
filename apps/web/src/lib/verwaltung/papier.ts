@@ -5,8 +5,9 @@
  */
 import { tagPlus } from '../leitung';
 import { mitgliedEntscheidetSelbst } from './einwilligung';
+import { fotoWiderrufSchluessel } from './fotos';
 import { istVerwaltung } from './rechte';
-import type { Kind, PapierArt, PapierNachweis, Person } from './modell';
+import type { FotoSeite, Kind, PapierArt, PapierNachweis, Person } from './modell';
 
 /** So lange darf, wer hochgeladen hat, die eigene Datei noch ansehen, ersetzen oder löschen. */
 export const PAPIER_KORREKTUR_TAGE = 7;
@@ -43,20 +44,28 @@ export function papierErlaubt(kind: Kind): boolean {
 }
 
 /**
- * Welches Feld der Einwilligung eine Papier-Erklärung „Fotos“ tatsächlich
- * betrifft (Fix-Runde M6): Bei einem volljährigen Mitglied mit eigenem Konto
- * (`mitgliedEntscheidetSelbst`) ist das die eigene Zustimmung `fotosSelbst`,
- * denn sonst wirkt eine Papier-Erklärung bei Erwachsenen nicht (`fotos`
- * bleibt für `fotosErlaubt` dann unbeachtet). Für Gesundheit und Datenschutz
- * gilt immer das bestehende Feld, ebenso für Fotos bei allen anderen
- * Kindern (ohne Eltern-Konto, mit oder ohne eigenes Konto unter 18).
+ * Welche Foto-Seite eine Papier-Erklärung „Fotos“ setzt (Fix-Runde M6,
+ * Design-Runde D2): bei einem volljährigen Mitglied mit eigenem Konto
+ * (`mitgliedEntscheidetSelbst`) die eigene Seite, denn sonst wirkt eine
+ * Papier-Erklärung bei Erwachsenen nicht (`fotosWirksam` übergeht die
+ * Eltern-Seite dann). Bei allen anderen Kindern (ohne Eltern-Konto, mit oder
+ * ohne eigenes Konto unter 18) die Eltern-Seite.
+ */
+export function papierFotoSeite(kind: Kind, stichtag: string): FotoSeite {
+	return mitgliedEntscheidetSelbst(kind, stichtag) ? 'selbst' : 'eltern';
+}
+
+/**
+ * Unter welchem Schlüssel von `einwilligung.letzterWiderruf` eine
+ * Papier-Erklärung geprüft wird: Gesundheit unter `gesundheit`, Fotos je nach
+ * `papierFotoSeite` unter `fotos` (Eltern) oder `fotosSelbst` (selbst).
  */
 export function papierZielfeld(
 	kind: Kind,
 	art: 'gesundheit' | 'fotos',
 	stichtag: string
 ): 'gesundheit' | 'fotos' | 'fotosSelbst' {
-	return art === 'fotos' && mitgliedEntscheidetSelbst(kind, stichtag) ? 'fotosSelbst' : art;
+	return art === 'fotos' ? fotoWiderrufSchluessel(papierFotoSeite(kind, stichtag)) : art;
 }
 
 /**
@@ -67,11 +76,12 @@ export function papierZielfeld(
  * diesem Widerruf liegt — die Oberfläche zeigt damit die Meldung.
  * `datenschutz` hat keinen Widerruf, die Regel greift dort nie. Prüft gegen
  * `einwilligung.letzterWiderruf` (Fix-Runde I1), nicht gegen das aktuelle
- * `widerrufenAm`: Eine erneute Zustimmung (`einwilligen`,
+ * `widerrufenAm`: Eine erneute Zustimmung (`einwilligen`, `fotosSetzen`,
  * `zustimmungAusPapierSetzen`) ersetzt nur den verschachtelten Eintrag und
  * entfernt damit `widerrufenAm`, das Widerrufsdatum selbst bleibt hier aber
  * stehen — sonst ließe sich die Regel mit einer zwischenzeitlichen neuen
- * Zustimmung umgehen. Fotos: siehe `papierZielfeld`.
+ * Zustimmung umgehen. Fotos: siehe `papierZielfeld`; schon das Abwählen
+ * eines einzelnen Punkts zählt als Widerruf (Spez. D2 §2).
  */
 export function papierVorWiderruf(
 	kind: Kind,

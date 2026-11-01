@@ -106,10 +106,11 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 
 	/**
 	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, setzt
-	 * der Fotos-Schalter beim ersten Ausfüllen `fotosSelbst`, nicht `fotos` —
-	 * sonst würde `fotosErlaubt` die eigene Zustimmung ignorieren (Spez. §4.5).
+	 * der Fotos-Schalter beim ersten Ausfüllen die eigene Seite, nicht die der
+	 * Eltern — sonst würde `fotosWirksam` die eigene Zustimmung ignorieren
+	 * (Spez. §4.5). Design-Runde D2: „Fotos ja“ heißt F1 + F2.
 	 */
-	it('Fotos-Schalter bestätigt `fotosSelbst`, nicht `fotos`', async () => {
+	it('Fotos-Schalter setzt die eigene Seite auf F1 + F2, nicht die der Eltern', async () => {
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-elias';
 		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
@@ -121,8 +122,8 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 		await page.getByRole('switch', { name: /^Fotos/ }).click();
 		await page.getByRole('button', { name: 'Bestätigen' }).click();
 
-		expect(elias.einwilligung.fotos).toBeUndefined();
-		expect(elias.einwilligung.fotosSelbst?.am).toBeDefined();
+		expect(elias.einwilligung.fotoSeiten?.eltern).toBeUndefined();
+		expect(Object.keys(elias.einwilligung.fotoSeiten?.selbst?.punkte ?? {})).toEqual(['F1', 'F2']);
 	});
 });
 

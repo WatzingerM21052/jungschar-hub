@@ -7,7 +7,10 @@ import type { Aenderung, ErlaubnisId, Erlaubnisse, Kind, Vorschlag } from './mod
 
 export const HINWEIS_MAX = 200;
 
-/** Reihenfolge = Anzeige im Raster. */
+/**
+ * Reihenfolge = Anzeige im Raster. „Fotos“ ist seit der Design-Runde D2 keine
+ * Erlaubnis mehr, sondern die Foto-Zustimmung (`verwaltung/fotos.ts`).
+ */
 export const erlaubnisKatalog: { id: ErlaubnisId; label: string; kurz: string; symbol: string }[] =
 	[
 		{ id: 'alleinHeim', label: 'Allein heimgehen', kurz: 'Allein heim', symbol: '🚶' },
@@ -15,8 +18,7 @@ export const erlaubnisKatalog: { id: ErlaubnisId; label: string; kurz: string; s
 		{ id: 'kleingruppe', label: 'Kleingruppe ohne Leitung', kurz: 'Kleingruppe', symbol: '👫' },
 		{ id: 'rad', label: 'Mit dem Rad', kurz: 'Rad', symbol: '🚲' },
 		{ id: 'schwimmen', label: 'Schwimmen', kurz: 'Schwimmen', symbol: '🏊' },
-		{ id: 'ersteHilfe', label: 'Zecken, Pflaster, Sonnencreme', kurz: 'Erste Hilfe', symbol: '🩹' },
-		{ id: 'fotos', label: 'Fotos in der Gruppe', kurz: 'Fotos', symbol: '📷' }
+		{ id: 'ersteHilfe', label: 'Zecken, Pflaster, Sonnencreme', kurz: 'Erste Hilfe', symbol: '🩹' }
 	];
 
 const monate = [

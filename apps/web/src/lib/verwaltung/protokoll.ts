@@ -80,6 +80,8 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'kind-bearbeitet': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bearbeitet.`,
 		'einwilligung-erteilt': (e) => `hat eine Einwilligung für ${kindTeil(e)} erteilt.`,
 		'einwilligung-widerrufen': (e) => `hat eine Einwilligung für ${kindTeil(e)} widerrufen.`,
+		// Design-Runde D2: nie mit den Punkten, die stehen nur im Datensatz.
+		'foto-zustimmung-geaendert': (e) => `hat die Foto-Zustimmung für ${kindTeil(e)} geändert.`,
 		'vorschlag-bestaetigt': (e) => `hat einen Vorschlag für ${kindTeil(e)} bestätigt.`,
 		'vorschlag-abgelehnt': (e) => `hat einen Vorschlag für ${kindTeil(e)} abgelehnt.`,
 		'kind-angemeldet': (e) => `hat ein Kind für die Gruppe ${gruppe(e)} angemeldet.`,
@@ -191,6 +193,7 @@ const BUENDEL_PHRASEN: Partial<Record<ProtokollAktion, string>> = {
 	'kind-bearbeitet': 'Daten eines Kindes bearbeitet',
 	'einwilligung-erteilt': 'eine Einwilligung erteilt',
 	'einwilligung-widerrufen': 'eine Einwilligung widerrufen',
+	'foto-zustimmung-geaendert': 'eine Foto-Zustimmung geändert',
 	'vorschlag-bestaetigt': 'einen Vorschlag bestätigt',
 	'vorschlag-abgelehnt': 'einen Vorschlag abgelehnt',
 	'kind-angemeldet': 'ein Kind angemeldet',

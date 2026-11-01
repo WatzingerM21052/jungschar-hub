@@ -9,13 +9,13 @@
 
 	/*
 	 * Erlaubnisse der Eltern bearbeiten (Paket 4): je Erlaubnis Ja oder Nein.
-	 * Fotos stehen nicht zur Wahl, sie folgen der Einwilligung unten (Spez.
-	 * §4.5). Gespeichert wird der ganze Satz, Fotos unverändert.
+	 * Fotos sind seit der Design-Runde D2 keine Erlaubnis mehr, sondern stehen
+	 * bei den Einwilligungen. Gespeichert wird der ganze Satz.
 	 */
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
 	type Wahl = 'ja' | 'nein' | '';
-	const bearbeitbar = erlaubnisKatalog.filter((e) => e.id !== 'fotos');
+	const bearbeitbar = erlaubnisKatalog;
 
 	let offen = $state(false);
 	let entwurf = $state<Partial<Record<ErlaubnisId, Wahl>>>({});
@@ -64,10 +64,6 @@
 				/>
 			</li>
 		{/each}
-		<li class="fotos">
-			<span class="name"><span aria-hidden="true">📷</span> Fotos in der Gruppe</span>
-			<span class="verweis">Richtet sich nach der Einwilligung zu Fotos (unten).</span>
-		</li>
 	</ul>
 </Bestaetigung>
 
@@ -94,9 +90,5 @@
 	.name {
 		font-weight: 700;
 		min-width: 0;
-	}
-	.verweis {
-		font-size: 14px;
-		color: var(--text-leise);
 	}
 </style>

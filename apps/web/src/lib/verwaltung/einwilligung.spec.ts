@@ -4,7 +4,6 @@ import { startKinder } from '../demo/verwaltung';
 import {
 	datenAktuellFaellig,
 	elternSehenAlles,
-	fotosErlaubt,
 	gesundheitGueltig,
 	sichtbareVorschlaege,
 	widerrufLaeuftBis,
@@ -94,35 +93,7 @@ describe('widerrufWirksamAb', () => {
 	});
 });
 
-describe('fotosErlaubt', () => {
-	it('Sophie (15, eigenes Konto): braucht Eltern- und eigene Zustimmung', () => {
-		const sophie = structuredClone(kind('k-sophie'));
-		expect(fotosErlaubt(sophie, '2026-10-18')).toBe(true);
-
-		sophie.einwilligung.fotosSelbst = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
-		expect(fotosErlaubt(sophie, '2026-10-18')).toBe(false);
-	});
-
-	it('Elias (19, eigenes Konto): seine eigene Zustimmung reicht', () => {
-		const elias = structuredClone(kind('k-elias'));
-		elias.einwilligung.fotosSelbst = { am: '2026-09-01' };
-		elias.erlaubnisse.fotos = false; // Eltern-Erlaubnis spielt ab 18 keine Rolle mehr.
-		elias.einwilligung.fotos = undefined;
-		expect(fotosErlaubt(elias, '2026-10-18')).toBe(true);
-
-		elias.einwilligung.fotosSelbst = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
-		expect(fotosErlaubt(elias, '2026-10-18')).toBe(false);
-	});
-
-	it('Jonas (ohne eigenes Konto): nur Eltern-Einwilligung und Erlaubnis zählen', () => {
-		const jonas = structuredClone(kind('k-jonas'));
-		jonas.einwilligung.fotos = { am: '2026-09-10' };
-		jonas.erlaubnisse.fotos = true;
-		expect(fotosErlaubt(jonas, '2026-10-18')).toBe(true);
-		jonas.erlaubnisse.fotos = false;
-		expect(fotosErlaubt(jonas, '2026-10-18')).toBe(false);
-	});
-});
+// `fotosErlaubt` ist seit der Design-Runde D2 `fotosWirksam` (Tests in `fotos.spec.ts`).
 
 describe('datenAktuellFaellig', () => {
 	it('außerhalb September/Oktober: nie fällig', () => {

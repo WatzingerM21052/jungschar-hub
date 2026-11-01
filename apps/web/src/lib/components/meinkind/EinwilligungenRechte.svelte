@@ -21,6 +21,7 @@
 		widerrufWirksamAb,
 		type MeinKindRechte
 	} from '#lib/verwaltung/einwilligung.ts';
+	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import type { Kind, PapierArt } from '#lib/verwaltung/modell.ts';
 	import { papierZustimmung } from '#lib/verwaltung/papier.ts';
@@ -56,37 +57,29 @@
 	const jugendlich = $derived(!!kind.selbst && alter !== undefined && alter >= 14 && alter <= 17);
 	const laeuftBis = $derived(widerrufLaeuftBis(e, stichtag));
 	const name = $derived(istSelbst ? 'dich' : kind.vorname);
-	// Dativ („von dir“, nicht „von dich“) für den Fotos-Hinweis unten.
-	const nameDativ = $derived(istSelbst ? 'dir' : kind.vorname);
 
 	/** Letzter Tag, an dem die Notfallkarte bei laufendem Widerruf noch sichtbar ist. */
 	const letzterTag = (wirksamAb: string) => datumText(tagPlus(wirksamAb, -1));
 
-	// Ab 18 mit eigenem Konto zählt für Fotos nur die eigene Zustimmung (fotosErlaubt).
-	const fotosArt = $derived<'fotos' | 'fotosSelbst'>(volljaehrig ? 'fotosSelbst' : 'fotos');
+	// Fotos (Design-Runde D2): eine Zeile mit der Zusammenfassung des Wirksamen.
+	const fotosText = $derived(fotosZusammenfassung(fotosWirksam(kind, stichtag)));
 
-	type Art = 'gesundheit' | 'fotos' | 'fotosSelbst';
-	let widerrufArt = $state<Art | null>(null);
 	let widerrufOffen = $state(false);
-	const vorschau = $derived(
-		widerrufArt === 'gesundheit' ? widerrufWirksamAb(kind.id, demo.termine, stichtag) : null
-	);
+	const vorschau = $derived(widerrufWirksamAb(kind.id, demo.termine, stichtag));
 
-	function oeffneWiderruf(art: Art) {
-		widerrufArt = art;
+	function oeffneWiderruf() {
 		widerrufOffen = true;
 	}
 
 	function widerrufBestaetigen() {
-		if (!widerrufArt) return;
-		const ergebnis = widerrufen(kind.id, widerrufArt, stichtag, demo.termine);
+		const ergebnis = widerrufen(kind.id, 'gesundheit', stichtag, demo.termine);
 		if (!ergebnis) return;
-		if (typeof ergebnis === 'object' && ergebnis.titel)
+		if (ergebnis.titel)
 			melden(`Widerrufen. Die Notfallkarte bleibt bis ${letzterTag(ergebnis.wirksamAb)} sichtbar.`);
 		else melden('Widerrufen.');
 	}
 
-	function zustimmen(art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst') {
+	function zustimmen(art: 'datenschutz' | 'gesundheit') {
 		if (einwilligen(kind.id, art, stichtag)) melden('Danke, eingewilligt.');
 	}
 
@@ -203,7 +196,7 @@
 						<Knopf
 							variante="leise"
 							aria-label="Gesundheitsdaten widerrufen"
-							onclick={() => oeffneWiderruf('gesundheit')}>Widerrufen…</Knopf
+							onclick={oeffneWiderruf}>Widerrufen…</Knopf
 						>
 					{:else}
 						<Knopf
@@ -215,62 +208,12 @@
 				{/if}
 			</li>
 
-			{#if fotosArt === 'fotos'}
-				<li>
-					<div class="was">
-						<strong>Fotos{jugendlich ? ' (Zustimmung der Eltern)' : ''}</strong>
-						<span class="stand">{papierStand('fotos') ?? stand(e.fotos)}</span>
-					</div>
-					{#if rechte.einwilligungen}
-						{#if e.fotos && !e.fotos.widerrufenAm}
-							<Knopf
-								variante="leise"
-								aria-label="Fotos widerrufen"
-								onclick={() => oeffneWiderruf('fotos')}>Widerrufen…</Knopf
-							>
-						{:else}
-							<Knopf
-								aria-label="{e.fotos ? 'Erneut einwilligen' : 'Einwilligen'}: Fotos"
-								onclick={() => zustimmen('fotos')}
-								>{e.fotos ? 'Erneut einwilligen' : 'Einwilligen'}</Knopf
-							>
-						{/if}
-					{/if}
-				</li>
-			{/if}
-
-			{#if jugendlich || volljaehrig}
-				<li>
-					<div class="was">
-						<strong
-							>{volljaehrig
-								? 'Fotos'
-								: istSelbst
-									? 'Fotos (deine Zustimmung)'
-									: `Fotos (Zustimmung von ${kind.vorname})`}</strong
-						>
-						<span class="stand">{stand(e.fotosSelbst)}</span>
-						{#if jugendlich}
-							<span class="leise klein"
-								>Fotos gibt es nur, wenn {istSelbst
-									? 'du und deine Eltern'
-									: `${kind.vorname} und ihr`} zustimmen.</span
-							>
-						{/if}
-					</div>
-					{#if istSelbst}
-						{#if e.fotosSelbst && !e.fotosSelbst.widerrufenAm}
-							<Knopf
-								variante="leise"
-								aria-label="Zustimmung zu Fotos widerrufen"
-								onclick={() => oeffneWiderruf('fotosSelbst')}>Widerrufen…</Knopf
-							>
-						{:else}
-							<Knopf onclick={() => zustimmen('fotosSelbst')}>Ich bin einverstanden</Knopf>
-						{/if}
-					{/if}
-				</li>
-			{/if}
+			<li>
+				<div class="was">
+					<strong>Fotos</strong>
+					<span class="stand">{fotosText}</span>
+				</div>
+			</li>
 		</ul>
 	</section>
 
@@ -319,42 +262,31 @@
 	</section>
 </div>
 
-{#if widerrufArt}
-	<Bestaetigung
-		bind:offen={widerrufOffen}
-		titel={widerrufArt === 'gesundheit' ? 'Gesundheitsdaten widerrufen?' : 'Fotos widerrufen?'}
-		bestaetigenText="Widerrufen"
-		gefaehrlich
-		onbestaetigen={widerrufBestaetigen}
-	>
-		{#if widerrufArt === 'gesundheit'}
-			{#if vorschau?.titel}
-				<p>
-					Die Notfallkarte bleibt bis Ende von {vorschau.titel} ({letzterTag(vorschau.datum)}) für
-					die Lagerleitung sichtbar, damit {kind.vorname} sicher versorgt ist.
-				</p>
-				<p>
-					Danach ist sie ausgeblendet. {istSelbst ? 'Du darfst' : `${kind.vorname} darf`} trotzdem überall
-					mitmachen.
-				</p>
-			{:else}
-				<p>
-					Die Notfallkarte ist ab sofort ausgeblendet. {istSelbst
-						? 'Du darfst'
-						: `${kind.vorname} darf`}
-					trotzdem überall mitmachen.
-				</p>
-			{/if}
-		{:else}
-			<p>Ab sofort gibt es keine neuen Fotos von {nameDativ}.</p>
-			<p>
-				{istSelbst
-					? 'Alte Fotos werden nicht durchsucht. Nenn uns ein konkretes Foto, dann entfernen wir es. Gedrucktes bleibt.'
-					: 'Alte Fotos werden nicht durchsucht. Nennt uns ein konkretes Foto, dann entfernen wir es. Gedrucktes bleibt.'}
-			</p>
-		{/if}
-	</Bestaetigung>
-{/if}
+<Bestaetigung
+	bind:offen={widerrufOffen}
+	titel="Gesundheitsdaten widerrufen?"
+	bestaetigenText="Widerrufen"
+	gefaehrlich
+	onbestaetigen={widerrufBestaetigen}
+>
+	{#if vorschau.titel}
+		<p>
+			Die Notfallkarte bleibt bis Ende von {vorschau.titel} ({letzterTag(vorschau.datum)}) für die
+			Lagerleitung sichtbar, damit {kind.vorname} sicher versorgt ist.
+		</p>
+		<p>
+			Danach ist sie ausgeblendet. {istSelbst ? 'Du darfst' : `${kind.vorname} darf`} trotzdem überall
+			mitmachen.
+		</p>
+	{:else}
+		<p>
+			Die Notfallkarte ist ab sofort ausgeblendet. {istSelbst
+				? 'Du darfst'
+				: `${kind.vorname} darf`}
+			trotzdem überall mitmachen.
+		</p>
+	{/if}
+</Bestaetigung>
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
@@ -424,9 +356,6 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-	}
-	.klein {
-		font-size: 13px;
 	}
 	.aktion {
 		display: flex;

@@ -36,6 +36,7 @@
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
+	import { fotosWirksam } from '#lib/verwaltung/fotos.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { istVerwaltung, leitetGruppeVon, teamDarfKind } from '#lib/verwaltung/rechte.ts';
@@ -300,7 +301,7 @@
 							Du bist für {ueberEinteilung.titel} eingeteilt und kannst bis {ueberEinteilung.bis} mithelfen.
 						</p>
 					{/if}
-					{#if kind.ohneElternKonto || (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
+					{#if kind.ohneElternKonto || (gesundheit && kind.notfall.allergene.length) || widerrufBis || !fotosWirksam(kind, heute).has('F1') || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
 						<ul class="marken" aria-label="Auf einen Blick">
 							{#if kind.ohneElternKonto}
 								<li class="mit-info">
@@ -330,8 +331,8 @@
 							{#if widerrufBis}
 								<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
 							{/if}
-							{#if kind.erlaubnisse.fotos === false}
-								<li class="marke">Fotos: nein</li>
+							{#if !fotosWirksam(kind, heute).has('F1')}
+								<li class="marke">Fotos: keine</li>
 							{/if}
 							{#if kind.erlaubnisse.alleinHeim === true}
 								<li class="marke">Allein heim: ja</li>
