@@ -19,6 +19,8 @@
    - Die bisherigen Stufen „Familien der Pfarre“ und „Alle mit Konto“ werden zu „Alle Familien der Jungschar“.
 3. **14–17:** Die Jugendlichen haben eigene Schalter. Je Punkt gilt nur, was **beide** Seiten (Elternteil und jugendliche Person) angekreuzt haben (31.10.).
 4. **Papier-Erklärung „Fotos“** erfasst dieselben sieben Punkte. Beim Hochladen wird angehakt, was auf dem Papier steht (1.11.).
+5. **Nur eine Stelle, auch beim ersten Ausfüllen** (1.11., nach dem Review): Der frühere Foto-Schalter beim ersten Ausfüllen des Stammblatts entfällt. Dort steht ebenfalls die Zeile „Fotos: … · Ändern“ mit demselben Dialog.
+6. **„Noch nicht gewählt“** steht bei 14–17 einmal oben im Dialog, nicht bei jedem Punkt (1.11.).
 
 ## 1. Die sieben Punkte
 
@@ -52,7 +54,7 @@
   - Abwählen eines Punkts ist ein Widerruf dieses Punkts, mit Datum.
   - Abwählen von F1 widerruft alles, was von F1 abhängt.
   - Die bestehende Schutzregel bleibt: Nach einem Widerruf in der App zählt eine Papier-Erklärung nur, wenn sie später unterschrieben wurde (`letzterWiderruf`, `papierVorWiderruf`).
-- **Protokoll:** Erteilen und Widerrufen werden protokolliert wie bisher, nie mit Inhalt. Neu ist, dass der Eintrag auch die Punkte nennt, also z. B. „hat Foto-Zustimmung geändert“. Wer was angekreuzt hat, steht nicht im Protokoll, sondern im Datensatz.
+- **Protokoll:** Erteilen und Widerrufen werden protokolliert wie bisher, nie mit Inhalt. Der Eintrag lautet z. B. „hat die Foto-Zustimmung geändert“, ohne die einzelnen Punkte. Wer was angekreuzt hat, steht nicht im Protokoll, sondern im Datensatz.
 - **Rechte:** Wer die Seite ändern darf, folgt den bestehenden Regeln (`elternDuerfen`, `selbstDarf`, `mitgliedEntscheidetSelbst`). Die Leitung ändert nie selbst, außer über Papier, wie heute.
 - **Galerie-Regel (rein):** `darfInAlbum(kind, stufe, stichtag)` heißt:
   - `teilnehmende` braucht F2,

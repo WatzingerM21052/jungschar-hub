@@ -70,12 +70,12 @@ export type AlbumStufe = 'teilnehmende' | 'jungschar' | 'oeffentlich';
 export function darfInAlbum(kind: Kind, stufe: AlbumStufe, stichtag: string): boolean;
 ```
 
-- [ ] Step 1: `fotos.ts` testgetrieben mit allen Fällen aus Spez. „Tests“ (Regel, Voraussetzungen, Widerruf, Übernahme, `darfInAlbum`).
-- [ ] Step 2: Datenmodell, Übernahme der Startdaten, `fotosErlaubt` und alle Aufrufer, Erlaubnis `fotos` entfernen. Bestehende Specs anpassen, jede Anpassung begründen.
-- [ ] Step 3: Aktion `fotosSetzen` (Rollen, Seite, Rückgängig-Umkehr, Protokoll) mit Tests inkl. falscher Rolle.
-- [ ] Step 4: Papier: Punkte beim Hochladen und Ersetzen, Zielseite wie `papierZielfeld`, Schutzregel nach Widerruf. Tests.
-- [ ] Step 5: Galerie-Stufen umstellen (Typ, Startdaten, Texte). Tests.
-- [ ] Step 6: check, lint, server grün. **Commit** „Design-Runde D2, Task 1: Foto-Regeln, Datenmodell, Papier, Galerie-Stufen“.
+- [x] Step 1: `fotos.ts` testgetrieben mit allen Fällen aus Spez. „Tests“ (Regel, Voraussetzungen, Widerruf, Übernahme, `darfInAlbum`).
+- [x] Step 2: Datenmodell, Übernahme der Startdaten, `fotosErlaubt` und alle Aufrufer, Erlaubnis `fotos` entfernen. Bestehende Specs anpassen, jede Anpassung begründen.
+- [x] Step 3: Aktion `fotosSetzen` (Rollen, Seite, Rückgängig-Umkehr, Protokoll) mit Tests inkl. falscher Rolle.
+- [x] Step 4: Papier: Punkte beim Hochladen und Ersetzen, Zielseite wie `papierZielfeld`, Schutzregel nach Widerruf. Tests.
+- [x] Step 5: Galerie-Stufen umstellen (Typ, Startdaten, Texte). Tests.
+- [x] Step 6: check, lint, server grün. **Commit** „Design-Runde D2, Task 1: Foto-Regeln, Datenmodell, Papier, Galerie-Stufen“.
 
 ### Task 2: Oberfläche und E2E
 
@@ -88,13 +88,13 @@ export function darfInAlbum(kind: Kind, stufe: AlbumStufe, stichtag: string): bo
 - `apps/web/src/routes/galerie/+page.svelte`
 - Tests: Client-Specs, neue E2E `apps/web/src/routes/fotos.e2e.ts`, betroffene bestehende E2E (`meinkind`, `papier`, `leitung`, `bereiche`, `startseite` per `grep` auf „Fotos“ bzw. „Kleingruppe“-Zähler finden)
 
-- [ ] Step 1: Komponententests rot, dann Dialog, Zusammenfassung, Einstellungen, Erlaubnisse ohne „Fotos“, Leitung, Papier-Formular, Galerie (grün).
-- [ ] Step 2: E2E nach Spez. „Tests“, einzeln laufen lassen. Betroffene bestehende E2E einzeln laufen lassen und anpassen (begründen).
-- [ ] Step 3: Sichtprüfung:
+- [x] Step 1: Komponententests rot, dann Dialog, Zusammenfassung, Einstellungen, Erlaubnisse ohne „Fotos“, Leitung, Papier-Formular, Galerie (grün).
+- [x] Step 2: E2E nach Spez. „Tests“, einzeln laufen lassen. Betroffene bestehende E2E einzeln laufen lassen und anpassen (begründen).
+- [x] Step 3: Sichtprüfung:
   - Handy 390 px und PC per Node-Playwright-Skript (`require('M:/FunProjects/JungscharHub/node_modules/playwright')`).
   - Ansichten: Dialog offen (Eltern, Sophie 15), Stammblatt-Zeile, Leitung, Einstellungen, Galerie, Papier-Formular.
   - Screenshots nach `.superpowers/sdd/2026-11-01-design-d2-fotos/`.
-- [ ] Step 4: check, lint, server, betroffene Client-Specs grün. **Commit** „Design-Runde D2, Task 2: Foto-Dialog, Stammblatt, Einstellungen, Galerie“.
+- [x] Step 4: check, lint, server, betroffene Client-Specs grün. **Commit** „Design-Runde D2, Task 2: Foto-Dialog, Stammblatt, Einstellungen, Galerie“.
 
 ### Task 3: Doku (Controller)
 
