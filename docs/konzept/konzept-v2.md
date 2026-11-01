@@ -246,6 +246,7 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 | F4 | Fotos dürfen auf der **Pfarr-Website** erscheinen (ohne Namen) | aus |
 | F5 | Fotos dürfen auf **Social Media der Pfarre / Jungschar** erscheinen (ohne Namen) | aus |
 | F6 | Der **Vorname** darf bei Veröffentlichungen genannt werden | aus |
+| F7 | Fotos dürfen in der Galerie **auch für alle Familien der Jungschar** gezeigt werden (nur mit F2) | aus |
 | G1 | Gesundheitsdaten für **diese Veranstaltung** verarbeiten | Pflicht für die Teilnahme, wenn relevante Angaben gemacht werden (siehe unten) |
 | G2 | Gesundheitsdaten **dauerhaft im Familienprofil** speichern (für Gruppenstunden und künftige Anmeldungen) | Vorschlag beim Anlegen, aktiv bestätigen |
 | K1 | Push-Benachrichtigungen | aus (Opt-in im Gerät) |
@@ -254,8 +255,11 @@ Aus dem Handbuch Datenschutz der Diözese Linz (S. 12 und 33):
 
 - Jede Einwilligung wird mit **Textversion, Zeitpunkt, erteilender Person und Rolle** (Elternteil bzw. jugendliche Person) gespeichert (Art. 7 Abs. 1).
 - Der Widerruf ist **so einfach wie die Erteilung**: ein Schalter in der App. Er wirkt sofort, z. B. werden Fotos aus der Galerie ausgeblendet.
-- **Keine Kopplung:** Die Teilnahme an der Jungschar hängt nie an F1–F6.
-- **14–17 Jahre:** F1–F6 gelten nur, wenn **beide** zugestimmt haben, die jugendliche Person und ein Elternteil (Kap. 4.3, E11). Widerruft eine der beiden Seiten, gilt die Einwilligung als widerrufen.
+- **Voraussetzungen (Entscheidung 1.11.2026):** F2–F7 gelten nur mit F1, F7 zusätzlich nur mit F2, F6 nur mit F1 und mindestens einem von F3–F5. Abwählen von F1 widerruft alles Abhängige.
+- **Eine Stelle:** Die Foto-Zustimmung steht im Stammblatt des Kindes (Zeile „Fotos“, Ändern im Dialog), nicht in den Einstellungen. Die Leitung sieht dieselbe Zusammenfassung.
+- **Papier:** Eine Papier-Erklärung „Fotos“ erfasst dieselben Punkte (F1–F7).
+- **Keine Kopplung:** Die Teilnahme an der Jungschar hängt nie an F1–F7.
+- **14–17 Jahre:** F1–F7 gelten **je Punkt** nur, wenn **beide** zugestimmt haben, die jugendliche Person und ein Elternteil (Kap. 4.3, E11). Beide haben eigene Schalter und sehen, was die andere Seite gewählt hat. Widerruft eine der beiden Seiten einen Punkt, gilt er nicht mehr.
 - Bei **Textänderungen** wird die Einwilligung neu eingeholt. Bis dahin gilt die alte Version.
 - **Zu G1:** Gesundheitsangaben sind freiwillig. Werden welche gemacht, braucht es die Einwilligung. Die App erklärt, warum die Angaben der Sicherheit des Kindes dienen. „Keine Angaben“ ist eine gültige Antwort.
 
@@ -484,12 +488,11 @@ Der Hub hat einen **eigenen Dienstplan mit Tauschbörse**. Daneben steht der Hin
 
 ### 8.8 Galerie (Phase 2)
 
-- **Sichtbarkeit pro Album**, von der Leitung gewählt (Entscheidung 2026-10-14):
-  1. nur Familien und Kinder, die dabei waren (Standard)
-  2. alle Familien der Pfarre
-  3. alle angemeldeten Familien im Hub
-  4. öffentlich, ohne Anmeldung
-  Ein Kind ist nur sichtbar, wenn die Zustimmung seiner Familie zur gewählten Stufe passt, sonst wird es ausgeblendet. Welche Zustimmung zu welcher Stufe gehört, wird mit den Eltern-Einstellungen (F1–F6) gemeinsam überarbeitet.
+- **Sichtbarkeit pro Album**, von der Leitung gewählt (Entscheidung 2026-10-14, Zuordnung 2026-11-01, #44):
+  1. „Nur wer dabei war“ (Standard), braucht F2
+  2. „Alle Familien der Jungschar“, braucht F7
+  3. „Öffentlich“, ohne Anmeldung, braucht F4 (Website)
+  Ein Kind ist nur sichtbar, wenn seine wirksame Zustimmung zur gewählten Stufe passt, sonst wird es ausgeblendet. Die früheren Stufen „alle Familien der Pfarre“ und „alle angemeldeten Familien“ sind in Stufe 2 aufgegangen.
 - Fotos von Kindern **ohne F1+F2 werden nicht hochgeladen**. Die Upload-Ansicht zeigt eine Liste „ohne Foto-Einwilligung“ der Veranstaltung.
 - **Vier-Augen-Freigabe** vor der Sichtbarkeit.
 - EXIF entfernt, Wasserzeichen, Download als bewusste Aktion mit Weitergabe-Hinweis.

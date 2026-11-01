@@ -28,6 +28,8 @@ import type {
 	Einladung,
 	Einteilung,
 	Erlaubnisse,
+	FotoPunkt,
+	FotoSeite,
 	GlRecht,
 	GruppenCode,
 	Kind,
@@ -75,7 +77,8 @@ import {
 	teamDarfKind
 } from '../verwaltung/rechte';
 import { istKindVonPerson } from '../verwaltung/doppelrolle';
-import { stammblattDurchLeitung } from '../verwaltung/papier';
+import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
+import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -1256,30 +1259,26 @@ export function kindBearbeiten(
 
 /**
  * Darf das angemeldete Konto diese Einwilligung ändern (einwilligen oder
- * widerrufen)? `fotosSelbst` ist immer Sache des Kindes selbst (eigenes
- * Veto, Spez. §4.4), unabhängig von `meineRechte`. Die drei
- * Eltern-Einwilligungen (`datenschutz`, `gesundheit`, `fotos`) richten sich
- * nach `meineRechte(kind, stichtag).einwilligungen`: Eltern dürfen sie immer
- * (auch bei „nur Zustimmungen“), außer das Kind ist mit eigenem Konto schon
- * volljährig — dann nur noch das Kind selbst (`elternDuerfen`/`selbstDarf`).
+ * widerrufen)? Die Eltern-Einwilligungen (`datenschutz`, `gesundheit`)
+ * richten sich nach `meineRechte(kind, stichtag).einwilligungen`: Eltern
+ * dürfen sie immer (auch bei „nur Zustimmungen“), außer das Kind ist mit
+ * eigenem Konto schon volljährig — dann nur noch das Kind selbst
+ * (`elternDuerfen`/`selbstDarf`). Fotos laufen seit der Design-Runde D2 über
+ * `fotosSetzen`.
  */
-function darfEinwilligungAendern(
-	kind: Kind,
-	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst',
-	stichtag: string
-): boolean {
+function darfEinwilligungAendern(kind: Kind, stichtag: string): boolean {
 	if (!eigenesKind(kind)) return false;
-	if (art === 'fotosSelbst') return kind.selbst === demo.kontoId;
 	return meineRechte(kind, stichtag).einwilligungen;
 }
 
 /**
  * Merkt sich ein Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf`
  * (Fix-Runde I1, Paket 5d Schutzregel): Anders als `widerrufenAm` am
- * verschachtelten Eintrag (`gesundheit`/`fotos`/`fotosSelbst`) überlebt
- * dieses Feld eine spätere erneute Zustimmung, die den verschachtelten
- * Eintrag ganz ersetzt. Exportiert, damit `papierAktionen.svelte.ts` (Papier-
- * Widerruf durch die Verwaltung) dieselbe Stelle nutzt.
+ * verschachtelten Eintrag überlebt dieses Feld eine spätere erneute
+ * Zustimmung, die den verschachtelten Eintrag ganz ersetzt. Für Fotos steht
+ * `fotos` für die Eltern-Seite und `fotosSelbst` für die eigene Seite
+ * (`fotoWiderrufSchluessel`). Exportiert, damit `papierAktionen.svelte.ts`
+ * (Papier-Widerruf durch die Verwaltung) dieselbe Stelle nutzt.
  */
 export function letztenWiderrufMerken(
 	kind: Kind,
@@ -1292,113 +1291,173 @@ export function letztenWiderrufMerken(
 /**
  * Einwilligung erteilen: setzt `am` auf den Stichtag und entfernt einen
  * alten Widerruf (die neue Einwilligung ersetzt den ganzen Eintrag). Wer
- * darf, entscheidet `darfEinwilligungAendern`. `fotos`/`fotosSelbst` setzen
- * zusätzlich `erlaubnisse.fotos = true` zurück, sonst würde ein früherer
- * Foto-Widerruf Fotos auch nach einer neuen Einwilligung weiter blockieren.
- * `datenschutz`/`gesundheit`/`fotos` entfernen zudem `einwilligung.papier[art]`
- * (Paket 5b Task 1): Die Zustimmung kommt jetzt vom Konto, nicht mehr von
- * einem Papier-Nachweis (der Nachweis selbst bleibt als Beleg bestehen). Bei
- * `fotosSelbst` gilt das nur für ein volljähriges Mitglied mit eigenem Konto
- * (Fix-Runde M6-Nachtrag): Dort ist `fotosSelbst` das Feld, das eine
- * Papier-Erklärung „Fotos“ setzt (`papierZielfeld`), der Zeiger zeigt aber
- * weiter auf `papier.fotos` — ohne diesen Zeiger zu räumen, würde ein
- * späteres `papierLoeschen`/`papierWiderrufen` des alten Papiers die neue
- * App-Zustimmung stillschweigend wieder entfernen. Bei 14–17 bleibt
- * `fotosSelbst` dagegen das eigene, unabhängige Veto und rührt den
- * Eltern-/Papier-Zeiger nicht an.
+ * darf, entscheidet `darfEinwilligungAendern`. Entfernt zudem
+ * `einwilligung.papier[art]` (Paket 5b Task 1): Die Zustimmung kommt jetzt
+ * vom Konto, nicht mehr von einem Papier-Nachweis (der Nachweis selbst
+ * bleibt als Beleg bestehen). Fotos: `fotosSetzen`.
  */
 export function einwilligen(
 	kindId: string,
-	art: 'datenschutz' | 'gesundheit' | 'fotos' | 'fotosSelbst',
+	art: 'datenschutz' | 'gesundheit',
 	stichtag: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
+	if (!kind || !darfEinwilligungAendern(kind, stichtag)) return false;
 	if (art === 'datenschutz') kind.einwilligung.datenschutz = stichtag;
-	else kind.einwilligung[art] = { am: stichtag };
-	if (art === 'fotos' || art === 'fotosSelbst') kind.erlaubnisse.fotos = true;
-	if (art === 'fotosSelbst') {
-		if (
-			mitgliedEntscheidetSelbst(kind, stichtag) &&
-			kind.einwilligung.papier?.fotos !== undefined
-		) {
-			kind.einwilligung.papier.fotos = undefined;
-		}
-	} else if (kind.einwilligung.papier?.[art] !== undefined) {
-		kind.einwilligung.papier[art] = undefined;
-	}
+	else kind.einwilligung.gesundheit = { am: stichtag };
+	if (kind.einwilligung.papier?.[art] !== undefined) kind.einwilligung.papier[art] = undefined;
 	protokollieren('einwilligung-erteilt', { kindId });
 	return true;
 }
 
 /**
- * Einwilligung widerrufen. Wer darf, entscheidet `darfEinwilligungAendern`
- * (dieselbe Regel wie bei `einwilligen`, damit niemand widerrufen kann, was
- * er nicht selbst erteilen dürfte). Gesundheitsdaten: `widerrufenAm` und
- * `wirksamAb` über `widerrufWirksamAb`, Rückgabe `{ wirksamAb, titel? }`.
- * Schon widerrufen ändert in jedem Teilbereich nichts mehr (sonst würde bei
- * Gesundheitsdaten eine neue, spätere Aktion einen längst wirksamen
- * Widerruf wieder zurückdrehen, und bei Fotos gäbe es einen doppelten
- * Protokoll-Eintrag ohne echte Änderung). Fotos (auch `fotosSelbst`):
- * `widerrufenAm`, bei `fotos` zusätzlich `erlaubnisse.fotos = false`,
- * Rückgabe `true`. Ohne bestehende Einwilligung zu diesem Teilbereich, ein
- * fremdes oder unbekanntes Kind: `false`. Bei `gesundheit`/`fotos` entfernt
- * ein erfolgreicher Widerruf zudem `einwilligung.papier[art]` (Paket 5b Task
- * 1, derselbe Grund wie bei `einwilligen`); kam die Zustimmung aus einer
- * Papier-Erklärung, markiert der Widerruf zuvor den Nachweis mit `widerrufen
- * = { am: stichtag, von }` (Paket 5d, Schutzregel): `von` ist `'selbst'`,
- * wenn das Konto das Kind selbst ist (Mitglied widerruft in der App), sonst
- * `'eltern'`. Das Dokument bleibt in `kind.papier`. Merkt sich zudem das
- * Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf` (Fix-Runde I1):
- * eine spätere erneute Zustimmung ersetzt nur `gesundheit`/`fotos`/
- * `fotosSelbst`, dieses Feld bleibt davon unberührt, damit
- * `papierVorWiderruf` eine zu früh datierte Papier-Erklärung weiterhin
- * ablehnt. Fix-Runde M6: Bei einem volljährigen Mitglied mit eigenem Konto
- * wirkt ein Widerruf von `fotosSelbst` wie einer von `fotos` (Erlaubnis
- * zurücksetzen, Papier-Nachweis markieren), weil `fotosSelbst` dort die
- * einzige Zustimmung ist.
+ * Markiert den Papier-Nachweis, aus dem die Zustimmung `art` gerade kommt,
+ * als in der App widerrufen (Paket 5d, Schutzregel) und löst die Zustimmung
+ * von ihm: `von` ist `'selbst'`, wenn das Konto das Kind selbst ist, sonst
+ * `'eltern'`. Das Dokument bleibt in `kind.papier`.
+ */
+function papierNachweisInAppWiderrufen(
+	kind: Kind,
+	art: 'gesundheit' | 'fotos',
+	stichtag: string
+): void {
+	const nachweisId = kind.einwilligung.papier?.[art];
+	if (nachweisId === undefined) return;
+	const nachweis = kind.papier?.find((n) => n.id === nachweisId);
+	if (nachweis)
+		nachweis.widerrufen = { am: stichtag, von: kind.selbst === demo.kontoId ? 'selbst' : 'eltern' };
+	kind.einwilligung.papier![art] = undefined;
+}
+
+/**
+ * Einwilligung in Gesundheitsdaten widerrufen. Wer darf, entscheidet
+ * `darfEinwilligungAendern` (dieselbe Regel wie bei `einwilligen`).
+ * `widerrufenAm` und `wirksamAb` über `widerrufWirksamAb`, Rückgabe
+ * `{ wirksamAb, titel? }`. Schon widerrufen ändert nichts mehr (sonst würde
+ * eine neue, spätere Aktion einen längst wirksamen Widerruf wieder
+ * zurückdrehen). Ohne bestehende Einwilligung, ein fremdes oder unbekanntes
+ * Kind: `false`. Kam die Zustimmung aus einer Papier-Erklärung, markiert der
+ * Widerruf den Nachweis (`papierNachweisInAppWiderrufen`). Merkt sich zudem
+ * das Widerrufsdatum dauerhaft in `einwilligung.letzterWiderruf` (Fix-Runde
+ * I1), damit `papierVorWiderruf` eine zu früh datierte Papier-Erklärung
+ * weiterhin ablehnt. Fotos: `fotosSetzen` (Design-Runde D2).
  */
 export function widerrufen(
 	kindId: string,
-	art: 'gesundheit' | 'fotos' | 'fotosSelbst',
+	art: 'gesundheit',
 	stichtag: string,
 	termine: KalenderTermin[]
-): { wirksamAb: string; titel?: string } | boolean {
+): { wirksamAb: string; titel?: string } | false {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !darfEinwilligungAendern(kind, art, stichtag)) return false;
-	const von = kind.selbst === demo.kontoId ? 'selbst' : 'eltern';
-	const papierNachweisMarkieren = (papierArt: 'gesundheit' | 'fotos') => {
-		const nachweisId = kind.einwilligung.papier?.[papierArt];
-		if (nachweisId === undefined) return;
-		const nachweis = kind.papier?.find((n) => n.id === nachweisId);
-		if (nachweis) nachweis.widerrufen = { am: stichtag, von };
-		kind.einwilligung.papier![papierArt] = undefined;
-	};
-	if (art === 'gesundheit') {
-		const bestehend = kind.einwilligung.gesundheit;
-		if (!bestehend || bestehend.widerrufenAm) return false;
-		const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
-		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
-		letztenWiderrufMerken(kind, 'gesundheit', stichtag);
-		papierNachweisMarkieren('gesundheit');
-		protokollieren('einwilligung-widerrufen', { kindId });
-		return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
-	}
+	if (!kind || !darfEinwilligungAendern(kind, stichtag)) return false;
 	const bestehend = kind.einwilligung[art];
 	if (!bestehend || bestehend.widerrufenAm) return false;
-	kind.einwilligung[art] = { am: bestehend.am, widerrufenAm: stichtag };
-	letztenWiderrufMerken(kind, art, stichtag);
-	// M6: Bei einem volljährigen Mitglied mit eigenem Konto ist `fotosSelbst`
-	// die alleinige Zustimmung (`fotosErlaubt` übergeht `fotos` dann ganz),
-	// ein Widerruf wirkt darum wie bei `fotos` selbst: Erlaubnis zurücksetzen
-	// und einen verknüpften Papier-Nachweis markieren. Bei 14–17 bleibt
-	// `fotosSelbst` dagegen das eigene, unabhängige Veto ohne diese Wirkung.
-	if (art === 'fotos' || (art === 'fotosSelbst' && mitgliedEntscheidetSelbst(kind, stichtag))) {
-		kind.erlaubnisse.fotos = false;
-		papierNachweisMarkieren('fotos');
-	}
+	const { datum, titel } = widerrufWirksamAb(kindId, termine, stichtag);
+	kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
+	letztenWiderrufMerken(kind, 'gesundheit', stichtag);
+	papierNachweisInAppWiderrufen(kind, 'gesundheit', stichtag);
 	protokollieren('einwilligung-widerrufen', { kindId });
-	return true;
+	return titel !== undefined ? { wirksamAb: datum, titel } : { wirksamAb: datum };
+}
+
+/**
+ * Wer welche Foto-Seite ändern darf (Design-Runde D2, Spez. §2 „Rechte“):
+ * die eigene Seite nur das Kind selbst mit eigenem Konto (eigenes Veto, wie
+ * bisher `fotosSelbst`); die Eltern-Seite nur ein Eltern-Konto des Kindes,
+ * solange `elternDuerfen(...).einwilligungen` gilt (also nicht mehr ab 18 mit
+ * eigenem Konto, nie über eine Info-Kopplung). Die Leitung ändert nie direkt,
+ * auch nicht als GL zugleich Elternteil in der Leitungsansicht, sondern nur
+ * über Papier (`papierAktionen.svelte.ts`).
+ */
+function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): boolean {
+	if (demo.rolle === 'leitung' || !eigenesKind(kind)) return false;
+	if (seite === 'selbst') return kind.selbst !== undefined && kind.selbst === demo.kontoId;
+	return meinKonto()?.art === 'eltern' && elternDuerfen(kind, stichtag).einwilligungen;
+}
+
+/**
+ * Foto-Zustimmung einer Seite setzen (Design-Runde D2, Spez. §2): Die Wahl
+ * wird bereinigt (ein Punkt ohne Voraussetzung wird nicht gespeichert),
+ * abgewählte Punkte gelten als widerrufen, mit Datum (`fotoSeiteSetzen`).
+ * Wurde etwas widerrufen, merkt sich `letzterWiderruf` das Datum
+ * (Schutzregel für Papier). Kam diese Seite aus einer Papier-Erklärung
+ * (`papierFotoSeite`), löst die Wahl in der App sie davon; bei einem
+ * Widerruf wird der Nachweis zudem als widerrufen markiert, wie bei
+ * `widerrufen`. Protokoll: `foto-zustimmung-geaendert`, nie mit den Punkten.
+ *
+ * Gibt eine Umkehr für „Rückgängig“ zurück, die nur das wiederherstellt,
+ * was diese Aktion geändert hat (die eigene Seite, ihren Eintrag in
+ * `letzterWiderruf`, den Papier-Zeiger für Fotos und die Markierung des
+ * Nachweises), und das ebenfalls protokolliert. Falsche Rolle, fremdes
+ * oder unbekanntes Kind, oder keine echte Änderung: `null`, ohne Änderung
+ * und ohne Protokoll.
+ */
+export function fotosSetzen(
+	kindId: string,
+	seite: FotoSeite,
+	punkte: Iterable<FotoPunkt>,
+	stichtag: string
+): Umkehr | null {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfFotoSeiteAendern(kind, seite, stichtag)) return null;
+	const e = kind.einwilligung;
+	const { stand, geaendert, widerrufen } = fotoSeiteSetzen(
+		e.fotoSeiten?.[seite],
+		punkte,
+		stichtag,
+		'app'
+	);
+	if (!geaendert) return null;
+
+	// Kommt diese Seite gerade aus einer Papier-Erklärung?
+	const nachweisId =
+		e.papier?.fotos !== undefined && papierFotoSeite(kind, stichtag) === seite
+			? e.papier.fotos
+			: undefined;
+	// Nur, was diese Aktion berührt (Review I-2): die eigene Seite, ihr Eintrag
+	// in `letzterWiderruf`, der Papier-Zeiger für Fotos und die Markierung des
+	// einen Nachweises. Andere Einwilligungen und die andere Seite bleiben,
+	// auch wenn sie inzwischen geändert wurden. Eigene Kopie: `$state.snapshot`
+	// klont nur im Browser (Proxy), im Server-Test nicht.
+	const schluessel = fotoWiderrufSchluessel(seite);
+	const vorher = structuredClone(
+		$state.snapshot({
+			seite: e.fotoSeiten?.[seite],
+			letzterWiderruf: e.letzterWiderruf?.[schluessel],
+			papierFotos: e.papier?.fotos,
+			nachweisWiderrufen: kind.papier?.find((n) => n.id === nachweisId)?.widerrufen
+		})
+	);
+
+	kind.einwilligung.fotoSeiten = { ...e.fotoSeiten, [seite]: stand };
+	if (widerrufen) letztenWiderrufMerken(kind, schluessel, stichtag);
+	if (nachweisId !== undefined) {
+		if (widerrufen) papierNachweisInAppWiderrufen(kind, 'fotos', stichtag);
+		else kind.einwilligung.papier!.fotos = undefined;
+	}
+	protokollieren('foto-zustimmung-geaendert', { kindId });
+
+	return () => {
+		const k = demo.kinder.find((x) => x.id === kindId);
+		if (!k || !darfFotoSeiteAendern(k, seite, stichtag)) return;
+		const ein = k.einwilligung;
+		const seiten = { ...ein.fotoSeiten };
+		if (vorher.seite) seiten[seite] = vorher.seite;
+		else delete seiten[seite];
+		ein.fotoSeiten = seiten;
+		if (widerrufen) {
+			const letzter = { ...ein.letzterWiderruf };
+			if (vorher.letzterWiderruf) letzter[schluessel] = vorher.letzterWiderruf;
+			else delete letzter[schluessel];
+			ein.letzterWiderruf = Object.keys(letzter).length ? letzter : undefined;
+		}
+		if (nachweisId !== undefined) {
+			ein.papier = { ...ein.papier, fotos: vorher.papierFotos };
+			const nachweis = k.papier?.find((n) => n.id === nachweisId);
+			if (nachweis) nachweis.widerrufen = vorher.nachweisWiderrufen;
+		}
+		protokollieren('foto-zustimmung-geaendert', { kindId });
+	};
 }
 
 /**

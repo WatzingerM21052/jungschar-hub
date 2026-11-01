@@ -165,18 +165,48 @@ describe('PapierHochladen', () => {
 		expect(noah().papier).toBeUndefined();
 	});
 
+	it('Fotos (D2): ohne den ersten Punkt Fehler am Feld, nichts hochgeladen; Unterpunkte gesperrt', async () => {
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });
+		await dialog.getByRole('radio', { name: 'Fotos' }).click();
+		await expect
+			.element(dialog.getByRole('group', { name: 'Was ist auf dem Papier angekreuzt?' }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole('switch', { name: /^Fotos im Pfarrblatt/ }))
+			.toBeDisabled();
+		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
+		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'fotos.pdf'));
+		await dialog.getByRole('button', { name: 'Hochladen' }).click();
+		await expect
+			.element(dialog.getByText('Bitte mindestens den ersten Punkt ankreuzen.', { exact: false }))
+			.toBeVisible();
+		expect(noah().papier).toBeUndefined();
+	});
+
 	it('HEIC ohne Typ aus dem Browser zählt nach der Endung, die Zustimmung gilt sofort', async () => {
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
 		await page.getByRole('button', { name: 'Erklärung hochladen' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Erklärung hochladen' });
 		await dialog.getByRole('radio', { name: 'Fotos' }).click();
+		// Design-Runde D2: angehakt wird, was auf dem Papier steht.
+		await dialog.getByRole('switch', { name: /^Darf bei Aktionen/ }).click();
+		await dialog.getByRole('switch', { name: /^Fotos in der Galerie für Familien/ }).click();
 		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
 		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'foto.HEIC'));
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 
-		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
-		expect(noah().papier?.[0]).toMatchObject({ art: 'fotos', dateiTyp: 'image/heic' });
-		expect(noah().einwilligung.fotos).toEqual({ am: '2026-10-01' });
+		await expect.element(page.getByText('✓ Papier, 01.10.2026 · Galerie')).toBeVisible();
+		expect(noah().papier?.[0]).toMatchObject({
+			art: 'fotos',
+			dateiTyp: 'image/heic',
+			fotoPunkte: ['F1', 'F2']
+		});
+		expect(noah().einwilligung.fotoSeiten?.eltern).toMatchObject({
+			am: '2026-10-01',
+			herkunft: 'papier'
+		});
 	});
 });
 
@@ -250,8 +280,14 @@ describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
 		await expect.element(liste.getByText(text, { exact: true })).toBeVisible();
 	});
 
+	it('Review M-1: eine Foto-Seite ohne Punkte zeigt „Keine Fotos“, nicht „Eingewilligt“', async () => {
+		noah().einwilligung.fotoSeiten = { eltern: { am: '2026-10-05', herkunft: 'app', punkte: {} } };
+		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
+		await expect.element(page.getByText('Keine Fotos, gewählt am 05.10.2026')).toBeVisible();
+		expect(document.body.textContent).not.toContain('Eingewilligt am 05.10.2026');
+	});
+
 	it('Schutzregel: Erklärung vor dem Widerruf meldet sich am Datumsfeld und lädt nichts hoch', async () => {
-		noah().einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-10-01' };
 		// Fix-Runde I1: Die Regel prüft gegen `letzterWiderruf`, nicht mehr
 		// direkt gegen `widerrufenAm` (das eine erneute Zustimmung ersetzen würde).
 		noah().einwilligung.letzterWiderruf = { fotos: '2026-10-01' };

@@ -4,13 +4,16 @@
 		label,
 		beschreibung,
 		an = $bindable(false),
-		gesperrt = false
+		gesperrt = false,
+		beschriebenVon
 	}: {
 		id: string;
 		label: string;
 		beschreibung?: string;
 		an?: boolean;
 		gesperrt?: boolean;
+		/** IDs zusätzlicher Erklärungen außerhalb des Labels (`aria-describedby`). */
+		beschriebenVon?: string;
 	} = $props();
 </script>
 
@@ -19,7 +22,14 @@
 		<strong>{label}</strong>
 		{#if beschreibung}<span>{beschreibung}</span>{/if}
 	</label>
-	<input {id} type="checkbox" role="switch" bind:checked={an} disabled={gesperrt} />
+	<input
+		{id}
+		type="checkbox"
+		role="switch"
+		bind:checked={an}
+		disabled={gesperrt}
+		aria-describedby={beschriebenVon || undefined}
+	/>
 </div>
 
 <style>

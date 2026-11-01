@@ -36,6 +36,7 @@
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
+	import { fotosMarke, fotosWirksam } from '#lib/verwaltung/fotos.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { istVerwaltung, leitetGruppeVon, teamDarfKind } from '#lib/verwaltung/rechte.ts';
@@ -300,53 +301,50 @@
 							Du bist für {ueberEinteilung.titel} eingeteilt und kannst bis {ueberEinteilung.bis} mithelfen.
 						</p>
 					{/if}
-					{#if kind.ohneElternKonto || (gesundheit && kind.notfall.allergene.length) || widerrufBis || kind.erlaubnisse.fotos === false || kind.erlaubnisse.alleinHeim === true || vorschlaege || wechselZiel}
-						<ul class="marken" aria-label="Auf einen Blick">
-							{#if kind.ohneElternKonto}
-								<li class="mit-info">
-									<span class="marke">Ohne Eltern-Konto</span>
-									<button
-										type="button"
-										class="info-knopf"
-										aria-expanded={ohneKontoInfo}
-										aria-controls="ohne-konto-info"
-										aria-label="Was heißt „Ohne Eltern-Konto“?"
-										onclick={() => (ohneKontoInfo = !ohneKontoInfo)}
-										><span aria-hidden="true">ⓘ</span></button
-									>
-								</li>
-							{/if}
-							{#if gesundheit && kind.notfall.allergene.length}
-								<!-- Design-Runde D1: nennt die Allergene und springt zur Notfallkarte, öffnet
+					<!-- Die Foto-Marke steht immer da (Design-Runde D2), darum auch die Liste. -->
+					<ul class="marken" aria-label="Auf einen Blick">
+						{#if kind.ohneElternKonto}
+							<li class="mit-info">
+								<span class="marke">Ohne Eltern-Konto</span>
+								<button
+									type="button"
+									class="info-knopf"
+									aria-expanded={ohneKontoInfo}
+									aria-controls="ohne-konto-info"
+									aria-label="Was heißt „Ohne Eltern-Konto“?"
+									onclick={() => (ohneKontoInfo = !ohneKontoInfo)}
+									><span aria-hidden="true">ⓘ</span></button
+								>
+							</li>
+						{/if}
+						{#if gesundheit && kind.notfall.allergene.length}
+							<!-- Design-Runde D1: nennt die Allergene und springt zur Notfallkarte, öffnet
 								     sie aber nicht (kein `springen`, darum kein Protokolleintrag). -->
-								<li>
-									<a class="marke warnung allergie-chip" href="#notfall"
-										><span aria-hidden="true">⚠</span> Allergie: {kind.notfall.allergene
-											.map(kurzAllergen)
-											.join(', ')}</a
-									>
-								</li>
-							{/if}
-							{#if widerrufBis}
-								<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
-							{/if}
-							{#if kind.erlaubnisse.fotos === false}
-								<li class="marke">Fotos: nein</li>
-							{/if}
-							{#if kind.erlaubnisse.alleinHeim === true}
-								<li class="marke">Allein heim: ja</li>
-							{/if}
-							{#if wechselZiel}
-								<li class="marke">Wechsel zu {wechselZiel} vorgeschlagen</li>
-							{/if}
-							{#if vorschlaege}
-								<li class="marke vorschlag">
-									{vorschlaege}
-									{vorschlaege === 1 ? 'Vorschlag offen' : 'Vorschläge offen'}
-								</li>
-							{/if}
-						</ul>
-					{/if}
+							<li>
+								<a class="marke warnung allergie-chip" href="#notfall"
+									><span aria-hidden="true">⚠</span> Allergie: {kind.notfall.allergene
+										.map(kurzAllergen)
+										.join(', ')}</a
+								>
+							</li>
+						{/if}
+						{#if widerrufBis}
+							<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
+						{/if}
+						<li class="marke">{fotosMarke(fotosWirksam(kind, heute))}</li>
+						{#if kind.erlaubnisse.alleinHeim === true}
+							<li class="marke">Allein heim: ja</li>
+						{/if}
+						{#if wechselZiel}
+							<li class="marke">Wechsel zu {wechselZiel} vorgeschlagen</li>
+						{/if}
+						{#if vorschlaege}
+							<li class="marke vorschlag">
+								{vorschlaege}
+								{vorschlaege === 1 ? 'Vorschlag offen' : 'Vorschläge offen'}
+							</li>
+						{/if}
+					</ul>
 					{#if kind.ohneElternKonto && ohneKontoInfo}
 						<p class="erklaerung" id="ohne-konto-info">
 							Die Erziehungsberechtigten haben kein Konto. Die Gruppenleitung pflegt das Stammblatt,

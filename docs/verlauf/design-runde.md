@@ -19,3 +19,13 @@ Spezifikation `docs/superpowers/specs/2026-10-31-design-runde-d1-widersprueche-d
 - „Bitte erledigen“: „Notfallkarte von {Vorname} ausfüllen“ ganz vorne. „Freiwillig“ zeigt nur Aktionen mit offener Anmeldung, bei denen noch ein eigenes Kind fehlt.
 - Startdaten: zusätzliche, voll besetzte Gottesdienste (15.11., 29.11., 13.12.) und ein Tauschgesuch, damit es für jeden Stichtag kommende Dienste gibt.
 - Offen für später: Die Minis-Reiter laufen am Handy etwas früher über (Baustein „Reiter am Handy“). Ob die Auswahl „Wer übernimmt?“ so bleibt, klärt die Bausteine-Runde.
+
+## D2: Fotos (1. November 2026)
+
+Spezifikation `docs/superpowers/specs/2026-11-01-design-runde-d2-fotos-design.md`, Plan `docs/superpowers/plans/2026-11-01-design-d2-fotos.md`. Entscheidungen 31.10./1.11., damit ist Issue #44 entschieden.
+- F1–F6 wie im Konzept plus F7 „… auch für alle Familien der Jungschar“. Voraussetzungen: F2–F7 nur mit F1, F7 nur mit F2, F6 nur mit F1 und einem von F3–F5; Abwählen von F1 widerruft alles Abhängige.
+- Datenmodell: `einwilligung.fotoSeiten` mit Eltern- und eigener Seite, Widerrufsdatum je Punkt; `fotos`/`fotosSelbst`/`erlaubnisse.fotos` sind entfallen, alte Startdaten wurden zu F1 + F2 übernommen. Regeln in `lib/verwaltung/fotos.ts` (`fotosWirksam`, `fotosZusammenfassung`, `darfInAlbum`).
+- Wirksam: unter 14 bzw. ohne eigenes Konto die Eltern-Seite, 14–17 je Punkt nur, was beide angekreuzt haben, ab 18 mit eigenem Konto die eigene Seite.
+- Oberfläche: eine Zeile „Fotos“ mit Zusammenfassung im Stammblatt, Ändern im Dialog (Hauptschalter, abhängige Punkte gesperrt, bei 14–17 „Eltern · du → gilt“), Rückgängig. Die Erlaubnis „Fotos“ und die Foto-Karte in den Einstellungen sind weg, die Leitung sieht dieselbe Zusammenfassung, Papier-Erklärungen erfassen F1–F7.
+- Galerie: drei Stufen „Nur wer dabei war“ (F2), „Alle Familien der Jungschar“ (F7), „Öffentlich“ (F4).
+

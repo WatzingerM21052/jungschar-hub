@@ -39,6 +39,7 @@ const ROUTINE_AKTIONEN: ProtokollAktion[] = [
 	'kind-bearbeitet',
 	'einwilligung-erteilt',
 	'einwilligung-widerrufen',
+	'foto-zustimmung-geaendert',
 	'vorschlag-bestaetigt',
 	'vorschlag-abgelehnt',
 	'kind-angemeldet',

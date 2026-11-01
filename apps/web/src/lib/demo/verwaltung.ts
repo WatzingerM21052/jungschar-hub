@@ -14,6 +14,7 @@ import type {
 	Wechselanfrage,
 	WartendeAnmeldung
 } from '../verwaltung/modell';
+import { fotoSeiteUebernehmen } from '../verwaltung/fotos';
 import { kinderRohdaten, type RohKind } from './gruppen';
 
 const nr = (n: number) => `0000 000 00 ${String(n).padStart(2, '0')}`;
@@ -51,8 +52,7 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 			kleingruppe: gruppe === 'fuechse',
 			rad: i % 2 === 0,
 			schwimmen: i % 4 !== 1,
-			ersteHilfe: true,
-			fotos: i % 5 !== 2
+			ersteHilfe: true
 		},
 		abholung: [
 			{ name: `${vorname} ${roh.nachname}`, beziehung: rolle, telefon: roh.notfall.telefon }
@@ -73,14 +73,31 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 		vorschlaege: [],
 		// Ihre Eltern haben in der Testversion kein Konto.
 		eltern: [],
-		// Vorhandene Notfalldaten bleiben gültig: Einwilligung schon erteilt.
-		einwilligung: alleEinwilligungen('2026-09-01')
+		// Vorhandene Notfalldaten bleiben gültig: Einwilligung schon erteilt. Bis
+		// zur Design-Runde D2 hatte jedes fünfte Kind ab dem dritten die Erlaubnis
+		// „Fotos in der Gruppe: nein“ (wirksam bei Ben und Max, Anna Kraml hat
+		// feste Erlaubnisse): Die Übernahme macht daraus eine Eltern-Seite ohne
+		// Punkte, damit der Startstand gleich bleibt.
+		einwilligung: alleEinwilligungen('2026-09-01', { erlaubnisNein: i % 5 === 2 })
 	};
 }
 
-/** Datenschutzinfo, Gesundheitsdaten und Fotos am selben Tag bestätigt. */
-function alleEinwilligungen(am: string): Einwilligung {
-	return { datenschutz: am, gesundheit: { am }, fotos: { am } };
+/**
+ * Datenschutzinfo, Gesundheitsdaten und Fotos am selben Tag bestätigt. Fotos
+ * über die Übernahme der früheren Einwilligung „Fotos ja“ (Design-Runde D2):
+ * Eltern-Seite F1 + F2, mit `selbst` auch die eigene Seite.
+ */
+function alleEinwilligungen(
+	am: string,
+	optionen: { erlaubnisNein?: boolean; selbst?: boolean } = {}
+): Einwilligung {
+	const eltern = fotoSeiteUebernehmen({ am }, { erlaubnisNein: optionen.erlaubnisNein });
+	const selbst = optionen.selbst ? fotoSeiteUebernehmen({ am }) : undefined;
+	return {
+		datenschutz: am,
+		gesundheit: { am },
+		fotoSeiten: selbst ? { eltern, selbst } : { eltern }
+	};
 }
 
 /**
@@ -159,8 +176,7 @@ const sophie: Kind = {
 		kleingruppe: true,
 		rad: true,
 		schwimmen: true,
-		ersteHilfe: true,
-		fotos: true
+		ersteHilfe: true
 	},
 	abholung: [],
 	notfall: {
@@ -175,7 +191,7 @@ const sophie: Kind = {
 	eltern: ['k-familie-mayr'],
 	selbst: 'k-sophie',
 	sichtbarFuerEltern: 'alles',
-	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
+	einwilligung: alleEinwilligungen('2026-09-01', { selbst: true })
 };
 
 /**
@@ -200,8 +216,7 @@ const elias = (emma: Kind): Kind => ({
 		kleingruppe: true,
 		rad: true,
 		schwimmen: true,
-		ersteHilfe: true,
-		fotos: true
+		ersteHilfe: true
 	},
 	abholung: [],
 	notfall: {
@@ -221,9 +236,9 @@ const elias = (emma: Kind): Kind => ({
 			anmerkung: { text: 'Bitte bei Ausflügen an die Sonnencreme denken.', am: '2026-09-15' }
 		}
 	],
-	// Volljährig ohne Elternkonto: `fotosSelbst` ist seine eigene Zustimmung, wie
+	// Volljährig ohne Elternkonto: die eigene Foto-Seite ist seine Zustimmung, wie
 	// seine anderen Einwilligungen am selben Tag (Paket 4 Follow-up B).
-	einwilligung: { ...alleEinwilligungen('2026-09-01'), fotosSelbst: { am: '2026-09-01' } }
+	einwilligung: alleEinwilligungen('2026-09-01', { selbst: true })
 });
 
 /**
@@ -310,6 +325,8 @@ function maxSonderbehandlung(kind: Kind): Kind {
 function annaSonderbehandlung(kind: Kind): Kind {
 	return {
 		...kind,
+		// Ihre festen Erlaubnisse hatten bis D2 „Fotos: ja“: Eltern-Seite F1 + F2.
+		einwilligung: alleEinwilligungen('2026-09-01'),
 		rufname: 'Anni',
 		geburtsdatum: '2017-03-14',
 		tshirt: '140',
@@ -319,8 +336,7 @@ function annaSonderbehandlung(kind: Kind): Kind {
 			kleingruppe: true,
 			rad: false,
 			schwimmen: true,
-			ersteHilfe: true,
-			fotos: true
+			ersteHilfe: true
 		},
 		abholung: [
 			{ name: 'Martin Kraml', beziehung: 'Papa', telefon: nr(8) },

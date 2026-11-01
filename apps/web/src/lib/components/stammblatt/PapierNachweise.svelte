@@ -14,8 +14,10 @@
 		PAPIER_KORREKTUR_TAGE,
 		papierDarfVerwalten,
 		papierErlaubt,
+		papierFotoSeite,
 		papierZustimmung
 	} from '#lib/verwaltung/papier.ts';
+	import { fotoSeitePunkte, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
@@ -47,12 +49,36 @@
 	function eintragVon(art: PapierArt): { am: string; widerrufenAm?: string } | undefined {
 		if (art === 'datenschutz')
 			return kind.einwilligung.datenschutz ? { am: kind.einwilligung.datenschutz } : undefined;
-		return kind.einwilligung[art];
+		if (art === 'gesundheit') return kind.einwilligung.gesundheit;
+		// Fotos (Design-Runde D2): die Seite, die eine Erklärung setzt. Widerrufen,
+		// wenn kein Punkt mehr gilt; das Datum ist der letzte Widerruf.
+		const seite = kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)];
+		if (!seite) return undefined;
+		if (fotoSeitePunkte(seite).size > 0) return { am: seite.am };
+		const daten = Object.values(seite.punkte).flatMap((p) =>
+			p?.widerrufenAm ? [p.widerrufenAm] : []
+		);
+		const erstes =
+			Object.values(seite.punkte)
+				.map((p) => p!.am)
+				.sort()[0] ?? seite.am;
+		return daten.length ? { am: erstes, widerrufenAm: daten.sort().at(-1) } : { am: seite.am };
 	}
 
 	function status(art: PapierArt): string {
 		const aktiv = papierZustimmung(kind, art);
-		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}`;
+		// Fotos (Design-Runde D2): dazu, was die Erklärung erlaubt.
+		const fotos =
+			art === 'fotos' && aktiv
+				? ` · ${fotosZusammenfassung(fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)]))}`
+				: '';
+		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}${fotos}`;
+		// Eine Foto-Seite ohne Punkte und ohne Widerruf heißt „Keine Fotos“ gewählt,
+		// nicht „Eingewilligt“ (Review M-1).
+		const fotoSeite =
+			art === 'fotos' ? kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)] : undefined;
+		if (fotoSeite && Object.keys(fotoSeite.punkte).length === 0)
+			return `Keine Fotos, gewählt am ${datumText(fotoSeite.am)}`;
 		const eintrag = eintragVon(art);
 		if (!eintrag) return 'fehlt';
 		if (eintrag.widerrufenAm) {

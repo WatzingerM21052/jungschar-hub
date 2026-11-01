@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 31. Oktober 2026 · `main` = live · **Design-Runde läuft: Bestandsaufnahme fertig, D1 (Widersprüche, Zelt-Icon) fertig. Als Nächstes D2 Fotos (siehe §0)**
+**Stand:** 31. Oktober 2026 · `main` = live · **Design-Runde läuft: Bestandsaufnahme, D1 (Widersprüche, Zelt-Icon) und D2 (Fotos) fertig. Als Nächstes die gemeinsamen Bausteine (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -12,6 +12,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Bestandsaufnahme** am 31.10.: alle Seiten je Rolle, Handy und PC, 112 Befunde, 8 gemeinsame Bausteine. Übersicht als privates Artifact „Design-Runde Jungschar-Hub“ (https://claude.ai/artifact/LaEfVDeV6NUk5jrjX8re3G). Rohdaten nur lokal unter `.superpowers/brainstorm/design-runde/` (`befunde-familie.md`, `befunde-leitung.md`, Screenshots).
 - **Reihenfolge (entschieden 31.10.):** 1. D1 Widersprüche und Zelt-Icon, 2. D2 Fotos (Foto-Karte aus den Einstellungen ins Stammblatt, F-31/F-54), 3. gemeinsame Bausteine (ⓘ-Erklärung, kompakte Listenzeile, Dialoge, Wortschatz, Farb- und Icon-System, Seitenkopf und Reiter am Handy), 4. Bereiche (zuerst Familie).
 - **D1 erledigt:** Spezifikation `docs/superpowers/specs/2026-10-31-design-runde-d1-widersprueche-design.md`.
+- **D2 Fotos erledigt:** Spezifikation `docs/superpowers/specs/2026-11-01-design-runde-d2-fotos-design.md`. F1–F7 im Stammblatt (Dialog), Galerie drei Stufen, #44 entschieden.
 
 **Zuletzt fertig geworden:**
 - **Gruppenleitung zugleich Elternteil** (Plan `docs/superpowers/plans/2026-10-30-gl-zugleich-elternteil.md`, Prüfliste V20). Details im [Verlauf](verlauf/gruppen-kinder-verwalten.md). Kurz: Katrin (GL Füchse) ist Mutter von Ben. Ein Konto, kein Umschalter, der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle` aus der Anmeldung, `demo.rolle` je Bereich über `bereichBetreten`).
@@ -20,7 +21,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
 
 **Als Nächstes, in dieser Reihenfolge:**
-1. **Design-Runde weiter:** D2 Fotos, dann die Bausteine, dann die Bereiche (siehe oben).
+1. **Design-Runde weiter:** die gemeinsamen Bausteine, dann die Bereiche (siehe oben).
 2. **Backend #38** (siehe §5).
 
 **Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
@@ -36,7 +37,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.
   - Jede Bezeichnung ohne Vorwissen verständlich, z. B. nicht nur „Erlaubnisse: Kleingruppe“.
   - Kompakter und übersichtlicher, jugendfreundlich und freundlich für Eltern, die mit Technik wenig zu tun haben.
-  - Dazu: die Foto-Karte in den Einstellungen (sechs Foto-Schalter aus dem Konzept) mit den Einwilligungen im Stammblatt zusammenführen, die Farbe der Füchse im Kalender, der doppelte Hinweis „Leitungsraum“ über dem Rücklink.
+  - Dazu: die Farbe der Füchse im Kalender, der doppelte Hinweis „Leitungsraum“ über dem Rücklink. (Die Foto-Karte ist mit D2 ins Stammblatt gewandert.)
   - **„wird protokolliert“ soll nirgends in der Oberfläche stehen** (Entscheidung 17.10.). Protokolliert wird trotzdem, das steht einmal in der Datenschutzinformation. Vorschläge, einen solchen Hinweis einzublenden, entfallen.
 - **Offene Kleinigkeiten aus Reviews:**
   - Aus 5a: Zeichenzähler ohne `aria-live`, „Aus {Gruppe} nehmen“ und „Zurückziehen“ ohne Rückfrage, doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen, am Handy ist der Reiter „Papierkorb“ im Umschalter der Verwaltung angeschnitten.
@@ -233,7 +234,6 @@ Gespräch mit der Pfarrleitung (#14), Datenschutzreferat der Diözese (#15), KJS
 | E9 | Interesse der KJS OÖ (DiLK) | #11 |
 | E10 | Haftpflicht für den ehrenamtlichen Betrieb | #12 |
 | E11 | Foto-Einwilligung 14–17 | #13 |
-| – | Datenschutz-Einstellungen der Eltern ↔ Galerie-Stufen, **nur gemeinsam mit dem Projektinitiator** | #44 |
 
 E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 
@@ -257,6 +257,6 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Externe Dienste (30. Oktober 2026):** Fremdinhalte, Schriften, Assets, Standort usw. sind erlaubt, wo sie gebraucht werden oder am besten passen. Daten an Externe aber immer so gering wie möglich halten, nichts Unnötiges weitergeben.
 - **Alles verständlich und intuitiv:** Es muss klar erkennbar sein, was z. B. ein Gruppenname ist.
 - **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich.
-- **Datenschutz-Einstellungen der Eltern** werden später gemeinsam überarbeitet (#44).
+- **Fotos (1. November 2026, #44 entschieden):** F1–F7 an einer Stelle im Stammblatt, Galerie mit drei Stufen (F2, F7, F4), bei 14–17 je Punkt beide Zustimmungen. Details in der Spezifikation D2.
 - **Bedienung einfacher (14. Oktober 2026):** weniger Infos auf einmal, Infos dort, wo man sie braucht, klar strukturierte Navigation, Leisten bündig am Rand.
 - **Kontenmodell klar zeigen:** Eltern mit mehreren Kindern, Kinder in mehreren Gruppen, Jugendlichen-Konten ab 14, Leitungskonten. Bei gleichen Vornamen in Listen den Nachnamen-Initial dazu.

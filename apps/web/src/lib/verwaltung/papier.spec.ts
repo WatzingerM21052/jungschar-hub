@@ -7,6 +7,7 @@ import {
 	papierDarfVerwalten,
 	papierDateiFehler,
 	papierErlaubt,
+	papierFotoSeite,
 	papierVorWiderruf,
 	papierZustimmung,
 	stammblattDurchLeitung
@@ -130,7 +131,13 @@ describe('papierVorWiderruf', () => {
 	it('Erklärung nach dem letzten Widerruf: undefined', () => {
 		const kind = basisKind({
 			einwilligung: {
-				fotos: { am: '2026-09-01', widerrufenAm: '2026-10-01' },
+				fotoSeiten: {
+					eltern: {
+						am: '2026-10-01',
+						herkunft: 'app',
+						punkte: { F1: { am: '2026-09-01', widerrufenAm: '2026-10-01' } }
+					}
+				},
 				letzterWiderruf: { fotos: '2026-10-01' }
 			}
 		});
@@ -140,7 +147,10 @@ describe('papierVorWiderruf', () => {
 	it('I1: bleibt maßgeblich, auch wenn eine erneute Zustimmung `widerrufenAm` schon entfernt hat', () => {
 		const kind = basisKind({
 			einwilligung: {
-				fotos: { am: '2026-10-05' }, // erneut eingewilligt, kein widerrufenAm mehr
+				// erneut eingewilligt, kein widerrufenAm mehr
+				fotoSeiten: {
+					eltern: { am: '2026-10-05', herkunft: 'app', punkte: { F1: { am: '2026-10-05' } } }
+				},
 				letzterWiderruf: { fotos: '2026-10-01' }
 			}
 		});
@@ -148,7 +158,7 @@ describe('papierVorWiderruf', () => {
 		expect(papierVorWiderruf(kind, 'fotos', '2026-10-02', '2026-10-18')).toBeUndefined();
 	});
 
-	it('M6: bei einem volljährigen Mitglied mit eigenem Konto prüft „Fotos“ gegen fotosSelbst', () => {
+	it('M6: bei einem volljährigen Mitglied mit eigenem Konto prüft „Fotos“ gegen die eigene Seite (fotosSelbst)', () => {
 		const kind = basisKind({
 			selbst: 'k-test',
 			geburtsdatum: '2000-01-01',
@@ -157,13 +167,25 @@ describe('papierVorWiderruf', () => {
 		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBe('2026-10-01');
 	});
 
-	it('M6: ein minderjähriges Mitglied bleibt bei fotos, auch wenn fotosSelbst einen Widerruf hätte', () => {
+	it('M6: ein minderjähriges Mitglied bleibt bei der Eltern-Seite (fotos), auch wenn die eigene einen Widerruf hätte', () => {
 		const kind = basisKind({
 			selbst: 'k-test',
 			geburtsdatum: '2012-01-01',
 			einwilligung: { letzterWiderruf: { fotosSelbst: '2026-10-01' } }
 		});
 		expect(papierVorWiderruf(kind, 'fotos', '2026-09-30', '2026-10-18')).toBeUndefined();
+	});
+});
+
+describe('papierFotoSeite (Design-Runde D2)', () => {
+	it('volljährig mit eigenem Konto: die eigene Seite, sonst die der Eltern', () => {
+		expect(
+			papierFotoSeite(basisKind({ selbst: 'k-test', geburtsdatum: '2000-01-01' }), '2026-10-18')
+		).toBe('selbst');
+		expect(
+			papierFotoSeite(basisKind({ selbst: 'k-test', geburtsdatum: '2012-01-01' }), '2026-10-18')
+		).toBe('eltern');
+		expect(papierFotoSeite(basisKind({ geburtsdatum: '2000-01-01' }), '2026-10-18')).toBe('eltern');
 	});
 });
 

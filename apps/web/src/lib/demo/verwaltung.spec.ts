@@ -1,4 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { fotoSeiteUebernehmen } from '../verwaltung/fotos';
+
+/**
+ * Foto-Seite der Eltern nach der Übernahme (Design-Runde D2): „Fotos ja“ wird
+ * F1 + F2; Ben und Max hatten die Erlaubnis „Fotos: nein“ und bleiben ohne Punkte.
+ */
+const startFotos = (id: string) =>
+	fotoSeiteUebernehmen({ am: '2026-09-01' }, { erlaubnisNein: id === 'k-ben' || id === 'k-max' });
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
 import { loeschFrist, loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
 import {
@@ -159,7 +167,7 @@ describe('Startdaten der Verwaltung', () => {
 		expect(kind('k-lena').einwilligung).toEqual({
 			datenschutz: '2026-09-10',
 			gesundheit: { am: '2026-09-10' },
-			fotos: { am: '2026-09-10' }
+			fotoSeiten: { eltern: fotoSeiteUebernehmen({ am: '2026-09-10' }) }
 		});
 		expect(kind('k-jonas')).toMatchObject({
 			eltern: ['k-familie-berger'],
@@ -186,8 +194,10 @@ describe('Startdaten der Verwaltung', () => {
 		expect(sophie.einwilligung).toMatchObject({
 			datenschutz: expect.any(String),
 			gesundheit: { am: expect.any(String) },
-			fotos: { am: expect.any(String) },
-			fotosSelbst: { am: expect.any(String) }
+			fotoSeiten: {
+				eltern: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } },
+				selbst: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } }
+			}
 		});
 		const elias = startKinder.find((k) => k.id === 'k-elias')!;
 		expect(elias).toMatchObject({
@@ -202,8 +212,10 @@ describe('Startdaten der Verwaltung', () => {
 		expect(elias.einwilligung).toMatchObject({
 			datenschutz: expect.any(String),
 			gesundheit: { am: expect.any(String) },
-			fotos: { am: expect.any(String) },
-			fotosSelbst: { am: expect.any(String) }
+			fotoSeiten: {
+				eltern: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } },
+				selbst: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } }
+			}
 		});
 	});
 
@@ -263,7 +275,7 @@ describe('Startdaten der Verwaltung', () => {
 			expect(k.einwilligung).toEqual({
 				datenschutz: '2026-09-01',
 				gesundheit: { am: '2026-09-01' },
-				fotos: { am: '2026-09-01' }
+				fotoSeiten: { eltern: startFotos(k.id) }
 			});
 		}
 		for (const id of neu) {
@@ -272,7 +284,7 @@ describe('Startdaten der Verwaltung', () => {
 			expect(k.einwilligung).toEqual({
 				datenschutz: '2026-09-01',
 				gesundheit: { am: '2026-09-01' },
-				fotos: { am: '2026-09-01' }
+				fotoSeiten: { eltern: startFotos(k.id) }
 			});
 		}
 	});

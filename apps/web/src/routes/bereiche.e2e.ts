@@ -97,12 +97,19 @@ test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ pa
 	await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
-test('Einstellungen: Foto-Zustimmungen erst nach Grundzustimmung', async ({ page }) => {
+// Design-Runde D2: Fotos sind nur noch im Stammblatt geregelt. Die Einstellungen
+// haben keine Foto-Schalter mehr, nur den Weg zur Foto-Zeile des Kindes.
+test('Einstellungen: ohne Foto-Schalter, der Link führt zur Foto-Zeile im Stammblatt', async ({
+	page
+}) => {
 	await page.goto('/einstellungen');
-	const galerie = page.getByRole('switch', { name: 'Interne Galerie' });
-	await expect(galerie).toBeDisabled();
-	await page.getByRole('switch', { name: 'Darf fotografiert werden' }).check();
-	await expect(galerie).toBeEnabled();
+	await expect(page.getByRole('switch', { name: /fotografiert|Galerie/ })).toHaveCount(0);
+	await page.getByRole('link', { name: 'Fotos von Jonas im Stammblatt' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
+	const zeile = page.locator('#fotos');
+	await expect(zeile).toBeVisible();
+	await expect(zeile).toContainText('Keine Fotos');
+	await expect(zeile.getByRole('button', { name: 'Fotos ändern' })).toBeVisible();
 });
 
 for (const pfad of [

@@ -57,30 +57,6 @@ export function widerrufWirksamAb(
 	return { datum: tagPlus(spaetesterTag, 1), titel };
 }
 
-/**
- * Dürfen Fotos von diesem Kind gemacht/gezeigt werden (Spez. §4.5, global
- * constraints: KJS Linz)? Unter 14 oder ohne eigenes Konto: Einwilligung der
- * Eltern und `erlaubnisse.fotos !== false`. 14–17 mit eigenem Konto:
- * zusätzlich die eigene Zustimmung (`fotosSelbst`). Ab 18 mit eigenem Konto:
- * nur die eigene Zustimmung.
- */
-export function fotosErlaubt(kind: Kind, stichtag: string): boolean {
-	const alter = kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined;
-	const elternJa = kind.einwilligung.fotos !== undefined && !kind.einwilligung.fotos.widerrufenAm;
-	const erlaubnisJa = kind.erlaubnisse.fotos !== false;
-	const selbstJa =
-		kind.einwilligung.fotosSelbst !== undefined && !kind.einwilligung.fotosSelbst.widerrufenAm;
-
-	const unter14OderOhneKonto = !kind.selbst || (alter !== undefined && alter < 14);
-	if (unter14OderOhneKonto) return elternJa && erlaubnisJa;
-
-	const volljaehrig = alter !== undefined && alter >= 18;
-	if (volljaehrig) return selbstJa;
-
-	// 14–17 mit eigenem Konto.
-	return elternJa && erlaubnisJa && selbstJa;
-}
-
 /** „Daten noch aktuell?“ (Spez.): nur im September/Oktober, wenn seit 1. September nicht bestätigt. */
 export function datenAktuellFaellig(kind: Kind, stichtag: string): boolean {
 	if (!istJahreswechselZeit(stichtag)) return false;
@@ -110,9 +86,10 @@ export function mitgliedEntscheidetSelbst(kind: Kind, stichtag: string): boolean
  * Task 3 soll diese Selektoren für die Oberfläche nutzen):
  * - `daten`: Stammdaten (Rufname/Geburtsdatum/T-Shirt), Abholung, Notfallkarte.
  * - `erlaubnisse`: die von der GL vorgeschlagenen Felder (Allein heim, Rad, …).
- * - `einwilligungen`: die drei Eltern-Einwilligungen (Datenschutz, Gesundheit,
- *   Fotos) einwilligen/widerrufen. `fotosSelbst` ist davon unabhängig immer
- *   Sache des Kindes selbst (eigenes Veto), siehe Aufrufer.
+ * - `einwilligungen`: die Eltern-Einwilligungen (Datenschutz, Gesundheit) und
+ *   die Eltern-Seite der Foto-Zustimmung (Design-Runde D2) ändern. Die eigene
+ *   Foto-Seite ist davon unabhängig immer Sache des Kindes selbst (eigenes
+ *   Veto, `fotosSetzen`).
  */
 export type MeinKindRechte = {
 	daten: boolean;
@@ -139,8 +116,8 @@ export function elternDuerfen(kind: Kind, stichtag: string): MeinKindRechte {
  * Rechte des Kindes selbst (nur mit eigenem Konto, sonst alles `false`):
  * Stammdaten/Abholung/Notfallkarte darf es immer bearbeiten. Erlaubnisse
  * (Sache der Eltern) und die drei Eltern-Einwilligungen darf es erst ab der
- * Volljährigkeit selbst ändern; bis dahin bleibt nur `fotosSelbst` sein
- * eigenes Veto (siehe Aufrufer, nicht Teil dieser Rechte).
+ * Volljährigkeit selbst ändern; bis dahin bleibt nur die eigene Foto-Seite
+ * sein eigenes Veto (`fotosSetzen`, nicht Teil dieser Rechte).
  */
 export function selbstDarf(kind: Kind, stichtag: string): MeinKindRechte {
 	if (!kind.selbst) return { daten: false, erlaubnisse: false, einwilligungen: false };

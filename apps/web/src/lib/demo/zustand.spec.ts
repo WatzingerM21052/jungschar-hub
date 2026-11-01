@@ -36,6 +36,7 @@ import {
 	datenBestaetigen,
 	einladungErneuern,
 	einwilligen,
+	fotosSetzen,
 	elternteilEinladen,
 	gruppeBearbeiten,
 	gruppenCodeErzeugen,
@@ -109,7 +110,7 @@ describe('Demo-Zustand: Leitung', () => {
 	it('ändert die Sichtbarkeit nur beim gewählten Album', () => {
 		albumSichtbarkeit('start', 'oeffentlich');
 		expect(demo.alben.map((a) => a.sichtbarkeit)).toEqual([
-			'pfarre',
+			'jungschar', // D2: Erntedank war „Familien der Pfarre“
 			'oeffentlich',
 			'teilnehmende'
 		]);
@@ -1473,9 +1474,13 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 
 	it('einwilligen setzt das Datum und entfernt einen alten Widerruf', () => {
 		const jonas = demo.kinder.find((k) => k.id === 'k-jonas')!;
-		jonas.einwilligung.fotos = { am: '2026-09-01', widerrufenAm: '2026-09-15' };
-		expect(einwilligen('k-jonas', 'fotos', '2026-10-18')).toBe(true);
-		expect(jonas.einwilligung.fotos).toEqual({ am: '2026-10-18' });
+		jonas.einwilligung.gesundheit = {
+			am: '2026-09-01',
+			widerrufenAm: '2026-09-15',
+			wirksamAb: '2026-09-15'
+		};
+		expect(einwilligen('k-jonas', 'gesundheit', '2026-10-18')).toBe(true);
+		expect(jonas.einwilligung.gesundheit).toEqual({ am: '2026-10-18' });
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'einwilligung-erteilt',
 			kindId: 'k-jonas'
@@ -1489,26 +1494,9 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 		);
 	});
 
-	it('fotosSelbst nur für das Kind selbst mit eigenem Konto', () => {
-		expect(einwilligen('k-sophie', 'fotosSelbst', '2026-10-18')).toBe(false);
-		demo.rolle = 'jugend';
-		demo.kontoId = 'k-sophie';
-		expect(einwilligen('k-sophie', 'fotosSelbst', '2026-10-18')).toBe(true);
-	});
-
 	it('einwilligen: unbekanntes oder fremdes Kind ergibt false', () => {
-		expect(einwilligen('gibt-es-nicht', 'fotos', '2026-10-18')).toBe(false);
+		expect(einwilligen('gibt-es-nicht', 'gesundheit', '2026-10-18')).toBe(false);
 		expect(einwilligen('k-ida', 'datenschutz', '2026-10-18')).toBe(false);
-	});
-
-	it('fotos (KJS Linz, 14–17): braucht ein Elternkonto, nicht das Kind selbst, solange es Eltern gibt', () => {
-		// Sophie hat ein Elternkonto (Familie Mayr).
-		demo.rolle = 'jugend';
-		demo.kontoId = 'k-sophie';
-		expect(einwilligen('k-sophie', 'fotos', '2026-10-18')).toBe(false);
-		demo.rolle = 'eltern';
-		demo.kontoId = 'k-familie-mayr';
-		expect(einwilligen('k-sophie', 'fotos', '2026-10-18')).toBe(true);
 	});
 
 	it('Eltern-Einwilligungen (Datenschutz/Gesundheit, nicht nur Fotos) sind Sache der Eltern, nicht des Kindes selbst', () => {
@@ -1528,23 +1516,6 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 		expect(widerrufen('k-sophie', 'gesundheit', '2026-10-19', [])).toBe(false);
 	});
 
-	it('fotosSelbst bleibt das eigene Veto der Jugendlichen: die Eltern dürfen es nicht widerrufen', () => {
-		demo.rolle = 'eltern';
-		demo.kontoId = 'k-familie-mayr';
-		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(false);
-		demo.rolle = 'jugend';
-		demo.kontoId = 'k-sophie';
-		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(true);
-	});
-
-	it('fotos: ohne Elternkonto darf das Kind selbst einwilligen (Elias)', () => {
-		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
-		expect(elias.eltern).toEqual([]);
-		demo.rolle = 'jugend';
-		demo.kontoId = 'k-elias';
-		expect(einwilligen('k-elias', 'fotos', '2026-10-18')).toBe(true);
-	});
-
 	it('widerrufen von Gesundheitsdaten: wirksam am Folgetag der letzten angemeldeten Aktion', () => {
 		const ergebnis = widerrufen('k-lena', 'gesundheit', '2026-10-18', termine);
 		expect(ergebnis).toEqual({ wirksamAb: '2026-12-13', titel: 'Sternsinger-Probe' });
@@ -1556,43 +1527,13 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 		});
 	});
 
-	it('widerrufen von Fotos setzt auch erlaubnisse.fotos auf false', () => {
-		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
-		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
-		expect(lena.einwilligung.fotos).toEqual({ am: '2026-09-10', widerrufenAm: '2026-10-18' });
-		expect(lena.erlaubnisse.fotos).toBe(false);
-	});
-
-	it('schon widerrufene Fotos/fotosSelbst ändern sich nicht mehr, kein zweites Protokoll', () => {
-		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
-		const vorherLena = demo.protokoll.length;
-		expect(widerrufen('k-lena', 'fotos', '2026-10-19', [])).toBe(false);
-		expect(demo.protokoll).toHaveLength(vorherLena);
-
-		demo.rolle = 'jugend';
-		demo.kontoId = 'k-sophie';
-		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-18', [])).toBe(true);
-		const vorherSophie = demo.protokoll.length;
-		expect(widerrufen('k-sophie', 'fotosSelbst', '2026-10-19', [])).toBe(false);
-		expect(demo.protokoll).toHaveLength(vorherSophie);
-	});
-
-	it('Controller-Entscheidung (a): einwilligen(fotos/fotosSelbst) erlaubt Fotos wieder (erlaubnisse.fotos = true)', () => {
-		expect(widerrufen('k-lena', 'fotos', '2026-10-18', [])).toBe(true);
-		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
-		expect(lena.erlaubnisse.fotos).toBe(false);
-		expect(einwilligen('k-lena', 'fotos', '2026-10-20')).toBe(true);
-		expect(lena.erlaubnisse.fotos).toBe(true);
-		expect(lena.einwilligung.fotos).toEqual({ am: '2026-10-20' });
-	});
-
 	it('Controller-Entscheidung (b): ab 18 entscheidet nur noch das Mitglied selbst, auch mit verbundenen Eltern', () => {
 		const sophie = demo.kinder.find((k) => k.id === 'k-sophie')!;
 		sophie.geburtsdatum = '2007-04-02'; // 19 am Stichtag, Eltern bleiben in kind.eltern.
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-mayr';
 		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(false);
-		expect(widerrufen('k-sophie', 'fotos', '2026-10-18', [])).toBe(false);
+		expect(fotosSetzen('k-sophie', 'eltern', [], '2026-10-18')).toBeNull();
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-sophie';
 		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(true);
@@ -1603,8 +1544,8 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 	});
 
 	it('widerrufen: unbekanntes oder fremdes Kind ergibt false', () => {
-		expect(widerrufen('gibt-es-nicht', 'fotos', '2026-10-18', [])).toBe(false);
-		expect(widerrufen('k-ida', 'fotos', '2026-10-18', [])).toBe(false);
+		expect(widerrufen('gibt-es-nicht', 'gesundheit', '2026-10-18', [])).toBe(false);
+		expect(widerrufen('k-ida', 'gesundheit', '2026-10-18', [])).toBe(false);
 	});
 
 	it('schon widerrufene Gesundheitsdaten ändern sich nicht mehr (kein Zurückdrehen von wirksamAb)', () => {

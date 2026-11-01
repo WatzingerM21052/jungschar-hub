@@ -79,9 +79,8 @@ describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
 		expect(document.body.textContent).toContain('Die Erlaubnisse geben deine Eltern.');
 		expect(document.querySelector('button[aria-label="Erlaubnisse bearbeiten"]')).toBeNull();
 		expect(document.querySelector('button[aria-label="Gesundheitsdaten widerrufen"]')).toBeNull();
-		await expect
-			.element(page.getByRole('button', { name: 'Zustimmung zu Fotos widerrufen' }))
-			.toBeVisible();
+		// Design-Runde D2: die eigene Foto-Seite über den Dialog „Fotos“.
+		await expect.element(page.getByRole('button', { name: 'Fotos ändern' })).toBeVisible();
 
 		await page.getByRole('radio', { name: 'Nur Zustimmungen' }).click();
 		expect(sophie().sichtbarFuerEltern).toBe('zustimmungen');
@@ -105,11 +104,12 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 	afterEach(() => page.viewport(414, 896));
 
 	/**
-	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, setzt
-	 * der Fotos-Schalter beim ersten Ausfüllen `fotosSelbst`, nicht `fotos` —
-	 * sonst würde `fotosErlaubt` die eigene Zustimmung ignorieren (Spez. §4.5).
+	 * Follow-up D (Task 3 Review): entscheidet ein Mitglied ab 18 allein, gilt
+	 * die eigene Seite, nicht die der Eltern. Design-Runde D2, Review I-3
+	 * (Entscheidung des Projektinitiators): Beim ersten Ausfüllen gibt es keinen
+	 * eigenen Foto-Schalter mehr, die Zeile „Fotos“ öffnet denselben Dialog.
 	 */
-	it('Fotos-Schalter bestätigt `fotosSelbst`, nicht `fotos`', async () => {
+	it('erstes Ausfüllen: kein Foto-Schalter, „Fotos · Ändern“ öffnet den Dialog für die eigene Seite', async () => {
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-elias';
 		const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
@@ -117,13 +117,53 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 
 		await render(Seite, { data: { kindId: 'k-elias' } } as never);
 
-		await page.getByRole('switch', { name: /^Datenschutzinfo gelesen/ }).click();
-		await page.getByRole('switch', { name: /^Fotos/ }).click();
-		await page.getByRole('button', { name: 'Bestätigen' }).click();
+		const karte = page.getByRole('region', { name: 'Kurz zum Datenschutz' });
+		await expect.element(karte.getByText('Keine Fotos', { exact: true })).toBeVisible();
+		expect(karte.getByRole('switch', { name: /^Fotos/ }).elements()).toHaveLength(0);
 
-		expect(elias.einwilligung.fotos).toBeUndefined();
-		expect(elias.einwilligung.fotosSelbst?.am).toBeDefined();
+		await karte.getByRole('button', { name: 'Fotos ändern' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
+		await dialog.getByRole('switch', { name: /^Darf bei Aktionen/ }).click();
+		await dialog.getByRole('switch', { name: /^Fotos in der Galerie für Familien/ }).click();
+		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect.element(karte.getByText('Galerie', { exact: true })).toBeVisible();
+
+		expect(elias.einwilligung.fotoSeiten?.eltern).toBeUndefined();
+		expect(Object.keys(elias.einwilligung.fotoSeiten?.selbst?.punkte ?? {})).toEqual(['F1', 'F2']);
 	});
+
+	/** Re-Review D2: zu jedem Zeitpunkt genau eine Foto-Zeile mit „Ändern“, auf der ganzen Seite. */
+	it.each([
+		[1440, 900],
+		[390, 844]
+	])(
+		'erstes Ausfüllen bei %i px: genau ein „Fotos ändern“, danach eins im Stammblatt',
+		async (b, h) => {
+			await page.viewport(b, h);
+			demo.rolle = 'jugend';
+			demo.kontoId = 'k-elias';
+			const elias = demo.kinder.find((k) => k.id === 'k-elias')!;
+			elias.einwilligung = {};
+
+			await render(Seite, { data: { kindId: 'k-elias' } } as never);
+			const knoepfe = page.getByRole('button', { name: 'Fotos ändern' });
+			await expect.element(knoepfe.first()).toBeVisible();
+			expect(knoepfe.elements()).toHaveLength(1);
+			expect(document.querySelectorAll('[aria-label="Fotos ändern"]')).toHaveLength(1);
+
+			await page.getByRole('switch', { name: /^Datenschutzinfo gelesen/ }).click();
+			await page.getByRole('button', { name: 'Bestätigen' }).click();
+			await expect
+				.element(page.getByRole('region', { name: 'Kurz zum Datenschutz' }))
+				.not.toBeInTheDocument();
+			// Am Handy ist der Abschnitt zugeklappt: dann steht die Zeile (noch) nicht im Dokument.
+			expect(document.querySelectorAll('[aria-label="Fotos ändern"]').length).toBeLessThanOrEqual(
+				1
+			);
+			if (b >= 960)
+				expect(document.querySelectorAll('[aria-label="Fotos ändern"]')).toHaveLength(1);
+		}
+	);
 });
 
 /*

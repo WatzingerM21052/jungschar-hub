@@ -20,11 +20,13 @@ import {
 	papierDarfVerwalten,
 	papierDateiFehler,
 	papierErlaubt,
+	papierFotoSeite,
 	papierVorWiderruf,
 	papierZielfeld
 } from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
-import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
+import { fotosBereinigt, fotoSeiteSetzen } from '../verwaltung/fotos';
+import type { FotoPunkt, Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
 
 /** JJJJ-MM-TT, wie `<input type="date">` liefert. */
 const DATUM_MUSTER = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,22 +73,39 @@ const vonAngemeldeter = () => {
 };
 
 /**
+ * Punkte einer Papier-Erklärung „Fotos“ (Design-Runde D2): dieselben sieben
+ * Punkte wie im Dialog, bereinigt, mindestens F1. `undefined` heißt ungültig.
+ */
+function papierFotoPunkte(punkte: Iterable<FotoPunkt> | undefined): FotoPunkt[] | undefined {
+	const bereinigt = fotosBereinigt(punkte ?? []);
+	return bereinigt.has('F1') ? [...bereinigt] : undefined;
+}
+
+/**
  * Setzt die Zustimmung einer Art aus einem Papier-Datum (ersetzt einen
- * etwaigen Widerruf). Fotos: `papierZielfeld` (Fix-Runde M6) entscheidet, ob
- * das Feld `fotos` oder (bei einem volljährigen Mitglied mit eigenem Konto)
- * `fotosSelbst` gesetzt wird.
+ * etwaigen Widerruf). Fotos (Design-Runde D2): die Foto-Seite laut
+ * `papierFotoSeite` (Fix-Runde M6: bei einem volljährigen Mitglied mit
+ * eigenem Konto die eigene, sonst die Eltern-Seite) mit den angekreuzten
+ * Punkten, alle mit dem Datum der Erklärung, Herkunft `papier`.
  */
 function zustimmungAusPapierSetzen(
 	kind: Kind,
 	art: PapierArt,
 	datum: string,
-	stichtag: string
+	stichtag: string,
+	fotoPunkte: FotoPunkt[] = []
 ): void {
 	if (art === 'datenschutz') {
 		kind.einwilligung.datenschutz = datum;
 		return;
 	}
-	kind.einwilligung[papierZielfeld(kind, art, stichtag)] = { am: datum };
+	if (art === 'gesundheit') {
+		kind.einwilligung.gesundheit = { am: datum };
+		return;
+	}
+	const seite = papierFotoSeite(kind, stichtag);
+	const { stand } = fotoSeiteSetzen(undefined, fotoPunkte, datum, 'papier');
+	kind.einwilligung.fotoSeiten = { ...kind.einwilligung.fotoSeiten, [seite]: stand };
 }
 
 /**
@@ -125,7 +144,9 @@ export function ohneElternKontoSetzen(kindId: string, an: boolean, stichtag: str
  * `papierVorWiderruf`: eine Erklärung am oder vor einem bestehenden Widerruf
  * zählt nicht). Ein bestehender Nachweis derselben Art bleibt als Beleg
  * stehen, die Zustimmung zeigt auf den neuen (auch wenn die alte Zustimmung
- * zuvor widerrufen war: die neue Erklärung überschreibt das). Unbekanntes
+ * zuvor widerrufen war: die neue Erklärung überschreibt das). Bei „Fotos“
+ * (Design-Runde D2) kommen die angekreuzten Punkte mit, bereinigt und
+ * mindestens F1; sie stehen im Nachweis, nie im Protokoll. Unbekanntes
  * Kind, falsche Rolle oder eine ungültige Eingabe: `null`.
  */
 export function papierHochladen(
@@ -133,7 +154,8 @@ export function papierHochladen(
 	art: PapierArt,
 	datum: string,
 	datei: { name: string; typ: string; groesse: number },
-	stichtag: string
+	stichtag: string,
+	fotoPunkte?: Iterable<FotoPunkt>
 ): string | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
@@ -142,6 +164,8 @@ export function papierHochladen(
 	if (papierDateiFehler(datei)) return null;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
 	if (papierVorWiderruf(kind, art, datum, stichtag) !== undefined) return null;
+	const punkte = art === 'fotos' ? papierFotoPunkte(fotoPunkte) : undefined;
+	if (art === 'fotos' && !punkte) return null;
 
 	const { vonId, vonName } = vonAngemeldeter();
 	const id = neueId('pap');
@@ -156,10 +180,11 @@ export function papierHochladen(
 		dateiTyp: datei.typ,
 		groesse: datei.groesse
 	};
+	if (punkte) nachweis.fotoPunkte = punkte;
 	if (!kind.papier) kind.papier = [];
 	kind.papier.push(nachweis);
 
-	zustimmungAusPapierSetzen(kind, art, datum, stichtag);
+	zustimmungAusPapierSetzen(kind, art, datum, stichtag, punkte);
 	if (!kind.einwilligung.papier) kind.einwilligung.papier = {};
 	kind.einwilligung.papier[art] = id;
 
@@ -171,14 +196,17 @@ export function papierHochladen(
  * `papierDarfVerwalten` ersetzt Datum und Datei-Angaben eines bestehenden
  * Nachweises (gleiche Prüfungen wie beim Hochladen). `hochgeladenAm` bleibt
  * unverändert (die Korrekturfrist läuft nicht neu). Zeigt die Zustimmung
- * gerade auf diesen Nachweis, wird ihr Datum mitgeändert.
+ * gerade auf diesen Nachweis, wird ihr Datum mitgeändert. Bei „Fotos“
+ * (Design-Runde D2) ersetzen `fotoPunkte`, wenn angegeben, auch die
+ * angekreuzten Punkte (mindestens F1); sonst bleiben die bisherigen.
  */
 export function papierErsetzen(
 	kindId: string,
 	nachweisId: string,
 	datum: string,
 	datei: { name: string; typ: string; groesse: number },
-	stichtag: string
+	stichtag: string,
+	fotoPunkte?: Iterable<FotoPunkt>
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
@@ -188,14 +216,21 @@ export function papierErsetzen(
 	if (papierDateiFehler(datei)) return false;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
 	if (papierVorWiderruf(kind, nachweis.art, datum, stichtag) !== undefined) return false;
+	// Ältere Nachweise ohne Punkte hießen „Fotos ja“ = F1 + F2 (Übernahme, Spez. D2 §2).
+	const punkte =
+		nachweis.art === 'fotos'
+			? papierFotoPunkte(fotoPunkte ?? nachweis.fotoPunkte ?? ['F1', 'F2'])
+			: undefined;
+	if (nachweis.art === 'fotos' && !punkte) return false;
 
 	nachweis.datum = datum;
 	nachweis.dateiName = datei.name;
 	nachweis.dateiTyp = datei.typ;
 	nachweis.groesse = datei.groesse;
+	if (punkte) nachweis.fotoPunkte = punkte;
 
 	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
-		zustimmungAusPapierSetzen(kind, nachweis.art, datum, stichtag);
+		zustimmungAusPapierSetzen(kind, nachweis.art, datum, stichtag, punkte);
 	}
 
 	protokollieren('papier-ersetzt', { kindId });
@@ -205,8 +240,8 @@ export function papierErsetzen(
 /**
  * `papierDarfVerwalten` löscht einen Papier-Nachweis. Protokolliert wird vor
  * dem Entfernen (global constraints). Zeigt `einwilligung.papier[art]` auf
- * diesen Nachweis, verschwindet die Zustimmung (`datenschutz`/`gesundheit`/
- * `fotos`, Fotos über `papierZielfeld`, Fix-Runde M6) mit; ein älterer
+ * diesen Nachweis, verschwindet die Zustimmung (`datenschutz`/`gesundheit`,
+ * bei Fotos die Seite laut `papierFotoSeite`, Fix-Runde M6) mit; ein älterer
  * Nachweis derselben Art kommt dabei bewusst nicht automatisch zurück.
  */
 export function papierLoeschen(kindId: string, nachweisId: string, stichtag: string): boolean {
@@ -221,7 +256,12 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
 	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
 		kind.einwilligung.papier[nachweis.art] = undefined;
 		if (nachweis.art === 'datenschutz') kind.einwilligung.datenschutz = undefined;
-		else kind.einwilligung[papierZielfeld(kind, nachweis.art, stichtag)] = undefined;
+		else if (nachweis.art === 'gesundheit') kind.einwilligung.gesundheit = undefined;
+		else {
+			const seiten = { ...kind.einwilligung.fotoSeiten };
+			delete seiten[papierFotoSeite(kind, stichtag)];
+			kind.einwilligung.fotoSeiten = seiten;
+		}
 	}
 	return true;
 }
@@ -230,9 +270,9 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
  * Nur die Verwaltung widerruft eine Papier-Zustimmung (Brief der
  * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
  * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
- * `widerrufWirksamAb`), Fotos sofort — bei einem volljährigen Mitglied mit
- * eigenem Konto betrifft „Fotos“ `fotosSelbst` statt `fotos` (Fix-Runde M6,
- * `papierZielfeld`). Paket 5d: markiert dabei auch den Nachweis mit
+ * `widerrufWirksamAb`), Fotos sofort und für alle Punkte der Seite laut
+ * `papierFotoSeite` (bei einem volljährigen Mitglied mit eigenem Konto die
+ * eigene Seite, Fix-Runde M6, Design-Runde D2). Paket 5d: markiert dabei auch den Nachweis mit
  * `widerrufen = { am: stichtag, von: 'papier' }` (der Widerruf kommt von der
  * Verwaltung, nicht vom Mitglied selbst); das Dokument bleibt in
  * `kind.papier`. Merkt sich zudem das Widerrufsdatum dauerhaft
@@ -260,11 +300,13 @@ export function papierWiderrufen(
 		kind.einwilligung.gesundheit = { am: bestehend.am, widerrufenAm: stichtag, wirksamAb: datum };
 		letztenWiderrufMerken(kind, 'gesundheit', stichtag);
 	} else {
-		const feld = papierZielfeld(kind, 'fotos', stichtag);
-		const bestehend = kind.einwilligung[feld];
-		if (!bestehend || bestehend.widerrufenAm) return false;
-		kind.einwilligung[feld] = { am: bestehend.am, widerrufenAm: stichtag };
-		letztenWiderrufMerken(kind, feld, stichtag);
+		const seite = papierFotoSeite(kind, stichtag);
+		const bestehend = kind.einwilligung.fotoSeiten?.[seite];
+		// Schon alles widerrufen (oder nie etwas gewählt): ändert nichts mehr.
+		const { stand, widerrufen } = fotoSeiteSetzen(bestehend, [], stichtag, 'papier');
+		if (!bestehend || !widerrufen) return false;
+		kind.einwilligung.fotoSeiten = { ...kind.einwilligung.fotoSeiten, [seite]: stand };
+		letztenWiderrufMerken(kind, papierZielfeld(kind, 'fotos', stichtag), stichtag);
 	}
 	const nachweis = kind.papier?.find((n) => n.id === nachweisId);
 	if (nachweis) nachweis.widerrufen = { am: stichtag, von: 'papier' };

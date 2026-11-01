@@ -78,9 +78,11 @@ test('Galerie: Sichtbarkeit sofort ändern, nur „Öffentlich“ fragt nach', a
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
 	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
 
-	await auswahl.selectOption({ label: 'Alle Familien der Pfarre' });
+	// Design-Runde D2: „Familien der Pfarre“ ist in „Alle Familien der Jungschar“ aufgegangen.
+	await auswahl.selectOption({ label: 'Alle Familien der Jungschar' });
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(lager).toContainText('Sichtbar für: Familien der Pfarre');
+	await expect(lager).toContainText('Sichtbar für: Familien der Jungschar');
+	await expect(lager).toContainText('(Galerie für alle Familien der Jungschar)');
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(lager).toContainText('Familien, die dabei waren');
 });
