@@ -273,9 +273,15 @@
 		{:else}
 			{#if ablehnung}
 				<InfoBox>
-					Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
-					Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
-					Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{#if istSelbst}
+						Deine Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+						Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst dich auch bei der
+						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{:else}
+						Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+						Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
+						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{/if}
 				</InfoBox>
 			{/if}
 			<p class="leise">

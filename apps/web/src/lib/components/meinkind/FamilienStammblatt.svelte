@@ -24,6 +24,7 @@
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { datenBestaetigen, demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagPlus } from '#lib/leitung.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		datenAktuellFaellig,
@@ -154,9 +155,7 @@
 				<div>
 					<h2 id="aktuell-titel">Daten noch aktuell?</h2>
 					<p>
-						Ein neues Jungscharjahr hat begonnen. Stimmt noch alles bei {istSelbst
-							? 'dir'
-							: kind.vorname}?
+						Ein neues Jahr hat begonnen. Stimmt noch alles bei {istSelbst ? 'dir' : kind.vorname}?
 					</p>
 				</div>
 				<div class="knoepfe">
@@ -205,7 +204,7 @@
 				<Abschnitt
 					id="erlaubnisse"
 					symbol="🚸"
-					titel="Erlaubnisse"
+					titel={wortschatz.erlaubnisse.name}
 					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 						? ` · ${stand.offen} offen`
 						: ''}"
@@ -229,7 +228,14 @@
 							: 'Personen'}"
 						fest={amPc.current}
 					>
-						<AbholungBearbeiten {kind} {stichtag} darf={bearbeiten} />
+						<AbholungBearbeiten
+							{kind}
+							{stichtag}
+							darf={bearbeiten}
+							leerText={istSelbst
+								? 'Niemand eingetragen: Du gehst allein oder deine Eltern holen dich.'
+								: undefined}
+						/>
 					</Abschnitt>
 				{/if}
 			</div>
@@ -239,7 +245,7 @@
 					<Abschnitt
 						id="notfall"
 						symbol="🩹"
-						titel="Notfallkarte"
+						titel={wortschatz.notfallkarte.name}
 						ton="notfall"
 						zusammenfassung={!gesundheit
 							? 'nicht ausgefüllt'
@@ -319,7 +325,7 @@
 					<Abschnitt
 						id="hinweis"
 						symbol="💬"
-						titel="Hinweis der Leitung"
+						titel={wortschatz.hinweisLeitung.name}
 						zusammenfassung={kind.hinweisLeitung ? 'ein Hinweis' : '—'}
 						fest={amPc.current}
 					>
@@ -337,7 +343,7 @@
 					<Abschnitt
 						id="pass"
 						symbol="⭐"
-						titel="Abenteuer-Pass"
+						titel={wortschatz.abenteuerPass.name}
 						ton="pass"
 						zusammenfassung="{abzeichenAnzahl} Abzeichen"
 						fest={amPc.current}

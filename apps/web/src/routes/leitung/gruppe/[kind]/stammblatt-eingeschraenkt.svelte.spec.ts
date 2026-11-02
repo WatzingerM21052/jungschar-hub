@@ -207,7 +207,8 @@ describe('Stammblatt: eingeteilt bei einem Kind ohne Eltern-Konto', () => {
 			.toBeVisible();
 		// Die Notfallkarte ist auch am PC zum Aufklappen.
 		expect(page.getByRole('button', { name: 'Vorschlag machen' }).elements()).toHaveLength(0);
-		await page.getByText('Notfallkarte', { exact: true }).click();
+		// „Notfallkarte“ heißt seit B2 auch die Sprungmarke: der Abschnittstitel steht zuerst.
+		await page.getByText('Notfallkarte', { exact: true }).first().click();
 		const vorschlaege = page.getByRole('button', { name: 'Vorschlag machen' });
 		await expect.element(vorschlaege).toBeVisible();
 		expect(vorschlaege.elements()).toHaveLength(1);

@@ -50,7 +50,7 @@ describe('Aufgaben auf der Startseite', () => {
 			'dienst:g-a:Leuchter:Jonas',
 			'dienst:g-b:Schiffchen:Jonas'
 		]);
-		expect(a[0]).toMatchObject({ text: 'Mini-Dienst bestätigen', pfad: '/minis' });
+		expect(a[0]).toMatchObject({ text: 'Mini-Dienst zusagen', pfad: '/minis' });
 		expect(a[0].unter).toContain('Leuchter');
 	});
 

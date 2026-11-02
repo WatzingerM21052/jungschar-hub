@@ -4,11 +4,12 @@
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * Anmeldeseite der Testversion (Paket 1b). Im Echtbetrieb meldet man sich
-	 * mit E-Mail und Passwort oder Passkey an (Entscheidung 0004); hier wählt
-	 * man, als wer man die App ausprobiert.
+	 * Login-Seite der Testversion (Paket 1b, seit B2 unter /einloggen). Im
+	 * Echtbetrieb loggt man sich mit E-Mail und Passwort oder Passkey ein
+	 * (Entscheidung 0004); hier wählt man, als wer man die App ausprobiert.
 	 */
 	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
@@ -32,22 +33,22 @@
 			{konto.initialen}
 		</span>
 		<span class="text">
-			<strong>Als {konto.titel} anmelden</strong>
+			<strong>Als {konto.titel} einloggen</strong>
 			<span>{konto.name}{konto.zusatz ? ` · ${konto.zusatz}` : ''}</span>
 		</span>
 	</button>
 {/snippet}
 
-<svelte:head><title>Anmelden · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.einloggen.name} · Jungschar-Hub</title></svelte:head>
 
 <main class="seite" id="inhalt">
 	<div class="karte">
 		<header>
 			<img src={zeichen} alt="" width="56" height="56" />
-			<h1>Anmelden</h1>
+			<h1>{wortschatz.einloggen.name}</h1>
 			<p>
 				Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-				Echtbetrieb meldest du dich mit E-Mail und Passwort oder deinem Passkey an.
+				Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey ein.
 			</p>
 		</header>
 
@@ -65,7 +66,7 @@
 			{/each}
 		</section>
 
-		<a class="hilfe" href={resolve('/hilfe')}>Hilfe & Kinderschutz, ohne Anmeldung</a>
+		<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
 	</div>
 </main>
 

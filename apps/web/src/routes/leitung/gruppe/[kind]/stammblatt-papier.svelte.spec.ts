@@ -68,7 +68,7 @@ describe('Stammblatt ohne Eltern-Konto', () => {
 	it('Notfallkarte ohne Erklärung zu Gesundheitsdaten: Hinweis statt Bearbeiten', async () => {
 		demo.ichId = 'p-sarah';
 		await render(Seite, { data: { kindId: 'k-noah' } } as never);
-		await page.getByText('Notfallkarte', { exact: true }).click();
+		await page.getByText('Notfallkarte', { exact: true }).first().click();
 		await expect
 			.element(page.getByText('Erst die Erklärung zu Gesundheitsdaten hochladen.'))
 			.toBeVisible();

@@ -3,6 +3,7 @@
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import {
 		aktionen,
 		angemeldeteKinder,
@@ -37,10 +38,10 @@
 	}
 </script>
 
-<svelte:head><title>Aktionen & Anmeldungen · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.aktionen.name} · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	titel="Aktionen"
+	titel={wortschatz.aktionen.name}
 	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
 />
 

@@ -34,7 +34,7 @@ describe('Navigation', () => {
 		}
 	});
 
-	it('führt Hilfe & Kinderschutz immer mit', () => {
+	it('führt Hilfe & Schutz immer mit', () => {
 		expect(fussNavigation.some((e) => e.pfad === '/hilfe')).toBe(true);
 	});
 
@@ -87,7 +87,7 @@ describe('Navigation', () => {
 		expect(leitung[0].eintraege.map((e) => e.label)).toEqual([
 			'Leitungsraum',
 			'Kalender',
-			'Aktionen & Anmeldungen',
+			'Aktionen',
 			'Minis'
 		]);
 	});
@@ -134,7 +134,7 @@ describe('Navigation', () => {
 		expect(pc[0].eintraege.map((e) => e.label)).toEqual([
 			'Leitungsraum',
 			'Kalender',
-			'Aktionen & Anmeldungen',
+			'Aktionen',
 			'Minis'
 		]);
 		expect(pc[1].eintraege.map((e) => e.label)).toEqual([

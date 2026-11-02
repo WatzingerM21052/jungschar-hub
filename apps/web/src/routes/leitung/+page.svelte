@@ -46,6 +46,7 @@
 	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import {
 		anwesenheitOffen,
 		aufgaben,
@@ -262,7 +263,7 @@
 		},
 		{
 			id: 'minis',
-			titel: 'Minis',
+			titel: wortschatz.minisDienstplan.name,
 			pfad: '/leitung/minis',
 			icon: 'dienstplan',
 			ton: 'var(--farbe-gelb)',
@@ -270,7 +271,7 @@
 		},
 		{
 			id: 'aktionen',
-			titel: 'Aktionen',
+			titel: wortschatz.aktionen.name,
 			pfad: '/leitung/aktionen',
 			icon: 'aktionen',
 			ton: 'var(--farbe-wappen-gruen)',

@@ -22,6 +22,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	// Wessen Dienste: Eltern die ihres Mini-Kindes, Jugendliche die eigenen (Spez. §2).
 	// Die Leitung hat hier keine eigenen Dienste (das macht sie im Leitungsraum).
@@ -73,7 +74,7 @@
 
 	// Alles hier betrifft nur das eigene Kind bzw. einen selbst: sofort, mit
 	// Rückgängig in der Meldung (Spez. §4.1). Bestätigen tun die Mini-Verantwortlichen.
-	function binDa(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
+	function zusagen(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
 		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, mini));
 		if (umkehr)
 			melden(`Zugesagt: ${mini} ist am ${formatTag(gd(gottesdienstId).start)} da.`, {
@@ -160,12 +161,12 @@
 						</p>
 					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
 						<p class="status">
-							Zugesagt: {d.mini} ist da.
+							✓ Zugesagt
 							<Knopf
 								variante="leise"
 								onclick={() =>
 									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
-								>Zurücknehmen</Knopf
+								>Rückgängig</Knopf
 							>
 						</p>
 					{:else}
@@ -173,8 +174,8 @@
 							<Knopf onclick={() => tauschAnfrage(d.gottesdienst.id, d.rolle, d.mini)}
 								>Tausch anfragen</Knopf
 							>
-							<Knopf variante="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle, d.mini)}
-								>Bin da</Knopf
+							<Knopf variante="haupt" onclick={() => zusagen(d.gottesdienst.id, d.rolle, d.mini)}
+								>{wortschatz.zusagen.name}</Knopf
 							>
 						</div>
 					{/if}

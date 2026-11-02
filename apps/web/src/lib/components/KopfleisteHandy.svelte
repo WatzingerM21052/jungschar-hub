@@ -2,14 +2,15 @@
 	import { resolve } from '$app/paths';
 	import Angemeldet from './Angemeldet.svelte';
 	import Icon from './Icon.svelte';
+	import { wortschatz } from '../wortschatz';
 </script>
 
-<!-- Kopfleiste am Handy: wer angemeldet ist, schneller Weg zu Hilfe & Kinderschutz (Entwurf konten.html). -->
+<!-- Kopfleiste am Handy: wer angemeldet ist, schneller Weg zu Hilfe & Schutz (Entwurf konten.html). -->
 <header class="kopfleiste">
 	<Angemeldet />
-	<a class="hilfe" href={resolve('/hilfe')} aria-label="Hilfe und Kinderschutz">
+	<a class="hilfe" href={resolve('/hilfe')}>
 		<Icon name="hilfe" groesse={18} />
-		<span>Hilfe</span>
+		<span>{wortschatz.hilfe.name}</span>
 	</a>
 </header>
 

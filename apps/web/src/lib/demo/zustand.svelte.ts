@@ -108,7 +108,7 @@ function startzustand() {
 		rolle: 'eltern' as Rolle,
 		/** Rolle aus der Anmeldung (Kontoart), für Navigation und Kopfzeile. */
 		hauptrolle: 'eltern' as Rolle,
-		/** Dienste, die Familien mit „Bin da“ bestätigt haben (Schlüssel: gottesdienstId:rolle:mini). */
+		/** Dienste, die Familien mit „Zusagen“ zugesagt haben (Schlüssel: gottesdienstId:rolle:mini). */
 		zugesagt: [] as string[],
 		dienstplan: structuredClone(startplan),
 		tausch: structuredClone(starttausch) as Tausch[],
@@ -500,7 +500,7 @@ export function tauschAnfragen(
 	return () => tauschZurueckziehen(gottesdienstId, rolle, von);
 }
 
-/** Familie/Jugendliche: „Bin da“ für einen Dienst. */
+/** Familie/Jugendliche: „Zusagen“ für einen Dienst. */
 export function dienstZusagen(schluessel: string): Umkehr | null {
 	if (demo.zugesagt.includes(schluessel)) return null;
 	demo.zugesagt.push(schluessel);

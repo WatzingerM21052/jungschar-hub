@@ -5,6 +5,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { anmeldungen } from '#lib/demo/anmeldungen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -41,9 +42,12 @@
 	const gruppenMarke = (gruppe: string) => (gruppe === 'Minis' ? 'Minis' : `Gruppe ${gruppe}`);
 </script>
 
-<svelte:head><title>Anmeldungen · Leitung · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.aktionen.name} · Leitung · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Anmeldungen" untertitel="Wer kommt mit, und was muss die Küche wissen?" />
+<SeitenKopf
+	titel={wortschatz.aktionen.name}
+	untertitel="Wer kommt mit, und was muss die Küche wissen?"
+/>
 
 <div class="auswahl">
 	<Feld id="a-aktion" label="Aktion" pflicht>

@@ -254,7 +254,7 @@ describe('Demo-Zustand: Umkehr', () => {
 		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul')));
 	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () =>
 		umkehrbar(() => albumSichtbarkeit(demo.alben[0].id, 'oeffentlich')));
-	it('Zusage „Bin da“ lässt sich zurücknehmen', () => umkehrbar(() => dienstZusagen('g-1:x:Lena')));
+	it('„Zusagen“ lässt sich zurücknehmen', () => umkehrbar(() => dienstZusagen('g-1:x:Lena')));
 	it('Tauschanfrage lässt sich zurückziehen', () =>
 		umkehrbar(() => tauschAnfragen('g-1018', 'Leuchter', 'Mia')));
 	it('„Ich kann übernehmen“ lässt sich zurückziehen', () =>

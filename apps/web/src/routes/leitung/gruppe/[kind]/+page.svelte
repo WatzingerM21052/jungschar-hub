@@ -36,6 +36,7 @@
 	} from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { tagPlus } from '#lib/leitung.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
 	import {
 		gesundheitGueltig,
@@ -151,13 +152,13 @@
 	);
 	const sprungmarken = $derived([
 		{ id: 'stammdaten', text: 'Stammdaten' },
-		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
+		{ id: 'erlaubnisse', text: wortschatz.erlaubnisse.name },
 		{ id: 'abholung', text: 'Abholung' },
-		{ id: 'notfall', text: 'Notfall' },
+		{ id: 'notfall', text: wortschatz.notfallkarte.name },
 		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
-		{ id: 'hinweis', text: 'Hinweis' },
+		{ id: 'hinweis', text: wortschatz.hinweisLeitung.name },
 		...(anmerkungen.length ? [{ id: 'anmerkung-eltern', text: 'Anmerkung' }] : []),
-		{ id: 'pass', text: 'Pass' }
+		{ id: 'pass', text: wortschatz.abenteuerPass.name }
 	]);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
 	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
@@ -318,8 +319,8 @@
 				<div class="stammblatt">
 					{#if eigenesKind}
 						<InfoBox>
-							{kind.vorname} ist dein Kind. Einwilligungen, Notfallkarte und Vorschläge regelst du als
-							Elternteil unter „Meine Kinder“.
+							{kind.vorname} ist dein Kind. Erlaubnisse, Einwilligungen, Notfallkarte und Vorschläge regelst
+							du als Elternteil unter „Meine Kinder“.
 							<a class="zu-familie" href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
 								>Zu Meine Kinder</a
 							>
@@ -430,7 +431,7 @@
 						<Abschnitt
 							id="erlaubnisse"
 							symbol="🚸"
-							titel="Erlaubnisse"
+							titel={wortschatz.erlaubnisse.name}
 							zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 								? ` · ${stand.offen} offen`
 								: ''}"
@@ -475,7 +476,7 @@
 						<Abschnitt
 							id="notfall"
 							symbol="🩹"
-							titel="Notfallkarte"
+							titel={wortschatz.notfallkarte.name}
 							ton="notfall"
 							zusammenfassung={!gesundheit
 								? widerrufen
@@ -606,7 +607,7 @@
 						<Abschnitt
 							id="hinweis"
 							symbol="💬"
-							titel="Hinweis für die Leitung"
+							titel={wortschatz.hinweisLeitung.name}
 							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
 							fest={amPc.current}
 						>
@@ -646,7 +647,7 @@
 						<Abschnitt
 							id="pass"
 							symbol="⭐"
-							titel="Abenteuer-Pass"
+							titel={wortschatz.abenteuerPass.name}
 							ton="pass"
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
 							fest={amPc.current}

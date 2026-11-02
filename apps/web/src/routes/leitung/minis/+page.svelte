@@ -5,6 +5,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { minisDerGruppe, type Gottesdienst } from '#lib/demo/minis.ts';
 	import {
 		demo,
@@ -97,9 +98,13 @@
 	}
 </script>
 
-<svelte:head><title>Dienstplan · Leitung · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.minisDienstplan.name} · Leitung · Jungschar-Hub</title></svelte:head
+>
 
-<SeitenKopf titel="Dienstplan" untertitel="Minis einteilen und Tausche bestätigen." />
+<SeitenKopf
+	titel={wortschatz.minisDienstplan.name}
+	untertitel="Minis einteilen und Tausche bestätigen."
+/>
 
 <div class="werkzeug">
 	<Umschalter

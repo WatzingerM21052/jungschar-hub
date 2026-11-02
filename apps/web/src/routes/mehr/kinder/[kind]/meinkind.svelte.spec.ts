@@ -40,7 +40,7 @@ describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
 		const titel = ueberschriften();
 		expect(titel).toContain('Erlaubnisse');
 		expect(titel).toContain('Einwilligungen und Rechte');
-		for (const fehlt of ['Stammdaten', 'Notfallkarte', 'Abholung', 'Hinweis der Leitung'])
+		for (const fehlt of ['Stammdaten', 'Notfallkarte', 'Abholung', 'Hinweis für die Leitung'])
 			expect(titel).not.toContain(fehlt);
 		expect(document.getElementById('notfall')).toBeNull();
 		expect(document.body.textContent).not.toContain('Claudia Mayr');

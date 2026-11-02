@@ -85,7 +85,7 @@ test('Stammblatt Ben im Leitungsraum: Hinweis „dein Kind“, kein Vorschlag, L
 	await zuBenAlsLeitung(page);
 	await expect(
 		page.getByText(
-			'Ben ist dein Kind. Einwilligungen, Notfallkarte und Vorschläge regelst du als Elternteil unter „Meine Kinder“.'
+			'Ben ist dein Kind. Erlaubnisse, Einwilligungen, Notfallkarte und Vorschläge regelst du als Elternteil unter „Meine Kinder“.'
 		)
 	).toBeVisible();
 	// Alle Abschnitte offen (am Handy aufgeklappt), damit „kein Vorschlag“ wirklich etwas prüft.
