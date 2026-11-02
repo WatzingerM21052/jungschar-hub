@@ -200,7 +200,7 @@
 				{#if gesendet && hatFehler(fehler)}
 					<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
 				{/if}
-				<button type="submit" class="haupt">Termin speichern</button>
+				<Knopf type="submit" variante="haupt">Termin speichern</Knopf>
 			</form>
 		{/if}
 	</section>
@@ -288,12 +288,12 @@
 		align-self: flex-end;
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		flex-wrap: wrap;
 	}
 	.spalten {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.spalten > section {
 		min-width: 0;
@@ -301,50 +301,45 @@
 	@media (min-width: 960px) {
 		.spalten {
 			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			gap: 28px;
+			gap: var(--abstand-6);
 			align-items: start;
 		}
 	}
 	.abschnitt {
-		margin: 6px 0 12px;
+		margin: var(--abstand-1) 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.erfolg {
-		margin-bottom: 12px;
+		margin-bottom: var(--abstand-3);
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--abstand-4);
 	}
 	.reihe {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.fehler-zusammen {
 		margin: 0;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	button {
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
 	}
-	.haupt {
+	/* Hauptknopf über `Knopf.svelte` (B1 §5), links statt gestreckt. */
+	.karte > :global(.knopf) {
 		align-self: flex-start;
-		min-height: 46px;
-		padding: 0 22px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: var(--akzent);
-		color: #ffffff;
 	}
 	.liste,
 	.eintrag ul {
@@ -354,25 +349,25 @@
 	}
 	.liste {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.eintrag {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.tag {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-		padding-left: 4px;
+		padding-left: var(--abstand-1);
 	}
 	.absagen {
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 var(--abstand-3);
 		border: none;
 		background: none;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

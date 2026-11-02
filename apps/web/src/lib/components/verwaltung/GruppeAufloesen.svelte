@@ -164,23 +164,23 @@
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 8px;
+		margin-bottom: var(--abstand-2);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.option {
 		position: relative;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-height: 48px;
-		padding: 10px 16px;
+		padding: var(--abstand-2) var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		cursor: pointer;
 	}
@@ -203,13 +203,13 @@
 		font-weight: 700;
 	}
 	.option-hilfe {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.ziel {
 		display: grid;
-		gap: 6px;
-		padding: 0 4px 4px;
+		gap: var(--abstand-1);
+		padding: 0 var(--abstand-1) var(--abstand-1);
 	}
 	.ziel label {
 		font-weight: 700;
@@ -220,10 +220,10 @@
 		font: inherit;
 		width: 100%;
 		min-width: 0;
-		min-height: 46px;
-		padding: 10px 12px;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
@@ -232,15 +232,15 @@
 		outline-offset: 1px;
 	}
 	select[aria-invalid='true'] {
-		border-color: var(--farbe-warnung);
+		border-color: var(--warnung);
 	}
 	.satz {
-		margin: 12px 0 0;
+		margin: var(--abstand-3) 0 0;
 		font-size: 14px;
 	}
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

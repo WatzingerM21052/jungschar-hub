@@ -67,7 +67,7 @@
 		/* Bündig links über die volle Höhe (Spez. §1.1). */
 		background: var(--navigation);
 		color: var(--navigation-text);
-		padding: 26px 14px 18px;
+		padding: var(--abstand-5) var(--abstand-3) var(--abstand-4);
 		/* Nie höher als das Fenster: sonst wären Hilfe und Einstellungen unten nicht erreichbar. */
 		height: 100vh;
 		height: 100dvh;
@@ -78,16 +78,16 @@
 		top: 0;
 	}
 	.konto {
-		margin: 0 6px 8px;
-		padding: 10px 12px;
-		border-radius: 14px;
+		margin: 0 var(--abstand-1) var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: rgba(255, 255, 255, 0.08);
 	}
 	.marke {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 0 8px 18px;
+		gap: var(--abstand-3);
+		padding: 0 var(--abstand-2) var(--abstand-4);
 		min-height: 0;
 		border-radius: 0;
 	}
@@ -98,7 +98,7 @@
 		width: 48px;
 		height: 48px;
 		flex-shrink: 0;
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: #ffffff;
 		display: flex;
 		align-items: center;
@@ -110,9 +110,9 @@
 	}
 	.name {
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: 22px; /* Marke, Ausnahme B1 §3 */
 		line-height: 1.1;
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	.ort {
 		font-size: 12px;
@@ -122,7 +122,7 @@
 		display: flex;
 		width: 48px;
 		height: 4px;
-		margin-top: 8px;
+		margin-top: var(--abstand-2);
 	}
 	.wappen i {
 		flex: 1;
@@ -137,19 +137,19 @@
 		background: var(--farbe-wappen-gruen);
 	}
 	.gruppe {
-		font-size: 11px;
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
-		letter-spacing: 0.1em;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		color: #8fc3c7;
-		padding: 18px 14px 4px;
+		color: var(--navigation-leise);
+		padding: var(--abstand-4) var(--abstand-3) var(--abstand-1);
 	}
 	a {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 var(--abstand-3);
 		border-radius: var(--radius-pille);
 		color: var(--navigation-text);
 		text-decoration: none;
@@ -171,11 +171,11 @@
 		color: var(--navigation);
 	}
 	.rolle {
-		padding: 0 6px 14px;
+		padding: 0 var(--abstand-1) var(--abstand-3);
 	}
 	.fuss {
 		margin-top: auto;
-		padding-top: 18px;
+		padding-top: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
 		gap: 2px;

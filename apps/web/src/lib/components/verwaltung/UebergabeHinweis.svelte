@@ -71,16 +71,16 @@
 <style>
 	.uebergabe {
 		display: grid;
-		gap: 10px;
-		margin: 4px 0 18px;
-		padding: 16px 18px;
-		border-radius: 22px;
-		border: 2px solid var(--farbe-warnung);
+		gap: var(--abstand-2);
+		margin: var(--abstand-1) 0 var(--abstand-4);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		border: 2px solid var(--warnung);
 		background: var(--warnung-flaeche);
 	}
 	h2 {
 		margin: 0;
-		font-size: 19px;
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
@@ -89,6 +89,6 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 </style>

@@ -239,7 +239,7 @@
 <style>
 	.formular {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 		color: var(--text);
 	}
 	.absatz {
@@ -260,12 +260,12 @@
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 8px;
+		margin-bottom: var(--abstand-2);
 		font-weight: 700;
 		font-size: 14px;
 	}
@@ -274,9 +274,9 @@
 		display: flex;
 		align-items: center;
 		min-height: 48px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -302,7 +302,7 @@
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.leise {
 		margin: 0;

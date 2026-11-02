@@ -37,18 +37,18 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 16px;
-		padding: 14px 0;
+		gap: var(--abstand-4);
+		padding: var(--abstand-3) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		cursor: pointer;
 	}
 	.text span {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	input {
@@ -71,7 +71,7 @@
 		width: 24px;
 		height: 24px;
 		border-radius: 50%;
-		background: #ffffff;
+		background: var(--flaeche);
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 		transition: transform 0.15s ease;
 	}

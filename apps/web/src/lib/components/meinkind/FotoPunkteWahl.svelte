@@ -116,28 +116,28 @@
 	}
 	.ueberschrift {
 		margin: 0;
-		padding: 14px 0 2px;
+		padding: var(--abstand-3) 0 2px;
 		border-top: 1px solid var(--farbe-linie);
-		font-size: 15px;
+		font-size: var(--text-h3);
 	}
 	.eingerueckt {
-		padding-left: 20px;
+		padding-left: var(--abstand-5);
 	}
 	.vorname {
-		margin-top: 6px;
+		margin-top: var(--abstand-1);
 	}
 	.grund {
 		margin: -8px 0 10px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	/* 14–17: die ganze Zeile dezent grün (gilt) oder rot (gilt trotz Ja nicht), sonst neutral. */
 	/* Neutrale Zeilen gleich eingerückt, damit die Zeichen untereinander stehen. */
 	.punkt[data-gilt] {
 		margin: 3px 0;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1px solid transparent;
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 	}
 	.punkt[data-ton='gilt'] {
 		border-color: var(--erfolg-rand);
@@ -152,7 +152,7 @@
 	}
 	.vergleich {
 		display: flex;
-		gap: 14px;
+		gap: var(--abstand-3);
 		margin: -8px 0 10px;
 	}
 	.unsichtbar {

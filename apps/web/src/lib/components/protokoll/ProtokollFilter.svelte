@@ -120,18 +120,18 @@
 	.filter {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-		padding: 16px 18px 4px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4) var(--abstand-4) var(--abstand-1);
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
+		border-radius: var(--radius-gross);
 	}
 	.filter-knopf {
 		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
@@ -149,7 +149,7 @@
 		place-items: center;
 		min-width: 22px;
 		height: 22px;
-		padding: 0 6px;
+		padding: 0 var(--abstand-1);
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
 		color: var(--akzent-text);
@@ -158,7 +158,7 @@
 	.auswahl {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	@media (min-width: 720px) {
 		.auswahl {
@@ -169,7 +169,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 24px;
+		gap: var(--abstand-1) var(--abstand-5);
 	}
 	.zeitraum {
 		max-width: 100%;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -101,16 +102,10 @@
 			<div class="schnell">
 				<span class="leise">Schnell auswählen:</span>
 				{#each stunden as t (t.id)}
-					<button type="button" class="zweit klein" onclick={() => ausStunde(t.id)}
-						>Alle von {formatTag(t.start)}</button
-					>
+					<Knopf onclick={() => ausStunde(t.id)}>Alle von {formatTag(t.start)}</Knopf>
 				{/each}
-				<button
-					type="button"
-					class="zweit klein"
-					disabled={ohne.length === 0}
-					onclick={() => (auswahl = ohne.map((k) => k.id))}
-					>{aktion ? 'Alle Kinder' : 'Ganze Gruppe'}</button
+				<Knopf disabled={ohne.length === 0} onclick={() => (auswahl = ohne.map((k) => k.id))}
+					>{aktion ? 'Alle Kinder' : 'Ganze Gruppe'}</Knopf
 				>
 			</div>
 			<fieldset>
@@ -125,16 +120,11 @@
 					{/each}
 				</div>
 			</fieldset>
-			<button
-				type="button"
-				class="haupt"
-				disabled={auswahl.length === 0}
-				onclick={() => (fragen = true)}
-			>
+			<Knopf variante="haupt" disabled={auswahl.length === 0} onclick={() => (fragen = true)}>
 				{auswahl.length === 0
 					? 'Erst Kinder auswählen'
 					: `An ${auswahl.length} ${auswahl.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
-			</button>
+			</Knopf>
 		</div>
 	</section>
 {/if}
@@ -155,16 +145,16 @@
 
 <style>
 	.gesperrt {
-		margin-top: 16px;
+		margin-top: var(--abstand-4);
 	}
 	.abschnitt {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		margin: 24px 0 12px;
+		gap: var(--abstand-2);
+		margin: var(--abstand-5) 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.nr {
 		width: 30px;
@@ -172,7 +162,7 @@
 		flex-shrink: 0;
 		border-radius: 50%;
 		background: var(--navigation);
-		color: #ffffff;
+		color: var(--akzent-text);
 		font-family: var(--schrift-text);
 		font-size: 15px;
 		font-weight: 700;
@@ -183,17 +173,17 @@
 	.katalog {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.abzeichen {
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 10px 14px 10px 10px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) var(--abstand-2);
 		background: var(--flaeche);
 		border: 2px solid transparent;
-		border-radius: 20px;
+		border-radius: var(--radius-mittel);
 		cursor: pointer;
 	}
 	.abzeichen.gewaehlt {
@@ -223,12 +213,12 @@
 		font-size: 11px;
 		font-weight: 700;
 		line-height: 1.1;
-		padding: 6px;
+		padding: var(--abstand-1);
 		hyphens: manual;
 	}
 	.sticker.petrol {
 		background: var(--akzent);
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	.sticker.gelb {
 		background: var(--farbe-gelb);
@@ -241,7 +231,7 @@
 	.wofuer {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.wofuer span {
 		font-size: 14px;
@@ -249,11 +239,11 @@
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.gruppe-titel {
 		margin: 0;
@@ -263,7 +253,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.leise {
 		font-size: 14px;
@@ -284,14 +274,14 @@
 	.kinder {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.kind {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 16px 0 12px;
+		padding: 0 var(--abstand-4) 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		font-weight: 700;
@@ -309,7 +299,7 @@
 	}
 	.hat {
 		font-weight: 400;
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.kind input {
 		width: 18px;
@@ -321,35 +311,12 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
-	button {
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	button:disabled {
-		cursor: not-allowed;
-		opacity: 0.55;
-	}
-	.haupt,
-	.zweit {
-		min-height: 44px;
-		padding: 0 18px;
-		border-radius: var(--radius-pille);
-	}
-	.haupt {
-		align-self: flex-start;
-		border: none;
-		background: var(--akzent);
-		color: #ffffff;
-	}
-	.zweit {
-		border: 1.5px solid var(--farbe-linie);
-		background: var(--flaeche);
-		color: var(--text);
-	}
-	.klein {
-		min-height: 44px;
-		padding: 0 14px;
+	/* Knöpfe über `Knopf.svelte` (B1 §5). Schnellauswahl etwas schmaler. */
+	.schnell :global(.knopf) {
+		padding: 0 var(--abstand-3);
 		font-size: 14px;
+	}
+	.karte > :global(.knopf.haupt) {
+		align-self: flex-start;
 	}
 </style>

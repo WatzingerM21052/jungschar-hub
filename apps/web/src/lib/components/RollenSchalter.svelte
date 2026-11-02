@@ -59,11 +59,11 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	legend {
-		padding: 0 0 6px;
-		font-size: 12px;
+		padding: 0 0 var(--abstand-1);
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -73,10 +73,10 @@
 	label {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 6px 12px;
-		border-radius: 14px;
+		padding: var(--abstand-1) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		border: 1.5px solid var(--farbe-linie);
 		background: var(--flaeche);
 		color: var(--text);
@@ -101,11 +101,11 @@
 	}
 	.name {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	/* Auf der dunklen Seitenleiste */
 	.dunkel legend {
-		color: #8fc3c7;
+		color: var(--navigation-leise);
 	}
 	.dunkel label {
 		background: transparent;
@@ -113,7 +113,7 @@
 		color: var(--navigation-text);
 	}
 	.dunkel .name {
-		color: #8fc3c7;
+		color: var(--navigation-leise);
 	}
 	.dunkel label.aktiv {
 		background: var(--akzent-hell);
@@ -124,10 +124,10 @@
 		color: var(--navigation);
 	}
 	.abmelden {
-		margin-top: 8px;
+		margin-top: var(--abstand-2);
 		width: 100%;
 		min-height: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: none;
 		border-radius: var(--radius-pille);
 		background: none;

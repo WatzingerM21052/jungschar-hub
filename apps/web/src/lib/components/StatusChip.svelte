@@ -10,10 +10,10 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		font-size: 12px;
+		gap: var(--abstand-1);
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 4px 10px;
+		padding: var(--abstand-1) var(--abstand-2);
 		border-radius: var(--radius-pille);
 		white-space: nowrap;
 	}
@@ -25,16 +25,16 @@
 		background: currentColor;
 	}
 	.offen {
-		background: #e3f1e4;
-		color: #1f5a24;
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
 	}
 	.fast-voll {
 		background: #fcefc7;
 		color: #6e4a00;
 	}
 	.warteliste {
-		background: #fdecea;
-		color: #8a1f17;
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
 	}
 	.geschlossen {
 		background: var(--hintergrund);

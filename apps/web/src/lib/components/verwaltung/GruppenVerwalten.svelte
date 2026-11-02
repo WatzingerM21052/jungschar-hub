@@ -127,30 +127,30 @@
 
 <style>
 	.leiste {
-		margin-bottom: 14px;
+		margin-bottom: var(--abstand-3);
 	}
 	.gruppen {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		max-width: 760px;
 	}
 	.gruppe {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 64px;
-		padding: 10px 8px 10px 14px;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.symbol {
 		width: 40px;
 		height: 40px;
 		flex-shrink: 0;
-		border-radius: 12px;
+		border-radius: var(--radius-klein);
 		background: var(--akzent-hell);
 		display: flex;
 		align-items: center;
@@ -161,36 +161,36 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.info {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 8px;
+		gap: var(--abstand-1) var(--abstand-2);
 		align-items: center;
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 2px 10px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
 	.marke.warnung {
 		background: var(--warnung-flaeche);
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.ohne {
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 	}
 	.ohne a {
 		display: inline-flex;

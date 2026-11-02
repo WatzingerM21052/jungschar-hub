@@ -691,39 +691,39 @@
 
 <style>
 	.leiste {
-		margin-bottom: 14px;
+		margin-bottom: var(--abstand-3);
 	}
 	.personen {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		max-width: 760px;
 	}
 	.person {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 64px;
-		padding: 10px 8px 10px 16px;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.text {
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.stufe {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.stufe.ursprung {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--abstand-1);
 		font-weight: 700;
 	}
 	.info-knopf {
@@ -745,9 +745,9 @@
 		background: var(--akzent-hell);
 	}
 	.info {
-		margin-top: 4px;
-		padding: 8px 12px;
-		border-radius: 14px;
+		margin-top: var(--abstand-1);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 14px;
@@ -755,17 +755,17 @@
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 6px;
+		gap: var(--abstand-1) var(--abstand-1);
 		padding-top: 2px;
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 2px 10px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
@@ -780,12 +780,12 @@
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 8px;
+		margin-bottom: var(--abstand-2);
 		font-weight: 700;
 		font-size: 14px;
 		color: var(--text);
@@ -795,9 +795,9 @@
 		display: flex;
 		align-items: center;
 		min-height: 48px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		cursor: pointer;
 	}
@@ -821,7 +821,7 @@
 	}
 	.felder {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.satz {
 		margin: 0;
@@ -830,6 +830,6 @@
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

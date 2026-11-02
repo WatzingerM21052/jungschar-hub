@@ -215,9 +215,9 @@
 	.kopf {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding: 18px 20px;
-		border-radius: var(--radius-karte);
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		border: 1.5px solid var(--akzent-hell);
 	}
@@ -225,16 +225,16 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-start;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.text {
 		min-width: 0;
 	}
 	h2 {
-		margin: 0 0 4px;
+		margin: 0 0 var(--abstand-1);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	p {
@@ -245,13 +245,13 @@
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.status {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		padding: 6px 14px 6px 6px;
+		gap: var(--abstand-2);
+		padding: var(--abstand-1) var(--abstand-3) var(--abstand-1) var(--abstand-1);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		font-weight: 700;
@@ -265,31 +265,31 @@
 		border-radius: 50%;
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.konten {
-		margin: 12px 0 0;
+		margin: var(--abstand-3) 0 0;
 		padding: 0;
 		border: none;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.konto {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 44px;
 		color: var(--text);
 		cursor: pointer;
@@ -301,8 +301,8 @@
 		accent-color: var(--akzent);
 	}
 	.fehler {
-		margin-top: 6px;
-		color: var(--farbe-warnung);
+		margin-top: var(--abstand-1);
+		color: var(--warnung);
 		font-weight: 700;
 	}
 </style>

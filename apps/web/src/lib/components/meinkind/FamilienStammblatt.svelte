@@ -390,12 +390,12 @@
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 	}
 	.blatt {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
+		gap: var(--abstand-3);
 		max-width: 720px;
 	}
 	.blatt.pc {
@@ -405,15 +405,15 @@
 	.spalte {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 8px;
+		gap: var(--abstand-2);
 		align-content: start;
 	}
 	.pc .spalten {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.pc .spalte {
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.pc .spalten.einspaltig {
 		grid-template-columns: minmax(0, 1fr);
@@ -423,15 +423,15 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px 20px;
-		padding: 18px 20px;
-		border-radius: var(--radius-karte);
+		gap: var(--abstand-3) var(--abstand-5);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
 	}
 	.aktuell h2 {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--text-h3);
 	}
 	.aktuell p {
 		margin: 2px 0 0;
@@ -439,11 +439,11 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.aktion {
 		display: flex;
-		margin-top: 14px;
+		margin-top: var(--abstand-3);
 	}
 	.zeilen {
 		margin: 0;
@@ -454,13 +454,13 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: 2px 16px;
-		padding: 10px 0;
+		gap: var(--abstand-1) var(--abstand-4);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.zeilen > div:first-child {
 		border-top: none;
-		padding-top: 4px;
+		padding-top: var(--abstand-1);
 	}
 	dt {
 		color: var(--text-leise);
@@ -477,7 +477,7 @@
 		align-items: stretch;
 	}
 	.gestapelt dt {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.gestapelt dd {
@@ -485,7 +485,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 2px 16px;
+		gap: var(--abstand-1) var(--abstand-4);
 	}
 	.nummer {
 		font-variant-numeric: tabular-nums;
@@ -496,19 +496,19 @@
 		margin: 2px 0 0;
 		padding: 0;
 		display: grid;
-		gap: 6px;
+		gap: var(--abstand-1);
 		width: 100%;
 	}
 	.allergien li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.widerruf {
-		margin: 0 0 8px;
-		padding: 10px 12px;
-		border-radius: 14px;
+		margin: 0 0 var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
@@ -516,20 +516,20 @@
 		font-weight: 700;
 	}
 	.nicht-ausgefuellt {
-		margin: 4px 0 0;
-		color: var(--farbe-warnung);
+		margin: var(--abstand-1) 0 0;
+		color: var(--warnung);
 	}
 	.hinweis {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		overflow-wrap: anywhere;
 	}
 	.leise {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 		font-weight: 400;
 	}
 	.klein {
-		font-size: 13px;
-		margin-top: 10px;
+		font-size: var(--text-klein);
+		margin-top: var(--abstand-2);
 	}
 </style>

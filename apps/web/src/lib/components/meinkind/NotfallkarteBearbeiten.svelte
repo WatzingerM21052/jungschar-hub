@@ -187,20 +187,20 @@
 <style>
 	.formular {
 		display: grid;
-		gap: 16px;
+		gap: var(--abstand-4);
 		color: var(--text);
 	}
 	fieldset {
 		margin: 0;
-		padding: 12px 14px 14px;
+		padding: var(--abstand-3) var(--abstand-3) var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	legend {
-		padding: 0 6px;
+		padding: 0 var(--abstand-1);
 		font-weight: 700;
 	}
 	.optional {
@@ -209,18 +209,18 @@
 	}
 	.hilfe {
 		margin: -4px 0 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.allergene {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-		gap: 2px 10px;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.haken {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		cursor: pointer;
 		line-height: 1.25;

@@ -35,8 +35,8 @@
 		top: -60px;
 		z-index: 20;
 		background: var(--navigation);
-		color: #ffffff;
-		padding: 10px 16px;
+		color: var(--akzent-text);
+		padding: var(--abstand-2) var(--abstand-4);
 		border-radius: var(--radius-pille);
 		font-weight: 700;
 	}
@@ -60,7 +60,7 @@
 			display: none;
 		}
 		.inhalt {
-			padding: 32px 40px 48px;
+			padding: var(--abstand-6) 40px 48px;
 		}
 	}
 </style>

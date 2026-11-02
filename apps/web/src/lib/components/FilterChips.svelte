@@ -30,17 +30,17 @@
 	}
 	.titel {
 		display: block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-		padding: 0 2px 4px;
+		padding: 0 2px var(--abstand-1);
 	}
 	.chips {
 		display: flex;
 		flex-wrap: nowrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 		overflow-x: auto;
-		padding: 2px 2px 6px;
+		padding: 2px 2px var(--abstand-1);
 		scrollbar-width: none;
 	}
 	label {
@@ -49,7 +49,7 @@
 		display: flex;
 		align-items: center;
 		min-height: 40px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);

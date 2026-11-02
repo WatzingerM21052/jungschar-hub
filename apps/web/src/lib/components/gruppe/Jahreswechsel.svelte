@@ -85,13 +85,13 @@
 
 <style>
 	.abschnitt {
-		margin: 0 0 12px;
+		margin: 0 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.erklaerung {
-		margin: 0 0 16px;
+		margin: 0 0 var(--abstand-4);
 		color: var(--text-leise);
 		line-height: 1.5;
 	}
@@ -104,40 +104,40 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.eintrag {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px 16px;
-		padding: 14px 16px;
+		gap: var(--abstand-3) var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.marke {
-		padding: 3px 10px;
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.hinweis {
@@ -148,13 +148,13 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		padding: 0 6px;
+		padding: 0 var(--abstand-1);
 		color: var(--akzent);
 		font-weight: 700;
 		text-underline-offset: 3px;
 	}
 	.hinweis-unten {
-		margin: 20px 0 0;
+		margin: var(--abstand-5) 0 0;
 		color: var(--text-leise);
 		font-size: 14px;
 	}

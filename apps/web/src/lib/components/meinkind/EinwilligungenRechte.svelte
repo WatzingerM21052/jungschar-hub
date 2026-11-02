@@ -334,21 +334,21 @@
 <style>
 	.rechte {
 		display: grid;
-		gap: 18px;
+		gap: var(--abstand-4);
 		max-width: 760px;
 	}
 	.block {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	.block + .block {
-		padding-top: 16px;
+		padding-top: var(--abstand-4);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	h3 {
 		margin: 0;
-		font-size: 16px;
+		font-size: var(--text-h3);
 	}
 	.zeilen {
 		list-style: none;
@@ -360,8 +360,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 6px 12px;
-		padding: 10px 0;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.zeilen li:first-child {
@@ -371,7 +371,7 @@
 	.was {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		flex: 1 1 220px;
 		min-width: 0;
 	}
@@ -388,7 +388,7 @@
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.aktion {
 		display: flex;
@@ -402,7 +402,7 @@
 		text-underline-offset: 3px;
 	}
 	p {
-		margin: 0 0 8px;
+		margin: 0 0 var(--abstand-2);
 	}
 	.rechte p {
 		margin: 0;

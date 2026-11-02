@@ -50,7 +50,7 @@
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	@media (min-width: 640px) {
 		.raster {
@@ -62,10 +62,10 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		min-height: 84px;
-		padding: 14px 6px 10px;
-		border-radius: 16px;
+		padding: var(--abstand-3) var(--abstand-1) var(--abstand-2);
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 		border: 1.5px solid transparent;
 		text-align: center;
@@ -75,7 +75,7 @@
 		line-height: 1.1;
 	}
 	.name {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
@@ -121,16 +121,16 @@
 	.legende {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		margin: 10px 0 0;
-		font-size: 13px;
+		gap: var(--abstand-2);
+		margin: var(--abstand-2) 0 0;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.muster {
 		width: 18px;
 		height: 12px;
 		flex-shrink: 0;
-		border-radius: 4px;
+		border-radius: var(--radius-klein);
 		background: var(--vorschlag-flaeche);
 		border: 1.5px dashed var(--vorschlag-rand);
 	}

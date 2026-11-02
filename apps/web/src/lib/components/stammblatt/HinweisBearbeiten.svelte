@@ -64,6 +64,6 @@
 
 <style>
 	.erklaerung {
-		margin: 0 0 12px;
+		margin: 0 0 var(--abstand-3);
 	}
 </style>

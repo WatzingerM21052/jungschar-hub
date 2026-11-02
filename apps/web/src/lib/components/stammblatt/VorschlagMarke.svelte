@@ -8,11 +8,11 @@
 <style>
 	.vorschlag {
 		display: inline-block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1.35;
-		padding: 3px 10px;
-		border-radius: 12px;
+		padding: 3px var(--abstand-2);
+		border-radius: var(--radius-klein);
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);

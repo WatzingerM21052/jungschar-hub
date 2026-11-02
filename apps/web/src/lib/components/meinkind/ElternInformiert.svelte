@@ -278,7 +278,7 @@
 <style>
 	.informiert {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	.leise {
@@ -286,12 +286,12 @@
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.info {
 		margin: 0;
-		padding: 10px 12px;
-		border-radius: 14px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 14px;
@@ -317,17 +317,17 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.liste {
 		display: grid;
-		gap: 4px;
-		padding-top: 10px;
+		gap: var(--abstand-1);
+		padding-top: var(--abstand-2);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	h3 {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-h3);
 	}
 	ul {
 		list-style: none;
@@ -338,8 +338,8 @@
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		gap: 6px 12px;
-		padding: 10px 0;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	li:first-child {
@@ -348,7 +348,7 @@
 	.was {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		flex: 1 1 auto;
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -360,32 +360,32 @@
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
-		margin-top: 6px;
+		gap: var(--abstand-1);
+		margin-top: var(--abstand-1);
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 3px 10px;
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.anmerkung {
-		margin: 8px 0 0;
-		padding: 10px 12px;
-		border-radius: 14px;
+		margin: var(--abstand-2) 0 0;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 		border-left: 3px solid var(--akzent);
 	}
 	.anmerkung p {
-		margin: 0 0 4px;
+		margin: 0 0 var(--abstand-1);
 	}
 	.auswahl {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		color: var(--text);
 	}
 	.absatz {
@@ -396,6 +396,6 @@
 		margin: 0;
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

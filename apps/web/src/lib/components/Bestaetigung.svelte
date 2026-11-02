@@ -74,7 +74,7 @@
 	dialog {
 		border: none;
 		padding: 0;
-		border-radius: 26px;
+		border-radius: var(--radius-gross);
 		width: min(440px, calc(100vw - 32px));
 		background: var(--flaeche);
 		color: var(--text);
@@ -94,16 +94,16 @@
 		}
 	}
 	.inhalt {
-		padding: 22px;
+		padding: var(--abstand-5);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	.text {
@@ -112,18 +112,22 @@
 	}
 	.knoepfe {
 		display: flex;
-		gap: 8px;
+		gap: var(--abstand-2);
 		justify-content: flex-end;
 		flex-wrap: wrap;
-		padding-top: 6px;
+		padding-top: var(--abstand-1);
 	}
+	/* Wie `Knopf.svelte` (B1 §5): 44 px, Hover/Aktiv nur als Farbe. */
 	button {
-		min-height: 46px;
-		padding: 0 20px;
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
 	}
 	.abbrechen {
 		border: 1.5px solid var(--farbe-linie);
@@ -133,9 +137,19 @@
 	.bestaetigen {
 		border: none;
 		background: var(--akzent);
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	.bestaetigen.gefaehrlich {
-		background: var(--farbe-warnung);
+		background: var(--warnung);
+	}
+	.abbrechen:is(:hover, :active) {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
+	}
+	.bestaetigen:is(:hover, :active):not(:disabled) {
+		background: var(--akzent-dunkel);
+	}
+	.bestaetigen.gefaehrlich:is(:hover, :active):not(:disabled) {
+		background: var(--warnung-dunkel);
 	}
 </style>

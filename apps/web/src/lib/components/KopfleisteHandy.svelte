@@ -22,7 +22,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 56px;
 		padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
 		background: var(--navigation);
@@ -30,9 +30,9 @@
 	.hilfe {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 var(--abstand-3);
 		flex-shrink: 0;
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);

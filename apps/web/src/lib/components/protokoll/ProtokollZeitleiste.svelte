@@ -148,34 +148,34 @@
 	.zeitleiste {
 		display: flex;
 		flex-direction: column;
-		gap: 22px;
+		gap: var(--abstand-5);
 	}
 	.tag-kopf {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
 		flex-wrap: wrap;
-		gap: 4px 12px;
-		padding-bottom: 10px;
-		margin-bottom: 4px;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding-bottom: var(--abstand-2);
+		margin-bottom: var(--abstand-1);
 		border-bottom: 1px solid var(--farbe-linie);
 	}
 	h3 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 		line-height: 1.2;
 	}
 	.tag-anzahl {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	/* Senkrechte Linie mit Punkten: Jede Zeile verbindet ihren Punkt mit dem der nächsten. */
 	.linie {
 		list-style: none;
 		margin: 0;
-		padding: 6px 0 0 26px;
+		padding: var(--abstand-1) 0 0 var(--abstand-5);
 	}
 	.zeile:not(:last-child)::before {
 		content: '';
@@ -190,8 +190,8 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 3.1rem minmax(0, 1fr);
-		gap: 2px 10px;
-		padding: 9px 0;
+		gap: var(--abstand-1) var(--abstand-2);
+		padding: var(--abstand-2) 0;
 	}
 	.punkt {
 		position: absolute;
@@ -213,11 +213,11 @@
 		width: 16px;
 		height: 16px;
 		border: 3px solid var(--flaeche);
-		background: var(--farbe-warnung);
-		box-shadow: 0 0 0 2px var(--farbe-warnung);
+		background: var(--warnung);
+		box-shadow: 0 0 0 2px var(--warnung);
 	}
 	.uhr {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-variant-numeric: tabular-nums;
 		color: var(--text-leise);
 		padding-top: 2px;
@@ -230,24 +230,24 @@
 		overflow-wrap: anywhere;
 	}
 	.heikel .satz {
-		padding: 8px 12px;
+		padding: var(--abstand-2) var(--abstand-3);
 		margin: -8px 0 -4px;
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--warnung-flaeche);
 	}
 	.marke {
 		display: inline-block;
-		margin-left: 4px;
-		padding: 1px 9px;
+		margin-left: var(--abstand-1);
+		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 		vertical-align: 1px;
 		white-space: nowrap;
 	}
 	.heikel-marke {
-		background: var(--farbe-warnung);
+		background: var(--warnung);
 		color: var(--farbe-flaeche);
 	}
 	.archiv-marke {
@@ -257,10 +257,10 @@
 	.aufklappen {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		margin: 0 0 -8px -10px;
-		padding: 0 10px;
+		padding: 0 var(--abstand-2);
 		border: none;
 		border-radius: var(--radius-pille);
 		background: transparent;
@@ -277,17 +277,17 @@
 	}
 	.einzeln {
 		list-style: none;
-		margin: 12px 0 4px;
-		padding: 4px 0 4px 14px;
+		margin: var(--abstand-3) 0 var(--abstand-1);
+		padding: var(--abstand-1) 0 var(--abstand-1) var(--abstand-3);
 		border-left: 2px dotted var(--farbe-linie);
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 		font-size: 15px;
 	}
 	.einzeln li {
 		display: grid;
 		grid-template-columns: 3.1rem minmax(0, 1fr);
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 </style>

@@ -163,19 +163,19 @@
 <style>
 	.inhalt {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.ziele {
 		margin: 0;
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 8px;
+		margin-bottom: var(--abstand-2);
 		font-weight: 700;
 		font-size: 14px;
 		color: var(--text);
@@ -183,12 +183,12 @@
 	.ziel {
 		position: relative;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-height: 56px;
-		padding: 8px 16px;
+		padding: var(--abstand-2) var(--abstand-4);
 		align-content: center;
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		cursor: pointer;
 	}
@@ -211,7 +211,7 @@
 		font-weight: 700;
 	}
 	.ziel-info {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.satz {
@@ -221,6 +221,6 @@
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

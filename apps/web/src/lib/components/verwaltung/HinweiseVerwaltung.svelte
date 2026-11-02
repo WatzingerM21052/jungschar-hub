@@ -188,17 +188,17 @@
 <style>
 	.hinweise {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-width: 0;
 		max-width: 760px;
 	}
 	h2 {
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	h3 {
-		margin: 8px 0 0;
-		font-size: 15px;
+		margin: var(--abstand-2) 0 0;
+		font-size: var(--text-h3);
 	}
 	.leise {
 		margin: 0;
@@ -210,17 +210,17 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zeile {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 		min-height: 64px;
-		padding: 10px 8px 10px 14px;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.satz {
 		flex: 1 1 240px;
@@ -231,12 +231,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		margin-left: auto;
 	}
 	.inhalt {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.inhalt p {
 		margin: 0;

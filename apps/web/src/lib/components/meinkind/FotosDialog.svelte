@@ -116,20 +116,20 @@
 <style>
 	.dialog {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.fehlt {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		margin-top: 4px;
+		gap: var(--abstand-1);
+		margin-top: var(--abstand-1);
 		color: var(--text-leise);
 	}
 </style>

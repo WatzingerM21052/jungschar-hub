@@ -3,11 +3,11 @@
 <style>
 	.hinweis {
 		display: inline-block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text);
 		background: var(--hinweis);
-		padding: 3px 9px;
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 	}
 </style>

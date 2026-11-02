@@ -42,12 +42,12 @@
 <style>
 	.kinderliste {
 		background: var(--flaeche);
-		border-radius: 20px;
-		padding: 8px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-2);
 	}
 	.kopf {
-		margin: 4px 10px 8px;
-		font-size: 12px;
+		margin: var(--abstand-1) var(--abstand-2) var(--abstand-2);
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -64,10 +64,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 12px;
-		border-radius: 14px;
+		padding: 0 var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -87,8 +87,8 @@
 	}
 	.warnung {
 		flex-shrink: 0;
-		color: var(--farbe-warnung);
-		font-size: 13px;
+		color: var(--warnung);
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 </style>

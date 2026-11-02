@@ -82,7 +82,7 @@
 <style>
 	.papierkorb {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		max-width: 760px;
 	}
 	.satz {
@@ -94,20 +94,20 @@
 	}
 	.liste {
 		list-style: none;
-		margin: 6px 0 0;
+		margin: var(--abstand-1) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zeile {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 		min-height: 64px;
-		padding: 10px 8px 10px 14px;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.zeile :global(.knopf) {
 		margin-left: auto;
@@ -116,10 +116,10 @@
 		flex: 1 1 220px;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.info {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}

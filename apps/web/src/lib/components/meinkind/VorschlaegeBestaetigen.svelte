@@ -69,34 +69,34 @@
 
 <style>
 	.karte {
-		padding: 18px;
-		border-radius: var(--radius-karte);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--vorschlag-flaeche);
 		border: 1.5px dashed var(--vorschlag-rand);
 		color: var(--vorschlag-text);
 	}
 	h2 {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--text-h3);
 	}
 	.erklaerung {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 	}
 	.liste {
 		list-style: none;
-		margin: 12px 0 0;
+		margin: var(--abstand-3) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px 16px;
-		padding: 12px 14px;
-		border-radius: 18px;
+		gap: var(--abstand-2) var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
@@ -112,6 +112,6 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 </style>

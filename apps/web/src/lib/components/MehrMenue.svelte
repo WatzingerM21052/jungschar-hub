@@ -82,19 +82,19 @@
 		width: max-content;
 		max-width: min(320px, calc(100vw - 32px));
 		margin: 0;
-		padding: 6px;
+		padding: var(--abstand-1);
 		list-style: none;
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
-		border-radius: 16px;
+		border-radius: var(--radius-mittel);
 		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.18);
 	}
 	.liste button {
 		width: 100%;
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 var(--abstand-3);
 		border: none;
-		border-radius: 10px;
+		border-radius: var(--radius-klein);
 		background: transparent;
 		color: var(--text);
 		font: inherit;
@@ -106,7 +106,7 @@
 		background: var(--akzent-hell);
 	}
 	.liste .gefahr {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 		font-weight: 700;
 	}
 </style>

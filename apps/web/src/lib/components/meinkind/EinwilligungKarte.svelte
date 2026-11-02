@@ -91,18 +91,18 @@
 
 <style>
 	.karte {
-		padding: 20px;
-		border-radius: var(--radius-karte);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		box-shadow: inset 0 0 0 2px var(--akzent-hell);
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	p {
@@ -110,22 +110,22 @@
 	}
 	.schalter {
 		display: grid;
-		gap: 4px;
-		padding: 4px 0;
+		gap: var(--abstand-1);
+		padding: var(--abstand-1) 0;
 	}
 	.fotos {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 6px 12px;
-		padding: 10px 0 4px;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-2) 0 var(--abstand-1);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.was {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.leise {
@@ -135,7 +135,7 @@
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.aktion {
 		display: flex;

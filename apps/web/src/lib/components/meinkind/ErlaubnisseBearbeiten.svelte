@@ -79,8 +79,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 6px 12px;
-		padding: 8px 0;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	li:first-child {

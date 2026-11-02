@@ -309,14 +309,14 @@
 <style>
 	.uebergabe {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		max-width: 760px;
 		min-width: 0;
-		margin-top: 22px;
+		margin-top: var(--abstand-5);
 	}
 	h2 {
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
@@ -326,10 +326,10 @@
 	}
 	.karte {
 		display: grid;
-		gap: 12px;
-		padding: 14px 16px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		min-width: 0;
 	}
 	.zeitleiste {
@@ -342,8 +342,8 @@
 	.zeitleiste li {
 		position: relative;
 		display: flex;
-		gap: 12px;
-		padding-bottom: 12px;
+		gap: var(--abstand-3);
+		padding-bottom: var(--abstand-3);
 	}
 	.zeitleiste li:not(:last-child)::before {
 		content: '';
@@ -368,7 +368,7 @@
 	}
 	.schritt {
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.titel {
@@ -377,13 +377,13 @@
 	.datum,
 	.mail,
 	.leise {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
 	.sperre {
-		padding: 10px 12px;
-		border-radius: 14px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--warnung-flaeche);
 		color: var(--text);
 		font-weight: 700;
@@ -392,7 +392,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 	}
 	.sperre-zeile .sperre {
 		flex: 1 1 240px;
@@ -401,26 +401,26 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.knoepfe:empty {
 		display: none;
 	}
 	.inhalt {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.ziele {
 		margin: 0;
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 8px;
+		margin-bottom: var(--abstand-2);
 		font-weight: 700;
 		font-size: 14px;
 	}
@@ -429,9 +429,9 @@
 		display: flex;
 		align-items: center;
 		min-height: 48px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		cursor: pointer;
 	}
 	.ziel.gewaehlt {
@@ -455,7 +455,7 @@
 	.haken {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		font-weight: 700;
 		cursor: pointer;
@@ -468,6 +468,6 @@
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

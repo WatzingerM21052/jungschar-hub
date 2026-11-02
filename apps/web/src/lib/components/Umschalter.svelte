@@ -45,7 +45,7 @@
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
-		padding: 4px;
+		padding: var(--abstand-1);
 		gap: 2px;
 	}
 	label {
@@ -53,7 +53,7 @@
 		display: flex;
 		align-items: center;
 		min-height: 40px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		font-weight: 700;
 		font-size: 14px;
@@ -64,7 +64,7 @@
 	}
 	label.aktiv {
 		background: var(--navigation);
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	input {
 		position: absolute;

@@ -60,7 +60,7 @@
 
 <style>
 	.satz {
-		margin: 0 0 4px;
+		margin: 0 0 var(--abstand-1);
 		color: var(--text);
 	}
 	/* Die letzte Zeile braucht keine Linie darunter, die Knöpfe folgen. */
