@@ -29,8 +29,8 @@
 		color: var(--erfolg);
 	}
 	.fast-voll {
-		background: #fcefc7;
-		color: #6e4a00;
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
 	}
 	.warteliste {
 		background: var(--warnung-flaeche);

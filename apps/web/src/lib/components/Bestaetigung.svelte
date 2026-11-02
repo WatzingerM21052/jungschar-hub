@@ -142,7 +142,7 @@
 	.bestaetigen.gefaehrlich {
 		background: var(--warnung);
 	}
-	.abbrechen:is(:hover, :active) {
+	.abbrechen:is(:hover, :active):not(:disabled) {
 		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}

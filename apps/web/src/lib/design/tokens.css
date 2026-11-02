@@ -77,6 +77,9 @@
 	--zweit-text: var(--farbe-ocker-dunkel);
 	--zweit-akzent: var(--farbe-ocker);
 	--hinweis: var(--farbe-gelb);
+	/* Gelber Hinweis als Etikett (z. B. StatusChip „fast voll“): Schrift 6,9:1 auf der Fläche */
+	--hinweis-flaeche: #fcefc7;
+	--hinweis-text: #6e4a00;
 
 	/* Vorschlag der Leitung: gelb gestrichelt, gilt schon, wartet auf die Eltern */
 	--vorschlag-flaeche: #fff4d6;

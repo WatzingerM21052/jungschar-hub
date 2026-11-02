@@ -225,7 +225,7 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2var (--abstand-1) 9var (--abstand-1);
+		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
 	}
 	.marke.zweit {
 		background: var(--zweit-flaeche);

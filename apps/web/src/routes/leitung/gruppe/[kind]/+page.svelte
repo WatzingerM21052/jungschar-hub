@@ -173,11 +173,16 @@
 				? gruppenMarke(sichtbar.gruppen[0])
 				: 'ohne Gruppe'
 	);
-	// Rücklink (B1 §6): „← Gruppe {Name}“ führt zur Gruppe des Kindes, wenn man
-	// sie sieht. Sonst (ohne Gruppe, nur Minis, fremde Gruppe) zum Leitungsraum.
-	const rueckGruppe = $derived(
-		gruppe && sichtbareGruppen().some((g) => g.id === gruppe.id) ? gruppe : undefined
-	);
+	// Rücklink (B1 §6): „← Gruppe {Name}“ führt zur ersten Gruppe des Kindes, die
+	// man sieht (bei mehreren Gruppen nicht einfach die erste). Sonst (ohne
+	// Gruppe, nur Minis, nur fremde Gruppen) zum Leitungsraum.
+	const rueckGruppe = $derived.by(() => {
+		if (!sichtbar) return undefined;
+		const meine = sichtbareGruppen();
+		return sichtbar.gruppen
+			.map((id) => meine.find((g) => g.id === id))
+			.find((g) => g !== undefined);
+	});
 	const gruppenNamen = $derived(
 		sichtbar ? kind.gruppen.map((id) => gruppenName(id)).join(', ') : ''
 	);
@@ -825,7 +830,7 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2var (--abstand-1) 9var (--abstand-1);
+		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
 	}
 	.abschnitte {
 		display: grid;

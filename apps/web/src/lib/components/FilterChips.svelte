@@ -40,7 +40,10 @@
 		flex-wrap: nowrap;
 		gap: var(--abstand-2);
 		overflow-x: auto;
-		padding: 2px 2px var(--abstand-1);
+		/* Platz für den Fokusring (3 px + 2 px Abstand), sonst schneidet der
+		   Scroll-Container ihn ab. Der negative Rand hält die Chips an ihrer Stelle. */
+		padding: 6px;
+		margin: -4px -4px 0;
 		scrollbar-width: none;
 	}
 	label {

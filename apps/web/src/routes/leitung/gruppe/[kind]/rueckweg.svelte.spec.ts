@@ -33,6 +33,20 @@ describe('Stammblatt: Rücklink zur Gruppe', () => {
 			.toHaveAttribute('href', expect.stringMatching(/\?gruppe=wichtel#kinder$/));
 	});
 
+	it('Kind in mehreren Gruppen: die erste Gruppe, die man selbst sieht', async () => {
+		// Lena zusätzlich bei den Wichteln, an erster Stelle. Katrin leitet nur die Füchse.
+		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen = ['wichtel', 'fuechse'];
+		demo.ichId = 'p-katrin';
+		await render(Seite, { data: { kindId: 'k-lena' } } as never);
+
+		await expect
+			.element(page.getByRole('link', { name: 'Zurück zur Gruppe Füchse' }))
+			.toHaveAttribute('href', expect.stringMatching(/\?gruppe=fuechse#kinder$/));
+		expect(page.getByRole('link', { name: 'Zurück zur Gruppe Wichtel' }).elements()).toHaveLength(
+			0
+		);
+	});
+
 	it('Kind ohne Gruppe: Rücklink zum Leitungsraum', async () => {
 		demo.ichId = 'p-johanna';
 		demo.kinder.find((k) => k.id === 'k-ben')!.gruppen = [];
