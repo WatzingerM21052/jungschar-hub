@@ -71,10 +71,12 @@
 	// GL sehen ihre Gruppe(n), Verantwortliche und Admin alle (Spez. §1).
 	const gruppenListe = $derived(sichtbareGruppen());
 	const ohneGruppeKinder = $derived(nichtZugeordneteKinder());
+	// „?gruppe=wichtel“ wählt eine sichtbare Gruppe vor (Rücklink aus dem Stammblatt, B1 §6).
+	const ausLink = page.url.searchParams.get('gruppe');
 	let gruppeId = $state(
 		page.url.hash === `#${OHNE_GRUPPE}` && nichtZugeordneteKinder().length > 0
 			? OHNE_GRUPPE
-			: (sichtbareGruppen()[0]?.id ?? '')
+			: (sichtbareGruppen().find((g) => g.id === ausLink)?.id ?? sichtbareGruppen()[0]?.id ?? '')
 	);
 
 	// „Nicht zugeordnet“: ein Kind einer Gruppe zuordnen (Follow-up A). Wird die
@@ -200,13 +202,11 @@
 
 {#if ohneGruppe}
 	<SeitenKopf
-		ueber="Leitungsraum"
 		titel="Nicht zugeordnet"
 		untertitel="{mehrzahl(ohneGruppeKinder.length, 'Kind', 'Kinder')} ohne Gruppe"
 	/>
 {:else if gruppe}
 	<SeitenKopf
-		ueber="Leitungsraum"
 		titel="Gruppe {gruppe.name}"
 		untertitel="{gruppe.symbol ? `${gruppe.symbol} · ` : ''}{alterText(
 			gruppe
@@ -232,7 +232,7 @@
 		{/snippet}
 	</SeitenKopf>
 {:else}
-	<SeitenKopf ueber="Leitungsraum" titel="Gruppe" />
+	<SeitenKopf titel="Gruppe" />
 	<Leer
 		titel="Noch keine Gruppe"
 		text={istVerwaltung(ich())
@@ -394,16 +394,16 @@
 <style>
 	.eingeteilt {
 		display: grid;
-		gap: 12px;
-		margin-top: 28px;
+		gap: var(--abstand-3);
+		margin-top: var(--abstand-6);
 	}
 	.einteilung {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.einteilung h3 {
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	.einteilung .kinder {
 		margin: 0;
@@ -420,7 +420,7 @@
 		outline-offset: 2px;
 	}
 	.werkzeug {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -428,16 +428,16 @@
 		display: inline-flex;
 		align-items: center;
 		flex-wrap: wrap;
-		gap: 4px 8px;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 2px 10px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
@@ -445,13 +445,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
+		gap: var(--abstand-3);
 		width: 100%;
 		min-height: 48px;
 		margin: -6px 0 16px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border: none;
-		border-radius: 16px;
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font: inherit;
@@ -474,14 +474,14 @@
 		}
 	}
 	.leiste {
-		margin-bottom: 14px;
+		margin-bottom: var(--abstand-3);
 	}
 	.kinder {
 		list-style: none;
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 	}
 	.kind {
@@ -489,11 +489,11 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-areas: 'name pfeil' 'info pfeil';
 		align-items: center;
-		column-gap: 12px;
+		column-gap: var(--abstand-3);
 		min-height: 60px;
-		padding: 10px 16px;
+		padding: var(--abstand-2) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -506,7 +506,7 @@
 	}
 	.info {
 		grid-area: info;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.pfeil {
@@ -517,13 +517,13 @@
 	.ohne-gruppe-zeile {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zuordnen {
 		display: flex;
 	}
 	.jahreswechsel-link {
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 	}
 	.jahreswechsel-link a {
 		display: inline-flex;
@@ -535,7 +535,7 @@
 	}
 	.aufnehmen {
 		display: grid;
-		gap: 28px;
+		gap: var(--abstand-6);
 		max-width: 960px;
 	}
 	.ruhig {
@@ -543,17 +543,17 @@
 		color: var(--text-leise);
 	}
 	.abschnitt {
-		margin: 0 0 12px;
+		margin: 0 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.abschnitt:focus {
 		outline: none;
 	}
 	.wege {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 		align-items: start;
 	}
 	@media (min-width: 960px) {

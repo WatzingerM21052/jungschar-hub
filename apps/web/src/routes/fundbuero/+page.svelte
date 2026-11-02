@@ -90,27 +90,27 @@
 
 <style>
 	.abstand {
-		margin-top: 16px;
+		margin-top: var(--abstand-4);
 	}
 	.raster {
 		list-style: none;
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 12px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-3);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.bild {
 		aspect-ratio: 4 / 3;
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		background: color-mix(in srgb, var(--farbe) 22%, #ffffff);
 		display: flex;
 		align-items: center;
@@ -131,18 +131,18 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 0 4px;
+		gap: var(--abstand-1);
+		padding: 0 var(--abstand-1);
 	}
 	h2 {
 		margin: 0 0 2px;
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
 	}
 	.leise {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.karte :global(.unten) {
@@ -152,14 +152,14 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.status {
 		margin-top: auto;
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		border-radius: 14px;
-		padding: 10px 12px;
+		border-radius: var(--radius-mittel);
+		padding: var(--abstand-2) var(--abstand-3);
 		font-size: 14px;
 	}
 </style>

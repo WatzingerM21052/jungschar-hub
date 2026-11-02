@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -98,11 +99,7 @@
 
 <svelte:head><title>Dienstplan · Leitung · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Dienstplan"
-	untertitel="Minis einteilen und Tausche bestätigen."
-/>
+<SeitenKopf titel="Dienstplan" untertitel="Minis einteilen und Tausche bestätigen." />
 
 <div class="werkzeug">
 	<Umschalter
@@ -138,10 +135,8 @@
 					<h3>{t.uebernimmt} übernimmt für {t.von}</h3>
 					<p class="leise">{g.titel}{t.grund ? ` · Grund: ${t.grund}` : ''}</p>
 					<div class="knoepfe">
-						<button type="button" class="haupt" onclick={() => bestaetigenFragen(t)}
-							>Tausch bestätigen</button
-						>
-						<button type="button" class="zweit" onclick={() => ablehnenFragen(t)}>Ablehnen</button>
+						<Knopf variante="haupt" onclick={() => bestaetigenFragen(t)}>Tausch bestätigen</Knopf>
+						<Knopf onclick={() => ablehnenFragen(t)}>Ablehnen</Knopf>
 					</div>
 				</li>
 			{/each}
@@ -229,41 +224,41 @@
 
 <style>
 	.werkzeug {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
 	.abschnitt {
-		margin: 22px 0 10px;
+		margin: var(--abstand-5) 0 var(--abstand-2);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.liste {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.plan {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	@media (min-width: 760px) {
 		.liste,
 		.plan {
 			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-			gap: 16px;
+			gap: var(--abstand-4);
 		}
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.leise-karte {
 		background: transparent;
@@ -273,17 +268,17 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.datum {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.rolle {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 4px 10px;
+		padding: var(--abstand-1) var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
@@ -292,7 +287,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	.leise {
@@ -303,28 +298,12 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	button {
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
-	}
-	.haupt,
-	.zweit {
-		min-height: 44px;
-		padding: 0 18px;
-		border-radius: var(--radius-pille);
-	}
-	.haupt {
-		border: none;
-		background: var(--akzent);
-		color: #ffffff;
-	}
-	.zweit {
-		border: 1.5px solid var(--farbe-linie);
-		background: var(--flaeche);
-		color: var(--text);
 	}
 	.dienste {
 		list-style: none;
@@ -338,9 +317,9 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
-		gap: 8px;
-		padding: 0 0 0 10px;
-		border-radius: 12px;
+		gap: var(--abstand-2);
+		padding: 0 0 0 var(--abstand-2);
+		border-radius: var(--radius-klein);
 		font-size: 15px;
 	}
 	.dienste li.frei {
@@ -356,7 +335,7 @@
 	.klein {
 		min-height: 44px;
 		min-width: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: none;
 		border-radius: var(--radius-pille);
 		background: none;
@@ -370,7 +349,7 @@
 	.feld {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--abstand-1);
 		color: var(--text);
 		font-weight: 700;
 	}
@@ -378,14 +357,14 @@
 		font: inherit;
 		font-weight: 400;
 		min-height: 46px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
 	.dialog-hinweis {
-		margin: 8px 0 0;
+		margin: var(--abstand-2) 0 0;
 		font-size: 14px;
 	}
 </style>

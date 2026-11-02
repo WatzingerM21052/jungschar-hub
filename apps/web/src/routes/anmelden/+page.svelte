@@ -76,7 +76,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 16px;
+		padding: var(--abstand-4);
 		background: var(--navigation);
 	}
 	.karte {
@@ -84,9 +84,9 @@
 		max-width: 440px;
 		display: flex;
 		flex-direction: column;
-		gap: 22px;
-		padding: 28px 22px;
-		border-radius: var(--radius-karte);
+		gap: var(--abstand-5);
+		padding: var(--abstand-6) var(--abstand-5);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		color: var(--text);
 	}
@@ -94,11 +94,11 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		text-align: center;
 	}
 	header img {
-		border-radius: 16px;
+		border-radius: var(--radius-mittel);
 	}
 	h1 {
 		margin: 0;
@@ -114,25 +114,25 @@
 	section {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	h2 {
 		margin: 0 0 2px;
-		font-size: 12px;
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--text-leise);
 	}
 	.wahl {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 56px;
 		width: 100%;
-		padding: 8px 14px;
+		padding: var(--abstand-2) var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 16px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 		text-align: left;
@@ -153,7 +153,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.text {
@@ -166,16 +166,16 @@
 		font-size: 14px;
 	}
 	.text span {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.hilfe {
 		align-self: center;
-		margin-top: 4px;
+		margin-top: var(--abstand-1);
 		min-height: 44px;
 		display: flex;
 		align-items: center;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--akzent);
 		text-align: center;
 	}

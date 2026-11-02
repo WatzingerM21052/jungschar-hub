@@ -283,7 +283,7 @@
 
 <style>
 	.werkzeug {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -292,15 +292,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.abstand {
-		margin-top: 14px;
+		margin-top: var(--abstand-3);
 	}
 	.plan,
 	.glossar {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 		margin: 0;
 	}
 	@media (min-width: 760px) {
@@ -308,32 +308,32 @@
 		.plan,
 		.glossar {
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-			gap: 16px;
+			gap: var(--abstand-4);
 		}
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.kopf {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.datum {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.rolle {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 4px 10px;
+		padding: var(--abstand-1) var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
@@ -342,7 +342,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	.leise {
@@ -360,7 +360,7 @@
 	.dienste li {
 		display: flex;
 		justify-content: space-between;
-		padding: 9px 0;
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 		font-size: 15px;
 	}
@@ -378,7 +378,7 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.knoepfe :global(.knopf) {
 		flex: 1 1 140px;
@@ -390,18 +390,18 @@
 		margin: 0;
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		border-radius: 14px;
-		padding: 10px 12px;
+		border-radius: var(--radius-mittel);
+		padding: var(--abstand-2) var(--abstand-3);
 		font-size: 14px;
 	}
 	.einleitung {
-		margin: 0 0 14px;
+		margin: 0 0 var(--abstand-3);
 		color: var(--text-leise);
 		max-width: 60ch;
 	}
 	dt {
 		font-family: var(--schrift-anzeige);
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	.auch {
 		font-family: var(--schrift-text);
@@ -416,8 +416,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
-		margin-top: 14px;
+		gap: var(--abstand-2) var(--abstand-3);
+		margin-top: var(--abstand-3);
 	}
 	.wer label {
 		font-size: 14px;
@@ -427,14 +427,14 @@
 	.wer select {
 		font: inherit;
 		min-height: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
 	.vergangen {
-		margin-top: 18px;
+		margin-top: var(--abstand-4);
 	}
 	.vergangen summary {
 		display: flex;
@@ -445,9 +445,9 @@
 		cursor: pointer;
 	}
 	.vergangen .liste {
-		margin-top: 8px;
+		margin-top: var(--abstand-2);
 	}
 	.offiziell {
-		padding-top: 22px;
+		padding-top: var(--abstand-5);
 	}
 </style>

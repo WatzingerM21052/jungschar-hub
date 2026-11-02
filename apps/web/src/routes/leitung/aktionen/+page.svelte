@@ -43,11 +43,7 @@
 
 <svelte:head><title>Anmeldungen · Leitung · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Anmeldungen"
-	untertitel="Wer kommt mit, und was muss die Küche wissen?"
-/>
+<SeitenKopf titel="Anmeldungen" untertitel="Wer kommt mit, und was muss die Küche wissen?" />
 
 <div class="auswahl">
 	<Feld id="a-aktion" label="Aktion" pflicht>
@@ -143,32 +139,32 @@
 <style>
 	.auswahl {
 		max-width: 520px;
-		padding-bottom: 16px;
+		padding-bottom: var(--abstand-4);
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.kopfzeile {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	h3 {
-		margin: 4px 0 0;
-		font-size: 15px;
+		margin: var(--abstand-1) 0 0;
+		font-size: var(--text-h3);
 	}
 	.leise {
 		margin: 0;
@@ -176,12 +172,12 @@
 		font-size: 14px;
 	}
 	.klein {
-		font-size: 13px;
-		margin-top: 6px;
+		font-size: var(--text-klein);
+		margin-top: var(--abstand-1);
 	}
 	.spalten {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.spalten > section {
 		min-width: 0;
@@ -189,33 +185,33 @@
 	@media (min-width: 960px) {
 		.spalten {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			gap: 28px;
+			gap: var(--abstand-6);
 			align-items: start;
 		}
 	}
 	.abschnitt {
-		margin: 22px 0 10px;
+		margin: var(--abstand-5) 0 var(--abstand-2);
 	}
 	.liste {
 		list-style: none;
-		margin: 0 0 12px;
-		padding: 6px 0;
+		margin: 0 0 var(--abstand-3);
+		padding: var(--abstand-1) 0;
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
+		border-radius: var(--radius-gross);
 	}
 	.liste li {
 		display: grid;
 		grid-template-columns: 32px minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 10px;
-		padding: 8px 16px;
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-4);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.liste li:first-child {
 		border-top: none;
 	}
 	.nr {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		font-variant-numeric: tabular-nums;
 	}
@@ -223,9 +219,9 @@
 		font-weight: 700;
 	}
 	.marke {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 3px 10px;
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hintergrund);
 		color: var(--text-leise);
@@ -236,18 +232,18 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zahlen li {
-		padding: 8px 14px;
-		border-radius: 14px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 	}
 	.zahlen strong {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
-		margin-right: 4px;
+		font-size: 22px; /* Kennzahl, keine Überschrift */
+		margin-right: var(--abstand-1);
 	}
 	table {
 		width: 100%;
@@ -258,16 +254,16 @@
 		text-align: left;
 		font-size: 12px;
 		color: var(--text-leise);
-		padding: 0 0 6px;
+		padding: 0 0 var(--abstand-1);
 	}
 	td {
-		padding: 8px 0;
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 		vertical-align: top;
 	}
 	td + td,
 	th + th {
-		padding-left: 12px;
+		padding-left: var(--abstand-3);
 	}
 	.zahl {
 		text-align: right;
@@ -280,12 +276,12 @@
 		justify-content: center;
 		width: 22px;
 		height: 22px;
-		border-radius: 6px;
+		border-radius: var(--radius-klein);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		margin-right: 4px;
+		margin-right: var(--abstand-1);
 	}
 	.unsichtbar {
 		position: absolute;
@@ -297,7 +293,7 @@
 	.zweit {
 		align-self: flex-start;
 		min-height: 44px;
-		padding: 0 18px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
@@ -311,6 +307,6 @@
 		opacity: 0.55;
 	}
 	.hinweis {
-		margin-top: 14px;
+		margin-top: var(--abstand-3);
 	}
 </style>

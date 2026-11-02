@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
@@ -79,8 +80,8 @@
 			>Im Echtbetrieb kannst du hier alle gespeicherten Daten herunterladen oder das Konto löschen.</InfoBox
 		>
 		<div class="knoepfe">
-			<button type="button" disabled>Daten herunterladen</button>
-			<button type="button" disabled class="gefahr">Konto löschen</button>
+			<Knopf disabled>Daten herunterladen</Knopf>
+			<Knopf variante="gefahr" disabled>Konto löschen</Knopf>
 		</div>
 	</section>
 </div>
@@ -88,26 +89,26 @@
 <style>
 	.raster {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	@media (min-width: 960px) {
 		.raster {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 18px;
+			gap: var(--abstand-4);
 			align-items: start;
 		}
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 20px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	h2 {
-		margin: 0 0 4px;
-		font-size: 18px;
+		margin: 0 0 var(--abstand-1);
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
@@ -115,7 +116,7 @@
 	.leise {
 		color: var(--text-leise);
 		font-size: 14px;
-		padding-bottom: 6px;
+		padding-bottom: var(--abstand-1);
 	}
 	.kinder {
 		list-style: none;
@@ -123,12 +124,12 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.kinder a {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		color: var(--text);
 		text-decoration: underline;
@@ -144,14 +145,14 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.themes li {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 10px;
-		border-radius: 16px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-2);
+		border-radius: var(--radius-mittel);
 		border: 1px solid var(--farbe-linie);
 		color: var(--text-leise);
 	}
@@ -167,7 +168,7 @@
 	.vorschau {
 		width: 36px;
 		height: 36px;
-		border-radius: 12px;
+		border-radius: var(--radius-klein);
 	}
 	.wald {
 		background: linear-gradient(135deg, #007883 50%, #f1e7d2 50%);
@@ -183,17 +184,7 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
-		padding-top: 4px;
-	}
-	.knoepfe button {
-		min-height: 44px;
-		padding: 0 16px;
-		border-radius: var(--radius-pille);
-		border: 1.5px solid var(--farbe-linie);
-		background: var(--flaeche);
-		font: inherit;
-		font-weight: 700;
-		color: var(--text-leise);
+		gap: var(--abstand-2);
+		padding-top: var(--abstand-1);
 	}
 </style>

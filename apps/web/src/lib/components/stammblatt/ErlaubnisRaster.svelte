@@ -99,10 +99,10 @@
 		color: #ffffff;
 	}
 	.ja .punkt {
-		background: var(--farbe-wappen-gruen);
+		background: var(--erfolg);
 	}
 	.nein .punkt {
-		background: var(--farbe-wappen-rot);
+		background: var(--warnung);
 	}
 	.offen .punkt {
 		background: transparent;

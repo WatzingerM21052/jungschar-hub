@@ -56,16 +56,16 @@
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.kachel {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		padding: 16px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
 		min-height: 72px;
 		background: var(--flaeche);
-		border-radius: 20px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -73,7 +73,7 @@
 		width: 46px;
 		height: 46px;
 		flex-shrink: 0;
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		display: flex;
@@ -81,27 +81,27 @@
 		justify-content: center;
 	}
 	.rolle {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 	}
 	.hilfe .icon {
-		background: #fdecea;
+		background: var(--warnung-flaeche);
 		color: var(--farbe-wappen-rot);
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.text span {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.fuss {
-		padding-top: 26px;
+		padding-top: var(--abstand-5);
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		font-size: 13px;
+		gap: var(--abstand-1);
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 </style>

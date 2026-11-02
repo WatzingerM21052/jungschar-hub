@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import KindVerwalten from '#lib/components/gruppe/KindVerwalten.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
@@ -18,7 +19,13 @@
 	import VorschlagMachen from '#lib/components/stammblatt/VorschlagMachen.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
-	import { darfIchSehen, gruppePerId, ich, kindPerId } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		darfIchSehen,
+		gruppePerId,
+		ich,
+		kindPerId,
+		sichtbareGruppen
+	} from '#lib/demo/auswahl.svelte.ts';
 	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
@@ -166,6 +173,11 @@
 				? gruppenMarke(sichtbar.gruppen[0])
 				: 'ohne Gruppe'
 	);
+	// Rücklink (B1 §6): „← Gruppe {Name}“ führt zur Gruppe des Kindes, wenn man
+	// sie sieht. Sonst (ohne Gruppe, nur Minis, fremde Gruppe) zum Leitungsraum.
+	const rueckGruppe = $derived(
+		gruppe && sichtbareGruppen().some((g) => g.id === gruppe.id) ? gruppe : undefined
+	);
 	const gruppenNamen = $derived(
 		sichtbar ? kind.gruppen.map((id) => gruppenName(id)).join(', ') : ''
 	);
@@ -260,6 +272,19 @@
 </svelte:head>
 
 {#if sichtbar}
+	{#if rueckGruppe}
+		<RueckLink
+			href="{resolve('/leitung/gruppe')}?gruppe={encodeURIComponent(rueckGruppe.id)}#kinder"
+			text="Gruppe {rueckGruppe.name}"
+			bezeichnung="Zurück zur Gruppe {rueckGruppe.name}"
+		/>
+	{:else}
+		<RueckLink
+			href={resolve('/leitung')}
+			text="Leitungsraum"
+			bezeichnung="Zurück zum Leitungsraum"
+		/>
+	{/if}
 	<div
 		class="ansicht"
 		class:pc={amPc.current}
@@ -276,9 +301,8 @@
 		<div class="blatt">
 			<div class="kopf">
 				<SeitenKopf
-					ueber={gruppenLabel}
 					titel="{kind.vorname} {kind.nachname}"
-					untertitel="{alterUndGeburtstag}{gruppenNamen ? ` · ${gruppenNamen}` : ''}"
+					untertitel="{alterUndGeburtstag} · {gruppenNamen || 'ohne Gruppe'}"
 				/>
 				<div class="menue">
 					{#key kind.id}<KindVerwalten {kind} stichtag={heute} />{/key}
@@ -646,7 +670,8 @@
 		{/if}
 	</div>
 {:else}
-	<SeitenKopf ueber="Leitungsraum" titel="Kind nicht sichtbar" />
+	<RueckLink href={resolve('/leitung')} text="Leitungsraum" bezeichnung="Zurück zum Leitungsraum" />
+	<SeitenKopf titel="Kind nicht sichtbar" />
 	<Leer
 		titel={gefunden ? 'Dieses Kind gehört nicht zu deiner Gruppe.' : 'Dieses Kind gibt es nicht.'}
 		text="Kinder anderer Gruppen siehst du nur, wenn du für einen gemeinsamen Termin eingeteilt bist."
@@ -655,13 +680,13 @@
 
 <style>
 	.nicht-frei {
-		margin-bottom: 14px;
+		margin-bottom: var(--abstand-3);
 	}
 	/* Am PC (Entwurf F): Kinderliste | Stammblatt | Sprungmarken. */
 	.ansicht.pc {
 		display: grid;
 		grid-template-columns: 220px minmax(0, 1fr);
-		gap: 28px;
+		gap: var(--abstand-6);
 		align-items: start;
 	}
 	.ansicht.pc.mit-marken {
@@ -681,7 +706,7 @@
 	.kopf {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 8px;
+		gap: var(--abstand-2);
 		align-items: start;
 		max-width: 720px;
 	}
@@ -693,12 +718,12 @@
 		display: grid;
 		/* Spalte darf schrumpfen: lange Zusammenfassungen sonst breiter als 390 px. */
 		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.sprungmarken ul {
 		list-style: none;
 		margin: 0;
-		padding: 0 0 0 12px;
+		padding: 0 0 0 var(--abstand-3);
 		border-left: 2px solid var(--farbe-linie);
 		display: grid;
 		gap: 2px;
@@ -707,8 +732,8 @@
 		display: flex;
 		align-items: center;
 		min-height: 44px;
-		padding: 0 12px;
-		border-radius: 12px;
+		padding: 0 var(--abstand-3);
+		border-radius: var(--radius-klein);
 		color: var(--text-leise);
 		font-size: 14px;
 		font-weight: 700;
@@ -720,11 +745,11 @@
 	}
 	.aktion {
 		display: flex;
-		margin-top: 14px;
+		margin-top: var(--abstand-3);
 	}
 	dd .aktion {
 		flex-basis: 100%;
-		margin-top: 8px;
+		margin-top: var(--abstand-2);
 	}
 	.marken {
 		list-style: none;
@@ -732,17 +757,17 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--abstand-1);
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
-		padding: 4px 11px;
+		gap: var(--abstand-1);
+		padding: var(--abstand-1) 11px;
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.mit-info {
@@ -776,15 +801,15 @@
 	}
 	.erklaerung {
 		margin: 0;
-		padding: 10px 12px;
-		border-radius: 14px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 14px;
 	}
 	.marke.warnung {
 		background: var(--warnung-flaeche);
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	/* Tippfläche 44 px, ohne den Chip optisch zu vergrößern. */
 	.allergie-chip {
@@ -800,12 +825,12 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2.5px 9.5px;
+		padding: 2var (--abstand-1) 9var (--abstand-1);
 	}
 	.abschnitte {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zeilen {
 		margin: 0;
@@ -816,13 +841,13 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: 2px 16px;
-		padding: 10px 0;
+		gap: var(--abstand-1) var(--abstand-4);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.zeilen > div:first-child {
 		border-top: none;
-		padding-top: 4px;
+		padding-top: var(--abstand-1);
 	}
 	dt {
 		color: var(--text-leise);
@@ -838,7 +863,7 @@
 		align-items: stretch;
 	}
 	.gestapelt dt {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.gestapelt dd {
@@ -846,7 +871,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 2px 16px;
+		gap: var(--abstand-1) var(--abstand-4);
 	}
 	dt.person {
 		color: var(--text);
@@ -861,17 +886,17 @@
 		margin: 2px 0 0;
 		padding: 0;
 		display: grid;
-		gap: 6px;
+		gap: var(--abstand-1);
 		width: 100%;
 	}
 	.allergien li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.hinweis {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		overflow-wrap: anywhere;
 	}
 	.anmerkungen {
@@ -879,15 +904,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.von {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.leise {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 		font-weight: 400;
 	}
@@ -895,20 +920,20 @@
 		margin: 0;
 	}
 	.ohne-einwilligung {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		display: grid;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.ohne-einwilligung strong {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.ohne-einwilligung .leise {
 		margin: 0;
 	}
 	.widerruf {
-		margin: 0 0 8px;
-		padding: 10px 12px;
-		border-radius: 14px;
+		margin: 0 0 var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);

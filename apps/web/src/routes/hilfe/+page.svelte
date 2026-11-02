@@ -103,12 +103,12 @@
 	section {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding-bottom: 26px;
+		gap: var(--abstand-3);
+		padding-bottom: var(--abstand-5);
 	}
 	h2 {
 		margin: 0;
-		font-size: 19px;
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
@@ -118,8 +118,8 @@
 	.kinder {
 		background: var(--flaeche);
 		border-radius: var(--radius-blatt-a);
-		padding: 22px;
-		margin-bottom: 24px;
+		padding: var(--abstand-4);
+		margin-bottom: var(--abstand-5);
 	}
 	.notrufe,
 	.stellen {
@@ -127,7 +127,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	@media (min-width: 760px) {
 		.notrufe {
@@ -140,17 +140,17 @@
 	.stelle {
 		height: 100%;
 		display: flex;
-		gap: 14px;
-		padding: 14px 16px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 	}
 	.stelle {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		font-size: 14px;
 	}
 	.stelle strong {

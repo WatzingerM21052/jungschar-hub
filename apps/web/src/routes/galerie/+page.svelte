@@ -105,8 +105,8 @@
 	.aendern {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		font-size: 13px;
+		gap: var(--abstand-1);
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -115,35 +115,35 @@
 		font-size: 15px;
 		font-weight: 500;
 		min-height: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
 	.alben {
 		list-style: none;
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.album {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 12px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-3);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.cover {
 		aspect-ratio: 16 / 10;
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		display: grid;
 		grid-template-columns: 2fr 1fr;
 		grid-template-rows: 1fr 1fr;
-		gap: 4px;
+		gap: var(--abstand-1);
 		overflow: hidden;
 	}
 	.cover i {
@@ -154,16 +154,16 @@
 		background: color-mix(in srgb, var(--farbe) 60%, #ffffff);
 	}
 	.text {
-		padding: 0 4px 4px;
+		padding: 0 var(--abstand-1) var(--abstand-1);
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	p {
 		margin: 0;
@@ -173,18 +173,18 @@
 	.sichtbar {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 		align-self: flex-start;
-		margin-top: 4px;
-		padding: 5px 12px;
-		border-radius: 14px;
+		margin-top: var(--abstand-1);
+		padding: var(--abstand-1) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.kinder {
-		margin-top: 6px;
-		font-size: 13px;
+		margin-top: var(--abstand-1);
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.sichtbar.offen {
@@ -199,6 +199,6 @@
 		background: currentColor;
 	}
 	.hinweis {
-		padding-top: 16px;
+		padding-top: var(--abstand-4);
 	}
 </style>

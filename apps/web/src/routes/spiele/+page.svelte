@@ -113,8 +113,8 @@
 	.filter {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		padding-bottom: 10px;
+		gap: var(--abstand-2);
+		padding-bottom: var(--abstand-2);
 	}
 	.suche input {
 		width: 100%;
@@ -122,7 +122,7 @@
 		border-radius: var(--radius-pille);
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		padding: 0 20px;
+		padding: 0 var(--abstand-5);
 		font: inherit;
 		color: var(--text);
 	}
@@ -134,7 +134,7 @@
 		clip-path: inset(50%);
 	}
 	.anzahl {
-		margin: 0 0 10px;
+		margin: 0 0 var(--abstand-2);
 		font-size: 14px;
 		color: var(--text-leise);
 	}
@@ -143,33 +143,33 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	@media (min-width: 760px) {
 		.spiele {
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-			gap: 16px;
+			gap: var(--abstand-4);
 			align-items: start;
 		}
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.kopf {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.klassiker {
 		align-self: flex-start;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 3px 9px;
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
 	}
@@ -177,7 +177,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.kurz {
 		margin: 0;
@@ -189,12 +189,12 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--abstand-1);
 	}
 	.eckdaten li {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 4px 10px;
+		padding: var(--abstand-1) var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--navigation);
@@ -202,7 +202,7 @@
 	.aufklappen {
 		align-self: flex-start;
 		min-height: 40px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		border: 1.5px solid var(--akzent);
 		background: var(--flaeche);
@@ -214,15 +214,15 @@
 	.details {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 		border-top: 1px solid var(--farbe-linie);
-		padding-top: 12px;
+		padding-top: var(--abstand-3);
 	}
 	.details p {
 		margin: 0;
 		line-height: 1.6;
 	}
 	.offiziell {
-		padding-top: 22px;
+		padding-top: var(--abstand-5);
 	}
 </style>
