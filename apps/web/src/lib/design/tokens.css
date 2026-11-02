@@ -50,7 +50,7 @@
 	--gruppe-adler: #3566b8;
 	--gruppe-minis: var(--farbe-ocker);
 	--gruppe-pfarre: var(--farbe-wappen-gruen);
-	--gruppe-aktion: #a88300; /* Richtwert #c79400 hatte nur 2,7:1 */
+	--gruppe-aktion: #7d8807; /* Oliv-Limette, 3,9:1; Gold war als Punkt kaum von Minis-Ocker zu unterscheiden */
 	--gruppe-sonst: #7b8a8c; /* neu angelegte bzw. unbekannte Gruppen */
 
 	/* Neutral & Status */
