@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 2. November 2026 · `main` = live · **Design-Runde läuft: D1, D2, D2b fertig. Als Nächstes B1 Grundlagen umsetzen (Spezifikation und Plan liegen bereit, siehe §0)**
+**Stand:** 2. November 2026 · `main` = live · **Design-Runde läuft: D1, D2, D2b und B1 Grundlagen fertig. Als Nächstes B2 Erklären bzw. das Design Rework 2.0 (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -16,7 +16,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **D2b Foto-Icons erledigt** (#83): Vergleich bei 14–17 als Kind-/Erwachsenen-Symbol mit ✓/✗, Zeile grün (gilt), rot (gilt trotz Zustimmung nicht), neutral (beide nein, Seite fehlt). Neuer Grundsatz: **kompakt und bildhaft** statt Textketten.
 - **Design-Bericht** (Ist-Stand 1.11., ohne Vorschläge): privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ) mit kompletter Farbpalette (70 Farben), Schrift, Formen, Layout, Navigation, Bausteinen, Verhalten und allen Seiten je Rolle. Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/` (`teil-a-system.md`, `teil-b-familie.md`, `teil-c-leitung.md`, Screenshots, `bauen.py` baut die Seite neu).
 - **Bausteine, Reihenfolge entschieden 1.11.:** B1 Grundlagen → B2 Erklären (ⓘ-Erklärung, Wortschatz) → B3 Kompakt (Listenzeile, Dialoge statt offener Formulare, Reiter am Handy). Danach die Bereiche, zuerst Familie.
-- **B1 Grundlagen: freigegeben am 2.11., noch NICHT umgesetzt.** Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b1-grundlagen.md`. Inhalt: ein Grün/Rot für Status, Gruppenfarben als Tokens (Füchse Orange überall, Adler eigene Farbe), eigene Kinder-/Avatarpalette, 4 Radien, 2 Abschnittsgrößen, Abstands-Skala wirklich nutzen, Knöpfe 44 px mit Hover, Seitenkopf ohne doppelte Überzeile.
+- **B1 Grundlagen erledigt** (2.11., Details im [Verlauf](verlauf/design-runde.md)). Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b1-grundlagen.md`. Inhalt: ein Grün/Rot für Status, Gruppenfarben als Tokens (Füchse Orange überall, Adler eigene Farbe), eigene Kinder-/Avatarpalette, 4 Radien, 2 Abschnittsgrößen, Abstands-Skala wirklich nutzen, Knöpfe 44 px mit Hover, Seitenkopf ohne doppelte Überzeile.
 - **Design Rework 2.0:** Der Projektinitiator liefert später eine detailliertere Rework-Beschreibung. B1–B3 sind Vorarbeit; wenn die Beschreibung kommt, hat sie Vorrang vor den bisherigen Bereichs-Plänen.
 
 **Zuletzt fertig geworden:**
@@ -26,7 +26,8 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
 
 **Als Nächstes, in dieser Reihenfolge:**
-1. **B1 Grundlagen umsetzen:** Branch `feat/design-b1-grundlagen` von `main` anlegen, dann nach dem Plan mit superpowers:subagent-driven-development (ein Opus-Umsetzer für Task 1+2, ein Opus-Review, Doku selbst). Danach B2, B3 bzw. das Design Rework 2.0.
+1. **B2 Erklären** (ⓘ-Erklärung, Wortschatz) brainstormen, dann B3 Kompakt, bzw. vorher das Design Rework 2.0, sobald es da ist.
+   - Offen aus B1, beim Projektinitiator nachfragen: Minis (`--gruppe-minis` Ocker) und Aktion (`--gruppe-aktion` Gold) sind als 6-px-Punkte im Monatskalender kaum zu unterscheiden. FilterChips und Umschalter sind 40 px hoch (schon vor B1), Vorschlag: in B3 auf 44 px. Admin-Avatar ist jetzt Dunkeltürkis (`--farbe-kind-3`) statt Rot. Gruppen-Marken in der Terminzeile sind neutral, nicht in Gruppenfarbe.
 2. **Backend #38** (siehe §5).
 
 **Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
@@ -119,7 +120,7 @@ Die App startet auf `/anmelden`. Dort wählt man, als wer man die Testversion au
 | Frontend | SvelteKit 3 + Svelte 5 (Runes), TypeScript 6, `adapter-static`, Basispfad `/jungschar-hub` | `apps/web` |
 | Backend | Hono auf Cloudflare Workers (portabel gehalten) | `apps/api` |
 | Hosting | GitHub Pages (Frontend), Cloudflare Workers / D1 / R2 mit **EU-Jurisdiktion** (Backend, noch nicht deployt) | Entscheidungen 0001, 0002 |
-| Design | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css`, Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003 |
+| Design | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css` (seit B1 verbindlich: Status `--erfolg*`/`--warnung*`/`--hinweis-*`, Gruppenfarben `--gruppe-*` über `lib/gruppenFarben.ts`, Kinderpalette, Radien `--radius-gross/-mittel/-klein/-pille`, Schriftstufen `--text-*`, Abstände `--abstand-1…6`, Knöpfe und Felder 44 px), Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003 |
 | Tests | Vitest mit den Projekten **server** (Node) und **client** (Browser-Komponententests), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900) | `*.spec.ts`, `*.svelte.spec.ts`, `*.e2e.ts` |
 | CI | `ci.yml` (Typen, Lint, Unit, Client, E2E, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien) | `.github/workflows` |
 | Deploy | `deploy-pages.yml`: auf `main` erst nach grüner CI | |
@@ -128,7 +129,8 @@ Die App startet auf `/anmelden`. Dort wählt man, als wer man die Testversion au
 
 ```
 apps/web/src/
-  lib/design/tokens.css          Farben, Schriften, Radien (Rollen-Tokens!)
+  lib/design/tokens.css          Farben, Schriften, Radien, Abstände (nur Tokens verwenden, siehe B1)
+  lib/gruppenFarben.ts           Gruppe → Farb-Token (Terminzeile, Kalender, Legende; unbekannt → --gruppe-sonst)
   lib/navigation.ts              feste Navigation
   lib/aufgaben.ts                „Bitte erledigen“ und „Als Nächstes“
   lib/verwaltung/                reine Regeln ohne Zustand: modell.ts (Typen), rechte.ts, einwilligung.ts,

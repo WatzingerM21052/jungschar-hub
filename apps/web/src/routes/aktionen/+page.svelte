@@ -67,20 +67,20 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	@media (min-width: 760px) {
 		.liste {
 			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-			gap: 18px;
+			gap: var(--abstand-4);
 		}
 	}
 	.karte {
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
-		padding: 20px;
+		gap: var(--abstand-2);
+		padding: var(--abstand-4);
 		background: var(--flaeche);
 		border-radius: var(--radius-blatt-b);
 		color: var(--text);
@@ -98,11 +98,11 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 		flex-wrap: wrap;
 	}
 	.zeit {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		font-weight: 500;
 	}
@@ -110,7 +110,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 		line-height: 1.1;
 	}
 	p {

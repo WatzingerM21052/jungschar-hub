@@ -28,10 +28,30 @@
 	--farbe-wappen-rot: #b8312f;
 	--farbe-wappen-gruen: #3b7a3f;
 
-	/* Kinder der Familie: je eine eigene Farbe, weiße Initiale ≥ 4,5:1 */
-	--farbe-kind-1: #b04a1f;
-	--farbe-kind-2: #5a4aa0;
-	--farbe-kind-3: #2f6f4f;
+	/*
+	 * Kinder der Familie: je eine eigene Farbe, weiße Initiale ≥ 4,5:1.
+	 * Eigene Palette (Violett, Pink, Dunkeltürkis), die mit keiner
+	 * Gruppenfarbe zusammenfällt (B1 §1). Weiß darauf: 7,6 / 6,0 / 6,4:1.
+	 */
+	--farbe-kind-1: #6a3d9a;
+	--farbe-kind-2: #b0306f;
+	--farbe-kind-3: #0e6b5c;
+
+	/*
+	 * Gruppenfarben (B1 §1): überall gleich, in Terminliste, Kalender-Punkt,
+	 * Marken und Legende. Zuordnung nur über `gruppenFarbe()` in
+	 * `lib/gruppenFarben.ts`. Alle ≥ 3:1 gegen --flaeche (Weiß) und gegen
+	 * --hintergrund; nur als Rand bzw. Punkt, nie als Fläche mit Schrift.
+	 * Werte gegen Weiß: Füchse 4,1 · Wichtel 3,4 · Adler 5,6 · Minis 3,8 ·
+	 * Pfarre 5,2 · Aktion 3,6 · sonst 3,6:1.
+	 */
+	--gruppe-fuechse: #c8611c;
+	--gruppe-wichtel: var(--farbe-petrol-500);
+	--gruppe-adler: #3566b8;
+	--gruppe-minis: var(--farbe-ocker);
+	--gruppe-pfarre: var(--farbe-wappen-gruen);
+	--gruppe-aktion: #a88300; /* Richtwert #c79400 hatte nur 2,7:1 */
+	--gruppe-sonst: #7b8a8c; /* neu angelegte bzw. unbekannte Gruppen */
 
 	/* Neutral & Status */
 	--farbe-tinte: #15282a;
@@ -49,23 +69,30 @@
 	--akzent: var(--farbe-petrol-700);
 	--akzent-text: #ffffff;
 	--akzent-hell: var(--farbe-petrol-100);
+	--akzent-dunkel: var(--farbe-petrol-900); /* Hover/Aktiv des Hauptknopfs */
 	--navigation: var(--farbe-petrol-900);
 	--navigation-text: var(--farbe-petrol-50);
+	--navigation-leise: #8fc3c7; /* Zweitschrift auf --navigation, 5,1:1 */
 	--zweit-flaeche: var(--farbe-ocker-hell);
 	--zweit-text: var(--farbe-ocker-dunkel);
 	--zweit-akzent: var(--farbe-ocker);
 	--hinweis: var(--farbe-gelb);
+	/* Gelber Hinweis als Etikett (z. B. StatusChip „fast voll“): Schrift 6,9:1 auf der Fläche */
+	--hinweis-flaeche: #fcefc7;
+	--hinweis-text: #6e4a00;
 
 	/* Vorschlag der Leitung: gelb gestrichelt, gilt schon, wartet auf die Eltern */
 	--vorschlag-flaeche: #fff4d6;
 	--vorschlag-rand: #c99a1a;
 	--vorschlag-text: #6e4a00; /* 7,9:1 auf der Fläche */
 
-	/* Warnung (z. B. Notfallkarte): helle Warnfläche und -rand */
+	/* Warnung/Achtung: Schrift und Icon (5,8:1 auf der Fläche), Fläche und Rand */
+	--warnung: var(--farbe-warnung);
+	--warnung-dunkel: #8a1f17; /* Hover/Aktiv gefüllter Gefahr-Knöpfe */
 	--warnung-flaeche: #fdecea;
 	--warnung-rand: #f4c7c2;
 
-	/* Erfolg (z. B. „gilt“ beim Foto-Vergleich): dunkles Grün 5,6:1 auf der Fläche */
+	/* Erfolg/gut (InfoBox, StatusChip, „gilt“ beim Foto-Vergleich): dunkles Grün 5,6:1 auf der Fläche */
 	--erfolg: #2e6b32;
 	--erfolg-flaeche: #e7f3e7;
 	--erfolg-rand: #b9dbbb;
@@ -73,15 +100,29 @@
 	/* Schrift */
 	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
 	--schrift-text: 'DM Sans', system-ui, sans-serif;
-	--schrift-hand: 'DM Serif Display', Georgia, serif;
 
-	/* Formen: Wald = weiche, organische Ecken */
-	--radius-karte: 26px;
+	/* Schriftstufen (B1 §3); h1 bleibt clamp(30px, 4.5vw, 42px) im SeitenKopf */
+	--text-h2: 22px; /* Abschnitt/Karte, Serif 400 */
+	--text-h3: 17px; /* Unterabschnitt, Sans 700 */
+	--text-klein: 13px; /* Hilfe, Meta */
+	--text-etikett: 12px; /* Chips, Status, Sans 700 */
+	--text-ueberzeile: 12px; /* Sans 700, Großbuchstaben, letter-spacing 0.08em */
+
+	/*
+	 * Formen: Wald = weiche, organische Ecken. Nur vier Radien plus Kreis (50 %)
+	 * (B1 §2): groß für Karten, Dialog, Leerzustand, Pass; mittel für
+	 * Terminzeilen, InfoBox, Meldungen, Menüs, Kacheln, Felder; klein für
+	 * Menüeinträge, Theme-Vorschau, kleine Bilder; Pille für Knöpfe, Chips,
+	 * Navigation, Etiketten. Die Blatt-Ecken sind die Wald-Besonderheit.
+	 */
+	--radius-gross: 26px;
+	--radius-mittel: 16px;
+	--radius-klein: 8px;
 	--radius-blatt-a: 26px 26px 26px 6px;
 	--radius-blatt-b: 6px 26px 26px 26px;
 	--radius-pille: 999px;
 
-	/* Abstände */
+	/* Abstände (B1 §4): Karten innen --abstand-4, Dialog --abstand-5 */
 	--abstand-1: 4px;
 	--abstand-2: 8px;
 	--abstand-3: 12px;

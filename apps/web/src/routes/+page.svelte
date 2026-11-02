@@ -245,14 +245,14 @@
 <style>
 	.volljaehrig {
 		list-style: none;
-		margin: 18px 0 0;
+		margin: var(--abstand-4) 0 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.volljaehrig-karte {
-		padding: 14px 16px;
-		border-radius: 18px;
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 15px;
@@ -271,17 +271,17 @@
 	.kopf {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		padding-bottom: 14px;
+		gap: var(--abstand-1);
+		padding-bottom: var(--abstand-3);
 	}
 	.zeile {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.datum {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	h1 {
@@ -297,7 +297,7 @@
 		color: var(--text-leise);
 	}
 	.kinder {
-		margin-bottom: 16px;
+		margin-bottom: var(--abstand-4);
 	}
 	section {
 		max-width: 760px;
@@ -305,14 +305,14 @@
 	.naechstes {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		padding: 20px;
+		gap: var(--abstand-1);
+		padding: var(--abstand-4);
 		border-radius: var(--radius-blatt-a);
 		background: var(--akzent);
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	.naechstes-meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--akzent-hell);
 	}
@@ -331,17 +331,17 @@
 		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		margin-top: 8px;
-		padding: 4px 12px 4px 4px;
+		gap: var(--abstand-1);
+		margin-top: var(--abstand-2);
+		padding: var(--abstand-1) var(--abstand-3) var(--abstand-1) var(--abstand-1);
 		border-radius: var(--radius-pille);
 		background: rgba(255, 255, 255, 0.16);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.abschnitt {
-		margin: 26px 0 10px;
-		font-size: 13px;
+		margin: var(--abstand-5) 0 var(--abstand-2);
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -355,16 +355,16 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.eintrag {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 60px;
-		padding: 10px 16px;
+		padding: var(--abstand-2) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -389,7 +389,7 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.eintrag-text span {
@@ -409,7 +409,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		margin-top: 18px;
+		margin-top: var(--abstand-4);
 		font-weight: 700;
 		color: var(--akzent);
 	}
@@ -419,10 +419,10 @@
 		justify-content: space-between;
 		max-width: 760px;
 		min-height: 64px;
-		padding: 16px 20px;
-		border-radius: 20px;
+		padding: var(--abstand-4) var(--abstand-5);
+		border-radius: var(--radius-mittel);
 		background: var(--navigation);
-		color: #ffffff;
+		color: var(--akzent-text);
 		text-decoration: none;
 	}
 	.weiter-leitung .pfeil {

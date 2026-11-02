@@ -36,11 +36,11 @@
 <style>
 	.pass {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 16px 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.kopf {
 		display: flex;
@@ -51,20 +51,20 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	.anzahl {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
 	ul {
 		list-style: none;
 		margin: 0;
-		padding: 4px;
+		padding: var(--abstand-1);
 		display: flex;
 		flex-wrap: wrap;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.sticker {
 		width: 62px;
@@ -77,7 +77,7 @@
 		font-size: 11px;
 		font-weight: 700;
 		line-height: 1.1;
-		padding: 6px;
+		padding: var(--abstand-1);
 		hyphens: manual;
 		overflow-wrap: anywhere;
 		transform: rotate(var(--neigung));

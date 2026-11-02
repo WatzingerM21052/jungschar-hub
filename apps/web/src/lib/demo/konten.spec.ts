@@ -86,3 +86,22 @@ describe('Ansichten der Testversion', () => {
 		expect(ansichtVon('leitung', 'p-lukas')).toBe('leitung');
 	});
 });
+
+describe('Avatarfarben (Design-Runde B1 §1)', () => {
+	it('keine Avatarfarbe ist Rot, Admin Johanna eingeschlossen', () => {
+		for (const konto of Object.values(konten)) {
+			expect(konto.farbe).not.toMatch(/rot|warnung/);
+		}
+	});
+
+	it('Jugendliche und Mitglieder haben ihre Kinderfarbe (als 1. Kind des Kontos)', () => {
+		expect(konten.jugend.farbe).toBe('var(--farbe-kind-1)');
+		expect(konten.mitglied.farbe).toBe('var(--farbe-kind-1)');
+	});
+
+	it('keine Avatarfarbe ist eine Gruppenfarbe', () => {
+		for (const konto of Object.values(konten)) {
+			expect(konto.farbe).not.toMatch(/gruppe|petrol-500|ocker\)|wappen-gruen/);
+		}
+	});
+});

@@ -99,10 +99,10 @@
 		min-height: 100dvh;
 		max-width: 1180px;
 		margin: 0 auto;
-		padding: 16px 16px 32px;
+		padding: var(--abstand-4) var(--abstand-4) var(--abstand-6);
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: var(--abstand-5);
 		background: var(--hintergrund);
 		outline: none;
 	}
@@ -112,7 +112,7 @@
 		align-items: center;
 		justify-content: center;
 		min-height: 44px;
-		padding: 0 22px;
+		padding: 0 var(--abstand-5);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--akzent);
@@ -124,7 +124,7 @@
 	}
 	@media (min-width: 960px) {
 		.schlank {
-			padding: 32px 40px 48px;
+			padding: var(--abstand-6) 40px 48px;
 		}
 	}
 </style>

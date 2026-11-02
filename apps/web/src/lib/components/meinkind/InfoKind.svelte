@@ -238,12 +238,12 @@
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 	}
 	.blatt {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
+		gap: var(--abstand-3);
 		max-width: 720px;
 	}
 	.termine {
@@ -254,8 +254,8 @@
 	.termine li {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 10px 0;
+		gap: var(--abstand-1);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 		overflow-wrap: anywhere;
 	}
@@ -277,9 +277,9 @@
 		color: var(--text-leise);
 	}
 	.abgesagt-hinweis {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.zeilen {
 		margin: 0;
@@ -288,16 +288,16 @@
 	.zeilen > div {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 10px 0;
+		gap: var(--abstand-1);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.zeilen > div:first-child {
 		border-top: none;
-		padding-top: 4px;
+		padding-top: var(--abstand-1);
 	}
 	dt {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -307,7 +307,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 2px 16px;
+		gap: var(--abstand-1) var(--abstand-4);
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
@@ -317,18 +317,18 @@
 	}
 	.anmerkung {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.aktion {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 </style>

@@ -70,10 +70,10 @@
 	/* Gleiche Breite wie das Stammblatt darüber, immer zum Aufklappen. */
 	.protokoll {
 		max-width: 1080px;
-		margin-top: 14px;
+		margin-top: var(--abstand-3);
 	}
 	.erklaerung {
-		margin: 0 0 16px;
+		margin: 0 0 var(--abstand-4);
 		color: var(--text-leise);
 	}
 </style>

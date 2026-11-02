@@ -21,7 +21,7 @@
 		margin: 0;
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	.kreis {
@@ -34,7 +34,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 	}
@@ -46,14 +46,14 @@
 	}
 	strong {
 		font-size: 15px;
-		color: #ffffff;
+		color: var(--akzent-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.zusatz {
 		font-size: 12px;
-		color: #8fc3c7;
+		color: var(--navigation-leise);
 		white-space: nowrap;
 	}
 	.unsichtbar {

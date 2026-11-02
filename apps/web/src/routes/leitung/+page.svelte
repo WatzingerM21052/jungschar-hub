@@ -407,30 +407,30 @@
 
 <style>
 	section {
-		padding-top: 26px;
+		padding-top: var(--abstand-5);
 	}
 	.erledigen {
-		padding-top: 4px;
+		padding-top: var(--abstand-1);
 	}
 	.bereiche {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.bereich {
 		display: flex;
 		flex-direction: column;
 		background: var(--flaeche);
-		border-radius: 22px;
+		border-radius: var(--radius-gross);
 		border-top: 4px solid var(--ton);
 		overflow: hidden;
 	}
 	.bereich-haupt {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: var(--abstand-3);
 		min-height: 76px;
-		padding: 16px;
+		padding: var(--abstand-4);
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -441,7 +441,7 @@
 		width: 50px;
 		height: 50px;
 		flex-shrink: 0;
-		border-radius: 16px;
+		border-radius: var(--radius-mittel);
 		background: color-mix(in srgb, var(--ton) 18%, var(--flaeche));
 		color: var(--navigation);
 		display: flex;
@@ -452,12 +452,12 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.bereich-text strong {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	.bereich-text span {
@@ -467,8 +467,8 @@
 	.schnell {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 16px;
-		padding: 0 16px 12px 80px;
+		gap: var(--abstand-1) var(--abstand-4);
+		padding: 0 var(--abstand-4) var(--abstand-3) 80px;
 	}
 	.nichts {
 		margin: 0;
@@ -477,9 +477,9 @@
 	.alle-kinder {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-height: 44px;
-		margin-top: 4px;
+		margin-top: var(--abstand-1);
 		font-weight: 700;
 		color: var(--akzent);
 		text-underline-offset: 3px;
@@ -494,10 +494,10 @@
 		text-underline-offset: 3px;
 	}
 	h2 {
-		margin: 0 0 10px;
+		margin: 0 0 var(--abstand-2);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	ul {
 		list-style: none;
@@ -506,16 +506,16 @@
 	}
 	.aufgaben {
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.aufgabe {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 56px;
-		padding: 12px 16px;
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		color: var(--text);
 		text-decoration: none;
 		font-weight: 700;
@@ -539,26 +539,26 @@
 	}
 	.woche {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.mit-tag {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.tag {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-		padding-left: 4px;
+		padding-left: var(--abstand-1);
 	}
 	.hinweis {
-		padding-top: 26px;
+		padding-top: var(--abstand-5);
 	}
 	@media (min-width: 960px) {
 		.bereiche {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 16px;
+			gap: var(--abstand-4);
 		}
 	}
 </style>

@@ -152,11 +152,11 @@
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 	}
 	.raster {
 		display: grid;
-		gap: 16px;
+		gap: var(--abstand-4);
 	}
 	@media (min-width: 960px) {
 		.raster {
@@ -171,16 +171,16 @@
 	.haupt {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--abstand-4);
 	}
 	.karte,
 	.anmeldung {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 20px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.anmeldung {
 		background: var(--zweit-flaeche);
@@ -188,7 +188,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--text-h3);
 	}
 	p {
 		margin: 0;
@@ -197,12 +197,12 @@
 	.fakten {
 		margin: 0;
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	.fakten div {
 		display: grid;
 		grid-template-columns: 90px minmax(0, 1fr);
-		gap: 10px;
+		gap: var(--abstand-2);
 	}
 	dt {
 		font-weight: 700;
@@ -221,8 +221,8 @@
 	.ablauf li {
 		display: grid;
 		grid-template-columns: 90px minmax(0, 1fr);
-		gap: 10px;
-		padding: 10px 0;
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.ablauf li:first-child {
@@ -235,10 +235,10 @@
 	}
 	.mitbringen {
 		margin: 0;
-		padding-left: 20px;
+		padding-left: var(--abstand-5);
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.schluss {
 		font-size: 14px;
@@ -246,14 +246,14 @@
 	.knoepfe {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.stand {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 4px;
+		gap: var(--abstand-1);
 		font-size: 15px;
 	}
 	.stand li.drin {
@@ -270,9 +270,9 @@
 	select {
 		font: inherit;
 		min-height: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}

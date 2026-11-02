@@ -77,7 +77,7 @@
 <style>
 	.felder {
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	p {
 		margin: 0;

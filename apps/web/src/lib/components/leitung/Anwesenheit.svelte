@@ -140,25 +140,25 @@
 	.karte {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		padding: 18px;
+		gap: var(--abstand-4);
+		padding: var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
+		border-radius: var(--radius-gross);
 	}
 	.feld {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--abstand-1);
 		font-weight: 700;
 		font-size: 14px;
 	}
 	select {
 		font: inherit;
 		font-weight: 400;
-		min-height: 46px;
-		padding: 0 12px;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 		width: 100%;
@@ -172,11 +172,11 @@
 	}
 	legend {
 		display: flex;
-		gap: 8px;
+		gap: var(--abstand-2);
 		align-items: baseline;
 		font-weight: 700;
 		font-size: 14px;
-		padding: 0 0 8px;
+		padding: 0 0 var(--abstand-2);
 	}
 	.zaehler {
 		font-weight: 400;
@@ -185,14 +185,14 @@
 	.kinder {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.kind {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 16px 0 12px;
+		padding: 0 var(--abstand-4) 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		font-weight: 700;
@@ -217,7 +217,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.leise {
 		margin: 0;

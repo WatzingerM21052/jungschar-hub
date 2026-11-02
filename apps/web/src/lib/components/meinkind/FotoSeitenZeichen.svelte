@@ -61,7 +61,7 @@
 		color: var(--erfolg);
 	}
 	[data-stand='nein'] .zeichen {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	[data-stand='offen'] .zeichen {
 		color: var(--text-leise);

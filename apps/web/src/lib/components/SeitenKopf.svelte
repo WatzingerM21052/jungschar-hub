@@ -22,19 +22,19 @@
 	.seitenkopf {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 12px 20px;
+		gap: var(--abstand-3) var(--abstand-5);
 		justify-content: space-between;
 		align-items: flex-end;
-		padding-bottom: 20px;
+		padding-bottom: var(--abstand-5);
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.ueber {
-		font-size: 12px;
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -55,6 +55,6 @@
 	.aktionen {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 </style>

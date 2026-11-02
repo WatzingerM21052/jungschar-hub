@@ -73,18 +73,18 @@
 <style>
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	h3 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	.erklaerung {
 		margin: 0;
@@ -95,10 +95,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 4px 14px;
-		padding: 14px 16px;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
 		border: 1.5px dashed var(--farbe-linie);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 	}
 	.wert {
@@ -119,16 +119,16 @@
 		text-decoration: line-through;
 	}
 	.abgelaufen .stand {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.hinweis {
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 </style>

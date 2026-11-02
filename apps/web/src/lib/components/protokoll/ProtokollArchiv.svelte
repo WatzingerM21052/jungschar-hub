@@ -112,9 +112,9 @@
 	.archiv {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding: 18px 20px;
-		border-radius: var(--radius-karte);
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		scroll-margin-top: 16px;
 	}
@@ -122,7 +122,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	p {
@@ -134,25 +134,25 @@
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.hinweis {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px 16px;
-		padding: 14px 16px;
-		border-radius: 18px;
+		gap: var(--abstand-2) var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--radius-mittel);
 		background: var(--warnung-flaeche);
 		border: 1.5px solid var(--warnung-rand);
 	}
 	.im-dialog {
-		margin-top: 12px;
+		margin-top: var(--abstand-3);
 	}
 	.fehler {
-		margin-top: 8px;
-		color: var(--farbe-warnung);
+		margin-top: var(--abstand-2);
+		color: var(--warnung);
 		font-weight: 700;
 	}
 </style>

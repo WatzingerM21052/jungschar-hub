@@ -74,20 +74,20 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		max-width: 760px;
 	}
 	details {
 		background: var(--flaeche);
-		border-radius: 20px;
+		border-radius: var(--radius-mittel);
 		scroll-margin-top: 80px;
 	}
 	summary {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 		min-height: 64px;
-		padding: 14px 18px;
+		padding: var(--abstand-3) var(--abstand-4);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -97,26 +97,26 @@
 	.meta {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 13px;
+		gap: var(--abstand-2);
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.neu {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 2px 8px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
 		color: var(--farbe-tinte);
 	}
 	.betreff {
 		font-family: var(--schrift-anzeige);
-		font-size: 21px;
+		font-size: var(--text-h2);
 		line-height: 1.2;
 	}
 	p {
 		margin: 0;
-		padding: 0 18px 18px;
+		padding: 0 var(--abstand-4) var(--abstand-4);
 		line-height: 1.55;
 	}
 </style>

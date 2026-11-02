@@ -46,7 +46,7 @@
 	.einladung {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	label {
@@ -56,15 +56,15 @@
 	.zeile {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	input {
 		flex: 1 1 220px;
 		min-width: 0;
-		min-height: 46px;
-		padding: 10px 12px;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
 		border: 1.5px dashed var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 		color: var(--text);
 		font: inherit;
@@ -76,7 +76,7 @@
 	}
 	.hilfe {
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 </style>

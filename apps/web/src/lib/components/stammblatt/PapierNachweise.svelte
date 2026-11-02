@@ -303,11 +303,11 @@
 <style>
 	.papier {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	.leise {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 	}
 	ul {
@@ -319,9 +319,9 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 6px 12px;
+		gap: var(--abstand-1) var(--abstand-3);
 		min-height: 52px;
-		padding: 8px 0;
+		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	li:first-child {
@@ -330,7 +330,7 @@
 	.was {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		flex: 1 1 auto;
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -341,16 +341,16 @@
 		color: var(--text-leise);
 	}
 	.stand.fehlt {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 		font-weight: 700;
 	}
 	.widerrufen {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.frist {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--vorschlag-text);
 	}
@@ -359,15 +359,15 @@
 	}
 	.nachweise {
 		display: grid;
-		gap: 4px;
-		padding-top: 10px;
+		gap: var(--abstand-1);
+		padding-top: var(--abstand-2);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	h3 {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-h3);
 	}
 	p {
-		margin: 0 0 8px;
+		margin: 0 0 var(--abstand-2);
 	}
 </style>

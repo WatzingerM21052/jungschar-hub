@@ -88,7 +88,7 @@
 <style>
 	.felder {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.felder :global(input.symbol) {
 		max-width: 120px;
@@ -98,12 +98,12 @@
 		padding: 0;
 		border: none;
 		display: grid;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	legend {
 		padding: 0;
-		margin-bottom: 6px;
+		margin-bottom: var(--abstand-1);
 		font-weight: 700;
 		font-size: 14px;
 		color: var(--text);
@@ -111,19 +111,19 @@
 	.paar {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.paar :global(label) {
 		font-weight: 400;
 		color: var(--text-leise);
 	}
 	.hilfe {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

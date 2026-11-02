@@ -103,7 +103,7 @@
 <style>
 	.formular {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 		color: var(--text);
 	}
 </style>

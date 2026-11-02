@@ -106,27 +106,27 @@
 
 <style>
 	.ausweis {
-		border-radius: 20px;
+		border-radius: var(--radius-mittel);
 		border: 1.5px solid var(--akzent-hell);
 		background: var(--flaeche);
 	}
 	.karte {
-		padding: 14px 16px 16px;
-		border-radius: 18px 18px 0 0;
-		color: #ffffff;
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+		border-radius: var(--radius-mittel) var(--radius-mittel) 0 0;
+		color: var(--akzent-text);
 		background: linear-gradient(135deg, var(--farbe-petrol-700), var(--farbe-petrol-500));
 	}
 	.kennung {
-		margin: 0 0 12px;
-		font-size: 12px;
+		margin: 0 0 var(--abstand-3);
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
-		letter-spacing: 0.1em;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
 	.person {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	.person > div {
@@ -158,20 +158,20 @@
 	}
 	.leer {
 		margin: 0;
-		padding: 14px 16px;
+		padding: var(--abstand-3) var(--abstand-4);
 		color: var(--text-leise);
 	}
 	.liste {
 		list-style: none;
 		margin: 0;
-		padding: 4px 4px 4px 14px;
+		padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) var(--abstand-3);
 	}
 	.liste li {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 60px;
-		padding: 6px 0;
+		padding: var(--abstand-1) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.liste li:first-child {
@@ -187,10 +187,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0 10px;
+		gap: 0 var(--abstand-2);
 	}
 	time {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		font-variant-numeric: tabular-nums;
 	}

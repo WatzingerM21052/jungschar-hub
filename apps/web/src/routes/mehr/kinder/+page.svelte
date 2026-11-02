@@ -154,16 +154,16 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
 	}
 	.karte {
 		display: flex;
 		align-items: flex-start;
-		gap: 14px;
+		gap: var(--abstand-3);
 		min-height: 88px;
-		padding: 18px;
-		border-radius: var(--radius-karte);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		color: var(--text);
 		text-decoration: none;
@@ -183,7 +183,7 @@
 		border-radius: 50%;
 		color: #ffffff;
 		font-family: var(--schrift-anzeige);
-		font-size: 24px;
+		font-size: 22px; /* Initiale im Kreis */
 		line-height: 1;
 	}
 	.text {
@@ -191,7 +191,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.name {
 		font-size: 18px;
@@ -204,28 +204,28 @@
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
-		margin-top: 8px;
+		gap: var(--abstand-1);
+		margin-top: var(--abstand-2);
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 4px 11px;
+		padding: var(--abstand-1) 11px;
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.marke.warnung {
 		background: var(--warnung-flaeche);
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.marke.vorschlag {
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2.5px 9.5px;
+		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
 	}
 	.marke.zweit {
 		background: var(--zweit-flaeche);
@@ -233,17 +233,17 @@
 	}
 	.marke.gut {
 		background: transparent;
-		color: var(--farbe-wappen-gruen);
+		color: var(--erfolg);
 		padding-left: 0;
 	}
 	.informiert {
 		display: grid;
-		gap: 12px;
-		margin-top: 28px;
+		gap: var(--abstand-3);
+		margin-top: var(--abstand-6);
 	}
 	.informiert h2 {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--text-h3);
 	}
 	.initiale.info {
 		background: var(--farbe-petrol-500);

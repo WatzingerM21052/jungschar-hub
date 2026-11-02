@@ -10,11 +10,11 @@
 <style>
 	.platzhalter {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 28px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-6);
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 		max-width: 640px;
 	}
 	h1 {

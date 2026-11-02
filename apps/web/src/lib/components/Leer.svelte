@@ -12,20 +12,20 @@
 	.leer {
 		background: var(--flaeche);
 		border: 1.5px dashed var(--farbe-linie);
-		border-radius: var(--radius-karte);
-		padding: 28px 20px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-6) var(--abstand-5);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		text-align: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 	}
 	.kreis {
 		width: 44px;
 		height: 44px;
 		border-radius: 50%;
 		background: var(--akzent-hell);
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 	}
 	p {
 		margin: 0;

@@ -112,7 +112,7 @@
 <style>
 	.inhalt {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	p {
 		margin: 0;

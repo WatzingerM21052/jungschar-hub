@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import { bereichBetreten, kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
@@ -48,6 +49,9 @@
 			'/leitung/verwaltung/protokoll'
 	);
 
+	// Das Stammblatt zeigt selbst „← Gruppe {Name}“ (B1 §6), nicht den Weg zum Raum.
+	const imStammblatt = $derived(page.route.id === '/leitung/gruppe/[kind]');
+
 	// Wem die Leitungsrolle genommen wurde (`rolleNehmen`), der steht nicht mehr
 	// in `demo.personen`. Kein `$effect`-Umleiten (käme nach dem ersten Rendern
 	// zu spät): Die Seiten werden gar nicht erst gezeigt (Gesamt-Review F1).
@@ -57,16 +61,18 @@
 </script>
 
 {#if hatLeitungsrolle}
-	{#if !imRaum}
-		{#if imProtokoll}
-			<a class="zurueck" href={resolve('/leitung/verwaltung')} aria-label="Zurück zur Verwaltung"
-				><span aria-hidden="true">←</span> Verwaltung</a
-			>
-		{:else}
-			<a class="zurueck" href={resolve('/leitung')} aria-label="Zurück zum Leitungsraum"
-				><span aria-hidden="true">←</span> Leitungsraum</a
-			>
-		{/if}
+	{#if imProtokoll}
+		<RueckLink
+			href={resolve('/leitung/verwaltung')}
+			text="Verwaltung"
+			bezeichnung="Zurück zur Verwaltung"
+		/>
+	{:else if !imRaum && !imStammblatt}
+		<RueckLink
+			href={resolve('/leitung')}
+			text="Leitungsraum"
+			bezeichnung="Zurück zum Leitungsraum"
+		/>
 	{/if}
 
 	{@render children()}
@@ -82,14 +88,14 @@
 
 <style>
 	.weiter {
-		margin: 16px 0 0;
+		margin: var(--abstand-4) 0 0;
 	}
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-height: 44px;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 		color: var(--akzent);
 		font-weight: 700;
 		text-decoration: none;

@@ -70,25 +70,25 @@
 <style>
 	.abschnitt {
 		background: var(--flaeche);
-		border-radius: 20px;
+		border-radius: var(--radius-gross);
 		scroll-margin-top: 16px;
 	}
 	.kopf {
 		list-style: none;
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-height: 60px;
-		padding: 8px 14px 8px 10px;
-		border-radius: 20px;
+		padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) var(--abstand-2);
+		border-radius: var(--radius-gross);
 	}
 	summary {
 		cursor: pointer;
 	}
 	.fest .kopf {
 		min-height: 56px;
-		padding-top: 10px;
-		padding-bottom: 4px;
+		padding-top: var(--abstand-2);
+		padding-bottom: var(--abstand-1);
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -103,7 +103,7 @@
 		flex-shrink: 0;
 		display: grid;
 		place-items: center;
-		border-radius: 13px;
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		font-size: 19px;
 	}
@@ -139,7 +139,7 @@
 		color: var(--text-leise);
 	}
 	.inhalt {
-		padding: 2px 14px 16px;
+		padding: 2px var(--abstand-3) var(--abstand-4);
 	}
 	.notfall[open] {
 		box-shadow: inset 0 0 0 2px var(--warnung-rand);

@@ -21,6 +21,11 @@ export type Konto = {
 	zusatz?: string;
 	/** Kreis mit Initialen in der Kopfleiste (Entwurf konten.html). */
 	initialen: string;
+	/**
+	 * Avatarfarbe (B1 §1): Rollen- bzw. Kinderfarbe, weiße Initiale ≥ 4,5:1,
+	 * nie Rot. Jugendliche und Mitglieder haben ihre eigene Kinderfarbe
+	 * (als 1. „Kind“ ihres Kontos), damit niemand zwei Farben hat.
+	 */
 	farbe: string;
 	/** Startseite dieser Kontoart. */
 	start: '/' | '/leitung';
@@ -33,7 +38,7 @@ export const konten: Record<Ansicht, Konto> = {
 		titel: 'Elternteil',
 		name: 'Familie Berger',
 		initialen: 'SB',
-		farbe: 'var(--farbe-petrol-500)',
+		farbe: 'var(--akzent)',
 		start: '/'
 	},
 	jugend: {
@@ -43,7 +48,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Sophie',
 		zusatz: '15 Jahre',
 		initialen: 'S',
-		farbe: 'var(--farbe-wappen-gruen)',
+		farbe: 'var(--farbe-kind-1)',
 		start: '/'
 	},
 	mitglied: {
@@ -53,7 +58,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Elias',
 		zusatz: '19 Jahre',
 		initialen: 'E',
-		farbe: 'var(--farbe-wappen-gruen)',
+		farbe: 'var(--farbe-kind-1)',
 		start: '/'
 	},
 	leitung: {
@@ -63,7 +68,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Katrin',
 		zusatz: 'Leitung Füchse',
 		initialen: 'K',
-		farbe: 'var(--farbe-ocker)',
+		farbe: 'var(--farbe-ocker-dunkel)',
 		start: '/leitung'
 	},
 	leitungWichtel: {
@@ -73,7 +78,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Sarah',
 		zusatz: 'Leitung Wichtel',
 		initialen: 'SA',
-		farbe: 'var(--farbe-ocker)',
+		farbe: 'var(--farbe-ocker-dunkel)',
 		start: '/leitung'
 	},
 	verantwortlich: {
@@ -83,7 +88,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Theresa',
 		zusatz: 'alle Gruppen',
 		initialen: 'T',
-		farbe: 'var(--farbe-petrol-700)',
+		farbe: 'var(--farbe-petrol-900)',
 		start: '/leitung'
 	},
 	// Paket 7: zweite Verantwortliche, ohne sie ließe sich die Admin-Übergabe
@@ -95,7 +100,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Veronika',
 		zusatz: 'alle Gruppen',
 		initialen: 'V',
-		farbe: 'var(--farbe-petrol-700)',
+		farbe: 'var(--farbe-petrol-900)',
 		start: '/leitung'
 	},
 	admin: {
@@ -105,7 +110,7 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Johanna',
 		zusatz: 'alle Gruppen',
 		initialen: 'J',
-		farbe: 'var(--farbe-wappen-rot)',
+		farbe: 'var(--farbe-kind-3)',
 		start: '/leitung'
 	}
 };

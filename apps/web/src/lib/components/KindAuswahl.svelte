@@ -35,7 +35,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 	}
 	label {
 		font-size: 14px;
@@ -45,13 +45,13 @@
 	.feld {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	select {
 		font: inherit;
 		font-weight: 700;
 		min-height: 44px;
-		padding: 0 12px;
+		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);

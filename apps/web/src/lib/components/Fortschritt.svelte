@@ -23,7 +23,7 @@
 	.fortschritt {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--abstand-1);
 	}
 	.balken {
 		height: 8px;
@@ -37,7 +37,7 @@
 		background: var(--zweit-akzent);
 	}
 	.text {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		font-variant-numeric: tabular-nums;
 	}

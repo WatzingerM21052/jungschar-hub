@@ -141,20 +141,20 @@
 	.kind-anlegen {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	.kind-anlegen.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 	}
 	h3,
 	.ergebnis-titel {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	.ergebnis-titel:focus {
 		outline: none;
@@ -170,9 +170,9 @@
 	.ergebnis {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding: 16px;
-		border-radius: 18px;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		box-shadow: inset 0 0 0 2px var(--akzent-hell);
 	}
@@ -182,7 +182,7 @@
 	}
 	.felder {
 		display: grid;
-		gap: 14px;
-		margin-top: 12px;
+		gap: var(--abstand-3);
+		margin-top: var(--abstand-3);
 	}
 </style>

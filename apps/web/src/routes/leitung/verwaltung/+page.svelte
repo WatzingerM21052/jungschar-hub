@@ -45,11 +45,7 @@
 
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	ueber="Leitungsraum"
-	titel="Verwaltung"
-	untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar."
->
+<SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
 	{#snippet aktionen()}
 		{#if darf}
 			<a class="kopf-link" href={resolve('/leitung/verwaltung/protokoll')}>Protokoll ansehen</a>
@@ -88,9 +84,9 @@
 	.kopf-link {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 18px;
+		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
@@ -102,7 +98,7 @@
 		background: var(--akzent-hell);
 	}
 	.werkzeug {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

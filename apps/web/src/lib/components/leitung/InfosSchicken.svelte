@@ -3,6 +3,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import {
@@ -114,7 +115,7 @@
 				{#if gesendet && hatFehler(fehler)}
 					<p class="fehler-zusammen" role="alert">Bitte prüfe die markierten Felder.</p>
 				{/if}
-				<button type="submit" class="haupt">Info schicken</button>
+				<Knopf type="submit" variante="haupt">Info schicken</Knopf>
 			</form>
 		{/if}
 	</section>
@@ -186,12 +187,12 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.spalten {
 		display: grid;
-		gap: 8px;
-		margin-top: 8px;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-2);
 	}
 	.spalten > section {
 		min-width: 0;
@@ -199,58 +200,50 @@
 	@media (min-width: 960px) {
 		.spalten {
 			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			gap: 28px;
+			gap: var(--abstand-6);
 			align-items: start;
 		}
 	}
 	.abschnitt {
-		margin: 18px 0 12px;
+		margin: var(--abstand-4) 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.karte {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 18px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--abstand-4);
 	}
 	.empfaenger {
 		margin: -8px 0 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.fehler-zusammen {
 		margin: 0;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
-	.haupt {
+	/* Hauptknopf über `Knopf.svelte` (B1 §5), links statt gestreckt. */
+	.karte > :global(.knopf) {
 		align-self: flex-start;
-		min-height: 46px;
-		padding: 0 22px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: var(--akzent);
-		color: #ffffff;
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
 	}
 	.verlauf {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 12px;
+		gap: var(--abstand-3);
 	}
 	.info {
-		gap: 6px;
+		gap: var(--abstand-1);
 	}
 	.meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -258,7 +251,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 21px;
+		font-size: var(--text-h2);
 	}
 	.info p {
 		margin: 0;

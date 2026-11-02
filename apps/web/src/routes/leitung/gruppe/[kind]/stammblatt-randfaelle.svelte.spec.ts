@@ -27,8 +27,8 @@ describe('Stammblatt: Kind ohne Gruppe und ohne Geburtsdatum', () => {
 		await render(Seite, { data: { kindId: 'k-ben' } } as never);
 
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Ben Huber');
-		await expect.element(page.getByText('ohne Gruppe').first()).toBeVisible();
-		await expect.element(page.getByText('Alter offen')).toBeVisible();
+		// Seit B1 §6 ohne Überzeile: „ohne Gruppe“ steht im Untertitel neben dem Alter.
+		expect(document.querySelector('.seitenkopf p')?.textContent).toBe('Alter offen · ohne Gruppe');
 
 		const geborenDd = [...document.querySelectorAll('dt')].find(
 			(dt) => dt.textContent === 'Geboren'

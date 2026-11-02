@@ -5,6 +5,8 @@
 	/*
 	 * Einheitliche Knöpfe (Spez. §5): haupt = gefüllt (höchstens einer pro Bereich),
 	 * neben = Rahmen, leise = unterstrichener Text, gefahr = Entfernen/Zurückziehen.
+	 * Design-Runde B1 §5: 44 px hoch, Hover und Aktiv nur als Farbänderung, nie
+	 * mit `transform` (keine hüpfenden Knöpfe).
 	 */
 	type Variante = 'haupt' | 'neben' | 'leise' | 'gefahr';
 	let {
@@ -21,7 +23,7 @@
 <style>
 	.knopf {
 		min-height: 44px;
-		padding: 0 18px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		font: inherit;
 		font-weight: 700;
@@ -29,7 +31,11 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: var(--abstand-2);
+		transition:
+			background-color 0.15s,
+			border-color 0.15s,
+			color 0.15s;
 	}
 	.knopf:disabled {
 		opacity: 0.5;
@@ -49,13 +55,26 @@
 		border: none;
 		background: transparent;
 		color: var(--akzent);
-		padding: 0 6px;
+		padding: 0 var(--abstand-1);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 	.gefahr {
-		border: 1.5px solid var(--farbe-warnung);
+		border: 1.5px solid var(--warnung);
 		background: var(--flaeche);
-		color: var(--farbe-warnung);
+		color: var(--warnung);
+	}
+	.haupt:is(:hover, :active):not(:disabled) {
+		background: var(--akzent-dunkel);
+	}
+	.neben:is(:hover, :active):not(:disabled) {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
+	}
+	.leise:is(:hover, :active):not(:disabled) {
+		background: var(--akzent-hell);
+	}
+	.gefahr:is(:hover, :active):not(:disabled) {
+		background: var(--warnung-flaeche);
 	}
 </style>

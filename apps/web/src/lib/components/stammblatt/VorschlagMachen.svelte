@@ -148,7 +148,7 @@
 <style>
 	.formular {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.links {
 		justify-self: start;
@@ -157,7 +157,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px 12px;
+		gap: var(--abstand-1) var(--abstand-3);
 	}
 	.neu-label {
 		font-weight: 700;
@@ -168,12 +168,12 @@
 		flex-basis: 100%;
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.gilt {
 		margin: 0;
-		padding: 10px 12px;
-		border-radius: 14px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);

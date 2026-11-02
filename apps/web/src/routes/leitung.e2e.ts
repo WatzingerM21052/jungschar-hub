@@ -771,3 +771,19 @@ test('Jahreswechsel: über den Link in „Kinder“ erreichbar, Felix passt zu G
 	).toBeVisible();
 	await expect(felix).toContainText('Wechsel zu Adler vorgeschlagen');
 });
+
+test('Stammblatt: Rücklink „← Gruppe Wichtel“ führt zur Gruppe des Kindes (B1 §6)', async ({
+	page
+}) => {
+	await alsAnsicht(page, /^Admin/);
+	await bereichsKarte(page, /^Gruppen/).click();
+	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
+	await page.getByRole('radio', { name: /Kinder \(/ }).check();
+	await page.getByRole('link', { name: /^Ida/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Ida /);
+	// Keine Überzeile mehr, kein zweiter Rücklink zum Leitungsraum.
+	await expect(page.getByRole('link', { name: 'Zurück zum Leitungsraum' })).toHaveCount(0);
+	await page.getByRole('link', { name: 'Zurück zur Gruppe Wichtel' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
+	await expect(page.getByRole('radio', { name: /Kinder \(/ })).toBeChecked();
+});

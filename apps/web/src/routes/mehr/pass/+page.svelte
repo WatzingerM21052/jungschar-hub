@@ -38,7 +38,7 @@
 <style>
 	.paesse {
 		display: grid;
-		gap: 16px;
+		gap: var(--abstand-4);
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
 	}
 </style>

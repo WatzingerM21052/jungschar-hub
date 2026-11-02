@@ -15,11 +15,11 @@
 
 <style>
 	.info {
-		border-radius: 18px;
-		padding: 14px 16px;
+		border-radius: var(--radius-mittel);
+		padding: var(--abstand-3) var(--abstand-4);
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--abstand-1);
 		font-size: 14px;
 		line-height: 1.5;
 	}
@@ -28,12 +28,12 @@
 		color: var(--navigation);
 	}
 	.info.achtung {
-		background: #fdecea;
-		color: #7a1c14;
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
 	}
 	.info.gut {
-		background: #e3f1e4;
-		color: #1f4a22;
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
 	}
 	strong {
 		font-size: 15px;

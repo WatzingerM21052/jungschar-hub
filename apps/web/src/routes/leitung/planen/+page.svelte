@@ -16,7 +16,6 @@
 <svelte:head><title>Planen · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Leitungsraum"
 	titel="Planen"
 	untertitel="Termine und Infos erscheinen sofort bei den Familien der Gruppe."
 />
@@ -40,7 +39,7 @@
 
 <style>
 	.werkzeug {
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

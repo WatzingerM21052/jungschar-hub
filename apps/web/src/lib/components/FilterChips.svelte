@@ -30,17 +30,20 @@
 	}
 	.titel {
 		display: block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-		padding: 0 2px 4px;
+		padding: 0 2px var(--abstand-1);
 	}
 	.chips {
 		display: flex;
 		flex-wrap: nowrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 		overflow-x: auto;
-		padding: 2px 2px 6px;
+		/* Platz für den Fokusring (3 px + 2 px Abstand), sonst schneidet der
+		   Scroll-Container ihn ab. Der negative Rand hält die Chips an ihrer Stelle. */
+		padding: 6px;
+		margin: -4px -4px 0;
 		scrollbar-width: none;
 	}
 	label {
@@ -49,7 +52,7 @@
 		display: flex;
 		align-items: center;
 		min-height: 40px;
-		padding: 0 16px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);

@@ -6,6 +6,7 @@
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
+	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
 
 	// nurGruppe: in der Leitungsansicht die Gruppe statt der Kinder der Familie zeigen.
 	let { termin, nurGruppe = false }: { termin: KalenderTermin; nurGruppe?: boolean } = $props();
@@ -21,7 +22,12 @@
 	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
 </script>
 
-<li class="zeile gruppe-{termin.gruppe}" class:abgesagt>
+<!-- Klasse gruppe-<id> nur als Kennung (Tests), die Farbe kommt aus gruppenFarbe(). -->
+<li
+	class="zeile gruppe-{termin.gruppe}"
+	class:abgesagt
+	style="--gruppenfarbe: {gruppenFarbe(termin.gruppe)}"
+>
 	<span class="zeit">
 		{formatUhrzeit(termin.start)}{#if termin.ende}<span class="bis"
 				>–{formatUhrzeit(termin.ende)}</span
@@ -50,28 +56,13 @@
 		/* Schmal: Marke unter dem Text, damit der Titel nicht gequetscht wird. */
 		grid-template-columns: 64px minmax(0, 1fr);
 		grid-template-areas: 'zeit inhalt' 'zeit marke';
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 		align-items: start;
-		padding: 14px 16px;
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
-		/* Unbekannte Gruppen-IDs bekommen keine eigene Farbe, daher der neutrale Rückfall. */
-		border-left: 5px solid var(--gruppenfarbe, var(--akzent));
-	}
-	.gruppe-fuechse {
-		--gruppenfarbe: var(--farbe-petrol-700);
-	}
-	.gruppe-wichtel {
-		--gruppenfarbe: var(--farbe-petrol-500);
-	}
-	.gruppe-minis {
-		--gruppenfarbe: var(--farbe-ocker);
-	}
-	.gruppe-pfarre {
-		--gruppenfarbe: var(--farbe-wappen-gruen);
-	}
-	.gruppe-aktion {
-		--gruppenfarbe: var(--farbe-gelb);
+		border-radius: var(--radius-mittel);
+		/* Gruppenfarbe aus `gruppenFarbe()` (B1 §1), gleich wie der Kalender-Punkt. */
+		border-left: 5px solid var(--gruppenfarbe);
 	}
 	.abgesagt .titel,
 	.abgesagt .zeit {
@@ -80,13 +71,13 @@
 	}
 	.abgesagt-hinweis {
 		align-self: flex-start;
-		margin-top: 4px;
-		font-size: 12px;
+		margin-top: var(--abstand-1);
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 2px 8px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		background: #fdecea;
-		color: var(--farbe-warnung);
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
 	}
 	.zeit {
 		grid-area: zeit;
@@ -98,14 +89,14 @@
 	}
 	.bis {
 		font-weight: 400;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.inhalt {
 		grid-area: inhalt;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.titel {
@@ -120,10 +111,10 @@
 		justify-self: start;
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		font-size: 12px;
+		gap: var(--abstand-1);
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 4px 10px;
+		padding: var(--abstand-1) var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hintergrund);
 		color: var(--text-leise);

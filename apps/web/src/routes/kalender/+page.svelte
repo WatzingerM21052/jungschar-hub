@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FilterChips from '#lib/components/FilterChips.svelte';
+	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -172,8 +173,9 @@
 							<span class="zahl">{tag.getDate()}</span>
 							{#if anzahl}
 								<span class="punkte" aria-hidden="true">
-									{#each proTag.get(schluessel) ?? [] as t (t.id)}<i class="punkt gruppe-{t.gruppe}"
-										></i>{/each}
+									{#each proTag.get(schluessel) ?? [] as t (t.id)}<GruppenPunkt
+											gruppe={t.gruppe}
+										/>{/each}
 								</span>
 							{/if}
 						</button>
@@ -183,7 +185,7 @@
 		</div>
 		<ul class="legende" aria-label="Farben im Kalender">
 			{#each gruppenOptionen as id (id)}
-				<li><i class="punkt gruppe-{id}" aria-hidden="true"></i>{gruppenMarke(id)}</li>
+				<li><GruppenPunkt gruppe={id} groesse={10} />{gruppenMarke(id)}</li>
 			{/each}
 		</ul>
 	</section>
@@ -206,11 +208,11 @@
 
 <style>
 	.abstand {
-		padding-bottom: 16px;
+		padding-bottom: var(--abstand-4);
 	}
 	.abo {
 		min-height: 44px;
-		padding: 0 18px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		border: 1.5px solid var(--akzent);
 		background: var(--flaeche);
@@ -222,9 +224,9 @@
 	.werkzeuge {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 12px;
+		gap: var(--abstand-3);
 		align-items: flex-end;
-		padding-bottom: 18px;
+		padding-bottom: var(--abstand-4);
 	}
 	.werkzeuge :global(.filter) {
 		flex: 1 1 260px;
@@ -233,10 +235,10 @@
 	.tage {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: var(--abstand-5);
 	}
 	.tag {
-		margin: 0 0 8px;
+		margin: 0 0 var(--abstand-2);
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--text-leise);
@@ -248,24 +250,24 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.monat {
 		background: var(--flaeche);
-		border-radius: var(--radius-karte);
-		padding: 16px;
+		border-radius: var(--radius-gross);
+		padding: var(--abstand-4);
 	}
 	.monat-kopf {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding-bottom: 10px;
+		padding-bottom: var(--abstand-2);
 	}
 	.monat-kopf h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.pfeil {
 		width: 44px;
@@ -281,29 +283,29 @@
 	.woche {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.wochentage span {
 		text-align: center;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-		padding: 4px 0;
+		padding: var(--abstand-1) 0;
 	}
 	.woche {
-		margin-top: 4px;
+		margin-top: var(--abstand-1);
 	}
 	.tagfeld {
 		aspect-ratio: 1;
 		max-height: 84px;
 		border: none;
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		font: inherit;
 		cursor: pointer;
 		color: var(--text);
@@ -321,7 +323,7 @@
 	}
 	.tagfeld.heute .zahl {
 		background: var(--akzent);
-		color: #ffffff;
+		color: var(--akzent-text);
 	}
 	.tagfeld.gewaehlt {
 		outline: 2px solid var(--akzent);
@@ -340,50 +342,23 @@
 		display: flex;
 		gap: 3px;
 	}
-	.punkt {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--akzent);
-	}
-	/* Eigene Farbe für Füchse, sonst gleich mit dem Fallback (--akzent) für
-	   unbekannte Gruppen-IDs und damit nicht von diesem zu unterscheiden. */
-	.punkt.gruppe-fuechse {
-		background: var(--farbe-kind-1);
-	}
-	.punkt.gruppe-wichtel {
-		background: var(--farbe-petrol-500);
-	}
-	.punkt.gruppe-minis {
-		background: var(--farbe-ocker);
-	}
-	.punkt.gruppe-pfarre {
-		background: var(--farbe-wappen-gruen);
-	}
-	.punkt.gruppe-aktion {
-		background: #c79400;
-	}
 	.legende {
 		list-style: none;
-		margin: 12px 0 0;
+		margin: var(--abstand-3) 0 0;
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px 14px;
-		font-size: 13px;
+		gap: var(--abstand-1) var(--abstand-3);
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.legende li {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-	}
-	.legende .punkt {
-		width: 10px;
-		height: 10px;
+		gap: var(--abstand-1);
 	}
 	.tagesliste {
-		padding-top: 18px;
+		padding-top: var(--abstand-4);
 	}
 	.tipp {
 		margin: 0;

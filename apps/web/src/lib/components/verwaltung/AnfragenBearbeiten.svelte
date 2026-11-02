@@ -373,41 +373,41 @@
 
 <style>
 	.hinweise-abstand {
-		margin-top: 22px;
+		margin-top: var(--abstand-5);
 	}
 	.hinweise-abstand:empty {
 		display: none;
 	}
 	.anfragen {
 		display: grid;
-		gap: 22px;
+		gap: var(--abstand-5);
 		max-width: 760px;
 	}
 	section {
 		display: grid;
-		gap: 10px;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	h2 {
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	.liste {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.zeile {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
+		gap: var(--abstand-2) var(--abstand-3);
 		min-height: 64px;
-		padding: 10px 8px 10px 14px;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.zeile.hinweis {
 		background: var(--warnung-flaeche);
@@ -416,7 +416,7 @@
 		flex: 1 1 240px;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.satz {
 		flex: 1 1 240px;
@@ -424,48 +424,48 @@
 		margin: 0;
 	}
 	.info {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
 	.info.vorbei {
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 		font-weight: 700;
 	}
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 8px;
+		gap: var(--abstand-1) var(--abstand-2);
 		align-items: center;
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
-		padding: 2px 10px;
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
 	.marke.warnung {
 		background: var(--warnung-flaeche);
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 	.knoepfe {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		margin-left: auto;
 	}
 	.inhalt {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 	}
 	.inhalt p,
 	.absatz {
 		margin: 0;
 	}
 	.absatz + .absatz {
-		margin-top: 8px;
+		margin-top: var(--abstand-2);
 	}
 </style>

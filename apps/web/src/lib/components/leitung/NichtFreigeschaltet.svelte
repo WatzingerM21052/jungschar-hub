@@ -13,8 +13,8 @@
 <style>
 	.nicht-frei {
 		margin: 0;
-		padding: 12px 16px;
-		border-radius: 14px;
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 14px;

@@ -44,7 +44,7 @@
 		z-index: 30;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--abstand-2);
 		width: min(440px, calc(100vw - 32px));
 		pointer-events: none;
 	}
@@ -58,12 +58,12 @@
 		overflow: hidden;
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--abstand-3);
 		background: var(--navigation);
-		color: #ffffff;
-		padding: 6px 8px 6px 18px;
+		color: var(--akzent-text);
+		padding: var(--abstand-1) var(--abstand-2) var(--abstand-1) var(--abstand-4);
 		min-height: 52px;
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 		font-weight: 500;
 		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.3);
 		animation: rein 0.2s ease-out;
@@ -72,11 +72,11 @@
 	p {
 		margin: 0;
 		flex: 1;
-		padding: 8px 0;
+		padding: var(--abstand-2) 0;
 	}
 	button {
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 var(--abstand-3);
 		border: none;
 		border-radius: var(--radius-pille);
 		background: transparent;

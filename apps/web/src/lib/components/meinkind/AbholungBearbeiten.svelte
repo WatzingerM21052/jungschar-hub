@@ -130,9 +130,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px 12px;
+		gap: var(--abstand-1) var(--abstand-3);
 		min-height: 52px;
-		padding: 6px 0;
+		padding: var(--abstand-1) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	li:first-child {
@@ -152,16 +152,16 @@
 		white-space: nowrap;
 	}
 	.leer {
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 	}
 	.aktion {
 		display: flex;
-		margin-top: 12px;
+		margin-top: var(--abstand-3);
 	}
 	.formular {
 		display: grid;
-		gap: 14px;
+		gap: var(--abstand-3);
 		color: var(--text);
 	}
 </style>

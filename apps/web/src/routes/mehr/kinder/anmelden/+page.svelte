@@ -232,11 +232,11 @@
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;
-		margin-bottom: 4px;
+		margin-bottom: var(--abstand-1);
 	}
 	.formular {
 		display: grid;
-		gap: 16px;
+		gap: var(--abstand-4);
 		max-width: 420px;
 	}
 	.erklaerung {
@@ -246,15 +246,15 @@
 	.aktion {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.bestaetigung {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--abstand-2);
 		max-width: 420px;
-		padding: 20px;
-		border-radius: var(--radius-karte);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		box-shadow: inset 0 0 0 2px var(--akzent-hell);
 	}

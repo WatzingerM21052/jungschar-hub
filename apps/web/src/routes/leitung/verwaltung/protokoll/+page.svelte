@@ -179,7 +179,6 @@
 <svelte:head><title>Protokoll · Verwaltung · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	ueber="Verwaltung"
 	titel="Protokoll"
 	untertitel="Wer hat wann was bei wem gemacht. Inhalte stehen hier nie."
 />
@@ -223,17 +222,17 @@
 	.seite {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--abstand-4);
 		max-width: 860px;
 	}
 	.verlauf {
-		padding: 20px 20px 12px;
-		border-radius: var(--radius-karte);
+		padding: var(--abstand-4) var(--abstand-4) var(--abstand-3);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 	}
 	@media (max-width: 480px) {
 		.verlauf {
-			padding: 16px 14px 8px;
+			padding: var(--abstand-4) var(--abstand-3) var(--abstand-2);
 		}
 	}
 </style>

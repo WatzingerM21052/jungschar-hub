@@ -45,7 +45,7 @@
 	.feld {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	label {
@@ -62,10 +62,10 @@
 		font: inherit;
 		width: 100%;
 		min-width: 0;
-		min-height: 46px;
-		padding: 10px 12px;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: 14px;
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
@@ -79,15 +79,15 @@
 		outline-offset: 1px;
 	}
 	.fehlerhaft :global(:is(input, select, textarea)) {
-		border-color: var(--farbe-warnung);
+		border-color: var(--warnung);
 	}
 	.hilfe {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.fehler {
 		font-size: 14px;
 		font-weight: 700;
-		color: var(--farbe-warnung);
+		color: var(--warnung);
 	}
 </style>

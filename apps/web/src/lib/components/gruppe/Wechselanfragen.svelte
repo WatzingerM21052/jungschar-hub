@@ -170,10 +170,10 @@
 		min-width: 0;
 	}
 	.abschnitt {
-		margin: 0 0 12px;
+		margin: 0 0 var(--abstand-3);
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 24px;
+		font-size: var(--text-h2);
 	}
 	.abschnitt:focus {
 		outline: none;
@@ -183,17 +183,17 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.eintrag {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px 16px;
-		padding: 14px 16px;
+		gap: var(--abstand-3) var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
 		background: var(--flaeche);
-		border-radius: 18px;
+		border-radius: var(--radius-mittel);
 	}
 	.eintrag.ein {
 		box-shadow: inset 4px 0 0 var(--akzent);
@@ -202,7 +202,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.alter {
@@ -210,22 +210,22 @@
 		color: var(--text-leise);
 	}
 	.meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.marke {
-		margin-top: 4px;
-		padding: 3px 10px;
+		margin-top: var(--abstand-1);
+		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
-		color: var(--farbe-warnung);
-		font-size: 13px;
+		color: var(--warnung);
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--abstand-2);
 	}
 	.unsichtbar {
 		position: absolute;

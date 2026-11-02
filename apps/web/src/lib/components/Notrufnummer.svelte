@@ -24,10 +24,10 @@
 	.nummer-karte {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: var(--abstand-3);
 		height: 100%;
-		padding: 14px 16px;
-		border-radius: 18px;
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
 	}
@@ -42,14 +42,14 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		font-size: 14px;
 	}
 	.gross {
 		align-self: flex-start;
 		background: var(--farbe-wappen-rot);
 		color: #ffffff;
-		border-radius: 20px;
+		border-radius: var(--radius-mittel);
 	}
 	.gross .nummer {
 		color: #ffffff;
