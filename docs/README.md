@@ -27,5 +27,5 @@ Wo steht was? Für den Einstieg in eine neue Arbeitssitzung zuerst [STAND.md](ST
 - `.superpowers/` (in `.gitignore`):
   - `sdd/<plan>/`: Arbeitsordner eines Plans in Ausführung (Fortschritt, Aufträge, Reviews, Vorher/Nachher-Screenshots). Nach dem Merge löschen.
   - `brainstorm/design-runde/`: Bestandsaufnahme vom 31.10. (Befunde, Screenshots).
-  - `brainstorm/design-bericht/`: Bestandsdokumente Teil A–C vom 1.11. mit 77 Screenshots, Grundlage für das Rework 2.0.
+  - `brainstorm/design-bericht/`: Bestandsdokumente Teil A–C vom 1.11. mit 76 Screenshots, Grundlage für das Rework 2.0.
 - `docs/quellen/downloads/` (in `.gitignore`): lokale Kopien fremder Dokumente zum Lesen.

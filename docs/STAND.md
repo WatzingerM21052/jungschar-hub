@@ -8,10 +8,23 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 2. November 2026)
 
-**Als Nächstes: Design Rework 2.0, Phase 1 (Audit und Umsetzungsplan).**
+**Als Nächstes: Design Rework 2.0, Phase 1 fertigstellen.** Das Audit Teil 1 liegt in [design-rework-2.0/audit.md](design-rework-2.0/audit.md). Fertig sind §1 Quellen und §2 „Es gibt kein Backend“. Am Ende der Datei steht der Abschnitt **„Noch offen“** mit den fehlenden §3–§8 (Matrix, Navigation, Bausteine und Tokens, Widersprüche, offene Punkte, Paketfolge) und den Funden, die es dafür schon gibt. Dort weitermachen.
+
+**Wichtige Funde aus Teil 1:**
+- **Rollenprüfung fehlt:** `albumSichtbarkeit`, `fundAustragen`, `dienstEinteilen` und `tauschBestaetigen` in `lib/demo/zustand.svelte.ts` prüfen die Rolle nicht selbst, das widerspricht dem Querschnitt in §2. Weitere Minis- und Fundbüro-Aktionen sind verdächtig. Das ist vor dem Rework bzw. dem Backend zu beheben.
+- **Widersprüche zum Brief, dem Projektinitiator vorlegen:**
+  - 2FA ist für die Leitung Pflicht (0004), im Brief §15 nur als spätere Erweiterung genannt.
+  - Brief §15 will E-Mail ändern ohne Bestätigungsmail.
+  - Minis: Das Datenmodell kennt liturgische Rollen je Gottesdienst, der Brief §12.1 nur Dienstwochen.
+  - Direktbeitritt per Einladungslink (§11.5).
+  - Die Anmeldung zu Aktionen ist heute nur ein Hinweis.
+  - Für den Footer gibt es keine Rechtstexte (#39).
+  - „Ausloggen“ gegen „Abmelden“.
+- **Testkonten fehlen:** keines für „Admin ohne Ursprung“, im Startzustand keine eingeteilte GL.
+- **Danach:** Audit abschließen, Ergebnisse und Fragen einzeln mit Empfehlung vorlegen (inklusive „Rework vor oder nach Backend #38“), erst dann Phase 2.
 - **Quellen:** [docs/design-rework-2.0/](design-rework-2.0/) mit Designbrief (verbindlich), Claude-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
 - **Phase 1 laut Auftrag:**
-  - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal unter `.superpowers/brainstorm/design-bericht/` (77 Screenshots in `shots/`).
+  - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal unter `.superpowers/brainstorm/design-bericht/` (76 Screenshots in `shots/`, Stand 1.11., vor B1/B2; maßgeblich ist der Code).
   - Eine vollständige Routen-/Feature-/Rollenmatrix anlegen.
   - Bestehendes von Erweiterungen trennen (Brief §17).
   - Die offenen Punkte aus Brief §18 dokumentieren.
@@ -107,7 +120,7 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 | Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelde-Knöpfe je Konto (je Kind, „Mich“, Leitung → Anmeldeliste), zeigen nur einen Hinweis. |
 | Minis | `/minis` | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Zusagen“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Dienste sind antippbar (ⓘ), die Übersicht aller Dienste steht im ⓘ am Seitentitel |
 | Meine Kinder / Meine Daten | `/mehr/kinder`, `/mehr/kinder/[kind]`, `/mehr/kinder/anmelden`, `/mehr/kinder/info/[kind]` | Stammblatt ausfüllen, Einwilligungen und Widerruf, Vorschläge der Leitung bestätigen, Kind über Gruppen-Code oder Einladung hinzufügen, Löschung beantragen, Kind-Protokoll (wenn freigegeben). Volljährige koppeln ihre Eltern selbst (Info-Seite für gekoppelte Eltern). |
-| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/gruppen`, `/abzeichen`, `/termine`, `/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis-Dienstplan**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
+| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/leitung/gruppen`, `/leitung/abzeichen`, `/leitung/termine`, `/leitung/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis-Dienstplan**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
 | Verwaltung | `/leitung/verwaltung`, `/leitung/verwaltung/protokoll` | Nur Verantwortliche und Admin. Teile Gruppen · Leitung · Anfragen · Papierkorb: Gruppen anlegen, auflösen, löschen; Personen, Rollen, Rechte einschränken, Einteilung auf Zeit, Ursprungs-Admin; Löschanfragen, Hinweise, Admin-Übergabe; Papierkorb 30 Tage. **Protokoll:** Zeitleiste mit Filtern, Kind-Protokoll freigeben und als PDF, Archiv-Fristen. |
 | Hilfe & Schutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |

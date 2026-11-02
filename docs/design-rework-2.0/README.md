@@ -5,6 +5,7 @@ Am 2. November 2026 vom Projektinitiator geliefert. Er hat das Rework zusammen m
 | Datei | Inhalt |
 |---|---|
 | [designbrief.md](designbrief.md) | **Verbindlicher Design- und UX-Brief.** Er enthält das Zielbild, Farben und Schrift, die Bildwelt, die Navigation (4 Punkte am Handy, Seitenleiste in drei Zuständen), die Seitenkonzepte, Erweiterungen (§17) und offene Punkte (§18). Im Auftrag heißt die Datei noch `Jungschar_Hub_Designbrief.md`. |
+| [audit.md](audit.md) | **Phase 1 Audit** (Teil 1: Quellen, kein Backend; Rest im Abschnitt „Noch offen“) |
 | [claude-auftrag.md](claude-auftrag.md) | Arbeitsauftrag in fünf Phasen: Audit, Designsystem und Shell, Seiten, Bildwelt mit Higgsfield, Qualitätssicherung. Außerdem stehen dort die unverhandelbaren Regeln. |
 
 **Bestandsdokumente Teil A, B und C** (Ist-Stand vom 1.11., auf die Brief und Auftrag verweisen): Sie liegen nur lokal unter `.superpowers/brainstorm/design-bericht/` (`teil-a-system.md`, `teil-b-familie.md`, `teil-c-leitung.md`, Screenshots in `shots/`). Zusätzlich gibt es sie als privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ).
