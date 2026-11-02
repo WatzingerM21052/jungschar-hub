@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -161,9 +162,18 @@
 		>
 			<Feld id="anmelden-code" label="Code oder Einladung" pflicht fehler={codeFehler}>
 				{#snippet children(a)}
-					<input {...a} type="text" autocomplete="off" bind:value={code} />
+					<input
+						{...a}
+						type="text"
+						autocomplete="off"
+						placeholder="z. B. FUCHS-4821"
+						bind:value={code}
+					/>
 				{/snippet}
 			</Feld>
+			<p class="code-hilfe">
+				Den Code bekommst du von der Gruppenleitung <Erklaerung begriff="code" />
+			</p>
 			<div class="aktion"><Knopf variante="haupt" type="submit">Weiter</Knopf></div>
 		</form>
 	{:else if schritt === 'formular'}
@@ -245,6 +255,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
+	}
+	.code-hilfe {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		color: var(--text-leise);
+		font-size: 14px;
 	}
 	.bestaetigung {
 		display: flex;

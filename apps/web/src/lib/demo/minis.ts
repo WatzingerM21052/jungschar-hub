@@ -123,39 +123,3 @@ export const tauschboerse: Tauschanfrage[] = [
 	// Design-Runde D1: ein Gesuch nach dem Prüffenster, damit die Tauschbörse nie leer ist.
 	{ id: 'tb-3', gottesdienstId: 'g-1213', rolle: 'Leuchter', von: 'Mia', grund: 'Skikurs' }
 ];
-
-/** Selbst geschriebene Erklärungen für Kinder (Glossar). */
-export const glossar: { begriff: string; auch?: string; erklaerung: string }[] = [
-	{
-		begriff: 'Leuchter',
-		erklaerung:
-			'Die Kerzen, die beim Einzug und beim Evangelium neben dem Kreuz bzw. dem Buch getragen werden. Sie zeigen: Jesus ist das Licht.'
-	},
-	{
-		begriff: 'Kreuz',
-		auch: 'Vortragekreuz',
-		erklaerung:
-			'Das große Kreuz an einer Stange. Es geht beim Einzug vorne voraus, alle anderen folgen.'
-	},
-	{
-		begriff: 'Weihrauchfass',
-		auch: 'Thuribel',
-		erklaerung:
-			'Ein Gefäß an Ketten mit glühender Kohle. Darauf kommt Weihrauch, und der duftende Rauch steigt wie ein Gebet nach oben.'
-	},
-	{
-		begriff: 'Schiffchen',
-		auch: 'Navikel',
-		erklaerung:
-			'Ein kleines Gefäß in Form eines Schiffs. Darin ist der Weihrauch mit einem Löffelchen.'
-	},
-	{
-		begriff: 'Kredenz',
-		erklaerung:
-			'Ein kleiner Tisch neben dem Altar. Dort stehen Kelch, Wasser, Wein und die Hostienschale bereit.'
-	},
-	{
-		begriff: 'Ambo',
-		erklaerung: 'Das Lesepult. Von hier werden die Lesungen und das Evangelium vorgelesen.'
-	}
-];

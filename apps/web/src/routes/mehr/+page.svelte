@@ -45,7 +45,6 @@
 </ul>
 
 <footer class="fuss">
-	<span>Testversion · alle Inhalte erfunden</span>
 	<span>Impressum und Datenschutz folgen vor dem Echtbetrieb.</span>
 </footer>
 

@@ -57,7 +57,11 @@ describe('Minis: vergangene Dienste und Tauschbörse', () => {
 		expect(vergangen.open).toBe(false);
 		expect(vergangen.querySelector('summary')!.textContent).toBe('Vergangen (1)');
 		expect(vergangen.textContent).toContain('Gottesdienst gestern');
-		expect(vergangen.querySelectorAll('button')).toHaveLength(0);
+		// Ohne Aktions-Knöpfe; der Dienst-Chip öffnet nur seine Erklärung (Design-Runde B2).
+		const aktionsKnoepfe = [...vergangen.querySelectorAll('button')].filter(
+			(b) => !b.hasAttribute('aria-haspopup')
+		);
+		expect(aktionsKnoepfe).toHaveLength(0);
 		// Gestern steht nur im eingeklappten Bereich.
 		const oben = [...document.querySelectorAll('ul.liste > li')].filter(
 			(li) => !li.closest('details')

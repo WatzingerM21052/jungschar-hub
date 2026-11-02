@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import { allergene } from '#lib/allergene.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { anmeldungen } from '#lib/demo/anmeldungen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -99,12 +100,25 @@
 				<li><strong>{ernaehrung.vegan}</strong> vegan</li>
 			</ul>
 
-			<h3>Allergien und Unverträglichkeiten</h3>
+			<div class="titelzeile">
+				<h3>Allergien und Unverträglichkeiten</h3>
+				<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
+				<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
+					<dl class="codes">
+						{#each allergene as a (a.id)}
+							<div>
+								<dt>{a.id}</dt>
+								<dd>{a.name}</dd>
+							</div>
+						{/each}
+					</dl>
+				</Erklaerung>
+			</div>
 			{#if allergieZeilen.length === 0}
 				<p class="leise">Keine Allergien angegeben.</p>
 			{:else}
 				<table>
-					<caption class="unsichtbar">Allergene nach LMIV mit Anzahl der Kinder</caption>
+					<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
 					<thead>
 						<tr>
 							<th scope="col">Allergen</th>
@@ -130,12 +144,6 @@
 				>
 				<p class="leise klein">Nur bei Bedarf, z. B. beim Ausgeben des Essens.</p>
 			{/if}
-		</div>
-		<div class="hinweis">
-			<InfoBox>
-				Die Buchstaben sind die Allergen-Codes laut LMIV, wie auf österreichischen Speisekarten.
-				Alle Angaben sind erfunden.
-			</InfoBox>
 		</div>
 	</section>
 </div>
@@ -310,7 +318,29 @@
 		cursor: not-allowed;
 		opacity: 0.55;
 	}
-	.hinweis {
-		margin-top: var(--abstand-3);
+	.titelzeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 var(--abstand-2);
+	}
+	.codes {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--abstand-1) var(--abstand-3);
+		margin: 0;
+	}
+	.codes div {
+		display: flex;
+		gap: var(--abstand-2);
+	}
+	.codes dt {
+		min-width: 1.2em;
+		font-weight: 700;
+		color: var(--text);
+	}
+	.codes dd {
+		margin: 0;
 	}
 </style>

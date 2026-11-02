@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
@@ -90,7 +91,10 @@
 		<p class="leise">Nur Hinweise, es wird nichts automatisch gelöscht.</p>
 
 		{#if ohneGruppe.length}
-			<h3>Seit 3 Monaten ohne Gruppe</h3>
+			<div class="titelzeile">
+				<h3>Seit 3 Monaten ohne Gruppe</h3>
+				<Erklaerung begriff="gruppeZuordnen" />
+			</div>
 			<ul class="liste">
 				{#each ohneGruppe as k (k.id)}
 					<li class="zeile">
@@ -113,7 +117,10 @@
 		{/if}
 
 		{#if volljaehrig.length}
-			<h3>Volljährig ohne eigenes Konto</h3>
+			<div class="titelzeile">
+				<h3>Volljährig ohne eigenes Konto</h3>
+				<Erklaerung begriff="trennen" />
+			</div>
 			<ul class="liste">
 				{#each volljaehrig as k (k.id)}
 					<li class="zeile">
@@ -197,8 +204,14 @@
 		font-size: var(--text-h3);
 	}
 	h3 {
-		margin: var(--abstand-2) 0 0;
+		margin: 0;
 		font-size: var(--text-h3);
+	}
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-2);
 	}
 	.leise {
 		margin: 0;

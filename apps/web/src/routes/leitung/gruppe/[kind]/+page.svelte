@@ -12,6 +12,7 @@
 	import StammdatenBearbeiten from '#lib/components/meinkind/StammdatenBearbeiten.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
 	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
 	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
@@ -132,7 +133,6 @@
 	// bearbeiten, keine Papier-Erklärungen. Ohne Recht „Abzeichen“ kein Entfernen.
 	const ohneStammblatt = $derived(glRechtFehlt('stammblatt'));
 	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
-	let ohneKontoInfo = $state(false);
 	// Paket 5d: Anmerkungen gekoppelter Eltern eines volljährigen Mitglieds,
 	// nur lesend. Nie die Kopplung selbst oder was die Eltern sehen.
 	const anmerkungen = $derived(
@@ -335,16 +335,8 @@
 					<ul class="marken" aria-label="Auf einen Blick">
 						{#if kind.ohneElternKonto}
 							<li class="mit-info">
-								<span class="marke">Ohne Eltern-Konto</span>
-								<button
-									type="button"
-									class="info-knopf"
-									aria-expanded={ohneKontoInfo}
-									aria-controls="ohne-konto-info"
-									aria-label="Was heißt „Ohne Eltern-Konto“?"
-									onclick={() => (ohneKontoInfo = !ohneKontoInfo)}
-									><span aria-hidden="true">ⓘ</span></button
-								>
+								<span class="marke">{wortschatz.ohneElternKonto.name}</span>
+								<Erklaerung begriff="ohneElternKonto" />
 							</li>
 						{/if}
 						{#if gesundheit && kind.notfall.allergene.length}
@@ -375,12 +367,6 @@
 							</li>
 						{/if}
 					</ul>
-					{#if kind.ohneElternKonto && ohneKontoInfo}
-						<p class="erklaerung" id="ohne-konto-info">
-							Die Erziehungsberechtigten haben kein Konto. Die Gruppenleitung pflegt das Stammblatt,
-							Zustimmungen kommen als unterschriebene Erklärung.
-						</p>
-					{/if}
 
 					{#if ohneStammblatt}
 						<div class="nicht-frei"><NichtFreigeschaltet /></div>
@@ -437,6 +423,7 @@
 								: ''}"
 							fest={amPc.current}
 						>
+							{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
 							<ErlaubnisRaster {kind} />
 							<div class="aktion">
 								{#if darfPflegen}
@@ -611,6 +598,7 @@
 							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
 							fest={amPc.current}
 						>
+							{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 							{#if kind.hinweisLeitung}
 								<p class="hinweis">{kind.hinweisLeitung}</p>
 							{:else}
@@ -779,23 +767,6 @@
 	.mit-info {
 		display: inline-flex;
 		align-items: center;
-	}
-	.info-knopf {
-		width: 44px;
-		height: 44px;
-		margin: -10px -6px -10px -2px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: transparent;
-		color: var(--akzent);
-		font: inherit;
-		font-size: 18px;
-		line-height: 1;
-		cursor: pointer;
-	}
-	.info-knopf:hover,
-	.info-knopf[aria-expanded='true'] {
-		background: var(--akzent-hell);
 	}
 	.zu-familie {
 		display: flex;

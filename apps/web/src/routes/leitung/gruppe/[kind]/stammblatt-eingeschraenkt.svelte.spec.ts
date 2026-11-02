@@ -213,6 +213,8 @@ describe('Stammblatt: eingeteilt bei einem Kind ohne Eltern-Konto', () => {
 		await expect.element(vorschlaege).toBeVisible();
 		expect(vorschlaege.elements()).toHaveLength(1);
 		expect(vorschlaege.element().closest('#notfall')).not.toBeNull();
-		expect(document.querySelector('#erlaubnisse button')).toBeNull();
+		// Kacheln und ⓘ öffnen nur Erklärungen (Design-Runde B2), ein Vorschlag-Knopf fehlt.
+		const knoepfe = [...document.querySelectorAll('#erlaubnisse button')];
+		expect(knoepfe.filter((b) => !b.hasAttribute('aria-haspopup'))).toHaveLength(0);
 	});
 });

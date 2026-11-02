@@ -58,12 +58,7 @@
 		Auch nicht Erwachsene, die du kennst. Es ist nie deine Schuld. Erzähl es einer Person, der du
 		vertraust, oder ruf an.
 	</p>
-	<Notrufnummer
-		gross
-		nummer="147"
-		name="Rat auf Draht"
-		text="anonym · kostenlos · rund um die Uhr"
-	/>
+	<Notrufnummer gross nummer="147" name="Rat auf Draht" text="rund um die Uhr, anonym, kostenlos" />
 </section>
 
 <section aria-labelledby="notrufe">

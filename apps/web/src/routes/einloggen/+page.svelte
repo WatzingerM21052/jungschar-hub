@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -48,7 +49,9 @@
 			<h1>{wortschatz.einloggen.name}</h1>
 			<p>
 				Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-				Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey ein.
+				Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
+					begriff="passkey"
+				/> ein.
 			</p>
 		</header>
 

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { handyNavigation, pcNavigation } from './navigation';
-import { wortschatz, zuPruefen, type Begriff, type BegriffSchluessel } from './wortschatz';
+import { erlaubnisKatalog } from './verwaltung/stammblatt';
+import {
+	erlaubnisSatz,
+	miniBegriff,
+	miniBegriffe,
+	wortschatz,
+	zuPruefen,
+	type Begriff,
+	type BegriffSchluessel
+} from './wortschatz';
 
 /**
  * Sätze zählen (Design-Runde B2, Spez. §1.1): Satzende ist ein Punkt,
@@ -54,6 +63,45 @@ describe('Wortschatz', () => {
 		for (const { schluessel, begriff } of zuPruefen()) {
 			expect(begriff).toBe(wortschatz[schluessel]);
 		}
+	});
+
+	it('Erlaubnis-Sätze nennen den Vornamen und passen zum Stand, alle sind zu prüfen', () => {
+		for (const { id } of erlaubnisKatalog) {
+			for (const stand of ['ja', 'nein', 'offen'] as const) {
+				const { titel, text } = erlaubnisSatz(id, 'Lena', stand);
+				expect(titel).toBe(erlaubnisKatalog.find((e) => e.id === id)?.label);
+				expect(text).toContain('Lena');
+				expect(text).not.toMatch(/[{}]/);
+				expect(saetze(text)).toBeLessThanOrEqual(3);
+			}
+		}
+		expect(erlaubnisSatz('kleingruppe', 'Lena', 'ja').text).toBe(
+			'Lena darf bei Aktionen in einer Kleingruppe ohne Leiter*in unterwegs sein (z. B. Rätselrallye).'
+		);
+		expect(erlaubnisSatz('rad', 'Jonas', 'nein').text).toMatch(/^Jonas darf nicht /);
+		const geprueft = zuPruefen().map((e) => e.schluessel);
+		for (const s of [
+			'erlaubnisAlleinHeim',
+			'erlaubnisPrivatauto',
+			'erlaubnisKleingruppe',
+			'erlaubnisRad',
+			'erlaubnisSchwimmen',
+			'erlaubnisErsteHilfe',
+			...miniBegriffe,
+			'hinweisLeitung',
+			'rollen',
+			'rolleGl',
+			'rolleVerantwortlich',
+			'rolleAdmin',
+			'ursprungsAdmin'
+		] as const)
+			expect(geprueft).toContain(s);
+	});
+
+	it('jeder Mini-Dienst hat einen Eintrag für den Chip', () => {
+		for (const rolle of ['Leuchter', 'Kreuz', 'Weihrauchfass', 'Schiffchen'])
+			expect(miniBegriff(rolle)).toBeDefined();
+		expect(miniBegriff('Unbekannt')).toBeUndefined();
 	});
 
 	it('Handy und PC nennen Start und Aktionen gleich, aus dem Wortschatz', () => {

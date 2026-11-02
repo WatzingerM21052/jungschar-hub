@@ -45,14 +45,13 @@
 		gap: var(--abstand-1);
 		font-size: 14px;
 	}
+	/* Design-Runde B2 (F-46): ein Schild, kein Anruf-Knopf. */
 	.gross {
 		align-self: flex-start;
-		background: var(--farbe-wappen-rot);
-		color: #ffffff;
+		border: 2px solid var(--farbe-wappen-rot);
 		border-radius: var(--radius-mittel);
 	}
 	.gross .nummer {
-		color: #ffffff;
 		font-size: 40px;
 	}
 	.gross .text strong {

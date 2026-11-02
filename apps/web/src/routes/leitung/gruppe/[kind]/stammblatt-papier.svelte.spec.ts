@@ -32,7 +32,7 @@ describe('Stammblatt ohne Eltern-Konto', () => {
 		await expect.element(page.getByText('Ohne Eltern-Konto', { exact: true })).toBeVisible();
 
 		const info = page.getByRole('button', { name: 'Was heißt „Ohne Eltern-Konto“?' });
-		await expect.element(info).toHaveAttribute('aria-expanded', 'false');
+		// Design-Runde B2: das ⓘ öffnet einen Dialog statt aufzuklappen.
 		await info.click();
 		await expect
 			.element(
@@ -41,6 +41,7 @@ describe('Stammblatt ohne Eltern-Konto', () => {
 				)
 			)
 			.toBeVisible();
+		await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 
 		await expect
 			.element(page.getByRole('button', { name: 'Stammdaten bearbeiten' }))

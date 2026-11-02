@@ -76,7 +76,11 @@ describe('Verwaltung: Anfragen und Papierkorb nach Rolle', () => {
 		await expect
 			.element(page.getByText('Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.'))
 			.toBeVisible();
-		await expect.element(page.getByText('Wiederherstellen kann nur der Admin.')).toBeVisible();
+		// Design-Runde B2 (L-48): der Satz steht im ⓘ.
+		await page.getByRole('button', { name: 'Was heißt „Papierkorb“?' }).click();
+		await expect
+			.element(page.getByRole('dialog').getByText(/Wiederherstellen kann nur der Admin./))
+			.toBeVisible();
 	});
 
 	it('Johanna (Admin): „Bestätigen“ nennt die Folgen', async () => {

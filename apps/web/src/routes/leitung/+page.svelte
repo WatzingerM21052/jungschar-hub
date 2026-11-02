@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
-	import TestdatenHinweis from '#lib/components/TestdatenHinweis.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import { infoAufgaben, kindAufgaben, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
@@ -303,7 +302,15 @@
 			? 'Noch keine Gruppe'
 			: `${gruppenListe.length} Gruppen`}
 >
-	{#snippet aktionen()}<TestdatenHinweis />{/snippet}
+	<!-- Design-Runde B2 (L-09): der Datenschutz-Kasten steht im ⓘ, passend zur Rolle. -->
+	{#snippet info()}
+		<Erklaerung
+			begriff="leitungDatenschutz"
+			text={verwaltung
+				? 'Du siehst alle Gruppen, weil du die Jungschar verantwortest. Notfall- und Gesundheitsdaten kommen erst nach der Freigabe durch das Datenschutzreferat dazu.'
+				: undefined}
+		/>
+	{/snippet}
 </SeitenKopf>
 
 {#if uebergabeLaufend}
@@ -397,14 +404,6 @@
 		</div>
 	{/if}
 </section>
-
-<div class="hinweis">
-	<InfoBox titel="Datenschutz im Leitungsbereich">
-		Leiter*innen sehen nur die Daten ihrer eigenen Gruppen. Notfall- und Gesundheitsdaten kommen
-		erst nach der Freigabe durch das Datenschutzreferat dazu (Phase 2). In der Testversion ist alles
-		erfunden.
-	</InfoBox>
-</div>
 
 <style>
 	section {
@@ -552,9 +551,6 @@
 		font-weight: 700;
 		color: var(--text-leise);
 		padding-left: var(--abstand-1);
-	}
-	.hinweis {
-		padding-top: var(--abstand-5);
 	}
 	@media (min-width: 960px) {
 		.bereiche {

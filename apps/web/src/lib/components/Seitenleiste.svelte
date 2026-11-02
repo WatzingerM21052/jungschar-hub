@@ -4,6 +4,7 @@
 	import Angemeldet from './Angemeldet.svelte';
 	import Icon from './Icon.svelte';
 	import RollenSchalter from './RollenSchalter.svelte';
+	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
@@ -32,7 +33,7 @@
 		</span>
 	</a>
 
-	<div class="konto"><Angemeldet /></div>
+	<div class="konto"><Angemeldet /><TestdatenHinweis dunkel /></div>
 
 	{#each gruppen as gruppe (gruppe.titel ?? 'haupt')}
 		{#if gruppe.titel}<span class="gruppe">{gruppe.titel}</span>{/if}
@@ -78,6 +79,10 @@
 		top: 0;
 	}
 	.konto {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-2);
 		margin: 0 var(--abstand-1) var(--abstand-2);
 		padding: var(--abstand-2) var(--abstand-3);
 		border-radius: var(--radius-mittel);

@@ -345,6 +345,10 @@ test('Eltern informiert halten scrollt bei 390 px nicht seitwärts', async ({ pa
 		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 	await alsEliasZuEltern(page);
 	await page.getByRole('button', { name: 'Was heißt „Eltern informiert halten“?' }).click();
+	// Design-Runde B2: Dialog statt Aufklappen, vor dem Weitermachen schließen.
+	await expect(page.getByRole('dialog')).toBeVisible();
+	expect(await breiter()).toBe(false);
+	await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 	const link = await linkMitPassErzeugen(page);
 	await expect(page.getByText('Bitte bei Ausflügen an die Sonnencreme denken.')).toBeVisible();
 	expect(await breiter()).toBe(false);

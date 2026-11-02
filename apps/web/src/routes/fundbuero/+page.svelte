@@ -1,9 +1,10 @@
 <script lang="ts">
-	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { Fundstueck } from '#lib/demo/fundbuero.ts';
 	import {
 		demo,
@@ -35,14 +36,17 @@
 <SeitenKopf
 	titel="Fundbüro"
 	untertitel="Liegen gebliebene Sachen von Gruppenstunden und Ausflügen."
-/>
-
-<InfoBox
-	>Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Fundstücke
-	bleiben hier, bis sie abgeholt sind.{leitung
-		? ' Beim Austragen wird das Foto gelöscht.'
-		: ''}</InfoBox
 >
+	<!-- Design-Runde B2 (F-52): der Datenschutz-Kasten steht im ⓘ. -->
+	{#snippet info()}
+		<Erklaerung
+			begriff="fundbuero"
+			text="{wortschatz.fundbuero.erklaerung}{leitung
+				? ' Beim Austragen wird das Foto gelöscht.'
+				: ''}"
+		/>
+	{/snippet}
+</SeitenKopf>
 
 {#if demo.fundstuecke.length === 0}
 	<div class="abstand">

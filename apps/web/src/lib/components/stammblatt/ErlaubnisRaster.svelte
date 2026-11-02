@@ -1,10 +1,15 @@
 <script lang="ts">
-	import type { Kind } from '#lib/verwaltung/modell.ts';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import type { ErlaubnisId, Kind } from '#lib/verwaltung/modell.ts';
 	import { erlaubnisKatalog, vorschlagFuer } from '#lib/verwaltung/stammblatt.ts';
+	import { erlaubnisSatz } from '#lib/wortschatz.ts';
 
 	/*
 	 * Erlaubnisse als Symbol-Raster (Entwurf C): in zwei Sekunden erfasst.
 	 * Der Text „Rad: nein“ steht für Screenreader im Namen, Symbole sind stumm.
+	 * Design-Runde B2: Jede Kachel ist antippbar und erklärt die Erlaubnis in
+	 * einem ganzen Satz mit dem Vornamen. Ja/Nein ändern bleibt beim Knopf
+	 * „Bearbeiten“ bzw. „Vorschlag machen“.
 	 */
 	let { kind }: { kind: Kind } = $props();
 
@@ -21,21 +26,43 @@
 	);
 	const zeichen = { ja: '✓', nein: '✕', offen: '?' } as const;
 	const standText = { ja: 'ja', nein: 'nein', offen: 'noch offen' } as const;
+
+	let gewaehlt = $state<{ id: ErlaubnisId; stand: Stand }>();
+	let offen = $state(false);
+	const satz = $derived(
+		gewaehlt ? erlaubnisSatz(gewaehlt.id, kind.vorname, gewaehlt.stand) : undefined
+	);
 </script>
 
 <ul class="raster">
 	{#each karten as k (k.id)}
-		<li class="karte {k.stand}" class:vorschlag={k.vorschlag}>
-			<span class="punkt" aria-hidden="true">{zeichen[k.stand]}</span>
-			<span class="symbol" aria-hidden="true">{k.symbol}</span>
-			<span class="name"
-				>{k.kurz}<span class="unsichtbar"
-					>: {standText[k.stand]}{k.vorschlag ? `, Vorschlag von ${k.vorschlag.vonName}` : ''}</span
-				></span
+		<li>
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				class="karte {k.stand}"
+				class:vorschlag={k.vorschlag}
+				onclick={() => {
+					gewaehlt = { id: k.id, stand: k.stand };
+					offen = true;
+				}}
 			>
+				<span class="punkt" aria-hidden="true">{zeichen[k.stand]}</span>
+				<span class="symbol" aria-hidden="true">{k.symbol}</span>
+				<span class="name"
+					>{k.kurz}<span class="unsichtbar"
+						>: {standText[k.stand]}{k.vorschlag
+							? `, Vorschlag von ${k.vorschlag.vonName}`
+							: ''}</span
+					></span
+				>
+			</button>
 		</li>
 	{/each}
 </ul>
+<Erklaerung bind:offen titel={satz?.titel ?? ''} text={satz?.text}>
+	{#snippet ausloeser()}{/snippet}
+</Erklaerung>
 {#if karten.some((k) => k.vorschlag)}
 	<p class="legende">
 		<span class="muster" aria-hidden="true"></span> Gestrichelt: Vorschlag, gilt schon, wartet auf die
@@ -57,8 +84,18 @@
 			grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
 		}
 	}
+	.raster li {
+		display: flex;
+	}
 	.karte {
 		position: relative;
+		width: 100%;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -69,6 +106,9 @@
 		background: var(--hintergrund);
 		border: 1.5px solid transparent;
 		text-align: center;
+	}
+	.karte:is(:hover, :active) {
+		border-color: var(--akzent);
 	}
 	.symbol {
 		font-size: 24px;

@@ -17,6 +17,7 @@
 		fest = false,
 		onzeigen,
 		ton,
+		info,
 		children
 	}: {
 		id: string;
@@ -27,6 +28,8 @@
 		fest?: boolean;
 		onzeigen?: () => void;
 		ton?: 'notfall' | 'pass';
+		/** ⓘ hinter dem Titel (Design-Runde B2). */
+		info?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -39,6 +42,7 @@
 		<div class="kopf">
 			<span class="symbol" aria-hidden="true">{symbol}</span>
 			<h2 class="titel" id={titelId}>{titel}</h2>
+			{#if info}{@render info()}{/if}
 		</div>
 		<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
 	</section>
@@ -48,6 +52,9 @@
 			<span class="symbol" aria-hidden="true">{symbol}</span>
 			<span class="titel">{titel}</span>
 			<span class="zusammenfassung">{zusammenfassung}</span>
+			<!-- ⓘ rechts neben dem Pfeil-Bereich, nicht in der Mitte der Zeile: ein Tipp
+			     auf den Kopf soll weiter auf- und zuklappen (Design-Runde B2). -->
+			{#if info}{@render info()}{/if}
 			<span class="pfeil" aria-hidden="true">
 				<svg viewBox="0 0 16 16" width="16" height="16"
 					><path

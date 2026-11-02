@@ -53,8 +53,10 @@ test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
 	await expect(page.getByText('Du hast dich gemeldet')).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByText('Du hast dich gemeldet')).toHaveCount(0);
-	await page.getByRole('radio', { name: 'Was ist was?' }).check();
-	await expect(page.getByText('Thuribel')).toBeVisible();
+	// Design-Runde B2: „Was ist was?“ steht jetzt im ⓘ am Titel.
+	await expect(page.getByRole('radio', { name: 'Was ist was?' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Was heißt „Minis“?' }).click();
+	await expect(page.getByRole('dialog').getByText(/Thuribel/)).toBeVisible();
 });
 
 test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {

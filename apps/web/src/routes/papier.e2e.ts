@@ -121,6 +121,9 @@ test('Stammblatt ohne Eltern-Konto scrollt bei 390 px nicht seitwärts', async (
 		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 	await page.getByRole('button', { name: 'Was heißt „Ohne Eltern-Konto“?' }).click();
 	await expect(page.getByText(/Die Erziehungsberechtigten haben kein Konto\./)).toBeVisible();
+	// Design-Runde B2: Dialog statt Aufklappen, vor dem Weitermachen schließen.
+	expect(await breiter()).toBe(false);
+	await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 	await erklaerungHochladen(page, 'Datenschutzinfo');
 	await expect(page.getByText('erklaerung.pdf')).toBeVisible();
 	expect(await breiter()).toBe(false);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import {
@@ -44,13 +45,10 @@
 
 <svelte:head><title>Galerie · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden." />
-
-<InfoBox titel="So schützen wir die Fotos">
-	Die Leitung legt bei jedem Album fest, wer es sehen darf. Zwei Leiter*innen geben jedes Foto frei.
-	Die Fotos bleiben dauerhaft im Album. Ein Kind ist darauf aber nur zu sehen, solange seine Familie
-	zustimmt. Ein Widerruf blendet es sofort aus.
-</InfoBox>
+<SeitenKopf titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
+	<!-- Design-Runde B2 (F-53): „So schützen wir die Fotos“ steht im ⓘ. -->
+	{#snippet info()}<Erklaerung begriff="fotoSchutz" />{/snippet}
+</SeitenKopf>
 
 <ul class="alben">
 	{#each demo.alben as a (a.id)}
@@ -85,7 +83,6 @@
 		</li>
 	{/each}
 </ul>
-<p class="hinweis">In der Testversion sind bewusst keine Fotos hinterlegt.</p>
 
 {#if oeffentlich}
 	<Bestaetigung
@@ -197,8 +194,5 @@
 		height: 8px;
 		border-radius: 50%;
 		background: currentColor;
-	}
-	.hinweis {
-		padding-top: var(--abstand-4);
 	}
 </style>

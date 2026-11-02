@@ -3,7 +3,11 @@ import { expect, kontoWechseln, test } from '../lib/e2e-hilfen';
 test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
-	await expect(page.getByText('alle Inhalte sind erfunden')).toBeVisible();
+	// Design-Runde B2 (F-07): ein Badge „Testdaten ⓘ“ im Kopf statt des Satzes.
+	await expect(page.getByText('alle Inhalte sind erfunden')).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: 'Was heißt „Testdaten“?' }).locator('visible=true')
+	).toHaveCount(1);
 	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
 	// Welcher Termin das ist, hängt vom Datum ab (Testdaten folgen dem echten Kalender).
 	await expect(naechstes.getByRole('heading', { level: 2 })).toBeVisible();
