@@ -38,3 +38,10 @@ Wunsch des Projektinitiators: kompakter und bildhafter statt Textketten.
 - Neue Tokens `--erfolg`, `--erfolg-flaeche`, `--erfolg-rand`.
 - Allgemeiner Grundsatz ab jetzt: Wichtiges kompakt und bildhaft (Symbol + Farbe) statt Textketten, nicht zu viel auf einmal.
 - Design-Bericht (Ist-Stand nach D2, Farbpalette, alle Seiten): privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ), Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/`.
+
+## Bausteine: Reihenfolge und B1 freigegeben (1./2. November 2026)
+
+- Reihenfolge: B1 Grundlagen → B2 Erklären (ⓘ, Wortschatz) → B3 Kompakt (Listenzeile, Dialoge, Reiter am Handy), danach die Bereiche.
+- B1 Grundlagen am 2.11. freigegeben, Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b1-grundlagen.md`. Grundlage sind die Ist-Werte aus dem Design-Bericht (z. B. 11 Radien, 8 Abschnittsgrößen, 3 Grüntöne, Füchse in zwei Farben, ungenutzte Abstands-Tokens).
+- Der Projektinitiator kündigt ein detaillierteres „Design Rework 2.0“ an.
+
