@@ -47,7 +47,7 @@ export const wortschatz = {
 	hinweisLeitung: {
 		name: 'Hinweis für die Leitung',
 		erklaerung:
-			'Eine kurze Notiz, die die Leitung für sich über ein Kind schreibt, damit alle in der Gruppe Bescheid wissen. Sehen können sie nur die Leitung und die Familie. Stimmt etwas nicht, kannst du widersprechen: Sag es der Leitung, dann wird die Notiz geändert oder gelöscht.',
+			'Eine kurze Notiz der Gruppenleitung zu einem Kind, damit alle, die es betreuen, Bescheid wissen. Sehen können sie nur die Leitung und die Familie. Stimmt etwas nicht, kannst du widersprechen: Sprich die Leitung an, dann schaut sie sich die Notiz mit dir an.',
 		pruefen: true
 	},
 	abenteuerPass: { name: 'Abenteuer-Pass' },
@@ -179,7 +179,7 @@ export const wortschatz = {
 	testdaten: {
 		name: 'Testdaten',
 		erklaerung:
-			'Das ist eine Testversion: Alle Namen, Kinder und Termine sind erfunden. Was du änderst, gilt nur, bis du die Seite neu lädst oder dich ausloggst. Es werden keine Mails verschickt und keine Dateien gespeichert.'
+			'Das ist eine Testversion: Alle Namen, Kinder und Termine sind erfunden. Was du änderst, gilt nur, bis du die Seite neu lädst. Es werden keine Mails verschickt und keine Dateien gespeichert.'
 	},
 	fundbuero: {
 		name: 'Fundbüro',
@@ -196,7 +196,13 @@ export const wortschatz = {
 	leitungDatenschutz: {
 		name: 'Datenschutz im Leitungsbereich',
 		erklaerung:
-			'Du siehst nur die Daten der Kinder deiner eigenen Gruppen. Notfall- und Gesundheitsdaten kommen erst nach der Freigabe durch das Datenschutzreferat dazu.'
+			'Du siehst nur die Daten der Kinder deiner eigenen Gruppen. Im Echtbetrieb kommen Notfall- und Gesundheitsdaten erst nach der Freigabe durch das Datenschutzreferat dazu.'
+	},
+	leitungDatenschutzVerwaltung: {
+		name: 'Datenschutz im Leitungsbereich',
+		erklaerung:
+			'Du siehst alle Gruppen, weil du die Jungschar verantwortest. Im Echtbetrieb kommen Notfall- und Gesundheitsdaten erst nach der Freigabe durch das Datenschutzreferat dazu.',
+		pruefen: true
 	},
 	allergenCodes: {
 		name: 'Allergen-Codes',
@@ -206,13 +212,13 @@ export const wortschatz = {
 	rollen: {
 		name: 'Rollen',
 		erklaerung:
-			'Was jemand im Jungschar-Hub darf, hängt von der Rolle ab. Fehlt bei einer Person das ⋯-Menü, darfst du ihre Rolle nicht ändern: Verantwortliche und Admins ändert nur der Admin.',
+			'Was jemand im Jungschar-Hub darf, hängt von der Rolle ab. Fehlt bei einer Person das ⋯-Menü, darfst du sie nicht ändern: Verantwortliche ändert nur der Admin, Admins nur ein Ursprungs-Admin, und Ursprungs-Admins sowie die eigene Rolle ändert niemand.',
 		pruefen: true
 	},
 	rolleGl: {
 		name: 'GL (Gruppenleitung)',
 		erklaerung:
-			'Leitet eine Gruppe und sieht nur die Kinder der eigenen Gruppen. Trägt Anwesenheit und Abzeichen ein und plant Termine.',
+			'Leitet eine Gruppe und sieht die Kinder der eigenen Gruppen, dazu die Kinder von Aktionen, für die sie eingeteilt ist. Trägt Anwesenheit und Abzeichen ein und plant Termine.',
 		pruefen: true
 	},
 	rolleVerantwortlich: {
@@ -224,7 +230,7 @@ export const wortschatz = {
 	rolleAdmin: {
 		name: 'Admin',
 		erklaerung:
-			'Darf alles, was Verantwortliche dürfen. Nur der Admin stellt Gelöschtes aus dem Papierkorb wieder her, ändert Verantwortliche und Admins und schränkt Rechte von GL ein.',
+			'Darf alles, was Verantwortliche dürfen. Nur der Admin stellt Gelöschtes aus dem Papierkorb wieder her, ändert Verantwortliche und schränkt Rechte von GL ein.',
 		pruefen: true
 	},
 	trennen: {
@@ -247,7 +253,7 @@ export const wortschatz = {
 	heikel: {
 		name: 'Heikel',
 		erklaerung:
-			'Markiert Einträge, die besonders sensible Daten betreffen, z. B. Notfallkarten, Rechte oder Löschungen. Das ist kein Fehlverhalten.'
+			'Markiert Einträge, die besonders sensible Daten betreffen, z. B. Löschungen, Rollen und Rechte oder Freigaben. Das ist kein Fehlverhalten.'
 	}
 } satisfies Record<string, Begriff>;
 

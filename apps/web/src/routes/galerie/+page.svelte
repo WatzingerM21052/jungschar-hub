@@ -83,6 +83,8 @@
 		</li>
 	{/each}
 </ul>
+<!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
+<p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
 
 {#if oeffentlich}
 	<Bestaetigung
@@ -194,5 +196,11 @@
 		height: 8px;
 		border-radius: 50%;
 		background: currentColor;
+	}
+	.hinweis {
+		margin: 0;
+		padding-top: var(--abstand-4);
+		font-size: var(--text-klein);
+		color: var(--text-leise);
 	}
 </style>

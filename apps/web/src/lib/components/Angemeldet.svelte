@@ -2,14 +2,14 @@
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
-	/* Wer gerade angemeldet ist (Spez. §1.4). Im Echtbetrieb aus der Anmeldung. */
+	/* Wer gerade eingeloggt ist (Spez. §1.4). Im Echtbetrieb aus dem Login. */
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 </script>
 
 <p class="angemeldet">
 	<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">{konto.initialen}</span>
 	<span class="text">
-		<span class="unsichtbar">Angemeldet als </span>
+		<span class="unsichtbar">Eingeloggt als </span>
 		<strong>{konto.name}</strong>
 		{#if konto.zusatz}<span class="zusatz">{konto.zusatz}</span>{/if}
 	</span>

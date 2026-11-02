@@ -128,7 +128,7 @@
 {#if istEltern && nichtsMehr}
 	<Leer
 		titel="{kind.vorname} entscheidet selbst."
-		text="{kind.vorname} ist volljährig und hat ein eigenes Konto. Daten und Einwilligungen pflegt {kind.vorname} jetzt selbst."
+		text="{kind.vorname} ist volljährig und hat ein eigenes Konto. Daten, Erlaubnisse und Einwilligungen pflegt {kind.vorname} jetzt selbst."
 	/>
 {:else}
 	<div class="blatt" class:pc={amPc.current}>
@@ -156,7 +156,9 @@
 				<div>
 					<h2 id="aktuell-titel">Daten noch aktuell?</h2>
 					<p>
-						Ein neues Jahr hat begonnen. Stimmt noch alles bei {istSelbst ? 'dir' : kind.vorname}?
+						Ein neues Gruppenjahr hat begonnen. Stimmt noch alles bei {istSelbst
+							? 'dir'
+							: kind.vorname}?
 					</p>
 				</div>
 				<div class="knoepfe">
@@ -234,9 +236,11 @@
 							{kind}
 							{stichtag}
 							darf={bearbeiten}
-							leerText={istSelbst
-								? 'Niemand eingetragen: Du gehst allein oder deine Eltern holen dich.'
-								: undefined}
+							leerText={!istSelbst
+								? undefined
+								: alter !== undefined && alter >= 18
+									? 'Niemand eingetragen: Du gehst allein nach Hause.'
+									: 'Niemand eingetragen: Du gehst allein oder deine Eltern holen dich.'}
 						/>
 					</Abschnitt>
 				{/if}

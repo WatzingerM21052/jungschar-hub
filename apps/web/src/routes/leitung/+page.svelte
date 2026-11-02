@@ -304,12 +304,7 @@
 >
 	<!-- Design-Runde B2 (L-09): der Datenschutz-Kasten steht im ⓘ, passend zur Rolle. -->
 	{#snippet info()}
-		<Erklaerung
-			begriff="leitungDatenschutz"
-			text={verwaltung
-				? 'Du siehst alle Gruppen, weil du die Jungschar verantwortest. Notfall- und Gesundheitsdaten kommen erst nach der Freigabe durch das Datenschutzreferat dazu.'
-				: undefined}
-		/>
+		<Erklaerung begriff={verwaltung ? 'leitungDatenschutzVerwaltung' : 'leitungDatenschutz'} />
 	{/snippet}
 </SeitenKopf>
 

@@ -55,11 +55,11 @@
 </script>
 
 <div class="papierkorb">
-	<p class="satz">
-		Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.
+	<div class="satz">
+		<span>Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.</span>
 		<!-- Design-Runde B2 (L-48): „Wiederherstellen kann nur der Admin“ steht im ⓘ. -->
 		{#if !admin}<Erklaerung begriff="papierkorb" />{/if}
-	</p>
+	</div>
 
 	{#if eintraege.length === 0}
 		<Leer titel="Der Papierkorb ist leer" />

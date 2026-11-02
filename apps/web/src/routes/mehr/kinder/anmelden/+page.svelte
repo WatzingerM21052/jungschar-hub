@@ -171,9 +171,10 @@
 					/>
 				{/snippet}
 			</Feld>
-			<p class="code-hilfe">
-				Den Code bekommst du von der Gruppenleitung <Erklaerung begriff="code" />
-			</p>
+			<div class="code-hilfe">
+				<span>Den Code bekommst du von der Gruppenleitung</span>
+				<Erklaerung begriff="code" />
+			</div>
 			<div class="aktion"><Knopf variante="haupt" type="submit">Weiter</Knopf></div>
 		</form>
 	{:else if schritt === 'formular'}
