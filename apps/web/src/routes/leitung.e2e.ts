@@ -270,14 +270,14 @@ test('Stammblatt am PC: Kinderliste und Sprungmarken', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clara Leitner');
 
 	const marken = page.getByRole('navigation', { name: 'Sprungmarken' });
-	await expect(marken.getByRole('link', { name: 'Pass', exact: true })).toHaveAttribute(
+	await expect(marken.getByRole('link', { name: 'Abenteuer-Pass', exact: true })).toHaveAttribute(
 		'href',
 		'#pass'
 	);
 	// Abschnitte sind am PC offen, die Notfallkarte bleibt zu, bis man sie öffnet.
 	await expect(page.getByText('Rad: nein')).toBeVisible();
 	await expect(page.locator('#notfall')).not.toHaveAttribute('open');
-	await marken.getByRole('link', { name: 'Notfall', exact: true }).click();
+	await marken.getByRole('link', { name: 'Notfallkarte', exact: true }).click();
 	await expect(page.locator('#notfall')).toHaveAttribute('open');
 	await expect(page.locator('#notfall').getByText('Gerlinde Leitner (Oma)')).toBeVisible();
 });
@@ -436,13 +436,13 @@ test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar',
 	const hilfe = page
 		.getByRole('navigation', { name: 'Hauptnavigation' })
 		.locator('visible=true')
-		.getByRole('link', { name: 'Hilfe & Kinderschutz' });
+		.getByRole('link', { name: 'Hilfe & Schutz' });
 	await hilfe.scrollIntoViewIfNeeded();
 	await expect(hilfe).toBeInViewport();
 	// Die Seitenleiste scrollt in sich, die Seite selbst bleibt oben.
 	expect(await page.evaluate(() => window.scrollY)).toBe(0);
 	await hilfe.click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
 });
 
 test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage', async ({

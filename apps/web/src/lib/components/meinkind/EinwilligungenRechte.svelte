@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -164,7 +165,10 @@
 <div class="rechte">
 	{#if jugendlich && istSelbst}
 		<section class="block" aria-labelledby="sicht-{uid}">
-			<h3 id="sicht-{uid}">Was sehen deine Eltern?</h3>
+			<div class="titelzeile">
+				<h3 id="sicht-{uid}">Was sehen deine Eltern?</h3>
+				<Erklaerung begriff="elternSicht" />
+			</div>
 			<Umschalter
 				bezeichnung="Was sehen deine Eltern?"
 				optionen={[
@@ -273,9 +277,15 @@
 		{:else}
 			{#if ablehnung}
 				<InfoBox>
-					Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
-					Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
-					Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{#if istSelbst}
+						Deine Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+						Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst dich auch bei der
+						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{:else}
+						Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+						Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
+						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					{/if}
 				</InfoBox>
 			{/if}
 			<p class="leise">
@@ -349,6 +359,11 @@
 	h3 {
 		margin: 0;
 		font-size: var(--text-h3);
+	}
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	.zeilen {
 		list-style: none;

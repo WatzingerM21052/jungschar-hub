@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import EinteilungAnlegen, {
@@ -34,6 +35,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Einteilung, Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { istAdmin, istEingeschraenkt, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
 	 * Teil „Leitung“ der Verwaltung (Paket 5a, Spez. §1.1, §1.2): alle Personen
@@ -133,8 +135,6 @@
 	const modusFehler = $derived(
 		wahlVersucht && !modus ? 'Bitte wähle eine Möglichkeit.' : undefined
 	);
-	/** Welche ⓘ-Erklärung zum Ursprungs-Admin offen ist (je Person). */
-	let ursprungInfo = $state<string>();
 
 	const adminEintraege = (p: Person) => [
 		{
@@ -447,6 +447,17 @@
 
 <div class="leiste">
 	<Knopf variante="haupt" onclick={neuOeffnen}>Person hinzufügen</Knopf>
+	<!-- Design-Runde B2 (L-43, L-44, L-52): was die Rollen dürfen, warum ⋯ fehlt. -->
+	<Erklaerung begriff="rollen">
+		<dl class="rollen">
+			{#each ['rolleGl', 'rolleVerantwortlich', 'rolleAdmin', 'ursprungsAdmin'] as const as s (s)}
+				<div>
+					<dt>{wortschatz[s].name}</dt>
+					<dd>{wortschatz[s].erklaerung}</dd>
+				</div>
+			{/each}
+		</dl>
+	</Erklaerung>
 </div>
 
 <ul class="personen">
@@ -457,22 +468,8 @@
 				{#if p.ursprung}
 					<span class="stufe ursprung">
 						{rolleText(p)} · Ursprungs-Admin
-						<button
-							type="button"
-							class="info-knopf"
-							aria-expanded={ursprungInfo === p.id}
-							aria-controls="ursprung-info-{uid}-{p.id}"
-							aria-label="Was heißt „Ursprungs-Admin“?"
-							onclick={() => (ursprungInfo = ursprungInfo === p.id ? undefined : p.id)}
-							><span aria-hidden="true">ⓘ</span></button
-						>
+						<Erklaerung begriff="ursprungsAdmin" />
 					</span>
-					{#if ursprungInfo === p.id}
-						<span class="info" id="ursprung-info-{uid}-{p.id}">
-							Ursprungs-Admins können andere Admins wieder zu Verantwortlichen machen und selbst nie
-							herabgestuft werden. Die Rolle gibt jede*r nur selbst ab.
-						</span>
-					{/if}
 				{:else}
 					<span class="stufe">{rolleText(p)}</span>
 				{/if}
@@ -691,6 +688,9 @@
 
 <style>
 	.leiste {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-3);
 	}
 	.personen {
@@ -726,31 +726,17 @@
 		gap: var(--abstand-1);
 		font-weight: 700;
 	}
-	.info-knopf {
-		flex-shrink: 0;
-		width: 44px;
-		height: 44px;
-		margin: -12px 0;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: transparent;
-		color: var(--akzent);
-		font: inherit;
-		font-size: 18px;
-		line-height: 1;
-		cursor: pointer;
+	.rollen {
+		display: grid;
+		gap: var(--abstand-2);
+		margin: 0;
 	}
-	.info-knopf:hover,
-	.info-knopf[aria-expanded='true'] {
-		background: var(--akzent-hell);
+	.rollen dt {
+		font-weight: 700;
+		color: var(--text);
 	}
-	.info {
-		margin-top: var(--abstand-1);
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: var(--akzent-hell);
-		color: var(--navigation);
-		font-size: 14px;
+	.rollen dd {
+		margin: 0;
 	}
 	.marken {
 		display: flex;

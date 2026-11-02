@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -6,7 +7,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { istElternKonto, meineMinis } from '#lib/demo/familie.svelte.ts';
-	import { glossar, gottesdienstVergangen, type Dienstrolle } from '#lib/demo/minis.ts';
+	import { gottesdienstVergangen, type Dienstrolle } from '#lib/demo/minis.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		demo,
@@ -22,6 +23,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { miniBegriff, miniBegriffe, wortschatz } from '#lib/wortschatz.ts';
 
 	// Wessen Dienste: Eltern die ihres Mini-Kindes, Jugendliche die eigenen (Spez. §2).
 	// Die Leitung hat hier keine eigenen Dienste (das macht sie im Leitungsraum).
@@ -31,7 +33,8 @@
 	const ich = $derived(minis[0] ?? '');
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	type Bereich = 'meine' | 'plan' | 'tausch' | 'wissen';
+	// Design-Runde B2: der Reiter „Was ist was?“ ist ins ⓘ am Titel und in die Dienst-Chips gewandert.
+	type Bereich = 'meine' | 'plan' | 'tausch';
 	let bereich = $state<Bereich>('meine');
 
 	// Name des Reiters (Spez. §3): Eltern nach Kind, Jugendliche und Mitglieder „Meine Dienste“.
@@ -73,7 +76,7 @@
 
 	// Alles hier betrifft nur das eigene Kind bzw. einen selbst: sofort, mit
 	// Rückgängig in der Meldung (Spez. §4.1). Bestätigen tun die Mini-Verantwortlichen.
-	function binDa(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
+	function zusagen(gottesdienstId: string, rolle: Dienstrolle, mini: string) {
 		const umkehr = dienstZusagen(dienstSchluessel(gottesdienstId, rolle, mini));
 		if (umkehr)
 			melden(`Zugesagt: ${mini} ist am ${formatTag(gd(gottesdienstId).start)} da.`, {
@@ -109,7 +112,35 @@
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Minis" untertitel="Dienste, Tauschbörse und alles rund ums Ministrieren." />
+<SeitenKopf titel="Minis" untertitel="Dienste, Tauschbörse und alles rund ums Ministrieren.">
+	{#snippet info()}
+		<Erklaerung begriff="minis">
+			<dl class="glossar">
+				{#each miniBegriffe as s (s)}
+					<div>
+						<dt>{wortschatz[s].name}</dt>
+						<dd>{wortschatz[s].erklaerung}</dd>
+					</div>
+				{/each}
+			</dl>
+		</Erklaerung>
+	{/snippet}
+</SeitenKopf>
+
+<!-- Dienst-Chip: antippbar, erklärt den Dienst (Design-Runde B2, F-22). -->
+{#snippet dienstChip(rolle: string)}
+	{@const s = miniBegriff(rolle)}
+	{#if s}
+		<Erklaerung begriff={s}>
+			{#snippet ausloeser(oeffnen)}
+				<button type="button" class="rolle" aria-haspopup="dialog" onclick={oeffnen}>{rolle}</button
+				>
+			{/snippet}
+		</Erklaerung>
+	{:else}
+		<span class="rolle">{rolle}</span>
+	{/if}
+{/snippet}
 
 <div class="werkzeug">
 	<Umschalter
@@ -117,8 +148,7 @@
 		optionen={[
 			{ id: 'meine', label: meineLabel },
 			{ id: 'plan', label: 'Dienstplan' },
-			{ id: 'tausch', label: `Tausch (${offeneTausche.length})` },
-			{ id: 'wissen', label: 'Was ist was?' }
+			{ id: 'tausch', label: `Tausch (${offeneTausche.length})` }
 		]}
 		bind:wert={bereich}
 	/>
@@ -129,7 +159,7 @@
 		<span class="datum"
 			>{formatTag(d.gottesdienst.start)} · {formatUhrzeit(d.gottesdienst.start)}</span
 		>
-		<span class="rolle">{d.rolle}</span>
+		{@render dienstChip(d.rolle)}
 	</div>
 	<h2>{d.gottesdienst.titel}</h2>
 	{#if minis.length > 1}<p class="leise">{d.mini}</p>{/if}
@@ -160,12 +190,12 @@
 						</p>
 					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
 						<p class="status">
-							Zugesagt: {d.mini} ist da.
+							✓ Zugesagt
 							<Knopf
 								variante="leise"
 								onclick={() =>
 									zusageZuruecknehmen(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
-								>Zurücknehmen</Knopf
+								>Rückgängig</Knopf
 							>
 						</p>
 					{:else}
@@ -173,8 +203,8 @@
 							<Knopf onclick={() => tauschAnfrage(d.gottesdienst.id, d.rolle, d.mini)}
 								>Tausch anfragen</Knopf
 							>
-							<Knopf variante="haupt" onclick={() => binDa(d.gottesdienst.id, d.rolle, d.mini)}
-								>Bin da</Knopf
+							<Knopf variante="haupt" onclick={() => zusagen(d.gottesdienst.id, d.rolle, d.mini)}
+								>{wortschatz.zusagen.name}</Knopf
 							>
 						</div>
 					{/if}
@@ -233,7 +263,7 @@
 			<li class="karte">
 				<div class="kopf">
 					<span class="datum">{formatTag(g.start)} · {formatUhrzeit(g.start)}</span>
-					<span class="rolle">{t.rolle}</span>
+					{@render dienstChip(t.rolle)}
 				</div>
 				<h2>{t.von} sucht eine Vertretung</h2>
 				<p class="leise">{g.titel}{t.grund ? ` · ${t.grund}` : ''}</p>
@@ -260,21 +290,6 @@
 			</li>
 		{/each}
 	</ul>
-{:else}
-	<p class="einleitung">
-		Was machen die Minis eigentlich im Gottesdienst? Hier sind die wichtigsten Dinge einfach
-		erklärt.
-	</p>
-	<dl class="glossar">
-		{#each glossar as eintrag (eintrag.begriff)}
-			<div class="karte">
-				<dt>
-					{eintrag.begriff}{#if eintrag.auch}<span class="auch"> · {eintrag.auch}</span>{/if}
-				</dt>
-				<dd>{eintrag.erklaerung}</dd>
-			</div>
-		{/each}
-	</dl>
 {/if}
 
 <div class="offiziell">
@@ -297,16 +312,14 @@
 	.abstand {
 		margin-top: var(--abstand-3);
 	}
-	.plan,
-	.glossar {
+	.plan {
 		display: grid;
 		gap: var(--abstand-3);
 		margin: 0;
 	}
 	@media (min-width: 760px) {
 		.liste,
-		.plan,
-		.glossar {
+		.plan {
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 			gap: var(--abstand-4);
 		}
@@ -337,6 +350,24 @@
 		border-radius: var(--radius-pille);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
+	}
+	/* Als Knopf: sichtbar gleich klein, Trefferfläche 44 px über den Rand hinaus. */
+	button.rolle {
+		position: relative;
+		border: none;
+		font-family: inherit;
+		cursor: pointer;
+		text-decoration: underline dotted;
+		text-underline-offset: 3px;
+	}
+	button.rolle::after {
+		content: '';
+		position: absolute;
+		inset: -12px -4px;
+	}
+	button.rolle:is(:hover, :active) {
+		box-shadow: inset 0 0 0 1.5px var(--zweit-akzent);
+		text-decoration-style: solid;
 	}
 	h2 {
 		margin: 0;
@@ -394,23 +425,17 @@
 		padding: var(--abstand-2) var(--abstand-3);
 		font-size: 14px;
 	}
-	.einleitung {
-		margin: 0 0 var(--abstand-3);
-		color: var(--text-leise);
-		max-width: 60ch;
+	.glossar {
+		display: grid;
+		gap: var(--abstand-2);
+		margin: 0;
 	}
 	dt {
-		font-family: var(--schrift-anzeige);
-		font-size: var(--text-h2);
-	}
-	.auch {
-		font-family: var(--schrift-text);
-		font-size: 14px;
-		color: var(--text-leise);
+		font-weight: 700;
+		color: var(--text);
 	}
 	dd {
 		margin: 0;
-		line-height: 1.55;
 	}
 	.wer {
 		display: flex;

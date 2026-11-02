@@ -16,8 +16,7 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 	await page
 		.getByRole('navigation', { name: 'Hauptnavigation' })
 		.locator('visible=true')
-		.getByRole('link', { name: /Start|Übersicht/ })
-		.first()
+		.getByRole('link', { name: 'Start', exact: true })
 		.click();
 	await expect(page.getByLabel('Ansicht für')).toHaveValue('k-jonas');
 });

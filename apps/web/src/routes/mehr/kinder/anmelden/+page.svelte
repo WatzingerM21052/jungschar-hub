@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -11,9 +12,10 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { KIND_NAME_MAX, codeAusEingabe, istGueltig } from '#lib/verwaltung/gruppen.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * Kind anmelden (Paket 4, Spez. §4.1): Eltern lösen entweder eine
+	 * Kind hinzufügen (Paket 4, Spez. §4.1; bis B2 „Kind anmelden“): Eltern lösen entweder eine
 	 * Einladung (verbindet sofort ein bekanntes Kind mit dem Konto) oder einen
 	 * Gruppen-Code ein (braucht noch Vor-/Nachname und wartet danach auf die
 	 * Bestätigung der Leitung). Welche Art der Code ist, zeigt sich erst beim
@@ -141,17 +143,14 @@
 	}
 </script>
 
-<svelte:head><title>Kind anmelden · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.kindHinzufuegen.name} · Jungschar-Hub</title></svelte:head>
 
 {#if !istEltern}
-	<SeitenKopf titel="Kind anmelden" />
+	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} />
 	<Leer titel="Nur für Eltern." text="Diese Seite gibt es nur für Elternkonten." />
 {:else}
 	<a class="zurueck" href={resolve('/mehr/kinder')}>← Meine Kinder</a>
-	<SeitenKopf
-		titel="Kind anmelden"
-		untertitel="Mit einem Einladungs-Link oder dem Gruppen-Code der Leitung."
-	/>
+	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} untertitel="mit Code der Gruppenleitung" />
 
 	{#if schritt === 'code'}
 		<form
@@ -163,9 +162,19 @@
 		>
 			<Feld id="anmelden-code" label="Code oder Einladung" pflicht fehler={codeFehler}>
 				{#snippet children(a)}
-					<input {...a} type="text" autocomplete="off" bind:value={code} />
+					<input
+						{...a}
+						type="text"
+						autocomplete="off"
+						placeholder="z. B. FUCHS-4821"
+						bind:value={code}
+					/>
 				{/snippet}
 			</Feld>
+			<div class="code-hilfe">
+				<span>Den Code bekommst du von der Gruppenleitung</span>
+				<Erklaerung begriff="code" />
+			</div>
 			<div class="aktion"><Knopf variante="haupt" type="submit">Weiter</Knopf></div>
 		</form>
 	{:else if schritt === 'formular'}
@@ -247,6 +256,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
+	}
+	.code-hilfe {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		color: var(--text-leise);
+		font-size: 14px;
 	}
 	.bestaetigung {
 		display: flex;

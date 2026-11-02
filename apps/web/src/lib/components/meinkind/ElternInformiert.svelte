@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
@@ -28,7 +29,6 @@
 	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
 
 	const uid = $props.id();
-	let infoOffen = $state(false);
 
 	const kopplungen = $derived(kind.infoEltern ?? []);
 	const kontoName = (kontoId: string) =>
@@ -109,16 +109,7 @@
 </script>
 
 <div class="informiert">
-	{#snippet infoKnopf()}
-		<button
-			type="button"
-			class="info-knopf"
-			aria-expanded={infoOffen}
-			aria-controls="info-{uid}"
-			aria-label="Was heißt „Eltern informiert halten“?"
-			onclick={() => (infoOffen = !infoOffen)}><span aria-hidden="true">ⓘ</span></button
-		>
-	{/snippet}
+	{#snippet infoKnopf()}<Erklaerung begriff="elternInformiert" />{/snippet}
 
 	{#if einladung}
 		<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
@@ -139,12 +130,6 @@
 			<Knopf variante="haupt" onclick={linkErzeugen}>Link für die Eltern erzeugen</Knopf>
 			{@render infoKnopf()}
 		</div>
-	{/if}
-	{#if infoOffen}
-		<p class="info" id="info-{uid}">
-			Deine Eltern können sehen, wann du bei Terminen und Aktionen dabei bist. Du entscheidest, was
-			sie noch sehen.
-		</p>
 	{/if}
 
 	{#if kopplungen.length}
@@ -287,31 +272,6 @@
 	}
 	.klein {
 		font-size: var(--text-klein);
-	}
-	.info {
-		margin: 0;
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: var(--akzent-hell);
-		color: var(--navigation);
-		font-size: 14px;
-	}
-	.info-knopf {
-		flex-shrink: 0;
-		width: 44px;
-		height: 44px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: transparent;
-		color: var(--akzent);
-		font: inherit;
-		font-size: 18px;
-		line-height: 1;
-		cursor: pointer;
-	}
-	.info-knopf:hover,
-	.info-knopf[aria-expanded='true'] {
-		background: var(--akzent-hell);
 	}
 	.aktion {
 		display: flex;

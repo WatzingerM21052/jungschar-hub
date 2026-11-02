@@ -17,6 +17,7 @@
 	import VorschlaegeBestaetigen from '#lib/components/meinkind/VorschlaegeBestaetigen.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
@@ -24,6 +25,7 @@
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { datenBestaetigen, demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagPlus } from '#lib/leitung.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		datenAktuellFaellig,
@@ -126,7 +128,7 @@
 {#if istEltern && nichtsMehr}
 	<Leer
 		titel="{kind.vorname} entscheidet selbst."
-		text="{kind.vorname} ist volljährig und hat ein eigenes Konto. Daten und Einwilligungen pflegt {kind.vorname} jetzt selbst."
+		text="{kind.vorname} ist volljährig und hat ein eigenes Konto. Daten, Erlaubnisse und Einwilligungen pflegt {kind.vorname} jetzt selbst."
 	/>
 {:else}
 	<div class="blatt" class:pc={amPc.current}>
@@ -154,7 +156,7 @@
 				<div>
 					<h2 id="aktuell-titel">Daten noch aktuell?</h2>
 					<p>
-						Ein neues Jungscharjahr hat begonnen. Stimmt noch alles bei {istSelbst
+						Ein neues Gruppenjahr hat begonnen. Stimmt noch alles bei {istSelbst
 							? 'dir'
 							: kind.vorname}?
 					</p>
@@ -205,12 +207,13 @@
 				<Abschnitt
 					id="erlaubnisse"
 					symbol="🚸"
-					titel="Erlaubnisse"
+					titel={wortschatz.erlaubnisse.name}
 					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 						? ` · ${stand.offen} offen`
 						: ''}"
 					fest={amPc.current}
 				>
+					{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
 					<ErlaubnisRaster {kind} />
 					{#if rechte.erlaubnisse}
 						<div class="aktion"><ErlaubnisseBearbeiten {kind} {stichtag} /></div>
@@ -229,7 +232,16 @@
 							: 'Personen'}"
 						fest={amPc.current}
 					>
-						<AbholungBearbeiten {kind} {stichtag} darf={bearbeiten} />
+						<AbholungBearbeiten
+							{kind}
+							{stichtag}
+							darf={bearbeiten}
+							leerText={!istSelbst
+								? undefined
+								: alter !== undefined && alter >= 18
+									? 'Niemand eingetragen: Du gehst allein nach Hause.'
+									: 'Niemand eingetragen: Du gehst allein oder deine Eltern holen dich.'}
+						/>
 					</Abschnitt>
 				{/if}
 			</div>
@@ -239,7 +251,7 @@
 					<Abschnitt
 						id="notfall"
 						symbol="🩹"
-						titel="Notfallkarte"
+						titel={wortschatz.notfallkarte.name}
 						ton="notfall"
 						zusammenfassung={!gesundheit
 							? 'nicht ausgefüllt'
@@ -319,25 +331,22 @@
 					<Abschnitt
 						id="hinweis"
 						symbol="💬"
-						titel="Hinweis der Leitung"
+						titel={wortschatz.hinweisLeitung.name}
 						zusammenfassung={kind.hinweisLeitung ? 'ein Hinweis' : '—'}
 						fest={amPc.current}
 					>
+						{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 						{#if kind.hinweisLeitung}
 							<p class="hinweis">{kind.hinweisLeitung}</p>
 						{:else}
 							<p class="leise">Kein Hinweis.</p>
 						{/if}
-						<p class="leise klein">
-							Den Hinweis schreibt die Leitung für sich. Ist etwas nicht richtig, sprecht sie
-							einfach an.
-						</p>
 					</Abschnitt>
 
 					<Abschnitt
 						id="pass"
 						symbol="⭐"
-						titel="Abenteuer-Pass"
+						titel={wortschatz.abenteuerPass.name}
 						ton="pass"
 						zusammenfassung="{abzeichenAnzahl} Abzeichen"
 						fest={amPc.current}
@@ -527,9 +536,5 @@
 		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 		font-weight: 400;
-	}
-	.klein {
-		font-size: var(--text-klein);
-		margin-top: var(--abstand-2);
 	}
 </style>

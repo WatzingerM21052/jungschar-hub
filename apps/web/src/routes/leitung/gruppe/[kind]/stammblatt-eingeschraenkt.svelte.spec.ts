@@ -207,11 +207,14 @@ describe('Stammblatt: eingeteilt bei einem Kind ohne Eltern-Konto', () => {
 			.toBeVisible();
 		// Die Notfallkarte ist auch am PC zum Aufklappen.
 		expect(page.getByRole('button', { name: 'Vorschlag machen' }).elements()).toHaveLength(0);
-		await page.getByText('Notfallkarte', { exact: true }).click();
+		// „Notfallkarte“ heißt seit B2 auch die Sprungmarke: der Abschnittstitel steht zuerst.
+		await page.getByText('Notfallkarte', { exact: true }).first().click();
 		const vorschlaege = page.getByRole('button', { name: 'Vorschlag machen' });
 		await expect.element(vorschlaege).toBeVisible();
 		expect(vorschlaege.elements()).toHaveLength(1);
 		expect(vorschlaege.element().closest('#notfall')).not.toBeNull();
-		expect(document.querySelector('#erlaubnisse button')).toBeNull();
+		// Kacheln und ⓘ öffnen nur Erklärungen (Design-Runde B2), ein Vorschlag-Knopf fehlt.
+		const knoepfe = [...document.querySelectorAll('#erlaubnisse button')];
+		expect(knoepfe.filter((b) => !b.hasAttribute('aria-haspopup'))).toHaveLength(0);
 	});
 });

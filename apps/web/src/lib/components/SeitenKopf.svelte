@@ -5,14 +5,29 @@
 		titel,
 		untertitel,
 		ueber,
-		aktionen
-	}: { titel: string; untertitel?: string; ueber?: string; aktionen?: Snippet } = $props();
+		aktionen,
+		info
+	}: {
+		titel: string;
+		untertitel?: string;
+		ueber?: string;
+		aktionen?: Snippet;
+		/** ⓘ direkt hinter dem Titel (Design-Runde B2), außerhalb der Überschrift. */
+		info?: Snippet;
+	} = $props();
 </script>
 
 <header class="seitenkopf">
 	<div class="text">
 		{#if ueber}<span class="ueber">{ueber}</span>{/if}
-		<h1>{titel}</h1>
+		{#if info}
+			<div class="titelzeile">
+				<h1>{titel}</h1>
+				{@render info()}
+			</div>
+		{:else}
+			<h1>{titel}</h1>
+		{/if}
 		{#if untertitel}<p>{untertitel}</p>{/if}
 	</div>
 	{#if aktionen}<div class="aktionen">{@render aktionen()}</div>{/if}
@@ -39,6 +54,11 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--akzent);
+	}
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	h1 {
 		margin: 0;

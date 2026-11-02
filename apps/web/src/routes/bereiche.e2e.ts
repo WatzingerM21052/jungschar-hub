@@ -53,8 +53,10 @@ test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
 	await expect(page.getByText('Du hast dich gemeldet')).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByText('Du hast dich gemeldet')).toHaveCount(0);
-	await page.getByRole('radio', { name: 'Was ist was?' }).check();
-	await expect(page.getByText('Thuribel')).toBeVisible();
+	// Design-Runde B2: „Was ist was?“ steht jetzt im ⓘ am Titel.
+	await expect(page.getByRole('radio', { name: 'Was ist was?' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Was heißt „Minis“?' }).click();
+	await expect(page.getByRole('dialog').getByText(/Thuribel/)).toBeVisible();
 });
 
 test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {
@@ -81,15 +83,15 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }, info) => {
 	await page.goto('/fundbuero');
 	if (info.project.name === 'handy') {
-		await page.getByRole('link', { name: 'Hilfe und Kinderschutz' }).click();
+		await page.getByRole('link', { name: 'Hilfe & Schutz' }).click();
 	} else {
 		await page
 			.getByRole('navigation', { name: 'Hauptnavigation' })
 			.locator('visible=true')
-			.getByRole('link', { name: 'Hilfe & Kinderschutz' })
+			.getByRole('link', { name: 'Hilfe & Schutz' })
 			.click();
 	}
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
 	// Nummern nur zum Lesen: kein tel:-Link und kein Knopf, damit Kinder nicht aus Versehen anrufen.
 	await expect(page.getByText('147', { exact: true }).first()).toBeVisible();
 	await expect(page.getByText('112', { exact: true })).toBeVisible();

@@ -41,7 +41,7 @@ describe('Info-Seite der gekoppelten Eltern', () => {
 			'Stammdaten',
 			'Erlaubnisse',
 			'Abholung',
-			'Hinweis der Leitung',
+			'Hinweis für die Leitung',
 			'Einwilligungen und Rechte'
 		])
 			expect(titel).not.toContain(fehlt);

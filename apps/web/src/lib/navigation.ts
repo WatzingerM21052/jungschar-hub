@@ -4,6 +4,7 @@
  * nur als Einträge in diesen Bereichen.
  */
 import type { Rolle } from './demo/konten';
+import { wortschatz } from './wortschatz';
 
 export type NavEintrag = {
 	id: string;
@@ -34,9 +35,9 @@ export type NavEintrag = {
 
 /** Untere Leiste am Handy: genau fünf Punkte. */
 export const handyNavigation: NavEintrag[] = [
-	{ id: 'start', label: 'Start', pfad: '/', icon: 'start' },
+	{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
 	{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
-	{ id: 'aktionen', label: 'Aktionen', pfad: '/aktionen', icon: 'aktionen' },
+	{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
 	{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' },
 	{ id: 'mehr', label: 'Mehr', pfad: '/mehr', icon: 'mehr' }
 ];
@@ -45,9 +46,9 @@ export const handyNavigation: NavEintrag[] = [
 export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
 	{
 		eintraege: [
-			{ id: 'start', label: 'Übersicht', pfad: '/', icon: 'start' },
+			{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
 			{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
-			{ id: 'aktionen', label: 'Aktionen & Anmeldungen', pfad: '/aktionen', icon: 'aktionen' },
+			{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
 			{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
 		]
 	},
@@ -63,7 +64,7 @@ export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
 
 /** Immer unten in der Seitenleiste bzw. unter „Mehr“. */
 export const fussNavigation: NavEintrag[] = [
-	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
+	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
 	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
 ];
 
@@ -86,7 +87,7 @@ const leitungsraum: NavEintrag = {
 const familienEintraege: NavEintrag[] = [
 	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'gruppen' },
 	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
-	{ id: 'pass', label: 'Abenteuer-Pass', pfad: '/mehr/pass', icon: 'abzeichen' }
+	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
 
 /**

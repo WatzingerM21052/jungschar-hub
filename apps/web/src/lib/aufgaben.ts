@@ -58,7 +58,7 @@ export function dienstAufgaben(
 				)
 				.map((d) => ({
 					id: `dienst:${g.id}:${d.rolle}:${d.mini}`,
-					text: 'Mini-Dienst bestätigen',
+					text: 'Mini-Dienst zusagen',
 					unter: `${formatTag(g.start)} · ${d.rolle}`,
 					pfad: '/minis',
 					mini: d.mini!

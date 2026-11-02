@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import Feld from '#lib/components/Feld.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import type { ProtokollFilter } from '#lib/verwaltung/protokoll.ts';
@@ -112,6 +113,8 @@
 				beschreibung="Löschen, Rechte, Freigaben und Ähnliches"
 				bind:an={nurHeikle}
 			/>
+			<!-- Design-Runde B2 (L-49): was „Heikel“ heißt. -->
+			<Erklaerung begriff="heikel" />
 		</div>
 	</div>
 </div>
@@ -178,6 +181,13 @@
 	}
 	.heikel {
 		flex: 1 1 260px;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.heikel :global(.schalter-zeile) {
+		flex: 1;
 		min-width: 0;
 	}
 	/* Der Schalter bringt eine Trennlinie mit, die hier nicht gebraucht wird. */

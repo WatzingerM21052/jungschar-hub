@@ -4,6 +4,7 @@
 	import { ansichten, ansichtVon, konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
 	 * Nur in der Testversion: zwischen den Kontoarten wechseln (Spez. §1.4).
@@ -24,9 +25,9 @@
 	}
 
 	async function raus() {
-		// Erst navigieren, dann abmelden: sonst rendert +layout.svelte kurz die
+		// Erst navigieren, dann ausloggen: sonst rendert +layout.svelte kurz die
 		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
-		await goto(resolve('/anmelden'));
+		await goto(resolve('/einloggen'));
 		abmelden();
 	}
 </script>
@@ -50,7 +51,9 @@
 		</label>
 	{/each}
 </fieldset>
-<button type="button" class="abmelden" class:dunkel onclick={raus}>Abmelden</button>
+<button type="button" class="abmelden" class:dunkel onclick={raus}
+	>{wortschatz.ausloggen.name}</button
+>
 
 <style>
 	.rollen {

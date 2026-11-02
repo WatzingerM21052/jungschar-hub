@@ -41,7 +41,7 @@ export const sichtbarkeiten: {
 		id: 'oeffentlich',
 		titel: 'Öffentlich',
 		kurz: 'Öffentlich',
-		text: 'Ohne Anmeldung für alle sichtbar, auch im Internet.',
+		text: 'Ohne Einloggen für alle sichtbar, auch im Internet.',
 		kinder: 'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Website).'
 	}
 ];

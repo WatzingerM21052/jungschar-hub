@@ -16,7 +16,7 @@
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Einstellungen" untertitel="Testversion: Änderungen werden nicht gespeichert." />
+<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, Darstellung und deine Daten." />
 
 <div class="raster">
 	<section class="karte">

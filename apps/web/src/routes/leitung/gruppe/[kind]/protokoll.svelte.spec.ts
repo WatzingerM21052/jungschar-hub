@@ -48,7 +48,7 @@ describe('Stammblatt: Protokoll einmal pro Besuch', () => {
 
 		const notfallMarke = page
 			.getByRole('navigation', { name: 'Sprungmarken' })
-			.getByRole('link', { name: 'Notfall', exact: true });
+			.getByRole('link', { name: 'Notfallkarte', exact: true });
 		await notfallMarke.click();
 		await expect.poll(notfallOffen).toBe(true);
 		await notfallMarke.click();

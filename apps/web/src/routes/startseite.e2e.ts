@@ -3,13 +3,17 @@ import { expect, kontoWechseln, test } from '../lib/e2e-hilfen';
 test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
-	await expect(page.getByText('alle Inhalte sind erfunden')).toBeVisible();
+	// Design-Runde B2 (F-07): ein Badge „Testdaten ⓘ“ im Kopf statt des Satzes.
+	await expect(page.getByText('alle Inhalte sind erfunden')).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: 'Was heißt „Testdaten“?' }).locator('visible=true')
+	).toHaveCount(1);
 	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
 	// Welcher Termin das ist, hängt vom Datum ab (Testdaten folgen dem echten Kalender).
 	await expect(naechstes.getByRole('heading', { level: 2 })).toBeVisible();
 	await expect(naechstes).toContainText(/Lena|Jonas/);
 	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
-	await expect(erledigen).toContainText('Mini-Dienst bestätigen');
+	await expect(erledigen).toContainText('Mini-Dienst zusagen');
 	await expect(erledigen).toContainText('Neue Info der Füchse lesen');
 	// Freiwilliges steht nie unter „Bitte erledigen“.
 	await expect(erledigen).not.toContainText('Jungscharlager');
@@ -28,25 +32,25 @@ test('Info öffnen: gilt danach als gelesen', async ({ page }) => {
 	await page
 		.getByRole('navigation', { name: 'Hauptnavigation' })
 		.locator('visible=true')
-		.getByRole('link', { name: /Start|Übersicht/ })
+		.getByRole('link', { name: 'Start', exact: true })
 		.first()
 		.click();
 	await expect(page.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
 });
 
-test('Mini-Dienst: Aufgabe führt zu den Minis, „Bin da“ sofort mit Rückgängig', async ({
+test('Mini-Dienst: Aufgabe führt zu den Minis, „Zusagen“ sofort mit Rückgängig', async ({
 	page
 }) => {
 	await page.goto('/');
-	const aufgaben = page.getByRole('link', { name: /Mini-Dienst bestätigen/ });
+	const aufgaben = page.getByRole('link', { name: /Mini-Dienst zusagen/ });
 	await expect(aufgaben.first()).toBeVisible();
 	await aufgaben.first().click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
-	await page.getByRole('button', { name: 'Bin da' }).first().click();
+	await page.getByRole('main').getByRole('button', { name: 'Zusagen' }).first().click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByText(/Zugesagt: Jonas ist da/).first()).toBeVisible();
+	await expect(page.getByRole('main').getByText('✓ Zugesagt')).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByText(/Zugesagt: Jonas ist da/)).toHaveCount(0);
+	await expect(page.getByRole('main').getByText('✓ Zugesagt')).toHaveCount(0);
 });
 
 test('Sophie: nächster Dienst und Tauschbörse', async ({ page }) => {
@@ -76,7 +80,7 @@ test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info
 	if (info.project.name === 'handy') {
 		await expect(sichtbareNav.getByRole('link')).toHaveCount(5);
 	} else {
-		await expect(sichtbareNav.getByRole('link', { name: 'Hilfe & Kinderschutz' })).toBeVisible();
+		await expect(sichtbareNav.getByRole('link', { name: 'Hilfe & Schutz' })).toBeVisible();
 	}
 });
 
@@ -105,7 +109,7 @@ for (const pfad of [
 	'/spiele',
 	'/hilfe',
 	'/einstellungen',
-	'/anmelden'
+	'/einloggen'
 ]) {
 	test(`${pfad} scrollt nicht seitwärts`, async ({ page }) => {
 		await page.goto(pfad);

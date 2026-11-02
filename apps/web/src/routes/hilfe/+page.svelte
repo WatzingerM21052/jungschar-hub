@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Notrufnummer from '#lib/components/Notrufnummer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	// Kontakte laut KJS Linz, „Kinderschutz: Im Anlassfall – was tun?“ (Stand Oktober 2026).
 	const notrufe = [
@@ -43,10 +44,10 @@
 	];
 </script>
 
-<svelte:head><title>Hilfe & Kinderschutz · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{wortschatz.hilfe.name} · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	titel="Hilfe & Kinderschutz"
+	titel={wortschatz.hilfe.name}
 	untertitel="Wenn es dir nicht gut geht oder dir etwas komisch vorkommt: Du bist nicht allein."
 />
 
@@ -57,12 +58,7 @@
 		Auch nicht Erwachsene, die du kennst. Es ist nie deine Schuld. Erzähl es einer Person, der du
 		vertraust, oder ruf an.
 	</p>
-	<Notrufnummer
-		gross
-		nummer="147"
-		name="Rat auf Draht"
-		text="anonym · kostenlos · rund um die Uhr"
-	/>
+	<Notrufnummer gross nummer="147" name="Rat auf Draht" text="rund um die Uhr, anonym, kostenlos" />
 </section>
 
 <section aria-labelledby="notrufe">

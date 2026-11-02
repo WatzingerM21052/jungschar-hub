@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -112,6 +113,14 @@
 		]}
 		bind:wert={ansicht}
 	/>
+	<!-- Design-Runde B2 (F-13): Gruppenfarben erklären, die Legende unter dem Monat bleibt. -->
+	<Erklaerung begriff="kalenderFarben" label="Farben">
+		<ul class="legende im-dialog" aria-label="Farben im Kalender">
+			{#each gruppenOptionen as id (id)}
+				<li><GruppenPunkt gruppe={id} groesse={12} />{gruppenMarke(id)}</li>
+			{/each}
+		</ul>
+	</Erklaerung>
 	{#if demo.rolle === 'eltern'}
 		<KindAuswahl />
 	{:else if demo.rolle === 'leitung'}
@@ -351,6 +360,13 @@
 		gap: var(--abstand-1) var(--abstand-3);
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+	}
+	.legende.im-dialog {
+		margin: 0;
+		display: grid;
+		gap: var(--abstand-2);
+		font-size: 16px;
+		color: var(--text);
 	}
 	.legende li {
 		display: flex;

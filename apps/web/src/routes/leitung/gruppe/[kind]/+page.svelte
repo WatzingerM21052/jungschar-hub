@@ -12,6 +12,7 @@
 	import StammdatenBearbeiten from '#lib/components/meinkind/StammdatenBearbeiten.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
 	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
 	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
@@ -36,6 +37,7 @@
 	} from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { tagPlus } from '#lib/leitung.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { einmalProBesuch } from '#lib/verwaltung/einmal.ts';
 	import {
 		gesundheitGueltig,
@@ -131,7 +133,6 @@
 	// bearbeiten, keine Papier-Erklärungen. Ohne Recht „Abzeichen“ kein Entfernen.
 	const ohneStammblatt = $derived(glRechtFehlt('stammblatt'));
 	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
-	let ohneKontoInfo = $state(false);
 	// Paket 5d: Anmerkungen gekoppelter Eltern eines volljährigen Mitglieds,
 	// nur lesend. Nie die Kopplung selbst oder was die Eltern sehen.
 	const anmerkungen = $derived(
@@ -151,13 +152,13 @@
 	);
 	const sprungmarken = $derived([
 		{ id: 'stammdaten', text: 'Stammdaten' },
-		{ id: 'erlaubnisse', text: 'Erlaubnisse' },
+		{ id: 'erlaubnisse', text: wortschatz.erlaubnisse.name },
 		{ id: 'abholung', text: 'Abholung' },
-		{ id: 'notfall', text: 'Notfall' },
+		{ id: 'notfall', text: wortschatz.notfallkarte.name },
 		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
-		{ id: 'hinweis', text: 'Hinweis' },
+		{ id: 'hinweis', text: wortschatz.hinweisLeitung.name },
 		...(anmerkungen.length ? [{ id: 'anmerkung-eltern', text: 'Anmerkung' }] : []),
-		{ id: 'pass', text: 'Pass' }
+		{ id: 'pass', text: wortschatz.abenteuerPass.name }
 	]);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
 	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
@@ -318,8 +319,8 @@
 				<div class="stammblatt">
 					{#if eigenesKind}
 						<InfoBox>
-							{kind.vorname} ist dein Kind. Einwilligungen, Notfallkarte und Vorschläge regelst du als
-							Elternteil unter „Meine Kinder“.
+							{kind.vorname} ist dein Kind. Erlaubnisse, Einwilligungen, Notfallkarte und Vorschläge regelst
+							du als Elternteil unter „Meine Kinder“.
 							<a class="zu-familie" href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
 								>Zu Meine Kinder</a
 							>
@@ -334,16 +335,8 @@
 					<ul class="marken" aria-label="Auf einen Blick">
 						{#if kind.ohneElternKonto}
 							<li class="mit-info">
-								<span class="marke">Ohne Eltern-Konto</span>
-								<button
-									type="button"
-									class="info-knopf"
-									aria-expanded={ohneKontoInfo}
-									aria-controls="ohne-konto-info"
-									aria-label="Was heißt „Ohne Eltern-Konto“?"
-									onclick={() => (ohneKontoInfo = !ohneKontoInfo)}
-									><span aria-hidden="true">ⓘ</span></button
-								>
+								<span class="marke">{wortschatz.ohneElternKonto.name}</span>
+								<Erklaerung begriff="ohneElternKonto" />
 							</li>
 						{/if}
 						{#if gesundheit && kind.notfall.allergene.length}
@@ -374,12 +367,6 @@
 							</li>
 						{/if}
 					</ul>
-					{#if kind.ohneElternKonto && ohneKontoInfo}
-						<p class="erklaerung" id="ohne-konto-info">
-							Die Erziehungsberechtigten haben kein Konto. Die Gruppenleitung pflegt das Stammblatt,
-							Zustimmungen kommen als unterschriebene Erklärung.
-						</p>
-					{/if}
 
 					{#if ohneStammblatt}
 						<div class="nicht-frei"><NichtFreigeschaltet /></div>
@@ -430,12 +417,13 @@
 						<Abschnitt
 							id="erlaubnisse"
 							symbol="🚸"
-							titel="Erlaubnisse"
+							titel={wortschatz.erlaubnisse.name}
 							zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 								? ` · ${stand.offen} offen`
 								: ''}"
 							fest={amPc.current}
 						>
+							{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
 							<ErlaubnisRaster {kind} />
 							<div class="aktion">
 								{#if darfPflegen}
@@ -475,7 +463,7 @@
 						<Abschnitt
 							id="notfall"
 							symbol="🩹"
-							titel="Notfallkarte"
+							titel={wortschatz.notfallkarte.name}
 							ton="notfall"
 							zusammenfassung={!gesundheit
 								? widerrufen
@@ -606,10 +594,11 @@
 						<Abschnitt
 							id="hinweis"
 							symbol="💬"
-							titel="Hinweis für die Leitung"
+							titel={wortschatz.hinweisLeitung.name}
 							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
 							fest={amPc.current}
 						>
+							{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 							{#if kind.hinweisLeitung}
 								<p class="hinweis">{kind.hinweisLeitung}</p>
 							{:else}
@@ -646,7 +635,7 @@
 						<Abschnitt
 							id="pass"
 							symbol="⭐"
-							titel="Abenteuer-Pass"
+							titel={wortschatz.abenteuerPass.name}
 							ton="pass"
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
 							fest={amPc.current}
@@ -778,23 +767,6 @@
 	.mit-info {
 		display: inline-flex;
 		align-items: center;
-	}
-	.info-knopf {
-		width: 44px;
-		height: 44px;
-		margin: -10px -6px -10px -2px;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: transparent;
-		color: var(--akzent);
-		font: inherit;
-		font-size: 18px;
-		line-height: 1;
-		cursor: pointer;
-	}
-	.info-knopf:hover,
-	.info-knopf[aria-expanded='true'] {
-		background: var(--akzent-hell);
 	}
 	.zu-familie {
 		display: flex;

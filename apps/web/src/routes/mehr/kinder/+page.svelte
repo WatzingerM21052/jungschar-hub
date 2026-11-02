@@ -11,6 +11,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { tagPlus } from '#lib/leitung.ts';
 	import {
 		datenAktuellFaellig,
@@ -83,7 +84,7 @@
 	>
 		{#snippet aktionen()}
 			<Knopf variante="haupt" onclick={() => goto(resolve('/mehr/kinder/anmelden'))}
-				>Kind anmelden</Knopf
+				>{wortschatz.kindHinzufuegen.name}</Knopf
 			>
 		{/snippet}
 	</SeitenKopf>

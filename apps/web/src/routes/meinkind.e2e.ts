@@ -190,7 +190,7 @@ test('Fremdes Kind: „gehört nicht zu deinem Konto“', async ({ page }) => {
 	await expect(page.getByText('Dieses Kind gehört nicht zu deinem Konto.')).toBeVisible();
 });
 
-test('Kind anmelden mit Gruppen-Code: Eltern melden an, die Leitung sieht die Anmeldung in „Aufnehmen“', async ({
+test('Kind hinzufügen mit Gruppen-Code: Eltern melden an, die Leitung sieht die Anmeldung in „Aufnehmen“', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -200,8 +200,8 @@ test('Kind anmelden mit Gruppen-Code: Eltern melden an, die Leitung sieht die An
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Meine Kinder');
-	await page.getByRole('button', { name: 'Kind anmelden' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kind anmelden');
+	await page.getByRole('button', { name: 'Kind hinzufügen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kind hinzufügen');
 	await page.getByLabel('Code oder Einladung').fill(code);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
@@ -217,7 +217,7 @@ test('Kind anmelden mit Gruppen-Code: Eltern melden an, die Leitung sieht die An
 	await expect(page.getByRole('listitem').filter({ hasText: 'Paul Steiner' })).toBeVisible();
 });
 
-test('Kind anmelden mit Einladung: Kind anlegen, Code einlösen, Kind steht in „Meine Kinder“', async ({
+test('Kind hinzufügen mit Einladung: Kind anlegen, Code einlösen, Kind steht in „Meine Kinder“', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -240,7 +240,7 @@ test('Kind anmelden mit Einladung: Kind anlegen, Code einlösen, Kind steht in �
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Meine Kinder');
-	await page.getByRole('button', { name: 'Kind anmelden' }).click();
+	await page.getByRole('button', { name: 'Kind hinzufügen' }).click();
 	await page.getByLabel('Code oder Einladung').fill(link);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
@@ -251,11 +251,11 @@ test('Kind anmelden mit Einladung: Kind anlegen, Code einlösen, Kind steht in �
 	await expect(page.getByRole('link', { name: /^Nina Keller/ })).toBeVisible();
 });
 
-test('Kind anmelden: ungültiger Code zeigt den Fehler am Feld', async ({ page }) => {
+test('Kind hinzufügen: ungültiger Code zeigt den Fehler am Feld', async ({ page }) => {
 	await page.goto('/');
 	await ueberMehr(page, 'Meine Kinder');
-	await page.getByRole('button', { name: 'Kind anmelden' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kind anmelden');
+	await page.getByRole('button', { name: 'Kind hinzufügen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kind hinzufügen');
 	await page.getByLabel('Code oder Einladung').fill('XXX-0000');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByText('Dieser Code ist ungültig.')).toBeVisible();
@@ -314,7 +314,7 @@ test('Eltern lösen den Info-Link ein: nur die lesende Sicht, nicht das Stammbla
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Meine Kinder');
-	await page.getByRole('button', { name: 'Kind anmelden' }).click();
+	await page.getByRole('button', { name: 'Kind hinzufügen' }).click();
 	await page.getByLabel('Code oder Einladung').fill(link);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
@@ -345,13 +345,17 @@ test('Eltern informiert halten scrollt bei 390 px nicht seitwärts', async ({ pa
 		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 	await alsEliasZuEltern(page);
 	await page.getByRole('button', { name: 'Was heißt „Eltern informiert halten“?' }).click();
+	// Design-Runde B2: Dialog statt Aufklappen, vor dem Weitermachen schließen.
+	await expect(page.getByRole('dialog')).toBeVisible();
+	expect(await breiter()).toBe(false);
+	await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 	const link = await linkMitPassErzeugen(page);
 	await expect(page.getByText('Bitte bei Ausflügen an die Sonnencreme denken.')).toBeVisible();
 	expect(await breiter()).toBe(false);
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Meine Kinder');
-	await page.getByRole('button', { name: 'Kind anmelden' }).click();
+	await page.getByRole('button', { name: 'Kind hinzufügen' }).click();
 	await page.getByLabel('Code oder Einladung').fill(link);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');

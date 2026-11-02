@@ -55,3 +55,20 @@ Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-desi
 - **Seitenkopf:** Die Überzeile „LEITUNGSRAUM“/„VERWALTUNG“ über dem Rücklink entfällt. Im Stammblatt heißt der Rücklink „← Gruppe {Name}“ und führt über `?gruppe=<id>#kinder` zur ersten sichtbaren Gruppe des Kindes (Rückfall „← Leitungsraum“). Kinder ohne Gruppe zeigen „ohne Gruppe“ im Untertitel, weil die Überzeile wegfiel.
 - **Entschieden nach B1 (2.11.):** Aktion umgefärbt (siehe oben), Admin-Avatar Dunkeltürkis bestätigt, FilterChips und Umschalter (heute 40 px) kommen in B3 auf 44 px. Hinweis für B3 bzw. Rework: Gruppen-Marken in der Terminzeile sind neutral, nicht in Gruppenfarbe.
 
+## B2: Erklären (2. November 2026)
+
+Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b2-erklaeren-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b2-erklaeren.md`.
+- **Wortschatz:** `lib/wortschatz.ts` ist die eine Quelle für feste Bezeichnungen und Erklärtexte (Navigation, Seitentitel, Knöpfe, alle ⓘ). Entschieden: Konto **Einloggen/Ausloggen** (Seite `/einloggen`, `/anmelden` leitet um), **Kind hinzufügen** (per Code), Aktionen behalten **anmelden/abmelden**; **Start** und **Aktionen** auf Handy und PC gleich; **Hilfe & Schutz**; Mini-Dienst **Zusagen** → „✓ Zugesagt · Rückgängig“; Leitung **Minis-Dienstplan**; **Erlaubnisse** (was ein Kind darf) getrennt von **Einwilligungen** (Datenschutz); Sprungmarken heißen wie die Abschnitte; Jugendliche immer per du; „neues Gruppenjahr“.
+- **ⓘ-Baustein** `lib/components/Erklaerung.svelte`: natives `<dialog>` in der Optik von `Bestaetigung`, 44-px-Trefferfläche, `aria-label` „Was heißt „…“?“, Fokus kehrt zurück. Chips und Kacheln können den Dialog selbst öffnen. Die drei alten aufklappenden ⓘ sind umgestellt.
+- **Eingesetzt:** Erlaubnisse (Titel und jede Kachel mit ganzem Satz und Vornamen), Minis-Dienste (Reiter „Was ist was?“ entfällt, ⓘ am Titel), Kalender „Farben ⓘ“, Code beim Kind hinzufügen, Passkey, Hinweis für die Leitung, „Was sehen deine Eltern?“, Allergen-Codes, Rollen in der Verwaltung, Anfragen (Trennen, ohne Gruppe), Papierkorb, „Nur heikle Aktionen“. „Vorschlag machen“ und 147 haben eine Unterzeile statt ⓘ; das 147-Schild ist weiß mit rotem Rand, damit es nicht wie ein Anruf-Knopf wirkt.
+- **Infokästen und Testhinweise:** Fundbüro, Galerie und Leitungsraum zeigen ihren Datenschutz-Text im ⓘ am Titel. Verstreute Testsätze sind einem Badge „Testdaten ⓘ“ im Kopf gewichen (Handy unter dem Namen, PC in der Seitenleiste). Behalten wurden Testsätze direkt an Funktionen (Passwortfelder, Uploads, Codes/Links, Mail-Ankündigungen, Galerie-Platzhalter) sowie Rollen-Schalter und Testpersonen-Auswahl.
+- **Geparkt (B3 bzw. Rework 2.0):** ⓘ im `<summary>` einmal mit Screenreader prüfen; „Anmeldung abschicken“ auf „Kind hinzufügen“ uneinheitlich; Fokus-Rückgabe unter Safari/iOS nach Antippen; ungenutzte Texte `einwilligungen`/`kindHinzufuegen`; Minis-Dialog am Handy lang; Optik des 147-Schilds.
+- **Widerspruch zum Design Rework 2.0** (Brief §12.1): Der digitale Minis-Plan soll künftig keine liturgischen Aufgaben (Leuchter, Weihrauch …) mehr einteilen. Die Dienst-ⓘ sind bis dahin harmlos und fallen mit dem Umbau der Minis weg bzw. wandern in eine reine Erklärseite. Im Profilmenü des Briefs steht „Abmelden“, B2 sagt „Ausloggen“ (Entscheidung 2.11.); beim Rework klären.
+
+### Texte fachlich prüfen (mit der Jungschar, vor dem Echtbetrieb)
+
+In `lib/wortschatz.ts` mit `pruefen: true` markiert (Liste im Test über `zuPruefen()`):
+- Erlaubnisse: allgemeine Erklärung und die sechs Sätze (Allein heimgehen, Mitfahren im Privatauto, Kleingruppe ohne Leitung, Mit dem Rad, Schwimmen, Zecken/Pflaster/Sonnencreme)
+- Minis: Leuchter, Kreuz, Weihrauchfass, Schiffchen, Kredenz, Ambo (siehe Widerspruch zum Rework)
+- Rollen: GL, Verantwortliche*r, Admin, Ursprungs-Admin, „Datenschutz im Leitungsbereich“
+- Hinweis für die Leitung, Trennen (Volljährige ohne Konto), Papierkorb

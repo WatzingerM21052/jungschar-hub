@@ -1,28 +1,28 @@
 import { expect, test } from '@playwright/test';
 
-const anmeldeKnopf = (page: import('@playwright/test').Page, name: RegExp) =>
+const loginKnopf = (page: import('@playwright/test').Page, name: RegExp) =>
 	page.getByRole('button', { name });
 
-test('Ohne Anmeldung geht es zur Anmeldeseite, Hilfe bleibt offen', async ({ page }) => {
+test('Ohne Login geht es zur Login-Seite, Hilfe bleibt offen', async ({ page }) => {
 	await page.goto('/kalender');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
-	await expect(anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/)).toBeEnabled();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
+	await expect(loginKnopf(page, /Als Mitglied ab 18 einloggen/)).toBeEnabled();
 
 	await page.goto('/hilfe');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
 
-	// Ohne Anmeldung kein voller Rahmen mit (veralteter) Identität (K-2, Review Task 2).
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	// Ohne Login kein voller Rahmen mit (veralteter) Identität (K-2, Review Task 2).
+	await expect(page.getByRole('button', { name: 'Ausloggen' })).toHaveCount(0);
 	await expect(page.getByText('Du siehst die App als')).toHaveCount(0);
-	const zurAnmeldung = page.getByRole('link', { name: 'Zur Anmeldung' });
-	await expect(zurAnmeldung).toBeVisible();
-	await zurAnmeldung.click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	const zumLogin = page.getByRole('link', { name: 'Zum Einloggen' });
+	await expect(zumLogin).toBeVisible();
+	await zumLogin.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
 });
 
-test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ page }) => {
+test('Als Admin einloggen, Neuladen behält den Login, Ausloggen', async ({ page }) => {
 	await page.goto('/');
-	await anmeldeKnopf(page, /Als Admin anmelden/).click();
+	await loginKnopf(page, /Als Admin einloggen/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
@@ -30,7 +30,7 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
-	// Abmelden sitzt am Handy unter „Mehr“, am PC in der Seitenleiste.
+	// Ausloggen sitzt am Handy unter „Mehr“, am PC in der Seitenleiste.
 	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
 	if (amHandy) {
 		await page
@@ -38,17 +38,17 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 			.locator('visible=true')
 			.getByRole('link', { name: 'Mehr' })
 			.click();
-		await page.getByRole('main').getByRole('button', { name: 'Abmelden' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Ausloggen' }).click();
 	} else {
 		// „visible=true" muss an einen Locator angehängt werden (sonst liefert es 0 Treffer);
 		// dieselbe Technik wie `hauptnavigation` in e2e-hilfen.ts.
 		await page
 			.getByRole('navigation', { name: 'Hauptnavigation' })
 			.locator('visible=true')
-			.getByRole('button', { name: 'Abmelden' })
+			.getByRole('button', { name: 'Ausloggen' })
 			.click();
 	}
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
 
 	// Regression (K-1, Review Task 2): Browser-Zurück ist eine clientseitige
 	// Navigation; der Wächter muss auch dabei greifen, nicht nur bei page.goto.
@@ -59,34 +59,34 @@ test('Als Admin anmelden, Neuladen behält die Anmeldung, Abmelden', async ({ pa
 	// der Wächter korrekt greift und die geschützte Seite nicht mehr zeigt.
 	await page.goBack();
 	// page.goBack() kehrt zurück, bevor SvelteKit die zurückgesprungene Route
-	// fertig geladen hat; direkt danach kann noch kurz die alte /anmelden-Seite
+	// fertig geladen hat; direkt danach kann noch kurz die alte /einloggen-Seite
 	// sichtbar sein, auch wenn der Wächter (Bug) gar nicht greift und die Seite
 	// gleich darauf zur geschützten Ansicht wechselt. Kurze Wartezeit, damit wir
 	// den tatsächlich geladenen – nicht den kurz noch sichtbaren alten – Zustand
 	// prüfen (sonst wäre dieser Test für den Regressionsfall blind).
 	await page.waitForTimeout(300);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
-	await expect(page.getByRole('button', { name: 'Abmelden' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
+	await expect(page.getByRole('button', { name: 'Ausloggen' })).toHaveCount(0);
 
 	await page.goto('/leitung');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
 });
 
-test('Als Sarah anmelden zeigt die Gruppe Wichtel', async ({ page }) => {
-	await page.goto('/anmelden');
-	await anmeldeKnopf(page, /Sarah/).click();
+test('Als Sarah einloggen zeigt die Gruppe Wichtel', async ({ page }) => {
+	await page.goto('/einloggen');
+	await loginKnopf(page, /Sarah/).click();
 	await expect(page.getByText('Gruppe Wichtel · 6–7 Jahre')).toBeVisible();
 });
 
-test('Als Elternteil anmelden führt zur Startseite der Familie', async ({ page }) => {
-	await page.goto('/anmelden');
-	await anmeldeKnopf(page, /Als Elternteil anmelden/).click();
+test('Als Elternteil einloggen führt zur Startseite der Familie', async ({ page }) => {
+	await page.goto('/einloggen');
+	await loginKnopf(page, /Als Elternteil einloggen/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 });
 
-test('Als Mitglied ab 18 anmelden führt zur eigenen Startseite von Elias', async ({ page }) => {
-	await page.goto('/anmelden');
-	await anmeldeKnopf(page, /Als Mitglied ab 18 anmelden/).click();
+test('Als Mitglied ab 18 einloggen führt zur eigenen Startseite von Elias', async ({ page }) => {
+	await page.goto('/einloggen');
+	await loginKnopf(page, /Als Mitglied ab 18 einloggen/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
 
 	// Neuladen behält die Ansicht: weiter Elias, nicht Sophie (beide „jugend“).
@@ -94,17 +94,17 @@ test('Als Mitglied ab 18 anmelden führt zur eigenen Startseite von Elias', asyn
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
 });
 
-test('Browser-Zurück im selben Moment wie Abmelden zeigt den Leitungsraum nicht kurz an', async ({
+test('Browser-Zurück im selben Moment wie Ausloggen zeigt den Leitungsraum nicht kurz an', async ({
 	page
 }) => {
 	// Regression: RollenSchalter `raus()` navigiert erst (await goto zu
-	// /anmelden), meldet danach ab. Browser-Zurück kann dieses `goto`
+	// /einloggen), loggt danach aus. Browser-Zurück kann dieses `goto`
 	// überholen: Es landet wieder auf /leitung, während `sitzung.angemeldet`
 	// im Moment der Routenprüfung noch `true` ist (der Wächter in +layout.ts
-	// lässt das durch); erst danach wird abgemeldet. +layout.svelte darf dann
-	// nicht kurz den Leitungsraum im abgemeldeten Rahmen zeigen.
+	// lässt das durch); erst danach wird ausgeloggt. +layout.svelte darf dann
+	// nicht kurz den Leitungsraum im ausgeloggten Rahmen zeigen.
 	await page.goto('/');
-	await anmeldeKnopf(page, /Als Admin anmelden/).click();
+	await loginKnopf(page, /Als Admin einloggen/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 
 	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
@@ -115,22 +115,22 @@ test('Browser-Zurück im selben Moment wie Abmelden zeigt den Leitungsraum nicht
 			.getByRole('link', { name: 'Mehr' })
 			.click();
 	}
-	const abmeldenKnopf = amHandy
-		? page.getByRole('main').getByRole('button', { name: 'Abmelden' })
+	const ausloggenKnopf = amHandy
+		? page.getByRole('main').getByRole('button', { name: 'Ausloggen' })
 		: page
 				.getByRole('navigation', { name: 'Hauptnavigation' })
 				.locator('visible=true')
-				.getByRole('button', { name: 'Abmelden' });
+				.getByRole('button', { name: 'Ausloggen' });
 
 	// Klick und Browser-Zurück in einer `evaluate`-Ausführung (also im selben
 	// Tick, bevor das `await goto` in `raus()` fertig ist) – nur so entsteht
 	// das Zeitfenster des Bugs zuverlässig, nicht nur gelegentlich.
-	await abmeldenKnopf.evaluate((knopf) => {
+	await ausloggenKnopf.evaluate((knopf) => {
 		(knopf as HTMLButtonElement).click();
 		history.back();
 	});
 
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
 	await expect(page.getByRole('heading', { level: 1, name: 'Leitungsraum' })).toBeHidden();
 });
 
@@ -138,7 +138,7 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 	page
 }) => {
 	await page.goto('/');
-	await anmeldeKnopf(page, /Katrin · Leitung Füchse/).click();
+	await loginKnopf(page, /Katrin · Leitung Füchse/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await page
 		.getByRole('region', { name: /^Meine Kinder/ })
@@ -168,4 +168,18 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 			.locator('visible=true')
 			.getByRole('link', { name: 'Leitungsraum' })
 	).toBeVisible();
+});
+
+test('Alte Adresse /anmelden leitet auf /einloggen um, Einloggen als Elternteil klappt', async ({
+	page
+}) => {
+	await page.goto('/anmelden');
+	await expect(page).toHaveURL(/\/einloggen$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
+	await loginKnopf(page, /Als Elternteil einloggen/).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+
+	// Eingeloggt führt die alte Adresse ebenfalls zur Login-Seite (Lesezeichen).
+	await page.goto('/anmelden');
+	await expect(page).toHaveURL(/\/einloggen$/);
 });

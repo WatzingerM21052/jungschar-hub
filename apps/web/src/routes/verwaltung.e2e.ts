@@ -282,7 +282,10 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 	const eintrag = zeile(page, 'Kind Clara Leitner');
 	await expect(eintrag).toContainText(/gelöscht am \d\d\.\d\d\.\d{4} von Theresa/);
 	await expect(eintrag).toContainText('noch 30 Tage');
-	await expect(page.getByText('Wiederherstellen kann nur der Admin.')).toBeVisible();
+	// Design-Runde B2 (L-48): der Satz steht im ⓘ.
+	await page.getByRole('button', { name: 'Was heißt „Papierkorb“?' }).click();
+	await expect(page.getByText(/Wiederherstellen kann nur der Admin\./)).toBeVisible();
+	await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 	await expect(page.getByRole('button', { name: /^Wiederherstellen/ })).toHaveCount(0);
 
 	await kontoWechseln(page, /^Admin/);
@@ -292,7 +295,7 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 	);
 	await zurVerwaltung(page);
 	await zumTeil(page, /^Papierkorb/);
-	await expect(page.getByText('Wiederherstellen kann nur der Admin.')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Was heißt „Papierkorb“?' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Wiederherstellen: Kind Clara Leitner' }).click();
 	await expect(page.getByText('Kind Clara Leitner ist wiederhergestellt.')).toBeVisible();
 	await expect(page.getByText('Der Papierkorb ist leer')).toBeVisible();

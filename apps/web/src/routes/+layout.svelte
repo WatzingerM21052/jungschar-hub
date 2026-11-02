@@ -13,6 +13,7 @@
 	import { istFrei } from '#lib/demo/freieSeiten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -47,16 +48,16 @@
 	});
 
 	// Verteidigung unabhängig vom Timing (Review, Race Browser-Zurück beim
-	// Abmelden): Der Wächter in +layout.ts kann durch eine überholende
+	// Ausloggen): Der Wächter in +layout.ts kann durch eine überholende
 	// clientseitige Navigation umgangen werden (RollenSchalter `raus()` meldet
 	// erst nach dem `goto` ab). Dieser Effekt greift zusätzlich hier: Sobald
 	// `sitzung.angemeldet` auf einer nicht-freien Route falsch wird, navigieren
 	// wir sofort weg. Das Markup unten rendert für diesen Fall ohnehin keine
-	// `children()`, damit nichts Geschütztes zwischen Abmelden und Ankunft auf
-	// /anmelden aufblitzt.
+	// `children()`, damit nichts Geschütztes zwischen Ausloggen und Ankunft auf
+	// /einloggen aufblitzt.
 	$effect(() => {
 		if (!sitzung.angemeldet && !istFrei(page.route.id)) {
-			goto(resolve('/anmelden'), { replaceState: true });
+			goto(resolve('/einloggen'), { replaceState: true });
 		}
 	});
 </script>
@@ -69,22 +70,22 @@
 	<title>Jungschar-Hub</title>
 </svelte:head>
 
-{#if page.route.id === '/anmelden'}
+{#if page.route.id === '/einloggen'}
 	{@render children()}
 {:else if !sitzung.angemeldet}
 	<!--
-		Ohne Anmeldung erreichbar ist nur /hilfe (Wächter in +layout.ts, gleiche
-		Prüfung hier über istFrei). Ohne Anmeldung macht der volle Rahmen
-		(Rollen-Umschalter, Abmelden, Konto) keinen Sinn und zeigt sonst eine
+		Ohne Login erreichbar ist nur /hilfe (Wächter in +layout.ts, gleiche
+		Prüfung hier über istFrei). Ohne Login macht der volle Rahmen
+		(Rollen-Umschalter, Ausloggen, Konto) keinen Sinn und zeigt sonst eine
 		veraltete Identität (K-2, Review Task 2). Für jede andere Route rendern
 		wir hier absichtlich nichts: der Effekt oben navigiert weg, aber bis das
 		passiert, darf kein geschützter Inhalt im abgemeldeten Rahmen aufblitzen
-		(Race Browser-Zurück beim Abmelden).
+		(Race Browser-Zurück beim Ausloggen).
 	-->
 	{#if istFrei(page.route.id)}
 		<main id="inhalt" class="schlank" tabindex="-1">
 			{@render children()}
-			<a class="zur-anmeldung" href={resolve('/anmelden')}>Zur Anmeldung</a>
+			<a class="zum-login" href={resolve('/einloggen')}>Zum {wortschatz.einloggen.name}</a>
 		</main>
 	{/if}
 {:else}
@@ -106,7 +107,7 @@
 		background: var(--hintergrund);
 		outline: none;
 	}
-	.zur-anmeldung {
+	.zum-login {
 		align-self: center;
 		display: flex;
 		align-items: center;
@@ -119,7 +120,7 @@
 		font-weight: 700;
 		text-decoration: none;
 	}
-	.zur-anmeldung:hover {
+	.zum-login:hover {
 		background: var(--farbe-petrol-100);
 	}
 	@media (min-width: 960px) {

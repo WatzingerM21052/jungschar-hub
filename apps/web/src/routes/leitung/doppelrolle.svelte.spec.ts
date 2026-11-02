@@ -14,7 +14,7 @@ import Stammblatt from './gruppe/[kind]/+page.svelte';
  * Am PC, damit alle Abschnitte des Stammblatts offen im Dokument stehen.
  */
 const HINWEIS =
-	'Ben ist dein Kind. Einwilligungen, Notfallkarte und Vorschläge regelst du als Elternteil unter „Meine Kinder“.';
+	'Ben ist dein Kind. Erlaubnisse, Einwilligungen, Notfallkarte und Vorschläge regelst du als Elternteil unter „Meine Kinder“.';
 
 /** Sichtbarer Text mit zusammengefassten Leerzeichen (Zeilenumbrüche im Markup). */
 const text = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');

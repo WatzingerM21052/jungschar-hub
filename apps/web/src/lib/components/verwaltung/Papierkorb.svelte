@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Knopf from '#lib/components/Knopf.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -54,8 +55,11 @@
 </script>
 
 <div class="papierkorb">
-	<p class="satz">Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.</p>
-	{#if !admin}<p class="satz leise">Wiederherstellen kann nur der Admin.</p>{/if}
+	<div class="satz">
+		<span>Gelöschtes bleibt 30 Tage hier und ist danach endgültig weg.</span>
+		<!-- Design-Runde B2 (L-48): „Wiederherstellen kann nur der Admin“ steht im ⓘ. -->
+		{#if !admin}<Erklaerung begriff="papierkorb" />{/if}
+	</div>
 
 	{#if eintraege.length === 0}
 		<Leer titel="Der Papierkorb ist leer" />
@@ -87,10 +91,6 @@
 	}
 	.satz {
 		margin: 0;
-	}
-	.leise {
-		color: var(--text-leise);
-		font-size: 14px;
 	}
 	.liste {
 		list-style: none;

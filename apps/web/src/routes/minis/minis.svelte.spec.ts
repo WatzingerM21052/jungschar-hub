@@ -50,14 +50,18 @@ describe('Minis: vergangene Dienste und Tauschbörse', () => {
 		await expect.element(page.getByRole('radio', { name: 'Dienste von Jonas' })).toBeChecked();
 		// Kommend: heute (selber Tag zählt noch) und morgen, je mit beiden Knöpfen.
 		await expect.element(page.getByRole('heading', { name: 'Gottesdienst morgen' })).toBeVisible();
-		expect(page.getByRole('button', { name: 'Bin da' }).elements()).toHaveLength(2);
+		expect(page.getByRole('button', { name: 'Zusagen' }).elements()).toHaveLength(2);
 		expect(page.getByRole('button', { name: 'Tausch anfragen' }).elements()).toHaveLength(2);
 
 		const vergangen = document.querySelector('details')!;
 		expect(vergangen.open).toBe(false);
 		expect(vergangen.querySelector('summary')!.textContent).toBe('Vergangen (1)');
 		expect(vergangen.textContent).toContain('Gottesdienst gestern');
-		expect(vergangen.querySelectorAll('button')).toHaveLength(0);
+		// Ohne Aktions-Knöpfe; der Dienst-Chip öffnet nur seine Erklärung (Design-Runde B2).
+		const aktionsKnoepfe = [...vergangen.querySelectorAll('button')].filter(
+			(b) => !b.hasAttribute('aria-haspopup')
+		);
+		expect(aktionsKnoepfe).toHaveLength(0);
 		// Gestern steht nur im eingeklappten Bereich.
 		const oben = [...document.querySelectorAll('ul.liste > li')].filter(
 			(li) => !li.closest('details')
@@ -79,12 +83,12 @@ describe('Minis: vergangene Dienste und Tauschbörse', () => {
 		expect(demo.tausch.map((t) => t.id)).toEqual(['t-alt', 't-neu']);
 	});
 
-	it('nur Vergangenes: kein „Bin da“, Hinweis auf keine kommenden Dienste', async () => {
+	it('nur Vergangenes: kein „Zusagen“, Hinweis auf keine kommenden Dienste', async () => {
 		anmelden('eltern');
 		demo.dienstplan = demo.dienstplan.filter((g) => g.id === 'g-gestern');
 		await render(Seite);
 		await expect.element(page.getByText('Keine kommenden Dienste')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Bin da' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Zusagen' }).elements()).toHaveLength(0);
 		expect(document.querySelector('details summary')!.textContent).toBe('Vergangen (1)');
 	});
 });
@@ -131,7 +135,7 @@ describe('Minis: mehrere eigene Mini-Kinder (Review D1)', () => {
 		demo.tausch = [];
 		await render(Seite);
 		const karteLena = page.getByRole('listitem').filter({ hasText: 'Gottesdienst Lena' });
-		await karteLena.getByRole('button', { name: 'Bin da' }).click();
+		await karteLena.getByRole('button', { name: 'Zusagen' }).click();
 		expect(demo.zugesagt).toEqual(['g-b:Leuchter:Lena']);
 	});
 
