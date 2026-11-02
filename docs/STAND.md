@@ -1,18 +1,23 @@
 # Projektstand & Übergabe
 
-**Stand:** 31. Oktober 2026 · `main` = live · **Design-Runde läuft: Bestandsaufnahme, D1 (Widersprüche, Zelt-Icon) und D2 (Fotos) fertig. Als Nächstes die gemeinsamen Bausteine (siehe §0)**
+**Stand:** 2. November 2026 · `main` = live · **Design-Runde läuft: D1, D2, D2b fertig. Als Nächstes B1 Grundlagen umsetzen (Spezifikation und Plan liegen bereit, siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 31. Oktober 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 2. November 2026)
 
 **Design-Runde (läuft, Verlauf: [verlauf/design-runde.md](verlauf/design-runde.md)):**
 - **Bestandsaufnahme** am 31.10.: alle Seiten je Rolle, Handy und PC, 112 Befunde, 8 gemeinsame Bausteine. Übersicht als privates Artifact „Design-Runde Jungschar-Hub“ (https://claude.ai/artifact/LaEfVDeV6NUk5jrjX8re3G). Rohdaten nur lokal unter `.superpowers/brainstorm/design-runde/` (`befunde-familie.md`, `befunde-leitung.md`, Screenshots).
 - **Reihenfolge (entschieden 31.10.):** 1. D1 Widersprüche und Zelt-Icon, 2. D2 Fotos (Foto-Karte aus den Einstellungen ins Stammblatt, F-31/F-54), 3. gemeinsame Bausteine (ⓘ-Erklärung, kompakte Listenzeile, Dialoge, Wortschatz, Farb- und Icon-System, Seitenkopf und Reiter am Handy), 4. Bereiche (zuerst Familie).
 - **D1 erledigt:** Spezifikation `docs/superpowers/specs/2026-10-31-design-runde-d1-widersprueche-design.md`.
 - **D2 Fotos erledigt:** Spezifikation `docs/superpowers/specs/2026-11-01-design-runde-d2-fotos-design.md`. F1–F7 im Stammblatt (Dialog), Galerie drei Stufen, #44 entschieden.
+- **D2b Foto-Icons erledigt** (#83): Vergleich bei 14–17 als Kind-/Erwachsenen-Symbol mit ✓/✗, Zeile grün (gilt), rot (gilt trotz Zustimmung nicht), neutral (beide nein, Seite fehlt). Neuer Grundsatz: **kompakt und bildhaft** statt Textketten.
+- **Design-Bericht** (Ist-Stand 1.11., ohne Vorschläge): privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ) mit kompletter Farbpalette (70 Farben), Schrift, Formen, Layout, Navigation, Bausteinen, Verhalten und allen Seiten je Rolle. Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/` (`teil-a-system.md`, `teil-b-familie.md`, `teil-c-leitung.md`, Screenshots, `bauen.py` baut die Seite neu).
+- **Bausteine, Reihenfolge entschieden 1.11.:** B1 Grundlagen → B2 Erklären (ⓘ-Erklärung, Wortschatz) → B3 Kompakt (Listenzeile, Dialoge statt offener Formulare, Reiter am Handy). Danach die Bereiche, zuerst Familie.
+- **B1 Grundlagen: freigegeben am 2.11., noch NICHT umgesetzt.** Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b1-grundlagen.md`. Inhalt: ein Grün/Rot für Status, Gruppenfarben als Tokens (Füchse Orange überall, Adler eigene Farbe), eigene Kinder-/Avatarpalette, 4 Radien, 2 Abschnittsgrößen, Abstands-Skala wirklich nutzen, Knöpfe 44 px mit Hover, Seitenkopf ohne doppelte Überzeile.
+- **Design Rework 2.0:** Der Projektinitiator liefert später eine detailliertere Rework-Beschreibung. B1–B3 sind Vorarbeit; wenn die Beschreibung kommt, hat sie Vorrang vor den bisherigen Bereichs-Plänen.
 
 **Zuletzt fertig geworden:**
 - **Gruppenleitung zugleich Elternteil** (Plan `docs/superpowers/plans/2026-10-30-gl-zugleich-elternteil.md`, Prüfliste V20). Details im [Verlauf](verlauf/gruppen-kinder-verwalten.md). Kurz: Katrin (GL Füchse) ist Mutter von Ben. Ein Konto, kein Umschalter, der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle` aus der Anmeldung, `demo.rolle` je Bereich über `bereichBetreten`).
@@ -21,7 +26,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
 
 **Als Nächstes, in dieser Reihenfolge:**
-1. **Design-Runde weiter:** die gemeinsamen Bausteine, dann die Bereiche (siehe oben).
+1. **B1 Grundlagen umsetzen:** Branch `feat/design-b1-grundlagen` von `main` anlegen, dann nach dem Plan mit superpowers:subagent-driven-development (ein Opus-Umsetzer für Task 1+2, ein Opus-Review, Doku selbst). Danach B2, B3 bzw. das Design Rework 2.0.
 2. **Backend #38** (siehe §5).
 
 **Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
