@@ -27,7 +27,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Als Nächstes, in dieser Reihenfolge:**
 1. **B2 Erklären** (ⓘ-Erklärung, Wortschatz) brainstormen, dann B3 Kompakt, bzw. vorher das Design Rework 2.0, sobald es da ist.
-   - Offen aus B1, beim Projektinitiator nachfragen: Minis (`--gruppe-minis` Ocker) und Aktion (`--gruppe-aktion` Gold) sind als 6-px-Punkte im Monatskalender kaum zu unterscheiden. FilterChips und Umschalter sind 40 px hoch (schon vor B1), Vorschlag: in B3 auf 44 px. Admin-Avatar ist jetzt Dunkeltürkis (`--farbe-kind-3`) statt Rot. Gruppen-Marken in der Terminzeile sind neutral, nicht in Gruppenfarbe.
+   - Aus B1 entschieden (2.11.): Aktion ist Oliv-Limette `#7d8807` (Gold war neben Minis-Ocker kaum unterscheidbar), Admin-Avatar Dunkeltürkis bestätigt. **In B3:** FilterChips und Umschalter von 40 auf 44 px. Hinweis für B3 bzw. Rework: Gruppen-Marken in der Terminzeile sind neutral, nicht in Gruppenfarbe.
 2. **Backend #38** (siehe §5).
 
 **Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
