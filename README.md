@@ -13,6 +13,7 @@ Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der P
 | [docs/datenschutz-pruefliste.md](docs/datenschutz-pruefliste.md) | Fragen an den Datenschutzreferenten, gesammelt bis zur Prüfung vor dem Go-live |
 | [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md) | **Aktuelles Gesamtkonzept**: Module, Rollen, Datenschutz, Kinderschutz, KI, Architektur, Roadmap, offene Entscheidungen, Quellen |
 | [docs/konzept/entwurf-v1.pdf](docs/konzept/entwurf-v1.pdf) | Ursprünglicher Entwurf (v1), zur Nachvollziehbarkeit |
+| [docs/design-rework-2.0/](docs/design-rework-2.0/) | **Design Rework 2.0**: verbindlicher Design- und UX-Brief und Arbeitsauftrag (ab 2. November 2026) |
 | [docs/entscheidungen/](docs/entscheidungen/) | Entscheidungslog (offene Fragen E1–E11 und getroffene Entscheidungen) |
 | [docs/quellen/](docs/quellen/) | Wie wir mit Quellen umgehen (nur Links, keine fremden Dokumente im Repo) |
 

@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 2. November 2026 · `main` = live · **Design-Runde: D1, D2, D2b, B1 Grundlagen und B2 Erklären fertig. Als Nächstes das Design Rework 2.0, Phase 1 Audit (siehe §0)**
+**Stand:** 2. November 2026 · `main` = live · **Design-Runde fertig (D1–B2). Als Nächstes: Design Rework 2.0, Phase 1 Audit (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -8,30 +8,40 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 2. November 2026)
 
-**Design-Runde (läuft, Verlauf: [verlauf/design-runde.md](verlauf/design-runde.md)):**
-- **Bestandsaufnahme** am 31.10.: alle Seiten je Rolle, Handy und PC, 112 Befunde, 8 gemeinsame Bausteine. Übersicht als privates Artifact „Design-Runde Jungschar-Hub“ (https://claude.ai/artifact/LaEfVDeV6NUk5jrjX8re3G). Rohdaten nur lokal unter `.superpowers/brainstorm/design-runde/` (`befunde-familie.md`, `befunde-leitung.md`, Screenshots).
-- **Reihenfolge (entschieden 31.10.):** 1. D1 Widersprüche und Zelt-Icon, 2. D2 Fotos (Foto-Karte aus den Einstellungen ins Stammblatt, F-31/F-54), 3. gemeinsame Bausteine (ⓘ-Erklärung, kompakte Listenzeile, Dialoge, Wortschatz, Farb- und Icon-System, Seitenkopf und Reiter am Handy), 4. Bereiche (zuerst Familie).
-- **D1 erledigt:** Spezifikation `docs/superpowers/specs/2026-10-31-design-runde-d1-widersprueche-design.md`.
-- **D2 Fotos erledigt:** Spezifikation `docs/superpowers/specs/2026-11-01-design-runde-d2-fotos-design.md`. F1–F7 im Stammblatt (Dialog), Galerie drei Stufen, #44 entschieden.
-- **D2b Foto-Icons erledigt** (#83): Vergleich bei 14–17 als Kind-/Erwachsenen-Symbol mit ✓/✗, Zeile grün (gilt), rot (gilt trotz Zustimmung nicht), neutral (beide nein, Seite fehlt). Neuer Grundsatz: **kompakt und bildhaft** statt Textketten.
-- **Design-Bericht** (Ist-Stand 1.11., ohne Vorschläge): privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ) mit kompletter Farbpalette (70 Farben), Schrift, Formen, Layout, Navigation, Bausteinen, Verhalten und allen Seiten je Rolle. Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/` (`teil-a-system.md`, `teil-b-familie.md`, `teil-c-leitung.md`, Screenshots, `bauen.py` baut die Seite neu).
-- **Bausteine, Reihenfolge entschieden 1.11.:** B1 Grundlagen → B2 Erklären (ⓘ-Erklärung, Wortschatz) → B3 Kompakt (Listenzeile, Dialoge statt offener Formulare, Reiter am Handy). Danach die Bereiche, zuerst Familie.
-- **B1 Grundlagen erledigt** (2.11., Details im [Verlauf](verlauf/design-runde.md)). Spezifikation `docs/superpowers/specs/2026-11-02-design-runde-b1-grundlagen-design.md`, Plan `docs/superpowers/plans/2026-11-02-design-b1-grundlagen.md`. Inhalt: ein Grün/Rot für Status, Gruppenfarben als Tokens (Füchse Orange überall, Adler eigene Farbe), eigene Kinder-/Avatarpalette, 4 Radien, 2 Abschnittsgrößen, Abstands-Skala wirklich nutzen, Knöpfe 44 px mit Hover, Seitenkopf ohne doppelte Überzeile.
-- **Design Rework 2.0:** Der Projektinitiator liefert später eine detailliertere Rework-Beschreibung. B1–B3 sind Vorarbeit; wenn die Beschreibung kommt, hat sie Vorrang vor den bisherigen Bereichs-Plänen.
+**Als Nächstes: Design Rework 2.0, Phase 1 (Audit und Umsetzungsplan).**
+- **Quellen:** [docs/design-rework-2.0/](design-rework-2.0/) mit Designbrief (verbindlich), Claude-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
+- **Phase 1 laut Auftrag:**
+  - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal unter `.superpowers/brainstorm/design-bericht/` (77 Screenshots in `shots/`).
+  - Eine vollständige Routen-/Feature-/Rollenmatrix anlegen.
+  - Bestehendes von Erweiterungen trennen (Brief §17).
+  - Die offenen Punkte aus Brief §18 dokumentieren.
+  - Einen priorisierten Umsetzungsplan **dem Projektinitiator vorlegen**, bevor umgebaut wird.
+- **Arbeitsweise wie bisher:** je Paket Spezifikation, Plan, SDD und Review, eigener Branch, PR, CI, Squash-Merge. Für die Bildwelt (Phase 4) Higgsfield über MCP; zuerst die Art Direction und ein Musterbild, dann die Serie.
+- **Danach:** Backend #38 (siehe §5).
 
-**Zuletzt fertig geworden:**
-- **Gruppenleitung zugleich Elternteil** (Plan `docs/superpowers/plans/2026-10-30-gl-zugleich-elternteil.md`, Prüfliste V20). Details im [Verlauf](verlauf/gruppen-kinder-verwalten.md). Kurz: Katrin (GL Füchse) ist Mutter von Ben. Ein Konto, kein Umschalter, der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle` aus der Anmeldung, `demo.rolle` je Bereich über `bereichBetreten`).
-- **Gruppen und Kinder verwalten**, Pakete 1–7c (PR #61–#78). Zuletzt 7c: Passwortfeld statt „Erneut anmelden“, Ursprungs-Admins können einer Übergabe sofort zustimmen oder jemanden direkt zum Admin machen. Was jedes Paket gebracht hat: [verlauf/gruppen-kinder-verwalten.md](verlauf/gruppen-kinder-verwalten.md). Spezifikation: [2026-10-17-gruppen-und-kinder-verwalten-design.md](superpowers/specs/2026-10-17-gruppen-und-kinder-verwalten-design.md).
-- **Testtermine** reichen bis 18.12. (PR #74). Vorher scheiterten ab dem 26.10. Kalender-Tests auch auf `main`.
-- **Anmeldung und Datensparsamkeit** entschieden am 30.10.: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md), Prüfliste A1–A3.
+**Design-Runde vor dem Rework (31.10.–2.11., fertig, Details im [Verlauf](verlauf/design-runde.md)):**
+- **Bestandsaufnahme:** 112 Befunde, als Artifact unter https://claude.ai/artifact/LaEfVDeV6NUk5jrjX8re3G. Rohdaten lokal in `.superpowers/brainstorm/design-runde/`.
+- **Design-Bericht:** Ist-Stand vom 1.11., als Artifact unter https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ.
+- **D1:** Widersprüche aufgelöst, Zelt-Icon.
+- **D2 und D2b:** Fotos F1–F7 im Stammblatt; der Foto-Vergleich wird als Icons gezeigt.
+- **B1 Grundlagen:** Tokens, Gruppenfarben (Aktion Oliv-Limette), Radien, Schriftstufen, Knöpfe 44 px, Seitenkopf.
+- **B2 Erklären:** `lib/wortschatz.ts` und ⓘ (`Erklaerung.svelte`); Login unter `/einloggen`.
+- **Offen aus der Runde (im Rework mitnehmen):**
+  - FilterChips und Umschalter von 40 auf 44 px
+  - Gruppen-Marken in der Terminzeile neutral
+  - geparkte Punkte aus B2, siehe Verlauf
+  - die Liste „Texte fachlich prüfen“ (mit der Jungschar)
+- **Grundsätze:**
+  - kompakt und bildhaft (Symbol und Farbe statt Textketten)
+  - „wird protokolliert“ steht nirgends in der Oberfläche
 
-**Als Nächstes, in dieser Reihenfolge:**
-1. **Design Rework 2.0** (Brief und Claude-Auftrag in `docs/design-rework-2.0/`): zuerst Phase 1 Audit mit Routen-/Feature-/Rollenmatrix und priorisiertem Umsetzungsplan, dem Projektinitiator vorlegen. Higgsfield-MCP für die Bildwelt (Phase 4). B3 Kompakt geht im Rework auf.
-   - **B2 Erklären erledigt** (Details im [Verlauf](verlauf/design-runde.md)): `lib/wortschatz.ts`, `Erklaerung.svelte`, Login unter `/einloggen`. Liste „Texte fachlich prüfen“ im Verlauf.
-   - Aus B1 entschieden (2.11.): Aktion ist Oliv-Limette `#7d8807` (Gold war neben Minis-Ocker kaum unterscheidbar), Admin-Avatar Dunkeltürkis bestätigt. **In B3:** FilterChips und Umschalter von 40 auf 44 px. Hinweis für B3 bzw. Rework: Gruppen-Marken in der Terminzeile sind neutral, nicht in Gruppenfarbe.
-2. **Backend #38** (siehe §5).
+**Davor fertig geworden:**
+- **Gruppenleitung zugleich Elternteil** (#79): Katrin (GL Füchse) ist Mutter von Ben. Der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle`, `bereichBetreten`).
+- **Gruppen und Kinder verwalten,** Pakete 1–7c (#61–#78), siehe [Verlauf](verlauf/gruppen-kinder-verwalten.md).
+- **Testtermine** bis 18.12. (#74).
+- **Anmeldung und Datensparsamkeit:** [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md).
 
-**Noch vom Projektinitiator zu bestätigen:** Die Controller-Entscheidungen aus Paket 7 sind am 30.10. bestätigt worden (Widerspruch jeder Admin, Auto-Vollzug nach 14 Tagen, Sperre fürs Paar in beiden Reihenfolgen, Admins sehen Entwürfe sofort). Aktuell ist nichts offen.
+**Vom Projektinitiator zu bestätigen:** aktuell nichts.
 
 **Für später gesammelt:**
 - **Alles, was man hinzufügt, muss man auch wieder entfernen können** (Wunsch vom 25.10.). Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
@@ -78,24 +88,25 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 | Bereich | Pfad | Inhalt |
 |---|---|---|
 | Einloggen | `/einloggen` | Test-Login je Rolle, steht im `sessionStorage`. Ohne Login offen sind nur `/einloggen` (bzw. die Umleitung `/anmelden`) und `/hilfe`. |
-| Start | `/` | Begrüßung, Kinder-Leiste (Eltern), „Als Nächstes“, „Bitte erledigen“ (Mini-Dienst bestätigen, neue Info lesen), „Freiwillig“ (offene Anmeldungen) bzw. Tauschbörse (Jugendliche), Link zum Kalender |
+| Start | `/` | Begrüßung, Kinder-Leiste (Eltern), „Als Nächstes“, „Bitte erledigen“ (Mini-Dienst zusagen, neue Info lesen), „Freiwillig“ (offene Anmeldungen) bzw. Tauschbörse (Jugendliche), Link zum Kalender |
 | Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht. Eltern filtern nach Kind, Jugendliche sehen nur Eigenes, die Leitung filtert nach Gruppe. Marken „Jonas · Minis“ mit Kreis-Initial. Hinweis zum Kalender-Abo |
 | Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelde-Knöpfe je Konto (je Kind, „Mich“, Leitung → Anmeldeliste), zeigen nur einen Hinweis. |
-| Minis | `/minis` | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Bin da“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Glossar „Was ist was?“ |
+| Minis | `/minis` | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Zusagen“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Dienste sind antippbar (ⓘ), die Übersicht aller Dienste steht im ⓘ am Seitentitel |
 | Meine Kinder / Meine Daten | `/mehr/kinder`, `/mehr/kinder/[kind]`, `/mehr/kinder/anmelden`, `/mehr/kinder/info/[kind]` | Stammblatt ausfüllen, Einwilligungen und Widerruf, Vorschläge der Leitung bestätigen, Kind über Gruppen-Code oder Einladung hinzufügen, Löschung beantragen, Kind-Protokoll (wenn freigegeben). Volljährige koppeln ihre Eltern selbst (Info-Seite für gekoppelte Eltern). |
-| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/gruppen`, `/abzeichen`, `/termine`, `/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
+| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/gruppen`, `/abzeichen`, `/termine`, `/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis-Dienstplan**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
 | Verwaltung | `/leitung/verwaltung`, `/leitung/verwaltung/protokoll` | Nur Verantwortliche und Admin. Teile Gruppen · Leitung · Anfragen · Papierkorb: Gruppen anlegen, auflösen, löschen; Personen, Rollen, Rechte einschränken, Einteilung auf Zeit, Ursprungs-Admin; Löschanfragen, Hinweise, Admin-Übergabe; Papierkorb 30 Tage. **Protokoll:** Zeitleiste mit Filtern, Kind-Protokoll freigeben und als PDF, Archiv-Fristen. |
-| Hilfe & Kinderschutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
+| Hilfe & Schutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
 | Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
 | Fundbüro | `/fundbuero` | Nur Gegenstände. „Das gehört uns!“ sofort mit Rückgängig. Fundstücke bleiben, bis die Leitung sie über „⋯“ als abgeholt austrägt (sofort, mit Rückgängig). |
-| Galerie | `/galerie` | Bewusst ohne Fotos. Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (4 Stufen), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft. |
+| Galerie | `/galerie` | Bewusst ohne Fotos (Platzhalter). Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (3 Stufen seit D2: nur wer dabei war, alle Familien der Jungschar, öffentlich), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft. |
 | Mehr | `/mehr`, `/mehr/infos`, `/mehr/pass` | Kontowechsel, für Eltern Infos (mit „Neu“, öffnen = gelesen) und Abenteuer-Pass je Kind, Werkzeuge, Hilfe, Einstellungen |
-| Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, gestaffelte Foto-Zustimmungen F1–F6, Theme-Vorschau, Datenexport (deaktiviert) |
+| Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, Theme-Vorschau, Datenexport (deaktiviert). Die Foto-Zustimmungen F1–F7 stehen seit D2 im Stammblatt. |
 
 **Querschnitt:**
 - **Navigation:**
-  - Handy: Kopfleiste oben (angemeldete Person, Hilfe-Knopf), untere Leiste mit genau 5 Punkten: Eltern und Jugendliche Start · Kalender · Aktionen · Minis · Mehr, die Leitung **Leitungsraum** · Kalender · Aktionen · Minis · Mehr.
-  - PC ab 960 px: Seitenleiste links, unten Kontowechsel, Hilfe & Kinderschutz und Einstellungen.
+  - Handy: Kopfleiste oben (eingeloggte Person, Badge „Testdaten ⓘ“, Knopf „Hilfe & Schutz“), untere Leiste mit genau 5 Punkten: Eltern und Jugendliche Start · Kalender · Aktionen · Minis · Mehr, die Leitung **Leitungsraum** · Kalender · Aktionen · Minis · Mehr.
+  - PC ab 960 px: Seitenleiste links, unten Kontowechsel, Hilfe & Schutz und Einstellungen.
+  - **Rework 2.0** stellt auf 4 Punkte am Handy und eine Seitenleiste mit drei Zuständen um (Brief §5).
   - Logik in `lib/navigation.ts`. **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das. **Keine zweite Navigationsleiste** innerhalb eines Bereichs.
 - **Rückgängig statt Rückfrage** (UX-Spezifikation §4):
   - Was nur einen selbst oder die App-Daten betrifft, passiert sofort. `melden(text, { rueckgaengig })` zeigt dann „Rückgängig“ mit Zeitbalken, ca. 8 Sekunden, pausiert bei Hover oder Fokus.
@@ -106,7 +117,7 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 - **Protokoll:** wer, was, wann, bei wem, nie der Inhalt. Heikle Aktionen stehen einzeln, Routine wird gebündelt. Namen und Gruppen werden als Schnappschuss gespeichert.
 - **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`: bleibt beim Seitenwechsel erhalten, wird beim Neuladen zurückgesetzt. `demoZuruecksetzen()` für Tests.
 - **Konten (Testversion):** `lib/demo/konten.ts` (Ansichten und Konten), `lib/demo/sitzung.svelte.ts` (Anmeldung). „Du siehst die App als“ steht am PC unten in der Seitenleiste und am Handy unter „Mehr“. Ein Wechsel führt zur Startseite des Kontos. Ein Direktaufruf von `/leitung/*` setzt die Rolle auf Leitung.
-- **Verständlichkeit:** Marken an Terminen nennen Kind und Gruppe („Lena, Jonas · Gruppe Füchse“). Filter haben eine sichtbare Überschrift. Die Monatsansicht hat eine Farblegende.
+- **Verständlichkeit:** Marken an Terminen nennen Kind und Gruppe („Lena, Jonas · Gruppe Füchse“). Filter haben eine sichtbare Überschrift. Die Monatsansicht hat eine Farblegende. Feste Begriffe und Erklärtexte kommen aus `lib/wortschatz.ts`, Fachbegriffe haben ein ⓘ.
 - **Namen:** `anzeigeNamen()` in `lib/namen.ts` (Vorname, bei Doppelten das Nachnamen-Initial, sonst Nummer). Den vollen Nachnamen sieht nur, wer das Stammblatt sehen darf.
 - **Logo, Favicon und App-Icon** sind das Jungschar-Bildzeichen, ausgeschnitten aus dem Logo auf jungschar.at. ⚠️ Die Zustimmung der KJS ist offen (E8, #10).
 - **Barrierefreiheit:** „Zum Inhalt springen“, `aria-current`, echte Radio-Gruppen, natives `<dialog>`, `prefers-reduced-motion`, Touch-Ziele mindestens 44 px.
@@ -166,7 +177,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --project client <datei>` (Komponenten im Browser), `npx playwright test <datei>` (einzelne E2E-Datei).
 
-**Teststand (30.10.2026):** 945 Unit-Tests (server), rund 125 Komponententests (client), 2 API-Tests, 294 E2E-Tests (147 je Gerät), alle grün.
+**Teststand (2.11.2026):** 1080 Unit-Tests (server), 204 Komponententests (client), 2 API-Tests, E2E für Handy und PC, alle grün (CI).
 
 ---
 
@@ -211,7 +222,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 
 ## 5. Nächste Schritte nach §0
 
-### Backend, erste echte API (#38), **nach der Design-Runde**
+### Backend, erste echte API (#38), **nach dem Design Rework 2.0**
 
 - D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
 - Zuerst Tabellen ohne Personenbezug: Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.
@@ -254,7 +265,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Design:** Theme „Wald“ als Standard, Abenteuer-Pass aus R5, andere Richtungen später als Themes. Modern, klar und intuitiv für Kinder, Jugendliche und Erwachsene. Am PC und am Handy gleich gut, mit eigenem Layout je Gerät.
 - **Farben:** zuerst Jungschar-Petrol, dann Pfarre und Diözese (Ocker, Gelb), die Gemeindewappenfarben nur für kleine Details.
 - **Navigation:** übersichtlich, feste Bereiche, kein Menüpunkt pro Event. Keine überfüllten Leisten: Die Leitung bekommt einen Punkt „Leitungsraum“, darin keine zweite Leiste, sondern eine eigene, lebendige Seite (16. Oktober 2026).
-- **Funktion zuerst, Design später gemeinsam:** Gestaltung und Struktur aller Seiten werden in einer eigenen Runde angesehen, wenn das meiste an Funktionalität steht (16. Oktober 2026).
+- **Funktion zuerst, Design später gemeinsam:** Gestaltung und Struktur aller Seiten werden in einer eigenen Runde angesehen, wenn das meiste an Funktionalität steht (16. Oktober 2026). Das ist die Design-Runde ab 31.10. und das **Design Rework 2.0** ab 2.11. ([Brief](design-rework-2.0/designbrief.md)).
 - **Funktionen selbst bauen**, aber immer mit Link zum offiziellen Jungschar-Angebot.
 - **Notrufe:** Die App wählt nie selbst, auch nicht nach Rückfrage. Die Nummern stehen nur als Text da, damit Kinder nicht aus Versehen anrufen (14. Oktober 2026).
 - **Rückfragen nur, wenn andere betroffen sind**, sonst sofort mit „Rückgängig“ (Spezifikation vom 14. Oktober 2026).
@@ -266,7 +277,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 - **Anmeldung (30. Oktober 2026):** E-Mail + Passwort ist Pflicht, Passkey zusätzlich empfohlen, die Leitung zusätzlich mit 2FA. Google/GitHub erst nach der Anmeldung verknüpfbar, als schnellerer Weg. Details: [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md).
 - **Externe Dienste (30. Oktober 2026):** Fremdinhalte, Schriften, Assets, Standort usw. sind erlaubt, wo sie gebraucht werden oder am besten passen. Daten an Externe aber immer so gering wie möglich halten, nichts Unnötiges weitergeben.
 - **Alles verständlich und intuitiv:** Es muss klar erkennbar sein, was z. B. ein Gruppenname ist.
-- **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit: Teilnehmende, Familien der Pfarre, alle Angemeldeten oder öffentlich.
+- **Fundbüro und Galerie speichern dauerhaft.** Fundstücke bleiben bis zum Austragen. In der Galerie wählt die Leitung pro Album die Sichtbarkeit (seit D2 drei Stufen, siehe unten).
 - **Fotos (1. November 2026, #44 entschieden):** F1–F7 an einer Stelle im Stammblatt, Galerie mit drei Stufen (F2, F7, F4), bei 14–17 je Punkt beide Zustimmungen. Details in der Spezifikation D2.
 - **Bedienung einfacher (14. Oktober 2026):** weniger Infos auf einmal, Infos dort, wo man sie braucht, klar strukturierte Navigation, Leisten bündig am Rand.
 - **Kontenmodell klar zeigen:** Eltern mit mehreren Kindern, Kinder in mehreren Gruppen, Jugendlichen-Konten ab 14, Leitungskonten. Bei gleichen Vornamen in Listen den Nachnamen-Initial dazu.
