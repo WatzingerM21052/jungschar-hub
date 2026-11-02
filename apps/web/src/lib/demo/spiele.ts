@@ -10,6 +10,8 @@ export type Spiel = {
 	gruppe: string;
 	material: string[];
 	ablauf: string;
+	/** Zusätzliche Regeln für Spiele mit vielen Sonderfällen (z. B. Kartenspiele). */
+	regeln?: { titel: string; text: string }[];
 	klassiker?: boolean;
 };
 
@@ -106,6 +108,47 @@ export const spiele: Spiel[] = [
 		material: ['Plakat oder Tafel', 'Begriffskarten'],
 		ablauf:
 			'Ein Kind zeichnet einen Begriff, das eigene Team rät. Für jeden erratenen Begriff gibt es einen Punkt. Sprechen und Buchstaben sind beim Zeichnen nicht erlaubt.'
+	},
+	{
+		id: 'uno-rummikarten',
+		titel: 'UNO mit Rummikarten',
+		kurz: 'Ablegespiel mit normalen Spielkarten und vielen Sonderregeln',
+		alterVon: 8,
+		alterBis: 16,
+		ort: 'drinnen',
+		dauer: 30,
+		gruppe: '3–8 Kinder',
+		material: ['Rummikarten (Herz, Karo, Pik, Kreuz)'],
+		ablauf:
+			'Alle bekommen sieben Karten, der Rest ist der Nachziehstapel, eine Karte wird aufgedeckt. Reihum legt man eine Karte mit gleichem Wert oder gleichem Symbol ab. Wer nicht kann, zieht eine Karte und darf sie gleich spielen, wenn sie passt. Wer zuerst keine Karten mehr hat, gewinnt.',
+		regeln: [
+			{ titel: '8: Aussetzen', text: 'Die nächste Person wird übersprungen.' },
+			{ titel: 'Bube: Richtungswechsel', text: 'Die Spielrichtung dreht sich um.' },
+			{
+				titel: 'Ass: Symbol wählen',
+				text: 'Du bestimmst das nächste Symbol, auch wenn du es selbst nicht hast.'
+			},
+			{
+				titel: 'Schwarze 2 und schwarze 4: ziehen',
+				text: 'Die nächste Person zieht 2 bzw. 4 Karten oder kontert mit derselben Karte. Nur 2 auf 2 und 4 auf 4, nie gemischt. Wer nicht kontern kann, zieht alles Angesammelte.'
+			},
+			{
+				titel: '3: Nase, 7: Stapel',
+				text: 'Bei einer 3 greifen alle an die Nase, bei einer 7 schlagen alle auf den Stapel. Wer zuletzt reagiert, zieht 1 Karte.'
+			},
+			{
+				titel: 'Karo: „Karo!“ rufen',
+				text: 'Wer beim Ablegen einer Karo-Karte nicht „Karo!“ ruft, zieht 1 Karte.'
+			},
+			{
+				titel: 'Reinwerfen und Doppelkarten',
+				text: 'Die exakt gleiche Karte darf man jederzeit hineinwerfen, dann geht es nach dir weiter. Zwei gleiche Karten darf man zusammen ablegen.'
+			},
+			{
+				titel: 'UNO und Strafkarten',
+				text: 'Bei der letzten Karte laut „UNO!“ rufen. Wer das vergisst, einen Fehler macht oder eine Frage stellt, zieht sofort 1 Karte.'
+			}
+		]
 	}
 ];
 

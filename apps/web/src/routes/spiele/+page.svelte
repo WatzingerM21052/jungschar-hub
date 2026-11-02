@@ -97,6 +97,14 @@
 				{#if offen === s.id}
 					<div class="details">
 						<p>{s.ablauf}</p>
+						{#if s.regeln?.length}
+							<dl class="regeln">
+								{#each s.regeln as r (r.titel)}
+									<dt>{r.titel}</dt>
+									<dd>{r.text}</dd>
+								{/each}
+							</dl>
+						{/if}
 						<p><strong>Material:</strong> {s.material.join(', ')}</p>
 					</div>
 				{/if}
@@ -220,6 +228,18 @@
 	}
 	.details p {
 		margin: 0;
+		line-height: 1.6;
+	}
+	.regeln {
+		display: grid;
+		gap: var(--abstand-1);
+		margin: 0;
+	}
+	.regeln dt {
+		font-weight: 700;
+	}
+	.regeln dd {
+		margin: 0 0 var(--abstand-2);
 		line-height: 1.6;
 	}
 	.offiziell {
