@@ -13,12 +13,21 @@ describe('filterSpiele', () => {
 	});
 
 	it('filtert nach passendem Alter', () => {
-		expect(ids(filterSpiele(spiele, { alter: 13 }))).toEqual(['zeichen-post', 'montagsmaler']);
+		expect(ids(filterSpiele(spiele, { alter: 13 }))).toEqual([
+			'zeichen-post',
+			'montagsmaler',
+			'uno-rummikarten'
+		]);
 	});
 
 	it('zeigt „beides“ bei drinnen und draußen', () => {
 		expect(ids(filterSpiele(spiele, { ort: 'drinnen' }))).toContain('montagsmaler');
 		expect(ids(filterSpiele(spiele, { ort: 'draussen' }))).toContain('montagsmaler');
+	});
+
+	it('UNO mit Rummikarten hat seine Sonderregeln', () => {
+		const uno = spiele.find((s) => s.id === 'uno-rummikarten');
+		expect(uno?.regeln?.map((r) => r.titel)).toContain('Ass: Symbol wählen');
 	});
 
 	it('begrenzt die Dauer', () => {

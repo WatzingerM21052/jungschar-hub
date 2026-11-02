@@ -49,6 +49,20 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Anwesenheit abwählen, auch nach „Alle da“ und bei Aktionen.
   - Weitere Stellen, an denen nur Hinzufügen geht.
   - Entfernen immer protokollieren. Rückgängig ist besser als Rückfrage, wo es nur einen selbst betrifft.
+- **Spielesammlung ausbauen und Bereich für Gruppenstunden** (Wunsch vom 2.11., genauer definieren wir es später gemeinsam):
+  - **Mehr Spiele.** Dazu Ideen online recherchieren und in eigenen Worten neu beschreiben, nichts 1:1 übernehmen. Fremde Dokumente nur verlinken (Konzept: voll.bunt und KJS-Behelfe werden ohne Vereinbarung nicht übernommen).
+  - **Quellen:**
+    - https://www.jungschar.at/ferienlager/spielesammlung
+    - https://www.jungschar.it/wordpress-2016/wp-content/uploads/2020/05/P%C3%A4dagogische-und-inhaltliche-Grundlagen.pdf
+    - https://vollbunt.jungschar.at/suche/t-praxisbaustein
+    - https://spiele.wien.jungschar.at/
+    - https://www.dioezese-linz.at/institution/8059/jungschar/material/weiteresmaterial/article/22717.html
+    - Dokumentvorlagen: https://www.dioezese-linz.at/institution/8059/jungschar/material/dokumentvorlagen
+    - lokal `E:\Matthias Watzinger\Jungschar-Minileiterschulung August 2026`
+  - **Anleitungen gut strukturiert und verständlich,** damit sich alle auskennen, mit einem festen Aufbau für jedes Spiel: Worum geht's, Vorbereitung, Ablauf in Schritten, Regeln/Sonderfälle, Varianten, Material, Alter/Gruppe/Dauer. Heute gibt es nur `ablauf` als Absatz plus optionale `regeln` (seit UNO mit Rummikarten).
+  - **Detailseite je Spiel** (`/spiele/[id]`): Dort ist Platz für die volle Anleitung mit Schritten, Regeln, Varianten, Material, Anhängen und ggf. Illustration (Bildwelt aus dem Rework). Die Übersicht bleibt kompakt mit Karte bzw. Zeile und Link zur Detailseite statt Aufklappen.
+  - **Anhänge:** Anleitungen zusätzlich als PDF oder andere Datei anhängen, auch offizielle Anleitungen. Das braucht das Backend (R2), Upload-Grenzen, Dateitypen und eine Sicherheitsprüfung (offen wie bei den Termin-Anhängen, Rework-Brief §18). Fremde Dokumente möglichst als Link anhängen, Dateien nur mit Erlaubnis bzw. eigene.
+  - **Später eigener Bereich** für Gruppenstunden und Aktionen wie Basteln usw.
 - **Mehrere Jungscharen aus verschiedenen Orten.** Heute gibt es nur Gruppen einer Jungschar, dann müssen Sicht und Teamarbeit je Jungschar getrennt werden.
 - **Design-Runde** (Wünsche vom 19.10.):
   - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.
