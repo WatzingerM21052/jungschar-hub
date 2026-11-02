@@ -212,7 +212,7 @@ export const wortschatz = {
 	rollen: {
 		name: 'Rollen',
 		erklaerung:
-			'Was jemand im Jungschar-Hub darf, hängt von der Rolle ab. Fehlt bei einer Person das ⋯-Menü, darfst du sie nicht ändern: Verantwortliche ändert nur der Admin, Admins nur ein Ursprungs-Admin, und Ursprungs-Admins sowie die eigene Rolle ändert niemand.',
+			'Was jemand im Jungschar-Hub darf, hängt von der Rolle ab. Fehlt bei einer Person das ⋯-Menü, darfst du sie nicht ändern: Verantwortliche ändert nur der Admin, Admins nur ein Ursprungs-Admin; Ursprungs-Admins ändert niemand, ihre Rolle geben sie nur selbst ab.',
 		pruefen: true
 	},
 	rolleGl: {
