@@ -39,7 +39,7 @@
 		aria-expanded={offen}
 		aria-controls={listeId}
 		aria-label="Weitere Aktionen: {bezeichnung}"
-		onclick={() => (offen = !offen)}><Icon name="ellipsis" groesse={20} /></button
+		onclick={() => (offen = !offen)}><Icon name="ellipsis" groesse={18} /></button
 	>
 	{#if offen}
 		<ul id={listeId} class="liste">

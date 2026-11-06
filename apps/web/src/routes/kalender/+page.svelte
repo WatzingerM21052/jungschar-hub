@@ -150,11 +150,11 @@
 	<section class="monat" aria-label="Monatsansicht {monatsTitel}">
 		<div class="monat-kopf">
 			<button type="button" class="pfeil" onclick={() => blaettern(-1)} aria-label="Voriger Monat"
-				><Icon name="chevron-left" groesse={20} /></button
+				><Icon name="chevron-left" groesse={18} /></button
 			>
 			<h2>{monatsTitel}</h2>
 			<button type="button" class="pfeil" onclick={() => blaettern(1)} aria-label="Nächster Monat"
-				><Icon name="chevron-right" groesse={20} /></button
+				><Icon name="chevron-right" groesse={18} /></button
 			>
 		</div>
 		<div class="raster" role="grid">
