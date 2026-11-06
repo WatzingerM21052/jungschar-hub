@@ -92,7 +92,7 @@
 
 	<Abschnitt
 		id="termine"
-		symbol="📅"
+		icon="calendar-days"
 		titel="Termine und Aktionen"
 		zusammenfassung="{termine.length} {termine.length === 1 ? 'Termin' : 'Termine'}"
 		fest={amPc.current}
@@ -121,7 +121,7 @@
 	{#if kopplung.sicht.pass}
 		<Abschnitt
 			id="pass"
-			symbol="⭐"
+			icon="star"
 			titel="Abenteuer-Pass"
 			ton="pass"
 			zusammenfassung="{demo.abzeichen[kind.id]?.length ?? 0} Abzeichen"
@@ -134,7 +134,7 @@
 	{#if notfallZeigen}
 		<Abschnitt
 			id="notfall"
-			symbol="🩹"
+			icon="heart-pulse"
 			titel="Notfallkarte"
 			ton="notfall"
 			zusammenfassung="nur ansehen"
@@ -173,7 +173,7 @@
 	{#if kopplung.anmerkenErlaubt}
 		<Abschnitt
 			id="anmerkung"
-			symbol="💬"
+			icon="message-square"
 			titel="Eure Anmerkung"
 			zusammenfassung={kopplung.anmerkung ? 'eine Anmerkung' : '—'}
 			fest={amPc.current}

@@ -178,7 +178,7 @@
 				{#if rechte.daten}
 					<Abschnitt
 						id="stammdaten"
-						symbol="🪪"
+						icon="id-card"
 						titel="Stammdaten"
 						zusammenfassung="Rufname, Geburtstag, T-Shirt"
 						fest={amPc.current}
@@ -206,7 +206,7 @@
 
 				<Abschnitt
 					id="erlaubnisse"
-					symbol="🚸"
+					icon="shield-check"
 					titel={wortschatz.erlaubnisse.name}
 					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 						? ` · ${stand.offen} offen`
@@ -225,7 +225,7 @@
 				{#if rechte.daten}
 					<Abschnitt
 						id="abholung"
-						symbol="👨‍👧"
+						icon="user-round-check"
 						titel="Abholung"
 						zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
 							? 'Person'
@@ -250,7 +250,7 @@
 				<div class="spalte">
 					<Abschnitt
 						id="notfall"
-						symbol="🩹"
+						icon="heart-pulse"
 						titel={wortschatz.notfallkarte.name}
 						ton="notfall"
 						zusammenfassung={!gesundheit
@@ -330,7 +330,7 @@
 
 					<Abschnitt
 						id="hinweis"
-						symbol="💬"
+						icon="message-square"
 						titel={wortschatz.hinweisLeitung.name}
 						zusammenfassung={kind.hinweisLeitung ? 'ein Hinweis' : '—'}
 						fest={amPc.current}
@@ -345,7 +345,7 @@
 
 					<Abschnitt
 						id="pass"
-						symbol="⭐"
+						icon="star"
 						titel={wortschatz.abenteuerPass.name}
 						ton="pass"
 						zusammenfassung="{abzeichenAnzahl} Abzeichen"
@@ -360,7 +360,7 @@
 		{#if informiertZeigen}
 			<Abschnitt
 				id="informiert"
-				symbol="👪"
+				icon="users-round"
 				titel="Eltern informiert halten"
 				zusammenfassung={gekoppelt
 					? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
@@ -373,7 +373,7 @@
 
 		<Abschnitt
 			id="einwilligungen"
-			symbol="🔒"
+			icon="lock"
 			titel="Einwilligungen und Rechte"
 			zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
 			fest={amPc.current}

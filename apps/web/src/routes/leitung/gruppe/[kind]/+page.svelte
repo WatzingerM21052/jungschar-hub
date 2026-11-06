@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -344,7 +345,7 @@
 								     sie aber nicht (kein `springen`, darum kein Protokolleintrag). -->
 							<li>
 								<a class="marke warnung allergie-chip" href="#notfall"
-									><span aria-hidden="true">⚠</span> Allergie: {kind.notfall.allergene
+									><Icon name="triangle-alert" groesse="1em" /> Allergie: {kind.notfall.allergene
 										.map(kurzAllergen)
 										.join(', ')}</a
 								>
@@ -375,7 +376,7 @@
 					<div class="abschnitte">
 						<Abschnitt
 							id="stammdaten"
-							symbol="🪪"
+							icon="id-card"
 							titel="Stammdaten"
 							zusammenfassung="Rufname, Geburtstag, T-Shirt"
 							fest={amPc.current}
@@ -416,7 +417,7 @@
 
 						<Abschnitt
 							id="erlaubnisse"
-							symbol="🚸"
+							icon="shield-check"
 							titel={wortschatz.erlaubnisse.name}
 							zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 								? ` · ${stand.offen} offen`
@@ -436,7 +437,7 @@
 
 						<Abschnitt
 							id="abholung"
-							symbol="👨‍👧"
+							icon="user-round-check"
 							titel="Abholung"
 							zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
 								? 'Person'
@@ -462,7 +463,7 @@
 
 						<Abschnitt
 							id="notfall"
-							symbol="🩹"
+							icon="heart-pulse"
 							titel={wortschatz.notfallkarte.name}
 							ton="notfall"
 							zusammenfassung={!gesundheit
@@ -582,7 +583,7 @@
 						{#if zustimmungenZeigen}
 							<Abschnitt
 								id="zustimmungen"
-								symbol="📝"
+								icon="notebook-pen"
 								titel="Zustimmungen"
 								zusammenfassung="Erklärungen auf Papier"
 								fest={amPc.current}
@@ -593,7 +594,7 @@
 
 						<Abschnitt
 							id="hinweis"
-							symbol="💬"
+							icon="message-square"
 							titel={wortschatz.hinweisLeitung.name}
 							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
 							fest={amPc.current}
@@ -614,7 +615,7 @@
 						{#if anmerkungen.length}
 							<Abschnitt
 								id="anmerkung-eltern"
-								symbol="👪"
+								icon="users-round"
 								titel="Anmerkung der Eltern"
 								zusammenfassung={anmerkungen.length === 1
 									? 'eine Anmerkung'
@@ -634,7 +635,7 @@
 
 						<Abschnitt
 							id="pass"
-							symbol="⭐"
+							icon="star"
 							titel={wortschatz.abenteuerPass.name}
 							ton="pass"
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"

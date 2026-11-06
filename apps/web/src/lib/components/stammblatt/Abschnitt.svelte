@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 
 	/*
 	 * Abschnitt des Stammblatts. Am Handy zum Aufklappen (Entwurf A): Der Inhalt
@@ -10,7 +12,7 @@
 	 */
 	let {
 		id,
-		symbol,
+		icon,
 		titel,
 		zusammenfassung,
 		offen = $bindable(false),
@@ -21,7 +23,8 @@
 		children
 	}: {
 		id: string;
-		symbol: string;
+		/** Line-Icon des Abschnitts (Rework P1, statt Emoji). */
+		icon: IconName;
 		titel: string;
 		zusammenfassung: string;
 		offen?: boolean;
@@ -40,7 +43,7 @@
 {#if fest}
 	<section {id} class="abschnitt fest {ton ?? ''}" aria-labelledby={titelId}>
 		<div class="kopf">
-			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<span class="symbol" aria-hidden="true"><Icon name={icon} groesse={20} /></span>
 			<h2 class="titel" id={titelId}>{titel}</h2>
 			{#if info}{@render info()}{/if}
 		</div>
@@ -49,7 +52,7 @@
 {:else}
 	<details {id} class="abschnitt {ton ?? ''}" bind:open={offen}>
 		<summary class="kopf">
-			<span class="symbol" aria-hidden="true">{symbol}</span>
+			<span class="symbol" aria-hidden="true"><Icon name={icon} groesse={20} /></span>
 			<span class="titel">{titel}</span>
 			<span class="zusammenfassung">{zusammenfassung}</span>
 			<!-- ⓘ rechts neben dem Pfeil-Bereich, nicht in der Mitte der Zeile: ein Tipp
@@ -112,13 +115,15 @@
 		place-items: center;
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		font-size: 19px;
+		color: var(--akzent);
 	}
 	.notfall .symbol {
 		background: var(--warnung-flaeche);
+		color: var(--warnung);
 	}
 	.pass .symbol {
 		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
 	}
 	.titel {
 		margin: 0;

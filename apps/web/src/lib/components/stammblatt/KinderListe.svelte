@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { darfIchSehen, gruppePerId, kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -30,8 +31,8 @@
 				>
 					<span class="name">{namen.get(k.id)}</span>
 					{#if k.notfall.allergene.length && gesundheitGueltig(k.einwilligung, heute)}
-						<!-- Design-Runde D1: „Allergie“ sichtbar neben ⚠, nicht nur für Screenreader. -->
-						<span class="warnung"><span aria-hidden="true">⚠</span> Allergie</span>
+						<!-- Design-Runde D1: „Allergie“ sichtbar neben dem Warn-Icon, nicht nur für Screenreader. -->
+						<span class="warnung"><Icon name="triangle-alert" groesse="1em" /> Allergie</span>
 					{/if}
 				</a>
 			</li>
