@@ -89,6 +89,8 @@ Die Tests in `zustand.spec.ts` prüfen bei diesen Aktionen nur das Verhalten, we
 
 **Behoben mit P0 (6.11.):** Die Minis-Aktionen liegen jetzt in `lib/demo/minisAktionen.svelte.ts` und prüfen Rolle bzw. Person selbst. `fundAustragen` und `albumSichtbarkeit` verlangen die Leitung, `fundMelden` und `fundMeldungZurueckziehen` die Familienseite. Negativtests stehen in `minisAktionen.spec.ts` und `zustand.spec.ts`.
 
+**Restrisiko:** Die Personenprüfung vergleicht Vornamen (`meineMinis()` gegen den Namen im Dienst). In den Testdaten gibt es keine doppelten Vornamen. Das Dienstwochen-Paket (E5) und Backend #38 müssen Kind-IDs statt Namen verwenden.
+
 **Sichere Zwischenlösung (eigenes Paket, nicht Teil dieses Audits):** In jeder Aktion genau das erzwingen, was die Oberfläche heute schon ausblendet:
 
 - Für die Leitungsaktionen gilt `demo.rolle === 'leitung'`.

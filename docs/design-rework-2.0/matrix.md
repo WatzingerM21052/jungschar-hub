@@ -1,6 +1,6 @@
 # Design Rework 2.0 – Routen-, Feature- und Rollenmatrix
 
-**Stand:** 6. November 2026 · **Code-Basis:** `main` = `f6eede4` (#90, reine Doku; die Code-Aussagen aus `14a096f` gelten unverändert)
+**Stand:** 6. November 2026 · **Code-Basis:** `main` nach #94 (P0 Rollenfix)
 **Gehört zu:** [audit.md](audit.md) §3.
 
 > **Wichtig:** Es gibt kein Backend (audit.md §2). „Wo geprüft“ nennt **Frontend-Funktionen und Tests**, nie Serverschutz. Die Matrix beschreibt, was die Testversion heute zeigt und erlaubt. Sie ist die Vorlage für die Rechteprüfungen in Backend #38.
