@@ -451,17 +451,20 @@ export function infoSenden(
 
 /** Familie: „Das gehört uns!“ */
 export function fundMelden(id: string): Umkehr | null {
+	if (demo.rolle === 'leitung') return null;
 	if (demo.fundGemeldet.includes(id) || !demo.fundstuecke.some((f) => f.id === id)) return null;
 	demo.fundGemeldet.push(id);
 	return () => fundMeldungZurueckziehen(id);
 }
 
 export function fundMeldungZurueckziehen(id: string): void {
+	if (demo.rolle === 'leitung') return;
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
 }
 
 /** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
 export function fundAustragen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
 	const index = demo.fundstuecke.findIndex((f) => f.id === id);
 	if (index < 0) return null;
 	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
@@ -476,6 +479,7 @@ export function fundAustragen(id: string): Umkehr | null {
 
 /** Leitung: festlegen, wer ein Album sehen darf. */
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
 	const album = demo.alben.find((a) => a.id === id);
 	if (!album || album.sichtbarkeit === sichtbarkeit) return null;
 	const vorher = album.sichtbarkeit;

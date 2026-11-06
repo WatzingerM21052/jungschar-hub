@@ -1,13 +1,30 @@
 /**
- * Aktionen rund um den Minis-Dienstplan (Testversion).
+ * Aktionen rund um den Minis-Dienstplan (Testversion). Jede Aktion prüft
+ * selbst, wer sie ausführt (Rework-Audit §3.1, P0):
+ * - Einteilen, Tausch bestätigen und Übernahme ablehnen nur die Leitung.
+ *   Welche Leitung, regelt später die Zusatzrolle „Minis-Verantwortliche“ (E2).
+ * - Zusagen, Tausch anfragen und übernehmen nur für die eigenen Minis
+ *   (`meineMinis()`), nie im Namen einer fremden Person. Das gilt auch für
+ *   das Rückgängigmachen.
  */
+import { meineMinis } from './familie.svelte';
 import type { Dienstrolle } from './minis';
 import { demo, type Umkehr } from './zustand.svelte';
 
 export const dienstSchluessel = (gottesdienstId: string, rolle: string, mini: string) =>
 	`${gottesdienstId}:${rolle}:${mini}`;
 
+/** Leitet das angemeldete Konto dieses Mini (Eltern) bzw. ist es selbst? */
+const istMeinMini = (mini: string | undefined) => !!mini && meineMinis().includes(mini);
+
+/** Hat `mini` in diesem Gottesdienst wirklich den Dienst `rolle`? */
+const hatDienst = (gottesdienstId: string, rolle: string, mini: string) =>
+	!!demo.dienstplan
+		.find((g) => g.id === gottesdienstId)
+		?.dienste.some((d) => d.rolle === rolle && d.mini === mini);
+
 export function tauschZurueckziehen(gottesdienstId: string, rolle: Dienstrolle, von: string): void {
+	if (!istMeinMini(von)) return;
 	demo.tausch = demo.tausch.filter(
 		(t) => !(t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von)
 	);
@@ -18,6 +35,7 @@ export function tauschZurueckziehen(gottesdienstId: string, rolle: Dienstrolle, 
  * die übernommen hat, die Anfrage wird erledigt.
  */
 export function tauschBestaetigen(id: string): void {
+	if (demo.rolle !== 'leitung') return;
 	const t = demo.tausch.find((x) => x.id === id);
 	if (!t?.uebernimmt) return;
 	const gd = demo.dienstplan.find((g) => g.id === t.gottesdienstId);
@@ -31,6 +49,7 @@ export function tauschBestaetigen(id: string): void {
  * andere können sich wieder melden.
  */
 export function uebernahmeAblehnen(id: string): void {
+	if (demo.rolle !== 'leitung') return;
 	const t = demo.tausch.find((x) => x.id === id);
 	if (t) t.uebernimmt = undefined;
 }
@@ -40,6 +59,7 @@ export function tauschAnfragen(
 	rolle: Dienstrolle,
 	von: string
 ): Umkehr | null {
+	if (!istMeinMini(von) || !hatDienst(gottesdienstId, rolle, von)) return null;
 	if (
 		demo.tausch.some(
 			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von
@@ -52,26 +72,31 @@ export function tauschAnfragen(
 
 /** Familie/Jugendliche: „Zusagen“ für einen Dienst. */
 export function dienstZusagen(schluessel: string): Umkehr | null {
+	const [gottesdienstId, rolle, mini] = schluessel.split(':');
+	if (!istMeinMini(mini) || !hatDienst(gottesdienstId, rolle, mini)) return null;
 	if (demo.zugesagt.includes(schluessel)) return null;
 	demo.zugesagt.push(schluessel);
 	return () => zusageZuruecknehmen(schluessel);
 }
 
 export function zusageZuruecknehmen(schluessel: string): void {
+	const [, , mini] = schluessel.split(':');
+	if (!istMeinMini(mini)) return;
 	demo.zugesagt = demo.zugesagt.filter((x) => x !== schluessel);
 }
 
 /** „Ich kann übernehmen“ in der Tauschbörse. */
 export function uebernehmen(tauschId: string, wer: string): Umkehr | null {
 	const t = demo.tausch.find((x) => x.id === tauschId);
-	if (!t || t.uebernimmt) return null;
+	// Nie die Anfrage der eigenen Minis übernehmen (wie die Tauschbörse, Review D1).
+	if (!t || t.uebernimmt || !istMeinMini(wer) || istMeinMini(t.von)) return null;
 	t.uebernimmt = wer;
 	return () => uebernahmeZurueckziehen(tauschId);
 }
 
 export function uebernahmeZurueckziehen(tauschId: string): void {
 	const t = demo.tausch.find((x) => x.id === tauschId);
-	if (t) t.uebernimmt = undefined;
+	if (t && istMeinMini(t.uebernimmt)) t.uebernimmt = undefined;
 }
 
 export function dienstEinteilen(
@@ -79,6 +104,7 @@ export function dienstEinteilen(
 	index: number,
 	mini: string | null
 ): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
 	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
 	const dienst = gd?.dienste[index];
 	if (!gd || !dienst || dienst.mini === mini) return null;

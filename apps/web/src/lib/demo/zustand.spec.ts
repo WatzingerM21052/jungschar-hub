@@ -249,18 +249,25 @@ describe('Demo-Zustand: Umkehr', () => {
 
 	it('Fundstück austragen lässt sich samt Position und Meldung zurückholen', () => {
 		demo.fundGemeldet.push('fs-2');
+		demo.rolle = 'leitung';
 		umkehrbar(() => fundAustragen('fs-2'));
 	});
 	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
-	it('Dienst einteilen stellt die vorige Person wieder her', () =>
-		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul')));
-	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () =>
-		umkehrbar(() => albumSichtbarkeit(demo.alben[0].id, 'oeffentlich')));
-	it('„Zusagen“ lässt sich zurücknehmen', () => umkehrbar(() => dienstZusagen('g-1:x:Lena')));
+	it('Dienst einteilen stellt die vorige Person wieder her', () => {
+		demo.rolle = 'leitung';
+		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul'));
+	});
+	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () => {
+		demo.rolle = 'leitung';
+		umkehrbar(() => albumSichtbarkeit(demo.alben[0].id, 'oeffentlich'));
+	});
+	// Familie Berger verwaltet Jonas (P0: nur eigene Minis).
+	it('„Zusagen“ lässt sich zurücknehmen', () =>
+		umkehrbar(() => dienstZusagen('g-1018:Leuchter:Jonas')));
 	it('Tauschanfrage lässt sich zurückziehen', () =>
-		umkehrbar(() => tauschAnfragen('g-1018', 'Leuchter', 'Mia')));
+		umkehrbar(() => tauschAnfragen('g-1018', 'Leuchter', 'Jonas')));
 	it('„Ich kann übernehmen“ lässt sich zurückziehen', () =>
-		umkehrbar(() => uebernehmen('tb-2', 'Lena')));
+		umkehrbar(() => uebernehmen('tb-2', 'Jonas')));
 
 	it('gibt null zurück, wenn sich nichts ändert', () => {
 		expect(fundAustragen('gibt-es-nicht')).toBeNull();
@@ -2456,5 +2463,27 @@ describe('Extra-Welle: Schreib-Aktionen nur für die eigene Gruppe', () => {
 		demo.ichId = 'p-theresa';
 		expect(nichtMehrDabei('k-lena', 'fuechse', '2026-10-20')).toBe(true);
 		expect(abzeichenVergeben('ab-test', ['k-ida', 'k-ben'], '2026-10-20')).toBe(2);
+	});
+});
+
+describe('Fundbüro und Galerie: Rolle wird in der Aktion geprüft (P0)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	const stand = () => JSON.stringify({ f: demo.fundstuecke, g: demo.fundGemeldet, a: demo.alben });
+
+	it('Familien tragen nichts aus und ändern keine Album-Sichtbarkeit', () => {
+		const vorher = stand();
+		expect(fundAustragen('fs-1')).toBeNull();
+		expect(albumSichtbarkeit('start', 'oeffentlich')).toBeNull();
+		expect(stand()).toBe(vorher);
+	});
+
+	it('die Leitung meldet kein Fundstück als „gehört uns“', () => {
+		demo.fundGemeldet.push('fs-2');
+		demo.rolle = 'leitung';
+		const vorher = stand();
+		expect(fundMelden('fs-1')).toBeNull();
+		fundMeldungZurueckziehen('fs-2');
+		expect(stand()).toBe(vorher);
 	});
 });
