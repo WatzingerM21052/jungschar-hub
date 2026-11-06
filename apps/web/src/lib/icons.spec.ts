@@ -7,15 +7,21 @@ import { describe, expect, it } from 'vitest';
  * stehen keine Emoji und keine Zeichen → › ‹ ← ✓ ⋯ × ✕ als sichtbare
  * UI-Zeichen mehr, dafür gibt es `Icon.svelte`. Ausgenommen sind Kommentare
  * und der Hilfetext für Gruppensymbole (Gruppensymbole sind Nutzerdaten).
+ *
+ * Dazu die TS-Module unter `lib/**` (ohne Tests), weil sie UI-Daten liefern,
+ * z. B. `erlaubnisKatalog` in `verwaltung/stammblatt.ts`: dort nur Emoji.
+ * Die Zeichen bleiben in TS erlaubt, denn dort sind sie Sprache, etwa
+ * „hat 6× …“ im Protokoll oder „⋯-Menü“ im Wortschatz (Spez. §3). Ausgenommen
+ * sind die Gruppensymbole der Testdaten (`symbol: '🦊'` in `lib/demo/**`).
  */
 const wurzel = join(process.cwd(), 'src');
 const ordner = ['routes', join('lib', 'components')];
 
-function svelteDateien(pfad: string): string[] {
+function dateienMit(pfad: string, passt: (name: string) => boolean): string[] {
 	return readdirSync(pfad, { withFileTypes: true }).flatMap((e) => {
 		const voll = join(pfad, e.name);
-		if (e.isDirectory()) return svelteDateien(voll);
-		return e.name.endsWith('.svelte') ? [voll] : [];
+		if (e.isDirectory()) return dateienMit(voll, passt);
+		return passt(e.name) ? [voll] : [];
 	});
 }
 
@@ -40,10 +46,14 @@ const erlaubt = ['Ein Emoji, zum Beispiel 🦊'];
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B50}]/u;
 const zeichen = /[→›‹←✓⋯×✕]/u;
 
-function funde(muster: RegExp): string[] {
-	return dateien.flatMap((datei) => {
+/** Gruppensymbole in den Testdaten sind Nutzerdaten, keine UI-Icons. */
+const gruppensymbol = /symbol: '[^']*'/g;
+
+function funde(muster: RegExp, liste: string[]): string[] {
+	return liste.flatMap((datei) => {
 		let text = ohneKommentare(readFileSync(datei, 'utf-8'));
 		for (const e of erlaubt) text = text.replaceAll(e, '');
+		if (datei.includes(join('lib', 'demo'))) text = text.replace(gruppensymbol, '');
 		return text
 			.split('\n')
 			.map((zeile, i) => ({ zeile, nr: i + 1 }))
@@ -52,19 +62,28 @@ function funde(muster: RegExp): string[] {
 	});
 }
 
-const dateien = ordner.flatMap((o) => svelteDateien(join(wurzel, o)));
+const dateien = ordner.flatMap((o) => dateienMit(join(wurzel, o), (n) => n.endsWith('.svelte')));
+const tsModule = dateienMit(
+	join(wurzel, 'lib'),
+	(n) => n.endsWith('.ts') && !/\.(spec|test|e2e)\.ts$/.test(n)
+);
 
 describe('UI-Zeichen sind Icons (Rework P1)', () => {
 	it('findet die Svelte-Dateien', () => {
 		expect(dateien.length).toBeGreaterThan(50);
+		expect(tsModule.some((d) => d.endsWith(join('verwaltung', 'stammblatt.ts')))).toBe(true);
 	});
 
 	it('keine Emoji außerhalb von Kommentaren und Hilfetexten', () => {
-		expect(funde(emoji)).toEqual([]);
+		expect(funde(emoji, dateien)).toEqual([]);
+	});
+
+	it('keine Emoji in TS-Modulen unter lib/ (UI-Daten), außer Gruppensymbolen', () => {
+		expect(funde(emoji, tsModule)).toEqual([]);
 	});
 
 	it('keine Zeichen → › ‹ ← ✓ ⋯ × ✕ außerhalb von Kommentaren', () => {
-		expect(funde(zeichen)).toEqual([]);
+		expect(funde(zeichen, dateien)).toEqual([]);
 	});
 
 	it('Kommentare zählen nicht, Links mit https:// bleiben', () => {

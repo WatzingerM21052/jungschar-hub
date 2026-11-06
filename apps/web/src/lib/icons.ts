@@ -173,7 +173,48 @@ export const icons = {
 		'M12 17h.01',
 		'M16 17h.01'
 	],
-	star: stern
+	star: stern,
+
+	/* Erlaubnisse im Stammblatt (`erlaubnisKatalog`) */
+	footprints: [
+		'M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z',
+		'M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z',
+		'M16 17h4',
+		'M4 13h4'
+	],
+	car: [
+		'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2',
+		{ kreis: { cx: 7, cy: 17, r: 2 } },
+		'M9 17h6',
+		{ kreis: { cx: 17, cy: 17, r: 2 } }
+	],
+	// Lucide „users“, gleiche Form wie `gruppen`
+	users: [
+		'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+		'M16 3.128a4 4 0 0 1 0 7.744',
+		'M22 21v-2a4 4 0 0 0-3-3.87',
+		{ kreis: { cx: 9, cy: 7, r: 4 } }
+	],
+	bike: [
+		{ kreis: { cx: 18.5, cy: 17.5, r: 3.5 } },
+		{ kreis: { cx: 5.5, cy: 17.5, r: 3.5 } },
+		{ kreis: { cx: 15, cy: 5, r: 1 } },
+		'M12 17.5V14l-3-3 4-3 2 3h2'
+	],
+	waves: [
+		'M2 12q2.5 2 5 0t5 0 5 0 5 0',
+		'M2 19q2.5 2 5 0t5 0 5 0 5 0',
+		'M2 5q2.5 2 5 0t5 0 5 0 5 0'
+	],
+	bandage: [
+		'M10 10.01h.01',
+		'M10 14.01h.01',
+		'M14 10.01h.01',
+		'M14 14.01h.01',
+		'M18 6v12',
+		'M6 6v12',
+		{ rechteck: { x: 2, y: 6, width: 20, height: 12, rx: 2 } }
+	]
 } satisfies Record<string, IconTeil[]>;
 
 export type IconName = keyof typeof icons;

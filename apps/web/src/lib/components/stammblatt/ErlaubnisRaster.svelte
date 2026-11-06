@@ -53,7 +53,7 @@
 							groesse={12}
 						/>{:else if k.stand === 'nein'}<Icon name="x" groesse={12} />{:else}?{/if}</span
 				>
-				<span class="symbol" aria-hidden="true">{k.symbol}</span>
+				<span class="symbol" aria-hidden="true"><Icon name={k.icon} groesse={24} /></span>
 				<span class="name"
 					>{k.kurz}<span class="unsichtbar"
 						>: {standText[k.stand]}{k.vorschlag
@@ -116,8 +116,9 @@
 		border-color: var(--akzent);
 	}
 	.symbol {
-		font-size: 24px;
-		line-height: 1.1;
+		display: grid;
+		place-items: center;
+		color: var(--akzent);
 	}
 	.name {
 		font-size: var(--text-klein);
