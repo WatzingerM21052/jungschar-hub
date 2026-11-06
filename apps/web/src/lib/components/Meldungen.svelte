@@ -65,7 +65,7 @@
 		min-height: 52px;
 		border-radius: var(--radius-mittel);
 		font-weight: 500;
-		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.3);
+		box-shadow: var(--schatten-schwebend);
 		animation: rein 0.2s ease-out;
 		pointer-events: auto;
 	}

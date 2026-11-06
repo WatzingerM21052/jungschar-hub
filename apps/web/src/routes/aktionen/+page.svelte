@@ -99,13 +99,11 @@
 		color: var(--text);
 		text-decoration: none;
 		border: 1px solid transparent;
-		transition:
-			border-color 0.15s ease,
-			box-shadow 0.15s ease;
+		transition: border-color 0.15s ease;
 	}
+	/* Karten ohne Schatten (Rework P1): Hover nur über die Randfarbe. */
 	.karte:hover {
-		border-color: var(--farbe-linie);
-		box-shadow: 0 10px 28px rgba(11, 74, 80, 0.08);
+		border-color: var(--akzent);
 	}
 	.kopf {
 		display: flex;
