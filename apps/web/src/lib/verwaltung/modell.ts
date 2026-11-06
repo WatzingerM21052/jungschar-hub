@@ -4,8 +4,11 @@
  */
 import type { AllergenId } from '../allergene';
 
-/** Stufe einer Person mit Leitungsrolle (Spez. §1). */
-export type Stufe = 'gl' | 'verantwortlich' | 'admin';
+/**
+ * Stufe einer Person mit Leitungsrolle (Spez. §1). `minis` = nur
+ * Minis-Verantwortliche*r, ohne Jungschar-Leitung (P0b, Spez. 2026-11-06).
+ */
+export type Stufe = 'gl' | 'verantwortlich' | 'admin' | 'minis';
 
 export type Person = {
 	id: string;
@@ -20,6 +23,11 @@ export type Person = {
 	 * Verwaltung greift `hatGlRecht` ohnehin immer (`istVerwaltung`).
 	 */
 	eingeschraenkt?: GlRecht[];
+	/**
+	 * Zusatzrolle „Minis-Verantwortliche“ zu GL, Verantwortliche oder Admin
+	 * (P0b). Bei `stufe === 'minis'` immer gegeben, das Feld bleibt dort leer.
+	 */
+	minis?: boolean;
 };
 
 /** GL-Aktionen, die der Admin einzeln wegnehmen kann (Spez. §1, Entscheidung 23.10.: alle). */
@@ -432,7 +440,9 @@ export type ProtokollAktion =
 	| 'ursprung-hinzugefuegt'
 	| 'ursprung-abgegeben'
 	| 'uebergabe-zugestimmt'
-	| 'admin-ernannt';
+	| 'admin-ernannt'
+	| 'minis-vergeben'
+	| 'minis-entzogen';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -474,7 +484,10 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'ursprung-hinzugefuegt',
 	'ursprung-abgegeben',
 	'uebergabe-zugestimmt',
-	'admin-ernannt'
+	'admin-ernannt',
+	// P0b: Rechte am Minis-Plan.
+	'minis-vergeben',
+	'minis-entzogen'
 ];
 
 /**

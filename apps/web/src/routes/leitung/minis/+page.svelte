@@ -7,7 +7,9 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { minisDerGruppe, type Gottesdienst } from '#lib/demo/minis.ts';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { demo, type Tausch } from '#lib/demo/zustand.svelte.ts';
+	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import {
 		dienstEinteilen,
 		tauschBestaetigen,
@@ -95,6 +97,9 @@
 				rueckgaengig: umkehr
 			});
 	}
+
+	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
+	const darf = $derived(darfMinisFuehren(ich()));
 </script>
 
 <svelte:head><title>{wortschatz.minisDienstplan.name} · Leitung · Jungschar-Hub</title></svelte:head
@@ -105,125 +110,132 @@
 	untertitel="Minis einteilen und Tausche bestätigen."
 />
 
-<div class="werkzeug">
-	<Umschalter
-		bezeichnung="Bereich"
-		optionen={[
-			{ id: 'tausch', label: `Tausche (${wartend.length})` },
-			{ id: 'plan', label: 'Dienstplan bearbeiten' }
-		]}
-		bind:wert={bereich}
+{#if !darf}
+	<Leer
+		titel="Kein Zugriff"
+		text="Den Minis-Plan führen nur Minis-Verantwortliche, Jungschar-Verantwortliche und Admin."
 	/>
-</div>
-
-{#if bereich === 'tausch'}
-	<InfoBox>
-		Ein Tausch gilt erst, wenn ihr ihn bestätigt. So ist immer klar, wer eingeteilt ist.
-	</InfoBox>
-
-	<h2 class="abschnitt">Warten auf Bestätigung</h2>
-	{#if wartend.length === 0}
-		<Leer
-			titel="Nichts zu bestätigen"
-			text="Sobald sich jemand für einen Tausch meldet, steht er hier."
-		/>
-	{:else}
-		<ul class="liste">
-			{#each wartend as t (t.id)}
-				{@const g = gd(t.gottesdienstId)}
-				<li class="karte">
-					<div class="kopf">
-						<span class="datum">{wann(g)}</span>
-						<span class="rolle">{t.rolle}</span>
-					</div>
-					<h3>{t.uebernimmt} übernimmt für {t.von}</h3>
-					<p class="leise">{g.titel}{t.grund ? ` · Grund: ${t.grund}` : ''}</p>
-					<div class="knoepfe">
-						<Knopf variante="haupt" onclick={() => bestaetigenFragen(t)}>Tausch bestätigen</Knopf>
-						<Knopf onclick={() => ablehnenFragen(t)}>Ablehnen</Knopf>
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-
-	{#if ohneMeldung.length > 0}
-		<h2 class="abschnitt">Noch ohne Vertretung</h2>
-		<ul class="liste">
-			{#each ohneMeldung as t (t.id)}
-				{@const g = gd(t.gottesdienstId)}
-				<li class="karte leise-karte">
-					<div class="kopf">
-						<span class="datum">{wann(g)}</span>
-						<span class="rolle">{t.rolle}</span>
-					</div>
-					<h3>{t.von} sucht eine Vertretung</h3>
-					<p class="leise">
-						Noch niemand hat sich gemeldet. Die Anfrage ging an alle Minis der Gruppe.
-					</p>
-				</li>
-			{/each}
-		</ul>
-	{/if}
 {:else}
-	<div class="plan">
-		{#each demo.dienstplan as g (g.id)}
-			<section class="karte" aria-labelledby="plan-{g.id}">
-				<span class="datum">{wann(g)}</span>
-				<h3 id="plan-{g.id}">{g.titel}</h3>
-				<ul class="dienste">
-					{#each g.dienste as d, i (i)}
-						<li class:frei={!d.mini}>
-							<span class="dienst-rolle">{d.rolle}</span>
-							<strong>{d.mini ?? 'noch frei'}</strong>
-							<button
-								type="button"
-								class="klein"
-								aria-label="{d.rolle} am {formatTag(g.start)} {d.mini ? 'ändern' : 'einteilen'}"
-								onclick={() => einteilenFragen(g, i)}>{d.mini ? 'Ändern' : 'Einteilen'}</button
-							>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
+	<div class="werkzeug">
+		<Umschalter
+			bezeichnung="Bereich"
+			optionen={[
+				{ id: 'tausch', label: `Tausche (${wartend.length})` },
+				{ id: 'plan', label: 'Dienstplan bearbeiten' }
+			]}
+			bind:wert={bereich}
+		/>
 	</div>
-{/if}
 
-{#if frage}
-	<Bestaetigung
-		bind:offen={frageOffen}
-		titel={frage.titel}
-		bestaetigenText={frage.knopf}
-		gefaehrlich={frage.gefaehrlich}
-		onbestaetigen={frage.aktion}
-	>
-		{frage.text}
-	</Bestaetigung>
-{/if}
+	{#if bereich === 'tausch'}
+		<InfoBox>
+			Ein Tausch gilt erst, wenn ihr ihn bestätigt. So ist immer klar, wer eingeteilt ist.
+		</InfoBox>
 
-{#if einteilen}
-	<Bestaetigung
-		bind:offen={einteilenOffen}
-		titel="{einteilen.gottesdienst.dienste[einteilen.index].rolle} am {formatTag(
-			einteilen.gottesdienst.start
-		)}"
-		bestaetigenText="Speichern"
-		onbestaetigen={einteilenSpeichern}
-	>
-		<label class="feld">
-			<span>Wer übernimmt den Dienst?</span>
-			<select bind:value={auswahl}>
-				<option value="">noch frei</option>
-				{#each minisDerGruppe as mini (mini)}
-					<option value={mini} disabled={schonEingeteilt.includes(mini)}
-						>{mini}{schonEingeteilt.includes(mini) ? ' (schon eingeteilt)' : ''}</option
-					>
+		<h2 class="abschnitt">Warten auf Bestätigung</h2>
+		{#if wartend.length === 0}
+			<Leer
+				titel="Nichts zu bestätigen"
+				text="Sobald sich jemand für einen Tausch meldet, steht er hier."
+			/>
+		{:else}
+			<ul class="liste">
+				{#each wartend as t (t.id)}
+					{@const g = gd(t.gottesdienstId)}
+					<li class="karte">
+						<div class="kopf">
+							<span class="datum">{wann(g)}</span>
+							<span class="rolle">{t.rolle}</span>
+						</div>
+						<h3>{t.uebernimmt} übernimmt für {t.von}</h3>
+						<p class="leise">{g.titel}{t.grund ? ` · Grund: ${t.grund}` : ''}</p>
+						<div class="knoepfe">
+							<Knopf variante="haupt" onclick={() => bestaetigenFragen(t)}>Tausch bestätigen</Knopf>
+							<Knopf onclick={() => ablehnenFragen(t)}>Ablehnen</Knopf>
+						</div>
+					</li>
 				{/each}
-			</select>
-		</label>
-		<p class="dialog-hinweis">Wer neu eingeteilt ist, bekommt eine Benachrichtigung.</p>
-	</Bestaetigung>
+			</ul>
+		{/if}
+
+		{#if ohneMeldung.length > 0}
+			<h2 class="abschnitt">Noch ohne Vertretung</h2>
+			<ul class="liste">
+				{#each ohneMeldung as t (t.id)}
+					{@const g = gd(t.gottesdienstId)}
+					<li class="karte leise-karte">
+						<div class="kopf">
+							<span class="datum">{wann(g)}</span>
+							<span class="rolle">{t.rolle}</span>
+						</div>
+						<h3>{t.von} sucht eine Vertretung</h3>
+						<p class="leise">
+							Noch niemand hat sich gemeldet. Die Anfrage ging an alle Minis der Gruppe.
+						</p>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{:else}
+		<div class="plan">
+			{#each demo.dienstplan as g (g.id)}
+				<section class="karte" aria-labelledby="plan-{g.id}">
+					<span class="datum">{wann(g)}</span>
+					<h3 id="plan-{g.id}">{g.titel}</h3>
+					<ul class="dienste">
+						{#each g.dienste as d, i (i)}
+							<li class:frei={!d.mini}>
+								<span class="dienst-rolle">{d.rolle}</span>
+								<strong>{d.mini ?? 'noch frei'}</strong>
+								<button
+									type="button"
+									class="klein"
+									aria-label="{d.rolle} am {formatTag(g.start)} {d.mini ? 'ändern' : 'einteilen'}"
+									onclick={() => einteilenFragen(g, i)}>{d.mini ? 'Ändern' : 'Einteilen'}</button
+								>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		</div>
+	{/if}
+
+	{#if frage}
+		<Bestaetigung
+			bind:offen={frageOffen}
+			titel={frage.titel}
+			bestaetigenText={frage.knopf}
+			gefaehrlich={frage.gefaehrlich}
+			onbestaetigen={frage.aktion}
+		>
+			{frage.text}
+		</Bestaetigung>
+	{/if}
+
+	{#if einteilen}
+		<Bestaetigung
+			bind:offen={einteilenOffen}
+			titel="{einteilen.gottesdienst.dienste[einteilen.index].rolle} am {formatTag(
+				einteilen.gottesdienst.start
+			)}"
+			bestaetigenText="Speichern"
+			onbestaetigen={einteilenSpeichern}
+		>
+			<label class="feld">
+				<span>Wer übernimmt den Dienst?</span>
+				<select bind:value={auswahl}>
+					<option value="">noch frei</option>
+					{#each minisDerGruppe as mini (mini)}
+						<option value={mini} disabled={schonEingeteilt.includes(mini)}
+							>{mini}{schonEingeteilt.includes(mini) ? ' (schon eingeteilt)' : ''}</option
+						>
+					{/each}
+				</select>
+			</label>
+			<p class="dialog-hinweis">Wer neu eingeteilt ist, bekommt eine Benachrichtigung.</p>
+		</Bestaetigung>
+	{/if}
 {/if}
 
 <style>

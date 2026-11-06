@@ -366,13 +366,15 @@ function annaSonderbehandlung(kind: Kind): Kind {
 export const startPersonen: Person[] = [
 	{ id: 'p-katrin', name: 'Katrin', stufe: 'gl' },
 	{ id: 'p-michael', name: 'Michael', stufe: 'gl' },
-	{ id: 'p-sarah', name: 'Sarah', stufe: 'gl' },
+	{ id: 'p-sarah', name: 'Sarah', stufe: 'gl', minis: true },
 	{ id: 'p-lukas', name: 'Lukas', stufe: 'gl' },
 	{ id: 'p-maria', name: 'Maria', stufe: 'gl' },
 	{ id: 'p-theresa', name: 'Theresa', stufe: 'verantwortlich' },
 	// Paket 7: zweite Verantwortliche, damit eine Admin-Übergabe zu zweit geht.
 	{ id: 'p-veronika', name: 'Veronika', stufe: 'verantwortlich' },
-	{ id: 'p-johanna', name: 'Johanna', stufe: 'admin', ursprung: true }
+	{ id: 'p-johanna', name: 'Johanna', stufe: 'admin', ursprung: true },
+	// P0b: nur Minis-Verantwortlicher, ohne Jungschar-Gruppe.
+	{ id: 'p-markus', name: 'Markus', stufe: 'minis' }
 ];
 
 export const startVerwaltungsgruppen: Verwaltungsgruppe[] = [

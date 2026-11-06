@@ -636,12 +636,12 @@ export function massenHinweisGesehen(eintragId: string): boolean {
  * Startet immer als GL. In der Testversion gibt es keine Einladung per Mail
  * (das kommt erst mit dem echten Backend, #38).
  */
-export function personAnlegen(name: string): string | null {
+export function personAnlegen(name: string, stufe: 'gl' | 'minis' = 'gl'): string | null {
 	if (!darfVerwalten()) return null;
 	const n = name.trim();
 	if (!n || n.length > PERSON_NAME_MAX) return null;
 	const id = neueId('p');
-	demo.personen.push({ id, name: n, stufe: 'gl' });
+	demo.personen.push({ id, name: n, stufe });
 	protokollieren('person-angelegt', { zielPersonId: id });
 	return id;
 }
@@ -661,6 +661,32 @@ function darfLeitungAendern(personId: string): boolean {
 }
 
 /**
+ * Verantwortliche oder Admin geben bzw. entziehen die Zusatzrolle
+ * „Minis-Verantwortliche“ (P0b, Spez. 2026-11-06 §3). Dieselbe Grenze wie
+ * `darfLeitungAendern`. Bei der Stufe `minis` gibt es nichts zu ändern (die
+ * Person entfernt man über `rolleNehmen`). Ändert sich nichts: `false`.
+ */
+export function minisVergeben(personId: string): boolean {
+	return minisSetzen(personId, true);
+}
+
+export function minisEntziehen(personId: string): boolean {
+	return minisSetzen(personId, false);
+}
+
+function minisSetzen(personId: string, wert: boolean): boolean {
+	if (!darfVerwalten()) return false;
+	const person = demo.personen.find((p) => p.id === personId);
+	if (!person || person.stufe === 'minis') return false;
+	if (!darfLeitungAendern(personId)) return false;
+	if (!!person.minis === wert) return false;
+	if (wert) person.minis = true;
+	else delete person.minis;
+	protokollieren(wert ? 'minis-vergeben' : 'minis-entzogen', { zielPersonId: personId });
+	return true;
+}
+
+/**
  * Verantwortliche oder Admin ernennen eine Person zur GL einer Gruppe (Spez.
  * §1.1): Eine GL kann keine weiteren GL holen (das prüft schon
  * `darfVerwalten`, da das nur in der Leitungsansicht als Verwaltung geht).
@@ -674,6 +700,11 @@ export function glErnennen(personId: string, gruppeId: string): boolean {
 	if (!person || !gruppe) return false;
 	if (!darfLeitungAendern(personId)) return false;
 	if (gruppe.leitung.includes(personId)) return false;
+	// P0b: Aus „nur Minis“ wird GL, die Minis-Verantwortung bleibt.
+	if (person.stufe === 'minis') {
+		person.stufe = 'gl';
+		person.minis = true;
+	}
 	gruppe.leitung.push(personId);
 	protokollieren('gl-ernannt', { gruppeId, zielPersonId: personId });
 	return true;

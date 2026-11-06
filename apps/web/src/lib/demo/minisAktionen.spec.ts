@@ -38,7 +38,7 @@ const alsKatrinElternteil = () => {
 const alsLeitung = () => {
 	demo.rolle = 'leitung';
 	demo.hauptrolle = 'leitung';
-	demo.ichId = 'p-katrin';
+	demo.ichId = 'p-sarah'; // P0b: GL mit Minis-Verantwortung
 };
 
 describe('Minis: Leitungsaktionen nur für die Leitung', () => {

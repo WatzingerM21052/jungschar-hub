@@ -36,7 +36,7 @@
 		volljaehrigeOhneKonto
 	} from '#lib/demo/hinweisAktionen.svelte.ts';
 	import { loeschanfrageUeberfaellig } from '#lib/verwaltung/loeschen.ts';
-	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { darfMinisFuehren, istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		istJahreswechselZeit,
 		jahreswechselVorschlaege,
@@ -128,6 +128,10 @@
 	 * dringenden Zeile und zählen bei den übrigen nicht noch einmal mit.
 	 */
 	const verwaltung = $derived(istVerwaltung(ich()));
+	// P0b: Den Minis-Plan führen nur Minis-Verantwortliche und die Verwaltung;
+	// reine Minis-Verantwortliche sehen nur diesen Bereich.
+	const minisPlan = $derived(darfMinisFuehren(ich()));
+	const nurMinis = $derived(ich().stufe === 'minis');
 	const loeschUeberfaellig = $derived(
 		verwaltung
 			? offeneLoeschanfragen().filter((a) => loeschanfrageUeberfaellig(a, heute)).length
@@ -156,8 +160,8 @@
 		aufgaben({
 			uebergabeLaeuft: !!uebergabeLaufend,
 			uebergabeBestaetigen: !!uebergabeOffen && darfUebergabeBestaetigen(uebergabeOffen, heute),
-			wartend: wartend.length,
-			frei: frei.length,
+			wartend: minisPlan ? wartend.length : 0,
+			frei: minisPlan ? frei.length : 0,
 			fundGemeldet: demo.fundGemeldet.length,
 			anwesenheitOffen: ohneAnwesenheit ? 0 : offenEigene,
 			anmeldungenWartend: ohneAufnehmen ? 0 : anmeldungenEigene,
@@ -226,56 +230,68 @@
 	);
 
 	const bereiche = $derived<Bereich[]>([
-		{
-			id: 'gruppe',
-			titel:
-				gruppenListe.length === 1
-					? `Gruppe ${gruppe.name}`
-					: gruppenListe.length === 0
-						? 'Gruppe'
-						: 'Gruppen',
-			pfad: '/leitung/gruppe',
-			icon: 'gruppen',
-			ton: 'var(--farbe-petrol-500)',
-			// Ohne Gruppe (z. B. GL aus der letzten Gruppe genommen): kein Kinder-Stand.
-			stand:
-				gruppenListe.length === 0
-					? 'Noch keine Gruppe'
-					: offenSichtbar > 0
-						? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
-						: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
-			schnell:
-				gruppenListe.length && !glRechtFehlt('abzeichen')
-					? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
-					: undefined
-		},
-		{
-			id: 'planen',
-			titel: 'Planen',
-			pfad: '/leitung/planen',
-			icon: 'kalender',
-			ton: 'var(--farbe-ocker)',
-			stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
-			schnell: glRechtFehlt('planen')
-				? undefined
-				: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
-		},
-		{
-			id: 'minis',
-			titel: wortschatz.minisDienstplan.name,
-			pfad: '/leitung/minis',
-			icon: 'dienstplan',
-			ton: 'var(--farbe-gelb)',
-			stand: `${mehrzahl(frei.length, 'Dienst', 'Dienste')} frei · ${mehrzahl(wartend.length, 'Tausch', 'Tausche')} zu bestätigen`
-		},
-		{
-			id: 'aktionen',
-			titel: wortschatz.aktionen.name,
-			pfad: '/leitung/aktionen',
-			icon: 'aktionen',
-			ton: 'var(--farbe-wappen-gruen)',
-			stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
-		},
+		...(nurMinis
+			? []
+			: <Bereich[]>[
+					{
+						id: 'gruppe',
+						titel:
+							gruppenListe.length === 1
+								? `Gruppe ${gruppe.name}`
+								: gruppenListe.length === 0
+									? 'Gruppe'
+									: 'Gruppen',
+						pfad: '/leitung/gruppe',
+						icon: 'gruppen',
+						ton: 'var(--farbe-petrol-500)',
+						// Ohne Gruppe (z. B. GL aus der letzten Gruppe genommen): kein Kinder-Stand.
+						stand:
+							gruppenListe.length === 0
+								? 'Noch keine Gruppe'
+								: offenSichtbar > 0
+									? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
+									: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
+						schnell:
+							gruppenListe.length && !glRechtFehlt('abzeichen')
+								? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
+								: undefined
+					},
+					{
+						id: 'planen',
+						titel: 'Planen',
+						pfad: '/leitung/planen',
+						icon: 'kalender',
+						ton: 'var(--farbe-ocker)',
+						stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
+						schnell: glRechtFehlt('planen')
+							? undefined
+							: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
+					}
+				]),
+		...(minisPlan
+			? <Bereich[]>[
+					{
+						id: 'minis',
+						titel: wortschatz.minisDienstplan.name,
+						pfad: '/leitung/minis',
+						icon: 'dienstplan',
+						ton: 'var(--farbe-gelb)',
+						stand: `${mehrzahl(frei.length, 'Dienst', 'Dienste')} frei · ${mehrzahl(wartend.length, 'Tausch', 'Tausche')} zu bestätigen`
+					}
+				]
+			: []),
+		...(nurMinis
+			? []
+			: <Bereich[]>[
+					{
+						id: 'aktionen',
+						titel: wortschatz.aktionen.name,
+						pfad: '/leitung/aktionen',
+						icon: 'aktionen',
+						ton: 'var(--farbe-wappen-gruen)',
+						stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
+					}
+				]),
 		...(istVerwaltung(ich())
 			? [
 					{

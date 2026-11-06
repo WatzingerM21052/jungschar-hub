@@ -215,6 +215,11 @@ export const wortschatz = {
 			'Was jemand im Jungschar-Hub darf, hängt von der Rolle ab. Fehlt bei einer Person das ⋯-Menü, darfst du sie nicht ändern: Verantwortliche ändert nur der Admin, Admins nur ein Ursprungs-Admin; Ursprungs-Admins ändert niemand, ihre Rolle geben sie nur selbst ab.',
 		pruefen: true
 	},
+	rolleMinis: {
+		name: 'Minis-Verantwortliche*r',
+		erklaerung:
+			'Führt den Minis-Plan: teilt Minis ein und bestätigt Tausche. Geht allein oder zusätzlich zu einer anderen Rolle und gibt keinen Zugang zu Jungschar-Gruppen oder Kinderdaten.'
+	},
 	rolleGl: {
 		name: 'GL (Gruppenleitung)',
 		erklaerung:

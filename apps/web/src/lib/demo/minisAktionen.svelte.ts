@@ -1,12 +1,13 @@
 /**
  * Aktionen rund um den Minis-Dienstplan (Testversion). Jede Aktion prüft
  * selbst, wer sie ausführt (Rework-Audit §3.1, P0):
- * - Einteilen, Tausch bestätigen und Übernahme ablehnen nur die Leitung.
- *   Welche Leitung, regelt später die Zusatzrolle „Minis-Verantwortliche“ (E2).
+ * - Einteilen, Tausch bestätigen und Übernahme ablehnen nur, wer den Plan
+ *   führen darf: Minis-Verantwortliche und die Verwaltung (`darfMinisFuehren`, P0b).
  * - Zusagen, Tausch anfragen und übernehmen nur für die eigenen Minis
  *   (`meineMinis()`), nie im Namen einer fremden Person. Das gilt auch für
  *   das Rückgängigmachen.
  */
+import { darfMinisFuehren } from '../verwaltung/rechte';
 import { meineMinis } from './familie.svelte';
 import type { Dienstrolle } from './minis';
 import { demo, type Umkehr } from './zustand.svelte';
@@ -15,6 +16,13 @@ export const dienstSchluessel = (gottesdienstId: string, rolle: string, mini: st
 	`${gottesdienstId}:${rolle}:${mini}`;
 
 /** Leitet das angemeldete Konto dieses Mini (Eltern) bzw. ist es selbst? */
+/** Leitungsansicht und Recht am Minis-Plan (P0b). Unbekannte Person: nie. */
+function darfPlanFuehren(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const ich = demo.personen.find((p) => p.id === demo.ichId);
+	return !!ich && darfMinisFuehren(ich);
+}
+
 const istMeinMini = (mini: string | undefined) => !!mini && meineMinis().includes(mini);
 
 /** Hat `mini` in diesem Gottesdienst wirklich den Dienst `rolle`? */
@@ -35,7 +43,7 @@ export function tauschZurueckziehen(gottesdienstId: string, rolle: Dienstrolle, 
  * die übernommen hat, die Anfrage wird erledigt.
  */
 export function tauschBestaetigen(id: string): void {
-	if (demo.rolle !== 'leitung') return;
+	if (!darfPlanFuehren()) return;
 	const t = demo.tausch.find((x) => x.id === id);
 	if (!t?.uebernimmt) return;
 	const gd = demo.dienstplan.find((g) => g.id === t.gottesdienstId);
@@ -49,7 +57,7 @@ export function tauschBestaetigen(id: string): void {
  * andere können sich wieder melden.
  */
 export function uebernahmeAblehnen(id: string): void {
-	if (demo.rolle !== 'leitung') return;
+	if (!darfPlanFuehren()) return;
 	const t = demo.tausch.find((x) => x.id === id);
 	if (t) t.uebernimmt = undefined;
 }
@@ -104,7 +112,7 @@ export function dienstEinteilen(
 	index: number,
 	mini: string | null
 ): Umkehr | null {
-	if (demo.rolle !== 'leitung') return null;
+	if (!darfPlanFuehren()) return null;
 	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
 	const dienst = gd?.dienste[index];
 	if (!gd || !dienst || dienst.mini === mini) return null;

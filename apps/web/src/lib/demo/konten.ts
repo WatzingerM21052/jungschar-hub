@@ -6,7 +6,7 @@ export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
 export type Ansicht =
-	Rolle | 'mitglied' | 'leitungWichtel' | 'verantwortlich' | 'verantwortlich2' | 'admin';
+	Rolle | 'mitglied' | 'leitungWichtel' | 'minis' | 'verantwortlich' | 'verantwortlich2' | 'admin';
 
 export type Konto = {
 	rolle: Rolle;
@@ -76,8 +76,19 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-sarah',
 		titel: 'Leiter*in',
 		name: 'Sarah',
-		zusatz: 'Leitung Wichtel',
+		zusatz: 'Leitung Wichtel · Minis',
 		initialen: 'SA',
+		farbe: 'var(--farbe-ocker-dunkel)',
+		start: '/leitung'
+	},
+	// P0b: nur Minis-Verantwortlicher, leitet keine Jungschar-Gruppe.
+	minis: {
+		rolle: 'leitung',
+		person: 'p-markus',
+		titel: 'Minis-Verantwortliche*r',
+		name: 'Markus',
+		zusatz: 'nur Minis',
+		initialen: 'M',
 		farbe: 'var(--farbe-ocker-dunkel)',
 		start: '/leitung'
 	},
@@ -128,6 +139,7 @@ export const ansichten: Ansicht[] = [
 	'mitglied',
 	'leitung',
 	'leitungWichtel',
+	'minis',
 	'verantwortlich',
 	'verantwortlich2',
 	'admin'
