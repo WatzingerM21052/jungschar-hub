@@ -223,7 +223,7 @@
 	.abo {
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		border: 1.5px solid var(--akzent);
 		background: var(--flaeche);
 		color: var(--akzent);

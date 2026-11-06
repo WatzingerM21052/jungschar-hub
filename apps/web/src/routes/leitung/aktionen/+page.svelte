@@ -307,7 +307,7 @@
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
