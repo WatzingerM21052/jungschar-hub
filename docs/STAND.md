@@ -8,7 +8,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 6. November 2026)
 
-**Als Nächstes: P0b Zusatzrolle „Minis-Verantwortliche“, dann Phase 2.** P0 Rollenfix ist erledigt. Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
+**Als Nächstes: Phase 2, beginnend mit P1 Tokens/Icons.** Erledigt sind P0 Rollenfix (#94) und P0b Zusatzrolle „Minis-Verantwortliche“ ([Spezifikation](superpowers/specs/2026-11-06-p0b-minis-verantwortliche-design.md)): Stufe `minis` oder Zusatzrolle, den Plan führen nur Minis-Verantwortliche und die Verwaltung, Testkonten Markus (nur Minis) und Sarah (GL + Minis). Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
 
 **Wichtige Funde:**
 - **Prüfungen fehlen (audit §3.1):**
