@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -189,7 +190,7 @@
 						</p>
 					{:else if demo.zugesagt.includes(dienstSchluessel(d.gottesdienst.id, d.rolle, d.mini))}
 						<p class="status">
-							✓ Zugesagt
+							<span><Icon name="check" groesse="1em" /> Zugesagt</span>
 							<Knopf
 								variante="leise"
 								onclick={() =>

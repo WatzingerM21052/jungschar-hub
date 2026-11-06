@@ -247,14 +247,16 @@ describe('Mein Kind: Zustimmung aus Papier', () => {
 
 	it('Eltern sehen „✓ Papier, {Datum}“ und können widerrufen', async () => {
 		await render(Seite, { data: { kindId: 'k-noah' } } as never);
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 20.09.2026', { exact: true })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Gesundheitsdaten widerrufen' }).click();
 		await page
 			.getByRole('dialog', { name: 'Gesundheitsdaten widerrufen?' })
 			.getByRole('button', { name: 'Widerrufen' })
 			.click();
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByText('Papier, 20.09.2026', { exact: true }))
+			.not.toBeInTheDocument();
 		expect(noah().einwilligung.papier?.gesundheit).toBeUndefined();
 	});
 });

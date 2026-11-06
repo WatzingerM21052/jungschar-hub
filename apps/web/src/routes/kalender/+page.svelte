@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
@@ -149,11 +150,11 @@
 	<section class="monat" aria-label="Monatsansicht {monatsTitel}">
 		<div class="monat-kopf">
 			<button type="button" class="pfeil" onclick={() => blaettern(-1)} aria-label="Voriger Monat"
-				>‹</button
+				><Icon name="chevron-left" groesse={20} /></button
 			>
 			<h2>{monatsTitel}</h2>
 			<button type="button" class="pfeil" onclick={() => blaettern(1)} aria-label="Nächster Monat"
-				>›</button
+				><Icon name="chevron-right" groesse={20} /></button
 			>
 		</div>
 		<div class="raster" role="grid">

@@ -48,9 +48,9 @@ test('Mini-Dienst: Aufgabe führt zu den Minis, „Zusagen“ sofort mit Rückg�
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
 	await page.getByRole('main').getByRole('button', { name: 'Zusagen' }).first().click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('main').getByText('✓ Zugesagt')).toBeVisible();
+	await expect(page.getByRole('main').getByText('Zugesagt', { exact: true })).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('main').getByText('✓ Zugesagt')).toHaveCount(0);
+	await expect(page.getByRole('main').getByText('Zugesagt', { exact: true })).toHaveCount(0);
 });
 
 test('Sophie: nächster Dienst und Tauschbörse', async ({ page }) => {

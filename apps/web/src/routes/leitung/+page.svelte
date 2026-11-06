@@ -341,7 +341,8 @@
 					<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
 						<span class="punkt" aria-hidden="true"></span>
 						<span class="aufgabe-text">{a.text}</span>
-						<span class="pfeil" aria-hidden="true">→</span>
+						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
+						>
 					</a>
 				</li>
 			{/each}
@@ -363,14 +364,16 @@
 						<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
 							<span class="punkt" aria-hidden="true"></span>
 							<span class="aufgabe-text">{a.text}</span>
-							<span class="pfeil" aria-hidden="true">→</span>
+							<span class="pfeil" aria-hidden="true"
+								><Icon name="chevron-right" groesse="1em" /></span
+							>
 						</a>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 		<a class="alle-kinder" href={resolve('/mehr/kinder')}
-			>Alle Infos zu deinen Kindern <span aria-hidden="true">→</span></a
+			>Alle Infos zu deinen Kindern <Icon name="chevron-right" groesse="1em" /></a
 		>
 	</section>
 {/if}
@@ -386,7 +389,7 @@
 						<strong>{b.titel}</strong>
 						<span>{b.stand}</span>
 					</span>
-					<span class="pfeil" aria-hidden="true">→</span>
+					<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span>
 				</a>
 				{#if b.schnell}
 					<div class="schnell">

@@ -30,7 +30,7 @@ describe('PapierNachweise', () => {
 
 	it('Sarah (eigener Upload in der Frist): Statuszeilen, Liste mit Menü und Frist', async () => {
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 20.09.2026', { exact: true })).toBeVisible();
 		expect(page.getByText('fehlt', { exact: true }).elements()).toHaveLength(2);
 
 		const liste = page.getByRole('region', { name: 'Hochgeladene Erklärungen' });
@@ -57,7 +57,7 @@ describe('PapierNachweise', () => {
 	it('Lukas (gleiche Gruppe, fremder Upload): nur Statuszeilen, keine Datei', async () => {
 		demo.ichId = 'p-lukas';
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 20.09.2026', { exact: true })).toBeVisible();
 		// Hochladen darf er, nur Sarahs Datei sieht er nicht.
 		await expect.element(page.getByRole('button', { name: 'Erklärung hochladen' })).toBeVisible();
 		expect(page.getByRole('region', { name: 'Hochgeladene Erklärungen' }).elements()).toHaveLength(
@@ -70,7 +70,7 @@ describe('PapierNachweise', () => {
 
 	it('Sarah nach der Frist: keine Liste mehr', async () => {
 		render(PapierNachweise, { kind: noah(), stichtag: '2026-10-27' });
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 20.09.2026', { exact: true })).toBeVisible();
 		expect(document.body.textContent).not.toContain('noah-gesundheit.pdf');
 	});
 
@@ -91,7 +91,9 @@ describe('PapierNachweise', () => {
 		await dialog.getByRole('button', { name: 'Löschen' }).click();
 		await expect.poll(() => noah().papier).toEqual([]);
 		expect(noah().einwilligung.gesundheit).toBeUndefined();
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByText('Papier, 20.09.2026', { exact: true }))
+			.not.toBeInTheDocument();
 	});
 
 	it('älteren Beleg löschen (Nachtrag aus Task 5): die Zustimmung bleibt, eigener Satz', async () => {
@@ -112,7 +114,7 @@ describe('PapierNachweise', () => {
 			.toBeVisible();
 		await dialog.getByRole('button', { name: 'Löschen' }).click();
 		await expect.poll(() => noah().papier?.length).toBe(1);
-		await expect.element(page.getByText('✓ Papier, 01.10.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 01.10.2026', { exact: true })).toBeVisible();
 	});
 
 	it('Admin trägt einen Widerruf auf Papier ein: Status mit „widerrufen am“', async () => {
@@ -125,7 +127,7 @@ describe('PapierNachweise', () => {
 		const dialog = page.getByRole('dialog', { name: 'Widerruf zu Gesundheitsdaten eintragen?' });
 		await dialog.getByRole('button', { name: 'Widerruf eintragen' }).click();
 		await expect
-			.element(page.getByText('✓ Papier, 20.09.2026 · widerrufen am 20.10.2026'))
+			.element(page.getByText('Papier, 20.09.2026 · widerrufen am 20.10.2026', { exact: true }))
 			.toBeVisible();
 		expect(noah().einwilligung.gesundheit?.widerrufenAm).toBe(STICHTAG);
 		// Ohne Eltern-Konto sieht die Verwaltung den Nachweis weiter, Fristen gelten für sie nicht.
@@ -197,7 +199,9 @@ describe('PapierHochladen', () => {
 		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'foto.HEIC'));
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 
-		await expect.element(page.getByText('✓ Papier, 01.10.2026 · Galerie')).toBeVisible();
+		await expect
+			.element(page.getByText('Papier, 01.10.2026 · Galerie', { exact: true }))
+			.toBeVisible();
 		expect(noah().papier?.[0]).toMatchObject({
 			art: 'fotos',
 			dateiTyp: 'image/heic',
@@ -230,7 +234,7 @@ describe('PapierNachweise nach dem Eltern-Beitritt', () => {
 
 	it('Sarah sieht kein „Erklärung hochladen“ und kein „Ersetzen…“', async () => {
 		render(PapierNachweise, { kind: noah(), stichtag: STICHTAG });
-		await expect.element(page.getByText('✓ Papier, 20.09.2026')).toBeVisible();
+		await expect.element(page.getByText('Papier, 20.09.2026', { exact: true })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Erklärung hochladen' }).elements()).toHaveLength(0);
 		await page
 			.getByRole('region', { name: 'Hochgeladene Erklärungen' })

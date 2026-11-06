@@ -387,7 +387,7 @@ test('Auflösung zu Ende: Johanna bestätigt, Adler bekommt die Wechsel-Anfragen
 	await antrag.getByRole('button', { name: 'Anfrage an den Admin' }).click();
 	await zumTeil(page, /^Anfragen/);
 	const anfrage = zeile(page, 'Theresa möchte Füchse auflösen');
-	await expect(anfrage).toContainText('Kinder → Adler');
+	await expect(anfrage).toContainText('Kinder zu Adler');
 	await expect(anfrage).toContainText('Wartet auf den Admin.');
 	await expect(anfrage.getByRole('button', { name: /^Bestätigen/ })).toHaveCount(0);
 

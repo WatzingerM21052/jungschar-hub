@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -135,7 +136,8 @@
 				<li class="eintrag">
 					<div class="text">
 						<strong
-							>{w.name} <span aria-hidden="true">→</span><span class="unsichtbar">zu</span>
+							>{w.name}
+							<Icon name="chevron-right" groesse="1em" /><span class="unsichtbar">zu</span>
 							{w.ziel}</strong
 						>
 						<span class="meta"

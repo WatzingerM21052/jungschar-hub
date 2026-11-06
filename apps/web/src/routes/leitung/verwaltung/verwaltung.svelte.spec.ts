@@ -66,7 +66,7 @@ describe('Verwaltung: Anfragen und Papierkorb nach Rolle', () => {
 		await page.getByRole('radio', { name: 'Anfragen (2)' }).click();
 
 		await expect.element(page.getByText('Katrin möchte Füchse auflösen')).toBeVisible();
-		await expect.element(page.getByText(/Kinder → Adler/)).toBeVisible();
+		await expect.element(page.getByText(/Kinder\s*zu\s*Adler/)).toBeVisible();
 		await expect.element(page.getByText('Wartet auf den Admin.')).toBeVisible();
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(0);
 		// Max zuerst: überfällig, mit Marke und abgelaufener Frist.

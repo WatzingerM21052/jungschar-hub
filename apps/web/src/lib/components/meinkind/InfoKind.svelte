@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -84,7 +85,9 @@
 	}
 </script>
 
-<a class="zurueck" href={resolve('/mehr/kinder')}>← Alle Kinder</a>
+<a class="zurueck" href={resolve('/mehr/kinder')}
+	><Icon name="arrow-left" groesse="1em" /> Alle Kinder</a
+>
 <SeitenKopf ueber="Ihr werdet informiert" titel={kind.vorname} />
 
 <div class="blatt" class:pc={amPc.current}>
@@ -235,6 +238,7 @@
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;

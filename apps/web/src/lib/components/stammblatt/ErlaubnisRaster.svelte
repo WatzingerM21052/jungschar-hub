@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import type { ErlaubnisId, Kind } from '#lib/verwaltung/modell.ts';
 	import { erlaubnisKatalog, vorschlagFuer } from '#lib/verwaltung/stammblatt.ts';
@@ -24,7 +25,6 @@
 			};
 		})
 	);
-	const zeichen = { ja: '✓', nein: '✕', offen: '?' } as const;
 	const standText = { ja: 'ja', nein: 'nein', offen: 'noch offen' } as const;
 
 	let gewaehlt = $state<{ id: ErlaubnisId; stand: Stand }>();
@@ -47,7 +47,12 @@
 					offen = true;
 				}}
 			>
-				<span class="punkt" aria-hidden="true">{zeichen[k.stand]}</span>
+				<span class="punkt" aria-hidden="true"
+					>{#if k.stand === 'ja'}<Icon
+							name="check"
+							groesse={12}
+						/>{:else if k.stand === 'nein'}<Icon name="x" groesse={12} />{:else}?{/if}</span
+				>
 				<span class="symbol" aria-hidden="true">{k.symbol}</span>
 				<span class="name"
 					>{k.kurz}<span class="unsichtbar"

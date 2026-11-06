@@ -57,7 +57,7 @@ test('Sarah lädt für Noah die Erklärung zu Gesundheitsdaten hoch und trägt e
 	await expect(page.getByText('Ohne Eltern-Konto', { exact: true })).toBeVisible();
 
 	await erklaerungHochladen(page, 'Gesundheitsdaten');
-	await expect(page.getByText(`✓ Papier, ${datumText(UNTERSCHRIFT)}`)).toBeVisible();
+	await expect(page.getByText(`Papier, ${datumText(UNTERSCHRIFT)}`, { exact: true })).toBeVisible();
 	// Eigener Upload: Sarah sieht die Datei in der Liste.
 	await expect(page.getByText('erklaerung.pdf')).toBeVisible();
 

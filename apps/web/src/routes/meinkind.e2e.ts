@@ -247,7 +247,7 @@ test('Kind hinzufügen mit Einladung: Kind anlegen, Code einlösen, Kind steht i
 	await expect(page.getByText('Nina ist jetzt mit deinem Konto verbunden.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nina Keller');
 
-	await page.getByRole('link', { name: '← Alle Kinder' }).click();
+	await page.getByRole('link', { name: 'Alle Kinder', exact: true }).click();
 	await expect(page.getByRole('link', { name: /^Nina Keller/ })).toBeVisible();
 });
 
@@ -330,7 +330,7 @@ test('Eltern lösen den Info-Link ein: nur die lesende Sicht, nicht das Stammbla
 	await expect(page.getByText('Stammdaten', { exact: true })).toHaveCount(0);
 	await expect(page.getByText('Einwilligungen und Rechte', { exact: true })).toHaveCount(0);
 
-	await page.getByRole('link', { name: '← Alle Kinder' }).click();
+	await page.getByRole('link', { name: 'Alle Kinder', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Ihr werdet informiert' })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Elias Pichler/ })).toHaveAttribute(
 		'href',

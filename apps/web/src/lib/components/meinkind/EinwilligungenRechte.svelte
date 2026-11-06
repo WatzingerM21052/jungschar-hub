@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -100,11 +101,11 @@
 	}
 
 	// Kommt die Zustimmung aus einer Papier-Erklärung (Paket 5b, Spez. §4.4),
-	// steht „✓ Papier, {Datum}“ statt des normalen Datums. Einwilligen oder
-	// Widerrufen hier löst die Papier-Quelle ab.
+	// steht „✓ Papier, {Datum}“ statt des normalen Datums (der Haken ist ein Icon,
+	// Rework P1). Einwilligen oder Widerrufen hier löst die Papier-Quelle ab.
 	function papierStand(art: PapierArt): string | undefined {
 		const n = papierZustimmung(kind, art);
-		return n ? `✓ Papier, ${datumText(n.datum)}` : undefined;
+		return n ? `Papier, ${datumText(n.datum)}` : undefined;
 	}
 
 	// Stand einer Einwilligung mit Widerruf, als Zeile.
@@ -113,6 +114,7 @@
 		if (eintrag.widerrufenAm) return `Widerrufen am ${datumText(eintrag.widerrufenAm)}`;
 		return `Eingewilligt am ${datumText(eintrag.am)}`;
 	}
+	const gesundheitPapier = $derived(!laeuftBis && papierStand('gesundheit') !== undefined);
 	const gesundheitStand = $derived(
 		laeuftBis
 			? `Widerrufen am ${datumText(e.gesundheit!.widerrufenAm!)}. Die Notfallkarte bleibt bis ${letzterTag(laeuftBis)} sichtbar.`
@@ -198,7 +200,8 @@
 				<div class="was">
 					<strong>Datenschutzinfo</strong>
 					<span class="stand"
-						>{e.datenschutz
+						>{#if e.datenschutz && papierStand('datenschutz')}<Icon name="check" groesse="1em" />
+						{/if}{e.datenschutz
 							? (papierStand('datenschutz') ?? `Bestätigt am ${datumText(e.datenschutz)}`)
 							: 'Noch nicht bestätigt'}</span
 					>
@@ -208,7 +211,10 @@
 			<li>
 				<div class="was">
 					<strong>Gesundheitsdaten (Notfallkarte)</strong>
-					<span class="stand" class:laeuft={!!laeuftBis}>{gesundheitStand}</span>
+					<span class="stand" class:laeuft={!!laeuftBis}
+						>{#if gesundheitPapier}<Icon name="check" groesse="1em" />
+						{/if}{gesundheitStand}</span
+					>
 				</div>
 				{#if rechte.einwilligungen}
 					{#if e.gesundheit && !e.gesundheit.widerrufenAm}

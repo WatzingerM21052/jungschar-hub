@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -141,7 +142,7 @@
 		<div class="freigabe">
 			{#if freigabe && wirksameNamen.length}
 				<p class="status">
-					<span class="haken" aria-hidden="true">✓</span>
+					<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
 					Freigegeben für {wirksameNamen.join(', ')} seit {datumText(freigabe.am)}
 				</p>
 			{:else if freigabe && konten.length === 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -149,7 +150,9 @@
 	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} />
 	<Leer titel="Nur für Eltern." text="Diese Seite gibt es nur für Elternkonten." />
 {:else}
-	<a class="zurueck" href={resolve('/mehr/kinder')}>← Meine Kinder</a>
+	<a class="zurueck" href={resolve('/mehr/kinder')}
+		><Icon name="arrow-left" groesse="1em" /> Meine Kinder</a
+	>
 	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} untertitel="mit Code der Gruppenleitung" />
 
 	{#if schritt === 'code'}
@@ -238,6 +241,7 @@
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;

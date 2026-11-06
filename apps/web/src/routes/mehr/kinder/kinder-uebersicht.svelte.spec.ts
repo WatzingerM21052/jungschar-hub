@@ -28,7 +28,7 @@ describe('Übersicht „Meine Kinder“', () => {
 		expect(karte?.textContent).not.toContain('Alles aktuell');
 	});
 
-	it('normales Kind ohne eigenes Konto: weiterhin „✓ Alles aktuell“ möglich', async () => {
+	it('normales Kind ohne eigenes Konto: weiterhin „Alles aktuell“ (mit Haken) möglich', async () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-berger';
 		const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
