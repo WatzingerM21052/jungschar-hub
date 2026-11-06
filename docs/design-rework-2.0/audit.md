@@ -72,7 +72,6 @@ Daraus folgt, unmissverständlich:
 
 ---
 
-
 ## 3. Routen-, Feature- und Rollenmatrix
 
 Die vollständige Matrix steht in [matrix.md](matrix.md): die zehn Rollen, alle Routen mit ihrem Zielort in der neuen Navigation, Rollen × Bereiche und eine Liste der Aktionen samt der Stelle, an der sie geprüft werden. Hier stehen nur die Ergebnisse.
@@ -81,19 +80,20 @@ Die vollständige Matrix steht in [matrix.md](matrix.md): die zehn Rollen, alle 
 
 `STAND.md` §2 sagt: „Jede Aktion … prüft ihre Rolle selbst.“ Für die folgenden Aktionen in `lib/demo/zustand.svelte.ts` stimmt das nicht. Der Code wurde gelesen, nicht nur durchsucht.
 
-| Klasse | Aktionen | Folge |
-|---|---|---|
-| **Fehlende Rollenprüfung** | `dienstEinteilen`, `tauschBestaetigen`, `uebernahmeAblehnen`, `albumSichtbarkeit`, `fundAustragen` | Nur die Oberfläche blendet die Knöpfe aus. `/leitung/minis` prüft nur das Leitungs-Layout. Damit ändert **jede Leitung** den Minis-Plan, auch eine eingeschränkte oder nur eingeteilte GL. |
-| **Fehlende Identitätsprüfung** | `tauschAnfragen(…, von)`, `tauschZurueckziehen(…, von)`, `uebernehmen(id, wer)`, `dienstZusagen(schluessel)`, dazu die exportierten Umkehr-Funktionen `zusageZuruecknehmen`, `uebernahmeZurueckziehen`, `fundMeldungZurueckziehen` | Die Person kommt als Parameter herein und wird nicht mit der eingeloggten Person abgeglichen. `tauschZurueckziehen` löscht deshalb auch fremde Tauschanfragen. |
+| Klasse                         | Aktionen                                                                                                                                                                                                                           | Folge                                                                                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Fehlende Rollenprüfung**     | `dienstEinteilen`, `tauschBestaetigen`, `uebernahmeAblehnen`, `albumSichtbarkeit`, `fundAustragen`                                                                                                                                 | Nur die Oberfläche blendet die Knöpfe aus. `/leitung/minis` prüft nur das Leitungs-Layout. Damit ändert **jede Leitung** den Minis-Plan, auch eine eingeschränkte oder nur eingeteilte GL. |
+| **Fehlende Identitätsprüfung** | `tauschAnfragen(…, von)`, `tauschZurueckziehen(…, von)`, `uebernehmen(id, wer)`, `dienstZusagen(schluessel)`, dazu die exportierten Umkehr-Funktionen `zusageZuruecknehmen`, `uebernahmeZurueckziehen`, `fundMeldungZurueckziehen` | Die Person kommt als Parameter herein und wird nicht mit der eingeloggten Person abgeglichen. `tauschZurueckziehen` löscht deshalb auch fremde Tauschanfragen.                             |
 
 Die Tests in `zustand.spec.ts` prüfen bei diesen Aktionen nur das Verhalten, weder Rolle noch Person.
 
 **Sichere Zwischenlösung (eigenes Paket, nicht Teil dieses Audits):** In jeder Aktion genau das erzwingen, was die Oberfläche heute schon ausblendet:
+
 - Für die Leitungsaktionen gilt `demo.rolle === 'leitung'`.
 - Die Minis-Aktionen nehmen die eingeloggte Person statt eines frei übergebenen Namens.
 - Dazu kommen Negativtests.
 
-**Nicht** raten, *welche* Leitung den Minis-Plan führen darf. Der Code-Kommentar spricht von „Mini-Verantwortlichen“, diese Rolle gibt es aber nicht (§7).
+**Nicht** raten, _welche_ Leitung den Minis-Plan führen darf. Der Code-Kommentar spricht von „Mini-Verantwortlichen“, diese Rolle gibt es aber nicht (§7).
 
 ### 3.2 Weitere Abweichungen von `STAND.md` §2
 
@@ -144,17 +144,17 @@ Die Tests in `zustand.spec.ts` prüfen bei diesen Aktionen nur das Verhalten, we
 
 ### 4.2 Ziel
 
-| Heute | Ziel Handy (4 Punkte) | Ziel PC-Seitenleiste |
-|---|---|---|
-| Start / Leitungsraum | 1 Start bzw. Leitungsraum | Start / Leitungsraum |
-| Kalender | 2 Kalender | Kalender |
-| Aktionen, Minis (2 Punkte) | 3 Aktivitäten → Übersicht mit zwei Zugängen | Kategorie Aktivitäten: Aktionen, Minis |
-| Mehr | 4 Menü | entfällt |
-| Familie / Ich | Menü → Mein Bereich | Kategorie Mein Bereich |
-| Werkzeuge (Spiele, Fundbüro, Galerie) | Menü → Entdecken | Kategorie Entdecken |
-| Leitungsraum-Karten (Gruppe, Planen, Minis, Aktionen, Verwaltung, Protokoll) | Menü → Organisation (nur Leitung) | Kategorie Organisation (nur Leitung) |
-| Hilfe & Schutz, Einstellungen (Fuß) | Profilmenü | Profilmenü |
-| RollenSchalter (Kontowechsel, Ausloggen) | Profilmenü; der Kontowechsel bleibt als Werkzeug der Testversion | Profilmenü |
+| Heute                                                                        | Ziel Handy (4 Punkte)                                            | Ziel PC-Seitenleiste                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------- |
+| Start / Leitungsraum                                                         | 1 Start bzw. Leitungsraum                                        | Start / Leitungsraum                   |
+| Kalender                                                                     | 2 Kalender                                                       | Kalender                               |
+| Aktionen, Minis (2 Punkte)                                                   | 3 Aktivitäten → Übersicht mit zwei Zugängen                      | Kategorie Aktivitäten: Aktionen, Minis |
+| Mehr                                                                         | 4 Menü                                                           | entfällt                               |
+| Familie / Ich                                                                | Menü → Mein Bereich                                              | Kategorie Mein Bereich                 |
+| Werkzeuge (Spiele, Fundbüro, Galerie)                                        | Menü → Entdecken                                                 | Kategorie Entdecken                    |
+| Leitungsraum-Karten (Gruppe, Planen, Minis, Aktionen, Verwaltung, Protokoll) | Menü → Organisation (nur Leitung)                                | Kategorie Organisation (nur Leitung)   |
+| Hilfe & Schutz, Einstellungen (Fuß)                                          | Profilmenü                                                       | Profilmenü                             |
+| RollenSchalter (Kontowechsel, Ausloggen)                                     | Profilmenü; der Kontowechsel bleibt als Werkzeug der Testversion | Profilmenü                             |
 
 Die genaue Zuordnung jeder Route steht in matrix.md §2.
 
@@ -173,18 +173,18 @@ Die genaue Zuordnung jeder Route steht in matrix.md §2.
 
 `lib/design/tokens.css` übernimmt die Brief-Palette schon fast vollständig (B1, #85):
 
-| Brief §3.1 | Token | Gleich? |
-|---|---|---|
-| Dunkles Petrol `#0b4a50` | `--farbe-petrol-900` → `--navigation` | ✓ |
-| Haupt-Petrol `#007883` | `--farbe-petrol-700` → `--akzent` | ✓ |
-| Helleres Petrol `#019aaa` | `--farbe-petrol-500` | ✓ |
-| Helles Petrol `#d3ecee` | `--farbe-petrol-100` → `--akzent-hell` | ✓ |
-| Sehr helles Petrol `#e6f4f5` | `--farbe-petrol-50` → `--navigation-text` | ✓ |
-| Ocker / Dunkles Ocker / Helles Ocker | `--farbe-ocker`, `-dunkel`, `-hell` | ✓ |
-| Diözesan-Gelb `#fdc638` | `--farbe-gelb` → `--hinweis` | ✓ |
-| Wappen-Rot `#b8312f` (Gefahr, kritisch) | `--farbe-wappen-rot`; **Gefahr nutzt aber `--warnung: #b42318`** | Abweichung |
-| Wappen-Grün `#3b7a3f` (positiv) | `--farbe-wappen-gruen`; **Erfolg nutzt aber `--erfolg: #2e6b32`** | Abweichung |
-| Hintergrund, Oberfläche, Haupttext, Sekundärtext, Linien | `--farbe-grund`, `-flaeche`, `-tinte`, `--farbe-text-2`, `--farbe-linie` | ✓ |
+| Brief §3.1                                               | Token                                                                    | Gleich?    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
+| Dunkles Petrol `#0b4a50`                                 | `--farbe-petrol-900` → `--navigation`                                    | ✓          |
+| Haupt-Petrol `#007883`                                   | `--farbe-petrol-700` → `--akzent`                                        | ✓          |
+| Helleres Petrol `#019aaa`                                | `--farbe-petrol-500`                                                     | ✓          |
+| Helles Petrol `#d3ecee`                                  | `--farbe-petrol-100` → `--akzent-hell`                                   | ✓          |
+| Sehr helles Petrol `#e6f4f5`                             | `--farbe-petrol-50` → `--navigation-text`                                | ✓          |
+| Ocker / Dunkles Ocker / Helles Ocker                     | `--farbe-ocker`, `-dunkel`, `-hell`                                      | ✓          |
+| Diözesan-Gelb `#fdc638`                                  | `--farbe-gelb` → `--hinweis`                                             | ✓          |
+| Wappen-Rot `#b8312f` (Gefahr, kritisch)                  | `--farbe-wappen-rot`; **Gefahr nutzt aber `--warnung: #b42318`**         | Abweichung |
+| Wappen-Grün `#3b7a3f` (positiv)                          | `--farbe-wappen-gruen`; **Erfolg nutzt aber `--erfolg: #2e6b32`**        | Abweichung |
+| Hintergrund, Oberfläche, Haupttext, Sekundärtext, Linien | `--farbe-grund`, `-flaeche`, `-tinte`, `--farbe-text-2`, `--farbe-linie` | ✓          |
 
 - **Über den Brief hinaus (bestehend, bleibt):**
   - Gruppenfarben, darunter Aktion = Oliv-Limette `#7d8807` (#86)
@@ -230,3 +230,80 @@ Gezählt per Suche in `routes/**` und `lib/components/**` (`*.svelte`), Stand 6.
   - `⚠` steht vor „Allergie“ (`KinderListe`, `leitung/gruppe/[kind]`), `🗓` in einer Textzeile (`LeitungVerwalten`).
   - Die Gruppensymbole (z. B. 🦊, Hinweis in `GruppeFelder`) sind Nutzerdaten und bleiben erlaubt (§3.4).
 - **Folge für Phase 2:** Den `Icon`-Satz zu einem geschlossenen System ausbauen (Strichstärke 2, `viewBox` 24). Unicode-Zeichen und Abschnitts-Emoji schrittweise ersetzen. Wo kein gutes Icon passt, steht Text.
+
+---
+
+## 6. Widersprüche und Risiken
+
+Hier wird nur gesammelt. Jeder Punkt wird dem Projektinitiator einzeln vorgelegt. Bis zur Entscheidung gilt die genannte sichere Zwischenlösung.
+
+### 6.1 Widersprüche zwischen Brief, Entscheidungen und Code
+
+| #   | Thema                                   | Brief                                                                                                            | Bestand (Code/Entscheidung)                                                                                                                                                                              | Sichere Zwischenlösung                                                                                                            |
+| --- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | **2FA**                                 | §15: 2FA „als mögliche spätere Erweiterung“                                                                      | Entscheidung 0004: Für die Leitung sind Passwort und 2FA Pflicht                                                                                                                                         | 0004 gilt, bis anders entschieden ist. Die Seite Konto & Sicherheit bekommt einen Platz für 2FA.                                  |
+| W2  | **E-Mail ändern ohne Bestätigungsmail** | §15: neue Adresse plus aktuelles Passwort genügen, an die alte Adresse geht eine Warnung mit „Das war nicht ich“ | STAND §6: höchste Sicherheitsstandards. Ohne Bestätigung kann ein Tippfehler das Konto aussperren, und ein Angreifer mit Passwort übernimmt die Adresse.                                                 | Betrifft nur das Backend. In der Oberfläche nur den Aufbau zeigen und die Regel offen lassen.                                     |
+| W3  | **Minis: Aufgaben oder Dienstwochen**   | §12.1: nur Dienstwoche So–Sa mit eingeteilten Personen, keine liturgischen Aufgaben                              | `lib/demo/minis.ts`: `Dienstrolle = 'Leuchter' \| 'Kreuz' \| 'Weihrauchfass' \| 'Schiffchen'`, Dienste je Gottesdienst und Rolle, Tausch und Zusage je Rolle                                             | Das ist ein Umbau des Datenmodells, kein Design. Erst nach der Entscheidung anfassen und bis dahin das Modell unverändert lassen. |
+| W4  | **Einladungslink mit Direktbeitritt**   | §11.5/§17: Mit einem persönlichen Link tritt man nach Annahme direkt bei                                         | Heute wird ein Code eingelöst und danach bestätigt die Leitung (`codeEinloesen`, `anmeldungBestaetigen`)                                                                                                 | Das ist eine Rechteänderung. Der heutige Ablauf bleibt bis zur Entscheidung.                                                      |
+| W5  | **Anmeldung zu Aktionen**               | §9.2: „vorhandene Anmelde- und Kapazitätsfunktionen erhalten“                                                    | `aktionen/[id]` zeigt nur die InfoBox „Noch nicht verfügbar“. Die echte Anmeldung kommt in Phase 2 des Produkts nach der DSFA.                                                                           | Nichts erfinden. Den Hinweis im neuen Design übernehmen.                                                                          |
+| W6  | **Footer-Rechtstexte**                  | §5.4: Impressum, Datenschutz, Nutzungsbedingungen                                                                | Diese Seiten gibt es nicht (#39)                                                                                                                                                                         | Den Footer bauen und die Links auf eine Seite „Folgt mit dem Echtbetrieb“ führen. Keine Texte erfinden.                           |
+| W7  | **Abmelden oder Ausloggen**             | §5.3: „Abmelden“                                                                                                 | B2 (`wortschatz.ts`): `ausloggen: 'Ausloggen'` als Paar zu „Einloggen“ (`/einloggen`). „Anmelden“ meint in der App die Anmeldung von Kindern und zu Aktionen (`/mehr/kinder/anmelden`, `aktionen/[id]`). | B2 bleibt („Ausloggen“), bis anders entschieden ist.                                                                              |
+
+### 6.2 Kein Widerspruch (bestätigt)
+
+- **Kalender:** Die Standardansicht ist die Liste (`let ansicht = $state<Ansicht>('liste')`), wie im Brief §8.
+- **Papierkorb:** Verantwortliche und Admin sehen ihn, wiederherstellen kann nur der Admin. Das deckt sich mit Brief §14.4.
+- **„wird protokolliert“:** Der Satz steht nirgends in der Oberfläche, nur in Code-Kommentaren. Notfallkarte, Abholung und Küchennamen werden unsichtbar protokolliert (`notfallkarteOeffnen`, `abholungAnsehen`, `kuecheNamenAnsehen`). Das ist mit Brief §9.3/§10 vereinbar, solange das Rework keinen Hinweis einblendet.
+
+### 6.3 Technische Risiken
+
+| #   | Risiko                                                                             | Wirkung                                                                                                                         | Umgang                                                                                                                                      |
+| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | **Kein Backend** (§2)                                                              | Keine Rechteprüfung ist echter Schutz. Auftrag §3 Regel 2/3 ist heute nur als Frontend-Regel erfüllbar.                         | Frontend-Regeln und ihre Tests bleiben unverändert, und neue Oberflächen rufen dieselben Funktionen auf. Echte Autorisierung kommt mit #38. |
+| R2  | **Fehlende Rollen- und Identitätsprüfung** (§3.1)                                  | Die Regelbeschreibung für #38 ist an diesen Stellen lückenhaft, und das Rework könnte die Lücke in neue Oberflächen übernehmen. | Eigenes kleines Paket **vor** Phase 2, mit Negativtests                                                                                     |
+| R3  | **`demo.gelesen` gilt global** statt je Konto                                      | Die Glocke zeigt nach einem Kontowechsel einen falschen Gelesen-Stand.                                                          | Für die Glocke ein Gelesen-Zustand je Konto. Der Umbau gehört in das Glocken-Paket.                                                         |
+| R4  | **Direktaufruf `/leitung/*`** macht jede Person zur Leitung                        | Das ist gewolltes Testverhalten, verdeckt in Tests aber Rechtefehler der neuen Navigation.                                      | Navigationstests prüfen die Sichtbarkeit je Rolle, nicht nur die Erreichbarkeit.                                                            |
+| R5  | **Zähler in der Oberfläche** gegen Brief §5.3 (keine Badges an Navigationspunkten) | Zähler wie „Anmeldeliste (n)“ sind Inhalt und erlaubt, Badges an Navigationspunkten nicht.                                      | Bei der Glocke prüfen, dass kein Navigationspunkt einen Zähler bekommt.                                                                     |
+| R6  | **E2E mit echtem Datum**                                                           | Jeder Stichtag vom 13.10. bis 12.12. muss passen.                                                                               | Wie bisher: Tests legen ihre Daten selbst an.                                                                                               |
+| R7  | **Datenmodell Minis** (W3)                                                         | Ein Umbau auf Dienstwochen ändert Tausch, Zusage und Leitungsplan und alle Tests dazu.                                          | Erst nach Entscheidung und Spezifikation, eigenes Paket                                                                                     |
+
+---
+
+## 7. Offene Punkte
+
+### 7.1 Aus Brief §18
+
+- **Minis-Algorithmus:** Unklar sind Verhinderungen, Ausfälle, die minimale Anzahl, ungerade Geschwisterzahl und zu wenige Oberminis. Dazu kommt die Grundsatzfrage W3.
+- **Filter der Glocke:** Heute gibt es diese Ereignistypen im Demo-Zustand: neue Infos, Tauschanfragen und Übernahmen, Anmelde- und Beitrittsanfragen, Lösch- und Auflösungsanfragen, Admin-Übergaben, Hinweise. Die Filter werden erst festgelegt, wenn die Liste geprüft ist.
+- **Upload-Grenzen:** Ein Vorbild gibt es in `lib/verwaltung/papier.ts` (PDF/JPG/PNG/HEIC, 10 MB). Offen sind Speicherfristen und Prüfung (Virenscan). Das gehört zum Backend.
+- **Rechtstexte:** W6, #39.
+- **IA-Feinheiten:** §4.3, also wohin `/leitung/minis` und `/leitung/aktionen` kommen, die Kategorie-Übersichten und die GL mit Elternkonto.
+
+### 7.2 Weitere
+
+- **Wer führt den Minis-Plan?** Im Code-Kommentar stehen „Mini-Verantwortliche“, eine solche Rolle gibt es nicht. Heute darf jede Leitung den Plan führen. Mögliche Antworten: ein neues `GlRecht` „minis“, eine eigene Rolle oder „alle Leitungen“. Das ist eine Rechtefrage.
+- **Testkonten** für „Admin ohne Ursprung“ und „eingeteilte GL“ fehlen (§3.2). Mit ihnen ließen sich die Rollen in Phase 5 durchgehen, ohne vorher Aktionen auszuführen.
+- **Theme-Auswahl und dunkles Theme:** #41.
+- **Reihenfolge Rework und Backend #38:** Laut STAND §5 kommt das Backend „nach dem Design Rework 2.0“. Dafür spricht, dass das Rework die Oberflächen festlegt, die das Backend bedienen muss. Dagegen spricht, dass mehrere Brief-Funktionen (§2.1) ohne Backend nur Attrappen bleiben und dass R1/R2 erst mit dem Backend wirklich gelöst sind.
+
+---
+
+## 8. Umsetzungsplan (Paketfolge)
+
+Jedes Paket bekommt einen eigenen Branch und PR, kurze Fragen vorab, Spezifikation, Plan, Umsetzung, Review und grüne CI. Nach jedem Paket gibt es Screenshots bei 390 und 1280 px.
+
+| Paket                             | Inhalt                                                                                                                                                                              | Voraussetzung                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| **P0 Rollenfix**                  | Rollen- und Identitätsprüfung für die Aktionen aus §3.1 (sichere Zwischenlösung), Negativtests, `STAND.md` §2 korrigieren                                                           | Entscheidung „zuerst beheben“ |
+| **P1 Tokens und Icons** (Phase 2) | Schatten-Tokens, Kontrastwerte Rot/Grün festhalten, `Icon`-Satz zum System ausbauen, Unicode/Emoji in Komponenten ersetzen, `FilterChips`/`Umschalter` 44 px                        | –                             |
+| **P2 Shell Handy**                | 4-Punkte-Navigation, Aktivitäten-Übersicht (§17), Menü statt „Mehr“, Kopfleiste ohne Namen                                                                                          | P1; IA-Feinheiten §4.3        |
+| **P3 Shell PC**                   | Seitenleiste mit drei Zuständen, einklappbaren Kategorien und gespeicherter Präferenz                                                                                               | P2                            |
+| **P4 Profilmenü und Footer**      | Dropdown, Profilseite, Konto & Sicherheit nur als Aufbau (§2.1), Footer ohne erfundene Texte                                                                                        | P2; W1, W6, W7                |
+| **P5 Glocke**                     | Liste und Panel, Bottom Sheet am Handy, Gelesen je Konto (R3)                                                                                                                       | P2; Filter §7.1               |
+| **Phase 3**                       | Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit | Phase 2                       |
+| **Phase 4**                       | Higgsfield: zuerst Art Direction und ein Musterbild zur Freigabe, dann die Asset-Familie                                                                                            | Phase 3 in Teilen             |
+| **Phase 5**                       | QA mit allen zehn Rollen, Leer- und Fehlerzustände, lange Texte, Tastatur, Reduced Motion                                                                                           | alles                         |
+
+**Nicht ohne Entscheidung:** W2–W4 (E-Mail-Ablauf, Minis-Modell, Direktbeitritt) und alles, was Rechte verändert. Sie werden zurückgestellt, bis entschieden ist. Der Rest der jeweiligen Phase läuft weiter.
+
+**Entscheidung des Projektinitiators:** Kommt das Rework vor oder nach Backend #38 (§7.2)?
