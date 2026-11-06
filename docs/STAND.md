@@ -8,7 +8,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 6. November 2026)
 
-**Als Nächstes: Fragen aus dem Audit dem Projektinitiator einzeln vorlegen, dann P0 Rollenfix, dann Phase 2.** Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
+**Als Nächstes: P0 Rollenfix, dann P0b Zusatzrolle „Minis-Verantwortliche“, dann Phase 2.** Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
 
 **Wichtige Funde:**
 - **Prüfungen fehlen (audit §3.1):**
@@ -17,10 +17,8 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Das widerspricht §2 („Jede Aktion … prüft ihre Rolle selbst“). Paket P0 behebt es mit Negativtests.
 - **Widersprüche W1–W7 (audit §6.1):** 2FA, E-Mail ändern ohne Bestätigung, Minis-Aufgaben oder Dienstwochen, Direktbeitritt per Einladungslink, Anmeldung zu Aktionen, Footer-Rechtstexte, Abmelden oder Ausloggen.
 - **Offen (audit §7):**
-  - Wer darf den Minis-Plan führen? Die Rolle „Mini-Verantwortliche“ gibt es nicht.
   - Für „Admin ohne Ursprung“ und „eingeteilte GL“ fehlen Testkonten.
-  - Kommt das Rework vor oder nach Backend #38?
-- **Paketfolge (audit §8):** P0 Rollenfix → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3–5.
+- **Paketfolge (audit §9):** P0 Rollenfix → P0b Minis-Verantwortliche → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3–5.
 - **Quellen:** [docs/design-rework-2.0/](design-rework-2.0/) mit Designbrief (verbindlich), Claude-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
 - **Phase 1 laut Auftrag:**
   - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal unter `.superpowers/brainstorm/design-bericht/` (76 Screenshots in `shots/`, Stand 1.11., vor B1/B2; maßgeblich ist der Code).
