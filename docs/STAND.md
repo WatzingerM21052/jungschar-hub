@@ -6,22 +6,21 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 2. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 6. November 2026)
 
-**Als Nächstes: Design Rework 2.0, Phase 1 fertigstellen.** Das Audit Teil 1 liegt in [design-rework-2.0/audit.md](design-rework-2.0/audit.md). Fertig sind §1 Quellen und §2 „Es gibt kein Backend“. Am Ende der Datei steht der Abschnitt **„Noch offen“** mit den fehlenden §3–§8 (Matrix, Navigation, Bausteine und Tokens, Widersprüche, offene Punkte, Paketfolge) und den Funden, die es dafür schon gibt. Dort weitermachen.
+**Als Nächstes: Fragen aus dem Audit dem Projektinitiator einzeln vorlegen, dann P0 Rollenfix, dann Phase 2.** Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
 
-**Wichtige Funde aus Teil 1:**
-- **Rollenprüfung fehlt:** `albumSichtbarkeit`, `fundAustragen`, `dienstEinteilen` und `tauschBestaetigen` in `lib/demo/zustand.svelte.ts` prüfen die Rolle nicht selbst, das widerspricht dem Querschnitt in §2. Weitere Minis- und Fundbüro-Aktionen sind verdächtig. Das ist vor dem Rework bzw. dem Backend zu beheben.
-- **Widersprüche zum Brief, dem Projektinitiator vorlegen:**
-  - 2FA ist für die Leitung Pflicht (0004), im Brief §15 nur als spätere Erweiterung genannt.
-  - Brief §15 will E-Mail ändern ohne Bestätigungsmail.
-  - Minis: Das Datenmodell kennt liturgische Rollen je Gottesdienst, der Brief §12.1 nur Dienstwochen.
-  - Direktbeitritt per Einladungslink (§11.5).
-  - Die Anmeldung zu Aktionen ist heute nur ein Hinweis.
-  - Für den Footer gibt es keine Rechtstexte (#39).
-  - „Ausloggen“ gegen „Abmelden“.
-- **Testkonten fehlen:** keines für „Admin ohne Ursprung“, im Startzustand keine eingeteilte GL.
-- **Danach:** Audit abschließen, Ergebnisse und Fragen einzeln mit Empfehlung vorlegen (inklusive „Rework vor oder nach Backend #38“), erst dann Phase 2.
+**Wichtige Funde:**
+- **Prüfungen fehlen (audit §3.1):**
+  - Ohne Rollenprüfung sind `dienstEinteilen`, `tauschBestaetigen`, `uebernahmeAblehnen`, `albumSichtbarkeit` und `fundAustragen`. Jede Leitung ändert damit den Minis-Plan.
+  - Ohne Identitätsprüfung sind `tauschAnfragen`, `tauschZurueckziehen`, `uebernehmen` und `dienstZusagen` samt ihren Umkehr-Funktionen.
+  - Das widerspricht §2 („Jede Aktion … prüft ihre Rolle selbst“). Paket P0 behebt es mit Negativtests.
+- **Widersprüche W1–W7 (audit §6.1):** 2FA, E-Mail ändern ohne Bestätigung, Minis-Aufgaben oder Dienstwochen, Direktbeitritt per Einladungslink, Anmeldung zu Aktionen, Footer-Rechtstexte, Abmelden oder Ausloggen.
+- **Offen (audit §7):**
+  - Wer darf den Minis-Plan führen? Die Rolle „Mini-Verantwortliche“ gibt es nicht.
+  - Für „Admin ohne Ursprung“ und „eingeteilte GL“ fehlen Testkonten.
+  - Kommt das Rework vor oder nach Backend #38?
+- **Paketfolge (audit §8):** P0 Rollenfix → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3–5.
 - **Quellen:** [docs/design-rework-2.0/](design-rework-2.0/) mit Designbrief (verbindlich), Claude-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
 - **Phase 1 laut Auftrag:**
   - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal unter `.superpowers/brainstorm/design-bericht/` (76 Screenshots in `shots/`, Stand 1.11., vor B1/B2; maßgeblich ist der Code).
