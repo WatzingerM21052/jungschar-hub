@@ -4,6 +4,7 @@
  * nur als Einträge in diesen Bereichen.
  */
 import type { Rolle } from './demo/konten';
+import type { IconName } from './icons';
 import { wortschatz } from './wortschatz';
 
 export type NavEintrag = {
@@ -14,23 +15,8 @@ export type NavEintrag = {
 	exakt?: boolean;
 	/** Weitere Pfade, auf denen der Punkt als aktiv gilt (zugehörige Seiten). */
 	auch?: string[];
-	icon:
-		| 'start'
-		| 'kalender'
-		| 'aktionen'
-		| 'minis'
-		| 'mehr'
-		| 'spiele'
-		| 'fundbuero'
-		| 'galerie'
-		| 'hilfe'
-		| 'einstellungen'
-		| 'leitung'
-		| 'dienstplan'
-		| 'gruppen'
-		| 'abzeichen'
-		| 'info'
-		| 'person';
+	/** Name aus dem Icon-Satz (`lib/icons.ts`). */
+	icon: IconName;
 };
 
 /** Untere Leiste am Handy: genau fünf Punkte. */
