@@ -43,7 +43,7 @@
 			<div class="protokoll">
 				<Abschnitt
 					id="protokoll"
-					symbol="🕑"
+					icon="clock"
 					titel="Protokoll"
 					zusammenfassung="{protokoll.length} {protokoll.length === 1 ? 'Eintrag' : 'Einträge'}"
 				>

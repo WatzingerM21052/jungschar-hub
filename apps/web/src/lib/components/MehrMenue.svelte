@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean };
 	let { bezeichnung, eintraege }: { bezeichnung: string; eintraege: Eintrag[] } = $props();
 
@@ -38,7 +39,7 @@
 		aria-expanded={offen}
 		aria-controls={listeId}
 		aria-label="Weitere Aktionen: {bezeichnung}"
-		onclick={() => (offen = !offen)}><span aria-hidden="true">⋯</span></button
+		onclick={() => (offen = !offen)}><Icon name="ellipsis" groesse={18} /></button
 	>
 	{#if offen}
 		<ul id={listeId} class="liste">
@@ -87,7 +88,7 @@
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.18);
+		box-shadow: var(--schatten-schwebend);
 	}
 	.liste button {
 		width: 100%;

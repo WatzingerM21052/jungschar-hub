@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { untrack } from 'svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -102,7 +103,7 @@
 				{#each kinder as kind (kind.id)}
 					{#if gesperrt}
 						<span class="kind nur-lesen" class:da={anwesend.includes(kind.id)}
-							>{anwesend.includes(kind.id) ? '✓' : '–'}
+							>{#if anwesend.includes(kind.id)}<Icon name="check" groesse="1em" />{:else}–{/if}
 							{namen.get(kind.id)}<span class="unsichtbar"
 								>{anwesend.includes(kind.id) ? ': war da' : ': nicht da'}</span
 							></span

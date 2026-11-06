@@ -114,7 +114,7 @@
 		justify-content: center;
 		min-height: 44px;
 		padding: 0 var(--abstand-5);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		background: var(--akzent-hell);
 		color: var(--akzent);
 		font-weight: 700;

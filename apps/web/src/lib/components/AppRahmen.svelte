@@ -37,7 +37,7 @@
 		background: var(--navigation);
 		color: var(--akzent-text);
 		padding: var(--abstand-2) var(--abstand-4);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		font-weight: 700;
 	}
 	.zum-inhalt:focus {

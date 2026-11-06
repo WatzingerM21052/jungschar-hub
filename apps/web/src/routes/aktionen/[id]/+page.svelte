@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -60,7 +61,9 @@
 
 <svelte:head><title>{aktion.titel} · Jungschar-Hub</title></svelte:head>
 
-<a class="zurueck" href={resolve('/aktionen')}>← Alle Aktionen</a>
+<a class="zurueck" href={resolve('/aktionen')}
+	><Icon name="arrow-left" groesse="1em" /> Alle Aktionen</a
+>
 
 <SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz} />
 
@@ -107,7 +110,9 @@
 		<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
 		{#if demo.rolle === 'leitung' && jungscharLeitung}
-			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
+			<a class="liste" href={resolve('/leitung/aktionen')}
+				>Anmeldeliste im Leitungsraum <Icon name="chevron-right" groesse="1em" /></a
+			>
 		{/if}
 		{#if kinder.length > 0}
 			<ul class="stand" aria-label="Anmeldestand">
@@ -115,9 +120,11 @@
 					{@const drin = angemeldet.includes(kind.id)}
 					<li class:drin>
 						{#if demo.rolle === 'jugend'}
-							{drin ? 'Du bist angemeldet ✓' : 'Du bist nicht angemeldet'}
+							{#if drin}Du bist angemeldet <Icon name="check" groesse="1em" />{:else}Du bist nicht
+								angemeldet{/if}
 						{:else}
-							{kind.vorname} {drin ? '✓ angemeldet' : '– nicht angemeldet'}
+							{kind.vorname}
+							{#if drin}<Icon name="check" groesse="1em" /> angemeldet{:else}– nicht angemeldet{/if}
 						{/if}
 					</li>
 				{/each}
@@ -153,6 +160,7 @@
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;
@@ -283,6 +291,7 @@
 	.liste {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
 	}

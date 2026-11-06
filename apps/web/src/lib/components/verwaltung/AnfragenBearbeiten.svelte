@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -95,11 +96,14 @@
 			: `${a.vonName} meldet: nicht mehr dabei`;
 	const gruppeName = (id: string) => gruppePerId(id)?.name ?? gruppenName(id);
 
-	/** Die Wahl als kurzer Satz, z. B. „Kinder → Adler“. */
-	function wahlText(wahl: AufloesungsWahl): string {
-		if (wahl.art === 'verschieben') return `Kinder → ${gruppeName(wahl.zielGruppe)}`;
-		if (wahl.art === 'herausnehmen') return 'Kinder → Nicht zugeordnet';
-		return 'Kinder → nicht mehr dabei';
+	/**
+	 * Die Wahl als kurzer Satz, z. B. „Kinder → Adler“. Der Pfeil ist ein Icon
+	 * (Rework P1), Screenreader hören stattdessen das Wort in `verbindung`.
+	 */
+	function wahlZiel(wahl: AufloesungsWahl): { verbindung: string; ziel: string } {
+		if (wahl.art === 'verschieben') return { verbindung: 'zu', ziel: gruppeName(wahl.zielGruppe) };
+		if (wahl.art === 'herausnehmen') return { verbindung: 'zu', ziel: 'Nicht zugeordnet' };
+		return { verbindung: ':', ziel: 'nicht mehr dabei' };
 	}
 
 	// --- Löschanfragen ---------------------------------------------------------
@@ -270,10 +274,16 @@
 				<h2 id="aufloesen-{uid}">Gruppe auflösen</h2>
 				<ul class="liste">
 					{#each aufloesungen as a (a.id)}
+						{@const wahl = wahlZiel(a.wahl)}
 						<li class="zeile">
 							<div class="text">
 								<strong>{a.vonName} möchte {gruppeName(a.gruppeId)} auflösen</strong>
-								<span class="info">{wahlText(a.wahl)} · {datumText(a.datum)}</span>
+								<span class="info"
+									>Kinder <Icon name="chevron-right" groesse="1em" /><span class="unsichtbar"
+										>{wahl.verbindung}</span
+									>
+									{wahl.ziel} · {datumText(a.datum)}</span
+								>
 								{#if !admin}<span class="info">Wartet auf den Admin.</span>{/if}
 							</div>
 							<div class="knoepfe">
@@ -467,5 +477,13 @@
 	}
 	.absatz + .absatz {
 		margin-top: var(--abstand-2);
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

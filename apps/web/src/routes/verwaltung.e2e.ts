@@ -148,7 +148,7 @@ test('Verwaltung scrollt bei 390 px nicht seitwärts', async ({ page }) => {
 	await dialog.getByRole('radio', { name: /Sternsinger-Probe/ }).check();
 	expect(await breiter()).toBe(false);
 	await dialog.getByRole('button', { name: 'Einteilen' }).click();
-	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe');
+	await expect(zeile(page, 'Sarah')).toContainText('Sternsinger-Probe');
 	expect(await breiter()).toBe(false);
 });
 
@@ -387,7 +387,7 @@ test('Auflösung zu Ende: Johanna bestätigt, Adler bekommt die Wechsel-Anfragen
 	await antrag.getByRole('button', { name: 'Anfrage an den Admin' }).click();
 	await zumTeil(page, /^Anfragen/);
 	const anfrage = zeile(page, 'Theresa möchte Füchse auflösen');
-	await expect(anfrage).toContainText('Kinder → Adler');
+	await expect(anfrage).toContainText('Kinder zu Adler');
 	await expect(anfrage).toContainText('Wartet auf den Admin.');
 	await expect(anfrage.getByRole('button', { name: /^Bestätigen/ })).toHaveCount(0);
 
@@ -532,12 +532,12 @@ test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', asyn
 	);
 	await dialog.getByRole('button', { name: 'Einteilen' }).click();
 	await expect(page.getByText('Sarah ist für Sternsinger-Probe eingeteilt.')).toBeVisible();
-	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe (12.12.2026)');
+	await expect(zeile(page, 'Sarah')).toContainText('Sternsinger-Probe (12.12.2026)');
 
 	// Neu einteilen behält die Marke, entfernen nimmt sie weg.
 	await menue(page, 'Sarah', 'Neu einteilen');
 	await expect(page.getByText('Sarah ist neu für Sternsinger-Probe eingeteilt.')).toBeVisible();
-	await expect(zeile(page, 'Sarah')).toContainText('🗓 Sternsinger-Probe (12.12.2026)');
+	await expect(zeile(page, 'Sarah')).toContainText('Sternsinger-Probe (12.12.2026)');
 	await menue(page, 'Sarah', 'Einteilung Sternsinger-Probe entfernen');
 	await expect(zeile(page, 'Sarah')).not.toContainText('Sternsinger-Probe');
 });

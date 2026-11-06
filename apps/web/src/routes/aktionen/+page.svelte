@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -20,21 +21,27 @@
 	// Design-Runde D1 (Spez. §2): Familie und Jugend sehen in der Fußzeile den
 	// Stand der eigenen Kinder. Die Karte der Leitung bleibt, wie sie ist.
 	const kinder = $derived(demo.rolle === 'leitung' ? [] : kinderDesKontos());
-	function fusszeile(aktion: AktionDetail): string {
-		if (demo.rolle === 'leitung') return `Anmeldung bis ${aktion.anmeldeschlussText}`;
+	function fusszeile(aktion: AktionDetail): { haken: boolean; text: string } {
+		if (demo.rolle === 'leitung')
+			return { haken: false, text: `Anmeldung bis ${aktion.anmeldeschlussText}` };
 		const ids = angemeldeteKinder(
 			aktion.id,
 			kinder.map((k) => k.id),
 			demo.termine
 		);
+		// Angemeldet steht mit Haken-Icon davor (Rework P1).
 		if (ids.length) {
-			if (demo.rolle === 'jugend') return '✓ Du bist angemeldet';
+			if (demo.rolle === 'jugend') return { haken: true, text: 'Du bist angemeldet' };
 			const namen = kinder.filter((k) => ids.includes(k.id)).map((k) => k.vorname);
-			return `✓ ${namen.join(', ')} angemeldet`;
+			return { haken: true, text: `${namen.join(', ')} angemeldet` };
 		}
-		return anmeldeStatus(aktion, heute) === 'geschlossen'
-			? 'Anmeldung beendet'
-			: `Anmeldung bis ${aktion.anmeldeschlussText}`;
+		return {
+			haken: false,
+			text:
+				anmeldeStatus(aktion, heute) === 'geschlossen'
+					? 'Anmeldung beendet'
+					: `Anmeldung bis ${aktion.anmeldeschlussText}`
+		};
 	}
 </script>
 
@@ -47,6 +54,7 @@
 
 <ul class="liste">
 	{#each aktionen as aktion (aktion.id)}
+		{@const fuss = fusszeile(aktion)}
 		<li>
 			<a class="karte" href={resolve('/aktionen/[id]', { id: aktion.id })}>
 				<div class="kopf">
@@ -56,7 +64,11 @@
 				<h2>{aktion.titel}</h2>
 				<p>{aktion.kurz}</p>
 				<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
-				<span class="mehr">{fusszeile(aktion)} · Details →</span>
+				<span class="mehr"
+					>{#if fuss.haken}<Icon name="check" groesse="1em" />
+					{/if}{fuss.text} · Details
+					<Icon name="chevron-right" groesse="1em" /></span
+				>
 			</a>
 		</li>
 	{/each}
@@ -87,13 +99,11 @@
 		color: var(--text);
 		text-decoration: none;
 		border: 1px solid transparent;
-		transition:
-			border-color 0.15s ease,
-			box-shadow 0.15s ease;
+		transition: border-color 0.15s ease;
 	}
+	/* Karten ohne Schatten (Rework P1): Hover nur über die Randfarbe. */
 	.karte:hover {
-		border-color: var(--farbe-linie);
-		box-shadow: 0 10px 28px rgba(11, 74, 80, 0.08);
+		border-color: var(--akzent);
 	}
 	.kopf {
 		display: flex;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -107,10 +108,14 @@
 									{/each}
 								</span>
 							{:else}
-								<span class="marken"><span class="marke gut">✓ Alles aktuell</span></span>
+								<span class="marken"
+									><span class="marke gut"><Icon name="check" groesse="1em" /> Alles aktuell</span
+									></span
+								>
 							{/if}
 						</span>
-						<span class="pfeil" aria-hidden="true">›</span>
+						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
+						>
 					</a>
 				</li>
 			{/each}
@@ -134,7 +139,9 @@
 								<strong class="name">{kind.vorname} {kind.nachname}</strong>
 								<span class="zusatz">Hält euch freiwillig informiert · nur ansehen</span>
 							</span>
-							<span class="pfeil" aria-hidden="true">›</span>
+							<span class="pfeil" aria-hidden="true"
+								><Icon name="chevron-right" groesse="1em" /></span
+							>
 						</a>
 					</li>
 				{/each}
@@ -211,6 +218,7 @@
 	.marke {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		padding: var(--abstand-1) 11px;
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);

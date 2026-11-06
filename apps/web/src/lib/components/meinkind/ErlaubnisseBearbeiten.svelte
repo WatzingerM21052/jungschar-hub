@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -53,7 +54,7 @@
 	<ul class="liste">
 		{#each bearbeitbar as e (e.id)}
 			<li>
-				<span class="name"><span aria-hidden="true">{e.symbol}</span> {e.label}</span>
+				<span class="name"><Icon name={e.icon} groesse="1.1em" /> {e.label}</span>
 				<Umschalter
 					bezeichnung={e.label}
 					optionen={[

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -262,7 +263,7 @@
 						>ohne Gruppe{kind.ohneGruppeSeit ? ` seit ${datumText(kind.ohneGruppeSeit)}` : ''} · Stammblatt
 						öffnen</span
 					>
-					<span class="pfeil" aria-hidden="true">›</span>
+					<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span>
 				</a>
 				<div class="zuordnen">
 					<Knopf onclick={() => zuordnenOeffnen(kind)}>Einer Gruppe zuordnen…</Knopf>
@@ -292,7 +293,7 @@
 					? '1 Anfrage wartet auf euch'
 					: `${offenAufnehmen} Anfragen warten auf euch`}</span
 			>
-			<span class="ansehen">Ansehen <span aria-hidden="true">›</span></span>
+			<span class="ansehen">Ansehen <Icon name="chevron-right" groesse="1em" /></span>
 		</button>
 	{/if}
 
@@ -316,7 +317,8 @@
 								? ' · Allergie hinterlegt'
 								: ''}</span
 						>
-						<span class="pfeil" aria-hidden="true">›</span>
+						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
+						>
 					</a>
 				</li>
 			{/each}
@@ -369,7 +371,9 @@
 								<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
 									<span class="name">{einteilungNamen.get(kind.id)}</span>
 									<span class="info">Stammblatt öffnen</span>
-									<span class="pfeil" aria-hidden="true">›</span>
+									<span class="pfeil" aria-hidden="true"
+										><Icon name="chevron-right" groesse="1em" /></span
+									>
 								</a>
 							</li>
 						{/each}

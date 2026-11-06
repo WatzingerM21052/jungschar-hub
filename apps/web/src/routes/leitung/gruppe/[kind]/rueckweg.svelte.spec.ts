@@ -19,7 +19,7 @@ describe('Stammblatt: Rücklink zur Gruppe', () => {
 		await render(Seite, { data: { kindId: 'k-lena' } } as never);
 
 		const link = page.getByRole('link', { name: 'Zurück zur Gruppe Füchse' });
-		await expect.element(link).toHaveTextContent('← Gruppe Füchse');
+		await expect.element(link).toHaveTextContent('Gruppe Füchse');
 		await expect.element(link).toHaveAttribute('href', expect.stringMatching(/gruppe=fuechse/));
 		expect(document.querySelector('.seitenkopf .ueber')).toBeNull();
 	});

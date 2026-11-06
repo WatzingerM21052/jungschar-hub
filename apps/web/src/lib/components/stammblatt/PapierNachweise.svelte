@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -65,32 +66,33 @@
 		return daten.length ? { am: erstes, widerrufenAm: daten.sort().at(-1) } : { am: seite.am };
 	}
 
-	function status(art: PapierArt): string {
+	// Gilt die Einwilligung, steht ein Haken-Icon vor dem Text (`haken`, Rework P1).
+	function status(art: PapierArt): { haken: boolean; text: string } {
 		const aktiv = papierZustimmung(kind, art);
 		// Fotos (Design-Runde D2): dazu, was die Erklärung erlaubt.
 		const fotos =
 			art === 'fotos' && aktiv
 				? ` · ${fotosZusammenfassung(fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)]))}`
 				: '';
-		if (aktiv) return `✓ Papier, ${datumText(aktiv.datum)}${fotos}`;
+		if (aktiv) return { haken: true, text: `Papier, ${datumText(aktiv.datum)}${fotos}` };
 		// Eine Foto-Seite ohne Punkte und ohne Widerruf heißt „Keine Fotos“ gewählt,
 		// nicht „Eingewilligt“ (Review M-1).
 		const fotoSeite =
 			art === 'fotos' ? kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)] : undefined;
 		if (fotoSeite && Object.keys(fotoSeite.punkte).length === 0)
-			return `Keine Fotos, gewählt am ${datumText(fotoSeite.am)}`;
+			return { haken: false, text: `Keine Fotos, gewählt am ${datumText(fotoSeite.am)}` };
 		const eintrag = eintragVon(art);
-		if (!eintrag) return 'fehlt';
+		if (!eintrag) return { haken: false, text: 'fehlt' };
 		if (eintrag.widerrufenAm) {
 			// Nach einem Widerruf zeigt `einwilligung.papier` nicht mehr auf den
 			// Nachweis: Die Papier-Quelle steht dann nur noch in `kind.papier`.
 			const ausPapier = kind.papier?.some((n) => n.art === art && n.datum === eintrag.am);
 			const widerruf = `widerrufen am ${datumText(eintrag.widerrufenAm)}`;
 			return ausPapier
-				? `✓ Papier, ${datumText(eintrag.am)} · ${widerruf}`
-				: `Eingewilligt am ${datumText(eintrag.am)} · ${widerruf}`;
+				? { haken: true, text: `Papier, ${datumText(eintrag.am)} · ${widerruf}` }
+				: { haken: false, text: `Eingewilligt am ${datumText(eintrag.am)} · ${widerruf}` };
 		}
-		return `✓ Eingewilligt am ${datumText(eintrag.am)}`;
+		return { haken: true, text: `Eingewilligt am ${datumText(eintrag.am)}` };
 	}
 
 	const zeilen = $derived(
@@ -176,7 +178,10 @@
 			<li>
 				<div class="was">
 					<strong>{z.text}</strong>
-					<span class="stand" class:fehlt={z.status === 'fehlt'}>{z.status}</span>
+					<span class="stand" class:fehlt={z.status.text === 'fehlt'}
+						>{#if z.status.haken}<Icon name="check" groesse="1em" />
+						{/if}{z.status.text}</span
+					>
 				</div>
 				{#if z.widerruf}
 					<MehrMenue

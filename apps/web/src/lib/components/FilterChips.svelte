@@ -51,7 +51,8 @@
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
-		min-height: 40px;
+		/* Trefferfläche mindestens 44 px (STAND §0, Rework P1). */
+		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);

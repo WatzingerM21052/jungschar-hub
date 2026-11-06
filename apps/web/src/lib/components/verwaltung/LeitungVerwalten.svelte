@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -80,7 +81,7 @@
 		const zeitraum = t
 			? zeitraumText(t.start.slice(0, 10), (t.ende ?? t.start).slice(0, 10))
 			: zeitraumText(e.von, e.bis);
-		return `🗓 ${aktionTitel(e)} (${zeitraum})`;
+		return `${aktionTitel(e)} (${zeitraum})`;
 	};
 
 	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
@@ -502,7 +503,7 @@
 						{#if p.minis}<span class="marke minis">Minis</span>{/if}
 						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
 						{#each einteilungenVon(p.id) as e (e.id)}<span class="marke einteilung"
-								>{markeText(e)}</span
+								><Icon name="calendar" groesse="1em" /> {markeText(e)}</span
 							>{/each}
 					</div>
 				{/if}
@@ -798,6 +799,7 @@
 		box-shadow: inset 3px 0 0 var(--gruppe-minis);
 	}
 	.marke.einteilung {
+		gap: var(--abstand-1);
 		white-space: normal;
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);

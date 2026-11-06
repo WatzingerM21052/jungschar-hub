@@ -42,7 +42,7 @@
 		justify-content: center;
 		gap: 2px;
 		min-height: 48px;
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		color: var(--navigation-text);
 		text-decoration: none;
 		font-size: 11px;

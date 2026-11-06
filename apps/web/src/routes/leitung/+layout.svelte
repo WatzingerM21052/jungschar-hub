@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -95,7 +96,7 @@
 	{#if mitElternKonto}
 		<p class="weiter">Deine Kinder findest du weiter unter „Meine Kinder“.</p>
 		<a class="zurueck" href={resolve('/mehr/kinder')}
-			>Zu Meine Kinder <span aria-hidden="true">→</span></a
+			>Zu Meine Kinder <Icon name="chevron-right" groesse="1em" /></a
 		>
 	{/if}
 {/if}

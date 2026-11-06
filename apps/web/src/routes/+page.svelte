@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import KindMarke from '#lib/components/KindMarke.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
@@ -118,7 +119,7 @@
 {#if demo.rolle === 'leitung'}
 	<a class="weiter-leitung" href={resolve('/leitung')}>
 		<strong>Zum Leitungsraum</strong>
-		<span class="pfeil" aria-hidden="true">→</span>
+		<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span>
 	</a>
 {:else}
 	{#if demo.rolle === 'eltern' && familie.kinder.length > 1}
@@ -187,7 +188,9 @@
 								<strong>{a.text}</strong>
 								<span>{a.unter}</span>
 							</span>
-							<span class="pfeil" aria-hidden="true">›</span>
+							<span class="pfeil" aria-hidden="true"
+								><Icon name="chevron-right" groesse="1em" /></span
+							>
 						</a>
 					</li>
 				{/each}
@@ -210,7 +213,9 @@
 									<strong>{t.von} sucht eine Vertretung</strong>
 									<span>{g ? formatTag(g.start) : ''} · {t.rolle}</span>
 								</span>
-								<span class="pfeil" aria-hidden="true">›</span>
+								<span class="pfeil" aria-hidden="true"
+									><Icon name="chevron-right" groesse="1em" /></span
+								>
 							</a>
 						</li>
 					{/each}
@@ -228,7 +233,9 @@
 								<strong>{a.titel}</strong>
 								<span>{statusText[anmeldeStatus(a, heute)]} bis {a.anmeldeschlussText}</span>
 							</span>
-							<span class="pfeil" aria-hidden="true">›</span>
+							<span class="pfeil" aria-hidden="true"
+								><Icon name="chevron-right" groesse="1em" /></span
+							>
 						</a>
 					</li>
 				{/each}
@@ -236,7 +243,9 @@
 		</section>
 	{/if}
 
-	<a class="kalender-link" href={resolve('/kalender')}>Alle Termine im Kalender ›</a>
+	<a class="kalender-link" href={resolve('/kalender')}
+		>Alle Termine im Kalender <Icon name="chevron-right" groesse="1em" /></a
+	>
 {/if}
 
 <style>
@@ -400,6 +409,7 @@
 	.kalender-link {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		margin-top: var(--abstand-4);
 		font-weight: 700;

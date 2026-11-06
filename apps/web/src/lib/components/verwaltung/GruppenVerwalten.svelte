@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -103,7 +104,7 @@
 {#if ohneGruppe > 0}
 	<p class="ohne">
 		<a href={resolve('/leitung/gruppe#nicht-zugeordnet' as '/leitung/gruppe')}
-			>Nicht zugeordnet ({ohneGruppe}) →</a
+			>Nicht zugeordnet ({ohneGruppe}) <Icon name="chevron-right" groesse="1em" /></a
 		>
 	</p>
 {/if}

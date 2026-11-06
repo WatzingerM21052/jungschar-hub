@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -84,7 +85,9 @@
 	}
 </script>
 
-<a class="zurueck" href={resolve('/mehr/kinder')}>← Alle Kinder</a>
+<a class="zurueck" href={resolve('/mehr/kinder')}
+	><Icon name="arrow-left" groesse="1em" /> Alle Kinder</a
+>
 <SeitenKopf ueber="Ihr werdet informiert" titel={kind.vorname} />
 
 <div class="blatt" class:pc={amPc.current}>
@@ -92,7 +95,7 @@
 
 	<Abschnitt
 		id="termine"
-		symbol="📅"
+		icon="calendar-days"
 		titel="Termine und Aktionen"
 		zusammenfassung="{termine.length} {termine.length === 1 ? 'Termin' : 'Termine'}"
 		fest={amPc.current}
@@ -121,7 +124,7 @@
 	{#if kopplung.sicht.pass}
 		<Abschnitt
 			id="pass"
-			symbol="⭐"
+			icon="star"
 			titel="Abenteuer-Pass"
 			ton="pass"
 			zusammenfassung="{demo.abzeichen[kind.id]?.length ?? 0} Abzeichen"
@@ -134,7 +137,7 @@
 	{#if notfallZeigen}
 		<Abschnitt
 			id="notfall"
-			symbol="🩹"
+			icon="heart-pulse"
 			titel="Notfallkarte"
 			ton="notfall"
 			zusammenfassung="nur ansehen"
@@ -173,7 +176,7 @@
 	{#if kopplung.anmerkenErlaubt}
 		<Abschnitt
 			id="anmerkung"
-			symbol="💬"
+			icon="message-square"
 			titel="Eure Anmerkung"
 			zusammenfassung={kopplung.anmerkung ? 'eine Anmerkung' : '—'}
 			fest={amPc.current}
@@ -235,6 +238,7 @@
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
 		text-decoration: none;

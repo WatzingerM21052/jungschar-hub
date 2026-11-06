@@ -3,6 +3,7 @@
  * außen, damit alles ohne Uhrzeit testbar ist.
  */
 import { allergenName, type AllergenId } from '../allergene';
+import type { IconName } from '../icons';
 import type { Aenderung, ErlaubnisId, Erlaubnisse, Kind, Vorschlag } from './modell';
 
 export const HINWEIS_MAX = 200;
@@ -10,15 +11,21 @@ export const HINWEIS_MAX = 200;
 /**
  * Reihenfolge = Anzeige im Raster. „Fotos“ ist seit der Design-Runde D2 keine
  * Erlaubnis mehr, sondern die Foto-Zustimmung (`verwaltung/fotos.ts`).
+ * `icon`: Line-Icon aus `lib/icons.ts` (Rework P1, statt Emoji).
  */
-export const erlaubnisKatalog: { id: ErlaubnisId; label: string; kurz: string; symbol: string }[] =
+export const erlaubnisKatalog: { id: ErlaubnisId; label: string; kurz: string; icon: IconName }[] =
 	[
-		{ id: 'alleinHeim', label: 'Allein heimgehen', kurz: 'Allein heim', symbol: '🚶' },
-		{ id: 'privatauto', label: 'Mitfahren im Privatauto', kurz: 'Privatauto', symbol: '🚗' },
-		{ id: 'kleingruppe', label: 'Kleingruppe ohne Leitung', kurz: 'Kleingruppe', symbol: '👫' },
-		{ id: 'rad', label: 'Mit dem Rad', kurz: 'Rad', symbol: '🚲' },
-		{ id: 'schwimmen', label: 'Schwimmen', kurz: 'Schwimmen', symbol: '🏊' },
-		{ id: 'ersteHilfe', label: 'Zecken, Pflaster, Sonnencreme', kurz: 'Erste Hilfe', symbol: '🩹' }
+		{ id: 'alleinHeim', label: 'Allein heimgehen', kurz: 'Allein heim', icon: 'footprints' },
+		{ id: 'privatauto', label: 'Mitfahren im Privatauto', kurz: 'Privatauto', icon: 'car' },
+		{ id: 'kleingruppe', label: 'Kleingruppe ohne Leitung', kurz: 'Kleingruppe', icon: 'users' },
+		{ id: 'rad', label: 'Mit dem Rad', kurz: 'Rad', icon: 'bike' },
+		{ id: 'schwimmen', label: 'Schwimmen', kurz: 'Schwimmen', icon: 'waves' },
+		{
+			id: 'ersteHilfe',
+			label: 'Zecken, Pflaster, Sonnencreme',
+			kurz: 'Erste Hilfe',
+			icon: 'bandage'
+		}
 	];
 
 const monate = [
