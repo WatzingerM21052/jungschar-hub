@@ -155,7 +155,7 @@
 		gap: var(--abstand-2);
 		min-height: 44px;
 		padding: 0 var(--abstand-3);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		color: var(--navigation-text);
 		text-decoration: none;
 		font-weight: 500;

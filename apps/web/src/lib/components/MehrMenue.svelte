@@ -88,7 +88,7 @@
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		box-shadow: 0 12px 30px rgba(11, 74, 80, 0.18);
+		box-shadow: var(--schatten-schwebend);
 	}
 	.liste button {
 		width: 100%;

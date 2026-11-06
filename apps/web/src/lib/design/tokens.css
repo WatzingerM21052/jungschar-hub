@@ -86,13 +86,23 @@
 	--vorschlag-rand: #c99a1a;
 	--vorschlag-text: #6e4a00; /* 7,9:1 auf der Fläche */
 
-	/* Warnung/Achtung: Schrift und Icon (5,8:1 auf der Fläche), Fläche und Rand */
+	/*
+	 * Warnung/Achtung: Schrift und Icon, Fläche und Rand. Kontrast nach WCAG 2.x
+	 * (Rework P1, nachgemessen): --warnung #b42318 gegen Weiß 6,57:1 (auch weiße
+	 * Schrift auf gefüllten Gefahr-Knöpfen), gegen --warnung-flaeche 5,75:1.
+	 * Etwas dunkler als Wappen-Rot #b8312f, Wert bleibt.
+	 */
 	--warnung: var(--farbe-warnung);
 	--warnung-dunkel: #8a1f17; /* Hover/Aktiv gefüllter Gefahr-Knöpfe */
 	--warnung-flaeche: #fdecea;
 	--warnung-rand: #f4c7c2;
 
-	/* Erfolg/gut (InfoBox, StatusChip, „gilt“ beim Foto-Vergleich): dunkles Grün 5,6:1 auf der Fläche */
+	/*
+	 * Erfolg/gut (InfoBox, StatusChip, „gilt“ beim Foto-Vergleich): dunkles Grün.
+	 * Kontrast nach WCAG 2.x (Rework P1, nachgemessen): --erfolg #2e6b32 gegen
+	 * Weiß 6,43:1, gegen --erfolg-flaeche 5,63:1. Etwas dunkler als Wappen-Grün
+	 * #3b7a3f, Wert bleibt.
+	 */
 	--erfolg: #2e6b32;
 	--erfolg-flaeche: #e7f3e7;
 	--erfolg-rand: #b9dbbb;
@@ -109,18 +119,29 @@
 	--text-ueberzeile: 12px; /* Sans 700, Großbuchstaben, letter-spacing 0.08em */
 
 	/*
-	 * Formen: Wald = weiche, organische Ecken. Nur vier Radien plus Kreis (50 %)
-	 * (B1 §2): groß für Karten, Dialog, Leerzustand, Pass; mittel für
-	 * Terminzeilen, InfoBox, Meldungen, Menüs, Kacheln, Felder; klein für
-	 * Menüeinträge, Theme-Vorschau, kleine Bilder; Pille für Knöpfe, Chips,
-	 * Navigation, Etiketten. Die Blatt-Ecken sind die Wald-Besonderheit.
+	 * Formen: Wald = weiche, organische Ecken. Vier Radien plus Knopf und Kreis
+	 * (50 %) (B1 §2, Rework P1): groß für Karten, Dialog, Leerzustand, Pass;
+	 * mittel für Terminzeilen, InfoBox, Meldungen, Menüs, Kacheln, Felder; klein
+	 * für Menüeinträge, Theme-Vorschau, kleine Bilder; Knopf (weiche Ecken, keine
+	 * Pille) für Knöpfe und die aktive Navigationsmarkierung; Pille nur für
+	 * Chips, Filter, Status-Marken und Etiketten. Die Blatt-Ecken sind die
+	 * Wald-Besonderheit.
 	 */
 	--radius-gross: 26px;
 	--radius-mittel: 16px;
 	--radius-klein: 8px;
 	--radius-blatt-a: 26px 26px 26px 6px;
 	--radius-blatt-b: 6px 26px 26px 26px;
+	--radius-knopf: 14px;
 	--radius-pille: 999px;
+
+	/*
+	 * Schatten (Rework P1): zwei dezente, petrol-getönte Stufen. Karten bleiben
+	 * ohne Schatten, mit Rahmenlinie. Schwebend für Dropdowns und Menüs
+	 * (MehrMenue), Überlagerung für Dialog und später das Bottom Sheet.
+	 */
+	--schatten-schwebend: 0 2px 6px rgb(11 74 80 / 0.08), 0 12px 28px rgb(11 74 80 / 0.14);
+	--schatten-ueberlagerung: 0 6px 16px rgb(11 74 80 / 0.1), 0 24px 60px rgb(11 74 80 / 0.22);
 
 	/* Abstände (B1 §4): Karten innen --abstand-4, Dialog --abstand-5 */
 	--abstand-1: 4px;

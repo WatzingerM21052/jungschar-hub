@@ -202,7 +202,7 @@
 		width: min(440px, calc(100vw - 32px));
 		background: var(--flaeche);
 		color: var(--text);
-		box-shadow: 0 24px 60px rgba(11, 74, 80, 0.25);
+		box-shadow: var(--schatten-ueberlagerung);
 		text-align: left;
 		font-size: 16px;
 		font-weight: 400;

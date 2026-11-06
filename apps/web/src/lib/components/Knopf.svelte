@@ -24,7 +24,7 @@
 	.knopf {
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
-		border-radius: var(--radius-pille);
+		border-radius: var(--radius-knopf);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
