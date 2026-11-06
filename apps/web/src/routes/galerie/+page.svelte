@@ -11,10 +11,15 @@
 		type Sichtbarkeit
 	} from '#lib/demo/galerie.ts';
 	import { albumSichtbarkeit, demo } from '#lib/demo/zustand.svelte.ts';
+	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	// Testversion: bewusst keine Fotos. Alben zeigen nur Titel, Anzahl und Sichtbarkeit.
-	const leitung = $derived(demo.rolle === 'leitung');
+	// P0b: nicht für reine Minis-Verantwortliche.
+	const ichPerson = $derived(demo.personen.find((p) => p.id === demo.ichId));
+	const leitung = $derived(
+		demo.rolle === 'leitung' && !!ichPerson && istJungscharLeitung(ichPerson)
+	);
 
 	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
 	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.

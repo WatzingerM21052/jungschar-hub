@@ -14,6 +14,29 @@ export function istVerwaltung(p: Person): boolean {
 	return p.stufe === 'verantwortlich' || p.stufe === 'admin';
 }
 
+/** Minis-Verantwortliche*r: eigene Stufe oder Zusatzrolle (P0b). */
+export function istMinisVerantwortlich(p: Person): boolean {
+	return p.stufe === 'minis' || !!p.minis;
+}
+
+/**
+ * Den Minis-Plan führen (einteilen, Tausch bestätigen/ablehnen): die
+ * Minis-Verantwortlichen und als Rückfall die Verwaltung, damit der Plan
+ * nie verwaist (P0b, Entscheidung 6.11.). Eine normale GL nicht.
+ */
+export function darfMinisFuehren(p: Person): boolean {
+	return istVerwaltung(p) || istMinisVerantwortlich(p);
+}
+
+/**
+ * Gehört zur Jungschar-Leitung (GL, Verantwortliche, Admin), nicht nur zu den
+ * Minis (P0b). Grenze für alles, was Jungschar-Kinder betrifft, z. B. wer
+ * Galerie-Alben sehen darf oder Anmeldelisten.
+ */
+export function istJungscharLeitung(p: Person): boolean {
+	return p.stufe !== 'minis';
+}
+
 /** Nur der Admin (Spez. §1.2). */
 export function istAdmin(p: Person): boolean {
 	return p.stufe === 'admin';
@@ -25,6 +48,8 @@ export function istAdmin(p: Person): boolean {
  * entzogen hat (`person.eingeschraenkt`, fehlt oder leer = alle Rechte).
  */
 export function hatGlRecht(person: Person, recht: GlRecht): boolean {
+	// P0b: Reine Minis-Verantwortliche leiten keine Jungschar-Gruppe.
+	if (person.stufe === 'minis') return false;
 	return istVerwaltung(person) || !(person.eingeschraenkt ?? []).includes(recht);
 }
 

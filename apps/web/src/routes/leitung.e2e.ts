@@ -11,12 +11,28 @@ import {
 	ueberMehrAlsLeitung,
 	zurStartseite
 } from '../lib/e2e-hilfen';
+import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
+import type { Ansicht } from '#lib/demo/konten.ts';
+
+/**
+ * P0b: Leitungsseiten direkt als eine bestimmte Ansicht aufrufen. Der Rahmen
+ * meldet bei jedem Laden als Elternteil an, dieses Init-Script läuft danach.
+ */
+async function direktAls(page: Page, ansicht: Ansicht, pfad: string) {
+	await page.addInitScript(
+		([k, a]) => sessionStorage.setItem(k, JSON.stringify(a)),
+		[ANMELDUNG_SCHLUESSEL, ansicht]
+	);
+	await page.goto(pfad);
+}
 
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
-	await expect(page.getByRole('link', { name: /1 Tausch wartet auf Bestätigung/ })).toBeVisible();
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-	await expect(bereiche.getByRole('link', { name: /Minis.*1 Tausch zu bestätigen/ })).toBeVisible();
+	await expect(bereiche.getByRole('link', { name: /Planen/ })).toBeVisible();
+	// P0b: Katrin ist GL ohne Minis-Verantwortung, der Minis-Plan fehlt ganz.
+	await expect(page.getByRole('link', { name: /Tausch wartet auf Bestätigung/ })).toHaveCount(0);
+	await expect(bereiche.getByRole('link', { name: /Tausch zu bestätigen/ })).toHaveCount(0);
 	await expect(page.getByRole('navigation', { name: 'Leitungsbereich' })).toHaveCount(0);
 
 	// Schnellweg auf der Karte „Gruppe“, zurück über den Rücklink.
@@ -31,8 +47,33 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 });
 
-test('Leitung: Tausch bestätigen ändert den Dienstplan', async ({ page }) => {
+test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async ({ page }) => {
+	await alsAnsicht(page, /Sarah/);
+	await expect(page.getByRole('link', { name: /1 Tausch wartet auf Bestätigung/ })).toBeVisible();
+	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+	await expect(bereiche.getByRole('link', { name: /Minis.*1 Tausch zu bestätigen/ })).toBeVisible();
+});
+
+test('GL ohne Minis-Verantwortung: Minis-Plan nur „Kein Zugriff“ (P0b)', async ({ page }) => {
+	await alsLeitung(page);
 	await page.goto('/leitung/minis');
+	await expect(page.getByText('Kein Zugriff')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Tausch bestätigen' })).toHaveCount(0);
+});
+
+test('Nur Minis-Verantwortlicher: nur der Minis-Plan, keine Gruppen (P0b)', async ({ page }) => {
+	await alsAnsicht(page, /Markus/);
+	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+	await expect(bereiche.getByRole('listitem')).toHaveCount(1);
+	await expect(bereiche.getByRole('link', { name: /Minis/ })).toBeVisible();
+	await direktAls(page, 'minis', '/leitung/gruppe');
+	await expect(page.getByText('Kein Zugriff')).toBeVisible();
+	await page.goto('/leitung/aktionen');
+	await expect(page.getByText('Kein Zugriff')).toBeVisible();
+});
+
+test('Leitung: Tausch bestätigen ändert den Dienstplan', async ({ page }) => {
+	await direktAls(page, 'leitungWichtel', '/leitung/minis');
 	await expect(page.getByRole('heading', { name: 'Hanna übernimmt für Elias' })).toBeVisible();
 
 	// Abbrechen ändert nichts.
@@ -52,7 +93,7 @@ test('Leitung: Tausch bestätigen ändert den Dienstplan', async ({ page }) => {
 });
 
 test('Leitung: freien Dienst einteilen, doppelt Eingeteilte sind gesperrt', async ({ page }) => {
-	await page.goto('/leitung/minis');
+	await direktAls(page, 'leitungWichtel', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Dienstplan bearbeiten' }).check();
 	await page.getByRole('button', { name: /Schiffchen am .* einteilen/ }).click();
 	const dialog = page.getByRole('dialog');

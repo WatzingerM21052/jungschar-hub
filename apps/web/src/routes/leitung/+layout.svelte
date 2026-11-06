@@ -58,6 +58,13 @@
 	const hatLeitungsrolle = $derived(demo.personen.some((p) => p.id === demo.ichId));
 	// „Rolle nehmen“ entfernt nur die Leitungsrolle, das Eltern-Konto bleibt.
 	const mitElternKonto = $derived(!!kontoSicht().elternKonto);
+
+	// P0b: Reine Minis-Verantwortliche sehen nur den Raum und den Minis-Plan,
+	// keine Gruppen, Kinderdaten, Anmeldelisten oder Verwaltung.
+	const nurMinis = $derived(demo.personen.find((p) => p.id === demo.ichId)?.stufe === 'minis');
+	const minisErlaubt = $derived(
+		imRaum || ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') === '/leitung/minis'
+	);
 </script>
 
 {#if hatLeitungsrolle}
@@ -75,7 +82,14 @@
 		/>
 	{/if}
 
-	{@render children()}
+	{#if nurMinis && !minisErlaubt}
+		<Leer
+			titel="Kein Zugriff"
+			text="Als Minis-Verantwortliche*r siehst du hier nur den Minis-Plan."
+		/>
+	{:else}
+		{@render children()}
+	{/if}
 {:else}
 	<Leer titel="Kein Zugriff" text="Du hast keine Leitungsrolle mehr." />
 	{#if mitElternKonto}

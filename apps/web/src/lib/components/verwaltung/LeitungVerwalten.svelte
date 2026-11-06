@@ -26,6 +26,8 @@
 	import {
 		glEntfernen,
 		glErnennen,
+		minisEntziehen,
+		minisVergeben,
 		personAnlegen,
 		rolleNehmen,
 		stufeSetzen
@@ -61,7 +63,8 @@
 	const stufeText: Record<Stufe, string> = {
 		gl: 'GL',
 		verantwortlich: 'Verantwortliche*r',
-		admin: 'Admin'
+		admin: 'Admin',
+		minis: 'Minis-Verantwortliche*r'
 	};
 
 	const rolleText = (p: Person) =>
@@ -91,7 +94,7 @@
 		istVerwaltung(ichSelbst) &&
 		p.id !== ichSelbst.id &&
 		p.stufe !== 'admin' &&
-		(p.stufe === 'gl' || admin);
+		(p.stufe === 'gl' || p.stufe === 'minis' || admin);
 
 	/*
 	 * Paket 7/7b: Ursprungs-Admins haben ein Menü bei anderen Admins ohne
@@ -293,6 +296,14 @@
 					]
 				: []),
 			...einteilungEintraege(p),
+			// P0b: Zusatzrolle, nicht bei „nur Minis“ (dort ist sie die Stufe).
+			...(p.stufe !== 'minis'
+				? [
+						p.minis
+							? { text: 'Minis-Verantwortung entziehen', aktion: () => minis(p, false) }
+							: { text: 'Minis-Verantwortung geben', aktion: () => minis(p, true) }
+					]
+				: []),
 			...(admin && p.stufe === 'gl'
 				? [
 						{
@@ -375,6 +386,17 @@
 		melden(`${p.name} ist neu für ${termin.titel} eingeteilt.`);
 	}
 
+	function minis(p: Person, geben: boolean) {
+		const ok = geben ? minisVergeben(p.id) : minisEntziehen(p.id);
+		if (!ok) melden('Das war nicht möglich.');
+		else
+			melden(
+				geben
+					? `${p.name} ist jetzt auch Minis-Verantwortliche*r.`
+					: `${p.name} ist nicht mehr Minis-Verantwortliche*r.`
+			);
+	}
+
 	function stufe(p: Person, neu: 'gl' | 'verantwortlich') {
 		if (stufeSetzen(p.id, neu)) melden(`${p.name} ist jetzt ${stufeText[neu]}.`);
 		else melden('Das war nicht möglich.');
@@ -405,6 +427,7 @@
 	let neuOffen = $state(false);
 	let neuName = $state('');
 	let neuGruppe = $state('');
+	let neuStufe = $state<'gl' | 'minis'>('gl');
 	let neuVersucht = $state(false);
 	const neuFehler = $derived.by(() => {
 		if (!neuVersucht) return undefined;
@@ -417,6 +440,7 @@
 	function neuOeffnen() {
 		neuName = '';
 		neuGruppe = '';
+		neuStufe = 'gl';
 		neuVersucht = false;
 		neuOffen = true;
 	}
@@ -431,12 +455,12 @@
 
 	function hinzufuegen() {
 		const n = neuName.trim();
-		const id = personAnlegen(n);
+		const id = personAnlegen(n, neuStufe);
 		if (!id) {
 			melden('Das war nicht möglich.');
 			return;
 		}
-		if (neuGruppe && glErnennen(id, neuGruppe)) {
+		if (neuStufe === 'gl' && neuGruppe && glErnennen(id, neuGruppe)) {
 			const g = demo.gruppen.find((x) => x.id === neuGruppe);
 			melden(`${n} hinzugefügt und leitet jetzt die Gruppe ${g?.name ?? neuGruppe}.`);
 		} else {
@@ -450,7 +474,7 @@
 	<!-- Design-Runde B2 (L-43, L-44, L-52): was die Rollen dürfen, warum ⋯ fehlt. -->
 	<Erklaerung begriff="rollen">
 		<dl class="rollen">
-			{#each ['rolleGl', 'rolleVerantwortlich', 'rolleAdmin', 'ursprungsAdmin'] as const as s (s)}
+			{#each ['rolleGl', 'rolleMinis', 'rolleVerantwortlich', 'rolleAdmin', 'ursprungsAdmin'] as const as s (s)}
 				<div>
 					<dt>{wortschatz[s].name}</dt>
 					<dd>{wortschatz[s].erklaerung}</dd>
@@ -473,8 +497,9 @@
 				{:else}
 					<span class="stufe">{rolleText(p)}</span>
 				{/if}
-				{#if gruppenVon(p).length || einteilungenVon(p.id).length}
+				{#if p.minis || gruppenVon(p).length || einteilungenVon(p.id).length}
 					<div class="marken">
+						{#if p.minis}<span class="marke minis">Minis</span>{/if}
 						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
 						{#each einteilungenVon(p.id) as e (e.id)}<span class="marke einteilung"
 								>{markeText(e)}</span
@@ -672,16 +697,26 @@
 				<input {...a} type="text" autocomplete="off" bind:value={neuName} />
 			{/snippet}
 		</Feld>
-		<Feld id="neu-gruppe-{uid}" label="Gleich eine Gruppe leiten">
+		<Feld id="neu-stufe-{uid}" label="Rolle">
 			{#snippet children(a)}
-				<select {...a} bind:value={neuGruppe}>
-					<option value="">Noch keine Gruppe</option>
-					{#each demo.gruppen as g (g.id)}
-						<option value={g.id}>{gruppeText(g)}</option>
-					{/each}
+				<select {...a} bind:value={neuStufe}>
+					<option value="gl">{stufeText.gl}</option>
+					<option value="minis">Nur {stufeText.minis}</option>
 				</select>
 			{/snippet}
 		</Feld>
+		{#if neuStufe === 'gl'}
+			<Feld id="neu-gruppe-{uid}" label="Gleich eine Gruppe leiten">
+				{#snippet children(a)}
+					<select {...a} bind:value={neuGruppe}>
+						<option value="">Noch keine Gruppe</option>
+						{#each demo.gruppen as g (g.id)}
+							<option value={g.id}>{gruppeText(g)}</option>
+						{/each}
+					</select>
+				{/snippet}
+			</Feld>
+		{/if}
 		<p class="satz">Im Echtbetrieb bekommt die Person eine Einladung per Mail.</p>
 	</div>
 </Bestaetigung>
@@ -756,6 +791,12 @@
 		white-space: nowrap;
 	}
 	/* Lange Aktions-Titel dürfen umbrechen, damit bei 390 px nichts seitwärts scrollt. */
+	/* P0b: Minis-Verantwortung in der Minis-Farbe, getrennt von den Gruppen. */
+	.marke.minis {
+		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
+		box-shadow: inset 3px 0 0 var(--gruppe-minis);
+	}
 	.marke.einteilung {
 		white-space: normal;
 		background: var(--zweit-flaeche);

@@ -72,24 +72,28 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('bestätigt einen Tausch: Dienst wechselt, Anfrage ist erledigt', () => {
+		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
 		tauschBestaetigen('tb-1');
 		expect(dienst('g-1025', 3)).toEqual({ rolle: 'Weihrauchfass', mini: 'Hanna' });
 		expect(demo.tausch.map((t) => t.id)).toEqual(['tb-2', 'tb-3']);
 	});
 
 	it('ändert ohne Meldung nichts', () => {
+		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
 		tauschBestaetigen('tb-2');
 		expect(dienst('g-1101', 1).mini).toBe('Hanna');
 		expect(demo.tausch).toHaveLength(3); // tb-3 seit Design-Runde D1
 	});
 
 	it('lässt die Anfrage nach einer Ablehnung offen', () => {
+		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
 		uebernahmeAblehnen('tb-1');
 		expect(demo.tausch.find((t) => t.id === 'tb-1')?.uebernimmt).toBeUndefined();
 		expect(dienst('g-1025', 3).mini).toBe('Elias');
 	});
 
 	it('teilt freie Dienste ein und gibt sie wieder frei', () => {
+		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
 		dienstEinteilen('g-1018', 4, 'Paul');
 		expect(dienst('g-1018', 4).mini).toBe('Paul');
 		dienstEinteilen('g-1018', 4, null);
@@ -97,6 +101,7 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('teilt niemanden doppelt im selben Gottesdienst ein', () => {
+		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
 		dienstEinteilen('g-1018', 4, 'Mia');
 		expect(dienst('g-1018', 4).mini).toBeNull();
 	});
@@ -255,6 +260,7 @@ describe('Demo-Zustand: Umkehr', () => {
 	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
 	it('Dienst einteilen stellt die vorige Person wieder her', () => {
 		demo.rolle = 'leitung';
+		demo.ichId = 'p-sarah';
 		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul'));
 	});
 	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () => {

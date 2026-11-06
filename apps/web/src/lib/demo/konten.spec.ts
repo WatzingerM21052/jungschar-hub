@@ -3,13 +3,14 @@ import { ansichten, ansichtVon, konten } from './konten';
 
 describe('Ansichten der Testversion', () => {
 	// Paket 7: Veronika als zweite Verantwortliche (Admin-Übergabe zu zweit).
-	it('bietet Eltern, Jugendliche, Mitglied ab 18 und fünf Leitungsansichten', () => {
+	it('bietet Eltern, Jugendliche, Mitglied ab 18 und sechs Leitungsansichten', () => {
 		expect(ansichten).toEqual([
 			'eltern',
 			'jugend',
 			'mitglied',
 			'leitung',
 			'leitungWichtel',
+			'minis',
 			'verantwortlich',
 			'verantwortlich2',
 			'admin'
