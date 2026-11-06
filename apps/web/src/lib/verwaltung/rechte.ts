@@ -28,6 +28,15 @@ export function darfMinisFuehren(p: Person): boolean {
 	return istVerwaltung(p) || istMinisVerantwortlich(p);
 }
 
+/**
+ * Gehört zur Jungschar-Leitung (GL, Verantwortliche, Admin), nicht nur zu den
+ * Minis (P0b). Grenze für alles, was Jungschar-Kinder betrifft, z. B. wer
+ * Galerie-Alben sehen darf oder Anmeldelisten.
+ */
+export function istJungscharLeitung(p: Person): boolean {
+	return p.stufe !== 'minis';
+}
+
 /** Nur der Admin (Spez. §1.2). */
 export function istAdmin(p: Person): boolean {
 	return p.stufe === 'admin';

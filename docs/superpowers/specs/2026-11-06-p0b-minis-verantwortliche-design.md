@@ -41,6 +41,10 @@
   - Die Marke „Minis“ steht bei der Person.
   - Im Menü der Person gibt es „Minis-Verantwortung geben“ bzw. „… entziehen“.
 - **Login:** neue Kachel für Markus.
+- **Außerhalb des Leitungsraums** (`istJungscharLeitung`):
+  - Reine Minis-Personen stellen keine Galerie-Sichtbarkeit ein, das gilt in der Aktion und in der Oberfläche.
+  - Sie sehen keinen Link zur Anmeldeliste.
+  - Fundstücke austragen dürfen sie bewusst weiter, denn dabei geht es nicht um Kinderdaten.
 
 ## 5. Tests
 

@@ -8,7 +8,7 @@ import {
 	minisVergeben,
 	personAnlegen
 } from './verwaltungAktionen.svelte';
-import { demo, demoZuruecksetzen, glRechtFehlt } from './zustand.svelte';
+import { albumSichtbarkeit, demo, demoZuruecksetzen, glRechtFehlt } from './zustand.svelte';
 
 // P0b (Spez. 2026-11-06): Zusatzrolle „Minis-Verantwortliche“.
 
@@ -60,6 +60,15 @@ describe('Testkonten', () => {
 	it('Markus darf keine GL-Aktion', () => {
 		alsLeitung('p-markus');
 		expect(glRechtFehlt('planen')).toBe(true);
+	});
+
+	it('Markus entscheidet nicht über Galerie-Alben, Sarah schon', () => {
+		alsLeitung('p-markus');
+		const vorher = JSON.stringify(demo.alben);
+		expect(albumSichtbarkeit('start', 'oeffentlich')).toBeNull();
+		expect(JSON.stringify(demo.alben)).toBe(vorher);
+		alsLeitung('p-sarah');
+		expect(albumSichtbarkeit('start', 'oeffentlich')).not.toBeNull();
 	});
 });
 

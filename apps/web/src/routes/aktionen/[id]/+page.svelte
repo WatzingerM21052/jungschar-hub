@@ -10,6 +10,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -52,6 +53,9 @@
 	// angemeldeten Namen trägt.
 	const gewaehlt = $derived(offen.find((k) => k.id === kindId) ?? offen[0]);
 	const name = $derived(demo.rolle === 'jugend' ? 'Mich' : (gewaehlt?.vorname ?? ''));
+	// P0b: Die Anmeldeliste sieht nur die Jungschar-Leitung, nicht „nur Minis“.
+	const ichPerson = $derived(demo.personen.find((p) => p.id === demo.ichId));
+	const jungscharLeitung = $derived(!!ichPerson && istJungscharLeitung(ichPerson));
 </script>
 
 <svelte:head><title>{aktion.titel} · Jungschar-Hub</title></svelte:head>
@@ -102,7 +106,7 @@
 		<StatusChip {status} />
 		<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
-		{#if demo.rolle === 'leitung'}
+		{#if demo.rolle === 'leitung' && jungscharLeitung}
 			<a class="liste" href={resolve('/leitung/aktionen')}>Anmeldeliste im Leitungsraum ›</a>
 		{/if}
 		{#if kinder.length > 0}

@@ -69,7 +69,8 @@ import {
 	istEigenesKind,
 	istVerwaltung,
 	leitetGruppeVon,
-	teamDarfKind
+	teamDarfKind,
+	istJungscharLeitung
 } from '../verwaltung/rechte';
 import { istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
@@ -480,6 +481,9 @@ export function fundAustragen(id: string): Umkehr | null {
 /** Leitung: festlegen, wer ein Album sehen darf. */
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
 	if (demo.rolle !== 'leitung') return null;
+	// P0b: Reine Minis-Verantwortliche entscheiden nicht über Fotos der Jungschar.
+	const ich = demo.personen.find((p) => p.id === demo.ichId);
+	if (!ich || !istJungscharLeitung(ich)) return null;
 	const album = demo.alben.find((a) => a.id === id);
 	if (!album || album.sichtbarkeit === sichtbarkeit) return null;
 	const vorher = album.sichtbarkeit;
