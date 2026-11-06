@@ -9,17 +9,16 @@
 	import { istElternKonto, meineMinis } from '#lib/demo/familie.svelte.ts';
 	import { gottesdienstVergangen, type Dienstrolle } from '#lib/demo/minis.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demo, type Tausch } from '#lib/demo/zustand.svelte.ts';
 	import {
-		demo,
 		dienstSchluessel,
 		dienstZusagen,
 		zusageZuruecknehmen,
 		tauschAnfragen,
 		tauschZurueckziehen,
 		uebernahmeZurueckziehen,
-		uebernehmen,
-		type Tausch
-	} from '#lib/demo/zustand.svelte.ts';
+		uebernehmen
+	} from '#lib/demo/minisAktionen.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';

@@ -87,6 +87,10 @@ Die vollständige Matrix steht in [matrix.md](matrix.md): die zehn Rollen, alle 
 
 Die Tests in `zustand.spec.ts` prüfen bei diesen Aktionen nur das Verhalten, weder Rolle noch Person.
 
+**Behoben mit P0 (6.11.):** Die Minis-Aktionen liegen jetzt in `lib/demo/minisAktionen.svelte.ts` und prüfen Rolle bzw. Person selbst. `fundAustragen` und `albumSichtbarkeit` verlangen die Leitung, `fundMelden` und `fundMeldungZurueckziehen` die Familienseite. Negativtests stehen in `minisAktionen.spec.ts` und `zustand.spec.ts`.
+
+**Restrisiko:** Die Personenprüfung vergleicht Vornamen (`meineMinis()` gegen den Namen im Dienst). In den Testdaten gibt es keine doppelten Vornamen. Das Dienstwochen-Paket (E5) und Backend #38 müssen Kind-IDs statt Namen verwenden.
+
 **Sichere Zwischenlösung (eigenes Paket, nicht Teil dieses Audits):** In jeder Aktion genau das erzwingen, was die Oberfläche heute schon ausblendet:
 
 - Für die Leitungsaktionen gilt `demo.rolle === 'leitung'`.
@@ -97,7 +101,6 @@ Die Tests in `zustand.spec.ts` prüfen bei diesen Aktionen nur das Verhalten, we
 
 ### 3.2 Weitere Abweichungen von `STAND.md` §2
 
-- `STAND.md` §2 nennt die Umleitungen `/gruppen`, `/abzeichen`, `/termine` und `/info`. Im Code liegen sie unter `/leitung/…` (matrix.md §2).
 - Die Rollen 6, 7 und 9 haben **kein Testkonto**: eingeschränkte GL, eingeteilte GL und Admin ohne Ursprung. Sie entstehen nur durch Aktionen. Für die Rollen-Durchgänge in Phase 5 fehlt deshalb ein schneller Einstieg (§7).
 
 ### 3.3 Bestehend, §17 oder neu
@@ -312,17 +315,17 @@ Jedes Paket bekommt einen eigenen Branch und PR, kurze Fragen vorab, Spezifikati
 
 ## 9. Entscheidungen des Projektinitiators (6. November 2026)
 
-| # | Frage | Entscheidung |
-|---|---|---|
-| E1 | Rollenfix (§3.1) | **P0 zuerst**, vor Phase 2. Jede Aktion verlangt, was die Oberfläche heute voraussetzt (Leitung bzw. die eingeloggte Person). Dazu kommen Negativtests. |
-| E2 | Wer führt den Minis-Plan? (§7.2) | Eine **eigene, kombinierbare Zusatzrolle „Minis-Verantwortliche“**. Man kann sie zusätzlich zu GL, Verantwortliche usw. haben. In der Oberfläche ist sie klar von der GL getrennt, weil Minis kein Jungschar-Bereich sind. Sie kommt als eigenes Paket nach P0. P0 sichert bis dahin „ist Leitung“ ab. |
-| E3 | 2FA (W1) | **Entscheidung 0004 bleibt: Für die Leitung ist 2FA Pflicht, aber bequem.** Ein Passkey zählt als 2FA. Ein Gerät bleibt 30 Tage gemerkt. Nachgefragt wird nur bei einem neuen Gerät oder Browser und bei heiklen Aktionen (Admin-Übergabe, Rechte ändern, Konto löschen). |
-| E4 | E-Mail ändern (W2) | Man gibt die neue Adresse und das aktuelle Passwort ein, die Leitung zusätzlich die 2FA. **Danach fragt ein Dialog nach und zeigt die neue Adresse groß an („Stimmt diese Adresse?“).** Es gibt **keinen** Bestätigungsklick an die neue Adresse. Die alte Adresse bekommt sofort eine Warnung, und ihr Link „Das war nicht ich“ bleibt eine Zeit lang gültig. Die Frist legt das Backend fest. |
-| E5 | Minis-Modell (W3) | **Wie im Brief: nur Dienstwochen (So–Sa) mit eingeteilten Personen**, keine liturgischen Aufgaben. Getauscht wird Person gegen Dienstwoche. Das wird ein eigenes Paket mit Spezifikation, der Generator wird separat besprochen. Bis dahin bleibt das alte Modell. |
-| E6 | Einladungslink (W4) | **Wie im Brief, mit Grenzen:** Ein persönlicher Link gehört zu genau einer Familie bzw. Person, gilt einmal, läuft ab (Vorschlag 14 Tage) und lässt sich widerrufen. Er führt zum direkten Beitritt, und die Leitung wird informiert. Der allgemeine Code braucht weiterhin die Bestätigung der Leitung. |
-| E7 | Anmeldung zu Aktionen (W5) | Keine Entscheidung nötig. Der Hinweis „Noch nicht verfügbar“ bleibt bis zur echten Anmeldung nach der DSFA. |
-| E8 | Footer-Rechtstexte (W6) | **Platzhalterseite** „Folgt mit dem Echtbetrieb“, als Testversion markiert. Die Texte kommen später mit juristischer Prüfung (#39). |
-| E9 | Abmelden oder Ausloggen (W7) | **„Ausloggen“ bleibt** (B2). |
-| E10 | Reihenfolge (§7.2) | **Rework zuerst**, dann Backend #38. Konto & Sicherheit, Uploads und Mails gibt es bis dahin nur als Aufbau mit dem Hinweis auf die Testversion. |
+| #   | Frage                            | Entscheidung                                                                                                                                                                                                                                                                                                                                                                                    |
+| --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | Rollenfix (§3.1)                 | **P0 zuerst**, vor Phase 2. Jede Aktion verlangt, was die Oberfläche heute voraussetzt (Leitung bzw. die eingeloggte Person). Dazu kommen Negativtests.                                                                                                                                                                                                                                         |
+| E2  | Wer führt den Minis-Plan? (§7.2) | Eine **eigene, kombinierbare Zusatzrolle „Minis-Verantwortliche“**. Man kann sie zusätzlich zu GL, Verantwortliche usw. haben. In der Oberfläche ist sie klar von der GL getrennt, weil Minis kein Jungschar-Bereich sind. Sie kommt als eigenes Paket nach P0. P0 sichert bis dahin „ist Leitung“ ab.                                                                                          |
+| E3  | 2FA (W1)                         | **Entscheidung 0004 bleibt: Für die Leitung ist 2FA Pflicht, aber bequem.** Ein Passkey zählt als 2FA. Ein Gerät bleibt 30 Tage gemerkt. Nachgefragt wird nur bei einem neuen Gerät oder Browser und bei heiklen Aktionen (Admin-Übergabe, Rechte ändern, Konto löschen).                                                                                                                       |
+| E4  | E-Mail ändern (W2)               | Man gibt die neue Adresse und das aktuelle Passwort ein, die Leitung zusätzlich die 2FA. **Danach fragt ein Dialog nach und zeigt die neue Adresse groß an („Stimmt diese Adresse?“).** Es gibt **keinen** Bestätigungsklick an die neue Adresse. Die alte Adresse bekommt sofort eine Warnung, und ihr Link „Das war nicht ich“ bleibt eine Zeit lang gültig. Die Frist legt das Backend fest. |
+| E5  | Minis-Modell (W3)                | **Wie im Brief: nur Dienstwochen (So–Sa) mit eingeteilten Personen**, keine liturgischen Aufgaben. Getauscht wird Person gegen Dienstwoche. Das wird ein eigenes Paket mit Spezifikation, der Generator wird separat besprochen. Bis dahin bleibt das alte Modell.                                                                                                                              |
+| E6  | Einladungslink (W4)              | **Wie im Brief, mit Grenzen:** Ein persönlicher Link gehört zu genau einer Familie bzw. Person, gilt einmal, läuft ab (Vorschlag 14 Tage) und lässt sich widerrufen. Er führt zum direkten Beitritt, und die Leitung wird informiert. Der allgemeine Code braucht weiterhin die Bestätigung der Leitung.                                                                                        |
+| E7  | Anmeldung zu Aktionen (W5)       | Keine Entscheidung nötig. Der Hinweis „Noch nicht verfügbar“ bleibt bis zur echten Anmeldung nach der DSFA.                                                                                                                                                                                                                                                                                     |
+| E8  | Footer-Rechtstexte (W6)          | **Platzhalterseite** „Folgt mit dem Echtbetrieb“, als Testversion markiert. Die Texte kommen später mit juristischer Prüfung (#39).                                                                                                                                                                                                                                                             |
+| E9  | Abmelden oder Ausloggen (W7)     | **„Ausloggen“ bleibt** (B2).                                                                                                                                                                                                                                                                                                                                                                    |
+| E10 | Reihenfolge (§7.2)               | **Rework zuerst**, dann Backend #38. Konto & Sicherheit, Uploads und Mails gibt es bis dahin nur als Aufbau mit dem Hinweis auf die Testversion.                                                                                                                                                                                                                                                |
 
 **Neue Paketfolge:** P0 Rollenfix → P0b Zusatzrolle Minis-Verantwortliche → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3 (darin das Minis-Paket nach E5) → Phase 4 → Phase 5 → Backend #38.

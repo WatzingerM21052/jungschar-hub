@@ -8,13 +8,13 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 6. November 2026)
 
-**Als Nächstes: P0 Rollenfix, dann P0b Zusatzrolle „Minis-Verantwortliche“, dann Phase 2.** Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
+**Als Nächstes: P0b Zusatzrolle „Minis-Verantwortliche“, dann Phase 2.** P0 Rollenfix ist erledigt. Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
 
 **Wichtige Funde:**
 - **Prüfungen fehlen (audit §3.1):**
   - Ohne Rollenprüfung sind `dienstEinteilen`, `tauschBestaetigen`, `uebernahmeAblehnen`, `albumSichtbarkeit` und `fundAustragen`. Jede Leitung ändert damit den Minis-Plan.
   - Ohne Identitätsprüfung sind `tauschAnfragen`, `tauschZurueckziehen`, `uebernehmen` und `dienstZusagen` samt ihren Umkehr-Funktionen.
-  - Das widerspricht §2 („Jede Aktion … prüft ihre Rolle selbst“). Paket P0 behebt es mit Negativtests.
+  - **Behoben mit P0** (Rollen- und Personenprüfung in der Aktion, Negativtests in `minisAktionen.spec.ts` und `zustand.spec.ts`).
 - **Widersprüche W1–W7 (audit §6.1):** 2FA, E-Mail ändern ohne Bestätigung, Minis-Aufgaben oder Dienstwochen, Direktbeitritt per Einladungslink, Anmeldung zu Aktionen, Footer-Rechtstexte, Abmelden oder Ausloggen.
 - **Offen (audit §7):**
   - Für „Admin ohne Ursprung“ und „eingeteilte GL“ fehlen Testkonten.
@@ -137,7 +137,7 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
   - Rückfragen (`Bestaetigung.svelte`) gibt es nur, wenn andere betroffen sind.
   - Jede Zustandsänderung in `zustand.svelte.ts` hat eine Umkehr. Sofort-Aktionen geben `Umkehr | null` zurück.
 - **Knopf-Sprache:** `Knopf.svelte` (haupt/neben/leise/gefahr) und `MehrMenue.svelte` („⋯“ für seltene Aktionen). Höchstens eine Hauptaktion pro Seite bzw. Unter-Tab.
-- **Rollen und Rechte:** Positivliste in `lib/verwaltung/rechte.ts` (`istVerwaltung`, `istAdmin`, `teamDarfKind`). Jede Aktion in `lib/demo/*Aktionen.svelte.ts` prüft ihre Rolle selbst, die Oberfläche blendet nur zusätzlich aus.
+- **Rollen und Rechte:** Positivliste in `lib/verwaltung/rechte.ts` (`istVerwaltung`, `istAdmin`, `teamDarfKind`). Jede ändernde Aktion in `lib/demo/zustand.svelte.ts` und `lib/demo/*Aktionen.svelte.ts` prüft ihre Rolle selbst, die Oberfläche blendet nur zusätzlich aus. Durchgesehen am 6.11. Ohne eigene Prüfung sind nur Hilfsfunktionen (`codeErzeugen`, `letztenWiderrufMerken`), reine Protokolleinträge (`notfallkarteOeffnen`, `abholungAnsehen`, `kuecheNamenAnsehen`) und `infoGelesen`. Seit P0 gilt das auch für Minis (`minisAktionen.svelte.ts`: Einteilen und Tausch bestätigen nur die Leitung, Zusagen, Tausch und Übernehmen nur für die eigenen Minis), Fundbüro und Galerie.
 - **Protokoll:** wer, was, wann, bei wem, nie der Inhalt. Heikle Aktionen stehen einzeln, Routine wird gebündelt. Namen und Gruppen werden als Schnappschuss gespeichert.
 - **Gemeinsamer Demo-Zustand** in `lib/demo/zustand.svelte.ts`: bleibt beim Seitenwechsel erhalten, wird beim Neuladen zurückgesetzt. `demoZuruecksetzen()` für Tests.
 - **Konten (Testversion):** `lib/demo/konten.ts` (Ansichten und Konten), `lib/demo/sitzung.svelte.ts` (Anmeldung). „Du siehst die App als“ steht am PC unten in der Seitenleiste und am Handy unter „Mehr“. Ein Wechsel führt zur Startseite des Kontos. Ein Direktaufruf von `/leitung/*` setzt die Rolle auf Leitung.
