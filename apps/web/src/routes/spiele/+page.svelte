@@ -209,7 +209,7 @@
 	}
 	.aufklappen {
 		align-self: flex-start;
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-knopf);
 		border: 1.5px solid var(--akzent);
