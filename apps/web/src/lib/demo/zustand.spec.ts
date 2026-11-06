@@ -4,16 +4,11 @@ import {
 	absageZuruecknehmen,
 	abzeichenEntfernen,
 	anwesenheitUmschalten,
-	dienstZusagen,
 	fundMelden,
 	fundMeldungZurueckziehen,
 	infoGelesen,
 	infoZurueckziehen,
-	tauschAnfragen,
 	terminLoeschen,
-	uebernahmeZurueckziehen,
-	uebernehmen,
-	zusageZuruecknehmen,
 	abzeichenVergeben,
 	albumSichtbarkeit,
 	notfallkarteOeffnen,
@@ -21,11 +16,8 @@ import {
 	terminAnlegen,
 	demo,
 	demoZuruecksetzen,
-	dienstEinteilen,
 	fundAustragen,
 	infoSenden,
-	tauschBestaetigen,
-	uebernahmeAblehnen,
 	abholungAnsehen,
 	hinweisSetzen,
 	vorschlagMachen,
@@ -55,6 +47,16 @@ import {
 	wechselZurueckziehen,
 	widerrufen
 } from './zustand.svelte';
+import {
+	dienstZusagen,
+	tauschAnfragen,
+	uebernahmeZurueckziehen,
+	uebernehmen,
+	zusageZuruecknehmen,
+	dienstEinteilen,
+	tauschBestaetigen,
+	uebernahmeAblehnen
+} from './minisAktionen.svelte';
 import { termine } from './termine';
 import { einteilungAnlegen } from './einteilungAktionen.svelte';
 import { papierHochladen } from './papierAktionen.svelte';

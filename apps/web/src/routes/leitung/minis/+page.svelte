@@ -7,13 +7,12 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { minisDerGruppe, type Gottesdienst } from '#lib/demo/minis.ts';
+	import { demo, type Tausch } from '#lib/demo/zustand.svelte.ts';
 	import {
-		demo,
 		dienstEinteilen,
 		tauschBestaetigen,
-		uebernahmeAblehnen,
-		type Tausch
-	} from '#lib/demo/zustand.svelte.ts';
+		uebernahmeAblehnen
+	} from '#lib/demo/minisAktionen.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { wartendeTausche } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
