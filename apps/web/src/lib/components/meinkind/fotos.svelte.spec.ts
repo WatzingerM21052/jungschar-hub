@@ -120,7 +120,14 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		expect(website.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
 		// Uneinig: rot getönt.
 		expect(website.closest('.punkt')?.getAttribute('data-ton')).toBe('gilt-nicht');
-		expect(dialog.element().textContent).not.toContain('→');
+		// Der Satz steht nur für Screenreader da, sichtbar sind nur die Zeichen
+		// (ersetzt die alte Prüfung auf „→“, die der Suchtest `lib/icons.spec.ts` abdeckt).
+		const sichtbar = [...website.childNodes]
+			.filter((n) => !(n instanceof Element && n.classList.contains('unsichtbar')))
+			.map((n) => n.textContent)
+			.join('');
+		expect(sichtbar).not.toMatch(/gilt|Sophie|ihr/);
+		expect(website.querySelector('.unsichtbar')?.textContent).toMatch(/gilt/);
 	});
 });
 
