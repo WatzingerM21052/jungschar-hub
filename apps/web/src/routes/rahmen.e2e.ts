@@ -8,44 +8,56 @@ import {
 	test
 } from '../lib/e2e-hilfen';
 
-/** Beschriftungen der Punkte in der unteren Leiste (Handy). */
-async function hauptpunkte(page: Page) {
-	return (await hauptnavigation(page).getByRole('link').allTextContents()).map((t) => t.trim());
+/** Beschriftungen der Punkte in der unteren Leiste (Handy), mit Warten bis zum Laden. */
+async function hauptpunkte(page: Page, erwartet: string[]) {
+	await expect(hauptnavigation(page).getByRole('link')).toHaveText(erwartet);
 }
 
-test('Eltern: fünf Punkte, Familie Berger ist angemeldet', async ({ page }) => {
-	await page.goto('/');
-	await expect(page.getByText('Familie Berger').locator('visible=true').first()).toBeVisible();
+/** Am Handy steht der Kontoname nicht mehr in der Kopfleiste, sondern im Menü (Rework P2). */
+async function angemeldetAls(page: Page, name: string) {
 	if (amHandy(page)) {
-		expect(await hauptpunkte(page)).toEqual(['Start', 'Kalender', 'Aktionen', 'Minis', 'Mehr']);
+		await expect(page.locator('.kopfleiste')).not.toContainText(name);
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
+		const konto = page.getByRole('region', { name: 'Konto & Hilfe' });
+		// Die Anzeige „Eingeloggt als“, nicht das gleichnamige Radio im Kontowechsel.
+		await expect(
+			konto.getByRole('paragraph').filter({ hasText: 'Eingeloggt als' }).filter({ hasText: name })
+		).toBeVisible();
+	} else {
+		await expect(page.getByText(name).locator('visible=true').first()).toBeVisible();
+	}
+}
+
+test('Eltern: vier Punkte, Familie Berger ist angemeldet', async ({ page }) => {
+	await page.goto('/');
+	if (amHandy(page)) {
+		await hauptpunkte(page, ['Start', 'Kalender', 'Aktivitäten', 'Menü']);
 	} else {
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 	}
+	await angemeldetAls(page, 'Familie Berger');
 });
 
-test('Jugendliche: eigenes Konto, gleiche fünf Punkte wie Eltern', async ({ page }) => {
+test('Jugendliche: eigenes Konto, gleiche vier Punkte wie Eltern', async ({ page }) => {
 	await page.goto('/');
 	await kontoWechseln(page, /Jugendliche\*r/);
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByText('Sophie').locator('visible=true').first()).toBeVisible();
-	await expect(hauptnavigation(page).getByRole('link', { name: 'Minis' })).toBeVisible();
+	if (amHandy(page)) await hauptpunkte(page, ['Start', 'Kalender', 'Aktivitäten', 'Menü']);
+	else await expect(hauptnavigation(page).getByRole('link', { name: 'Minis' })).toBeVisible();
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveCount(0);
+	await angemeldetAls(page, 'Sophie');
 });
 
 test('Leitung: ein Punkt „Leitungsraum“ statt eigener Leiste, Katrin ist angemeldet', async ({
 	page
 }) => {
 	await alsLeitung(page);
-	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
 	if (amHandy(page)) {
-		expect(await hauptpunkte(page)).toEqual([
-			'Leitungsraum',
-			'Kalender',
-			'Aktionen',
-			'Minis',
-			'Mehr'
-		]);
+		await hauptpunkte(page, ['Leitungsraum', 'Kalender', 'Aktivitäten', 'Menü']);
+		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+		await angemeldetAls(page, 'Leitung Füchse');
 	} else {
+		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
 			'aria-current',
 			'page'

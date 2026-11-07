@@ -27,11 +27,11 @@ export const hauptnavigation = (page: Page) =>
 
 /**
  * Konto wechseln wie in der Testversion: am PC in der Seitenleiste, am Handy
- * unter „Mehr“. Ohne Neuladen, damit der Demo-Zustand bleibt.
+ * im „Menü“ (Rework P2). Ohne Neuladen, damit der Demo-Zustand bleibt.
  */
 export async function kontoWechseln(page: Page, konto: RegExp) {
 	if (amHandy(page)) {
-		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
 		await page.getByRole('main').getByRole('radio', { name: konto }).check();
 	} else {
 		await hauptnavigation(page).getByRole('radio', { name: konto }).check();
@@ -58,13 +58,19 @@ export async function zurStartseite(page: Page) {
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 }
 
-/** In der App zu einem Punkt unter „Mehr“ (am PC direkt in der Seitenleiste). */
+/** Regulärer Ausdruck für den Anfang eines Linknamens (Menüzeilen tragen dahinter einen Hinweis). */
+const beginntMit = (text: string) => new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+/**
+ * In der App zu einem Punkt im Menü (Name bleibt aus der Zeit von „Mehr“).
+ * Am Handy über „Menü“ und die Zeile in `main`, am PC direkt in der Seitenleiste.
+ */
 export async function ueberMehr(page: Page, ziel: string) {
 	if (amHandy(page)) {
-		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
 		await page
 			.getByRole('main')
-			.getByRole('link', { name: new RegExp(ziel) })
+			.getByRole('link', { name: beginntMit(ziel) })
 			.click();
 	} else {
 		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
@@ -72,8 +78,25 @@ export async function ueberMehr(page: Page, ziel: string) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
 }
 
-/** Als Leitung zu einem Werkzeug (am Handy über „Mehr“). */
+/** Als Leitung zu einem Werkzeug (am Handy über „Menü“). */
 export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
 	await alsLeitung(page);
 	await ueberMehr(page, ziel);
+}
+
+/**
+ * Am Handy zu Aktionen oder Minis über „Aktivitäten“ (Rework P2), am PC direkt
+ * in der Seitenleiste.
+ */
+export async function ueberAktivitaeten(page: Page, ziel: 'Aktionen' | 'Minis') {
+	if (amHandy(page)) {
+		await hauptnavigation(page).getByRole('link', { name: 'Aktivitäten' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aktivitäten');
+		await page
+			.getByRole('main')
+			.getByRole('link', { name: beginntMit(ziel) })
+			.click();
+	} else {
+		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
+	}
 }

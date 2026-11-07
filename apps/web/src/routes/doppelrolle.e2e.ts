@@ -44,9 +44,18 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
 }
 
-/** Die Kopfzeile bzw. Seitenleiste zeigt weiter Katrin. */
+/**
+ * Angemeldet bleibt Katrin. Am PC sichtbar in der Seitenleiste; am Handy steht
+ * der Name seit Rework P2 nicht mehr in der Kopfleiste, dort prüfen wir den
+ * Kontozustand über die (am Handy ausgeblendete) Seitenleiste.
+ */
 async function katrinAngemeldet(page: Page) {
-	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+	if (amHandy(page)) {
+		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+		await expect(page.locator('.seitenleiste')).toContainText('Leitung Füchse');
+	} else {
+		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+	}
 }
 
 test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1)', async ({ page }) => {
@@ -204,8 +213,8 @@ test('Kontowechsel auf einer Familienseite zu Theresa: keine Kinder von Huber (K
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(meineKinder(page)).toHaveCount(0);
 	if (amHandy(page)) {
-		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mehr');
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Menü');
 		await expect(page.getByRole('main').getByRole('link', { name: /Meine Kinder/ })).toHaveCount(0);
 	} else {
 		await expect(hauptnavigation(page).getByText('Familie', { exact: true })).toHaveCount(0);

@@ -30,13 +30,13 @@ test('Als Admin einloggen, Neuladen behält den Login, Ausloggen', async ({ page
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
-	// Ausloggen sitzt am Handy unter „Mehr“, am PC in der Seitenleiste.
+	// Ausloggen sitzt am Handy im „Menü“, am PC in der Seitenleiste.
 	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
 	if (amHandy) {
 		await page
 			.getByRole('navigation', { name: 'Hauptnavigation' })
 			.locator('visible=true')
-			.getByRole('link', { name: 'Mehr' })
+			.getByRole('link', { name: 'Menü' })
 			.click();
 		await page.getByRole('main').getByRole('button', { name: 'Ausloggen' }).click();
 	} else {
@@ -112,7 +112,7 @@ test('Browser-Zurück im selben Moment wie Ausloggen zeigt den Leitungsraum nich
 		await page
 			.getByRole('navigation', { name: 'Hauptnavigation' })
 			.locator('visible=true')
-			.getByRole('link', { name: 'Mehr' })
+			.getByRole('link', { name: 'Menü' })
 			.click();
 	}
 	const ausloggenKnopf = amHandy
@@ -134,7 +134,7 @@ test('Browser-Zurück im selben Moment wie Ausloggen zeigt den Leitungsraum nich
 	await expect(page.getByRole('heading', { level: 1, name: 'Leitungsraum' })).toBeHidden();
 });
 
-test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elternteil, Kopfzeile Katrin', async ({
+test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elternteil, Konto Katrin', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -160,14 +160,23 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 	if (await erlaubnisse.evaluate((el) => el instanceof HTMLDetailsElement && !el.open))
 		await erlaubnisse.locator('summary').click();
 	await expect(page.getByRole('button', { name: 'Erlaubnisse bearbeiten' })).toBeVisible();
-	// Kopfzeile und Navigation bleiben bei Katrin (Leitung).
-	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
-	await expect(
-		page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Leitungsraum' })
-	).toBeVisible();
+	// Kontoanzeige und Navigation bleiben bei Katrin (Leitung). Am Handy steht der
+	// Name seit Rework P2 nicht mehr in der Kopfleiste, sondern im Menü unter Konto & Hilfe.
+	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
+	await expect(nav.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
+	if ((page.viewportSize()?.width ?? 0) < 960) {
+		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+		await nav.getByRole('link', { name: 'Menü' }).click();
+		await expect(
+			page
+				.getByRole('region', { name: 'Konto & Hilfe' })
+				.getByRole('paragraph')
+				.filter({ hasText: 'Eingeloggt als' })
+				.filter({ hasText: 'Leitung Füchse' })
+		).toBeVisible();
+	} else {
+		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+	}
 });
 
 test('Alte Adresse /anmelden leitet auf /einloggen um, Einloggen als Elternteil klappt', async ({
