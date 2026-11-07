@@ -3,10 +3,12 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/* Wer gerade eingeloggt ist (Spez. §1.4). Im Echtbetrieb aus dem Login. */
+	// `hell`: auf hellem Grund (Menüseite, Rework P2), sonst dunkler Grund wie bisher.
+	let { hell = false }: { hell?: boolean } = $props();
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 </script>
 
-<p class="angemeldet">
+<p class="angemeldet" class:hell>
 	<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">{konto.initialen}</span>
 	<span class="text">
 		<span class="unsichtbar">Eingeloggt als </span>
@@ -16,7 +18,7 @@
 </p>
 
 <style>
-	/* Steht immer auf dunklem Grund (Kopfleiste, Seitenleiste). */
+	/* Standard: dunkler Grund (Seitenleiste). Mit `hell` auf heller Fläche. */
 	.angemeldet {
 		margin: 0;
 		display: flex;
@@ -55,6 +57,12 @@
 		font-size: 12px;
 		color: var(--navigation-leise);
 		white-space: nowrap;
+	}
+	.hell strong {
+		color: var(--text);
+	}
+	.hell .zusatz {
+		color: var(--text-leise);
 	}
 	.unsichtbar {
 		position: absolute;

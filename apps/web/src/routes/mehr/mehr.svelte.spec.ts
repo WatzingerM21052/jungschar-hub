@@ -1,0 +1,61 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import Seite from './+page.svelte';
+
+const ueberschriften = () =>
+	page
+		.getByRole('heading', { level: 2 })
+		.elements()
+		.map((e) => e.textContent?.trim());
+
+describe('Menüseite (Rework P2)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('Eltern: Kategorien, Titel „Menü“, Kontowechsel und Ausloggen im letzten Block', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Menü');
+		expect(ueberschriften()).toEqual(['Mein Bereich', 'Entdecken', 'Konto & Hilfe']);
+		await expect.element(page.getByRole('link', { name: /Meine Kinder/ })).toBeVisible();
+		// Der Name steht auch im Kontowechsel (Radio); geprüft wird die Anzeige „Eingeloggt als“.
+		await expect
+			.element(
+				page
+					.getByRole('paragraph')
+					.filter({ hasText: 'Eingeloggt als' })
+					.filter({ hasText: 'Familie Berger' })
+			)
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Ausloggen/ })).toBeVisible();
+	});
+
+	it('GL Katrin: Organisation ohne Minis-Plan und Verwaltung, Mein Bereich wegen Elternkonto', async () => {
+		anmelden('leitung');
+		await render(Seite);
+		expect(ueberschriften()).toEqual([
+			'Mein Bereich',
+			'Entdecken',
+			'Organisation',
+			'Konto & Hilfe'
+		]);
+		await expect.element(page.getByRole('link', { name: /Anmeldungen & Küche/ })).toBeVisible();
+		expect(page.getByRole('link', { name: /Verwaltung/ }).elements()).toHaveLength(0);
+		expect(page.getByRole('link', { name: /Minis-Dienstplan/ }).elements()).toHaveLength(0);
+	});
+
+	it('Markus (nur Minis): Organisation nur mit dem Minis-Plan', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(page.getByRole('link', { name: /Minis-Dienstplan/ })).toBeVisible();
+		expect(page.getByRole('link', { name: /^Gruppe/ }).elements()).toHaveLength(0);
+	});
+
+	it('Jugend: keine Organisation, auch wenn intern noch p-katrin als Person steht', async () => {
+		anmelden('jugend');
+		await render(Seite);
+		expect(ueberschriften()).not.toContain('Organisation');
+	});
+});
