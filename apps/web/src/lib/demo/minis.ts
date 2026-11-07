@@ -16,6 +16,26 @@ export function gottesdienstVergangen(g: Pick<Gottesdienst, 'start'>, stichtag: 
 	return g.start.slice(0, 10) < stichtag;
 }
 
+/**
+ * Der nächste kommende Dienst eines der eigenen Minis (Rework P2, Aktivitäten-Seite).
+ * Dieselbe Auswahl wie „Meine Dienste“ auf /minis: Dienste mit `mini` in `minis`,
+ * nicht vergangen (der Tag zählt), frühester Beginn.
+ */
+export function naechsterDienst(
+	plan: readonly Gottesdienst[],
+	minis: readonly string[],
+	heute: string
+): { gottesdienst: Gottesdienst; rolle: Dienstrolle; mini: string } | undefined {
+	return plan
+		.filter((g) => !gottesdienstVergangen(g, heute))
+		.flatMap((g) =>
+			g.dienste
+				.filter((d) => d.mini && minis.includes(d.mini))
+				.map((d) => ({ gottesdienst: g, rolle: d.rolle, mini: d.mini! }))
+		)
+		.sort((a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start))[0];
+}
+
 export const ich = 'Jonas';
 
 /** Alle Minis der Gruppe (Vornamen, erfunden). */
