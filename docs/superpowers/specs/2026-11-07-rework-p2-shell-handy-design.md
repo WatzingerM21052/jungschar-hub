@@ -58,7 +58,7 @@ Damit die Regeln nicht doppelt gepflegt werden, zieht die Umsetzung die Sichtbar
 - Seitenkopf „Aktivitäten“ und zwei Karten untereinander, am PC nebeneinander. Die Inhalte werden nicht gemischt (Brief §9.1).
 - **Karte Aktionen** (ganze Karte verlinkt auf `/aktionen`):
   - Beschreibung „Ausflüge, Lager, Feste“
-  - Vorschau: die nächste Aktion ab heute mit Name und Datum, ermittelt wie die Liste auf `/aktionen`. Gibt es keine, steht ein ruhiger Satz „Gerade ist keine Aktion geplant.“
+  - Vorschau: die erste Aktion der Liste, deren Anmeldung noch nicht beendet ist (`anmeldeStatus` ≠ geschlossen), mit Name und Zeitraum. Aktionen haben kein Datumsfeld, nur `zeitraum` als Text und `anmeldeschluss`. Gibt es keine, steht ein ruhiger Satz „Gerade ist keine Anmeldung offen.“
   - Leitungs-Link „Anmeldungen & Küche“ → `/leitung/aktionen`, nur für Leitung ohne `nurMinis`
 - **Karte Minis** (ganze Karte verlinkt auf `/minis`):
   - Beschreibung „Dienstplan und Tausch“
