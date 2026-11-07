@@ -37,6 +37,24 @@ export function istJungscharLeitung(p: Person): boolean {
 	return p.stufe !== 'minis';
 }
 
+/** Werkzeuge im Leitungsraum und unter Menü → Organisation (Rework P2). */
+export type LeitungsWerkzeug = 'gruppe' | 'planen' | 'minis' | 'aktionen' | 'verwaltung';
+
+/**
+ * Welche Leitungswerkzeuge eine Person sieht. Eine Regel für Leitungsraum-Karten
+ * und Menü, damit beide nie auseinanderlaufen. Reine Minis-Verantwortliche
+ * sehen nur den Minis-Plan (P0b).
+ */
+export function leitungsWerkzeuge(p: Person): LeitungsWerkzeug[] {
+	const jungschar = istJungscharLeitung(p);
+	const liste: LeitungsWerkzeug[] = [];
+	if (jungschar) liste.push('gruppe', 'planen');
+	if (darfMinisFuehren(p)) liste.push('minis');
+	if (jungschar) liste.push('aktionen');
+	if (istVerwaltung(p)) liste.push('verwaltung');
+	return liste;
+}
+
 /** Nur der Admin (Spez. §1.2). */
 export function istAdmin(p: Person): boolean {
 	return p.stufe === 'admin';

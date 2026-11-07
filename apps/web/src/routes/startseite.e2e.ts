@@ -78,7 +78,7 @@ test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info
 		.locator('visible=true');
 	await expect(sichtbareNav).toHaveCount(1);
 	if (info.project.name === 'handy') {
-		await expect(sichtbareNav.getByRole('link')).toHaveCount(5);
+		await expect(sichtbareNav.getByRole('link')).toHaveCount(4);
 	} else {
 		await expect(sichtbareNav.getByRole('link', { name: 'Hilfe & Schutz' })).toBeVisible();
 	}
@@ -104,6 +104,7 @@ for (const pfad of [
 	'/mehr/kinder/k-lena',
 	'/mehr/kinder/k-jonas',
 	'/mehr',
+	'/aktivitaeten',
 	'/aktionen',
 	'/aktionen/lager-2027',
 	'/spiele',

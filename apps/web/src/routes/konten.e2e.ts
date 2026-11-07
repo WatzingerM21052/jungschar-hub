@@ -1,4 +1,4 @@
-import { alsLeitung, expect, kontoWechseln, test } from '../lib/e2e-hilfen';
+import { alsLeitung, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
 
 test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Startseite', async ({
 	page
@@ -35,11 +35,7 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 	await expect(page.getByRole('main').getByText('Pfarrgottesdienst').first()).toBeVisible();
 	await expect(page.getByRole('main').getByText('Gruppenstunde Füchse')).toHaveCount(0);
 
-	await page
-		.getByRole('navigation', { name: 'Hauptnavigation' })
-		.locator('visible=true')
-		.getByRole('link', { name: 'Minis' })
-		.click();
+	await ueberAktivitaeten(page, 'Minis');
 	await expect(page.getByRole('main').getByText('Schiffchen').first()).toBeVisible();
 });
 
@@ -51,11 +47,7 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Elias');
 	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
-	await page
-		.getByRole('navigation', { name: 'Hauptnavigation' })
-		.locator('visible=true')
-		.getByRole('link', { name: 'Minis' })
-		.click();
+	await ueberAktivitaeten(page, 'Minis');
 	await expect(page.getByRole('main').getByText('Weihrauchfass').first()).toBeVisible();
 });
 

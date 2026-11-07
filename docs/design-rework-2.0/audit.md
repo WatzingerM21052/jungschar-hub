@@ -328,6 +328,6 @@ Jedes Paket bekommt einen eigenen Branch und PR, kurze Fragen vorab, Spezifikati
 | E9  | Abmelden oder Ausloggen (W7)     | **„Ausloggen“ bleibt** (B2).                                                                                                                                                                                                                                                                                                                                                                    |
 | E10 | Reihenfolge (§7.2)               | **Rework zuerst**, dann Backend #38. Konto & Sicherheit, Uploads und Mails gibt es bis dahin nur als Aufbau mit dem Hinweis auf die Testversion.                                                                                                                                                                                                                                                |
 
-**Stand 6.11. abends:** P0 und P0b sind erledigt.
+**Stand 7.11.:** P0, P0b, P1 und P2 sind erledigt.
 
 **Neue Paketfolge:** P0 Rollenfix → P0b Zusatzrolle Minis-Verantwortliche → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3 (darin das Minis-Paket nach E5) → Phase 4 → Phase 5 → Backend #38.

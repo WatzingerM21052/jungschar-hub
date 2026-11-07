@@ -44,9 +44,17 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
 }
 
-/** Die Kopfzeile bzw. Seitenleiste zeigt weiter Katrin. */
+/**
+ * Angemeldet bleibt Katrin: die Anzeige „Eingeloggt als“ in der Seitenleiste,
+ * nicht das gleichnamige Radio im Kontowechsel. Am Handy steht der Name seit
+ * Rework P2 nicht mehr in der Kopfleiste; die Seitenleiste ist dort nur per CSS
+ * ausgeblendet und zeigt denselben Kontozustand.
+ */
 async function katrinAngemeldet(page: Page) {
-	await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+	const angemeldet = page.locator('.seitenleiste .angemeldet');
+	if (amHandy(page)) await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+	else await expect(angemeldet).toBeVisible();
+	await expect(angemeldet).toContainText('Leitung Füchse');
 }
 
 test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1)', async ({ page }) => {
@@ -204,8 +212,8 @@ test('Kontowechsel auf einer Familienseite zu Theresa: keine Kinder von Huber (K
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(meineKinder(page)).toHaveCount(0);
 	if (amHandy(page)) {
-		await hauptnavigation(page).getByRole('link', { name: 'Mehr' }).click();
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mehr');
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Menü');
 		await expect(page.getByRole('main').getByRole('link', { name: /Meine Kinder/ })).toHaveCount(0);
 	} else {
 		await expect(hauptnavigation(page).getByText('Familie', { exact: true })).toHaveCount(0);

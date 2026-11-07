@@ -100,6 +100,14 @@ export function anmeldeStatus(
 	return 'offen';
 }
 
+/** Die erste Aktion der (zeitlich geordneten) Liste mit noch offener Anmeldung (Rework P2). */
+export function naechsteAktion(
+	liste: readonly AktionDetail[],
+	heute: string
+): AktionDetail | undefined {
+	return liste.find((a) => anmeldeStatus(a, heute) !== 'geschlossen');
+}
+
 export const statusText: Record<AnmeldeStatus, string> = {
 	offen: 'Anmeldung offen',
 	'fast-voll': 'Nur noch wenige Plätze',

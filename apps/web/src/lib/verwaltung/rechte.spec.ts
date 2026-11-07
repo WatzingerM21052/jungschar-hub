@@ -7,9 +7,11 @@ import {
 	istAdmin,
 	istEingeschraenkt,
 	istVerwaltung,
+	leitungsWerkzeuge,
 	sichtbareGruppen,
 	teamDarfKind
 } from './rechte';
+import { startPersonen } from '../demo/verwaltung';
 
 const gl: Person = { id: 'p-gl', name: 'Gina', stufe: 'gl' };
 const verantwortlich: Person = { id: 'p-v', name: 'Vera', stufe: 'verantwortlich' };
@@ -185,5 +187,24 @@ describe('Rechte: im Team mithelfen (Paket 5c Task 1)', () => {
 		for (const p of [verantwortlich, admin]) {
 			expect(teamDarfKind(p, kind('k-c', ['b'], 'gesperrt'), gruppen, [], '2026-10-13')).toBe(true);
 		}
+	});
+});
+
+const person = (id: string) => startPersonen.find((p) => p.id === id)!;
+
+describe('leitungsWerkzeuge (Rework P2)', () => {
+	it('GL: Gruppe, Planen, Aktionen, kein Minis-Plan, keine Verwaltung', () => {
+		expect(leitungsWerkzeuge(person('p-katrin'))).toEqual(['gruppe', 'planen', 'aktionen']);
+	});
+	it('GL mit Zusatzrolle Minis (Sarah): zusätzlich Minis-Plan', () => {
+		expect(leitungsWerkzeuge(person('p-sarah'))).toEqual(['gruppe', 'planen', 'minis', 'aktionen']);
+	});
+	it('nur Minis (Markus): nur der Minis-Plan, nichts aus der Jungschar', () => {
+		expect(leitungsWerkzeuge(person('p-markus'))).toEqual(['minis']);
+	});
+	it('Verantwortliche und Admin: alles', () => {
+		const alle = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'];
+		expect(leitungsWerkzeuge(person('p-theresa'))).toEqual(alle);
+		expect(leitungsWerkzeuge(person('p-johanna'))).toEqual(alle);
 	});
 });

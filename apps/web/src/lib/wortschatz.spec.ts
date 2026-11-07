@@ -106,10 +106,9 @@ describe('Wortschatz', () => {
 
 	it('Handy und PC nennen Start und Aktionen gleich, aus dem Wortschatz', () => {
 		const pc = pcNavigation.flatMap((g) => g.eintraege);
-		for (const id of ['start', 'aktionen'] as const) {
-			const handy = handyNavigation.find((e) => e.id === id)?.label;
-			expect(handy).toBe(wortschatz[id].name);
-			expect(pc.find((e) => e.id === id)?.label).toBe(handy);
-		}
+		// Rework P2: Aktionen steht am Handy nicht mehr in der Leiste, sondern unter Aktivitäten.
+		expect(handyNavigation.find((e) => e.id === 'start')?.label).toBe(wortschatz.start.name);
+		for (const id of ['start', 'aktionen'] as const)
+			expect(pc.find((e) => e.id === id)?.label).toBe(wortschatz[id].name);
 	});
 });

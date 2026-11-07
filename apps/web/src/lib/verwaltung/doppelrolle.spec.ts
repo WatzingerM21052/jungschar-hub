@@ -70,6 +70,7 @@ describe('bereichVon', () => {
 			'/kalender',
 			'/einstellungen',
 			'/mehr',
+			'/aktivitaeten',
 			'/aktionen/[id]',
 			'/mehr/kinderlos',
 			'/leitungen'

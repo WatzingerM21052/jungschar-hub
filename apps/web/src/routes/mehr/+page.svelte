@@ -1,86 +1,117 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Angemeldet from '#lib/components/Angemeldet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import RollenSchalter from '#lib/components/RollenSchalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { mehrNavigation } from '#lib/navigation.ts';
+	import { menueNavigation } from '#lib/navigation.ts';
+	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
-	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (GL zugleich Elternteil).
+	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (GL zugleich Elternteil, #79).
+	// Leitungsrechte nur mit echter Leitungsperson: Bei Eltern- und Jugendkonten
+	// steht `demo.ichId` weiter auf der Standardperson.
 	const rolle = $derived(navRolle());
-	const kacheln = $derived(
-		mehrNavigation(rolle, rolle === 'leitung' && !!kontoSicht().elternKonto)
+	const sicht = $derived(kontoSicht());
+	const kategorien = $derived(
+		menueNavigation(
+			rolle,
+			rolle === 'leitung' && !!sicht.elternKonto,
+			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
+		)
 	);
-	const beschreibung: Record<string, string> = {
-		kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
-		daten: 'Dein Stammblatt und was deine Eltern sehen',
-		infos: 'Nachrichten der Leitung an eure Gruppen',
-		pass: 'Abzeichen eurer Kinder',
-		spiele: 'Spiele für Gruppenstunde und Lager',
-		fundbuero: 'Liegen gebliebene Sachen',
-		galerie: 'Fotos von Aktionen',
-		hilfe: 'Notrufe und Ansprechpersonen',
-		einstellungen: 'Konto, Benachrichtigungen, Fotos'
-	};
 </script>
 
-<svelte:head><title>Mehr · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>Menü · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Mehr" />
+<SeitenKopf titel="Menü" />
 
-<div class="rolle"><RollenSchalter /></div>
+{#each kategorien as k (k.id)}
+	<section class="kategorie" aria-labelledby="menue-{k.id}">
+		<h2 id="menue-{k.id}">{k.titel}</h2>
+		<div class="karte">
+			{#if k.id === 'konto'}
+				<div class="wer"><Angemeldet hell /></div>
+			{/if}
+			<ul>
+				{#each k.eintraege as e (e.id)}
+					<li>
+						<a href={resolve(e.pfad as '/')} class="zeile" class:hilfe={e.id === 'hilfe'}>
+							<span class="icon"><Icon name={e.icon} groesse={20} /></span>
+							<span class="text"><strong>{e.label}</strong><span>{e.hinweis}</span></span>
+							<Icon name="chevron-right" groesse={18} />
+						</a>
+					</li>
+				{/each}
+			</ul>
+			{#if k.id === 'konto'}
+				<div class="rolle"><RollenSchalter /></div>
+			{/if}
+		</div>
+	</section>
+{/each}
 
-<ul class="kacheln">
-	{#each kacheln as eintrag (eintrag.id)}
-		<li>
-			<a href={resolve(eintrag.pfad as '/')} class="kachel" class:hilfe={eintrag.id === 'hilfe'}>
-				<span class="icon"><Icon name={eintrag.icon} groesse={24} /></span>
-				<span class="text">
-					<strong>{eintrag.label}</strong>
-					<span>{beschreibung[eintrag.id]}</span>
-				</span>
-			</a>
-		</li>
-	{/each}
-</ul>
-
-<footer class="fuss">
-	<span>Impressum und Datenschutz folgen vor dem Echtbetrieb.</span>
-</footer>
+<footer class="fuss">Impressum und Datenschutz folgen vor dem Echtbetrieb.</footer>
 
 <style>
-	.kacheln {
+	.kategorie + .kategorie {
+		margin-top: var(--abstand-5);
+	}
+	h2 {
+		margin: 0 0 var(--abstand-2) var(--abstand-2);
+		font-size: var(--text-klein);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.karte {
+		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		overflow: hidden;
+	}
+	ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: var(--abstand-2);
 	}
-	.kachel {
+	li + li .zeile,
+	.wer + ul li:first-child .zeile {
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zeile {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
-		padding: var(--abstand-4);
-		min-height: 72px;
-		background: var(--flaeche);
-		border-radius: var(--radius-mittel);
+		min-height: 56px;
+		padding: var(--abstand-2) var(--abstand-3);
 		color: var(--text);
 		text-decoration: none;
 	}
-	.icon {
-		width: 46px;
-		height: 46px;
+	.zeile:hover,
+	.zeile:focus-visible {
+		background: var(--akzent-hell);
+	}
+	.zeile:active {
+		background: var(--farbe-petrol-100);
+	}
+	.zeile > :global(svg:last-child) {
+		margin-left: auto;
 		flex-shrink: 0;
-		border-radius: var(--radius-mittel);
+		color: var(--text-leise);
+	}
+	.icon {
+		width: 36px;
+		height: 36px;
+		flex-shrink: 0;
+		border-radius: var(--radius-klein);
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-	}
-	.rolle {
-		padding-bottom: var(--abstand-4);
 	}
 	.hilfe .icon {
 		background: var(--warnung-flaeche);
@@ -89,18 +120,32 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-1);
+		gap: 2px;
+		min-width: 0;
 	}
+	/* Hinweis immer einzeilig (Spez. §1.1, Review P2 M5). */
 	.text span {
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.wer {
+		padding: var(--abstand-3);
+	}
+	.rolle {
+		padding: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
 	}
 	.fuss {
 		padding-top: var(--abstand-5);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+	}
+	@media (min-width: 960px) {
+		.kategorie {
+			max-width: 640px;
+		}
 	}
 </style>
