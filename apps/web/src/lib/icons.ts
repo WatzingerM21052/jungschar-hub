@@ -38,6 +38,11 @@ export const icons = {
 	minis: ['M12 3v18M7 8h10'],
 	// Lucide „menu“
 	mehr: ['M4 5h16', 'M4 12h16', 'M4 19h16'],
+	// Lucide „compass“: Aktivitäten (Rework P2)
+	aktivitaeten: [
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		'm16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z'
+	],
 	spiele: [
 		// Lucide „gamepad-2“
 		{ linie: { x1: 6, y1: 11, x2: 10, y2: 11 } },

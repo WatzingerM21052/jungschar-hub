@@ -5,6 +5,7 @@
  */
 import type { Rolle } from './demo/konten';
 import type { IconName } from './icons';
+import type { LeitungsWerkzeug } from './verwaltung/rechte';
 import { wortschatz } from './wortschatz';
 
 export type NavEintrag = {
@@ -19,13 +20,24 @@ export type NavEintrag = {
 	icon: IconName;
 };
 
-/** Untere Leiste am Handy: genau fünf Punkte. */
+/** Untere Leiste am Handy: genau vier Punkte (Brief §5.1). */
 export const handyNavigation: NavEintrag[] = [
 	{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
 	{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
-	{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
-	{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' },
-	{ id: 'mehr', label: 'Mehr', pfad: '/mehr', icon: 'mehr' }
+	{
+		id: 'aktivitaeten',
+		label: 'Aktivitäten',
+		pfad: '/aktivitaeten',
+		icon: 'aktivitaeten',
+		auch: ['/aktionen', '/minis']
+	},
+	{
+		id: 'menue',
+		label: 'Menü',
+		pfad: '/mehr',
+		icon: 'mehr',
+		auch: ['/spiele', '/fundbuero', '/galerie', '/hilfe', '/einstellungen']
+	}
 ];
 
 /** Seitenleiste am PC, in Gruppen. */
@@ -48,7 +60,7 @@ export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
 	}
 ];
 
-/** Immer unten in der Seitenleiste bzw. unter „Mehr“. */
+/** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
 export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
 	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
@@ -85,7 +97,7 @@ const ichEintraege: NavEintrag[] = [
 	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'person' }
 ];
 
-/** Untere Leiste am Handy je Kontoart: genau fünf Punkte. */
+/** Untere Leiste am Handy je Kontoart: genau vier Punkte. */
 export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
 }
@@ -113,17 +125,100 @@ export function seitenNavigation(
 	];
 }
 
+type MenueEintrag = NavEintrag & { hinweis: string };
+export type MenueKategorie = {
+	id: 'bereich' | 'entdecken' | 'organisation' | 'konto';
+	titel: string;
+	eintraege: MenueEintrag[];
+};
+
+const hinweise: Record<string, string> = {
+	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
+	daten: 'Dein Stammblatt und was deine Eltern sehen',
+	infos: 'Nachrichten der Leitung an eure Gruppen',
+	pass: 'Abzeichen eurer Kinder',
+	galerie: 'Fotos von Aktionen',
+	spiele: 'Spiele für Gruppenstunde und Lager',
+	fundbuero: 'Liegen gebliebene Sachen',
+	hilfe: 'Notrufe und Ansprechpersonen',
+	einstellungen: 'Konto, Benachrichtigungen, Fotos'
+};
+
+/** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
+const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
+	gruppe: {
+		id: 'gruppe',
+		label: 'Gruppe',
+		pfad: '/leitung/gruppe',
+		icon: 'gruppen',
+		hinweis: 'Kinder, Anwesenheit, Abzeichen'
+	},
+	planen: {
+		id: 'planen',
+		label: 'Planen',
+		pfad: '/leitung/planen',
+		icon: 'kalender',
+		hinweis: 'Termine und Infos an die Gruppe'
+	},
+	minis: {
+		id: 'minisplan',
+		label: wortschatz.minisDienstplan.name,
+		pfad: '/leitung/minis',
+		icon: 'dienstplan',
+		hinweis: 'Dienste einteilen, Tausch bestätigen'
+	},
+	aktionen: {
+		id: 'leitung-aktionen',
+		label: 'Anmeldungen & Küche',
+		pfad: '/leitung/aktionen',
+		icon: 'aktionen',
+		hinweis: 'Wer kommt mit, was wird gekocht'
+	},
+	verwaltung: {
+		id: 'verwaltung',
+		label: 'Verwaltung',
+		pfad: '/leitung/verwaltung',
+		icon: 'einstellungen',
+		hinweis: 'Personen, Anfragen, Papierkorb'
+	}
+};
+const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'];
+
+/** Entdecken im Menü in dieser Reihenfolge (Brief §5.2); die PC-Seitenleiste bleibt, wie sie ist. */
+const entdecken: NavEintrag[] = ['galerie', 'spiele', 'fundbuero'].map((id) =>
+	pcNavigation[1].eintraege.find((e) => e.id === id)!
+);
+
+const mitHinweis = (e: NavEintrag): MenueEintrag => ({ ...e, hinweis: hinweise[e.id] ?? '' });
+
 /**
- * Kacheln unter „Mehr“: alles, was nicht schon in der unteren Leiste steht.
- * `mitFamilie` wie bei `seitenNavigation`.
+ * Kategorien der Menüseite `/mehr` (Brief §5.2, Rework P2). Die Sichtbarkeit
+ * der Leitungswerkzeuge kommt von außen (`leitungsWerkzeuge`). Ohne Leitungsrolle
+ * gibt es nie eine Organisation. Leere Kategorien fallen weg. „Konto & Hilfe“
+ * gilt nur bis P4 (Profilmenü); Kontowechsel und Ausloggen ergänzt die Seite.
  */
-export function mehrNavigation(rolle: Rolle, mitFamilie = false): NavEintrag[] {
-	return [
-		...(rolle === 'eltern' || (rolle === 'leitung' && mitFamilie) ? familienEintraege : []),
-		...(rolle === 'jugend' ? ichEintraege : []),
-		...pcNavigation[1].eintraege,
-		...fussNavigation
+export function menueNavigation(
+	rolle: Rolle,
+	mitFamilie: boolean,
+	werkzeuge: readonly LeitungsWerkzeug[]
+): MenueKategorie[] {
+	const bereich =
+		rolle === 'eltern' || (rolle === 'leitung' && mitFamilie)
+			? familienEintraege
+			: rolle === 'jugend'
+				? ichEintraege
+				: [];
+	const organisation =
+		rolle === 'leitung'
+			? reihenfolge.filter((w) => werkzeuge.includes(w)).map((w) => werkzeugEintraege[w])
+			: [];
+	const kategorien: MenueKategorie[] = [
+		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
+		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdecken.map(mitHinweis) },
+		{ id: 'organisation', titel: 'Organisation', eintraege: organisation },
+		{ id: 'konto', titel: 'Konto & Hilfe', eintraege: fussNavigation.map(mitHinweis) }
 	];
+	return kategorien.filter((k) => k.eintraege.length > 0);
 }
 
 /** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */

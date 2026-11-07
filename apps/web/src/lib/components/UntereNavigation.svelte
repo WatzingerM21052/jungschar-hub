@@ -6,7 +6,7 @@
 	import { eintragAktiv, hauptNavigation, ohneBasis } from '#lib/navigation.ts';
 
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
-	// Nach Hauptrolle und Konto (GL zugleich Elternteil), immer genau fünf Punkte.
+	// Nach Hauptrolle und Konto (GL zugleich Elternteil), immer genau vier Punkte (Rework P2).
 	const eintraege = $derived(hauptNavigation(navRolle()));
 </script>
 
