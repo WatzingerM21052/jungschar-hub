@@ -45,17 +45,16 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 }
 
 /**
- * Angemeldet bleibt Katrin. Am PC sichtbar in der Seitenleiste; am Handy steht
- * der Name seit Rework P2 nicht mehr in der Kopfleiste, dort prüfen wir den
- * Kontozustand über die (am Handy ausgeblendete) Seitenleiste.
+ * Angemeldet bleibt Katrin: die Anzeige „Eingeloggt als“ in der Seitenleiste,
+ * nicht das gleichnamige Radio im Kontowechsel. Am Handy steht der Name seit
+ * Rework P2 nicht mehr in der Kopfleiste; die Seitenleiste ist dort nur per CSS
+ * ausgeblendet und zeigt denselben Kontozustand.
  */
 async function katrinAngemeldet(page: Page) {
-	if (amHandy(page)) {
-		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
-		await expect(page.locator('.seitenleiste')).toContainText('Leitung Füchse');
-	} else {
-		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
-	}
+	const angemeldet = page.locator('.seitenleiste .angemeldet');
+	if (amHandy(page)) await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+	else await expect(angemeldet).toBeVisible();
+	await expect(angemeldet).toContainText('Leitung Füchse');
 }
 
 test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1)', async ({ page }) => {

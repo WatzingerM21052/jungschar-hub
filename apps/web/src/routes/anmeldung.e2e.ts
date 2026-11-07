@@ -175,7 +175,7 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 				.filter({ hasText: 'Leitung Füchse' })
 		).toBeVisible();
 	} else {
-		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+		await expect(page.locator('.seitenleiste .angemeldet')).toContainText('Leitung Füchse');
 	}
 });
 

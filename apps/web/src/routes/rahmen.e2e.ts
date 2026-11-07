@@ -24,7 +24,10 @@ async function angemeldetAls(page: Page, name: string) {
 			konto.getByRole('paragraph').filter({ hasText: 'Eingeloggt als' }).filter({ hasText: name })
 		).toBeVisible();
 	} else {
-		await expect(page.getByText(name).locator('visible=true').first()).toBeVisible();
+		// Die Anzeige „Eingeloggt als“, nicht das gleichnamige Radio im Kontowechsel.
+		const angemeldet = page.locator('.seitenleiste .angemeldet');
+		await expect(angemeldet).toBeVisible();
+		await expect(angemeldet).toContainText(name);
 	}
 }
 
@@ -57,7 +60,7 @@ test('Leitung: ein Punkt „Leitungsraum“ statt eigener Leiste, Katrin ist ang
 		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
 		await angemeldetAls(page, 'Leitung Füchse');
 	} else {
-		await expect(page.getByText('Leitung Füchse').locator('visible=true').first()).toBeVisible();
+		await angemeldetAls(page, 'Leitung Füchse');
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
 			'aria-current',
 			'page'

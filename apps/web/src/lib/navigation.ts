@@ -134,7 +134,7 @@ export type MenueKategorie = {
 
 const hinweise: Record<string, string> = {
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
-	daten: 'Dein Stammblatt und was deine Eltern sehen',
+	daten: 'Stammblatt und was deine Eltern sehen',
 	infos: 'Nachrichten der Leitung an eure Gruppen',
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',

@@ -58,4 +58,25 @@ describe('Menüseite (Rework P2)', () => {
 		await render(Seite);
 		expect(ueberschriften()).not.toContain('Organisation');
 	});
+
+	it('Sarah (GL mit Minis): Organisation mit Gruppe, Planen, Minis-Plan, Anmeldungen & Küche', async () => {
+		anmelden('leitungWichtel');
+		await render(Seite);
+		const org = page.getByRole('region', { name: 'Organisation' });
+		await expect.element(org).toBeVisible();
+		expect(
+			org
+				.getByRole('link')
+				.elements()
+				.map((e) => e.querySelector('strong')?.textContent?.trim())
+		).toEqual(['Gruppe', 'Planen', 'Minis-Dienstplan', 'Anmeldungen & Küche']);
+	});
+
+	it('Admin: Organisation mit allen fünf Werkzeugen', async () => {
+		anmelden('admin');
+		await render(Seite);
+		const org = page.getByRole('region', { name: 'Organisation' });
+		await expect.element(org.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
+		expect(org.getByRole('link').elements()).toHaveLength(5);
+	});
 });

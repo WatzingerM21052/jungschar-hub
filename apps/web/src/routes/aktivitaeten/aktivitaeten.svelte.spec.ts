@@ -64,4 +64,11 @@ describe('Aktivitäten (Rework P2)', () => {
 		await expect.element(page.getByRole('link', { name: 'Plan führen' })).toBeVisible();
 		expect(page.getByRole('link', { name: 'Anmeldungen & Küche' }).elements()).toHaveLength(0);
 	});
+
+	it('Theresa (Verantwortliche): beide Leitungs-Links', async () => {
+		anmelden('verantwortlich');
+		await render(Seite);
+		await expect.element(page.getByRole('link', { name: 'Anmeldungen & Küche' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Plan führen' })).toBeVisible();
+	});
 });

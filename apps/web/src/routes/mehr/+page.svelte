@@ -123,9 +123,13 @@
 		gap: 2px;
 		min-width: 0;
 	}
+	/* Hinweis immer einzeilig (Spez. §1.1, Review P2 M5). */
 	.text span {
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.wer {
 		padding: var(--abstand-3);

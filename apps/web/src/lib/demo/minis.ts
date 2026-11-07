@@ -16,24 +16,43 @@ export function gottesdienstVergangen(g: Pick<Gottesdienst, 'start'>, stichtag: 
 	return g.start.slice(0, 10) < stichtag;
 }
 
+/** Ein Dienst eines der eigenen Minis (Mini-Kind bzw. man selbst). */
+export type EigenerDienst = { gottesdienst: Gottesdienst; rolle: Dienstrolle; mini: string };
+
+/** Alle Dienste der eigenen Minis (`mini` in `minis`), in der Reihenfolge des Plans. */
+export function eigeneDienste(
+	plan: readonly Gottesdienst[],
+	minis: readonly string[]
+): EigenerDienst[] {
+	return plan.flatMap((g) =>
+		g.dienste
+			.filter((d) => d.mini && minis.includes(d.mini))
+			.map((d) => ({ gottesdienst: g, rolle: d.rolle, mini: d.mini! }))
+	);
+}
+
 /**
- * Der nächste kommende Dienst eines der eigenen Minis (Rework P2, Aktivitäten-Seite).
- * Dieselbe Auswahl wie „Meine Dienste“ auf /minis: Dienste mit `mini` in `minis`,
- * nicht vergangen (der Tag zählt), frühester Beginn.
+ * Die kommenden Dienste der eigenen Minis, nach Beginn sortiert (Review P2, M3).
+ * Eine Auswahl für „Meine Dienste“ auf /minis und die Vorschau auf /aktivitaeten:
+ * nicht vergangen (der Tag zählt), frühester Beginn zuerst.
  */
+export function kommendeDienste(
+	plan: readonly Gottesdienst[],
+	minis: readonly string[],
+	heute: string
+): EigenerDienst[] {
+	return eigeneDienste(plan, minis)
+		.filter((d) => !gottesdienstVergangen(d.gottesdienst, heute))
+		.sort((a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start));
+}
+
+/** Der nächste kommende Dienst eines der eigenen Minis (Rework P2, Aktivitäten-Seite). */
 export function naechsterDienst(
 	plan: readonly Gottesdienst[],
 	minis: readonly string[],
 	heute: string
-): { gottesdienst: Gottesdienst; rolle: Dienstrolle; mini: string } | undefined {
-	return plan
-		.filter((g) => !gottesdienstVergangen(g, heute))
-		.flatMap((g) =>
-			g.dienste
-				.filter((d) => d.mini && minis.includes(d.mini))
-				.map((d) => ({ gottesdienst: g, rolle: d.rolle, mini: d.mini! }))
-		)
-		.sort((a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start))[0];
+): EigenerDienst | undefined {
+	return kommendeDienste(plan, minis, heute)[0];
 }
 
 export const ich = 'Jonas';

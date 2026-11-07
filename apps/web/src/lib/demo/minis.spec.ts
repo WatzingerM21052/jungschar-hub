@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { gottesdienstVergangen, naechsterDienst, type Gottesdienst } from './minis';
+import {
+	gottesdienstVergangen,
+	kommendeDienste,
+	naechsterDienst,
+	type Gottesdienst
+} from './minis';
 
 describe('gottesdienstVergangen', () => {
 	const g = { start: '2026-11-08T09:30' };
@@ -45,5 +50,30 @@ describe('naechsterDienst (Rework P2)', () => {
 	it('ohne eigene Minis oder ohne kommenden Dienst: undefined', () => {
 		expect(naechsterDienst(plan, [], '2026-11-07')).toBeUndefined();
 		expect(naechsterDienst(plan, ['Jonas'], '2026-12-01')).toBeUndefined();
+	});
+});
+
+describe('kommendeDienste (Review P2, M3)', () => {
+	const plan = [
+		gd('g-alt', '2026-11-01', [{ rolle: 'Leuchter', mini: 'Jonas' }]),
+		gd('g-spaet', '2026-11-22', [{ rolle: 'Kreuz', mini: 'Jonas' }]),
+		gd('g-frueh', '2026-11-15', [
+			{ rolle: 'Leuchter', mini: 'Hanna' },
+			{ rolle: 'Kreuz', mini: 'Mia' }
+		]),
+		gd('g-mitte', '2026-11-18', [{ rolle: 'Schiffchen', mini: null }])
+	];
+	it('nur eigene, nicht vergangene Dienste, nach Beginn sortiert, unabhängig von der Planreihenfolge', () => {
+		const d = kommendeDienste(plan, ['Jonas', 'Hanna'], '2026-11-07');
+		expect(d.map((x) => [x.gottesdienst.id, x.mini, x.rolle])).toEqual([
+			['g-frueh', 'Hanna', 'Leuchter'],
+			['g-spaet', 'Jonas', 'Kreuz']
+		]);
+		expect(kommendeDienste([...plan].reverse(), ['Jonas', 'Hanna'], '2026-11-07')).toEqual(d);
+	});
+	it('naechsterDienst ist der erste der kommenden', () => {
+		expect(naechsterDienst(plan, ['Jonas', 'Hanna'], '2026-11-07')).toEqual(
+			kommendeDienste(plan, ['Jonas', 'Hanna'], '2026-11-07')[0]
+		);
 	});
 });

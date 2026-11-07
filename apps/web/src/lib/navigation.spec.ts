@@ -12,6 +12,10 @@ import {
 } from './navigation';
 import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
+import { startPersonen } from './demo/verwaltung';
+import { leitungsWerkzeuge } from './verwaltung/rechte';
+
+const person = (id: string) => startPersonen.find((p) => p.id === id)!;
 
 const titel = (k: ReturnType<typeof menueNavigation>) => k.map((x) => x.titel);
 const labels = (k: ReturnType<typeof menueNavigation>, id: string) =>
@@ -197,21 +201,31 @@ describe('menueNavigation (Rework P2)', () => {
 			wortschatz.minisDienstplan.name
 		]);
 	});
-	it('Verwaltung: alle fünf Werkzeuge in fester Reihenfolge', () => {
-		const k = menueNavigation('leitung', false, [
-			'gruppe',
-			'planen',
-			'minis',
-			'aktionen',
-			'verwaltung'
-		]);
-		expect(k.find((x) => x.id === 'organisation')?.eintraege.map((e) => e.pfad)).toEqual([
-			'/leitung/gruppe',
-			'/leitung/planen',
-			'/leitung/minis',
-			'/leitung/aktionen',
-			'/leitung/verwaltung'
-		]);
+	it('Verantwortliche und Admin: alle fünf Werkzeuge in fester Reihenfolge (über leitungsWerkzeuge)', () => {
+		for (const id of ['p-theresa', 'p-johanna']) {
+			const k = menueNavigation('leitung', false, leitungsWerkzeuge(person(id)));
+			expect(k.find((x) => x.id === 'organisation')?.eintraege.map((e) => e.pfad)).toEqual([
+				'/leitung/gruppe',
+				'/leitung/planen',
+				'/leitung/minis',
+				'/leitung/aktionen',
+				'/leitung/verwaltung'
+			]);
+		}
+	});
+	it('Sarah (GL mit Minis) und Markus (nur Minis) über leitungsWerkzeuge', () => {
+		expect(
+			labels(
+				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-sarah'))),
+				'organisation'
+			)
+		).toEqual(['Gruppe', 'Planen', wortschatz.minisDienstplan.name, 'Anmeldungen & Küche']);
+		expect(
+			labels(
+				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-markus'))),
+				'organisation'
+			)
+		).toEqual([wortschatz.minisDienstplan.name]);
 	});
 	it('Negativ: ohne Leitungsrolle nie Organisation, auch wenn Werkzeuge übergeben werden', () => {
 		for (const rolle of ['eltern', 'jugend'] as const)

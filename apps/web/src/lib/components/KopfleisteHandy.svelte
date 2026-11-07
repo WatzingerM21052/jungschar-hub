@@ -46,26 +46,33 @@
 		padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
 		background: var(--navigation);
 	}
+	/*
+	 * Wortmarke und Testdaten-Badge nebeneinander (Review P2, I2). Der Abstand von
+	 * 12 px ist größer als die Trefferfläche des Badges nach links (4 px), so
+	 * überlappen sich die beiden Klickziele nicht.
+	 */
 	.marke {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 2px;
+		flex-direction: row;
+		align-items: center;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
 	.wortmarke {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		white-space: nowrap;
 		font-family: var(--schrift-anzeige);
 		font-size: 20px;
+		line-height: 1.2;
 		color: var(--navigation-text);
 		text-decoration: none;
-		line-height: 1.2;
-		position: relative;
+		border-radius: var(--radius-knopf);
 	}
-	/* Größere Trefferfläche ohne Platz zu kosten; unten überlappt das Testdaten-Badge. */
-	.wortmarke::before {
-		content: '';
-		position: absolute;
-		inset: -10px -8px -6px;
+	.wortmarke:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
 	}
 	.hilfe {
 		width: 44px;

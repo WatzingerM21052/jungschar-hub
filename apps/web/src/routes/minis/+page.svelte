@@ -8,7 +8,13 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { istElternKonto, meineMinis } from '#lib/demo/familie.svelte.ts';
-	import { gottesdienstVergangen, type Dienstrolle } from '#lib/demo/minis.ts';
+	import {
+		eigeneDienste,
+		gottesdienstVergangen,
+		kommendeDienste,
+		type Dienstrolle,
+		type EigenerDienst
+	} from '#lib/demo/minis.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, type Tausch } from '#lib/demo/zustand.svelte.ts';
 	import {
@@ -46,19 +52,14 @@
 				: 'Meine Dienste'
 	);
 
-	const meineDienste = $derived(
-		demo.dienstplan.flatMap((g) =>
-			g.dienste
-				.filter((d) => d.mini && minis.includes(d.mini))
-				.map((d) => ({ gottesdienst: g, rolle: d.rolle, mini: d.mini! }))
-		)
-	);
 	// Vergangen ist, was vor dem Stichtag lag (nur der Tag zählt, Spez. §3).
-	const kommende = $derived(
-		meineDienste.filter((d) => !gottesdienstVergangen(d.gottesdienst, heute))
-	);
+	// Die kommenden nach Beginn sortiert, dieselbe Auswahl wie die Vorschau auf
+	// /aktivitaeten (Review P2, M3).
+	const kommende = $derived(kommendeDienste(demo.dienstplan, minis, heute));
 	const vergangene = $derived(
-		meineDienste.filter((d) => gottesdienstVergangen(d.gottesdienst, heute))
+		eigeneDienste(demo.dienstplan, minis).filter((d) =>
+			gottesdienstVergangen(d.gottesdienst, heute)
+		)
 	);
 	// Tauschbörse: Gesuche zu vergangenen Gottesdiensten nicht zeigen, die Daten bleiben.
 	// Gesuche der eigenen Mini-Kinder sind nicht „übernehmbar“ (Review D1).
@@ -154,7 +155,7 @@
 	/>
 </div>
 
-{#snippet dienstKopf(d: (typeof meineDienste)[number])}
+{#snippet dienstKopf(d: EigenerDienst)}
 	<div class="kopf">
 		<span class="datum"
 			>{formatTag(d.gottesdienst.start)} · {formatUhrzeit(d.gottesdienst.start)}</span
