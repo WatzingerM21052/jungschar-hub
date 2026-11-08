@@ -20,23 +20,25 @@
 ## 2. Gliederung (Daten)
 
 Die neue reine Funktion `pcKategorien(rolle, mitFamilie, werkzeuge)` in `lib/navigation.ts` ersetzt `seitenNavigation`. `pcNavigation` wird nicht mehr gebraucht und fällt weg.
+
 - Sie nutzt dieselben Bausteine wie `menueNavigation`: `familienEintraege`, `ichEintraege`, `entdecken`, `werkzeugEintraege`, `reihenfolge`. So können PC und Handy nicht auseinanderlaufen.
 - Die Rolle kommt wie bisher aus `navRolle()` und `kontoSicht()`, nie aus der wirkenden Rolle (#79). Die Werkzeuge kommen aus `leitungsWerkzeuge(ich())`, aber nur, wenn die Rolle Leitung ist und `kontoSicht().leitung` gesetzt ist (wie auf `/mehr`).
 
 Rückgabe: `PcBlock[]`, ein Block ist entweder ein einzelner Punkt ohne Kategorie oder eine Kategorie mit `{ id, titel, pfad, icon, eintraege }`. Der `pfad` ist die Übersicht. Hat die Kategorie nur einen Eintrag, ist der `pfad` dessen Pfad.
 
-| Block | Inhalt | Übersicht | sichtbar |
-| --- | --- | --- | --- |
-| Start / Leitungsraum | `/` bzw. `/leitung` | – | immer |
-| Kalender | `/kalender` | – | immer |
-| Aktivitäten | Aktionen, Minis | `/aktivitaeten` | immer |
-| Mein Bereich | Meine Kinder, Infos, Abenteuer-Pass · bzw. Meine Daten | `/mein-bereich` · bzw. direkt `/mehr/kinder` | Eltern, Leitung mit Eltern-Konto, Jugend |
-| Entdecken | Galerie, Spielesammlung, Fundbüro | `/entdecken` | immer |
-| Organisation | Werkzeuge nach `leitungsWerkzeuge` | `/organisation` | Leitung mit mindestens einem Werkzeug |
+| Block                | Inhalt                                                 | Übersicht                                    | sichtbar                                 |
+| -------------------- | ------------------------------------------------------ | -------------------------------------------- | ---------------------------------------- |
+| Start / Leitungsraum | `/` bzw. `/leitung`                                    | –                                            | immer                                    |
+| Kalender             | `/kalender`                                            | –                                            | immer                                    |
+| Aktivitäten          | Aktionen, Minis                                        | `/aktivitaeten`                              | immer                                    |
+| Mein Bereich         | Meine Kinder, Infos, Abenteuer-Pass · bzw. Meine Daten | `/mein-bereich` · bzw. direkt `/mehr/kinder` | Eltern, Leitung mit Eltern-Konto, Jugend |
+| Entdecken            | Galerie, Spielesammlung, Fundbüro                      | `/entdecken`                                 | immer                                    |
+| Organisation         | Werkzeuge nach `leitungsWerkzeuge`                     | `/organisation`                              | Leitung mit mindestens einem Werkzeug    |
 
 Leere Kategorien fallen weg. Die bisherigen Gruppentitel „Werkzeuge“, „Familie“ und „Ich“ entfallen.
 
 **Aktiv-Markierung am PC:**
+
 - „Leitungsraum“ ist in der Seitenleiste nur auf `/leitung` selbst aktiv (`exakt`), die Werkzeuge auf ihren eigenen Seiten. So leuchten nie zwei Punkte gleichzeitig.
 - `/leitung/abzeichen`, `gruppen`, `info` und `termine` sind nur Weiterleitungen auf `gruppe` bzw. `planen`, sie brauchen keine Zuordnung. Unterseiten wie `/leitung/gruppe/[kind]` markieren ihr Werkzeug über den Präfix.
 - Eine Kategorie gilt als aktiv, wenn ihre Übersicht oder einer ihrer Einträge aktiv ist.
@@ -49,6 +51,7 @@ Leere Kategorien fallen weg. Die bisherigen Gruppentitel „Werkzeuge“, „Fam
 ### 3.1 Zustand
 
 Der Store `lib/shell/leiste.svelte.ts` (Svelte-5-Runen) hält zwei Werte:
+
 - `modus: 'offen' | 'kompakt' | 'aus'`, dazu den zuletzt sichtbaren Modus für das Wiedereinblenden
 - `zu: Set<string>`, die vom Nutzer zugeklappten Kategorie-IDs
 

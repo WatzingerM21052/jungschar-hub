@@ -5,11 +5,13 @@
 **Goal:** Die PC-Seitenleiste hat drei Zustände (offen, Icon-Leiste, aus) und einklappbare Kategorien nach Brief §5.2. Dazu kommen eine gemeinsame mitlaufende Kopfleiste und die Übersichtsseiten `/mein-bereich`, `/entdecken` und `/organisation`.
 
 **Architecture:**
+
 - Die Navigationsdaten bleiben reine Funktionen in `lib/navigation.ts` (`pcKategorien`) und speisen Seitenleiste, Übersichtsseiten und Menü.
 - Der Leistenzustand liegt in einem kleinen Runen-Store `lib/shell/leiste.svelte.ts` mit `localStorage` (try/catch).
 - `AppRahmen` steuert das Raster nach dem Modus. Aus `KopfleisteHandy` wird `Kopfleiste` für beide Größen.
 
 **Tech Stack:**
+
 - SvelteKit 2 und Svelte 5 (Runen), TypeScript
 - vitest: `*.spec.ts` für Logik, `*.svelte.spec.ts` als Browser-Komponententest mit `vitest-browser-svelte`
 - Playwright (`*.e2e.ts`, Hilfen in `lib/e2e-hilfen.ts`)
@@ -34,156 +36,257 @@
 
 ## Dateiübersicht
 
-| Datei | Aufgabe |
-| --- | --- |
-| `src/lib/navigation.ts` (ändern) | `pcKategorien`, `PcBlock`, `blockAktiv`; Wegfall von `seitenNavigation`/`pcNavigation` (Task 3); Menü-`auch` erweitern |
-| `src/lib/navigation.spec.ts` (ändern) | Tests auf `pcKategorien` umstellen, Vollständigkeit |
-| `src/lib/shell/leiste.svelte.ts` (neu) | Zustand Modus + zugeklappte Kategorien, Speichern |
-| `src/lib/shell/leiste.spec.ts` (neu) | Store-Tests |
-| `src/lib/components/Seitenleiste.svelte` (umbauen) | offen/kompakt mit Kategorien |
-| `src/lib/components/Kopfleiste.svelte` (neu, aus `KopfleisteHandy.svelte`) | gemeinsame Kopfleiste, Knopf „Navigation“ |
-| `src/lib/components/AppRahmen.svelte` (ändern) | Raster nach Modus, Kopfleiste wirklich sticky |
-| `src/lib/components/UebersichtKarten.svelte` (neu) | Kartenliste für Kategorieübersichten |
-| `src/routes/mein-bereich/+page.svelte`, `src/routes/entdecken/+page.svelte`, `src/routes/organisation/+page.svelte` (neu) | Übersichten |
-| `src/routes/mehr/+page.svelte` (ändern) | Kategorietitel als Links |
-| `src/routes/shell.e2e.ts` (neu) | E2E für drei Zustände, Klappen, Übersichten, Kopfleiste |
-| bestehende `doppelrolle.e2e.ts`, `routes/leitung/doppelrolle.svelte.spec.ts`, ggf. `rahmen.e2e.ts`, `anmeldung.e2e.ts` | Erwartungen „Familie“ → „Mein Bereich“, Selektoren anpassen |
+| Datei                                                                                                                     | Aufgabe                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/navigation.ts` (ändern)                                                                                          | `pcKategorien`, `PcBlock`, `blockAktiv`; Wegfall von `seitenNavigation`/`pcNavigation` (Task 3); Menü-`auch` erweitern |
+| `src/lib/navigation.spec.ts` (ändern)                                                                                     | Tests auf `pcKategorien` umstellen, Vollständigkeit                                                                    |
+| `src/lib/shell/leiste.svelte.ts` (neu)                                                                                    | Zustand Modus + zugeklappte Kategorien, Speichern                                                                      |
+| `src/lib/shell/leiste.spec.ts` (neu)                                                                                      | Store-Tests                                                                                                            |
+| `src/lib/components/Seitenleiste.svelte` (umbauen)                                                                        | offen/kompakt mit Kategorien                                                                                           |
+| `src/lib/components/Kopfleiste.svelte` (neu, aus `KopfleisteHandy.svelte`)                                                | gemeinsame Kopfleiste, Knopf „Navigation“                                                                              |
+| `src/lib/components/AppRahmen.svelte` (ändern)                                                                            | Raster nach Modus, Kopfleiste wirklich sticky                                                                          |
+| `src/lib/components/UebersichtKarten.svelte` (neu)                                                                        | Kartenliste für Kategorieübersichten                                                                                   |
+| `src/routes/mein-bereich/+page.svelte`, `src/routes/entdecken/+page.svelte`, `src/routes/organisation/+page.svelte` (neu) | Übersichten                                                                                                            |
+| `src/routes/mehr/+page.svelte` (ändern)                                                                                   | Kategorietitel als Links                                                                                               |
+| `src/routes/shell.e2e.ts` (neu)                                                                                           | E2E für drei Zustände, Klappen, Übersichten, Kopfleiste                                                                |
+| bestehende `doppelrolle.e2e.ts`, `routes/leitung/doppelrolle.svelte.spec.ts`, ggf. `rahmen.e2e.ts`, `anmeldung.e2e.ts`    | Erwartungen „Familie“ → „Mein Bereich“, Selektoren anpassen                                                            |
 
 ---
 
 ### Task 1: Navigationsdaten `pcKategorien`
 
 **Files:**
+
 - Modify: `apps/web/src/lib/navigation.ts`
 - Test: `apps/web/src/lib/navigation.spec.ts`
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
   export type PcKategorie = {
-  	art: 'kategorie';
-  	id: 'aktivitaeten' | 'bereich' | 'entdecken' | 'organisation';
-  	titel: string;
-  	/** Übersicht; bei genau einem Eintrag dessen Pfad. */
-  	pfad: string;
-  	icon: IconName;
-  	eintraege: MenueEintrag[]; // mit hinweis (für Übersichtskarten)
+    art: "kategorie";
+    id: "aktivitaeten" | "bereich" | "entdecken" | "organisation";
+    titel: string;
+    /** Übersicht; bei genau einem Eintrag dessen Pfad. */
+    pfad: string;
+    icon: IconName;
+    eintraege: MenueEintrag[]; // mit hinweis (für Übersichtskarten)
   };
-  export type PcBlock = { art: 'punkt'; eintrag: NavEintrag } | PcKategorie;
-  export function pcKategorien(rolle: Rolle, mitFamilie: boolean, werkzeuge: readonly LeitungsWerkzeug[]): PcBlock[];
+  export type PcBlock = { art: "punkt"; eintrag: NavEintrag } | PcKategorie;
+  export function pcKategorien(
+    rolle: Rolle,
+    mitFamilie: boolean,
+    werkzeuge: readonly LeitungsWerkzeug[],
+  ): PcBlock[];
   export function kategorieAktiv(k: PcKategorie, pfad: string): boolean;
-  export const uebersichtPfade: { bereich: '/mein-bereich'; entdecken: '/entdecken'; organisation: '/organisation'; aktivitaeten: '/aktivitaeten' };
+  export const uebersichtPfade: {
+    bereich: "/mein-bereich";
+    entdecken: "/entdecken";
+    organisation: "/organisation";
+    aktivitaeten: "/aktivitaeten";
+  };
   ```
+
   `MenueEintrag` wird exportiert (`export type MenueEintrag`).
 
 - [ ] **Step 1: Failing tests schreiben** (in `navigation.spec.ts`, neuer `describe`)
 
 ```ts
-import { pcKategorien, kategorieAktiv, type PcBlock, type PcKategorie } from './navigation';
+import {
+  pcKategorien,
+  kategorieAktiv,
+  type PcBlock,
+  type PcKategorie,
+} from "./navigation";
 
-const alleW = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'] as const;
-const kats = (b: PcBlock[]) => b.filter((x): x is PcKategorie => x.art === 'kategorie');
+const alleW = ["gruppe", "planen", "minis", "aktionen", "verwaltung"] as const;
+const kats = (b: PcBlock[]) =>
+  b.filter((x): x is PcKategorie => x.art === "kategorie");
 const struktur = (b: PcBlock[]) =>
-	b.map((x) => (x.art === 'punkt' ? x.eintrag.label : `${x.titel}:${x.eintraege.map((e) => e.label).join(',')}`));
+  b.map((x) =>
+    x.art === "punkt"
+      ? x.eintrag.label
+      : `${x.titel}:${x.eintraege.map((e) => e.label).join(",")}`,
+  );
 
-describe('pcKategorien (Rework P3)', () => {
-	it('Eltern: Start, Kalender, Aktivitäten, Mein Bereich, Entdecken', () => {
-		expect(struktur(pcKategorien('eltern', false, []))).toEqual([
-			wortschatz.start.name,
-			'Kalender',
-			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
-			`Mein Bereich:${familie.join(',')}`,
-			'Entdecken:Galerie,Spielesammlung,Fundbüro'
-		]);
-	});
+describe("pcKategorien (Rework P3)", () => {
+  it("Eltern: Start, Kalender, Aktivitäten, Mein Bereich, Entdecken", () => {
+    expect(struktur(pcKategorien("eltern", false, []))).toEqual([
+      wortschatz.start.name,
+      "Kalender",
+      `Aktivitäten:${wortschatz.aktionen.name},Minis`,
+      `Mein Bereich:${familie.join(",")}`,
+      "Entdecken:Galerie,Spielesammlung,Fundbüro",
+    ]);
+  });
 
-	it('Jugend: Mein Bereich mit nur „Meine Daten“ führt direkt dorthin', () => {
-		const bereich = kats(pcKategorien('jugend', false, [])).find((k) => k.id === 'bereich')!;
-		expect(bereich.eintraege.map((e) => e.label)).toEqual(['Meine Daten']);
-		expect(bereich.pfad).toBe('/mehr/kinder');
-	});
+  it("Jugend: Mein Bereich mit nur „Meine Daten“ führt direkt dorthin", () => {
+    const bereich = kats(pcKategorien("jugend", false, [])).find(
+      (k) => k.id === "bereich",
+    )!;
+    expect(bereich.eintraege.map((e) => e.label)).toEqual(["Meine Daten"]);
+    expect(bereich.pfad).toBe("/mehr/kinder");
+  });
 
-	it('Leitung: Leitungsraum statt Start, Organisation nach Werkzeugen', () => {
-		const b = pcKategorien('leitung', false, alleW);
-		expect(b[0]).toMatchObject({ art: 'punkt', eintrag: { label: 'Leitungsraum', exakt: true } });
-		const org = kats(b).find((k) => k.id === 'organisation')!;
-		expect(org.pfad).toBe('/organisation');
-		expect(org.eintraege.map((e) => e.id)).toEqual([
-			'gruppe', 'planen', 'minisplan', 'leitung-aktionen', 'verwaltung'
-		]);
-		expect(kats(b).some((k) => k.id === 'bereich')).toBe(false);
-	});
+  it("Leitung: Leitungsraum statt Start, Organisation nach Werkzeugen", () => {
+    const b = pcKategorien("leitung", false, alleW);
+    expect(b[0]).toMatchObject({
+      art: "punkt",
+      eintrag: { label: "Leitungsraum", exakt: true },
+    });
+    const org = kats(b).find((k) => k.id === "organisation")!;
+    expect(org.pfad).toBe("/organisation");
+    expect(org.eintraege.map((e) => e.id)).toEqual([
+      "gruppe",
+      "planen",
+      "minisplan",
+      "leitung-aktionen",
+      "verwaltung",
+    ]);
+    expect(kats(b).some((k) => k.id === "bereich")).toBe(false);
+  });
 
-	it('Minis-Verantwortlicher (Markus): Organisation nur mit Dienstplan, aber als Übersicht', () => {
-		const w = leitungsWerkzeuge(person('p-markus'));
-		const org = kats(pcKategorien('leitung', false, w)).find((k) => k.id === 'organisation')!;
-		expect(org.eintraege.map((e) => e.id)).toEqual(['minisplan']);
-		expect(org.pfad).toBe('/leitung/minis');
-	});
+  it("Minis-Verantwortlicher (Markus): Organisation nur mit Dienstplan, aber als Übersicht", () => {
+    const w = leitungsWerkzeuge(person("p-markus"));
+    const org = kats(pcKategorien("leitung", false, w)).find(
+      (k) => k.id === "organisation",
+    )!;
+    expect(org.eintraege.map((e) => e.id)).toEqual(["minisplan"]);
+    expect(org.pfad).toBe("/leitung/minis");
+  });
 
-	it('GL zugleich Elternteil: Mein Bereich mit Familienpunkten', () => {
-		const bereich = kats(pcKategorien('leitung', true, alleW)).find((k) => k.id === 'bereich')!;
-		expect(bereich.eintraege.map((e) => e.label)).toEqual(familie);
-	});
+  it("GL zugleich Elternteil: Mein Bereich mit Familienpunkten", () => {
+    const bereich = kats(pcKategorien("leitung", true, alleW)).find(
+      (k) => k.id === "bereich",
+    )!;
+    expect(bereich.eintraege.map((e) => e.label)).toEqual(familie);
+  });
 
-	it('Leitung ohne Werkzeug: keine Organisation', () => {
-		expect(kats(pcKategorien('leitung', false, [])).some((k) => k.id === 'organisation')).toBe(false);
-	});
+  it("Leitung ohne Werkzeug: keine Organisation", () => {
+    expect(
+      kats(pcKategorien("leitung", false, [])).some(
+        (k) => k.id === "organisation",
+      ),
+    ).toBe(false);
+  });
 
-	it('geht keinen Zugang verloren: alle Ziele der alten PC-Seitenleiste kommen vor', () => {
-		// Feste Liste aus der alten `seitenNavigation` (vor P3), nicht daraus abgeleitet,
-		// weil `pcKategorien` selbst auf `menueNavigation` aufbaut.
-		const alt: Record<string, string[]> = {
-			eltern: ['/', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/mehr/infos', '/mehr/pass', '/spiele', '/fundbuero', '/galerie'],
-			jugend: ['/', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/spiele', '/fundbuero', '/galerie'],
-			leitung: ['/leitung', '/kalender', '/aktionen', '/minis', '/spiele', '/fundbuero', '/galerie'],
-			'leitung+familie': ['/leitung', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/mehr/infos', '/mehr/pass', '/spiele', '/fundbuero', '/galerie']
-		};
-		const ziele = (b: PcBlock[]) =>
-			b.flatMap((x) => (x.art === 'punkt' ? [x.eintrag.pfad] : [x.pfad, ...x.eintraege.map((e) => e.pfad)]));
-		for (const rolle of rollen)
-			for (const p of alt[rolle]) expect(ziele(pcKategorien(rolle, false, [])), `${rolle}: ${p}`).toContain(p);
-		for (const p of alt['leitung+familie'])
-			expect(ziele(pcKategorien('leitung', true, [])), `leitung+familie: ${p}`).toContain(p);
-		// Zusätzlich die Leitungswerkzeuge (früher nur über Leitungsraum/Menü erreichbar):
-		for (const p of ['/leitung/gruppe', '/leitung/planen', '/leitung/minis', '/leitung/aktionen', '/leitung/verwaltung'])
-			expect(ziele(pcKategorien('leitung', false, alleW))).toContain(p);
-	});
+  it("geht keinen Zugang verloren: alle Ziele der alten PC-Seitenleiste kommen vor", () => {
+    // Feste Liste aus der alten `seitenNavigation` (vor P3), nicht daraus abgeleitet,
+    // weil `pcKategorien` selbst auf `menueNavigation` aufbaut.
+    const alt: Record<string, string[]> = {
+      eltern: [
+        "/",
+        "/kalender",
+        "/aktionen",
+        "/minis",
+        "/mehr/kinder",
+        "/mehr/infos",
+        "/mehr/pass",
+        "/spiele",
+        "/fundbuero",
+        "/galerie",
+      ],
+      jugend: [
+        "/",
+        "/kalender",
+        "/aktionen",
+        "/minis",
+        "/mehr/kinder",
+        "/spiele",
+        "/fundbuero",
+        "/galerie",
+      ],
+      leitung: [
+        "/leitung",
+        "/kalender",
+        "/aktionen",
+        "/minis",
+        "/spiele",
+        "/fundbuero",
+        "/galerie",
+      ],
+      "leitung+familie": [
+        "/leitung",
+        "/kalender",
+        "/aktionen",
+        "/minis",
+        "/mehr/kinder",
+        "/mehr/infos",
+        "/mehr/pass",
+        "/spiele",
+        "/fundbuero",
+        "/galerie",
+      ],
+    };
+    const ziele = (b: PcBlock[]) =>
+      b.flatMap((x) =>
+        x.art === "punkt"
+          ? [x.eintrag.pfad]
+          : [x.pfad, ...x.eintraege.map((e) => e.pfad)],
+      );
+    for (const rolle of rollen)
+      for (const p of alt[rolle])
+        expect(
+          ziele(pcKategorien(rolle, false, [])),
+          `${rolle}: ${p}`,
+        ).toContain(p);
+    for (const p of alt["leitung+familie"])
+      expect(
+        ziele(pcKategorien("leitung", true, [])),
+        `leitung+familie: ${p}`,
+      ).toContain(p);
+    // Zusätzlich die Leitungswerkzeuge (früher nur über Leitungsraum/Menü erreichbar):
+    for (const p of [
+      "/leitung/gruppe",
+      "/leitung/planen",
+      "/leitung/minis",
+      "/leitung/aktionen",
+      "/leitung/verwaltung",
+    ])
+      expect(ziele(pcKategorien("leitung", false, alleW))).toContain(p);
+  });
 
-	it('enthält alle Ziele aus Menü und Handy-Leiste', () => {
-		for (const rolle of rollen)
-			for (const mitFamilie of [false, true]) {
-				const pc = pcKategorien(rolle, mitFamilie, alleW).flatMap((b) =>
-					b.art === 'punkt' ? [b.eintrag.pfad] : [b.pfad, ...b.eintraege.map((e) => e.pfad)]
-				);
-				const ziele = [
-					...hauptNavigation(rolle).map((e) => e.pfad).filter((p) => p !== '/mehr'),
-					...menueNavigation(rolle, mitFamilie, alleW)
-						.filter((k) => k.id !== 'konto')
-						.flatMap((k) => k.eintraege.map((e) => e.pfad))
-				];
-				for (const z of ziele) expect(pc, `${rolle}/${mitFamilie}: ${z}`).toContain(z);
-			}
-	});
+  it("enthält alle Ziele aus Menü und Handy-Leiste", () => {
+    for (const rolle of rollen)
+      for (const mitFamilie of [false, true]) {
+        const pc = pcKategorien(rolle, mitFamilie, alleW).flatMap((b) =>
+          b.art === "punkt"
+            ? [b.eintrag.pfad]
+            : [b.pfad, ...b.eintraege.map((e) => e.pfad)],
+        );
+        const ziele = [
+          ...hauptNavigation(rolle)
+            .map((e) => e.pfad)
+            .filter((p) => p !== "/mehr"),
+          ...menueNavigation(rolle, mitFamilie, alleW)
+            .filter((k) => k.id !== "konto")
+            .flatMap((k) => k.eintraege.map((e) => e.pfad)),
+        ];
+        for (const z of ziele)
+          expect(pc, `${rolle}/${mitFamilie}: ${z}`).toContain(z);
+      }
+  });
 
-	it('Kategorie ist aktiv auf Übersicht und Einträgen, Leitungsraum nur exakt', () => {
-		const b = pcKategorien('leitung', false, alleW);
-		const org = kats(b).find((k) => k.id === 'organisation')!;
-		expect(kategorieAktiv(org, '/organisation')).toBe(true);
-		expect(kategorieAktiv(org, '/leitung/gruppe/k-lena')).toBe(true);
-		expect(kategorieAktiv(org, '/kalender')).toBe(false);
-		const raum = (b[0] as { eintrag: NavEintrag }).eintrag;
-		expect(eintragAktiv(raum, '/leitung')).toBe(true);
-		expect(eintragAktiv(raum, '/leitung/gruppe')).toBe(false);
-		const akt = kats(b).find((k) => k.id === 'aktivitaeten')!;
-		expect(kategorieAktiv(akt, '/aktionen/lager-2027')).toBe(true);
-	});
+  it("Kategorie ist aktiv auf Übersicht und Einträgen, Leitungsraum nur exakt", () => {
+    const b = pcKategorien("leitung", false, alleW);
+    const org = kats(b).find((k) => k.id === "organisation")!;
+    expect(kategorieAktiv(org, "/organisation")).toBe(true);
+    expect(kategorieAktiv(org, "/leitung/gruppe/k-lena")).toBe(true);
+    expect(kategorieAktiv(org, "/kalender")).toBe(false);
+    const raum = (b[0] as { eintrag: NavEintrag }).eintrag;
+    expect(eintragAktiv(raum, "/leitung")).toBe(true);
+    expect(eintragAktiv(raum, "/leitung/gruppe")).toBe(false);
+    const akt = kats(b).find((k) => k.id === "aktivitaeten")!;
+    expect(kategorieAktiv(akt, "/aktionen/lager-2027")).toBe(true);
+  });
 
-	it('Menü am Handy bleibt auf den neuen Übersichten aktiv', () => {
-		const menue = hauptNavigation('eltern')[3];
-		for (const p of ['/mein-bereich', '/entdecken', '/organisation'])
-			expect(eintragAktiv(menue, p)).toBe(true);
-	});
+  it("Menü am Handy bleibt auf den neuen Übersichten aktiv", () => {
+    const menue = hauptNavigation("eltern")[3];
+    for (const p of ["/mein-bereich", "/entdecken", "/organisation"])
+      expect(eintragAktiv(menue, p)).toBe(true);
+  });
 });
 ```
 
@@ -197,42 +300,90 @@ Expected: FAIL, `pcKategorien is not a function` bzw. Exportfehler.
 - [ ] **Step 3: Umsetzen** (in `navigation.ts`)
 
 ```ts
-export type MenueEintrag = NavEintrag & { hinweis: string };   // bisher nicht exportiert
+export type MenueEintrag = NavEintrag & { hinweis: string }; // bisher nicht exportiert
 
 export const uebersichtPfade = {
-	aktivitaeten: '/aktivitaeten',
-	bereich: '/mein-bereich',
-	entdecken: '/entdecken',
-	organisation: '/organisation'
+  aktivitaeten: "/aktivitaeten",
+  bereich: "/mein-bereich",
+  entdecken: "/entdecken",
+  organisation: "/organisation",
 } as const;
 
-export type PcKategorie = { art: 'kategorie'; id: keyof typeof uebersichtPfade; titel: string; pfad: string; icon: IconName; eintraege: MenueEintrag[] };
-export type PcBlock = { art: 'punkt'; eintrag: NavEintrag } | PcKategorie;
+export type PcKategorie = {
+  art: "kategorie";
+  id: keyof typeof uebersichtPfade;
+  titel: string;
+  pfad: string;
+  icon: IconName;
+  eintraege: MenueEintrag[];
+};
+export type PcBlock = { art: "punkt"; eintrag: NavEintrag } | PcKategorie;
 
 const aktivitaetenEintraege: NavEintrag[] = [
-	{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
-	{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
+  {
+    id: "aktionen",
+    label: wortschatz.aktionen.name,
+    pfad: "/aktionen",
+    icon: "aktionen",
+  },
+  { id: "minis", label: "Minis", pfad: "/minis", icon: "minis" },
 ];
 
-export function pcKategorien(rolle: Rolle, mitFamilie: boolean, werkzeuge: readonly LeitungsWerkzeug[]): PcBlock[] {
-	const start: NavEintrag = rolle === 'leitung' ? { ...leitungsraum, exakt: true } : handyNavigation[0];
-	const menue = menueNavigation(rolle, mitFamilie, werkzeuge);
-	const aus = (id: MenueKategorie['id']) => menue.find((k) => k.id === id)?.eintraege ?? [];
-	const kategorie = (id: PcKategorie['id'], titel: string, icon: IconName, eintraege: MenueEintrag[]): PcKategorie[] =>
-		eintraege.length === 0 ? [] : [{ art: 'kategorie', id, titel, icon, eintraege,
-			pfad: eintraege.length === 1 ? eintraege[0].pfad : uebersichtPfade[id] }];
-	return [
-		{ art: 'punkt', eintrag: start },
-		{ art: 'punkt', eintrag: handyNavigation[1] },
-		...kategorie('aktivitaeten', 'Aktivitäten', 'aktivitaeten', aktivitaetenEintraege.map(mitHinweis)),
-		...kategorie('bereich', 'Mein Bereich', 'person', aus('bereich')),
-		...kategorie('entdecken', 'Entdecken', 'galerie', aus('entdecken')),
-		...kategorie('organisation', 'Organisation', 'leitung', aus('organisation'))
-	];
+export function pcKategorien(
+  rolle: Rolle,
+  mitFamilie: boolean,
+  werkzeuge: readonly LeitungsWerkzeug[],
+): PcBlock[] {
+  const start: NavEintrag =
+    rolle === "leitung" ? { ...leitungsraum, exakt: true } : handyNavigation[0];
+  const menue = menueNavigation(rolle, mitFamilie, werkzeuge);
+  const aus = (id: MenueKategorie["id"]) =>
+    menue.find((k) => k.id === id)?.eintraege ?? [];
+  const kategorie = (
+    id: PcKategorie["id"],
+    titel: string,
+    icon: IconName,
+    eintraege: MenueEintrag[],
+  ): PcKategorie[] =>
+    eintraege.length === 0
+      ? []
+      : [
+          {
+            art: "kategorie",
+            id,
+            titel,
+            icon,
+            eintraege,
+            pfad:
+              eintraege.length === 1 ? eintraege[0].pfad : uebersichtPfade[id],
+          },
+        ];
+  return [
+    { art: "punkt", eintrag: start },
+    { art: "punkt", eintrag: handyNavigation[1] },
+    ...kategorie(
+      "aktivitaeten",
+      "Aktivitäten",
+      "aktivitaeten",
+      aktivitaetenEintraege.map(mitHinweis),
+    ),
+    ...kategorie("bereich", "Mein Bereich", "person", aus("bereich")),
+    ...kategorie("entdecken", "Entdecken", "galerie", aus("entdecken")),
+    ...kategorie(
+      "organisation",
+      "Organisation",
+      "leitung",
+      aus("organisation"),
+    ),
+  ];
 }
 
 export function kategorieAktiv(k: PcKategorie, pfad: string): boolean {
-	return istAktiv(k.pfad, pfad) || istAktiv(uebersichtPfade[k.id], pfad) || k.eintraege.some((e) => eintragAktiv(e, pfad));
+  return (
+    istAktiv(k.pfad, pfad) ||
+    istAktiv(uebersichtPfade[k.id], pfad) ||
+    k.eintraege.some((e) => eintragAktiv(e, pfad))
+  );
 }
 ```
 
@@ -259,100 +410,120 @@ git commit -m "feat(nav): PC-Kategorien als Daten (Rework P3)"
 ### Task 2: Leistenzustand `lib/shell/leiste.svelte.ts`
 
 **Files:**
+
 - Create: `apps/web/src/lib/shell/leiste.svelte.ts`
 - Test: `apps/web/src/lib/shell/leiste.spec.ts`
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
-  export type LeistenModus = 'offen' | 'kompakt' | 'aus';
-  export const leiste: { readonly modus: LeistenModus; readonly zu: ReadonlySet<string> };
-  export function leisteLaden(breitPc: boolean): void;     // einmal im Browser (AppRahmen onMount)
-  export function modusSetzen(m: 'offen' | 'kompakt'): void;
-  export function leisteUmschalten(): void;                // aus ↔ letzter sichtbarer Modus
-  export function kategorieUmschalten(id: string): void;   // zu ↔ offen, gemerkt
+  export type LeistenModus = "offen" | "kompakt" | "aus";
+  export const leiste: {
+    readonly modus: LeistenModus;
+    readonly zu: ReadonlySet<string>;
+  };
+  export function leisteLaden(breitPc: boolean): void; // einmal im Browser (AppRahmen onMount)
+  export function modusSetzen(m: "offen" | "kompakt"): void;
+  export function leisteUmschalten(): void; // aus ↔ letzter sichtbarer Modus
+  export function kategorieUmschalten(id: string): void; // zu ↔ offen, gemerkt
   export function kategorieOffen(id: string): boolean;
-  export function kategorieBetreten(id: string): void;     // beim Routenwechsel in eine Kategorie: aus `zu` entfernen (gemerkt)
-  export const SPEICHER_SCHLUESSEL = 'jh.leiste';
+  export function kategorieBetreten(id: string): void; // beim Routenwechsel in eine Kategorie: aus `zu` entfernen (gemerkt)
+  export const SPEICHER_SCHLUESSEL = "jh.leiste";
   /** nur für Tests */ export function leisteZuruecksetzen(): void;
   ```
+
   Gespeichertes Format: `{"modus":"offen"|"kompakt"|"aus","zuletzt":"offen"|"kompakt","zu":["entdecken"]}`. Ohne gespeicherten `modus` gilt `breitPc ? 'offen' : 'kompakt'`. `zu` wird auch ohne gespeicherten Modus gemerkt: Das Speichern eines Klapp-Zustands schreibt `modus` nur, wenn er vorher gesetzt war, damit der Standard weiter der Breite folgt.
 
 - [ ] **Step 1: Failing tests**
 
 ```ts
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	kategorieBetreten, kategorieOffen, kategorieUmschalten, leiste, leisteLaden, leisteUmschalten,
-	leisteZuruecksetzen, modusSetzen, SPEICHER_SCHLUESSEL
-} from './leiste.svelte';
+  kategorieBetreten,
+  kategorieOffen,
+  kategorieUmschalten,
+  leiste,
+  leisteLaden,
+  leisteUmschalten,
+  leisteZuruecksetzen,
+  modusSetzen,
+  SPEICHER_SCHLUESSEL,
+} from "./leiste.svelte";
 
 const speicher = new Map<string, string>();
 beforeEach(() => {
-	speicher.clear();
-	vi.stubGlobal('localStorage', {
-		getItem: (k: string) => speicher.get(k) ?? null,
-		setItem: (k: string, v: string) => void speicher.set(k, v),
-		removeItem: (k: string) => void speicher.delete(k)
-	});
-	leisteZuruecksetzen();
+  speicher.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => speicher.get(k) ?? null,
+    setItem: (k: string, v: string) => void speicher.set(k, v),
+    removeItem: (k: string) => void speicher.delete(k),
+  });
+  leisteZuruecksetzen();
 });
 
-describe('Leistenzustand (Rework P3)', () => {
-	it('folgt ohne eigene Wahl der Breite', () => {
-		leisteLaden(true);
-		expect(leiste.modus).toBe('offen');
-		leisteLaden(false);
-		expect(leiste.modus).toBe('kompakt');
-	});
+describe("Leistenzustand (Rework P3)", () => {
+  it("folgt ohne eigene Wahl der Breite", () => {
+    leisteLaden(true);
+    expect(leiste.modus).toBe("offen");
+    leisteLaden(false);
+    expect(leiste.modus).toBe("kompakt");
+  });
 
-	it('merkt die eigene Wahl und lädt sie wieder', () => {
-		leisteLaden(true);
-		modusSetzen('kompakt');
-		leisteZuruecksetzen();
-		leisteLaden(true);
-		expect(leiste.modus).toBe('kompakt');
-	});
+  it("merkt die eigene Wahl und lädt sie wieder", () => {
+    leisteLaden(true);
+    modusSetzen("kompakt");
+    leisteZuruecksetzen();
+    leisteLaden(true);
+    expect(leiste.modus).toBe("kompakt");
+  });
 
-	it('blendet aus und kommt im letzten Modus zurück', () => {
-		leisteLaden(true);
-		modusSetzen('kompakt');
-		leisteUmschalten();
-		expect(leiste.modus).toBe('aus');
-		leisteUmschalten();
-		expect(leiste.modus).toBe('kompakt');
-		expect(JSON.parse(speicher.get(SPEICHER_SCHLUESSEL)!).modus).toBe('kompakt');
-	});
+  it("blendet aus und kommt im letzten Modus zurück", () => {
+    leisteLaden(true);
+    modusSetzen("kompakt");
+    leisteUmschalten();
+    expect(leiste.modus).toBe("aus");
+    leisteUmschalten();
+    expect(leiste.modus).toBe("kompakt");
+    expect(JSON.parse(speicher.get(SPEICHER_SCHLUESSEL)!).modus).toBe(
+      "kompakt",
+    );
+  });
 
-	it('merkt zugeklappte Kategorien, beim Betreten öffnet sich die Kategorie', () => {
-		leisteLaden(true);
-		kategorieUmschalten('entdecken');
-		expect(kategorieOffen('entdecken')).toBe(false);
-		leisteZuruecksetzen();
-		leisteLaden(true);
-		expect(kategorieOffen('entdecken')).toBe(false);
-		kategorieBetreten('entdecken');
-		expect(kategorieOffen('entdecken')).toBe(true);
-		kategorieUmschalten('entdecken'); // danach normal wieder zuklappbar
-		expect(kategorieOffen('entdecken')).toBe(false);
-		expect(leiste.modus).toBe('offen'); // Klappen setzt keinen Modus fest
-		leisteLaden(false);
-		expect(leiste.modus).toBe('kompakt');
-	});
+  it("merkt zugeklappte Kategorien, beim Betreten öffnet sich die Kategorie", () => {
+    leisteLaden(true);
+    kategorieUmschalten("entdecken");
+    expect(kategorieOffen("entdecken")).toBe(false);
+    leisteZuruecksetzen();
+    leisteLaden(true);
+    expect(kategorieOffen("entdecken")).toBe(false);
+    kategorieBetreten("entdecken");
+    expect(kategorieOffen("entdecken")).toBe(true);
+    kategorieUmschalten("entdecken"); // danach normal wieder zuklappbar
+    expect(kategorieOffen("entdecken")).toBe(false);
+    expect(leiste.modus).toBe("offen"); // Klappen setzt keinen Modus fest
+    leisteLaden(false);
+    expect(leiste.modus).toBe("kompakt");
+  });
 
-	it('bricht ohne Speicher oder mit kaputtem Inhalt nicht', () => {
-		speicher.set(SPEICHER_SCHLUESSEL, '{kaputt');
-		leisteLaden(true);
-		expect(leiste.modus).toBe('offen');
-		vi.stubGlobal('localStorage', {
-			getItem: () => { throw new Error('gesperrt'); },
-			setItem: () => { throw new Error('gesperrt'); }
-		});
-		leisteZuruecksetzen();
-		expect(() => leisteLaden(false)).not.toThrow();
-		expect(() => modusSetzen('offen')).not.toThrow();
-		expect(leiste.modus).toBe('offen');
-	});
+  it("bricht ohne Speicher oder mit kaputtem Inhalt nicht", () => {
+    speicher.set(SPEICHER_SCHLUESSEL, "{kaputt");
+    leisteLaden(true);
+    expect(leiste.modus).toBe("offen");
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("gesperrt");
+      },
+      setItem: () => {
+        throw new Error("gesperrt");
+      },
+    });
+    leisteZuruecksetzen();
+    expect(() => leisteLaden(false)).not.toThrow();
+    expect(() => modusSetzen("offen")).not.toThrow();
+    expect(leiste.modus).toBe("offen");
+  });
 });
 ```
 
@@ -365,65 +536,107 @@ describe('Leistenzustand (Rework P3)', () => {
  * Zustand der PC-Seitenleiste (Rework P3, Spez. §3.1): drei Modi und zugeklappte
  * Kategorien, am Gerät gemerkt. Ohne eigene Wahl folgt der Modus der Breite.
  */
-export type LeistenModus = 'offen' | 'kompakt' | 'aus';
-type Sichtbar = Exclude<LeistenModus, 'aus'>;
-export const SPEICHER_SCHLUESSEL = 'jh.leiste';
+export type LeistenModus = "offen" | "kompakt" | "aus";
+type Sichtbar = Exclude<LeistenModus, "aus">;
+export const SPEICHER_SCHLUESSEL = "jh.leiste";
 
-const zustand = $state<{ modus: LeistenModus; zuletzt: Sichtbar; zu: Set<string>; gewaehlt: boolean }>({
-	modus: 'offen', zuletzt: 'offen', zu: new Set(), gewaehlt: false
+const zustand = $state<{
+  modus: LeistenModus;
+  zuletzt: Sichtbar;
+  zu: Set<string>;
+  gewaehlt: boolean;
+}>({
+  modus: "offen",
+  zuletzt: "offen",
+  zu: new Set(),
+  gewaehlt: false,
 });
 export const leiste = {
-	get modus() { return zustand.modus; },
-	get zu(): ReadonlySet<string> { return zustand.zu; }
+  get modus() {
+    return zustand.modus;
+  },
+  get zu(): ReadonlySet<string> {
+    return zustand.zu;
+  },
 };
 
-function lesen(): Partial<{ modus: LeistenModus; zuletzt: Sichtbar; zu: string[] }> {
-	try { return JSON.parse(localStorage.getItem(SPEICHER_SCHLUESSEL) ?? '{}') ?? {}; } catch { return {}; }
+function lesen(): Partial<{
+  modus: LeistenModus;
+  zuletzt: Sichtbar;
+  zu: string[];
+}> {
+  try {
+    return JSON.parse(localStorage.getItem(SPEICHER_SCHLUESSEL) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
 }
 function schreiben(): void {
-	try {
-		localStorage.setItem(SPEICHER_SCHLUESSEL, JSON.stringify({
-			...(zustand.gewaehlt ? { modus: zustand.modus, zuletzt: zustand.zuletzt } : {}),
-			zu: [...zustand.zu]
-		}));
-	} catch { /* ohne Speicher gilt nur der Moment */ }
+  try {
+    localStorage.setItem(
+      SPEICHER_SCHLUESSEL,
+      JSON.stringify({
+        ...(zustand.gewaehlt
+          ? { modus: zustand.modus, zuletzt: zustand.zuletzt }
+          : {}),
+        zu: [...zustand.zu],
+      }),
+    );
+  } catch {
+    /* ohne Speicher gilt nur der Moment */
+  }
 }
-const modi: LeistenModus[] = ['offen', 'kompakt', 'aus'];
+const modi: LeistenModus[] = ["offen", "kompakt", "aus"];
 
 export function leisteLaden(breitPc: boolean): void {
-	const s = lesen();
-	const standard: Sichtbar = breitPc ? 'offen' : 'kompakt';
-	zustand.gewaehlt = modi.includes(s.modus as LeistenModus);
-	zustand.modus = zustand.gewaehlt ? (s.modus as LeistenModus) : standard;
-	zustand.zuletzt = s.zuletzt === 'offen' || s.zuletzt === 'kompakt' ? s.zuletzt : standard;
-	zustand.zu = new Set(Array.isArray(s.zu) ? s.zu.filter((x) => typeof x === 'string') : []);
+  const s = lesen();
+  const standard: Sichtbar = breitPc ? "offen" : "kompakt";
+  zustand.gewaehlt = modi.includes(s.modus as LeistenModus);
+  zustand.modus = zustand.gewaehlt ? (s.modus as LeistenModus) : standard;
+  zustand.zuletzt =
+    s.zuletzt === "offen" || s.zuletzt === "kompakt" ? s.zuletzt : standard;
+  zustand.zu = new Set(
+    Array.isArray(s.zu) ? s.zu.filter((x) => typeof x === "string") : [],
+  );
 }
 export function modusSetzen(m: Sichtbar): void {
-	zustand.modus = m; zustand.zuletzt = m; zustand.gewaehlt = true; schreiben();
+  zustand.modus = m;
+  zustand.zuletzt = m;
+  zustand.gewaehlt = true;
+  schreiben();
 }
 export function leisteUmschalten(): void {
-	if (zustand.modus === 'aus') zustand.modus = zustand.zuletzt;
-	else { zustand.zuletzt = zustand.modus; zustand.modus = 'aus'; }
-	zustand.gewaehlt = true; schreiben();
+  if (zustand.modus === "aus") zustand.modus = zustand.zuletzt;
+  else {
+    zustand.zuletzt = zustand.modus;
+    zustand.modus = "aus";
+  }
+  zustand.gewaehlt = true;
+  schreiben();
 }
 export function kategorieUmschalten(id: string): void {
-	const zu = new Set(zustand.zu);
-	if (zu.has(id)) zu.delete(id); else zu.add(id);
-	zustand.zu = zu; schreiben();
+  const zu = new Set(zustand.zu);
+  if (zu.has(id)) zu.delete(id);
+  else zu.add(id);
+  zustand.zu = zu;
+  schreiben();
 }
 export function kategorieOffen(id: string): boolean {
-	return !zustand.zu.has(id);
+  return !zustand.zu.has(id);
 }
 /** Brief §5.2: Die aktive Kategorie öffnet sich automatisch, bleibt danach aber zuklappbar. */
 export function kategorieBetreten(id: string): void {
-	if (!zustand.zu.has(id)) return;
-	const zu = new Set(zustand.zu);
-	zu.delete(id);
-	zustand.zu = zu;
-	schreiben();
+  if (!zustand.zu.has(id)) return;
+  const zu = new Set(zustand.zu);
+  zu.delete(id);
+  zustand.zu = zu;
+  schreiben();
 }
 export function leisteZuruecksetzen(): void {
-	zustand.modus = 'offen'; zustand.zuletzt = 'offen'; zustand.zu = new Set(); zustand.gewaehlt = false;
+  zustand.modus = "offen";
+  zustand.zuletzt = "offen";
+  zustand.zu = new Set();
+  zustand.gewaehlt = false;
 }
 ```
 
@@ -438,6 +651,7 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 ### Task 3: Seitenleiste, Kopfleiste und Rahmen
 
 **Files:**
+
 - Modify: `apps/web/src/lib/components/Seitenleiste.svelte` (umbauen)
 - Create: `apps/web/src/lib/components/Kopfleiste.svelte` (aus `KopfleisteHandy.svelte` per `git mv`, dann erweitern)
 - Modify: `apps/web/src/lib/components/AppRahmen.svelte`
@@ -446,6 +660,7 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 - Test: `apps/web/src/lib/components/seitenleiste.svelte.spec.ts` (neu, Browser-Komponententest)
 
 **Interfaces:**
+
 - Consumes: `pcKategorien`, `kategorieAktiv`, `eintragAktiv`, `fussNavigation` (Task 1); `leiste`, `modusSetzen`, `leisteUmschalten`, `kategorieUmschalten`, `kategorieOffen`, `leisteLaden` (Task 2).
 - Produces:
   - Die Seitenleiste hat `id="hauptnavigation"`, das `nav` hat `aria-label="Hauptnavigation"`.
@@ -523,11 +738,11 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 </nav>
 ```
 
-  - Ein `$effect` in der Seitenleiste ruft bei jedem Pfadwechsel für die Kategorie, deren `kategorieAktiv` wahr ist, `kategorieBetreten(id)` auf. Er hängt nur vom Pfad ab, nicht von `leiste.zu` (Store-Zugriff in `untrack`). Sonst klappt Zuklappen sofort wieder auf.
-  - Die Kategorie-Kopfzeile ist nur auf ihrer Übersicht selbst `aria-current="page"`, wenn ihr `pfad` die Übersicht ist. Eine aktive Kategorie bekommt nur eine leise Markierung (z. B. hellere Schrift), keine Vollfläche.
-  - Bei einem aktiven Eintrag zeigt nur der Eintrag die Vollfläche.
-  - Fehlende Icons (`chevron-down`, `chevrons-left`, `chevrons-right`, `panel-left`) als Lucide-Pfade in `lib/icons.ts` ergänzen.
-  - CSS: In der kompakten Leiste sind die Links 44 × 44 px groß und zentriert, `hr` mit `border-color: rgba(255,255,255,0.15)`, der Fuß bleibt unten (`margin-top: auto`). Kein `transform`.
+- Ein `$effect` in der Seitenleiste ruft bei jedem Pfadwechsel für die Kategorie, deren `kategorieAktiv` wahr ist, `kategorieBetreten(id)` auf. Er hängt nur vom Pfad ab, nicht von `leiste.zu` (Store-Zugriff in `untrack`). Sonst klappt Zuklappen sofort wieder auf.
+- Die Kategorie-Kopfzeile ist nur auf ihrer Übersicht selbst `aria-current="page"`, wenn ihr `pfad` die Übersicht ist. Eine aktive Kategorie bekommt nur eine leise Markierung (z. B. hellere Schrift), keine Vollfläche.
+- Bei einem aktiven Eintrag zeigt nur der Eintrag die Vollfläche.
+- Fehlende Icons (`chevron-down`, `chevrons-left`, `chevrons-right`, `panel-left`) als Lucide-Pfade in `lib/icons.ts` ergänzen.
+- CSS: In der kompakten Leiste sind die Links 44 × 44 px groß und zentriert, `hr` mit `border-color: rgba(255,255,255,0.15)`, der Fuß bleibt unten (`margin-top: auto`). Kein `transform`.
 
 - [ ] **Step 3: Kopfleiste.**
   - `git mv KopfleisteHandy.svelte Kopfleiste.svelte`. Prop `pc: boolean`.
@@ -570,6 +785,7 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 ### Task 4: Übersichtsseiten und Menü-Links
 
 **Files:**
+
 - Create: `apps/web/src/lib/components/UebersichtKarten.svelte`
 - Create: `apps/web/src/routes/mein-bereich/+page.svelte`, `apps/web/src/routes/entdecken/+page.svelte`, `apps/web/src/routes/organisation/+page.svelte`
 - Modify: `apps/web/src/routes/mehr/+page.svelte`
@@ -577,6 +793,7 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 - Test: `apps/web/src/routes/uebersichten.svelte.spec.ts` (neu)
 
 **Interfaces:**
+
 - Consumes: `pcKategorien`, `uebersichtPfade`, `type MenueEintrag` (Task 1).
 - Produces:
   - `UebersichtKarten` mit den Props `{ eintraege: MenueEintrag[]; vorschau?: Record<string, string> }` (Schlüssel = `eintrag.id`).
@@ -625,82 +842,127 @@ Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch übe
 ### Task 5: E2E für die Shell
 
 **Files:**
+
 - Create: `apps/web/src/routes/shell.e2e.ts`
 
 **Interfaces:**
+
 - Consumes: `aria-label`s aus Task 3, Seiten aus Task 4, Hilfen `test`, `expect`, `amHandy`, `alsLeitung`, `hauptnavigation` aus `lib/e2e-hilfen.ts`.
 
 - [ ] **Step 1: Tests schreiben.**
 
 ```ts
-import { alsLeitung, amHandy, expect, hauptnavigation, test } from '../lib/e2e-hilfen';
+import {
+  alsLeitung,
+  amHandy,
+  expect,
+  hauptnavigation,
+  test,
+} from "../lib/e2e-hilfen";
 
-test.describe('PC-Seitenleiste (Rework P3)', () => {
-	test.beforeEach(({ page }) => test.skip(amHandy(page), 'nur PC'));
+test.describe("PC-Seitenleiste (Rework P3)", () => {
+  test.beforeEach(({ page }) => test.skip(amHandy(page), "nur PC"));
 
-	test('drei Zustände, nach Neuladen gemerkt', async ({ page }) => {
-		await page.goto('/');
-		const nav = hauptnavigation(page);
-		await nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' }).click();
-		await expect(nav.getByRole('link', { name: 'Galerie' })).toBeVisible();
-		await expect(nav.getByText('Entdecken', { exact: true })).toHaveCount(0);
-		await page.reload();
-		await expect(hauptnavigation(page).getByRole('button', { name: 'Leiste mit Namen zeigen' })).toBeVisible();
-		await page.getByRole('button', { name: 'Navigation ausblenden' }).click();
-		await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
-		await page.reload();
-		await page.getByRole('button', { name: 'Navigation einblenden' }).click();
-		await expect(hauptnavigation(page).getByRole('button', { name: 'Leiste mit Namen zeigen' })).toBeVisible();
-	});
+  test("drei Zustände, nach Neuladen gemerkt", async ({ page }) => {
+    await page.goto("/");
+    const nav = hauptnavigation(page);
+    await nav.getByRole("button", { name: "Als Icon-Leiste zeigen" }).click();
+    await expect(nav.getByRole("link", { name: "Galerie" })).toBeVisible();
+    await expect(nav.getByText("Entdecken", { exact: true })).toHaveCount(0);
+    await page.reload();
+    await expect(
+      hauptnavigation(page).getByRole("button", {
+        name: "Leiste mit Namen zeigen",
+      }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Navigation ausblenden" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Hauptnavigation" }),
+    ).toHaveCount(0);
+    await page.reload();
+    await page.getByRole("button", { name: "Navigation einblenden" }).click();
+    await expect(
+      hauptnavigation(page).getByRole("button", {
+        name: "Leiste mit Namen zeigen",
+      }),
+    ).toBeVisible();
+  });
 
-	test('Kategorie klappen, beim Betreten öffnet sie sich, Name führt zur Übersicht', async ({ page }) => {
-		await page.goto('/');
-		const nav = hauptnavigation(page);
-		await nav.getByRole('button', { name: 'Entdecken zuklappen' }).click();
-		await expect(nav.getByRole('link', { name: 'Fundbüro' })).toBeHidden();
-		await page.reload();
-		await expect(hauptnavigation(page).getByRole('link', { name: 'Fundbüro' })).toBeHidden();
-		await hauptnavigation(page).getByRole('link', { name: 'Entdecken' }).click();
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entdecken');
-		await expect(hauptnavigation(page).getByRole('link', { name: 'Fundbüro' })).toBeVisible();
-	});
+  test("Kategorie klappen, beim Betreten öffnet sie sich, Name führt zur Übersicht", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const nav = hauptnavigation(page);
+    await nav.getByRole("button", { name: "Entdecken zuklappen" }).click();
+    await expect(nav.getByRole("link", { name: "Fundbüro" })).toBeHidden();
+    await page.reload();
+    await expect(
+      hauptnavigation(page).getByRole("link", { name: "Fundbüro" }),
+    ).toBeHidden();
+    await hauptnavigation(page)
+      .getByRole("link", { name: "Entdecken" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Entdecken",
+    );
+    await expect(
+      hauptnavigation(page).getByRole("link", { name: "Fundbüro" }),
+    ).toBeVisible();
+  });
 
-	test('Pfeil per Tastatur', async ({ page }) => {
-		await page.goto('/kalender');
-		const pfeil = hauptnavigation(page).getByRole('button', { name: 'Aktivitäten zuklappen' });
-		await pfeil.focus();
-		await page.keyboard.press('Enter');
-		await expect(hauptnavigation(page).getByRole('button', { name: 'Aktivitäten aufklappen' })).toBeFocused();
-	});
+  test("Pfeil per Tastatur", async ({ page }) => {
+    await page.goto("/kalender");
+    const pfeil = hauptnavigation(page).getByRole("button", {
+      name: "Aktivitäten zuklappen",
+    });
+    await pfeil.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      hauptnavigation(page).getByRole("button", {
+        name: "Aktivitäten aufklappen",
+      }),
+    ).toBeFocused();
+  });
 
-	test('Organisation nur für Leitung', async ({ page }) => {
-		await page.goto('/');
-		await expect(hauptnavigation(page).getByRole('link', { name: 'Organisation' })).toHaveCount(0);
-		// Direktaufruf als Eltern: In der App navigieren statt Deep-Link, wenn die Vorschau-Basis
-		// das verlangt (siehe Fallen). Sonst page.goto('/organisation').
-		await page.goto('/organisation');
-		await expect(page.getByText('Diese Übersicht ist für die Leitung.')).toBeVisible();
-		await alsLeitung(page);
-		await hauptnavigation(page).getByRole('link', { name: 'Organisation' }).click();
-		await expect(page.getByRole('main').getByRole('link', { name: /^Gruppe/ })).toBeVisible();
-	});
+  test("Organisation nur für Leitung", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      hauptnavigation(page).getByRole("link", { name: "Organisation" }),
+    ).toHaveCount(0);
+    // Direktaufruf als Eltern: In der App navigieren statt Deep-Link, wenn die Vorschau-Basis
+    // das verlangt (siehe Fallen). Sonst page.goto('/organisation').
+    await page.goto("/organisation");
+    await expect(
+      page.getByText("Diese Übersicht ist für die Leitung."),
+    ).toBeVisible();
+    await alsLeitung(page);
+    await hauptnavigation(page)
+      .getByRole("link", { name: "Organisation" })
+      .click();
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /^Gruppe/ }),
+    ).toBeVisible();
+  });
 });
 
-test('Handy: Kopfleiste bleibt beim Scrollen sichtbar, Menütitel verlinken Übersichten', async ({ page }) => {
-	test.skip(!amHandy(page), 'nur Handy');
-	await page.goto('/kalender');
-	await page.mouse.wheel(0, 2000);
-	await expect(page.getByRole('banner')).toBeInViewport();
-	await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
-	await page.getByRole('link', { name: 'Entdecken' }).first().click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entdecken');
+test("Handy: Kopfleiste bleibt beim Scrollen sichtbar, Menütitel verlinken Übersichten", async ({
+  page,
+}) => {
+  test.skip(!amHandy(page), "nur Handy");
+  await page.goto("/kalender");
+  await page.mouse.wheel(0, 2000);
+  await expect(page.getByRole("banner")).toBeInViewport();
+  await hauptnavigation(page).getByRole("link", { name: "Menü" }).click();
+  await page.getByRole("link", { name: "Entdecken" }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entdecken");
 });
 ```
 
-  Anmerkungen:
-  - Die Fixture meldet bei jedem `goto` als Eltern an. Wenn das `localStorage` der Leiste dabei gelöscht wird, schlägt der Neuladen-Test fehl: dann in `e2e-hilfen.ts` nachsehen und den Schlüssel `jh.leiste` erhalten.
-  - Die Rolle `banner` setzt `<header>` außerhalb von `main` voraus.
-  - Wenn `/kalender` am Handy zu kurz zum Scrollen ist, eine längere Seite nehmen, z. B. `/spiele`.
+Anmerkungen:
+
+- Die Fixture meldet bei jedem `goto` als Eltern an. Wenn das `localStorage` der Leiste dabei gelöscht wird, schlägt der Neuladen-Test fehl: dann in `e2e-hilfen.ts` nachsehen und den Schlüssel `jh.leiste` erhalten.
+- Die Rolle `banner` setzt `<header>` außerhalb von `main` voraus.
+- Wenn `/kalender` am Handy zu kurz zum Scrollen ist, eine längere Seite nehmen, z. B. `/spiele`.
 - [ ] **Step 2: Lokal laufen lassen**: `npx playwright test src/routes/shell.e2e.ts` (bei Bedarf eigene Config auf 4174), alle grün. Fehler systematisch beheben, nicht die Erwartung aufweichen, außer der Text weicht bewusst ab.
 - [ ] **Step 3: Commit** `test(e2e): Shell PC und Kopfleiste (Rework P3)`.
 
