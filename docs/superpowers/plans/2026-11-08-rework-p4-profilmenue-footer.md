@@ -202,6 +202,24 @@ it("jedes Demo-Konto hat eine erfundene Adresse unter example.org", () => {
 
 ---
 
+#### Ergänzungen nach Plan-Review (verbindlich, gehen dem Text oben vor)
+
+1. **Der Dialog „Ansicht wechseln“ liegt außerhalb des Menü-Panels.**
+   - Sein Zustand (`wechselnOffen`) liegt auf Ebene von `ProfilMenue`, und er wird als Geschwister des Dropdowns bzw. Sheets gerendert, nie darin.
+   - Ein Klick auf „Ansicht wechseln“ schließt erst das Menü und öffnet dann den Dialog.
+   - Grund: Am PC würde der `pointerdown`-außerhalb-Handler den Klick im Dialog als „außerhalb“ werten. Am Handy würde ein `<dialog>` im Sheet-`<dialog>` mit dem Sheet verschwinden.
+   - Komponententest 4 läuft für PC- und Handy-Breite.
+2. **Der Menükopf zeigt zusätzlich eine kleine Zeile `konto.titel · konto.zusatz`**, wie bisher der Kontoblock, z. B. „Leiter*in · Leitung Füchse“, ohne `zusatz` nur der Titel.
+   - Bestehende E2E-Prüfungen wie `angemeldetAls(page, 'Leitung Füchse')` in `rahmen.e2e.ts`, `katrinAngemeldet` in `doppelrolle.e2e.ts`, `leitung.e2e.ts` und `anmeldung.e2e.ts:178` werden nicht gelöscht oder abgeschwächt.
+   - Sie lesen den Text jetzt aus dem geöffneten Profilmenü und schließen es danach wieder mit Esc. Gilt am PC und am Handy.
+   - Die Prüfung „Kopfleiste enthält den Namen nicht“ bleibt.
+3. **Die nativen Schließwege halten den Zustand synchron.**
+   - Esc bzw. Zurück-Geste schließen den `<dialog>` am Browser vorbei. Deshalb `close`- und `cancel`-Events abfangen und `offen = false` setzen, für Sheet und Wechsel-Dialog.
+   - Komponententest: Handy-Breite öffnen, Esc, erneut öffnen → sichtbar. Dasselbe für den Wechsel-Dialog.
+4. **PC-Dropdown:** roving `tabindex`, also nur der fokussierte `menuitem` mit `tabindex=0`. Tab bzw. Shift+Tab schließen das Menü und geben den Fokus regulär weiter.
+
+---
+
 ### Task 3: Seiten Profil, Einstellungen, Konto & Sicherheit, Anleitung, Rechtstexte
 
 **Files:**
@@ -264,6 +282,13 @@ it("jedes Demo-Konto hat eine erfundene Adresse unter example.org", () => {
   - Knöpfe „Senden“ und „Abbrechen“. Keine Speicherung, kein Netzwerk.
 - [ ] **Step 4:** Specs grün, `npm run check`.
 - [ ] **Step 5: Commit** `feat: Feedback & Kontakt mit Testversions-Formular (Rework P4)`
+
+---
+
+#### Ergänzung nach Plan-Review (verbindlich, geht dem Text oben vor)
+
+- Die „Seite“ für „Fehler melden“ kommt nicht aus `?von=`. Die Seite `/feedback` merkt sich per `afterNavigate(({ from }) => …)` aus `$app/navigation` den Pfad, von dem man kam (ohne Basis, siehe `ohneBasis` in `lib/navigation.ts`), und nimmt ihn als Seite. Ohne `from`, also bei einem Direktaufruf, steht dort `/feedback`. Die URL bleibt sauber.
+- Komponenten- bzw. E2E-Fall: Vom Kalender über das Profilmenü zu Feedback & Kontakt, dann „Fehler melden“. Der Kasten zeigt „Seite: /kalender“. Diesen Fall in `profilmenue.e2e.ts` (Task 5) aufnehmen, wenn er sich im Komponententest nicht abbilden lässt.
 
 ---
 
