@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Fusszeile from './Fusszeile.svelte';
 	import Kopfleiste from './Kopfleiste.svelte';
 	import Meldungen from './Meldungen.svelte';
 	import Seitenleiste from './Seitenleiste.svelte';
@@ -54,19 +55,32 @@
 	<main class="inhalt" id="inhalt" tabindex="-1">
 		{@render children()}
 	</main>
+	<!-- Footer am Ende des Inhalts (Rework P4, Spez. §6), am Handy über der unteren Leiste. -->
+	<Fusszeile />
 	<div class="nur-handy"><UntereNavigation /></div>
 </div>
 <Meldungen />
 
 <style>
+	/*
+	 * Handy: Spalte über die Fensterhöhe unter der Kopfleiste (56 px + sichere
+	 * Zone), damit der Footer auch auf kurzen Seiten unten sitzt (`margin-top:
+	 * auto`). Den Platz für die feste untere Leiste (ca. 60 px + sichere Zone)
+	 * trägt seit P4 der Footer, nicht mehr `main`.
+	 */
 	.rahmen {
-		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+		min-height: calc(100vh - 56px);
+		min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
 	}
 	.inhalt {
-		/* Platz für die untere Leiste (ca. 64 px + sichere Zone). */
-		padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+		padding: 16px 16px var(--abstand-5);
 		max-width: 1180px;
 		outline: none;
+	}
+	.rahmen > :global(.fusszeile) {
+		padding: 0 16px calc(72px + env(safe-area-inset-bottom, 0px));
 	}
 	.zum-inhalt {
 		position: absolute;
@@ -92,7 +106,10 @@
 			--leiste-breite: 272px;
 			display: grid;
 			grid-template-columns: var(--leiste-breite) minmax(0, 1fr);
-			grid-template-rows: auto 1fr;
+			/* Kopfleiste, Inhalt, Footer (Rework P4): Der Inhalt füllt, der Footer sitzt unten. */
+			grid-template-rows: auto 1fr auto;
+			min-height: 100vh;
+			min-height: 100dvh;
 			transition: grid-template-columns 160ms ease;
 		}
 		.rahmen.kompakt {
@@ -104,7 +121,8 @@
 		.nur-pc {
 			display: block;
 			grid-column: 1;
-			grid-row: 1 / span 2;
+			/* Über alle Reihen, sonst endete die klebende Leiste über dem Footer. */
+			grid-row: 1 / -1;
 			min-width: 0;
 		}
 		/*
@@ -120,12 +138,18 @@
 			grid-row: 2;
 			min-width: 0;
 		}
+		.rahmen > :global(.fusszeile) {
+			grid-column: 2;
+			grid-row: 3;
+			min-width: 0;
+			padding: 0 40px var(--abstand-3);
+		}
 		.nur-handy {
 			display: none;
 		}
 		.inhalt {
 			/* Die Kopfleiste darüber gibt schon Luft nach oben. */
-			padding: var(--abstand-5) 40px 48px;
+			padding: var(--abstand-5) 40px var(--abstand-6);
 		}
 	}
 	@media (min-width: 960px) and (prefers-reduced-motion: reduce) {

@@ -60,8 +60,6 @@
 	</section>
 {/each}
 
-<footer class="fuss">Impressum und Datenschutz folgen vor dem Echtbetrieb.</footer>
-
 <style>
 	.kategorie + .kategorie {
 		margin-top: var(--abstand-5);
@@ -147,11 +145,6 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-	.fuss {
-		padding-top: var(--abstand-5);
-		font-size: var(--text-klein);
-		color: var(--text-leise);
 	}
 	@media (min-width: 960px) {
 		.kategorie {

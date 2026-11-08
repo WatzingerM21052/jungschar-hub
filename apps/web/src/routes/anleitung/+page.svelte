@@ -2,6 +2,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -63,7 +64,10 @@
 		}
 	];
 
-	const eigene = $derived.by((): Art => {
+	// Ohne Login (die Seite ist frei, Footer) neutral: feste Reihenfolge, alles zu.
+	// Sonst stünde hier die Kontoart des zuletzt Angemeldeten.
+	const eigene = $derived.by((): Art | null => {
+		if (!sitzung.angemeldet) return null;
 		const a = ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId);
 		if (a === 'eltern' || a === 'jugend' || a === 'mitglied') return a;
 		return konten[a].rolle === 'leitung' ? 'leitung' : 'eltern';

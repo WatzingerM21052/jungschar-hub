@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import ProfilMenue from '#lib/components/ProfilMenue.svelte';
 import Seitenleiste from '#lib/components/Seitenleiste.svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -113,7 +114,12 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
+		// Angemeldet bleibt Katrin: seit Rework P4 im Kopf des Profilmenüs, nicht in der Leiste.
+		expect(page.getByText('Katrin', { exact: true }).elements()).toHaveLength(0);
+		await render(ProfilMenue);
+		await page.getByRole('button', { name: 'Profilmenü öffnen' }).click();
 		await expect.element(page.getByText('Katrin', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Leiter*in · Leitung Füchse')).toBeVisible();
 	});
 
 	it('Seitenleiste als Theresa: kein „Mein Bereich“', async () => {
