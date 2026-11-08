@@ -130,7 +130,27 @@ describe('pcKategorien (Rework P3)', () => {
 		expect(kats(pcKategorien('leitung', false, [])).some((k) => k.id === 'organisation')).toBe(false);
 	});
 
-	it('geht keinen Zugang verloren: alle Ziele aus Menü und Handy-Leiste kommen vor', () => {
+	it('geht keinen Zugang verloren: alle Ziele der alten PC-Seitenleiste kommen vor', () => {
+		// Feste Liste aus der alten `seitenNavigation` (vor P3), nicht daraus abgeleitet,
+		// weil `pcKategorien` selbst auf `menueNavigation` aufbaut.
+		const alt: Record<string, string[]> = {
+			eltern: ['/', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/mehr/infos', '/mehr/pass', '/spiele', '/fundbuero', '/galerie'],
+			jugend: ['/', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/spiele', '/fundbuero', '/galerie'],
+			leitung: ['/leitung', '/kalender', '/aktionen', '/minis', '/spiele', '/fundbuero', '/galerie'],
+			'leitung+familie': ['/leitung', '/kalender', '/aktionen', '/minis', '/mehr/kinder', '/mehr/infos', '/mehr/pass', '/spiele', '/fundbuero', '/galerie']
+		};
+		const ziele = (b: PcBlock[]) =>
+			b.flatMap((x) => (x.art === 'punkt' ? [x.eintrag.pfad] : [x.pfad, ...x.eintraege.map((e) => e.pfad)]));
+		for (const rolle of rollen)
+			for (const p of alt[rolle]) expect(ziele(pcKategorien(rolle, false, [])), `${rolle}: ${p}`).toContain(p);
+		for (const p of alt['leitung+familie'])
+			expect(ziele(pcKategorien('leitung', true, [])), `leitung+familie: ${p}`).toContain(p);
+		// Zusätzlich die Leitungswerkzeuge (früher nur über Leitungsraum/Menü erreichbar):
+		for (const p of ['/leitung/gruppe', '/leitung/planen', '/leitung/minis', '/leitung/aktionen', '/leitung/verwaltung'])
+			expect(ziele(pcKategorien('leitung', false, alleW))).toContain(p);
+	});
+
+	it('enthält alle Ziele aus Menü und Handy-Leiste', () => {
 		for (const rolle of rollen)
 			for (const mitFamilie of [false, true]) {
 				const pc = pcKategorien(rolle, mitFamilie, alleW).flatMap((b) =>
@@ -251,7 +271,8 @@ git commit -m "feat(nav): PC-Kategorien als Daten (Rework P3)"
   export function modusSetzen(m: 'offen' | 'kompakt'): void;
   export function leisteUmschalten(): void;                // aus ↔ letzter sichtbarer Modus
   export function kategorieUmschalten(id: string): void;   // zu ↔ offen, gemerkt
-  export function kategorieOffen(id: string, aktiv: boolean): boolean; // aktiv ⇒ immer true
+  export function kategorieOffen(id: string): boolean;
+  export function kategorieBetreten(id: string): void;     // beim Routenwechsel in eine Kategorie: aus `zu` entfernen (gemerkt)
   export const SPEICHER_SCHLUESSEL = 'jh.leiste';
   /** nur für Tests */ export function leisteZuruecksetzen(): void;
   ```
@@ -262,7 +283,7 @@ git commit -m "feat(nav): PC-Kategorien als Daten (Rework P3)"
 ```ts
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-	kategorieOffen, kategorieUmschalten, leiste, leisteLaden, leisteUmschalten,
+	kategorieBetreten, kategorieOffen, kategorieUmschalten, leiste, leisteLaden, leisteUmschalten,
 	leisteZuruecksetzen, modusSetzen, SPEICHER_SCHLUESSEL
 } from './leiste.svelte';
 
@@ -303,14 +324,17 @@ describe('Leistenzustand (Rework P3)', () => {
 		expect(JSON.parse(speicher.get(SPEICHER_SCHLUESSEL)!).modus).toBe('kompakt');
 	});
 
-	it('merkt zugeklappte Kategorien, die aktive bleibt offen', () => {
+	it('merkt zugeklappte Kategorien, beim Betreten öffnet sich die Kategorie', () => {
 		leisteLaden(true);
 		kategorieUmschalten('entdecken');
-		expect(kategorieOffen('entdecken', false)).toBe(false);
-		expect(kategorieOffen('entdecken', true)).toBe(true);
+		expect(kategorieOffen('entdecken')).toBe(false);
 		leisteZuruecksetzen();
 		leisteLaden(true);
-		expect(kategorieOffen('entdecken', false)).toBe(false);
+		expect(kategorieOffen('entdecken')).toBe(false);
+		kategorieBetreten('entdecken');
+		expect(kategorieOffen('entdecken')).toBe(true);
+		kategorieUmschalten('entdecken'); // danach normal wieder zuklappbar
+		expect(kategorieOffen('entdecken')).toBe(false);
 		expect(leiste.modus).toBe('offen'); // Klappen setzt keinen Modus fest
 		leisteLaden(false);
 		expect(leiste.modus).toBe('kompakt');
@@ -387,15 +411,23 @@ export function kategorieUmschalten(id: string): void {
 	if (zu.has(id)) zu.delete(id); else zu.add(id);
 	zustand.zu = zu; schreiben();
 }
-export function kategorieOffen(id: string, aktiv: boolean): boolean {
-	return aktiv || !zustand.zu.has(id);
+export function kategorieOffen(id: string): boolean {
+	return !zustand.zu.has(id);
+}
+/** Brief §5.2: Die aktive Kategorie öffnet sich automatisch, bleibt danach aber zuklappbar. */
+export function kategorieBetreten(id: string): void {
+	if (!zustand.zu.has(id)) return;
+	const zu = new Set(zustand.zu);
+	zu.delete(id);
+	zustand.zu = zu;
+	schreiben();
 }
 export function leisteZuruecksetzen(): void {
 	zustand.modus = 'offen'; zustand.zuletzt = 'offen'; zustand.zu = new Set(); zustand.gewaehlt = false;
 }
 ```
 
-Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen? Nein, nach Spezifikation ist die aktive immer offen. Der Pfeil wird dann `disabled`-artig angezeigt: `aria-expanded="true"` und ein Hinweis-Tooltip „Aktuelle Kategorie“. Das UI dazu kommt in Task 3, der Store braucht nichts dafür.
+Die aktive Kategorie öffnet sich beim Betreten (Routenwechsel) automatisch über `kategorieBetreten`. Danach lässt sie sich normal zuklappen, es gibt keinen toten Knopf.
 
 - [ ] **Step 4: Tests grün** (`npx vitest --run src/lib/shell/leiste.spec.ts`), `npm run check`.
 
@@ -426,7 +458,7 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 
 - [ ] **Step 1: Failing Komponententest** `seitenleiste.svelte.spec.ts`. Muster wie in `routes/leitung/doppelrolle.svelte.spec.ts` (render, `page.getByRole`). Fälle:
   1. Offen als Eltern: Links „Aktivitäten“, „Mein Bereich“, „Entdecken“ vorhanden, kein „Organisation“, Knopf „Entdecken zuklappen“ mit `aria-expanded="true"`.
-  2. Klick auf „Entdecken zuklappen“ → Link „Galerie“ ist nicht mehr sichtbar, Knopf heißt „Entdecken aufklappen“.
+  2. Klick auf „Entdecken zuklappen“ → Link „Galerie“ ist nicht mehr sichtbar, Knopf heißt „Entdecken aufklappen“. Auch die aktive Kategorie lässt sich zuklappen, kein Knopf ist ohne Wirkung.
   3. `modusSetzen('kompakt')` → keine Kategorietitel, Link mit `aria-label` „Galerie“ ist vorhanden, Trennlinien `role="separator"` ≥ 3.
   4. Als Leitung (wie `doppelrolle.svelte.spec.ts` einrichten): „Organisation“ mit „Verwaltung“, kein „Mein Bereich“ für Theresa; für Katrin „Mein Bereich“ mit „Meine Kinder“.
 
@@ -457,7 +489,7 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 			<!-- Link wie heute; kompakt: nur Icon, aria-label + title = Label -->
 		{:else}
 			{@const aktiv = kategorieAktiv(b, pfadOhneBasis)}
-			{@const offen = kategorieOffen(b.id, aktiv)}
+			{@const offen = kategorieOffen(b.id)}
 			{#if kompakt}
 				<hr role="separator" />  <!-- vor jeder Kategorie -->
 				<!-- alle b.eintraege als Icon-Links -->
@@ -468,8 +500,7 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 					{#if b.eintraege.length > 1}
 						<button type="button" class="pfeil" aria-expanded={offen} aria-controls="kat-{b.id}"
 							aria-label="{b.titel} {offen ? 'zuklappen' : 'aufklappen'}"
-							title={aktiv ? 'Aktuelle Kategorie' : undefined}
-							onclick={() => !aktiv && kategorieUmschalten(b.id)}>
+							onclick={() => kategorieUmschalten(b.id)}>
 							<Icon name={offen ? 'chevron-down' : 'chevron-right'} groesse={18} />
 						</button>
 					{/if}
@@ -492,6 +523,7 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 </nav>
 ```
 
+  - Ein `$effect` in der Seitenleiste ruft bei jedem Pfadwechsel für die Kategorie, deren `kategorieAktiv` wahr ist, `kategorieBetreten(id)` auf. Er hängt nur vom Pfad ab, nicht von `leiste.zu` (Store-Zugriff in `untrack`). Sonst klappt Zuklappen sofort wieder auf.
   - Die Kategorie-Kopfzeile ist nur auf ihrer Übersicht selbst `aria-current="page"`, wenn ihr `pfad` die Übersicht ist. Eine aktive Kategorie bekommt nur eine leise Markierung (z. B. hellere Schrift), keine Vollfläche.
   - Bei einem aktiven Eintrag zeigt nur der Eintrag die Vollfläche.
   - Fehlende Icons (`chevron-down`, `chevrons-left`, `chevrons-right`, `panel-left`) als Lucide-Pfade in `lib/icons.ts` ergänzen.
@@ -520,6 +552,14 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 - [ ] **Step 6: Bestehende Tests anpassen.**
   - `doppelrolle.svelte.spec.ts` und `doppelrolle.e2e.ts`: „Familie“ wird zu „Mein Bereich“, die Kategorie ist der Link `getByRole('link', { name: 'Mein Bereich' })`. Den Kommentar dort anpassen.
   - Prüfen, dass `.seitenleiste .angemeldet` (`rahmen.e2e.ts`, `anmeldung.e2e.ts`, `doppelrolle.e2e.ts`) weiter findet: Das PC-Projekt in `playwright.config.ts` läuft mit 1440 × 900, der Standard ist also `offen`, und die alten Selektoren bleiben gültig.
+- [ ] **Step 6b: Mehrdeutige Links und Leitungsraum-Markierung.**
+  - Am PC stehen jetzt Leitungswerkzeuge, Familienpunkte und Entdecken-Einträge in der Seitenleiste. Jedes `page.getByRole('link', { name: 'Gruppe' | 'Planen' | 'Verwaltung' | 'Galerie' | 'Fundbüro' | 'Spielesammlung' | 'Meine Kinder' | 'Infos' | … })` ohne Eingrenzung trifft dann zwei Links (Strict-Mode-Verletzung). `{ name: 'Minis' }` ohne `exact` trifft auch „Minis-Dienstplan“.
+  - Suchen mit `grep -rn "getByRole('link', { name:" src --include=*.e2e.ts --include=*.svelte.spec.ts | grep -v "getByRole('main')\|hauptnavigation"`. Treffer auf `page.getByRole('main')` eingrenzen. Das ist die Absicht der Tests, sie meinen den Inhalt.
+  - „Leitungsraum“ ist am PC jetzt nur auf `/leitung` selbst aktiv.
+    - `leitung.e2e.ts` um Zeile 42 erwartet Leitungsraum mit `aria-current` auf der Gruppenseite. Am PC gilt dort stattdessen: „Gruppe“ in der Seitenleiste hat `aria-current`.
+    - Am Handy bleibt der Leitungsraum aktiv (P2), dafür per `amHandy(page)` verzweigen.
+    - Weitere Stellen mit `grep -n "aria-current" src/routes/*.e2e.ts` prüfen.
+  - Lokale Liste für Step 7 zusätzlich: `leitung.e2e.ts`, `verwaltung.e2e.ts`, `uebergabe.e2e.ts`, `protokoll.e2e.ts`, `konten.e2e.ts`, `bereiche.e2e.ts`, `meinkind.e2e.ts`. Wegen des RAMs einzeln nacheinander.
 - [ ] **Step 7: Prüfen.**
   - `npx vitest --run src/lib` grün, `npm run check` und `npm run lint` grün.
   - Playwright nur für `doppelrolle.e2e.ts`, `rahmen.e2e.ts`, `startseite.e2e.ts`, `navigation.e2e.ts`, `anmeldung.e2e.ts` lokal.
@@ -533,6 +573,7 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
 - Create: `apps/web/src/lib/components/UebersichtKarten.svelte`
 - Create: `apps/web/src/routes/mein-bereich/+page.svelte`, `apps/web/src/routes/entdecken/+page.svelte`, `apps/web/src/routes/organisation/+page.svelte`
 - Modify: `apps/web/src/routes/mehr/+page.svelte`
+- Modify: `apps/web/src/lib/verwaltung/doppelrolle.ts`, `apps/web/src/lib/verwaltung/doppelrolle.spec.ts`
 - Test: `apps/web/src/routes/uebersichten.svelte.spec.ts` (neu)
 
 **Interfaces:**
@@ -568,10 +609,16 @@ Eine Kategorie, die nur wegen „aktiv“ offen ist, kann man trotzdem zuklappen
   - `<svelte:head><title>{Titel} · Jungschar-Hub</title></svelte:head>`, `SeitenKopf titel=…`.
   - Die Navigation markiert die Kategorie über `kategorieAktiv` (Task 1), dafür ist hier nichts nötig.
 
+- [ ] **Step 3b: Bereich der neuen Routen (#79).**
+  - `bereichVon` in `lib/verwaltung/doppelrolle.ts` ordnet Routen über die Liste `FAMILIE` zu. Dort `/mein-bereich` aufnehmen, damit Katrin hier als Mutter wirkt und „Meine Kinder“ ihre Kinder zählt.
+  - `/entdecken` und `/organisation` bleiben `gemeinsam`. Organisation prüft über `navRolle()`/`kontoSicht()`.
+  - Tests:
+    - `doppelrolle.spec.ts`: `bereichVon('/mein-bereich') === 'familie'`.
+    - `uebersichten.svelte.spec.ts`: Als Katrin zeigt `/mein-bereich` bei „Meine Kinder“ die Zahl, die `familie.kinder` für sie liefert (Ben → „1 Kind“).
 - [ ] **Step 4: Menüseite.**
   - In `routes/mehr/+page.svelte` wird das `h2` der Kategorien `bereich` (nur bei > 1 Eintrag), `entdecken` und `organisation` zu `<h2 id=…><a href={resolve(uebersichtPfade[k.id])}>{k.titel} <Icon name="chevron-right" groesse={16} /></a></h2>`, mindestens 44 px hoch.
   - `aria-labelledby` bleibt, damit `getByRole('region', { name: 'Entdecken' })` in `navigation.e2e.ts` weiter passt. Der Linktext ist der Titel.
-- [ ] **Step 5: Prüfen** wie in Task 3 Step 7, zusätzlich `navigation.e2e.ts`. **Commit** `feat: Kategorieübersichten Mein Bereich, Entdecken, Organisation (Rework P3)`.
+- [ ] **Step 5: Prüfen** wie in Task 3 Step 7, zusätzlich `navigation.e2e.ts`. Nach `npm run build` prüfen, dass `build/organisation`, `build/mein-bereich` und `build/entdecken` existieren (Root-Layout: `prerender = true`, `ssr = false`). Sonst die Routen in `prerender.entries` aufnehmen. **Commit** `feat: Kategorieübersichten Mein Bereich, Entdecken, Organisation (Rework P3)`.
 
 ---
 
@@ -606,7 +653,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(hauptnavigation(page).getByRole('button', { name: 'Leiste mit Namen zeigen' })).toBeVisible();
 	});
 
-	test('Kategorie klappen, aktive bleibt offen, Name führt zur Übersicht', async ({ page }) => {
+	test('Kategorie klappen, beim Betreten öffnet sie sich, Name führt zur Übersicht', async ({ page }) => {
 		await page.goto('/');
 		const nav = hauptnavigation(page);
 		await nav.getByRole('button', { name: 'Entdecken zuklappen' }).click();

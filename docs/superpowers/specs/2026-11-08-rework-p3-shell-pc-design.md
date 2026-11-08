@@ -14,7 +14,7 @@
    - Unten in der Leiste wechselt « bzw. » zwischen offen und Icon-Leiste.
    - Der Knopf „Navigation“ in der Kopfleiste blendet die Leiste aus und ein. Sie kommt im zuletzt gewählten Zustand (offen oder Icon-Leiste) zurück.
    - Die Wahl merkt sich das Gerät. Ohne eigene Wahl gilt: ab 1200 px offen, von 960 bis 1199 px Icon-Leiste.
-5. **Aufgeklappte Kategorien:** Beim ersten Besuch sind alle offen. Was man zuklappt, merkt sich das Gerät. Die Kategorie der aktuellen Seite ist immer offen.
+5. **Aufgeklappte Kategorien:** Beim ersten Besuch sind alle offen. Was man zuklappt, merkt sich das Gerät. Betritt man eine Kategorie, öffnet sie sich automatisch. Danach lässt sie sich wieder zuklappen, kein Knopf bleibt ohne Wirkung.
 6. **Bis P4 unverändert unten in der Leiste:** Konto (`Angemeldet`), Testdaten-Hinweis, Rollenschalter, Hilfe & Schutz und Einstellungen. In der Icon-Leiste werden sie zu Icons (siehe §3.2).
 
 ## 2. Gliederung (Daten)
