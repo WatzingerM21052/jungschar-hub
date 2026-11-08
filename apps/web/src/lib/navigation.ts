@@ -80,7 +80,7 @@ const leitungsraum: NavEintrag = {
  * Leitung und der Abenteuer-Pass der Kinder (Spez. §3).
  */
 const familienEintraege: NavEintrag[] = [
-	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'users-round' },
+	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'smile' },
 	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
