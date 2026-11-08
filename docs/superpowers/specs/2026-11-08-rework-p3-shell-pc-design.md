@@ -38,7 +38,7 @@ Leere Kategorien fallen weg. Die bisherigen Gruppentitel „Werkzeuge“, „Fam
 
 **Aktiv-Markierung am PC:**
 - „Leitungsraum“ ist in der Seitenleiste nur auf `/leitung` selbst aktiv (`exakt`), die Werkzeuge auf ihren eigenen Seiten. So leuchten nie zwei Punkte gleichzeitig.
-- Die Unterseiten von `/leitung` ohne eigenes Werkzeug (`abzeichen`, `gruppen`, `info`, `termine`) ordnet `auch` dem Werkzeug zu, von dem aus sie erreicht werden. Der Plan legt diese Zuordnung nach den Rücklinks fest.
+- `/leitung/abzeichen`, `gruppen`, `info` und `termine` sind nur Weiterleitungen auf `gruppe` bzw. `planen`, sie brauchen keine Zuordnung. Unterseiten wie `/leitung/gruppe/[kind]` markieren ihr Werkzeug über den Präfix.
 - Eine Kategorie gilt als aktiv, wenn ihre Übersicht oder einer ihrer Einträge aktiv ist.
 - Die untere Handy-Leiste bleibt wie in P2. `/mein-bereich`, `/entdecken` und `/organisation` kommen dort in `auch` von „Menü“.
 
