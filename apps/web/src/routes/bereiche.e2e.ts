@@ -116,7 +116,14 @@ for (const pfad of [
 	'/galerie',
 	'/mehr',
 	'/hilfe',
-	'/einstellungen'
+	'/einstellungen',
+	// Rework P4
+	'/profil',
+	'/konto',
+	'/anleitung',
+	'/impressum',
+	'/datenschutz',
+	'/nutzungsbedingungen'
 ]) {
 	test(`kein seitliches Scrollen auf ${pfad}`, async ({ page }) => {
 		await page.goto(pfad);

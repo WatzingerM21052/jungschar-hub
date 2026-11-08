@@ -1,38 +1,22 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import InfoBox from '#lib/components/InfoBox.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import KindMarke from '#lib/components/KindMarke.svelte';
-	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
+	import { familie } from '#lib/demo/familie.svelte.ts';
 
 	// Testversion: nichts wird gespeichert.
 	let push = $state(false);
 	let erinnerungen = $state(true);
 	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
 	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
+	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
 </script>
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, Darstellung und deine Daten." />
+<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, Fotos und Darstellung." />
 
 <div class="raster">
-	<section class="karte">
-		<h2>Familie</h2>
-		<p><strong>{familie.name}</strong></p>
-		<ul class="kinder">
-			{#each familie.kinder as kind (kind.id)}
-				<li>
-					<a href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
-						><KindMarke {kind} groesse={30} /> {kind.vorname} · {gruppenText(kind)}</a
-					>
-				</li>
-			{/each}
-		</ul>
-	</section>
-
 	<section class="karte">
 		<h2>Benachrichtigungen</h2>
 		<Schalter
@@ -73,17 +57,6 @@
 			<li><span class="vorschau kirchenjahr"></span>Kirchenjahr <small>bald</small></li>
 		</ul>
 	</section>
-
-	<section class="karte">
-		<h2>Deine Daten</h2>
-		<InfoBox
-			>Im Echtbetrieb kannst du hier alle gespeicherten Daten herunterladen oder das Konto löschen.</InfoBox
-		>
-		<div class="knoepfe">
-			<Knopf disabled>Daten herunterladen</Knopf>
-			<Knopf variante="gefahr" disabled>Konto löschen</Knopf>
-		</div>
-	</section>
 </div>
 
 <style>
@@ -110,10 +83,8 @@
 		margin: 0 0 var(--abstand-1);
 		font-size: var(--text-h3);
 	}
-	p {
-		margin: 0;
-	}
 	.leise {
+		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
 		padding-bottom: var(--abstand-1);
@@ -180,11 +151,5 @@
 	.kirchenjahr {
 		background: linear-gradient(135deg, #3e7d4f 50%, #fbfcfc 50%);
 		border: 1px solid var(--farbe-linie);
-	}
-	.knoepfe {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-		padding-top: var(--abstand-1);
 	}
 </style>

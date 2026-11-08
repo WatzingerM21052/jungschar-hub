@@ -1,0 +1,161 @@
+import type { Component } from 'svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import Anleitung from './anleitung/+page.svelte';
+import Datenschutz from './datenschutz/+page.svelte';
+import Einstellungen from './einstellungen/+page.svelte';
+import Impressum from './impressum/+page.svelte';
+import Konto from './konto/+page.svelte';
+import Nutzungsbedingungen from './nutzungsbedingungen/+page.svelte';
+import Profil from './profil/+page.svelte';
+
+/*
+ * Zielseiten des Profilmenüs (Rework P4, Spez. §5): schlanke Seiten ohne
+ * Backend, Testversions-Hinweise als InfoBox, nichts erfunden.
+ */
+function zeigen(Seite: Component) {
+	for (const alt of document.querySelectorAll('main')) alt.remove();
+	render(Seite, { target: document.body.appendChild(document.createElement('main')) });
+}
+const haupt = () => page.getByRole('main');
+
+describe('Profilseiten (Rework P4)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('/profil als Eltern: Name, E-Mail, Kinder mit Gruppe, Link „Meine Kinder“, keine Schalter', async () => {
+		anmelden('eltern');
+		zeigen(Profil);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Profil');
+		await expect.element(haupt().getByText('Familie Berger').first()).toBeVisible();
+		await expect.element(haupt().getByText('familie.berger@example.org')).toBeVisible();
+		await expect.element(haupt().getByText('Elternteil', { exact: true })).toBeVisible();
+		const familie = page.getByRole('region', { name: 'Familie' });
+		await expect
+			.element(familie.getByRole('link', { name: /^Lena · / }))
+			.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder\/k-lena$/));
+		await expect.element(familie.getByRole('link', { name: /^Jonas · .*Minis/ })).toBeVisible();
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		await expect.element(bereiche.getByRole('link', { name: /^Meine Kinder/ })).toBeVisible();
+		expect(page.getByRole('switch').elements()).toHaveLength(0);
+	});
+
+	it('/profil als Theresa: Kontoart, Gruppen, Leitungsraum und Werkzeuge', async () => {
+		anmelden('verantwortlich');
+		zeigen(Profil);
+		await expect.element(haupt().getByText('Theresa', { exact: true })).toBeVisible();
+		await expect
+			.element(haupt().getByText('Jungschar-Verantwortliche*r', { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(
+				haupt()
+					.getByText(/Füchse/)
+					.first()
+			)
+			.toBeVisible();
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		for (const name of [/^Leitungsraum/, /^Gruppe/, /^Verwaltung/])
+			await expect.element(bereiche.getByRole('link', { name })).toBeVisible();
+		expect(bereiche.getByRole('link', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
+	});
+
+	it('/profil als Sophie: eigene Gruppe, „Meine Daten“, keine Familienkarte', async () => {
+		anmelden('jugend');
+		zeigen(Profil);
+		await expect.element(haupt().getByText('sophie@example.org')).toBeVisible();
+		expect(page.getByRole('region', { name: 'Familie' }).elements()).toHaveLength(0);
+		await expect
+			.element(
+				page
+					.getByRole('region', { name: 'Deine Bereiche' })
+					.getByRole('link', { name: /^Meine Daten/ })
+			)
+			.toBeVisible();
+	});
+
+	it('/einstellungen: ohne Familie und Deine Daten, mit Benachrichtigungen, Fotos, Darstellung', async () => {
+		anmelden('eltern');
+		zeigen(Einstellungen);
+		const titel = page
+			.getByRole('heading', { level: 2 })
+			.elements()
+			.map((e) => e.textContent?.trim());
+		expect(titel).toEqual(['Benachrichtigungen', 'Fotos', 'Darstellung']);
+		await expect
+			.element(page.getByText('Benachrichtigungen, Fotos und Darstellung.'))
+			.toBeVisible();
+	});
+
+	it('/konto als Theresa: Testversions-Hinweis, alle Knöpfe deaktiviert, 2FA Pflicht', async () => {
+		anmelden('verantwortlich');
+		zeigen(Konto);
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Konto & Sicherheit');
+		await expect
+			.element(page.getByText(/In der Testversion lässt sich hier nichts ändern/))
+			.toBeVisible();
+		await expect.element(haupt().getByText('theresa.verantwortlich@example.org')).toBeVisible();
+		for (const name of ['E-Mail ändern', 'Passwort ändern', 'Daten herunterladen', 'Konto löschen'])
+			await expect.element(page.getByRole('button', { name })).toBeDisabled();
+		for (const knopf of page.getByRole('main').getByRole('button').elements())
+			expect(knopf).toHaveProperty('disabled', true);
+		await expect
+			.element(
+				page.getByText(
+					'Für die Leitung Pflicht. Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.'
+				)
+			)
+			.toBeVisible();
+	});
+
+	it('/konto als Eltern: kein Pflicht-Hinweis', async () => {
+		anmelden('eltern');
+		zeigen(Konto);
+		await expect.element(haupt().getByText('familie.berger@example.org')).toBeVisible();
+		expect(page.getByText(/Für die Leitung Pflicht/).elements()).toHaveLength(0);
+	});
+
+	it('/anleitung als Eltern: „Für Eltern“ zuerst und offen, alle Kontoarten vorhanden', async () => {
+		anmelden('eltern');
+		zeigen(Anleitung);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Anleitung');
+		const abschnitte = [...document.querySelectorAll('main details')] as HTMLDetailsElement[];
+		expect(abschnitte.map((d) => d.querySelector('summary')?.textContent?.trim())).toEqual([
+			'Für Eltern',
+			'Für Jugendliche',
+			'Für Mitglieder ab 18',
+			'Für die Leitung'
+		]);
+		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false]);
+		for (const d of abschnitte) {
+			const schritte = d.querySelectorAll('ol > li').length;
+			expect(schritte).toBeGreaterThanOrEqual(3);
+			expect(schritte).toBeLessThanOrEqual(6);
+		}
+	});
+
+	it('/anleitung als Leitung: der eigene Abschnitt steht oben und ist offen', async () => {
+		anmelden('leitung');
+		zeigen(Anleitung);
+		const erster = document.querySelector('main details') as HTMLDetailsElement;
+		expect(erster.querySelector('summary')?.textContent?.trim()).toBe('Für die Leitung');
+		expect(erster.open).toBe(true);
+	});
+
+	for (const [titel, Seite] of [
+		['Impressum', Impressum],
+		['Datenschutz', Datenschutz],
+		['Nutzungsbedingungen', Nutzungsbedingungen]
+	] as const)
+		it(`/${titel.toLowerCase()}: Platzhalter ohne erfundene Angaben`, async () => {
+			anmelden('eltern');
+			zeigen(Seite);
+			await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(titel);
+			await expect.element(page.getByText(/Folgt mit dem Echtbetrieb/)).toBeVisible();
+			expect(document.querySelector('main')?.textContent).not.toContain('@');
+		});
+});
