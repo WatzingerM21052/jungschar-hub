@@ -6,7 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { menueNavigation } from '#lib/navigation.ts';
+	import { menueNavigation, uebersichtPfade, type MenueKategorie } from '#lib/navigation.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (GL zugleich Elternteil, #79).
@@ -21,6 +21,14 @@
 			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
 		)
 	);
+
+	/*
+	 * Rework P3: Die Kategorietitel führen zur Übersicht der Kategorie, außer
+	 * „Konto & Hilfe“ (keine Übersicht) und Kategorien mit nur einem Eintrag
+	 * (eine Übersicht mit einer einzigen Karte gibt es nicht).
+	 */
+	const uebersicht = (k: MenueKategorie) =>
+		k.id !== 'konto' && k.eintraege.length > 1 ? uebersichtPfade[k.id] : undefined;
 </script>
 
 <svelte:head><title>Menü · Jungschar-Hub</title></svelte:head>
@@ -28,8 +36,16 @@
 <SeitenKopf titel="Menü" />
 
 {#each kategorien as k (k.id)}
+	{@const ziel = uebersicht(k)}
 	<section class="kategorie" aria-labelledby="menue-{k.id}">
-		<h2 id="menue-{k.id}">{k.titel}</h2>
+		<h2 id="menue-{k.id}">
+			{#if ziel}
+				<a class="titel" href={resolve(ziel)}>{k.titel}<Icon name="chevron-right" groesse={16} /></a
+				>
+			{:else}
+				{k.titel}
+			{/if}
+		</h2>
 		<div class="karte">
 			{#if k.id === 'konto'}
 				<div class="wer"><Angemeldet hell /></div>
@@ -65,6 +81,20 @@
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--text-leise);
+	}
+	/* Titel als Link zur Übersicht: gleiche Optik, aber volle Klickfläche (44 px). */
+	h2 .titel {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		color: inherit;
+		text-decoration: none;
+		border-radius: var(--radius-knopf);
+	}
+	h2 .titel:hover,
+	h2 .titel:focus-visible {
+		color: var(--akzent);
 	}
 	.karte {
 		background: var(--flaeche);
