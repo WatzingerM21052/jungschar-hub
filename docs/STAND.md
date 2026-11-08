@@ -1,16 +1,39 @@
 # Projektstand & Übergabe
 
-**Stand:** 7. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P2 fertig. Als Nächstes: P3 Shell PC (siehe §0)**
+**Stand:** 8. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P3 fertig. Als Nächstes: P4 Profilmenü/Footer (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 7. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 8. November 2026)
 
-**Als Nächstes: P3 Shell PC (Seitenleiste mit drei Zuständen, einklappbare Kategorien Start/Kalender/Aktivitäten/Mein Bereich/Entdecken/Organisation), vorher brainstormen.** Die Kategorien liegen schon als Daten vor: `menueNavigation()` in `lib/navigation.ts`, die Leitungswerkzeuge über `leitungsWerkzeuge()` in `lib/verwaltung/rechte.ts`.
+**Als Nächstes: P4 Profilmenü/Footer, vorher brainstormen.** Konto, Rollenschalter, Hilfe & Schutz und Einstellungen stehen bis dahin unten in der PC-Seitenleiste bzw. im Block „Konto & Hilfe“ der Menüseite. Die Kopfleiste (`Kopfleiste.svelte`, Handy und PC) hat rechts den Platz für Glocke und Profilbild.
 
-**P2 Shell Handy ist erledigt und live** (#97, [Spezifikation](superpowers/specs/2026-11-07-rework-p2-shell-handy-design.md)):
+**P3 Shell PC ist erledigt** (#99, [Spezifikation](superpowers/specs/2026-11-08-rework-p3-shell-pc-design.md), [Plan](superpowers/plans/2026-11-08-rework-p3-shell-pc.md)):
+- **Seitenleiste mit drei Zuständen:**
+  - Zustände: offen (272 px), Icon-Leiste (72 px) und aus.
+  - Umschalten: « und » unten in der Leiste, dazu der Knopf „Navigation“ in der Kopfleiste.
+  - Gemerkt wird am Gerät (`lib/shell/leiste.svelte.ts`, `localStorage` `jh.leiste`). Ohne eigene Wahl: ab 1200 px offen, darunter Icon-Leiste.
+- **Kategorien aus `pcKategorien()`** in `lib/navigation.ts`: Start bzw. Leitungsraum, Kalender, Aktivitäten, Mein Bereich, Entdecken und Organisation (Werkzeuge nach `leitungsWerkzeuge`).
+  - Die Kategorien sind einklappbar und werden gemerkt. Beim Betreten öffnet sich eine Kategorie wieder.
+  - Der Kategoriename führt zur Übersicht. Hat eine Kategorie nur einen Punkt, führt er direkt dorthin.
+- **Neue Übersichten** `/mein-bereich`, `/entdecken` und `/organisation` mit Karten und Live-Vorschau. Am Handy verlinken die Menü-Kategorietitel sie.
+  - `/organisation` prüft die Rechte selbst.
+  - Die Verwaltungszahl kommt aus einem gemeinsamen Zähler (`verwaltungAnfragenAnzahl`) und ist im Leitungsraum dieselbe.
+- **Navigation am PC und am Handy:**
+  - Am PC ist der Leitungsraum nur auf `/leitung` selbst aktiv, die Werkzeuge auf ihren Seiten. Am Handy bleibt er wie in P2 auf allen Leitungsseiten aktiv.
+  - Die Kopfleiste klebt jetzt auch am Handy. Die Tab-Reihenfolge ist Kopfleiste, dann Seitenleiste, dann Inhalt.
+- **Eigene Icons je Navigationspunkt** (der Test vergleicht die Pfade):
+  - Planen `clipboard-list`, Anmeldungen & Küche `chef-hat`, Verwaltung `folder-cog`
+  - Meine Kinder `smile`, Meine Daten `id-card`, Entdecken `map`, Konto `circle-user`
+- Der Testdaten-Hinweis steht in der PC-Kopfleiste, sobald die Leiste nicht offen ist.
+- **Vorgemerkt:**
+  - Die Galerie-Vorschau zählt alle Alben (Sichtbarkeit mit Backend #38).
+  - Kein Playwright-Projekt zwischen 960 und 1199 px, die Icon-Leiste als Standard läuft dort in keinem E2E-Test.
+  - Für die Design-Runde: `chef-hat` für „Anmeldungen & Küche“ steht im Leitungsraum auf der Karte „Aktionen“.
+
+**Davor (7.11.): P2 Shell Handy ist erledigt und live** (#97, [Spezifikation](superpowers/specs/2026-11-07-rework-p2-shell-handy-design.md)):
 - Untere Leiste mit 4 Punkten: Start bzw. Leitungsraum · Kalender · Aktivitäten · Menü. „Aktivitäten“ ist auch auf `/aktionen/*` und `/minis` aktiv.
 - Neue Seite `/aktivitaeten` (Erweiterung nach Brief §17): zwei Karten Aktionen und Minis mit Vorschau (erste Aktion mit offener Anmeldung, nächster eigener Dienst) und Leitungs-Links nach Recht.
 - `/mehr` ist jetzt die Menüseite „Menü“: gruppierte Liste Mein Bereich · Entdecken · Organisation (nur Leitung, gleiche Regel wie die Leitungsraum-Karten) · Konto & Hilfe. Der letzte Block mit Hilfe, Einstellungen, Kontowechsel und Ausloggen gilt nur bis P4.

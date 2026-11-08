@@ -15,7 +15,7 @@
    - Der Knopf „Navigation“ in der Kopfleiste blendet die Leiste aus und ein. Sie kommt im zuletzt gewählten Zustand (offen oder Icon-Leiste) zurück.
    - Die Wahl merkt sich das Gerät. Ohne eigene Wahl gilt: ab 1200 px offen, von 960 bis 1199 px Icon-Leiste.
 5. **Aufgeklappte Kategorien:** Beim ersten Besuch sind alle offen. Was man zuklappt, merkt sich das Gerät. Betritt man eine Kategorie, öffnet sie sich automatisch. Danach lässt sie sich wieder zuklappen, kein Knopf bleibt ohne Wirkung.
-6. **Bis P4 unverändert unten in der Leiste:** Konto (`Angemeldet`), Testdaten-Hinweis, Rollenschalter, Hilfe & Schutz und Einstellungen. In der Icon-Leiste werden sie zu Icons (siehe §3.2).
+6. **Bis P4 unverändert unten in der Leiste:** Konto (`Angemeldet`), Testdaten-Hinweis, Rollenschalter, Hilfe & Schutz und Einstellungen. In der Icon-Leiste werden sie zu Icons (siehe §3.2), der Testdaten-Hinweis wandert dann in die Kopfleiste (§4).
 
 ## 2. Gliederung (Daten)
 
@@ -77,7 +77,7 @@ Er speichert in `localStorage` unter `jh.leiste`. Lesen und Schreiben stehen in 
 - **Handy:** Inhalt wie in P2 (Wortmarke, Testversion, rechts Hilfe & Schutz).
 - **PC:**
   - Links der Icon-Knopf „Navigation“ mit `aria-label` „Navigation ausblenden“ bzw. „Navigation einblenden“, `aria-expanded` und `aria-controls` auf die Seitenleiste.
-  - Ist die Leiste aus, stehen daneben Wortmarke und Testversion, sonst nicht (sie stehen dann in der Leiste).
+  - Ist die Leiste aus, steht daneben die Wortmarke. Der Hinweis „Testversion“ steht in der Kopfleiste, sobald die Leiste nicht offen ist (kompakt oder aus), weil die Icon-Leiste keinen Platz dafür hat. Im offenen Modus steht beides in der Leiste. (Nachgezogen nach dem Review, 8.11.)
   - Rechts Hilfe & Schutz als Icon-Knopf. Kein Kontoname.
 - Höhe ca. 56 px, Hintergrund und Tokens wie die Handy-Kopfleiste, keine zweite Navigationsleiste.
 
