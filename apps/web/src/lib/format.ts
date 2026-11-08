@@ -21,3 +21,8 @@ const datumLang = new Intl.DateTimeFormat('de-AT', {
 export function formatDatumLang(datum: Date): string {
 	return datumLang.format(datum);
 }
+
+/** „1 Kind“, „2 Kinder“: Zahl mit Einzahl nur bei genau 1. */
+export function mehrzahl(n: number, eins: string, viele: string): string {
+	return `${n} ${n === 1 ? eins : viele}`;
+}

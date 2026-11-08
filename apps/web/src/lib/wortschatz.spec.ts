@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handyNavigation, pcNavigation } from './navigation';
+import { handyNavigation, pcKategorien } from './navigation';
 import { erlaubnisKatalog } from './verwaltung/stammblatt';
 import {
 	erlaubnisSatz,
@@ -105,7 +105,9 @@ describe('Wortschatz', () => {
 	});
 
 	it('Handy und PC nennen Start und Aktionen gleich, aus dem Wortschatz', () => {
-		const pc = pcNavigation.flatMap((g) => g.eintraege);
+		const pc = pcKategorien('eltern', false, []).flatMap((b) =>
+			b.art === 'punkt' ? [b.eintrag] : b.eintraege
+		);
 		// Rework P2: Aktionen steht am Handy nicht mehr in der Leiste, sondern unter Aktivitäten.
 		expect(handyNavigation.find((e) => e.id === 'start')?.label).toBe(wortschatz.start.name);
 		for (const id of ['start', 'aktionen'] as const)

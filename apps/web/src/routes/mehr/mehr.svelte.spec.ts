@@ -66,6 +66,7 @@ describe('Menüseite (Rework P2)', () => {
 		await expect.element(org).toBeVisible();
 		expect(
 			org
+				.getByRole('listitem')
 				.getByRole('link')
 				.elements()
 				.map((e) => e.querySelector('strong')?.textContent?.trim())
@@ -77,6 +78,34 @@ describe('Menüseite (Rework P2)', () => {
 		await render(Seite);
 		const org = page.getByRole('region', { name: 'Organisation' });
 		await expect.element(org.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
-		expect(org.getByRole('link').elements()).toHaveLength(5);
+		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(5);
+	});
+
+	it('Kategorietitel führen zur Übersicht, außer Konto & Hilfe und Kategorien mit einem Punkt (Rework P3)', async () => {
+		anmelden('admin');
+		await render(Seite);
+		for (const [titel, pfad] of [
+			['Entdecken', /\/entdecken$/],
+			['Organisation', /\/organisation$/]
+		] as const)
+			await expect
+				.element(page.getByRole('heading', { level: 2, name: titel }).getByRole('link'))
+				.toHaveAttribute('href', expect.stringMatching(pfad));
+		expect(
+			page.getByRole('heading', { level: 2, name: 'Konto & Hilfe' }).getByRole('link').elements()
+		).toHaveLength(0);
+		// Die Region behält ihren Namen (aria-labelledby auf die Überschrift).
+		await expect.element(page.getByRole('region', { name: 'Entdecken' })).toBeVisible();
+	});
+
+	it('Jugend: „Mein Bereich“ mit nur „Meine Daten“ bleibt ohne Link', async () => {
+		anmelden('jugend');
+		await render(Seite);
+		expect(
+			page.getByRole('heading', { level: 2, name: 'Mein Bereich' }).getByRole('link').elements()
+		).toHaveLength(0);
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Entdecken' }).getByRole('link'))
+			.toBeVisible();
 	});
 });

@@ -16,7 +16,7 @@ async function hauptpunkte(page: Page, erwartet: string[]) {
 /** Am Handy steht der Kontoname nicht mehr in der Kopfleiste, sondern im Menü (Rework P2). */
 async function angemeldetAls(page: Page, name: string) {
 	if (amHandy(page)) {
-		await expect(page.locator('.kopfleiste')).not.toContainText(name);
+		await expect(page.getByRole('banner')).not.toContainText(name);
 		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
 		const konto = page.getByRole('region', { name: 'Konto & Hilfe' });
 		// Die Anzeige „Eingeloggt als“, nicht das gleichnamige Radio im Kontowechsel.
@@ -57,7 +57,7 @@ test('Leitung: ein Punkt „Leitungsraum“ statt eigener Leiste, Katrin ist ang
 	await alsLeitung(page);
 	if (amHandy(page)) {
 		await hauptpunkte(page, ['Leitungsraum', 'Kalender', 'Aktivitäten', 'Menü']);
-		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+		await expect(page.getByRole('banner')).not.toContainText('Katrin');
 		await angemeldetAls(page, 'Leitung Füchse');
 	} else {
 		await angemeldetAls(page, 'Leitung Füchse');
@@ -78,7 +78,7 @@ test('Leisten sitzen bündig am Rand', async ({ page }) => {
 		randBreite: document.documentElement.clientWidth
 	}));
 	if (amHandy(page)) {
-		const kopf = (await page.locator('.kopfleiste').boundingBox())!;
+		const kopf = (await page.getByRole('banner').boundingBox())!;
 		const unten = (await hauptnavigation(page).boundingBox())!;
 		expect(kopf.y).toBe(0);
 		expect(kopf.x).toBe(0);

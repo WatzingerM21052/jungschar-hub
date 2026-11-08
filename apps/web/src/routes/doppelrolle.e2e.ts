@@ -47,13 +47,17 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 /**
  * Angemeldet bleibt Katrin: die Anzeige „Eingeloggt als“ in der Seitenleiste,
  * nicht das gleichnamige Radio im Kontowechsel. Am Handy steht der Name seit
- * Rework P2 nicht mehr in der Kopfleiste; die Seitenleiste ist dort nur per CSS
- * ausgeblendet und zeigt denselben Kontozustand.
+ * Rework P2 nicht mehr in der Kopfleiste. Die ausgeblendete Seitenleiste ist
+ * dort seit Rework P3 die Icon-Leiste (Standard unter 1200 px) und zeigt den
+ * Kontonamen nicht mehr; am Handy prüfen wir daher nur die Kopfleiste.
  */
 async function katrinAngemeldet(page: Page) {
+	if (amHandy(page)) {
+		await expect(page.getByRole('banner')).not.toContainText('Katrin');
+		return;
+	}
 	const angemeldet = page.locator('.seitenleiste .angemeldet');
-	if (amHandy(page)) await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
-	else await expect(angemeldet).toBeVisible();
+	await expect(angemeldet).toBeVisible();
 	await expect(angemeldet).toContainText('Leitung Füchse');
 }
 
@@ -81,7 +85,9 @@ test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1
 	await expect(page).toHaveURL(/\/leitung$/);
 	await katrinAngemeldet(page);
 	if (!amHandy(page)) {
-		await expect(hauptnavigation(page).getByText('Familie', { exact: true })).toBeVisible();
+		await expect(
+			hauptnavigation(page).getByRole('link', { name: 'Mein Bereich', exact: true })
+		).toBeVisible();
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 	}
 });
@@ -188,12 +194,14 @@ test('Rolle nehmen: Katrin behält „Meine Kinder“ mit Ben, Leitungsraum „K
 	await expect(
 		page.getByText('Deine Kinder findest du weiter unter „Meine Kinder“.')
 	).toBeVisible();
-	// Navigation wie bei Eltern: „Start“ statt „Leitungsraum“, am PC die Gruppe „Familie“.
+	// Navigation wie bei Eltern: „Start“ statt „Leitungsraum“, am PC die Kategorie „Mein Bereich“.
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveCount(0);
 	if (amHandy(page)) {
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Start' })).toBeVisible();
 	} else {
-		await expect(hauptnavigation(page).getByText('Familie', { exact: true })).toBeVisible();
+		await expect(
+			hauptnavigation(page).getByRole('link', { name: 'Mein Bereich', exact: true })
+		).toBeVisible();
 	}
 
 	await page.getByRole('link', { name: 'Zu Meine Kinder' }).click();
@@ -216,7 +224,7 @@ test('Kontowechsel auf einer Familienseite zu Theresa: keine Kinder von Huber (K
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Menü');
 		await expect(page.getByRole('main').getByRole('link', { name: /Meine Kinder/ })).toHaveCount(0);
 	} else {
-		await expect(hauptnavigation(page).getByText('Familie', { exact: true })).toHaveCount(0);
+		await expect(hauptnavigation(page).getByRole('link', { name: 'Mein Bereich' })).toHaveCount(0);
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Meine Kinder' })).toHaveCount(0);
 	}
 	await expect(page.getByText(/Ben Huber/)).toHaveCount(0);

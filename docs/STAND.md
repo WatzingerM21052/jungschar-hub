@@ -1,16 +1,41 @@
 # Projektstand & Übergabe
 
-**Stand:** 7. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P2 fertig. Als Nächstes: P3 Shell PC (siehe §0)**
+**Stand:** 8. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P3 fertig. Als Nächstes: P4 Profilmenü/Footer (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 7. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 8. November 2026)
 
-**Als Nächstes: P3 Shell PC (Seitenleiste mit drei Zuständen, einklappbare Kategorien Start/Kalender/Aktivitäten/Mein Bereich/Entdecken/Organisation), vorher brainstormen.** Die Kategorien liegen schon als Daten vor: `menueNavigation()` in `lib/navigation.ts`, die Leitungswerkzeuge über `leitungsWerkzeuge()` in `lib/verwaltung/rechte.ts`.
+**Als Nächstes: P4 Profilmenü/Footer, vorher brainstormen.** Konto, Rollenschalter, Hilfe & Schutz und Einstellungen stehen bis dahin unten in der PC-Seitenleiste bzw. im Block „Konto & Hilfe“ der Menüseite. Die Kopfleiste (`Kopfleiste.svelte`, Handy und PC) hat rechts den Platz für Glocke und Profilbild.
 
-**P2 Shell Handy ist erledigt und live** (#97, [Spezifikation](superpowers/specs/2026-11-07-rework-p2-shell-handy-design.md)):
+**P3 Shell PC ist erledigt** (#99, [Spezifikation](superpowers/specs/2026-11-08-rework-p3-shell-pc-design.md), [Plan](superpowers/plans/2026-11-08-rework-p3-shell-pc.md)):
+
+- **Seitenleiste mit drei Zuständen:**
+  - Zustände: offen (272 px), Icon-Leiste (72 px) und aus.
+  - Umschalten: « und » unten in der Leiste, dazu der Knopf „Navigation“ in der Kopfleiste.
+  - Gemerkt wird am Gerät (`lib/shell/leiste.svelte.ts`, `localStorage` `jh.leiste`). Ohne eigene Wahl: ab 1200 px offen, darunter Icon-Leiste.
+- **Kategorien aus `pcKategorien()`** in `lib/navigation.ts`: Start bzw. Leitungsraum, Kalender, Aktivitäten, Mein Bereich, Entdecken und Organisation (Werkzeuge nach `leitungsWerkzeuge`).
+  - Die Kategorien sind einklappbar und werden gemerkt. Beim Betreten öffnet sich eine Kategorie wieder.
+  - Der Kategoriename führt zur Übersicht. Hat eine Kategorie nur einen Punkt, führt er direkt dorthin.
+- **Neue Übersichten** `/mein-bereich`, `/entdecken` und `/organisation` mit Karten und Live-Vorschau. Am Handy verlinken die Menü-Kategorietitel sie.
+  - `/organisation` prüft die Rechte selbst.
+  - Die Verwaltungszahl kommt aus einem gemeinsamen Zähler (`verwaltungAnfragenAnzahl`) und ist im Leitungsraum dieselbe.
+- **Navigation am PC und am Handy:**
+  - Am PC ist der Leitungsraum nur auf `/leitung` selbst aktiv, die Werkzeuge auf ihren Seiten. Am Handy bleibt er wie in P2 auf allen Leitungsseiten aktiv.
+  - Die Kopfleiste klebt jetzt auch am Handy. Die Tab-Reihenfolge ist Kopfleiste, dann Seitenleiste, dann Inhalt.
+- **Eigene Icons je Navigationspunkt** (der Test vergleicht die Pfade):
+  - Planen `clipboard-list`, Anmeldungen & Küche `chef-hat`, Verwaltung `folder-cog`
+  - Meine Kinder `smile`, Meine Daten `id-card`, Entdecken `map`, Konto `circle-user`
+- Der Testdaten-Hinweis steht in der PC-Kopfleiste, sobald die Leiste nicht offen ist.
+- **Vorgemerkt:**
+  - Die Galerie-Vorschau zählt alle Alben (Sichtbarkeit mit Backend #38).
+  - Kein Playwright-Projekt zwischen 960 und 1199 px, die Icon-Leiste als Standard läuft dort in keinem E2E-Test.
+  - Für die Design-Runde: `chef-hat` für „Anmeldungen & Küche“ steht im Leitungsraum auf der Karte „Aktionen“.
+
+**Davor (7.11.): P2 Shell Handy ist erledigt und live** (#97, [Spezifikation](superpowers/specs/2026-11-07-rework-p2-shell-handy-design.md)):
+
 - Untere Leiste mit 4 Punkten: Start bzw. Leitungsraum · Kalender · Aktivitäten · Menü. „Aktivitäten“ ist auch auf `/aktionen/*` und `/minis` aktiv.
 - Neue Seite `/aktivitaeten` (Erweiterung nach Brief §17): zwei Karten Aktionen und Minis mit Vorschau (erste Aktion mit offener Anmeldung, nächster eigener Dienst) und Leitungs-Links nach Recht.
 - `/mehr` ist jetzt die Menüseite „Menü“: gruppierte Liste Mein Bereich · Entdecken · Organisation (nur Leitung, gleiche Regel wie die Leitungsraum-Karten) · Konto & Hilfe. Der letzte Block mit Hilfe, Einstellungen, Kontowechsel und Ausloggen gilt nur bis P4.
@@ -22,6 +47,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 **Davor (6.11.):** P1 Tokens/Icons ist erledigt (#96, [Spezifikation](superpowers/specs/2026-11-06-rework-p1-tokens-icons-design.md)): Lucide-Icons (ISC, Pfade in `lib/icons.ts`), keine Emoji oder Unicode-Zeichen mehr als UI-Icons (Suchtest `lib/icons.spec.ts`), `--radius-knopf`, zwei Schattenstufen, Filter und Umschalter 44 px. Für die Design-Runde vorgemerkt: Das Icon „Erste Hilfe“ (bandage) ist klein schwer zu erkennen. Erledigt sind P0 Rollenfix (#94) und P0b Zusatzrolle „Minis-Verantwortliche“ ([Spezifikation](superpowers/specs/2026-11-06-p0b-minis-verantwortliche-design.md)): Stufe `minis` oder Zusatzrolle, den Plan führen nur Minis-Verantwortliche und die Verwaltung, Testkonten Markus (nur Minis) und Sarah (GL + Minis). Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
 
 **Wichtige Funde:**
+
 - **Prüfungen fehlen (audit §3.1):**
   - Ohne Rollenprüfung sind `dienstEinteilen`, `tauschBestaetigen`, `uebernahmeAblehnen`, `albumSichtbarkeit` und `fundAustragen`. Jede Leitung ändert damit den Minis-Plan.
   - Ohne Identitätsprüfung sind `tauschAnfragen`, `tauschZurueckziehen`, `uebernehmen` und `dienstZusagen` samt ihren Umkehr-Funktionen.
@@ -41,6 +67,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Danach:** Backend #38 (siehe §5).
 
 **Design-Runde vor dem Rework (31.10.–2.11., fertig, Details im [Verlauf](verlauf/design-runde.md)):**
+
 - **Bestandsaufnahme:** 112 Befunde, als Artifact unter https://claude.ai/artifact/LaEfVDeV6NUk5jrjX8re3G. Rohdaten lokal in `.superpowers/brainstorm/design-runde/`.
 - **Design-Bericht:** Ist-Stand vom 1.11., als Artifact unter https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ.
 - **D1:** Widersprüche aufgelöst, Zelt-Icon.
@@ -57,6 +84,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - „wird protokolliert“ steht nirgends in der Oberfläche
 
 **Davor fertig geworden:**
+
 - **Gruppenleitung zugleich Elternteil** (#79): Katrin (GL Füchse) ist Mutter von Ben. Der Bereich bestimmt die wirkende Rolle (`demo.hauptrolle`, `bereichBetreten`).
 - **Gruppen und Kinder verwalten,** Pakete 1–7c (#61–#78), siehe [Verlauf](verlauf/gruppen-kinder-verwalten.md).
 - **Testtermine** bis 18.12. (#74).
@@ -65,6 +93,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 **Vom Projektinitiator zu bestätigen:** aktuell nichts.
 
 **Für später gesammelt:**
+
 - **Alles, was man hinzufügt, muss man auch wieder entfernen können** (Wunsch vom 25.10.). Es kann immer etwas versehentlich angekreuzt werden. Prüfen und vervollständigen:
   - Abzeichen auf der Ausweis-Karte bzw. im Pass entfernen. Die eigene GL kann das heute, eine eingeteilte GL kann ihre eigenen Vergaben bei der Aktion nicht zurücknehmen.
   - Anwesenheit abwählen, auch nach „Alle da“ und bei Aktionen.
@@ -120,24 +149,25 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als wer man die Testversion ausprobiert: Elternteil (Familie Berger), Jugendliche*r (Sophie, 15), Mitglied ab 18 (Elias), Leiter*in Katrin (Füchse) bzw. Sarah (Wichtel), Jungschar-Verantwortliche*r Theresa bzw. Veronika, Admin Johanna. Der Kontowechsel bleibt als Abkürzung.
 
-| Bereich | Pfad | Inhalt |
-|---|---|---|
-| Einloggen | `/einloggen` | Test-Login je Rolle, steht im `sessionStorage`. Ohne Login offen sind nur `/einloggen` (bzw. die Umleitung `/anmelden`) und `/hilfe`. |
-| Start | `/` | Begrüßung, Kinder-Leiste (Eltern), „Als Nächstes“, „Bitte erledigen“ (Mini-Dienst zusagen, neue Info lesen), „Freiwillig“ (offene Anmeldungen) bzw. Tauschbörse (Jugendliche), Link zum Kalender |
-| Kalender | `/kalender` | Liste nach Tagen oder Monatsansicht. Eltern filtern nach Kind, Jugendliche sehen nur Eigenes, die Leitung filtert nach Gruppe. Marken „Jonas · Minis“ mit Kreis-Initial. Hinweis zum Kalender-Abo |
-| Aktionen | `/aktionen`, `/aktionen/[id]` | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelde-Knöpfe je Konto (je Kind, „Mich“, Leitung → Anmeldeliste), zeigen nur einen Hinweis. |
-| Minis | `/minis` | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Zusagen“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Dienste sind antippbar (ⓘ), die Übersicht aller Dienste steht im ⓘ am Seitentitel |
-| Meine Kinder / Meine Daten | `/mehr/kinder`, `/mehr/kinder/[kind]`, `/mehr/kinder/anmelden`, `/mehr/kinder/info/[kind]` | Stammblatt ausfüllen, Einwilligungen und Widerruf, Vorschläge der Leitung bestätigen, Kind über Gruppen-Code oder Einladung hinzufügen, Löschung beantragen, Kind-Protokoll (wenn freigegeben). Volljährige koppeln ihre Eltern selbst (Info-Seite für gekoppelte Eltern). |
-| Leitungsraum | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/leitung/gruppen`, `/leitung/abzeichen`, `/leitung/termine`, `/leitung/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis-Dienstplan**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
-| Verwaltung | `/leitung/verwaltung`, `/leitung/verwaltung/protokoll` | Nur Verantwortliche und Admin. Teile Gruppen · Leitung · Anfragen · Papierkorb: Gruppen anlegen, auflösen, löschen; Personen, Rollen, Rechte einschränken, Einteilung auf Zeit, Ursprungs-Admin; Löschanfragen, Hinweise, Admin-Übergabe; Papierkorb 30 Tage. **Protokoll:** Zeitleiste mit Filtern, Kind-Protokoll freigeben und als PDF, Archiv-Fristen. |
-| Hilfe & Schutz | `/hilfe` | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene |
-| Spielesammlung | `/spiele` | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer |
-| Fundbüro | `/fundbuero` | Nur Gegenstände. „Das gehört uns!“ sofort mit Rückgängig. Fundstücke bleiben, bis die Leitung sie über „⋯“ als abgeholt austrägt (sofort, mit Rückgängig). |
-| Galerie | `/galerie` | Bewusst ohne Fotos (Platzhalter). Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (3 Stufen seit D2: nur wer dabei war, alle Familien der Jungschar, öffentlich), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft. |
-| Mehr | `/mehr`, `/mehr/infos`, `/mehr/pass` | Kontowechsel, für Eltern Infos (mit „Neu“, öffnen = gelesen) und Abenteuer-Pass je Kind, Werkzeuge, Hilfe, Einstellungen |
-| Einstellungen | `/einstellungen` | Familie, Benachrichtigungen, Theme-Vorschau, Datenexport (deaktiviert). Die Foto-Zustimmungen F1–F7 stehen seit D2 im Stammblatt. |
+| Bereich                    | Pfad                                                                                                                                                                                                                       | Inhalt                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einloggen                  | `/einloggen`                                                                                                                                                                                                               | Test-Login je Rolle, steht im `sessionStorage`. Ohne Login offen sind nur `/einloggen` (bzw. die Umleitung `/anmelden`) und `/hilfe`.                                                                                                                                                                                                                                                                                                                                               |
+| Start                      | `/`                                                                                                                                                                                                                        | Begrüßung, Kinder-Leiste (Eltern), „Als Nächstes“, „Bitte erledigen“ (Mini-Dienst zusagen, neue Info lesen), „Freiwillig“ (offene Anmeldungen) bzw. Tauschbörse (Jugendliche), Link zum Kalender                                                                                                                                                                                                                                                                                    |
+| Kalender                   | `/kalender`                                                                                                                                                                                                                | Liste nach Tagen oder Monatsansicht. Eltern filtern nach Kind, Jugendliche sehen nur Eigenes, die Leitung filtert nach Gruppe. Marken „Jonas · Minis“ mit Kreis-Initial. Hinweis zum Kalender-Abo                                                                                                                                                                                                                                                                                   |
+| Aktionen                   | `/aktionen`, `/aktionen/[id]`                                                                                                                                                                                              | Status (offen / fast voll / Warteliste / beendet), Belegung, Detailseiten mit Ablauf und Mitbringliste. Statisch vorgerendert. Anmelde-Knöpfe je Konto (je Kind, „Mich“, Leitung → Anmeldeliste), zeigen nur einen Hinweis.                                                                                                                                                                                                                                                         |
+| Minis                      | `/minis`                                                                                                                                                                                                                   | Meine Dienste (je Konto: Jonas bzw. Sophie) mit „Zusagen“ und „Tausch anfragen“, Dienstplan, Tauschbörse („Ich kann übernehmen“), alles sofort mit Rückgängig. Dienste sind antippbar (ⓘ), die Übersicht aller Dienste steht im ⓘ am Seitentitel                                                                                                                                                                                                                                    |
+| Meine Kinder / Meine Daten | `/mehr/kinder`, `/mehr/kinder/[kind]`, `/mehr/kinder/anmelden`, `/mehr/kinder/info/[kind]`                                                                                                                                 | Stammblatt ausfüllen, Einwilligungen und Widerruf, Vorschläge der Leitung bestätigen, Kind über Gruppen-Code oder Einladung hinzufügen, Löschung beantragen, Kind-Protokoll (wenn freigegeben). Volljährige koppeln ihre Eltern selbst (Info-Seite für gekoppelte Eltern).                                                                                                                                                                                                          |
+| Leitungsraum               | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/planen`, `/leitung/minis`, `/leitung/aktionen` (alte Pfade `/leitung/gruppen`, `/leitung/abzeichen`, `/leitung/termine`, `/leitung/info` leiten weiter) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Planen**, **Minis-Dienstplan**, **Aktionen** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
+| Verwaltung                 | `/leitung/verwaltung`, `/leitung/verwaltung/protokoll`                                                                                                                                                                     | Nur Verantwortliche und Admin. Teile Gruppen · Leitung · Anfragen · Papierkorb: Gruppen anlegen, auflösen, löschen; Personen, Rollen, Rechte einschränken, Einteilung auf Zeit, Ursprungs-Admin; Löschanfragen, Hinweise, Admin-Übergabe; Papierkorb 30 Tage. **Protokoll:** Zeitleiste mit Filtern, Kind-Protokoll freigeben und als PDF, Archiv-Fristen.                                                                                                                          |
+| Hilfe & Schutz             | `/hilfe`                                                                                                                                                                                                                   | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene                                                                                                                                                                                                                                                                                                                  |
+| Spielesammlung             | `/spiele`                                                                                                                                                                                                                  | 7 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Fundbüro                   | `/fundbuero`                                                                                                                                                                                                               | Nur Gegenstände. „Das gehört uns!“ sofort mit Rückgängig. Fundstücke bleiben, bis die Leitung sie über „⋯“ als abgeholt austrägt (sofort, mit Rückgängig).                                                                                                                                                                                                                                                                                                                          |
+| Galerie                    | `/galerie`                                                                                                                                                                                                                 | Bewusst ohne Fotos (Platzhalter). Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (3 Stufen seit D2: nur wer dabei war, alle Familien der Jungschar, öffentlich), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft.                                                                                                                                                                                                                  |
+| Mehr                       | `/mehr`, `/mehr/infos`, `/mehr/pass`                                                                                                                                                                                       | Kontowechsel, für Eltern Infos (mit „Neu“, öffnen = gelesen) und Abenteuer-Pass je Kind, Werkzeuge, Hilfe, Einstellungen                                                                                                                                                                                                                                                                                                                                                            |
+| Einstellungen              | `/einstellungen`                                                                                                                                                                                                           | Familie, Benachrichtigungen, Theme-Vorschau, Datenexport (deaktiviert). Die Foto-Zustimmungen F1–F7 stehen seit D2 im Stammblatt.                                                                                                                                                                                                                                                                                                                                                   |
 
 **Querschnitt:**
+
 - **Navigation:**
   - Handy: Kopfleiste oben (eingeloggte Person, Badge „Testdaten ⓘ“, Knopf „Hilfe & Schutz“), untere Leiste mit genau 5 Punkten: Eltern und Jugendliche Start · Kalender · Aktionen · Minis · Mehr, die Leitung **Leitungsraum** · Kalender · Aktionen · Minis · Mehr.
   - PC ab 960 px: Seitenleiste links, unten Kontowechsel, Hilfe & Schutz und Einstellungen.
@@ -162,15 +192,15 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 
 ## 3. Technik
 
-| Teil | Technik | Ort |
-|---|---|---|
-| Frontend | SvelteKit 3 + Svelte 5 (Runes), TypeScript 6, `adapter-static`, Basispfad `/jungschar-hub` | `apps/web` |
-| Backend | Hono auf Cloudflare Workers (portabel gehalten) | `apps/api` |
-| Hosting | GitHub Pages (Frontend), Cloudflare Workers / D1 / R2 mit **EU-Jurisdiktion** (Backend, noch nicht deployt) | Entscheidungen 0001, 0002 |
-| Design | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css` (seit B1 verbindlich: Status `--erfolg*`/`--warnung*`/`--hinweis-*`, Gruppenfarben `--gruppe-*` über `lib/gruppenFarben.ts`, Kinderpalette, Radien `--radius-gross/-mittel/-klein/-pille`, Schriftstufen `--text-*`, Abstände `--abstand-1…6`, Knöpfe und Felder 44 px), Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003 |
-| Tests | Vitest mit den Projekten **server** (Node) und **client** (Browser-Komponententests), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900) | `*.spec.ts`, `*.svelte.spec.ts`, `*.e2e.ts` |
-| CI | `ci.yml` (Typen, Lint, Unit, Client, E2E, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien) | `.github/workflows` |
-| Deploy | `deploy-pages.yml`: auf `main` erst nach grüner CI | |
+| Teil     | Technik                                                                                                                                                                                                                                                                                                                                                                                                 | Ort                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Frontend | SvelteKit 3 + Svelte 5 (Runes), TypeScript 6, `adapter-static`, Basispfad `/jungschar-hub`                                                                                                                                                                                                                                                                                                              | `apps/web`                                  |
+| Backend  | Hono auf Cloudflare Workers (portabel gehalten)                                                                                                                                                                                                                                                                                                                                                         | `apps/api`                                  |
+| Hosting  | GitHub Pages (Frontend), Cloudflare Workers / D1 / R2 mit **EU-Jurisdiktion** (Backend, noch nicht deployt)                                                                                                                                                                                                                                                                                             | Entscheidungen 0001, 0002                   |
+| Design   | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css` (seit B1 verbindlich: Status `--erfolg*`/`--warnung*`/`--hinweis-*`, Gruppenfarben `--gruppe-*` über `lib/gruppenFarben.ts`, Kinderpalette, Radien `--radius-gross/-mittel/-klein/-pille`, Schriftstufen `--text-*`, Abstände `--abstand-1…6`, Knöpfe und Felder 44 px), Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003                           |
+| Tests    | Vitest mit den Projekten **server** (Node) und **client** (Browser-Komponententests), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900)                                                                                                                                                                                                                                            | `*.spec.ts`, `*.svelte.spec.ts`, `*.e2e.ts` |
+| CI       | `ci.yml` (Typen, Lint, Unit, Client, E2E, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien)                                                                                                                                                                                                                                                                                                  | `.github/workflows`                         |
+| Deploy   | `deploy-pages.yml`: auf `main` erst nach grüner CI                                                                                                                                                                                                                                                                                                                                                      |                                             |
 
 ### Wichtige Dateien
 
@@ -219,12 +249,14 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 ## 4. Arbeitsweise und Stolperfallen
 
 **Arbeitsweise:**
+
 - **Immer auf einem eigenen Branch arbeiten** (`feat/…`, `fix/…`, `docs/…`). `main` ist geschützt und nimmt nur PRs mit grünen Checks an. Vor jedem Commit `git branch --show-current` prüfen.
 - **Nur explizite Pfade stagen**, nie ganze Ordner (`git add -- <dateien>`).
 - **PR → Checks abwarten → Squash-Merge.** Branches werden danach automatisch gelöscht.
 - **Größere Aufgaben:** zuerst Spezifikation (`docs/superpowers/specs/`), dann je Paket ein Plan (`docs/superpowers/plans/`) mit einer Tabelle „Zustandsketten“ für das Review. Nach dem Merge den Verlauf in `docs/verlauf/` und §0 hier nachziehen.
 
 **Werkzeuge und Fallen:**
+
 - **Git unter Windows:** Netzbefehle mit `git -c http.sslBackend=schannel push|pull|fetch`. `gh pr merge` meldet danach beim lokalen Nachziehen einen SSL-Fehler, der Merge selbst klappt; danach mit schannel pullen.
 - **Basispfad in Git Bash:** Ein lokaler Build mit Basispfad braucht `MSYS_NO_PATHCONV=1 BASE_PATH=/jungschar-hub …`, sonst wird der Pfad umgewandelt.
 - **Playwright lokal:** Er läuft mit `workers: 1`. Mehrere parallele Chromium-Instanzen ließen Seitenaufrufe hängen, wenn wenig Arbeitsspeicher frei war. Lokal nur die betroffenen Dateien laufen lassen, den vollen Lauf macht CI (parallel, mit 2 Wiederholungen).
@@ -246,9 +278,11 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 - **Python unter Windows** schreibt Dateien mit CRLF. Mit `newline='\n'` öffnen oder danach Prettier laufen lassen.
 
 **Abhängigkeiten:**
+
 - **TypeScript 7** und **@types/node 26** sind zurückgestellt, Dependabot ignoriert diese Major-Updates. Grund: TS 7 bricht `eslint-plugin-svelte`, und die Laufzeit ist Node 24.
 
 **Inhalte und Datenschutz:**
+
 - **Svelte-Links** brauchen `resolve()` aus `$app/paths` (ESLint-Regel). Externe Links bekommen einen Kommentar `eslint-disable-next-line svelte/no-navigation-without-resolve`.
 - **Keine echten Daten** im Repo, in Issues oder in Screenshots. Fremde Dokumente nur verlinken.
 - **Externe Dienste und Inhalte** sind erlaubt, wo sie gebraucht werden oder am besten passen, aber mit so wenig Daten wie möglich (Entscheidung 0004).
@@ -279,17 +313,17 @@ Gespräch mit der Pfarrleitung (#14), Datenschutzreferat der Diözese (#15), KJS
 
 ### Offene Entscheidungen
 
-| # | Frage | Issue |
-|---|---|---|
-| E2 | Pfarrleitung als Verantwortlicher | #4 |
-| E3 | Nutzt die Pfarre die Mini-App der KJSÖ? | #5 |
-| E4 | Rechtsgrundlage Gruppenzugehörigkeit | #6 |
-| E6 | Pfarr-Admin und Datenschutzzuständige*r | #8 |
-| E7 | Speicherfristen | #9 |
-| E8 | Projektname und **Jungschar-Logo** | #10 |
-| E9 | Interesse der KJS OÖ (DiLK) | #11 |
-| E10 | Haftpflicht für den ehrenamtlichen Betrieb | #12 |
-| E11 | Foto-Einwilligung 14–17 | #13 |
+| #   | Frage                                      | Issue |
+| --- | ------------------------------------------ | ----- |
+| E2  | Pfarrleitung als Verantwortlicher          | #4    |
+| E3  | Nutzt die Pfarre die Mini-App der KJSÖ?    | #5    |
+| E4  | Rechtsgrundlage Gruppenzugehörigkeit       | #6    |
+| E6  | Pfarr-Admin und Datenschutzzuständige*r    | #8    |
+| E7  | Speicherfristen                            | #9    |
+| E8  | Projektname und **Jungschar-Logo**         | #10   |
+| E9  | Interesse der KJS OÖ (DiLK)                | #11   |
+| E10 | Haftpflicht für den ehrenamtlichen Betrieb | #12   |
+| E11 | Foto-Einwilligung 14–17                    | #13   |
 
 E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 

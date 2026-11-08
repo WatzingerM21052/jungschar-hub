@@ -9,6 +9,7 @@ import {
 	offeneAnmeldungen,
 	tagPlus,
 	termineDerWoche,
+	verwaltungAnfragen,
 	wartendeTausche
 } from './leitung';
 
@@ -251,5 +252,34 @@ describe('Leitung: Kennzahlen', () => {
 
 	it('ohne die neuen Zähler bleibt die Liste wie zuvor', () => {
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
+	});
+});
+
+describe('verwaltungAnfragen (Fix-Runde 1, I1)', () => {
+	it('zählt Löschanfragen, Auflösungen, Massen-Hinweise und die offene Übergabe', () => {
+		expect(
+			verwaltungAnfragen({
+				loeschanfragen: 2,
+				aufloesungen: 1,
+				massenHinweise: 3,
+				uebergabeOffen: true
+			})
+		).toBe(7);
+		expect(
+			verwaltungAnfragen({
+				loeschanfragen: 0,
+				aufloesungen: 0,
+				massenHinweise: 0,
+				uebergabeOffen: false
+			})
+		).toBe(0);
+		expect(
+			verwaltungAnfragen({
+				loeschanfragen: 0,
+				aufloesungen: 0,
+				massenHinweise: 0,
+				uebergabeOffen: true
+			})
+		).toBe(1);
 	});
 });

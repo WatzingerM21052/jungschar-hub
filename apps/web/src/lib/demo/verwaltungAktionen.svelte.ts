@@ -9,7 +9,14 @@
  * Task 2: Löschen und Papierkorb. Task 3: Gruppen anlegen/löschen/auflösen,
  * Massen-Löschung, GL ernennen/entfernen, Personen/Rollen.
  */
-import { darfGruppeVerwalten, ich } from './auswahl.svelte';
+import {
+	darfGruppeVerwalten,
+	ich,
+	offeneAufloesungen,
+	offeneLoeschanfragen,
+	ungeseheneMassenHinweise
+} from './auswahl.svelte';
+import { verwaltungAnfragen } from '../leitung';
 import {
 	ausGruppeNehmen,
 	demo,
@@ -23,7 +30,11 @@ import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
 import { passwortStimmt } from './passwort';
 import { sondergruppen } from './termine';
-import { heuteDemo, offeneUebergabenZurueckziehen } from './uebergabeAktionen.svelte';
+import {
+	heuteDemo,
+	offeneUebergabe,
+	offeneUebergabenZurueckziehen
+} from './uebergabeAktionen.svelte';
 import type {
 	Aufloesungsanfrage,
 	AufloesungsWahl,
@@ -790,6 +801,20 @@ export function stufeSetzen(
 	// Antrag Admin wird (auch nicht nach einem erneuten Hochstufen).
 	if (stufe === 'gl') offeneUebergabenZurueckziehen(personId, stichtag);
 	return true;
+}
+
+/**
+ * Offene Anfragen der Verwaltung für die aktuelle Person (Fix-Runde 1, I1):
+ * dieselbe Zahl auf der Leitungsraum-Karte und auf `/organisation`.
+ * Massen-Hinweise nur für Verantwortliche und Admin.
+ */
+export function verwaltungAnfragenAnzahl(stichtag: string): number {
+	return verwaltungAnfragen({
+		loeschanfragen: offeneLoeschanfragen().length,
+		aufloesungen: offeneAufloesungen().length,
+		massenHinweise: istVerwaltung(ich()) ? ungeseheneMassenHinweise(stichtag).length : 0,
+		uebergabeOffen: !!offeneUebergabe()
+	});
 }
 
 /** Papierkorb ohne abgelaufene Einträge, neueste zuerst. */

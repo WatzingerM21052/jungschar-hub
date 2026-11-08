@@ -1,0 +1,41 @@
+<script lang="ts">
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
+	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
+	import { spiele } from '#lib/demo/spiele.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { pcKategorien } from '#lib/navigation.ts';
+	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
+
+	/*
+	 * Kategorieübersicht „Entdecken“ (Rework P3, Spez. §5) nach dem Muster von
+	 * `/aktivitaeten`. Die Karten kommen aus `pcKategorien` wie in der
+	 * Seitenleiste, die Zahlen aus den vorhandenen Testdaten.
+	 */
+	const rolle = $derived(navRolle());
+	const sicht = $derived(kontoSicht());
+	const kategorie = $derived(
+		pcKategorien(
+			rolle,
+			rolle === 'leitung' && !!sicht.elternKonto,
+			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
+		).find((b) => b.art === 'kategorie' && b.id === 'entdecken')
+	);
+
+	const vorschau = $derived({
+		// TODO(#38): zählt wie `/galerie` alle Alben; die Sichtbarkeit je Konto kommt mit dem Backend.
+		galerie: mehrzahl(demo.alben.length, 'Album', 'Alben'),
+		spiele: mehrzahl(spiele.length, 'Spiel', 'Spiele'),
+		fundbuero: mehrzahl(demo.fundstuecke.length, 'Fundstück', 'Fundstücke')
+	});
+</script>
+
+<svelte:head><title>Entdecken · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf titel="Entdecken" />
+
+{#if kategorie?.art === 'kategorie'}
+	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />
+{/if}

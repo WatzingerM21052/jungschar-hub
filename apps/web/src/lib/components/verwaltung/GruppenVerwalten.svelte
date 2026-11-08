@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import { mehrzahl } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -34,7 +35,6 @@
 	// Wie die Aktionen: zählt jedes Kind mit dieser Gruppe, auch gesperrte.
 	const anzahlKinder = (id: string) => demo.kinder.filter((k) => k.gruppen.includes(id)).length;
 	const beantragt = (id: string) => offeneAufloesungen().some((a) => a.gruppeId === id);
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
 	let gewaehlt = $state<Verwaltungsgruppe>();
 	let bearbeitenOffen = $state(false);

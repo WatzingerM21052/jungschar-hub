@@ -263,3 +263,17 @@ export function aufgaben(eingabe: {
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }
+
+/**
+ * Offene Anfragen der Verwaltung (Fix-Runde 1, I1): eine Zahl für die Karte im
+ * Leitungsraum und die Übersicht `/organisation`. Massen-Hinweise zählen nur
+ * für Verantwortliche und Admin; das entscheidet der Aufrufer.
+ */
+export function verwaltungAnfragen(t: {
+	loeschanfragen: number;
+	aufloesungen: number;
+	massenHinweise: number;
+	uebergabeOffen: boolean;
+}): number {
+	return t.loeschanfragen + t.aufloesungen + t.massenHinweise + (t.uebergabeOffen ? 1 : 0);
+}

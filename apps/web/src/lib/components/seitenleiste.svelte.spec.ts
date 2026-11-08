@@ -1,0 +1,129 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Seitenleiste from './Seitenleiste.svelte';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import {
+	leiste,
+	leisteZuruecksetzen,
+	modusSetzen,
+	SPEICHER_SCHLUESSEL
+} from '#lib/shell/leiste.svelte.ts';
+
+/*
+ * PC-Seitenleiste (Rework P3, Spez. §3): offen mit einklappbaren Kategorien,
+ * kompakt als Icon-Leiste. Der Zustand liegt im Store, deshalb vor jedem Test
+ * zurücksetzen (auch den Speicher), sonst wirkt ein Fall in den nächsten.
+ */
+describe('Seitenleiste (Rework P3)', () => {
+	beforeEach(async () => {
+		demoZuruecksetzen();
+		try {
+			localStorage.removeItem(SPEICHER_SCHLUESSEL);
+		} catch {
+			// ohne Speicher egal
+		}
+		leisteZuruecksetzen();
+		await page.viewport(1440, 900);
+	});
+
+	it('offen als Eltern: Kategorien als Links, keine Organisation, Pfeile mit aria-expanded', async () => {
+		anmelden('eltern');
+		await render(Seitenleiste);
+		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		for (const name of ['Aktivitäten', 'Mein Bereich', 'Entdecken'])
+			await expect.element(nav.getByRole('link', { name, exact: true })).toBeVisible();
+		expect(nav.getByRole('link', { name: 'Organisation' }).elements()).toHaveLength(0);
+		const pfeil = nav.getByRole('button', { name: 'Entdecken zuklappen' });
+		await expect.element(pfeil).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(pfeil).toHaveAttribute('aria-controls', 'kat-entdecken');
+		await expect
+			.element(nav.getByRole('link', { name: 'Entdecken', exact: true }))
+			.toHaveAttribute('href', expect.stringMatching(/\/entdecken$/));
+		await expect.element(nav.getByRole('link', { name: 'Galerie' })).toBeVisible();
+		await expect.element(nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' })).toBeVisible();
+	});
+
+	it('Klick auf den Pfeil klappt zu und wieder auf, gemerkt im Store', async () => {
+		anmelden('eltern');
+		await render(Seitenleiste);
+		await page.getByRole('button', { name: 'Entdecken zuklappen' }).click();
+		await expect.element(page.getByRole('link', { name: 'Galerie' })).not.toBeInTheDocument();
+		const auf = page.getByRole('button', { name: 'Entdecken aufklappen' });
+		await expect.element(auf).toHaveAttribute('aria-expanded', 'false');
+		expect(leiste.zu.has('entdecken')).toBe(true);
+		await auf.click();
+		await expect.element(page.getByRole('link', { name: 'Galerie' })).toBeVisible();
+	});
+
+	it('Kategorie mit nur einem Punkt (Jugend): kein Pfeil, der Name führt direkt hin', async () => {
+		anmelden('jugend');
+		await render(Seitenleiste);
+		const bereich = page.getByRole('link', { name: 'Mein Bereich', exact: true });
+		await expect.element(bereich).toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder$/));
+		expect(page.getByRole('button', { name: /^Mein Bereich/ }).elements()).toHaveLength(0);
+	});
+
+	it('kompakt: keine Kategorietitel, Icon-Links mit Namen, Trennlinien', async () => {
+		anmelden('eltern');
+		modusSetzen('kompakt');
+		await render(Seitenleiste);
+		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect.element(nav.getByRole('link', { name: 'Galerie' })).toBeVisible();
+		await expect
+			.element(nav.getByRole('link', { name: 'Galerie' }))
+			.toHaveAttribute('title', 'Galerie');
+		expect(nav.getByRole('link', { name: 'Entdecken', exact: true }).elements()).toHaveLength(0);
+		expect(nav.getByRole('button', { name: /zuklappen|aufklappen/ }).elements()).toHaveLength(0);
+		expect(nav.getByRole('separator').elements().length).toBeGreaterThanOrEqual(3);
+		// Kontoname und Rollenschalter erst im offenen Modus; das Konto-Icon führt dorthin.
+		expect(nav.getByRole('radio').elements()).toHaveLength(0);
+		await nav.getByRole('button', { name: 'Konto und Kontowechsel' }).click();
+		expect(leiste.modus).toBe('offen');
+		await expect.element(nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' })).toHaveFocus();
+	});
+
+	it('Modusknopf wechselt zwischen offen und Icon-Leiste, der Fokus bleibt', async () => {
+		anmelden('eltern');
+		await render(Seitenleiste);
+		await page.getByRole('button', { name: 'Als Icon-Leiste zeigen' }).click();
+		expect(leiste.modus).toBe('kompakt');
+		const zurueck = page.getByRole('button', { name: 'Leiste mit Namen zeigen' });
+		await expect.element(zurueck).toHaveFocus();
+		await zurueck.click();
+		expect(leiste.modus).toBe('offen');
+	});
+
+	it('Leitung (Theresa): Organisation mit Verwaltung, kein Mein Bereich', async () => {
+		anmelden('verantwortlich');
+		await render(Seitenleiste);
+		await expect
+			.element(page.getByRole('link', { name: 'Organisation', exact: true }))
+			.toHaveAttribute('href', expect.stringMatching(/\/organisation$/));
+		await expect.element(page.getByRole('link', { name: 'Verwaltung' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
+		expect(page.getByRole('link', { name: 'Mein Bereich' }).elements()).toHaveLength(0);
+	});
+
+	it('GL zugleich Mutter (Katrin): Mein Bereich mit Meine Kinder', async () => {
+		anmelden('leitung');
+		await render(Seitenleiste);
+		await expect
+			.element(page.getByRole('link', { name: 'Mein Bereich', exact: true }))
+			.toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Organisation', exact: true }))
+			.toBeVisible();
+	});
+
+	it('Minis-Verantwortlicher (Markus): Organisation führt direkt zum Dienstplan', async () => {
+		anmelden('minis');
+		await render(Seitenleiste);
+		await expect
+			.element(page.getByRole('link', { name: 'Organisation', exact: true }))
+			.toHaveAttribute('href', expect.stringMatching(/\/leitung\/minis$/));
+		expect(page.getByRole('button', { name: /^Organisation/ }).elements()).toHaveLength(0);
+	});
+});

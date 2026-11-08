@@ -48,7 +48,9 @@ describe('bereichVon', () => {
 			'/mehr/kinder/anmelden',
 			'/mehr/kinder/info/[kind]',
 			'/mehr/infos',
-			'/mehr/pass'
+			'/mehr/pass',
+			// Übersicht „Mein Bereich“ (Rework P3): Katrin zählt dort ihre eigenen Kinder.
+			'/mein-bereich'
 		])
 			expect(bereichVon(id), id).toBe('familie');
 	});
@@ -73,7 +75,10 @@ describe('bereichVon', () => {
 			'/aktivitaeten',
 			'/aktionen/[id]',
 			'/mehr/kinderlos',
-			'/leitungen'
+			'/leitungen',
+			'/entdecken',
+			'/organisation',
+			'/mein-bereich-alt'
 		])
 			expect(bereichVon(id), String(id)).toBe('gemeinsam');
 	});

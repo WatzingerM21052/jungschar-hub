@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import { mehrzahl } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -154,7 +155,6 @@
 			? [{ id: 'jahreswechsel' as const, label: 'Jahreswechsel' }]
 			: [])
 	]);
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
 	/*
 	 * „Gruppe auflösen…“ (Paket 5a, Spez. §2.3): seltene Aktion im ⋯-Menü neben

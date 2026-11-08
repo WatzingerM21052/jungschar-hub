@@ -22,8 +22,8 @@ export function istKindVonPerson(kind: Kind, personId: string, konten: readonly 
 	return !!konto && kind.eltern.includes(konto.id);
 }
 
-/** Routen des Familienbereichs (ohne Basis), jeweils samt Unterseiten. */
-const FAMILIE = ['/mehr/kinder', '/mehr/infos', '/mehr/pass'];
+/** Routen des Familienbereichs (ohne Basis), jeweils samt Unterseiten; dazu die Übersicht „Mein Bereich“ (Rework P3). */
+const FAMILIE = ['/mehr/kinder', '/mehr/infos', '/mehr/pass', '/mein-bereich'];
 
 /** Liegt `routeId` auf `wurzel` oder darunter (nicht nur gleich beginnend)? */
 const unter = (routeId: string, wurzel: string) =>

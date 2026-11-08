@@ -36,29 +36,25 @@ export const handyNavigation: NavEintrag[] = [
 		label: 'Menü',
 		pfad: '/mehr',
 		icon: 'mehr',
-		auch: ['/spiele', '/fundbuero', '/galerie', '/hilfe', '/einstellungen']
+		auch: [
+			'/spiele',
+			'/fundbuero',
+			'/galerie',
+			'/hilfe',
+			'/einstellungen',
+			// Kategorieübersichten (Rework P3), am Handy über die Menütitel erreichbar
+			'/mein-bereich',
+			'/entdecken',
+			'/organisation'
+		]
 	}
 ];
 
-/** Seitenleiste am PC, in Gruppen. */
-export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
-	{
-		eintraege: [
-			{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
-			{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
-			{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
-			{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
-		]
-	},
-	{
-		titel: 'Werkzeuge',
-		eintraege: [
-			{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
-			{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
-			{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' }
-		]
-	}
-];
+/**
+ * Konto-Icon unten in der Icon-Leiste (Rework P3). Eigenes Icon, damit es sich
+ * von „Mein Bereich“ und „Meine Daten“ unterscheidet (Fix-Runde 1, I2).
+ */
+export const kontoIcon: IconName = 'circle-user';
 
 /** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
 export const fussNavigation: NavEintrag[] = [
@@ -69,7 +65,8 @@ export const fussNavigation: NavEintrag[] = [
 /**
  * Leitung: dieselbe Navigation wie alle, an erster Stelle EIN Punkt
  * „Leitungsraum“ statt „Start“ (Wunsch des Projektinitiators, 16.10.2026).
- * Er bleibt auf allen Seiten des Leitungsbereichs aktiv.
+ * Am Handy bleibt er auf allen Seiten des Leitungsbereichs aktiv, am PC nur auf
+ * `/leitung` selbst (`pcKategorien`).
  */
 const leitungsraum: NavEintrag = {
 	id: 'leitung',
@@ -83,18 +80,17 @@ const leitungsraum: NavEintrag = {
  * Leitung und der Abenteuer-Pass der Kinder (Spez. §3).
  */
 const familienEintraege: NavEintrag[] = [
-	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'gruppen' },
+	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'smile' },
 	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
 
 /**
  * Jugendliche und Mitglieder ab 18 (beide Rolle `jugend`): ihr eigenes
- * Stammblatt. Am PC als kleine Gruppe „Ich“, genau wie „Familie“ bei den
- * Eltern, statt eines persönlichen Punkts zwischen den Werkzeugen.
+ * Stammblatt, in „Mein Bereich“ an derselben Stelle wie die Familienpunkte.
  */
 const ichEintraege: NavEintrag[] = [
-	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'person' }
+	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'id-card' }
 ];
 
 /** Untere Leiste am Handy je Kontoart: genau vier Punkte. */
@@ -102,30 +98,7 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
 }
 
-/**
- * Seitenleiste am PC je Kontoart. `mitFamilie`: Leitung mit Eltern-Konto (GL
- * zugleich Elternteil) bekommt die Gruppe „Familie“ an derselben Stelle wie
- * Eltern, zwischen Hauptnavigation und Werkzeugen. Bei anderen Rollen ohne Wirkung.
- */
-export function seitenNavigation(
-	rolle: Rolle,
-	mitFamilie = false
-): { titel?: string; eintraege: NavEintrag[] }[] {
-	// Am PC gibt es kein „Mehr“: Eltern bekommen ihre Familienpunkte, Jugendliche
-	// und Mitglieder „Meine Daten“ als eigene kleine Gruppe.
-	if (rolle === 'eltern')
-		return [pcNavigation[0], { titel: 'Familie', eintraege: familienEintraege }, pcNavigation[1]];
-	if (rolle === 'jugend')
-		return [pcNavigation[0], { titel: 'Ich', eintraege: ichEintraege }, pcNavigation[1]];
-	const [haupt, ...rest] = pcNavigation;
-	return [
-		{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] },
-		...(mitFamilie ? [{ titel: 'Familie', eintraege: familienEintraege }] : []),
-		...rest
-	];
-}
-
-type MenueEintrag = NavEintrag & { hinweis: string };
+export type MenueEintrag = NavEintrag & { hinweis: string };
 export type MenueKategorie = {
 	id: 'bereich' | 'entdecken' | 'organisation' | 'konto';
 	titel: string;
@@ -133,6 +106,8 @@ export type MenueKategorie = {
 };
 
 const hinweise: Record<string, string> = {
+	aktionen: 'Ausflüge, Lager, Feste',
+	minis: 'Dienstplan und Tausch',
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 	daten: 'Stammblatt und was deine Eltern sehen',
 	infos: 'Nachrichten der Leitung an eure Gruppen',
@@ -157,7 +132,7 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'planen',
 		label: 'Planen',
 		pfad: '/leitung/planen',
-		icon: 'kalender',
+		icon: 'clipboard-list',
 		hinweis: 'Termine und Infos an die Gruppe'
 	},
 	minis: {
@@ -171,23 +146,31 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'leitung-aktionen',
 		label: 'Anmeldungen & Küche',
 		pfad: '/leitung/aktionen',
-		icon: 'aktionen',
+		icon: 'chef-hat',
 		hinweis: 'Wer kommt mit, was wird gekocht'
 	},
 	verwaltung: {
 		id: 'verwaltung',
 		label: 'Verwaltung',
 		pfad: '/leitung/verwaltung',
-		icon: 'einstellungen',
+		icon: 'folder-cog',
 		hinweis: 'Personen, Anfragen, Papierkorb'
 	}
 };
 const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'];
 
-/** Entdecken im Menü in dieser Reihenfolge (Brief §5.2); die PC-Seitenleiste bleibt, wie sie ist. */
-const entdecken: NavEintrag[] = ['galerie', 'spiele', 'fundbuero'].map((id) =>
-	pcNavigation[1].eintraege.find((e) => e.id === id)!
-);
+/** Entdecken in Menü und PC-Seitenleiste in dieser Reihenfolge (Brief §5.2). */
+const entdeckenEintraege: NavEintrag[] = [
+	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
+	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
+	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' }
+];
+
+/** Die zwei Zugänge der Übersicht `/aktivitaeten` (Rework P2). */
+const aktivitaetenEintraege: NavEintrag[] = [
+	{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
+	{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
+];
 
 const mitHinweis = (e: NavEintrag): MenueEintrag => ({ ...e, hinweis: hinweise[e.id] ?? '' });
 
@@ -214,11 +197,91 @@ export function menueNavigation(
 			: [];
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
-		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdecken.map(mitHinweis) },
+		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdeckenEintraege.map(mitHinweis) },
 		{ id: 'organisation', titel: 'Organisation', eintraege: organisation },
 		{ id: 'konto', titel: 'Konto & Hilfe', eintraege: fussNavigation.map(mitHinweis) }
 	];
 	return kategorien.filter((k) => k.eintraege.length > 0);
+}
+
+/** Übersichtsseite je Kategorie (Rework P3, Spez. §5). */
+export const uebersichtPfade = {
+	aktivitaeten: '/aktivitaeten',
+	bereich: '/mein-bereich',
+	entdecken: '/entdecken',
+	organisation: '/organisation'
+} as const;
+
+export type PcKategorie = {
+	art: 'kategorie';
+	id: keyof typeof uebersichtPfade;
+	titel: string;
+	/** Übersicht; bei genau einem Eintrag dessen Pfad (keine Übersicht mit nur einer Karte). */
+	pfad: string;
+	icon: IconName;
+	eintraege: MenueEintrag[];
+};
+export type PcBlock = { art: 'punkt'; eintrag: NavEintrag } | PcKategorie;
+
+/**
+ * Seitenleiste am PC (Rework P3, Spez. §2): Start bzw. Leitungsraum und Kalender
+ * als Einzelpunkte, danach die Kategorien. Baut auf `menueNavigation` auf, damit
+ * PC und Handy nicht auseinanderlaufen. Rolle und Werkzeuge kommen wie dort von
+ * außen (`navRolle()`, `kontoSicht()`, nie die wirkende Rolle, #79). Leere
+ * Kategorien fallen weg.
+ *
+ * Der Leitungsraum ist hier nur auf `/leitung` selbst aktiv, die Werkzeuge
+ * markieren ihre eigenen Seiten. So leuchten nie zwei Punkte gleichzeitig.
+ */
+export function pcKategorien(
+	rolle: Rolle,
+	mitFamilie: boolean,
+	werkzeuge: readonly LeitungsWerkzeug[]
+): PcBlock[] {
+	const start: NavEintrag =
+		rolle === 'leitung' ? { ...leitungsraum, exakt: true } : handyNavigation[0];
+	const menue = menueNavigation(rolle, mitFamilie, werkzeuge);
+	const aus = (id: MenueKategorie['id']) => menue.find((k) => k.id === id)?.eintraege ?? [];
+	const kategorie = (
+		id: PcKategorie['id'],
+		titel: string,
+		icon: IconName,
+		eintraege: MenueEintrag[]
+	): PcKategorie[] =>
+		eintraege.length === 0
+			? []
+			: [
+					{
+						art: 'kategorie',
+						id,
+						titel,
+						icon,
+						eintraege,
+						pfad: eintraege.length === 1 ? eintraege[0].pfad : uebersichtPfade[id]
+					}
+				];
+	return [
+		{ art: 'punkt', eintrag: start },
+		{ art: 'punkt', eintrag: handyNavigation[1] },
+		...kategorie(
+			'aktivitaeten',
+			'Aktivitäten',
+			'aktivitaeten',
+			aktivitaetenEintraege.map(mitHinweis)
+		),
+		...kategorie('bereich', 'Mein Bereich', 'person', aus('bereich')),
+		...kategorie('entdecken', 'Entdecken', 'entdecken', aus('entdecken')),
+		...kategorie('organisation', 'Organisation', 'organisation', aus('organisation'))
+	];
+}
+
+/** Ist eine Kategorie aktiv, auf ihrer Übersicht oder einem ihrer Einträge? */
+export function kategorieAktiv(k: PcKategorie, pfad: string): boolean {
+	return (
+		istAktiv(k.pfad, pfad) ||
+		istAktiv(uebersichtPfade[k.id], pfad) ||
+		k.eintraege.some((e) => eintragAktiv(e, pfad))
+	);
 }
 
 /** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */

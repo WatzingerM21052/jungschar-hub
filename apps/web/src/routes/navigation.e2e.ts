@@ -53,7 +53,7 @@ test('Handy: Menü zeigt Entdecken, für die Leitung auch Organisation', async (
 test('Handy: Kopfleiste ohne Kontonamen, Hilfe & Schutz mit einem Tipp', async ({ page }) => {
 	test.skip(!amHandy(page), 'nur Handy');
 	await page.goto('/');
-	const kopf = page.locator('.kopfleiste');
+	const kopf = page.getByRole('banner');
 	await expect(kopf).toContainText('Jungschar-Hub');
 	await expect(kopf).not.toContainText('Familie Berger');
 	await kopf.getByRole('link', { name: 'Hilfe & Schutz' }).click();
@@ -73,7 +73,7 @@ test('Handy: Wortmarke und Hilfe in der Kopfleiste sind mindestens 44 px hoch', 
 	test.skip(!amHandy(page), 'nur Handy');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
-	const kopf = page.locator('.kopfleiste');
+	const kopf = page.getByRole('banner');
 	for (const ziel of [
 		kopf.getByRole('link', { name: 'Jungschar-Hub' }),
 		kopf.getByRole('link', { name: 'Hilfe & Schutz' })
@@ -98,11 +98,14 @@ test('Handy: Kopfleiste scrollt bei 320 px nicht seitwärts', async ({ page }) =
 	test.skip(!amHandy(page), 'nur Handy');
 	await page.setViewportSize({ width: 320, height: 640 });
 	await page.goto('/');
-	await page.locator('.kopfleiste a.wortmarke').waitFor();
+	await page.getByRole('banner').locator('a.wortmarke').waitFor();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
 		false
 	);
-	const kopf = (await page.locator('.kopfleiste').boundingBox())!;
-	const hilfe = (await page.locator('.kopfleiste a.hilfe').boundingBox())!;
+	const kopf = (await page.getByRole('banner').boundingBox())!;
+	const hilfe = (await page
+		.getByRole('banner')
+		.getByRole('link', { name: 'Hilfe & Schutz' })
+		.boundingBox())!;
 	expect(hilfe.x + hilfe.width).toBeLessThanOrEqual(kopf.x + kopf.width);
 });

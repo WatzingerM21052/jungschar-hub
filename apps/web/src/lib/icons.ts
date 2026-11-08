@@ -105,15 +105,69 @@ export const icons = {
 		{ kreis: { cx: 12, cy: 8, r: 5 } },
 		'M20 21a8 8 0 0 0-16 0'
 	],
+	// Lucide „smile“: „Meine Kinder“ (Rework P3, Fix-Runde 3, I-Katrin), eigenes Icon statt `users-round`
+	smile: [
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		'M8 14s1.5 2 4 2 4-2 4-2',
+		{ linie: { x1: 9, y1: 9, x2: 9.01, y2: 9 } },
+		{ linie: { x1: 15, y1: 9, x2: 15.01, y2: 9 } }
+	],
 	einstellungen: [
 		// Lucide „settings“
 		'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915',
 		{ kreis: { cx: 12, cy: 12, r: 3 } }
 	],
+	/* Kategorien der PC-Seitenleiste (Rework P3) */
+	entdecken: [
+		// Lucide „map“ (Aktivitäten ist schon der Kompass)
+		'M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z',
+		'M15 5.764v15',
+		'M9 3.236v15'
+	],
+	organisation: [
+		// Lucide „briefcase“
+		'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16',
+		{ rechteck: { x: 2, y: 6, width: 20, height: 14, rx: 2 } }
+	],
 
 	/* Bedienung: Pfeile, Haken, Menü, Schließen */
 	'chevron-right': ['m9 18 6-6-6-6'],
 	'chevron-left': ['m15 18-6-6 6-6'],
+	'chevron-down': ['m6 9 6 6 6-6'],
+	/* Eigene Icons je Navigationspunkt (Rework P3, Fix-Runde 1): keine Dopplung in der Icon-Leiste */
+	'clipboard-list': [
+		{ rechteck: { x: 8, y: 2, width: 8, height: 4, rx: 1 } },
+		'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
+		'M12 11h4',
+		'M12 16h4',
+		'M8 11h.01',
+		'M8 16h.01'
+	],
+	'chef-hat': [
+		'M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z',
+		'M6 17h12'
+	],
+	'folder-cog': [
+		'M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3',
+		{ kreis: { cx: 18, cy: 18, r: 3 } },
+		'm21.7 19.4-.9-.3',
+		'm15.2 16.9-.9-.4',
+		'm16.6 21.7.3-.9',
+		'm19.1 15.2.4-.9',
+		'm19.6 21.7-.4-.9',
+		'm16.9 15.2-.4-.9',
+		'm21.7 16.6-.9.4',
+		'm15.2 19.1-.9.4'
+	],
+	'circle-user': [
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		{ kreis: { cx: 12, cy: 10, r: 3 } },
+		'M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662'
+	],
+	/* PC-Seitenleiste (Rework P3): « und » sowie der Knopf „Navigation“ */
+	'chevrons-left': ['m11 17-5-5 5-5', 'm18 17-5-5 5-5'],
+	'chevrons-right': ['m6 17 5-5-5-5', 'm13 17 5-5-5-5'],
+	'panel-left': [{ rechteck: { x: 3, y: 3, width: 18, height: 18, rx: 2 } }, 'M9 3v18'],
 	'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
 	check: ['M20 6 9 17l-5-5'],
 	ellipsis: [

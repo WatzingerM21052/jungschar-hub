@@ -165,7 +165,7 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
 	await expect(nav.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
 	if ((page.viewportSize()?.width ?? 0) < 960) {
-		await expect(page.locator('.kopfleiste')).not.toContainText('Katrin');
+		await expect(page.getByRole('banner')).not.toContainText('Katrin');
 		await nav.getByRole('link', { name: 'Menü' }).click();
 		await expect(
 			page

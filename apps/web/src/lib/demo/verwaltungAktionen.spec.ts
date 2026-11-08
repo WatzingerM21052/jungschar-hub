@@ -29,8 +29,11 @@ import {
 	rolleNehmen,
 	sichtbarerPapierkorb,
 	stufeSetzen,
+	verwaltungAnfragenAnzahl,
 	wiederherstellen
 } from './verwaltungAktionen.svelte';
+
+import type { Papierkorbeintrag } from '../verwaltung/modell';
 
 const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
 const gruppe = (id: string) => demo.gruppen.find((g) => g.id === id)!;
@@ -1318,5 +1321,30 @@ describe('sichtbarerPapierkorb', () => {
 		expect(kindLoeschen('k-ida', '2026-10-05')).toBe(true);
 		const sichtbar = sichtbarerPapierkorb('2026-10-10');
 		expect(sichtbar.map((e) => e.kinder[0].kind.id)).toEqual(['k-ida', 'k-lena']);
+	});
+});
+
+describe('verwaltungAnfragenAnzahl (Fix-Runde 1, I1)', () => {
+	it('zählt Massen-Hinweise nur für die Verwaltung, sonst Löschanfragen und Auflösungen', () => {
+		const stichtag = '2026-10-20';
+		demo.ichId = 'p-theresa';
+		const basis = demo.loeschanfragen.length + demo.aufloesungen.length;
+		expect(verwaltungAnfragenAnzahl(stichtag)).toBeGreaterThanOrEqual(basis);
+		// Eine Gruppe samt Kindern löschen erzeugt einen Massen-Hinweis: Er zählt mit.
+		const vorher = verwaltungAnfragenAnzahl(stichtag);
+		demo.papierkorb.push({
+			id: 'pk-test',
+			art: 'gruppe',
+			geloeschtAm: stichtag,
+			vonId: 'p-johanna',
+			vonName: 'Johanna',
+			// Für den Zähler zählt nur, dass Kinder mitgelöscht wurden.
+			kinder: [{} as Papierkorbeintrag['kinder'][number]],
+			gesehenVon: []
+		});
+		expect(verwaltungAnfragenAnzahl(stichtag)).toBe(vorher + 1);
+		// Für eine GL zählt der Hinweis nicht.
+		demo.ichId = 'p-katrin';
+		expect(verwaltungAnfragenAnzahl(stichtag)).toBe(vorher);
 	});
 });
