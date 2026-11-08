@@ -146,7 +146,7 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'leitung-aktionen',
 		label: 'Anmeldungen & Küche',
 		pfad: '/leitung/aktionen',
-		icon: 'clipboard-check',
+		icon: 'chef-hat',
 		hinweis: 'Wer kommt mit, was wird gekocht'
 	},
 	verwaltung: {

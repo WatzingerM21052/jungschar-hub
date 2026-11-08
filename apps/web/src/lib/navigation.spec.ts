@@ -18,6 +18,7 @@ import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
 import { startKonten, startPersonen } from './demo/verwaltung';
 import { elternKontoVon } from './verwaltung/doppelrolle';
+import { icons as iconSatz } from './icons';
 import { leitungsWerkzeuge } from './verwaltung/rechte';
 
 const person = (id: string) => startPersonen.find((p) => p.id === id)!;
@@ -433,7 +434,7 @@ describe('pcKategorien (Rework P3)', () => {
 		]);
 	});
 
-	it('Icon-Leiste: kein Icon doppelt, für keine Rolle (Fix-Runde 1, I2)', () => {
+	it('Icon-Leiste: keine zwei gleichen Glyphen, für keine Rolle (Fix-Runde 1/2, I2)', () => {
 		for (const rolle of rollen)
 			for (const mitFamilie of [false, true]) {
 				const icons = [
@@ -443,7 +444,10 @@ describe('pcKategorien (Rework P3)', () => {
 					...fussNavigation.map((e) => e.icon),
 					kontoIcon
 				];
-				const doppelt = icons.filter((icon, i) => icons.indexOf(icon) !== i);
+				// Verglichen werden die Glyphen (Pfad-Inhalte), nicht nur die Namen:
+				// Zwei Namen mit denselben Pfaden sähen in der Icon-Leiste gleich aus (Fix-Runde 2).
+				const glyphen = icons.map((name) => JSON.stringify(iconSatz[name]));
+				const doppelt = icons.filter((_, i) => glyphen.indexOf(glyphen[i]) !== i);
 				expect(doppelt, `${rolle}/${mitFamilie}`).toEqual([]);
 			}
 	});

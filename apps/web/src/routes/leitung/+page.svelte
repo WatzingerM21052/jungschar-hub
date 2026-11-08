@@ -281,7 +281,7 @@
 				id: 'aktionen',
 				titel: wortschatz.aktionen.name,
 				pfad: '/leitung/aktionen',
-				icon: 'clipboard-check',
+				icon: 'chef-hat',
 				ton: 'var(--farbe-wappen-gruen)',
 				stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
 			},

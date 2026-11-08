@@ -102,6 +102,22 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		expect((await page.getByRole('banner').boundingBox())!.y).toBe(0);
 	});
 
+	test('Marke beim Laden ganz sichtbar, auch wenn die Leiste länger als das Fenster ist (Fix-Runde 2)', async ({
+		page
+	}) => {
+		await page.goto('/');
+		const nav = hauptnavigation(page);
+		const marke = nav.getByRole('link', { name: /^Jungschar-Hub/ });
+		await expect(marke).toBeVisible();
+		// Die offene Leiste der Eltern (mit Kontowechsel) ist höher als 900 px und scrollt in sich.
+		expect(await nav.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(true);
+		const box = (await marke.boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		const logo = (await marke.locator('img').boundingBox())!;
+		expect(logo.y).toBeGreaterThanOrEqual(0);
+		expect(logo.y + logo.height).toBeLessThanOrEqual(box.y + box.height);
+	});
+
 	test('Pfeil per Tastatur', async ({ page }) => {
 		await page.goto('/kalender');
 		const pfeil = hauptnavigation(page).getByRole('button', { name: 'Aktivitäten zuklappen' });

@@ -225,6 +225,15 @@
 		position: sticky;
 		top: 0;
 	}
+	/*
+	 * Ist die Leiste höher als das Fenster, scrollt sie in sich. Ohne
+	 * `flex-shrink: 0` würde die Flexbox stattdessen die Kinder stauchen: Die
+	 * Marke (`min-height: 0`) schrumpfte, und ihr zentriertes Logo ragte über
+	 * den oberen Rand hinaus (Sichtfund Fix-Runde 2).
+	 */
+	.seitenleiste > :global(*) {
+		flex-shrink: 0;
+	}
 	/* Icon-Leiste (72 px): alles zentriert, Klickziele 44 × 44 px. */
 	.seitenleiste.kompakt {
 		align-items: center;
