@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { angemeldetAls, ausloggen, profilMenueOeffnen, profilPunkt } from '../lib/e2e-hilfen';
 
 const loginKnopf = (page: import('@playwright/test').Page, name: RegExp) =>
 	page.getByRole('button', { name });
@@ -30,25 +31,10 @@ test('Als Admin einloggen, Neuladen behält den Login, Ausloggen', async ({ page
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await expect(page.getByText('3 Gruppen')).toBeVisible();
 
-	// Ausloggen sitzt am Handy im „Menü“, am PC in der Seitenleiste.
-	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
-	if (amHandy) {
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Menü' })
-			.click();
-		await page.getByRole('main').getByRole('button', { name: 'Ausloggen' }).click();
-	} else {
-		// „visible=true" muss an einen Locator angehängt werden (sonst liefert es 0 Treffer);
-		// dieselbe Technik wie `hauptnavigation` in e2e-hilfen.ts.
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('button', { name: 'Ausloggen' })
-			.click();
-	}
+	// Ausloggen sitzt seit Rework P4 im Profilmenü, am PC wie am Handy.
+	await ausloggen(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
+	await expect(page).toHaveURL(/\/einloggen$/);
 
 	// Regression (K-1, Review Task 2): Browser-Zurück ist eine clientseitige
 	// Navigation; der Wächter muss auch dabei greifen, nicht nur bei page.goto.
@@ -97,7 +83,7 @@ test('Als Mitglied ab 18 einloggen führt zur eigenen Startseite von Elias', asy
 test('Browser-Zurück im selben Moment wie Ausloggen zeigt den Leitungsraum nicht kurz an', async ({
 	page
 }) => {
-	// Regression: RollenSchalter `raus()` navigiert erst (await goto zu
+	// Regression: `ausloggen()` im Profilmenü (früher RollenSchalter `raus()`) navigiert erst (await goto zu
 	// /einloggen), loggt danach aus. Browser-Zurück kann dieses `goto`
 	// überholen: Es landet wieder auf /leitung, während `sitzung.angemeldet`
 	// im Moment der Routenprüfung noch `true` ist (der Wächter in +layout.ts
@@ -107,23 +93,11 @@ test('Browser-Zurück im selben Moment wie Ausloggen zeigt den Leitungsraum nich
 	await loginKnopf(page, /Als Admin einloggen/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 
-	const amHandy = (page.viewportSize()?.width ?? 0) < 960;
-	if (amHandy) {
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Menü' })
-			.click();
-	}
-	const ausloggenKnopf = amHandy
-		? page.getByRole('main').getByRole('button', { name: 'Ausloggen' })
-		: page
-				.getByRole('navigation', { name: 'Hauptnavigation' })
-				.locator('visible=true')
-				.getByRole('button', { name: 'Ausloggen' });
+	await profilMenueOeffnen(page);
+	const ausloggenKnopf = profilPunkt(page, 'Ausloggen', 'button');
 
 	// Klick und Browser-Zurück in einer `evaluate`-Ausführung (also im selben
-	// Tick, bevor das `await goto` in `raus()` fertig ist) – nur so entsteht
+	// Tick, bevor das `await goto` in `ausloggen()` fertig ist) – nur so entsteht
 	// das Zeitfenster des Bugs zuverlässig, nicht nur gelegentlich.
 	await ausloggenKnopf.evaluate((knopf) => {
 		(knopf as HTMLButtonElement).click();
@@ -160,23 +134,12 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 	if (await erlaubnisse.evaluate((el) => el instanceof HTMLDetailsElement && !el.open))
 		await erlaubnisse.locator('summary').click();
 	await expect(page.getByRole('button', { name: 'Erlaubnisse bearbeiten' })).toBeVisible();
-	// Kontoanzeige und Navigation bleiben bei Katrin (Leitung). Am Handy steht der
-	// Name seit Rework P2 nicht mehr in der Kopfleiste, sondern im Menü unter Konto & Hilfe.
+	// Kontoanzeige und Navigation bleiben bei Katrin (Leitung). Der Name steht nicht
+	// in der Kopfleiste, sondern seit Rework P4 im Kopf des Profilmenüs.
 	const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
 	await expect(nav.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
-	if ((page.viewportSize()?.width ?? 0) < 960) {
-		await expect(page.getByRole('banner')).not.toContainText('Katrin');
-		await nav.getByRole('link', { name: 'Menü' }).click();
-		await expect(
-			page
-				.getByRole('region', { name: 'Konto & Hilfe' })
-				.getByRole('paragraph')
-				.filter({ hasText: 'Eingeloggt als' })
-				.filter({ hasText: 'Leitung Füchse' })
-		).toBeVisible();
-	} else {
-		await expect(page.locator('.seitenleiste .angemeldet')).toContainText('Leitung Füchse');
-	}
+	await expect(page.getByRole('banner').locator('visible=true')).not.toContainText('Katrin');
+	await angemeldetAls(page, 'Leitung Füchse');
 });
 
 test('Alte Adresse /anmelden leitet auf /einloggen um, Einloggen als Elternteil klappt', async ({

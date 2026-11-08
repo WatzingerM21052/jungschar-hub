@@ -77,11 +77,24 @@ describe('Seitenleiste (Rework P3)', () => {
 		expect(nav.getByRole('link', { name: 'Entdecken', exact: true }).elements()).toHaveLength(0);
 		expect(nav.getByRole('button', { name: /zuklappen|aufklappen/ }).elements()).toHaveLength(0);
 		expect(nav.getByRole('separator').elements().length).toBeGreaterThanOrEqual(3);
-		// Kontoname und Rollenschalter erst im offenen Modus; das Konto-Icon führt dorthin.
+		// Seit Rework P4 kein Konto-Icon mehr: Konto und Kontowechsel stehen im Profilmenü.
 		expect(nav.getByRole('radio').elements()).toHaveLength(0);
-		await nav.getByRole('button', { name: 'Konto und Kontowechsel' }).click();
-		expect(leiste.modus).toBe('offen');
-		await expect.element(nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' })).toHaveFocus();
+		expect(nav.getByRole('button', { name: 'Konto und Kontowechsel' }).elements()).toHaveLength(0);
+		expect(nav.getByRole('link', { name: /Hilfe|Einstellungen/ }).elements()).toHaveLength(0);
+	});
+
+	it('reine Navigation (Rework P4): kein Kontoblock, kein Rollenschalter, keine Fuß-Links', async () => {
+		anmelden('eltern');
+		await render(Seitenleiste);
+		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+		await expect.element(nav.getByRole('link', { name: 'Galerie' })).toBeVisible();
+		expect(nav.getByText('Familie Berger').elements()).toHaveLength(0);
+		expect(nav.getByRole('radio').elements()).toHaveLength(0);
+		expect(nav.getByRole('button', { name: 'Ausloggen' }).elements()).toHaveLength(0);
+		expect(nav.getByRole('button', { name: 'Was heißt „Testdaten“?' }).elements()).toHaveLength(0);
+		expect(nav.getByRole('link', { name: /Hilfe|Einstellungen/ }).elements()).toHaveLength(0);
+		// Unten bleibt nur der Modusknopf.
+		await expect.element(nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' })).toBeVisible();
 	});
 
 	it('Modusknopf wechselt zwischen offen und Icon-Leiste, der Fokus bleibt', async () => {

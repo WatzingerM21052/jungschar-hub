@@ -1,30 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from './Icon.svelte';
+	import ProfilMenue from './ProfilMenue.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { leiste, leisteUmschalten } from '#lib/shell/leiste.svelte.ts';
-	import { wortschatz } from '../wortschatz';
 
 	/** `pc`: Variante für die Inhaltsspalte ab 960 px, sonst die Handy-Kopfleiste. */
 	let { pc = false }: { pc?: boolean } = $props();
 
 	const aus = $derived(leiste.modus === 'aus');
-	// Der Testdaten-Hinweis steht in der offenen Leiste; in der Icon-Leiste ist dafür kein Platz.
-	const mitHinweis = $derived(!pc || leiste.modus !== 'offen');
 </script>
 
 <!--
-	Gemeinsame Kopfleiste (Brief §5.3, Rework P2/P3): kein Kontoname. Rechts
-	vorerst nur Hilfe & Schutz als Icon-Knopf; P4/P5 setzen Glocke und
-	Profilbild hierher. Die Wortmarke führt wie in der Seitenleiste zur
-	Startseite des Kontos (Leitung: Leitungsraum).
+	Gemeinsame Kopfleiste (Brief §5.3, Rework P2–P4): kein Kontoname. Rechts nur
+	das Profilbild, es öffnet das Profilmenü (P4); P5 setzt die Glocke links
+	daneben. Hilfe & Kinderschutz steht nur im Profilmenü und im Footer. Die
+	Wortmarke führt wie in der Seitenleiste zur Startseite des Kontos (Leitung:
+	Leitungsraum).
 	Am PC sitzt links der Knopf „Navigation“, der die Seitenleiste aus- und
 	einblendet. Die Wortmarke steht dort nur, wenn die Leiste aus ist; der
-	Testdaten-Hinweis immer dann, wenn die Leiste nicht offen ist (die
-	Icon-Leiste hat keinen Platz dafür, Standard von 960 bis 1199 px). Jede Variante blendet sich bei der jeweils
-	anderen Breite selbst aus, damit sie direkt im Fluss steht und wirklich klebt.
+	Testdaten-Hinweis immer (seit P4 hat die Seitenleiste keinen Kontoblock mehr).
+	Jede Variante blendet sich bei der jeweils anderen Breite selbst aus, damit
+	sie direkt im Fluss steht und wirklich klebt.
 -->
 <header class="kopfleiste" class:pc class:handy={!pc}>
 	{#if pc}
@@ -40,26 +39,17 @@
 			<Icon name="panel-left" groesse={22} />
 		</button>
 	{/if}
-	{#if mitHinweis}
-		<div class="marke">
-			{#if !pc || aus}
-				<a
-					class="wortmarke"
-					href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
-					>Jungschar-Hub</a
-				>
-			{/if}
-			<TestdatenHinweis />
-		</div>
-	{/if}
-	<a
-		class="icon-knopf hilfe"
-		href={resolve('/hilfe')}
-		aria-label={wortschatz.hilfe.name}
-		title={wortschatz.hilfe.name}
-	>
-		<Icon name="hilfe" groesse={22} />
-	</a>
+	<div class="marke">
+		{#if !pc || aus}
+			<a
+				class="wortmarke"
+				href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
+				>Jungschar-Hub</a
+			>
+		{/if}
+		<TestdatenHinweis />
+	</div>
+	<ProfilMenue />
 </header>
 
 <style>
@@ -136,8 +126,5 @@
 	.icon-knopf:focus-visible {
 		outline: 2px solid var(--akzent-text);
 		outline-offset: 2px;
-	}
-	.hilfe {
-		margin-left: auto;
 	}
 </style>

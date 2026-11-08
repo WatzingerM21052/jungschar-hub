@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Angemeldet from '#lib/components/Angemeldet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import RollenSchalter from '#lib/components/RollenSchalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
@@ -24,11 +22,11 @@
 
 	/*
 	 * Rework P3: Die Kategorietitel führen zur Übersicht der Kategorie, außer
-	 * „Konto & Hilfe“ (keine Übersicht) und Kategorien mit nur einem Eintrag
-	 * (eine Übersicht mit einer einzigen Karte gibt es nicht).
+	 * bei Kategorien mit nur einem Eintrag (eine Übersicht mit einer einzigen
+	 * Karte gibt es nicht). Konto und Hilfe stehen seit P4 im Profilmenü.
 	 */
 	const uebersicht = (k: MenueKategorie) =>
-		k.id !== 'konto' && k.eintraege.length > 1 ? uebersichtPfade[k.id] : undefined;
+		k.eintraege.length > 1 ? uebersichtPfade[k.id] : undefined;
 </script>
 
 <svelte:head><title>Menü · Jungschar-Hub</title></svelte:head>
@@ -47,13 +45,10 @@
 			{/if}
 		</h2>
 		<div class="karte">
-			{#if k.id === 'konto'}
-				<div class="wer"><Angemeldet hell /></div>
-			{/if}
 			<ul>
 				{#each k.eintraege as e (e.id)}
 					<li>
-						<a href={resolve(e.pfad as '/')} class="zeile" class:hilfe={e.id === 'hilfe'}>
+						<a href={resolve(e.pfad as '/')} class="zeile">
 							<span class="icon"><Icon name={e.icon} groesse={20} /></span>
 							<span class="text"><strong>{e.label}</strong><span>{e.hinweis}</span></span>
 							<Icon name="chevron-right" groesse={18} />
@@ -61,9 +56,6 @@
 					</li>
 				{/each}
 			</ul>
-			{#if k.id === 'konto'}
-				<div class="rolle"><RollenSchalter /></div>
-			{/if}
 		</div>
 	</section>
 {/each}
@@ -107,8 +99,7 @@
 		margin: 0;
 		padding: 0;
 	}
-	li + li .zeile,
-	.wer + ul li:first-child .zeile {
+	li + li .zeile {
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.zeile {
@@ -143,10 +134,6 @@
 		align-items: center;
 		justify-content: center;
 	}
-	.hilfe .icon {
-		background: var(--warnung-flaeche);
-		color: var(--farbe-wappen-rot);
-	}
 	.text {
 		display: flex;
 		flex-direction: column;
@@ -160,13 +147,6 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-	.wer {
-		padding: var(--abstand-3);
-	}
-	.rolle {
-		padding: var(--abstand-3);
-		border-top: 1px solid var(--farbe-linie);
 	}
 	.fuss {
 		padding-top: var(--abstand-5);

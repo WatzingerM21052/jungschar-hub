@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { tick, untrack } from 'svelte';
-	import Angemeldet from './Angemeldet.svelte';
+	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
-	import RollenSchalter from './RollenSchalter.svelte';
-	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
@@ -13,11 +10,9 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		eintragAktiv,
-		fussNavigation,
 		istAktiv,
 		kategorieAktiv,
 		ohneBasis,
-		kontoIcon,
 		pcKategorien,
 		uebersichtPfade,
 		type NavEintrag,
@@ -35,7 +30,8 @@
 	/*
 	 * PC-Seitenleiste (Rework P3, Spez. §3.2): offen (272 px) mit einklappbaren
 	 * Kategorien oder kompakt (72 px) als Icon-Leiste. Im Modus „aus“ rendert
-	 * AppRahmen sie gar nicht.
+	 * AppRahmen sie gar nicht. Seit Rework P4 reine Navigation: Konto,
+	 * Kontowechsel, Hilfe und Einstellungen stehen im Profilmenü.
 	 */
 	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79): So bleibt die
@@ -71,20 +67,6 @@
 			? istAktiv(k.pfad, pfadOhneBasis, true)
 			: k.eintraege.some((e) => eintragAktiv(e, pfadOhneBasis));
 	const mehrere = (k: PcKategorie) => k.eintraege.length > 1;
-
-	let modusKnopf = $state<HTMLButtonElement>();
-
-	/**
-	 * Konto-Icon der Icon-Leiste: zurück in den offenen Modus, Fokus auf den
-	 * Modusknopf (Spez. §6). Das gilt bewusst als eigene Wahl (wie der Knopf »):
-	 * Wer das Konto öffnet, will die Namen sehen, und die Leiste soll danach
-	 * nicht beim nächsten Laden wieder zur Icon-Leiste werden (Review M4).
-	 */
-	async function kontoZeigen() {
-		modusSetzen('offen');
-		await tick();
-		modusKnopf?.focus();
-	}
 </script>
 
 {#snippet link(e: NavEintrag)}
@@ -92,7 +74,6 @@
 	<a
 		href={resolve(e.pfad as '/')}
 		class:aktiv
-		class:hilfe={e.id === 'hilfe'}
 		aria-current={aktiv ? 'page' : undefined}
 		aria-label={kompakt ? e.label : undefined}
 		title={kompakt ? e.label : undefined}
@@ -117,10 +98,6 @@
 			</span>
 		{/if}
 	</a>
-
-	{#if !kompakt}
-		<div class="konto"><Angemeldet /><TestdatenHinweis dunkel /></div>
-	{/if}
 
 	{#each bloecke as b (b.art === 'punkt' ? b.eintrag.id : b.id)}
 		{#if b.art === 'punkt'}
@@ -171,29 +148,8 @@
 	{/each}
 
 	<div class="fuss">
-		{#if kompakt}
-			<hr />
-			{#each fussNavigation as e (e.id)}
-				{@render link(e)}
-			{/each}
-			<!-- Kontowechsel und Ausloggen stehen nur im offenen Modus (bis P4). -->
-			<button
-				type="button"
-				aria-label="Konto und Kontowechsel"
-				title="Konto und Kontowechsel"
-				onclick={kontoZeigen}
-			>
-				<Icon name={kontoIcon} groesse={20} />
-			</button>
-		{:else}
-			<div class="rolle"><RollenSchalter dunkel /></div>
-			{#each fussNavigation as e (e.id)}
-				{@render link(e)}
-			{/each}
-		{/if}
 		<!-- Immer dasselbe Element, damit der Fokus beim Umschalten bleibt. -->
 		<button
-			bind:this={modusKnopf}
 			type="button"
 			class="modus"
 			aria-label={kompakt ? 'Leiste mit Namen zeigen' : 'Als Icon-Leiste zeigen'}
@@ -215,7 +171,7 @@
 		background: var(--navigation);
 		color: var(--navigation-text);
 		padding: var(--abstand-5) var(--abstand-3) var(--abstand-4);
-		/* Nie höher als das Fenster: sonst wären Hilfe und Einstellungen unten nicht erreichbar. */
+		/* Nie höher als das Fenster: sonst wäre der Modusknopf unten nicht erreichbar. */
 		height: 100vh;
 		height: 100dvh;
 		overflow-y: auto;
@@ -238,16 +194,6 @@
 	.seitenleiste.kompakt {
 		align-items: center;
 		padding: var(--abstand-4) var(--abstand-2);
-	}
-	.konto {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--abstand-2);
-		margin: 0 var(--abstand-1) var(--abstand-2);
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: rgba(255, 255, 255, 0.08);
 	}
 	.marke {
 		display: flex;
@@ -341,13 +287,6 @@
 		color: var(--navigation);
 		font-weight: 700;
 	}
-	a.hilfe {
-		color: var(--farbe-gelb);
-		font-weight: 700;
-	}
-	a.hilfe.aktiv {
-		color: var(--navigation);
-	}
 	.kompakt a:not(.marke),
 	.kompakt button {
 		width: 44px;
@@ -394,9 +333,6 @@
 		margin: var(--abstand-2) 0;
 		border: 0;
 		border-top: 1px solid rgba(255, 255, 255, 0.15);
-	}
-	.rolle {
-		padding: 0 var(--abstand-1) var(--abstand-3);
 	}
 	.fuss {
 		margin-top: auto;

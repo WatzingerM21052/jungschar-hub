@@ -80,7 +80,9 @@ test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info
 	if (info.project.name === 'handy') {
 		await expect(sichtbareNav.getByRole('link')).toHaveCount(4);
 	} else {
-		await expect(sichtbareNav.getByRole('link', { name: 'Hilfe & Schutz' })).toBeVisible();
+		// Seit Rework P4 reine Navigation, Hilfe steht im Profilmenü und im Footer.
+		await expect(sichtbareNav.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(sichtbareNav.getByRole('link', { name: /Hilfe/ })).toHaveCount(0);
 	}
 });
 

@@ -50,18 +50,6 @@ export const handyNavigation: NavEintrag[] = [
 	}
 ];
 
-/**
- * Konto-Icon unten in der Icon-Leiste (Rework P3). Eigenes Icon, damit es sich
- * von „Mein Bereich“ und „Meine Daten“ unterscheidet (Fix-Runde 1, I2).
- */
-export const kontoIcon: IconName = 'circle-user';
-
-/** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
-export const fussNavigation: NavEintrag[] = [
-	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
-	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
-];
-
 /** Punkt im Profilmenü (Rework P4, Spez. §3.1). */
 export type ProfilEintrag = {
 	id: 'profil' | 'einstellungen' | 'anleitung' | 'hilfe' | 'feedback' | 'konto';
@@ -141,7 +129,7 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 
 export type MenueEintrag = NavEintrag & { hinweis: string };
 export type MenueKategorie = {
-	id: 'bereich' | 'entdecken' | 'organisation' | 'konto';
+	id: 'bereich' | 'entdecken' | 'organisation';
 	titel: string;
 	eintraege: MenueEintrag[];
 };
@@ -155,9 +143,7 @@ const hinweise: Record<string, string> = {
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
 	spiele: 'Spiele für Gruppenstunde und Lager',
-	fundbuero: 'Liegen gebliebene Sachen',
-	hilfe: 'Notrufe und Ansprechpersonen',
-	einstellungen: 'Konto, Benachrichtigungen, Fotos'
+	fundbuero: 'Liegen gebliebene Sachen'
 };
 
 /** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
@@ -218,8 +204,8 @@ const mitHinweis = (e: NavEintrag): MenueEintrag => ({ ...e, hinweis: hinweise[e
 /**
  * Kategorien der Menüseite `/mehr` (Brief §5.2, Rework P2). Die Sichtbarkeit
  * der Leitungswerkzeuge kommt von außen (`leitungsWerkzeuge`). Ohne Leitungsrolle
- * gibt es nie eine Organisation. Leere Kategorien fallen weg. „Konto & Hilfe“
- * gilt nur bis P4 (Profilmenü); Kontowechsel und Ausloggen ergänzt die Seite.
+ * gibt es nie eine Organisation. Leere Kategorien fallen weg. Konto, Hilfe und
+ * Einstellungen stehen seit Rework P4 im Profilmenü (`profilMenue`).
  */
 export function menueNavigation(
 	rolle: Rolle,
@@ -239,8 +225,7 @@ export function menueNavigation(
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
 		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdeckenEintraege.map(mitHinweis) },
-		{ id: 'organisation', titel: 'Organisation', eintraege: organisation },
-		{ id: 'konto', titel: 'Konto & Hilfe', eintraege: fussNavigation.map(mitHinweis) }
+		{ id: 'organisation', titel: 'Organisation', eintraege: organisation }
 	];
 	return kategorien.filter((k) => k.eintraege.length > 0);
 }

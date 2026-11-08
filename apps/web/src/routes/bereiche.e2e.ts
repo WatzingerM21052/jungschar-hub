@@ -1,4 +1,4 @@
-import { expect, test } from '../lib/e2e-hilfen';
+import { expect, test, ueberProfilMenue } from '../lib/e2e-hilfen';
 
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
@@ -80,18 +80,10 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 	await expect(page.getByText('4 Spiele')).toBeVisible();
 });
 
-test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }, info) => {
+test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }) => {
 	await page.goto('/fundbuero');
-	if (info.project.name === 'handy') {
-		await page.getByRole('link', { name: 'Hilfe & Schutz' }).click();
-	} else {
-		await page
-			.getByRole('navigation', { name: 'Hauptnavigation' })
-			.locator('visible=true')
-			.getByRole('link', { name: 'Hilfe & Schutz' })
-			.click();
-	}
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
+	// Seit Rework P4 über das Profilmenü (am PC wie am Handy) und den Footer.
+	await ueberProfilMenue(page, 'Hilfe & Kinderschutz', 'Hilfe & Schutz');
 	// Nummern nur zum Lesen: kein tel:-Link und kein Knopf, damit Kinder nicht aus Versehen anrufen.
 	await expect(page.getByText('147', { exact: true }).first()).toBeVisible();
 	await expect(page.getByText('112', { exact: true })).toBeVisible();
