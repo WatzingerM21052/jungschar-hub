@@ -62,6 +62,47 @@ export const fussNavigation: NavEintrag[] = [
 	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
 ];
 
+/** Punkt im Profilmenü (Rework P4, Spez. §3.1). */
+export type ProfilEintrag = {
+	id: 'profil' | 'einstellungen' | 'anleitung' | 'hilfe' | 'feedback' | 'konto';
+	label: string;
+	pfad: string;
+	icon: IconName;
+};
+
+const profilEintraege: ProfilEintrag[] = [
+	{ id: 'profil', label: 'Profil', pfad: '/profil', icon: 'user' },
+	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' },
+	{ id: 'anleitung', label: 'Anleitung', pfad: '/anleitung', icon: 'book-open' },
+	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
+	{ id: 'feedback', label: 'Feedback & Kontakt', pfad: '/feedback', icon: 'message-square' },
+	{ id: 'konto', label: 'Konto & Sicherheit', pfad: '/konto', icon: 'lock' }
+];
+
+/**
+ * Punkte des Profilmenüs in dieser Reihenfolge (Brief §5.3). „Ansicht wechseln“
+ * (nur Testversion) und „Ausloggen“ sind Aktionen ohne Pfad, ihre Icons stehen
+ * in `profilAktionIcons`.
+ */
+export function profilMenue(): ProfilEintrag[] {
+	return profilEintraege;
+}
+
+/** Icons der zwei Aktionen im Profilmenü, verschieden von allen Punkten. */
+export const profilAktionIcons = {
+	wechseln: 'arrow-left-right',
+	ausloggen: 'log-out'
+} as const satisfies Record<string, IconName>;
+
+/** Footer unter jeder Seite, genau diese Links, kein Kontakt (Brief §5.4). */
+export const footerLinks: { id: string; label: string; pfad: string }[] = [
+	{ id: 'anleitung', label: 'Anleitung', pfad: '/anleitung' },
+	{ id: 'hilfe', label: 'Hilfe', pfad: '/hilfe' },
+	{ id: 'impressum', label: 'Impressum', pfad: '/impressum' },
+	{ id: 'datenschutz', label: 'Datenschutz', pfad: '/datenschutz' },
+	{ id: 'nutzungsbedingungen', label: 'Nutzungsbedingungen', pfad: '/nutzungsbedingungen' }
+];
+
 /**
  * Leitung: dieselbe Navigation wie alle, an erster Stelle EIN Punkt
  * „Leitungsraum“ statt „Start“ (Wunsch des Projektinitiators, 16.10.2026).

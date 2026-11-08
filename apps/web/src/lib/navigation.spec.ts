@@ -12,7 +12,10 @@ import {
 	type NavEintrag,
 	type PcBlock,
 	type PcKategorie,
-	kontoIcon
+	kontoIcon,
+	footerLinks,
+	profilMenue,
+	profilAktionIcons
 } from './navigation';
 import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
@@ -456,5 +459,49 @@ describe('pcKategorien (Rework P3)', () => {
 		for (const rolle of rollen)
 			for (const k of kats(pcKategorien(rolle, true, alleW)))
 				for (const e of k.eintraege) expect(e.hinweis, `${k.id}/${e.id}`).not.toBe('');
+	});
+});
+
+describe('profilMenue (Rework P4)', () => {
+	it('hat die Punkte aus Brief §5.3 in dieser Reihenfolge', () => {
+		expect(profilMenue().map((e) => e.label)).toEqual([
+			'Profil',
+			'Einstellungen',
+			'Anleitung',
+			'Hilfe & Kinderschutz',
+			'Feedback & Kontakt',
+			'Konto & Sicherheit'
+		]);
+		expect(profilMenue().map((e) => e.pfad)).toEqual([
+			'/profil',
+			'/einstellungen',
+			'/anleitung',
+			'/hilfe',
+			'/feedback',
+			'/konto'
+		]);
+	});
+
+	it('hat keine doppelten Icon-Pfade, auch nicht mit Ansicht wechseln und Ausloggen', () => {
+		const namen = [
+			...profilMenue().map((e) => e.icon),
+			profilAktionIcons.wechseln,
+			profilAktionIcons.ausloggen
+		];
+		const pfade = namen.map((n) => JSON.stringify(iconSatz[n]));
+		expect(new Set(pfade).size).toBe(pfade.length);
+	});
+
+	it('Footer genau nach Brief §5.4, ohne Kontakt', () => {
+		expect(footerLinks.map((l) => l.label).join(' · ')).toBe(
+			'Anleitung · Hilfe · Impressum · Datenschutz · Nutzungsbedingungen'
+		);
+		expect(footerLinks.map((l) => l.pfad)).toEqual([
+			'/anleitung',
+			'/hilfe',
+			'/impressum',
+			'/datenschutz',
+			'/nutzungsbedingungen'
+		]);
 	});
 });

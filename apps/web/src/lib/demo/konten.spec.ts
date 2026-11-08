@@ -106,3 +106,10 @@ describe('Avatarfarben (Design-Runde B1 §1)', () => {
 		}
 	});
 });
+
+describe('E-Mail der Demo-Konten (Rework P4)', () => {
+	it('jedes Demo-Konto hat eine erfundene Adresse unter example.org', () => {
+		for (const a of ansichten) expect(konten[a].email).toMatch(/^[a-z0-9.-]+@example\.org$/);
+		expect(new Set(ansichten.map((a) => konten[a].email)).size).toBe(ansichten.length);
+	});
+});
