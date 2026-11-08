@@ -232,6 +232,11 @@ export const icons = {
 		'M2 18h4',
 		'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z'
 	],
+	// Lucide „mail“: Kontaktanfrage (Rework P4)
+	mail: [
+		'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7',
+		{ rechteck: { x: 2, y: 4, width: 20, height: 16, rx: 2 } }
+	],
 	lock: [{ rechteck: { x: 3, y: 11, width: 18, height: 11, rx: 2 } }, 'M7 11V7a5 5 0 0 1 10 0v4'],
 	clock: [{ kreis: { cx: 12, cy: 12, r: 10 } }, 'M12 6v6l4 2'],
 	calendar: kalender,

@@ -123,7 +123,8 @@ for (const pfad of [
 	'/anleitung',
 	'/impressum',
 	'/datenschutz',
-	'/nutzungsbedingungen'
+	'/nutzungsbedingungen',
+	'/feedback'
 ]) {
 	test(`kein seitliches Scrollen auf ${pfad}`, async ({ page }) => {
 		await page.goto(pfad);
