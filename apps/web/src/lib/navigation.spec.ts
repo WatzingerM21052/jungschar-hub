@@ -8,7 +8,12 @@ import {
 	handyNavigation,
 	istAktiv,
 	ohneBasis,
-	pcNavigation
+	pcNavigation,
+	pcKategorien,
+	kategorieAktiv,
+	type NavEintrag,
+	type PcBlock,
+	type PcKategorie
 } from './navigation';
 import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
@@ -245,5 +250,183 @@ describe('menueNavigation (Rework P2)', () => {
 			expect(e.hinweis.length).toBeGreaterThan(0);
 			expect(e.label + e.hinweis).not.toMatch(/\d/);
 		}
+	});
+});
+
+const alleW = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'] as const;
+const kats = (b: PcBlock[]) => b.filter((x): x is PcKategorie => x.art === 'kategorie');
+const struktur = (b: PcBlock[]) =>
+	b.map((x) =>
+		x.art === 'punkt' ? x.eintrag.label : `${x.titel}:${x.eintraege.map((e) => e.label).join(',')}`
+	);
+const ziele = (b: PcBlock[]) =>
+	b.flatMap((x) =>
+		x.art === 'punkt' ? [x.eintrag.pfad] : [x.pfad, ...x.eintraege.map((e) => e.pfad)]
+	);
+
+describe('pcKategorien (Rework P3)', () => {
+	it('Eltern: Start, Kalender, Aktivitäten, Mein Bereich, Entdecken', () => {
+		expect(struktur(pcKategorien('eltern', false, []))).toEqual([
+			wortschatz.start.name,
+			'Kalender',
+			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
+			`Mein Bereich:${familie.join(',')}`,
+			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+		]);
+	});
+
+	it('Jugend: Mein Bereich mit nur „Meine Daten“ führt direkt dorthin', () => {
+		const bereich = kats(pcKategorien('jugend', false, [])).find((k) => k.id === 'bereich')!;
+		expect(bereich.eintraege.map((e) => e.label)).toEqual(['Meine Daten']);
+		expect(bereich.pfad).toBe('/mehr/kinder');
+	});
+
+	it('Leitung: Leitungsraum statt Start, Organisation nach Werkzeugen', () => {
+		const b = pcKategorien('leitung', false, alleW);
+		expect(b[0]).toMatchObject({ art: 'punkt', eintrag: { label: 'Leitungsraum', exakt: true } });
+		const org = kats(b).find((k) => k.id === 'organisation')!;
+		expect(org.pfad).toBe('/organisation');
+		expect(org.eintraege.map((e) => e.id)).toEqual([
+			'gruppe',
+			'planen',
+			'minisplan',
+			'leitung-aktionen',
+			'verwaltung'
+		]);
+		expect(kats(b).some((k) => k.id === 'bereich')).toBe(false);
+	});
+
+	it('Minis-Verantwortlicher (Markus): Organisation nur mit Dienstplan, direkt dorthin', () => {
+		const w = leitungsWerkzeuge(person('p-markus'));
+		const org = kats(pcKategorien('leitung', false, w)).find((k) => k.id === 'organisation')!;
+		expect(org.eintraege.map((e) => e.id)).toEqual(['minisplan']);
+		expect(org.pfad).toBe('/leitung/minis');
+	});
+
+	it('GL zugleich Elternteil (Katrin): Mein Bereich mit Familienpunkten', () => {
+		const w = leitungsWerkzeuge(person('p-katrin'));
+		const bereich = kats(pcKategorien('leitung', true, w)).find((k) => k.id === 'bereich')!;
+		expect(bereich.eintraege.map((e) => e.label)).toEqual(familie);
+		expect(bereich.pfad).toBe('/mein-bereich');
+	});
+
+	it('Leitung ohne Werkzeug: keine Organisation', () => {
+		expect(kats(pcKategorien('leitung', false, [])).some((k) => k.id === 'organisation')).toBe(
+			false
+		);
+	});
+
+	it('Negativ: ohne Leitungsrolle nie Organisation, auch mit übergebenen Werkzeugen', () => {
+		for (const rolle of ['eltern', 'jugend'] as const)
+			expect(kats(pcKategorien(rolle, true, alleW)).some((k) => k.id === 'organisation')).toBe(
+				false
+			);
+	});
+
+	it('geht keinen Zugang verloren: alle Ziele der alten PC-Seitenleiste kommen vor', () => {
+		// Feste Liste aus der alten `seitenNavigation` (vor P3), nicht daraus abgeleitet,
+		// weil `pcKategorien` selbst auf `menueNavigation` aufbaut.
+		const alt: Record<string, string[]> = {
+			eltern: [
+				'/',
+				'/kalender',
+				'/aktionen',
+				'/minis',
+				'/mehr/kinder',
+				'/mehr/infos',
+				'/mehr/pass',
+				'/spiele',
+				'/fundbuero',
+				'/galerie'
+			],
+			jugend: [
+				'/',
+				'/kalender',
+				'/aktionen',
+				'/minis',
+				'/mehr/kinder',
+				'/spiele',
+				'/fundbuero',
+				'/galerie'
+			],
+			leitung: [
+				'/leitung',
+				'/kalender',
+				'/aktionen',
+				'/minis',
+				'/spiele',
+				'/fundbuero',
+				'/galerie'
+			],
+			'leitung+familie': [
+				'/leitung',
+				'/kalender',
+				'/aktionen',
+				'/minis',
+				'/mehr/kinder',
+				'/mehr/infos',
+				'/mehr/pass',
+				'/spiele',
+				'/fundbuero',
+				'/galerie'
+			]
+		};
+		for (const rolle of rollen)
+			for (const p of alt[rolle])
+				expect(ziele(pcKategorien(rolle, false, [])), `${rolle}: ${p}`).toContain(p);
+		for (const p of alt['leitung+familie'])
+			expect(ziele(pcKategorien('leitung', true, [])), `leitung+familie: ${p}`).toContain(p);
+		// Zusätzlich die Leitungswerkzeuge (früher nur über Leitungsraum/Menü erreichbar):
+		for (const p of [
+			'/leitung/gruppe',
+			'/leitung/planen',
+			'/leitung/minis',
+			'/leitung/aktionen',
+			'/leitung/verwaltung'
+		])
+			expect(ziele(pcKategorien('leitung', false, alleW))).toContain(p);
+	});
+
+	it('enthält alle Ziele aus Menü und Handy-Leiste', () => {
+		for (const rolle of rollen)
+			for (const mitFamilie of [false, true]) {
+				const pc = ziele(pcKategorien(rolle, mitFamilie, alleW));
+				const soll = [
+					...hauptNavigation(rolle)
+						.map((e) => e.pfad)
+						.filter((p) => p !== '/mehr'),
+					...menueNavigation(rolle, mitFamilie, alleW)
+						.filter((k) => k.id !== 'konto')
+						.flatMap((k) => k.eintraege.map((e) => e.pfad))
+				];
+				for (const z of soll) expect(pc, `${rolle}/${mitFamilie}: ${z}`).toContain(z);
+			}
+	});
+
+	it('Kategorie ist aktiv auf Übersicht und Einträgen, Leitungsraum nur exakt', () => {
+		const b = pcKategorien('leitung', false, alleW);
+		const org = kats(b).find((k) => k.id === 'organisation')!;
+		expect(kategorieAktiv(org, '/organisation')).toBe(true);
+		expect(kategorieAktiv(org, '/leitung/gruppe/k-lena')).toBe(true);
+		expect(kategorieAktiv(org, '/kalender')).toBe(false);
+		expect(kategorieAktiv(org, '/leitung')).toBe(false);
+		const raum = (b[0] as { eintrag: NavEintrag }).eintrag;
+		expect(eintragAktiv(raum, '/leitung')).toBe(true);
+		expect(eintragAktiv(raum, '/leitung/gruppe')).toBe(false);
+		const akt = kats(b).find((k) => k.id === 'aktivitaeten')!;
+		expect(kategorieAktiv(akt, '/aktionen/lager-2027')).toBe(true);
+		expect(kategorieAktiv(akt, '/aktivitaeten')).toBe(true);
+	});
+
+	it('Menü am Handy bleibt auf den neuen Übersichten aktiv', () => {
+		const menue = hauptNavigation('eltern')[3];
+		for (const p of ['/mein-bereich', '/entdecken', '/organisation'])
+			expect(eintragAktiv(menue, p)).toBe(true);
+	});
+
+	it('jeder Eintrag hat einen Hinweis für die Übersichtskarten', () => {
+		for (const rolle of rollen)
+			for (const k of kats(pcKategorien(rolle, true, alleW)))
+				for (const e of k.eintraege) expect(e.hinweis, `${k.id}/${e.id}`).not.toBe('');
 	});
 });

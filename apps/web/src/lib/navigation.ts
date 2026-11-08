@@ -36,7 +36,17 @@ export const handyNavigation: NavEintrag[] = [
 		label: 'Menü',
 		pfad: '/mehr',
 		icon: 'mehr',
-		auch: ['/spiele', '/fundbuero', '/galerie', '/hilfe', '/einstellungen']
+		auch: [
+			'/spiele',
+			'/fundbuero',
+			'/galerie',
+			'/hilfe',
+			'/einstellungen',
+			// Kategorieübersichten (Rework P3), am Handy über die Menütitel erreichbar
+			'/mein-bereich',
+			'/entdecken',
+			'/organisation'
+		]
 	}
 ];
 
@@ -125,7 +135,7 @@ export function seitenNavigation(
 	];
 }
 
-type MenueEintrag = NavEintrag & { hinweis: string };
+export type MenueEintrag = NavEintrag & { hinweis: string };
 export type MenueKategorie = {
 	id: 'bereich' | 'entdecken' | 'organisation' | 'konto';
 	titel: string;
@@ -133,6 +143,8 @@ export type MenueKategorie = {
 };
 
 const hinweise: Record<string, string> = {
+	aktionen: 'Ausflüge, Lager, Feste',
+	minis: 'Dienstplan und Tausch',
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 	daten: 'Stammblatt und was deine Eltern sehen',
 	infos: 'Nachrichten der Leitung an eure Gruppen',
@@ -184,10 +196,18 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 };
 const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen', 'verwaltung'];
 
-/** Entdecken im Menü in dieser Reihenfolge (Brief §5.2); die PC-Seitenleiste bleibt, wie sie ist. */
-const entdecken: NavEintrag[] = ['galerie', 'spiele', 'fundbuero'].map((id) =>
-	pcNavigation[1].eintraege.find((e) => e.id === id)!
-);
+/** Entdecken in Menü und PC-Seitenleiste in dieser Reihenfolge (Brief §5.2). */
+const entdeckenEintraege: NavEintrag[] = [
+	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
+	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
+	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' }
+];
+
+/** Die zwei Zugänge der Übersicht `/aktivitaeten` (Rework P2). */
+const aktivitaetenEintraege: NavEintrag[] = [
+	{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
+	{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
+];
 
 const mitHinweis = (e: NavEintrag): MenueEintrag => ({ ...e, hinweis: hinweise[e.id] ?? '' });
 
@@ -214,11 +234,91 @@ export function menueNavigation(
 			: [];
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
-		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdecken.map(mitHinweis) },
+		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdeckenEintraege.map(mitHinweis) },
 		{ id: 'organisation', titel: 'Organisation', eintraege: organisation },
 		{ id: 'konto', titel: 'Konto & Hilfe', eintraege: fussNavigation.map(mitHinweis) }
 	];
 	return kategorien.filter((k) => k.eintraege.length > 0);
+}
+
+/** Übersichtsseite je Kategorie (Rework P3, Spez. §5). */
+export const uebersichtPfade = {
+	aktivitaeten: '/aktivitaeten',
+	bereich: '/mein-bereich',
+	entdecken: '/entdecken',
+	organisation: '/organisation'
+} as const;
+
+export type PcKategorie = {
+	art: 'kategorie';
+	id: keyof typeof uebersichtPfade;
+	titel: string;
+	/** Übersicht; bei genau einem Eintrag dessen Pfad (keine Übersicht mit nur einer Karte). */
+	pfad: string;
+	icon: IconName;
+	eintraege: MenueEintrag[];
+};
+export type PcBlock = { art: 'punkt'; eintrag: NavEintrag } | PcKategorie;
+
+/**
+ * Seitenleiste am PC (Rework P3, Spez. §2): Start bzw. Leitungsraum und Kalender
+ * als Einzelpunkte, danach die Kategorien. Baut auf `menueNavigation` auf, damit
+ * PC und Handy nicht auseinanderlaufen. Rolle und Werkzeuge kommen wie dort von
+ * außen (`navRolle()`, `kontoSicht()`, nie die wirkende Rolle, #79). Leere
+ * Kategorien fallen weg.
+ *
+ * Der Leitungsraum ist hier nur auf `/leitung` selbst aktiv, die Werkzeuge
+ * markieren ihre eigenen Seiten. So leuchten nie zwei Punkte gleichzeitig.
+ */
+export function pcKategorien(
+	rolle: Rolle,
+	mitFamilie: boolean,
+	werkzeuge: readonly LeitungsWerkzeug[]
+): PcBlock[] {
+	const start: NavEintrag =
+		rolle === 'leitung' ? { ...leitungsraum, exakt: true } : handyNavigation[0];
+	const menue = menueNavigation(rolle, mitFamilie, werkzeuge);
+	const aus = (id: MenueKategorie['id']) => menue.find((k) => k.id === id)?.eintraege ?? [];
+	const kategorie = (
+		id: PcKategorie['id'],
+		titel: string,
+		icon: IconName,
+		eintraege: MenueEintrag[]
+	): PcKategorie[] =>
+		eintraege.length === 0
+			? []
+			: [
+					{
+						art: 'kategorie',
+						id,
+						titel,
+						icon,
+						eintraege,
+						pfad: eintraege.length === 1 ? eintraege[0].pfad : uebersichtPfade[id]
+					}
+				];
+	return [
+		{ art: 'punkt', eintrag: start },
+		{ art: 'punkt', eintrag: handyNavigation[1] },
+		...kategorie(
+			'aktivitaeten',
+			'Aktivitäten',
+			'aktivitaeten',
+			aktivitaetenEintraege.map(mitHinweis)
+		),
+		...kategorie('bereich', 'Mein Bereich', 'person', aus('bereich')),
+		...kategorie('entdecken', 'Entdecken', 'entdecken', aus('entdecken')),
+		...kategorie('organisation', 'Organisation', 'organisation', aus('organisation'))
+	];
+}
+
+/** Ist eine Kategorie aktiv, auf ihrer Übersicht oder einem ihrer Einträge? */
+export function kategorieAktiv(k: PcKategorie, pfad: string): boolean {
+	return (
+		istAktiv(k.pfad, pfad) ||
+		istAktiv(uebersichtPfade[k.id], pfad) ||
+		k.eintraege.some((e) => eintragAktiv(e, pfad))
+	);
 }
 
 /** Ist ein Menüpunkt aktiv, auf seinem Pfad oder einer zugehörigen Seite? */
