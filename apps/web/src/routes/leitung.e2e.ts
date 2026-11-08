@@ -39,10 +39,15 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 	await bereiche.getByRole('link', { name: 'Abzeichen vergeben' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 	await expect(page.getByRole('radio', { name: 'Abzeichen' })).toBeChecked();
-	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveAttribute(
-		'aria-current',
-		'page'
-	);
+	// Am Handy bleibt der Leitungsraum aktiv (P2), am PC markiert das Werkzeug seine Seite (P3).
+	const aktiv = amHandy(page)
+		? hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })
+		: hauptnavigation(page).getByRole('link', { name: 'Gruppe', exact: true });
+	await expect(aktiv).toHaveAttribute('aria-current', 'page');
+	if (!amHandy(page))
+		await expect(
+			hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })
+		).not.toHaveAttribute('aria-current', 'page');
 	await page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 });

@@ -10,7 +10,8 @@ import Stammblatt from './gruppe/[kind]/+page.svelte';
 /*
  * GL zugleich Elternteil (Entscheidung 23.10./30.10.): Katrin (GL Füchse) ist
  * Bens Mutter. Leitungsraum mit eigenem Abschnitt „Meine Kinder“, Stammblatt
- * des eigenen Kindes ohne GL-Vorschläge, Seitenleiste mit Gruppe „Familie“.
+ * des eigenen Kindes ohne GL-Vorschläge, Seitenleiste mit Kategorie „Mein Bereich“
+ * (Rework P3, vorher Gruppe „Familie“).
  * Am PC, damit alle Abschnitte des Stammblatts offen im Dokument stehen.
  */
 const HINWEIS =
@@ -104,19 +105,22 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 		expect(text()).not.toContain('ist dein Kind');
 	});
 
-	it('Seitenleiste als Katrin: Gruppe „Familie“ mit „Meine Kinder“, Leitungsraum bleibt', async () => {
+	it('Seitenleiste als Katrin: „Mein Bereich“ mit „Meine Kinder“, Leitungsraum bleibt', async () => {
 		anmelden('leitung');
 		await render(Seitenleiste);
-		await expect.element(page.getByText('Familie', { exact: true })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Mein Bereich', exact: true }))
+			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
 		await expect.element(page.getByText('Katrin', { exact: true })).toBeVisible();
 	});
 
-	it('Seitenleiste als Theresa: keine Gruppe „Familie“', async () => {
+	it('Seitenleiste als Theresa: kein „Mein Bereich“', async () => {
 		anmelden('verantwortlich');
 		await render(Seitenleiste);
 		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
 		expect(page.getByRole('link', { name: 'Meine Kinder' }).elements()).toHaveLength(0);
+		expect(page.getByRole('link', { name: 'Mein Bereich' }).elements()).toHaveLength(0);
 	});
 });

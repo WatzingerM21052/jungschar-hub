@@ -4,6 +4,8 @@
  * Ohne eigene Wahl folgt der Modus der Breite: ab 1200 px offen, darunter die
  * Icon-Leiste. Ohne Speicher gelten die Standardwerte, und nichts bricht.
  */
+import { SvelteSet } from 'svelte/reactivity';
+
 export type LeistenModus = 'offen' | 'kompakt' | 'aus';
 type Sichtbar = Exclude<LeistenModus, 'aus'>;
 
@@ -13,17 +15,18 @@ const zustand = $state<{
 	modus: LeistenModus;
 	/** Zuletzt sichtbarer Modus, in dem die Leiste nach „aus“ zurückkommt. */
 	zuletzt: Sichtbar;
-	zu: Set<string>;
 	/** Hat der Nutzer selbst einen Modus gewählt? Sonst folgt er der Breite. */
 	gewaehlt: boolean;
-}>({ modus: 'offen', zuletzt: 'offen', zu: new Set(), gewaehlt: false });
+}>({ modus: 'offen', zuletzt: 'offen', gewaehlt: false });
+/** Vom Nutzer zugeklappte Kategorie-IDs (reaktiv, wird an Ort und Stelle geändert). */
+const zu = new SvelteSet<string>();
 
 export const leiste = {
 	get modus(): LeistenModus {
 		return zustand.modus;
 	},
 	get zu(): ReadonlySet<string> {
-		return zustand.zu;
+		return zu;
 	}
 };
 
@@ -45,7 +48,7 @@ function schreiben(): void {
 			JSON.stringify({
 				// Den Modus nur speichern, wenn er gewählt wurde: Sonst folgt er weiter der Breite.
 				...(zustand.gewaehlt ? { modus: zustand.modus, zuletzt: zustand.zuletzt } : {}),
-				zu: [...zustand.zu]
+				zu: [...zu]
 			})
 		);
 	} catch {
@@ -63,9 +66,8 @@ export function leisteLaden(breitPc: boolean): void {
 	zustand.gewaehlt = istModus(s.modus);
 	zustand.modus = istModus(s.modus) ? s.modus : standard;
 	zustand.zuletzt = istSichtbar(s.zuletzt) ? s.zuletzt : istSichtbar(s.modus) ? s.modus : standard;
-	zustand.zu = new Set(
-		Array.isArray(s.zu) ? s.zu.filter((x): x is string => typeof x === 'string') : []
-	);
+	zu.clear();
+	if (Array.isArray(s.zu)) for (const x of s.zu) if (typeof x === 'string') zu.add(x);
 }
 
 /** Offen oder Icon-Leiste wählen (Knopf unten in der Leiste). */
@@ -89,15 +91,13 @@ export function leisteUmschalten(): void {
 
 /** Kategorie auf- bzw. zuklappen, gemerkt. */
 export function kategorieUmschalten(id: string): void {
-	const zu = new Set(zustand.zu);
 	if (zu.has(id)) zu.delete(id);
 	else zu.add(id);
-	zustand.zu = zu;
 	schreiben();
 }
 
 export function kategorieOffen(id: string): boolean {
-	return !zustand.zu.has(id);
+	return !zu.has(id);
 }
 
 /**
@@ -105,10 +105,8 @@ export function kategorieOffen(id: string): boolean {
  * Danach lässt sie sich normal wieder zuklappen, kein Knopf bleibt ohne Wirkung.
  */
 export function kategorieBetreten(id: string): void {
-	if (!zustand.zu.has(id)) return;
-	const zu = new Set(zustand.zu);
+	if (!zu.has(id)) return;
 	zu.delete(id);
-	zustand.zu = zu;
 	schreiben();
 }
 
@@ -116,6 +114,6 @@ export function kategorieBetreten(id: string): void {
 export function leisteZuruecksetzen(): void {
 	zustand.modus = 'offen';
 	zustand.zuletzt = 'offen';
-	zustand.zu = new Set();
+	zu.clear();
 	zustand.gewaehlt = false;
 }

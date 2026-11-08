@@ -50,26 +50,6 @@ export const handyNavigation: NavEintrag[] = [
 	}
 ];
 
-/** Seitenleiste am PC, in Gruppen. */
-export const pcNavigation: { titel?: string; eintraege: NavEintrag[] }[] = [
-	{
-		eintraege: [
-			{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
-			{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
-			{ id: 'aktionen', label: wortschatz.aktionen.name, pfad: '/aktionen', icon: 'aktionen' },
-			{ id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' }
-		]
-	},
-	{
-		titel: 'Werkzeuge',
-		eintraege: [
-			{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
-			{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
-			{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' }
-		]
-	}
-];
-
 /** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
 export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
@@ -79,7 +59,8 @@ export const fussNavigation: NavEintrag[] = [
 /**
  * Leitung: dieselbe Navigation wie alle, an erster Stelle EIN Punkt
  * „Leitungsraum“ statt „Start“ (Wunsch des Projektinitiators, 16.10.2026).
- * Er bleibt auf allen Seiten des Leitungsbereichs aktiv.
+ * Am Handy bleibt er auf allen Seiten des Leitungsbereichs aktiv, am PC nur auf
+ * `/leitung` selbst (`pcKategorien`).
  */
 const leitungsraum: NavEintrag = {
 	id: 'leitung',
@@ -100,8 +81,7 @@ const familienEintraege: NavEintrag[] = [
 
 /**
  * Jugendliche und Mitglieder ab 18 (beide Rolle `jugend`): ihr eigenes
- * Stammblatt. Am PC als kleine Gruppe „Ich“, genau wie „Familie“ bei den
- * Eltern, statt eines persönlichen Punkts zwischen den Werkzeugen.
+ * Stammblatt, in „Mein Bereich“ an derselben Stelle wie die Familienpunkte.
  */
 const ichEintraege: NavEintrag[] = [
 	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'person' }
@@ -110,29 +90,6 @@ const ichEintraege: NavEintrag[] = [
 /** Untere Leiste am Handy je Kontoart: genau vier Punkte. */
 export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
-}
-
-/**
- * Seitenleiste am PC je Kontoart. `mitFamilie`: Leitung mit Eltern-Konto (GL
- * zugleich Elternteil) bekommt die Gruppe „Familie“ an derselben Stelle wie
- * Eltern, zwischen Hauptnavigation und Werkzeugen. Bei anderen Rollen ohne Wirkung.
- */
-export function seitenNavigation(
-	rolle: Rolle,
-	mitFamilie = false
-): { titel?: string; eintraege: NavEintrag[] }[] {
-	// Am PC gibt es kein „Mehr“: Eltern bekommen ihre Familienpunkte, Jugendliche
-	// und Mitglieder „Meine Daten“ als eigene kleine Gruppe.
-	if (rolle === 'eltern')
-		return [pcNavigation[0], { titel: 'Familie', eintraege: familienEintraege }, pcNavigation[1]];
-	if (rolle === 'jugend')
-		return [pcNavigation[0], { titel: 'Ich', eintraege: ichEintraege }, pcNavigation[1]];
-	const [haupt, ...rest] = pcNavigation;
-	return [
-		{ eintraege: [leitungsraum, ...haupt.eintraege.slice(1)] },
-		...(mitFamilie ? [{ titel: 'Familie', eintraege: familienEintraege }] : []),
-		...rest
-	];
 }
 
 export type MenueEintrag = NavEintrag & { hinweis: string };

@@ -62,6 +62,12 @@ export async function zurStartseite(page: Page) {
 const beginntMit = (text: string) => new RegExp('^' + text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
 /**
+ * Kategorien mit nur einem Punkt: Am PC führt der Kategoriename direkt hin,
+ * der Punkt selbst steht nicht in der Seitenleiste (Rework P3).
+ */
+const einzelnAmPc: Record<string, string> = { 'Meine Daten': 'Mein Bereich' };
+
+/**
  * In der App zu einem Punkt im Menü (Name bleibt aus der Zeit von „Mehr“).
  * Am Handy über „Menü“ und die Zeile in `main`, am PC direkt in der Seitenleiste.
  */
@@ -73,7 +79,9 @@ export async function ueberMehr(page: Page, ziel: string) {
 			.getByRole('link', { name: beginntMit(ziel) })
 			.click();
 	} else {
-		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
+		await hauptnavigation(page)
+			.getByRole('link', { name: einzelnAmPc[ziel] ?? ziel, exact: true })
+			.click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
 }
@@ -97,6 +105,7 @@ export async function ueberAktivitaeten(page: Page, ziel: 'Aktionen' | 'Minis') 
 			.getByRole('link', { name: beginntMit(ziel) })
 			.click();
 	} else {
-		await hauptnavigation(page).getByRole('link', { name: ziel }).click();
+		// exakt: sonst träfe „Minis“ auch den Minis-Dienstplan der Leitung (Rework P3).
+		await hauptnavigation(page).getByRole('link', { name: ziel, exact: true }).click();
 	}
 }

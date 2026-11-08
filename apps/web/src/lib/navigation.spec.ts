@@ -4,11 +4,9 @@ import {
 	fussNavigation,
 	hauptNavigation,
 	menueNavigation,
-	seitenNavigation,
 	handyNavigation,
 	istAktiv,
 	ohneBasis,
-	pcNavigation,
 	pcKategorien,
 	kategorieAktiv,
 	type NavEintrag,
@@ -29,14 +27,21 @@ const familie = ['Meine Kinder', 'Infos', wortschatz.abenteuerPass.name];
 
 describe('Navigation', () => {
 	it('enthält keine einzelnen Termine oder Aktionen als Menüpunkt', () => {
+		const pc = pcKategorien('leitung', true, [
+			'gruppe',
+			'planen',
+			'minis',
+			'aktionen',
+			'verwaltung'
+		]).flatMap((b) =>
+			b.art === 'punkt' ? [b.eintrag.label] : [b.titel, ...b.eintraege.map((e) => e.label)]
+		);
 		const alle = [
-			...handyNavigation,
-			...pcNavigation.flatMap((g) => g.eintraege),
-			...fussNavigation
+			...handyNavigation.map((e) => e.label),
+			...pc,
+			...fussNavigation.map((e) => e.label)
 		];
-		for (const eintrag of alle) {
-			expect(eintrag.label).not.toMatch(/\d{4}|Lager|Sternsingen/);
-		}
+		for (const label of alle) expect(label).not.toMatch(/\d{4}|Lager|Sternsingen/);
 	});
 
 	it('führt Hilfe & Schutz immer mit', () => {
@@ -103,19 +108,6 @@ describe('Navigation', () => {
 		expect(eintragAktiv(leitungsraum, '/leitung/aktionen')).toBe(true);
 	});
 
-	it('gibt der Leitung am PC nur einen zusätzlichen Punkt statt eigener Gruppe', () => {
-		const leitung = seitenNavigation('leitung');
-		const eltern = seitenNavigation('eltern');
-		expect(leitung.map((g) => g.titel)).toEqual([undefined, 'Werkzeuge']);
-		expect(eltern.map((g) => g.titel)).toEqual([undefined, 'Familie', 'Werkzeuge']);
-		expect(leitung[0].eintraege.map((e) => e.label)).toEqual([
-			'Leitungsraum',
-			'Kalender',
-			'Aktionen',
-			'Minis'
-		]);
-	});
-
 	it('führt Eltern zu „Meine Kinder“, Jugendliche und Mitglieder zu „Meine Daten“ (Paket 4)', () => {
 		const kinder = menueNavigation('eltern', false, [])
 			.flatMap((k) => k.eintraege)
@@ -130,36 +122,16 @@ describe('Navigation', () => {
 				.flatMap((k) => k.eintraege)
 				.some((e) => e.pfad === '/mehr/kinder')
 		).toBe(false);
-
-		// Am PC: je eine kleine Gruppe.
-		expect(seitenNavigation('eltern')[1].eintraege[0].label).toBe('Meine Kinder');
-		expect(seitenNavigation('jugend').map((g) => g.titel)).toEqual([undefined, 'Ich', 'Werkzeuge']);
-		expect(seitenNavigation('jugend')[1].eintraege.map((e) => e.label)).toEqual(['Meine Daten']);
-		expect(
-			seitenNavigation('leitung')
-				.flatMap((g) => g.eintraege)
-				.some((e) => e.pfad === '/mehr/kinder')
-		).toBe(false);
 	});
 
-	it('GL zugleich Elternteil: Familie-Gruppe am PC, untere Leiste bleibt bei vier', () => {
-		const pc = seitenNavigation('leitung', true);
-		expect(pc.map((g) => g.titel)).toEqual([undefined, 'Familie', 'Werkzeuge']);
-		expect(pc[0].eintraege.map((e) => e.label)).toEqual([
-			'Leitungsraum',
-			'Kalender',
-			'Aktionen',
-			'Minis'
-		]);
-		expect(pc[1].eintraege.map((e) => e.label)).toEqual(familie);
+	it('GL zugleich Elternteil: untere Leiste bleibt bei vier, mitFamilie sonst wirkungslos', () => {
 		expect(hauptNavigation('leitung')).toHaveLength(4);
-		// Ohne Eltern-Konto (Standard) unverändert, bei Eltern und Jugend wirkungslos.
-		expect(seitenNavigation('leitung', false)).toEqual(seitenNavigation('leitung'));
-		expect(seitenNavigation('eltern', true)).toEqual(seitenNavigation('eltern'));
+		expect(pcKategorien('eltern', true, [])).toEqual(pcKategorien('eltern', false, []));
+		expect(pcKategorien('leitung', false, [])).not.toEqual(pcKategorien('leitung', true, []));
 		expect(menueNavigation('jugend', true, [])).toEqual(menueNavigation('jugend', false, []));
 	});
 
-	it('hält den Leitungsraum auf allen Leitungsseiten aktiv', () => {
+	it('hält den Leitungsraum am Handy auf allen Leitungsseiten aktiv', () => {
 		const raum = hauptNavigation('leitung')[0];
 		expect(eintragAktiv(raum, '/leitung')).toBe(true);
 		expect(eintragAktiv(raum, '/leitung/gruppe/k-lena')).toBe(true);
@@ -171,7 +143,9 @@ describe('Navigation', () => {
 		for (const rolle of rollen) {
 			const alle = [
 				...hauptNavigation(rolle),
-				...seitenNavigation(rolle).flatMap((g) => g.eintraege),
+				...pcKategorien(rolle, true, alleWerkzeuge).flatMap((b) =>
+					b.art === 'punkt' ? [b.eintrag] : b.eintraege
+				),
 				...menueNavigation(rolle, true, alleWerkzeuge).flatMap((k) => k.eintraege)
 			];
 			for (const e of alle) expect(e.label).not.toMatch(/\d{4}|Lager|Sternsingen/);
@@ -324,7 +298,7 @@ describe('pcKategorien (Rework P3)', () => {
 	});
 
 	it('geht keinen Zugang verloren: alle Ziele der alten PC-Seitenleiste kommen vor', () => {
-		// Feste Liste aus der alten `seitenNavigation` (vor P3), nicht daraus abgeleitet,
+		// Feste Liste aus der alten PC-Seitenleiste (vor P3), nicht daraus abgeleitet,
 		// weil `pcKategorien` selbst auf `menueNavigation` aufbaut.
 		const alt: Record<string, string[]> = {
 			eltern: [
