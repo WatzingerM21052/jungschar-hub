@@ -4,7 +4,7 @@
 	import Meldungen from './Meldungen.svelte';
 	import Seitenleiste from './Seitenleiste.svelte';
 	import UntereNavigation from './UntereNavigation.svelte';
-	import { leiste, leisteLaden } from '#lib/shell/leiste.svelte.ts';
+	import { breiteGeaendert, leiste, leisteLaden } from '#lib/shell/leiste.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -26,7 +26,8 @@
 		leisteLaden(breit.matches);
 		pc = seitenleiste.matches;
 		$effect(() => {
-			const folgen = (e: MediaQueryListEvent) => leisteLaden(e.matches);
+			// Nur den Standard nachführen, nicht neu aus dem Speicher laden (Fix-Runde 1, M1).
+			const folgen = (e: MediaQueryListEvent) => breiteGeaendert(e.matches);
 			const umbrechen = (e: MediaQueryListEvent) => (pc = e.matches);
 			breit.addEventListener('change', folgen);
 			seitenleiste.addEventListener('change', umbrechen);
@@ -41,16 +42,18 @@
 <a class="zum-inhalt" href="#inhalt">Zum Inhalt springen</a>
 <!-- Direkt im Fluss, nicht in einem gleich hohen Wrapper: Nur so klebt sie (sticky). -->
 <Kopfleiste />
+<!--
+	Reihenfolge im DOM = Tab-Reihenfolge (Fix-Runde 1, M5): Kopfleiste, Seitenleiste,
+	Inhalt. Optisch steht die Kopfleiste rechts neben der Leiste (Grid-Platzierung).
+-->
 <div class="rahmen" class:kompakt={leiste.modus === 'kompakt'} class:aus={leiste.modus === 'aus'}>
+	<Kopfleiste pc />
 	{#if pc && leiste.modus !== 'aus'}
 		<div class="nur-pc"><Seitenleiste /></div>
 	{/if}
-	<div class="spalte">
-		<Kopfleiste pc />
-		<main class="inhalt" id="inhalt" tabindex="-1">
-			{@render children()}
-		</main>
-	</div>
+	<main class="inhalt" id="inhalt" tabindex="-1">
+		{@render children()}
+	</main>
 	<div class="nur-handy"><UntereNavigation /></div>
 </div>
 <Meldungen />
@@ -89,6 +92,7 @@
 			--leiste-breite: 272px;
 			display: grid;
 			grid-template-columns: var(--leiste-breite) minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
 			transition: grid-template-columns 160ms ease;
 		}
 		.rahmen.kompakt {
@@ -100,11 +104,20 @@
 		.nur-pc {
 			display: block;
 			grid-column: 1;
+			grid-row: 1 / span 2;
 			min-width: 0;
 		}
-		/* Feste Spalte: Ohne Leiste (aus) rutschte der Inhalt sonst in die 0-px-Spalte. */
-		.spalte {
+		/*
+		 * Feste Zellen: Ohne Leiste (aus) rutschte der Inhalt sonst in die 0-px-Spalte.
+		 * Die Kopfleiste klebt weiter, denn ihr Bezugsrahmen ist das ganze Raster.
+		 */
+		.rahmen > :global(.kopfleiste.pc) {
 			grid-column: 2;
+			grid-row: 1;
+		}
+		.inhalt {
+			grid-column: 2;
+			grid-row: 2;
 			min-width: 0;
 		}
 		.nur-handy {

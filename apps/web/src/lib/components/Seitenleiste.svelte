@@ -17,6 +17,7 @@
 		istAktiv,
 		kategorieAktiv,
 		ohneBasis,
+		kontoIcon,
 		pcKategorien,
 		uebersichtPfade,
 		type NavEintrag,
@@ -73,7 +74,12 @@
 
 	let modusKnopf = $state<HTMLButtonElement>();
 
-	/** Konto-Icon der Icon-Leiste: zurück in den offenen Modus, Fokus auf den Modusknopf (Spez. §6). */
+	/**
+	 * Konto-Icon der Icon-Leiste: zurück in den offenen Modus, Fokus auf den
+	 * Modusknopf (Spez. §6). Das gilt bewusst als eigene Wahl (wie der Knopf »):
+	 * Wer das Konto öffnet, will die Namen sehen, und die Leiste soll danach
+	 * nicht beim nächsten Laden wieder zur Icon-Leiste werden (Review M4).
+	 */
 	async function kontoZeigen() {
 		modusSetzen('offen');
 		await tick();
@@ -177,7 +183,7 @@
 				title="Konto und Kontowechsel"
 				onclick={kontoZeigen}
 			>
-				<Icon name="person" groesse={20} />
+				<Icon name={kontoIcon} groesse={20} />
 			</button>
 		{:else}
 			<div class="rolle"><RollenSchalter dunkel /></div>

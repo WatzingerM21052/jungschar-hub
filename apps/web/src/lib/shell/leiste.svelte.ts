@@ -70,6 +70,19 @@ export function leisteLaden(breitPc: boolean): void {
 	if (Array.isArray(s.zu)) for (const x of s.zu) if (typeof x === 'string') zu.add(x);
 }
 
+/**
+ * Das Fenster wurde breiter oder schmaler (über 1200 px hinweg). Liest den
+ * Speicher nicht neu: Ohne eigene Wahl folgt nur der Modus der Breite,
+ * zugeklappte Kategorien und eine Wahl dieser Sitzung bleiben, auch wenn der
+ * Speicher gesperrt ist (Fix-Runde 1, M1).
+ */
+export function breiteGeaendert(breitPc: boolean): void {
+	if (zustand.gewaehlt) return;
+	const standard: Sichtbar = breitPc ? 'offen' : 'kompakt';
+	zustand.modus = standard;
+	zustand.zuletzt = standard;
+}
+
 /** Offen oder Icon-Leiste wählen (Knopf unten in der Leiste). */
 export function modusSetzen(m: Sichtbar): void {
 	zustand.modus = m;

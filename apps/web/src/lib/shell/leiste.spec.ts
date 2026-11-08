@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	breiteGeaendert,
 	kategorieBetreten,
 	kategorieOffen,
 	kategorieUmschalten,
@@ -106,5 +107,47 @@ describe('Leistenzustand (Rework P3)', () => {
 		expect(() => leisteLaden(true)).not.toThrow();
 		expect(leiste.modus).toBe('offen');
 		expect(() => leisteUmschalten()).not.toThrow();
+	});
+
+	it('Breitenwechsel liest den Speicher nicht neu und behält die Sitzungswahl (Fix-Runde 1, M1)', () => {
+		vi.stubGlobal('localStorage', {
+			getItem: () => {
+				throw new Error('gesperrt');
+			},
+			setItem: () => {
+				throw new Error('gesperrt');
+			}
+		});
+		leisteLaden(false);
+		expect(leiste.modus).toBe('kompakt');
+		// Ohne eigene Wahl folgt der Modus der Breite …
+		breiteGeaendert(true);
+		expect(leiste.modus).toBe('offen');
+		breiteGeaendert(false);
+		expect(leiste.modus).toBe('kompakt');
+		// … mit eigener Wahl und zugeklappter Kategorie bleibt beides, auch ohne Speicher.
+		kategorieUmschalten('entdecken');
+		leisteUmschalten();
+		expect(leiste.modus).toBe('aus');
+		breiteGeaendert(true);
+		expect(leiste.modus).toBe('aus');
+		expect(kategorieOffen('entdecken')).toBe(false);
+		leisteUmschalten();
+		expect(leiste.modus).toBe('kompakt');
+	});
+
+	it('Breitenwechsel ohne eigene Wahl behält die zugeklappten Kategorien', () => {
+		const lesen = vi.fn((k: string) => speicher.get(k) ?? null);
+		vi.stubGlobal('localStorage', {
+			getItem: lesen,
+			setItem: (k: string, v: string) => void speicher.set(k, v)
+		});
+		leisteLaden(true);
+		kategorieUmschalten('aktivitaeten');
+		const aufrufe = lesen.mock.calls.length;
+		breiteGeaendert(false);
+		expect(lesen.mock.calls.length).toBe(aufrufe);
+		expect(leiste.modus).toBe('kompakt');
+		expect(kategorieOffen('aktivitaeten')).toBe(false);
 	});
 });

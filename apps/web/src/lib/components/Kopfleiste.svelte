@@ -34,7 +34,7 @@
 			aria-label={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
 			title={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
 			aria-expanded={!aus}
-			aria-controls="hauptnavigation"
+			aria-controls={aus ? undefined : 'hauptnavigation'}
 			onclick={leisteUmschalten}
 		>
 			<Icon name="panel-left" groesse={22} />

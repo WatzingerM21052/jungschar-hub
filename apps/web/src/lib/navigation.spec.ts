@@ -11,11 +11,13 @@ import {
 	kategorieAktiv,
 	type NavEintrag,
 	type PcBlock,
-	type PcKategorie
+	type PcKategorie,
+	kontoIcon
 } from './navigation';
 import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
-import { startPersonen } from './demo/verwaltung';
+import { startKonten, startPersonen } from './demo/verwaltung';
+import { elternKontoVon } from './verwaltung/doppelrolle';
 import { leitungsWerkzeuge } from './verwaltung/rechte';
 
 const person = (id: string) => startPersonen.find((p) => p.id === id)!;
@@ -396,6 +398,54 @@ describe('pcKategorien (Rework P3)', () => {
 		const menue = hauptNavigation('eltern')[3];
 		for (const p of ['/mein-bereich', '/entdecken', '/organisation'])
 			expect(eintragAktiv(menue, p)).toBe(true);
+	});
+
+	it('Matrix: Sarah, Veronika, Johanna (Admin) über leitungsWerkzeuge, Elias als Mitglied', () => {
+		const org = (id: string) => {
+			const k = kats(
+				pcKategorien('leitung', !!elternKontoVon(id, startKonten), leitungsWerkzeuge(person(id)))
+			);
+			return {
+				organisation: k.find((x) => x.id === 'organisation')?.eintraege.map((e) => e.id),
+				bereich: k.some((x) => x.id === 'bereich')
+			};
+		};
+		expect(org('p-sarah')).toEqual({
+			organisation: ['gruppe', 'planen', 'minisplan', 'leitung-aktionen'],
+			bereich: false
+		});
+		for (const id of ['p-veronika', 'p-johanna', 'p-theresa'])
+			expect(org(id), id).toEqual({
+				organisation: ['gruppe', 'planen', 'minisplan', 'leitung-aktionen', 'verwaltung'],
+				bereich: false
+			});
+		expect(org('p-katrin')).toEqual({
+			organisation: ['gruppe', 'planen', 'leitung-aktionen'],
+			bereich: true
+		});
+		// Elias (Mitglied ab 18) hat die Rolle `jugend`: wie Sophie nur „Meine Daten“.
+		expect(struktur(pcKategorien('jugend', false, []))).toEqual([
+			wortschatz.start.name,
+			'Kalender',
+			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
+			'Mein Bereich:Meine Daten',
+			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+		]);
+	});
+
+	it('Icon-Leiste: kein Icon doppelt, für keine Rolle (Fix-Runde 1, I2)', () => {
+		for (const rolle of rollen)
+			for (const mitFamilie of [false, true]) {
+				const icons = [
+					...pcKategorien(rolle, mitFamilie, alleW).flatMap((b) =>
+						b.art === 'punkt' ? [b.eintrag.icon] : [b.icon, ...b.eintraege.map((e) => e.icon)]
+					),
+					...fussNavigation.map((e) => e.icon),
+					kontoIcon
+				];
+				const doppelt = icons.filter((icon, i) => icons.indexOf(icon) !== i);
+				expect(doppelt, `${rolle}/${mitFamilie}`).toEqual([]);
+			}
 	});
 
 	it('jeder Eintrag hat einen Hinweis für die Übersichtskarten', () => {

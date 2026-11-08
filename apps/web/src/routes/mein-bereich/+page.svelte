@@ -9,6 +9,7 @@
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
@@ -30,7 +31,6 @@
 		).find((b) => b.art === 'kategorie' && b.id === 'bereich')
 	);
 
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 	const kinder = $derived(familie.kinder);
 	// Dieselben Regeln wie die Seiten selbst: ungelesene Infos wie „Bitte erledigen“,
 	// Abzeichen wie im Abenteuer-Pass (nur solche aus dem Katalog).

@@ -5,6 +5,7 @@
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { spiele } from '#lib/demo/spiele.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
@@ -23,8 +24,8 @@
 		).find((b) => b.art === 'kategorie' && b.id === 'entdecken')
 	);
 
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 	const vorschau = $derived({
+		// TODO(#38): zählt wie `/galerie` alle Alben; die Sichtbarkeit je Konto kommt mit dem Backend.
 		galerie: mehrzahl(demo.alben.length, 'Album', 'Alben'),
 		spiele: mehrzahl(spiele.length, 'Spiel', 'Spiele'),
 		fundbuero: mehrzahl(demo.fundstuecke.length, 'Fundstück', 'Fundstücke')

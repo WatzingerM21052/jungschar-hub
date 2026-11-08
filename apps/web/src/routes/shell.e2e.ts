@@ -74,6 +74,34 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(galerie).toHaveAttribute('aria-current', 'page');
 	});
 
+	test('Tab-Reihenfolge: Zum Inhalt, Kopfleiste, Seitenleiste (Fix-Runde 1, M5)', async ({
+		page
+	}) => {
+		await page.goto('/kalender');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Navigation ausblenden' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(
+			page.getByRole('banner').getByRole('link', { name: 'Hilfe & Schutz' })
+		).toBeFocused();
+		await page.keyboard.press('Tab');
+		// Danach die Seitenleiste, beginnend mit der Marke.
+		const fokusInLeiste = await page.evaluate(
+			() => !!document.activeElement?.closest('#hauptnavigation')
+		);
+		expect(fokusInLeiste).toBe(true);
+		// Die Kopfleiste klebt weiter oben, auch nach dem Scrollen (lange Seite, Maus über dem Inhalt).
+		await page.goto('/spiele');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Spielesammlung');
+		await page.mouse.move(800, 500);
+		await page.mouse.wheel(0, 1500);
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+		expect((await page.getByRole('banner').boundingBox())!.y).toBe(0);
+	});
+
 	test('Pfeil per Tastatur', async ({ page }) => {
 		await page.goto('/kalender');
 		const pfeil = hauptnavigation(page).getByRole('button', { name: 'Aktivitäten zuklappen' });

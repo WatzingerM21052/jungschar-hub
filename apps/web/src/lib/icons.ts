@@ -126,6 +126,37 @@ export const icons = {
 	'chevron-right': ['m9 18 6-6-6-6'],
 	'chevron-left': ['m15 18-6-6 6-6'],
 	'chevron-down': ['m6 9 6 6 6-6'],
+	/* Eigene Icons je Navigationspunkt (Rework P3, Fix-Runde 1): keine Dopplung in der Icon-Leiste */
+	'clipboard-list': [
+		{ rechteck: { x: 8, y: 2, width: 8, height: 4, rx: 1 } },
+		'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
+		'M12 11h4',
+		'M12 16h4',
+		'M8 11h.01',
+		'M8 16h.01'
+	],
+	'clipboard-check': [
+		{ rechteck: { x: 8, y: 2, width: 8, height: 4, rx: 1 } },
+		'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
+		'm9 14 2 2 4-4'
+	],
+	'folder-cog': [
+		'M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3',
+		{ kreis: { cx: 18, cy: 18, r: 3 } },
+		'm21.7 19.4-.9-.3',
+		'm15.2 16.9-.9-.4',
+		'm16.6 21.7.3-.9',
+		'm19.1 15.2.4-.9',
+		'm19.6 21.7-.4-.9',
+		'm16.9 15.2-.4-.9',
+		'm21.7 16.6-.9.4',
+		'm15.2 19.1-.9.4'
+	],
+	'circle-user': [
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		{ kreis: { cx: 12, cy: 10, r: 3 } },
+		'M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662'
+	],
 	/* PC-Seitenleiste (Rework P3): « und » sowie der Knopf „Navigation“ */
 	'chevrons-left': ['m11 17-5-5 5-5', 'm18 17-5-5 5-5'],
 	'chevrons-right': ['m6 17 5-5-5-5', 'm13 17 5-5-5-5'],

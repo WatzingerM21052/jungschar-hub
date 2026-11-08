@@ -11,7 +11,7 @@
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
-	import { formatTag } from '#lib/format.ts';
+	import { formatTag, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import {
 		eigeneGruppen,
@@ -25,7 +25,10 @@
 		wartendeAnmeldungen
 	} from '#lib/demo/auswahl.svelte.ts';
 	import { loeschbaresArchiv } from '#lib/demo/protokollAktionen.svelte.ts';
-	import { sichtbarerPapierkorb } from '#lib/demo/verwaltungAktionen.svelte.ts';
+	import {
+		sichtbarerPapierkorb,
+		verwaltungAnfragenAnzahl
+	} from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import {
 		darfUebergabeBestaetigen,
 		laufendeUebergabeFuerAdmin,
@@ -206,8 +209,6 @@
 		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
 	);
 
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
-
 	// Die Bereiche des Leitungsraums: je eine Karte mit dem aktuellen Stand und
 	// Schnellwegen. Keine zweite Navigationsleiste (Wunsch vom 16.10.2026).
 	type Bereich = {
@@ -220,12 +221,8 @@
 		schnell?: { text: string; pfad: string }[];
 	};
 	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
-	const anfragenAnzahl = $derived(
-		offeneLoeschanfragen().length +
-			offeneAufloesungen().length +
-			massenHinweise +
-			(uebergabeOffen ? 1 : 0)
-	);
+	// Dieselbe Zahl wie auf `/organisation` (Fix-Runde 1, I1).
+	const anfragenAnzahl = $derived(verwaltungAnfragenAnzahl(heute));
 	const papierkorbAnzahl = $derived(sichtbarerPapierkorb(heute).length);
 	const verwaltungStand = $derived(
 		anfragenAnzahl > 0
@@ -265,7 +262,7 @@
 				id: 'planen',
 				titel: 'Planen',
 				pfad: '/leitung/planen',
-				icon: 'kalender',
+				icon: 'clipboard-list',
 				ton: 'var(--farbe-ocker)',
 				stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
 				schnell: glRechtFehlt('planen')
@@ -284,7 +281,7 @@
 				id: 'aktionen',
 				titel: wortschatz.aktionen.name,
 				pfad: '/leitung/aktionen',
-				icon: 'aktionen',
+				icon: 'clipboard-check',
 				ton: 'var(--farbe-wappen-gruen)',
 				stand: `${mehrzahl(anmeldungen, 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`
 			},
@@ -292,7 +289,7 @@
 				id: 'verwaltung',
 				titel: 'Verwaltung',
 				pfad: '/leitung/verwaltung',
-				icon: 'einstellungen',
+				icon: 'folder-cog',
 				ton: 'var(--farbe-petrol-700)',
 				stand: verwaltungStand,
 				schnell: [{ text: 'Anfragen bearbeiten', pfad: '/leitung/verwaltung#anfragen' }]

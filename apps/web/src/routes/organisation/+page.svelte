@@ -4,17 +4,13 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { aktionen } from '#lib/demo/aktionen.ts';
-	import {
-		ich,
-		kinderDerGruppe,
-		offeneAufloesungen,
-		offeneLoeschanfragen,
-		sichtbareGruppen
-	} from '#lib/demo/auswahl.svelte.ts';
+	import { ich, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import { verwaltungAnfragenAnzahl } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneAnmeldungen, termineDerWoche, wartendeTausche } from '#lib/leitung.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
@@ -39,11 +35,11 @@
 	const start = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start);
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const mehrzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 	const vorschau = $derived.by((): Record<string, string> => {
 		if (kategorie?.art !== 'kategorie') return {};
 		const kinder = sichtbareGruppen().reduce((s, g) => s + kinderDerGruppe(g.id).length, 0);
-		const anfragen = offeneLoeschanfragen().length + offeneAufloesungen().length;
+		// Dieselbe Zahl wie die Verwaltungskarte im Leitungsraum (Fix-Runde 1, I1).
+		const anfragen = verwaltungAnfragenAnzahl(heute);
 		return {
 			gruppe: mehrzahl(kinder, 'Kind', 'Kinder'),
 			planen: `${mehrzahl(termineDerWoche(demo.termine, heute).length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,

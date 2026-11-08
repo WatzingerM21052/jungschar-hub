@@ -8,6 +8,7 @@ import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { wortschatz } from '#lib/wortschatz.ts';
 import Entdecken from './entdecken/+page.svelte';
 import MeinBereich from './mein-bereich/+page.svelte';
+import Leitungsraum from './leitung/+page.svelte';
 import Organisation from './organisation/+page.svelte';
 
 /*
@@ -98,6 +99,22 @@ describe('Kategorieübersichten (Rework P3)', () => {
 			'Verwaltung'
 		]);
 		expect(page.getByRole('link', { name: /^Planen/ }).element().textContent).toMatch(/\d+ Termin/);
+	});
+
+	it('/organisation als Theresa: Verwaltung zählt wie die Karte im Leitungsraum (Fix-Runde 1, I1)', async () => {
+		anmelden('verantwortlich');
+		/** Erste Zahl im Text der Verwaltungskarte, 0 bei „Keine offenen Anfragen“. */
+		const zahl = (text: string | null) =>
+			Number(/(\d+) (offene )?Anfrage/.exec(text ?? '')?.[1] ?? 0);
+		zeigen(Leitungsraum);
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		await expect.element(bereiche.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
+		const imRaum = zahl(bereiche.getByRole('link', { name: /^Verwaltung/ }).element().textContent);
+		zeigen(Organisation);
+		await expect.element(page.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
+		const inOrg = zahl(page.getByRole('link', { name: /^Verwaltung/ }).element().textContent);
+		expect(inOrg).toBe(imRaum);
+		expect(imRaum).toBeGreaterThan(0);
 	});
 
 	it('/organisation als Markus (nur Minis): nur der Minis-Dienstplan', async () => {

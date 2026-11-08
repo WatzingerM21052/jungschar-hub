@@ -50,6 +50,12 @@ export const handyNavigation: NavEintrag[] = [
 	}
 ];
 
+/**
+ * Konto-Icon unten in der Icon-Leiste (Rework P3). Eigenes Icon, damit es sich
+ * von „Mein Bereich“ und „Meine Daten“ unterscheidet (Fix-Runde 1, I2).
+ */
+export const kontoIcon: IconName = 'circle-user';
+
 /** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
 export const fussNavigation: NavEintrag[] = [
 	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
@@ -74,7 +80,7 @@ const leitungsraum: NavEintrag = {
  * Leitung und der Abenteuer-Pass der Kinder (Spez. §3).
  */
 const familienEintraege: NavEintrag[] = [
-	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'gruppen' },
+	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'users-round' },
 	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
@@ -84,7 +90,7 @@ const familienEintraege: NavEintrag[] = [
  * Stammblatt, in „Mein Bereich“ an derselben Stelle wie die Familienpunkte.
  */
 const ichEintraege: NavEintrag[] = [
-	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'person' }
+	{ id: 'daten', label: 'Meine Daten', pfad: '/mehr/kinder', icon: 'id-card' }
 ];
 
 /** Untere Leiste am Handy je Kontoart: genau vier Punkte. */
@@ -126,7 +132,7 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'planen',
 		label: 'Planen',
 		pfad: '/leitung/planen',
-		icon: 'kalender',
+		icon: 'clipboard-list',
 		hinweis: 'Termine und Infos an die Gruppe'
 	},
 	minis: {
@@ -140,14 +146,14 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'leitung-aktionen',
 		label: 'Anmeldungen & Küche',
 		pfad: '/leitung/aktionen',
-		icon: 'aktionen',
+		icon: 'clipboard-check',
 		hinweis: 'Wer kommt mit, was wird gekocht'
 	},
 	verwaltung: {
 		id: 'verwaltung',
 		label: 'Verwaltung',
 		pfad: '/leitung/verwaltung',
-		icon: 'einstellungen',
+		icon: 'folder-cog',
 		hinweis: 'Personen, Anfragen, Papierkorb'
 	}
 };
