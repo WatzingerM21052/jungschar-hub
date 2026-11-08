@@ -11,6 +11,8 @@
 	let { pc = false }: { pc?: boolean } = $props();
 
 	const aus = $derived(leiste.modus === 'aus');
+	// Der Testdaten-Hinweis steht in der offenen Leiste; in der Icon-Leiste ist dafür kein Platz.
+	const mitHinweis = $derived(!pc || leiste.modus !== 'offen');
 </script>
 
 <!--
@@ -19,8 +21,9 @@
 	Profilbild hierher. Die Wortmarke führt wie in der Seitenleiste zur
 	Startseite des Kontos (Leitung: Leitungsraum).
 	Am PC sitzt links der Knopf „Navigation“, der die Seitenleiste aus- und
-	einblendet. Wortmarke und Testversion stehen dort nur, wenn die Leiste aus
-	ist; sonst zeigt sie die Leiste. Jede Variante blendet sich bei der jeweils
+	einblendet. Die Wortmarke steht dort nur, wenn die Leiste aus ist; der
+	Testdaten-Hinweis immer dann, wenn die Leiste nicht offen ist (die
+	Icon-Leiste hat keinen Platz dafür, Standard von 960 bis 1199 px). Jede Variante blendet sich bei der jeweils
 	anderen Breite selbst aus, damit sie direkt im Fluss steht und wirklich klebt.
 -->
 <header class="kopfleiste" class:pc class:handy={!pc}>
@@ -37,13 +40,15 @@
 			<Icon name="panel-left" groesse={22} />
 		</button>
 	{/if}
-	{#if !pc || aus}
+	{#if mitHinweis}
 		<div class="marke">
-			<a
-				class="wortmarke"
-				href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
-				>Jungschar-Hub</a
-			>
+			{#if !pc || aus}
+				<a
+					class="wortmarke"
+					href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
+					>Jungschar-Hub</a
+				>
+			{/if}
 			<TestdatenHinweis />
 		</div>
 	{/if}

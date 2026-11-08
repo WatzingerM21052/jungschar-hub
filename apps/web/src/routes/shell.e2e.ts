@@ -98,11 +98,22 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		for (const name of ['Start', 'Kalender', 'Meine Kinder', 'Spielesammlung', 'Hilfe & Schutz'])
 			await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 		await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThanOrEqual(72);
+		// Der Testdaten-Hinweis wandert aus der Leiste in die Kopfleiste (bis P4).
+		await expect(
+			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
+		).toBeVisible();
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Jungschar-Hub' })).toHaveCount(
+			0
+		);
 		await nav.getByRole('button', { name: 'Konto und Kontowechsel' }).click();
 		await expect(hauptnavigation(page).getByRole('radio').first()).toBeVisible();
 		await expect(
 			hauptnavigation(page).getByRole('button', { name: 'Als Icon-Leiste zeigen' })
 		).toBeFocused();
+		// Offen steht der Hinweis wieder nur in der Leiste.
+		await expect(
+			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
+		).toHaveCount(0);
 	});
 
 	test('Organisation nur für Leitung', async ({ page }) => {
