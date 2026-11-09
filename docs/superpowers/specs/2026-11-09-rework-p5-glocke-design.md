@@ -79,12 +79,11 @@ An die bestehenden Aktionen angehängt, Empfänger nach denselben Regeln wie die
 
 | Aktion | Meldung | An |
 |---|---|---|
-| `infoSenden` | „Neue Info der {Gruppe}: {Titel}“ → Info | Familien- und Jugendkonten der Gruppe |
-| `infoZurueckziehen` | entfernt die Meldung | – |
+| `infoSenden` / `infoZurueckziehen` | kein eigener Auslöser: Info-Meldungen werden aus `demo.infos` abgeleitet (wie heute „Neue Info … lesen“), Art `info`, Zeit = Sendezeit | Familien der Gruppe (wie bisher) |
 | `terminAbsagen` | „{Termin} am {Tag} abgesagt“ → Kalender | Konten, die den Termin sehen |
 | `terminLoeschen` | entfernt Meldungen zu diesem Termin | – |
 | `tauschAnfragen` | „{Vorname} fragt, ob du den Dienst am {Tag} übernimmst“ → Minis | Konto des angefragten Minis |
-| `anmeldungBestaetigen` / `anmeldungAblehnen` | „Anmeldung von {Vorname} zu {Aktion} bestätigt/abgelehnt“ → Aktion | Familie des Kindes |
+| `anmeldungBestaetigen` / `anmeldungAblehnen` (Anmeldung zu einer Gruppe) | „Anmeldung von {Vorname} bei den {Gruppe} bestätigt“ bzw. „nicht angenommen“ → Meine Kinder | anmeldendes Konto |
 | `loeschanfrageBestaetigen` / `loeschanfrageAblehnen`, `aufloesungBeantragen` | „Löschanfrage … bestätigt/abgelehnt“, „Auflösung von {Gruppe} beantragt“ → Verwaltung | antragstellende Person bzw. Verantwortliche und Admin |
 
 Der Plan prüft jeden Auslöser gegen den Code und ergänzt die genaue Empfänger-Ermittlung. Wer die Aktion auslöst, bekommt keine Meldung darüber, auch wenn er sonst Empfänger wäre (z. B. die Leitung schickt eine Info und ist zugleich Elternteil der Gruppe).
