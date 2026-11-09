@@ -5,6 +5,7 @@
  * zusammengeführt; was älter als 30 Tage ist, erscheint nicht mehr.
  */
 import { formatTag } from './format';
+import type { IconName } from './icons';
 
 export type MeldungsArt = 'aufgabe' | 'info' | 'termin' | 'minis' | 'anfrage';
 
@@ -29,6 +30,24 @@ const TAG_MS = 864e5;
 
 /** Reihenfolge der Arten im Auswahlfeld „Art“. */
 export const artReihenfolge: MeldungsArt[] = ['aufgabe', 'info', 'termin', 'minis', 'anfrage'];
+
+/** Name der Art im Auswahlfeld (Spez. §3.3). */
+export const artText: Record<MeldungsArt, string> = {
+	aufgabe: 'Aufgaben',
+	info: 'Infos',
+	termin: 'Termine & Aktionen',
+	minis: 'Minis',
+	anfrage: 'Anfragen'
+};
+
+/** Icon je Art, jedes nur einmal und keins wie die Glocke (`bell`, Spez. §3.3). */
+export const artIcon: Record<MeldungsArt, IconName> = {
+	aufgabe: 'list-checks',
+	info: 'megaphone',
+	termin: 'calendar-x',
+	minis: 'minis',
+	anfrage: 'inbox'
+};
 
 /**
  * Gespeicherte und abgeleitete Meldungen für die Kennungen eines

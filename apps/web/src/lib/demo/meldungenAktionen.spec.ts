@@ -259,9 +259,16 @@ describe('meineMeldungen und Gelesen', () => {
 	});
 
 	it('Info gelesen in der Glocke gilt auf der Infos-Seite und bleibt als gelesen in der Liste', () => {
+		// Eine frische Info: `i-1` (12.10.) ist an späteren Stichtagen älter als 30 Tage.
+		als('leitung');
+		const infoId = infoSenden(
+			{ betreff: 'Kekse', nachricht: 'Bitte mitbringen.' },
+			'fuechse',
+			'Katrin'
+		)!;
 		anmelden('eltern');
-		const info = meineMeldungen().find((m) => m.art === 'info');
-		if (!info) return expect(info).toBeUndefined(); // i-1 kann älter als 30 Tage sein
+		const info = meineMeldungen().find((m) => m.id === `info:${infoId}`)!;
+		expect(istUngelesen(info, gelesenListe())).toBe(true);
 		meldungGelesen(info.id);
 		expect(infoIstGelesen(info.id.slice('info:'.length))).toBe(true);
 		const danach = meineMeldungen().find((m) => m.id === info.id)!;

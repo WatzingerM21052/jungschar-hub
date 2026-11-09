@@ -453,6 +453,23 @@ describe('pcKategorien (Rework P3)', () => {
 			}
 	});
 
+	it('die Glocke (`bell`) ist kein Navigations- oder Profilmenü-Icon (Rework P5)', () => {
+		const glocke = JSON.stringify(iconSatz.bell);
+		const namen = new Set<string>(profilMenue().map((e) => e.icon));
+		for (const rolle of rollen)
+			for (const mitFamilie of [false, true]) {
+				const json = JSON.stringify([
+					pcKategorien(rolle, mitFamilie, alleW),
+					menueNavigation(rolle, mitFamilie, alleW),
+					hauptNavigation(rolle)
+				]);
+				for (const [, name] of json.matchAll(/"icon":"([^"]+)"/g)) namen.add(name);
+			}
+		expect(namen.size).toBeGreaterThan(5);
+		for (const name of namen)
+			expect(JSON.stringify(iconSatz[name as keyof typeof iconSatz]), name).not.toBe(glocke);
+	});
+
 	it('jeder Eintrag hat einen Hinweis für die Übersichtskarten', () => {
 		for (const rolle of rollen)
 			for (const k of kats(pcKategorien(rolle, true, alleW)))

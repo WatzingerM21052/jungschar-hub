@@ -80,7 +80,7 @@ test('Alle als gelesen: kein Punkt mehr; Kontowechsel hat einen eigenen Stand', 
 test('Terminabsage: Familie Berger sieht „fällt aus“, Katrin selbst nicht', async ({ page }) => {
 	await page.goto('/leitung/termine');
 	await page.getByLabel('Titel').fill('Glockenstunde');
-	await page.getByLabel('Datum').fill('2026-12-11');
+	await page.getByLabel('Datum').fill('2026-12-12');
 	await page.getByLabel('Beginn').fill('16:00');
 	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
 	await page.getByRole('button', { name: 'Termin speichern' }).click();
@@ -130,17 +130,28 @@ test('Kein Navigationspunkt trägt einen Zähler (R5)', async ({ page }) => {
 	// Ungelesenes gibt es, trotzdem nirgends eine Zahl an Navigationspunkten.
 	await page.goto('/');
 	await expect(glocke(page)).toHaveAccessibleName(UNGELESEN);
-	const ziffernBadges = () =>
-		page.evaluate(() =>
-			[...document.querySelectorAll('nav a, nav button')]
-				.filter((el) => (el as HTMLElement).offsetParent !== null)
+	// Sichtbare Navigationspunkte (Seitenleiste bzw. untere Leiste, auf /mehr die
+	// Menüliste im Inhalt) und darin Elemente, die nur aus Ziffern bestehen.
+	const pruefen = (auswahl: string) =>
+		page.evaluate((sel) => {
+			const punkte = [...document.querySelectorAll(sel)].filter(
+				(el) => el.getClientRects().length > 0
+			);
+			const badges = punkte
 				.flatMap((el) => [el, ...el.querySelectorAll('*')])
 				.filter((el) => el.children.length === 0 && /^\s*\d+\s*$/.test(el.textContent ?? ''))
-				.map((el) => el.closest('a, button')?.textContent?.trim())
-		);
-	expect(await ziffernBadges()).toEqual([]);
+				.map((el) => el.closest('a, button')?.textContent?.trim());
+			return { anzahl: punkte.length, badges };
+		}, auswahl);
+	const start = await pruefen('nav a, nav button');
+	expect(start.anzahl).toBeGreaterThan(3);
+	expect(start.badges).toEqual([]);
 	await page.goto('/mehr');
-	expect(await ziffernBadges()).toEqual([]);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(glocke(page)).toBeVisible();
+	const mehr = await pruefen('nav a, nav button, main a');
+	expect(mehr.anzahl).toBeGreaterThan(start.anzahl);
+	expect(mehr.badges).toEqual([]);
 	// Auch in der Glocke selbst steht keine Zahl, nur der Punkt.
 	await expect(glocke(page)).not.toContainText(/\d/);
 });

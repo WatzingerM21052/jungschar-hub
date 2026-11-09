@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	AUFBEWAHRUNG_TAGE,
+	artIcon,
 	artReihenfolge,
+	artText,
 	artenFuer,
 	aufgabeAlsMeldung,
 	filtern,
@@ -13,6 +15,7 @@ import {
 	type Meldung
 } from './meldungen';
 import { formatTag } from './format';
+import { icons } from './icons';
 
 /*
  * Glocke (Rework P5, Spez. §4.1): reine Logik. `jetzt` kommt immer von
@@ -180,6 +183,15 @@ describe('relativeZeit', () => {
 		const alt = lokal(2026, 10, 3, 10, 0);
 		expect(relativeZeit(alt, jetzt)).toBe(formatTag(alt));
 		expect(relativeZeit(alt, jetzt)).toMatch(/^Di\., 3\. Nov/);
+	});
+});
+
+describe('Icons der Glocke (Spez. §3.3)', () => {
+	it('Glocke und die fünf Arten haben verschiedene Glyphen, jede Art ihr Icon', () => {
+		const namen = ['bell' as const, ...artReihenfolge.map((a) => artIcon[a])];
+		const glyphen = namen.map((n) => JSON.stringify(icons[n]));
+		expect(new Set(glyphen).size).toBe(namen.length);
+		for (const art of artReihenfolge) expect(artText[art]).toBeTruthy();
 	});
 });
 

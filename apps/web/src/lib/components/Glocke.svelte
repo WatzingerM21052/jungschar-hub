@@ -10,8 +10,9 @@
 		meldungGelesen
 	} from '#lib/demo/meldungenAktionen.svelte.ts';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
-	import type { IconName } from '#lib/icons.ts';
 	import {
+		artIcon,
+		artText,
 		artenFuer,
 		filtern,
 		hatUngelesene,
@@ -36,21 +37,6 @@
 	const uid = $props.id();
 	const panelId = `glocke-${uid}`;
 	const titelId = `${panelId}-titel`;
-
-	const artText: Record<MeldungsArt, string> = {
-		aufgabe: 'Aufgaben',
-		info: 'Infos',
-		termin: 'Termine & Aktionen',
-		minis: 'Minis',
-		anfrage: 'Anfragen'
-	};
-	const artIcon: Record<MeldungsArt, IconName> = {
-		aufgabe: 'list-checks',
-		info: 'megaphone',
-		termin: 'calendar-x',
-		minis: 'minis',
-		anfrage: 'inbox'
-	};
 
 	let offen = $state(false);
 	let knopf = $state<HTMLButtonElement>();
