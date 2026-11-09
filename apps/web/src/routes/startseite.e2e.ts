@@ -11,7 +11,9 @@ test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async 
 	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
 	// Welcher Termin das ist, hängt vom Datum ab (Testdaten folgen dem echten Kalender).
 	await expect(naechstes.getByRole('heading', { level: 2 })).toBeVisible();
-	await expect(naechstes).toContainText(/Lena|Jonas/);
+	// Gruppentermine nennen die Kinder, Pfarrtermine (z. B. Martinsfest am 11.11.) nicht.
+	const fuer = naechstes.locator('.fuer');
+	if (await fuer.count()) await expect(fuer).toContainText(/Lena|Jonas/);
 	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
 	await expect(erledigen).toContainText('Mini-Dienst zusagen');
 	await expect(erledigen).toContainText('Neue Info der Füchse lesen');
