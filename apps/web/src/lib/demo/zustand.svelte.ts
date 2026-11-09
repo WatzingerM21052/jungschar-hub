@@ -78,6 +78,7 @@ import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
 import {
+	demoStichtag,
 	sondergruppen,
 	termine as starttermine,
 	type Gruppe,
@@ -85,6 +86,9 @@ import {
 	type Sondergruppe
 } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
+import { tagSchluessel } from '../kalender';
+import type { GespeicherteMeldung } from '../meldungen';
+import { meldungenStart } from './meldungenStart';
 
 export type Tausch = Tauschanfrage;
 
@@ -161,8 +165,16 @@ function startzustand() {
 		abgesagt: [] as string[],
 		/** Kinder-Filter der Eltern (null = alle Kinder), gilt für Startseite und Kalender. */
 		kind: null as string | null,
-		/** Infos der Leitung, die die Familie geöffnet hat. */
-		gelesen: [] as string[],
+		/**
+		 * Meldungen der Glocke (Rework P5): vorbereitete Beispiele relativ zum
+		 * Stichtag und die Live-Meldungen aus den Aktionen.
+		 */
+		meldungen: meldungenStart(demoStichtag(tagSchluessel(new Date()))) as GespeicherteMeldung[],
+		/**
+		 * Gelesen je Benutzerkonto (Rework P5, Audit R3), Schlüssel `meineKennung()`,
+		 * Werte Meldungs-IDs. Geöffnete Infos stehen hier als `info:<infoId>`.
+		 */
+		gelesenJe: {} as Record<string, string[]>,
 		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
 		eigeneTermine: [] as string[]
 	};
@@ -561,9 +573,40 @@ export function infoZurueckziehen(infoId: string): void {
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
 
-/** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5). */
+/**
+ * Kennung des angemeldeten Benutzerkontos für den Gelesen-Stand (Rework P5):
+ * bei Leitungskonten die Person (`demo.ichId`), auch im Familienbereich, sonst
+ * das Konto. Hängt an der Hauptrolle, nicht an der wirkenden Rolle: Eine GL
+ * zugleich Elternteil hat so einen Stand in beiden Bereichen. Steht hier statt
+ * in `kennung.svelte.ts`, damit `zustand.svelte.ts` nichts zurück importiert.
+ */
+export function meineKennung(): string {
+	return demo.hauptrolle === 'leitung' ? demo.ichId : (demo.kontoId ?? 'gast');
+}
+
+/** Meldungs-IDs als gelesen merken, für das angemeldete Benutzerkonto, ohne Doppelte. */
+export function gelesenMerken(ids: string[]): void {
+	const kennung = meineKennung();
+	// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
+	if (!demo.gelesenJe[kennung]) demo.gelesenJe[kennung] = [];
+	const liste = demo.gelesenJe[kennung];
+	for (const id of ids) if (!liste.includes(id)) liste.push(id);
+}
+
+/** Gelesene Info-IDs des angemeldeten Benutzerkontos (ohne Präfix `info:`). */
+export function gelesenInfos(): string[] {
+	return (demo.gelesenJe[meineKennung()] ?? [])
+		.filter((id) => id.startsWith('info:'))
+		.map((id) => id.slice('info:'.length));
+}
+
+/** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5), je Benutzerkonto. */
 export function infoGelesen(infoId: string): void {
-	if (!demo.gelesen.includes(infoId)) demo.gelesen.push(infoId);
+	gelesenMerken([`info:${infoId}`]);
+}
+
+export function infoIstGelesen(infoId: string): boolean {
+	return gelesenInfos().includes(infoId);
 }
 
 /**

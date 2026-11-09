@@ -8,7 +8,7 @@
 	import { bereichBetreten, kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, gelesenInfos } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
@@ -38,7 +38,7 @@
 		infoAufgaben(
 			demo.infos,
 			kinder.flatMap((k) => k.gruppen),
-			demo.gelesen
+			gelesenInfos()
 		).length
 	);
 	const abzeichen = $derived(

@@ -18,7 +18,7 @@
 	import { gottesdienstVergangen } from '#lib/demo/minis.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, gelesenInfos } from '#lib/demo/zustand.svelte.ts';
 	import {
 		dienstAufgaben,
 		infoAufgaben,
@@ -67,7 +67,7 @@
 				: infoAufgaben(
 						demo.infos,
 						kinder.flatMap((k) => k.gruppen),
-						demo.gelesen
+						gelesenInfos()
 					)),
 			...kindAufgaben(vollKinder, istElternKonto(), heute)
 		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))

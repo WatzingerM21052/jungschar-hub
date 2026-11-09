@@ -10,7 +10,7 @@
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
+	import { demo, gelesenInfos, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import {
@@ -203,7 +203,7 @@
 			...infoAufgaben(
 				demo.infos,
 				meineKinderVoll.flatMap((k) => k.gruppen),
-				demo.gelesen
+				gelesenInfos()
 			),
 			...kindAufgaben(meineKinderVoll, true, heute)
 		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
