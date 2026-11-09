@@ -451,7 +451,7 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 	await expect(page.getByLabel('An', { exact: true })).toHaveValue('fuechse');
 	await expect(page.getByRole('checkbox')).toHaveCount(0);
 	await page.getByLabel('Betreff').fill('Ausflug am Samstag');
-	await page.getByLabel('Nachricht').fill('Bitte Regenjacke mitnehmen.');
+	await page.getByLabel('Nachricht', { exact: true }).fill('Bitte Regenjacke mitnehmen.');
 	await page.getByRole('button', { name: 'Info schicken' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
 	await expect(page.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
