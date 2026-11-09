@@ -125,6 +125,69 @@ describe('Profilmenü (Rework P4)', () => {
 		await expect.element(knopf()).toHaveFocus();
 	});
 
+	it('PC: zweiter Klick aufs Profilbild schließt, Fokus auf dem Profilbild (Review W1)', async () => {
+		await page.viewport(...PC);
+		await render(ProfilMenue);
+		await knopf().click();
+		const menue = page.getByRole('menu', { name: 'Profilmenü' });
+		await expect.element(menue.getByRole('menuitem', { name: /^Ansicht wechseln/ })).toHaveFocus();
+		await knopf().click();
+		await expect.element(menue).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(knopf()).toHaveFocus();
+		// Danach öffnet ein Klick wieder (kein hängender Merker).
+		await knopf().click();
+		await expect.element(menue).toBeVisible();
+	});
+
+	it('PC: Esc schließt auch nach einem Klick auf den Kopf (Fokus auf body, Review K1)', async () => {
+		await page.viewport(...PC);
+		await render(ProfilMenue);
+		await knopf().click();
+		const menue = page.getByRole('menu', { name: 'Profilmenü' });
+		await page.getByText('familie.berger@example.org').click();
+		await expect.element(menue).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(menue).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveFocus();
+	});
+
+	it('PC: Name, Kontoart und E-Mail beschreiben das Menü (Review K5)', async () => {
+		await page.viewport(...PC);
+		await render(ProfilMenue);
+		await knopf().click();
+		await expect
+			.element(page.getByRole('menu', { name: 'Profilmenü' }))
+			.toHaveAccessibleDescription(/Familie Berger.*Elternteil.*familie\.berger@example\.org/);
+	});
+
+	for (const [art, breite] of [
+		['PC', PC],
+		['Handy', HANDY]
+	] as const)
+		it(`${art}: Punkt zur aktuellen Seite schließt das Menü (Review W3)`, async () => {
+			// Kein echter Seitenwechsel im Komponententest: Der Pfad bleibt gleich,
+			// genau wie bei einem Klick auf die Seite, auf der man schon ist.
+			const anhalten = (e: MouseEvent) => {
+				if ((e.target as Element).closest('a')) e.preventDefault();
+			};
+			document.addEventListener('click', anhalten, true);
+			try {
+				await page.viewport(breite[0], breite[1]);
+				await render(ProfilMenue);
+				await knopf().click();
+				const rolle = art === 'PC' ? 'menuitem' : 'link';
+				await page.getByRole(rolle, { name: 'Einstellungen' }).click();
+				await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+				await expect
+					.element(page.getByRole('dialog', { name: 'Profilmenü' }))
+					.not.toBeInTheDocument();
+				await expect.element(knopf()).toHaveAttribute('aria-expanded', 'false');
+			} finally {
+				document.removeEventListener('click', anhalten, true);
+			}
+		});
+
 	for (const [art, breite] of [
 		['PC', PC],
 		['Handy', HANDY]
@@ -179,7 +242,7 @@ describe('Profilmenü (Rework P4)', () => {
 		await expect.element(sheet).not.toBeInTheDocument();
 	});
 
-	it('Wechsel-Dialog: Esc schließt, erneut öffnen zeigt ihn wieder', async () => {
+	it('Wechsel-Dialog: Esc schließt, Fokus aufs Profilbild, erneut öffnen zeigt ihn wieder', async () => {
 		await page.viewport(...PC);
 		await render(ProfilMenue);
 		await knopf().click();
@@ -188,6 +251,7 @@ describe('Profilmenü (Rework P4)', () => {
 		await expect.element(dialog).toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveFocus();
 		await knopf().click();
 		await page.getByRole('menuitem', { name: /^Ansicht wechseln/ }).click();
 		await expect.element(dialog).toBeVisible();
@@ -199,6 +263,23 @@ describe('Kopfleiste (Rework P4)', () => {
 		demoZuruecksetzen();
 		leisteZuruecksetzen();
 		anmelden('eltern');
+	});
+
+	it('Breite wechselt über 960 px: kein unsichtbar offener Wechsel-Dialog, nur einer im DOM (Review W2)', async () => {
+		await page.viewport(...HANDY);
+		// Wie im AppRahmen: beide Kopfleisten, je eine blendet sich per CSS aus.
+		await render(Kopfleiste, { pc: false });
+		await render(Kopfleiste, { pc: true });
+		expect(document.querySelectorAll('dialog.wechseln')).toHaveLength(1);
+		await page.getByRole('button', { name: 'Profilmenü öffnen' }).click();
+		await page.getByRole('button', { name: /^Ansicht wechseln/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Ansicht wechseln (Testversion)' });
+		await expect.element(dialog).toBeVisible();
+		await page.viewport(...PC);
+		await expect
+			.poll(() => [...document.querySelectorAll('dialog')].some((d) => d.open))
+			.toBe(false);
+		expect(document.querySelectorAll('dialog.wechseln')).toHaveLength(1);
 	});
 
 	for (const [art, breite, pc] of [

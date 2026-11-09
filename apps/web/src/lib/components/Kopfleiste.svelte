@@ -49,7 +49,7 @@
 		{/if}
 		<TestdatenHinweis />
 	</div>
-	<ProfilMenue />
+	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
 </header>
 
 <style>

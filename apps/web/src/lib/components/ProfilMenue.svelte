@@ -20,10 +20,20 @@
 	 * Panel (Ergänzung T2, 1): Sonst wertete der Klick-daneben-Handler einen
 	 * Klick im Dialog als „außerhalb“, und am Handy verschwände er mit dem Sheet.
 	 */
+	/**
+	 * `fuer`: Für welche Breite diese Instanz zuständig ist. Der AppRahmen hat zwei
+	 * Kopfleisten (Handy und PC), je eine ist per CSS ausgeblendet. Sheet und
+	 * Wechsel-Dialog rendert nur die passende, sonst hinge ein offenes Modal nach
+	 * einem Breitenwechsel unsichtbar in der versteckten Leiste (Review W2).
+	 * Ohne Angabe (Komponententest) ist die Instanz immer zuständig.
+	 */
+	let { fuer }: { fuer?: 'pc' | 'handy' } = $props();
+
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 	const eintraege = profilMenue();
 	const uid = $props.id();
 	const menueId = `profilmenue-${uid}`;
+	const kopfId = `${menueId}-kopf`;
 
 	let offen = $state(false);
 	let wechselnOffen = $state(false);
@@ -33,15 +43,23 @@
 	let sheet = $state<HTMLDialogElement>();
 	/** Index des Punkts mit `tabindex=0` im Dropdown (0 = Ansicht wechseln, zuletzt Ausloggen). */
 	let aktiv = $state(0);
+	/**
+	 * War das Menü offen, als der Zeiger aufs Profilbild drückte? Beim Drücken
+	 * wandert der Fokus auf den Knopf, `fokusRaus` schließt dann schon, und
+	 * `onclick` sähe `offen = false` und öffnete neu (Review W1).
+	 */
+	let warOffenBeimDruck: boolean | null = null;
 
 	// Gleiche Grenze wie Seitenleiste und untere Leiste (AppRahmen).
 	let pc = $state(true);
+	const zustaendig = $derived(fuer === undefined || (fuer === 'pc') === pc);
 	if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
 		const breit = window.matchMedia('(min-width: 960px)');
 		pc = breit.matches;
 		$effect(() => {
 			const folgen = (e: MediaQueryListEvent) => {
 				schliessen(false);
+				wechselnOffen = false;
 				pc = e.matches;
 			};
 			breit.addEventListener('change', folgen);
@@ -59,6 +77,15 @@
 		punkte()[0]?.focus();
 	}
 
+	/** Klick bzw. Enter aufs Profilbild. Tastatur-Klicks (`detail` 0) kennen keinen Druck. */
+	function umschalten(e: MouseEvent) {
+		const war = e.detail > 0 && warOffenBeimDruck !== null ? warOffenBeimDruck : offen;
+		warOffenBeimDruck = null;
+		if (!war) return oeffnen();
+		schliessen();
+		knopf?.focus();
+	}
+
 	function schliessen(fokusZurueck = true) {
 		if (!offen) return;
 		offen = false;
@@ -66,7 +93,8 @@
 		if (fokusZurueck) knopf?.focus();
 	}
 
-	// Routenwechsel schließt (z. B. nach einem Klick auf einen Punkt).
+	// Routenwechsel schließt Menü und Wechsel-Dialog (z. B. Zurück, Review K4).
+	// Ein Punkt zur aktuellen Seite ändert den Pfad nicht, er schließt selbst (W3).
 	let letzterPfad = page.url.pathname;
 	$effect(() => {
 		const pfad = page.url.pathname;
@@ -74,17 +102,29 @@
 			if (pfad === letzterPfad) return;
 			letzterPfad = pfad;
 			schliessen(false);
+			wechselnOffen = false;
 		});
 	});
 
 	// Am PC schließt ein Klick daneben. Der Fokus bleibt, wo der Klick ihn hinsetzt.
+	// Esc hängt am Dokument: Nach einem Klick auf den Kopf liegt der Fokus auf
+	// body, nicht im Menü (Review K1).
 	$effect(() => {
 		if (!offen || !pc) return;
 		const daneben = (e: PointerEvent) => {
 			if (bereich && !bereich.contains(e.target as Node)) schliessen(false);
 		};
+		const esc = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			e.preventDefault();
+			schliessen();
+		};
 		document.addEventListener('pointerdown', daneben);
-		return () => document.removeEventListener('pointerdown', daneben);
+		document.addEventListener('keydown', esc);
+		return () => {
+			document.removeEventListener('pointerdown', daneben);
+			document.removeEventListener('keydown', esc);
+		};
 	});
 
 	/** Pfeil hoch/runter, Pos1, Ende im Dropdown (WAI-ARIA Menu Button). */
@@ -141,7 +181,7 @@
 </script>
 
 {#snippet kopf()}
-	<div class="kopf profil-kopf">
+	<div class="kopf profil-kopf" id={kopfId}>
 		<span class="kreis gross" style="--farbe: {konto.farbe}" aria-hidden="true"
 			>{konto.initialen}</span
 		>
@@ -169,28 +209,21 @@
 		aria-haspopup={pc ? 'menu' : 'dialog'}
 		aria-expanded={offen}
 		aria-controls={offen ? menueId : undefined}
-		onclick={() => (offen ? schliessen() : oeffnen())}
+		onpointerdown={() => (warOffenBeimDruck = offen)}
+		onclick={umschalten}
 	>
 		<span class="kreis" aria-hidden="true">{konto.initialen}</span>
 	</button>
 
 	{#if pc && offen}
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="dropdown"
-			onkeydown={(e) => {
-				if (e.key === 'Escape') {
-					e.preventDefault();
-					schliessen();
-				}
-			}}
-		>
+		<div class="dropdown">
 			{@render kopf()}
 			<ul
 				bind:this={liste}
 				id={menueId}
 				role="menu"
 				aria-label="Profilmenü"
+				aria-describedby={kopfId}
 				tabindex="-1"
 				onkeydown={taste}
 				onfocusout={fokusRaus}
@@ -213,7 +246,8 @@
 							data-punkt
 							href={resolve(e.pfad as '/')}
 							tabindex={aktiv === i + 1 ? 0 : -1}
-							onfocus={() => (aktiv = i + 1)}>{@render inhalt(e.icon, e.label)}</a
+							onfocus={() => (aktiv = i + 1)}
+							onclick={() => schliessen(false)}>{@render inhalt(e.icon, e.label)}</a
 						>
 					</li>
 				{/each}
@@ -234,12 +268,13 @@
 	{/if}
 </div>
 
-{#if !pc}
+{#if !pc && zustaendig}
 	<dialog
 		bind:this={sheet}
 		id={menueId}
 		class="sheet"
 		aria-label="Profilmenü"
+		aria-describedby={kopfId}
 		oncancel={() => schliessen()}
 		onclose={() => {
 			// Esc bzw. Zurück-Geste schließen am Zustand vorbei (Ergänzung T2, 3). Das
@@ -274,7 +309,9 @@
 					</li>
 					{#each eintraege as e (e.id)}
 						<li>
-							<a data-punkt href={resolve(e.pfad as '/')}>{@render inhalt(e.icon, e.label)}</a>
+							<a data-punkt href={resolve(e.pfad as '/')} onclick={() => schliessen(false)}
+								>{@render inhalt(e.icon, e.label)}</a
+							>
 						</li>
 					{/each}
 					<li class="trenner" aria-hidden="true"></li>
@@ -289,7 +326,9 @@
 	</dialog>
 {/if}
 
-<AnsichtWechseln bind:offen={wechselnOffen} ongeschlossen={() => knopf?.focus()} />
+{#if zustaendig}
+	<AnsichtWechseln bind:offen={wechselnOffen} ongeschlossen={() => knopf?.focus()} />
+{/if}
 
 <style>
 	.profil {

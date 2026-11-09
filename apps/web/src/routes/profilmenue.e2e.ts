@@ -67,6 +67,41 @@ test('Profilmenü: Ein Punkt führt zur Seite, das Menü ist danach zu', async (
 	await expect(profilbild(page)).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('Profilmenü: Punkt zur aktuellen Seite schließt das Menü (Review W3)', async ({ page }) => {
+	await page.goto('/einstellungen');
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, 'Einstellungen').click();
+	await expect(profilMenue(page)).toBeHidden();
+	await expect(profilbild(page).locator('visible=true')).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen');
+});
+
+test('PC: zweiter Klick aufs Profilbild schließt das Dropdown (Review W1)', async ({ page }) => {
+	test.skip(amHandy(page), 'Am Handy liegt das modale Sheet über dem Profilbild.');
+	await page.goto('/kalender');
+	await profilMenueOeffnen(page);
+	await profilbild(page).locator('visible=true').click();
+	await expect(profilMenue(page)).toBeHidden();
+	await expect(profilbild(page).locator('visible=true')).toBeFocused();
+});
+
+test('Zurück im Browser schließt den Wechsel-Dialog (Review K4)', async ({ page }) => {
+	await page.goto('/kalender');
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, 'Profil').click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profil');
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, /^Ansicht wechseln/, 'button').click();
+	const dialog = page.getByRole('dialog', { name: 'Ansicht wechseln (Testversion)' });
+	await expect(dialog).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/kalender$/);
+	await expect(dialog).toBeHidden();
+	expect(
+		await page.evaluate(() => [...document.querySelectorAll('dialog')].some((d) => d.open))
+	).toBe(false);
+});
+
 test('Footer: fünf Links, führt zu den Seiten, Trefferfläche 44 px', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(footer(page).getByRole('link')).toHaveText([
