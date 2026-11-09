@@ -294,7 +294,7 @@ describe('meineMeldungen und Gelesen', () => {
 
 	it('Katrin: Leitungsraum-Aufgaben, Anmeldungen als Anfrage; erledigt → weg', () => {
 		als('leitung');
-		const anmeldung = () => meineMeldungen().find((m) => m.id.startsWith('aufgabe:anmeldungen:'));
+		const anmeldung = () => meineMeldungen().find((m) => m.id === 'aufgabe:anmeldungen');
 		expect(anmeldung()).toMatchObject({ art: 'anfrage', pfad: '/leitung/gruppe#aufnehmen' });
 		expect(meineMeldungen().every((m) => !m.id.startsWith('start:'))).toBe(true);
 		anmeldungBestaetigen('w-mia');
@@ -347,5 +347,23 @@ describe('meineMeldungen und Gelesen', () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-huber';
 		expect(meineMeldungen().some((m) => m.id === `info:${infoId}`)).toBe(false);
+	});
+
+	it('Aufgabe mit Anzahl: sinkt sie, bleibt sie gelesen; steigt sie, wieder ungelesen (Review W2)', () => {
+		als('leitung');
+		const aufgabe = () => meineMeldungen().find((m) => m.id === 'aufgabe:anmeldungen')!;
+		const zweite = { ...demo.wartend[0], id: 'w-zwei', vorname: 'Lea' };
+		demo.wartend.push(zweite);
+		expect(aufgabe().anzahl).toBe(2);
+		meldungGelesen('aufgabe:anmeldungen');
+		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(false);
+		expect(anmeldungBestaetigen('w-zwei')).toBeTruthy();
+		expect(aufgabe().anzahl).toBe(1);
+		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(false);
+		demo.wartend.push({ ...zweite, id: 'w-drei' }, { ...zweite, id: 'w-vier' });
+		expect(aufgabe().anzahl).toBe(3);
+		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(true);
+		alleGelesen();
+		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(false);
 	});
 });

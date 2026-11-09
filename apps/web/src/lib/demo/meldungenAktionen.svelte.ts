@@ -11,7 +11,13 @@
  */
 import type { Aufgabe } from '../aufgaben';
 import { tagSchluessel } from '../kalender';
-import { aufgabeAlsMeldung, zusammenfuehren, type Meldung, type MeldungsArt } from '../meldungen';
+import {
+	aufgabeAlsMeldung,
+	gelesenSchluessel,
+	zusammenfuehren,
+	type Meldung,
+	type MeldungsArt
+} from '../meldungen';
 import {
 	elternAufgabenDerLeitung,
 	leitungsraumAufgaben,
@@ -96,12 +102,27 @@ export function gelesenListe(): string[] {
 	return demo.gelesenJe[meineKennung()] ?? [];
 }
 
+/**
+ * Meldungen als gelesen merken. Bei Aufgaben mit Anzahl ersetzt
+ * `<id>@<anzahl>` den älteren Stand derselben Aufgabe (Review W2).
+ */
+function merken(liste: Meldung[]): void {
+	const ersetzt = new Set(liste.filter((m) => m.anzahl !== undefined).map((m) => `${m.id}@`));
+	const kennung = meineKennung();
+	const alt = demo.gelesenJe[kennung];
+	if (alt && ersetzt.size)
+		demo.gelesenJe[kennung] = alt.filter((g) => ![...ersetzt].some((p) => g.startsWith(p)));
+	gelesenMerken(liste.map(gelesenSchluessel));
+}
+
 /** Eine Meldung als gelesen markieren (bei `info:<id>` gilt die Info auch auf der Infos-Seite). */
 export function meldungGelesen(id: string): void {
-	gelesenMerken([id]);
+	const m = meineMeldungen().find((x) => x.id === id);
+	if (m) merken([m]);
+	else gelesenMerken([id]);
 }
 
 /** Alle gerade sichtbaren Meldungen als gelesen markieren. */
 export function alleGelesen(): void {
-	gelesenMerken(meineMeldungen().map((m) => m.id));
+	merken(meineMeldungen());
 }

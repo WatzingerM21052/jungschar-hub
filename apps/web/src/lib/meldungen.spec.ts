@@ -7,6 +7,7 @@ import {
 	artenFuer,
 	aufgabeAlsMeldung,
 	filtern,
+	gelesenSchluessel,
 	hatUngelesene,
 	istUngelesen,
 	relativeZeit,
@@ -195,29 +196,35 @@ describe('Icons der Glocke (Spez. §3.3)', () => {
 	});
 });
 
-describe('aufgabeAlsMeldung', () => {
-	it('ID enthält den Text: ändert sich die Anzahl, gilt die Meldung als neu', () => {
-		const a = aufgabeAlsMeldung(
-			{
-				id: 'anwesenheit',
-				text: 'Anwesenheit für 1 Gruppenstunde eintragen',
-				pfad: '/leitung/gruppe'
-			},
-			'aufgabe',
-			vor(0)
-		);
-		expect(a).toEqual({
-			id: 'aufgabe:anwesenheit:Anwesenheit für 1 Gruppenstunde eintragen',
+describe('aufgabeAlsMeldung und Anzahl (Review W2)', () => {
+	const mit = (text: string) =>
+		aufgabeAlsMeldung({ id: 'anwesenheit', text, pfad: '/leitung/gruppe' }, 'aufgabe', vor(0));
+
+	it('ID ohne Text, die Anzahl kommt aus dem Text', () => {
+		expect(mit('Anwesenheit für 3 Gruppenstunden eintragen')).toEqual({
+			id: 'aufgabe:anwesenheit',
 			art: 'aufgabe',
-			text: 'Anwesenheit für 1 Gruppenstunde eintragen',
+			text: 'Anwesenheit für 3 Gruppenstunden eintragen',
 			pfad: '/leitung/gruppe',
-			zeit: vor(0)
+			zeit: vor(0),
+			anzahl: 3
 		});
-		const b = aufgabeAlsMeldung(
-			{ id: 'anwesenheit', text: 'Anwesenheit für 2 Gruppenstunden eintragen', pfad: '/' },
-			'aufgabe',
-			vor(0)
-		);
-		expect(b.id).not.toBe(a.id);
+		expect(mit('Mini-Dienst zusagen').anzahl).toBeUndefined();
+	});
+
+	it('gelesen mit Anzahl: sinkt sie, bleibt es gelesen; steigt sie, wieder ungelesen', () => {
+		const drei = mit('Anwesenheit für 3 Gruppenstunden eintragen');
+		expect(gelesenSchluessel(drei)).toBe('aufgabe:anwesenheit@3');
+		const gelesen = [gelesenSchluessel(drei)];
+		expect(istUngelesen(drei, gelesen)).toBe(false);
+		expect(istUngelesen(mit('Anwesenheit für 2 Gruppenstunden eintragen'), gelesen)).toBe(false);
+		expect(istUngelesen(mit('Anwesenheit für 4 Gruppenstunden eintragen'), gelesen)).toBe(true);
+		expect(istUngelesen(drei, [])).toBe(true);
+	});
+
+	it('ohne Anzahl gilt die ID', () => {
+		const m = mit('Mini-Dienst zusagen');
+		expect(gelesenSchluessel(m)).toBe('aufgabe:anwesenheit');
+		expect(istUngelesen(m, ['aufgabe:anwesenheit'])).toBe(false);
 	});
 });
