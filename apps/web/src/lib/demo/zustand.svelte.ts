@@ -468,6 +468,7 @@ export function infoSenden(
 		betreff: e.betreff.trim(),
 		text: e.nachricht.trim(),
 		von,
+		vonId: demo.ichId,
 		zeit: jetztIso()
 	});
 	return id;

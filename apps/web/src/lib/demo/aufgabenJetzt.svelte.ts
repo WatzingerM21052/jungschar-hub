@@ -34,7 +34,14 @@ import {
 	ungeseheneMassenHinweise,
 	wartendeAnmeldungen
 } from './auswahl.svelte';
-import { eigeneKinder, istElternKonto, meineKinder, meineMinis } from './familie.svelte';
+import { istKindVonPerson } from '../verwaltung/doppelrolle';
+import {
+	eigeneKinder,
+	istElternKonto,
+	kinderDesKontos,
+	meineKinder,
+	meineMinis
+} from './familie.svelte';
 import { kinderLangeOhneGruppe, volljaehrigeOhneKonto } from './hinweisAktionen.svelte';
 import { loeschbaresArchiv } from './protokollAktionen.svelte';
 import {
@@ -152,4 +159,25 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 		// Paket 6: löschbares Protokoll-Archiv, für alle außer dem Admin 0.
 		protokollLoeschbar: loeschbaresArchiv(heute)
 	});
+}
+
+/**
+ * GL zugleich Elternteil (Entscheidung 30.10.): die Familien-Aufgaben des
+ * eigenen Eltern-Kontos, für den Abschnitt „Meine Kinder“ im Leitungsraum und
+ * für die Glocke. Ungelesene Infos der Gruppen der eigenen Kinder
+ * (`kinderDesKontos`) und die Aufgaben zu den Kindern, Dringendes zuerst.
+ * Ohne Eltern-Konto leer.
+ */
+export function elternAufgabenDerLeitung(heute: string): StartAufgabe[] {
+	if (demo.hauptrolle !== 'leitung') return [];
+	const kinder = demo.kinder.filter((k) => istKindVonPerson(k, demo.ichId, demo.konten));
+	if (kinder.length === 0) return [];
+	return [
+		...infoAufgaben(
+			demo.infos,
+			kinderDesKontos().flatMap((k) => k.gruppen),
+			gelesenInfos()
+		),
+		...kindAufgaben(kinder, true, heute)
+	].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }

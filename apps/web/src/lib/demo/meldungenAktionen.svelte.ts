@@ -9,12 +9,16 @@
  * `zustand.svelte.ts` (die Aktionen dort melden, ohne Kreisimport) und
  * werden hier mit angeboten.
  */
-import { infoAufgaben } from '../aufgaben';
+import type { Aufgabe } from '../aufgaben';
 import { tagSchluessel } from '../kalender';
 import { aufgabeAlsMeldung, zusammenfuehren, type Meldung, type MeldungsArt } from '../meldungen';
-import { leitungsraumAufgaben, startAufgaben } from './aufgabenJetzt.svelte';
+import {
+	elternAufgabenDerLeitung,
+	leitungsraumAufgaben,
+	startAufgaben
+} from './aufgabenJetzt.svelte';
 import { navRolle } from './bereich.svelte';
-import { eigeneKinder } from './familie.svelte';
+import { eigeneKinder, kinderDesKontos } from './familie.svelte';
 import { gruppenName } from './gruppenNamen.svelte';
 import { demo, demoJetzt, gelesenMerken, meineKennung, meineKennungen } from './zustand.svelte';
 
@@ -40,29 +44,46 @@ function abgeleitet(jetzt: Date): Meldung[] {
 	const heute = tagSchluessel(jetzt);
 	const ab = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()).toISOString();
 	if (navRolle() === 'leitung')
-		return leitungsraumAufgaben(heute).map((a) =>
-			aufgabeAlsMeldung(a, istAnfrage(a.pfad) ? 'anfrage' : 'aufgabe', ab)
-		);
-
+		return [
+			// GL zugleich Elternteil (Review W1): Infos und Aufgaben der eigenen Familie.
+			...familienMeldungen(
+				kinderDesKontos().flatMap((k) => k.gruppen),
+				elternAufgabenDerLeitung(heute),
+				ab
+			),
+			...leitungsraumAufgaben(heute).map((a) =>
+				aufgabeAlsMeldung(a, istAnfrage(a.pfad) ? 'anfrage' : 'aufgabe', ab)
+			)
+		];
 	// Wie `startAufgaben`: Jugendliche und Mitglieder bekommen keine Infos.
 	const gruppen = demo.rolle === 'jugend' ? [] : eigeneKinder().flatMap((k) => k.gruppen);
-	const infos: Meldung[] = infoAufgaben(demo.infos, gruppen, []).map((a) => {
-		const info = demo.infos.find((i) => `info:${i.id}` === a.id)!;
-		return {
-			id: a.id,
+	return familienMeldungen(gruppen, startAufgaben(heute), ab);
+}
+
+/**
+ * Infos der `gruppen` (auch gelesene, damit sie als gelesen stehen bleiben;
+ * ID `info:<infoId>` wie auf der Infos-Seite, Zeit = Sendezeit, eigene
+ * Infos nicht) und die übrigen Familien-Aufgaben: Mini-Dienste als Minis,
+ * sonst Aufgaben. Die Info-Aufgaben aus `aufgaben` fallen weg.
+ */
+function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): Meldung[] {
+	const ich = meineKennungen();
+	const infos: Meldung[] = demo.infos
+		.filter((i) => gruppen.includes(i.gruppe) && !(i.vonId && ich.includes(i.vonId)))
+		.map((i) => ({
+			id: `info:${i.id}`,
 			art: 'info',
-			text: `Neue Info der ${gruppenName(info.gruppe)}: ${info.betreff}`,
-			pfad: a.pfad,
-			zeit: info.zeit
-		};
-	});
-	const aufgaben = startAufgaben(heute)
+			text: `Neue Info der ${gruppenName(i.gruppe)}: ${i.betreff}`,
+			pfad: `/mehr/infos#${i.id}`,
+			zeit: i.zeit
+		}));
+	const uebrige = aufgaben
 		.filter((a) => !a.id.startsWith('info:'))
 		.map((a) => {
 			const art: MeldungsArt = a.id.startsWith('dienst:') ? 'minis' : 'aufgabe';
 			return aufgabeAlsMeldung(a, art, ab);
 		});
-	return [...infos, ...aufgaben];
+	return [...infos, ...uebrige];
 }
 
 /** Alle Meldungen des angemeldeten Benutzerkontos, neueste zuerst, höchstens 30 Tage alt. */

@@ -241,8 +241,8 @@ describe('meineMeldungen und Gelesen', () => {
 			'fuechse',
 			'Katrin'
 		)!;
-		// Die Leitung selbst bekommt keine Info-Meldung.
-		expect(meineMeldungen().some((m) => m.art === 'info')).toBe(false);
+		// Wer die Info geschickt hat, bekommt keine Meldung dazu.
+		expect(meineMeldungen().some((m) => m.id === `info:${infoId}`)).toBe(false);
 		anmelden('eltern');
 		const liste = meineMeldungen();
 		const info = liste.find((m) => m.id === `info:${infoId}`)!;
@@ -314,5 +314,38 @@ describe('meineMeldungen und Gelesen', () => {
 		als('leitungWichtel');
 		expect(() => meineMeldungen()).not.toThrow();
 		expect(meineMeldungen().some((m) => m.id.startsWith('aufgabe:'))).toBe(false);
+	});
+
+	it('GL zugleich Elternteil: Info von Michael an die Füchse erscheint bei Katrin (Review W1)', () => {
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-michael';
+		const infoId = infoSenden(
+			{ betreff: 'Kastanien', nachricht: 'Bitte sammeln.' },
+			'fuechse',
+			'Michael'
+		)!;
+		expect(demo.infos.find((i) => i.id === infoId)?.vonId).toBe('p-michael');
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+		expect(meineMeldungen().find((m) => m.id === `info:${infoId}`)).toMatchObject({
+			art: 'info',
+			text: 'Neue Info der Füchse: Kastanien',
+			zeit: demo.infos.find((i) => i.id === infoId)!.zeit
+		});
+		// Aufgaben der Familie Huber (Ben) stehen ebenso in der Glocke.
+		demo.kinder.find((k) => k.id === 'k-ben')!.einwilligung = {};
+		expect(meineMeldungen().some((m) => m.id.startsWith('aufgabe:notfallkarte:k-ben'))).toBe(true);
+	});
+
+	it('GL zugleich Elternteil: eigene Info erzeugt keine Meldung (Review W1)', () => {
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+		const infoId = infoSenden({ betreff: 'Eigene', nachricht: 'Von mir.' }, 'fuechse', 'Katrin')!;
+		expect(meineMeldungen().some((m) => m.id === `info:${infoId}`)).toBe(false);
+		// Im Familienbereich ebenso.
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-huber';
+		expect(meineMeldungen().some((m) => m.id === `info:${infoId}`)).toBe(false);
 	});
 });

@@ -6,14 +6,17 @@
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
-	import { infoAufgaben, kindAufgaben, type Aufgabe } from '#lib/aufgaben.ts';
+	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo, gelesenInfos, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
+	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { leitungsraumAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
+	import {
+		elternAufgabenDerLeitung,
+		leitungsraumAufgaben
+	} from '#lib/demo/aufgabenJetzt.svelte.ts';
 	import { ich, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		sichtbarerPapierkorb,
@@ -25,7 +28,6 @@
 		leitungsWerkzeuge,
 		type LeitungsWerkzeug
 	} from '#lib/verwaltung/rechte.ts';
-	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
 	import { alterText } from '#lib/verwaltung/modell.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
@@ -73,20 +75,7 @@
 	 * Familienbereich, wo die Person als Elternteil handelt.
 	 */
 	const mitKindern = $derived(!!kontoSicht().elternKonto);
-	const meineKinderVoll = $derived(
-		mitKindern ? demo.kinder.filter((k) => istKindVonPerson(k, demo.ichId, demo.konten)) : []
-	);
-	// Dringendes (Notfallkarte, Design-Runde D1) zuerst, sonst gleiche Reihenfolge.
-	const kinderAufgaben = $derived<Aufgabe[]>(
-		[
-			...infoAufgaben(
-				demo.infos,
-				meineKinderVoll.flatMap((k) => k.gruppen),
-				gelesenInfos()
-			),
-			...kindAufgaben(meineKinderVoll, true, heute)
-		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
-	);
+	const kinderAufgaben = $derived<Aufgabe[]>(mitKindern ? elternAufgabenDerLeitung(heute) : []);
 
 	// Die Bereiche des Leitungsraums: je eine Karte mit dem aktuellen Stand und
 	// Schnellwegen. Keine zweite Navigationsleiste (Wunsch vom 16.10.2026).

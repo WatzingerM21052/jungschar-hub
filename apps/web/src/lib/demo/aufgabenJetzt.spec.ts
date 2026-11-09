@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { leitungsraumAufgaben, startAufgaben } from './aufgabenJetzt.svelte';
+import {
+	elternAufgabenDerLeitung,
+	leitungsraumAufgaben,
+	startAufgaben
+} from './aufgabenJetzt.svelte';
 import { anmelden } from './sitzung.svelte';
 import { demo, demoZuruecksetzen, infoGelesen } from './zustand.svelte';
 
@@ -66,5 +70,24 @@ describe('leitungsraumAufgaben', () => {
 		const ids = leitungsraumAufgaben(heute).map((a) => a.id);
 		expect(ids.some((id) => id.startsWith('loeschanfragen'))).toBe(true);
 		expect(ids).not.toContain('anwesenheit');
+	});
+});
+
+describe('elternAufgabenDerLeitung (Review W1)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+	});
+
+	it('Katrin (Mutter von Ben): Info der Füchse, gelesen verschwindet sie', () => {
+		expect(elternAufgabenDerLeitung(heute).map((a) => a.id)).toContain('info:i-1');
+		infoGelesen('i-1');
+		expect(elternAufgabenDerLeitung(heute).map((a) => a.id)).not.toContain('info:i-1');
+	});
+
+	it('Leitung ohne Eltern-Konto: leer', () => {
+		anmelden('verantwortlich');
+		expect(elternAufgabenDerLeitung(heute)).toEqual([]);
 	});
 });
