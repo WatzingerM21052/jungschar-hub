@@ -1,14 +1,23 @@
 # Projektstand & Übergabe
 
-**Stand:** 8. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P3 fertig. Als Nächstes: P4 Profilmenü/Footer (siehe §0)**
+**Stand:** 9. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P4 fertig. Als Nächstes: P5 Glocke (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 8. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 9. November 2026)
 
-**Als Nächstes: P4 Profilmenü/Footer, vorher brainstormen.** Konto, Rollenschalter, Hilfe & Schutz und Einstellungen stehen bis dahin unten in der PC-Seitenleiste bzw. im Block „Konto & Hilfe“ der Menüseite. Die Kopfleiste (`Kopfleiste.svelte`, Handy und PC) hat rechts den Platz für Glocke und Profilbild.
+**Als Nächstes: P5 Glocke, vorher brainstormen.** Sie kommt in der Kopfleiste links neben das Profilbild (`Kopfleiste.svelte`, Handy und PC).
+
+**P4 Profilmenü und Footer ist erledigt** ([Spezifikation](superpowers/specs/2026-11-08-rework-p4-profilmenue-footer-design.md), [Plan](superpowers/plans/2026-11-08-rework-p4-profilmenue-footer.md)):
+
+- **Profilmenü** (`ProfilMenue.svelte`) hinter dem Profilbild rechts in der Kopfleiste, am PC als Dropdown (`role="menu"`, Pfeiltasten), am Handy als Bottom Sheet. Kopf mit Name, Kontoart und E-Mail (Demo-Adressen unter `example.org`). Punkte aus `profilMenue()`: Ansicht wechseln (Testversion, Dialog `AnsichtWechseln.svelte` mit `RollenSchalter`), Profil, Einstellungen, Anleitung, Hilfe & Kinderschutz, Feedback & Kontakt, Konto & Sicherheit, Ausloggen.
+- **Hilfe & Kinderschutz nur noch im Profilmenü und im Footer** (Entscheidung des Projektinitiators). Herz in der Kopfleiste, Kontoblock der Seitenleiste und Block „Konto & Hilfe“ auf `/mehr` sind weg.
+- **Neue Seiten:** `/profil` (mit der Familienkarte aus den Einstellungen), `/konto` (alles deaktiviert, mit Testversions-Hinweis), `/anleitung`, `/feedback` (drei Formulare, „Senden“ verschickt nichts), Platzhalter `/impressum`, `/datenschutz`, `/nutzungsbedingungen`.
+- **Footer** (`Fusszeile.svelte`) unter jeder Seite, auch auf `/einloggen`: Anleitung · Hilfe · Impressum · Datenschutz · Nutzungsbedingungen. Diese Seiten sind ohne Login erreichbar (`lib/demo/freieSeiten.ts`), sie zeigen keine Konto-Daten.
+- **Review-Fixes:** zweiter Klick aufs Profilbild schließt, Wechsel-Dialog nur einmal im DOM (Prop `fuer`), Menüpunkt zur aktuellen Seite schließt, Esc überall.
+- **Vorgemerkt (Kleinpunkte aus dem Review):** Pfeiltasten auf dem Profilbild öffnen das Menü nicht (optional laut APG), keine Scroll-Sperre hinter dem Sheet (wie bei allen Dialogen), keine Schließ-Animation des Sheets, das Feedback-Formular verwirft Text ohne Rückfrage. Die Herkunftsseite beim „Fehler melden“ steht als K5 in der Datenschutz-Prüfliste. Die Wisch-Geste am Sheet ist nicht automatisch getestet.
 
 **P3 Shell PC ist erledigt** (#99, [Spezifikation](superpowers/specs/2026-11-08-rework-p3-shell-pc-design.md), [Plan](superpowers/plans/2026-11-08-rework-p3-shell-pc.md)):
 
@@ -40,8 +49,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - Neue Seite `/aktivitaeten` (Erweiterung nach Brief §17): zwei Karten Aktionen und Minis mit Vorschau (erste Aktion mit offener Anmeldung, nächster eigener Dienst) und Leitungs-Links nach Recht.
 - `/mehr` ist jetzt die Menüseite „Menü“: gruppierte Liste Mein Bereich · Entdecken · Organisation (nur Leitung, gleiche Regel wie die Leitungsraum-Karten) · Konto & Hilfe. Der letzte Block mit Hilfe, Einstellungen, Kontowechsel und Ausloggen gilt nur bis P4.
 - Kopfleiste am Handy: Wortmarke und Testdaten-Hinweis, kein Kontoname, rechts der Icon-Knopf Hilfe & Schutz als Platzhalter für Glocke und Profilbild.
-- **Für P4 vorgemerkt:** Soll Hilfe & Schutz aus Kinderschutzgründen auch nach dem Profilmenü direkt sichtbar bleiben?
-- **Vorbestehend, für P3/P4 vorgemerkt:** Die Handy-Kopfleiste ist nur innerhalb von `div.nur-handy` (`AppRahmen`) sticky und scrollt deshalb mit der Seite weg.
+- Die Frage aus P2, ob Hilfe & Schutz direkt sichtbar bleibt, ist in P4 entschieden (nur Profilmenü und Footer). Die Handy-Kopfleiste klebt seit P3.
 - Brainstorming-Fragen immer mit dem Auswahl-Werkzeug stellen (Pfeiltasten), nicht als Fließtext.
 
 **Davor (6.11.):** P1 Tokens/Icons ist erledigt (#96, [Spezifikation](superpowers/specs/2026-11-06-rework-p1-tokens-icons-design.md)): Lucide-Icons (ISC, Pfade in `lib/icons.ts`), keine Emoji oder Unicode-Zeichen mehr als UI-Icons (Suchtest `lib/icons.spec.ts`), `--radius-knopf`, zwei Schattenstufen, Filter und Umschalter 44 px. Für die Design-Runde vorgemerkt: Das Icon „Erste Hilfe“ (bandage) ist klein schwer zu erkennen. Erledigt sind P0 Rollenfix (#94) und P0b Zusatzrolle „Minis-Verantwortliche“ ([Spezifikation](superpowers/specs/2026-11-06-p0b-minis-verantwortliche-design.md)): Stufe `minis` oder Zusatzrolle, den Plan führen nur Minis-Verantwortliche und die Verwaltung, Testkonten Markus (nur Minis) und Sarah (GL + Minis). Die Fragen aus dem Audit sind am 6.11. entschieden, siehe [audit.md §9](design-rework-2.0/audit.md) (E1–E10: 2FA Pflicht, aber bequem; E-Mail ändern mit Rückfrage-Dialog statt Bestätigungsmail; Minis nur Dienstwochen; Einladungslink mit Direktbeitritt und Grenzen; Footer-Platzhalter; „Ausloggen“ bleibt; Rework vor Backend). Das Audit für Phase 1 ist fertig: [design-rework-2.0/audit.md](design-rework-2.0/audit.md) §1–§8 und [matrix.md](design-rework-2.0/matrix.md) (10 Rollen, alle Routen, wo geprüft, bestehend/§17/neu).
