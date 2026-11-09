@@ -282,6 +282,40 @@ export const icons = {
 		'M2 19q2.5 2 5 0t5 0 5 0 5 0',
 		'M2 5q2.5 2 5 0t5 0 5 0 5 0'
 	],
+	/* Glocke (Rework P5): die Glocke selbst und je Art ein eigenes Icon. */
+	bell: [
+		// Lucide „bell“
+		'M10.268 21a2 2 0 0 0 3.464 0',
+		'M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326'
+	],
+	'list-checks': [
+		// Lucide „list-checks“: Aufgaben
+		'm3 17 2 2 4-4',
+		'm3 7 2 2 4-4',
+		'M13 6h8',
+		'M13 12h8',
+		'M13 18h8'
+	],
+	megaphone: [
+		// Lucide „megaphone“: Infos
+		'M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+		'M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14',
+		'M8 6v8'
+	],
+	'calendar-x': [
+		// Lucide „calendar-x“: Termine & Aktionen
+		'M8 2v4',
+		'M16 2v4',
+		{ rechteck: { x: 3, y: 4, width: 18, height: 18, rx: 2 } },
+		'M3 10h18',
+		'm14 14-4 4',
+		'm10 14 4 4'
+	],
+	inbox: [
+		// Lucide „inbox“: Anfragen
+		'M22 12h-6l-2 3h-4l-2-3H2',
+		'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'
+	],
 	bandage: [
 		'M10 10.01h.01',
 		'M10 14.01h.01',

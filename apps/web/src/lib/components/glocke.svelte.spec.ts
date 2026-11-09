@@ -1,0 +1,261 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Glocke from './Glocke.svelte';
+import Kopfleiste from './Kopfleiste.svelte';
+import ProfilMenue from './ProfilMenue.svelte';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { leisteZuruecksetzen } from '#lib/shell/leiste.svelte.ts';
+import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
+
+/*
+ * Glocke (Rework P5, Spez. §2–§3): Knopf mit Punkt, am PC ein nicht-modales
+ * Panel (`role="dialog"`), am Handy ein Bottom Sheet (`<dialog>`). Mechanik
+ * wie das Profilmenü (P4) samt Review-Lehren.
+ */
+vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+
+const PC = [1440, 900] as const;
+const HANDY = [390, 844] as const;
+
+const knopf = () => page.getByRole('button', { name: /^Benachrichtigungen/ });
+const panel = () => page.getByRole('dialog', { name: 'Benachrichtigungen' });
+
+/** Nur eine gespeicherte Meldung an Sophie, keine abgeleiteten (kein Dienstplan). */
+function nurSophie(meldungen: typeof demo.meldungen = []) {
+	anmelden('jugend');
+	demo.dienstplan = [];
+	demo.meldungen = meldungen;
+}
+
+const meldung = (id: string, art: (typeof demo.meldungen)[number]['art'], text: string) => ({
+	id,
+	art,
+	text,
+	pfad: '/kalender',
+	zeit: new Date().toISOString(),
+	an: ['k-sophie']
+});
+
+/** Links nicht wirklich folgen (kein Router im Komponententest). */
+function linksAnhalten() {
+	const anhalten = (e: MouseEvent) => {
+		if ((e.target as Element).closest('a')) e.preventDefault();
+	};
+	document.addEventListener('click', anhalten, true);
+	return () => document.removeEventListener('click', anhalten, true);
+}
+
+describe('Glocke (Rework P5)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		leisteZuruecksetzen();
+		ueberlagerung.offen = null;
+		anmelden('eltern');
+	});
+
+	it('Punkt und aria-label mit und ohne Ungelesenes', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await expect.element(knopf()).toHaveAccessibleName('Benachrichtigungen, ungelesene vorhanden');
+		await expect.element(knopf()).toHaveAttribute('aria-haspopup', 'dialog');
+		expect(document.querySelector('.glocke-punkt')).not.toBeNull();
+		nurSophie();
+		await expect.element(knopf()).toHaveAccessibleName('Benachrichtigungen');
+		expect(document.querySelector('.glocke-punkt')).toBeNull();
+	});
+
+	it('PC: Öffnen fokussiert die Überschrift, Esc schließt und gibt den Fokus zurück', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(knopf()).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(panel()).toBeVisible();
+		await expect
+			.element(knopf())
+			.toHaveAttribute('aria-controls', panel().element().getAttribute('id')!);
+		await expect
+			.element(page.getByRole('heading', { name: 'Benachrichtigungen', level: 2 }))
+			.toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(panel()).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveFocus();
+		await expect.element(knopf()).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('PC: zweiter Klick schließt, danach öffnet ein Klick wieder', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+		await knopf().click();
+		await expect.element(panel()).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveFocus();
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+	});
+
+	it('PC: Klick daneben schließt', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await expect.element(panel()).not.toBeInTheDocument();
+	});
+
+	it('Filter „Ungelesen“ zeigt nur Ungelesene, sonst „Alles gelesen.“', async () => {
+		nurSophie([meldung('a', 'termin', 'Erste Meldung'), meldung('b', 'minis', 'Zweite Meldung')]);
+		demo.gelesenJe['k-sophie'] = ['a'];
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		const alle = page.getByRole('button', { name: 'Alle', exact: true });
+		const ungelesen = page.getByRole('button', { name: 'Ungelesen', exact: true });
+		await expect.element(alle).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByRole('link', { name: /Erste Meldung/ })).toBeVisible();
+		await ungelesen.click();
+		await expect.element(ungelesen).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByRole('link', { name: /Erste Meldung/ })).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('link', { name: /^ungelesen: Zweite Meldung/ }))
+			.toBeVisible();
+		demo.gelesenJe['k-sophie'] = ['a', 'b'];
+		await expect.element(page.getByText('Alles gelesen.')).toBeVisible();
+	});
+
+	it('Art-Auswahl nur bei mehr als einer Art, sie schränkt ein', async () => {
+		nurSophie([meldung('a', 'termin', 'Erste Meldung')]);
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+		expect(page.getByRole('combobox', { name: 'Art' }).elements()).toHaveLength(0);
+		demo.meldungen.push(meldung('b', 'minis', 'Zweite Meldung'));
+		const art = page.getByRole('combobox', { name: 'Art' });
+		await expect.element(art).toBeVisible();
+		await art.selectOptions('Minis');
+		await expect.element(page.getByRole('link', { name: /Erste Meldung/ })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: /Zweite Meldung/ })).toBeVisible();
+	});
+
+	it('„Alle als gelesen markieren“ entfernt die Punkte und deaktiviert sich', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		const alleGelesen = page.getByRole('button', { name: 'Alle als gelesen markieren' });
+		await expect.element(alleGelesen).toBeEnabled();
+		expect(page.getByRole('link', { name: /^ungelesen: / }).elements().length).toBeGreaterThan(0);
+		await alleGelesen.click();
+		await expect.element(alleGelesen).toBeDisabled();
+		expect(page.getByRole('link', { name: /^ungelesen: / }).elements()).toHaveLength(0);
+		await expect.element(knopf()).toHaveAccessibleName('Benachrichtigungen');
+		await expect.element(panel()).toBeVisible();
+	});
+
+	it('Klick auf einen Eintrag markiert ihn als gelesen und schließt', async () => {
+		const loesen = linksAnhalten();
+		try {
+			nurSophie([meldung('a', 'termin', 'Erste Meldung')]);
+			await page.viewport(...PC);
+			await render(Glocke);
+			await knopf().click();
+			const link = page.getByRole('link', { name: /Erste Meldung/ });
+			await expect.element(link).toHaveAttribute('href', expect.stringMatching(/\/kalender$/));
+			await link.click();
+			expect(demo.gelesenJe['k-sophie']).toEqual(['a']);
+			await expect.element(panel()).not.toBeInTheDocument();
+			await expect.element(knopf()).toHaveAccessibleName('Benachrichtigungen');
+		} finally {
+			loesen();
+		}
+	});
+
+	it('leer: „Gerade nichts Neues.“, „Alle als gelesen“ deaktiviert', async () => {
+		nurSophie();
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(page.getByText('Gerade nichts Neues.')).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Alle als gelesen markieren' }))
+			.toBeDisabled();
+	});
+
+	it('Handy: Bottom Sheet als <dialog>, Esc schließt, Hintergrund schließt', async () => {
+		await page.viewport(...HANDY);
+		await render(Glocke, { fuer: 'handy' });
+		await knopf().click();
+		const sheet = panel();
+		await expect.element(sheet).toBeVisible();
+		expect(sheet.element().tagName).toBe('DIALOG');
+		await expect
+			.element(page.getByRole('heading', { name: 'Benachrichtigungen', level: 2 }))
+			.toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(sheet).not.toBeInTheDocument();
+		await expect.element(knopf()).toHaveFocus();
+		await knopf().click();
+		await expect.element(sheet).toBeVisible();
+		sheet.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		await expect.element(sheet).not.toBeInTheDocument();
+	});
+
+	it('Glocke öffnen schließt das Profilmenü und umgekehrt', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await render(ProfilMenue);
+		const profil = page.getByRole('button', { name: 'Profilmenü öffnen' });
+		await profil.click();
+		await expect.element(page.getByRole('menu', { name: 'Profilmenü' })).toBeVisible();
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+		await expect.element(page.getByRole('menu', { name: 'Profilmenü' })).not.toBeInTheDocument();
+		await profil.click();
+		await expect.element(page.getByRole('menu', { name: 'Profilmenü' })).toBeVisible();
+		await expect.element(panel()).not.toBeInTheDocument();
+		// Auch ohne Klick daneben (z. B. per Tastatur): der gemeinsame Zustand schließt.
+		ueberlagerung.offen = 'glocke';
+		await expect.element(page.getByRole('menu', { name: 'Profilmenü' })).not.toBeInTheDocument();
+	});
+});
+
+describe('Kopfleiste mit Glocke (Rework P5)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		leisteZuruecksetzen();
+		ueberlagerung.offen = null;
+		anmelden('eltern');
+	});
+
+	for (const [art, breite, pc] of [
+		['PC', PC, true],
+		['Handy', HANDY, false]
+	] as const)
+		it(`${art}: Glocke steht direkt vor dem Profilbild`, async () => {
+			await page.viewport(breite[0], breite[1]);
+			await render(Kopfleiste, { pc });
+			const kopf = page.getByRole('banner');
+			const knoepfe = kopf.getByRole('button').elements();
+			const glocke = knoepfe.findIndex((k) =>
+				k.getAttribute('aria-label')?.startsWith('Benachrichtigungen')
+			);
+			const profil = knoepfe.findIndex((k) => k.getAttribute('aria-label') === 'Profilmenü öffnen');
+			expect(glocke).toBeGreaterThanOrEqual(0);
+			expect(profil).toBe(glocke + 1);
+		});
+
+	it('Breitenwechsel: nur ein Glocken-Sheet im DOM, keins hängt offen', async () => {
+		await page.viewport(...HANDY);
+		await render(Kopfleiste, { pc: false });
+		await render(Kopfleiste, { pc: true });
+		expect(document.querySelectorAll('dialog.glocke-sheet')).toHaveLength(1);
+		await page.getByRole('button', { name: /^Benachrichtigungen/ }).click();
+		await expect.element(panel()).toBeVisible();
+		await page.viewport(...PC);
+		await expect
+			.poll(() => [...document.querySelectorAll('dialog')].some((d) => d.open))
+			.toBe(false);
+	});
+});

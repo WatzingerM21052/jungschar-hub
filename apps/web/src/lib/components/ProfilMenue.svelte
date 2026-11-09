@@ -10,6 +10,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 	import { profilAktionIcons, profilMenue } from '#lib/navigation.ts';
+	import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -71,6 +72,7 @@
 
 	async function oeffnen() {
 		offen = true;
+		ueberlagerung.offen = 'profil';
 		aktiv = 0;
 		await tick();
 		if (!pc && sheet && !sheet.open) sheet.showModal();
@@ -89,9 +91,15 @@
 	function schliessen(fokusZurueck = true) {
 		if (!offen) return;
 		offen = false;
+		if (ueberlagerung.offen === 'profil') ueberlagerung.offen = null;
 		if (sheet?.open) sheet.close();
 		if (fokusZurueck) knopf?.focus();
 	}
+
+	// Öffnet sich die Glocke, geht das Profilmenü zu (Rework P5, Spez. §2).
+	$effect(() => {
+		if (ueberlagerung.offen !== 'profil' && untrack(() => offen)) schliessen(false);
+	});
 
 	// Routenwechsel schließt Menü und Wechsel-Dialog (z. B. Zurück, Review K4).
 	// Ein Punkt zur aktuellen Seite ändert den Pfad nicht, er schließt selbst (W3).
@@ -331,9 +339,9 @@
 {/if}
 
 <style>
+	/* Rechtsbündig schiebt seit P5 die Glocke davor (`Glocke.svelte`). */
 	.profil {
 		position: relative;
-		margin-left: auto;
 		flex-shrink: 0;
 	}
 	/* Profilbild: Initialen-Kreis in der Kontofarbe, 44 × 44 px (Spez. §2). */
