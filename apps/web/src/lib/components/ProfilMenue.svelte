@@ -385,7 +385,8 @@
 		top: calc(100% + 8px);
 		right: 0;
 		z-index: 30;
-		width: 300px;
+		/* 320 px, damit „Ansicht wechseln“ neben „Testversion“ in eine Zeile passt. */
+		width: 320px;
 		max-width: calc(100vw - 32px);
 		max-height: calc(100dvh - 80px);
 		overflow-y: auto;

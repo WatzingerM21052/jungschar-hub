@@ -63,6 +63,17 @@
 		font-size: var(--text-klein);
 		padding: 0 2px;
 	}
+	/* Schmal bricht die Zeile um; ein Punkt am Zeilenanfang sähe verirrt aus.
+	   Das Padding der Links trennt dann genug. */
+	@media (max-width: 599px) {
+		.punkt {
+			display: none;
+		}
+		/* Jede Zeile beginnt bündig links, der Abstand steht rechts. */
+		li a {
+			padding: 0 var(--abstand-3) 0 0;
+		}
+	}
 	/* Sichtbar kompakt, die Trefferfläche ist trotzdem 44 px hoch (Padding statt Schrift). */
 	a {
 		display: inline-flex;
