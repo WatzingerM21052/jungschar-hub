@@ -480,6 +480,13 @@ describe('profilMenue (Rework P4)', () => {
 		]);
 	});
 
+	it('gibt bei jedem Aufruf ein frisches Array zurück (Review K7)', () => {
+		const a = profilMenue();
+		expect(a).not.toBe(profilMenue());
+		a.pop();
+		expect(profilMenue()).toHaveLength(6);
+	});
+
 	it('hat keine doppelten Icon-Pfade, auch nicht mit Ansicht wechseln und Ausloggen', () => {
 		const namen = [
 			...profilMenue().map((e) => e.icon),

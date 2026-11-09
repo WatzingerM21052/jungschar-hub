@@ -73,7 +73,7 @@ const profilEintraege: ProfilEintrag[] = [
  * in `profilAktionIcons`.
  */
 export function profilMenue(): ProfilEintrag[] {
-	return profilEintraege;
+	return [...profilEintraege];
 }
 
 /** Icons der zwei Aktionen im Profilmenü, verschieden von allen Punkten. */
