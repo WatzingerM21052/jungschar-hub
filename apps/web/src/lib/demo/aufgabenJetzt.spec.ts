@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { leitungsraumAufgaben, startAufgaben } from './aufgabenJetzt.svelte';
+import { anmelden } from './sitzung.svelte';
+import { demo, demoZuruecksetzen, infoGelesen } from './zustand.svelte';
+
+/*
+ * „Bitte erledigen“ von Startseite und Leitungsraum als gemeinsame Quelle
+ * (Rework P5, Task 2): Startseite, Leitungsraum und Glocke lesen dasselbe.
+ */
+const heute = '2026-10-13';
+
+describe('startAufgaben', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+	});
+
+	it('Familie Berger: neue Info der Füchse und ein Mini-Dienst von Jonas, Dringendes vorne', () => {
+		const liste = startAufgaben(heute);
+		const ids = liste.map((a) => a.id);
+		expect(ids).toContain('info:i-1');
+		expect(liste.find((a) => a.id === 'info:i-1')?.text).toBe('Neue Info der Füchse lesen');
+		expect(ids.some((id) => id.startsWith('dienst:') && id.endsWith(':Jonas'))).toBe(true);
+		expect(ids).toContain('notfallkarte:k-jonas');
+		const erstesNichtDringend = liste.findIndex((a) => !a.dringend);
+		expect(liste.slice(erstesNichtDringend).some((a) => a.dringend)).toBe(false);
+	});
+
+	it('gelesene Info verschwindet, Kinder-Filter grenzt ein', () => {
+		infoGelesen('i-1');
+		expect(startAufgaben(heute).map((a) => a.id)).not.toContain('info:i-1');
+		const nurLena = startAufgaben(heute, 'k-lena').map((a) => a.id);
+		expect(nurLena.some((id) => id.endsWith(':Jonas') || id.endsWith(':k-jonas'))).toBe(false);
+	});
+
+	it('Jugendliche bekommen keine Info-Aufgaben', () => {
+		anmelden('jugend');
+		expect(startAufgaben(heute).some((a) => a.id.startsWith('info:'))).toBe(false);
+	});
+});
+
+describe('leitungsraumAufgaben', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+	});
+
+	it('Katrin: Anwesenheit, wartende Anmeldung und Wechsel-Anfrage der Füchse', () => {
+		const ids = leitungsraumAufgaben(heute).map((a) => a.id);
+		expect(ids).toContain('anwesenheit');
+		expect(ids).toContain('anmeldungen');
+		expect(ids).toContain('wechsel');
+		// Löschanfragen nur für Verantwortliche und Admin.
+		expect(ids).not.toContain('loeschanfragen');
+	});
+
+	it('eingeschränkte GL: ohne Recht keine Anwesenheits-Aufgabe', () => {
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['anwesenheit'];
+		expect(leitungsraumAufgaben(heute).map((a) => a.id)).not.toContain('anwesenheit');
+	});
+
+	it('Admin: Löschanfragen statt Füchse-Aufgaben', () => {
+		anmelden('admin');
+		demo.rolle = 'leitung';
+		const ids = leitungsraumAufgaben(heute).map((a) => a.id);
+		expect(ids.some((id) => id.startsWith('loeschanfragen'))).toBe(true);
+		expect(ids).not.toContain('anwesenheit');
+	});
+});
