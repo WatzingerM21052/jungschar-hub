@@ -9,6 +9,7 @@
 	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
+	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
 	import { istFrei } from '#lib/demo/freieSeiten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
@@ -74,8 +75,8 @@
 	{@render children()}
 {:else if !sitzung.angemeldet}
 	<!--
-		Ohne Login erreichbar ist nur /hilfe (Wächter in +layout.ts, gleiche
-		Prüfung hier über istFrei). Ohne Login macht der volle Rahmen
+		Ohne Login erreichbar sind nur die freien Seiten: /hilfe und seit P4 die
+		Ziele des Footers (Wächter in +layout.ts, gleiche Prüfung hier über istFrei). Ohne Login macht der volle Rahmen
 		(Rollen-Umschalter, Ausloggen, Konto) keinen Sinn und zeigt sonst eine
 		veraltete Identität (K-2, Review Task 2). Für jede andere Route rendern
 		wir hier absichtlich nichts: der Effekt oben navigiert weg, aber bis das
@@ -83,10 +84,13 @@
 		(Race Browser-Zurück beim Ausloggen).
 	-->
 	{#if istFrei(page.route.id)}
-		<main id="inhalt" class="schlank" tabindex="-1">
-			{@render children()}
-			<a class="zum-login" href={resolve('/einloggen')}>Zum {wortschatz.einloggen.name}</a>
-		</main>
+		<div class="schlank-rahmen">
+			<main id="inhalt" class="schlank" tabindex="-1">
+				{@render children()}
+				<a class="zum-login" href={resolve('/einloggen')}>Zum {wortschatz.einloggen.name}</a>
+			</main>
+			<Fusszeile />
+		</div>
 	{/if}
 {:else}
 	<AppRahmen>
@@ -95,9 +99,23 @@
 {/if}
 
 <style>
-	.schlank {
+	/* Footer auch ohne Login unten (Rework P4), mittig unter der schmalen Spalte. */
+	.schlank-rahmen {
 		min-height: 100vh;
 		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		background: var(--hintergrund);
+	}
+	.schlank-rahmen > :global(.fusszeile) {
+		width: 100%;
+		margin-left: auto;
+		margin-right: auto;
+		padding: 0 var(--abstand-4) var(--abstand-3);
+	}
+	.schlank {
+		width: 100%;
+		box-sizing: border-box;
 		max-width: 1180px;
 		margin: 0 auto;
 		padding: var(--abstand-4) var(--abstand-4) var(--abstand-6);

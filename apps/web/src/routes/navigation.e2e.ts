@@ -1,4 +1,12 @@
-import { alsLeitung, amHandy, expect, hauptnavigation, test } from '../lib/e2e-hilfen';
+import {
+	alsLeitung,
+	amHandy,
+	expect,
+	hauptnavigation,
+	profilbild,
+	test,
+	ueberProfilMenue
+} from '../lib/e2e-hilfen';
 
 test('Handy: Aktivitäten führt zu Aktionen und Minis und bleibt dort aktiv', async ({ page }) => {
 	test.skip(!amHandy(page), 'nur Handy');
@@ -50,14 +58,17 @@ test('Handy: Menü zeigt Entdecken, für die Leitung auch Organisation', async (
 	);
 });
 
-test('Handy: Kopfleiste ohne Kontonamen, Hilfe & Schutz mit einem Tipp', async ({ page }) => {
+// Rework P4: Hilfe & Kinderschutz nur im Profilmenü und im Footer, kein Herz in der Kopfleiste.
+test('Handy: Kopfleiste ohne Kontonamen und Hilfe-Knopf, Hilfe über das Profilmenü', async ({
+	page
+}) => {
 	test.skip(!amHandy(page), 'nur Handy');
 	await page.goto('/');
 	const kopf = page.getByRole('banner');
 	await expect(kopf).toContainText('Jungschar-Hub');
 	await expect(kopf).not.toContainText('Familie Berger');
-	await kopf.getByRole('link', { name: 'Hilfe & Schutz' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
+	await expect(kopf.getByRole('link', { name: /Hilfe/ })).toHaveCount(0);
+	await ueberProfilMenue(page, 'Hilfe & Kinderschutz', 'Hilfe & Schutz');
 });
 
 test('PC: /aktivitaeten ist erreichbar', async ({ page }) => {
@@ -67,17 +78,14 @@ test('PC: /aktivitaeten ist erreichbar', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aktivitäten');
 });
 
-test('Handy: Wortmarke und Hilfe in der Kopfleiste sind mindestens 44 px hoch', async ({
+test('Handy: Wortmarke und Profilbild in der Kopfleiste sind mindestens 44 px hoch', async ({
 	page
 }) => {
 	test.skip(!amHandy(page), 'nur Handy');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
 	const kopf = page.getByRole('banner');
-	for (const ziel of [
-		kopf.getByRole('link', { name: 'Jungschar-Hub' }),
-		kopf.getByRole('link', { name: 'Hilfe & Schutz' })
-	]) {
+	for (const ziel of [kopf.getByRole('link', { name: 'Jungschar-Hub' }), profilbild(page)]) {
 		const box = (await ziel.boundingBox())!;
 		expect(box.height).toBeGreaterThanOrEqual(44);
 	}
@@ -103,9 +111,6 @@ test('Handy: Kopfleiste scrollt bei 320 px nicht seitwärts', async ({ page }) =
 		false
 	);
 	const kopf = (await page.getByRole('banner').boundingBox())!;
-	const hilfe = (await page
-		.getByRole('banner')
-		.getByRole('link', { name: 'Hilfe & Schutz' })
-		.boundingBox())!;
-	expect(hilfe.x + hilfe.width).toBeLessThanOrEqual(kopf.x + kopf.width);
+	const bild = (await profilbild(page).boundingBox())!;
+	expect(bild.x + bild.width).toBeLessThanOrEqual(kopf.x + kopf.width);
 });

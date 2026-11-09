@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, kontoWechseln, test, ueberMehr } from '../lib/e2e-hilfen';
+import { expect, kontoWechseln, test, ueberMehr, ueberProfilMenue } from '../lib/e2e-hilfen';
 
 /*
  * Design-Runde D2 „Fotos“ (Spez. 2026-11-01, Tests E2E): Fotos sind an einer
@@ -114,7 +114,7 @@ test('Sophie (15) und Eltern Mayr wählen verschieden: es gilt das Gemeinsame', 
 
 test('Einstellungen: „Fotos von Lena im Stammblatt“ führt zur Foto-Zeile', async ({ page }) => {
 	await page.goto('/');
-	await ueberMehr(page, 'Einstellungen');
+	await ueberProfilMenue(page, 'Einstellungen');
 	await expect(page.getByRole('switch', { name: 'Darf fotografiert werden' })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Fotos von Lena im Stammblatt' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');

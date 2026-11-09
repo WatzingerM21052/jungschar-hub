@@ -14,33 +14,23 @@ const ueberschriften = () =>
 describe('Menüseite (Rework P2)', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('Eltern: Kategorien, Titel „Menü“, Kontowechsel und Ausloggen im letzten Block', async () => {
+	it('Eltern: Kategorien, Titel „Menü“, ohne Konto & Hilfe (Rework P4: Profilmenü)', async () => {
 		anmelden('eltern');
 		await render(Seite);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Menü');
-		expect(ueberschriften()).toEqual(['Mein Bereich', 'Entdecken', 'Konto & Hilfe']);
+		expect(ueberschriften()).toEqual(['Mein Bereich', 'Entdecken']);
 		await expect.element(page.getByRole('link', { name: /Meine Kinder/ })).toBeVisible();
-		// Der Name steht auch im Kontowechsel (Radio); geprüft wird die Anzeige „Eingeloggt als“.
-		await expect
-			.element(
-				page
-					.getByRole('paragraph')
-					.filter({ hasText: 'Eingeloggt als' })
-					.filter({ hasText: 'Familie Berger' })
-			)
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: /Ausloggen/ })).toBeVisible();
+		// Kontowechsel, Ausloggen, Hilfe und Einstellungen stehen nur im Profilmenü.
+		expect(page.getByRole('radio').elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: /Ausloggen/ }).elements()).toHaveLength(0);
+		expect(page.getByText('Familie Berger').elements()).toHaveLength(0);
+		expect(page.getByRole('link', { name: /Einstellungen|Hilfe/ }).elements()).toHaveLength(0);
 	});
 
 	it('GL Katrin: Organisation ohne Minis-Plan und Verwaltung, Mein Bereich wegen Elternkonto', async () => {
 		anmelden('leitung');
 		await render(Seite);
-		expect(ueberschriften()).toEqual([
-			'Mein Bereich',
-			'Entdecken',
-			'Organisation',
-			'Konto & Hilfe'
-		]);
+		expect(ueberschriften()).toEqual(['Mein Bereich', 'Entdecken', 'Organisation']);
 		await expect.element(page.getByRole('link', { name: /Anmeldungen & Küche/ })).toBeVisible();
 		expect(page.getByRole('link', { name: /Verwaltung/ }).elements()).toHaveLength(0);
 		expect(page.getByRole('link', { name: /Minis-Dienstplan/ }).elements()).toHaveLength(0);
@@ -81,7 +71,7 @@ describe('Menüseite (Rework P2)', () => {
 		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(5);
 	});
 
-	it('Kategorietitel führen zur Übersicht, außer Konto & Hilfe und Kategorien mit einem Punkt (Rework P3)', async () => {
+	it('Kategorietitel führen zur Übersicht, außer Kategorien mit einem Punkt (Rework P3)', async () => {
 		anmelden('admin');
 		await render(Seite);
 		for (const [titel, pfad] of [
@@ -91,9 +81,6 @@ describe('Menüseite (Rework P2)', () => {
 			await expect
 				.element(page.getByRole('heading', { level: 2, name: titel }).getByRole('link'))
 				.toHaveAttribute('href', expect.stringMatching(pfad));
-		expect(
-			page.getByRole('heading', { level: 2, name: 'Konto & Hilfe' }).getByRole('link').elements()
-		).toHaveLength(0);
 		// Die Region behält ihren Namen (aria-labelledby auf die Überschrift).
 		await expect.element(page.getByRole('region', { name: 'Entdecken' })).toBeVisible();
 	});

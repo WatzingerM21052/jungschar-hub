@@ -18,6 +18,11 @@ export type Konto = {
 	titel: string;
 	/** Wer angemeldet ist. */
 	name: string;
+	/**
+	 * Erfundene Adresse unter example.org (Testversion, Rework P4). Bei
+	 * Jugendkonten und Mitgliedern ab 18 gehört sie zur Person selbst.
+	 */
+	email: string;
 	zusatz?: string;
 	/** Kreis mit Initialen in der Kopfleiste (Entwurf konten.html). */
 	initialen: string;
@@ -37,6 +42,7 @@ export const konten: Record<Ansicht, Konto> = {
 		konto: 'k-familie-berger',
 		titel: 'Elternteil',
 		name: 'Familie Berger',
+		email: 'familie.berger@example.org',
 		initialen: 'SB',
 		farbe: 'var(--akzent)',
 		start: '/'
@@ -46,6 +52,7 @@ export const konten: Record<Ansicht, Konto> = {
 		konto: 'k-sophie',
 		titel: 'Jugendliche*r',
 		name: 'Sophie',
+		email: 'sophie@example.org',
 		zusatz: '15 Jahre',
 		initialen: 'S',
 		farbe: 'var(--farbe-kind-1)',
@@ -56,6 +63,7 @@ export const konten: Record<Ansicht, Konto> = {
 		konto: 'k-elias',
 		titel: 'Mitglied ab 18',
 		name: 'Elias',
+		email: 'elias@example.org',
 		zusatz: '19 Jahre',
 		initialen: 'E',
 		farbe: 'var(--farbe-kind-1)',
@@ -66,6 +74,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-katrin',
 		titel: 'Leiter*in',
 		name: 'Katrin',
+		email: 'katrin.leitung@example.org',
 		zusatz: 'Leitung Füchse',
 		initialen: 'K',
 		farbe: 'var(--farbe-ocker-dunkel)',
@@ -76,6 +85,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-sarah',
 		titel: 'Leiter*in',
 		name: 'Sarah',
+		email: 'sarah.leitung@example.org',
 		zusatz: 'Leitung Wichtel · Minis',
 		initialen: 'SA',
 		farbe: 'var(--farbe-ocker-dunkel)',
@@ -87,6 +97,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-markus',
 		titel: 'Minis-Verantwortliche*r',
 		name: 'Markus',
+		email: 'markus.minis@example.org',
 		zusatz: 'nur Minis',
 		initialen: 'M',
 		farbe: 'var(--farbe-ocker-dunkel)',
@@ -97,6 +108,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-theresa',
 		titel: 'Jungschar-Verantwortliche*r',
 		name: 'Theresa',
+		email: 'theresa.verantwortlich@example.org',
 		zusatz: 'alle Gruppen',
 		initialen: 'T',
 		farbe: 'var(--farbe-petrol-900)',
@@ -109,6 +121,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-veronika',
 		titel: 'Jungschar-Verantwortliche*r',
 		name: 'Veronika',
+		email: 'veronika.verantwortlich@example.org',
 		zusatz: 'alle Gruppen',
 		initialen: 'V',
 		farbe: 'var(--farbe-petrol-900)',
@@ -119,6 +132,7 @@ export const konten: Record<Ansicht, Konto> = {
 		person: 'p-johanna',
 		titel: 'Admin',
 		name: 'Johanna',
+		email: 'johanna.admin@example.org',
 		zusatz: 'alle Gruppen',
 		initialen: 'J',
 		farbe: 'var(--farbe-kind-3)',

@@ -25,17 +25,70 @@ export const amHandy = (page: Page) => (page.viewportSize()?.width ?? 0) < 960;
 export const hauptnavigation = (page: Page) =>
 	page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
 
+/** Das Profilbild rechts in der Kopfleiste (Rework P4), nur das sichtbare. */
+export const profilbild = (page: Page) => page.getByRole('button', { name: 'Profilmenü öffnen' });
+
+/** Das geöffnete Profilmenü: am PC Dropdown (`menu`), am Handy Bottom Sheet (`dialog`). */
+export const profilMenue = (page: Page) =>
+	amHandy(page)
+		? page.getByRole('dialog', { name: 'Profilmenü' })
+		: page.getByRole('menu', { name: 'Profilmenü' });
+
+/** Profilmenü über das Profilbild öffnen (Rework P4). */
+export async function profilMenueOeffnen(page: Page) {
+	await profilbild(page).click();
+	await expect(profilMenue(page)).toBeVisible();
+	return profilMenue(page);
+}
+
 /**
- * Konto wechseln wie in der Testversion: am PC in der Seitenleiste, am Handy
- * im „Menü“ (Rework P2). Ohne Neuladen, damit der Demo-Zustand bleibt.
+ * Ein Punkt im geöffneten Profilmenü: am PC ein `menuitem`, am Handy ein Link
+ * bzw. (Ansicht wechseln, Ausloggen) ein Knopf. Ein Text gilt exakt.
+ */
+export function profilPunkt(page: Page, name: string | RegExp, art: 'link' | 'button' = 'link') {
+	const optionen = { name, exact: typeof name === 'string' };
+	return amHandy(page)
+		? profilMenue(page).getByRole(art, optionen)
+		: profilMenue(page).getByRole('menuitem', optionen);
+}
+
+/**
+ * Wer angemeldet ist, steht seit Rework P4 im Kopf des Profilmenüs (Name,
+ * Kontoart · Zusatz, E-Mail). Öffnen, Text prüfen, mit Esc wieder schließen.
+ */
+export async function angemeldetAls(page: Page, text: string) {
+	await profilMenueOeffnen(page);
+	await expect(page.locator('.profil-kopf').locator('visible=true')).toContainText(text);
+	await page.keyboard.press('Escape');
+	await expect(profilbild(page)).toHaveAttribute('aria-expanded', 'false');
+}
+
+/** Über das Profilmenü zu einem Punkt, z. B. Einstellungen oder Hilfe (Rework P4). */
+export async function ueberProfilMenue(page: Page, punkt: string, ueberschrift = punkt) {
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, punkt).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ueberschrift);
+}
+
+/** Ausloggen über das Profilmenü (Rework P4, am PC wie am Handy). */
+export async function ausloggen(page: Page) {
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, 'Ausloggen', 'button').click();
+}
+
+/**
+ * Konto wechseln wie in der Testversion (Rework P4): Profilbild → „Ansicht
+ * wechseln“ → Radio im Dialog, am PC wie am Handy. Ohne Neuladen, damit der
+ * Demo-Zustand bleibt. `click` statt `check`: Der Dialog schließt sofort nach
+ * der Wahl, das Radio ist danach nicht mehr im Dokument.
  */
 export async function kontoWechseln(page: Page, konto: RegExp) {
-	if (amHandy(page)) {
-		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
-		await page.getByRole('main').getByRole('radio', { name: konto }).check();
-	} else {
-		await hauptnavigation(page).getByRole('radio', { name: konto }).check();
-	}
+	await profilMenueOeffnen(page);
+	await profilPunkt(page, /^Ansicht wechseln/, 'button').click();
+	await page
+		.getByRole('dialog', { name: 'Ansicht wechseln (Testversion)' })
+		.getByRole('radio', { name: konto })
+		.click();
 }
 
 /** Als Leiter*in anmelden: Der Wechsel führt in den Leitungsraum. */

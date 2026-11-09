@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import {
 	alsLeitung,
 	amHandy,
+	angemeldetAls as imProfilMenue,
 	expect,
 	hauptnavigation,
 	kontoWechseln,
@@ -13,22 +14,13 @@ async function hauptpunkte(page: Page, erwartet: string[]) {
 	await expect(hauptnavigation(page).getByRole('link')).toHaveText(erwartet);
 }
 
-/** Am Handy steht der Kontoname nicht mehr in der Kopfleiste, sondern im Menü (Rework P2). */
+/**
+ * Der Kontoname steht nicht in der Kopfleiste (Brief §5.3), sondern seit
+ * Rework P4 im Kopf des Profilmenüs, am PC wie am Handy.
+ */
 async function angemeldetAls(page: Page, name: string) {
-	if (amHandy(page)) {
-		await expect(page.getByRole('banner')).not.toContainText(name);
-		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
-		const konto = page.getByRole('region', { name: 'Konto & Hilfe' });
-		// Die Anzeige „Eingeloggt als“, nicht das gleichnamige Radio im Kontowechsel.
-		await expect(
-			konto.getByRole('paragraph').filter({ hasText: 'Eingeloggt als' }).filter({ hasText: name })
-		).toBeVisible();
-	} else {
-		// Die Anzeige „Eingeloggt als“, nicht das gleichnamige Radio im Kontowechsel.
-		const angemeldet = page.locator('.seitenleiste .angemeldet');
-		await expect(angemeldet).toBeVisible();
-		await expect(angemeldet).toContainText(name);
-	}
+	await expect(page.getByRole('banner').locator('visible=true')).not.toContainText(name);
+	await imProfilMenue(page, name);
 }
 
 test('Eltern: vier Punkte, Familie Berger ist angemeldet', async ({ page }) => {

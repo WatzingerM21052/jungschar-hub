@@ -50,16 +50,45 @@ export const handyNavigation: NavEintrag[] = [
 	}
 ];
 
-/**
- * Konto-Icon unten in der Icon-Leiste (Rework P3). Eigenes Icon, damit es sich
- * von „Mein Bereich“ und „Meine Daten“ unterscheidet (Fix-Runde 1, I2).
- */
-export const kontoIcon: IconName = 'circle-user';
+/** Punkt im Profilmenü (Rework P4, Spez. §3.1). */
+export type ProfilEintrag = {
+	id: 'profil' | 'einstellungen' | 'anleitung' | 'hilfe' | 'feedback' | 'konto';
+	label: string;
+	pfad: string;
+	icon: IconName;
+};
 
-/** Immer unten in der Seitenleiste bzw. im Menü unter „Konto & Hilfe“. */
-export const fussNavigation: NavEintrag[] = [
-	{ id: 'hilfe', label: wortschatz.hilfe.name, pfad: '/hilfe', icon: 'hilfe' },
-	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' }
+const profilEintraege: ProfilEintrag[] = [
+	{ id: 'profil', label: 'Profil', pfad: '/profil', icon: 'user' },
+	{ id: 'einstellungen', label: 'Einstellungen', pfad: '/einstellungen', icon: 'einstellungen' },
+	{ id: 'anleitung', label: 'Anleitung', pfad: '/anleitung', icon: 'book-open' },
+	{ id: 'hilfe', label: 'Hilfe & Kinderschutz', pfad: '/hilfe', icon: 'hilfe' },
+	{ id: 'feedback', label: 'Feedback & Kontakt', pfad: '/feedback', icon: 'message-square' },
+	{ id: 'konto', label: 'Konto & Sicherheit', pfad: '/konto', icon: 'lock' }
+];
+
+/**
+ * Punkte des Profilmenüs in dieser Reihenfolge (Brief §5.3). „Ansicht wechseln“
+ * (nur Testversion) und „Ausloggen“ sind Aktionen ohne Pfad, ihre Icons stehen
+ * in `profilAktionIcons`.
+ */
+export function profilMenue(): ProfilEintrag[] {
+	return [...profilEintraege];
+}
+
+/** Icons der zwei Aktionen im Profilmenü, verschieden von allen Punkten. */
+export const profilAktionIcons = {
+	wechseln: 'arrow-left-right',
+	ausloggen: 'log-out'
+} as const satisfies Record<string, IconName>;
+
+/** Footer unter jeder Seite, genau diese Links, kein Kontakt (Brief §5.4). */
+export const footerLinks: { id: string; label: string; pfad: string }[] = [
+	{ id: 'anleitung', label: 'Anleitung', pfad: '/anleitung' },
+	{ id: 'hilfe', label: 'Hilfe', pfad: '/hilfe' },
+	{ id: 'impressum', label: 'Impressum', pfad: '/impressum' },
+	{ id: 'datenschutz', label: 'Datenschutz', pfad: '/datenschutz' },
+	{ id: 'nutzungsbedingungen', label: 'Nutzungsbedingungen', pfad: '/nutzungsbedingungen' }
 ];
 
 /**
@@ -100,7 +129,7 @@ export function hauptNavigation(rolle: Rolle): NavEintrag[] {
 
 export type MenueEintrag = NavEintrag & { hinweis: string };
 export type MenueKategorie = {
-	id: 'bereich' | 'entdecken' | 'organisation' | 'konto';
+	id: 'bereich' | 'entdecken' | 'organisation';
 	titel: string;
 	eintraege: MenueEintrag[];
 };
@@ -114,9 +143,7 @@ const hinweise: Record<string, string> = {
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
 	spiele: 'Spiele für Gruppenstunde und Lager',
-	fundbuero: 'Liegen gebliebene Sachen',
-	hilfe: 'Notrufe und Ansprechpersonen',
-	einstellungen: 'Konto, Benachrichtigungen, Fotos'
+	fundbuero: 'Liegen gebliebene Sachen'
 };
 
 /** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
@@ -177,8 +204,8 @@ const mitHinweis = (e: NavEintrag): MenueEintrag => ({ ...e, hinweis: hinweise[e
 /**
  * Kategorien der Menüseite `/mehr` (Brief §5.2, Rework P2). Die Sichtbarkeit
  * der Leitungswerkzeuge kommt von außen (`leitungsWerkzeuge`). Ohne Leitungsrolle
- * gibt es nie eine Organisation. Leere Kategorien fallen weg. „Konto & Hilfe“
- * gilt nur bis P4 (Profilmenü); Kontowechsel und Ausloggen ergänzt die Seite.
+ * gibt es nie eine Organisation. Leere Kategorien fallen weg. Konto, Hilfe und
+ * Einstellungen stehen seit Rework P4 im Profilmenü (`profilMenue`).
  */
 export function menueNavigation(
 	rolle: Rolle,
@@ -198,8 +225,7 @@ export function menueNavigation(
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
 		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdeckenEintraege.map(mitHinweis) },
-		{ id: 'organisation', titel: 'Organisation', eintraege: organisation },
-		{ id: 'konto', titel: 'Konto & Hilfe', eintraege: fussNavigation.map(mitHinweis) }
+		{ id: 'organisation', titel: 'Organisation', eintraege: organisation }
 	];
 	return kategorien.filter((k) => k.eintraege.length > 0);
 }

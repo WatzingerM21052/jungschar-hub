@@ -3,6 +3,7 @@ import {
 	alsAnsicht,
 	alsLeitung,
 	amHandy,
+	angemeldetAls,
 	expect,
 	hauptnavigation,
 	kontoWechseln,
@@ -45,20 +46,12 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 }
 
 /**
- * Angemeldet bleibt Katrin: die Anzeige „Eingeloggt als“ in der Seitenleiste,
- * nicht das gleichnamige Radio im Kontowechsel. Am Handy steht der Name seit
- * Rework P2 nicht mehr in der Kopfleiste. Die ausgeblendete Seitenleiste ist
- * dort seit Rework P3 die Icon-Leiste (Standard unter 1200 px) und zeigt den
- * Kontonamen nicht mehr; am Handy prüfen wir daher nur die Kopfleiste.
+ * Angemeldet bleibt Katrin: Seit Rework P4 steht das Konto im Kopf des
+ * Profilmenüs (am PC wie am Handy), nicht in der Kopfleiste (Brief §5.3).
  */
 async function katrinAngemeldet(page: Page) {
-	if (amHandy(page)) {
-		await expect(page.getByRole('banner')).not.toContainText('Katrin');
-		return;
-	}
-	const angemeldet = page.locator('.seitenleiste .angemeldet');
-	await expect(angemeldet).toBeVisible();
-	await expect(angemeldet).toContainText('Leitung Füchse');
+	await expect(page.getByRole('banner').locator('visible=true')).not.toContainText('Katrin');
+	await angemeldetAls(page, 'Leitung Füchse');
 }
 
 test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1)', async ({ page }) => {

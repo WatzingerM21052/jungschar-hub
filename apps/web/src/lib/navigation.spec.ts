@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	eintragAktiv,
-	fussNavigation,
 	hauptNavigation,
 	menueNavigation,
 	handyNavigation,
@@ -12,7 +11,9 @@ import {
 	type NavEintrag,
 	type PcBlock,
 	type PcKategorie,
-	kontoIcon
+	footerLinks,
+	profilMenue,
+	profilAktionIcons
 } from './navigation';
 import { rollen } from './demo/konten';
 import { wortschatz } from './wortschatz';
@@ -42,13 +43,14 @@ describe('Navigation', () => {
 		const alle = [
 			...handyNavigation.map((e) => e.label),
 			...pc,
-			...fussNavigation.map((e) => e.label)
+			...profilMenue().map((e) => e.label)
 		];
 		for (const label of alle) expect(label).not.toMatch(/\d{4}|Lager|Sternsingen/);
 	});
 
-	it('führt Hilfe & Schutz immer mit', () => {
-		expect(fussNavigation.some((e) => e.pfad === '/hilfe')).toBe(true);
+	it('führt die Hilfe immer im Profilmenü und im Footer mit (Rework P4)', () => {
+		expect(profilMenue().some((e) => e.pfad === '/hilfe')).toBe(true);
+		expect(footerLinks.some((e) => e.pfad === '/hilfe')).toBe(true);
 	});
 
 	it('markiert Start nur auf der Startseite', () => {
@@ -159,19 +161,20 @@ describe('Navigation', () => {
 });
 
 describe('menueNavigation (Rework P2)', () => {
-	it('Eltern: Mein Bereich mit Familienpunkten, Entdecken, Konto & Hilfe, keine Organisation', () => {
+	it('Eltern: Mein Bereich mit Familienpunkten, Entdecken, keine Organisation', () => {
 		const k = menueNavigation('eltern', false, []);
-		expect(titel(k)).toEqual(['Mein Bereich', 'Entdecken', 'Konto & Hilfe']);
+		expect(titel(k)).toEqual(['Mein Bereich', 'Entdecken']);
 		expect(labels(k, 'bereich')).toEqual(familie);
 		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro']);
-		expect(labels(k, 'konto')).toEqual(['Hilfe & Schutz', 'Einstellungen']);
+		// Konto & Hilfe ist seit Rework P4 das Profilmenü.
+		expect(labels(k, 'konto')).toBeUndefined();
 	});
 	it('Jugend und Mitglieder: Meine Daten', () => {
 		expect(labels(menueNavigation('jugend', false, []), 'bereich')).toEqual(['Meine Daten']);
 	});
 	it('GL ohne Elternkonto: kein Mein Bereich, Organisation nach Werkzeugen', () => {
 		const k = menueNavigation('leitung', false, ['gruppe', 'planen', 'aktionen']);
-		expect(titel(k)).toEqual(['Entdecken', 'Organisation', 'Konto & Hilfe']);
+		expect(titel(k)).toEqual(['Entdecken', 'Organisation']);
 		expect(labels(k, 'organisation')).toEqual(['Gruppe', 'Planen', 'Anmeldungen & Küche']);
 	});
 	it('GL mit Elternkonto (Katrin): Mein Bereich mit Familienpunkten', () => {
@@ -372,9 +375,9 @@ describe('pcKategorien (Rework P3)', () => {
 					...hauptNavigation(rolle)
 						.map((e) => e.pfad)
 						.filter((p) => p !== '/mehr'),
-					...menueNavigation(rolle, mitFamilie, alleW)
-						.filter((k) => k.id !== 'konto')
-						.flatMap((k) => k.eintraege.map((e) => e.pfad))
+					...menueNavigation(rolle, mitFamilie, alleW).flatMap((k) =>
+						k.eintraege.map((e) => e.pfad)
+					)
 				];
 				for (const z of soll) expect(pc, `${rolle}/${mitFamilie}: ${z}`).toContain(z);
 			}
@@ -440,9 +443,7 @@ describe('pcKategorien (Rework P3)', () => {
 				const icons = [
 					...pcKategorien(rolle, mitFamilie, alleW).flatMap((b) =>
 						b.art === 'punkt' ? [b.eintrag.icon] : [b.icon, ...b.eintraege.map((e) => e.icon)]
-					),
-					...fussNavigation.map((e) => e.icon),
-					kontoIcon
+					)
 				];
 				// Verglichen werden die Glyphen (Pfad-Inhalte), nicht nur die Namen:
 				// Zwei Namen mit denselben Pfaden sähen in der Icon-Leiste gleich aus (Fix-Runde 2).
@@ -456,5 +457,56 @@ describe('pcKategorien (Rework P3)', () => {
 		for (const rolle of rollen)
 			for (const k of kats(pcKategorien(rolle, true, alleW)))
 				for (const e of k.eintraege) expect(e.hinweis, `${k.id}/${e.id}`).not.toBe('');
+	});
+});
+
+describe('profilMenue (Rework P4)', () => {
+	it('hat die Punkte aus Brief §5.3 in dieser Reihenfolge', () => {
+		expect(profilMenue().map((e) => e.label)).toEqual([
+			'Profil',
+			'Einstellungen',
+			'Anleitung',
+			'Hilfe & Kinderschutz',
+			'Feedback & Kontakt',
+			'Konto & Sicherheit'
+		]);
+		expect(profilMenue().map((e) => e.pfad)).toEqual([
+			'/profil',
+			'/einstellungen',
+			'/anleitung',
+			'/hilfe',
+			'/feedback',
+			'/konto'
+		]);
+	});
+
+	it('gibt bei jedem Aufruf ein frisches Array zurück (Review K7)', () => {
+		const a = profilMenue();
+		expect(a).not.toBe(profilMenue());
+		a.pop();
+		expect(profilMenue()).toHaveLength(6);
+	});
+
+	it('hat keine doppelten Icon-Pfade, auch nicht mit Ansicht wechseln und Ausloggen', () => {
+		const namen = [
+			...profilMenue().map((e) => e.icon),
+			profilAktionIcons.wechseln,
+			profilAktionIcons.ausloggen
+		];
+		const pfade = namen.map((n) => JSON.stringify(iconSatz[n]));
+		expect(new Set(pfade).size).toBe(pfade.length);
+	});
+
+	it('Footer genau nach Brief §5.4, ohne Kontakt', () => {
+		expect(footerLinks.map((l) => l.label).join(' · ')).toBe(
+			'Anleitung · Hilfe · Impressum · Datenschutz · Nutzungsbedingungen'
+		);
+		expect(footerLinks.map((l) => l.pfad)).toEqual([
+			'/anleitung',
+			'/hilfe',
+			'/impressum',
+			'/datenschutz',
+			'/nutzungsbedingungen'
+		]);
 	});
 });

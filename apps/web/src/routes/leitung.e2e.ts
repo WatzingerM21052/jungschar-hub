@@ -6,6 +6,8 @@ import {
 	expect,
 	hauptnavigation,
 	kontoWechseln,
+	profilMenueOeffnen,
+	profilPunkt,
 	test,
 	ueberMehr,
 	ueberMehrAlsLeitung,
@@ -479,13 +481,10 @@ test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar',
 	test.skip(info.project.name === 'handy', 'Seitenleiste gibt es nur am PC');
 	await page.setViewportSize({ width: 1280, height: 640 });
 	await page.goto('/leitung');
-	const hilfe = page
-		.getByRole('navigation', { name: 'Hauptnavigation' })
-		.locator('visible=true')
-		.getByRole('link', { name: 'Hilfe & Schutz' });
-	await hilfe.scrollIntoViewIfNeeded();
+	// Seit Rework P4 im Profilmenü rechts oben, das Dropdown passt ins Fenster.
+	await profilMenueOeffnen(page);
+	const hilfe = profilPunkt(page, 'Hilfe & Kinderschutz');
 	await expect(hilfe).toBeInViewport();
-	// Die Seitenleiste scrollt in sich, die Seite selbst bleibt oben.
 	expect(await page.evaluate(() => window.scrollY)).toBe(0);
 	await hilfe.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');

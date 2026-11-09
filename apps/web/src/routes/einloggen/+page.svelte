@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -42,41 +43,57 @@
 
 <svelte:head><title>{wortschatz.einloggen.name} · Jungschar-Hub</title></svelte:head>
 
-<main class="seite" id="inhalt">
-	<div class="karte">
-		<header>
-			<img src={zeichen} alt="" width="56" height="56" />
-			<h1>{wortschatz.einloggen.name}</h1>
-			<p>
-				Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-				Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
-					begriff="passkey"
-				/> ein.
-			</p>
-		</header>
+<div class="rahmen">
+	<main class="seite" id="inhalt">
+		<div class="karte">
+			<header>
+				<img src={zeichen} alt="" width="56" height="56" />
+				<h1>{wortschatz.einloggen.name}</h1>
+				<p>
+					Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
+					Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
+						begriff="passkey"
+					/> ein.
+				</p>
+			</header>
 
-		<section aria-labelledby="familien-titel">
-			<h2 id="familien-titel">Familien</h2>
-			{#each familien as ansicht (ansicht)}
-				{@render wahl(ansicht)}
-			{/each}
-		</section>
+			<section aria-labelledby="familien-titel">
+				<h2 id="familien-titel">Familien</h2>
+				{#each familien as ansicht (ansicht)}
+					{@render wahl(ansicht)}
+				{/each}
+			</section>
 
-		<section aria-labelledby="leitung-titel">
-			<h2 id="leitung-titel">Leitung</h2>
-			{#each leitung as ansicht (ansicht)}
-				{@render wahl(ansicht)}
-			{/each}
-		</section>
+			<section aria-labelledby="leitung-titel">
+				<h2 id="leitung-titel">Leitung</h2>
+				{#each leitung as ansicht (ansicht)}
+					{@render wahl(ansicht)}
+				{/each}
+			</section>
 
-		<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
-	</div>
-</main>
+			<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
+		</div>
+	</main>
+	<!-- Derselbe Footer wie im Rahmen (Rework P4), hier auf dunklem Grund. -->
+	<Fusszeile dunkel />
+</div>
 
 <style>
-	.seite {
+	.rahmen {
 		min-height: 100vh;
 		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		background: var(--navigation);
+	}
+	.rahmen > :global(.fusszeile) {
+		width: 100%;
+		margin-left: auto;
+		margin-right: auto;
+		padding: 0 var(--abstand-4) var(--abstand-3);
+	}
+	.seite {
+		flex: 1 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: center;

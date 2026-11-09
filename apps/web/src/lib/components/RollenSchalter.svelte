@@ -2,16 +2,16 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ansichten, ansichtVon, konten, type Ansicht } from '#lib/demo/konten.ts';
-	import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
+	import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
 	 * Nur in der Testversion: zwischen den Kontoarten wechseln (Spez. §1.4).
 	 * Im Echtbetrieb ergibt sich das Konto aus der Anmeldung. Ein Wechsel führt
-	 * zur Startseite des neuen Kontos.
+	 * zur Startseite des neuen Kontos. Seit Rework P4 steht er nur noch im Dialog
+	 * „Ansicht wechseln“ des Profilmenüs; das Ausloggen sitzt im Profilmenü.
 	 */
-	let { dunkel = false }: { dunkel?: boolean } = $props();
+	let { ongewechselt }: { ongewechselt?: () => void } = $props();
 
 	const uid = $props.id();
 	const name = `rolle-${uid}`;
@@ -21,18 +21,12 @@
 	function wechseln(ansicht: Ansicht) {
 		const konto = konten[ansicht];
 		anmelden(ansicht);
+		ongewechselt?.();
 		goto(resolve(konto.start));
-	}
-
-	async function raus() {
-		// Erst navigieren, dann ausloggen: sonst rendert +layout.svelte kurz die
-		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
-		await goto(resolve('/einloggen'));
-		abmelden();
 	}
 </script>
 
-<fieldset class="rollen" class:dunkel>
+<fieldset class="rollen">
 	<legend>Du siehst die App als <span class="test">(Testversion)</span></legend>
 	{#each ansichten as ansicht (ansicht)}
 		{@const konto = konten[ansicht]}
@@ -51,9 +45,6 @@
 		</label>
 	{/each}
 </fieldset>
-<button type="button" class="abmelden" class:dunkel onclick={raus}
-	>{wortschatz.ausloggen.name}</button
->
 
 <style>
 	.rollen {
@@ -105,48 +96,5 @@
 	.name {
 		color: var(--text-leise);
 		font-size: var(--text-klein);
-	}
-	/* Auf der dunklen Seitenleiste */
-	.dunkel legend {
-		color: var(--navigation-leise);
-	}
-	.dunkel label {
-		background: transparent;
-		border-color: rgba(255, 255, 255, 0.18);
-		color: var(--navigation-text);
-	}
-	.dunkel .name {
-		color: var(--navigation-leise);
-	}
-	.dunkel label.aktiv {
-		background: var(--akzent-hell);
-		border-color: var(--akzent-hell);
-		color: var(--navigation);
-	}
-	.dunkel label.aktiv .name {
-		color: var(--navigation);
-	}
-	.abmelden {
-		margin-top: var(--abstand-2);
-		width: 100%;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: none;
-		border-radius: var(--radius-pille);
-		background: none;
-		color: var(--text-leise);
-		font-weight: 600;
-		font-size: 14px;
-		text-align: left;
-		cursor: pointer;
-	}
-	.abmelden:hover {
-		background: var(--farbe-linie);
-	}
-	.abmelden.dunkel {
-		color: var(--navigation-text);
-	}
-	.abmelden.dunkel:hover {
-		background: rgba(255, 255, 255, 0.08);
 	}
 </style>

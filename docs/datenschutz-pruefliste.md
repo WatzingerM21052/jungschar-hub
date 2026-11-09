@@ -98,6 +98,7 @@ Entschieden mit dem Projektinitiator am 30. Oktober 2026, siehe `docs/entscheidu
 | K3 | Info zurückziehen | Gesendete Infos können zurückgezogen werden (mit Rückfrage) und verschwinden dann bei den Familien. In der Testversion wird die Info ganz entfernt. (umgesetzt) | Soll für die Leitung ein Protokoll bleiben, und wie lange? |
 | K4 | Gelesen-Status | Die Familie sieht, welche Infos neu sind. Eine Info gilt als gelesen, sobald sie geöffnet wird. Die Leitung sieht **nicht**, wer gelesen hat. | So belassen (keine Lesebestätigung an die Leitung)? |
 | K2 | Termine | Titel, Ort, Zeit, Hinweis. Keine Namen von Kindern. Abgesagte Termine bleiben sichtbar markiert. | Unbedenklich? Kalender-Abo-Links enthalten nur Titel, Zeit und Ort. |
+| K5 | Feedback & Kontakt | Über das Profilmenü: Fehler melden, Idee vorschlagen, Kontaktanfrage. Beim Fehler melden werden auf Wunsch (zwei Häkchen, vorausgewählt) die Seite und ein kurzer Gerätehinweis mitgeschickt. Die Seite kann eine Kennung enthalten (z. B. `/kinder/…`); im Backend die Kennung vor dem Versand entfernen bzw. nur den Seitentyp schicken. In der Testversion wird nichts verschickt oder gespeichert. (Rework P4) | Reicht der Hinweis im Formular? Wer bekommt die Nachrichten, und wie lange werden sie aufbewahrt? |
 
 ---
 

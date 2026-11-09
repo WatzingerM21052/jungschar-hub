@@ -117,6 +117,18 @@ export const icons = {
 		'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915',
 		{ kreis: { cx: 12, cy: 12, r: 3 } }
 	],
+	/* Profilmenü (Rework P4): je Punkt ein eigenes Icon */
+	// Lucide „user“ (nicht `person`, das ist „Mein Bereich“)
+	user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', { kreis: { cx: 12, cy: 7, r: 4 } }],
+	// Lucide „book-open“: Anleitung
+	'book-open': [
+		'M12 7v14',
+		'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'
+	],
+	// Lucide „arrow-left-right“: Ansicht wechseln (Testversion)
+	'arrow-left-right': ['M8 3 4 7l4 4', 'M4 7h16', 'm16 21 4-4-4-4', 'M20 17H4'],
+	// Lucide „log-out“: Ausloggen
+	'log-out': ['m16 17 5-5-5-5', 'M21 12H9', 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'],
 	/* Kategorien der PC-Seitenleiste (Rework P3) */
 	entdecken: [
 		// Lucide „map“ (Aktivitäten ist schon der Kompass)
@@ -219,6 +231,11 @@ export const icons = {
 		'M2 14h4',
 		'M2 18h4',
 		'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z'
+	],
+	// Lucide „mail“: Kontaktanfrage (Rework P4)
+	mail: [
+		'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7',
+		{ rechteck: { x: 2, y: 4, width: 20, height: 16, rx: 2 } }
 	],
 	lock: [{ rechteck: { x: 3, y: 11, width: 18, height: 11, rx: 2 } }, 'M7 11V7a5 5 0 0 1 10 0v4'],
 	clock: [{ kreis: { cx: 12, cy: 12, r: 10 } }, 'M12 6v6l4 2'],

@@ -1,4 +1,4 @@
-import { alsLeitung, amHandy, expect, hauptnavigation, test } from '../lib/e2e-hilfen';
+import { alsLeitung, amHandy, expect, hauptnavigation, profilbild, test } from '../lib/e2e-hilfen';
 
 /*
  * Shell PC (Rework P3, Spez. §7): drei Zustände der Seitenleiste, einklappbare
@@ -74,7 +74,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(galerie).toHaveAttribute('aria-current', 'page');
 	});
 
-	test('Tab-Reihenfolge: Zum Inhalt, Kopfleiste, Seitenleiste (Fix-Runde 1, M5)', async ({
+	test('Tab-Reihenfolge: Zum Inhalt, Kopfleiste, Seitenleiste (Fix-Runde 1, M5; Rework P4)', async ({
 		page
 	}) => {
 		await page.goto('/kalender');
@@ -83,10 +83,13 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'Navigation ausblenden' })).toBeFocused();
+		// Seit P4 steht der Testdaten-Hinweis am PC immer in der Kopfleiste, rechts das Profilbild.
 		await page.keyboard.press('Tab');
 		await expect(
-			page.getByRole('banner').getByRole('link', { name: 'Hilfe & Schutz' })
+			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
 		).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(profilbild(page)).toBeFocused();
 		await page.keyboard.press('Tab');
 		// Danach die Seitenleiste, beginnend mit der Marke.
 		const fokusInLeiste = await page.evaluate(
@@ -105,11 +108,13 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 	test('Marke beim Laden ganz sichtbar, auch wenn die Leiste länger als das Fenster ist (Fix-Runde 2)', async ({
 		page
 	}) => {
+		// Seit Rework P4 ohne Kontowechsel kürzer: ein niedriges Fenster, damit sie überläuft.
+		await page.setViewportSize({ width: 1440, height: 480 });
 		await page.goto('/');
 		const nav = hauptnavigation(page);
 		const marke = nav.getByRole('link', { name: /^Jungschar-Hub/ });
 		await expect(marke).toBeVisible();
-		// Die offene Leiste der Eltern (mit Kontowechsel) ist höher als 900 px und scrollt in sich.
+		// Die offene Leiste der Eltern ist höher als das Fenster und scrollt in sich.
 		expect(await nav.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(true);
 		const box = (await marke.boundingBox())!;
 		expect(box.y).toBeGreaterThanOrEqual(0);
@@ -135,29 +140,33 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		).toBeVisible();
 	});
 
-	test('Icon-Leiste: Namen per aria-label, Konto-Icon öffnet die Leiste', async ({ page }) => {
+	test('Icon-Leiste: Namen per aria-label, reine Navigation, Testdaten in der Kopfleiste', async ({
+		page
+	}) => {
 		await page.goto('/');
 		await hauptnavigation(page).getByRole('button', { name: 'Als Icon-Leiste zeigen' }).click();
 		const nav = hauptnavigation(page);
-		for (const name of ['Start', 'Kalender', 'Meine Kinder', 'Spielesammlung', 'Hilfe & Schutz'])
+		for (const name of ['Start', 'Kalender', 'Meine Kinder', 'Spielesammlung'])
 			await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 		await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThanOrEqual(72);
-		// Der Testdaten-Hinweis wandert aus der Leiste in die Kopfleiste (bis P4).
+		// Rework P4: kein Konto-Icon, keine Hilfe und keine Einstellungen mehr in der Leiste.
+		await expect(nav.getByRole('button', { name: 'Konto und Kontowechsel' })).toHaveCount(0);
+		await expect(nav.getByRole('link', { name: /Hilfe|Einstellungen/ })).toHaveCount(0);
 		await expect(
 			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
 		).toBeVisible();
 		await expect(page.getByRole('banner').getByRole('link', { name: 'Jungschar-Hub' })).toHaveCount(
 			0
 		);
-		await nav.getByRole('button', { name: 'Konto und Kontowechsel' }).click();
-		await expect(hauptnavigation(page).getByRole('radio').first()).toBeVisible();
+		await nav.getByRole('button', { name: 'Leiste mit Namen zeigen' }).click();
 		await expect(
 			hauptnavigation(page).getByRole('button', { name: 'Als Icon-Leiste zeigen' })
 		).toBeFocused();
-		// Offen steht der Hinweis wieder nur in der Leiste.
+		// Offen bleibt der Hinweis jetzt in der Kopfleiste, die Leiste hat keinen Kontoblock mehr.
 		await expect(
 			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
-		).toHaveCount(0);
+		).toBeVisible();
+		await expect(hauptnavigation(page).getByRole('radio')).toHaveCount(0);
 	});
 
 	test('Organisation nur für Leitung', async ({ page }) => {
