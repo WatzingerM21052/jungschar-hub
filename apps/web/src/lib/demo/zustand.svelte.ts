@@ -72,7 +72,7 @@ import {
 	teamDarfKind,
 	istJungscharLeitung
 } from '../verwaltung/rechte';
-import { istKindVonPerson } from '../verwaltung/doppelrolle';
+import { elternKontoVon, istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
 import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
@@ -86,6 +86,7 @@ import {
 	type Sondergruppe
 } from './termine';
 import type { InfoEingabe, TerminEingabe } from '../eingaben';
+import { formatTag } from '../format';
 import { tagSchluessel } from '../kalender';
 import type { GespeicherteMeldung } from '../meldungen';
 import { meldungenStart } from './meldungenStart';
@@ -437,7 +438,17 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
 	if (glRechtFehlt('planen')) return;
-	if (!demo.abgesagt.includes(id)) demo.abgesagt.push(id);
+	if (demo.abgesagt.includes(id)) return;
+	demo.abgesagt.push(id);
+	const termin = demo.termine.find((t) => t.id === id);
+	if (termin)
+		melden({
+			id: `termin:${id}:abgesagt`,
+			art: 'termin',
+			text: `${termin.titel} am ${formatTag(termin.start)} fällt aus`,
+			pfad: '/kalender',
+			an: kennungenFuerTermin(id)
+		});
 }
 
 /** Zeitstempel als Text. */
@@ -554,6 +565,7 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 export function absageZuruecknehmen(terminId: string): void {
 	if (glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
+	meldungenEntfernen(`termin:${terminId}`);
 }
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
@@ -607,6 +619,88 @@ export function infoGelesen(infoId: string): void {
 
 export function infoIstGelesen(infoId: string): boolean {
 	return gelesenInfos().includes(infoId);
+}
+
+/**
+ * Alle Kennungen, an die Meldungen für das angemeldete Benutzerkonto gehen
+ * können (Rework P5): bei einer GL zugleich Elternteil die Person und ihr
+ * Eltern-Konto, sonst nur `meineKennung()`. Die erste ist der Auslöser.
+ */
+export function meineKennungen(): string[] {
+	if (demo.hauptrolle !== 'leitung') return [meineKennung()];
+	const elternKonto = elternKontoVon(demo.ichId, demo.konten)?.id;
+	return elternKonto ? [demo.ichId, elternKonto] : [demo.ichId];
+}
+
+/**
+ * „Jetzt“ der Testversion: die echte Uhrzeit am Stichtag (`demoStichtag`).
+ * Liegt das echte Datum nach den Testdaten, gilt die Uhrzeit am Rückfalltag,
+ * damit vorbereitete Meldungen nicht aus der 30-Tage-Grenze fallen (R6).
+ */
+export function demoJetzt(): Date {
+	// Nur ein einmal gelesener Zeitpunkt, kein reaktiver Zustand (wie `heuteDemo`).
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const echt = new Date();
+	const tag = demoStichtag(tagSchluessel(echt));
+	if (tag === tagSchluessel(echt)) return echt;
+	const [j, m, t] = tag.split('-').map(Number);
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	return new Date(j, m - 1, t, echt.getHours(), echt.getMinutes(), echt.getSeconds());
+}
+
+/**
+ * Eine Meldung für die Glocke speichern (Rework P5, Spez. §4.2). Zeit ist
+ * `demoJetzt()`, Auslöser das angemeldete Benutzerkonto, das sie darum nie
+ * selbst sieht. Ohne Empfänger passiert nichts; eine Meldung mit gleicher ID
+ * wird ersetzt. Erst aufrufen, wenn die Aktion ihre Prüfungen bestanden hat.
+ * Steht hier (und nicht nur in `meldungenAktionen.svelte.ts`), weil die
+ * Aktionen dieses Moduls melden und `zustand.svelte.ts` nichts zurück importiert.
+ */
+export function melden(m: Omit<GespeicherteMeldung, 'zeit' | 'von'> & { zeit?: string }): void {
+	const an = ohneDoppelte(m.an);
+	if (an.length === 0) return;
+	demo.meldungen = [
+		...demo.meldungen.filter((x) => x.id !== m.id),
+		{ ...m, an, zeit: m.zeit ?? demoJetzt().toISOString(), von: meineKennungen()[0] }
+	];
+}
+
+/** Meldungen entfernen, deren ID `praefix` ist oder mit `praefix:` beginnt (z. B. `termin:<id>`). */
+export function meldungenEntfernen(praefix: string): void {
+	demo.meldungen = demo.meldungen.filter(
+		(m) => m.id !== praefix && !m.id.startsWith(`${praefix}:`)
+	);
+}
+
+/**
+ * Familien einer Gruppe: die Eltern-Konten ihrer Kinder und die eigenen
+ * Konten der Kinder (Jugendliche, Mitglieder), ohne Doppelte. Dieselben, die
+ * Termine und Infos der Gruppe sehen (`termineFuer`, `infoAufgaben`).
+ */
+export function familienKennungenDerGruppe(gruppeId: string): string[] {
+	return ohneDoppelte(
+		demo.kinder
+			.filter((k) => k.gruppen.includes(gruppeId))
+			.flatMap((k) => [...k.eltern, ...(k.selbst ? [k.selbst] : [])])
+	);
+}
+
+/**
+ * Wer einen Termin sieht: bei Anmeldungen zu Aktionen (`fuer`) die Familien
+ * der angemeldeten Kinder, bei der Pfarre alle Familien-, Jugend- und
+ * Mitgliedskonten, sonst die Familien der Gruppe. Unbekannt: niemand.
+ */
+export function kennungenFuerTermin(terminId: string): string[] {
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (!termin) return [];
+	if (termin.fuer)
+		return ohneDoppelte(
+			demo.kinder
+				.filter((k) => termin.fuer!.includes(k.id))
+				.flatMap((k) => [...k.eltern, ...(k.selbst ? [k.selbst] : [])])
+		);
+	if (termin.gruppe === 'pfarre') return demo.konten.map((k) => k.id);
+	return familienKennungenDerGruppe(termin.gruppe);
 }
 
 /**
@@ -818,6 +912,13 @@ export function anmeldungBestaetigen(id: string): string | null {
 	demo.kinder.push(kind);
 	demo.wartend.splice(index, 1);
 	protokollieren('anmeldung-bestaetigt', { kindId });
+	melden({
+		id: `anmeldung:${w.id}`,
+		art: 'anfrage',
+		text: `Anmeldung von ${w.vorname} für die ${gruppenNameAufloesen(w.gruppeId)} bestätigt`,
+		pfad: `/mehr/kinder/${kindId}`,
+		an: [w.elternKontoId]
+	});
 	return kindId;
 }
 
@@ -826,9 +927,17 @@ export function anmeldungAblehnen(id: string): boolean {
 	if (glRechtFehlt('aufnehmen')) return false;
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return false;
-	const gruppeId = demo.wartend[index].gruppeId;
+	const w = demo.wartend[index];
+	const gruppeId = w.gruppeId;
 	demo.wartend.splice(index, 1);
 	protokollieren('anmeldung-abgelehnt', { gruppeId });
+	melden({
+		id: `anmeldung:${w.id}`,
+		art: 'anfrage',
+		text: `Anmeldung von ${w.vorname} für die ${gruppenNameAufloesen(gruppeId)} wurde nicht angenommen`,
+		pfad: '/mehr/kinder',
+		an: [w.elternKontoId]
+	});
 	return true;
 }
 

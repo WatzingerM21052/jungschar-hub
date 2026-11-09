@@ -21,6 +21,8 @@ import {
 	ausGruppeNehmen,
 	demo,
 	glRechtFehlt,
+	melden,
+	meldungenEntfernen,
 	neueId,
 	nichtMehrDabei,
 	protokollieren
@@ -40,6 +42,7 @@ import type {
 	AufloesungsWahl,
 	Kind,
 	KindSchnappschuss,
+	Loeschanfrage,
 	Papierkorbeintrag,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
@@ -151,10 +154,13 @@ export function loeschanfrageBestaetigen(id: string, stichtag: string): boolean 
 	if (!darfVerwalten()) return false;
 	const anfrage = demo.loeschanfragen.find((a) => a.id === id);
 	if (!anfrage) return false;
-	if (!demo.kinder.some((k) => k.id === anfrage.kindId)) return false;
+	const kind = demo.kinder.find((k) => k.id === anfrage.kindId);
+	if (!kind) return false;
+	const vorname = kind.vorname;
 	protokollieren('loeschung-bestaetigt', { kindId: anfrage.kindId });
 	const schnappschuss = kindEntfernen(anfrage.kindId)!;
 	papierkorbEintragen(stichtag, schnappschuss);
+	loeschungMelden(anfrage, vorname, 'bestätigt', '/mehr/kinder');
 	return true;
 }
 
@@ -200,7 +206,28 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 
 	demo.loeschanfragen.splice(index, 1);
 	protokollieren('loeschung-abgelehnt', { kindId: anfrage.kindId });
+	loeschungMelden(anfrage, kind.vorname, 'abgelehnt', `/mehr/kinder/${kind.id}`);
 	return true;
+}
+
+/**
+ * Glocke (Rework P5): Wer die Löschanfrage gestellt hat, erfährt die
+ * Entscheidung. Eltern-Anträge führen zu „Meine Kinder“, Anträge einer GL
+ * („nicht mehr dabei“) zur Gruppe.
+ */
+function loeschungMelden(
+	anfrage: Loeschanfrage,
+	vorname: string,
+	ergebnis: 'bestätigt' | 'abgelehnt',
+	elternPfad: string
+): void {
+	melden({
+		id: `loeschung:${anfrage.id}`,
+		art: 'anfrage',
+		text: `Deine Löschanfrage für ${vorname} wurde ${ergebnis}`,
+		pfad: anfrage.grund === 'eltern' ? elternPfad : '/leitung/gruppe',
+		an: [anfrage.vonId]
+	});
 }
 
 /** Ein wiederhergestelltes Kind einfügen, mit allen Abhängigkeiten, die noch passen. */
@@ -463,6 +490,14 @@ export function aufloesungBeantragen(
 	const { vonId, vonName } = vonAngemeldeter();
 	demo.aufloesungen.push({ id: neueId('a'), gruppeId, wahl, vonId, vonName, datum });
 	protokollieren('aufloesung-beantragt', { gruppeId });
+	// Glocke (Rework P5): an alle, die Auflösungen bestätigen (wie `offeneAufloesungen`: Admins).
+	melden({
+		id: `aufloesung:${gruppeId}`,
+		art: 'anfrage',
+		text: `Auflösung der Gruppe ${demo.gruppen.find((g) => g.id === gruppeId)!.name} beantragt`,
+		pfad: '/leitung/verwaltung#anfragen',
+		an: demo.personen.filter(istAdmin).map((p) => p.id)
+	});
 	return true;
 }
 
@@ -480,6 +515,7 @@ export function aufloesungZurueckziehen(id: string): boolean {
 	if (!darfAufloesungZurueckziehen(anfrage)) return false;
 	demo.aufloesungen = demo.aufloesungen.filter((a) => a.id !== id);
 	protokollieren('aufloesung-zurueckgezogen', { gruppeId: anfrage.gruppeId });
+	meldungenEntfernen(`aufloesung:${anfrage.gruppeId}`);
 	return true;
 }
 

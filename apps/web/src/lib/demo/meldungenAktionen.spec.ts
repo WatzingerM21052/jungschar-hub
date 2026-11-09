@@ -1,0 +1,302 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { hatUngelesene, istUngelesen } from '../meldungen';
+import {
+	alleGelesen,
+	familienKennungenDerGruppe,
+	gelesenListe,
+	kennungenFuerTermin,
+	meineMeldungen,
+	meldungGelesen,
+	melden,
+	meldungenEntfernen
+} from './meldungenAktionen.svelte';
+import { anmelden } from './sitzung.svelte';
+import {
+	aufloesungBeantragen,
+	aufloesungZurueckziehen,
+	loeschanfrageAblehnen,
+	loeschanfrageBestaetigen
+} from './verwaltungAktionen.svelte';
+import {
+	absageZuruecknehmen,
+	anmeldungAblehnen,
+	anmeldungBestaetigen,
+	demo,
+	demoZuruecksetzen,
+	infoIstGelesen,
+	infoSenden,
+	terminAbsagen,
+	terminAnlegen,
+	terminLoeschen
+} from './zustand.svelte';
+
+/*
+ * Live-Meldungen der Glocke (Rework P5, Spez. §4.2): Empfänger nach den
+ * Sichtbarkeitsregeln, nie an den Auslöser, erst nach bestandener
+ * Rechteprüfung. Gelesen je Benutzerkonto.
+ */
+const stichtag = '2026-10-20';
+
+/** Meldungen, die an `kennung` gespeichert sind. */
+const an = (kennung: string) => demo.meldungen.filter((m) => m.an.includes(kennung));
+const live = () => demo.meldungen.filter((m) => !m.id.startsWith('start:'));
+
+function als(ansicht: Parameters<typeof anmelden>[0]) {
+	anmelden(ansicht);
+	if (ansicht !== 'eltern' && ansicht !== 'jugend' && ansicht !== 'mitglied')
+		demo.rolle = 'leitung';
+}
+
+describe('Empfänger-Helfer', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('familienKennungenDerGruppe: Eltern-Konten und eigene Konten der Kinder, ohne Doppelte', () => {
+		const fuechse = familienKennungenDerGruppe('fuechse');
+		expect(fuechse).toContain('k-familie-berger');
+		expect(fuechse).toContain('k-familie-huber');
+		expect(fuechse).not.toContain('k-sophie');
+		expect(new Set(fuechse).size).toBe(fuechse.length);
+		const minis = familienKennungenDerGruppe('minis');
+		expect(minis).toContain('k-sophie');
+		expect(minis).toContain('k-elias');
+		expect(minis).toContain('k-familie-berger');
+	});
+
+	it('kennungenFuerTermin: Gruppe → deren Familien, Pfarre → alle Familien- und Jugendkonten', () => {
+		expect(kennungenFuerTermin('f-1016')).toEqual(familienKennungenDerGruppe('fuechse'));
+		const pfarre = demo.termine.find((t) => t.gruppe === 'pfarre');
+		if (pfarre) {
+			const alle = kennungenFuerTermin(pfarre.id);
+			expect(alle).toContain('k-sophie');
+			expect(alle).toContain('k-familie-berger');
+		}
+		expect(kennungenFuerTermin('gibt-es-nicht')).toEqual([]);
+	});
+});
+
+describe('melden und meldungenEntfernen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		als('leitung');
+	});
+
+	it('setzt Zeit und Auslöser, ohne Empfänger nichts, gleiche ID ersetzt', () => {
+		const vorher = demo.meldungen.length;
+		melden({ id: 'x:1', art: 'termin', text: 'a', pfad: '/kalender', an: [] });
+		expect(demo.meldungen).toHaveLength(vorher);
+		melden({ id: 'x:1', art: 'termin', text: 'a', pfad: '/kalender', an: ['k-sophie'] });
+		melden({ id: 'x:1', art: 'termin', text: 'b', pfad: '/kalender', an: ['k-sophie'] });
+		const m = demo.meldungen.filter((x) => x.id === 'x:1');
+		expect(m).toHaveLength(1);
+		expect(m[0].text).toBe('b');
+		expect(m[0].von).toBe('p-katrin');
+		expect(Number.isNaN(Date.parse(m[0].zeit))).toBe(false);
+	});
+
+	it('meldungenEntfernen trifft das Präfix nur als ganzen Teil', () => {
+		melden({ id: 'termin:t-1:abgesagt', art: 'termin', text: 'a', pfad: '/', an: ['k'] });
+		melden({ id: 'termin:t-10:abgesagt', art: 'termin', text: 'b', pfad: '/', an: ['k'] });
+		meldungenEntfernen('termin:t-1');
+		expect(an('k').map((m) => m.id)).toEqual(['termin:t-10:abgesagt']);
+	});
+});
+
+describe('Auslöser: Termine', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		als('leitung');
+	});
+
+	it('terminAbsagen meldet den Familien der Gruppe, nie Katrin selbst (auch nicht als Mutter von Ben)', () => {
+		terminAbsagen('f-1016');
+		const [m] = live();
+		expect(m.id).toBe('termin:f-1016:abgesagt');
+		expect(m.art).toBe('termin');
+		expect(m.pfad).toBe('/kalender');
+		expect(m.text).toMatch(/^Gruppenstunde Füchse am .+ fällt aus$/);
+		expect(m.an).toContain('k-familie-berger');
+		expect(m.von).toBe('p-katrin');
+		// Katrin bekommt sie über keine ihrer Kennungen zu sehen.
+		expect(meineMeldungen().some((x) => x.id === m.id)).toBe(false);
+		anmelden('eltern');
+		expect(meineMeldungen().some((x) => x.id === m.id)).toBe(true);
+	});
+
+	it('zweimal absagen meldet einmal, ohne Recht „planen“ gar nicht', () => {
+		terminAbsagen('f-1016');
+		terminAbsagen('f-1016');
+		expect(live()).toHaveLength(1);
+		demoZuruecksetzen();
+		als('leitung');
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['planen'];
+		terminAbsagen('f-1016');
+		expect(live()).toHaveLength(0);
+	});
+
+	it('Absage zurücknehmen und Termin löschen entfernen die Meldung', () => {
+		terminAbsagen('f-1016');
+		absageZuruecknehmen('f-1016');
+		expect(live()).toHaveLength(0);
+		const id = terminAnlegen(
+			{
+				titel: 'Sonderstunde',
+				datum: '2026-11-20',
+				beginn: '16:00',
+				ende: '',
+				ort: 'Pfarrheim',
+				hinweis: ''
+			},
+			'fuechse'
+		)!;
+		terminAbsagen(id);
+		expect(live()).toHaveLength(1);
+		expect(terminLoeschen(id)).toBe(true);
+		expect(live()).toHaveLength(0);
+	});
+});
+
+describe('Auslöser: Anmeldungen, Löschanfragen, Auflösungen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		als('leitung');
+	});
+
+	it('anmeldungBestaetigen meldet dem anmeldenden Konto mit Vornamen', () => {
+		const kindId = anmeldungBestaetigen('w-mia')!;
+		const [m] = an('k-familie-hofer');
+		expect(m).toMatchObject({
+			id: 'anmeldung:w-mia',
+			art: 'anfrage',
+			text: 'Anmeldung von Mia für die Füchse bestätigt',
+			pfad: `/mehr/kinder/${kindId}`
+		});
+	});
+
+	it('anmeldungAblehnen meldet „nicht angenommen“, ohne Recht nichts', () => {
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['aufnehmen'];
+		expect(anmeldungAblehnen('w-mia')).toBe(false);
+		expect(live()).toHaveLength(0);
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = undefined;
+		expect(anmeldungAblehnen('w-mia')).toBe(true);
+		const [m] = an('k-familie-hofer');
+		expect(m.text).toBe('Anmeldung von Mia für die Füchse wurde nicht angenommen');
+		expect(m.pfad).toBe('/mehr/kinder');
+	});
+
+	it('Löschanfrage bestätigt bzw. abgelehnt an das antragstellende Konto', () => {
+		als('admin');
+		expect(loeschanfrageBestaetigen('l-max', stichtag)).toBe(true);
+		expect(an('k-familie-eder').map((m) => [m.id, m.text, m.pfad])).toEqual([
+			['loeschung:l-max', 'Deine Löschanfrage für Max wurde bestätigt', '/mehr/kinder']
+		]);
+
+		demoZuruecksetzen();
+		als('admin');
+		// Ungültige Begründung: Die Ablehnung scheitert, keine Meldung.
+		expect(loeschanfrageAblehnen('l-max', stichtag, '')).toBe(false);
+		expect(live()).toHaveLength(0);
+		expect(loeschanfrageAblehnen('l-max', stichtag, 'Max ist noch beim Lager angemeldet.')).toBe(
+			true
+		);
+		const [m] = an('k-familie-eder');
+		expect(m.text).toBe('Deine Löschanfrage für Max wurde abgelehnt');
+		expect(m.pfad).toBe('/mehr/kinder/k-max');
+	});
+
+	it('GL darf keine Löschanfrage bearbeiten: keine Meldung', () => {
+		expect(loeschanfrageBestaetigen('l-max', stichtag)).toBe(false);
+		expect(live()).toHaveLength(0);
+	});
+
+	it('aufloesungBeantragen meldet den Admins, Zurückziehen entfernt', () => {
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, stichtag)).toBe(true);
+		const [m] = live();
+		expect(m).toMatchObject({
+			id: 'aufloesung:fuechse',
+			art: 'anfrage',
+			text: 'Auflösung der Gruppe Füchse beantragt',
+			pfad: '/leitung/verwaltung#anfragen',
+			an: ['p-johanna'],
+			von: 'p-katrin'
+		});
+		expect(aufloesungZurueckziehen(demo.aufloesungen[0].id)).toBe(true);
+		expect(live()).toHaveLength(0);
+	});
+
+	it('Auflösung ohne Recht „herausnehmen“: keine Meldung', () => {
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['herausnehmen'];
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, stichtag)).toBe(false);
+		expect(live()).toHaveLength(0);
+	});
+});
+
+describe('meineMeldungen und Gelesen', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('Familie Berger: neue Info als Art Info mit Betreff, vorbereitete Meldungen, Aufgaben', () => {
+		als('leitung');
+		const infoId = infoSenden(
+			{ betreff: 'Kekse backen', nachricht: 'Bitte Schürze mit.' },
+			'fuechse',
+			'Katrin'
+		)!;
+		// Die Leitung selbst bekommt keine Info-Meldung.
+		expect(meineMeldungen().some((m) => m.art === 'info')).toBe(false);
+		anmelden('eltern');
+		const liste = meineMeldungen();
+		const info = liste.find((m) => m.id === `info:${infoId}`)!;
+		expect(info).toMatchObject({
+			art: 'info',
+			text: 'Neue Info der Füchse: Kekse backen',
+			pfad: `/mehr/infos#${infoId}`
+		});
+		expect(liste[0].id).toBe(`info:${infoId}`); // neueste zuerst
+		expect(liste.some((m) => m.id === 'start:lager-2027')).toBe(true);
+		expect(liste.some((m) => m.id.startsWith('aufgabe:notfallkarte:k-jonas'))).toBe(true);
+		expect(liste.filter((m) => m.art === 'info').every((m) => !m.id.startsWith('aufgabe:'))).toBe(
+			true
+		);
+	});
+
+	it('Info gelesen in der Glocke gilt auf der Infos-Seite und bleibt als gelesen in der Liste', () => {
+		anmelden('eltern');
+		const info = meineMeldungen().find((m) => m.art === 'info');
+		if (!info) return expect(info).toBeUndefined(); // i-1 kann älter als 30 Tage sein
+		meldungGelesen(info.id);
+		expect(infoIstGelesen(info.id.slice('info:'.length))).toBe(true);
+		const danach = meineMeldungen().find((m) => m.id === info.id)!;
+		expect(istUngelesen(danach, gelesenListe())).toBe(false);
+	});
+
+	it('alleGelesen: danach nichts mehr ungelesen, beim Kontowechsel eigener Stand', () => {
+		anmelden('eltern');
+		expect(hatUngelesene(meineMeldungen(), gelesenListe())).toBe(true);
+		alleGelesen();
+		expect(hatUngelesene(meineMeldungen(), gelesenListe())).toBe(false);
+		anmelden('jugend');
+		expect(hatUngelesene(meineMeldungen(), gelesenListe())).toBe(true);
+	});
+
+	it('Sophie: Minis-Meldung, keine Info-Meldungen', () => {
+		anmelden('jugend');
+		const liste = meineMeldungen();
+		expect(liste.some((m) => m.id === 'start:dienstplan' && m.art === 'minis')).toBe(true);
+		expect(liste.some((m) => m.art === 'info')).toBe(false);
+	});
+
+	it('Katrin: Leitungsraum-Aufgaben, Anmeldungen als Anfrage; erledigt → weg', () => {
+		als('leitung');
+		const anmeldung = () => meineMeldungen().find((m) => m.id.startsWith('aufgabe:anmeldungen:'));
+		expect(anmeldung()).toMatchObject({ art: 'anfrage', pfad: '/leitung/gruppe#aufnehmen' });
+		expect(meineMeldungen().every((m) => !m.id.startsWith('start:'))).toBe(true);
+		anmeldungBestaetigen('w-mia');
+		expect(anmeldung()).toBeUndefined();
+	});
+
+	it('Admin: Löschanfragen als Anfrage', () => {
+		als('admin');
+		expect(
+			meineMeldungen().some((m) => m.id.startsWith('aufgabe:loeschanfragen') && m.art === 'anfrage')
+		).toBe(true);
+	});
+});

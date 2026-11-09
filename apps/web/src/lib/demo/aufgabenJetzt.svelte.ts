@@ -23,7 +23,8 @@ import {
 	wechselUeberfaellig
 } from '../verwaltung/gruppen';
 import { loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
-import { darfMinisFuehren, istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import type { GlRecht } from '../verwaltung/modell';
+import { darfMinisFuehren, hatGlRecht, istAdmin, istVerwaltung } from '../verwaltung/rechte';
 import {
 	eigeneGruppen,
 	eingehendeWechsel,
@@ -41,7 +42,7 @@ import {
 	laufendeUebergabeFuerAdmin,
 	offeneUebergabe
 } from './uebergabeAktionen.svelte';
-import { demo, gelesenInfos, glRechtFehlt } from './zustand.svelte';
+import { demo, gelesenInfos } from './zustand.svelte';
 
 /**
  * „Bitte erledigen“ der Startseite (Eltern, Jugendliche, Mitglieder): nur
@@ -117,9 +118,12 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 	const loeschUebrige = verwaltung ? offeneLoeschanfragen().length - loeschUeberfaellig : 0;
 
 	// Paket 5b Task 6: Was eine eingeschränkte GL nicht darf, steht nicht hier.
-	const ohneAnwesenheit = glRechtFehlt('anwesenheit');
-	const ohneAufnehmen = glRechtFehlt('aufnehmen');
-	const ohneWechsel = glRechtFehlt('wechsel');
+	// Wie `glRechtFehlt`, aber unabhängig von der wirkenden Rolle: Die Glocke
+	// fragt das auch auf Seiten des Familienbereichs ab (GL zugleich Elternteil).
+	const fehlt = (recht: GlRecht) => !!person && !hatGlRecht(person, recht);
+	const ohneAnwesenheit = fehlt('anwesenheit');
+	const ohneAufnehmen = fehlt('aufnehmen');
+	const ohneWechsel = fehlt('wechsel');
 
 	// Paket 7: Admin-Übergabe.
 	const uebergabeOffen = offeneUebergabe();
