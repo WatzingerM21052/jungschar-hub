@@ -82,9 +82,11 @@
 
 <SeitenKopf titel="Anleitung" untertitel="Wo du was findest, in wenigen Schritten." />
 
+<!-- Ohne Login gibt es kein Profilbild (freie Seite, Review K8). -->
 <InfoBox titel="Das ist die Testversion"
-	>Alle Namen und Termine sind erfunden, nichts wird gespeichert. Über dein Profilbild und „Ansicht
-	wechseln“ siehst du die App so, wie andere Kontoarten sie sehen.</InfoBox
+	>Alle Namen und Termine sind erfunden, nichts wird gespeichert. {#if sitzung.angemeldet}Über dein
+		Profilbild und „Ansicht wechseln“ siehst du die App so, wie andere Kontoarten sie sehen.{:else}Nach
+		dem Einloggen kannst du ausprobieren, wie andere Kontoarten die App sehen.{/if}</InfoBox
 >
 
 <div class="abschnitte">

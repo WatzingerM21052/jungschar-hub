@@ -2,7 +2,7 @@ import type { Component } from 'svelte';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Anleitung from './anleitung/+page.svelte';
 import Datenschutz from './datenschutz/+page.svelte';
@@ -136,6 +136,28 @@ describe('Profilseiten (Rework P4)', () => {
 			expect(schritte).toBeGreaterThanOrEqual(3);
 			expect(schritte).toBeLessThanOrEqual(6);
 		}
+	});
+
+	/** Text des Testversions-Hinweises oben auf /anleitung, Leerraum zusammengefasst. */
+	async function anleitungsHinweis() {
+		const hinweis = page.getByText(/Alle Namen und Termine sind erfunden/);
+		await expect.element(hinweis).toBeVisible();
+		return (hinweis.element().textContent ?? '').replace(/\s+/g, ' ');
+	}
+
+	it('/anleitung ohne Login: Hinweis ohne Profilbild, neutral (Review K8)', async () => {
+		anmelden('eltern');
+		abmelden();
+		zeigen(Anleitung);
+		const text = await anleitungsHinweis();
+		expect(text).not.toContain('Profilbild');
+		expect(text).toContain('Nach dem Einloggen kannst du ausprobieren');
+	});
+
+	it('/anleitung angemeldet: Hinweis nennt Profilbild und „Ansicht wechseln“', async () => {
+		anmelden('eltern');
+		zeigen(Anleitung);
+		expect(await anleitungsHinweis()).toContain('Über dein Profilbild und „Ansicht wechseln“');
 	});
 
 	it('/anleitung als Leitung: der eigene Abschnitt steht oben und ist offen', async () => {
