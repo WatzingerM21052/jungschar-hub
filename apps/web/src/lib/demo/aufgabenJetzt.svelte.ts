@@ -74,6 +74,9 @@ export function startAufgaben(heute: string, kindFilter: string | null = null): 
 
 /** „Bitte erledigen“ des Leitungsraums für die angemeldete Leitungsperson. */
 export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
+	// Person ohne Leitungsrolle (z. B. nach `rolleNehmen`): keine Leitungsaufgaben,
+	// und `ich()` wäre undefiniert (Review K1).
+	if (!demo.personen.some((p) => p.id === demo.ichId)) return [];
 	/*
 	 * Anwesenheit, Anmeldungen, Wechsel-Anfragen und Jahreswechsel nur für die
 	 * eigenen Gruppen (Paket 3, Task 4): Verantwortliche/Admin sollen nicht an

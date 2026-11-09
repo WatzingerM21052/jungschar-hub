@@ -12,6 +12,7 @@ import {
 } from './meldungenAktionen.svelte';
 import { anmelden } from './sitzung.svelte';
 import {
+	rolleNehmen,
 	aufloesungBeantragen,
 	aufloesungZurueckziehen,
 	loeschanfrageAblehnen,
@@ -305,5 +306,13 @@ describe('meineMeldungen und Gelesen', () => {
 		expect(
 			meineMeldungen().some((m) => m.id.startsWith('aufgabe:loeschanfragen') && m.art === 'anfrage')
 		).toBe(true);
+	});
+
+	it('Leitungsperson ohne Rolle (rolleNehmen): kein Absturz, keine Leitungsaufgaben (Review K1)', () => {
+		als('admin');
+		expect(rolleNehmen('p-sarah', stichtag)).toBe(true);
+		als('leitungWichtel');
+		expect(() => meineMeldungen()).not.toThrow();
+		expect(meineMeldungen().some((m) => m.id.startsWith('aufgabe:'))).toBe(false);
 	});
 });
