@@ -390,7 +390,8 @@
 		border: 0;
 		border-radius: var(--radius-knopf);
 		background: none;
-		color: var(--akzent-text, var(--akzent));
+		/* --akzent-text ist Weiß (Text auf Akzentfläche), hier steht er auf hellem Grund. */
+		color: var(--akzent);
 		font: inherit;
 		font-size: var(--text-klein);
 		font-weight: 700;
