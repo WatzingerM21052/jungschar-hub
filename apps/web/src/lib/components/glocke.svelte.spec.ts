@@ -8,6 +8,7 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { leisteZuruecksetzen } from '#lib/shell/leiste.svelte.ts';
 import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
+import { page as appSeite } from '$app/state';
 
 /*
  * Glocke (Rework P5, Spez. §2–§3): Knopf mit Punkt, am PC ein nicht-modales
@@ -15,6 +16,11 @@ import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
  * wie das Profilmenü (P4) samt Review-Lehren.
  */
 vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+// Reaktive Adresse, damit ein Routenwechsel im Komponententest wirkt.
+vi.mock('$app/state', async () => {
+	const { SvelteURL } = await import('svelte/reactivity');
+	return { page: { url: new SvelteURL('http://localhost/kalender') } };
+});
 
 const PC = [1440, 900] as const;
 const HANDY = [390, 844] as const;
@@ -138,6 +144,74 @@ describe('Glocke (Rework P5)', () => {
 		await art.selectOptions('Minis');
 		await expect.element(page.getByRole('link', { name: /Erste Meldung/ })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('link', { name: /Zweite Meldung/ })).toBeVisible();
+	});
+
+	it('PC: Tab vorwärts und rückwärts aus dem Panel schließt (Review, Klein 1)', async () => {
+		const vorher = document.createElement('button');
+		vorher.textContent = 'Davor';
+		const nachher = document.createElement('button');
+		nachher.textContent = 'Danach';
+		document.body.prepend(vorher);
+		try {
+			nurSophie([meldung('a', 'termin', 'Erste Meldung')]);
+			await page.viewport(...PC);
+			await render(Glocke);
+			// Erst nach dem Rendern anhängen, damit es nach der Glocke kommt.
+			document.body.append(nachher);
+			await knopf().click();
+			await expect.element(panel()).toBeVisible();
+			// Rückwärts: vom Knopf nach „Davor“.
+			knopf().element().focus();
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+			await expect.element(page.getByRole('button', { name: 'Davor' })).toHaveFocus();
+			await expect.element(panel()).not.toBeInTheDocument();
+			// Vorwärts: vom letzten Eintrag nach „Danach“.
+			await knopf().click();
+			page
+				.getByRole('link', { name: /Erste Meldung/ })
+				.element()
+				.focus();
+			await userEvent.keyboard('{Tab}');
+			await expect.element(page.getByRole('button', { name: 'Danach' })).toHaveFocus();
+			await expect.element(panel()).not.toBeInTheDocument();
+		} finally {
+			vorher.remove();
+			nachher.remove();
+		}
+	});
+
+	it('Routenwechsel schließt das Panel', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		await expect.element(panel()).toBeVisible();
+		// Im Test ist die Adresse eine SvelteURL (siehe vi.mock oben) und änderbar.
+		const adresse = appSeite.url as unknown as URL;
+		adresse.pathname = '/minis';
+		await expect.element(panel()).not.toBeInTheDocument();
+		adresse.pathname = '/kalender';
+	});
+
+	it('„Alle als gelesen“ per Tastatur: Fokus danach auf der Überschrift (Review, Klein 2)', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		page.getByRole('button', { name: 'Alle als gelesen markieren' }).element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByRole('button', { name: 'Alle als gelesen markieren' }))
+			.toBeDisabled();
+		await expect
+			.element(page.getByRole('heading', { name: 'Benachrichtigungen', level: 2 }))
+			.toHaveFocus();
+	});
+
+	it('nicht zuständige Instanz rechnet nicht und zeigt keinen Punkt (Review, Klein 3)', async () => {
+		await page.viewport(...HANDY);
+		await render(Glocke, { fuer: 'pc' });
+		expect(document.querySelector('.glocke-punkt')).toBeNull();
+		await page.viewport(...PC);
+		await expect.poll(() => document.querySelector('.glocke-punkt')).not.toBeNull();
 	});
 
 	it('„Alle als gelesen markieren“ entfernt die Punkte und deaktiviert sich', async () => {

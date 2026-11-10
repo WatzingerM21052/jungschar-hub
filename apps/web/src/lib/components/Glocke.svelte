@@ -52,16 +52,17 @@
 
 	// „Jetzt“ für relative Zeiten und die 30-Tage-Grenze, neu bei jedem Öffnen.
 	let jetzt = $state(demoJetzt());
-	const liste = $derived(meineMeldungen(jetzt));
+
+	// Gleiche Grenze wie Seitenleiste und untere Leiste (AppRahmen).
+	let pc = $state(true);
+	const zustaendig = $derived(fuer === undefined || (fuer === 'pc') === pc);
+	// Nur die zuständige Instanz rechnet (zwei Kopfleisten, Review Klein 3).
+	const liste = $derived(zustaendig ? meineMeldungen(jetzt) : []);
 	const gelesen = $derived(gelesenListe());
 	const ungelesen = $derived(hatUngelesene(liste, gelesen));
 	const arten = $derived(artenFuer(liste));
 	const art = $derived(arten.length > 1 && artWahl && arten.includes(artWahl) ? artWahl : null);
 	const sichtbar = $derived(filtern(liste, gelesen, nurUngelesen, art));
-
-	// Gleiche Grenze wie Seitenleiste und untere Leiste (AppRahmen).
-	let pc = $state(true);
-	const zustaendig = $derived(fuer === undefined || (fuer === 'pc') === pc);
 	if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
 		const breit = window.matchMedia('(min-width: 960px)');
 		pc = breit.matches;
@@ -137,8 +138,13 @@
 		};
 	});
 
-	/** Tab bzw. Umschalt+Tab aus dem Panel: Der Fokus geht weiter, das Panel schließt. */
+	/**
+	 * Tab bzw. Umschalt+Tab aus Glocke und Panel: Der Fokus geht weiter, das
+	 * Panel schließt. Hängt am ganzen Bereich, damit auch Umschalt+Tab vom
+	 * Knopf zählt. Nur am PC: Am Handy wandert der Fokus ins Sheet.
+	 */
 	function fokusRaus(e: FocusEvent) {
+		if (!pc) return;
 		const nach = e.relatedTarget as Node | null;
 		if (nach && bereich && !bereich.contains(nach)) schliessen(false);
 	}
@@ -170,8 +176,15 @@
 {#snippet inhalt()}
 	<div class="kopf">
 		<h2 id={titelId} bind:this={titel} tabindex="-1">Benachrichtigungen</h2>
-		<button type="button" class="alle-gelesen" disabled={!ungelesen} onclick={alleGelesen}
-			>Alle als gelesen markieren</button
+		<button
+			type="button"
+			class="alle-gelesen"
+			disabled={!ungelesen}
+			onclick={() => {
+				alleGelesen();
+				// Der Knopf ist danach deaktiviert, der Fokus bliebe sonst auf body.
+				titel?.focus();
+			}}>Alle als gelesen markieren</button
 		>
 	</div>
 	<div class="filter">
@@ -226,7 +239,7 @@
 	{/if}
 {/snippet}
 
-<div class="glocke" bind:this={bereich}>
+<div class="glocke" bind:this={bereich} onfocusout={fokusRaus}>
 	<button
 		bind:this={knopf}
 		type="button"
@@ -244,13 +257,7 @@
 	</button>
 
 	{#if pc && offen}
-		<div
-			class="panel-pc"
-			id={panelId}
-			role="dialog"
-			aria-labelledby={titelId}
-			onfocusout={fokusRaus}
-		>
+		<div class="panel-pc" id={panelId} role="dialog" aria-labelledby={titelId}>
 			{@render inhalt()}
 		</div>
 	{/if}
