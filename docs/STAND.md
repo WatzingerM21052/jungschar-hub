@@ -8,7 +8,10 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 10. November 2026)
 
-**Als Nächstes: Phase 3 des Rework, vorher brainstormen.** Laut [audit.md §9](design-rework-2.0/audit.md) kommen die Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3/E5) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit.
+**Als Nächstes (Phase 3):** Laut [audit.md §9](design-rework-2.0/audit.md) kommen die Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3/E5) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit.
+
+- **P6 Startseite** ist spezifiziert ([Spezifikation](superpowers/specs/2026-11-10-rework-p6-startseite-design.md)) und geht samt Bildwelt (Phase 4) und Gesamt-Review an **Fable** in einer eigenen Sitzung: [fable-auftrag.md](design-rework-2.0/fable-auftrag.md). Der Probezeitraum endet am 14.11.
+- **P7 Leitungsraum** läuft parallel in einer anderen Sitzung, ohne die Startseite anzufassen.
 
 **P5 Glocke ist erledigt** ([Spezifikation](superpowers/specs/2026-11-09-rework-p5-glocke-design.md), [Plan](superpowers/plans/2026-11-09-rework-p5-glocke.md)):
 
