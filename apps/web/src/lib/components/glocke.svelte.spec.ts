@@ -295,6 +295,45 @@ describe('Glocke (Rework P5)', () => {
 	});
 });
 
+describe('Glocke vergisst erledigte Aufgaben (Nachkontrolle P5)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		ueberlagerung.offen = null;
+		anmelden('eltern');
+	});
+
+	const notfallkarte = 'aufgabe:notfallkarte:k-jonas';
+	const jonas = () => demo.kinder.find((k) => k.id === 'k-jonas')!;
+
+	it('Notfallkarte gelesen, erledigt, wieder fällig → ungelesen', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		await knopf().click();
+		const link = page.getByRole('link', { name: /Notfallkarte von Jonas/ });
+		await expect.element(link).toHaveAccessibleName(/^ungelesen: /);
+		demo.gelesenJe['k-familie-berger'] = [notfallkarte];
+		await expect.element(link).not.toHaveAccessibleName(/^ungelesen: /);
+		// Erledigt: gültige Gesundheits-Einwilligung.
+		const vorher = $state.snapshot(jonas().einwilligung);
+		jonas().einwilligung = { ...vorher, gesundheit: { am: '2026-09-10' } };
+		await expect.element(link).not.toBeInTheDocument();
+		await expect.poll(() => demo.gelesenJe['k-familie-berger']).not.toContain(notfallkarte);
+		// Wieder fällig.
+		jonas().einwilligung = vorher;
+		await expect.element(link).toHaveAccessibleName(/^ungelesen: /);
+	});
+
+	it('Kinder-Filter räumt keinen Gelesen-Stand', async () => {
+		await page.viewport(...PC);
+		await render(Glocke);
+		demo.gelesenJe['k-familie-berger'] = [notfallkarte];
+		demo.kind = 'k-lena';
+		await knopf().click();
+		await expect.element(page.getByRole('link', { name: /Notfallkarte von Jonas/ })).toBeVisible();
+		expect(demo.gelesenJe['k-familie-berger']).toContain(notfallkarte);
+	});
+});
+
 describe('Kopfleiste mit Glocke (Rework P5)', () => {
 	beforeEach(() => {
 		demoZuruecksetzen();

@@ -83,7 +83,9 @@ export function zusammenfuehren(
 
 /**
  * Was in `gelesenJe` steht, wenn `m` gelesen wird: die ID, bei Aufgaben mit
- * Anzahl `<id>@<anzahl>` (Review W2).
+ * Anzahl `<id>@<anzahl>` (Review W2). Verschwindet eine Aufgabe ganz, räumt
+ * die Glocke den Eintrag wieder (`erledigteAufgabenVergessen`), damit sie beim
+ * Wiederkommen ungelesen ist.
  */
 export function gelesenSchluessel(m: Meldung): string {
 	return m.anzahl === undefined ? m.id : `${m.id}@${m.anzahl}`;
@@ -99,7 +101,8 @@ export function gelesenAnzahl(id: string, gelesen: string[]): number | undefined
 /**
  * Ungelesen: nie gelesen; bei Aufgaben mit Anzahl auch, wenn die Anzahl über
  * die zuletzt gelesene gestiegen ist. Sinkt sie (z. B. nach dem Eintragen),
- * bleibt die Aufgabe gelesen.
+ * bleibt die Aufgabe gelesen. Verschwindet sie ganz, vergisst die Glocke den
+ * Stand (`erledigteAufgabenVergessen`): Kommt sie wieder, ist sie ungelesen.
  */
 export function istUngelesen(m: Meldung, gelesen: string[]): boolean {
 	if (m.anzahl === undefined) return !gelesen.includes(m.id);

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { hatUngelesene, istUngelesen } from '../meldungen';
 import {
 	alleGelesen,
+	erledigteAufgabenVergessen,
 	familienKennungenDerGruppe,
 	gelesenListe,
 	kennungenFuerTermin,
@@ -397,5 +398,49 @@ describe('Review-Kleinpunkte 5 und 8', () => {
 			demo.termine.push({ ...demo.termine[0], id, fuer: ['k-ben'] });
 			expect(kennungenFuerTermin(id)).toEqual([]);
 		}
+	});
+});
+
+describe('erledigteAufgabenVergessen (Nachkontrolle P5)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('räumt nur aufgabe:-Einträge, deren Basis-ID nicht mehr aktiv ist, und schreibt sonst nicht', () => {
+		anmelden('eltern');
+		demo.gelesenJe['k-familie-berger'] = [
+			'aufgabe:anmeldungen@2',
+			'aufgabe:notfallkarte:k-ben',
+			'aufgabe:wechsel@1',
+			'info:i-1',
+			'termin:t-1:abgesagt'
+		];
+		erledigteAufgabenVergessen(['aufgabe:wechsel', 'info:i-1']);
+		expect(demo.gelesenJe['k-familie-berger']).toEqual([
+			'aufgabe:wechsel@1',
+			'info:i-1',
+			'termin:t-1:abgesagt'
+		]);
+		const vorher = demo.gelesenJe['k-familie-berger'];
+		erledigteAufgabenVergessen(['aufgabe:wechsel']);
+		// Idempotent: nichts zu räumen, dieselbe Liste bleibt stehen.
+		expect(demo.gelesenJe['k-familie-berger']).toBe(vorher);
+		// Andere Konten bleiben unberührt.
+		demo.gelesenJe['k-sophie'] = ['aufgabe:x'];
+		erledigteAufgabenVergessen([]);
+		expect(demo.gelesenJe['k-sophie']).toEqual(['aufgabe:x']);
+	});
+
+	it('Anmeldungen: gelesen, alle bestätigt, später zwei neue → wieder ungelesen', () => {
+		als('leitung');
+		const mia = { ...demo.wartend[0] };
+		demo.wartend.push({ ...mia, id: 'w-zwei' });
+		const aufgabe = () => meineMeldungen().find((m) => m.id === 'aufgabe:anmeldungen');
+		meldungGelesen('aufgabe:anmeldungen');
+		anmeldungBestaetigen('w-mia');
+		anmeldungBestaetigen('w-zwei');
+		expect(aufgabe()).toBeUndefined();
+		erledigteAufgabenVergessen(meineMeldungen().map((m) => m.id));
+		demo.wartend.push({ ...mia, id: 'w-a' }, { ...mia, id: 'w-b' });
+		expect(aufgabe()!.anzahl).toBe(2);
+		expect(istUngelesen(aufgabe()!, gelesenListe())).toBe(true);
 	});
 });

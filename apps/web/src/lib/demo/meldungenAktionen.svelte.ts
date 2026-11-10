@@ -122,6 +122,23 @@ export function meldungGelesen(id: string): void {
 	else gelesenMerken([id]);
 }
 
+/**
+ * Gelesen-Stand erledigter Aufgaben vergessen (Nachkontrolle P5): Einträge
+ * `aufgabe:<id>` bzw. `aufgabe:<id>@<n>` des angemeldeten Benutzerkontos,
+ * deren Basis-ID nicht in `aktiveIds` steht, fallen weg. Kommt die Aufgabe
+ * später wieder, ist sie ungelesen. Idempotent, schreibt nur bei Änderung
+ * (die Glocke ruft das aus einem `$effect`). `aktiveIds` muss die
+ * ungefilterte Liste sein (`meineMeldungen()`, ohne Kinder- oder Ansichtsfilter).
+ */
+export function erledigteAufgabenVergessen(aktiveIds: string[]): void {
+	const kennung = meineKennung();
+	const alt = demo.gelesenJe[kennung];
+	if (!alt) return;
+	const basis = (g: string) => g.replace(/@\d+$/, '');
+	const neu = alt.filter((g) => !g.startsWith('aufgabe:') || aktiveIds.includes(basis(g)));
+	if (neu.length !== alt.length) demo.gelesenJe[kennung] = neu;
+}
+
 /** Alle gerade sichtbaren Meldungen als gelesen markieren. */
 export function alleGelesen(): void {
 	merken(meineMeldungen());

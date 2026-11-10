@@ -5,6 +5,7 @@
 	import Icon from './Icon.svelte';
 	import {
 		alleGelesen,
+		erledigteAufgabenVergessen,
 		gelesenListe,
 		meineMeldungen,
 		meldungGelesen
@@ -102,6 +103,19 @@
 		if (sheet?.open) sheet.close();
 		if (fokusZurueck) knopf?.focus();
 	}
+
+	/*
+	 * Erledigte Aufgaben vergessen (Nachkontrolle P5): Verschwindet eine
+	 * Aufgabe, fällt ihr Gelesen-Stand weg, damit sie beim Wiederkommen
+	 * ungelesen ist. Nur die zuständige Instanz, deren `liste` vollständig ist:
+	 * `meineMeldungen` nutzt keinen Kinder-Filter, und Aufgaben gelten ab
+	 * Tagesbeginn, fallen also nie unter die 30-Tage-Grenze.
+	 */
+	$effect(() => {
+		if (!zustaendig) return;
+		const ids = liste.map((m) => m.id);
+		untrack(() => erledigteAufgabenVergessen(ids));
+	});
 
 	// Öffnet sich das Profilmenü, geht die Glocke zu (Spez. §2).
 	$effect(() => {
