@@ -1,14 +1,28 @@
 # Projektstand & Übergabe
 
-**Stand:** 9. November 2026 · `main` = live · **Rework 2.0 Phase 2: P0–P4 fertig. Als Nächstes: P5 Glocke (siehe §0)**
+**Stand:** 10. November 2026 · `main` = live · **Rework 2.0 Phase 2 (P0–P5) fertig. Als Nächstes: Phase 3, Seitengruppe Start/Leitungsraum (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 9. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 10. November 2026)
 
-**Als Nächstes: P5 Glocke, vorher brainstormen.** Sie kommt in der Kopfleiste links neben das Profilbild (`Kopfleiste.svelte`, Handy und PC).
+**Als Nächstes: Phase 3 des Rework, vorher brainstormen.** Laut [audit.md §9](design-rework-2.0/audit.md) kommen die Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3/E5) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit.
+
+**P5 Glocke ist erledigt** ([Spezifikation](superpowers/specs/2026-11-09-rework-p5-glocke-design.md), [Plan](superpowers/plans/2026-11-09-rework-p5-glocke.md)):
+
+- **Glocke** (`Glocke.svelte`) links neben dem Profilbild, nur ein Punkt bei Ungelesenem, keine Zahl. Am PC ein nicht-modales Panel, am Handy ein Bottom Sheet (aus dem Profilmenü übernommen). Glocke und Profilmenü schließen sich gegenseitig (`lib/shell/ueberlagerung.svelte.ts`).
+- **Inhalt:** Filter Alle/Ungelesen plus Auswahlfeld „Art“ (Aufgaben, Infos, Termine & Aktionen, Minis, Anfragen), „Alle als gelesen markieren“, Meldungen älter als 30 Tage fallen weg.
+- **Daten:** reine Logik in `lib/meldungen.ts`. Gespeichert in `demo.meldungen` (Terminabsage, Gruppen-Anmeldung bestätigt/abgelehnt, Löschanfrage beantwortet, zwei Startmeldungen), abgeleitet aus „Bitte erledigen“ bzw. Leitungsraum (`lib/demo/aufgabenJetzt.svelte.ts`, gemeinsame Quelle für Startseite, Leitungsraum und Glocke) und aus den Infos.
+- **Gelesen je Konto** (`demo.gelesenJe`, Audit R3), das globale `demo.gelesen` ist weg. Aufgaben mit Anzahl gelten nur wieder als ungelesen, wenn die Anzahl steigt. Wer etwas auslöst, bekommt keine Meldung darüber (auch eigene Infos über `GruppenInfo.vonId`).
+- **Bewusst nicht:** keine Tausch-Meldung (Tauschanfragen sind offene Gesuche), keine Push-/Mail-Benachrichtigung. Datenschutz-Prüfliste K6.
+- **Vorgemerkt:**
+  - Rechte von `loeschbaresArchiv`, `ungeseheneMassenHinweise` u. ä. hängen am Bereich (`demo.rolle`); auf Familienseiten kann die Glocke einer GL zugleich Elternteil davon abweichen. Weil die Glocke den Gelesen-Stand verschwundener Aufgaben räumt (`erledigteAufgabenVergessen`), würde so eine Aufgabe nach dem Bereichswechsel wieder als ungelesen erscheinen. In den Demodaten betrifft das niemanden (kein Admin mit Eltern-Konto).
+  - Bottom Sheet ist zweimal da (Profilmenü, Glocke), bei Gelegenheit als `BottomSheet.svelte` auslagern.
+  - Die Anzahl einer Aufgabe kommt aus der ersten Zahl im Text; bei neuen Aufgabentexten darauf achten.
+  - Eigene Infos einer GL stehen im Leitungsraum unter „Meine Kinder“ weiter als „Neue Info … lesen“.
+  - Lucide-Pfade der neuen Icons sind nicht gegen das Paket geprüft.
 
 **P4 Profilmenü und Footer ist erledigt** ([Spezifikation](superpowers/specs/2026-11-08-rework-p4-profilmenue-footer-design.md), [Plan](superpowers/plans/2026-11-08-rework-p4-profilmenue-footer.md)):
 

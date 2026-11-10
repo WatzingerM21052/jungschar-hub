@@ -8,16 +8,26 @@ export type GruppenInfo = {
 	betreff: string;
 	text: string;
 	von: string;
+	/** Wer sie geschickt hat (Personen-ID), damit die Glocke sie dort nicht meldet (Rework P5). */
+	vonId?: string;
 	zeit: string; // ISO
 };
 
-export const startInfos: GruppenInfo[] = [
-	{
-		id: 'i-1',
-		gruppe: 'fuechse',
-		betreff: 'Laternen für das Martinsfest',
-		text: 'In der Herbstwerkstatt am 23. Oktober basteln wir Laternen. Bitte gebt euren Kindern ein leeres Marmeladeglas mit. Danke!',
-		von: 'Michael',
-		zeit: '2026-10-12T18:20:00'
-	}
-];
+/**
+ * Start-Infos relativ zum Stichtag `heute` (R6, Review P5): Die Laternen-Info
+ * kam 3 Tage vorher um 18:20, damit sie an jedem Stichtag frisch ist.
+ */
+export function startInfos(heute: string): GruppenInfo[] {
+	const [j, m, t] = heute.split('-').map(Number);
+	return [
+		{
+			id: 'i-1',
+			gruppe: 'fuechse',
+			betreff: 'Laternen für das Martinsfest',
+			text: 'In der Herbstwerkstatt am 23. Oktober basteln wir Laternen. Bitte gebt euren Kindern ein leeres Marmeladeglas mit. Danke!',
+			von: 'Michael',
+			vonId: 'p-michael',
+			zeit: new Date(j, m - 1, t - 3, 18, 20).toISOString()
+		}
+	];
+}

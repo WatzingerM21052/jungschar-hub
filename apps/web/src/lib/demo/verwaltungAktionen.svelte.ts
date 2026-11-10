@@ -21,6 +21,7 @@ import {
 	ausGruppeNehmen,
 	demo,
 	glRechtFehlt,
+	melden,
 	neueId,
 	nichtMehrDabei,
 	protokollieren
@@ -40,6 +41,7 @@ import type {
 	AufloesungsWahl,
 	Kind,
 	KindSchnappschuss,
+	Loeschanfrage,
 	Papierkorbeintrag,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
@@ -151,10 +153,13 @@ export function loeschanfrageBestaetigen(id: string, stichtag: string): boolean 
 	if (!darfVerwalten()) return false;
 	const anfrage = demo.loeschanfragen.find((a) => a.id === id);
 	if (!anfrage) return false;
-	if (!demo.kinder.some((k) => k.id === anfrage.kindId)) return false;
+	const kind = demo.kinder.find((k) => k.id === anfrage.kindId);
+	if (!kind) return false;
+	const vorname = kind.vorname;
 	protokollieren('loeschung-bestaetigt', { kindId: anfrage.kindId });
 	const schnappschuss = kindEntfernen(anfrage.kindId)!;
 	papierkorbEintragen(stichtag, schnappschuss);
+	loeschungMelden(anfrage, vorname, 'bestätigt', '/mehr/kinder');
 	return true;
 }
 
@@ -200,7 +205,28 @@ export function loeschanfrageAblehnen(id: string, stichtag: string, begruendung?
 
 	demo.loeschanfragen.splice(index, 1);
 	protokollieren('loeschung-abgelehnt', { kindId: anfrage.kindId });
+	loeschungMelden(anfrage, kind.vorname, 'abgelehnt', `/mehr/kinder/${kind.id}`);
 	return true;
+}
+
+/**
+ * Glocke (Rework P5): Wer die Löschanfrage gestellt hat, erfährt die
+ * Entscheidung. Eltern-Anträge führen zu „Meine Kinder“, Anträge einer GL
+ * („nicht mehr dabei“) zur Gruppe.
+ */
+function loeschungMelden(
+	anfrage: Loeschanfrage,
+	vorname: string,
+	ergebnis: 'bestätigt' | 'abgelehnt',
+	elternPfad: string
+): void {
+	melden({
+		id: `loeschung:${anfrage.id}`,
+		art: 'anfrage',
+		text: `Deine Löschanfrage für ${vorname} wurde ${ergebnis}`,
+		pfad: anfrage.grund === 'eltern' ? elternPfad : '/leitung/gruppe',
+		an: [anfrage.vonId]
+	});
 }
 
 /** Ein wiederhergestelltes Kind einfügen, mit allen Abhängigkeiten, die noch passen. */
@@ -463,6 +489,8 @@ export function aufloesungBeantragen(
 	const { vonId, vonName } = vonAngemeldeter();
 	demo.aufloesungen.push({ id: neueId('a'), gruppeId, wahl, vonId, vonName, datum });
 	protokollieren('aufloesung-beantragt', { gruppeId });
+	// Keine gespeicherte Glocken-Meldung: Der Admin sieht die Auflösung schon als
+	// abgeleitete Aufgabe im Leitungsraum und in der Glocke (Review P5).
 	return true;
 }
 

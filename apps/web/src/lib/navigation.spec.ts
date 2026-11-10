@@ -20,6 +20,7 @@ import { wortschatz } from './wortschatz';
 import { startKonten, startPersonen } from './demo/verwaltung';
 import { elternKontoVon } from './verwaltung/doppelrolle';
 import { icons as iconSatz } from './icons';
+import { artIcon, artReihenfolge } from './meldungen';
 import { leitungsWerkzeuge } from './verwaltung/rechte';
 
 const person = (id: string) => startPersonen.find((p) => p.id === id)!;
@@ -451,6 +452,26 @@ describe('pcKategorien (Rework P3)', () => {
 				const doppelt = icons.filter((_, i) => glyphen.indexOf(glyphen[i]) !== i);
 				expect(doppelt, `${rolle}/${mitFamilie}`).toEqual([]);
 			}
+	});
+
+	it('Glocke und Art-Icons (außer Minis, bewusst wie P3) kommen in Navigation und Profilmenü nicht vor (Rework P5)', () => {
+		const glocke = [
+			'bell' as const,
+			...artReihenfolge.filter((a) => a !== 'minis').map((a) => artIcon[a])
+		].map((n) => JSON.stringify(iconSatz[n]));
+		const namen = new Set<string>(profilMenue().map((e) => e.icon));
+		for (const rolle of rollen)
+			for (const mitFamilie of [false, true]) {
+				const json = JSON.stringify([
+					pcKategorien(rolle, mitFamilie, alleW),
+					menueNavigation(rolle, mitFamilie, alleW),
+					hauptNavigation(rolle)
+				]);
+				for (const [, name] of json.matchAll(/"icon":"([^"]+)"/g)) namen.add(name);
+			}
+		expect(namen.size).toBeGreaterThan(5);
+		for (const name of namen)
+			expect(glocke, name).not.toContain(JSON.stringify(iconSatz[name as keyof typeof iconSatz]));
 	});
 
 	it('jeder Eintrag hat einen Hinweis für die Übersichtskarten', () => {

@@ -28,6 +28,17 @@ export const hauptnavigation = (page: Page) =>
 /** Das Profilbild rechts in der Kopfleiste (Rework P4), nur das sichtbare. */
 export const profilbild = (page: Page) => page.getByRole('button', { name: 'Profilmenü öffnen' });
 
+/** Die Glocke links neben dem Profilbild (Rework P5); der Name sagt, ob Ungelesenes da ist. */
+export const glocke = (page: Page) => page.getByRole('button', { name: /^Benachrichtigungen/ });
+
+/** Glocke öffnen: am PC Panel, am Handy Bottom Sheet, beide `dialog` „Benachrichtigungen“. */
+export async function glockeOeffnen(page: Page) {
+	await glocke(page).click();
+	const panel = page.getByRole('dialog', { name: 'Benachrichtigungen' });
+	await expect(panel).toBeVisible();
+	return panel;
+}
+
 /** Das geöffnete Profilmenü: am PC Dropdown (`menu`), am Handy Bottom Sheet (`dialog`). */
 export const profilMenue = (page: Page) =>
 	amHandy(page)

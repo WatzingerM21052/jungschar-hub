@@ -74,7 +74,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(galerie).toHaveAttribute('aria-current', 'page');
 	});
 
-	test('Tab-Reihenfolge: Zum Inhalt, Kopfleiste, Seitenleiste (Fix-Runde 1, M5; Rework P4)', async ({
+	test('Tab-Reihenfolge: Zum Inhalt, Kopfleiste, Seitenleiste (Fix-Runde 1, M5; Rework P4, P5)', async ({
 		page
 	}) => {
 		await page.goto('/kalender');
@@ -83,10 +83,15 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'Navigation ausblenden' })).toBeFocused();
-		// Seit P4 steht der Testdaten-Hinweis am PC immer in der Kopfleiste, rechts das Profilbild.
+		// Seit P4 steht der Testdaten-Hinweis am PC immer in der Kopfleiste, rechts die
+		// Glocke (P5) und das Profilbild.
 		await page.keyboard.press('Tab');
 		await expect(
 			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
+		).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(
+			page.getByRole('banner').getByRole('button', { name: /^Benachrichtigungen/ })
 		).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(profilbild(page)).toBeFocused();

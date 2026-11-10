@@ -3,7 +3,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
-	import { demo, infoGelesen } from '#lib/demo/zustand.svelte.ts';
+	import { demo, infoGelesen, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
 
 	/*
 	 * Alle Infos der Leitung an die Gruppen der eigenen Kinder (Spez. §3.5).
@@ -57,7 +57,7 @@
 					<summary>
 						<span class="meta">
 							{gruppenMarke(info.gruppe)} · {zeit.format(new Date(info.zeit))} · von {info.von}
-							{#if !demo.gelesen.includes(info.id)}<span class="neu">Neu</span>{/if}
+							{#if !infoIstGelesen(info.id)}<span class="neu">Neu</span>{/if}
 						</span>
 						<span class="betreff">{info.betreff}</span>
 					</summary>

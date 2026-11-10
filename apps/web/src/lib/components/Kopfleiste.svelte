@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Glocke from './Glocke.svelte';
 	import Icon from './Icon.svelte';
 	import ProfilMenue from './ProfilMenue.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
@@ -14,9 +15,8 @@
 </script>
 
 <!--
-	Gemeinsame Kopfleiste (Brief §5.3, Rework P2–P4): kein Kontoname. Rechts nur
-	das Profilbild, es öffnet das Profilmenü (P4); P5 setzt die Glocke links
-	daneben. Hilfe & Kinderschutz steht nur im Profilmenü und im Footer. Die
+	Gemeinsame Kopfleiste (Brief §5.3, Rework P2–P5): kein Kontoname. Rechts
+	die Glocke (P5) und das Profilbild, es öffnet das Profilmenü (P4). Hilfe & Kinderschutz steht nur im Profilmenü und im Footer. Die
 	Wortmarke führt wie in der Seitenleiste zur Startseite des Kontos (Leitung:
 	Leitungsraum).
 	Am PC sitzt links der Knopf „Navigation“, der die Seitenleiste aus- und
@@ -49,6 +49,7 @@
 		{/if}
 		<TestdatenHinweis />
 	</div>
+	<Glocke fuer={pc ? 'pc' : 'handy'} />
 	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
 </header>
 

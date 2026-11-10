@@ -7,6 +7,9 @@ import {
 	fundMelden,
 	fundMeldungZurueckziehen,
 	infoGelesen,
+	infoIstGelesen,
+	gelesenInfos,
+	meineKennung,
 	infoZurueckziehen,
 	terminLoeschen,
 	abzeichenVergeben,
@@ -395,11 +398,44 @@ describe('Demo-Zustand: Konto', () => {
 describe('Demo-Zustand: Infos', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('merkt sich gelesene Infos nur einmal', () => {
-		expect(demo.gelesen).toEqual([]);
+	it('merkt sich gelesene Infos nur einmal, je Benutzerkonto (Rework P5)', () => {
+		expect(gelesenInfos()).toEqual([]);
 		infoGelesen('i-1');
 		infoGelesen('i-1');
-		expect(demo.gelesen).toEqual(['i-1']);
+		expect(gelesenInfos()).toEqual(['i-1']);
+		expect(demo.gelesenJe['k-familie-berger']).toEqual(['info:i-1']);
+		expect(infoIstGelesen('i-1')).toBe(true);
+	});
+
+	it('Kontowechsel: Gelesen von Familie Berger gilt bei Sophie nicht (Audit R3)', () => {
+		infoGelesen('i-1');
+		demo.hauptrolle = 'jugend';
+		demo.rolle = 'jugend';
+		demo.kontoId = 'k-sophie';
+		expect(meineKennung()).toBe('k-sophie');
+		expect(infoIstGelesen('i-1')).toBe(false);
+		expect(gelesenInfos()).toEqual([]);
+		demo.hauptrolle = 'eltern';
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(infoIstGelesen('i-1')).toBe(true);
+	});
+
+	it('Leitung zugleich Elternteil: ein Gelesen-Stand für Leitungs- und Familienbereich', () => {
+		demo.hauptrolle = 'leitung';
+		demo.ichId = 'p-katrin';
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-huber';
+		expect(meineKennung()).toBe('p-katrin');
+		infoGelesen('i-1');
+		demo.rolle = 'leitung';
+		expect(infoIstGelesen('i-1')).toBe(true);
+	});
+
+	it('startet mit vorbereiteten Meldungen und leerem Gelesen-Stand', () => {
+		expect(demo.gelesenJe).toEqual({});
+		expect(demo.meldungen.length).toBeGreaterThan(0);
+		expect('gelesen' in demo).toBe(false);
 	});
 });
 

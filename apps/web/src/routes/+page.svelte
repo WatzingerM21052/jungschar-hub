@@ -11,7 +11,6 @@
 		istElternKonto,
 		kinderFuer,
 		meineKinder,
-		meineMinis,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
@@ -19,14 +18,8 @@
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import {
-		dienstAufgaben,
-		infoAufgaben,
-		kindAufgaben,
-		naechsterDienst,
-		naechsterTermin,
-		type Aufgabe
-	} from '#lib/aufgaben.ts';
+	import { naechsterDienst, naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
+	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { volljaehrigFuerEltern } from '#lib/verwaltung/hinweise.ts';
@@ -41,7 +34,7 @@
 
 	// Kinder, um die es gerade geht (Eltern: Filter der Kinder-Leiste).
 	const kinder = $derived(eigeneKinder().filter((k) => !demo.kind || k.id === demo.kind));
-	// Volle Kind-Objekte für die Aufgaben zu den eigenen Kindern (Paket 4), gleicher Filter.
+	// Volle Kind-Objekte (volljährige Kinder, Paket 5b), gleicher Filter wie die Aufgaben.
 	const vollKinder = $derived(meineKinder().filter((k) => !demo.kind || k.id === demo.kind));
 
 	// Als Nächstes: Eltern der nächste Termin der Kinder, Jugendliche der nächste Dienst.
@@ -51,27 +44,8 @@
 	const ich = $derived(eigeneKinder()[0]?.vorname ?? '');
 	const dienst = $derived(naechsterDienst(demo.dienstplan, ich, heute));
 
-	// Bitte erledigen: nur Pflichten. Dringendes (Notfallkarte, Design-Runde D1)
-	// steht ganz vorne, sonst bleibt die Reihenfolge (stabile Sortierung).
-	const aufgaben = $derived<Aufgabe[]>(
-		[
-			...dienstAufgaben(
-				demo.dienstplan,
-				meineMinis().filter((m) => kinder.some((k) => k.vorname === m)),
-				demo.zugesagt,
-				demo.tausch,
-				heute
-			),
-			...(jugend
-				? []
-				: infoAufgaben(
-						demo.infos,
-						kinder.flatMap((k) => k.gruppen),
-						demo.gelesen
-					)),
-			...kindAufgaben(vollKinder, istElternKonto(), heute)
-		].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend))
-	);
+	// Bitte erledigen: gemeinsame Quelle mit Leitungsraum und Glocke (Rework P5).
+	const aufgaben = $derived<Aufgabe[]>(startAufgaben(heute, demo.kind));
 	// Paket 5b Task 7: volljährige eigene Kinder ohne eigenes Konto, nur für Eltern-Konten.
 	const volljaehrigeKinder = $derived(
 		istElternKonto() ? vollKinder.filter((k) => volljaehrigFuerEltern(k, heute)) : []
