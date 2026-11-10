@@ -209,19 +209,14 @@ describe('Auslöser: Anmeldungen, Löschanfragen, Auflösungen', () => {
 		expect(live()).toHaveLength(0);
 	});
 
-	it('aufloesungBeantragen meldet den Admins, Zurückziehen entfernt', () => {
+	it('Auflösung: nur einmal beim Admin, als abgeleitete Anfrage, nicht gespeichert (Review Klein 4)', () => {
 		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, stichtag)).toBe(true);
-		const [m] = live();
-		expect(m).toMatchObject({
-			id: 'aufloesung:fuechse',
-			art: 'anfrage',
-			text: 'Auflösung der Gruppe Füchse beantragt',
-			pfad: '/leitung/verwaltung#anfragen',
-			an: ['p-johanna'],
-			von: 'p-katrin'
-		});
-		expect(aufloesungZurueckziehen(demo.aufloesungen[0].id)).toBe(true);
 		expect(live()).toHaveLength(0);
+		als('admin');
+		const auf = meineMeldungen().filter((m) => m.id.includes('aufloesung'));
+		expect(auf.map((m) => [m.id, m.art])).toEqual([['aufgabe:aufloesungen', 'anfrage']]);
+		expect(aufloesungZurueckziehen(demo.aufloesungen[0].id)).toBe(true);
+		expect(meineMeldungen().some((m) => m.id.includes('aufloesung'))).toBe(false);
 	});
 
 	it('Auflösung ohne Recht „herausnehmen“: keine Meldung', () => {
@@ -365,5 +360,42 @@ describe('meineMeldungen und Gelesen', () => {
 		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(true);
 		alleGelesen();
 		expect(istUngelesen(aufgabe(), gelesenListe())).toBe(false);
+	});
+});
+
+describe('Review-Kleinpunkte 5 und 8', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		als('leitung');
+	});
+
+	it('Absagen, Zurücknehmen, erneut Absagen: wieder ungelesen', () => {
+		terminAbsagen('f-1016');
+		anmelden('eltern');
+		meldungGelesen('termin:f-1016:abgesagt');
+		expect(gelesenListe()).toContain('termin:f-1016:abgesagt');
+		als('leitung');
+		absageZuruecknehmen('f-1016');
+		expect(Object.values(demo.gelesenJe).flat()).not.toContain('termin:f-1016:abgesagt');
+		terminAbsagen('f-1016');
+		anmelden('eltern');
+		const m = meineMeldungen().find((x) => x.id === 'termin:f-1016:abgesagt')!;
+		expect(istUngelesen(m, gelesenListe())).toBe(true);
+	});
+
+	it('Empfänger nur über aktive Kinder (gesperrte zählen nicht)', () => {
+		for (const k of demo.kinder.filter((k) => k.eltern.includes('k-familie-huber')))
+			k.status = 'gesperrt';
+		expect(familienKennungenDerGruppe('fuechse')).not.toContain('k-familie-huber');
+		expect(familienKennungenDerGruppe('fuechse')).toContain('k-familie-berger');
+		const termin = demo.termine.find((t) => t.fuer?.length);
+		if (termin) {
+			for (const k of demo.kinder.filter((k) => termin.fuer!.includes(k.id))) k.status = 'gesperrt';
+			expect(kennungenFuerTermin(termin.id)).toEqual([]);
+		} else {
+			const id = 'f-fuer';
+			demo.termine.push({ ...demo.termine[0], id, fuer: ['k-ben'] });
+			expect(kennungenFuerTermin(id)).toEqual([]);
+		}
 	});
 });

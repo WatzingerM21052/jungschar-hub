@@ -161,7 +161,7 @@ function startzustand() {
 		 * Backend (#38).
 		 */
 		protokollArchivGeloeschtBis: undefined as string | undefined,
-		infos: structuredClone(startInfos) as GruppenInfo[],
+		infos: startInfos(demoStichtag(tagSchluessel(new Date()))),
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],
 		/** Kinder-Filter der Eltern (null = alle Kinder), gilt für Startseite und Kalender. */
@@ -668,20 +668,23 @@ export function melden(m: Omit<GespeicherteMeldung, 'zeit' | 'von'> & { zeit?: s
 
 /** Meldungen entfernen, deren ID `praefix` ist oder mit `praefix:` beginnt (z. B. `termin:<id>`). */
 export function meldungenEntfernen(praefix: string): void {
-	demo.meldungen = demo.meldungen.filter(
-		(m) => m.id !== praefix && !m.id.startsWith(`${praefix}:`)
-	);
+	const trifft = (id: string) => id === praefix || id.startsWith(`${praefix}:`);
+	demo.meldungen = demo.meldungen.filter((m) => !trifft(m.id));
+	// Auch aus dem Gelesen-Stand: Kommt dieselbe Meldung wieder (erneut
+	// abgesagt), ist sie wieder ungelesen (Review P5).
+	for (const [kennung, ids] of Object.entries(demo.gelesenJe))
+		if (ids.some(trifft)) demo.gelesenJe[kennung] = ids.filter((id) => !trifft(id));
 }
 
 /**
- * Familien einer Gruppe: die Eltern-Konten ihrer Kinder und die eigenen
+ * Familien einer Gruppe: die Eltern-Konten ihrer aktiven Kinder und die eigenen
  * Konten der Kinder (Jugendliche, Mitglieder), ohne Doppelte. Dieselben, die
  * Termine und Infos der Gruppe sehen (`termineFuer`, `infoAufgaben`).
  */
 export function familienKennungenDerGruppe(gruppeId: string): string[] {
 	return ohneDoppelte(
 		demo.kinder
-			.filter((k) => k.gruppen.includes(gruppeId))
+			.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId))
 			.flatMap((k) => [...k.eltern, ...(k.selbst ? [k.selbst] : [])])
 	);
 }
@@ -697,7 +700,7 @@ export function kennungenFuerTermin(terminId: string): string[] {
 	if (termin.fuer)
 		return ohneDoppelte(
 			demo.kinder
-				.filter((k) => termin.fuer!.includes(k.id))
+				.filter((k) => k.status === 'aktiv' && termin.fuer!.includes(k.id))
 				.flatMap((k) => [...k.eltern, ...(k.selbst ? [k.selbst] : [])])
 		);
 	if (termin.gruppe === 'pfarre') return demo.konten.map((k) => k.id);

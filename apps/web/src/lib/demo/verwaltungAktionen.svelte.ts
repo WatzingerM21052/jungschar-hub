@@ -22,7 +22,6 @@ import {
 	demo,
 	glRechtFehlt,
 	melden,
-	meldungenEntfernen,
 	neueId,
 	nichtMehrDabei,
 	protokollieren
@@ -490,14 +489,8 @@ export function aufloesungBeantragen(
 	const { vonId, vonName } = vonAngemeldeter();
 	demo.aufloesungen.push({ id: neueId('a'), gruppeId, wahl, vonId, vonName, datum });
 	protokollieren('aufloesung-beantragt', { gruppeId });
-	// Glocke (Rework P5): an alle, die Auflösungen bestätigen (wie `offeneAufloesungen`: Admins).
-	melden({
-		id: `aufloesung:${gruppeId}`,
-		art: 'anfrage',
-		text: `Auflösung der Gruppe ${demo.gruppen.find((g) => g.id === gruppeId)!.name} beantragt`,
-		pfad: '/leitung/verwaltung#anfragen',
-		an: demo.personen.filter(istAdmin).map((p) => p.id)
-	});
+	// Keine gespeicherte Glocken-Meldung: Der Admin sieht die Auflösung schon als
+	// abgeleitete Aufgabe im Leitungsraum und in der Glocke (Review P5).
 	return true;
 }
 
@@ -515,7 +508,6 @@ export function aufloesungZurueckziehen(id: string): boolean {
 	if (!darfAufloesungZurueckziehen(anfrage)) return false;
 	demo.aufloesungen = demo.aufloesungen.filter((a) => a.id !== id);
 	protokollieren('aufloesung-zurueckgezogen', { gruppeId: anfrage.gruppeId });
-	meldungenEntfernen(`aufloesung:${anfrage.gruppeId}`);
 	return true;
 }
 

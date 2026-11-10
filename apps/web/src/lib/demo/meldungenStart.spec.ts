@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUFBEWAHRUNG_TAGE } from '../meldungen';
 import { tagSchluessel } from '../kalender';
+import { startInfos } from './infos';
 import { meldungenStart } from './meldungenStart';
 import { startKonten } from './verwaltung';
 
@@ -55,5 +56,18 @@ describe('Vorbereitete Meldungen (Rework P5)', () => {
 			).toBe(true);
 		const ids = liste.map((m) => m.id);
 		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
+
+describe('Start-Info i-1 (Review Klein 6)', () => {
+	it('liegt an jedem Stichtag 3 Tage vor heute', () => {
+		for (const heute of stichtage()) {
+			const [i1] = startInfos(heute);
+			const [j, m, t] = heute.split('-').map(Number);
+			const tage = (new Date(j, m - 1, t).getTime() - Date.parse(i1.zeit)) / 864e5;
+			expect(tage, heute).toBeGreaterThan(2);
+			expect(tage, heute).toBeLessThan(3);
+			expect(i1.vonId).toBe('p-michael');
+		}
 	});
 });
