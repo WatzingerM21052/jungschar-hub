@@ -232,3 +232,13 @@ export const termine: KalenderTermin[] = [
 export function demoStichtag(echt: string): string {
 	return echt > '2026-12-12' ? '2026-10-13' : echt;
 }
+
+/**
+ * Zeitpunkt `tage` Tage vor dem Stichtag um `stunde`:`minute` (lokale Zeit) als
+ * ISO-Text. Für Startdaten, die an jedem Stichtag gleich frisch sein sollen
+ * (R6): Infos, ausgeschriebene Aktionen, veröffentlichte Alben.
+ */
+export function zeitVor(heute: string, tage: number, stunde = 9, minute = 0): string {
+	const [j, m, t] = heute.split('-').map(Number);
+	return new Date(j, m - 1, t - tage, stunde, minute).toISOString();
+}

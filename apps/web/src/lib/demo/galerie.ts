@@ -3,7 +3,9 @@
  * fest, wer es sehen darf. Fotos bleiben dauerhaft. Ein Kind ist aber nur zu
  * sehen, solange die passende Zustimmung der Familie besteht.
  */
+import { tagSchluessel } from '../kalender';
 import type { AlbumStufe } from '../verwaltung/fotos';
+import { demoStichtag, zeitVor } from './termine';
 
 /**
  * Galerie-Stufen (Design-Runde D2, Entscheidung 31.10.): drei Stufen, jede
@@ -53,9 +55,11 @@ export type Album = {
 	anzahl: number;
 	farbe: string; // für das Platzhalter-Cover
 	sichtbarkeit: Sichtbarkeit;
+	/** Seit wann das Album in der Galerie steht (ISO), für die Neuigkeiten der Startseite (Rework P6). */
+	veroeffentlicht: string;
 };
 
-export const alben: Album[] = [
+const grunddaten: Omit<Album, 'veroeffentlicht'>[] = [
 	{
 		id: 'erntedank',
 		titel: 'Erntedank',
@@ -82,6 +86,19 @@ export const alben: Album[] = [
 		sichtbarkeit: 'teilnehmende'
 	}
 ];
+
+/** Vor wie vielen Tagen ein Album veröffentlicht wurde (R6: an jedem Stichtag gleich frisch). */
+const veroeffentlichtVor: Record<string, number> = { erntedank: 8, start: 16, 'lager-2026': 90 };
+
+/** Die Fantasie-Alben für einen Stichtag (ISO-Tag), `veroeffentlicht` relativ dazu. */
+export function albenAm(heute: string): Album[] {
+	return grunddaten.map((a) => ({
+		...a,
+		veroeffentlicht: zeitVor(heute, veroeffentlichtVor[a.id] ?? 90, 17, 30)
+	}));
+}
+
+export const alben: Album[] = albenAm(demoStichtag(tagSchluessel(new Date())));
 
 export const sichtbarkeitKurz = (id: Sichtbarkeit) =>
 	sichtbarkeiten.find((s) => s.id === id)?.kurz ?? '';
