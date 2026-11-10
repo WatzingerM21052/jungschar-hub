@@ -49,7 +49,7 @@ export const artText: Record<MeldungsArt, string> = {
 export const artIcon: Record<MeldungsArt, IconName> = {
 	aufgabe: 'list-checks',
 	info: 'megaphone',
-	termin: 'calendar-x',
+	termin: 'calendar-days',
 	minis: 'minis',
 	anfrage: 'inbox'
 };

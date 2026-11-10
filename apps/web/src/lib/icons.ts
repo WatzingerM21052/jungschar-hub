@@ -302,15 +302,6 @@ export const icons = {
 		'M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14',
 		'M8 6v8'
 	],
-	'calendar-x': [
-		// Lucide „calendar-x“: Termine & Aktionen
-		'M8 2v4',
-		'M16 2v4',
-		{ rechteck: { x: 3, y: 4, width: 18, height: 18, rx: 2 } },
-		'M3 10h18',
-		'm14 14-4 4',
-		'm10 14 4 4'
-	],
 	inbox: [
 		// Lucide „inbox“: Anfragen
 		'M22 12h-6l-2 3h-4l-2-3H2',

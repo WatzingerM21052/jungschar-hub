@@ -193,6 +193,8 @@ describe('Icons der Glocke (Spez. §3.3)', () => {
 		const glyphen = namen.map((n) => JSON.stringify(icons[n]));
 		expect(new Set(glyphen).size).toBe(namen.length);
 		for (const art of artReihenfolge) expect(artText[art]).toBeTruthy();
+		// Termine: neutrales Kalender-Icon, nicht „abgesagt“ (Review Klein 7).
+		expect(artIcon.termin).toBe('calendar-days');
 	});
 });
 

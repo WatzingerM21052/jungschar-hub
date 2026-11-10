@@ -20,6 +20,7 @@ import { wortschatz } from './wortschatz';
 import { startKonten, startPersonen } from './demo/verwaltung';
 import { elternKontoVon } from './verwaltung/doppelrolle';
 import { icons as iconSatz } from './icons';
+import { artIcon, artReihenfolge } from './meldungen';
 import { leitungsWerkzeuge } from './verwaltung/rechte';
 
 const person = (id: string) => startPersonen.find((p) => p.id === id)!;
@@ -453,8 +454,11 @@ describe('pcKategorien (Rework P3)', () => {
 			}
 	});
 
-	it('die Glocke (`bell`) ist kein Navigations- oder Profilmenü-Icon (Rework P5)', () => {
-		const glocke = JSON.stringify(iconSatz.bell);
+	it('Glocke und Art-Icons (außer Minis, bewusst wie P3) kommen in Navigation und Profilmenü nicht vor (Rework P5)', () => {
+		const glocke = [
+			'bell' as const,
+			...artReihenfolge.filter((a) => a !== 'minis').map((a) => artIcon[a])
+		].map((n) => JSON.stringify(iconSatz[n]));
 		const namen = new Set<string>(profilMenue().map((e) => e.icon));
 		for (const rolle of rollen)
 			for (const mitFamilie of [false, true]) {
@@ -467,7 +471,7 @@ describe('pcKategorien (Rework P3)', () => {
 			}
 		expect(namen.size).toBeGreaterThan(5);
 		for (const name of namen)
-			expect(JSON.stringify(iconSatz[name as keyof typeof iconSatz]), name).not.toBe(glocke);
+			expect(glocke, name).not.toContain(JSON.stringify(iconSatz[name as keyof typeof iconSatz]));
 	});
 
 	it('jeder Eintrag hat einen Hinweis für die Übersichtskarten', () => {
