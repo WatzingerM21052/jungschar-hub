@@ -7,7 +7,7 @@
 1. **Inhalt: Neues und Aufgaben.** In der Glocke stehen Meldungen über Neues (neue Info, Termin abgesagt, Tauschanfrage, Anmeldung bestätigt, Anfrage beantwortet oder neu) und neu hinzugekommene Aufgaben aus „Bitte erledigen“. Jede Aufgabe kommt einmal als Meldung, die man als gelesen abhaken kann. Die Aufgabe selbst bleibt auf der Startseite, bis sie erledigt ist.
 2. **Filter: Chips „Alle“ und „Ungelesen“, dazu ein Auswahlfeld „Art“** (abweichend von der Empfehlung, die nur „Aufgaben“ als dritten Chip vorsah). Das Auswahlfeld zeigt nur die Arten, die für das Konto vorkommen.
 3. **Nur ein Punkt an der Glocke, keine Zahl** (abweichend von der Empfehlung). Der Punkt ist dezent und erscheint, sobald es Ungelesenes gibt.
-4. **Live-Meldungen** bei den wichtigsten Aktionen, dazu vorbereitete Beispielmeldungen, damit die Liste nicht leer startet. Mit „Ansicht wechseln“ sieht man das Ergebnis sofort.
+4. **Live-Meldungen** bei den wichtigsten Aktionen, dazu vorbereitete Beispielmeldungen, damit die Liste nicht leer startet. Mit „Ansicht wechseln“ sieht man das Ergebnis sofort. Vorbereitet sind nur zwei Meldungen, die zum Startzustand passen (Umsetzung 10.11.): „Anmeldung zum Jungscharlager 2027 ist offen“ (Familie Berger) und „Der Dienstplan der Minis ist online“ (Familie Berger, Sophie, Elias).
 5. **Aufbewahrung 30 Tage.** Ältere Meldungen verschwinden, ob gelesen oder nicht. Aufgaben-Meldungen verschwinden zusätzlich, sobald die Aufgabe erledigt ist.
 6. **Datenmodell als Mischform:** gespeicherte Meldungen für Neues, abgeleitete Meldungen für Aufgaben, Gelesen je Konto (§4).
 
@@ -42,8 +42,8 @@
 | Art | Icon | Beispiele | Für wen |
 |---|---|---|---|
 | Aufgaben | `clipboard-check` o. ä. | Notfallkarte prüfen, Mini-Dienst zusagen, Anwesenheit eintragen | alle, aus „Bitte erledigen“ bzw. Leitungsraum |
-| Infos | `megaphone` o. ä. | Neue Info der Füchse | Familien, Jugendliche, Mitglieder |
-| Termine & Aktionen | `calendar` | Gruppenstunde am Fr. abgesagt, Anmeldung zum Lager bestätigt | Familien, Jugendliche, Mitglieder |
+| Infos | `megaphone` o. ä. | Neue Info der Füchse | nur Eltern-Konten (auch GL zugleich Elternteil); Jugendliche und Mitglieder haben keine Infos-Seite |
+| Termine & Aktionen | `calendar-days` | Gruppenstunde am Fr. abgesagt, Anmeldung zum Lager bestätigt | Familien, Jugendliche, Mitglieder |
 | Minis | Minis-Icon aus P3 | Tauschanfrage von Lena für So., 16. Nov. | Minis und Minis-Verantwortliche |
 | Anfragen | `inbox` o. ä. | Neue Beitrittsanfrage, Löschanfrage bestätigt | Leitung, Verantwortliche, Admin |
 
@@ -82,9 +82,10 @@ An die bestehenden Aktionen angehängt, Empfänger nach denselben Regeln wie die
 | `infoSenden` / `infoZurueckziehen` | kein eigener Auslöser: Info-Meldungen werden aus `demo.infos` abgeleitet (wie heute „Neue Info … lesen“), Art `info`, Zeit = Sendezeit | Familien der Gruppe (wie bisher) |
 | `terminAbsagen` | „{Termin} am {Tag} abgesagt“ → Kalender | Konten, die den Termin sehen |
 | `terminLoeschen` | entfernt Meldungen zu diesem Termin | – |
-| `tauschAnfragen` | „{Vorname} fragt, ob du den Dienst am {Tag} übernimmst“ → Minis | Konto des angefragten Minis |
-| `anmeldungBestaetigen` / `anmeldungAblehnen` (Anmeldung zu einer Gruppe) | „Anmeldung von {Vorname} bei den {Gruppe} bestätigt“ bzw. „nicht angenommen“ → Meine Kinder | anmeldendes Konto |
-| `loeschanfrageBestaetigen` / `loeschanfrageAblehnen`, `aufloesungBeantragen` | „Löschanfrage … bestätigt/abgelehnt“, „Auflösung von {Gruppe} beantragt“ → Verwaltung | antragstellende Person bzw. Verantwortliche und Admin |
+| `anmeldungBestaetigen` / `anmeldungAblehnen` (Anmeldung zu einer Gruppe) | „Anmeldung von {Vorname} für die {Gruppe} bestätigt“ bzw. „… wurde nicht angenommen“ → Meine Kinder | anmeldendes Konto |
+| `loeschanfrageBestaetigen` / `loeschanfrageAblehnen` | „Deine Löschanfrage für {Vorname} wurde bestätigt/abgelehnt“ → Meine Kinder | antragstellendes Konto |
+
+Nicht umgesetzt (Umsetzung 10.11.): keine Tausch-Meldung, weil eine Tauschanfrage keinen angefragten Mini hat (offenes Gesuch in der Tauschbörse); keine gespeicherte Auflösungs-Meldung, weil der Admin die Auflösung schon als abgeleitete Aufgabe in der Glocke hat. Infos tragen die Absender-ID (`vonId`), eigene Infos erzeugen keine Meldung.
 
 Der Plan prüft jeden Auslöser gegen den Code und ergänzt die genaue Empfänger-Ermittlung. Wer die Aktion auslöst, bekommt keine Meldung darüber, auch wenn er sonst Empfänger wäre (z. B. die Leitung schickt eine Info und ist zugleich Elternteil der Gruppe).
 
