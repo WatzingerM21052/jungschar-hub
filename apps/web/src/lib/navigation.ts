@@ -22,7 +22,8 @@ export type NavEintrag = {
 
 /** Untere Leiste am Handy: genau vier Punkte (Brief §5.1). */
 export const handyNavigation: NavEintrag[] = [
-	{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start' },
+	// Auch auf „Alle Neuigkeiten“ aktiv, der Seite hinter der Startseite (Rework P6).
+	{ id: 'start', label: wortschatz.start.name, pfad: '/', icon: 'start', auch: ['/neuigkeiten'] },
 	{ id: 'kalender', label: 'Kalender', pfad: '/kalender', icon: 'kalender' },
 	{
 		id: 'aktivitaeten',

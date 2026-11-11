@@ -1,6 +1,13 @@
-import { expect, kontoWechseln, test } from '../lib/e2e-hilfen';
+import { aufgabenOeffnen, expect, hauptnavigation, kontoWechseln, test } from '../lib/e2e-hilfen';
 
-test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async ({ page }) => {
+/*
+ * Startseite seit Rework P6 (Brief §6.1): Begrüßung, nächstes Erlebnis,
+ * Aufgaben kompakt (Liste erst auf Klick), Neuigkeiten, weitere Erlebnisse,
+ * dahinter die Landschaft.
+ */
+test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', async ({
+	page
+}) => {
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hallo, Familie Berger');
 	// Design-Runde B2 (F-07): ein Badge „Testdaten ⓘ“ im Kopf statt des Satzes.
@@ -8,45 +15,89 @@ test('Startseite: Als Nächstes, Bitte erledigen, Freiwilliges getrennt', async 
 	await expect(
 		page.getByRole('button', { name: 'Was heißt „Testdaten“?' }).locator('visible=true')
 	).toHaveCount(1);
+
 	const naechstes = page.getByRole('region', { name: /Als Nächstes/ });
 	// Welcher Termin das ist, hängt vom Datum ab (Testdaten folgen dem echten Kalender).
 	await expect(naechstes.getByRole('heading', { level: 2 })).toBeVisible();
+	await expect(naechstes.getByRole('link', { name: 'Im Kalender ansehen' })).toBeVisible();
 	// Gruppentermine nennen die Kinder, Pfarrtermine (z. B. Martinsfest am 11.11.) nicht.
 	const fuer = naechstes.locator('.fuer');
 	if (await fuer.count()) await expect(fuer).toContainText(/Lena|Jonas/);
-	const erledigen = page.getByRole('region', { name: /Bitte erledigen/ });
-	await expect(erledigen).toContainText('Mini-Dienst zusagen');
-	await expect(erledigen).toContainText('Neue Info der Füchse lesen');
-	// Freiwilliges steht nie unter „Bitte erledigen“.
-	await expect(erledigen).not.toContainText('Jungscharlager');
-	await expect(page.getByRole('region', { name: /Freiwillig/ })).toContainText(
-		'Jungscharlager 2027'
+
+	// Reihenfolge im Dokument: Nächstes, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
+	const namen = await page
+		.getByRole('main')
+		.getByRole('region')
+		.evaluateAll((liste) =>
+			liste.map(
+				(el) =>
+					el.getAttribute('aria-label') ??
+					document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ??
+					''
+			)
+		);
+	expect(namen).toHaveLength(4);
+	expect(namen[0]).toMatch(/^Als Nächstes/);
+	expect(namen.slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
+
+	// Aufgaben nur als Zusammenfassung, die Liste öffnet nie von selbst.
+	await expect(
+		page.getByRole('button', { name: /^Aufgaben: \d+ offen · 1 dringend$/ })
+	).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: /Mini-Dienst zusagen/ })).toHaveCount(0);
+
+	// Neuigkeiten: die Info der Leitung zuerst, dazu das frisch ausgeschriebene Lager.
+	const neues = page.getByRole('region', { name: 'Neuigkeiten' });
+	await expect(neues.getByRole('link').first()).toContainText('Laternen für das Martinsfest');
+	await expect(neues).toContainText('Jungscharlager 2027');
+	await expect(page.getByRole('region', { name: /Freiwillig/ })).toHaveCount(0);
+
+	const erlebnisse = page.getByRole('region', { name: 'Weitere Erlebnisse' });
+	await expect(erlebnisse.getByRole('link')).toHaveCount(4);
+	for (const name of ['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung'])
+		await expect(erlebnisse.getByRole('link', { name: new RegExp('^' + name) })).toBeVisible();
+	await expect(erlebnisse.getByRole('link', { name: /^Galerie/ })).toContainText(
+		'Neues Album: Erntedank'
 	);
-	// Abenteuer-Pass und Terminliste stehen nicht mehr auf der Startseite.
-	await expect(page.getByRole('region', { name: /Abenteuer-Pass/ })).toHaveCount(0);
 });
 
-test('Info öffnen: gilt danach als gelesen', async ({ page }) => {
+test('Aufgaben: Liste auf Klick, nur Pflichten, Esc gibt den Fokus zurück', async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('link', { name: /Neue Info der Füchse lesen/ }).click();
+	const liste = await aufgabenOeffnen(page);
+	await expect(liste.getByRole('link').first()).toContainText('Notfallkarte von Jonas ausfüllen');
+	await expect(liste).toContainText('Mini-Dienst zusagen');
+	await expect(liste).toContainText('Neue Info der Füchse lesen');
+	// Freiwilliges steht nie unter den Aufgaben.
+	await expect(liste).not.toContainText('Jungscharlager');
+	await page.keyboard.press('Escape');
+	await expect(liste).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Aufgaben:/ })).toBeFocused();
+});
+
+test('Info über die Aufgaben öffnen: gilt danach als gelesen', async ({ page }) => {
+	await page.goto('/');
+	const zeile = page.getByRole('button', { name: /^Aufgaben:/ });
+	const vorher = Number((await zeile.getAttribute('aria-label'))!.match(/(\d+) offen/)![1]);
+	const liste = await aufgabenOeffnen(page);
+	await liste.getByRole('link', { name: /Neue Info der Füchse lesen/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Infos');
 	await expect(page.getByText('marmeladeglas', { exact: false }).first()).toBeVisible();
-	await page
-		.getByRole('navigation', { name: 'Hauptnavigation' })
-		.locator('visible=true')
-		.getByRole('link', { name: 'Start', exact: true })
-		.first()
-		.click();
-	await expect(page.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
+	await hauptnavigation(page).getByRole('link', { name: 'Start', exact: true }).first().click();
+	await expect(zeile).toHaveAccessibleName(new RegExp('^Aufgaben: ' + (vorher - 1) + ' offen'));
+	const wieder = await aufgabenOeffnen(page);
+	await expect(wieder.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
 });
 
 test('Mini-Dienst: Aufgabe führt zu den Minis, „Zusagen“ sofort mit Rückgängig', async ({
 	page
 }) => {
 	await page.goto('/');
-	const aufgaben = page.getByRole('link', { name: /Mini-Dienst zusagen/ });
-	await expect(aufgaben.first()).toBeVisible();
-	await aufgaben.first().click();
+	const liste = await aufgabenOeffnen(page);
+	await liste
+		.getByRole('link', { name: /Mini-Dienst zusagen/ })
+		.first()
+		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
 	await page.getByRole('main').getByRole('button', { name: 'Zusagen' }).first().click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -55,14 +106,54 @@ test('Mini-Dienst: Aufgabe führt zu den Minis, „Zusagen“ sofort mit Rückg�
 	await expect(page.getByRole('main').getByText('Zugesagt', { exact: true })).toHaveCount(0);
 });
 
-test('Sophie: nächster Dienst und Tauschbörse', async ({ page }) => {
+test('Sophie: nächster Dienst, Minis-Karte mit Tauschbörse, keine Infos', async ({ page }) => {
 	await page.goto('/');
 	await kontoWechseln(page, /Jugendliche\*r/);
-	await expect(page.getByRole('region', { name: /Dein nächster Dienst/ })).toBeVisible();
-	await expect(page.getByRole('region', { name: 'Tauschbörse' })).toContainText(
-		'sucht eine Vertretung'
+	const naechstes = page.getByRole('region', { name: /Dein nächster Dienst/ });
+	await expect(naechstes).toBeVisible();
+	await expect(naechstes.getByRole('link', { name: 'Zum Dienstplan' })).toBeVisible();
+	const erlebnisse = page.getByRole('region', { name: 'Weitere Erlebnisse' });
+	await expect(erlebnisse.getByRole('link').first()).toContainText('Minis');
+	await expect(erlebnisse.getByRole('link', { name: /^Minis/ })).toContainText(
+		/such(t|en) eine Vertretung/
 	);
-	await expect(page.getByRole('region', { name: /Freiwillig/ })).toHaveCount(0);
+	await expect(erlebnisse.getByRole('link', { name: /Abenteuer-Pass/ })).toHaveCount(0);
+	// Infos der Leitung gehen nur an Eltern-Konten.
+	const neues = page.getByRole('region', { name: 'Neuigkeiten' });
+	await expect(neues).toContainText('Jungscharlager 2027');
+	await expect(neues).not.toContainText('Info der');
+});
+
+test('„Alle Neuigkeiten“ führt zur Liste, „Start“ bleibt aktiv', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Alle Neuigkeiten' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	const liste = page.getByRole('main').getByRole('list');
+	await expect(liste.getByRole('link').first()).toContainText('Laternen für das Martinsfest');
+	await expect(liste).toContainText('Neues Album: Erntedank');
+	// Kein Album „Nur wer dabei war“ und nichts, was älter als 30 Tage ist.
+	await expect(liste).not.toContainText('Jungschar-Start');
+	await expect(liste).not.toContainText('Lager 2026');
+	await expect(
+		hauptnavigation(page).getByRole('link', { name: 'Start', exact: true })
+	).toHaveAttribute('aria-current', 'page');
+	await page.getByRole('link', { name: 'Zurück zur Startseite' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
+});
+
+test('Landschaft: nur Dekoration, bei reduzierter Bewegung ohne Parallax', async ({ page }) => {
+	await page.goto('/');
+	const landschaft = page.locator('.landschaft');
+	await expect(landschaft).toHaveAttribute('aria-hidden', 'true');
+	await expect(landschaft).toHaveCSS('pointer-events', 'none');
+	const animationen = () =>
+		page
+			.locator('.landschaft .ebene, .landschaft .bild, main .raster > *')
+			.evaluateAll((liste) => liste.map((el) => getComputedStyle(el).animationName));
+	// Chromium kann Scroll-Timelines: Die oberen Ebenen sinken beim Scrollen mit.
+	expect((await animationen()).some((n) => n.includes('sinken'))).toBe(true);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	expect(new Set(await animationen())).toEqual(new Set(['none']));
 });
 
 test('Hauptnavigation führt zum Kalender und markiert ihn aktiv', async ({ page }) => {
@@ -90,6 +181,7 @@ test('Handy zeigt die untere Leiste, PC die Seitenleiste', async ({ page }, info
 
 for (const pfad of [
 	'/',
+	'/neuigkeiten',
 	'/kalender',
 	'/minis',
 	'/galerie',
