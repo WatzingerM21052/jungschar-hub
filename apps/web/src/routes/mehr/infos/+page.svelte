@@ -44,7 +44,11 @@
 <SeitenKopf titel="Infos" untertitel="Nachrichten der Leitung an die Gruppen eurer Kinder." />
 
 {#if infos.length === 0}
-	<Leer titel="Keine Infos" text="Sobald die Leitung etwas schickt, steht es hier." />
+	<Leer
+		bild="lichtung"
+		titel="Keine Infos"
+		text="Sobald die Leitung etwas schickt, steht es hier."
+	/>
 {:else}
 	<ul class="infos">
 		{#each infos as info (info.id)}

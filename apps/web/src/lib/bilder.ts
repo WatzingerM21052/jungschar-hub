@@ -1,0 +1,54 @@
+/**
+ * Bildwelt (Phase 4): welche Illustration zu welchem Inhalt gehört. Die
+ * Dateien liegen unter `static/bilder/` und entstehen mit
+ * `tools/bildwelt/bilder.mjs` (eigene Grafik nach
+ * `docs/design-rework-2.0/art-direction.md`). Die Funktionen liefern den Pfad
+ * für `asset()`; unbekannte Inhalte bekommen das Ersatzbild ihrer Familie.
+ *
+ * Später können echte, freigegebene Fotos dieselben Flächen füllen (Brief §4):
+ * Dann kommt der Pfad aus den Daten, und diese Zuordnung ist nur noch Ersatz.
+ */
+const aktionen = ['herbstausflug', 'sternsingen-2027', 'lager-2027'] as const;
+const alben = ['erntedank', 'start', 'lager-2026'] as const;
+const abzeichen = [
+	'lager-1',
+	'sternsingen',
+	'rallye',
+	'herbstwerkstatt',
+	'martinsfest',
+	'tierpark'
+] as const;
+
+/** Gegenstände im Fundbüro, für die es eine Illustration gibt. */
+export const fundBilder = ['flasche', 'kappe', 'schuh', 'jacke', 'federpennal'] as const;
+export type FundBild = (typeof fundBilder)[number];
+
+/** Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts da), Wegweiser (hier geht es nicht weiter). */
+export type LeerBild = 'lagerfeuer' | 'lichtung' | 'wegweiser';
+
+const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
+	(liste as readonly string[]).includes(id);
+
+/** Titelbild einer Aktion (3:2), sonst ein Zelt auf der Wiese. */
+export function aktionsBild(id: string) {
+	return `bilder/aktionen/${kennt(aktionen, id) ? id : 'aktion'}.svg` as const;
+}
+
+/** Cover eines Albums (16:10), sonst eine Lichtung. */
+export function albumBild(id: string) {
+	return `bilder/alben/${kennt(alben, id) ? id : 'album'}.svg` as const;
+}
+
+/** Aufnäher eines Abzeichens, sonst der leere Platz. */
+export function abzeichenBild(id: string) {
+	return `bilder/abzeichen/${kennt(abzeichen, id) ? id : 'frei'}.svg` as const;
+}
+
+/** Illustration eines Fundstücks, sonst die Fundkiste. */
+export function fundBild(bild: string | undefined) {
+	return `bilder/fundstuecke/${bild && kennt(fundBilder, bild) ? bild : 'sonst'}.svg` as const;
+}
+
+export function leerBild(bild: LeerBild) {
+	return `bilder/leer/${bild}.svg` as const;
+}

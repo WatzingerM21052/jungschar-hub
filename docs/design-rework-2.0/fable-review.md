@@ -18,9 +18,9 @@ Schwere: **A** = widerspricht Brief, Datenschutz oder einer Regel und sollte vor
 
 | Nr. | Befund | Wo | Maßnahme |
 |---|---|---|---|
-| A1 | **Allergie-Marke in der Kinderliste neben dem Stammblatt.** Am PC steht links die Liste aller Kinder der Gruppe, bei jedem Kind mit Allergie das Warn-Icon und das Wort „Allergie“. Brief §11.2 will keine sensiblen Daten in Übersichten, die Design-Runde D1 hat die Marke bewusst sichtbar gemacht. | `lib/components/stammblatt/KinderListe.svelte` Z. 34–35, Route `/leitung/gruppe/[kind]` | Entscheidung des Projektinitiators (Frage F1). Bis dahin unverändert. |
+| A1 | **Allergie-Marke in der Kinderliste neben dem Stammblatt.** Am PC steht links die Liste aller Kinder der Gruppe, bei jedem Kind mit Allergie das Warn-Icon und das Wort „Allergie“. Brief §11.2 will keine sensiblen Daten in Übersichten, die Design-Runde D1 hat die Marke bewusst sichtbar gemacht. | `lib/components/stammblatt/KinderListe.svelte` Z. 34–35, Route `/leitung/gruppe/[kind]` | **Entschieden 11.11. (F1): bleibt.** Die Marke nennt nie, welche Allergie es ist, und nur die Leitung der Gruppe sieht sie. Prüfliste K8. |
 | A2 | **Minis zeigt noch liturgische Aufgaben** (Leuchter, Kreuz, Weihrauchfass, Schiffchen), auch auf der neuen Startseite der Jugendlichen. Nach E5 teilt der Plan nur Dienstwochen ein. | `routes/minis`, `routes/leitung/minis`, `lib/demo/minis.ts`, `lib/aufgaben.ts`, `routes/+page.svelte` | Paket P9 (Minis nach E5). |
-| A3 | **Galerie zeigt jedem Konto jedes Album**, auch „Nur wer dabei war“. Die Startseite filtert seit P6 schon (E-P6-1), die Galerie selbst nicht. | `routes/galerie/+page.svelte`, `routes/entdecken/+page.svelte` (Zähler) | Paket P11: dieselbe Regel `albumAlsNeuigkeitErlaubt` als Zwischenlösung, endgültig mit Backend #38. Frage F2. |
+| A3 | **Galerie zeigt jedem Konto jedes Album**, auch „Nur wer dabei war“. Die Startseite filtert seit P6 schon (E-P6-1), die Galerie selbst nicht. | `routes/galerie/+page.svelte`, `routes/entdecken/+page.svelte` (Zähler) | **Entschieden 11.11. (F2) und umgesetzt:** Galerie und Zähler unter „Entdecken“ zeigen Familien nur Alben für alle Familien und öffentliche (`albumAlsNeuigkeitErlaubt`). Endgültig mit Backend #38. |
 | A4 | **Aktionskarten und Aktionsdetail ohne Titelbild**, Galerie, Fundbüro und Abenteuer-Pass mit Farbflächen statt Bildwelt (Brief §9.2, §11.4, §13). | `routes/aktionen`, `routes/aktionen/[id]`, `routes/galerie`, `routes/fundbuero`, `AbenteuerPass.svelte` | Phase 4 (B1 bis B4), hängt an der Freigabe des Musterbilds und am Higgsfield-Guthaben (Frage F3). |
 
 ### B
@@ -36,7 +36,7 @@ Schwere: **A** = widerspricht Brief, Datenschutz oder einer Regel und sollte vor
 | B7 | **Fundbüro am Handy:** je Fundstück eine bildschirmhohe Karte mit großer Farbfläche und Buchstabenkreis. | `routes/fundbuero/+page.svelte` | Paket P11 (kompakte Zeile mit kleinem Bild), Bild aus Phase 4. |
 | B8 | **Anwesenheit** hat nur „Alle da“. Es fehlen „Alle abwählen“, die Suche bei großen Gruppen und der klare Bezug bei gefilterten Treffern (Brief §11.3). | `lib/components/leitung/Anwesenheit.svelte` | Paket P12. |
 | B9 | **Planen:** unter jedem Termin steht ein loser Link „Absagen“, die Liste wird dadurch doppelt so lang. | `lib/components/leitung/TerminePlanen.svelte` | Paket P12 („⋯“-Menü an der Zeile). |
-| B10 | **Minis-Verantwortlicher sieht im Leitungsraum Gruppenstunden der Füchse** unter „Die nächsten 7 Tage“, obwohl er nur den Minis-Plan führt. | `routes/leitung/+page.svelte` | P7 (läuft parallel); Frage F4. |
+| B10 | **Minis-Verantwortlicher sieht im Leitungsraum Gruppenstunden der Füchse** unter „Die nächsten 7 Tage“, obwohl er nur den Minis-Plan führt. | `routes/leitung/+page.svelte` | **Entschieden 11.11. (F4):** nur Pfarr- und Minis-Termine. Umsetzung in P7 (`routes/leitung/+page.svelte`). |
 | B11 | **Startseite auf sehr breiten Fenstern** (über 1500 px): rechts neben dem Inhalt bleibt leere Wiese. | `routes/+page.svelte`, `lib/landschaft.ts` | Phase 4 (B1): Motive rechts setzen. |
 | B12 | **Abenteuer-Pass** ist eine Reihe farbiger Kreise, kein „Entdeckerbuch“ (Brief §11.4). | `AbenteuerPass.svelte`, `routes/mehr/pass` | Paket P11 mit Abzeichen-Grafiken aus Phase 4. |
 
@@ -78,7 +78,7 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 #### P7 Leitungsraum (läuft)
 
 - **Ziel:** Arbeitsdashboard nach Brief §6.3. Läuft in einer eigenen Sitzung.
-- **Aus diesem Review mitnehmen:** B5 (Überschrift bei „Kein Zugriff“), B10 (Termine für Minis-Verantwortliche), „Die nächsten 7 Tage“ mit der kompakten Terminzeile aus P8.
+- **Aus diesem Review mitnehmen:** B5 (Überschrift bei „Kein Zugriff“, dazu `bild="wegweiser"` am Leerzustand), B10 (Termine für Minis-Verantwortliche: nur Pfarre und Minis, Entscheidung F4), „Die nächsten 7 Tage“ mit der kompakten Terminzeile aus P8.
 - **Abstimmung:** Der Branch `feat/rework-p7-leitungsraum` enthält die P6-Commits. Nach dem Merge von #103 `main` einziehen, die Inhalte sind gleich.
 
 #### P8 Kalender
@@ -146,14 +146,14 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 
 ### Phase 4: Bildwelt
 
-Voraussetzung für alle: Freigabe des Musterbilds und der [Art Direction](art-direction.md) (Frage F3).
+**Stand 11.11.2026:** F3 ist entschieden: zuerst als eigene SVG-Serie, Higgsfield später mit Abo. B2 bis B4 sind als SVG umgesetzt und eingebaut ([Art Direction §9](art-direction.md)). Die Tabelle beschreibt, was eine spätere Higgsfield-Runde bzw. die Seitenpakete noch daraus machen.
 
 | Paket | Inhalt | Ziel im Code |
 |---|---|---|
 | **B1 Startseite** | Fünf Ebenen (Wolken, Hügel, Wald, Lager, Boden) als WebP mit transparentem Hintergrund, 2400 px breit; Hügel, Wald und Boden nahtlos kachelbar. Für breite Fenster zusätzliche Motive rechts (B11). | `static/landschaft/`, Maße in `lib/landschaft.ts`, Typ `EbenenBild` anpassen |
-| **B2 Aktionen** | Titelbild je Aktion (Tierpark-Ausflug, Sternsingen im Schnee, Lager), 3:2, dazu ein neutrales Ersatzbild. | `static/bilder/aktionen/`, Feld `bild` aus P10 |
-| **B3 Abzeichen** | Ein rundes Patch je Abzeichen des Katalogs, 1:1 transparent. | `static/bilder/abzeichen/`, `AbenteuerPass.svelte` |
-| **B4 Leerzustände und Platzhalter** | Lagerfeuer (nichts zu tun), Lichtung (Galerie leer), Wegweiser (nichts gefunden), Fundstück-Arten, Album-Cover. | `Leer.svelte` (neue Eigenschaft `bild`), `Platzhalter.svelte`, `routes/fundbuero`, `routes/galerie` |
+| **B2 Aktionen** ✔ SVG | Titelbild je Aktion (Tierpark-Ausflug, Sternsingen im Schnee, Lager), 3:2, dazu ein neutrales Ersatzbild. Eingebaut in Karten und Detail; P10 baut das Layout darum. | `static/bilder/aktionen/`, `aktionsBild()` in `lib/bilder.ts` |
+| **B3 Abzeichen** ✔ SVG | Ein runder Aufnäher je Abzeichen des Katalogs und der freie Platz. Eingebaut im Abenteuer-Pass; die Karte mit Weg kommt in P11. | `static/bilder/abzeichen/`, `AbenteuerPass.svelte` |
+| **B4 Leerzustände und Platzhalter** ✔ SVG | Lagerfeuer (nichts zu tun), Lichtung (noch nichts da), Wegweiser (hier geht es nicht weiter), sechs Fundstück-Arten, vier Album-Cover. Eingebaut. Offen: Bilder für die Spielesammlung, Wegweiser bei „Kein Zugriff“ im Leitungs-Layout (P7). | `Leer.svelte` (Eigenschaft `bild`), `routes/fundbuero`, `routes/galerie` |
 
 Für jedes Bild: Prüfliste aus Art Direction §8, Eintrag mit Prompt, Modell und Datum in `docs/quellen/README.md`, Größe unter 200 kB je Ebene bzw. 120 kB je Kartenbild, Ausschnitt bei 390 px und 1440 px prüfen.
 
@@ -168,8 +168,8 @@ Für jedes Bild: Prüfliste aus Art Direction §8, Eintrag mit Prompt, Modell un
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| F1 | Soll in der Kinderliste neben dem Stammblatt (nur Leitung der Gruppe, nur am PC) weiter „Allergie“ beim Namen stehen? | Nur das Warn-Icon ohne Wort und nur, wenn die Notfallkarte freigegeben ist; die Art der Allergie steht ohnehin erst im Stammblatt. Strenger wäre: ganz weg. |
-| F2 | Galerie bis zum Backend: Alben „Nur wer dabei war“ für Familien ausblenden (wie jetzt bei den Neuigkeiten) oder wie bisher allen zeigen? | Ausblenden. Die Testversion kennt die Teilnahme nicht, die sicherere Variante ist, sie nicht zu zeigen. |
-| F3 | Musterbild und Art Direction freigeben; Higgsfield-Guthaben für die Serie (rund 25 bis 35 Bilder). | Siehe Rückmeldung in der Sitzung. |
-| F4 | Soll ein reiner Minis-Verantwortlicher im Leitungsraum die Gruppenstunden der Jungschar-Gruppen sehen? | Nein, nur Pfarr- und Minis-Termine. |
+| F1 | Soll in der Kinderliste neben dem Stammblatt (nur Leitung der Gruppe, nur am PC) weiter „Allergie“ beim Namen stehen? | **Entschieden 11.11.: bleibt wie jetzt**, weil man auf einen Blick sieht, bei wem man nachsehen muss, ohne dass dort steht, was es ist. Idee für P12a: das Warn-Icon als gemeinsames Zeichen für „wichtiger Hinweis“ (Allergie, Hinweis der Eltern …) und statt des Worts ein zweites, eigenes Icon je Art. |
+| F2 | Galerie bis zum Backend: Alben „Nur wer dabei war“ für Familien ausblenden (wie jetzt bei den Neuigkeiten) oder wie bisher allen zeigen? | **Entschieden 11.11.: ausblenden** (umgesetzt). |
+| F3 | ~~Musterbild und Art Direction freigeben; Higgsfield-Guthaben für die Serie.~~ **Entschieden 11.11.:** zuerst als SVG-Serie (umgesetzt), Higgsfield später mit Abo. | – |
+| F4 | Soll ein reiner Minis-Verantwortlicher im Leitungsraum die Gruppenstunden der Jungschar-Gruppen sehen? | **Entschieden 11.11.: nein**, nur Pfarr- und Minis-Termine (P7). |
 | F5 | Minis-Generator: die Fragen aus P9. | Gemeinsam besprechen, bevor P9b beginnt; P9a kann vorher starten. |
