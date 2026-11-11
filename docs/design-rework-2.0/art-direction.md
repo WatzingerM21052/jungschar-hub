@@ -1,6 +1,6 @@
 # Art Direction der Bildwelt (Phase 4)
 
-**Stand:** 10. November 2026 · **Grundlage:** Designbrief §4 und §4.1, Tokens in `apps/web/src/lib/design/tokens.css` · **Status:** Entwurf, gilt ab Freigabe des Musterbilds durch den Projektinitiator.
+**Stand:** 11. November 2026 · **Grundlage:** Designbrief §4 und §4.1, Tokens in `apps/web/src/lib/design/tokens.css` · **Status:** gilt. Entscheidung des Projektinitiators vom 11.11.2026: Die Bildwelt entsteht zuerst als eigene SVG-Serie (umgesetzt, siehe §9). Higgsfield ist vorgemerkt, sobald es ein Abo gibt; im Free-Plan ließ sich kein Bild erzeugen.
 
 Dieses Dokument legt fest, wie jede Illustration im Jungschar-Hub aussieht. Es gilt für erzeugte Bilder (Higgsfield) genauso wie für die handgebauten SVG-Ebenen der Startseite aus P6. Wer ein Bild erzeugt oder zeichnet, hält sich an §1 bis §6 und beginnt jeden Prompt mit dem Baustein aus §7.
 
@@ -112,3 +112,21 @@ no logos, no signs with writing, no buildings, no frame, no watermark.
 - [ ] Ruhezone für Inhalte vorhanden; Text auf einer Karte davor bleibt gut lesbar.
 - [ ] Ausschnitt bei 390 px und bei 1440 px geprüft.
 - [ ] Eintrag mit Prompt, Modell und Datum in `docs/quellen/README.md`.
+
+## 9. Umsetzung als SVG-Serie (11. November 2026)
+
+Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erzeugt. So bleiben Zelt, Wegweiser, Lagerfeuer, Bäume und Farben überall gleich, und jedes Bild lässt sich nachbauen.
+
+| Was | Dateien | Erzeugt mit | Eingebaut in |
+|---|---|---|---|
+| Startseiten-Landschaft, 5 Ebenen | `apps/web/static/landschaft/ebene-*.svg` | `node tools/bildwelt/landschaft.mjs apps/web/static/landschaft` | `Landschaft.svelte` (P6) |
+| Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild | `static/bilder/aktionen/` | `node tools/bildwelt/bilder.mjs` | Aktionskarten und Aktionsdetail |
+| Album-Cover (16:10): Erntedank, Jungschar-Start, Lager, Ersatzbild | `static/bilder/alben/` | ebenso | Galerie |
+| Leerzustände: Lagerfeuer, Lichtung, Wegweiser | `static/bilder/leer/` | ebenso | `Leer.svelte` (Eigenschaft `bild`) |
+| Abzeichen: sechs Aufnäher des Katalogs und der freie Platz | `static/bilder/abzeichen/` | ebenso | `AbenteuerPass.svelte` |
+| Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | ebenso | Fundbüro (Feld `bild` am Fundstück) |
+
+- **Zuordnung:** `apps/web/src/lib/bilder.ts`. Unbekannte Inhalte bekommen das Ersatzbild ihrer Familie. Kommt später ein echtes, freigegebenes Foto, füllt es dieselbe Fläche.
+- **Neues Bild:** im Skript einen Block ergänzen (Bausteine `landschaft()`, `zelt()`, `wegweiser()`, `feuer()`, `fichte()`, `laubbaum()`), Skript laufen lassen, in `lib/bilder.ts` eintragen. Der Test `lib/bilder.spec.ts` prüft, dass jede Datei da ist und keine Schrift, kein eingebettetes Bild und keine fremde Adresse enthält.
+- **Abweichung von §7:** Die Serie ist SVG statt WebP (klein, scharf auf jedem Bildschirm, zusammen unter 250 kB). Die Prompt-Grundlage in §7 bleibt für eine spätere Higgsfield-Runde stehen.
+- **Später mit Higgsfield:** zuerst die großen Flächen (Startseiten-Ebenen, Aktions-Titelbilder), ein Musterbild zur Freigabe, dann die Serie. Abzeichen, Leerzustände und Fundstücke können SVG bleiben.

@@ -146,14 +146,14 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 
 ### Phase 4: Bildwelt
 
-Voraussetzung für alle: Freigabe des Musterbilds und der [Art Direction](art-direction.md) (Frage F3).
+**Stand 11.11.2026:** F3 ist entschieden: zuerst als eigene SVG-Serie, Higgsfield später mit Abo. B2 bis B4 sind als SVG umgesetzt und eingebaut ([Art Direction §9](art-direction.md)). Die Tabelle beschreibt, was eine spätere Higgsfield-Runde bzw. die Seitenpakete noch daraus machen.
 
 | Paket | Inhalt | Ziel im Code |
 |---|---|---|
 | **B1 Startseite** | Fünf Ebenen (Wolken, Hügel, Wald, Lager, Boden) als WebP mit transparentem Hintergrund, 2400 px breit; Hügel, Wald und Boden nahtlos kachelbar. Für breite Fenster zusätzliche Motive rechts (B11). | `static/landschaft/`, Maße in `lib/landschaft.ts`, Typ `EbenenBild` anpassen |
-| **B2 Aktionen** | Titelbild je Aktion (Tierpark-Ausflug, Sternsingen im Schnee, Lager), 3:2, dazu ein neutrales Ersatzbild. | `static/bilder/aktionen/`, Feld `bild` aus P10 |
-| **B3 Abzeichen** | Ein rundes Patch je Abzeichen des Katalogs, 1:1 transparent. | `static/bilder/abzeichen/`, `AbenteuerPass.svelte` |
-| **B4 Leerzustände und Platzhalter** | Lagerfeuer (nichts zu tun), Lichtung (Galerie leer), Wegweiser (nichts gefunden), Fundstück-Arten, Album-Cover. | `Leer.svelte` (neue Eigenschaft `bild`), `Platzhalter.svelte`, `routes/fundbuero`, `routes/galerie` |
+| **B2 Aktionen** ✔ SVG | Titelbild je Aktion (Tierpark-Ausflug, Sternsingen im Schnee, Lager), 3:2, dazu ein neutrales Ersatzbild. Eingebaut in Karten und Detail; P10 baut das Layout darum. | `static/bilder/aktionen/`, `aktionsBild()` in `lib/bilder.ts` |
+| **B3 Abzeichen** ✔ SVG | Ein runder Aufnäher je Abzeichen des Katalogs und der freie Platz. Eingebaut im Abenteuer-Pass; die Karte mit Weg kommt in P11. | `static/bilder/abzeichen/`, `AbenteuerPass.svelte` |
+| **B4 Leerzustände und Platzhalter** ✔ SVG | Lagerfeuer (nichts zu tun), Lichtung (noch nichts da), Wegweiser (hier geht es nicht weiter), sechs Fundstück-Arten, vier Album-Cover. Eingebaut. Offen: Bilder für die Spielesammlung, Wegweiser bei „Kein Zugriff“ im Leitungs-Layout (P7). | `Leer.svelte` (Eigenschaft `bild`), `routes/fundbuero`, `routes/galerie` |
 
 Für jedes Bild: Prüfliste aus Art Direction §8, Eintrag mit Prompt, Modell und Datum in `docs/quellen/README.md`, Größe unter 200 kB je Ebene bzw. 120 kB je Kartenbild, Ausschnitt bei 390 px und 1440 px prüfen.
 
@@ -170,6 +170,6 @@ Für jedes Bild: Prüfliste aus Art Direction §8, Eintrag mit Prompt, Modell un
 |---|---|---|
 | F1 | Soll in der Kinderliste neben dem Stammblatt (nur Leitung der Gruppe, nur am PC) weiter „Allergie“ beim Namen stehen? | Nur das Warn-Icon ohne Wort und nur, wenn die Notfallkarte freigegeben ist; die Art der Allergie steht ohnehin erst im Stammblatt. Strenger wäre: ganz weg. |
 | F2 | Galerie bis zum Backend: Alben „Nur wer dabei war“ für Familien ausblenden (wie jetzt bei den Neuigkeiten) oder wie bisher allen zeigen? | Ausblenden. Die Testversion kennt die Teilnahme nicht, die sicherere Variante ist, sie nicht zu zeigen. |
-| F3 | Musterbild und Art Direction freigeben; Higgsfield-Guthaben für die Serie (rund 25 bis 35 Bilder). | Siehe Rückmeldung in der Sitzung. |
+| F3 | ~~Musterbild und Art Direction freigeben; Higgsfield-Guthaben für die Serie.~~ **Entschieden 11.11.:** zuerst als SVG-Serie (umgesetzt), Higgsfield später mit Abo. | – |
 | F4 | Soll ein reiner Minis-Verantwortlicher im Leitungsraum die Gruppenstunden der Jungschar-Gruppen sehen? | Nein, nur Pfarr- und Minis-Termine. |
 | F5 | Minis-Generator: die Fragen aus P9. | Gemeinsam besprechen, bevor P9b beginnt; P9a kann vorher starten. |
