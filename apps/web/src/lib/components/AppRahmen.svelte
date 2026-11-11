@@ -102,6 +102,9 @@
 		left: 12px;
 		top: -60px;
 		z-index: 20;
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 		background: var(--navigation);
 		color: var(--akzent-text);
 		padding: var(--abstand-2) var(--abstand-4);

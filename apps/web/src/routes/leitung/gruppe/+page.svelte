@@ -469,7 +469,8 @@
 	}
 	.ansehen {
 		white-space: nowrap;
-		color: var(--akzent);
+		/* Dunkles Petrol: --akzent hätte auf der hellen Petrolfläche nur 4,2:1. */
+		color: var(--navigation);
 	}
 	/* Am PC zeigt der Umschalter „Aufnehmen (n)“ ohnehin vollständig. */
 	@media (min-width: 960px) {

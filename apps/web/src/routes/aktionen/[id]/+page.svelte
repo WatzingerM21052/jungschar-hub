@@ -294,5 +294,7 @@
 		gap: var(--abstand-1);
 		min-height: 44px;
 		font-weight: 700;
+		/* Dunkles Petrol: --akzent hätte auf der hellen Ockerfläche nur 4,3:1. */
+		color: var(--navigation);
 	}
 </style>
