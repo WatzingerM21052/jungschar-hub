@@ -1,17 +1,34 @@
 # Projektstand & Übergabe
 
-**Stand:** 10. November 2026 · `main` = live · **Rework 2.0 Phase 2 (P0–P5) fertig. Als Nächstes: Phase 3, Seitengruppe Start/Leitungsraum (siehe §0)**
+**Stand:** 11. November 2026 · `main` = live · **Rework 2.0 Phase 2 (P0–P5) und P6 Startseite fertig. Als Nächstes: Bildwelt (Phase 4, Musterbild zur Freigabe), P7 Leitungsraum, Gesamt-Review (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 10. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 11. November 2026)
 
 **Als Nächstes (Phase 3):** Laut [audit.md §9](design-rework-2.0/audit.md) kommen die Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3/E5) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit.
 
-- **P6 Startseite** ist spezifiziert ([Spezifikation](superpowers/specs/2026-11-10-rework-p6-startseite-design.md)) und geht samt Bildwelt (Phase 4) und Gesamt-Review an **Fable** in einer eigenen Sitzung: [fable-auftrag.md](design-rework-2.0/fable-auftrag.md). Der Probezeitraum endet am 14.11.
+- **P6 Startseite ist erledigt** (siehe unten). Offen aus dem [Fable-Auftrag](design-rework-2.0/fable-auftrag.md) (Probezeitraum bis 14.11.): **B Bildwelt** (die [Art Direction](design-rework-2.0/art-direction.md) steht als Entwurf, das Musterbild braucht die Freigabe des Projektinitiators, Higgsfield-Guthaben 0,52 Credits) und **C Gesamt-Review** (`design-rework-2.0/fable-review.md`).
 - **P7 Leitungsraum** läuft parallel in einer anderen Sitzung, ohne die Startseite anzufassen.
+
+**P6 Startseite ist erledigt** ([Spezifikation](superpowers/specs/2026-11-10-rework-p6-startseite-design.md), [Plan](superpowers/plans/2026-11-10-rework-p6-startseite.md)):
+
+- **Aufbau nach Brief §6.1** für Eltern, Jugendliche und Mitglieder: Begrüßung, „Nächstes Erlebnis“ (Karte mit Kalenderblatt und Link in den Kalender bzw. Dienstplan), Aufgaben kompakt, Neuigkeiten, „Weitere Erlebnisse“. Die Leitung sieht auf `/` weiter nur den Weg in den Leitungsraum.
+- **Aufgaben** (`AufgabenZeile.svelte`): eine Zeile „3 offen · 1 dringend“. Die sortierte Liste öffnet erst auf Klick, am PC als Dialog, am Handy als Bottom Sheet, nie von selbst. Ohne Aufgaben „Alles erledigt“.
+- **Neuigkeiten** (`lib/neuigkeiten.ts`, `lib/demo/neuigkeitenJetzt.svelte.ts`): automatisch die neuesten Inhalte der letzten 30 Tage aus Infos der Leitung (nur Eltern-Konten), Aktionen mit offener Anmeldung (neues Feld `ausgeschrieben`) und Alben (neues Feld `veroeffentlicht`). Beide Felder sind wie `startInfos` relativ zum Stichtag (`aktionenAm`, `albenAm`, `zeitVor`). Alle Neuigkeiten stehen auf `/neuigkeiten` (kein eigener Navigationspunkt, „Start“ bleibt aktiv).
+- **Weitere Erlebnisse** (`ErlebnisKarten.svelte`, `erlebnisKarten()` in `lib/startseite.ts`): Kacheln je Rolle mit einer Zeile Live-Vorschau. Der Block „Freiwillig“ und die Tauschbörse der Jugendlichen sind entfallen; die Minis-Kachel zeigt „1 sucht eine Vertretung“.
+- **Landschaft** (`Landschaft.svelte`, Ebenen in `lib/landschaft.ts`, Bilder in `static/landschaft/`): Himmel, ferne Hügel, Waldrand, Wiese, Lagerplatz mit Zelt, Wegweiser und Feuer, Erdschichten, über die ganze Scrollhöhe. Parallax über CSS Scroll-Timelines ohne JavaScript, bei reduced motion und in Browsern ohne Unterstützung statisch. Die fünf SVG-Ebenen sind eigene Platzhalter, **Phase 4 tauscht nur die Dateien** (und bei Bedarf Höhe und Versatz in `lib/landschaft.ts`).
+- **`BottomSheet.svelte`** ist die gemeinsame Sheet-Hülle für Profilmenü, Glocke und Aufgaben-Liste.
+- **Entscheidungen** (Plan, E-P6-1 bis E-P6-7): Alben „Nur wer dabei war“ erscheinen bei Familien nicht als Neuigkeit (die Testversion kennt die Teilnahme nicht, Prüfliste K7). Abschnittstitel stehen als Etikett auf Fläche, kein Text direkt auf Hügeln, Wiese oder Boden.
+- **Vorgemerkt:**
+  - Auf sehr breiten Fenstern (über 1500 px) bleibt rechts neben dem Inhalt freie Wiese. Phase 4 kann dort Motive setzen.
+  - `/galerie` zeigt weiter allen alle Alben (Backend #38), nur die Neuigkeiten und die Galerie-Kachel filtern schon.
+  - Der Kinder-Filter „Ansicht für“ wirkt auf nächstes Erlebnis und Aufgaben, nicht auf die Neuigkeiten (bewusst).
+  - Die Lucide-Pfade `sparkles` und `circle-check` sind nicht gegen das Paket geprüft.
+  - In Komponententests (`vitest-browser-svelte`) schlagen `toHaveTextContent` und `toHaveAttribute` mit regulären Ausdrücken fehl; dort Text bzw. Attribut direkt lesen.
+  - Git Bash bricht bei Heredocs mit Backticks ab, auch in Anführungszeichen. Dateien mit Backticks über das Schreibwerkzeug anlegen.
 
 **P5 Glocke ist erledigt** ([Spezifikation](superpowers/specs/2026-11-09-rework-p5-glocke-design.md), [Plan](superpowers/plans/2026-11-09-rework-p5-glocke.md)):
 
@@ -22,7 +39,6 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Bewusst nicht:** keine Tausch-Meldung (Tauschanfragen sind offene Gesuche), keine Push-/Mail-Benachrichtigung. Datenschutz-Prüfliste K6.
 - **Vorgemerkt:**
   - Rechte von `loeschbaresArchiv`, `ungeseheneMassenHinweise` u. ä. hängen am Bereich (`demo.rolle`); auf Familienseiten kann die Glocke einer GL zugleich Elternteil davon abweichen. Weil die Glocke den Gelesen-Stand verschwundener Aufgaben räumt (`erledigteAufgabenVergessen`), würde so eine Aufgabe nach dem Bereichswechsel wieder als ungelesen erscheinen. In den Demodaten betrifft das niemanden (kein Admin mit Eltern-Konto).
-  - Bottom Sheet ist zweimal da (Profilmenü, Glocke), bei Gelegenheit als `BottomSheet.svelte` auslagern.
   - Die Anzahl einer Aufgabe kommt aus der ersten Zahl im Text; bei neuen Aufgabentexten darauf achten.
   - Eigene Infos einer GL stehen im Leitungsraum unter „Meine Kinder“ weiter als „Neue Info … lesen“.
   - Lucide-Pfade der neuen Icons sind nicht gegen das Paket geprüft.
