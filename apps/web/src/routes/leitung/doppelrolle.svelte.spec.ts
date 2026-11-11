@@ -28,44 +28,39 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 	});
 	afterEach(() => page.viewport(414, 896));
 
-	it('Leitungsraum als Katrin: Abschnitt „Meine Kinder“ mit eigener Zahl und Link', async () => {
+	it('Leitungsraum als Katrin: Kachel „Meine Kinder“ bei den Bereichen, mit Vorname, Zahl und Link', async () => {
 		anmelden('leitung');
 		await render(Leitungsraum);
-		const titel = page.getByRole('heading', { level: 2, name: /^Meine Kinder/ });
-		await expect.element(titel).toBeVisible();
-		const abschnitt = page.getByRole('region', { name: /^Meine Kinder/ });
-		const anzahl = abschnitt.getByRole('listitem').elements().length;
-		await expect
-			.element(titel)
-			.toHaveTextContent(anzahl ? `Meine Kinder (${anzahl})` : 'Meine Kinder');
-		await expect
-			.element(abschnitt.getByRole('link', { name: 'Alle Infos zu deinen Kindern' }))
-			.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder$/));
-		// Die Aufgaben führen in den Familienbereich und zählen nicht bei „Bitte erledigen“ mit.
-		for (const link of abschnitt.getByRole('listitem').getByRole('link').elements())
-			expect(link.getAttribute('href')).toMatch(/\/mehr\/(kinder|infos)/);
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		const kachel = bereiche.getByRole('link', { name: /^Meine Kinder/ });
+		await expect.element(kachel).toBeVisible();
+		await expect.element(kachel).toHaveTextContent(/Ben.*offen|Ben.*alles erledigt/);
+		await expect.element(kachel).toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder$/));
+		// Rework P7 (Spez. §2.1): kein eigener Abschnitt mehr, keine Einzelliste.
+		expect(page.getByRole('heading', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
+		expect(document.body.textContent).not.toContain('Alle Infos zu deinen Kindern');
+		// Die Kachel zählt nicht bei „Bitte erledigen“ mit.
 		const erledigen = page.getByRole('region', { name: /^Bitte erledigen/ });
 		for (const link of erledigen.getByRole('link').elements())
 			expect(link.getAttribute('href')).not.toMatch(/\/mehr\//);
 	});
 
-	it('Ben gelöscht (Kette 9): Abschnitt „Meine Kinder“ bleibt, mit dem Leer-Satz', async () => {
+	it('Ben gelöscht (Kette 9): Kachel bleibt, mit dem Leer-Satz statt Vorname', async () => {
 		anmelden('leitung');
 		demo.kinder = demo.kinder.filter((k) => k.id !== 'k-ben');
 		await render(Leitungsraum);
-		await expect
-			.element(page.getByRole('heading', { level: 2, name: 'Meine Kinder', exact: true }))
-			.toBeVisible();
-		await expect
-			.element(page.getByText('Bei deinen Kindern ist gerade nichts zu erledigen.'))
-			.toBeVisible();
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		const kachel = bereiche.getByRole('link', { name: /^Meine Kinder/ });
+		await expect.element(kachel).toBeVisible();
+		await expect.element(kachel).toHaveTextContent('Keine Kinder mehr zugeordnet');
 	});
 
-	it('Leitungsraum als Theresa: kein Abschnitt „Meine Kinder“', async () => {
+	it('Leitungsraum als Theresa: keine Kachel „Meine Kinder“', async () => {
 		anmelden('verantwortlich');
 		await render(Leitungsraum);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Leitungsraum');
-		expect(page.getByRole('heading', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
+		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
+		expect(bereiche.getByRole('link', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
 		expect(document.body.textContent).not.toContain('Alle Infos zu deinen Kindern');
 	});
 

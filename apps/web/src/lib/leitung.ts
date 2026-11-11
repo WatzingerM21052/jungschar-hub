@@ -23,6 +23,22 @@ export function termineDerWoche(termine: KalenderTermin[], stichtag: string): Ka
 		.sort((a, b) => a.start.localeCompare(b.start));
 }
 
+/**
+ * Termine nach Kalendertag gruppiert (Rework P7, Spez. §2.1: „nach Tagen
+ * gruppiert“). `termine` muss schon chronologisch sortiert sein (wie
+ * `termineDerWoche` sie liefert); die Reihenfolge der Tage bleibt erhalten.
+ */
+export function nachTag(termine: KalenderTermin[]): { tag: string; termine: KalenderTermin[] }[] {
+	const gruppen: { tag: string; termine: KalenderTermin[] }[] = [];
+	for (const termin of termine) {
+		const tag = termin.start.slice(0, 10);
+		const letzte = gruppen.at(-1);
+		if (letzte?.tag === tag) letzte.termine.push(termin);
+		else gruppen.push({ tag, termine: [termin] });
+	}
+	return gruppen;
+}
+
 /** Dienste ohne eingeteilten Mini, ab dem Stichtag. */
 export function freieDienste(
 	plan: Gottesdienst[],

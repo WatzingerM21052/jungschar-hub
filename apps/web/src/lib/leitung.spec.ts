@@ -6,6 +6,7 @@ import {
 	anwesenheitOffen,
 	aufgaben,
 	freieDienste,
+	nachTag,
 	offeneAnmeldungen,
 	tagPlus,
 	termineDerWoche,
@@ -341,6 +342,24 @@ describe('Leitung: Kennzahlen', () => {
 				expect(a.kurz!.length, a.id).toBeLessThanOrEqual(28);
 			}
 		}
+	});
+});
+
+describe('nachTag (Rework P7, Spez. §2.1: „nach Tagen gruppiert“)', () => {
+	it('fasst Termine desselben Tages in eine Gruppe, Reihenfolge bleibt erhalten', () => {
+		const woche = termineDerWoche(termine, '2026-10-14');
+		expect(woche.map((t) => t.id)).toEqual(['f-1016', 'w-1016', 'm-1017', 'm-1018']);
+		const gruppen = nachTag(woche);
+		expect(gruppen.map((g) => g.tag)).toEqual(['2026-10-16', '2026-10-17', '2026-10-18']);
+		expect(gruppen.map((g) => g.termine.map((t) => t.id))).toEqual([
+			['f-1016', 'w-1016'],
+			['m-1017'],
+			['m-1018']
+		]);
+	});
+
+	it('leere Liste ergibt leere Gruppen', () => {
+		expect(nachTag([])).toEqual([]);
 	});
 });
 
