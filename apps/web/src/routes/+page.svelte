@@ -162,8 +162,8 @@
 									dienst.gottesdienst.start
 								)}</span
 							>
-							<h2>{dienst.rolle} · {dienst.gottesdienst.titel}</h2>
-							<p>Pfarrkirche · 20 Minuten vorher in der Sakristei</p>
+							<h2>{dienst.gottesdienst.titel}</h2>
+							<p>{dienst.rolle} · Pfarrkirche · 20 Minuten vorher in der Sakristei</p>
 						{:else if termin}
 							<span class="naechstes-meta" id="naechstes-titel"
 								>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
