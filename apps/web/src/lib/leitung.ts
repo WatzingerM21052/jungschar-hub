@@ -64,7 +64,17 @@ export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): n
 		.reduce((summe, a) => summe + a.angemeldet, 0);
 }
 
-export type Aufgabe = { id: string; text: string; pfad: string; dringend?: boolean };
+/**
+ * Eine Aufgabe für „Bitte erledigen“. `text` ist der volle Satz (Glocke,
+ * Meldungen, Vorlesen; die erste Zahl darin ist die Anzahl, P5). `kurz` steht
+ * auf den Pillen im Leitungsraum (Rework P7), höchstens 28 Zeichen.
+ */
+export type Aufgabe = { id: string; text: string; kurz?: string; pfad: string; dringend?: boolean };
+
+/** „1 Kind“ / „3 Kinder“ für die Kurztexte. */
+function mehrzahlKurz(n: number, eins: string, viele: string): string {
+	return `${n} ${n === 1 ? eins : viele}`;
+}
 
 /**
  * Aufgabenliste der Übersicht, die dringenden zuerst. `anmeldungenWartend`,
@@ -116,6 +126,7 @@ export function aufgaben(eingabe: {
 		liste.push({
 			id: 'uebergabe-laeuft',
 			text: 'Antrag auf Admin-Übergabe läuft: bitte ansehen',
+			kurz: 'Admin-Übergabe läuft',
 			pfad: '/leitung/verwaltung#anfragen',
 			dringend: true
 		});
@@ -123,6 +134,7 @@ export function aufgaben(eingabe: {
 		liste.push({
 			id: 'uebergabe-bestaetigen',
 			text: 'Antrag auf Admin-Übergabe bestätigen',
+			kurz: 'Admin-Übergabe bestätigen',
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const offen = eingabe.anwesenheitOffen ?? 0;
@@ -133,6 +145,7 @@ export function aufgaben(eingabe: {
 				offen === 1
 					? 'Anwesenheit für 1 Gruppenstunde eintragen'
 					: `Anwesenheit für ${offen} Gruppenstunden eintragen`,
+			kurz: offen === 1 ? 'Anwesenheit · 1 Stunde' : `Anwesenheit · ${offen} Stunden`,
 			pfad: '/leitung/gruppe'
 		});
 	const anmeldungen = eingabe.anmeldungenWartend ?? 0;
@@ -143,6 +156,7 @@ export function aufgaben(eingabe: {
 				anmeldungen === 1
 					? '1 Anmeldung wartet auf Bestätigung'
 					: `${anmeldungen} Anmeldungen warten auf Bestätigung`,
+			kurz: anmeldungen === 1 ? 'Anmeldung bestätigen' : `${anmeldungen} Anmeldungen bestätigen`,
 			pfad: '/leitung/gruppe#aufnehmen',
 			dringend: true
 		});
@@ -154,6 +168,7 @@ export function aufgaben(eingabe: {
 				wechsel === 1
 					? '1 Wechsel-Anfrage zu beantworten'
 					: `${wechsel} Wechsel-Anfragen zu beantworten`,
+			kurz: wechsel === 1 ? 'Wechsel-Anfrage' : `${wechsel} Wechsel-Anfragen`,
 			pfad: '/leitung/gruppe#aufnehmen',
 			dringend: (eingabe.wechselUeberfaellig ?? 0) > 0
 		});
@@ -164,6 +179,7 @@ export function aufgaben(eingabe: {
 				eingabe.wartend === 1
 					? '1 Tausch wartet auf Bestätigung'
 					: `${eingabe.wartend} Tausche warten auf Bestätigung`,
+			kurz: eingabe.wartend === 1 ? 'Tausch bestätigen' : `${eingabe.wartend} Tausche bestätigen`,
 			pfad: '/leitung/minis',
 			dringend: true
 		});
@@ -174,6 +190,7 @@ export function aufgaben(eingabe: {
 				eingabe.frei === 1
 					? '1 Mini-Dienst ist noch frei'
 					: `${eingabe.frei} Mini-Dienste sind noch frei`,
+			kurz: eingabe.frei === 1 ? 'Mini-Dienst frei' : `${eingabe.frei} Mini-Dienste frei`,
 			pfad: '/leitung/minis'
 		});
 	if (eingabe.fundGemeldet > 0)
@@ -182,6 +199,10 @@ export function aufgaben(eingabe: {
 			text:
 				eingabe.fundGemeldet === 1
 					? '1 Fundstück übergeben'
+					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
+			kurz:
+				eingabe.fundGemeldet === 1
+					? 'Fundstück übergeben'
 					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
 			pfad: '/fundbuero'
 		});
@@ -193,6 +214,7 @@ export function aufgaben(eingabe: {
 				jahreswechsel === 1
 					? 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus'
 					: `Neues Jungscharjahr: ${jahreswechsel} Kinder wachsen aus der Gruppe heraus`,
+			kurz: `Jahreswechsel · ${mehrzahlKurz(jahreswechsel, 'Kind', 'Kinder')}`,
 			pfad: '/leitung/gruppe#jahreswechsel'
 		});
 	const ueberfaellig = eingabe.loeschanfragenUeberfaellig ?? 0;
@@ -203,6 +225,8 @@ export function aufgaben(eingabe: {
 				ueberfaellig === 1
 					? '1 Löschantrag von Eltern seit über 2 Wochen offen'
 					: `${ueberfaellig} Löschanträge von Eltern seit über 2 Wochen offen`,
+			kurz:
+				ueberfaellig === 1 ? 'Löschantrag überfällig' : `${ueberfaellig} Löschanträge überfällig`,
 			pfad: '/leitung/verwaltung#anfragen',
 			dringend: true
 		});
@@ -214,6 +238,7 @@ export function aufgaben(eingabe: {
 				loeschanfragen === 1
 					? '1 Löschanfrage zu bearbeiten'
 					: `${loeschanfragen} Löschanfragen zu bearbeiten`,
+			kurz: loeschanfragen === 1 ? 'Löschanfrage' : `${loeschanfragen} Löschanfragen`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const aufloesungen = eingabe.aufloesungen ?? 0;
@@ -224,6 +249,7 @@ export function aufgaben(eingabe: {
 				aufloesungen === 1
 					? '1 Gruppe auflösen bestätigen'
 					: `${aufloesungen} Gruppen auflösen bestätigen`,
+			kurz: aufloesungen === 1 ? 'Gruppe auflösen' : `${aufloesungen} Gruppen auflösen`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const massenHinweise = eingabe.massenHinweise ?? 0;
@@ -234,6 +260,10 @@ export function aufgaben(eingabe: {
 				massenHinweise === 1
 					? '1 Massen-Löschung zur Kenntnis nehmen'
 					: `${massenHinweise} Massen-Löschungen zur Kenntnis nehmen`,
+			kurz:
+				massenHinweise === 1
+					? 'Massen-Löschung ansehen'
+					: `${massenHinweise} Massen-Löschungen ansehen`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const ohneGruppeLange = eingabe.ohneGruppeLange ?? 0;
@@ -241,6 +271,7 @@ export function aufgaben(eingabe: {
 		liste.push({
 			id: 'ohne-gruppe-lange',
 			text: `${ohneGruppeLange} ${ohneGruppeLange === 1 ? 'Kind' : 'Kinder'} seit 3 Monaten ohne Gruppe`,
+			kurz: `${mehrzahlKurz(ohneGruppeLange, 'Kind', 'Kinder')} ohne Gruppe`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const volljaehrig = eingabe.volljaehrigOhneKonto ?? 0;
@@ -248,6 +279,7 @@ export function aufgaben(eingabe: {
 		liste.push({
 			id: 'volljaehrig-ohne-konto',
 			text: `${volljaehrig} volljährig ohne eigenes Konto`,
+			kurz: `${volljaehrig} volljährig ohne Konto`,
 			pfad: '/leitung/verwaltung#anfragen'
 		});
 	const protokollLoeschbar = eingabe.protokollLoeschbar ?? 0;
@@ -258,6 +290,7 @@ export function aufgaben(eingabe: {
 				protokollLoeschbar === 1
 					? 'Protokoll-Archiv: 1 alter Eintrag darf gelöscht werden'
 					: `Protokoll-Archiv: ${protokollLoeschbar} alte Einträge dürfen gelöscht werden`,
+			kurz: 'Protokoll-Archiv aufräumen',
 			pfad: '/leitung/verwaltung/protokoll#archiv'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
