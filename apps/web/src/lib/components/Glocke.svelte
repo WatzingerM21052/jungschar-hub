@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
+	import BottomSheet from './BottomSheet.svelte';
 	import Icon from './Icon.svelte';
 	import {
 		alleGelesen,
@@ -30,8 +31,7 @@
 	 * im Profilmenü (P4) samt Review-Lehren: Zustand beim `pointerdown`
 	 * merken, Esc am Dokument, Routenwechsel und Klick auf einen Eintrag
 	 * schließen, pro Breite rendert nur die zuständige Instanz (`fuer`).
-	 * Die Sheet-Hülle ist aus `ProfilMenue.svelte` übernommen, nicht
-	 * ausgelagert (siehe Bericht P5, Task 4).
+	 * Die Sheet-Hülle ist seit P6 `BottomSheet.svelte`.
 	 */
 	let { fuer }: { fuer?: 'pc' | 'handy' } = $props();
 
@@ -43,7 +43,6 @@
 	let knopf = $state<HTMLButtonElement>();
 	let bereich = $state<HTMLDivElement>();
 	let titel = $state<HTMLHeadingElement>();
-	let sheet = $state<HTMLDialogElement>();
 	/** War das Panel offen, als der Zeiger auf die Glocke drückte? (P4, Review W1) */
 	let warOffenBeimDruck: boolean | null = null;
 
@@ -83,8 +82,8 @@
 		artWahl = '';
 		offen = true;
 		ueberlagerung.offen = 'glocke';
+		// Nach `tick` ist das Sheet am Handy schon offen (Effekt in `BottomSheet`).
 		await tick();
-		if (!pc && sheet && !sheet.open) sheet.showModal();
 		titel?.focus();
 	}
 
@@ -100,7 +99,6 @@
 		if (!offen) return;
 		offen = false;
 		if (ueberlagerung.offen === 'glocke') ueberlagerung.offen = null;
-		if (sheet?.open) sheet.close();
 		if (fokusZurueck) knopf?.focus();
 	}
 
@@ -166,24 +164,6 @@
 	function waehlen(id: string) {
 		meldungGelesen(id);
 		schliessen(false);
-	}
-
-	// Wischen nach unten am Griff schließt das Sheet ab 80 px (wie im Profilmenü).
-	let zugStart: number | null = null;
-	let zug = $state(0);
-	function ziehenStart(e: PointerEvent) {
-		zugStart = e.clientY;
-		(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-	}
-	function ziehen(e: PointerEvent) {
-		if (zugStart !== null) zug = Math.max(0, e.clientY - zugStart);
-	}
-	function ziehenEnde() {
-		if (zugStart === null) return;
-		const weit = zug >= 80;
-		zugStart = null;
-		zug = 0;
-		if (weit) schliessen();
 	}
 </script>
 
@@ -278,38 +258,15 @@
 </div>
 
 {#if !pc && zustaendig}
-	<dialog
-		bind:this={sheet}
+	<BottomSheet
+		{offen}
+		onschliessen={() => schliessen()}
 		id={panelId}
-		class="glocke-sheet"
-		aria-labelledby={titelId}
-		oncancel={() => schliessen()}
-		onclose={() => {
-			// Esc bzw. Zurück-Geste schließen am Zustand vorbei (wie im Profilmenü).
-			if (!sheet?.open && offen) schliessen();
-		}}
-		onclick={(e) => {
-			// Tippen auf den abgedunkelten Hintergrund schließt.
-			if (e.target === sheet) schliessen();
-		}}
+		klasse="glocke-sheet"
+		ariaLabelledby={titelId}
 	>
-		{#if offen}
-			<div class="panel" style:translate={zug ? `0 ${zug}px` : undefined}>
-				<!-- Nur eine Geste zusätzlich: Esc, Zurück und der Hintergrund schließen ebenso. -->
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div
-					class="zieh"
-					onpointerdown={ziehenStart}
-					onpointermove={ziehen}
-					onpointerup={ziehenEnde}
-					onpointercancel={ziehenEnde}
-				>
-					<span class="griff" aria-hidden="true"></span>
-				</div>
-				{@render inhalt()}
-			</div>
-		{/if}
-	</dialog>
+		{@render inhalt()}
+	</BottomSheet>
 {/if}
 
 <style>
@@ -550,55 +507,5 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 		border: 0;
-	}
-
-	/* Bottom Sheet am Handy: unten, höchstens 85 dvh, Inhalt scrollt intern (wie im Profilmenü). */
-	.glocke-sheet {
-		margin: auto auto 0;
-		width: min(100%, 560px);
-		max-width: 100%;
-		max-height: 85dvh;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		overflow: visible;
-	}
-	.glocke-sheet::backdrop {
-		background: rgba(11, 40, 42, 0.45);
-	}
-	.panel {
-		box-sizing: border-box;
-		max-height: 85dvh;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 0 var(--abstand-4) calc(var(--abstand-4) + env(safe-area-inset-bottom, 0px));
-		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
-		background: var(--flaeche);
-		color: var(--text);
-		box-shadow: var(--schatten-ueberlagerung);
-	}
-	.zieh {
-		touch-action: none;
-		cursor: grab;
-		padding-bottom: var(--abstand-1);
-	}
-	.griff {
-		display: block;
-		width: 40px;
-		height: 4px;
-		margin: var(--abstand-2) auto var(--abstand-1);
-		border-radius: var(--radius-pille);
-		background: var(--farbe-linie);
-	}
-	/* Nur das Panel fährt kurz hoch, keine Klickziele; ohne Bewegung bei reduced motion. */
-	@media (prefers-reduced-motion: no-preference) {
-		.glocke-sheet[open] .panel {
-			animation: hoch 0.2s ease-out;
-		}
-	}
-	@keyframes hoch {
-		from {
-			translate: 0 100%;
-		}
 	}
 </style>

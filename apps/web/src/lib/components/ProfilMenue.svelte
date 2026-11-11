@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import AnsichtWechseln from './AnsichtWechseln.svelte';
+	import BottomSheet from './BottomSheet.svelte';
 	import Icon from './Icon.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -41,7 +42,6 @@
 	let knopf = $state<HTMLButtonElement>();
 	let bereich = $state<HTMLDivElement>();
 	let liste = $state<HTMLElement>();
-	let sheet = $state<HTMLDialogElement>();
 	/** Index des Punkts mit `tabindex=0` im Dropdown (0 = Ansicht wechseln, zuletzt Ausloggen). */
 	let aktiv = $state(0);
 	/**
@@ -74,8 +74,8 @@
 		offen = true;
 		ueberlagerung.offen = 'profil';
 		aktiv = 0;
+		// Nach `tick` ist das Sheet am Handy schon offen (Effekt in `BottomSheet`).
 		await tick();
-		if (!pc && sheet && !sheet.open) sheet.showModal();
 		punkte()[0]?.focus();
 	}
 
@@ -92,7 +92,6 @@
 		if (!offen) return;
 		offen = false;
 		if (ueberlagerung.offen === 'profil') ueberlagerung.offen = null;
-		if (sheet?.open) sheet.close();
 		if (fokusZurueck) knopf?.focus();
 	}
 
@@ -167,24 +166,6 @@
 		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
 		await goto(resolve('/einloggen'));
 		abmelden();
-	}
-
-	// Wischen nach unten am Griff bzw. Kopf schließt das Sheet ab 80 px.
-	let zugStart: number | null = null;
-	let zug = $state(0);
-	function ziehenStart(e: PointerEvent) {
-		zugStart = e.clientY;
-		(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-	}
-	function ziehen(e: PointerEvent) {
-		if (zugStart !== null) zug = Math.max(0, e.clientY - zugStart);
-	}
-	function ziehenEnde() {
-		if (zugStart === null) return;
-		const weit = zug >= 80;
-		zugStart = null;
-		zug = 0;
-		if (weit) schliessen();
 	}
 </script>
 
@@ -277,61 +258,36 @@
 </div>
 
 {#if !pc && zustaendig}
-	<dialog
-		bind:this={sheet}
+	<!-- Hülle seit P6 gemeinsam (`BottomSheet`), der Kopf liegt im Ziehbereich. -->
+	<BottomSheet
+		{offen}
+		onschliessen={() => schliessen()}
 		id={menueId}
-		class="sheet"
-		aria-label="Profilmenü"
-		aria-describedby={kopfId}
-		oncancel={() => schliessen()}
-		onclose={() => {
-			// Esc bzw. Zurück-Geste schließen am Zustand vorbei (Ergänzung T2, 3). Das
-			// Ereignis kommt verzögert: Ist das Sheet schon wieder offen, nichts tun.
-			if (!sheet?.open && offen) schliessen();
-		}}
-		onclick={(e) => {
-			// Tippen auf den abgedunkelten Hintergrund schließt.
-			if (e.target === sheet) schliessen();
-		}}
+		ariaLabel="Profilmenü"
+		ariaDescribedby={kopfId}
+		{kopf}
 	>
-		<!-- Inhalt nur, solange es offen ist: kein versteckter Kontoname im Kopf. -->
-		{#if offen}
-			<div class="panel" style:translate={zug ? `0 ${zug}px` : undefined}>
-				<!-- Nur eine Geste zusätzlich: Esc, Zurück und der Hintergrund schließen ebenso. -->
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div
-					class="zieh"
-					onpointerdown={ziehenStart}
-					onpointermove={ziehen}
-					onpointerup={ziehenEnde}
-					onpointercancel={ziehenEnde}
+		<ul bind:this={liste}>
+			<li>
+				<button type="button" data-punkt onclick={wechselnZeigen}
+					>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
 				>
-					<span class="griff" aria-hidden="true"></span>
-					{@render kopf()}
-				</div>
-				<ul bind:this={liste}>
-					<li>
-						<button type="button" data-punkt onclick={wechselnZeigen}
-							>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
-						>
-					</li>
-					{#each eintraege as e (e.id)}
-						<li>
-							<a data-punkt href={resolve(e.pfad as '/')} onclick={() => schliessen(false)}
-								>{@render inhalt(e.icon, e.label)}</a
-							>
-						</li>
-					{/each}
-					<li class="trenner" aria-hidden="true"></li>
-					<li>
-						<button type="button" data-punkt onclick={ausloggen}
-							>{@render inhalt(profilAktionIcons.ausloggen, wortschatz.ausloggen.name)}</button
-						>
-					</li>
-				</ul>
-			</div>
-		{/if}
-	</dialog>
+			</li>
+			{#each eintraege as e (e.id)}
+				<li>
+					<a data-punkt href={resolve(e.pfad as '/')} onclick={() => schliessen(false)}
+						>{@render inhalt(e.icon, e.label)}</a
+					>
+				</li>
+			{/each}
+			<li class="trenner" aria-hidden="true"></li>
+			<li>
+				<button type="button" data-punkt onclick={ausloggen}
+					>{@render inhalt(profilAktionIcons.ausloggen, wortschatz.ausloggen.name)}</button
+				>
+			</li>
+		</ul>
+	</BottomSheet>
 {/if}
 
 {#if zustaendig}
@@ -488,54 +444,5 @@
 		color: var(--hinweis-text);
 		font-size: var(--text-etikett);
 		font-weight: 700;
-	}
-
-	/* Bottom Sheet am Handy: unten, höchstens 85 dvh, Inhalt scrollt intern. */
-	.sheet {
-		margin: auto auto 0;
-		width: min(100%, 560px);
-		max-width: 100%;
-		max-height: 85dvh;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		overflow: visible;
-	}
-	.sheet::backdrop {
-		background: rgba(11, 40, 42, 0.45);
-	}
-	.panel {
-		box-sizing: border-box;
-		max-height: 85dvh;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 0 var(--abstand-4) calc(var(--abstand-4) + env(safe-area-inset-bottom, 0px));
-		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
-		background: var(--flaeche);
-		color: var(--text);
-		box-shadow: var(--schatten-ueberlagerung);
-	}
-	.zieh {
-		touch-action: none;
-		cursor: grab;
-	}
-	.griff {
-		display: block;
-		width: 40px;
-		height: 4px;
-		margin: var(--abstand-2) auto var(--abstand-1);
-		border-radius: var(--radius-pille);
-		background: var(--farbe-linie);
-	}
-	/* Nur das Panel fährt kurz hoch, keine Klickziele; ohne Bewegung bei reduced motion. */
-	@media (prefers-reduced-motion: no-preference) {
-		.sheet[open] .panel {
-			animation: hoch 0.2s ease-out;
-		}
-	}
-	@keyframes hoch {
-		from {
-			translate: 0 100%;
-		}
 	}
 </style>

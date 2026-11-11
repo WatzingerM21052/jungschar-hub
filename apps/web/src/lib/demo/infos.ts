@@ -1,3 +1,5 @@
+import { zeitVor } from './termine';
+
 /**
  * Infos der Leitung an alle Eltern einer Gruppe (Testversion, erfunden).
  * Es gibt bewusst keine Nachrichten an einzelne Kinder (Konzept Kap. 7.1).
@@ -18,7 +20,6 @@ export type GruppenInfo = {
  * kam 3 Tage vorher um 18:20, damit sie an jedem Stichtag frisch ist.
  */
 export function startInfos(heute: string): GruppenInfo[] {
-	const [j, m, t] = heute.split('-').map(Number);
 	return [
 		{
 			id: 'i-1',
@@ -27,7 +28,7 @@ export function startInfos(heute: string): GruppenInfo[] {
 			text: 'In der Herbstwerkstatt am 23. Oktober basteln wir Laternen. Bitte gebt euren Kindern ein leeres Marmeladeglas mit. Danke!',
 			von: 'Michael',
 			vonId: 'p-michael',
-			zeit: new Date(j, m - 1, t - 3, 18, 20).toISOString()
+			zeit: zeitVor(heute, 3, 18, 20)
 		}
 	];
 }

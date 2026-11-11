@@ -1,5 +1,6 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
-import type { KalenderTermin } from './termine';
+import { tagSchluessel } from '../kalender';
+import { demoStichtag, zeitVor, type KalenderTermin } from './termine';
 
 export type AktionDetail = {
 	id: string;
@@ -16,9 +17,12 @@ export type AktionDetail = {
 	beschreibung: string;
 	mitbringen: string[];
 	ablauf: { wann: string; was: string }[];
+	/** Seit wann die Aktion ausgeschrieben ist (ISO), für die Neuigkeiten der Startseite (Rework P6). */
+	ausgeschrieben: string;
 };
 
-export const aktionen: AktionDetail[] = [
+/** Die Aktionen ohne Zeitpunkt der Ausschreibung; den setzt `aktionenAm` relativ zum Stichtag. */
+const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 	{
 		id: 'herbstausflug',
 		titel: 'Herbstausflug Tierpark',
@@ -86,6 +90,23 @@ export const aktionen: AktionDetail[] = [
 		]
 	}
 ];
+
+/** Vor wie vielen Tagen eine Aktion ausgeschrieben wurde (R6: an jedem Stichtag gleich frisch). */
+const ausgeschriebenVor: Record<string, number> = {
+	herbstausflug: 24,
+	'sternsingen-2027': 11,
+	'lager-2027': 5
+};
+
+/** Die Fantasie-Aktionen für einen Stichtag (ISO-Tag), `ausgeschrieben` relativ dazu. */
+export function aktionenAm(heute: string): AktionDetail[] {
+	return grunddaten.map((a) => ({
+		...structuredClone(a),
+		ausgeschrieben: zeitVor(heute, ausgeschriebenVor[a.id] ?? 40)
+	}));
+}
+
+export const aktionen: AktionDetail[] = aktionenAm(demoStichtag(tagSchluessel(new Date())));
 
 export type AnmeldeStatus = 'offen' | 'fast-voll' | 'warteliste' | 'geschlossen';
 
