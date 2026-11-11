@@ -1,0 +1,673 @@
+// Bildwelt des Jungschar-Hubs als eigene SVG-Serie (Phase 4, Art Direction in
+// docs/design-rework-2.0/art-direction.md). Erzeugt Aktions-Titelbilder,
+// Leerzustände, Abzeichen, Album-Cover und Fundstücke.
+//
+// Aufruf aus dem Repo-Wurzelordner:  node tools/bildwelt/bilder.mjs
+// Die Dateien landen unter apps/web/static/bilder/. Alles ist eigene Grafik,
+// ohne Personen, Schrift oder fremde Vorlagen. Gleicher Aufruf, gleiche Bilder
+// (fester Zufallsstart je Bild).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ziel = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'apps', 'web', 'static', 'bilder');
+
+/* ── Farben (Art Direction §3) ─────────────────────────────────────────── */
+const F = {
+	himmel: ['#e6f4f5', '#f3f7f6', '#fbf3e0'],
+	fern: ['#cfe6e6', '#a9cfd1'],
+	mitte: ['#7fb5ad', '#4f928c', '#2f6f6a'],
+	nah: ['#1f5a58', '#0b4a50'],
+	wiese: ['#d9e4b0', '#b9d6a8', '#9cc48c', '#7fae72', '#5f9458'],
+	sand: ['#f1e7d2', '#e3d2ae', '#cdb07a'],
+	erde: ['#a17d49', '#7f5f33', '#6e5226', '#4d3a1c'],
+	gelb: '#fdc638',
+	glut: '#d9952f',
+	rot: '#b8312f',
+	schnee: ['#fbfdfc', '#eaf4f4', '#d3ecee']
+};
+
+/* ── Werkzeug ──────────────────────────────────────────────────────────── */
+function zufall(seed) {
+	let a = seed >>> 0;
+	return () => {
+		a |= 0;
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+const r = (n) => Math.round(n * 10) / 10;
+let zaehler = 0;
+/** Senkrechter Verlauf, gibt [defs, fill] zurück. */
+function verlauf(oben, unten, mitte) {
+	const id = 'v' + zaehler++;
+	const stopps = mitte
+		? `<stop offset="0" stop-color="${oben}"/><stop offset=".55" stop-color="${mitte}"/><stop offset="1" stop-color="${unten}"/>`
+		: `<stop offset="0" stop-color="${oben}"/><stop offset="1" stop-color="${unten}"/>`;
+	return [`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stopps}</linearGradient>`, `url(#${id})`];
+}
+function schein(farbe, staerke = 0.5) {
+	const id = 'g' + zaehler++;
+	return [
+		`<radialGradient id="${id}"><stop offset="0" stop-color="${farbe}" stop-opacity="${staerke}"/><stop offset="1" stop-color="${farbe}" stop-opacity="0"/></radialGradient>`,
+		`url(#${id})`
+	];
+}
+/** Wellige Höhenlinie über die Breite w. */
+const linie = (w, basis, wellen) => (x) =>
+	basis + wellen.reduce((s, [amp, k, ph]) => s + amp * Math.sin((2 * Math.PI * k * x) / w + ph), 0);
+function flaeche(w, h, f, fill) {
+	let d = `M0 ${h}L0 ${r(f(0))}`;
+	for (let x = 12; x <= w; x += 12) d += `L${x} ${r(f(Math.min(x, w)))}`;
+	return `<path d="${d}L${w} ${h}Z" fill="${fill}"/>`;
+}
+function fichte(x, y, h, farbe, schnee) {
+	const w = h * 0.42;
+	const s = (f, b) =>
+		`M${r(x)} ${r(y - h * f)}L${r(x + w * b)} ${r(y - h * (f - 0.42))}L${r(x - w * b)} ${r(y - h * (f - 0.42))}Z`;
+	let aus = `<path d="${s(1, 0.55)}${s(0.74, 0.78)}${s(0.46, 1)}M${r(x - h * 0.035)} ${r(y - h * 0.06)}h${r(h * 0.07)}v${r(h * 0.08)}h${r(-h * 0.07)}z" fill="${farbe}"/>`;
+	if (schnee) {
+		const k = (f, b) =>
+			`M${r(x)} ${r(y - h * f)}L${r(x + w * b * 0.5)} ${r(y - h * (f - 0.2))}Q${r(x)} ${r(y - h * (f - 0.13))} ${r(x - w * b * 0.5)} ${r(y - h * (f - 0.2))}Z`;
+		aus += `<path d="${k(1, 0.55)}${k(0.74, 0.78)}${k(0.46, 1)}" fill="${schnee}"/>`;
+	}
+	return aus;
+}
+function laubbaum(x, y, h, farbe, licht, stamm = F.erde[2]) {
+	const rx = h * 0.34;
+	const ry = h * 0.4;
+	return (
+		`<rect x="${r(x - h * 0.035)}" y="${r(y - h * 0.4)}" width="${r(h * 0.07)}" height="${r(h * 0.42)}" fill="${stamm}"/>` +
+		`<ellipse cx="${r(x)}" cy="${r(y - h * 0.62)}" rx="${r(rx)}" ry="${r(ry)}" fill="${farbe}"/>` +
+		`<ellipse cx="${r(x - rx * 0.28)}" cy="${r(y - h * 0.72)}" rx="${r(rx * 0.6)}" ry="${r(ry * 0.55)}" fill="${licht}" opacity=".55"/>`
+	);
+}
+function wolke(x, y, s, deck = 0.9) {
+	const e = (dx, dy, rx, ry) => `<ellipse cx="${r(x + dx * s)}" cy="${r(y + dy * s)}" rx="${r(rx * s)}" ry="${r(ry * s)}"/>`;
+	return `<g fill="#fbfdfc" opacity="${deck}">${e(-58, 6, 46, 20)}${e(-14, -8, 44, 30)}${e(34, -2, 40, 24)}${e(74, 8, 34, 16)}<rect x="${r(x - 100 * s)}" y="${r(y + 6 * s)}" width="${r(204 * s)}" height="${r(20 * s)}" rx="${r(10 * s)}"/></g>`;
+}
+const vogel = (x, y, s, farbe = F.mitte[1]) =>
+	`<path d="M${r(x - 9 * s)} ${r(y)}q${r(4.5 * s)} ${r(-6 * s)} ${r(9 * s)} 0q${r(4.5 * s)} ${r(-6 * s)} ${r(9 * s)} 0" fill="none" stroke="${farbe}" stroke-width="${r(1.8 * s)}" stroke-linecap="round"/>`;
+const schatten = (x, y, rx, ry, farbe = F.wiese[4], deck = 0.45) =>
+	`<ellipse cx="${r(x)}" cy="${r(y)}" rx="${r(rx)}" ry="${r(ry)}" fill="${farbe}" opacity="${deck}"/>`;
+
+/** Firstzelt mit Wimpel (Art Direction §5.1). (x, y) = vordere Mitte am Boden, s = Größe. */
+function zelt(x, y, s = 1, { wimpel = true, stoff = F.sand[0], seite = '#dccba2', boden = F.wiese[4] } = {}) {
+	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
+	return (
+		schatten(x + 52 * s, y + 3 * s, 96 * s, 9 * s, boden, 0.5) +
+		`<path d="M${p(0, -76)}L${p(70, -66)}L${p(112, -5)}L${p(50, 0)}Z" fill="${seite}"/>` +
+		`<path d="M${p(-50, 0)}L${p(0, -76)}L${p(50, 0)}Z" fill="${stoff}"/>` +
+		`<path d="M${p(-17, 0)}L${p(0, -48)}L${p(17, 0)}Z" fill="${F.nah[1]}"/>` +
+		`<path d="M${p(0, -48)}L${p(17, 0)}L${p(27, 0)}L${p(5, -50)}Z" fill="${F.sand[1]}"/>` +
+		`<path d="M${p(-50, 0)}L${p(-67, 5)}M${p(112, -5)}L${p(127, 2)}" stroke="${F.sand[2]}" stroke-width="${r(1.6 * s)}" stroke-linecap="round"/>` +
+		(wimpel
+			? `<path d="M${p(0, -76)}L${p(0, -104)}" stroke="${F.erde[1]}" stroke-width="${r(2.6 * s)}" stroke-linecap="round"/><path d="M${p(0, -104)}L${p(28, -96.5)}L${p(0, -89)}Z" fill="${F.gelb}"/>`
+			: '')
+	);
+}
+/** Wegweiser mit zwei Brettern ohne Schrift (§5.2). */
+function wegweiser(x, y, s = 1, boden = F.wiese[4]) {
+	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
+	return (
+		schatten(x + 14 * s, y + 1 * s, 24 * s, 4 * s, boden, 0.5) +
+		`<rect x="${r(x - 3.5 * s)}" y="${r(y - 78 * s)}" width="${r(7 * s)}" height="${r(79 * s)}" rx="${r(2 * s)}" fill="${F.erde[1]}"/>` +
+		`<path d="M${p(-6, -74)}L${p(34, -74)}L${p(44, -65.5)}L${p(34, -57)}L${p(-6, -57)}Z" fill="${F.sand[2]}"/>` +
+		`<path d="M${p(6, -50)}L${p(-30, -50)}L${p(-40, -42)}L${p(-30, -34)}L${p(6, -34)}Z" fill="#b8975c"/>`
+	);
+}
+/** Kleines Lagerfeuer im Steinring (§5.3). */
+function feuer(x, y, s = 1, defs, { rauch = true } = {}) {
+	const [d, glut] = schein(F.gelb, 0.5);
+	defs.push(d);
+	let steine = '';
+	for (let i = 0; i < 9; i++) {
+		const w = (i / 9) * Math.PI * 2;
+		steine += `<ellipse cx="${r(x + Math.cos(w) * 24 * s)}" cy="${r(y + Math.sin(w) * 8 * s)}" rx="${r((6 + (i % 3)) * s)}" ry="${r((4 + (i % 2)) * s)}" fill="${i % 2 ? F.sand[1] : F.sand[2]}"/>`;
+	}
+	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
+	const c = (...z) => z.map((v) => r(v * s)).join(' ');
+	return (
+		`<circle cx="${r(x)}" cy="${r(y - 14 * s)}" r="${r(62 * s)}" fill="${glut}"/>` +
+		steine +
+		`<path d="M${p(-19, -2)}l${c(34, -9)}M${p(19, -2)}l${c(-34, -9)}M${p(-4, 2)}l${c(8, -14)}" stroke="${F.erde[2]}" stroke-width="${r(5.5 * s)}" stroke-linecap="round"/>` +
+		`<path d="M${p(0, -44)}c${c(13, 12, 15, 22, 9, 31)}c${c(-4, 6, -14, 6, -18, 0)}c${c(-6, -9, -2, -17, 4, -22)}c${c(1, 5, 3, 7, 5, 7)}c${c(2, -5, 2, -10, 0, -16)}z" fill="${F.gelb}"/>` +
+		`<path d="M${p(1, -26)}c${c(6, 6, 6, 11, 3, 14)}c${c(-2, 3, -7, 3, -9, 0)}c${c(-2, -4, 0, -8, 6, -14)}z" fill="${F.glut}"/>` +
+		(rauch
+			? `<path d="M${p(2, -50)}c${c(-8, -12, 7, -18, 1, -32)}c${c(-3, -8, 4, -13, 3, -20)}" fill="none" stroke="${F.himmel[1]}" stroke-width="${r(3 * s)}" stroke-linecap="round" opacity=".6"/>`
+			: '')
+	);
+}
+function gras(w, f, z, farbe = F.wiese[4], von = 0, bis = w) {
+	let d = '';
+	for (let x = von + 10; x < bis; x += 20 + z() * 44) {
+		const y = f(x) + 3;
+		const g = 7 + z() * 8;
+		d += `M${r(x - g * 0.5)} ${r(y)}q${r(g * 0.1)} ${r(-g * 0.8)} ${r(-g * 0.3)} ${r(-g)}M${r(x)} ${r(y)}v${r(-g * 1.25)}M${r(x + g * 0.5)} ${r(y)}q${r(-g * 0.1)} ${r(-g * 0.8)} ${r(g * 0.35)} ${r(-g)}`;
+	}
+	return `<path d="${d}" fill="none" stroke="${farbe}" stroke-width="2" stroke-linecap="round"/>`;
+}
+/** Stern mit n Zacken. */
+function stern(x, y, aussen, innen, n = 5, drehung = -Math.PI / 2) {
+	let d = '';
+	for (let i = 0; i < n * 2; i++) {
+		const rad = i % 2 ? innen : aussen;
+		const w = drehung + (i * Math.PI) / n;
+		d += `${i ? 'L' : 'M'}${r(x + Math.cos(w) * rad)} ${r(y + Math.sin(w) * rad)}`;
+	}
+	return d + 'Z';
+}
+function svg(w, h, defs, inhalt) {
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${inhalt}</svg>\n`;
+}
+function schreiben(pfad, text) {
+	const datei = join(ziel, pfad);
+	mkdirSync(dirname(datei), { recursive: true });
+	writeFileSync(datei, text);
+}
+
+/** Gemeinsamer Hintergrund einer Szene: Himmel, zwei ferne Hügel, Waldkamm. Gibt Teile und Höhenlinien zurück. */
+function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
+	const z = zufall(seed);
+	const defs = [];
+	const [dh, himmel] = winter ? verlauf('#d3ecee', '#f3f7f6', '#e6f4f5') : verlauf(F.himmel[0], F.himmel[2], F.himmel[1]);
+	defs.push(dh);
+	const H = h * horizont;
+	const fern1 = linie(w, H - h * 0.1, [[h * 0.035, 1.3, z() * 6], [h * 0.02, 3.1, z() * 6]]);
+	const fern2 = linie(w, H - h * 0.02, [[h * 0.035, 1.7, z() * 6], [h * 0.016, 4.3, z() * 6]]);
+	const kamm = linie(w, H + h * 0.07, [[h * 0.03, 1.1, z() * 6], [h * 0.014, 3.7, z() * 6]]);
+	const [d1, f1] = winter ? verlauf('#dcefef', '#cfe6e6') : verlauf(F.fern[0], '#bddbdc');
+	const [d2, f2] = winter ? verlauf('#c3e0e2', '#b4d6d8') : verlauf(F.fern[1], '#93c2c1');
+	const [d3, f3] = winter ? verlauf('#a9cfd1', '#9cc6c6') : verlauf(F.mitte[0], '#6aa69c');
+	defs.push(d1, d2, d3);
+	let baeume = '';
+	for (let x = 8; x < w; x += 12 + z() * 22) {
+		if (Math.sin((2 * Math.PI * 2.3 * x) / w + seed) < -0.3) continue;
+		baeume += fichte(x, kamm(x) + 4, h * (0.035 + z() * 0.03), winter ? '#7fb5ad' : z() < 0.5 ? F.mitte[1] : '#5c9d94', winter ? F.schnee[1] : null);
+	}
+	const teile =
+		`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
+		flaeche(w, h, fern1, f1) +
+		flaeche(w, h, fern2, f2) +
+		baeume +
+		flaeche(w, h, kamm, f3);
+	return { defs, teile, z, kamm, H };
+}
+
+/* ── Aktions-Titelbilder (3:2) ─────────────────────────────────────────── */
+{
+	const w = 1200;
+	const h = 800;
+
+	// Jungscharlager: drei Zelte am Waldrand, Feuer vorn.
+	{
+		const { defs, teile, z, H } = landschaft(w, h, 11);
+		const hang = linie(w, H + 120, [[26, 1.4, 0.7], [10, 3.3, 2]]);
+		const wiese = linie(w, H + 215, [[18, 1.2, 2.1], [7, 3.9, 0.4]]);
+		const vorn = linie(w, h - 86, [[12, 2.2, 1.2], [5, 5.3, 0]]);
+		const [dh, fh] = verlauf('#8fc09a', '#a6cc9c');
+		const [dw, fw] = verlauf('#c3dcae', F.wiese[2]);
+		const [dv, fv] = verlauf(F.wiese[3], '#6c9f63');
+		defs.push(dh, dw, dv);
+		let wald = '';
+		const b = [];
+		for (let x = 20; x < w; x += 30 + z() * 40) {
+			if (x > 380 && x < 820 && z() < 0.75) continue;
+			b.push({ x, y: hang(x) + 10 + z() * 26, h: 90 + z() * 80, laub: z() < 0.25, t: z() });
+		}
+		b.sort((p, q) => p.y - q.y);
+		for (const t of b) wald += t.laub ? laubbaum(t.x, t.y, t.h * 0.8, '#3f8478', '#6aa69c') : fichte(t.x, t.y, t.h, t.t < 0.5 ? F.mitte[2] : F.nah[0]);
+		const inhalt =
+			teile +
+			wolke(250, 110, 1.1, 0.85) +
+			wolke(900, 80, 0.8, 0.8) +
+			vogel(620, 150, 1.4) +
+			vogel(660, 172, 1) +
+			flaeche(w, h, hang, fh) +
+			wald +
+			flaeche(w, h, wiese, fw) +
+			zelt(330, 560, 1.15, { wimpel: false }) +
+			zelt(820, 548, 1.05, { wimpel: false }) +
+			zelt(560, 610, 1.7) +
+			feuer(420, 690, 1.6, defs) +
+			flaeche(w, h, vorn, fv) +
+			gras(w, vorn, z);
+		schreiben('aktionen/lager-2027.svg', svg(w, h, defs, inhalt));
+	}
+
+	// Herbstausflug Tierpark: Weggabelung mit Wegweiser, Zaun, ein Reh am Waldrand, Herbstlaub.
+	{
+		const { defs, teile, z, H } = landschaft(w, h, 23);
+		const hang = linie(w, H + 110, [[22, 1.2, 2.4], [9, 3.1, 0.5]]);
+		const wiese = linie(w, H + 200, [[16, 1.5, 0.3], [6, 4.1, 1.8]]);
+		const vorn = linie(w, h - 80, [[11, 2.4, 0.2], [5, 5.1, 2]]);
+		const [dh, fh] = verlauf('#a8c79a', '#bcd3a0');
+		const [dw, fw] = verlauf('#d3deaa', '#bfd49f');
+		const [dv, fv] = verlauf('#8fb47a', '#789f68');
+		const [dp, fp] = verlauf('#efe3c6', '#dcc79c');
+		defs.push(dh, dw, dv, dp);
+		let wald = '';
+		const b = [];
+		for (let x = 20; x < w; x += 34 + z() * 42) {
+			if (x > 430 && x < 760) continue;
+			b.push({ x, y: hang(x) + 12 + z() * 30, h: 100 + z() * 80, laub: z() < 0.55, t: z() });
+		}
+		b.sort((p, q) => p.y - q.y);
+		const herbst = [[F.sand[2], '#e3d2ae'], ['#c79a4a', '#dcb86a'], [F.glut, '#e9b75c'], ['#3f8478', '#6aa69c']];
+		for (const t of b) {
+			const [c1, c2] = herbst[Math.floor(t.t * herbst.length)];
+			wald += t.laub ? laubbaum(t.x, t.y, t.h * 0.82, c1, c2) : fichte(t.x, t.y, t.h, t.t < 0.5 ? F.mitte[2] : F.nah[0]);
+		}
+		// Weg: aus dem Vordergrund, gabelt sich nach links und rechts.
+		const weg =
+			`<path d="M520 ${h}C540 700 600 640 590 590C584 560 520 545 430 532L436 526C540 532 628 548 640 588C652 632 640 700 700 ${h}Z" fill="${fp}"/>` +
+			`<path d="M612 596C640 566 720 548 830 538L832 544C740 552 664 574 640 604Z" fill="${fp}"/>`;
+		// Zaun rechts.
+		let zaun = '';
+		for (let i = 0; i < 7; i++) {
+			const x = 800 + i * 58;
+			const y = wiese(x) + 60 + i * 3;
+			zaun += `<rect x="${x - 4}" y="${r(y - 46)}" width="8" height="50" rx="2" fill="${F.erde[1]}"/>`;
+			if (i < 6) {
+				const y2 = wiese(x + 58) + 63 + i * 3;
+				zaun += `<path d="M${x} ${r(y - 34)}L${x + 58} ${r(y2 - 34)}M${x} ${r(y - 16)}L${x + 58} ${r(y2 - 16)}" stroke="${F.erde[0]}" stroke-width="6" stroke-linecap="round"/>`;
+			}
+		}
+		// Reh als kleine Silhouette am Waldrand.
+		const rx = 300;
+		const ry = hang(300) + 62;
+		const reh =
+			schatten(rx + 6, ry + 2, 34, 5) +
+			`<g fill="${F.erde[1]}"><ellipse cx="${rx}" cy="${ry - 34}" rx="26" ry="13"/><path d="M${rx + 16} ${ry - 40}l14 -24l9 3l-8 26z"/><ellipse cx="${rx + 36}" cy="${ry - 66}" rx="10" ry="7"/><path d="M${rx + 30} ${ry - 72}l-3 -11l5 2l2 8zM${rx + 38} ${ry - 73}l3 -11l3 4l-1 8z"/><path d="M${rx - 18} ${ry - 28}l-3 28h5l4 -26zM${rx - 6} ${ry - 26}l1 26h5l1 -26zM${rx + 10} ${ry - 26}l-1 26h5l3 -26zM${rx + 20} ${ry - 30}l4 30h5l-3 -32z"/><ellipse cx="${rx - 26}" cy="${ry - 38}" rx="5" ry="6" fill="${F.sand[0]}"/></g>`;
+		// Fallende Blätter.
+		let laub = '';
+		for (let i = 0; i < 16; i++) {
+			const x = 60 + z() * (w - 120);
+			const y = H + 60 + z() * 330;
+			laub += `<ellipse cx="${r(x)}" cy="${r(y)}" rx="6" ry="3" transform="rotate(${Math.round(z() * 180)} ${r(x)} ${r(y)})" fill="${[F.glut, '#c79a4a', F.sand[2]][i % 3]}" opacity=".85"/>`;
+		}
+		const inhalt =
+			teile +
+			wolke(300, 120, 1, 0.85) +
+			wolke(960, 90, 0.9, 0.8) +
+			vogel(700, 150, 1.3) +
+			flaeche(w, h, hang, fh) +
+			wald +
+			reh +
+			flaeche(w, h, wiese, fw) +
+			weg +
+			zaun +
+			wegweiser(600, 600, 1.9, '#789f68') +
+			laub +
+			flaeche(w, h, vorn, fv) +
+			gras(w, vorn, z, '#5f8a52');
+		schreiben('aktionen/herbstausflug.svg', svg(w, h, defs, inhalt));
+	}
+
+	// Sternsingen: Winterabend, großer Stern, Sternstab im Schnee, Fußspuren.
+	{
+		const { defs, teile, z, H } = landschaft(w, h, 37, { winter: true });
+		const hang = linie(w, H + 120, [[24, 1.3, 1.1], [9, 3.4, 2.6]]);
+		const feld = linie(w, H + 220, [[16, 1.6, 0.4], [6, 4.4, 1.2]]);
+		const vorn = linie(w, h - 90, [[12, 2.1, 2.2], [5, 5.2, 0.6]]);
+		const [dh, fh] = verlauf('#e6f1f1', '#d8eaeb');
+		const [df, ff] = verlauf('#f6fafa', '#e6f1f2');
+		const [dv, fv] = verlauf('#fbfdfc', '#e3eff0');
+		const [dg, glanz] = schein(F.gelb, 0.55);
+		defs.push(dh, df, dv, dg);
+		let wald = '';
+		const b = [];
+		for (let x = 20; x < w; x += 36 + z() * 48) {
+			if (x > 470 && x < 760 && z() < 0.8) continue;
+			b.push({ x, y: hang(x) + 14 + z() * 30, h: 100 + z() * 90, t: z() });
+		}
+		b.sort((p, q) => p.y - q.y);
+		for (const t of b) wald += fichte(t.x, t.y, t.h, t.t < 0.5 ? F.mitte[2] : F.nah[0], F.schnee[0]);
+		// Großer Stern tief am Himmel.
+		const sx = 840;
+		const sy = 190;
+		const gross = `<circle cx="${sx}" cy="${sy}" r="150" fill="${glanz}"/><path d="${stern(sx, sy, 62, 24, 8, -Math.PI / 2)}" fill="${F.gelb}"/><path d="${stern(sx, sy, 30, 12, 8, -Math.PI / 2 + Math.PI / 8)}" fill="#fde08a"/>`;
+		// Kleine Sterne.
+		let klein = '';
+		for (let i = 0; i < 14; i++) klein += `<circle cx="${r(40 + z() * (w - 80))}" cy="${r(30 + z() * (H - 150))}" r="${r(1.6 + z() * 2)}" fill="#fbfdfc"/>`;
+		// Sternstab: Stange mit Stern, im Schnee steckend.
+		const stab =
+			schatten(430, 652, 46, 7, '#b4d6d8', 0.6) +
+			`<path d="M430 650V430" stroke="${F.erde[1]}" stroke-width="9" stroke-linecap="round"/>` +
+			`<path d="${stern(430, 400, 74, 30, 8, -Math.PI / 2)}" fill="${F.gelb}"/>` +
+			`<path d="${stern(430, 400, 38, 15, 8, -Math.PI / 2 + Math.PI / 8)}" fill="#fde08a"/>` +
+			`<circle cx="430" cy="400" r="9" fill="${F.glut}"/>`;
+		// Fußspuren zum Horizont.
+		let spuren = '';
+		for (let i = 0; i < 12; i++) {
+			const t = i / 11;
+			const x = 640 + Math.sin(t * 3.2) * 60 - t * 40;
+			const y = h - 110 - t * 250;
+			const g = 9 - t * 5;
+			spuren += `<ellipse cx="${r(x + (i % 2 ? g : -g))}" cy="${r(y)}" rx="${r(g)}" ry="${r(g * 0.5)}" fill="#c3dde0" opacity=".9"/>`;
+		}
+		const inhalt =
+			teile +
+			klein +
+			gross +
+			flaeche(w, h, hang, fh) +
+			wald +
+			flaeche(w, h, feld, ff) +
+			spuren +
+			stab +
+			flaeche(w, h, vorn, fv);
+		schreiben('aktionen/sternsingen-2027.svg', svg(w, h, defs, inhalt));
+	}
+
+	// Ersatzbild für Aktionen ohne eigenes Bild: ein Zelt auf der Wiese.
+	{
+		const { defs, teile, z, H } = landschaft(w, h, 51);
+		const wiese = linie(w, H + 170, [[20, 1.3, 1.4], [8, 3.6, 0.2]]);
+		const vorn = linie(w, h - 84, [[12, 2.3, 0.9], [5, 5, 2.4]]);
+		const [dw, fw] = verlauf('#c3dcae', F.wiese[2]);
+		const [dv, fv] = verlauf(F.wiese[3], '#6c9f63');
+		defs.push(dw, dv);
+		let wald = '';
+		for (const [x, hh, laub] of [[120, 190, 0], [220, 150, 1], [1010, 200, 0], [1100, 160, 0], [930, 140, 1]])
+			wald += laub ? laubbaum(x, wiese(x) + 40, hh * 0.85, F.mitte[2], F.mitte[1]) : fichte(x, wiese(x) + 40, hh, F.nah[0]);
+		const inhalt =
+			teile +
+			wolke(320, 110, 1.1, 0.85) +
+			wolke(880, 140, 0.8, 0.8) +
+			vogel(600, 130, 1.3) +
+			flaeche(w, h, wiese, fw) +
+			wald +
+			zelt(560, 620, 2) +
+			flaeche(w, h, vorn, fv) +
+			gras(w, vorn, z);
+		schreiben('aktionen/aktion.svg', svg(w, h, defs, inhalt));
+	}
+}
+
+/* ── Album-Cover (16:10) ───────────────────────────────────────────────── */
+{
+	const w = 800;
+	const h = 500;
+	const szene = (seed) => {
+		const l = landschaft(w, h, seed, { horizont: 0.4 });
+		const wiese = linie(w, l.H + 110, [[14, 1.3, seed], [6, 3.7, 1]]);
+		const vorn = linie(w, h - 54, [[8, 2.2, seed * 2], [4, 5.1, 0.3]]);
+		const [dw, fw] = verlauf('#c3dcae', F.wiese[2]);
+		const [dv, fv] = verlauf(F.wiese[3], '#6c9f63');
+		l.defs.push(dw, dv);
+		return { ...l, wiese, vorn, fw, fv };
+	};
+
+	// Erntedank: Korb mit Kürbissen und Äpfeln, Ährenbündel.
+	{
+		const s = szene(61);
+		const kuerbis = (x, y, g, farbe) =>
+			`<ellipse cx="${x}" cy="${y}" rx="${g}" ry="${r(g * 0.78)}" fill="${farbe}"/><ellipse cx="${x}" cy="${y}" rx="${r(g * 0.5)}" ry="${r(g * 0.78)}" fill="none" stroke="#b8791f" stroke-width="2.5" opacity=".6"/><path d="M${x} ${r(y - g * 0.78)}q4 -12 12 -12" fill="none" stroke="${F.wiese[4]}" stroke-width="5" stroke-linecap="round"/>`;
+		let aehren = '';
+		for (let i = -3; i <= 3; i++) {
+			const x = 560 + i * 9;
+			const k = i * 7;
+			aehren += `<path d="M${x} 392Q${x + k * 0.4} 330 ${x + k} 262" fill="none" stroke="#c79a4a" stroke-width="3.5" stroke-linecap="round"/>`;
+			for (let j = 0; j < 5; j++) aehren += `<ellipse cx="${r(x + k * (0.72 + j * 0.07))}" cy="${262 + j * 13 - 26}" rx="5" ry="9" transform="rotate(${k * 1.4} ${r(x + k)} ${262 + j * 13 - 26})" fill="${F.sand[2]}"/>`;
+		}
+		const inhalt =
+			s.teile +
+			wolke(180, 70, 0.7, 0.85) +
+			flaeche(w, h, s.wiese, s.fw) +
+			laubbaum(110, 330, 150, F.sand[2], '#e3d2ae') +
+			laubbaum(700, 320, 130, '#c79a4a', '#dcb86a') +
+			schatten(390, 402, 170, 14) +
+			aehren +
+			`<path d="M548 360h26l-3 34h-20z" fill="${F.erde[0]}"/>` +
+			`<path d="M250 330h260l-22 78h-216z" fill="${F.erde[0]}"/><path d="M250 330h260" stroke="${F.erde[1]}" stroke-width="10" stroke-linecap="round"/><path d="M262 352h236M268 374h224M274 396h212" stroke="${F.erde[1]}" stroke-width="3" opacity=".6"/>` +
+			kuerbis(320, 312, 46, F.glut) +
+			kuerbis(420, 318, 36, '#e9b75c') +
+			`<circle cx="372" cy="322" r="17" fill="${F.rot}"/><circle cx="468" cy="324" r="15" fill="${F.rot}"/><circle cx="450" cy="300" r="14" fill="#7fae72"/>` +
+			kuerbis(610, 396, 30, F.glut) +
+			flaeche(w, h, s.vorn, s.fv) +
+			gras(w, s.vorn, s.z);
+		schreiben('alben/erntedank.svg', svg(w, h, s.defs, inhalt));
+	}
+
+	// Jungschar-Start: Wimpelkette zwischen zwei Bäumen, Zelt.
+	{
+		const s = szene(73);
+		let kette = `<path d="M150 190Q400 290 650 180" fill="none" stroke="${F.erde[1]}" stroke-width="3"/>`;
+		const farben = [F.gelb, '#007883', F.rot, F.sand[0], '#3b7a3f'];
+		for (let i = 0; i < 11; i++) {
+			const t = (i + 0.5) / 11;
+			const x = (1 - t) * (1 - t) * 150 + 2 * (1 - t) * t * 400 + t * t * 650;
+			const y = (1 - t) * (1 - t) * 190 + 2 * (1 - t) * t * 290 + t * t * 180;
+			kette += `<path d="M${r(x - 15)} ${r(y)}L${r(x + 15)} ${r(y)}L${r(x)} ${r(y + 34)}Z" fill="${farben[i % farben.length]}"/>`;
+		}
+		const inhalt =
+			s.teile +
+			wolke(560, 70, 0.7, 0.85) +
+			vogel(300, 90, 1.1) +
+			flaeche(w, h, s.wiese, s.fw) +
+			laubbaum(150, 400, 290, F.mitte[2], F.mitte[1]) +
+			laubbaum(650, 395, 300, F.nah[0], F.mitte[2]) +
+			kette +
+			zelt(370, 410, 1.2) +
+			flaeche(w, h, s.vorn, s.fv) +
+			gras(w, s.vorn, s.z);
+		schreiben('alben/start.svg', svg(w, h, s.defs, inhalt));
+	}
+
+	// Lager: Zelte und Feuer.
+	{
+		const s = szene(89);
+		let wald = '';
+		for (const [x, hh] of [[60, 170], [130, 130], [700, 180], [760, 140], [630, 120]]) wald += fichte(x, s.wiese(x) + 30, hh, F.nah[0]);
+		const inhalt =
+			s.teile +
+			wolke(240, 60, 0.7, 0.85) +
+			flaeche(w, h, s.wiese, s.fw) +
+			wald +
+			zelt(230, 390, 0.9, { wimpel: false }) +
+			zelt(470, 400, 1.25) +
+			feuer(340, 440, 1.2, s.defs) +
+			flaeche(w, h, s.vorn, s.fv) +
+			gras(w, s.vorn, s.z);
+		schreiben('alben/lager-2026.svg', svg(w, h, s.defs, inhalt));
+	}
+
+	// Ersatz: Lichtung mit Weg.
+	{
+		const s = szene(97);
+		const [dp, fp] = verlauf('#efe3c6', '#dcc79c');
+		s.defs.push(dp);
+		const inhalt =
+			s.teile +
+			wolke(400, 70, 0.8, 0.85) +
+			flaeche(w, h, s.wiese, s.fw) +
+			fichte(120, 380, 230, F.nah[0]) +
+			laubbaum(230, 370, 170, F.mitte[2], F.mitte[1]) +
+			fichte(690, 385, 240, F.nah[1]) +
+			laubbaum(590, 365, 150, '#3f8478', '#6aa69c') +
+			`<path d="M330 ${h}C350 440 440 410 420 370C410 350 380 340 372 322L380 320C394 336 440 344 452 368C472 410 430 450 480 ${h}Z" fill="${fp}"/>` +
+			flaeche(w, h, s.vorn, s.fv) +
+			gras(w, s.vorn, s.z);
+		schreiben('alben/album.svg', svg(w, h, s.defs, inhalt));
+	}
+}
+
+/* ── Leerzustände (4:3, freigestellt auf weichem Boden) ────────────────── */
+{
+	const w = 320;
+	const h = 240;
+	const boden = (defs) => {
+		const [d, f] = verlauf('#d9e9c8', '#c3dcae');
+		defs.push(d);
+		return `<ellipse cx="160" cy="196" rx="138" ry="30" fill="${f}"/>`;
+	};
+	const halme = (z) => {
+		let d = '';
+		for (const x of [46, 78, 232, 262, 284]) {
+			const g = 8 + z() * 6;
+			d += `M${x - 5} 198q1 ${r(-g * 0.8)} -3 ${r(-g)}M${x} 198v${r(-g * 1.2)}M${x + 5} 198q-1 ${r(-g * 0.8)} 3 ${r(-g)}`;
+		}
+		return `<path d="${d}" fill="none" stroke="${F.wiese[3]}" stroke-width="2" stroke-linecap="round"/>`;
+	};
+	{
+		const defs = [];
+		const z = zufall(5);
+		schreiben('leer/lagerfeuer.svg', svg(w, h, defs, boden(defs) + halme(z) + feuer(160, 190, 1.55, defs)));
+	}
+	{
+		const defs = [];
+		const z = zufall(6);
+		schreiben(
+			'leer/wegweiser.svg',
+			svg(w, h, defs, boden(defs) + halme(z) + `<ellipse cx="226" cy="200" rx="13" ry="8" fill="${F.sand[2]}"/><ellipse cx="96" cy="204" rx="9" ry="6" fill="${F.sand[1]}"/>` + wegweiser(160, 198, 2, F.wiese[3]))
+		);
+	}
+	{
+		const defs = [];
+		const z = zufall(7);
+		const [dp, fp] = verlauf('#efe3c6', '#dcc79c');
+		defs.push(dp);
+		schreiben(
+			'leer/lichtung.svg',
+			svg(
+				w,
+				h,
+				defs,
+				boden(defs) +
+					`<path d="M140 222C150 204 176 200 168 186C164 178 152 176 150 168L156 167C160 174 176 176 182 186C192 202 172 208 196 222Z" fill="${fp}"/>` +
+					fichte(78, 196, 150, F.nah[0]) +
+					laubbaum(120, 192, 104, F.mitte[2], F.mitte[1]) +
+					fichte(246, 198, 160, F.mitte[2]) +
+					laubbaum(204, 190, 86, '#3f8478', '#6aa69c') +
+					halme(z) +
+					vogel(160, 60, 1.1) +
+					vogel(184, 74, 0.8)
+			)
+		);
+	}
+}
+
+/* ── Abzeichen (1:1, gestickter Aufnäher) ──────────────────────────────── */
+{
+	const w = 200;
+	const feld = { petrol: ['#0e6b74', '#0b4a50', '#d3ecee'], gelb: ['#fdc638', '#a17d49', '#6e5226'], rot: ['#b8312f', '#8a1f17', '#f1e7d2'] };
+	/** Aufnäher: Rand mit Naht, Feld in der Farbe, Motiv darin. */
+	const patch = (farbe, motiv, defs = []) => {
+		const [grund, rand, naht] = feld[farbe];
+		return svg(
+			w,
+			w,
+			defs,
+			`<circle cx="100" cy="104" r="92" fill="#0b4a50" opacity=".12"/>` +
+				`<circle cx="100" cy="100" r="94" fill="${rand}"/>` +
+				`<circle cx="100" cy="100" r="80" fill="${grund}"/>` +
+				`<circle cx="100" cy="100" r="87" fill="none" stroke="${naht}" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round" opacity=".9"/>` +
+				motiv
+		);
+	};
+	const huegel = (farbe) => `<path d="M24 128Q62 104 100 122T176 122A80 80 0 0 1 24 128Z" fill="${farbe}"/>`;
+
+	// 1. Lager: Zelt mit Wimpel.
+	schreiben('abzeichen/lager-1.svg', patch('petrol', huegel('#3b8f7a') + zelt(86, 142, 0.72, { boden: '#0b4a50' })));
+	// Sternsingen: achtzackiger Stern auf Stab.
+	schreiben(
+		'abzeichen/sternsingen.svg',
+		patch('gelb', `<path d="M100 150V96" stroke="#6e5226" stroke-width="7" stroke-linecap="round"/><path d="${stern(100, 88, 50, 20, 8)}" fill="#fbfdfc"/><path d="${stern(100, 88, 26, 10, 8, -Math.PI / 2 + Math.PI / 8)}" fill="#fde9a8"/><circle cx="100" cy="88" r="6" fill="#a17d49"/>`)
+	);
+	// Rallye: Wegweiser.
+	schreiben('abzeichen/rallye.svg', patch('rot', huegel('#8a1f17') + wegweiser(100, 150, 1.25, '#5c120d')));
+	// Herbstwerkstatt: Blatt.
+	schreiben(
+		'abzeichen/herbstwerkstatt.svg',
+		patch(
+			'petrol',
+			`<path d="M100 44C132 60 146 92 132 124C124 142 110 150 100 154C90 150 76 142 68 124C54 92 68 60 100 44Z" fill="#e9b75c"/>` +
+				`<path d="M100 54V168M100 84L82 70M100 84L118 70M100 108L76 92M100 108L124 92M100 132L82 120M100 132L118 120" fill="none" stroke="#a17d49" stroke-width="4" stroke-linecap="round"/>`
+		)
+	);
+	// Martinsfest: Laterne am Stab.
+	{
+		const defs = [];
+		const [d, glanz] = schein('#fffbe6', 0.7);
+		defs.push(d);
+		schreiben(
+			'abzeichen/martinsfest.svg',
+			patch(
+				'gelb',
+				`<path d="M52 150L122 52" stroke="#6e5226" stroke-width="6" stroke-linecap="round"/><path d="M122 52V70" stroke="#6e5226" stroke-width="3"/>` +
+					`<circle cx="122" cy="106" r="46" fill="${glanz}"/>` +
+					`<rect x="100" y="70" width="44" height="10" rx="3" fill="#6e5226"/><rect x="100" y="132" width="44" height="10" rx="3" fill="#6e5226"/>` +
+					`<rect x="103" y="80" width="38" height="52" fill="#b8312f"/><path d="M103 80h38M112.500 80v52M122 80v52M131.500 80v52" stroke="#8a1f17" stroke-width="2"/>` +
+					`<path d="M122 96c7 7 8 13 4 18c-2 3 -6 3 -8 0c-4 -5 -3 -11 4 -18z" fill="#fdc638"/>`,
+				defs
+			)
+		);
+	}
+	// Tierpark: Pfotenabdruck.
+	schreiben(
+		'abzeichen/tierpark.svg',
+		patch(
+			'rot',
+			`<g fill="#f1e7d2"><path d="M100 96c18 0 34 16 34 32c0 12 -10 18 -20 16c-6 -1 -9 -4 -14 -4s-8 3 -14 4c-10 2 -20 -4 -20 -16c0 -16 16 -32 34 -32z"/><ellipse cx="62" cy="88" rx="11" ry="15" transform="rotate(-24 62 88)"/><ellipse cx="86" cy="66" rx="11" ry="16" transform="rotate(-8 86 66)"/><ellipse cx="114" cy="66" rx="11" ry="16" transform="rotate(8 114 66)"/><ellipse cx="138" cy="88" rx="11" ry="15" transform="rotate(24 138 88)"/></g>`
+		)
+	);
+	// Noch frei: gestrichelter Platz für das nächste Abzeichen.
+	schreiben(
+		'abzeichen/frei.svg',
+		svg(w, w, [], `<circle cx="100" cy="100" r="86" fill="#f3f7f6" stroke="#a9cfd1" stroke-width="4" stroke-dasharray="12 10" stroke-linecap="round"/><path d="${stern(100, 100, 30, 13, 5)}" fill="none" stroke="#a9cfd1" stroke-width="4" stroke-linejoin="round"/>`)
+	);
+}
+
+/* ── Fundstücke (1:1, freigestellter Gegenstand mit weichem Schatten) ──── */
+{
+	const w = 200;
+	// `grund` bleibt als Hinweis auf die Farbe des Gegenstands, die Fläche setzt die Seite.
+	const rahmen = (motiv) =>
+		svg(w, w, [], `<ellipse cx="100" cy="164" rx="62" ry="10" fill="#0b4a50" opacity=".12"/>${motiv}`);
+	schreiben(
+		'fundstuecke/flasche.svg',
+		rahmen(
+			`<rect x="86" y="30" width="28" height="18" rx="5" fill="#0b4a50"/><path d="M82 48h36l8 22v82a12 12 0 0 1 -12 12h-28a12 12 0 0 1 -12 -12v-82z" fill="#3d8fb8"/><path d="M74 96h52v36h-52z" fill="#d3ecee"/><path d="M84 60l-4 12v74" fill="none" stroke="#fbfdfc" stroke-width="5" stroke-linecap="round" opacity=".5"/>`
+		)
+	);
+	schreiben(
+		'fundstuecke/kappe.svg',
+		rahmen(
+			`<path d="M46 126a54 54 0 0 1 108 0z" fill="#3b7a3f"/><path d="M100 72v54M73 80q12 20 12 46M127 80q-12 20 -12 46" fill="none" stroke="#2e6b32" stroke-width="3"/><path d="M40 126h120q24 6 26 20q-70 -14 -146 0z" fill="#2e6b32"/><circle cx="100" cy="70" r="6" fill="#2e6b32"/>`,
+			'#e7f3e7'
+		)
+	);
+	schreiben(
+		'fundstuecke/schuh.svg',
+		rahmen(
+			`<path d="M40 150v-34q0 -22 22 -22h26q10 0 14 10q10 26 44 30q18 2 18 16z" fill="#7b8a8c"/><path d="M36 148h132v8a8 8 0 0 1 -8 8h-116a8 8 0 0 1 -8 -8z" fill="#4e6567"/><path d="M62 94h26q10 0 14 10l4 10q-30 6 -66 0v-4q0 -16 22 -16z" fill="#a9b6b7"/>`,
+			'#eef1f1'
+		)
+	);
+	schreiben(
+		'fundstuecke/jacke.svg',
+		rahmen(
+			`<path d="M70 40l-36 20l-10 78h28v24h96v-24h28l-10 -78l-36 -20q-30 12 -60 0z" fill="#fdc638"/><path d="M100 46v116" stroke="#a17d49" stroke-width="4"/><path d="M70 40q30 22 60 0l-8 -8q-22 12 -44 0z" fill="#e3ad1f"/><path d="M52 138v-52M148 138v-52" stroke="#e3ad1f" stroke-width="3"/><rect x="62" y="116" width="26" height="20" rx="3" fill="#e3ad1f"/><rect x="112" y="116" width="26" height="20" rx="3" fill="#e3ad1f"/>`,
+			'#fcefc7'
+		)
+	);
+	schreiben(
+		'fundstuecke/federpennal.svg',
+		rahmen(
+			`<rect x="30" y="84" width="140" height="60" rx="18" fill="#b8312f"/><path d="M38 114h124" stroke="#f4c7c2" stroke-width="3" stroke-dasharray="6 5"/><rect x="150" y="106" width="16" height="16" rx="4" fill="#f1e7d2"/><path d="M60 78l52 -34l10 14l-52 34l-16 4z" fill="#fdc638"/><path d="M112 44l10 14l8 -5l-10 -14z" fill="#b8312f"/><path d="M60 78l6 18l-16 4z" fill="#4d3a1c"/>`,
+			'#fdecea'
+		)
+	);
+	// Sonstiges: Fundkiste.
+	schreiben(
+		'fundstuecke/sonst.svg',
+		rahmen(
+			`<path d="M40 86h120v64a8 8 0 0 1 -8 8h-104a8 8 0 0 1 -8 -8z" fill="#cdb07a"/><path d="M32 66h136v24h-136z" fill="#a17d49"/><rect x="84" y="78" width="32" height="14" rx="4" fill="#6e5226"/><path d="M52 104v40M148 104v40" stroke="#a17d49" stroke-width="3"/>`,
+			'#f1e7d2'
+		)
+	);
+}
+
+console.log('Bilder geschrieben nach', ziel);

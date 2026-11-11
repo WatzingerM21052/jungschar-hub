@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
+	import { aktionsBild } from '#lib/bilder.ts';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -66,6 +67,9 @@
 >
 
 <SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz} />
+
+<!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
+<img class="titelbild" src={asset(aktionsBild(aktion.id))} alt="" width="1200" height="800" />
 
 <div class="raster">
 	<div class="haupt">
@@ -165,6 +169,22 @@
 		font-weight: 700;
 		text-decoration: none;
 		margin-bottom: var(--abstand-1);
+	}
+	.titelbild {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		object-position: center 72%;
+		margin-bottom: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: var(--akzent-hell);
+	}
+	@media (min-width: 760px) {
+		.titelbild {
+			aspect-ratio: 3 / 1;
+		}
 	}
 	.raster {
 		display: grid;

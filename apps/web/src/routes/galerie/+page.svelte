@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
+	import { albumBild } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -58,9 +60,8 @@
 <ul class="alben">
 	{#each demo.alben as a (a.id)}
 		<li class="album">
-			<div class="cover" style="--farbe: {a.farbe}" aria-hidden="true">
-				<i></i><i></i><i></i>
-			</div>
+			<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
+			<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
 			<div class="text">
 				<h2>{a.titel}</h2>
 				<p>{a.datum} · {a.anzahl} Fotos</p>
@@ -142,20 +143,13 @@
 		gap: var(--abstand-3);
 	}
 	.cover {
+		display: block;
+		width: 100%;
+		height: auto;
 		aspect-ratio: 16 / 10;
+		object-fit: cover;
 		border-radius: var(--radius-mittel);
-		display: grid;
-		grid-template-columns: 2fr 1fr;
-		grid-template-rows: 1fr 1fr;
-		gap: var(--abstand-1);
-		overflow: hidden;
-	}
-	.cover i {
-		background: color-mix(in srgb, var(--farbe) 35%, #ffffff);
-	}
-	.cover i:first-child {
-		grid-row: span 2;
-		background: color-mix(in srgb, var(--farbe) 60%, #ffffff);
+		background: var(--akzent-hell);
 	}
 	.text {
 		padding: 0 var(--abstand-1) var(--abstand-1);

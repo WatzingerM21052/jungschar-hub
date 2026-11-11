@@ -148,7 +148,7 @@
 
 {#if !istEltern}
 	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} />
-	<Leer titel="Nur für Eltern." text="Diese Seite gibt es nur für Elternkonten." />
+	<Leer bild="wegweiser" titel="Nur für Eltern." text="Diese Seite gibt es nur für Elternkonten." />
 {:else}
 	<a class="zurueck" href={resolve('/mehr/kinder')}
 		><Icon name="arrow-left" groesse="1em" /> Meine Kinder</a
