@@ -10,7 +10,7 @@ import Stammblatt from './gruppe/[kind]/+page.svelte';
 
 /*
  * GL zugleich Elternteil (Entscheidung 23.10./30.10.): Katrin (GL Füchse) ist
- * Bens Mutter. Leitungsraum mit eigenem Abschnitt „Meine Kinder“, Stammblatt
+ * Bens Mutter. Leitungsraum mit der Kachel „Meine Kinder“ (Rework P7), Stammblatt
  * des eigenen Kindes ohne GL-Vorschläge, Seitenleiste mit Kategorie „Mein Bereich“
  * (Rework P3, vorher Gruppe „Familie“).
  * Am PC, damit alle Abschnitte des Stammblatts offen im Dokument stehen.

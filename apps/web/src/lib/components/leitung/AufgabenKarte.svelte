@@ -29,7 +29,7 @@
 <section class="karte" aria-labelledby="{uid}-titel">
 	<h2 id="{uid}-titel" class="ueberzeile">Bitte erledigen</h2>
 	{#if sortiert.length === 0}
-		<p class="erledigt">
+		<p class="erledigt" role="status">
 			<span class="haken"><Icon name="check" groesse={22} /></span>
 			<span><strong>Alles erledigt</strong><span>Gerade wartet nichts auf euch.</span></span>
 		</p>
