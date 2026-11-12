@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
+	import { abzeichenBild } from '#lib/bilder.ts';
 	import type { Abzeichen } from '#lib/demo/daten.ts';
 
 	let { kind, abzeichen }: { kind: string; abzeichen: Abzeichen[] } = $props();
@@ -21,12 +23,16 @@
 	</div>
 	<ul>
 		{#each abzeichen as a, i (a.id)}
-			<li
-				class="sticker {a.farbe}"
-				class:leer={!a.erhalten}
-				style="--neigung: {a.erhalten ? neigung[i % neigung.length] : 0}deg"
-			>
-				{a.titel}
+			<li class="sticker" class:leer={!a.erhalten}>
+				<!-- Aufnäher aus der Bildwelt (Brief §11.4); der Name steht darunter. -->
+				<img
+					src={asset(abzeichenBild(a.erhalten ? a.id : 'frei'))}
+					alt=""
+					width="72"
+					height="72"
+					style="--neigung: {a.erhalten ? neigung[i % neigung.length] : 0}deg"
+				/>
+				<span>{a.titel}</span>
 			</li>
 		{/each}
 	</ul>
@@ -66,45 +72,29 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-3);
 	}
+	/* Aufnäher mit Namen darunter; leicht geneigt, damit es wie aufgenäht wirkt. */
 	.sticker {
-		width: 62px;
-		height: 62px;
-		border-radius: 50%;
+		width: 78px;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		gap: var(--abstand-1);
 		text-align: center;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
-		line-height: 1.1;
-		padding: var(--abstand-1);
+		line-height: 1.15;
 		hyphens: manual;
 		overflow-wrap: anywhere;
-		transform: rotate(var(--neigung));
-		box-shadow:
-			0 0 0 3px var(--flaeche),
-			0 0 0 5px var(--rand);
 	}
-	.petrol {
-		background: var(--akzent);
-		color: var(--akzent-text);
-		--rand: var(--akzent);
-	}
-	.gelb {
-		background: var(--hinweis);
-		color: var(--text);
-		--rand: var(--zweit-akzent);
-	}
-	.rot {
-		background: var(--farbe-wappen-rot);
-		color: #ffffff;
-		--rand: var(--farbe-wappen-rot);
+	.sticker img {
+		display: block;
+		width: 72px;
+		height: 72px;
+		rotate: var(--neigung);
 	}
 	.leer {
-		background: transparent;
 		color: var(--text-leise);
-		border: 2px dashed #8fb4b6;
-		box-shadow: none;
+		font-weight: 500;
 	}
 	.regel {
 		margin: 0;

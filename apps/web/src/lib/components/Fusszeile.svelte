@@ -79,6 +79,8 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+		/* Kurze Wörter wie „Hilfe“ bleiben mindestens 44 px breit antippbar. */
+		min-width: 44px;
 		padding: 0 var(--abstand-2);
 		border-radius: var(--radius-knopf);
 		color: var(--text-leise);

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
+	import { fundBild } from '#lib/bilder.ts';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -57,9 +59,8 @@
 <ul class="raster">
 	{#each demo.fundstuecke as f (f.id)}
 		<li class="karte">
-			<div class="bild" style="--farbe: {f.farbe}" aria-hidden="true">
-				<span>{f.was.slice(0, 1)}</span>
-			</div>
+			<!-- Illustration des Gegenstands, bis es Fotos gibt (Brief §13.3: nie Personen). -->
+			<img class="bild" src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
 			<div class="text">
 				<div class="titelzeile">
 					<h2>{f.was}</h2>
@@ -113,24 +114,14 @@
 		gap: var(--abstand-3);
 	}
 	.bild {
-		aspect-ratio: 4 / 3;
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: contain;
+		padding: var(--abstand-2);
 		border-radius: var(--radius-mittel);
-		background: color-mix(in srgb, var(--farbe) 22%, #ffffff);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-	.bild span {
-		width: 64px;
-		height: 64px;
-		border-radius: 50%;
-		background: var(--farbe);
-		color: #ffffff;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-family: var(--schrift-anzeige);
-		font-size: 30px;
+		background: var(--farbe-petrol-50);
 	}
 	.text {
 		display: flex;

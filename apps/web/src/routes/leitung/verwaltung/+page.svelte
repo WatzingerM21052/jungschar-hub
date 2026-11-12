@@ -54,7 +54,11 @@
 </SeitenKopf>
 
 {#if !darf}
-	<Leer titel="Kein Zugriff" text="Diesen Bereich sehen nur Jungschar-Verantwortliche und Admin." />
+	<Leer
+		bild="wegweiser"
+		titel="Kein Zugriff"
+		text="Diesen Bereich sehen nur Jungschar-Verantwortliche und Admin."
+	/>
 {:else}
 	<div class="werkzeug">
 		<Umschalter

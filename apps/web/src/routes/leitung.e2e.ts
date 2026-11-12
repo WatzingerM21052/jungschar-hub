@@ -3,6 +3,7 @@ import {
 	alsAnsicht,
 	alsLeitung,
 	amHandy,
+	aufgabenOeffnen,
 	expect,
 	hauptnavigation,
 	kontoWechseln,
@@ -458,7 +459,14 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 
 	// Bei der Familie steht die neue Info unter „Bitte erledigen“, Antippen öffnet sie.
 	await zurStartseite(page);
-	await page.getByRole('link', { name: /Neue Info der Füchse lesen.*Ausflug am Samstag/ }).click();
+	// Seit Rework P6 ist sie zugleich die neueste Neuigkeit.
+	await expect(page.getByRole('region', { name: 'Neuigkeiten' })).toContainText(
+		'Ausflug am Samstag'
+	);
+	const aufgaben = await aufgabenOeffnen(page);
+	await aufgaben
+		.getByRole('link', { name: /Neue Info der Füchse lesen.*Ausflug am Samstag/ })
+		.click();
 	await expect(page.getByText('Bitte Regenjacke mitnehmen.')).toBeVisible();
 });
 
@@ -472,7 +480,9 @@ test('Info zurückziehen: verschwindet bei der Familie', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Laternen für das Martinsfest' })).toHaveCount(0);
 
 	await zurStartseite(page);
-	await expect(page.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Neuigkeiten' })).not.toContainText('Laternen');
+	const aufgaben = await aufgabenOeffnen(page);
+	await expect(aufgaben.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
 });
 
 test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar', async ({

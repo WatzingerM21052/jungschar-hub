@@ -39,6 +39,17 @@ export async function glockeOeffnen(page: Page) {
 	return panel;
 }
 
+/**
+ * Aufgaben-Liste der Startseite öffnen (Rework P6): am PC ein Dialog, am Handy
+ * ein Bottom Sheet, beide `dialog` „Aufgaben“. Die Liste öffnet nie von selbst.
+ */
+export async function aufgabenOeffnen(page: Page) {
+	await page.getByRole('button', { name: /^Aufgaben:/ }).click();
+	const liste = page.getByRole('dialog', { name: 'Aufgaben' });
+	await expect(liste).toBeVisible();
+	return liste;
+}
+
 /** Das geöffnete Profilmenü: am PC Dropdown (`menu`), am Handy Bottom Sheet (`dialog`). */
 export const profilMenue = (page: Page) =>
 	amHandy(page)

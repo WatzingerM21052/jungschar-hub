@@ -131,7 +131,11 @@
 
 {#if ansicht === 'liste'}
 	{#if liste.length === 0}
-		<Leer titel="Keine Termine" text="Für diese Auswahl ist gerade nichts geplant." />
+		<Leer
+			bild="lichtung"
+			titel="Keine Termine"
+			text="Für diese Auswahl ist gerade nichts geplant."
+		/>
 	{:else}
 		<div class="tage">
 			{#each liste as gruppe (gruppe.tag)}

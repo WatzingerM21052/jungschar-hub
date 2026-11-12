@@ -79,6 +79,21 @@
 		max-width: 1180px;
 		outline: none;
 	}
+	/*
+	 * Startseite mit Landschaft (Rework P6): Die Welt reicht bis an die Ränder
+	 * des Inhaltsbereichs und setzt ihre Abstände selbst. Der Inhalt streckt
+	 * sich, damit die Landschaft auch auf kurzen Seiten bis zum Footer geht.
+	 */
+	.inhalt:has(:global(.welt)) {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		max-width: none;
+	}
+	.inhalt:has(:global(.welt)) > :global(.welt) {
+		flex: 1;
+	}
 	.rahmen > :global(.fusszeile) {
 		padding: 0 16px calc(72px + env(safe-area-inset-bottom, 0px));
 	}
@@ -87,6 +102,9 @@
 		left: 12px;
 		top: -60px;
 		z-index: 20;
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 		background: var(--navigation);
 		color: var(--akzent-text);
 		padding: var(--abstand-2) var(--abstand-4);
@@ -150,6 +168,9 @@
 		.inhalt {
 			/* Die Kopfleiste darüber gibt schon Luft nach oben. */
 			padding: var(--abstand-5) 40px var(--abstand-6);
+		}
+		.inhalt:has(:global(.welt)) {
+			padding: 0;
 		}
 	}
 	@media (min-width: 960px) and (prefers-reduced-motion: reduce) {

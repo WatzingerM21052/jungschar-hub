@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
+	import { aktionsBild } from '#lib/bilder.ts';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
@@ -57,6 +58,8 @@
 		{@const fuss = fusszeile(aktion)}
 		<li>
 			<a class="karte" href={resolve('/aktionen/[id]', { id: aktion.id })}>
+				<!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
+				<img class="bild" src={asset(aktionsBild(aktion.id))} alt="" width="600" height="400" />
 				<div class="kopf">
 					<StatusChip status={anmeldeStatus(aktion, heute)} />
 					<span class="zeit">{aktion.zeitraum}</span>
@@ -100,6 +103,19 @@
 		text-decoration: none;
 		border: 1px solid transparent;
 		transition: border-color 0.15s ease;
+		overflow: hidden;
+	}
+	/* Das Bild füllt den oberen Teil der Karte bis an den Rand. */
+	.bild {
+		display: block;
+		width: calc(100% + 2 * var(--abstand-4));
+		max-width: none;
+		height: auto;
+		aspect-ratio: 2 / 1;
+		object-fit: cover;
+		object-position: center 62%;
+		margin: calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4)) var(--abstand-1);
+		background: var(--akzent-hell);
 	}
 	/* Karten ohne Schatten (Rework P1): Hover nur über die Randfarbe. */
 	.karte:hover {

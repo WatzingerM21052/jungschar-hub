@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
+	import { albumBild } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -13,6 +15,8 @@
 	import { albumSichtbarkeit, demo } from '#lib/demo/zustand.svelte.ts';
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
+	import Leer from '#lib/components/Leer.svelte';
 
 	// Testversion: bewusst keine Fotos. Alben zeigen nur Titel, Anzahl und Sichtbarkeit.
 	// P0b: nicht für reine Minis-Verantwortliche.
@@ -20,6 +24,15 @@
 	const leitung = $derived(
 		demo.rolle === 'leitung' && !!ichPerson && istJungscharLeitung(ichPerson)
 	);
+
+	/*
+	 * Welche Alben das Konto sieht (Entscheidung 11.11.2026, Review F2): Familien,
+	 * Jugendliche und Mitglieder nur Alben für alle Familien der Jungschar und
+	 * öffentliche. Wer bei einer Aktion dabei war, weiß erst das Backend (#38),
+	 * darum bleiben Alben „Nur wer dabei war“ bis dahin bei ihnen ausgeblendet.
+	 * Dieselbe Regel wie bei den Neuigkeiten der Startseite. Die Leitung sieht alle.
+	 */
+	const alben = $derived(demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)));
 
 	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
 	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.
@@ -55,12 +68,20 @@
 	{#snippet info()}<Erklaerung begriff="fotoSchutz" />{/snippet}
 </SeitenKopf>
 
+{#if alben.length === 0}
+	<div class="abstand">
+		<Leer
+			bild="lichtung"
+			titel="Noch keine Alben für euch"
+			text="Sobald die Leitung ein Album für alle Familien freigibt, steht es hier."
+		/>
+	</div>
+{/if}
 <ul class="alben">
-	{#each demo.alben as a (a.id)}
+	{#each alben as a (a.id)}
 		<li class="album">
-			<div class="cover" style="--farbe: {a.farbe}" aria-hidden="true">
-				<i></i><i></i><i></i>
-			</div>
+			<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
+			<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
 			<div class="text">
 				<h2>{a.titel}</h2>
 				<p>{a.datum} · {a.anzahl} Fotos</p>
@@ -106,6 +127,9 @@
 {/if}
 
 <style>
+	.abstand {
+		margin-top: var(--abstand-4);
+	}
 	.aendern {
 		display: flex;
 		flex-direction: column;
@@ -142,20 +166,13 @@
 		gap: var(--abstand-3);
 	}
 	.cover {
+		display: block;
+		width: 100%;
+		height: auto;
 		aspect-ratio: 16 / 10;
+		object-fit: cover;
 		border-radius: var(--radius-mittel);
-		display: grid;
-		grid-template-columns: 2fr 1fr;
-		grid-template-rows: 1fr 1fr;
-		gap: var(--abstand-1);
-		overflow: hidden;
-	}
-	.cover i {
-		background: color-mix(in srgb, var(--farbe) 35%, #ffffff);
-	}
-	.cover i:first-child {
-		grid-row: span 2;
-		background: color-mix(in srgb, var(--farbe) 60%, #ffffff);
+		background: var(--akzent-hell);
 	}
 	.text {
 		padding: 0 var(--abstand-1) var(--abstand-1);

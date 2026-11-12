@@ -20,10 +20,27 @@
 	// (z. B. in Seitenleiste und Seite) sich nicht gegenseitig abwählen.
 	const uid = $props.id();
 	const name = `umschalter-${uid}`;
+
+	/*
+	 * Schmal (z. B. vier Reiter bei 390 px) passt die Reihe nicht in die Breite:
+	 * Sie scrollt dann waagrecht, statt abgeschnitten zu werden (Brief §8), und
+	 * der gewählte Reiter rückt ins Bild.
+	 */
+	let reihe = $state<HTMLDivElement>();
+	$effect(() => {
+		void wert;
+		const aktiv = reihe?.querySelector<HTMLElement>('label.aktiv');
+		if (!reihe || !aktiv || reihe.scrollWidth <= reihe.clientWidth) return;
+		const links = aktiv.offsetLeft - reihe.offsetLeft;
+		if (links < reihe.scrollLeft) reihe.scrollLeft = links - 4;
+		else if (links + aktiv.offsetWidth > reihe.scrollLeft + reihe.clientWidth)
+			reihe.scrollLeft = links + aktiv.offsetWidth - reihe.clientWidth + 4;
+	});
 </script>
 
 <!-- Segment-Umschalter als echte Radio-Gruppe (Tastatur: Pfeiltasten). -->
 <div
+	bind:this={reihe}
 	{id}
 	class="umschalter"
 	role="radiogroup"
@@ -42,6 +59,10 @@
 <style>
 	.umschalter {
 		display: inline-flex;
+		max-width: 100%;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
@@ -76,6 +97,7 @@
 	}
 	label:has(input:focus-visible) {
 		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
+		/* Innerhalb des Rands, sonst schneidet die scrollbare Reihe den Ring ab. */
+		outline-offset: 1px;
 	}
 </style>
