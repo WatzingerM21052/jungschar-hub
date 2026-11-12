@@ -9,8 +9,19 @@ test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page
 	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);
 	await page.getByLabel('Ansicht für').selectOption({ label: 'Alle Kinder' });
 	await page.getByRole('radio', { name: 'Monat' }).check();
+	// Rework P8: Die Monatsansicht beginnt im aktuellen Monat, heute ist gewählt.
+	await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Zum heutigen Tag' })).toHaveCount(0);
+	// Zum Oktober der Testdaten zurückblättern (höchstens zwei Monate, 13.10. bis 12.12.).
+	const oktober = page.getByRole('heading', { level: 2, name: 'Oktober 2026' });
+	for (let i = 0; i < 2 && !(await oktober.isVisible()); i++)
+		await page.getByRole('button', { name: 'Voriger Monat' }).click();
+	await expect(oktober).toBeVisible();
 	await page.getByRole('gridcell', { name: /Sonntag, 18\. Oktober/ }).click();
 	await expect(page.getByRole('heading', { name: 'Sonntag, 18. Oktober' })).toBeVisible();
+	await expect(page.getByRole('gridcell', { selected: true })).toHaveAccessibleName(
+		/Sonntag, 18\. Oktober/
+	);
 });
 
 test('Aktionen: Übersicht und Detailseite mit Hinweis zur Anmeldung', async ({ page }) => {

@@ -32,7 +32,7 @@ Schwere: **A** = widerspricht Brief, Datenschutz oder einer Regel und sollte vor
 | B3 | **Klickziele unter 44 px:** antippbare Dienst-Chips auf `/minis` (24 px hoch), Sprunglink „Zum Inhalt springen“ (39 px), Footer-Link „Hilfe“ (38 px breit). Nachgeprüft und in Ordnung: Das Badge „Testdaten ⓘ“ und der Chip „Allergie: …“ im Stammblatt sind sichtbar klein, haben aber eine unsichtbar vergrößerte Trefferfläche. | `routes/minis/+page.svelte`, `AppRahmen.svelte`, `Fusszeile.svelte` | Sofort: Sprunglink und Footer-Link. Die Dienst-Chips entfallen mit P9. |
 | B4 | **Kontrast knapp unter AA:** „Anmeldeliste im Leitungsraum“ (Petrol auf hellem Ocker, 4,26:1) und „Ansehen“ (Petrol auf hellem Petrol, 4,24:1). | `routes/aktionen/[id]/+page.svelte`, `routes/leitung/gruppe/+page.svelte` | Sofort: `--navigation` statt `--akzent` auf getönten Flächen. |
 | B5 | **Seiten „Kein Zugriff“ haben keine Hauptüberschrift** (Minis-Verantwortlicher auf Gruppe, Planen, Aktionen, Verwaltung; GL auf Minis-Dienstplan). | `lib/components/leitung/NichtFreigeschaltet.svelte` bzw. `routes/leitung/+layout.svelte` | P7 bzw. P12 (Leitungsdateien, nicht in diesem Review angefasst). |
-| B6 | **Kalender am Handy sehr lang:** jede Terminzeile ist eine hohe Karte mit viel Luft, 12 Termine brauchen über 1500 px. Brief §8 will kompakte Zeilen. | `lib/components/TerminZeile.svelte`, `routes/kalender` | Paket P8. |
+| B6 | **Kalender am Handy sehr lang:** jede Terminzeile ist eine hohe Karte mit viel Luft, 12 Termine brauchen über 1500 px. Brief §8 will kompakte Zeilen. | `lib/components/TerminZeile.svelte`, `routes/kalender` | **Erledigt mit P8** (13.11.). |
 | B7 | **Fundbüro am Handy:** je Fundstück eine bildschirmhohe Karte mit großer Farbfläche und Buchstabenkreis. | `routes/fundbuero/+page.svelte` | Paket P11 (kompakte Zeile mit kleinem Bild), Bild aus Phase 4. |
 | B8 | **Anwesenheit** hat nur „Alle da“. Es fehlen „Alle abwählen“, die Suche bei großen Gruppen und der klare Bezug bei gefilterten Treffern (Brief §11.3). | `lib/components/leitung/Anwesenheit.svelte` | Paket P12. |
 | B9 | **Planen:** unter jedem Termin steht ein loser Link „Absagen“, die Liste wird dadurch doppelt so lang. | `lib/components/leitung/TerminePlanen.svelte` | Paket P12 („⋯“-Menü an der Zeile). |
@@ -81,7 +81,7 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 - **Aus diesem Review mitnehmen:** B5 (Überschrift bei „Kein Zugriff“, dazu `bild="wegweiser"` am Leerzustand), B10 (Termine für Minis-Verantwortliche: nur Pfarre und Minis, Entscheidung F4), „Die nächsten 7 Tage“ mit der kompakten Terminzeile aus P8.
 - **Abstimmung:** Der Branch `feat/rework-p7-leitungsraum` enthält die P6-Commits. Nach dem Merge von #103 `main` einziehen, die Inhalte sind gleich.
 
-#### P8 Kalender
+#### P8 Kalender ✔ umgesetzt (13.11.2026)
 
 - **Ziel:** Brief §8. Liste bleibt Standard, wird aber kompakt; Monatsansicht gleichwertig.
 - **Dateien:** `lib/components/TerminZeile.svelte`, `routes/kalender/+page.svelte`, `lib/kalender.ts`, `lib/components/KindAuswahl.svelte`, `lib/components/FilterChips.svelte`, Tests `kalender.spec.ts`, E2E der Kalenderseite.

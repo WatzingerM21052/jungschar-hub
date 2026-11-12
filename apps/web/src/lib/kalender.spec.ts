@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { abTag, monatsRaster, nachTag, tagSchluessel } from './kalender';
+import {
+	abTag,
+	monatsRaster,
+	monatVon,
+	nachTag,
+	punkteFuer,
+	tagName,
+	tagSchluessel
+} from './kalender';
 import type { KalenderTermin } from './demo/termine';
 
 const t = (id: string, start: string): KalenderTermin => ({
@@ -45,5 +53,35 @@ describe('abTag', () => {
 			'2026-10-13'
 		);
 		expect(liste.map((x) => x.id)).toEqual(['heute']);
+	});
+});
+
+describe('tagName (Rework P8)', () => {
+	it('heute und morgen', () => {
+		expect(tagName('2026-11-11', '2026-11-11')).toBe('Heute');
+		expect(tagName('2026-11-12', '2026-11-11')).toBe('Morgen');
+	});
+
+	it('gestern und übermorgen bleiben ohne Namen', () => {
+		expect(tagName('2026-11-10', '2026-11-11')).toBe('');
+		expect(tagName('2026-11-13', '2026-11-11')).toBe('');
+	});
+
+	it('über Monats- und Jahresende', () => {
+		expect(tagName('2026-12-01', '2026-11-30')).toBe('Morgen');
+		expect(tagName('2027-01-01', '2026-12-31')).toBe('Morgen');
+	});
+});
+
+describe('monatVon und punkteFuer (Rework P8)', () => {
+	it('Monat zählt ab 0 wie bei Date', () => {
+		expect(monatVon('2026-12-05')).toEqual({ jahr: 2026, monat: 11 });
+		expect(monatVon('2026-10-13')).toEqual({ jahr: 2026, monat: 9 });
+	});
+
+	it('höchstens vier Punkte, der Rest als Zahl', () => {
+		expect(punkteFuer([1, 2, 3])).toEqual({ sichtbar: [1, 2, 3], mehr: 0 });
+		expect(punkteFuer([1, 2, 3, 4])).toEqual({ sichtbar: [1, 2, 3, 4], mehr: 0 });
+		expect(punkteFuer([1, 2, 3, 4, 5, 6])).toEqual({ sichtbar: [1, 2, 3, 4], mehr: 2 });
 	});
 });
