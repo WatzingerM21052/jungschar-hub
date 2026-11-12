@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import { bereichBetreten, kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -84,15 +85,23 @@
 	{/if}
 
 	{#if nurMinis && !minisErlaubt}
+		<!-- Gesamt-Review B5: Hauptüberschrift und Wegweiser-Bild. -->
+		<SeitenKopf titel="Kein Zugriff" />
 		<Leer
-			titel="Kein Zugriff"
+			bild="wegweiser"
+			titel="Hier geht es nicht weiter"
 			text="Als Minis-Verantwortliche*r siehst du hier nur den Minis-Plan."
 		/>
 	{:else}
 		{@render children()}
 	{/if}
 {:else}
-	<Leer titel="Kein Zugriff" text="Du hast keine Leitungsrolle mehr." />
+	<SeitenKopf titel="Kein Zugriff" />
+	<Leer
+		bild="wegweiser"
+		titel="Hier geht es nicht weiter"
+		text="Du hast keine Leitungsrolle mehr."
+	/>
 	{#if mitElternKonto}
 		<p class="weiter">Deine Kinder findest du weiter unter „Meine Kinder“.</p>
 		<a class="zurueck" href={resolve('/mehr/kinder')}

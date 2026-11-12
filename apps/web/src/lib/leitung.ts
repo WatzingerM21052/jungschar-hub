@@ -24,6 +24,15 @@ export function termineDerWoche(termine: KalenderTermin[], stichtag: string): Ka
 }
 
 /**
+ * Entscheidung F4 (11.11.): Reine Minis-Verantwortliche sehen im Leitungsraum
+ * nur Pfarr- und Minis-Termine, keine Gruppenstunden oder Aktionen der
+ * Jungschar (Gesamt-Review B10).
+ */
+export function nurPfarreUndMinis(termine: KalenderTermin[]): KalenderTermin[] {
+	return termine.filter((t) => t.gruppe === 'pfarre' || t.gruppe === 'minis');
+}
+
+/**
  * Termine nach Kalendertag gruppiert (Rework P7, Spez. §2.1: „nach Tagen
  * gruppiert“). `termine` muss schon chronologisch sortiert sein (wie
  * `termineDerWoche` sie liefert); die Reihenfolge der Tage bleibt erhalten.

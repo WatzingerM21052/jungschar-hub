@@ -112,6 +112,7 @@
 
 {#if !darf}
 	<Leer
+		bild="wegweiser"
 		titel="Kein Zugriff"
 		text="Den Minis-Plan führen nur Minis-Verantwortliche, Jungschar-Verantwortliche und Admin."
 	/>

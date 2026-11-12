@@ -21,13 +21,19 @@
 		elternAufgabenDerLeitung,
 		leitungsraumAufgaben
 	} from '#lib/demo/aufgabenJetzt.svelte.ts';
-	import { eigeneGruppen, ich, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		eigeneGruppen,
+		ich,
+		kinderDerGruppe,
+		sichtbareGruppen
+	} from '#lib/demo/auswahl.svelte.ts';
 	import {
 		sichtbarerPapierkorb,
 		verwaltungAnfragenAnzahl
 	} from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { laufendeUebergabeFuerAdmin } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
+		istJungscharLeitung,
 		istVerwaltung,
 		leitungsWerkzeuge,
 		type LeitungsWerkzeug
@@ -39,6 +45,7 @@
 		anwesenheitOffen,
 		freieDienste,
 		nachTag,
+		nurPfarreUndMinis,
 		offeneAnmeldungen,
 		termineDerWoche,
 		wartendeTausche
@@ -46,7 +53,10 @@
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	const woche = $derived(termineDerWoche(demo.termine, heute));
+	// F4 (11.11.): Reine Minis-Verantwortliche sehen nur Pfarr- und Minis-Termine.
+	const nurMinis = $derived(!istJungscharLeitung(ich()));
+	const sichtbareTermine = $derived(nurMinis ? nurPfarreUndMinis(demo.termine) : demo.termine);
+	const woche = $derived(termineDerWoche(sichtbareTermine, heute));
 	const frei = $derived(freieDienste(demo.dienstplan, heute));
 	const wartend = $derived(wartendeTausche(demo.tausch));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
@@ -75,11 +85,13 @@
 
 	// Rework P7 (Spez. §2.1): der nächste Termin der eigenen Gruppen, nicht aller
 	// Gruppen wie die Agenda rechts (Verantwortliche/Admin leiten meist keine
-	// eigene Gruppe, darum bei ihnen oft der Leer-Zustand).
+	// eigene Gruppe, darum bei ihnen oft der Leer-Zustand). Reine
+	// Minis-Verantwortliche leiten keine Gruppe: bei ihnen der nächste Pfarr-
+	// oder Minis-Termin (F4).
 	const eigeneIds = $derived(eigeneGruppen().map((g) => g.id));
 	const naechster = $derived(
 		naechsterTermin(
-			demo.termine.filter((t) => eigeneIds.includes(t.gruppe)),
+			nurMinis ? sichtbareTermine : demo.termine.filter((t) => eigeneIds.includes(t.gruppe)),
 			heute
 		)
 	);
@@ -335,22 +347,33 @@
 			grid-template-columns: 1.3fr 1fr;
 		}
 	}
-	@container (min-width: 1100px) {
+	/*
+	 * Ab rund 880 px Inhaltsbreite (Fenster ab etwa 1200 px) steht die Woche
+	 * rechts; darunter rutscht sie unter die Arbeit (Spez. §2.1). Sie klebt
+	 * unter der Kopfleiste am PC (56 px hoch, `Kopfleiste.svelte`).
+	 */
+	@container (min-width: 880px) {
 		.raum {
 			grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
 		}
 		.woche-abschnitt {
 			position: sticky;
-			top: 32px;
+			top: calc(56px + var(--abstand-4));
 			align-self: start;
-			max-height: calc(100vh - 64px);
+			max-height: calc(100vh - 56px - 2 * var(--abstand-4));
 			overflow-y: auto;
 		}
 	}
 	.bereiche {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
+	}
+	/* Höchstens zwei Spalten Bereichskacheln (Spez. §2.1). */
+	@container (min-width: 500px) {
+		.bereiche {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.bereich {
 		display: flex;

@@ -7,6 +7,7 @@ import {
 	aufgaben,
 	freieDienste,
 	nachTag,
+	nurPfarreUndMinis,
 	offeneAnmeldungen,
 	tagPlus,
 	termineDerWoche,
@@ -360,6 +361,16 @@ describe('nachTag (Rework P7, Spez. §2.1: „nach Tagen gruppiert“)', () => {
 
 	it('leere Liste ergibt leere Gruppen', () => {
 		expect(nachTag([])).toEqual([]);
+	});
+});
+
+describe('nurPfarreUndMinis (Entscheidung F4, Gesamt-Review B10)', () => {
+	it('lässt nur Pfarr- und Minis-Termine durch, keine Gruppenstunden oder Aktionen', () => {
+		const gefiltert = nurPfarreUndMinis(termine);
+		expect(new Set(gefiltert.map((t) => t.gruppe))).toEqual(new Set(['pfarre', 'minis']));
+		expect(gefiltert).toHaveLength(
+			termine.filter((t) => t.gruppe === 'pfarre' || t.gruppe === 'minis').length
+		);
 	});
 });
 

@@ -34,8 +34,8 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
 		const kachel = bereiche.getByRole('link', { name: /^Meine Kinder/ });
 		await expect.element(kachel).toBeVisible();
-		await expect.element(kachel).toHaveTextContent(/Ben.*offen|Ben.*alles erledigt/);
-		await expect.element(kachel).toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder$/));
+		expect(kachel.element().textContent).toMatch(/Ben · (\d+ offen|alles erledigt)/);
+		expect(kachel.element().getAttribute('href')).toMatch(/\/mehr\/kinder$/);
 		// Rework P7 (Spez. §2.1): kein eigener Abschnitt mehr, keine Einzelliste.
 		expect(page.getByRole('heading', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
 		expect(document.body.textContent).not.toContain('Alle Infos zu deinen Kindern');
@@ -52,7 +52,7 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
 		const kachel = bereiche.getByRole('link', { name: /^Meine Kinder/ });
 		await expect.element(kachel).toBeVisible();
-		await expect.element(kachel).toHaveTextContent('Keine Kinder mehr zugeordnet');
+		expect(kachel.element().textContent).toContain('Keine Kinder mehr zugeordnet');
 	});
 
 	it('Leitungsraum als Theresa: keine Kachel „Meine Kinder“', async () => {

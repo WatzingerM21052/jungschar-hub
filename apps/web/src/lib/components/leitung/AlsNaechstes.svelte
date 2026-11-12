@@ -55,10 +55,8 @@
 		color: var(--text-leise);
 	}
 	.termin {
-		flex: 1;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		gap: 2px;
 		min-height: 44px;
 		padding: var(--abstand-1) var(--abstand-3);
