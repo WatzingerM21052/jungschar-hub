@@ -1,12 +1,27 @@
 # Projektstand & Übergabe
 
-**Stand:** 11. November 2026 · `main` = live · **Rework 2.0 Phase 2 (P0–P5) und P6 Startseite fertig. Als Nächstes: Bildwelt (Phase 4, Musterbild zur Freigabe), P7 Leitungsraum, Gesamt-Review (siehe §0)**
+**Stand:** 13. November 2026 · `main` = live · **Rework 2.0: Phase 2 (P0–P5), P6 Startseite, Gesamt-Review, Bildwelt (SVG) und P8 Kalender fertig. Als Nächstes: P10 Aktionen, P11 Entdecken, P9 Minis nach Klärung von F5; P7 Leitungsraum läuft getrennt (siehe §0)**
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Übergabe 11. November 2026)
+## 0. ⚠️ Hier weitermachen (Übergabe 13. November 2026)
+
+**Übergabe 13. November 2026 (Fable-Sitzung, vor Session-Wechsel):**
+
+- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105). **P8 Kalender** liegt als PR vor (Branch `feat/rework-p8-kalender`); ist er noch offen: CI prüfen, dann `gh pr merge --squash`.
+- **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P10 Aktivitäten und Aktionen** (Layout um die Titelbilder, Personendetails in der Leitungsansicht; vorher die zwei Fragen aus dem Plan stellen), dann **P11 Familie/Mitglied/Entdecken**. **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten. **P7 Leitungsraum** gehört der anderen Sitzung.
+- **Arbeitsordner:** Diese Sitzung arbeitet in `M:\FunProjects\JungscharHub-p6` (eigener `git worktree`, `node_modules` per Verknüpfung), nie im gemeinsamen Ordner. Dort schlägt `npm run check` lokal fehl (die `$types` werden über die Verknüpfung nicht gefunden); die Typprüfung macht die CI. Lint, vitest, Build und Playwright laufen.
+- **Vorschau** für Sichtprüfungen aus dem Arbeitsordner: Port 4176 (`node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4176 --strictPort` in `apps/web`, am zuverlässigsten über PowerShell `Start-Process`). Nach jedem Build neu starten.
+
+**P8 Kalender** ([Spezifikation](superpowers/specs/2026-11-11-rework-p8-kalender-design.md), [Plan](superpowers/plans/2026-11-11-rework-p8-kalender.md)):
+
+- **Terminzeile kompakt** (`TerminZeile.svelte`, wirkt in Kalender, Planen, Leitungsraum und Info-Seite): Zeit links, Titel, darunter Ort und Hinweis mit der Marke in einer gemeinsamen Zeile; „Abgesagt“ steht neben dem Titel. Am Handy rund 60 bis 85 px statt 110 px. Ab 640 px steht die Marke rechts.
+- **Tagesüberschriften** mit „Heute“ und „Morgen“ (`tagName` in `lib/kalender.ts`), am Handy kleben sie beim Scrollen unter der Kopfleiste.
+- **Monatsansicht** beginnt im Monat des Stichtags mit heute gewählt (vorher fest Oktober 2026 ohne Auswahl). Knopf „Heute“ in anderen Monaten, höchstens vier Punkte je Tag („+2“), ab 1200 px stehen Monat und Termine des Tags nebeneinander.
+- **Tests:** `kalender.spec.ts` (Helfer), `termin-zeile.svelte.spec.ts`, `routes/kalender/kalender.svelte.spec.ts`; der E2E-Kalendertest blättert zum Oktober zurück, statt ihn vorauszusetzen.
+- **Vorgemerkt:** Mit zwei Kindern bricht die Marke am Handy in eine dritte Zeile um (Zeile dann rund 85 px). Die Liste zeigt weiter nur Termine ab heute; Vergangenes gibt es nur in der Monatsansicht.
 
 **Als Nächstes (Phase 3):** Laut [audit.md §9](design-rework-2.0/audit.md) kommen die Seitengruppen in dieser Reihenfolge: Start/Leitungsraum → Kalender/Aktivitäten/Aktionen → Minis (nach W3/E5) → Familie/Mitglied/Entdecken → Gruppen und Verwaltung → Profil/Sicherheit.
 
