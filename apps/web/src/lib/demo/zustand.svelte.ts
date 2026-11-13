@@ -552,6 +552,25 @@ export function alleAnwesend(terminId: string, alle: string[], stichtag: string)
 	};
 }
 
+/**
+ * Leitung: „Alle abwählen“ (Rework P12a, Brief §11.3), Gegenstück zu
+ * `alleAnwesend`: nimmt die erlaubten Kinder aus `alle` heraus, andere
+ * Einträge bleiben stehen. Der Termin bleibt danach als eingetragen stehen
+ * (auch mit leerer Liste). Ändert sich nichts, `null`.
+ */
+export function alleAbwesend(terminId: string, alle: string[], stichtag: string): Umkehr | null {
+	if (demo.rolle !== 'leitung' || glRechtFehlt('anwesenheit')) return null;
+	const vorher = [...(demo.anwesenheit[terminId] ?? [])];
+	const raus = alle.filter(
+		(k) => vorher.includes(k) && leitungDarfAnwesenheit(terminId, k, stichtag)
+	);
+	if (raus.length === 0) return null;
+	demo.anwesenheit[terminId] = vorher.filter((k) => !raus.includes(k));
+	return () => {
+		demo.anwesenheit[terminId] = vorher;
+	};
+}
+
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	if (glRechtFehlt('abzeichen')) return;

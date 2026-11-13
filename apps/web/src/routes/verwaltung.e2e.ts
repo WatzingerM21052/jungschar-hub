@@ -501,7 +501,7 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 
 	// Die Anwesenheit darf Katrin weiter eintragen.
 	await page.getByRole('radio', { name: 'Anwesenheit', exact: true }).check();
-	await expect(page.getByRole('button', { name: 'Alle da' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Alle auswählen' })).toBeVisible();
 	const haken = page.getByRole('main').getByRole('checkbox').first();
 	await haken.check();
 	await expect(haken).toBeChecked();
