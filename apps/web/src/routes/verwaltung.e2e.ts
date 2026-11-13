@@ -426,7 +426,7 @@ test('Anfragen und Papierkorb scrollen bei 390 px nicht seitwärts', async ({ pa
 	await expect(zeile(page, 'Max Eder')).toBeVisible();
 	expect(await breiter()).toBe(false);
 	// Rework P12c: Filterleiste der Anfragen, ein leerer Filter mit Satz.
-	await page.getByRole('radio', { name: 'Gruppenauflösungen (0)', exact: true }).check();
+	await page.getByRole('radio', { name: 'Auflösungen (0)', exact: true }).check();
 	await expect(page.getByText('Keine Gruppenauflösungen.')).toBeVisible();
 	await expect(zeile(page, 'Max Eder')).toHaveCount(0);
 	expect(await breiter()).toBe(false);

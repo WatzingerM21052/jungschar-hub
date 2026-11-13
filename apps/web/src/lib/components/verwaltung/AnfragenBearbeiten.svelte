@@ -144,11 +144,11 @@
 	const filterOptionen = $derived<{ id: AnfragenFilter; label: string; abgesetzt?: boolean }[]>([
 		{ id: 'alle', label: `Alle (${zahlen.alle})` },
 		{ id: 'loeschen', label: `Löschanfragen (${zahlen.loeschen})` },
-		{ id: 'aufloesen', label: `Gruppenauflösungen (${zahlen.aufloesen})` },
+		{ id: 'aufloesen', label: `Auflösungen (${zahlen.aufloesen})` },
 		// Admin-Übergaben, Massen-Löschungen und Hinweise sieht nur die Verwaltung.
 		...(verwaltung
 			? [
-					{ id: 'uebergabe' as const, label: `Admin-Übergaben (${zahlen.uebergabe})` },
+					{ id: 'uebergabe' as const, label: `Übergaben (${zahlen.uebergabe})` },
 					{ id: 'massen' as const, label: `Massen-Löschungen (${zahlen.massen})` },
 					{ id: 'hinweise' as const, label: `Hinweise (${zahlen.hinweise})`, abgesetzt: true }
 				]

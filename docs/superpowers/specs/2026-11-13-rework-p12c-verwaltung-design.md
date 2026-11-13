@@ -10,7 +10,7 @@
 
 ## 2. Anfragen (`lib/components/verwaltung/AnfragenBearbeiten.svelte`, `HinweiseVerwaltung.svelte`, `UebergabeVerwalten.svelte` u. a.)
 
-- **E-P12c-2:** Filterleiste mit **immer allen** Einträgen und Zahl: „Alle (n) · Löschanfragen (n) · Gruppenauflösungen (n) · Admin-Übergaben (n) · Massen-Löschungen (n) · Hinweise (n)“. Leere Filter bleiben wählbar und zeigen einen kurzen Leerzustand („Keine Löschanfragen.“).
+- **E-P12c-2:** Filterleiste mit **immer allen** Einträgen und Zahl: „Alle (n) · Löschanfragen (n) · Auflösungen (n) · Übergaben (n) · Massen-Löschungen (n) · Hinweise (n)“. Leere Filter bleiben wählbar und zeigen einen kurzen Leerzustand („Keine Löschanfragen.“).
 - **E-P12c-3:** **Hinweise** sind ein eigener, deutlich abgesetzter Filter. Unter „Alle“ stehen sie wie bisher getrennt unten mit dem Satz „Nur Hinweise, es wird nichts automatisch gelöscht.“ Die Zahl „Anfragen (n)“ im Reiter zählt Hinweise weiter nicht mit.
 - Die Filterleiste nutzt die bestehende Umschalter-Komponente (scrollt am Handy waagrecht, Review B1), Wahl per Hash merkbar ist nicht nötig.
 - Dringend/überfällig bleibt wie heute markiert (Marke „seit über 2 Wochen offen“, Frist rot).

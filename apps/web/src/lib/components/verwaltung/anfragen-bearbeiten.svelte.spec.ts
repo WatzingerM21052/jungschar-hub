@@ -31,8 +31,8 @@ describe('Anfragen: Filterleiste', () => {
 		expect(beschriftungen()).toEqual([
 			`Alle (${z.alle})`,
 			`Löschanfragen (${z.loeschen})`,
-			`Gruppenauflösungen (${z.aufloesen})`,
-			`Admin-Übergaben (${z.uebergabe})`,
+			`Auflösungen (${z.aufloesen})`,
+			`Übergaben (${z.uebergabe})`,
 			`Massen-Löschungen (${z.massen})`,
 			`Hinweise (${z.hinweise})`
 		]);
@@ -59,7 +59,7 @@ describe('Anfragen: Filterleiste', () => {
 		else await expect.element(page.getByText('Keine Löschanfragen.')).toBeVisible();
 		expect(document.body.textContent).not.toContain('Nur Hinweise, es wird nichts');
 
-		await radio(`Gruppenauflösungen (${z.aufloesen})`).click();
+		await radio(`Auflösungen (${z.aufloesen})`).click();
 		if (!z.aufloesen)
 			await expect.element(page.getByText('Keine Gruppenauflösungen.')).toBeVisible();
 
@@ -67,7 +67,7 @@ describe('Anfragen: Filterleiste', () => {
 		if (!z.massen) await expect.element(page.getByText('Keine Massen-Löschungen.')).toBeVisible();
 
 		// Admin-Übergabe: ohne Antrag der Leersatz, „Übergabe beantragen…“ bleibt erreichbar.
-		await radio(`Admin-Übergaben (${z.uebergabe})`).click();
+		await radio(`Übergaben (${z.uebergabe})`).click();
 		if (!z.uebergabe)
 			await expect.element(page.getByText('Keine offene Admin-Übergabe.')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Übergabe beantragen…' })).toBeVisible();
@@ -95,7 +95,7 @@ describe('Anfragen: Filterleiste', () => {
 		expect(beschriftungen().map((b) => b.replace(/ \(\d+\)$/, ''))).toEqual([
 			'Alle',
 			'Löschanfragen',
-			'Gruppenauflösungen'
+			'Auflösungen'
 		]);
 	});
 });
