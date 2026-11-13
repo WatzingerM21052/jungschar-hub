@@ -10,10 +10,17 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Übergabe 13. November 2026 (Fable-Sitzung, vor Session-Wechsel):**
 
-- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107), P10 Aktivitäten und Aktionen (#108) samt Allergie-Marke in den Personendetails (#109). Feinschliff vom 13.11. (#110). **P11 Familie, Mitglied, Entdecken** ist umgesetzt (Branch `feat/rework-p11-familie-entdecken`, siehe unten); ist der PR noch offen: CI prüfen, Review-Anmerkungen erledigen, dann `gh pr merge --squash`.
-- **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P12 Gruppen und Verwaltung** (in drei Schritten) und **P13 Profil/Konto**. **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten.
+- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107), P10 Aktivitäten und Aktionen (#108) samt Allergie-Marke in den Personendetails (#109). Feinschliff vom 13.11. (#110). P11 Familie, Mitglied, Entdecken (#111). **P13 Profil, Einstellungen, Konto & Sicherheit** ist umgesetzt (Branch `feat/rework-p13-profil-konto`, siehe unten); ist der PR noch offen: CI prüfen, Review-Anmerkungen erledigen, dann `gh pr merge --squash`.
+- **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P12 Gruppen und Verwaltung** (läuft seit 13.11. in einer anderen Sitzung, danach kurz gegenlesen). **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten.
 - **Arbeitsordner:** Diese Sitzung arbeitet in `M:\FunProjects\JungscharHub-p6` (eigener `git worktree`, `node_modules` per Verknüpfung), nie im gemeinsamen Ordner. Dort schlägt `npm run check` lokal fehl (die `$types` werden über die Verknüpfung nicht gefunden); die Typprüfung macht die CI. Lint, vitest, Build und Playwright laufen.
 - **Vorschau** für Sichtprüfungen aus dem Arbeitsordner: Port 4176 (`node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4176 --strictPort` in `apps/web`, am zuverlässigsten über PowerShell `Start-Process`). Nach jedem Build neu starten.
+
+**P13 Profil, Einstellungen, Konto & Sicherheit** (Brief §15, E3, E4, E10; ohne eigene Spezifikation, keine offenen Fragen):
+
+- **Konto & Sicherheit** (`routes/konto`): vier Abschnitte in fester Reihenfolge: Kontodaten (Profilbild, Name, E-Mail), Passwort (ändern, vergessen), Anmeldemethoden (Passkey, zweiter Faktor mit „Pflicht für die Leitung“, dieses Gerät), am Ende abgesetzt „Deine Daten und dein Konto“ (herunterladen, löschen mit 90 Tagen Wiederherstellung nach Brief §15). Aufbau: links, worum es geht, rechts die Karte mit Zeilen.
+- **„E-Mail ändern“ als Attrappe** (`konto/EmailAendern.svelte`, E4): Schritt 1 neue Adresse (einfache Prüfung), Schritt 2 „Stimmt diese Adresse?“ mit der Adresse groß und dem Hinweis auf „Das war nicht ich“. Kein Passwortfeld in der Testversion, geändert wird nichts. Alle anderen Knöpfe bleiben deaktiviert.
+- **Einstellungen:** derselbe Aufbau (Erklärung links, Karte rechts) statt zwei loser Spalten.
+- **Nicht angefasst:** Profil, Anleitung und Feedback (Aufbau stimmig). Verknüpfte Konten fehlen bewusst (Entscheidung 0004 klärt externe Dienste erst mit dem Backend).
 
 **P11 Familie, Mitglied, Entdecken** (ohne eigene Spezifikation, Festlegungen aus [fable-review.md](design-rework-2.0/fable-review.md) §5; keine offenen Fragen):
 

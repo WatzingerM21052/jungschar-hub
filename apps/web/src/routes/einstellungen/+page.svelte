@@ -10,34 +10,43 @@
 	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
 	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
+	// Rework P13: derselbe Aufbau wie „Konto & Sicherheit“: links, worum es
+	// geht, rechts die Karte dazu.
 </script>
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, Fotos und Darstellung." />
 
-<div class="raster">
-	<section class="karte">
-		<h2>Benachrichtigungen</h2>
-		<Schalter
-			id="push"
-			label="Push-Nachrichten"
-			beschreibung="Nur kurze Hinweise ohne Namen, z. B. „Neue Info in deiner Gruppe“"
-			bind:an={push}
-		/>
-		<Schalter
-			id="erinnerung"
-			label="Erinnerung am Vortag"
-			beschreibung="Für Gruppenstunden und Mini-Dienste"
-			bind:an={erinnerungen}
-		/>
+<div class="abschnitte">
+	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
+		<div class="worum">
+			<h2 id="e-benachrichtigungen">Benachrichtigungen</h2>
+			<p>Woran dich der Jungschar-Hub erinnern darf.</p>
+		</div>
+		<div class="karte">
+			<Schalter
+				id="push"
+				label="Push-Nachrichten"
+				beschreibung="Nur kurze Hinweise ohne Namen, z. B. „Neue Info in deiner Gruppe“"
+				bind:an={push}
+			/>
+			<Schalter
+				id="erinnerung"
+				label="Erinnerung am Vortag"
+				beschreibung="Für Gruppenstunden und Mini-Dienste"
+				bind:an={erinnerungen}
+			/>
+		</div>
 	</section>
 
 	{#if familie.kinder.length}
-		<section class="karte">
-			<h2>Fotos</h2>
-			<p class="leise">Wo Fotos gezeigt werden dürfen, steht im Stammblatt.</p>
-			<ul class="kinder">
+		<section class="abschnitt" aria-labelledby="e-fotos">
+			<div class="worum">
+				<h2 id="e-fotos">Fotos</h2>
+				<p>Wo Fotos gezeigt werden dürfen, steht im Stammblatt.</p>
+			</div>
+			<ul class="karte kinder">
 				{#each familie.kinder as kind (kind.id)}
 					<li>
 						<a href="{resolve('/mehr/kinder/[kind]', { kind: kind.id })}#fotos"
@@ -49,9 +58,12 @@
 		</section>
 	{/if}
 
-	<section class="karte">
-		<h2>Darstellung</h2>
-		<ul class="themes">
+	<section class="abschnitt" aria-labelledby="e-darstellung">
+		<div class="worum">
+			<h2 id="e-darstellung">Darstellung</h2>
+			<p>Das Farbkleid der App. Weitere folgen.</p>
+		</div>
+		<ul class="karte themes">
 			<li class="aktiv"><span class="vorschau wald"></span>Wald <small>aktiv</small></li>
 			<li><span class="vorschau klar"></span>Klar <small>bald</small></li>
 			<li><span class="vorschau kirchenjahr"></span>Kirchenjahr <small>bald</small></li>
@@ -60,18 +72,31 @@
 </div>
 
 <style>
-	.raster {
+	.abschnitte {
+		margin-top: var(--abstand-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		max-width: 1200px;
+	}
+	/* Schmal: Erklärung über der Karte. Ab 900 px: Erklärung links, Karte rechts. */
+	.abschnitt {
 		display: grid;
 		gap: var(--abstand-3);
+		align-items: start;
 	}
-	@media (min-width: 960px) {
-		.raster {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--abstand-4);
-			align-items: start;
+	@media (min-width: 900px) {
+		.abschnitt {
+			grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+			gap: var(--abstand-6);
+		}
+		.worum {
+			padding-top: var(--abstand-3);
 		}
 	}
 	.karte {
+		list-style: none;
+		margin: 0;
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
 		padding: var(--abstand-4);
@@ -81,21 +106,15 @@
 	}
 	h2 {
 		margin: 0 0 var(--abstand-1);
-		font-size: var(--text-h3);
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h2);
 	}
-	.leise {
+	.worum p {
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
-		padding-bottom: var(--abstand-1);
-	}
-	.kinder {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
+		line-height: 1.5;
 	}
 	.kinder a {
 		display: flex;
@@ -109,14 +128,6 @@
 	}
 	.kinder a:hover {
 		text-decoration-color: var(--akzent);
-	}
-	.themes {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
 	}
 	.themes li {
 		display: flex;
