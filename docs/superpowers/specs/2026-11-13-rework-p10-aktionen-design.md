@@ -6,7 +6,7 @@
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
-| E-P10-1 | Welche Angaben stehen in den Personendetails einer Aktion? | **Schlank, ohne Allergien:** voller Name, Gruppe, Platz (angemeldet oder Warteliste), Ernährungsform. Allergien bleiben ausschließlich in der Küchenübersicht hinter „Namen für die Küche zeigen“, damit der protokollierte Weg nicht umgangen wird. |
+| E-P10-1 | Welche Angaben stehen in den Personendetails einer Aktion? | **Schlank, ohne Allergien:** voller Name, Gruppe, Platz (angemeldet oder Warteliste), Ernährungsform. Allergien bleiben ausschließlich in der Küchenübersicht hinter „Namen für die Küche zeigen“, damit der protokollierte Weg nicht umgangen wird. **Nachtrag 13.11.:** dazu die Marke „Allergie hinterlegt“ ohne Details (nur mit heute gültiger Einwilligung), der Link heißt „Notfallkarte und Kontakte im Stammblatt“. |
 | E-P10-2 | Ist die Notfallkarte von dort erreichbar? | **Nur als Link ins Stammblatt**, und nur für Leitungen, die das Stammblatt dieses Kindes ohnehin sehen dürfen. Die Notfallkarte öffnet man dort wie bisher (bestehender Protokolleintrag). Keine neue Zugriffsregel. |
 
 ## 2. Was sich ändert
