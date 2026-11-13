@@ -115,7 +115,9 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
   - Leitungsansicht: Liste Name, Gruppe, Status, mit Suche ab 15 Einträgen. Klick öffnet Personendetails (PC: seitliches Panel, Handy: `BottomSheet`) nur mit dem, was für die Aktion nötig ist (voller Name, Gruppe, Status, Ernährung). **Nie das ganze Stammblatt.** Küchennamen bleiben hinter „Namen für die Küche zeigen“ samt Protokolleintrag.
 - **Offene Fragen:** Welche Angaben gehören in die Personendetails einer Aktion (Vorschlag oben)? Soll die Notfallkarte von dort erreichbar sein (Vorschlag: nur als Link ins Stammblatt, mit dem bestehenden Protokolleintrag)?
 
-#### P11 Familie, Mitglied, Entdecken
+#### P11 Familie, Mitglied, Entdecken ✔ umgesetzt (13.11.2026)
+
+- **Umgesetzt**, Einzelheiten in STAND §0. Meine Kinder/Meine Daten blieben unverändert.
 
 - **Ziel:** Brief §10 und §13.
 - **Dateien:** `routes/mehr/kinder/**`, `routes/mehr/infos`, `routes/mehr/pass`, `AbenteuerPass.svelte`, `routes/galerie`, `routes/spiele`, `routes/fundbuero`, `routes/entdecken`, `routes/mein-bereich`, `Leer.svelte`, `Platzhalter.svelte`.

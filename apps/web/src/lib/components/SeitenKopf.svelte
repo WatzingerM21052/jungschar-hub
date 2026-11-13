@@ -6,7 +6,8 @@
 		untertitel,
 		ueber,
 		aktionen,
-		info
+		info,
+		schmal = false
 	}: {
 		titel: string;
 		untertitel?: string;
@@ -14,10 +15,15 @@
 		aktionen?: Snippet;
 		/** ⓘ direkt hinter dem Titel (Design-Runde B2), außerhalb der Überschrift. */
 		info?: Snippet;
+		/**
+		 * Seite mit schmalem Inhalt (Texte, kurze Listen): Der Rahmen begrenzt dann
+		 * den ganzen Inhalt und stellt ihn mittig, statt links im breiten Rahmen.
+		 */
+		schmal?: boolean;
 	} = $props();
 </script>
 
-<header class="seitenkopf">
+<header class="seitenkopf" data-breite={schmal ? 'schmal' : undefined}>
 	<div class="text">
 		{#if ueber}<span class="ueber">{ueber}</span>{/if}
 		{#if info}
