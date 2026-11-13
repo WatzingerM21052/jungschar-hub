@@ -170,8 +170,17 @@ test('Konto & Sicherheit: nichts änderbar in der Testversion', async ({ page })
 	await profilPunkt(page, 'Konto & Sicherheit').click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Konto & Sicherheit');
 	await expect(page.getByRole('button', { name: 'Passwort ändern' })).toBeDisabled();
-	for (const knopf of await page.getByRole('main').getByRole('button').all())
-		await expect(knopf).toBeDisabled();
+	// Rework P13: Nur die Attrappe „E-Mail ändern“ ist bedienbar, alles andere deaktiviert.
+	const email = page.getByRole('button', { name: 'E-Mail ändern' });
+	for (const knopf of await page.locator('main section button').all())
+		if ((await knopf.textContent())?.trim() !== 'E-Mail ändern') await expect(knopf).toBeDisabled();
+	await email.click();
+	const dialog = page.getByRole('dialog', { name: 'E-Mail ändern' });
+	await dialog.getByLabel('Neue E-Mail-Adresse').fill('neu@example.org');
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { name: 'Stimmt diese Adresse?' })).toBeVisible();
+	await page.getByRole('button', { name: 'Ja, stimmt' }).click();
+	await expect(page.getByText('Testversion: Deine Adresse bleibt, wie sie ist.')).toBeVisible();
 });
 
 test('Fehler melden: Vom Kalender über das Profilmenü, der Kasten nennt /kalender', async ({

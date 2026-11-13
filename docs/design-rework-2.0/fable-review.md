@@ -140,7 +140,9 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 - **Nicht in P12, weil Erweiterung mit offenen Regeln:** Einladungsverwaltung mit Verlauf, Direktbeitritt per persönlichem Link (E6), automatische Abzeichen. Je eine eigene Spezifikation nach P12.
 - **Offene Fragen:** F1. Für E6: Frist des Links (Vorschlag 14 Tage) bestätigen.
 
-#### P13 Profil, Einstellungen, Konto & Sicherheit
+#### P13 Profil, Einstellungen, Konto & Sicherheit ✔ umgesetzt (13.11.2026)
+
+- **Umgesetzt**, Einzelheiten in STAND §0.
 
 - **Ziel:** Brief §15 als Aufbau (E10), ohne Funktion bis zum Backend.
 - **Dateien:** `routes/profil`, `routes/einstellungen`, `routes/konto`, `routes/anleitung`, `routes/feedback`.

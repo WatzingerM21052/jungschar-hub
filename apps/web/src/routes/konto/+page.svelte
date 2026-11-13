@@ -1,130 +1,264 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
-	 * Konto & Sicherheit (Rework P4, Spez. §5; E3, E4): E-Mail, Passwort,
-	 * Anmeldung und „Deine Daten“ (von /einstellungen hierher). In der
-	 * Testversion lässt sich nichts ändern, alle Knöpfe sind deaktiviert.
-	 * Für die Leitung ist der zweite Faktor Pflicht (E3), maßgeblich ist die
-	 * Hauptrolle des Kontos.
+	 * Konto & Sicherheit (Rework P13, Brief §15; E3, E4, E10): vier Abschnitte in
+	 * fester Reihenfolge: Kontodaten, Passwort, Anmeldemethoden, Gefahrenbereich.
+	 * Links steht, worum es geht, rechts die Karte dazu. In der Testversion
+	 * lässt sich nichts ändern; nur „E-Mail ändern“ zeigt als Attrappe den
+	 * Ablauf mit der Rückfrage „Stimmt diese Adresse?“ (E4). Für die Leitung
+	 * ist der zweite Faktor Pflicht (E3), maßgeblich ist die Hauptrolle.
 	 */
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 	const leitung = $derived(konto.rolle === 'leitung');
+	let emailOffen = $state(false);
 </script>
 
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf titel="Konto & Sicherheit" untertitel="E-Mail, Passwort, Anmeldung und deine Daten." />
 
-<InfoBox
-	>In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine
-	Adresse, dein Passwort und die Anmeldung selbst.</InfoBox
->
+<div class="hinweis">
+	<InfoBox
+		>In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine
+		Adresse, dein Passwort und die Anmeldung selbst.</InfoBox
+	>
+</div>
 
-<div class="raster">
-	<section class="karte" aria-labelledby="konto-email">
-		<h2 id="konto-email">E-Mail-Adresse</h2>
-		<p class="wert">{konto.email}</p>
-		<p class="leise">Die Adresse, die zu deinem Konto gehört.</p>
-		<div class="knoepfe"><Knopf disabled>E-Mail ändern</Knopf></div>
-	</section>
-
-	<section class="karte" aria-labelledby="konto-passwort">
-		<h2 id="konto-passwort">Passwort</h2>
-		<p class="leise">Jedes Konto hat ein Passwort. Vor heiklen Aktionen fragt die App danach.</p>
-		<div class="knoepfe"><Knopf disabled>Passwort ändern</Knopf></div>
-	</section>
-
-	<section class="karte" aria-labelledby="konto-anmeldung">
-		<h2 id="konto-anmeldung">Anmeldung</h2>
-		<ul class="arten">
-			<li>
-				<strong>Passkey <span class="marke">empfohlen</span></strong>
-				<span class="leise"
-					>Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN, ohne Passwort.</span
+<div class="abschnitte">
+	<section class="abschnitt" aria-labelledby="konto-daten">
+		<div class="worum">
+			<h2 id="konto-daten">Kontodaten</h2>
+			<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
+		</div>
+		<div class="karte">
+			<div class="zeile">
+				<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true"
+					>{konto.initialen}</span
 				>
-			</li>
-			<li>
-				<strong>Zweiter Faktor</strong>
-				<span class="leise">Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.</span>
-			</li>
-		</ul>
-		{#if leitung}
-			<p class="pflicht">
-				Für die Leitung Pflicht. Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage
-				gemerkt.
-			</p>
-		{/if}
-		<div class="knoepfe">
-			<Knopf disabled>Passkey einrichten</Knopf>
-			<Knopf disabled>Zweiten Faktor einrichten</Knopf>
+				<div class="inhalt">
+					<span class="etikett">Profilbild</span>
+					<span class="leise">Im Moment deine Initialen.</span>
+				</div>
+				<Knopf disabled>Bild ändern</Knopf>
+			</div>
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">Name</span>
+					<span class="wert">{konto.name}</span>
+				</div>
+				<Knopf disabled>Name ändern</Knopf>
+			</div>
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">E-Mail-Adresse</span>
+					<span class="wert">{konto.email}</span>
+				</div>
+				<Knopf onclick={() => (emailOffen = true)}>E-Mail ändern</Knopf>
+			</div>
 		</div>
 	</section>
 
-	<section class="karte" aria-labelledby="konto-daten">
-		<h2 id="konto-daten">Deine Daten</h2>
-		<p class="leise">
-			Im Echtbetrieb kannst du hier alle gespeicherten Daten herunterladen oder das Konto löschen.
-		</p>
-		<div class="knoepfe">
-			<Knopf disabled>Daten herunterladen</Knopf>
-			<Knopf variante="gefahr" disabled>Konto löschen</Knopf>
+	<section class="abschnitt" aria-labelledby="konto-passwort">
+		<div class="worum">
+			<h2 id="konto-passwort">Passwort</h2>
+			<p>Jedes Konto hat ein Passwort. Vor heiklen Aktionen fragt die App danach.</p>
+		</div>
+		<div class="karte">
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">Passwort ändern</span>
+					<span class="leise"
+						>Du gibst das aktuelle Passwort ein und zweimal das neue. Danach bekommst du eine
+						Nachricht, dass es geändert wurde.</span
+					>
+				</div>
+				<Knopf disabled>Passwort ändern</Knopf>
+			</div>
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">Passwort vergessen?</span>
+					<span class="leise">Du bekommst einen Link per E-Mail und vergibst ein neues.</span>
+				</div>
+				<Knopf disabled>Link schicken</Knopf>
+			</div>
+		</div>
+	</section>
+
+	<section class="abschnitt" aria-labelledby="konto-anmeldung">
+		<div class="worum">
+			<h2 id="konto-anmeldung">Anmeldemethoden</h2>
+			<p>Wie du dich einloggst und auf welchen Geräten du gerade eingeloggt bist.</p>
+		</div>
+		<div class="karte">
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">Passkey <span class="marke">empfohlen</span></span>
+					<span class="leise"
+						>Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN, ohne Passwort. Noch keiner
+						eingerichtet.</span
+					>
+				</div>
+				<Knopf disabled>Passkey einrichten</Knopf>
+			</div>
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett"
+						>Zweiter Faktor {#if leitung}<span class="marke pflicht">Pflicht für die Leitung</span
+							>{/if}</span
+					>
+					<span class="leise"
+						>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{leitung
+							? ' Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.'
+							: ''}</span
+					>
+				</div>
+				<Knopf disabled>Zweiten Faktor einrichten</Knopf>
+			</div>
+			<div class="zeile">
+				<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
+				<div class="inhalt">
+					<span class="etikett">Dieses Gerät <span class="marke">jetzt aktiv</span></span>
+					<span class="leise"
+						>Hier stehen im Echtbetrieb alle Geräte, auf denen du eingeloggt bist. Einzelne kannst
+						du dann abmelden.</span
+					>
+				</div>
+				<Knopf disabled>Andere Geräte abmelden</Knopf>
+			</div>
+		</div>
+	</section>
+
+	<section class="abschnitt gefahr" aria-labelledby="konto-gefahr">
+		<div class="worum">
+			<h2 id="konto-gefahr">Deine Daten und dein Konto</h2>
+			<p>Alles mitnehmen oder das Konto schließen.</p>
+		</div>
+		<div class="karte">
+			<div class="zeile">
+				<div class="inhalt">
+					<span class="etikett">Daten herunterladen</span>
+					<span class="leise">Alle zu deinem Konto gespeicherten Daten in einer Datei.</span>
+				</div>
+				<Knopf disabled>Daten herunterladen</Knopf>
+			</div>
+			<div class="zeile gefahrenzeile">
+				<div class="inhalt">
+					<span class="etikett">Konto löschen</span>
+					<span class="leise"
+						>Das Konto wird zuerst stillgelegt und lässt sich 90 Tage lang wiederherstellen. Danach
+						werden die Daten endgültig gelöscht.</span
+					>
+				</div>
+				<Knopf variante="gefahr" disabled>Konto löschen</Knopf>
+			</div>
 		</div>
 	</section>
 </div>
 
+<EmailAendern bind:offen={emailOffen} aktuell={konto.email} {leitung} />
+
 <style>
-	.raster {
+	.hinweis {
 		margin-top: var(--abstand-4);
+		max-width: 760px;
+	}
+	.abschnitte {
+		margin-top: var(--abstand-5);
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		max-width: 1200px;
+	}
+	/* Schmal: Erklärung über der Karte. Ab 900 px: Erklärung links, Karte rechts. */
+	.abschnitt {
 		display: grid;
 		gap: var(--abstand-3);
+		align-items: start;
 	}
-	@media (min-width: 960px) {
-		.raster {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--abstand-4);
-			align-items: start;
+	@media (min-width: 900px) {
+		.abschnitt {
+			grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+			gap: var(--abstand-6);
 		}
+		.worum {
+			padding-top: var(--abstand-3);
+		}
+	}
+	h2 {
+		margin: 0 0 var(--abstand-1);
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h2);
+	}
+	.worum p {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: 14px;
+		line-height: 1.5;
 	}
 	.karte {
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+		padding: 0 var(--abstand-4);
+	}
+	.zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-3) 0;
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zeile:first-child {
+		border-top: none;
+	}
+	.inhalt {
+		flex: 1 1 220px;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
+		gap: 2px;
 	}
-	h2 {
-		margin: 0 0 var(--abstand-1);
-		font-size: var(--text-h3);
-	}
-	p {
-		margin: 0;
+	.etikett {
+		font-weight: 700;
 	}
 	.wert {
-		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.leise {
 		color: var(--text-leise);
 		font-size: 14px;
+		line-height: 1.45;
 	}
-	.arten {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
+	.kreis {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background: var(--farbe);
+		color: #fff;
+		font-weight: 700;
 	}
-	.arten li {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
+	.geraet {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--radius-mittel);
+		background: var(--akzent-hell);
+		color: var(--navigation);
 	}
 	.marke {
 		margin-left: var(--abstand-1);
@@ -134,19 +268,17 @@
 		color: var(--text);
 		font-size: var(--text-etikett);
 		font-weight: 700;
+		white-space: nowrap;
 	}
-	.pflicht {
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
+	.marke.pflicht {
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
-		font-size: 14px;
-		font-weight: 600;
 	}
-	.knoepfe {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-		padding-top: var(--abstand-1);
+	/* Gefahrenbereich: klar abgesetzt, am Ende. */
+	.gefahr .karte {
+		border: 1.5px solid var(--warnung-rand);
+	}
+	.gefahrenzeile .etikett {
+		color: var(--warnung);
 	}
 </style>
