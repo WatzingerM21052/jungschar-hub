@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	alleAbwesend,
 	alleAnwesend,
 	absageZuruecknehmen,
 	abzeichenEntfernen,
@@ -464,6 +465,36 @@ describe('Demo-Zustand: Anwesenheit', () => {
 		const umkehr = alleAnwesend('f-1016', ['k-lena'], '2026-10-20');
 		umkehr!();
 		expect('f-1016' in demo.anwesenheit).toBe(false);
+	});
+
+	it('„Alle abwählen“ nimmt nur die genannten Kinder heraus und lässt sich zurücknehmen', () => {
+		alleAnwesend('f-1009', ['k-lena', 'k-ben', 'k-anna'], '2026-10-20');
+		const vorher = [...demo.anwesenheit['f-1009']];
+		const umkehr = alleAbwesend('f-1009', ['k-lena', 'k-ben'], '2026-10-20');
+		expect(demo.anwesenheit['f-1009']).toEqual(['k-anna']);
+		umkehr!();
+		expect(demo.anwesenheit['f-1009']).toEqual(vorher);
+	});
+
+	it('„Alle abwählen“ ändert nichts, wenn niemand da ist; der Termin bleibt eingetragen', () => {
+		expect(alleAbwesend('f-1016', ['k-lena'], '2026-10-20')).toBeNull();
+		alleAnwesend('f-1016', ['k-lena'], '2026-10-20');
+		alleAbwesend('f-1016', ['k-lena'], '2026-10-20');
+		expect(demo.anwesenheit['f-1016']).toEqual([]);
+	});
+
+	it('„Alle abwählen“ geht nicht ohne Recht „Anwesenheit“ (eingeschränkte GL)', () => {
+		alleAnwesend('f-1009', ['k-lena'], '2026-10-20');
+		demo.personen.find((p) => p.id === demo.ichId)!.eingeschraenkt = ['anwesenheit'];
+		expect(alleAbwesend('f-1009', ['k-lena'], '2026-10-20')).toBeNull();
+		expect(demo.anwesenheit['f-1009']).toContain('k-lena');
+	});
+
+	it('„Alle abwählen“ geht nur für die Leitung', () => {
+		alleAnwesend('f-1009', ['k-lena'], '2026-10-20');
+		demo.rolle = 'eltern';
+		expect(alleAbwesend('f-1009', ['k-lena'], '2026-10-20')).toBeNull();
+		expect(demo.anwesenheit['f-1009']).toContain('k-lena');
 	});
 });
 
