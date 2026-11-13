@@ -106,6 +106,10 @@
 		--fuss-rand: 16px;
 		--fuss-unten: calc(64px + env(safe-area-inset-bottom, 0px));
 	}
+	/* Seiten mit schmalem Inhalt (`SeitenKopf schmal`) stehen als Ganzes mittig. */
+	.inhalt:has(:global(.seitenkopf[data-breite='schmal'])) {
+		max-width: 840px;
+	}
 	/* Startseite: Die Landschaft endet mit dem Boden, darunter braucht es keine Hügelkante. */
 	.rahmen:has(:global(.welt)) > :global(.fusszeile .huegel) {
 		display: none;

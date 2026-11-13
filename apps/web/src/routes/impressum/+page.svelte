@@ -11,7 +11,7 @@
 
 <svelte:head><title>Impressum · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Impressum" />
+<SeitenKopf titel="Impressum" schmal />
 
 <InfoBox>Folgt mit dem Echtbetrieb. Die Texte werden vorher juristisch geprüft.</InfoBox>
 

@@ -41,7 +41,11 @@
 
 <svelte:head><title>Infos · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Infos" untertitel="Nachrichten der Leitung an die Gruppen eurer Kinder." />
+<SeitenKopf
+	titel="Infos"
+	untertitel="Nachrichten der Leitung an die Gruppen eurer Kinder."
+	schmal
+/>
 
 {#if infos.length === 0}
 	<Leer

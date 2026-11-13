@@ -131,6 +131,7 @@
 		margin-top: var(--abstand-4);
 	}
 	.aendern {
+		padding: 0 var(--abstand-4) var(--abstand-4);
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-1);
@@ -154,28 +155,30 @@
 		margin: var(--abstand-4) 0 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: var(--abstand-3);
+		/* Rework P11: große Albumkarten, höchstens so breit, dass das Cover nicht riesig wird. */
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: var(--abstand-4);
+		align-items: start;
 	}
 	.album {
+		max-width: 520px;
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		padding: var(--abstand-3);
+		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
 	}
+	/* Das Cover füllt den oberen Teil der Karte bis an den Rand. */
 	.cover {
 		display: block;
 		width: 100%;
 		height: auto;
 		aspect-ratio: 16 / 10;
 		object-fit: cover;
-		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 	}
 	.text {
-		padding: 0 var(--abstand-1) var(--abstand-1);
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-1);
@@ -198,10 +201,10 @@
 		align-self: flex-start;
 		margin-top: var(--abstand-1);
 		padding: var(--abstand-1) var(--abstand-3);
-		border-radius: var(--radius-mittel);
+		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		color: var(--navigation);
-		font-size: var(--text-klein);
+		font-size: var(--text-etikett);
 	}
 	.kinder {
 		margin-top: var(--abstand-1);
