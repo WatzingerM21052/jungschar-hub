@@ -89,7 +89,7 @@ describe('Profilseiten (Rework P4)', () => {
 			.toBeVisible();
 	});
 
-	it('/konto als Theresa: Testversions-Hinweis, alle Knöpfe deaktiviert, 2FA Pflicht', async () => {
+	it('/konto als Theresa: Testversions-Hinweis, nur „E-Mail ändern“ bedienbar, 2FA Pflicht', async () => {
 		anmelden('verantwortlich');
 		zeigen(Konto);
 		await expect
@@ -99,15 +99,17 @@ describe('Profilseiten (Rework P4)', () => {
 			.element(page.getByText(/In der Testversion lässt sich hier nichts ändern/))
 			.toBeVisible();
 		await expect.element(haupt().getByText('theresa.verantwortlich@example.org')).toBeVisible();
-		for (const name of ['E-Mail ändern', 'Passwort ändern', 'Daten herunterladen', 'Konto löschen'])
+		for (const name of ['Passwort ändern', 'Daten herunterladen', 'Konto löschen'])
 			await expect.element(page.getByRole('button', { name })).toBeDisabled();
+		// Rework P13: Nur die Attrappe „E-Mail ändern“ ist bedienbar (E4).
 		for (const knopf of page.getByRole('main').getByRole('button').elements())
-			expect(knopf).toHaveProperty('disabled', true);
+			expect((knopf as HTMLButtonElement).disabled).toBe(
+				knopf.textContent?.trim() !== 'E-Mail ändern'
+			);
+		await expect.element(page.getByText('Pflicht für die Leitung')).toBeVisible();
 		await expect
 			.element(
-				page.getByText(
-					'Für die Leitung Pflicht. Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.'
-				)
+				page.getByText(/Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt\./)
 			)
 			.toBeVisible();
 	});
@@ -116,7 +118,7 @@ describe('Profilseiten (Rework P4)', () => {
 		anmelden('eltern');
 		zeigen(Konto);
 		await expect.element(haupt().getByText('familie.berger@example.org')).toBeVisible();
-		expect(page.getByText(/Für die Leitung Pflicht/).elements()).toHaveLength(0);
+		expect(page.getByText(/Pflicht für die Leitung/).elements()).toHaveLength(0);
 	});
 
 	it('/anleitung als Eltern: „Für Eltern“ zuerst und offen, alle Kontoarten vorhanden', async () => {

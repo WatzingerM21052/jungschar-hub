@@ -74,7 +74,9 @@
 		if (e.target === dialog) offen = false;
 	}}
 >
-	{#if schritt === 'eingabe'}
+	{#if !offen}
+		<!-- geschlossen: nichts im Dokument -->
+	{:else if schritt === 'eingabe'}
 		<form class="inhalt" onsubmit={weiter} novalidate>
 			<h2 id={titelId}>E-Mail ändern</h2>
 			<p class="leise">Aktuell: <strong>{aktuell}</strong></p>
