@@ -91,3 +91,30 @@ describe('Anmeldungen: Allergene nur mit gültiger Einwilligung', () => {
 		for (const a of treffer) expect(a.allergene).toEqual(lena.notfall.allergene);
 	});
 });
+
+/*
+ * Rework P10: Jede Anmeldung hat einen vollen Namen für die Personendetails.
+ * Erfundene Nachnamen dürfen kein bekanntes Kind vortäuschen; der Bezug zum
+ * Stammblatt (`kindId`) steht nur bei Kindern aus den Gruppendaten.
+ */
+describe('Anmeldungen: Name, Kind-Bezug und Platz (Rework P10)', () => {
+	const alle = Object.values(anmeldungen).flat();
+
+	it('hat überall einen Nachnamen und einen Platzstatus', () => {
+		for (const a of alle) {
+			expect(a.nachname.length).toBeGreaterThan(0);
+			expect(a.status).toBe('angemeldet');
+		}
+	});
+
+	it('verknüpft nur Kinder aus den Gruppendaten, mit deren Namen', () => {
+		const bekannte = alle.filter((a) => a.kindId);
+		expect(bekannte.length).toBeGreaterThan(0);
+		for (const a of bekannte) {
+			const kind = startKinder.find((k) => k.id === a.kindId)!;
+			expect([kind.vorname, kind.nachname]).toEqual([a.vorname, a.nachname]);
+		}
+		const nachnamen = new Set(startKinder.map((k) => k.nachname));
+		for (const a of alle.filter((x) => !x.kindId)) expect(nachnamen.has(a.nachname)).toBe(false);
+	});
+});

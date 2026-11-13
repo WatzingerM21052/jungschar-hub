@@ -327,6 +327,17 @@ export const icons = {
 		// Lucide „circle-check“: „Alles erledigt“
 		{ kreis: { cx: 12, cy: 12, r: 10 } },
 		'm9 12 2 2 4-4'
+	],
+	search: [
+		// Lucide „search“: Suche in der Anmeldeliste (Rework P10)
+		'm21 21-4.34-4.34',
+		{ kreis: { cx: 11, cy: 11, r: 8 } }
+	],
+	utensils: [
+		// Lucide „utensils“: Ernährung in den Personendetails (Rework P10)
+		'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2',
+		'M7 2v20',
+		'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'
 	]
 } satisfies Record<string, IconTeil[]>;
 

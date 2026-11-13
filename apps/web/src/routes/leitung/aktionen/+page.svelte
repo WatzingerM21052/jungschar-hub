@@ -1,14 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
+	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import PersonenDetails from '#lib/components/leitung/PersonenDetails.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { allergene } from '#lib/allergene.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
-	import { anmeldungen } from '#lib/demo/anmeldungen.ts';
+	import { anmeldungen, platzText } from '#lib/demo/anmeldungen.ts';
+	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -41,6 +46,44 @@
 	}
 
 	const gruppenMarke = (gruppe: string) => (gruppe === 'Minis' ? 'Minis' : `Gruppe ${gruppe}`);
+
+	/*
+	 * Rework P10 (Brief §9.3): kompakte Liste mit Name, Gruppe und Platz. Die
+	 * Suche erscheint erst ab 15 Anmeldungen und sucht in Name und Gruppe.
+	 */
+	const SUCHE_AB = 15;
+	let suche = $derived.by(() => {
+		void aktionId;
+		return '';
+	});
+	const klein = (t: string) => t.trim().toLocaleLowerCase('de-AT');
+	const treffer = $derived.by(() => {
+		const q = klein(suche);
+		if (!q) return liste;
+		return liste.filter((k) =>
+			[k.vorname, k.nachname, `${k.vorname} ${k.nachname}`, gruppenMarke(k.gruppe)].some((t) =>
+				klein(t).includes(q)
+			)
+		);
+	});
+
+	// Personendetails: höchstens eine Anmeldung offen, beim Wechsel der Aktion zu.
+	let offenId = $derived.by<string | null>(() => {
+		void aktionId;
+		return null;
+	});
+	const person = $derived(liste.find((k) => k.id === offenId));
+	// Ins Stammblatt führt der Link nur, wenn man das Kind dort ohnehin sehen darf.
+	const stammblattKind = $derived.by(() => {
+		const kind = person?.kindId ? kindPerId(person.kindId) : undefined;
+		return kind && darfIchSehen(kind, heute) ? kind.id : undefined;
+	});
+	async function detailsSchliessen() {
+		const id = offenId;
+		offenId = null;
+		await tick();
+		if (id) document.getElementById(`anmeldung-${id}`)?.focus();
+	}
 </script>
 
 <svelte:head><title>{wortschatz.aktionen.name} · Leitung · Jungschar-Hub</title></svelte:head>
@@ -64,28 +107,65 @@
 
 <section class="karte kopf" aria-labelledby="aktion-titel">
 	<div class="kopfzeile">
-		<h2 id="aktion-titel">{aktion.titel}</h2>
-		<StatusChip status={anmeldeStatus(aktion, heute)} />
+		<AktionsBild id={aktion.id} form="klein" />
+		<div class="kopftext">
+			<h2 id="aktion-titel">{aktion.titel}</h2>
+			<p class="leise">{aktion.zeitraum} · Anmeldeschluss {aktion.anmeldeschlussText}</p>
+			<StatusChip status={anmeldeStatus(aktion, heute)} />
+		</div>
 	</div>
-	<p class="leise">
-		{aktion.angemeldet} von {aktion.plaetze} Plätzen · Anmeldeschluss {aktion.anmeldeschlussText} ·
-		<a href={resolve('/aktionen/[id]', { id: aktion.id })}>Seite für Familien ansehen</a>
-	</p>
 	<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+	<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
+		>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
+	>
 </section>
 
 <div class="spalten">
 	<section aria-labelledby="liste-titel">
 		<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
-		<ol class="liste">
-			{#each liste as k, i (k.id)}
-				<li>
-					<span class="nr">{i + 1}</span>
-					<span class="name">{namen.get(k.id)}</span>
-					<span class="marke">{gruppenMarke(k.gruppe)}</span>
-				</li>
-			{/each}
-		</ol>
+		{#if liste.length >= SUCHE_AB}
+			<div class="suche">
+				<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
+				<Icon name="search" groesse={18} />
+				<input
+					id="a-suche"
+					type="search"
+					placeholder="Name oder Gruppe"
+					autocomplete="off"
+					bind:value={suche}
+				/>
+			</div>
+			<p class="unsichtbar" aria-live="polite">
+				{#if suche.trim()}{treffer.length} von {liste.length} Anmeldungen{/if}
+			</p>
+		{/if}
+		{#if treffer.length === 0}
+			<p class="leise keine">Niemand passt zu „{suche.trim()}“.</p>
+		{:else}
+			<ul class="liste">
+				{#each treffer as k (k.id)}
+					<li>
+						<button
+							type="button"
+							class="zeile"
+							id="anmeldung-{k.id}"
+							aria-haspopup="dialog"
+							onclick={() => (offenId = k.id)}
+						>
+							<span class={['platz', k.status]} title={platzText[k.status]}>
+								<Icon name={k.status === 'angemeldet' ? 'circle-check' : 'clock'} groesse={18} />
+							</span>
+							<span class="name">{namen.get(k.id)}</span>
+							<span class="marke">{gruppenMarke(k.gruppe)}</span>
+							<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
+							<span class="pfeil" aria-hidden="true"
+								><Icon name="chevron-right" groesse={18} /></span
+							>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		<button type="button" class="zweit" disabled>Als PDF exportieren</button>
 		<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
 	</section>
@@ -148,6 +228,8 @@
 	</section>
 </div>
 
+<PersonenDetails {person} aktion={aktion.titel} {stammblattKind} onschliessen={detailsSchliessen} />
+
 <style>
 	.auswahl {
 		max-width: 520px;
@@ -163,10 +245,53 @@
 	}
 	.kopfzeile {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
+		gap: var(--abstand-3);
+	}
+	.kopftext {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-1);
+	}
+	.familien {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		font-weight: 700;
+	}
+	.suche {
+		display: flex;
+		align-items: center;
 		gap: var(--abstand-2);
+		min-height: 44px;
+		margin-bottom: var(--abstand-2);
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 40px;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+	}
+	.suche input:focus {
+		outline: none;
+	}
+	.keine {
+		padding: var(--abstand-3) 0;
 	}
 	h2 {
 		margin: 0;
@@ -212,23 +337,49 @@
 		border-radius: var(--radius-gross);
 	}
 	.liste li {
-		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--abstand-2);
-		padding: var(--abstand-2) var(--abstand-4);
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.liste li:first-child {
 		border-top: none;
 	}
-	.nr {
-		font-size: var(--text-klein);
+	/* Eine Zeile je Anmeldung, ganz anklickbar (44 px). */
+	.zeile {
+		display: grid;
+		grid-template-columns: 22px minmax(0, 1fr) auto 18px;
+		align-items: center;
+		gap: var(--abstand-2);
+		width: 100%;
+		min-height: 44px;
+		padding: var(--abstand-1) var(--abstand-4);
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.zeile:hover {
+		background: var(--hintergrund);
+	}
+	.platz {
+		display: inline-flex;
+	}
+	.platz.angemeldet {
+		color: var(--erfolg);
+	}
+	.platz.warteliste {
+		color: var(--warnung);
+	}
+	.pfeil {
+		display: inline-flex;
 		color: var(--text-leise);
-		font-variant-numeric: tabular-nums;
 	}
 	.name {
 		font-weight: 700;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.marke {
 		font-size: var(--text-etikett);

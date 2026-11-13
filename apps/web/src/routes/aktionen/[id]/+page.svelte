@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { asset, resolve } from '$app/paths';
-	import { aktionsBild } from '#lib/bilder.ts';
+	import { resolve } from '$app/paths';
+	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -69,7 +69,13 @@
 <SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz} />
 
 <!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
-<img class="titelbild" src={asset(aktionsBild(aktion.id))} alt="" width="1200" height="800" />
+<div class="titelbild"><AktionsBild id={aktion.id} form="detail" /></div>
+
+<!-- Rework P10: Am Handy steht die Anmeldung unter dem Inhalt, der Sprung dorthin ganz oben. -->
+<a class="sprung" href="#anmeldung">
+	<span>Zur Anmeldung</span>
+	<Icon name="chevron-down" groesse={18} />
+</a>
 
 <div class="raster">
 	<div class="haupt">
@@ -109,7 +115,8 @@
 		</section>
 	</div>
 
-	<aside class="anmeldung">
+	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">
+		<h2 id="anmeldung-titel">Anmeldung</h2>
 		<StatusChip {status} />
 		<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
@@ -171,20 +178,30 @@
 		margin-bottom: var(--abstand-1);
 	}
 	.titelbild {
-		display: block;
-		width: 100%;
-		height: auto;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-		object-position: center 72%;
-		margin-bottom: var(--abstand-4);
-		border-radius: var(--radius-gross);
-		background: var(--akzent-hell);
+		margin-bottom: var(--abstand-3);
 	}
-	@media (min-width: 760px) {
-		.titelbild {
-			aspect-ratio: 3 / 1;
-		}
+	.sprung {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 48px;
+		margin-bottom: var(--abstand-3);
+		padding: var(--abstand-1) var(--abstand-4);
+		border-radius: var(--radius-knopf);
+		background: var(--zweit-flaeche);
+		/* Dunkles Petrol wie beim Link zur Anmeldeliste (Kontrast auf Ocker). */
+		color: var(--navigation);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.anmeldung {
+		/* Der Sprung landet unter der klebenden Kopfleiste. */
+		scroll-margin-top: 80px;
+	}
+	/* Die Statusmarke bleibt so breit wie ihr Text, statt die Spalte zu füllen. */
+	.anmeldung :global(.chip) {
+		align-self: flex-start;
 	}
 	.raster {
 		display: grid;
@@ -198,6 +215,10 @@
 		.anmeldung {
 			position: sticky;
 			top: 24px;
+		}
+		/* Am PC steht die Anmeldung schon rechts im Blick. */
+		.sprung {
+			display: none;
 		}
 	}
 	.haupt {

@@ -104,8 +104,9 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
   2. **P9b Generator:** Vorschlag für rund 13 Wochen, Leitung prüft und veröffentlicht. Erst nach Klärung der Fragen unten.
 - **Offene Fragen an den Projektinitiator (Brief §18, nicht raten):** Was passiert bei Verhinderung (wer trägt sie ein, bis wann)? Mindestzahl pro Woche? Was gilt bei zu wenigen Oberminis oder wenn Geschwister die Fünfergröße sprengen: Hinweis und trotzdem veröffentlichen, oder sperren? Woher weiß die App, wer Obermini ist und wer Geschwister sind (Geschwister aus dem Familienkonto, Obermini als neues Merkmal)? Werden die Gottesdienste der Woche noch angezeigt, nur ohne Aufgaben?
 
-#### P10 Aktivitäten und Aktionen
+#### P10 Aktivitäten und Aktionen ✔ umgesetzt (13.11.2026)
 
+- **Umgesetzt** nach [Spezifikation](../superpowers/specs/2026-11-13-rework-p10-aktionen-design.md). Beide offenen Fragen sind entschieden: Personendetails schlank ohne Allergien, Notfallkarte nur über den Link ins Stammblatt.
 - **Ziel:** Brief §9. Aktionskarten mit Titelbild, Detailseite mit Titelbild und gut sichtbarer Anmeldung, Leitungsansicht mit kompakter Liste und Personendetails.
 - **Dateien:** `routes/aktivitaeten/+page.svelte`, `routes/aktionen/+page.svelte`, `routes/aktionen/[id]/+page.svelte`, `routes/leitung/aktionen/+page.svelte`, `lib/demo/aktionen.ts` (neues Feld `bild`), neue Komponente `AktionsBild.svelte`, `lib/kueche.ts` unverändert.
 - **Festlegungen:**

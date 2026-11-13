@@ -512,6 +512,15 @@ test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage
 	await page.getByRole('button', { name: 'Namen für die Küche zeigen' }).click();
 	await expect(tabelle.getByRole('row').filter({ hasText: 'Gluten' })).toContainText('Ben');
 
+	// Rework P10: Klick auf eine Zeile öffnet die Personendetails, ohne Allergien.
+	await page.getByRole('button', { name: /^Lena/ }).click();
+	const details = page.getByRole('dialog');
+	await expect(details.getByRole('heading', { name: /^Lena \S+/ })).toBeVisible();
+	await expect(details).toContainText('Ernährung');
+	await expect(details).not.toContainText(/Allergi|Gluten/);
+	await details.getByRole('button', { name: 'Schließen' }).click();
+	await expect(details).toHaveCount(0);
+
 	await page.getByLabel('Aktion').selectOption('lager-2027');
 	await expect(page.getByRole('heading', { name: 'Anmeldeliste (23)' })).toBeVisible();
 	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);

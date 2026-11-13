@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { asset, resolve } from '$app/paths';
-	import { aktionsBild } from '#lib/bilder.ts';
+	import { resolve } from '$app/paths';
+	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
@@ -58,20 +58,22 @@
 		{@const fuss = fusszeile(aktion)}
 		<li>
 			<a class="karte" href={resolve('/aktionen/[id]', { id: aktion.id })}>
-				<!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
-				<img class="bild" src={asset(aktionsBild(aktion.id))} alt="" width="600" height="400" />
-				<div class="kopf">
-					<StatusChip status={anmeldeStatus(aktion, heute)} />
-					<span class="zeit">{aktion.zeitraum}</span>
+				<!-- Rework P10 (Brief §9.2): Titelbild oben bis an den Rand, darunter der Inhalt. -->
+				<AktionsBild id={aktion.id} />
+				<div class="inhalt">
+					<div class="kopf">
+						<StatusChip status={anmeldeStatus(aktion, heute)} />
+						<span class="zeit">{aktion.zeitraum}</span>
+					</div>
+					<h2>{aktion.titel}</h2>
+					<p>{aktion.kurz}</p>
+					<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+					<span class="mehr"
+						>{#if fuss.haken}<Icon name="check" groesse="1em" />
+						{/if}{fuss.text} · Details
+						<Icon name="chevron-right" groesse="1em" /></span
+					>
 				</div>
-				<h2>{aktion.titel}</h2>
-				<p>{aktion.kurz}</p>
-				<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
-				<span class="mehr"
-					>{#if fuss.haken}<Icon name="check" groesse="1em" />
-					{/if}{fuss.text} · Details
-					<Icon name="chevron-right" groesse="1em" /></span
-				>
 			</a>
 		</li>
 	{/each}
@@ -95,8 +97,6 @@
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
-		padding: var(--abstand-4);
 		background: var(--flaeche);
 		border-radius: var(--radius-blatt-b);
 		color: var(--text);
@@ -105,17 +105,12 @@
 		transition: border-color 0.15s ease;
 		overflow: hidden;
 	}
-	/* Das Bild füllt den oberen Teil der Karte bis an den Rand. */
-	.bild {
-		display: block;
-		width: calc(100% + 2 * var(--abstand-4));
-		max-width: none;
-		height: auto;
-		aspect-ratio: 2 / 1;
-		object-fit: cover;
-		object-position: center 62%;
-		margin: calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4)) var(--abstand-1);
-		background: var(--akzent-hell);
+	.inhalt {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
 	}
 	/* Karten ohne Schatten (Rework P1): Hover nur über die Randfarbe. */
 	.karte:hover {
