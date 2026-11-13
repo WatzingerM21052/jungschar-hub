@@ -4,115 +4,157 @@
 	import { footerLinks, istAktiv, ohneBasis } from '#lib/navigation.ts';
 
 	/*
-	 * Footer unter jeder Seite (Rework P4, Spez. §6; Brief §5.4): eine leise,
-	 * kompakte Zeile, genau diese fünf Links, kein Kontakt. Er klebt nicht,
-	 * sondern steht am Ende des Inhalts; auf kurzen Seiten schiebt ihn der
-	 * Rahmen nach unten (`margin-top: auto`). Die Trennpunkte sind nur Deko.
-	 * Am Handy trägt das äußere `footer` den Platz für die untere Leiste, nicht
-	 * das `nav`, damit dessen Box über der Leiste endet.
+	 * Footer unter jeder Seite (Rework P4, Spez. §6; Brief §5.4), seit dem
+	 * Feinschliff vom 13.11. gestaltet statt nur eine Linie: Zwei sanfte Hügel
+	 * aus der Bildwelt schließen die Seite ab, darauf stehen die Wortmarke und
+	 * genau die fünf Links, kein Kontakt. Er klebt nicht, sondern steht am Ende
+	 * des Inhalts; auf kurzen Seiten schiebt ihn der Rahmen nach unten
+	 * (`margin-top: auto`).
+	 *
+	 * Der umgebende Rahmen setzt nur zwei Größen: `--fuss-rand` (Seitenrand wie
+	 * der Inhalt) und `--fuss-unten` (Platz für die untere Leiste am Handy).
+	 * Die Fläche selbst reicht immer von Rand zu Rand.
 	 */
-	/** `dunkel`: auf dunklem Grund, z. B. auf der Login-Seite. */
+	/** `dunkel`: auf dunklem Grund, z. B. auf der Login-Seite; dort ohne Hügel. */
 	let { dunkel = false }: { dunkel?: boolean } = $props();
 
 	const pfad = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
 <footer class="fusszeile" class:dunkel>
-	<nav aria-label="Rechtliches und Hilfe">
-		<ul>
-			{#each footerLinks as l, i (l.id)}
-				<li>
-					{#if i > 0}<span class="punkt" aria-hidden="true">·</span>{/if}
-					<a
-						href={resolve(l.pfad as '/')}
-						aria-current={istAktiv(l.pfad, pfad) ? 'page' : undefined}>{l.label}</a
-					>
-				</li>
-			{/each}
-		</ul>
-	</nav>
+	{#if !dunkel}
+		<svg class="huegel" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
+			<path class="hinten" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14v40H0Z" />
+			<path class="vorne" d="M0 44c200-22 420-26 660-10s480 18 780-8v30H0Z" />
+		</svg>
+	{/if}
+	<div class="band">
+		<div class="innen">
+			<p class="marke">
+				<span class="name">Jungschar-Hub</span>
+				<span class="ort">Hofkirchen a. d. Trattnach</span>
+			</p>
+			<nav aria-label="Rechtliches und Hilfe">
+				<ul>
+					{#each footerLinks as l (l.id)}
+						<li>
+							<a
+								href={resolve(l.pfad as '/')}
+								aria-current={istAktiv(l.pfad, pfad) ? 'page' : undefined}>{l.label}</a
+							>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		</div>
+	</div>
 </footer>
 
 <style>
-	/* Abstände setzt der umgebende Rahmen (AppRahmen, Login, schlanker Rahmen). */
 	.fusszeile {
+		--fuss-flaeche: var(--akzent-hell);
 		margin-top: auto;
-		max-width: 1180px;
 		box-sizing: border-box;
+		width: 100%;
 	}
-	nav {
-		border-top: 1px solid var(--farbe-linie);
-		padding: var(--abstand-1) 0;
+	/* Hügelkante: hinten heller, vorne in der Farbe der Fläche darunter. */
+	.huegel {
+		display: block;
+		width: 100%;
+		height: 40px;
+		/* Kein Haarriss zwischen Hügel und Fläche. */
+		margin-bottom: -1px;
+	}
+	.hinten {
+		fill: color-mix(in srgb, var(--fuss-flaeche) 55%, var(--hintergrund));
+	}
+	.vorne {
+		fill: var(--fuss-flaeche);
+	}
+	.band {
+		background: var(--fuss-flaeche);
+	}
+	.innen {
+		box-sizing: border-box;
+		max-width: var(--inhalt-breite, 1440px);
+		margin: 0 auto;
+		padding: var(--abstand-1) var(--fuss-rand, var(--abstand-4))
+			calc(var(--abstand-2) + var(--fuss-unten, 0px));
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 var(--abstand-5);
+	}
+	.marke {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--abstand-2);
+		padding: var(--abstand-2) 0;
+	}
+	.name {
+		font-family: var(--schrift-anzeige);
+		font-size: 18px;
+		color: var(--akzent-dunkel);
+	}
+	.ort {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
 	}
 	ul {
 		list-style: none;
-		margin: 0;
+		margin: 0 calc(-1 * var(--abstand-2));
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		/* Bei schmaler Breite umbrechen statt quetschen. */
-		row-gap: 0;
-	}
-	li {
-		display: flex;
-		align-items: center;
-	}
-	.punkt {
-		color: var(--text-leise);
-		font-size: var(--text-klein);
-		padding: 0 2px;
-	}
-	/* Schmal bricht die Zeile um; ein Punkt am Zeilenanfang sähe verirrt aus.
-	   Das Padding der Links trennt dann genug. */
-	@media (max-width: 599px) {
-		.punkt {
-			display: none;
-		}
-		/* Jede Zeile beginnt bündig links, der Abstand steht rechts. */
-		li a {
-			padding: 0 var(--abstand-3) 0 0;
-		}
 	}
 	/* Sichtbar kompakt, die Trefferfläche ist trotzdem 44 px hoch (Padding statt Schrift). */
 	a {
 		display: inline-flex;
 		align-items: center;
+		justify-content: center;
 		min-height: 44px;
 		/* Kurze Wörter wie „Hilfe“ bleiben mindestens 44 px breit antippbar. */
 		min-width: 44px;
 		padding: 0 var(--abstand-2);
 		border-radius: var(--radius-knopf);
-		color: var(--text-leise);
+		color: var(--akzent-dunkel);
 		font-size: var(--text-klein);
+		font-weight: 500;
 		text-decoration: none;
-	}
-	li:first-child a {
-		padding-left: 0;
+		transition: background-color 0.15s;
 	}
 	a:hover {
-		color: var(--text);
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		background: color-mix(in srgb, var(--akzent) 12%, transparent);
 	}
 	a:focus-visible {
 		outline: 2px solid var(--akzent);
 		outline-offset: 0;
 	}
 	a[aria-current='page'] {
-		color: var(--text);
 		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+		text-decoration-thickness: 2px;
 	}
-	.dunkel nav {
-		border-top-color: rgba(255, 255, 255, 0.18);
+
+	/* Auf dunklem Grund (Login): keine Fläche, nur eine feine Linie und helle Schrift. */
+	.dunkel .band {
+		background: transparent;
+		border-top: 1px solid rgba(255, 255, 255, 0.18);
 	}
-	.dunkel .punkt,
+	.dunkel .name,
 	.dunkel a {
+		color: var(--navigation-text);
+	}
+	.dunkel .ort {
 		color: var(--navigation-leise);
 	}
-	.dunkel a:hover,
-	.dunkel a[aria-current='page'] {
-		color: var(--navigation-text);
+	.dunkel a:hover {
+		background: rgba(255, 255, 255, 0.1);
 	}
 	.dunkel a:focus-visible {
 		outline-color: var(--akzent-text);

@@ -78,7 +78,6 @@
 <style>
 	.karte {
 		container-type: inline-size;
-		height: 100%;
 		padding: var(--abstand-4);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);

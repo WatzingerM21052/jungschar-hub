@@ -90,7 +90,7 @@
 		width: 100%;
 		margin-left: auto;
 		margin-right: auto;
-		padding: 0 var(--abstand-4) var(--abstand-3);
+		--inhalt-breite: 1180px;
 	}
 	.seite {
 		flex: 1 0 auto;

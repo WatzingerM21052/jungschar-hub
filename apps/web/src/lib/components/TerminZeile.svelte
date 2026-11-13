@@ -123,9 +123,14 @@
 		min-width: 0;
 	}
 	.ort {
+		min-width: 0;
+		max-width: 100%;
 		font-size: 14px;
 		line-height: 1.35;
 		color: var(--text-leise);
+		/* Lange Hinweise brechen um, auch ohne Leerzeichen; eigene Zeilenumbrüche bleiben. */
+		overflow-wrap: anywhere;
+		white-space: pre-line;
 	}
 	.marke {
 		display: inline-flex;

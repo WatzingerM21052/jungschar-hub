@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import FilterChips from '#lib/components/FilterChips.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
@@ -48,32 +48,75 @@
 	// GL zugleich Elternteil: zusätzlich die Auswahl „Meine Kinder“ (Termine der
 	// Gruppen der eigenen Kinder und Aktionen, für die sie angemeldet sind).
 	const mitMeinenKindern = $derived(navRolle() === 'leitung' && !!kontoSicht().elternKonto);
-	const gefiltert = $derived(
-		demo.rolle !== 'leitung' || filter === 'alle'
-			? sichtbar
-			: filter === 'meine'
-				? sichtbar.filter((t) => kinderFuer(t, kinderDesKontos()).length > 0)
-				: sichtbar.filter((t) => t.gruppe === filter)
-	);
-	const liste = $derived(nachTag(abTag(gefiltert, heute)));
-	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
-	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
-	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
-
 	// Filter und Legende: die Jungschar-Gruppen aus dem Zustand, dann die Sondergruppen.
 	const gruppenOptionen = $derived([
 		...demo.gruppen.map((g) => g.id),
 		...(Object.keys(sondergruppen) as Sondergruppe[])
 	]);
+	/*
+	 * „Termine von“ gibt es für alle (Feinschliff 13.11.): Die Leitung wählt aus
+	 * allen Gruppen, Familien und Jugendliche aus den Gruppen, die in ihren
+	 * Terminen vorkommen (z. B. Gruppe, Minis, Aktionen, Pfarre).
+	 */
+	const filterGruppen = $derived(
+		demo.rolle === 'leitung'
+			? gruppenOptionen
+			: gruppenOptionen.filter((id) => sichtbar.some((t) => t.gruppe === id))
+	);
 	const filterOptionen = $derived([
 		{ id: 'alle' as const, label: 'Alle' },
 		...(mitMeinenKindern ? [{ id: 'meine' as const, label: 'Meine Kinder' }] : []),
 		// Sondergruppen als Mehrzahl („Aktionen“), die Legende behält die Marke („Aktion“).
-		...gruppenOptionen.map((id) => ({
+		...filterGruppen.map((id) => ({
 			id,
 			label: Object.hasOwn(sondergruppen, id) ? gruppenName(id) : gruppenMarke(id)
 		}))
 	]);
+	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
+	const wirksam = $derived<Filter>(filterOptionen.some((o) => o.id === filter) ? filter : 'alle');
+
+	const gefiltert = $derived(
+		wirksam === 'alle'
+			? sichtbar
+			: wirksam === 'meine'
+				? sichtbar.filter((t) => kinderFuer(t, kinderDesKontos()).length > 0)
+				: sichtbar.filter((t) => t.gruppe === wirksam)
+	);
+	const liste = $derived(nachTag(abTag(gefiltert, heute)));
+	/*
+	 * Die Liste wächst nicht endlos (Feinschliff 13.11.): zuerst die nächsten
+	 * zehn Tage mit Terminen, der Knopf darunter holt je zehn weitere.
+	 */
+	const TAGE_SCHRITT = 10;
+	let gezeigt = $state(TAGE_SCHRITT);
+	const listeSichtbar = $derived(liste.slice(0, gezeigt));
+	const weitereTage = $derived(Math.max(0, liste.length - gezeigt));
+	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
+	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
+	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
+
+	// Ab 1200 px steht in der Listenansicht rechts der Monat als Übersicht.
+	let breit = $state(false);
+	if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+		const mq = window.matchMedia('(min-width: 1200px)');
+		breit = mq.matches;
+		$effect(() => {
+			const folgen = (e: MediaQueryListEvent) => (breit = e.matches);
+			mq.addEventListener('change', folgen);
+			return () => mq.removeEventListener('change', folgen);
+		});
+	}
+
+	/** Tag im Monat wählen; in der Listenansicht springt die Liste zu diesem Tag. */
+	async function tagWaehlen(schluessel: string) {
+		gewaehlterTag = schluessel;
+		if (ansicht !== 'liste') return;
+		const stelle = liste.findIndex((g) => g.tag === schluessel);
+		if (stelle < 0) return;
+		if (stelle >= gezeigt) gezeigt = stelle + 1;
+		await tick();
+		document.getElementById(`tag-${schluessel}`)?.scrollIntoView({ block: 'start' });
+	}
 
 	const monatsTitel = $derived(
 		new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' }).format(
@@ -102,6 +145,69 @@
 	<h2 {id} class="tag">
 		{#if name}<span class="tagname">{name}</span>&nbsp;·&nbsp;{/if}{tagTitel(tag)}
 	</h2>
+{/snippet}
+
+{#snippet monatBlock()}
+	<section class="monat" aria-label="Monatsansicht {monatsTitel}">
+		<div class="monat-kopf">
+			<button type="button" class="pfeil" onclick={() => blaettern(-1)} aria-label="Voriger Monat"
+				><Icon name="chevron-left" groesse={18} /></button
+			>
+			<div class="monat-titel">
+				<h2>{monatsTitel}</h2>
+				{#if !aktuellerMonat}
+					<button type="button" class="heute-knopf" aria-label="Zum heutigen Tag" onclick={zuHeute}
+						>Heute</button
+					>
+				{/if}
+			</div>
+			<button type="button" class="pfeil" onclick={() => blaettern(1)} aria-label="Nächster Monat"
+				><Icon name="chevron-right" groesse={18} /></button
+			>
+		</div>
+		<div class="raster" role="grid">
+			<div class="wochentage" role="row">
+				{#each ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as wt (wt)}<span role="columnheader"
+						>{wt}</span
+					>{/each}
+			</div>
+			{#each raster as woche, i (i)}
+				<div class="woche" role="row">
+					{#each woche as tag (tagSchluessel(tag))}
+						{@const schluessel = tagSchluessel(tag)}
+						{@const anzahl = proTag.get(schluessel)?.length ?? 0}
+						<button
+							type="button"
+							role="gridcell"
+							class="tagfeld"
+							class:fremd={tag.getMonth() !== monat.monat}
+							class:heute={schluessel === heute}
+							class:gewaehlt={schluessel === gewaehlterTag}
+							aria-selected={schluessel === gewaehlterTag}
+							aria-label="{tagTitel(schluessel)}{anzahl
+								? `, ${anzahl} Termin${anzahl > 1 ? 'e' : ''}`
+								: ''}"
+							onclick={() => tagWaehlen(schluessel)}
+						>
+							<span class="zahl">{tag.getDate()}</span>
+							{#if anzahl}
+								{@const punkte = punkteFuer(proTag.get(schluessel) ?? [])}
+								<span class="punkte" aria-hidden="true">
+									{#each punkte.sichtbar as t (t.id)}<GruppenPunkt gruppe={t.gruppe} />{/each}
+									{#if punkte.mehr}<span class="mehr">+{punkte.mehr}</span>{/if}
+								</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
+			{/each}
+		</div>
+		<ul class="legende" aria-label="Farben im Kalender">
+			{#each gruppenOptionen as id (id)}
+				<li><GruppenPunkt gruppe={id} groesse={10} />{gruppenMarke(id)}</li>
+			{/each}
+		</ul>
+	</section>
 {/snippet}
 
 <svelte:head><title>Kalender · Jungschar-Hub</title></svelte:head>
@@ -148,98 +254,64 @@
 	</Erklaerung>
 	{#if demo.rolle === 'eltern'}
 		<KindAuswahl />
-	{:else if demo.rolle === 'leitung'}
-		<FilterChips bezeichnung="Termine von" optionen={filterOptionen} bind:wert={filter} />
+	{/if}
+	{#if filterOptionen.length > 2}
+		<div class="von">
+			<label for="k-von">Termine von</label>
+			<select
+				id="k-von"
+				value={wirksam}
+				onchange={(e) => {
+					filter = e.currentTarget.value as Filter;
+					gezeigt = TAGE_SCHRITT;
+				}}
+			>
+				{#each filterOptionen as o (o.id)}
+					<option value={o.id}>{o.label}</option>
+				{/each}
+			</select>
+		</div>
 	{/if}
 </div>
 
 {#if ansicht === 'liste'}
-	{#if liste.length === 0}
-		<Leer
-			bild="lichtung"
-			titel="Keine Termine"
-			text="Für diese Auswahl ist gerade nichts geplant."
-		/>
-	{:else}
-		<div class="tage">
-			{#each liste as gruppe (gruppe.tag)}
-				<section aria-labelledby="tag-{gruppe.tag}">
-					{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
-					<ul class="termine">
-						{#each gruppe.termine as termin (termin.id)}
-							<TerminZeile {termin} />
-						{/each}
-					</ul>
-				</section>
-			{/each}
+	<div class="listen-bereich" class:mit-monat={breit}>
+		<div class="listen-spalte">
+			{#if liste.length === 0}
+				<Leer
+					bild="lichtung"
+					titel="Keine Termine"
+					text="Für diese Auswahl ist gerade nichts geplant."
+				/>
+			{:else}
+				<div class="tage">
+					{#each listeSichtbar as gruppe (gruppe.tag)}
+						<section aria-labelledby="tag-{gruppe.tag}">
+							{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
+							<ul class="termine">
+								{#each gruppe.termine as termin (termin.id)}
+									<TerminZeile {termin} />
+								{/each}
+							</ul>
+						</section>
+					{/each}
+				</div>
+				{#if weitereTage > 0}
+					<button type="button" class="mehr-tage" onclick={() => (gezeigt += TAGE_SCHRITT)}>
+						Weitere Termine anzeigen
+						<span class="leise">({weitereTage} {weitereTage === 1 ? 'Tag' : 'Tage'})</span>
+					</button>
+				{/if}
+			{/if}
 		</div>
-	{/if}
+		<!-- Nur am großen Bildschirm im Dokument, damit am Handy nichts Unsichtbares vorgelesen wird. -->
+		{#if breit}
+			<aside class="seitenmonat" aria-label="Monatsübersicht">{@render monatBlock()}</aside>
+		{/if}
+	</div>
 {:else}
 	<div class="monat-bereich">
-		<section class="monat" aria-label="Monatsansicht {monatsTitel}">
-			<div class="monat-kopf">
-				<button type="button" class="pfeil" onclick={() => blaettern(-1)} aria-label="Voriger Monat"
-					><Icon name="chevron-left" groesse={18} /></button
-				>
-				<div class="monat-titel">
-					<h2>{monatsTitel}</h2>
-					{#if !aktuellerMonat}
-						<button
-							type="button"
-							class="heute-knopf"
-							aria-label="Zum heutigen Tag"
-							onclick={zuHeute}>Heute</button
-						>
-					{/if}
-				</div>
-				<button type="button" class="pfeil" onclick={() => blaettern(1)} aria-label="Nächster Monat"
-					><Icon name="chevron-right" groesse={18} /></button
-				>
-			</div>
-			<div class="raster" role="grid">
-				<div class="wochentage" role="row">
-					{#each ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as wt (wt)}<span role="columnheader"
-							>{wt}</span
-						>{/each}
-				</div>
-				{#each raster as woche, i (i)}
-					<div class="woche" role="row">
-						{#each woche as tag (tagSchluessel(tag))}
-							{@const schluessel = tagSchluessel(tag)}
-							{@const anzahl = proTag.get(schluessel)?.length ?? 0}
-							<button
-								type="button"
-								role="gridcell"
-								class="tagfeld"
-								class:fremd={tag.getMonth() !== monat.monat}
-								class:heute={schluessel === heute}
-								class:gewaehlt={schluessel === gewaehlterTag}
-								aria-selected={schluessel === gewaehlterTag}
-								aria-label="{tagTitel(schluessel)}{anzahl
-									? `, ${anzahl} Termin${anzahl > 1 ? 'e' : ''}`
-									: ''}"
-								onclick={() => (gewaehlterTag = schluessel)}
-							>
-								<span class="zahl">{tag.getDate()}</span>
-								{#if anzahl}
-									{@const punkte = punkteFuer(proTag.get(schluessel) ?? [])}
-									<span class="punkte" aria-hidden="true">
-										{#each punkte.sichtbar as t (t.id)}<GruppenPunkt gruppe={t.gruppe} />{/each}
-										{#if punkte.mehr}<span class="mehr">+{punkte.mehr}</span>{/if}
-									</span>
-								{/if}
-							</button>
-						{/each}
-					</div>
-				{/each}
-			</div>
-			<ul class="legende" aria-label="Farben im Kalender">
-				{#each gruppenOptionen as id (id)}
-					<li><GruppenPunkt gruppe={id} groesse={10} />{gruppenMarke(id)}</li>
-				{/each}
-			</ul>
-		</section>
-
+		{@render monatBlock()}
 		<div class="tagesliste" aria-live="polite">
 			{#if gewaehlterTag}
 				{@render tagUeberschrift(gewaehlterTag)}
@@ -276,18 +348,81 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-3);
-		align-items: flex-end;
+		align-items: center;
 		padding-bottom: var(--abstand-4);
 	}
-	.werkzeuge :global(.filter) {
-		flex: 1 1 260px;
+	/* „Termine von“: kompaktes Auswahlfeld im Stil von „Ansicht für“. */
+	.von {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.von label {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.von select {
+		font: inherit;
+		font-weight: 700;
+		min-height: 44px;
+		max-width: 100%;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+	}
+	.listen-spalte {
 		min-width: 0;
+		max-width: 860px;
+	}
+	/* Großer Bildschirm: Liste links, der Monat als Übersicht klebt rechts. */
+	.listen-bereich.mit-monat {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
+		gap: var(--abstand-6);
+		align-items: start;
+	}
+	.mit-monat .listen-spalte {
+		max-width: none;
+	}
+	.seitenmonat {
+		position: sticky;
+		top: calc(56px + var(--abstand-4));
+	}
+	.seitenmonat :global(.tagfeld) {
+		height: 60px;
 	}
 	.tage {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-4);
-		max-width: 860px;
+	}
+	.tage section {
+		/* Der Sprung aus dem Monat landet unter der klebenden Kopfleiste. */
+		scroll-margin-top: calc(56px + var(--abstand-3));
+	}
+	.mehr-tage {
+		margin-top: var(--abstand-4);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--akzent);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+	.mehr-tage:hover {
+		border-color: var(--akzent);
+	}
+	.mehr-tage .leise {
+		font-weight: 400;
+		color: var(--text-leise);
 	}
 	.tag {
 		margin: 0;
