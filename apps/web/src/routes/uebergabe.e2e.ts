@@ -39,7 +39,7 @@ test('Übergabe beantragen, bestätigen, widersprechen, Sperre sehen und aufhebe
 	await expect(abschnitt(page)).toContainText(
 		'Theresa möchte, dass Veronika zusätzlich Admin wird.'
 	);
-	await expect(page.getByRole('radio', { name: 'Anfragen (2)' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Anfragen (2)', exact: true })).toBeChecked();
 	// Die Antragstellerin bestätigt nicht selbst.
 	await expect(abschnitt(page).getByRole('button', { name: 'Bestätigen' })).toHaveCount(0);
 

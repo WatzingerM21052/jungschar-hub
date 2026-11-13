@@ -5,6 +5,7 @@
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinteilungAnlegen, {
 		zeitraumText
 	} from '#lib/components/verwaltung/EinteilungAnlegen.svelte';
@@ -37,7 +38,12 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Einteilung, Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
-	import { istAdmin, istEingeschraenkt, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import {
+		istAdmin,
+		istEingeschraenkt,
+		istMinisVerantwortlich,
+		istVerwaltung
+	} from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -87,6 +93,51 @@
 	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
 	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
 	const gruppeText = (g: Verwaltungsgruppe) => `${g.symbol ? `${g.symbol} ` : ''}${g.name}`;
+
+	/*
+	 * Rework P12c (E-P12c-1): Suche in Name und Gruppenname, dazu eine Rolle
+	 * als Filter. Die Zahlen an den Rollen zählen alle Personen, unabhängig von
+	 * der Suche. „Minis“ zählt Stufe und Zusatzrolle, darum ist die Summe der
+	 * Rollen größer als „Alle“.
+	 */
+	type Rolle = 'alle' | 'gl' | 'verantwortlich' | 'minis' | 'admin';
+	const inRolle: Record<Rolle, (p: Person) => boolean> = {
+		alle: () => true,
+		gl: (p) => p.stufe === 'gl',
+		verantwortlich: (p) => p.stufe === 'verantwortlich',
+		minis: (p) => istMinisVerantwortlich(p),
+		admin: (p) => p.stufe === 'admin'
+	};
+	const rollenNamen: Record<Rolle, string> = {
+		alle: 'Alle',
+		gl: 'GL',
+		verantwortlich: 'Verantwortliche',
+		minis: 'Minis',
+		admin: 'Admin'
+	};
+	let rolle = $state<Rolle>('alle');
+	let suche = $state('');
+	const rollenOptionen = $derived(
+		(Object.keys(rollenNamen) as Rolle[]).map((id) => ({
+			id,
+			label: `${rollenNamen[id]} (${demo.personen.filter(inRolle[id]).length})`
+		}))
+	);
+	const klein = (t: string) => t.trim().toLocaleLowerCase('de-AT');
+	const treffer = $derived.by(() => {
+		const q = klein(suche);
+		return demo.personen.filter(
+			(p) =>
+				inRolle[rolle](p) &&
+				(!q || klein(p.name).includes(q) || gruppenVon(p).some((g) => klein(g.name).includes(q)))
+		);
+	});
+	const gefiltert = $derived(!!suche.trim() || rolle !== 'alle');
+	const leerSatz = $derived(
+		suche.trim()
+			? `Niemand passt zu „${suche.trim()}“${rolle === 'alle' ? '' : ` unter ${rollenNamen[rolle]}`}.`
+			: `Niemand unter ${rollenNamen[rolle]}.`
+	);
 
 	let gewaehlt = $state<Person>();
 
@@ -485,35 +536,63 @@
 	</Erklaerung>
 </div>
 
-<ul class="personen">
-	{#each demo.personen as p (p.id)}
-		<li class="person">
-			<div class="text">
-				<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
-				{#if p.ursprung}
-					<span class="stufe ursprung">
-						{rolleText(p)} · Ursprungs-Admin
-						<Erklaerung begriff="ursprungsAdmin" />
-					</span>
-				{:else}
-					<span class="stufe">{rolleText(p)}</span>
-				{/if}
-				{#if p.minis || gruppenVon(p).length || einteilungenVon(p.id).length}
-					<div class="marken">
-						{#if p.minis}<span class="marke minis">Minis</span>{/if}
-						{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
-						{#each einteilungenVon(p.id) as e (e.id)}<span class="marke einteilung"
-								><Icon name="calendar" groesse="1em" /> {markeText(e)}</span
-							>{/each}
-					</div>
-				{/if}
-			</div>
-			{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
-			{#if mitAdminMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={adminEintraege(p)} />{/if}
-			{#if mitAbgebenMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={abgebenEintraege()} />{/if}
-		</li>
-	{/each}
-</ul>
+<div class="filter">
+	<div class="suche">
+		<label class="unsichtbar" for="l-suche-{uid}">Leitung durchsuchen</label>
+		<Icon name="search" groesse={18} />
+		<input
+			id="l-suche-{uid}"
+			type="search"
+			placeholder="Name oder Gruppe"
+			autocomplete="off"
+			bind:value={suche}
+		/>
+	</div>
+	<div class="rollen-filter">
+		<Umschalter bezeichnung="Rolle" optionen={rollenOptionen} bind:wert={rolle} />
+	</div>
+</div>
+<!-- Bleibt immer im DOM, damit Screenreader die neue Zahl vorlesen. -->
+<p class="unsichtbar" aria-live="polite">
+	{gefiltert ? `${treffer.length} von ${demo.personen.length} Personen` : ''}
+</p>
+
+{#if treffer.length === 0}
+	<p class="keine">{leerSatz}</p>
+{:else}
+	<ul class="personen">
+		{#each treffer as p (p.id)}
+			<li class="person">
+				<div class="text">
+					<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
+					{#if p.ursprung}
+						<span class="stufe ursprung">
+							{rolleText(p)} · Ursprungs-Admin
+							<Erklaerung begriff="ursprungsAdmin" />
+						</span>
+					{:else}
+						<span class="stufe">{rolleText(p)}</span>
+					{/if}
+					{#if p.minis || gruppenVon(p).length || einteilungenVon(p.id).length}
+						<div class="marken">
+							{#if p.minis}<span class="marke minis">Minis</span>{/if}
+							{#each gruppenVon(p) as g (g.id)}<span class="marke">{gruppeText(g)}</span>{/each}
+							{#each einteilungenVon(p.id) as e (e.id)}<span class="marke einteilung"
+									><Icon name="calendar" groesse="1em" /> {markeText(e)}</span
+								>{/each}
+						</div>
+					{/if}
+				</div>
+				{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
+				{#if mitAdminMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={adminEintraege(p)} />{/if}
+				{#if mitAbgebenMenue(p)}<MehrMenue
+						bezeichnung={p.name}
+						eintraege={abgebenEintraege()}
+					/>{/if}
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 {#if gewaehlt}
 	{#if admin}<RechteEinschraenken person={gewaehlt} bind:offen={rechteOffen} />{/if}
@@ -729,6 +808,55 @@
 		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-3);
 	}
+	.filter {
+		display: grid;
+		gap: var(--abstand-2);
+		min-width: 0;
+		max-width: 760px;
+		margin-bottom: var(--abstand-3);
+	}
+	.rollen-filter {
+		min-width: 0;
+	}
+	.suche {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 40px;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+	}
+	.suche input:focus {
+		outline: none;
+	}
+	.keine {
+		margin: 0;
+		padding: var(--abstand-3) 0;
+		color: var(--text-leise);
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 	.personen {
 		list-style: none;
 		margin: 0;
@@ -741,16 +869,19 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
-		min-height: 64px;
+		min-height: 52px;
 		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-4);
 		background: var(--flaeche);
 		border-radius: var(--radius-mittel);
 	}
+	/* Rework P12c: Name, Rolle und Gruppen in einer Zeile, am Handy bricht sie um. */
 	.text {
 		flex: 1;
 		min-width: 0;
-		display: grid;
-		gap: var(--abstand-1);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.stufe {
 		font-size: var(--text-klein);
@@ -778,7 +909,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-1) var(--abstand-1);
-		padding-top: 2px;
+		min-width: 0;
 	}
 	.marke {
 		display: inline-flex;

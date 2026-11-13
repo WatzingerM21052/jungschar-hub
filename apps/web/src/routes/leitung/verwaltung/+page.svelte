@@ -4,18 +4,14 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import AnfragenBearbeiten from '#lib/components/verwaltung/AnfragenBearbeiten.svelte';
+	import AnfragenBearbeiten, {
+		anfragenZahlen
+	} from '#lib/components/verwaltung/AnfragenBearbeiten.svelte';
 	import GruppenVerwalten from '#lib/components/verwaltung/GruppenVerwalten.svelte';
 	import LeitungVerwalten from '#lib/components/verwaltung/LeitungVerwalten.svelte';
 	import Papierkorb from '#lib/components/verwaltung/Papierkorb.svelte';
-	import {
-		ich,
-		offeneAufloesungen,
-		offeneLoeschanfragen,
-		ungeseheneMassenHinweise
-	} from '#lib/demo/auswahl.svelte.ts';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { offeneUebergabe } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
@@ -33,14 +29,8 @@
 
 	const darf = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	// Wie im Teil „Anfragen“: auch die noch nicht gesehenen Massen-Löschungs-Hinweise.
-	const anfragen = $derived(
-		offeneLoeschanfragen().length +
-			offeneAufloesungen().length +
-			(darf ? ungeseheneMassenHinweise(heute).length : 0) +
-			// Paket 7: ein offener Antrag auf Admin-Übergabe
-			(offeneUebergabe() ? 1 : 0)
-	);
+	// Dieselbe Zahl wie „Alle (n)“ im Teil „Anfragen“ (Rework P12c), ohne Hinweise.
+	const anfragen = $derived(darf ? anfragenZahlen(heute).alle : 0);
 </script>
 
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
