@@ -87,7 +87,7 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 	await page.getByRole('searchbox').fill('staffel');
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Laternen-Staffel']);
 	await page.getByRole('searchbox').fill('');
-	await page.getByRole('radio', { name: 'bis 15 Min' }).check();
+	await page.getByLabel('Dauer').selectOption({ label: 'bis 15 Min' });
 	await expect(page.getByText('4 Spiele')).toBeVisible();
 });
 

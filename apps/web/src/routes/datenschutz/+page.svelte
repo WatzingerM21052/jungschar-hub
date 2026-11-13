@@ -11,7 +11,7 @@
 
 <svelte:head><title>Datenschutz · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Datenschutz" />
+<SeitenKopf titel="Datenschutz" schmal />
 
 <InfoBox>Folgt mit dem Echtbetrieb. Die Texte werden vorher juristisch geprüft.</InfoBox>
 

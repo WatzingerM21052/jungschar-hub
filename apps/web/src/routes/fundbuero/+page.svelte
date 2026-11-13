@@ -149,6 +149,35 @@
 		justify-content: space-between;
 		gap: var(--abstand-2);
 	}
+	/*
+	 * Rework P11: Am Handy eine kompakte Zeile je Fundstück (Bild 72 px links),
+	 * statt hoher Kacheln untereinander. Knopf bzw. Status stehen darunter.
+	 */
+	@media (max-width: 639px) {
+		.raster {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--abstand-2);
+		}
+		.karte {
+			display: grid;
+			grid-template-columns: 72px minmax(0, 1fr);
+			gap: var(--abstand-2) var(--abstand-3);
+			align-items: start;
+		}
+		.bild {
+			width: 72px;
+			height: 72px;
+			aspect-ratio: 1;
+			padding: 6px;
+		}
+		.text {
+			padding: 0;
+		}
+		.karte > :global(.unten),
+		.karte > .status {
+			grid-column: 1 / -1;
+		}
+	}
 	.status {
 		margin-top: auto;
 		background: var(--akzent-hell);

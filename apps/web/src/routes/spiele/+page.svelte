@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FilterChips from '#lib/components/FilterChips.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -34,34 +34,34 @@
 		<span class="unsichtbar">Spiele durchsuchen</span>
 		<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
 	</label>
-	<FilterChips
-		bezeichnung="Ort"
-		optionen={[
-			{ id: 'alle', label: 'Überall' },
-			{ id: 'drinnen', label: 'Drinnen' },
-			{ id: 'draussen', label: 'Draußen' }
-		]}
-		bind:wert={ort}
-	/>
-	<FilterChips
-		bezeichnung="Alter"
-		optionen={[
-			{ id: 'alle', label: 'Jedes Alter' },
-			{ id: '6', label: '6 Jahre' },
-			{ id: '9', label: '9 Jahre' },
-			{ id: '12', label: '12 Jahre' }
-		]}
-		bind:wert={alter}
-	/>
-	<FilterChips
-		bezeichnung="Dauer"
-		optionen={[
-			{ id: 'alle', label: 'Jede Dauer' },
-			{ id: '15', label: 'bis 15 Min' },
-			{ id: '30', label: 'bis 30 Min' }
-		]}
-		bind:wert={dauer}
-	/>
+	<!-- Rework P11 (Review B2): drei kompakte Auswahlfelder in einer Zeile, die umbricht. -->
+	<div class="auswahl">
+		<label>
+			<span>Ort</span>
+			<select bind:value={ort}>
+				<option value="alle">Überall</option>
+				<option value="drinnen">Drinnen</option>
+				<option value="draussen">Draußen</option>
+			</select>
+		</label>
+		<label>
+			<span>Alter</span>
+			<select bind:value={alter}>
+				<option value="alle">Jedes Alter</option>
+				<option value="6">6 Jahre</option>
+				<option value="9">9 Jahre</option>
+				<option value="12">12 Jahre</option>
+			</select>
+		</label>
+		<label>
+			<span>Dauer</span>
+			<select bind:value={dauer}>
+				<option value="alle">Jede Dauer</option>
+				<option value="15">bis 15 Min</option>
+				<option value="30">bis 30 Min</option>
+			</select>
+		</label>
+	</div>
 </div>
 
 <p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
@@ -75,10 +75,17 @@
 	<ul class="spiele">
 		{#each treffer as s (s.id)}
 			<li class="karte">
-				<div class="kopf">
-					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-					<h2>{s.titel}</h2>
-					<p class="kurz">{s.kurz}</p>
+				<div class="oben">
+					<!-- Kleines Bild für den Ort: Haus (drinnen), Baum (draußen) oder beides. -->
+					<span class="ortbild {s.ort}" aria-hidden="true">
+						{#if s.ort !== 'draussen'}<Icon name="start" groesse={22} />{/if}
+						{#if s.ort !== 'drinnen'}<Icon name="tree-pine" groesse={22} />{/if}
+					</span>
+					<div class="kopf">
+						{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
+						<h2>{s.titel}</h2>
+						<p class="kurz">{s.kurz}</p>
+					</div>
 				</div>
 				<ul class="eckdaten" aria-label="Eckdaten">
 					<li>{s.alterVon}–{s.alterBis} J.</li>
@@ -168,10 +175,57 @@
 		flex-direction: column;
 		gap: var(--abstand-3);
 	}
+	.oben {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-3);
+	}
+	.ortbild {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		min-width: 48px;
+		height: 48px;
+		padding: 0 var(--abstand-2);
+		border-radius: var(--radius-mittel);
+		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
+	}
+	.ortbild.draussen,
+	.ortbild.beides {
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
+	}
 	.kopf {
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-1);
+	}
+	.auswahl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-4);
+	}
+	.auswahl label {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.auswahl select {
+		font: inherit;
+		font-weight: 700;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
 	}
 	.klassiker {
 		align-self: flex-start;

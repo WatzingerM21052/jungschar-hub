@@ -11,7 +11,7 @@
 
 <svelte:head><title>Nutzungsbedingungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Nutzungsbedingungen" />
+<SeitenKopf titel="Nutzungsbedingungen" schmal />
 
 <InfoBox>Folgt mit dem Echtbetrieb. Die Texte werden vorher juristisch geprüft.</InfoBox>
 

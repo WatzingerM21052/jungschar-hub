@@ -80,7 +80,7 @@
 
 <svelte:head><title>Anleitung · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Anleitung" untertitel="Wo du was findest, in wenigen Schritten." />
+<SeitenKopf titel="Anleitung" untertitel="Wo du was findest, in wenigen Schritten." schmal />
 
 <!-- Ohne Login gibt es kein Profilbild (freie Seite, Review K8). -->
 <InfoBox titel="Das ist die Testversion"

@@ -32,6 +32,7 @@
 	<RueckLink href={resolve('/')} text={wortschatz.start.name} bezeichnung="Zurück zur Startseite" />
 {/if}
 <SeitenKopf
+	schmal
 	titel="Neuigkeiten"
 	untertitel="Was in den letzten {NEUIGKEIT_TAGE} Tagen dazugekommen ist."
 />
