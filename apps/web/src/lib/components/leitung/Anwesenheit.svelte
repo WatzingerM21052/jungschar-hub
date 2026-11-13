@@ -8,12 +8,13 @@
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
 	import {
+		alleAbwesend,
 		alleAnwesend,
 		anwesenheitUmschalten,
 		demo,
 		glRechtFehlt
 	} from '#lib/demo/zustand.svelte.ts';
-	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -21,6 +22,9 @@
 	/*
 	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Haken speichert sofort, ein
 	 * zweiter Tipp nimmt ihn zurück. Kein Speichern-Knopf, keine Rückfrage.
+	 * Rework P12a (Brief §11.3): oben „Alle auswählen“ und „Alle abwählen“
+	 * (mit Rückgängig), ab 12 Kindern eine Suche; bei aktiver Suche betreffen
+	 * die Knöpfe nur die Treffer und sagen das auch.
 	 *
 	 * Paket 5c: Mit `aktion` statt `gruppe` für genau einen Aktionstermin und
 	 * die Kinder einer Einteilung (Gruppenseite, „Für Aktionen eingeteilt“).
@@ -56,24 +60,50 @@
 	const termin = $derived(stunden.find((t) => t.id === terminId));
 	const anwesend = $derived(demo.anwesenheit[terminId] ?? []);
 
-	function alleDa() {
+	const SUCHE_AB = 12;
+	let suche = $state('');
+	const mitSuche = $derived(kinder.length >= SUCHE_AB);
+	const begriff = $derived(mitSuche ? suche.trim().toLowerCase() : '');
+	const sichtbar = $derived(
+		begriff
+			? kinder.filter((k) => (namen.get(k.id) ?? k.vorname).toLowerCase().includes(begriff))
+			: kinder
+	);
+	const daSichtbar = $derived(sichtbar.filter((k) => anwesend.includes(k.id)).length);
+	const trefferText = $derived(
+		sichtbar.length === 1 ? '1 Treffer' : `Alle ${sichtbar.length} Treffer`
+	);
+
+	function wofuer(t: KalenderTermin) {
+		return `${aktion ? `${t.titel}, ` : ''}${formatTag(t.start)}`;
+	}
+	function alleAuswaehlen() {
 		if (!termin) return;
-		const umkehr = alleAnwesend(
-			terminId,
-			kinder.map((k) => k.id),
-			heute
-		);
+		const ids = sichtbar.map((k) => k.id);
+		const umkehr = alleAnwesend(terminId, ids, heute);
 		if (!umkehr) return;
 		// Fix M-5: die tatsächlich eingetragenen Kinder zählen, nicht die Liste.
 		const da = demo.anwesenheit[terminId] ?? [];
-		const n = kinder.filter((k) => da.includes(k.id)).length;
-		const wofuer = `${aktion ? `${termin.titel}, ` : ''}${formatTag(termin.start)}`;
+		const n = ids.filter((id) => da.includes(id)).length;
+		const wer = begriff ? mehrzahl(n, 'Treffer', 'Treffer') : `Alle ${n} Kinder`;
 		melden(
-			n === kinder.length
-				? `Alle ${n} Kinder für ${wofuer} eingetragen.`
-				: `${n} von ${kinder.length} Kindern für ${wofuer} eingetragen.`,
+			n === ids.length
+				? `${wer} für ${wofuer(termin)} eingetragen.`
+				: `${n} von ${ids.length} Kindern für ${wofuer(termin)} eingetragen.`,
 			{ rueckgaengig: umkehr }
 		);
+	}
+	function alleAbwaehlen() {
+		if (!termin) return;
+		const ids = sichtbar.map((k) => k.id);
+		const vorher = new Set(anwesend);
+		const umkehr = alleAbwesend(terminId, ids, heute);
+		if (!umkehr) return;
+		const da = demo.anwesenheit[terminId] ?? [];
+		const n = ids.filter((id) => vorher.has(id) && !da.includes(id)).length;
+		melden(`${mehrzahl(n, 'Kind', 'Kinder')} für ${wofuer(termin)} ausgetragen.`, {
+			rueckgaengig: umkehr
+		});
 	}
 </script>
 
@@ -95,44 +125,80 @@
 			</label>{/if}
 
 		<fieldset>
-			<legend>
+			<legend class="unsichtbar">
 				{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
-				<span class="zaehler">{anwesend.length} von {kinder.length}</span>
 			</legend>
-			<div class="kinder">
-				{#each kinder as kind (kind.id)}
-					{#if gesperrt}
-						<span class="kind nur-lesen" class:da={anwesend.includes(kind.id)}
-							>{#if anwesend.includes(kind.id)}<Icon name="check" groesse="1em" />{:else}–{/if}
-							{namen.get(kind.id)}<span class="unsichtbar"
-								>{anwesend.includes(kind.id) ? ': war da' : ': nicht da'}</span
-							></span
+			<div class="kopf">
+				<p class="frage" aria-hidden="true">
+					{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
+					<span class="zaehler">{anwesend.length} von {kinder.length} da</span>
+				</p>
+				{#if !gesperrt}
+					<div class="sammel">
+						<Knopf
+							disabled={sichtbar.length === 0 || daSichtbar === sichtbar.length}
+							onclick={alleAuswaehlen}
+							>{begriff ? `${trefferText} auswählen` : 'Alle auswählen'}</Knopf
 						>
-					{:else}
-						<label class="kind" class:da={anwesend.includes(kind.id)}>
-							<input
-								type="checkbox"
-								checked={anwesend.includes(kind.id)}
-								onchange={() => anwesenheitUmschalten(terminId, kind.id, heute)}
-							/>
-							{namen.get(kind.id)}
-						</label>
-					{/if}
-				{/each}
+						<Knopf disabled={daSichtbar === 0} onclick={alleAbwaehlen}
+							>{begriff ? `${trefferText} abwählen` : 'Alle abwählen'}</Knopf
+						>
+					</div>
+				{/if}
 			</div>
+
+			{#if mitSuche && !gesperrt}
+				<div class="suche">
+					<label class="unsichtbar" for="anw-suche-{terminId}">Kind suchen</label>
+					<Icon name="search" groesse={18} />
+					<input
+						id="anw-suche-{terminId}"
+						type="search"
+						placeholder="Kind suchen"
+						autocomplete="off"
+						bind:value={suche}
+					/>
+				</div>
+				<p class="unsichtbar" aria-live="polite">
+					{#if begriff}{mehrzahl(sichtbar.length, 'Treffer', 'Treffer')} von {kinder.length}{/if}
+				</p>
+			{/if}
+
+			{#if sichtbar.length === 0}
+				<p class="leise">Kein Kind passt zu „{suche.trim()}“.</p>
+			{:else}
+				<div class="kinder">
+					{#each sichtbar as kind (kind.id)}
+						{#if gesperrt}
+							<span class="kind nur-lesen" class:da={anwesend.includes(kind.id)}
+								>{#if anwesend.includes(kind.id)}<Icon name="check" groesse="1em" />{:else}–{/if}
+								{namen.get(kind.id)}<span class="unsichtbar"
+									>{anwesend.includes(kind.id) ? ': war da' : ': nicht da'}</span
+								></span
+							>
+						{:else}
+							<label class="kind" class:da={anwesend.includes(kind.id)}>
+								<input
+									type="checkbox"
+									checked={anwesend.includes(kind.id)}
+									onchange={() => anwesenheitUmschalten(terminId, kind.id, heute)}
+								/>
+								{namen.get(kind.id)}
+							</label>
+						{/if}
+					{/each}
+				</div>
+			{/if}
 		</fieldset>
 
 		{#if gesperrt}
 			<NichtFreigeschaltet />
 		{:else}
-			<div class="fuss">
-				<Knopf onclick={alleDa}>Alle da</Knopf>
-				<p class="leise" role="status">
-					{terminId in demo.anwesenheit
-						? 'Gespeichert. Jede Änderung wird sofort übernommen.'
-						: 'Noch nicht eingetragen. Ein Haken speichert sofort.'}
-				</p>
-			</div>
+			<p class="leise" role="status">
+				{terminId in demo.anwesenheit
+					? 'Gespeichert. Jede Änderung wird sofort übernommen.'
+					: 'Noch nicht eingetragen. Ein Haken speichert sofort.'}
+			</p>
 		{/if}
 	</div>
 {/if}
@@ -171,17 +237,61 @@
 		margin: 0;
 		padding: 0;
 	}
-	legend {
+	.kopf {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2) var(--abstand-4);
+		margin-bottom: var(--abstand-3);
+	}
+	.frage {
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--abstand-2);
 		align-items: baseline;
+		margin: 0;
 		font-weight: 700;
 		font-size: 14px;
-		padding: 0 0 var(--abstand-2);
 	}
 	.zaehler {
-		font-weight: 400;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		font-variant-numeric: tabular-nums;
+	}
+	.sammel {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+	}
+	.suche {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		margin-bottom: var(--abstand-3);
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
 		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 40px;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+	}
+	.suche input:focus {
+		outline: none;
 	}
 	.kinder {
 		display: flex;
@@ -213,12 +323,6 @@
 	.kind:has(input:focus-visible) {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
-	}
-	.fuss {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-3);
 	}
 	.leise {
 		margin: 0;
