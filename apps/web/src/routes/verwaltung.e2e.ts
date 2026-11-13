@@ -55,7 +55,7 @@ test('Verantwortliche: Karte mit Stand und Schnellweg zu den Anfragen', async ({
 	);
 	await bereiche(page).getByRole('link', { name: 'Anfragen bearbeiten' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
-	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)', exact: true })).toBeChecked();
 });
 
 test('Theresa: Gruppe Biber anlegen, Katrin zuweisen, leere Gruppe löschen', async ({ page }) => {
@@ -233,7 +233,7 @@ test('Theresa: überfällige Löschanfrage von Max ablehnen, nur mit Begründung
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(zeile(page, 'Max Eder')).toHaveCount(0);
 	await expect(page.getByText('Keine offenen Anfragen')).toBeVisible();
-	await expect(page.getByRole('radio', { name: 'Anfragen (0)' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Anfragen (0)', exact: true })).toBeChecked();
 });
 
 test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin stellt wieder her', async ({
@@ -425,8 +425,32 @@ test('Anfragen und Papierkorb scrollen bei 390 px nicht seitwärts', async ({ pa
 	await zumTeil(page, /^Anfragen/);
 	await expect(zeile(page, 'Max Eder')).toBeVisible();
 	expect(await breiter()).toBe(false);
+	// Rework P12c: Filterleiste der Anfragen, ein leerer Filter mit Satz.
+	await page.getByRole('radio', { name: 'Auflösungen (0)', exact: true }).check();
+	await expect(page.getByText('Keine Gruppenauflösungen.')).toBeVisible();
+	await expect(zeile(page, 'Max Eder')).toHaveCount(0);
+	expect(await breiter()).toBe(false);
 	await zumTeil(page, /^Papierkorb/);
 	await expect(page.getByText('Der Papierkorb ist leer')).toBeVisible();
+	expect(await breiter()).toBe(false);
+});
+
+test('Leitung: Suche und Rollenfilter, bei 390 px ohne seitliches Scrollen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /Theresa/);
+	await zurVerwaltung(page);
+	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
+	const breiter = () =>
+		page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+	expect(await breiter()).toBe(false);
+
+	await page.getByRole('searchbox', { name: 'Leitung durchsuchen' }).fill('füchse');
+	await expect(zeile(page, 'Katrin')).toBeVisible();
+	await expect(zeile(page, 'Johanna')).toHaveCount(0);
+	await page.getByRole('searchbox', { name: 'Leitung durchsuchen' }).fill('');
+	await page.getByRole('radio', { name: /^Admin \(\d+\)$/ }).check();
+	await expect(zeile(page, 'Johanna')).toBeVisible();
+	await expect(zeile(page, 'Katrin')).toHaveCount(0);
 	expect(await breiter()).toBe(false);
 });
 
@@ -555,7 +579,7 @@ test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({
 	).toBeVisible();
 	await erledigen(page).getByRole('link', { name: '1 volljährig ohne eigenes Konto' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verwaltung');
-	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)', exact: true })).toBeChecked();
 
 	const hinweise = page.getByRole('region', { name: 'Hinweise', exact: true });
 	await expect(hinweise).toContainText('Nur Hinweise, es wird nichts automatisch gelöscht.');
@@ -570,7 +594,7 @@ test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({
 	await zuordnen.getByRole('radio', { name: /Füchse/ }).check();
 	await zuordnen.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(hinweise).not.toContainText('Paul Wagner');
-	await expect(page.getByRole('radio', { name: 'Anfragen (1)' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Anfragen (1)', exact: true })).toBeChecked();
 
 	// Hannah trennen: Link erzeugen, danach steht er zum Kopieren da.
 	await hinweise.getByRole('button', { name: 'Hannah Leitner trennen…' }).click();

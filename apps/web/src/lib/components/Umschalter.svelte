@@ -7,7 +7,8 @@
 		beschrieben,
 		ungueltig = false
 	}: {
-		optionen: { id: T; label: string }[];
+		/** `abgesetzt`: mit Trennstrich davor, z. B. „Hinweise“ in den Anfragen (Rework P12c). */
+		optionen: { id: T; label: string; abgesetzt?: boolean }[];
 		wert: T;
 		bezeichnung: string;
 		id?: string;
@@ -49,7 +50,7 @@
 	aria-invalid={ungueltig ? 'true' : undefined}
 >
 	{#each optionen as option (option.id)}
-		<label class:aktiv={wert === option.id}>
+		<label class:aktiv={wert === option.id} class:abgesetzt={option.abgesetzt}>
 			<input type="radio" {name} value={option.id} bind:group={wert} />
 			{option.label}
 		</label>
@@ -83,6 +84,19 @@
 		cursor: pointer;
 		white-space: nowrap;
 		flex-shrink: 0;
+	}
+	/* Abgesetzte Option: Abstand und ein senkrechter Strich davor (nur Form, kein Status). */
+	label.abgesetzt {
+		margin-left: calc(var(--abstand-2) + 1px);
+	}
+	label.abgesetzt::before {
+		content: '';
+		position: absolute;
+		left: calc(-1 * var(--abstand-1) - 2px);
+		top: 25%;
+		bottom: 25%;
+		width: 1px;
+		background: var(--farbe-linie);
 	}
 	label.aktiv {
 		background: var(--navigation);
