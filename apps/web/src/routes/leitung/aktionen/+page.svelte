@@ -68,6 +68,17 @@
 		);
 	});
 
+	/*
+	 * Die Liste wächst nicht endlos (Feinschliff 13.11.): zuerst zwölf Zeilen,
+	 * der Knopf darunter zeigt alle. Eine Suche zeigt immer alle Treffer.
+	 */
+	const ZEILEN_ZUERST = 12;
+	let alleZeigen = $derived.by(() => {
+		void aktionId;
+		return false;
+	});
+	const zeilen = $derived(alleZeigen || suche.trim() ? treffer : treffer.slice(0, ZEILEN_ZUERST));
+
 	// Personendetails: höchstens eine Anmeldung offen, beim Wechsel der Aktion zu.
 	let offenId = $derived.by<string | null>(() => {
 		void aktionId;
@@ -153,7 +164,7 @@
 			<p class="leise keine">Niemand passt zu „{suche.trim()}“.</p>
 		{:else}
 			<ul class="liste">
-				{#each treffer as k (k.id)}
+				{#each zeilen as k (k.id)}
 					<li>
 						<button
 							type="button"
@@ -175,6 +186,11 @@
 					</li>
 				{/each}
 			</ul>
+			{#if zeilen.length < treffer.length}
+				<button type="button" class="zweit alle" onclick={() => (alleZeigen = true)}>
+					Alle {treffer.length} anzeigen
+				</button>
+			{/if}
 		{/if}
 		<button type="button" class="zweit" disabled>Als PDF exportieren</button>
 		<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
@@ -480,6 +496,10 @@
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
+	}
+	.alle {
+		display: block;
+		margin-bottom: var(--abstand-3);
 	}
 	.zweit:disabled {
 		cursor: not-allowed;

@@ -69,14 +69,22 @@
 	 * trägt seit P4 der Footer, nicht mehr `main`.
 	 */
 	.rahmen {
+		--inhalt-breite: 1440px;
 		display: flex;
 		flex-direction: column;
 		min-height: calc(100vh - 56px);
 		min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
 	}
+	/*
+	 * Inhalt bis 1440 px breit und in der freien Fläche mittig (Feinschliff
+	 * 13.11.): Auf großen Bildschirmen bleibt rechts kein leeres Drittel mehr.
+	 */
 	.inhalt {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: var(--inhalt-breite);
+		margin: 0 auto;
 		padding: 16px 16px var(--abstand-5);
-		max-width: 1180px;
 		outline: none;
 	}
 	/*
@@ -95,7 +103,12 @@
 		flex: 1;
 	}
 	.rahmen > :global(.fusszeile) {
-		padding: 0 16px calc(72px + env(safe-area-inset-bottom, 0px));
+		--fuss-rand: 16px;
+		--fuss-unten: calc(64px + env(safe-area-inset-bottom, 0px));
+	}
+	/* Startseite: Die Landschaft endet mit dem Boden, darunter braucht es keine Hügelkante. */
+	.rahmen:has(:global(.welt)) > :global(.fusszeile .huegel) {
+		display: none;
 	}
 	.zum-inhalt {
 		position: absolute;
@@ -160,7 +173,8 @@
 			grid-column: 2;
 			grid-row: 3;
 			min-width: 0;
-			padding: 0 40px var(--abstand-3);
+			--fuss-rand: 40px;
+			--fuss-unten: 0px;
 		}
 		.nur-handy {
 			display: none;

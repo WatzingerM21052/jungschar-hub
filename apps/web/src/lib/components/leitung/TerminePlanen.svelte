@@ -194,7 +194,9 @@
 						.length} von {grenzen.hinweis} Zeichen, z. B. „Hausschuhe mitnehmen“"
 				>
 					{#snippet children(a)}
-						<input {...a} type="text" maxlength={grenzen.hinweis} bind:value={eingabe.hinweis} />
+						<!-- Mehrzeilig (Feinschliff 13.11.): Zeilenumbrüche bleiben in der Terminzeile erhalten. -->
+						<textarea {...a} rows="2" maxlength={grenzen.hinweis} bind:value={eingabe.hinweis}
+						></textarea>
 					{/snippet}
 				</Feld>
 				{#if gesendet && hatFehler(fehler)}

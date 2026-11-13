@@ -111,7 +111,7 @@
 		width: 100%;
 		margin-left: auto;
 		margin-right: auto;
-		padding: 0 var(--abstand-4) var(--abstand-3);
+		--inhalt-breite: 1180px;
 	}
 	.schlank {
 		width: 100%;

@@ -20,6 +20,12 @@ const liste = anmeldungen.herbstausflug;
 const zeilen = () => [...document.querySelectorAll<HTMLButtonElement>('button.zeile')];
 const dialogText = () =>
 	(document.querySelector('dialog[open]')?.textContent ?? '').replace(/\s+/g, ' ');
+/** Seite rendern und die gekappte Liste ganz aufklappen. */
+async function mitAllen() {
+	await render(Seite);
+	await page.getByRole('button', { name: `Alle ${liste.length} anzeigen` }).click();
+	await expect.poll(() => zeilen().length).toBe(liste.length);
+}
 async function oeffnen(id: string) {
 	document.getElementById(`anmeldung-${id}`)!.click();
 	await expect.element(page.getByRole('dialog')).toBeVisible();
@@ -33,7 +39,10 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 
 	it('zeigt je Anmeldung eine Zeile mit Vorname und Gruppe, ohne Nachnamen', async () => {
 		await render(Seite);
-		expect(zeilen()).toHaveLength(liste.length);
+		// Zuerst nur zwölf Zeilen, der Knopf zeigt alle.
+		expect(zeilen()).toHaveLength(12);
+		await page.getByRole('button', { name: `Alle ${liste.length} anzeigen` }).click();
+		await expect.poll(() => zeilen().length).toBe(liste.length);
 		const erste = zeilen()[0].textContent ?? '';
 		expect(erste).toContain(liste[0].vorname);
 		expect(erste).toContain('Angemeldet');
@@ -54,7 +63,7 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 	});
 
 	it('Personendetails: voller Name, Gruppe, Platz, Ernährung, aber keine Allergien', async () => {
-		await render(Seite);
+		await mitAllen();
 		const mitAllergie = liste.find((k) => k.allergene.length > 0)!;
 		await oeffnen(mitAllergie.id);
 		const text = dialogText();
@@ -70,7 +79,7 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 		const bekannt = liste.find((k) => k.kindId)!;
 		// Die Einwilligung fällt nach der Anmeldung weg: Der gespeicherte Wert bleibt verborgen.
 		demo.kinder.find((k) => k.id === bekannt.kindId)!.einwilligung.gesundheit = undefined;
-		await render(Seite);
+		await mitAllen();
 		await oeffnen(bekannt.id);
 		const text = dialogText();
 		expect(text).toContain('Keine Angabe');
@@ -78,7 +87,7 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 	});
 
 	it('Link ins Stammblatt nur bei Kindern, die die Leitung dort sehen darf', async () => {
-		await render(Seite);
+		await mitAllen();
 		const bekannte = liste.filter((k) => k.kindId);
 		const erlaubt = bekannte.find((k) => darfIchSehen(kindPerId(k.kindId!)!, heute))!;
 		const fremd = bekannte.find((k) => !darfIchSehen(kindPerId(k.kindId!)!, heute))!;

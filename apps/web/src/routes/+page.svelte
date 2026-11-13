@@ -169,7 +169,7 @@
 								>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
 							>
 							<h2>{termin.titel}</h2>
-							<p>{[termin.ort, termin.hinweis].filter(Boolean).join(' · ')}</p>
+							<p class="ort-hinweis">{[termin.ort, termin.hinweis].filter(Boolean).join(' · ')}</p>
 							{#if terminKinder.length}
 								<span class="fuer">
 									{#each terminKinder as kind (kind.id)}<KindMarke {kind} groesse={20} />{/each}
@@ -286,11 +286,19 @@
 	.seite {
 		position: relative;
 		z-index: 1;
-		max-width: 1160px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1440px;
+		margin: 0 auto;
 		padding: var(--abstand-4) var(--abstand-4) 300px;
 	}
 	.leitung {
 		max-width: 760px;
+	}
+	/* Lange Hinweise brechen um, eigene Zeilenumbrüche bleiben (wie in der Terminzeile). */
+	.ort-hinweis {
+		overflow-wrap: anywhere;
+		white-space: pre-line;
 	}
 
 	/* Begrüßung: frei im Himmel, darunter Luft für Hügel und Waldrand. */
