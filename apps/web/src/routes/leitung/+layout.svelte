@@ -7,6 +7,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
+	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import { bereichBetreten, kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
@@ -95,6 +96,7 @@
 	{:else}
 		{@render children()}
 	{/if}
+	<Kulisse />
 {:else}
 	<SeitenKopf titel="Kein Zugriff" />
 	<Leer

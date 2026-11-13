@@ -149,10 +149,10 @@ describe('Kalender: Termine von und gekappte Liste', () => {
 		await expect.element(feld).toBeVisible();
 		const optionen = [...document.querySelectorAll('#k-von option')].map((o) => o.textContent);
 		expect(optionen[0]).toBe('Alle');
-		expect(optionen).toContain('Minis');
+		expect(optionen).toContain('Minis: Dienste und Proben');
 		expect(optionen).not.toContain('Gruppe Adler');
 
-		await feld.selectOptions('Minis');
+		await feld.selectOptions('Minis: Dienste und Proben');
 		await expect.poll(() => zeilen().length).toBeGreaterThan(0);
 		expect(zeilen().every((z) => z.classList.contains('gruppe-minis'))).toBe(true);
 	});

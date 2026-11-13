@@ -24,6 +24,13 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Schmale Seiten mittig:** `SeitenKopf` hat die Eigenschaft `schmal`; der Rahmen begrenzt dann den ganzen Inhalt auf 840 px und stellt ihn mittig. Gesetzt bei Infos, Neuigkeiten, Anleitung, Impressum, Datenschutz, Nutzungsbedingungen. Für P12/P13 bei Formular- und Textseiten genauso.
 - **Nicht angefasst:** „Meine Kinder“ und „Meine Daten“ (Aufbau stimmig; die Kopfzeile des Stammblatts kommt mit P12a). Albumdetail und Bildbetrachter erst mit echten Fotos. Detailseite je Spiel bleibt ein eigenes Vorhaben. Die Spielesammlung ist mit acht Spielen noch nicht gekappt; beim Ausbau „zuerst zwölf, dann alle“ wie bei der Anmeldeliste.
 
+**Feinschliff 2 vom 13.11.** (weitere Rückmeldung des Projektinitiators):
+
+- **Kalender-Sprung:** Ein Klick im Monat neben der Liste springt zum ganzen Tagesabschnitt (vorher zur Überschrift, die unter der Kopfleiste verschwand) und hebt ihn rund zwei Sekunden mit Rahmen und Fläche hervor.
+- **„Termine von“ mit klaren Wörtern:** „Minis: Dienste und Proben“, „Pfarre: Gottesdienste und Feste“, „Ausflüge, Lager und Aktionen“ (`filterWort` in `routes/kalender`). Die Marken an den Terminen bleiben kurz (Minis, Pfarre, Aktion).
+- **Kulisse der Leitungsseiten** (`leitung/Kulisse.svelte`, eingebunden in `routes/leitung/+layout.svelte`): das Dorf mit Pfarrkirche und Pfarrheim am Abend als blasse Silhouette am unteren Fensterrand, fest hinter dem Inhalt, ohne Bewegung. `AppRahmen` ist dafür eine eigene Ebene (`isolation: isolate`).
+- **Fußzeile der Startseite:** Die Hügelkante liegt jetzt über dem Boden der Landschaft (vorher dort ausgeblendet, das wirkte wie das alte Design).
+
 **Feinschliff vom 13.11.** (Rückmeldung des Projektinitiators zum Kalender und zum PC-Layout, ohne eigene Spezifikation):
 
 - **Breite am PC:** Der Inhalt ist bis 1440 px breit und in der freien Fläche mittig (`--inhalt-breite` in `AppRahmen.svelte`), vorher 1180 px links. Entscheidung: „breiter und mittig“, dazu keine gestreckten Karten und keine endlos langen Listen.
