@@ -29,8 +29,12 @@ describe('Leitungsbereich: Zugriff', () => {
 
 		await render(Layout, { children: inhalt });
 
-		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
+		// Gesamt-Review B5: „Kein Zugriff“ ist die Hauptüberschrift, dazu der Wegweiser.
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Kein Zugriff' }))
+			.toBeVisible();
 		await expect.element(page.getByText('Du hast keine Leitungsrolle mehr.')).toBeVisible();
+		expect(document.querySelector('.leer img')?.getAttribute('src')).toMatch(/wegweiser/);
 		expect(document.body.textContent).not.toContain('Leitungsinhalt');
 		expect(page.getByRole('link', { name: 'Zurück zum Leitungsraum' }).elements()).toHaveLength(0);
 	});

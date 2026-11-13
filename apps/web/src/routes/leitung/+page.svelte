@@ -6,9 +6,13 @@
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
+	import AufgabenKarte from '#lib/components/leitung/AufgabenKarte.svelte';
+	import AlsNaechstes from '#lib/components/leitung/AlsNaechstes.svelte';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
+	import { naechsterTermin } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
+	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, mehrzahl } from '#lib/format.ts';
@@ -17,13 +21,19 @@
 		elternAufgabenDerLeitung,
 		leitungsraumAufgaben
 	} from '#lib/demo/aufgabenJetzt.svelte.ts';
-	import { ich, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import {
+		eigeneGruppen,
+		ich,
+		kinderDerGruppe,
+		sichtbareGruppen
+	} from '#lib/demo/auswahl.svelte.ts';
 	import {
 		sichtbarerPapierkorb,
 		verwaltungAnfragenAnzahl
 	} from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { laufendeUebergabeFuerAdmin } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import {
+		istJungscharLeitung,
 		istVerwaltung,
 		leitungsWerkzeuge,
 		type LeitungsWerkzeug
@@ -34,6 +44,8 @@
 	import {
 		anwesenheitOffen,
 		freieDienste,
+		nachTag,
+		nurPfarreUndMinis,
 		offeneAnmeldungen,
 		termineDerWoche,
 		wartendeTausche
@@ -41,7 +53,10 @@
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	const woche = $derived(termineDerWoche(demo.termine, heute));
+	// F4 (11.11.): Reine Minis-Verantwortliche sehen nur Pfarr- und Minis-Termine.
+	const nurMinis = $derived(!istJungscharLeitung(ich()));
+	const sichtbareTermine = $derived(nurMinis ? nurPfarreUndMinis(demo.termine) : demo.termine);
+	const woche = $derived(termineDerWoche(sichtbareTermine, heute));
 	const frei = $derived(freieDienste(demo.dienstplan, heute));
 	const wartend = $derived(wartendeTausche(demo.tausch));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
@@ -68,14 +83,40 @@
 	// Bitte erledigen: gemeinsame Quelle mit Startseite und Glocke (Rework P5).
 	const liste = $derived(leitungsraumAufgaben(heute));
 
+	// Rework P7 (Spez. §2.1): der nächste Termin der eigenen Gruppen, nicht aller
+	// Gruppen wie die Agenda rechts (Verantwortliche/Admin leiten meist keine
+	// eigene Gruppe, darum bei ihnen oft der Leer-Zustand). Reine
+	// Minis-Verantwortliche leiten keine Gruppe: bei ihnen der nächste Pfarr-
+	// oder Minis-Termin (F4).
+	const eigeneIds = $derived(eigeneGruppen().map((g) => g.id));
+	const naechster = $derived(
+		naechsterTermin(
+			nurMinis ? sichtbareTermine : demo.termine.filter((t) => eigeneIds.includes(t.gruppe)),
+			heute
+		)
+	);
+
 	/*
-	 * GL zugleich Elternteil (Entscheidung 30.10.): ein eigener Abschnitt
-	 * „Meine Kinder“ mit den Familien-Aufgaben, eigener Überschrift und eigener
-	 * Zahl, nicht Teil von „Bitte erledigen“. Die Wege führen in den
-	 * Familienbereich, wo die Person als Elternteil handelt.
+	 * GL zugleich Elternteil (Entscheidung 30.10.): keine eigene Liste mehr,
+	 * sondern eine Kachel bei den Bereichen (Rework P7, Spez. §2.1) mit den
+	 * Vornamen und der Zahl aus `elternAufgabenDerLeitung`. Die Wege führen in
+	 * den Familienbereich, wo die Person als Elternteil handelt; die Kachel
+	 * zählt nicht bei „Bitte erledigen“ mit.
 	 */
 	const mitKindern = $derived(!!kontoSicht().elternKonto);
 	const kinderAufgaben = $derived<Aufgabe[]>(mitKindern ? elternAufgabenDerLeitung(heute) : []);
+	const kinderVornamen = $derived(kinderDesKontos().map((k) => k.vorname));
+	/*
+	 * Abweichung von der Spezifikation (die nur „Ben · 1 offen“ nennt): Ben kann
+	 * zwischenzeitlich aus `demo.kinder` verschwinden (z. B. Kette 9, „nicht
+	 * mehr dabei“), während `elternKonto` bestehen bleibt. Ohne Vornamen bliebe
+	 * sonst ein nackter Punkt wie „ · 1 offen“ stehen.
+	 */
+	const kinderStand = $derived(
+		kinderVornamen.length === 0
+			? 'Keine Kinder mehr zugeordnet'
+			: `${kinderVornamen.join(', ')} · ${kinderAufgaben.length === 0 ? 'alles erledigt' : `${kinderAufgaben.length} offen`}`
+	);
 
 	// Die Bereiche des Leitungsraums: je eine Karte mit dem aktuellen Stand und
 	// Schnellwegen. Keine zweite Navigationsleiste (Wunsch vom 16.10.2026).
@@ -101,7 +142,7 @@
 	// Rework P2: Welche Karten erscheinen, regelt `leitungsWerkzeuge` (dieselbe Regel
 	// wie Menü → Organisation); hier werden alle gebaut und danach gefiltert.
 	const werkzeuge = $derived(leitungsWerkzeuge(ich()));
-	const bereiche = $derived<Bereich[]>(
+	const bereicheWerkzeuge = $derived<Bereich[]>(
 		(<Bereich[]>[
 			{
 				id: 'gruppe',
@@ -164,6 +205,29 @@
 			}
 		]).filter((b) => werkzeuge.includes(b.id as LeitungsWerkzeug))
 	);
+	/*
+	 * Die Kachel „Meine Kinder“ erst NACH dem Filter anhängen: ihre id
+	 * (`meine-kinder`) ist kein `LeitungsWerkzeug`, der Filter oben würde sie
+	 * sonst stillschweigend wieder entfernen.
+	 */
+	const bereiche = $derived<Bereich[]>(
+		mitKindern
+			? [
+					...bereicheWerkzeuge,
+					{
+						id: 'meine-kinder',
+						titel: 'Meine Kinder',
+						pfad: '/mehr/kinder',
+						icon: 'smile',
+						ton: 'var(--farbe-petrol-900)',
+						stand: kinderStand
+					}
+				]
+			: bereicheWerkzeuge
+	);
+
+	// Die nächsten 7 Tage, nach Tagen gruppiert (Rework P7, Spez. §2.1).
+	const wocheNachTag = $derived(nachTag(woche));
 </script>
 
 <svelte:head><title>Leitung · Jungschar-Hub</title></svelte:head>
@@ -188,106 +252,128 @@
 	{/key}
 {/if}
 
-<section class="erledigen" aria-labelledby="aufgaben-titel">
-	<h2 id="aufgaben-titel">Bitte erledigen{liste.length ? ` (${liste.length})` : ''}</h2>
-	{#if liste.length === 0}
-		<Leer titel="Alles erledigt" text="Gerade wartet nichts auf euch." />
-	{:else}
-		<ul class="aufgaben">
-			{#each liste as a (a.id)}
-				<li>
-					<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
-						<span class="punkt" aria-hidden="true"></span>
-						<span class="aufgabe-text">{a.text}</span>
-						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
-						>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</section>
+<div class="raum-wrapper">
+	<div class="raum">
+		<div class="links">
+			<div class="oben">
+				<AufgabenKarte aufgaben={liste} />
+				<AlsNaechstes termin={naechster} />
+			</div>
 
-{#if mitKindern}
-	<section class="meine-kinder" aria-labelledby="meine-kinder-titel">
-		<h2 id="meine-kinder-titel">
-			Meine Kinder{kinderAufgaben.length ? ` (${kinderAufgaben.length})` : ''}
-		</h2>
-		{#if kinderAufgaben.length === 0}
-			<p class="nichts">Bei deinen Kindern ist gerade nichts zu erledigen.</p>
-		{:else}
-			<ul class="aufgaben">
-				{#each kinderAufgaben as a (a.id)}
-					<li>
-						<a href={resolve(a.pfad as '/')} class="aufgabe" class:dringend={a.dringend}>
-							<span class="punkt" aria-hidden="true"></span>
-							<span class="aufgabe-text">{a.text}</span>
-							<span class="pfeil" aria-hidden="true"
-								><Icon name="chevron-right" groesse="1em" /></span
-							>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<a class="alle-kinder" href={resolve('/mehr/kinder')}
-			>Alle Infos zu deinen Kindern <Icon name="chevron-right" groesse="1em" /></a
-		>
-	</section>
-{/if}
-
-<section class="bereiche-abschnitt" aria-labelledby="bereiche-titel">
-	<h2 id="bereiche-titel">Deine Bereiche</h2>
-	<ul class="bereiche">
-		{#each bereiche as b (b.id)}
-			<li class="bereich" style="--ton: {b.ton}">
-				<a href={resolve(b.pfad as '/')} class="bereich-haupt">
-					<span class="symbol" aria-hidden="true"><Icon name={b.icon} groesse={26} /></span>
-					<span class="bereich-text">
-						<strong>{b.titel}</strong>
-						<span>{b.stand}</span>
-					</span>
-					<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span>
-				</a>
-				{#if b.schnell}
-					<div class="schnell">
-						{#each b.schnell as s (s.pfad)}
-							<a href={resolve(s.pfad as '/')}>{s.text}</a>
-						{/each}
-					</div>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-</section>
-
-<section class="woche-abschnitt" aria-labelledby="woche-titel">
-	<h2 id="woche-titel">Die nächsten 7 Tage</h2>
-	{#if woche.length === 0}
-		<Leer titel="Keine Termine" />
-	{:else}
-		<div class="woche">
-			{#each woche as termin (termin.id)}
-				<div class="mit-tag">
-					<span class="tag">{formatTag(termin.start)}</span>
-					<ul><TerminZeile {termin} nurGruppe /></ul>
-				</div>
-			{/each}
+			<section class="bereiche-abschnitt" aria-labelledby="bereiche-titel">
+				<h2 id="bereiche-titel">Deine Bereiche</h2>
+				<ul class="bereiche">
+					{#each bereiche as b (b.id)}
+						<li class="bereich" style="--ton: {b.ton}">
+							<a href={resolve(b.pfad as '/')} class="bereich-haupt">
+								<span class="symbol" aria-hidden="true"><Icon name={b.icon} groesse={26} /></span>
+								<span class="bereich-text">
+									<strong>{b.titel}</strong>
+									<span>{b.stand}</span>
+								</span>
+								<span class="pfeil" aria-hidden="true"
+									><Icon name="chevron-right" groesse="1em" /></span
+								>
+							</a>
+							{#if b.schnell}
+								<div class="schnell">
+									{#each b.schnell as s (s.pfad)}
+										<a href={resolve(s.pfad as '/')}>{s.text}</a>
+									{/each}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
 		</div>
-	{/if}
-</section>
+
+		<section class="woche-abschnitt" aria-labelledby="woche-titel">
+			<h2 id="woche-titel">Die nächsten 7 Tage</h2>
+			{#if woche.length === 0}
+				<Leer titel="Keine Termine" />
+			{:else}
+				<div class="woche">
+					{#each wocheNachTag as tag (tag.tag)}
+						<div class="mit-tag">
+							<span class="tag">{formatTag(tag.termine[0].start)}</span>
+							<ul>
+								{#each tag.termine as termin (termin.id)}
+									<TerminZeile {termin} nurGruppe />
+								{/each}
+							</ul>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</section>
+	</div>
+</div>
 
 <style>
-	section {
+	/*
+	 * Rework P7 (Spez. §2.1): links Arbeit (Aufgaben-Karte + Als Nächstes,
+	 * Bereiche), rechts die Woche. `container-type` auf dem Wrapper statt
+	 * `@media`, weil die Seitenleiste vom Fenster etwas abzwackt – die
+	 * Spaltenzahl soll von der tatsächlichen Inhaltsbreite abhängen, nicht vom
+	 * Fenster (Brief §7: keine Brüche bei Zwischengrößen). `.links` bekommt
+	 * einen eigenen Container, damit die obere Zeile (Karten) unabhängig von
+	 * der äußeren Spaltenzahl umbricht.
+	 */
+	.raum-wrapper {
+		container-type: inline-size;
 		padding-top: var(--abstand-5);
 	}
-	.erledigen {
-		padding-top: var(--abstand-1);
+	.raum {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--abstand-5);
+		align-items: start;
+	}
+	.links {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		min-width: 0;
+	}
+	.oben {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--abstand-3);
+	}
+	@container (min-width: 620px) {
+		.oben {
+			grid-template-columns: 1.3fr 1fr;
+		}
+	}
+	/*
+	 * Ab rund 880 px Inhaltsbreite (Fenster ab etwa 1200 px) steht die Woche
+	 * rechts; darunter rutscht sie unter die Arbeit (Spez. §2.1). Sie klebt
+	 * unter der Kopfleiste am PC (56 px hoch, `Kopfleiste.svelte`).
+	 */
+	@container (min-width: 880px) {
+		.raum {
+			grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+		}
+		.woche-abschnitt {
+			position: sticky;
+			top: calc(56px + var(--abstand-4));
+			align-self: start;
+			max-height: calc(100vh - 56px - 2 * var(--abstand-4));
+			overflow-y: auto;
+		}
 	}
 	.bereiche {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: var(--abstand-2);
+		gap: var(--abstand-3);
+	}
+	/* Höchstens zwei Spalten Bereichskacheln (Spez. §2.1). */
+	@container (min-width: 500px) {
+		.bereiche {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.bereich {
 		display: flex;
@@ -342,20 +428,6 @@
 		gap: var(--abstand-1) var(--abstand-4);
 		padding: 0 var(--abstand-4) var(--abstand-3) 80px;
 	}
-	.nichts {
-		margin: 0;
-		color: var(--text-leise);
-	}
-	.alle-kinder {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		margin-top: var(--abstand-1);
-		font-weight: 700;
-		color: var(--akzent);
-		text-underline-offset: 3px;
-	}
 	.schnell a {
 		display: inline-flex;
 		align-items: center;
@@ -376,36 +448,6 @@
 		margin: 0;
 		padding: 0;
 	}
-	.aufgaben {
-		display: grid;
-		gap: var(--abstand-2);
-	}
-	.aufgabe {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-height: 56px;
-		padding: var(--abstand-3) var(--abstand-4);
-		background: var(--flaeche);
-		border-radius: var(--radius-mittel);
-		color: var(--text);
-		text-decoration: none;
-		font-weight: 700;
-	}
-	.punkt {
-		width: 10px;
-		height: 10px;
-		flex-shrink: 0;
-		border-radius: 50%;
-		background: var(--akzent);
-	}
-	.dringend .punkt {
-		background: var(--farbe-gelb);
-		box-shadow: 0 0 0 3px var(--farbe-ocker-hell);
-	}
-	.aufgabe-text {
-		flex: 1;
-	}
 	.pfeil {
 		color: var(--akzent);
 	}
@@ -423,11 +465,5 @@
 		font-weight: 700;
 		color: var(--text-leise);
 		padding-left: var(--abstand-1);
-	}
-	@media (min-width: 960px) {
-		.bereiche {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--abstand-4);
-		}
 	}
 </style>

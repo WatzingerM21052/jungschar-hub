@@ -18,7 +18,9 @@ import {
  * Neuladen zwischen den Konten (`page.goto` setzt den Zustand zurück).
  */
 const bereiche = (page: Page) => page.getByRole('region', { name: 'Deine Bereiche' });
-const meineKinder = (page: Page) => page.getByRole('region', { name: /^Meine Kinder/ });
+// Rework P7: „Meine Kinder“ ist eine Kachel bei den Bereichen, kein eigener Abschnitt mehr.
+const meineKinder = (page: Page) =>
+	page.getByRole('region', { name: 'Deine Bereiche' }).getByRole('link', { name: /^Meine Kinder/ });
 
 async function aufklappen(page: Page, titel: string) {
 	const abschnitt = page
@@ -57,7 +59,7 @@ async function katrinAngemeldet(page: Page) {
 test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1)', async ({ page }) => {
 	await alsLeitung(page);
 	await expect(meineKinder(page)).toBeVisible();
-	await meineKinder(page).getByRole('link', { name: 'Alle Infos zu deinen Kindern' }).click();
+	await meineKinder(page).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meine Kinder');
 	await expect(page).toHaveURL(/\/mehr\/kinder$/);
 	await katrinAngemeldet(page);
