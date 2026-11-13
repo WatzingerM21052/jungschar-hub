@@ -6,6 +6,8 @@ import {
 	anwesenheitOffen,
 	aufgaben,
 	freieDienste,
+	nachTag,
+	nurPfarreUndMinis,
 	offeneAnmeldungen,
 	tagPlus,
 	termineDerWoche,
@@ -104,6 +106,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'jahreswechsel',
 				text: 'Neues Jungscharjahr: 1 Kind wächst aus der Gruppe heraus',
+				kurz: 'Jahreswechsel · 1 Kind',
 				pfad: '/leitung/gruppe#jahreswechsel'
 			}
 		]);
@@ -120,6 +123,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'loeschanfragen',
 				text: '1 Löschanfrage zu bearbeiten',
+				kurz: 'Löschanfrage',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -132,6 +136,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'protokoll-archiv',
 				text: 'Protokoll-Archiv: 1 alter Eintrag darf gelöscht werden',
+				kurz: 'Protokoll-Archiv aufräumen',
 				pfad: '/leitung/verwaltung/protokoll#archiv'
 			}
 		]);
@@ -146,15 +151,22 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'uebergabe-laeuft',
 				text: 'Antrag auf Admin-Übergabe läuft: bitte ansehen',
+				kurz: 'Admin-Übergabe läuft',
 				pfad: '/leitung/verwaltung#anfragen',
 				dringend: true
 			},
-			{ id: 'frei', text: '1 Mini-Dienst ist noch frei', pfad: '/leitung/minis' }
+			{
+				id: 'frei',
+				text: '1 Mini-Dienst ist noch frei',
+				kurz: 'Mini-Dienst frei',
+				pfad: '/leitung/minis'
+			}
 		]);
 		expect(aufgaben({ ...ohne, uebergabeBestaetigen: true })).toEqual([
 			{
 				id: 'uebergabe-bestaetigen',
 				text: 'Antrag auf Admin-Übergabe bestätigen',
+				kurz: 'Admin-Übergabe bestätigen',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -188,6 +200,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'aufloesungen',
 				text: '1 Gruppe auflösen bestätigen',
+				kurz: 'Gruppe auflösen',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -199,6 +212,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'massen-hinweise',
 				text: '1 Massen-Löschung zur Kenntnis nehmen',
+				kurz: 'Massen-Löschung ansehen',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -212,6 +226,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'ohne-gruppe-lange',
 				text: '1 Kind seit 3 Monaten ohne Gruppe',
+				kurz: '1 Kind ohne Gruppe',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -226,6 +241,7 @@ describe('Leitung: Kennzahlen', () => {
 			{
 				id: 'volljaehrig-ohne-konto',
 				text: '1 volljährig ohne eigenes Konto',
+				kurz: '1 volljährig ohne Konto',
 				pfad: '/leitung/verwaltung#anfragen'
 			}
 		]);
@@ -252,6 +268,109 @@ describe('Leitung: Kennzahlen', () => {
 
 	it('ohne die neuen Zähler bleibt die Liste wie zuvor', () => {
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
+	});
+
+	/** Alle Zähler gesetzt: jede Aufgaben-ID kommt genau einmal vor. */
+	const alle = (n: number) => ({
+		wartend: n,
+		frei: n,
+		fundGemeldet: n,
+		anwesenheitOffen: n,
+		anmeldungenWartend: n,
+		wechselOffen: n,
+		jahreswechsel: n,
+		loeschanfragen: n,
+		loeschanfragenUeberfaellig: n,
+		aufloesungen: n,
+		massenHinweise: n,
+		ohneGruppeLange: n,
+		volljaehrigOhneKonto: n,
+		protokollLoeschbar: n,
+		uebergabeLaeuft: true,
+		uebergabeBestaetigen: true
+	});
+	const kurzNachId = (n: number) =>
+		Object.fromEntries(aufgaben(alle(n)).map((a) => [a.id, a.kurz]));
+
+	it('Kurztexte für die Pillen im Leitungsraum (Rework P7), Einzahl', () => {
+		expect(kurzNachId(1)).toEqual({
+			'uebergabe-laeuft': 'Admin-Übergabe läuft',
+			'uebergabe-bestaetigen': 'Admin-Übergabe bestätigen',
+			anwesenheit: 'Anwesenheit · 1 Stunde',
+			anmeldungen: 'Anmeldung bestätigen',
+			wechsel: 'Wechsel-Anfrage',
+			tausch: 'Tausch bestätigen',
+			frei: 'Mini-Dienst frei',
+			fund: 'Fundstück übergeben',
+			jahreswechsel: 'Jahreswechsel · 1 Kind',
+			'loeschanfragen-ueberfaellig': 'Löschantrag überfällig',
+			loeschanfragen: 'Löschanfrage',
+			aufloesungen: 'Gruppe auflösen',
+			'massen-hinweise': 'Massen-Löschung ansehen',
+			'ohne-gruppe-lange': '1 Kind ohne Gruppe',
+			'volljaehrig-ohne-konto': '1 volljährig ohne Konto',
+			'protokoll-archiv': 'Protokoll-Archiv aufräumen'
+		});
+	});
+
+	it('Kurztexte in der Mehrzahl, mit Anzahl, wo sie wichtig ist', () => {
+		expect(kurzNachId(3)).toEqual({
+			'uebergabe-laeuft': 'Admin-Übergabe läuft',
+			'uebergabe-bestaetigen': 'Admin-Übergabe bestätigen',
+			anwesenheit: 'Anwesenheit · 3 Stunden',
+			anmeldungen: '3 Anmeldungen bestätigen',
+			wechsel: '3 Wechsel-Anfragen',
+			tausch: '3 Tausche bestätigen',
+			frei: '3 Mini-Dienste frei',
+			fund: '3 Fundstücke übergeben',
+			jahreswechsel: 'Jahreswechsel · 3 Kinder',
+			'loeschanfragen-ueberfaellig': '3 Löschanträge überfällig',
+			loeschanfragen: '3 Löschanfragen',
+			aufloesungen: '3 Gruppen auflösen',
+			'massen-hinweise': '3 Massen-Löschungen ansehen',
+			'ohne-gruppe-lange': '3 Kinder ohne Gruppe',
+			'volljaehrig-ohne-konto': '3 volljährig ohne Konto',
+			'protokoll-archiv': 'Protokoll-Archiv aufräumen'
+		});
+	});
+
+	it('jeder Kurztext ist gesetzt und höchstens 28 Zeichen lang, auch zweistellig', () => {
+		for (const n of [1, 3, 12]) {
+			const liste = aufgaben(alle(n));
+			expect(liste).toHaveLength(16);
+			for (const a of liste) {
+				expect(a.kurz, a.id).toBeTruthy();
+				expect(a.kurz!.length, a.id).toBeLessThanOrEqual(28);
+			}
+		}
+	});
+});
+
+describe('nachTag (Rework P7, Spez. §2.1: „nach Tagen gruppiert“)', () => {
+	it('fasst Termine desselben Tages in eine Gruppe, Reihenfolge bleibt erhalten', () => {
+		const woche = termineDerWoche(termine, '2026-10-14');
+		expect(woche.map((t) => t.id)).toEqual(['f-1016', 'w-1016', 'm-1017', 'm-1018']);
+		const gruppen = nachTag(woche);
+		expect(gruppen.map((g) => g.tag)).toEqual(['2026-10-16', '2026-10-17', '2026-10-18']);
+		expect(gruppen.map((g) => g.termine.map((t) => t.id))).toEqual([
+			['f-1016', 'w-1016'],
+			['m-1017'],
+			['m-1018']
+		]);
+	});
+
+	it('leere Liste ergibt leere Gruppen', () => {
+		expect(nachTag([])).toEqual([]);
+	});
+});
+
+describe('nurPfarreUndMinis (Entscheidung F4, Gesamt-Review B10)', () => {
+	it('lässt nur Pfarr- und Minis-Termine durch, keine Gruppenstunden oder Aktionen', () => {
+		const gefiltert = nurPfarreUndMinis(termine);
+		expect(new Set(gefiltert.map((t) => t.gruppe))).toEqual(new Set(['pfarre', 'minis']));
+		expect(gefiltert).toHaveLength(
+			termine.filter((t) => t.gruppe === 'pfarre' || t.gruppe === 'minis').length
+		);
 	});
 });
 

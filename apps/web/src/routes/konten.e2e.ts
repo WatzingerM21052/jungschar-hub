@@ -53,7 +53,7 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {
 	await alsLeitung(page);
-	await page.getByRole('link', { name: /Gruppe Füchse/ }).click();
+	await page.getByRole('link', { name: /^Gruppe Füchse/ }).click();
 	await expect(page.getByRole('checkbox', { name: 'Anna B.' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Anna K.' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Jonas' })).toBeVisible();
