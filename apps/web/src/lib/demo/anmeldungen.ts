@@ -58,11 +58,36 @@ export function ernaehrungFuerAnmeldung(
 export type Anmeldung = {
 	id: string;
 	vorname: string;
-	nachname?: string;
+	/** Bekannte Kinder tragen ihren Nachnamen, alle anderen einen erfundenen (Rework P10). */
+	nachname: string;
+	/** Nur bei Kindern aus den Gruppendaten: führt von den Personendetails ins Stammblatt (Rework P10). */
+	kindId?: string;
 	gruppe: string;
+	/** Fester Platz oder Warteliste: wer über die Plätze der Aktion hinaus angemeldet ist, wartet. */
+	status: PlatzStatus;
 	allergene: AllergenId[];
 	ernaehrung: Ernaehrung;
 };
+
+export type PlatzStatus = 'angemeldet' | 'warteliste';
+
+export const platzText: Record<PlatzStatus, string> = {
+	angemeldet: 'Angemeldet',
+	warteliste: 'Warteliste'
+};
+
+export const ernaehrungText: Record<Ernaehrung, string> = {
+	alles: 'Isst alles',
+	vegetarisch: 'Vegetarisch',
+	vegan: 'Vegan'
+};
+
+/**
+ * Erfundene Nachnamen für Anmeldungen ohne Kind in den Gruppendaten. Keiner
+ * davon kommt in den Gruppendaten vor, damit niemand mit einem bekannten Kind
+ * verwechselt wird.
+ */
+const erfundeneNachnamen = ['Aigner', 'Brunner', 'Reiter', 'Winkler', 'Schwarz', 'Fuchs', 'Koller'];
 
 const namen = [
 	'Lena',
@@ -123,6 +148,7 @@ const ernaehrungMuster: Ernaehrung[] = [
 function liste(
 	aktionId: string,
 	anzahl: number,
+	plaetze: number,
 	versatz: number,
 	nurJungschar: boolean
 ): Anmeldung[] {
@@ -141,7 +167,9 @@ function liste(
 		return {
 			id: `${aktionId}-${i + 1}`,
 			vorname,
-			nachname: bekannt?.kind.nachname,
+			nachname: bekannt?.kind.nachname ?? erfundeneNachnamen[n % erfundeneNachnamen.length],
+			kindId: bekannt?.kind.id,
+			status: i < plaetze ? 'angemeldet' : 'warteliste',
 			gruppe:
 				bekannt?.gruppe ??
 				(!nurJungschar && minisDerGruppe.includes(vorname)
@@ -169,6 +197,6 @@ export const anmeldungen: Record<string, Anmeldung[]> = Object.fromEntries(
 	aktionen.map((a) => [
 		a.id,
 		// Aktionen nur für Füchse und Wichtel: dort gibt es keine Minis-Gruppe.
-		liste(a.id, a.angemeldet, versatz[a.id] ?? 0, a.fuer.includes('Füchse und Wichtel'))
+		liste(a.id, a.angemeldet, a.plaetze, versatz[a.id] ?? 0, a.fuer.includes('Füchse und Wichtel'))
 	])
 );

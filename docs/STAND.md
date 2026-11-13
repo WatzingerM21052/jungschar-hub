@@ -10,10 +10,18 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Übergabe 13. November 2026 (Fable-Sitzung, vor Session-Wechsel):**
 
-- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105). Danach kamen **P8 Kalender** (#106) und **P7 Leitungsraum** (#107) dazu.
-- **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P10 Aktivitäten und Aktionen** (Layout um die Titelbilder, Personendetails in der Leitungsansicht; vorher die zwei Fragen aus dem Plan stellen), dann **P11 Familie/Mitglied/Entdecken**. **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten. **P7 Leitungsraum** gehört der anderen Sitzung.
+- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107). **P10 Aktivitäten und Aktionen** ist umgesetzt (Branch `feat/rework-p10-aktionen`, siehe unten); ist der PR noch offen: CI prüfen, dann `gh pr merge --squash`.
+- **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P11 Familie/Mitglied/Entdecken**. **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten.
 - **Arbeitsordner:** Diese Sitzung arbeitet in `M:\FunProjects\JungscharHub-p6` (eigener `git worktree`, `node_modules` per Verknüpfung), nie im gemeinsamen Ordner. Dort schlägt `npm run check` lokal fehl (die `$types` werden über die Verknüpfung nicht gefunden); die Typprüfung macht die CI. Lint, vitest, Build und Playwright laufen.
 - **Vorschau** für Sichtprüfungen aus dem Arbeitsordner: Port 4176 (`node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4176 --strictPort` in `apps/web`, am zuverlässigsten über PowerShell `Start-Process`). Nach jedem Build neu starten.
+
+**P10 Aktivitäten und Aktionen** ([Spezifikation und Plan](superpowers/specs/2026-11-13-rework-p10-aktionen-design.md)):
+
+- **Entschieden am 13.11.:** Personendetails einer Anmeldung zeigen vollen Namen, Gruppe, Platz und Ernährungsform, **keine Allergien** (die bleiben hinter „Namen für die Küche zeigen“). Die Notfallkarte ist nur über einen Link ins Stammblatt erreichbar, und der erscheint nur, wenn die Leitung das Kind dort sehen darf.
+- **`AktionsBild.svelte`:** Titelbild 3:2 auf Karten, 16:9 im Detail (ab 760 px Band 3:1), klein in der Kopfkarte der Leitung.
+- **Aktionsdetail:** Anmeldeblock mit Überschrift, am Handy oben der Sprungknopf „Zur Anmeldung“.
+- **Leitungsansicht:** anklickbare Zeilen (Platz als Icon, Vorname, Gruppe), Suche ab 15 Anmeldungen, Personendetails als Panel rechts (PC) bzw. Bottom Sheet (`leitung/PersonenDetails.svelte`). Anmeldungen haben jetzt `nachname`, `kindId` (nur bekannte Kinder) und `status`.
+- **Vorgemerkt:** Warteliste kommt in den Testdaten nicht vor. Ohne heute gültige Einwilligung in Gesundheitsdaten steht bei der Ernährung „Keine Angabe“; die Küchenübersicht rechnet noch mit dem festen Stichtag der Testdaten (Backend: aktueller Stand). Auf `main` verlangt die Regel, dass alle Review-Anmerkungen (auch die des automatischen Copilot-Reviews) erledigt sind, sonst blockiert der Merge trotz grüner CI. Prüfliste K9. Screenshots in Brave liefen am 13.11. in einen Timeout (Seite selbst reagierte), die PC-Sichtprüfung lief darum mit Playwright bei 1440 px.
 
 **P8 Kalender** ([Spezifikation](superpowers/specs/2026-11-11-rework-p8-kalender-design.md), [Plan](superpowers/plans/2026-11-11-rework-p8-kalender.md)):
 
