@@ -114,7 +114,7 @@ test('Kalender: „Meine Kinder“ zeigt nur Termine der Füchse (Kette 5)', asy
 	await alsLeitung(page);
 	await hauptnavigation(page).getByRole('link', { name: 'Kalender' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
-	const chips = page.getByRole('radiogroup', { name: 'Termine von' });
+	const von = page.getByLabel('Termine von');
 	const gruppen = () =>
 		page
 			.locator('.tage li.zeile')
@@ -125,12 +125,12 @@ test('Kalender: „Meine Kinder“ zeigt nur Termine der Füchse (Kette 5)', asy
 	// „Alle“: auch Minis (bis 13.12. für jeden Stichtag vorhanden).
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();
 
-	await chips.getByRole('radio', { name: 'Meine Kinder' }).check();
+	await von.selectOption({ label: 'Meine Kinder' });
 	await expect(page.locator('.tage li.zeile.gruppe-minis')).toHaveCount(0);
 	await expect(page.locator('.tage li.zeile.gruppe-fuechse').first()).toBeVisible();
 	expect(new Set(await gruppen())).toEqual(new Set(['gruppe-fuechse']));
 
-	await chips.getByRole('radio', { name: 'Alle' }).check();
+	await von.selectOption({ label: 'Alle' });
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();
 });
 

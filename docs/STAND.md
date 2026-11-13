@@ -10,10 +10,20 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Übergabe 13. November 2026 (Fable-Sitzung, vor Session-Wechsel):**
 
-- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107). P10 Aktivitäten und Aktionen (#108), dazu die Allergie-Marke in den Personendetails (#109).
+- **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107), P10 Aktivitäten und Aktionen (#108) samt Allergie-Marke in den Personendetails (#109). Der **Feinschliff vom 13.11.** (siehe unten) liegt auf dem Branch `feat/rework-feinschliff-breite-fusszeile`; ist der PR noch offen: CI prüfen, Review-Anmerkungen erledigen, dann `gh pr merge --squash`.
 - **Als Nächstes laut [fable-review.md](design-rework-2.0/fable-review.md) §5:** **P11 Familie/Mitglied/Entdecken**. **P9 Minis** braucht zuerst die Antworten auf F5 (Minis-Generator), P9a (Modell und Ansicht nach E5) kann nach einer kurzen Fragerunde starten.
 - **Arbeitsordner:** Diese Sitzung arbeitet in `M:\FunProjects\JungscharHub-p6` (eigener `git worktree`, `node_modules` per Verknüpfung), nie im gemeinsamen Ordner. Dort schlägt `npm run check` lokal fehl (die `$types` werden über die Verknüpfung nicht gefunden); die Typprüfung macht die CI. Lint, vitest, Build und Playwright laufen.
 - **Vorschau** für Sichtprüfungen aus dem Arbeitsordner: Port 4176 (`node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4176 --strictPort` in `apps/web`, am zuverlässigsten über PowerShell `Start-Process`). Nach jedem Build neu starten.
+
+**Feinschliff vom 13.11.** (Rückmeldung des Projektinitiators zum Kalender und zum PC-Layout, ohne eigene Spezifikation):
+
+- **Breite am PC:** Der Inhalt ist bis 1440 px breit und in der freien Fläche mittig (`--inhalt-breite` in `AppRahmen.svelte`), vorher 1180 px links. Entscheidung: „breiter und mittig“, dazu keine gestreckten Karten und keine endlos langen Listen.
+- **Karten nicht strecken:** Im Leitungsraum ist jede Karte so hoch wie ihr Inhalt (`align-items: start`, `height: 100%` aus `AufgabenKarte` und `AlsNaechstes` entfernt). Als Regel für neue Seiten: Raster mit Karten bekommen `align-items: start`, außer gleich hohe Karten sind gewollt (Aktionskarten).
+- **Lange Listen kappen:** Der Kalender zeigt zuerst zehn Tage mit Terminen („Weitere Termine anzeigen“), die Anmeldeliste einer Aktion zwölf Zeilen („Alle 18 anzeigen“; eine Suche zeigt immer alle Treffer).
+- **Kalender:** „Termine von“ ist ein kompaktes Auswahlfeld für alle Kontoarten (Familien und Jugendliche wählen aus den Gruppen, die in ihren Terminen vorkommen; es erscheint ab zwei Gruppen). Ab 1200 px steht in der Listenansicht rechts der Monat als klebende Übersicht; ein Klick auf einen Tag springt in der Liste dorthin. `FilterChips` wird im Kalender nicht mehr verwendet.
+- **Hinweis für die Familien:** mehrzeiliges Feld, Zeilenumbrüche bleiben erhalten, lange Hinweise brechen in Terminzeile und Startseite um statt aus dem Bildschirm zu ragen.
+- **Fußzeile:** gestaltet statt nur eine Linie: Hügelkante, helle Petrol-Fläche von Rand zu Rand, Wortmarke links, Links rechts. Der Rahmen setzt nur `--fuss-rand` und `--fuss-unten`. Auf der Startseite entfällt die Hügelkante (die Landschaft endet mit dem Boden), auf der Login-Seite bleibt die dunkle Variante.
+- **Vorgemerkt:** Seiten mit schmalem Inhalt (Formulare und Texte mit 640 bis 760 px) stehen im breiten Rahmen weiter links; sie kommen mit ihren Seitenpaketen (P11 bis P13) dran. Weitere lange Listen (Protokoll, Kinderliste, Spielesammlung) dort nach derselben Regel kappen.
 
 **P10 Aktivitäten und Aktionen** ([Spezifikation und Plan](superpowers/specs/2026-11-13-rework-p10-aktionen-design.md)):
 

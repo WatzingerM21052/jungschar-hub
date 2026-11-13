@@ -130,3 +130,38 @@ describe('Kalender: Monatsansicht', () => {
 		expect(gewaehlt()[0]).toContain(tagTitel(ziel));
 	});
 });
+
+/*
+ * Feinschliff 13.11.: „Termine von“ gibt es auch für Familien (Auswahl aus den
+ * Gruppen ihrer Termine), und die Liste zeigt zuerst zehn Tage.
+ */
+describe('Kalender: Termine von und gekappte Liste', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+	});
+	const zeilen = () => [...document.querySelectorAll('.tage li.zeile')];
+	const tage = () => document.querySelectorAll('.tage section').length;
+
+	it('Eltern filtern nach Gruppe, die Auswahl nennt nur Gruppen ihrer Termine', async () => {
+		await render(Seite);
+		const feld = page.getByLabelText('Termine von');
+		await expect.element(feld).toBeVisible();
+		const optionen = [...document.querySelectorAll('#k-von option')].map((o) => o.textContent);
+		expect(optionen[0]).toBe('Alle');
+		expect(optionen).toContain('Minis');
+		expect(optionen).not.toContain('Gruppe Adler');
+
+		await feld.selectOptions('Minis');
+		await expect.poll(() => zeilen().length).toBeGreaterThan(0);
+		expect(zeilen().every((z) => z.classList.contains('gruppe-minis'))).toBe(true);
+	});
+
+	it('zeigt zuerst zehn Tage, der Knopf holt weitere', async () => {
+		for (let i = 1; i <= 25; i++) testTermine(tagPlus(heute, i), 1);
+		await render(Seite);
+		expect(tage()).toBe(10);
+		await page.getByRole('button', { name: /Weitere Termine anzeigen/ }).click();
+		await expect.poll(() => tage()).toBe(20);
+	});
+});

@@ -341,6 +341,8 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
+		/* Jede Karte so hoch wie ihr Inhalt, keine gestreckten weißen Flächen. */
+		align-items: start;
 	}
 	@container (min-width: 620px) {
 		.oben {
@@ -368,6 +370,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
+		align-items: start;
 	}
 	/* Höchstens zwei Spalten Bereichskacheln (Spez. §2.1). */
 	@container (min-width: 500px) {
