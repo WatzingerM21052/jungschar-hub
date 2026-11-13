@@ -61,6 +61,7 @@
 	const anwesend = $derived(demo.anwesenheit[terminId] ?? []);
 
 	const SUCHE_AB = 12;
+	const uid = $props.id();
 	let suche = $state('');
 	const mitSuche = $derived(kinder.length >= SUCHE_AB);
 	const begriff = $derived(mitSuche ? suche.trim().toLowerCase() : '');
@@ -85,7 +86,7 @@
 		// Fix M-5: die tatsächlich eingetragenen Kinder zählen, nicht die Liste.
 		const da = demo.anwesenheit[terminId] ?? [];
 		const n = ids.filter((id) => da.includes(id)).length;
-		const wer = begriff ? mehrzahl(n, 'Treffer', 'Treffer') : `Alle ${n} Kinder`;
+		const wer = begriff ? trefferText : `Alle ${n} Kinder`;
 		melden(
 			n === ids.length
 				? `${wer} für ${wofuer(termin)} eingetragen.`
@@ -101,7 +102,8 @@
 		if (!umkehr) return;
 		const da = demo.anwesenheit[terminId] ?? [];
 		const n = ids.filter((id) => vorher.has(id) && !da.includes(id)).length;
-		melden(`${mehrzahl(n, 'Kind', 'Kinder')} für ${wofuer(termin)} ausgetragen.`, {
+		const wer = begriff ? mehrzahl(n, 'Treffer', 'Treffer') : mehrzahl(n, 'Kind', 'Kinder');
+		melden(`${wer} für ${wofuer(termin)} ausgetragen.`, {
 			rueckgaengig: umkehr
 		});
 	}
@@ -149,10 +151,10 @@
 
 			{#if mitSuche && !gesperrt}
 				<div class="suche">
-					<label class="unsichtbar" for="anw-suche-{terminId}">Kind suchen</label>
+					<label class="unsichtbar" for="anw-suche-{uid}">Kind suchen</label>
 					<Icon name="search" groesse={18} />
 					<input
-						id="anw-suche-{terminId}"
+						id="anw-suche-{uid}"
 						type="search"
 						placeholder="Kind suchen"
 						autocomplete="off"
@@ -164,7 +166,7 @@
 				</p>
 			{/if}
 
-			{#if sichtbar.length === 0}
+			{#if begriff && sichtbar.length === 0}
 				<p class="leise">Kein Kind passt zu „{suche.trim()}“.</p>
 			{:else}
 				<div class="kinder">

@@ -483,6 +483,13 @@ describe('Demo-Zustand: Anwesenheit', () => {
 		expect(demo.anwesenheit['f-1016']).toEqual([]);
 	});
 
+	it('„Alle abwählen“ geht nicht ohne Recht „Anwesenheit“ (eingeschränkte GL)', () => {
+		alleAnwesend('f-1009', ['k-lena'], '2026-10-20');
+		demo.personen.find((p) => p.id === demo.ichId)!.eingeschraenkt = ['anwesenheit'];
+		expect(alleAbwesend('f-1009', ['k-lena'], '2026-10-20')).toBeNull();
+		expect(demo.anwesenheit['f-1009']).toContain('k-lena');
+	});
+
 	it('„Alle abwählen“ geht nur für die Leitung', () => {
 		alleAnwesend('f-1009', ['k-lena'], '2026-10-20');
 		demo.rolle = 'eltern';
