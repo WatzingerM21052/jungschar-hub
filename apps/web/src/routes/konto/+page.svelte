@@ -114,8 +114,9 @@
 							>{/if}</span
 					>
 					<span class="leise"
-						>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{#if leitung}{' '}
-							Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.{/if}</span
+						>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{leitung
+							? ' Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.'
+							: ''}</span
 					>
 				</div>
 				<Knopf disabled>Zweiten Faktor einrichten</Knopf>
