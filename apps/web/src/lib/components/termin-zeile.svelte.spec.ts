@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import type { KalenderTermin } from '#lib/demo/termine.ts';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import TerminZeile from './TerminZeile.svelte';
+
+/*
+ * Kompakte Terminzeile (Rework P8, Spez. §3): Zeit, Titel, Ort und Hinweis,
+ * dazu die Marke mit Kind und Gruppe. Schmal teilen sich Ort und Marke eine
+ * Zeile, „Abgesagt“ steht neben dem Titel.
+ */
+const termin = (teile: Partial<KalenderTermin> = {}): KalenderTermin => ({
+	id: 't-test',
+	start: '2026-11-20T16:00',
+	ende: '2026-11-20T17:30',
+	titel: 'Gruppenstunde Füchse',
+	ort: 'Pfarrheim',
+	gruppe: 'fuechse',
+	...teile
+});
+
+async function zeigen(t: KalenderTermin, nurGruppe = false) {
+	const { container } = await render(TerminZeile, { termin: t, nurGruppe });
+	return container.querySelector('li')!;
+}
+
+describe('TerminZeile', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+	});
+
+	it('nennt Zeit, Titel, Ort und in der Marke Kinder und Gruppe', async () => {
+		const li = await zeigen(termin({ hinweis: 'Hausschuhe mitnehmen' }));
+		expect(li.classList.contains('zeile')).toBe(true);
+		expect(li.classList.contains('gruppe-fuechse')).toBe(true);
+		expect(li.querySelector('.zeit')!.textContent).toContain('16:00');
+		expect(li.querySelector('.zeit')!.textContent).toContain('17:30');
+		expect(li.querySelector('.titel')!.textContent!.trim()).toBe('Gruppenstunde Füchse');
+		expect(li.querySelector('.ort')!.textContent).toBe('Pfarrheim · Hausschuhe mitnehmen');
+		expect(li.querySelector('.marke')!.textContent).toContain('Lena, Jonas · Gruppe Füchse');
+		// Ort und Marke stehen gemeinsam in der zweiten Zeile.
+		expect(li.querySelector('.meta')!.contains(li.querySelector('.marke'))).toBe(true);
+		expect(li.querySelector('.meta')!.contains(li.querySelector('.ort'))).toBe(true);
+	});
+
+	it('ohne Ort und Hinweis gibt es keine leere Ortszeile', async () => {
+		const li = await zeigen(termin({ ort: '', hinweis: undefined }));
+		expect(li.querySelector('.ort')).toBeNull();
+		expect(li.querySelector('.marke')).not.toBeNull();
+	});
+
+	it('Leitungsansicht: nur die Gruppe, keine Kinder', async () => {
+		demo.rolle = 'leitung';
+		const li = await zeigen(termin(), true);
+		expect(li.querySelector('.marke')!.textContent!.trim()).toBe('Gruppe Füchse');
+		expect(li.querySelectorAll('.marke .kind')).toHaveLength(0);
+	});
+
+	it('abgesagt: durchgestrichen, „Abgesagt“ steht neben dem Titel', async () => {
+		demo.abgesagt = ['t-test'];
+		const li = await zeigen(termin());
+		expect(li.classList.contains('abgesagt')).toBe(true);
+		const kopf = li.querySelector('.kopf')!;
+		expect(kopf.querySelector('.abgesagt-hinweis')!.textContent).toBe('Abgesagt');
+		expect(getComputedStyle(li.querySelector('.titel')!).textDecorationLine).toBe('line-through');
+	});
+
+	it('Aktions-Termin verlinkt zur Aktion', async () => {
+		const li = await zeigen(termin({ gruppe: 'aktion', aktionId: 'lager-2027', titel: 'Lager' }));
+		expect(li.querySelector('.titel a')!.getAttribute('href')).toMatch(/\/aktionen\/lager-2027$/);
+	});
+
+	it('am Handy bleibt eine einfache Zeile kompakt (höchstens 72 px)', async () => {
+		await page.viewport(390, 800);
+		try {
+			const li = await zeigen(termin());
+			expect(li.getBoundingClientRect().height).toBeLessThanOrEqual(72);
+		} finally {
+			await page.viewport(1280, 800);
+		}
+	});
+});

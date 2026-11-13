@@ -43,3 +43,24 @@ export function nachTag(termine: KalenderTermin[]): { tag: string; termine: Kale
 export function abTag(termine: KalenderTermin[], tag: string): KalenderTermin[] {
 	return termine.filter((t) => t.start.slice(0, 10) >= tag);
 }
+
+/** „Heute“ oder „Morgen“ für einen Tag (ISO) relativ zu `heute` (ISO), sonst leer (Rework P8). */
+export function tagName(tag: string, heute: string): '' | 'Heute' | 'Morgen' {
+	if (tag === heute) return 'Heute';
+	const [j, m, t] = heute.split('-').map(Number);
+	return tag === tagSchluessel(new Date(j, m - 1, t + 1)) ? 'Morgen' : '';
+}
+
+/** Jahr und Monat (0–11) eines ISO-Tags, für den Startmonat der Monatsansicht. */
+export function monatVon(tag: string): { jahr: number; monat: number } {
+	const [jahr, monat] = tag.split('-').map(Number);
+	return { jahr, monat: monat - 1 };
+}
+
+/**
+ * Punkte eines Tags im Monatsraster: die ersten `max` Termine als Punkt, der
+ * Rest als Zahl („+2“), damit das Feld auch an vollen Tagen ruhig bleibt.
+ */
+export function punkteFuer<T>(termine: readonly T[], max = 4): { sichtbar: T[]; mehr: number } {
+	return { sichtbar: termine.slice(0, max), mehr: Math.max(0, termine.length - max) };
+}

@@ -8,6 +8,13 @@
 	import { formatUhrzeit } from '#lib/format.ts';
 	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
 
+	/*
+	 * Eine Terminzeile für Kalender, Planen, Leitungsraum und die Info-Seite
+	 * (Brief §8, Rework P8): kompakt, aber vollständig. Zeit, Titel, Ort und
+	 * Hinweis, dazu die Marke, die sagt, um welches Kind und welche Gruppe es
+	 * geht. Schmal steht die Marke hinter dem Ort in derselben Zeile, ab 640 px
+	 * rechts außen. Der Farbrand ist die Gruppenfarbe.
+	 */
 	// nurGruppe: in der Leitungsansicht die Gruppe statt der Kinder der Familie zeigen.
 	let { termin, nurGruppe = false }: { termin: KalenderTermin; nurGruppe?: boolean } = $props();
 
@@ -33,7 +40,7 @@
 				>–{formatUhrzeit(termin.ende)}</span
 			>{/if}
 	</span>
-	<span class="inhalt">
+	<span class="kopf">
 		<span class="titel">
 			{#if termin.aktionId}
 				<a href={resolve('/aktionen/[id]', { id: termin.aktionId })}>{termin.titel}</a>
@@ -41,24 +48,27 @@
 				{termin.titel}
 			{/if}
 		</span>
-		<span class="ort">{ortZeile}</span>
 		{#if abgesagt}<span class="abgesagt-hinweis">Abgesagt</span>{/if}
 	</span>
-	<span class="marke">
-		{#each kinder as kind (kind.id)}<KindMarke {kind} groesse={18} />{/each}
-		<span>{markenText}</span>
+	<!-- Schmal eine gemeinsame Zeile, ab 640 px löst sie sich in Ort (Mitte) und Marke (rechts) auf. -->
+	<span class="meta">
+		{#if ortZeile}<span class="ort">{ortZeile}</span>{/if}
+		<span class="marke">
+			{#each kinder as kind (kind.id)}<KindMarke {kind} groesse={18} />{/each}
+			<span>{markenText}</span>
+		</span>
 	</span>
 </li>
 
 <style>
 	.zeile {
 		display: grid;
-		/* Schmal: Marke unter dem Text, damit der Titel nicht gequetscht wird. */
-		grid-template-columns: 64px minmax(0, 1fr);
-		grid-template-areas: 'zeit inhalt' 'zeit marke';
-		gap: var(--abstand-2) var(--abstand-3);
+		/* Schmal: Ort und Marke teilen sich die zweite Zeile, bündig mit dem Titel. */
+		grid-template-columns: 52px minmax(0, 1fr);
+		grid-template-areas: 'zeit kopf' 'zeit meta';
+		gap: 2px var(--abstand-3);
 		align-items: start;
-		padding: var(--abstand-3) var(--abstand-4);
+		padding: var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
 		border-radius: var(--radius-mittel);
 		/* Gruppenfarbe aus `gruppenFarbe()` (B1 §1), gleich wie der Kalender-Punkt. */
@@ -70,11 +80,10 @@
 		color: var(--text-leise);
 	}
 	.abgesagt-hinweis {
-		align-self: flex-start;
-		margin-top: var(--abstand-1);
+		flex-shrink: 0;
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 2px var(--abstand-2);
+		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
@@ -85,45 +94,68 @@
 		font-variant-numeric: tabular-nums;
 		display: flex;
 		flex-direction: column;
-		line-height: 1.2;
+		line-height: 1.3;
 	}
 	.bis {
 		font-weight: 400;
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
-	.inhalt {
-		grid-area: inhalt;
+	.kopf {
+		grid-area: kopf;
 		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--abstand-2);
 		min-width: 0;
 	}
 	.titel {
 		font-weight: 700;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		grid-area: meta;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--abstand-2);
+		min-width: 0;
 	}
 	.ort {
 		font-size: 14px;
+		line-height: 1.35;
 		color: var(--text-leise);
 	}
 	.marke {
-		grid-area: marke;
-		justify-self: start;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-1);
+		max-width: 100%;
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: var(--abstand-1) var(--abstand-2);
+		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hintergrund);
 		color: var(--text-leise);
-		white-space: nowrap;
 	}
 	@media (min-width: 640px) {
 		.zeile {
 			grid-template-columns: 64px minmax(0, 1fr) auto;
-			grid-template-areas: 'zeit inhalt marke';
+			grid-template-areas: 'zeit kopf marke' 'zeit ort marke';
+			column-gap: var(--abstand-3);
+			padding: var(--abstand-2) var(--abstand-4);
+		}
+		.meta {
+			display: contents;
+		}
+		.ort {
+			grid-area: ort;
+		}
+		.marke {
+			grid-area: marke;
+			align-self: center;
+			white-space: nowrap;
 		}
 	}
 </style>
