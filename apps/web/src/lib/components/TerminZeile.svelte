@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Snippet } from 'svelte';
 	import KindMarke from './KindMarke.svelte';
 	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
@@ -13,10 +14,15 @@
 	 * (Brief §8, Rework P8): kompakt, aber vollständig. Zeit, Titel, Ort und
 	 * Hinweis, dazu die Marke, die sagt, um welches Kind und welche Gruppe es
 	 * geht. Schmal steht die Marke hinter dem Ort in derselben Zeile, ab 640 px
-	 * rechts außen. Der Farbrand ist die Gruppenfarbe.
+	 * rechts außen. Der Farbrand ist die Gruppenfarbe. Optional rechts eine
+	 * Spalte `aktionen`, z. B. das „⋯“-Menü in Planen (Rework P12b).
 	 */
 	// nurGruppe: in der Leitungsansicht die Gruppe statt der Kinder der Familie zeigen.
-	let { termin, nurGruppe = false }: { termin: KalenderTermin; nurGruppe?: boolean } = $props();
+	let {
+		termin,
+		nurGruppe = false,
+		aktionen
+	}: { termin: KalenderTermin; nurGruppe?: boolean; aktionen?: Snippet } = $props();
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
@@ -33,6 +39,7 @@
 <li
 	class="zeile gruppe-{termin.gruppe}"
 	class:abgesagt
+	class:mit-aktionen={!!aktionen}
 	style="--gruppenfarbe: {gruppenFarbe(termin.gruppe)}"
 >
 	<span class="zeit">
@@ -58,6 +65,7 @@
 			<span>{markenText}</span>
 		</span>
 	</span>
+	{#if aktionen}<span class="aktionen">{@render aktionen()}</span>{/if}
 </li>
 
 <style>
@@ -73,6 +81,18 @@
 		border-radius: var(--radius-mittel);
 		/* Gruppenfarbe aus `gruppenFarbe()` (B1 §1), gleich wie der Kalender-Punkt. */
 		border-left: 5px solid var(--gruppenfarbe);
+	}
+	/* Mit Aktionen: eine schmale Spalte rechts, über beide Zeilen mittig. */
+	.mit-aktionen {
+		grid-template-columns: 52px minmax(0, 1fr) auto;
+		grid-template-areas: 'zeit kopf aktionen' 'zeit meta aktionen';
+		padding-right: var(--abstand-1);
+	}
+	.aktionen {
+		grid-area: aktionen;
+		align-self: center;
+		display: flex;
+		align-items: center;
 	}
 	.abgesagt .titel,
 	.abgesagt .zeit {
@@ -150,6 +170,22 @@
 			grid-template-areas: 'zeit kopf marke' 'zeit ort marke';
 			column-gap: var(--abstand-3);
 			padding: var(--abstand-2) var(--abstand-4);
+		}
+		/*
+		 * Mit Aktionen bleibt die Marke hinter dem Ort wie am Handy: So behält der
+		 * Titel auch in der schmalen Planen-Spalte (ab 960 px) seine Breite.
+		 */
+		.mit-aktionen {
+			grid-template-columns: 64px minmax(0, 1fr) auto;
+			grid-template-areas: 'zeit kopf aktionen' 'zeit meta aktionen';
+			padding-right: var(--abstand-2);
+		}
+		.mit-aktionen .meta {
+			display: flex;
+		}
+		.mit-aktionen .ort,
+		.mit-aktionen .marke {
+			grid-area: auto;
 		}
 		.meta {
 			display: contents;

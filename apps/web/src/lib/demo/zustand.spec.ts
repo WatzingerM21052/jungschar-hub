@@ -17,6 +17,8 @@ import {
 	albumSichtbarkeit,
 	notfallkarteOeffnen,
 	terminAbsagen,
+	terminAendern,
+	kennungenFuerTermin,
 	terminAnlegen,
 	demo,
 	demoZuruecksetzen,
@@ -61,6 +63,7 @@ import {
 	tauschBestaetigen,
 	uebernahmeAblehnen
 } from './minisAktionen.svelte';
+import { terminAlsEingabe, type TerminEingabe } from '../eingaben';
 import { termine } from './termine';
 import { einteilungAnlegen } from './einteilungAktionen.svelte';
 import { papierHochladen } from './papierAktionen.svelte';
@@ -2558,5 +2561,121 @@ describe('Fundbüro und Galerie: Rolle wird in der Aktion geprüft (P0)', () => 
 		expect(fundMelden('fs-1')).toBeNull();
 		fundMeldungZurueckziehen('fs-2');
 		expect(stand()).toBe(vorher);
+	});
+});
+
+describe('Demo-Zustand: Termin ändern (Rework P12b)', () => {
+	// Stichtag fest im Prüffenster; f-1009/w-1009 liegen davor, f-1023 danach.
+	const stichtag = '2026-10-20';
+	const termin = (id: string) => demo.termine.find((t) => t.id === id)!;
+	const aenderungsMeldungen = (id: string) =>
+		demo.meldungen.filter((m) => m.id.startsWith(`termin:${id}:geaendert`));
+	const eingabe = (id: string, aenderung: Partial<TerminEingabe> = {}): TerminEingabe => ({
+		...terminAlsEingabe(termin(id)),
+		...aenderung
+	});
+	const kommend = () =>
+		demo.termine.find(
+			(t) => t.gruppe === 'fuechse' && !t.aktionId && t.start.slice(0, 10) >= stichtag
+		)!;
+
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-katrin'; // GL der Füchse
+	});
+
+	it('ändert die Felder, die Gruppe bleibt', () => {
+		const id = kommend().id;
+		expect(
+			terminAendern(
+				id,
+				eingabe(id, {
+					titel: '  Basteln  ',
+					beginn: '15:00',
+					ende: '16:30',
+					ort: 'Pfarrsaal',
+					hinweis: 'Schere mitnehmen'
+				}),
+				stichtag
+			)
+		).toBe(true);
+		const t = termin(id);
+		expect(t.titel).toBe('Basteln');
+		expect(t.start.slice(11)).toBe('15:00');
+		expect(t.ende?.slice(11)).toBe('16:30');
+		expect(t.ort).toBe('Pfarrsaal');
+		expect(t.hinweis).toBe('Schere mitnehmen');
+		expect(t.gruppe).toBe('fuechse');
+	});
+
+	it('lehnt Aktionstermine, fehlendes Recht und ungültige Eingaben ab', () => {
+		demo.ichId = 'p-theresa'; // auch die Verwaltung nicht
+		expect(terminAendern('a-1107', eingabe('a-1107', { titel: 'Anders' }), stichtag)).toBe(false);
+		expect(termin('a-1107').titel).toBe('Herbstausflug Tierpark');
+
+		demo.ichId = 'p-katrin';
+		const id = kommend().id;
+		expect(terminAendern(id, eingabe(id, { titel: '' }), stichtag)).toBe(false);
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['planen'];
+		expect(terminAendern(id, eingabe(id, { titel: 'Anders' }), stichtag)).toBe(false);
+		expect(termin(id).titel).not.toBe('Anders');
+	});
+
+	it('außerhalb der Leitung und für fremde Gruppen nie', () => {
+		demo.rolle = 'eltern';
+		const id = kommend().id;
+		expect(terminAendern(id, eingabe(id, { titel: 'Anders' }), stichtag)).toBe(false);
+		demo.rolle = 'leitung';
+		// Wichtel leitet Katrin nicht (Stichtag davor, damit der Termin kommend ist).
+		expect(terminAendern('w-1016', eingabe('w-1016', { titel: 'X' }), '2026-10-01')).toBe(false);
+		expect(termin('w-1016').titel).toBe('Gruppenstunde Wichtel');
+	});
+
+	it('vergangen: GL nicht, Verwaltung schon, die Anwesenheit bleibt', () => {
+		expect(terminAendern('f-1009', eingabe('f-1009', { ort: 'Pfarrsaal' }), stichtag)).toBe(false);
+		demo.ichId = 'p-theresa';
+		const vorher = [...demo.anwesenheit['w-1009']];
+		expect(terminAendern('w-1009', eingabe('w-1009', { beginn: '17:00' }), stichtag)).toBe(true);
+		expect(termin('w-1009').start).toBe('2026-10-09T17:00');
+		expect(demo.anwesenheit['w-1009']).toEqual(vorher);
+		// Ein kommender Termin darf auch für die Verwaltung nicht in die Vergangenheit.
+		const id = kommend().id;
+		expect(terminAendern(id, eingabe(id, { datum: '2026-10-01' }), stichtag)).toBe(false);
+	});
+
+	it('meldet nur bei Datum, Zeit oder Ort, je Änderung mit eigener ID', () => {
+		const id = kommend().id;
+		terminAendern(id, eingabe(id, { titel: 'Neuer Titel', hinweis: 'Etwas' }), stichtag);
+		expect(aenderungsMeldungen(id)).toHaveLength(0);
+
+		terminAendern(id, eingabe(id, { ort: 'Pfarrsaal' }), stichtag);
+		terminAendern(id, eingabe(id, { beginn: '15:30' }), stichtag);
+		const meldungen = aenderungsMeldungen(id);
+		expect(meldungen).toHaveLength(2);
+		expect(new Set(meldungen.map((m) => m.id)).size).toBe(2);
+		expect(meldungen[1].text).toMatch(/^Neuer Titel: neu am .+, 15:30, Pfarrsaal$/);
+		expect(meldungen[1].an).toEqual(kennungenFuerTermin(id));
+		expect(meldungen[1].an.length).toBeGreaterThan(0);
+	});
+
+	it('Absage zurücknehmen lässt Änderungsmeldungen stehen, Löschen räumt alle weg', () => {
+		const id = terminAnlegen(
+			{
+				titel: 'Sonderstunde',
+				datum: '2026-11-20',
+				beginn: '16:00',
+				ende: '',
+				ort: 'Pfarrheim',
+				hinweis: ''
+			},
+			'fuechse'
+		)!;
+		terminAendern(id, eingabe(id, { ort: 'Pfarrsaal' }), stichtag);
+		terminAbsagen(id);
+		absageZuruecknehmen(id);
+		expect(aenderungsMeldungen(id)).toHaveLength(1);
+		expect(terminLoeschen(id)).toBe(true);
+		expect(demo.meldungen.some((m) => m.id.startsWith(`termin:${id}:`))).toBe(false);
 	});
 });
