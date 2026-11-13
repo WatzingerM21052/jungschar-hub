@@ -48,26 +48,6 @@
 	// GL zugleich Elternteil: zusätzlich die Auswahl „Meine Kinder“ (Termine der
 	// Gruppen der eigenen Kinder und Aktionen, für die sie angemeldet sind).
 	const mitMeinenKindern = $derived(navRolle() === 'leitung' && !!kontoSicht().elternKonto);
-	const gefiltert = $derived(
-		wirksam === 'alle'
-			? sichtbar
-			: wirksam === 'meine'
-				? sichtbar.filter((t) => kinderFuer(t, kinderDesKontos()).length > 0)
-				: sichtbar.filter((t) => t.gruppe === wirksam)
-	);
-	const liste = $derived(nachTag(abTag(gefiltert, heute)));
-	/*
-	 * Die Liste wächst nicht endlos (Feinschliff 13.11.): zuerst die nächsten
-	 * zehn Tage mit Terminen, der Knopf darunter holt je zehn weitere.
-	 */
-	const TAGE_SCHRITT = 10;
-	let gezeigt = $state(TAGE_SCHRITT);
-	const listeSichtbar = $derived(liste.slice(0, gezeigt));
-	const weitereTage = $derived(Math.max(0, liste.length - gezeigt));
-	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
-	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
-	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
-
 	// Filter und Legende: die Jungschar-Gruppen aus dem Zustand, dann die Sondergruppen.
 	const gruppenOptionen = $derived([
 		...demo.gruppen.map((g) => g.id),
@@ -94,6 +74,26 @@
 	]);
 	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
 	const wirksam = $derived<Filter>(filterOptionen.some((o) => o.id === filter) ? filter : 'alle');
+
+	const gefiltert = $derived(
+		wirksam === 'alle'
+			? sichtbar
+			: wirksam === 'meine'
+				? sichtbar.filter((t) => kinderFuer(t, kinderDesKontos()).length > 0)
+				: sichtbar.filter((t) => t.gruppe === wirksam)
+	);
+	const liste = $derived(nachTag(abTag(gefiltert, heute)));
+	/*
+	 * Die Liste wächst nicht endlos (Feinschliff 13.11.): zuerst die nächsten
+	 * zehn Tage mit Terminen, der Knopf darunter holt je zehn weitere.
+	 */
+	const TAGE_SCHRITT = 10;
+	let gezeigt = $state(TAGE_SCHRITT);
+	const listeSichtbar = $derived(liste.slice(0, gezeigt));
+	const weitereTage = $derived(Math.max(0, liste.length - gezeigt));
+	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
+	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
+	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
 
 	// Ab 1200 px steht in der Listenansicht rechts der Monat als Übersicht.
 	let breit = $state(false);
