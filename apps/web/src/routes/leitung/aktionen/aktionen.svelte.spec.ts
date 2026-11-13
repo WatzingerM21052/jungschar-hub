@@ -12,7 +12,8 @@ import Seite from './+page.svelte';
 
 /*
  * Rework P10 (Brief §9.3): kompakte Anmeldeliste mit Suche und Personendetails.
- * Die Details zeigen nur Name, Gruppe, Platz und Ernährungsform, nie Allergien;
+ * Die Details zeigen nur Name, Gruppe, Platz und Ernährungsform, dazu höchstens
+ * die Marke „Allergie hinterlegt“ (Nachtrag 13.11.), nie welche Allergien;
  * ins Stammblatt führt ein Link nur bei Kindern, die man dort sehen darf.
  */
 const heute = demoStichtag(tagSchluessel(new Date()));
@@ -62,17 +63,33 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 		expect(zeilen()).toHaveLength(0);
 	});
 
-	it('Personendetails: voller Name, Gruppe, Platz, Ernährung, aber keine Allergien', async () => {
+	it('Personendetails: voller Name, Gruppe, Platz, Ernährung, Allergie nur als Marke', async () => {
 		await mitAllen();
-		const mitAllergie = liste.find((k) => k.allergene.length > 0)!;
+		const mitAllergie = liste.find((k) => !k.kindId && k.allergene.length > 0)!;
 		await oeffnen(mitAllergie.id);
 		const text = dialogText();
 		expect(text).toContain(`${mitAllergie.vorname} ${mitAllergie.nachname}`);
 		expect(text).toContain(`Gruppe ${mitAllergie.gruppe}`);
 		expect(text).toContain('Angemeldet');
 		expect(text).toContain('Ernährung');
+		expect(text).toContain('Allergie hinterlegt');
 		for (const a of allergene) expect(text).not.toContain(a.name);
-		expect(text).not.toMatch(/Allergi|Notfall/);
+	});
+
+	it('Allergie-Marke fehlt ohne Allergien und ohne gültige Einwilligung', async () => {
+		const ohneAllergie = liste.find((k) => !k.kindId && k.allergene.length === 0)!;
+		const bekannt = liste.find(
+			(k) => k.kindId && kindPerId(k.kindId)!.notfall.allergene.length > 0
+		)!;
+		expect(ohneAllergie && bekannt).toBeTruthy();
+		demo.kinder.find((k) => k.id === bekannt.kindId)!.einwilligung.gesundheit = undefined;
+		await mitAllen();
+		await oeffnen(ohneAllergie.id);
+		expect(dialogText()).not.toContain('Allergie');
+		document.querySelector<HTMLButtonElement>('dialog[open] button.zu')!.click();
+		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
+		await oeffnen(bekannt.id);
+		expect(dialogText()).not.toContain('Allergie');
 	});
 
 	it('Ernährung: ohne gültige Einwilligung in Gesundheitsdaten steht „Keine Angabe“', async () => {

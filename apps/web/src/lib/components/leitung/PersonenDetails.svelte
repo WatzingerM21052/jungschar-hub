@@ -14,9 +14,11 @@
 	 * Personendetails einer Anmeldung (Rework P10, Brief §9.3): ab 960 px ein
 	 * Panel am rechten Rand, darunter ein Bottom Sheet. Gezeigt wird nur, was
 	 * für die Aktion nötig ist: voller Name, Gruppe, Platz und Ernährungsform
-	 * (Entscheidung des Projektinitiators vom 13.11.2026). Allergien stehen hier
-	 * bewusst nicht, sie bleiben in der Küchenübersicht hinter „Namen für die
-	 * Küche zeigen“. Die Notfallkarte gibt es nur über das Stammblatt; der Link
+	 * (Entscheidung des Projektinitiators vom 13.11.2026). Welche Allergien ein
+	 * Kind hat, steht hier bewusst nicht (Küchenübersicht hinter „Namen für die
+	 * Küche zeigen“ bzw. Notfallkarte); nur die Marke „Allergie hinterlegt“,
+	 * damit die Leitung weiß, dass sie nachsehen muss (Nachtrag 13.11., wie F1
+	 * in der Kinderliste). Die Notfallkarte gibt es nur über das Stammblatt; der Link
 	 * dorthin erscheint nur, wenn der Aufrufer `stammblattKind` übergibt, also
 	 * die Person das Kind ohnehin sehen darf.
 	 */
@@ -24,6 +26,7 @@
 		person,
 		aktion,
 		ernaehrung,
+		allergie = false,
 		stammblattKind,
 		onschliessen
 	}: {
@@ -37,6 +40,11 @@
 		 * gespeicherte Wert der Anmeldung.
 		 */
 		ernaehrung?: Ernaehrung;
+		/**
+		 * Ob eine Allergie hinterlegt ist, die gezeigt werden darf (bei bekannten
+		 * Kindern nur mit heute gültiger Einwilligung). Nie welche.
+		 */
+		allergie?: boolean;
 		/** Id des Kindes, wenn ein Link ins Stammblatt erlaubt ist. */
 		stammblattKind?: string;
 		onschliessen: () => void;
@@ -99,6 +107,12 @@
 			<dt><Icon name="utensils" groesse={18} /> Ernährung</dt>
 			<dd>{ernaehrung ? ernaehrungText[ernaehrung] : 'Keine Angabe'}</dd>
 		</div>
+		{#if allergie}
+			<div>
+				<dt><Icon name="triangle-alert" groesse={18} /> Allergie</dt>
+				<dd><span class="marke-allergie">hinterlegt</span></dd>
+			</div>
+		{/if}
 	</dl>
 	{#if stammblattKind}
 		<a
@@ -106,7 +120,7 @@
 			href={resolve('/leitung/gruppe/[kind]', { kind: stammblattKind })}
 			onclick={onschliessen}
 		>
-			<Icon name="id-card" groesse={18} /><span>Zum Stammblatt</span>
+			<Icon name="id-card" groesse={18} /><span>Notfallkarte und Kontakte im Stammblatt</span>
 			<Icon name="chevron-right" groesse={18} />
 		</a>
 	{/if}
@@ -239,6 +253,14 @@
 		color: var(--erfolg);
 	}
 	.platz.warteliste {
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
+	}
+	.marke-allergie {
+		display: inline-block;
+		padding: var(--abstand-1) var(--abstand-2);
+		border-radius: var(--radius-pille);
+		font-size: var(--text-etikett);
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
 	}

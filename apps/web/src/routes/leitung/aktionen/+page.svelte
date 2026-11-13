@@ -94,6 +94,16 @@
 		const kind = kindPerId(person.kindId);
 		return kind && gesundheitGueltig(kind.einwilligung, heute) ? person.ernaehrung : undefined;
 	});
+	// Nur die Marke „Allergie hinterlegt“, nie welche: bei bekannten Kindern aus
+	// der Notfallkarte und nur mit heute gültiger Einwilligung (wie die Ernährung).
+	const allergieDerPerson = $derived.by(() => {
+		if (!person) return false;
+		if (!person.kindId) return person.allergene.length > 0;
+		const kind = kindPerId(person.kindId);
+		return (
+			!!kind && gesundheitGueltig(kind.einwilligung, heute) && kind.notfall.allergene.length > 0
+		);
+	});
 	// Ins Stammblatt führt der Link nur, wenn man das Kind dort ohnehin sehen darf.
 	const stammblattKind = $derived.by(() => {
 		const kind = person?.kindId ? kindPerId(person.kindId) : undefined;
@@ -258,6 +268,7 @@
 	{person}
 	aktion={aktion.titel}
 	ernaehrung={ernaehrungDerPerson}
+	allergie={allergieDerPerson}
 	{stammblattKind}
 	onschliessen={detailsSchliessen}
 />
