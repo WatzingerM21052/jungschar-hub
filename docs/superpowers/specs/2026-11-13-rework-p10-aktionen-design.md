@@ -38,5 +38,5 @@
 ## 5. Vorgemerkt
 
 - Die Warteliste kommt in den Testdaten nicht vor (keine Aktion ist überbucht); Darstellung mit Uhr-Icon ist vorbereitet.
-- Bei bekannten Kindern ohne gültige Einwilligung in Gesundheitsdaten steht bei der Ernährung „Isst alles“ (wie in der Küchenübersicht, keine Angabe). Ein eigener Text „keine Angabe“ wäre genauer; mit dem Backend klären.
+- Bei bekannten Kindern zeigen die Personendetails die Ernährungsform nur, solange die Einwilligung in Gesundheitsdaten heute gilt (Stand der Gruppendaten), sonst „Keine Angabe“ (Hinweis aus dem automatischen Review von PR #108). Die Küchenübersicht rechnet weiter mit dem Stand zum festen Stichtag der Testdaten; im Backend beide aus dem aktuellen Stand ableiten.
 - Datenschutz-Prüfliste K9.

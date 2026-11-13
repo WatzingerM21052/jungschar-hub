@@ -3,7 +3,12 @@
 	import { tick } from 'svelte';
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { ernaehrungText, platzText, type Anmeldung } from '#lib/demo/anmeldungen.ts';
+	import {
+		ernaehrungText,
+		platzText,
+		type Anmeldung,
+		type Ernaehrung
+	} from '#lib/demo/anmeldungen.ts';
 
 	/*
 	 * Personendetails einer Anmeldung (Rework P10, Brief §9.3): ab 960 px ein
@@ -18,6 +23,7 @@
 	let {
 		person,
 		aktion,
+		ernaehrung,
 		stammblattKind,
 		onschliessen
 	}: {
@@ -25,6 +31,12 @@
 		person: Anmeldung | undefined;
 		/** Titel der Aktion, steht als Überzeile im Panel. */
 		aktion: string;
+		/**
+		 * Ernährungsform, die gezeigt werden darf. Fehlt sie (Einwilligung in
+		 * Gesundheitsdaten gilt nicht mehr), steht „Keine Angabe“, nie der
+		 * gespeicherte Wert der Anmeldung.
+		 */
+		ernaehrung?: Ernaehrung;
 		/** Id des Kindes, wenn ein Link ins Stammblatt erlaubt ist. */
 		stammblattKind?: string;
 		onschliessen: () => void;
@@ -85,7 +97,7 @@
 		</div>
 		<div>
 			<dt><Icon name="utensils" groesse={18} /> Ernährung</dt>
-			<dd>{ernaehrungText[p.ernaehrung]}</dd>
+			<dd>{ernaehrung ? ernaehrungText[ernaehrung] : 'Keine Angabe'}</dd>
 		</div>
 	</dl>
 	{#if stammblattKind}

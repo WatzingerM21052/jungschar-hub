@@ -19,6 +19,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
@@ -73,6 +74,15 @@
 		return null;
 	});
 	const person = $derived(liste.find((k) => k.id === offenId));
+	// Die Ernährungsform stammt bei bekannten Kindern aus der Notfallkarte. Gezeigt
+	// wird sie nur, solange die Einwilligung in Gesundheitsdaten heute gilt (Stand
+	// der Gruppendaten, nicht der Zeitpunkt der Anmeldung); sonst „Keine Angabe“.
+	const ernaehrungDerPerson = $derived.by(() => {
+		if (!person) return undefined;
+		if (!person.kindId) return person.ernaehrung;
+		const kind = kindPerId(person.kindId);
+		return kind && gesundheitGueltig(kind.einwilligung, heute) ? person.ernaehrung : undefined;
+	});
 	// Ins Stammblatt führt der Link nur, wenn man das Kind dort ohnehin sehen darf.
 	const stammblattKind = $derived.by(() => {
 		const kind = person?.kindId ? kindPerId(person.kindId) : undefined;
@@ -228,7 +238,13 @@
 	</section>
 </div>
 
-<PersonenDetails {person} aktion={aktion.titel} {stammblattKind} onschliessen={detailsSchliessen} />
+<PersonenDetails
+	{person}
+	aktion={aktion.titel}
+	ernaehrung={ernaehrungDerPerson}
+	{stammblattKind}
+	onschliessen={detailsSchliessen}
+/>
 
 <style>
 	.auswahl {

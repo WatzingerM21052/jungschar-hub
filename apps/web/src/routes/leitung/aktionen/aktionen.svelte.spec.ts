@@ -6,7 +6,7 @@ import { anmeldungen } from '#lib/demo/anmeldungen.ts';
 import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
-import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
 import Seite from './+page.svelte';
 
@@ -64,6 +64,17 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 		expect(text).toContain('Ernährung');
 		for (const a of allergene) expect(text).not.toContain(a.name);
 		expect(text).not.toMatch(/Allergi|Notfall/);
+	});
+
+	it('Ernährung: ohne gültige Einwilligung in Gesundheitsdaten steht „Keine Angabe“', async () => {
+		const bekannt = liste.find((k) => k.kindId)!;
+		// Die Einwilligung fällt nach der Anmeldung weg: Der gespeicherte Wert bleibt verborgen.
+		demo.kinder.find((k) => k.id === bekannt.kindId)!.einwilligung.gesundheit = undefined;
+		await render(Seite);
+		await oeffnen(bekannt.id);
+		const text = dialogText();
+		expect(text).toContain('Keine Angabe');
+		expect(text).not.toMatch(/Isst alles|Vegetarisch|Vegan/);
 	});
 
 	it('Link ins Stammblatt nur bei Kindern, die die Leitung dort sehen darf', async () => {

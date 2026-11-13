@@ -21,7 +21,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **`AktionsBild.svelte`:** Titelbild 3:2 auf Karten, 16:9 im Detail (ab 760 px Band 3:1), klein in der Kopfkarte der Leitung.
 - **Aktionsdetail:** Anmeldeblock mit Überschrift, am Handy oben der Sprungknopf „Zur Anmeldung“.
 - **Leitungsansicht:** anklickbare Zeilen (Platz als Icon, Vorname, Gruppe), Suche ab 15 Anmeldungen, Personendetails als Panel rechts (PC) bzw. Bottom Sheet (`leitung/PersonenDetails.svelte`). Anmeldungen haben jetzt `nachname`, `kindId` (nur bekannte Kinder) und `status`.
-- **Vorgemerkt:** Warteliste kommt in den Testdaten nicht vor. Ernährung ohne gültige Einwilligung steht als „Isst alles“. Prüfliste K9. Screenshots in Brave liefen am 13.11. in einen Timeout (Seite selbst reagierte), die PC-Sichtprüfung lief darum mit Playwright bei 1440 px.
+- **Vorgemerkt:** Warteliste kommt in den Testdaten nicht vor. Ohne heute gültige Einwilligung in Gesundheitsdaten steht bei der Ernährung „Keine Angabe“; die Küchenübersicht rechnet noch mit dem festen Stichtag der Testdaten (Backend: aktueller Stand). Auf `main` verlangt die Regel, dass alle Review-Anmerkungen (auch die des automatischen Copilot-Reviews) erledigt sind, sonst blockiert der Merge trotz grüner CI. Prüfliste K9. Screenshots in Brave liefen am 13.11. in einen Timeout (Seite selbst reagierte), die PC-Sichtprüfung lief darum mit Playwright bei 1440 px.
 
 **P8 Kalender** ([Spezifikation](superpowers/specs/2026-11-11-rework-p8-kalender-design.md), [Plan](superpowers/plans/2026-11-11-rework-p8-kalender.md)):
 
