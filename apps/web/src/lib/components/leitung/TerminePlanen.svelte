@@ -11,6 +11,9 @@
 	import { sichtbareGruppen as sichtbar } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import TerminBearbeiten from '#lib/components/leitung/TerminBearbeiten.svelte';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import {
 		absageZuruecknehmen,
 		demo,
@@ -79,6 +82,54 @@
 			.filter((t) => meineGruppen.some((g) => g.id === t.gruppe) && t.start.slice(0, 10) >= heute)
 			.sort((a, b) => a.start.localeCompare(b.start))
 	);
+	// Vergangene Termine korrigieren nur Verantwortliche und Admin (E-P12b-5), neueste zuerst.
+	const verwaltung = $derived(istVerwaltung(ich()));
+	const vergangene = $derived(
+		verwaltung
+			? demo.termine
+					.filter(
+						(t) =>
+							!t.aktionId &&
+							meineGruppen.some((g) => g.id === t.gruppe) &&
+							t.start.slice(0, 10) < heute
+					)
+					.sort((a, b) => b.start.localeCompare(a.start))
+			: []
+	);
+
+	// „Bearbeiten…“ (Rework P12b): der Dialog lebt nur, solange er offen ist.
+	let bearbeiten = $state<KalenderTermin | null>(null);
+	let bearbeitenOffen = $state(false);
+	function bearbeitenOeffnen(termin: KalenderTermin) {
+		bearbeiten = termin;
+		bearbeitenOffen = true;
+	}
+	$effect(() => {
+		if (bearbeitenOffen || !bearbeiten) return;
+		// Geschlossen: Fokus zurück auf das „⋯“ der Zeile. Dessen Bezeichnung und
+		// Platz können sich mit dem Speichern geändert haben, darum über die ID.
+		const id = bearbeiten.id;
+		bearbeiten = null;
+		tick().then(() =>
+			document.querySelector<HTMLElement>(`[data-termin="${CSS.escape(id)}"] button`)?.focus()
+		);
+	});
+
+	// Einträge im „⋯“-Menü einer Terminzeile (E-P12b-1). Vergangene: nur „Bearbeiten…“.
+	function menue(t: KalenderTermin, vergangen = false) {
+		const eintraege: { text: string; aktion: () => void; gefahr?: boolean }[] = [];
+		if (!t.aktionId) eintraege.push({ text: 'Bearbeiten…', aktion: () => bearbeitenOeffnen(t) });
+		if (vergangen) return eintraege;
+		if (demo.abgesagt.includes(t.id))
+			eintraege.push({
+				text: 'Absage zurücknehmen…',
+				aktion: () => nachfragen('zuruecknehmen', t)
+			});
+		else eintraege.push({ text: 'Absagen…', aktion: () => nachfragen('absagen', t) });
+		if (demo.eigeneTermine.includes(t.id))
+			eintraege.push({ text: 'Löschen…', aktion: () => nachfragen('loeschen', t), gefahr: true });
+		return eintraege;
+	}
 
 	// Betrifft die Familien: immer mit Rückfrage (Spez. §4.2).
 	type Frage = 'absagen' | 'zuruecknehmen' | 'loeschen';
@@ -214,43 +265,53 @@
 		{:else}
 			<ul class="liste">
 				{#each kommende as t (t.id)}
-					<li class="eintrag">
-						<span class="tag">{formatTag(t.start)}</span>
-						<ul><TerminZeile termin={t} nurGruppe /></ul>
-						{#if !gesperrt}
-							<div class="aktionen">
-								{#if demo.abgesagt.includes(t.id)}
-									<Knopf variante="leise" onclick={() => nachfragen('zuruecknehmen', t)}
-										>Absage zurücknehmen</Knopf
-									>
-								{:else}
-									<button
-										type="button"
-										class="absagen"
-										aria-label="{t.titel} am {formatTag(t.start)} absagen"
-										onclick={() => nachfragen('absagen', t)}>Absagen</button
-									>
-								{/if}
-								{#if demo.eigeneTermine.includes(t.id)}
-									<MehrMenue
-										bezeichnung="{t.titel} am {formatTag(t.start)}"
-										eintraege={[
-											{
-												text: 'Termin löschen',
-												aktion: () => nachfragen('loeschen', t),
-												gefahr: true
-											}
-										]}
-									/>
-								{/if}
-							</div>
-						{/if}
-					</li>
+					{@render eintrag(t, false)}
 				{/each}
 			</ul>
 		{/if}
+		{#if vergangene.length > 0}
+			<details class="vergangen">
+				<summary>Vergangene Termine korrigieren</summary>
+				<ul class="liste">
+					{#each vergangene as t (t.id)}
+						{@render eintrag(t, true)}
+					{/each}
+				</ul>
+			</details>
+		{/if}
 	</section>
 </div>
+
+{#snippet eintrag(t: KalenderTermin, vergangen: boolean)}
+	<li class="eintrag">
+		<span class="tag">{formatTag(t.start)}</span>
+		<ul>
+			{#if gesperrt}
+				<TerminZeile termin={t} nurGruppe />
+			{:else}
+				<TerminZeile termin={t} nurGruppe>
+					{#snippet aktionen()}
+						<span data-termin={t.id}>
+							<MehrMenue
+								bezeichnung="{t.titel} am {formatTag(t.start)}"
+								eintraege={menue(t, vergangen)}
+							/>
+						</span>
+					{/snippet}
+				</TerminZeile>
+			{/if}
+		</ul>
+	</li>
+{/snippet}
+
+{#if bearbeiten && bearbeitenOffen}
+	<TerminBearbeiten
+		bind:offen={bearbeitenOffen}
+		termin={bearbeiten}
+		{heute}
+		vergangenErlaubt={verwaltung && bearbeiten.start.slice(0, 10) < heute}
+	/>
+{/if}
 
 <Bestaetigung
 	bind:offen={fragen}
@@ -286,13 +347,6 @@
 {/if}
 
 <style>
-	.aktionen {
-		align-self: flex-end;
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		flex-wrap: wrap;
-	}
 	.spalten {
 		display: grid;
 		gap: var(--abstand-2);
@@ -334,11 +388,6 @@
 		font-weight: 700;
 		color: var(--warnung);
 	}
-	button {
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
 	/* Hauptknopf über `Knopf.svelte` (B1 §5), links statt gestreckt. */
 	.karte > :global(.knopf) {
 		align-self: flex-start;
@@ -364,13 +413,17 @@
 		color: var(--text-leise);
 		padding-left: var(--abstand-1);
 	}
-	.absagen {
+	.vergangen {
+		margin-top: var(--abstand-4);
+	}
+	.vergangen summary {
 		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: none;
-		background: none;
-		color: var(--warnung);
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		padding-block: 10px;
+		box-sizing: border-box;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.vergangen .liste {
+		margin-top: var(--abstand-2);
 	}
 </style>

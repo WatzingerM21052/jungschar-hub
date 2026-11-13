@@ -34,8 +34,17 @@ function gueltigesDatum(datum: string): boolean {
 	return d.getFullYear() === j && d.getMonth() === m - 1 && d.getDate() === t;
 }
 
-/** Prüft einen neuen Termin. Leeres Ergebnis heißt: alles in Ordnung. */
-export function pruefeTermin(e: TerminEingabe, heute: string): Fehler<TerminEingabe> {
+/**
+ * Prüft einen neuen oder geänderten Termin. Leeres Ergebnis heißt: alles in
+ * Ordnung. `vergangenErlaubt`: Die Verwaltung korrigiert einen vergangenen
+ * Termin (Rework P12b, E-P12b-5), dann entfällt die Regel „Datum in der
+ * Vergangenheit“.
+ */
+export function pruefeTermin(
+	e: TerminEingabe,
+	heute: string,
+	vergangenErlaubt = false
+): Fehler<TerminEingabe> {
 	const f: Fehler<TerminEingabe> = {};
 	const titel = e.titel.trim();
 	if (!titel) f.titel = 'Bitte gib einen Titel ein.';
@@ -43,7 +52,7 @@ export function pruefeTermin(e: TerminEingabe, heute: string): Fehler<TerminEing
 
 	if (!e.datum) f.datum = 'Bitte wähle ein Datum.';
 	else if (!gueltigesDatum(e.datum)) f.datum = 'Dieses Datum gibt es nicht.';
-	else if (e.datum < heute) f.datum = 'Das Datum liegt in der Vergangenheit.';
+	else if (!vergangenErlaubt && e.datum < heute) f.datum = 'Das Datum liegt in der Vergangenheit.';
 
 	if (!e.beginn) f.beginn = 'Bitte gib eine Uhrzeit ein.';
 	else if (!ZEIT.test(e.beginn)) f.beginn = 'Bitte im Format 16:00.';
@@ -61,6 +70,37 @@ export function pruefeTermin(e: TerminEingabe, heute: string): Fehler<TerminEing
 	if (e.hinweis.trim().length > grenzen.hinweis)
 		f.hinweis = `Höchstens ${grenzen.hinweis} Zeichen.`;
 	return f;
+}
+
+/** Ein gespeicherter Termin als Eingabe, zum Vorbefüllen von „Bearbeiten…“ (Rework P12b). */
+export function terminAlsEingabe(t: {
+	start: string;
+	ende?: string;
+	titel: string;
+	ort: string;
+	hinweis?: string;
+}): TerminEingabe {
+	return {
+		titel: t.titel,
+		datum: t.start.slice(0, 10),
+		beginn: t.start.slice(11, 16),
+		ende: t.ende?.slice(11, 16) ?? '',
+		ort: t.ort,
+		hinweis: t.hinweis ?? ''
+	};
+}
+
+/**
+ * Betrifft eine Änderung die Familien (E-P12b-4)? Nur Datum, Beginn, Ende und
+ * Ort; Titel und Hinweis lösen keine Nachricht aus.
+ */
+export function familienBetroffen(alt: TerminEingabe, neu: TerminEingabe): boolean {
+	return (
+		alt.datum !== neu.datum ||
+		alt.beginn !== neu.beginn ||
+		alt.ende.trim() !== neu.ende.trim() ||
+		alt.ort.trim() !== neu.ort.trim()
+	);
 }
 
 export type InfoEingabe = { betreff: string; nachricht: string };

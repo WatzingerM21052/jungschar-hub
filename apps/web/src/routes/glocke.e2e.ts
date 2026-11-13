@@ -85,7 +85,8 @@ test('Terminabsage: Familie Berger sieht „fällt aus“, Katrin selbst nicht',
 	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
 	await page.getByRole('button', { name: 'Termin speichern' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-	await page.getByRole('button', { name: /Glockenstunde am .* absagen/ }).click();
+	await page.getByRole('button', { name: /Weitere Aktionen: Glockenstunde am / }).click();
+	await page.getByRole('button', { name: 'Absagen…' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
 
 	const katrin = await glockeOeffnen(page);

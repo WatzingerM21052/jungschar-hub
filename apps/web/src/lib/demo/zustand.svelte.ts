@@ -85,8 +85,15 @@ import {
 	type KalenderTermin,
 	type Sondergruppe
 } from './termine';
-import type { InfoEingabe, TerminEingabe } from '../eingaben';
-import { formatTag } from '../format';
+import {
+	familienBetroffen,
+	hatFehler,
+	pruefeTermin,
+	terminAlsEingabe,
+	type InfoEingabe,
+	type TerminEingabe
+} from '../eingaben';
+import { formatTag, formatUhrzeit } from '../format';
 import { tagSchluessel } from '../kalender';
 import type { GespeicherteMeldung } from '../meldungen';
 import { meldungenStart } from './meldungenStart';
@@ -435,6 +442,50 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
 	return id;
 }
 
+/**
+ * Termin ändern (Rework P12b, E-P12b-2 bis 5), serverseitig gedacht: nur in
+ * der Leitungsansicht mit Recht „Planen“, nie ein Aktionstermin (der gehört
+ * zur Aktion), nur Termine einer Jungschar-Gruppe, die man sieht bzw. leitet.
+ * Vergangene Termine (vor `stichtag`) nur die Verwaltung, dann ohne die Regel
+ * „Datum in der Vergangenheit“. Die Gruppe bleibt, die Anwesenheit hängt an
+ * der ID und bleibt damit auch. Ändern sich Datum, Beginn, Ende oder Ort,
+ * bekommen die Familien eine Meldung, mit eigener ID je Änderung.
+ */
+export function terminAendern(id: string, e: TerminEingabe, stichtag: string): boolean {
+	if (demo.rolle !== 'leitung' || glRechtFehlt('planen')) return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	const index = demo.termine.findIndex((t) => t.id === id);
+	if (index < 0) return false;
+	const alt = demo.termine[index];
+	if (alt.aktionId || !demo.gruppen.some((g) => g.id === alt.gruppe)) return false;
+	if (!leitungDarfGruppe(alt.gruppe)) return false;
+	const vergangen = alt.start.slice(0, 10) < stichtag;
+	if (vergangen && !istVerwaltung(person)) return false;
+	if (hatFehler(pruefeTermin(e, stichtag, vergangen))) return false;
+
+	const familienMelden = familienBetroffen(terminAlsEingabe(alt), e);
+	demo.termine[index] = {
+		...alt,
+		start: `${e.datum}T${e.beginn}`,
+		ende: e.ende ? `${e.datum}T${e.ende}` : undefined,
+		titel: e.titel.trim(),
+		ort: e.ort.trim(),
+		hinweis: e.hinweis.trim() || undefined
+	};
+	if (familienMelden) {
+		const neu = demo.termine[index];
+		melden({
+			id: neueId(`termin:${id}:geaendert`),
+			art: 'termin',
+			text: `${neu.titel}: neu am ${formatTag(neu.start)}, ${formatUhrzeit(neu.start)}, ${neu.ort}`,
+			pfad: '/kalender',
+			an: kennungenFuerTermin(id)
+		});
+	}
+	return true;
+}
+
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
 	if (glRechtFehlt('planen')) return;
@@ -585,7 +636,8 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 export function absageZuruecknehmen(terminId: string): void {
 	if (glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
-	meldungenEntfernen(`termin:${terminId}`);
+	// Nur die Absage-Meldung; Meldungen zu Änderungen (P12b) bleiben.
+	meldungenEntfernen(`termin:${terminId}:abgesagt`);
 }
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
@@ -595,6 +647,8 @@ export function terminLoeschen(terminId: string): boolean {
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
 	absageZuruecknehmen(terminId);
+	// Alle Meldungen zum Termin (Absage, Änderungen) verschwinden mit ihm.
+	meldungenEntfernen(`termin:${terminId}`);
 	delete demo.anwesenheit[terminId];
 	return true;
 }
