@@ -70,6 +70,8 @@
 	 */
 	.rahmen {
 		--inhalt-breite: 1440px;
+		/* Eigene Ebene: Eine Kulisse mit `z-index: -1` liegt so über dem Seitengrund, aber unter dem Inhalt. */
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		min-height: calc(100vh - 56px);
@@ -110,9 +112,13 @@
 	.inhalt:has(:global(.seitenkopf[data-breite='schmal'])) {
 		max-width: 840px;
 	}
-	/* Startseite: Die Landschaft endet mit dem Boden, darunter braucht es keine Hügelkante. */
-	.rahmen:has(:global(.welt)) > :global(.fusszeile .huegel) {
-		display: none;
+	/*
+	 * Startseite: Die Hügelkante der Fußzeile liegt über dem Boden der Landschaft,
+	 * damit zwischen beiden kein Streifen Seitengrund steht.
+	 */
+	.rahmen:has(:global(.welt)) > :global(.fusszeile) {
+		position: relative;
+		margin-top: -40px;
 	}
 	.zum-inhalt {
 		position: absolute;

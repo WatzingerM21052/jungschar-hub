@@ -9,7 +9,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { gruppenMarke, gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import {
 		demoStichtag,
 		sondergruppen,
@@ -69,7 +69,7 @@
 		// Sondergruppen als Mehrzahl („Aktionen“), die Legende behält die Marke („Aktion“).
 		...filterGruppen.map((id) => ({
 			id,
-			label: Object.hasOwn(sondergruppen, id) ? gruppenName(id) : gruppenMarke(id)
+			label: Object.hasOwn(sondergruppen, id) ? filterWort[id as Sondergruppe] : gruppenMarke(id)
 		}))
 	]);
 	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
@@ -115,8 +115,30 @@
 		if (stelle < 0) return;
 		if (stelle >= gezeigt) gezeigt = stelle + 1;
 		await tick();
-		document.getElementById(`tag-${schluessel}`)?.scrollIntoView({ block: 'start' });
+		// Der ganze Tagesabschnitt, nicht nur die Überschrift: Sein Abstand hält
+		// ihn unter der klebenden Kopfleiste.
+		document
+			.getElementById(`tag-${schluessel}`)
+			?.closest('section')
+			?.scrollIntoView({ block: 'start' });
+		// Kurz hervorheben, damit man sieht, wohin die Liste gesprungen ist.
+		angesprungen = schluessel;
+		clearTimeout(hervorheben);
+		hervorheben = setTimeout(() => (angesprungen = null), 2400);
 	}
+	let angesprungen = $state<string | null>(null);
+	let hervorheben: ReturnType<typeof setTimeout> | undefined;
+
+	/*
+	 * Filterwörter, die ohne Vorwissen sagen, was gemeint ist (Rückmeldung
+	 * 13.11.): „Minis“ sind die Ministrant*innen (Dienste und Proben), „Pfarre“
+	 * die Termine für alle (Gottesdienste, Feste), „Aktionen“ Ausflüge und Lager.
+	 */
+	const filterWort: Record<Sondergruppe, string> = {
+		minis: 'Minis: Dienste und Proben',
+		pfarre: 'Pfarre: Gottesdienste und Feste',
+		aktion: 'Ausflüge, Lager und Aktionen'
+	};
 
 	const monatsTitel = $derived(
 		new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' }).format(
@@ -286,7 +308,10 @@
 			{:else}
 				<div class="tage">
 					{#each listeSichtbar as gruppe (gruppe.tag)}
-						<section aria-labelledby="tag-{gruppe.tag}">
+						<section
+							aria-labelledby="tag-{gruppe.tag}"
+							class:angesprungen={angesprungen === gruppe.tag}
+						>
 							{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
 							<ul class="termine">
 								{#each gruppe.termine as termin (termin.id)}
@@ -402,7 +427,19 @@
 	}
 	.tage section {
 		/* Der Sprung aus dem Monat landet unter der klebenden Kopfleiste. */
-		scroll-margin-top: calc(56px + var(--abstand-3));
+		scroll-margin-top: calc(56px + var(--abstand-5));
+		border-radius: var(--radius-mittel);
+	}
+	/* Angesprungener Tag: ein Rahmen, der nach kurzer Zeit wieder verschwindet. */
+	.tage section.angesprungen {
+		outline: 3px solid var(--akzent);
+		outline-offset: 6px;
+		background: var(--akzent-hell);
+		box-shadow: 0 0 0 6px var(--akzent-hell);
+	}
+	.tage section.angesprungen :global(.tag) {
+		background: transparent;
+		color: var(--navigation);
 	}
 	.mehr-tage {
 		margin-top: var(--abstand-4);
