@@ -1,0 +1,415 @@
+/**
+ * Minis nach Dienstwochen (Rework P9, Brief §12, Entscheidung E5): reine Logik
+ * ohne Zustand und ohne Oberfläche. Der Plan teilt nur ein, wer in welcher
+ * Dienstwoche (Sonntag bis Samstag) dran ist, nie liturgische Aufgaben.
+ *
+ * Entscheidungen des Projektinitiators vom 13./14.11.2026
+ * (docs/superpowers/specs/2026-11-14-rework-p9-minis-entscheidungen.md):
+ * - Zur Woche gehören ihre Gottesdienste aus dem Kalender (E-P9-1).
+ * - „Ich kann nicht“ und Vertretung gelten je Gottesdienst, mit Bestätigung
+ *   durch die Minis-Verantwortlichen; die können auch selbst jemanden
+ *   eintragen (E-P9-2, Restfrage 2). Melden geht bis zum Beginn (Restfrage 1).
+ * - Obermini ist ein Merkmal, Geschwister teilen eine Familie (E-P9-3).
+ * - Mindestens 5 je Woche inklusive Oberminis, der Rest der Reihe nach als
+ *   Sechste; Regelverstöße sind Hinweise, nie stilles Trennen (E-P9-4,
+ *   Restfrage 3). Für die Verteilung zählen nur Dienstwochen (Restfrage 4).
+ * - Feste Teams je Plan, die sich abwechseln und mit jedem neuen Plan neu
+ *   gebildet werden, wie im bisherigen Papierplan (E-P9-10).
+ * - Zeiträume „kann nicht“ gelten jederzeit; trifft einer einen
+ *   veröffentlichten Dienst, entsteht automatisch eine Ersatz-Meldung (E-P9-5).
+ *
+ * Personen stehen überall mit ihrer ID, nie mit dem Vornamen (Restrisiko aus
+ * P0, audit.md §3.1).
+ */
+
+export type Mini = {
+	id: string;
+	name: string;
+	/** Von den Minis-Verantwortlichen gesetzt und wieder entfernt. */
+	obermini: boolean;
+	/** Gemeinsames Familienkonto bzw. von Hand verbunden: Geschwister dienen zusammen. */
+	familie?: string;
+	/**
+	 * Noch kein fixer Mini, läuft aber schon mit (Entscheidung 14.11.2026): zählt
+	 * nicht zu den 5 einer Woche, kommt ins Team der Geschwister, sonst reihum
+	 * in ein Team.
+	 */
+	inVorbereitung?: boolean;
+};
+
+/** Wann ein Mini nicht kann: ganze Tage, beide Grenzen eingeschlossen (ISO-Tage). */
+export type Zeitraum = { miniId: string; von: string; bis: string };
+
+export type Dienstwoche = {
+	id: string;
+	/** Der Sonntag, mit dem die Woche beginnt (ISO-Tag). */
+	beginn: string;
+	minis: string[];
+	veroeffentlicht: boolean;
+	/**
+	 * Woche, in der alle Minis gebeten sind zu kommen (z. B. Weihnachten, so im
+	 * bisherigen Papierplan): niemand wird eigens eingeteilt, `minis` bleibt leer.
+	 */
+	alle?: boolean;
+};
+
+/** Ein Gottesdienst aus dem Kalender. */
+export type Gottesdienst = { id: string; start: string; titel: string };
+
+export type Vertretung = {
+	id: string;
+	dienstwocheId: string;
+	gottesdienstId: string;
+	/** Wer nicht kann. */
+	von: string;
+	/** Wer einspringen möchte bzw. von den Verantwortlichen eingetragen wurde. */
+	uebernimmt?: string;
+	/** Erst mit der Bestätigung der Minis-Verantwortlichen ändert sich der Plan. */
+	bestaetigt: boolean;
+	/** Aus einem Zeitraum „kann nicht“ entstanden, nicht von Hand gemeldet. */
+	automatisch?: boolean;
+};
+
+export type WochenHinweis = 'zu-wenige' | 'kein-obermini' | 'groesser-als-geplant';
+
+export const MINDESTENS_JE_WOCHE = 5;
+export const WOCHEN_VORAUS = 13;
+
+const tagVon = (iso: string) => iso.slice(0, 10);
+
+function datum(tag: string): Date {
+	return new Date(tag + 'T12:00');
+}
+function alsTag(d: Date): string {
+	const m = String(d.getMonth() + 1).padStart(2, '0');
+	const t = String(d.getDate()).padStart(2, '0');
+	return `${d.getFullYear()}-${m}-${t}`;
+}
+export function tagPlus(tag: string, tage: number): string {
+	const d = datum(tag);
+	d.setDate(d.getDate() + tage);
+	return alsTag(d);
+}
+
+/** Der Sonntag, mit dem die Dienstwoche dieses Tags beginnt. */
+export function wochenBeginn(tag: string): string {
+	return tagPlus(tagVon(tag), -datum(tagVon(tag)).getDay());
+}
+
+/** Der Samstag, mit dem die Dienstwoche endet. */
+export const wochenEnde = (beginn: string): string => tagPlus(beginn, 6);
+
+/** Die Gottesdienste einer Dienstwoche, zeitlich geordnet. */
+export function gottesdiensteDerWoche(
+	gottesdienste: readonly Gottesdienst[],
+	beginn: string
+): Gottesdienst[] {
+	const ende = wochenEnde(beginn);
+	return gottesdienste
+		.filter((g) => tagVon(g.start) >= beginn && tagVon(g.start) <= ende)
+		.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** Kann der Mini an diesem Tag nicht? */
+export function verhindertAm(
+	zeitraeume: readonly Zeitraum[],
+	miniId: string,
+	tag: string
+): boolean {
+	return zeitraeume.some((z) => z.miniId === miniId && z.von <= tag && tag <= z.bis);
+}
+
+/** Überschneidet sich ein Zeitraum des Minis mit der Dienstwoche? */
+export function verhindertInWoche(
+	zeitraeume: readonly Zeitraum[],
+	miniId: string,
+	beginn: string
+): boolean {
+	const ende = wochenEnde(beginn);
+	return zeitraeume.some((z) => z.miniId === miniId && z.von <= ende && beginn <= z.bis);
+}
+
+/**
+ * Wie viele Minis eine Woche bekommen soll: 5, und wer beim Teilen durch 5
+ * übrig bleibt, kommt der Reihe nach als sechste Person dazu. Mit weniger als
+ * 5 Minis sind immer alle dran.
+ */
+export function zielGroesse(anzahlMinis: number, wochenNummer: number): number {
+	if (anzahlMinis <= MINDESTENS_JE_WOCHE) return anzahlMinis;
+	const zyklus = Math.floor(anzahlMinis / MINDESTENS_JE_WOCHE);
+	const rest = anzahlMinis % MINDESTENS_JE_WOCHE;
+	return MINDESTENS_JE_WOCHE + (wochenNummer % zyklus < rest ? 1 : 0);
+}
+
+/** Was an einer Woche nicht zu den Regeln passt. Hinweise, keine Sperre. */
+export function wochenHinweise(
+	woche: Pick<Dienstwoche, 'minis'>,
+	minis: readonly Mini[],
+	ziel: number = MINDESTENS_JE_WOCHE
+): WochenHinweis[] {
+	const hinweise: WochenHinweis[] = [];
+	// Minis in Vorbereitung zählen bei der Größe nicht mit.
+	const fix = minis.filter((m) => !m.inVorbereitung);
+	const eingeteilt = woche.minis.filter((id) => fix.some((m) => m.id === id));
+	const mindestens = Math.min(MINDESTENS_JE_WOCHE, fix.length);
+	if (eingeteilt.length < mindestens) hinweise.push('zu-wenige');
+	const oberminis = minis.filter((m) => m.obermini);
+	if (oberminis.length > 0 && !woche.minis.some((id) => oberminis.some((o) => o.id === id)))
+		hinweise.push('kein-obermini');
+	if (eingeteilt.length > Math.max(ziel, MINDESTENS_JE_WOCHE))
+		hinweise.push('groesser-als-geplant');
+	return hinweise;
+}
+
+export const hinweisText: Record<WochenHinweis, string> = {
+	'zu-wenige': 'Weniger als 5 Minis',
+	'kein-obermini': 'Kein Obermini dabei',
+	'groesser-als-geplant': 'Größer als geplant, weil Geschwister zusammenbleiben'
+};
+
+type Einheit = { minis: Mini[] };
+
+/** Geschwister bilden eine Einheit, alle anderen stehen allein. Reihenfolge wie `minis`. */
+function einheiten(minis: readonly Mini[]): Einheit[] {
+	const liste: Einheit[] = [];
+	const jeFamilie = new Map<string, Einheit>();
+	for (const m of minis) {
+		if (!m.familie) {
+			liste.push({ minis: [m] });
+			continue;
+		}
+		const vorhanden = jeFamilie.get(m.familie);
+		if (vorhanden) vorhanden.minis.push(m);
+		else {
+			const neu = { minis: [m] };
+			jeFamilie.set(m.familie, neu);
+			liste.push(neu);
+		}
+	}
+	return liste;
+}
+
+export type Vorschlag = {
+	wochen: Dienstwoche[];
+	hinweise: Record<string, WochenHinweis[]>;
+	/** Die Teams dieses Plans, in der Reihenfolge, in der sie dran sind. */
+	teams: string[][];
+};
+
+/**
+ * Feste Teams für einen Plan (Entscheidung 14.11.2026, wie im bisherigen
+ * Papierplan): Für die zwei bis drei Monate eines Plans bleiben die Teams
+ * gleich und wechseln sich Woche für Woche ab; mit jedem neuen Plan werden
+ * sie neu gebildet. So viele Teams, dass jedes mindestens 5 Minis hat; wer
+ * beim Teilen übrig bleibt, kommt der Reihe nach als Sechste dazu.
+ *
+ * Gerecht über die Pläne hinweg: Wer bisher am seltensten dran war (bei
+ * Gleichstand am längsten nicht), kommt in die Teams, die zuerst dran sind.
+ * Gezählt werden nur Dienstwochen, keine Vertretungen. Oberminis werden
+ * zuerst reihum verteilt, Geschwister bleiben in einem Team.
+ */
+export function teamsBilden(
+	alleMinis: readonly Mini[],
+	bisher: readonly Dienstwoche[] = []
+): string[][] {
+	// Die Teams entstehen aus den fixen Minis; wer in Vorbereitung ist, kommt danach dazu.
+	const minis = alleMinis.filter((m) => !m.inVorbereitung);
+	const neue = alleMinis.filter((m) => m.inVorbereitung);
+	if (minis.length === 0) return neue.length ? [neue.map((m) => m.id)] : [];
+	const geordnet = [...bisher].sort((a, b) => a.beginn.localeCompare(b.beginn));
+	const einsaetze = new Map<string, number>(minis.map((m) => [m.id, 0]));
+	const zuletzt = new Map<string, number>(minis.map((m) => [m.id, -1]));
+	geordnet.forEach((w, n) => {
+		for (const id of w.minis) {
+			if (!einsaetze.has(id)) continue;
+			einsaetze.set(id, (einsaetze.get(id) ?? 0) + 1);
+			zuletzt.set(id, n);
+		}
+	});
+	const reihenfolge = new Map(minis.map((m, n) => [m.id, n]));
+	const wert = (e: Einheit, f: (id: string) => number) =>
+		e.minis.reduce((summe, m) => summe + f(m.id), 0) / e.minis.length;
+	const nachBedarf = (a: Einheit, b: Einheit) =>
+		wert(a, (id) => einsaetze.get(id) ?? 0) - wert(b, (id) => einsaetze.get(id) ?? 0) ||
+		wert(a, (id) => zuletzt.get(id) ?? -1) - wert(b, (id) => zuletzt.get(id) ?? -1) ||
+		(reihenfolge.get(a.minis[0].id) ?? 0) - (reihenfolge.get(b.minis[0].id) ?? 0);
+
+	const anzahl = Math.max(1, Math.floor(minis.length / MINDESTENS_JE_WOCHE));
+	const teams: Einheit[][] = Array.from({ length: anzahl }, () => []);
+	const groesse = (t: Einheit[]) => t.reduce((summe, e) => summe + e.minis.length, 0);
+	const ziel = (t: number) =>
+		Math.floor(minis.length / anzahl) + (t < minis.length % anzahl ? 1 : 0);
+
+	const alle = einheiten(minis).sort(nachBedarf);
+	// Oberminis zuerst reihum, damit möglichst jedes Team einen hat.
+	const mitObermini = alle.filter((e) => e.minis.some((m) => m.obermini));
+	mitObermini.forEach((e, n) => teams[n % anzahl].push(e));
+	// Dann Team für Team auffüllen: die mit dem größten Bedarf kommen zuerst dran.
+	const uebrig = alle.filter((e) => !mitObermini.includes(e));
+	for (let t = 0; t < anzahl; t++) {
+		for (const e of [...uebrig]) {
+			if (groesse(teams[t]) >= ziel(t)) break;
+			if (groesse(teams[t]) + e.minis.length <= ziel(t)) {
+				teams[t].push(e);
+				uebrig.splice(uebrig.indexOf(e), 1);
+			}
+		}
+	}
+	// Was nirgends genau passt (Geschwister), kommt ins kleinste Team, nie getrennt.
+	for (const e of uebrig)
+		teams.reduce((klein, t) => (groesse(t) < groesse(klein) ? t : klein)).push(e);
+
+	const fertig = teams.map((t) =>
+		t
+			.flatMap((e) => e.minis.map((m) => m.id))
+			.sort((a, b) => (reihenfolge.get(a) ?? 0) - (reihenfolge.get(b) ?? 0))
+	);
+	// In Vorbereitung: ins Team der Geschwister, sonst reihum, hinten angestellt.
+	let reihum = 0;
+	for (const m of neue) {
+		const beiGeschwistern = m.familie
+			? fertig.find((t) =>
+					t.some((id) => alleMinis.find((x) => x.id === id)?.familie === m.familie)
+				)
+			: undefined;
+		(beiGeschwistern ?? fertig[reihum++ % fertig.length]).push(m.id);
+	}
+	return fertig;
+}
+
+/**
+ * Vorschlag für die nächsten Wochen: Die Teams aus `teamsBilden` wechseln
+ * sich ab. Er ändert nie bestehende Wochen (`bisher`), sondern schließt
+ * hinten an: Die erste neue Woche folgt auf die letzte bestehende bzw.
+ * beginnt in der Woche von `ab`. Wer in einer Woche verhindert ist, fehlt
+ * nur in dieser Woche; fällt ein Team dadurch unter 5 oder verliert seinen
+ * Obermini, steht ein Hinweis bei der Woche.
+ */
+export function vorschlag(eingabe: {
+	minis: readonly Mini[];
+	zeitraeume?: readonly Zeitraum[];
+	bisher?: readonly Dienstwoche[];
+	ab: string;
+	wochen?: number;
+	/** Tage in Wochen, in denen alle gebeten sind (z. B. '2026-12-24'). */
+	alleWochen?: readonly string[];
+}): Vorschlag {
+	const { minis, zeitraeume = [], bisher = [], ab, wochen = WOCHEN_VORAUS } = eingabe;
+	const fuerAlle = new Set((eingabe.alleWochen ?? []).map(wochenBeginn));
+	const letzte = [...bisher].sort((a, b) => a.beginn.localeCompare(b.beginn)).at(-1);
+	const erste = letzte ? tagPlus(letzte.beginn, 7) : wochenBeginn(ab);
+	const start = erste < wochenBeginn(ab) ? wochenBeginn(ab) : erste;
+
+	const teams = teamsBilden(minis, bisher);
+	const groesstes = Math.max(MINDESTENS_JE_WOCHE, ...teams.map((t) => t.length));
+	const ergebnis: Dienstwoche[] = [];
+	const hinweise: Record<string, WochenHinweis[]> = {};
+	let dran = 0;
+
+	for (let n = 0; n < wochen; n++) {
+		const beginn = tagPlus(start, 7 * n);
+		// Woche für alle: keine Einteilung, die Reihe der Teams läuft danach weiter.
+		if (fuerAlle.has(beginn)) {
+			ergebnis.push({ id: `dw-${beginn}`, beginn, minis: [], veroeffentlicht: false, alle: true });
+			continue;
+		}
+		const team = teams.length ? teams[dran++ % teams.length] : [];
+		const woche: Dienstwoche = {
+			id: `dw-${beginn}`,
+			beginn,
+			minis: team.filter((id) => !verhindertInWoche(zeitraeume, id, beginn)),
+			veroeffentlicht: false
+		};
+		ergebnis.push(woche);
+		const gefunden = wochenHinweise(woche, minis, groesstes);
+		if (gefunden.length) hinweise[woche.id] = gefunden;
+	}
+	return { wochen: ergebnis, hinweise, teams };
+}
+
+/** Melden geht bis zum Beginn des Gottesdienstes (`jetzt` als ISO-Zeit). */
+export const kannMelden = (g: Pick<Gottesdienst, 'start'>, jetzt: string): boolean =>
+	jetzt < g.start;
+
+/** Weniger als 24 Stunden vorher: zusätzlich direkt die Verantwortlichen verständigen. */
+export function kurzfristig(g: Pick<Gottesdienst, 'start'>, jetzt: string): boolean {
+	const stunden = (new Date(g.start).getTime() - new Date(jetzt).getTime()) / 3_600_000;
+	return stunden >= 0 && stunden < 24;
+}
+
+/** Wer bei einem Gottesdienst tatsächlich dient: die Woche, mit bestätigten Vertretungen. */
+export function dientBei(
+	woche: Dienstwoche,
+	gottesdienstId: string,
+	vertretungen: readonly Vertretung[]
+): string[] {
+	const bestaetigt = vertretungen.filter(
+		(v) =>
+			v.dienstwocheId === woche.id &&
+			v.gottesdienstId === gottesdienstId &&
+			v.bestaetigt &&
+			v.uebernimmt
+	);
+	const raus = new Set(bestaetigt.map((v) => v.von));
+	return [
+		...woche.minis.filter((id) => !raus.has(id)),
+		...bestaetigt.map((v) => v.uebernimmt as string)
+	];
+}
+
+/**
+ * Darf dieser Mini die Vertretung übernehmen? Nicht, wer selbst nicht kann,
+ * wer bei dem Gottesdienst schon dient oder an dem Tag verhindert ist, und
+ * nicht, wenn schon jemand eingetragen ist.
+ */
+export function darfUebernehmen(eingabe: {
+	vertretung: Vertretung;
+	miniId: string;
+	woche: Dienstwoche;
+	gottesdienst: Gottesdienst;
+	vertretungen: readonly Vertretung[];
+	zeitraeume?: readonly Zeitraum[];
+}): boolean {
+	const { vertretung, miniId, woche, gottesdienst, vertretungen, zeitraeume = [] } = eingabe;
+	if (vertretung.uebernimmt || vertretung.bestaetigt) return false;
+	if (vertretung.von === miniId) return false;
+	if (dientBei(woche, gottesdienst.id, vertretungen).includes(miniId)) return false;
+	return !verhindertAm(zeitraeume, miniId, tagVon(gottesdienst.start));
+}
+
+/**
+ * Ein Zeitraum „kann nicht“ trifft veröffentlichte Dienste: Für jeden
+ * betroffenen, noch nicht vergangenen Gottesdienst entsteht eine Meldung
+ * „braucht Ersatz“, außer es gibt für ihn schon eine.
+ */
+export function ersatzMeldungen(eingabe: {
+	zeitraum: Zeitraum;
+	wochen: readonly Dienstwoche[];
+	gottesdienste: readonly Gottesdienst[];
+	vertretungen: readonly Vertretung[];
+	jetzt: string;
+}): Vertretung[] {
+	const { zeitraum, wochen, gottesdienste, vertretungen, jetzt } = eingabe;
+	return wochen
+		.filter((w) => w.veroeffentlicht && w.minis.includes(zeitraum.miniId))
+		.flatMap((w) =>
+			gottesdiensteDerWoche(gottesdienste, w.beginn)
+				.filter(
+					(g) =>
+						kannMelden(g, jetzt) &&
+						verhindertAm([zeitraum], zeitraum.miniId, tagVon(g.start)) &&
+						!vertretungen.some(
+							(v) =>
+								v.dienstwocheId === w.id && v.gottesdienstId === g.id && v.von === zeitraum.miniId
+						)
+				)
+				.map((g) => ({
+					id: `v-${w.id}-${g.id}-${zeitraum.miniId}`,
+					dienstwocheId: w.id,
+					gottesdienstId: g.id,
+					von: zeitraum.miniId,
+					bestaetigt: false,
+					automatisch: true
+				}))
+		);
+}

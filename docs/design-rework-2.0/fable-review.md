@@ -97,6 +97,8 @@ Reihenfolge nach Audit §8. Jedes Paket: eigene Spezifikation unter `docs/superp
 
 #### P9 Minis nach E5 (zuerst Spezifikation mit dem Projektinitiator)
 
+- **Fragerunde geführt (13./14.11.2026):** Die Antworten stehen in [P9-Entscheidungen](../superpowers/specs/2026-11-14-rework-p9-minis-entscheidungen.md); sie gehen den älteren Annahmen in diesem Abschnitt vor (Vertretung je Gottesdienst statt je Woche, mindestens 5 je Woche).
+
 - **Ziel:** Brief §12, Entscheidung E5. Der Plan teilt nur ein, wer in welcher Dienstwoche (Sonntag bis Samstag) dran ist. Keine liturgischen Aufgaben mehr.
 - **Dateien:** `lib/demo/minis.ts` (Datenmodell), `lib/demo/minisAktionen.svelte.ts`, `lib/aufgaben.ts` (`dienstAufgaben`, `naechsterDienst`), `lib/meldungen.ts`-Aufrufer, `routes/minis/+page.svelte`, `routes/leitung/minis/+page.svelte`, `routes/aktivitaeten/+page.svelte`, `routes/+page.svelte` (Karte „Nächstes Erlebnis“ und Kachel Minis), `lib/wortschatz.ts`, alle Minis-Tests.
 - **In zwei Schritten:**
@@ -177,4 +179,4 @@ Für jedes Bild: Prüfliste aus Art Direction §8, Eintrag mit Prompt, Modell un
 | F2 | Galerie bis zum Backend: Alben „Nur wer dabei war“ für Familien ausblenden (wie jetzt bei den Neuigkeiten) oder wie bisher allen zeigen? | **Entschieden 11.11.: ausblenden** (umgesetzt). |
 | F3 | ~~Musterbild und Art Direction freigeben; Higgsfield-Guthaben für die Serie.~~ **Entschieden 11.11.:** zuerst als SVG-Serie (umgesetzt), Higgsfield später mit Abo. | – |
 | F4 | Soll ein reiner Minis-Verantwortlicher im Leitungsraum die Gruppenstunden der Jungschar-Gruppen sehen? | **Entschieden 11.11.: nein**, nur Pfarr- und Minis-Termine (P7). |
-| F5 | Minis-Generator: die Fragen aus P9. | Gemeinsam besprechen, bevor P9b beginnt; P9a kann vorher starten. |
+| F5 | Minis-Generator: die Fragen aus P9. | **Beantwortet 13./14.11.**, siehe [P9-Entscheidungen](../superpowers/specs/2026-11-14-rework-p9-minis-entscheidungen.md); vier Restfragen stehen dort in §3. |
