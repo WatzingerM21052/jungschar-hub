@@ -1,6 +1,6 @@
 # Rework 2.0, P9: Minis nach Dienstwochen – Entscheidungen der Fragerunde
 
-**Stand:** 14. November 2026 · **Grundlage:** Brief §12, Entscheidung E5 (audit.md §9), Gesamt-Review [fable-review.md](../../design-rework-2.0/fable-review.md) Paket P9 und Frage F5. **Stand der Umsetzung:** Die reine Logik steht und ist getestet (`apps/web/src/lib/minis/dienstwochen.ts`, 16 Tests). **Die Oberfläche und der Umbau der Testdaten fehlen noch** (§4). Diese Datei hält die Antworten des Projektinitiators fest.
+**Stand:** 14. November 2026 · **Grundlage:** Brief §12, Entscheidung E5 (audit.md §9), Gesamt-Review [fable-review.md](../../design-rework-2.0/fable-review.md) Paket P9 und Frage F5. **Stand der Umsetzung:** Die reine Logik steht und ist getestet (`apps/web/src/lib/minis/dienstwochen.ts`, 19 Tests). **Die Oberfläche und der Umbau der Testdaten fehlen noch** (§4). Diese Datei hält die Antworten des Projektinitiators fest.
 
 ## 1. Entscheidungen (13./14.11.2026)
 
@@ -46,14 +46,17 @@ Das Foto „Mini-Plan Oktober bis Dezember 2026“ wurde angesehen, hier beschri
 
 **Was daraus in die Umsetzung einfließt:**
 
+- **Feste Teams je Plan und Minis in Vorbereitung** sind in der Logik umgesetzt (E-P9-10, E-P9-11).
 - **Wochen für alle** gibt es jetzt im Modell (`Dienstwoche.alle`, im Vorschlag über `alleWochen`): keine Einteilung, kein Hinweis, zählt für niemanden als Einsatz.
 - **Feiertage in der Woche** deckt E-P9-1 ab (Gottesdienste zur Woche); in der Ansicht sollen Feiertage wie am Papier hervorgehoben sein.
 - **Ansicht „Alle Wochen“ als Tabelle** wie am Papier (Zeitraum links, Namen rechts), dazu druckbar bzw. als PDF für den Schaukasten.
 
-**Dazu noch zu klären (nächste Sitzung):**
+**Dazu entschieden am 14.11.2026:**
 
-- **Feste Teams oder freie Verteilung?** Der Papierplan arbeitet mit festen Teams, die Antworten vom 13./14.11. beschreiben eine freie, gerechte Verteilung. Die Logik verteilt frei; mit gleichbleibender Besetzung entstehen von selbst wiederkehrende Gruppen, aber keine garantierten Teams. Vorschlag: frei verteilen, und die Verantwortlichen können Minis von Hand zu einem festen Team verbinden (wie Geschwister).
-- **„In Vorbereitung“ als eigenes Merkmal?** Zählt ein neues Kind zu den 5 (wie am Papier: 4 + 1) oder läuft es zusätzlich mit? Soll es im Plan gekennzeichnet sein?
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| E-P9-10 | Feste Teams oder freie Verteilung? | **Feste Teams je Plan:** Ein Plan läuft zwei bis drei Monate, in dieser Zeit bleiben die Teams gleich und wechseln sich Woche für Woche ab. **Mit jedem neuen Plan werden die Teams neu gebildet**, gerecht nach den bisherigen Dienstwochen. So viele Teams, dass jedes mindestens 5 hat; der Rest kommt der Reihe nach als Sechste dazu (`teamsBilden`). |
+| E-P9-11 | „Minis in Vorbereitung“? | **Eigenes Merkmal, nicht in den 5 enthalten.** Sie laufen zusätzlich mit, um die Einteilung kennenzulernen. Haben sie Geschwister bei den Minis, kommen sie in deren Team, sonst reihum in ein Team (`Mini.inVorbereitung`). |
 
 ## 5. Was noch fehlt
 

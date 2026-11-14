@@ -13,6 +13,8 @@
  * - Mindestens 5 je Woche inklusive Oberminis, der Rest der Reihe nach als
  *   Sechste; Regelverstöße sind Hinweise, nie stilles Trennen (E-P9-4,
  *   Restfrage 3). Für die Verteilung zählen nur Dienstwochen (Restfrage 4).
+ * - Feste Teams je Plan, die sich abwechseln und mit jedem neuen Plan neu
+ *   gebildet werden, wie im bisherigen Papierplan (E-P9-10).
  * - Zeiträume „kann nicht“ gelten jederzeit; trifft einer einen
  *   veröffentlichten Dienst, entsteht automatisch eine Ersatz-Meldung (E-P9-5).
  *
@@ -27,6 +29,12 @@ export type Mini = {
 	obermini: boolean;
 	/** Gemeinsames Familienkonto bzw. von Hand verbunden: Geschwister dienen zusammen. */
 	familie?: string;
+	/**
+	 * Noch kein fixer Mini, läuft aber schon mit (Entscheidung 14.11.2026): zählt
+	 * nicht zu den 5 einer Woche, kommt ins Team der Geschwister, sonst reihum
+	 * in ein Team.
+	 */
+	inVorbereitung?: boolean;
 };
 
 /** Wann ein Mini nicht kann: ganze Tage, beide Grenzen eingeschlossen (ISO-Tage). */
@@ -140,12 +148,15 @@ export function wochenHinweise(
 	ziel: number = MINDESTENS_JE_WOCHE
 ): WochenHinweis[] {
 	const hinweise: WochenHinweis[] = [];
-	const mindestens = Math.min(MINDESTENS_JE_WOCHE, minis.length);
-	if (woche.minis.length < mindestens) hinweise.push('zu-wenige');
+	// Minis in Vorbereitung zählen bei der Größe nicht mit.
+	const fix = minis.filter((m) => !m.inVorbereitung);
+	const eingeteilt = woche.minis.filter((id) => fix.some((m) => m.id === id));
+	const mindestens = Math.min(MINDESTENS_JE_WOCHE, fix.length);
+	if (eingeteilt.length < mindestens) hinweise.push('zu-wenige');
 	const oberminis = minis.filter((m) => m.obermini);
 	if (oberminis.length > 0 && !woche.minis.some((id) => oberminis.some((o) => o.id === id)))
 		hinweise.push('kein-obermini');
-	if (woche.minis.length > Math.max(ziel, MINDESTENS_JE_WOCHE))
+	if (eingeteilt.length > Math.max(ziel, MINDESTENS_JE_WOCHE))
 		hinweise.push('groesser-als-geplant');
 	return hinweise;
 }
@@ -178,17 +189,101 @@ function einheiten(minis: readonly Mini[]): Einheit[] {
 	return liste;
 }
 
-export type Vorschlag = { wochen: Dienstwoche[]; hinweise: Record<string, WochenHinweis[]> };
+export type Vorschlag = {
+	wochen: Dienstwoche[];
+	hinweise: Record<string, WochenHinweis[]>;
+	/** Die Teams dieses Plans, in der Reihenfolge, in der sie dran sind. */
+	teams: string[][];
+};
 
 /**
- * Vorschlag für die nächsten Wochen. Er ändert nie bestehende Wochen
- * (`bisher`), sondern schließt hinten an: Die erste neue Woche folgt auf die
- * letzte bestehende bzw. beginnt in der Woche von `ab`.
+ * Feste Teams für einen Plan (Entscheidung 14.11.2026, wie im bisherigen
+ * Papierplan): Für die zwei bis drei Monate eines Plans bleiben die Teams
+ * gleich und wechseln sich Woche für Woche ab; mit jedem neuen Plan werden
+ * sie neu gebildet. So viele Teams, dass jedes mindestens 5 Minis hat; wer
+ * beim Teilen übrig bleibt, kommt der Reihe nach als Sechste dazu.
  *
- * Gerecht heißt hier: Wer bisher am seltensten dran war, kommt zuerst, bei
- * Gleichstand wer am längsten nicht dran war. Gezählt werden nur
- * Dienstwochen, keine Vertretungen. Geschwister kommen gemeinsam; wer in
- * einer Woche verhindert ist, wird für sie nicht eingeteilt.
+ * Gerecht über die Pläne hinweg: Wer bisher am seltensten dran war (bei
+ * Gleichstand am längsten nicht), kommt in die Teams, die zuerst dran sind.
+ * Gezählt werden nur Dienstwochen, keine Vertretungen. Oberminis werden
+ * zuerst reihum verteilt, Geschwister bleiben in einem Team.
+ */
+export function teamsBilden(
+	alleMinis: readonly Mini[],
+	bisher: readonly Dienstwoche[] = []
+): string[][] {
+	// Die Teams entstehen aus den fixen Minis; wer in Vorbereitung ist, kommt danach dazu.
+	const minis = alleMinis.filter((m) => !m.inVorbereitung);
+	const neue = alleMinis.filter((m) => m.inVorbereitung);
+	if (minis.length === 0) return neue.length ? [neue.map((m) => m.id)] : [];
+	const geordnet = [...bisher].sort((a, b) => a.beginn.localeCompare(b.beginn));
+	const einsaetze = new Map<string, number>(minis.map((m) => [m.id, 0]));
+	const zuletzt = new Map<string, number>(minis.map((m) => [m.id, -1]));
+	geordnet.forEach((w, n) => {
+		for (const id of w.minis) {
+			if (!einsaetze.has(id)) continue;
+			einsaetze.set(id, (einsaetze.get(id) ?? 0) + 1);
+			zuletzt.set(id, n);
+		}
+	});
+	const reihenfolge = new Map(minis.map((m, n) => [m.id, n]));
+	const wert = (e: Einheit, f: (id: string) => number) =>
+		e.minis.reduce((summe, m) => summe + f(m.id), 0) / e.minis.length;
+	const nachBedarf = (a: Einheit, b: Einheit) =>
+		wert(a, (id) => einsaetze.get(id) ?? 0) - wert(b, (id) => einsaetze.get(id) ?? 0) ||
+		wert(a, (id) => zuletzt.get(id) ?? -1) - wert(b, (id) => zuletzt.get(id) ?? -1) ||
+		(reihenfolge.get(a.minis[0].id) ?? 0) - (reihenfolge.get(b.minis[0].id) ?? 0);
+
+	const anzahl = Math.max(1, Math.floor(minis.length / MINDESTENS_JE_WOCHE));
+	const teams: Einheit[][] = Array.from({ length: anzahl }, () => []);
+	const groesse = (t: Einheit[]) => t.reduce((summe, e) => summe + e.minis.length, 0);
+	const ziel = (t: number) =>
+		Math.floor(minis.length / anzahl) + (t < minis.length % anzahl ? 1 : 0);
+
+	const alle = einheiten(minis).sort(nachBedarf);
+	// Oberminis zuerst reihum, damit möglichst jedes Team einen hat.
+	const mitObermini = alle.filter((e) => e.minis.some((m) => m.obermini));
+	mitObermini.forEach((e, n) => teams[n % anzahl].push(e));
+	// Dann Team für Team auffüllen: die mit dem größten Bedarf kommen zuerst dran.
+	const uebrig = alle.filter((e) => !mitObermini.includes(e));
+	for (let t = 0; t < anzahl; t++) {
+		for (const e of [...uebrig]) {
+			if (groesse(teams[t]) >= ziel(t)) break;
+			if (groesse(teams[t]) + e.minis.length <= ziel(t)) {
+				teams[t].push(e);
+				uebrig.splice(uebrig.indexOf(e), 1);
+			}
+		}
+	}
+	// Was nirgends genau passt (Geschwister), kommt ins kleinste Team, nie getrennt.
+	for (const e of uebrig)
+		teams.reduce((klein, t) => (groesse(t) < groesse(klein) ? t : klein)).push(e);
+
+	const fertig = teams.map((t) =>
+		t
+			.flatMap((e) => e.minis.map((m) => m.id))
+			.sort((a, b) => (reihenfolge.get(a) ?? 0) - (reihenfolge.get(b) ?? 0))
+	);
+	// In Vorbereitung: ins Team der Geschwister, sonst reihum, hinten angestellt.
+	let reihum = 0;
+	for (const m of neue) {
+		const beiGeschwistern = m.familie
+			? fertig.find((t) =>
+					t.some((id) => alleMinis.find((x) => x.id === id)?.familie === m.familie)
+				)
+			: undefined;
+		(beiGeschwistern ?? fertig[reihum++ % fertig.length]).push(m.id);
+	}
+	return fertig;
+}
+
+/**
+ * Vorschlag für die nächsten Wochen: Die Teams aus `teamsBilden` wechseln
+ * sich ab. Er ändert nie bestehende Wochen (`bisher`), sondern schließt
+ * hinten an: Die erste neue Woche folgt auf die letzte bestehende bzw.
+ * beginnt in der Woche von `ab`. Wer in einer Woche verhindert ist, fehlt
+ * nur in dieser Woche; fällt ein Team dadurch unter 5 oder verliert seinen
+ * Obermini, steht ein Hinweis bei der Woche.
  */
 export function vorschlag(eingabe: {
 	minis: readonly Mini[];
@@ -201,81 +296,35 @@ export function vorschlag(eingabe: {
 }): Vorschlag {
 	const { minis, zeitraeume = [], bisher = [], ab, wochen = WOCHEN_VORAUS } = eingabe;
 	const fuerAlle = new Set((eingabe.alleWochen ?? []).map(wochenBeginn));
-	const geordnet = [...bisher].sort((a, b) => a.beginn.localeCompare(b.beginn));
-	const letzte = geordnet.at(-1);
+	const letzte = [...bisher].sort((a, b) => a.beginn.localeCompare(b.beginn)).at(-1);
 	const erste = letzte ? tagPlus(letzte.beginn, 7) : wochenBeginn(ab);
 	const start = erste < wochenBeginn(ab) ? wochenBeginn(ab) : erste;
 
-	// Stand je Mini: wie oft dran, und in welcher Woche zuletzt (fortlaufend gezählt).
-	const einsaetze = new Map<string, number>(minis.map((m) => [m.id, 0]));
-	const zuletzt = new Map<string, number>(minis.map((m) => [m.id, -1]));
-	geordnet.forEach((w, i) => {
-		for (const id of w.minis) {
-			if (!einsaetze.has(id)) continue;
-			einsaetze.set(id, (einsaetze.get(id) ?? 0) + 1);
-			zuletzt.set(id, i);
-		}
-	});
-
+	const teams = teamsBilden(minis, bisher);
+	const groesstes = Math.max(MINDESTENS_JE_WOCHE, ...teams.map((t) => t.length));
 	const ergebnis: Dienstwoche[] = [];
 	const hinweise: Record<string, WochenHinweis[]> = {};
-	const reihenfolge = new Map(minis.map((m, i) => [m.id, i]));
+	let dran = 0;
 
 	for (let n = 0; n < wochen; n++) {
 		const beginn = tagPlus(start, 7 * n);
-		const nummer = geordnet.length + n;
-		const ziel = zielGroesse(minis.length, nummer);
-		// Woche für alle: keine Einteilung, sie zählt für niemanden als Einsatz.
+		// Woche für alle: keine Einteilung, die Reihe der Teams läuft danach weiter.
 		if (fuerAlle.has(beginn)) {
 			ergebnis.push({ id: `dw-${beginn}`, beginn, minis: [], veroeffentlicht: false, alle: true });
 			continue;
 		}
-
-		// Wer kann: Verhinderte fallen für diese Woche aus ihrer Einheit.
-		const frei = einheiten(minis)
-			.map((e) => ({
-				minis: e.minis.filter((m) => !verhindertInWoche(zeitraeume, m.id, beginn))
-			}))
-			.filter((e) => e.minis.length > 0);
-		const wert = (e: Einheit, f: (id: string) => number) =>
-			e.minis.reduce((summe, m) => summe + f(m.id), 0) / e.minis.length;
-		frei.sort(
-			(a, b) =>
-				wert(a, (id) => einsaetze.get(id) ?? 0) - wert(b, (id) => einsaetze.get(id) ?? 0) ||
-				wert(a, (id) => zuletzt.get(id) ?? -1) - wert(b, (id) => zuletzt.get(id) ?? -1) ||
-				(reihenfolge.get(a.minis[0].id) ?? 0) - (reihenfolge.get(b.minis[0].id) ?? 0)
-		);
-
-		const gewaehlt: Einheit[] = [];
-		const groesse = () => gewaehlt.reduce((summe, e) => summe + e.minis.length, 0);
-		const nehmen = (e: Einheit) => {
-			gewaehlt.push(e);
-			frei.splice(frei.indexOf(e), 1);
+		const team = teams.length ? teams[dran++ % teams.length] : [];
+		const woche: Dienstwoche = {
+			id: `dw-${beginn}`,
+			beginn,
+			minis: team.filter((id) => !verhindertInWoche(zeitraeume, id, beginn)),
+			veroeffentlicht: false
 		};
-		// Zuerst ein Obermini, damit keine Woche ohne bleibt.
-		const mitObermini = frei.find((e) => e.minis.some((m) => m.obermini));
-		if (mitObermini) nehmen(mitObermini);
-		// Dann auffüllen, ohne das Ziel zu überschreiten …
-		for (const e of [...frei]) {
-			if (groesse() >= ziel) break;
-			if (groesse() + e.minis.length <= ziel) nehmen(e);
-		}
-		// … und wenn es sonst nicht reicht, lieber eine Woche größer als Geschwister trennen.
-		while (groesse() < ziel && frei.length > 0) nehmen(frei[0]);
-
-		const ids = gewaehlt
-			.flatMap((e) => e.minis.map((m) => m.id))
-			.sort((a, b) => (reihenfolge.get(a) ?? 0) - (reihenfolge.get(b) ?? 0));
-		for (const id of ids) {
-			einsaetze.set(id, (einsaetze.get(id) ?? 0) + 1);
-			zuletzt.set(id, nummer);
-		}
-		const woche: Dienstwoche = { id: `dw-${beginn}`, beginn, minis: ids, veroeffentlicht: false };
 		ergebnis.push(woche);
-		const gefunden = wochenHinweise(woche, minis, ziel);
+		const gefunden = wochenHinweise(woche, minis, groesstes);
 		if (gefunden.length) hinweise[woche.id] = gefunden;
 	}
-	return { wochen: ergebnis, hinweise };
+	return { wochen: ergebnis, hinweise, teams };
 }
 
 /** Melden geht bis zum Beginn des Gottesdienstes (`jetzt` als ISO-Zeit). */

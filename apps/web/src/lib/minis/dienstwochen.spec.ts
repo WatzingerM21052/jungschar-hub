@@ -4,6 +4,7 @@ import {
 	dientBei,
 	ersatzMeldungen,
 	gottesdiensteDerWoche,
+	teamsBilden,
 	kannMelden,
 	kurzfristig,
 	verhindertInWoche,
@@ -85,6 +86,44 @@ describe('Vorschlag', () => {
 			expect(new Set(w.minis).size).toBe(w.minis.length);
 		}
 		expect(v.hinweise).toEqual({});
+	});
+
+	it('bildet feste Teams für den Plan, die sich Woche für Woche abwechseln', () => {
+		expect(v.teams).toHaveLength(2);
+		expect(v.teams.map((t) => t.length)).toEqual([6, 6]);
+		expect(new Set(v.teams.flat()).size).toBe(12);
+		// Jedes Team hat einen Obermini.
+		for (const t of v.teams) expect(t.some((id) => id === 'm1' || id === 'm2')).toBe(true);
+		v.wochen.forEach((w, n) => expect(w.minis).toEqual(v.teams[n % 2]));
+	});
+
+	it('23 Minis: vier Teams, drei davon mit einer sechsten Person', () => {
+		const viele = Array.from({ length: 23 }, (_, n) => mini(`x${n}`, { obermini: n < 4 }));
+		expect(
+			teamsBilden(viele)
+				.map((t) => t.length)
+				.sort()
+		).toEqual([5, 6, 6, 6]);
+	});
+
+	it('Minis in Vorbereitung: zusätzlich zu den 5, im Team der Geschwister, sonst reihum', () => {
+		const mitNeuen = [
+			...zwoelf,
+			mini('n1', { inVorbereitung: true, familie: 'f-a' }),
+			mini('n2', { inVorbereitung: true }),
+			mini('n3', { inVorbereitung: true })
+		];
+		const teams = teamsBilden(mitNeuen);
+		const fix = (t: string[]) => t.filter((id) => !id.startsWith('n'));
+		// Die fixen Teams bleiben, wie sie ohne die Neuen wären.
+		expect(teams.map(fix)).toEqual(teamsBilden(zwoelf));
+		// n1 beim Geschwisterpaar m3/m4, die anderen zwei reihum.
+		expect(teams.find((t) => t.includes('m3'))).toContain('n1');
+		expect(teams.every((t) => t.some((id) => id === 'n2' || id === 'n3'))).toBe(true);
+		// Bei der Mindestgröße zählen sie nicht mit.
+		expect(wochenHinweise({ minis: ['m1', 'm5', 'm6', 'm7', 'n2'] }, mitNeuen)).toEqual([
+			'zu-wenige'
+		]);
 	});
 
 	it('lässt Geschwister immer gemeinsam dienen', () => {
