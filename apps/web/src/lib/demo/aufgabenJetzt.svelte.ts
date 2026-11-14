@@ -31,7 +31,7 @@ import {
 } from './auswahl.svelte';
 import { istKindVonPerson } from '../verwaltung/doppelrolle';
 import { eigeneKinder, istElternKonto, kinderDesKontos, meineKinder } from './familie.svelte';
-import { alleGottesdienste } from './minisAktionen.svelte';
+import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
 import { kinderLangeOhneGruppe, volljaehrigeOhneKonto } from './hinweisAktionen.svelte';
 import { loeschbaresArchiv } from './protokollAktionen.svelte';
 import {
@@ -126,8 +126,12 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 		uebergabeLaeuft: !!laufendeUebergabeFuerAdmin(),
 		uebergabeBestaetigen: !!uebergabeOffen && darfUebergabeBestaetigen(uebergabeOffen, heute),
 		// P9a: Vertretungen statt Tausche und freier Dienste.
-		wartend: minisPlan ? wartendeVertretungen(demo.vertretungen).length : 0,
-		frei: minisPlan ? offeneVertretungen(demo.vertretungen, alleGottesdienste(), heute).length : 0,
+		wartend: minisPlan
+			? wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
+			: 0,
+		frei: minisPlan
+			? offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
+			: 0,
 		fundGemeldet: demo.fundGemeldet.length,
 		anwesenheitOffen: ohneAnwesenheit ? 0 : offenEigene,
 		anmeldungenWartend: ohneAufnehmen ? 0 : anmeldungenEigene,

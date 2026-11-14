@@ -83,3 +83,59 @@ describe('TerminZeile', () => {
 		}
 	});
 });
+
+describe('TerminZeile: Gottesdienste und Dienstwoche (E-P9a-5)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('eltern');
+		demo.dienstwochen = [
+			{ id: 'dw-jonas', beginn: '2026-11-15', minis: ['k-jonas'], veroeffentlicht: true },
+			{ id: 'dw-andere', beginn: '2026-11-22', minis: ['k-theo'], veroeffentlicht: true }
+		];
+		demo.vertretungen = [];
+	});
+	const messe = (id: string, start: string) =>
+		termin({
+			id,
+			start,
+			ende: undefined,
+			titel: 'Abendmesse',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			gottesdienst: true
+		});
+
+	it('in der eigenen Dienstwoche: Pille mit Namen und Kind-Marke', async () => {
+		const li = await zeigen(messe('m-1118', '2026-11-18T18:30'));
+		expect(li.querySelector('.dienst-pille')!.textContent).toBe('Dienstwoche von Jonas');
+		expect(li.querySelector('.marke')!.textContent).toContain('Jonas · Minis');
+	});
+
+	it('außerhalb der Dienstwoche: sichtbar, aber ohne Pille und ohne Kind', async () => {
+		const li = await zeigen(messe('m-x', '2026-11-25T18:30'));
+		expect(li.querySelector('.dienst-pille')).toBeNull();
+		expect(li.querySelector('.marke')!.textContent!.trim()).toBe('Minis');
+	});
+
+	it('wer bestätigt vertreten wird, dient nicht: keine Marke', async () => {
+		demo.vertretungen = [
+			{
+				id: 'v',
+				dienstwocheId: 'dw-jonas',
+				gottesdienstId: 'm-1118',
+				von: 'k-jonas',
+				uebernimmt: 'k-theo',
+				bestaetigt: true
+			}
+		];
+		const li = await zeigen(messe('m-1118', '2026-11-18T18:30'));
+		expect(li.querySelector('.dienst-pille')).toBeNull();
+	});
+
+	it('Jugendliche: „Deine Dienstwoche“', async () => {
+		anmelden('jugend');
+		demo.dienstwochen[0].minis = ['k-sophie'];
+		const li = await zeigen(messe('m-1118', '2026-11-18T18:30'));
+		expect(li.querySelector('.dienst-pille')!.textContent).toBe('Deine Dienstwoche');
+	});
+});

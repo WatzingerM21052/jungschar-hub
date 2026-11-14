@@ -3,7 +3,7 @@
  * sie ohne Browser getestet werden können.
  */
 import type { AktionDetail } from './demo/aktionen';
-import type { Gottesdienst, Vertretung } from './minis/dienstwochen';
+import { kannMelden, type Gottesdienst, type Vertretung } from './minis/dienstwochen';
 import type { KalenderTermin } from './demo/termine';
 
 /** Datum „JJJJ-MM-TT“ plus n Tage. */
@@ -48,25 +48,37 @@ export function nachTag(termine: KalenderTermin[]): { tag: string; termine: Kale
 	return gruppen;
 }
 
+/** Gibt es den Gottesdienst (noch) und hat er noch nicht begonnen? (P9a-Fix b) */
+function kommend(v: Vertretung, gottesdienste: readonly Gottesdienst[], jetzt: string): boolean {
+	const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
+	return !!g && kannMelden(g, jetzt);
+}
+
 /**
- * Vertretungen ohne jemanden, der übernimmt, für Gottesdienste ab dem
- * Stichtag (Rework P9a, „Noch ohne Vertretung“). Vertretungen zu
- * Gottesdiensten, die es nicht (mehr) gibt, zählen nicht.
+ * Vertretungen ohne jemanden, der übernimmt, für kommende Gottesdienste
+ * (Rework P9a, „Noch ohne Vertretung“). `jetzt` ist lokale Zeit
+ * („JJJJ-MM-TTTHH:MM“); vergangene, abgesagte oder gelöschte Gottesdienste
+ * zählen nicht (`gottesdienste` ohne abgesagte übergeben).
  */
 export function offeneVertretungen(
 	vertretungen: readonly Vertretung[],
 	gottesdienste: readonly Gottesdienst[],
-	stichtag: string
+	jetzt: string
 ): Vertretung[] {
-	return vertretungen.filter((v) => {
-		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
-		return !v.uebernimmt && !v.bestaetigt && !!g && g.start.slice(0, 10) >= stichtag;
-	});
+	return vertretungen.filter(
+		(v) => !v.uebernimmt && !v.bestaetigt && kommend(v, gottesdienste, jetzt)
+	);
 }
 
-/** Vertretungen, bei denen jemand übernimmt und die Bestätigung fehlt (P9a). */
-export function wartendeVertretungen(vertretungen: readonly Vertretung[]): Vertretung[] {
-	return vertretungen.filter((v) => v.uebernimmt && !v.bestaetigt);
+/** Vertretungen kommender Gottesdienste, bei denen jemand übernimmt und die Bestätigung fehlt. */
+export function wartendeVertretungen(
+	vertretungen: readonly Vertretung[],
+	gottesdienste: readonly Gottesdienst[],
+	jetzt: string
+): Vertretung[] {
+	return vertretungen.filter(
+		(v) => !!v.uebernimmt && !v.bestaetigt && kommend(v, gottesdienste, jetzt)
+	);
 }
 
 /**

@@ -9,11 +9,12 @@
 	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
+	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import {
-		wocheKommend,
+		gottesdienstKommend,
+		wocheOffen,
 		wochenDerMinis,
-		wochenZeitraum,
+		wochenZeitraumLang,
 		type PlanGottesdienst
 	} from '#lib/demo/minis.ts';
 	import {
@@ -36,7 +37,6 @@
 	import {
 		darfUebernehmen,
 		gottesdiensteDerWoche,
-		kannMelden,
 		kurzfristig,
 		type Dienstwoche,
 		type Vertretung
@@ -56,30 +56,37 @@
 
 	const minis = $derived(meineMiniIds());
 	const mehrereMinis = $derived(minis.length > 1);
+	/*
+	 * P9a-Fix W2: Eltern sprechen immer in der 3. Person über ihr Kind („Jonas
+	 * kann nicht“), Jugendliche und Mitglieder in „ich/du“. Bei mehreren eigenen
+	 * Minis steht immer der Name dabei.
+	 */
+	const fuerKind = $derived(istElternKonto() || mehrereMinis);
 	const alle = $derived(alleMinis());
 	const namen = $derived(new Map(alle.map((m) => [m.id, m.name])));
 	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
 	const inVorbereitung = $derived(new Set(alle.filter((m) => m.inVorbereitung).map((m) => m.id)));
+	const oberminis = $derived(new Set(alle.filter((m) => m.obermini).map((m) => m.id)));
 	const gottesdienste = $derived(alleGottesdienste());
 	const derWoche = (w: Dienstwoche): PlanGottesdienst[] =>
 		gottesdiensteDerWoche(gottesdienste, w.beginn);
 	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
 	const wann = (g: PlanGottesdienst) => `${formatTag(g.start)} · ${formatUhrzeit(g.start)}`;
+	const kommend = (g: PlanGottesdienst) => gottesdienstKommend(g, jetzt);
 
 	type Bereich = 'meine' | 'plan' | 'vertretung';
 	// Ohne eigene Minis (Leitung) gibt es keine eigenen Wochen: gleich der Plan.
 	let bereich = $state<Bereich>(meineMiniIds().length ? 'meine' : 'plan');
 
 	// Meine Wochen: die nächste offen, weitere kommende und Vergangenes eingeklappt.
+	// „Offen“ ist dieselbe Regel wie auf Startseite und im Leitungsraum (`wocheOffen`).
 	const meineWochen = $derived(minis.length ? wochenDerMinis(demo.dienstwochen, minis) : []);
-	// Kommend: Die Woche läuft noch und hat einen Gottesdienst, der noch nicht begonnen hat.
-	const offen = (w: Dienstwoche) =>
-		wocheKommend(w, heute) &&
-		(derWoche(w).length === 0 || derWoche(w).some((g) => kannMelden(g, jetzt)));
+	const offen = (w: Dienstwoche) => wocheOffen(w, gottesdienste, jetzt);
 	const kommende = $derived(meineWochen.filter(offen));
 	const naechste = $derived(kommende.find((w) => !w.alle));
 	const weitere = $derived(kommende.filter((w) => w !== naechste));
 	const vergangene = $derived(meineWochen.filter((w) => !offen(w)));
+	const eigeneIn = (w: Dienstwoche) => w.minis.filter((id) => minis.includes(id));
 
 	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
 		demo.vertretungen.find(
@@ -91,9 +98,7 @@
 		demo.vertretungen
 			.filter((v) => {
 				const g = gd(v.gottesdienstId);
-				return (
-					!v.uebernimmt && !v.bestaetigt && !!g && kannMelden(g, jetzt) && !minis.includes(v.von)
-				);
+				return !v.uebernimmt && !v.bestaetigt && !!g && kommend(g) && !minis.includes(v.von);
 			})
 			.sort((a, b) => gd(a.gottesdienstId)!.start.localeCompare(gd(b.gottesdienstId)!.start))
 	);
@@ -108,13 +113,16 @@
 	const eigeneUebernahmen = $derived(
 		demo.vertretungen.filter((v) => {
 			const g = gd(v.gottesdienstId);
-			return !!v.uebernimmt && minis.includes(v.uebernimmt) && !!g && kommenderTag(g);
+			return !!v.uebernimmt && minis.includes(v.uebernimmt) && !!g && kommend(g);
 		})
 	);
-	/** Der Tag zählt: am Tag des Gottesdienstes noch sichtbar. */
-	function kommenderTag(g: PlanGottesdienst): boolean {
-		return g.start.slice(0, 10) >= heute;
-	}
+	const uebernahmenTitel = $derived(
+		!fuerKind
+			? 'Meine Übernahmen'
+			: mehrereMinis
+				? 'Übernahmen unserer Kinder'
+				: `Übernahmen von ${name(minis[0])}`
+	);
 
 	// Wer übernimmt: bei einem Mini dieser, bei mehreren die Auswahl oben.
 	const uid = $props.id();
@@ -135,6 +143,9 @@
 			zeitraeume: demo.zeitraeume
 		});
 	}
+	const uebernehmenText = $derived(
+		fuerKind ? `${name(uebernehmer)} übernimmt` : 'Ich kann übernehmen'
+	);
 
 	// Ein Bestätigungsdialog für „Ich kann nicht“, Übernehmen und Zeitraum löschen.
 	type Frage = {
@@ -152,19 +163,26 @@
 		frageOffen = true;
 	}
 
+	const kannNichtText = (mini: string) =>
+		fuerKind ? `${name(mini)} kann nicht` : 'Ich kann nicht';
+
 	function kannNichtFragen(w: Dienstwoche, g: PlanGottesdienst, mini: string) {
-		const wer = mehrereMinis ? name(mini) : 'Du';
 		fragen({
 			titel: 'Für diesen Gottesdienst abmelden?',
-			text: `${mehrereMinis ? `${wer} meldet sich` : 'Du meldest dich'} für ${formatTag(g.start)} (${g.titel}) ab. Die anderen Minis werden gefragt, die Verantwortlichen bestätigen.`,
+			text: `${fuerKind ? `${name(mini)} meldet sich` : 'Du meldest dich'} für ${formatTag(g.start)} (${g.titel}) ab. Die Abmeldung steht dann für alle Minis im Reiter „Vertretung“, die Minis-Verantwortlichen bestätigen, wer einspringt.`,
 			hinweis: kurzfristig(g, jetztLokal())
-				? 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sagt zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
+				? fuerKind
+					? 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sagt zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
+					: 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sag zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
 				: undefined,
 			knopf: 'Abmelden',
 			aktion: () => {
 				const umkehr = kannNichtMelden(w.id, g.id, mini);
 				if (umkehr)
-					melden('Abgemeldet. Die anderen Minis werden gefragt.', { rueckgaengig: umkehr });
+					melden(
+						`${fuerKind ? `${name(mini)} ist abgemeldet` : 'Abgemeldet'}. Die Abmeldung steht jetzt im Reiter „Vertretung“.`,
+						{ rueckgaengig: umkehr }
+					);
 			}
 		});
 	}
@@ -178,7 +196,7 @@
 		const wer = uebernehmer;
 		fragen({
 			titel: 'Vertretung übernehmen?',
-			text: `${mehrereMinis ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
+			text: `${fuerKind ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
 			knopf: 'Übernehmen',
 			aktion: () => {
 				const umkehr = vertretungUebernehmen(v.id, wer);
@@ -201,6 +219,20 @@
 		demo.zeitraeume
 			.filter((z) => minis.includes(z.miniId))
 			.sort((a, b) => a.von.localeCompare(b.von))
+	);
+	const zeitraumTitel = $derived(
+		!fuerKind
+			? 'Wann ich nicht kann'
+			: mehrereMinis
+				? 'Wann unsere Kinder nicht können'
+				: `Wann ${name(minis[0])} nicht kann`
+	);
+	const zeitraumErklaerung = $derived(
+		!fuerKind
+			? 'Urlaub, Skikurs, Prüfungen: In diesen Zeiten wirst du nicht eingeteilt.'
+			: mehrereMinis
+				? 'Urlaub, Skikurs, Prüfungen: In diesen Zeiten werden eure Kinder nicht eingeteilt.'
+				: `Urlaub, Skikurs, Prüfungen: In diesen Zeiten wird ${name(minis[0])} nicht eingeteilt.`
 	);
 
 	function zeitraumLoeschenFragen(id: string, von: string, bis: string) {
@@ -306,7 +338,7 @@
 
 <!-- Die Gottesdienste einer Woche, je eigenem Mini mit „Ich kann nicht“ oder Status. -->
 {#snippet woche(w: Dienstwoche, mitKnoepfen: boolean)}
-	{@const eigene = w.minis.filter((id) => minis.includes(id))}
+	{@const eigene = eigeneIn(w)}
 	<ul class="gottesdienste">
 		{#each derWoche(w) as g (g.id)}
 			<li class:feiertag={g.feiertag}>
@@ -320,11 +352,17 @@
 						{#if mehrereMinis}<span class="wer">{name(mini)}</span>{/if}
 						{#if meldung}
 							{@render status(meldung)}
-							{#if mitKnoepfen && !meldung.bestaetigt && kannMelden(g, jetzt)}
-								<Knopf variante="leise" onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf>
+							{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
+								<Knopf
+									variante="leise"
+									aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
+										g.start
+									)} zurückziehen"
+									onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
+								>
 							{/if}
-						{:else if mitKnoepfen && kannMelden(g, jetzt)}
-							{@const text = mehrereMinis ? `${name(mini)} kann nicht` : 'Ich kann nicht'}
+						{:else if mitKnoepfen && kommend(g)}
+							{@const text = kannNichtText(mini)}
 							<Knopf
 								aria-label="{text}: {formatTag(g.start)}"
 								onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
@@ -339,28 +377,31 @@
 	</ul>
 {/snippet}
 
+<!-- Kopf einer Woche: der Zeitraum als Überschrift, bei mehreren Minis mit Namen. -->
 {#snippet wochenKopf(w: Dienstwoche)}
-	{@const eigene = w.minis.filter((id) => minis.includes(id))}
-	<span class="datum">{wochenZeitraum(w.beginn)}</span>
 	{#if w.alle}
-		<h2>Woche für alle Minis</h2>
-		<p class="leise">Wir bitten alle Minis zu ministrieren.</p>
+		<h2>{wochenZeitraumLang(w.beginn)}</h2>
+		<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>
 	{:else}
-		<h2>Dienstwoche{mehrereMinis ? ` von ${eigene.map(name).join(', ')}` : ''}</h2>
+		<h2>
+			{wochenZeitraumLang(w.beginn)}{mehrereMinis ? ` · ${eigeneIn(w).map(name).join(', ')}` : ''}
+		</h2>
 	{/if}
 {/snippet}
 
 {#if bereich === 'meine'}
 	{#if naechste}
 		<section class="karte haupt-karte" aria-labelledby="naechste-titel">
-			<span class="ueber" id="naechste-titel">Nächste Dienstwoche</span>
+			<span class="ueber" id="naechste-titel"
+				>Nächste Dienstwoche{fuerKind && !mehrereMinis ? ` von ${name(minis[0])}` : ''}</span
+			>
 			{@render wochenKopf(naechste)}
 			{@render woche(naechste, true)}
 		</section>
 	{:else}
 		<Leer
 			titel={vergangene.length ? 'Keine kommende Dienstwoche' : 'Noch keine Dienstwoche'}
-			text="Sobald der Plan veröffentlicht ist, steht deine Woche hier."
+			text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
 		/>
 	{/if}
 
@@ -371,7 +412,7 @@
 				{#each weitere as w (w.id)}
 					<li class="karte">
 						{@render wochenKopf(w)}
-						{#if !w.alle}{@render woche(w, true)}{:else}{@render woche(w, false)}{/if}
+						{@render woche(w, !w.alle)}
 					</li>
 				{/each}
 			</ul>
@@ -394,10 +435,10 @@
 	{/if}
 
 	<section class="karte zeitraeume" aria-labelledby="zeitraum-titel">
-		<h2 id="zeitraum-titel">Wann ich nicht kann</h2>
+		<h2 id="zeitraum-titel">{zeitraumTitel}</h2>
 		<p class="leise">
-			Urlaub, Skikurs, Prüfungen: In diesen Zeiten wirst du nicht eingeteilt. Trifft ein Zeitraum
-			eine schon geplante Woche, wird für diese Gottesdienste Ersatz gesucht.
+			{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese Gottesdienste
+			Ersatz gesucht.
 		</p>
 		{#if meineZeitraeume.length}
 			<ul class="zeitraum-liste">
@@ -428,12 +469,14 @@
 		{gottesdienste}
 		{namen}
 		{inVorbereitung}
+		{oberminis}
 		eigene={minis}
+		eigeneText={fuerKind ? '(eure Dienstwoche)' : '(deine Dienstwoche)'}
 	/>
 {:else if bereich === 'vertretung'}
 	<InfoBox
-		>Abmeldungen gehen immer an alle Minis, nie an eine einzelne Person. Die Minis-Verantwortlichen
-		bestätigen jede Vertretung.</InfoBox
+		>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
+		Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
 	>
 	{#if mehrereMinis && offene.length}
 		<div class="wer-wahl">
@@ -462,10 +505,9 @@
 							<li>
 								<span>{name(v.von)} kann nicht</span>
 								{#if minis.length && darfIch(v)}
-									<Knopf onclick={() => uebernehmenFragen(v, gruppe.g)}
-										>{mehrereMinis
-											? `${name(uebernehmer)} übernimmt`
-											: 'Ich kann übernehmen'}</Knopf
+									<Knopf
+										aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(v.von)}"
+										onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
 									>
 								{:else if minis.length}
 									<span class="leise">Schon eingeteilt oder verhindert</span>
@@ -479,18 +521,22 @@
 	{/if}
 
 	{#if eigeneUebernahmen.length}
-		<h2 class="abschnitt">{mehrereMinis ? 'Übernahmen eurer Minis' : 'Meine Übernahmen'}</h2>
+		<h2 class="abschnitt">{uebernahmenTitel}</h2>
 		<ul class="liste">
 			{#each eigeneUebernahmen as v (v.id)}
 				{@const g = gd(v.gottesdienstId)!}
 				<li class="karte">
 					<span class="datum">{wann(g)}</span>
-					<h2>{g.titel}</h2>
+					<h3>{g.titel}</h3>
 					<div class="gd-zeile">
 						<span>Für {name(v.von)}:</span>
 						{@render status(v)}
-						{#if !v.bestaetigt && kannMelden(g, jetzt)}
-							<Knopf variante="leise" onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf>
+						{#if !v.bestaetigt && kommend(g)}
+							<Knopf
+								variante="leise"
+								aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
+								onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
+							>
 						{/if}
 					</div>
 				</li>
@@ -529,6 +575,8 @@
 					{/each}
 				</select>
 			</label>
+		{:else if fuerKind}
+			<p class="dialog-text">Für {name(minis[0])}</p>
 		{/if}
 		<div class="von-bis">
 			<label class="feld">
@@ -610,6 +658,14 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+	h3 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h3, 20px);
+		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
 	.abschnitt {

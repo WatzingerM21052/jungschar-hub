@@ -18,6 +18,8 @@ import {
 	startMinisMerkmale,
 	startVertretungen,
 	startZeitraeume,
+	vertretungKommend,
+	wocheOffen,
 	wochenDerMinis,
 	wochenZeitraum
 } from './minis';
@@ -167,14 +169,16 @@ describe('Invariante für jeden Stichtag 13.10.–12.12. (Spez. §2)', () => {
 	it.each(stichtage)('%s: Jonas und Sophie haben eine kommende Dienstwoche', (heute) => {
 		expect(kommendeWoche('k-jonas', heute)).toBe(true);
 		expect(kommendeWoche('k-sophie', heute)).toBe(true);
-		expect(naechsteDienstwoche(startDienstwochen, ['k-jonas'], heute)).toBeDefined();
+		// Spätester Zeitpunkt des Tages: Auch dann gibt es noch etwas Kommendes.
+		const jetzt = `${heute}T23:59`;
+		expect(naechsteDienstwoche(startDienstwochen, ['k-jonas'], gottesdienste, jetzt)).toBeDefined();
 		expect(
 			naechsterDienst({
 				wochen: startDienstwochen,
 				gottesdienste,
 				vertretungen: startVertretungen,
 				miniIds: ['k-sophie'],
-				heute
+				jetzt
 			})
 		).toBeDefined();
 	});
@@ -258,15 +262,25 @@ describe('Hilfen für die Ansicht', () => {
 		]);
 	});
 
-	it('naechsteDienstwoche: die laufende Woche zählt bis Samstag, nie eine Woche für alle', () => {
-		expect(naechsteDienstwoche(wochen, ['k-jonas'], '2026-11-07')?.beginn).toBe('2026-11-01');
-		expect(naechsteDienstwoche(wochen, ['k-jonas'], '2026-11-08')?.beginn).toBe('2026-11-15');
-		expect(naechsteDienstwoche(wochen, ['k-jonas'], '2026-11-22')).toBeUndefined();
+	it('wocheOffen / naechsteDienstwoche: eine Regel, solange ein Gottesdienst noch nicht begonnen hat', () => {
+		const gds = gottesdiensteAus(termine);
+		const n = (jetzt: string) => naechsteDienstwoche(wochen, ['k-jonas'], gds, jetzt)?.beginn;
+		// Woche 1.11.: Allerheiligen 1.11. 14:00 und Allerseelen 2.11. 18:30.
+		expect(n('2026-11-02T18:00')).toBe('2026-11-01');
+		expect(n('2026-11-02T18:30')).toBe('2026-11-15');
+		expect(wocheOffen(wochen[1], gds, '2026-11-03T08:00')).toBe(false);
+		// Abgesagte fehlen in den Gottesdiensten: Die Woche ist dann früher vorbei.
+		const ohneAllerseelen = gottesdiensteAus(termine, ['m-1102']);
+		expect(wocheOffen(wochen[1], ohneAllerseelen, '2026-11-01T15:00')).toBe(false);
+		expect(n('2026-11-22T08:00')).toBeUndefined();
+		expect(vertretungKommend({ gottesdienstId: 'm-1115' }, gds, '2026-11-15T09:29')).toBe(true);
+		expect(vertretungKommend({ gottesdienstId: 'm-1115' }, gds, '2026-11-15T09:30')).toBe(false);
+		expect(vertretungKommend({ gottesdienstId: 'weg' }, gds, '2026-11-01T00:00')).toBe(false);
 	});
 
-	it('naechsterDienst: der Tag zählt, bestätigte Vertretungen zählen mit', () => {
+	it('naechsterDienst: bis zum Beginn, bestätigte Vertretungen zählen mit', () => {
 		const gds = gottesdiensteAus(termine);
-		const basis = { wochen, gottesdienste: gds, vertretungen: [], heute: '2026-11-15' };
+		const basis = { wochen, gottesdienste: gds, vertretungen: [], jetzt: '2026-11-15T08:00' };
 		expect(naechsterDienst({ ...basis, miniIds: ['k-jonas'] })?.gottesdienst.id).toBe('m-1115');
 		const vertretung = {
 			id: 'v',

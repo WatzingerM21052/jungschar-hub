@@ -13,7 +13,7 @@
 		eigeneKinder,
 		familie,
 		istElternKonto,
-		kinderFuer,
+		kinderFuerAnzeige,
 		meineKinder,
 		meineMiniIds,
 		termineFuer
@@ -22,7 +22,7 @@
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { naechsteDienstwoche, naechsterDienst, wochenZeitraum } from '#lib/demo/minis.ts';
-	import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
+	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { spiele } from '#lib/demo/spiele.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -55,8 +55,16 @@
 	 * Nächstes Erlebnis: Eltern der nächste Termin der Kinder. Jugendliche und
 	 * Mitglieder der nächste eigene Dienst, ohne Dienst der nächste eigene Termin.
 	 */
-	const termin = $derived(naechsterTermin(termineFuer(demo.termine, demo.rolle, demo.kind), heute));
-	const terminKinder = $derived(termin ? kinderFuer(termin, kinder) : []);
+	// P9a (E-P9a-5): Gottesdienste zählen hier nur, wenn eines der Kinder in dieser Woche dient.
+	const termin = $derived(
+		naechsterTermin(
+			termineFuer(demo.termine, demo.rolle, demo.kind).filter(
+				(t) => !t.gottesdienst || kinderFuerAnzeige(t, kinder).length > 0
+			),
+			heute
+		)
+	);
+	const terminKinder = $derived(termin ? kinderFuerAnzeige(termin, kinder) : []);
 	// Jugendliche und Mitglieder: der nächste Gottesdienst der eigenen Dienstwoche (P9a).
 	const minis = $derived(meineMiniIds());
 	const dienst = $derived(
@@ -66,14 +74,16 @@
 					gottesdienste: alleGottesdienste(),
 					vertretungen: demo.vertretungen,
 					miniIds: minis,
-					heute
+					jetzt: jetztLokal()
 				})
 			: undefined
 	);
 	// P9a (E-P9a-1): Eltern sehen statt „Zusagen“ die nächste Dienstwoche ihrer Minis.
 	// Mit dem Kinder-Filter der Eltern nur die Minis unter den gezeigten Kindern.
 	const gezeigteMinis = $derived(minis.filter((id) => kinder.some((k) => k.id === id)));
-	const dienstwoche = $derived(naechsteDienstwoche(demo.dienstwochen, gezeigteMinis, heute));
+	const dienstwoche = $derived(
+		naechsteDienstwoche(demo.dienstwochen, gezeigteMinis, alleGottesdienste(), jetztLokal())
+	);
 	const wocheKinder = $derived(
 		dienstwoche ? kinder.filter((k) => dienstwoche.minis.includes(k.id)) : []
 	);
@@ -100,7 +110,7 @@
 	);
 	// Wie auf der Minis-Seite: offene Vertretungen fremder Minis zu kommenden Gottesdiensten.
 	const gesuche = $derived(
-		offeneVertretungen(demo.vertretungen, alleGottesdienste(), heute).filter(
+		offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).filter(
 			(v) => !minis.includes(v.von)
 		).length
 	);

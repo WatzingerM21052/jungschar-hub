@@ -50,7 +50,7 @@
 		termineDerWoche,
 		wartendeVertretungen
 	} from '#lib/leitung.ts';
-	import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
+	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
@@ -59,8 +59,9 @@
 	const sichtbareTermine = $derived(nurMinis ? nurPfarreUndMinis(demo.termine) : demo.termine);
 	const woche = $derived(termineDerWoche(sichtbareTermine, heute));
 	// P9a: Vertretungen statt freier Dienste und Tausche.
-	const frei = $derived(offeneVertretungen(demo.vertretungen, alleGottesdienste(), heute));
-	const wartend = $derived(wartendeVertretungen(demo.vertretungen));
+	const jetzt = jetztLokal();
+	const frei = $derived(offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
+	const wartend = $derived(wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);

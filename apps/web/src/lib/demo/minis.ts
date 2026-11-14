@@ -17,6 +17,7 @@ import {
 	wochenEnde,
 	tagPlus,
 	dientBei,
+	kannMelden,
 	WOCHEN_VORAUS,
 	type Dienstwoche,
 	type Gottesdienst,
@@ -98,9 +99,47 @@ export function wochenZeitraum(beginn: string): string {
 	return `${kurz(beginn)} – ${kurz(wochenEnde(beginn))}`;
 }
 
-/** Ist die Dienstwoche (Sonntag bis Samstag) am Stichtag noch nicht vorbei? */
-export const wocheKommend = (w: Pick<Dienstwoche, 'beginn'>, heute: string): boolean =>
-	wochenEnde(w.beginn) >= heute;
+const monatLang = new Intl.DateTimeFormat('de-AT', { month: 'long' });
+
+/** „22.–28. November“ bzw. „29. November – 5. Dezember“: Zeitraum als Überschrift. */
+export function wochenZeitraumLang(beginn: string): string {
+	const ende = wochenEnde(beginn);
+	const tag = (t: string) => Number(t.slice(8, 10));
+	const monat = (t: string) => monatLang.format(new Date(`${t}T12:00`));
+	return beginn.slice(0, 7) === ende.slice(0, 7)
+		? `${tag(beginn)}.–${tag(ende)}. ${monat(ende)}`
+		: `${tag(beginn)}. ${monat(beginn)} – ${tag(ende)}. ${monat(ende)}`;
+}
+
+/**
+ * Die eine Regel für „kommend“ (P9a-Fix b): Ein Gottesdienst ist kommend,
+ * solange er noch nicht begonnen hat (`kannMelden`, lokale Jetzt-Zeit). Eine
+ * Dienstwoche ist offen, solange sie nicht vorbei ist und einen kommenden
+ * Gottesdienst hat (oder gar keinen im Kalender). Abgesagte Gottesdienste
+ * fehlen schon in `gottesdienste` (`gottesdiensteAus`).
+ */
+export const gottesdienstKommend = (g: Pick<Gottesdienst, 'start'>, jetzt: string): boolean =>
+	kannMelden(g, jetzt);
+
+export function wocheOffen(
+	w: Pick<Dienstwoche, 'beginn'>,
+	gottesdienste: readonly PlanGottesdienst[],
+	jetzt: string
+): boolean {
+	if (wochenEnde(w.beginn) < jetzt.slice(0, 10)) return false;
+	const derWoche = gottesdiensteDerWoche(gottesdienste, w.beginn);
+	return derWoche.length === 0 || derWoche.some((g) => gottesdienstKommend(g, jetzt));
+}
+
+/** Ist der Gottesdienst einer Vertretung (noch) im Kalender und kommend? */
+export function vertretungKommend(
+	v: Pick<Vertretung, 'gottesdienstId'>,
+	gottesdienste: readonly PlanGottesdienst[],
+	jetzt: string
+): boolean {
+	const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
+	return !!g && gottesdienstKommend(g, jetzt);
+}
 
 /**
  * Die veröffentlichten Wochen, in denen einer der Minis eingeteilt ist, dazu
@@ -115,37 +154,39 @@ export function wochenDerMinis(
 		.sort((a, b) => a.beginn.localeCompare(b.beginn));
 }
 
-/** Die nächste eigene Dienstwoche (ohne Wochen für alle), die am Stichtag noch läuft. */
+/** Die nächste offene eigene Dienstwoche (ohne Wochen für alle), siehe `wocheOffen`. */
 export function naechsteDienstwoche(
 	wochen: readonly Dienstwoche[],
 	miniIds: readonly string[],
-	heute: string
+	gottesdienste: readonly PlanGottesdienst[],
+	jetzt: string
 ): Dienstwoche | undefined {
-	return wochenDerMinis(wochen, miniIds).find((w) => !w.alle && wocheKommend(w, heute));
+	return wochenDerMinis(wochen, miniIds).find(
+		(w) => !w.alle && wocheOffen(w, gottesdienste, jetzt)
+	);
 }
 
 /** Ein Gottesdienst, bei dem einer der eigenen Minis dient. */
 export type EigenerDienst = { woche: Dienstwoche; gottesdienst: PlanGottesdienst; mini: string };
 
 /**
- * Der nächste Gottesdienst, bei dem einer der eigenen Minis dient (eigene
- * Dienstwoche bzw. bestätigte Vertretung, `dientBei`). Es zählt der Tag:
- * Am Stichtag selbst ist der Gottesdienst noch nicht vergangen.
+ * Der nächste kommende Gottesdienst, bei dem einer der eigenen Minis dient
+ * (eigene Dienstwoche bzw. bestätigte Vertretung, `dientBei`).
  */
 export function naechsterDienst(eingabe: {
 	wochen: readonly Dienstwoche[];
 	gottesdienste: readonly PlanGottesdienst[];
 	vertretungen: readonly Vertretung[];
 	miniIds: readonly string[];
-	heute: string;
+	jetzt: string;
 }): EigenerDienst | undefined {
-	const { wochen, gottesdienste, vertretungen, miniIds, heute } = eingabe;
+	const { wochen, gottesdienste, vertretungen, miniIds, jetzt } = eingabe;
 	const geordnet = wochen
-		.filter((w) => w.veroeffentlicht && !w.alle && wocheKommend(w, heute))
+		.filter((w) => w.veroeffentlicht && !w.alle && wocheOffen(w, gottesdienste, jetzt))
 		.sort((a, b) => a.beginn.localeCompare(b.beginn));
 	for (const woche of geordnet)
 		for (const g of gottesdiensteDerWoche(gottesdienste, woche.beginn)) {
-			if (g.start.slice(0, 10) < heute) continue;
+			if (!gottesdienstKommend(g, jetzt)) continue;
 			const mini = dientBei(woche, g.id, vertretungen).find((id) => miniIds.includes(id));
 			if (mini) return { woche, gottesdienst: g, mini };
 		}

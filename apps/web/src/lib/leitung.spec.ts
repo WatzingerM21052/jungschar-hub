@@ -46,16 +46,19 @@ describe('Leitung: Kennzahlen', () => {
 		vertretung('ohne-gottesdienst', 'g-weg')
 	];
 
-	it('findet offene Vertretungen kommender Gottesdienste (der Tag zählt)', () => {
-		const ids = (heute: string) =>
-			offeneVertretungen(vertretungen, gottesdienste, heute).map((v) => v.id);
-		expect(ids('2026-10-14')).toEqual(['offen-1', 'offen-2']);
-		expect(ids('2026-10-18')).toEqual(['offen-1', 'offen-2']);
-		expect(ids('2026-10-19')).toEqual(['offen-2']);
+	it('findet offene Vertretungen kommender Gottesdienste (bis zum Beginn)', () => {
+		const ids = (jetzt: string) =>
+			offeneVertretungen(vertretungen, gottesdienste, jetzt).map((v) => v.id);
+		expect(ids('2026-10-14T12:00')).toEqual(['offen-1', 'offen-2']);
+		expect(ids('2026-10-18T09:00')).toEqual(['offen-1', 'offen-2']);
+		expect(ids('2026-10-18T09:30')).toEqual(['offen-2']);
 	});
 
-	it('zeigt nur Vertretungen, bei denen jemand übernimmt und die Bestätigung fehlt', () => {
-		expect(wartendeVertretungen(vertretungen).map((v) => v.id)).toEqual(['wartet']);
+	it('zeigt nur Vertretungen kommender Gottesdienste, bei denen jemand übernimmt und die Bestätigung fehlt', () => {
+		expect(
+			wartendeVertretungen(vertretungen, gottesdienste, '2026-10-14T12:00').map((v) => v.id)
+		).toEqual(['wartet']);
+		expect(wartendeVertretungen(vertretungen, gottesdienste, '2026-11-15T10:00')).toEqual([]);
 	});
 
 	it('summiert Anmeldungen nur bei offenem Anmeldeschluss', () => {

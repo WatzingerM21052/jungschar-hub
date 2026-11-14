@@ -12,18 +12,17 @@
 	import {
 		alleGottesdienste,
 		alleMinis,
+		jetztLokal,
 		uebernahmeAblehnen,
 		vertretungBestaetigen
 	} from '#lib/demo/minisAktionen.svelte.ts';
-	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
-	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
-		MINDESTENS_JE_WOCHE,
 		wochenHinweise,
+		zielGroesse,
 		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
@@ -35,7 +34,7 @@
 	 * Vertretungen bestätigen oder ablehnen, den Plan lesend mit Hinweisen je
 	 * Woche. Umstellen und Veröffentlichen kommen mit P9b.
 	 */
-	const heute = demoStichtag(tagSchluessel(new Date()));
+	const jetzt = jetztLokal();
 
 	type Bereich = 'vertretungen' | 'plan';
 	let bereich = $state<Bereich>('vertretungen');
@@ -44,6 +43,8 @@
 	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
 	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
 	const inVorbereitung = $derived(new Set(minis.filter((m) => m.inVorbereitung).map((m) => m.id)));
+	const oberminis = $derived(new Set(minis.filter((m) => m.obermini).map((m) => m.id)));
+	const fixeAnzahl = $derived(minis.filter((m) => !m.inVorbereitung).length);
 	const gottesdienste = $derived(alleGottesdienste());
 	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
 	const wann = (g: PlanGottesdienst) => `${formatTag(g.start)} · ${formatUhrzeit(g.start)}`;
@@ -52,23 +53,23 @@
 
 	// Nur Vertretungen zu Gottesdiensten, die es (noch) im Kalender gibt.
 	const wartend = $derived(
-		wartendeVertretungen(demo.vertretungen)
-			.filter((v) => !!gd(v.gottesdienstId))
-			.sort(nachBeginn)
+		// Nur kommende Gottesdienste: Vergangenes lässt sich nicht mehr bestätigen.
+		wartendeVertretungen(demo.vertretungen, gottesdienste, jetzt).sort(nachBeginn)
 	);
 	const ohne = $derived(
-		offeneVertretungen(demo.vertretungen, gottesdienste, heute).sort(nachBeginn)
+		offeneVertretungen(demo.vertretungen, gottesdienste, jetzt).sort(nachBeginn)
 	);
 
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
+	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
 	const hinweise = $derived(
 		Object.fromEntries(
 			veroeffentlicht
 				.filter((w) => !w.alle)
-				.map((w): [string, WochenHinweis[]] => [
+				.sort((x, y) => x.beginn.localeCompare(y.beginn))
+				.map((w, n): [string, WochenHinweis[]] => [
 					w.id,
-					// Ziel wie im Vorschlag: 5, wer übrig bleibt, kommt als Sechste dazu (E-P9-8).
-					wochenHinweise(w, minis, MINDESTENS_JE_WOCHE + 1)
+					wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n))
 				])
 				.filter(([, liste]) => liste.length > 0)
 		)
@@ -165,8 +166,19 @@
 						<span class="gd-titel">{g.titel}</span>
 						<h3>{name(v.uebernimmt)} übernimmt für {name(v.von)}</h3>
 						<div class="knoepfe">
-							<Knopf variante="haupt" onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf>
-							<Knopf onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf>
+							<Knopf
+								variante="haupt"
+								aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
+									g.start
+								)} für {name(v.von)}"
+								onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+							>
+							<Knopf
+								aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(g.start)} für {name(
+									v.von
+								)}"
+								onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+							>
 						</div>
 					</li>
 				{/each}
@@ -199,7 +211,14 @@
 			Der Plan ist veröffentlicht. Umstellen und einen neuen Plan erstellen kommt bald dazu.
 		</InfoBox>
 		<div class="plan">
-			<PlanTabelle wochen={veroeffentlicht} {gottesdienste} {namen} {inVorbereitung} {hinweise} />
+			<PlanTabelle
+				wochen={veroeffentlicht}
+				{gottesdienste}
+				{namen}
+				{inVorbereitung}
+				{oberminis}
+				{hinweise}
+			/>
 		</div>
 	{/if}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { wochenZeitraum } from '#lib/demo/minis.ts';
@@ -22,7 +23,9 @@
 		gottesdienste,
 		namen,
 		inVorbereitung,
+		oberminis = new Set<string>(),
 		eigene = [],
+		eigeneText = '(eure Dienstwoche)',
 		hinweise = {}
 	}: {
 		/** Nur veröffentlichte Wochen übergeben; sie werden hier geordnet. */
@@ -31,6 +34,10 @@
 		/** Kind-ID → Anzeigename (gleiche Vornamen mit Initial). */
 		namen: ReadonlyMap<string, string>;
 		inVorbereitung: ReadonlySet<string>;
+		/** Oberminis: dezent mit Symbol gekennzeichnet, Legende unter der Tabelle. */
+		oberminis?: ReadonlySet<string>;
+		/** Vorlese-Text für die eigenen Wochen, z. B. „(deine Dienstwoche)“. */
+		eigeneText?: string;
 		/** Eigene Minis: ihre Wochen und Namen sind hervorgehoben. */
 		eigene?: readonly string[];
 		/** Hinweise je Wochen-ID (Leitung), als Pillen. */
@@ -41,22 +48,39 @@
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 </script>
 
+{#snippet person(id: string)}
+	<span class:ich={eigene.includes(id)}
+		>{name(id)}{#if oberminis.has(id)}<span class="obermini" aria-hidden="true"
+				><Icon name="shield-check" groesse="0.85em" /></span
+			><span class="vorlesen"> (Obermini)</span>{/if}</span
+	>
+{/snippet}
+
 {#if geordnet.length === 0}
 	<Leer titel="Noch kein Plan" text="Sobald der Plan veröffentlicht ist, steht er hier." />
 {:else}
-	<table class="plan">
+	<!-- Feste Rollen: Am Handy wird die Tabelle per CSS zur Liste, die Semantik bleibt. -->
+	<table class="plan" role="table">
 		<caption class="vorlesen">Minis-Plan nach Dienstwochen</caption>
-		<thead>
-			<tr><th scope="col">Woche</th><th scope="col">Minis</th></tr>
+		<thead role="rowgroup">
+			<tr role="row"
+				><th scope="col" role="columnheader">Woche</th><th scope="col" role="columnheader">Minis</th
+				></tr
+			>
 		</thead>
-		<tbody>
+		<tbody role="rowgroup">
 			{#each geordnet as w (w.id)}
 				{@const feiertage = gottesdiensteDerWoche(gottesdienste, w.beginn).filter(
 					(g) => g.feiertag
 				)}
-				<tr class:eigene={w.minis.some((id) => eigene.includes(id))}>
-					<th scope="row">{wochenZeitraum(w.beginn)}</th>
-					<td>
+				{@const istEigene = w.minis.some((id) => eigene.includes(id))}
+				<tr role="row" class:eigene={istEigene}>
+					<th scope="row" role="rowheader"
+						>{wochenZeitraum(w.beginn)}{#if istEigene}<span class="vorlesen">
+								{eigeneText}</span
+							>{/if}</th
+					>
+					<td role="cell">
 						<div class="zelle">
 							{#if w.alle}
 								<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
@@ -64,9 +88,9 @@
 								<span class="namen">
 									{#each w.minis.filter((id) => !inVorbereitung.has(id)) as id, i (id)}{i
 											? ', '
-											: ''}<span class:ich={eigene.includes(id)}>{name(id)}</span>{/each}
+											: ''}{@render person(id)}{/each}
 									{#each w.minis.filter((id) => inVorbereitung.has(id)) as id (id)}
-										+ <span class:ich={eigene.includes(id)}>{name(id)}</span>{/each}
+										+ {@render person(id)}{/each}
 								</span>
 							{/if}
 							{#each feiertage as g (g.id)}
@@ -83,7 +107,12 @@
 			{/each}
 		</tbody>
 	</table>
-	<p class="legende">„+“ steht vor Minis in Vorbereitung, sie laufen zusätzlich mit.</p>
+	<p class="legende">
+		„+“ steht vor Minis in Vorbereitung, sie laufen zusätzlich mit.
+		{#if oberminis.size}<span class="legende-obermini"
+				><span aria-hidden="true"><Icon name="shield-check" groesse="0.95em" /></span> Obermini</span
+			>{/if}
+	</p>
 {/if}
 
 <style>
@@ -147,6 +176,22 @@
 		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
+	}
+	.obermini {
+		display: inline-flex;
+		margin-left: 2px;
+		vertical-align: -0.1em;
+		color: var(--akzent);
+	}
+	.legende-obermini {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		margin-left: var(--abstand-2);
+	}
+	.legende-obermini span {
+		display: inline-flex;
+		color: var(--akzent);
 	}
 	.legende {
 		margin: var(--abstand-2) 0 0;

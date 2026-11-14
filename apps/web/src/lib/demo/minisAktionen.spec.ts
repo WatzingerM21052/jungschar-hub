@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dientBei, type Dienstwoche, type Vertretung } from '../minis/dienstwochen';
 import {
+	alleGottesdienste,
 	ersatzVorschau,
+	jetztLokal,
 	kannNichtMelden,
 	meldungZurueckziehen,
 	uebernahmeAblehnen,
@@ -11,6 +13,7 @@ import {
 	zeitraumEintragen,
 	zeitraumLoeschen
 } from './minisAktionen.svelte';
+import { naechsterDienst } from './minis';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
 /*
@@ -374,5 +377,174 @@ describe('Zeiträume „kann nicht“', () => {
 		umkehr!();
 		expect(demo.zeitraeume.map((z) => z.id)).toEqual([id]);
 		expect(zeitraumLoeschen('z-gibt-es-nicht')).toBeNull();
+	});
+});
+
+describe('P9a-Fix W1: keine doppelte Übernahme, Bestätigen prüft nach', () => {
+	it('wer beim selben Gottesdienst schon übernimmt, übernimmt keine zweite Vertretung', () => {
+		demo.dienstwochen[2].minis.push('k-julia');
+		demo.vertretungen.push({
+			id: 'v-julia',
+			dienstwocheId: 'dw-fremd',
+			gottesdienstId: 'm-0103',
+			von: 'k-julia',
+			bestaetigt: false
+		});
+		expect(vertretungUebernehmen('v-marie', 'k-jonas')).not.toBeNull();
+		expect(vertretungUebernehmen('v-julia', 'k-jonas')).toBeNull();
+		expect(v('v-julia')?.uebernimmt).toBeUndefined();
+	});
+
+	it('wer sich beim selben Gottesdienst abgemeldet hat (auch bestätigt ersetzt), übernimmt dort nicht', () => {
+		demo.vertretungen.push(
+			{
+				id: 'v-jonas',
+				dienstwocheId: 'dw-neu',
+				gottesdienstId: 'm-1227',
+				von: 'k-jonas',
+				uebernimmt: 'k-marie',
+				bestaetigt: true
+			},
+			{
+				id: 'v-theo',
+				dienstwocheId: 'dw-neu',
+				gottesdienstId: 'm-1227',
+				von: 'k-theo',
+				bestaetigt: false
+			}
+		);
+		expect(vertretungUebernehmen('v-theo', 'k-jonas')).toBeNull();
+	});
+
+	it('Bestätigen nicht, wenn der Übernehmende an dem Tag verhindert ist', () => {
+		alsLeitung();
+		demo.zeitraeume.push({ id: 'z', miniId: 'k-theo', von: '2027-01-06', bis: '2027-01-06' });
+		expect(vertretungBestaetigen('v-wartet')).toBeNull();
+		expect(v('v-wartet')?.bestaetigt).toBe(false);
+	});
+
+	it('Bestätigen nicht, wenn der Übernehmende beim Gottesdienst schon anderweitig dient', () => {
+		alsLeitung();
+		demo.vertretungen.push({
+			id: 'v-doppelt',
+			dienstwocheId: 'dw-fremd',
+			gottesdienstId: 'm-0106',
+			von: 'k-sophie',
+			uebernimmt: 'k-theo',
+			bestaetigt: true
+		});
+		expect(vertretungBestaetigen('v-wartet')).toBeNull();
+	});
+
+	it('Bestätigen nicht für einen vergangenen Gottesdienst', () => {
+		alsLeitung();
+		demo.vertretungen.push({
+			id: 'v-alt',
+			dienstwocheId: 'dw-alt',
+			gottesdienstId: 'm-1011',
+			von: 'k-theo',
+			uebernimmt: 'k-sophie',
+			bestaetigt: false
+		});
+		expect(vertretungBestaetigen('v-alt')).toBeNull();
+		expect(v('v-alt')?.bestaetigt).toBe(false);
+	});
+});
+
+describe('Umkehren abgesichert', () => {
+	it('die Umkehr von „Ich kann nicht“ lässt eine inzwischen übernommene Meldung stehen', () => {
+		const umkehr = kannNichtMelden('dw-neu', 'm-1227', 'k-jonas')!;
+		const id = demo.vertretungen.at(-1)!.id;
+		alsSophie();
+		expect(vertretungUebernehmen(id, 'k-sophie')).not.toBeNull();
+		umkehr();
+		expect(v(id)?.uebernimmt).toBe('k-sophie');
+	});
+
+	it('die Umkehr von „Zurückziehen“ legt keine doppelte Meldung an', () => {
+		kannNichtMelden('dw-neu', 'm-1227', 'k-jonas');
+		const id = demo.vertretungen.at(-1)!.id;
+		const umkehr = meldungZurueckziehen(id)!;
+		kannNichtMelden('dw-neu', 'm-1227', 'k-jonas');
+		umkehr();
+		expect(
+			demo.vertretungen.filter((x) => x.von === 'k-jonas' && x.gottesdienstId === 'm-1227')
+		).toHaveLength(1);
+	});
+});
+
+describe('Kette: abmelden, übernehmen, bestätigen bzw. ablehnen (W3)', () => {
+	const naechster = (id: string) =>
+		naechsterDienst({
+			wochen: demo.dienstwochen,
+			gottesdienste: alleGottesdienste(),
+			vertretungen: demo.vertretungen,
+			miniIds: [id],
+			jetzt: jetztLokal()
+		})?.gottesdienst.id;
+	const woche = () => demo.dienstwochen.find((w) => w.id === 'dw-neu')!;
+
+	it('Berger meldet Jonas ab, Sophie übernimmt, Sarah bestätigt: dientBei und nächster Dienst stimmen', () => {
+		expect(naechster('k-jonas')).toBe('m-1227');
+		expect(kannNichtMelden('dw-neu', 'm-1227', 'k-jonas')).not.toBeNull();
+		const id = demo.vertretungen.at(-1)!.id;
+		alsSophie();
+		expect(vertretungUebernehmen(id, 'k-sophie')).not.toBeNull();
+		// Vor der Bestätigung ändert sich nichts.
+		expect(dientBei(woche(), 'm-1227', demo.vertretungen)).toEqual(['k-jonas', 'k-theo']);
+		alsLeitung();
+		expect(vertretungBestaetigen(id)).not.toBeNull();
+		expect(dientBei(woche(), 'm-1227', demo.vertretungen)).toEqual(['k-theo', 'k-sophie']);
+		expect(naechster('k-jonas')).toBe('m-0101');
+		expect(naechster('k-sophie')).toBe('m-1227');
+	});
+
+	it('Ablehnen öffnet die Abmeldung wieder, jemand anderes kann übernehmen', () => {
+		kannNichtMelden('dw-neu', 'm-1227', 'k-jonas');
+		const id = demo.vertretungen.at(-1)!.id;
+		alsSophie();
+		vertretungUebernehmen(id, 'k-sophie');
+		alsLeitung();
+		expect(uebernahmeAblehnen(id)).not.toBeNull();
+		expect(v(id)).toMatchObject({ bestaetigt: false });
+		expect(v(id)?.uebernimmt).toBeUndefined();
+		expect(dientBei(woche(), 'm-1227', demo.vertretungen)).toEqual(['k-jonas', 'k-theo']);
+		alsSophie();
+		expect(vertretungUebernehmen(id, 'k-sophie')).not.toBeNull();
+	});
+});
+
+describe('Geschwister Kofler (W3)', () => {
+	const alsKofler = () => {
+		demo.rolle = 'eltern';
+		demo.hauptrolle = 'eltern';
+		demo.kontoId = 'k-familie-kofler';
+	};
+	beforeEach(() => {
+		demo.dienstwochen.push({
+			id: 'dw-kofler',
+			beginn: '2027-01-03',
+			minis: ['k-valentin', 'k-magdalena', 'k-julia'],
+			veroeffentlicht: true
+		});
+		alsKofler();
+	});
+
+	it('die Eltern melden für beide Kinder ab', () => {
+		expect(kannNichtMelden('dw-kofler', 'm-0103', 'k-valentin')).not.toBeNull();
+		expect(kannNichtMelden('dw-kofler', 'm-0103', 'k-magdalena')).not.toBeNull();
+		expect(demo.vertretungen.filter((x) => x.dienstwocheId === 'dw-kofler')).toHaveLength(2);
+	});
+
+	it('ein Geschwister übernimmt nie die Meldung des anderen', () => {
+		kannNichtMelden('dw-kofler', 'm-0103', 'k-valentin');
+		const id = demo.vertretungen.at(-1)!.id;
+		expect(vertretungUebernehmen(id, 'k-magdalena')).toBeNull();
+		expect(v(id)?.uebernimmt).toBeUndefined();
+	});
+
+	it('Familie Berger meldet nicht für die Kofler-Kinder ab', () => {
+		alsBerger();
+		expect(kannNichtMelden('dw-kofler', 'm-0103', 'k-valentin')).toBeNull();
 	});
 });

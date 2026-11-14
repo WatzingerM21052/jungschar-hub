@@ -10,6 +10,7 @@
 | E-P9a-2 | Aufbau der Seite „Minis“? | **Drei Reiter:** „Meine Wochen“ · „Plan“ · „Vertretung (n)“. „Wann ich nicht kann“ ist eine eigene Karte unten in „Meine Wochen“. |
 | E-P9a-3 | Woher kommen die Minis? (Controller) | **Minis sind Kinder:** Mini-ID = Kind-ID, alle Kinder mit Gruppe `minis`. Geschwister = gemeinsames Eltern-Konto. Obermini und „in Vorbereitung“ liegen in einem kleinen Merkmal-Speicher je Kind-ID im Demo-Zustand (P9b pflegt ihn). Keine Vornamen mehr als Schlüssel. |
 | E-P9a-4 | Woher kommen die Gottesdienste? (Controller) | **Aus dem Kalender:** Kalendertermine bekommen ein Merkmal `gottesdienst: true` (kein Titelvergleich), Feiertage zusätzlich `feiertag: true`. |
+| E-P9a-5 | Welche Gottesdienste sehen Mini-Familien im Kalender? | **Alle**, weil alle kommen dürfen und es erwünscht ist. Gottesdienste der eigenen Dienstwoche sind deutlich markiert (Pille „Deine Dienstwoche“ bzw. „Dienstwoche von Jonas“ in Akzentfarbe). Kind-Marke und „Als Nächstes“ eines Kindes gibt es nur, wenn das Kind in dieser Woche laut `dientBei` dient oder die Woche „für alle“ ist; der Termin selbst bleibt sichtbar. |
 
 ## 2. Daten (Testversion, nur Fantasienamen)
 

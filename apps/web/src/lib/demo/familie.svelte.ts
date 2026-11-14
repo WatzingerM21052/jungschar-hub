@@ -8,6 +8,7 @@
 import { elternDuerfen, selbstDarf, type MeinKindRechte } from '../verwaltung/einwilligung';
 import type { Kind, Konto } from '../verwaltung/modell';
 import { elternKontoVon } from '../verwaltung/doppelrolle';
+import { dientBei, wochenBeginn } from '../minis/dienstwochen';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
@@ -128,6 +129,36 @@ export function gruppenText(kind: FamilienKind): string {
 export function kinderFuer(termin: KalenderTermin, kinder: FamilienKind[]): FamilienKind[] {
 	if (termin.fuer) return kinder.filter((k) => termin.fuer!.includes(k.id));
 	return kinder.filter((k) => k.gruppen.includes(termin.gruppe));
+}
+
+/**
+ * P9a (E-P9a-5): Bei welchen dieser Kinder ist ein Gottesdienst „ihrer“?
+ * Alle Gottesdienste stehen für alle Mini-Familien im Kalender, die Kind-Marke
+ * bekommt aber nur, wer in dieser Woche laut `dientBei` dient (eigene
+ * Dienstwoche oder bestätigte Vertretung). In einer Woche für alle sind es
+ * alle eigenen Minis (`alle: true`). Kein Gottesdienst oder keine
+ * veröffentlichte Woche: keine Kinder.
+ */
+export function kinderImDienst(
+	termin: KalenderTermin,
+	kinder: FamilienKind[]
+): { kinder: FamilienKind[]; alle: boolean } {
+	if (!termin.gottesdienst) return { kinder: [], alle: false };
+	const beginn = wochenBeginn(termin.start.slice(0, 10));
+	const woche = demo.dienstwochen.find((w) => w.veroeffentlicht && w.beginn === beginn);
+	if (!woche) return { kinder: [], alle: false };
+	if (woche.alle) return { kinder: kinder.filter((k) => k.gruppen.includes('minis')), alle: true };
+	const dienen = dientBei(woche, termin.id, demo.vertretungen);
+	return { kinder: kinder.filter((k) => dienen.includes(k.id)), alle: false };
+}
+
+/**
+ * Welche Kinder zeigt ein Termin als Marke (und für „Als Nächstes“)? Bei
+ * Gottesdiensten nur die, die dienen (E-P9a-5), sonst wie `kinderFuer`.
+ * Sichtbar bleibt der Termin über `termineFuer`.
+ */
+export function kinderFuerAnzeige(termin: KalenderTermin, kinder: FamilienKind[]): FamilienKind[] {
+	return termin.gottesdienst ? kinderImDienst(termin, kinder).kinder : kinderFuer(termin, kinder);
 }
 
 /**

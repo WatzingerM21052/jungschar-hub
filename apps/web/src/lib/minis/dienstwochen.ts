@@ -373,10 +373,38 @@ export function darfUebernehmen(eingabe: {
 	vertretungen: readonly Vertretung[];
 	zeitraeume?: readonly Zeitraum[];
 }): boolean {
+	if (eingabe.vertretung.uebernimmt || eingabe.vertretung.bestaetigt) return false;
+	return uebernahmeMoeglich(eingabe);
+}
+
+/**
+ * Kann dieser Mini bei diesem Gottesdienst einspringen, unabhängig davon, ob
+ * die Vertretung schon vergeben ist (P9a-Fix W1; auch für das Bestätigen):
+ * nicht, wer selbst nicht kann, wer bei dem Gottesdienst schon dient, an dem
+ * Tag verhindert ist oder beim selben Gottesdienst schon eine andere
+ * Vertretung übernimmt bzw. sich abgemeldet hat.
+ */
+export function uebernahmeMoeglich(eingabe: {
+	vertretung: Vertretung;
+	miniId: string;
+	woche: Dienstwoche;
+	gottesdienst: Gottesdienst;
+	vertretungen: readonly Vertretung[];
+	zeitraeume?: readonly Zeitraum[];
+}): boolean {
 	const { vertretung, miniId, woche, gottesdienst, vertretungen, zeitraeume = [] } = eingabe;
-	if (vertretung.uebernimmt || vertretung.bestaetigt) return false;
 	if (vertretung.von === miniId) return false;
-	if (dientBei(woche, gottesdienst.id, vertretungen).includes(miniId)) return false;
+	const andere = vertretungen.filter((v) => v.id !== vertretung.id);
+	if (dientBei(woche, gottesdienst.id, andere).includes(miniId)) return false;
+	if (
+		andere.some(
+			(v) =>
+				v.dienstwocheId === woche.id &&
+				v.gottesdienstId === gottesdienst.id &&
+				(v.uebernimmt === miniId || v.von === miniId)
+		)
+	)
+		return false;
 	return !verhindertAm(zeitraeume, miniId, tagVon(gottesdienst.start));
 }
 

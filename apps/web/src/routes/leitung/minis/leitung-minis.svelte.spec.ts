@@ -25,7 +25,7 @@ describe('Leitung: Minis-Plan', () => {
 		const wartet = v('v-start-wartet')!;
 		const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 		await expect.element(karte).toBeVisible();
-		await karte.getByRole('button', { name: 'Bestätigen' }).click();
+		await karte.getByRole('button', { name: /^Bestätigen:/ }).click();
 		const frage = dialog('Vertretung bestätigen?');
 		await expect.element(frage).toBeVisible();
 		await frage.getByRole('button', { name: 'Bestätigen' }).click();
@@ -36,7 +36,7 @@ describe('Leitung: Minis-Plan', () => {
 	it('Ablehnen macht die Abmeldung wieder offen, sie steht dann unter „Noch ohne Vertretung“', async () => {
 		anmelden('minis');
 		await render(Seite);
-		await page.getByRole('button', { name: 'Ablehnen' }).click();
+		await page.getByRole('button', { name: /^Ablehnen:/ }).click();
 		await dialog('Übernahme ablehnen?').getByRole('button', { name: 'Ablehnen' }).click();
 		expect(v('v-start-wartet')?.uebernimmt).toBeUndefined();
 		expect(
@@ -72,6 +72,37 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('leitung');
 		await render(Seite);
 		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Bestätigen' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, Fix-Runde', () => {
+	it('vergangene Gottesdienste: keine Bestätigen-Knöpfe', async () => {
+		anmelden('minis');
+		const w = demo.dienstwochen[0];
+		demo.vertretungen.push({
+			id: 'v-alt',
+			dienstwocheId: w.id,
+			gottesdienstId: 'm-1011',
+			von: w.minis[0],
+			uebernimmt: 'k-theo',
+			bestaetigt: false
+		});
+		await render(Seite);
+		await expect
+			.element(page.getByRole('radio', { name: /^Vertretungen/ }))
+			.toHaveAccessibleName('Vertretungen (1)');
+		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(1);
+	});
+
+	it('Oberminis im Plan gekennzeichnet, mit Legende; nirgends „wird protokolliert“', async () => {
+		anmelden('minis');
+		await render(Seite);
+		expect(document.body.textContent).not.toMatch(/protokolliert/i);
+		await page.getByRole('radio', { name: 'Plan' }).click();
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(document.querySelector('table')!.textContent).toContain('(Obermini)');
+		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
+		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});
 });

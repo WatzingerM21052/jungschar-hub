@@ -10,7 +10,8 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 	await expect(liste.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(liste.getByText('Gruppenstunde Wichtel')).toHaveCount(0);
 	// Jeder Eintrag sagt, um welches Kind und welche Gruppe es geht.
-	await expect(liste.getByText(/Jonas · Minis/).first()).toBeVisible();
+	// P9a (E-P9a-5): Gottesdienste tragen „Jonas“ nur in seiner Dienstwoche, darum irgendeine Marke.
+	await expect(liste.locator('.marke').getByText(/Jonas · /).first()).toBeVisible();
 
 	// Der Filter bleibt beim Seitenwechsel (in der App, ohne Neuladen).
 	await page

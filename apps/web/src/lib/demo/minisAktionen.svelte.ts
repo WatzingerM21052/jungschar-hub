@@ -18,6 +18,7 @@ import {
 	ersatzMeldungen,
 	gottesdiensteDerWoche,
 	kannMelden,
+	uebernahmeMoeglich,
 	type Dienstwoche,
 	type Vertretung
 } from '../minis/dienstwochen';
@@ -98,8 +99,10 @@ export function kannNichtMelden(
 		von: kindId,
 		bestaetigt: false
 	});
+	// Die Umkehr nimmt die Meldung nur weg, solange niemand übernommen hat.
 	return () => {
-		entfernen(id);
+		const jetzt = vertretung(id);
+		if (jetzt && !jetzt.uebernimmt && !jetzt.bestaetigt) entfernen(id);
 	};
 }
 
@@ -109,8 +112,16 @@ export function meldungZurueckziehen(vertretungId: string): Umkehr | null {
 	if (!v || v.bestaetigt || !istMeinMini(v.von)) return null;
 	const index = demo.vertretungen.findIndex((x) => x.id === vertretungId);
 	const weg = entfernen(vertretungId)!;
+	// Die Umkehr stellt sie nur wieder hin, wenn inzwischen keine gleiche Meldung entstand.
 	return () => {
-		demo.vertretungen.splice(index, 0, weg);
+		const schonDa = demo.vertretungen.some(
+			(x) =>
+				x.id === weg.id ||
+				(x.dienstwocheId === weg.dienstwocheId &&
+					x.gottesdienstId === weg.gottesdienstId &&
+					x.von === weg.von)
+		);
+		if (!schonDa) demo.vertretungen.splice(Math.min(index, demo.vertretungen.length), 0, weg);
 	};
 }
 
@@ -163,6 +174,21 @@ export function vertretungBestaetigen(vertretungId: string): Umkehr | null {
 	if (!darfPlanFuehren()) return null;
 	const v = vertretung(vertretungId);
 	if (!v || v.bestaetigt || !v.uebernimmt) return null;
+	// P9a-Fix W1: beim Bestätigen noch einmal prüfen, ob die Übernahme geht.
+	const w = woche(v.dienstwocheId);
+	const g = w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!w || !g || !kannMelden(g, jetztLokal())) return null;
+	if (
+		!uebernahmeMoeglich({
+			vertretung: v,
+			miniId: v.uebernimmt,
+			woche: w,
+			gottesdienst: g,
+			vertretungen: demo.vertretungen,
+			zeitraeume: demo.zeitraeume
+		})
+	)
+		return null;
 	v.bestaetigt = true;
 	return () => {
 		const jetzt = vertretung(vertretungId);

@@ -7,6 +7,7 @@
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { eigeneKinder, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
+	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -21,7 +22,9 @@
 	const aktion = $derived(naechsteAktion(aktionen, heute));
 	// P9a (E-P9a-1): die nächste Dienstwoche der eigenen Minis statt eines Einzeldienstes.
 	const minis = $derived(meineMiniIds());
-	const woche = $derived(naechsteDienstwoche(demo.dienstwochen, minis, heute));
+	const woche = $derived(
+		naechsteDienstwoche(demo.dienstwochen, minis, alleGottesdienste(), jetztLokal())
+	);
 	const wocheNamen = $derived(
 		woche
 			? eigeneKinder()

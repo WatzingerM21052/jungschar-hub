@@ -187,3 +187,29 @@ describe('Startseite: Neuigkeiten', () => {
 		}
 	});
 });
+
+describe('Startseite: Gottesdienste nur in der eigenen Dienstwoche als „Als Nächstes“ (E-P9a-5)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('ohne Dienstwoche von Jonas steht kein Gottesdienst mit Jonas-Marke vorne', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = demo.dienstwochen.map((w) => ({
+			...w,
+			minis: w.minis.filter((id) => id !== 'k-jonas')
+		}));
+		// Ein Gottesdienst morgen früh, vor allen anderen Terminen.
+		demo.termine.push({
+			id: 'm-morgen',
+			start: `${tagPlus(heute, 1)}T06:00`,
+			titel: 'Frühmesse morgen',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			gottesdienst: true
+		});
+		render(Seite, {} as never);
+		const naechstes = page.getByRole('region', { name: /^Als Nächstes/ });
+		await expect.element(naechstes).toBeVisible();
+		expect(naechstes.element().textContent).not.toContain('Frühmesse morgen');
+		expect(document.querySelector('.naechstes-minis')).toBeNull();
+	});
+});

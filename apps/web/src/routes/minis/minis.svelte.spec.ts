@@ -53,13 +53,14 @@ describe('Meine Wochen', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await expect.element(reiter('Meine Wochen')).toBeChecked();
-		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche von Jonas' });
 		await expect.element(naechste).toBeVisible();
-		expect(naechste.element().textContent).toContain('27.12. – 2.1.');
+		expect(naechste.element().textContent).toContain('27. Dezember – 2. Jänner');
 		await expect.element(naechste.getByText('Pfarrgottesdienst')).toBeVisible();
 		await expect.element(naechste.getByText('Neujahr')).toBeVisible();
 		expect(naechste.getByText('Neujahr').element().closest('li')!.classList).toContain('feiertag');
-		expect(naechste.getByRole('button', { name: /^Ich kann nicht/ }).elements()).toHaveLength(2);
+		// Eltern sprechen über ihr Kind (W2).
+		expect(naechste.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 
 		// Weihnachten (für alle) ist schon vorbei oder unter „Weitere“, nie mit Knöpfen.
 		const vergangen = [...document.querySelectorAll('details')].find((d) =>
@@ -74,20 +75,20 @@ describe('Meine Wochen', () => {
 	it('„Ich kann nicht“ mit Bestätigung, dann Status und Zurückziehen', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		await page.getByRole('button', { name: /^Ich kann nicht: .*27/ }).click();
+		await page.getByRole('button', { name: /^Jonas kann nicht: .*27/ }).click();
 		const frage = dialog('Für diesen Gottesdienst abmelden?');
 		await expect.element(frage).toBeVisible();
 		expect(frage.element().textContent).toContain(
-			'Die anderen Minis werden gefragt, die Verantwortlichen bestätigen'
+			'Jonas meldet sich für So., 27. Dez. (Pfarrgottesdienst) ab. Die Abmeldung steht dann für alle Minis im Reiter „Vertretung“'
 		);
 		expect(frage.getByRole('note').elements()).toHaveLength(0);
 		await frage.getByRole('button', { name: 'Abmelden' }).click();
 		const meldung = demo.vertretungen.find((x) => x.von === 'k-jonas')!;
 		expect(meldung).toMatchObject({ gottesdienstId: 'm-1227', bestaetigt: false });
 		await expect.element(page.getByText('Vertretung gesucht')).toBeVisible();
-		await page.getByRole('button', { name: 'Zurückziehen' }).click();
+		await page.getByRole('button', { name: /zurückziehen$/ }).click();
 		expect(demo.vertretungen.some((x) => x.von === 'k-jonas')).toBe(false);
-		expect(page.getByRole('button', { name: /^Ich kann nicht/ }).elements()).toHaveLength(2);
+		expect(page.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 	});
 
 	it('Status einer Abmeldung: wartet auf Bestätigung bzw. übernimmt, ohne Zurückziehen nach Bestätigung', async () => {
@@ -113,7 +114,7 @@ describe('Meine Wochen', () => {
 		await render(Seite);
 		await expect.element(page.getByText('Sophie übernimmt, wartet auf Bestätigung')).toBeVisible();
 		await expect.element(page.getByText('Marie übernimmt', { exact: true })).toBeVisible();
-		expect(page.getByRole('button', { name: 'Zurückziehen' }).elements()).toHaveLength(1);
+		expect(page.getByRole('button', { name: /zurückziehen$/ }).elements()).toHaveLength(1);
 	});
 
 	it('weniger als 24 Stunden vorher: Hinweis, die Verantwortlichen direkt zu verständigen', async () => {
@@ -134,7 +135,7 @@ describe('Meine Wochen', () => {
 		await page
 			.getByRole('listitem')
 			.filter({ hasText: 'Abendmesse bald' })
-			.getByRole('button', { name: /^Ich kann nicht/ })
+			.getByRole('button', { name: /^Jonas kann nicht/ })
 			.click();
 		const hinweis = dialog('Für diesen Gottesdienst abmelden?').getByRole('note');
 		await expect.element(hinweis).toBeVisible();
@@ -154,9 +155,28 @@ describe('Meine Wochen', () => {
 		demo.dienstwochen[1].minis.push('k-lena');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('heading', { name: /Dienstwoche von Jonas, Lena/ }))
+			.element(page.getByRole('heading', { name: /27\. Dezember – 2\. Jänner · Jonas, Lena/ }))
 			.toBeVisible();
 		expect(page.getByRole('button', { name: /^Lena kann nicht/ }).elements()).toHaveLength(2);
+	});
+});
+
+describe('Anrede (W2)', () => {
+	it('Jugendliche sprechen in ich/du', async () => {
+		anmelden('jugend');
+		await render(Seite);
+		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		await expect.element(naechste).toBeVisible();
+		await naechste
+			.getByRole('button', { name: /^Ich kann nicht/ })
+			.first()
+			.click();
+		const frage = dialog('Für diesen Gottesdienst abmelden?');
+		await expect.element(frage).toBeVisible();
+		expect(frage.element().textContent).toContain('Du meldest dich für');
+		await expect
+			.element(page.getByRole('heading', { name: 'Wann ich nicht kann' }))
+			.toBeInTheDocument();
 	});
 });
 
@@ -176,7 +196,7 @@ describe('Wann ich nicht kann', () => {
 		expect(demo.vertretungen.filter((x) => x.automatisch).map((x) => x.gottesdienstId)).toEqual([
 			'm-0101'
 		]);
-		const karte = page.getByRole('region', { name: 'Wann ich nicht kann' });
+		const karte = page.getByRole('region', { name: 'Wann Jonas nicht kann' });
 		await expect.element(karte.getByText(/31\. Dez\. bis .*2\. Jän\./)).toBeVisible();
 	});
 
@@ -238,19 +258,19 @@ describe('Plan', () => {
 });
 
 describe('Vertretung', () => {
-	it('offene Vertretung fremder Minis übernehmen, mit Bestätigung; danach unter „Meine Übernahmen“', async () => {
+	it('offene Vertretung fremder Minis übernehmen, mit Bestätigung; danach unter „Übernahmen von Jonas“', async () => {
 		anmelden('eltern');
 		await render(Seite);
 		await expect.element(reiter(/^Vertretung/)).toHaveAccessibleName('Vertretung (1)');
 		await reiter(/^Vertretung/).click();
 		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
-		await page.getByRole('button', { name: 'Ich kann übernehmen' }).click();
+		await page.getByRole('button', { name: /^Jonas übernimmt: / }).click();
 		await dialog('Vertretung übernehmen?').getByRole('button', { name: 'Übernehmen' }).click();
 		expect(v('v-marie')?.uebernimmt).toBe('k-jonas');
-		const uebernahmen = page.getByRole('heading', { name: 'Meine Übernahmen' });
+		const uebernahmen = page.getByRole('heading', { name: 'Übernahmen von Jonas' });
 		await expect.element(uebernahmen).toBeVisible();
 		await expect.element(page.getByText(/Jonas übernimmt, wartet auf Bestätigung/)).toBeVisible();
-		await page.getByRole('button', { name: 'Zurückziehen' }).click();
+		await page.getByRole('button', { name: /zurückziehen$/ }).click();
 		expect(v('v-marie')?.uebernimmt).toBeUndefined();
 	});
 

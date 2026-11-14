@@ -44,11 +44,11 @@ test('Minis: „Ich kann nicht“ mit Rückfrage, Rückgängig in der Meldung (P
 	if (await weitere.count()) await weitere.click();
 	await page
 		.getByRole('main')
-		.getByRole('button', { name: /^Ich kann nicht/ })
+		.getByRole('button', { name: /^Jonas kann nicht/ })
 		.first()
 		.click();
 	const frage = page.getByRole('dialog', { name: 'Für diesen Gottesdienst abmelden?' });
-	await expect(frage).toContainText('Die anderen Minis werden gefragt');
+	await expect(frage).toContainText('Die Abmeldung steht dann für alle Minis im Reiter');
 	await frage.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(page.getByRole('main').getByText('Vertretung gesucht')).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
@@ -67,7 +67,10 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ page }) => {
 	await page.goto('/minis');
 	await page.getByRole('radio', { name: /^Vertretung/ }).check();
-	await page.getByRole('button', { name: 'Ich kann übernehmen' }).first().click();
+	await page
+		.getByRole('button', { name: /^Jonas übernimmt: / })
+		.first()
+		.click();
 	await page
 		.getByRole('dialog', { name: 'Vertretung übernehmen?' })
 		.getByRole('button', { name: 'Übernehmen' })

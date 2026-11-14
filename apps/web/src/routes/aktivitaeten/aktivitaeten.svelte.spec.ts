@@ -5,7 +5,7 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
-import { wochenBeginn } from '#lib/minis/dienstwochen.ts';
+import { tagPlus, wochenBeginn } from '#lib/minis/dienstwochen.ts';
 import Seite from './+page.svelte';
 
 // Die Dienstwoche liegt relativ zum Stichtag, damit der Test nicht am echten Datum hängt.
@@ -28,7 +28,8 @@ describe('Aktivitäten (Rework P2)', () => {
 
 	it('Minis-Vorschau zeigt die nächste Dienstwoche (P9a), sonst „Keine Dienstwoche eingeteilt“', async () => {
 		anmelden('eltern');
-		const beginn = wochenBeginn(heute);
+		// Die Woche nach dem Stichtag: Ihre Gottesdienste haben sicher noch nicht begonnen.
+		const beginn = wochenBeginn(tagPlus(heute, 7));
 		demo.dienstwochen = [{ id: 'dw', beginn, minis: ['k-jonas'], veroeffentlicht: true }];
 		await render(Seite);
 		await expect.element(page.getByText(/Nächste Dienstwoche: \d+\.\d+\. – /)).toBeVisible();
