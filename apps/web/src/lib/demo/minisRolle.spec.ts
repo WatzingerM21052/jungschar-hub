@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Person } from '../verwaltung/modell';
 import { darfMinisFuehren, hatGlRecht, istMinisVerantwortlich } from '../verwaltung/rechte';
-import { dienstEinteilen, tauschBestaetigen, uebernahmeAblehnen } from './minisAktionen.svelte';
+import { uebernahmeAblehnen, vertretungBestaetigen } from './minisAktionen.svelte';
 import {
 	glErnennen,
 	minisEntziehen,
@@ -18,7 +18,7 @@ const alsLeitung = (personId: string) => {
 	demo.hauptrolle = 'leitung';
 	demo.ichId = personId;
 };
-const stand = () => JSON.stringify({ d: demo.dienstplan, t: demo.tausch });
+const stand = () => JSON.stringify({ w: demo.dienstwochen, v: demo.vertretungen });
 
 describe('Rechte: Minis-Verantwortliche', () => {
 	const p = (stufe: Person['stufe'], minis?: boolean): Person => ({
@@ -78,18 +78,17 @@ describe('Minis-Plan führen', () => {
 	it('Katrin (GL ohne Rolle) ändert nichts', () => {
 		alsLeitung('p-katrin');
 		const vorher = stand();
-		expect(dienstEinteilen('g-1018', 4, 'Paul')).toBeNull();
-		tauschBestaetigen('tb-1');
-		uebernahmeAblehnen('tb-1');
+		// P9a: Vertretungen statt Tausch je Dienstrolle.
+		expect(vertretungBestaetigen('v-start-wartet')).toBeNull();
+		expect(uebernahmeAblehnen('v-start-wartet')).toBeNull();
 		expect(stand()).toBe(vorher);
 	});
 
 	for (const id of ['p-sarah', 'p-markus', 'p-theresa', 'p-johanna']) {
-		it(`${id} teilt ein und bestätigt`, () => {
+		it(`${id} bestätigt Vertretungen`, () => {
 			alsLeitung(id);
-			expect(dienstEinteilen('g-1018', 4, 'Paul')).not.toBeNull();
-			tauschBestaetigen('tb-1');
-			expect(demo.tausch.some((t) => t.id === 'tb-1')).toBe(false);
+			expect(vertretungBestaetigen('v-start-wartet')).not.toBeNull();
+			expect(demo.vertretungen.find((v) => v.id === 'v-start-wartet')?.bestaetigt).toBe(true);
 		});
 	}
 });

@@ -84,7 +84,10 @@ describe('Minis als Kinder (E-P9a-3)', () => {
 		for (const m of minis) {
 			const kind = startKinder.find((k) => k.id === m.id)!;
 			if (['k-jonas', 'k-sophie', 'k-elias', 'k-hannah'].includes(kind.id)) continue;
-			expect(kind.eltern.every((id) => kontoIds.has(id)), kind.id).toBe(true);
+			expect(
+				kind.eltern.every((id) => kontoIds.has(id)),
+				kind.id
+			).toBe(true);
 			expect(kind.eltern).toHaveLength(1);
 			expect(kind.geburtsdatum! > '2008-12-12', kind.id).toBe(true);
 			expect(kind.einwilligung.gesundheit?.am, kind.id).toBe('2026-09-01');
@@ -100,9 +103,7 @@ describe('Minis als Kinder (E-P9a-3)', () => {
 
 describe('Gottesdienste aus dem Kalender (E-P9a-4)', () => {
 	it('nur Termine mit Merkmal, geordnet, Feiertage markiert', () => {
-		expect(gottesdienste.every((g) => termine.find((t) => t.id === g.id)?.gottesdienst)).toBe(
-			true
-		);
+		expect(gottesdienste.every((g) => termine.find((t) => t.id === g.id)?.gottesdienst)).toBe(true);
 		expect(gottesdienste.map((g) => g.start)).toEqual(
 			[...gottesdienste.map((g) => g.start)].sort()
 		);
@@ -142,7 +143,10 @@ describe('Start-Plan', () => {
 		for (const w of wochen) {
 			const fixe = w.minis.filter((id) => fix.some((m) => m.id === id));
 			expect(fixe, w.beginn).toHaveLength(5);
-			expect(w.minis.some((id) => minis.find((m) => m.id === id)?.obermini), w.beginn).toBe(true);
+			expect(
+				w.minis.some((id) => minis.find((m) => m.id === id)?.obermini),
+				w.beginn
+			).toBe(true);
 			expect(w.minis.includes('k-valentin')).toBe(w.minis.includes('k-magdalena'));
 		}
 		// Die beiden in Vorbereitung laufen in verschiedenen Teams mit.
@@ -199,9 +203,7 @@ describe('Invariante für jeden Stichtag 13.10.–12.12. (Spez. §2)', () => {
 	});
 
 	it('Zeitraum für Jonas nach dem 12.12.', () => {
-		expect(startZeitraeume.some((z) => z.miniId === 'k-jonas' && z.von > '2026-12-12')).toBe(
-			true
-		);
+		expect(startZeitraeume.some((z) => z.miniId === 'k-jonas' && z.von > '2026-12-12')).toBe(true);
 	});
 });
 

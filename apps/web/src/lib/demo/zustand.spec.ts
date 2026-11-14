@@ -54,22 +54,28 @@ import {
 	widerrufen
 } from './zustand.svelte';
 import {
-	dienstZusagen,
-	tauschAnfragen,
+	alleGottesdienste,
+	kannNichtMelden,
+	meldungZurueckziehen,
+	uebernahmeAblehnen,
 	uebernahmeZurueckziehen,
-	uebernehmen,
-	zusageZuruecknehmen,
-	dienstEinteilen,
-	tauschBestaetigen,
-	uebernahmeAblehnen
+	vertretungBestaetigen,
+	vertretungUebernehmen
 } from './minisAktionen.svelte';
+import { gottesdiensteDerWoche } from '../minis/dienstwochen';
 import { terminAlsEingabe, type TerminEingabe } from '../eingaben';
 import { termine } from './termine';
 import { einteilungAnlegen } from './einteilungAktionen.svelte';
 import { papierHochladen } from './papierAktionen.svelte';
 
-const dienst = (gottesdienstId: string, index: number) =>
-	demo.dienstplan.find((g) => g.id === gottesdienstId)!.dienste[index];
+/** P9a: eine Vertretung aus den Startdaten. */
+const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);
+
+/** P9a: Jonas' Dienstwoche nach dem Prüffenster und ihr erster Gottesdienst. */
+function jonasDienst() {
+	const w = demo.dienstwochen.find((x) => x.minis.includes('k-jonas') && x.beginn > '2026-12-12')!;
+	return { w, g: gottesdiensteDerWoche(alleGottesdienste(), w.beginn)[0] };
+}
 
 describe('Demo-Zustand: Leitung', () => {
 	// Aktionen der Leitung: protokolliert wird die Leitungsperson, nicht das Familienkonto.
@@ -78,39 +84,27 @@ describe('Demo-Zustand: Leitung', () => {
 		demo.rolle = 'leitung';
 	});
 
-	it('bestätigt einen Tausch: Dienst wechselt, Anfrage ist erledigt', () => {
+	// P9a: Tausch und Einteilen je Dienstrolle gibt es nicht mehr; die
+	// Vertretungen sind ausführlich in minisAktionen.spec.ts getestet.
+	it('bestätigt eine Vertretung, der Plan selbst bleibt', () => {
 		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
-		tauschBestaetigen('tb-1');
-		expect(dienst('g-1025', 3)).toEqual({ rolle: 'Weihrauchfass', mini: 'Hanna' });
-		expect(demo.tausch.map((t) => t.id)).toEqual(['tb-2', 'tb-3']);
+		const plan = JSON.stringify(demo.dienstwochen);
+		expect(vertretungBestaetigen('v-start-wartet')).not.toBeNull();
+		expect(vertretung('v-start-wartet')?.bestaetigt).toBe(true);
+		expect(JSON.stringify(demo.dienstwochen)).toBe(plan);
 	});
 
-	it('ändert ohne Meldung nichts', () => {
-		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
-		tauschBestaetigen('tb-2');
-		expect(dienst('g-1101', 1).mini).toBe('Hanna');
-		expect(demo.tausch).toHaveLength(3); // tb-3 seit Design-Runde D1
+	it('ohne Übernahme gibt es nichts zu bestätigen', () => {
+		demo.ichId = 'p-sarah';
+		expect(vertretungBestaetigen('v-start-offen')).toBeNull();
+		expect(vertretung('v-start-offen')?.bestaetigt).toBe(false);
 	});
 
-	it('lässt die Anfrage nach einer Ablehnung offen', () => {
-		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
-		uebernahmeAblehnen('tb-1');
-		expect(demo.tausch.find((t) => t.id === 'tb-1')?.uebernimmt).toBeUndefined();
-		expect(dienst('g-1025', 3).mini).toBe('Elias');
-	});
-
-	it('teilt freie Dienste ein und gibt sie wieder frei', () => {
-		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
-		dienstEinteilen('g-1018', 4, 'Paul');
-		expect(dienst('g-1018', 4).mini).toBe('Paul');
-		dienstEinteilen('g-1018', 4, null);
-		expect(dienst('g-1018', 4).mini).toBeNull();
-	});
-
-	it('teilt niemanden doppelt im selben Gottesdienst ein', () => {
-		demo.ichId = 'p-sarah'; // P0b: Minis-Verantwortliche
-		dienstEinteilen('g-1018', 4, 'Mia');
-		expect(dienst('g-1018', 4).mini).toBeNull();
+	it('lässt die Meldung nach einer Ablehnung offen', () => {
+		demo.ichId = 'p-sarah';
+		uebernahmeAblehnen('v-start-wartet');
+		expect(vertretung('v-start-wartet')).toMatchObject({ bestaetigt: false });
+		expect(vertretung('v-start-wartet')?.uebernimmt).toBeUndefined();
 	});
 
 	it('trägt abgeholte Fundstücke aus, auch wenn sie gemeldet waren', () => {
@@ -236,11 +230,14 @@ describe('Demo-Zustand: Leitung', () => {
 
 	it('setzt alles zurück', () => {
 		demo.rolle = 'leitung';
-		tauschBestaetigen('tb-1');
+		demo.ichId = 'p-sarah';
+		vertretungBestaetigen('v-start-wartet');
+		demo.zeitraeume = [];
 		demoZuruecksetzen();
 		expect(demo.rolle).toBe('eltern');
-		expect(demo.tausch).toHaveLength(3); // tb-3 seit Design-Runde D1
-		expect(dienst('g-1025', 3).mini).toBe('Elias');
+		expect(vertretung('v-start-wartet')?.bestaetigt).toBe(false);
+		expect(demo.vertretungen).toHaveLength(2);
+		expect(demo.zeitraeume).toHaveLength(1);
 	});
 });
 
@@ -265,39 +262,41 @@ describe('Demo-Zustand: Umkehr', () => {
 		umkehrbar(() => fundAustragen('fs-2'));
 	});
 	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
-	it('Dienst einteilen stellt die vorige Person wieder her', () => {
+	it('Vertretung bestätigen lässt sich zurücknehmen', () => {
 		demo.rolle = 'leitung';
 		demo.ichId = 'p-sarah';
-		umkehrbar(() => dienstEinteilen('g-1018', 4, 'Paul'));
+		umkehrbar(() => vertretungBestaetigen('v-start-wartet'));
 	});
 	it('Galerie-Sichtbarkeit lässt sich zurückstellen', () => {
 		demo.rolle = 'leitung';
 		umkehrbar(() => albumSichtbarkeit(demo.alben[0].id, 'oeffentlich'));
 	});
 	// Familie Berger verwaltet Jonas (P0: nur eigene Minis).
-	it('„Zusagen“ lässt sich zurücknehmen', () =>
-		umkehrbar(() => dienstZusagen('g-1018:Leuchter:Jonas')));
-	it('Tauschanfrage lässt sich zurückziehen', () =>
-		umkehrbar(() => tauschAnfragen('g-1018', 'Leuchter', 'Jonas')));
+	it('„Ich kann nicht“ lässt sich zurücknehmen', () => {
+		const { w, g } = jonasDienst();
+		umkehrbar(() => kannNichtMelden(w.id, g.id, 'k-jonas'));
+	});
 	it('„Ich kann übernehmen“ lässt sich zurückziehen', () =>
-		umkehrbar(() => uebernehmen('tb-2', 'Jonas')));
+		umkehrbar(() => vertretungUebernehmen('v-start-offen', 'k-jonas')));
 
 	it('gibt null zurück, wenn sich nichts ändert', () => {
 		expect(fundAustragen('gibt-es-nicht')).toBeNull();
-		expect(dienstEinteilen('g-1018', 4, 'Mia')).toBeNull(); // Mia ist schon eingeteilt
-		dienstZusagen('s');
-		expect(dienstZusagen('s')).toBeNull();
-		expect(uebernehmen('tb-1', 'Lena')).toBeNull(); // hat schon jemand übernommen
+		const { w, g } = jonasDienst();
+		kannNichtMelden(w.id, g.id, 'k-jonas');
+		expect(kannNichtMelden(w.id, g.id, 'k-jonas')).toBeNull(); // schon gemeldet
+		expect(vertretungUebernehmen('v-start-wartet', 'k-jonas')).toBeNull(); // schon vergeben
 	});
 
 	it('benannte Gegenstücke heben die Aktion auf', () => {
 		const vorher = kopie();
-		dienstZusagen('s');
-		zusageZuruecknehmen('s');
+		const { w, g } = jonasDienst();
+		kannNichtMelden(w.id, g.id, 'k-jonas');
+		const meldung = demo.vertretungen.find((v) => v.von === 'k-jonas')!;
+		meldungZurueckziehen(meldung.id);
 		fundMelden('fs-1');
 		fundMeldungZurueckziehen('fs-1');
-		uebernehmen('tb-2', 'Lena');
-		uebernahmeZurueckziehen('tb-2');
+		vertretungUebernehmen('v-start-offen', 'k-jonas');
+		uebernahmeZurueckziehen('v-start-offen');
 		expect(kopie()).toEqual(vorher);
 	});
 

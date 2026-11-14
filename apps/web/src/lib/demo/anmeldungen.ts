@@ -178,11 +178,7 @@ function liste(
 			status: i < plaetze ? 'angemeldet' : 'warteliste',
 			gruppe:
 				bekannt?.gruppe ??
-				(!nurJungschar && minisVornamen.includes(vorname)
-					? 'Minis'
-					: n % 2
-						? 'Füchse'
-						: 'Wichtel'),
+				(!nurJungschar && minisVornamen.includes(vorname) ? 'Minis' : n % 2 ? 'Füchse' : 'Wichtel'),
 			allergene: allergeneFuerAnmeldung(bekannt?.kind, allergenMuster[n % allergenMuster.length]),
 			ernaehrung: ernaehrungFuerAnmeldung(
 				bekannt?.kind,
