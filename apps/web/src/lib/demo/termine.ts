@@ -2,6 +2,12 @@
  * Fantasie-Termine Oktober–Dezember 2026 (Testversion). Gruppenstunden der
  * Füchse und Pfarrgottesdienste reichen bis nach dem 12.12., damit an jedem
  * Stichtag des Prüffensters (13.10.–12.12.) noch welche anstehen.
+ *
+ * P9a: Die Gottesdienste (`gottesdienst: true`) reichen bis Mitte Jänner, damit
+ * der Minis-Plan ab dem 11.10. (13 Wochen) in jeder Woche Gottesdienste hat:
+ * dazu ein paar Werktagsmessen, Allerseelen und Maria Empfängnis als
+ * Feiertage und die Weihnachtswoche. Die Adventkranzsegnung (Samstag) zählt
+ * bewusst nicht als Gottesdienst, Christkönig (Pfarre, Sonntag) schon.
  */
 export type Sondergruppe = 'minis' | 'pfarre' | 'aktion';
 /** Jungschar-Gruppen-ID (aus demo.gruppen) oder eine Sondergruppe. */
@@ -23,7 +29,30 @@ export type KalenderTermin = {
 	fuer?: string[];
 	hinweis?: string;
 	aktionId?: string;
+	/**
+	 * Ein Gottesdienst, zu dem das Minis-Team der Woche kommt (P9a, E-P9a-4):
+	 * ein eigenes Merkmal statt eines Titelvergleichs.
+	 */
+	gottesdienst?: true;
+	/** Feiertag (z. B. Allerheiligen): steht im Minis-Plan rot in der Woche. */
+	feiertag?: true;
 };
+
+/** Ein Gottesdienst der Pfarrkirche, zu dem die Minis kommen (P9a). */
+const messe = (
+	id: string,
+	start: string,
+	titel: string,
+	extra: Partial<KalenderTermin> = {}
+): KalenderTermin => ({
+	id,
+	start,
+	titel,
+	ort: 'Pfarrkirche',
+	gruppe: 'minis',
+	gottesdienst: true,
+	...extra
+});
 
 export const termine: KalenderTermin[] = [
 	{
@@ -42,6 +71,8 @@ export const termine: KalenderTermin[] = [
 		ort: 'Pfarrheim',
 		gruppe: 'wichtel'
 	},
+	// P9a: erster Sonntag des Minis-Plans, liegt vor jedem Stichtag.
+	messe('m-1011', '2026-10-11T09:30', 'Pfarrgottesdienst'),
 	{
 		id: 'f-1016',
 		start: '2026-10-16T16:00',
@@ -73,8 +104,10 @@ export const termine: KalenderTermin[] = [
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
 		gruppe: 'minis',
+		gottesdienst: true,
 		hinweis: '9:10 in der Sakristei'
 	},
+	messe('m-1021', '2026-10-21T18:30', 'Abendmesse'),
 	{
 		id: 'f-1023',
 		start: '2026-10-23T16:00',
@@ -89,15 +122,19 @@ export const termine: KalenderTermin[] = [
 		start: '2026-10-25T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
 	{
 		id: 'm-1101',
 		start: '2026-11-01T14:00',
 		titel: 'Allerheiligen mit Friedhofsgang',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true,
+		feiertag: true
 	},
+	messe('m-1102', '2026-11-02T18:30', 'Allerseelen', { feiertag: true }),
 	{
 		id: 'a-1107',
 		start: '2026-11-07T08:30',
@@ -113,7 +150,8 @@ export const termine: KalenderTermin[] = [
 		start: '2026-11-08T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
 	{
 		id: 'p-1111',
@@ -136,8 +174,10 @@ export const termine: KalenderTermin[] = [
 		start: '2026-11-15T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
+	messe('m-1118', '2026-11-18T18:30', 'Abendmesse'),
 	{
 		id: 'f-1120',
 		start: '2026-11-20T16:00',
@@ -151,7 +191,8 @@ export const termine: KalenderTermin[] = [
 		start: '2026-11-22T09:30',
 		titel: 'Christkönig: Aufnahme neuer Jungscharkinder und Minis',
 		ort: 'Pfarrkirche',
-		gruppe: 'pfarre'
+		gruppe: 'pfarre',
+		gottesdienst: true
 	},
 	{
 		id: 'f-1127',
@@ -173,7 +214,8 @@ export const termine: KalenderTermin[] = [
 		start: '2026-11-29T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
 	{
 		id: 'f-1204',
@@ -183,13 +225,16 @@ export const termine: KalenderTermin[] = [
 		ort: 'Pfarrheim',
 		gruppe: 'fuechse'
 	},
+	messe('m-1205', '2026-12-05T06:30', 'Rorate'),
 	{
 		id: 'm-1206',
 		start: '2026-12-06T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
+	messe('m-1208', '2026-12-08T09:30', 'Maria Empfängnis', { feiertag: true }),
 	{
 		id: 'f-1211',
 		start: '2026-12-11T16:00',
@@ -213,7 +258,8 @@ export const termine: KalenderTermin[] = [
 		start: '2026-12-13T09:30',
 		titel: 'Pfarrgottesdienst',
 		ort: 'Pfarrkirche',
-		gruppe: 'minis'
+		gruppe: 'minis',
+		gottesdienst: true
 	},
 	{
 		id: 'f-1218',
@@ -222,7 +268,17 @@ export const termine: KalenderTermin[] = [
 		titel: 'Gruppenstunde Füchse',
 		ort: 'Pfarrheim',
 		gruppe: 'fuechse'
-	}
+	},
+	// P9a: Weihnachtswoche (im Minis-Plan „für alle“) und die Wochen bis Mitte Jänner.
+	messe('m-1220', '2026-12-20T09:30', 'Pfarrgottesdienst'),
+	messe('m-1224', '2026-12-24T16:00', 'Heiliger Abend: Kindermette', { feiertag: true }),
+	messe('m-1225', '2026-12-25T09:30', 'Christtag', { feiertag: true }),
+	messe('m-1226', '2026-12-26T09:30', 'Stefanitag', { feiertag: true }),
+	messe('m-1227', '2026-12-27T09:30', 'Pfarrgottesdienst'),
+	messe('m-0101', '2027-01-01T09:30', 'Neujahr', { feiertag: true }),
+	messe('m-0103', '2027-01-03T09:30', 'Pfarrgottesdienst'),
+	messe('m-0106', '2027-01-06T09:30', 'Heilige Drei Könige', { feiertag: true }),
+	messe('m-0110', '2027-01-10T09:30', 'Pfarrgottesdienst')
 ];
 
 /**

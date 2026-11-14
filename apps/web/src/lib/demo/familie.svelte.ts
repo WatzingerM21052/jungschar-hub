@@ -148,9 +148,12 @@ export function termineFuer(
 	return termine.filter((t) => kinderFuer(t, kind).length > 0);
 }
 
-/** Die Minis, deren Dienste das angemeldete Konto verwaltet. */
-export function meineMinis(): string[] {
+/**
+ * Die Minis, deren Dienste das angemeldete Konto verwaltet, als Kind-IDs
+ * (Rework P9a, E-P9a-3: Vornamen nur noch zur Anzeige). Die Leitung hat keine.
+ */
+export function meineMiniIds(): string[] {
 	return eigeneKinder()
 		.filter((k) => k.gruppen.includes('minis'))
-		.map((k) => k.vorname);
+		.map((k) => k.id);
 }

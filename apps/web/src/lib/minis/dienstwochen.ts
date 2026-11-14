@@ -53,8 +53,8 @@ export type Dienstwoche = {
 	alle?: boolean;
 };
 
-/** Ein Gottesdienst aus dem Kalender. */
-export type Gottesdienst = { id: string; start: string; titel: string };
+/** Ein Gottesdienst aus dem Kalender (P9a: Feiertage stehen wie am Papierplan rot in der Woche). */
+export type Gottesdienst = { id: string; start: string; titel: string; feiertag?: boolean };
 
 export type Vertretung = {
 	id: string;
@@ -99,11 +99,14 @@ export function wochenBeginn(tag: string): string {
 /** Der Samstag, mit dem die Dienstwoche endet. */
 export const wochenEnde = (beginn: string): string => tagPlus(beginn, 6);
 
-/** Die Gottesdienste einer Dienstwoche, zeitlich geordnet. */
-export function gottesdiensteDerWoche(
-	gottesdienste: readonly Gottesdienst[],
+/**
+ * Die Gottesdienste einer Dienstwoche, zeitlich geordnet. Generisch, damit
+ * zusätzliche Felder (Ort, Hinweis) für die Ansicht erhalten bleiben (P9a).
+ */
+export function gottesdiensteDerWoche<G extends Gottesdienst>(
+	gottesdienste: readonly G[],
 	beginn: string
-): Gottesdienst[] {
+): G[] {
 	const ende = wochenEnde(beginn);
 	return gottesdienste
 		.filter((g) => tagVon(g.start) >= beginn && tagVon(g.start) <= ende)

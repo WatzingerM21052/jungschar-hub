@@ -11,7 +11,6 @@ import { gesundheitGueltig } from '../verwaltung/einwilligung';
 import type { Kind } from '../verwaltung/modell';
 import { aktionen } from './aktionen';
 import { startKinder, startVerwaltungsgruppen } from './verwaltung';
-import { minisDerGruppe } from './minis';
 
 /**
  * Fester Schnappschuss-Stichtag für diese Testdaten (keine Zeitregel, darum
@@ -19,6 +18,13 @@ import { minisDerGruppe } from './minis';
  * gültiger Einwilligung in Gesundheitsdaten (Spez. §4.5, Paket 4 Follow-up A).
  */
 const STICHTAG = '2026-10-13';
+
+/**
+ * Erfundene Vornamen, die in den Anmeldelisten als „Minis“ stehen. Bis P9a
+ * kam die Liste aus dem alten Minis-Dienstplan; sie bleibt hier fest, damit
+ * Anmeldungen und Küchenübersicht gleich bleiben.
+ */
+const minisVornamen = ['Elias', 'Hanna', 'Jonas', 'Leon', 'Mia', 'Paul', 'Sophie'];
 
 /**
  * Allergene für eine Anmeldung (Küchenübersicht): Ein bekanntes Kind ohne
@@ -172,7 +178,7 @@ function liste(
 			status: i < plaetze ? 'angemeldet' : 'warteliste',
 			gruppe:
 				bekannt?.gruppe ??
-				(!nurJungschar && minisDerGruppe.includes(vorname)
+				(!nurJungschar && minisVornamen.includes(vorname)
 					? 'Minis'
 					: n % 2
 						? 'Füchse'

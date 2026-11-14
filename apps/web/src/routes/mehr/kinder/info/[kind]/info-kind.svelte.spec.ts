@@ -192,8 +192,8 @@ describe('InfoKind: Termine und Aktionen', () => {
 	});
 
 	it('keine Termine mehr: ein Satz statt einer leeren Liste', async () => {
-		// Nach dem letzten Testtermin (18.12.).
-		render(InfoKind, { kind: elias(), kopplung: kopplung(), stichtag: '2026-12-19' });
+		// Nach dem letzten Testtermin (P9a: Gottesdienste bis 10.01.2027).
+		render(InfoKind, { kind: elias(), kopplung: kopplung(), stichtag: '2027-01-11' });
 		await expect.element(page.getByText('Gerade stehen keine Termine an.')).toBeVisible();
 	});
 });

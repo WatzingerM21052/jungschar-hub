@@ -2,7 +2,15 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
-import { dienstplan as startplan, tauschboerse as starttausch, type Tauschanfrage } from './minis';
+import {
+	startDienstwochen,
+	startMinisMerkmale,
+	startVertretungen,
+	startZeitraeume,
+	type MiniMerkmale,
+	type MiniZeitraum
+} from './minis';
+import type { Dienstwoche, Vertretung } from '../minis/dienstwochen';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
@@ -98,8 +106,6 @@ import { tagSchluessel } from '../kalender';
 import type { GespeicherteMeldung } from '../meldungen';
 import { meldungenStart } from './meldungenStart';
 
-export type Tausch = Tauschanfrage;
-
 import type { Rolle } from './konten';
 export type { Rolle } from './konten';
 
@@ -116,10 +122,15 @@ function startzustand() {
 		rolle: 'eltern' as Rolle,
 		/** Rolle aus der Anmeldung (Kontoart), für Navigation und Kopfzeile. */
 		hauptrolle: 'eltern' as Rolle,
-		/** Dienste, die Familien mit „Zusagen“ zugesagt haben (Schlüssel: gottesdienstId:rolle:mini). */
-		zugesagt: [] as string[],
-		dienstplan: structuredClone(startplan),
-		tausch: structuredClone(starttausch) as Tausch[],
+		/**
+		 * Minis nach Dienstwochen (Rework P9a): der veröffentlichte Plan, die
+		 * Vertretungen je Gottesdienst, die Zeiträume „kann nicht“ und die
+		 * Merkmale je Kind-ID (Obermini, in Vorbereitung; gepflegt mit P9b).
+		 */
+		dienstwochen: structuredClone(startDienstwochen) as Dienstwoche[],
+		vertretungen: structuredClone(startVertretungen) as Vertretung[],
+		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
+		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
 		termine: structuredClone(starttermine) as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
 		fundGemeldet: [] as string[],

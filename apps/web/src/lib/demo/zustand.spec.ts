@@ -389,7 +389,20 @@ describe('Demo-Zustand: Konto', () => {
 			'k-familie-pichler',
 			'k-familie-moser',
 			'k-familie-gruber',
-			'k-familie-lang'
+			'k-familie-lang',
+			// P9a: Eltern der neuen Minis (Familie Kofler mit zwei Minis).
+			'k-familie-kofler',
+			'k-familie-ebner',
+			'k-familie-holzer',
+			'k-familie-wallner',
+			'k-familie-haas',
+			'k-familie-auer',
+			'k-familie-riedl',
+			'k-familie-seidl',
+			'k-familie-wimmer',
+			'k-familie-lechner',
+			'k-familie-strasser',
+			'k-familie-brandl'
 		]);
 		demo.kontoId = 'k-elias';
 		demo.konten[0].name = 'Geändert';
