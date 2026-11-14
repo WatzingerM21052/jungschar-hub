@@ -1,0 +1,192 @@
+<script lang="ts">
+	import Leer from '#lib/components/Leer.svelte';
+	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
+	import { wochenZeitraum } from '#lib/demo/minis.ts';
+	import { formatTag } from '#lib/format.ts';
+	import {
+		gottesdiensteDerWoche,
+		hinweisText,
+		type Dienstwoche,
+		type WochenHinweis
+	} from '#lib/minis/dienstwochen.ts';
+
+	/*
+	 * Der Minis-Plan wie am bisherigen Papierplan (Rework P9a, Spez. §4/§5):
+	 * Zeitraum links, Namen rechts, Minis in Vorbereitung mit „+“, Feiertage
+	 * der Woche rot, die Woche für alle mit Hinweistext. Am Handy wird die
+	 * Tabelle per CSS zur Liste. Nur lesend; dieselbe Tabelle auf /minis und
+	 * im Leitungsraum (dort mit Hinweisen je Woche).
+	 */
+	let {
+		wochen,
+		gottesdienste,
+		namen,
+		inVorbereitung,
+		eigene = [],
+		hinweise = {}
+	}: {
+		/** Nur veröffentlichte Wochen übergeben; sie werden hier geordnet. */
+		wochen: readonly Dienstwoche[];
+		gottesdienste: readonly PlanGottesdienst[];
+		/** Kind-ID → Anzeigename (gleiche Vornamen mit Initial). */
+		namen: ReadonlyMap<string, string>;
+		inVorbereitung: ReadonlySet<string>;
+		/** Eigene Minis: ihre Wochen und Namen sind hervorgehoben. */
+		eigene?: readonly string[];
+		/** Hinweise je Wochen-ID (Leitung), als Pillen. */
+		hinweise?: Record<string, readonly WochenHinweis[]>;
+	} = $props();
+
+	const geordnet = $derived([...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn)));
+	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
+</script>
+
+{#if geordnet.length === 0}
+	<Leer titel="Noch kein Plan" text="Sobald der Plan veröffentlicht ist, steht er hier." />
+{:else}
+	<table class="plan">
+		<caption class="vorlesen">Minis-Plan nach Dienstwochen</caption>
+		<thead>
+			<tr><th scope="col">Woche</th><th scope="col">Minis</th></tr>
+		</thead>
+		<tbody>
+			{#each geordnet as w (w.id)}
+				{@const feiertage = gottesdiensteDerWoche(gottesdienste, w.beginn).filter(
+					(g) => g.feiertag
+				)}
+				<tr class:eigene={w.minis.some((id) => eigene.includes(id))}>
+					<th scope="row">{wochenZeitraum(w.beginn)}</th>
+					<td>
+						<div class="zelle">
+							{#if w.alle}
+								<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
+							{:else}
+								<span class="namen">
+									{#each w.minis.filter((id) => !inVorbereitung.has(id)) as id, i (id)}{i
+											? ', '
+											: ''}<span class:ich={eigene.includes(id)}>{name(id)}</span>{/each}
+									{#each w.minis.filter((id) => inVorbereitung.has(id)) as id (id)}
+										+ <span class:ich={eigene.includes(id)}>{name(id)}</span>{/each}
+								</span>
+							{/if}
+							{#each feiertage as g (g.id)}
+								<span class="feiertag-zeile">{g.titel} · {formatTag(g.start)}</span>
+							{/each}
+							{#if hinweise[w.id]?.length}
+								<span class="pillen">
+									{#each hinweise[w.id] as h (h)}<span class="pille">{hinweisText[h]}</span>{/each}
+								</span>
+							{/if}
+						</div>
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+	<p class="legende">„+“ steht vor Minis in Vorbereitung, sie laufen zusätzlich mit.</p>
+{/if}
+
+<style>
+	.plan {
+		width: 100%;
+		max-width: 960px;
+		border-collapse: collapse;
+		background: var(--flaeche);
+		border-radius: var(--radius-gross);
+		overflow: hidden;
+	}
+	.plan th,
+	.plan td {
+		text-align: left;
+		vertical-align: top;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.plan thead th {
+		border-top: none;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.plan tbody th {
+		white-space: nowrap;
+		font-weight: 700;
+	}
+	.zelle {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+		min-width: 0;
+	}
+	.plan tr.eigene {
+		background: var(--akzent-hell);
+	}
+	.namen {
+		overflow-wrap: anywhere;
+	}
+	.ich {
+		font-weight: 700;
+		color: var(--navigation);
+	}
+	.alle {
+		font-style: italic;
+	}
+	.feiertag-zeile {
+		color: var(--farbe-wappen-rot);
+		font-weight: 600;
+		font-size: 14px;
+	}
+	.pillen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1);
+	}
+	.pille {
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: var(--abstand-1) var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
+	}
+	.legende {
+		margin: var(--abstand-2) 0 0;
+		color: var(--text-leise);
+		font-size: 14px;
+	}
+	@media (max-width: 759px) {
+		.plan,
+		.plan tbody,
+		.plan tr,
+		.plan th,
+		.plan td {
+			display: block;
+		}
+		.plan thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.plan tr {
+			border-top: 1px solid var(--farbe-linie);
+			padding: var(--abstand-2) var(--abstand-3);
+		}
+		.plan tbody tr:first-child {
+			border-top: none;
+		}
+		.plan th,
+		.plan td {
+			border-top: none;
+			padding: 0;
+		}
+	}
+	.vorlesen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

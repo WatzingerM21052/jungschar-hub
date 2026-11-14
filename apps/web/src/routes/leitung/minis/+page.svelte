@@ -1,33 +1,80 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
-	import { wortschatz } from '#lib/wortschatz.ts';
-	import { minisDerGruppe, type Gottesdienst } from '#lib/demo/minis.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import { demo, type Tausch } from '#lib/demo/zustand.svelte.ts';
-	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
+	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import {
-		dienstEinteilen,
-		tauschBestaetigen,
-		uebernahmeAblehnen
+		alleGottesdienste,
+		alleMinis,
+		uebernahmeAblehnen,
+		vertretungBestaetigen
 	} from '#lib/demo/minisAktionen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
-	import { wartendeTausche } from '#lib/leitung.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import {
+		MINDESTENS_JE_WOCHE,
+		wochenHinweise,
+		type Vertretung,
+		type WochenHinweis
+	} from '#lib/minis/dienstwochen.ts';
+	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
-	type Bereich = 'tausch' | 'plan';
-	let bereich = $state<Bereich>('tausch');
+	/*
+	 * Minis-Plan im Leitungsraum (Rework P9a, Spez. §5, Übergang bis P9b):
+	 * Vertretungen bestätigen oder ablehnen, den Plan lesend mit Hinweisen je
+	 * Woche. Umstellen und Veröffentlichen kommen mit P9b.
+	 */
+	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	const wartend = $derived(wartendeTausche(demo.tausch));
-	const ohneMeldung = $derived(demo.tausch.filter((t) => !t.uebernimmt));
-	const gd = (id: string) => demo.dienstplan.find((g) => g.id === id)!;
-	const wann = (g: Gottesdienst) => `${formatTag(g.start)} · ${formatUhrzeit(g.start)}`;
+	type Bereich = 'vertretungen' | 'plan';
+	let bereich = $state<Bereich>('vertretungen');
 
-	// Ein Dialog für „Tausch bestätigen“ und „Ablehnen“.
+	const minis = $derived(alleMinis());
+	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
+	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
+	const inVorbereitung = $derived(new Set(minis.filter((m) => m.inVorbereitung).map((m) => m.id)));
+	const gottesdienste = $derived(alleGottesdienste());
+	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
+	const wann = (g: PlanGottesdienst) => `${formatTag(g.start)} · ${formatUhrzeit(g.start)}`;
+	const nachBeginn = (a: Vertretung, b: Vertretung) =>
+		(gd(a.gottesdienstId)?.start ?? '').localeCompare(gd(b.gottesdienstId)?.start ?? '');
+
+	// Nur Vertretungen zu Gottesdiensten, die es (noch) im Kalender gibt.
+	const wartend = $derived(
+		wartendeVertretungen(demo.vertretungen)
+			.filter((v) => !!gd(v.gottesdienstId))
+			.sort(nachBeginn)
+	);
+	const ohne = $derived(
+		offeneVertretungen(demo.vertretungen, gottesdienste, heute).sort(nachBeginn)
+	);
+
+	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
+	const hinweise = $derived(
+		Object.fromEntries(
+			veroeffentlicht
+				.filter((w) => !w.alle)
+				.map((w): [string, WochenHinweis[]] => [
+					w.id,
+					// Ziel wie im Vorschlag: 5, wer übrig bleibt, kommt als Sechste dazu (E-P9-8).
+					wochenHinweise(w, minis, MINDESTENS_JE_WOCHE + 1)
+				])
+				.filter(([, liste]) => liste.length > 0)
+		)
+	);
+
+	// Ein Dialog für „Bestätigen“ und „Ablehnen“.
 	type Frage = {
 		titel: string;
 		text: string;
@@ -42,60 +89,30 @@
 		frageOffen = true;
 	}
 
-	function bestaetigenFragen(t: Tausch) {
-		const g = gd(t.gottesdienstId);
+	function bestaetigenFragen(v: Vertretung, g: PlanGottesdienst) {
+		const wer = name(v.uebernimmt);
 		fragen({
-			titel: 'Tausch bestätigen?',
-			text: `${t.uebernimmt} übernimmt ${t.rolle} am ${formatTag(g.start)} für ${t.von}. Beide bekommen eine Benachrichtigung, der Dienstplan wird angepasst.`,
-			knopf: 'Tausch bestätigen',
+			titel: 'Vertretung bestätigen?',
+			text: `${wer} übernimmt am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Ab dann gilt die Vertretung für diesen Gottesdienst.`,
+			knopf: 'Bestätigen',
 			aktion: () => {
-				const wer = t.uebernimmt;
-				tauschBestaetigen(t.id);
-				melden(`Bestätigt: ${wer} übernimmt ${t.rolle}.`);
+				const umkehr = vertretungBestaetigen(v.id);
+				if (umkehr) melden(`Bestätigt: ${wer} übernimmt.`, { rueckgaengig: umkehr });
 			}
 		});
 	}
 
-	function ablehnenFragen(t: Tausch) {
+	function ablehnenFragen(v: Vertretung, g: PlanGottesdienst) {
 		fragen({
-			titel: 'Meldung ablehnen?',
-			text: `${t.von} bleibt eingeteilt, die Anfrage ist wieder für alle offen. ${t.uebernimmt} bekommt eine kurze Nachricht.`,
+			titel: 'Übernahme ablehnen?',
+			text: `${name(v.von)} bleibt am ${formatTag(g.start)} (${g.titel}) abgemeldet, die Abmeldung ist wieder für alle offen. ${name(v.uebernimmt)} übernimmt dann nicht.`,
 			knopf: 'Ablehnen',
 			gefaehrlich: true,
 			aktion: () => {
-				uebernahmeAblehnen(t.id);
-				melden('Meldung abgelehnt, die Anfrage ist wieder offen.');
+				const umkehr = uebernahmeAblehnen(v.id);
+				if (umkehr) melden('Abgelehnt, die Abmeldung ist wieder offen.', { rueckgaengig: umkehr });
 			}
 		});
-	}
-
-	// Eigener Dialog zum Einteilen, mit Auswahlfeld.
-	let einteilen = $state<{ gottesdienst: Gottesdienst; index: number } | null>(null);
-	let einteilenOffen = $state(false);
-	let auswahl = $state('');
-	const schonEingeteilt = $derived(
-		einteilen
-			? einteilen.gottesdienst.dienste.filter((_, i) => i !== einteilen?.index).map((d) => d.mini)
-			: []
-	);
-
-	function einteilenFragen(g: Gottesdienst, index: number) {
-		einteilen = { gottesdienst: g, index };
-		auswahl = g.dienste[index].mini ?? '';
-		einteilenOffen = true;
-	}
-
-	function einteilenSpeichern() {
-		if (!einteilen) return;
-		const { gottesdienst: g, index } = einteilen;
-		const rolle = g.dienste[index].rolle;
-		const neu = auswahl || null;
-		if (neu === g.dienste[index].mini) return;
-		const umkehr = dienstEinteilen(g.id, index, neu);
-		if (umkehr)
-			melden(neu ? `${neu} ist für ${rolle} eingeteilt.` : `${rolle} ist jetzt frei.`, {
-				rueckgaengig: umkehr
-			});
 	}
 
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
@@ -107,7 +124,7 @@
 
 <SeitenKopf
 	titel={wortschatz.minisDienstplan.name}
-	untertitel="Minis einteilen und Tausche bestätigen."
+	untertitel="Vertretungen bestätigen und den Plan im Blick behalten."
 />
 
 {#if !darf}
@@ -121,84 +138,68 @@
 		<Umschalter
 			bezeichnung="Bereich"
 			optionen={[
-				{ id: 'tausch', label: `Tausche (${wartend.length})` },
-				{ id: 'plan', label: 'Dienstplan bearbeiten' }
+				{ id: 'vertretungen', label: `Vertretungen (${wartend.length})` },
+				{ id: 'plan', label: 'Plan' }
 			]}
 			bind:wert={bereich}
 		/>
 	</div>
 
-	{#if bereich === 'tausch'}
+	{#if bereich === 'vertretungen'}
 		<InfoBox>
-			Ein Tausch gilt erst, wenn ihr ihn bestätigt. So ist immer klar, wer eingeteilt ist.
+			Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt.
 		</InfoBox>
 
 		<h2 class="abschnitt">Warten auf Bestätigung</h2>
 		{#if wartend.length === 0}
 			<Leer
 				titel="Nichts zu bestätigen"
-				text="Sobald sich jemand für einen Tausch meldet, steht er hier."
+				text="Sobald jemand eine Vertretung übernimmt, steht sie hier."
 			/>
 		{:else}
 			<ul class="liste">
-				{#each wartend as t (t.id)}
-					{@const g = gd(t.gottesdienstId)}
-					<li class="karte">
-						<div class="kopf">
-							<span class="datum">{wann(g)}</span>
-							<span class="rolle">{t.rolle}</span>
-						</div>
-						<h3>{t.uebernimmt} übernimmt für {t.von}</h3>
-						<p class="leise">{g.titel}{t.grund ? ` · Grund: ${t.grund}` : ''}</p>
+				{#each wartend as v (v.id)}
+					{@const g = gd(v.gottesdienstId)!}
+					<li class="karte" class:feiertag={g.feiertag}>
+						<span class="datum">{wann(g)}</span>
+						<span class="gd-titel">{g.titel}</span>
+						<h3>{name(v.uebernimmt)} übernimmt für {name(v.von)}</h3>
 						<div class="knoepfe">
-							<Knopf variante="haupt" onclick={() => bestaetigenFragen(t)}>Tausch bestätigen</Knopf>
-							<Knopf onclick={() => ablehnenFragen(t)}>Ablehnen</Knopf>
+							<Knopf variante="haupt" onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf>
+							<Knopf onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf>
 						</div>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 
-		{#if ohneMeldung.length > 0}
+		{#if ohne.length > 0}
 			<h2 class="abschnitt">Noch ohne Vertretung</h2>
 			<ul class="liste">
-				{#each ohneMeldung as t (t.id)}
-					{@const g = gd(t.gottesdienstId)}
-					<li class="karte leise-karte">
-						<div class="kopf">
-							<span class="datum">{wann(g)}</span>
-							<span class="rolle">{t.rolle}</span>
-						</div>
-						<h3>{t.von} sucht eine Vertretung</h3>
+				{#each ohne as v (v.id)}
+					{@const g = gd(v.gottesdienstId)!}
+					<li class="karte leise-karte" class:feiertag={g.feiertag}>
+						<span class="datum">{wann(g)}</span>
+						<span class="gd-titel">{g.titel}</span>
+						<h3>
+							<Icon name="triangle-alert" groesse="0.8em" />
+							{name(v.von)} kann nicht
+						</h3>
 						<p class="leise">
-							Noch niemand hat sich gemeldet. Die Anfrage ging an alle Minis der Gruppe.
+							{v.automatisch
+								? 'Aus einem Zeitraum „kann nicht“. Die Anfrage ging an alle Minis.'
+								: 'Noch niemand hat übernommen. Die Anfrage ging an alle Minis.'}
 						</p>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 	{:else}
+		<InfoBox>
+			Der Plan ist veröffentlicht. Umstellen und einen neuen Plan erstellen kommt bald dazu.
+		</InfoBox>
 		<div class="plan">
-			{#each demo.dienstplan as g (g.id)}
-				<section class="karte" aria-labelledby="plan-{g.id}">
-					<span class="datum">{wann(g)}</span>
-					<h3 id="plan-{g.id}">{g.titel}</h3>
-					<ul class="dienste">
-						{#each g.dienste as d, i (i)}
-							<li class:frei={!d.mini}>
-								<span class="dienst-rolle">{d.rolle}</span>
-								<strong>{d.mini ?? 'noch frei'}</strong>
-								<button
-									type="button"
-									class="klein"
-									aria-label="{d.rolle} am {formatTag(g.start)} {d.mini ? 'ändern' : 'einteilen'}"
-									onclick={() => einteilenFragen(g, i)}>{d.mini ? 'Ändern' : 'Einteilen'}</button
-								>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/each}
+			<PlanTabelle wochen={veroeffentlicht} {gottesdienste} {namen} {inVorbereitung} {hinweise} />
 		</div>
 	{/if}
 
@@ -211,30 +212,6 @@
 			onbestaetigen={frage.aktion}
 		>
 			{frage.text}
-		</Bestaetigung>
-	{/if}
-
-	{#if einteilen}
-		<Bestaetigung
-			bind:offen={einteilenOffen}
-			titel="{einteilen.gottesdienst.dienste[einteilen.index].rolle} am {formatTag(
-				einteilen.gottesdienst.start
-			)}"
-			bestaetigenText="Speichern"
-			onbestaetigen={einteilenSpeichern}
-		>
-			<label class="feld">
-				<span>Wer übernimmt den Dienst?</span>
-				<select bind:value={auswahl}>
-					<option value="">noch frei</option>
-					{#each minisDerGruppe as mini (mini)}
-						<option value={mini} disabled={schonEingeteilt.includes(mini)}
-							>{mini}{schonEingeteilt.includes(mini) ? ' (schon eingeteilt)' : ''}</option
-						>
-					{/each}
-				</select>
-			</label>
-			<p class="dialog-hinweis">Wer neu eingeteilt ist, bekommt eine Benachrichtigung.</p>
 		</Bestaetigung>
 	{/if}
 {/if}
@@ -258,13 +235,8 @@
 		display: grid;
 		gap: var(--abstand-3);
 	}
-	.plan {
-		display: grid;
-		gap: var(--abstand-3);
-	}
 	@media (min-width: 760px) {
-		.liste,
-		.plan {
+		.liste {
 			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 			gap: var(--abstand-4);
 		}
@@ -276,29 +248,23 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
+		min-width: 0;
 	}
 	.leise-karte {
 		background: transparent;
 		border: 1.5px dashed var(--farbe-linie);
-	}
-	.kopf {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--abstand-2);
 	}
 	.datum {
 		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
-	.rolle {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		padding: var(--abstand-1) var(--abstand-2);
-		border-radius: var(--radius-pille);
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
+	.gd-titel {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.feiertag .gd-titel {
+		color: var(--farbe-wappen-rot);
 	}
 	h3 {
 		margin: 0;
@@ -306,6 +272,10 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+	.leise-karte h3 :global(svg) {
+		color: var(--warnung);
 	}
 	.leise {
 		margin: 0;
@@ -317,71 +287,7 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
-	button {
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.dienste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-	.dienste li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
-		align-items: center;
-		gap: var(--abstand-2);
-		padding: 0 0 0 var(--abstand-2);
-		border-radius: var(--radius-klein);
-		font-size: 15px;
-	}
-	.dienste li.frei {
-		background: var(--zweit-flaeche);
-	}
-	.dienste li.frei strong {
-		color: var(--zweit-text);
-		font-style: italic;
-	}
-	.dienst-rolle {
-		color: var(--text-leise);
-	}
-	.klein {
-		min-height: 44px;
-		min-width: 44px;
-		padding: 0 var(--abstand-3);
-		border: none;
-		border-radius: var(--radius-pille);
-		background: none;
-		color: var(--akzent);
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-	.frei .klein {
-		color: var(--zweit-text);
-	}
-	.feld {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		color: var(--text);
-		font-weight: 700;
-	}
-	select {
-		font: inherit;
-		font-weight: 400;
-		min-height: 46px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-	}
-	.dialog-hinweis {
-		margin: var(--abstand-2) 0 0;
-		font-size: 14px;
+	.plan {
+		margin-top: var(--abstand-3);
 	}
 </style>

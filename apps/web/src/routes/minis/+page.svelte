@@ -6,6 +6,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -71,10 +72,14 @@
 
 	// Meine Wochen: die nächste offen, weitere kommende und Vergangenes eingeklappt.
 	const meineWochen = $derived(minis.length ? wochenDerMinis(demo.dienstwochen, minis) : []);
-	const kommende = $derived(meineWochen.filter((w) => wocheKommend(w, heute)));
+	// Kommend: Die Woche läuft noch und hat einen Gottesdienst, der noch nicht begonnen hat.
+	const offen = (w: Dienstwoche) =>
+		wocheKommend(w, heute) &&
+		(derWoche(w).length === 0 || derWoche(w).some((g) => kannMelden(g, jetzt)));
+	const kommende = $derived(meineWochen.filter(offen));
 	const naechste = $derived(kommende.find((w) => !w.alle));
 	const weitere = $derived(kommende.filter((w) => w !== naechste));
-	const vergangene = $derived(meineWochen.filter((w) => !wocheKommend(w, heute)));
+	const vergangene = $derived(meineWochen.filter((w) => !offen(w)));
 
 	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
 		demo.vertretungen.find(
@@ -418,46 +423,13 @@
 		</div>
 	</section>
 {:else if bereich === 'plan'}
-	{@const wochen = demo.dienstwochen
-		.filter((w) => w.veroeffentlicht)
-		.sort((a, b) => a.beginn.localeCompare(b.beginn))}
-	{#if wochen.length === 0}
-		<Leer titel="Noch kein Plan" text="Sobald der Plan veröffentlicht ist, steht er hier." />
-	{:else}
-		<table class="plan">
-			<caption class="vorlesen">Minis-Plan nach Dienstwochen</caption>
-			<thead>
-				<tr><th scope="col">Woche</th><th scope="col">Minis</th></tr>
-			</thead>
-			<tbody>
-				{#each wochen as w (w.id)}
-					{@const feiertage = derWoche(w).filter((g) => g.feiertag)}
-					<tr class:eigene={w.minis.some((id) => minis.includes(id))}>
-						<th scope="row">{wochenZeitraum(w.beginn)}</th>
-						<td>
-							<div class="zelle">
-								{#if w.alle}
-									<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
-								{:else}
-									<span class="namen">
-										{#each w.minis.filter((id) => !inVorbereitung.has(id)) as id, i (id)}{i
-												? ', '
-												: ''}<span class:ich={minis.includes(id)}>{name(id)}</span>{/each}
-										{#each w.minis.filter((id) => inVorbereitung.has(id)) as id (id)}
-											+ <span class:ich={minis.includes(id)}>{name(id)}</span>{/each}
-									</span>
-								{/if}
-								{#each feiertage as g (g.id)}
-									<span class="feiertag-zeile">{g.titel} · {formatTag(g.start)}</span>
-								{/each}
-							</div>
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<p class="leise legende">„+“ steht vor Minis in Vorbereitung, sie laufen zusätzlich mit.</p>
-	{/if}
+	<PlanTabelle
+		wochen={demo.dienstwochen.filter((w) => w.veroeffentlicht)}
+		{gottesdienste}
+		{namen}
+		{inVorbereitung}
+		eigene={minis}
+	/>
 {:else if bereich === 'vertretung'}
 	<InfoBox
 		>Abmeldungen gehen immer an alle Minis, nie an eine einzelne Person. Die Minis-Verantwortlichen
@@ -763,95 +735,6 @@
 	.icon-knopf:focus-visible {
 		background: var(--zweit-flaeche);
 		color: var(--text);
-	}
-
-	/* Plan: Tabelle wie am Papier, am Handy als Liste. */
-	.plan {
-		width: 100%;
-		max-width: 960px;
-		border-collapse: collapse;
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
-		overflow: hidden;
-	}
-	.plan th,
-	.plan td {
-		text-align: left;
-		vertical-align: top;
-		padding: var(--abstand-2) var(--abstand-3);
-		border-top: 1px solid var(--farbe-linie);
-	}
-	.plan thead th {
-		border-top: none;
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-	}
-	.plan tbody th {
-		white-space: nowrap;
-		font-weight: 700;
-	}
-	.zelle {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		min-width: 0;
-	}
-	.plan tr.eigene {
-		background: var(--akzent-hell);
-	}
-	.namen {
-		overflow-wrap: anywhere;
-	}
-	.ich {
-		font-weight: 700;
-		color: var(--navigation);
-	}
-	.alle {
-		font-style: italic;
-	}
-	.feiertag-zeile {
-		color: var(--farbe-wappen-rot);
-		font-weight: 600;
-		font-size: 14px;
-	}
-	.legende {
-		margin-top: var(--abstand-2);
-	}
-	@media (max-width: 759px) {
-		.plan,
-		.plan tbody,
-		.plan tr,
-		.plan th,
-		.plan td {
-			display: block;
-		}
-		.plan thead {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-		}
-		.plan tr {
-			border-top: 1px solid var(--farbe-linie);
-			padding: var(--abstand-2) var(--abstand-3);
-		}
-		.plan tbody tr:first-child {
-			border-top: none;
-		}
-		.plan th,
-		.plan td {
-			border-top: none;
-			padding: 0;
-		}
-	}
-	.vorlesen {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.wer-wahl {
