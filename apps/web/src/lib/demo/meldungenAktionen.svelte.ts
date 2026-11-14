@@ -11,13 +11,7 @@
  */
 import type { Aufgabe } from '../aufgaben';
 import { tagSchluessel } from '../kalender';
-import {
-	aufgabeAlsMeldung,
-	gelesenSchluessel,
-	zusammenfuehren,
-	type Meldung,
-	type MeldungsArt
-} from '../meldungen';
+import { aufgabeAlsMeldung, gelesenSchluessel, zusammenfuehren, type Meldung } from '../meldungen';
 import {
 	elternAufgabenDerLeitung,
 	leitungsraumAufgaben,
@@ -43,8 +37,8 @@ const istAnfrage = (pfad: string) =>
  * Abgeleitete Meldungen der wirkenden Rolle (`navRolle()`). Leitung: die
  * Leitungsraum-Aufgaben. Sonst: die Infos der eigenen Gruppen (auch
  * gelesene, damit sie als gelesen stehen bleiben; ID `info:<infoId>` wie auf
- * der Infos-Seite, Zeit = Sendezeit), Mini-Dienste als Art Minis und die
- * übrigen Aufgaben der Startseite. Aufgaben gelten ab Tagesbeginn.
+ * der Infos-Seite, Zeit = Sendezeit) und die übrigen Aufgaben der
+ * Startseite (seit P9a ohne Mini-Dienste). Aufgaben gelten ab Tagesbeginn.
  */
 function abgeleitet(jetzt: Date): Meldung[] {
 	const heute = tagSchluessel(jetzt);
@@ -69,8 +63,8 @@ function abgeleitet(jetzt: Date): Meldung[] {
 /**
  * Infos der `gruppen` (auch gelesene, damit sie als gelesen stehen bleiben;
  * ID `info:<infoId>` wie auf der Infos-Seite, Zeit = Sendezeit, eigene
- * Infos nicht) und die übrigen Familien-Aufgaben: Mini-Dienste als Minis,
- * sonst Aufgaben. Die Info-Aufgaben aus `aufgaben` fallen weg.
+ * Infos nicht) und die übrigen Familien-Aufgaben als Aufgaben (P9a: kein
+ * „Zusagen“ mehr). Die Info-Aufgaben aus `aufgaben` fallen weg.
  */
 function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): Meldung[] {
 	const ich = meineKennungen();
@@ -85,10 +79,7 @@ function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): 
 		}));
 	const uebrige = aufgaben
 		.filter((a) => !a.id.startsWith('info:'))
-		.map((a) => {
-			const art: MeldungsArt = a.id.startsWith('dienst:') ? 'minis' : 'aufgabe';
-			return aufgabeAlsMeldung(a, art, ab);
-		});
+		.map((a) => aufgabeAlsMeldung(a, 'aufgabe', ab));
 	return [...infos, ...uebrige];
 }
 

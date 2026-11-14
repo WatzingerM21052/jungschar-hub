@@ -106,15 +106,15 @@ test('Filter: „Ungelesen“ und die Art schränken ein', async ({ page }) => {
 	await page.goto('/');
 	const panel = await glockeOeffnen(page);
 	const lager = panel.getByRole('link', { name: /Jungscharlager 2027/ });
-	const dienstplan = panel.getByRole('link', { name: /Dienstplan der Minis/ });
+	const minisplan = panel.getByRole('link', { name: /Minis-Plan bis Jänner/ });
 	await expect(lager).toBeVisible();
-	await expect(dienstplan).toBeVisible();
+	await expect(minisplan).toBeVisible();
 
 	await panel.getByLabel('Art').selectOption({ label: 'Termine & Aktionen' });
 	await expect(lager).toBeVisible();
-	await expect(dienstplan).toHaveCount(0);
+	await expect(minisplan).toHaveCount(0);
 	await panel.getByLabel('Art').selectOption({ label: 'Alle Arten' });
-	await expect(dienstplan).toBeVisible();
+	await expect(minisplan).toBeVisible();
 
 	// Den Lager-Eintrag lesen (öffnet die Aktivitäten), dann nur Ungelesene.
 	await lager.click();
@@ -124,7 +124,7 @@ test('Filter: „Ungelesen“ und die Art schränken ein', async ({ page }) => {
 	await ungelesen.click();
 	await expect(ungelesen).toHaveAttribute('aria-pressed', 'true');
 	await expect(wieder.getByRole('link', { name: /Jungscharlager 2027/ })).toHaveCount(0);
-	await expect(wieder.getByRole('link', { name: /Dienstplan der Minis/ })).toBeVisible();
+	await expect(wieder.getByRole('link', { name: /Minis-Plan bis Jänner/ })).toBeVisible();
 });
 
 test('Kein Navigationspunkt trägt einen Zähler (R5)', async ({ page }) => {

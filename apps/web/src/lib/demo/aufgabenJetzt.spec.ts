@@ -19,12 +19,12 @@ describe('startAufgaben', () => {
 		anmelden('eltern');
 	});
 
-	it('Familie Berger: neue Info der Füchse und ein Mini-Dienst von Jonas, Dringendes vorne', () => {
+	it('Familie Berger: neue Info der Füchse, kein „Zusagen“ mehr (P9a), Dringendes vorne', () => {
 		const liste = startAufgaben(heute);
 		const ids = liste.map((a) => a.id);
 		expect(ids).toContain('info:i-1');
 		expect(liste.find((a) => a.id === 'info:i-1')?.text).toBe('Neue Info der Füchse lesen');
-		expect(ids.some((id) => id.startsWith('dienst:') && id.endsWith(':Jonas'))).toBe(true);
+		expect(ids.some((id) => id.startsWith('dienst:'))).toBe(false);
 		expect(ids).toContain('notfallkarte:k-jonas');
 		const erstesNichtDringend = liste.findIndex((a) => !a.dringend);
 		expect(liste.slice(erstesNichtDringend).some((a) => a.dringend)).toBe(false);

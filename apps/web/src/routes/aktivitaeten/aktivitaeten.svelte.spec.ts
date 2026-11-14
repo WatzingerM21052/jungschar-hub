@@ -5,11 +5,10 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
-import { tagPlus } from '#lib/leitung.ts';
-import { meineMinis } from '#lib/demo/familie.svelte.ts';
+import { wochenBeginn } from '#lib/minis/dienstwochen.ts';
 import Seite from './+page.svelte';
 
-// Der Dienstplan liegt relativ zum Stichtag, damit der Test nicht am echten Datum hängt.
+// Die Dienstwoche liegt relativ zum Stichtag, damit der Test nicht am echten Datum hängt.
 const heute = demoStichtag(tagSchluessel(new Date()));
 
 describe('Aktivitäten (Rework P2)', () => {
@@ -27,21 +26,14 @@ describe('Aktivitäten (Rework P2)', () => {
 			.toHaveAttribute('href', expect.stringMatching(/\/minis$/));
 	});
 
-	it('Minis-Vorschau zeigt den nächsten eigenen Dienst, sonst „Kein Dienst eingeteilt“', async () => {
+	it('Minis-Vorschau zeigt die nächste Dienstwoche (P9a), sonst „Keine Dienstwoche eingeteilt“', async () => {
 		anmelden('eltern');
-		const mini = meineMinis()[0];
-		demo.dienstplan = [
-			{
-				id: 'g1',
-				start: `${tagPlus(heute, 2)}T09:30`,
-				titel: 'Sonntagsmesse',
-				dienste: [{ rolle: 'Leuchter', mini }]
-			}
-		];
+		const beginn = wochenBeginn(heute);
+		demo.dienstwochen = [{ id: 'dw', beginn, minis: ['k-jonas'], veroeffentlicht: true }];
 		await render(Seite);
-		await expect.element(page.getByText(/Nächster Dienst/)).toBeVisible();
-		demo.dienstplan = [];
-		await expect.element(page.getByText('Kein Dienst eingeteilt')).toBeVisible();
+		await expect.element(page.getByText(/Nächste Dienstwoche: \d+\.\d+\. – /)).toBeVisible();
+		demo.dienstwochen = [];
+		await expect.element(page.getByText('Keine Dienstwoche eingeteilt')).toBeVisible();
 	});
 
 	it('Eltern sehen keine Leitungs-Links', async () => {

@@ -18,7 +18,8 @@ import {
 	startMinisMerkmale,
 	startVertretungen,
 	startZeitraeume,
-	wochenDerMinis
+	wochenDerMinis,
+	wochenZeitraum
 } from './minis';
 import { termine } from './termine';
 import { startKinder, startKonten } from './verwaltung';
@@ -281,6 +282,10 @@ describe('Hilfen für die Ansicht', () => {
 			mini: 'k-sophie',
 			gottesdienst: { id: 'm-1115' }
 		});
+	});
+
+	it('wochenZeitraum: Sonntag bis Samstag wie am Papierplan', () => {
+		expect(wochenZeitraum('2026-11-29')).toBe('29.11. – 5.12.');
 	});
 
 	it('lokalIso: lokale Zeit ohne Zeitzone, vergleichbar mit Kalenderzeiten', () => {

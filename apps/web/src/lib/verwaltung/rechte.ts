@@ -20,7 +20,7 @@ export function istMinisVerantwortlich(p: Person): boolean {
 }
 
 /**
- * Den Minis-Plan führen (einteilen, Tausch bestätigen/ablehnen): die
+ * Den Minis-Plan führen (Vertretungen bestätigen/ablehnen, ab P9b einteilen): die
  * Minis-Verantwortlichen und als Rückfall die Verwaltung, damit der Plan
  * nie verwaist (P0b, Entscheidung 6.11.). Eine normale GL nicht.
  */

@@ -73,7 +73,7 @@ export const icons = {
 		'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
 		'm9 14 2 2 4-4'
 	],
-	dienstplan: [
+	minisplan: [
 		// Lucide „calendar-range“
 		{ rechteck: { x: 3, y: 3, width: 18, height: 18, rx: 2 } },
 		'M16 2v3',

@@ -5,10 +5,7 @@
  */
 import { gruppenName } from './demo/gruppenNamen.svelte';
 import type { KalenderTermin } from './demo/termine';
-import type { Gottesdienst, Tauschanfrage } from './demo/minis';
 import type { GruppenInfo } from './demo/infos';
-import { formatTag } from './format';
-import { tagPlus } from './leitung';
 import {
 	datenAktuellFaellig,
 	elternDuerfen,
@@ -31,40 +28,12 @@ export type Aufgabe = {
 	dringend?: boolean;
 };
 
-/** So weit im Voraus wird um eine Zusage gebeten. */
-const ZUSAGE_TAGE = 14;
-
-/** Dienste der eigenen Minis in den nächsten 14 Tagen, die weder zugesagt noch zum Tausch angefragt sind. */
-export function dienstAufgaben(
-	dienstplan: Gottesdienst[],
-	minis: string[],
-	zugesagt: string[],
-	tausch: Tauschanfrage[],
-	heute: string
-): Aufgabe[] {
-	const bis = tagPlus(heute, ZUSAGE_TAGE);
-	return dienstplan
-		.filter((g) => g.start.slice(0, 10) >= heute && g.start.slice(0, 10) < bis)
-		.sort((a, b) => a.start.localeCompare(b.start))
-		.flatMap((g) =>
-			g.dienste
-				.filter((d) => d.mini && minis.includes(d.mini))
-				.filter((d) => !zugesagt.includes(`${g.id}:${d.rolle}:${d.mini}`))
-				.filter(
-					(d) =>
-						!tausch.some(
-							(t) => t.gottesdienstId === g.id && t.rolle === d.rolle && t.von === d.mini
-						)
-				)
-				.map((d) => ({
-					id: `dienst:${g.id}:${d.rolle}:${d.mini}`,
-					text: 'Mini-Dienst zusagen',
-					unter: `${formatTag(g.start)} · ${d.rolle}`,
-					pfad: '/minis',
-					mini: d.mini!
-				}))
-		);
-}
+/*
+ * Rework P9a (E-P9a-1): „Mini-Dienst zusagen“ gibt es nicht mehr. Eingeteilt
+ * heißt: man kommt. Die nächste Dienstwoche steht auf Startseite und
+ * Aktivitäten (`naechsteDienstwoche`/`naechsterDienst` in `demo/minis.ts`),
+ * nicht unter „Bitte erledigen“.
+ */
 
 /** Ungelesene Infos der Leitung an die Gruppen der eigenen Kinder. */
 export function infoAufgaben(
@@ -148,18 +117,4 @@ export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: strin
 		return aufgaben;
 	});
 	return [...notfall, ...uebrige];
-}
-
-/** Der nächste eigene Dienst eines Minis ab heute. */
-export function naechsterDienst(
-	dienstplan: Gottesdienst[],
-	mini: string,
-	heute: string
-): { gottesdienst: Gottesdienst; rolle: Gottesdienst['dienste'][number]['rolle'] } | undefined {
-	for (const g of [...dienstplan].sort((a, b) => a.start.localeCompare(b.start))) {
-		if (g.start.slice(0, 10) < heute) continue;
-		const dienst = g.dienste.find((d) => d.mini === mini);
-		if (dienst) return { gottesdienst: g, rolle: dienst.rolle };
-	}
-	return undefined;
 }

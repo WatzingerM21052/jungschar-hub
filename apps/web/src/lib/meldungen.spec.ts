@@ -211,7 +211,7 @@ describe('aufgabeAlsMeldung und Anzahl (Review W2)', () => {
 			zeit: vor(0),
 			anzahl: 3
 		});
-		expect(mit('Mini-Dienst zusagen').anzahl).toBeUndefined();
+		expect(mit('Notfallkarte von Jonas ausfüllen').anzahl).toBeUndefined();
 	});
 
 	it('gelesen mit Anzahl: sinkt sie, bleibt es gelesen; steigt sie, wieder ungelesen', () => {
@@ -225,7 +225,7 @@ describe('aufgabeAlsMeldung und Anzahl (Review W2)', () => {
 	});
 
 	it('ohne Anzahl gilt die ID', () => {
-		const m = mit('Mini-Dienst zusagen');
+		const m = mit('Notfallkarte von Jonas ausfüllen');
 		expect(gelesenSchluessel(m)).toBe('aufgabe:anwesenheit');
 		expect(istUngelesen(m, ['aufgabe:anwesenheit'])).toBe(false);
 	});

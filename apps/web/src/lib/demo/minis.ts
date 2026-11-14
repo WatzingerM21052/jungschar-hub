@@ -92,6 +92,12 @@ export function lokalIso(d: Date): string {
 	return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}T${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
 }
 
+/** „15.11. – 21.11.“: Zeitraum einer Dienstwoche wie am bisherigen Papierplan. */
+export function wochenZeitraum(beginn: string): string {
+	const kurz = (tag: string) => `${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.`;
+	return `${kurz(beginn)} – ${kurz(wochenEnde(beginn))}`;
+}
+
 /** Ist die Dienstwoche (Sonntag bis Samstag) am Stichtag noch nicht vorbei? */
 export const wocheKommend = (w: Pick<Dienstwoche, 'beginn'>, heute: string): boolean =>
 	wochenEnde(w.beginn) >= heute;

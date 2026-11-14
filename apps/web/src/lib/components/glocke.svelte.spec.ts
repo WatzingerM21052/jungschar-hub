@@ -28,10 +28,10 @@ const HANDY = [390, 844] as const;
 const knopf = () => page.getByRole('button', { name: /^Benachrichtigungen/ });
 const panel = () => page.getByRole('dialog', { name: 'Benachrichtigungen' });
 
-/** Nur eine gespeicherte Meldung an Sophie, keine abgeleiteten (kein Dienstplan). */
+/** Nur eine gespeicherte Meldung an Sophie, keine abgeleiteten. */
 function nurSophie(meldungen: typeof demo.meldungen = []) {
 	anmelden('jugend');
-	demo.dienstplan = [];
+	// P9a: Minis erzeugen keine Aufgaben mehr (kein „Zusagen“).
 	demo.meldungen = meldungen;
 }
 

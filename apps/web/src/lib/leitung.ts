@@ -3,7 +3,7 @@
  * sie ohne Browser getestet werden können.
  */
 import type { AktionDetail } from './demo/aktionen';
-import type { Gottesdienst, Tauschanfrage } from './demo/minis';
+import type { Gottesdienst, Vertretung } from './minis/dienstwochen';
 import type { KalenderTermin } from './demo/termine';
 
 /** Datum „JJJJ-MM-TT“ plus n Tage. */
@@ -48,19 +48,25 @@ export function nachTag(termine: KalenderTermin[]): { tag: string; termine: Kale
 	return gruppen;
 }
 
-/** Dienste ohne eingeteilten Mini, ab dem Stichtag. */
-export function freieDienste(
-	plan: Gottesdienst[],
+/**
+ * Vertretungen ohne jemanden, der übernimmt, für Gottesdienste ab dem
+ * Stichtag (Rework P9a, „Noch ohne Vertretung“). Vertretungen zu
+ * Gottesdiensten, die es nicht (mehr) gibt, zählen nicht.
+ */
+export function offeneVertretungen(
+	vertretungen: readonly Vertretung[],
+	gottesdienste: readonly Gottesdienst[],
 	stichtag: string
-): { gottesdienst: Gottesdienst; index: number }[] {
-	return plan
-		.filter((g) => g.start.slice(0, 10) >= stichtag)
-		.flatMap((g) => g.dienste.flatMap((d, index) => (d.mini ? [] : [{ gottesdienst: g, index }])));
+): Vertretung[] {
+	return vertretungen.filter((v) => {
+		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
+		return !v.uebernimmt && !v.bestaetigt && !!g && g.start.slice(0, 10) >= stichtag;
+	});
 }
 
-/** Tausche, bei denen sich jemand gemeldet hat und die Bestätigung fehlt. */
-export function wartendeTausche(tausch: Tauschanfrage[]): Tauschanfrage[] {
-	return tausch.filter((t) => t.uebernimmt);
+/** Vertretungen, bei denen jemand übernimmt und die Bestätigung fehlt (P9a). */
+export function wartendeVertretungen(vertretungen: readonly Vertretung[]): Vertretung[] {
+	return vertretungen.filter((v) => v.uebernimmt && !v.bestaetigt);
 }
 
 /**
@@ -125,7 +131,9 @@ function mehrzahlKurz(n: number, eins: string, viele: string): string {
  * (Verantwortliche außer der Antragstellerin) führen zum Teil „Anfragen“.
  */
 export function aufgaben(eingabe: {
+	/** P9a: Vertretungen, die auf die Bestätigung warten. */
 	wartend: number;
+	/** P9a: Vertretungen kommender Gottesdienste, die noch niemand übernimmt. */
 	frei: number;
 	fundGemeldet: number;
 	anwesenheitOffen?: number;
@@ -199,12 +207,15 @@ export function aufgaben(eingabe: {
 		});
 	if (eingabe.wartend > 0)
 		liste.push({
-			id: 'tausch',
+			id: 'vertretung',
 			text:
 				eingabe.wartend === 1
-					? '1 Tausch wartet auf Bestätigung'
-					: `${eingabe.wartend} Tausche warten auf Bestätigung`,
-			kurz: eingabe.wartend === 1 ? 'Tausch bestätigen' : `${eingabe.wartend} Tausche bestätigen`,
+					? '1 Vertretung wartet auf Bestätigung'
+					: `${eingabe.wartend} Vertretungen warten auf Bestätigung`,
+			kurz:
+				eingabe.wartend === 1
+					? 'Vertretung bestätigen'
+					: `${eingabe.wartend} Vertretungen bestätigen`,
 			pfad: '/leitung/minis',
 			dringend: true
 		});
@@ -213,9 +224,9 @@ export function aufgaben(eingabe: {
 			id: 'frei',
 			text:
 				eingabe.frei === 1
-					? '1 Mini-Dienst ist noch frei'
-					: `${eingabe.frei} Mini-Dienste sind noch frei`,
-			kurz: eingabe.frei === 1 ? 'Mini-Dienst frei' : `${eingabe.frei} Mini-Dienste frei`,
+					? '1 Mini-Dienst sucht eine Vertretung'
+					: `${eingabe.frei} Mini-Dienste suchen eine Vertretung`,
+			kurz: eingabe.frei === 1 ? 'Vertretung gesucht' : `${eingabe.frei} Vertretungen gesucht`,
 			pfad: '/leitung/minis'
 		});
 	if (eingabe.fundGemeldet > 0)

@@ -2,7 +2,7 @@
  * Vorbereitete Meldungen der Glocke (Rework P5, Spez. §1 Nr. 4), damit die
  * Liste nicht leer startet. Immer relativ zum Stichtag `heute` (R6), nie mit
  * festem Datum. Nur Meldungen, die zum Startzustand passen: keine
- * abgesagten Termine, Tauschanfragen oder Auflösungen, die es im Demo-Zustand
+ * abgesagten Termine, Vertretungen oder Auflösungen, die es im Demo-Zustand
  * gar nicht gibt. Aufgaben und Infos kommen nicht von hier, sie werden aus
  * dem Zustand abgeleitet (`meldungenAktionen.svelte.ts`).
  */
@@ -27,9 +27,9 @@ export function meldungenStart(heute: string): GespeicherteMeldung[] {
 		},
 		{
 			// Jonas (Familie Berger), Sophie und Elias sind Minis.
-			id: 'start:dienstplan',
+			id: 'start:minisplan',
 			art: 'minis',
-			text: 'Der Dienstplan der Minis ist online',
+			text: 'Der Minis-Plan bis Jänner ist online',
 			pfad: '/minis',
 			zeit: vorTagen(heute, 12, 19, 30),
 			an: ['k-familie-berger', 'k-sophie', 'k-elias']

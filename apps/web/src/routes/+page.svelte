@@ -6,7 +6,7 @@
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
-	import { naechsterDienst, naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
+	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
 	import {
@@ -15,19 +15,21 @@
 		istElternKonto,
 		kinderFuer,
 		meineKinder,
-		meineMinis,
+		meineMiniIds,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
-	import { gottesdienstVergangen } from '#lib/demo/minis.ts';
+	import { naechsteDienstwoche, naechsterDienst, wochenZeitraum } from '#lib/demo/minis.ts';
+	import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { spiele } from '#lib/demo/spiele.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { offeneVertretungen } from '#lib/leitung.ts';
 	import { relativeZeit } from '#lib/meldungen.ts';
 	import { albumAlsNeuigkeitErlaubt, neuigkeitArtText, neuigkeitIcon } from '#lib/neuigkeiten.ts';
 	import { erlebnisKarten, type ErlebnisId } from '#lib/startseite.ts';
@@ -55,9 +57,26 @@
 	 */
 	const termin = $derived(naechsterTermin(termineFuer(demo.termine, demo.rolle, demo.kind), heute));
 	const terminKinder = $derived(termin ? kinderFuer(termin, kinder) : []);
-	// Jugendliche und Mitglieder: das eigene Kind-Profil.
-	const ich = $derived(eigeneKinder()[0]?.vorname ?? '');
-	const dienst = $derived(jugend ? naechsterDienst(demo.dienstplan, ich, heute) : undefined);
+	// Jugendliche und Mitglieder: der nächste Gottesdienst der eigenen Dienstwoche (P9a).
+	const minis = $derived(meineMiniIds());
+	const dienst = $derived(
+		jugend
+			? naechsterDienst({
+					wochen: demo.dienstwochen,
+					gottesdienste: alleGottesdienste(),
+					vertretungen: demo.vertretungen,
+					miniIds: minis,
+					heute
+				})
+			: undefined
+	);
+	// P9a (E-P9a-1): Eltern sehen statt „Zusagen“ die nächste Dienstwoche ihrer Minis.
+	// Mit dem Kinder-Filter der Eltern nur die Minis unter den gezeigten Kindern.
+	const gezeigteMinis = $derived(minis.filter((id) => kinder.some((k) => k.id === id)));
+	const dienstwoche = $derived(naechsteDienstwoche(demo.dienstwochen, gezeigteMinis, heute));
+	const wocheKinder = $derived(
+		dienstwoche ? kinder.filter((k) => dienstwoche.minis.includes(k.id)) : []
+	);
 	const erlebnisStart = $derived(dienst?.gottesdienst.start ?? termin?.start);
 	const monat = new Intl.DateTimeFormat('de-AT', { month: 'short' });
 	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
@@ -75,17 +94,15 @@
 	const zweite = $derived(neuigkeiten[1]);
 
 	// Weitere Erlebnisse: Karten je Rolle, jede mit einer Zeile Live-Vorschau.
-	const minis = $derived(meineMinis());
 	const karten = $derived(erlebnisKarten(demo.rolle, minis.length > 0));
 	const offeneAktionen = $derived(
 		aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen').length
 	);
-	// Wie auf der Minis-Seite: keine Gesuche zu vergangenen Gottesdiensten (Design-Runde D1).
+	// Wie auf der Minis-Seite: offene Vertretungen fremder Minis zu kommenden Gottesdiensten.
 	const gesuche = $derived(
-		demo.tausch.filter((t) => {
-			const g = demo.dienstplan.find((x) => x.id === t.gottesdienstId);
-			return !minis.includes(t.von) && !!g && !gottesdienstVergangen(g, heute);
-		}).length
+		offeneVertretungen(demo.vertretungen, alleGottesdienste(), heute).filter(
+			(v) => !minis.includes(v.von)
+		).length
 	);
 	const neuesAlbum = $derived(neuigkeiten.find((n) => n.art === 'album'));
 	const sichtbareAlben = $derived(
@@ -107,7 +124,9 @@
 		minis:
 			gesuche > 0
 				? gesuche + (gesuche === 1 ? ' sucht' : ' suchen') + ' eine Vertretung'
-				: 'Dienstplan und Tausch',
+				: dienstwoche
+					? `Dienstwoche ${wochenZeitraum(dienstwoche.beginn)}`
+					: 'Dienstwochen und Vertretung',
 		galerie: neuesAlbum
 			? neuesAlbum.titel
 			: sichtbareAlben > 0
@@ -163,7 +182,10 @@
 								)}</span
 							>
 							<h2>{dienst.gottesdienst.titel}</h2>
-							<p>{dienst.rolle} · Pfarrkirche · 20 Minuten vorher in der Sakristei</p>
+							<p>
+								{dienst.gottesdienst.ort} · {dienst.gottesdienst.hinweis ??
+									'20 Minuten vorher in der Sakristei'}
+							</p>
 						{:else if termin}
 							<span class="naechstes-meta" id="naechstes-titel"
 								>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
@@ -186,9 +208,19 @@
 								{jugend && minis.length ? 'Gerade kein Dienst geplant' : 'Gerade nichts geplant'}
 							</h2>
 						{/if}
+						{#if !jugend && dienstwoche && wocheKinder.length}
+							<a class="naechstes-minis" href={resolve('/minis')}>
+								<Icon name="minis" groesse="1.1em" />
+								<span
+									>Dienstwoche von {wocheKinder.map((k) => k.vorname).join(', ')}: {wochenZeitraum(
+										dienstwoche.beginn
+									)}</span
+								>
+							</a>
+						{/if}
 						{#if dienst}
 							<a class="naechstes-link" href={resolve('/minis')}
-								>Zum Dienstplan <Icon name="chevron-right" groesse="1em" /></a
+								>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
 							>
 						{:else}
 							<a class="naechstes-link" href={resolve('/kalender')}
@@ -412,6 +444,30 @@
 		background: rgba(255, 255, 255, 0.16);
 		font-size: var(--text-klein);
 		font-weight: 700;
+	}
+	/* P9a: die nächste Dienstwoche der Mini-Kinder als Pille, antippbar (44 px). */
+	.naechstes-minis {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		margin-top: var(--abstand-2);
+		padding: 0 var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: rgba(255, 255, 255, 0.16);
+		color: var(--akzent-text);
+		font-size: var(--text-klein);
+		font-weight: 700;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+	.naechstes-minis:hover {
+		background: rgba(255, 255, 255, 0.26);
+	}
+	.naechstes-minis:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
 	}
 	.naechstes-link {
 		align-self: flex-start;

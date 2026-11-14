@@ -284,7 +284,7 @@ describe('meineMeldungen und Gelesen', () => {
 	it('Sophie: Minis-Meldung, keine Info-Meldungen', () => {
 		anmelden('jugend');
 		const liste = meineMeldungen();
-		expect(liste.some((m) => m.id === 'start:dienstplan' && m.art === 'minis')).toBe(true);
+		expect(liste.some((m) => m.id === 'start:minisplan' && m.art === 'minis')).toBe(true);
 		expect(liste.some((m) => m.art === 'info')).toBe(false);
 	});
 
