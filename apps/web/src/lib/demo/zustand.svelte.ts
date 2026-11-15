@@ -3,6 +3,7 @@
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
 import {
+	startAusgaben,
 	startDienstwochen,
 	startMinisMerkmale,
 	startVertretungen,
@@ -12,7 +13,7 @@ import {
 	type MinisHandFamilien,
 	type MiniZeitraum
 } from './minis';
-import type { Dienstwoche, Vertretung } from '../minis/dienstwochen';
+import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
@@ -130,6 +131,8 @@ function startzustand() {
 		 * Merkmale je Kind-ID (Obermini, in Vorbereitung; gepflegt mit P9b).
 		 */
 		dienstwochen: structuredClone(startDienstwochen) as Dienstwoche[],
+		/** P9c: die Ausgaben des Plans (je Veröffentlichen eine), für Katalog und Archiv. */
+		ausgaben: structuredClone(startAusgaben) as Ausgabe[],
 		vertretungen: structuredClone(startVertretungen) as Vertretung[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,

@@ -122,16 +122,22 @@ describe('Gottesdienste aus dem Kalender (E-P9a-4)', () => {
 	});
 
 	it('jede Woche des Plans hat Gottesdienste, bis in den Jänner', () => {
-		for (const w of startDienstwochen)
+		// Die vergangenen Ausgaben (P9c) liegen vor dem Kalender der Testversion.
+		for (const w of startDienstwochen.filter((x) => x.beginn >= PLAN_AB))
 			expect(gottesdiensteDerWoche(gottesdienste, w.beginn).length, w.beginn).toBeGreaterThan(0);
 		expect(gottesdienste.at(-1)!.start > '2027-01-09').toBe(true);
 	});
 });
 
 describe('Start-Plan', () => {
+	// P9c: Davor liegen 27 Wochen der vergangenen Ausgaben (April bis Oktober).
+	const aktuell = startDienstwochen.filter((w) => w.beginn >= PLAN_AB);
+
 	it('13 veröffentlichte Wochen ab dem 11.10.2026, Weihnachten für alle', () => {
-		expect(startDienstwochen).toHaveLength(13);
-		expect(startDienstwochen[0].beginn).toBe(PLAN_AB);
+		expect(startDienstwochen).toHaveLength(13 + 27);
+		expect(aktuell).toHaveLength(13);
+		expect(aktuell[0].beginn).toBe(PLAN_AB);
+		expect(startDienstwochen[0].beginn).toBe('2026-04-05');
 		expect(startDienstwochen.every((w) => w.veroeffentlicht)).toBe(true);
 		const alle = startDienstwochen.filter((w) => w.alle);
 		expect(alle.map((w) => w.beginn)).toEqual(['2026-12-20']);
@@ -139,7 +145,7 @@ describe('Start-Plan', () => {
 	});
 
 	it('drei feste Teams wechseln sich ab, jedes mit Obermini, Geschwister zusammen', () => {
-		const wochen = startDienstwochen.filter((w) => !w.alle);
+		const wochen = aktuell.filter((w) => !w.alle);
 		const teams = wochen.slice(0, 3).map((w) => w.minis.join());
 		expect(new Set(teams).size).toBe(3);
 		wochen.forEach((w, n) => expect(w.minis.join(), w.beginn).toBe(teams[n % 3]));

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Kind } from '../verwaltung/modell';
 import { gottesdiensteDerWoche, wochenEnde } from '../minis/dienstwochen';
-import { minisAus, startMinisMerkmale } from './minis';
+import { ausgabeTitel } from '../minis/kirchenjahr';
+import { GRUSS_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { minisAus, PLAN_AB, startAusgaben, startDienstwochen, startMinisMerkmale } from './minis';
 import {
 	alleGottesdienste,
 	alleMinis,
@@ -10,6 +12,7 @@ import {
 	zeitraumEintragen
 } from './minisAktionen.svelte';
 import {
+	ausgabeBeschriften,
 	entwurfAbweichungen,
 	entwurfErstellen,
 	entwurfsHinweise,
@@ -70,7 +73,8 @@ const stand = () =>
 		e: demo.minisEntwurf,
 		f: demo.minisFamilien,
 		m: demo.minisMerkmale,
-		g: demo.meldungen
+		g: demo.meldungen,
+		a: demo.ausgaben
 	});
 const ERSTER = '2027-01-10';
 const teamVon = (id: string) => demo.minisEntwurf!.teams.findIndex((t) => t.includes(id));
@@ -465,4 +469,130 @@ describe('Ohne Recht ändert sich nichts', () => {
 			expect(entwurfVerwerfen()).toBeNull();
 			expect(stand()).toBe(vorher);
 		});
+});
+
+describe('Ausgaben (P9c)', () => {
+	const C = () => demo.ausgaben.find((a) => a.beginn === PLAN_AB)!;
+
+	it('Startdaten: drei Ausgaben, überlappen nicht, jede Woche in genau einer', () => {
+		expect(startAusgaben).toHaveLength(3);
+		expect(startAusgaben.map((a) => [a.beginn, a.ende])).toEqual([
+			['2026-04-05', '2026-07-04'],
+			['2026-07-05', '2026-10-10'],
+			['2026-10-11', '2027-01-09']
+		]);
+		for (let i = 1; i < startAusgaben.length; i++)
+			expect(startAusgaben[i].beginn > startAusgaben[i - 1].ende).toBe(true);
+		expect(new Set(startAusgaben.map((a) => a.id)).size).toBe(3);
+		for (const w of startDienstwochen)
+			expect(startAusgaben.filter((a) => a.beginn <= w.beginn && w.beginn <= a.ende)).toHaveLength(
+				1
+			);
+		expect(startAusgaben.map((a) => wochenDerAusgabe(a, startDienstwochen).length)).toEqual([
+			13, 14, 13
+		]);
+		expect(new Set(startDienstwochen.map((w) => w.id)).size).toBe(startDienstwochen.length);
+		expect(startDienstwochen.every((w) => w.veroeffentlicht)).toBe(true);
+		// Nach Beginn geordnet.
+		expect(startDienstwochen.map((w) => w.beginn)).toEqual(
+			[...startDienstwochen.map((w) => w.beginn)].sort()
+		);
+	});
+
+	it('Startdaten: Titel aus dem Kirchenjahr, Gruß nur bei der aktuellen', () => {
+		const titel = startAusgaben.map((a) =>
+			ausgabeTitel(wochenDerAusgabe(a, startDienstwochen).map((w) => w.beginn))
+		);
+		expect(titel).toEqual(['Osterzeit', 'Zeit im Jahreskreis', 'Advent & Weihnachten']);
+		expect(startAusgaben.every((a) => a.titel === undefined)).toBe(true);
+		expect(startAusgaben.map((a) => a.gruss)).toEqual([
+			undefined,
+			undefined,
+			'Probe für die Christmette: Sa., 19. Dez., 10 Uhr'
+		]);
+		expect(demo.ausgaben).toEqual(startAusgaben);
+	});
+
+	it('Veröffentlichen legt die Ausgabe an: automatischer Titel wird nicht gespeichert', () => {
+		entwurfErstellen(ERSTER, 13);
+		expect(planVeroeffentlichen({ titel: ' Fastenzeit & Ostern ', gruss: '  ' })).toBe(true);
+		const neu = demo.ausgaben.at(-1)!;
+		expect(neu).toEqual({ id: neu.id, beginn: ERSTER, ende: '2027-04-10' });
+		expect(demo.ausgaben).toHaveLength(4);
+	});
+
+	it('Veröffentlichen ohne Beschriftung: Ausgabe ohne Titel und Gruß', () => {
+		entwurfErstellen(ERSTER, 6);
+		expect(planVeroeffentlichen()).toBe(true);
+		expect(demo.ausgaben.at(-1)).toMatchObject({ beginn: ERSTER, ende: '2027-02-20' });
+		expect(demo.ausgaben.at(-1)).not.toHaveProperty('titel');
+		expect(demo.ausgaben.at(-1)).not.toHaveProperty('gruss');
+	});
+
+	it('Veröffentlichen mit eigenem Titel und Gruß (getrimmt)', () => {
+		entwurfErstellen(ERSTER, 13);
+		expect(planVeroeffentlichen({ titel: '  Minis im Frühling ', gruss: ' Danke! ' })).toBe(true);
+		expect(demo.ausgaben.at(-1)).toMatchObject({ titel: 'Minis im Frühling', gruss: 'Danke!' });
+	});
+
+	it('Gruß zu lang: Veröffentlichen lehnt ab, nichts ändert sich', () => {
+		entwurfErstellen(ERSTER, 13);
+		const vorher = stand();
+		expect(planVeroeffentlichen({ gruss: 'x'.repeat(GRUSS_MAX + 1) })).toBe(false);
+		expect(stand()).toBe(vorher);
+		expect(planVeroeffentlichen({ gruss: 'x'.repeat(GRUSS_MAX) })).toBe(true);
+	});
+
+	it('beschriften: Titel und Gruß setzen, Umkehr stellt den alten Stand her', () => {
+		const vorher = JSON.parse(JSON.stringify(C()));
+		const umkehr = ausgabeBeschriften(C().id, { titel: ' Minis im Advent ', gruss: 'Hallo' })!;
+		expect(umkehr).not.toBeNull();
+		expect(C()).toMatchObject({ titel: 'Minis im Advent', gruss: 'Hallo' });
+		umkehr();
+		expect(C()).toEqual(vorher);
+	});
+
+	it('beschriften: leerer oder automatischer Titel entfernt den eigenen, leerer Gruß auch', () => {
+		ausgabeBeschriften(C().id, { titel: 'Minis im Advent', gruss: 'Hallo' });
+		ausgabeBeschriften(C().id, { titel: 'Advent & Weihnachten', gruss: ' ' });
+		expect(C()).not.toHaveProperty('titel');
+		expect(C()).not.toHaveProperty('gruss');
+		ausgabeBeschriften(C().id, { titel: 'Eigener' });
+		ausgabeBeschriften(C().id, { titel: '' });
+		expect(C()).not.toHaveProperty('titel');
+	});
+
+	it('beschriften: zu langer Gruß, unbekannte ID oder keine Änderung: nichts', () => {
+		const vorher = stand();
+		expect(ausgabeBeschriften(C().id, { gruss: 'x'.repeat(GRUSS_MAX + 1) })).toBeNull();
+		expect(ausgabeBeschriften('gibts-nicht', { titel: 'X' })).toBeNull();
+		expect(ausgabeBeschriften(C().id, { gruss: ` ${C().gruss} ` })).toBeNull();
+		expect(stand()).toBe(vorher);
+	});
+
+	it('beschriften: ein altes Rückgängig greift nach einer späteren Änderung nicht mehr', () => {
+		const umkehr = ausgabeBeschriften(C().id, { titel: 'Erster' })!;
+		ausgabeBeschriften(C().id, { titel: 'Zweiter' });
+		umkehr();
+		expect(C().titel).toBe('Zweiter');
+	});
+
+	for (const [wer, als] of [
+		['Familie Berger', alsBerger],
+		['Katrin (GL ohne Minis-Rolle)', () => alsLeitung('p-katrin')]
+	] as [string, () => void][])
+		it(`${wer}: weder beschriften noch mit Titel veröffentlichen`, () => {
+			entwurfErstellen(ERSTER, 13);
+			als();
+			const vorher = stand();
+			expect(ausgabeBeschriften(C().id, { titel: 'Anders', gruss: 'Hallo' })).toBeNull();
+			expect(planVeroeffentlichen({ titel: 'Anders' })).toBe(false);
+			expect(stand()).toBe(vorher);
+		});
+
+	it('Zurücksetzen holt die Start-Ausgaben zurück', () => {
+		ausgabeBeschriften(C().id, { titel: 'Anders' });
+		demoZuruecksetzen();
+		expect(demo.ausgaben).toEqual(startAusgaben);
+	});
 });

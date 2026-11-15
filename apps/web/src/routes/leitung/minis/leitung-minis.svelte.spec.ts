@@ -58,12 +58,13 @@ describe('Leitung: Minis-Plan', () => {
 	it('Plan lesend, mit Hinweis-Pillen je Woche', async () => {
 		anmelden('minis');
 		// Eine Woche ohne Obermini und mit nur zwei Minis.
-		demo.dienstwochen[1].minis = ['k-theo', 'k-marie'];
+		demo.dienstwochen.find((w) => w.beginn === '2026-10-18')!.minis = ['k-theo', 'k-marie'];
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
-		expect(document.querySelectorAll('table.plan tbody tr')).toHaveLength(13);
+		// 13 Wochen des aktuellen Plans und 27 der vergangenen Ausgaben (P9c).
+		expect(document.querySelectorAll('table.plan tbody tr')).toHaveLength(40);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
 		expect(page.getByRole('table').getByRole('button').elements()).toHaveLength(0);

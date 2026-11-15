@@ -233,7 +233,8 @@ describe('Plan', () => {
 		await expect.element(tabelle).toBeVisible();
 		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
 		const zeilen = document.querySelectorAll('table.plan tbody tr');
-		expect(zeilen).toHaveLength(13);
+		// 13 Wochen des aktuellen Plans und 27 der vergangenen Ausgaben (P9c).
+		expect(zeilen).toHaveLength(40);
 		expect(document.querySelectorAll('table.plan tbody tr.eigene').length).toBeGreaterThan(0);
 		await expect.element(tabelle.getByText('Wir bitten alle Minis zu ministrieren.')).toBeVisible();
 		await expect.element(tabelle.getByText(/Allerseelen/)).toBeVisible();

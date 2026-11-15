@@ -31,6 +31,7 @@
 		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
+	import { wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -68,15 +69,18 @@
 
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
 	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
+	// Gezählt wird je Ausgabe ab 0 (P9c), so wie jeder Plan für sich vorgeschlagen wurde.
 	const hinweise = $derived(
 		Object.fromEntries(
-			veroeffentlicht
-				.filter((w) => !w.alle)
-				.sort((x, y) => x.beginn.localeCompare(y.beginn))
-				.map((w, n): [string, WochenHinweis[]] => [
-					w.id,
-					wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n))
-				])
+			demo.ausgaben
+				.flatMap((a) =>
+					wochenDerAusgabe(a, veroeffentlicht)
+						.filter((w) => !w.alle)
+						.map((w, n): [string, WochenHinweis[]] => [
+							w.id,
+							wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n))
+						])
+				)
 				.filter(([, liste]) => liste.length > 0)
 		)
 	);
