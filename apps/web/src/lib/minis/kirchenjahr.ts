@@ -101,6 +101,22 @@ export function zeitAm(iso: string): Zeit {
 export const zeitDerWoche = (beginn: string): Zeit => zeitAm(beginn);
 
 /**
+ * Die Zeiten innerhalb einer Woche (Sonntag bis Samstag) mit ihren Tagen, in
+ * zeitlicher Reihenfolge (P9c2, E-P9c2-1): Summe immer 7. Wechselt die Zeit
+ * in der Woche (z. B. Advent → Weihnachtszeit am 24.12.), stehen zwei Einträge da.
+ */
+export function zeitenDerWoche(beginn: string): { zeit: Zeit; tage: number }[] {
+	const teile: { zeit: Zeit; tage: number }[] = [];
+	for (let i = 0; i < 7; i++) {
+		const zeit = zeitAm(tagPlus(beginn, i));
+		const letzter = teile.at(-1);
+		if (letzter?.zeit === zeit) letzter.tage++;
+		else teile.push({ zeit, tage: 1 });
+	}
+	return teile;
+}
+
+/**
  * Die Zeiten, die den Titel tragen, in zeitlicher Reihenfolge: nur Zeiten
  * mit mindestens 2 Wochen; außer dem Jahreskreis die zwei mit den meisten
  * Wochen (Gleichstand: die frühere). Leer heißt: Zeit im Jahreskreis.

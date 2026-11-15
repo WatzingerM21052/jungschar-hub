@@ -176,7 +176,7 @@
 </script>
 
 <p class="zaehler">
-	<strong>{minis.length} Minis</strong>{zaehlerRest}
+	<strong>{minis.length === 1 ? '1 Mini' : `${minis.length} Minis`}</strong>{zaehlerRest}
 </p>
 
 <ul class="liste">

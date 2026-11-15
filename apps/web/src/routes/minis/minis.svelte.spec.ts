@@ -277,7 +277,7 @@ describe('Plan', () => {
 		expect(getComputedStyle(druck()).display).toBe('none');
 		expect(druck().querySelectorAll('tbody tr')).toHaveLength(13);
 		expect(druck().querySelector('h1')!.textContent).toBe('Advent & Weihnachten');
-		expect(druck().textContent).toContain('Mini-Plan 11.10.2026–9.1.2027');
+		expect(druck().textContent).toContain('Minis-Plan 11.10.2026–9.1.2027');
 		expect(druck().textContent).toContain('Probe für die Christmette');
 		expect(druck().textContent).toContain('Wir bitten ALLE Minis zu ministrieren.');
 		expect(druck().textContent).toContain('Minis in Vorbereitung:');
