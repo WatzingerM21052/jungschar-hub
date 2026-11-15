@@ -84,7 +84,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 
 	it('Leitung: nur der Weg in den Leitungsraum, keine Landschaft (Brief §6.3)', async () => {
 		zeigen('leitung');
-		const weiter = page.getByRole('link', { name: 'Zum Leitungsraum' });
+		const weiter = page.getByRole('link', { name: /^Zum Leitungsraum/ });
 		await expect.element(weiter).toBeVisible();
 		expect(weiter.element().getAttribute('href')).toMatch(/\/leitung$/);
 		expect(document.querySelector('.landschaft')).toBeNull();

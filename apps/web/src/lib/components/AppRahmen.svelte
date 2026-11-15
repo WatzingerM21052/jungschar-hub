@@ -7,7 +7,8 @@
 	import UntereNavigation from './UntereNavigation.svelte';
 	import { breiteGeaendert, leiste, leisteLaden } from '#lib/shell/leiste.svelte.ts';
 
-	let { children }: { children: Snippet } = $props();
+	/** `wiese`: Die Fußzeile trägt die Szene der Familienseiten (`Wiesenkulisse`). */
+	let { children, wiese = false }: { children: Snippet; wiese?: boolean } = $props();
 
 	/*
 	 * Leistenzustand laden, bevor die Seitenleiste rendert (Rework P3): Sonst
@@ -56,7 +57,7 @@
 		{@render children()}
 	</main>
 	<!-- Footer am Ende des Inhalts (Rework P4, Spez. §6), am Handy über der unteren Leiste. -->
-	<Fusszeile />
+	<Fusszeile szene={wiese} />
 	<div class="nur-handy"><UntereNavigation /></div>
 </div>
 <Meldungen />

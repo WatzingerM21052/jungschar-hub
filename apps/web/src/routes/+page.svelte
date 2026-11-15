@@ -6,6 +6,7 @@
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
+	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
@@ -171,10 +172,14 @@
 	<div class="leitung">
 		{@render kopf(false)}
 		<a class="weiter-leitung" href={resolve('/leitung')}>
-			<strong>Zum Leitungsraum</strong>
+			<span class="weiter-text">
+				<strong>Zum Leitungsraum</strong>
+				<span>Aufgaben, Gruppe und Termine</span>
+			</span>
 			<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span>
 		</a>
 	</div>
+	<Kulisse />
 {:else}
 	<div class="welt">
 		<Landschaft />
@@ -669,6 +674,20 @@
 		background: var(--navigation);
 		color: var(--akzent-text);
 		text-decoration: none;
+	}
+	.weiter-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.weiter-text strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h2);
+	}
+	.weiter-text span {
+		font-size: var(--text-klein);
+		color: var(--navigation-leise);
 	}
 	.weiter-leitung .pfeil {
 		color: var(--hinweis);

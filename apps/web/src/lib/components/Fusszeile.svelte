@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Wiesenkulisse from './Wiesenkulisse.svelte';
 	import { footerLinks, istAktiv, ohneBasis } from '#lib/navigation.ts';
 
 	/*
@@ -16,13 +17,15 @@
 	 * Die Fläche selbst reicht immer von Rand zu Rand.
 	 */
 	/** `dunkel`: auf dunklem Grund, z. B. auf der Login-Seite; dort ohne Hügel. */
-	let { dunkel = false }: { dunkel?: boolean } = $props();
+	/** `szene`: der Lagerplatz am Tag auf der Hügelkante (`Wiesenkulisse`), auf den Familienseiten. */
+	let { dunkel = false, szene = false }: { dunkel?: boolean; szene?: boolean } = $props();
 
 	const pfad = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
 <footer class="fusszeile" class:dunkel>
 	{#if !dunkel}
+		{#if szene}<Wiesenkulisse />{/if}
 		<svg class="huegel" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
 			<path class="hinten" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14v40H0Z" />
 			<path class="vorne" d="M0 44c200-22 420-26 660-10s480 18 780-8v30H0Z" />

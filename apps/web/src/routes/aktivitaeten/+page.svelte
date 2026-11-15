@@ -44,9 +44,9 @@
 <SeitenKopf titel="Aktivitäten" />
 
 <div class="karten">
-	<section class="karte">
+	<section class="karte" data-ton="gruen">
 		<a class="haupt" href={resolve('/aktionen')}>
-			<span class="icon"><Icon name="aktionen" groesse={24} /></span>
+			<span class="icon"><Icon name="aktionen" groesse={26} /></span>
 			<span class="text">
 				<strong>{wortschatz.aktionen.name}</strong>
 				<span>Ausflüge, Lager, Feste</span>
@@ -64,9 +64,9 @@
 		{/if}
 	</section>
 
-	<section class="karte">
+	<section class="karte" data-ton="ocker">
 		<a class="haupt" href={resolve('/minis')}>
-			<span class="icon"><Icon name="minis" groesse={24} /></span>
+			<span class="icon"><Icon name="minis" groesse={26} /></span>
 			<span class="text">
 				<strong>Minis</strong>
 				<span>Dienstwochen und Vertretung</span>
@@ -93,22 +93,34 @@
 		display: grid;
 		gap: var(--abstand-3);
 	}
-	@media (min-width: 960px) {
+	@media (min-width: 640px) {
 		.karten {
-			grid-template-columns: 1fr 1fr;
-			max-width: 960px;
+			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+			max-width: 1180px;
+			align-items: start;
 		}
 	}
+	/* Gleiche Optik wie `UebersichtKarten` (Durchsicht 15.11.): Farbton je Zugang, Titel in Serif. */
 	.karte {
+		--ton-flaeche: var(--akzent-hell);
+		--ton-text: var(--navigation);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
+		border-radius: var(--radius-gross);
 		overflow: hidden;
+	}
+	.karte[data-ton='ocker'] {
+		--ton-flaeche: var(--zweit-flaeche);
+		--ton-text: var(--zweit-text);
+	}
+	.karte[data-ton='gruen'] {
+		--ton-flaeche: var(--erfolg-flaeche);
+		--ton-text: var(--erfolg);
 	}
 	.haupt {
 		display: flex;
 		align-items: flex-start;
-		gap: var(--abstand-3);
+		gap: var(--abstand-4);
 		padding: var(--abstand-4);
 		color: var(--text);
 		text-decoration: none;
@@ -123,15 +135,15 @@
 	.haupt:focus-visible,
 	.leitung:hover,
 	.leitung:focus-visible {
-		background: var(--akzent-hell);
+		background: color-mix(in srgb, var(--ton-flaeche) 45%, var(--flaeche));
 	}
 	.icon {
-		width: 46px;
-		height: 46px;
+		width: 56px;
+		height: 56px;
 		flex-shrink: 0;
-		border-radius: var(--radius-mittel);
-		background: var(--akzent-hell);
-		color: var(--navigation);
+		border-radius: var(--radius-blatt-a);
+		background: var(--ton-flaeche);
+		color: var(--ton-text);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -142,11 +154,18 @@
 		gap: var(--abstand-1);
 		min-width: 0;
 	}
+	.text strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 20px;
+		line-height: 1.2;
+	}
 	.text span {
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.text .vorschau {
+		margin-top: var(--abstand-1);
 		color: var(--text);
 		font-weight: 600;
 	}
