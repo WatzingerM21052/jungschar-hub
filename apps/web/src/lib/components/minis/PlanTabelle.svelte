@@ -59,21 +59,27 @@
 {#if geordnet.length === 0}
 	<Leer titel="Noch kein Plan" text="Sobald der Plan veröffentlicht ist, steht er hier." />
 {:else}
-	<!-- Feste Rollen: Am Handy wird die Tabelle per CSS zur Liste, die Semantik bleibt. -->
+	<!-- Feste Rollen: Am Handy wird die Tabelle per CSS zur Liste (display: block),
+	     dabei verwerfen Browser die Tabellen-Semantik. Die Rollen sind darum gewollt. -->
+	<!-- svelte-ignore a11y_no_redundant_roles -->
 	<table class="plan" role="table">
 		<caption class="vorlesen">Minis-Plan nach Dienstwochen</caption>
+		<!-- svelte-ignore a11y_no_redundant_roles -->
 		<thead role="rowgroup">
+			<!-- svelte-ignore a11y_no_redundant_roles -->
 			<tr role="row"
 				><th scope="col" role="columnheader">Woche</th><th scope="col" role="columnheader">Minis</th
 				></tr
 			>
 		</thead>
+		<!-- svelte-ignore a11y_no_redundant_roles -->
 		<tbody role="rowgroup">
 			{#each geordnet as w (w.id)}
 				{@const feiertage = gottesdiensteDerWoche(gottesdienste, w.beginn).filter(
 					(g) => g.feiertag
 				)}
 				{@const istEigene = w.minis.some((id) => eigene.includes(id))}
+				<!-- svelte-ignore a11y_no_redundant_roles -->
 				<tr role="row" class:eigene={istEigene}>
 					<th scope="row" role="rowheader"
 						>{wochenZeitraum(w.beginn)}{#if istEigene}<span class="vorlesen">
