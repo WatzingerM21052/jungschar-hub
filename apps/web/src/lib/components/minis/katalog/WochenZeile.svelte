@@ -8,7 +8,7 @@
 		type Dienstwoche,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
-	import { zeitDerWoche, zeitName } from '#lib/minis/kirchenjahr.ts';
+	import { zeitenDerWoche, zeitName } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
 
 	/*
@@ -18,6 +18,9 @@
 	 * Obermini-Schild und „+“ wie im bisherigen Plan, Feiertage mit ✦, die
 	 * Woche für alle als „Wir bitten ALLE Minis“, die laufende Woche „· jetzt“,
 	 * Wochen mit eigenen Kindern gelb hinterlegt und ihre Namen fett.
+	 * P9c2 (E-P9c2-1/2): Wechselt die Zeit in der Woche, teilt sich der Strich
+	 * nach Tagen (z. B. 4 Tage Advent, 3 Weihnachtszeit) und der Zeitname heißt
+	 * „Advent → Weihnachtszeit“. Der Zeitname steht immer klein unter dem Datum.
 	 */
 	let {
 		woche,
@@ -45,7 +48,9 @@
 		domId?: string;
 	} = $props();
 
-	const zeit = $derived(zeitDerWoche(woche.beginn));
+	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
+	const zeiten = $derived(zeitenDerWoche(woche.beginn));
+	const zeitText = $derived(zeiten.map((z) => zeitName[z.zeit]).join(' → '));
 	const feiertage = $derived(
 		gottesdiensteDerWoche(gottesdienste, woche.beginn).filter((g) => g.feiertag)
 	);
@@ -70,13 +75,16 @@
 	>
 {/snippet}
 
-<li class="woche" class:eigene class:kompakt class:jetzt id={domId} style={farbStil(zeit)}>
-	<span class="strich" title={zeitName[zeit]} aria-hidden="true"></span>
+<li class="woche" class:eigene class:kompakt class:jetzt id={domId}>
+	<span class="strich" title={zeitText} aria-hidden="true"
+		>{#each zeiten as z (z.zeit)}<span class="teil" style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+			></span>{/each}</span
+	>
 	<div class="kopf">
 		<span class="zeitraum"
 			>{wochenZeitraum(woche.beginn)}{#if jetzt}<span class="jetzt-marke">{JETZT}</span>{/if}</span
 		>
-		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitName[zeit]}</span>
+		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
 		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
 	</div>
 	<div class="inhalt">
@@ -123,22 +131,42 @@
 	.woche.eigene {
 		background: var(--hinweis-flaeche);
 	}
-	/* Feiner Farbstrich der Zeit; Gold immer mit dunklerem Rand. */
+	/*
+	 * Feiner Farbstrich der Zeit, je Zeit ein Teil nach Tagen; Gold immer mit
+	 * dunklerem Rand (je Teil, darum Teile statt eines Verlaufs).
+	 */
 	.strich {
 		position: absolute;
 		left: var(--abstand-2);
 		top: var(--abstand-2);
 		bottom: var(--abstand-2);
 		width: 5px;
-		border-radius: 3px;
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+	}
+	.teil {
+		flex-basis: 0;
+		min-height: 2px;
 		background: var(--l-strich);
 		box-shadow: 0 0 0 1px var(--l-rand);
 	}
+	.teil:first-child {
+		border-radius: 3px 3px 0 0;
+	}
+	.teil:last-child {
+		border-radius: 0 0 3px 3px;
+	}
+	.teil:only-child {
+		border-radius: 3px;
+	}
+	/* Datum, darunter immer klein der Zeitname (E-P9c2-2). */
 	.kopf {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--abstand-2);
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+		min-width: 0;
 	}
 	.zeitraum {
 		font-weight: 700;

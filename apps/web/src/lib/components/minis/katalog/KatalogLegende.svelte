@@ -1,0 +1,113 @@
+<script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+
+	/*
+	 * Legende unter dem Minis-Plan (Rework P9c2, E-P9c2-4): alle Zeichen und
+	 * Farben des Plans in Worten. „Eure Dienstwoche“ nur, wo eigene Minis
+	 * dabei sind; Obermini nur, wenn es welche gibt.
+	 */
+	let {
+		eigeneText = '',
+		obermini = false
+	}: {
+		/** Z. B. „eure Dienstwoche“; leer ⇒ ohne diese Zeile. */
+		eigeneText?: string;
+		obermini?: boolean;
+	} = $props();
+
+	const farben = [
+		{ farbe: 'violett', text: 'violett Advent/Fastenzeit' },
+		{ farbe: 'weiss', text: 'gold Weihnachten/Ostern' },
+		{ farbe: 'gruen', text: 'grün Jahreskreis' },
+		{ farbe: 'rot', text: 'rot Pfingsten' }
+	] as const;
+	// Svelte kürzt Rand-Leerraum in Elementen: Leerzeichen als Ausdruck.
+	const LEER = ' ';
+</script>
+
+<ul class="legende" aria-label="Legende">
+	{#if eigeneText}
+		<li><span class="eigene">fett, gelb hinterlegt</span>{LEER}= {eigeneText}</li>
+	{/if}
+	<li>+ Mini in Vorbereitung, läuft zusätzlich mit</li>
+	{#if obermini}
+		<li>
+			<span class="zeichen" aria-hidden="true"><Icon name="shield-check" groesse="0.95em" /></span>
+			Obermini
+		</li>
+	{/if}
+	<li><span class="stern" aria-hidden="true">✦</span> Feiertag</li>
+	<li class="farben">
+		<!-- Klammern im ersten bzw. letzten Muster, damit sie nie allein umbrechen. -->
+		Strich links: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i ? ', ' : ''}<span
+				class="farbe"
+				>{i === 0 ? '(' : ''}<span class="muster muster-{f.farbe}" aria-hidden="true"
+				></span>{f.text}{i === farben.length - 1 ? ')' : ''}</span
+			>{/each}
+	</li>
+</ul>
+
+<style>
+	.legende {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1) var(--abstand-4);
+		color: var(--text-leise);
+		font-size: 14px;
+		max-width: 960px;
+	}
+	.legende li {
+		display: inline-flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0 var(--abstand-1);
+	}
+	/* Der Satz zum Strich fließt als Text, die Farbmuster bleiben bei ihrem Wort. */
+	.legende li.farben {
+		display: block;
+		flex-basis: 100%;
+	}
+	.eigene {
+		font-weight: 700;
+		color: var(--navigation);
+		background: var(--hinweis-flaeche);
+		padding: 0 var(--abstand-1);
+		border-radius: var(--radius-klein);
+	}
+	.zeichen {
+		display: inline-flex;
+		color: var(--akzent);
+	}
+	.stern {
+		color: var(--farbe-wappen-rot);
+	}
+	.farbe {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		white-space: nowrap;
+	}
+	/* Kleine Farbmuster wie der Strich in der Woche; Gold mit dunklerem Rand. */
+	.muster {
+		display: inline-block;
+		width: 5px;
+		height: 0.95em;
+		border-radius: 3px;
+	}
+	.muster-violett {
+		background: var(--liturgie-violett);
+	}
+	.muster-gruen {
+		background: var(--liturgie-gruen);
+	}
+	.muster-rot {
+		background: var(--liturgie-rot);
+	}
+	.muster-weiss {
+		background: var(--liturgie-weiss);
+		box-shadow: 0 0 0 1px var(--liturgie-weiss-rand);
+	}
+</style>

@@ -3,7 +3,6 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import { tagLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
 	import {
 		wochenBeginn,
@@ -16,6 +15,7 @@
 	import { leitendeZeit } from '#lib/minis/kirchenjahr.ts';
 	import AusgabeBand from './AusgabeBand.svelte';
 	import AusgabeHeft from './AusgabeHeft.svelte';
+	import KatalogLegende from './KatalogLegende.svelte';
 	import KatalogRegal from './KatalogRegal.svelte';
 	import KatalogWerkzeug from './KatalogWerkzeug.svelte';
 	import type { KatalogAnsicht, RegalEintrag } from './text.ts';
@@ -27,7 +27,10 @@
 	 * und den künftigen Ausgaben (am Ende „Archiv“ mit den beendeten der
 	 * letzten 12 Monate) und die gewählte Ausgabe als Heft. Kompakt zeigt
 	 * Farbbänder, die gewählte aufgeklappt. Nur lesend; auf /minis mit den
-	 * eigenen Minis, im Leitungsraum mit Hinweisen, Entwurf und „⋯“.
+	 * eigenen Minis, im Leitungsraum mit Hinweisen und Entwurf.
+	 * P9c2 (E-P9c2-3/4/6): Ansicht, Drucken und (Leitung) „Titel und Gruß
+	 * ändern …“ stehen im „⋯“ der Bedienzeile; darunter die volle Legende;
+	 * „Gehe zu“ nennt das Jahr, wenn es nicht das laufende ist.
 	 */
 	type Entwurf = {
 		beginn: string;
@@ -47,6 +50,7 @@
 		eigeneText = 'eure Woche',
 		entwurf = null,
 		beschriften,
+		ondrucken,
 		hinweise = {},
 		onwahl
 	}: {
@@ -64,8 +68,10 @@
 		eigeneText?: string;
 		/** Nur Leitung: der Entwurf, schraffiert im Regal. */
 		entwurf?: Entwurf | null;
-		/** Vorhanden ⇒ „⋯“ → „Titel und Gruß ändern …“ (nur Leitung). */
+		/** Vorhanden ⇒ „⋯“ → „Titel und Gruß ändern …“ (nur Leitung, nicht beim Entwurf). */
 		beschriften?: (a: Ausgabe) => void;
+		/** Vorhanden ⇒ „⋯“ → „Drucken oder als PDF“ (druckt die gewählte Ausgabe). */
+		ondrucken?: () => void;
 		/** Hinweise je Wochen-ID (Leitung), als Pillen. */
 		hinweise?: Record<string, readonly WochenHinweis[]>;
 		/** Meldet die gewählte Ausgabe (ID), z. B. für den Druck; der Entwurf heißt `entwurf`. */
@@ -165,7 +171,11 @@
 	}
 	async function geheZu(tag: string) {
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
+		// Beim Tippen der Jahreszahl entstehen kurz Tage wie 0202-03-03: abwarten.
+		if (Number(tag.slice(0, 4)) < 1000) return;
 		const r = ausgabeAm(ausgaben, tag, heute);
+		// Mit Jahr, wenn es nicht das laufende ist (E-P9c2-6).
+		const jahr = tag.slice(0, 4) === heute.slice(0, 4) ? '' : ` ${tag.slice(0, 4)}`;
 		if (!r.ausgabe) {
 			// Erst leeren, damit dieselbe Meldung erneut vorgelesen wird.
 			meldung = '';
@@ -173,7 +183,7 @@
 			meldung =
 				r.grund === 'zu-alt'
 					? 'Pläne älter als 12 Monate sind nicht mehr gespeichert.'
-					: `Für den ${tagLang(tag)} gibt es noch keinen Plan.`;
+					: `Für den ${tagLang(tag)}${jahr} gibt es noch keinen Plan.`;
 			return;
 		}
 		waehlen(r.ausgabe.id);
@@ -187,21 +197,18 @@
 		zurWoche(laufend);
 	}
 	const ausgabeVon = (id: string) => ausgaben.find((a) => a.id === id);
+
+	// Aktionen im „⋯“ für die gewählte Ausgabe; den Entwurf beschriftet „Neu“.
+	const aktionen = $derived.by(() => {
+		const a = offen && !offen.entwurf ? ausgabeVon(offen.id) : undefined;
+		return [
+			...(ondrucken ? [{ text: 'Drucken oder als PDF', aktion: ondrucken }] : []),
+			...(beschriften && a
+				? [{ text: 'Titel und Gruß ändern …', aktion: () => beschriften(a) }]
+				: [])
+		];
+	});
 </script>
-
-{#snippet menue(e: RegalEintrag)}
-	{@const a = ausgabeVon(e.id)}
-	{#if beschriften && a}
-		<MehrMenue
-			bezeichnung={e.titel}
-			eintraege={[{ text: 'Titel und Gruß ändern …', aktion: () => beschriften(a) }]}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet heftMenue()}
-	{#if offen}{@render menue(offen)}{/if}
-{/snippet}
 
 {#snippet wochenListe(e: RegalEintrag, kompakt: boolean)}
 	<ol class="wochen" aria-label="Wochen">
@@ -245,6 +252,8 @@
 			ongehezu={geheZu}
 			onheute={zuHeute}
 			{meldung}
+			bezeichnung={offen.titel}
+			{aktionen}
 		/>
 		{#if !k.aktuell && archiv.length}
 			<InfoBox>Der nächste Plan ist noch nicht veröffentlicht.</InfoBox>
@@ -280,7 +289,6 @@
 							gruss={offen.gruss}
 							entwurf={offen.entwurf}
 							{titelId}
-							menue={beschriften && !offen.entwurf ? heftMenue : undefined}
 						>
 							{@render wochenListe(offen, false)}
 						</AusgabeHeft>
@@ -295,7 +303,6 @@
 						offen={e.id === offen.id}
 						onwaehlen={waehlen}
 						inhaltId="{uid}-band-{e.id}"
-						menue={beschriften && !e.entwurf ? menue : undefined}
 					>
 						{@render wochenListe(e, true)}
 					</AusgabeBand>
@@ -304,13 +311,10 @@
 			<div class="band-ende">{@render reihenEnde()}</div>
 		{/if}
 
-		<p class="legende">
-			„+“ steht vor Minis in Vorbereitung, sie laufen zusätzlich mit.
-			{#if oberminis.size}<span class="legende-teil"
-					><span aria-hidden="true"><Icon name="shield-check" groesse="0.95em" /></span> Obermini</span
-				>{/if}
-			<span class="legende-teil"><span class="stern" aria-hidden="true">✦</span> Feiertag</span>
-		</p>
+		<KatalogLegende
+			eigeneText={eigeneMinis.length ? eigeneText : ''}
+			obermini={oberminis.size > 0}
+		/>
 	{/if}
 </section>
 
@@ -380,23 +384,5 @@
 	.band-ende,
 	.archiv-kopf {
 		display: flex;
-	}
-	.legende {
-		margin: 0;
-		color: var(--text-leise);
-		font-size: 14px;
-	}
-	.legende-teil {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		margin-left: var(--abstand-2);
-	}
-	.legende-teil span {
-		display: inline-flex;
-		color: var(--akzent);
-	}
-	.legende-teil .stern {
-		color: var(--farbe-wappen-rot);
 	}
 </style>

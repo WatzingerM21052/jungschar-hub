@@ -15,15 +15,12 @@
 		offen,
 		onwaehlen,
 		inhaltId,
-		menue,
 		children
 	}: {
 		eintrag: RegalEintrag;
 		offen: boolean;
 		onwaehlen: (id: string) => void;
 		inhaltId: string;
-		/** Bekommt den Eintrag, z. B. für „⋯“ (nur Leitung). */
-		menue?: Snippet<[RegalEintrag]>;
 		children?: Snippet;
 	} = $props();
 
@@ -55,7 +52,6 @@
 				>
 			</span>
 		</button>
-		{#if offen && menue}<div class="menue">{@render menue(eintrag)}</div>{/if}
 	</div>
 	{#if offen}
 		<div id={inhaltId} class="inhalt">
@@ -129,13 +125,6 @@
 	.wann {
 		font-size: var(--text-klein);
 		font-weight: 600;
-	}
-	.menue {
-		flex: none;
-		margin-right: var(--abstand-1);
-		background: var(--flaeche);
-		border-radius: var(--radius-pille);
-		color: var(--text);
 	}
 	.gruss {
 		margin: 0;

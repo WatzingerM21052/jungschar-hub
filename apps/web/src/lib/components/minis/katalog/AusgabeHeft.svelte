@@ -23,7 +23,6 @@
 		entwurf = false,
 		titelId,
 		ebene = 2,
-		menue,
 		children
 	}: {
 		titel: string;
@@ -36,8 +35,6 @@
 		titelId?: string;
 		/** Überschriftenebene des Titels (Vorschau unter einer h2: 3). */
 		ebene?: 2 | 3;
-		/** Z. B. „⋯“ mit „Titel und Gruß ändern …“ (nur Leitung). */
-		menue?: Snippet;
 		children?: Snippet;
 	} = $props();
 
@@ -57,7 +54,6 @@
 			{#if gruss}<p class="gruss">{gruss}</p>{/if}
 		</div>
 		<div class="motiv"><Motiv /></div>
-		{#if menue}<div class="menue">{@render menue()}</div>{/if}
 	</header>
 	{@render children?.()}
 </article>
@@ -65,7 +61,6 @@
 <style>
 	.heft {
 		background: var(--flaeche);
-		/* Kein overflow: hidden, sonst schneidet es das Menü „⋯“ ab. */
 		border-radius: var(--radius-gross);
 		max-width: 960px;
 		min-width: 0;
@@ -111,8 +106,6 @@
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		/* Platz für „⋯“ oben rechts. */
-		padding-right: 44px;
 	}
 	.entwurf-marke {
 		padding: 2px var(--abstand-2);
@@ -156,14 +149,5 @@
 			width: 132px;
 			height: 132px;
 		}
-	}
-	.menue {
-		position: absolute;
-		top: var(--abstand-2);
-		right: var(--abstand-2);
-		/* Heller Grund, damit „⋯“ auf jeder Farbe lesbar bleibt. */
-		background: var(--flaeche);
-		border-radius: var(--radius-pille);
-		color: var(--text);
 	}
 </style>

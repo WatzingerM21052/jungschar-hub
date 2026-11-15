@@ -413,7 +413,11 @@
 
 	{#if weitere.length}
 		<details class="aufklapp">
-			<summary>Weitere Wochen ({weitere.length})</summary>
+			<summary
+				>Weitere Wochen ({weitere.length})<span class="chevron" aria-hidden="true"
+					><Icon name="chevron-down" groesse={20} /></span
+				></summary
+			>
 			<ul class="liste">
 				{#each weitere as w (w.id)}
 					<li class="karte">
@@ -428,7 +432,11 @@
 	{#if vergangene.length}
 		<!-- Vergangenes eingeklappt und ohne Knöpfe. -->
 		<details class="aufklapp">
-			<summary>Vergangen ({vergangene.length})</summary>
+			<summary
+				>Vergangen ({vergangene.length})<span class="chevron" aria-hidden="true"
+					><Icon name="chevron-down" groesse={20} /></span
+				></summary
+			>
 			<ul class="liste">
 				{#each vergangene as w (w.id)}
 					<li class="karte">
@@ -470,12 +478,7 @@
 		</div>
 	</section>
 {:else if bereich === 'plan'}
-	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe. -->
-	{#if druckAusgabe}
-		<div class="druck-knopf">
-			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
-		</div>
-	{/if}
+	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe (P9c2: im „⋯“). -->
 	<MinisKatalog
 		ausgaben={demo.ausgaben}
 		wochen={veroeffentlicht}
@@ -484,6 +487,7 @@
 		{heute}
 		eigeneMinis={minis}
 		eigeneText={fuerKind ? 'eure Dienstwoche' : 'deine Dienstwoche'}
+		ondrucken={druckAusgabe ? () => window.print() : undefined}
 		onwahl={(id) => (gewaehlt = id)}
 	/>
 	{#if druckAusgabe}
@@ -769,13 +773,45 @@
 	.aufklapp {
 		margin-top: var(--abstand-4);
 	}
+	/*
+	 * „Weitere Wochen“ und „Vergangen“ (E-P9c2-5): eine Fläche wie eine Karte
+	 * mit Chevron, der sich beim Öffnen dreht. Kein transform beim Hover.
+	 */
 	.aufklapp summary {
 		display: flex;
 		align-items: center;
-		min-height: 44px;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 52px;
+		max-width: 720px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
 		font-weight: 700;
-		color: var(--text-leise);
+		color: var(--text);
 		cursor: pointer;
+		list-style: none;
+		transition: background-color 0.15s;
+	}
+	.aufklapp summary::-webkit-details-marker {
+		display: none;
+	}
+	.aufklapp summary:hover {
+		background: var(--akzent-hell);
+	}
+	.chevron {
+		display: inline-flex;
+		flex: none;
+		color: var(--text-leise);
+	}
+	.aufklapp[open] .chevron {
+		transform: rotate(180deg);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.chevron {
+			transition: transform 0.15s;
+		}
 	}
 	.aufklapp .liste {
 		margin-top: var(--abstand-2);
@@ -899,8 +935,5 @@
 	}
 	.offiziell {
 		padding-top: var(--abstand-5);
-	}
-	.druck-knopf {
-		margin-bottom: var(--abstand-3);
 	}
 </style>
