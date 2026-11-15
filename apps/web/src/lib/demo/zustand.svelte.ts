@@ -138,6 +138,11 @@ function startzustand() {
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
+		/**
+		 * P9c: Titel und Gruß aus der Vorschau des Entwurfs. Getrennt vom
+		 * Entwurf, damit Tippen ein „Rückgängig“ am Entwurf nicht blockiert.
+		 */
+		minisEntwurfText: {} as { titel?: string; gruss?: string },
 		/** P9b: von Hand verbundene Geschwister (Kind-ID → Hand-Familie). */
 		minisFamilien: {} as MinisHandFamilien,
 		termine: structuredClone(starttermine) as KalenderTermin[],

@@ -223,27 +223,35 @@ describe('Wann ich nicht kann', () => {
 });
 
 describe('Plan', () => {
-	it('alle veröffentlichten Wochen als Tabelle, eigene hervorgehoben, Weihnachten für alle', async () => {
+	it('Katalog: aktuelle Ausgabe offen, eigene Wochen markiert, Weihnachten für alle (P9c)', async () => {
 		anmelden('eltern');
 		demoZuruecksetzen();
 		anmelden('eltern');
 		await render(Seite);
 		await reiter('Plan').click();
-		const tabelle = page.getByRole('table');
-		await expect.element(tabelle).toBeVisible();
-		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
-		const zeilen = document.querySelectorAll('table.plan tbody tr');
-		// 13 Wochen des aktuellen Plans und 27 der vergangenen Ausgaben (P9c).
-		expect(zeilen).toHaveLength(40);
-		expect(document.querySelectorAll('table.plan tbody tr.eigene').length).toBeGreaterThan(0);
-		await expect.element(tabelle.getByText('Wir bitten alle Minis zu ministrieren.')).toBeVisible();
-		await expect.element(tabelle.getByText(/Allerseelen/)).toBeVisible();
-		// Gleiche Vornamen mit Nachnamen-Initial.
-		expect(tabelle.element().textContent).toContain('Laura W.');
-		expect(tabelle.element().textContent).toContain('+ ');
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
+			.toBeVisible();
+		await expect.element(page.getByRole('tablist')).toBeVisible();
+		const zeilen = document.querySelectorAll('.heft .woche');
+		expect(zeilen).toHaveLength(13);
+		const eigene = document.querySelectorAll('.heft .woche.eigene');
+		expect(eigene.length).toBeGreaterThan(0);
+		expect(eigene[0].textContent).toContain('eure Dienstwoche');
+		const heft = document.querySelector('.heft')!.textContent!;
+		expect(heft).toContain('Wir bitten ALLE Minis zu ministrieren.');
+		expect(heft).toMatch(/Allerseelen/);
+		// Gleiche Vornamen mit Nachnamen-Initial, „+“ für Minis in Vorbereitung.
+		expect(heft).toContain('Laura W.');
+		expect(heft).toContain('Moritz + Rafael');
+		// Das Archiv zeigt die vergangenen Ausgaben.
+		await page.getByRole('button', { name: /^Archiv/ }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Zeit im Jahreskreis' }))
+			.toBeVisible();
 	});
 
-	it('Drucken: Knopf ruft den Druck auf, Druckansicht ab der laufenden Woche (P9b)', async () => {
+	it('Drucken: Knopf ruft den Druck auf, gedruckt wird die gewählte Ausgabe mit Titel und Gruß', async () => {
 		anmelden('eltern');
 		demoZuruecksetzen();
 		anmelden('eltern');
@@ -258,15 +266,19 @@ describe('Plan', () => {
 		} finally {
 			window.print = original;
 		}
-		const druck = document.querySelector('.minis-druck')!;
+		const druck = () => document.querySelector('.minis-druck')!;
 		// Am Bildschirm versteckt.
-		expect(getComputedStyle(druck).display).toBe('none');
-		const ab = wochenBeginn(lokalIso(demoJetzt()).slice(0, 10));
-		const erwartet = demo.dienstwochen.filter((w) => w.veroeffentlicht && w.beginn >= ab).length;
-		expect(druck.querySelectorAll('tbody tr')).toHaveLength(erwartet);
-		expect(druck.querySelector('h1')!.textContent).toMatch(/^Mini-Plan \d+\.\d+\.2026–/);
-		expect(druck.textContent).toContain('Wir bitten ALLE Minis zu ministrieren.');
-		expect(druck.textContent).toContain('Minis in Vorbereitung:');
+		expect(getComputedStyle(druck()).display).toBe('none');
+		expect(druck().querySelectorAll('tbody tr')).toHaveLength(13);
+		expect(druck().querySelector('h1')!.textContent).toBe('Advent & Weihnachten');
+		expect(druck().textContent).toContain('Mini-Plan 11.10.2026–9.1.2027');
+		expect(druck().textContent).toContain('Probe für die Christmette');
+		expect(druck().textContent).toContain('Wir bitten ALLE Minis zu ministrieren.');
+		expect(druck().textContent).toContain('Minis in Vorbereitung:');
+		// Eine Archiv-Ausgabe gewählt: die wird gedruckt.
+		await page.getByRole('button', { name: /^Archiv/ }).click();
+		await expect.poll(() => druck().querySelector('h1')?.textContent).toBe('Zeit im Jahreskreis');
+		expect(druck().querySelectorAll('tbody tr')).toHaveLength(14);
 	});
 
 	it('am Handy ohne seitliches Scrollen', async () => {
@@ -277,7 +289,7 @@ describe('Plan', () => {
 			anmelden('eltern');
 			await render(Seite);
 			await reiter('Plan').click();
-			await expect.element(page.getByRole('table')).toBeVisible();
+			await expect.element(page.getByRole('tablist')).toBeVisible();
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 		} finally {
 			await page.viewport(1280, 800);

@@ -128,6 +128,31 @@ describe('Neuer Plan', () => {
 			.toBeVisible();
 	});
 
+	it('Vorschau „So sehen es die Familien“: Titel und Gruß gehen mit dem Veröffentlichen mit (P9c)', async () => {
+		await mitEntwurf();
+		await expect
+			.element(page.getByRole('heading', { name: 'So sehen es die Familien' }))
+			.toBeVisible();
+		const titel = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
+		await expect.element(titel('Fastenzeit & Ostern')).toBeVisible();
+		const feld = page.getByLabelText('Titel', { exact: true });
+		await expect.element(feld).toHaveAttribute('placeholder', 'Fastenzeit & Ostern');
+		await feld.fill('Minis im Frühling');
+		await expect.element(titel('Minis im Frühling')).toBeVisible();
+		await page.getByLabelText('Gruß an die Familien').fill('Frohe Ostern!');
+		expect(document.querySelector('.titelblatt')!.textContent).toContain('Frohe Ostern!');
+		expect(page.getByText(/Keine Gesundheits- oder Familiendaten/).elements()).toHaveLength(1);
+		await page.getByRole('button', { name: 'Plan veröffentlichen …' }).click();
+		const d = dialog('Plan veröffentlichen?');
+		expect(d.element().textContent).toContain('Titel: „Minis im Frühling“');
+		await d.getByRole('button', { name: 'Veröffentlichen' }).click();
+		expect(demo.ausgaben.at(-1)).toMatchObject({
+			beginn: '2027-01-10',
+			titel: 'Minis im Frühling',
+			gruss: 'Frohe Ostern!'
+		});
+	});
+
 	it('Verwerfen fragt nach, Abbrechen ändert nichts', async () => {
 		await mitEntwurf();
 		await page.getByRole('button', { name: 'Entwurf verwerfen' }).click();

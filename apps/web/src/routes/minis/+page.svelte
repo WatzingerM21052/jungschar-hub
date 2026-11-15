@@ -6,8 +6,8 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
-	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -42,6 +42,7 @@
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
+	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { minisGlossar, wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -69,6 +70,10 @@
 	const inVorbereitung = $derived(new Set(alle.filter((m) => m.inVorbereitung).map((m) => m.id)));
 	const oberminis = $derived(new Set(alle.filter((m) => m.obermini).map((m) => m.id)));
 	const gottesdienste = $derived(alleGottesdienste());
+	// P9c: veröffentlichte Wochen für den Katalog, die gewählte Ausgabe für den Druck.
+	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
+	let gewaehlt = $state<string | null>(null);
+	const druckAusgabe = $derived(demo.ausgaben.find((a) => a.id === gewaehlt));
 	const derWoche = (w: Dienstwoche): PlanGottesdienst[] =>
 		gottesdiensteDerWoche(gottesdienste, w.beginn);
 	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
@@ -465,26 +470,33 @@
 		</div>
 	</section>
 {:else if bereich === 'plan'}
-	<div class="druck-knopf">
-		<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
-	</div>
-	<PlanTabelle
-		wochen={demo.dienstwochen.filter((w) => w.veroeffentlicht)}
+	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe. -->
+	{#if druckAusgabe}
+		<div class="druck-knopf">
+			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
+		</div>
+	{/if}
+	<MinisKatalog
+		ausgaben={demo.ausgaben}
+		wochen={veroeffentlicht}
 		{gottesdienste}
-		{namen}
-		{inVorbereitung}
-		{oberminis}
-		eigene={minis}
-		eigeneText={fuerKind ? '(eure Dienstwoche)' : '(deine Dienstwoche)'}
-	/>
-	<PlanDruck
-		wochen={demo.dienstwochen}
-		{gottesdienste}
-		{namen}
-		{inVorbereitung}
-		{oberminis}
+		minis={alle}
 		{heute}
+		eigeneMinis={minis}
+		eigeneText={fuerKind ? 'eure Dienstwoche' : 'deine Dienstwoche'}
+		onwahl={(id) => (gewaehlt = id)}
 	/>
+	{#if druckAusgabe}
+		<PlanDruck
+			titel={ausgabeTitelVon(druckAusgabe, veroeffentlicht)}
+			gruss={druckAusgabe.gruss}
+			wochen={wochenDerAusgabe(druckAusgabe, veroeffentlicht)}
+			{gottesdienste}
+			{namen}
+			{inVorbereitung}
+			{oberminis}
+		/>
+	{/if}
 {:else if bereich === 'vertretung'}
 	<InfoBox
 		>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die

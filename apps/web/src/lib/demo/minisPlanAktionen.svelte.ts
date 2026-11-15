@@ -344,6 +344,7 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 			if (!demo.vertretungen.some((v) => v.id === m.id)) demo.vertretungen.push(m);
 	}
 	demo.minisEntwurf = null;
+	demo.minisEntwurfText = {};
 	glockeMelden({
 		id: `minisplan:${neu[0].beginn}`,
 		art: 'minis',
@@ -351,6 +352,17 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 		pfad: '/minis',
 		an: familienKennungenDerGruppe('minis')
 	});
+	return true;
+}
+
+/**
+ * Titel und Gruß für den Entwurf merken (P9c, Vorschau im Reiter „Neu“),
+ * bis zum Veröffentlichen. Ohne Umkehr: Es ist nur Text in einem Feld.
+ */
+export function entwurfTextSetzen(b: Beschriftung): boolean {
+	if (!darfPlanFuehren() || !demo.minisEntwurf) return false;
+	if ((b.gruss ?? '').trim().length > GRUSS_MAX) return false;
+	demo.minisEntwurfText = { titel: b.titel ?? '', gruss: b.gruss ?? '' };
 	return true;
 }
 

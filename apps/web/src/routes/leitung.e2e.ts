@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
 import {
 	alsAnsicht,
 	alsLeitung,
 	amHandy,
 	aufgabenOeffnen,
+	direktAls,
 	expect,
 	hauptnavigation,
 	kontoWechseln,
@@ -14,21 +14,6 @@ import {
 	ueberMehrAlsLeitung,
 	zurStartseite
 } from '../lib/e2e-hilfen';
-import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
-import type { Ansicht } from '#lib/demo/konten.ts';
-
-/**
- * P0b: Leitungsseiten direkt als eine bestimmte Ansicht aufrufen. Der Rahmen
- * meldet bei jedem Laden als Elternteil an, dieses Init-Script läuft danach.
- */
-async function direktAls(page: Page, ansicht: Ansicht, pfad: string) {
-	await page.addInitScript(
-		([k, a]) => sessionStorage.setItem(k, JSON.stringify(a)),
-		[ANMELDUNG_SCHLUESSEL, ansicht]
-	);
-	await page.goto(pfad);
-}
-
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
@@ -104,13 +89,18 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 	await expect(page.getByText('Nichts zu bestätigen')).toBeVisible();
 });
 
-test('Leitung: Plan nur lesend, alle veröffentlichten Wochen (P9a)', async ({ page }) => {
+test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)', async ({
+	page
+}) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
-	const tabelle = page.getByRole('table');
-	await expect(tabelle.getByRole('row')).toHaveCount(14);
-	await expect(tabelle).toContainText('Wir bitten alle Minis zu ministrieren.');
-	await expect(tabelle.getByRole('button')).toHaveCount(0);
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten', exact: true })
+	).toBeVisible();
+	const wochen = page.locator('.heft .wochen');
+	await expect(wochen.locator('.woche')).toHaveCount(13);
+	await expect(wochen).toContainText('Wir bitten ALLE Minis zu ministrieren.');
+	await expect(wochen.getByRole('button')).toHaveCount(0);
 });
 
 test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {

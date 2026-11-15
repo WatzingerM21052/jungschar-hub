@@ -16,6 +16,7 @@ import {
 	entwurfAbweichungen,
 	entwurfErstellen,
 	entwurfsHinweise,
+	entwurfTextSetzen,
 	entwurfVerwerfen,
 	fruehesterStart,
 	geschwisterLoesen,
@@ -74,7 +75,8 @@ const stand = () =>
 		f: demo.minisFamilien,
 		m: demo.minisMerkmale,
 		g: demo.meldungen,
-		a: demo.ausgaben
+		a: demo.ausgaben,
+		t: demo.minisEntwurfText
 	});
 const ERSTER = '2027-01-10';
 const teamVon = (id: string) => demo.minisEntwurf!.teams.findIndex((t) => t.includes(id));
@@ -589,6 +591,24 @@ describe('Ausgaben (P9c)', () => {
 			expect(planVeroeffentlichen({ titel: 'Anders' })).toBe(false);
 			expect(stand()).toBe(vorher);
 		});
+
+	it('Entwurfs-Text: gemerkt bis zum Veröffentlichen, zu langer Gruß nicht', () => {
+		expect(entwurfTextSetzen({ titel: 'X' })).toBe(false); // ohne Entwurf
+		entwurfErstellen(ERSTER, 13);
+		expect(entwurfTextSetzen({ titel: 'Frühling', gruss: 'x'.repeat(GRUSS_MAX + 1) })).toBe(false);
+		expect(entwurfTextSetzen({ titel: 'Frühling', gruss: 'Hallo' })).toBe(true);
+		expect(demo.minisEntwurfText).toEqual({ titel: 'Frühling', gruss: 'Hallo' });
+		// Tippen blockiert ein Rückgängig am Entwurf nicht.
+		const id = demo.minisEntwurf!.wochen[1].id;
+		const vorher = JSON.stringify(demo.minisEntwurf);
+		const umkehr = wocheAnpassen(id, ['k-theo'], false)!;
+		entwurfTextSetzen({ titel: 'Sommer' });
+		umkehr();
+		expect(JSON.stringify(demo.minisEntwurf)).toBe(vorher);
+		expect(planVeroeffentlichen(demo.minisEntwurfText)).toBe(true);
+		expect(demo.ausgaben.at(-1)!.titel).toBe('Sommer');
+		expect(demo.minisEntwurfText).toEqual({});
+	});
 
 	it('Zurücksetzen holt die Start-Ausgaben zurück', () => {
 		ausgabeBeschriften(C().id, { titel: 'Anders' });

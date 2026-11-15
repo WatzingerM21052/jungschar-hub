@@ -4,12 +4,14 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
+	import AusgabeHeft from '#lib/components/minis/katalog/AusgabeHeft.svelte';
 	import { entwurfsWochen, tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, alleMinis } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		entwurfAbweichungen,
 		entwurfErstellen,
 		entwurfsHinweise,
+		entwurfTextSetzen,
 		entwurfVerwerfen,
 		fruehesterStart,
 		geschwisterVon,
@@ -22,6 +24,8 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { GRUSS_MAX } from '#lib/minis/katalog.ts';
+	import { ausgabeTitel, leitendeZeit } from '#lib/minis/kirchenjahr.ts';
 	import {
 		gottesdiensteDerWoche,
 		hinweisText,
@@ -71,6 +75,14 @@
 	);
 	const anzahl = $derived(entwurf?.anzahl ?? anzahlWahl);
 	const ende = $derived(tagPlus(start, 7 * anzahl - 1));
+
+	// P9c: Titelblatt als Vorschau, Titel (leer = aus dem Kirchenjahr) und Gruß.
+	const beginnTage = $derived(entwurfWochen.map((w) => w.beginn).sort());
+	const autoTitel = $derived(ausgabeTitel(beginnTage));
+	const titelText = $derived(demo.minisEntwurfText.titel ?? '');
+	const grussText = $derived(demo.minisEntwurfText.gruss ?? '');
+	const vorschauTitel = $derived(titelText.trim() || autoTitel);
+	const textSetzen = (titel: string, gruss: string) => entwurfTextSetzen({ titel, gruss });
 
 	// Hinweise je Woche live: Ziel ist die Größe des Teams, das dran ist (`entwurfsHinweise`).
 	const mitHinweis = $derived(entwurfWochen.filter((w) => entwurfsHinweise(w).length > 0).length);
@@ -197,6 +209,7 @@
 			titel: 'Plan veröffentlichen?',
 			text: 'Der Plan gilt dann so, wie er hier steht.',
 			punkte: [
+				`Titel: „${vorschauTitel}“`,
 				`${wochen} Wochen: ${tagLang(ab)} bis ${tagLang(bis)}`,
 				mitHinweis === 0
 					? 'Keine Woche mit Hinweis'
@@ -208,7 +221,8 @@
 			],
 			knopf: 'Veröffentlichen',
 			aktion: () => {
-				if (planVeroeffentlichen()) melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
+				if (planVeroeffentlichen({ titel: titelText, gruss: grussText }))
+					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
 				else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
 			}
 		});
@@ -374,6 +388,48 @@
 			</li>
 		{/each}
 	</ul>
+
+	<section class="vorschau" aria-labelledby="vorschau-{uid}">
+		<h2 class="abschnitt" id="vorschau-{uid}">So sehen es die Familien</h2>
+		<AusgabeHeft
+			titel={vorschauTitel}
+			beginn={start}
+			ende={wochenEnde(entwurfWochen.at(-1)?.beginn ?? start)}
+			anzahl={entwurfWochen.length}
+			zeit={leitendeZeit(beginnTage)}
+			gruss={grussText.trim() || undefined}
+		/>
+		<div class="felder beschriftung">
+			<div class="feld">
+				<label for="titel-{uid}">Titel</label>
+				<input
+					id="titel-{uid}"
+					type="text"
+					value={titelText}
+					placeholder={autoTitel}
+					maxlength="60"
+					aria-describedby="titel-hilfe-{uid}"
+					oninput={(e) => textSetzen(e.currentTarget.value, grussText)}
+				/>
+				<span class="hilfe" id="titel-hilfe-{uid}"
+					>Leer lassen: „{autoTitel}“ aus dem Kirchenjahr.</span
+				>
+			</div>
+			<div class="feld">
+				<label for="gruss-{uid}">Gruß an die Familien</label>
+				<textarea
+					id="gruss-{uid}"
+					rows="2"
+					maxlength={GRUSS_MAX}
+					value={grussText}
+					aria-describedby="gruss-hilfe-{uid}"
+					oninput={(e) => textSetzen(titelText, e.currentTarget.value)}></textarea>
+				<span class="hilfe" id="gruss-hilfe-{uid}"
+					>Keine Gesundheits- oder Familiendaten. {grussText.length}/{GRUSS_MAX} Zeichen.</span
+				>
+			</div>
+		</div>
+	</section>
 
 	<h2 class="abschnitt">Wochen</h2>
 	<ul class="wochen">
@@ -800,6 +856,33 @@
 		font-weight: 700;
 		color: var(--text);
 		min-width: 0;
+	}
+	.vorschau {
+		max-width: 960px;
+	}
+	.vorschau .abschnitt {
+		margin-bottom: var(--abstand-3);
+	}
+	.beschriftung {
+		margin-top: var(--abstand-3);
+		max-width: 720px;
+	}
+	.hilfe {
+		font-weight: 400;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.beschriftung input,
+	textarea {
+		font: inherit;
+		font-weight: 400;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		max-width: 100%;
 	}
 	select,
 	input[type='date'] {

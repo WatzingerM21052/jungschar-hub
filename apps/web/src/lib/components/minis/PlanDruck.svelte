@@ -3,47 +3,39 @@
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { wochenZeitraum } from '#lib/demo/minis.ts';
 	import { formatTag } from '#lib/format.ts';
-	import {
-		gottesdiensteDerWoche,
-		wochenBeginn,
-		wochenEnde,
-		type Dienstwoche
-	} from '#lib/minis/dienstwochen.ts';
+	import { gottesdiensteDerWoche, wochenEnde, type Dienstwoche } from '#lib/minis/dienstwochen.ts';
 
 	/*
 	 * Druckansicht des Minis-Plans für den Schaukasten (Rework P9b, Spez. §5):
 	 * Am Bildschirm unsichtbar, beim Drucken das Einzige auf dem Blatt (A4
-	 * hochformatig). Gedruckt werden die veröffentlichten Wochen ab der
-	 * laufenden Woche, wie am bisherigen Papierplan.
+	 * hochformatig). P9c: Gedruckt wird die im Katalog gewählte Ausgabe, mit
+	 * ihrem Titel und Gruß oben (die Gestaltung kommt mit P9d).
 	 */
 	let {
+		titel,
+		gruss,
 		wochen,
 		gottesdienste,
 		namen,
 		inVorbereitung,
-		oberminis,
-		heute
+		oberminis
 	}: {
-		/** Veröffentlichte Wochen; hier gefiltert und geordnet. */
+		/** Titel der Ausgabe (eigener oder aus dem Kirchenjahr). */
+		titel: string;
+		gruss?: string;
+		/** Die Wochen der gewählten Ausgabe; hier geordnet. */
 		wochen: readonly Dienstwoche[];
 		gottesdienste: readonly PlanGottesdienst[];
 		namen: ReadonlyMap<string, string>;
 		inVorbereitung: ReadonlySet<string>;
 		oberminis: ReadonlySet<string>;
-		/** Stichtag (ISO-Tag): ab dessen Woche wird gedruckt. */
-		heute: string;
 	} = $props();
 
-	const ab = $derived(wochenBeginn(heute));
-	const gedruckt = $derived(
-		wochen
-			.filter((w) => w.veroeffentlicht && w.beginn >= ab)
-			.sort((a, b) => a.beginn.localeCompare(b.beginn))
-	);
+	const gedruckt = $derived([...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn)));
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 	const datum = (tag: string) =>
 		`${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.${tag.slice(0, 4)}`;
-	const titel = $derived(
+	const zeitraum = $derived(
 		gedruckt.length
 			? `Mini-Plan ${datum(gedruckt[0].beginn)}–${datum(wochenEnde(gedruckt.at(-1)!.beginn))}`
 			: 'Mini-Plan'
@@ -55,6 +47,8 @@
 
 <section class="minis-druck">
 	<h1>{titel}</h1>
+	<p class="zeitraum">{zeitraum}</p>
+	{#if gruss}<p class="gruss">{gruss}</p>{/if}
 	<table>
 		<thead>
 			<tr><th>Woche</th><th>Minis</th></tr>
@@ -135,10 +129,18 @@
 			line-height: 1.35;
 		}
 		h1 {
-			margin: 0 0 6mm;
+			margin: 0 0 2mm;
 			font-family: var(--schrift-anzeige);
 			font-weight: 400;
 			font-size: 20pt;
+		}
+		.zeitraum {
+			margin: 0 0 3mm;
+			font-weight: 600;
+		}
+		.gruss {
+			margin: 0 0 5mm;
+			font-style: italic;
 		}
 		table {
 			width: 100%;

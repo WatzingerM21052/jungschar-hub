@@ -55,19 +55,58 @@ describe('Leitung: Minis-Plan', () => {
 		await expect.element(page.getByText(/Aus einem Zeitraum „kann nicht“/)).toBeVisible();
 	});
 
-	it('Plan lesend, mit Hinweis-Pillen je Woche', async () => {
+	it('Plan lesend als Katalog, mit Hinweis-Pillen je Woche', async () => {
 		anmelden('minis');
 		// Eine Woche ohne Obermini und mit nur zwei Minis.
 		demo.dienstwochen.find((w) => w.beginn === '2026-10-18')!.minis = ['k-theo', 'k-marie'];
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await expect.element(page.getByRole('table')).toBeVisible();
-		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
-		// 13 Wochen des aktuellen Plans und 27 der vergangenen Ausgaben (P9c).
-		expect(document.querySelectorAll('table.plan tbody tr')).toHaveLength(40);
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
+			.toBeVisible();
+		expect(document.querySelectorAll('.heft .woche')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
-		expect(page.getByRole('table').getByRole('button').elements()).toHaveLength(0);
+		// Nur lesend: in den Wochen keine Knöpfe.
+		expect(document.querySelectorAll('.heft .wochen button')).toHaveLength(0);
+	});
+
+	it('Titel und Gruß ändern (P9c; die Umkehr prüft minisPlanAktionen.spec)', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+		const eintrag = page.getByRole('button', { name: 'Titel und Gruß ändern …' });
+		await expect.element(eintrag).toBeInTheDocument();
+		// Direkt klicken: Ohne tokens.css liegt das Menü im Test teils außerhalb des Bilds.
+		(eintrag.element() as HTMLButtonElement).click();
+		const d = dialog('Titel und Gruß ändern');
+		await expect.element(d.getByText(/Keine Gesundheits- oder Familiendaten/)).toBeVisible();
+		await expect
+			.element(d.getByLabelText('Titel'))
+			.toHaveAttribute('placeholder', 'Advent & Weihnachten');
+		await d.getByLabelText('Titel').fill('Minis im Advent');
+		await d.getByLabelText('Gruß an die Familien').fill('Danke fürs Dienen!');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Minis im Advent' }))
+			.toBeVisible();
+		expect(document.querySelector('.titelblatt')!.textContent).toContain('Danke fürs Dienen!');
+		const c = demo.ausgaben.find((a) => a.beginn === '2026-10-11')!;
+		expect(c).toMatchObject({ titel: 'Minis im Advent', gruss: 'Danke fürs Dienen!' });
+	});
+
+	it('Entwurf erscheint schraffiert im Regal (nur Leitung)', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Neu', exact: true }).click();
+		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await page.getByRole('tab', { name: /Entwurf/ }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Fastenzeit & Ostern' }))
+			.toBeVisible();
+		expect(document.querySelector('.titelblatt.entwurf')).not.toBeNull();
 	});
 
 	it('Katrin (GL ohne Minis-Recht): kein Zugriff', async () => {
@@ -139,8 +178,8 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		await render(Seite);
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(document.querySelector('table.plan')!.textContent).toContain('(Obermini)');
+		await expect.element(page.getByRole('tablist')).toBeVisible();
+		expect(document.querySelector('.heft')!.textContent).toContain('(Obermini)');
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});

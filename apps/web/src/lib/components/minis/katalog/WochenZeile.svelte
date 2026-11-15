@@ -52,6 +52,9 @@
 	const eigene = $derived(woche.minis.some((id) => eigeneMinis.includes(id)));
 	const fix = $derived(woche.minis.filter((id) => !inVorbereitung.has(id)));
 	const neu = $derived(woche.minis.filter((id) => inVorbereitung.has(id)));
+	// Svelte kürzt Leerraum am Anfang von Blöcken; darum als Ausdruck.
+	const JETZT = ' · jetzt';
+	const PLUS = ' + '; // geschütztes Leerzeichen: „+“ bleibt beim Namen
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 </script>
 
@@ -67,7 +70,7 @@
 	<span class="strich" title={zeitName[zeit]} aria-hidden="true"></span>
 	<div class="kopf">
 		<span class="zeitraum"
-			>{wochenZeitraum(woche.beginn)}{#if jetzt}<span class="jetzt-marke"> · jetzt</span>{/if}</span
+			>{wochenZeitraum(woche.beginn)}{#if jetzt}<span class="jetzt-marke">{JETZT}</span>{/if}</span
 		>
 		<span class="zeit"><span class="vorlesen">, </span>{zeitName[zeit]}</span>
 		{#if eigene}<span class="vorlesen"> ({eigeneText})</span>{/if}
@@ -77,8 +80,9 @@
 			<span class="alle">Wir bitten ALLE Minis zu ministrieren.</span>
 		{:else if woche.minis.length}
 			<span class="namen"
-				>{#each fix as id, i (id)}{i ? ', ' : ''}{@render person(id)}{/each}{#each neu as id (id)}
-					+ {@render person(id)}{/each}</span
+				>{#each fix as id, i (id)}{i ? ', ' : ''}{@render person(
+						id
+					)}{/each}{#each neu as id (id)}{PLUS}{@render person(id)}{/each}</span
 			>
 		{:else}
 			<span class="leise">Niemand eingeteilt.</span>
