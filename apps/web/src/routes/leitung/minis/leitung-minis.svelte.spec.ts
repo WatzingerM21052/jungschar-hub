@@ -62,7 +62,8 @@ describe('Leitung: Minis-Plan', () => {
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(document.querySelectorAll('table tbody tr')).toHaveLength(13);
+		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
+		expect(document.querySelectorAll('table.plan tbody tr')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
 		expect(page.getByRole('table').getByRole('button').elements()).toHaveLength(0);
@@ -138,7 +139,7 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(document.querySelector('table')!.textContent).toContain('(Obermini)');
+		expect(document.querySelector('table.plan')!.textContent).toContain('(Obermini)');
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});

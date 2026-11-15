@@ -6,6 +6,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
+	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -250,6 +251,9 @@
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
 			„Neuer Plan“.
 		</InfoBox>
+		<div class="druck-knopf">
+			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
+		</div>
 		<div class="plan">
 			<PlanTabelle
 				wochen={veroeffentlicht}
@@ -260,6 +264,14 @@
 				{hinweise}
 			/>
 		</div>
+		<PlanDruck
+			wochen={veroeffentlicht}
+			{gottesdienste}
+			{namen}
+			{inVorbereitung}
+			{oberminis}
+			heute={jetzt.slice(0, 10)}
+		/>
 	{:else if bereich === 'neu'}
 		<NeuerPlan />
 	{:else if bereich === 'minis'}
@@ -387,6 +399,9 @@
 		gap: var(--abstand-2);
 	}
 	.plan {
+		margin-top: var(--abstand-3);
+	}
+	.druck-knopf {
 		margin-top: var(--abstand-3);
 	}
 	.dialog-text {

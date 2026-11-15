@@ -52,7 +52,13 @@
 	const gottesdienste = $derived(alleGottesdienste());
 	const geordnet = (ids: readonly string[]) =>
 		[...ids].sort((a, b) => Number(inVorbereitung(a)) - Number(inVorbereitung(b)));
-	const liste = (ids: readonly string[]) => ids.map(name).join(', ');
+	/** „Valentin und Magdalena“ bzw. „A, B und C“. */
+	const liste = (ids: readonly string[]) => {
+		const n = ids.map(name);
+		return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`;
+	};
+	const fix = (ids: readonly string[]) => ids.filter((id) => !inVorbereitung(id));
+	const neu = (ids: readonly string[]) => ids.filter((id) => inVorbereitung(id));
 
 	// Kopf: Startwoche und Anzahl, solange es keinen Entwurf gibt.
 	let startWahl = $state(fruehesterStart());
@@ -233,9 +239,9 @@
 
 <!-- Ein Name mit Obermini-Symbol bzw. „+“ für Minis in Vorbereitung. -->
 {#snippet person(id: string)}
-	{#if inVorbereitung(id)}+
-	{/if}{name(id)}{#if istObermini(id)}<span class="obermini" aria-hidden="true"
-			><Icon name="shield-check" groesse="0.85em" /></span
+	{#if inVorbereitung(id)}+&nbsp;{/if}{name(id)}{#if istObermini(id)}<span
+			class="obermini"
+			aria-hidden="true"><Icon name="shield-check" groesse="0.85em" /></span
 		><span class="vorlesen"> (Obermini)</span>{/if}{#if inVorbereitung(id)}<span class="vorlesen">
 			(in Vorbereitung)</span
 		>{/if}
@@ -321,7 +327,9 @@
 					<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
 				{:else if w.minis.length}
 					<span class="wer"
-						>{#each geordnet(w.minis) as id, i (id)}{i ? ', ' : ''}{@render person(id)}{/each}</span
+						>{#each fix(w.minis) as id, i (id)}{i ? ', ' : ''}{@render person(
+								id
+							)}{/each}{#each neu(w.minis) as id (id)}&nbsp;{@render person(id)}{/each}</span
 					>
 				{:else}
 					<span class="leise">Noch niemand eingeteilt.</span>
@@ -429,6 +437,12 @@
 		/>
 		{#if !fuerAlle && anpassenWoche}
 			{@const woche = anpassenWoche}
+			<p class="stand" class:warnung={anpassenHinweise.length > 0} aria-live="polite">
+				<Icon name={anpassenHinweise.length ? 'triangle-alert' : 'circle-check'} groesse="1em" />
+				{auswahl.filter((id) => !inVorbereitung(id)).length} fixe Minis gewählt{anpassenHinweise.length
+					? `: ${anpassenHinweise.map((h) => hinweisText[h]).join(', ')}`
+					: ', alles passt.'}
+			</p>
 			<fieldset class="haekchen">
 				<legend>Wer ist in dieser Woche dran?</legend>
 				{#each alphabetisch as m (m.id)}
@@ -447,11 +461,6 @@
 					</label>
 				{/each}
 			</fieldset>
-			<p class="leise" aria-live="polite">
-				{auswahl.filter((id) => !inVorbereitung(id)).length} fixe Minis gewählt{anpassenHinweise.length
-					? `: ${anpassenHinweise.map((h) => hinweisText[h]).join(', ')}`
-					: ', alles passt.'}
-			</p>
 		{/if}
 	</div>
 </Bestaetigung>
@@ -698,6 +707,18 @@
 	}
 	.dialog-text {
 		margin: 0 0 var(--abstand-2);
+	}
+	.stand {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--erfolg);
+	}
+	.stand.warnung {
+		color: var(--warnung);
 	}
 	.punkte {
 		margin: 0;
