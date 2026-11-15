@@ -167,6 +167,9 @@
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
 		const r = ausgabeAm(ausgaben, tag, heute);
 		if (!r.ausgabe) {
+			// Erst leeren, damit dieselbe Meldung erneut vorgelesen wird.
+			meldung = '';
+			await tick();
 			meldung =
 				r.grund === 'zu-alt'
 					? 'Pläne älter als 12 Monate sind nicht mehr gespeichert.'
@@ -221,11 +224,7 @@
 {/snippet}
 
 {#snippet reihenEnde()}
-	{#if imArchiv && vorne.length}
-		<button type="button" class="reihen-knopf" onclick={() => waehlen(vorne[0].id)}
-			><Icon name="arrow-left" groesse={18} /> Zurück zu aktuell</button
-		>
-	{:else if !imArchiv && archiv.length}
+	{#if !imArchiv && archiv.length}
 		<button type="button" class="reihen-knopf" onclick={() => waehlen(archiv[0].id)}
 			>Archiv ({archiv.length}) <Icon name="chevron-right" groesse={18} /></button
 		>
@@ -249,6 +248,14 @@
 		/>
 		{#if !k.aktuell && archiv.length}
 			<InfoBox>Der nächste Plan ist noch nicht veröffentlicht.</InfoBox>
+		{/if}
+		{#if imArchiv && vorne.length}
+			<!-- Über dem Regal: am Reihenende läge der Rückweg bei 390 px außer Sicht. -->
+			<div class="archiv-kopf">
+				<button type="button" class="reihen-knopf" onclick={() => waehlen(vorne[0].id)}
+					><Icon name="arrow-left" groesse={18} /> Zurück zu aktuell</button
+				>
+			</div>
 		{/if}
 
 		{#if ansicht === 'ausfuehrlich'}
@@ -370,7 +377,8 @@
 		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}
-	.band-ende {
+	.band-ende,
+	.archiv-kopf {
 		display: flex;
 	}
 	.legende {

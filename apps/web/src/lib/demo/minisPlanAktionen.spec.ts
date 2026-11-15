@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Kind } from '../verwaltung/modell';
 import { gottesdiensteDerWoche, wochenEnde } from '../minis/dienstwochen';
 import { ausgabeTitel } from '../minis/kirchenjahr';
-import { GRUSS_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { minisAus, PLAN_AB, startAusgaben, startDienstwochen, startMinisMerkmale } from './minis';
 import {
 	alleGottesdienste,
@@ -469,6 +469,7 @@ describe('Ohne Recht ändert sich nichts', () => {
 			expect(geschwisterLoesen('k-elias')).toBeNull();
 			expect(vertretungEintragen('v-start-offen', 'k-jonas')).toBeNull();
 			expect(entwurfVerwerfen()).toBeNull();
+			expect(entwurfTextSetzen({ titel: 'Anders' })).toBe(false);
 			expect(stand()).toBe(vorher);
 		});
 });
@@ -589,6 +590,7 @@ describe('Ausgaben (P9c)', () => {
 			const vorher = stand();
 			expect(ausgabeBeschriften(C().id, { titel: 'Anders', gruss: 'Hallo' })).toBeNull();
 			expect(planVeroeffentlichen({ titel: 'Anders' })).toBe(false);
+			expect(entwurfTextSetzen({ titel: 'Anders', gruss: 'Hallo' })).toBe(false);
 			expect(stand()).toBe(vorher);
 		});
 
@@ -608,6 +610,29 @@ describe('Ausgaben (P9c)', () => {
 		expect(planVeroeffentlichen(demo.minisEntwurfText)).toBe(true);
 		expect(demo.ausgaben.at(-1)!.titel).toBe('Sommer');
 		expect(demo.minisEntwurfText).toEqual({});
+	});
+
+	it('Entwurfs-Text: Verwerfen leert ihn, die Umkehr holt ihn mit dem Entwurf zurück', () => {
+		entwurfErstellen(ERSTER, 13);
+		entwurfTextSetzen({ titel: 'Minis im Frühling', gruss: 'Hallo' });
+		const umkehr = entwurfVerwerfen()!;
+		expect(demo.minisEntwurfText).toEqual({});
+		umkehr();
+		expect(demo.minisEntwurf).not.toBeNull();
+		expect(demo.minisEntwurfText).toEqual({ titel: 'Minis im Frühling', gruss: 'Hallo' });
+		// Ein neuer Vorschlag nach dem Verwerfen startet ohne alten Text.
+		entwurfVerwerfen();
+		entwurfErstellen(ERSTER, 13);
+		expect(demo.minisEntwurfText).toEqual({});
+	});
+
+	it(`Titel höchstens ${TITEL_MAX} Zeichen, auch ohne Eingabefeld`, () => {
+		const lang = 'x'.repeat(TITEL_MAX + 1);
+		expect(ausgabeBeschriften(C().id, { titel: lang })).toBeNull();
+		entwurfErstellen(ERSTER, 13);
+		expect(entwurfTextSetzen({ titel: lang })).toBe(false);
+		expect(planVeroeffentlichen({ titel: lang })).toBe(false);
+		expect(ausgabeBeschriften(C().id, { titel: 'x'.repeat(TITEL_MAX) })).not.toBeNull();
 	});
 
 	it('Zurücksetzen holt die Start-Ausgaben zurück', () => {

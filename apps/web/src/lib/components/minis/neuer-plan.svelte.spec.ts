@@ -133,7 +133,8 @@ describe('Neuer Plan', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'So sehen es die Familien' }))
 			.toBeVisible();
-		const titel = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
+		// Unter der h2 „So sehen es die Familien“ ist der Heft-Titel eine h3.
+		const titel = (name: string) => page.getByRole('heading', { level: 3, name, exact: true });
 		await expect.element(titel('Fastenzeit & Ostern')).toBeVisible();
 		const feld = page.getByLabelText('Titel', { exact: true });
 		await expect.element(feld).toHaveAttribute('placeholder', 'Fastenzeit & Ostern');

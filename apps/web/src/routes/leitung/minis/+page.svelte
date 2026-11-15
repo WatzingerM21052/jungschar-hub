@@ -34,7 +34,7 @@
 		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
-	import { ausgabeTitelVon, GRUSS_MAX, wochenDerAusgabe } from '#lib/minis/katalog.ts';
+	import { ausgabeTitelVon, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { ausgabeTitel } from '#lib/minis/kirchenjahr.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
@@ -149,6 +149,7 @@
 			gruss: grussEingabe
 		});
 		if (umkehr) melden('Titel und Gruß geändert.', { rueckgaengig: umkehr });
+		else melden('Nichts geändert.');
 	}
 
 	// Ein Dialog für „Bestätigen“ und „Ablehnen“.
@@ -409,7 +410,7 @@
 						type="text"
 						bind:value={titelEingabe}
 						placeholder={autoTitel}
-						maxlength="60"
+						maxlength={TITEL_MAX}
 						aria-describedby="titel-hilfe-{uid}"
 					/>
 					<span class="hilfe" id="titel-hilfe-{uid}"

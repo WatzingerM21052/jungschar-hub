@@ -52,9 +52,13 @@
 	const eigene = $derived(woche.minis.some((id) => eigeneMinis.includes(id)));
 	const fix = $derived(woche.minis.filter((id) => !inVorbereitung.has(id)));
 	const neu = $derived(woche.minis.filter((id) => inVorbereitung.has(id)));
-	// Svelte kürzt Leerraum am Anfang von Blöcken; darum als Ausdruck.
+	// Svelte kürzt Leerraum am Anfang und Ende von Elementen und Blöcken;
+	// Texte mit Leerzeichen am Rand darum als Ausdruck.
 	const JETZT = ' · jetzt';
-	const PLUS = ' + '; // geschütztes Leerzeichen: „+“ bleibt beim Namen
+	// Geschütztes Leerzeichen (U+00A0): „+“ bleibt beim Namen.
+	const PLUS = ' +' + String.fromCharCode(0xa0);
+	const KOMMA = ', ';
+	const OBERMINI = ' (Obermini)';
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 </script>
 
@@ -62,7 +66,7 @@
 	<span class:ich={eigeneMinis.includes(id)}
 		>{name(id)}{#if oberminis.has(id)}<span class="obermini" aria-hidden="true"
 				><Icon name="shield-check" groesse="0.85em" /></span
-			><span class="vorlesen"> (Obermini)</span>{/if}</span
+			><span class="vorlesen">{OBERMINI}</span>{/if}</span
 	>
 {/snippet}
 
@@ -72,8 +76,8 @@
 		<span class="zeitraum"
 			>{wochenZeitraum(woche.beginn)}{#if jetzt}<span class="jetzt-marke">{JETZT}</span>{/if}</span
 		>
-		<span class="zeit"><span class="vorlesen">, </span>{zeitName[zeit]}</span>
-		{#if eigene}<span class="vorlesen"> ({eigeneText})</span>{/if}
+		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitName[zeit]}</span>
+		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
 	</div>
 	<div class="inhalt">
 		{#if woche.alle}

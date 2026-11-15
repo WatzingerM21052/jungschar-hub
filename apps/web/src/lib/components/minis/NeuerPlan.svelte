@@ -24,7 +24,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { GRUSS_MAX } from '#lib/minis/katalog.ts';
+	import { GRUSS_MAX, TITEL_MAX } from '#lib/minis/katalog.ts';
 	import { ausgabeTitel, leitendeZeit } from '#lib/minis/kirchenjahr.ts';
 	import {
 		gottesdiensteDerWoche,
@@ -393,6 +393,7 @@
 		<h2 class="abschnitt" id="vorschau-{uid}">So sehen es die Familien</h2>
 		<AusgabeHeft
 			titel={vorschauTitel}
+			ebene={3}
 			beginn={start}
 			ende={wochenEnde(entwurfWochen.at(-1)?.beginn ?? start)}
 			anzahl={entwurfWochen.length}
@@ -407,7 +408,7 @@
 					type="text"
 					value={titelText}
 					placeholder={autoTitel}
-					maxlength="60"
+					maxlength={TITEL_MAX}
 					aria-describedby="titel-hilfe-{uid}"
 					oninput={(e) => textSetzen(e.currentTarget.value, grussText)}
 				/>

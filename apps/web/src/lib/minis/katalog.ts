@@ -10,6 +10,8 @@ import { ausgabeTitel } from './kirchenjahr';
 export const ARCHIV_MONATE = 12;
 /** Höchstlänge des Grußes auf dem Titelblatt. */
 export const GRUSS_MAX = 140;
+/** Höchstlänge eines eigenen Titels (gilt auch ohne Eingabefeld, z. B. fürs Backend). */
+export const TITEL_MAX = 60;
 
 /** Die Wochen einer Ausgabe (ihr `beginn` liegt im Zeitraum), nach Beginn geordnet. */
 export function wochenDerAusgabe<W extends { beginn: string }>(

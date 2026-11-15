@@ -22,6 +22,7 @@
 		gruss,
 		entwurf = false,
 		titelId,
+		ebene = 2,
 		menue,
 		children
 	}: {
@@ -33,6 +34,8 @@
 		gruss?: string;
 		entwurf?: boolean;
 		titelId?: string;
+		/** Überschriftenebene des Titels (Vorschau unter einer h2: 3). */
+		ebene?: 2 | 3;
 		/** Z. B. „⋯“ mit „Titel und Gruß ändern …“ (nur Leitung). */
 		menue?: Snippet;
 		children?: Snippet;
@@ -49,7 +52,7 @@
 				<span>Minis-Plan {ausgabeJahr(beginn, ende)}</span>
 				{#if entwurf}<span class="entwurf-marke">Entwurf</span>{/if}
 			</div>
-			<h2 id={titelId}>{titel}</h2>
+			<svelte:element this={`h${ebene}`} class="titel" id={titelId}>{titel}</svelte:element>
 			<p class="zeitraum">{ausgabeZeitraum(beginn, ende, anzahl)}</p>
 			{#if gruss}<p class="gruss">{gruss}</p>{/if}
 		</div>
@@ -117,7 +120,7 @@
 		border: 1.5px dashed currentColor;
 		letter-spacing: 0.04em;
 	}
-	h2 {
+	.titel {
 		margin: var(--abstand-1) 0 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;

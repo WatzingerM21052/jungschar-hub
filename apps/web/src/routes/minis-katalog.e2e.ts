@@ -7,8 +7,8 @@ import { direktAls, expect, test } from '../lib/e2e-hilfen';
  * Plan mit eigenem Titel. Läuft an jedem Stichtag 13.10.–12.12. (aktuell ist
  * immer „Advent & Weihnachten“ ab 11.10.).
  */
-const titel = (page: import('@playwright/test').Page, name: string) =>
-	page.getByRole('heading', { level: 2, name, exact: true });
+const titel = (page: import('@playwright/test').Page, name: string, level = 2) =>
+	page.getByRole('heading', { level, name, exact: true });
 
 test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', async ({ page }) => {
 	await page.goto('/minis');
@@ -73,10 +73,10 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await page.getByRole('radio', { name: 'Neu', exact: true }).check();
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 	await expect(page.getByRole('heading', { name: 'So sehen es die Familien' })).toBeVisible();
-	await expect(titel(page, 'Fastenzeit & Ostern')).toBeVisible();
+	await expect(titel(page, 'Fastenzeit & Ostern', 3)).toBeVisible();
 	const vorschau = page.getByRole('region', { name: 'So sehen es die Familien' });
 	await vorschau.getByLabel('Titel', { exact: true }).fill('Minis im Frühling');
-	await expect(titel(page, 'Minis im Frühling')).toBeVisible();
+	await expect(titel(page, 'Minis im Frühling', 3)).toBeVisible();
 	await page.getByRole('button', { name: 'Plan veröffentlichen …' }).click();
 	const frage = page.getByRole('dialog', { name: 'Plan veröffentlichen?' });
 	await expect(frage).toContainText('Titel: „Minis im Frühling“');

@@ -22,7 +22,7 @@ import {
 	type Dienstwoche,
 	type WochenHinweis
 } from '../minis/dienstwochen';
-import { GRUSS_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
@@ -183,13 +183,20 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 	};
 }
 
-/** Den Entwurf verwerfen. Die Umkehr holt ihn zurück, solange kein neuer entstanden ist. */
+/**
+ * Den Entwurf verwerfen, samt Titel und Gruß aus der Vorschau. Die Umkehr
+ * holt beides zurück, solange kein neuer Entwurf entstanden ist.
+ */
 export function entwurfVerwerfen(): Umkehr | null {
 	if (!darfPlanFuehren() || !demo.minisEntwurf) return null;
 	const weg = kopie(demo.minisEntwurf);
+	const wegText = { ...demo.minisEntwurfText };
 	demo.minisEntwurf = null;
+	demo.minisEntwurfText = {};
 	return () => {
-		if (!demo.minisEntwurf) demo.minisEntwurf = weg;
+		if (demo.minisEntwurf) return;
+		demo.minisEntwurf = weg;
+		demo.minisEntwurfText = wegText;
 	};
 }
 
@@ -275,12 +282,12 @@ export type Beschriftung = { titel?: string; gruss?: string };
 /**
  * Titel und Gruß prüfen und aufbereiten: getrimmt; ein Titel gleich dem
  * automatischen bleibt leer (dann folgt er dem Kirchenjahr); ein leerer Gruß
- * entfällt. Ein zu langer Gruß gilt nicht (`null`).
+ * entfällt. Ein zu langer Titel oder Gruß gilt nicht (`null`).
  */
 function beschriftungAus(b: Beschriftung, beginnTage: string[]): Beschriftung | null {
 	const titel = (b.titel ?? '').trim();
 	const gruss = (b.gruss ?? '').trim();
-	if (gruss.length > GRUSS_MAX) return null;
+	if (titel.length > TITEL_MAX || gruss.length > GRUSS_MAX) return null;
 	const ergebnis: Beschriftung = {};
 	if (titel && titel !== ausgabeTitel(beginnTage)) ergebnis.titel = titel;
 	if (gruss) ergebnis.gruss = gruss;
@@ -361,6 +368,7 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
  */
 export function entwurfTextSetzen(b: Beschriftung): boolean {
 	if (!darfPlanFuehren() || !demo.minisEntwurf) return false;
+	if ((b.titel ?? '').trim().length > TITEL_MAX) return false;
 	if ((b.gruss ?? '').trim().length > GRUSS_MAX) return false;
 	demo.minisEntwurfText = { titel: b.titel ?? '', gruss: b.gruss ?? '' };
 	return true;

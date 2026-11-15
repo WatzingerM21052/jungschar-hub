@@ -77,6 +77,11 @@ describe('Regal und Heft', () => {
 		await expect.element(titel('Zeit im Jahreskreis')).toBeVisible();
 		await tab(/Osterzeit/).click();
 		await expect.element(titel('Osterzeit')).toBeVisible();
+		// Der Rückweg steht über dem Regal, nicht am (bei 390 px abgeschnittenen) Ende.
+		const zurueck = page.getByRole('button', { name: 'Zurück zu aktuell' }).element();
+		const regal = page.getByRole('tablist').element();
+		expect(regal.contains(zurueck)).toBe(false);
+		expect(zurueck.compareDocumentPosition(regal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		await page.getByRole('button', { name: 'Zurück zu aktuell' }).click();
 		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
 	});

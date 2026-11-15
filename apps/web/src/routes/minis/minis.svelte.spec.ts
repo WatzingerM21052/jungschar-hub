@@ -243,7 +243,13 @@ describe('Plan', () => {
 		expect(heft).toMatch(/Allerseelen/);
 		// Gleiche Vornamen mit Nachnamen-Initial, „+“ für Minis in Vorbereitung.
 		expect(heft).toContain('Laura W.');
-		expect(heft).toContain('Moritz + Rafael');
+		expect(heft).toContain('Moritz +' + String.fromCharCode(0xa0) + 'Rafael');
+		// Vorlesetexte behalten ihr trennendes Leerzeichen (Svelte kürzt Rand-Leerraum).
+		const vorlesen = [...document.querySelectorAll('.heft .vorlesen')].map((e) => e.textContent);
+		expect(vorlesen).toContain(', ');
+		expect(vorlesen).toContain(' (Obermini)');
+		expect(vorlesen).toContain(' (eure Dienstwoche)');
+		expect(heft).toContain('Elias (Obermini)');
 		// Das Archiv zeigt die vergangenen Ausgaben.
 		await page.getByRole('button', { name: /^Archiv/ }).click();
 		await expect

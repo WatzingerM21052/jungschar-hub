@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
@@ -94,6 +95,20 @@ describe('Leitung: Minis-Plan', () => {
 		expect(document.querySelector('.titelblatt')!.textContent).toContain('Danke fürs Dienen!');
 		const c = demo.ausgaben.find((a) => a.beginn === '2026-10-11')!;
 		expect(c).toMatchObject({ titel: 'Minis im Advent', gruss: 'Danke fürs Dienen!' });
+	});
+
+	it('Titel und Gruß: Speichern ohne Änderung meldet „Nichts geändert.“ (P9c)', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+		const eintrag = page.getByRole('button', { name: 'Titel und Gruß ändern …' });
+		await expect.element(eintrag).toBeInTheDocument();
+		(eintrag.element() as HTMLButtonElement).click();
+		const vorher = JSON.stringify(demo.ausgaben);
+		await dialog('Titel und Gruß ändern').getByRole('button', { name: 'Speichern' }).click();
+		await expect.poll(() => meldungen.liste.map((m) => m.text)).toContain('Nichts geändert.');
+		expect(JSON.stringify(demo.ausgaben)).toBe(vorher);
 	});
 
 	it('Entwurf erscheint schraffiert im Regal (nur Leitung)', async () => {
