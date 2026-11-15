@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Leer from '#lib/components/Leer.svelte';
+	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { aktionen } from '#lib/demo/aktionen.ts';
@@ -67,6 +68,8 @@
 	/>
 	<a class="zurueck" href={resolve(start)}>Zur Startseite</a>
 {/if}
+<!-- Die Werkzeuge der Leitung stehen vor derselben Kulisse wie die Leitungsseiten. -->
+<Kulisse />
 
 <style>
 	.zurueck {

@@ -48,6 +48,24 @@
 		untrack(() => bereichDerRoute(routeId));
 	});
 
+	/*
+	 * Szene auf der Fußzeile (Durchsicht 15.11.): Die Startseite hat die
+	 * Landschaft, die Leitungsseiten und `/organisation` ihr Dorf
+	 * (`leitung/Kulisse.svelte`), alle anderen den Lagerplatz am Tag
+	 * (`Wiesenkulisse`). Ruhig bleiben Hilfe & Kinderschutz und die Rechtstexte.
+	 */
+	const ohneWiese = [
+		'/',
+		'/organisation',
+		'/hilfe',
+		'/impressum',
+		'/datenschutz',
+		'/nutzungsbedingungen'
+	];
+	const mitWiese = $derived(
+		!!page.route.id && !ohneWiese.includes(page.route.id) && !page.route.id.startsWith('/leitung')
+	);
+
 	// Verteidigung unabhängig vom Timing (Review, Race Browser-Zurück beim
 	// Ausloggen): Der Wächter in +layout.ts kann durch eine überholende
 	// clientseitige Navigation umgangen werden (RollenSchalter `raus()` meldet
@@ -93,7 +111,7 @@
 		</div>
 	{/if}
 {:else}
-	<AppRahmen>
+	<AppRahmen wiese={mitWiese}>
 		{@render children()}
 	</AppRahmen>
 {/if}
