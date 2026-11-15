@@ -18,6 +18,7 @@ import {
 	tagPlus,
 	dientBei,
 	kannMelden,
+	verhindertInWoche,
 	WOCHEN_VORAUS,
 	type Dienstwoche,
 	type Gottesdienst,
@@ -32,6 +33,29 @@ import { startKinder } from './verwaltung';
 
 /** Merkmale eines Minis, die die Minis-Verantwortlichen pflegen (P9b). */
 export type MiniMerkmale = { obermini?: true; inVorbereitung?: true };
+
+/**
+ * Von Hand verbundene Geschwister (P9b, E-P9-3): Kind-ID → ID der
+ * Hand-Familie. Für Minis ohne gemeinsames Eltern-Konto (z. B. Elias).
+ */
+export type MinisHandFamilien = Record<string, string>;
+
+/**
+ * Ein noch nicht veröffentlichter Plan (P9b, Spez. §2). Die Wochen entstehen
+ * aus den Teams; `teamJeWoche` merkt sich, welches Team in welcher Woche dran
+ * ist, damit ein Verschieben nur die Namen ändert, nie die Reihenfolge.
+ * Von Hand angepasste Wochen (`angepasst`) bleiben beim Neuberechnen stehen.
+ */
+export type MinisEntwurf = {
+	id: string;
+	/** Der erste Sonntag des Entwurfs. */
+	ab: string;
+	anzahl: number;
+	teams: string[][];
+	wochen: Dienstwoche[];
+	teamJeWoche: Record<string, number>;
+	angepasst: string[];
+};
 
 /** Ein Zeitraum „kann nicht“ im Demo-Zustand, mit eigener ID zum Löschen. */
 export type MiniZeitraum = Zeitraum & { id: string };
@@ -56,17 +80,91 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
  * `name` ist der Anzeigename (gleiche Vornamen mit Nachnamen-Initial).
  * Familie ist das erste Eltern-Konto; ein Kind ohne Eltern-Konto (Elias)
  * steht allein. `infoEltern` zählt bewusst nicht als Familie.
+ *
+ * P9b: Von Hand verbundene Geschwister (`hand`) gehören zur selben Familie,
+ * auch über Ecken: Ist Elias mit Valentin verbunden, gehört er auch zu
+ * Magdalena (gemeinsames Konto mit Valentin). Hat jemand aus der Familie ein
+ * Eltern-Konto, ist das die Familie, sonst `hand-<ID>`.
  */
-export function minisAus(kinder: readonly Kind[], merkmale: Record<string, MiniMerkmale>): Mini[] {
+export function minisAus(
+	kinder: readonly Kind[],
+	merkmale: Record<string, MiniMerkmale>,
+	hand: MinisHandFamilien = {}
+): Mini[] {
 	const minis = kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes('minis'));
 	const namen = anzeigeNamen(minis);
+	const familien = familienAus(minis, hand);
 	return minis.map((k) => ({
 		id: k.id,
 		name: namen.get(k.id) ?? k.vorname,
 		obermini: !!merkmale[k.id]?.obermini,
-		...(k.eltern[0] ? { familie: k.eltern[0] } : {}),
+		...(familien.get(k.id) ? { familie: familien.get(k.id) } : {}),
 		...(merkmale[k.id]?.inVorbereitung ? { inVorbereitung: true } : {})
 	}));
+}
+
+/** Familie je Mini: Eltern-Konto und Hand-Verbindungen zusammengeführt (Union-Find). */
+function familienAus(minis: readonly Kind[], hand: MinisHandFamilien): Map<string, string> {
+	const eltern = new Map<string, string>();
+	const wurzel = (x: string): string => {
+		while (eltern.has(x) && eltern.get(x) !== x) x = eltern.get(x)!;
+		return x;
+	};
+	const verbinden = (a: string, b: string) => {
+		const [ra, rb] = [wurzel(a), wurzel(b)];
+		if (ra !== rb) eltern.set(rb, ra);
+	};
+	for (const k of minis) {
+		eltern.set(`kind:${k.id}`, `kind:${k.id}`);
+		if (k.eltern[0]) {
+			if (!eltern.has(`konto:${k.eltern[0]}`))
+				eltern.set(`konto:${k.eltern[0]}`, `konto:${k.eltern[0]}`);
+			verbinden(`konto:${k.eltern[0]}`, `kind:${k.id}`);
+		}
+		const h = hand[k.id];
+		if (h) {
+			if (!eltern.has(`hand:${h}`)) eltern.set(`hand:${h}`, `hand:${h}`);
+			verbinden(`hand:${h}`, `kind:${k.id}`);
+		}
+	}
+	// Je Gruppe: das erste Eltern-Konto (in Reihenfolge der Kinder), sonst die Hand-ID.
+	const name = new Map<string, string>();
+	for (const k of minis) {
+		const r = wurzel(`kind:${k.id}`);
+		if (k.eltern[0] && !name.has(r)) name.set(r, k.eltern[0]);
+	}
+	for (const k of minis) {
+		const r = wurzel(`kind:${k.id}`);
+		if (!name.has(r) && hand[k.id]) name.set(r, `hand-${hand[k.id]}`);
+	}
+	return new Map(
+		minis.flatMap((k): [string, string][] => {
+			const n = name.get(wurzel(`kind:${k.id}`));
+			return n ? [[k.id, n]] : [];
+		})
+	);
+}
+
+/**
+ * Die Wochen eines Entwurfs aus seinen Teams neu berechnen (P9b, Spez. §2):
+ * Jede Woche bekommt das Team aus `teamJeWoche`, ohne die, die in der Woche
+ * verhindert sind. Wochen für alle und von Hand angepasste Wochen bleiben,
+ * wie sie sind.
+ */
+export function entwurfsWochen(
+	entwurf: Pick<MinisEntwurf, 'teams' | 'wochen' | 'teamJeWoche' | 'angepasst'>,
+	zeitraeume: readonly Zeitraum[]
+): Dienstwoche[] {
+	return entwurf.wochen.map((w) => {
+		const team = entwurf.teamJeWoche[w.id];
+		if (w.alle || entwurf.angepasst.includes(w.id) || team === undefined) return w;
+		return {
+			...w,
+			minis: (entwurf.teams[team] ?? []).filter(
+				(id) => !verhindertInWoche(zeitraeume, id, w.beginn)
+			)
+		};
+	});
 }
 
 /** Die Gottesdienste aus den Kalenderterminen, zeitlich geordnet. Abgesagte fehlen. */
@@ -100,6 +198,11 @@ export function wochenZeitraum(beginn: string): string {
 }
 
 const monatLang = new Intl.DateTimeFormat('de-AT', { month: 'long' });
+
+/** „10. Jänner“: ein Tag mit ausgeschriebenem Monat. */
+export function tagLang(tag: string): string {
+	return `${Number(tag.slice(8, 10))}. ${monatLang.format(new Date(`${tag}T12:00`))}`;
+}
 
 /** „22.–28. November“ bzw. „29. November – 5. Dezember“: Zeitraum als Überschrift. */
 export function wochenZeitraumLang(beginn: string): string {

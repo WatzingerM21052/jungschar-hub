@@ -8,6 +8,8 @@ import {
 	startVertretungen,
 	startZeitraeume,
 	type MiniMerkmale,
+	type MinisEntwurf,
+	type MinisHandFamilien,
 	type MiniZeitraum
 } from './minis';
 import type { Dienstwoche, Vertretung } from '../minis/dienstwochen';
@@ -131,6 +133,10 @@ function startzustand() {
 		vertretungen: structuredClone(startVertretungen) as Vertretung[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
+		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
+		minisEntwurf: null as MinisEntwurf | null,
+		/** P9b: von Hand verbundene Geschwister (Kind-ID → Hand-Familie). */
+		minisFamilien: {} as MinisHandFamilien,
 		termine: structuredClone(starttermine) as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
 		fundGemeldet: [] as string[],
