@@ -194,7 +194,8 @@ export function planVeroeffentlichen(): boolean {
 		.at(-1);
 	if (letzte && e.wochen.some((w) => w.beginn <= letzte)) return false;
 	if (e.wochen.some((w) => demo.dienstwochen.some((x) => x.id === w.id))) return false;
-	const neu: Dienstwoche[] = e.wochen.map((w) => ({
+	// Zeiträume, die seit dem Vorschlag dazugekommen sind, gelten auch hier (E-P9-5).
+	const neu: Dienstwoche[] = entwurfsWochen(e, demo.zeitraeume).map((w) => ({
 		id: w.id,
 		beginn: w.beginn,
 		minis: [...w.minis],

@@ -4,7 +4,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
-	import { tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
+	import { entwurfsWochen, tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, alleMinis } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		entwurfErstellen,
@@ -43,6 +43,8 @@
 	const uid = $props.id();
 
 	const entwurf = $derived(demo.minisEntwurf);
+	// Wochen mit den aktuellen Zeiträumen „kann nicht“, genau so, wie sie veröffentlicht würden.
+	const entwurfWochen = $derived(entwurf ? entwurfsWochen(entwurf, demo.zeitraeume) : []);
 	const minis = $derived(alleMinis());
 	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
@@ -76,14 +78,10 @@
 		return wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n));
 	}
 	const nummer = $derived(
-		new Map(
-			(entwurf?.wochen ?? []).filter((w) => !w.alle).map((w, n): [string, number] => [w.id, n])
-		)
+		new Map(entwurfWochen.filter((w) => !w.alle).map((w, n): [string, number] => [w.id, n]))
 	);
 	const mitHinweis = $derived(
-		(entwurf?.wochen ?? []).filter(
-			(w) => !w.alle && hinweiseFuer(w, nummer.get(w.id) ?? 0).length > 0
-		).length
+		entwurfWochen.filter((w) => !w.alle && hinweiseFuer(w, nummer.get(w.id) ?? 0).length > 0).length
 	);
 
 	function erstellen() {
@@ -162,9 +160,9 @@
 	}
 	function veroeffentlichenFragen() {
 		if (!entwurf) return;
-		const wochen = entwurf.wochen.length;
+		const wochen = entwurfWochen.length;
 		const ab = entwurf.ab;
-		const bis = wochenEnde(entwurf.wochen[wochen - 1].beginn);
+		const bis = wochenEnde(entwurfWochen[wochen - 1].beginn);
 		fragen({
 			titel: 'Plan veröffentlichen?',
 			text: 'Der Plan gilt dann so, wie er hier steht.',
@@ -307,7 +305,7 @@
 
 	<h2 class="abschnitt">Wochen</h2>
 	<ul class="wochen">
-		{#each entwurf.wochen as w (w.id)}
+		{#each entwurfWochen as w (w.id)}
 			{@const feiertage = gottesdiensteDerWoche(gottesdienste, w.beginn).filter((g) => g.feiertag)}
 			{@const hinweise = w.alle ? [] : hinweiseFuer(w, nummer.get(w.id) ?? 0)}
 			{@const team = entwurf.teamJeWoche[w.id]}

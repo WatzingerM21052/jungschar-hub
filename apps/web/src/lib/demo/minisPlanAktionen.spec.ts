@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Kind } from '../verwaltung/modell';
+import { wochenEnde } from '../minis/dienstwochen';
 import { minisAus, startMinisMerkmale } from './minis';
-import { alleMinis, eintragenMoeglich, vertretungEintragen } from './minisAktionen.svelte';
+import {
+	alleMinis,
+	eintragenMoeglich,
+	vertretungEintragen,
+	zeitraumEintragen
+} from './minisAktionen.svelte';
 import {
 	entwurfErstellen,
 	entwurfVerwerfen,
@@ -217,6 +223,15 @@ describe('Veröffentlichen', () => {
 		// Danach beginnt der nächste Plan erst nach dem neuen.
 		expect(fruehesterStart()).toBe('2027-04-11');
 		expect(planVeroeffentlichen()).toBe(false);
+	});
+
+	it('ein Zeitraum nach dem Entwurf gilt auch für die Entwurfswochen', () => {
+		entwurfErstellen(ERSTER, 13);
+		const e = demo.minisEntwurf!;
+		const w = e.wochen.find((x) => x.minis.includes('k-theo'))!;
+		expect(zeitraumEintragen('k-theo', w.beginn, wochenEnde(w.beginn))).not.toBeNull();
+		expect(planVeroeffentlichen()).toBe(true);
+		expect(demo.dienstwochen.find((x) => x.id === w.id)!.minis).not.toContain('k-theo');
 	});
 
 	it('ohne Entwurf: nichts', () => {
