@@ -12,14 +12,18 @@
 import {
 	ersatzMeldungen,
 	tagPlus,
+	wochenEnde,
 	vorschlag,
 	wochenBeginn,
 	teamZielGroesse,
 	WOCHEN_VORAUS,
 	wochenHinweise,
+	type Ausgabe,
 	type Dienstwoche,
 	type WochenHinweis
 } from '../minis/dienstwochen';
+import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { ausgabeTitel } from '../minis/kirchenjahr';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
 import {
@@ -179,13 +183,20 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 	};
 }
 
-/** Den Entwurf verwerfen. Die Umkehr holt ihn zurück, solange kein neuer entstanden ist. */
+/**
+ * Den Entwurf verwerfen, samt Titel und Gruß aus der Vorschau. Die Umkehr
+ * holt beides zurück, solange kein neuer Entwurf entstanden ist.
+ */
 export function entwurfVerwerfen(): Umkehr | null {
 	if (!darfPlanFuehren() || !demo.minisEntwurf) return null;
 	const weg = kopie(demo.minisEntwurf);
+	const wegText = { ...demo.minisEntwurfText };
 	demo.minisEntwurf = null;
+	demo.minisEntwurfText = {};
 	return () => {
-		if (!demo.minisEntwurf) demo.minisEntwurf = weg;
+		if (demo.minisEntwurf) return;
+		demo.minisEntwurf = weg;
+		demo.minisEntwurfText = wegText;
 	};
 }
 
@@ -265,15 +276,40 @@ export function wocheAnpassen(
 	});
 }
 
+/** Titel und Gruß einer Ausgabe, wie sie gespeichert werden (P9c, Spez. §4). */
+export type Beschriftung = { titel?: string; gruss?: string };
+
+/**
+ * Titel und Gruß prüfen und aufbereiten: getrimmt; ein Titel gleich dem
+ * automatischen bleibt leer (dann folgt er dem Kirchenjahr); ein leerer Gruß
+ * entfällt. Ein zu langer Titel oder Gruß gilt nicht (`null`).
+ */
+function beschriftungAus(b: Beschriftung, beginnTage: string[]): Beschriftung | null {
+	const titel = (b.titel ?? '').trim();
+	const gruss = (b.gruss ?? '').trim();
+	if (titel.length > TITEL_MAX || gruss.length > GRUSS_MAX) return null;
+	const ergebnis: Beschriftung = {};
+	if (titel && titel !== ausgabeTitel(beginnTage)) ergebnis.titel = titel;
+	if (gruss) ergebnis.gruss = gruss;
+	return ergebnis;
+}
+
 /**
  * Den Entwurf veröffentlichen (Spez. §2): Die Wochen kommen mit
  * `veroeffentlicht: true` hinten an den Plan, die Minis-Familien bekommen
  * eine Meldung in der Glocke, der Entwurf ist danach leer. Ohne Umkehr:
  * Was Familien schon sehen, verschwindet nicht still wieder.
+ *
+ * P9c: Dazu entsteht die Ausgabe mit Titel und Gruß aus der Vorschau.
  */
-export function planVeroeffentlichen(): boolean {
+export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 	const e = demo.minisEntwurf;
 	if (!darfPlanFuehren() || !e || e.wochen.length === 0) return false;
+	const text = beschriftungAus(
+		beschriftung,
+		e.wochen.map((w) => w.beginn)
+	);
+	if (!text) return false;
 	const letzte = veroeffentlichte()
 		.map((w) => w.beginn)
 		.sort()
@@ -292,6 +328,13 @@ export function planVeroeffentlichen(): boolean {
 		...(w.alle ? { alle: true } : {})
 	}));
 	demo.dienstwochen.push(...neu);
+	const beginnTage = neu.map((w) => w.beginn).sort();
+	demo.ausgaben.push({
+		id: neueId('ausgabe'),
+		beginn: beginnTage[0],
+		ende: wochenEnde(beginnTage[beginnTage.length - 1]),
+		...text
+	});
 	// Von Hand angepasste Wochen können Minis enthalten, die laut Zeitraum nicht
 	// können: Für sie entsteht wie beim Eintragen eines Zeitraums „braucht Ersatz“.
 	const gottesdienste = alleGottesdienste();
@@ -308,6 +351,7 @@ export function planVeroeffentlichen(): boolean {
 			if (!demo.vertretungen.some((v) => v.id === m.id)) demo.vertretungen.push(m);
 	}
 	demo.minisEntwurf = null;
+	demo.minisEntwurfText = {};
 	glockeMelden({
 		id: `minisplan:${neu[0].beginn}`,
 		art: 'minis',
@@ -316,6 +360,46 @@ export function planVeroeffentlichen(): boolean {
 		an: familienKennungenDerGruppe('minis')
 	});
 	return true;
+}
+
+/**
+ * Titel und Gruß für den Entwurf merken (P9c, Vorschau im Reiter „Neu“),
+ * bis zum Veröffentlichen. Ohne Umkehr: Es ist nur Text in einem Feld.
+ */
+export function entwurfTextSetzen(b: Beschriftung): boolean {
+	if (!darfPlanFuehren() || !demo.minisEntwurf) return false;
+	if ((b.titel ?? '').trim().length > TITEL_MAX) return false;
+	if ((b.gruss ?? '').trim().length > GRUSS_MAX) return false;
+	demo.minisEntwurfText = { titel: b.titel ?? '', gruss: b.gruss ?? '' };
+	return true;
+}
+
+/**
+ * Titel und Gruß einer veröffentlichten Ausgabe ändern (P9c, Spez. §4): nur
+ * wer den Plan führt. Leerer Titel heißt automatischer Titel. Die Umkehr
+ * greift nur, solange die Ausgabe seither unverändert ist.
+ */
+export function ausgabeBeschriften(id: string, b: Beschriftung): Umkehr | null {
+	if (!darfPlanFuehren()) return null;
+	const a = demo.ausgaben.find((x) => x.id === id);
+	if (!a) return null;
+	const beginnTage = wochenDerAusgabe(a, demo.dienstwochen).map((w) => w.beginn);
+	const text = beschriftungAus(b, beginnTage);
+	if (!text) return null;
+	const vorher: Ausgabe = { ...a };
+	const neu: Ausgabe = { id: a.id, beginn: a.beginn, ende: a.ende, ...text };
+	const standVon = (x: Ausgabe) => JSON.stringify([x.titel ?? '', x.gruss ?? '']);
+	if (standVon(neu) === standVon(vorher)) return null;
+	const ersetzen = (x: Ausgabe) => {
+		const i = demo.ausgaben.findIndex((y) => y.id === id);
+		if (i >= 0) demo.ausgaben[i] = x;
+	};
+	ersetzen(neu);
+	const nachher = standVon(neu);
+	return () => {
+		const jetzt = demo.ausgaben.find((x) => x.id === id);
+		if (jetzt && standVon(jetzt) === nachher) ersetzen(vorher);
+	};
 }
 
 export type Merkmal = keyof MiniMerkmale;

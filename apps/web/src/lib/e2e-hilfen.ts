@@ -1,6 +1,7 @@
 /** Gemeinsame Schritte für die Playwright-Tests (nur Tests, nie von der App importiert). */
 import { expect as basisExpect, test as basis, type Page } from '@playwright/test';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
+import type { Ansicht } from '#lib/demo/konten.ts';
 
 /**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
@@ -20,6 +21,19 @@ export const test = basis.extend({
 	}
 });
 export const expect = basisExpect;
+
+/**
+ * P0b: Seiten direkt als eine bestimmte Ansicht aufrufen (z. B. 'minis' für
+ * Markus). Der Rahmen meldet bei jedem Laden als Elternteil an, dieses
+ * Init-Script läuft danach und gilt auch nach einem Neuladen.
+ */
+export async function direktAls(page: Page, ansicht: Ansicht, pfad: string) {
+	await page.addInitScript(
+		([k, a]) => sessionStorage.setItem(k, JSON.stringify(a)),
+		[ANMELDUNG_SCHLUESSEL, ansicht]
+	);
+	await page.goto(pfad);
+}
 
 export const amHandy = (page: Page) => (page.viewportSize()?.width ?? 0) < 960;
 export const hauptnavigation = (page: Page) =>

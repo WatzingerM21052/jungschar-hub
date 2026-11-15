@@ -53,6 +53,23 @@ export type Dienstwoche = {
 	alle?: boolean;
 };
 
+/**
+ * Eine Ausgabe des Plans (Rework P9c, Spez. §4): alles, was mit einem
+ * „Veröffentlichen“ dazukam. Eine Woche gehört zu der Ausgabe, in deren
+ * Zeitraum ihr `beginn` liegt; Ausgaben überlappen nie.
+ */
+export type Ausgabe = {
+	id: string;
+	/** Der erste Sonntag (ISO-Tag). */
+	beginn: string;
+	/** Der letzte Samstag (ISO-Tag). */
+	ende: string;
+	/** Nur gesetzt, wenn die Leitung den automatischen Titel geändert hat. */
+	titel?: string;
+	/** Kurzer Gruß der Leitung auf dem Titelblatt, höchstens 140 Zeichen. */
+	gruss?: string;
+};
+
 /** Ein Gottesdienst aus dem Kalender (P9a: Feiertage stehen wie am Papierplan rot in der Woche). */
 export type Gottesdienst = { id: string; start: string; titel: string; feiertag?: boolean };
 

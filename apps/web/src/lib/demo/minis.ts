@@ -8,6 +8,8 @@
  *   Vorbereitung“ als Merkmal je Kind-ID.
  * - Gottesdienste sind Kalendertermine mit `gottesdienst: true` (E-P9a-4).
  * - Der Start-Plan ist ein veröffentlichter Vorschlag ab dem 11.10.2026.
+ * - P9c: Davor liegen zwei vergangene Ausgaben (April–Juni und Juli–Oktober
+ *   2026), damit das Archiv nicht leer ist.
  *
  * Alle Namen sind erfunden.
  */
@@ -20,6 +22,7 @@ import {
 	kannMelden,
 	verhindertInWoche,
 	WOCHEN_VORAUS,
+	type Ausgabe,
 	type Dienstwoche,
 	type Gottesdienst,
 	type Mini,
@@ -311,13 +314,51 @@ const FENSTER_ENDE = '2026-12-12';
 const startMinis = minisAus(startKinder, startMinisMerkmale);
 const startGottesdienste = gottesdiensteAus(starttermine);
 
-/** Der veröffentlichte Start-Plan: 13 Wochen ab dem 11.10.2026, aus `vorschlag()`. */
-export const startDienstwochen: Dienstwoche[] = vorschlag({
-	minis: startMinis,
-	ab: PLAN_AB,
-	wochen: WOCHEN_VORAUS,
-	alleWochen: [WEIHNACHTEN]
-}).wochen.map((w) => ({ ...w, veroeffentlicht: true }));
+const veroeffentlicht = (wochen: Dienstwoche[]) =>
+	wochen.map((w) => ({ ...w, veroeffentlicht: true }));
+
+/**
+ * Der aktuelle Start-Plan („C“): 13 Wochen ab dem 11.10.2026, aus
+ * `vorschlag()`. Er wird bewusst ohne die vergangenen Ausgaben berechnet,
+ * damit seine Teams (und die Start-Vertretungen darin) wie in P9a/P9b bleiben.
+ */
+const startPlanC: Dienstwoche[] = veroeffentlicht(
+	vorschlag({
+		minis: startMinis,
+		ab: PLAN_AB,
+		wochen: WOCHEN_VORAUS,
+		alleWochen: [WEIHNACHTEN]
+	}).wochen
+);
+
+/** Vergangene Ausgabe „A“ (P9c): 13 Wochen ab Ostersonntag, 5.4.2026. */
+const startPlanA: Dienstwoche[] = veroeffentlicht(
+	vorschlag({ minis: startMinis, ab: '2026-04-05', wochen: 13 }).wochen
+);
+/** Vergangene Ausgabe „B“ (P9c): 14 Wochen ab 5.7.2026, gerecht nach „A“. */
+const startPlanB: Dienstwoche[] = veroeffentlicht(
+	vorschlag({ minis: startMinis, bisher: startPlanA, ab: '2026-07-05', wochen: 14 }).wochen
+);
+
+/** Alle veröffentlichten Start-Wochen, nach Beginn geordnet: A, B und der aktuelle Plan. */
+export const startDienstwochen: Dienstwoche[] = [...startPlanA, ...startPlanB, ...startPlanC];
+
+const ausgabeAus = (id: string, wochen: Dienstwoche[], gruss?: string): Ausgabe => ({
+	id,
+	beginn: wochen[0].beginn,
+	ende: wochenEnde(wochen[wochen.length - 1].beginn),
+	...(gruss ? { gruss } : {})
+});
+
+/**
+ * Die Ausgaben des Start-Plans (P9c, Spez. §4): zwei vergangene und die
+ * aktuelle; keine künftige, damit „Neu“ weiter ab dem 10. Jänner vorschlägt.
+ */
+export const startAusgaben: Ausgabe[] = [
+	ausgabeAus('ausgabe-2026-04', startPlanA),
+	ausgabeAus('ausgabe-2026-07', startPlanB),
+	ausgabeAus('ausgabe-2026-10', startPlanC, 'Probe für die Christmette: Sa., 19. Dez., 10 Uhr')
+];
 
 /*
  * Start-Vertretungen und -Zeiträume (Spez. §2): Sie liegen alle in Wochen
@@ -333,7 +374,7 @@ export const startDienstwochen: Dienstwoche[] = vorschlag({
  */
 const JONAS = 'k-jonas';
 const SOPHIE = 'k-sophie';
-const nachFenster = startDienstwochen.filter((w) => !w.alle && w.beginn > FENSTER_ENDE);
+const nachFenster = startPlanC.filter((w) => !w.alle && w.beginn > FENSTER_ENDE);
 const ersterGottesdienst = (w: Dienstwoche) =>
 	gottesdiensteDerWoche(startGottesdienste, w.beginn)[0];
 

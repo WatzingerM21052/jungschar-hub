@@ -1,22 +1,18 @@
-import type { Page } from '@playwright/test';
-import { expect, glockeOeffnen, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
-import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
-import type { Ansicht } from '#lib/demo/konten.ts';
+import {
+	direktAls,
+	expect,
+	glockeOeffnen,
+	kontoWechseln,
+	test,
+	ueberAktivitaeten
+} from '../lib/e2e-hilfen';
 
 /**
  * Rework P9b: Markus erstellt einen neuen Minis-Plan, stellt um und
- * veröffentlicht; danach sieht Familie Berger die neuen Wochen und eine
- * Benachrichtigung. Der Demo-Zustand lebt nur im Tab: Nach dem
- * Veröffentlichen nie neu laden, nur über die App wechseln.
+ * veröffentlicht; danach sieht Familie Berger die neue Ausgabe im Katalog
+ * (P9c) und eine Benachrichtigung. Der Demo-Zustand lebt nur im Tab: Nach
+ * dem Veröffentlichen nie neu laden, nur über die App wechseln.
  */
-async function direktAls(page: Page, ansicht: Ansicht, pfad: string) {
-	await page.addInitScript(
-		([k, a]) => sessionStorage.setItem(k, JSON.stringify(a)),
-		[ANMELDUNG_SCHLUESSEL, ansicht]
-	);
-	await page.goto(pfad);
-}
-
 test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht ihn (P9b)', async ({
 	page
 }) => {
@@ -51,8 +47,16 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 
 	await ueberAktivitaeten(page, 'Minis');
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
-	const tabelle = page.getByRole('table');
-	await expect(tabelle.getByRole('row')).toHaveCount(27);
-	await expect(tabelle.getByRole('rowheader', { name: /^10\.1\. – 16\.1\./ })).toBeVisible();
+	// P9c: Die neue Ausgabe steht als künftige im Regal, die aktuelle bleibt offen.
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten', exact: true })
+	).toBeVisible();
+	await page.getByRole('tab', { name: /Fastenzeit & Ostern/ }).click();
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Fastenzeit & Ostern', exact: true })
+	).toBeVisible();
+	const wochen = page.locator('.heft .wochen .woche');
+	await expect(wochen).toHaveCount(13);
+	await expect(wochen.first()).toContainText('10.1. – 16.1.');
 	await expect(page.getByRole('button', { name: 'Drucken oder als PDF' })).toBeVisible();
 });

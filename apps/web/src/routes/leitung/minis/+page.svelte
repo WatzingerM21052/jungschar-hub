@@ -6,12 +6,13 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
+	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
-	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
+	import { entwurfsWochen, type PlanGottesdienst } from '#lib/demo/minis.ts';
+	import { ausgabeBeschriften } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import {
 		alleGottesdienste,
 		alleMinis,
@@ -26,11 +27,15 @@
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
+		wochenEnde,
 		wochenHinweise,
 		zielGroesse,
+		type Ausgabe,
 		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
+	import { ausgabeTitelVon, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '#lib/minis/katalog.ts';
+	import { ausgabeTitel } from '#lib/minis/kirchenjahr.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -41,6 +46,7 @@
 	 * vorschlagen, umstellen und veröffentlichen.
 	 */
 	const jetzt = jetztLokal();
+	const uid = $props.id();
 
 	type Bereich = 'vertretungen' | 'plan' | 'neu' | 'minis';
 	let bereich = $state<Bereich>('vertretungen');
@@ -68,18 +74,83 @@
 
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
 	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
+	// Gezählt wird je Ausgabe ab 0 (P9c), so wie jeder Plan für sich vorgeschlagen wurde.
 	const hinweise = $derived(
 		Object.fromEntries(
-			veroeffentlicht
-				.filter((w) => !w.alle)
-				.sort((x, y) => x.beginn.localeCompare(y.beginn))
-				.map((w, n): [string, WochenHinweis[]] => [
-					w.id,
-					wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n))
-				])
+			demo.ausgaben
+				.flatMap((a) =>
+					wochenDerAusgabe(a, veroeffentlicht)
+						.filter((w) => !w.alle)
+						.map((w, n): [string, WochenHinweis[]] => [
+							w.id,
+							wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n))
+						])
+				)
 				.filter(([, liste]) => liste.length > 0)
 		)
 	);
+
+	// P9c: Entwurf im Regal (schraffiert), gewählte Ausgabe für den Druck.
+	const entwurf = $derived.by(() => {
+		const e = demo.minisEntwurf;
+		if (!e || e.wochen.length === 0) return null;
+		const wochen = entwurfsWochen(e, demo.zeitraeume);
+		const beginnTage = wochen.map((w) => w.beginn).sort();
+		const text = demo.minisEntwurfText;
+		return {
+			beginn: beginnTage[0],
+			ende: wochenEnde(beginnTage[beginnTage.length - 1]),
+			titel: text.titel?.trim() || ausgabeTitel(beginnTage),
+			...(text.gruss?.trim() ? { gruss: text.gruss.trim() } : {}),
+			wochen
+		};
+	});
+	let gewaehlt = $state<string | null>(null);
+	const druck = $derived.by(() => {
+		if (gewaehlt === 'entwurf' && entwurf)
+			return { titel: `Entwurf: ${entwurf.titel}`, gruss: entwurf.gruss, wochen: entwurf.wochen };
+		const a = demo.ausgaben.find((x) => x.id === gewaehlt);
+		return a
+			? {
+					titel: ausgabeTitelVon(a, veroeffentlicht),
+					gruss: a.gruss,
+					wochen: wochenDerAusgabe(a, veroeffentlicht)
+				}
+			: null;
+	});
+
+	// Dialog „Titel und Gruß ändern“ (P9c) mit Rückgängig über die Umkehr.
+	let beschriftenFuer = $state<Ausgabe | null>(null);
+	let beschriftenOffen = $state(false);
+	let titelEingabe = $state('');
+	let grussEingabe = $state('');
+	let beschriftenFehler = $state('');
+	const autoTitel = $derived(
+		beschriftenFuer
+			? ausgabeTitel(wochenDerAusgabe(beschriftenFuer, veroeffentlicht).map((w) => w.beginn))
+			: ''
+	);
+	function beschriftenOeffnen(a: Ausgabe) {
+		beschriftenFuer = a;
+		titelEingabe = a.titel ?? '';
+		grussEingabe = a.gruss ?? '';
+		beschriftenFehler = '';
+		beschriftenOffen = true;
+	}
+	function beschriftenPruefen(): boolean {
+		beschriftenFehler =
+			grussEingabe.trim().length > GRUSS_MAX ? `Der Gruß hat höchstens ${GRUSS_MAX} Zeichen.` : '';
+		return !beschriftenFehler;
+	}
+	function beschriften() {
+		if (!beschriftenFuer) return;
+		const umkehr = ausgabeBeschriften(beschriftenFuer.id, {
+			titel: titelEingabe,
+			gruss: grussEingabe
+		});
+		if (umkehr) melden('Titel und Gruß geändert.', { rueckgaengig: umkehr });
+		else melden('Nichts geändert.');
+	}
 
 	// Ein Dialog für „Bestätigen“ und „Ablehnen“.
 	type Frage = {
@@ -252,27 +323,35 @@
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
 			„Neu“.
 		</InfoBox>
-		<div class="druck-knopf">
-			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
-		</div>
+		{#if druck}
+			<div class="druck-knopf">
+				<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
+			</div>
+		{/if}
 		<div class="plan">
-			<PlanTabelle
+			<MinisKatalog
+				ausgaben={demo.ausgaben}
 				wochen={veroeffentlicht}
+				{gottesdienste}
+				{minis}
+				heute={jetzt.slice(0, 10)}
+				{entwurf}
+				{hinweise}
+				beschriften={beschriftenOeffnen}
+				onwahl={(id) => (gewaehlt = id)}
+			/>
+		</div>
+		{#if druck}
+			<PlanDruck
+				titel={druck.titel}
+				gruss={druck.gruss}
+				wochen={druck.wochen}
 				{gottesdienste}
 				{namen}
 				{inVorbereitung}
 				{oberminis}
-				{hinweise}
 			/>
-		</div>
-		<PlanDruck
-			wochen={veroeffentlicht}
-			{gottesdienste}
-			{namen}
-			{inVorbereitung}
-			{oberminis}
-			heute={jetzt.slice(0, 10)}
-		/>
+		{/if}
 	{:else if bereich === 'neu'}
 		<NeuerPlan />
 	{:else if bereich === 'minis'}
@@ -312,6 +391,46 @@
 				{/each}
 			</fieldset>
 			{#if eintragenFehlt}<p class="fehler" role="alert">Bitte einen Mini auswählen.</p>{/if}
+		</Bestaetigung>
+	{/if}
+
+	{#if beschriftenFuer}
+		<Bestaetigung
+			bind:offen={beschriftenOffen}
+			titel="Titel und Gruß ändern"
+			bestaetigenText="Speichern"
+			pruefen={beschriftenPruefen}
+			onbestaetigen={beschriften}
+		>
+			<div class="felder">
+				<div class="feld">
+					<label for="titel-{uid}">Titel</label>
+					<input
+						id="titel-{uid}"
+						type="text"
+						bind:value={titelEingabe}
+						placeholder={autoTitel}
+						maxlength={TITEL_MAX}
+						aria-describedby="titel-hilfe-{uid}"
+					/>
+					<span class="hilfe" id="titel-hilfe-{uid}"
+						>Leer lassen: „{autoTitel}“ aus dem Kirchenjahr.</span
+					>
+				</div>
+				<div class="feld">
+					<label for="gruss-{uid}">Gruß an die Familien</label>
+					<textarea
+						id="gruss-{uid}"
+						bind:value={grussEingabe}
+						maxlength={GRUSS_MAX}
+						rows="3"
+						aria-describedby="gruss-hilfe-{uid}"></textarea>
+					<span class="hilfe" id="gruss-hilfe-{uid}"
+						>Keine Gesundheits- oder Familiendaten. {grussEingabe.length}/{GRUSS_MAX} Zeichen.</span
+					>
+				</div>
+				{#if beschriftenFehler}<p class="fehler" role="alert">{beschriftenFehler}</p>{/if}
+			</div>
 		</Bestaetigung>
 	{/if}
 
@@ -407,6 +526,35 @@
 	}
 	.dialog-text {
 		margin: 0 0 var(--abstand-2);
+	}
+	.felder {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.feld {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+		font-weight: 700;
+		min-width: 0;
+	}
+	.feld input,
+	.feld textarea {
+		font: inherit;
+		font-weight: 400;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		max-width: 100%;
+	}
+	.hilfe {
+		font-weight: 400;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
 	}
 	.wahl-liste {
 		border: none;
