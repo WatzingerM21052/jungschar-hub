@@ -8,6 +8,13 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 ## 0. ⚠️ Hier weitermachen (Übergabe 13. November 2026)
 
+**Durchsicht vom 15. November 2026 (Fable, eigener Arbeitsbaum `M:\FunProjects\JungscharHub-fable`, parallel zu P9c):** Alle Seiten je Testkonto bei 390 und 1440 px aufgenommen und gesichtet (keine Konsolenfehler, kein seitliches Scrollen, überall genau eine Hauptüberschrift). Umgesetzt:
+
+- **Szene auf der Fußzeile** (`Wiesenkulisse.svelte`, `Fusszeile szene`, Auswahl der Seiten in `routes/+layout.svelte`): Auf allen Familienseiten außer der Startseite steht der Lagerplatz am Tag (Hügel, Zelt, Wimpelkette, Wegweiser, Drachen) blass auf der Hügelkante der Fußzeile. Sie steht im Fluss (eigener Platz, nie Text darüber) und ist darum auch am Handy zu sehen. Ohne Szene bleiben Hilfe & Kinderschutz und die Rechtstexte. Die Leitungsseiten behalten ihr Dorf; `/organisation` und die Startseite der Leitung haben es jetzt auch.
+- **Übersichtskarten** (`UebersichtKarten.svelte`, `/aktivitaeten`): Farbton je Ziel (Petrol, Ocker, Grün, Gelb; Leitungswerkzeuge wie ihre Kacheln im Leitungsraum), Titel in Serif, Icon-Fläche mit Blatt-Ecke, bis zu drei Spalten.
+- **Startseite der Leitung:** Knopf mit Unterzeile „Aufgaben, Gruppe und Termine“.
+- **Falle:** Der gemeinsame `node_modules`-Ordner in `M:\FunProjects\JungscharHub` ist älter als `package-lock.json` (vitest 4 statt 5); die Browser-Komponententests laufen damit lokal nicht (`_parentBrowser.spawn is not a function`). Build, Lint und Playwright-Aufnahmen laufen.
+
 **Übergabe 14. November 2026 (Abschluss der Fable-Sitzung):**
 
 - **Fertig und auf `main`:** P6 Startseite (#103), Gesamt-Review mit Maßnahmenplan (#104), Bildwelt als SVG-Serie (#105), P8 Kalender (#106), P7 Leitungsraum (#107), P10 Aktivitäten und Aktionen (#108) samt Allergie-Marke in den Personendetails (#109), Feinschliff Breite/Kalender-Filter/Fußzeile (#110), P11 Familie, Mitglied, Entdecken (#111, siehe unten). **P12a Anwesenheit** (Brief §11.3, [Spezifikation](superpowers/specs/2026-11-13-rework-p12a-gruppe-design.md)): oben „Alle auswählen“/„Alle abwählen“ mit Rückgängig, Zähler „n von m da“, Suche ab 12 Kindern mit „Alle k Treffer auswählen“; neu `alleAbwesend`. Kinderliste, Abzeichen und Aufnehmen blieben unverändert (entsprechen §11.2–§11.5 schon). P13 Profil, Einstellungen, Konto & Sicherheit (#114), Feinschliff 2 (#115). **Damit sind alle Seitenpakete der Phase 3 bis auf P9 Minis auf `main`.** Am 14.11. kamen die P9-Logik, die P9-Entscheidungen und die zweite Fassung der Leitungs-Kulisse dazu (#118).
