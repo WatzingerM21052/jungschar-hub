@@ -10,11 +10,15 @@
  * an (Brief §12.2). Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
 import {
+	ersatzMeldungen,
 	tagPlus,
 	vorschlag,
 	wochenBeginn,
+	teamZielGroesse,
 	WOCHEN_VORAUS,
-	type Dienstwoche
+	wochenHinweise,
+	type Dienstwoche,
+	type WochenHinweis
 } from '../minis/dienstwochen';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
@@ -57,6 +61,80 @@ function weihnachtsTage(): string[] {
 
 const kopie = (e: MinisEntwurf | null) => (e ? ($state.snapshot(e) as MinisEntwurf) : null);
 
+/** Obermini/in Vorbereitung aller Minis, wie sie gerade sind. */
+function merkmaleJetzt(): Record<string, MiniMerkmale> {
+	const stand: Record<string, MiniMerkmale> = {};
+	for (const m of alleMinis()) {
+		const mm: MiniMerkmale = {};
+		if (m.obermini) mm.obermini = true;
+		if (m.inVorbereitung) mm.inVorbereitung = true;
+		stand[m.id] = mm;
+	}
+	return stand;
+}
+
+export type EntwurfAbweichungen = {
+	/** Fixe Minis, die in keinem Team stehen (z. B. neu eingetragen): sperrt das Veröffentlichen. */
+	ohneTeam: string[];
+	/** IDs in den Teams, die keine Minis mehr sind: sperrt das Veröffentlichen. */
+	keinMini: string[];
+	/** Geschwister, die inzwischen in verschiedenen Teams stehen. */
+	getrennt: string[][];
+	/** Minis, bei denen sich Obermini bzw. „in Vorbereitung“ geändert hat. */
+	merkmale: string[];
+};
+
+/**
+ * Was sich bei den Minis seit dem Vorschlag geändert hat (die Teams sind im
+ * Entwurf eingefroren). Ohne Entwurf ist alles leer.
+ */
+export function entwurfAbweichungen(): EntwurfAbweichungen {
+	const leer: EntwurfAbweichungen = { ohneTeam: [], keinMini: [], getrennt: [], merkmale: [] };
+	const e = demo.minisEntwurf;
+	if (!e) return leer;
+	const minis = alleMinis();
+	const imTeam = e.teams.flat();
+	const ohneTeam = minis
+		.filter((m) => !m.inVorbereitung && !imTeam.includes(m.id))
+		.map((m) => m.id);
+	const keinMini = [...imTeam, ...e.wochen.flatMap((w) => w.minis)]
+		.filter((id) => !minis.some((m) => m.id === id))
+		.filter((id, i, a) => a.indexOf(id) === i);
+	const einmal = <T>(x: T, i: number, a: readonly T[]) => a.indexOf(x) === i;
+	const familien = minis
+		.map((m) => m.familie)
+		.filter((f): f is string => !!f)
+		.filter(einmal);
+	const getrennt = familien
+		.map((f) => minis.filter((m) => m.familie === f && imTeam.includes(m.id)).map((m) => m.id))
+		.filter(
+			(ids) => ids.map((id) => e.teams.findIndex((t) => t.includes(id))).filter(einmal).length > 1
+		);
+	const vorher = e.merkmale;
+	const merkmale = vorher
+		? minis
+				.filter((m) => m.id in vorher)
+				.filter(
+					(m) =>
+						!!vorher[m.id].obermini !== !!m.obermini ||
+						!!vorher[m.id].inVorbereitung !== !!m.inVorbereitung
+				)
+				.map((m) => m.id)
+		: [];
+	return { ohneTeam, keinMini, getrennt, merkmale };
+}
+
+/** Wochen-Hinweise im Entwurf: Ziel ist die Größe des Teams, das in der Woche dran ist. */
+export function entwurfsHinweise(w: Pick<Dienstwoche, 'id' | 'minis' | 'alle'>): WochenHinweis[] {
+	const e = demo.minisEntwurf;
+	if (!e || w.alle) return [];
+	const minis = alleMinis();
+	const fixe = minis.filter((m) => !m.inVorbereitung).length;
+	// Eigene Auswahl ohne Team (z. B. aus einer Woche für alle): das größte Team als Maß.
+	const t = e.teamJeWoche[w.id] ?? 0;
+	return wochenHinweise(w, minis, teamZielGroesse(fixe, e.teams.length, t));
+}
+
 /**
  * Vorschlag erstellen (bzw. neu vorschlagen): Teams aus `teamsBilden`
  * (gerecht nach den bisherigen Dienstwochen), Wochen aus `vorschlag`, ab dem
@@ -93,7 +171,8 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 		teams: v.teams,
 		wochen: v.wochen,
 		teamJeWoche,
-		angepasst: []
+		angepasst: [],
+		merkmale: merkmaleJetzt()
 	};
 	return () => {
 		if (demo.minisEntwurf?.id === id) demo.minisEntwurf = vorher;
@@ -110,14 +189,21 @@ export function entwurfVerwerfen(): Umkehr | null {
 	};
 }
 
-/** Änderung am Entwurf mit Umkehr: stellt Teams, Wochen und Anpassungen wieder her. */
+const stand = (e: MinisEntwurf | null) => JSON.stringify(kopie(e));
+
+/**
+ * Änderung am Entwurf mit Umkehr: stellt Teams, Wochen und Anpassungen
+ * wieder her, aber nur, solange der Entwurf seither unverändert ist. Sonst
+ * würde ein altes „Rückgängig“ spätere Änderungen still mit zurücknehmen.
+ */
 function amEntwurf(aendern: (e: MinisEntwurf) => boolean): Umkehr | null {
 	const e = demo.minisEntwurf;
 	if (!darfPlanFuehren() || !e) return null;
 	const vorher = kopie(e)!;
 	if (!aendern(e)) return null;
+	const nachher = stand(e);
 	return () => {
-		if (demo.minisEntwurf?.id === vorher.id) demo.minisEntwurf = vorher;
+		if (demo.minisEntwurf && stand(demo.minisEntwurf) === nachher) demo.minisEntwurf = vorher;
 	};
 }
 
@@ -194,6 +280,9 @@ export function planVeroeffentlichen(): boolean {
 		.at(-1);
 	if (letzte && e.wochen.some((w) => w.beginn <= letzte)) return false;
 	if (e.wochen.some((w) => demo.dienstwochen.some((x) => x.id === w.id))) return false;
+	// Teams passen nicht mehr zu den Minis: erst neu vorschlagen (Fix-Runde, offener Punkt b).
+	const abweichung = entwurfAbweichungen();
+	if (abweichung.ohneTeam.length || abweichung.keinMini.length) return false;
 	// Zeiträume, die seit dem Vorschlag dazugekommen sind, gelten auch hier (E-P9-5).
 	const neu: Dienstwoche[] = entwurfsWochen(e, demo.zeitraeume).map((w) => ({
 		id: w.id,
@@ -203,6 +292,21 @@ export function planVeroeffentlichen(): boolean {
 		...(w.alle ? { alle: true } : {})
 	}));
 	demo.dienstwochen.push(...neu);
+	// Von Hand angepasste Wochen können Minis enthalten, die laut Zeitraum nicht
+	// können: Für sie entsteht wie beim Eintragen eines Zeitraums „braucht Ersatz“.
+	const gottesdienste = alleGottesdienste();
+	const jetzt = jetztLokal();
+	for (const zeitraum of demo.zeitraeume) {
+		const meldungen = ersatzMeldungen({
+			zeitraum,
+			wochen: neu,
+			gottesdienste,
+			vertretungen: demo.vertretungen,
+			jetzt
+		});
+		for (const m of meldungen)
+			if (!demo.vertretungen.some((v) => v.id === m.id)) demo.vertretungen.push(m);
+	}
 	demo.minisEntwurf = null;
 	glockeMelden({
 		id: `minisplan:${neu[0].beginn}`,
@@ -230,8 +334,10 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	if (wert) neu[merkmal] = true;
 	else delete neu[merkmal];
 	merkmaleSchreiben(kindId, neu);
+	// Nur zurück, solange seither niemand die Merkmale weiter geändert hat (wie bei den Familien).
+	const nachher = JSON.stringify(demo.minisMerkmale);
 	return () => {
-		if (!!demo.minisMerkmale[kindId]?.[merkmal] === wert) merkmaleSchreiben(kindId, alt);
+		if (JSON.stringify(demo.minisMerkmale) === nachher) merkmaleSchreiben(kindId, alt);
 	};
 }
 

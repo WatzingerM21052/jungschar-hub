@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Kind } from '../verwaltung/modell';
-import { wochenEnde } from '../minis/dienstwochen';
+import { gottesdiensteDerWoche, wochenEnde } from '../minis/dienstwochen';
 import { minisAus, startMinisMerkmale } from './minis';
 import {
+	alleGottesdienste,
 	alleMinis,
 	eintragenMoeglich,
 	vertretungEintragen,
 	zeitraumEintragen
 } from './minisAktionen.svelte';
 import {
+	entwurfAbweichungen,
 	entwurfErstellen,
+	entwurfsHinweise,
 	entwurfVerwerfen,
 	fruehesterStart,
 	geschwisterLoesen,
@@ -203,6 +206,90 @@ describe('Teams umstellen', () => {
 		expect(woche(id)).toMatchObject({ alle: true, minis: [] });
 		expect(wocheAnpassen('dw-gibts-nicht', [], false)).toBeNull();
 	});
+
+	it('ein altes Rückgängig nimmt spätere Änderungen nicht still mit', () => {
+		const id = demo.minisEntwurf!.wochen[1].id;
+		const umkehrAnpassen = wocheAnpassen(id, ['k-theo', 'k-jonas'], false)!;
+		const ziel = (teamVon('k-valentin') + 1) % 3;
+		miniInTeamVerschieben('k-valentin', ziel);
+		const danach = JSON.stringify(demo.minisEntwurf);
+		umkehrAnpassen();
+		expect(JSON.stringify(demo.minisEntwurf)).toBe(danach);
+		expect(teamVon('k-valentin')).toBe(ziel);
+		expect(demo.minisEntwurf!.angepasst).toEqual([id]);
+	});
+});
+
+describe('Hinweise und Änderungen seit dem Vorschlag', () => {
+	it('14 fixe Minis in zwei Teams zu 7: kein Hinweis „größer als geplant“', () => {
+		merkmalSetzen('k-theo', 'inVorbereitung', true);
+		expect(alleMinis().filter((m) => !m.inVorbereitung)).toHaveLength(14);
+		entwurfErstellen(ERSTER, 13);
+		const e = demo.minisEntwurf!;
+		expect(e.teams).toHaveLength(2);
+		for (const w of e.wochen) {
+			const h = entwurfsHinweise(w);
+			expect(h).not.toContain('groesser-als-geplant');
+			expect(h).not.toContain('mehr-als-geplant');
+		}
+	});
+
+	it('mehr als geplant ohne Geschwister: neutraler Hinweis', () => {
+		entwurfErstellen(ERSTER, 13);
+		const w = demo.minisEntwurf!.wochen[0];
+		const minis = alleMinis();
+		const ohneGeschwister = minis
+			.filter(
+				(m) =>
+					!m.inVorbereitung &&
+					!minis.some((x) => x.id !== m.id && x.familie && x.familie === m.familie)
+			)
+			.map((m) => m.id)
+			.slice(0, 7);
+		expect(ohneGeschwister).toHaveLength(7);
+		wocheAnpassen(w.id, ohneGeschwister, false);
+		expect(entwurfsHinweise(woche(w.id))).toContain('mehr-als-geplant');
+	});
+
+	it('ohne Änderung: nichts zu melden', () => {
+		entwurfErstellen(ERSTER, 13);
+		expect(entwurfAbweichungen()).toEqual({
+			ohneTeam: [],
+			keinMini: [],
+			getrennt: [],
+			merkmale: []
+		});
+	});
+
+	it('neuer fixer Mini ohne Team: Veröffentlichen gesperrt', () => {
+		entwurfErstellen(ERSTER, 13);
+		const vorlage = demo.kinder.find((k) => k.id === 'k-theo')!;
+		const kopie = JSON.parse(JSON.stringify(vorlage)) as Kind;
+		demo.kinder.push({ ...kopie, id: 'k-neu', vorname: 'Ilvy', eltern: [] });
+		expect(entwurfAbweichungen().ohneTeam).toEqual(['k-neu']);
+		expect(planVeroeffentlichen()).toBe(false);
+		expect(demo.minisEntwurf).not.toBeNull();
+	});
+
+	it('kein Mini mehr: Veröffentlichen gesperrt', () => {
+		entwurfErstellen(ERSTER, 13);
+		const theo = demo.kinder.find((k) => k.id === 'k-theo')!;
+		theo.gruppen = theo.gruppen.filter((g) => g !== 'minis');
+		expect(entwurfAbweichungen().keinMini).toEqual(['k-theo']);
+		expect(planVeroeffentlichen()).toBe(false);
+	});
+
+	it('getrennte Geschwister und geänderte Merkmale: nur gemeldet', () => {
+		entwurfErstellen(ERSTER, 13);
+		const anderer = demo.minisEntwurf!.teams[(teamVon('k-elias') + 1) % 3][0];
+		expect(geschwisterVerbinden('k-elias', anderer)).not.toBeNull();
+		merkmalSetzen('k-theo', 'obermini', true);
+		const a = entwurfAbweichungen();
+		expect(a.getrennt).toHaveLength(1);
+		expect(a.getrennt[0]).toEqual(expect.arrayContaining(['k-elias', anderer]));
+		expect(a.merkmale).toEqual(['k-theo']);
+		expect(planVeroeffentlichen()).toBe(true);
+	});
 });
 
 describe('Veröffentlichen', () => {
@@ -234,6 +321,29 @@ describe('Veröffentlichen', () => {
 		expect(demo.dienstwochen.find((x) => x.id === w.id)!.minis).not.toContain('k-theo');
 	});
 
+	it('angepasste Woche mit Theo, danach sein Zeitraum: Ersatz-Meldung beim Veröffentlichen', () => {
+		entwurfErstellen(ERSTER, 13);
+		const w = demo.minisEntwurf!.wochen.find(
+			(x) => !x.alle && gottesdiensteDerWoche(alleGottesdienste(), x.beginn).length > 0
+		)!;
+		const andere = alleMinis()
+			.map((m) => m.id)
+			.filter((id) => id !== 'k-theo')
+			.slice(0, 4);
+		wocheAnpassen(w.id, ['k-theo', ...andere], false);
+		zeitraumEintragen('k-theo', w.beginn, wochenEnde(w.beginn));
+		// Ein zweiter, überlappender Zeitraum macht keine doppelte Meldung.
+		zeitraumEintragen('k-theo', w.beginn, w.beginn);
+		expect(planVeroeffentlichen()).toBe(true);
+		expect(demo.dienstwochen.find((x) => x.id === w.id)!.minis).toContain('k-theo');
+		const meldungen = demo.vertretungen.filter(
+			(v) => v.dienstwocheId === w.id && v.von === 'k-theo'
+		);
+		const anzahl = gottesdiensteDerWoche(alleGottesdienste(), w.beginn).length;
+		expect(meldungen).toHaveLength(anzahl);
+		expect(meldungen.every((v) => v.automatisch && !v.bestaetigt)).toBe(true);
+	});
+
 	it('ohne Entwurf: nichts', () => {
 		const vorher = stand();
 		expect(planVeroeffentlichen()).toBe(false);
@@ -249,6 +359,14 @@ describe('Merkmale', () => {
 		expect(demo.minisMerkmale['k-theo']).toBeUndefined();
 		merkmalSetzen('k-elias', 'obermini', false);
 		expect(demo.minisMerkmale['k-elias']).toBeUndefined();
+	});
+
+	it('ein altes Rückgängig greift nicht mehr nach einer späteren Änderung', () => {
+		const umkehr = merkmalSetzen('k-theo', 'obermini', true)!;
+		merkmalSetzen('k-marie', 'obermini', true);
+		const danach = JSON.stringify(demo.minisMerkmale);
+		umkehr();
+		expect(JSON.stringify(demo.minisMerkmale)).toBe(danach);
 	});
 
 	it('Obermini und in Vorbereitung schließen sich aus', () => {

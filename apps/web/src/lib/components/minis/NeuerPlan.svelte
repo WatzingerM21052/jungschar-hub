@@ -7,7 +7,9 @@
 	import { entwurfsWochen, tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, alleMinis } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
+		entwurfAbweichungen,
 		entwurfErstellen,
+		entwurfsHinweise,
 		entwurfVerwerfen,
 		fruehesterStart,
 		geschwisterVon,
@@ -28,10 +30,7 @@
 		verhindertInWoche,
 		wochenBeginn,
 		wochenEnde,
-		wochenHinweise,
-		zielGroesse,
-		type Dienstwoche,
-		type WochenHinweis
+		type Dienstwoche
 	} from '#lib/minis/dienstwochen.ts';
 
 	/*
@@ -73,16 +72,33 @@
 	const anzahl = $derived(entwurf?.anzahl ?? anzahlWahl);
 	const ende = $derived(tagPlus(start, 7 * anzahl - 1));
 
-	// Hinweise je Woche live aus den Minis (Ziel wie im Vorschlag, `zielGroesse`).
-	function hinweiseFuer(w: Pick<Dienstwoche, 'minis'>, n: number): WochenHinweis[] {
-		return wochenHinweise(w, minis, zielGroesse(fixeAnzahl, n));
-	}
-	const nummer = $derived(
-		new Map(entwurfWochen.filter((w) => !w.alle).map((w, n): [string, number] => [w.id, n]))
-	);
-	const mitHinweis = $derived(
-		entwurfWochen.filter((w) => !w.alle && hinweiseFuer(w, nummer.get(w.id) ?? 0).length > 0).length
-	);
+	// Hinweise je Woche live: Ziel ist die Größe des Teams, das dran ist (`entwurfsHinweise`).
+	const mitHinweis = $derived(entwurfWochen.filter((w) => entwurfsHinweise(w).length > 0).length);
+	const verhindert = (id: string, beginn: string) => verhindertInWoche(demo.zeitraeume, id, beginn);
+
+	// Seit dem Vorschlag geändert (die Teams sind eingefroren)?
+	const abweichung = $derived(entwurfAbweichungen());
+	const gesperrt = $derived(abweichung.ohneTeam.length > 0 || abweichung.keinMini.length > 0);
+	const abweichungsPunkte = $derived([
+		...(abweichung.ohneTeam.length
+			? [
+					`${liste(abweichung.ohneTeam)} ${abweichung.ohneTeam.length > 1 ? 'stehen' : 'steht'} in keinem Team.`
+				]
+			: []),
+		...(abweichung.keinMini.length
+			? [
+					abweichung.keinMini.length === 1
+						? 'Ein Kind im Entwurf ist kein Mini mehr.'
+						: `${abweichung.keinMini.length} Kinder im Entwurf sind keine Minis mehr.`
+				]
+			: []),
+		...abweichung.getrennt.map(
+			(g) => `${liste(g)} sind Geschwister, stehen aber in verschiedenen Teams.`
+		),
+		...(abweichung.merkmale.length
+			? [`Obermini oder „in Vorbereitung“ geändert bei ${liste(abweichung.merkmale)}.`]
+			: [])
+	]);
 
 	function erstellen() {
 		const umkehr = entwurfErstellen(start, anzahl);
@@ -160,6 +176,20 @@
 	}
 	function veroeffentlichenFragen() {
 		if (!entwurf) return;
+		if (gesperrt) {
+			fragen({
+				titel: 'Erst neu vorschlagen',
+				text: 'So lässt sich der Plan nicht veröffentlichen: Die Teams passen nicht mehr zu den Minis. Ein neuer Vorschlag bezieht alle ein, deine Änderungen am Entwurf gehen dabei verloren.',
+				punkte: abweichungsPunkte,
+				knopf: 'Neu vorschlagen',
+				gefaehrlich: true,
+				aktion: () => {
+					const umkehr = entwurfErstellen(start, anzahl);
+					if (umkehr) melden('Neu vorgeschlagen.', { rueckgaengig: umkehr });
+				}
+			});
+			return;
+		}
 		const wochen = entwurfWochen.length;
 		const ab = entwurf.ab;
 		const bis = wochenEnde(entwurfWochen[wochen - 1].beginn);
@@ -173,11 +203,13 @@
 					: mitHinweis === 1
 						? '1 Woche mit Hinweis'
 						: `${mitHinweis} Wochen mit Hinweis`,
+				...abweichungsPunkte.map((p) => `Seit dem Vorschlag: ${p}`),
 				'Familien sehen den Plan sofort und bekommen eine Benachrichtigung.'
 			],
 			knopf: 'Veröffentlichen',
 			aktion: () => {
 				if (planVeroeffentlichen()) melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
+				else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
 			}
 		});
 	}
@@ -205,26 +237,39 @@
 					rueckgaengig: umkehr
 				}
 			);
+		else
+			melden(
+				`${name(verschiebenMini)} ließ sich nicht verschieben. Bitte ein anderes Team wählen.`
+			);
 	}
+	const verschiebbar = $derived((entwurf?.teams.length ?? 0) >= 2);
 
 	// Dialog „Anpassen“: Häkchen je Mini oder „Woche für alle“, Hinweise live.
 	let anpassenOffen = $state(false);
 	let anpassenWoche = $state<Dienstwoche | null>(null);
 	let auswahl = $state<string[]>([]);
 	let fuerAlle = $state(false);
+	// Leere Auswahl ohne „für alle“: erst nach einem zweiten Tippen übernehmen (K4).
+	let leerGefragt = $state(false);
 	const anpassenHinweise = $derived(
-		anpassenWoche && !fuerAlle
-			? hinweiseFuer({ minis: auswahl }, nummer.get(anpassenWoche.id) ?? 0)
-			: []
+		anpassenWoche && !fuerAlle ? entwurfsHinweise({ id: anpassenWoche.id, minis: auswahl }) : []
 	);
+	const leerUebernehmen = $derived(!fuerAlle && auswahl.length === 0);
 	function anpassenOeffnen(w: Dienstwoche) {
 		anpassenWoche = w;
 		auswahl = [...w.minis];
 		fuerAlle = !!w.alle;
+		leerGefragt = false;
 		anpassenOffen = true;
 	}
 	function umschalten(id: string, an: boolean) {
 		auswahl = an ? [...auswahl, id] : auswahl.filter((x) => x !== id);
+		leerGefragt = false;
+	}
+	function anpassenPruefen(): boolean {
+		if (!leerUebernehmen || leerGefragt) return true;
+		leerGefragt = true;
+		return false;
 	}
 	function anpassen() {
 		if (!anpassenWoche) return;
@@ -243,6 +288,11 @@
 		><span class="vorlesen"> (Obermini)</span>{/if}{#if inVorbereitung(id)}<span class="vorlesen">
 			(in Vorbereitung)</span
 		>{/if}
+{/snippet}
+
+<!-- Marke für Minis, die laut Zeitraum in dieser Woche nicht können. -->
+{#snippet kannNicht()}
+	<span class="verhindert"><Icon name="triangle-alert" groesse="0.9em" /> kann nicht</span>
 {/snippet}
 
 <section class="kopf karte" aria-labelledby="kopf-{uid}">
@@ -276,8 +326,26 @@
 </section>
 
 {#if entwurf}
+	{#if abweichungsPunkte.length}
+		<div class="abweichung">
+			<InfoBox art="achtung" titel="Seit dem Vorschlag hat sich bei den Minis etwas geändert">
+				<ul class="punkte">
+					{#each abweichungsPunkte as p (p)}<li>{p}</li>{/each}
+				</ul>
+				{#if gesperrt}
+					<p class="dialog-text">Veröffentlichen geht erst nach einem neuen Vorschlag.</p>
+				{/if}
+			</InfoBox>
+			<div><Knopf onclick={neuFragen}>Neu vorschlagen</Knopf></div>
+		</div>
+	{/if}
+
 	<h2 class="abschnitt">Teams</h2>
-	<p class="leise">Tippe auf einen Namen, um ihn in ein anderes Team zu verschieben.</p>
+	{#if verschiebbar}
+		<p class="leise">Tippe auf einen Namen, um ihn in ein anderes Team zu verschieben.</p>
+	{:else}
+		<p class="leise">Es gibt nur ein Team, darum lässt sich niemand verschieben.</p>
+	{/if}
 	<ul class="teams">
 		{#each entwurf.teams as team, t (t)}
 			<li class="karte team">
@@ -288,14 +356,18 @@
 				<ul class="namen">
 					{#each geordnet(team) as id (id)}
 						<li>
-							<button
-								type="button"
-								class="name-knopf"
-								aria-label="{name(id)}{istObermini(id) ? ' (Obermini)' : ''}{inVorbereitung(id)
-									? ' (in Vorbereitung)'
-									: ''} aus Team {t + 1} verschieben"
-								onclick={() => verschiebenOeffnen(id)}>{@render person(id)}</button
-							>
+							{#if verschiebbar}
+								<button
+									type="button"
+									class="name-knopf"
+									aria-label="{name(id)}{istObermini(id) ? ' (Obermini)' : ''}{inVorbereitung(id)
+										? ' (in Vorbereitung)'
+										: ''} aus Team {t + 1} verschieben"
+									onclick={() => verschiebenOeffnen(id)}>{@render person(id)}</button
+								>
+							{:else}
+								<span class="name-fest">{@render person(id)}</span>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -307,9 +379,9 @@
 	<ul class="wochen">
 		{#each entwurfWochen as w (w.id)}
 			{@const feiertage = gottesdiensteDerWoche(gottesdienste, w.beginn).filter((g) => g.feiertag)}
-			{@const hinweise = w.alle ? [] : hinweiseFuer(w, nummer.get(w.id) ?? 0)}
+			{@const hinweise = entwurfsHinweise(w)}
 			{@const team = entwurf.teamJeWoche[w.id]}
-			<li class="karte woche">
+			<li class="woche">
 				<div class="woche-kopf">
 					<strong class="zeitraum">{wochenZeitraum(w.beginn)}</strong>
 					<span class="team-marke"
@@ -321,34 +393,38 @@
 					>
 					{#if entwurf.angepasst.includes(w.id)}<span class="angepasst">angepasst</span>{/if}
 				</div>
-				{#if w.alle}
-					<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
-				{:else if w.minis.length}
-					<span class="wer"
-						>{#each fix(w.minis) as id, i (id)}{i ? ', ' : ''}{@render person(
-								id
-							)}{/each}{#each neu(w.minis) as id (id)}&nbsp;{@render person(id)}{/each}</span
-					>
-				{:else}
-					<span class="leise">Noch niemand eingeteilt.</span>
-				{/if}
-				{#each feiertage as g (g.id)}
-					<span class="feiertag">{g.titel} · {formatTag(g.start)}</span>
-				{/each}
-				{#if hinweise.length}
-					<span class="pillen">
-						{#each hinweise as h (h)}<span class="pille"
-								><Icon name="triangle-alert" groesse="0.9em" /> {hinweisText[h]}</span
-							>{/each}
-					</span>
-				{/if}
-				<div>
-					<Knopf
-						variante="neben"
-						aria-label="Woche {wochenZeitraum(w.beginn)} anpassen"
-						onclick={() => anpassenOeffnen(w)}>Anpassen</Knopf
-					>
+				<div class="woche-inhalt">
+					{#if w.alle}
+						<span class="alle">Wir bitten alle Minis zu ministrieren.</span>
+					{:else if w.minis.length}
+						<span class="wer"
+							>{#each fix(w.minis) as id, i (id)}{i ? ', ' : ''}{@render person(
+									id
+								)}{#if verhindert(id, w.beginn)}{@render kannNicht()}{/if}{/each}{#each neu(w.minis) as id (id)}&nbsp;{@render person(
+									id
+								)}{#if verhindert(id, w.beginn)}{@render kannNicht()}{/if}{/each}</span
+						>
+					{:else}
+						<span class="leise">Noch niemand eingeteilt.</span>
+					{/if}
+					{#each feiertage as g (g.id)}
+						<span class="feiertag">{g.titel} · {formatTag(g.start)}</span>
+					{/each}
+					{#if hinweise.length}
+						<span class="pillen">
+							{#each hinweise as h (h)}<span class="pille"
+									><Icon name="triangle-alert" groesse="0.9em" /> {hinweisText[h]}</span
+								>{/each}
+						</span>
+					{/if}
 				</div>
+				<button
+					type="button"
+					class="icon-knopf"
+					aria-label="Woche {wochenZeitraum(w.beginn)} anpassen"
+					title="Anpassen"
+					onclick={() => anpassenOeffnen(w)}><Icon name="pencil" groesse={18} /></button
+				>
 			</li>
 		{/each}
 	</ul>
@@ -423,7 +499,8 @@
 <Bestaetigung
 	bind:offen={anpassenOffen}
 	titel="Woche {anpassenWoche ? wochenZeitraum(anpassenWoche.beginn) : ''} anpassen"
-	bestaetigenText="Übernehmen"
+	bestaetigenText={leerGefragt && leerUebernehmen ? 'Leer übernehmen' : 'Übernehmen'}
+	pruefen={anpassenPruefen}
 	onbestaetigen={anpassen}
 >
 	<div class="felder">
@@ -441,10 +518,15 @@
 					? `: ${anpassenHinweise.map((h) => hinweisText[h]).join(', ')}`
 					: ', alles passt.'}
 			</p>
+			{#if leerGefragt && leerUebernehmen}
+				<p class="fehler" role="alert">
+					Diese Woche ist dann leer: Niemand ist eingeteilt. Wenn alle kommen sollen, „Woche für
+					alle“ einschalten. Sonst noch einmal auf „Leer übernehmen“ tippen.
+				</p>
+			{/if}
 			<fieldset class="haekchen">
 				<legend>Wer ist in dieser Woche dran?</legend>
 				{#each alphabetisch as m (m.id)}
-					{@const verhindert = verhindertInWoche(demo.zeitraeume, m.id, woche.beginn)}
 					<label class="wahl">
 						<input
 							type="checkbox"
@@ -452,9 +534,9 @@
 							onchange={(e) => umschalten(m.id, e.currentTarget.checked)}
 						/>
 						<span
-							>{@render person(m.id)}{#if verhindert}<span class="verhindert"
-									><Icon name="triangle-alert" groesse="0.9em" /> kann nicht</span
-								>{/if}</span
+							>{@render person(
+								m.id
+							)}{#if verhindert(m.id, woche.beginn)}{@render kannNicht()}{/if}</span
 						>
 					</label>
 				{/each}
@@ -530,8 +612,7 @@
 		margin: 0;
 		line-height: 1.5;
 	}
-	.teams,
-	.wochen {
+	.teams {
 		list-style: none;
 		margin: var(--abstand-3) 0 0;
 		padding: 0;
@@ -542,9 +623,82 @@
 		.teams {
 			grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 		}
-		.wochen {
-			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	}
+	/* Wochen als kompakte Zeilen wie im Reiter „Plan“: Zeitraum, Namen, Stift. */
+	.wochen {
+		list-style: none;
+		margin: var(--abstand-3) 0 0;
+		padding: 0;
+		background: var(--flaeche);
+		border-radius: var(--radius-gross);
+		max-width: 960px;
+	}
+	.woche {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: 'kopf knopf' 'inhalt knopf';
+		align-items: center;
+		gap: 2px var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-4);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.woche:first-child {
+		border-top: none;
+	}
+	.woche-kopf {
+		grid-area: kopf;
+	}
+	.woche-inhalt {
+		grid-area: inhalt;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--abstand-2);
+		min-width: 0;
+	}
+	.woche .icon-knopf {
+		grid-area: knopf;
+	}
+	@media (min-width: 760px) {
+		.woche {
+			grid-template-columns: 15rem minmax(0, 1fr) auto;
+			grid-template-areas: 'kopf inhalt knopf';
 		}
+	}
+	.icon-knopf {
+		min-width: 44px;
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: none;
+		color: var(--text-leise);
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
+	}
+	.icon-knopf:is(:hover, :focus-visible) {
+		background: var(--zweit-flaeche);
+		color: var(--text);
+	}
+	/* Nicht verschiebbar (nur ein Team): sieht bewusst nicht wie ein Knopf aus. */
+	.name-fest {
+		padding: var(--abstand-1) var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: var(--zweit-flaeche);
+		font-weight: 600;
+		display: inline-flex;
+		align-items: center;
+	}
+	.abweichung {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-4);
+		max-width: 720px;
 	}
 	.namen {
 		list-style: none;

@@ -3,7 +3,9 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		alleGottesdienste,
 		alleMinis,
@@ -25,6 +27,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Mini } from '#lib/minis/dienstwochen.ts';
+	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Reiter „Minis“ im Leitungsraum (Rework P9b, Spez. §3): alle Minis mit
@@ -137,6 +140,7 @@
 		von = '';
 		bis = '';
 		zeitFehler = '';
+		loeschenFrage = null;
 		zeitOffen = true;
 	}
 	function zeitPruefen(): boolean {
@@ -159,10 +163,16 @@
 				{ rueckgaengig: umkehr }
 			);
 	}
+	// Löschen fragt direkt in der Zeile nach: Ein Rückgängig in der Meldung wäre
+	// hinter dem offenen Dialog nicht erreichbar (Fix-Runde W4).
+	let loeschenFrage = $state<string | null>(null);
 	function zeitLoeschen(id: string) {
-		const umkehr = zeitraumLoeschen(id);
-		if (umkehr) melden('Zeitraum gelöscht.', { rueckgaengig: umkehr });
+		loeschenFrage = null;
+		if (zeitraumLoeschen(id)) melden('Zeitraum gelöscht.');
 	}
+
+	// „Zur Verwaltung“ nur, wenn das Konto die Verwaltung auch öffnen darf.
+	const verwaltung = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 </script>
 
 <p class="zaehler">
@@ -198,8 +208,13 @@
 </ul>
 
 <InfoBox>
-	Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“ zuordnen.
-	<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>
+	{#if verwaltung}
+		Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“
+		zuordnen.
+		<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>
+	{:else}
+		Neue Minis trägt die Jungschar-Verwaltung ein (Gruppe „Minis“).
+	{/if}
 </InfoBox>
 
 <Bestaetigung
@@ -244,14 +259,27 @@
 		{#if zeitraeumeVon(zeitMini).length}
 			<ul class="zeitraeume">
 				{#each zeitraeumeVon(zeitMini) as z (z.id)}
+					{@const zeitraum = `${tagKurz(z.von)} bis ${tagKurz(z.bis)}`}
 					<li>
-						<span>{tagKurz(z.von)} bis {tagKurz(z.bis)}</span>
-						<button
-							type="button"
-							class="icon-knopf"
-							aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
-							onclick={() => zeitLoeschen(z.id)}><Icon name="x" groesse={18} /></button
-						>
+						<span>{zeitraum}</span>
+						{#if loeschenFrage === z.id}
+							<span class="nachfrage" role="group" aria-label="Zeitraum {zeitraum} löschen?">
+								<strong>Wirklich löschen?</strong>
+								<Knopf
+									variante="gefahr"
+									aria-label="Zeitraum {zeitraum} löschen"
+									onclick={() => zeitLoeschen(z.id)}>Löschen</Knopf
+								>
+								<Knopf variante="leise" onclick={() => (loeschenFrage = null)}>Abbrechen</Knopf>
+							</span>
+						{:else}
+							<button
+								type="button"
+								class="icon-knopf"
+								aria-label="Zeitraum {zeitraum} löschen …"
+								onclick={() => (loeschenFrage = z.id)}><Icon name="x" groesse={18} /></button
+							>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -396,6 +424,13 @@
 	}
 	.zeitraeume li:first-child {
 		border-top: none;
+	}
+	.nachfrage {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--abstand-1) var(--abstand-2);
 	}
 	.icon-knopf {
 		min-width: 44px;

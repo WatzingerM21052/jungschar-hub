@@ -21,7 +21,7 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 	page
 }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
-	await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).check();
+	await page.getByRole('radio', { name: 'Neu', exact: true }).check();
 	await expect(page.getByRole('heading', { name: 'ab 10. Jänner · 13 Wochen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 

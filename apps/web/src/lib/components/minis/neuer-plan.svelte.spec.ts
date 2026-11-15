@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { zeitraumEintragen } from '#lib/demo/minisAktionen.svelte.ts';
+import { wocheAnpassen } from '#lib/demo/minisPlanAktionen.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import NeuerPlan from './NeuerPlan.svelte';
@@ -146,5 +148,55 @@ describe('Neuer Plan', () => {
 		await expect.element(page.getByText(/weniger als 5 fixe Minis/)).toBeVisible();
 		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 		expect(demo.minisEntwurf?.wochen.length).toBe(13);
+		// Nur ein Team: Namen sind keine Knöpfe, ein Satz sagt warum.
+		await expect.element(page.getByText(/Es gibt nur ein Team/)).toBeVisible();
+		expect(page.getByRole('button', { name: /aus Team \d verschieben$/ }).elements()).toHaveLength(
+			0
+		);
+	});
+
+	it('leere Auswahl ohne „für alle“: erst nach Rückfrage übernommen', async () => {
+		await mitEntwurf();
+		const w = demo.minisEntwurf!.wochen[0];
+		await page
+			.getByRole('button', { name: /^Woche .* anpassen$/ })
+			.first()
+			.click();
+		const d = dialog(/^Woche .* anpassen$/);
+		const gewaehlt = d.getByRole('checkbox', { checked: true });
+		for (let n = gewaehlt.elements().length; n > 0; n--) await gewaehlt.first().click();
+		await d.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect.element(d.getByRole('alert')).toBeVisible();
+		expect(d.getByRole('alert').element().textContent).toContain('Diese Woche ist dann leer');
+		expect(demo.minisEntwurf!.angepasst).toEqual([]);
+		await d.getByRole('button', { name: 'Leer übernehmen' }).click();
+		expect(demo.minisEntwurf!.wochen[0]).toMatchObject({ id: w.id, minis: [] });
+	});
+
+	it('Zeitraum nach dem Anpassen: „kann nicht“ in der Wochenzeile', async () => {
+		await mitEntwurf();
+		const w = demo.minisEntwurf!.wochen[0];
+		const theo = w.minis.includes('k-theo') ? w.minis : [...w.minis, 'k-theo'];
+		wocheAnpassen(w.id, theo, false);
+		zeitraumEintragen('k-theo', w.beginn, w.beginn);
+		await expect.element(page.getByText('kann nicht').first()).toBeVisible();
+	});
+
+	it('neuer Mini seit dem Vorschlag: Hinweis, Veröffentlichen gesperrt', async () => {
+		await mitEntwurf();
+		const vorlage = JSON.parse(JSON.stringify(demo.kinder.find((k) => k.id === 'k-theo')));
+		demo.kinder.push({ ...vorlage, id: 'k-neu', vorname: 'Ilvy', eltern: [] });
+		await expect
+			.element(page.getByText('Seit dem Vorschlag hat sich bei den Minis etwas geändert'))
+			.toBeVisible();
+		await expect.element(page.getByText(/Ilvy steht in keinem Team/)).toBeVisible();
+		await page.getByRole('button', { name: 'Plan veröffentlichen …' }).click();
+		const d = dialog('Erst neu vorschlagen');
+		await expect.element(d).toBeVisible();
+		await d.getByRole('button', { name: 'Neu vorschlagen' }).click();
+		expect(demo.minisEntwurf!.teams.flat()).toContain('k-neu');
+		expect(
+			page.getByText('Seit dem Vorschlag hat sich bei den Minis etwas geändert').elements()
+		).toHaveLength(0);
 	});
 });

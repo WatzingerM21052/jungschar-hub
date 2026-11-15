@@ -20,8 +20,8 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('minis');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretungen/ }))
-			.toHaveAccessibleName('Vertretungen (1)');
+			.element(page.getByRole('radio', { name: /^Vertretung/ }))
+			.toHaveAccessibleName('Vertretung (1)');
 		const wartet = v('v-start-wartet')!;
 		const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 		await expect.element(karte).toBeVisible();
@@ -78,7 +78,7 @@ describe('Leitung: Minis-Plan', () => {
 });
 
 describe('Leitung: Minis-Plan, P9b', () => {
-	it('vier Reiter: Vertretungen, Plan, Neuer Plan, Minis', async () => {
+	it('vier kurze Reiter: Vertretung, Plan, Neu, Minis', async () => {
 		anmelden('minis');
 		await render(Seite);
 		const namen = page
@@ -86,7 +86,7 @@ describe('Leitung: Minis-Plan, P9b', () => {
 			.getByRole('radio')
 			.elements()
 			.map((r) => r.parentElement?.textContent?.trim());
-		expect(namen).toEqual(['Vertretungen (1)', 'Plan', 'Neuer Plan', 'Minis']);
+		expect(namen).toEqual(['Vertretung (1)', 'Plan', 'Neu', 'Minis']);
 		await page.getByRole('radio', { name: 'Minis', exact: true }).click();
 		await expect.element(page.getByText(/davon 3 Oberminis/)).toBeVisible();
 	});
@@ -128,8 +128,8 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		});
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretungen/ }))
-			.toHaveAccessibleName('Vertretungen (1)');
+			.element(page.getByRole('radio', { name: /^Vertretung/ }))
+			.toHaveAccessibleName('Vertretung (1)');
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(1);
 	});
 

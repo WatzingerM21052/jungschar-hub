@@ -171,9 +171,10 @@
 		<Umschalter
 			bezeichnung="Bereich"
 			optionen={[
-				{ id: 'vertretungen', label: `Vertretungen (${wartend.length})` },
+				// Kurz, damit alle vier auch bei 390 px nebeneinander passen (P9b-Fix).
+				{ id: 'vertretungen', label: `Vertretung (${wartend.length})` },
 				{ id: 'plan', label: 'Plan' },
-				{ id: 'neu', label: 'Neuer Plan' },
+				{ id: 'neu', label: 'Neu' },
 				{ id: 'minis', label: 'Minis' }
 			]}
 			bind:wert={bereich}
@@ -249,7 +250,7 @@
 	{:else if bereich === 'plan'}
 		<InfoBox>
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
-			„Neuer Plan“.
+			„Neu“.
 		</InfoBox>
 		<div class="druck-knopf">
 			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>

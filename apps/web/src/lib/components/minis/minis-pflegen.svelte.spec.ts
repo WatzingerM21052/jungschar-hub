@@ -27,9 +27,17 @@ describe('Minis pflegen', () => {
 		const namen = [...document.querySelectorAll('.liste .name')].map((n) => n.textContent);
 		expect(namen).toHaveLength(17);
 		expect(namen).toEqual([...namen].sort((a, b) => a!.localeCompare(b!, 'de')));
+		// Markus darf die Verwaltung nicht öffnen: kein Link, nur der Hinweis.
 		await expect
-			.element(page.getByText(/Neue Minis kommen über die Kinder-Verwaltung/))
+			.element(page.getByText(/Neue Minis trägt die Jungschar-Verwaltung ein/))
 			.toBeVisible();
+		expect(page.getByRole('link', { name: 'Zur Verwaltung' }).elements()).toHaveLength(0);
+	});
+
+	it('die Verwaltung bekommt den Link zur Verwaltung', async () => {
+		anmelden('admin');
+		await render(MinisPflegen);
+		await expect.element(page.getByRole('link', { name: 'Zur Verwaltung' })).toBeVisible();
 	});
 
 	it('Theo wird Obermini, sofort und mit Marke', async () => {
@@ -80,12 +88,12 @@ describe('Minis pflegen', () => {
 		expect(d.getByRole('option', { name: 'Magdalena' }).elements()).toHaveLength(0);
 	});
 
-	it('Wann kann Jonas nicht? Ersatz-Hinweis vorher, löschen mit Rückgängig', async () => {
+	it('Wann kann Jonas nicht? Ersatz-Hinweis vorher, löschen mit Nachfrage in der Zeile', async () => {
 		await render(MinisPflegen);
 		await menue('Jonas').click();
 		await page.getByRole('button', { name: 'Wann kann Jonas nicht?' }).click();
 		const d = dialog('Wann kann Jonas nicht?');
-		expect(d.getByRole('button', { name: /^Zeitraum .* löschen$/ }).elements()).toHaveLength(1);
+		expect(d.getByRole('button', { name: /^Zeitraum .* löschen …$/ }).elements()).toHaveLength(1);
 		const w = demo.dienstwochen.find(
 			(x) => x.veroeffentlicht && x.minis.includes('k-jonas') && x.beginn >= '2026-12-13'
 		)!;
@@ -100,9 +108,20 @@ describe('Minis pflegen', () => {
 		await menue('Jonas').click();
 		await page.getByRole('button', { name: 'Wann kann Jonas nicht?' }).click();
 		await d
-			.getByRole('button', { name: /^Zeitraum .* löschen$/ })
+			.getByRole('button', { name: /^Zeitraum .* löschen …$/ })
 			.first()
 			.click();
+		await expect.element(d.getByText('Wirklich löschen?')).toBeVisible();
+		// Abbrechen lässt den Zeitraum stehen.
+		await d.getByRole('button', { name: 'Abbrechen', exact: true }).first().click();
+		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(2);
+		await d
+			.getByRole('button', { name: /^Zeitraum .* löschen …$/ })
+			.first()
+			.click();
+		await d.getByRole('button', { name: /^Zeitraum .* löschen$/ }).click();
 		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(1);
+		// Der Dialog bleibt offen.
+		await expect.element(d).toBeVisible();
 	});
 });

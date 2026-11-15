@@ -55,6 +55,11 @@ export type MinisEntwurf = {
 	wochen: Dienstwoche[];
 	teamJeWoche: Record<string, number>;
 	angepasst: string[];
+	/**
+	 * Obermini/in Vorbereitung je Mini zur Zeit des Vorschlags (Fix-Runde,
+	 * offener Punkt b): So fällt auf, wenn sich seither etwas geändert hat.
+	 */
+	merkmale?: Record<string, MiniMerkmale>;
 };
 
 /** Ein Zeitraum „kann nicht“ im Demo-Zustand, mit eigener ID zum Löschen. */

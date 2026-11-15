@@ -70,7 +70,8 @@ export type Vertretung = {
 	automatisch?: boolean;
 };
 
-export type WochenHinweis = 'zu-wenige' | 'kein-obermini' | 'groesser-als-geplant';
+export type WochenHinweis =
+	'zu-wenige' | 'kein-obermini' | 'groesser-als-geplant' | 'mehr-als-geplant';
 
 export const MINDESTENS_JE_WOCHE = 5;
 export const WOCHEN_VORAUS = 13;
@@ -159,16 +160,33 @@ export function wochenHinweise(
 	const oberminis = minis.filter((m) => m.obermini);
 	if (oberminis.length > 0 && !woche.minis.some((id) => oberminis.some((o) => o.id === id)))
 		hinweise.push('kein-obermini');
-	if (eingeteilt.length > Math.max(ziel, MINDESTENS_JE_WOCHE))
-		hinweise.push('groesser-als-geplant');
+	if (eingeteilt.length > Math.max(ziel, MINDESTENS_JE_WOCHE)) {
+		// Geschwister als Grund nur nennen, wenn wirklich mehrere aus einer Familie dabei sind.
+		const familien = eingeteilt
+			.map((id) => fix.find((m) => m.id === id)?.familie)
+			.filter((f): f is string => !!f);
+		const geschwister = familien.some((f, i) => familien.indexOf(f) !== i);
+		hinweise.push(geschwister ? 'groesser-als-geplant' : 'mehr-als-geplant');
+	}
 	return hinweise;
 }
 
 export const hinweisText: Record<WochenHinweis, string> = {
 	'zu-wenige': 'Weniger als 5 Minis',
 	'kein-obermini': 'Kein Obermini dabei',
-	'groesser-als-geplant': 'Größer als geplant, weil Geschwister zusammenbleiben'
+	'groesser-als-geplant': 'Größer als geplant, weil Geschwister zusammenbleiben',
+	'mehr-als-geplant': 'Mehr Minis als geplant'
 };
+
+/**
+ * Wie viele fixe Minis Team `t` haben soll, wenn `fixe` Minis auf `teams`
+ * Teams aufgeteilt werden (wie in `teamsBilden`): gleich viele, der Rest der
+ * Reihe nach ab dem ersten Team einer mehr.
+ */
+export function teamZielGroesse(fixe: number, teams: number, t: number): number {
+	if (teams <= 0) return fixe;
+	return Math.floor(fixe / teams) + (t < fixe % teams ? 1 : 0);
+}
 
 type Einheit = { minis: Mini[] };
 
@@ -240,8 +258,7 @@ export function teamsBilden(
 	const anzahl = Math.max(1, Math.floor(minis.length / MINDESTENS_JE_WOCHE));
 	const teams: Einheit[][] = Array.from({ length: anzahl }, () => []);
 	const groesse = (t: Einheit[]) => t.reduce((summe, e) => summe + e.minis.length, 0);
-	const ziel = (t: number) =>
-		Math.floor(minis.length / anzahl) + (t < minis.length % anzahl ? 1 : 0);
+	const ziel = (t: number) => teamZielGroesse(minis.length, anzahl, t);
 
 	const alle = einheiten(minis).sort(nachBedarf);
 	// Oberminis zuerst reihum, damit möglichst jedes Team einen hat.
