@@ -106,7 +106,7 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 
 test('Leitung: Plan nur lesend, alle veröffentlichten Wochen (P9a)', async ({ page }) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
-	await page.getByRole('radio', { name: 'Plan' }).check();
+	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
 	const tabelle = page.getByRole('table');
 	await expect(tabelle.getByRole('row')).toHaveCount(14);
 	await expect(tabelle).toContainText('Wir bitten alle Minis zu ministrieren.');

@@ -4,6 +4,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
 	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -30,13 +31,14 @@
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * Minis-Plan im Leitungsraum (Rework P9a, Spez. §5, Übergang bis P9b):
-	 * Vertretungen bestätigen oder ablehnen, den Plan lesend mit Hinweisen je
-	 * Woche. Umstellen und Veröffentlichen kommen mit P9b.
+	 * Minis-Plan im Leitungsraum (Rework P9a/P9b): Reiter Vertretungen, Plan,
+	 * Neuer Plan und Minis (E-P9b-1). Vertretungen bestätigen oder ablehnen,
+	 * den veröffentlichten Plan lesend mit Hinweisen je Woche, einen neuen Plan
+	 * vorschlagen, umstellen und veröffentlichen.
 	 */
 	const jetzt = jetztLokal();
 
-	type Bereich = 'vertretungen' | 'plan';
+	type Bereich = 'vertretungen' | 'plan' | 'neu';
 	let bereich = $state<Bereich>('vertretungen');
 
 	const minis = $derived(alleMinis());
@@ -125,7 +127,7 @@
 
 <SeitenKopf
 	titel={wortschatz.minisDienstplan.name}
-	untertitel="Vertretungen bestätigen und den Plan im Blick behalten."
+	untertitel="Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen."
 />
 
 {#if !darf}
@@ -140,7 +142,8 @@
 			bezeichnung="Bereich"
 			optionen={[
 				{ id: 'vertretungen', label: `Vertretungen (${wartend.length})` },
-				{ id: 'plan', label: 'Plan' }
+				{ id: 'plan', label: 'Plan' },
+				{ id: 'neu', label: 'Neuer Plan' }
 			]}
 			bind:wert={bereich}
 		/>
@@ -206,9 +209,10 @@
 				{/each}
 			</ul>
 		{/if}
-	{:else}
+	{:else if bereich === 'plan'}
 		<InfoBox>
-			Der Plan ist veröffentlicht. Umstellen und einen neuen Plan erstellen kommt bald dazu.
+			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
+			„Neuer Plan“.
 		</InfoBox>
 		<div class="plan">
 			<PlanTabelle
@@ -220,6 +224,8 @@
 				{hinweise}
 			/>
 		</div>
+	{:else if bereich === 'neu'}
+		<NeuerPlan />
 	{/if}
 
 	{#if frage}

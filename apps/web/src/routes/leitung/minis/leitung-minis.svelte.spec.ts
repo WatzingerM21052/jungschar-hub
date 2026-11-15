@@ -60,7 +60,7 @@ describe('Leitung: Minis-Plan', () => {
 		// Eine Woche ohne Obermini und mit nur zwei Minis.
 		demo.dienstwochen[1].minis = ['k-theo', 'k-marie'];
 		await render(Seite);
-		await page.getByRole('radio', { name: 'Plan' }).click();
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(document.querySelectorAll('table tbody tr')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
@@ -99,7 +99,7 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		anmelden('minis');
 		await render(Seite);
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
-		await page.getByRole('radio', { name: 'Plan' }).click();
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(document.querySelector('table')!.textContent).toContain('(Obermini)');
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
