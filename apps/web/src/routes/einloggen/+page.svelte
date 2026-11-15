@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
+	import Landschaft from '#lib/components/Landschaft.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { konten, type Ansicht } from '#lib/demo/konten.ts';
 	import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -12,6 +13,10 @@
 	 * Login-Seite der Testversion (Paket 1b, seit B2 unter /einloggen). Im
 	 * Echtbetrieb loggt man sich mit E-Mail und Passwort oder Passkey ein
 	 * (Entscheidung 0004); hier wählt man, als wer man die App ausprobiert.
+	 *
+	 * Durchsicht 15.11.: Der erste Eindruck war eine dunkle Fläche. Jetzt steht
+	 * die Karte vor derselben Landschaft wie die Startseite (`Landschaft.svelte`),
+	 * unten bleibt der Lagerplatz frei, die Fußzeile ist die helle mit Hügelkante.
 	 */
 	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
@@ -44,38 +49,42 @@
 <svelte:head><title>{wortschatz.einloggen.name} · Jungschar-Hub</title></svelte:head>
 
 <div class="rahmen">
-	<main class="seite" id="inhalt">
-		<div class="karte">
-			<header>
-				<img src={zeichen} alt="" width="56" height="56" />
-				<h1>{wortschatz.einloggen.name}</h1>
-				<p>
-					Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-					Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
-						begriff="passkey"
-					/> ein.
-				</p>
-			</header>
+	<div class="buehne">
+		<Landschaft />
+		<main class="seite" id="inhalt">
+			<div class="karte">
+				<header>
+					<img src={zeichen} alt="" width="56" height="56" />
+					<p class="marke">Jungschar-Hub <span>Hofkirchen a. d. Trattnach</span></p>
+					<h1>{wortschatz.einloggen.name}</h1>
+					<p>
+						Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
+						Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
+							begriff="passkey"
+						/> ein.
+					</p>
+				</header>
 
-			<section aria-labelledby="familien-titel">
-				<h2 id="familien-titel">Familien</h2>
-				{#each familien as ansicht (ansicht)}
-					{@render wahl(ansicht)}
-				{/each}
-			</section>
+				<section aria-labelledby="familien-titel">
+					<h2 id="familien-titel">Familien</h2>
+					{#each familien as ansicht (ansicht)}
+						{@render wahl(ansicht)}
+					{/each}
+				</section>
 
-			<section aria-labelledby="leitung-titel">
-				<h2 id="leitung-titel">Leitung</h2>
-				{#each leitung as ansicht (ansicht)}
-					{@render wahl(ansicht)}
-				{/each}
-			</section>
+				<section aria-labelledby="leitung-titel">
+					<h2 id="leitung-titel">Leitung</h2>
+					{#each leitung as ansicht (ansicht)}
+						{@render wahl(ansicht)}
+					{/each}
+				</section>
 
-			<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
-		</div>
-	</main>
-	<!-- Derselbe Footer wie im Rahmen (Rework P4), hier auf dunklem Grund. -->
-	<Fusszeile dunkel />
+				<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
+			</div>
+		</main>
+	</div>
+	<!-- Derselbe Footer wie im Rahmen (Rework P4); die Hügelkante liegt über dem Boden der Landschaft. -->
+	<Fusszeile />
 </div>
 
 <style>
@@ -84,21 +93,41 @@
 		min-height: 100dvh;
 		display: flex;
 		flex-direction: column;
-		background: var(--navigation);
+		background: var(--hintergrund);
 	}
+	/* Wie auf der Startseite: Die Hügelkante überdeckt den Boden der Landschaft. */
 	.rahmen > :global(.fusszeile) {
+		position: relative;
+		z-index: 1;
 		width: 100%;
-		margin-left: auto;
-		margin-right: auto;
+		margin-top: -40px;
 		--inhalt-breite: 1180px;
 	}
-	.seite {
+	/*
+	 * Bezugsrahmen und eigene Ebene für die Landschaft dahinter. Sie endet über
+	 * der Fußzeile, damit der Lagerplatz auch am Handy über ihr steht.
+	 */
+	.buehne {
+		position: relative;
+		isolation: isolate;
 		flex: 1 0 auto;
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+	}
+	/* Unten bleibt der Lagerplatz mit Zelt und Feuer frei. */
+	.seite {
+		position: relative;
+		z-index: 1;
+		flex: 1 0 auto;
+		display: flex;
+		align-items: flex-start;
 		justify-content: center;
-		padding: var(--abstand-4);
-		background: var(--navigation);
+		padding: var(--abstand-5) var(--abstand-4) 240px;
+	}
+	@media (min-width: 960px) {
+		.seite {
+			padding: 48px var(--abstand-4) 300px;
+		}
 	}
 	.karte {
 		width: 100%;
@@ -110,6 +139,18 @@
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		color: var(--text);
+		box-shadow: var(--schatten-schwebend);
+	}
+	.marke {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-size: 18px;
+		color: var(--akzent-dunkel);
+	}
+	.marke span {
+		font-family: var(--schrift-text);
+		font-size: var(--text-klein);
+		color: var(--text-leise);
 	}
 	header {
 		display: flex;
@@ -126,7 +167,7 @@
 		font-family: var(--schrift-anzeige);
 		font-size: 28px;
 	}
-	header p {
+	header p:not(.marke) {
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;

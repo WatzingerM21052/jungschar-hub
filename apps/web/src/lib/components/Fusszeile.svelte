@@ -16,21 +16,18 @@
 	 * der Inhalt) und `--fuss-unten` (Platz für die untere Leiste am Handy).
 	 * Die Fläche selbst reicht immer von Rand zu Rand.
 	 */
-	/** `dunkel`: auf dunklem Grund, z. B. auf der Login-Seite; dort ohne Hügel. */
 	/** `szene`: der Lagerplatz am Tag auf der Hügelkante (`Wiesenkulisse`), auf den Familienseiten. */
-	let { dunkel = false, szene = false }: { dunkel?: boolean; szene?: boolean } = $props();
+	let { szene = false }: { szene?: boolean } = $props();
 
 	const pfad = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
-<footer class="fusszeile" class:dunkel>
-	{#if !dunkel}
-		{#if szene}<Wiesenkulisse />{/if}
-		<svg class="huegel" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
-			<path class="hinten" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14v40H0Z" />
-			<path class="vorne" d="M0 44c200-22 420-26 660-10s480 18 780-8v30H0Z" />
-		</svg>
-	{/if}
+<footer class="fusszeile">
+	{#if szene}<Wiesenkulisse />{/if}
+	<svg class="huegel" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
+		<path class="hinten" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14v40H0Z" />
+		<path class="vorne" d="M0 44c200-22 420-26 660-10s480 18 780-8v30H0Z" />
+	</svg>
 	<div class="band">
 		<div class="innen">
 			<p class="marke">
@@ -106,13 +103,18 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
+	/*
+	 * Als Text gesetzt, nicht als Flex-Reihe: So gleicht `text-wrap: balance` die
+	 * Zeilen aus (am Handy drei und zwei Links statt vier und einem allein).
+	 */
 	ul {
 		list-style: none;
 		margin: 0 calc(-1 * var(--abstand-2));
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		text-wrap: balance;
+	}
+	li {
+		display: inline-block;
 	}
 	/* Sichtbar kompakt, die Trefferfläche ist trotzdem 44 px hoch (Padding statt Schrift). */
 	a {
@@ -142,24 +144,5 @@
 		text-decoration: underline;
 		text-underline-offset: 4px;
 		text-decoration-thickness: 2px;
-	}
-
-	/* Auf dunklem Grund (Login): keine Fläche, nur eine feine Linie und helle Schrift. */
-	.dunkel .band {
-		background: transparent;
-		border-top: 1px solid rgba(255, 255, 255, 0.18);
-	}
-	.dunkel .name,
-	.dunkel a {
-		color: var(--navigation-text);
-	}
-	.dunkel .ort {
-		color: var(--navigation-leise);
-	}
-	.dunkel a:hover {
-		background: rgba(255, 255, 255, 0.1);
-	}
-	.dunkel a:focus-visible {
-		outline-color: var(--akzent-text);
 	}
 </style>
