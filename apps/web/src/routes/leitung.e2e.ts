@@ -34,8 +34,10 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
 	await expect(bereiche.getByRole('link', { name: /Planen/ })).toBeVisible();
 	// P0b: Katrin ist GL ohne Minis-Verantwortung, der Minis-Plan fehlt ganz.
-	await expect(page.getByRole('link', { name: /Tausch wartet auf Bestätigung/ })).toHaveCount(0);
-	await expect(bereiche.getByRole('link', { name: /Tausch zu bestätigen/ })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: /Vertretung wartet auf Bestätigung/ })).toHaveCount(
+		0
+	);
+	await expect(bereiche.getByRole('link', { name: /Vertretungen? gesucht/ })).toHaveCount(0);
 	await expect(page.getByRole('navigation', { name: 'Leitungsbereich' })).toHaveCount(0);
 
 	// Schnellweg auf der Karte „Gruppe“, zurück über den Rücklink.
@@ -57,16 +59,18 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 
 test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async ({ page }) => {
 	await alsAnsicht(page, /Sarah/);
-	await expect(page.getByRole('link', { name: /1 Tausch wartet auf Bestätigung/ })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: /1 Vertretung wartet auf Bestätigung/ })
+	).toBeVisible();
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-	await expect(bereiche.getByRole('link', { name: /Minis.*1 Tausch zu bestätigen/ })).toBeVisible();
+	await expect(bereiche.getByRole('link', { name: /Minis.*1 zu bestätigen/ })).toBeVisible();
 });
 
 test('GL ohne Minis-Verantwortung: Minis-Plan nur „Kein Zugriff“ (P0b)', async ({ page }) => {
 	await alsLeitung(page);
 	await page.goto('/leitung/minis');
 	await expect(page.getByText('Kein Zugriff')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Tausch bestätigen' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Bestätigen' })).toHaveCount(0);
 });
 
 test('Nur Minis-Verantwortlicher: nur der Minis-Plan, keine Gruppen (P0b)', async ({ page }) => {
@@ -80,38 +84,33 @@ test('Nur Minis-Verantwortlicher: nur der Minis-Plan, keine Gruppen (P0b)', asyn
 	await expect(page.getByText('Kein Zugriff')).toBeVisible();
 });
 
-test('Leitung: Tausch bestätigen ändert den Dienstplan', async ({ page }) => {
+test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (P9a)', async ({
+	page
+}) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
-	await expect(page.getByRole('heading', { name: 'Hanna übernimmt für Elias' })).toBeVisible();
+	const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
+	await expect(karte).toHaveCount(1);
 
 	// Abbrechen ändert nichts.
-	await page.getByRole('button', { name: 'Tausch bestätigen' }).click();
+	await karte.getByRole('button', { name: 'Bestätigen' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(page.getByRole('heading', { name: 'Hanna übernimmt für Elias' })).toBeVisible();
+	await expect(karte).toHaveCount(1);
 
-	await page.getByRole('button', { name: 'Tausch bestätigen' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Tausch bestätigen' }).click();
+	await karte.getByRole('button', { name: 'Bestätigen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Vertretung bestätigen?' })
+		.getByRole('button', { name: 'Bestätigen' })
+		.click();
 	await expect(page.getByText('Nichts zu bestätigen')).toBeVisible();
-
-	await page.getByRole('radio', { name: 'Dienstplan bearbeiten' }).check();
-	const plan = page.getByRole('region', { name: '30. Sonntag im Jahreskreis' });
-	await expect(plan.getByRole('listitem').filter({ hasText: 'Weihrauchfass' })).toContainText(
-		'Hanna'
-	);
 });
 
-test('Leitung: freien Dienst einteilen, doppelt Eingeteilte sind gesperrt', async ({ page }) => {
+test('Leitung: Plan nur lesend, alle veröffentlichten Wochen (P9a)', async ({ page }) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
-	await page.getByRole('radio', { name: 'Dienstplan bearbeiten' }).check();
-	await page.getByRole('button', { name: /Schiffchen am .* einteilen/ }).click();
-	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByRole('option', { name: 'Mia (schon eingeteilt)' })).toHaveAttribute(
-		'disabled'
-	);
-	await dialog.getByRole('combobox').selectOption('Paul');
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
-	const plan = page.getByRole('region', { name: '29. Sonntag im Jahreskreis' });
-	await expect(plan.getByRole('listitem').filter({ hasText: 'Schiffchen' })).toContainText('Paul');
+	await page.getByRole('radio', { name: 'Plan' }).check();
+	const tabelle = page.getByRole('table');
+	await expect(tabelle.getByRole('row')).toHaveCount(14);
+	await expect(tabelle).toContainText('Wir bitten alle Minis zu ministrieren.');
+	await expect(tabelle.getByRole('button')).toHaveCount(0);
 });
 
 test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {

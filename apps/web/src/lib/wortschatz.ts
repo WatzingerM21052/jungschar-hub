@@ -30,7 +30,6 @@ export const wortschatz = {
 	start: { name: 'Start' },
 	aktionen: { name: 'Aktionen' },
 	hilfe: { name: 'Hilfe & Schutz' },
-	zusagen: { name: 'Zusagen' },
 	minisDienstplan: { name: 'Minis-Dienstplan' },
 	erlaubnisse: {
 		name: 'Erlaubnisse',
@@ -119,46 +118,41 @@ export const wortschatz = {
 		pruefen: true
 	},
 
-	// Minis (bisher Reiter „Was ist was?“, Texte aus `demo/minis.ts`)
+	// Minis nach Dienstwochen (Rework P9a): Glossar im ⓘ der Seite „Minis“.
 	minis: {
 		name: 'Minis',
 		erklaerung:
-			'Minis sind Ministrant*innen: Kinder und Jugendliche, die im Gottesdienst mithelfen. Hier steht, was ihre Dienste und die Dinge im Gottesdienst bedeuten.',
+			'Minis sind Ministrant*innen: Kinder und Jugendliche, die im Gottesdienst mithelfen. Hier steht, wann wer dran ist und wie eine Vertretung funktioniert.',
 		pruefen: true
 	},
-	miniLeuchter: {
-		name: 'Leuchter',
+	minisDienstwoche: {
+		name: 'Dienstwoche',
 		erklaerung:
-			'Die Kerzen, die beim Einzug und beim Evangelium neben dem Kreuz bzw. dem Buch getragen werden. Sie zeigen: Jesus ist das Licht.',
+			'Eine Woche von Sonntag bis Samstag. Wer eingeteilt ist, kommt zu allen Gottesdiensten dieser Woche, auch zu den Feiertagen.',
 		pruefen: true
 	},
-	miniKreuz: {
-		name: 'Kreuz',
+	minisTeam: {
+		name: 'Team',
 		erklaerung:
-			'Auch Vortragekreuz genannt. Das große Kreuz an einer Stange. Es geht beim Einzug vorne voraus, alle anderen folgen.',
+			'Eine feste Gruppe von Minis, die gemeinsam eine Dienstwoche übernimmt. Die Teams wechseln sich Woche für Woche ab und werden mit jedem neuen Plan neu gebildet.',
 		pruefen: true
 	},
-	miniWeihrauchfass: {
-		name: 'Weihrauchfass',
+	minisObermini: {
+		name: 'Obermini',
 		erklaerung:
-			'Auch Thuribel genannt. Ein Gefäß an Ketten mit glühender Kohle, darauf kommt Weihrauch. Der duftende Rauch steigt wie ein Gebet nach oben.',
+			'Ein erfahrener Mini, der in seiner Dienstwoche den Überblick behält und den Jüngeren hilft. In jedem Team ist mindestens einer dabei.',
 		pruefen: true
 	},
-	miniSchiffchen: {
-		name: 'Schiffchen',
+	minisInVorbereitung: {
+		name: 'Minis in Vorbereitung',
 		erklaerung:
-			'Auch Navikel genannt. Ein kleines Gefäß in Form eines Schiffs. Darin ist der Weihrauch mit einem Löffelchen.',
+			'Neue Minis, die schon mitlaufen, um den Dienst kennenzulernen. Sie kommen zusätzlich zum Team dazu.',
 		pruefen: true
 	},
-	miniKredenz: {
-		name: 'Kredenz',
+	minisVertretung: {
+		name: 'Vertretung',
 		erklaerung:
-			'Ein kleiner Tisch neben dem Altar. Dort stehen Kelch, Wasser, Wein und die Hostienschale bereit.',
-		pruefen: true
-	},
-	miniAmbo: {
-		name: 'Ambo',
-		erklaerung: 'Das Lesepult. Von hier werden die Lesungen und das Evangelium vorgelesen.',
+			'Wer bei einem Gottesdienst nicht kann, meldet „Ich kann nicht“, und ein anderer Mini kann übernehmen. Erst wenn die Minis-Verantwortlichen bestätigen, gilt die Änderung.',
 		pruefen: true
 	},
 
@@ -218,7 +212,7 @@ export const wortschatz = {
 	rolleMinis: {
 		name: 'Minis-Verantwortliche*r',
 		erklaerung:
-			'Führt den Minis-Plan: teilt Minis ein und bestätigt Tausche. Geht allein oder zusätzlich zu einer anderen Rolle und gibt keinen Zugang zu Jungschar-Gruppen oder Kinderdaten.'
+			'Führt den Minis-Plan: teilt die Dienstwochen ein und bestätigt Vertretungen. Geht allein oder zusätzlich zu einer anderen Rolle und gibt keinen Zugang zu Jungschar-Gruppen oder Kinderdaten.'
 	},
 	rolleGl: {
 		name: 'GL (Gruppenleitung)',
@@ -302,17 +296,11 @@ export function erlaubnisSatz(
 	return { titel: begriff.name, text };
 }
 
-/** Wortschatz-Einträge der Mini-Dienste und Dinge im Gottesdienst, in dieser Reihenfolge. */
-export const miniBegriffe = [
-	'miniLeuchter',
-	'miniKreuz',
-	'miniWeihrauchfass',
-	'miniSchiffchen',
-	'miniKredenz',
-	'miniAmbo'
+/** Glossar der Seite „Minis“ (Rework P9a), in dieser Reihenfolge. */
+export const minisGlossar = [
+	'minisDienstwoche',
+	'minisTeam',
+	'minisObermini',
+	'minisInVorbereitung',
+	'minisVertretung'
 ] as const satisfies readonly BegriffSchluessel[];
-
-/** Der Eintrag zu einem Dienst (Chip), falls es einen gibt. */
-export function miniBegriff(rolle: string): BegriffSchluessel | undefined {
-	return miniBegriffe.find((s) => wortschatz[s].name === rolle);
-}

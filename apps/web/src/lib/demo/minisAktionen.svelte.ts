@@ -1,21 +1,48 @@
 /**
- * Aktionen rund um den Minis-Dienstplan (Testversion). Jede Aktion prüft
- * selbst, wer sie ausführt (Rework-Audit §3.1, P0):
- * - Einteilen, Tausch bestätigen und Übernahme ablehnen nur, wer den Plan
- *   führen darf: Minis-Verantwortliche und die Verwaltung (`darfMinisFuehren`, P0b).
- * - Zusagen, Tausch anfragen und übernehmen nur für die eigenen Minis
- *   (`meineMinis()`), nie im Namen einer fremden Person. Das gilt auch für
- *   das Rückgängigmachen.
+ * Aktionen rund um die Dienstwochen der Minis (Rework P9a, Spez. §3). Jede
+ * Aktion prüft selbst, wer sie ausführt (Rework-Audit §3.1, P0/P0b):
+ * - „Ich kann nicht“, Übernehmen und das Zurückziehen nur für die eigenen
+ *   Minis (`meineMiniIds()`: Eltern ihre Mini-Kinder, Jugendliche und
+ *   Mitglieder sich selbst), nie im Namen einer fremden Person.
+ * - Bestätigen und Ablehnen nur, wer den Plan führen darf: Minis-Verantwortliche
+ *   und die Verwaltung in der Leitungsansicht (`darfMinisFuehren`).
+ * - Zeiträume „kann nicht“ für die eigenen Minis oder als Plan-Führende für
+ *   jeden Mini.
+ *
+ * Bei Erfolg kommt eine `Umkehr` zurück (für „Rückgängig“), sonst `null`.
+ * Gemeldet wird bis zum Beginn des Gottesdienstes (`kannMelden`), „jetzt“ ist
+ * `demoJetzt()` als lokale Zeit.
  */
+import {
+	darfUebernehmen,
+	ersatzMeldungen,
+	gottesdiensteDerWoche,
+	kannMelden,
+	uebernahmeMoeglich,
+	type Dienstwoche,
+	type Vertretung
+} from '../minis/dienstwochen';
 import { darfMinisFuehren } from '../verwaltung/rechte';
-import { meineMinis } from './familie.svelte';
-import type { Dienstrolle } from './minis';
-import { demo, type Umkehr } from './zustand.svelte';
+import { meineMiniIds } from './familie.svelte';
+import {
+	gottesdiensteAus,
+	lokalIso,
+	minisAus,
+	type MiniZeitraum,
+	type PlanGottesdienst
+} from './minis';
+import { demo, demoJetzt, neueId, type Umkehr } from './zustand.svelte';
 
-export const dienstSchluessel = (gottesdienstId: string, rolle: string, mini: string) =>
-	`${gottesdienstId}:${rolle}:${mini}`;
+/** Die Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen). */
+export const alleMinis = () => minisAus(demo.kinder, demo.minisMerkmale);
 
-/** Leitet das angemeldete Konto dieses Mini (Eltern) bzw. ist es selbst? */
+/** Die Gottesdienste aus dem Kalender des Demo-Zustands, ohne abgesagte. */
+export const alleGottesdienste = (): PlanGottesdienst[] =>
+	gottesdiensteAus(demo.termine, demo.abgesagt);
+
+/** „Jetzt“ als lokale Zeit, vergleichbar mit den Startzeiten im Kalender. */
+export const jetztLokal = () => lokalIso(demoJetzt());
+
 /** Leitungsansicht und Recht am Minis-Plan (P0b). Unbekannte Person: nie. */
 function darfPlanFuehren(): boolean {
 	if (demo.rolle !== 'leitung') return false;
@@ -23,103 +50,219 @@ function darfPlanFuehren(): boolean {
 	return !!ich && darfMinisFuehren(ich);
 }
 
-const istMeinMini = (mini: string | undefined) => !!mini && meineMinis().includes(mini);
+/** Ist das ein eigener Mini des angemeldeten Kontos? Nie in der Leitungsansicht. */
+const istMeinMini = (kindId: string | undefined) =>
+	!!kindId && demo.rolle !== 'leitung' && meineMiniIds().includes(kindId);
 
-/** Hat `mini` in diesem Gottesdienst wirklich den Dienst `rolle`? */
-const hatDienst = (gottesdienstId: string, rolle: string, mini: string) =>
-	!!demo.dienstplan
-		.find((g) => g.id === gottesdienstId)
-		?.dienste.some((d) => d.rolle === rolle && d.mini === mini);
+const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);
+const woche = (id: string): Dienstwoche | undefined =>
+	demo.dienstwochen.find((w) => w.id === id && w.veroeffentlicht);
 
-export function tauschZurueckziehen(gottesdienstId: string, rolle: Dienstrolle, von: string): void {
-	if (!istMeinMini(von)) return;
-	demo.tausch = demo.tausch.filter(
-		(t) => !(t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von)
-	);
+/** Der Gottesdienst, wenn er in der Woche liegt (sonst undefined). */
+function gottesdienstInWoche(w: Dienstwoche, gottesdienstId: string): PlanGottesdienst | undefined {
+	return gottesdiensteDerWoche(alleGottesdienste(), w.beginn).find((g) => g.id === gottesdienstId);
+}
+
+function entfernen(id: string): Vertretung | undefined {
+	const index = demo.vertretungen.findIndex((v) => v.id === id);
+	if (index < 0) return undefined;
+	const [weg] = demo.vertretungen.splice(index, 1);
+	return $state.snapshot(weg) as Vertretung;
 }
 
 /**
- * Mini-Verantwortliche bestätigen einen Tausch: Der Dienst geht an die Person,
- * die übernommen hat, die Anfrage wird erledigt.
+ * „Ich kann nicht“ für einen Gottesdienst der eigenen Dienstwoche: nur, wenn
+ * das Kind in der Woche eingeteilt ist, der Gottesdienst in der Woche liegt,
+ * noch nicht begonnen hat und es noch keine Meldung gibt.
  */
-export function tauschBestaetigen(id: string): void {
-	if (!darfPlanFuehren()) return;
-	const t = demo.tausch.find((x) => x.id === id);
-	if (!t?.uebernimmt) return;
-	const gd = demo.dienstplan.find((g) => g.id === t.gottesdienstId);
-	const dienst = gd?.dienste.find((d) => d.rolle === t.rolle && d.mini === t.von);
-	if (dienst) dienst.mini = t.uebernimmt;
-	demo.tausch = demo.tausch.filter((x) => x.id !== id);
-}
-
-/**
- * Mini-Verantwortliche lehnen eine Übernahme ab: Die Anfrage bleibt offen,
- * andere können sich wieder melden.
- */
-export function uebernahmeAblehnen(id: string): void {
-	if (!darfPlanFuehren()) return;
-	const t = demo.tausch.find((x) => x.id === id);
-	if (t) t.uebernimmt = undefined;
-}
-
-export function tauschAnfragen(
+export function kannNichtMelden(
+	wocheId: string,
 	gottesdienstId: string,
-	rolle: Dienstrolle,
-	von: string
+	kindId: string
 ): Umkehr | null {
-	if (!istMeinMini(von) || !hatDienst(gottesdienstId, rolle, von)) return null;
+	if (!istMeinMini(kindId)) return null;
+	const w = woche(wocheId);
+	if (!w || w.alle || !w.minis.includes(kindId)) return null;
+	const g = gottesdienstInWoche(w, gottesdienstId);
+	if (!g || !kannMelden(g, jetztLokal())) return null;
 	if (
-		demo.tausch.some(
-			(t) => t.gottesdienstId === gottesdienstId && t.rolle === rolle && t.von === von
+		demo.vertretungen.some(
+			(v) => v.dienstwocheId === wocheId && v.gottesdienstId === gottesdienstId && v.von === kindId
 		)
 	)
 		return null;
-	demo.tausch.push({ id: `tb-${Date.now()}`, gottesdienstId, rolle, von });
-	return () => tauschZurueckziehen(gottesdienstId, rolle, von);
-}
-
-/** Familie/Jugendliche: „Zusagen“ für einen Dienst. */
-export function dienstZusagen(schluessel: string): Umkehr | null {
-	const [gottesdienstId, rolle, mini] = schluessel.split(':');
-	if (!istMeinMini(mini) || !hatDienst(gottesdienstId, rolle, mini)) return null;
-	if (demo.zugesagt.includes(schluessel)) return null;
-	demo.zugesagt.push(schluessel);
-	return () => zusageZuruecknehmen(schluessel);
-}
-
-export function zusageZuruecknehmen(schluessel: string): void {
-	const [, , mini] = schluessel.split(':');
-	if (!istMeinMini(mini)) return;
-	demo.zugesagt = demo.zugesagt.filter((x) => x !== schluessel);
-}
-
-/** „Ich kann übernehmen“ in der Tauschbörse. */
-export function uebernehmen(tauschId: string, wer: string): Umkehr | null {
-	const t = demo.tausch.find((x) => x.id === tauschId);
-	// Nie die Anfrage der eigenen Minis übernehmen (wie die Tauschbörse, Review D1).
-	if (!t || t.uebernimmt || !istMeinMini(wer) || istMeinMini(t.von)) return null;
-	t.uebernimmt = wer;
-	return () => uebernahmeZurueckziehen(tauschId);
-}
-
-export function uebernahmeZurueckziehen(tauschId: string): void {
-	const t = demo.tausch.find((x) => x.id === tauschId);
-	if (t && istMeinMini(t.uebernimmt)) t.uebernimmt = undefined;
-}
-
-export function dienstEinteilen(
-	gottesdienstId: string,
-	index: number,
-	mini: string | null
-): Umkehr | null {
-	if (!darfPlanFuehren()) return null;
-	const gd = demo.dienstplan.find((g) => g.id === gottesdienstId);
-	const dienst = gd?.dienste[index];
-	if (!gd || !dienst || dienst.mini === mini) return null;
-	if (mini && gd.dienste.some((d, i) => i !== index && d.mini === mini)) return null;
-	const vorher = dienst.mini;
-	dienst.mini = mini;
+	const id = neueId('v');
+	demo.vertretungen.push({
+		id,
+		dienstwocheId: wocheId,
+		gottesdienstId,
+		von: kindId,
+		bestaetigt: false
+	});
+	// Die Umkehr nimmt die Meldung nur weg, solange niemand übernommen hat.
 	return () => {
-		dienst.mini = vorher;
+		const jetzt = vertretung(id);
+		if (jetzt && !jetzt.uebernimmt && !jetzt.bestaetigt) entfernen(id);
+	};
+}
+
+/** Die eigene Meldung zurückziehen, solange sie nicht bestätigt ist. */
+export function meldungZurueckziehen(vertretungId: string): Umkehr | null {
+	const v = vertretung(vertretungId);
+	if (!v || v.bestaetigt || !istMeinMini(v.von)) return null;
+	const index = demo.vertretungen.findIndex((x) => x.id === vertretungId);
+	const weg = entfernen(vertretungId)!;
+	// Die Umkehr stellt sie nur wieder hin, wenn inzwischen keine gleiche Meldung entstand.
+	return () => {
+		const schonDa = demo.vertretungen.some(
+			(x) =>
+				x.id === weg.id ||
+				(x.dienstwocheId === weg.dienstwocheId &&
+					x.gottesdienstId === weg.gottesdienstId &&
+					x.von === weg.von)
+		);
+		if (!schonDa) demo.vertretungen.splice(Math.min(index, demo.vertretungen.length), 0, weg);
+	};
+}
+
+/**
+ * „Ich kann übernehmen“: nur für einen eigenen Mini, nie die Meldung eines
+ * eigenen Minis, nur vor Beginn und nur, wenn `darfUebernehmen` gilt (nicht
+ * schon vergeben, nicht selbst dabei, nicht verhindert).
+ */
+export function vertretungUebernehmen(vertretungId: string, kindId: string): Umkehr | null {
+	const v = vertretung(vertretungId);
+	if (!v || !istMeinMini(kindId) || istMeinMini(v.von)) return null;
+	const w = woche(v.dienstwocheId);
+	const g = w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!w || !g || !kannMelden(g, jetztLokal())) return null;
+	if (
+		!darfUebernehmen({
+			vertretung: v,
+			miniId: kindId,
+			woche: w,
+			gottesdienst: g,
+			vertretungen: demo.vertretungen,
+			zeitraeume: demo.zeitraeume
+		})
+	)
+		return null;
+	v.uebernimmt = kindId;
+	return () => {
+		const jetzt = vertretung(vertretungId);
+		if (jetzt && !jetzt.bestaetigt && jetzt.uebernimmt === kindId) jetzt.uebernimmt = undefined;
+	};
+}
+
+/** Die eigene Übernahme zurückziehen, solange sie nicht bestätigt ist. */
+export function uebernahmeZurueckziehen(vertretungId: string): Umkehr | null {
+	const v = vertretung(vertretungId);
+	if (!v || v.bestaetigt || !istMeinMini(v.uebernimmt)) return null;
+	const wer = v.uebernimmt;
+	v.uebernimmt = undefined;
+	return () => {
+		const jetzt = vertretung(vertretungId);
+		if (jetzt && !jetzt.bestaetigt && !jetzt.uebernimmt) jetzt.uebernimmt = wer;
+	};
+}
+
+/**
+ * Die Minis-Verantwortlichen bestätigen eine Übernahme: Ab dann dient laut
+ * `dientBei` die Vertretung, der Plan selbst bleibt unverändert.
+ */
+export function vertretungBestaetigen(vertretungId: string): Umkehr | null {
+	if (!darfPlanFuehren()) return null;
+	const v = vertretung(vertretungId);
+	if (!v || v.bestaetigt || !v.uebernimmt) return null;
+	// P9a-Fix W1: beim Bestätigen noch einmal prüfen, ob die Übernahme geht.
+	const w = woche(v.dienstwocheId);
+	const g = w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!w || !g || !kannMelden(g, jetztLokal())) return null;
+	if (
+		!uebernahmeMoeglich({
+			vertretung: v,
+			miniId: v.uebernimmt,
+			woche: w,
+			gottesdienst: g,
+			vertretungen: demo.vertretungen,
+			zeitraeume: demo.zeitraeume
+		})
+	)
+		return null;
+	v.bestaetigt = true;
+	return () => {
+		const jetzt = vertretung(vertretungId);
+		if (jetzt) jetzt.bestaetigt = false;
+	};
+}
+
+/** Die Minis-Verantwortlichen lehnen eine Übernahme ab: Die Meldung ist wieder offen. */
+export function uebernahmeAblehnen(vertretungId: string): Umkehr | null {
+	if (!darfPlanFuehren()) return null;
+	const v = vertretung(vertretungId);
+	if (!v || v.bestaetigt || !v.uebernimmt) return null;
+	const wer = v.uebernimmt;
+	v.uebernimmt = undefined;
+	return () => {
+		const jetzt = vertretung(vertretungId);
+		if (jetzt && !jetzt.bestaetigt && !jetzt.uebernimmt) jetzt.uebernimmt = wer;
+	};
+}
+
+/** Darf das angemeldete Konto Zeiträume dieses Minis pflegen? */
+function darfZeitraum(kindId: string): boolean {
+	if (!alleMinis().some((m) => m.id === kindId)) return false;
+	return demo.rolle === 'leitung' ? darfPlanFuehren() : istMeinMini(kindId);
+}
+
+const istTag = (tag: string) => /^\d{4}-\d{2}-\d{2}$/.test(tag) && !isNaN(Date.parse(tag));
+
+/**
+ * Für welche Gottesdienste entstünde Ersatz, wenn dieser Zeitraum eingetragen
+ * wird (E-P9-5)? Für den Hinweis im Dialog, vor dem Speichern.
+ */
+export function ersatzVorschau(kindId: string, von: string, bis: string): Vertretung[] {
+	if (!istTag(von) || !istTag(bis) || von > bis) return [];
+	return ersatzMeldungen({
+		zeitraum: { miniId: kindId, von, bis },
+		wochen: demo.dienstwochen,
+		gottesdienste: alleGottesdienste(),
+		vertretungen: demo.vertretungen,
+		jetzt: jetztLokal()
+	});
+}
+
+/**
+ * Zeitraum „kann nicht“ eintragen (von ≤ bis, ganze Tage). Trifft er einen
+ * veröffentlichten Dienst, entstehen automatisch Meldungen „braucht Ersatz“
+ * (E-P9-5). Die Umkehr entfernt den Zeitraum und die noch nicht übernommenen
+ * automatischen Meldungen.
+ */
+export function zeitraumEintragen(kindId: string, von: string, bis: string): Umkehr | null {
+	if (!darfZeitraum(kindId) || !istTag(von) || !istTag(bis) || von > bis) return null;
+	const neu = ersatzVorschau(kindId, von, bis);
+	const id = neueId('z');
+	demo.zeitraeume.push({ id, miniId: kindId, von, bis });
+	demo.vertretungen.push(...neu);
+	const neueIds = neu.map((v) => v.id);
+	return () => {
+		demo.zeitraeume = demo.zeitraeume.filter((z) => z.id !== id);
+		demo.vertretungen = demo.vertretungen.filter(
+			(v) => !(neueIds.includes(v.id) && !v.uebernimmt && !v.bestaetigt)
+		);
+	};
+}
+
+/**
+ * Zeitraum löschen. Schon entstandene Meldungen bleiben stehen, die Leitung
+ * sieht sie (Spez. §3).
+ */
+export function zeitraumLoeschen(zeitraumId: string): Umkehr | null {
+	const index = demo.zeitraeume.findIndex((z) => z.id === zeitraumId);
+	if (index < 0 || !darfZeitraum(demo.zeitraeume[index].miniId)) return null;
+	const weg = $state.snapshot(demo.zeitraeume[index]) as MiniZeitraum;
+	demo.zeitraeume.splice(index, 1);
+	return () => {
+		demo.zeitraeume.splice(index, 0, weg);
 	};
 }

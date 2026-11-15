@@ -100,6 +100,48 @@ function alleEinwilligungen(
 	};
 }
 
+/** Ein neuer Mini (P9a): Kind-ID, Vorname, Nachname, Geburtsdatum. */
+type NeuerMini = [id: string, vorname: string, nachname: string, geburtsdatum: string];
+
+/**
+ * P9a (Spez. §2): weitere erfundene Minis, damit der Minis-Plan wie der
+ * bisherige Papierplan drei Teams zu je fünf hat. Zusammen mit Jonas, Sophie,
+ * Elias und Hannah sind es 15 fixe Minis und 2 in Vorbereitung (Amelie,
+ * Rafael; das Merkmal steht in `demo/minis.ts`). Valentin und Magdalena
+ * Kofler sind Geschwister auf einem gemeinsamen Eltern-Konto. Laura Wimmer
+ * und Laura Lechner zeigen die Unterscheidung gleicher Vornamen.
+ *
+ * Alle sind minderjährig, haben ein Eltern-Konto und vollständige
+ * Einwilligungen vom 01.09.2026: Sie lösen keine Hinweise für die Verwaltung
+ * aus (ohne Konto, volljährig, Notfallkarte offen).
+ */
+const neueMinis: NeuerMini[] = [
+	['k-valentin', 'Valentin', 'Kofler', '2013-05-14'],
+	['k-magdalena', 'Magdalena', 'Kofler', '2014-09-02'],
+	['k-theo', 'Theo', 'Ebner', '2014-01-20'],
+	['k-marie', 'Marie', 'Holzer', '2013-07-08'],
+	['k-simon', 'Simon', 'Wallner', '2012-03-30'],
+	['k-katharina', 'Katharina', 'Haas', '2010-11-11'],
+	['k-moritz', 'Moritz', 'Auer', '2014-06-17'],
+	['k-julia', 'Julia', 'Riedl', '2013-02-25'],
+	['k-tobias', 'Tobias', 'Seidl', '2012-10-05'],
+	['k-laura-w', 'Laura', 'Wimmer', '2014-04-12'],
+	['k-laura-l', 'Laura', 'Lechner', '2013-12-01'],
+	['k-amelie', 'Amelie', 'Strasser', '2016-08-19'],
+	['k-rafael', 'Rafael', 'Brandl', '2015-05-23']
+];
+
+/** Eltern-Konto je Familie (Nachname), z. B. „k-familie-koller“. */
+const miniKontoId = (nachname: string) => `k-familie-${nachname.toLowerCase()}`;
+
+/**
+ * Ein Eltern-Konto je Familie der neuen Minis, Geschwister teilen eines (P9a).
+ * Ohne Knopf in der Test-Anmeldung, wie die Konten aus Paket 5c.
+ */
+const miniKonten: Konto[] = [...new Set(neueMinis.map(([, , nachname]) => nachname))].map(
+	(nachname) => ({ id: miniKontoId(nachname), name: `Familie ${nachname}`, art: 'eltern' })
+);
+
 /**
  * Paket 5c: Eltern-Konten je Kind (Kind-ID → Konto), nach dem Muster
  * `k-familie-<name>`. Gewählt sind Kinder, deren fehlendes Konto kein Test
@@ -139,7 +181,9 @@ export const startKonten: Konto[] = [
 	 * „Ohne Eltern-Konto einschalten…“ anbietet. Ohne Knopf in der
 	 * Test-Anmeldung (`konten.ts`), sie sind nur mit ihren Kindern verbunden.
 	 */
-	...Object.values(neueElternKonten)
+	...Object.values(neueElternKonten),
+	// P9a: Eltern-Konten der neuen Minis.
+	...miniKonten
 ];
 
 /** Lena hat alles bestätigt, Jonas nur die Datenschutzinfo: Notfallkarte noch offen. */
@@ -307,6 +351,45 @@ const hannah: Kind = {
 	einwilligung: {}
 };
 
+/** Kind-Objekt eines neuen Minis (P9a): vollständig, ohne Hinweise für die Verwaltung. */
+function neuerMini([id, vorname, nachname, geburtsdatum]: NeuerMini, i: number): Kind {
+	const mama = zweiteVornamen.Mama[i % 4];
+	const kontakt = { name: `${mama} ${nachname}`, beziehung: 'Mama', telefon: nr(70 + i) };
+	return {
+		id,
+		vorname,
+		nachname,
+		geburtsdatum,
+		tshirt: 'M',
+		gruppen: ['minis'],
+		status: 'aktiv',
+		erlaubnisse: {
+			alleinHeim: true,
+			privatauto: true,
+			kleingruppe: true,
+			rad: true,
+			schwimmen: true,
+			ersteHilfe: true
+		},
+		abholung: [structuredClone(kontakt)],
+		notfall: {
+			kontakte: [
+				kontakt,
+				{
+					name: `${zweiteVornamen.Papa[i % 4]} ${nachname}`,
+					beziehung: 'Papa',
+					telefon: nr(85 + i)
+				}
+			],
+			allergene: [],
+			ernaehrung: 'isst alles'
+		},
+		vorschlaege: [],
+		eltern: [miniKontoId(nachname)],
+		einwilligung: alleEinwilligungen('2026-09-01')
+	};
+}
+
 /** Felix Moser (`k-felix`) ist am 2026-10-18 elf: Jahreswechsel-Kandidat für Adler. */
 function felixSonderbehandlung(kind: Kind): Kind {
 	return { ...kind, geburtsdatum: '2015-05-20' };
@@ -422,7 +505,8 @@ const gruppenKinder: Kind[] = kinderRohdaten.flatMap(({ gruppe, kinder }) =>
 
 /**
  * Alle Kinder: die der Jungschar-Gruppen, dazu Sophie, Elias (nur Minis),
- * Noah (Wichtel), Paul (ohne Gruppe) und Hannah (Mini, Paket 5b Task 4).
+ * Noah (Wichtel), Paul (ohne Gruppe) und Hannah (Mini, Paket 5b Task 4),
+ * am Ende die neuen Minis (P9a).
  */
 export const startKinder: Kind[] = [
 	...gruppenKinder,
@@ -430,7 +514,8 @@ export const startKinder: Kind[] = [
 	elias(gruppenKinder.find((k) => k.id === 'k-emma')!),
 	noah,
 	paul,
-	hannah
+	hannah,
+	...neueMinis.map(neuerMini)
 ];
 
 /**

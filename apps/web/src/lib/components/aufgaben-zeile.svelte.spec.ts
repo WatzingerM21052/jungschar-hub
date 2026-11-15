@@ -35,10 +35,10 @@ const notfall: Aufgabe = {
 	dringend: true
 };
 const dienst: Aufgabe = {
-	id: 'dienst:g-1:Leuchter:Jonas',
-	text: 'Mini-Dienst zusagen',
-	unter: 'So., 15. Nov. · Leuchter',
-	pfad: '/minis',
+	id: 'daten-aktuell:k-jonas',
+	text: 'Daten von Jonas noch aktuell?',
+	unter: 'Füchse + Minis',
+	pfad: '/mehr/kinder/k-jonas',
 	mini: 'Jonas'
 };
 const info: Aufgabe = {
@@ -79,7 +79,7 @@ describe('AufgabenZeile: Liste', () => {
 		render(AufgabenZeile, { aufgaben: [notfall, dienst, info], kinder });
 		await expect.element(zeile()).toBeVisible();
 		expect(document.querySelector('dialog[open]')).toBeNull();
-		expect(document.body.textContent).not.toContain('Mini-Dienst zusagen');
+		expect(document.body.textContent).not.toContain('Daten von Jonas noch aktuell?');
 	});
 
 	it('Klick öffnet den modalen Dialog, Dringendes steht zuerst und ist markiert', async () => {
@@ -127,7 +127,7 @@ describe('AufgabenZeile: Liste', () => {
 	it('ein Eintrag schließt die Liste', async () => {
 		render(AufgabenZeile, { aufgaben: [dienst, info], kinder });
 		await zeile().click();
-		const link = dialog().getByRole('link', { name: /Mini-Dienst zusagen/ });
+		const link = dialog().getByRole('link', { name: /Daten von Jonas noch aktuell/ });
 		await expect.element(link).toBeVisible();
 		// Nicht wirklich navigieren (kein Router im Komponententest).
 		link.element().addEventListener('click', (e) => e.preventDefault());

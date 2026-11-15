@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { aktionen } from './demo/aktionen';
-import { dienstplan, tauschboerse } from './demo/minis';
+import type { Vertretung } from './minis/dienstwochen';
 import { termine } from './demo/termine';
 import {
 	anwesenheitOffen,
 	aufgaben,
-	freieDienste,
 	nachTag,
+	offeneVertretungen,
 	nurPfarreUndMinis,
 	offeneAnmeldungen,
 	tagPlus,
 	termineDerWoche,
 	verwaltungAnfragen,
-	wartendeTausche
+	wartendeVertretungen
 } from './leitung';
 
 describe('Leitung: Kennzahlen', () => {
@@ -25,14 +25,40 @@ describe('Leitung: Kennzahlen', () => {
 		expect(woche.map((t) => t.id)).toEqual(['f-1016', 'w-1016', 'm-1017', 'm-1018']);
 	});
 
-	it('findet freie Mini-Dienste ab dem Stichtag', () => {
-		const frei = freieDienste(dienstplan, '2026-10-14');
-		expect(frei.map((f) => `${f.gottesdienst.id}:${f.index}`)).toEqual(['g-1018:4', 'g-1101:2']);
-		expect(freieDienste(dienstplan, '2026-10-19')).toHaveLength(1);
+	// P9a: Vertretungen je Gottesdienst statt freier Dienste und Tausche.
+	const gottesdienste = [
+		{ id: 'g-1', start: '2026-10-18T09:30', titel: 'A' },
+		{ id: 'g-2', start: '2026-11-15T09:30', titel: 'B' }
+	];
+	const vertretung = (id: string, gottesdienstId: string, extra: Partial<Vertretung> = {}) => ({
+		id,
+		dienstwocheId: 'dw',
+		gottesdienstId,
+		von: 'k-a',
+		bestaetigt: false,
+		...extra
+	});
+	const vertretungen: Vertretung[] = [
+		vertretung('offen-1', 'g-1'),
+		vertretung('offen-2', 'g-2'),
+		vertretung('wartet', 'g-2', { uebernimmt: 'k-b' }),
+		vertretung('fertig', 'g-2', { uebernimmt: 'k-b', bestaetigt: true }),
+		vertretung('ohne-gottesdienst', 'g-weg')
+	];
+
+	it('findet offene Vertretungen kommender Gottesdienste (bis zum Beginn)', () => {
+		const ids = (jetzt: string) =>
+			offeneVertretungen(vertretungen, gottesdienste, jetzt).map((v) => v.id);
+		expect(ids('2026-10-14T12:00')).toEqual(['offen-1', 'offen-2']);
+		expect(ids('2026-10-18T09:00')).toEqual(['offen-1', 'offen-2']);
+		expect(ids('2026-10-18T09:30')).toEqual(['offen-2']);
 	});
 
-	it('zeigt nur Tausche, bei denen sich jemand gemeldet hat', () => {
-		expect(wartendeTausche(tauschboerse).map((t) => t.id)).toEqual(['tb-1']);
+	it('zeigt nur Vertretungen kommender Gottesdienste, bei denen jemand übernimmt und die Bestätigung fehlt', () => {
+		expect(
+			wartendeVertretungen(vertretungen, gottesdienste, '2026-10-14T12:00').map((v) => v.id)
+		).toEqual(['wartet']);
+		expect(wartendeVertretungen(vertretungen, gottesdienste, '2026-11-15T10:00')).toEqual([]);
 	});
 
 	it('summiert Anmeldungen nur bei offenem Anmeldeschluss', () => {
@@ -53,8 +79,8 @@ describe('Leitung: Kennzahlen', () => {
 		);
 		const liste = aufgaben({ wartend: 1, frei: 2, fundGemeldet: 1 });
 		expect(liste.map((a) => a.text)).toEqual([
-			'1 Tausch wartet auf Bestätigung',
-			'2 Mini-Dienste sind noch frei',
+			'1 Vertretung wartet auf Bestätigung',
+			'2 Mini-Dienste suchen eine Vertretung',
 			'1 Fundstück übergeben'
 		]);
 		expect(liste[0].dringend).toBe(true);
@@ -157,8 +183,8 @@ describe('Leitung: Kennzahlen', () => {
 			},
 			{
 				id: 'frei',
-				text: '1 Mini-Dienst ist noch frei',
-				kurz: 'Mini-Dienst frei',
+				text: '1 Mini-Dienst sucht eine Vertretung',
+				kurz: 'Vertretung gesucht',
 				pfad: '/leitung/minis'
 			}
 		]);
@@ -181,7 +207,7 @@ describe('Leitung: Kennzahlen', () => {
 		});
 		expect(liste.map((a) => a.text)).toEqual([
 			'1 Löschantrag von Eltern seit über 2 Wochen offen',
-			'1 Mini-Dienst ist noch frei',
+			'1 Mini-Dienst sucht eine Vertretung',
 			'1 Löschanfrage zu bearbeiten'
 		]);
 		expect(liste[0]).toMatchObject({
@@ -299,8 +325,8 @@ describe('Leitung: Kennzahlen', () => {
 			anwesenheit: 'Anwesenheit · 1 Stunde',
 			anmeldungen: 'Anmeldung bestätigen',
 			wechsel: 'Wechsel-Anfrage',
-			tausch: 'Tausch bestätigen',
-			frei: 'Mini-Dienst frei',
+			vertretung: 'Vertretung bestätigen',
+			frei: 'Vertretung gesucht',
 			fund: 'Fundstück übergeben',
 			jahreswechsel: 'Jahreswechsel · 1 Kind',
 			'loeschanfragen-ueberfaellig': 'Löschantrag überfällig',
@@ -320,8 +346,8 @@ describe('Leitung: Kennzahlen', () => {
 			anwesenheit: 'Anwesenheit · 3 Stunden',
 			anmeldungen: '3 Anmeldungen bestätigen',
 			wechsel: '3 Wechsel-Anfragen',
-			tausch: '3 Tausche bestätigen',
-			frei: '3 Mini-Dienste frei',
+			vertretung: '3 Vertretungen bestätigen',
+			frei: '3 Vertretungen gesucht',
 			fund: '3 Fundstücke übergeben',
 			jahreswechsel: 'Jahreswechsel · 3 Kinder',
 			'loeschanfragen-ueberfaellig': '3 Löschanträge überfällig',

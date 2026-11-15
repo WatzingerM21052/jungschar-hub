@@ -23,6 +23,8 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 	// Gruppentermine nennen die Kinder, Pfarrtermine (z. B. Martinsfest am 11.11.) nicht.
 	const fuer = naechstes.locator('.fuer');
 	if (await fuer.count()) await expect(fuer).toContainText(/Lena|Jonas/);
+	// P9a (E-P9a-1): die nächste Dienstwoche von Jonas statt „Mini-Dienst zusagen“.
+	await expect(naechstes.getByRole('link', { name: /^Dienstwoche von Jonas: / })).toBeVisible();
 
 	// Reihenfolge im Dokument: Nächstes, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
 	const namen = await page
@@ -45,7 +47,6 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 		page.getByRole('button', { name: /^Aufgaben: \d+ offen · 1 dringend$/ })
 	).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('link', { name: /Mini-Dienst zusagen/ })).toHaveCount(0);
 
 	// Neuigkeiten: die Info der Leitung zuerst, dazu das frisch ausgeschriebene Lager.
 	const neues = page.getByRole('region', { name: 'Neuigkeiten' });
@@ -66,7 +67,6 @@ test('Aufgaben: Liste auf Klick, nur Pflichten, Esc gibt den Fokus zurück', asy
 	await page.goto('/');
 	const liste = await aufgabenOeffnen(page);
 	await expect(liste.getByRole('link').first()).toContainText('Notfallkarte von Jonas ausfüllen');
-	await expect(liste).toContainText('Mini-Dienst zusagen');
 	await expect(liste).toContainText('Neue Info der Füchse lesen');
 	// Freiwilliges steht nie unter den Aufgaben.
 	await expect(liste).not.toContainText('Jungscharlager');
@@ -89,29 +89,22 @@ test('Info über die Aufgaben öffnen: gilt danach als gelesen', async ({ page }
 	await expect(wieder.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
 });
 
-test('Mini-Dienst: Aufgabe führt zu den Minis, „Zusagen“ sofort mit Rückgängig', async ({
-	page
-}) => {
+test('Nächste Dienstwoche: die Pille führt zu den Minis (P9a)', async ({ page }) => {
 	await page.goto('/');
-	const liste = await aufgabenOeffnen(page);
-	await liste
-		.getByRole('link', { name: /Mini-Dienst zusagen/ })
-		.first()
+	await page
+		.getByRole('region', { name: /Als Nächstes/ })
+		.getByRole('link', { name: /^Dienstwoche von Jonas: / })
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
-	await page.getByRole('main').getByRole('button', { name: 'Zusagen' }).first().click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('main').getByText('Zugesagt', { exact: true })).toBeVisible();
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('main').getByText('Zugesagt', { exact: true })).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Nächste Dienstwoche' })).toBeVisible();
 });
 
-test('Sophie: nächster Dienst, Minis-Karte mit Tauschbörse, keine Infos', async ({ page }) => {
+test('Sophie: nächster Dienst, Minis-Karte mit Vertretung, keine Infos', async ({ page }) => {
 	await page.goto('/');
 	await kontoWechseln(page, /Jugendliche\*r/);
 	const naechstes = page.getByRole('region', { name: /Dein nächster Dienst/ });
 	await expect(naechstes).toBeVisible();
-	await expect(naechstes.getByRole('link', { name: 'Zum Dienstplan' })).toBeVisible();
+	await expect(naechstes.getByRole('link', { name: 'Zu den Dienstwochen' })).toBeVisible();
 	const erlebnisse = page.getByRole('region', { name: 'Weitere Erlebnisse' });
 	await expect(erlebnisse.getByRole('link').first()).toContainText('Minis');
 	await expect(erlebnisse.getByRole('link', { name: /^Minis/ })).toContainText(

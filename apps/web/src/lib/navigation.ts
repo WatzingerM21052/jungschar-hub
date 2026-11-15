@@ -137,7 +137,7 @@ export type MenueKategorie = {
 
 const hinweise: Record<string, string> = {
 	aktionen: 'Ausflüge, Lager, Feste',
-	minis: 'Dienstplan und Tausch',
+	minis: 'Dienstwochen und Vertretung',
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 	daten: 'Stammblatt und was deine Eltern sehen',
 	infos: 'Nachrichten der Leitung an eure Gruppen',
@@ -167,8 +167,8 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		id: 'minisplan',
 		label: wortschatz.minisDienstplan.name,
 		pfad: '/leitung/minis',
-		icon: 'dienstplan',
-		hinweis: 'Dienste einteilen, Tausch bestätigen'
+		icon: 'minisplan',
+		hinweis: 'Dienstwochen und Vertretungen bestätigen'
 	},
 	aktionen: {
 		id: 'leitung-aktionen',

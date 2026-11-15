@@ -67,16 +67,16 @@ describe('Erklaerung (ⓘ)', () => {
 
 	it('eigener Auslöser öffnet den Dialog ohne ⓘ', async () => {
 		const ausloeser = createRawSnippet((oeffnen: () => () => void) => ({
-			render: () => '<button type="button">Leuchter</button>',
+			render: () => '<button type="button">Obermini</button>',
 			setup: (el) => {
 				el.addEventListener('click', () => oeffnen()());
 			}
 		}));
-		await render(Erklaerung, { titel: 'Leuchter', text: 'Kerzen beim Einzug.', ausloeser });
+		await render(Erklaerung, { titel: 'Obermini', text: 'Ein erfahrener Mini.', ausloeser });
 		expect(page.getByRole('button', { name: /Was heißt/ }).elements()).toHaveLength(0);
-		const chip = page.getByRole('button', { name: 'Leuchter' });
+		const chip = page.getByRole('button', { name: 'Obermini' });
 		await chip.click();
-		await expect.element(page.getByRole('dialog', { name: 'Leuchter' })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Obermini' })).toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(offenerDialog).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(chip.element());

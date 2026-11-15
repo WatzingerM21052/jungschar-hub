@@ -1,158 +1,317 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Gottesdienst } from '#lib/demo/minis.ts';
+import { lokalIso } from '#lib/demo/minis.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
-import { demoStichtag } from '#lib/demo/termine.ts';
-import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { tagSchluessel } from '#lib/kalender.ts';
-import { tagPlus } from '#lib/leitung.ts';
+import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { wochenBeginn, type Dienstwoche, type Vertretung } from '#lib/minis/dienstwochen.ts';
 import Seite from './+page.svelte';
 
 /*
- * Design-Runde D1 (Spez. §3, Zustandsketten 5 und 6): Vergangene Dienste stehen
- * eingeklappt und ohne Knöpfe unten, Tauschgesuche zu vergangenen Gottesdiensten
- * fehlen in der Tauschbörse. Die Gottesdienste liegen relativ zum Stichtag
- * (gestern, heute, morgen), damit die Tests nicht am echten Datum hängen.
+ * Seite „Minis“ nach Dienstwochen (Rework P9a, Spez. §4). Eigene Testwochen:
+ * Der 11.10. ist an jedem Demo-Stichtag vergangen, ab dem 27.12. ist alles
+ * offen. Familie Berger verwaltet Jonas, Sophie (Jugend) sich selbst.
  */
-const heute = demoStichtag(tagSchluessel(new Date()));
-const gd = (id: string, tag: string, titel: string, mini: string): Gottesdienst => ({
-	id,
-	start: `${tag}T09:30`,
-	titel,
-	dienste: [
-		{ rolle: 'Leuchter', mini },
-		{ rolle: 'Kreuz', mini: 'Mia' }
-	]
+const wochen: Dienstwoche[] = [
+	{ id: 'dw-alt', beginn: '2026-10-11', minis: ['k-jonas', 'k-theo'], veroeffentlicht: true },
+	{ id: 'dw-neu', beginn: '2026-12-27', minis: ['k-jonas', 'k-theo'], veroeffentlicht: true },
+	{ id: 'dw-fremd', beginn: '2027-01-03', minis: ['k-sophie', 'k-marie'], veroeffentlicht: true },
+	{ id: 'dw-alle', beginn: '2026-12-20', minis: [], veroeffentlicht: true, alle: true },
+	{ id: 'dw-entwurf', beginn: '2027-01-10', minis: ['k-jonas'], veroeffentlicht: false }
+];
+const vertretungen: Vertretung[] = [
+	{
+		id: 'v-marie',
+		dienstwocheId: 'dw-fremd',
+		gottesdienstId: 'm-0103',
+		von: 'k-marie',
+		bestaetigt: false
+	},
+	{
+		id: 'v-wartet',
+		dienstwocheId: 'dw-fremd',
+		gottesdienstId: 'm-0106',
+		von: 'k-marie',
+		uebernimmt: 'k-theo',
+		bestaetigt: false
+	}
+];
+
+const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
+const dialog = (name: string) => page.getByRole('dialog', { name });
+const reiter = (name: string | RegExp) => page.getByRole('radio', { name });
+
+beforeEach(() => {
+	demoZuruecksetzen();
+	demo.dienstwochen = structuredClone(wochen);
+	demo.vertretungen = structuredClone(vertretungen);
+	demo.zeitraeume = [];
 });
 
-function eigenerPlan() {
-	demo.dienstplan = [
-		gd('g-gestern', tagPlus(heute, -1), 'Gottesdienst gestern', 'Jonas'),
-		gd('g-heute', `${heute}`, 'Gottesdienst heute', 'Jonas'),
-		gd('g-morgen', tagPlus(heute, 1), 'Gottesdienst morgen', 'Jonas')
-	];
-	demo.tausch = [
-		{ id: 't-alt', gottesdienstId: 'g-gestern', rolle: 'Kreuz', von: 'Mia' },
-		{ id: 't-neu', gottesdienstId: 'g-morgen', rolle: 'Kreuz', von: 'Mia' }
-	];
-}
-
-describe('Minis: vergangene Dienste und Tauschbörse', () => {
-	beforeEach(() => {
-		demoZuruecksetzen();
-		eigenerPlan();
-	});
-
-	it('Kette 5: Eltern, Dienst gestern und morgen: morgen mit Knöpfen, gestern eingeklappt ohne Knöpfe', async () => {
+describe('Meine Wochen', () => {
+	it('nächste Dienstwoche mit ihren Gottesdiensten, Feiertage markiert, Vergangenes eingeklappt', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		await expect.element(page.getByRole('radio', { name: 'Dienste von Jonas' })).toBeChecked();
-		// Kommend: heute (selber Tag zählt noch) und morgen, je mit beiden Knöpfen.
-		await expect.element(page.getByRole('heading', { name: 'Gottesdienst morgen' })).toBeVisible();
-		expect(page.getByRole('button', { name: 'Zusagen' }).elements()).toHaveLength(2);
-		expect(page.getByRole('button', { name: 'Tausch anfragen' }).elements()).toHaveLength(2);
+		await expect.element(reiter('Meine Wochen')).toBeChecked();
+		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche von Jonas' });
+		await expect.element(naechste).toBeVisible();
+		expect(naechste.element().textContent).toContain('27. Dezember – 2. Jänner');
+		await expect.element(naechste.getByText('Pfarrgottesdienst')).toBeVisible();
+		await expect.element(naechste.getByText('Neujahr')).toBeVisible();
+		expect(naechste.getByText('Neujahr').element().closest('li')!.classList).toContain('feiertag');
+		// Eltern sprechen über ihr Kind (W2).
+		expect(naechste.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 
-		const vergangen = document.querySelector('details')!;
+		// Weihnachten (für alle) ist schon vorbei oder unter „Weitere“, nie mit Knöpfen.
+		const vergangen = [...document.querySelectorAll('details')].find((d) =>
+			d.querySelector('summary')!.textContent!.startsWith('Vergangen')
+		)!;
 		expect(vergangen.open).toBe(false);
-		expect(vergangen.querySelector('summary')!.textContent).toBe('Vergangen (1)');
-		expect(vergangen.textContent).toContain('Gottesdienst gestern');
-		// Ohne Aktions-Knöpfe; der Dienst-Chip öffnet nur seine Erklärung (Design-Runde B2).
-		const aktionsKnoepfe = [...vergangen.querySelectorAll('button')].filter(
-			(b) => !b.hasAttribute('aria-haspopup')
-		);
-		expect(aktionsKnoepfe).toHaveLength(0);
-		// Gestern steht nur im eingeklappten Bereich.
-		const oben = [...document.querySelectorAll('ul.liste > li')].filter(
-			(li) => !li.closest('details')
-		);
-		expect(oben.map((li) => li.textContent).join(' ')).not.toContain('Gottesdienst gestern');
+		expect(vergangen.querySelectorAll('button')).toHaveLength(0);
+		// Unveröffentlichte Wochen stehen nirgends.
+		expect(document.body.textContent).not.toContain('10.1. – 16.1.');
 	});
 
-	it('Kette 6: Tauschgesuch zu vergangenem Gottesdienst nicht sichtbar, Daten unverändert', async () => {
+	it('„Ich kann nicht“ mit Bestätigung, dann Status und Zurückziehen', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		const reiter = page.getByRole('radio', { name: /^Tausch/ });
-		await expect.element(reiter).toHaveAccessibleName('Tausch (1)');
-		await reiter.click();
-		expect(
-			page.getByRole('heading', { name: 'Mia sucht eine Vertretung' }).elements()
-		).toHaveLength(1);
-		expect(document.body.textContent).toContain('Gottesdienst morgen');
-		expect(document.body.textContent).not.toContain('Gottesdienst gestern');
-		expect(demo.tausch.map((t) => t.id)).toEqual(['t-alt', 't-neu']);
+		await page.getByRole('button', { name: /^Jonas kann nicht: .*27/ }).click();
+		const frage = dialog('Für diesen Gottesdienst abmelden?');
+		await expect.element(frage).toBeVisible();
+		expect(frage.element().textContent).toContain(
+			'Jonas meldet sich für So., 27. Dez. (Pfarrgottesdienst) ab. Die Abmeldung steht dann für alle Minis im Reiter „Vertretung“'
+		);
+		expect(frage.getByRole('note').elements()).toHaveLength(0);
+		await frage.getByRole('button', { name: 'Abmelden' }).click();
+		const meldung = demo.vertretungen.find((x) => x.von === 'k-jonas')!;
+		expect(meldung).toMatchObject({ gottesdienstId: 'm-1227', bestaetigt: false });
+		await expect.element(page.getByText('Vertretung gesucht')).toBeVisible();
+		await page.getByRole('button', { name: /zurückziehen$/ }).click();
+		expect(demo.vertretungen.some((x) => x.von === 'k-jonas')).toBe(false);
+		expect(page.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 	});
 
-	it('nur Vergangenes: kein „Zusagen“, Hinweis auf keine kommenden Dienste', async () => {
+	it('Status einer Abmeldung: wartet auf Bestätigung bzw. übernimmt, ohne Zurückziehen nach Bestätigung', async () => {
 		anmelden('eltern');
-		demo.dienstplan = demo.dienstplan.filter((g) => g.id === 'g-gestern');
+		demo.vertretungen.push(
+			{
+				id: 'v-j1',
+				dienstwocheId: 'dw-neu',
+				gottesdienstId: 'm-1227',
+				von: 'k-jonas',
+				uebernimmt: 'k-sophie',
+				bestaetigt: false
+			},
+			{
+				id: 'v-j2',
+				dienstwocheId: 'dw-neu',
+				gottesdienstId: 'm-0101',
+				von: 'k-jonas',
+				uebernimmt: 'k-marie',
+				bestaetigt: true
+			}
+		);
 		await render(Seite);
-		await expect.element(page.getByText('Keine kommenden Dienste')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Zusagen' }).elements()).toHaveLength(0);
-		expect(document.querySelector('details summary')!.textContent).toBe('Vergangen (1)');
+		await expect.element(page.getByText('Sophie übernimmt, wartet auf Bestätigung')).toBeVisible();
+		await expect.element(page.getByText('Marie übernimmt', { exact: true })).toBeVisible();
+		expect(page.getByRole('button', { name: /zurückziehen$/ }).elements()).toHaveLength(1);
 	});
-});
 
-describe('Minis: Name des Reiters', () => {
-	beforeEach(() => demoZuruecksetzen());
+	it('weniger als 24 Stunden vorher: Hinweis, die Verantwortlichen direkt zu verständigen', async () => {
+		anmelden('eltern');
+		const bald = new Date(demoJetzt().getTime() + 2 * 3_600_000);
+		const start = lokalIso(bald);
+		demo.termine.push({
+			id: 'm-bald',
+			start,
+			titel: 'Abendmesse bald',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			gottesdienst: true
+		});
+		const beginn = wochenBeginn(start.slice(0, 10));
+		demo.dienstwochen = [{ id: 'dw-bald', beginn, minis: ['k-jonas'], veroeffentlicht: true }];
+		await render(Seite);
+		await page
+			.getByRole('listitem')
+			.filter({ hasText: 'Abendmesse bald' })
+			.getByRole('button', { name: /^Jonas kann nicht/ })
+			.click();
+		const hinweis = dialog('Für diesen Gottesdienst abmelden?').getByRole('note');
+		await expect.element(hinweis).toBeVisible();
+		expect(hinweis.element().textContent).toContain('weniger als 24 Stunden');
+	});
 
-	it('Eltern mit mehreren Mini-Kindern: „Dienste unserer Kinder“ mit den Diensten beider', async () => {
+	it('ohne kommende Woche: Hinweis statt Liste', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = demo.dienstwochen.filter((w) => w.id === 'dw-alt');
+		await render(Seite);
+		await expect.element(page.getByText('Keine kommende Dienstwoche')).toBeVisible();
+	});
+
+	it('mehrere eigene Minis: Name je Knopf', async () => {
 		anmelden('eltern');
 		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen.push('minis');
-		demo.dienstplan = [
-			gd('g-a', tagPlus(heute, 1), 'Gottesdienst Jonas', 'Jonas'),
-			gd('g-b', tagPlus(heute, 2), 'Gottesdienst Lena', 'Lena')
-		];
+		demo.dienstwochen[1].minis.push('k-lena');
 		await render(Seite);
-		await expect.element(page.getByRole('radio', { name: 'Dienste unserer Kinder' })).toBeChecked();
-		await expect.element(page.getByRole('heading', { name: 'Gottesdienst Lena' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { name: 'Gottesdienst Jonas' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: /27\. Dezember – 2\. Jänner · Jonas, Lena/ }))
+			.toBeVisible();
+		expect(page.getByRole('button', { name: /^Lena kann nicht/ }).elements()).toHaveLength(2);
 	});
+});
 
-	it('Jugendliche: „Meine Dienste“', async () => {
+describe('Anrede (W2)', () => {
+	it('Jugendliche sprechen in ich/du', async () => {
 		anmelden('jugend');
 		await render(Seite);
-		await expect.element(page.getByRole('radio', { name: 'Meine Dienste' })).toBeChecked();
+		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		await expect.element(naechste).toBeVisible();
+		await naechste
+			.getByRole('button', { name: /^Ich kann nicht/ })
+			.first()
+			.click();
+		const frage = dialog('Für diesen Gottesdienst abmelden?');
+		await expect.element(frage).toBeVisible();
+		expect(frage.element().textContent).toContain('Du meldest dich für');
+		await expect
+			.element(page.getByRole('heading', { name: 'Wann ich nicht kann' }))
+			.toBeInTheDocument();
 	});
 });
 
-describe('Minis: mehrere eigene Mini-Kinder (Review D1)', () => {
-	beforeEach(() => {
+describe('Wann ich nicht kann', () => {
+	it('Zeitraum eintragen: der Dialog sagt vorher, wofür Ersatz gesucht wird', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+		const d = dialog('Zeitraum eintragen');
+		await d.getByLabelText('Von').fill('2026-12-31');
+		await d.getByLabelText('Bis').fill('2027-01-02');
+		await expect.element(d.getByText(/Neujahr/)).toBeVisible();
+		await d.getByRole('button', { name: 'Eintragen' }).click();
+		expect(demo.zeitraeume).toMatchObject([
+			{ miniId: 'k-jonas', von: '2026-12-31', bis: '2027-01-02' }
+		]);
+		expect(demo.vertretungen.filter((x) => x.automatisch).map((x) => x.gottesdienstId)).toEqual([
+			'm-0101'
+		]);
+		const karte = page.getByRole('region', { name: 'Wann Jonas nicht kann' });
+		await expect.element(karte.getByText(/31\. Dez\. bis .*2\. Jän\./)).toBeVisible();
+	});
+
+	it('ungültiger Zeitraum: Dialog bleibt offen mit Hinweis', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+		const d = dialog('Zeitraum eintragen');
+		await d.getByRole('button', { name: 'Eintragen' }).click();
+		await expect
+			.element(d.getByRole('alert'))
+			.toHaveTextContent('Bitte „von“ und „bis“ ausfüllen.');
+		expect(demo.zeitraeume).toEqual([]);
+	});
+
+	it('löschen mit Rückfrage', async () => {
+		anmelden('eltern');
+		demo.zeitraeume = [{ id: 'z-1', miniId: 'k-jonas', von: '2027-02-01', bis: '2027-02-03' }];
+		await render(Seite);
+		await page.getByRole('button', { name: /^Zeitraum .* löschen$/ }).click();
+		await dialog('Zeitraum löschen?').getByRole('button', { name: 'Löschen' }).click();
+		expect(demo.zeitraeume).toEqual([]);
+	});
+});
+
+describe('Plan', () => {
+	it('alle veröffentlichten Wochen als Tabelle, eigene hervorgehoben, Weihnachten für alle', async () => {
+		anmelden('eltern');
 		demoZuruecksetzen();
 		anmelden('eltern');
-		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen.push('minis');
-		demo.dienstplan = [
-			gd('g-a', tagPlus(heute, 1), 'Gottesdienst Jonas', 'Jonas'),
-			gd('g-b', tagPlus(heute, 2), 'Gottesdienst Lena', 'Lena')
-		];
-		demo.tausch = [
-			{ id: 't-jonas', gottesdienstId: 'g-a', rolle: 'Leuchter', von: 'Jonas' },
-			{ id: 't-mia', gottesdienstId: 'g-b', rolle: 'Kreuz', von: 'Mia' }
-		];
+		await render(Seite);
+		await reiter('Plan').click();
+		const tabelle = page.getByRole('table');
+		await expect.element(tabelle).toBeVisible();
+		const zeilen = document.querySelectorAll('table tbody tr');
+		expect(zeilen).toHaveLength(13);
+		expect(document.querySelectorAll('table tbody tr.eigene').length).toBeGreaterThan(0);
+		await expect.element(tabelle.getByText('Wir bitten alle Minis zu ministrieren.')).toBeVisible();
+		await expect.element(tabelle.getByText(/Allerseelen/)).toBeVisible();
+		// Gleiche Vornamen mit Nachnamen-Initial.
+		expect(tabelle.element().textContent).toContain('Laura W.');
+		expect(tabelle.element().textContent).toContain('+ ');
 	});
 
-	it('Aktionen je Dienst mit dem Kind des Dienstes', async () => {
-		demo.tausch = [];
+	it('am Handy ohne seitliches Scrollen', async () => {
+		await page.viewport(390, 800);
+		try {
+			anmelden('eltern');
+			demoZuruecksetzen();
+			anmelden('eltern');
+			await render(Seite);
+			await reiter('Plan').click();
+			await expect.element(page.getByRole('table')).toBeVisible();
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+		} finally {
+			await page.viewport(1280, 800);
+		}
+	});
+});
+
+describe('Vertretung', () => {
+	it('offene Vertretung fremder Minis übernehmen, mit Bestätigung; danach unter „Übernahmen von Jonas“', async () => {
+		anmelden('eltern');
 		await render(Seite);
-		const karteLena = page.getByRole('listitem').filter({ hasText: 'Gottesdienst Lena' });
-		await karteLena.getByRole('button', { name: 'Zusagen' }).click();
-		expect(demo.zugesagt).toEqual(['g-b:Leuchter:Lena']);
+		await expect.element(reiter(/^Vertretung/)).toHaveAccessibleName('Vertretung (1)');
+		await reiter(/^Vertretung/).click();
+		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
+		await page.getByRole('button', { name: /^Jonas übernimmt: / }).click();
+		await dialog('Vertretung übernehmen?').getByRole('button', { name: 'Übernehmen' }).click();
+		expect(v('v-marie')?.uebernimmt).toBe('k-jonas');
+		const uebernahmen = page.getByRole('heading', { name: 'Übernahmen von Jonas' });
+		await expect.element(uebernahmen).toBeVisible();
+		await expect.element(page.getByText(/Jonas übernimmt, wartet auf Bestätigung/)).toBeVisible();
+		await page.getByRole('button', { name: /zurückziehen$/ }).click();
+		expect(v('v-marie')?.uebernimmt).toBeUndefined();
 	});
 
-	it('Tauschbörse: Gesuche eigener Kinder nicht übernehmbar, Auswahl, wer übernimmt', async () => {
+	it('eigene Abmeldungen stehen nicht zum Übernehmen da', async () => {
+		anmelden('jugend');
+		demo.vertretungen.push({
+			id: 'v-sophie',
+			dienstwocheId: 'dw-fremd',
+			gottesdienstId: 'm-0106',
+			von: 'k-sophie',
+			bestaetigt: false
+		});
 		await render(Seite);
-		const reiter = page.getByRole('radio', { name: /^Tausch/ });
-		await expect.element(reiter).toHaveAccessibleName('Tausch (1)');
-		await reiter.click();
-		expect(document.body.textContent).not.toContain('Jonas sucht eine Vertretung');
-		await expect
-			.element(page.getByRole('heading', { name: 'Mia sucht eine Vertretung' }))
-			.toBeVisible();
-		// Vorbelegt mit dem ersten Mini-Kind (Lena), Jonas wählt man aus.
-		await expect.element(page.getByRole('button', { name: 'Lena kann übernehmen' })).toBeVisible();
-		await page.getByLabelText('Wer übernimmt?').selectOptions('Jonas');
-		await page.getByRole('button', { name: 'Jonas kann übernehmen' }).click();
-		expect(demo.tausch.find((t) => t.id === 't-mia')!.uebernimmt).toBe('Jonas');
-		await expect.element(page.getByText(/Danke! Jonas hat sich gemeldet\./)).toBeVisible();
+		await expect.element(reiter(/^Vertretung/)).toHaveAccessibleName('Vertretung (1)');
+	});
+
+	it('Leitung ohne eigene Minis: Plan und Vertretung ohne Knöpfe', async () => {
+		anmelden('minis');
+		await render(Seite);
+		expect(page.getByRole('radio', { name: 'Meine Wochen' }).elements()).toHaveLength(0);
+		await expect.element(reiter('Plan')).toBeChecked();
+		await reiter(/^Vertretung/).click();
+		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
+		expect(page.getByRole('button', { name: /übernehm/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('Texte', () => {
+	it('Glossar im ⓘ und nirgends „wird protokolliert“', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Was heißt „Minis“?' }).click();
+		const glossar = page.getByRole('dialog', { name: 'Minis' });
+		for (const begriff of [
+			'Dienstwoche',
+			'Team',
+			'Obermini',
+			'Minis in Vorbereitung',
+			'Vertretung'
+		])
+			await expect.element(glossar.getByText(begriff, { exact: true })).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});
 });

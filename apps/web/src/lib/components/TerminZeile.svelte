@@ -2,7 +2,12 @@
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
 	import KindMarke from './KindMarke.svelte';
-	import { eigeneKinder, kinderFuer } from '#lib/demo/familie.svelte.ts';
+	import {
+		eigeneKinder,
+		istElternKonto,
+		kinderFuerAnzeige,
+		kinderImDienst
+	} from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -26,7 +31,21 @@
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
-	const kinder = $derived(nurGruppe ? [] : kinderFuer(termin, eigeneKinder()));
+	// P9a (E-P9a-5): bei Gottesdiensten nur Kinder, die in dieser Woche dienen.
+	const kinder = $derived(nurGruppe ? [] : kinderFuerAnzeige(termin, eigeneKinder()));
+	const dienst = $derived(
+		nurGruppe ? { kinder: [], alle: false } : kinderImDienst(termin, eigeneKinder())
+	);
+	// Pille für die eigene Dienstwoche: Eltern mit Namen, Jugendliche und Mitglieder ohne.
+	const dienstPille = $derived(
+		dienst.kinder.length === 0
+			? ''
+			: dienst.alle
+				? 'Woche für alle Minis'
+				: istElternKonto()
+					? `Dienstwoche von ${dienst.kinder.map((k) => k.vorname).join(', ')}`
+					: 'Deine Dienstwoche'
+	);
 	// „Jonas · Minis“ bzw. „Lena, Jonas · Gruppe Füchse“
 	const markenText = $derived(
 		(kinder.length ? `${kinder.map((k) => k.vorname).join(', ')} · ` : '') +
@@ -56,6 +75,7 @@
 			{/if}
 		</span>
 		{#if abgesagt}<span class="abgesagt-hinweis">Abgesagt</span>{/if}
+		{#if dienstPille && !abgesagt}<span class="dienst-pille">{dienstPille}</span>{/if}
 	</span>
 	<!-- Schmal eine gemeinsame Zeile, ab 640 px löst sie sich in Ort (Mitte) und Marke (rechts) auf. -->
 	<span class="meta">
@@ -98,6 +118,15 @@
 	.abgesagt .zeit {
 		text-decoration: line-through;
 		color: var(--text-leise);
+	}
+	.dienst-pille {
+		flex-shrink: 0;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--akzent);
+		color: var(--akzent-text);
 	}
 	.abgesagt-hinweis {
 		flex-shrink: 0;

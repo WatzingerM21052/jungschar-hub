@@ -10,7 +10,13 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 	await expect(liste.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(liste.getByText('Gruppenstunde Wichtel')).toHaveCount(0);
 	// Jeder Eintrag sagt, um welches Kind und welche Gruppe es geht.
-	await expect(liste.getByText(/Jonas · Minis/).first()).toBeVisible();
+	// P9a (E-P9a-5): Gottesdienste tragen „Jonas“ nur in seiner Dienstwoche, darum irgendeine Marke.
+	await expect(
+		liste
+			.locator('.marke')
+			.getByText(/Jonas · /)
+			.first()
+	).toBeVisible();
 
 	// Der Filter bleibt beim Seitenwechsel (in der App, ohne Neuladen).
 	await page
@@ -36,7 +42,8 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 	await expect(page.getByRole('main').getByText('Gruppenstunde Füchse')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(page.getByRole('main').getByText('Schiffchen').first()).toBeVisible();
+	// P9a: die eigene nächste Dienstwoche statt einzelner Dienste.
+	await expect(page.getByRole('region', { name: 'Nächste Dienstwoche' })).toBeVisible();
 });
 
 test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansicht', async ({
@@ -48,7 +55,7 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(page.getByRole('main').getByText('Weihrauchfass').first()).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Nächste Dienstwoche' })).toBeVisible();
 });
 
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {

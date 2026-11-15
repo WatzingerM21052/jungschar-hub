@@ -3,8 +3,7 @@ import { handyNavigation, pcKategorien } from './navigation';
 import { erlaubnisKatalog } from './verwaltung/stammblatt';
 import {
 	erlaubnisSatz,
-	miniBegriff,
-	miniBegriffe,
+	minisGlossar,
 	wortschatz,
 	zuPruefen,
 	type Begriff,
@@ -87,7 +86,7 @@ describe('Wortschatz', () => {
 			'erlaubnisRad',
 			'erlaubnisSchwimmen',
 			'erlaubnisErsteHilfe',
-			...miniBegriffe,
+			...minisGlossar,
 			'hinweisLeitung',
 			'rollen',
 			'rolleGl',
@@ -98,10 +97,14 @@ describe('Wortschatz', () => {
 			expect(geprueft).toContain(s);
 	});
 
-	it('jeder Mini-Dienst hat einen Eintrag für den Chip', () => {
-		for (const rolle of ['Leuchter', 'Kreuz', 'Weihrauchfass', 'Schiffchen'])
-			expect(miniBegriff(rolle)).toBeDefined();
-		expect(miniBegriff('Unbekannt')).toBeUndefined();
+	it('Minis-Glossar (P9a): Dienstwoche, Team, Obermini, in Vorbereitung, Vertretung', () => {
+		expect(minisGlossar.map((s) => wortschatz[s].name)).toEqual([
+			'Dienstwoche',
+			'Team',
+			'Obermini',
+			'Minis in Vorbereitung',
+			'Vertretung'
+		]);
 	});
 
 	it('Handy und PC nennen Start und Aktionen gleich, aus dem Wortschatz', () => {

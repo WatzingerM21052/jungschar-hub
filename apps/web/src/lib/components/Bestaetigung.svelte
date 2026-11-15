@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/*
-	 * Bestätigungsdialog für verbindliche Aktionen (Dienst zusagen, Tausch, Anmeldung …).
+	 * Bestätigungsdialog für verbindliche Aktionen (Ich kann nicht, Vertretung, Anmeldung …).
 	 * Nutzt das native <dialog>: Fokus bleibt im Dialog, Escape bricht ab.
 	 */
 	let {

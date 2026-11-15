@@ -8,7 +8,7 @@ import {
 	kinderDesKontos,
 	kinderFuer,
 	meineKinder,
-	meineMinis,
+	meineMiniIds,
 	meineRechteFuer,
 	termineFuer
 } from './familie.svelte';
@@ -65,7 +65,7 @@ describe('Familie und Konten', () => {
 		expect(familie.name).toBe('Familie Huber');
 		// Rechte bleiben bei `istEigenesKind`: als Leitung keine eigenen Kinder.
 		expect(meineKinder()).toEqual([]);
-		expect(meineMinis()).toEqual([]);
+		expect(meineMiniIds()).toEqual([]);
 		const ben = demo.kinder.find((k) => k.id === 'k-ben')!;
 		expect(darfIchBearbeiten(ben, '2026-10-20')).toBe(false);
 		anmelden('verantwortlich');
@@ -115,14 +115,14 @@ describe('Familie und Konten', () => {
 		expect(termineFuer(alle, 'leitung', 'k-lena')).toHaveLength(4);
 	});
 
-	it('kennt die eigenen Minis je Konto', () => {
-		expect(meineMinis()).toEqual(['Jonas']);
+	it('kennt die eigenen Minis je Konto, als Kind-IDs (P9a)', () => {
+		expect(meineMiniIds()).toEqual(['k-jonas']);
 		anmelden('jugend');
-		expect(meineMinis()).toEqual(['Sophie']);
+		expect(meineMiniIds()).toEqual(['k-sophie']);
 		anmelden('mitglied');
-		expect(meineMinis()).toEqual(['Elias']);
+		expect(meineMiniIds()).toEqual(['k-elias']);
 		anmelden('leitung');
-		expect(meineMinis()).toEqual([]);
+		expect(meineMiniIds()).toEqual([]);
 	});
 
 	it('meineKinder liefert die vollen Kind-Objekte (Paket 4 „Mein Kind“)', () => {

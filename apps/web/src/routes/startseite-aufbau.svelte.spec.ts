@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { aktionen } from '#lib/demo/aktionen.ts';
-import { meineMinis } from '#lib/demo/familie.svelte.ts';
+import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 import type { Ansicht } from '#lib/demo/konten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoStichtag, zeitVor } from '#lib/demo/termine.ts';
@@ -67,9 +67,9 @@ describe('Startseite: Aufbau je Rolle', () => {
 			'Weitere Erlebnisse'
 		]);
 		expect(karten()).toEqual(['Minis', 'Aktivitäten', 'Galerie', 'Spielesammlung']);
-		const dienstplan = page.getByRole('link', { name: 'Zum Dienstplan' });
-		await expect.element(dienstplan).toBeVisible();
-		expect(dienstplan.element().getAttribute('href')).toMatch(/\/minis$/);
+		const wochen = page.getByRole('link', { name: 'Zu den Dienstwochen' });
+		await expect.element(wochen).toBeVisible();
+		expect(wochen.element().getAttribute('href')).toMatch(/\/minis$/);
 		expect(document.body.textContent).not.toContain('Ansicht für');
 	});
 
@@ -78,7 +78,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Hallo, Elias');
 		expect(regionen().slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
 		const erwartet = ['Aktivitäten', 'Galerie', 'Spielesammlung'];
-		expect(karten()).toEqual(meineMinis().length > 0 ? ['Minis', ...erwartet] : erwartet);
+		expect(karten()).toEqual(meineMiniIds().length > 0 ? ['Minis', ...erwartet] : erwartet);
 		expect(document.querySelector('.landschaft')).not.toBeNull();
 	});
 
@@ -185,5 +185,31 @@ describe('Startseite: Neuigkeiten', () => {
 		} finally {
 			aktionen.push(...gemerkt);
 		}
+	});
+});
+
+describe('Startseite: Gottesdienste nur in der eigenen Dienstwoche als „Als Nächstes“ (E-P9a-5)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('ohne Dienstwoche von Jonas steht kein Gottesdienst mit Jonas-Marke vorne', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = demo.dienstwochen.map((w) => ({
+			...w,
+			minis: w.minis.filter((id) => id !== 'k-jonas')
+		}));
+		// Ein Gottesdienst morgen früh, vor allen anderen Terminen.
+		demo.termine.push({
+			id: 'm-morgen',
+			start: `${tagPlus(heute, 1)}T06:00`,
+			titel: 'Frühmesse morgen',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			gottesdienst: true
+		});
+		render(Seite, {} as never);
+		const naechstes = page.getByRole('region', { name: /^Als Nächstes/ });
+		await expect.element(naechstes).toBeVisible();
+		expect(naechstes.element().textContent).not.toContain('Frühmesse morgen');
+		expect(document.querySelector('.naechstes-minis')).toBeNull();
 	});
 });

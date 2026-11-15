@@ -4,17 +4,12 @@
  * Funktionen auf, damit Aufgaben überall gleich lauten und gleich
  * verschwinden. Liest den Demo-Zustand, darum in einem `$derived` aufrufen.
  */
-import {
-	dienstAufgaben,
-	infoAufgaben,
-	kindAufgaben,
-	type Aufgabe as StartAufgabe
-} from '../aufgaben';
+import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import {
 	anwesenheitOffen,
 	aufgaben,
-	freieDienste,
-	wartendeTausche,
+	offeneVertretungen,
+	wartendeVertretungen,
 	type Aufgabe as LeitungsAufgabe
 } from '../leitung';
 import {
@@ -35,13 +30,8 @@ import {
 	wartendeAnmeldungen
 } from './auswahl.svelte';
 import { istKindVonPerson } from '../verwaltung/doppelrolle';
-import {
-	eigeneKinder,
-	istElternKonto,
-	kinderDesKontos,
-	meineKinder,
-	meineMinis
-} from './familie.svelte';
+import { eigeneKinder, istElternKonto, kinderDesKontos, meineKinder } from './familie.svelte';
+import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
 import { kinderLangeOhneGruppe, volljaehrigeOhneKonto } from './hinweisAktionen.svelte';
 import { loeschbaresArchiv } from './protokollAktionen.svelte';
 import {
@@ -60,14 +50,8 @@ import { demo, gelesenInfos } from './zustand.svelte';
 export function startAufgaben(heute: string, kindFilter: string | null = null): StartAufgabe[] {
 	const kinder = eigeneKinder().filter((k) => !kindFilter || k.id === kindFilter);
 	const vollKinder = meineKinder().filter((k) => !kindFilter || k.id === kindFilter);
+	// P9a (E-P9a-1): kein „Mini-Dienst zusagen“ mehr, eingeteilt heißt: man kommt.
 	return [
-		...dienstAufgaben(
-			demo.dienstplan,
-			meineMinis().filter((m) => kinder.some((k) => k.vorname === m)),
-			demo.zugesagt,
-			demo.tausch,
-			heute
-		),
 		...(demo.rolle === 'jugend'
 			? []
 			: infoAufgaben(
@@ -141,8 +125,13 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 	return aufgaben({
 		uebergabeLaeuft: !!laufendeUebergabeFuerAdmin(),
 		uebergabeBestaetigen: !!uebergabeOffen && darfUebergabeBestaetigen(uebergabeOffen, heute),
-		wartend: minisPlan ? wartendeTausche(demo.tausch).length : 0,
-		frei: minisPlan ? freieDienste(demo.dienstplan, heute).length : 0,
+		// P9a: Vertretungen statt Tausche und freier Dienste.
+		wartend: minisPlan
+			? wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
+			: 0,
+		frei: minisPlan
+			? offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
+			: 0,
 		fundGemeldet: demo.fundGemeldet.length,
 		anwesenheitOffen: ohneAnwesenheit ? 0 : offenEigene,
 		anmeldungenWartend: ohneAufnehmen ? 0 : anmeldungenEigene,

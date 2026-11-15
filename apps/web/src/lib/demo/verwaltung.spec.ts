@@ -100,8 +100,9 @@ describe('Startdaten der Verwaltung', () => {
 		// Paket 5b Task 1: Noah (Wichtel, ohne Eltern-Konto) kommt dazu: 16 → 17,
 		// die Jungschar-Gruppen (Füchse/Wichtel) 14 → 15. Paket 5b Task 4: Paul
 		// (ohne Gruppe) und Hannah (Mini) kommen dazu: 17 → 19; keiner von
-		// beiden gehört zu Füchse/Wichtel, die 15 bleibt unverändert.
-		expect(startKinder).toHaveLength(19);
+		// beiden gehört zu Füchse/Wichtel, die 15 bleibt unverändert. P9a: 13
+		// neue Minis (nur Gruppe Minis) kommen dazu: 19 → 32, die 15 bleibt.
+		expect(startKinder).toHaveLength(32);
 		expect(
 			startKinder.filter((k) => k.gruppen.includes('fuechse') || k.gruppen.includes('wichtel'))
 		).toHaveLength(15);
@@ -132,7 +133,22 @@ describe('Startdaten der Verwaltung', () => {
 			{ id: 'k-familie-pichler', name: 'Familie Pichler', art: 'eltern' },
 			{ id: 'k-familie-moser', name: 'Familie Moser', art: 'eltern' },
 			{ id: 'k-familie-gruber', name: 'Familie Gruber', art: 'eltern' },
-			{ id: 'k-familie-lang', name: 'Familie Lang', art: 'eltern' }
+			{ id: 'k-familie-lang', name: 'Familie Lang', art: 'eltern' },
+			// P9a: Eltern-Konten der neuen Minis, Familie Kofler hat zwei Minis.
+			...[
+				'Kofler',
+				'Ebner',
+				'Holzer',
+				'Wallner',
+				'Haas',
+				'Auer',
+				'Riedl',
+				'Seidl',
+				'Wimmer',
+				'Lechner',
+				'Strasser',
+				'Brandl'
+			].map((n) => ({ id: `k-familie-${n.toLowerCase()}`, name: `Familie ${n}`, art: 'eltern' }))
 		]);
 	});
 
@@ -253,10 +269,27 @@ describe('Startdaten der Verwaltung', () => {
 		// `einwilligung: {}` — macht zusammen 2 weitere Ausnahmen, Zahl bleibt bei
 		// 17 - 6 = 11 (19 Kinder gesamt, 8 Ausnahmen). Paket 5c: Ben, Emma, Felix,
 		// Ida und Nora haben jetzt ein Eltern-Konto (gleiche Einwilligung), also
-		// 11 - 5 = 6.
+		// 11 - 5 = 6. P9a: Die neuen Minis haben alle ein Eltern-Konto und zählen
+		// hier nicht (eigener Test in minis.spec.ts), die 6 bleibt.
 		const neu = ['k-ben', 'k-emma', 'k-felix', 'k-ida', 'k-nora'];
+		const neueMinis = [
+			'k-valentin',
+			'k-magdalena',
+			'k-theo',
+			'k-marie',
+			'k-simon',
+			'k-katharina',
+			'k-moritz',
+			'k-julia',
+			'k-tobias',
+			'k-laura-w',
+			'k-laura-l',
+			'k-amelie',
+			'k-rafael'
+		];
 		const andere = startKinder.filter(
 			(k) =>
+				!neueMinis.includes(k.id) &&
 				![
 					'k-lena',
 					'k-jonas',

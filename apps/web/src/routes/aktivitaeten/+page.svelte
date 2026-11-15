@@ -5,11 +5,11 @@
 	import { aktionen, naechsteAktion } from '#lib/demo/aktionen.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { meineMinis } from '#lib/demo/familie.svelte.ts';
-	import { naechsterDienst } from '#lib/demo/minis.ts';
+	import { eigeneKinder, meineMiniIds } from '#lib/demo/familie.svelte.ts';
+	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
+	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
@@ -20,8 +20,19 @@
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const aktion = $derived(naechsteAktion(aktionen, heute));
-	const minis = $derived(meineMinis());
-	const dienst = $derived(naechsterDienst(demo.dienstplan, minis, heute));
+	// P9a (E-P9a-1): die nächste Dienstwoche der eigenen Minis statt eines Einzeldienstes.
+	const minis = $derived(meineMiniIds());
+	const woche = $derived(
+		naechsteDienstwoche(demo.dienstwochen, minis, alleGottesdienste(), jetztLokal())
+	);
+	const wocheNamen = $derived(
+		woche
+			? eigeneKinder()
+					.filter((k) => woche.minis.includes(k.id))
+					.map((k) => k.vorname)
+					.join(', ')
+			: ''
+	);
 	// Leitungsrechte nur mit echter Leitungsperson (siehe Menüseite).
 	const werkzeuge = $derived(
 		navRolle() === 'leitung' && kontoSicht().leitung ? leitungsWerkzeuge(ich()) : []
@@ -58,20 +69,20 @@
 			<span class="icon"><Icon name="minis" groesse={24} /></span>
 			<span class="text">
 				<strong>Minis</strong>
-				<span>Dienstplan und Tausch</span>
+				<span>Dienstwochen und Vertretung</span>
 				<span class="vorschau">
-					{#if dienst}
-						Nächster Dienst{minis.length > 1 ? ` von ${dienst.mini}` : ''}: {formatTag(
-							dienst.gottesdienst.start
+					{#if woche}
+						Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
+							woche.beginn
 						)}
-					{:else}Kein Dienst eingeteilt{/if}
+					{:else}Keine Dienstwoche eingeteilt{/if}
 				</span>
 			</span>
 			<Icon name="chevron-right" groesse={18} />
 		</a>
 		{#if werkzeuge.includes('minis')}
 			<a class="leitung" href={resolve('/leitung/minis')}>
-				<Icon name="dienstplan" groesse={16} /><span>Plan führen</span>
+				<Icon name="minisplan" groesse={16} /><span>Plan führen</span>
 			</a>
 		{/if}
 	</section>

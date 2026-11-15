@@ -1,69 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import {
-	dienstAufgaben,
-	infoAufgaben,
-	kindAufgaben,
-	naechsterDienst,
-	naechsterTermin
-} from './aufgaben';
+import { infoAufgaben, kindAufgaben, naechsterTermin } from './aufgaben';
 import { startKinder } from './demo/verwaltung';
-import type { Gottesdienst, Tauschanfrage } from './demo/minis';
 import type { GruppenInfo } from './demo/infos';
 import type { KalenderTermin } from './demo/termine';
 import type { Kind, Vorschlag } from './verwaltung/modell';
 
-const plan: Gottesdienst[] = [
-	{
-		id: 'g-alt',
-		start: '2026-10-11T09:30',
-		titel: 'Vorbei',
-		dienste: [{ rolle: 'Kreuz', mini: 'Jonas' }]
-	},
-	{
-		id: 'g-a',
-		start: '2026-10-18T09:30',
-		titel: 'Sonntag A',
-		dienste: [
-			{ rolle: 'Leuchter', mini: 'Jonas' },
-			{ rolle: 'Kreuz', mini: 'Mia' }
-		]
-	},
-	{
-		id: 'g-b',
-		start: '2026-10-25T09:30',
-		titel: 'Sonntag B',
-		dienste: [{ rolle: 'Schiffchen', mini: 'Jonas' }]
-	},
-	{
-		id: 'g-weit',
-		start: '2026-11-15T09:30',
-		titel: 'Später',
-		dienste: [{ rolle: 'Leuchter', mini: 'Jonas' }]
-	}
-];
 const heute = '2026-10-16';
 
 describe('Aufgaben auf der Startseite', () => {
-	it('fragt nach offenen Diensten der nächsten 14 Tage', () => {
-		const a = dienstAufgaben(plan, ['Jonas'], [], [], heute);
-		expect(a.map((x) => x.id)).toEqual([
-			'dienst:g-a:Leuchter:Jonas',
-			'dienst:g-b:Schiffchen:Jonas'
-		]);
-		expect(a[0]).toMatchObject({ text: 'Mini-Dienst zusagen', pfad: '/minis' });
-		expect(a[0].unter).toContain('Leuchter');
-	});
-
-	it('lässt zugesagte und zum Tausch angefragte Dienste weg', () => {
-		const tausch: Tauschanfrage[] = [
-			{ id: 'tb', gottesdienstId: 'g-b', rolle: 'Schiffchen', von: 'Jonas' }
-		];
-		expect(dienstAufgaben(plan, ['Jonas'], ['g-a:Leuchter:Jonas'], tausch, heute)).toEqual([]);
-	});
-
-	it('hat ohne eigene Minis nichts zu tun', () => {
-		expect(dienstAufgaben(plan, [], [], [], heute)).toEqual([]);
-	});
+	// P9a (E-P9a-1): „Mini-Dienst zusagen“ entfällt, die nächste Dienstwoche
+	// steht auf der Startseite (Tests in demo/minis.spec.ts).
 
 	it('meldet ungelesene Infos der eigenen Gruppen', () => {
 		const infos: GruppenInfo[] = [
@@ -104,14 +50,6 @@ describe('Aufgaben auf der Startseite', () => {
 		] as KalenderTermin[];
 		expect(naechsterTermin(termine, heute)?.id).toBe('a');
 		expect(naechsterTermin([], heute)).toBeUndefined();
-	});
-
-	it('findet den nächsten eigenen Dienst', () => {
-		expect(naechsterDienst(plan, 'Jonas', heute)).toMatchObject({
-			gottesdienst: { id: 'g-a' },
-			rolle: 'Leuchter'
-		});
-		expect(naechsterDienst(plan, 'Niemand', heute)).toBeUndefined();
 	});
 });
 

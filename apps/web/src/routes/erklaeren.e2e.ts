@@ -33,27 +33,12 @@ test('Erlaubnis-Kachel „Kleingruppe“: ganzer Satz mit Vornamen, Esc schließ
 	await expect(kachel).toBeVisible();
 });
 
-test('Minis: Dienst-Chip erklärt den Dienst, kein Reiter „Was ist was?“, ⓘ am Titel', async ({
-	page
-}) => {
+test('Minis: Glossar im ⓘ am Titel, kein Reiter „Was ist was?“ (P9a)', async ({ page }) => {
 	await page.goto('/minis');
 	await expect(page.getByRole('radio', { name: 'Was ist was?' })).toHaveCount(0);
-	const chip = page
-		.getByRole('main')
-		.getByRole('button', { name: /^(Leuchter|Kreuz|Weihrauchfass|Schiffchen)$/ })
-		.first();
-	const dienst = (await chip.textContent())!.trim();
-	await chip.click();
-	const dialog = page.getByRole('dialog', { name: dienst });
-	await expect(dialog).toBeVisible();
-	await expect(dialog.locator('p')).not.toBeEmpty();
-	await dialog.getByRole('button', { name: 'Verstanden' }).click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(chip).toBeFocused();
-
 	await page.getByRole('button', { name: 'Was heißt „Minis“?' }).click();
 	const alle = page.getByRole('dialog', { name: 'Minis' });
-	for (const d of ['Leuchter', 'Kreuz', 'Weihrauchfass', 'Schiffchen', 'Kredenz', 'Ambo'])
+	for (const d of ['Dienstwoche', 'Team', 'Obermini', 'Minis in Vorbereitung', 'Vertretung'])
 		await expect(alle.getByText(d, { exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);

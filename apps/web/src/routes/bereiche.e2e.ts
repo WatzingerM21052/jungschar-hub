@@ -37,13 +37,22 @@ test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Herbstausflug Tierpark');
 });
 
-test('Minis: Tausch anfragen sofort, mit Rückgängig', async ({ page }) => {
+test('Minis: „Ich kann nicht“ mit Rückfrage, Rückgängig in der Meldung (P9a)', async ({ page }) => {
 	await page.goto('/minis');
-	await page.getByRole('button', { name: 'Tausch anfragen' }).first().click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByText('Tausch angefragt.', { exact: false })).toBeVisible();
+	// Weitere Wochen aufklappen: Je nach Stichtag liegt der nächste offene Gottesdienst dort.
+	const weitere = page.getByText(/^Weitere Wochen/);
+	if (await weitere.count()) await weitere.click();
+	await page
+		.getByRole('main')
+		.getByRole('button', { name: /^Jonas kann nicht/ })
+		.first()
+		.click();
+	const frage = page.getByRole('dialog', { name: 'Für diesen Gottesdienst abmelden?' });
+	await expect(frage).toContainText('Die Abmeldung steht dann für alle Minis im Reiter');
+	await frage.getByRole('button', { name: 'Abmelden' }).click();
+	await expect(page.getByRole('main').getByText('Vertretung gesucht')).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByText('Tausch angefragt.', { exact: false })).toHaveCount(0);
+	await expect(page.getByRole('main').getByText('Vertretung gesucht')).toHaveCount(0);
 });
 
 test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
@@ -55,19 +64,25 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Jonas anmelden' })).toBeVisible();
 });
 
-test('Minis: Tauschbörse übernehmen und Glossar', async ({ page }) => {
+test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ page }) => {
 	await page.goto('/minis');
-	await page.getByRole('radio', { name: /Tausch/ }).check();
-	// Betrifft nur einen selbst: sofort, mit Rückgängig (Spez. §4.1).
-	await page.getByRole('button', { name: 'Ich kann übernehmen' }).first().click();
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByText('Du hast dich gemeldet')).toBeVisible();
+	await page.getByRole('radio', { name: /^Vertretung/ }).check();
+	await page
+		.getByRole('button', { name: /^Jonas übernimmt: / })
+		.first()
+		.click();
+	await page
+		.getByRole('dialog', { name: 'Vertretung übernehmen?' })
+		.getByRole('button', { name: 'Übernehmen' })
+		.click();
+	const status = page.getByRole('main').getByText('Jonas übernimmt, wartet auf Bestätigung');
+	await expect(status).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByText('Du hast dich gemeldet')).toHaveCount(0);
-	// Design-Runde B2: „Was ist was?“ steht jetzt im ⓘ am Titel.
+	await expect(status).toHaveCount(0);
+	// Design-Runde B2: Erklärungen im ⓘ am Titel, P9a ohne liturgische Begriffe.
 	await expect(page.getByRole('radio', { name: 'Was ist was?' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Was heißt „Minis“?' }).click();
-	await expect(page.getByRole('dialog').getByText(/Thuribel/)).toBeVisible();
+	await expect(page.getByRole('dialog').getByText('Obermini', { exact: true })).toBeVisible();
 });
 
 test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {
