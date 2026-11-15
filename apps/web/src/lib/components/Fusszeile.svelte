@@ -103,13 +103,18 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
+	/*
+	 * Als Text gesetzt, nicht als Flex-Reihe: So gleicht `text-wrap: balance` die
+	 * Zeilen aus (am Handy drei und zwei Links statt vier und einem allein).
+	 */
 	ul {
 		list-style: none;
 		margin: 0 calc(-1 * var(--abstand-2));
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		text-wrap: balance;
+	}
+	li {
+		display: inline-block;
 	}
 	/* Sichtbar kompakt, die Trefferfläche ist trotzdem 44 px hoch (Padding statt Schrift). */
 	a {
