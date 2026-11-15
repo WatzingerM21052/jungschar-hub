@@ -51,7 +51,7 @@ Grenzen (römischer Kalender, Österreich):
 
 Farben: violett (Advent, Fastenzeit), weiß/gold (Weihnachten, Ostern), grün (Jahreskreis), rot (Pfingsten). Rosa (Gaudete/Laetare) und rot (Palmsonntag, Karfreitag) bleiben weg: Die Woche zeigt die Zeit, nicht den Einzeltag.
 
-**Titel:** Die Zeiten der Wochen werden gezählt. Jahreskreis fällt weg, sobald eine andere Zeit mindestens 2 Wochen hat (er ist der „Normalfall“ und soll Festzeiten nicht verdrängen). Von den übrigen kommen die zwei mit den meisten Wochen in den Titel (bei Gleichstand die frühere), in zeitlicher Reihenfolge, verbunden mit „&“. Beispiele: Plan 11.10.2026–9.1.2027 (7 Jahreskreis, 4 Advent, 2 Weihnachten) → „Advent & Weihnachten“; Fastenzeit + Ostern → „Fastenzeit & Ostern“; nur Jahreskreis → „Zeit im Jahreskreis“. `leitendeZeit` (Farbe und Motiv) folgt derselben Zählung: die erste Zeit des Titels. Kurzformen für den Titel: „Advent“, „Weihnachten“, „Jahreskreis“, „Fastenzeit“, „Ostern“, „Pfingsten“ (`zeitKurz`).
+**Titel:** Wochen je Zeit zählen. **Nur Zeiten mit mindestens 2 Wochen zählen.** Zählt außer Jahreskreis keine Zeit, heißt die Ausgabe „Zeit im Jahreskreis“. Sonst entfällt der Jahreskreis; von den zählenden Festzeiten die zwei mit den meisten Wochen (Gleichstand: frühere), in zeitlicher Reihenfolge. Zwei Zeiten: `zeitKurz` mit „ & “ („Fastenzeit & Ostern“); eine Zeit: `zeitName` („Osterzeit“). `leitendeZeit` = erste Zeit des Titels (bzw. `jahreskreis`). Beispiele: Plan ab 5.4.2026 → „Osterzeit“; ab 5.7.2026 → „Zeit im Jahreskreis“; ab 11.10.2026 → „Advent & Weihnachten“; ab 10.1.2027 → „Fastenzeit & Ostern“.
 
 ## 4. Ausgaben (Modell)
 
@@ -94,6 +94,8 @@ Verhalten:
 - Beim Öffnen ist die aktuelle Ausgabe gewählt; „Heute“ kehrt dorthin zurück und scrollt zur laufenden Woche.
 - „Gehe zu“ wählt die Ausgabe (auch im Archiv) und scrollt zur Woche; ohne Treffer eine Meldung in `role="status"`: „Für den 3. März gibt es noch keinen Plan.“ bzw. „Pläne älter als 12 Monate sind nicht mehr gespeichert.“
 - Ausführlich/Kompakt wird in `localStorage` (`jungschar-hub:minis-katalog-ansicht`) gemerkt, mit `try/catch`; ohne Speicher gilt Ausführlich.
+- **Lücke zwischen Plänen:** ohne aktuelle Ausgabe ist die jüngste Archiv-Ausgabe offen, darüber „Der nächste Plan ist noch nicht veröffentlicht.“; ganz ohne Ausgaben „Noch kein Minis-Plan veröffentlicht.“
+- **Liturgisch Weiß** wird als Gold/Creme mit sichtbarem Rand gezeigt, nie Weiß auf Weiß.
 - Blättern ist ruhig: kein Hüpfen, kein `transform` auf Klickzielen; ein kurzer Übergang nur, wenn `prefers-reduced-motion` nicht gesetzt ist.
 
 Einbau:

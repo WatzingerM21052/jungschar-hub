@@ -90,7 +90,9 @@ export function ausgabeAm(
 - Ostern nach Meeus/Jones/Butcher (gregorianisch).
 - Advent: ab 1. Adventsonntag (der Sonntag zwischen 27.11. und 3.12.) bis 23.12. Weihnachtszeit: 24.12. bis einschließlich Taufe des Herrn = Sonntag nach dem 6.1. (ist der 6.1. ein Sonntag: 13.1.). Fastenzeit: Aschermittwoch (Ostern − 46) bis Karsamstag. Osterzeit: Ostersonntag bis Samstag vor Pfingsten. Pfingsten: Pfingstsonntag (Ostern + 49) bis Samstag danach. Sonst Jahreskreis.
 - `zeitDerWoche(beginn)` = `zeitAm(beginn)` (beginn ist ein Sonntag).
-- Titel: Wochen je Zeit zählen; Jahreskreis entfällt, sobald eine andere Zeit ≥ 2 Wochen hat; von den übrigen die zwei mit den meisten Wochen (Gleichstand: frühere), in zeitlicher Reihenfolge mit „ & “ aus `zeitKurz`; bleibt nur Jahreskreis: „Zeit im Jahreskreis“. `leitendeZeit` = erste Zeit des Titels.
+- Titel: Wochen je Zeit zählen. **Nur Zeiten mit mindestens 2 Wochen zählen.** Zählt außer Jahreskreis keine Zeit, heißt die Ausgabe „Zeit im Jahreskreis“. Sonst entfällt der Jahreskreis; von den zählenden Festzeiten die zwei mit den meisten Wochen (Gleichstand: frühere), in zeitlicher Reihenfolge. Zwei Zeiten: `zeitKurz` mit „ & “ („Fastenzeit & Ostern“); eine Zeit: `zeitName` („Osterzeit“). `leitendeZeit` = erste Zeit des Titels (bzw. `jahreskreis`).
+- Feste Erwartungen (in `kirchenjahr.spec.ts` aufnehmen): A 2026-04-05, 13 Wochen (7 Ostern, 1 Pfingsten, 5 Jahreskreis) → „Osterzeit“; B 2026-07-05, 14 Wochen → „Zeit im Jahreskreis“; C 2026-10-11, 13 Wochen → „Advent & Weihnachten“; Entwurf 2027-01-10, 13 Wochen (1 Weihnachten, 4 Jahreskreis, 6 Fastenzeit, 2 Ostern) → „Fastenzeit & Ostern“.
+- `archivGrenze`: gleicher Tag zwölf Monate früher; gibt es den Tag nicht (29.2.), der letzte Tag des Monats (28.2.).
 - `katalog`: `aktuell` = Ausgabe mit `beginn <= heute <= ende`, sonst die nächste künftige, sonst `null`; `kuenftig` = alle mit `beginn > heute` außer `aktuell`, aufsteigend; `archiv` = `ende < heute` und `ende >= archivGrenze(heute)`, absteigend.
 - `ausgabeAm`: Treffer, wenn `beginn <= tag <= ende` und `ende >= archivGrenze(heute)`; sonst `zu-alt`, wenn `tag < archivGrenze(heute)`, sonst `kein-plan`.
 
@@ -153,6 +155,12 @@ describe("ausgabeTitel", () => {
     expect(ausgabeTitel(w)).toBe("Advent & Weihnachten");
     expect(leitendeZeit(w)).toBe("advent");
   });
+  it("Ausgabe A ab Ostersonntag 2026 → „Osterzeit“", () =>
+    expect(ausgabeTitel(wochenAb("2026-04-05", 13))).toBe("Osterzeit"));
+  it("Entwurf ab 10.1.2027 → „Fastenzeit & Ostern“", () =>
+    expect(ausgabeTitel(wochenAb("2027-01-10", 13))).toBe(
+      "Fastenzeit & Ostern",
+    ));
   it("nur Jahreskreis", () =>
     expect(ausgabeTitel(wochenAb("2026-07-05", 10))).toBe(
       "Zeit im Jahreskreis",
@@ -217,6 +225,9 @@ export function ausgabeBeschriften(
 - [ ] **Schritt 1:** Failing Tests in `minisPlanAktionen.spec.ts` schreiben.
 - [ ] **Schritt 2:** Zustand, Startdaten, Aktionen umsetzen; betroffene bestehende Tests gezielt laufen lassen und anpassen.
 - [ ] **Schritt 3:** Prüfliste ergänzen.
+
+**Vorab prüfen (Risiko durch vergangene Wochen):** Per Suche alle Stellen finden, die sich auf Position oder Anzahl in `demo.dienstwochen`/`startDienstwochen` verlassen: `zielGroesse(anzahl, wochenNummer)` im Reiter „Plan“, `[0]`, `.at(-1)` ohne Sortierung, „erste veröffentlichte Woche“, die Kalender-Markierung der eigenen Dienstwoche, „Meine Wochen“ und `naechsteDienstwoche`. `demo.dienstwochen` bleibt **nach `beginn` sortiert**. Vergangene Wochen dürfen in „Meine Wochen“, Startseite und Kalender nur so erscheinen, wie es vergangene Wochen dort schon tun (keine neuen Hinweise, keine Markierungen in der Zukunft). Wochennummern für `zielGroesse` zählen je Ausgabe ab 0.
+
 - [ ] **Schritt 4:** Commit „P9c Task 2: Ausgaben im Zustand, Veröffentlichen mit Titel und Gruß“.
 
 ---
@@ -245,6 +256,10 @@ export const motive: Record<Zeit, Component>;
 
 **Verhalten:** Spez. §5 vollständig (Regal als `tablist` mit Pfeiltasten, Archiv am Regalende mit „Zurück zu aktuell“, Heft mit Titelblatt, Wochenzeilen, Kompakt-Bänder, „Gehe zu“ mit `role="status"`-Meldungen „Für den 3. März gibt es noch keinen Plan.“ / „Pläne älter als 12 Monate sind nicht mehr gespeichert.“, „Heute“, Ansicht in `localStorage` `jungschar-hub:minis-katalog-ansicht` mit try/catch, Voreinstellung Ausführlich, Übergang nur ohne `prefers-reduced-motion`). Namen- und Obermini-/„+“-Darstellung aus der bestehenden `PlanTabelle.svelte` übernehmen (dort nachsehen, wie `anzeigeNamen` und das Schild-Icon verwendet werden). Regal scrollt bei 390 px in sich, die Seite nie waagrecht.
 
+**Lücke zwischen Plänen:** Ist `aktuell` `null` (z. B. nach dem 9.1. ohne neuen Plan), zeigt der Katalog die jüngste Archiv-Ausgabe offen und darüber den Hinweis „Der nächste Plan ist noch nicht veröffentlicht.“; ohne Archiv: leerer Zustand „Noch kein Minis-Plan veröffentlicht.“. Beides mit Komponenten-Test.
+
+**Liturgisch Weiß:** Nie Weiß auf Weiß. `--liturgie-weiss` ist ein Gold-/Cremeton: Wochenstrich gold mit sichtbarem Rand, Titelblatt als Goldverlauf mit dunkler Schrift (Kontrast ≥ 4,5:1). Prüffall: Ausgabe A („Osterzeit“).
+
 - [ ] **Schritt 1:** Komponenten-Tests schreiben: aktuelle Ausgabe offen (Titel „Advent & Weihnachten“ sichtbar), Wechsel per Klick und Pfeiltaste, Archiv öffnen/zurück, „Gehe zu“ alle drei Ergebnisse, „Heute“, Umschalter merkt Wahl (mit gemocktem und mit werfendem `localStorage`), eigene Woche markiert (zugänglicher Text, z. B. „deine Woche“), Zeitname je Woche im Text vorhanden, Woche für alle zeigt „Wir bitten ALLE Minis“, Feiertag mit ✦.
 - [ ] **Schritt 2:** Umsetzen, Tests → PASS.
 - [ ] **Schritt 3:** Commit „P9c Task 3: Katalog mit Regal, Heft, Kompakt und Archiv“.
@@ -268,6 +283,6 @@ export const motive: Record<Zeit, Component>;
 2. Markus (`direktAls(page, 'minis', '/leitung/minis')`): Reiter „Plan“ → ⋯ → Titel „Minis im Advent“ und Gruß setzen → sichtbar → Reiter „Neu“ → Vorschlag → Vorschau zeigt automatischen Titel → Titel ändern → veröffentlichen → im Reiter „Plan“ steht die neue Ausgabe im Regal.
 
 - [ ] **Schritt 1:** Einbau und Vorschau umsetzen, Komponenten-Tests der Seiten anpassen.
-- [ ] **Schritt 2:** E2E schreiben, gezielt laufen lassen (betroffene Dateien: `minisplan.e2e.ts`, `minis-katalog.e2e.ts`, `leitung.e2e.ts`, `bereiche.e2e.ts`, `startseite.e2e.ts` soweit Minis betroffen), je handy+pc.
-- [ ] **Schritt 3:** Screenshots 390 und 1920 px (Familie Plan ausführlich/kompakt/Archiv, Leitung Plan, Neu mit Vorschau) nach Scratchpad `bilder/p9c/`, Liste der Pfade im Bericht.
+- [ ] **Schritt 2:** E2E schreiben, gezielt laufen lassen (betroffene Dateien: `minisplan.e2e.ts`, `minis-katalog.e2e.ts`, `leitung.e2e.ts`, `bereiche.e2e.ts`, `startseite.e2e.ts` soweit Minis betroffen, `kalender*.e2e.ts` wegen der Markierung der eigenen Dienstwoche), je handy+pc.
+- [ ] **Schritt 3:** Screenshots 390 px (Playwright; die PC-Sichtung macht der Controller selbst in Brave) (Familie Plan ausführlich/kompakt/Archiv, Leitung Plan, Neu mit Vorschau) nach Scratchpad `bilder/p9c/`, Liste der Pfade im Bericht.
 - [ ] **Schritt 4:** Commit „P9c Task 4: Katalog in /minis und /leitung/minis, Vorschau, Druck je Ausgabe, E2E“.
