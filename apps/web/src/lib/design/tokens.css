@@ -107,6 +107,27 @@
 	--erfolg-flaeche: #e7f3e7;
 	--erfolg-rand: #b9dbbb;
 
+	/*
+	 * Liturgische Farben im Minis-Katalog (Rework P9c, Spez. §5): Titelblatt,
+	 * Buchrücken und Wochenstrich. Weiß ist ein Gold-/Cremeton mit dunkler
+	 * Schrift und sichtbarem Rand, nie Weiß auf Weiß. Kontrast Schrift/Fläche
+	 * nach WCAG 2.x: Violett 8,7:1, Grün 6,4:1, Rot 7,2:1 (weiße Schrift);
+	 * Gold 9,9:1 auf Creme und 7,0:1 auf dem dunkleren Gold des Verlaufs.
+	 * Der Goldrand hebt sich mit 5,1:1 von Weiß ab (der Goldstrich selbst
+	 * nur 2,2:1, darum immer mit Rand).
+	 */
+	--liturgie-violett: #5b3a8a;
+	--liturgie-violett-text: #ffffff;
+	--liturgie-gruen: #2f6b3a;
+	--liturgie-gruen-text: #ffffff;
+	--liturgie-rot: #a32a26;
+	--liturgie-rot-text: #ffffff;
+	--liturgie-weiss: #d4a72c;
+	--liturgie-weiss-hell: #f7ecc8;
+	--liturgie-weiss-tief: #e3c673;
+	--liturgie-weiss-rand: #8a6a12;
+	--liturgie-weiss-text: #4a3500;
+
 	/* Schrift */
 	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
 	--schrift-text: 'DM Sans', system-ui, sans-serif;
