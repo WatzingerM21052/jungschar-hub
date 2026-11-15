@@ -4,6 +4,9 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
+	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
+	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -12,9 +15,11 @@
 	import {
 		alleGottesdienste,
 		alleMinis,
+		eintragenHinderung,
 		jetztLokal,
 		uebernahmeAblehnen,
-		vertretungBestaetigen
+		vertretungBestaetigen,
+		vertretungEintragen
 	} from '#lib/demo/minisAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
@@ -30,13 +35,14 @@
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * Minis-Plan im Leitungsraum (Rework P9a, Spez. §5, Übergang bis P9b):
-	 * Vertretungen bestätigen oder ablehnen, den Plan lesend mit Hinweisen je
-	 * Woche. Umstellen und Veröffentlichen kommen mit P9b.
+	 * Minis-Plan im Leitungsraum (Rework P9a/P9b): Reiter Vertretungen, Plan,
+	 * Neuer Plan und Minis (E-P9b-1). Vertretungen bestätigen oder ablehnen,
+	 * den veröffentlichten Plan lesend mit Hinweisen je Woche, einen neuen Plan
+	 * vorschlagen, umstellen und veröffentlichen.
 	 */
 	const jetzt = jetztLokal();
 
-	type Bereich = 'vertretungen' | 'plan';
+	type Bereich = 'vertretungen' | 'plan' | 'neu' | 'minis';
 	let bereich = $state<Bereich>('vertretungen');
 
 	const minis = $derived(alleMinis());
@@ -116,6 +122,32 @@
 		});
 	}
 
+	// Vertretung von Hand (P9b Spez. §4): nur Minis, die einspringen können.
+	let eintragenFuer = $state<Vertretung | null>(null);
+	let eintragenOffen = $state(false);
+	let eintragenWer = $state('');
+	let eintragenFehlt = $state(false);
+	function eintragenOeffnen(v: Vertretung) {
+		eintragenFuer = v;
+		eintragenWer = '';
+		eintragenFehlt = false;
+		eintragenOffen = true;
+	}
+	function eintragenPruefen(): boolean {
+		eintragenFehlt = !eintragenWer;
+		return !eintragenFehlt;
+	}
+	function eintragen() {
+		const v = eintragenFuer;
+		if (!v) return;
+		const wer = eintragenWer;
+		const umkehr = vertretungEintragen(v.id, wer);
+		if (umkehr)
+			melden(`Eingetragen und bestätigt: ${name(wer)} übernimmt für ${name(v.von)}.`, {
+				rueckgaengig: umkehr
+			});
+	}
+
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
 	const darf = $derived(darfMinisFuehren(ich()));
 </script>
@@ -125,7 +157,7 @@
 
 <SeitenKopf
 	titel={wortschatz.minisDienstplan.name}
-	untertitel="Vertretungen bestätigen und den Plan im Blick behalten."
+	untertitel="Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen."
 />
 
 {#if !darf}
@@ -139,8 +171,11 @@
 		<Umschalter
 			bezeichnung="Bereich"
 			optionen={[
-				{ id: 'vertretungen', label: `Vertretungen (${wartend.length})` },
-				{ id: 'plan', label: 'Plan' }
+				// Kurz, damit alle vier auch bei 390 px nebeneinander passen (P9b-Fix).
+				{ id: 'vertretungen', label: `Vertretung (${wartend.length})` },
+				{ id: 'plan', label: 'Plan' },
+				{ id: 'neu', label: 'Neu' },
+				{ id: 'minis', label: 'Minis' }
 			]}
 			bind:wert={bereich}
 		/>
@@ -202,14 +237,24 @@
 								? 'Aus einem Zeitraum „kann nicht“. Die Anfrage ging an alle Minis.'
 								: 'Noch niemand hat übernommen. Die Anfrage ging an alle Minis.'}
 						</p>
+						<div class="knoepfe">
+							<Knopf
+								aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
+								onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+							>
+						</div>
 					</li>
 				{/each}
 			</ul>
 		{/if}
-	{:else}
+	{:else if bereich === 'plan'}
 		<InfoBox>
-			Der Plan ist veröffentlicht. Umstellen und einen neuen Plan erstellen kommt bald dazu.
+			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
+			„Neu“.
 		</InfoBox>
+		<div class="druck-knopf">
+			<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
+		</div>
 		<div class="plan">
 			<PlanTabelle
 				wochen={veroeffentlicht}
@@ -220,6 +265,54 @@
 				{hinweise}
 			/>
 		</div>
+		<PlanDruck
+			wochen={veroeffentlicht}
+			{gottesdienste}
+			{namen}
+			{inVorbereitung}
+			{oberminis}
+			heute={jetzt.slice(0, 10)}
+		/>
+	{:else if bereich === 'neu'}
+		<NeuerPlan />
+	{:else if bereich === 'minis'}
+		<MinisPflegen />
+	{/if}
+
+	{#if eintragenFuer}
+		{@const v = eintragenFuer}
+		{@const g = gd(v.gottesdienstId)}
+		<Bestaetigung
+			bind:offen={eintragenOffen}
+			titel="Wer übernimmt für {name(v.von)}?"
+			bestaetigenText="Eintragen und bestätigen"
+			pruefen={eintragenPruefen}
+			onbestaetigen={eintragen}
+		>
+			<p class="dialog-text">
+				{g ? `${wann(g)} · ${g.titel}. ` : ''}Für Absprachen am Telefon oder persönlich: Die
+				Vertretung gilt damit sofort.
+			</p>
+			<fieldset class="wahl-liste">
+				<legend class="vorlesen">Mini auswählen</legend>
+				{#each [...minis].sort((a, b) => a.name.localeCompare(b.name, 'de')) as m (m.id)}
+					{@const grund = eintragenHinderung(v.id, m.id)}
+					<label class="wahl" class:aus={!!grund}>
+						<input
+							type="radio"
+							name="eintragen"
+							value={m.id}
+							disabled={!!grund}
+							bind:group={eintragenWer}
+						/>
+						<span
+							>{m.name}{#if grund}<span class="grund"> · {grund}</span>{/if}</span
+						>
+					</label>
+				{/each}
+			</fieldset>
+			{#if eintragenFehlt}<p class="fehler" role="alert">Bitte einen Mini auswählen.</p>{/if}
+		</Bestaetigung>
 	{/if}
 
 	{#if frage}
@@ -308,5 +401,53 @@
 	}
 	.plan {
 		margin-top: var(--abstand-3);
+	}
+	.druck-knopf {
+		margin-top: var(--abstand-3);
+	}
+	.dialog-text {
+		margin: 0 0 var(--abstand-2);
+	}
+	.wahl-liste {
+		border: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.wahl {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.wahl input {
+		width: 20px;
+		height: 20px;
+		flex: none;
+		accent-color: var(--akzent);
+	}
+	.wahl.aus {
+		color: var(--text-leise);
+		cursor: default;
+	}
+	.grund {
+		font-size: 14px;
+	}
+	.fehler {
+		margin: 0;
+		color: var(--warnung);
+		font-weight: 600;
+	}
+	.vorlesen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

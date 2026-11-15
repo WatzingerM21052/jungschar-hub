@@ -11,7 +11,7 @@ import Seite from './+page.svelte';
  * Startdaten: eine Vertretung wartet, eine ist noch offen (nach dem 12.12.).
  */
 const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
-const dialog = (name: string) => page.getByRole('dialog', { name });
+const dialog = (name: string | RegExp) => page.getByRole('dialog', { name });
 
 beforeEach(() => demoZuruecksetzen());
 
@@ -20,8 +20,8 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('minis');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretungen/ }))
-			.toHaveAccessibleName('Vertretungen (1)');
+			.element(page.getByRole('radio', { name: /^Vertretung/ }))
+			.toHaveAccessibleName('Vertretung (1)');
 		const wartet = v('v-start-wartet')!;
 		const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 		await expect.element(karte).toBeVisible();
@@ -60,9 +60,10 @@ describe('Leitung: Minis-Plan', () => {
 		// Eine Woche ohne Obermini und mit nur zwei Minis.
 		demo.dienstwochen[1].minis = ['k-theo', 'k-marie'];
 		await render(Seite);
-		await page.getByRole('radio', { name: 'Plan' }).click();
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(document.querySelectorAll('table tbody tr')).toHaveLength(13);
+		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
+		expect(document.querySelectorAll('table.plan tbody tr')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
 		expect(page.getByRole('table').getByRole('button').elements()).toHaveLength(0);
@@ -73,6 +74,43 @@ describe('Leitung: Minis-Plan', () => {
 		await render(Seite);
 		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, P9b', () => {
+	it('vier kurze Reiter: Vertretung, Plan, Neu, Minis', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const namen = page
+			.getByRole('radiogroup', { name: 'Bereich' })
+			.getByRole('radio')
+			.elements()
+			.map((r) => r.parentElement?.textContent?.trim());
+		expect(namen).toEqual(['Vertretung (1)', 'Plan', 'Neu', 'Minis']);
+		await page.getByRole('radio', { name: 'Minis', exact: true }).click();
+		await expect.element(page.getByText(/davon 3 Oberminis/)).toBeVisible();
+	});
+
+	it('Jemanden eintragen: nur wer kann, sofort bestätigt', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('button', { name: /^Jemanden eintragen für/ }).click();
+		const d = dialog(/^Wer übernimmt für/);
+		await expect.element(d).toBeVisible();
+		// Ohne Auswahl geht es nicht.
+		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
+		await expect.element(d.getByRole('alert')).toBeVisible();
+		const offen = v('v-start-offen')!;
+		const w = demo.dienstwochen.find((x) => x.id === offen.dienstwocheId)!;
+		const dabei = w.minis.find((id) => id !== offen.von)!;
+		const dabeiName = demo.kinder.find((k) => k.id === dabei)!.vorname;
+		await expect
+			.element(d.getByRole('radio', { name: new RegExp(`^${dabeiName}`) }))
+			.toBeDisabled();
+		await d.getByRole('radio', { name: 'Jonas', exact: true }).click();
+		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
+		expect(v('v-start-offen')).toMatchObject({ uebernimmt: 'k-jonas', bestaetigt: true });
+		expect(page.getByRole('heading', { name: 'Noch ohne Vertretung' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -90,8 +128,8 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		});
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretungen/ }))
-			.toHaveAccessibleName('Vertretungen (1)');
+			.element(page.getByRole('radio', { name: /^Vertretung/ }))
+			.toHaveAccessibleName('Vertretung (1)');
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(1);
 	});
 
@@ -99,9 +137,9 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		anmelden('minis');
 		await render(Seite);
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
-		await page.getByRole('radio', { name: 'Plan' }).click();
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(document.querySelector('table')!.textContent).toContain('(Obermini)');
+		expect(document.querySelector('table.plan')!.textContent).toContain('(Obermini)');
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});

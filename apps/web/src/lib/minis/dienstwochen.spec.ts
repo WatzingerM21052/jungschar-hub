@@ -5,6 +5,7 @@ import {
 	ersatzMeldungen,
 	gottesdiensteDerWoche,
 	teamsBilden,
+	teamZielGroesse,
 	kannMelden,
 	kurzfristig,
 	verhindertInWoche,
@@ -65,6 +66,15 @@ describe('Zielgröße: 5, der Rest der Reihe nach als Sechste', () => {
 	it('teilbar durch 5: immer 5; unter 5: alle', () => {
 		expect([0, 1, 2].map((n) => zielGroesse(10, n))).toEqual([5, 5, 5]);
 		expect(zielGroesse(4, 0)).toBe(4);
+	});
+	it('je Team: 14 auf 2 Teams zu 7, 17 auf 3 Teams zu 6, 6, 5', () => {
+		expect([0, 1].map((t) => teamZielGroesse(14, 2, t))).toEqual([7, 7]);
+		expect([0, 1, 2].map((t) => teamZielGroesse(17, 3, t))).toEqual([6, 6, 5]);
+		expect(teamZielGroesse(3, 0, 0)).toBe(3);
+	});
+	it('größer als geplant: Geschwister nur nennen, wenn welche dabei sind', () => {
+		const sieben = ['m1', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'];
+		expect(wochenHinweise({ minis: sieben }, zwoelf, 6)).toEqual(['mehr-als-geplant']);
 	});
 });
 

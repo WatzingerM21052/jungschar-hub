@@ -25,17 +25,23 @@
 	/*
 	 * Schmal (z. B. vier Reiter bei 390 px) passt die Reihe nicht in die Breite:
 	 * Sie scrollt dann waagrecht, statt abgeschnitten zu werden (Brief §8), und
-	 * der gewählte Reiter rückt ins Bild.
+	 * der gewählte Reiter rückt ins Bild, samt dem Innenabstand der Reihe.
+	 * Gemessen wird am Bildschirm (getBoundingClientRect), nicht mit
+	 * offsetLeft: Das zählte Rand und Innenabstand doppelt, und nach dem
+	 * Zurückwechseln blieb der erste Reiter ein Stück abgeschnitten (P9b-Fix).
 	 */
 	let reihe = $state<HTMLDivElement>();
 	$effect(() => {
 		void wert;
 		const aktiv = reihe?.querySelector<HTMLElement>('label.aktiv');
 		if (!reihe || !aktiv || reihe.scrollWidth <= reihe.clientWidth) return;
-		const links = aktiv.offsetLeft - reihe.offsetLeft;
-		if (links < reihe.scrollLeft) reihe.scrollLeft = links - 4;
-		else if (links + aktiv.offsetWidth > reihe.scrollLeft + reihe.clientWidth)
-			reihe.scrollLeft = links + aktiv.offsetWidth - reihe.clientWidth + 4;
+		const r = reihe.getBoundingClientRect();
+		const a = aktiv.getBoundingClientRect();
+		const innenLinks = r.left + reihe.clientLeft;
+		const innenRechts = innenLinks + reihe.clientWidth;
+		const rand = parseFloat(getComputedStyle(reihe).paddingLeft) || 0;
+		if (a.left - rand < innenLinks) reihe.scrollLeft += a.left - rand - innenLinks;
+		else if (a.right + rand > innenRechts) reihe.scrollLeft += a.right + rand - innenRechts;
 	});
 </script>
 

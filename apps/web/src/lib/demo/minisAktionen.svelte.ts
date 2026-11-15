@@ -15,7 +15,9 @@
  */
 import {
 	darfUebernehmen,
+	dientBei,
 	ersatzMeldungen,
+	verhindertAm,
 	gottesdiensteDerWoche,
 	kannMelden,
 	uebernahmeMoeglich,
@@ -34,7 +36,7 @@ import {
 import { demo, demoJetzt, neueId, type Umkehr } from './zustand.svelte';
 
 /** Die Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen). */
-export const alleMinis = () => minisAus(demo.kinder, demo.minisMerkmale);
+export const alleMinis = () => minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
 
 /** Die Gottesdienste aus dem Kalender des Demo-Zustands, ohne abgesagte. */
 export const alleGottesdienste = (): PlanGottesdienst[] =>
@@ -44,7 +46,7 @@ export const alleGottesdienste = (): PlanGottesdienst[] =>
 export const jetztLokal = () => lokalIso(demoJetzt());
 
 /** Leitungsansicht und Recht am Minis-Plan (P0b). Unbekannte Person: nie. */
-function darfPlanFuehren(): boolean {
+export function darfPlanFuehren(): boolean {
 	if (demo.rolle !== 'leitung') return false;
 	const ich = demo.personen.find((p) => p.id === demo.ichId);
 	return !!ich && darfMinisFuehren(ich);
@@ -206,6 +208,67 @@ export function uebernahmeAblehnen(vertretungId: string): Umkehr | null {
 	return () => {
 		const jetzt = vertretung(vertretungId);
 		if (jetzt && !jetzt.bestaetigt && !jetzt.uebernimmt) jetzt.uebernimmt = wer;
+	};
+}
+
+/**
+ * Darf dieser Mini bei dieser Vertretung einspringen (für die Auswahl im
+ * Dialog „Jemanden eintragen“, P9b Spez. §4)? Gleiche Regeln wie beim
+ * Eintragen, ohne Rollenprüfung.
+ */
+export function eintragenMoeglich(vertretungId: string, kindId: string): boolean {
+	const v = vertretung(vertretungId);
+	if (!v || v.bestaetigt || v.uebernimmt) return false;
+	if (!alleMinis().some((m) => m.id === kindId)) return false;
+	const w = woche(v.dienstwocheId);
+	const g = w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!w || !g || !kannMelden(g, jetztLokal())) return false;
+	return uebernahmeMoeglich({
+		vertretung: v,
+		miniId: kindId,
+		woche: w,
+		gottesdienst: g,
+		vertretungen: demo.vertretungen,
+		zeitraeume: demo.zeitraeume
+	});
+}
+
+/**
+ * Warum ein Mini bei dieser Vertretung nicht einspringen kann, als kurzer
+ * Text für die ausgegrauten Einträge im Dialog. `null`: Er kann.
+ */
+export function eintragenHinderung(vertretungId: string, kindId: string): string | null {
+	if (eintragenMoeglich(vertretungId, kindId)) return null;
+	const v = vertretung(vertretungId);
+	const w = v && woche(v.dienstwocheId);
+	const g = v && w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!v || !w || !g) return 'Gottesdienst nicht mehr im Plan';
+	if (!kannMelden(g, jetztLokal())) return 'Gottesdienst hat schon begonnen';
+	if (v.uebernimmt || v.bestaetigt) return 'Vertretung ist schon vergeben';
+	if (!alleMinis().some((m) => m.id === kindId)) return 'kein Mini';
+	if (v.von === kindId) return 'hat sich abgemeldet';
+	if (dientBei(w, g.id, demo.vertretungen).includes(kindId)) return 'ist schon eingeteilt';
+	if (verhindertAm(demo.zeitraeume, kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
+	return 'ist beim Gottesdienst schon verplant';
+}
+
+/**
+ * Vertretung von Hand (E-P9-7, P9b Spez. §4): Die Minis-Verantwortlichen
+ * tragen jemanden ein, der mündlich oder am Telefon zugesagt hat. Die
+ * Vertretung ist damit sofort bestätigt. Nur für offene Meldungen vor Beginn
+ * und nur, wenn `uebernahmeMoeglich` gilt.
+ */
+export function vertretungEintragen(vertretungId: string, kindId: string): Umkehr | null {
+	if (!darfPlanFuehren() || !eintragenMoeglich(vertretungId, kindId)) return null;
+	const v = vertretung(vertretungId)!;
+	v.uebernimmt = kindId;
+	v.bestaetigt = true;
+	return () => {
+		const jetzt = vertretung(vertretungId);
+		if (jetzt && jetzt.bestaetigt && jetzt.uebernimmt === kindId) {
+			jetzt.bestaetigt = false;
+			jetzt.uebernimmt = undefined;
+		}
 	};
 }
 

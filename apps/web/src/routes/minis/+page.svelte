@@ -6,6 +6,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import PlanTabelle from '#lib/components/minis/PlanTabelle.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -464,6 +465,9 @@
 		</div>
 	</section>
 {:else if bereich === 'plan'}
+	<div class="druck-knopf">
+		<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
+	</div>
 	<PlanTabelle
 		wochen={demo.dienstwochen.filter((w) => w.veroeffentlicht)}
 		{gottesdienste}
@@ -472,6 +476,14 @@
 		{oberminis}
 		eigene={minis}
 		eigeneText={fuerKind ? '(eure Dienstwoche)' : '(deine Dienstwoche)'}
+	/>
+	<PlanDruck
+		wochen={demo.dienstwochen}
+		{gottesdienste}
+		{namen}
+		{inVorbereitung}
+		{oberminis}
+		{heute}
 	/>
 {:else if bereich === 'vertretung'}
 	<InfoBox
@@ -875,5 +887,8 @@
 	}
 	.offiziell {
 		padding-top: var(--abstand-5);
+	}
+	.druck-knopf {
+		margin-bottom: var(--abstand-3);
 	}
 </style>

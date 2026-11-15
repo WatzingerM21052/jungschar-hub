@@ -231,14 +231,41 @@ describe('Plan', () => {
 		await reiter('Plan').click();
 		const tabelle = page.getByRole('table');
 		await expect.element(tabelle).toBeVisible();
-		const zeilen = document.querySelectorAll('table tbody tr');
+		// `table.plan`: Die Druckansicht (P9b) hat eine eigene, am Bildschirm versteckte Tabelle.
+		const zeilen = document.querySelectorAll('table.plan tbody tr');
 		expect(zeilen).toHaveLength(13);
-		expect(document.querySelectorAll('table tbody tr.eigene').length).toBeGreaterThan(0);
+		expect(document.querySelectorAll('table.plan tbody tr.eigene').length).toBeGreaterThan(0);
 		await expect.element(tabelle.getByText('Wir bitten alle Minis zu ministrieren.')).toBeVisible();
 		await expect.element(tabelle.getByText(/Allerseelen/)).toBeVisible();
 		// Gleiche Vornamen mit Nachnamen-Initial.
 		expect(tabelle.element().textContent).toContain('Laura W.');
 		expect(tabelle.element().textContent).toContain('+ ');
+	});
+
+	it('Drucken: Knopf ruft den Druck auf, Druckansicht ab der laufenden Woche (P9b)', async () => {
+		anmelden('eltern');
+		demoZuruecksetzen();
+		anmelden('eltern');
+		let gedruckt = 0;
+		const original = window.print;
+		window.print = () => void gedruckt++;
+		try {
+			await render(Seite);
+			await reiter('Plan').click();
+			await page.getByRole('button', { name: 'Drucken oder als PDF' }).click();
+			expect(gedruckt).toBe(1);
+		} finally {
+			window.print = original;
+		}
+		const druck = document.querySelector('.minis-druck')!;
+		// Am Bildschirm versteckt.
+		expect(getComputedStyle(druck).display).toBe('none');
+		const ab = wochenBeginn(lokalIso(demoJetzt()).slice(0, 10));
+		const erwartet = demo.dienstwochen.filter((w) => w.veroeffentlicht && w.beginn >= ab).length;
+		expect(druck.querySelectorAll('tbody tr')).toHaveLength(erwartet);
+		expect(druck.querySelector('h1')!.textContent).toMatch(/^Mini-Plan \d+\.\d+\.2026–/);
+		expect(druck.textContent).toContain('Wir bitten ALLE Minis zu ministrieren.');
+		expect(druck.textContent).toContain('Minis in Vorbereitung:');
 	});
 
 	it('am Handy ohne seitliches Scrollen', async () => {
