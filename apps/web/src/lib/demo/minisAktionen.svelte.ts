@@ -15,7 +15,9 @@
  */
 import {
 	darfUebernehmen,
+	dientBei,
 	ersatzMeldungen,
+	verhindertAm,
 	gottesdiensteDerWoche,
 	kannMelden,
 	uebernahmeMoeglich,
@@ -229,6 +231,25 @@ export function eintragenMoeglich(vertretungId: string, kindId: string): boolean
 		vertretungen: demo.vertretungen,
 		zeitraeume: demo.zeitraeume
 	});
+}
+
+/**
+ * Warum ein Mini bei dieser Vertretung nicht einspringen kann, als kurzer
+ * Text für die ausgegrauten Einträge im Dialog. `null`: Er kann.
+ */
+export function eintragenHinderung(vertretungId: string, kindId: string): string | null {
+	if (eintragenMoeglich(vertretungId, kindId)) return null;
+	const v = vertretung(vertretungId);
+	const w = v && woche(v.dienstwocheId);
+	const g = v && w && gottesdienstInWoche(w, v.gottesdienstId);
+	if (!v || !w || !g) return 'Gottesdienst nicht mehr im Plan';
+	if (!kannMelden(g, jetztLokal())) return 'Gottesdienst hat schon begonnen';
+	if (v.uebernimmt || v.bestaetigt) return 'Vertretung ist schon vergeben';
+	if (!alleMinis().some((m) => m.id === kindId)) return 'kein Mini';
+	if (v.von === kindId) return 'hat sich abgemeldet';
+	if (dientBei(w, g.id, demo.vertretungen).includes(kindId)) return 'ist schon eingeteilt';
+	if (verhindertAm(demo.zeitraeume, kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
+	return 'ist beim Gottesdienst schon verplant';
 }
 
 /**

@@ -1,0 +1,421 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import {
+		alleGottesdienste,
+		alleMinis,
+		ersatzVorschau,
+		zeitraumEintragen,
+		zeitraumLoeschen
+	} from '#lib/demo/minisAktionen.svelte.ts';
+	import {
+		geschwisterLoesen,
+		geschwisterVerbinden,
+		geschwisterVon,
+		handVerbunden,
+		merkmalSetzen,
+		type Merkmal
+	} from '#lib/demo/minisPlanAktionen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import type { Mini } from '#lib/minis/dienstwochen.ts';
+
+	/*
+	 * Reiter „Minis“ im Leitungsraum (Rework P9b, Spez. §3): alle Minis mit
+	 * ihren Merkmalen (Obermini, in Vorbereitung), Geschwistern und Zeiten, in
+	 * denen sie nicht können. Merkmale gelten sofort, mit Rückgängig in der
+	 * Meldung. Jede Aktion prüft selbst, ob das Konto den Plan führen darf.
+	 */
+	const uid = $props.id();
+	const heute = demoStichtag(tagSchluessel(new Date()));
+
+	const minis = $derived([...alleMinis()].sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
+	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
+	const oberminis = $derived(minis.filter((m) => m.obermini).length);
+	const vorbereitung = $derived(minis.filter((m) => m.inVorbereitung).length);
+	const zaehlerRest = $derived(
+		`, davon ${oberminis} ${oberminis === 1 ? 'Obermini' : 'Oberminis'} und ${vorbereitung} in Vorbereitung`
+	);
+	const liste = (ids: readonly string[]) =>
+		ids.length < 2 ? ids.join('') : `${ids.slice(0, -1).join(', ')} und ${ids.at(-1)}`;
+
+	const geschwister = (id: string) => geschwisterVon(id).filter((x) => x !== id);
+	/** Geschwister über das gemeinsame Eltern-Konto (lassen sich hier nicht trennen). */
+	function kontoGeschwister(id: string): string[] {
+		const konto = demo.kinder.find((k) => k.id === id)?.eltern[0];
+		if (!konto) return [];
+		return minis
+			.filter((m) => m.id !== id && demo.kinder.find((k) => k.id === m.id)?.eltern[0] === konto)
+			.map((m) => m.id);
+	}
+	const zeitraeumeVon = (id: string) =>
+		demo.zeitraeume.filter((z) => z.miniId === id).sort((a, b) => a.von.localeCompare(b.von));
+	const tagKurz = (tag: string) => formatTag(`${tag}T12:00`);
+
+	const merkmalText: Record<Merkmal, string> = {
+		obermini: 'Obermini',
+		inVorbereitung: 'in Vorbereitung'
+	};
+	function merkmal(m: Mini, welches: Merkmal, wert: boolean) {
+		const anderes = welches === 'obermini' ? m.inVorbereitung : m.obermini;
+		if (wert && anderes) {
+			melden(
+				welches === 'obermini'
+					? `${m.name} ist in Vorbereitung und kann darum kein Obermini sein.`
+					: `${m.name} ist Obermini und kann darum nicht in Vorbereitung sein.`
+			);
+			return;
+		}
+		const umkehr = merkmalSetzen(m.id, welches, wert);
+		if (umkehr)
+			melden(
+				wert
+					? `${m.name} ist jetzt ${merkmalText[welches]}.`
+					: `${m.name} ist nicht mehr ${merkmalText[welches]}.`,
+				{ rueckgaengig: umkehr }
+			);
+	}
+
+	function eintraege(m: Mini) {
+		return [
+			m.obermini
+				? { text: 'Kein Obermini mehr', aktion: () => merkmal(m, 'obermini', false) }
+				: { text: 'Als Obermini markieren', aktion: () => merkmal(m, 'obermini', true) },
+			m.inVorbereitung
+				? { text: 'Nicht mehr in Vorbereitung', aktion: () => merkmal(m, 'inVorbereitung', false) }
+				: { text: 'In Vorbereitung setzen', aktion: () => merkmal(m, 'inVorbereitung', true) },
+			{ text: 'Geschwister verbinden …', aktion: () => verbindenOeffnen(m.id) },
+			...(handVerbunden(m.id)
+				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]
+				: []),
+			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) }
+		];
+	}
+
+	// Geschwister verbinden: Auswahl eines anderen Minis.
+	let verbindenOffen = $state(false);
+	let verbindenMini = $state('');
+	let partner = $state('');
+	const partnerAuswahl = $derived(
+		minis.filter((m) => m.id !== verbindenMini && !geschwister(verbindenMini).includes(m.id))
+	);
+	function verbindenOeffnen(id: string) {
+		verbindenMini = id;
+		partner = '';
+		verbindenOffen = true;
+	}
+	const verbindenPruefen = () => !!partner;
+	function verbinden() {
+		const umkehr = geschwisterVerbinden(verbindenMini, partner);
+		if (umkehr)
+			melden(`${name(verbindenMini)} und ${name(partner)} sind jetzt als Geschwister verbunden.`, {
+				rueckgaengig: umkehr
+			});
+	}
+	function loesen(id: string) {
+		const umkehr = geschwisterLoesen(id);
+		if (umkehr) melden(`Verbindung von ${name(id)} gelöst.`, { rueckgaengig: umkehr });
+	}
+
+	// „Wann kann {Name} nicht?“: Zeiträume eintragen und löschen.
+	let zeitOffen = $state(false);
+	let zeitMini = $state('');
+	let von = $state('');
+	let bis = $state('');
+	let zeitFehler = $state('');
+	const gottesdienste = $derived(alleGottesdienste());
+	const vorschau = $derived(von && bis && zeitMini ? ersatzVorschau(zeitMini, von, bis) : []);
+	function zeitOeffnen(id: string) {
+		zeitMini = id;
+		von = '';
+		bis = '';
+		zeitFehler = '';
+		zeitOffen = true;
+	}
+	function zeitPruefen(): boolean {
+		zeitFehler =
+			!von || !bis
+				? 'Bitte „von“ und „bis“ ausfüllen.'
+				: von > bis
+					? '„Bis“ darf nicht vor „von“ liegen.'
+					: '';
+		return !zeitFehler;
+	}
+	function zeitEintragen() {
+		const ersatz = vorschau.length;
+		const umkehr = zeitraumEintragen(zeitMini, von, bis);
+		if (umkehr)
+			melden(
+				ersatz
+					? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
+					: 'Eingetragen.',
+				{ rueckgaengig: umkehr }
+			);
+	}
+	function zeitLoeschen(id: string) {
+		const umkehr = zeitraumLoeschen(id);
+		if (umkehr) melden('Zeitraum gelöscht.', { rueckgaengig: umkehr });
+	}
+</script>
+
+<p class="zaehler">
+	<strong>{minis.length} Minis</strong>{zaehlerRest}
+</p>
+
+<ul class="liste">
+	{#each minis as m (m.id)}
+		{@const g = geschwister(m.id)}
+		{@const zeiten = zeitraeumeVon(m.id).length}
+		<li class="zeile">
+			<div class="wer">
+				<span class="name">{m.name}</span>
+				<span class="marken">
+					{#if m.obermini}<span class="marke obermini"
+							><Icon name="shield-check" groesse="0.95em" /> Obermini</span
+						>{/if}
+					{#if m.inVorbereitung}<span class="marke vorbereitung">+ in Vorbereitung</span>{/if}
+				</span>
+				{#if g.length || zeiten}
+					<span class="leise">
+						{#if g.length}Geschwister: {liste(g.map(name))}{handVerbunden(m.id)
+								? ' (von Hand verbunden)'
+								: ''}{/if}{#if g.length && zeiten}
+							·
+						{/if}{#if zeiten}{zeiten === 1 ? '1 Zeitraum' : `${zeiten} Zeiträume`} „kann nicht“{/if}
+					</span>
+				{/if}
+			</div>
+			<MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} />
+		</li>
+	{/each}
+</ul>
+
+<InfoBox>
+	Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“ zuordnen.
+	<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>
+</InfoBox>
+
+<Bestaetigung
+	bind:offen={verbindenOffen}
+	titel="Geschwister von {name(verbindenMini)} verbinden"
+	bestaetigenText="Verbinden"
+	pruefen={verbindenPruefen}
+	onbestaetigen={verbinden}
+>
+	<div class="felder">
+		<p class="dialog-text">
+			Geschwister dienen immer im selben Team. Für Geschwister mit gemeinsamem Eltern-Konto passiert
+			das von selbst.
+		</p>
+		<label class="feld">
+			<span>Geschwister</span>
+			<select bind:value={partner}>
+				<option value="" disabled>Bitte wählen</option>
+				{#each partnerAuswahl as p (p.id)}
+					<option value={p.id}>{p.name}</option>
+				{/each}
+			</select>
+		</label>
+		{#if kontoGeschwister(verbindenMini).length}
+			<InfoBox>
+				Mit {liste(kontoGeschwister(verbindenMini).map(name))} über das Eltern-Konto verbunden. Das lässt
+				sich hier nicht trennen.
+			</InfoBox>
+		{/if}
+	</div>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={zeitOffen}
+	titel="Wann kann {name(zeitMini)} nicht?"
+	bestaetigenText="Eintragen"
+	abbrechenText="Schließen"
+	pruefen={zeitPruefen}
+	onbestaetigen={zeitEintragen}
+>
+	<div class="felder">
+		{#if zeitraeumeVon(zeitMini).length}
+			<ul class="zeitraeume">
+				{#each zeitraeumeVon(zeitMini) as z (z.id)}
+					<li>
+						<span>{tagKurz(z.von)} bis {tagKurz(z.bis)}</span>
+						<button
+							type="button"
+							class="icon-knopf"
+							aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
+							onclick={() => zeitLoeschen(z.id)}><Icon name="x" groesse={18} /></button
+						>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="dialog-text">Noch kein Zeitraum eingetragen.</p>
+		{/if}
+		<div class="von-bis">
+			<label class="feld">
+				<span>Von</span>
+				<input id="von-{uid}" type="date" bind:value={von} min={heute} />
+			</label>
+			<label class="feld">
+				<span>Bis</span>
+				<input type="date" bind:value={bis} min={von || heute} />
+			</label>
+		</div>
+		{#if zeitFehler}<p class="fehler" role="alert">{zeitFehler}</p>{/if}
+		{#if vorschau.length}
+			<InfoBox art="achtung" titel="Dafür wird Ersatz gesucht">
+				<ul class="ersatz">
+					{#each vorschau as v (v.id)}
+						{@const gd = gottesdienste.find((x) => x.id === v.gottesdienstId)}
+						{#if gd}<li>{formatTag(gd.start)} · {formatUhrzeit(gd.start)} · {gd.titel}</li>{/if}
+					{/each}
+				</ul>
+			</InfoBox>
+		{/if}
+	</div>
+</Bestaetigung>
+
+<style>
+	.zaehler {
+		margin: 0 0 var(--abstand-3);
+	}
+	.liste {
+		list-style: none;
+		margin: 0 0 var(--abstand-4);
+		padding: 0;
+		background: var(--flaeche);
+		border-radius: var(--radius-gross);
+		max-width: 720px;
+	}
+	.zeile {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-4);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zeile:first-child {
+		border-top: none;
+	}
+	.wer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--abstand-2);
+		min-width: 0;
+	}
+	.name {
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.marken {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1);
+	}
+	.marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+	}
+	.marke.obermini {
+		background: var(--akzent-hell);
+		color: var(--navigation);
+	}
+	.marke.vorbereitung {
+		background: var(--zweit-flaeche);
+		color: var(--text-leise);
+	}
+	.leise {
+		flex-basis: 100%;
+		color: var(--text-leise);
+		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+	.felder {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.feld {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+		font-weight: 700;
+		color: var(--text);
+		min-width: 0;
+	}
+	.von-bis {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-3);
+	}
+	select,
+	input[type='date'] {
+		font: inherit;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		max-width: 100%;
+	}
+	.dialog-text {
+		margin: 0;
+	}
+	.fehler {
+		margin: 0;
+		color: var(--warnung);
+		font-weight: 600;
+	}
+	.zeitraeume {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.zeitraeume li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		color: var(--text);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zeitraeume li:first-child {
+		border-top: none;
+	}
+	.icon-knopf {
+		min-width: 44px;
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: none;
+		color: var(--text-leise);
+		cursor: pointer;
+	}
+	.icon-knopf:hover,
+	.icon-knopf:focus-visible {
+		background: var(--zweit-flaeche);
+		color: var(--text);
+	}
+	.ersatz {
+		margin: 0;
+		padding-left: 1.2em;
+	}
+</style>

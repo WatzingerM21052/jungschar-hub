@@ -11,7 +11,7 @@ import Seite from './+page.svelte';
  * Startdaten: eine Vertretung wartet, eine ist noch offen (nach dem 12.12.).
  */
 const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
-const dialog = (name: string) => page.getByRole('dialog', { name });
+const dialog = (name: string | RegExp) => page.getByRole('dialog', { name });
 
 beforeEach(() => demoZuruecksetzen());
 
@@ -73,6 +73,43 @@ describe('Leitung: Minis-Plan', () => {
 		await render(Seite);
 		await expect.element(page.getByText('Kein Zugriff')).toBeVisible();
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, P9b', () => {
+	it('vier Reiter: Vertretungen, Plan, Neuer Plan, Minis', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const namen = page
+			.getByRole('radiogroup', { name: 'Bereich' })
+			.getByRole('radio')
+			.elements()
+			.map((r) => r.parentElement?.textContent?.trim());
+		expect(namen).toEqual(['Vertretungen (1)', 'Plan', 'Neuer Plan', 'Minis']);
+		await page.getByRole('radio', { name: 'Minis', exact: true }).click();
+		await expect.element(page.getByText(/davon 3 Oberminis/)).toBeVisible();
+	});
+
+	it('Jemanden eintragen: nur wer kann, sofort bestätigt', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('button', { name: /^Jemanden eintragen für/ }).click();
+		const d = dialog(/^Wer übernimmt für/);
+		await expect.element(d).toBeVisible();
+		// Ohne Auswahl geht es nicht.
+		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
+		await expect.element(d.getByRole('alert')).toBeVisible();
+		const offen = v('v-start-offen')!;
+		const w = demo.dienstwochen.find((x) => x.id === offen.dienstwocheId)!;
+		const dabei = w.minis.find((id) => id !== offen.von)!;
+		const dabeiName = demo.kinder.find((k) => k.id === dabei)!.vorname;
+		await expect
+			.element(d.getByRole('radio', { name: new RegExp(`^${dabeiName}`) }))
+			.toBeDisabled();
+		await d.getByRole('radio', { name: 'Jonas', exact: true }).click();
+		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
+		expect(v('v-start-offen')).toMatchObject({ uebernimmt: 'k-jonas', bestaetigt: true });
+		expect(page.getByRole('heading', { name: 'Noch ohne Vertretung' }).elements()).toHaveLength(0);
 	});
 });
 
