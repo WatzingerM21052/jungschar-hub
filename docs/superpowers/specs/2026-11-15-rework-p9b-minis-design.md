@@ -9,13 +9,24 @@
 | E-P9b-1 | Wo erstellen und pflegen die Verantwortlichen? | **Reiter in `/leitung/minis`:** Vertretungen · Plan · Neuer Plan · Minis. Der Umschalter scrollt am Handy in sich. |
 | E-P9b-2 | Wie wird der Vorschlag umgestellt? | **Teams und Wochen-Ausnahmen:** Oben die Team-Karten. Ein Mini wird per Antippen in ein anderes Team verschoben, dann ändern sich alle Wochen dieses Teams. Darunter die Wochenliste mit Hinweisen und je Woche „Anpassen“ (Dialog mit Häkchen) für Einzelfälle oder „Woche für alle“. |
 
+**Bei der Umsetzung entschieden (Fix-Runde 15.11.):**
+
+- Reiter kurz: Vertretung (n) · Plan · Neu · Minis, damit alle vier bei 390 px passen. Der Umschalter misst jetzt am Bildschirm (vorher blieb der erste Reiter nach dem Zurückwechseln angeschnitten).
+- Obermini überall mit dem Schild-Symbol (`shield-check`, wie P9a) statt ★.
+- Rückgängig greift nur, solange seither nichts weiter geändert wurde (Entwurf, Merkmale, Hand-Geschwister).
+- Veröffentlichen erzeugt für angepasste Wochen „braucht Ersatz“, wenn ein Mini dort laut Zeitraum nicht kann; die Wochenzeile und der Anpassen-Dialog zeigen „kann nicht“.
+- Hinweis-Ziel je Team (`teamZielGroesse`); „weil Geschwister zusammenbleiben“ nur, wenn wirklich Geschwister dabei sind, sonst „Mehr Minis als geplant“.
+- Teams bleiben im Entwurf eingefroren. Ändert sich bei den Minis etwas, sagt ein Hinweis das, mit „Neu vorschlagen“. Ein fixer Mini ohne Team oder ein Kind, das kein Mini mehr ist, sperrt das Veröffentlichen; getrennte Geschwister und geänderte Merkmale stehen nur in der Zusammenfassung.
+- Leere Auswahl ohne „für alle“ und das Löschen eines Zeitraums im Dialog fragen direkt nach (ein Rückgängig hinter dem Dialog wäre nicht erreichbar). Nur ein Team: Namen sind nicht antippbar.
+- „Zur Verwaltung“ nur für Konten, die die Verwaltung öffnen dürfen. Merkmal-Konflikt (Obermini und in Vorbereitung) erklärt eine Meldung.
+
 Alle Aktionen dieses Pakets dürfen nur, wer `darfMinisFuehren` hat und in der Leitungsansicht ist. Jede Aktion prüft das selbst, mit Negativtests (Familie, Jugendliche, Katrin als GL ohne Minis-Recht).
 
 ## 2. Reiter „Neuer Plan“
 
 - **Kopf:** „ab {erster Sonntag} · {n} Wochen“ mit „Ändern“ (Dialog: Startwoche, frühestens die Woche nach der letzten veröffentlichten; Anzahl 4–13, Standard 13). Darunter „Vorschlag erstellen“.
 - **Entwurf** (`demo.minisEntwurf`, nicht veröffentlicht, überlebt Reiterwechsel): Teams aus `teamsBilden` (gerecht nach den bisherigen Dienstwochen) und Wochen aus `vorschlag`. Wochen mit `feiertag`-Gottesdiensten am 24./25.12. sind als „für alle“ vorbelegt.
-- **Team-Karten:** Je Team die Namen, Obermini mit ★ (mit Vorlese-Text), Minis in Vorbereitung mit „+“. Ein Antippen öffnet den Dialog „{Name} in Team … verschieben“. Geschwister wandern gemeinsam, der Dialog sagt das. Danach werden die Wochen des Entwurfs aus den Teams neu berechnet. Von Hand angepasste Wochen bleiben, wie sie sind, und tragen die Marke „angepasst“.
+- **Team-Karten:** Je Team die Namen, Obermini mit Schild-Symbol (mit Vorlese-Text), Minis in Vorbereitung mit „+“. Ein Antippen öffnet den Dialog „{Name} in Team … verschieben“. Geschwister wandern gemeinsam, der Dialog sagt das. Danach werden die Wochen des Entwurfs aus den Teams neu berechnet. Von Hand angepasste Wochen bleiben, wie sie sind, und tragen die Marke „angepasst“.
 - **Wochenliste:** Zeitraum, Team bzw. „für alle“, Namen und Hinweis-Pillen aus `wochenHinweise` mit `zielGroesse`. Feiertage stehen rot dabei. „Anpassen“ öffnet einen Dialog mit Häkchen für alle Minis (verhinderte Minis sind markiert) und dem Schalter „Woche für alle“. Die Hinweise aktualisieren sich live im Dialog.
 - **Knöpfe unten:**
   - „Neu vorschlagen“ (Bestätigung: Änderungen gehen verloren)
@@ -28,7 +39,7 @@ Alle Aktionen dieses Pakets dürfen nur, wer `darfMinisFuehren` hat und in der L
 
 - **Liste aller Minis** (Kinder mit Gruppe `minis`), alphabetisch, mit `anzeigeNamen`. Oben die Zähler: n Minis, davon k Oberminis, j in Vorbereitung.
 - **Je Zeile:**
-  - Name, Familie (Geschwister-Namen, falls vorhanden) und Marken ★ Obermini bzw. „in Vorbereitung“
+  - Name, Familie (Geschwister-Namen, falls vorhanden) und Marken Schild Obermini bzw. „in Vorbereitung“
   - Ein ⋯-Menü bzw. Knöpfe: „Obermini“ an/aus, „In Vorbereitung“ an/aus. Beides gilt sofort, mit Rückgängig in der Meldung. Beide zugleich geht nicht: Wer in Vorbereitung ist, kann kein Obermini sein.
   - „Geschwister verbinden …“ für Minis ohne gemeinsames Konto: Dialog mit Auswahl eines anderen Minis, legt eine Hand-Familie an (`demo.minisFamilien`). Bestehende Hand-Verbindungen lassen sich lösen. Über das Eltern-Konto verbundene Geschwister lassen sich hier nicht trennen, das sagt ein Hinweis.
   - „Wann kann {Name} nicht?“: Dialog mit den Zeiträumen des Minis, eintragen und löschen über die bestehenden Aktionen (`zeitraumEintragen`/`zeitraumLoeschen`, E-P9-5). Trifft ein Zeitraum veröffentlichte Dienste, sagt der Dialog vorher, für welche Gottesdienste Ersatz gesucht wird.
