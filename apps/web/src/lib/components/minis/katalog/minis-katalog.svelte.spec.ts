@@ -139,6 +139,21 @@ describe('Ansicht merken', () => {
 		await expect.element(page.getByRole('radio', { name: 'Kompakt' })).toBeChecked();
 	});
 
+	it('Kompakt: Zeit des Kirchenjahrs als Text, nicht nur als Farbe', async () => {
+		zeigen();
+		await page.getByRole('radio', { name: 'Kompakt' }).click();
+		const kopf = page.getByRole('button', { name: /Advent & Weihnachten/ });
+		await expect.element(kopf).toHaveAttribute('aria-expanded', 'true');
+		// Im Band-Kopf sichtbar die leitende Zeit.
+		await expect.element(kopf.getByText('Advent', { exact: true })).toBeVisible();
+		// Jede einzeilige Woche nennt ihre Zeit zumindest für Vorleser.
+		const wochen = [...document.querySelectorAll('.baender .woche')];
+		expect(wochen.length).toBe(13);
+		for (const w of wochen)
+			expect(w.textContent).toMatch(/Zeit im Jahreskreis|Advent|Weihnachtszeit/);
+		expect(wochen.at(-1)!.textContent).toContain('Weihnachtszeit');
+	});
+
 	it('ohne Speicher (wirft): Ausführlich, Umschalten geht trotzdem', async () => {
 		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
 			throw new Error('gesperrt');

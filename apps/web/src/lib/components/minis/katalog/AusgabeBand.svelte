@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { zeitName } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
 	import { ausgabeZeitraum, type RegalEintrag } from './text.ts';
 
@@ -25,6 +26,10 @@
 		menue?: Snippet<[RegalEintrag]>;
 		children?: Snippet;
 	} = $props();
+
+	// Farbe ist nie die einzige Information: Die leitende Zeit steht als Text
+	// daneben. Als Ausdruck, weil Svelte Rand-Leerraum in Elementen kürzt.
+	const TRENNER = ' · ';
 </script>
 
 <li class="band-eintrag" class:offen>
@@ -44,7 +49,9 @@
 					>{eintrag.titel}{#if eintrag.entwurf}<span class="marke"> · Entwurf</span>{/if}</span
 				>
 				<span class="wann"
-					>{ausgabeZeitraum(eintrag.beginn, eintrag.ende, eintrag.wochen.length)}</span
+					>{ausgabeZeitraum(eintrag.beginn, eintrag.ende, eintrag.wochen.length)}{TRENNER}<span
+						class="zeit-name">{zeitName[eintrag.zeit]}</span
+					></span
 				>
 			</span>
 		</button>
