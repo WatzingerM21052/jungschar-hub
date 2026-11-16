@@ -30,6 +30,7 @@
 		gottesdiensteDerWoche,
 		hinweisText,
 		MINDESTENS_JE_WOCHE,
+		minisZahl,
 		tagPlus,
 		verhindertInWoche,
 		wochenBeginn,
@@ -365,7 +366,7 @@
 			<li class="karte team">
 				<h3>
 					Team {t + 1}
-					<span class="zahl">· {team.filter((id) => !inVorbereitung(id)).length} Minis</span>
+					<span class="zahl">· {minisZahl(fix(team).length)}</span>
 				</h3>
 				<ul class="namen">
 					{#each geordnet(team) as id (id)}
@@ -571,7 +572,7 @@
 			{@const woche = anpassenWoche}
 			<p class="stand" class:warnung={anpassenHinweise.length > 0} aria-live="polite">
 				<Icon name={anpassenHinweise.length ? 'triangle-alert' : 'circle-check'} groesse="1em" />
-				{auswahl.filter((id) => !inVorbereitung(id)).length} fixe Minis gewählt{anpassenHinweise.length
+				{fix(auswahl).length === 1 ? '1 fixer Mini' : `${fix(auswahl).length} fixe Minis`} gewählt{anpassenHinweise.length
 					? `: ${anpassenHinweise.map((h) => hinweisText[h]).join(', ')}`
 					: ', alles passt.'}
 			</p>

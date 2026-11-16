@@ -323,11 +323,6 @@
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
 			„Neu“.
 		</InfoBox>
-		{#if druck}
-			<div class="druck-knopf">
-				<Knopf onclick={() => window.print()}>Drucken oder als PDF</Knopf>
-			</div>
-		{/if}
 		<div class="plan">
 			<MinisKatalog
 				ausgaben={demo.ausgaben}
@@ -338,6 +333,7 @@
 				{entwurf}
 				{hinweise}
 				beschriften={beschriftenOeffnen}
+				ondrucken={druck ? () => window.print() : undefined}
 				onwahl={(id) => (gewaehlt = id)}
 			/>
 		</div>
@@ -519,9 +515,6 @@
 		gap: var(--abstand-2);
 	}
 	.plan {
-		margin-top: var(--abstand-3);
-	}
-	.druck-knopf {
 		margin-top: var(--abstand-3);
 	}
 	.dialog-text {

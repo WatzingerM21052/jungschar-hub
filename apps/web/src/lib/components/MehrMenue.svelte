@@ -1,21 +1,82 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean };
-	let { bezeichnung, eintraege }: { bezeichnung: string; eintraege: Eintrag[] } = $props();
+	/** Eine Auswahl im Menü, z. B. „Ansicht“ mit Ausführlich/Kompakt (`menuitemradio`). */
+	type Abschnitt = {
+		abschnitt: string;
+		wahl: { text: string; gewaehlt: boolean; aktion: () => void }[];
+	};
+	let {
+		bezeichnung,
+		eintraege,
+		abschnitte
+	}: {
+		bezeichnung: string;
+		eintraege: Eintrag[];
+		/**
+		 * Vorhanden ⇒ echtes Menü (P9c2): `role="menu"` mit Abschnitten als
+		 * `group`, Trenner, Pfeiltasten, Pos1/Ende. Ohne bleibt es die bisherige
+		 * Liste von Knöpfen.
+		 */
+		abschnitte?: Abschnitt[];
+	} = $props();
 
 	let offen = $state(false);
 	let wurzel = $state<HTMLElement>();
 	let ausloeser = $state<HTMLButtonElement>();
+	let liste = $state<HTMLElement>();
 	const uid = $props.id();
 	const listeId = `mehr-${uid}`;
+	const menue = $derived(!!abschnitte);
 
 	function schliessen() {
 		offen = false;
 		ausloeser?.focus();
 	}
-	function waehlen(e: Eintrag) {
+	function waehlen(e: { aktion: () => void }) {
 		schliessen();
 		e.aktion();
+	}
+
+	const punkte = () => Array.from(liste?.querySelectorAll<HTMLElement>('[data-punkt]') ?? []);
+	async function umschalten() {
+		offen = !offen;
+		if (!offen || !menue) return;
+		// Menü: Fokus auf die gewählte Auswahl, sonst auf den ersten Punkt.
+		await tick();
+		const alle = punkte();
+		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus();
+	}
+	/**
+	 * Menü: Verlässt der Fokus das Menü (Tab, Umschalt+Tab über ⋯ hinaus), geht
+	 * es zu. Der Browser bestimmt das Ziel, bevor das Menü verschwindet.
+	 */
+	function fokusWeg(ev: FocusEvent) {
+		if (!menue || !offen) return;
+		const ziel = ev.relatedTarget;
+		if (ziel instanceof Node && !wurzel?.contains(ziel)) offen = false;
+	}
+	/** Pfeil hoch/runter, Pos1, Ende (WAI-ARIA Menu Button). */
+	function taste(ev: KeyboardEvent) {
+		const alle = punkte();
+		const jetzt = alle.indexOf(document.activeElement as HTMLElement);
+		const n = alle.length;
+		const ziel =
+			ev.key === 'ArrowDown'
+				? (jetzt + 1) % n
+				: ev.key === 'ArrowUp'
+					? jetzt < 0
+						? n - 1
+						: (jetzt - 1 + n) % n
+					: ev.key === 'Home'
+						? 0
+						: ev.key === 'End'
+							? n - 1
+							: -1;
+		if (ziel < 0 || n === 0) return;
+		ev.preventDefault();
+		alle[ziel].focus();
 	}
 </script>
 
@@ -31,17 +92,65 @@
 	}}
 />
 
-<div class="mehr" bind:this={wurzel}>
+<div class="mehr" bind:this={wurzel} onfocusout={fokusWeg}>
 	<button
 		bind:this={ausloeser}
 		type="button"
 		class="ausloeser"
 		aria-expanded={offen}
 		aria-controls={listeId}
+		aria-haspopup={menue ? 'menu' : undefined}
 		aria-label="Weitere Aktionen: {bezeichnung}"
-		onclick={() => (offen = !offen)}><Icon name="ellipsis" groesse={18} /></button
+		onclick={umschalten}><Icon name="ellipsis" groesse={18} /></button
 	>
-	{#if offen}
+	{#if offen && abschnitte}
+		<ul
+			bind:this={liste}
+			id={listeId}
+			class="liste"
+			role="menu"
+			aria-label="Weitere Aktionen: {bezeichnung}"
+			tabindex="-1"
+			onkeydown={taste}
+		>
+			{#each abschnitte as a (a.abschnitt)}
+				<li role="none">
+					<ul class="gruppe" role="group" aria-label={a.abschnitt}>
+						<li role="none"><span class="abschnitt" aria-hidden="true">{a.abschnitt}</span></li>
+						{#each a.wahl as w (w.text)}
+							<li role="none">
+								<button
+									type="button"
+									role="menuitemradio"
+									aria-checked={w.gewaehlt}
+									tabindex="-1"
+									data-punkt
+									onclick={() => waehlen(w)}
+									><span class="haken" aria-hidden="true"
+										>{#if w.gewaehlt}<Icon name="check" groesse={16} />{/if}</span
+									>{w.text}</button
+								>
+							</li>
+						{/each}
+					</ul>
+				</li>
+				<li role="separator" class="trenner"></li>
+			{/each}
+			{#each eintraege as e (e.text)}
+				<li role="none">
+					<button
+						type="button"
+						role="menuitem"
+						tabindex="-1"
+						data-punkt
+						class:gefahr={e.gefahr}
+						onclick={() => waehlen(e)}
+						><span class="haken" aria-hidden="true"></span>{e.text}</button
+					>
+				</li>
+			{/each}
+		</ul>
+	{:else if offen}
 		<ul id={listeId} class="liste">
 			{#each eintraege as e (e.text)}
 				<li>
@@ -90,9 +199,37 @@
 		border-radius: var(--radius-mittel);
 		box-shadow: var(--schatten-schwebend);
 	}
+	.liste:focus {
+		outline: none;
+	}
+	.gruppe {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.abschnitt {
+		display: block;
+		padding: var(--abstand-1) var(--abstand-3) 2px;
+		font-size: var(--text-etikett, 12px);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.trenner {
+		height: 1px;
+		margin: var(--abstand-1) var(--abstand-2);
+		background: var(--farbe-linie);
+	}
+	.trenner:last-child {
+		display: none;
+	}
 	.liste button {
 		width: 100%;
 		min-height: 44px;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		padding: 0 var(--abstand-3);
 		border: none;
 		border-radius: var(--radius-klein);
@@ -101,6 +238,13 @@
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
+	}
+	/* Platz für den Haken der gewählten Auswahl (nur im Menü mit Abschnitten). */
+	.haken {
+		display: inline-flex;
+		flex: none;
+		width: 16px;
+		color: var(--akzent);
 	}
 	.liste button:hover,
 	.liste button:focus-visible {

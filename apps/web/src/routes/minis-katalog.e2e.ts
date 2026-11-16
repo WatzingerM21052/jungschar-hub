@@ -9,6 +9,12 @@ import { direktAls, expect, test } from '../lib/e2e-hilfen';
  */
 const titel = (page: import('@playwright/test').Page, name: string, level = 2) =>
 	page.getByRole('heading', { level, name, exact: true });
+// P9c2: Ansicht und Aktionen im „⋯“ der Bedienzeile (Name der gewählten Ausgabe).
+const mehr = (page: import('@playwright/test').Page, ausgabe: string) =>
+	page.getByRole('button', { name: `Weitere Aktionen: ${ausgabe}`, exact: true });
+// Der Band-Kopf in Kompakt beginnt mit dem Titel (das „⋯“ heißt „Weitere Aktionen: …“).
+const band = (page: import('@playwright/test').Page, ausgabe: string) =>
+	page.getByRole('button', { name: new RegExp(`^${ausgabe}`) });
 
 test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', async ({ page }) => {
 	await page.goto('/minis');
@@ -26,23 +32,41 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	await page.getByRole('button', { name: 'Zurück zu aktuell' }).click();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
 
-	// „Gehe zu“ ohne Plan.
-	await page.getByLabel('Gehe zu').fill('2027-03-03');
-	await expect(page.getByText('Für den 3. März gibt es noch keinen Plan.')).toBeVisible();
+	// Christwoche 20.–26.12.: geteilter Strich, Zeitname unter dem Datum (P9c2).
+	const christwoche = page.locator('.heft .woche').filter({ hasText: '20.12.' });
+	await expect(christwoche.locator('.zeit')).toContainText('Advent → Weihnachtszeit');
+	await expect(christwoche.locator('.strich .teil')).toHaveCount(2);
+	await expect(christwoche).toContainText('Christmette');
+	// Legende vollständig, mit der eigenen Dienstwoche der Familie.
+	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
+		'fett, gelb hinterlegt = eure Dienstwoche'
+	);
+	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
+		'Strich links: Zeit im Kirchenjahr'
+	);
 
-	// Kompakt wählen, neu laden (vor jeder Änderung am Demo-Zustand): bleibt kompakt.
-	await page.getByRole('radio', { name: 'Kompakt' }).check();
-	await expect(page.getByRole('button', { name: /Advent & Weihnachten/ })).toHaveAttribute(
-		'aria-expanded',
+	// „Gehe zu“ ohne Plan: mit Jahr, weil 2027 an keinem Stichtag das laufende ist.
+	await page.getByLabel('Gehe zu').fill('2027-03-03');
+	await expect(page.getByText('Für den 3. März 2027 gibt es noch keinen Plan.')).toBeVisible();
+
+	// Kompakt im „⋯“ wählen, neu laden (vor jeder Änderung am Demo-Zustand): bleibt kompakt.
+	await mehr(page, 'Advent & Weihnachten').click();
+	await expect(page.getByRole('menuitemradio', { name: 'Ausführlich' })).toHaveAttribute(
+		'aria-checked',
 		'true'
 	);
+	await page.getByRole('menuitemradio', { name: 'Kompakt' }).click();
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await expect(band(page, 'Advent & Weihnachten')).toHaveAttribute('aria-expanded', 'true');
 	await page.reload();
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
-	await expect(page.getByRole('radio', { name: 'Kompakt' })).toBeChecked();
-	await expect(page.getByRole('button', { name: /Advent & Weihnachten/ })).toHaveAttribute(
-		'aria-expanded',
+	await expect(band(page, 'Advent & Weihnachten')).toHaveAttribute('aria-expanded', 'true');
+	await mehr(page, 'Advent & Weihnachten').click();
+	await expect(page.getByRole('menuitemradio', { name: 'Kompakt' })).toHaveAttribute(
+		'aria-checked',
 		'true'
 	);
+	await page.keyboard.press('Escape');
 	// Nie waagrecht scrollen.
 	const breite = await page.evaluate(() => [
 		document.documentElement.scrollWidth,
@@ -58,8 +82,8 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
 
-	await page.getByRole('button', { name: 'Weitere Aktionen: Advent & Weihnachten' }).click();
-	await page.getByRole('button', { name: 'Titel und Gruß ändern …' }).click();
+	await mehr(page, 'Advent & Weihnachten').click();
+	await page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Titel und Gruß ändern' });
 	await expect(dialog).toContainText('Keine Gesundheits- oder Familiendaten');
 	await dialog.getByLabel('Titel').fill('Minis im Advent');

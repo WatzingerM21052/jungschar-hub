@@ -26,7 +26,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import type { Mini } from '#lib/minis/dienstwochen.ts';
+	import { minisZahl, type Mini } from '#lib/minis/dienstwochen.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
@@ -176,7 +176,7 @@
 </script>
 
 <p class="zaehler">
-	<strong>{minis.length} Minis</strong>{zaehlerRest}
+	<strong>{minisZahl(minis.length)}</strong>{zaehlerRest}
 </p>
 
 <ul class="liste">

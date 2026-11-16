@@ -34,6 +34,25 @@ function zeigen(extra: Record<string, unknown> = {}) {
 const titel = (name: string) => page.getByRole('heading', { level: 2, name, exact: true });
 const tab = (name: RegExp) => page.getByRole('tab', { name });
 const status = () => page.getByRole('status');
+// Das ⋯ der Bedienzeile (P9c2, E-P9c2-3). Einträge direkt klicken: Ohne tokens.css
+// (Abstände) liegt das Menü im Test teils außerhalb des Bilds.
+const menueKnopf = () => page.getByRole('button', { name: /^Weitere Aktionen/ });
+async function menueOeffnen() {
+	await menueKnopf().click();
+	await expect.element(page.getByRole('menu')).toBeInTheDocument();
+}
+const ansichtWahl = (name: 'Ausführlich' | 'Kompakt') =>
+	page.getByRole('menuitemradio', { name, exact: true });
+async function ansichtWaehlen(name: 'Ausführlich' | 'Kompakt') {
+	await menueOeffnen();
+	(ansichtWahl(name).element() as HTMLElement).click();
+	await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+}
+async function ansichtIst(name: 'Ausführlich' | 'Kompakt') {
+	await menueOeffnen();
+	await expect.element(ansichtWahl(name)).toHaveAttribute('aria-checked', 'true');
+	await userEvent.keyboard('{Escape}');
+}
 
 beforeEach(() => {
 	demoZuruecksetzen();
@@ -106,13 +125,49 @@ describe('Gehe zu und Heute', () => {
 		await feld.fill('2026-05-10');
 		await expect.element(titel('Osterzeit')).toBeVisible();
 		await feld.fill('2027-03-03');
-		await expect.element(status()).toHaveTextContent('Für den 3. März gibt es noch keinen Plan.');
+		// P9c2 (E-P9c2-6): mit Jahr, weil 2027 nicht das laufende Jahr ist.
+		await expect
+			.element(status())
+			.toHaveTextContent('Für den 3. März 2027 gibt es noch keinen Plan.');
 		await feld.fill('2025-01-01');
 		await expect
 			.element(status())
 			.toHaveTextContent('Pläne älter als 12 Monate sind nicht mehr gespeichert.');
 		// Die offene Ausgabe bleibt bei einem Fehlgriff, wie sie war.
 		await expect.element(titel('Osterzeit')).toBeVisible();
+	});
+
+	it('im laufenden Jahr ohne Jahreszahl', async () => {
+		zeigen();
+		await page.getByLabelText('Gehe zu').fill('2026-01-15');
+		await expect
+			.element(status())
+			.toHaveTextContent('Für den 15. Jänner gibt es noch keinen Plan.');
+	});
+
+	it('Enter im Feld sucht dasselbe Datum erneut', async () => {
+		zeigen();
+		const feld = page.getByLabelText('Gehe zu');
+		await feld.fill('2027-03-03');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
+		// Eine Ausgabe wählen leert die Meldung, das Feld behält den Tag.
+		await tab(/Advent & Weihnachten/).click();
+		await expect.poll(() => status().element().textContent).toBe('');
+		await feld.click();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
+	});
+
+	it('„Heute“ leert das Feld, derselbe Tag lässt sich danach erneut wählen', async () => {
+		zeigen();
+		const feld = page.getByLabelText('Gehe zu');
+		await feld.fill('2027-03-03');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
+		await page.getByRole('button', { name: 'Heute' }).click();
+		await expect.poll(() => status().element().textContent).toBe('');
+		expect((feld.element() as HTMLInputElement).value).toBe('');
+		await feld.fill('2027-03-03');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
 	});
 
 	it('„Heute“ kehrt zur aktuellen Ausgabe zurück, die laufende Woche ist markiert', async () => {
@@ -127,22 +182,22 @@ describe('Gehe zu und Heute', () => {
 describe('Ansicht merken', () => {
 	it('Kompakt wird gemerkt und beim nächsten Öffnen wieder gezeigt', async () => {
 		const erste = await zeigen();
-		await expect.element(page.getByRole('radio', { name: 'Ausführlich' })).toBeChecked();
-		await page.getByRole('radio', { name: 'Kompakt' }).click();
+		await ansichtIst('Ausführlich');
+		await ansichtWaehlen('Kompakt');
 		expect(localStorage.getItem(SCHLUESSEL)).toBe('kompakt');
 		// Kompakt: Farbbänder statt Regal, die gewählte Ausgabe aufgeklappt.
 		await expect
-			.element(page.getByRole('button', { name: /Advent & Weihnachten/ }))
+			.element(page.getByRole('button', { name: /^Advent & Weihnachten/ }))
 			.toHaveAttribute('aria-expanded', 'true');
 		await erste.unmount();
 		zeigen();
-		await expect.element(page.getByRole('radio', { name: 'Kompakt' })).toBeChecked();
+		await ansichtIst('Kompakt');
 	});
 
 	it('Kompakt: Zeit des Kirchenjahrs als Text, nicht nur als Farbe', async () => {
 		zeigen();
-		await page.getByRole('radio', { name: 'Kompakt' }).click();
-		const kopf = page.getByRole('button', { name: /Advent & Weihnachten/ });
+		await ansichtWaehlen('Kompakt');
+		const kopf = page.getByRole('button', { name: /^Advent & Weihnachten/ });
 		await expect.element(kopf).toHaveAttribute('aria-expanded', 'true');
 		// Im Band-Kopf sichtbar die leitende Zeit.
 		await expect.element(kopf.getByText('Advent', { exact: true })).toBeVisible();
@@ -162,9 +217,9 @@ describe('Ansicht merken', () => {
 			throw new Error('gesperrt');
 		});
 		zeigen();
-		await expect.element(page.getByRole('radio', { name: 'Ausführlich' })).toBeChecked();
-		await page.getByRole('radio', { name: 'Kompakt' }).click();
-		await expect.element(page.getByRole('radio', { name: 'Kompakt' })).toBeChecked();
+		await ansichtIst('Ausführlich');
+		await ansichtWaehlen('Kompakt');
+		await ansichtIst('Kompakt');
 	});
 });
 
@@ -191,6 +246,38 @@ describe('Wochenzeilen', () => {
 		expect(feiertag?.textContent).toMatch(/✦\s*Feiertag:\s*Allerheiligen/);
 	});
 
+	it('Woche mit Zeitwechsel: geteilter Strich und „Advent → Weihnachtszeit“ (E-P9c2-1)', async () => {
+		zeigen();
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const zeilen = [...document.querySelectorAll<HTMLElement>('.heft .woche')];
+		// 20.–26.12.: So–Mi Advent (violett), Do–Sa Weihnachtszeit (gold).
+		const christwoche = zeilen[10];
+		expect(christwoche.querySelector('.zeitraum')!.textContent).toContain('20.12.');
+		expect(christwoche.querySelector('.zeit')!.textContent).toContain('Advent → Weihnachtszeit');
+		const teile = [...christwoche.querySelectorAll<HTMLElement>('.strich .teil')];
+		expect(teile.map((t) => getComputedStyle(t).flexGrow)).toEqual(['4', '3']);
+		expect(teile[0].getAttribute('style')).toContain('--liturgie-violett');
+		expect(teile[1].getAttribute('style')).toContain('--liturgie-weiss');
+		// Eine reine Woche hat einen Teil mit 7 Tagen.
+		const rein = [...zeilen[0].querySelectorAll<HTMLElement>('.strich .teil')];
+		expect(rein.map((t) => getComputedStyle(t).flexGrow)).toEqual(['7']);
+		expect(zeilen[0].querySelector('.zeit')!.textContent).not.toContain('→');
+	});
+
+	it('Zeitname immer klein unter dem Datum, in jeder Zeile gleich (E-P9c2-2)', async () => {
+		zeigen();
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		for (const w of document.querySelectorAll<HTMLElement>('.heft .woche')) {
+			const kopf = w.querySelector<HTMLElement>('.kopf')!;
+			const datum = kopf.querySelector<HTMLElement>(':scope > .zeitraum')!;
+			const zeit = kopf.querySelector<HTMLElement>(':scope > .zeit')!;
+			expect(datum.compareDocumentPosition(zeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(zeit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				datum.getBoundingClientRect().bottom - 1
+			);
+		}
+	});
+
 	it('Hinweise je Woche als Pillen (Leitung)', async () => {
 		const erste = startDienstwochen.find((w) => w.beginn === '2026-10-11')!;
 		zeigen({ hinweise: { [erste.id]: ['zu-wenige'] } });
@@ -215,21 +302,42 @@ describe('Lücke und leer', () => {
 });
 
 describe('Leitung', () => {
-	it('⋯ → „Titel und Gruß ändern …“ ruft beschriften mit der Ausgabe auf', async () => {
+	it('⋯ der Bedienzeile → „Titel und Gruß ändern …“ ruft beschriften mit der Ausgabe auf', async () => {
 		const beschriften = vi.fn();
 		zeigen({ beschriften });
-		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
-		// Direkt klicken: Ohne tokens.css (Abstände) liegt das Menü im Test teils außerhalb des Bilds.
-		const eintrag = page.getByRole('button', { name: 'Titel und Gruß ändern …' });
+		await menueOeffnen();
+		const eintrag = page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' });
 		await expect.element(eintrag).toBeInTheDocument();
 		(eintrag.element() as HTMLButtonElement).click();
 		expect(beschriften).toHaveBeenCalledWith(startAusgaben[2]);
+		// Nur ein ⋯, keines mehr am Titelblatt (E-P9c2-3).
+		expect(menueKnopf().elements()).toHaveLength(1);
+		expect(document.querySelector('.titelblatt button')).toBeNull();
 	});
 
-	it('ohne beschriften kein ⋯', async () => {
+	it('ohne beschriften: ⋯ mit Ansicht, ohne „Titel und Gruß ändern …“', async () => {
 		zeigen();
-		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
-		expect(page.getByRole('button', { name: /^Weitere Aktionen/ }).elements()).toHaveLength(0);
+		await menueOeffnen();
+		await expect.element(ansichtWahl('Ausführlich')).toBeInTheDocument();
+		expect(page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' }).elements()).toHaveLength(
+			0
+		);
+	});
+
+	it('Entwurf gewählt: Drucken ja, „Titel und Gruß ändern …“ nein', async () => {
+		zeigen({
+			beschriften: vi.fn(),
+			ondrucken: vi.fn(),
+			entwurf: { beginn: D.beginn, ende: D.ende, titel: 'Mein Entwurf', wochen: wochenD }
+		});
+		await tab(/Entwurf/).click();
+		await menueOeffnen();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Drucken oder als PDF' }))
+			.toBeInTheDocument();
+		expect(page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' }).elements()).toHaveLength(
+			0
+		);
 	});
 
 	it('Entwurf schraffiert im Regal, mit „Entwurf“', async () => {
@@ -239,5 +347,102 @@ describe('Leitung', () => {
 		await tab(/Entwurf/).click();
 		await expect.element(titel('Mein Entwurf')).toBeVisible();
 		expect(document.querySelector('.titelblatt.entwurf')).not.toBeNull();
+	});
+});
+
+describe('Bedienzeile mit ⋯ (E-P9c2-3)', () => {
+	it('Gehe zu, Heute und ⋯ in einer Zeile, kein eigener Umschalter mehr', async () => {
+		zeigen({ ondrucken: vi.fn() });
+		const feld = page.getByLabelText('Gehe zu').element();
+		const heute = page.getByRole('button', { name: 'Heute' }).element();
+		const mehr = menueKnopf().element();
+		const mitte = (e: Element) => {
+			const r = e.getBoundingClientRect();
+			return r.top + r.height / 2;
+		};
+		expect(Math.abs(mitte(feld) - mitte(heute))).toBeLessThan(4);
+		expect(Math.abs(mitte(heute) - mitte(mehr))).toBeLessThan(4);
+		expect(page.getByRole('radio').elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Drucken oder als PDF' }).elements()).toHaveLength(0);
+	});
+
+	it('Menü: Abschnitt „Ansicht“ mit Auswahl, Trenner, „Drucken oder als PDF“', async () => {
+		const ondrucken = vi.fn();
+		zeigen({ ondrucken });
+		await menueOeffnen();
+		const menue = page.getByRole('menu');
+		await expect.element(menue.getByRole('group', { name: 'Ansicht' })).toBeInTheDocument();
+		await expect.element(ansichtWahl('Ausführlich')).toHaveAttribute('aria-checked', 'true');
+		await expect.element(ansichtWahl('Kompakt')).toHaveAttribute('aria-checked', 'false');
+		await expect.element(menue.getByRole('separator')).toBeInTheDocument();
+		// Der Fokus steht auf der gewählten Ansicht, Pfeil runter geht weiter.
+		expect(document.activeElement).toBe(ansichtWahl('Ausführlich').element());
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(ansichtWahl('Kompakt').element());
+		await userEvent.keyboard('{End}');
+		const drucken = page.getByRole('menuitem', { name: 'Drucken oder als PDF' });
+		expect(document.activeElement).toBe(drucken.element());
+		(drucken.element() as HTMLElement).click();
+		expect(ondrucken).toHaveBeenCalledOnce();
+	});
+
+	it('Pfeil hoch läuft um, Pos1 springt an den Anfang', async () => {
+		zeigen({ ondrucken: vi.fn() });
+		await menueOeffnen();
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(
+			page.getByRole('menuitem', { name: 'Drucken oder als PDF' }).element()
+		);
+		await userEvent.keyboard('{Home}');
+		expect(document.activeElement).toBe(ansichtWahl('Ausführlich').element());
+	});
+
+	it('Tab verlässt das Menü und schließt es', async () => {
+		zeigen({ ondrucken: vi.fn() });
+		await menueOeffnen();
+		await userEvent.keyboard('{End}');
+		await userEvent.keyboard('{Tab}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		expect(document.activeElement).not.toBe(document.body);
+	});
+
+	it('Esc schließt das Menü, der Fokus geht zurück auf ⋯', async () => {
+		zeigen();
+		await menueOeffnen();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		expect(document.activeElement).toBe(menueKnopf().element());
+	});
+});
+
+describe('Legende (E-P9c2-4)', () => {
+	const legende = () => document.querySelector<HTMLElement>('.legende')!;
+	it('vollständig, mit eigener Dienstwoche', async () => {
+		zeigen({ eigeneMinis: ['k-jonas'], eigeneText: 'eure Dienstwoche' });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const text = legende().textContent!.replace(/\s+/g, ' ');
+		expect(text).toContain('fett, gelb hinterlegt = eure Dienstwoche');
+		expect(text).toContain('+ Mini in Vorbereitung, läuft zusätzlich mit');
+		expect(text).toContain('Obermini');
+		expect(text).toContain('✦ Feier- oder Gedenktag');
+		// Der ganze Satz samt Klammern und Leerzeichen.
+		expect(text).toContain(
+			'Strich links: Zeit im Kirchenjahr (violett Advent/Fastenzeit, gold Weihnachten/Ostern, grün Jahreskreis, rot Pfingsten)'
+		);
+		for (const t of [
+			'violett Advent/Fastenzeit',
+			'gold Weihnachten/Ostern',
+			'grün Jahreskreis',
+			'rot Pfingsten'
+		])
+			expect(text).toContain(t);
+		// Kleine Farbmuster je Farbe.
+		expect(legende().querySelectorAll('.muster')).toHaveLength(4);
+	});
+
+	it('ohne eigene Minis keine „Dienstwoche“-Zeile', async () => {
+		zeigen();
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		expect(legende().textContent).not.toContain('gelb hinterlegt');
 	});
 });

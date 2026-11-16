@@ -77,7 +77,8 @@ describe('Leitung: Minis-Plan', () => {
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
-		const eintrag = page.getByRole('button', { name: 'Titel und Gruß ändern …' });
+		// P9c2: im ⋯ der Bedienzeile, als Menüpunkt.
+		const eintrag = page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' });
 		await expect.element(eintrag).toBeInTheDocument();
 		// Direkt klicken: Ohne tokens.css liegt das Menü im Test teils außerhalb des Bilds.
 		(eintrag.element() as HTMLButtonElement).click();
@@ -102,7 +103,8 @@ describe('Leitung: Minis-Plan', () => {
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
-		const eintrag = page.getByRole('button', { name: 'Titel und Gruß ändern …' });
+		// P9c2: im ⋯ der Bedienzeile, als Menüpunkt.
+		const eintrag = page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' });
 		await expect.element(eintrag).toBeInTheDocument();
 		(eintrag.element() as HTMLButtonElement).click();
 		const vorher = JSON.stringify(demo.ausgaben);

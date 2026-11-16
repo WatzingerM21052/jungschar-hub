@@ -58,5 +58,7 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 	const wochen = page.locator('.heft .wochen .woche');
 	await expect(wochen).toHaveCount(13);
 	await expect(wochen.first()).toContainText('10.1. – 16.1.');
-	await expect(page.getByRole('button', { name: 'Drucken oder als PDF' })).toBeVisible();
+	// P9c2: Drucken im „⋯“ der Bedienzeile, für die gewählte Ausgabe.
+	await page.getByRole('button', { name: 'Weitere Aktionen: Fastenzeit & Ostern' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Drucken oder als PDF' })).toBeVisible();
 });

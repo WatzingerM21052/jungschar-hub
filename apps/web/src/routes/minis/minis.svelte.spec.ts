@@ -257,7 +257,7 @@ describe('Plan', () => {
 			.toBeVisible();
 	});
 
-	it('Drucken: Knopf ruft den Druck auf, gedruckt wird die gewählte Ausgabe mit Titel und Gruß', async () => {
+	it('Drucken: ⋯ → „Drucken oder als PDF“ ruft den Druck auf, gedruckt wird die gewählte Ausgabe mit Titel und Gruß', async () => {
 		anmelden('eltern');
 		demoZuruecksetzen();
 		anmelden('eltern');
@@ -267,7 +267,11 @@ describe('Plan', () => {
 		try {
 			await render(Seite);
 			await reiter('Plan').click();
-			await page.getByRole('button', { name: 'Drucken oder als PDF' }).click();
+			// P9c2: im ⋯ der Bedienzeile; direkt klicken (ohne tokens.css teils außer Bild).
+			await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+			const drucken = page.getByRole('menuitem', { name: 'Drucken oder als PDF' });
+			await expect.element(drucken).toBeInTheDocument();
+			(drucken.element() as HTMLButtonElement).click();
 			expect(gedruckt).toBe(1);
 		} finally {
 			window.print = original;
@@ -277,7 +281,7 @@ describe('Plan', () => {
 		expect(getComputedStyle(druck()).display).toBe('none');
 		expect(druck().querySelectorAll('tbody tr')).toHaveLength(13);
 		expect(druck().querySelector('h1')!.textContent).toBe('Advent & Weihnachten');
-		expect(druck().textContent).toContain('Mini-Plan 11.10.2026–9.1.2027');
+		expect(druck().textContent).toContain('Minis-Plan 11.10.2026–9.1.2027');
 		expect(druck().textContent).toContain('Probe für die Christmette');
 		expect(druck().textContent).toContain('Wir bitten ALLE Minis zu ministrieren.');
 		expect(druck().textContent).toContain('Minis in Vorbereitung:');

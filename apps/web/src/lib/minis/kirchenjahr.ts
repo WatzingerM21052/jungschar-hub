@@ -10,7 +10,8 @@
  *   dem 6.1.; ist der 6.1. ein Sonntag, der 13.1.).
  * - Fastenzeit: Aschermittwoch (Ostern − 46) bis Karsamstag.
  * - Osterzeit: Ostersonntag bis Samstag vor Pfingsten.
- * - Pfingsten: Pfingstsonntag (Ostern + 49) bis Samstag danach.
+ * - Pfingsten: nur der Pfingstsonntag (Ostern + 49). Ab Pfingstmontag ist
+ *   wieder Zeit im Jahreskreis (die Pfingstoktav gibt es seit 1969 nicht mehr).
  * - Sonst Zeit im Jahreskreis.
  */
 import { tagPlus } from './dienstwochen';
@@ -93,12 +94,28 @@ export function zeitAm(iso: string): Zeit {
 	const pfingsten = tagPlus(ostern, 49);
 	if (t >= tagPlus(ostern, -46) && t < ostern) return 'fastenzeit';
 	if (t >= ostern && t < pfingsten) return 'ostern';
-	if (t >= pfingsten && t <= tagPlus(pfingsten, 6)) return 'pfingsten';
+	if (t === pfingsten) return 'pfingsten';
 	return 'jahreskreis';
 }
 
 /** Die Zeit einer Dienstwoche: die ihres Sonntags (`beginn`). */
 export const zeitDerWoche = (beginn: string): Zeit => zeitAm(beginn);
+
+/**
+ * Die Zeiten innerhalb einer Woche (Sonntag bis Samstag) mit ihren Tagen, in
+ * zeitlicher Reihenfolge (P9c2, E-P9c2-1): Summe immer 7. Wechselt die Zeit
+ * in der Woche (z. B. Advent → Weihnachtszeit am 24.12.), stehen zwei Einträge da.
+ */
+export function zeitenDerWoche(beginn: string): { zeit: Zeit; tage: number }[] {
+	const teile: { zeit: Zeit; tage: number }[] = [];
+	for (let i = 0; i < 7; i++) {
+		const zeit = zeitAm(tagPlus(beginn, i));
+		const letzter = teile.at(-1);
+		if (letzter?.zeit === zeit) letzter.tage++;
+		else teile.push({ zeit, tage: 1 });
+	}
+	return teile;
+}
 
 /**
  * Die Zeiten, die den Titel tragen, in zeitlicher Reihenfolge: nur Zeiten

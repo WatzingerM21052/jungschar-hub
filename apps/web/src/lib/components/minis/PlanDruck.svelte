@@ -37,8 +37,8 @@
 		`${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.${tag.slice(0, 4)}`;
 	const zeitraum = $derived(
 		gedruckt.length
-			? `Mini-Plan ${datum(gedruckt[0].beginn)}–${datum(wochenEnde(gedruckt.at(-1)!.beginn))}`
-			: 'Mini-Plan'
+			? `Minis-Plan ${datum(gedruckt[0].beginn)}–${datum(wochenEnde(gedruckt.at(-1)!.beginn))}`
+			: 'Minis-Plan'
 	);
 	const vorbereitung = $derived(
 		[...inVorbereitung].map(name).sort((a, b) => a.localeCompare(b, 'de'))

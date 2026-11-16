@@ -5,7 +5,7 @@
  *
  * P9a: Die Gottesdienste (`gottesdienst: true`) reichen bis Mitte Jänner, damit
  * der Minis-Plan ab dem 11.10. (13 Wochen) in jeder Woche Gottesdienste hat:
- * dazu ein paar Werktagsmessen, Allerseelen und Maria Empfängnis als
+ * dazu ein paar Werktagsmessen, Allerseelen und Mariä Empfängnis als
  * Feiertage und die Weihnachtswoche. Die Adventkranzsegnung (Samstag) zählt
  * bewusst nicht als Gottesdienst, Christkönig (Pfarre, Sonntag) schon.
  */
@@ -234,7 +234,7 @@ export const termine: KalenderTermin[] = [
 		gruppe: 'minis',
 		gottesdienst: true
 	},
-	messe('m-1208', '2026-12-08T09:30', 'Maria Empfängnis', { feiertag: true }),
+	messe('m-1208', '2026-12-08T09:30', 'Mariä Empfängnis', { feiertag: true }),
 	{
 		id: 'f-1211',
 		start: '2026-12-11T16:00',
@@ -272,6 +272,7 @@ export const termine: KalenderTermin[] = [
 	// P9a: Weihnachtswoche (im Minis-Plan „für alle“) und die Wochen bis Mitte Jänner.
 	messe('m-1220', '2026-12-20T09:30', 'Pfarrgottesdienst'),
 	messe('m-1224', '2026-12-24T16:00', 'Heiliger Abend: Kindermette', { feiertag: true }),
+	messe('m-1224n', '2026-12-24T22:00', 'Christmette', { feiertag: true }),
 	messe('m-1225', '2026-12-25T09:30', 'Christtag', { feiertag: true }),
 	messe('m-1226', '2026-12-26T09:30', 'Stefanitag', { feiertag: true }),
 	messe('m-1227', '2026-12-27T09:30', 'Pfarrgottesdienst'),
