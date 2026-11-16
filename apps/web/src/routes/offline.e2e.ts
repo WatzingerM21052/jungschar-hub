@@ -37,3 +37,19 @@ test('ohne Netz: Startseite, Minis-Plan und Marke „Offline“ (P9e2)', async (
 	await context.setOffline(false);
 	await expect(page.getByRole('button', { name: 'Offline. Was heißt das?' })).toHaveCount(0);
 });
+
+// Ohne Netz und überall, wo der Service Worker gesperrt ist (hier: Voreinstellung
+// der Tests), darf der Start der App keinen Seitenfehler werfen.
+test.describe('Service Worker gesperrt', () => {
+	test.use({ serviceWorkers: 'block' });
+
+	test('die App startet ohne Seitenfehler (P9e2)', async ({ page }) => {
+		const fehler: string[] = [];
+		page.on('pageerror', (e) => fehler.push(e.message));
+		await page.goto('/einstellungen');
+		await expect(page.getByRole('heading', { name: 'App installieren' })).toBeVisible();
+		// Die Anmeldung des Service Workers läuft nach dem ersten Bild weiter.
+		await page.waitForTimeout(500);
+		expect(fehler).toEqual([]);
+	});
+});

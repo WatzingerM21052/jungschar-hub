@@ -58,7 +58,7 @@ function wartendeVersionMerken(): void {
 }
 
 async function serviceWorkerAnmelden(): Promise<void> {
-	if (dev || !('serviceWorker' in navigator)) return;
+	if (dev || !navigator.serviceWorker) return;
 	try {
 		// Die Datei entsteht erst beim Bauen und liegt neben dem Manifest (gleicher Basis-Pfad).
 		const adresse = asset('manifest.webmanifest').replace(/[^/]*$/, 'service-worker.js');
@@ -67,6 +67,8 @@ async function serviceWorkerAnmelden(): Promise<void> {
 		// Z. B. privates Fenster oder blockierter Service Worker: Die App läuft ohne.
 		return;
 	}
+	// Gesperrte Service Worker (z. B. in Tests) melden sich ohne Fehler, aber ohne Ergebnis an.
+	if (!registrierung) return;
 	zuletztGeprueft = Date.now();
 	wartendeVersionMerken();
 	registrierung.addEventListener('updatefound', () => {
@@ -108,9 +110,11 @@ export function pwaStarten(): () => void {
 	);
 
 	void serviceWorkerAnmelden();
-	if ('serviceWorker' in navigator) {
+	// Gesperrt (z. B. privates Fenster, Tests) ist `navigator.serviceWorker` leer, obwohl es das Feld gibt.
+	const arbeiter = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+	if (arbeiter) {
 		// Nach „Aktualisieren“ übernimmt der neue Service Worker: einmal neu laden.
-		navigator.serviceWorker.addEventListener(
+		arbeiter.addEventListener(
 			'controllerchange',
 			() => {
 				if (!uebernahme) return;
