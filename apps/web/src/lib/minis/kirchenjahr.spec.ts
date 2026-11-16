@@ -59,7 +59,8 @@ describe('zeitAm', () => {
 		expect(zeitAm('2027-03-28')).toBe('ostern');
 		expect(zeitAm('2027-05-15')).toBe('ostern');
 		expect(zeitAm('2027-05-16')).toBe('pfingsten');
-		expect(zeitAm('2027-05-22')).toBe('pfingsten');
+		// Nur der Pfingstsonntag ist rot, ab Pfingstmontag gilt der Jahreskreis.
+		expect(zeitAm('2027-05-17')).toBe('jahreskreis');
 		expect(zeitAm('2027-05-23')).toBe('jahreskreis');
 	});
 	it('zeitDerWoche richtet sich nach dem Sonntag', () => {
@@ -83,6 +84,11 @@ describe('zeitenDerWoche', () => {
 	it('Woche ab 10.1.2027 (Taufe des Herrn): 1 Weihnachtszeit, 6 Jahreskreis', () =>
 		expect(zeitenDerWoche('2027-01-10')).toEqual([
 			{ zeit: 'weihnachten', tage: 1 },
+			{ zeit: 'jahreskreis', tage: 6 }
+		]));
+	it('Pfingstwoche ab 16.5.2027: 1 Tag Pfingsten, 6 Jahreskreis', () =>
+		expect(zeitenDerWoche('2027-05-16')).toEqual([
+			{ zeit: 'pfingsten', tage: 1 },
 			{ zeit: 'jahreskreis', tage: 6 }
 		]));
 	it('reine Woche: eine Zeit mit 7 Tagen', () =>

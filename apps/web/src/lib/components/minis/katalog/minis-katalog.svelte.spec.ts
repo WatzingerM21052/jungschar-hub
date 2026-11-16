@@ -424,7 +424,7 @@ describe('Legende (E-P9c2-4)', () => {
 		expect(text).toContain('fett, gelb hinterlegt = eure Dienstwoche');
 		expect(text).toContain('+ Mini in Vorbereitung, läuft zusätzlich mit');
 		expect(text).toContain('Obermini');
-		expect(text).toContain('✦ Feiertag');
+		expect(text).toContain('✦ Feier- oder Gedenktag');
 		// Der ganze Satz samt Klammern und Leerzeichen.
 		expect(text).toContain(
 			'Strich links: Zeit im Kirchenjahr (violett Advent/Fastenzeit, gold Weihnachten/Ostern, grün Jahreskreis, rot Pfingsten)'

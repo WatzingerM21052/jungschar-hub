@@ -37,7 +37,7 @@
 			Obermini
 		</li>
 	{/if}
-	<li><span class="stern" aria-hidden="true">✦</span> Feiertag</li>
+	<li><span class="stern" aria-hidden="true">✦</span> Feier- oder Gedenktag</li>
 	<li class="farben">
 		<!-- Klammern im ersten bzw. letzten Muster, damit sie nie allein umbrechen. -->
 		Strich links: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i ? ', ' : ''}<span
