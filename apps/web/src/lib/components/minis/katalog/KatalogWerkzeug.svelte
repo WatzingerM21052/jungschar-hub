@@ -9,7 +9,8 @@
 	 * Abschnitt „Ansicht“ (Ausführlich/Kompakt) und die Aktionen der gewählten
 	 * Ausgabe (Drucken, für die Leitung Titel und Gruß). Was „Gehe zu“ nicht
 	 * findet, steht in einer `status`-Meldung darunter. Enter im Feld sucht
-	 * erneut, auch nach demselben Tag.
+	 * erneut, auch nach demselben Tag. „Heute“ leert das Feld: Der Datumswähler
+	 * am Handy meldet denselben Tag sonst kein zweites Mal.
 	 */
 	let {
 		ansicht,
@@ -55,7 +56,12 @@
 			}}
 		/>
 	</label>
-	<Knopf onclick={onheute}>Heute</Knopf>
+	<Knopf
+		onclick={() => {
+			tag = '';
+			onheute();
+		}}>Heute</Knopf
+	>
 	<MehrMenue
 		{bezeichnung}
 		abschnitte={[

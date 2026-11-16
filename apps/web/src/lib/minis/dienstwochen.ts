@@ -195,6 +195,9 @@ export const hinweisText: Record<WochenHinweis, string> = {
 	'mehr-als-geplant': 'Mehr Minis als geplant'
 };
 
+/** „1 Mini“ bzw. „5 Minis“ (nie „1 Minis“). */
+export const minisZahl = (n: number): string => (n === 1 ? '1 Mini' : `${n} Minis`);
+
 /**
  * Wie viele fixe Minis Team `t` haben soll, wenn `fixe` Minis auf `teams`
  * Teams aufgeteilt werden (wie in `teamsBilden`): gleich viele, der Rest der

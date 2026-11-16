@@ -150,11 +150,23 @@ describe('Gehe zu und Heute', () => {
 		const feld = page.getByLabelText('Gehe zu');
 		await feld.fill('2027-03-03');
 		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
-		// „Heute“ leert die Meldung, das Feld behält den Tag.
-		await page.getByRole('button', { name: 'Heute' }).click();
+		// Eine Ausgabe wählen leert die Meldung, das Feld behält den Tag.
+		await tab(/Advent & Weihnachten/).click();
 		await expect.poll(() => status().element().textContent).toBe('');
 		await feld.click();
 		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
+	});
+
+	it('„Heute“ leert das Feld, derselbe Tag lässt sich danach erneut wählen', async () => {
+		zeigen();
+		const feld = page.getByLabelText('Gehe zu');
+		await feld.fill('2027-03-03');
+		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
+		await page.getByRole('button', { name: 'Heute' }).click();
+		await expect.poll(() => status().element().textContent).toBe('');
+		expect((feld.element() as HTMLInputElement).value).toBe('');
+		await feld.fill('2027-03-03');
 		await expect.poll(() => status().element().textContent).toContain('3. März 2027');
 	});
 
@@ -374,6 +386,26 @@ describe('Bedienzeile mit ⋯ (E-P9c2-3)', () => {
 		expect(ondrucken).toHaveBeenCalledOnce();
 	});
 
+	it('Pfeil hoch läuft um, Pos1 springt an den Anfang', async () => {
+		zeigen({ ondrucken: vi.fn() });
+		await menueOeffnen();
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(
+			page.getByRole('menuitem', { name: 'Drucken oder als PDF' }).element()
+		);
+		await userEvent.keyboard('{Home}');
+		expect(document.activeElement).toBe(ansichtWahl('Ausführlich').element());
+	});
+
+	it('Tab verlässt das Menü und schließt es', async () => {
+		zeigen({ ondrucken: vi.fn() });
+		await menueOeffnen();
+		await userEvent.keyboard('{End}');
+		await userEvent.keyboard('{Tab}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		expect(document.activeElement).not.toBe(document.body);
+	});
+
 	it('Esc schließt das Menü, der Fokus geht zurück auf ⋯', async () => {
 		zeigen();
 		await menueOeffnen();
@@ -393,7 +425,10 @@ describe('Legende (E-P9c2-4)', () => {
 		expect(text).toContain('+ Mini in Vorbereitung, läuft zusätzlich mit');
 		expect(text).toContain('Obermini');
 		expect(text).toContain('✦ Feiertag');
-		expect(text).toContain('Strich links: Zeit im Kirchenjahr');
+		// Der ganze Satz samt Klammern und Leerzeichen.
+		expect(text).toContain(
+			'Strich links: Zeit im Kirchenjahr (violett Advent/Fastenzeit, gold Weihnachten/Ostern, grün Jahreskreis, rot Pfingsten)'
+		);
 		for (const t of [
 			'violett Advent/Fastenzeit',
 			'gold Weihnachten/Ostern',

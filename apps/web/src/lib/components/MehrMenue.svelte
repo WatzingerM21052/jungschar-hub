@@ -48,12 +48,17 @@
 		const alle = punkte();
 		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus();
 	}
-	/** Pfeil hoch/runter, Pos1, Ende (WAI-ARIA Menu Button); Tab schließt. */
+	/**
+	 * Menü: Verlässt der Fokus das Menü (Tab, Umschalt+Tab über ⋯ hinaus), geht
+	 * es zu. Der Browser bestimmt das Ziel, bevor das Menü verschwindet.
+	 */
+	function fokusWeg(ev: FocusEvent) {
+		if (!menue || !offen) return;
+		const ziel = ev.relatedTarget;
+		if (ziel instanceof Node && !wurzel?.contains(ziel)) offen = false;
+	}
+	/** Pfeil hoch/runter, Pos1, Ende (WAI-ARIA Menu Button). */
 	function taste(ev: KeyboardEvent) {
-		if (ev.key === 'Tab') {
-			offen = false;
-			return;
-		}
 		const alle = punkte();
 		const jetzt = alle.indexOf(document.activeElement as HTMLElement);
 		const n = alle.length;
@@ -61,7 +66,9 @@
 			ev.key === 'ArrowDown'
 				? (jetzt + 1) % n
 				: ev.key === 'ArrowUp'
-					? (jetzt - 1 + n) % n
+					? jetzt < 0
+						? n - 1
+						: (jetzt - 1 + n) % n
 					: ev.key === 'Home'
 						? 0
 						: ev.key === 'End'
@@ -85,7 +92,7 @@
 	}}
 />
 
-<div class="mehr" bind:this={wurzel}>
+<div class="mehr" bind:this={wurzel} onfocusout={fokusWeg}>
 	<button
 		bind:this={ausloeser}
 		type="button"

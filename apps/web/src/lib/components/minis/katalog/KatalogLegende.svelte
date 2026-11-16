@@ -25,7 +25,8 @@
 	const LEER = ' ';
 </script>
 
-<ul class="legende" aria-label="Legende">
+<!-- Safari nimmt Listen ohne Aufzählungszeichen sonst die Listenrolle. -->
+<ul class="legende" role="list" aria-label="Legende">
 	{#if eigeneText}
 		<li><span class="eigene">fett, gelb hinterlegt</span>{LEER}= {eigeneText}</li>
 	{/if}

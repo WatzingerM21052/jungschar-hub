@@ -30,6 +30,7 @@
 		gottesdiensteDerWoche,
 		hinweisText,
 		MINDESTENS_JE_WOCHE,
+		minisZahl,
 		tagPlus,
 		verhindertInWoche,
 		wochenBeginn,
@@ -64,8 +65,6 @@
 	};
 	const fix = (ids: readonly string[]) => ids.filter((id) => !inVorbereitung(id));
 	const neu = (ids: readonly string[]) => ids.filter((id) => inVorbereitung(id));
-	/** „1 Mini“ bzw. „5 Minis“ (P9c2-Textdurchsicht: kein „1 Minis“). */
-	const minisZahl = (n: number) => (n === 1 ? '1 Mini' : `${n} Minis`);
 
 	// Kopf: Startwoche und Anzahl, solange es keinen Entwurf gibt.
 	let startWahl = $state(fruehesterStart());
