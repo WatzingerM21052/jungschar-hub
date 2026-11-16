@@ -164,6 +164,13 @@
 		.spiele {
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 			gap: var(--abstand-4);
+		}
+		/*
+		 * Zugeklappt sind die Karten einer Reihe gleich hoch (Sichtung 16.11.). Ist eine
+		 * Anleitung offen, behält jede Karte ihre eigene Höhe, damit die Nachbarn nicht
+		 * mitwachsen.
+		 */
+		.spiele:has(.details) {
 			align-items: start;
 		}
 	}
@@ -263,6 +270,8 @@
 	}
 	.aufklappen {
 		align-self: flex-start;
+		/* Der Knopf sitzt unten, so stehen die Knöpfe einer Reihe auf einer Linie. */
+		margin-top: auto;
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-knopf);

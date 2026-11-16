@@ -758,7 +758,7 @@
 	.gottesdienste > li {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-1);
+		gap: var(--abstand-2);
 		padding: var(--abstand-2) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
