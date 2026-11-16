@@ -1,0 +1,71 @@
+/**
+ * Service Worker des Jungschar-Hubs (Rework P9e2, Spez. §1): speichert das
+ * ganze App-Paket, damit die App ohne Netz startet. Er fasst nur eigene,
+ * statische Dateien per GET an, nie fremde Adressen oder Server-Antworten
+ * (E-P9e2-6). Die Regeln stehen in `lib/pwa/strategie.ts`.
+ */
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
+import { self } from '$app/service-worker';
+import { basisAus, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
+
+const SPEICHER = `hub-${version}`;
+const basis = basisAus(self.location.pathname);
+/**
+ * App-Hülle für Pfade ohne vorab gebaute Seite: die Startseite. Sie lädt die App,
+ * die dann im Browser zum richtigen Pfad leitet (wie `404.html` auf dem Server;
+ * die Vorschau liefert `404.html` selbst mit Status 404, darum nicht diese Datei).
+ */
+const HUELLE = `${basis}/`;
+/*
+ * Nur Dateien, nicht die vorab gebauten Seiten: GitHub Pages leitet Pfade wie
+ * „/leitung“ (Datei und Ordner gleichen Namens) um, und eine einzige fehlende
+ * Antwort ließe die ganze Installation scheitern. Jeder Seitenaufruf bekommt
+ * die Hülle; sie unterscheidet sich von den Seiten nur durch Vorlade-Hinweise.
+ */
+const dateien = [...immutable, ...assets].map((d) => mitBasis(basis, d.path));
+const paket = new Set([...dateien, HUELLE]);
+
+self.addEventListener('install', (ereignis) => {
+	ereignis.waitUntil(caches.open(SPEICHER).then((speicher) => speicher.addAll([...paket])));
+});
+
+self.addEventListener('activate', (ereignis) => {
+	ereignis.waitUntil(
+		(async () => {
+			for (const name of await caches.keys())
+				if (name.startsWith('hub-') && name !== SPEICHER) await caches.delete(name);
+			await self.clients.claim();
+		})()
+	);
+});
+
+// Die Seite bittet nach dem Klick auf „Aktualisieren“ um die Übernahme (E-P9e2-3).
+self.addEventListener('message', (ereignis) => {
+	if ((ereignis.data as { art?: string } | null)?.art === 'uebernehmen') void self.skipWaiting();
+});
+
+async function ausSpeicher(pfad: string, anfrage: Request): Promise<Response> {
+	const speicher = await caches.open(SPEICHER);
+	return (await speicher.match(pfad)) ?? fetch(anfrage);
+}
+
+async function seite(anfrage: Request): Promise<Response> {
+	const speicher = await caches.open(SPEICHER);
+	return (await speicher.match(HUELLE)) ?? fetch(anfrage);
+}
+
+self.addEventListener('fetch', (ereignis) => {
+	const anfrage = ereignis.request;
+	const pfad = seitenPfad(new URL(anfrage.url).pathname, basis);
+	const was = strategie({
+		methode: anfrage.method,
+		url: new URL(pfad, anfrage.url).href,
+		herkunft: self.location.origin,
+		basis,
+		istNavigation: anfrage.mode === 'navigate',
+		paket
+	});
+	if (was === 'paket') ereignis.respondWith(ausSpeicher(pfad, anfrage));
+	else if (was === 'seite') ereignis.respondWith(seite(anfrage));
+});

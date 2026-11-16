@@ -3,6 +3,8 @@
 	import Glocke from './Glocke.svelte';
 	import Icon from './Icon.svelte';
 	import ProfilMenue from './ProfilMenue.svelte';
+	import { pwa } from '#lib/pwa/zustand.svelte.ts';
+	import OfflineMarke from './OfflineMarke.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -39,7 +41,7 @@
 			<Icon name="panel-left" groesse={22} />
 		</button>
 	{/if}
-	<div class="marke">
+	<div class="marke" class:offline={!pwa.online}>
 		{#if !pc || aus}
 			<a
 				class="wortmarke"
@@ -48,6 +50,7 @@
 			>
 		{/if}
 		<TestdatenHinweis />
+		<OfflineMarke />
 	</div>
 	<Glocke fuer={pc ? 'pc' : 'handy'} />
 	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
@@ -89,6 +92,25 @@
 		align-items: center;
 		gap: var(--abstand-3);
 		min-width: 0;
+	}
+	/*
+	 * Schmale Kopfleiste ohne Verbindung (P9e2): Die Marke „Offline“ braucht Platz
+	 * vor der Glocke. Das Testdaten-Badge zeigt solange kein ⓘ, der Abstand ist 8 px;
+	 * so überlappen sich weder die Marken noch ihre Trefferflächen.
+	 */
+	@media (max-width: 479px) {
+		.marke.offline {
+			gap: var(--abstand-2);
+		}
+		.marke.offline :global(.badge::after) {
+			display: none;
+		}
+	}
+	/* Sehr schmale Geräte (unter 375 px): Ohne Verbindung weicht das Testdaten-Badge der Marke. */
+	@media (max-width: 374px) {
+		.marke.offline :global(.badge) {
+			display: none;
+		}
 	}
 	.wortmarke {
 		display: inline-flex;

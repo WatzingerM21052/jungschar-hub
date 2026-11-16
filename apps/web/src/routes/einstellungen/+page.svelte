@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AppInstallieren from '#lib/components/AppInstallieren.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { familie, meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -20,7 +21,7 @@
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, Fotos und Darstellung." />
+<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, App, Fotos und Darstellung." />
 
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
@@ -58,6 +59,16 @@
 			<p class="hinweis">
 				Erinnerungen erscheinen derzeit in der Glocke der App. Nachrichten aufs Handy folgen später.
 			</p>
+		</div>
+	</section>
+
+	<section class="abschnitt" aria-labelledby="e-app">
+		<div class="worum">
+			<h2 id="e-app">App installieren</h2>
+			<p>Den Jungschar-Hub auf den Startbildschirm legen.</p>
+		</div>
+		<div class="karte">
+			<AppInstallieren />
 		</div>
 	</section>
 

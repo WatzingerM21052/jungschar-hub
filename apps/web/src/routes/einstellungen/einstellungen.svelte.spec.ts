@@ -76,3 +76,14 @@ describe('Erinnerungen an Mini-Dienste (P9e)', () => {
 		expect(page.getByRole('switch').elements()).toHaveLength(2);
 	});
 });
+
+describe('App installieren (P9e2)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('hat einen eigenen Abschnitt mit dem Satz zur Nutzung ohne Internet', async () => {
+		anmelden('eltern');
+		await render(Einstellungen);
+		await expect.element(page.getByRole('heading', { name: 'App installieren' })).toBeVisible();
+		await expect.element(page.getByText(/funktioniert auch ohne Internet/)).toBeVisible();
+	});
+});
