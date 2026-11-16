@@ -23,11 +23,12 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 	// Gruppentermine nennen die Kinder, Pfarrtermine (z. B. Martinsfest am 11.11.) nicht.
 	const fuer = naechstes.locator('.fuer');
 	if (await fuer.count()) await expect(fuer).toContainText(/Lena|Jonas/);
-	// P9a (E-P9a-1): die nächste Dienstwoche von Jonas statt „Mini-Dienst zusagen“.
-	await expect(naechstes.getByRole('link', { name: /^Dienstwoche von Jonas: / })).toBeVisible();
+	// P9e: die Dienst-Karte von Jonas statt der Pille (Zustand je Stichtag verschieden).
+	const dienstKarte = /Dienstwoche|dran|gebeten|geschafft/;
+	await expect(page.getByRole('region', { name: dienstKarte })).toBeVisible();
 
-	// Reihenfolge im Dokument: Nächstes, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
-	const namen = await page
+	// Reihenfolge im Dokument: Nächstes, Dienst-Karte, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
+	const alleNamen = await page
 		.getByRole('main')
 		.getByRole('region')
 		.evaluateAll((liste) =>
@@ -38,6 +39,9 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 					''
 			)
 		);
+	expect(alleNamen).toHaveLength(5);
+	expect(alleNamen[1]).toMatch(dienstKarte);
+	const namen = alleNamen.filter((n) => !dienstKarte.test(n));
 	expect(namen).toHaveLength(4);
 	expect(namen[0]).toMatch(/^Als Nächstes/);
 	expect(namen.slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
@@ -87,16 +91,6 @@ test('Info über die Aufgaben öffnen: gilt danach als gelesen', async ({ page }
 	await expect(zeile).toHaveAccessibleName(new RegExp('^Aufgaben: ' + (vorher - 1) + ' offen'));
 	const wieder = await aufgabenOeffnen(page);
 	await expect(wieder.getByRole('link', { name: /Neue Info der Füchse lesen/ })).toHaveCount(0);
-});
-
-test('Nächste Dienstwoche: die Pille führt zu den Minis (P9a)', async ({ page }) => {
-	await page.goto('/');
-	await page
-		.getByRole('region', { name: /Als Nächstes/ })
-		.getByRole('link', { name: /^Dienstwoche von Jonas: / })
-		.click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis');
-	await expect(page.getByRole('region', { name: 'Nächste Dienstwoche' })).toBeVisible();
 });
 
 test('Sophie: nächster Dienst, Minis-Karte mit Vertretung, keine Infos', async ({ page }) => {

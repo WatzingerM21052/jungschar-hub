@@ -6,6 +6,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -33,6 +34,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { herunterladen } from '#lib/herunterladen.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
@@ -42,6 +44,8 @@
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
+	import { dran as dranVon, eigeneDienste } from '#lib/minis/dran.ts';
+	import { ICS_DATEINAME, icsText } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { minisGlossar, wortschatz } from '#lib/wortschatz.ts';
 
@@ -84,13 +88,41 @@
 	// Ohne eigene Minis (Leitung) gibt es keine eigenen Wochen: gleich der Plan.
 	let bereich = $state<Bereich>(meineMiniIds().length ? 'meine' : 'plan');
 
-	// Meine Wochen: die nächste offen, weitere kommende und Vergangenes eingeklappt.
+	// Meine Wochen: die Dienst-Karte (P9e), weitere kommende und Vergangenes eingeklappt.
 	// „Offen“ ist dieselbe Regel wie auf Startseite und im Leitungsraum (`wocheOffen`).
 	const meineWochen = $derived(minis.length ? wochenDerMinis(demo.dienstwochen, minis) : []);
 	const offen = (w: Dienstwoche) => wocheOffen(w, gottesdienste, jetzt);
 	const kommende = $derived(meineWochen.filter(offen));
-	const naechste = $derived(kommende.find((w) => !w.alle));
-	const weitere = $derived(kommende.filter((w) => w !== naechste));
+	const dranEingabe = $derived({
+		wochen: demo.dienstwochen,
+		gottesdienste,
+		vertretungen: demo.vertretungen,
+		miniIds: minis,
+		jetzt
+	});
+	const stand = $derived(dranVon(dranEingabe));
+	// Die Woche der Karte (läuft oder steht bevor), auch eine Woche für alle (E-P9e-7).
+	const kartenWoche = $derived(
+		stand.zustand === 'davor' || stand.zustand === 'laeuft' ? stand.woche : undefined
+	);
+	const kartenNamen = $derived(fuerKind && stand.zustand !== 'keine' ? stand.minis.map(name) : []);
+	const weitere = $derived(kommende.filter((w) => w.id !== kartenWoche?.id));
+
+	// Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne Namen.
+	const dienste = $derived(eigeneDienste(dranEingabe));
+	function inKalender() {
+		const termine = dienste.map(({ gottesdienst: g }) => ({
+			id: g.id,
+			start: g.start,
+			titel: g.titel,
+			ort: g.ort
+		}));
+		herunterladen(
+			new Blob([icsText(termine, new Date())], { type: 'text/calendar;charset=utf-8' }),
+			ICS_DATEINAME
+		);
+		melden('Datei gespeichert. Öffne sie, um die Termine zu übernehmen.');
+	}
 	const vergangene = $derived(meineWochen.filter((w) => !offen(w)));
 	const eigeneIn = (w: Dienstwoche) => w.minis.filter((id) => minis.includes(id));
 
@@ -396,19 +428,27 @@
 {/snippet}
 
 {#if bereich === 'meine'}
-	{#if naechste}
-		<section class="karte haupt-karte" aria-labelledby="naechste-titel">
-			<span class="ueber" id="naechste-titel"
-				>Nächste Dienstwoche{fuerKind && !mehrereMinis ? ` von ${name(minis[0])}` : ''}</span
-			>
-			{@render wochenKopf(naechste)}
-			{@render woche(naechste, true)}
-		</section>
-	{:else}
+	{#if stand.zustand === 'keine' && !stand.vertretung}
 		<Leer
 			titel={vergangene.length ? 'Keine kommende Dienstwoche' : 'Noch keine Dienstwoche'}
 			text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
 		/>
+	{:else}
+		<div class="haupt-karte">
+			<DienstKarte dran={stand} namen={kartenNamen} {heute}>
+				{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+			</DienstKarte>
+		</div>
+	{/if}
+
+	{#if dienste.length}
+		<div class="kalender">
+			<Knopf onclick={inKalender}>In meinen Kalender</Knopf>
+			<p class="leise">
+				Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung
+				bitte noch einmal übernehmen.
+			</p>
+		</div>
 	{/if}
 
 	{#if weitere.length}
@@ -488,6 +528,7 @@
 		eigeneMinis={minis}
 		eigeneText={fuerKind ? 'eure Dienstwoche' : 'deine Dienstwoche'}
 		ondrucken={druckAusgabe ? () => window.print() : undefined}
+		onkalender={dienste.length ? inKalender : undefined}
 		onwahl={(id) => (gewaehlt = id)}
 	/>
 	{#if druckAusgabe}
@@ -668,12 +709,15 @@
 	.haupt-karte {
 		max-width: 720px;
 	}
-	.ueber {
-		font-size: var(--text-ueberzeile, var(--text-klein));
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--akzent);
+	.kalender {
+		max-width: 720px;
+		margin-top: var(--abstand-3);
+		display: grid;
+		gap: var(--abstand-2);
+		justify-items: start;
+	}
+	.kalender p {
+		margin: 0;
 	}
 	.datum {
 		font-size: var(--text-klein);

@@ -7,6 +7,7 @@
 	import KindMarke from '#lib/components/KindMarke.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
+	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
@@ -32,6 +33,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneVertretungen } from '#lib/leitung.ts';
 	import { relativeZeit } from '#lib/meldungen.ts';
+	import { dran as dranVon } from '#lib/minis/dran.ts';
 	import { albumAlsNeuigkeitErlaubt, neuigkeitArtText, neuigkeitIcon } from '#lib/neuigkeiten.ts';
 	import { erlebnisKarten, type ErlebnisId } from '#lib/startseite.ts';
 	import { volljaehrigFuerEltern } from '#lib/verwaltung/hinweise.ts';
@@ -85,8 +87,24 @@
 	const dienstwoche = $derived(
 		naechsteDienstwoche(demo.dienstwochen, gezeigteMinis, alleGottesdienste(), jetztLokal())
 	);
-	const wocheKinder = $derived(
-		dienstwoche ? kinder.filter((k) => dienstwoche.minis.includes(k.id)) : []
+	// P9e: „Du bist dran“. Eltern immer, Jugendliche und Mitglieder nur, wenn die
+	// Woche läuft oder geschafft ist (davor steht oben schon „Dein nächster Dienst“).
+	const stand = $derived(
+		dranVon({
+			wochen: demo.dienstwochen,
+			gottesdienste: alleGottesdienste(),
+			vertretungen: demo.vertretungen,
+			miniIds: gezeigteMinis,
+			jetzt: jetztLokal()
+		})
+	);
+	const standNamen = $derived(
+		jugend || stand.zustand === 'keine'
+			? []
+			: kinder.filter((k) => stand.minis.includes(k.id)).map((k) => k.vorname)
+	);
+	const karteZeigen = $derived(
+		!jugend || stand.zustand === 'laeuft' || stand.zustand === 'geschafft'
 	);
 	const erlebnisStart = $derived(dienst?.gottesdienst.start ?? termin?.start);
 	const monat = new Intl.DateTimeFormat('de-AT', { month: 'short' });
@@ -223,16 +241,6 @@
 								{jugend && minis.length ? 'Gerade kein Dienst geplant' : 'Gerade nichts geplant'}
 							</h2>
 						{/if}
-						{#if !jugend && dienstwoche && wocheKinder.length}
-							<a class="naechstes-minis" href={resolve('/minis')}>
-								<Icon name="minis" groesse="1.1em" />
-								<span
-									>Dienstwoche von {wocheKinder.map((k) => k.vorname).join(', ')}: {wochenZeitraum(
-										dienstwoche.beginn
-									)}</span
-								>
-							</a>
-						{/if}
 						{#if dienst}
 							<a class="naechstes-link" href={resolve('/minis')}
 								>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
@@ -246,6 +254,9 @@
 				</section>
 
 				<div class="daneben">
+					{#if karteZeigen}
+						<DienstKarte dran={stand} namen={standNamen} {heute} href={resolve('/minis')} />
+					{/if}
 					<section aria-labelledby="aufgaben-titel">
 						<h2 class="vorlesen" id="aufgaben-titel">Aufgaben</h2>
 						<AufgabenZeile {aufgaben} {kinder} />
@@ -459,30 +470,6 @@
 		background: rgba(255, 255, 255, 0.16);
 		font-size: var(--text-klein);
 		font-weight: 700;
-	}
-	/* P9a: die nächste Dienstwoche der Mini-Kinder als Pille, antippbar (44 px). */
-	.naechstes-minis {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		margin-top: var(--abstand-2);
-		padding: 0 var(--abstand-3);
-		border-radius: var(--radius-pille);
-		background: rgba(255, 255, 255, 0.16);
-		color: var(--akzent-text);
-		font-size: var(--text-klein);
-		font-weight: 700;
-		text-decoration: none;
-		overflow-wrap: anywhere;
-	}
-	.naechstes-minis:hover {
-		background: rgba(255, 255, 255, 0.26);
-	}
-	.naechstes-minis:focus-visible {
-		outline: 2px solid var(--akzent-text);
-		outline-offset: 2px;
 	}
 	.naechstes-link {
 		align-self: flex-start;

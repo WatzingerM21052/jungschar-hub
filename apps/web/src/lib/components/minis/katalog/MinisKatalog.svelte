@@ -51,6 +51,7 @@
 		entwurf = null,
 		beschriften,
 		ondrucken,
+		onkalender,
 		hinweise = {},
 		onwahl
 	}: {
@@ -72,6 +73,8 @@
 		beschriften?: (a: Ausgabe) => void;
 		/** Vorhanden ⇒ „⋯“ → „Drucken oder als PDF“ (druckt die gewählte Ausgabe). */
 		ondrucken?: () => void;
+		/** Vorhanden ⇒ „⋯“ → „Meine Dienste in den Kalender“ (nur Familien-Seite, P9e). */
+		onkalender?: () => void;
 		/** Hinweise je Wochen-ID (Leitung), als Pillen. */
 		hinweise?: Record<string, readonly WochenHinweis[]>;
 		/** Meldet die gewählte Ausgabe (ID), z. B. für den Druck; der Entwurf heißt `entwurf`. */
@@ -203,6 +206,7 @@
 		const a = offen && !offen.entwurf ? ausgabeVon(offen.id) : undefined;
 		return [
 			...(ondrucken ? [{ text: 'Drucken oder als PDF', aktion: ondrucken }] : []),
+			...(onkalender ? [{ text: 'Meine Dienste in den Kalender', aktion: onkalender }] : []),
 			...(beschriften && a
 				? [{ text: 'Titel und Gruß ändern …', aktion: () => beschriften(a) }]
 				: [])

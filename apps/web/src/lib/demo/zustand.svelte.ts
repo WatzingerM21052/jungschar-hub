@@ -208,6 +208,11 @@ function startzustand() {
 		 * Werte Meldungs-IDs. Geöffnete Infos stehen hier als `info:<infoId>`.
 		 */
 		gelesenJe: {} as Record<string, string[]>,
+		/**
+		 * P9e: Erinnerungen an Mini-Dienste je Benutzerkonto (Schlüssel
+		 * `meineKennung()`). Fehlt ein Eintrag, sind beide an.
+		 */
+		minisErinnerung: {} as Record<string, { wocheVorher: boolean; vortag: boolean }>,
 		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
 		eigeneTermine: [] as string[]
 	};

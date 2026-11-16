@@ -18,8 +18,12 @@ import {
 	startAufgaben
 } from './aufgabenJetzt.svelte';
 import { navRolle } from './bereich.svelte';
-import { eigeneKinder, kinderDesKontos } from './familie.svelte';
+import { minisErinnerungen } from '../minis/erinnerung';
+import { eigeneKinder, kinderDesKontos, meineMiniIds } from './familie.svelte';
 import { gruppenName } from './gruppenNamen.svelte';
+import { lokalIso } from './minis';
+import { alleGottesdienste } from './minisAktionen.svelte';
+import { minisErinnerung } from './minisErinnerung.svelte';
 import { demo, demoJetzt, gelesenMerken, meineKennung, meineKennungen } from './zustand.svelte';
 
 export {
@@ -38,7 +42,8 @@ const istAnfrage = (pfad: string) =>
  * Leitungsraum-Aufgaben. Sonst: die Infos der eigenen Gruppen (auch
  * gelesene, damit sie als gelesen stehen bleiben; ID `info:<infoId>` wie auf
  * der Infos-Seite, Zeit = Sendezeit) und die übrigen Aufgaben der
- * Startseite (seit P9a ohne Mini-Dienste). Aufgaben gelten ab Tagesbeginn.
+ * Startseite (seit P9a ohne Mini-Dienste). Aufgaben gelten ab Tagesbeginn. Dazu die
+ * Erinnerungen an Mini-Dienste (P9e).
  */
 function abgeleitet(jetzt: Date): Meldung[] {
 	const heute = tagSchluessel(jetzt);
@@ -57,7 +62,18 @@ function abgeleitet(jetzt: Date): Meldung[] {
 		];
 	// Wie `startAufgaben`: Jugendliche und Mitglieder bekommen keine Infos.
 	const gruppen = demo.rolle === 'jugend' ? [] : eigeneKinder().flatMap((k) => k.gruppen);
-	return familienMeldungen(gruppen, startAufgaben(heute), ab);
+	return [
+		...familienMeldungen(gruppen, startAufgaben(heute), ab),
+		// P9e: Erinnerungen an die eigenen Mini-Dienste (ohne Namen).
+		...minisErinnerungen({
+			wochen: demo.dienstwochen,
+			gottesdienste: alleGottesdienste(),
+			vertretungen: demo.vertretungen,
+			miniIds: meineMiniIds(),
+			einstellung: minisErinnerung(),
+			jetzt: lokalIso(jetzt)
+		})
+	];
 }
 
 /**

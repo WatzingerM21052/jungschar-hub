@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import Glocke from './Glocke.svelte';
 import Kopfleiste from './Kopfleiste.svelte';
 import ProfilMenue from './ProfilMenue.svelte';
+import { minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { leisteZuruecksetzen } from '#lib/shell/leiste.svelte.ts';
@@ -32,6 +33,8 @@ const panel = () => page.getByRole('dialog', { name: 'Benachrichtigungen' });
 function nurSophie(meldungen: typeof demo.meldungen = []) {
 	anmelden('jugend');
 	// P9a: Minis erzeugen keine Aufgaben mehr (kein „Zusagen“).
+	// P9e: Erinnerungen an Mini-Dienste hängen vom Stichtag ab, hier aus.
+	minisErinnerungSetzen({ wocheVorher: false, vortag: false });
 	demo.meldungen = meldungen;
 }
 
@@ -59,6 +62,8 @@ describe('Glocke (Rework P5)', () => {
 		leisteZuruecksetzen();
 		ueberlagerung.offen = null;
 		anmelden('eltern');
+		// P9e: Erinnerungen an Mini-Dienste hängen vom Stichtag ab, hier aus.
+		minisErinnerungSetzen({ wocheVorher: false, vortag: false });
 	});
 
 	it('Punkt und aria-label mit und ohne Ungelesenes', async () => {
@@ -300,6 +305,8 @@ describe('Glocke vergisst erledigte Aufgaben (Nachkontrolle P5)', () => {
 		demoZuruecksetzen();
 		ueberlagerung.offen = null;
 		anmelden('eltern');
+		// P9e: Erinnerungen an Mini-Dienste hängen vom Stichtag ab, hier aus.
+		minisErinnerungSetzen({ wocheVorher: false, vortag: false });
 	});
 
 	const notfallkarte = 'aufgabe:notfallkarte:k-jonas';
@@ -340,6 +347,8 @@ describe('Kopfleiste mit Glocke (Rework P5)', () => {
 		leisteZuruecksetzen();
 		ueberlagerung.offen = null;
 		anmelden('eltern');
+		// P9e: Erinnerungen an Mini-Dienste hängen vom Stichtag ab, hier aus.
+		minisErinnerungSetzen({ wocheVorher: false, vortag: false });
 	});
 
 	for (const [art, breite, pc] of [

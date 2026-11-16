@@ -2,11 +2,15 @@
 	import { resolve } from '$app/paths';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { familie } from '#lib/demo/familie.svelte.ts';
+	import { familie, meineMiniIds } from '#lib/demo/familie.svelte.ts';
+	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
 
-	// Testversion: nichts wird gespeichert.
+	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
 	let erinnerungen = $state(true);
+	// P9e: Die beiden Minis-Schalter wirken auf die Glocke (je Konto im Demo-Zustand).
+	const hatMinis = $derived(meineMiniIds().length > 0);
+	const minis = $derived(minisErinnerung());
 	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
 	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
@@ -33,10 +37,27 @@
 			/>
 			<Schalter
 				id="erinnerung"
-				label="Erinnerung am Vortag"
-				beschreibung="Für Gruppenstunden und Mini-Dienste"
+				label="Gruppenstunden: am Vortag"
+				beschreibung="Erinnerung an die nächste Gruppenstunde"
 				bind:an={erinnerungen}
 			/>
+			{#if hatMinis}
+				<Schalter
+					id="minis-woche"
+					label="Minis: eine Woche vorher"
+					beschreibung="Am Sonntag, bevor die Dienstwoche beginnt"
+					bind:an={() => minis.wocheVorher, (an) => minisErinnerungSetzen({ wocheVorher: an })}
+				/>
+				<Schalter
+					id="minis-vortag"
+					label="Minis: am Vortag"
+					beschreibung="Am Tag vor jedem Gottesdienst der Dienstwoche"
+					bind:an={() => minis.vortag, (an) => minisErinnerungSetzen({ vortag: an })}
+				/>
+			{/if}
+			<p class="hinweis">
+				Erinnerungen erscheinen derzeit in der Glocke der App. Nachrichten aufs Handy folgen später.
+			</p>
 		</div>
 	</section>
 
@@ -112,6 +133,12 @@
 	}
 	.worum p {
 		margin: 0;
+		color: var(--text-leise);
+		font-size: 14px;
+		line-height: 1.5;
+	}
+	.hinweis {
+		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
 		font-size: 14px;
 		line-height: 1.5;
