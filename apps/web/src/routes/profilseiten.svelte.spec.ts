@@ -76,16 +76,16 @@ describe('Profilseiten (Rework P4)', () => {
 			.toBeVisible();
 	});
 
-	it('/einstellungen: ohne Familie und Deine Daten, mit Benachrichtigungen, Fotos, Darstellung', async () => {
+	it('/einstellungen: ohne Familie und Deine Daten, mit Benachrichtigungen, App, Fotos, Darstellung', async () => {
 		anmelden('eltern');
 		zeigen(Einstellungen);
 		const titel = page
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((e) => e.textContent?.trim());
-		expect(titel).toEqual(['Benachrichtigungen', 'Fotos', 'Darstellung']);
+		expect(titel).toEqual(['Benachrichtigungen', 'App installieren', 'Fotos', 'Darstellung']);
 		await expect
-			.element(page.getByText('Benachrichtigungen, Fotos und Darstellung.'))
+			.element(page.getByText('Benachrichtigungen, App, Fotos und Darstellung.'))
 			.toBeVisible();
 	});
 
