@@ -86,9 +86,6 @@
 		color: var(--farbe-wappen-rot);
 	}
 	.farbe {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
 		white-space: nowrap;
 	}
 	/* Kleine Farbmuster wie der Strich in der Woche; Gold mit dunklerem Rand. */
@@ -96,6 +93,9 @@
 		display: inline-block;
 		width: 5px;
 		height: 0.95em;
+		/* Abstand nur zum Wort, damit die Klammer am Muster bleibt. */
+		margin-right: 4px;
+		vertical-align: -0.12em;
 		border-radius: 3px;
 	}
 	.muster-violett {
@@ -110,5 +110,8 @@
 	.muster-weiss {
 		background: var(--liturgie-weiss);
 		box-shadow: 0 0 0 1px var(--liturgie-weiss-rand);
+		/* Der Rand liegt außen: 1 px mehr Luft, damit Gold nicht am Komma klebt. */
+		margin-left: 1px;
+		margin-right: 5px;
 	}
 </style>
