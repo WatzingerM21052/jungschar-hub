@@ -151,8 +151,13 @@
 	--radius-gross: 26px;
 	--radius-mittel: 16px;
 	--radius-klein: 8px;
-	--radius-blatt-a: 26px 26px 26px 6px;
-	--radius-blatt-b: 6px 26px 26px 26px;
+	/*
+	 * Die „Blatt“-Karten hatten eine spitze Ecke (6 px). Das wirkte wie ein Fehler
+	 * (Rückmeldung 16.11.), darum sind alle vier Ecken gleich rund. Die Namen bleiben,
+	 * damit die Karten eine eigene Stellschraube behalten.
+	 */
+	--radius-blatt-a: var(--radius-gross);
+	--radius-blatt-b: var(--radius-gross);
 	--radius-knopf: 14px;
 	--radius-pille: 999px;
 
