@@ -55,7 +55,8 @@
 			<span class="ueber" id="{uid}-titel">{titel}</span>
 			<h2 class="zeitraum">{wochenZeitraumLang(dran.woche.beginn)}</h2>
 			<p class="wo">
-				{abstandText(dran.tageBis)}{dran.erster
+				<!-- Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter. -->
+				{abstandText(dran.tageBis)}{dran.erster && !children
 					? ` · erster Gottesdienst: ${wannText(dran.erster.start, heute)}`
 					: ''}
 			</p>
