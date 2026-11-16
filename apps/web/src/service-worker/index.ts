@@ -5,7 +5,7 @@
  * (E-P9e2-6). Die Regeln stehen in `lib/pwa/strategie.ts`.
  */
 import { version } from '$app/env';
-import { assets, immutable, prerendered } from '$app/manifest';
+import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
 import { basisAus, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
 
@@ -17,9 +17,14 @@ const basis = basisAus(self.location.pathname);
  * die Vorschau liefert `404.html` selbst mit Status 404, darum nicht diese Datei).
  */
 const HUELLE = `${basis}/`;
-const dateien = [...immutable, ...assets, ...prerendered].map((d) => mitBasis(basis, d.path));
-// Die Startseite steht als „/“ in der Liste; mit Basis endet sie auf „/“.
-const paket = new Set([...dateien.map((p) => seitenPfad(p, basis)), HUELLE]);
+/*
+ * Nur Dateien, nicht die vorab gebauten Seiten: GitHub Pages leitet Pfade wie
+ * „/leitung“ (Datei und Ordner gleichen Namens) um, und eine einzige fehlende
+ * Antwort ließe die ganze Installation scheitern. Jeder Seitenaufruf bekommt
+ * die Hülle; sie unterscheidet sich von den Seiten nur durch Vorlade-Hinweise.
+ */
+const dateien = [...immutable, ...assets].map((d) => mitBasis(basis, d.path));
+const paket = new Set([...dateien, HUELLE]);
 
 self.addEventListener('install', (ereignis) => {
 	ereignis.waitUntil(caches.open(SPEICHER).then((speicher) => speicher.addAll([...paket])));
@@ -45,9 +50,9 @@ async function ausSpeicher(pfad: string, anfrage: Request): Promise<Response> {
 	return (await speicher.match(pfad)) ?? fetch(anfrage);
 }
 
-async function seite(pfad: string, anfrage: Request): Promise<Response> {
+async function seite(anfrage: Request): Promise<Response> {
 	const speicher = await caches.open(SPEICHER);
-	return (await speicher.match(pfad)) ?? (await speicher.match(HUELLE)) ?? fetch(anfrage);
+	return (await speicher.match(HUELLE)) ?? fetch(anfrage);
 }
 
 self.addEventListener('fetch', (ereignis) => {
@@ -62,5 +67,5 @@ self.addEventListener('fetch', (ereignis) => {
 		paket
 	});
 	if (was === 'paket') ereignis.respondWith(ausSpeicher(pfad, anfrage));
-	else if (was === 'seite') ereignis.respondWith(seite(pfad, anfrage));
+	else if (was === 'seite') ereignis.respondWith(seite(anfrage));
 });

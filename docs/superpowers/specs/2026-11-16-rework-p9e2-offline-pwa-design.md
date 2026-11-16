@@ -17,13 +17,13 @@ Der Jungschar-Hub soll ohne Netz starten und sich wie eine App installieren lass
 
 ## 1. Service Worker
 
-- **Datei:** `src/service-worker/index.ts` (eigene `tsconfig.json`), gebaut von SvelteKit. Die Liste der Dateien kommt aus `$app/manifest` (`immutable`, `assets`, `prerendered`), die Version aus `$app/env`.
+- **Datei:** `src/service-worker/index.ts` (eigene `tsconfig.json`), gebaut von SvelteKit. Die Liste der Dateien kommt aus `$app/manifest` (`immutable`, `assets`), die Version aus `$app/env`.
 - **Installieren:** Alle Dateien des Pakets kommen in den Speicher `hub-<version>`. Schlägt eine Datei fehl, gilt die Installation als gescheitert und wird beim nächsten Besuch wiederholt.
 - **Aktivieren:** Speicher anderer Versionen werden gelöscht. Der neue Service Worker wartet, bis die Seite ihm „übernehmen“ schickt (E-P9e2-3); nur beim allerersten Besuch übernimmt er sofort (`clients.claim`), damit die App gleich offline bereit ist.
 - **Anfragen:** Die Regel ist eine reine Funktion (`lib/pwa/strategie.ts`), damit sie ohne Browser testbar ist:
   - nicht GET, fremde Herkunft oder außerhalb des App-Pfads: der Service Worker greift nicht ein;
   - Datei aus dem Paket: aus dem Speicher (die Namen der Build-Dateien enthalten einen Hash, sie ändern sich nie);
-  - Seitenaufruf (Navigation): zuerst die gespeicherte Seite zu diesem Pfad, sonst die gespeicherte Startseite als App-Hülle, die im Browser zum Pfad leitet (`404.html` selbst taugt nicht: die Vorschau liefert sie mit Status 404). Kein Netz nötig;
+  - Seitenaufruf (Navigation): die gespeicherte Startseite als App-Hülle, die im Browser zum Pfad leitet. Die einzelnen vorab gebauten Seiten werden nicht gespeichert: GitHub Pages leitet Pfade wie `/leitung` (Datei und Ordner gleichen Namens) um, und eine fehlende Antwort ließe die ganze Installation scheitern. Kein Netz nötig;
   - alles andere: Netz, ohne Speicherung.
 - **Anmeldung in der Testversion:** bleibt wie bisher im `sessionStorage`. Offline startet die App daher mit der Login-Seite, wenn der Tab neu ist; das Einloggen selbst braucht kein Netz.
 - **Entwicklung:** Im Dev-Server ist der Service Worker aus. Er läuft nur im gebauten Stand (Vorschau, GitHub Pages).
