@@ -11,8 +11,12 @@
 	let spaeter = $state(false);
 </script>
 
-<div class="rahmen" role="status" aria-live="polite">
-	{#if pwa.neueVersion && !spaeter}
+<!--
+	Der Statusbereich entsteht erst mit dem Hinweis: Ein zweiter, dauerhaft leerer
+	`role="status"` neben den Meldungen wäre auf jeder Seite ein Bereich ohne Inhalt.
+-->
+{#if pwa.neueVersion && !spaeter}
+	<div class="rahmen" role="status" aria-live="polite">
 		<div class="hinweis" role="group" aria-label="Neue Version">
 			<p>Neue Version verfügbar.</p>
 			<button type="button" class="los" onclick={aktualisieren}>Aktualisieren</button>
@@ -20,8 +24,8 @@
 				<Icon name="x" groesse={20} />
 			</button>
 		</div>
-	{/if}
-</div>
+	</div>
+{/if}
 
 <style>
 	.rahmen {
