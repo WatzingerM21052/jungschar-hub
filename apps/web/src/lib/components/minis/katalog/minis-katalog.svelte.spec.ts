@@ -386,6 +386,15 @@ describe('Bedienzeile mit ⋯ (E-P9c2-3)', () => {
 		expect(ondrucken).toHaveBeenCalledOnce();
 	});
 
+	it('P9e: „Meine Dienste in den Kalender“ im Menü, wenn onkalender gesetzt ist', async () => {
+		const onkalender = vi.fn();
+		zeigen({ ondrucken: vi.fn(), onkalender });
+		await menueOeffnen();
+		const eintrag = page.getByRole('menuitem', { name: 'Meine Dienste in den Kalender' });
+		(eintrag.element() as HTMLElement).click();
+		expect(onkalender).toHaveBeenCalledOnce();
+	});
+
 	it('Pfeil hoch läuft um, Pos1 springt an den Anfang', async () => {
 		zeigen({ ondrucken: vi.fn() });
 		await menueOeffnen();

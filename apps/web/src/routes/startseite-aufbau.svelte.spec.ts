@@ -44,7 +44,13 @@ describe('Startseite: Aufbau je Rolle', () => {
 		zeigen('eltern');
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(document.querySelector('h1')!.textContent).toMatch(/^Hallo, /);
-		expect(regionen()).toEqual(['Als Nächstes', 'Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
+		// P9e: Die Dienst-Karte ist eine eigene Region, ihr Name hängt vom Stichtag ab.
+		expect(regionen().filter((r) => !/Dienst|dran|gebeten|geschafft/.test(r))).toEqual([
+			'Als Nächstes',
+			'Aufgaben',
+			'Neuigkeiten',
+			'Weitere Erlebnisse'
+		]);
 		expect(karten()).toEqual(['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung']);
 		const landschaft = document.querySelector('.landschaft')!;
 		expect(landschaft.getAttribute('aria-hidden')).toBe('true');
@@ -210,6 +216,21 @@ describe('Startseite: Gottesdienste nur in der eigenen Dienstwoche als „Als N�
 		const naechstes = page.getByRole('region', { name: /^Als Nächstes/ });
 		await expect.element(naechstes).toBeVisible();
 		expect(naechstes.element().textContent).not.toContain('Frühmesse morgen');
-		expect(document.querySelector('.naechstes-minis')).toBeNull();
+		// P9e (E-P9e-7): Die Woche für alle bleibt, aber ohne Jonas' Namen.
+		expect(document.querySelector('.dienstkarte')?.textContent ?? '').not.toContain('Jonas');
+	});
+});
+
+describe('Startseite: Dienst-Karte (P9e)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('steht für Eltern mit Minis da und führt zu den Minis', async () => {
+		anmelden('eltern');
+		render(Seite, {} as never);
+		const karte = page.getByRole('region', { name: /Dienstwoche|dran|gebeten|geschafft/ });
+		await expect.element(karte).toBeVisible();
+		await expect
+			.element(karte.getByRole('link', { name: 'Zu den Dienstwochen' }))
+			.toHaveAttribute('href', expect.stringMatching(/\/minis$/));
 	});
 });

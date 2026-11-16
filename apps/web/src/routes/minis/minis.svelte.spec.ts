@@ -16,7 +16,7 @@ const wochen: Dienstwoche[] = [
 	{ id: 'dw-alt', beginn: '2026-10-11', minis: ['k-jonas', 'k-theo'], veroeffentlicht: true },
 	{ id: 'dw-neu', beginn: '2026-12-27', minis: ['k-jonas', 'k-theo'], veroeffentlicht: true },
 	{ id: 'dw-fremd', beginn: '2027-01-03', minis: ['k-sophie', 'k-marie'], veroeffentlicht: true },
-	{ id: 'dw-alle', beginn: '2026-12-20', minis: [], veroeffentlicht: true, alle: true },
+	{ id: 'dw-alle', beginn: '2027-01-17', minis: [], veroeffentlicht: true, alle: true },
 	{ id: 'dw-entwurf', beginn: '2027-01-10', minis: ['k-jonas'], veroeffentlicht: false }
 ];
 const vertretungen: Vertretung[] = [
@@ -155,7 +155,7 @@ describe('Meine Wochen', () => {
 		demo.dienstwochen[1].minis.push('k-lena');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('heading', { name: /27\. Dezember – 2\. Jänner · Jonas, Lena/ }))
+			.element(page.getByRole('region', { name: 'Nächste Dienstwoche von Jonas und Lena' }))
 			.toBeVisible();
 		expect(page.getByRole('button', { name: /^Lena kann nicht/ }).elements()).toHaveLength(2);
 	});
@@ -363,5 +363,80 @@ describe('Texte', () => {
 		])
 			await expect.element(glossar.getByText(begriff, { exact: true })).toBeVisible();
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
+	});
+});
+
+describe('P9e: Dienst-Karte und Kalender', () => {
+	it('Woche für alle zählt als nächste Woche und zeigt den Abstand', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = [
+			{
+				id: 'dw-alle2',
+				beginn: '2026-12-20',
+				minis: [],
+				veroeffentlicht: true,
+				alle: true
+			}
+		];
+		await render(Seite);
+		const karte = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		await expect.element(karte).toBeVisible();
+		expect(karte.element().textContent).toContain('20.–26. Dezember');
+		expect(karte.element().textContent).toMatch(/in \d+ Tagen|ab morgen/);
+		expect(karte.element().textContent).toContain('Woche für alle');
+	});
+
+	it('läuft die eigene Woche, steht „Diese Woche ist Jonas dran“ hervorgehoben', async () => {
+		anmelden('eltern');
+		const beginn = wochenBeginn(lokalIso(demoJetzt()).slice(0, 10));
+		demo.dienstwochen = [{ id: 'dw-jetzt', beginn, minis: ['k-jonas'], veroeffentlicht: true }];
+		// Ein Gottesdienst am Samstag dieser Woche um 23:59 ist an jedem Tag der Woche kommend.
+		const samstag = new Date(`${beginn}T12:00`);
+		samstag.setDate(samstag.getDate() + 6);
+		const tag = lokalIso(samstag).slice(0, 10);
+		demo.termine = [
+			...demo.termine.filter((t) => !t.gottesdienst),
+			{
+				...demo.termine.find((t) => t.gottesdienst)!,
+				id: 'm-test',
+				start: `${tag}T23:59`,
+				titel: 'Testmesse'
+			}
+		];
+		await render(Seite);
+		const karte = page.getByRole('region', {
+			name: 'Diese Woche ist Jonas dran'
+		});
+		await expect.element(karte).toBeVisible();
+		expect(karte.element().classList.contains('laeuft')).toBe(true);
+		expect(karte.element().textContent).toContain('Testmesse');
+		await expect.element(karte.getByRole('button', { name: /Jonas kann nicht/ })).toBeVisible();
+	});
+
+	it('„In meinen Kalender“ nur mit kommenden eigenen Diensten, mit Hinweis', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await expect.element(page.getByRole('button', { name: 'In meinen Kalender' })).toBeVisible();
+		await expect
+			.element(
+				page.getByText('Der Kalender aktualisiert sich nicht von selbst.', {
+					exact: false
+				})
+			)
+			.toBeVisible();
+	});
+
+	it('ohne kommende Dienste kein Kalender-Knopf', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = [
+			{
+				id: 'dw-alt',
+				beginn: '2026-10-11',
+				minis: ['k-jonas'],
+				veroeffentlicht: true
+			}
+		];
+		await render(Seite);
+		expect(page.getByRole('button', { name: 'In meinen Kalender' }).elements()).toHaveLength(0);
 	});
 });
