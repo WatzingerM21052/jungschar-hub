@@ -8,8 +8,9 @@
 		type Dienstwoche,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
-	import { zeitenDerWoche, zeitName } from '#lib/minis/kirchenjahr.ts';
+	import { zeitenDerWoche } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
+	import { zeitenText } from './text.ts';
 
 	/*
 	 * Eine Dienstwoche im Katalog (Rework P9c, Spez. §5), ausführlich oder
@@ -50,7 +51,7 @@
 
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
 	const zeiten = $derived(zeitenDerWoche(woche.beginn));
-	const zeitText = $derived(zeiten.map((z) => zeitName[z.zeit]).join(' → '));
+	const zeitText = $derived(zeitenText(zeiten));
 	const feiertage = $derived(
 		gottesdiensteDerWoche(gottesdienste, woche.beginn).filter((g) => g.feiertag)
 	);

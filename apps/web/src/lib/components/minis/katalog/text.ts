@@ -3,7 +3,7 @@
  * Ausgaben, wie sie auf Titelblatt, Buchrücken und Band stehen.
  */
 import type { Dienstwoche } from '../../../minis/dienstwochen';
-import type { Zeit } from '../../../minis/kirchenjahr';
+import { zeitName, type Zeit } from '../../../minis/kirchenjahr';
 import { tagLang } from '../../../demo/minis';
 
 /** Ausführlich (Regal und Heft) oder kompakt (Farbbänder). */
@@ -24,6 +24,14 @@ export type RegalEintrag = {
 /** „11. Oktober – 9. Jänner · 13 Wochen“ */
 export function ausgabeZeitraum(beginn: string, ende: string, anzahl: number): string {
 	return `${tagLang(beginn)} – ${tagLang(ende)} · ${anzahl} ${anzahl === 1 ? 'Woche' : 'Wochen'}`;
+}
+
+/**
+ * „Advent → Weihnachtszeit“: die Zeiten einer Woche in ihrer Reihenfolge
+ * (E-P9c2-1). Der Pfeil ist hier Text zwischen zwei Namen, kein Bedienzeichen.
+ */
+export function zeitenText(zeiten: readonly { zeit: Zeit }[]): string {
+	return zeiten.map((z) => zeitName[z.zeit]).join(' → ');
 }
 
 /** „2026“ bzw. „2026/27“, wenn die Ausgabe über den Jahreswechsel geht. */
