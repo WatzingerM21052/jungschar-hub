@@ -8,16 +8,21 @@
 	import { untrack } from 'svelte';
 	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import AktualisierungsHinweis from '#lib/components/AktualisierungsHinweis.svelte';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
 	import { istFrei } from '#lib/demo/freieSeiten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
+	$effect(() => pwaStarten());
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
@@ -115,6 +120,7 @@
 		{@render children()}
 	</AppRahmen>
 {/if}
+<AktualisierungsHinweis />
 
 <style>
 	/* Footer auch ohne Login unten (Rework P4), mittig unter der schmalen Spalte. */

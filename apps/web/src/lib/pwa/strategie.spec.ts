@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { basisAus, installLage, mitBasis, seitenPfad, strategie, type Anfrage } from './strategie';
+
+const herkunft = 'https://example.org';
+const paket = new Set(['/hub/_app/immutable/a.js', '/hub/icons/icon-192.png', '/hub/minis']);
+const anfrage = (teil: Partial<Anfrage>): Anfrage => ({
+	methode: 'GET',
+	url: `${herkunft}/hub/`,
+	herkunft,
+	basis: '/hub',
+	istNavigation: false,
+	paket,
+	...teil
+});
+
+describe('strategie', () => {
+	it('Datei aus dem Paket kommt aus dem Speicher', () => {
+		expect(strategie(anfrage({ url: `${herkunft}/hub/_app/immutable/a.js` }))).toBe('paket');
+		expect(strategie(anfrage({ url: `${herkunft}/hub/icons/icon-192.png?v=1` }))).toBe('paket');
+	});
+
+	it('Seitenaufruf: gespeicherte Seite oder App-Hülle', () => {
+		expect(strategie(anfrage({ url: `${herkunft}/hub/kalender`, istNavigation: true }))).toBe(
+			'seite'
+		);
+		expect(strategie(anfrage({ url: `${herkunft}/hub/`, istNavigation: true }))).toBe('seite');
+		// Eine vorab gebaute Seite steht im Paket und kommt direkt aus dem Speicher.
+		expect(strategie(anfrage({ url: `${herkunft}/hub/minis`, istNavigation: true }))).toBe('paket');
+	});
+
+	it('greift nicht ein: nicht GET, fremde Herkunft, außerhalb der Basis, Unbekanntes', () => {
+		expect(
+			strategie(anfrage({ methode: 'POST', url: `${herkunft}/hub/_app/immutable/a.js` }))
+		).toBe('nichts');
+		expect(
+			strategie(
+				anfrage({ url: 'https://fremd.example/hub/_app/immutable/a.js', istNavigation: true })
+			)
+		).toBe('nichts');
+		expect(strategie(anfrage({ url: `${herkunft}/anderes/`, istNavigation: true }))).toBe('nichts');
+		expect(strategie(anfrage({ url: `${herkunft}/hubx/`, istNavigation: true }))).toBe('nichts');
+		expect(strategie(anfrage({ url: `${herkunft}/hub/api/daten` }))).toBe('nichts');
+		expect(strategie(anfrage({ url: 'keine adresse' }))).toBe('nichts');
+	});
+
+	it('ohne Basis (lokal) gilt die ganze Herkunft', () => {
+		const lokal = { basis: '', paket: new Set(['/_app/a.js']) };
+		expect(strategie(anfrage({ ...lokal, url: `${herkunft}/_app/a.js` }))).toBe('paket');
+		expect(strategie(anfrage({ ...lokal, url: `${herkunft}/minis`, istNavigation: true }))).toBe(
+			'seite'
+		);
+	});
+});
+
+describe('Pfade', () => {
+	it('basisAus, mitBasis, seitenPfad', () => {
+		expect(basisAus('/jungschar-hub/service-worker.js')).toBe('/jungschar-hub');
+		expect(basisAus('/service-worker.js')).toBe('');
+		expect(mitBasis('/hub', '_app/x.js')).toBe('/hub/_app/x.js');
+		expect(mitBasis('', '/minis')).toBe('/minis');
+		expect(seitenPfad('/hub/minis/', '/hub')).toBe('/hub/minis');
+		expect(seitenPfad('/hub/', '/hub')).toBe('/hub/');
+		expect(seitenPfad('/hub', '/hub')).toBe('/hub/');
+		expect(seitenPfad('/', '')).toBe('/');
+	});
+});
+
+describe('installLage', () => {
+	const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/130.0 Mobile Safari/537.36';
+	const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1';
+	const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15';
+	const lage = (teil: Partial<Parameters<typeof installLage>[0]>) =>
+		installLage({
+			installiert: false,
+			angebot: false,
+			userAgent: android,
+			touchPunkte: 5,
+			...teil
+		});
+
+	it('installiert geht vor, dann das Angebot des Browsers', () => {
+		expect(lage({ installiert: true, angebot: true })).toBe('installiert');
+		expect(lage({ angebot: true })).toBe('angebot');
+	});
+
+	it('iPhone und iPad (auch als „Macintosh“ mit Touch) bekommen die Anleitung', () => {
+		expect(lage({ userAgent: iphone })).toBe('ios');
+		expect(lage({ userAgent: mac, touchPunkte: 5 })).toBe('ios');
+		expect(lage({ userAgent: mac, touchPunkte: 0 })).toBe('sonst');
+		expect(lage({})).toBe('sonst');
+	});
+});

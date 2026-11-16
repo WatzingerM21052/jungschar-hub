@@ -175,6 +175,11 @@ export const wortschatz = {
 		erklaerung:
 			'Das ist eine Testversion: Alle Namen, Kinder und Termine sind erfunden. Was du änderst, gilt nur, bis du die Seite neu lädst. Es werden keine Mails verschickt und keine Dateien gespeichert.'
 	},
+	offline: {
+		name: 'Offline',
+		erklaerung:
+			'Du hast gerade keine Internetverbindung. Du siehst den zuletzt geladenen Stand. Sobald du wieder verbunden bist, verschwindet der Hinweis.'
+	},
 	fundbuero: {
 		name: 'Fundbüro',
 		erklaerung:

@@ -106,6 +106,12 @@ Entschieden mit dem Projektinitiator am 30. Oktober 2026, siehe `docs/entscheidu
 | K8 | Allergie-Marke in der Kinderliste | Neben dem Stammblatt (nur am PC) steht die Liste der Kinder der Gruppe. Bei Kindern mit eingetragener Allergie steht ein Warn-Icon mit dem Wort „Allergie“, nie welche. Sichtbar nur für die Leitung dieser Gruppe und nur, solange die Einwilligung zur Notfallkarte gilt. Bewusst so belassen (Entscheidung 11.11.), damit die Leitung auf einen Blick sieht, bei wem sie nachsehen muss. Der Designbrief §11.2 wollte keine sensiblen Daten in Übersichten. | Ist die Marke in dieser Form vertretbar, oder soll sie neutraler werden (nur Icon „wichtiger Hinweis“)? |
 | K9 | Personendetails in der Anmeldeliste einer Aktion | Klick auf eine Anmeldung zeigt der Jungschar-Leitung: vollen Namen, Gruppe, Platz (angemeldet oder Warteliste) und die Ernährungsform (isst alles, vegetarisch, vegan; bei bekannten Kindern nur, solange die Einwilligung in Gesundheitsdaten am heutigen Tag gilt, sonst „Keine Angabe“). Welche Allergien ein Kind hat, steht nicht dort (nur Küchenübersicht, Namen erst auf Knopfdruck mit Protokolleintrag); die Details zeigen höchstens die Marke „Allergie hinterlegt“, bei bekannten Kindern nur mit heute gültiger Einwilligung (Nachtrag 13.11., wie F1 in der Kinderliste). Ins Stammblatt führt ein Link nur, wenn die Leitung das Kind dort ohnehin sehen darf; die Notfallkarte wird dort wie bisher geöffnet und protokolliert. (Rework P10, Entscheidung 13.11.) | Darf jede Jungschar-Leitung den vollen Namen und die Ernährungsform aller angemeldeten Kinder sehen, auch aus fremden Gruppen, oder nur das Team der Aktion? |
 
+## App auf dem Gerät (PWA)
+
+| # | Thema | Was die App macht | Frage an den Referenten |
+|---|---|---|---|
+| P1 | Zwischenspeicher für die Nutzung ohne Internet | Der Jungschar-Hub lässt sich installieren und startet ohne Netz. Dafür legt ein Service Worker das App-Paket (Seiten, Skripte, Schriften, Bilder) im Speicher des Browsers ab. In der Testversion sind das nur erfundene Daten. Er speichert nur eigene, statische Dateien, keine Antworten eines Servers. (Rework P9e2, 16.11.) | Mit dem Backend: Dürfen echte Daten (z. B. der Minis-Plan mit Vornamen) auf dem Gerät zwischengespeichert werden? Geplant: eigener Speicher, der beim Abmelden geleert wird; Gesundheitsdaten nie. |
+
 ---
 
-*Ergänzen, sobald weitere Bereiche fertig sind (Backend, PWA, Impressum, Datenschutzinformation).*
+*Ergänzen, sobald weitere Bereiche fertig sind (Backend, Impressum, Datenschutzinformation).*

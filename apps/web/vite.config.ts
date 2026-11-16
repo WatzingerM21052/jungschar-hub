@@ -16,6 +16,9 @@ export default defineConfig({
 			adapter: adapter({ fallback: '404.html' }),
 			// Projektseite liegt unter /jungschar-hub; lokal ohne Präfix.
 			// relative: false, damit Deep-Links über 404.html die Assets finden.
+			// Der Service Worker (P9e2) wird von Hand angemeldet (lib/pwa/zustand.svelte.ts),
+			// damit die App eine wartende neue Version kennt.
+			serviceWorker: { register: false },
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
 		})
 	],
