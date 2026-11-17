@@ -146,6 +146,7 @@ export const icons = {
 	'chevron-right': ['m9 18 6-6-6-6'],
 	'chevron-left': ['m15 18-6-6 6-6'],
 	'chevron-down': ['m6 9 6 6 6-6'],
+	'chevron-up': ['m18 15-6-6-6 6'],
 	/* Eigene Icons je Navigationspunkt (Rework P3, Fix-Runde 1): keine Dopplung in der Icon-Leiste */
 	'clipboard-list': [
 		{ rechteck: { x: 8, y: 2, width: 8, height: 4, rx: 1 } },
@@ -264,6 +265,15 @@ export const icons = {
 		'M8 17h.01',
 		'M12 17h.01',
 		'M16 17h.01'
+	],
+	// Lucide calendar-clock (D3: Überzeile „Deine Dienstwoche kommt“).
+	'calendar-clock': [
+		'M16 14v2.2l1.6 1',
+		'M16 2v4',
+		'M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5',
+		'M3 10h5',
+		'M8 2v4',
+		{ kreis: { cx: 16, cy: 16, r: 6 } }
 	],
 	star: stern,
 

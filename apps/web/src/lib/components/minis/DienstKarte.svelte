@@ -1,146 +1,173 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Buehne from '#lib/components/Buehne.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
+	import Namensmarke from '#lib/components/Namensmarke.svelte';
+	import { vignetteBild } from '#lib/bilder.ts';
 	import { wochenZeitraumLang } from '#lib/demo/minis.ts';
 	import { abstandText, dranTitel, wannText, type Dran } from '#lib/minis/dran.ts';
 
 	/*
-	 * „Du bist dran“ (Rework P9e, Spez. §1): eine Karte für Startseite und
-	 * „Meine Wochen“. Hervorgehoben nur, solange die eigene Woche läuft; die
-	 * Überschrift und das Icon sagen dasselbe wie die Farbe.
+	 * „Du bist dran“ (Rework P9e, Spez. §1) als Bühne (D3, Spez. §3.1): eine
+	 * für Startseite und „Meine Wochen“. Die Texte kommen alle aus
+	 * `lib/minis/dran.ts`. Hervorgehoben (Ton `hervor`) nur, solange die
+	 * eigene Woche läuft; die Überzeile sagt dasselbe wie die Farbe.
+	 *
+	 * Bilder zeigen die Lage selbst (Designbild §9.2): markierter Kalender =
+	 * du bist dran, Kalender mit Haken = erledigt. Die Überzeile trägt dazu
+	 * ein Icon (Farbe + Icon + Wort).
+	 *
+	 * | Zustand   | Überzeile                    | Titel                    | Vignette                 |
+	 * | davor     | calendar-clock, `dranTitel`  | Zeitraum lang            | kalender-dran            |
+	 * | läuft     | star, `dranTitel`            | nächster Gottesdienst    | kalender-dran            |
+	 * | geschafft | circle-check, „Geschafft“    | `dranTitel`              | kalender-erledigt, klein |
+	 * | keine     | –                            | `dranTitel` (Vertretung) | kalender-dran, klein     |
+	 *
+	 * Die Bühne ist über ihren Titel benannt; `.dienstkarte` mit
+	 * `data-zustand` hält sie für Seite und Tests auffindbar.
 	 */
 	let {
 		dran,
 		namen = [],
+		mitWem = [],
 		heute,
 		href,
-		children
+		children,
+		aktionen
 	}: {
 		dran: Dran;
 		/** Vornamen der eigenen Minis der Woche; leer = du-Anrede. */
 		namen?: string[];
+		/** Vornamen der übrigen Minis der Woche (Namensmarken ohne Foto); leer = keine Zeile. */
+		mitWem?: string[];
 		/** Stichtag (ISO-Tag). */
 		heute: string;
-		/** Vorhanden: Link „Zu den Dienstwochen“ am Fuß der Karte. */
+		/** Vorhanden: Link „Zu den Dienstwochen“ in der Knopfzeile. */
 		href?: string;
-		/** Aktionen der Seite, z. B. die Gottesdienste mit „… kann nicht“. */
+		/** Gottesdienste der Woche mit „… kann nicht“ (Seite „Minis“). */
 		children?: Snippet;
+		/** Weitere Knöpfe der Knopfzeile, z. B. „In meinen Kalender“. */
+		aktionen?: Snippet;
 	} = $props();
 
-	const uid = $props.id();
 	const titel = $derived(dranTitel(dran, namen));
+
+	type Kopf = {
+		ueber?: string;
+		icon?: IconName;
+		titel: string;
+		text?: string;
+		bild: 'kalender-dran' | 'kalender-erledigt';
+		klein?: boolean;
+	};
+	const kopf = $derived.by((): Kopf => {
+		switch (dran.zustand) {
+			case 'davor':
+				return {
+					ueber: titel,
+					icon: 'calendar-clock',
+					titel: wochenZeitraumLang(dran.woche.beginn),
+					// Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter.
+					text: `${abstandText(dran.tageBis)}${
+						dran.erster && !children
+							? ` · erster Gottesdienst: ${wannText(dran.erster.start, heute)}`
+							: ''
+					}`,
+					bild: 'kalender-dran'
+				};
+			case 'laeuft':
+				return {
+					ueber: titel,
+					icon: 'star',
+					titel: wannText(dran.naechster.start, heute),
+					text: `${dran.naechster.titel} · ${dran.naechster.ort}`,
+					bild: 'kalender-dran'
+				};
+			case 'geschafft':
+				return {
+					ueber: 'Geschafft',
+					icon: 'circle-check',
+					titel,
+					text: dran.danach
+						? `Nächste Dienstwoche: ${wochenZeitraumLang(dran.danach.beginn)}`
+						: undefined,
+					bild: 'kalender-erledigt',
+					klein: true
+				};
+			case 'keine':
+				return { titel, bild: 'kalender-dran', klein: true };
+		}
+	});
+	const woche = $derived(dran.zustand === 'keine' ? undefined : dran.woche);
+	const weitere = $derived(dran.zustand === 'laeuft' && !children ? dran.weitere : []);
+	const knopfzeile = $derived(!!aktionen || !!href);
+	const mitAllen = $derived(!!woche?.alle && dran.zustand !== 'geschafft');
+	const mitMarken = $derived(mitWem.length > 0 && dran.zustand !== 'geschafft');
+	const hatInhalt = $derived(
+		mitAllen || weitere.length > 0 || mitMarken || !!dran.vertretung || !!children
+	);
 </script>
 
+{#snippet inhalt()}
+	{#if mitAllen}
+		<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>
+	{/if}
+	{#if weitere.length}
+		<ul class="weitere" aria-label="Weitere Gottesdienste dieser Woche">
+			{#each weitere as g (g.id)}
+				<li>{wannText(g.start, heute)} · {g.titel}</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if mitMarken}
+		<div class="mit-wem">
+			<span class="leise">Mit dabei</span>
+			<ul class="marken">
+				{#each mitWem as vorname, i (i)}
+					<li><Namensmarke {vorname} groesse={26} /></li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+	{#if dran.vertretung}
+		<p class="leise">
+			Vertretung: {wannText(dran.vertretung.start, heute)} · {dran.vertretung.titel}
+		</p>
+	{/if}
+	{@render children?.()}
+{/snippet}
+
+{#snippet knoepfe()}
+	{@render aktionen?.()}
+	{#if href}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
+		<a class="weiter" {href}>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a>
+	{/if}
+{/snippet}
+
 {#if dran.zustand !== 'keine' || dran.vertretung}
-	<section
-		class="dienstkarte"
-		class:laeuft={dran.zustand === 'laeuft'}
-		aria-labelledby="{uid}-titel"
-	>
-		{#if dran.zustand === 'laeuft'}
-			<div class="kopf">
-				<span class="zeichen" aria-hidden="true"><Icon name="minis" groesse={22} /></span>
-				<h2 class="titel" id="{uid}-titel">{titel}</h2>
-			</div>
-			<p class="gross">{wannText(dran.naechster.start, heute)}</p>
-			<p class="wo">{dran.naechster.titel} · {dran.naechster.ort}</p>
-			{#if !children && dran.weitere.length}
-				<ul class="weitere" aria-label="Weitere Gottesdienste dieser Woche">
-					{#each dran.weitere as g (g.id)}
-						<li>{wannText(g.start, heute)} · {g.titel}</li>
-					{/each}
-				</ul>
-			{/if}
-		{:else if dran.zustand === 'davor'}
-			<span class="ueber" id="{uid}-titel">{titel}</span>
-			<h2 class="zeitraum">{wochenZeitraumLang(dran.woche.beginn)}</h2>
-			<p class="wo">
-				<!-- Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter. -->
-				{abstandText(dran.tageBis)}{dran.erster && !children
-					? ` · erster Gottesdienst: ${wannText(dran.erster.start, heute)}`
-					: ''}
-			</p>
-			{#if dran.woche.alle}
-				<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>
-			{/if}
-		{:else if dran.zustand === 'geschafft'}
-			<h2 class="titel ruhig" id="{uid}-titel">{titel}</h2>
-			{#if dran.danach}
-				<p class="leise">Nächste Dienstwoche: {wochenZeitraumLang(dran.danach.beginn)}</p>
-			{/if}
-		{:else}
-			<span class="ueber" id="{uid}-titel">{titel}</span>
-		{/if}
-
-		{#if dran.vertretung}
-			<p class="leise">
-				Vertretung: {wannText(dran.vertretung.start, heute)} · {dran.vertretung.titel}
-			</p>
-		{/if}
-
-		{@render children?.()}
-
-		{#if href}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
-			<a class="weiter" {href}>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a>
-		{/if}
-	</section>
+	<div class="dienstkarte" data-zustand={dran.zustand}>
+		<Buehne
+			ueber={kopf.ueber}
+			ueberIcon={kopf.icon}
+			titel={kopf.titel}
+			text={kopf.text}
+			bild={vignetteBild(kopf.bild)}
+			bildGroesse={kopf.klein ? 'klein' : 'normal'}
+			ton={dran.zustand === 'laeuft' ? 'hervor' : 'standard'}
+			children={hatInhalt ? inhalt : undefined}
+			aktionen={knopfzeile ? knoepfe : undefined}
+		/>
+	</div>
 {/if}
 
 <style>
 	.dienstkarte {
-		background: var(--flaeche);
-		border: 2px solid transparent;
-		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
 		min-width: 0;
-	}
-	/* Läuft die eigene Woche: gelbe Fläche und kräftiger Rand, dazu Icon und Überschrift. */
-	.dienstkarte.laeuft {
-		background: var(--hinweis-flaeche);
-		border-color: var(--akzent);
-	}
-	.kopf {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-	}
-	.zeichen {
-		display: inline-flex;
-		color: var(--akzent);
-		flex: none;
-	}
-	.ueber {
-		font-size: var(--text-ueberzeile, var(--text-klein));
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--akzent);
-	}
-	h2 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h2);
-		line-height: 1.15;
-		overflow-wrap: anywhere;
-	}
-	.titel.ruhig {
-		font-size: var(--text-h3, 20px);
 	}
 	p {
 		margin: 0;
-	}
-	.gross {
-		font-size: var(--text-h2);
-		font-weight: 700;
-		line-height: 1.15;
-	}
-	.wo {
-		overflow-wrap: anywhere;
 	}
 	.leise {
 		color: var(--text-leise);
@@ -155,8 +182,25 @@
 		color: var(--text-leise);
 		font-size: 14px;
 	}
+	.mit-wem {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.marken {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-3);
+		min-width: 0;
+	}
+	.marken li {
+		min-width: 0;
+	}
 	.weiter {
-		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-1);

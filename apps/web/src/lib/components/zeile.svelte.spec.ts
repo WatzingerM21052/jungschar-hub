@@ -76,4 +76,25 @@ describe('Zeile', () => {
 		// Die Farbe blendet in 0,15 s über.
 		await expect.poll(() => getComputedStyle(link).backgroundColor).toBe(ziel);
 	});
+
+	it('aufgeklappt (D3): aria-expanded am Knopf, Pfeil nach unten bzw. oben', async () => {
+		const pfad = (el: Element) => el.querySelector('svg.icon path')!.getAttribute('d');
+		const { container, rerender } = await render(Zeile, {
+			titel: 'Vergangene Wochen',
+			text: '3 Dienstwochen',
+			onclick: () => {},
+			aufgeklappt: false
+		});
+		const knopf = container.querySelector('button')!;
+		expect(knopf.getAttribute('aria-expanded')).toBe('false');
+		const zu = pfad(knopf);
+		await rerender({ aufgeklappt: true });
+		expect(knopf.getAttribute('aria-expanded')).toBe('true');
+		const offen = pfad(knopf);
+		expect(offen).not.toBe(zu);
+		// Ohne `aufgeklappt` bleibt es ein normaler Knopf mit Pfeil nach rechts.
+		await rerender({ aufgeklappt: undefined });
+		expect(knopf.hasAttribute('aria-expanded')).toBe(false);
+		expect([zu, offen]).not.toContain(pfad(knopf));
+	});
 });

@@ -260,13 +260,14 @@ function weihrauchfass(x = 80, y = 132, s = 1) {
 	);
 }
 
-/** V6 Altarglocke: Glocke mit Holzgriff und Klöppel, zwei gelbe Klangbögen. */
+/** V6 Altarglocke: Glocke mit Holzgriff und Klöppel, je Seite zwei kräftige gelbe Klangbögen (auch bei 64 px sichtbar). */
 function altarglocke(x = 80, y = 132, s = 1) {
 	return setzen(
 		x,
 		y,
 		s,
-		`<path d="M118 84q9 12 0 26M42 84q-9 12 0 26" fill="none" stroke="${F.gelb}" stroke-width="3" stroke-linecap="round"/>` +
+		// Klangbögen als Flächen (Sicheln), damit sie kräftig sind und trotzdem keine Linie über 3 Einheiten.
+		`<path d="M114 81q12 16 0 32q4 1 5-1q10-15 0-30q-1-2-5-1zM46 81q-12 16 0 32q-4 1-5-1q-10-15 0-30q1-2 5-1zM126 72q17 25 0 50q4 1 5-1q15-24 0-48q-1-2-5-1zM34 72q-17 25 0 50q-4 1-5-1q-15-24 0-48q1-2 5-1z" fill="${F.gelb}"/>` +
 			`<circle cx="80" cy="123" r="4.5" fill="${F.erde[2]}"/>` +
 			`<rect x="76" y="36" width="8" height="32" rx="4" fill="${F.erde[1]}"/><rect x="76" y="36" width="3" height="32" rx="1.5" fill="${F.erde[0]}"/>` +
 			`<rect x="73" y="63" width="14" height="6" rx="2" fill="${F.erde[2]}"/>` +
@@ -333,6 +334,71 @@ function kalenderblatt(x = 80, y = 132, s = 1) {
 			`<path d="M59 54h42v2.5l-3 2-4-1.5-3 2.5-5-2-3 1.5-4-2-4 2.5-3-1.5-5 2-4-2.5-4 1.5z" fill="${F.sand[1]}"/>` +
 			`<rect x="52" y="42" width="56" height="13" rx="3" fill="${F.nah[1]}"/>` +
 			`<rect x="66" y="38" width="4" height="10" rx="2" fill="${F.sand[2]}"/><rect x="90" y="38" width="4" height="10" rx="2" fill="${F.sand[2]}"/>`
+	);
+}
+
+/**
+ * V19–V21 Monatsblatt (D3, Designbild §9.2 „Bilder zeigen die Lage selbst“):
+ * Wandkalender mit Bindung auf einem Ständer, Blatt mit Wochenraster (7 × 5
+ * Felder, ohne Schrift und Zahlen). `lage`:
+ * - `dran`: eine Wochenzeile gelb markiert (Gelb nur dort),
+ * - `erledigt`: grüner Haken über derselben Woche,
+ * - `leer`: nur das leere Raster.
+ */
+function monatsblatt(lage, x = 80, y = 132, s = 1) {
+	const spalten = 7;
+	const zeilen = 5;
+	const links = 46;
+	const oben = 60;
+	const breite = 9.4;
+	const hoehe = 11;
+	const woche = 2;
+	let raster = '';
+	for (let z = 0; z < zeilen; z++)
+		for (let sp = 0; sp < spalten; sp++) {
+			// Die markierte Woche ist ein durchgehender gelber Balken, ohne Felder darauf.
+			if (lage === 'dran' && z === woche) continue;
+			raster += `<rect x="${r(links + sp * breite + 0.8)}" y="${r(oben + z * hoehe + 1)}" width="${r(breite - 1.6)}" height="${r(hoehe - 2.4)}" rx="1.6" fill="${F.sand[1]}"/>`;
+		}
+	const band =
+		lage === 'dran'
+			? `<rect x="${links - 1}" y="${r(oben + woche * hoehe - 0.5)}" width="${r(spalten * breite + 2)}" height="${r(hoehe + 1)}" rx="3" fill="${F.gelb}"/>`
+			: '';
+	// Haken als Fläche (zwei gerundete Balken), mit hellem Rand vom Raster abgesetzt.
+	const balken = (x1, y1, x2, y2, dicke, farbe) => {
+		const laenge = Math.hypot(x2 - x1, y2 - y1) + dicke;
+		const winkel = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+		const mx = (x1 + x2) / 2;
+		const my = (y1 + y2) / 2;
+		return `<rect x="${r(mx - laenge / 2)}" y="${r(my - dicke / 2)}" width="${r(laenge)}" height="${dicke}" rx="${dicke / 2}" fill="${farbe}" transform="rotate(${r(winkel)} ${r(mx)} ${r(my)})"/>`;
+	};
+	const hy = oben + woche * hoehe + 4;
+	const haken =
+		lage === 'erledigt'
+			? [
+					[15, F.himmel[2]],
+					[9, F.wiese[4]]
+				]
+					.map(([d, f]) => balken(59, hy, 72, hy + 13, d, f) + balken(72, hy + 13, 101, hy - 18, d, f))
+					.join('')
+			: '';
+	return setzen(
+		x,
+		y,
+		s,
+		// Ständer: zwei Füße auf der Insel.
+		`<path d="M58 124l-6 10h7l5-10zM102 124l6 10h-7l-5-10z" fill="${F.erde[2]}"/>` +
+			// Rückwand und Blatt.
+			`<rect x="38" y="34" width="84" height="92" rx="5" fill="${F.erde[1]}"/><rect x="38" y="34" width="6" height="92" rx="3" fill="${F.erde[0]}"/>` +
+			`<rect x="43" y="44" width="74" height="77" rx="2" fill="${F.himmel[2]}"/><rect x="109" y="44" width="8" height="77" rx="2" fill="${F.sand[0]}"/>` +
+			// Kopf des Blatts (ohne Schrift).
+			`<rect x="46" y="49" width="66" height="6" rx="3" fill="${F.sand[0]}"/>` +
+			band +
+			raster +
+			haken +
+			// Bindung mit zwei Ringen.
+			`<rect x="36" y="30" width="88" height="14" rx="4" fill="${F.nah[1]}"/>` +
+			`<rect x="56" y="25" width="5" height="12" rx="2.5" fill="${F.sand[2]}"/><rect x="99" y="25" width="5" height="12" rx="2.5" fill="${F.sand[2]}"/>`
 	);
 }
 
@@ -854,6 +920,9 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 	vignette('gewand', bodeninsel('sand', { fleck: 90, breite: 30 }) + gewand());
 	// V18 Kalenderblatt: hängt wie das Gewand über dem Sand (drinnen).
 	vignette('kalenderblatt', bodeninsel('sand', { fleck: 88, breite: 26 }) + kalenderblatt());
+	// V19–V21 Monatsblatt: die Lage selbst (dran, erledigt, leer), auf Sand (drinnen).
+	for (const lage of ['dran', 'erledigt', 'leer'])
+		vignette(`kalender-${lage}`, bodeninsel('sand', { fleck: 90, breite: 30 }) + monatsblatt(lage));
 	// Kirche (Entscheidung §9.2, neutrales Motiv): Dorfkirche auf der Wiese.
 	vignette('kirche', bodeninsel('wiese', { fleck: 100, breite: 40 }) + kirche());
 	// Lichtung: zwei Bäume auf der Wiese (Ersatz für das alte Leerbild).

@@ -6,17 +6,17 @@ import { expect, test } from '../lib/e2e-hilfen';
  * Dienst-Karte, lädt die Dienste als .ics und findet die Schalter. Läuft an
  * jedem Stichtag 13.10.–12.12.: Der Zustand der Karte wird nicht fest
  * erwartet (davor, läuft oder geschafft), die Woche für alle (20.–26.12.)
- * sorgt an jedem Tag für kommende Dienste.
+ * sorgt an jedem Tag für kommende Dienste. Seit D3 ist die Karte eine Bühne,
+ * benannt nach Zeitraum bzw. nächstem Gottesdienst, darum über `.dienstkarte`.
  */
-const KARTE = /Dienstwoche|dran|gebeten|geschafft/;
 
 test('Startseite zeigt die Dienst-Karte und führt zu den Minis (P9e)', async ({ page }) => {
 	await page.goto('/');
-	const karte = page.getByRole('region', { name: KARTE });
+	const karte = page.locator('.dienstkarte').getByRole('region');
 	await expect(karte).toBeVisible();
 	await karte.getByRole('link', { name: 'Zu den Dienstwochen' }).click();
 	await expect(page).toHaveURL(/\/minis$/);
-	await expect(page.getByRole('region', { name: KARTE })).toBeVisible();
+	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
 });
 
 test('„In meinen Kalender“ lädt eine .ics ohne Namen (P9e)', async ({ page }) => {

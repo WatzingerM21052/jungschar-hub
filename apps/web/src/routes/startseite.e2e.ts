@@ -24,24 +24,27 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 	const fuer = naechstes.locator('.fuer');
 	if (await fuer.count()) await expect(fuer).toContainText(/Lena|Jonas/);
 	// P9e: die Dienst-Karte von Jonas statt der Pille (Zustand je Stichtag verschieden).
-	const dienstKarte = /Dienstwoche|dran|gebeten|geschafft/;
-	await expect(page.getByRole('region', { name: dienstKarte })).toBeVisible();
+	// D3: eine Bühne, benannt nach Zeitraum bzw. nächstem Gottesdienst, darum über `.dienstkarte`.
+	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
 
 	// Reihenfolge im Dokument: Nächstes, Dienst-Karte, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
 	const alleNamen = await page
 		.getByRole('main')
 		.getByRole('region')
 		.evaluateAll((liste) =>
-			liste.map(
-				(el) =>
-					el.getAttribute('aria-label') ??
-					document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ??
-					''
+			liste.map((el) =>
+				el.closest('.dienstkarte')
+					? 'Dienst-Karte'
+					: (el.getAttribute('aria-label') ??
+						document
+							.getElementById(el.getAttribute('aria-labelledby') ?? '')
+							?.textContent?.trim() ??
+						'')
 			)
 		);
 	expect(alleNamen).toHaveLength(5);
-	expect(alleNamen[1]).toMatch(dienstKarte);
-	const namen = alleNamen.filter((n) => !dienstKarte.test(n));
+	expect(alleNamen[1]).toBe('Dienst-Karte');
+	const namen = alleNamen.filter((n) => n !== 'Dienst-Karte');
 	expect(namen).toHaveLength(4);
 	expect(namen[0]).toMatch(/^Als Nächstes/);
 	expect(namen.slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);

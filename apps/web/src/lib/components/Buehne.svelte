@@ -2,6 +2,8 @@
 	import { asset } from '$app/paths';
 	import type { AssetPath } from '$app/types';
 	import type { Snippet } from 'svelte';
+	import type { IconName } from '#lib/icons.ts';
+	import Icon from './Icon.svelte';
 
 	/*
 	 * Bühne (D1, Spez. §2.1): das eine, das auf einer Seite jetzt zählt
@@ -11,25 +13,38 @@
 	 * Der Titel ist eine echte Überschrift (h2 oder h3, nie h1: die Seite hat
 	 * ihren SeitenKopf). Keine Live-Region: Die Bühne ist ein benannter
 	 * Abschnitt, kein Status. Kein Schatten, kein `transform`.
+	 *
+	 * D3 (Spez. §3.1): Ton `hervor` für „läuft gerade“ (E-P9e-1): gelbe
+	 * Hinweis-Fläche mit 2 px Petrol-Rand. Überzeile und Text sagen dasselbe
+	 * wie die Farbe, die Farbe allein trägt nie die Aussage.
+	 *
+	 * `ueberIcon` (Designbild §9.2): Status trägt immer Farbe + Icon + Wort,
+	 * darum kann die Überzeile ein Icon vor dem Text haben (Dekoration, das
+	 * Wort trägt die Aussage).
 	 */
 	let {
 		ueber,
+		ueberIcon,
 		titel,
 		text,
 		bild,
 		bildGroesse = 'normal',
 		ueberschrift = 'h2',
+		ton = 'standard',
 		children,
 		aktionen
 	}: {
 		/** Überzeile, gesperrt in Großbuchstaben. */
 		ueber?: string;
+		/** Icon vor der Überzeile, nur zusammen mit `ueber`. */
+		ueberIcon?: IconName;
 		titel: string;
 		text?: string;
 		/** Vignette über `asset()`, bis D2 die Bilder aus `lib/bilder.ts`. Dekoration. */
 		bild?: AssetPath;
 		bildGroesse?: 'normal' | 'klein';
 		ueberschrift?: 'h2' | 'h3';
+		ton?: 'standard' | 'hervor';
 		children?: Snippet;
 		aktionen?: Snippet;
 	} = $props();
@@ -38,10 +53,14 @@
 	const titelId = `buehne-${uid}`;
 </script>
 
-<section class="buehne" aria-labelledby={titelId}>
+<section class={['buehne', ton === 'hervor' && 'hervor']} aria-labelledby={titelId}>
 	<div class="kopf">
 		<div class="worte">
-			{#if ueber}<p class="ueber">{ueber}</p>{/if}
+			{#if ueber}<p class="ueber">
+					{#if ueberIcon}<span class="ueber-icon" aria-hidden="true"
+							><Icon name={ueberIcon} groesse={16} /></span
+						>{/if}{ueber}
+				</p>{/if}
 			<svelte:element this={ueberschrift} id={titelId} class="titel">{titel}</svelte:element>
 			{#if text}<p class="text">{text}</p>{/if}
 		</div>
@@ -63,6 +82,12 @@
 		gap: var(--abstand-3);
 		color: var(--text);
 	}
+	/* Hervorgehoben (läuft gerade): gelbe Fläche, kräftiger Rand; der Rand frisst nichts vom Innenabstand. */
+	.buehne.hervor {
+		background: var(--hinweis-flaeche);
+		border: 2px solid var(--akzent);
+		padding: calc(var(--abstand-4) - 2px);
+	}
 	.kopf {
 		display: flex;
 		align-items: center;
@@ -76,12 +101,19 @@
 		gap: 2px;
 	}
 	.ueber {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		margin: 0;
 		font-size: var(--text-ueberzeile);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--akzent-dunkel);
+	}
+	.ueber-icon {
+		display: inline-flex;
+		flex: none;
 	}
 	.titel {
 		margin: 0;
@@ -119,6 +151,9 @@
 	@media (min-width: 960px) {
 		.buehne {
 			padding: 24px;
+		}
+		.buehne.hervor {
+			padding: 22px;
 		}
 		.titel {
 			font-size: 30px;

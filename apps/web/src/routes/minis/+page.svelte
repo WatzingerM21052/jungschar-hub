@@ -1,16 +1,20 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import Zeile from '#lib/components/Zeile.svelte';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import {
 		gottesdienstKommend,
@@ -31,9 +35,10 @@
 		zeitraumEintragen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
+	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { herunterladen } from '#lib/herunterladen.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -41,12 +46,14 @@
 		darfUebernehmen,
 		gottesdiensteDerWoche,
 		kurzfristig,
+		wochenEnde,
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
-	import { dran as dranVon, eigeneDienste } from '#lib/minis/dran.ts';
+	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
 	import { ICS_DATEINAME, icsText } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
+	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
 	import { minisGlossar, wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -107,6 +114,12 @@
 	);
 	const kartenNamen = $derived(fuerKind && stand.zustand !== 'keine' ? stand.minis.map(name) : []);
 	const weitere = $derived(kommende.filter((w) => w.id !== kartenWoche?.id));
+	// D3 (Spez. §3.1): „Mit wem“ – die übrigen Minis der Woche, Namen wie im Plan.
+	const mitWem = $derived(
+		kartenWoche && !kartenWoche.alle
+			? kartenWoche.minis.filter((id) => !minis.includes(id)).map(name)
+			: []
+	);
 
 	// Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne Namen.
 	const dienste = $derived(eigeneDienste(dranEingabe));
@@ -125,6 +138,38 @@
 	}
 	const vergangene = $derived(meineWochen.filter((w) => !offen(w)));
 	const eigeneIn = (w: Dienstwoche) => w.minis.filter((id) => minis.includes(id));
+
+	// D3 (Spez. §3.2, §3.4): aufklappbare Wochen in „Danach“ und „Vergangene Wochen“.
+	let offeneWochen = $state<string[]>([]);
+	let alleWeiteren = $state(false);
+	let zeitraumAuf = $state(false);
+	let vergangenAuf = $state(false);
+	function wocheUmschalten(id: string) {
+		offeneWochen = offeneWochen.includes(id)
+			? offeneWochen.filter((x) => x !== id)
+			: [...offeneWochen, id];
+	}
+	const wochenTitel = (w: Dienstwoche) =>
+		`${wochenZeitraumLang(w.beginn)}${mehrereMinis && !w.alle ? ` · ${eigeneIn(w).map(name).join(', ')}` : ''}`;
+	const tageBis = (tag: string) =>
+		Math.round((Date.parse(`${tag}T12:00`) - Date.parse(`${heute}T12:00`)) / 864e5);
+	/** „ab morgen“, „in 5 Tagen“, „in 1 Woche“, „in 4 Wochen“ (unter 7 Tagen wie die Bühne). */
+	function abstand(beginn: string): string {
+		const tage = tageBis(beginn);
+		if (tage <= 0) return 'diese Woche';
+		if (tage < 7) return abstandText(tage);
+		return `in ${mehrzahl(Math.round(tage / 7), 'Woche', 'Wochen')}`;
+	}
+	const anzahlText = (w: Dienstwoche, kommendeWoche = true) => {
+		const n = derWoche(w).length;
+		if (n) return mehrzahl(n, 'Gottesdienst', 'Gottesdienste');
+		return kommendeWoche ? 'Noch keine Gottesdienste' : 'Keine Gottesdienste im Kalender';
+	};
+	/** Danach: „2 Gottesdienste · in 4 Wochen · Advent“, bei Wochen für alle „Woche für alle“. */
+	const danachText = (w: Dienstwoche) =>
+		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${abstand(w.beginn)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
+	const vergangenText = (w: Dienstwoche) =>
+		`${w.alle ? 'Woche für alle' : anzahlText(w, false)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 
 	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
 		demo.vertretungen.find(
@@ -181,6 +226,29 @@
 			zeitraeume: demo.zeitraeume
 		});
 	}
+	/*
+	 * D3 (Spez. §3.3): „Vertretung gesucht“ in „Meine Wochen“ nur, wenn eines
+	 * der eigenen Minis die früheste solche offene Vertretung übernehmen darf.
+	 */
+	const darfEinesDerMinis = (v: Vertretung) => {
+		const woche = demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
+		const g = gd(v.gottesdienstId);
+		return (
+			!!woche &&
+			!!g &&
+			minis.some((miniId) =>
+				darfUebernehmen({
+					vertretung: v,
+					miniId,
+					woche,
+					gottesdienst: g,
+					vertretungen: demo.vertretungen,
+					zeitraeume: demo.zeitraeume
+				})
+			)
+		);
+	};
+	const gesucht = $derived(offene.find(darfEinesDerMinis));
 	const uebernehmenText = $derived(
 		fuerKind ? `${name(uebernehmer)} übernimmt` : 'Ich kann übernehmen'
 	);
@@ -252,6 +320,8 @@
 	}
 
 	// Wann ich nicht kann: Zeiträume der eigenen Minis.
+	// Mit Leerraum an beiden Seiten (Svelte kürzt Rand-Leerraum am Blockende).
+	const TRENNER = ' · ';
 	const tagKurz = (tag: string) => formatTag(`${tag}T12:00`);
 	const meineZeitraeume = $derived(
 		demo.zeitraeume
@@ -329,6 +399,16 @@
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
+<!-- Kopfband (D3, Spez. §2): ab 600 px die Szene Kirchweg, am Handy trägt die Bühne das Bild. -->
+<img
+	class="kopfband"
+	src={asset(szeneBild('kirchweg'))}
+	alt=""
+	width="1312"
+	height="300"
+	loading="lazy"
+/>
+
 <SeitenKopf titel="Minis" untertitel="Dienstwochen, Plan und Vertretung.">
 	{#snippet info()}
 		<Erklaerung begriff="minis">
@@ -374,149 +454,283 @@
 	{/if}
 {/snippet}
 
-<!-- Die Gottesdienste einer Woche, je eigenem Mini mit „Ich kann nicht“ oder Status. -->
+<!--
+	Die Gottesdienste einer Woche (D3, Spez. §3.1): je Gottesdienst eine Zeile
+	mit Datumsmarke im Ton der Zeit im Kirchenjahr, darunter bzw. daneben je
+	eigenem Mini „… kann nicht“ (Umriss) oder der Status mit „Zurückziehen“.
+-->
 {#snippet woche(w: Dienstwoche, mitKnoepfen: boolean)}
 	{@const eigene = eigeneIn(w)}
 	<ul class="gottesdienste">
 		{#each derWoche(w) as g (g.id)}
-			<li class:feiertag={g.feiertag}>
-				<div class="gd-kopf">
-					<span class="gd-zeit">{wann(g)}</span>
-					<span class="gd-titel">{g.titel}</span>
+			{@const tag = g.start.slice(0, 10)}
+			{@const zeilen = eigene.filter(
+				(mini) => meldungVon(w, g, mini) || (mitKnoepfen && kommend(g))
+			)}
+			<li class="gd" class:feiertag={g.feiertag}>
+				<div class="gd-zeile">
+					<Zeile titel={g.titel} text="{uhrzeit(g.start)} · {g.ort}">
+						{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
+					</Zeile>
 				</div>
-				{#each eigene as mini (mini)}
-					{@const meldung = meldungVon(w, g, mini)}
-					<div class="gd-zeile">
-						{#if mehrereMinis}<span class="wer">{name(mini)}</span>{/if}
-						{#if meldung}
-							{@render status(meldung)}
-							{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
-								<Knopf
-									variante="leise"
-									aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
-										g.start
-									)} zurückziehen"
-									onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
-								>
-							{/if}
-						{:else if mitKnoepfen && kommend(g)}
-							{@const text = kannNichtText(mini)}
-							<Knopf
-								aria-label="{text}: {formatTag(g.start)}"
-								onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
-							>
-						{/if}
+				{#if zeilen.length}
+					<div class="gd-aktionen">
+						{#each zeilen as mini (mini)}
+							{@const meldung = meldungVon(w, g, mini)}
+							<div class="gd-mini">
+								<!-- Der Knopf nennt den Namen schon: dann nur der Kreis. -->
+								{#if mehrereMinis}<Namensmarke
+										vorname={name(mini)}
+										groesse={24}
+										mitName={!!meldung}
+									/>{/if}
+								{#if meldung}
+									{@render status(meldung)}
+									{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
+										<Knopf
+											variante="leise"
+											aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
+												g.start
+											)} zurückziehen"
+											onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
+										>
+									{/if}
+								{:else}
+									{@const text = kannNichtText(mini)}
+									<Knopf
+										aria-label="{text}: {formatTag(g.start)}"
+										onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
+									>
+								{/if}
+							</div>
+						{/each}
 					</div>
-				{/each}
+				{/if}
 			</li>
 		{:else}
-			<li class="leise">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
+			<li class="leise keine">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
 		{/each}
 	</ul>
 {/snippet}
 
-<!-- Kopf einer Woche: der Zeitraum als Überschrift, bei mehreren Minis mit Namen. -->
-{#snippet wochenKopf(w: Dienstwoche)}
-	{#if w.alle}
-		<h2>{wochenZeitraumLang(w.beginn)}</h2>
-		<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>
-	{:else}
-		<h2>
-			{wochenZeitraumLang(w.beginn)}{mehrereMinis ? ` · ${eigeneIn(w).map(name).join(', ')}` : ''}
-		</h2>
+<!-- Kalender als Icon-Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1). -->
+{#snippet kalender()}
+	{#if dienste.length}
+		<span class="kalender">
+			<button
+				type="button"
+				class="icon-knopf umriss"
+				aria-label="In meinen Kalender"
+				title="In meinen Kalender"
+				onclick={inKalender}><Icon name="calendar" groesse={20} /></button
+			>
+			<Erklaerung
+				titel="Kalender-Datei"
+				text="Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung bitte noch einmal übernehmen."
+			/>
+		</span>
 	{/if}
 {/snippet}
 
-{#if bereich === 'meine'}
-	{#if stand.zustand === 'keine' && !stand.vertretung}
-		<Leer
-			titel={vergangene.length ? 'Keine kommende Dienstwoche' : 'Noch keine Dienstwoche'}
-			text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
-		/>
-	{:else}
-		<div class="haupt-karte">
-			<DienstKarte dran={stand} namen={kartenNamen} {heute}>
-				{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
-			</DienstKarte>
-		</div>
-	{/if}
-
-	{#if dienste.length}
-		<div class="kalender">
-			<Knopf onclick={inKalender}>In meinen Kalender</Knopf>
-			<p class="leise">
-				Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung
-				bitte noch einmal übernehmen.
-			</p>
-		</div>
-	{/if}
-
-	{#if weitere.length}
-		<details class="aufklapp">
-			<summary
-				>Weitere Wochen ({weitere.length})<span class="chevron" aria-hidden="true"
-					><Icon name="chevron-down" groesse={20} /></span
-				></summary
-			>
-			<ul class="liste">
-				{#each weitere as w (w.id)}
-					<li class="karte">
-						{@render wochenKopf(w)}
-						{@render woche(w, !w.alle)}
-					</li>
-				{/each}
-			</ul>
-		</details>
-	{/if}
-
-	{#if vergangene.length}
-		<!-- Vergangenes eingeklappt und ohne Knöpfe. -->
-		<details class="aufklapp">
-			<summary
-				>Vergangen ({vergangene.length})<span class="chevron" aria-hidden="true"
-					><Icon name="chevron-down" groesse={20} /></span
-				></summary
-			>
-			<ul class="liste">
-				{#each vergangene as w (w.id)}
-					<li class="karte">
-						{@render wochenKopf(w)}
-						{@render woche(w, false)}
-					</li>
-				{/each}
-			</ul>
-		</details>
-	{/if}
-
-	<section class="karte zeitraeume" aria-labelledby="zeitraum-titel">
-		<h2 id="zeitraum-titel">{zeitraumTitel}</h2>
-		<p class="leise">
-			{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese Gottesdienste
-			Ersatz gesucht.
-		</p>
-		{#if meineZeitraeume.length}
-			<ul class="zeitraum-liste">
-				{#each meineZeitraeume as z (z.id)}
-					<li>
-						<span>
-							{#if mehrereMinis}<strong>{name(z.miniId)}</strong> ·
-							{/if}{tagKurz(z.von)} bis {tagKurz(z.bis)}
-						</span>
-						<button
-							type="button"
-							class="icon-knopf"
-							aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
-							onclick={() => zeitraumLoeschenFragen(z.id, z.von, z.bis)}
-							><Icon name="x" groesse={18} /></button
-						>
-					</li>
-				{/each}
-			</ul>
+<!--
+	Eine Woche als aufklappbare Zeile (D3, Spez. §3.2): Datumsmarke im Ton der
+	Zeit, Zeitraum (bei mehreren Minis mit Namen), darunter Anzahl, Abstand und
+	der Name der Zeit. Aufgeklappt folgen die Gottesdienste wie in der Bühne.
+-->
+{#snippet wochenZeile(w: Dienstwoche, mitKnoepfen: boolean, text: string)}
+	{@const auf = offeneWochen.includes(w.id)}
+	<li>
+		<Zeile titel={wochenTitel(w)} {text} aufgeklappt={auf} onclick={() => wocheUmschalten(w.id)}>
+			{#snippet vorne()}
+				<!-- Der Zeitraum steht schon im Titel: die Marke nicht doppelt vorlesen. -->
+				<span class="marke" aria-hidden="true"
+					><Datumsmarke
+						von={w.beginn}
+						bis={wochenEnde(w.beginn)}
+						ton={zeitFarbe[zeitDerWoche(w.beginn)]}
+					/></span
+				>
+			{/snippet}
+		</Zeile>
+		{#if auf}
+			<div class="aufgeklappt">
+				{#if w.alle}<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>{/if}
+				{@render woche(w, mitKnoepfen && !w.alle)}
+			</div>
 		{/if}
-		<div>
-			<Knopf onclick={zeitraumOeffnen}>Zeitraum eintragen</Knopf>
-		</div>
-	</section>
+	</li>
+{/snippet}
+
+<!-- Vorne in „Mehr“: Icon-Kachel in Sand (D3, Spez. §3.4). -->
+{#snippet kachelZeitraum()}
+	<span class="kachel"><Icon name="calendar-days" groesse={20} /></span>
+{/snippet}
+{#snippet kachelVergangen()}
+	<span class="kachel"><Icon name="clock" groesse={20} /></span>
+{/snippet}
+
+{#if bereich === 'meine'}
+	<div class="meine stapel-abschnitte">
+		{#if stand.zustand === 'keine' && !stand.vertretung}
+			<Leer
+				bild="kalender-leer"
+				titel={vergangene.length ? 'Gerade keine Dienstwoche' : 'Noch keine Dienstwoche'}
+				text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
+			>
+				{#snippet aktion()}
+					<Knopf variante="leise" onclick={() => (bereich = 'plan')}>Zum Plan</Knopf>
+				{/snippet}
+			</Leer>
+		{:else}
+			<div class="haupt-karte">
+				<DienstKarte
+					dran={stand}
+					namen={kartenNamen}
+					{mitWem}
+					{heute}
+					aktionen={dienste.length ? kalender : undefined}
+				>
+					{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+				</DienstKarte>
+			</div>
+		{/if}
+
+		{#if weitere.length}
+			<section class="teil" aria-labelledby="danach-titel">
+				<h2 class="ueberzeile" id="danach-titel">Danach</h2>
+				<ul class="karte zeilen">
+					{#each weitere.slice(0, 2) as w (w.id)}
+						{@render wochenZeile(w, true, danachText(w))}
+					{/each}
+					{#if weitere.length > 2}
+						<li>
+							<Zeile
+								titel="Alle weiteren Wochen ({weitere.length - 2})"
+								aufgeklappt={alleWeiteren}
+								onclick={() => (alleWeiteren = !alleWeiteren)}
+							/>
+						</li>
+						{#if alleWeiteren}
+							{#each weitere.slice(2) as w (w.id)}
+								{@render wochenZeile(w, true, danachText(w))}
+							{/each}
+						{/if}
+					{/if}
+				</ul>
+			</section>
+		{/if}
+
+		{#if gesucht}
+			{@const v = gesucht}
+			{@const g = gd(v.gottesdienstId)!}
+			<section class="teil" aria-labelledby="gesucht-titel">
+				<h2 class="ueberzeile" id="gesucht-titel">Vertretung gesucht</h2>
+				<div class="karte gesucht">
+					<div class="gesucht-kopf">
+						<img
+							class="glocke"
+							src={asset(vignetteBild('altarglocke'))}
+							alt=""
+							width="64"
+							height="64"
+						/>
+						<p class="gesucht-worte">
+							<strong>{wann(g)}</strong>
+							<span>{g.titel} · {name(v.von)} kann nicht</span>
+						</p>
+					</div>
+					{#if mehrereMinis}
+						<!-- Bei mehreren eigenen Minis wählt man im Reiter „Vertretung“, wer übernimmt. -->
+						<div class="gesucht-aktion">
+							<Knopf variante="haupt" onclick={() => (bereich = 'vertretung')}>Wer übernimmt?</Knopf
+							>
+						</div>
+					{:else}
+						<div class="gesucht-aktion">
+							<Knopf
+								variante="haupt"
+								aria-label="{uebernehmenText}: {formatTag(g.start)} für {name(v.von)}"
+								onclick={() => uebernehmenFragen(v, g)}>{uebernehmenText}</Knopf
+							>
+						</div>
+					{/if}
+					{#if offene.length > 1}
+						<Zeile
+							titel="Alle Vertretungen ({offene.length})"
+							onclick={() => (bereich = 'vertretung')}
+						/>
+					{/if}
+				</div>
+			</section>
+		{/if}
+
+		<section class="teil" aria-labelledby="mehr-titel">
+			<h2 class="ueberzeile" id="mehr-titel">Mehr</h2>
+			<ul class="karte zeilen">
+				<li>
+					<Zeile
+						titel={zeitraumTitel}
+						text={meineZeitraeume.length
+							? mehrzahl(meineZeitraeume.length, 'Zeitraum', 'Zeiträume')
+							: 'Noch kein Zeitraum eingetragen'}
+						aufgeklappt={zeitraumAuf}
+						onclick={() => (zeitraumAuf = !zeitraumAuf)}
+						vorne={kachelZeitraum}
+					/>
+					{#if zeitraumAuf}
+						<div class="aufgeklappt zeitraeume">
+							<p class="leise">
+								{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese Gottesdienste
+								Ersatz gesucht.
+							</p>
+							{#if meineZeitraeume.length}
+								<ul class="zeitraum-liste">
+									{#each meineZeitraeume as z (z.id)}
+										<li>
+											<span>
+												{#if mehrereMinis}<strong>{name(z.miniId)}</strong>{TRENNER}{/if}{tagKurz(
+													z.von
+												)} bis {tagKurz(z.bis)}
+											</span>
+											<button
+												type="button"
+												class="icon-knopf"
+												aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
+												onclick={() => zeitraumLoeschenFragen(z.id, z.von, z.bis)}
+												><Icon name="x" groesse={18} /></button
+											>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+							<div>
+								<Knopf onclick={zeitraumOeffnen}>Zeitraum eintragen</Knopf>
+							</div>
+						</div>
+					{/if}
+				</li>
+				{#if vergangene.length}
+					<li>
+						<Zeile
+							titel="Vergangene Wochen"
+							text={mehrzahl(vergangene.length, 'Dienstwoche', 'Dienstwochen')}
+							aufgeklappt={vergangenAuf}
+							onclick={() => (vergangenAuf = !vergangenAuf)}
+							vorne={kachelVergangen}
+						/>
+						{#if vergangenAuf}
+							<!-- Vergangenes ohne Knöpfe, die jüngste Woche zuerst. -->
+							<ul class="zeilen eingerueckt">
+								{#each [...vergangene].reverse() as w (w.id)}
+									{@render wochenZeile(w, false, vergangenText(w))}
+								{/each}
+							</ul>
+						{/if}
+					</li>
+				{/if}
+			</ul>
+		</section>
+	</div>
 {:else if bereich === 'plan'}
 	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe (P9c2: im „⋯“). -->
 	<MinisKatalog
@@ -543,75 +757,116 @@
 		/>
 	{/if}
 {:else if bereich === 'vertretung'}
-	<InfoBox
-		>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
-		Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
-	>
-	{#if mehrereMinis && offene.length}
-		<div class="wer-wahl">
-			<label for="wer-{uid}">Wer übernimmt?</label>
-			<select id="wer-{uid}" bind:value={uebernehmerWahl}>
-				{#each minis as mini (mini)}
-					<option value={mini}>{name(mini)}</option>
-				{/each}
-			</select>
-		</div>
-	{/if}
-
-	{#if offenNachGottesdienst.length === 0}
-		<Leer
-			titel="Gerade wird keine Vertretung gesucht"
-			text="Sobald jemand nicht kann, steht es hier."
-		/>
-	{:else}
-		<ul class="liste abstand">
-			{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
-				<li class="karte" class:feiertag-karte={gruppe.g.feiertag}>
-					<span class="datum">{wann(gruppe.g)}</span>
-					<h2>{gruppe.g.titel}</h2>
-					<ul class="offen-liste">
-						{#each gruppe.liste as v (v.id)}
-							<li>
-								<span>{name(v.von)} kann nicht</span>
-								{#if minis.length && darfIch(v)}
-									<Knopf
-										aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(v.von)}"
-										onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
-									>
-								{:else if minis.length}
-									<span class="leise">Schon eingeteilt oder verhindert</span>
-								{/if}
-							</li>
+	<!--
+		Reiter „Vertretung“ (D3, Spez. §4): je Gottesdienst eine Karte mit
+		Datumsmarke, darin je Abmeldung eine Zeile. „… übernimmt“ als Umriss:
+		Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
+		gefüllter Knopf je Ansicht“).
+	-->
+	<div class="vertretung stapel-abschnitte">
+		<div class="stapel-karte">
+			<InfoBox
+				>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
+				Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
+			>
+			{#if mehrereMinis && offene.length}
+				<div class="wer-wahl">
+					<label for="wer-{uid}">Wer übernimmt?</label>
+					<select id="wer-{uid}" bind:value={uebernehmerWahl}>
+						{#each minis as mini (mini)}
+							<option value={mini}>{name(mini)}</option>
 						{/each}
-					</ul>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+					</select>
+				</div>
+			{/if}
+		</div>
 
-	{#if eigeneUebernahmen.length}
-		<h2 class="abschnitt">{uebernahmenTitel}</h2>
-		<ul class="liste">
-			{#each eigeneUebernahmen as v (v.id)}
-				{@const g = gd(v.gottesdienstId)!}
-				<li class="karte">
-					<span class="datum">{wann(g)}</span>
-					<h3>{g.titel}</h3>
-					<div class="gd-zeile">
-						<span>Für {name(v.von)}:</span>
-						{@render status(v)}
-						{#if !v.bestaetigt && kommend(g)}
-							<Knopf
-								variante="leise"
-								aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
-								onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
-							>
-						{/if}
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+		{#if offenNachGottesdienst.length === 0}
+			<Leer
+				bild="kalender-erledigt"
+				titel="Gerade wird keine Vertretung gesucht"
+				text="Sobald jemand nicht kann, steht es hier."
+			/>
+		{:else}
+			<ul class="liste">
+				{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
+					{@const tag = gruppe.g.start.slice(0, 10)}
+					<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
+						<div class="vk-kopf">
+							<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
+							<div class="vk-worte">
+								<h2>{gruppe.g.titel}</h2>
+								<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
+							</div>
+						</div>
+						<ul class="innen">
+							{#each gruppe.liste as v (v.id)}
+								{@const darf = minis.length > 0 && darfIch(v)}
+								<li class="gd mit-marke">
+									<div class="gd-zeile">
+										<Zeile
+											titel="{name(v.von)} kann nicht"
+											text={minis.length && !darf ? 'Schon eingeteilt oder verhindert' : undefined}
+										>
+											{#snippet vorne()}
+												<span class="marke" aria-hidden="true"
+													><Namensmarke vorname={name(v.von)} mitName={false} /></span
+												>
+											{/snippet}
+										</Zeile>
+									</div>
+									{#if darf}
+										<div class="gd-aktionen">
+											<Knopf
+												aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
+													v.von
+												)}"
+												onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
+											>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#if eigeneUebernahmen.length}
+			<section class="teil" aria-labelledby="uebernahmen-titel">
+				<h2 class="ueberzeile" id="uebernahmen-titel">{uebernahmenTitel}</h2>
+				<ul class="karte zeilen">
+					{#each eigeneUebernahmen as v (v.id)}
+						{@const g = gd(v.gottesdienstId)!}
+						{@const tag = g.start.slice(0, 10)}
+						<li class="gd">
+							<div class="gd-zeile">
+								<Zeile titel={g.titel} text="{uhrzeit(g.start)} · für {name(v.von)}">
+									{#snippet vorne()}<Datumsmarke
+											datum={tag}
+											ton={zeitFarbe[zeitAm(tag)]}
+										/>{/snippet}
+								</Zeile>
+							</div>
+							<div class="gd-aktionen">
+								<div class="gd-mini">
+									{@render status(v)}
+									{#if !v.bestaetigt && kommend(g)}
+										<Knopf
+											variante="leise"
+											aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
+											onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
+										>
+									{/if}
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</div>
 {/if}
 
 {#if frage}
@@ -687,9 +942,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--abstand-3);
-	}
-	.abstand {
-		margin-top: var(--abstand-3);
+		align-items: start;
 	}
 	@media (min-width: 760px) {
 		.liste {
@@ -706,23 +959,149 @@
 		gap: var(--abstand-2);
 		min-width: 0;
 	}
-	.haupt-karte {
+	/*
+	 * „Meine Wochen“ (D3, Spez. §3): Bühne, Danach, Vertretung gesucht, Mehr
+	 * mit 32 px Abstand (.stapel-abschnitte), eine Spalte bis 720 px.
+	 */
+	.meine {
 		max-width: 720px;
+	}
+	.teil {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.ueberzeile {
+		margin: 0;
+		font-family: var(--schrift-text);
+		font-size: var(--text-ueberzeile);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent);
+	}
+	/* Karte mit Zeilen: Rand statt Schatten, Zeilen mit 4 px Abstand. */
+	.karte.zeilen {
+		list-style: none;
+		margin: 0;
+		padding: var(--abstand-2);
+		gap: var(--abstand-1);
+		border: 1px solid var(--farbe-linie);
+	}
+	.zeilen > li {
+		min-width: 0;
+	}
+	.eingerueckt {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 var(--abstand-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+	}
+	/* Aufgeklappter Inhalt einer Zeile, bündig mit ihrem Text. */
+	.aufgeklappt {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding: var(--abstand-1) var(--abstand-2) var(--abstand-3);
+	}
+	.marke {
+		display: inline-flex;
+	}
+	/* Vorne eine Namensmarke (28 px) statt einer Datumsmarke (48 px). */
+	.mit-marke {
+		--einzug: 28px;
+	}
+	.kopfband {
+		display: none;
+	}
+	@media (min-width: 600px) {
+		.kopfband {
+			display: block;
+			width: 100%;
+			height: 160px;
+			object-fit: cover;
+			border-radius: var(--radius-gross);
+			margin-bottom: var(--abstand-4);
+		}
+	}
+	.vertretung-karte {
+		gap: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+	}
+	.vk-kopf {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-width: 0;
+	}
+	.vk-worte {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.innen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.kachel {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		background: var(--zweit-flaeche);
+		color: var(--zweit-text);
+	}
+	.gesucht {
+		border: 1px solid var(--farbe-linie);
+		gap: var(--abstand-3);
+	}
+	/* Am Handy füllt der Knopf die Breite (Vorlage), am PC so breit wie sein Text. */
+	.gesucht-aktion {
+		display: flex;
+		flex-direction: column;
+	}
+	@media (min-width: 600px) {
+		.gesucht-aktion {
+			align-items: flex-start;
+		}
+	}
+	.gesucht-kopf {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-width: 0;
+	}
+	.glocke {
+		flex: 0 0 64px;
+		width: 64px;
+		height: 64px;
+		object-fit: contain;
+		background: var(--farbe-petrol-50);
+		border-radius: var(--radius-mittel);
+	}
+	.gesucht-worte {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.gesucht-worte span {
+		font-size: 14px;
+		color: var(--text-leise);
+		overflow-wrap: anywhere;
 	}
 	.kalender {
-		max-width: 720px;
-		margin-top: var(--abstand-3);
-		display: grid;
-		gap: var(--abstand-2);
-		justify-items: start;
-	}
-	.kalender p {
-		margin: 0;
-	}
-	.datum {
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text-leise);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
 	}
 	h2 {
 		margin: 0;
@@ -732,70 +1111,71 @@
 		line-height: 1.15;
 		overflow-wrap: anywhere;
 	}
-	h3 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h3, 20px);
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-	.abschnitt {
-		margin: var(--abstand-5) 0 var(--abstand-2);
-	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
 	}
+	/* Gottesdienste: weiße innere Fläche in der Bühne bzw. Karte (Spez. §3.1). */
 	.gottesdienste {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: var(--abstand-1);
 		display: flex;
 		flex-direction: column;
+		background: var(--flaeche);
+		border-radius: var(--radius-mittel);
 	}
-	.gottesdienste > li {
+	.gd {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
-		padding: var(--abstand-2) 0;
+		gap: var(--abstand-1);
+		padding: var(--abstand-1) 0;
 		border-top: 1px solid var(--farbe-linie);
+		min-width: 0;
 	}
-	.gottesdienste > li:first-child {
+	.gd:first-child {
 		border-top: none;
 	}
-	.gd-kopf {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--abstand-2);
-		align-items: baseline;
-	}
-	.gd-zeit {
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	.gd-titel {
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	/* Feiertage wie am Papierplan rot hervorgehoben. */
-	.feiertag .gd-titel,
-	.feiertag .gd-zeit,
-	.feiertag-karte h2 {
-		color: var(--farbe-wappen-rot);
-	}
 	.gd-zeile {
+		flex: 1;
+		min-width: 0;
+	}
+	/* Knöpfe und Status am Handy unter dem Text, bündig mit ihm (Marke 48 + Abstände). */
+	.gd-aktionen {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		padding: 0 var(--abstand-2) var(--abstand-2)
+			calc(var(--einzug, 48px) + var(--abstand-3) + var(--abstand-2));
+		min-width: 0;
+	}
+	@media (min-width: 600px) {
+		.gd {
+			flex-direction: row;
+			align-items: center;
+		}
+		.gd-aktionen {
+			align-items: flex-end;
+			padding: 0 var(--abstand-2) 0 0;
+			max-width: 50%;
+		}
+	}
+	.gd-mini {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-1) var(--abstand-3);
 		min-width: 0;
 	}
-	.wer {
-		font-weight: 700;
-		font-size: 14px;
+	.keine {
+		padding: var(--abstand-2) var(--abstand-3);
+	}
+	/* Feiertage wie am Papierplan rot hervorgehoben. */
+	.feiertag :global(.titel),
+	.feiertag-karte h2 {
+		color: var(--farbe-wappen-rot);
 	}
 	.status {
 		display: inline-flex;
@@ -813,56 +1193,6 @@
 	}
 	.status.gesucht {
 		color: var(--warnung);
-	}
-	.aufklapp {
-		margin-top: var(--abstand-4);
-	}
-	/*
-	 * „Weitere Wochen“ und „Vergangen“ (E-P9c2-5): eine Fläche wie eine Karte
-	 * mit Chevron, der sich beim Öffnen dreht. Kein transform beim Hover.
-	 */
-	.aufklapp summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-		min-height: 52px;
-		max-width: 720px;
-		padding: 0 var(--abstand-4);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-gross);
-		background: var(--flaeche);
-		font-weight: 700;
-		color: var(--text);
-		cursor: pointer;
-		list-style: none;
-		transition: background-color 0.15s;
-	}
-	.aufklapp summary::-webkit-details-marker {
-		display: none;
-	}
-	.aufklapp summary:hover {
-		background: var(--akzent-hell);
-	}
-	.chevron {
-		display: inline-flex;
-		flex: none;
-		color: var(--text-leise);
-	}
-	.aufklapp[open] .chevron {
-		transform: rotate(180deg);
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.chevron {
-			transition: transform 0.15s;
-		}
-	}
-	.aufklapp .liste {
-		margin-top: var(--abstand-2);
-	}
-	.zeitraeume {
-		margin-top: var(--abstand-5);
-		max-width: 720px;
 	}
 	.zeitraum-liste {
 		list-style: none;
@@ -896,6 +1226,22 @@
 		background: var(--zweit-flaeche);
 		color: var(--text);
 	}
+	/* Kalender: Icon-Knopf als Umriss, 44 px (wie Knopf „neben“). */
+	.icon-knopf.umriss {
+		width: 44px;
+		height: 44px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.icon-knopf.umriss:is(:hover, :focus-visible) {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
+	}
 
 	.wer-wahl {
 		display: flex;
@@ -919,21 +1265,6 @@
 		background: var(--flaeche);
 		color: var(--text);
 		max-width: 100%;
-	}
-	.offen-liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-	}
-	.offen-liste li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
 	}
 	.glossar {
 		display: grid;
