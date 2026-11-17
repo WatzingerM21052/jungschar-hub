@@ -35,7 +35,7 @@
 		zeitraumEintragen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
-	import { vignetteBild } from '#lib/bilder.ts';
+	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -396,6 +396,16 @@
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
+<!-- Kopfband (D3, Spez. §2): ab 600 px die Szene Kirchweg, am Handy trägt die Bühne das Bild. -->
+<img
+	class="kopfband"
+	src={asset(szeneBild('kirchweg'))}
+	alt=""
+	width="1312"
+	height="300"
+	loading="lazy"
+/>
+
 <SeitenKopf titel="Minis" untertitel="Dienstwochen, Plan und Vertretung.">
 	{#snippet info()}
 		<Erklaerung begriff="minis">
@@ -733,75 +743,116 @@
 		/>
 	{/if}
 {:else if bereich === 'vertretung'}
-	<InfoBox
-		>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
-		Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
-	>
-	{#if mehrereMinis && offene.length}
-		<div class="wer-wahl">
-			<label for="wer-{uid}">Wer übernimmt?</label>
-			<select id="wer-{uid}" bind:value={uebernehmerWahl}>
-				{#each minis as mini (mini)}
-					<option value={mini}>{name(mini)}</option>
-				{/each}
-			</select>
-		</div>
-	{/if}
-
-	{#if offenNachGottesdienst.length === 0}
-		<Leer
-			titel="Gerade wird keine Vertretung gesucht"
-			text="Sobald jemand nicht kann, steht es hier."
-		/>
-	{:else}
-		<ul class="liste abstand">
-			{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
-				<li class="karte" class:feiertag-karte={gruppe.g.feiertag}>
-					<span class="datum">{wann(gruppe.g)}</span>
-					<h2>{gruppe.g.titel}</h2>
-					<ul class="offen-liste">
-						{#each gruppe.liste as v (v.id)}
-							<li>
-								<span>{name(v.von)} kann nicht</span>
-								{#if minis.length && darfIch(v)}
-									<Knopf
-										aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(v.von)}"
-										onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
-									>
-								{:else if minis.length}
-									<span class="leise">Schon eingeteilt oder verhindert</span>
-								{/if}
-							</li>
+	<!--
+		Reiter „Vertretung“ (D3, Spez. §4): je Gottesdienst eine Karte mit
+		Datumsmarke, darin je Abmeldung eine Zeile. „… übernimmt“ als Umriss:
+		Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
+		gefüllter Knopf je Ansicht“).
+	-->
+	<div class="vertretung stapel-abschnitte">
+		<div class="stapel-karte">
+			<InfoBox
+				>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
+				Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
+			>
+			{#if mehrereMinis && offene.length}
+				<div class="wer-wahl">
+					<label for="wer-{uid}">Wer übernimmt?</label>
+					<select id="wer-{uid}" bind:value={uebernehmerWahl}>
+						{#each minis as mini (mini)}
+							<option value={mini}>{name(mini)}</option>
 						{/each}
-					</ul>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+					</select>
+				</div>
+			{/if}
+		</div>
 
-	{#if eigeneUebernahmen.length}
-		<h2 class="abschnitt">{uebernahmenTitel}</h2>
-		<ul class="liste">
-			{#each eigeneUebernahmen as v (v.id)}
-				{@const g = gd(v.gottesdienstId)!}
-				<li class="karte">
-					<span class="datum">{wann(g)}</span>
-					<h3>{g.titel}</h3>
-					<div class="gd-zeile">
-						<span>Für {name(v.von)}:</span>
-						{@render status(v)}
-						{#if !v.bestaetigt && kommend(g)}
-							<Knopf
-								variante="leise"
-								aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
-								onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
-							>
-						{/if}
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+		{#if offenNachGottesdienst.length === 0}
+			<Leer
+				bild="kirche"
+				titel="Gerade wird keine Vertretung gesucht"
+				text="Sobald jemand nicht kann, steht es hier."
+			/>
+		{:else}
+			<ul class="liste">
+				{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
+					{@const tag = gruppe.g.start.slice(0, 10)}
+					<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
+						<div class="vk-kopf">
+							<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
+							<div class="vk-worte">
+								<h2>{gruppe.g.titel}</h2>
+								<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
+							</div>
+						</div>
+						<ul class="innen">
+							{#each gruppe.liste as v (v.id)}
+								{@const darf = minis.length > 0 && darfIch(v)}
+								<li class="gd mit-marke">
+									<div class="gd-zeile">
+										<Zeile
+											titel="{name(v.von)} kann nicht"
+											text={minis.length && !darf ? 'Schon eingeteilt oder verhindert' : undefined}
+										>
+											{#snippet vorne()}
+												<span class="marke" aria-hidden="true"
+													><Namensmarke vorname={name(v.von)} mitName={false} /></span
+												>
+											{/snippet}
+										</Zeile>
+									</div>
+									{#if darf}
+										<div class="gd-aktionen">
+											<Knopf
+												aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
+													v.von
+												)}"
+												onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
+											>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#if eigeneUebernahmen.length}
+			<section class="teil" aria-labelledby="uebernahmen-titel">
+				<h2 class="ueberzeile" id="uebernahmen-titel">{uebernahmenTitel}</h2>
+				<ul class="karte zeilen">
+					{#each eigeneUebernahmen as v (v.id)}
+						{@const g = gd(v.gottesdienstId)!}
+						{@const tag = g.start.slice(0, 10)}
+						<li class="gd">
+							<div class="gd-zeile">
+								<Zeile titel={g.titel} text="{uhrzeit(g.start)} · für {name(v.von)}">
+									{#snippet vorne()}<Datumsmarke
+											datum={tag}
+											ton={zeitFarbe[zeitAm(tag)]}
+										/>{/snippet}
+								</Zeile>
+							</div>
+							<div class="gd-aktionen">
+								<div class="gd-mini">
+									{@render status(v)}
+									{#if !v.bestaetigt && kommend(g)}
+										<Knopf
+											variante="leise"
+											aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
+											onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
+										>
+									{/if}
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</div>
 {/if}
 
 {#if frage}
@@ -877,9 +928,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--abstand-3);
-	}
-	.abstand {
-		margin-top: var(--abstand-3);
+		align-items: start;
 	}
 	@media (min-width: 760px) {
 		.liste {
@@ -947,6 +996,44 @@
 	.marke {
 		display: inline-flex;
 	}
+	/* Vorne eine Namensmarke (28 px) statt einer Datumsmarke (48 px). */
+	.mit-marke {
+		--einzug: 28px;
+	}
+	.kopfband {
+		display: none;
+	}
+	@media (min-width: 600px) {
+		.kopfband {
+			display: block;
+			width: 100%;
+			height: 160px;
+			object-fit: cover;
+			border-radius: var(--radius-gross);
+			margin-bottom: var(--abstand-4);
+		}
+	}
+	.vertretung-karte {
+		gap: var(--abstand-3);
+	}
+	.vk-kopf {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-width: 0;
+	}
+	.vk-worte {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.innen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
 	.kachel {
 		display: inline-flex;
 		align-items: center;
@@ -991,11 +1078,6 @@
 		align-items: center;
 		gap: var(--abstand-1);
 	}
-	.datum {
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
@@ -1003,17 +1085,6 @@
 		font-size: var(--text-h2);
 		line-height: 1.15;
 		overflow-wrap: anywhere;
-	}
-	h3 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h3, 20px);
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-	.abschnitt {
-		margin: var(--abstand-5) 0 var(--abstand-2);
 	}
 	.leise {
 		margin: 0;
@@ -1051,7 +1122,8 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: var(--abstand-2);
-		padding: 0 var(--abstand-2) var(--abstand-2) calc(48px + var(--abstand-3) + var(--abstand-2));
+		padding: 0 var(--abstand-2) var(--abstand-2)
+			calc(var(--einzug, 48px) + var(--abstand-3) + var(--abstand-2));
 		min-width: 0;
 	}
 	@media (min-width: 600px) {
@@ -1168,21 +1240,6 @@
 		background: var(--flaeche);
 		color: var(--text);
 		max-width: 100%;
-	}
-	.offen-liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-	}
-	.offen-liste li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
 	}
 	.glossar {
 		display: grid;

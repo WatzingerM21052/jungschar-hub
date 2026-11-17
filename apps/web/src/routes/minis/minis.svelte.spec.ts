@@ -417,6 +417,21 @@ describe('Vertretung', () => {
 		expect(v('v-marie')?.uebernimmt).toBeUndefined();
 	});
 
+	it('Karte je Gottesdienst mit Datumsmarke, „… übernimmt“ als Umriss; nichts offen: Kirche (D3)', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await reiter(/^Vertretung/).click();
+		const karte = page.getByRole('listitem').filter({ hasText: 'Marie kann nicht' }).first();
+		await expect.element(karte).toBeVisible();
+		expect(karte.element().querySelector('.datumsmarke')).not.toBeNull();
+		const knopf = page.getByRole('button', { name: /^Jonas übernimmt: / });
+		expect(knopf.element().classList.contains('neben')).toBe(true);
+		expect(document.querySelectorAll('.vertretung .haupt')).toHaveLength(0);
+		demo.vertretungen = [];
+		await expect.element(page.getByText('Gerade wird keine Vertretung gesucht')).toBeVisible();
+		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain('kirche.svg');
+	});
+
 	it('eigene Abmeldungen stehen nicht zum Übernehmen da', async () => {
 		anmelden('jugend');
 		demo.vertretungen.push({
