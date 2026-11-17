@@ -1,9 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
-import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
+import { wochenZeitraumLang } from '#lib/demo/minis.ts';
+import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+import { gottesdiensteDerWoche } from '#lib/minis/dienstwochen.ts';
+import {
+	dieseWoche,
+	minisDerWoche,
+	naechsteWochen,
+	wochenGeplant,
+	wochenStatus
+} from '#lib/minis/leitung.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
@@ -270,5 +279,105 @@ describe('Leitung: Minis-Plan, D4 „Bitte erledigen“', () => {
 		await expect.element(page.getByText('Gerade wartet nichts auf euch.')).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: 'Bitte erledigen · 0' })).toBeVisible();
 		expect(document.querySelector('img[src*="kalender-erledigt"]')).not.toBeNull();
+	});
+});
+
+describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
+	const heute = () => jetztLokal().slice(0, 10);
+	const veroeffentlicht = () => demo.dienstwochen.filter((w) => w.veroeffentlicht);
+	afterEach(() => vi.restoreAllMocks());
+
+	it('Bühne „Diese Woche“: Zeitraum, Anzahl und Namensmarken wie der Plan', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const w = dieseWoche(veroeffentlicht(), heute())!;
+		const buehne = page.getByRole('region', { name: wochenZeitraumLang(w.beginn) });
+		await expect.element(buehne).toBeVisible();
+		await expect.element(buehne.getByText('Diese Woche')).toBeVisible();
+		if (w.alle) {
+			await expect.element(buehne.getByText('Woche für alle')).toBeVisible();
+		} else {
+			const ids = minisDerWoche(w, alleGottesdienste(), demo.vertretungen);
+			const n = gottesdiensteDerWoche(alleGottesdienste(), w.beginn).length;
+			await expect
+				.element(buehne.getByText(new RegExp(`^${n} Gottesdienste? · ${ids.length} Minis?$`)))
+				.toBeVisible();
+			expect(
+				buehne.getByRole('list', { name: 'Minis dieser Woche' }).getByRole('listitem').elements()
+			).toHaveLength(ids.length);
+		}
+	});
+
+	it('Bühne ohne Plan: leerer Kalender und der Weg zu „Neuer Plan“', async () => {
+		anmelden('minis');
+		for (const w of demo.dienstwochen) w.veroeffentlicht = false;
+		await render(Seite);
+		await expect.element(page.getByText('Für diese Woche gibt es noch keinen Plan.')).toBeVisible();
+		expect(document.querySelector('img[src*="kalender-leer"]')).not.toBeNull();
+		await page.getByRole('button', { name: 'Zum neuen Plan' }).first().click();
+		await expect
+			.element(page.getByRole('radio', { name: 'Neuer Plan', exact: true }))
+			.toBeChecked();
+	});
+
+	it('Die nächsten Wochen: drei Zeilen, Status „vollständig“ bzw. „1 Mini fehlt“', async () => {
+		anmelden('minis');
+		const naechste = naechsteWochen(veroeffentlicht(), heute());
+		expect(naechste).toHaveLength(3);
+		// Eine vollständige Woche bekommt eine Abmeldung ohne Vertretung.
+		const w = naechste.find(
+			(x) => !x.alle && wochenStatus(x, demo.vertretungen).art === 'vollstaendig'
+		)!;
+		const g = gottesdiensteDerWoche(alleGottesdienste(), w.beginn)[0];
+		demo.vertretungen.push({
+			id: 'v-test',
+			dienstwocheId: w.id,
+			gottesdienstId: g.id,
+			von: w.minis[0],
+			bestaetigt: false
+		});
+		await render(Seite);
+		const abschnitt = page.getByRole('region', { name: 'Die nächsten Wochen' });
+		const zeilen = abschnitt.getByRole('button', { name: /^\d/ });
+		await expect.element(zeilen.nth(2)).toBeVisible();
+		const zeile = abschnitt.getByRole('button', {
+			name: new RegExp(`^${wochenZeitraumLang(w.beginn)}`)
+		});
+		await expect.element(zeile.getByText('1 Mini fehlt')).toBeVisible();
+		for (const x of naechste.filter((y) => y !== w)) {
+			const text = abschnitt
+				.getByRole('button', { name: new RegExp(`^${wochenZeitraumLang(x.beginn)}`) })
+				.element().textContent;
+			expect(text).toMatch(x.alle ? /Woche für alle/ : /vollständig|Minis? fehl/);
+		}
+		// Aufklappen zeigt die Gottesdienste der Woche.
+		await zeile.click();
+		await expect.element(zeile).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(abschnitt.getByText(g.titel).first()).toBeVisible();
+		// „Ganzen Plan ansehen“ wechselt in den Reiter „Plan“.
+		await abschnitt.getByRole('button', { name: 'Ganzen Plan ansehen' }).click();
+		await expect.element(page.getByRole('radio', { name: 'Plan', exact: true })).toBeChecked();
+	});
+
+	it('Auf einen Blick: Minis ohne Vorbereitung, Teams, Wochen geplant; Plan drucken', async () => {
+		anmelden('minis');
+		const druck = vi.spyOn(window, 'print').mockImplementation(() => {});
+		await render(Seite);
+		const blick = page.getByRole('region', { name: 'Auf einen Blick' });
+		await expect.element(blick).toBeVisible();
+		const zahl = (wort: string) =>
+			[...blick.element().querySelectorAll('.kachel')]
+				.find((k) => k.querySelector('dt')?.textContent === wort)
+				?.querySelector('.zahl')?.textContent;
+		const minis = alleMinis();
+		expect(zahl('Minis')).toBe(String(minis.filter((m) => !m.inVorbereitung).length));
+		const vorbereitung = minis.filter((m) => m.inVorbereitung).length;
+		if (vorbereitung)
+			await expect.element(blick.getByText(`+ ${vorbereitung} in Vorbereitung`)).toBeVisible();
+		expect(Number(zahl('Teams'))).toBeGreaterThanOrEqual(2);
+		expect(zahl('Wochen geplant')).toBe(String(wochenGeplant(veroeffentlicht(), heute())));
+		await blick.getByRole('button', { name: 'Plan drucken' }).click();
+		expect(druck).toHaveBeenCalledOnce();
+		expect(document.querySelector('.minis-druck')).not.toBeNull();
 	});
 });
