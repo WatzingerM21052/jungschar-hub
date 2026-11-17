@@ -57,4 +57,30 @@ describe('Bühne', () => {
 		expect(section.querySelector('.aktionen button')!.textContent).toBe('Ich kann nicht');
 		expect(getComputedStyle(section).boxShadow).toBe('none');
 	});
+
+	it('Ton „hervor“ (D3): gelbe Hinweis-Fläche mit 2 px Petrol-Rand, Standard ohne Rand', async () => {
+		const farbe = (wert: string) => {
+			const probe = document.createElement('i');
+			probe.style.color = wert;
+			document.body.append(probe);
+			const ergebnis = getComputedStyle(probe).color;
+			probe.remove();
+			return ergebnis;
+		};
+		const { container, unmount } = await render(Buehne, {
+			ueber: 'Diese Woche bist du dran',
+			titel: 'heute 9:30',
+			ton: 'hervor'
+		});
+		const hervor = getComputedStyle(container.querySelector('section')!);
+		expect(hervor.backgroundColor).toBe(farbe('var(--hinweis-flaeche)'));
+		expect(hervor.borderTopWidth).toBe('2px');
+		expect(hervor.borderTopStyle).toBe('solid');
+		expect(hervor.borderTopColor).toBe(farbe('var(--akzent)'));
+		await unmount();
+		const { container: ruhig } = await render(Buehne, { titel: 'Lager' });
+		const standard = getComputedStyle(ruhig.querySelector('section')!);
+		expect(standard.backgroundColor).toBe(farbe('var(--akzent-hell)'));
+		expect(standard.borderTopStyle).toBe('none');
+	});
 });

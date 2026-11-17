@@ -11,6 +11,10 @@
 	 * Der Titel ist eine echte Überschrift (h2 oder h3, nie h1: die Seite hat
 	 * ihren SeitenKopf). Keine Live-Region: Die Bühne ist ein benannter
 	 * Abschnitt, kein Status. Kein Schatten, kein `transform`.
+	 *
+	 * D3 (Spez. §3.1): Ton `hervor` für „läuft gerade“ (E-P9e-1): gelbe
+	 * Hinweis-Fläche mit 2 px Petrol-Rand. Überzeile und Text sagen dasselbe
+	 * wie die Farbe, die Farbe allein trägt nie die Aussage.
 	 */
 	let {
 		ueber,
@@ -19,6 +23,7 @@
 		bild,
 		bildGroesse = 'normal',
 		ueberschrift = 'h2',
+		ton = 'standard',
 		children,
 		aktionen
 	}: {
@@ -30,6 +35,7 @@
 		bild?: AssetPath;
 		bildGroesse?: 'normal' | 'klein';
 		ueberschrift?: 'h2' | 'h3';
+		ton?: 'standard' | 'hervor';
 		children?: Snippet;
 		aktionen?: Snippet;
 	} = $props();
@@ -38,7 +44,7 @@
 	const titelId = `buehne-${uid}`;
 </script>
 
-<section class="buehne" aria-labelledby={titelId}>
+<section class={['buehne', ton === 'hervor' && 'hervor']} aria-labelledby={titelId}>
 	<div class="kopf">
 		<div class="worte">
 			{#if ueber}<p class="ueber">{ueber}</p>{/if}
@@ -62,6 +68,12 @@
 		flex-direction: column;
 		gap: var(--abstand-3);
 		color: var(--text);
+	}
+	/* Hervorgehoben (läuft gerade): gelbe Fläche, kräftiger Rand; der Rand frisst nichts vom Innenabstand. */
+	.buehne.hervor {
+		background: var(--hinweis-flaeche);
+		border: 2px solid var(--akzent);
+		padding: calc(var(--abstand-4) - 2px);
 	}
 	.kopf {
 		display: flex;
@@ -119,6 +131,9 @@
 	@media (min-width: 960px) {
 		.buehne {
 			padding: 24px;
+		}
+		.buehne.hervor {
+			padding: 22px;
 		}
 		.titel {
 			font-size: 30px;

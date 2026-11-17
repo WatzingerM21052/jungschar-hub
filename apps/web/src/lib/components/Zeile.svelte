@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 
 	/*
 	 * Zeile in einer Karte (D1, Spez. §2.4), ab 44 px hoch. Mit `href` ein
@@ -13,6 +14,11 @@
 	 * `href` oder `onclick` macht dann nur den Titel zum Link bzw. Knopf.
 	 *
 	 * Hover und Fokus ändern nur den Hintergrund, nie mit `transform`.
+	 *
+	 * D3 (Spez. §3.2): Mit `aufgeklappt` (nur zusammen mit `onclick`) ist die
+	 * Zeile ein Aufklapper: `aria-expanded` am Knopf, Pfeil nach unten bzw.
+	 * oben statt nach rechts. Den aufgeklappten Inhalt setzt der Aufrufer
+	 * direkt hinter die Zeile.
 	 */
 	let {
 		titel,
@@ -20,7 +26,8 @@
 		href,
 		onclick,
 		vorne,
-		hinten
+		hinten,
+		aufgeklappt
 	}: {
 		titel: string;
 		/** Unterzeile, 13 px, leise. */
@@ -30,9 +37,14 @@
 		onclick?: () => void;
 		vorne?: Snippet;
 		hinten?: Snippet;
+		/** Aufklapper (mit `onclick`): offen bzw. zu. Ohne Angabe ein normaler Knopf. */
+		aufgeklappt?: boolean;
 	} = $props();
 
 	const ganz = $derived(!hinten && (href !== undefined || onclick !== undefined));
+	const pfeil = $derived<IconName>(
+		aufgeklappt === undefined ? 'chevron-right' : aufgeklappt ? 'chevron-up' : 'chevron-down'
+	);
 </script>
 
 {#snippet inhalt(titelTeil: Snippet)}
@@ -44,7 +56,7 @@
 	{#if hinten}
 		<span class="hinten">{@render hinten()}</span>
 	{:else if ganz}
-		<span class="pfeil"><Icon name="chevron-right" groesse={18} /></span>
+		<span class="pfeil"><Icon name={pfeil} groesse={18} /></span>
 	{/if}
 {/snippet}
 
@@ -55,7 +67,7 @@
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
 		<a class="titel-ziel" {href}>{titel}</a>
 	{:else if onclick}
-		<button type="button" class="titel-ziel" {onclick}>{titel}</button>
+		<button type="button" class="titel-ziel" aria-expanded={aufgeklappt} {onclick}>{titel}</button>
 	{:else}
 		{titel}
 	{/if}
@@ -65,7 +77,9 @@
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
 	<a class="zeile klickbar" {href}>{@render inhalt(nurTitel)}</a>
 {:else if ganz}
-	<button type="button" class="zeile klickbar" {onclick}>{@render inhalt(nurTitel)}</button>
+	<button type="button" class="zeile klickbar" aria-expanded={aufgeklappt} {onclick}
+		>{@render inhalt(nurTitel)}</button
+	>
 {:else}
 	<div class="zeile">{@render inhalt(titelLink)}</div>
 {/if}
