@@ -61,8 +61,9 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {
 	await alsLeitung(page);
 	await page.getByRole('link', { name: /^Gruppe Füchse/ }).click();
-	await expect(page.getByRole('checkbox', { name: 'Anna B.' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Anna K.' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Jonas' })).toBeVisible();
+	// D5: Die Anwesenheit sind Kacheln (Schalter mit `aria-pressed`) statt Kästchen.
+	await expect(page.getByRole('button', { name: 'Anna B.', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anna K.', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Jonas', exact: true })).toBeVisible();
 	await expect(page.getByText('Kraml')).toHaveCount(0);
 });

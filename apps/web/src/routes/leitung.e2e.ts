@@ -165,33 +165,38 @@ test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) 
 	await expect(ausloeser).toBeFocused();
 });
 
-test('Gruppe: Anwesenheit speichert sofort, „Alle auswählen“ und „Alle abwählen“ mit Rückgängig', async ({
+test('Gruppe: Anwesenheit speichert sofort, „Alle da“ und „Zurücksetzen“ mit Rückgängig', async ({
 	page
 }) => {
 	await page.goto('/leitung/gruppe');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
-	await expect(page.getByText('Noch nicht eingetragen.', { exact: false })).toBeVisible();
-	await page.getByRole('checkbox', { name: 'Lena' }).check();
-	await page.getByRole('checkbox', { name: 'Ben' }).check();
+	await expect(page.getByText('Antippen speichert sofort')).toBeVisible();
+	// D5: Kacheln als Schalter (`aria-pressed`) statt Kästchen.
+	const kachel = (name: string) => page.getByRole('button', { name, exact: true });
+	await kachel('Lena').click();
+	await kachel('Ben').click();
+	await expect(kachel('Lena')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByText('2 von 9 da', { exact: true })).toBeVisible();
 	// Kein Speichern-Knopf, keine Rückfrage: es ist schon gespeichert.
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /speichern/i })).toHaveCount(0);
-	await expect(page.getByText(/^Gespeichert\./)).toBeVisible();
-	// Wieder abhaken nimmt es zurück.
-	await page.getByRole('checkbox', { name: 'Ben' }).uncheck();
+	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
+	await expect(page.getByText('2 da · 7 nicht da')).toBeVisible();
+	// Wieder antippen nimmt es zurück.
+	await kachel('Ben').click();
+	await expect(kachel('Ben')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByText('1 von 9 da', { exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Alle auswählen' }).click();
+	await page.getByRole('button', { name: 'Alle da' }).click();
 	await expect(page.getByText('9 von 9 da', { exact: true })).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByText('1 von 9 da', { exact: true })).toBeVisible();
 
-	// Rework P12a: „Alle abwählen“ nimmt alle Haken heraus, ebenfalls mit Rückgängig.
-	await expect(page.getByRole('button', { name: 'Alle auswählen' })).toBeEnabled();
-	await page.getByRole('button', { name: 'Alle abwählen' }).click();
+	// Rework P12a: „Zurücksetzen“ nimmt alle Haken heraus, ebenfalls mit Rückgängig.
+	await expect(page.getByRole('button', { name: 'Alle da' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Zurücksetzen' }).click();
 	await expect(page.getByText('0 von 9 da', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Alle abwählen' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Zurücksetzen' })).toBeDisabled();
 });
 
 /** Abschnitt des Stammblatts aufklappen. Am PC sind die meisten fest offen (ohne summary). */
