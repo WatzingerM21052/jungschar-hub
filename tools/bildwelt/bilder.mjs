@@ -93,50 +93,86 @@ const vogel = (x, y, s, farbe = F.mitte[1]) =>
 const schatten = (x, y, rx, ry, farbe = F.wiese[4], deck = 0.45) =>
 	`<ellipse cx="${r(x)}" cy="${r(y)}" rx="${r(rx)}" ry="${r(ry)}" fill="${farbe}" opacity="${deck}"/>`;
 
-/** Firstzelt mit Wimpel (Art Direction §5.1). (x, y) = vordere Mitte am Boden, s = Größe. */
-function zelt(x, y, s = 1, { wimpel = true, stoff = F.sand[0], seite = '#dccba2', boden = F.wiese[4] } = {}) {
-	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
+/**
+ * Firstzelt mit Wimpel (Art Direction §5.1). (x, y) = vordere Mitte am Boden, s = Größe.
+ * Für Vignetten (D2): `hoch` streckt das Zelt senkrecht (steileres Dach), `heringe`
+ * setzt Pflöcke an die Seilenden, `seil` gibt die Seilstärke vor, `mitSchatten: false`
+ * überlässt den Schatten der Bodeninsel. Ohne Optionen bleibt das Zelt wie bisher.
+ */
+function zelt(
+	x,
+	y,
+	s = 1,
+	{ wimpel = true, stoff = F.sand[0], seite = '#dccba2', boden = F.wiese[4], hoch = 1, heringe = false, seil, mitSchatten = true } = {}
+) {
+	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s * hoch)}`;
 	return (
-		schatten(x + 52 * s, y + 3 * s, 96 * s, 9 * s, boden, 0.5) +
+		(mitSchatten ? schatten(x + 52 * s, y + 3 * s, 96 * s, 9 * s, boden, 0.5) : '') +
 		`<path d="M${p(0, -76)}L${p(70, -66)}L${p(112, -5)}L${p(50, 0)}Z" fill="${seite}"/>` +
 		`<path d="M${p(-50, 0)}L${p(0, -76)}L${p(50, 0)}Z" fill="${stoff}"/>` +
 		`<path d="M${p(-17, 0)}L${p(0, -48)}L${p(17, 0)}Z" fill="${F.nah[1]}"/>` +
 		`<path d="M${p(0, -48)}L${p(17, 0)}L${p(27, 0)}L${p(5, -50)}Z" fill="${F.sand[1]}"/>` +
-		`<path d="M${p(-50, 0)}L${p(-67, 5)}M${p(112, -5)}L${p(127, 2)}" stroke="${F.sand[2]}" stroke-width="${r(1.6 * s)}" stroke-linecap="round"/>` +
+		`<path d="M${p(-50, 0)}L${p(-67, 5)}M${p(112, -5)}L${p(127, 2)}" stroke="${F.sand[2]}" stroke-width="${seil ?? r(1.6 * s)}" stroke-linecap="round"/>` +
+		(heringe
+			? `<path d="M${p(-67, 2)}L${p(-67, 9)}M${p(127, -1)}L${p(127, 6)}" stroke="${F.erde[1]}" stroke-width="2.4" stroke-linecap="round"/>`
+			: '') +
 		(wimpel
 			? `<path d="M${p(0, -76)}L${p(0, -104)}" stroke="${F.erde[1]}" stroke-width="${r(2.6 * s)}" stroke-linecap="round"/><path d="M${p(0, -104)}L${p(28, -96.5)}L${p(0, -89)}Z" fill="${F.gelb}"/>`
 			: '')
 	);
 }
-/** Wegweiser mit zwei Brettern ohne Schrift (§5.2). */
-function wegweiser(x, y, s = 1, boden = F.wiese[4]) {
+/**
+ * Wegweiser mit zwei Brettern ohne Schrift (§5.2). Für Vignetten (D2): `bretter`
+ * färbt die beiden Bretter, `fein` ergänzt Kappe, Lichtkante am Pfosten,
+ * Schattenkante unter den Brettern und je einen Nagel.
+ */
+function wegweiser(x, y, s = 1, boden = F.wiese[4], { bretter = [F.sand[2], '#b8975c'], fein = false, mitSchatten = true } = {}) {
 	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
+	const nagel = (dx, dy) => `<circle cx="${r(x + dx * s)}" cy="${r(y + dy * s)}" r="${r(1.4 * s)}" fill="${F.erde[3]}"/>`;
 	return (
-		schatten(x + 14 * s, y + 1 * s, 24 * s, 4 * s, boden, 0.5) +
+		(mitSchatten ? schatten(x + 14 * s, y + 1 * s, 24 * s, 4 * s, boden, 0.5) : '') +
 		`<rect x="${r(x - 3.5 * s)}" y="${r(y - 78 * s)}" width="${r(7 * s)}" height="${r(79 * s)}" rx="${r(2 * s)}" fill="${F.erde[1]}"/>` +
-		`<path d="M${p(-6, -74)}L${p(34, -74)}L${p(44, -65.5)}L${p(34, -57)}L${p(-6, -57)}Z" fill="${F.sand[2]}"/>` +
-		`<path d="M${p(6, -50)}L${p(-30, -50)}L${p(-40, -42)}L${p(-30, -34)}L${p(6, -34)}Z" fill="#b8975c"/>`
+		(fein
+			? `<rect x="${r(x - 3.5 * s)}" y="${r(y - 78 * s)}" width="${r(2.5 * s)}" height="${r(79 * s)}" rx="${r(1.2 * s)}" fill="${F.erde[0]}"/>` +
+				`<path d="M${p(-5, -78)}L${p(5, -78)}L${p(3.5, -83)}L${p(-3.5, -83)}Z" fill="${F.erde[2]}"/>`
+			: '') +
+		`<path d="M${p(-6, -74)}L${p(34, -74)}L${p(44, -65.5)}L${p(34, -57)}L${p(-6, -57)}Z" fill="${bretter[0]}"/>` +
+		`<path d="M${p(6, -50)}L${p(-30, -50)}L${p(-40, -42)}L${p(-30, -34)}L${p(6, -34)}Z" fill="${bretter[1]}"/>` +
+		(fein
+			? `<path d="M${p(-6, -61)}L${p(39.2, -61)}L${p(34, -57)}L${p(-6, -57)}ZM${p(6, -38)}L${p(-35, -38)}L${p(-30, -34)}L${p(6, -34)}Z" fill="${F.sand[2]}"/>` +
+				nagel(0, -65.5) +
+				nagel(0, -42)
+			: '')
 	);
 }
-/** Kleines Lagerfeuer im Steinring (§5.3). */
-function feuer(x, y, s = 1, defs, { rauch = true } = {}) {
+/**
+ * Kleines Lagerfeuer im Steinring (§5.3). Für Vignetten (D2): `steine` und
+ * `scheite` (2 = zwei gekreuzte Scheite als Flächen statt dicker Striche),
+ * `lichthof` (Radius des Scheins vor `s`), `rauch: 'kurz'` (nur der untere Bogen),
+ * `rauchFarbe` und `rauchStaerke`.
+ */
+function feuer(x, y, s = 1, defs, { rauch = true, rauchFarbe = F.himmel[1], rauchStaerke, steine = 9, scheite = 3, lichthof = 62 } = {}) {
 	const [d, glut] = schein(F.gelb, 0.5);
 	defs.push(d);
-	let steine = '';
-	for (let i = 0; i < 9; i++) {
-		const w = (i / 9) * Math.PI * 2;
-		steine += `<ellipse cx="${r(x + Math.cos(w) * 24 * s)}" cy="${r(y + Math.sin(w) * 8 * s)}" rx="${r((6 + (i % 3)) * s)}" ry="${r((4 + (i % 2)) * s)}" fill="${i % 2 ? F.sand[1] : F.sand[2]}"/>`;
+	let ring = '';
+	for (let i = 0; i < steine; i++) {
+		const w = (i / steine) * Math.PI * 2;
+		ring += `<ellipse cx="${r(x + Math.cos(w) * 24 * s)}" cy="${r(y + Math.sin(w) * 8 * s)}" rx="${r((6 + (i % 3)) * s)}" ry="${r((4 + (i % 2)) * s)}" fill="${i % 2 ? F.sand[1] : F.sand[2]}"/>`;
 	}
 	const p = (dx, dy) => `${r(x + dx * s)} ${r(y + dy * s)}`;
 	const c = (...z) => z.map((v) => r(v * s)).join(' ');
+	const scheit = (grad, farbe, ende) =>
+		`<g transform="rotate(${grad} ${r(x)} ${r(y - 6 * s)})"><rect x="${r(x - 22 * s)}" y="${r(y - 10 * s)}" width="${r(44 * s)}" height="${r(8 * s)}" rx="${r(4 * s)}" fill="${farbe}"/><circle cx="${r(x + ende * 18 * s)}" cy="${r(y - 6 * s)}" r="${r(2.6 * s)}" fill="${F.erde[0]}"/></g>`;
 	return (
-		`<circle cx="${r(x)}" cy="${r(y - 14 * s)}" r="${r(62 * s)}" fill="${glut}"/>` +
-		steine +
-		`<path d="M${p(-19, -2)}l${c(34, -9)}M${p(19, -2)}l${c(-34, -9)}M${p(-4, 2)}l${c(8, -14)}" stroke="${F.erde[2]}" stroke-width="${r(5.5 * s)}" stroke-linecap="round"/>` +
+		`<circle cx="${r(x)}" cy="${r(y - 14 * s)}" r="${r(lichthof * s)}" fill="${glut}"/>` +
+		ring +
+		(scheite === 2
+			? scheit(-20, F.erde[1], 1) + scheit(20, F.erde[2], -1)
+			: `<path d="M${p(-19, -2)}l${c(34, -9)}M${p(19, -2)}l${c(-34, -9)}M${p(-4, 2)}l${c(8, -14)}" stroke="${F.erde[2]}" stroke-width="${r(5.5 * s)}" stroke-linecap="round"/>`) +
 		`<path d="M${p(0, -44)}c${c(13, 12, 15, 22, 9, 31)}c${c(-4, 6, -14, 6, -18, 0)}c${c(-6, -9, -2, -17, 4, -22)}c${c(1, 5, 3, 7, 5, 7)}c${c(2, -5, 2, -10, 0, -16)}z" fill="${F.gelb}"/>` +
 		`<path d="M${p(1, -26)}c${c(6, 6, 6, 11, 3, 14)}c${c(-2, 3, -7, 3, -9, 0)}c${c(-2, -4, 0, -8, 6, -14)}z" fill="${F.glut}"/>` +
 		(rauch
-			? `<path d="M${p(2, -50)}c${c(-8, -12, 7, -18, 1, -32)}c${c(-3, -8, 4, -13, 3, -20)}" fill="none" stroke="${F.himmel[1]}" stroke-width="${r(3 * s)}" stroke-linecap="round" opacity=".6"/>`
+			? `<path d="M${p(2, -50)}c${c(-8, -12, 7, -18, 1, -32)}${rauch === 'kurz' ? '' : `c${c(-3, -8, 4, -13, 3, -20)}`}" fill="none" stroke="${rauchFarbe}" stroke-width="${rauchStaerke ?? r(3 * s)}" stroke-linecap="round" opacity=".6"/>`
 			: '')
 	);
 }
@@ -159,6 +195,161 @@ function stern(x, y, aussen, innen, n = 5, drehung = -Math.PI / 2) {
 	}
 	return d + 'Z';
 }
+
+/* ── Vignetten-Bausteine (D2, Designbild §4.2) ─────────────────────────────
+ * Raster 160 × 160, Motiv rund 100 breit, Standlinie y = 132, Licht von links
+ * oben (linke Fläche hell, rechte eine Stufe dunkler). Die Motive sind im
+ * Vignetten-Raster gezeichnet (Fuß bei 80/132); `setzen()` stellt sie in
+ * Szenen an eine andere Stelle und Größe.
+ */
+const setzen = (x, y, s, inhalt) =>
+	x === 80 && y === 132 && s === 1 ? inhalt : `<g transform="translate(${r(x - 80 * s)} ${r(y - 132 * s)}) scale(${s})">${inhalt}</g>`;
+
+/**
+ * Bodeninsel unter einer Vignette: Wiese draußen, Sand drinnen, mit
+ * Schattenfleck nach rechts versetzt (`fleck` = Mitte, `breite` = Halbachse, 0 = ohne).
+ */
+function bodeninsel(art = 'wiese', { fleck = 90, breite = 30, halme = art === 'wiese' } = {}) {
+	const [grund, dunkel, rx, ry] = art === 'sand' ? [F.sand[0], F.sand[1], 56, 10] : [F.wiese[1], F.wiese[2], 62, 11];
+	return (
+		`<ellipse cx="80" cy="132" rx="${rx}" ry="${ry}" fill="${grund}"/>` +
+		(breite ? `<ellipse cx="${fleck}" cy="131.5" rx="${breite}" ry="${r(ry * 0.5)}" fill="${dunkel}"/>` : '') +
+		(halme ? `<path d="M30 140l3-9 3 9zM112 142l3-10 3 10zM126 139l2-7 2 7z" fill="${F.wiese[3]}"/>` : '')
+	);
+}
+
+/** Hülle einer Vignette: 160 × 160, freigestellt, ohne Hintergrund und ohne Titel (Dekoration, `alt=""`). */
+function vignette(name, inhalt, defs = []) {
+	schreiben(`vignetten/${name}.svg`, svg(160, 160, defs, inhalt));
+}
+
+/** V4 Leuchter: Messingfuß mit Knauf und Tropfteller, helle Kerze, Flamme mit Lichthof. */
+function leuchter(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<circle cx="80" cy="33" r="22" fill="${F.gelb}" opacity=".16"/>` +
+			`<path d="M58 130q22 6 44 0l-6-10q-16 4-32 0z" fill="${F.erde[0]}"/><path d="M58 130q6 1.6 12 2.4l2-12.6q-4-.4-8-1.3z" fill="${F.sand[2]}"/>` +
+			`<path d="M64 120q16 4 32 0l-6-8q-10 2-20 0z" fill="${F.sand[2]}"/>` +
+			`<rect x="76" y="86" width="8" height="28" fill="${F.erde[0]}"/><rect x="76" y="86" width="3" height="28" fill="${F.sand[2]}"/>` +
+			`<ellipse cx="80" cy="101" rx="9" ry="5" fill="${F.sand[2]}"/><path d="M71 101q9 8 18 0q-2 5-9 5t-9-5z" fill="${F.erde[0]}"/>` +
+			`<path d="M62 82h36q-2 8-18 8t-18-8z" fill="${F.erde[0]}"/><ellipse cx="80" cy="82" rx="18" ry="4" fill="${F.sand[2]}"/>` +
+			`<rect x="72" y="46" width="16" height="36" fill="${F.himmel[2]}"/><rect x="83" y="46" width="5" height="36" fill="${F.sand[0]}"/><ellipse cx="80" cy="46" rx="8" ry="2.5" fill="${F.sand[0]}"/>` +
+			`<rect x="79.3" y="40" width="1.4" height="6" rx=".7" fill="${F.erde[3]}"/>` +
+			`<path d="M80 21c6 8 7 14 0 19-7-5-6-11 0-19z" fill="${F.gelb}"/><path d="M80 30c3 4 3 7 0 9-3-2-3-5 0-9z" fill="${F.himmel[2]}"/>`
+	);
+}
+
+/** V5 Weihrauchfass: Schale mit Fuß, durchbrochener Deckel (Glut schimmert durch), drei Ketten zu einem Ring, zwei Rauchfäden. */
+function weihrauchfass(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<path d="M66 72c-10-8-2-18-10-28M94 72c10-8 2-18 10-28" fill="none" stroke="${F.fern[1]}" stroke-width="3" stroke-linecap="round"/>` +
+			`<path d="M80 27L61 90M80 27v30M80 27l19 63" fill="none" stroke="${F.erde[0]}" stroke-width="1.4" stroke-linecap="round"/>` +
+			`<circle cx="80" cy="22" r="5" fill="none" stroke="${F.erde[0]}" stroke-width="2"/>` +
+			`<path d="M60 88q2-22 20-26q18 4 20 26z" fill="${F.sand[2]}"/><path d="M80 62q18 4 20 26H88q2-18-8-26z" fill="${F.erde[0]}"/>` +
+			`<circle cx="80" cy="60" r="3.5" fill="${F.erde[0]}"/>` +
+			`<path d="M67.8 80a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M77.8 75a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M87.8 80a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0" fill="${F.gelb}"/>` +
+			`<path d="M58 92h44q-2 24-22 26q-20-2-22-26z" fill="${F.erde[0]}"/><path d="M58 92h14q-2 20 8 26q-20-2-22-26z" fill="${F.sand[2]}"/>` +
+			`<rect x="56" y="88" width="48" height="6" rx="3" fill="${F.erde[2]}"/>` +
+			`<path d="M72 118h16l6 10H66z" fill="${F.erde[1]}"/><path d="M72 118h5l-3 10h-8z" fill="${F.erde[0]}"/>`
+	);
+}
+
+/** V6 Altarglocke: Glocke mit Holzgriff und Klöppel, zwei gelbe Klangbögen. */
+function altarglocke(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<path d="M118 84q9 12 0 26M42 84q-9 12 0 26" fill="none" stroke="${F.gelb}" stroke-width="3" stroke-linecap="round"/>` +
+			`<circle cx="80" cy="123" r="4.5" fill="${F.erde[2]}"/>` +
+			`<rect x="76" y="36" width="8" height="32" rx="4" fill="${F.erde[1]}"/><rect x="76" y="36" width="3" height="32" rx="1.5" fill="${F.erde[0]}"/>` +
+			`<rect x="73" y="63" width="14" height="6" rx="2" fill="${F.erde[2]}"/>` +
+			`<path d="M80 68c18 2 20 24 26 44H54c6-20 8-42 26-44z" fill="${F.sand[2]}"/><path d="M80 68c18 2 20 24 26 44H90c-2-20-2-36-10-44z" fill="${F.erde[0]}"/>` +
+			`<path d="M68 80c-3 10-5 20-7 28" fill="none" stroke="${F.sand[0]}" stroke-width="3" stroke-linecap="round"/>` +
+			`<path d="M53 111q27 9 54 0v5q-27 10-54 0z" fill="${F.erde[1]}"/>`
+	);
+}
+
+/** V7 Vortragekreuz: schlichtes Kreuz auf einem Stab mit Ständer, gelber Punkt in der Mitte. */
+function vortragekreuz(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<path d="M66 132h28l-6-12H72z" fill="${F.erde[2]}"/><path d="M66 132h8l2-12h-4z" fill="${F.erde[1]}"/><rect x="70" y="116" width="20" height="5" rx="2" fill="${F.erde[1]}"/>` +
+			`<rect x="77.5" y="62" width="5" height="56" fill="${F.erde[1]}"/><rect x="77.5" y="62" width="2" height="56" fill="${F.erde[0]}"/>` +
+			`<ellipse cx="80" cy="64" rx="7" ry="4" fill="${F.erde[0]}"/>` +
+			`<rect x="74" y="14" width="12" height="50" rx="2" fill="${F.sand[2]}"/><rect x="80" y="14" width="6" height="50" rx="2" fill="${F.erde[0]}"/>` +
+			`<rect x="58" y="26" width="44" height="12" rx="2" fill="${F.sand[2]}"/><rect x="58" y="32" width="44" height="6" rx="2" fill="${F.erde[0]}"/>` +
+			`<rect x="74" y="26" width="6" height="6" fill="${F.sand[2]}"/>` +
+			`<circle cx="80" cy="32" r="5" fill="${F.gelb}"/>`
+	);
+}
+
+/** V8 Gewand: helles Gewand an einer Hakenleiste, dunkler Halsausschnitt, Kordel. */
+function gewand(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<rect x="30" y="28" width="100" height="9" rx="3" fill="${F.erde[1]}"/><rect x="30" y="28" width="100" height="3" rx="1.5" fill="${F.erde[0]}"/>` +
+			`<path d="M47 32.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M77 32.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M107 32.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="${F.erde[2]}"/>` +
+			`<path d="M80 35v11" stroke="${F.erde[2]}" stroke-width="2" stroke-linecap="round"/>` +
+			`<path d="M80 46c-10 0-18 4-26 10L40 92l12 6 6-20-6 48q28 8 56 0l-6-48 6 20 12-6-14-36c-8-6-16-10-26-10z" fill="${F.himmel[2]}"/>` +
+			`<path d="M80 46c10 0 18 4 26 10l14 36-12 6-6-20 6 48q-10 3-20 4.5l2-70z" fill="${F.sand[0]}"/>` +
+			`<path d="M72 47q8 11 16 0q-8-3-16 0z" fill="${F.nah[1]}"/>` +
+			`<path d="M67.4 96h1.4l-3.9 31h-1.4zM79.3 96h1.4v35h-1.4z" fill="${F.sand[1]}"/>` +
+			`<path d="M57 86q23 8 46 0" fill="none" stroke="${F.erde[0]}" stroke-width="3" stroke-linecap="round"/><path d="M73 91v15M77 92v20" stroke="${F.erde[0]}" stroke-width="2" stroke-linecap="round"/>`
+	);
+}
+
+/** V18 Kalenderblatt: Abreißkalender an einem Nagel, leeres Blatt, gelbe Ecke. */
+function kalenderblatt(x = 80, y = 132, s = 1) {
+	return setzen(
+		x,
+		y,
+		s,
+		`<path d="M80 22L57 40M80 22L103 40" fill="none" stroke="${F.erde[1]}" stroke-width="1.4" stroke-linecap="round"/>` +
+			`<circle cx="80" cy="22" r="2.6" fill="${F.erde[3]}"/>` +
+			`<rect x="54" y="38" width="52" height="84" rx="4" fill="${F.erde[1]}"/><rect x="54" y="38" width="5" height="84" rx="2.5" fill="${F.erde[0]}"/>` +
+			`<rect x="59" y="48" width="42" height="68" rx="1.5" fill="${F.sand[1]}"/>` +
+			`<path d="M59 48h42v51l-13 13H59z" fill="${F.himmel[2]}"/><path d="M90 48h11v51l-11 11z" fill="${F.sand[0]}"/>` +
+			`<path d="M101 99l-13 13v-11.5q0-1.5 1.5-1.5z" fill="${F.gelb}"/>` +
+			`<rect x="52" y="36" width="56" height="12" rx="3" fill="${F.nah[1]}"/><rect x="52" y="36" width="56" height="4" rx="2" fill="${F.mitte[2]}"/>`
+	);
+}
+
+/**
+ * Kleine Dorfkirche: Turm mit Kupferhelm vor dem Giebel, Satteldach, ein
+ * gelbes Fenster. `blass` färbt alles in einem Ton (Silhouette für Szenen),
+ * nur die Fenster bleiben gelb.
+ */
+function kirche(x = 80, y = 132, s = 1, { blass } = {}) {
+	const t = (farbe) => blass ?? farbe;
+	return setzen(
+		x,
+		y,
+		s,
+		`<path d="M104 132V99L134 95V128Z" fill="${t(F.sand[1])}"/>` +
+			`<path d="M76 72L106 68L137 95.5L106 100Z" fill="${t(F.mitte[2])}"/>` +
+			`<path d="M48 132V99L76 73L104 99V132Z" fill="${t(F.sand[0])}"/>` +
+			`<path d="M44.5 100.5L76 70.5L107.5 100.5L104 101L76 75L48 101Z" fill="${t(F.mitte[1])}"/>` +
+			`<path d="M85 132V60L91 58.5V132Z" fill="${t(F.sand[1])}"/>` +
+			`<rect x="63" y="60" width="22" height="72" fill="${t(F.himmel[2])}"/>` +
+			`<path d="M61 61L74 27L87 61Z" fill="${t(F.mitte[1])}"/><path d="M74 27L87 61L93 59.5Z" fill="${t(F.mitte[2])}"/>` +
+			`<rect x="73.2" y="14" width="1.6" height="14" rx=".8" fill="${t(F.nah[1])}"/><rect x="70" y="17.5" width="8" height="1.6" rx=".8" fill="${t(F.nah[1])}"/>` +
+			(blass
+				? ''
+				: `<path d="M69 132v-12a5 5 0 0 1 10 0v12zM71 80v-6a3 3 0 0 1 6 0v6z" fill="${F.nah[1]}"/>`) +
+			`<path d="M115 121v-10a3 3 0 0 1 6 -.8v10z" fill="${F.gelb}"/>`
+	);
+}
+
 function svg(w, h, defs, inhalt) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${inhalt}</svg>\n`;
 }
@@ -668,6 +859,40 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 			'#f1e7d2'
 		)
 	);
+}
+
+/* ── Vignetten (D2, 160 × 160, freigestellt auf der Bodeninsel) ────────── */
+// Stehen am Ende, damit die Verlaufs-Nummern der älteren Bilder gleich bleiben.
+{
+	// V1 Zelt: steiles Firstzelt, Seile mit Heringen, Wimpel als einziges Gelb.
+	vignette(
+		'zelt',
+		bodeninsel('wiese', { fleck: 94, breite: 44 }) +
+			zelt(59, 131, 0.66, { seite: F.sand[1], hoch: 1.5, heringe: true, seil: 1.2, mitSchatten: false })
+	);
+	// V2 Wegweiser: zwei leere Bretter, Kappe, Nägel, zwei Steine am Fuß.
+	vignette(
+		'wegweiser',
+		bodeninsel('wiese', { fleck: 92, breite: 28 }) +
+			`<ellipse cx="60" cy="132" rx="8" ry="4.5" fill="${F.sand[1]}"/><ellipse cx="101" cy="134" rx="6" ry="3.5" fill="${F.sand[2]}"/>` +
+			wegweiser(80, 132, 1.25, F.wiese[2], { bretter: [F.sand[1], F.sand[0]], fein: true, mitSchatten: false })
+	);
+	// V3 Lagerfeuer: zwei gekreuzte Scheite, sieben Steine, Flamme mit Lichthof, Rauchfaden.
+	{
+		const defs = [];
+		vignette(
+			'lagerfeuer',
+			bodeninsel('wiese', { breite: 0 }) +
+				feuer(80, 128, 1.3, defs, { steine: 7, scheite: 2, lichthof: 28, rauch: 'kurz', rauchFarbe: F.fern[1], rauchStaerke: 2.4 }),
+			defs
+		);
+	}
+	// V4 bis V8: liturgische Geräte auf Sand (drinnen).
+	vignette('leuchter', bodeninsel('sand', { fleck: 88, breite: 30 }) + leuchter());
+	vignette('weihrauchfass', bodeninsel('sand', { fleck: 88, breite: 26 }) + weihrauchfass());
+	vignette('altarglocke', bodeninsel('sand', { fleck: 86, breite: 26 }) + altarglocke());
+	vignette('vortragekreuz', bodeninsel('sand', { fleck: 88, breite: 24 }) + vortragekreuz());
+	vignette('gewand', bodeninsel('sand', { fleck: 90, breite: 30 }) + gewand());
 }
 
 console.log('Bilder geschrieben nach', ziel);

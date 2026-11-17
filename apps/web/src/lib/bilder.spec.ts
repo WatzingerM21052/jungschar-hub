@@ -70,3 +70,85 @@ describe('Regeln für alle Bilder (Art Direction §6)', () => {
 		expect(svg.length).toBeLessThan(40_000);
 	});
 });
+
+/*
+ * D2 Vignetten (Designbild §4.2, Spez. §6): strenger als die ältere Serie.
+ * Nur Farben der Palette `F` aus tools/bildwelt/bilder.mjs, Linien 1,2 bis 3
+ * mit runden Enden, Gelb genau ein Motivteil. Die ältere Serie (Abzeichen,
+ * Titelbilder) nutzt noch Zwischentöne und wird hier nicht geprüft.
+ */
+const GELB = '#fdc638';
+const palette = new Set([
+	...['#e6f4f5', '#f3f7f6', '#fbf3e0'],
+	...['#cfe6e6', '#a9cfd1'],
+	...['#7fb5ad', '#4f928c', '#2f6f6a'],
+	...['#1f5a58', '#0b4a50'],
+	...['#d9e4b0', '#b9d6a8', '#9cc48c', '#7fae72', '#5f9458'],
+	...['#f1e7d2', '#e3d2ae', '#cdb07a'],
+	...['#a17d49', '#7f5f33', '#6e5226', '#4d3a1c'],
+	...[GELB, '#d9952f', '#b8312f'],
+	...['#fbfdfc', '#eaf4f4', '#d3ecee']
+]);
+
+/** Elemente außerhalb von `<defs>`, die Gelb tragen, direkt oder über einen gelben Verlauf. */
+function gelbeTeile(svg: string) {
+	const verlaeufe = [
+		...svg.matchAll(/<(linear|radial)Gradient id="([^"]+)"[\s\S]*?<\/\1Gradient>/g)
+	]
+		.filter((m) => m[0].includes(GELB))
+		.map((m) => m[2]);
+	const elemente = svg.replace(/<defs>[\s\S]*?<\/defs>/, '').match(/<[a-z]+\b[^>]*>/g) ?? [];
+	return elemente.filter(
+		(e) => e.includes(GELB) || verlaeufe.some((id) => e.includes(`url(#${id})`))
+	).length;
+}
+
+describe('Vignetten (D2)', () => {
+	const ordner = join(statisch, 'bilder', 'vignetten');
+	const namen = readdirSync(ordner)
+		.filter((d) => d.endsWith('.svg'))
+		.map((d) => d.replace(/\.svg$/, ''));
+	/*
+	 * Abweichung von „Gelb genau einmal“ (Spez. §6): Flamme und Lichthof sind
+	 * ein Motivteil, aber zwei Elemente. Darum dürfen Lagerfeuer und Leuchter
+	 * zwei gelbe Elemente haben, alle anderen höchstens eines.
+	 */
+	const flammeMitLichthof = new Set(['lagerfeuer', 'leuchter']);
+
+	it('findet die Vignetten V1 bis V8', () => {
+		expect(namen).toEqual(
+			expect.arrayContaining([
+				'zelt',
+				'wegweiser',
+				'lagerfeuer',
+				'leuchter',
+				'weihrauchfass',
+				'altarglocke',
+				'vortragekreuz',
+				'gewand'
+			])
+		);
+	});
+
+	it.each(namen)('%s: 160 × 160, freigestellt, nur Palettenfarben, Gelb einmal', (name) => {
+		const svg = readFileSync(join(ordner, `${name}.svg`), 'utf-8');
+		expect(svg).toMatch(/viewBox="0 0 160 160"/);
+		// Dekoration: kein Titel, keine Rolle, kein Hintergrund über die ganze Fläche.
+		expect(svg).not.toMatch(/<title|role=|<rect width="160"/);
+		for (const farbe of svg.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])
+			expect(palette.has(farbe.toLowerCase()), farbe).toBe(true);
+		expect(gelbeTeile(svg)).toBeLessThanOrEqual(flammeMitLichthof.has(name) ? 2 : 1);
+	});
+
+	it.each(namen)('%s: Linien 1,2 bis 3 stark, Pfade mit runden Enden', (name) => {
+		const svg = readFileSync(join(ordner, `${name}.svg`), 'utf-8');
+		// Manche Motive haben gar keine Linie.
+		expect(svg).toContain('<svg');
+		for (const element of svg.match(/<[a-z]+\b[^>]*\sstroke="#[^>]*>/g) ?? []) {
+			const staerke = Number(/stroke-width="([\d.]+)"/.exec(element)?.[1]);
+			expect(staerke, element).toBeGreaterThanOrEqual(1.2);
+			expect(staerke, element).toBeLessThanOrEqual(3);
+			if (element.startsWith('<path')) expect(element, element).toContain('stroke-linecap="round"');
+		}
+	});
+});
