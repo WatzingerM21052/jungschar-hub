@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Musterseite (D1, Spez. §4): ohne Anmeldung erreichbar, lädt bei 390 und
- * 1440 px ohne Konsolenfehler und ohne seitliches Scrollen. Bewusst
+ * Musterseite (D1, Spez. §4; D2, Spez. §5): ohne Anmeldung erreichbar, lädt
+ * bei 390 und 1440 px ohne Konsolenfehler und ohne seitliches Scrollen. Bewusst
  * `@playwright/test` direkt: geprüft wird der abgemeldete Aufruf.
  */
 for (const [breite, hoehe] of [
@@ -22,6 +22,18 @@ for (const [breite, hoehe] of [
 		await expect(page.getByRole('heading', { level: 1, name: 'Bausteine' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Datumsmarken' })).toBeVisible();
 		await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+
+		// D2: alle elf Vignetten und beide Szenen sind geladen (nicht kaputt).
+		await expect(page.getByRole('heading', { level: 2, name: 'Vignetten' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Szene' })).toBeVisible();
+		const bilder = page.locator('.vignetten img, .szene img');
+		await expect(bilder).toHaveCount(13);
+		for (const bild of await bilder.all()) {
+			await bild.scrollIntoViewIfNeeded();
+			await expect
+				.poll(() => bild.evaluate((b: HTMLImageElement) => b.complete && b.naturalWidth > 0))
+				.toBe(true);
+		}
 
 		const { scroll, client } = await page.evaluate(() => ({
 			scroll: document.documentElement.scrollWidth,
