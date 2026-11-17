@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { leerBild } from '#lib/bilder.ts';
+	import { asset, resolve } from '$app/paths';
+	import { szeneBild, vignetteBild, vignetten } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -19,6 +19,9 @@
 	 * Fantasiedaten. Nirgends verlinkt, `noindex`, ohne Anmeldung erreichbar
 	 * (wie die Rechtstexte, `lib/demo/freieSeiten.ts`). Sie dient der Sichtung
 	 * bei 390 und 1440 px und als Nachschlagewerk für D3 bis D6.
+	 *
+	 * D2 (Spez. §5): Abschnitte „Vignetten“ und „Szene“; die Bühnen zeigen
+	 * jetzt Vignetten (Leuchter bei „Du bist dran“, Zelt bei „Lager 2027“).
 	 */
 
 	/** Tage mit ihrer Zeit im Kirchenjahr: Farbe und Name aus `kirchenjahr.ts`. */
@@ -55,7 +58,7 @@
 <SeitenKopf
 	ueber="Muster"
 	titel="Bausteine"
-	untertitel="Alle Bausteine aus D1 mit Fantasiedaten, zum Nachschlagen."
+	untertitel="Alle Bausteine aus D1 und die Grafikserie aus D2 mit Fantasiedaten, zum Nachschlagen."
 />
 
 <div class="stapel-abschnitte">
@@ -66,7 +69,7 @@
 				ueber="Du bist dran"
 				titel="22.–28. November"
 				text="in 6 Tagen · mit Hannah und Jonas"
-				bild={leerBild('lagerfeuer')}
+				bild={vignetteBild('leuchter')}
 			>
 				<div class="weisse-zeile">
 					<Zeile titel="Christkönig" text="9:30 · Pfarrkirche · 15 Min. vorher da sein">
@@ -87,7 +90,7 @@
 			<Buehne
 				titel="Lager 2027"
 				text="Anmeldung bis 15. März"
-				bild={leerBild('lichtung')}
+				bild={vignetteBild('zelt')}
 				bildGroesse="klein"
 				ueberschrift="h3"
 			/>
@@ -178,6 +181,38 @@
 				{#snippet aktion()}<a href={resolve('/minis')}>Zum Plan</a>{/snippet}
 			</Leer>
 			<Leer titel="Noch keine Fotos" text="Hier erscheinen die Alben der Gruppe." bild="lichtung" />
+		</div>
+	</section>
+
+	<section class="abschnitt" aria-labelledby="m-vignetten">
+		<h2 id="m-vignetten">Vignetten</h2>
+		<ul class="vignetten">
+			{#each vignetten as name (name)}
+				<li>
+					<img src={asset(vignetteBild(name))} alt="" width="160" height="160" />
+					<code>{name}</code>
+				</li>
+			{/each}
+		</ul>
+	</section>
+
+	<section class="abschnitt" aria-labelledby="m-szene">
+		<h2 id="m-szene">Szene</h2>
+		<div class="stapel-karte">
+			<figure class="szene">
+				<img class="breit" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+				<figcaption class="leise">Kirchweg · 1312 x 300 px</figcaption>
+			</figure>
+			<figure class="szene">
+				<img
+					class="schmal"
+					src={asset(szeneBild('kirchweg-schmal'))}
+					alt=""
+					width="390"
+					height="96"
+				/>
+				<figcaption class="leise">Kirchweg schmal · 390 x 96 px, fürs Handy</figcaption>
+			</figure>
 		</div>
 	</section>
 
@@ -295,6 +330,56 @@
 	.leise {
 		color: var(--text-leise);
 		font-size: var(--text-klein);
+	}
+	.vignetten {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-4) var(--abstand-3);
+		grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	}
+	.vignetten li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.vignetten img {
+		display: block;
+		width: 100%;
+		max-width: 160px;
+		height: auto;
+		aspect-ratio: 1;
+		object-fit: contain;
+		background: var(--farbe-petrol-50);
+		border-radius: var(--radius-mittel);
+	}
+	.vignetten code {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.szene {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.szene img {
+		display: block;
+		width: 100%;
+		height: auto;
+		object-fit: cover;
+		border-radius: var(--radius-mittel);
+	}
+	.szene .breit {
+		aspect-ratio: 1312 / 300;
+	}
+	.szene .schmal {
+		max-width: 390px;
+		aspect-ratio: 390 / 96;
 	}
 	.probe {
 		display: block;

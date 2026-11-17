@@ -23,8 +23,11 @@ const abzeichen = [
 export const fundBilder = ['flasche', 'kappe', 'schuh', 'jacke', 'federpennal'] as const;
 export type FundBild = (typeof fundBilder)[number];
 
-/** Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts da), Wegweiser (hier geht es nicht weiter). */
-export type LeerBild = 'lagerfeuer' | 'lichtung' | 'wegweiser';
+/**
+ * Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts
+ * da), Wegweiser (hier geht es nicht weiter). Seit D2 die Vignette gleichen Namens.
+ */
+export type LeerBild = Extract<Vignette, 'lagerfeuer' | 'lichtung' | 'wegweiser'>;
 
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
 	(liste as readonly string[]).includes(id);
@@ -50,5 +53,36 @@ export function fundBild(bild: string | undefined) {
 }
 
 export function leerBild(bild: LeerBild) {
-	return `bilder/leer/${bild}.svg` as const;
+	return vignetteBild(bild);
+}
+
+/**
+ * Vignetten (D2, Designbild §4): ein Motiv auf einer Bodeninsel, 160 × 160,
+ * freigestellt. Die Seite setzt die Kachel dahinter und bindet sie mit
+ * `alt=""` ein (Dekoration).
+ */
+export const vignetten = [
+	'zelt',
+	'wegweiser',
+	'lagerfeuer',
+	'leuchter',
+	'weihrauchfass',
+	'altarglocke',
+	'vortragekreuz',
+	'gewand',
+	'kalenderblatt',
+	'kirche',
+	'lichtung'
+] as const;
+export type Vignette = (typeof vignetten)[number];
+
+export function vignetteBild(name: Vignette) {
+	return `bilder/vignetten/${name}.svg` as const;
+}
+
+/** Szenen (D2): breit 1312 × 300, schmal 390 × 96 fürs Handy, beide mit `slice`. */
+export type Szene = 'kirchweg' | 'kirchweg-schmal';
+
+export function szeneBild(name: Szene) {
+	return `bilder/szenen/${name}.svg` as const;
 }

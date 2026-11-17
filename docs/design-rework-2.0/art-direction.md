@@ -122,7 +122,8 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 | Startseiten-Landschaft, 5 Ebenen | `apps/web/static/landschaft/ebene-*.svg` | `node tools/bildwelt/landschaft.mjs apps/web/static/landschaft` | `Landschaft.svelte` (P6) |
 | Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild | `static/bilder/aktionen/` | `node tools/bildwelt/bilder.mjs` | Aktionskarten und Aktionsdetail |
 | Album-Cover (16:10): Erntedank, Jungschar-Start, Lager, Ersatzbild | `static/bilder/alben/` | ebenso | Galerie |
-| Leerzustände: Lagerfeuer, Lichtung, Wegweiser | `static/bilder/leer/` | ebenso | `Leer.svelte` (Eigenschaft `bild`) |
+| Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | ebenso | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |
+| Szene „Kirchweg“ (D2), breit und schmal | `static/bilder/szenen/` | ebenso | noch nicht eingesetzt (D3/D4) |
 | Abzeichen: sechs Aufnäher des Katalogs und der freie Platz | `static/bilder/abzeichen/` | ebenso | `AbenteuerPass.svelte` |
 | Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | ebenso | Fundbüro (Feld `bild` am Fundstück) |
 

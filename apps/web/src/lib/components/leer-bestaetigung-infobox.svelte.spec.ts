@@ -33,14 +33,19 @@ describe('Leer (§3.1)', () => {
 		expect(stil.backgroundColor).toBe(farbe('--flaeche'));
 	});
 
-	it('Titel in Serif 22 px, Bild bleibt 120 × 90', async () => {
+	it('Titel in Serif 22 px, Vignette 112 × 112 auf der Kachel (D2)', async () => {
 		const { container } = await render(Leer, { titel: 'Nichts zu tun', text: 'Alles erledigt.' });
 		const titel = container.querySelector<HTMLElement>('strong')!;
 		expect(getComputedStyle(titel).fontSize).toBe('22px');
 		expect(getComputedStyle(titel).fontFamily).toContain('DM Serif Display');
 		const bild = container.querySelector('img')!;
-		expect([bild.width, bild.height]).toEqual([120, 90]);
+		expect([bild.width, bild.height]).toEqual([112, 112]);
 		expect(bild.getAttribute('alt')).toBe('');
+		expect(bild.getAttribute('src')).toContain('bilder/vignetten/lagerfeuer.svg');
+		const stil = getComputedStyle(bild);
+		expect(stil.objectFit).toBe('contain');
+		expect(stil.borderTopLeftRadius).toBe('16px');
+		expect(stil.backgroundColor).toBe(farbe('--farbe-petrol-50'));
 	});
 
 	it('optionale Aktion unter dem Text', async () => {

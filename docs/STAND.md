@@ -10,6 +10,13 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Designbild freigegeben (17. November 2026):** Das [Designbild](design-rework-2.0/designbild.md) gilt. Entschieden (§9 dort): Bühne, eine Kartenform und eine Grafikserie; für die Minis liturgische Geräte und neutrale Motive gemischt; in der Anwesenheit ein Foto, wenn die Einwilligung es erlaubt, sonst Anfangsbuchstaben (Prüfliste F5); Reihenfolge D1 Bausteine → D2 Vignetten → D3 Minis Familien → D4 Minis Leitung → D5 Anwesenheit → P9f → D6 übrige Seiten. Entwurfsfläche: <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW>.
 
+- **D1 Bausteine (#136, 17.11.):**
+  - Neu sind `Buehne`, `Datumsmarke` (Töne nach Kirchenjahr), `Namensmarke` mit gemeinsamem `MarkenKreis` (ein Foto-Prop ist vorbereitet, aber noch nicht gesetzt) und `Zeile`. Dazu kommen der Token `--abstand-karten`, die Klassen `.stapel-*` und helle Liturgie-Flächen mit Kontrasttest.
+  - Angeglichen wurden `Leer` (Karte), `Bestaetigung` (480 px, am Handy als Blatt, Hauptknopf oben) und `InfoBox` (vier Töne mit Icon).
+  - Die nicht verlinkte Musterseite `/muster` zeigt alle Bausteine. [Spezifikation](superpowers/specs/2026-11-17-rework-d1-bausteine-design.md).
+  - **Offen:** `Meldungen` braucht eine Meldungsart, bevor sie ein Häkchen bekommt.
+- **D2 Vignetten** (läuft): [Spezifikation](superpowers/specs/2026-11-17-rework-d2-vignetten-design.md).
+
 **Durchsicht vom 15. November 2026 (Fable, eigener Arbeitsbaum `M:\FunProjects\JungscharHub-fable`, parallel zu P9c):** Alle Seiten je Testkonto bei 390 und 1440 px aufgenommen und gesichtet (keine Konsolenfehler, kein seitliches Scrollen, überall genau eine Hauptüberschrift). Umgesetzt:
 
 - **Szene auf der Fußzeile** (`Wiesenkulisse.svelte`, `Fusszeile szene`, Auswahl der Seiten in `routes/+layout.svelte`): Auf allen Familienseiten außer der Startseite steht der Lagerplatz am Tag (Hügel, Zelt, Wimpelkette, Wegweiser, Drachen) blass auf der Hügelkante der Fußzeile. Sie steht im Fluss (eigener Platz, nie Text darüber) und ist darum auch am Handy zu sehen. Ohne Szene bleiben Hilfe & Kinderschutz und die Rechtstexte. Die Leitungsseiten behalten ihr Dorf; `/organisation` und die Startseite der Leitung haben es jetzt auch.
