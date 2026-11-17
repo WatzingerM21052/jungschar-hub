@@ -224,25 +224,25 @@
 				{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
 			</legend>
 
+			<!-- Fix-Runde D5: kompakt in einer Zeile, damit am Handy die erste Kachelreihe ohne Scrollen sichtbar ist. -->
 			<div class="stand">
 				<div class="zaehlzeile">
 					<p class="zaehler"><span class="zahl">{anzahlDa}</span> von {kinder.length} da</p>
-					{#if !gesperrt}<span class="tipp" aria-hidden="true">Antippen = da</span>{/if}
+					{#if !gesperrt}
+						<div class="sammel">
+							<Knopf
+								disabled={sichtbar.length === 0 || daSichtbar === sichtbar.length}
+								onclick={alleAuswaehlen}>{daText}</Knopf
+							>
+							<Knopf variante="leise" disabled={daSichtbar === 0} onclick={alleAbwaehlen}
+								>{zuruecksetzenText}</Knopf
+							>
+						</div>
+					{/if}
 				</div>
 				<div class="balken" aria-hidden="true">
 					<div class="fuellung" style="width: {(anzahlDa / kinder.length) * 100}%"></div>
 				</div>
-				{#if !gesperrt}
-					<div class="sammel">
-						<Knopf
-							disabled={sichtbar.length === 0 || daSichtbar === sichtbar.length}
-							onclick={alleAuswaehlen}>{daText}</Knopf
-						>
-						<Knopf variante="leise" disabled={daSichtbar === 0} onclick={alleAbwaehlen}
-							>{zuruecksetzenText}</Knopf
-						>
-					</div>
-				{/if}
 			</div>
 
 			{#if mitSuche}
@@ -266,6 +266,7 @@
 				<div class="filter">
 					<FilterChips
 						bezeichnung="Anzeigen"
+						titelSichtbar={false}
 						optionen={filterOptionen}
 						bind:wert={() => filter, filterSetzen}
 					/>
@@ -368,7 +369,7 @@
 	.karte {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-4);
+		gap: var(--abstand-3);
 		padding: var(--abstand-4);
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
@@ -396,7 +397,7 @@
 	fieldset {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
+		gap: var(--abstand-2);
 		min-width: 0;
 		border: none;
 		margin: 0;
@@ -405,8 +406,8 @@
 	.stand {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
-		padding: var(--abstand-4);
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-3) var(--abstand-3);
 		border-radius: var(--radius-gross);
 		background: var(--akzent-hell);
 		color: var(--navigation);
@@ -414,9 +415,9 @@
 	.zaehlzeile {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
-		gap: var(--abstand-1) var(--abstand-3);
+		gap: 0 var(--abstand-2);
 	}
 	.zaehler {
 		margin: 0;
@@ -424,14 +425,11 @@
 	}
 	.zahl {
 		font-family: var(--schrift-anzeige);
-		font-size: 34px;
+		font-size: 28px;
 		line-height: 1;
 	}
-	.tipp {
-		font-size: var(--text-klein);
-	}
 	.balken {
-		height: 8px;
+		height: 6px;
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		overflow: hidden;
@@ -445,7 +443,20 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--abstand-2) var(--abstand-3);
+		gap: 0 var(--abstand-2);
+	}
+	/*
+	 * Kontrast auf --akzent-hell: --akzent (Petrol 700) erreicht dort nur ~4,2:1,
+	 * Petrol 900 ~8:1. Gesperrt nicht verblassen (sonst ~2,5:1), sondern ohne
+	 * Unterstreichung in --text-leise (~5:1).
+	 */
+	.sammel :global(.knopf.leise) {
+		color: var(--akzent-dunkel);
+	}
+	.sammel :global(.knopf.leise:disabled) {
+		opacity: 1;
+		color: var(--text-leise);
+		text-decoration: none;
 	}
 	.suche {
 		display: flex;
@@ -540,13 +551,13 @@
 		position: relative;
 		flex: 1;
 		min-width: 0;
-		min-height: 104px;
+		min-height: 96px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--abstand-1);
-		padding: var(--abstand-2) 6px;
+		gap: 2px;
+		padding: 6px;
 		border: 2px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);

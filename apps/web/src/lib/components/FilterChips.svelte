@@ -2,17 +2,24 @@
 	let {
 		optionen,
 		wert = $bindable(),
-		bezeichnung
-	}: { optionen: { id: T; label: string }[]; wert: T; bezeichnung: string } = $props();
+		bezeichnung,
+		titelSichtbar = true
+	}: {
+		optionen: { id: T; label: string }[];
+		wert: T;
+		bezeichnung: string;
+		/** Aus: Der Name bleibt für Vorleser, steht aber nicht sichtbar da (D5, kompakt am Handy). */
+		titelSichtbar?: boolean;
+	} = $props();
 
 	// Eigener Gruppenname, damit gleich benannte Filter sich nicht gegenseitig abwählen.
 	const uid = $props.id();
 	const name = `filter-${uid}`;
 </script>
 
-<!-- Sichtbare Überschrift, damit klar ist, wonach gefiltert wird. -->
+<!-- Überschrift, damit klar ist, wonach gefiltert wird (sichtbar, außer wo die Chips für sich sprechen). -->
 <div class="filter">
-	<span class="titel" id="{name}-titel">{bezeichnung}</span>
+	<span class={['titel', { unsichtbar: !titelSichtbar }]} id="{name}-titel">{bezeichnung}</span>
 	<div class="chips" role="radiogroup" aria-labelledby="{name}-titel">
 		{#each optionen as option (option.id)}
 			<label class:aktiv={wert === option.id}>
@@ -34,6 +41,17 @@
 		font-weight: 700;
 		color: var(--text-leise);
 		padding: 0 2px var(--abstand-1);
+	}
+	.titel.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
 	}
 	.chips {
 		display: flex;
