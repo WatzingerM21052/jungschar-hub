@@ -54,6 +54,8 @@ describe('Zuordnung der Bilder', () => {
 			leerBild('lagerfeuer'),
 			leerBild('lichtung'),
 			leerBild('wegweiser'),
+			leerBild('kalender-leer'),
+			leerBild('kalender-erledigt'),
 			...fundBilder.map((b) => fundBild(b))
 		])
 			expect(gibtEs(pfad), pfad).toBe(true);

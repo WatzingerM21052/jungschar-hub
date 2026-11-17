@@ -26,11 +26,18 @@ export type FundBild = (typeof fundBilder)[number];
 /**
  * Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts
  * da), Wegweiser (hier geht es nicht weiter). Seit D2 die Vignette gleichen Namens.
- * D3 (Minis): Gewand (keine Dienstwoche) und Kirche (keine Vertretung gesucht).
+ * D3 (Minis, Designbild §9.2 „Bilder zeigen die Lage selbst“): leerer Kalender
+ * (nichts geplant) und Kalender mit Haken (alles erledigt).
  */
 export type LeerBild = Extract<
 	Vignette,
-	'lagerfeuer' | 'lichtung' | 'wegweiser' | 'gewand' | 'kirche'
+	| 'lagerfeuer'
+	| 'lichtung'
+	| 'wegweiser'
+	| 'gewand'
+	| 'kirche'
+	| 'kalender-leer'
+	| 'kalender-erledigt'
 >;
 
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
@@ -75,6 +82,9 @@ export const vignetten = [
 	'vortragekreuz',
 	'gewand',
 	'kalenderblatt',
+	'kalender-dran',
+	'kalender-erledigt',
+	'kalender-leer',
 	'kirche',
 	'lichtung'
 ] as const;
