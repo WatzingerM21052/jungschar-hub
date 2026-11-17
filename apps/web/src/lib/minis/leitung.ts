@@ -1,0 +1,208 @@
+/**
+ * Reiter „Heute“ im Minis-Plan der Leitung (Rework D4, Spez. §1 und §2):
+ * reine Ableitungen aus den vorhandenen Daten. Keine neue Regel: Was offen
+ * ist, sagen `wartendeVertretungen` und `offeneVertretungen`
+ * (`lib/leitung.ts`); hier wird nur gezählt, sortiert und benannt. `heute`
+ * kommt immer von außen (ISO-Tag).
+ */
+import type { PlanGottesdienst } from '../demo/minis';
+import { tagLang } from '../demo/minis';
+import {
+	dientBei,
+	gottesdiensteDerWoche,
+	wochenBeginn,
+	wochenEnde,
+	type Dienstwoche,
+	type Vertretung
+} from './dienstwochen';
+
+const ZAHLWOERTER = [
+	'null',
+	'eine',
+	'zwei',
+	'drei',
+	'vier',
+	'fünf',
+	'sechs',
+	'sieben',
+	'acht',
+	'neun',
+	'zehn',
+	'elf',
+	'zwölf'
+];
+
+/** „eine“, „zwei“ … „zwölf“, darüber Ziffern (Spez. §1). */
+export function zahlWort(n: number): string {
+	return ZAHLWOERTER[n] ?? String(n);
+}
+
+const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Das Ende des veröffentlichten Plans (Samstag der letzten Woche), solange
+ * es nicht schon vorbei ist; sonst `undefined`.
+ */
+export function planEnde(wochen: readonly Dienstwoche[], heute: string): string | undefined {
+	const letzte = wochen
+		.filter((w) => w.veroeffentlicht)
+		.map((w) => w.beginn)
+		.sort()
+		.at(-1);
+	if (!letzte) return undefined;
+	const ende = wochenEnde(letzte);
+	return ende >= heute ? ende : undefined;
+}
+
+/**
+ * Der Satz unter dem Titel: „Zwei Dinge warten auf euch.“, „Eine Sache
+ * wartet auf euch.“ bzw. „Alles erledigt.“, dahinter „Der Plan reicht bis
+ * 9. Jänner.“, wenn ein Plan veröffentlicht ist.
+ */
+export function lageSatz(offen: number, ende?: string): string {
+	const lage =
+		offen <= 0
+			? 'Alles erledigt.'
+			: offen === 1
+				? 'Eine Sache wartet auf euch.'
+				: `${gross(zahlWort(offen))} Dinge warten auf euch.`;
+	return ende ? `${lage} Der Plan reicht bis ${tagLang(ende)}.` : lage;
+}
+
+/** Eine Sache in „Bitte erledigen“: wartet auf Bestätigung oder noch ohne Vertretung. */
+export type Erledigen = {
+	art: 'wartet' | 'ohne';
+	vertretung: Vertretung;
+	gottesdienst: PlanGottesdienst;
+};
+
+/**
+ * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
+ * Beginn des Gottesdienstes; bei gleichem Beginn zuerst, was wartet.
+ * Vertretungen ohne Gottesdienst im Kalender fallen weg.
+ */
+export function bitteErledigen(
+	wartend: readonly Vertretung[],
+	ohne: readonly Vertretung[],
+	gottesdienste: readonly PlanGottesdienst[]
+): Erledigen[] {
+	const mit = (art: Erledigen['art']) => (v: Vertretung) => {
+		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
+		return g ? [{ art, vertretung: v, gottesdienst: g }] : [];
+	};
+	return [...wartend.flatMap(mit('wartet')), ...ohne.flatMap(mit('ohne'))].sort(
+		(a, b) =>
+			a.gottesdienst.start.localeCompare(b.gottesdienst.start) ||
+			(a.art === b.art ? 0 : a.art === 'wartet' ? -1 : 1)
+	);
+}
+
+const MONATE = [
+	'Jän.',
+	'Feb.',
+	'März',
+	'Apr.',
+	'Mai',
+	'Juni',
+	'Juli',
+	'Aug.',
+	'Sept.',
+	'Okt.',
+	'Nov.',
+	'Dez.'
+];
+
+/**
+ * „13. Dez.“: Tag und Monat kurz, fest wie in der Datumsmarke (Chromium
+ * lässt beim Monat allein den Punkt weg).
+ */
+export function tagKurz(iso: string): string {
+	return `${Number(iso.slice(8, 10))}. ${MONATE[Number(iso.slice(5, 7)) - 1]}`;
+}
+
+/** Die veröffentlichte Woche, die `heute` enthält. */
+export function dieseWoche(wochen: readonly Dienstwoche[], heute: string): Dienstwoche | undefined {
+	const beginn = wochenBeginn(heute);
+	return wochen.find((w) => w.veroeffentlicht && w.beginn === beginn);
+}
+
+/** Die nächsten `anzahl` veröffentlichten Wochen ab der kommenden Woche (Spez. §2.3). */
+export function naechsteWochen(
+	wochen: readonly Dienstwoche[],
+	heute: string,
+	anzahl = 3
+): Dienstwoche[] {
+	const beginn = wochenBeginn(heute);
+	return wochen
+		.filter((w) => w.veroeffentlicht && w.beginn > beginn)
+		.sort((a, b) => a.beginn.localeCompare(b.beginn))
+		.slice(0, anzahl);
+}
+
+/**
+ * Wer in der Woche dient, wie der Plan es hat, mit bestätigten Vertretungen
+ * (`dientBei` je Gottesdienst, zusammengeführt). Ohne Gottesdienste im
+ * Kalender die Minis der Woche.
+ */
+export function minisDerWoche(
+	w: Dienstwoche,
+	gottesdienste: readonly PlanGottesdienst[],
+	vertretungen: readonly Vertretung[]
+): string[] {
+	const derWoche = gottesdiensteDerWoche(gottesdienste, w.beginn);
+	if (derWoche.length === 0) return [...w.minis];
+	const ids = new Set<string>();
+	for (const g of derWoche) for (const id of dientBei(w, g.id, vertretungen)) ids.add(id);
+	return [...ids];
+}
+
+/** Status einer Woche in „Die nächsten Wochen“ (Spez. §2.3). */
+export type WochenStatus =
+	{ art: 'alle' } | { art: 'vollstaendig' } | { art: 'fehlt'; anzahl: number };
+
+/**
+ * „vollständig“, wenn es in der Woche keine Abmeldung ohne Vertretung gibt,
+ * sonst wie viele Minis fehlen (verschiedene Minis, nicht Gottesdienste).
+ * `offene` sind die Abmeldungen ohne Vertretung (`offeneVertretungen`).
+ */
+export function wochenStatus(w: Dienstwoche, offene: readonly Vertretung[]): WochenStatus {
+	if (w.alle) return { art: 'alle' };
+	const fehlen = new Set(offene.filter((v) => v.dienstwocheId === w.id).map((v) => v.von));
+	return fehlen.size ? { art: 'fehlt', anzahl: fehlen.size } : { art: 'vollstaendig' };
+}
+
+export function wochenStatusText(s: WochenStatus): string {
+	switch (s.art) {
+		case 'alle':
+			return 'Woche für alle';
+		case 'vollstaendig':
+			return 'vollständig';
+		case 'fehlt':
+			return s.anzahl === 1 ? '1 Mini fehlt' : `${s.anzahl} Minis fehlen`;
+	}
+}
+
+/**
+ * Wie viele Teams ein Plan hat. Veröffentlichte Wochen merken sich ihr Team
+ * nicht; Teams überschneiden sich aber nie. Darum gehören Wochen, die einen
+ * Mini teilen, zum selben Team (auch wenn in einer Woche jemand wegen eines
+ * Zeitraums fehlt). Gezählt werden diese Gruppen; Wochen für alle und leere
+ * Wochen zählen nicht.
+ */
+export function teamsImPlan(wochen: readonly Dienstwoche[]): number {
+	const gruppen: Set<string>[] = [];
+	for (const w of wochen) {
+		if (w.alle || w.minis.length === 0) continue;
+		const treffer = gruppen.filter((g) => w.minis.some((id) => g.has(id)));
+		const neu = new Set(w.minis);
+		for (const g of treffer) for (const id of g) neu.add(id);
+		for (const g of treffer) gruppen.splice(gruppen.indexOf(g), 1);
+		gruppen.push(neu);
+	}
+	return gruppen.length;
+}
+
+/** Veröffentlichte Wochen, die heute noch laufen oder kommen. */
+export function wochenGeplant(wochen: readonly Dienstwoche[], heute: string): number {
+	return wochen.filter((w) => w.veroeffentlicht && wochenEnde(w.beginn) >= heute).length;
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -25,6 +26,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
+	import { szeneBild } from '#lib/bilder.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		wochenEnde,
@@ -36,20 +38,23 @@
 	} from '#lib/minis/dienstwochen.ts';
 	import { ausgabeTitelVon, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { ausgabeTitel } from '#lib/minis/kirchenjahr.ts';
+	import { lageSatz, planEnde } from '#lib/minis/leitung.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * Minis-Plan im Leitungsraum (Rework P9a/P9b): Reiter Vertretungen, Plan,
-	 * Neuer Plan und Minis (E-P9b-1). Vertretungen bestätigen oder ablehnen,
-	 * den veröffentlichten Plan lesend mit Hinweisen je Woche, einen neuen Plan
-	 * vorschlagen, umstellen und veröffentlichen.
+	 * Minis-Plan im Leitungsraum (Rework P9a/P9b, D4): Reiter Heute, Plan,
+	 * Neuer Plan und Minis. „Heute“ sagt zuerst, was zu tun ist (Vertretungen
+	 * bestätigen oder eintragen), daneben diese Woche und den Überblick. Dazu
+	 * der veröffentlichte Plan lesend mit Hinweisen je Woche, ein neuer Plan
+	 * zum Vorschlagen, Umstellen und Veröffentlichen, und die Minis.
 	 */
 	const jetzt = jetztLokal();
+	const heute = jetzt.slice(0, 10);
 	const uid = $props.id();
 
-	type Bereich = 'vertretungen' | 'plan' | 'neu' | 'minis';
-	let bereich = $state<Bereich>('vertretungen');
+	type Bereich = 'heute' | 'plan' | 'neu' | 'minis';
+	let bereich = $state<Bereich>('heute');
 
 	const minis = $derived(alleMinis());
 	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
@@ -73,6 +78,10 @@
 	);
 
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
+
+	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
+	const offenAnzahl = $derived(wartend.length + ohne.length);
+	const satz = $derived(lageSatz(offenAnzahl, planEnde(veroeffentlicht, heute)));
 	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
 	// Gezählt wird je Ausgabe ab 0 (P9c), so wie jeder Plan für sich vorgeschlagen wurde.
 	const hinweise = $derived(
@@ -226,9 +235,22 @@
 <svelte:head><title>{wortschatz.minisDienstplan.name} · Leitung · Jungschar-Hub</title></svelte:head
 >
 
+<!-- Kopfband (D4, Spez. §1): ab 600 px die Szene Kirchweg wie auf /minis. -->
+<img
+	class="kopfband"
+	src={asset(szeneBild('kirchweg'))}
+	alt=""
+	width="1312"
+	height="300"
+	loading="lazy"
+/>
+
+<!-- Der Satz fasst die Lage zusammen (D4, Spez. §1); ohne Recht bleibt der bisherige. -->
 <SeitenKopf
 	titel={wortschatz.minisDienstplan.name}
-	untertitel="Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen."
+	untertitel={darf
+		? satz
+		: 'Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen.'}
 />
 
 {#if !darf}
@@ -242,82 +264,93 @@
 		<Umschalter
 			bezeichnung="Bereich"
 			optionen={[
-				// Kurz, damit alle vier auch bei 390 px nebeneinander passen (P9b-Fix).
-				{ id: 'vertretungen', label: `Vertretung (${wartend.length})` },
+				// D4 (Spez. §1): „Heute“ mit der Zahl offener Punkte, wie bisher „Vertretung (n)“.
+				{ id: 'heute', label: `Heute (${offenAnzahl})` },
 				{ id: 'plan', label: 'Plan' },
-				{ id: 'neu', label: 'Neu' },
+				{ id: 'neu', label: 'Neuer Plan' },
 				{ id: 'minis', label: 'Minis' }
 			]}
 			bind:wert={bereich}
 		/>
 	</div>
 
-	{#if bereich === 'vertretungen'}
-		<InfoBox>
-			Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt.
-		</InfoBox>
+	{#if bereich === 'heute'}
+		<!--
+			Reiter „Heute“ (D4, Spez. §2): ab genug Breite zwei Spalten, links die
+			Arbeit, rechts Bühne und Überblick (klebt oben, wie im Leitungsraum P7).
+		-->
+		<div class="heute-rahmen">
+			<div class="heute">
+				<div class="arbeit">
+					<InfoBox>
+						Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt.
+					</InfoBox>
 
-		<h2 class="abschnitt">Warten auf Bestätigung</h2>
-		{#if wartend.length === 0}
-			<Leer
-				titel="Nichts zu bestätigen"
-				text="Sobald jemand eine Vertretung übernimmt, steht sie hier."
-			/>
-		{:else}
-			<ul class="liste">
-				{#each wartend as v (v.id)}
-					{@const g = gd(v.gottesdienstId)!}
-					<li class="karte" class:feiertag={g.feiertag}>
-						<span class="datum">{wann(g)}</span>
-						<span class="gd-titel">{g.titel}</span>
-						<h3>{name(v.uebernimmt)} übernimmt für {name(v.von)}</h3>
-						<div class="knoepfe">
-							<Knopf
-								variante="haupt"
-								aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
-									g.start
-								)} für {name(v.von)}"
-								onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
-							>
-							<Knopf
-								aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(g.start)} für {name(
-									v.von
-								)}"
-								onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
-							>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+					<h2 class="abschnitt">Warten auf Bestätigung</h2>
+					{#if wartend.length === 0}
+						<Leer
+							titel="Nichts zu bestätigen"
+							text="Sobald jemand eine Vertretung übernimmt, steht sie hier."
+						/>
+					{:else}
+						<ul class="liste">
+							{#each wartend as v (v.id)}
+								{@const g = gd(v.gottesdienstId)!}
+								<li class="karte" class:feiertag={g.feiertag}>
+									<span class="datum">{wann(g)}</span>
+									<span class="gd-titel">{g.titel}</span>
+									<h3>{name(v.uebernimmt)} übernimmt für {name(v.von)}</h3>
+									<div class="knoepfe">
+										<Knopf
+											variante="haupt"
+											aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
+												g.start
+											)} für {name(v.von)}"
+											onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+										>
+										<Knopf
+											aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(g.start)} für {name(
+												v.von
+											)}"
+											onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+										>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 
-		{#if ohne.length > 0}
-			<h2 class="abschnitt">Noch ohne Vertretung</h2>
-			<ul class="liste">
-				{#each ohne as v (v.id)}
-					{@const g = gd(v.gottesdienstId)!}
-					<li class="karte leise-karte" class:feiertag={g.feiertag}>
-						<span class="datum">{wann(g)}</span>
-						<span class="gd-titel">{g.titel}</span>
-						<h3>
-							<Icon name="triangle-alert" groesse="0.8em" />
-							{name(v.von)} kann nicht
-						</h3>
-						<p class="leise">
-							{v.automatisch
-								? 'Aus einem Zeitraum „kann nicht“. Die Anfrage ging an alle Minis.'
-								: 'Noch niemand hat übernommen. Die Anfrage ging an alle Minis.'}
-						</p>
-						<div class="knoepfe">
-							<Knopf
-								aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
-								onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
-							>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+					{#if ohne.length > 0}
+						<h2 class="abschnitt">Noch ohne Vertretung</h2>
+						<ul class="liste">
+							{#each ohne as v (v.id)}
+								{@const g = gd(v.gottesdienstId)!}
+								<li class="karte leise-karte" class:feiertag={g.feiertag}>
+									<span class="datum">{wann(g)}</span>
+									<span class="gd-titel">{g.titel}</span>
+									<h3>
+										<Icon name="triangle-alert" groesse="0.8em" />
+										{name(v.von)} kann nicht
+									</h3>
+									<p class="leise">
+										{v.automatisch
+											? 'Aus einem Zeitraum „kann nicht“. Die Anfrage ging an alle Minis.'
+											: 'Noch niemand hat übernommen. Die Anfrage ging an alle Minis.'}
+									</p>
+									<div class="knoepfe">
+										<Knopf
+											aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
+											onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+										>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+				<div class="ueberblick"></div>
+			</div>
+		</div>
 	{:else if bereich === 'plan'}
 		<InfoBox>
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
@@ -444,6 +477,53 @@
 {/if}
 
 <style>
+	.kopfband {
+		display: none;
+	}
+	@media (min-width: 600px) {
+		.kopfband {
+			display: block;
+			width: 100%;
+			height: 160px;
+			object-fit: cover;
+			border-radius: var(--radius-gross);
+			margin-bottom: var(--abstand-4);
+		}
+	}
+	/*
+	 * „Heute“ (D4, Spez. §2): eine Spalte am Handy, ab rund 840 px
+	 * Inhaltsbreite (Fenster ab etwa 1100 px, die Seitenleiste zwackt etwas
+	 * ab) zwei Spalten im Verhältnis 2 : 1. Gemessen wird die Inhaltsbreite,
+	 * nicht das Fenster, wie im Leitungsraum (P7).
+	 */
+	.heute-rahmen {
+		container-type: inline-size;
+	}
+	.heute {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-6);
+	}
+	.arbeit,
+	.ueberblick {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-6);
+		min-width: 0;
+	}
+	@container (min-width: 840px) {
+		.heute {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+			gap: var(--abstand-karten);
+			align-items: start;
+		}
+		/* Klebt unter der Kopfleiste am PC (56 px hoch, `Kopfleiste.svelte`). */
+		.ueberblick {
+			position: sticky;
+			top: calc(56px + var(--abstand-4));
+		}
+	}
 	.werkzeug {
 		padding-bottom: var(--abstand-4);
 		overflow-x: auto;

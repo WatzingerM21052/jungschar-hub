@@ -94,7 +94,7 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await expect(page.getByRole('status').getByText('Titel und Gruß geändert.')).toBeVisible();
 
 	// Neuer Plan: Die Vorschau zeigt den automatischen Titel, dann einen eigenen.
-	await page.getByRole('radio', { name: 'Neu', exact: true }).check();
+	await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).check();
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 	await expect(page.getByRole('heading', { name: 'So sehen es die Familien' })).toBeVisible();
 	await expect(titel(page, 'Fastenzeit & Ostern', 3)).toBeVisible();

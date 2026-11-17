@@ -21,8 +21,8 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('minis');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretung/ }))
-			.toHaveAccessibleName('Vertretung (1)');
+			.element(page.getByRole('radio', { name: /^Heute/ }))
+			.toHaveAccessibleName('Heute (2)');
 		const wartet = v('v-start-wartet')!;
 		const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 		await expect.element(karte).toBeVisible();
@@ -116,7 +116,7 @@ describe('Leitung: Minis-Plan', () => {
 	it('Entwurf erscheint schraffiert im Regal (nur Leitung)', async () => {
 		anmelden('minis');
 		await render(Seite);
-		await page.getByRole('radio', { name: 'Neu', exact: true }).click();
+		await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).click();
 		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await page.getByRole('tab', { name: /Entwurf/ }).click();
@@ -135,7 +135,7 @@ describe('Leitung: Minis-Plan', () => {
 });
 
 describe('Leitung: Minis-Plan, P9b', () => {
-	it('vier kurze Reiter: Vertretung, Plan, Neu, Minis', async () => {
+	it('vier Reiter: Heute, Plan, Neuer Plan, Minis (D4)', async () => {
 		anmelden('minis');
 		await render(Seite);
 		const namen = page
@@ -143,7 +143,7 @@ describe('Leitung: Minis-Plan, P9b', () => {
 			.getByRole('radio')
 			.elements()
 			.map((r) => r.parentElement?.textContent?.trim());
-		expect(namen).toEqual(['Vertretung (1)', 'Plan', 'Neu', 'Minis']);
+		expect(namen).toEqual(['Heute (2)', 'Plan', 'Neuer Plan', 'Minis']);
 		await page.getByRole('radio', { name: 'Minis', exact: true }).click();
 		await expect.element(page.getByText(/davon 3 Oberminis/)).toBeVisible();
 	});
@@ -185,8 +185,8 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		});
 		await render(Seite);
 		await expect
-			.element(page.getByRole('radio', { name: /^Vertretung/ }))
-			.toHaveAccessibleName('Vertretung (1)');
+			.element(page.getByRole('radio', { name: /^Heute/ }))
+			.toHaveAccessibleName('Heute (2)');
 		expect(page.getByRole('button', { name: /^Bestätigen/ }).elements()).toHaveLength(1);
 	});
 
@@ -199,5 +199,32 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		expect(document.querySelector('.heft')!.textContent).toContain('(Obermini)');
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
+	});
+});
+
+describe('Leitung: Minis-Plan, D4 „Heute“', () => {
+	it('Satz im Kopf: offene Punkte und Plan-Ende, nach dem Erledigen eine Sache weniger', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await expect
+			.element(page.getByText('Zwei Dinge warten auf euch. Der Plan reicht bis 9. Jänner.'))
+			.toBeVisible();
+		await page.getByRole('button', { name: /^Bestätigen:/ }).click();
+		await dialog('Vertretung bestätigen?').getByRole('button', { name: 'Bestätigen' }).click();
+		await expect
+			.element(page.getByText('Eine Sache wartet auf euch. Der Plan reicht bis 9. Jänner.'))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('radio', { name: /^Heute/ }))
+			.toHaveAccessibleName('Heute (1)');
+	});
+
+	it('Satz im Kopf: ohne offene Punkte „Alles erledigt.“', async () => {
+		anmelden('minis');
+		demo.vertretungen = [];
+		await render(Seite);
+		await expect
+			.element(page.getByText('Alles erledigt. Der Plan reicht bis 9. Jänner.'))
+			.toBeVisible();
 	});
 });
