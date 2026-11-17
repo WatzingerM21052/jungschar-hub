@@ -10,9 +10,10 @@
 	 *
 	 * D1 (Spez. §3.1, Designbild §5.2): eine Karte statt des gestrichelten
 	 * Kastens, Titel in Serif, höchstens eine Aktion (Link oder Knopf). Ab
-	 * 480 px steht die Grafik links, darunter alles mittig untereinander. Die
-	 * Bilder bleiben 120 × 90 (querformatig); die quadratischen Vignetten
-	 * kommen mit D2.
+	 * 480 px steht die Grafik links, darunter alles mittig untereinander.
+	 *
+	 * D2 (Spez. §4, Designbild §5.2): die quadratische Vignette in 112 × 112 auf
+	 * einer Kachel (Petrol 50, Radius 16), nie gestreckt.
 	 */
 	let {
 		titel,
@@ -23,7 +24,7 @@
 </script>
 
 <div class="leer" role="status">
-	<img src={asset(leerBild(bild))} alt="" width="120" height="90" />
+	<img src={asset(leerBild(bild))} alt="" width="112" height="112" />
 	<div class="worte">
 		<strong>{titel}</strong>
 		{#if text}<p>{text}</p>{/if}
@@ -45,8 +46,11 @@
 	img {
 		display: block;
 		flex: 0 0 auto;
-		width: 120px;
-		height: 90px;
+		width: 112px;
+		height: 112px;
+		object-fit: contain;
+		background: var(--farbe-petrol-50);
+		border-radius: var(--radius-mittel);
 	}
 	.worte {
 		min-width: 0;

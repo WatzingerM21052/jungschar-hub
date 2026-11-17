@@ -40,12 +40,12 @@ describe('Bühne', () => {
 	it('Vignette mit alt="" und ohne Verzerrung; klein 64 px', async () => {
 		const { container } = await render(Buehne, {
 			titel: 'Lager',
-			bild: 'bilder/leer/lagerfeuer.svg',
+			bild: 'bilder/vignetten/leuchter.svg',
 			bildGroesse: 'klein'
 		});
 		const bild = container.querySelector('img')!;
 		expect(bild.getAttribute('alt')).toBe('');
-		expect(bild.getAttribute('src')).toContain('bilder/leer/lagerfeuer.svg');
+		expect(bild.getAttribute('src')).toContain('bilder/vignetten/leuchter.svg');
 		expect(getComputedStyle(bild).objectFit).toBe('contain');
 		expect(bild.getBoundingClientRect().width).toBe(64);
 	});

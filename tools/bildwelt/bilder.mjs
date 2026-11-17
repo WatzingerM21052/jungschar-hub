@@ -1,6 +1,7 @@
 // Bildwelt des Jungschar-Hubs als eigene SVG-Serie (Phase 4, Art Direction in
 // docs/design-rework-2.0/art-direction.md). Erzeugt Aktions-Titelbilder,
-// Leerzustände, Abzeichen, Album-Cover und Fundstücke.
+// Abzeichen, Album-Cover, Fundstücke, Vignetten (auch für Leerzustände) und
+// die Szene „Kirchweg“ (D2, Designbild §4).
 //
 // Aufruf aus dem Repo-Wurzelordner:  node tools/bildwelt/bilder.mjs
 // Die Dateien landen unter apps/web/static/bilder/. Alles ist eigene Grafik,
@@ -687,60 +688,7 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 	}
 }
 
-/* ── Leerzustände (4:3, freigestellt auf weichem Boden) ────────────────── */
-{
-	const w = 320;
-	const h = 240;
-	const boden = (defs) => {
-		const [d, f] = verlauf('#d9e9c8', '#c3dcae');
-		defs.push(d);
-		return `<ellipse cx="160" cy="196" rx="138" ry="30" fill="${f}"/>`;
-	};
-	const halme = (z) => {
-		let d = '';
-		for (const x of [46, 78, 232, 262, 284]) {
-			const g = 8 + z() * 6;
-			d += `M${x - 5} 198q1 ${r(-g * 0.8)} -3 ${r(-g)}M${x} 198v${r(-g * 1.2)}M${x + 5} 198q-1 ${r(-g * 0.8)} 3 ${r(-g)}`;
-		}
-		return `<path d="${d}" fill="none" stroke="${F.wiese[3]}" stroke-width="2" stroke-linecap="round"/>`;
-	};
-	{
-		const defs = [];
-		const z = zufall(5);
-		schreiben('leer/lagerfeuer.svg', svg(w, h, defs, boden(defs) + halme(z) + feuer(160, 190, 1.55, defs)));
-	}
-	{
-		const defs = [];
-		const z = zufall(6);
-		schreiben(
-			'leer/wegweiser.svg',
-			svg(w, h, defs, boden(defs) + halme(z) + `<ellipse cx="226" cy="200" rx="13" ry="8" fill="${F.sand[2]}"/><ellipse cx="96" cy="204" rx="9" ry="6" fill="${F.sand[1]}"/>` + wegweiser(160, 198, 2, F.wiese[3]))
-		);
-	}
-	{
-		const defs = [];
-		const z = zufall(7);
-		const [dp, fp] = verlauf('#efe3c6', '#dcc79c');
-		defs.push(dp);
-		schreiben(
-			'leer/lichtung.svg',
-			svg(
-				w,
-				h,
-				defs,
-				boden(defs) +
-					`<path d="M140 222C150 204 176 200 168 186C164 178 152 176 150 168L156 167C160 174 176 176 182 186C192 202 172 208 196 222Z" fill="${fp}"/>` +
-					fichte(78, 196, 150, F.nah[0]) +
-					laubbaum(120, 192, 104, F.mitte[2], F.mitte[1]) +
-					fichte(246, 198, 160, F.mitte[2]) +
-					laubbaum(204, 190, 86, '#3f8478', '#6aa69c') +
-					halme(z) +
-					vogel(160, 60, 1.1) +
-					vogel(184, 74, 0.8)
-			)
-		);
-	}
-}
+// Leerzustände: seit D2 die Vignetten Lagerfeuer, Lichtung und Wegweiser (unten).
 
 /* ── Abzeichen (1:1, gestickter Aufnäher) ──────────────────────────────── */
 {

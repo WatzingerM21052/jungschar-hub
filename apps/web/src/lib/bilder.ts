@@ -23,8 +23,11 @@ const abzeichen = [
 export const fundBilder = ['flasche', 'kappe', 'schuh', 'jacke', 'federpennal'] as const;
 export type FundBild = (typeof fundBilder)[number];
 
-/** Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts da), Wegweiser (hier geht es nicht weiter). */
-export type LeerBild = 'lagerfeuer' | 'lichtung' | 'wegweiser';
+/**
+ * Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts
+ * da), Wegweiser (hier geht es nicht weiter). Seit D2 die Vignette gleichen Namens.
+ */
+export type LeerBild = Extract<Vignette, 'lagerfeuer' | 'lichtung' | 'wegweiser'>;
 
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
 	(liste as readonly string[]).includes(id);
@@ -50,7 +53,7 @@ export function fundBild(bild: string | undefined) {
 }
 
 export function leerBild(bild: LeerBild) {
-	return `bilder/leer/${bild}.svg` as const;
+	return vignetteBild(bild);
 }
 
 /**
