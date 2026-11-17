@@ -26,6 +26,7 @@ import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
 import {
 	demo,
 	familienKennungenDerGruppe,
@@ -141,7 +142,7 @@ export function entwurfsHinweise(w: Pick<Dienstwoche, 'id' | 'minis' | 'alle'>):
 
 /**
  * Vorschlag erstellen (bzw. neu vorschlagen): Teams aus `teamsBilden`
- * (gerecht nach den bisherigen Dienstwochen), Wochen aus `vorschlag`, ab dem
+ * (gerecht nach den Diensten der letzten 12 Monate, P9f1), Wochen aus `vorschlag`, ab dem
  * Sonntag der Woche von `ab`. Ein bestehender Entwurf wird ersetzt; die
  * Umkehr stellt ihn wieder her.
  */
@@ -158,7 +159,9 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 		bisher: veroeffentlichte(),
 		ab: start,
 		wochen: anzahl,
-		alleWochen: weihnachtsTage()
+		alleWochen: weihnachtsTage(),
+		// P9f1 (Spez. §2): gerecht nach dem, wer wirklich da war (letzte 12 Monate).
+		zaehlung: dienstZaehlungJetzt()
 	});
 	// Welches Team in welcher Woche dran ist, wie in `vorschlag`: Wochen für alle zählen nicht.
 	const teamJeWoche: Record<string, number> = {};

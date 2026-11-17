@@ -51,8 +51,10 @@ import {
 	wechselAnnehmen,
 	wechselVorschlagen,
 	wechselZurueckziehen,
-	widerrufen
+	widerrufen,
+	demoJetzt
 } from './zustand.svelte';
+import { lokalIso, startEingesprungen } from './minis';
 import {
 	alleGottesdienste,
 	kannNichtMelden,
@@ -236,7 +238,8 @@ describe('Demo-Zustand: Leitung', () => {
 		demoZuruecksetzen();
 		expect(demo.rolle).toBe('eltern');
 		expect(vertretung('v-start-wartet')?.bestaetigt).toBe(false);
-		expect(demo.vertretungen).toHaveLength(2);
+		// P9f1: dazu ggf. Elias' Einspringen relativ zum Datum (`startEingesprungen`).
+		expect(demo.vertretungen).toHaveLength(2 + startEingesprungen(lokalIso(demoJetzt())).length);
 		expect(demo.zeitraeume).toHaveLength(1);
 	});
 });

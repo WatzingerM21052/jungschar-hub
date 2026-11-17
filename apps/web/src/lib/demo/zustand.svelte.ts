@@ -3,8 +3,11 @@
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
 import {
+	lokalIso,
+	startAnwesenheiten,
 	startAusgaben,
 	startDienstwochen,
+	startEingesprungen,
 	startMinisMerkmale,
 	startVertretungen,
 	startZeitraeume,
@@ -14,6 +17,7 @@ import {
 	type MiniZeitraum
 } from './minis';
 import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
+import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { startAbzeichen, startAnwesenheit } from './gruppen';
@@ -116,6 +120,12 @@ export type { Rolle } from './konten';
 export type Umkehr = () => void;
 
 function startzustand() {
+	// P9f1: Einspringen und „Wer war da?“ entstehen relativ zur Demo-Zeit.
+	const jetzt = lokalIso(demoJetzt());
+	const vertretungen = [
+		...structuredClone(startVertretungen),
+		...startEingesprungen(jetzt)
+	] as Vertretung[];
 	return {
 		/**
 		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
@@ -133,7 +143,13 @@ function startzustand() {
 		dienstwochen: structuredClone(startDienstwochen) as Dienstwoche[],
 		/** P9c: die Ausgaben des Plans (je Veröffentlichen eine), für Katalog und Archiv. */
 		ausgaben: structuredClone(startAusgaben) as Ausgabe[],
-		vertretungen: structuredClone(startVertretungen) as Vertretung[],
+		vertretungen,
+		/**
+		 * P9f1: „Wer war da?“ je Gottesdienst, höchstens ein Datensatz je
+		 * Gottesdienst. Gelöscht wird mit dem Archiv nach 12 Monaten
+		 * (`ARCHIV_MONATE`); das echte Löschen kommt mit dem Backend (#38).
+		 */
+		minisAnwesenheit: startAnwesenheiten(jetzt, vertretungen) as MinisAnwesenheit[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
