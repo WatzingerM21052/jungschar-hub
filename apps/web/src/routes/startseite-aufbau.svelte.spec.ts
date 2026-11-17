@@ -18,12 +18,18 @@ import Seite from './+page.svelte';
  */
 const heute = demoStichtag(tagSchluessel(new Date()));
 
-/** Namen der Regionen in Dokumentreihenfolge. */
+/**
+ * Namen der Regionen in Dokumentreihenfolge, ohne die Dienst-Karte: Sie ist
+ * seit D3 eine Bühne, benannt nach dem Zeitraum bzw. nächsten Gottesdienst,
+ * und steht je nach Stichtag da (eigener Test unten).
+ */
 const regionen = () =>
-	[...document.querySelectorAll('section[aria-labelledby]')].map((el) => {
-		const text = document.getElementById(el.getAttribute('aria-labelledby')!)?.textContent ?? '';
-		return text.trim().replace(/ ·.*$/, '');
-	});
+	[...document.querySelectorAll('section[aria-labelledby]')]
+		.filter((el) => !el.closest('.dienstkarte'))
+		.map((el) => {
+			const text = document.getElementById(el.getAttribute('aria-labelledby')!)?.textContent ?? '';
+			return text.trim().replace(/ ·.*$/, '');
+		});
 const karten = () =>
 	page
 		.getByRole('region', { name: 'Weitere Erlebnisse' })
@@ -44,13 +50,8 @@ describe('Startseite: Aufbau je Rolle', () => {
 		zeigen('eltern');
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(document.querySelector('h1')!.textContent).toMatch(/^Hallo, /);
-		// P9e: Die Dienst-Karte ist eine eigene Region, ihr Name hängt vom Stichtag ab.
-		expect(regionen().filter((r) => !/Dienst|dran|gebeten|geschafft/.test(r))).toEqual([
-			'Als Nächstes',
-			'Aufgaben',
-			'Neuigkeiten',
-			'Weitere Erlebnisse'
-		]);
+		// P9e: Die Dienst-Karte ist eine eigene Region, ihr Name hängt vom Stichtag ab (`regionen` lässt sie aus).
+		expect(regionen()).toEqual(['Als Nächstes', 'Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
 		expect(karten()).toEqual(['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung']);
 		const landschaft = document.querySelector('.landschaft')!;
 		expect(landschaft.getAttribute('aria-hidden')).toBe('true');
@@ -227,7 +228,9 @@ describe('Startseite: Dienst-Karte (P9e)', () => {
 	it('steht für Eltern mit Minis da und führt zu den Minis', async () => {
 		anmelden('eltern');
 		render(Seite, {} as never);
-		const karte = page.getByRole('region', { name: /Dienstwoche|dran|gebeten|geschafft/ });
+		// D3: eine Bühne in `.dienstkarte`, ihr Name hängt vom Stichtag ab.
+		await expect.poll(() => document.querySelector('.dienstkarte section')).not.toBeNull();
+		const karte = page.elementLocator(document.querySelector('.dienstkarte section')!);
 		await expect.element(karte).toBeVisible();
 		await expect
 			.element(karte.getByRole('link', { name: 'Zu den Dienstwochen' }))

@@ -42,10 +42,8 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 	await expect(page.getByRole('main').getByText('Gruppenstunde Füchse')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	// P9a: die eigene nächste Dienstwoche statt einzelner Dienste.
-	await expect(
-		page.getByRole('region', { name: /Dienstwoche|dran|gebeten|geschafft/ })
-	).toBeVisible();
+	// P9a: die eigene nächste Dienstwoche statt einzelner Dienste (D3: Bühne in `.dienstkarte`).
+	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
 });
 
 test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansicht', async ({
@@ -57,9 +55,7 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(
-		page.getByRole('region', { name: /Dienstwoche|dran|gebeten|geschafft/ })
-	).toBeVisible();
+	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
 });
 
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {

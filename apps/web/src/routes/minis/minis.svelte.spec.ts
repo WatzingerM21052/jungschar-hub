@@ -40,6 +40,8 @@ const vertretungen: Vertretung[] = [
 const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
 const dialog = (name: string) => page.getByRole('dialog', { name });
 const reiter = (name: string | RegExp) => page.getByRole('radio', { name });
+/** D3: Die Dienst-Bühne ist über ihren Titel benannt, die Überzeile trägt „… ist dran“. */
+const ueberzeile = () => document.querySelector('.dienstkarte .ueber')?.textContent;
 
 beforeEach(() => {
 	demoZuruecksetzen();
@@ -53,9 +55,9 @@ describe('Meine Wochen', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await expect.element(reiter('Meine Wochen')).toBeChecked();
-		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche von Jonas' });
+		const naechste = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
 		await expect.element(naechste).toBeVisible();
-		expect(naechste.element().textContent).toContain('27. Dezember – 2. Jänner');
+		expect(ueberzeile()).toBe('Nächste Dienstwoche von Jonas');
 		await expect.element(naechste.getByText('Pfarrgottesdienst')).toBeVisible();
 		await expect.element(naechste.getByText('Neujahr')).toBeVisible();
 		expect(naechste.getByText('Neujahr').element().closest('li')!.classList).toContain('feiertag');
@@ -85,7 +87,8 @@ describe('Meine Wochen', () => {
 		await frage.getByRole('button', { name: 'Abmelden' }).click();
 		const meldung = demo.vertretungen.find((x) => x.von === 'k-jonas')!;
 		expect(meldung).toMatchObject({ gottesdienstId: 'm-1227', bestaetigt: false });
-		await expect.element(page.getByText('Vertretung gesucht')).toBeVisible();
+		const buehne = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+		await expect.element(buehne.getByText('Vertretung gesucht')).toBeVisible();
 		await page.getByRole('button', { name: /zurückziehen$/ }).click();
 		expect(demo.vertretungen.some((x) => x.von === 'k-jonas')).toBe(false);
 		expect(page.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
@@ -155,8 +158,9 @@ describe('Meine Wochen', () => {
 		demo.dienstwochen[1].minis.push('k-lena');
 		await render(Seite);
 		await expect
-			.element(page.getByRole('region', { name: 'Nächste Dienstwoche von Jonas und Lena' }))
+			.element(page.getByRole('region', { name: '27. Dezember – 2. Jänner' }))
 			.toBeVisible();
+		expect(ueberzeile()).toBe('Nächste Dienstwoche von Jonas und Lena');
 		expect(page.getByRole('button', { name: /^Lena kann nicht/ }).elements()).toHaveLength(2);
 	});
 });
@@ -165,8 +169,9 @@ describe('Anrede (W2)', () => {
 	it('Jugendliche sprechen in ich/du', async () => {
 		anmelden('jugend');
 		await render(Seite);
-		const naechste = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		const naechste = page.getByRole('region', { name: '3.–9. Jänner' });
 		await expect.element(naechste).toBeVisible();
+		expect(ueberzeile()).toBe('Nächste Dienstwoche');
 		await naechste
 			.getByRole('button', { name: /^Ich kann nicht/ })
 			.first()
@@ -379,9 +384,9 @@ describe('P9e: Dienst-Karte und Kalender', () => {
 			}
 		];
 		await render(Seite);
-		const karte = page.getByRole('region', { name: 'Nächste Dienstwoche' });
+		const karte = page.getByRole('region', { name: '20.–26. Dezember' });
 		await expect.element(karte).toBeVisible();
-		expect(karte.element().textContent).toContain('20.–26. Dezember');
+		expect(ueberzeile()).toBe('Nächste Dienstwoche');
 		expect(karte.element().textContent).toMatch(/in \d+ Tagen|ab morgen/);
 		expect(karte.element().textContent).toContain('Woche für alle');
 	});
@@ -404,24 +409,27 @@ describe('P9e: Dienst-Karte und Kalender', () => {
 			}
 		];
 		await render(Seite);
-		const karte = page.getByRole('region', {
-			name: 'Diese Woche ist Jonas dran'
-		});
+		// D3: Titel ist der nächste Gottesdienst („heute 23:59“, „morgen 23:59“ oder „Sa., … · 23:59“).
+		const karte = page.getByRole('region', { name: /23:59$/ });
 		await expect.element(karte).toBeVisible();
-		expect(karte.element().classList.contains('laeuft')).toBe(true);
+		expect(ueberzeile()).toBe('Diese Woche ist Jonas dran');
+		expect(karte.element().classList.contains('hervor')).toBe(true);
 		expect(karte.element().textContent).toContain('Testmesse');
 		await expect.element(karte.getByRole('button', { name: /Jonas kann nicht/ })).toBeVisible();
 	});
 
-	it('„In meinen Kalender“ nur mit kommenden eigenen Diensten, mit Hinweis', async () => {
+	it('„In meinen Kalender“ nur mit kommenden eigenen Diensten, mit Hinweis im ⓘ', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		await expect.element(page.getByRole('button', { name: 'In meinen Kalender' })).toBeVisible();
+		// D3: Icon-Knopf in der Knopfzeile der Bühne, der Hinweis steht im ⓘ daneben.
+		const buehne = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+		await expect.element(buehne.getByRole('button', { name: 'In meinen Kalender' })).toBeVisible();
+		await buehne.getByRole('button', { name: 'Was heißt „Kalender-Datei“?' }).click();
 		await expect
 			.element(
-				page.getByText('Der Kalender aktualisiert sich nicht von selbst.', {
-					exact: false
-				})
+				page
+					.getByRole('dialog', { name: 'Kalender-Datei' })
+					.getByText('Der Kalender aktualisiert sich nicht von selbst.', { exact: false })
 			)
 			.toBeVisible();
 	});

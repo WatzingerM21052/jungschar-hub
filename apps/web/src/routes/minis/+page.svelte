@@ -1,16 +1,19 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import Zeile from '#lib/components/Zeile.svelte';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import {
 		gottesdienstKommend,
@@ -44,9 +47,10 @@
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
-	import { dran as dranVon, eigeneDienste } from '#lib/minis/dran.ts';
+	import { dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
 	import { ICS_DATEINAME, icsText } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
+	import { zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import { minisGlossar, wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -107,6 +111,12 @@
 	);
 	const kartenNamen = $derived(fuerKind && stand.zustand !== 'keine' ? stand.minis.map(name) : []);
 	const weitere = $derived(kommende.filter((w) => w.id !== kartenWoche?.id));
+	// D3 (Spez. §3.1): „Mit wem“ – die übrigen Minis der Woche, Namen wie im Plan.
+	const mitWem = $derived(
+		kartenWoche && !kartenWoche.alle
+			? kartenWoche.minis.filter((id) => !minis.includes(id)).map(name)
+			: []
+	);
 
 	// Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne Namen.
 	const dienste = $derived(eigeneDienste(dranEingabe));
@@ -374,45 +384,77 @@
 	{/if}
 {/snippet}
 
-<!-- Die Gottesdienste einer Woche, je eigenem Mini mit „Ich kann nicht“ oder Status. -->
+<!--
+	Die Gottesdienste einer Woche (D3, Spez. §3.1): je Gottesdienst eine Zeile
+	mit Datumsmarke im Ton der Zeit im Kirchenjahr, darunter bzw. daneben je
+	eigenem Mini „… kann nicht“ (Umriss) oder der Status mit „Zurückziehen“.
+-->
 {#snippet woche(w: Dienstwoche, mitKnoepfen: boolean)}
 	{@const eigene = eigeneIn(w)}
 	<ul class="gottesdienste">
 		{#each derWoche(w) as g (g.id)}
-			<li class:feiertag={g.feiertag}>
-				<div class="gd-kopf">
-					<span class="gd-zeit">{wann(g)}</span>
-					<span class="gd-titel">{g.titel}</span>
+			{@const tag = g.start.slice(0, 10)}
+			{@const zeilen = eigene.filter(
+				(mini) => meldungVon(w, g, mini) || (mitKnoepfen && kommend(g))
+			)}
+			<li class="gd" class:feiertag={g.feiertag}>
+				<div class="gd-zeile">
+					<Zeile titel={g.titel} text="{uhrzeit(g.start)} · {g.ort}">
+						{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
+					</Zeile>
 				</div>
-				{#each eigene as mini (mini)}
-					{@const meldung = meldungVon(w, g, mini)}
-					<div class="gd-zeile">
-						{#if mehrereMinis}<span class="wer">{name(mini)}</span>{/if}
-						{#if meldung}
-							{@render status(meldung)}
-							{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
-								<Knopf
-									variante="leise"
-									aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
-										g.start
-									)} zurückziehen"
-									onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
-								>
-							{/if}
-						{:else if mitKnoepfen && kommend(g)}
-							{@const text = kannNichtText(mini)}
-							<Knopf
-								aria-label="{text}: {formatTag(g.start)}"
-								onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
-							>
-						{/if}
+				{#if zeilen.length}
+					<div class="gd-aktionen">
+						{#each zeilen as mini (mini)}
+							{@const meldung = meldungVon(w, g, mini)}
+							<div class="gd-mini">
+								{#if mehrereMinis}<Namensmarke vorname={name(mini)} groesse={24} />{/if}
+								{#if meldung}
+									{@render status(meldung)}
+									{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
+										<Knopf
+											variante="leise"
+											aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
+												g.start
+											)} zurückziehen"
+											onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
+										>
+									{/if}
+								{:else}
+									{@const text = kannNichtText(mini)}
+									<Knopf
+										aria-label="{text}: {formatTag(g.start)}"
+										onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
+									>
+								{/if}
+							</div>
+						{/each}
 					</div>
-				{/each}
+				{/if}
 			</li>
 		{:else}
-			<li class="leise">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
+			<li class="leise keine">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
 		{/each}
 	</ul>
+{/snippet}
+
+<!-- Kalender als Icon-Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1). -->
+{#snippet kalender()}
+	{#if dienste.length}
+		<span class="kalender">
+			<button
+				type="button"
+				class="icon-knopf umriss"
+				aria-label="In meinen Kalender"
+				title="In meinen Kalender"
+				onclick={inKalender}><Icon name="calendar" groesse={20} /></button
+			>
+			<Erklaerung
+				titel="Kalender-Datei"
+				text="Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung bitte noch einmal übernehmen."
+			/>
+		</span>
+	{/if}
 {/snippet}
 
 <!-- Kopf einer Woche: der Zeitraum als Überschrift, bei mehreren Minis mit Namen. -->
@@ -435,19 +477,15 @@
 		/>
 	{:else}
 		<div class="haupt-karte">
-			<DienstKarte dran={stand} namen={kartenNamen} {heute}>
+			<DienstKarte
+				dran={stand}
+				namen={kartenNamen}
+				{mitWem}
+				{heute}
+				aktionen={dienste.length ? kalender : undefined}
+			>
 				{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
 			</DienstKarte>
-		</div>
-	{/if}
-
-	{#if dienste.length}
-		<div class="kalender">
-			<Knopf onclick={inKalender}>In meinen Kalender</Knopf>
-			<p class="leise">
-				Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung
-				bitte noch einmal übernehmen.
-			</p>
 		</div>
 	{/if}
 
@@ -710,14 +748,9 @@
 		max-width: 720px;
 	}
 	.kalender {
-		max-width: 720px;
-		margin-top: var(--abstand-3);
-		display: grid;
-		gap: var(--abstand-2);
-		justify-items: start;
-	}
-	.kalender p {
-		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
 	}
 	.datum {
 		font-size: var(--text-klein);
@@ -748,54 +781,65 @@
 		color: var(--text-leise);
 		font-size: 14px;
 	}
+	/* Gottesdienste: weiße innere Fläche in der Bühne bzw. Karte (Spez. §3.1). */
 	.gottesdienste {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: var(--abstand-1);
 		display: flex;
 		flex-direction: column;
+		background: var(--flaeche);
+		border-radius: var(--radius-mittel);
 	}
-	.gottesdienste > li {
+	.gd {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
-		padding: var(--abstand-2) 0;
+		gap: var(--abstand-1);
+		padding: var(--abstand-1) 0;
 		border-top: 1px solid var(--farbe-linie);
+		min-width: 0;
 	}
-	.gottesdienste > li:first-child {
+	.gd:first-child {
 		border-top: none;
 	}
-	.gd-kopf {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--abstand-2);
-		align-items: baseline;
-	}
-	.gd-zeit {
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	.gd-titel {
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	/* Feiertage wie am Papierplan rot hervorgehoben. */
-	.feiertag .gd-titel,
-	.feiertag .gd-zeit,
-	.feiertag-karte h2 {
-		color: var(--farbe-wappen-rot);
-	}
 	.gd-zeile {
+		flex: 1;
+		min-width: 0;
+	}
+	/* Knöpfe und Status am Handy unter dem Text, bündig mit ihm (Marke 48 + Abstände). */
+	.gd-aktionen {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		padding: 0 var(--abstand-2) var(--abstand-2) calc(48px + var(--abstand-3) + var(--abstand-2));
+		min-width: 0;
+	}
+	@media (min-width: 600px) {
+		.gd {
+			flex-direction: row;
+			align-items: center;
+		}
+		.gd-aktionen {
+			align-items: flex-end;
+			padding: 0 var(--abstand-2) 0 0;
+			max-width: 50%;
+		}
+	}
+	.gd-mini {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-1) var(--abstand-3);
 		min-width: 0;
 	}
-	.wer {
-		font-weight: 700;
-		font-size: 14px;
+	.keine {
+		padding: var(--abstand-2) var(--abstand-3);
+	}
+	/* Feiertage wie am Papierplan rot hervorgehoben. */
+	.feiertag :global(.titel),
+	.feiertag-karte h2 {
+		color: var(--farbe-wappen-rot);
 	}
 	.status {
 		display: inline-flex;
@@ -895,6 +939,22 @@
 	.icon-knopf:focus-visible {
 		background: var(--zweit-flaeche);
 		color: var(--text);
+	}
+	/* Kalender: Icon-Knopf als Umriss, 44 px (wie Knopf „neben“). */
+	.icon-knopf.umriss {
+		width: 44px;
+		height: 44px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.icon-knopf.umriss:is(:hover, :focus-visible) {
+		border-color: var(--akzent);
+		background: var(--akzent-hell);
 	}
 
 	.wer-wahl {
