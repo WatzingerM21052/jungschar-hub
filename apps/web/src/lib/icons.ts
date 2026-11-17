@@ -266,6 +266,15 @@ export const icons = {
 		'M12 17h.01',
 		'M16 17h.01'
 	],
+	// Lucide calendar-clock (D3: Überzeile „Deine Dienstwoche kommt“).
+	'calendar-clock': [
+		'M16 14v2.2l1.6 1',
+		'M16 2v4',
+		'M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5',
+		'M3 10h5',
+		'M8 2v4',
+		{ kreis: { cx: 16, cy: 16, r: 6 } }
+	],
 	star: stern,
 
 	/* Erlaubnisse im Stammblatt (`erlaubnisKatalog`) */

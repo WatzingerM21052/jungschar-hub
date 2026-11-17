@@ -31,6 +31,22 @@ describe('Bühne', () => {
 		expect(section.textContent).toContain('in 6 Tagen');
 	});
 
+	it('Icon vor der Überzeile: Dekoration, das Wort trägt die Aussage', async () => {
+		const { container } = await render(Buehne, {
+			ueber: 'Geschafft',
+			ueberIcon: 'circle-check',
+			titel: 'Deine Dienstwoche'
+		});
+		const ueber = container.querySelector('.ueber')!;
+		const icon = ueber.querySelector('svg')!;
+		expect(icon).not.toBeNull();
+		expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
+		expect(ueber.textContent!.trim()).toBe('Geschafft');
+		// Ohne `ueberIcon` kein Icon.
+		const ohne = await render(Buehne, { ueber: 'Du bist dran', titel: 'X' });
+		expect(ohne.container.querySelector('.ueber svg')).toBeNull();
+	});
+
 	it('Überschrift h3, wenn gewünscht', async () => {
 		const { container } = await render(Buehne, { titel: 'Lager', ueberschrift: 'h3' });
 		expect(container.querySelector('h3')!.textContent).toBe('Lager');
