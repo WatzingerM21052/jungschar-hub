@@ -64,6 +64,8 @@ describe('DienstKarte', () => {
 		await expect.element(k).toBeVisible();
 		expect(hervor()).toBe(true);
 		expect(k.element().querySelector('.ueber')!.textContent).toBe('Diese Woche ist Jonas dran');
+		// Statt des Icons trägt die Vignette (Leuchter) das Bild.
+		expect(k.element().querySelector('img')!.getAttribute('src')).toContain('leuchter.svg');
 		expect(k.element().textContent).toContain('Pfarrgottesdienst');
 		expect(k.element().textContent).toContain('Pfarrkirche');
 		expect(k.element().textContent).toContain('Abendmesse');

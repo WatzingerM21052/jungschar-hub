@@ -160,15 +160,16 @@
 		if (tage < 7) return abstandText(tage);
 		return `in ${mehrzahl(Math.round(tage / 7), 'Woche', 'Wochen')}`;
 	}
-	const anzahlText = (w: Dienstwoche) => {
+	const anzahlText = (w: Dienstwoche, kommendeWoche = true) => {
 		const n = derWoche(w).length;
-		return n ? mehrzahl(n, 'Gottesdienst', 'Gottesdienste') : 'Noch keine Gottesdienste';
+		if (n) return mehrzahl(n, 'Gottesdienst', 'Gottesdienste');
+		return kommendeWoche ? 'Noch keine Gottesdienste' : 'Keine Gottesdienste im Kalender';
 	};
 	/** Danach: „2 Gottesdienste · in 4 Wochen · Advent“, bei Wochen für alle „Woche für alle“. */
 	const danachText = (w: Dienstwoche) =>
 		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${abstand(w.beginn)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 	const vergangenText = (w: Dienstwoche) =>
-		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
+		`${w.alle ? 'Woche für alle' : anzahlText(w, false)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 
 	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
 		demo.vertretungen.find(
@@ -319,6 +320,8 @@
 	}
 
 	// Wann ich nicht kann: Zeiträume der eigenen Minis.
+	// Mit Leerraum an beiden Seiten (Svelte kürzt Rand-Leerraum am Blockende).
+	const TRENNER = ' · ';
 	const tagKurz = (tag: string) => formatTag(`${tag}T12:00`);
 	const meineZeitraeume = $derived(
 		demo.zeitraeume
@@ -475,7 +478,12 @@
 						{#each zeilen as mini (mini)}
 							{@const meldung = meldungVon(w, g, mini)}
 							<div class="gd-mini">
-								{#if mehrereMinis}<Namensmarke vorname={name(mini)} groesse={24} />{/if}
+								<!-- Der Knopf nennt den Namen schon: dann nur der Kreis. -->
+								{#if mehrereMinis}<Namensmarke
+										vorname={name(mini)}
+										groesse={24}
+										mitName={!!meldung}
+									/>{/if}
 								{#if meldung}
 									{@render status(meldung)}
 									{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
@@ -633,13 +641,18 @@
 					</div>
 					{#if mehrereMinis}
 						<!-- Bei mehreren eigenen Minis wählt man im Reiter „Vertretung“, wer übernimmt. -->
-						<Knopf variante="haupt" onclick={() => (bereich = 'vertretung')}>Wer übernimmt?</Knopf>
+						<div class="gesucht-aktion">
+							<Knopf variante="haupt" onclick={() => (bereich = 'vertretung')}>Wer übernimmt?</Knopf
+							>
+						</div>
 					{:else}
-						<Knopf
-							variante="haupt"
-							aria-label="{uebernehmenText}: {formatTag(g.start)} für {name(v.von)}"
-							onclick={() => uebernehmenFragen(v, g)}>{uebernehmenText}</Knopf
-						>
+						<div class="gesucht-aktion">
+							<Knopf
+								variante="haupt"
+								aria-label="{uebernehmenText}: {formatTag(g.start)} für {name(v.von)}"
+								onclick={() => uebernehmenFragen(v, g)}>{uebernehmenText}</Knopf
+							>
+						</div>
 					{/if}
 					{#if offene.length > 1}
 						<Zeile
@@ -675,8 +688,9 @@
 									{#each meineZeitraeume as z (z.id)}
 										<li>
 											<span>
-												{#if mehrereMinis}<strong>{name(z.miniId)}</strong> ·
-												{/if}{tagKurz(z.von)} bis {tagKurz(z.bis)}
+												{#if mehrereMinis}<strong>{name(z.miniId)}</strong>{TRENNER}{/if}{tagKurz(
+													z.von
+												)} bis {tagKurz(z.bis)}
 											</span>
 											<button
 												type="button"
@@ -1015,6 +1029,7 @@
 	}
 	.vertretung-karte {
 		gap: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
 	}
 	.vk-kopf {
 		display: flex;
@@ -1047,6 +1062,16 @@
 	.gesucht {
 		border: 1px solid var(--farbe-linie);
 		gap: var(--abstand-3);
+	}
+	/* Am Handy füllt der Knopf die Breite (Vorlage), am PC so breit wie sein Text. */
+	.gesucht-aktion {
+		display: flex;
+		flex-direction: column;
+	}
+	@media (min-width: 600px) {
+		.gesucht-aktion {
+			align-items: flex-start;
+		}
 	}
 	.gesucht-kopf {
 		display: flex;
