@@ -344,6 +344,19 @@ export const icons = {
 		{ kreis: { cx: 12, cy: 12, r: 10 } },
 		'm9 12 2 2 4-4'
 	],
+	/* Hinweise (D1, Spez. §3.3): `info` ist schon die Sprechblase der Navigation. */
+	'circle-info': [
+		// Lucide „info“: Hinweis „auskunft“
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		'M12 16v-4',
+		'M12 8h.01'
+	],
+	'circle-alert': [
+		// Lucide „circle-alert“: Hinweis „dringend“
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		{ linie: { x1: 12, y1: 8, x2: 12, y2: 12 } },
+		{ linie: { x1: 12, y1: 16, x2: 12.01, y2: 16 } }
+	],
 	search: [
 		// Lucide „search“: Suche in der Anmeldeliste (Rework P10)
 		'm21 21-4.34-4.34',

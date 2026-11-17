@@ -4,6 +4,18 @@
 	/*
 	 * Bestätigungsdialog für verbindliche Aktionen (Ich kann nicht, Vertretung, Anmeldung …).
 	 * Nutzt das native <dialog>: Fokus bleibt im Dialog, Escape bricht ab.
+	 *
+	 * D1 (Spez. §3.2, Designbild §5.1): Am PC 480 px breit und mittig, der
+	 * Hauptknopf rechts, Abbrechen links daneben. Am Handy (unter 600 px) ein
+	 * Blatt unten mit Griffleiste (nur Dekoration, keine Wischgeste) und
+	 * Knöpfen in voller Breite, Hauptknopf oben. Bei langem Inhalt scrollt nur
+	 * die Mitte, Titel und Knöpfe bleiben stehen.
+	 *
+	 * Bewusste Abwägung zur Reihenfolge: Im DOM steht Abbrechen vor Bestätigen
+	 * (bestehende Tests halten). Am Handy dreht `column-reverse` nur die
+	 * Anzeige, die Tab-Reihenfolge läuft dort also von unten nach oben. Am
+	 * Touch-Gerät ohne Tastatur zählt die Sichtfolge; für Tastatur- und
+	 * Screenreader-Nutzer ist „Abbrechen“ zuerst der sichere Standard.
 	 */
 	let {
 		offen = $bindable(false),
@@ -57,6 +69,7 @@
 	}}
 >
 	<div class="inhalt">
+		<span class="griff" aria-hidden="true"></span>
 		<h2 id={titelId}>{titel}</h2>
 		{#if children}<div class="text">{@render children()}</div>{/if}
 		<div class="knoepfe">
@@ -75,7 +88,10 @@
 		border: none;
 		padding: 0;
 		border-radius: var(--radius-gross);
-		width: min(440px, calc(100vw - 32px));
+		width: min(480px, calc(100vw - 32px));
+		max-width: calc(100vw - 32px);
+		max-height: calc(100dvh - 32px);
+		overflow: hidden;
 		background: var(--flaeche);
 		color: var(--text);
 		box-shadow: var(--schatten-ueberlagerung);
@@ -84,22 +100,38 @@
 		background: rgba(11, 40, 42, 0.45);
 		backdrop-filter: blur(2px);
 	}
-	dialog[open] {
-		animation: auf 0.18s ease-out;
+	/* Bewegung nur am Dialog selbst und ohne `transform`; bei reduced motion keine. */
+	@media (prefers-reduced-motion: no-preference) {
+		dialog[open] {
+			animation: auf 0.18s ease-out;
+		}
 	}
 	@keyframes auf {
 		from {
 			opacity: 0;
-			transform: translateY(8px) scale(0.98);
+			translate: 0 8px;
+			scale: 0.98;
 		}
 	}
+	@keyframes hoch {
+		from {
+			translate: 0 100%;
+		}
+	}
+	/* Titel und Knöpfe bleiben stehen, nur `.text` scrollt. */
 	.inhalt {
+		box-sizing: border-box;
+		max-height: inherit;
 		padding: var(--abstand-5);
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
 	}
+	.griff {
+		display: none;
+	}
 	h2 {
+		flex-shrink: 0;
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
@@ -107,15 +139,54 @@
 		line-height: 1.15;
 	}
 	.text {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;
 	}
 	.knoepfe {
+		flex-shrink: 0;
 		display: flex;
 		gap: var(--abstand-2);
 		justify-content: flex-end;
 		flex-wrap: wrap;
 		padding-top: var(--abstand-1);
+	}
+	/* Handy: Blatt unten, Knöpfe in voller Breite, Hauptknopf oben (nur Anzeige). */
+	@media (max-width: 599px) {
+		dialog {
+			margin: auto auto 0;
+			width: 100%;
+			max-width: 100%;
+			max-height: 85dvh;
+			border-radius: var(--radius-gross) var(--radius-gross) 0 0;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			dialog[open] {
+				animation: hoch 0.2s ease-out;
+			}
+		}
+		.inhalt {
+			padding: var(--abstand-2) var(--abstand-4)
+				calc(var(--abstand-4) + env(safe-area-inset-bottom, 0px));
+		}
+		.griff {
+			display: block;
+			flex-shrink: 0;
+			width: 40px;
+			height: 4px;
+			margin: 0 auto var(--abstand-1);
+			border-radius: var(--radius-pille);
+			background: var(--farbe-linie);
+		}
+		.knoepfe {
+			flex-direction: column-reverse;
+			flex-wrap: nowrap;
+		}
+		.knoepfe button {
+			width: 100%;
+		}
 	}
 	/* Wie `Knopf.svelte` (B1 §5): 44 px, Hover/Aktiv nur als Farbe. */
 	button {
