@@ -23,11 +23,11 @@ for (const [breite, hoehe] of [
 		await expect(page.getByRole('heading', { level: 2, name: 'Datumsmarken' })).toBeVisible();
 		await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 
-		// D2: alle elf Vignetten und beide Szenen sind geladen (nicht kaputt).
+		// D2/D3: alle 14 Vignetten (mit den drei Kalendern) und beide Szenen sind geladen (nicht kaputt).
 		await expect(page.getByRole('heading', { level: 2, name: 'Vignetten' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Szene' })).toBeVisible();
 		const bilder = page.locator('.vignetten img, .szene img');
-		await expect(bilder).toHaveCount(13);
+		await expect(bilder).toHaveCount(16);
 		for (const bild of await bilder.all()) {
 			await bild.scrollIntoViewIfNeeded();
 			await expect

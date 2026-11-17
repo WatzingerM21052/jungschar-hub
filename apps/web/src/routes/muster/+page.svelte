@@ -21,7 +21,11 @@
 	 * bei 390 und 1440 px und als Nachschlagewerk für D3 bis D6.
 	 *
 	 * D2 (Spez. §5): Abschnitte „Vignetten“ und „Szene“; die Bühnen zeigen
-	 * jetzt Vignetten (Leuchter bei „Du bist dran“, Zelt bei „Lager 2027“).
+	 * jetzt Vignetten (Zelt bei „Lager 2027“).
+	 *
+	 * D3 (Designbild §9.2): „Du bist dran“ zeigt die Lage selbst (markierter
+	 * Kalender) und trägt ein Icon in der Überzeile. Das Raster „Vignetten“
+	 * zeigt auch die drei Kalender (dran, erledigt, leer).
 	 */
 
 	/** Tage mit ihrer Zeit im Kirchenjahr: Farbe und Name aus `kirchenjahr.ts`. */
@@ -67,9 +71,10 @@
 		<div class="raster">
 			<Buehne
 				ueber="Du bist dran"
+				ueberIcon="calendar-clock"
 				titel="22.–28. November"
 				text="in 6 Tagen · mit Hannah und Jonas"
-				bild={vignetteBild('leuchter')}
+				bild={vignetteBild('kalender-dran')}
 			>
 				<div class="weisse-zeile">
 					<Zeile titel="Christkönig" text="9:30 · Pfarrkirche · 15 Min. vorher da sein">
