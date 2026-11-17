@@ -175,7 +175,10 @@ describe('Gehe zu und Heute', () => {
 		await page.getByRole('button', { name: /^Archiv/ }).click();
 		await page.getByRole('button', { name: 'Heute' }).click();
 		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
-		await expect.element(page.getByText(/· jetzt/)).toBeVisible();
+		// D4: „jetzt“ als kleine Marke neben dem Zeitnamen.
+		const jetzt = document.querySelector<HTMLElement>('.heft .woche.jetzt .jetzt-marke');
+		expect(jetzt?.textContent?.trim()).toMatch(/jetzt$/);
+		await expect.element(jetzt!).toBeVisible();
 	});
 });
 
@@ -263,30 +266,57 @@ describe('Wochenzeilen', () => {
 		const zeilen = [...document.querySelectorAll<HTMLElement>('.heft .woche')];
 		// 20.–26.12.: So–Mi Advent (violett), Do–Sa Weihnachtszeit (gold).
 		const christwoche = zeilen[10];
-		expect(christwoche.querySelector('.zeitraum')!.textContent).toContain('20.12.');
+		// D4: Die Datumsmarke trägt das Datum (vorgelesen ausgeschrieben).
+		expect(christwoche.querySelector('.datumsmarke')!.textContent).toContain(
+			'20. bis 26. Dezember'
+		);
 		expect(christwoche.querySelector('.zeit')!.textContent).toContain('Advent → Weihnachtszeit');
 		const teile = [...christwoche.querySelectorAll<HTMLElement>('.strich .teil')];
 		expect(teile.map((t) => getComputedStyle(t).flexGrow)).toEqual(['4', '3']);
 		expect(teile[0].getAttribute('style')).toContain('--liturgie-violett');
 		expect(teile[1].getAttribute('style')).toContain('--liturgie-weiss');
-		// Eine reine Woche hat einen Teil mit 7 Tagen.
-		const rein = [...zeilen[0].querySelectorAll<HTMLElement>('.strich .teil')];
-		expect(rein.map((t) => getComputedStyle(t).flexGrow)).toEqual(['7']);
+		// D4: Eine reine Woche hat keinen Strich, die Marke trägt den Ton.
+		expect(zeilen[0].querySelector('.strich')).toBeNull();
 		expect(zeilen[0].querySelector('.zeit')!.textContent).not.toContain('→');
 	});
 
-	it('Zeitname immer klein unter dem Datum, in jeder Zeile gleich (E-P9c2-2)', async () => {
+	it('Zeitname immer klein neben der Datumsmarke, in jeder Zeile gleich (E-P9c2-2, D4)', async () => {
 		zeigen();
 		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const links = new Set<number>();
 		for (const w of document.querySelectorAll<HTMLElement>('.heft .woche')) {
-			const kopf = w.querySelector<HTMLElement>('.kopf')!;
-			const datum = kopf.querySelector<HTMLElement>(':scope > .zeitraum')!;
-			const zeit = kopf.querySelector<HTMLElement>(':scope > .zeit')!;
-			expect(datum.compareDocumentPosition(zeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-			expect(zeit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-				datum.getBoundingClientRect().bottom - 1
+			const marke = w.querySelector<HTMLElement>(':scope > .marke')!;
+			const zeit = w.querySelector<HTMLElement>(':scope > .kopf > .zeit')!;
+			expect(marke.compareDocumentPosition(zeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(zeit.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+				marke.getBoundingClientRect().right - 1
 			);
+			links.add(Math.round(zeit.getBoundingClientRect().left));
 		}
+		expect(links.size).toBe(1);
+	});
+
+	it('WochenZeile mit Datumsmarke im Ton der Zeit, ausführlich und kompakt (D4)', async () => {
+		zeigen();
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const toene = (sel: string) =>
+			[...document.querySelectorAll<HTMLElement>(`${sel} .woche`)].map(
+				(w) => w.querySelector<HTMLElement>('.datumsmarke')?.dataset.ton
+			);
+		const heft = toene('.heft');
+		expect(heft).toHaveLength(13);
+		// Erst Jahreskreis (grün), dann Advent (violett), zuletzt Weihnachtszeit (gold).
+		expect(heft[0]).toBe('gruen');
+		expect(heft[7]).toBe('violett');
+		expect(heft[12]).toBe('weiss');
+		// Kein Datumstext mehr neben der Marke.
+		for (const kopf of document.querySelectorAll('.heft .woche .kopf'))
+			expect(kopf.textContent).not.toMatch(/\d/);
+		await ansichtWaehlen('Kompakt');
+		await expect
+			.element(page.getByRole('button', { name: /^Advent & Weihnachten/ }))
+			.toHaveAttribute('aria-expanded', 'true');
+		expect(toene('.baender')).toEqual(heft);
 	});
 
 	it('Hinweise je Woche als Pillen (Leitung)', async () => {
@@ -447,8 +477,10 @@ describe('Legende (E-P9c2-4)', () => {
 		expect(text).toContain('✦ Feier- oder Gedenktag');
 		// Der ganze Satz samt Klammern und Leerzeichen.
 		expect(text).toContain(
-			'Strich links: Zeit im Kirchenjahr (violett Advent/Fastenzeit, gold Weihnachten/Ostern, grün Jahreskreis, rot Pfingsten)'
+			'Farbe der Datumsmarke: Zeit im Kirchenjahr (violett Advent/Fastenzeit, gold Weihnachten/Ostern, grün Jahreskreis, rot Pfingsten)'
 		);
+		// D4: Der Strich steht nur noch bei geteilten Wochen.
+		expect(text).toContain('geteilter Strich: die Zeit wechselt in der Woche');
 		for (const t of [
 			'violett Advent/Fastenzeit',
 			'gold Weihnachten/Ostern',

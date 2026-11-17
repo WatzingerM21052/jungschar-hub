@@ -5,6 +5,8 @@
 	 * Legende unter dem Minis-Plan (Rework P9c2, E-P9c2-4): alle Zeichen und
 	 * Farben des Plans in Worten. „Eure Dienstwoche“ nur, wo eigene Minis
 	 * dabei sind; Obermini nur, wenn es welche gibt.
+	 * D4 (Spez. §3): Die Zeit im Kirchenjahr trägt die Farbe der Datumsmarke,
+	 * der Strich links steht nur noch bei Wochen mit zwei Zeiten.
 	 */
 	let {
 		eigeneText = '',
@@ -38,9 +40,15 @@
 		</li>
 	{/if}
 	<li><span class="stern" aria-hidden="true">✦</span> Feier- oder Gedenktag</li>
+	<li>
+		<span class="strich-muster" aria-hidden="true"
+			><span class="muster-violett"></span><span class="muster-weiss"></span></span
+		>
+		geteilter Strich: die Zeit wechselt in der Woche
+	</li>
 	<li class="farben">
 		<!-- Klammern im ersten bzw. letzten Muster, damit sie nie allein umbrechen. -->
-		Strich links: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i ? ', ' : ''}<span
+		Farbe der Datumsmarke: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i ? ', ' : ''}<span
 				class="farbe"
 				>{i === 0 ? '(' : ''}<span class="muster muster-{f.farbe}" aria-hidden="true"
 				></span>{f.text}{i === farben.length - 1 ? ')' : ''}</span
@@ -88,30 +96,50 @@
 	.farbe {
 		white-space: nowrap;
 	}
-	/* Kleine Farbmuster wie der Strich in der Woche; Gold mit dunklerem Rand. */
+	/* Kleine Muster wie die Datumsmarke (helle Fläche, Radius wie die Marke im Kleinen). */
 	.muster {
 		display: inline-block;
-		width: 5px;
+		width: 0.95em;
 		height: 0.95em;
 		/* Abstand nur zum Wort, damit die Klammer am Muster bleibt. */
 		margin-right: 4px;
 		vertical-align: -0.12em;
-		border-radius: 3px;
+		border-radius: 4px;
 	}
-	.muster-violett {
+	.muster.muster-violett {
+		background: var(--liturgie-violett-hell);
+		box-shadow: inset 0 0 0 1px var(--liturgie-violett);
+	}
+	.muster.muster-gruen {
+		background: var(--liturgie-gruen-hell);
+		box-shadow: inset 0 0 0 1px var(--liturgie-gruen);
+	}
+	.muster.muster-rot {
+		background: var(--liturgie-rot-hell);
+		box-shadow: inset 0 0 0 1px var(--liturgie-rot);
+	}
+	.muster.muster-weiss {
+		background: var(--liturgie-weiss-hell);
+		box-shadow: inset 0 0 0 1px var(--liturgie-weiss-rand);
+	}
+	/* Der geteilte Strich wie in der Woche: zwei Teile, Gold mit Rand. */
+	.strich-muster {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 1px;
+		width: 5px;
+		height: 0.95em;
+	}
+	.strich-muster span {
+		flex: 1;
+	}
+	.strich-muster .muster-violett {
 		background: var(--liturgie-violett);
+		border-radius: 3px 3px 0 0;
 	}
-	.muster-gruen {
-		background: var(--liturgie-gruen);
-	}
-	.muster-rot {
-		background: var(--liturgie-rot);
-	}
-	.muster-weiss {
+	.strich-muster .muster-weiss {
 		background: var(--liturgie-weiss);
 		box-shadow: 0 0 0 1px var(--liturgie-weiss-rand);
-		/* Der Rand liegt außen: 1 px mehr Luft, damit Gold nicht am Komma klebt. */
-		margin-left: 1px;
-		margin-right: 5px;
+		border-radius: 0 0 3px 3px;
 	}
 </style>

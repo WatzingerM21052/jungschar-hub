@@ -331,10 +331,11 @@
 </section>
 
 <style>
+	/* Abstände nach Designbild §2 (D4, Spez. §3): 24 px zwischen Karten. */
 	.katalog {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
+		gap: var(--abstand-karten);
 		min-width: 0;
 		max-width: 100%;
 	}
@@ -355,10 +356,11 @@
 			opacity: 1;
 		}
 	}
+	/* Mit dem Innenabstand der Zeile stehen die Marken 16 px vom Kartenrand. */
 	.wochen {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: var(--abstand-1);
 	}
 	.baender {
 		list-style: none;
@@ -366,7 +368,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
+		gap: var(--abstand-karten);
 		max-width: 960px;
 	}
 	.reihen-knopf {

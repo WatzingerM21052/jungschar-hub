@@ -1,14 +1,16 @@
 <script lang="ts">
+	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { wochenZeitraum, type PlanGottesdienst } from '#lib/demo/minis.ts';
+	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { formatTag } from '#lib/format.ts';
 	import {
 		gottesdiensteDerWoche,
 		hinweisText,
+		wochenEnde,
 		type Dienstwoche,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
-	import { zeitenDerWoche } from '#lib/minis/kirchenjahr.ts';
+	import { zeitDerWoche, zeitenDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
 	import { zeitenText } from './text.ts';
 
@@ -22,6 +24,12 @@
 	 * P9c2 (E-P9c2-1/2): Wechselt die Zeit in der Woche, teilt sich der Strich
 	 * nach Tagen (z. B. 4 Tage Advent, 3 Weihnachtszeit) und der Zeitname heißt
 	 * „Advent → Weihnachtszeit“. Der Zeitname steht immer klein unter dem Datum.
+	 *
+	 * D4 (Spez. §3): Vorne steht die Datumsmarke als Zeitraum im Ton der Zeit
+	 * statt des Datumstexts; sie trägt das Datum auch für Vorleser. Der Strich
+	 * links bleibt nur bei geteilten Wochen (zwei Zeiten): Bei einer Zeit sagt
+	 * die Marke schon dasselbe. Der Zeitname steht als Text neben der Marke
+	 * (in Kompakt nur für Vorleser, dort zeigt der geteilte Strich den Wechsel).
 	 */
 	let {
 		woche,
@@ -52,6 +60,7 @@
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
 	const zeiten = $derived(zeitenDerWoche(woche.beginn));
 	const zeitText = $derived(zeitenText(zeiten));
+	const geteilt = $derived(zeiten.length > 1);
 	const feiertage = $derived(
 		gottesdiensteDerWoche(gottesdienste, woche.beginn).filter((g) => g.feiertag)
 	);
@@ -60,7 +69,7 @@
 	const neu = $derived(woche.minis.filter((id) => inVorbereitung.has(id)));
 	// Svelte kürzt Leerraum am Anfang und Ende von Elementen und Blöcken;
 	// Texte mit Leerzeichen am Rand darum als Ausdruck.
-	const JETZT = ' · jetzt';
+	const JETZT = 'jetzt';
 	// Geschütztes Leerzeichen (U+00A0): „+“ bleibt beim Namen.
 	const PLUS = ' +' + String.fromCharCode(0xa0);
 	const KOMMA = ', ';
@@ -76,16 +85,25 @@
 	>
 {/snippet}
 
-<li class="woche" class:eigene class:kompakt class:jetzt id={domId}>
-	<span class="strich" title={zeitText} aria-hidden="true"
-		>{#each zeiten as z (z.zeit)}<span class="teil" style="{farbStil(z.zeit)} flex-grow: {z.tage};"
-			></span>{/each}</span
+<li class="woche" class:eigene class:kompakt class:jetzt class:geteilt id={domId}>
+	{#if geteilt}
+		<span class="strich" title={zeitText} aria-hidden="true"
+			>{#each zeiten as z (z.zeit)}<span
+					class="teil"
+					style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+				></span>{/each}</span
+		>
+	{/if}
+	<span class="marke"
+		><Datumsmarke
+			von={woche.beginn}
+			bis={wochenEnde(woche.beginn)}
+			ton={zeitFarbe[zeitDerWoche(woche.beginn)]}
+		/></span
 	>
 	<div class="kopf">
-		<span class="zeitraum"
-			>{wochenZeitraum(woche.beginn)}{#if jetzt}<span class="jetzt-marke">{JETZT}</span>{/if}</span
-		>
 		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
+		{#if jetzt}<span class="jetzt-marke"><span class="vorlesen">{KOMMA}</span>{JETZT}</span>{/if}
 		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
 	</div>
 	<div class="inhalt">
@@ -117,12 +135,20 @@
 </li>
 
 <style>
+	/*
+	 * Abstände nach Designbild §2: 8 px in der Zeile, 16 px zur Karte
+	 * (AusgabeHeft bzw. AusgabeBand), Wochen durch feine Linien getrennt.
+	 */
 	.woche {
 		position: relative;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 2px;
-		padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) calc(var(--abstand-3) + 10px);
+		grid-template-columns: 48px minmax(0, 1fr);
+		grid-template-areas:
+			'marke kopf'
+			'marke inhalt';
+		align-items: start;
+		gap: 2px var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
 		scroll-margin-block: 96px;
 	}
@@ -131,14 +157,20 @@
 	}
 	.woche.eigene {
 		background: var(--hinweis-flaeche);
+		border-radius: var(--radius-klein);
+	}
+	.marke {
+		grid-area: marke;
+		display: inline-flex;
 	}
 	/*
-	 * Feiner Farbstrich der Zeit, je Zeit ein Teil nach Tagen; Gold immer mit
-	 * dunklerem Rand (je Teil, darum Teile statt eines Verlaufs).
+	 * Geteilte Woche (E-P9c2-1): feiner Strich links, je Zeit ein Teil nach
+	 * Tagen; Gold immer mit dunklerem Rand (je Teil, darum Teile statt eines
+	 * Verlaufs). Bei einer Zeit entfällt er, die Marke trägt den Ton (D4).
 	 */
 	.strich {
 		position: absolute;
-		left: var(--abstand-2);
+		left: var(--abstand-1);
 		top: var(--abstand-2);
 		bottom: var(--abstand-2);
 		width: 5px;
@@ -158,29 +190,30 @@
 	.teil:last-child {
 		border-radius: 0 0 3px 3px;
 	}
-	.teil:only-child {
-		border-radius: 3px;
-	}
-	/* Datum, darunter immer klein der Zeitname (E-P9c2-2). */
+	/* Zeitname (E-P9c2-2) und „jetzt“ in einer Zeile neben der Marke. */
 	.kopf {
+		grid-area: kopf;
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--abstand-2);
 		min-width: 0;
-	}
-	.zeitraum {
-		font-weight: 700;
-		white-space: nowrap;
-	}
-	.jetzt-marke {
-		color: var(--akzent);
 	}
 	.zeit {
 		font-size: var(--text-klein);
+		font-weight: 700;
 		color: var(--text-leise);
 	}
+	.jetzt-marke {
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 0 var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--akzent-hell);
+		color: var(--akzent-dunkel);
+	}
 	.inhalt {
+		grid-area: inhalt;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -226,11 +259,16 @@
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
 	}
-	/* Kompakt: eine Zeile je Woche, ab 760 px Zeitraum links und Namen rechts. */
+	/*
+	 * Kompakt: Marke und Namen in einer Reihe, mittig. Der Zeitname bleibt für
+	 * Vorleser da, sichtbar tragen ihn Marke und (bei geteilten Wochen) Strich.
+	 */
 	.kompakt {
+		grid-template-columns: 48px minmax(0, 1fr) auto;
+		grid-template-areas: 'marke inhalt kopf';
+		align-items: center;
 		padding-block: var(--abstand-1);
 	}
-	/* Kompakt: der Zeitname bleibt für Vorlesen da, sichtbar trägt ihn der Strich. */
 	.kompakt .zeit {
 		position: absolute;
 		width: 1px;
@@ -246,11 +284,14 @@
 	}
 	@media (min-width: 760px) {
 		.woche {
-			grid-template-columns: 13rem minmax(0, 1fr);
+			grid-template-columns: 48px 10rem minmax(0, 1fr);
+			grid-template-areas: 'marke kopf inhalt';
+			align-items: center;
 			gap: var(--abstand-3);
 		}
 		.kompakt {
-			grid-template-columns: 9rem minmax(0, 1fr);
+			grid-template-columns: 48px minmax(0, 1fr) auto;
+			grid-template-areas: 'marke inhalt kopf';
 		}
 	}
 	.vorlesen {

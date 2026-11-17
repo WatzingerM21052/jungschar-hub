@@ -32,8 +32,8 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	await page.getByRole('button', { name: 'Zurück zu aktuell' }).click();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
 
-	// Christwoche 20.–26.12.: geteilter Strich, Zeitname unter dem Datum (P9c2).
-	const christwoche = page.locator('.heft .woche').filter({ hasText: '20.12.' });
+	// Christwoche 20.–26.12.: geteilter Strich, Zeitname neben der Datumsmarke (P9c2, D4).
+	const christwoche = page.locator('.heft .woche').filter({ hasText: '20. bis 26. Dezember' });
 	await expect(christwoche.locator('.zeit')).toContainText('Advent → Weihnachtszeit');
 	await expect(christwoche.locator('.strich .teil')).toHaveCount(2);
 	await expect(christwoche).toContainText('Christmette');
@@ -42,7 +42,7 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 		'fett, gelb hinterlegt = eure Dienstwoche'
 	);
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
-		'Strich links: Zeit im Kirchenjahr'
+		'Farbe der Datumsmarke: Zeit im Kirchenjahr'
 	);
 
 	// „Gehe zu“ ohne Plan: mit Jahr, weil 2027 an keinem Stichtag das laufende ist.
