@@ -115,7 +115,7 @@ describe('Vignetten (D2)', () => {
 	 */
 	const flammeMitLichthof = new Set(['lagerfeuer', 'leuchter']);
 
-	it('findet die Vignetten V1 bis V8', () => {
+	it('findet die Vignetten V1 bis V8, Kalenderblatt, Kirche und Lichtung', () => {
 		expect(namen).toEqual(
 			expect.arrayContaining([
 				'zelt',
@@ -125,7 +125,10 @@ describe('Vignetten (D2)', () => {
 				'weihrauchfass',
 				'altarglocke',
 				'vortragekreuz',
-				'gewand'
+				'gewand',
+				'kalenderblatt',
+				'kirche',
+				'lichtung'
 			])
 		);
 	});

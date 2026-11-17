@@ -308,19 +308,21 @@ function gewand(x = 80, y = 132, s = 1) {
 	);
 }
 
-/** V18 Kalenderblatt: Abreißkalender an einem Nagel, leeres Blatt, gelbe Ecke. */
+/** V18 Kalenderblatt: Abreißkalender an einem Nagel, Bindung mit zwei Ringen, Abrissrest, leeres Blatt, gelbe Ecke. */
 function kalenderblatt(x = 80, y = 132, s = 1) {
 	return setzen(
 		x,
 		y,
 		s,
-		`<path d="M80 22L57 40M80 22L103 40" fill="none" stroke="${F.erde[1]}" stroke-width="1.4" stroke-linecap="round"/>` +
-			`<circle cx="80" cy="22" r="2.6" fill="${F.erde[3]}"/>` +
-			`<rect x="54" y="38" width="52" height="84" rx="4" fill="${F.erde[1]}"/><rect x="54" y="38" width="5" height="84" rx="2.5" fill="${F.erde[0]}"/>` +
-			`<rect x="59" y="48" width="42" height="68" rx="1.5" fill="${F.sand[1]}"/>` +
-			`<path d="M59 48h42v51l-13 13H59z" fill="${F.himmel[2]}"/><path d="M90 48h11v51l-11 11z" fill="${F.sand[0]}"/>` +
-			`<path d="M101 99l-13 13v-11.5q0-1.5 1.5-1.5z" fill="${F.gelb}"/>` +
-			`<rect x="52" y="36" width="56" height="12" rx="3" fill="${F.nah[1]}"/><rect x="52" y="36" width="56" height="4" rx="2" fill="${F.mitte[2]}"/>`
+		`<path d="M80 24L60 42M80 24L100 42" fill="none" stroke="${F.erde[1]}" stroke-width="1.4" stroke-linecap="round"/>` +
+			`<circle cx="80" cy="24" r="2.6" fill="${F.erde[3]}"/>` +
+			`<rect x="54" y="42" width="52" height="80" rx="4" fill="${F.erde[1]}"/><rect x="54" y="42" width="5" height="80" rx="2.5" fill="${F.erde[0]}"/>` +
+			`<rect x="59" y="56" width="42" height="61" rx="1.5" fill="${F.sand[1]}"/>` +
+			`<path d="M59 56h42v42l-13 13H59z" fill="${F.himmel[2]}"/><path d="M92 56h9v42l-9 9z" fill="${F.sand[0]}"/>` +
+			`<path d="M101 98l-13 13v-11.5q0-1.5 1.5-1.5z" fill="${F.gelb}"/>` +
+			`<path d="M59 52h42v4l-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4z" fill="${F.himmel[2]}"/>` +
+			`<rect x="52" y="40" width="56" height="14" rx="3" fill="${F.nah[1]}"/>` +
+			`<rect x="66" y="36" width="4" height="10" rx="2" fill="${F.sand[2]}"/><rect x="90" y="36" width="4" height="10" rx="2" fill="${F.sand[2]}"/>`
 	);
 }
 
@@ -893,6 +895,18 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 	vignette('altarglocke', bodeninsel('sand', { fleck: 86, breite: 26 }) + altarglocke());
 	vignette('vortragekreuz', bodeninsel('sand', { fleck: 88, breite: 24 }) + vortragekreuz());
 	vignette('gewand', bodeninsel('sand', { fleck: 90, breite: 30 }) + gewand());
+	// V18 Kalenderblatt: hängt wie das Gewand über dem Sand (drinnen).
+	vignette('kalenderblatt', bodeninsel('sand', { fleck: 88, breite: 26 }) + kalenderblatt());
+	// Kirche (Entscheidung §9.2, neutrales Motiv): Dorfkirche auf der Wiese.
+	vignette('kirche', bodeninsel('wiese', { fleck: 100, breite: 40 }) + kirche());
+	// Lichtung: zwei Bäume auf der Wiese (Ersatz für das alte Leerbild).
+	vignette(
+		'lichtung',
+		bodeninsel('wiese', { fleck: 92, breite: 42 }) +
+			fichte(103, 131, 90, F.mitte[2]) +
+			laubbaum(64, 133, 86, F.mitte[1], F.mitte[0], F.erde[1]) +
+			`<path d="M44 134a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M52 137a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M118 135a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0" fill="${F.gelb}"/>`
+	);
 }
 
 console.log('Bilder geschrieben nach', ziel);
