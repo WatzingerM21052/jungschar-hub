@@ -1,7 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { abzeichenBild, aktionsBild, albumBild, fundBild, fundBilder, leerBild } from './bilder';
+import {
+	abzeichenBild,
+	aktionsBild,
+	albumBild,
+	fundBild,
+	fundBilder,
+	leerBild,
+	szeneBild,
+	vignetteBild,
+	vignetten
+} from './bilder';
 import { aktionenAm } from './demo/aktionen';
 import { fundstuecke } from './demo/fundbuero';
 import { albenAm } from './demo/galerie';
@@ -115,22 +125,9 @@ describe('Vignetten (D2)', () => {
 	 */
 	const flammeMitLichthof = new Set(['lagerfeuer', 'leuchter']);
 
-	it('findet die Vignetten V1 bis V8, Kalenderblatt, Kirche und Lichtung', () => {
-		expect(namen).toEqual(
-			expect.arrayContaining([
-				'zelt',
-				'wegweiser',
-				'lagerfeuer',
-				'leuchter',
-				'weihrauchfass',
-				'altarglocke',
-				'vortragekreuz',
-				'gewand',
-				'kalenderblatt',
-				'kirche',
-				'lichtung'
-			])
-		);
+	it('Liste in lib/bilder.ts und Ordner stimmen genau überein', () => {
+		expect([...namen].sort()).toEqual([...vignetten].sort());
+		for (const name of vignetten) expect(vignetteBild(name)).toBe(`bilder/vignetten/${name}.svg`);
 	});
 
 	it.each(namen)('%s: 160 × 160, freigestellt, nur Palettenfarben, Gelb einmal', (name) => {
@@ -153,5 +150,20 @@ describe('Vignetten (D2)', () => {
 			expect(staerke, element).toBeLessThanOrEqual(3);
 			if (element.startsWith('<path')) expect(element, element).toContain('stroke-linecap="round"');
 		}
+	});
+});
+
+describe('Szene Kirchweg (D2)', () => {
+	it.each([
+		['kirchweg', '0 0 1312 300'],
+		['kirchweg-schmal', '0 0 390 96']
+	] as const)('%s: Maß, slice, nur Palettenfarben', (name, viewBox) => {
+		expect(szeneBild(name)).toBe(`bilder/szenen/${name}.svg`);
+		expect(gibtEs(szeneBild(name))).toBe(true);
+		const svg = readFileSync(join(statisch, szeneBild(name)), 'utf-8');
+		expect(svg).toContain(`viewBox="${viewBox}"`);
+		expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+		for (const farbe of svg.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])
+			expect(palette.has(farbe.toLowerCase()), farbe).toBe(true);
 	});
 });

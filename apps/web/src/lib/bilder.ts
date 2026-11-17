@@ -52,3 +52,34 @@ export function fundBild(bild: string | undefined) {
 export function leerBild(bild: LeerBild) {
 	return `bilder/leer/${bild}.svg` as const;
 }
+
+/**
+ * Vignetten (D2, Designbild §4): ein Motiv auf einer Bodeninsel, 160 × 160,
+ * freigestellt. Die Seite setzt die Kachel dahinter und bindet sie mit
+ * `alt=""` ein (Dekoration).
+ */
+export const vignetten = [
+	'zelt',
+	'wegweiser',
+	'lagerfeuer',
+	'leuchter',
+	'weihrauchfass',
+	'altarglocke',
+	'vortragekreuz',
+	'gewand',
+	'kalenderblatt',
+	'kirche',
+	'lichtung'
+] as const;
+export type Vignette = (typeof vignetten)[number];
+
+export function vignetteBild(name: Vignette) {
+	return `bilder/vignetten/${name}.svg` as const;
+}
+
+/** Szenen (D2): breit 1312 × 300, schmal 390 × 96 fürs Handy, beide mit `slice`. */
+export type Szene = 'kirchweg' | 'kirchweg-schmal';
+
+export function szeneBild(name: Szene) {
+	return `bilder/szenen/${name}.svg` as const;
+}

@@ -352,8 +352,8 @@ function kirche(x = 80, y = 132, s = 1, { blass } = {}) {
 	);
 }
 
-function svg(w, h, defs, inhalt) {
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${inhalt}</svg>\n`;
+function svg(w, h, defs, inhalt, extra = '') {
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${extra}>${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${inhalt}</svg>\n`;
 }
 function schreiben(pfad, text) {
 	const datei = join(ziel, pfad);
@@ -907,6 +907,87 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 			laubbaum(64, 133, 86, F.mitte[1], F.mitte[0], F.erde[1]) +
 			`<path d="M44 134a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M52 137a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M118 135a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0" fill="${F.gelb}"/>`
 	);
+}
+
+/* ── Szene „Kirchweg“ (D2, Designbild §4.3) ─────────────────────────────
+ * Sonne links, zwei ferne Hügelketten, kleine blasse Kirche in der zweiten
+ * Lage rechts, Waldrand, Wiese mit Weg, vorn Wegweiser und Zelt. Links oben
+ * bleibt Ruhe (nur die blasse Sonne). Noch auf keiner Seite eingesetzt (D3/D4).
+ */
+{
+	const schnitt = ' preserveAspectRatio="xMidYMid slice"';
+	// Wie flaeche(), aber mit gleichmäßigen Schritten bis genau an den rechten Rand.
+	const huegel = (w, h, f, fill) => {
+		const n = Math.ceil(w / 12);
+		let d = `M0 ${h}L0 ${r(f(0))}`;
+		for (let i = 1; i <= n; i++) d += `L${r((i * w) / n)} ${r(f((i * w) / n))}`;
+		return `<path d="${d}L${w} ${h}Z" fill="${fill}"/>`;
+	};
+	const halmeBei = (punkte) =>
+		`<path d="${punkte.map(([x, y, g]) => `M${x} ${y}l${r(g * 0.35)}-${g} ${r(g * 0.35)} ${g}z`).join('')}" fill="${F.wiese[3]}"/>`;
+
+	// Breit: 1312 × 300.
+	{
+		const w = 1312;
+		const h = 300;
+		const defs = [];
+		const [dh, himmel] = verlauf(F.himmel[0], F.himmel[2], F.himmel[1]);
+		defs.push(dh);
+		const fern1 = linie(w, 164, [[16, 1.4, 2.2], [7, 3.3, 0.6]]);
+		const fern2 = linie(w, 208, [[11, 1.7, 0.4], [5, 4.1, 2.4]]);
+		const wald = linie(w, 240, [[5, 1.2, 1.1], [3, 3.7, 0.2]]);
+		const wiese = linie(w, 262, [[5, 1.1, 2.6], [2, 4.4, 1]]);
+		let baeume = '';
+		for (const [x, hh] of [[46, 44], [80, 36], [124, 50], [164, 34], [336, 42], [370, 34], [1046, 44], [1082, 36], [1212, 50], [1250, 38]])
+			baeume += fichte(x, wald(x) + 6, hh, F.mitte[2]);
+		for (const [x, hh] of [[220, 42], [254, 32], [822, 32], [1144, 44], [1176, 32]])
+			baeume += laubbaum(x, wald(x) + 6, hh, F.mitte[1], F.mitte[0], F.mitte[2]);
+		const inhalt =
+			`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
+			`<circle cx="190" cy="92" r="54" fill="${F.gelb}" opacity=".14"/><circle cx="190" cy="92" r="30" fill="${F.gelb}" opacity=".45"/>` +
+			wolke(470, 64, 0.32, 0.9) +
+			wolke(1060, 48, 0.26, 0.9) +
+			vogel(626, 86, 0.7) +
+			vogel(656, 72, 0.6) +
+			vogel(696, 92, 0.6) +
+			huegel(w, h, fern1, F.fern[0]) +
+			huegel(w, h, fern2, F.fern[1]) +
+			kirche(930, fern2(930) + 30, 1.05, { blass: F.mitte[0] }) +
+			baeume +
+			huegel(w, h, wald, F.mitte[1]) +
+			huegel(w, h, wiese, F.wiese[1]) +
+			`<path d="M120 ${r(wiese(120) + 14)}c180-16 380-10 520-2-160 2-340 4-520 14z" fill="${F.wiese[0]}"/>` +
+			`<path d="M560 300c40-20 140-28 200-38 40-6 90-12 140-16l12 2c-52 8-112 16-152 24-40 10-80 18-100 28z" fill="${F.sand[0]}"/>` +
+			wegweiser(349, 284, 0.68, F.wiese[2], { bretter: [F.sand[1], F.sand[0]], fein: true }) +
+			zelt(1106, 282, 0.5, { seite: F.sand[1], hoch: 1.5, heringe: true, seil: 1.2, boden: F.wiese[2] }) +
+			halmeBei([[70, 290, 11], [480, 292, 12], [980, 288, 9], [1250, 292, 12]]);
+		schreiben('szenen/kirchweg.svg', svg(w, h, defs, inhalt, schnitt));
+	}
+
+	// Schmal fürs Handy: 390 × 96, nur Hügel, Kirche und Bäume.
+	{
+		const w = 390;
+		const h = 96;
+		const defs = [];
+		const [dh, himmel] = verlauf(F.himmel[0], F.himmel[2], F.himmel[1]);
+		defs.push(dh);
+		const fern1 = linie(w, 50, [[5, 1.2, 1.8], [2, 3.1, 0.4]]);
+		const fern2 = linie(w, 64, [[4, 1.5, 0.6], [2, 3.9, 2]]);
+		const wald = linie(w, 78, [[2.5, 1.1, 0.9], [1.2, 3.4, 0.2]]);
+		const wiese = linie(w, 88, [[1.6, 1.3, 2.2], [0.8, 4.2, 1]]);
+		let baeume = '';
+		for (const [x, hh] of [[18, 16], [32, 13], [196, 15], [348, 17], [364, 13]]) baeume += fichte(x, wald(x) + 2, hh, F.mitte[2]);
+		for (const [x, hh] of [[60, 14], [210, 12], [330, 13]]) baeume += laubbaum(x, wald(x) + 2, hh, F.mitte[1], F.mitte[0], F.mitte[2]);
+		const inhalt =
+			`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
+			huegel(w, h, fern1, F.fern[0]) +
+			huegel(w, h, fern2, F.fern[1]) +
+			kirche(280, fern2(280) + 10, 0.38, { blass: F.mitte[0] }) +
+			baeume +
+			huegel(w, h, wald, F.mitte[1]) +
+			huegel(w, h, wiese, F.wiese[1]);
+		schreiben('szenen/kirchweg-schmal.svg', svg(w, h, defs, inhalt, schnitt));
+	}
 }
 
 console.log('Bilder geschrieben nach', ziel);
