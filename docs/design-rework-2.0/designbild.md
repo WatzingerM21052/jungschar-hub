@@ -1,6 +1,6 @@
 # Designbild und Designplan
 
-**Stand:** 16. November 2026 · **Status:** Entwurf, wartet auf die Freigabe des Projektinitiators · **Anlass:** Rückmeldung vom 16.11. (Karten mit einer spitzen Ecke, Minis-Seiten wirken leblos und vollgepackt, Anwesenheit wird bei vielen Kindern unübersichtlich, Grafiken wirken zufällig).
+**Stand:** 16. November 2026 · **Status:** freigegeben am 17.11. (Entscheidungen in §9) · **Anlass:** Rückmeldung vom 16.11. (Karten mit einer spitzen Ecke, Minis-Seiten wirken leblos und vollgepackt, Anwesenheit wird bei vielen Kindern unübersichtlich, Grafiken wirken zufällig).
 
 **Entwurfsfläche (privat):** <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW> mit sechs Flächen: Grundlagen, Grafikserie, Dialoge und Zustände, Minis für Familien (Handy), Minis-Dienstplan (PC), Anwesenheit (Handy, antippbar).
 
@@ -199,9 +199,9 @@ Der Katalog (Regal und Kompakt) bleibt, bekommt aber die Datumsmarken und Abstä
 
 D1 und D2 zuerst, weil alle anderen sie brauchen. Jedes Paket endet mit der Sichtung bei 390 und 1440 px.
 
-## 9. Offene Entscheidungen
+## 9. Entscheidungen (17. November 2026)
 
-1. Passt das Designbild grundsätzlich (Bühne, eine Kartenform, Vignetten)?
-2. Liturgische Geräte als Bilder für die Minis: gewünscht oder lieber neutrale Motive?
-3. Anwesenheit: Kacheln mit Anfangsbuchstaben, oder sollen dort Fotos möglich sein (Einwilligung nötig)?
-4. Reihenfolge: D3 bis D5 vor P9f, oder P9f zuerst?
+1. **Designbild:** freigegeben wie beschrieben (Bühne, eine Kartenform, Vignetten aus einer Serie).
+2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. Neutrale Motive für Übersichten und Leerzustände, die Geräte dort, wo es um den Dienst selbst geht.
+3. **Anwesenheit:** Foto, wenn erlaubt. Die Kachel zeigt das Foto des Kindes nur, wenn die Foto-Einwilligung das intern zulässt; sonst Kreis mit Anfangsbuchstaben. Steht als Punkt in der [Datenschutz-Prüfliste](../datenschutz-pruefliste.md).
+4. **Reihenfolge:** erst D1 bis D5, dann P9f, danach D6.
