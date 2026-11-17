@@ -128,6 +128,20 @@
 	--liturgie-weiss-rand: #8a6a12;
 	--liturgie-weiss-text: #4a3500;
 
+	/*
+	 * Helle Liturgie-Flächen für die Datumsmarke (D1, Spez. §2.2): Die Schrift
+	 * ist die kräftige Liturgiefarbe von oben. Kontrast nach WCAG 2.x (D1,
+	 * gemessen, geprüft in tokens.spec.ts): Violett 7,0:1, Grün 5,4:1,
+	 * Rot 5,9:1. Weiß nutzt --liturgie-weiss-hell mit --liturgie-weiss-text
+	 * (9,9:1), neutral --zweit-flaeche mit --zweit-text (5,9:1).
+	 */
+	--liturgie-violett-hell: #ede4f5;
+	--liturgie-violett-hell-text: var(--liturgie-violett);
+	--liturgie-gruen-hell: #e3efe4;
+	--liturgie-gruen-hell-text: var(--liturgie-gruen);
+	--liturgie-rot-hell: #f8e4e2;
+	--liturgie-rot-hell-text: var(--liturgie-rot);
+
 	/* Schrift */
 	--schrift-anzeige: 'DM Serif Display', Georgia, serif;
 	--schrift-text: 'DM Sans', system-ui, sans-serif;
@@ -176,8 +190,35 @@
 	--abstand-4: 16px;
 	--abstand-5: 22px;
 	--abstand-6: 32px;
+	/* Zwischen Karten (D1, Spez. §1). 8, 16 und 32 sind --abstand-2, -4 und -6. */
+	--abstand-karten: 24px;
 
 	color-scheme: light;
+}
+
+/*
+ * Stapel (D1, Spez. §1): Flex-Spalten mit festem Abstand. Zeilen in einer
+ * Karte 8 px, Teile einer Karte 16 px, Karten untereinander 24 px, Abschnitte
+ * einer Seite 32 px. Die Seiten nutzen sie ab D3.
+ */
+.stapel-zeile,
+.stapel-karte,
+.stapel-karten,
+.stapel-abschnitte {
+	display: flex;
+	flex-direction: column;
+}
+.stapel-zeile {
+	gap: var(--abstand-2);
+}
+.stapel-karte {
+	gap: var(--abstand-4);
+}
+.stapel-karten {
+	gap: var(--abstand-karten);
+}
+.stapel-abschnitte {
+	gap: var(--abstand-6);
 }
 
 *,
