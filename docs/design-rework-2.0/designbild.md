@@ -71,11 +71,14 @@ Gezeichnet auf der Entwurfsfläche:
 | V1 | Zelt | Firstzelt aus hellem Stoff, Schattenseite rechts, dunkler Eingang mit zurückgeschlagener Plane, Mast mit gelbem Wimpel, zwei Abspannseile mit Heringen | Aktionen, Lager, Leerzustand „keine Aktion“ |
 | V2 | Wegweiser | Holzpfosten mit Kappe, zwei leere Pfeilbretter (rechts oben, links unten), je ein Nagel, zwei Steine am Fuß | Hilfe, Anleitung, „Seite nicht gefunden“ |
 | V3 | Lagerfeuer | Zwei gekreuzte Scheite, Steinring aus sieben Steinen, ruhige Flamme mit Kern, dünner Rauchfaden | Leerzustände allgemein, Gruppenstunde |
-| V4 | Leuchter | Messingleuchter mit Fuß, Knauf und Tropfteller, helle Kerze, kleine Flamme mit Lichthof | Minis: „Du bist dran“ |
+| V4 | Leuchter | Messingleuchter mit Fuß, Knauf und Tropfteller, helle Kerze, kleine Flamme mit Lichthof | Dekoration (seit D3 nicht mehr für „Du bist dran“, §9.2) |
 | V5 | Weihrauchfass | Schale mit Fuß, durchbrochener Deckel, drei Ketten zu einem Ring, zwei Rauchfäden | Minis: Hochfeste im Katalog |
-| V6 | Altarglocke | Glocke mit Holzgriff und Klöppel, zwei gelbe Klangbögen | Minis: Vertretung gesucht, Erinnerung |
+| V6 | Altarglocke | Glocke mit Holzgriff und Klöppel, je Seite zwei gelbe Klangbögen (läutet) | Minis: Vertretung gesucht (jemand braucht Hilfe) |
 | V7 | Vortragekreuz | Schlichtes Kreuz auf einem Stab mit Ständer, gelber Punkt in der Mitte | Minis: Plan, Leitung „Diese Woche“ |
-| V8 | Gewand | Helles Gewand an einer Hakenleiste, dunkler Halsausschnitt, Kordel | Minis: keine Dienstwoche, abwesend |
+| V8 | Gewand | Helles Gewand an einer Hakenleiste, dunkler Halsausschnitt, Kordel | Dekoration (seit D3 nicht mehr für „keine Dienstwoche“, §9.2) |
+| V19 | Kalender dran | Monatsblatt mit Wochenraster (ohne Schrift und Zahlen) auf einem Ständer, eine Wochenzeile gelb markiert | Minis: „Du bist dran“ (davor, läuft) |
+| V20 | Kalender erledigt | Dasselbe Monatsblatt, grüner Haken als Fläche über der Woche | Minis: „Geschafft“, Reiter „Vertretung“ ohne offene Bitte |
+| V21 | Kalender leer | Dasselbe Monatsblatt, nur das leere Raster | Minis: keine Dienstwoche (nichts geplant) |
 
 Geplant, noch zu zeichnen (gleiche Bauregeln):
 
@@ -138,12 +141,12 @@ Dieses Muster ersetzt jede lange Liste mit Kästchen (Anwesenheit, Einteilung, E
 Heute stehen untereinander: Dienstkarte, Kalender-Knopf mit Erklärtext, zwei Klappzeilen, Abwesenheits-Karte, Verweis. Künftig:
 
 1. **Kopf:** „Minis“, ein Satz, die drei Reiter.
-2. **Bühne „Du bist dran“:** Zeitraum groß, „in 6 Tagen · mit Hannah und Jonas“, Leuchter rechts. Darunter die Gottesdienste als Zeilen mit Datumsmarke. Knöpfe: „Ich kann nicht“ (Umriss) und Kalender als Icon-Knopf. Der Erklärtext zum Kalender wandert hinter das ⓘ.
+2. **Bühne „Du bist dran“:** Zeitraum groß, „in 6 Tagen · mit Hannah und Jonas“, markierter Kalender (V19) rechts, Icon in der Überzeile. Darunter die Gottesdienste als Zeilen mit Datumsmarke. Knöpfe: „Ich kann nicht“ (Umriss) und Kalender als Icon-Knopf. Der Erklärtext zum Kalender wandert hinter das ⓘ.
 3. **Danach:** die nächsten zwei Wochen als Zeilen mit Datumsmarke.
 4. **Vertretung gesucht:** nur wenn es eine gibt, mit Altarglocke und dem gefüllten Knopf „Ich übernehme“.
 5. **Mehr:** zwei Zeilen: „Wann ich nicht kann“ und „Vergangene Wochen“. Beide öffnen einen Dialog bzw. eine Liste.
 
-Ohne eigene Dienstwoche zeigt die Bühne den Leerzustand mit dem Gewand.
+Ohne eigene Dienstwoche zeigt die Bühne den Leerzustand mit dem leeren Kalender (V21).
 
 ### 6.2 Für die Leitung (`/leitung/minis`)
 
@@ -164,7 +167,7 @@ Der Katalog (Regal und Kompakt) bleibt, bekommt aber die Datumsmarken und Abstä
 | `/aktivitaeten`, `/entdecken` | keine, Kachelraster | Bereiche als gleich hohe Kacheln | V11 | klein |
 | `/aktionen` | Nächste Aktion mit Anmeldestand | Offen, Angemeldet, Vergangen (zu) | V1, Titelbilder | mittel |
 | `/aktionen/[id]` | Titelbild, Datum, Anmeldeknopf | Infos, Mitbringen, Anmeldung | Titelbild, V9 | mittel |
-| `/minis` | Du bist dran | siehe §6.1 | Szene Kirchweg, V4, V6, V8 | groß |
+| `/minis` | Du bist dran | siehe §6.1 | Szene Kirchweg, V6, V19 bis V21 | groß |
 | `/galerie` | Neuestes Album | Alben als Raster | V13 im Leerzustand | klein |
 | `/spiele` | keine | Suche, Filter, Raster mit zwölf auf einmal | V12 | mittel |
 | `/fundbuero` | Zuletzt gefunden | Raster, Filter | V17 | klein |
@@ -202,6 +205,6 @@ D1 und D2 zuerst, weil alle anderen sie brauchen. Jedes Paket endet mit der Sich
 ## 9. Entscheidungen (17. November 2026)
 
 1. **Designbild:** freigegeben wie beschrieben (Bühne, eine Kartenform, Vignetten aus einer Serie).
-2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. *Vorschlag, noch zu bestätigen (mit den Bildern aus D3):* neutrale Motive für Übersichten und Leerzustände, die Geräte dort, wo es um den Dienst selbst geht.
+2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. Bilder tragen nur eine Bedeutung, wenn sie die Lage selbst zeigen (Kalender markiert = du bist dran, Kalender mit Haken = erledigt, leerer Kalender = nichts geplant, läutende Glocke = jemand braucht Hilfe); sonst sind sie Dekoration. Gleiche Lage = gleiches Bild. Status trägt immer Farbe + Icon + Wort. (Projektinitiator 17.11.)
 3. **Anwesenheit:** Foto, wenn erlaubt. Die Kachel zeigt das Foto des Kindes nur, wenn die Foto-Einwilligung das intern zulässt; sonst Kreis mit Anfangsbuchstaben. Steht als Punkt in der [Datenschutz-Prüfliste](../datenschutz-pruefliste.md).
 4. **Reihenfolge:** erst D1 bis D5, dann P9f, danach D6.

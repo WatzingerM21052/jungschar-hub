@@ -13,18 +13,21 @@
 
 D3 baut `/minis` für Familien und Kinder um, vor allem den Reiter „Meine Wochen“. Die Logik (`lib/minis/*`, `demo`) bleibt unverändert, ebenso alle Aktionen und ihre Rückfragen. Der Reiter „Plan“ (Katalog) bleibt, wie er ist; er wird in D4 angeglichen.
 
-## 1. Bildeinsatz (Vorschlag zu Entscheidung §9.2, mit den Screenshots bestätigen lassen)
+## 1. Bildeinsatz (Entscheidung §9.2, Projektinitiator 17.11.)
 
-| Stelle | Bild |
-|---|---|
-| Bühne „Du bist dran“ (davor, läuft) | Leuchter |
-| Bühne „Geschafft“ | Kirche |
-| Keine Dienstwoche (Leerzustand) | Gewand |
-| Vertretung gesucht | Altarglocke |
-| Reiter „Vertretung“, nichts offen | Kirche |
-| Kopfband der Seite (ab 600 px) | Szene Kirchweg |
+Bilder zeigen die Lage selbst; die Aussage steht zusätzlich immer in Farbe + Icon + Wort. Gleiche Lage = gleiches Bild.
 
-Die Liste ist ein Vorschlag von Claude. Der Projektinitiator hat „liturgische Geräte **und** neutrale Motive“ gewählt, die genaue Verteilung bestätigt er beim Ansehen. Weihrauchfass und Vortragekreuz kommen in D4 (Katalog bzw. Leitung).
+| Stelle | Bild | Icon in der Überzeile |
+|---|---|---|
+| Bühne „Du bist dran“, davor | `kalender-dran` (Woche gelb markiert) | `calendar-clock` |
+| Bühne „Du bist dran“, läuft | `kalender-dran` | `star` |
+| Bühne „Geschafft“ | `kalender-erledigt` (Haken), `klein` | `circle-check` |
+| Keine Dienstwoche (Leerzustand) | `kalender-leer` | – |
+| Vertretung gesucht | Altarglocke (läutet) | – |
+| Reiter „Vertretung“, nichts offen | `kalender-erledigt` | – |
+| Kopfband der Seite (ab 600 px) | Szene Kirchweg | – |
+
+Leuchter, Kirche (als Leerbild) und Gewand kommen auf `/minis` und der Startseite nicht mehr vor; die Dateien bleiben in der Serie. Weihrauchfass und Vortragekreuz kommen in D4 (Katalog bzw. Leitung).
 
 ## 2. Kopf
 
@@ -44,10 +47,10 @@ Die Reihenfolge ist fest. Zwischen den Abschnitten liegen 32 px (`.stapel-abschn
 
 | Zustand | Überzeile | Titel | Text | Vignette |
 |---|---|---|---|---|
-| davor | „Du bist dran“ bzw. „Jonas ist dran“ (`dranTitel`) | Zeitraum lang („22.–28. November“) | „in 6 Tagen · mit Hannah und Jonas“ (Namen der übrigen Minis der Woche, falls vorhanden) | Leuchter |
-| läuft | wie davor, im Präsens („Diese Woche …“) | nächster Gottesdienst groß (`wannText`) | Titel · Ort | Leuchter |
-| geschafft | „Geschafft“ | wie heute (`dranTitel`) | nächste Dienstwoche | Kirche, `klein` |
-| keine | – | – | – | Leerzustand mit Gewand (Seite), auf der Startseite wie heute nichts |
+| davor | „Du bist dran“ bzw. „Jonas ist dran“ (`dranTitel`) | Zeitraum lang („22.–28. November“) | „in 6 Tagen · mit Hannah und Jonas“ (Namen der übrigen Minis der Woche, falls vorhanden) | `kalender-dran` |
+| läuft | wie davor, im Präsens („Diese Woche …“) | nächster Gottesdienst groß (`wannText`) | Titel · Ort | `kalender-dran` |
+| geschafft | „Geschafft“ | wie heute (`dranTitel`) | nächste Dienstwoche | `kalender-erledigt`, `klein` |
+| keine | – | – | – | Leerzustand mit `kalender-leer` (Seite), auf der Startseite wie heute nichts |
 
 **Hervorhebung „läuft“:**
 - Die Entscheidung E-P9e-1 (hervorgehobene Karte) gilt weiter.
@@ -105,14 +108,14 @@ Die Reihenfolge ist fest. Zwischen den Abschnitten liegen 32 px (`.stapel-abschn
 
 ### 3.5 Keine Dienstwoche
 
-`Leer` mit der Vignette Gewand: „Gerade keine Dienstwoche“ bzw. „Noch keine Dienstwoche“, ein Satz und als Aktion ein Link „Zum Plan“, der in den Reiter „Plan“ wechselt. Danach folgen „Vertretung gesucht“ und „Mehr“, wie oben.
+`Leer` mit der Vignette `kalender-leer`: „Gerade keine Dienstwoche“ bzw. „Noch keine Dienstwoche“, ein Satz und als Aktion ein Link „Zum Plan“, der in den Reiter „Plan“ wechselt. Danach folgen „Vertretung gesucht“ und „Mehr“, wie oben.
 
 ## 4. Reiter „Vertretung“
 
 - Die InfoBox bleibt (Ton `auskunft`).
 - Je Gottesdienst eine Karte mit Datumsmarke, Titel und Uhrzeit. Darin je Abmeldung eine `Zeile`: „Hannah kann nicht“, hinten „Ich übernehme“.
   - Hier darf jeder Knopf gefüllt sein, denn es ist **die** Aktion dieser Ansicht. Bei mehr als einem gefüllten Knopf ist der Umriss die bessere Wahl. Der Umsetzer entscheidet nach Designbild Regel „Ein gefüllter Knopf je Ansicht“ und nennt die Wahl im Bericht.
-- Ist nichts offen: `Leer` mit der Kirche.
+- Ist nichts offen: `Leer` mit `kalender-erledigt`.
 - „Deine Übernahmen“: als Zeilen mit Datumsmarke und Status hinten.
 
 ## 5. Unverändert
