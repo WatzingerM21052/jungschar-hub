@@ -3,7 +3,9 @@
  * Adresse `/anmelden` (leitet um, Design-Runde B2), Hilfe & Schutz (muss
  * immer offen sein) und seit Rework P4 die übrigen Ziele des Footers:
  * Anleitung und die Rechtstexte (Impressum, Datenschutz, Nutzungsbedingungen
- * müssen vor dem Einloggen lesbar sein, E8). Alle sind statisch, ohne Daten. Eine Stelle für den Wächter (+layout.ts) und den
+ * müssen vor dem Einloggen lesbar sein, E8). Seit D1 auch die nicht verlinkte
+ * Musterseite `/muster` (nur Fantasiedaten, zur Sichtung ohne Rollenwechsel).
+ * Alle sind statisch, ohne Daten. Eine Stelle für den Wächter (+layout.ts) und den
  * Rahmen (+layout.svelte), damit beide dieselbe Vorstellung von „frei" haben.
  *
  * Vergleich über die Routen-ID (z. B. `/hilfe`), nicht über den Pfad: Routen-
@@ -17,7 +19,8 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	'/anleitung',
 	'/impressum',
 	'/datenschutz',
-	'/nutzungsbedingungen'
+	'/nutzungsbedingungen',
+	'/muster'
 ]);
 
 export function istFrei(routeId: string | null): boolean {

@@ -187,11 +187,6 @@
 		.knoepfe button {
 			width: 100%;
 		}
-		.abbrechen {
-			border-color: transparent;
-			background: transparent;
-			color: var(--akzent);
-		}
 	}
 	/* Wie `Knopf.svelte` (B1 §5): 44 px, Hover/Aktiv nur als Farbe. */
 	button {

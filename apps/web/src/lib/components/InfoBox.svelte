@@ -13,8 +13,11 @@
 	type Art = 'auskunft' | 'fehlt' | 'dringend' | 'gut' | 'info' | 'achtung';
 	type Ton = 'auskunft' | 'fehlt' | 'dringend' | 'gut';
 
-	let { art = 'auskunft', titel, children }: { art?: Art; titel?: string; children: Snippet } =
-		$props();
+	let {
+		art = 'auskunft',
+		titel,
+		children
+	}: { art?: Art; titel?: string; children: Snippet } = $props();
 
 	const tonVon: Record<Art, Ton> = {
 		auskunft: 'auskunft',

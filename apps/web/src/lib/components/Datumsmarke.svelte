@@ -35,7 +35,12 @@
 	const tagZahl = (iso: string) => Number(iso.slice(8, 10));
 	const monatZahl = (iso: string) => Number(iso.slice(5, 7));
 
-	type Inhalt = { oben: string; unten: string; art: 'tag' | 'zeitraum' | 'wechsel'; vorlesen: string };
+	type Inhalt = {
+		oben: string;
+		unten: string;
+		art: 'tag' | 'zeitraum' | 'wechsel';
+		vorlesen: string;
+	};
 
 	/** Was die Marke zeigt und vorliest: ein Tag, ein Zeitraum im Monat oder über den Monatswechsel. */
 	function inhaltVon(datum?: string, von?: string, bis?: string): Inhalt | undefined {
