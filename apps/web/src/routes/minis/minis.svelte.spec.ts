@@ -159,7 +159,7 @@ describe('Meine Wochen', () => {
 		await render(Seite);
 		// D3: Leerzustand mit Gewand und dem Weg zum Plan.
 		await expect.element(page.getByText('Gerade keine Dienstwoche')).toBeVisible();
-		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain('gewand.svg');
+		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain('kalender-leer.svg');
 		await page.getByRole('button', { name: 'Zum Plan' }).click();
 		await expect.element(reiter('Plan')).toBeChecked();
 	});
@@ -429,7 +429,9 @@ describe('Vertretung', () => {
 		expect(document.querySelectorAll('.vertretung .haupt')).toHaveLength(0);
 		demo.vertretungen = [];
 		await expect.element(page.getByText('Gerade wird keine Vertretung gesucht')).toBeVisible();
-		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain('kirche.svg');
+		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain(
+			'kalender-erledigt.svg'
+		);
 	});
 
 	it('eigene Abmeldungen stehen nicht zum Übernehmen da', async () => {

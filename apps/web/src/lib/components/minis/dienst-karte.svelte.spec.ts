@@ -6,7 +6,14 @@ import '#lib/design/tokens.css';
 import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 import type { Dienstwoche } from '#lib/minis/dienstwochen.ts';
 import type { Dran } from '#lib/minis/dran.ts';
+import { icons, type IconName } from '#lib/icons.ts';
 import DienstKarte from './DienstKarte.svelte';
+
+/** Trägt die Überzeile genau dieses Icon? (Vergleich über den ersten Pfad.) */
+const hatIcon = (el: Element, name: IconName) => {
+	const erster = icons[name].find((t) => typeof t === 'string');
+	return [...el.querySelectorAll('.ueber svg path')].some((p) => p.getAttribute('d') === erster);
+};
 
 const woche: Dienstwoche = {
 	id: 'w1',
@@ -43,7 +50,9 @@ describe('DienstKarte', () => {
 		expect(k.element().querySelector('.ueber')!.textContent).toBe('Nächste Dienstwoche von Jonas');
 		expect(k.element().textContent).toContain('in 6 Tagen');
 		expect(k.element().textContent).toContain('9:30');
-		expect(k.element().querySelector('img')!.getAttribute('src')).toContain('leuchter.svg');
+		// Bild zeigt die Lage (markierte Woche), Icon + Wort sagen dasselbe.
+		expect(k.element().querySelector('img')!.getAttribute('src')).toContain('kalender-dran.svg');
+		expect(hatIcon(k.element(), 'calendar-clock')).toBe(true);
 	});
 
 	it('läuft: hervorgehoben, nächster Gottesdienst als Titel, weitere darunter', async () => {
@@ -64,8 +73,8 @@ describe('DienstKarte', () => {
 		await expect.element(k).toBeVisible();
 		expect(hervor()).toBe(true);
 		expect(k.element().querySelector('.ueber')!.textContent).toBe('Diese Woche ist Jonas dran');
-		// Statt des Icons trägt die Vignette (Leuchter) das Bild.
-		expect(k.element().querySelector('img')!.getAttribute('src')).toContain('leuchter.svg');
+		expect(k.element().querySelector('img')!.getAttribute('src')).toContain('kalender-dran.svg');
+		expect(hatIcon(k.element(), 'star')).toBe(true);
 		expect(k.element().textContent).toContain('Pfarrgottesdienst');
 		expect(k.element().textContent).toContain('Pfarrkirche');
 		expect(k.element().textContent).toContain('Abendmesse');
@@ -114,7 +123,8 @@ describe('DienstKarte', () => {
 		expect(k.element().querySelector('.ueber')!.textContent).toBe('Geschafft');
 		expect(k.element().textContent).toContain('Nächste Dienstwoche: 13.–19. Dezember');
 		const bild = k.element().querySelector('img')!;
-		expect(bild.getAttribute('src')).toContain('kirche.svg');
+		expect(bild.getAttribute('src')).toContain('kalender-erledigt.svg');
+		expect(hatIcon(k.element(), 'circle-check')).toBe(true);
 		expect(bild.classList.contains('klein')).toBe(true);
 	});
 

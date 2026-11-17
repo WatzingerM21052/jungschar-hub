@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { vignetteBild } from '#lib/bilder.ts';
 	import { wochenZeitraumLang } from '#lib/demo/minis.ts';
@@ -13,11 +14,15 @@
 	 * `lib/minis/dran.ts`. Hervorgehoben (Ton `hervor`) nur, solange die
 	 * eigene Woche läuft; die Überzeile sagt dasselbe wie die Farbe.
 	 *
-	 * | Zustand   | Überzeile         | Titel                    | Vignette      |
-	 * | davor     | `dranTitel`       | Zeitraum lang            | Leuchter      |
-	 * | läuft     | `dranTitel`       | nächster Gottesdienst    | Leuchter      |
-	 * | geschafft | „Geschafft“       | `dranTitel`              | Kirche, klein |
-	 * | keine     | –                 | `dranTitel` (Vertretung) | Leuchter      |
+	 * Bilder zeigen die Lage selbst (Designbild §9.2): markierter Kalender =
+	 * du bist dran, Kalender mit Haken = erledigt. Die Überzeile trägt dazu
+	 * ein Icon (Farbe + Icon + Wort).
+	 *
+	 * | Zustand   | Überzeile                    | Titel                    | Vignette                 |
+	 * | davor     | calendar-clock, `dranTitel`  | Zeitraum lang            | kalender-dran            |
+	 * | läuft     | star, `dranTitel`            | nächster Gottesdienst    | kalender-dran            |
+	 * | geschafft | circle-check, „Geschafft“    | `dranTitel`              | kalender-erledigt, klein |
+	 * | keine     | –                            | `dranTitel` (Vertretung) | kalender-dran, klein     |
 	 *
 	 * Die Bühne ist über ihren Titel benannt; `.dienstkarte` mit
 	 * `data-zustand` hält sie für Seite und Tests auffindbar.
@@ -50,9 +55,10 @@
 
 	type Kopf = {
 		ueber?: string;
+		icon?: IconName;
 		titel: string;
 		text?: string;
-		bild: 'leuchter' | 'kirche';
+		bild: 'kalender-dran' | 'kalender-erledigt';
 		klein?: boolean;
 	};
 	const kopf = $derived.by((): Kopf => {
@@ -60,6 +66,7 @@
 			case 'davor':
 				return {
 					ueber: titel,
+					icon: 'calendar-clock',
 					titel: wochenZeitraumLang(dran.woche.beginn),
 					// Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter.
 					text: `${abstandText(dran.tageBis)}${
@@ -67,27 +74,29 @@
 							? ` · erster Gottesdienst: ${wannText(dran.erster.start, heute)}`
 							: ''
 					}`,
-					bild: 'leuchter'
+					bild: 'kalender-dran'
 				};
 			case 'laeuft':
 				return {
 					ueber: titel,
+					icon: 'star',
 					titel: wannText(dran.naechster.start, heute),
 					text: `${dran.naechster.titel} · ${dran.naechster.ort}`,
-					bild: 'leuchter'
+					bild: 'kalender-dran'
 				};
 			case 'geschafft':
 				return {
 					ueber: 'Geschafft',
+					icon: 'circle-check',
 					titel,
 					text: dran.danach
 						? `Nächste Dienstwoche: ${wochenZeitraumLang(dran.danach.beginn)}`
 						: undefined,
-					bild: 'kirche',
+					bild: 'kalender-erledigt',
 					klein: true
 				};
 			case 'keine':
-				return { titel, bild: 'leuchter', klein: true };
+				return { titel, bild: 'kalender-dran', klein: true };
 		}
 	});
 	const woche = $derived(dran.zustand === 'keine' ? undefined : dran.woche);
@@ -141,6 +150,7 @@
 	<div class="dienstkarte" data-zustand={dran.zustand}>
 		<Buehne
 			ueber={kopf.ueber}
+			ueberIcon={kopf.icon}
 			titel={kopf.titel}
 			text={kopf.text}
 			bild={vignetteBild(kopf.bild)}

@@ -31,13 +31,7 @@ export type FundBild = (typeof fundBilder)[number];
  */
 export type LeerBild = Extract<
 	Vignette,
-	| 'lagerfeuer'
-	| 'lichtung'
-	| 'wegweiser'
-	| 'gewand'
-	| 'kirche'
-	| 'kalender-leer'
-	| 'kalender-erledigt'
+	'lagerfeuer' | 'lichtung' | 'wegweiser' | 'kalender-leer' | 'kalender-erledigt'
 >;
 
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>

@@ -573,7 +573,7 @@
 	<div class="meine stapel-abschnitte">
 		{#if stand.zustand === 'keine' && !stand.vertretung}
 			<Leer
-				bild="gewand"
+				bild="kalender-leer"
 				titel={vergangene.length ? 'Gerade keine Dienstwoche' : 'Noch keine Dienstwoche'}
 				text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
 			>
@@ -783,7 +783,7 @@
 
 		{#if offenNachGottesdienst.length === 0}
 			<Leer
-				bild="kirche"
+				bild="kalender-erledigt"
 				titel="Gerade wird keine Vertretung gesucht"
 				text="Sobald jemand nicht kann, steht es hier."
 			/>
