@@ -309,21 +309,30 @@ function gewand(x = 80, y = 132, s = 1) {
 	);
 }
 
-/** V18 Kalenderblatt: Abreißkalender an einem Nagel, Bindung mit zwei Ringen, Abrissrest, leeres Blatt, gelbe Ecke. */
+/**
+ * V18 Kalenderblatt: Abreißkalender an einem Nagel auf einem Pfosten, der auf
+ * der Insel steht. Bindung, Abrissreste darunter, leeres Blatt mit großem
+ * Zahlenfeld und leeren Zeilen (ohne Schrift), gelbe Eselsohr-Ecke.
+ */
 function kalenderblatt(x = 80, y = 132, s = 1) {
 	return setzen(
 		x,
 		y,
 		s,
-		`<path d="M80 24L60 42M80 24L100 42" fill="none" stroke="${F.erde[1]}" stroke-width="1.4" stroke-linecap="round"/>` +
-			`<circle cx="80" cy="24" r="2.6" fill="${F.erde[3]}"/>` +
-			`<rect x="54" y="42" width="52" height="80" rx="4" fill="${F.erde[1]}"/><rect x="54" y="42" width="5" height="80" rx="2.5" fill="${F.erde[0]}"/>` +
-			`<rect x="59" y="56" width="42" height="61" rx="1.5" fill="${F.sand[1]}"/>` +
-			`<path d="M59 56h42v42l-13 13H59z" fill="${F.himmel[2]}"/><path d="M92 56h9v42l-9 9z" fill="${F.sand[0]}"/>` +
-			`<path d="M101 98l-13 13v-11.5q0-1.5 1.5-1.5z" fill="${F.gelb}"/>` +
-			`<path d="M59 52h42v4l-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4-3 2.4-3-2.4z" fill="${F.himmel[2]}"/>` +
-			`<rect x="52" y="40" width="56" height="14" rx="3" fill="${F.nah[1]}"/>` +
-			`<rect x="66" y="36" width="4" height="10" rx="2" fill="${F.sand[2]}"/><rect x="90" y="36" width="4" height="10" rx="2" fill="${F.sand[2]}"/>`
+		`<rect x="76.5" y="24" width="7" height="109" rx="2" fill="${F.erde[1]}"/><rect x="76.5" y="24" width="2.5" height="109" rx="1.2" fill="${F.erde[0]}"/>` +
+			`<path d="M75 24h10l-1.5-5h-7z" fill="${F.erde[2]}"/>` +
+			`<path d="M80 31L60 44M80 31L100 44" fill="none" stroke="${F.erde[2]}" stroke-width="1.4" stroke-linecap="round"/>` +
+			`<circle cx="80" cy="31" r="2.4" fill="${F.erde[3]}"/>` +
+			`<rect x="54" y="44" width="52" height="76" rx="4" fill="${F.erde[1]}"/><rect x="54" y="44" width="5" height="76" rx="2.5" fill="${F.erde[0]}"/>` +
+			`<rect x="59" y="62" width="42" height="54" rx="1.5" fill="${F.sand[1]}"/>` +
+			`<path d="M59 63h42v34l-13 13H59z" fill="${F.himmel[2]}"/><path d="M93 63h8v34l-8 8z" fill="${F.sand[0]}"/>` +
+			`<rect x="65" y="69" width="26" height="20" rx="3" fill="${F.sand[0]}"/>` +
+			`<rect x="65" y="94" width="20" height="2" rx="1" fill="${F.sand[1]}"/><rect x="65" y="99" width="16" height="2" rx="1" fill="${F.sand[1]}"/><rect x="65" y="104" width="18" height="2" rx="1" fill="${F.sand[1]}"/>` +
+			`<path d="M101 97l-13 13v-11.5q0-1.5 1.5-1.5z" fill="${F.gelb}"/>` +
+			`<path d="M59 54h42v6l-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5z" fill="${F.sand[0]}"/>` +
+			`<path d="M59 54h42v2.5l-3 2-4-1.5-3 2.5-5-2-3 1.5-4-2-4 2.5-3-1.5-5 2-4-2.5-4 1.5z" fill="${F.sand[1]}"/>` +
+			`<rect x="52" y="42" width="56" height="13" rx="3" fill="${F.nah[1]}"/>` +
+			`<rect x="66" y="38" width="4" height="10" rx="2" fill="${F.sand[2]}"/><rect x="90" y="38" width="4" height="10" rx="2" fill="${F.sand[2]}"/>`
 	);
 }
 
@@ -851,16 +860,16 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 	vignette(
 		'lichtung',
 		bodeninsel('wiese', { fleck: 92, breite: 42 }) +
-			fichte(103, 131, 90, F.mitte[2]) +
-			laubbaum(64, 133, 86, F.mitte[1], F.mitte[0], F.erde[1]) +
+			fichte(102, 131, 80, F.mitte[1]) +
+			laubbaum(66, 133, 78, F.mitte[0], F.fern[1], F.erde[1]) +
 			`<path d="M44 134a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M52 137a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M118 135a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0" fill="${F.gelb}"/>`
 	);
 }
 
 /* ── Szene „Kirchweg“ (D2, Designbild §4.3) ─────────────────────────────
- * Sonne links, zwei ferne Hügelketten, kleine blasse Kirche in der zweiten
+ * Blasse Sonne oben in der Mitte, zwei ferne Hügelketten, kleine blasse Kirche in der zweiten
  * Lage rechts, Waldrand, Wiese mit Weg, vorn Wegweiser und Zelt. Links oben
- * bleibt Ruhe (nur die blasse Sonne). Noch auf keiner Seite eingesetzt (D3/D4).
+ * bleibt Ruhe für Text (D3/D4). Noch auf keiner Seite eingesetzt (D3/D4).
  */
 {
 	const schnitt = ' preserveAspectRatio="xMidYMid slice"';
@@ -892,19 +901,19 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 			baeume += laubbaum(x, wald(x) + 6, hh, F.mitte[1], F.mitte[0], F.mitte[2]);
 		const inhalt =
 			`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
-			`<circle cx="190" cy="92" r="54" fill="${F.gelb}" opacity=".14"/><circle cx="190" cy="92" r="30" fill="${F.gelb}" opacity=".45"/>` +
+			`<circle cx="720" cy="74" r="54" fill="${F.gelb}" opacity=".14"/><circle cx="720" cy="74" r="30" fill="${F.gelb}" opacity=".45"/>` +
 			wolke(470, 64, 0.32, 0.9) +
 			wolke(1060, 48, 0.26, 0.9) +
-			vogel(626, 86, 0.7) +
-			vogel(656, 72, 0.6) +
-			vogel(696, 92, 0.6) +
+			vogel(560, 96, 0.7) +
+			vogel(588, 84, 0.6) +
+			vogel(616, 100, 0.6) +
 			huegel(w, h, fern1, F.fern[0]) +
 			huegel(w, h, fern2, F.fern[1]) +
 			kirche(930, fern2(930) + 30, 1.05, { blass: F.mitte[0] }) +
 			baeume +
 			huegel(w, h, wald, F.mitte[1]) +
 			huegel(w, h, wiese, F.wiese[1]) +
-			`<path d="M120 ${r(wiese(120) + 14)}c180-16 380-10 520-2-160 2-340 4-520 14z" fill="${F.wiese[0]}"/>` +
+			`<ellipse cx="400" cy="${r(wiese(400) + 13)}" rx="290" ry="7" fill="${F.wiese[0]}"/>` +
 			`<path d="M560 300c40-20 140-28 200-38 40-6 90-12 140-16l12 2c-52 8-112 16-152 24-40 10-80 18-100 28z" fill="${F.sand[0]}"/>` +
 			wegweiser(349, 284, 0.68, F.wiese[2], { bretter: [F.sand[1], F.sand[0]], fein: true }) +
 			zelt(1106, 282, 0.5, { seite: F.sand[1], hoch: 1.5, heringe: true, seil: 1.2, boden: F.wiese[2] }) +
@@ -919,18 +928,18 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 		const defs = [];
 		const [dh, himmel] = verlauf(F.himmel[0], F.himmel[2], F.himmel[1]);
 		defs.push(dh);
-		const fern1 = linie(w, 50, [[5, 1.2, 1.8], [2, 3.1, 0.4]]);
-		const fern2 = linie(w, 64, [[4, 1.5, 0.6], [2, 3.9, 2]]);
-		const wald = linie(w, 78, [[2.5, 1.1, 0.9], [1.2, 3.4, 0.2]]);
-		const wiese = linie(w, 88, [[1.6, 1.3, 2.2], [0.8, 4.2, 1]]);
+		const fern1 = linie(w, 42, [[5, 1.2, 1.8], [2, 3.1, 0.4]]);
+		const fern2 = linie(w, 56, [[4, 1.5, 0.6], [2, 3.9, 2]]);
+		const wald = linie(w, 74, [[2.5, 1.1, 0.9], [1.2, 3.4, 0.2]]);
+		const wiese = linie(w, 86, [[1.6, 1.3, 2.2], [0.8, 4.2, 1]]);
 		let baeume = '';
-		for (const [x, hh] of [[18, 16], [32, 13], [196, 15], [348, 17], [364, 13]]) baeume += fichte(x, wald(x) + 2, hh, F.mitte[2]);
-		for (const [x, hh] of [[60, 14], [210, 12], [330, 13]]) baeume += laubbaum(x, wald(x) + 2, hh, F.mitte[1], F.mitte[0], F.mitte[2]);
+		for (const [x, hh] of [[18, 20], [34, 16], [196, 19], [350, 21], [368, 16]]) baeume += fichte(x, wald(x) + 2, hh, F.mitte[2]);
+		for (const [x, hh] of [[60, 17], [212, 15], [234, 13]]) baeume += laubbaum(x, wald(x) + 2, hh, F.mitte[1], F.mitte[0], F.mitte[2]);
 		const inhalt =
 			`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
 			huegel(w, h, fern1, F.fern[0]) +
 			huegel(w, h, fern2, F.fern[1]) +
-			kirche(280, fern2(280) + 10, 0.38, { blass: F.mitte[0] }) +
+			kirche(282, wald(282) + 3, 0.56, { blass: F.mitte[0] }) +
 			baeume +
 			huegel(w, h, wald, F.mitte[1]) +
 			huegel(w, h, wiese, F.wiese[1]);
