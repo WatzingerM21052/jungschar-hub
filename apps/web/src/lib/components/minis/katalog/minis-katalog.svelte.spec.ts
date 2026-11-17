@@ -194,6 +194,17 @@ describe('Ansicht merken', () => {
 		await ansichtIst('Kompakt');
 	});
 
+	it('Kompakt: das offene Band lässt sich wieder zuklappen und erneut öffnen', async () => {
+		await zeigen();
+		await ansichtWaehlen('Kompakt');
+		const band = page.getByRole('button', { name: /^Advent & Weihnachten/ });
+		await expect.element(band).toHaveAttribute('aria-expanded', 'true');
+		await band.click();
+		await expect.element(band).toHaveAttribute('aria-expanded', 'false');
+		await band.click();
+		await expect.element(band).toHaveAttribute('aria-expanded', 'true');
+	});
+
 	it('Kompakt: Zeit des Kirchenjahrs als Text, nicht nur als Farbe', async () => {
 		zeigen();
 		await ansichtWaehlen('Kompakt');

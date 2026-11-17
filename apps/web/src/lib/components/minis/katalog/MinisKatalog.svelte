@@ -168,11 +168,19 @@
 			?.scrollIntoView({ block: 'center', behavior: ruhig() ? 'auto' : 'smooth' });
 	}
 
+	// Kompakt: Ein Klick auf das offene Band klappt es wieder zu (Rückmeldung 16.11.).
+	let bandZu = $state(false);
 	function waehlen(id: string) {
 		meldung = '';
 		wahl = id;
+		bandZu = false;
+	}
+	function bandWaehlen(id: string) {
+		if (!bandZu && id === offen?.id) bandZu = true;
+		else waehlen(id);
 	}
 	async function geheZu(tag: string) {
+		bandZu = false;
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
 		// Beim Tippen der Jahreszahl entstehen kurz Tage wie 0202-03-03: abwarten.
 		if (Number(tag.slice(0, 4)) < 1000) return;
@@ -304,8 +312,8 @@
 				{#each reihe as e (e.id)}
 					<AusgabeBand
 						eintrag={e}
-						offen={e.id === offen.id}
-						onwaehlen={waehlen}
+						offen={!bandZu && e.id === offen.id}
+						onwaehlen={bandWaehlen}
 						inhaltId="{uid}-band-{e.id}"
 					>
 						{@render wochenListe(e, true)}

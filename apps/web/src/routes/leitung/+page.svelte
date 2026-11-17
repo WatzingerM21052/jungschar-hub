@@ -369,11 +369,11 @@
 			overflow-y: auto;
 		}
 	}
+	/* Die Kacheln einer Reihe sind gleich hoch (Sichtung 16.11.). */
 	.bereiche {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
-		align-items: start;
 	}
 	/* Höchstens zwei Spalten Bereichskacheln (Spez. §2.1). */
 	@container (min-width: 500px) {
@@ -390,6 +390,7 @@
 		overflow: hidden;
 	}
 	.bereich-haupt {
+		flex: 1;
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);

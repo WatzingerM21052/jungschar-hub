@@ -23,6 +23,7 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 | F2 | **Sichtbarkeitsstufen pro Album** | Die Leitung wählt (Entscheidung 1. November 2026, #44): „Nur wer dabei war“ (braucht F2), „Alle Familien der Jungschar“ (braucht F7), „Öffentlich“ (braucht F4). Ein Kind ist nur sichtbar, wenn seine wirksame Zustimmung passt. Die Foto-Zustimmung ist F1–F7 wie im Konzept 6.4, an einer Stelle im Stammblatt, auch auf Papier. (Regeln umgesetzt, Galerie ohne echte Fotos) | Passt diese Zuordnung? Reicht F7 als eigene Zustimmung für die Sichtbarkeit bei allen Familien der Jungschar? |
 | F3 | **Stufe „öffentlich“** | Ohne Login sichtbar. Kinder ohne passende Zustimmung werden ausgeblendet. | Zulässig? Zusätzliche Bedingungen (z. B. keine Namen, nur Gruppenbilder)? |
 | F4 | Freigabe | Vier-Augen-Freigabe jedes Fotos, EXIF entfernt | Ausreichend? |
+| F5 | **Foto in der Anwesenheitsliste** (geplant, Designbild §9, Paket D5) | Die Leitung sieht beim Abhaken in `/leitung/gruppe` ein kleines Foto des Kindes, aber nur mit passender Foto-Einwilligung, sonst Anfangsbuchstaben. Nur die Gruppenleitung des Kindes sieht es, nur in der App. Welche Stufe F1–F7 gilt, wird in D5 festgelegt. | Reicht dafür eine bestehende Foto-Stufe, oder braucht es eine eigene Einwilligung „Foto für die Leitung“? |
 
 ## Fundbüro
 
