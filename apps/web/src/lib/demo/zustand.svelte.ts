@@ -86,6 +86,7 @@ import {
 import { elternKontoVon, istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
 import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
+import { erkennungWirksam, istErkennungsBild } from '../verwaltung/erkennungsfoto';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import { startInfos, type GruppenInfo } from './infos';
 import {
@@ -1634,6 +1635,71 @@ export function fotosSetzen(
 		}
 		protokollieren('foto-zustimmung-geaendert', { kindId });
 	};
+}
+
+/**
+ * Einwilligung „Foto zum Erkennen“ einer Seite ein- oder ausschalten (D5,
+ * Prüfliste F5). Wer welche Seite ändern darf, ist dieselbe Regel wie bei den
+ * Foto-Punkten (`darfFotoSeiteAendern`): nie die Leitung, die eigene Seite nur
+ * das Kind selbst, die Eltern-Seite nur ein Eltern-Konto, solange es
+ * mitentscheidet. Ausschalten ist ein Widerruf: Der Eintrag fällt weg und das
+ * Foto wird **sofort gelöscht**, ohne Rückgängig (keine Kopie bleibt
+ * zurück). Bei 14–17 genügt dafür eine Seite. Protokoll ohne Inhalt:
+ * `foto-zustimmung-geaendert`. Keine echte Änderung oder kein Recht: `false`.
+ */
+export function erkennungSetzen(
+	kindId: string,
+	seite: FotoSeite,
+	an: boolean,
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfFotoSeiteAendern(kind, seite, stichtag)) return false;
+	const e = kind.einwilligung;
+	if (an === (e.erkennung?.[seite] !== undefined)) return false;
+	if (an) {
+		e.erkennung = { ...e.erkennung, [seite]: { am: stichtag } };
+	} else {
+		const rest = { ...e.erkennung };
+		delete rest[seite];
+		e.erkennung = Object.keys(rest).length ? rest : undefined;
+		delete kind.erkennungsFoto;
+	}
+	protokollieren('foto-zustimmung-geaendert', { kindId });
+	return true;
+}
+
+/**
+ * Darf das angemeldete Konto das Foto zum Erkennen setzen oder löschen? Nur
+ * die Familie (eine Seite, die es ändern dürfte), nie die Leitung (Spez. §1:
+ * Das Foto kommt nur von der Familie).
+ */
+function darfErkennungsFotoAendern(kind: Kind, stichtag: string): boolean {
+	return (['eltern', 'selbst'] as const).some((s) => darfFotoSeiteAendern(kind, s, stichtag));
+}
+
+/**
+ * Foto zum Erkennen speichern (D5): nur bei wirksamer Einwilligung
+ * (`erkennungWirksam`, bei 14–17 also erst mit beiden Seiten) und nur ein
+ * verkleinertes JPEG (`istErkennungsBild`). Ein vorhandenes Foto wird
+ * ersetzt. Protokoll ohne Bild: `kind-bearbeitet`.
+ */
+export function erkennungsFotoSetzen(kindId: string, bild: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfErkennungsFotoAendern(kind, stichtag)) return false;
+	if (!erkennungWirksam(kind, stichtag) || !istErkennungsBild(bild)) return false;
+	kind.erkennungsFoto = { bild, am: stichtag };
+	protokollieren('kind-bearbeitet', { kindId });
+	return true;
+}
+
+/** Foto zum Erkennen löschen (Familie), die Einwilligung bleibt. Ohne Foto: `false`. */
+export function erkennungsFotoLoeschen(kindId: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind?.erkennungsFoto || !darfErkennungsFotoAendern(kind, stichtag)) return false;
+	delete kind.erkennungsFoto;
+	protokollieren('kind-bearbeitet', { kindId });
+	return true;
 }
 
 /**
