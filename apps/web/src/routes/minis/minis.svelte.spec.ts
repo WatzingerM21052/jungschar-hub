@@ -64,12 +64,20 @@ describe('Meine Wochen', () => {
 		// Eltern sprechen über ihr Kind (W2).
 		expect(naechste.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 
-		// Weihnachten (für alle) ist schon vorbei oder unter „Weitere“, nie mit Knöpfen.
-		const vergangen = [...document.querySelectorAll('details')].find((d) =>
-			d.querySelector('summary')!.textContent!.startsWith('Vergangen')
-		)!;
-		expect(vergangen.open).toBe(false);
-		expect(vergangen.querySelectorAll('button')).toHaveLength(0);
+		// D3: „Vergangene Wochen“ unter „Mehr“ ist zugeklappt; aufgeklappt ohne Knöpfe.
+		const vergangen = page.getByRole('button', { name: /^Vergangene Wochen/ });
+		await expect.element(vergangen).toHaveAttribute('aria-expanded', 'false');
+		expect(vergangen.element().textContent).toContain('1 Dienstwoche');
+		await vergangen.click();
+		await expect.element(vergangen).toHaveAttribute('aria-expanded', 'true');
+		const alt = page.getByRole('button', { name: /^11\.–17\. Oktober/ });
+		await alt.click();
+		await expect.element(alt).toHaveAttribute('aria-expanded', 'true');
+		const liste = document.querySelector('.eingerueckt')!;
+		expect(liste.textContent).toContain('Pfarrgottesdienst');
+		expect(
+			[...liste.querySelectorAll('button')].filter((b) => !b.hasAttribute('aria-expanded'))
+		).toHaveLength(0);
 		// Unveröffentlichte Wochen stehen nirgends.
 		expect(document.body.textContent).not.toContain('10.1. – 16.1.');
 	});
@@ -149,7 +157,81 @@ describe('Meine Wochen', () => {
 		anmelden('eltern');
 		demo.dienstwochen = demo.dienstwochen.filter((w) => w.id === 'dw-alt');
 		await render(Seite);
-		await expect.element(page.getByText('Keine kommende Dienstwoche')).toBeVisible();
+		// D3: Leerzustand mit Gewand und dem Weg zum Plan.
+		await expect.element(page.getByText('Gerade keine Dienstwoche')).toBeVisible();
+		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain('gewand.svg');
+		await page.getByRole('button', { name: 'Zum Plan' }).click();
+		await expect.element(reiter('Plan')).toBeChecked();
+	});
+
+	it('Danach: höchstens zwei Wochen, dann „Alle weiteren Wochen“; Wochen klappen auf (D3)', async () => {
+		anmelden('eltern');
+		demo.dienstwochen.push(
+			...['2027-01-24', '2027-01-31', '2027-02-07'].map((beginn) => ({
+				id: `dw-${beginn}`,
+				beginn,
+				minis: ['k-jonas'],
+				veroeffentlicht: true
+			}))
+		);
+		demo.termine.push({
+			id: 'm-0124',
+			start: '2027-01-24T09:30',
+			titel: 'Pfarrgottesdienst',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			gottesdienst: true
+		});
+		await render(Seite);
+		const danach = page.getByRole('region', { name: 'Danach' });
+		await expect.element(danach).toBeVisible();
+		// Bühne: 27.12.; danach 17.1. (für alle), 24.1., dann „Alle weiteren Wochen (2)“.
+		const zeilen = () =>
+			danach
+				.getByRole('button')
+				.elements()
+				.filter((b) => b.hasAttribute('aria-expanded'))
+				.map((b) => b.textContent!.trim());
+		expect(zeilen()).toHaveLength(3);
+		expect(zeilen()[0]).toContain('17.–23. Jänner');
+		expect(zeilen()[0]).toContain('Woche für alle');
+		expect(zeilen()[1]).toContain('24.–30. Jänner');
+		expect(zeilen()[1]).toMatch(/1 Gottesdienst · in \d+ Wochen · Jahreskreis$/);
+		expect(zeilen()[2]).toContain('Alle weiteren Wochen (2)');
+		const woche = danach.getByRole('button', { name: /^24\.–30\. Jänner/ });
+		await expect.element(woche).toHaveAttribute('aria-expanded', 'false');
+		await woche.click();
+		await expect.element(woche).toHaveAttribute('aria-expanded', 'true');
+		await expect
+			.element(danach.getByRole('button', { name: /^Jonas kann nicht/ }).first())
+			.toBeVisible();
+		await danach.getByRole('button', { name: 'Alle weiteren Wochen (2)' }).click();
+		await expect.element(danach.getByRole('button', { name: /^7\.–13\. Februar/ })).toBeVisible();
+	});
+
+	it('Vertretung gesucht: die früheste, die ein eigenes Mini übernehmen darf, einziger gefüllter Knopf (D3)', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		const gesucht = page.getByRole('region', { name: 'Vertretung gesucht' });
+		await expect.element(gesucht).toBeVisible();
+		expect(gesucht.element().textContent).toContain('Marie kann nicht');
+		expect(gesucht.element().querySelector('img')!.getAttribute('src')).toContain(
+			'altarglocke.svg'
+		);
+		// Genau ein gefüllter Knopf in „Meine Wochen“.
+		expect(document.querySelectorAll('.meine .haupt')).toHaveLength(1);
+		await gesucht.getByRole('button', { name: /^Jonas übernimmt: / }).click();
+		await dialog('Vertretung übernehmen?').getByRole('button', { name: 'Übernehmen' }).click();
+		expect(v('v-marie')?.uebernimmt).toBe('k-jonas');
+		await expect.poll(() => document.body.textContent).not.toContain('Marie kann nicht');
+	});
+
+	it('Vertretung gesucht fehlt ohne eigene Möglichkeit (Sophie ist in der Woche schon eingeteilt)', async () => {
+		anmelden('jugend');
+		await render(Seite);
+		await expect.element(page.getByRole('region', { name: 'Mehr' })).toBeVisible();
+		expect(page.getByRole('region', { name: 'Vertretung gesucht' }).elements()).toHaveLength(0);
+		expect(document.querySelectorAll('.meine .haupt')).toHaveLength(0);
 	});
 
 	it('mehrere eigene Minis: Name je Knopf', async () => {
@@ -179,8 +261,9 @@ describe('Anrede (W2)', () => {
 		const frage = dialog('Für diesen Gottesdienst abmelden?');
 		await expect.element(frage).toBeVisible();
 		expect(frage.element().textContent).toContain('Du meldest dich für');
+		// D3: „Wann ich nicht kann“ ist eine aufklappbare Zeile unter „Mehr“.
 		await expect
-			.element(page.getByRole('heading', { name: 'Wann ich nicht kann' }))
+			.element(page.getByRole('button', { name: /^Wann ich nicht kann/ }))
 			.toBeInTheDocument();
 	});
 });
@@ -189,6 +272,9 @@ describe('Wann ich nicht kann', () => {
 	it('Zeitraum eintragen: der Dialog sagt vorher, wofür Ersatz gesucht wird', async () => {
 		anmelden('eltern');
 		await render(Seite);
+		const zeile = page.getByRole('button', { name: /^Wann Jonas nicht kann/ });
+		expect(zeile.element().textContent).toContain('Noch kein Zeitraum eingetragen');
+		await zeile.click();
 		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
 		const d = dialog('Zeitraum eintragen');
 		await d.getByLabelText('Von').fill('2026-12-31');
@@ -201,13 +287,14 @@ describe('Wann ich nicht kann', () => {
 		expect(demo.vertretungen.filter((x) => x.automatisch).map((x) => x.gottesdienstId)).toEqual([
 			'm-0101'
 		]);
-		const karte = page.getByRole('region', { name: 'Wann Jonas nicht kann' });
-		await expect.element(karte.getByText(/31\. Dez\. bis .*2\. Jän\./)).toBeVisible();
+		await expect.element(page.getByText(/31\. Dez\. bis .*2\. Jän\./)).toBeVisible();
+		expect(zeile.element().textContent).toContain('1 Zeitraum');
 	});
 
 	it('ungültiger Zeitraum: Dialog bleibt offen mit Hinweis', async () => {
 		anmelden('eltern');
 		await render(Seite);
+		await page.getByRole('button', { name: /^Wann Jonas nicht kann/ }).click();
 		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
 		const d = dialog('Zeitraum eintragen');
 		await d.getByRole('button', { name: 'Eintragen' }).click();
@@ -221,6 +308,7 @@ describe('Wann ich nicht kann', () => {
 		anmelden('eltern');
 		demo.zeitraeume = [{ id: 'z-1', miniId: 'k-jonas', von: '2027-02-01', bis: '2027-02-03' }];
 		await render(Seite);
+		await page.getByRole('button', { name: /^Wann Jonas nicht kann/ }).click();
 		await page.getByRole('button', { name: /^Zeitraum .* löschen$/ }).click();
 		await dialog('Zeitraum löschen?').getByRole('button', { name: 'Löschen' }).click();
 		expect(demo.zeitraeume).toEqual([]);

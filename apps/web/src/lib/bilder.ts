@@ -26,8 +26,12 @@ export type FundBild = (typeof fundBilder)[number];
 /**
  * Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts
  * da), Wegweiser (hier geht es nicht weiter). Seit D2 die Vignette gleichen Namens.
+ * D3 (Minis): Gewand (keine Dienstwoche) und Kirche (keine Vertretung gesucht).
  */
-export type LeerBild = Extract<Vignette, 'lagerfeuer' | 'lichtung' | 'wegweiser'>;
+export type LeerBild = Extract<
+	Vignette,
+	'lagerfeuer' | 'lichtung' | 'wegweiser' | 'gewand' | 'kirche'
+>;
 
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
 	(liste as readonly string[]).includes(id);

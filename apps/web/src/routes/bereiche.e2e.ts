@@ -39,20 +39,27 @@ test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page 
 
 test('Minis: „Ich kann nicht“ mit Rückfrage, Rückgängig in der Meldung (P9a)', async ({ page }) => {
 	await page.goto('/minis');
-	// Weitere Wochen aufklappen: Je nach Stichtag liegt der nächste offene Gottesdienst dort.
-	const weitere = page.getByText(/^Weitere Wochen/);
-	if (await weitere.count()) await weitere.click();
-	await page
-		.getByRole('main')
-		.getByRole('button', { name: /^Jonas kann nicht/ })
-		.first()
-		.click();
+	const main = page.getByRole('main');
+	await expect(main.getByRole('region', { name: 'Mehr' })).toBeVisible();
+	// D3: Je nach Stichtag liegt der nächste offene Gottesdienst in einer Woche unter
+	// „Danach“ (z. B. „geschafft“ oder Woche für alle ohne Knöpfe): Wochen aufklappen.
+	const kannNicht = main.getByRole('button', { name: /^Jonas kann nicht/ });
+	const danach = main.getByRole('region', { name: 'Danach' });
+	for (let offen = 1; !(await kannNicht.count()) && offen <= 6; offen++) {
+		const zu = danach.locator('button[aria-expanded="false"]');
+		if (!(await zu.count())) break;
+		await zu.first().click();
+		await expect(danach.locator('button[aria-expanded="true"]')).toHaveCount(offen);
+	}
+	await kannNicht.first().click();
 	const frage = page.getByRole('dialog', { name: 'Für diesen Gottesdienst abmelden?' });
 	await expect(frage).toContainText('Die Abmeldung steht dann für alle Minis im Reiter');
 	await frage.getByRole('button', { name: 'Abmelden' }).click();
-	await expect(page.getByRole('main').getByText('Vertretung gesucht')).toBeVisible();
+	// Der Status am Gottesdienst (nicht der Abschnitt „Vertretung gesucht“ fremder Minis).
+	const status = main.getByRole('listitem').getByText('Vertretung gesucht', { exact: true });
+	await expect(status).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('main').getByText('Vertretung gesucht')).toHaveCount(0);
+	await expect(status).toHaveCount(0);
 });
 
 test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
