@@ -1,4 +1,4 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -76,7 +76,7 @@ describe('Bestaetigung (§3.2)', () => {
 		await page.viewport(1280, 800);
 	});
 
-	async function oeffnen(props: Record<string, unknown> = {}) {
+	async function oeffnen(props: Partial<ComponentProps<typeof Bestaetigung>> = {}) {
 		const ok = vi.fn();
 		await render(Bestaetigung, {
 			offen: true,
@@ -146,13 +146,16 @@ describe('InfoBox (§3.3)', () => {
 		['dringend', 'dringend', '--warnung-flaeche'],
 		['achtung', 'dringend', '--warnung-flaeche'],
 		['gut', 'gut', '--erfolg-flaeche']
-	])('art „%s“ zeigt den Ton „%s“ mit Icon', async (art, ton, flaeche) => {
-		const { container } = await render(InfoBox, { art, children: text('Hinweis') });
-		const box = container.querySelector<HTMLElement>('.info')!;
-		expect(box.dataset.ton).toBe(ton);
-		expect(getComputedStyle(box).backgroundColor).toBe(farbe(flaeche));
-		expect(box.querySelector('svg.icon')!.getAttribute('aria-hidden')).toBe('true');
-	});
+	] as [NonNullable<ComponentProps<typeof InfoBox>['art']>, string, string][])(
+		'art „%s“ zeigt den Ton „%s“ mit Icon',
+		async (art, ton, flaeche) => {
+			const { container } = await render(InfoBox, { art, children: text('Hinweis') });
+			const box = container.querySelector<HTMLElement>('.info')!;
+			expect(box.dataset.ton).toBe(ton);
+			expect(getComputedStyle(box).backgroundColor).toBe(farbe(flaeche));
+			expect(box.querySelector('svg.icon')!.getAttribute('aria-hidden')).toBe('true');
+		}
+	);
 
 	it('Standard ist „auskunft“; dringend bleibt role="note"; Titel bleibt', async () => {
 		const standard = await render(InfoBox, { children: text('Folgt bald.') });

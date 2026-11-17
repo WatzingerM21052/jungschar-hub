@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
@@ -8,7 +9,7 @@ import Datumsmarke from './Datumsmarke.svelte';
  * sichtbare Inhalt ist für Screenreader verborgen, daneben steht ein Satz
  * zum Vorlesen. Der Ton steht als Datenattribut, die Farbe nie allein.
  */
-async function zeigen(props: Record<string, unknown>) {
+async function zeigen(props: ComponentProps<typeof Datumsmarke>) {
 	const { container } = await render(Datumsmarke, props);
 	const marke = container.querySelector<HTMLElement>('.datumsmarke')!;
 	const sichtbar = marke.querySelector<HTMLElement>('[aria-hidden="true"]')!;
