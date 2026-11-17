@@ -544,6 +544,7 @@
 								titel={wochenZeitraumLang(diese.beginn)}
 								text={buehneText}
 								bild={vignetteBild('kalender-dran')}
+								bildGroesse="klein"
 							>
 								{#if dieseMinis.length}
 									<ul class="marken" aria-label="Minis dieser Woche">
@@ -595,7 +596,7 @@
 	{:else if bereich === 'plan'}
 		<InfoBox>
 			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
-			„Neu“.
+			„Neuer Plan“.
 		</InfoBox>
 		<div class="plan">
 			<MinisKatalog
@@ -785,6 +786,8 @@
 			min-width: 0;
 			position: sticky;
 			top: calc(56px + var(--abstand-4));
+			/* Bühne beginnt auf einer Linie mit der Karte „Bitte erledigen“ (unter deren Überzeile). */
+			margin-top: calc(24px + var(--abstand-2));
 		}
 	}
 	.werkzeug {
@@ -803,7 +806,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-1);
-		min-height: 24px;
+		height: 24px;
 	}
 	.ueberzeile {
 		margin: 0;

@@ -5,6 +5,7 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
 import { wochenZeitraumLang } from '#lib/demo/minis.ts';
 import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+import { offeneVertretungen } from '#lib/leitung.ts';
 import { gottesdiensteDerWoche } from '#lib/minis/dienstwochen.ts';
 import {
 	dieseWoche,
@@ -326,7 +327,10 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 		expect(naechste).toHaveLength(3);
 		// Eine vollständige Woche bekommt eine Abmeldung ohne Vertretung.
 		const w = naechste.find(
-			(x) => !x.alle && wochenStatus(x, demo.vertretungen).art === 'vollstaendig'
+			(x) =>
+				!x.alle &&
+				wochenStatus(x, offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()))
+					.art === 'vollstaendig'
 		)!;
 		const g = gottesdiensteDerWoche(alleGottesdienste(), w.beginn)[0];
 		demo.vertretungen.push({
