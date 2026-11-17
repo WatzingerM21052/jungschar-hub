@@ -87,7 +87,9 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 		.getByRole('dialog', { name: 'Vertretung bestätigen?' })
 		.getByRole('button', { name: 'Bestätigen' })
 		.click();
-	await expect(page.getByText('Nichts zu bestätigen')).toBeVisible();
+	// D4: Die Sache verschwindet aus „Bitte erledigen“, die offene bleibt.
+	await expect(karte).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Bitte erledigen · 1' })).toBeVisible();
 });
 
 test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)', async ({

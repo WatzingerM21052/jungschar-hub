@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
+import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
@@ -31,7 +32,9 @@ describe('Leitung: Minis-Plan', () => {
 		await expect.element(frage).toBeVisible();
 		await frage.getByRole('button', { name: 'Bestätigen' }).click();
 		expect(v(wartet.id)?.bestaetigt).toBe(true);
-		await expect.element(page.getByText('Nichts zu bestätigen')).toBeVisible();
+		// D4: Die Sache verschwindet aus „Bitte erledigen“, die offene bleibt.
+		await expect.element(karte).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Bitte erledigen · 1' })).toBeVisible();
 	});
 
 	it('Ablehnen macht die Abmeldung wieder offen, sie steht dann unter „Noch ohne Vertretung“', async () => {
@@ -48,11 +51,11 @@ describe('Leitung: Minis-Plan', () => {
 		).toBe(2);
 	});
 
-	it('„Noch ohne Vertretung“ leise, automatische mit Vermerk', async () => {
+	it('„noch ohne Vertretung“ als Status, automatische mit Vermerk', async () => {
 		anmelden('minis');
 		demo.vertretungen.find((x) => x.id === 'v-start-offen')!.automatisch = true;
 		await render(Seite);
-		await expect.element(page.getByRole('heading', { name: 'Noch ohne Vertretung' })).toBeVisible();
+		await expect.element(page.getByText('noch ohne Vertretung', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/Aus einem Zeitraum „kann nicht“/)).toBeVisible();
 	});
 
@@ -167,7 +170,7 @@ describe('Leitung: Minis-Plan, P9b', () => {
 		await d.getByRole('radio', { name: 'Jonas', exact: true }).click();
 		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
 		expect(v('v-start-offen')).toMatchObject({ uebernimmt: 'k-jonas', bestaetigt: true });
-		expect(page.getByRole('heading', { name: 'Noch ohne Vertretung' }).elements()).toHaveLength(0);
+		expect(page.getByText('noch ohne Vertretung', { exact: true }).elements()).toHaveLength(0);
 	});
 });
 
@@ -226,5 +229,46 @@ describe('Leitung: Minis-Plan, D4 „Heute“', () => {
 		await expect
 			.element(page.getByText('Alles erledigt. Der Plan reicht bis 9. Jänner.'))
 			.toBeVisible();
+	});
+});
+
+describe('Leitung: Minis-Plan, D4 „Bitte erledigen“', () => {
+	it('eine Karte, jede Sache eine Zeile nach Datum, mit Status und Knöpfen', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const abschnitt = page.getByRole('region', { name: 'Bitte erledigen · 2' });
+		await expect.element(abschnitt).toBeVisible();
+		const zeilen = abschnitt.getByRole('listitem');
+		await expect.element(zeilen.nth(1)).toBeVisible();
+		expect(zeilen.elements()).toHaveLength(2);
+		// Nach Datum des Gottesdienstes geordnet.
+		const start = (id: string) =>
+			alleGottesdienste().find((g) => g.id === v(id)!.gottesdienstId)?.start ?? '';
+		const erwartet = ['v-start-wartet', 'v-start-offen'].sort((a, b) =>
+			start(a).localeCompare(start(b))
+		);
+		const titel = zeilen.elements().map((z) => z.querySelector('h3')!.textContent!.trim());
+		expect(
+			titel.map((t) => (/übernimmt für/.test(t) ? 'v-start-wartet' : 'v-start-offen'))
+		).toEqual(erwartet);
+		// Status mit Wort, Text mit Tag · Uhrzeit · Titel, nur „Bestätigen“ gefüllt.
+		const wartet = zeilen.filter({ hasText: /übernimmt für/ });
+		await expect.element(wartet.getByText('wartet auf Bestätigung')).toBeVisible();
+		expect(wartet.element().textContent).toMatch(/\d{1,2}\. [A-ZÄ][a-zä]+\.? · \d{1,2}:\d{2} · /);
+		const offen = zeilen.filter({ hasText: /kann nicht/ });
+		await expect.element(offen.getByText('noch ohne Vertretung')).toBeVisible();
+		await expect
+			.element(offen.getByRole('button', { name: /^Jemanden eintragen für/ }))
+			.toBeVisible();
+		expect(abschnitt.element().querySelectorAll('.knopf.haupt').length).toBe(1);
+	});
+
+	it('leer: „Alles erledigt“ mit Kalender-Haken', async () => {
+		anmelden('minis');
+		demo.vertretungen = [];
+		await render(Seite);
+		await expect.element(page.getByText('Gerade wartet nichts auf euch.')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Bitte erledigen · 0' })).toBeVisible();
+		expect(document.querySelector('img[src*="kalender-erledigt"]')).not.toBeNull();
 	});
 });

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
+	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -37,8 +39,8 @@
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { ausgabeTitelVon, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '#lib/minis/katalog.ts';
-	import { ausgabeTitel } from '#lib/minis/kirchenjahr.ts';
-	import { lageSatz, planEnde } from '#lib/minis/leitung.ts';
+	import { ausgabeTitel, zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
+	import { bitteErledigen, lageSatz, planEnde, tagKurz } from '#lib/minis/leitung.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -80,7 +82,10 @@
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
 
 	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
-	const offenAnzahl = $derived(wartend.length + ohne.length);
+	const erledigen = $derived(bitteErledigen(wartend, ohne, gottesdienste));
+	const offenAnzahl = $derived(erledigen.length);
+	// Svelte kürzt Leerraum am Rand von Blöcken: Leerzeichen als Ausdruck.
+	const LEER = ' ';
 	const satz = $derived(lageSatz(offenAnzahl, planEnde(veroeffentlicht, heute)));
 	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
 	// Gezählt wird je Ausgabe ab 0 (P9c), so wie jeder Plan für sich vorgeschlagen wurde.
@@ -282,71 +287,94 @@
 		<div class="heute-rahmen">
 			<div class="heute">
 				<div class="arbeit">
-					<InfoBox>
-						Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt.
-					</InfoBox>
-
-					<h2 class="abschnitt">Warten auf Bestätigung</h2>
-					{#if wartend.length === 0}
-						<Leer
-							titel="Nichts zu bestätigen"
-							text="Sobald jemand eine Vertretung übernimmt, steht sie hier."
-						/>
-					{:else}
-						<ul class="liste">
-							{#each wartend as v (v.id)}
-								{@const g = gd(v.gottesdienstId)!}
-								<li class="karte" class:feiertag={g.feiertag}>
-									<span class="datum">{wann(g)}</span>
-									<span class="gd-titel">{g.titel}</span>
-									<h3>{name(v.uebernimmt)} übernimmt für {name(v.von)}</h3>
-									<div class="knoepfe">
-										<Knopf
-											variante="haupt"
-											aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
-												g.start
-											)} für {name(v.von)}"
-											onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+					<!--
+						„Bitte erledigen“ (D4, Spez. §2.2): beide bisherigen Listen in einer
+						Karte, nach Datum. Jede Sache ist eine Zeile (ein <li>) mit
+						Datumsmarke, Titel, Text, Status und Knöpfen.
+					-->
+					<section class="teil erledigen" aria-labelledby="erledigen-{uid}">
+						<div class="ueberzeile-zeile">
+							<h2 class="ueberzeile" id="erledigen-{uid}">Bitte erledigen · {erledigen.length}</h2>
+							<Erklaerung
+								titel="Vertretungen"
+								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein."
+							/>
+						</div>
+						{#if erledigen.length === 0}
+							<Leer
+								bild="kalender-erledigt"
+								titel="Alles erledigt"
+								text="Gerade wartet nichts auf euch."
+							/>
+						{:else}
+							<ul class="karte zeilen sachen">
+								{#each erledigen as e (e.vertretung.id)}
+									{@const v = e.vertretung}
+									{@const g = e.gottesdienst}
+									{@const tag = g.start.slice(0, 10)}
+									<li class="sache" class:feiertag={g.feiertag}>
+										<!-- Das Datum steht im Text: die Marke nicht doppelt vorlesen. -->
+										<span class="marke" aria-hidden="true"
+											><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
 										>
-										<Knopf
-											aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(g.start)} für {name(
-												v.von
-											)}"
-											onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
-										>
-									</div>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-
-					{#if ohne.length > 0}
-						<h2 class="abschnitt">Noch ohne Vertretung</h2>
-						<ul class="liste">
-							{#each ohne as v (v.id)}
-								{@const g = gd(v.gottesdienstId)!}
-								<li class="karte leise-karte" class:feiertag={g.feiertag}>
-									<span class="datum">{wann(g)}</span>
-									<span class="gd-titel">{g.titel}</span>
-									<h3>
-										<Icon name="triangle-alert" groesse="0.8em" />
-										{name(v.von)} kann nicht
-									</h3>
-									<p class="leise">
-										{v.automatisch
-											? 'Aus einem Zeitraum „kann nicht“. Die Anfrage ging an alle Minis.'
-											: 'Noch niemand hat übernommen. Die Anfrage ging an alle Minis.'}
-									</p>
-									<div class="knoepfe">
-										<Knopf
-											aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
-											onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
-										>
-									</div>
-								</li>
-							{/each}
-						</ul>
-					{/if}
+										<div class="sache-worte">
+											<h3 class="sache-titel">
+												{e.art === 'wartet'
+													? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
+													: `${name(v.von)} kann nicht`}
+											</h3>
+											<p class="sache-text">
+												{tagKurz(tag)} · {formatUhrzeit(g.start)} ·
+												<span class="gd-titel"
+													>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
+															>Feiertag:</span
+														>{LEER}{/if}{g.titel}</span
+												>
+											</p>
+											{#if e.art === 'ohne' && v.automatisch}
+												<p class="sache-text">Aus einem Zeitraum „kann nicht“.</p>
+											{/if}
+											<span class="sache-status">
+												{#if e.art === 'wartet'}
+													<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
+												{:else}
+													<MinisStatus ton="gesucht" text="noch ohne Vertretung" />
+												{/if}
+											</span>
+										</div>
+										<!--
+											Nur „Bestätigen“ ist gefüllt, alles andere hat einen Umriss.
+											Ausnahme von „ein gefüllter Knopf je Ansicht“ (Designbild §2):
+											Stehen mehrere Vertretungen an, hat jede Zeile genau einen
+											gefüllten Knopf, die erwartete Hauptaktion (Spez. §2.2).
+										-->
+										<div class="sache-knoepfe">
+											{#if e.art === 'wartet'}
+												<Knopf
+													variante="haupt"
+													aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
+														g.start
+													)} für {name(v.von)}"
+													onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+												>
+												<Knopf
+													aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
+														g.start
+													)} für {name(v.von)}"
+													onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+												>
+											{:else}
+												<Knopf
+													aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
+													onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+												>
+											{/if}
+										</div>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</section>
 				</div>
 				<div class="ueberblick"></div>
 			</div>
@@ -529,70 +557,110 @@
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
-	.abschnitt {
-		margin: var(--abstand-5) 0 var(--abstand-2);
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h2);
-	}
-	.liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--abstand-3);
-	}
-	@media (min-width: 760px) {
-		.liste {
-			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-			gap: var(--abstand-4);
-		}
-	}
-	.karte {
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+	/* Abschnitt: Überzeile und eine Karte (Designbild §3), 8 px dazwischen. */
+	.teil {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
 		min-width: 0;
 	}
-	.leise-karte {
-		background: transparent;
-		border: 1.5px dashed var(--farbe-linie);
+	.ueberzeile-zeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 24px;
 	}
-	.datum {
-		font-size: var(--text-klein);
+	.ueberzeile {
+		margin: 0;
+		font-family: var(--schrift-text);
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
-		color: var(--text-leise);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent);
 	}
-	.gd-titel {
-		font-weight: 600;
+	/* Karte mit Zeilen: weiß, feine Linie, kein Schatten (Designbild §2). */
+	.karte {
+		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		min-width: 0;
+	}
+	.karte.zeilen {
+		list-style: none;
+		margin: 0;
+		padding: var(--abstand-2);
+		display: flex;
+		flex-direction: column;
+	}
+	/*
+	 * Eine Sache: Marke, Worte, Knöpfe. Am Handy stehen die Knöpfe unter dem
+	 * Text, bündig mit ihm (lange Status bei 390 px, wie in D3); ab 560 px
+	 * Kartenbreite rechts daneben.
+	 */
+	.sachen {
+		container-type: inline-size;
+	}
+	.sache {
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr);
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-2);
+		border-top: 1px solid var(--farbe-linie);
+		min-width: 0;
+	}
+	.sache:first-child {
+		border-top: none;
+	}
+	.marke {
+		display: inline-flex;
+		align-self: start;
+	}
+	.sache-worte {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 2px;
+		min-width: 0;
+	}
+	.sache-titel {
+		margin: 0;
+		font-family: var(--schrift-text);
+		font-size: 17px;
+		font-weight: 700;
+		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
-	.feiertag .gd-titel {
-		color: var(--farbe-wappen-rot);
-	}
-	h3 {
+	.sache-text {
 		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h2);
-		line-height: 1.15;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
-	.leise-karte h3 :global(svg) {
-		color: var(--warnung);
+	.sache-status {
+		display: inline-flex;
+		margin-top: var(--abstand-1);
 	}
-	.leise {
-		margin: 0;
-		color: var(--text-leise);
-		font-size: 14px;
-	}
-	.knoepfe {
+	.sache-knoepfe {
+		grid-column: 2;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
+	}
+	@container (min-width: 560px) {
+		.sache {
+			grid-template-columns: 48px minmax(0, 1fr) auto;
+			align-items: center;
+		}
+		.sache-knoepfe {
+			grid-column: 3;
+			justify-content: flex-end;
+		}
+	}
+	/* Feiertage wie am Papierplan rot, mit ✦ (P9a). */
+	.feiertag .gd-titel {
+		color: var(--farbe-wappen-rot);
+		font-weight: 600;
 	}
 	.plan {
 		margin-top: var(--abstand-3);
