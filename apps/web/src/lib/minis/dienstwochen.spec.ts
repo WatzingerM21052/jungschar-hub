@@ -181,6 +181,30 @@ describe('Vorschlag', () => {
 		expect(neu.wochen[0].minis).toContain('m2');
 	});
 
+	it('P9f1: mit `zaehlung` zählt, wer wirklich da war, statt der Wochen', () => {
+		// Laut Wochen waren m5–m8 gerade dran; abgehakt waren sie aber kaum da.
+		const bisher: Dienstwoche[] = [
+			{
+				id: 'dw-alt',
+				beginn: sonntag,
+				minis: ['m1', 'm5', 'm6', 'm7', 'm8'],
+				veroeffentlicht: true
+			}
+		];
+		const zaehlung = new Map(zwoelf.map((m) => [m.id, 3]));
+		for (const id of ['m5', 'm6', 'm7', 'm8']) zaehlung.set(id, 0);
+		const mit = teamsBilden(zwoelf, bisher, zaehlung);
+		// Wer am wenigsten gedient hat, kommt ins Team, das zuerst dran ist.
+		for (const id of ['m5', 'm6', 'm7', 'm8']) expect(mit[0]).toContain(id);
+		// Ohne `zaehlung` wie bisher: Sie waren laut Plan gerade dran, also hinten.
+		const ohne = teamsBilden(zwoelf, bisher);
+		for (const id of ['m5', 'm6', 'm7', 'm8']) expect(ohne[0]).not.toContain(id);
+		// `vorschlag` reicht die Zählung durch.
+		expect(vorschlag({ minis: zwoelf, bisher, ab: sonntag, wochen: 2, zaehlung }).teams).toEqual(
+			mit
+		);
+	});
+
 	it('Woche für alle (z. B. Weihnachten): keine Einteilung, kein Hinweis, zählt nicht als Einsatz', () => {
 		const mit = vorschlag({ minis: zwoelf, ab: sonntag, wochen: 3, alleWochen: ['2026-11-25'] });
 		expect(mit.wochen[1]).toMatchObject({ beginn: '2026-11-22', minis: [], alle: true });

@@ -248,10 +248,15 @@ export type Vorschlag = {
  * Gleichstand am längsten nicht), kommt in die Teams, die zuerst dran sind.
  * Gezählt werden nur Dienstwochen, keine Vertretungen. Oberminis werden
  * zuerst reihum verteilt, Geschwister bleiben in einem Team.
+ *
+ * P9f1 (Spez. §2): Mit `zaehlung` (Dienste je Mini aus `einsaetze`, also wer
+ * wirklich da war) ersetzt diese die Zählung der Wochen; „zuletzt dran“
+ * kommt weiter aus `bisher`. Ohne `zaehlung` bleibt alles wie bisher.
  */
 export function teamsBilden(
 	alleMinis: readonly Mini[],
-	bisher: readonly Dienstwoche[] = []
+	bisher: readonly Dienstwoche[] = [],
+	zaehlung?: ReadonlyMap<string, number>
 ): string[][] {
 	// Die Teams entstehen aus den fixen Minis; wer in Vorbereitung ist, kommt danach dazu.
 	const minis = alleMinis.filter((m) => !m.inVorbereitung);
@@ -267,6 +272,7 @@ export function teamsBilden(
 			zuletzt.set(id, n);
 		}
 	});
+	if (zaehlung) for (const m of minis) einsaetze.set(m.id, zaehlung.get(m.id) ?? 0);
 	const reihenfolge = new Map(minis.map((m, n) => [m.id, n]));
 	const wert = (e: Einheit, f: (id: string) => number) =>
 		e.minis.reduce((summe, m) => summe + f(m.id), 0) / e.minis.length;
@@ -333,6 +339,8 @@ export function vorschlag(eingabe: {
 	wochen?: number;
 	/** Tage in Wochen, in denen alle gebeten sind (z. B. '2026-12-24'). */
 	alleWochen?: readonly string[];
+	/** P9f1: Dienste je Mini aus `einsaetze`, an `teamsBilden` durchgereicht. */
+	zaehlung?: ReadonlyMap<string, number>;
 }): Vorschlag {
 	const { minis, zeitraeume = [], bisher = [], ab, wochen = WOCHEN_VORAUS } = eingabe;
 	const fuerAlle = new Set((eingabe.alleWochen ?? []).map(wochenBeginn));
@@ -340,7 +348,7 @@ export function vorschlag(eingabe: {
 	const erste = letzte ? tagPlus(letzte.beginn, 7) : wochenBeginn(ab);
 	const start = erste < wochenBeginn(ab) ? wochenBeginn(ab) : erste;
 
-	const teams = teamsBilden(minis, bisher);
+	const teams = teamsBilden(minis, bisher, eingabe.zaehlung);
 	const groesstes = Math.max(MINDESTENS_JE_WOCHE, ...teams.map((t) => t.length));
 	const ergebnis: Dienstwoche[] = [];
 	const hinweise: Record<string, WochenHinweis[]> = {};
