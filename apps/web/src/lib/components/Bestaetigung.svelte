@@ -25,7 +25,8 @@
 		gefaehrlich = false,
 		pruefen,
 		onbestaetigen,
-		children
+		children,
+		fuss
 	}: {
 		offen?: boolean;
 		titel: string;
@@ -36,6 +37,8 @@
 		pruefen?: () => boolean;
 		onbestaetigen: () => void;
 		children?: Snippet;
+		/** P9f1: eine Zeile über den Knöpfen, die beim Scrollen stehen bleibt (z. B. „4 von 5 da“). */
+		fuss?: Snippet;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -72,6 +75,7 @@
 		<span class="griff" aria-hidden="true"></span>
 		<h2 id={titelId}>{titel}</h2>
 		{#if children}<div class="text">{@render children()}</div>{/if}
+		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
 			<button type="button" class="abbrechen" onclick={() => (offen = false)}
 				>{abbrechenText}</button
@@ -144,6 +148,11 @@
 		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;
+	}
+	.fuss {
+		flex-shrink: 0;
+		padding-top: var(--abstand-2);
+		border-top: 1px solid var(--farbe-linie);
 	}
 	.knoepfe {
 		flex-shrink: 0;

@@ -21,6 +21,14 @@
 	import { entwurfsWochen, wochenZeitraumLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { ausgabeBeschriften } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import {
+		abhakenFuer,
+		anwesenheitSpeichern,
+		offeneErfassungen,
+		type Abhaken
+	} from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
+	import type { WocheAbhaken } from '#lib/components/minis/katalog/text.ts';
+	import {
 		alleGottesdienste,
 		alleMinis,
 		eintragenHinderung,
@@ -58,6 +66,7 @@
 	import {
 		bitteErledigen,
 		dieseWoche,
+		erledigenSchluessel,
 		lageSatz,
 		minisDerWoche,
 		naechsteWochen,
@@ -110,7 +119,8 @@
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
 
 	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
-	const erledigen = $derived(bitteErledigen(wartend, ohne, gottesdienste));
+	// P9f1 (Spez. §1): dazu „Wer war da?“ für Gottesdienste der letzten 7 Tage ohne Erfassung.
+	const erledigen = $derived(bitteErledigen(wartend, ohne, gottesdienste, offeneErfassungen()));
 	const offenAnzahl = $derived(erledigen.length);
 	// Svelte kürzt Leerraum am Rand von Blöcken: Leerzeichen als Ausdruck.
 	const LEER = ' ';
@@ -294,6 +304,50 @@
 			});
 	}
 
+	/*
+	 * „Wer war da?“ (P9f1, Spez. §1): aus „Bitte erledigen“ und aus dem Plan.
+	 * Der Dialog wird je Öffnen neu angelegt (`{#key}`). Zahl und Namen
+	 * werden vor dem Speichern gelesen: Danach verschwindet die Zeile.
+	 */
+	let abhaken = $state<Abhaken | null>(null);
+	let abhakenOffen = $state(false);
+	let abhakenNr = $state(0);
+	function abhakenOeffnen(gottesdienstId: string) {
+		const a = abhakenFuer(gottesdienstId);
+		if (!a) return;
+		abhaken = a;
+		abhakenNr += 1;
+		abhakenOffen = true;
+	}
+	// Im Plan je Woche die begonnenen Gottesdienste, die die Leitung abhaken darf.
+	const abhakenJeWoche = $derived.by(() => {
+		const liste: Record<string, WocheAbhaken[]> = {};
+		for (const w of veroeffentlicht)
+			for (const g of gottesdiensteDerWoche(gottesdienste, w.beginn)) {
+				if (g.start > jetzt) continue;
+				const a = abhakenFuer(g.id);
+				if (!a) continue;
+				const erfasst = a.bestehend
+					? {
+							da: a.bestehend.length,
+							gesamt: new Set([...a.eingeteilt, ...a.bestehend]).size
+						}
+					: undefined;
+				(liste[w.id] ??= []).push({
+					gottesdienstId: g.id,
+					start: g.start,
+					...(erfasst ? { erfasst } : {})
+				});
+			}
+		return liste;
+	});
+	function abhakenSpeichern(da: string[], gesamt: number) {
+		const a = abhaken;
+		if (!a) return;
+		const umkehr = anwesenheitSpeichern(a.gottesdienst.id, da);
+		if (umkehr) melden(`Eingetragen: ${da.length} von ${gesamt} da.`, { rueckgaengig: umkehr });
+	}
+
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
 	const darf = $derived(darfMinisFuehren(ich()));
 </script>
@@ -358,7 +412,7 @@
 							<h2 class="ueberzeile" id="erledigen-{uid}">Bitte erledigen · {erledigen.length}</h2>
 							<Erklaerung
 								titel="Vertretungen"
-								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein."
+								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
 							/>
 						</div>
 						{#if erledigen.length === 0}
@@ -369,69 +423,100 @@
 							/>
 						{:else}
 							<ul class="karte zeilen sachen">
-								{#each erledigen as e (e.vertretung.id)}
-									{@const v = e.vertretung}
+								{#each erledigen as e (erledigenSchluessel(e))}
 									{@const g = e.gottesdienst}
 									{@const tag = g.start.slice(0, 10)}
-									<li class="sache" class:feiertag={g.feiertag}>
-										<!-- Das Datum steht im Text: die Marke nicht doppelt vorlesen. -->
-										<span class="marke" aria-hidden="true"
-											><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
-										>
-										<div class="sache-worte">
-											<h3 class="sache-titel">
-												{e.art === 'wartet'
-													? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
-													: `${name(v.von)} kann nicht`}
-											</h3>
-											<p class="sache-text">
-												{tagKurz(tag)} · {formatUhrzeit(g.start)} ·
-												<span class="gd-titel"
-													>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
-															>Feiertag:</span
-														>{LEER}{/if}{g.titel}</span
+									{#if e.art === 'werWarDa'}
+										<li class="sache" class:feiertag={g.feiertag}>
+											<span class="marke" aria-hidden="true"
+												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
+											>
+											<div class="sache-worte">
+												<h3 class="sache-titel">Wer war da?</h3>
+												<p class="sache-text">
+													{formatTag(g.start)} · {formatUhrzeit(g.start)} ·
+													<span class="gd-titel"
+														>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
+																>Feiertag:</span
+															>{LEER}{/if}{g.titel}</span
+													>
+												</p>
+												<span class="sache-status">
+													<MinisStatus ton="wartet" text="noch offen" />
+												</span>
+											</div>
+											<div class="sache-knoepfe">
+												<Knopf
+													variante="haupt"
+													aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
+													onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
 												>
-											</p>
-											{#if e.art === 'ohne' && v.automatisch}
-												<p class="sache-text">Aus einem Zeitraum „kann nicht“.</p>
-											{/if}
-											<span class="sache-status">
-												{#if e.art === 'wartet'}
-													<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
-												{:else}
-													<MinisStatus ton="gesucht" text="noch ohne Vertretung" />
+											</div>
+										</li>
+									{:else}
+										{@const v = e.vertretung}
+										<li class="sache" class:feiertag={g.feiertag}>
+											<!-- Das Datum steht im Text: die Marke nicht doppelt vorlesen. -->
+											<span class="marke" aria-hidden="true"
+												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
+											>
+											<div class="sache-worte">
+												<h3 class="sache-titel">
+													{e.art === 'wartet'
+														? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
+														: `${name(v.von)} kann nicht`}
+												</h3>
+												<p class="sache-text">
+													{tagKurz(tag)} · {formatUhrzeit(g.start)} ·
+													<span class="gd-titel"
+														>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
+																>Feiertag:</span
+															>{LEER}{/if}{g.titel}</span
+													>
+												</p>
+												{#if e.art === 'ohne' && v.automatisch}
+													<p class="sache-text">Aus einem Zeitraum „kann nicht“.</p>
 												{/if}
-											</span>
-										</div>
-										<!--
+												<span class="sache-status">
+													{#if e.art === 'wartet'}
+														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
+													{:else}
+														<MinisStatus ton="gesucht" text="noch ohne Vertretung" />
+													{/if}
+												</span>
+											</div>
+											<!--
 											Nur „Bestätigen“ ist gefüllt, alles andere hat einen Umriss.
 											Ausnahme von „ein gefüllter Knopf je Ansicht“ (Designbild §2):
 											Stehen mehrere Vertretungen an, hat jede Zeile genau einen
 											gefüllten Knopf, die erwartete Hauptaktion (Spez. §2.2).
 										-->
-										<div class="sache-knoepfe">
-											{#if e.art === 'wartet'}
-												<Knopf
-													variante="haupt"
-													aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
-														g.start
-													)} für {name(v.von)}"
-													onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
-												>
-												<Knopf
-													aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
-														g.start
-													)} für {name(v.von)}"
-													onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
-												>
-											{:else}
-												<Knopf
-													aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(g.start)}"
-													onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
-												>
-											{/if}
-										</div>
-									</li>
+											<div class="sache-knoepfe">
+												{#if e.art === 'wartet'}
+													<Knopf
+														variante="haupt"
+														aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
+															g.start
+														)} für {name(v.von)}"
+														onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+													>
+													<Knopf
+														aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
+															g.start
+														)} für {name(v.von)}"
+														onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+													>
+												{:else}
+													<Knopf
+														aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(
+															g.start
+														)}"
+														onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+													>
+												{/if}
+											</div>
+										</li>
+									{/if}
 								{/each}
 							</ul>
 						{/if}
@@ -610,6 +695,8 @@
 				beschriften={beschriftenOeffnen}
 				ondrucken={druck ? () => window.print() : undefined}
 				onwahl={(id) => (gewaehlt = id)}
+				abhaken={abhakenJeWoche}
+				onabhaken={abhakenOeffnen}
 			/>
 		</div>
 	{:else if bereich === 'neu'}
@@ -629,6 +716,21 @@
 			{inVorbereitung}
 			{oberminis}
 		/>
+	{/if}
+
+	{#if abhaken}
+		{#key abhakenNr}
+			<WerWarDa
+				bind:offen={abhakenOffen}
+				start={abhaken.gottesdienst.start}
+				untertitel="{formatUhrzeit(abhaken.gottesdienst.start)} · {abhaken.gottesdienst.titel}"
+				eingeteilt={abhaken.eingeteilt}
+				weitere={abhaken.weitere}
+				bestehend={abhaken.bestehend}
+				{namen}
+				onspeichern={abhakenSpeichern}
+			/>
+		{/key}
 	{/if}
 
 	{#if eintragenFuer}

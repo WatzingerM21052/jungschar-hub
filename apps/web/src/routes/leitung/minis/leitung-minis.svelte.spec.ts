@@ -7,6 +7,9 @@ import { wochenZeitraumLang } from '#lib/demo/minis.ts';
 import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 import { offeneVertretungen } from '#lib/leitung.ts';
 import { gottesdiensteDerWoche } from '#lib/minis/dienstwochen.ts';
+import { erfassungVon, zuErfassen } from '#lib/minis/gerechtigkeit.ts';
+import { formatTag } from '#lib/format.ts';
+import { abhakenFuer } from '#lib/demo/minisAnwesenheit.svelte.ts';
 import {
 	dieseWoche,
 	minisDerWoche,
@@ -25,7 +28,34 @@ import Seite from './+page.svelte';
 const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
 const dialog = (name: string | RegExp) => page.getByRole('dialog', { name });
 
-beforeEach(() => demoZuruecksetzen());
+/*
+ * P9f1: Die Startdaten haben offene „Wer war da?“ (letzte 7 Tage). Die
+ * bisherigen Tests zählen nur Vertretungen; darum ist hier alles erfasst.
+ * Die P9f1-Tests unten setzen die Startdaten neu.
+ */
+function allesErfasst() {
+	const offen = zuErfassen({
+		wochen: demo.dienstwochen,
+		gottesdienste: alleGottesdienste(),
+		anwesenheiten: demo.minisAnwesenheit,
+		jetzt: jetztLokal()
+	});
+	demo.minisAnwesenheit = [
+		...demo.minisAnwesenheit,
+		...offen.map((e) => ({
+			gottesdienstId: e.gottesdienst.id,
+			dienstwocheId: e.woche.id,
+			da: [...e.woche.minis],
+			erfasstVon: 'leitung' as const,
+			erfasstAm: jetztLokal()
+		}))
+	];
+}
+
+beforeEach(() => {
+	demoZuruecksetzen();
+	allesErfasst();
+});
 
 describe('Leitung: Minis-Plan', () => {
 	it('Markus bestätigt eine wartende Vertretung nach Rückfrage', async () => {
@@ -81,8 +111,12 @@ describe('Leitung: Minis-Plan', () => {
 		expect(document.querySelectorAll('.heft .woche')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
-		// Nur lesend: in den Wochen keine Knöpfe.
-		expect(document.querySelectorAll('.heft .wochen button')).toHaveLength(0);
+		// Nur lesend: in den Wochen keine Knöpfe außer „Wer war da?“ (P9f1, vergangene Gottesdienste).
+		expect(document.querySelectorAll('.heft .wochen button:not(.anwesend)')).toHaveLength(0);
+		for (const b of document.querySelectorAll('.heft .wochen button.anwesend'))
+			expect(b.getAttribute('aria-label')).toMatch(
+				/^Wer war da am |: \d+ von \d+ da, korrigieren$/
+			);
 	});
 
 	it('Titel und Gruß ändern (P9c; die Umkehr prüft minisPlanAktionen.spec)', async () => {
@@ -383,5 +417,130 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 		await blick.getByRole('button', { name: 'Plan drucken' }).click();
 		expect(druck).toHaveBeenCalledOnce();
 		expect(document.querySelector('.minis-druck')).not.toBeNull();
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
+	// Startdaten neu: Gottesdienste der letzten 7 Tage sind offen.
+	const offen = () =>
+		zuErfassen({
+			wochen: demo.dienstwochen,
+			gottesdienste: alleGottesdienste(),
+			anwesenheiten: demo.minisAnwesenheit,
+			jetzt: jetztLokal()
+		});
+	const minisName = (id: string) => alleMinis().find((m) => m.id === id)!.name;
+	beforeEach(() => demoZuruecksetzen());
+
+	it('steht in „Bitte erledigen“ mit Status „noch offen“, die Zahl zählt mit', async () => {
+		anmelden('minis');
+		const n = offen().length;
+		expect(n).toBeGreaterThan(0);
+		await render(Seite);
+		await expect
+			.element(page.getByRole('radio', { name: /^Heute/ }))
+			.toHaveAccessibleName(`Heute (${n + 2})`);
+		const zeilen = page.getByRole('listitem').filter({ hasText: 'Wer war da?' });
+		await expect.element(zeilen.first()).toBeVisible();
+		expect(zeilen.elements()).toHaveLength(n);
+		await expect.element(zeilen.first().getByText('noch offen')).toBeVisible();
+		expect(zeilen.first().element().querySelectorAll('.knopf.haupt')).toHaveLength(1);
+	});
+
+	it('Abhaken: Kacheln als Schalter, „Alle da“, Zähler, danach weg mit Rückgängig', async () => {
+		anmelden('minis');
+		const e = offen()[0];
+		const eingeteilt = abhakenFuer(e.gottesdienst.id)!.eingeteilt;
+		await render(Seite);
+		await page
+			.getByRole('button', { name: new RegExp(`^Abhaken: Wer war da am `) })
+			.first()
+			.click();
+		const d = dialog(/^Wer war da\? · /);
+		await expect.element(d).toBeVisible();
+		const erste = d.getByRole('button', { name: `${minisName(eingeteilt[0])}, nicht da` });
+		await expect.element(erste).toHaveAttribute('aria-pressed', 'false');
+		await erste.click();
+		await expect
+			.element(d.getByRole('button', { name: `${minisName(eingeteilt[0])}, da` }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await expect.element(d.getByText(`1 von ${eingeteilt.length} da`)).toBeVisible();
+		await d.getByRole('button', { name: 'Alle da' }).click();
+		await expect
+			.element(d.getByText(`${eingeteilt.length} von ${eingeteilt.length} da`))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id)).toMatchObject({
+			erfasstVon: 'leitung',
+			da: eingeteilt
+		});
+		await expect
+			.poll(() => meldungen.liste.map((m) => m.text))
+			.toContain(`Eingetragen: ${eingeteilt.length} von ${eingeteilt.length} da.`);
+		await expect
+			.element(page.getByRole('radio', { name: /^Heute/ }))
+			.toHaveAccessibleName(`Heute (${offen().length + 2})`);
+		expect(offen().some((x) => x.gottesdienst.id === e.gottesdienst.id)).toBe(false);
+		// Kein neuer role="status" im Dialog.
+		expect(document.querySelectorAll('dialog [role="status"]')).toHaveLength(0);
+	});
+
+	it('leere Auswahl fragt einmal nach, dann „niemand da“', async () => {
+		anmelden('minis');
+		const e = offen()[0];
+		await render(Seite);
+		await page
+			.getByRole('button', { name: /^Abhaken: / })
+			.first()
+			.click();
+		const d = dialog(/^Wer war da\? · /);
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(d.getByText('Wirklich niemand da?')).toBeVisible();
+		expect(erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id)).toBeUndefined();
+		await d.getByRole('button', { name: 'Ja, niemand da' }).click();
+		expect(erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id)?.da).toEqual([]);
+	});
+
+	it('„Jemand anderer war auch da“ (nur Leitung) fügt eine Kachel hinzu', async () => {
+		anmelden('minis');
+		const e = offen().find((x) => !x.woche.alle);
+		if (!e) return;
+		const fremd = alleMinis().find((m) => m.id === abhakenFuer(e.gottesdienst.id)!.weitere[0])!;
+		await render(Seite);
+		await page
+			.getByRole('button', { name: `Abhaken: Wer war da am ${formatTag(e.gottesdienst.start)}?` })
+			.click();
+		const d = dialog(/^Wer war da\? · /);
+		await d.getByRole('button', { name: 'Jemand anderer war auch da' }).click();
+		await d.getByRole('button', { name: `${fremd.name} war auch da` }).click();
+		await expect
+			.element(d.getByRole('button', { name: `${fremd.name}, da` }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id)?.da).toEqual([fremd.id]);
+	});
+
+	it('im Plan: erfasste Gottesdienste mit „x von y da“, Korrigieren lädt die Auswahl', async () => {
+		anmelden('minis');
+		// Die jüngste Erfassung liegt immer in der aktuellen Ausgabe (Start-Plan ab 11.10.).
+		allesErfasst();
+		const a = [...demo.minisAnwesenheit]
+			.filter((x) => x.da.length > 0)
+			.sort((x, y) => x.erfasstAm.localeCompare(y.erfasstAm))
+			.at(-1)!;
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		const g = alleGottesdienste().find((x) => x.id === a.gottesdienstId)!;
+		const text = `${formatTag(g.start)}: ${a.da.length} von `;
+		const knopf = page
+			.getByRole('button', { name: /da, korrigieren$/ })
+			.filter({ hasText: text })
+			.first();
+		await expect.element(knopf).toBeVisible();
+		await knopf.click();
+		const d = dialog(/^Wer war da\? · /);
+		await expect
+			.element(d.getByRole('button', { name: `${minisName(a.da[0])}, da` }))
+			.toHaveAttribute('aria-pressed', 'true');
 	});
 });

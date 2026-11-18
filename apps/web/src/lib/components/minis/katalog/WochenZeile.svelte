@@ -12,7 +12,7 @@
 	} from '#lib/minis/dienstwochen.ts';
 	import { zeitDerWoche, zeitenDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
-	import { zeitenText } from './text.ts';
+	import { zeitenText, type WocheAbhaken } from './text.ts';
 
 	/*
 	 * Eine Dienstwoche im Katalog (Rework P9c, Spez. §5), ausführlich oder
@@ -42,7 +42,9 @@
 		jetzt = false,
 		hinweise = [],
 		kompakt = false,
-		domId
+		domId,
+		abhaken = [],
+		onabhaken
 	}: {
 		woche: Dienstwoche;
 		gottesdienste: readonly PlanGottesdienst[];
@@ -55,6 +57,9 @@
 		hinweise?: readonly WochenHinweis[];
 		kompakt?: boolean;
 		domId?: string;
+		/** P9f1, nur Leitung: vergangene Gottesdienste zum Abhaken bzw. Korrigieren. */
+		abhaken?: readonly WocheAbhaken[];
+		onabhaken?: (gottesdienstId: string) => void;
 	} = $props();
 
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
@@ -124,6 +129,24 @@
 				{g.titel} · {formatTag(g.start)}</span
 			>
 		{/each}
+		{#if onabhaken && abhaken.length}
+			<span class="abhaken">
+				{#each abhaken as a (a.gottesdienstId)}
+					<button
+						type="button"
+						class="anwesend"
+						class:erfasst={!!a.erfasst}
+						aria-label={a.erfasst
+							? `${formatTag(a.start)}: ${a.erfasst.da} von ${a.erfasst.gesamt} da, korrigieren`
+							: `Wer war da am ${formatTag(a.start)}?`}
+						onclick={() => onabhaken(a.gottesdienstId)}
+						>{#if a.erfasst}<Icon name="check" groesse="0.9em" />{formatTag(a.start)}: {a.erfasst
+								.da} von {a.erfasst.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer
+							war da? {formatTag(a.start)}{/if}</button
+					>
+				{/each}
+			</span>
+		{/if}
 		{#if hinweise.length}
 			<span class="pillen">
 				{#each hinweise as h (h)}<span class="pille"
@@ -258,6 +281,38 @@
 		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
+	}
+	/* P9f1: vergangene Gottesdienste, offen mit Umriss, erfasst grün mit Haken. */
+	.abhaken {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1);
+	}
+	.anwesend {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--akzent-dunkel);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.anwesend:hover {
+		border-color: var(--akzent);
+	}
+	.anwesend.erfasst {
+		background: var(--erfolg-flaeche);
+		border-color: var(--erfolg-rand);
+		color: var(--erfolg);
 	}
 	/*
 	 * Kompakt: Marke und Namen in einer Reihe, mittig. Der Zeitname bleibt für

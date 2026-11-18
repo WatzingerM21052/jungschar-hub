@@ -18,7 +18,7 @@
 	import KatalogLegende from './KatalogLegende.svelte';
 	import KatalogRegal from './KatalogRegal.svelte';
 	import KatalogWerkzeug from './KatalogWerkzeug.svelte';
-	import type { KatalogAnsicht, RegalEintrag } from './text.ts';
+	import type { KatalogAnsicht, RegalEintrag, WocheAbhaken } from './text.ts';
 	import WochenZeile from './WochenZeile.svelte';
 
 	/*
@@ -53,7 +53,9 @@
 		ondrucken,
 		onkalender,
 		hinweise = {},
-		onwahl
+		onwahl,
+		abhaken = {},
+		onabhaken
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -79,6 +81,9 @@
 		hinweise?: Record<string, readonly WochenHinweis[]>;
 		/** Meldet die gewählte Ausgabe (ID), z. B. für den Druck; der Entwurf heißt `entwurf`. */
 		onwahl?: (id: string | null) => void;
+		/** P9f1, nur Leitung: vergangene Gottesdienste je Wochen-ID für „Wer war da?“. */
+		abhaken?: Record<string, readonly WocheAbhaken[]>;
+		onabhaken?: (gottesdienstId: string) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -237,6 +242,8 @@
 				hinweise={hinweise[w.id] ?? []}
 				{kompakt}
 				domId={wocheId(w.beginn)}
+				abhaken={e.entwurf ? [] : (abhaken[w.id] ?? [])}
+				{onabhaken}
 			/>
 		{/each}
 	</ol>

@@ -76,6 +76,9 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
 	const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 	await expect(karte).toHaveCount(1);
+	// P9f1: Dazu zählen offene „Wer war da?“; die Zahl sinkt um eins.
+	const kopf = page.getByRole('heading', { name: /^Bitte erledigen · \d+$/ });
+	const vorher = Number((await kopf.textContent())!.match(/\d+$/)![0]);
 
 	// Abbrechen ändert nichts.
 	await karte.getByRole('button', { name: 'Bestätigen' }).click();
@@ -89,7 +92,9 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 		.click();
 	// D4: Die Sache verschwindet aus „Bitte erledigen“, die offene bleibt.
 	await expect(karte).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Bitte erledigen · 1' })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: `Bitte erledigen · ${vorher - 1}` })
+	).toBeVisible();
 });
 
 test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)', async ({
@@ -103,7 +108,8 @@ test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)'
 	const wochen = page.locator('.heft .wochen');
 	await expect(wochen.locator('.woche')).toHaveCount(13);
 	await expect(wochen).toContainText('Wir bitten ALLE Minis zu ministrieren.');
-	await expect(wochen.getByRole('button')).toHaveCount(0);
+	// Lesend bis auf „Wer war da?“ bei vergangenen Gottesdiensten (P9f1).
+	await expect(wochen.locator('button:not(.anwesend)')).toHaveCount(0);
 });
 
 test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {

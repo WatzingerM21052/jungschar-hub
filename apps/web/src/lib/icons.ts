@@ -120,6 +120,16 @@ export const icons = {
 	/* Profilmenü (Rework P4): je Punkt ein eigenes Icon */
 	// Lucide „user“ (nicht `person`, das ist „Mein Bereich“)
 	user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', { kreis: { cx: 12, cy: 7, r: 4 } }],
+	// Lucide „user-check“: „Wer war da?“ und die Suche „Wann ist … dran?“ (P9f1)
+	'user-check': [
+		'm16 11 2 2 4-4',
+		'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+		{ kreis: { cx: 9, cy: 7, r: 4 } }
+	],
+	// Lucide „arrow-up“, „arrow-down“, „equal“: Gerechtigkeit im Reiter „Minis“ (P9f1)
+	'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
+	'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
+	equal: [{ linie: { x1: 5, y1: 9, x2: 19, y2: 9 } }, { linie: { x1: 5, y1: 15, x2: 19, y2: 15 } }],
 	// Lucide „book-open“: Anleitung
 	'book-open': [
 		'M12 7v14',

@@ -10,6 +10,7 @@ import { wochenDerAusgabe } from './katalog';
 import {
 	bitteErledigen,
 	dieseWoche,
+	erledigenSchluessel,
 	lageSatz,
 	minisDerWoche,
 	naechsteWochen,
@@ -95,12 +96,24 @@ describe('Bitte erledigen (Spez. §2.2)', () => {
 		const ohne1 = v('o1', { gottesdienstId: 'g1' });
 		const ohne2 = v('o2', { gottesdienstId: 'g2' });
 		const liste = bitteErledigen([wartet], [ohne1, ohne2], gd);
-		expect(liste.map((e) => [e.vertretung.id, e.art])).toEqual([
+		expect(liste.map((e) => [erledigenSchluessel(e), e.art])).toEqual([
 			['o2', 'ohne'],
 			['w1', 'wartet'],
 			['o1', 'ohne']
 		]);
 		expect(liste[0].gottesdienst.id).toBe('g2');
+	});
+
+	it('P9f1: „Wer war da?“ steht mit in der Liste, nach Datum', () => {
+		const ohne = v('o1', { gottesdienstId: 'g1' });
+		const vorbei = g('g0', '2026-12-06T09:30');
+		const liste = bitteErledigen([], [ohne], gd, [
+			{ woche: w('2026-12-06', ['k-a']), gottesdienst: vorbei }
+		]);
+		expect(liste.map((e) => [erledigenSchluessel(e), e.art])).toEqual([
+			['werwarda-g0', 'werWarDa'],
+			['o1', 'ohne']
+		]);
 	});
 
 	it('ohne Gottesdienst im Kalender fällt eine Sache weg', () => {

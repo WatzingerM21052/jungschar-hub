@@ -69,31 +69,40 @@ export function lageSatz(offen: number, ende?: string): string {
 	return ende ? `${lage} Der Plan reicht bis ${tagLang(ende)}.` : lage;
 }
 
-/** Eine Sache in „Bitte erledigen“: wartet auf Bestätigung oder noch ohne Vertretung. */
-export type Erledigen = {
-	art: 'wartet' | 'ohne';
-	vertretung: Vertretung;
-	gottesdienst: PlanGottesdienst;
-};
+/**
+ * Eine Sache in „Bitte erledigen“: wartet auf Bestätigung, noch ohne
+ * Vertretung oder (P9f1, Spez. §1) „Wer war da?“ für einen vergangenen
+ * Gottesdienst.
+ */
+export type Erledigen =
+	| { art: 'wartet' | 'ohne'; vertretung: Vertretung; gottesdienst: PlanGottesdienst }
+	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst };
+
+const RANG: Record<Erledigen['art'], number> = { werWarDa: 0, wartet: 1, ohne: 2 };
+
+/** Eindeutiger Schlüssel einer Sache (für `#each`). */
+export const erledigenSchluessel = (e: Erledigen): string =>
+	e.art === 'werWarDa' ? `werwarda-${e.gottesdienst.id}` : e.vertretung.id;
 
 /**
  * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
  * Beginn des Gottesdienstes; bei gleichem Beginn zuerst, was wartet.
- * Vertretungen ohne Gottesdienst im Kalender fallen weg.
+ * Vertretungen ohne Gottesdienst im Kalender fallen weg. P9f1: dazu „Wer war
+ * da?“ (`zuErfassen`), ebenfalls nach Datum.
  */
 export function bitteErledigen(
 	wartend: readonly Vertretung[],
 	ohne: readonly Vertretung[],
-	gottesdienste: readonly PlanGottesdienst[]
+	gottesdienste: readonly PlanGottesdienst[],
+	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = []
 ): Erledigen[] {
-	const mit = (art: Erledigen['art']) => (v: Vertretung) => {
+	const mit = (art: 'wartet' | 'ohne') => (v: Vertretung) => {
 		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
 		return g ? [{ art, vertretung: v, gottesdienst: g }] : [];
 	};
-	return [...wartend.flatMap(mit('wartet')), ...ohne.flatMap(mit('ohne'))].sort(
-		(a, b) =>
-			a.gottesdienst.start.localeCompare(b.gottesdienst.start) ||
-			(a.art === b.art ? 0 : a.art === 'wartet' ? -1 : 1)
+	const erfassen: Erledigen[] = werWarDa.map((e) => ({ art: 'werWarDa', ...e }));
+	return [...erfassen, ...wartend.flatMap(mit('wartet')), ...ohne.flatMap(mit('ohne'))].sort(
+		(a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start) || RANG[a.art] - RANG[b.art]
 	);
 }
 
