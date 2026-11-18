@@ -2,7 +2,7 @@
 
 **Spezifikation:** [2026-11-17-rework-p9f1-minis-leitung-design.md](../specs/2026-11-17-rework-p9f1-minis-leitung-design.md)
 **Branch:** `feat/rework-p9f1-minis-leitung`, aufgesetzt auf D4 `feat/rework-d4-minis-leitung`, weil D4 noch nicht gemergt ist
-**Arbeitsordner:** `M:\FunProjects\JungscharHub-p6`
+**Arbeitsordner:** `M:\FunProjects\JungscharHub\code\p6` (bis 18.11. `M:\FunProjects\JungscharHub-p6`)
 
 Ein Umsetzer erledigt alles, ein Commit je Task. Jede Commit-Nachricht endet mit `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Gestaged werden nur explizite Pfade.
 
