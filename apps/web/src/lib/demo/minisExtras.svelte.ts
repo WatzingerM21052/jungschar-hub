@@ -35,14 +35,29 @@ import { demo, neueId, type Umkehr } from './zustand.svelte';
 export type ExtraSicht = { termin: KalenderTermin; extra: ExtraDienst; abgesagt: boolean }; // extra schon bereinigt
 export type ProbeSicht = { termin: KalenderTermin; art: ProbeArt; abgesagt: boolean };
 
+/*
+ * Anhänge gibt es nur im Tab: Termin-ID → Datei und Objekt-URL. Die URL wird
+ * widerrufen, sobald der Anhang ersetzt, entfernt oder der Dienst abgesagt
+ * wird. Die Datei bleibt in der Umkehr-Closure; Rückgängig erzeugt eine neue
+ * URL (nie eine widerrufene wieder verwenden).
+ */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur im Tab, die Anzeige hängt am Zustand
-const anhaenge = new Map<string, string>(); // Termin-ID → Objekt-URL
-function anhangWeg(terminId: string) {
-	const url = anhaenge.get(terminId);
-	if (url) URL.revokeObjectURL(url);
-	anhaenge.delete(terminId);
+const anhaenge = new Map<string, { datei: File; url: string }>();
+function anhangSetzen(terminId: string, datei: File) {
+	anhangEntfernen(terminId);
+	anhaenge.set(terminId, { datei, url: URL.createObjectURL(datei) });
 }
-export const anhangUrl = (terminId: string): string | undefined => anhaenge.get(terminId);
+/** Widerruft die URL und gibt die Datei zurück (für die Umkehr). */
+function anhangEntfernen(terminId: string): File | undefined {
+	const a = anhaenge.get(terminId);
+	if (a) URL.revokeObjectURL(a.url);
+	anhaenge.delete(terminId);
+	return a?.datei;
+}
+/** Löschregel beim Lesen: nur solange `extraBereinigt` den Anhang noch liefert. */
+export function anhangUrl(terminId: string): string | undefined {
+	return extraVon(terminId)?.extra.anhang ? anhaenge.get(terminId)?.url : undefined;
+}
 
 const istMeinMini = (id: string) => demo.rolle !== 'leitung' && meineMiniIds().includes(id);
 const terminVon = (id: string) => demo.termine.find((t) => t.id === id);
@@ -191,7 +206,7 @@ export function extraEintragen(e: ExtraEingabe): string | null {
 	const notiz = e.notiz?.trim();
 	if (notiz) extra.notiz = notiz;
 	if (e.anhang && 'datei' in e.anhang) {
-		anhaenge.set(id, URL.createObjectURL(e.anhang.datei));
+		anhangSetzen(id, e.anhang.datei);
 		extra.anhang = anhangDaten(e.anhang.datei);
 	}
 	demo.termine.push({
@@ -212,23 +227,20 @@ export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
 	const x = roh(terminId);
 	if (!darfPlanFuehren() || !t || !x || !t.extra || !eingabeGueltig(e)) return null;
 	if (e.gesucht < x.meldungen.filter((m) => m.bestaetigt).length) return null;
-	const terminVorher = $state.snapshot(t) as KalenderTermin;
-	const extraVorher = $state.snapshot(x) as ExtraDienst;
-	const urlVorher = anhaenge.get(terminId);
+	const terminVorher: KalenderTermin = { ...t }; // flach genug: nur Skalare werden geändert
+	const extraVorher = { ...x, anhang: x.anhang && { ...x.anhang } }; // Meldungen ändert Ändern nicht
+	const dateiVorher = anhaenge.get(terminId)?.datei;
 	Object.assign(t, { start: e.start, titel: extraTitel(e.art, e.titel), ort: e.ort.trim() });
 	x.art = e.art;
 	x.gesucht = e.gesucht;
 	const notiz = e.notiz?.trim();
 	if (notiz) x.notiz = notiz;
 	else delete x.notiz;
-	let urlNeu: string | undefined;
 	if (e.anhang && 'datei' in e.anhang) {
-		urlNeu = URL.createObjectURL(e.anhang.datei);
-		anhaenge.set(terminId, urlNeu);
+		anhangSetzen(terminId, e.anhang.datei);
 		x.anhang = anhangDaten(e.anhang.datei);
 	} else if (!e.anhang) {
-		// Die alte URL bleibt ungelöscht, damit die Umkehr den Anhang zurückgeben kann.
-		anhaenge.delete(terminId);
+		anhangEntfernen(terminId);
 		delete x.anhang;
 	}
 	return () => {
@@ -239,20 +251,28 @@ export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
 		if (x.notiz === undefined) delete x.notiz;
 		x.anhang = extraVorher.anhang;
 		if (x.anhang === undefined) delete x.anhang;
-		if (urlNeu) URL.revokeObjectURL(urlNeu);
-		if (urlVorher) anhaenge.set(terminId, urlVorher);
-		else anhaenge.delete(terminId);
+		if (dateiVorher) anhangSetzen(terminId, dateiVorher);
+		else anhangEntfernen(terminId);
 	};
 }
 
-/** Nur Leitung: Der Termin bleibt sichtbar als abgesagt, der Anhang ist weg. */
+/**
+ * Nur Leitung: Der Termin bleibt sichtbar als abgesagt. Der Anhang ist dann
+ * wirklich weg: URL widerrufen, Metadaten aus dem Zustand entfernt. Die
+ * Umkehr stellt beides aus der gehaltenen Datei wieder her (neue URL).
+ */
 export function extraAbsagen(terminId: string): Umkehr | null {
 	const t = terminVon(terminId);
+	const x = roh(terminId);
 	if (!darfPlanFuehren() || !t?.extra || abgesagt(terminId)) return null;
 	demo.abgesagt.push(terminId);
-	anhangWeg(terminId);
+	const anhangVorher = x?.anhang ? { ...x.anhang } : undefined;
+	const datei = anhangEntfernen(terminId);
+	if (x) delete x.anhang;
 	return () => {
 		demo.abgesagt = demo.abgesagt.filter((id) => id !== terminId);
+		if (x && anhangVorher) x.anhang = anhangVorher;
+		if (datei) anhangSetzen(terminId, datei);
 	};
 }
 
@@ -289,7 +309,7 @@ export function probeAnsetzen(e: ProbeEingabe): string | null {
 export function probeAendern(terminId: string, e: ProbeEingabe): Umkehr | null {
 	const t = terminVon(terminId);
 	if (!darfPlanFuehren() || !t?.probe || !probeGueltig(e)) return null;
-	const vorher = $state.snapshot(t) as KalenderTermin;
+	const vorher: KalenderTermin = { ...t }; // flach genug: nur Skalare werden geändert
 	Object.assign(t, { start: e.start, titel: e.titel.trim(), ort: e.ort.trim(), probe: e.art });
 	if (e.ende) t.ende = e.ende;
 	else delete t.ende;

@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tagPlus } from '../minis/dienstwochen';
 import { gesuchtText } from '../minis/extras';
 import { eigeneKinder, kinderFuer } from './familie.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
 import { einsaetzeJetzt } from './minisAnwesenheit.svelte';
 import {
+	anhangUrl,
 	extraAblehnen,
 	extraAbsagen,
+	extraAendern,
 	extraBestaetigen,
 	extraEintragen,
 	extraMelden,
@@ -17,6 +19,7 @@ import {
 	meineMeldung,
 	offeneExtraMeldungen,
 	probeAbsagen,
+	probeAendern,
 	probeAnsetzen,
 	probeAntwort,
 	probeBeantworten,
@@ -256,5 +259,143 @@ describe('P9f2a Proben', () => {
 		expect(probeAbsagen('p-start-stunde')).not.toBeNull();
 		alsElias();
 		expect(probeBeantworten('p-start-stunde', 'k-elias', true)).toBeNull();
+	});
+});
+
+describe('P9f2a Umkehr von Ändern und Bestätigen', () => {
+	it('extraBestaetigen: Umkehr nimmt die Bestätigung zurück', () => {
+		alsElias();
+		extraMelden('x-start-begraebnis', 'k-elias');
+		alsLeitung();
+		const umkehr = extraBestaetigen('x-start-begraebnis', 'k-elias')!;
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')?.bestaetigt).toBe(true);
+		umkehr();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')?.bestaetigt).toBe(false);
+		expect(offeneExtraMeldungen()).toHaveLength(1);
+	});
+
+	it('extraAendern: Werte ändern, Umkehr stellt alles wieder her; zu kleines gesucht: null', () => {
+		alsLeitung();
+		const vorher = {
+			termin: { ...extraVon('x-start-hochzeit')!.termin },
+			extra: { ...extraVon('x-start-hochzeit')!.extra }
+		};
+		const eingabe = {
+			art: 'sonstiges' as const,
+			titel: 'Jubiläum',
+			start: am(12, '16:30'),
+			ort: 'Pfarrheim',
+			gesucht: 4,
+			notiz: 'Neue Notiz',
+			anhang: undefined
+		};
+		const umkehr = extraAendern('x-start-hochzeit', eingabe)!;
+		expect(umkehr).not.toBeNull();
+		const neu = extraVon('x-start-hochzeit')!;
+		expect(neu.termin).toMatchObject({
+			titel: 'Jubiläum',
+			ort: 'Pfarrheim',
+			start: am(12, '16:30')
+		});
+		expect(neu.extra).toMatchObject({ art: 'sonstiges', gesucht: 4, notiz: 'Neue Notiz' });
+		expect(neu.extra.meldungen).toHaveLength(1);
+		umkehr();
+		const zurueck = extraVon('x-start-hochzeit')!;
+		expect(zurueck.termin).toMatchObject(vorher.termin);
+		expect(zurueck.extra).toEqual(vorher.extra);
+		// Hannah ist bestätigt: weniger als 1 gesuchte Stelle geht nicht.
+		expect(extraAendern('x-start-hochzeit', { ...eingabe, gesucht: 0 })).toBeNull();
+		alsElias();
+		expect(extraAendern('x-start-hochzeit', eingabe)).toBeNull();
+	});
+
+	it('probeAendern: Umkehr stellt Termin wieder her', () => {
+		alsLeitung();
+		const vorher = { ...demo.termine.find((t) => t.id === 'p-start-probe')! };
+		const umkehr = probeAendern('p-start-probe', {
+			art: 'ministunde',
+			titel: 'Neu',
+			start: am(20, '09:00'),
+			ort: 'Garten'
+		})!;
+		const t = demo.termine.find((x) => x.id === 'p-start-probe')!;
+		expect(t).toMatchObject({
+			titel: 'Neu',
+			ort: 'Garten',
+			probe: 'ministunde',
+			start: am(20, '09:00')
+		});
+		expect(t.ende).toBeUndefined();
+		umkehr();
+		expect(demo.termine.find((x) => x.id === 'p-start-probe')).toEqual(vorher);
+		expect(
+			probeAendern('p-start-probe', { art: 'probe', titel: 'X', start: am(-1, '09:00'), ort: 'Y' })
+		).toBeNull();
+	});
+});
+
+describe('P9f2a Anhang-Lebenszyklus', () => {
+	let n = 0;
+	let erzeugt: string[];
+	let widerrufen: string[];
+	beforeEach(() => {
+		erzeugt = [];
+		widerrufen = [];
+		vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+			const url = `blob:test-${++n}`;
+			erzeugt.push(url);
+			return url;
+		});
+		vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
+			widerrufen.push(url);
+		});
+	});
+	afterEach(() => vi.restoreAllMocks());
+
+	const datei = (name: string) => new File(['x'], name, { type: 'application/pdf' });
+	const eingabe = (name: string) => ({
+		art: 'begraebnis' as const,
+		start: am(4, '10:00'),
+		ort: 'Kirche',
+		gesucht: 2,
+		anhang: { datei: datei(name) }
+	});
+
+	it('Eintragen, Ersetzen, Absagen, Umkehr, nach 3 Tagen nicht mehr lesbar', () => {
+		alsLeitung();
+		const id = extraEintragen(eingabe('parte.pdf'))!;
+		expect(anhangUrl(id)).toBe(erzeugt[0]);
+		expect(extraVon(id)!.extra.anhang?.name).toBe('parte.pdf');
+
+		// Ersetzen widerruft die alte URL.
+		const ersetzt = extraAendern(id, eingabe('parte2.pdf'))!;
+		expect(widerrufen).toEqual([erzeugt[0]]);
+		expect(anhangUrl(id)).toBe(erzeugt[1]);
+		// Rückgängig: neue URL aus der gehaltenen Datei, die ersetzte wird widerrufen.
+		ersetzt();
+		expect(widerrufen).toEqual([erzeugt[0], erzeugt[1]]);
+		expect(anhangUrl(id)).toBe(erzeugt[2]);
+		expect(extraVon(id)!.extra.anhang?.name).toBe('parte.pdf');
+
+		// Entfernen (Eingabe ohne Anhang) widerruft ebenfalls.
+		const ohne = extraAendern(id, { ...eingabe('x'), anhang: undefined })!;
+		expect(widerrufen).toContain(erzeugt[2]);
+		expect(anhangUrl(id)).toBeUndefined();
+		expect(extraVon(id)!.extra.anhang).toBeUndefined();
+		ohne();
+		expect(anhangUrl(id)).toBe(erzeugt[3]);
+
+		// Absagen: URL weg und Metadaten weg, Umkehr stellt beides wieder her.
+		const absage = extraAbsagen(id)!;
+		expect(widerrufen).toContain(erzeugt[3]);
+		expect(anhangUrl(id)).toBeUndefined();
+		expect(extraVon(id)!.extra.anhang).toBeUndefined();
+		absage();
+		expect(anhangUrl(id)).toBe(erzeugt[4]);
+		expect(extraVon(id)!.extra.anhang?.name).toBe('parte.pdf');
+
+		// Beginn + 3 Tage: Löschregel greift auch für die URL.
+		demo.termine.find((t) => t.id === id)!.start = am(-4, '10:00');
+		expect(anhangUrl(id)).toBeUndefined();
 	});
 });
