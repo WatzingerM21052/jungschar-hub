@@ -10,6 +10,7 @@ import { wochenDerAusgabe } from './katalog';
 import {
 	bitteErledigen,
 	dieseWoche,
+	dranSatz,
 	erledigenSchluessel,
 	lageSatz,
 	minisDerWoche,
@@ -17,7 +18,9 @@ import {
 	planEnde,
 	tagKurz,
 	teamsImPlan,
+	wannDran,
 	wochenGeplant,
+	wochenKurz,
 	wochenStatus,
 	wochenStatusText,
 	zahlWort
@@ -215,5 +218,49 @@ describe('Auf einen Blick (Spez. §2.4)', () => {
 	it('Startdaten: am 13.10. 13 Wochen, am 12.12. 5 Wochen', () => {
 		expect(wochenGeplant(startDienstwochen, '2026-10-13')).toBe(13);
 		expect(wochenGeplant(startDienstwochen, '2026-12-12')).toBe(5);
+	});
+});
+
+describe('P9f1: Wann ist … dran?', () => {
+	const w = (id: string, beginn: string, minis: string[], mehr: Partial<Dienstwoche> = {}) =>
+		({ id, beginn, minis, veroeffentlicht: true, ...mehr }) as Dienstwoche;
+	const wochen = [
+		w('alt', '2026-11-08', ['k-elias']),
+		w('jetzt', '2026-11-15', ['k-elias']),
+		w('fremd', '2026-11-22', ['k-theo']),
+		w('alle', '2026-11-29', [], { alle: true }),
+		w('entwurf', '2026-12-06', ['k-elias'], { veroeffentlicht: false }),
+		w('vertretung', '2026-12-13', ['k-hannah'])
+	];
+	const vertretungen: Vertretung[] = [
+		{
+			id: 'v1',
+			dienstwocheId: 'vertretung',
+			gottesdienstId: 'g1',
+			von: 'k-hannah',
+			uebernimmt: 'k-elias',
+			bestaetigt: true
+		},
+		{
+			id: 'v2',
+			dienstwocheId: 'fremd',
+			gottesdienstId: 'g2',
+			von: 'k-theo',
+			uebernimmt: 'k-elias',
+			bestaetigt: false
+		}
+	];
+
+	it('laufende und künftige Wochen, für alle und bestätigte Vertretung; kein Entwurf, nichts Vergangenes', () => {
+		const r = wannDran('k-elias', wochen, vertretungen, '2026-11-18');
+		expect(r.map((x) => x.woche.id)).toEqual(['jetzt', 'alle', 'vertretung']);
+		expect(r.map((x) => x.alle)).toEqual([false, true, false]);
+	});
+
+	it('Zeitraum kurz und Satz', () => {
+		expect(wochenKurz('2026-11-22')).toBe('22.–28. Nov.');
+		expect(wochenKurz('2026-11-29')).toBe('29. Nov. – 5. Dez.');
+		expect(dranSatz('Elias', 4)).toBe('Elias ist 4× dran');
+		expect(dranSatz('Elias', 0)).toBe('Elias ist im Plan nicht mehr dran.');
 	});
 });

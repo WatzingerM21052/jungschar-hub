@@ -44,7 +44,8 @@
 		kompakt = false,
 		domId,
 		abhaken = [],
-		onabhaken
+		onabhaken,
+		gesucht
 	}: {
 		woche: Dienstwoche;
 		gottesdienste: readonly PlanGottesdienst[];
@@ -60,6 +61,8 @@
 		/** P9f1, nur Leitung: vergangene Gottesdienste zum Abhaken bzw. Korrigieren. */
 		abhaken?: readonly WocheAbhaken[];
 		onabhaken?: (gottesdienstId: string) => void;
+		/** P9f1, nur Leitung: Name aus „Wann ist … dran?“, wenn er in dieser Woche dient. */
+		gesucht?: string;
 	} = $props();
 
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
@@ -90,7 +93,15 @@
 	>
 {/snippet}
 
-<li class="woche" class:eigene class:kompakt class:jetzt class:geteilt id={domId}>
+<li
+	class="woche"
+	class:eigene
+	class:kompakt
+	class:jetzt
+	class:geteilt
+	class:gesucht={!!gesucht}
+	id={domId}
+>
 	{#if geteilt}
 		<span class="strich" title={zeitText} aria-hidden="true"
 			>{#each zeiten as z (z.zeit)}<span
@@ -110,6 +121,12 @@
 		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
 		{#if jetzt}<span class="jetzt-marke"><span class="vorlesen">{KOMMA}</span>{JETZT}</span>{/if}
 		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
+		{#if gesucht}<span class="gesucht-marke"
+				><span class="vorlesen">{KOMMA}</span><Icon
+					name="user-check"
+					groesse="0.95em"
+				/>{gesucht}</span
+			>{/if}
 	</div>
 	<div class="inhalt">
 		{#if woche.alle}
@@ -177,6 +194,22 @@
 	}
 	.woche:first-child {
 		border-top: none;
+	}
+	/* P9f1: Wochen aus „Wann ist … dran?“ mit Rand, Icon und Name. */
+	.woche.gesucht {
+		box-shadow: inset 0 0 0 2px var(--akzent);
+		border-radius: var(--radius-klein);
+	}
+	.gesucht-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--farbe-petrol-50);
+		color: var(--akzent-dunkel);
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.woche.eigene {
 		background: var(--hinweis-flaeche);

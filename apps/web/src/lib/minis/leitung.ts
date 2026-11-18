@@ -215,3 +215,44 @@ export function teamsImPlan(wochen: readonly Dienstwoche[]): number {
 export function wochenGeplant(wochen: readonly Dienstwoche[], heute: string): number {
 	return wochen.filter((w) => w.veroeffentlicht && wochenEnde(w.beginn) >= heute).length;
 }
+
+/** Eine Woche aus der Suche „Wann ist … dran?“ (P9f1, Spez. §4). */
+export type DranWoche = { woche: Dienstwoche; alle: boolean };
+
+/**
+ * „Wann ist … dran?“ (P9f1, Spez. §4): die veröffentlichten Wochen, die
+ * heute noch laufen oder kommen und in denen der Mini dient: eingeteilt,
+ * Woche für alle oder per bestätigter Vertretung. Nach Beginn sortiert.
+ */
+export function wannDran(
+	miniId: string,
+	wochen: readonly Dienstwoche[],
+	vertretungen: readonly Vertretung[],
+	heute: string
+): DranWoche[] {
+	return wochen
+		.filter((w) => w.veroeffentlicht && wochenEnde(w.beginn) >= heute)
+		.filter(
+			(w) =>
+				w.alle ||
+				w.minis.includes(miniId) ||
+				vertretungen.some(
+					(v) => v.dienstwocheId === w.id && v.bestaetigt && v.uebernimmt === miniId
+				)
+		)
+		.sort((a, b) => a.beginn.localeCompare(b.beginn))
+		.map((woche) => ({ woche, alle: !!woche.alle }));
+}
+
+/** „22.–28. Nov.“ bzw. „29. Nov. – 5. Dez.“: Zeitraum einer Woche kurz. */
+export function wochenKurz(beginn: string): string {
+	const ende = wochenEnde(beginn);
+	return beginn.slice(5, 7) === ende.slice(5, 7)
+		? `${Number(beginn.slice(8, 10))}.–${tagKurz(ende)}`
+		: `${tagKurz(beginn)} – ${tagKurz(ende)}`;
+}
+
+/** „Elias ist 4× dran“ bzw. „Elias ist im Plan nicht mehr dran.“ */
+export function dranSatz(name: string, anzahl: number): string {
+	return anzahl ? `${name} ist ${anzahl}× dran` : `${name} ist im Plan nicht mehr dran.`;
+}

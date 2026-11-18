@@ -702,6 +702,8 @@
 				onwahl={(id) => (gewaehlt = id)}
 				abhaken={abhakenJeWoche}
 				onabhaken={abhakenOeffnen}
+				suche
+				vertretungen={demo.vertretungen}
 			/>
 		</div>
 	{:else if bereich === 'neu'}

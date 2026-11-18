@@ -18,7 +18,9 @@ import {
 	dieseWoche,
 	minisDerWoche,
 	naechsteWochen,
+	wannDran,
 	wochenGeplant,
+	wochenKurz,
 	wochenStatus
 } from '#lib/minis/leitung.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -608,5 +610,36 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 			.elements() as HTMLInputElement[];
 		expect(andere.some((r) => erwartet.some((x) => x.miniId === r.value))).toBe(false);
 		await expect.element(gruppe.getByRole('radio').first()).toBeEnabled();
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f1 Suche „Wann ist … dran?“', () => {
+	it('Name wählen: Satz mit Sprunglinks, Wochen hervorgehoben; „Suche löschen“ setzt zurück', async () => {
+		anmelden('minis');
+		const heute = jetztLokal().slice(0, 10);
+		const mini = alleMinis().find(
+			(m) => wannDran(m.id, demo.dienstwochen, demo.vertretungen, heute).length > 1
+		)!;
+		const treffer = wannDran(mini.id, demo.dienstwochen, demo.vertretungen, heute);
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan' }).click();
+		const feld = page.getByRole('combobox', { name: 'Wann ist … dran?' });
+		await expect.element(feld).toBeVisible();
+		await feld.fill(mini.name);
+		const satz = page.getByText(new RegExp(`^${mini.name} ist ${treffer.length}× dran`));
+		await expect.element(satz).toBeVisible();
+		const links = satz.getByRole('button').elements();
+		expect(links.map((b) => b.textContent)).toEqual(
+			treffer.map((t) => `${wochenKurz(t.woche.beginn)}${t.alle ? ' (alle)' : ''}`)
+		);
+		// In der offenen Ausgabe: jede hervorgehobene Woche trägt den Namen.
+		const markiert = [...document.querySelectorAll('.wochen .woche.gesucht')];
+		expect(markiert.length).toBeGreaterThan(0);
+		for (const w of markiert)
+			expect(w.querySelector('.gesucht-marke')!.textContent).toContain(mini.name);
+
+		await page.getByRole('button', { name: 'Suche löschen' }).click();
+		await expect.element(feld).toHaveValue('');
+		expect(document.querySelectorAll('.woche.gesucht')).toHaveLength(0);
 	});
 });

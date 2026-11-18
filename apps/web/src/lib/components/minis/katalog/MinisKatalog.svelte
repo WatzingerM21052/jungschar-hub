@@ -9,10 +9,12 @@
 		type Ausgabe,
 		type Dienstwoche,
 		type Mini,
+		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { ausgabeAm, ausgabeTitelVon, katalog, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { leitendeZeit } from '#lib/minis/kirchenjahr.ts';
+	import { dranSatz, wannDran, wochenKurz } from '#lib/minis/leitung.ts';
 	import AusgabeBand from './AusgabeBand.svelte';
 	import AusgabeHeft from './AusgabeHeft.svelte';
 	import KatalogLegende from './KatalogLegende.svelte';
@@ -55,7 +57,9 @@
 		hinweise = {},
 		onwahl,
 		abhaken = {},
-		onabhaken
+		onabhaken,
+		suche = false,
+		vertretungen = []
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -84,6 +88,10 @@
 		/** P9f1, nur Leitung: vergangene Gottesdienste je Wochen-ID für „Wer war da?“. */
 		abhaken?: Record<string, readonly WocheAbhaken[]>;
 		onabhaken?: (gottesdienstId: string) => void;
+		/** P9f1, nur Leitung: Suche „Wann ist … dran?“ über dem Katalog. */
+		suche?: boolean;
+		/** Für die Suche: bestätigte Vertretungen zählen als Dienst. */
+		vertretungen?: readonly Vertretung[];
 	} = $props();
 
 	const uid = $props.id();
@@ -214,6 +222,25 @@
 	}
 	const ausgabeVon = (id: string) => ausgaben.find((a) => a.id === id);
 
+	/*
+	 * „Wann ist … dran?“ (P9f1, Spez. §4): Name aus der Vorschlagsliste, dann
+	 * ein Satz mit Sprunglinks zu seinen laufenden und künftigen Wochen; im
+	 * Katalog sind sie mit Rand, Icon und Name hervorgehoben. Das Archiv
+	 * bleibt zu.
+	 */
+	let sucheText = $state('');
+	const gesucht = $derived(
+		suche ? minis.find((m) => m.name.toLowerCase() === sucheText.trim().toLowerCase()) : undefined
+	);
+	const treffer = $derived(gesucht ? wannDran(gesucht.id, wochen, vertretungen, heute) : []);
+	const trefferIds = $derived(new Set(treffer.map((t) => t.woche.id)));
+	const namenSortiert = $derived(
+		[...minis].map((m) => m.name).sort((a, b) => a.localeCompare(b, 'de'))
+	);
+	const DOPPELPUNKT = ': ';
+	const KOMMA = ', ';
+	const ALLE = ' (alle)';
+
 	// Aktionen im „⋯“ für die gewählte Ausgabe; den Entwurf beschriftet „Neu“.
 	const aktionen = $derived.by(() => {
 		const a = offen && !offen.entwurf ? ausgabeVon(offen.id) : undefined;
@@ -244,6 +271,7 @@
 				domId={wocheId(w.beginn)}
 				abhaken={e.entwurf ? [] : (abhaken[w.id] ?? [])}
 				{onabhaken}
+				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
 			/>
 		{/each}
 	</ol>
@@ -265,6 +293,44 @@
 			text="Sobald der Plan veröffentlicht ist, steht er hier."
 		/>
 	{:else}
+		{#if suche}
+			<div class="suche">
+				<label class="suche-titel" for="{uid}-suche">Wann ist … dran?</label>
+				<div class="suche-zeile">
+					<span class="suche-feld">
+						<Icon name="user-check" groesse={18} />
+						<input
+							id="{uid}-suche"
+							type="search"
+							list="{uid}-namen"
+							autocomplete="off"
+							placeholder="Name eines Minis"
+							bind:value={sucheText}
+						/>
+					</span>
+					{#if sucheText}
+						<button type="button" class="reihen-knopf" onclick={() => (sucheText = '')}
+							>Suche löschen</button
+						>
+					{/if}
+				</div>
+				<datalist id="{uid}-namen">
+					{#each namenSortiert as n (n)}<option value={n}></option>{/each}
+				</datalist>
+				{#if gesucht}
+					<p class="treffer">
+						{dranSatz(
+							gesucht.name,
+							treffer.length
+						)}{#if treffer.length}{DOPPELPUNKT}{#each treffer as t, i (t.woche.id)}{i
+									? KOMMA
+									: ''}<button type="button" class="sprung" onclick={() => geheZu(t.woche.beginn)}
+									>{wochenKurz(t.woche.beginn)}{t.alle ? ALLE : ''}</button
+								>{/each}{/if}
+					</p>
+				{/if}
+			</div>
+		{/if}
 		<KatalogWerkzeug
 			{ansicht}
 			onansicht={ansichtSetzen}
@@ -345,6 +411,70 @@
 		gap: var(--abstand-karten);
 		min-width: 0;
 		max-width: 100%;
+	}
+	/* P9f1: Suche „Wann ist … dran?“ (nur Leitung). */
+	.suche {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		max-width: 640px;
+	}
+	.suche-titel {
+		font-weight: 700;
+		color: var(--text);
+	}
+	.suche-zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.suche-feld {
+		flex: 1 1 240px;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 48px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text-leise);
+	}
+	.suche-feld:focus-within {
+		border-color: var(--akzent);
+	}
+	.suche-feld input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: none;
+		outline: none;
+		background: transparent;
+		font: inherit;
+		color: var(--text);
+	}
+	.treffer {
+		margin: 0;
+		color: var(--text);
+		line-height: 1.8;
+	}
+	.sprung {
+		min-height: 32px;
+		padding: 0 2px;
+		border: none;
+		background: none;
+		font: inherit;
+		font-weight: 700;
+		color: var(--akzent-dunkel);
+		text-decoration: underline;
+		text-decoration-color: var(--farbe-linie);
+		text-underline-offset: 4px;
+		cursor: pointer;
+	}
+	.sprung:hover {
+		text-decoration-color: var(--akzent);
 	}
 	.heft-rahmen {
 		min-width: 0;
