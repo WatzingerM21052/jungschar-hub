@@ -1,6 +1,6 @@
 # Rework P9f2a: Minis-Extras – Dienst-Börse, Proben und Mini-Stunden
 
-**Stand:** 18. November 2026 · Branch `feat/rework-p9f2a-minis-extras` (aufgesetzt auf P9f1, #142) · Arbeitsordner `M:\FunProjects\JungscharHub\code\p6`
+**Stand:** 18. November 2026 · Branch `feat/rework-p9f2a-minis-extras` (aufgesetzt auf P9f1 #142, weil die Zählung `einsaetze` und die Vorschläge von dort kommen; damit liegen D4, D5, #141, P9f1 und P9f2a ungemergt übereinander) · Arbeitsordner `M:\FunProjects\JungscharHub\code\p6`
 
 P9f wurde geteilt (E-P9f-1 in der P9f1-Spezifikation). P9f2 wird nochmals geteilt: **P9f2a** (dieses Dokument) bringt die Termine außerhalb der Dienstwochen, **P9f2b** bringt Ferien, Abschied und Gewand.
 
@@ -30,15 +30,18 @@ type ExtraDienst = {
 	art: ExtraArt;
 	gesucht: number;          // 1–8
 	notiz?: string;           // höchstens 300 Zeichen, wird nach E-P9f2-3 entfernt
-	anhang?: { name: string; typ: string; groesse: number; url?: string }; // url nur im Tab
+	anhang?: { name: string; typ: string; groesse: number };
 	meldungen: { miniId: string; bestaetigt: boolean }[];
 };
 ```
 
 - Der Kalendertitel ist das Wort der Art („Hochzeit“, „Taufe“, „Begräbnis“, „Andacht“) oder bei „Sonstiges“ ein kurzer Titel der Leitung.
-- `fuer` des Termins enthält nur die bestätigten Minis. So sehen nur deren Familien den Dienst im Kalender und in der .ics-Datei (`kinderFuer`), alle anderen sehen ihn nur in „Gesucht“, solange er offen ist.
+- **Eine Quelle für „bestätigt“:** `meldungen[].bestaetigt`. Der Termin bekommt kein `fuer` (das lesen Einteilung, Leitung-Verwalten und der Datenexport als „angemeldet bei einer Aktion“). Stattdessen gibt `kinderFuer` bei einem Termin mit `extra` die eigenen Kinder zurück, die bei diesem Extra-Dienst bestätigt sind. So sehen nur deren Familien den Dienst im Kalender und in der .ics-Datei; alle anderen sehen ihn nur in „Gesucht“, solange er offen ist.
+- Abgesagt (`demo.abgesagt`) zählt nirgends: nicht in „Gesucht“, nicht in „Bitte erledigen“, nicht in der Gerechtigkeit.
 - Der Extra-Dienst hat **kein** `gottesdienst`-Merkmal. Er gehört zu keiner Dienstwoche und taucht nicht in `gottesdiensteAus` auf.
-- Anhang: dieselben Typen und dieselbe Grenze wie bei Papier-Erklärungen (`PAPIER_TYPEN`, 10 MB, `papierDateiFehler`). In der Testversion liegt die Datei nur als `URL.createObjectURL` im Tab, gespeichert werden Name, Typ und Größe.
+- Anhang: dieselben Typen und dieselbe Grenze wie bei Papier-Erklärungen (`PAPIER_TYPEN`, 10 MB, `papierDateiFehler`). Im Zustand stehen nur Name, Typ und Größe. Die Datei selbst liegt in der Testversion als `URL.createObjectURL` in einer Map auf Modulebene (Schlüssel Termin-ID); beim Entfernen, Ersetzen oder Bereinigen `revokeObjectURL`. Nach einem Neuladen fehlt die Datei, dann steht „Anhang nicht mehr verfügbar“.
+- **Löschregel beim Lesen:** Ab Beginn + 3 Tage liefern alle Lesefunktionen Notiz und Anhang nicht mehr (`extraBereinigt`), auch wenn der Zustand sie noch hat. Das echte Backend braucht dafür einen geplanten Lösch-Job (Prüfliste L14).
+- Die neuen Zustandsfelder `minisExtras` und `minisProbenAntworten` werden wie `minisAnwesenheit` in P9f1 angelegt (Startdaten in `zustand.svelte.ts`, Zurücksetzen und Snapshot gleich).
 
 ### 1.2 Probe und Mini-Stunde
 
@@ -46,17 +49,19 @@ Ein Kalendertermin (Gruppe `minis`) mit dem neuen Merkmal `probe: 'probe' | 'min
 
 ### 1.3 Startdaten
 
-- Zwei Extra-Dienste: eine Hochzeit in rund 10 Tagen (2 gesucht, Elias gemeldet, noch nicht bestätigt) und ein Begräbnis in rund 3 Tagen (2 gesucht, eine bestätigt, Notiz ohne Namen „Bitte 13:45 in der Sakristei“). Dazu eine Taufe vor rund 3 Wochen mit zwei bestätigten Minis (zählt in der Gerechtigkeit, Notiz und Anhang schon entfernt).
-- Eine Probe (die Christmetten-Probe aus dem Gruß der Ausgabe, Sa., 19. Dez., 10 Uhr) und eine Mini-Stunde in rund 2 Wochen, mit ein paar Antworten.
-- Alle Daten sind relativ zu heute angelegt, wie in P9f1.
+- Kommend: eine Hochzeit in rund 10 Tagen (2 gesucht, Hannah bestätigt) und ein Begräbnis in rund 3 Tagen (2 gesucht, niemand gemeldet, Notiz ohne Namen „Bitte 13:45 in der Sakristei“). Vergangen: eine Taufe vor rund 3 Wochen mit zwei bestätigten Minis (zählt in der Gerechtigkeit, Notiz schon nicht mehr lesbar).
+- **Keine offene Meldung in den Startdaten**, damit „Heute (2)“ und „Zwei Dinge warten auf euch.“ bleiben. Den Bestätigen-Weg zeigt die Demo, sobald jemand „Ich kann“ tippt.
+- Eine Probe in rund 9 Tagen und eine Mini-Stunde in rund 16 Tagen, mit ein paar Antworten. Der Gruß „Probe für die Christmette …“ der Ausgabe bleibt reiner Text.
+- Alle Daten sind relativ zu heute angelegt, wie in P9f1, damit Startseite und E2E nicht vom Datum abhängen.
 
 ## 2. Familien (`/minis`)
 
 ### 2.1 Reiter „Gesucht (n)“
 
+- Nur das Label ändert sich; die interne Bereichs-ID bleibt `'vertretung'` (Knopf „Wer übernimmt?“ aus D3 und Verweise bleiben). Umgestellte Testerwartung: „Vertretung (1)“ → „Gesucht (n)“ in `minis.svelte.spec.ts`.
 - n = offene Vertretungen + Extra-Dienste, die noch Minis suchen und bei denen eines der eigenen Kinder sich melden kann.
 - Eine Liste, nach Beginn sortiert. Vertretungen bleiben, wie sie sind.
-- **Karte Extra-Dienst:** Datumsmarke, das Wort der Art als Titel, darunter Uhrzeit · Ort, eine Statusmarke mit Icon und Wort („noch 2 von 3 gesucht“, „besetzt“), die Notiz und gegebenenfalls „Parte ansehen“ (öffnet die Datei in einem neuen Tab). Eine Vignette je Art ist nicht nötig; die Glocke aus „Vertretung gesucht“ steht über der Liste.
+- **Karte Extra-Dienst:** Datumsmarke, das Wort der Art als Titel, darunter Uhrzeit · Ort, eine Statusmarke mit Icon und Wort („noch 2 von 3 gesucht“, „besetzt“), die Notiz und gegebenenfalls den Anhang (Knopf „Parte ansehen“ beim Begräbnis, sonst „Anhang ansehen“; öffnet die Datei in einem neuen Tab). Bild nach Designbild §9.2: Ein Extra-Dienst, der Minis sucht, ist dieselbe Lage wie „Vertretung gesucht“ (jemand braucht Hilfe) und trägt darum dieselbe Altarglocke (V6) wie die Vertretungs-Karte. Besetzte oder bestätigte Dienste tragen kein Bild.
 - **„Ich kann“** je eigenem Kind (bei einem Kind ein Knopf, bei mehreren „Ich kann: Elias“ usw.). Danach: Marke „wartet auf Bestätigung“ und der leise Knopf „Zurückziehen“. Nach der Bestätigung: „Du bist dabei“ mit Häkchen.
 - Wer sich melden darf: eigene Minis (`meineMiniIds`), auch „in Vorbereitung“. Nicht, wer im Zeitraum „kann nicht“ eingetragen hat (dann steht „Elias kann an dem Tag nicht“ statt des Knopfs). Bis zum Beginn.
 - Besetzte Dienste ohne eigenes Kind verschwinden aus „Gesucht“.
@@ -65,7 +70,7 @@ Ein Kalendertermin (Gruppe `minis`) mit dem neuen Merkmal `probe: 'probe' | 'min
 ### 2.2 „Meine Wochen“
 
 - Bestätigte Extra-Dienste der eigenen Kinder stehen als eigene Zeile unter „Danach“ (zeitlich einsortiert), mit dem Wort der Art.
-- Neuer Abschnitt **„Proben & Mini-Stunden“** (Etikett wie „Danach“), nur wenn es kommende gibt: je Termin Datumsmarke, Titel, Uhrzeit · Ort, und je Kind ein Paar Umschalt-Knöpfe „Kommt“ (Häkchen, grün) / „Kommt nicht“ (Kreuz, rot), `aria-pressed`. Noch nicht beantwortet: Marke „Bitte antworten“. Ändern geht bis zum Beginn.
+- Neuer Abschnitt **„Proben & Mini-Stunden“** (ohne Bild: kein Motiv zeigt diese Lage, Kalenderblatt bedeutet „nichts geplant“) (Etikett wie „Danach“), nur wenn es kommende gibt: je Termin Datumsmarke, Titel, Uhrzeit · Ort, und je Kind ein Paar Umschalt-Knöpfe „Kommt“ (Häkchen, grün) / „Kommt nicht“ (Kreuz, rot), `aria-pressed`. Noch nicht beantwortet: Marke „Bitte antworten“. Ändern geht bis zum Beginn.
 - In der .ics-Datei: Proben und bestätigte Extra-Dienste kommen mit (über die bestehende Termin-Sicht).
 
 ## 3. Leitung (`/leitung/minis`, Reiter „Heute“)
@@ -102,11 +107,11 @@ Neue Art `extraMeldung`: „Elias kann bei der Hochzeit“ · Datum · Uhrzeit, 
 
 ## 5. Datenschutz
 
-Neuer Eintrag **L14** in `docs/datenschutz-pruefliste.md`: Extra-Dienste mit Notiz und Parte (Namen Dritter, z. B. Verstorbene), automatisch 3 Tage nach dem Dienst gelöscht; Proben-Antworten je Kind, sichtbar für Minis-Verantwortliche. Frage an den Referenten: Reichen 3 Tage, und ist die Parte als ohnehin öffentliches Dokument in Ordnung?
+Neuer Eintrag **L14** in `docs/datenschutz-pruefliste.md`: Extra-Dienste mit Notiz und Parte (Namen Dritter, z. B. Verstorbene), 3 Tage nach dem Dienst nicht mehr lesbar (Backend: geplanter Lösch-Job nötig); Proben-Antworten je Kind, sichtbar für Minis-Verantwortliche. Frage an den Referenten: Reichen 3 Tage, und ist die Parte als ohnehin öffentliches Dokument in Ordnung?
 
 ## 6. Gestaltung
 
-Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben (offen gelb, bestätigt grün, abgesagt rot). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine Bildwelt-Arbeit in diesem Paket.
+Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben (offen gelb, bestätigt grün, abgesagt rot). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine neue Bildwelt in diesem Paket, nur vorhandene Vignetten nach §9.2. Am Ende dieselbe Sichtung wie bei P9f1: Brave 1440 px, Playwright 390 und 1440 px, Bilder unter `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/`.
 
 ## 7. Aufbau im Code
 
