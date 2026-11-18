@@ -36,6 +36,10 @@ export type KalenderTermin = {
 	gottesdienst?: true;
 	/** Feiertag (z. B. Allerheiligen): steht im Minis-Plan rot in der Woche. */
 	feiertag?: true;
+	/** P9f2a: Extra-Dienst der Minis (Dienst-Börse); Meldungen in `demo.minisExtras`. */
+	extra?: true;
+	/** P9f2a: Probe oder Mini-Stunde der Minis; Antworten in `demo.minisProbenAntworten`. */
+	probe?: 'probe' | 'ministunde';
 };
 
 /** Ein Gottesdienst der Pfarrkirche, zu dem die Minis kommen (P9a). */

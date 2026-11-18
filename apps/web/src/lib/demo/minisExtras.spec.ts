@@ -1,0 +1,260 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { tagPlus } from '../minis/dienstwochen';
+import { gesuchtText } from '../minis/extras';
+import { eigeneKinder, kinderFuer } from './familie.svelte';
+import { jetztLokal } from './minisAktionen.svelte';
+import { einsaetzeJetzt } from './minisAnwesenheit.svelte';
+import {
+	extraAblehnen,
+	extraAbsagen,
+	extraBestaetigen,
+	extraEintragen,
+	extraMelden,
+	extraVon,
+	extrasKommend,
+	extraZurueckziehen,
+	gesuchtFuerMich,
+	meineMeldung,
+	offeneExtraMeldungen,
+	probeAbsagen,
+	probeAnsetzen,
+	probeAntwort,
+	probeBeantworten,
+	probenKommend,
+	probenStandFuer
+} from './minisExtras.svelte';
+import { demo, demoZuruecksetzen } from './zustand.svelte';
+
+/*
+ * Rework P9f2a (Spez. §1, §3.4): Dienst-Börse und Proben. Startdaten relativ
+ * zur Demo-Zeit (siehe `startExtras`/`startProben`), damit die Tests an jedem
+ * Stichtag gleich laufen.
+ */
+const heute = jetztLokal().slice(0, 10);
+const am = (tage: number, uhr: string) => `${tagPlus(heute, tage)}T${uhr}`;
+
+const alsElias = () => {
+	demo.rolle = 'jugend';
+	demo.hauptrolle = 'jugend';
+	demo.kontoId = 'k-elias';
+};
+const alsLeitung = () => {
+	demo.rolle = 'leitung';
+	demo.hauptrolle = 'leitung';
+	demo.ichId = 'p-markus';
+};
+const alsKatrin = () => {
+	demo.rolle = 'leitung';
+	demo.hauptrolle = 'leitung';
+	demo.ichId = 'p-katrin';
+};
+
+beforeEach(() => demoZuruecksetzen());
+
+describe('P9f2a Dienst-Börse', () => {
+	it('Startdaten: Begräbnis sucht 2, Hochzeit 1 von 2, Taufe vergangen', () => {
+		alsLeitung();
+		const kommend = extrasKommend();
+		expect(kommend.map((s) => s.termin.id)).toEqual(['x-start-begraebnis', 'x-start-hochzeit']);
+		expect(gesuchtText(kommend[0].extra)).toBe('noch 2 von 2 gesucht');
+		expect(gesuchtText(kommend[1].extra)).toBe('noch 1 von 2 gesucht');
+		expect(extraVon('x-start-taufe')?.extra.gesucht).toBe(2);
+		expect(offeneExtraMeldungen()).toEqual([]);
+	});
+
+	it('Familie meldet eigenes Kind, Leitung bestätigt, Kalender zeigt es nur dieser Familie', () => {
+		alsElias();
+		const termin = demo.termine.find((t) => t.id === 'x-start-begraebnis')!;
+		expect(kinderFuer(termin, eigeneKinder())).toHaveLength(0);
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).not.toBeNull();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')?.bestaetigt).toBe(false);
+		// Unbestätigt: noch keine Marke im Kalender.
+		expect(kinderFuer(termin, eigeneKinder())).toHaveLength(0);
+		alsLeitung();
+		expect(offeneExtraMeldungen()).toHaveLength(1);
+		expect(offeneExtraMeldungen()[0].miniId).toBe('k-elias');
+		expect(extraBestaetigen('x-start-begraebnis', 'k-elias')).not.toBeNull();
+		expect(offeneExtraMeldungen()).toHaveLength(0);
+		alsElias();
+		const kinder = eigeneKinder();
+		expect(kinderFuer(termin, kinder)).toHaveLength(1);
+		expect(kinderFuer(termin, kinder)[0].id).toBe('k-elias');
+		// Familie Berger sieht keine Marke.
+		demo.rolle = 'eltern';
+		demo.hauptrolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+		expect(kinderFuer(termin, eigeneKinder())).toHaveLength(0);
+	});
+
+	it('fremdes Kind melden, als Leitung melden, doppelt melden: null', () => {
+		alsElias();
+		expect(extraMelden('x-start-begraebnis', 'k-hannah')).toBeNull();
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).not.toBeNull();
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).toBeNull();
+		expect(extraMelden('gibt-es-nicht', 'k-elias')).toBeNull();
+		// Vergangener Extra-Dienst (Taufe).
+		expect(extraMelden('x-start-taufe', 'k-elias')).toBeNull();
+		alsLeitung();
+		expect(extraMelden('x-start-hochzeit', 'k-elias')).toBeNull();
+		// Nur die Leitung bestätigt: Elias selbst nicht.
+		alsElias();
+		expect(extraBestaetigen('x-start-begraebnis', 'k-elias')).toBeNull();
+		expect(extraAblehnen('x-start-begraebnis', 'k-elias')).toBeNull();
+		expect(offeneExtraMeldungen()).toEqual([]);
+	});
+
+	it('Zurückziehen nur unbestätigt; Umkehr stellt wieder her', () => {
+		alsElias();
+		extraMelden('x-start-begraebnis', 'k-elias');
+		const umkehr = extraZurueckziehen('x-start-begraebnis', 'k-elias')!;
+		expect(umkehr).not.toBeNull();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')).toBeUndefined();
+		umkehr();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')).toEqual({
+			miniId: 'k-elias',
+			bestaetigt: false
+		});
+		alsLeitung();
+		extraBestaetigen('x-start-begraebnis', 'k-elias');
+		alsElias();
+		expect(extraZurueckziehen('x-start-begraebnis', 'k-elias')).toBeNull();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')?.bestaetigt).toBe(true);
+		// Leitung lehnt ab, Umkehr bringt die Meldung zurück.
+		extraMelden('x-start-hochzeit', 'k-elias');
+		alsLeitung();
+		expect(offeneExtraMeldungen()).toHaveLength(1);
+		const ab = extraAblehnen('x-start-hochzeit', 'k-elias')!;
+		expect(offeneExtraMeldungen()).toHaveLength(0);
+		ab();
+		expect(offeneExtraMeldungen()).toHaveLength(1);
+	});
+
+	it('Leitung trägt ein mit gleich bestätigten Minis; Familie kann nicht eintragen', () => {
+		const eingabe = {
+			art: 'andacht' as const,
+			start: am(5, '18:00'),
+			ort: 'Kapelle',
+			gesucht: 2,
+			notiz: 'Weihrauch vorbereiten',
+			gleichBestaetigt: ['k-hannah', 'k-theo', 'k-marie', 'k-gibtsnicht']
+		};
+		alsElias();
+		expect(extraEintragen(eingabe)).toBeNull();
+		alsKatrin();
+		expect(extraEintragen(eingabe)).toBeNull();
+		alsLeitung();
+		expect(extraEintragen({ ...eingabe, gesucht: 0 })).toBeNull();
+		expect(extraEintragen({ ...eingabe, gesucht: 9 })).toBeNull();
+		expect(extraEintragen({ ...eingabe, start: am(-1, '18:00') })).toBeNull();
+		expect(extraEintragen({ ...eingabe, ort: '  ' })).toBeNull();
+		expect(extraEintragen({ ...eingabe, notiz: 'x'.repeat(301) })).toBeNull();
+		const id = extraEintragen(eingabe)!;
+		expect(id).toMatch(/^x/);
+		const s = extraVon(id)!;
+		expect(s.termin).toMatchObject({
+			titel: 'Andacht',
+			ort: 'Kapelle',
+			gruppe: 'minis',
+			extra: true
+		});
+		// Höchstens `gesucht` Minis, unbekannte fallen weg.
+		expect(s.extra.meldungen).toEqual([
+			{ miniId: 'k-hannah', bestaetigt: true },
+			{ miniId: 'k-theo', bestaetigt: true }
+		]);
+		expect(s.extra.notiz).toBe('Weihrauch vorbereiten');
+		const frei = extraEintragen({
+			...eingabe,
+			art: 'sonstiges',
+			titel: 'Firmung',
+			gleichBestaetigt: []
+		})!;
+		expect(extraVon(frei)?.termin.titel).toBe('Firmung');
+	});
+
+	it('Absagen: verschwindet aus gesuchtFuerMich und aus der Zählung', () => {
+		alsElias();
+		expect(gesuchtFuerMich().map((s) => s.termin.id)).toContain('x-start-begraebnis');
+		alsLeitung();
+		const umkehr = extraAbsagen('x-start-begraebnis')!;
+		expect(umkehr).not.toBeNull();
+		expect(extraAbsagen('x-start-begraebnis')).toBeNull();
+		expect(demo.abgesagt).toContain('x-start-begraebnis');
+		expect(extrasKommend().find((s) => s.termin.id === 'x-start-begraebnis')?.abgesagt).toBe(true);
+		expect(offeneExtraMeldungen()).toEqual([]);
+		alsElias();
+		expect(gesuchtFuerMich().map((s) => s.termin.id)).not.toContain('x-start-begraebnis');
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).toBeNull();
+		// Abgesagte Taufe zählt nicht.
+		alsLeitung();
+		const vorher = einsaetzeJetzt().get('k-jonas')?.da ?? 0;
+		extraAbsagen('x-start-taufe');
+		expect(einsaetzeJetzt().get('k-jonas')?.da ?? 0).toBe(vorher - 1);
+		umkehr();
+		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
+	});
+
+	it('Gerechtigkeit: die Taufe zählt für Jonas und Sophie', () => {
+		alsLeitung();
+		const mit = einsaetzeJetzt();
+		demo.minisExtras = [];
+		const ohne = einsaetzeJetzt();
+		expect(mit.get('k-jonas')?.da).toBe((ohne.get('k-jonas')?.da ?? 0) + 1);
+		expect(mit.get('k-sophie')?.da).toBe((ohne.get('k-sophie')?.da ?? 0) + 1);
+		// Die kommende Hochzeit (Hannah bestätigt) zählt noch nicht.
+		expect(mit.get('k-hannah')?.da ?? 0).toBe(ohne.get('k-hannah')?.da ?? 0);
+	});
+
+	it('Notiz nach 3 Tagen nicht mehr lesbar', () => {
+		alsLeitung();
+		expect(extraVon('x-start-taufe')!.extra.notiz).toBeUndefined();
+		expect(extraVon('x-start-taufe')!.extra.meldungen).toHaveLength(2);
+		expect(extraVon('x-start-begraebnis')!.extra.notiz).toBe('Bitte 13:45 in der Sakristei.');
+	});
+});
+
+describe('P9f2a Proben', () => {
+	it('eigenes Kind beantwortet, ändern, Umkehr; fremdes null; Leitung sieht Stand', () => {
+		alsElias();
+		expect(probenKommend().map((p) => p.termin.id)).toEqual(['p-start-probe', 'p-start-stunde']);
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBeUndefined();
+		const erste = probeBeantworten('p-start-probe', 'k-elias', true)!;
+		expect(erste).not.toBeNull();
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBe(true);
+		const aendern = probeBeantworten('p-start-probe', 'k-elias', false)!;
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBe(false);
+		aendern();
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBe(true);
+		erste();
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBeUndefined();
+		// Fremdes Kind, Fremdantwort nicht lesbar, kein Stand für Familien.
+		expect(probeBeantworten('p-start-probe', 'k-hannah', false)).toBeNull();
+		expect(probeAntwort('p-start-probe', 'k-hannah')).toBeUndefined();
+		expect(probenStandFuer('p-start-probe')).toBeUndefined();
+		probeBeantworten('p-start-probe', 'k-elias', true);
+		alsLeitung();
+		expect(probeBeantworten('p-start-probe', 'k-elias', false)).toBeNull();
+		const stand = probenStandFuer('p-start-probe')!;
+		expect(stand.kommen).toEqual(expect.arrayContaining(['k-hannah', 'k-jonas', 'k-elias']));
+		expect(stand.nicht).toEqual(['k-sophie']);
+		expect(stand.offen).not.toContain('k-elias');
+		expect(stand.kommen.length + stand.nicht.length + stand.offen.length).toBeGreaterThan(5);
+	});
+
+	it('nach Beginn kein Beantworten mehr', () => {
+		alsLeitung();
+		const probe = { art: 'probe' as const, titel: 'Probe', ort: 'Kirche' };
+		const id = probeAnsetzen({ ...probe, start: am(1, '10:00') })!;
+		expect(id).toMatch(/^p/);
+		expect(probeAnsetzen({ ...probe, start: am(-1, '10:00') })).toBeNull();
+		// Beginn in die Vergangenheit schieben (die Leitung kann das nicht, der Test schon).
+		demo.termine.find((t) => t.id === id)!.start = am(-1, '00:00');
+		alsElias();
+		expect(probeBeantworten(id, 'k-elias', true)).toBeNull();
+		// Abgesagt: auch nicht.
+		alsLeitung();
+		expect(probeAbsagen('p-start-stunde')).not.toBeNull();
+		alsElias();
+		expect(probeBeantworten('p-start-stunde', 'k-elias', true)).toBeNull();
+	});
+});

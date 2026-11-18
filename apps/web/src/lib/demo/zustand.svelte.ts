@@ -5,6 +5,8 @@
 import {
 	lokalIso,
 	startAnwesenheiten,
+	startExtras,
+	startProben,
 	startAusgaben,
 	startDienstwochen,
 	startEingesprungen,
@@ -17,6 +19,7 @@ import {
 	type MiniZeitraum
 } from './minis';
 import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
+import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
@@ -126,6 +129,8 @@ function startzustand() {
 		...structuredClone(startVertretungen),
 		...startEingesprungen(jetzt)
 	] as Vertretung[];
+	const extras = startExtras(jetzt);
+	const proben = startProben(jetzt);
 	return {
 		/**
 		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
@@ -150,6 +155,10 @@ function startzustand() {
 		 * (`ARCHIV_MONATE`); das echte Löschen kommt mit dem Backend (#38).
 		 */
 		minisAnwesenheit: startAnwesenheiten(jetzt, vertretungen) as MinisAnwesenheit[],
+		/** P9f2a: Dienst-Börse; Notiz und Anhang nach 3 Tagen nicht mehr lesbar (`extraBereinigt`). */
+		minisExtras: extras.extras as ExtraDienst[],
+		/** P9f2a: Zu- und Absagen zu Proben und Mini-Stunden je Kind. */
+		minisProbenAntworten: proben.antworten as ProbenAntwort[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
@@ -161,7 +170,11 @@ function startzustand() {
 		minisEntwurfText: {} as { titel?: string; gruss?: string },
 		/** P9b: von Hand verbundene Geschwister (Kind-ID → Hand-Familie). */
 		minisFamilien: {} as MinisHandFamilien,
-		termine: structuredClone(starttermine) as KalenderTermin[],
+		termine: [
+			...structuredClone(starttermine),
+			...extras.termine,
+			...proben.termine
+		] as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
 		fundGemeldet: [] as string[],
 		alben: structuredClone(startalben) as Album[],

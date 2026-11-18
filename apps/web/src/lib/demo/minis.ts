@@ -29,6 +29,7 @@ import {
 	type Vertretung,
 	type Zeitraum
 } from '../minis/dienstwochen';
+import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import { imAbhakFenster, type MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { anzeigeNamen } from '../namen';
 import type { Kind } from '../verwaltung/modell';
@@ -373,6 +374,7 @@ export const startAusgaben: Ausgabe[] = [
  * - Ein Zeitraum für Jonas in einer Woche, in der er nicht eingeteilt ist und
  *   die nicht die der offenen Vertretung ist.
  */
+const HANNAH = 'k-hannah';
 const JONAS = 'k-jonas';
 const SOPHIE = 'k-sophie';
 const nachFenster = startPlanC.filter((w) => !w.alle && w.beginn > FENSTER_ENDE);
@@ -496,3 +498,83 @@ export const startZeitraeume: MiniZeitraum[] = [
 		bis: tagPlus(zeitWoche.beginn, 3)
 	}
 ];
+
+/** P9f2a (Spez. §1.3): Extra-Dienste relativ zu heute, ohne offene Meldung. */
+export function startExtras(jetzt: string): { termine: KalenderTermin[]; extras: ExtraDienst[] } {
+	const am = (tage: number, uhr: string) => `${tagPlus(jetzt.slice(0, 10), tage)}T${uhr}`;
+	const termin = (id: string, start: string, titel: string): KalenderTermin => ({
+		id,
+		start,
+		titel,
+		ort: 'Pfarrkirche',
+		gruppe: 'minis',
+		extra: true
+	});
+	return {
+		termine: [
+			termin('x-start-hochzeit', am(10, '14:00'), 'Hochzeit'),
+			termin('x-start-begraebnis', am(3, '14:00'), 'Begräbnis'),
+			termin('x-start-taufe', am(-21, '10:30'), 'Taufe')
+		],
+		extras: [
+			{
+				terminId: 'x-start-hochzeit',
+				art: 'hochzeit',
+				gesucht: 2,
+				meldungen: [{ miniId: HANNAH, bestaetigt: true }]
+			},
+			{
+				terminId: 'x-start-begraebnis',
+				art: 'begraebnis',
+				gesucht: 2,
+				notiz: 'Bitte 13:45 in der Sakristei.',
+				meldungen: []
+			},
+			{
+				terminId: 'x-start-taufe',
+				art: 'taufe',
+				gesucht: 2,
+				notiz: 'Taufkerze bereitstellen.',
+				meldungen: [
+					{ miniId: JONAS, bestaetigt: true },
+					{ miniId: SOPHIE, bestaetigt: true }
+				]
+			}
+		]
+	};
+}
+
+/** P9f2a: eine Probe und eine Mini-Stunde mit ein paar Antworten. */
+export function startProben(jetzt: string): {
+	termine: KalenderTermin[];
+	antworten: ProbenAntwort[];
+} {
+	const am = (tage: number, uhr: string) => `${tagPlus(jetzt.slice(0, 10), tage)}T${uhr}`;
+	return {
+		termine: [
+			{
+				id: 'p-start-probe',
+				start: am(9, '10:00'),
+				ende: am(9, '11:00'),
+				titel: 'Minis-Probe',
+				ort: 'Pfarrkirche',
+				gruppe: 'minis',
+				probe: 'probe'
+			},
+			{
+				id: 'p-start-stunde',
+				start: am(16, '16:00'),
+				ende: am(16, '17:30'),
+				titel: 'Mini-Stunde',
+				ort: 'Pfarrheim',
+				gruppe: 'minis',
+				probe: 'ministunde'
+			}
+		],
+		antworten: [
+			{ terminId: 'p-start-probe', miniId: HANNAH, kommt: true },
+			{ terminId: 'p-start-probe', miniId: JONAS, kommt: true },
+			{ terminId: 'p-start-probe', miniId: SOPHIE, kommt: false }
+		]
+	};
+}

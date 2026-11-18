@@ -14,6 +14,7 @@
  * Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
 import { wochenBeginn, type Dienstwoche } from '../minis/dienstwochen';
+import { extraZaehlliste } from '../minis/extras';
 import {
 	darfAbhaken,
 	dienstZaehlung,
@@ -161,7 +162,12 @@ export function einsaetzeJetzt(): Map<string, Einsatz> {
 		gottesdienste: alleGottesdienste(),
 		vertretungen: demo.vertretungen,
 		anwesenheiten: demo.minisAnwesenheit,
-		jetzt: jetztLokal()
+		jetzt: jetztLokal(),
+		extraDienste: extraZaehlliste(
+			demo.minisExtras,
+			demo.termine.filter((t) => t.extra),
+			demo.abgesagt
+		)
 	});
 }
 
