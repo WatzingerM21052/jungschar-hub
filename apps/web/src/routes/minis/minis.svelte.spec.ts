@@ -553,3 +553,77 @@ describe('P9e: Dienst-Karte und Kalender', () => {
 		expect(page.getByRole('button', { name: 'In meinen Kalender' }).elements()).toHaveLength(0);
 	});
 });
+
+describe('P9f1: Obermini hakt ab', () => {
+	/** Ein Gottesdienst gestern um 9:30 in einer veröffentlichten Woche von Elias’ Team. */
+	function gestern(minis: string[]) {
+		const tag = new Date(demoJetzt());
+		tag.setDate(tag.getDate() - 1);
+		const start = `${lokalIso(tag).slice(0, 10)}T09:30`;
+		const beginn = wochenBeginn(start.slice(0, 10));
+		demo.dienstwochen = [{ id: 'dw-gestern', beginn, minis, veroeffentlicht: true }];
+		demo.termine = [
+			...demo.termine.filter((t) => !t.gottesdienst),
+			{
+				...demo.termine.find((t) => t.gottesdienst)!,
+				id: 'm-gestern',
+				start,
+				titel: 'Testmesse'
+			}
+		];
+		demo.minisAnwesenheit = [];
+	}
+
+	it('Elias (Obermini) hakt seinen Gottesdienst ab und sieht „Danke, eingetragen“', async () => {
+		anmelden('mitglied');
+		gestern(['k-elias', 'k-theo', 'k-marie']);
+		await render(Seite);
+		const knopf = page.getByRole('button', { name: 'Wer war da? Abhaken' });
+		await expect.element(knopf).toBeVisible();
+		await knopf.click();
+
+		const d = dialog(/^Wer war da\? · /);
+		await expect.element(d).toBeVisible();
+		// Nur die Minis dieses Gottesdienstes, keine weiteren und keine Zahlen.
+		expect(d.getByRole('button', { name: /, nicht da$/ }).elements()).toHaveLength(3);
+		expect(d.getByRole('button', { name: 'Jemand anderer war auch da' }).elements()).toHaveLength(
+			0
+		);
+		await d.getByRole('button', { name: /^Elias, nicht da$/ }).click();
+		await d.getByRole('button', { name: /^Theo, nicht da$/ }).click();
+		await expect.element(d.getByText('2 von 3 da')).toBeVisible();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+
+		await expect.element(page.getByText('Danke, eingetragen')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Wer war da? Abhaken' }).elements()).toHaveLength(0);
+		expect(demo.minisAnwesenheit).toMatchObject([
+			{ gottesdienstId: 'm-gestern', da: ['k-elias', 'k-theo'], erfasstVon: 'obermini' }
+		]);
+	});
+
+	it('ohne Obermini (Familie Berger) und nach einer Erfassung kein Knopf', async () => {
+		anmelden('eltern');
+		gestern(['k-jonas', 'k-theo']);
+		await render(Seite);
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Wer war da? Abhaken' }).elements()).toHaveLength(0);
+	});
+
+	it('schon erfasst: Elias sieht keinen Knopf mehr', async () => {
+		anmelden('mitglied');
+		gestern(['k-elias', 'k-theo']);
+		demo.minisAnwesenheit = [
+			{
+				gottesdienstId: 'm-gestern',
+				dienstwocheId: 'dw-gestern',
+				da: ['k-theo'],
+				erfasstVon: 'leitung',
+				erfasstAm: new Date().toISOString()
+			}
+		];
+		await render(Seite);
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Wer war da? Abhaken' }).elements()).toHaveLength(0);
+		expect(page.getByText('Danke, eingetragen').elements()).toHaveLength(0);
+	});
+});

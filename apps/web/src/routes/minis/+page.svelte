@@ -10,6 +10,7 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -35,6 +36,12 @@
 		zeitraumEintragen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
+	import {
+		abhakenFuer,
+		anwesenheitSpeichern,
+		meineAbhakbaren,
+		type Abhaken
+	} from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -120,6 +127,40 @@
 			? kartenWoche.minis.filter((id) => !minis.includes(id)).map(name)
 			: []
 	);
+
+	/*
+	 * Obermini (P9f1, Spez. §1, E-P9f-2): nach Beginn eines Gottesdienstes, bei
+	 * dem ein eigener Obermini dient, binnen 7 Tagen und solange noch niemand
+	 * erfasst hat, steht in der Dienst-Karte „Wer war da? Abhaken“. Der Dialog
+	 * zeigt nur die Minis dieses Gottesdienstes, ohne Zahlen und ohne frühere
+	 * Erfassungen. Nach dem Speichern steht dort „Danke, eingetragen“.
+	 */
+	const abhakbar = $derived(meineAbhakbaren());
+	let abhaken = $state<Abhaken | null>(null);
+	let abhakenOffen = $state(false);
+	let abhakenNr = $state(0);
+	let eingetragen = $state<PlanGottesdienst[]>([]);
+	function abhakenOeffnen(gottesdienstId: string) {
+		const a = abhakenFuer(gottesdienstId);
+		if (!a) return;
+		abhaken = a;
+		abhakenNr += 1;
+		abhakenOffen = true;
+	}
+	function abhakenSpeichern(da: string[], gesamt: number) {
+		const a = abhaken;
+		if (!a) return;
+		const g = a.gottesdienst;
+		const umkehr = anwesenheitSpeichern(g.id, da);
+		if (!umkehr) return;
+		eingetragen = [...eingetragen.filter((x) => x.id !== g.id), g];
+		melden(`Eingetragen: ${da.length} von ${gesamt} da.`, {
+			rueckgaengig: () => {
+				umkehr();
+				eingetragen = eingetragen.filter((x) => x.id !== g.id);
+			}
+		});
+	}
 
 	// Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne Namen.
 	const dienste = $derived(eigeneDienste(dranEingabe));
@@ -569,6 +610,28 @@
 	<span class="kachel"><Icon name="clock" groesse={20} /></span>
 {/snippet}
 
+<!-- Obermini: „Wer war da?“ in der Dienst-Karte (P9f1, Spez. §1). -->
+{#snippet abhakenTeil()}
+	{#if abhakbar.length || eingetragen.length}
+		<ul class="abhaken" aria-label="Wer war da?">
+			{#each abhakbar as e (e.gottesdienst.id)}
+				<li class="abhaken-zeile">
+					<span>{wann(e.gottesdienst)} · {e.gottesdienst.titel}</span>
+					<Knopf onclick={() => abhakenOeffnen(e.gottesdienst.id)}
+						><Icon name="user-check" groesse={18} />Wer war da? Abhaken</Knopf
+					>
+				</li>
+			{/each}
+			{#each eingetragen as g (g.id)}
+				<li class="abhaken-zeile danke">
+					<span>{wann(g)} · {g.titel}</span>
+					<span class="danke-marke"><Icon name="check" groesse={16} />Danke, eingetragen</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
+
 {#if bereich === 'meine'}
 	<div class="meine stapel-abschnitte">
 		{#if stand.zustand === 'keine' && !stand.vertretung}
@@ -581,6 +644,7 @@
 					<Knopf variante="leise" onclick={() => (bereich = 'plan')}>Zum Plan</Knopf>
 				{/snippet}
 			</Leer>
+			{@render abhakenTeil()}
 		{:else}
 			<div class="haupt-karte">
 				<DienstKarte
@@ -591,6 +655,7 @@
 					aktionen={dienste.length ? kalender : undefined}
 				>
 					{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+					{@render abhakenTeil()}
 				</DienstKarte>
 			</div>
 		{/if}
@@ -869,6 +934,19 @@
 	</div>
 {/if}
 
+{#if abhaken}
+	{#key abhakenNr}
+		<WerWarDa
+			bind:offen={abhakenOffen}
+			start={abhaken.gottesdienst.start}
+			untertitel="{formatUhrzeit(abhaken.gottesdienst.start)} · {abhaken.gottesdienst.titel}"
+			eingeteilt={abhaken.eingeteilt}
+			{namen}
+			onspeichern={abhakenSpeichern}
+		/>
+	{/key}
+{/if}
+
 {#if frage}
 	<Bestaetigung
 		bind:offen={frageOffen}
@@ -1097,6 +1175,35 @@
 		font-size: 14px;
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
+	}
+	.abhaken {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.abhaken-zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
+	}
+	.danke-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.kalender {
 		display: inline-flex;
