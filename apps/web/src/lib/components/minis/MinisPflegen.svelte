@@ -27,6 +27,17 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { minisZahl, type Mini } from '#lib/minis/dienstwochen.ts';
+	import { einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import {
+		diensteJahrText,
+		dienstZaehlung,
+		durchschnitt,
+		nichtDaText,
+		vergleich,
+		vergleichWort,
+		type Vergleich
+	} from '#lib/minis/gerechtigkeit.ts';
+	import type { IconName } from '#lib/icons.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 
 	/*
@@ -38,7 +49,41 @@
 	const uid = $props.id();
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	const minis = $derived([...alleMinis()].sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	/*
+	 * Gerechtigkeit (P9f1, Spez. §2): je fixem Mini ein Balken mit den
+	 * Diensten der letzten 12 Monate, relativ zum Höchstwert, mit feiner
+	 * Markierung für den Durchschnitt. Wort und Icon sagen dasselbe wie der
+	 * Balken. Sortierbar nach Name oder „seltener zuerst“.
+	 */
+	const zaehlung = $derived(einsaetzeJetzt());
+	const dienste = $derived(dienstZaehlung(zaehlung));
+	const schnitt = $derived(durchschnitt(dienste, alleMinis()));
+	const hoechst = $derived(
+		Math.max(
+			1,
+			...alleMinis()
+				.filter((m) => !m.inVorbereitung)
+				.map((m) => dienste.get(m.id) ?? 0)
+		)
+	);
+	const vergleichIcon: Record<Vergleich, IconName> = {
+		seltener: 'arrow-down',
+		schnitt: 'equal',
+		oefter: 'arrow-up'
+	};
+	type Sortierung = 'name' | 'seltener';
+	let sortierung = $state<Sortierung>('name');
+	const prozent = (n: number) => `${Math.round((n / hoechst) * 100)}%`;
+
+	const minis = $derived(
+		[...alleMinis()].sort(
+			(a, b) =>
+				(sortierung === 'seltener'
+					? Number(!!a.inVorbereitung) - Number(!!b.inVorbereitung) ||
+						(dienste.get(a.id) ?? 0) - (dienste.get(b.id) ?? 0)
+					: 0) || a.name.localeCompare(b.name, 'de')
+		)
+	);
 	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 	const oberminis = $derived(minis.filter((m) => m.obermini).length);
@@ -179,10 +224,35 @@
 	<strong>{minisZahl(minis.length)}</strong>{zaehlerRest}
 </p>
 
+<p class="gezaehlt">
+	<Icon name="circle-info" groesse={18} />
+	<span
+		>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt, wer wirklich
+		da war.</span
+	>
+</p>
+<div class="sortierung" role="group" aria-label="Sortieren">
+	<button
+		type="button"
+		class="pille"
+		aria-pressed={sortierung === 'name'}
+		onclick={() => (sortierung = 'name')}>Nach Name</button
+	>
+	<button
+		type="button"
+		class="pille"
+		aria-pressed={sortierung === 'seltener'}
+		onclick={() => (sortierung = 'seltener')}>Seltener zuerst</button
+	>
+</div>
+
 <ul class="liste">
 	{#each minis as m (m.id)}
 		{@const g = geschwister(m.id)}
 		{@const zeiten = zeitraeumeVon(m.id).length}
+		{@const n = dienste.get(m.id) ?? 0}
+		{@const nichtDa = zaehlung.get(m.id)?.nichtDa ?? 0}
+		{@const v = vergleich(n, schnitt)}
 		<li class="zeile">
 			<div class="wer">
 				<span class="name">{m.name}</span>
@@ -199,6 +269,21 @@
 								: ''}{/if}{#if g.length && zeiten}
 							·
 						{/if}{#if zeiten}{zeiten === 1 ? '1 Zeitraum' : `${zeiten} Zeiträume`} „kann nicht“{/if}
+					</span>
+				{/if}
+				{#if !m.inVorbereitung}
+					<span class="gerecht">
+						<span class="balken" aria-hidden="true"
+							><span class="fuellung {v}" style:width={prozent(n)}></span><span
+								class="schnitt"
+								style:left={prozent(schnitt)}
+							></span></span
+						>
+						<span class="dienste">{diensteJahrText(n)}</span>
+						<span class="vergleich {v}"
+							><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
+						>
+						{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
 					</span>
 				{/if}
 			</div>
@@ -313,6 +398,112 @@
 <style>
 	.zaehler {
 		margin: 0 0 var(--abstand-3);
+	}
+	.gezaehlt {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		margin: 0 0 var(--abstand-3);
+		max-width: 720px;
+		color: var(--text-leise);
+		font-size: 14px;
+	}
+	.gezaehlt :global(svg) {
+		flex-shrink: 0;
+		margin-top: 1px;
+		color: var(--akzent-dunkel);
+	}
+	.sortierung {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		margin: 0 0 var(--abstand-3);
+	}
+	.pille {
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.pille:hover {
+		border-color: var(--akzent);
+	}
+	.pille[aria-pressed='true'] {
+		background: var(--navigation);
+		border-color: var(--navigation);
+		color: var(--flaeche);
+	}
+	/* Gerechtigkeit (P9f1, Spez. §2): Balken, Zahl, Wort mit Icon. */
+	.gerecht {
+		flex-basis: 100%;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-1) var(--abstand-2);
+		font-size: 14px;
+	}
+	.balken {
+		position: relative;
+		flex: 0 0 120px;
+		height: 8px;
+		border-radius: var(--radius-pille);
+		background: var(--zweit-flaeche);
+		overflow: visible;
+	}
+	.fuellung {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: var(--radius-pille);
+		background: var(--akzent);
+	}
+	.fuellung.seltener {
+		background: var(--akzent-dunkel);
+	}
+	.fuellung.oefter {
+		background: var(--hinweis-text);
+	}
+	.schnitt {
+		position: absolute;
+		top: -3px;
+		bottom: -3px;
+		width: 2px;
+		margin-left: -1px;
+		background: var(--text);
+		border-radius: 1px;
+	}
+	.dienste {
+		color: var(--text);
+	}
+	.vergleich {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		background: var(--zweit-flaeche);
+		color: var(--text-leise);
+	}
+	.vergleich.seltener {
+		background: var(--farbe-petrol-50);
+		color: var(--akzent-dunkel);
+	}
+	.vergleich.oefter {
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+	}
+	.nicht-da {
+		color: var(--text-leise);
+		font-size: var(--text-etikett);
 	}
 	.liste {
 		list-style: none;

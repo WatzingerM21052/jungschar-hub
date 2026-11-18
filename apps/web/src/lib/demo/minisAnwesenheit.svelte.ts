@@ -20,10 +20,12 @@ import {
 	einsaetze,
 	eingeteiltBei,
 	erfassungVon,
+	vertretungsVorschlaege,
 	zuErfassen,
 	type Abhaker,
 	type Einsatz,
 	type MinisAnwesenheit,
+	type Vorschlag,
 	type ZuErfassen
 } from '../minis/gerechtigkeit';
 import { meineMiniIds } from './familie.svelte';
@@ -165,6 +167,28 @@ export function einsaetzeJetzt(): Map<string, Einsatz> {
 
 /** Nur Leitung: Dienste je Mini (für „Neuer Plan“ und die Vorschläge). */
 export const dienstZaehlungJetzt = (): Map<string, number> => dienstZaehlung(einsaetzeJetzt());
+
+/**
+ * Nur Leitung: bis zu drei Vorschläge für „Jemanden eintragen“ (Spez. §3),
+ * nach `vertretungsVorschlaege`. Ohne Recht oder unbekannte Vertretung leer.
+ */
+export function vorschlaegeFuer(vertretungId: string): Vorschlag[] {
+	if (!darfPlanFuehren()) return [];
+	const v = demo.vertretungen.find((x) => x.id === vertretungId);
+	const woche = v && demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
+	const gottesdienst = v && alleGottesdienste().find((g) => g.id === v.gottesdienstId);
+	if (!v || !woche || !gottesdienst) return [];
+	return vertretungsVorschlaege({
+		vertretung: v,
+		minis: alleMinis(),
+		woche,
+		gottesdienst,
+		vertretungen: demo.vertretungen,
+		zeitraeume: demo.zeitraeume,
+		wochen: demo.dienstwochen,
+		zaehlung: dienstZaehlungJetzt()
+	});
+}
 
 /**
  * Obermini: die Gottesdienste, die das Konto gerade abhaken darf, nach

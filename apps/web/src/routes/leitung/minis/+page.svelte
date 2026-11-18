@@ -24,8 +24,10 @@
 		abhakenFuer,
 		anwesenheitSpeichern,
 		offeneErfassungen,
+		vorschlaegeFuer,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import { vorschlagGrund } from '#lib/minis/gerechtigkeit.ts';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import type { WocheAbhaken } from '#lib/components/minis/katalog/text.ts';
 	import {
@@ -347,6 +349,9 @@
 		const umkehr = anwesenheitSpeichern(a.gottesdienst.id, da);
 		if (umkehr) melden(`Eingetragen: ${da.length} von ${gesamt} da.`, { rueckgaengig: umkehr });
 	}
+
+	// Svelte kürzt Leerraum am Rand von Elementen: der Trenner als Ausdruck.
+	const TRENNER = ' · ';
 
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
 	const darf = $derived(darfMinisFuehren(ich()));
@@ -747,9 +752,27 @@
 				{g ? `${wann(g)} · ${g.titel}. ` : ''}Für Absprachen am Telefon oder persönlich: Die
 				Vertretung gilt damit sofort.
 			</p>
+			{@const vorschlaege = vorschlaegeFuer(v.id).filter(
+				(x) => !eintragenHinderung(v.id, x.miniId)
+			)}
+			{#if vorschlaege.length}
+				<fieldset class="wahl-liste vorschlaege">
+					<legend class="wahl-titel">Vorschläge</legend>
+					{#each vorschlaege as x (x.miniId)}
+						<label class="wahl">
+							<input type="radio" name="eintragen" value={x.miniId} bind:group={eintragenWer} />
+							<span>{name(x.miniId)}<span class="grund">{TRENNER}{vorschlagGrund(x)}</span></span>
+						</label>
+					{/each}
+				</fieldset>
+			{/if}
 			<fieldset class="wahl-liste">
-				<legend class="vorlesen">Mini auswählen</legend>
-				{#each [...minis].sort((a, b) => a.name.localeCompare(b.name, 'de')) as m (m.id)}
+				<legend class={vorschlaege.length ? 'wahl-titel' : 'vorlesen'}
+					>{vorschlaege.length ? 'Alle anderen' : 'Mini auswählen'}</legend
+				>
+				{#each [...minis]
+					.filter((m) => !vorschlaege.some((x) => x.miniId === m.id))
+					.sort((a, b) => a.name.localeCompare(b.name, 'de')) as m (m.id)}
 					{@const grund = eintragenHinderung(v.id, m.id)}
 					<label class="wahl" class:aus={!!grund}>
 						<input
@@ -760,7 +783,7 @@
 							bind:group={eintragenWer}
 						/>
 						<span
-							>{m.name}{#if grund}<span class="grund"> · {grund}</span>{/if}</span
+							>{m.name}{#if grund}<span class="grund">{TRENNER}{grund}</span>{/if}</span
 						>
 					</label>
 				{/each}
@@ -1200,6 +1223,20 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+	}
+	/* P9f1 (Spez. §3): Vorschläge oben, abgesetzt von allen anderen. */
+	.vorschlaege {
+		padding-bottom: var(--abstand-2);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.wahl-titel {
+		padding: 0;
+		margin-bottom: var(--abstand-1);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent-dunkel);
 	}
 	.wahl {
 		display: flex;

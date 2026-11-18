@@ -9,7 +9,11 @@ import { offeneVertretungen } from '#lib/leitung.ts';
 import { gottesdiensteDerWoche } from '#lib/minis/dienstwochen.ts';
 import { erfassungVon, zuErfassen } from '#lib/minis/gerechtigkeit.ts';
 import { formatTag } from '#lib/format.ts';
-import { abhakenFuer } from '#lib/demo/minisAnwesenheit.svelte.ts';
+import {
+	abhakenFuer,
+	dienstZaehlungJetzt,
+	vorschlaegeFuer
+} from '#lib/demo/minisAnwesenheit.svelte.ts';
 import {
 	dieseWoche,
 	minisDerWoche,
@@ -211,7 +215,8 @@ describe('Leitung: Minis-Plan, P9b', () => {
 		await expect
 			.element(d.getByRole('radio', { name: new RegExp(`^${dabeiName}`) }))
 			.toBeDisabled();
-		await d.getByRole('radio', { name: 'Jonas', exact: true }).click();
+		// P9f1: Jonas kann auch unter „Vorschläge“ stehen („Jonas · seltener dran · …“).
+		await d.getByRole('radio', { name: /^Jonas( · |$)/ }).click();
 		await d.getByRole('button', { name: 'Eintragen und bestätigen' }).click();
 		expect(v('v-start-offen')).toMatchObject({ uebernimmt: 'k-jonas', bestaetigt: true });
 		expect(page.getByText('noch ohne Vertretung', { exact: true }).elements()).toHaveLength(0);
@@ -542,5 +547,66 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 		await expect
 			.element(d.getByRole('button', { name: `${minisName(a.da[0])}, da` }))
 			.toHaveAttribute('aria-pressed', 'true');
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
+	it('Reiter „Minis“: Balken mit Zahl und Wort, in Vorbereitung ohne; „Seltener zuerst“ sortiert', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Minis' }).click();
+		await expect.element(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
+		const zaehlung = dienstZaehlungJetzt();
+		const fix = alleMinis().filter((m) => !m.inVorbereitung);
+		const zeilen = () => [...document.querySelectorAll<HTMLElement>('.liste .zeile')];
+		for (const z of zeilen()) {
+			const name = z.querySelector('.name')!.textContent!.trim();
+			const m = alleMinis().find((x) => x.name === name)!;
+			const gerecht = z.querySelector('.gerecht');
+			if (m.inVorbereitung) {
+				expect(gerecht).toBeNull();
+				continue;
+			}
+			expect(gerecht!.textContent).toMatch(/\d+ Dienste? in 12 Monaten/);
+			expect(gerecht!.textContent).toMatch(/seltener dran|im Schnitt|öfter dran/);
+			// Farbe + Icon + Wort: die Marke trägt ein Icon.
+			expect(gerecht!.querySelector('.vergleich svg')).not.toBeNull();
+		}
+		await expect
+			.element(page.getByRole('button', { name: 'Nach Name' }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await page.getByRole('button', { name: 'Seltener zuerst' }).click();
+		const reihenfolge = zeilen()
+			.map((z) =>
+				alleMinis().find((x) => x.name === z.querySelector('.name')!.textContent!.trim())!
+			)
+			.filter((m) => !m.inVorbereitung)
+			.map((m) => zaehlung.get(m.id) ?? 0);
+		expect(reihenfolge).toHaveLength(fix.length);
+		expect(reihenfolge).toEqual([...reihenfolge].sort((a, b) => a - b));
+	});
+
+	it('Jemanden eintragen: bis zu drei Vorschläge mit Begründung, darunter alle anderen', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('button', { name: /^Jemanden eintragen für/ }).click();
+		const d = dialog(/^Wer übernimmt für/);
+		await expect.element(d).toBeVisible();
+		const erwartet = vorschlaegeFuer('v-start-offen');
+		expect(erwartet.length).toBeGreaterThan(0);
+		expect(erwartet.length).toBeLessThanOrEqual(3);
+		const gruppe = d.getByRole('group', { name: 'Vorschläge' });
+		const radios = gruppe.getByRole('radio').elements() as HTMLInputElement[];
+		expect(radios.map((r) => r.value)).toEqual(erwartet.map((x) => x.miniId));
+		expect(gruppe.element().textContent).toMatch(
+			/(seltener dran|im Schnitt|öfter dran) · \d+ Dienste?/
+		);
+		// Vorgeschlagene stehen nicht noch einmal unter „Alle anderen“.
+		const andere = d
+			.getByRole('group', { name: 'Alle anderen' })
+			.getByRole('radio')
+			.elements() as HTMLInputElement[];
+		expect(andere.some((r) => erwartet.some((x) => x.miniId === r.value))).toBe(false);
+		await expect.element(gruppe.getByRole('radio').first()).toBeEnabled();
 	});
 });
