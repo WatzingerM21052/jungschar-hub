@@ -582,7 +582,7 @@ describe('P9f1: Obermini hakt ab', () => {
 		await expect.element(knopf).toBeVisible();
 		await knopf.click();
 
-		const d = dialog(/^Wer war da\? · /);
+		const d = page.getByRole('dialog', { name: /^Wer war da\? · / });
 		await expect.element(d).toBeVisible();
 		// Nur die Minis dieses Gottesdienstes, keine weiteren und keine Zahlen.
 		expect(d.getByRole('button', { name: /, nicht da$/ }).elements()).toHaveLength(3);
