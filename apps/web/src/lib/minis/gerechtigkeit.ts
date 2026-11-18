@@ -138,7 +138,8 @@ export type Einsatz = {
 /**
  * Einsätze der letzten 12 Monate je Mini (Spez. §2): alle vergangenen
  * Gottesdienste veröffentlichter Wochen ab der Archivgrenze. Minis ohne
- * Einsatz fehlen in der Karte (Wert 0).
+ * Einsatz fehlen in der Karte (Wert 0). Dazu zählen bestätigte Extra-Dienste
+ * (P9f2a), sofern ihr Beginn vorbei ist.
  */
 export function einsaetze(e: {
 	wochen: readonly Dienstwoche[];
@@ -146,6 +147,7 @@ export function einsaetze(e: {
 	vertretungen: readonly Vertretung[];
 	anwesenheiten: readonly MinisAnwesenheit[];
 	jetzt: string;
+	extraDienste?: readonly { start: string; minis: readonly string[] }[];
 }): Map<string, Einsatz> {
 	const grenze = archivGrenze(tagVon(e.jetzt));
 	const zaehlung = new Map<string, Einsatz>();
@@ -175,6 +177,11 @@ export function einsaetze(e: {
 					von(id).erfasst++;
 				}
 		}
+	}
+	// P9f2a (Spez. §3.4): bestätigte Extra-Dienste, deren Beginn vorbei ist.
+	for (const x of e.extraDienste ?? []) {
+		if (kannMelden(x, e.jetzt) || tagVon(x.start) < grenze) continue;
+		for (const id of x.minis) von(id).da++;
 	}
 	return zaehlung;
 }

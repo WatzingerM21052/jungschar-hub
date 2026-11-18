@@ -148,6 +148,23 @@ describe('Zählung (einsaetze)', () => {
 		expect(z.get('b')?.da).toBe(1);
 		expect(z.get('x')).toBeUndefined();
 	});
+
+	it('P9f2a: vergangene bestätigte Extra-Dienste zählen als Dienst, kommende nicht', () => {
+		const z = einsaetze({
+			wochen: [],
+			gottesdienste: [],
+			vertretungen: [],
+			anwesenheiten: [],
+			jetzt: '2026-11-18T12:00',
+			extraDienste: [
+				{ start: '2026-10-30T10:00', minis: ['k-a', 'k-b'] },
+				{ start: '2026-11-28T14:00', minis: ['k-a'] },
+				{ start: '2025-10-01T10:00', minis: ['k-a'] } // vor der Archivgrenze
+			]
+		});
+		expect(z.get('k-a')).toEqual({ da: 1, nichtDa: 0, erfasst: 0 });
+		expect(z.get('k-b')?.da).toBe(1);
+	});
 });
 
 describe('Vergleich mit dem Schnitt', () => {
