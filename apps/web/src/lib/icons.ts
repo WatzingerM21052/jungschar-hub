@@ -392,6 +392,14 @@ export const icons = {
 		'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2',
 		'M7 2v20',
 		'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'
+	],
+	'file-text': [
+		// Lucide „file-text“: Anhang eines Extra-Dienstes, z. B. die Parte (Rework P9f2a)
+		'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z',
+		'M14 2v5a1 1 0 0 0 1 1h5',
+		'M10 9H8',
+		'M16 13H8',
+		'M16 17H8'
 	]
 } satisfies Record<string, IconTeil[]>;
 

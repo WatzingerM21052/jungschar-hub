@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { wochenBeginn, type Dienstwoche, type Vertretung } from '#lib/minis/dienstwochen.ts';
 import Seite from './+page.svelte';
@@ -89,7 +90,7 @@ describe('Meine Wochen', () => {
 		const frage = dialog('Für diesen Gottesdienst abmelden?');
 		await expect.element(frage).toBeVisible();
 		expect(frage.element().textContent).toContain(
-			'Jonas meldet sich für So., 27. Dez. (Pfarrgottesdienst) ab. Die Abmeldung steht dann für alle Minis im Reiter „Vertretung“'
+			'Jonas meldet sich für So., 27. Dez. (Pfarrgottesdienst) ab. Die Abmeldung steht dann für alle Minis im Reiter „Gesucht“'
 		);
 		expect(frage.getByRole('note').elements()).toHaveLength(0);
 		await frage.getByRole('button', { name: 'Abmelden' }).click();
@@ -404,8 +405,10 @@ describe('Vertretung', () => {
 	it('offene Vertretung fremder Minis übernehmen, mit Bestätigung; danach unter „Übernahmen von Jonas“', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		await expect.element(reiter(/^Vertretung/)).toHaveAccessibleName('Vertretung (1)');
-		await reiter(/^Vertretung/).click();
+		// P9f2a: „Gesucht“ zählt die Vertretung und die Extra-Dienste, für die sich
+		// Jonas melden kann (Begräbnis und Hochzeit der Startdaten).
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (3)');
+		await reiter(/^Gesucht/).click();
 		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
 		await page.getByRole('button', { name: /^Jonas übernimmt: / }).click();
 		await dialog('Vertretung übernehmen?').getByRole('button', { name: 'Übernehmen' }).click();
@@ -420,15 +423,17 @@ describe('Vertretung', () => {
 	it('Karte je Gottesdienst mit Datumsmarke, „… übernimmt“ als Umriss; nichts offen: Kirche (D3)', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		await reiter(/^Vertretung/).click();
+		await reiter(/^Gesucht/).click();
 		const karte = page.getByRole('listitem').filter({ hasText: 'Marie kann nicht' }).first();
 		await expect.element(karte).toBeVisible();
 		expect(karte.element().querySelector('.datumsmarke')).not.toBeNull();
 		const knopf = page.getByRole('button', { name: /^Jonas übernimmt: / });
 		expect(knopf.element().classList.contains('neben')).toBe(true);
-		expect(document.querySelectorAll('.vertretung .haupt')).toHaveLength(0);
+		// P9f2a: Die Extra-Karten tragen je einen gefüllten Knopf, die Vertretungen keinen.
+		expect(document.querySelectorAll('.vertretung-karte .haupt')).toHaveLength(0);
 		demo.vertretungen = [];
-		await expect.element(page.getByText('Gerade wird keine Vertretung gesucht')).toBeVisible();
+		demo.minisExtras = [];
+		await expect.element(page.getByText('Gerade wird niemand gesucht')).toBeVisible();
 		expect(document.querySelector('.leer img')!.getAttribute('src')).toContain(
 			'kalender-erledigt.svg'
 		);
@@ -443,8 +448,9 @@ describe('Vertretung', () => {
 			von: 'k-sophie',
 			bestaetigt: false
 		});
+		demo.minisExtras = []; // P9f2a: nur die Vertretungen zählen hier
 		await render(Seite);
-		await expect.element(reiter(/^Vertretung/)).toHaveAccessibleName('Vertretung (1)');
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (1)');
 	});
 
 	it('Leitung ohne eigene Minis: Plan und Vertretung ohne Knöpfe', async () => {
@@ -452,9 +458,86 @@ describe('Vertretung', () => {
 		await render(Seite);
 		expect(page.getByRole('radio', { name: 'Meine Wochen' }).elements()).toHaveLength(0);
 		await expect.element(reiter('Plan')).toBeChecked();
-		await reiter(/^Vertretung/).click();
+		await reiter(/^Gesucht/).click();
 		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
 		expect(page.getByRole('button', { name: /übernehm/ }).elements()).toHaveLength(0);
+	});
+});
+
+describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
+	const extra = (id: string) => demo.minisExtras.find((x) => x.terminId === id)!;
+	const texte = () => meldungen.liste.map((m) => m.text);
+
+	it('Eltern: Begräbnis mit Notiz und Glocke, „Ich kann: Jonas“ meldet, Zurückziehen nimmt es zurück', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		await render(Seite);
+		await reiter(/^Gesucht/).click();
+		await expect.element(page.getByRole('heading', { name: 'Extra-Dienste' })).toBeVisible();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('noch 2 von 2 gesucht')).toBeVisible();
+		await expect.element(karte.getByText('Bitte 13:45 in der Sakristei.')).toBeVisible();
+		expect(karte.element().querySelector('img[src*="altarglocke"]')).not.toBeNull();
+
+		await karte.getByRole('button', { name: /^Ich kann: Jonas/ }).click();
+		expect(extra('x-start-begraebnis').meldungen).toEqual([
+			{ miniId: 'k-jonas', bestaetigt: false }
+		]);
+		expect(texte()).toContain('Gemeldet. Die Minis-Verantwortlichen bestätigen.');
+		await expect.element(karte.getByText('wartet auf Bestätigung')).toBeVisible();
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (2)');
+
+		await karte.getByRole('button', { name: /^Zurückziehen/ }).click();
+		expect(extra('x-start-begraebnis').meldungen).toEqual([]);
+		expect(texte()).toContain('Zurückgezogen.');
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (3)');
+	});
+
+	it('keine fremden Namen: die Hochzeit zeigt nur den Stand', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Hochzeit' });
+		await expect.element(karte.getByText('noch 1 von 2 gesucht')).toBeVisible();
+		expect(karte.element().textContent).not.toContain('Hannah');
+	});
+
+	it('Zeitraum „kann nicht“ am Tag: keine Karte, zählt nicht', async () => {
+		anmelden('eltern');
+		const tag = demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start.slice(0, 10);
+		demo.zeitraeume = [{ id: 'z-tag', miniId: 'k-jonas', von: tag, bis: tag }];
+		await render(Seite);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (2)');
+		await reiter(/^Gesucht/).click();
+		await expect.element(page.getByRole('group', { name: 'Hochzeit' })).toBeVisible();
+		expect(page.getByRole('group', { name: 'Begräbnis' }).elements()).toHaveLength(0);
+	});
+
+	it('besetzt ohne eigenes Kind verschwindet; mit eigenem bestätigtem Kind „Jonas ist dabei“, ohne Bild', async () => {
+		anmelden('eltern');
+		extra('x-start-hochzeit').gesucht = 1;
+		extra('x-start-begraebnis').meldungen = [
+			{ miniId: 'k-jonas', bestaetigt: true },
+			{ miniId: 'k-marie', bestaetigt: true }
+		];
+		await render(Seite);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (1)');
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('Jonas ist dabei')).toBeVisible();
+		await expect.element(karte.getByText('besetzt', { exact: true })).toBeVisible();
+		expect(karte.element().querySelector('img')).toBeNull();
+		expect(karte.element().textContent).not.toContain('Marie');
+		expect(page.getByRole('group', { name: 'Hochzeit' }).elements()).toHaveLength(0);
+	});
+
+	it('Leitung ohne eigene Minis: keine Extra-Karten, nur die Vertretung zählt', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (1)');
+		await reiter(/^Gesucht/).click();
+		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
+		expect(page.getByRole('heading', { name: 'Extra-Dienste' }).elements()).toHaveLength(0);
 	});
 });
 

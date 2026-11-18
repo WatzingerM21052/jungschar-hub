@@ -10,6 +10,7 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -42,6 +43,13 @@
 		meineAbhakbaren,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import {
+		darfIchMelden,
+		extraMelden,
+		extraZurueckziehen,
+		gesuchtFuerMich,
+		type ExtraSicht
+	} from '#lib/demo/minisExtras.svelte.ts';
 	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -65,7 +73,8 @@
 
 	/*
 	 * Minis nach Dienstwochen (Rework P9a, Spez. §4): drei Reiter „Meine
-	 * Wochen“, „Plan“ und „Vertretung (n)“. Eingeteilt wird für die ganze Woche,
+	 * Wochen“, „Plan“ und „Gesucht (n)“ (bis P9f2a „Vertretung (n)“, die
+	 * Bereichs-ID bleibt `'vertretung'`). Eingeteilt wird für die ganze Woche,
 	 * „Ich kann nicht“ gilt je Gottesdienst. Eltern handeln für ihre
 	 * Mini-Kinder, Jugendliche und Mitglieder für sich. Die Leitung ohne eigene
 	 * Minis sieht Plan und Vertretung ohne Knöpfe; bestätigt wird im
@@ -290,6 +299,30 @@
 		);
 	};
 	const gesucht = $derived(offene.find(darfEinesDerMinis));
+	/*
+	 * Extra-Dienste (P9f2a, Spez. §2.1): `gesuchtFuerMich` kennt die
+	 * Zeiträume nicht. Darum zählt hier nur, wo sich ein eigenes Kind melden
+	 * darf oder schon gemeldet ist; ohne eigene Minis (Leitung) keine Karten.
+	 */
+	const eigeneMeldung = (s: ExtraSicht) => s.extra.meldungen.some((m) => minis.includes(m.miniId));
+	const extrasGesucht = $derived(
+		gesuchtFuerMich().filter(
+			(s) => minis.some((m) => darfIchMelden(s.termin.id, m)) || eigeneMeldung(s)
+		)
+	);
+	const extrasOffen = $derived(
+		extrasGesucht.filter((s) => minis.some((m) => darfIchMelden(s.termin.id, m)))
+	);
+	function extraMeldenFuer(terminId: string, mini: string) {
+		const umkehr = extraMelden(terminId, mini);
+		if (umkehr)
+			melden('Gemeldet. Die Minis-Verantwortlichen bestätigen.', { rueckgaengig: umkehr });
+	}
+	function extraZurueck(terminId: string, mini: string) {
+		const umkehr = extraZurueckziehen(terminId, mini);
+		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
+	}
+
 	const uebernehmenText = $derived(
 		fuerKind ? `${name(uebernehmer)} übernimmt` : 'Ich kann übernehmen'
 	);
@@ -316,7 +349,7 @@
 	function kannNichtFragen(w: Dienstwoche, g: PlanGottesdienst, mini: string) {
 		fragen({
 			titel: 'Für diesen Gottesdienst abmelden?',
-			text: `${fuerKind ? `${name(mini)} meldet sich` : 'Du meldest dich'} für ${formatTag(g.start)} (${g.titel}) ab. Die Abmeldung steht dann für alle Minis im Reiter „Vertretung“, die Minis-Verantwortlichen bestätigen, wer einspringt.`,
+			text: `${fuerKind ? `${name(mini)} meldet sich` : 'Du meldest dich'} für ${formatTag(g.start)} (${g.titel}) ab. Die Abmeldung steht dann für alle Minis im Reiter „Gesucht“, die Minis-Verantwortlichen bestätigen, wer einspringt.`,
 			hinweis: kurzfristig(g, jetztLokal())
 				? fuerKind
 					? 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sagt zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
@@ -327,7 +360,7 @@
 				const umkehr = kannNichtMelden(w.id, g.id, mini);
 				if (umkehr)
 					melden(
-						`${fuerKind ? `${name(mini)} ist abgemeldet` : 'Abgemeldet'}. Die Abmeldung steht jetzt im Reiter „Vertretung“.`,
+						`${fuerKind ? `${name(mini)} ist abgemeldet` : 'Abgemeldet'}. Die Abmeldung steht jetzt im Reiter „Gesucht“.`,
 						{ rueckgaengig: umkehr }
 					);
 			}
@@ -471,7 +504,7 @@
 		optionen={[
 			...(minis.length ? [{ id: 'meine' as const, label: 'Meine Wochen' }] : []),
 			{ id: 'plan', label: 'Plan' },
-			{ id: 'vertretung', label: `Vertretung (${offene.length})` }
+			{ id: 'vertretung', label: `Gesucht (${offene.length + extrasOffen.length})` }
 		]}
 		bind:wert={bereich}
 	/>
@@ -706,7 +739,7 @@
 						</p>
 					</div>
 					{#if mehrereMinis}
-						<!-- Bei mehreren eigenen Minis wählt man im Reiter „Vertretung“, wer übernimmt. -->
+						<!-- Bei mehreren eigenen Minis wählt man im Reiter „Gesucht“, wer übernimmt. -->
 						<div class="gesucht-aktion">
 							<Knopf variante="haupt" onclick={() => (bereich = 'vertretung')}>Wer übernimmt?</Knopf
 							>
@@ -824,7 +857,7 @@
 	{/if}
 {:else if bereich === 'vertretung'}
 	<!--
-		Reiter „Vertretung“ (D3, Spez. §4): je Gottesdienst eine Karte mit
+		Reiter „Gesucht“ (D3, Spez. §4; P9f2a §2.1): je Gottesdienst eine Karte mit
 		Datumsmarke, darin je Abmeldung eine Zeile. „… übernimmt“ als Umriss:
 		Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
 		gefüllter Knopf je Ansicht“).
@@ -847,13 +880,13 @@
 			{/if}
 		</div>
 
-		{#if offenNachGottesdienst.length === 0}
+		{#if offenNachGottesdienst.length === 0 && extrasGesucht.length === 0}
 			<Leer
 				bild="kalender-erledigt"
-				titel="Gerade wird keine Vertretung gesucht"
-				text="Sobald jemand nicht kann, steht es hier."
+				titel="Gerade wird niemand gesucht"
+				text="Sobald jemand gebraucht wird, steht es hier."
 			/>
-		{:else}
+		{:else if offenNachGottesdienst.length}
 			<ul class="liste">
 				{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
 					{@const tag = gruppe.g.start.slice(0, 10)}
@@ -897,6 +930,27 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+
+		{#if extrasGesucht.length}
+			<section class="teil" aria-labelledby="extras-titel">
+				<h2 class="ueberzeile" id="extras-titel">Extra-Dienste</h2>
+				<ul class="liste">
+					{#each extrasGesucht as s (s.termin.id)}
+						<li>
+							<ExtraKarte
+								sicht={s}
+								{minis}
+								{name}
+								{fuerKind}
+								darf={(mini) => darfIchMelden(s.termin.id, mini)}
+								onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
+								onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
 
 		{#if eigeneUebernahmen.length}
