@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
@@ -538,6 +538,71 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		await reiter(/^Gesucht/).click();
 		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
 		expect(page.getByRole('heading', { name: 'Extra-Dienste' }).elements()).toHaveLength(0);
+	});
+});
+
+describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
+	const extra = (id: string) => demo.minisExtras.find((x) => x.terminId === id)!;
+
+	it('Elias sieht die Minis-Probe mit „Bitte antworten“; „Kommt“ ist danach gedrückt', async () => {
+		anmelden('mitglied');
+		meldungen.liste = [];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Proben & Mini-Stunden' });
+		await expect.element(teil.getByText('Minis-Probe')).toBeVisible();
+		await expect.element(teil.getByText('Mini-Stunde', { exact: true }).first()).toBeVisible();
+		const gruppe = teil.getByRole('group', { name: 'Elias: kommt zur Probe?' });
+		await expect.element(gruppe.getByText('Bitte antworten')).toBeVisible();
+		const kommt = gruppe.getByRole('button', { name: 'Kommt', exact: true });
+		await kommt.click();
+		await expect.element(kommt).toHaveAttribute('aria-pressed', 'true');
+		expect(gruppe.getByText('Bitte antworten').elements()).toHaveLength(0);
+		expect(meldungen.liste.map((m) => m.text)).toContain('Danke für die Antwort.');
+		expect(demo.minisProbenAntworten).toContainEqual({
+			terminId: 'p-start-probe',
+			miniId: 'k-elias',
+			kommt: true
+		});
+	});
+
+	it('bestätigter Extra-Dienst steht zeitlich einsortiert unter „Danach“', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [{ miniId: 'k-jonas', bestaetigt: true }];
+		await render(Seite);
+		const danach = page.getByRole('region', { name: 'Danach' });
+		await expect.element(danach.getByText('Begräbnis')).toBeVisible();
+		await expect.element(danach.getByText('Jonas ist dabei')).toBeVisible();
+		// Vor der Woche für alle im Jänner, ohne fremde Namen.
+		const text = danach.element().textContent!;
+		expect(text.indexOf('Begräbnis')).toBeLessThan(text.indexOf('Woche für alle'));
+		expect(text).not.toContain('Hochzeit');
+	});
+
+	it('.ics: eigene Dienste, bestätigte Extras und nicht abgesagte Proben', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [{ miniId: 'k-jonas', bestaetigt: true }];
+		demo.abgesagt.push('p-start-stunde');
+		const blobs: Blob[] = [];
+		const url = vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+			blobs.push(b as Blob);
+			return 'blob:test';
+		});
+		const klick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		try {
+			await render(Seite);
+			const buehne = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+			await buehne.getByRole('button', { name: 'In meinen Kalender' }).click();
+			expect(blobs).toHaveLength(1);
+			const text = await blobs[0].text();
+			expect(text).toContain('SUMMARY:Ministrieren: Pfarrgottesdienst');
+			expect(text).toContain('SUMMARY:Ministrieren: Begräbnis');
+			expect(text).toContain('SUMMARY:Ministrieren: Minis-Probe');
+			expect(text).not.toContain('Mini-Stunde');
+			expect(text).not.toContain('Hochzeit');
+		} finally {
+			url.mockRestore();
+			klick.mockRestore();
+		}
 	});
 });
 

@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
-import type { ExtraSicht } from '#lib/demo/minisExtras.svelte.ts';
+import type { ExtraSicht, ProbeSicht } from '#lib/demo/minisExtras.svelte.ts';
 import type { ExtraDienst } from '#lib/minis/extras.ts';
 import ExtraKarte from './ExtraKarte.svelte';
+import ProbenTeil from './ProbenTeil.svelte';
 
 /*
  * Bausteine der Familienansicht für Extra-Dienste und Proben (Rework P9f2a,
@@ -155,5 +156,100 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 		});
 		await expect.element(page.getByText('Anhang nicht mehr verfügbar')).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(0);
+	});
+});
+
+describe('ProbenTeil (P9f2a §2.2)', () => {
+	const probe = (mehr: Partial<ProbeSicht> = {}): ProbeSicht => ({
+		termin: {
+			id: 'p1',
+			start: '2030-05-04T10:00',
+			titel: 'Minis-Probe',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			probe: 'probe'
+		},
+		art: 'probe',
+		abgesagt: false,
+		...mehr
+	});
+	const gedrueckt = (name: string) =>
+		page.getByRole('button', { name, exact: true }).element().getAttribute('aria-pressed');
+
+	it('Etikett, je Kind Kommt/Kommt nicht mit aria-pressed, „Bitte antworten“ ohne Antwort', async () => {
+		const onantwort = vi.fn();
+		await render(ProbenTeil, {
+			proben: [probe()],
+			minis: ['k-elias'],
+			name: () => 'Elias',
+			antwort: () => undefined,
+			onantwort
+		});
+		await expect
+			.element(page.getByRole('heading', { name: 'Proben & Mini-Stunden' }))
+			.toBeVisible();
+		await expect.element(page.getByText('Minis-Probe')).toBeVisible();
+		await expect.element(page.getByText('10:00 · Pfarrkirche')).toBeVisible();
+		await expect.element(page.getByText('Probe', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Bitte antworten')).toBeVisible();
+		await expect
+			.element(page.getByRole('group', { name: 'Elias: kommt zur Probe?' }))
+			.toBeVisible();
+		expect(gedrueckt('Kommt')).toBe('false');
+		expect(gedrueckt('Kommt nicht')).toBe('false');
+		await page.getByRole('button', { name: 'Kommt', exact: true }).click();
+		expect(onantwort).toHaveBeenCalledWith('p1', 'k-elias', true);
+	});
+
+	it('mit Antwort: gedrückter Knopf, kein „Bitte antworten“; abgesagt: Marke „abgesagt“, keine Knöpfe', async () => {
+		const onantwort = vi.fn();
+		const r = await render(ProbenTeil, {
+			proben: [probe()],
+			minis: ['k-elias'],
+			name: () => 'Elias',
+			antwort: () => false,
+			onantwort
+		});
+		await expect.element(page.getByRole('button', { name: 'Kommt nicht' })).toBeVisible();
+		expect(gedrueckt('Kommt nicht')).toBe('true');
+		expect(gedrueckt('Kommt')).toBe('false');
+		expect(page.getByText('Bitte antworten').elements()).toHaveLength(0);
+		// Die gewählte Antwort noch einmal tippen ändert nichts.
+		await page.getByRole('button', { name: 'Kommt nicht' }).click();
+		expect(onantwort).not.toHaveBeenCalled();
+
+		await r.rerender({ proben: [probe({ abgesagt: true })] });
+		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('mehrere Kinder: je Kind eine Gruppe mit Namen, Mini-Stunde mit eigenem Wort', async () => {
+		const namen: Record<string, string> = { 'k-elias': 'Elias', 'k-lena': 'Lena' };
+		await render(ProbenTeil, {
+			proben: [probe({ art: 'ministunde' })],
+			minis: ['k-elias', 'k-lena'],
+			name: (id: string) => namen[id],
+			antwort: (_t: string, id: string) => (id === 'k-elias' ? true : undefined),
+			onantwort: vi.fn()
+		});
+		await expect
+			.element(page.getByRole('group', { name: 'Elias: kommt zur Mini-Stunde?' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('group', { name: 'Lena: kommt zur Mini-Stunde?' }))
+			.toBeVisible();
+		await expect.element(page.getByText('Mini-Stunde', { exact: true })).toBeVisible();
+		expect(page.getByText('Bitte antworten').elements()).toHaveLength(1);
+	});
+
+	it('ohne Proben: nichts', async () => {
+		await render(ProbenTeil, {
+			proben: [],
+			minis: ['k-elias'],
+			name: () => 'Elias',
+			antwort: () => undefined,
+			onantwort: vi.fn()
+		});
+		expect(document.querySelector('section')).toBeNull();
 	});
 });

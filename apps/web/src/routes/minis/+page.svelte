@@ -10,7 +10,9 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
+	import ProbenTeil from '#lib/components/minis/extras/ProbenTeil.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -47,7 +49,11 @@
 		darfIchMelden,
 		extraMelden,
 		extraZurueckziehen,
+		extrasKommend,
 		gesuchtFuerMich,
+		probeAntwort,
+		probeBeantworten,
+		probenKommend,
 		type ExtraSicht
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
@@ -171,15 +177,38 @@
 		});
 	}
 
-	// Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne Namen.
+	/*
+	 * P9f2a (Spez. §2.2): bestätigte Extra-Dienste der eigenen Kinder (als
+	 * Zeilen unter „Danach“) und die kommenden Proben und Mini-Stunden.
+	 */
+	const istDabei = (s: ExtraSicht, mini: string) =>
+		s.extra.meldungen.some((m) => m.miniId === mini && m.bestaetigt);
+	const extrasDabei = $derived(
+		extrasKommend().filter((s) => !s.abgesagt && minis.some((mini) => istDabei(s, mini)))
+	);
+	const proben = $derived(minis.length ? probenKommend() : []);
+	function probeAntworten(terminId: string, mini: string, kommt: boolean) {
+		const umkehr = probeBeantworten(terminId, mini, kommt);
+		if (umkehr) melden('Danke für die Antwort.', { rueckgaengig: umkehr });
+	}
+
+	/*
+	 * Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne
+	 * Namen; seit P9f2a dazu die bestätigten eigenen Extra-Dienste und die
+	 * nicht abgesagten Proben und Mini-Stunden.
+	 */
 	const dienste = $derived(eigeneDienste(dranEingabe));
+	const kalenderTermine = $derived(
+		[
+			...dienste.map(({ gottesdienst: g }) => g),
+			...extrasDabei.map((s) => s.termin),
+			...proben.filter((p) => !p.abgesagt).map((p) => p.termin)
+		]
+			.map(({ id, start, titel, ort }) => ({ id, start, titel, ort }))
+			.sort((a, b) => a.start.localeCompare(b.start))
+	);
 	function inKalender() {
-		const termine = dienste.map(({ gottesdienst: g }) => ({
-			id: g.id,
-			start: g.start,
-			titel: g.titel,
-			ort: g.ort
-		}));
+		const termine = kalenderTermine;
 		herunterladen(
 			new Blob([icsText(termine, new Date())], { type: 'text/calendar;charset=utf-8' }),
 			ICS_DATEINAME
@@ -218,6 +247,38 @@
 	/** Danach: „2 Gottesdienste · in 4 Wochen · Advent“, bei Wochen für alle „Woche für alle“. */
 	const danachText = (w: Dienstwoche) =>
 		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${abstand(w.beginn)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
+	/*
+	 * „Danach“ (P9f2a, Spez. §2.2): Wochen und bestätigte Extra-Dienste nach
+	 * Datum. Sichtbar bis zur zweiten Woche, der Rest unter „Alle weiteren
+	 * Wochen (n)“; n zählt nur Wochen.
+	 */
+	type DanachEintrag =
+		{ art: 'woche'; tag: string; w: Dienstwoche } | { art: 'extra'; tag: string; s: ExtraSicht };
+	const nachTag = (liste: DanachEintrag[]) =>
+		liste.sort((a, b) => a.tag.localeCompare(b.tag) || (a.art === 'woche' ? -1 : 1));
+	const extraTag = (s: ExtraSicht) => s.termin.start.slice(0, 10);
+	const danachGrenze = $derived(weitere[2]?.beginn);
+	const danachVorne = $derived(
+		nachTag([
+			...weitere.slice(0, 2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
+			...extrasDabei
+				.filter((s) => !danachGrenze || extraTag(s) < danachGrenze)
+				.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s }))
+		])
+	);
+	const danachHinten = $derived(
+		nachTag([
+			...weitere.slice(2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
+			...extrasDabei
+				.filter((s) => !!danachGrenze && extraTag(s) >= danachGrenze)
+				.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s }))
+		])
+	);
+	const dabeiText = (s: ExtraSicht) => {
+		const wer = minis.filter((mini) => istDabei(s, mini)).map(name);
+		if (!fuerKind) return 'Du bist dabei';
+		return `${wer.join(' und ')} ${wer.length > 1 ? 'sind' : 'ist'} dabei`;
+	};
 	const vergangenText = (w: Dienstwoche) =>
 		`${w.alle ? 'Woche für alle' : anzahlText(w, false)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 
@@ -589,7 +650,7 @@
 
 <!-- Kalender als Icon-Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1). -->
 {#snippet kalender()}
-	{#if dienste.length}
+	{#if kalenderTermine.length}
 		<span class="kalender">
 			<button
 				type="button"
@@ -633,6 +694,21 @@
 			</div>
 		{/if}
 	</li>
+{/snippet}
+
+<!-- „Danach“ (P9f2a): eine Woche oder ein bestätigter Extra-Dienst der eigenen Kinder. -->
+{#snippet danachZeile(e: DanachEintrag)}
+	{#if e.art === 'woche'}
+		{@render wochenZeile(e.w, true, danachText(e.w))}
+	{:else}
+		{@const tag = extraTag(e.s)}
+		<li>
+			<Zeile titel={e.s.termin.titel} text="{uhrzeit(e.s.termin.start)} · {e.s.termin.ort}">
+				{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
+				{#snippet hinten()}<MinisStatus ton="gut" text={dabeiText(e.s)} />{/snippet}
+			</Zeile>
+		</li>
+	{/if}
 {/snippet}
 
 <!-- Vorne in „Mehr“: Icon-Kachel in Sand (D3, Spez. §3.4). -->
@@ -686,7 +762,7 @@
 					namen={kartenNamen}
 					{mitWem}
 					{heute}
-					aktionen={dienste.length ? kalender : undefined}
+					aktionen={kalenderTermine.length ? kalender : undefined}
 				>
 					{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
 					{@render abhakenTeil()}
@@ -694,12 +770,12 @@
 			</div>
 		{/if}
 
-		{#if weitere.length}
+		{#if danachVorne.length}
 			<section class="teil" aria-labelledby="danach-titel">
 				<h2 class="ueberzeile" id="danach-titel">Danach</h2>
 				<ul class="karte zeilen">
-					{#each weitere.slice(0, 2) as w (w.id)}
-						{@render wochenZeile(w, true, danachText(w))}
+					{#each danachVorne as e (e.art === 'woche' ? e.w.id : e.s.termin.id)}
+						{@render danachZeile(e)}
 					{/each}
 					{#if weitere.length > 2}
 						<li>
@@ -710,14 +786,23 @@
 							/>
 						</li>
 						{#if alleWeiteren}
-							{#each weitere.slice(2) as w (w.id)}
-								{@render wochenZeile(w, true, danachText(w))}
+							{#each danachHinten as e (e.art === 'woche' ? e.w.id : e.s.termin.id)}
+								{@render danachZeile(e)}
 							{/each}
 						{/if}
 					{/if}
 				</ul>
 			</section>
 		{/if}
+
+		<ProbenTeil
+			{proben}
+			{minis}
+			{name}
+			{fuerKind}
+			antwort={probeAntwort}
+			onantwort={probeAntworten}
+		/>
 
 		{#if gesucht}
 			{@const v = gesucht}
@@ -841,7 +926,7 @@
 		eigeneMinis={minis}
 		eigeneText={fuerKind ? 'eure Dienstwoche' : 'deine Dienstwoche'}
 		ondrucken={druckAusgabe ? () => window.print() : undefined}
-		onkalender={dienste.length ? inKalender : undefined}
+		onkalender={kalenderTermine.length ? inKalender : undefined}
 		onwahl={(id) => (gewaehlt = id)}
 	/>
 	{#if druckAusgabe}
