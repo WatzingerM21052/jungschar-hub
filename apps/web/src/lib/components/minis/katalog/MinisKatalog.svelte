@@ -309,7 +309,7 @@
 						/>
 					</span>
 					{#if sucheText}
-						<button type="button" class="reihen-knopf" onclick={() => (sucheText = '')}
+						<button type="button" class="suche-loeschen" onclick={() => (sucheText = '')}
 							>Suche löschen</button
 						>
 					{/if}
@@ -454,6 +454,21 @@
 		background: transparent;
 		font: inherit;
 		color: var(--text);
+	}
+	.suche-loeschen {
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+	.suche-loeschen:hover {
+		border-color: var(--akzent);
 	}
 	.treffer {
 		margin: 0;

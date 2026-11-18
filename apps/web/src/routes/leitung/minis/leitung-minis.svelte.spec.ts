@@ -573,6 +573,12 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 			expect(gerecht!.textContent).toMatch(/seltener dran|im Schnitt|öfter dran/);
 			// Farbe + Icon + Wort: die Marke trägt ein Icon.
 			expect(gerecht!.querySelector('.vergleich svg')).not.toBeNull();
+			// Die Marke steht in ihrer Zeile (früher sprang „im Schnitt“ mit der Klasse des Strichs heraus).
+			const zeile = z.getBoundingClientRect();
+			const marke = gerecht!.querySelector('.vergleich')!.getBoundingClientRect();
+			expect(marke.top).toBeGreaterThanOrEqual(zeile.top);
+			expect(marke.bottom).toBeLessThanOrEqual(zeile.bottom);
+			expect(marke.height).toBeLessThan(40);
 		}
 		await expect
 			.element(page.getByRole('button', { name: 'Nach Name' }))

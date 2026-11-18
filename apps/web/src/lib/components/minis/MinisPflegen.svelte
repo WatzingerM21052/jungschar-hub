@@ -274,13 +274,13 @@
 				{#if !m.inVorbereitung}
 					<span class="gerecht">
 						<span class="balken" aria-hidden="true"
-							><span class="fuellung {v}" style:width={prozent(n)}></span><span
-								class="schnitt"
+							><span class="fuellung ist-{v}" style:width={prozent(n)}></span><span
+								class="mittel"
 								style:left={prozent(schnitt)}
 							></span></span
 						>
 						<span class="dienste">{diensteJahrText(n)}</span>
-						<span class="vergleich {v}"
+						<span class="vergleich ist-{v}"
 							><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
 						>
 						{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
@@ -464,13 +464,13 @@
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
 	}
-	.fuellung.seltener {
+	.fuellung.ist-seltener {
 		background: var(--akzent-dunkel);
 	}
-	.fuellung.oefter {
+	.fuellung.ist-oefter {
 		background: var(--hinweis-text);
 	}
-	.schnitt {
+	.mittel {
 		position: absolute;
 		top: -3px;
 		bottom: -3px;
@@ -493,11 +493,11 @@
 		background: var(--zweit-flaeche);
 		color: var(--text-leise);
 	}
-	.vergleich.seltener {
+	.vergleich.ist-seltener {
 		background: var(--farbe-petrol-50);
 		color: var(--akzent-dunkel);
 	}
-	.vergleich.oefter {
+	.vergleich.ist-oefter {
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
 	}

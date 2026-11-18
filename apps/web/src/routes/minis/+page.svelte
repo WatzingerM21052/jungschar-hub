@@ -613,7 +613,8 @@
 <!-- Obermini: „Wer war da?“ in der Dienst-Karte (P9f1, Spez. §1). -->
 {#snippet abhakenTeil()}
 	{#if abhakbar.length || eingetragen.length}
-		<ul class="abhaken" aria-label="Wer war da?">
+		<p class="abhaken-titel" id="abhaken-titel">Schon vorbei: Wer war da?</p>
+		<ul class="abhaken" aria-labelledby="abhaken-titel">
 			{#each abhakbar as e (e.gottesdienst.id)}
 				<li class="abhaken-zeile">
 					<span>{wann(e.gottesdienst)} · {e.gottesdienst.titel}</span>
@@ -1175,6 +1176,14 @@
 		font-size: 14px;
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
+	}
+	.abhaken-titel {
+		margin: 0;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent-dunkel);
 	}
 	.abhaken {
 		list-style: none;
