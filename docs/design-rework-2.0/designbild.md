@@ -2,7 +2,7 @@
 
 **Stand:** 16. November 2026 · **Status:** freigegeben am 17.11. (Entscheidungen in §9) · **Anlass:** Rückmeldung vom 16.11. (Karten mit einer spitzen Ecke, Minis-Seiten wirken leblos und vollgepackt, Anwesenheit wird bei vielen Kindern unübersichtlich, Grafiken wirken zufällig).
 
-**Entwurfsfläche (privat):** <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW> mit sechs Flächen: Grundlagen, Grafikserie, Dialoge und Zustände, Minis für Familien (Handy), Minis-Dienstplan (PC), Anwesenheit (Handy, antippbar). Am 18.11. kamen in einer eigenen Reihe neun Flächen für D6 dazu (Entwurf vom 18.11., Freigabe durch den Projektinitiator offen). Die sechs ersten Flächen blieben dabei unverändert. Neu sind: Grafikserie Teil 2 (V9 bis V21), Aktionen (Handy), Aktion im Detail (Handy), Kind hinzufügen in drei Schritten (Handy), Spielesammlung (PC), Verwaltung mit Anfragen (PC), Aktionen der Leitung (PC), Stammblatt eines Kindes (PC) und Minis für Familien zweispaltig (PC, §3).
+**Entwurfsfläche (privat):** <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW> mit sechs Flächen: Grundlagen, Grafikserie, Dialoge und Zustände, Minis für Familien (Handy), Minis-Dienstplan (PC), Anwesenheit (Handy, antippbar). Am 18.11. kamen in einer eigenen Reihe neun Flächen für D6 dazu (vom Projektinitiator am 18.11. freigegeben). Die sechs ersten Flächen blieben dabei unverändert. Neu sind: Grafikserie Teil 2 (V9 bis V21), Aktionen (Handy), Aktion im Detail (Handy), Kind hinzufügen in drei Schritten (Handy), Spielesammlung (PC), Verwaltung mit Anfragen (PC), Aktionen der Leitung (PC), Stammblatt eines Kindes (PC) und Minis für Familien zweispaltig (PC, §3).
 
 Dieses Dokument ergänzt den [Designbrief](designbrief.md) und die [Art Direction](art-direction.md). Es ändert weder Farben noch Schrift. Es legt fest, wie jede Seite aufgebaut ist, welche Grafik wohin gehört und in welcher Reihenfolge umgebaut wird.
 
@@ -80,7 +80,7 @@ Gezeichnet auf der Entwurfsfläche:
 | V20 | Kalender erledigt | Dasselbe Monatsblatt, grüner Haken als Fläche über der Woche | Minis: „Geschafft“, Reiter „Vertretung“ ohne offene Bitte |
 | V21 | Kalender leer | Dasselbe Monatsblatt, nur das leere Raster | Minis: keine Dienstwoche (nichts geplant) |
 
-Seit dem 18.11. ebenfalls auf der Entwurfsfläche (Fläche 7 „Grafikserie Teil 2“, gleiche Bauregeln; Entwurf, Freigabe durch den Projektinitiator offen). V18 bis V21 sind dort unverändert aus `static/bilder/vignetten/` übernommen, V9 bis V17 stehen noch nicht im Skript `tools/bildwelt/bilder.mjs`:
+Seit dem 18.11. ebenfalls auf der Entwurfsfläche (Fläche 7 „Grafikserie Teil 2“, gleiche Bauregeln; am 18.11. freigegeben). V18 bis V21 sind dort unverändert aus `static/bilder/vignetten/` übernommen, V9 bis V17 stehen noch nicht im Skript `tools/bildwelt/bilder.mjs`:
 
 | Nr. | Motiv | Beschreibung | Einsatz |
 |---|---|---|---|
