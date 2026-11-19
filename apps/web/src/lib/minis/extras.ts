@@ -71,6 +71,19 @@ export function darfExtraMelden(e: {
 export const gesuchtText = (x: ExtraDienst): string =>
 	besetzt(x) ? 'besetzt' : `noch ${x.gesucht - bestaetigte(x).length} von ${x.gesucht} gesucht`;
 
+/** Stand für die Leitung (Spez. §3.2): „1 von 2 bestätigt“. */
+export const bestaetigtText = (x: ExtraDienst): string =>
+	`${bestaetigte(x).length} von ${x.gesucht} bestätigt`;
+
+/** „Elias kann bei der Hochzeit“ in „Bitte erledigen“ (Spez. §3.1). */
+export const EXTRA_BEI: Record<ExtraArt, string> = {
+	hochzeit: 'bei der Hochzeit',
+	taufe: 'bei der Taufe',
+	begraebnis: 'beim Begräbnis',
+	andacht: 'bei der Andacht',
+	sonstiges: 'beim Extra-Dienst'
+};
+
 export const anhangKnopf = (art: ExtraArt): string =>
 	art === 'begraebnis' ? 'Parte ansehen' : 'Anhang ansehen';
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	EXTRA_BEI,
 	anhangKnopf,
 	besetzt,
 	bestaetigte,
+	bestaetigtText,
 	darfExtraMelden,
 	extraBereinigt,
 	extraTitel,
@@ -109,6 +111,27 @@ describe('Proben (P9f2a §1.2)', () => {
 		expect(probenStandText(s)).toBe('1 kommt · 1 nicht · 1 offen');
 		expect(probenStandText({ kommen: ['a', 'b'], nicht: [], offen: [] })).toBe(
 			'2 kommen · 0 nicht · 0 offen'
+		);
+	});
+});
+
+describe('Leitung (P9f2a §3)', () => {
+	it('„kann bei der Hochzeit“ / „beim Begräbnis“ je Art', () => {
+		expect(EXTRA_BEI).toEqual({
+			hochzeit: 'bei der Hochzeit',
+			taufe: 'bei der Taufe',
+			begraebnis: 'beim Begräbnis',
+			andacht: 'bei der Andacht',
+			sonstiges: 'beim Extra-Dienst'
+		});
+	});
+
+	it('Stand für die Leitung: „1 von 2 bestätigt“', () => {
+		expect(bestaetigtText(x({ meldungen: [{ miniId: 'k-a', bestaetigt: true }] }))).toBe(
+			'1 von 2 bestätigt'
+		);
+		expect(bestaetigtText(x({ meldungen: [{ miniId: 'k-a', bestaetigt: false }] }))).toBe(
+			'0 von 2 bestätigt'
 		);
 	});
 });

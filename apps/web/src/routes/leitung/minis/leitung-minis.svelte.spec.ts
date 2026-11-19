@@ -24,6 +24,7 @@ import {
 	wochenStatus
 } from '#lib/minis/leitung.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { extraMelden } from '#lib/demo/minisExtras.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -647,5 +648,67 @@ describe('Leitung: Minis-Plan, P9f1 Suche „Wann ist … dran?“', () => {
 		await page.getByRole('button', { name: 'Suche löschen' }).click();
 		await expect.element(feld).toHaveValue('');
 		expect(document.querySelectorAll('.woche.gesucht')).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
+	const heuteReiter = () => page.getByRole('radio', { name: /^Heute/ });
+
+	it('eine Meldung steht unter „Bitte erledigen“; Bestätigen zählt sie ab', async () => {
+		// Elias meldet sich als Familie für das Begräbnis, dann wieder die Leitung.
+		anmelden('mitglied');
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).not.toBeNull();
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+		const sache = page.getByRole('listitem').filter({ hasText: 'Elias kann beim Begräbnis' });
+		await expect.element(sache).toBeVisible();
+		await expect.element(sache.getByText('wartet auf Bestätigung')).toBeVisible();
+		await expect.element(sache.getByRole('button', { name: /^Ablehnen:/ })).toBeVisible();
+		await sache.getByRole('button', { name: /^Bestätigen:/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual([
+			{ miniId: 'k-elias', bestaetigt: true }
+		]);
+		expect(meldungen.liste.at(-1)?.text).toBe('Bestätigt.');
+	});
+
+	it('Ablehnen entfernt die Meldung', async () => {
+		anmelden('mitglied');
+		extraMelden('x-start-begraebnis', 'k-elias');
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('button', { name: /^Ablehnen: Elias/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual(
+			[]
+		);
+		expect(meldungen.liste.at(-1)?.text).toBe('Abgelehnt.');
+	});
+
+	it('Abschnitt „Extra-Dienste & Proben“: Stand, Absagen mit Rückfrage', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+		await expect.element(teil).toBeVisible();
+		const hochzeit = teil.getByRole('listitem').filter({ hasText: 'Hochzeit' });
+		await expect.element(hochzeit.getByText('1 von 2 bestätigt')).toBeVisible();
+		await expect.element(hochzeit.getByText(/Hannah/)).toBeVisible();
+		await expect.element(teil.getByText(/^2 kommen · 1 nicht · \d+ offen$/)).toBeVisible();
+
+		await teil.getByRole('button', { name: /^Weitere Aktionen: Begräbnis/ }).click();
+		await teil.getByRole('button', { name: 'Absagen' }).click();
+		const frage = dialog('Extra-Dienst absagen?');
+		await expect.element(frage.getByText('Die Familien sehen „abgesagt“.')).toBeVisible();
+		await frage.getByRole('button', { name: 'Absagen' }).click();
+		expect(demo.abgesagt).toContain('x-start-begraebnis');
+		await expect
+			.element(teil.getByRole('listitem').filter({ hasText: 'Begräbnis' }).getByText('abgesagt'))
+			.toBeVisible();
+
+		await teil.getByRole('button', { name: /^Weitere Aktionen: Minis-Probe/ }).click();
+		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await dialog('Probe absagen?').getByRole('button', { name: 'Absagen' }).click();
+		expect(demo.abgesagt).toContain('p-start-probe');
 	});
 });

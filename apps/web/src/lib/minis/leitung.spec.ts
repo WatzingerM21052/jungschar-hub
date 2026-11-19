@@ -119,6 +119,22 @@ describe('Bitte erledigen (Spez. §2.2)', () => {
 		]);
 	});
 
+	it('P9f2a: Meldungen zu Extra-Diensten nach Datum, Schlüssel je Termin und Mini', () => {
+		const ohne = v('o1', { gottesdienstId: 'g1' });
+		const hochzeit = { id: 't1', start: '2026-12-19T14:00', titel: 'Hochzeit', ort: 'Pfarrkirche' };
+		const liste = bitteErledigen(
+			[],
+			[ohne],
+			gd,
+			[],
+			[{ terminId: 't1', miniId: 'k-a', extraArt: 'hochzeit', gottesdienst: hochzeit }]
+		);
+		expect(liste.map((e) => [erledigenSchluessel(e), e.art])).toEqual([
+			['extra-t1-k-a', 'extra'],
+			['o1', 'ohne']
+		]);
+	});
+
 	it('ohne Gottesdienst im Kalender fällt eine Sache weg', () => {
 		expect(bitteErledigen([v('w1', { gottesdienstId: 'weg' })], [], gd)).toEqual([]);
 	});

@@ -5,6 +5,7 @@ import '#lib/design/tokens.css';
 import type { ExtraSicht, ProbeSicht } from '#lib/demo/minisExtras.svelte.ts';
 import type { ExtraDienst } from '#lib/minis/extras.ts';
 import ExtraKarte from './ExtraKarte.svelte';
+import ExtrasLeitung from './ExtrasLeitung.svelte';
 import ProbenTeil from './ProbenTeil.svelte';
 
 /*
@@ -283,5 +284,127 @@ describe('ProbenTeil (P9f2a §2.2)', () => {
 			onantwort: vi.fn()
 		});
 		expect(document.querySelector('section')).toBeNull();
+	});
+});
+
+describe('ExtrasLeitung (P9f2a §3.2)', () => {
+	const namenL: Record<string, string> = {
+		'k-hannah': 'Hannah',
+		'k-elias': 'Elias',
+		'k-a': 'Anna',
+		'k-b': 'Ben',
+		'k-c': 'Clara'
+	};
+	const nameL = (id: string) => namenL[id] ?? `Mini ${id}`;
+	const hochzeit: ExtraSicht = {
+		termin: {
+			id: 'x1',
+			start: '2030-05-10T14:00',
+			titel: 'Hochzeit',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			extra: true
+		},
+		extra: {
+			terminId: 'x1',
+			art: 'hochzeit',
+			gesucht: 2,
+			meldungen: [
+				{ miniId: 'k-hannah', bestaetigt: true },
+				{ miniId: 'k-elias', bestaetigt: false }
+			]
+		},
+		abgesagt: false
+	};
+	const probe: ProbeSicht = {
+		termin: {
+			id: 'p1',
+			start: '2030-05-12T10:00',
+			titel: 'Minis-Probe',
+			ort: 'Pfarrkirche',
+			gruppe: 'minis',
+			probe: 'probe'
+		},
+		art: 'probe',
+		abgesagt: false
+	};
+	const offen = Array.from({ length: 14 }, (_, i) => `k-o${i}`);
+	const stand = () => ({ kommen: ['k-a', 'k-b'], nicht: ['k-c'], offen });
+	const props = (mehr = {}) => ({
+		extras: [hochzeit],
+		proben: [probe],
+		name: nameL,
+		stand,
+		oneintragen: vi.fn(),
+		onansetzen: vi.fn(),
+		onbearbeiten: vi.fn(),
+		onabsagen: vi.fn(),
+		...mehr
+	});
+
+	it('Knöpfe, Extra-Dienst mit Stand und Namen, Probe mit Stand zum Aufklappen', async () => {
+		const p = props();
+		await render(ExtrasLeitung, p);
+		await expect
+			.element(page.getByRole('heading', { name: 'Extra-Dienste & Proben' }))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+		expect(p.oneintragen).toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Probe ansetzen' }).click();
+		expect(p.onansetzen).toHaveBeenCalled();
+		// Kein gefüllter Knopf: „Bitte erledigen“ daneben hat die Hauptaktionen.
+		expect(document.querySelectorAll('.haupt')).toHaveLength(0);
+
+		const zeile = page.getByRole('listitem').filter({ hasText: 'Hochzeit' });
+		await expect.element(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
+		await expect.element(zeile.getByText(/Hannah/)).toBeVisible();
+		await expect.element(zeile.getByText(/Elias/)).toBeVisible();
+
+		await expect.element(page.getByText('2 kommen · 1 nicht · 14 offen')).toBeVisible();
+		const wer = page.getByRole('button', { name: /^Wer kommt\?/ });
+		expect(wer.element().getAttribute('aria-expanded')).toBe('false');
+		expect(document.body.textContent).not.toContain('Anna');
+		await wer.click();
+		expect(wer.element().getAttribute('aria-expanded')).toBe('true');
+		const liste = (n: string) => page.getByRole('group', { name: n }).element().textContent;
+		expect(liste('Kommen')).toContain('Anna, Ben');
+		expect(liste('Nicht')).toContain('Clara');
+		expect(liste('Offen')).toContain('Mini k-o0, Mini k-o1');
+	});
+
+	it('Mehr-Menü je Termin: Bearbeiten und Absagen', async () => {
+		const p = props();
+		await render(ExtrasLeitung, p);
+		await page.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
+		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		expect(p.onbearbeiten).toHaveBeenCalledWith('x1');
+		await page.getByRole('button', { name: /^Weitere Aktionen: Minis-Probe/ }).click();
+		await page.getByRole('button', { name: 'Absagen' }).click();
+		expect(p.onabsagen).toHaveBeenCalledWith('p1');
+	});
+
+	it('voll: grüne Marke; abgesagt: Marke „abgesagt“ ohne Mehr-Menü', async () => {
+		const voll: ExtraSicht = {
+			...hochzeit,
+			extra: {
+				...hochzeit.extra,
+				gesucht: 1,
+				meldungen: [{ miniId: 'k-hannah', bestaetigt: true }]
+			}
+		};
+		const r = await render(ExtrasLeitung, props({ extras: [voll], proben: [] }));
+		const marke = page.getByText('1 von 1 bestätigt');
+		await expect.element(marke).toBeVisible();
+		expect(marke.element().closest('.status')?.classList.contains('gut')).toBe(true);
+
+		await r.rerender({ extras: [{ ...voll, abgesagt: true }] });
+		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(page.getByRole('button', { name: /^Weitere Aktionen/ }).elements()).toHaveLength(0);
+	});
+
+	it('leer: „Keine Extra-Dienste oder Proben geplant.“, die Knöpfe bleiben', async () => {
+		await render(ExtrasLeitung, props({ extras: [], proben: [] }));
+		await expect.element(page.getByText('Keine Extra-Dienste oder Proben geplant.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Probe ansetzen' })).toBeVisible();
 	});
 });

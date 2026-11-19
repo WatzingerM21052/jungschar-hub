@@ -10,6 +10,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
+	import ExtrasLeitung from '#lib/components/minis/extras/ExtrasLeitung.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
@@ -39,6 +40,16 @@
 		vertretungBestaetigen,
 		vertretungEintragen
 	} from '#lib/demo/minisAktionen.svelte.ts';
+	import {
+		extraAblehnen,
+		extraAbsagen,
+		extraBestaetigen,
+		extrasKommend,
+		offeneExtraMeldungen,
+		probeAbsagen,
+		probenKommend,
+		probenStandFuer
+	} from '#lib/demo/minisExtras.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
@@ -57,6 +68,7 @@
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
+	import { besetzt, EXTRA_BEI } from '#lib/minis/extras.ts';
 	import {
 		ausgabeTitelVon,
 		GRUSS_MAX,
@@ -122,7 +134,23 @@
 
 	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
 	// P9f1 (Spez. §1): dazu „Wer war da?“ für Gottesdienste der letzten 7 Tage ohne Erfassung.
-	const erledigen = $derived(bitteErledigen(wartend, ohne, gottesdienste, offeneErfassungen()));
+	// P9f2a (Spez. §3.1): dazu unbestätigte Meldungen zu Extra-Diensten.
+	const extraMeldungen = $derived(
+		offeneExtraMeldungen().map((m) => ({
+			terminId: m.termin.id,
+			miniId: m.miniId,
+			extraArt: m.extra.art,
+			gottesdienst: {
+				id: m.termin.id,
+				start: m.termin.start,
+				titel: m.termin.titel,
+				ort: m.termin.ort
+			}
+		}))
+	);
+	const erledigen = $derived(
+		bitteErledigen(wartend, ohne, gottesdienste, offeneErfassungen(), extraMeldungen)
+	);
 	const offenAnzahl = $derived(erledigen.length);
 	// Svelte kürzt Leerraum am Rand von Blöcken: Leerzeichen als Ausdruck.
 	const LEER = ' ';
@@ -353,6 +381,40 @@
 	// Svelte kürzt Leerraum am Rand von Elementen: der Trenner als Ausdruck.
 	const TRENNER = ' · ';
 
+	/*
+	 * Extra-Dienste & Proben (P9f2a, Spez. §3): Meldungen direkt bestätigen
+	 * oder ablehnen (mit Rückgängig), Absagen nach Rückfrage.
+	 */
+	const extras = $derived(extrasKommend());
+	const proben = $derived(probenKommend());
+	const istBesetzt = (terminId: string) => {
+		const x = demo.minisExtras.find((y) => y.terminId === terminId);
+		return !!x && besetzt(x);
+	};
+	function extraMeldungBestaetigen(terminId: string, miniId: string) {
+		const umkehr = extraBestaetigen(terminId, miniId);
+		if (umkehr) melden('Bestätigt.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
+	function extraMeldungAblehnen(terminId: string, miniId: string) {
+		const umkehr = extraAblehnen(terminId, miniId);
+		if (umkehr) melden('Abgelehnt.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
+	function absagenFragen(terminId: string) {
+		const istProbe = proben.some((p) => p.termin.id === terminId);
+		fragen({
+			titel: istProbe ? 'Probe absagen?' : 'Extra-Dienst absagen?',
+			text: 'Die Familien sehen „abgesagt“.',
+			knopf: 'Absagen',
+			gefaehrlich: true,
+			aktion: () => {
+				const umkehr = istProbe ? probeAbsagen(terminId) : extraAbsagen(terminId);
+				if (umkehr) melden('Abgesagt.', { rueckgaengig: umkehr });
+			}
+		});
+	}
+
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
 	const darf = $derived(darfMinisFuehren(ich()));
 </script>
@@ -455,6 +517,43 @@
 													variante="haupt"
 													aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
 													onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
+												>
+											</div>
+										</li>
+									{:else if e.art === 'extra'}
+										{@const wer = name(e.miniId)}
+										{@const bei = EXTRA_BEI[e.extraArt]}
+										{@const voll = istBesetzt(e.terminId)}
+										<li class="sache">
+											<span class="marke" aria-hidden="true"
+												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
+											>
+											<div class="sache-worte">
+												<h3 class="sache-titel">{`${wer} kann ${bei}`}</h3>
+												<p class="sache-text">
+													{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}
+												</p>
+												<span class="sache-status">
+													{#if voll}
+														<MinisStatus ton="gut" text="schon besetzt" />
+													{:else}
+														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
+													{/if}
+												</span>
+											</div>
+											<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
+											<div class="sache-knoepfe">
+												{#if !voll}
+													<Knopf
+														variante="haupt"
+														aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
+														onclick={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
+														>Bestätigen</Knopf
+													>
+												{/if}
+												<Knopf
+													aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
+													onclick={() => extraMeldungAblehnen(e.terminId, e.miniId)}>Ablehnen</Knopf
 												>
 											</div>
 										</li>
@@ -617,6 +716,20 @@
 							</div>
 						{/if}
 					</section>
+
+					<!-- P9f2a (Spez. §3.2): nach „Die nächsten Wochen“, am Handy vor „Auf einen Blick“. -->
+					<div class="platz-extras">
+						<ExtrasLeitung
+							{extras}
+							{proben}
+							{name}
+							stand={probenStandFuer}
+							oneintragen={() => {}}
+							onansetzen={() => {}}
+							onbearbeiten={() => {}}
+							onabsagen={absagenFragen}
+						/>
+					</div>
 				</div>
 
 				<!--
@@ -875,7 +988,11 @@
 		flex-direction: column;
 		gap: var(--abstand-6);
 	}
-	/* Am Handy eine Spalte: Bühne, Bitte erledigen, Die nächsten Wochen, Auf einen Blick. */
+	/*
+	 * Am Handy eine Spalte: Bühne, Bitte erledigen, Die nächsten Wochen,
+	 * Extra-Dienste & Proben (P9f2a), Auf einen Blick. Am PC stehen die
+	 * Extra-Dienste links unter den Wochen (in `.arbeit`).
+	 */
 	.arbeit,
 	.ueberblick {
 		display: contents;
@@ -889,8 +1006,12 @@
 	.platz-wochen {
 		order: 3;
 	}
-	.platz-blick {
+	.platz-extras {
 		order: 4;
+		min-width: 0;
+	}
+	.platz-blick {
+		order: 5;
 	}
 	@container (min-width: 840px) {
 		.heute {

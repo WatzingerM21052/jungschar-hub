@@ -15,6 +15,7 @@ import {
 	type Dienstwoche,
 	type Vertretung
 } from './dienstwochen';
+import type { ExtraArt } from './extras';
 
 const ZAHLWOERTER = [
 	'null',
@@ -69,39 +70,60 @@ export function lageSatz(offen: number, ende?: string): string {
 	return ende ? `${lage} Der Plan reicht bis ${tagLang(ende)}.` : lage;
 }
 
+/** P9f2a (Spez. §3.1): eine unbestätigte Meldung zu einem Extra-Dienst. */
+export type ExtraZuErledigen = {
+	terminId: string;
+	miniId: string;
+	extraArt: ExtraArt;
+	/** Der Extra-Termin selbst (kein Gottesdienst im Plan). */
+	gottesdienst: PlanGottesdienst;
+};
+
 /**
  * Eine Sache in „Bitte erledigen“: wartet auf Bestätigung, noch ohne
  * Vertretung oder (P9f1, Spez. §1) „Wer war da?“ für einen vergangenen
- * Gottesdienst.
+ * Gottesdienst. P9f2a: dazu Meldungen zu Extra-Diensten.
  */
 export type Erledigen =
 	| { art: 'wartet' | 'ohne'; vertretung: Vertretung; gottesdienst: PlanGottesdienst }
-	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst };
+	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst }
+	| ({ art: 'extra' } & ExtraZuErledigen);
 
-const RANG: Record<Erledigen['art'], number> = { werWarDa: 0, wartet: 1, ohne: 2 };
+const RANG: Record<Erledigen['art'], number> = { werWarDa: 0, wartet: 1, extra: 1, ohne: 2 };
 
 /** Eindeutiger Schlüssel einer Sache (für `#each`). */
 export const erledigenSchluessel = (e: Erledigen): string =>
-	e.art === 'werWarDa' ? `werwarda-${e.gottesdienst.id}` : e.vertretung.id;
+	e.art === 'werWarDa'
+		? `werwarda-${e.gottesdienst.id}`
+		: e.art === 'extra'
+			? `extra-${e.terminId}-${e.miniId}`
+			: e.vertretung.id;
 
 /**
  * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
  * Beginn des Gottesdienstes; bei gleichem Beginn zuerst, was wartet.
  * Vertretungen ohne Gottesdienst im Kalender fallen weg. P9f1: dazu „Wer war
- * da?“ (`zuErfassen`), ebenfalls nach Datum.
+ * da?“ (`zuErfassen`), P9f2a: Meldungen zu Extra-Diensten, ebenfalls nach Datum.
  */
 export function bitteErledigen(
 	wartend: readonly Vertretung[],
 	ohne: readonly Vertretung[],
 	gottesdienste: readonly PlanGottesdienst[],
-	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = []
+	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = [],
+	extras: readonly ExtraZuErledigen[] = []
 ): Erledigen[] {
 	const mit = (art: 'wartet' | 'ohne') => (v: Vertretung) => {
 		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
 		return g ? [{ art, vertretung: v, gottesdienst: g }] : [];
 	};
 	const erfassen: Erledigen[] = werWarDa.map((e) => ({ art: 'werWarDa', ...e }));
-	return [...erfassen, ...wartend.flatMap(mit('wartet')), ...ohne.flatMap(mit('ohne'))].sort(
+	const melden: Erledigen[] = extras.map((e) => ({ art: 'extra', ...e }));
+	return [
+		...erfassen,
+		...wartend.flatMap(mit('wartet')),
+		...melden,
+		...ohne.flatMap(mit('ohne'))
+	].sort(
 		(a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start) || RANG[a.art] - RANG[b.art]
 	);
 }
