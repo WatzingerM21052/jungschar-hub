@@ -4,12 +4,19 @@
  * keine Namen (E-P9e-6), nur Titel, Zeit und Ort.
  */
 
-/** Ein Dienst für den Export. `start` ist Ortszeit „JJJJ-MM-TTTHH:MM“. */
+/**
+ * Ein Dienst für den Export. `start` und `ende` sind Ortszeit
+ * „JJJJ-MM-TTTHH:MM“; ohne `ende` dauert der Termin 60 Minuten.
+ * P9f2a: Proben und Mini-Stunden (`probe`) stehen ohne „Ministrieren:“ in der
+ * Datei, mit der Erinnerung „Minis“.
+ */
 export type IcsTermin = {
 	id: string;
 	start: string;
+	ende?: string;
 	titel: string;
 	ort: string;
+	probe?: true;
 };
 
 export const ICS_DATEINAME = 'minis-dienste.ics';
@@ -89,12 +96,12 @@ function termin(t: IcsTermin, jetzt: Date): string[] {
 		`UID:${t.id}@jungschar-hub`,
 		`DTSTAMP:${stempel(jetzt)}`,
 		`DTSTART;TZID=${ZONE}:${kompakt(t.start)}`,
-		`DTEND;TZID=${ZONE}:${kompakt(plusMinuten(t.start, DAUER_MINUTEN))}`,
-		`SUMMARY:${maske(`Ministrieren: ${t.titel}`)}`,
+		`DTEND;TZID=${ZONE}:${kompakt(t.ende ?? plusMinuten(t.start, DAUER_MINUTEN))}`,
+		`SUMMARY:${maske(t.probe ? t.titel : `Ministrieren: ${t.titel}`)}`,
 		`LOCATION:${maske(t.ort)}`,
 		'BEGIN:VALARM',
 		'ACTION:DISPLAY',
-		'DESCRIPTION:Ministrieren',
+		`DESCRIPTION:${t.probe ? 'Minis' : 'Ministrieren'}`,
 		`TRIGGER:${vortagAbstand(t.start)}`,
 		'END:VALARM',
 		'END:VEVENT'

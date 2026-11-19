@@ -123,11 +123,43 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => false,
+			verhindert: () => true,
 			onmelden: vi.fn(),
 			onzurueckziehen: vi.fn()
 		});
 		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('besetzt: nicht gemeldetes, nicht verhindertes Kind ohne Zeile; gemeldet → „Schon besetzt“ + Zurückziehen', async () => {
+		const onzurueckziehen = vi.fn();
+		const r = await render(ExtraKarte, {
+			sicht: sicht({ gesucht: 1, meldungen: [{ miniId: 'k-elias', bestaetigt: true }] }),
+			minis: ['k-elias', 'k-lena'],
+			name,
+			darf: () => false,
+			verhindert: () => false,
+			onmelden: vi.fn(),
+			onzurueckziehen
+		});
+		await expect.element(page.getByText('Elias ist dabei')).toBeVisible();
+		expect(document.body.textContent).not.toContain('Lena');
+
+		// Lena ist gemeldet, der Dienst inzwischen durch andere besetzt (Review M8).
+		await r.rerender({
+			sicht: sicht({
+				gesucht: 1,
+				meldungen: [
+					{ miniId: 'k-marie', bestaetigt: true },
+					{ miniId: 'k-lena', bestaetigt: false }
+				]
+			})
+		});
+		await expect.element(page.getByText('Schon besetzt')).toBeVisible();
+		expect(page.getByText('wartet auf Bestätigung').elements()).toHaveLength(0);
+		await page.getByRole('button', { name: /^Zurückziehen: Meldung von Lena/ }).click();
+		expect(onzurueckziehen).toHaveBeenCalledWith('k-lena');
+		expect(document.body.textContent).not.toContain('Elias kann');
 	});
 
 	it('Eltern (fuerKind): auch bei einem Kind mit Namen (W2)', async () => {

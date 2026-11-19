@@ -67,12 +67,13 @@
 		darfUebernehmen,
 		gottesdiensteDerWoche,
 		kurzfristig,
+		verhindertAm,
 		wochenEnde,
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
-	import { ICS_DATEINAME, icsText } from '#lib/minis/ics.ts';
+	import { ICS_DATEINAME, icsText, type IcsTermin } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
 	import { minisGlossar, wortschatz } from '#lib/wortschatz.ts';
@@ -195,17 +196,28 @@
 	/*
 	 * Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne
 	 * Namen; seit P9f2a dazu die bestätigten eigenen Extra-Dienste und die
-	 * nicht abgesagten Proben und Mini-Stunden.
+	 * nicht abgesagten Proben und Mini-Stunden mit ihrem Ende. Proben, bei denen
+	 * alle eigenen Kinder „Kommt nicht“ geantwortet haben, fehlen.
 	 */
 	const dienste = $derived(eigeneDienste(dranEingabe));
-	const kalenderTermine = $derived(
+	const alleSagenAb = (terminId: string) =>
+		minis.every((mini) => probeAntwort(terminId, mini) === false);
+	const kalenderTermine = $derived<IcsTermin[]>(
 		[
-			...dienste.map(({ gottesdienst: g }) => g),
-			...extrasDabei.map((s) => s.termin),
-			...proben.filter((p) => !p.abgesagt).map((p) => p.termin)
-		]
-			.map(({ id, start, titel, ort }) => ({ id, start, titel, ort }))
-			.sort((a, b) => a.start.localeCompare(b.start))
+			...[...dienste.map(({ gottesdienst: g }) => g), ...extrasDabei.map((s) => s.termin)].map(
+				({ id, start, titel, ort }): IcsTermin => ({ id, start, titel, ort })
+			),
+			...proben
+				.filter((p) => !p.abgesagt && !alleSagenAb(p.termin.id))
+				.map(({ termin: { id, start, ende, titel, ort } }): IcsTermin => ({
+					id,
+					start,
+					...(ende ? { ende } : {}),
+					titel,
+					ort,
+					probe: true
+				}))
+		].sort((a, b) => a.start.localeCompare(b.start))
 	);
 	function inKalender() {
 		const termine = kalenderTermine;
@@ -361,18 +373,29 @@
 	};
 	const gesucht = $derived(offene.find(darfEinesDerMinis));
 	/*
-	 * Extra-Dienste (P9f2a, Spez. §2.1): `gesuchtFuerMich` kennt die
-	 * Zeiträume nicht. Darum zählt hier nur, wo sich ein eigenes Kind melden
-	 * darf oder schon gemeldet ist; ohne eigene Minis (Leitung) keine Karten.
+	 * Extra-Dienste (P9f2a, Spez. §2.1): sichtbar ist jeder nicht abgesagte
+	 * Dienst, der noch Minis sucht oder bei dem ein eigenes Kind gemeldet ist
+	 * (`gesuchtFuerMich`), aber nur mit eigenen Minis. Der Reiter zählt nur,
+	 * wo sich ein eigenes Kind melden darf (`gesuchtFuerMich` kennt keine
+	 * Zeiträume).
 	 */
-	const eigeneMeldung = (s: ExtraSicht) => s.extra.meldungen.some((m) => minis.includes(m.miniId));
-	const extrasGesucht = $derived(
-		gesuchtFuerMich().filter(
-			(s) => minis.some((m) => darfIchMelden(s.termin.id, m)) || eigeneMeldung(s)
-		)
-	);
+	const extrasGesucht = $derived(minis.length ? gesuchtFuerMich() : []);
 	const extrasOffen = $derived(
 		extrasGesucht.filter((s) => minis.some((m) => darfIchMelden(s.termin.id, m)))
+	);
+	// Eine Liste nach Beginn: Vertretungen je Gottesdienst und Extra-Dienste.
+	type GesuchtEintrag =
+		| { art: 'vertretung'; start: string; gruppe: { g: PlanGottesdienst; liste: Vertretung[] } }
+		| { art: 'extra'; start: string; s: ExtraSicht };
+	const gesuchtListe = $derived(
+		[
+			...offenNachGottesdienst.map((gruppe): GesuchtEintrag => ({
+				art: 'vertretung',
+				start: gruppe.g.start,
+				gruppe
+			})),
+			...extrasGesucht.map((s): GesuchtEintrag => ({ art: 'extra', start: s.termin.start, s }))
+		].sort((a, b) => a.start.localeCompare(b.start))
 	);
 	function extraMeldenFuer(terminId: string, mini: string) {
 		const umkehr = extraMelden(terminId, mini);
@@ -544,7 +567,7 @@
 	loading="lazy"
 />
 
-<SeitenKopf titel="Minis" untertitel="Dienstwochen, Plan und Vertretung.">
+<SeitenKopf titel="Minis" untertitel="Dienstwochen, Plan und wo Minis gebraucht werden.">
 	{#snippet info()}
 		<Erklaerung begriff="minis">
 			<dl class="glossar">
@@ -942,16 +965,17 @@
 	{/if}
 {:else if bereich === 'vertretung'}
 	<!--
-		Reiter „Gesucht“ (D3, Spez. §4; P9f2a §2.1): je Gottesdienst eine Karte mit
-		Datumsmarke, darin je Abmeldung eine Zeile. „… übernimmt“ als Umriss:
+		Reiter „Gesucht“ (D3, Spez. §4; P9f2a §2.1): eine Liste nach Beginn, je
+		Gottesdienst eine Karte mit Datumsmarke, darin je Abmeldung eine Zeile,
+		dazwischen die Karten der Extra-Dienste. „… übernimmt“ als Umriss:
 		Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
 		gefüllter Knopf je Ansicht“).
 	-->
 	<div class="vertretung stapel-abschnitte">
 		<div class="stapel-karte">
 			<InfoBox
-				>Abmeldungen stehen hier für alle Minis, nie nur für eine einzelne Person. Die
-				Minis-Verantwortlichen bestätigen jede Vertretung.</InfoBox
+				>Hier steht, wo Minis gebraucht werden: Abmeldungen und Extra-Dienste wie Hochzeiten oder
+				Begräbnisse. Die Minis-Verantwortlichen bestätigen jede Meldung.</InfoBox
 			>
 			{#if mehrereMinis && offene.length}
 				<div class="wer-wahl">
@@ -965,63 +989,18 @@
 			{/if}
 		</div>
 
-		{#if offenNachGottesdienst.length === 0 && extrasGesucht.length === 0}
+		{#if gesuchtListe.length === 0}
 			<Leer
 				bild="kalender-erledigt"
 				titel="Gerade wird niemand gesucht"
 				text="Sobald jemand gebraucht wird, steht es hier."
 			/>
-		{:else if offenNachGottesdienst.length}
+		{:else}
 			<ul class="liste">
-				{#each offenNachGottesdienst as gruppe (gruppe.g.id)}
-					{@const tag = gruppe.g.start.slice(0, 10)}
-					<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
-						<div class="vk-kopf">
-							<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
-							<div class="vk-worte">
-								<h2>{gruppe.g.titel}</h2>
-								<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
-							</div>
-						</div>
-						<ul class="innen">
-							{#each gruppe.liste as v (v.id)}
-								{@const darf = minis.length > 0 && darfIch(v)}
-								<li class="gd mit-marke">
-									<div class="gd-zeile">
-										<Zeile
-											titel="{name(v.von)} kann nicht"
-											text={minis.length && !darf ? 'Schon eingeteilt oder verhindert' : undefined}
-										>
-											{#snippet vorne()}
-												<span class="marke" aria-hidden="true"
-													><Namensmarke vorname={name(v.von)} mitName={false} /></span
-												>
-											{/snippet}
-										</Zeile>
-									</div>
-									{#if darf}
-										<div class="gd-aktionen">
-											<Knopf
-												aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
-													v.von
-												)}"
-												onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
-											>
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		{#if extrasGesucht.length}
-			<section class="teil" aria-labelledby="extras-titel">
-				<h2 class="ueberzeile" id="extras-titel">Extra-Dienste</h2>
-				<ul class="liste">
-					{#each extrasGesucht as s (s.termin.id)}
+				{#each gesuchtListe as e (e.art === 'extra' ? e.s.termin.id : e.gruppe.g.id)}
+					{#if e.art === 'extra'}
+						{@const s = e.s}
+						{@const tag = s.termin.start.slice(0, 10)}
 						<li>
 							<ExtraKarte
 								sicht={s}
@@ -1029,13 +1008,57 @@
 								{name}
 								{fuerKind}
 								darf={(mini) => darfIchMelden(s.termin.id, mini)}
+								verhindert={(mini) => verhindertAm(demo.zeitraeume, mini, tag)}
 								onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
 								onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
 							/>
 						</li>
-					{/each}
-				</ul>
-			</section>
+					{:else}
+						{@const gruppe = e.gruppe}
+						{@const tag = gruppe.g.start.slice(0, 10)}
+						<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
+							<div class="vk-kopf">
+								<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
+								<div class="vk-worte">
+									<h2>{gruppe.g.titel}</h2>
+									<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
+								</div>
+							</div>
+							<ul class="innen">
+								{#each gruppe.liste as v (v.id)}
+									{@const darf = minis.length > 0 && darfIch(v)}
+									<li class="gd mit-marke">
+										<div class="gd-zeile">
+											<Zeile
+												titel="{name(v.von)} kann nicht"
+												text={minis.length && !darf
+													? 'Schon eingeteilt oder verhindert'
+													: undefined}
+											>
+												{#snippet vorne()}
+													<span class="marke" aria-hidden="true"
+														><Namensmarke vorname={name(v.von)} mitName={false} /></span
+													>
+												{/snippet}
+											</Zeile>
+										</div>
+										{#if darf}
+											<div class="gd-aktionen">
+												<Knopf
+													aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
+														v.von
+													)}"
+													onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
+												>
+											</div>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						</li>
+					{/if}
+				{/each}
+			</ul>
 		{/if}
 
 		{#if eigeneUebernahmen.length}

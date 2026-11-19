@@ -473,8 +473,13 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		meldungen.liste = [];
 		await render(Seite);
 		await reiter(/^Gesucht/).click();
-		await expect.element(page.getByRole('heading', { name: 'Extra-Dienste' })).toBeVisible();
 		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte).toBeVisible();
+		// Review I1: eine Liste nach Beginn, keine eigene Überschrift für Extra-Dienste.
+		expect(page.getByRole('heading', { name: 'Extra-Dienste' }).elements()).toHaveLength(0);
+		const liste = document.querySelector('.vertretung .liste')!.textContent!;
+		expect(liste.indexOf('Begräbnis')).toBeLessThan(liste.indexOf('Pfarrgottesdienst'));
+		expect(liste.indexOf('Pfarrgottesdienst')).toBeGreaterThan(-1);
 		await expect.element(karte.getByText('noch 2 von 2 gesucht')).toBeVisible();
 		await expect.element(karte.getByText('Bitte 13:45 in der Sakristei.')).toBeVisible();
 		expect(karte.element().querySelector('img[src*="altarglocke"]')).not.toBeNull();
@@ -502,15 +507,32 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		expect(karte.element().textContent).not.toContain('Hannah');
 	});
 
-	it('Zeitraum „kann nicht“ am Tag: keine Karte, zählt nicht', async () => {
+	it('Zeitraum „kann nicht“ am Tag: Karte bleibt mit „Jonas kann an dem Tag nicht“, zählt nicht', async () => {
 		anmelden('eltern');
 		const tag = demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start.slice(0, 10);
 		demo.zeitraeume = [{ id: 'z-tag', miniId: 'k-jonas', von: tag, bis: tag }];
 		await render(Seite);
 		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (2)');
 		await reiter(/^Gesucht/).click();
-		await expect.element(page.getByRole('group', { name: 'Hochzeit' })).toBeVisible();
-		expect(page.getByRole('group', { name: 'Begräbnis' }).elements()).toHaveLength(0);
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('Jonas kann an dem Tag nicht')).toBeVisible();
+		expect(karte.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('gemeldet, inzwischen von anderen besetzt: „Schon besetzt“, bleibt sichtbar, zählt nicht', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [
+			{ miniId: 'k-marie', bestaetigt: true },
+			{ miniId: 'k-hannah', bestaetigt: true },
+			{ miniId: 'k-jonas', bestaetigt: false }
+		];
+		await render(Seite);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (2)');
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('Schon besetzt')).toBeVisible();
+		await expect.element(karte.getByRole('button', { name: /^Zurückziehen/ })).toBeVisible();
+		expect(karte.element().textContent).not.toMatch(/Marie|Hannah/);
 	});
 
 	it('besetzt ohne eigenes Kind verschwindet; mit eigenem bestätigtem Kind „Jonas ist dabei“, ohne Bild', async () => {
@@ -537,7 +559,8 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (1)');
 		await reiter(/^Gesucht/).click();
 		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
-		expect(page.getByRole('heading', { name: 'Extra-Dienste' }).elements()).toHaveLength(0);
+		expect(page.getByRole('group', { name: 'Begräbnis' }).elements()).toHaveLength(0);
+		expect(page.getByRole('group', { name: 'Hochzeit' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -596,9 +619,25 @@ describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
 			const text = await blobs[0].text();
 			expect(text).toContain('SUMMARY:Ministrieren: Pfarrgottesdienst');
 			expect(text).toContain('SUMMARY:Ministrieren: Begräbnis');
-			expect(text).toContain('SUMMARY:Ministrieren: Minis-Probe');
+			// Proben ohne „Ministrieren:“ (Review M3), die abgesagte Mini-Stunde fehlt.
+			expect(text).toContain('SUMMARY:Minis-Probe');
+			expect(text).not.toContain('Ministrieren: Minis-Probe');
 			expect(text).not.toContain('Mini-Stunde');
 			expect(text).not.toContain('Hochzeit');
+
+			// Review M2/I4: Sagen alle eigenen Kinder ab, fehlt die Probe; die Mini-Stunde
+			// kommt mit ihrem Ende (16:00–17:30).
+			demo.abgesagt = demo.abgesagt.filter((id) => id !== 'p-start-stunde');
+			demo.minisProbenAntworten = demo.minisProbenAntworten.map((a) =>
+				a.terminId === 'p-start-probe' && a.miniId === 'k-jonas' ? { ...a, kommt: false } : a
+			);
+			const stunde = demo.termine.find((t) => t.id === 'p-start-stunde')!;
+			await buehne.getByRole('button', { name: 'In meinen Kalender' }).click();
+			expect(blobs).toHaveLength(2);
+			const zweite = await blobs[1].text();
+			expect(zweite).not.toContain('Minis-Probe');
+			expect(zweite).toContain('SUMMARY:Mini-Stunde');
+			expect(zweite).toContain(`DTEND;TZID=Europe/Vienna:${stunde.ende!.replace(/[-:]/g, '')}00`);
 		} finally {
 			url.mockRestore();
 			klick.mockRestore();

@@ -31,6 +31,7 @@
 		minis,
 		name,
 		darf,
+		verhindert = () => false,
 		fuerKind = false,
 		onmelden,
 		onzurueckziehen
@@ -41,6 +42,8 @@
 		name: (id: string) => string;
 		/** Darf sich dieses eigene Kind melden? (`darfIchMelden`) */
 		darf: (miniId: string) => boolean;
+		/** Hat dieses Kind am Tag einen Zeitraum „kann nicht“? (`verhindertAm`) */
+		verhindert?: (miniId: string) => boolean;
 		/** Eltern sprechen über ihr Kind (P9a-Fix W2): dann immer mit Namen. */
 		fuerKind?: boolean;
 		onmelden: (miniId: string) => void;
@@ -62,6 +65,25 @@
 	const anzahlKnoepfe = $derived(minis.filter((id) => !meldungVon(id) && darf(id)).length);
 	const url = $derived(extra.anhang ? anhangUrl(termin.id) : undefined);
 	const wann = $derived(`${termin.titel}, ${formatTag(termin.start)}`);
+	/*
+	 * Je eigenem Kind höchstens eine Zeile. Ist der Dienst besetzt und das
+	 * Kind weder gemeldet noch verhindert, gibt es nichts zu sagen.
+	 */
+	type KindZeile = 'dabei' | 'wartet' | 'zu-spaet' | 'kann' | 'verhindert';
+	const zeileVon = (mini: string): KindZeile | undefined => {
+		const m = meldungVon(mini);
+		if (m?.bestaetigt) return 'dabei';
+		if (m) return besetzt(extra) ? 'zu-spaet' : 'wartet';
+		if (darf(mini)) return 'kann';
+		if (verhindert(mini)) return 'verhindert';
+		return undefined;
+	};
+	const zeilen = $derived(
+		minis.flatMap((mini) => {
+			const art = zeileVon(mini);
+			return art ? [{ mini, art }] : [];
+		})
+	);
 </script>
 
 <div class="karte extra-karte" role="group" aria-labelledby="{uid}-titel">
@@ -96,26 +118,30 @@
 		{/if}
 	{/if}
 
-	{#if minis.length}
+	{#if zeilen.length}
 		<ul class="kinder">
-			{#each minis as mini (mini)}
-				{@const meldung = meldungVon(mini)}
+			{#each zeilen as { mini, art } (mini)}
 				{@const n = name(mini)}
-				{#if meldung?.bestaetigt}
+				{#if art === 'dabei'}
 					<li class="kind">
 						<MinisStatus ton="gut" text={mitName ? `${n} ist dabei` : 'Du bist dabei'} />
 					</li>
-				{:else if meldung}
+				{:else if art === 'wartet' || art === 'zu-spaet'}
 					<li class="kind">
 						{#if mitName}<Namensmarke vorname={n} groesse={24} />{/if}
-						<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
+						{#if art === 'wartet'}
+							<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
+						{:else}
+							<!-- Gemeldet, aber inzwischen von anderen besetzt (Review M8). -->
+							<MinisStatus ton="fehlt" text="Schon besetzt" />
+						{/if}
 						<Knopf
 							variante="leise"
 							aria-label="Zurückziehen: Meldung {mitName ? `von ${n} ` : ''}für {wann}"
 							onclick={() => onzurueckziehen(mini)}>Zurückziehen</Knopf
 						>
 					</li>
-				{:else if darf(mini)}
+				{:else if art === 'kann'}
 					{@const text = mitName ? `Ich kann: ${n}` : 'Ich kann'}
 					<li class="kind aktion">
 						<Knopf
