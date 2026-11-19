@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tagPlus } from '../minis/dienstwochen';
 import { gesuchtText } from '../minis/extras';
 import { eigeneKinder, kinderFuer } from './familie.svelte';
-import { jetztLokal } from './minisAktionen.svelte';
-import { einsaetzeJetzt } from './minisAnwesenheit.svelte';
+import { alleMinis, jetztLokal } from './minisAktionen.svelte';
+import { dienstZaehlungJetzt, einsaetzeJetzt } from './minisAnwesenheit.svelte';
 import {
 	anhangUrl,
 	extraAblehnen,
@@ -13,6 +13,7 @@ import {
 	extraEintragen,
 	extraMelden,
 	extraVon,
+	extraVorschlaege,
 	extrasKommend,
 	extraZurueckziehen,
 	gesuchtFuerMich,
@@ -397,5 +398,24 @@ describe('P9f2a Anhang-Lebenszyklus', () => {
 		// Beginn + 3 Tage: Löschregel greift auch für die URL.
 		demo.termine.find((t) => t.id === id)!.start = am(-4, '10:00');
 		expect(anhangUrl(id)).toBeUndefined();
+	});
+});
+
+describe('P9f2a Vorschläge für einen neuen Extra-Dienst', () => {
+	it('Leitung: fünf fixe Minis, seltenere zuerst; sonst leer', () => {
+		alsLeitung();
+		const liste = extraVorschlaege();
+		expect(liste).toHaveLength(5);
+		const zaehlung = dienstZaehlungJetzt();
+		const dienste = liste.map((v) => v.dienste);
+		expect(dienste).toEqual([...dienste].sort((a, b) => a - b));
+		expect(liste.map((v) => zaehlung.get(v.miniId) ?? 0)).toEqual(dienste);
+		const vorbereitung = alleMinis()
+			.filter((m) => m.inVorbereitung)
+			.map((m) => m.id);
+		expect(liste.some((v) => vorbereitung.includes(v.miniId))).toBe(false);
+
+		alsElias();
+		expect(extraVorschlaege()).toEqual([]);
 	});
 });

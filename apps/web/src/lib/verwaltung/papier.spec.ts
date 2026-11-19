@@ -10,7 +10,8 @@ import {
 	papierFotoSeite,
 	papierVorWiderruf,
 	papierZustimmung,
-	stammblattDurchLeitung
+	stammblattDurchLeitung,
+	typAusDatei
 } from './papier';
 import type { Kind, PapierNachweis, Person } from './modell';
 
@@ -265,5 +266,16 @@ describe('papierZustimmung', () => {
 	it('zeigt auf einen inzwischen entfernten Nachweis: undefined', () => {
 		const kind = basisKind({ papier: [], einwilligung: { papier: { gesundheit: 'pap-weg' } } });
 		expect(papierZustimmung(kind, 'gesundheit')).toBeUndefined();
+	});
+});
+
+describe('typAusDatei (P9f2a: gemeinsam mit dem Extra-Dienst-Anhang)', () => {
+	it('nimmt den Typ der Datei, sonst die Endung (HEIC ohne Typ)', () => {
+		expect(typAusDatei(new File(['x'], 'parte.pdf', { type: 'application/pdf' }))).toBe(
+			'application/pdf'
+		);
+		expect(typAusDatei(new File(['x'], 'Foto.HEIC'))).toBe('image/heic');
+		expect(typAusDatei(new File(['x'], 'bild.jpeg'))).toBe('image/jpeg');
+		expect(typAusDatei(new File(['x'], 'liste.txt'))).toBe('');
 	});
 });

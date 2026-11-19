@@ -27,7 +27,9 @@ import {
 	type ExtraMeldung,
 	type ProbeArt
 } from '../minis/extras';
+import { durchschnitt, vergleich, type Vorschlag } from '../minis/gerechtigkeit';
 import { meineMiniIds } from './familie.svelte';
+import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
 import { alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
 import type { KalenderTermin } from './termine';
 import { demo, neueId, type Umkehr } from './zustand.svelte';
@@ -165,6 +167,29 @@ export function extraAblehnen(terminId: string, miniId: string): Umkehr | null {
 	return () => {
 		x.meldungen.push(vorher);
 	};
+}
+
+/**
+ * Nur Leitung: Vorschläge für „Gleich bestätigen“ beim Eintragen (Spez.
+ * §3.3): die fixen Minis (nicht in Vorbereitung) mit den wenigsten
+ * Diensten zuerst, bei Gleichstand nach Namen, die ersten fünf.
+ */
+export function extraVorschlaege(): Vorschlag[] {
+	if (!darfPlanFuehren()) return [];
+	const zaehlung = dienstZaehlungJetzt();
+	const minis = alleMinis();
+	const schnitt = durchschnitt(zaehlung, minis);
+	return minis
+		.filter((m) => !m.inVorbereitung)
+		.sort(
+			(a, b) =>
+				(zaehlung.get(a.id) ?? 0) - (zaehlung.get(b.id) ?? 0) || a.name.localeCompare(b.name, 'de')
+		)
+		.slice(0, 5)
+		.map((m) => {
+			const dienste = zaehlung.get(m.id) ?? 0;
+			return { miniId: m.id, dienste, vergleich: vergleich(dienste, schnitt) };
+		});
 }
 
 export type ExtraEingabe = {

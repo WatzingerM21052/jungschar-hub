@@ -10,7 +10,9 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
+	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
 	import ExtrasLeitung from '#lib/components/minis/extras/ExtrasLeitung.svelte';
+	import ProbeDialog from '#lib/components/minis/extras/ProbeDialog.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
@@ -43,12 +45,21 @@
 	import {
 		extraAblehnen,
 		extraAbsagen,
+		extraAendern,
 		extraBestaetigen,
+		extraEintragen,
 		extrasKommend,
+		extraVorschlaege,
 		offeneExtraMeldungen,
 		probeAbsagen,
+		probeAendern,
+		probeAnsetzen,
 		probenKommend,
-		probenStandFuer
+		probenStandFuer,
+		type ExtraEingabe,
+		type ExtraSicht,
+		type ProbeEingabe,
+		type ProbeSicht
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -401,6 +412,61 @@
 		if (umkehr) melden('Abgelehnt.', { rueckgaengig: umkehr });
 		else melden('Das war nicht möglich.');
 	}
+	/*
+	 * Dialoge Eintragen/Ansetzen/Bearbeiten (P9f2a, Spez. §3.3): je Öffnen
+	 * neu angelegt (`{#key}`), damit die Felder frisch vorbelegt sind.
+	 */
+	let extraVorlage = $state<ExtraSicht | undefined>();
+	let extraOffen = $state(false);
+	let extraNr = $state(0);
+	let extraVorschlagListe = $state<ReturnType<typeof extraVorschlaege>>([]);
+	let probeVorlage = $state<ProbeSicht | undefined>();
+	let probeOffen = $state(false);
+	let probeNr = $state(0);
+	function extraOeffnen(vorlage?: ExtraSicht) {
+		extraVorlage = vorlage;
+		extraVorschlagListe = vorlage ? [] : extraVorschlaege();
+		extraNr += 1;
+		extraOffen = true;
+	}
+	function probeOeffnen(vorlage?: ProbeSicht) {
+		probeVorlage = vorlage;
+		probeNr += 1;
+		probeOffen = true;
+	}
+	function bearbeiten(terminId: string) {
+		const p = proben.find((x) => x.termin.id === terminId);
+		if (p) probeOeffnen(p);
+		else {
+			const x = extras.find((y) => y.termin.id === terminId);
+			if (x) extraOeffnen(x);
+		}
+	}
+	function extraSpeichern(e: ExtraEingabe): boolean {
+		const vorlage = extraVorlage;
+		if (!vorlage) {
+			if (!extraEintragen(e)) return false;
+			melden('Extra-Dienst eingetragen.');
+			return true;
+		}
+		const umkehr = extraAendern(vorlage.termin.id, e);
+		if (!umkehr) return false;
+		melden('Gespeichert.', { rueckgaengig: umkehr });
+		return true;
+	}
+	function probeSpeichern(e: ProbeEingabe): boolean {
+		const vorlage = probeVorlage;
+		if (!vorlage) {
+			if (!probeAnsetzen(e)) return false;
+			melden('Probe angesetzt.');
+			return true;
+		}
+		const umkehr = probeAendern(vorlage.termin.id, e);
+		if (!umkehr) return false;
+		melden('Gespeichert.', { rueckgaengig: umkehr });
+		return true;
+	}
+
 	function absagenFragen(terminId: string) {
 		const istProbe = proben.some((p) => p.termin.id === terminId);
 		fragen({
@@ -724,9 +790,9 @@
 							{proben}
 							{name}
 							stand={probenStandFuer}
-							oneintragen={() => {}}
-							onansetzen={() => {}}
-							onbearbeiten={() => {}}
+							oneintragen={() => extraOeffnen()}
+							onansetzen={() => probeOeffnen()}
+							onbearbeiten={bearbeiten}
 							onabsagen={absagenFragen}
 						/>
 					</div>
@@ -852,6 +918,23 @@
 			/>
 		{/key}
 	{/if}
+
+	{#key extraNr}
+		{#if extraNr}
+			<ExtraDialog
+				bind:offen={extraOffen}
+				vorlage={extraVorlage}
+				vorschlaege={extraVorschlagListe}
+				{name}
+				onspeichern={extraSpeichern}
+			/>
+		{/if}
+	{/key}
+	{#key probeNr}
+		{#if probeNr}
+			<ProbeDialog bind:offen={probeOffen} vorlage={probeVorlage} onspeichern={probeSpeichern} />
+		{/if}
+	{/key}
 
 	{#if eintragenFuer}
 		{@const v = eintragenFuer}

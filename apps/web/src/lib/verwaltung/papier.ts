@@ -108,6 +108,21 @@ export function papierDarfVerwalten(n: PapierNachweis, person: Person, stichtag:
 	);
 }
 
+// Manche Browser kennen den Typ von HEIC-Fotos nicht und liefern ihn leer.
+const TYP_NACH_ENDUNG: Record<string, string> = {
+	pdf: 'application/pdf',
+	jpg: 'image/jpeg',
+	jpeg: 'image/jpeg',
+	png: 'image/png',
+	heic: 'image/heic'
+};
+
+/** Der Typ einer gewählten Datei, ohne Angabe des Browsers aus der Endung (sonst leer). */
+export function typAusDatei(datei: File): string {
+	const endung = datei.name.split('.').pop()?.toLowerCase() ?? '';
+	return datei.type || TYP_NACH_ENDUNG[endung] || '';
+}
+
 /**
  * Prüft eine hochzuladende Datei (Testversion: nur Name, Typ und Größe, nie
  * der Inhalt). Leeres Ergebnis heißt gültig.

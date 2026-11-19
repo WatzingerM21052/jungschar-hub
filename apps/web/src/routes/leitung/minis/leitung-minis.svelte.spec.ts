@@ -6,7 +6,7 @@ import { meldungen } from '#lib/meldung.svelte.ts';
 import { wochenZeitraumLang } from '#lib/demo/minis.ts';
 import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 import { offeneVertretungen } from '#lib/leitung.ts';
-import { gottesdiensteDerWoche } from '#lib/minis/dienstwochen.ts';
+import { gottesdiensteDerWoche, tagPlus } from '#lib/minis/dienstwochen.ts';
 import { erfassungVon, zuErfassen } from '#lib/minis/gerechtigkeit.ts';
 import { formatTag } from '#lib/format.ts';
 import {
@@ -684,6 +684,49 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 			[]
 		);
 		expect(meldungen.liste.at(-1)?.text).toBe('Abgelehnt.');
+	});
+
+	it('Extra-Dienst eintragen: Andacht in 5 Tagen, danach in der Liste', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+		await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+		const d = dialog('Extra-Dienst eintragen');
+		await d.getByRole('radio', { name: 'Andacht' }).click();
+		await d.getByLabelText('Datum').fill(tagPlus(jetztLokal().slice(0, 10), 5));
+		await d.getByLabelText('Uhrzeit').fill('18:30');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect
+			.poll(() => meldungen.liste.map((m) => m.text))
+			.toContain('Extra-Dienst eingetragen.');
+		const zeile = teil.getByRole('listitem').filter({ hasText: 'Andacht' });
+		await expect.element(zeile.getByText('0 von 2 bestätigt')).toBeVisible();
+	});
+
+	it('Probe ansetzen und Extra-Dienst bearbeiten (mit Rückgängig)', async () => {
+		anmelden('minis');
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+		await teil.getByRole('button', { name: 'Probe ansetzen' }).click();
+		const d = dialog('Probe ansetzen');
+		await d.getByLabelText('Datum').fill(tagPlus(jetztLokal().slice(0, 10), 6));
+		await d.getByLabelText('Uhrzeit').fill('15:00');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.poll(() => meldungen.liste.map((m) => m.text)).toContain('Probe angesetzt.');
+		expect(demo.termine.filter((t) => t.probe === 'probe')).toHaveLength(2);
+
+		await teil.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
+		await teil.getByRole('button', { name: 'Bearbeiten' }).click();
+		const b = dialog('Extra-Dienst bearbeiten');
+		await b.getByLabelText('Wie viele Minis?').fill('3');
+		await b.getByRole('button', { name: 'Speichern' }).click();
+		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
+		expect(meldungen.liste.at(-1)?.rueckgaengig).toBeTypeOf('function');
+		await expect
+			.element(
+				teil.getByRole('listitem').filter({ hasText: 'Hochzeit' }).getByText('1 von 3 bestätigt')
+			)
+			.toBeVisible();
 	});
 
 	it('Abschnitt „Extra-Dienste & Proben“: Stand, Absagen mit Rückfrage', async () => {
