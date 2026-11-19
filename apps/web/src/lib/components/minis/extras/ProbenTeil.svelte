@@ -58,7 +58,7 @@
 					</Zeile>
 					<div class="antworten">
 						{#if p.abgesagt}
-							<MinisStatus ton="gesucht" text="abgesagt" />
+							<MinisStatus ton="abgesagt" text="abgesagt" />
 						{:else}
 							{#each minis as mini (mini)}
 								{@const a = antwort(p.termin.id, mini)}

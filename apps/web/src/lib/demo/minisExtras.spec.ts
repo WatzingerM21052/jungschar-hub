@@ -152,7 +152,9 @@ describe('P9f2a Dienst-Börse', () => {
 		expect(extraEintragen({ ...eingabe, start: am(-1, '18:00') })).toBeNull();
 		expect(extraEintragen({ ...eingabe, ort: '  ' })).toBeNull();
 		expect(extraEintragen({ ...eingabe, notiz: 'x'.repeat(301) })).toBeNull();
-		const id = extraEintragen(eingabe)!;
+		expect(extraEintragen({ ...eingabe, ort: 'x'.repeat(61) })).toBeNull();
+		expect(extraEintragen({ ...eingabe, art: 'sonstiges', titel: 'x'.repeat(81) })).toBeNull();
+		const { id } = extraEintragen(eingabe)!;
 		expect(id).toMatch(/^x/);
 		const s = extraVon(id)!;
 		expect(s.termin).toMatchObject({
@@ -172,7 +174,7 @@ describe('P9f2a Dienst-Börse', () => {
 			art: 'sonstiges',
 			titel: 'Firmung',
 			gleichBestaetigt: []
-		})!;
+		})!.id;
 		expect(extraVon(frei)?.termin.titel).toBe('Firmung');
 	});
 
@@ -248,8 +250,10 @@ describe('P9f2a Proben', () => {
 	it('nach Beginn kein Beantworten mehr', () => {
 		alsLeitung();
 		const probe = { art: 'probe' as const, titel: 'Probe', ort: 'Kirche' };
-		const id = probeAnsetzen({ ...probe, start: am(1, '10:00') })!;
+		const { id } = probeAnsetzen({ ...probe, start: am(1, '10:00') })!;
 		expect(id).toMatch(/^p/);
+		expect(probeAnsetzen({ ...probe, titel: 'x'.repeat(81), start: am(1, '10:00') })).toBeNull();
+		expect(probeAnsetzen({ ...probe, ort: 'x'.repeat(61), start: am(1, '10:00') })).toBeNull();
 		expect(probeAnsetzen({ ...probe, start: am(-1, '10:00') })).toBeNull();
 		// Beginn in die Vergangenheit schieben (die Leitung kann das nicht, der Test schon).
 		demo.termine.find((t) => t.id === id)!.start = am(-1, '00:00');
@@ -364,7 +368,7 @@ describe('P9f2a Anhang-Lebenszyklus', () => {
 
 	it('Eintragen, Ersetzen, Absagen, Umkehr, nach 3 Tagen nicht mehr lesbar', () => {
 		alsLeitung();
-		const id = extraEintragen(eingabe('parte.pdf'))!;
+		const { id } = extraEintragen(eingabe('parte.pdf'))!;
 		expect(anhangUrl(id)).toBe(erzeugt[0]);
 		expect(extraVon(id)!.extra.anhang?.name).toBe('parte.pdf');
 
@@ -398,6 +402,41 @@ describe('P9f2a Anhang-Lebenszyklus', () => {
 		// Beginn + 3 Tage: Löschregel greift auch für die URL.
 		demo.termine.find((t) => t.id === id)!.start = am(-4, '10:00');
 		expect(anhangUrl(id)).toBeUndefined();
+	});
+
+	it('Rückgängig nach dem Eintragen: Termin, Extra und Anhang sind weg', () => {
+		alsLeitung();
+		const vorher = demo.termine.length;
+		const { id, umkehr } = extraEintragen({
+			...eingabe('parte.pdf'),
+			gleichBestaetigt: ['k-theo']
+		})!;
+		expect(demo.termine).toHaveLength(vorher + 1);
+		umkehr();
+		expect(demo.termine).toHaveLength(vorher);
+		expect(demo.termine.some((t) => t.id === id)).toBe(false);
+		expect(demo.minisExtras.some((x) => x.terminId === id)).toBe(false);
+		expect(widerrufen).toEqual([erzeugt[0]]);
+		expect(anhangUrl(id)).toBeUndefined();
+	});
+});
+
+describe('P9f2a Rückgängig nach dem Ansetzen', () => {
+	it('Probe: Termin und Antworten sind weg', () => {
+		alsLeitung();
+		const vorher = demo.termine.length;
+		const { id, umkehr } = probeAnsetzen({
+			art: 'probe',
+			titel: 'Probe',
+			ort: 'Kirche',
+			start: am(2, '10:00')
+		})!;
+		alsElias();
+		expect(probeBeantworten(id, 'k-elias', true)).not.toBeNull();
+		alsLeitung();
+		umkehr();
+		expect(demo.termine).toHaveLength(vorher);
+		expect(demo.minisProbenAntworten.some((a) => a.terminId === id)).toBe(false);
 	});
 });
 

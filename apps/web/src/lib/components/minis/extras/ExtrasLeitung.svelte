@@ -23,7 +23,8 @@
 	 * (Rework P9f2a, Spez. §3.2): Etikett, eine Karte mit den kommenden
 	 * Terminen nach Beginn, darunter „Extra-Dienst eintragen“ und „Probe
 	 * ansetzen“ (beide mit Umriss: „Bitte erledigen“ daneben trägt die
-	 * Hauptaktionen). Extra-Dienst: „1 von 2 bestätigt“ (grün, wenn voll),
+	 * Hauptaktionen). Extra-Dienst: „1 von 2 bestätigt“ (rot wie „gesucht“,
+	 * grün, wenn voll),
 	 * darunter wer bestätigt bzw. gemeldet ist. Probe: „2 kommen · 1 nicht ·
 	 * 14 offen“, „Wer kommt?“ klappt die Namen nach Gruppe auf. Je Termin ein
 	 * Mehr-Menü mit „Bearbeiten“ und „Absagen“; Abgesagtes trägt nur die Marke.
@@ -95,15 +96,16 @@
 						<div class="worte">
 							<h3 class="titel">{t.titel}</h3>
 							<p class="text">
-								{wann(t)}{#if e.art === 'probe'}<span class="art">{PROBE_WORT[e.sicht.art]}</span
+								{wann(t)}{#if e.art === 'probe' && !t.titel.includes(PROBE_WORT[e.sicht.art])}<span
+										class="art">{PROBE_WORT[e.sicht.art]}</span
 									>{/if}
 							</p>
 							<span class="status">
 								{#if e.sicht.abgesagt}
-									<MinisStatus ton="gesucht" text="abgesagt" />
+									<MinisStatus ton="abgesagt" text="abgesagt" />
 								{:else if e.art === 'extra'}
 									{@const x = e.sicht.extra}
-									<MinisStatus ton={besetzt(x) ? 'gut' : 'fehlt'} text={bestaetigtText(x)} />
+									<MinisStatus ton={besetzt(x) ? 'gut' : 'gesucht'} text={bestaetigtText(x)} />
 								{:else}
 									{@const s = stand(t.id)}
 									{#if s}<MinisStatus ton="alle" text={probenStandText(s)} />{/if}

@@ -736,8 +736,20 @@ describe('P9e: Dienst-Karte und Kalender', () => {
 				veroeffentlicht: true
 			}
 		];
+		// P9f2a: auch keine Proben (sonst kommen sie in die Kalender-Datei).
+		demo.abgesagt.push('p-start-probe', 'p-start-stunde');
 		await render(Seite);
 		expect(page.getByRole('button', { name: 'In meinen Kalender' }).elements()).toHaveLength(0);
+	});
+});
+
+describe('P9f2a: Kalender-Knopf ohne Dienstwoche (Review Block B M5)', () => {
+	it('Leer-Zweig mit Proben: „In meinen Kalender“ neben „Zum Plan“', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = demo.dienstwochen.filter((w) => w.id === 'dw-alt');
+		await render(Seite);
+		await expect.element(page.getByText('Gerade keine Dienstwoche')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'In meinen Kalender' })).toBeVisible();
 	});
 });
 

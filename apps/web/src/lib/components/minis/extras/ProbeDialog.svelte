@@ -4,6 +4,7 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import type { ProbeEingabe, ProbeSicht } from '#lib/demo/minisExtras.svelte.ts';
+	import { grenzen } from '#lib/eingaben.ts';
 	import type { ProbeArt } from '#lib/minis/extras.ts';
 
 	/*
@@ -51,14 +52,15 @@
 	type Fehler = Partial<Record<'titel' | 'datum' | 'uhrzeit' | 'ende' | 'ort', string>>;
 	function pruefe(): Fehler {
 		const f: Fehler = {};
-		if (!titel.trim()) f.titel = 'Bitte einen Titel angeben.';
-		if (!datum) f.datum = 'Bitte ein Datum wählen.';
+		// Wortlaut wie bei Terminen (`pruefeTermin`), wo es eine Entsprechung gibt.
+		if (!titel.trim()) f.titel = 'Bitte gib einen Titel ein.';
+		if (!datum) f.datum = 'Bitte wähle ein Datum.';
 		else if (datum < heute) f.datum = 'Das Datum liegt in der Vergangenheit.';
-		if (!uhrzeit) f.uhrzeit = 'Bitte eine Uhrzeit wählen.';
+		if (!uhrzeit) f.uhrzeit = 'Bitte gib eine Uhrzeit ein.';
 		else if (datum && !f.datum && `${datum}T${uhrzeit}` <= jetztLokal())
 			f.uhrzeit = 'Die Uhrzeit liegt in der Vergangenheit.';
-		if (ende && uhrzeit && ende <= uhrzeit) f.ende = 'Das Ende liegt vor dem Beginn.';
-		if (!ort.trim()) f.ort = 'Bitte einen Ort angeben.';
+		if (ende && uhrzeit && ende <= uhrzeit) f.ende = 'Das Ende muss nach dem Beginn liegen.';
+		if (!ort.trim()) f.ort = 'Bitte gib einen Ort ein.';
 		return f;
 	}
 	const fehler = $derived(gesendet ? pruefe() : {});
@@ -112,7 +114,7 @@
 		</fieldset>
 		<Feld id="titel-{uid}" label="Titel" pflicht fehler={fehler.titel}>
 			{#snippet children(a)}
-				<input {...a} type="text" maxlength="60" autocomplete="off" bind:value={titel} />
+				<input {...a} type="text" maxlength={grenzen.titel} autocomplete="off" bind:value={titel} />
 			{/snippet}
 		</Feld>
 		<Feld id="datum-{uid}" label="Datum" pflicht fehler={fehler.datum}>
@@ -134,7 +136,7 @@
 		</div>
 		<Feld id="ort-{uid}" label="Ort" pflicht fehler={fehler.ort}>
 			{#snippet children(a)}
-				<input {...a} type="text" maxlength="60" bind:value={ort} />
+				<input {...a} type="text" maxlength={grenzen.ort} bind:value={ort} />
 			{/snippet}
 		</Feld>
 		{#if abgelehnt}

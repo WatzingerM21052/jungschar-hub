@@ -11,8 +11,10 @@
  * - Notiz und Anhang eines Extra-Dienstes sind ab Beginn + 3 Tage nicht mehr
  *   lesbar (`extraBereinigt` beim Lesen); den Anhang gibt es nur im Tab.
  *
- * Bei Erfolg kommt eine `Umkehr` (bzw. eine ID) zurück, sonst `null`.
+ * Bei Erfolg kommt eine `Umkehr` (beim Eintragen/Ansetzen mit der ID) zurück,
+ * sonst `null`.
  */
+import { grenzen } from '../eingaben';
 import { kannMelden } from '../minis/dienstwochen';
 import {
 	EXTRA_GESUCHT_MAX,
@@ -203,8 +205,10 @@ export type ExtraEingabe = {
 	gleichBestaetigt?: string[];
 };
 
-/** Gemeinsame Prüfung für Eintragen und Ändern. */
+/** Gemeinsame Prüfung für Eintragen und Ändern (Längen wie bei Terminen, `grenzen`). */
 const eingabeGueltig = (e: ExtraEingabe): boolean =>
+	(e.art !== 'sonstiges' || (e.titel ?? '').trim().length <= grenzen.titel) &&
+	e.ort.trim().length <= grenzen.ort &&
 	Number.isInteger(e.gesucht) &&
 	e.gesucht >= 1 &&
 	e.gesucht <= EXTRA_GESUCHT_MAX &&
@@ -214,8 +218,11 @@ const eingabeGueltig = (e: ExtraEingabe): boolean =>
 
 const anhangDaten = (datei: File) => ({ name: datei.name, typ: datei.type, groesse: datei.size });
 
-/** Nur Leitung. Gibt die Termin-ID des neuen Extra-Dienstes zurück. */
-export function extraEintragen(e: ExtraEingabe): string | null {
+/**
+ * Nur Leitung. Gibt die Termin-ID des neuen Extra-Dienstes zurück und die
+ * Umkehr: Sie entfernt Termin, Extra und Anhang (URL wird widerrufen).
+ */
+export function extraEintragen(e: ExtraEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || !eingabeGueltig(e)) return null;
 	const id = neueId('x');
 	const bekannt = alleMinis().map((m) => m.id);
@@ -243,7 +250,14 @@ export function extraEintragen(e: ExtraEingabe): string | null {
 		extra: true
 	});
 	demo.minisExtras.push(extra);
-	return id;
+	return {
+		id,
+		umkehr: () => {
+			anhangEntfernen(id);
+			demo.termine = demo.termine.filter((t) => t.id !== id);
+			demo.minisExtras = demo.minisExtras.filter((x) => x.terminId !== id);
+		}
+	};
 }
 
 /** Nur Leitung. Meldungen bleiben, `gesucht` darf nicht unter die bestätigten fallen. */
@@ -311,12 +325,14 @@ export type ProbeEingabe = {
 
 const probeGueltig = (e: ProbeEingabe): boolean =>
 	e.titel.trim() !== '' &&
+	e.titel.trim().length <= grenzen.titel &&
 	e.ort.trim() !== '' &&
+	e.ort.trim().length <= grenzen.ort &&
 	e.start > jetztLokal() &&
 	(!e.ende || e.ende > e.start);
 
-/** Nur Leitung. Gibt die Termin-ID zurück. */
-export function probeAnsetzen(e: ProbeEingabe): string | null {
+/** Nur Leitung. Gibt die Termin-ID zurück und die Umkehr (Termin samt Antworten weg). */
+export function probeAnsetzen(e: ProbeEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || !probeGueltig(e)) return null;
 	const id = neueId('p');
 	demo.termine.push({
@@ -328,7 +344,13 @@ export function probeAnsetzen(e: ProbeEingabe): string | null {
 		gruppe: 'minis',
 		probe: e.art
 	});
-	return id;
+	return {
+		id,
+		umkehr: () => {
+			demo.termine = demo.termine.filter((t) => t.id !== id);
+			demo.minisProbenAntworten = demo.minisProbenAntworten.filter((a) => a.terminId !== id);
+		}
+	};
 }
 
 export function probeAendern(terminId: string, e: ProbeEingabe): Umkehr | null {

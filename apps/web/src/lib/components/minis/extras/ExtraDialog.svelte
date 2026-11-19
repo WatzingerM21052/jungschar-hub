@@ -6,6 +6,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import type { ExtraEingabe, ExtraSicht } from '#lib/demo/minisExtras.svelte.ts';
+	import { grenzen } from '#lib/eingaben.ts';
 	import {
 		bestaetigte,
 		EXTRA_ARTEN,
@@ -23,20 +24,25 @@
 	 * der Fokus auf das erste fehlerhafte Feld. Die Prüfung entspricht
 	 * `extraEintragen`/`extraAendern`; `onspeichern` läuft in `pruefen`, damit
 	 * der Dialog offen bleibt, wenn die Aktion ablehnt. Mit `vorlage` ist
-	 * alles vorbelegt; „Gleich bestätigen“ gibt es nur beim Eintragen. Der
-	 * Dialog wird je Öffnen neu angelegt (`{#key}` beim Aufrufer).
+	 * alles vorbelegt; „Gleich bestätigen“ gibt es nur beim Eintragen, ohne
+	 * Minis, die am gewählten Tag verhindert sind (`verhindert`). Ein
+	 * vorhandener Anhang geht nur über „Entfernen“ verloren. Der Dialog wird
+	 * je Öffnen neu angelegt (`{#key}` beim Aufrufer).
 	 */
 	let {
 		offen = $bindable(false),
 		vorlage,
 		vorschlaege,
 		name,
+		verhindert = () => false,
 		onspeichern
 	}: {
 		offen?: boolean;
 		vorlage?: ExtraSicht;
 		vorschlaege: readonly Vorschlag[];
 		name: (id: string) => string;
+		/** Hat der Mini an dem Tag (JJJJ-MM-TT) „kann nicht“ eingetragen? */
+		verhindert?: (miniId: string, tag: string) => boolean;
 		onspeichern: (e: ExtraEingabe) => boolean;
 	} = $props();
 
@@ -54,6 +60,8 @@
 	let gesucht = $state<number | null>(v?.extra.gesucht ?? 2);
 	let notiz = $state(v?.extra.notiz ?? '');
 	let behalten = $state(!!anhangVorher);
+	// Nur „Entfernen“ beim vorhandenen Anhang setzt das (Review I3).
+	let entfernt = $state(false);
 	let datei = $state<File | undefined>();
 	let gleich = $state<string[]>([]);
 	let gesendet = $state(false);
@@ -67,17 +75,19 @@
 	>;
 	function pruefe(): Fehler {
 		const f: Fehler = {};
-		if (art === 'sonstiges' && !titel.trim()) f.titel = 'Bitte einen Titel angeben.';
-		if (!datum) f.datum = 'Bitte ein Datum wählen.';
+		// Wortlaut wie bei Terminen (`pruefeTermin`), wo es eine Entsprechung gibt.
+		if (art === 'sonstiges' && !titel.trim()) f.titel = 'Bitte gib einen Titel ein.';
+		if (!datum) f.datum = 'Bitte wähle ein Datum.';
 		else if (datum < heute) f.datum = 'Das Datum liegt in der Vergangenheit.';
-		if (!uhrzeit) f.uhrzeit = 'Bitte eine Uhrzeit wählen.';
+		if (!uhrzeit) f.uhrzeit = 'Bitte gib eine Uhrzeit ein.';
 		else if (datum && !f.datum && `${datum}T${uhrzeit}` <= jetztLokal())
 			f.uhrzeit = 'Die Uhrzeit liegt in der Vergangenheit.';
-		if (!ort.trim()) f.ort = 'Bitte einen Ort angeben.';
+		if (!ort.trim()) f.ort = 'Bitte gib einen Ort ein.';
 		const n = gesucht ?? 0;
 		if (!Number.isInteger(n) || n < 1 || n > EXTRA_GESUCHT_MAX)
 			f.gesucht = `Bitte 1 bis ${EXTRA_GESUCHT_MAX} Minis.`;
 		else if (n < schonBestaetigt) f.gesucht = `Es sind schon ${schonBestaetigt} Minis bestätigt.`;
+		else if (!v && angehakt().length > n) f.gesucht = 'Es sind mehr Minis angehakt als gesucht.';
 		const dateiFehler = datei
 			? papierDateiFehler({ name: datei.name, typ: typAusDatei(datei), groesse: datei.size })
 			: undefined;
@@ -93,16 +103,28 @@
 	function dateiGewaehlt(e: Event) {
 		const f = (e.currentTarget as HTMLInputElement).files?.[0];
 		datei = f;
-		if (f) behalten = false;
+		// Auswahl wieder geleert: der vorhandene Anhang gilt wieder (Review I3).
+		behalten = !f && !!anhangVorher && !entfernt;
 	}
+	/** Entfernt die neu gewählte Datei, sonst den vorhandenen Anhang. */
 	function entfernen() {
-		behalten = false;
-		datei = undefined;
+		if (datei) {
+			datei = undefined;
+			behalten = !!anhangVorher && !entfernt;
+		} else {
+			entfernt = true;
+			behalten = false;
+		}
 		if (dateiFeld) dateiFeld.value = '';
 	}
 
+	// Vorschläge ohne Minis, die am gewählten Tag verhindert sind (Review M7).
+	const sichtbar = $derived(
+		datum ? vorschlaege.filter((x) => !verhindert(x.miniId, datum)) : vorschlaege
+	);
+	const angehakt = () => gleich.filter((id) => sichtbar.some((x) => x.miniId === id));
 	// Höchstens so viele gleich bestätigen, wie gesucht sind.
-	const voll = $derived(gleich.length >= (gesucht ?? 0));
+	const voll = $derived(angehakt().length >= (gesucht ?? 0));
 
 	function eingabe(): ExtraEingabe {
 		const n = gesucht ?? 0;
@@ -118,7 +140,7 @@
 		// Ohne Typ vom Browser (HEIC) aus der Endung, wie bei Papier-Erklärungen.
 		if (datei) e.anhang = { datei: new File([datei], datei.name, { type: typAusDatei(datei) }) };
 		else if (behalten) e.anhang = { behalten: true };
-		if (!v) e.gleichBestaetigt = gleich.slice(0, n);
+		if (!v) e.gleichBestaetigt = angehakt();
 		return e;
 	}
 
@@ -159,7 +181,13 @@
 		{#if art === 'sonstiges'}
 			<Feld id="titel-{uid}" label="Titel" pflicht fehler={fehler.titel}>
 				{#snippet children(a)}
-					<input {...a} type="text" maxlength="60" autocomplete="off" bind:value={titel} />
+					<input
+						{...a}
+						type="text"
+						maxlength={grenzen.titel}
+						autocomplete="off"
+						bind:value={titel}
+					/>
 				{/snippet}
 			</Feld>
 		{/if}
@@ -178,7 +206,7 @@
 		<div class="reihe">
 			<Feld id="ort-{uid}" label="Ort" pflicht fehler={fehler.ort}>
 				{#snippet children(a)}
-					<input {...a} type="text" maxlength="60" bind:value={ort} />
+					<input {...a} type="text" maxlength={grenzen.ort} bind:value={ort} />
 				{/snippet}
 			</Feld>
 			<Feld id="gesucht-{uid}" label="Wie viele Minis?" pflicht fehler={fehler.gesucht}>
@@ -197,17 +225,16 @@
 		<Feld
 			id="notiz-{uid}"
 			label="Notiz"
-			hilfe="Wird {EXTRA_LOESCH_TAGE} Tage nach dem Dienst gelöscht."
+			hilfe="Wird {EXTRA_LOESCH_TAGE} Tage nach dem Dienst gelöscht. {notiz.length} von {EXTRA_NOTIZ_MAX} Zeichen"
 		>
 			{#snippet children(a)}
 				<textarea {...a} rows="2" maxlength={EXTRA_NOTIZ_MAX} bind:value={notiz}></textarea>
-				<span class="zaehler" aria-live="polite">{notiz.length}/{EXTRA_NOTIZ_MAX}</span>
 			{/snippet}
 		</Feld>
-		{#if behalten && anhangVorher}
+		{#if datei || (behalten && anhangVorher)}
 			<div class="behalten">
 				<Icon name="file-text" groesse={18} />
-				<span class="behalten-name">{anhangVorher} behalten</span>
+				<span class="behalten-name">{datei ? datei.name : `${anhangVorher} behalten`}</span>
 				<Knopf variante="leise" onclick={entfernen}>Entfernen</Knopf>
 			</div>
 		{/if}
@@ -227,10 +254,13 @@
 				/>
 			{/snippet}
 		</Feld>
-		{#if !v && vorschlaege.length}
-			<fieldset class="wahl-liste">
+		{#if !v && sichtbar.length}
+			<fieldset class="wahl-liste" aria-describedby="gleich-hilfe-{uid}">
 				<legend class="legende">Gleich bestätigen</legend>
-				{#each vorschlaege as x (x.miniId)}
+				<span class="hilfe" id="gleich-hilfe-{uid}"
+					>{(gesucht ?? 0) === 1 ? 'Höchstens 1 Mini.' : `Höchstens ${gesucht ?? 0} Minis.`}</span
+				>
+				{#each sichtbar as x (x.miniId)}
 					{@const an = gleich.includes(x.miniId)}
 					<label class="wahl" class:aus={!an && voll}>
 						<input type="checkbox" value={x.miniId} disabled={!an && voll} bind:group={gleich} />
@@ -306,8 +336,7 @@
 		flex: none;
 		accent-color: var(--akzent);
 	}
-	.zaehler {
-		align-self: flex-end;
+	.hilfe {
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}

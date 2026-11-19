@@ -13,8 +13,9 @@
 	 * | fehlt   | gelb  | circle-alert   | 1 Mini fehlt            |
 	 * | gut     | grün  | circle-check   | vollständig             |
 	 * | alle    | grau  | users          | Woche für alle          |
+	 * | abgesagt| rot   | circle-x       | abgesagt (P9f2a)        |
 	 */
-	type StatusTon = 'wartet' | 'gesucht' | 'fehlt' | 'gut' | 'alle';
+	type StatusTon = 'wartet' | 'gesucht' | 'fehlt' | 'gut' | 'alle' | 'abgesagt';
 
 	let { ton, text }: { ton: StatusTon; text: string } = $props();
 
@@ -23,7 +24,8 @@
 		gesucht: 'triangle-alert',
 		fehlt: 'circle-alert',
 		gut: 'circle-check',
-		alle: 'users'
+		alle: 'users',
+		abgesagt: 'circle-x'
 	};
 </script>
 
@@ -52,7 +54,8 @@
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
 	}
-	.gesucht {
+	.gesucht,
+	.abgesagt {
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
 	}

@@ -42,6 +42,8 @@ const sicht = (mehr: Partial<ExtraDienst> = {}): ExtraSicht => ({
 });
 const namen: Record<string, string> = { 'k-elias': 'Elias', 'k-lena': 'Lena' };
 const name = (id: string) => namen[id] ?? 'Unbekannt';
+const klasseVon = (text: string) =>
+	page.getByText(text, { exact: true }).element().closest('.status')?.classList;
 const glocke = () => document.querySelector('img[src*="altarglocke"]');
 
 describe('ExtraKarte (P9f2a §2.1)', () => {
@@ -262,6 +264,7 @@ describe('ProbenTeil (P9f2a §2.2)', () => {
 
 		await r.rerender({ proben: [probe({ abgesagt: true })] });
 		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 
@@ -366,6 +369,8 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 
 		const zeile = page.getByRole('listitem').filter({ hasText: 'Hochzeit' });
 		await expect.element(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
+		// Noch nicht voll: rot wie „gesucht“ (Review M2).
+		expect(klasseVon('1 von 2 bestätigt')?.contains('gesucht')).toBe(true);
 		await expect.element(zeile.getByText(/Hannah/)).toBeVisible();
 		await expect.element(zeile.getByText(/Elias/)).toBeVisible();
 
@@ -408,7 +413,29 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 
 		await r.rerender({ extras: [{ ...voll, abgesagt: true }] });
 		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
 		expect(page.getByRole('button', { name: /^Weitere Aktionen/ }).elements()).toHaveLength(0);
+	});
+
+	it('Art-Marke nur, wenn der Titel das Wort nicht schon enthält (Review M10)', async () => {
+		const mit = (titel: string, art: 'probe' | 'ministunde'): ProbeSicht => ({
+			...probe,
+			termin: { ...probe.termin, id: titel, titel, probe: art },
+			art
+		});
+		await render(
+			ExtrasLeitung,
+			props({
+				extras: [],
+				proben: [
+					mit('Minis-Probe', 'probe'),
+					mit('Mini-Stunde', 'ministunde'),
+					mit('Treffen', 'probe')
+				]
+			})
+		);
+		const marken = [...document.querySelectorAll('.art')].map((e) => e.textContent);
+		expect(marken).toEqual(['Probe']);
 	});
 
 	it('leer: „Keine Extra-Dienste oder Proben geplant.“, die Knöpfe bleiben', async () => {
@@ -449,15 +476,21 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await expect.element(d.getByLabelText('Ort')).toHaveValue('Pfarrkirche');
 		await expect.element(d.getByLabelText('Wie viele Minis?')).toHaveValue(2);
 		await expect.element(d.getByLabelText(/^Notiz/)).toBeInTheDocument();
-		await expect.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht.')).toBeVisible();
-		await expect.element(d.getByText('0/300')).toBeVisible();
+		await expect
+			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht. 0 von 300 Zeichen'))
+			.toBeVisible();
 		await d.getByLabelText(/^Notiz/).fill('Bitte früher kommen.');
-		await expect.element(d.getByText('20/300')).toBeVisible();
+		await expect
+			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht. 20 von 300 Zeichen'))
+			.toBeVisible();
+		// Kein Vorlesen je Tastendruck (Review M5).
+		expect(document.querySelector('[aria-live]')).toBeNull();
 		await expect.element(d.getByLabelText(/^Parte oder Anhang/)).toBeInTheDocument();
 		await expect.element(d.getByText('PDF oder Bild, höchstens 10 MB.')).toBeVisible();
 
 		const gleich = d.getByRole('group', { name: 'Gleich bestätigen' });
 		await expect.element(gleich).toBeVisible();
+		await expect.element(gleich).toHaveAccessibleDescription('Höchstens 2 Minis.');
 		await expect
 			.element(gleich.getByRole('checkbox', { name: 'Anna · seltener dran · 1 Dienst' }))
 			.toBeVisible();
@@ -471,7 +504,7 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await render(ExtraDialog, neu(onspeichern));
 		const d = dialogVon('Extra-Dienst eintragen');
 		await d.getByRole('button', { name: 'Speichern' }).click();
-		await expect.element(d.getByText('Bitte ein Datum wählen.')).toBeVisible();
+		await expect.element(d.getByText('Bitte wähle ein Datum.')).toBeVisible();
 		await expect.element(d.getByLabelText('Datum')).toHaveAttribute('aria-invalid', 'true');
 		await d.getByLabelText('Datum').fill(tagIn(-1));
 		await d.getByLabelText('Uhrzeit').fill('10:00');
@@ -572,6 +605,76 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		);
 	});
 
+	it('mehr angehakt als gesucht: Fehler am Feld „Wie viele Minis?“ (Review I4)', async () => {
+		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
+		await render(ExtraDialog, neu(onspeichern));
+		const d = dialogVon('Extra-Dienst eintragen');
+		await d.getByLabelText('Datum').fill(tagIn(5));
+		await d.getByLabelText('Uhrzeit').fill('18:30');
+		await d.getByRole('checkbox', { name: /^Anna/ }).click();
+		await d.getByRole('checkbox', { name: /^Ben/ }).click();
+		await d.getByLabelText('Wie viele Minis?').fill('1');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(d.getByText('Es sind mehr Minis angehakt als gesucht.')).toBeVisible();
+		await expect
+			.element(d.getByLabelText('Wie viele Minis?'))
+			.toHaveAttribute('aria-invalid', 'true');
+		expect(onspeichern).not.toHaveBeenCalled();
+	});
+
+	it('Vorschläge nach dem gewählten Tag: wer verhindert ist, fällt weg (Review M7)', async () => {
+		await render(ExtraDialog, {
+			...neu(),
+			verhindert: (id: string, tag: string) => id === 'k-b' && tag === tagIn(5)
+		});
+		const d = dialogVon('Extra-Dienst eintragen');
+		await expect.element(d.getByRole('checkbox', { name: /^Ben/ })).toBeVisible();
+		await d.getByLabelText('Datum').fill(tagIn(5));
+		await expect.element(d.getByRole('checkbox', { name: /^Ben/ })).not.toBeInTheDocument();
+		await expect.element(d.getByRole('checkbox', { name: /^Anna/ })).toBeVisible();
+	});
+
+	const mitDatei = (feld: HTMLInputElement, dateien: File[]) => {
+		const liste = new DataTransfer();
+		for (const f of dateien) liste.items.add(f);
+		feld.files = liste.files;
+		feld.dispatchEvent(new Event('change', { bubbles: true }));
+	};
+	const parteVorlage = (): ExtraSicht => ({
+		...sicht({ anhang: { name: 'parte.pdf', typ: 'application/pdf', groesse: 1000 } }),
+		termin: { ...sicht().termin, start: `${tagIn(3)}T14:00` }
+	});
+
+	it('neue Datei gewählt und wieder geleert: der alte Anhang bleibt (Review I3)', async () => {
+		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
+		await render(ExtraDialog, { ...neu(onspeichern), vorlage: parteVorlage() });
+		const d = dialogVon('Extra-Dienst bearbeiten');
+		const feld = d.getByLabelText(/^Parte oder Anhang/).element() as HTMLInputElement;
+		mitDatei(feld, [new File(['x'], 'neu.pdf', { type: 'application/pdf' })]);
+		mitDatei(feld, []);
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern).toHaveBeenCalledWith(
+			expect.objectContaining({ anhang: { behalten: true } })
+		);
+	});
+
+	it('„Entfernen“ auch für eine neu gewählte Datei (Review M9)', async () => {
+		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
+		await render(ExtraDialog, { ...neu(onspeichern), vorlage: parteVorlage() });
+		const d = dialogVon('Extra-Dienst bearbeiten');
+		const feld = d.getByLabelText(/^Parte oder Anhang/).element() as HTMLInputElement;
+		mitDatei(feld, [new File(['x'], 'neu.pdf', { type: 'application/pdf' })]);
+		await expect.element(d.getByText('neu.pdf', { exact: true })).toBeVisible();
+		expect(d.getByText('parte.pdf behalten').elements()).toHaveLength(0);
+		await d.getByRole('button', { name: 'Entfernen' }).click();
+		expect(feld.files?.length ?? 0).toBe(0);
+		await expect.element(d.getByText('parte.pdf behalten')).toBeVisible();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern).toHaveBeenCalledWith(
+			expect.objectContaining({ anhang: { behalten: true } })
+		);
+	});
+
 	it('falsche Datei: Fehlertext unter dem Feld', async () => {
 		await render(ExtraDialog, neu());
 		const d = dialogVon('Extra-Dienst eintragen');
@@ -599,12 +702,12 @@ describe('ProbeDialog (P9f2a §3.3)', () => {
 		await expect.element(d.getByLabelText(/^Ende/)).toBeInTheDocument();
 
 		await d.getByRole('button', { name: 'Speichern' }).click();
-		await expect.element(d.getByText('Bitte ein Datum wählen.')).toBeVisible();
+		await expect.element(d.getByText('Bitte wähle ein Datum.')).toBeVisible();
 		await d.getByLabelText('Datum').fill(tagIn(7));
 		await d.getByLabelText('Uhrzeit').fill('16:00');
 		await d.getByLabelText(/^Ende/).fill('15:00');
 		await d.getByRole('button', { name: 'Speichern' }).click();
-		await expect.element(d.getByText('Das Ende liegt vor dem Beginn.')).toBeVisible();
+		await expect.element(d.getByText('Das Ende muss nach dem Beginn liegen.')).toBeVisible();
 		await d.getByLabelText(/^Ende/).fill('17:30');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		expect(onspeichern).toHaveBeenCalledWith({

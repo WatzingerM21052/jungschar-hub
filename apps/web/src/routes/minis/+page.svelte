@@ -775,6 +775,8 @@
 			>
 				{#snippet aktion()}
 					<Knopf variante="leise" onclick={() => (bereich = 'plan')}>Zum Plan</Knopf>
+					<!-- Proben und bestätigte Extra-Dienste gibt es auch ohne Dienstwoche. -->
+					{@render kalender()}
 				{/snippet}
 			</Leer>
 			{@render abhakenTeil()}

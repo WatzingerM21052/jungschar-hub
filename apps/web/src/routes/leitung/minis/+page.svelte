@@ -76,7 +76,8 @@
 		type Ausgabe,
 		type Dienstwoche,
 		type Vertretung,
-		type WochenHinweis
+		type WochenHinweis,
+		verhindertAm
 	} from '#lib/minis/dienstwochen.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { besetzt, EXTRA_BEI } from '#lib/minis/extras.ts';
@@ -445,8 +446,9 @@
 	function extraSpeichern(e: ExtraEingabe): boolean {
 		const vorlage = extraVorlage;
 		if (!vorlage) {
-			if (!extraEintragen(e)) return false;
-			melden('Extra-Dienst eingetragen.');
+			const neu = extraEintragen(e);
+			if (!neu) return false;
+			melden('Extra-Dienst eingetragen.', { rueckgaengig: neu.umkehr });
 			return true;
 		}
 		const umkehr = extraAendern(vorlage.termin.id, e);
@@ -457,8 +459,9 @@
 	function probeSpeichern(e: ProbeEingabe): boolean {
 		const vorlage = probeVorlage;
 		if (!vorlage) {
-			if (!probeAnsetzen(e)) return false;
-			melden('Probe angesetzt.');
+			const neu = probeAnsetzen(e);
+			if (!neu) return false;
+			melden('Probe angesetzt.', { rueckgaengig: neu.umkehr });
 			return true;
 		}
 		const umkehr = probeAendern(vorlage.termin.id, e);
@@ -477,6 +480,7 @@
 			aktion: () => {
 				const umkehr = istProbe ? probeAbsagen(terminId) : extraAbsagen(terminId);
 				if (umkehr) melden('Abgesagt.', { rueckgaengig: umkehr });
+				else melden('Das war nicht möglich.');
 			}
 		});
 	}
@@ -599,9 +603,14 @@
 												<p class="sache-text">
 													{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}
 												</p>
+												{#if voll}
+													<p class="sache-text">
+														Ablehnen oder unter Bearbeiten mehr Minis suchen.
+													</p>
+												{/if}
 												<span class="sache-status">
 													{#if voll}
-														<MinisStatus ton="gut" text="schon besetzt" />
+														<MinisStatus ton="alle" text="Dienst ist schon voll" />
 													{:else}
 														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
 													{/if}
@@ -925,6 +934,7 @@
 				bind:offen={extraOffen}
 				vorlage={extraVorlage}
 				vorschlaege={extraVorschlagListe}
+				verhindert={(id, tag) => verhindertAm(demo.zeitraeume, id, tag)}
 				{name}
 				onspeichern={extraSpeichern}
 			/>
