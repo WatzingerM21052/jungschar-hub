@@ -73,7 +73,7 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 
 test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ page }) => {
 	await page.goto('/minis');
-	await page.getByRole('radio', { name: /^Vertretung/ }).check();
+	await page.getByRole('radio', { name: /^Gesucht/ }).check();
 	await page
 		.getByRole('button', { name: /^Jonas übernimmt: / })
 		.first()

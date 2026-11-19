@@ -1,0 +1,67 @@
+import { direktAls, expect, test } from '../lib/e2e-hilfen';
+
+/**
+ * Rework P9f2a (Spez. §7): Dienst-Börse und Proben mit dem echten Datum. Die
+ * Demo legt Extra-Dienste und Proben relativ zu heute an (Begräbnis in 3
+ * Tagen, Minis-Probe in 9 Tagen). Der Demo-Zustand lebt nur im Tab, darum
+ * prüft jeder Test eine Seite für sich.
+ */
+
+/** Heute + `tage` als JJJJ-MM-TT in lokaler Zeit (wie die Demo). */
+function tagIn(tage: number): string {
+	const d = new Date();
+	d.setDate(d.getDate() + tage);
+	const zwei = (n: number) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+}
+
+test('Familie meldet sich für das Begräbnis, Rückgängig in der Meldung (P9f2a)', async ({
+	page
+}) => {
+	await direktAls(page, 'mitglied', '/minis');
+	await page.getByRole('radio', { name: /^Gesucht/ }).check();
+	const karte = page.getByRole('group', { name: 'Begräbnis' });
+	await expect(karte).toBeVisible();
+	await karte.getByRole('button', { name: /^Ich kann/ }).click();
+	await expect(karte.getByText('wartet auf Bestätigung')).toBeVisible();
+	const meldung = page.getByRole('status').filter({ hasText: /^Gemeldet\./ });
+	await expect(meldung).toBeVisible();
+	await meldung.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(karte.getByRole('button', { name: /^Ich kann/ })).toBeVisible();
+});
+
+test('Leitung trägt eine Andacht ein, sie steht im Abschnitt (P9f2a)', async ({ page }) => {
+	await direktAls(page, 'minis', '/leitung/minis');
+	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+	await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+	const d = page.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
+	await expect(d).toBeVisible();
+	await d.getByRole('radio', { name: 'Andacht' }).check();
+	await d.getByLabel('Datum').fill(tagIn(5));
+	await d.getByLabel('Uhrzeit').fill('18:30');
+	await d.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
+	const zeile = teil.getByRole('listitem').filter({ hasText: 'Andacht' });
+	await expect(zeile.getByText('0 von 2 bestätigt')).toBeVisible();
+});
+
+test('Familie sagt zur Minis-Probe zu (P9f2a)', async ({ page }) => {
+	await direktAls(page, 'mitglied', '/minis');
+	const gruppe = page.getByRole('group', { name: 'Elias: kommt zur Probe?' }).first();
+	await expect(gruppe).toBeVisible();
+	const kommt = gruppe.getByRole('button', { name: 'Kommt', exact: true });
+	await kommt.click();
+	await expect(kommt).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('status').getByText(/^Danke für die Antwort\./)).toBeVisible();
+});
+
+test('Leitung sieht den Stand der Probe und klappt die Namen auf (P9f2a)', async ({ page }) => {
+	await direktAls(page, 'minis', '/leitung/minis');
+	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+	const probe = teil.getByRole('listitem').filter({ hasText: 'Minis-Probe' });
+	await expect(probe.getByText(/^\d+ (kommt|kommen) · \d+ nicht · \d+ offen$/)).toBeVisible();
+	const wer = probe.getByRole('button', { name: /^Wer kommt\?/ });
+	await wer.click();
+	await expect(wer).toHaveAttribute('aria-expanded', 'true');
+	await expect(probe.getByRole('group', { name: 'Kommen' })).toBeVisible();
+});

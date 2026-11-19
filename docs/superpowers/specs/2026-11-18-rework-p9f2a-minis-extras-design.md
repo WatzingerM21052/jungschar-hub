@@ -111,7 +111,7 @@ Neuer Eintrag **L14** in `docs/datenschutz-pruefliste.md`: Extra-Dienste mit Not
 
 ## 6. Gestaltung
 
-Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben (offen gelb, bestätigt grün, abgesagt rot). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine neue Bildwelt in diesem Paket, nur vorhandene Vignetten nach §9.2. Am Ende dieselbe Sichtung wie bei P9f1: Brave 1440 px, Playwright 390 und 1440 px, Bilder unter `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/`.
+Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben („noch n von m gesucht“ rot wie die Vertretungs-Marke `MinisStatus gesucht`, „wartet auf Bestätigung“ gelb, bestätigt grün, abgesagt rot mit eigenem Ton). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine neue Bildwelt in diesem Paket, nur vorhandene Vignetten nach §9.2. Am Ende dieselbe Sichtung wie bei P9f1: Brave 1440 px, Playwright 390 und 1440 px, Bilder unter `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/`.
 
 ## 7. Aufbau im Code
 
