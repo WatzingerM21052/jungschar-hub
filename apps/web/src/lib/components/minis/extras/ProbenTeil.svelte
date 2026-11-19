@@ -54,7 +54,9 @@
 				<li class="probe">
 					<Zeile titel={p.termin.titel} text="{uhrzeit(p.termin.start)} · {p.termin.ort}">
 						{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
-						{#snippet hinten()}<span class="art">{PROBE_WORT[p.art]}</span>{/snippet}
+						{#snippet hinten()}{#if !p.termin.titel.includes(PROBE_WORT[p.art])}<span class="art"
+									>{PROBE_WORT[p.art]}</span
+								>{/if}{/snippet}
 					</Zeile>
 					<div class="antworten">
 						{#if p.abgesagt}

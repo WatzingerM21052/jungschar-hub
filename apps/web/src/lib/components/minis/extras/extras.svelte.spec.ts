@@ -234,7 +234,8 @@ describe('ProbenTeil (P9f2a §2.2)', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('Minis-Probe')).toBeVisible();
 		await expect.element(page.getByText('10:00 · Pfarrkirche')).toBeVisible();
-		await expect.element(page.getByText('Probe', { exact: true })).toBeVisible();
+		// Titel „Minis-Probe“ nennt die Art schon: keine doppelte Marke (Sichtung Brave).
+		expect(document.querySelector('.probe .art')).toBeNull();
 		await expect.element(page.getByText('Bitte antworten')).toBeVisible();
 		await expect
 			.element(page.getByRole('group', { name: 'Elias: kommt zur Probe?' }))
