@@ -308,6 +308,8 @@ describe('Meine Wochen', () => {
 		await expect.element(zeile.getByText('eingeteilt')).toBeVisible();
 		await zeile.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
 		const frage = dialog('Jonas kann doch nicht?');
+		// Review Block 0: die Rückfrage ist klein (in der E2E nicht erreichbar, s. minis-dialoge).
+		expect(frage.element().getAttribute('data-groesse')).toBe('klein');
 		await frage.getByRole('button', { name: 'Abbrechen' }).click();
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
 		await zeile.getByRole('button', { name: /^Passt: Jonas/ }).click();
