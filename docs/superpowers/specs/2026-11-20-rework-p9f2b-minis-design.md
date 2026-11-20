@@ -18,6 +18,74 @@ Ideensammlung, User-Antworten vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die
 - Seitenweites Archiv (Aktionen, Ausflüge, Anmeldungen, Infos) ist **nicht** Teil von P9f2b, sondern
   ein eigenes Paket danach, das auf dem Muster des Minis-Verlaufs aufbaut.
 
+## 0b. Block 0 – Minis-Seiten neu aufteilen und Dialoge (User 20.11., vor Block 1)
+
+User: Die Minis-Seiten sind „sehr verwirrend, wenn alles so untereinander ist“; kompakter, besser
+aufgeteilt, mehr Dialoge; Dialog-Inhalt muss in die Breite passen (Beispiel „Extra-Dienst eintragen“).
+Freigegebene Entwürfe (Brainstorm 20.11.): `docs/superpowers/specs/2026-11-20-p9f2b-entwuerfe/`
+`leitung-heute-v2.html`, `familie-v1.html`, `dialog-v1.html` (Emojis dort sind Platzhalter für die
+eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (siehe jeweils „Ort“).
+
+### 0b.1 Gemeinsamer Kopf (beide Seiten, alle Reiter)
+- Statt des großen Bildes ein schmales Band (ca. 90–110 px hoch, gleiche Bildwelt, Hell/Dunkel) mit
+  Titel (Serif), Untertitel (ein Satz, z. B. „4 Dinge warten auf euch · Plan bis 9. Jänner“) und rechts
+  kleinen Fakten-Chips (Leitung: „15 Minis +2 neu“, „3 Teams“, „8 Wochen geplant“, Icon-Knopf „Plan
+  drucken“). Darunter der `Umschalter` wie bisher.
+
+### 0b.2 Leitung `/leitung/minis`, Reiter „Heute“
+- Ab ca. 1024 px Inhaltsbreite zwei Spalten (≈ 1,35 : 1), darunter eine Spalte.
+- **Links „Bitte erledigen · n“**: wie bisher alle Sachen, aber je Sache eine kompakte Zeile
+  (Datumsmarke 40 px, Titel + Status-Chip in einer Zeile, Meta eine Zeile, Knöpfe rechts). Am Handy
+  stehen die Knöpfe unter dem Text; nach 3 Sachen „+ n weitere“ zum Aufklappen.
+- **Rechts oben „Diese Woche“**: Zeitraum, Team, Namensmarken, Obermini mit ★ (Bildschirmleser: „Obermini“).
+- **Rechts darunter „Demnächst“** (ersetzt „Die nächsten Wochen“ und „Extra-Dienste & Proben“): eine
+  Zeitleiste der nächsten ca. 3 Wochen, gruppiert nach Dienstwoche („Woche 22.–28. Nov · Team 1“). Je
+  Zeile: Tag, Icon der Art (Gottesdienst, Hochzeit, Taufe, Begräbnis, Andacht, Sonstiges, Probe,
+  Mini-Stunde), Titel · Uhrzeit, Stand-Chip (Gottesdienst: „6 Minis“/Hinweis; Extra: „0 von 2“;
+  Probe: „2 kommen“; abgesagt: Chip „abgesagt“). Klick auf eine Zeile öffnet einen Dialog (mittel) mit
+  den Details und Aktionen: Dienstwoche → Wochenansicht wie bisher aufgeklappt; Extra-Dienst → Stand,
+  bestätigte/gemeldete Minis, „Bearbeiten“, „Absagen“/„Absage zurücknehmen“; Probe → „Wer kommt?“,
+  „Bearbeiten“, „Absagen“. Oben rechts „+ Neu“ (Menü: „Extra-Dienst eintragen“, „Probe oder
+  Mini-Stunde ansetzen“). Unten „Ganzen Plan ansehen →“ (Reiter „Plan“).
+- Die Karte „Auf einen Blick“ entfällt (Zahlen sind Chips im Kopf).
+- Reiter „Plan“, „Neuer Plan“, „Minis“: nur der neue Kopf; Inhalte bleiben (Block 2–4 ergänzen dort).
+
+### 0b.3 Familie `/minis`, Reiter „Meine Wochen“
+- Ab ca. 1024 px zwei Spalten, sonst eine (Reihenfolge am Handy: Bitte antworten, Nächste Dienstwoche,
+  Meine Minis, Danach, Gesucht-Hinweis).
+- **Links „Bitte antworten · n“**: alles, was eine Antwort der Familie braucht, nach Datum:
+  Proben/Mini-Stunden ohne Antwort („Kommt“/„Kommt nicht“ direkt in der Zeile), Einteilungen durch die
+  Leitung mit „Passt“/„Geht nicht“ (P9f2a F7), später die Ferien-Abfrage (Block 2). Beantwortete Proben
+  verschwinden hier und stehen bei „Danach“ bzw. im Verlauf. Leer → Abschnitt fehlt.
+- **Links „Nächste Dienstwoche“** (bisherige Heldenkarte, kompakter): Zeitraum, „in 2 Tagen“, Team,
+  Gottesdienste mit „… kann nicht“, Platz für die Karte „Vor dem Dienst“ (Block 1), Knopf „In meinen
+  Kalender“. Mehrere Kinder: das Kind, das zuerst dran ist; weitere Kinder darunter eingeklappt.
+- **Rechts „Meine Minis“**: je Kind eine Zeile (Avatar, Name, „Team 1 · seit Sept. 2023 · 24 Dienste“,
+  ⋯-Menü) mit kleinen Chips, die Dialoge öffnen: „Wann Elias nicht kann“ (bisher „Mehr“ – Zeiträume,
+  Dialog mittel), „Verlauf“ (Block 4; bis dahin „Vergangene Wochen“ als Dialog), später „Gewand 140“
+  (Block 1). ⋯-Menü: „Kann nicht eintragen“, später „Hört auf“ (Block 3), „Dankesblatt“.
+- **Rechts „Danach“**: kompakte Liste der weiteren eigenen Wochen und bestätigten Extra-Dienste/Proben
+  mit „Kommt“ (eine Zeile je Termin, Chip „in 3 Wo.“/„alle“), Link „Ganzer Plan →“.
+- **Rechts „Gesucht“-Hinweis**: „3× werden Minis gesucht“ + Kurzliste + „Ansehen“ → Reiter „Gesucht“
+  (ersetzt den Abschnitt „Vertretung gesucht“ auf „Meine Wochen“). Nichts gesucht → fehlt.
+- Abschnitt „Mehr“ entfällt (Inhalte über „Meine Minis“).
+
+### 0b.4 Dialoge
+- Die Dialog-Komponente(n) bekommen eine feste Größe: `klein` (bis 440 px: Rückfragen), `mittel` (bis
+  640 px: kurze Formulare, Listen), `gross` (bis 880 px: lange Formulare, ab ca. 760 px Breite zwei
+  Spalten). Am Handy volle Breite, Knopfleiste unten fest, Inhalt scrollt dazwischen.
+- Kopf: Icon in Kachel, Titel (Serif), ein Satz Erklärung, Schließen-Knopf; Fuß: „Abbrechen“ leise,
+  Hauptknopf mit Verb.
+- „Extra-Dienst eintragen/bearbeiten“ (`gross`): links „Was und wann“ (Arten als 5 Kacheln mit Icon in
+  einer Reihe, am Handy 3+2; Datum + Uhrzeit nebeneinander; Ort + „Wie viele Minis?“ als Stepper −/+;
+  Notiz mit Zähler), rechts „Gleich bestätigen“ (Liste ohne inneres Scrollen bei bis zu 5 Vorschlägen,
+  Chip „seltener“/„im Schnitt“) und „Parte oder Anhang“ als Ablagefeld (Ziehen oder Auswählen, Name +
+  Entfernen nach Auswahl) statt des Browser-Standardknopfs. „Probe ansetzen“ (`mittel`) im gleichen Stil.
+- Alle vorhandenen Dialoge der Minis-Seiten einer Größe zuordnen.
+- Test: E2E öffnet jeden Dialog der Minis-Seiten auf `handy` (390 px) und `pc` (1440 px) und prüft, dass
+  kein Element seitlich übersteht (`scrollWidth <= clientWidth` für Dialog und Inhalt, kein Element
+  rechts außerhalb des Dialogs).
+
 ## 1. Block 1 – Gewand und „Vor dem Dienst“
 
 ### 1.1 Gewandgröße
@@ -154,7 +222,7 @@ Ideensammlung, User-Antworten vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die
 
 ## 5. Reihenfolge, Tests
 
-- Blöcke: 1 Gewand + Karte → 2 Ferien → 3 Abschied → 4 Verlauf; je Block ein Opus-Umsetzer (TDD),
+- Blöcke: 0 Seiten + Dialoge → 1 Gewand + Karte → 2 Ferien → 3 Abschied → 4 Verlauf; je Block ein Opus-Umsetzer (TDD),
   Block-Review, Fix-Runde; am Ende Gesamt-Review, Nachkontrolle, Brave-Rundgang mit dem User.
 - Unit: Ferienwochen-Erkennung (Grenzen 3/4 Tage, Jahreswechsel), Reihenfolge (Sommerferien, nur eine
   Ferienwoche, ein Team, Wochen für alle, Gleichstand), Abschied-Folgen, Verlauf-Aufbau und Filter.

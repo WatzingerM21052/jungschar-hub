@@ -1,0 +1,104 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap');
+.app{--petrol:#007883;--petrol9:#0b4a50;--p100:#d3ecee;--p50:#e6f4f5;--tinte:#15282a;--leise:#5b7072;--linie:#d5e3e2;--grund:#f3f7f6;--gelbH:#fff4d6;--gelbT:#7a5600;
+ font-family:'DM Sans',system-ui,sans-serif;color:var(--tinte);font-size:14px;line-height:1.35}
+.app *{box-sizing:border-box}
+.buehne{background:rgba(11,74,80,.45);border-radius:12px;padding:26px;display:flex;justify-content:center}
+.dlg{background:#fff;border-radius:18px;width:860px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.dk{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #edf3f2}
+.dk .ic{width:36px;height:36px;border-radius:10px;background:var(--p50);display:grid;place-items:center;font-size:18px}
+.dk h2{font-family:'DM Serif Display';font-weight:400;font-size:22px;margin:0}
+.dk p{margin:0;color:var(--leise);font-size:12px}
+.dk .x{margin-left:auto;width:32px;height:32px;border-radius:99px;border:1px solid var(--linie);display:grid;place-items:center;color:var(--leise)}
+.db{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.sp{padding:16px 20px}.sp+.sp{border-left:1px solid #edf3f2;background:#fbfdfc}
+.ue{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--petrol);margin:0 0 8px}
+label.f{display:block;font-weight:700;font-size:13px;margin:12px 0 4px}label.f:first-of-type{margin-top:0}
+label.f small{font-weight:400;color:var(--leise)}
+.in{border:1px solid var(--linie);border-radius:10px;padding:8px 10px;background:#fff;color:var(--leise);font-size:13px}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arten{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.arten span{border:1px solid var(--linie);border-radius:10px;padding:7px 2px;text-align:center;font-size:12px;font-weight:500;background:#fff}
+.arten span i{display:block;font-style:normal;font-size:16px}
+.arten .on{border-color:var(--petrol);background:var(--p50);font-weight:700;box-shadow:inset 0 0 0 1px var(--petrol)}
+.stepper{display:flex;align-items:center;border:1px solid var(--linie);border-radius:10px;overflow:hidden;width:max-content;background:#fff}
+.stepper span{padding:7px 12px;font-weight:700}.stepper b{padding:7px 14px;border-left:1px solid var(--linie);border-right:1px solid var(--linie)}
+.ta{height:64px}
+.hint{font-size:11px;color:var(--leise);margin-top:3px}
+.drop{border:1.5px dashed #9ccfd3;border-radius:10px;padding:10px;text-align:center;font-size:12px;color:var(--leise);background:#fff}
+.vs{background:#fff;border:1px solid var(--linie);border-radius:10px}
+.vs div{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid #edf3f2;font-size:13px}
+.vs div:first-child{border-top:0}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid #9bb3b4}.cb.on{background:var(--petrol);border-color:var(--petrol)}
+.vs small{font-size:11px;color:var(--leise)}
+.chip{font-size:10px;font-weight:700;border-radius:99px;padding:1px 6px;background:#e2f2e6;color:#256b35}.chip.s{background:var(--gelbH);color:var(--gelbT)}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #edf3f2;background:#fff}
+.k{border-radius:10px;padding:8px 16px;font-weight:700;background:var(--petrol);color:#fff}.k.l{background:#fff;color:var(--petrol9);border:1px solid var(--linie)}
+.handy{width:320px;border:8px solid #1d2b2c;border-radius:30px;overflow:hidden;background:#fff}
+.handy .dk{padding:12px 14px}.handy .dk h2{font-size:19px}
+.handy .sp{padding:12px 14px}.handy .arten{grid-template-columns:repeat(3,1fr)}
+.wrap2{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.regel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.regel div{background:#fff;border:1px solid var(--linie);border-radius:12px;padding:10px 12px;font-size:13px}
+.regel b{display:block;font-size:14px;margin-bottom:2px}
+.bar{height:8px;border-radius:99px;background:var(--p100);margin-top:6px}
+</style>
+
+<h2>Dialoge: breit genug, aufgeräumt</h2>
+<p class="subtitle">Heute ist „Extra-Dienst eintragen“ nur ~480 px breit: die Arten brechen um, „Gleich bestätigen“ muss man im Dialog scrollen, der Dateiknopf ist der Browser-Standard. Vorschlag: drei feste Dialog-Größen, und große Formulare in zwei Spalten. Am Handy immer volle Breite, eine Spalte, Knöpfe unten fest.</p>
+
+<div class="app">
+<div class="wrap2">
+ <div class="buehne" style="flex:1;min-width:760px">
+  <div class="dlg">
+   <div class="dk"><div class="ic">⛪</div><div><h2>Extra-Dienst eintragen</h2><p>Die Familien sehen ihn im Reiter „Gesucht“ und können sich melden.</p></div><div class="x">✕</div></div>
+   <div class="db">
+    <div class="sp">
+     <div class="ue">Was und wann</div>
+     <label class="f">Art</label>
+     <div class="arten"><span class="on"><i>💍</i>Hochzeit</span><span><i>💧</i>Taufe</span><span><i>🕯</i>Begräbnis</span><span><i>🙏</i>Andacht</span><span><i>✳</i>Sonstiges</span></div>
+     <div class="zwei" style="margin-top:12px"><div><label class="f">Datum</label><div class="in">Sa., 5. Dez. 2026</div></div><div><label class="f">Uhrzeit</label><div class="in">14:00</div></div></div>
+     <div class="zwei" style="margin-top:2px"><div><label class="f">Ort</label><div class="in">Pfarrkirche</div></div><div><label class="f">Wie viele Minis?</label><div class="stepper"><span>−</span><b>2</b><span>+</span></div></div></div>
+     <label class="f">Notiz <small>(freiwillig)</small></label><div class="in ta">Bitte 13:45 in der Sakristei.</div>
+     <div class="hint">Wird 3 Tage nach dem Dienst gelöscht · 28 / 300</div>
+    </div>
+    <div class="sp">
+     <div class="ue">Gleich bestätigen <small style="text-transform:none;letter-spacing:0;color:var(--leise);font-weight:400">· höchstens 2</small></div>
+     <div class="vs">
+      <div><span class="cb on"></span><span><b>Hannah</b> <small>· 3 Dienste</small></span><span class="chip s">seltener</span></div>
+      <div><span class="cb"></span><span><b>Julia</b> <small>· 3 Dienste</small></span><span class="chip s">seltener</span></div>
+      <div><span class="cb"></span><span><b>Theo</b> <small>· 4 Dienste</small></span><span class="chip">im Schnitt</span></div>
+      <div><span class="cb"></span><span><b>Marie</b> <small>· 4 Dienste</small></span><span class="chip">im Schnitt</span></div>
+      <div><span class="cb"></span><span><b>Simon</b> <small>· 4 Dienste</small></span><span class="chip">im Schnitt</span></div>
+     </div>
+     <div class="hint">Wer hier angehakt ist, ist sofort dabei; die Familie bekommt Bescheid und kann „Geht nicht“ sagen.</div>
+     <label class="f" style="margin-top:14px">Parte oder Anhang <small>(freiwillig)</small></label>
+     <div class="drop">📎 Datei hierher ziehen oder <b style="color:var(--petrol)">auswählen</b><br><small>PDF oder Bild, höchstens 10 MB</small></div>
+    </div>
+   </div>
+   <div class="df"><span class="k l">Abbrechen</span><span class="k">Eintragen</span></div>
+  </div>
+ </div>
+
+ <div class="handy">
+   <div class="dk"><div class="ic">⛪</div><div><h2>Extra-Dienst eintragen</h2></div><div class="x">✕</div></div>
+   <div class="sp">
+     <label class="f">Art</label>
+     <div class="arten"><span class="on"><i>💍</i>Hochzeit</span><span><i>💧</i>Taufe</span><span><i>🕯</i>Begräbnis</span><span><i>🙏</i>Andacht</span><span><i>✳</i>Sonstiges</span></div>
+     <div class="zwei" style="margin-top:10px"><div><label class="f">Datum</label><div class="in">5. Dez.</div></div><div><label class="f">Uhrzeit</label><div class="in">14:00</div></div></div>
+     <label class="f">Ort</label><div class="in">Pfarrkirche</div>
+     <label class="f">Wie viele Minis?</label><div class="stepper"><span>−</span><b>2</b><span>+</span></div>
+     <label class="f">Gleich bestätigen</label>
+     <div class="vs"><div><span class="cb on"></span><span><b>Hannah</b> <small>· 3</small></span><span class="chip s">seltener</span></div><div><span class="cb"></span><span><b>Julia</b> <small>· 3</small></span><span class="chip s">seltener</span></div></div>
+   </div>
+   <div class="df"><span class="k l">Abbrechen</span><span class="k">Eintragen</span></div>
+ </div>
+</div>
+
+<div class="regel">
+ <div><b>Klein · bis 440 px</b>Rückfragen und Bestätigungen („Elias kann doch nicht?“)<div class="bar" style="width:45%"></div></div>
+ <div><b>Mittel · bis 640 px</b>Kurze Formulare, Listen („Wer kommt?“, Zeitraum eintragen, Verlauf)<div class="bar" style="width:68%"></div></div>
+ <div><b>Groß · bis 880 px</b>Lange Formulare in zwei Spalten (Extra-Dienst, Probe, Ferien-Abfrage)<div class="bar" style="width:100%"></div></div>
+</div>
+<p class="subtitle" style="margin-top:12px">Dazu ein automatischer Test für jeden Dialog: am Handy (390 px) und am PC darf nichts seitlich überstehen oder abgeschnitten sein.</p>
+</div>
