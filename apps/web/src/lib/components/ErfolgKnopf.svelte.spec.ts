@@ -63,6 +63,76 @@ describe('ErfolgKnopf', () => {
 		expect(knopf().element().classList.contains('erfolg-neutral')).toBe(true);
 	});
 
+	it('Review W2: scheitert die Prüfung, kommt kein Haken, die Aktion (mit ihrer Meldung) läuft sofort', async () => {
+		const onaktion = vi.fn();
+		const onlaeuft = vi.fn();
+		await render(ErfolgKnopf, {
+			ansage: 'Gemeldet',
+			dauer: 300,
+			pruefen: () => false,
+			onlaeuft,
+			onaktion,
+			children: text('Ich kann')
+		});
+		await knopf().click();
+		expect(onaktion).toHaveBeenCalledTimes(1);
+		expect(knopf().element().classList.contains('erfolgt')).toBe(false);
+		expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('');
+		expect(onlaeuft).not.toHaveBeenCalled();
+	});
+
+	it('Review W2: Unmount mitten im Haken räumt den Timer auf und führt genau einmal aus', async () => {
+		const onaktion = vi.fn();
+		const onlaeuft = vi.fn();
+		const { unmount } = await render(ErfolgKnopf, {
+			ansage: 'Gemeldet',
+			dauer: 300,
+			pruefen: () => true,
+			onlaeuft,
+			onaktion,
+			children: text('Ich kann')
+		});
+		await knopf().click();
+		expect(onlaeuft).toHaveBeenLastCalledWith(true);
+		expect(onaktion).not.toHaveBeenCalled();
+		unmount();
+		expect(onaktion).toHaveBeenCalledTimes(1);
+		expect(onlaeuft).toHaveBeenLastCalledWith(false);
+		await new Promise((r) => setTimeout(r, 450));
+		expect(onaktion).toHaveBeenCalledTimes(1);
+	});
+
+	it('Review W2: gesperrt (Nachbar zeigt seinen Haken) – Tipp zählt nicht', async () => {
+		const onaktion = vi.fn();
+		await render(ErfolgKnopf, {
+			ansage: 'Gemeldet',
+			gesperrt: true,
+			onaktion,
+			children: text('Ich kann')
+		});
+		expect(knopf().element().getAttribute('aria-disabled')).toBe('true');
+		// aria-disabled: Playwright klickt nicht, also direkt am Element.
+		(knopf().element() as HTMLElement).click();
+		expect(onaktion).not.toHaveBeenCalled();
+	});
+
+	it('Review K6: verschwindet der Knopf, kommt der Fokus auf das Ziel statt auf body', async () => {
+		const ziel = document.createElement('h2');
+		ziel.tabIndex = -1;
+		ziel.textContent = 'Bitte erledigen';
+		document.body.append(ziel);
+		const { unmount } = await render(ErfolgKnopf, {
+			ansage: 'Erledigt',
+			fokusZiel: () => ziel,
+			onaktion: () => unmount(),
+			children: text('Ich kann')
+		});
+		(knopf().element() as HTMLElement).focus();
+		await knopf().click();
+		await expect.poll(() => document.activeElement).toBe(ziel);
+		ziel.remove();
+	});
+
 	it('weniger Bewegung: Haken sofort ohne Übergang, kürzer', async () => {
 		const echt = window.matchMedia.bind(window);
 		vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>

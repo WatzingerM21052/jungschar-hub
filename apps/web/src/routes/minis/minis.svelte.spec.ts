@@ -667,6 +667,34 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
 	});
 
+	it('Review W2: „Geht nicht“, inzwischen nicht mehr eingeteilt → „Das war nicht möglich.“ statt Stille', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		const x = extra('x-start-begraebnis');
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }];
+		await render(Seite);
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await karte.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
+		const frage = dialog('Jonas kann doch nicht?');
+		await expect.element(frage).toBeVisible();
+		// Während der Dialog offen ist, hat sich die Einteilung geändert.
+		delete x.meldungen[0].eingeteilt;
+		await frage.getByRole('button', { name: 'Absagen' }).click();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
+		expect(texte().at(-1)).toBe('Das war nicht möglich.');
+	});
+
+	it('Review K6: nach „Ich kann“ steht der Fokus auf der Karte, nicht auf body', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await reiter(/^Gesucht/).click();
+		const knopf = page.getByRole('button', { name: /^Ich kann: Jonas \(Begräbnis/ });
+		(knopf.element() as HTMLElement).focus();
+		await knopf.click();
+		await expect.poll(() => document.activeElement?.id).toBe('extra-x-start-begraebnis');
+	});
+
 	it('abgesagt mit eigener Meldung: Karte bleibt mit „abgesagt“, ohne Knöpfe, zählt nicht (Gesamt-Review I1)', async () => {
 		anmelden('eltern');
 		extra('x-start-begraebnis').meldungen = [{ miniId: 'k-jonas', bestaetigt: false }];

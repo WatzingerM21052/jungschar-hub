@@ -44,6 +44,9 @@
 		vertretungEintragen
 	} from '#lib/demo/minisAktionen.svelte.ts';
 	import {
+		darfAblehnen,
+		darfAbsprungQuittieren,
+		darfBestaetigen,
 		extraAblehnen,
 		extraAbsagen,
 		extraAbsageZuruecknehmen,
@@ -430,6 +433,16 @@
 		if (umkehr) melden('Abgelehnt.', { rueckgaengig: umkehr });
 		else melden('Das war nicht möglich.');
 	}
+	/*
+	 * Review W2/K6: Zeigt ein ErfolgKnopf einer Extra-Zeile seinen Haken, ist
+	 * der Nachbar derselben Zeile gesperrt. Verschwindet die Zeile danach,
+	 * kommt der Fokus auf die Überschrift „Bitte erledigen“.
+	 */
+	let laeuftSache = $state<string | null>(null);
+	const laeuftIn = (key: string) => (an: boolean) => {
+		laeuftSache = an ? key : laeuftSache === key ? null : laeuftSache;
+	};
+	let erledigenKopf = $state<HTMLElement>();
 	// Nachtrag F2/F7: „kann doch nicht“ zur Kenntnis nehmen.
 	function extraAbsprungVerstanden(terminId: string, miniId: string) {
 		const umkehr = extraAbsprungQuittieren(terminId, miniId);
@@ -580,7 +593,9 @@
 					-->
 					<section class="teil platz-erledigen" aria-labelledby="erledigen-{uid}">
 						<div class="ueberzeile-zeile">
-							<h2 class="ueberzeile" id="erledigen-{uid}">Bitte erledigen · {erledigen.length}</h2>
+							<h2 class="ueberzeile" id="erledigen-{uid}" tabindex="-1" bind:this={erledigenKopf}>
+								Bitte erledigen · {erledigen.length}
+							</h2>
 							<Erklaerung
 								titel="Vertretungen"
 								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
@@ -657,6 +672,10 @@
 														variante="haupt"
 														aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
 														ansage="Bestätigt"
+														pruefen={() => darfBestaetigen(e.terminId, e.miniId)}
+														gesperrt={laeuftSache === erledigenSchluessel(e)}
+														onlaeuft={laeuftIn(erledigenSchluessel(e))}
+														fokusZiel={() => erledigenKopf}
 														onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
 														>Bestätigen</ErfolgKnopf
 													>
@@ -665,6 +684,10 @@
 													ton="neutral"
 													aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
 													ansage="Abgelehnt"
+													pruefen={() => darfAblehnen(e.terminId, e.miniId)}
+													gesperrt={laeuftSache === erledigenSchluessel(e)}
+													onlaeuft={laeuftIn(erledigenSchluessel(e))}
+													fokusZiel={() => erledigenKopf}
 													onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
 													>Ablehnen</ErfolgKnopf
 												>
@@ -692,6 +715,8 @@
 														g.start
 													)} doch nicht ({g.titel})"
 													ansage="Erledigt"
+													pruefen={() => darfAbsprungQuittieren(e.terminId, e.miniId)}
+													fokusZiel={() => erledigenKopf}
 													onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
 													>Verstanden</ErfolgKnopf
 												>

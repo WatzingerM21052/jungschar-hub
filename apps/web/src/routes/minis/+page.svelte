@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
+	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -129,15 +130,29 @@
 	 * darauf. Sonst ändert die Adresse nichts. Auch wenn die Seite schon offen
 	 * ist (Tipp in der Glocke auf /minis), greift es beim Wechsel der Adresse.
 	 */
+	/*
+	 * Review K4: nur auf Parameter + Sprungmarke reagieren (nicht auf jede
+	 * URL-Änderung) und beides danach aus der Adresse nehmen. So springt ein
+	 * späteres Shallow Routing den Reiter nicht zurück, und ein zweiter Tipp
+	 * auf dieselbe Glocken-Meldung führt wieder zur Karte.
+	 */
+	const sprung = $derived(page.url.search + page.url.hash);
 	$effect(() => {
-		if (page.url.searchParams.get('bereich') !== 'vertretung') return;
+		const url = new URL(sprung, 'http://x');
+		if (url.searchParams.get('bereich') !== 'vertretung') return;
 		bereich = 'vertretung';
-		const ziel = page.url.hash.slice(1);
-		if (!ziel.startsWith('extra-')) return;
+		const ziel = url.hash.slice(1);
 		tick().then(() => {
-			const karte = document.getElementById(ziel);
-			karte?.scrollIntoView({ block: 'center' });
-			karte?.focus();
+			if (ziel.startsWith('extra-')) {
+				const karte = document.getElementById(ziel);
+				karte?.scrollIntoView({ block: 'center' });
+				karte?.focus();
+			}
+			try {
+				replaceState(resolve('/minis'), {});
+			} catch {
+				// Router noch nicht bereit: Die Adresse bleibt, sonst ändert sich nichts.
+			}
 		});
 	});
 
@@ -426,10 +441,12 @@
 		const umkehr = extraMelden(terminId, mini);
 		if (umkehr)
 			melden('Gemeldet. Die Minis-Verantwortlichen bestätigen.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
 	}
 	function extraZurueck(terminId: string, mini: string) {
 		const umkehr = extraZurueckziehen(terminId, mini);
 		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
 	}
 	// Nachtrag F7: Antwort auf die Einteilung durch die Minis-Verantwortlichen.
 	function extraPasstFuer(terminId: string, mini: string) {
@@ -438,6 +455,7 @@
 			melden(fuerKind ? `Danke! ${name(mini)} ist dabei.` : 'Danke! Du bist dabei.', {
 				rueckgaengig: umkehr
 			});
+		else melden('Das war nicht möglich.');
 	}
 	/*
 	 * „Geht nicht“ gibt einen schon vergebenen Platz frei: darum mit Rückfrage
@@ -454,10 +472,12 @@
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = extraGehtNicht(terminId, mini);
+				// Review W2: Ist die Einteilung inzwischen anders, nicht still bleiben.
 				if (umkehr)
 					melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', {
 						rueckgaengig: umkehr
 					});
+				else melden('Das war nicht möglich.');
 			}
 		});
 	}

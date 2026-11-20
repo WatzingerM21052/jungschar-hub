@@ -7,7 +7,12 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import { vignetteBild } from '#lib/bilder.ts';
-	import { anhangUrl, type ExtraSicht } from '#lib/demo/minisExtras.svelte.ts';
+	import {
+		anhangUrl,
+		darfPassen as darfPassenDemo,
+		darfZurueckziehen as darfZurueckziehenDemo,
+		type ExtraSicht
+	} from '#lib/demo/minisExtras.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { anhangKnopf, besetzt, gesuchtText } from '#lib/minis/extras.ts';
@@ -34,6 +39,10 @@
 	 *
 	 * `sicht.extra` kann der Zustand selbst sein (`extraBereinigt`): hier wird
 	 * nichts daran verändert. Die Rechte prüft die Seite (`darf`).
+	 *
+	 * Review W2: Die ErfolgKnöpfe prüfen vor dem Haken (`pruefen`). Solange
+	 * einer seinen Haken zeigt, ist der Nachbar derselben Kind-Zeile
+	 * („Geht nicht“ neben „Passt“) gesperrt.
 	 */
 	let {
 		sicht,
@@ -45,7 +54,9 @@
 		onmelden,
 		onzurueckziehen,
 		onpasst = () => {},
-		ongehtnicht = () => {}
+		ongehtnicht = () => {},
+		darfPassen = (mini: string) => darfPassenDemo(sicht.termin.id, mini),
+		darfZurueckziehen = (mini: string) => darfZurueckziehenDemo(sicht.termin.id, mini)
 	}: {
 		sicht: ExtraSicht;
 		/** Die eigenen Minis des Kontos. */
@@ -63,9 +74,17 @@
 		onpasst?: (miniId: string) => void;
 		/** Nachtrag F7: Eingeteilt – die Familie sagt „Geht nicht“. */
 		ongehtnicht?: (miniId: string) => void;
+		/** Prüfung vor dem Haken (Review W2); Standard: die Regeln der Demo. */
+		darfPassen?: (miniId: string) => boolean;
+		darfZurueckziehen?: (miniId: string) => boolean;
 	} = $props();
 
 	const uid = $props.id();
+	/** Kind-Zeile, deren ErfolgKnopf gerade den Haken zeigt (Review W2). */
+	let laeuft = $state<string | null>(null);
+	const laeuftIn = (mini: string) => (an: boolean) => {
+		laeuft = an ? mini : laeuft === mini ? null : laeuft;
+	};
 	// Svelte kürzt Leerraum am Rand von Blöcken: Trenner als Ausdruck.
 	const TRENNER = ' · ';
 
@@ -112,11 +131,9 @@
 	 * Knopf mehr, nur einmal diesen Satz. Wer verhindert ist, liest „kann an
 	 * dem Tag nicht“; dann passt „darf trotzdem dabei sein“ nicht.
 	 */
+	// Review K3: Der Satz gilt, sobald ein Kind ohne Meldung nicht verhindert ist.
 	const alleVergeben = $derived(
-		!sicht.abgesagt &&
-			besetzt(extra) &&
-			minis.some((id) => !meldungVon(id)) &&
-			!minis.some((id) => !meldungVon(id) && verhindert(id))
+		!sicht.abgesagt && besetzt(extra) && minis.some((id) => !meldungVon(id) && !verhindert(id))
 	);
 </script>
 
@@ -179,12 +196,17 @@
 								variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 								aria-label="Passt{fuer} ({wann})"
 								ansage="Danke, eingetragen"
+								pruefen={() => darfPassen(mini)}
+								onlaeuft={laeuftIn(mini)}
 								onaktion={() => onpasst(mini)}>Passt</ErfolgKnopf
 							>
 							<Knopf
 								variante="leise"
 								aria-label="Geht nicht{fuer} ({wann})"
-								onclick={() => ongehtnicht(mini)}>Geht nicht</Knopf
+								aria-disabled={laeuft === mini || undefined}
+								onclick={() => {
+									if (laeuft !== mini) ongehtnicht(mini);
+								}}>Geht nicht</Knopf
 							>
 						</div>
 					</li>
@@ -206,6 +228,7 @@
 							ton="neutral"
 							aria-label="Zurückziehen: Meldung {mitName ? `von ${n} ` : ''}für {wann}"
 							ansage="Zurückgezogen"
+							pruefen={() => darfZurueckziehen(mini)}
 							onaktion={() => onzurueckziehen(mini)}>Zurückziehen</ErfolgKnopf
 						>
 					</li>
@@ -216,6 +239,7 @@
 							variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 							aria-label="{text} ({wann})"
 							ansage="Gemeldet"
+							pruefen={() => darf(mini)}
 							onaktion={() => onmelden(mini)}>{text}</ErfolgKnopf
 						>
 					</li>

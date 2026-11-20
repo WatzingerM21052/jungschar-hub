@@ -311,6 +311,78 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 		await expect.element(page.getByRole('button', { name: /^Passt: Elias/ })).toBeVisible();
 	});
 
+	it('Review W2: Solange „Passt“ den Haken zeigt, ist „Geht nicht“ derselben Zeile gesperrt', async () => {
+		// Die echte Dauer statt 0 (Testmodus): Der Haken läuft wirklich.
+		vi.stubEnv('MODE', 'development');
+		const onpasst = vi.fn();
+		const ongehtnicht = vi.fn();
+		try {
+			await render(ExtraKarte, {
+				sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: true, eingeteilt: true }] }),
+				minis: ['k-elias'],
+				name,
+				darf: () => false,
+				darfPassen: () => true,
+				onmelden: vi.fn(),
+				onzurueckziehen: vi.fn(),
+				onpasst,
+				ongehtnicht
+			});
+			const passt = page.getByRole('button', { name: /^Passt/ });
+			const geht = page.getByRole('button', { name: /^Geht nicht/ });
+			await passt.click();
+			expect(passt.element().classList.contains('erfolgt')).toBe(true);
+			await expect.element(geht).toHaveAttribute('aria-disabled', 'true');
+			(geht.element() as HTMLElement).click();
+			expect(ongehtnicht).not.toHaveBeenCalled();
+			await expect.poll(() => onpasst.mock.calls.length, { timeout: 2500 }).toBe(1);
+			await expect.element(geht).not.toHaveAttribute('aria-disabled');
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('Review W2: Scheitert die Prüfung, kein Haken, die Seite bekommt den Tipp sofort', async () => {
+		vi.stubEnv('MODE', 'development');
+		const onpasst = vi.fn();
+		try {
+			await render(ExtraKarte, {
+				sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: true, eingeteilt: true }] }),
+				minis: ['k-elias'],
+				name,
+				darf: () => false,
+				darfPassen: () => false,
+				onmelden: vi.fn(),
+				onzurueckziehen: vi.fn(),
+				onpasst
+			});
+			const passt = page.getByRole('button', { name: /^Passt/ });
+			await passt.click();
+			expect(onpasst).toHaveBeenCalledTimes(1);
+			expect(passt.element().classList.contains('erfolgt')).toBe(false);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('Review K3: besetzt, ein Kind verhindert, ein anderes frei – der Satz steht für das freie', async () => {
+		await render(ExtraKarte, {
+			sicht: sicht({ gesucht: 1, meldungen: [{ miniId: 'k-marie', bestaetigt: true }] }),
+			minis: ['k-elias', 'k-lena'],
+			name,
+			darf: () => false,
+			verhindert: (id) => id === 'k-elias',
+			onmelden: vi.fn(),
+			onzurueckziehen: vi.fn()
+		});
+		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
+		await expect
+			.element(
+				page.getByText('Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.')
+			)
+			.toBeVisible();
+	});
+
 	it('Anhang ohne Datei im Tab: „Anhang nicht mehr verfügbar“ statt Link', async () => {
 		await render(ExtraKarte, {
 			sicht: sicht({ anhang: { name: 'parte.pdf', typ: 'application/pdf', groesse: 1000 } }),

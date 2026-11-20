@@ -720,6 +720,41 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
 	});
 
+	it('Review K6: nach „Verstanden“ verschwindet die Zeile, der Fokus steht auf „Bitte erledigen“', async () => {
+		demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')!.abgesprungen = ['k-elias'];
+		anmelden('minis');
+		await render(Seite);
+		const knopf = page.getByRole('button', { name: /^Verstanden: Elias/ });
+		(knopf.element() as HTMLElement).focus();
+		await knopf.click();
+		await expect
+			.poll(() => document.activeElement?.textContent?.trim())
+			.toBe('Bitte erledigen · 2');
+	});
+
+	it('Review W2: Solange „Bestätigen“ den Haken zeigt, ist „Ablehnen“ derselben Zeile gesperrt', async () => {
+		anmelden('mitglied');
+		extraMelden('x-start-begraebnis', 'k-elias');
+		anmelden('minis');
+		vi.stubEnv('MODE', 'development');
+		try {
+			await render(Seite);
+			const sache = page.getByRole('listitem').filter({ hasText: 'Elias kann beim Begräbnis' });
+			const ablehnen = sache.getByRole('button', { name: /^Ablehnen:/ });
+			await sache.getByRole('button', { name: /^Bestätigen:/ }).click();
+			await expect.element(ablehnen).toHaveAttribute('aria-disabled', 'true');
+			(ablehnen.element() as HTMLElement).click();
+			await expect
+				.poll(() => meldungen.liste.at(-1)?.text, { timeout: 2500 })
+				.toBe('Bestätigt: Elias ist beim Begräbnis dabei.');
+			expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual([
+				{ miniId: 'k-elias', bestaetigt: true }
+			]);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
 	it('Dienst schon voll: grau „Schon besetzt“ mit Hinweis, nur „Ablehnen“ (Review M1, Gesamt-Review M3)', async () => {
 		anmelden('mitglied');
 		expect(extraMelden('x-start-hochzeit', 'k-elias')).not.toBeNull();

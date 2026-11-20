@@ -33,7 +33,12 @@ import {
 	extraPasst,
 	extraGehtNicht,
 	offeneExtraAbsprunge,
-	extraAbsprungQuittieren
+	extraAbsprungQuittieren,
+	darfPassen,
+	darfZurueckziehen,
+	darfBestaetigen,
+	darfAblehnen,
+	darfAbsprungQuittieren
 } from './minisExtras.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
@@ -778,5 +783,87 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 		const nur = zeitraumMitExtras('k-elias', tagPlus(tag, 1), tagPlus(tag, 2))!;
 		expect(nur).not.toBeNull();
 		expect(meineMeldung(id, 'k-elias')?.bestaetigt).toBe(true);
+	});
+
+	it('Review W1: Geht nicht → Ich kann → kein Absprung mehr; Umkehr des Meldens bringt ihn zurück', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		extraGehtNicht(id, 'k-elias');
+		expect(darfIchMelden(id, 'k-elias')).toBe(true);
+		const melden = extraMelden(id, 'k-elias')!;
+		expect(extraVon(id)!.extra.abgesprungen ?? []).toEqual([]);
+		alsLeitung();
+		expect(offeneExtraAbsprunge()).toEqual([]);
+		alsElias();
+		melden();
+		expect(extraVon(id)!.extra.abgesprungen).toEqual(['k-elias']);
+	});
+
+	it('Review K1: Umkehr von „Verstanden“ erzeugt keinen Absprung, wenn das Kind wieder dabei ist', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		const zeitraum = zeitraumMitExtras('k-elias', tag, tag)!;
+		alsLeitung();
+		const verstanden = extraAbsprungQuittieren(id, 'k-elias')!;
+		alsElias();
+		zeitraum();
+		expect(meineMeldung(id, 'k-elias')?.bestaetigt).toBe(true);
+		alsLeitung();
+		verstanden();
+		expect(extraVon(id)!.extra.abgesprungen ?? []).toEqual([]);
+		expect(offeneExtraAbsprunge()).toEqual([]);
+	});
+
+	it('Review W3: Ändern erneuert die Glocke der noch eingeteilten Kinder, Umkehr stellt den alten Text her', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		extraPasst(id, 'k-elias'); // Elias hat geantwortet: keine Glocke mehr
+		alsLeitung();
+		const text = () => glocke(id).map((m) => m.text);
+		const alt = text();
+		expect(alt).toHaveLength(1);
+		const umkehr = extraAendern(id, { ...eingabe, start: am(7, '10:00') })!;
+		expect(text()).toHaveLength(1);
+		expect(text()[0]).toMatch(/, 10:00 – passt das\?$/);
+		expect(text()[0]).not.toBe(alt[0]);
+		umkehr();
+		expect(text()).toEqual(alt);
+	});
+
+	it('Review K2: bei „Sonstiges“ steht in der Glocke neutral „Extra-Dienst“, nicht der freie Titel', () => {
+		alsLeitung();
+		const { id } = extraEintragen({ ...eingabe, art: 'sonstiges', titel: 'Firmung Lisa' })!;
+		const texte = glocke(id).map((m) => m.text);
+		expect(texte[0]).toMatch(/^Eingeteilt: Extra-Dienst am /);
+		expect(texte.join(' ')).not.toContain('Lisa');
+	});
+
+	it('Review W2: Prüfungen vorab, ohne etwas zu ändern', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		expect(darfPassen(id, 'k-elias')).toBe(false);
+		expect(darfAbsprungQuittieren(id, 'k-elias')).toBe(false);
+		alsElias();
+		expect(darfPassen(id, 'k-elias')).toBe(true);
+		expect(darfZurueckziehen('x-start-begraebnis', 'k-elias')).toBe(false);
+		extraMelden('x-start-begraebnis', 'k-elias');
+		expect(darfZurueckziehen('x-start-begraebnis', 'k-elias')).toBe(true);
+		alsLeitung();
+		expect(darfBestaetigen('x-start-begraebnis', 'k-elias')).toBe(true);
+		expect(darfAblehnen('x-start-begraebnis', 'k-elias')).toBe(true);
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')).toEqual({
+			miniId: 'k-elias',
+			bestaetigt: false
+		});
+		extraBestaetigen('x-start-begraebnis', 'k-elias');
+		expect(darfBestaetigen('x-start-begraebnis', 'k-elias')).toBe(false);
+		expect(darfAblehnen('x-start-begraebnis', 'k-elias')).toBe(false);
+		alsElias();
+		extraGehtNicht(id, 'k-elias');
+		alsLeitung();
+		expect(darfAbsprungQuittieren(id, 'k-elias')).toBe(true);
 	});
 });
