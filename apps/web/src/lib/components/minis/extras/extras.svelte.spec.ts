@@ -1,3 +1,4 @@
+import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -11,13 +12,14 @@ import type {
 } from '#lib/demo/minisExtras.svelte.ts';
 import { tagPlus } from '#lib/minis/dienstwochen.ts';
 import type { DemnaechstEintrag, DemnaechstGruppe } from '#lib/minis/demnaechst.ts';
-import type { ExtraDienst } from '#lib/minis/extras.ts';
+import { bitteAntworten, type AntwortSache } from '#lib/minis/antworten.ts';
+import type { ExtraDienst, ProbenAntwort } from '#lib/minis/extras.ts';
 import Demnaechst from '../Demnaechst.svelte';
 import DemnaechstDialog from '../DemnaechstDialog.svelte';
 import ExtraDialog from './ExtraDialog.svelte';
 import ExtraKarte from './ExtraKarte.svelte';
 import ProbeDialog from './ProbeDialog.svelte';
-import ProbenTeil from './ProbenTeil.svelte';
+import BitteAntworten from '../BitteAntworten.svelte';
 
 /*
  * Bausteine der Familienansicht für Extra-Dienste und Proben (Rework P9f2a,
@@ -399,7 +401,12 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 	});
 });
 
-describe('ProbenTeil (P9f2a §2.2)', () => {
+/*
+ * P9f2b §0b.3: Die Proben stehen auf „Meine Wochen“ in „Bitte antworten“
+ * (vorher `ProbenTeil`). Die Knöpfe „Kommt“/„Kommt nicht“ setzt die Seite
+ * (siehe `routes/minis/minis.svelte.spec.ts`); hier, welche Proben dort stehen.
+ */
+describe('BitteAntworten mit Proben (P9f2a §2.2, vorher ProbenTeil)', () => {
 	const probe = (mehr: Partial<ProbeSicht> = {}): ProbeSicht => ({
 		termin: {
 			id: 'p1',
@@ -413,85 +420,58 @@ describe('ProbenTeil (P9f2a §2.2)', () => {
 		abgesagt: false,
 		...mehr
 	});
-	const gedrueckt = (name: string) =>
-		page.getByRole('button', { name, exact: true }).element().getAttribute('aria-pressed');
-
-	it('Etikett, je Kind Kommt/Kommt nicht mit aria-pressed, „Bitte antworten“ ohne Antwort', async () => {
-		const onantwort = vi.fn();
-		await render(ProbenTeil, {
-			proben: [probe()],
-			minis: ['k-elias'],
-			name: () => 'Elias',
-			antwort: () => undefined,
-			onantwort
+	const zeile = createRawSnippet((s: () => AntwortSache) => ({
+		render: () => `<button type="button">Kommt (${s().miniId})</button>`
+	}));
+	const zeigen = (
+		proben: ProbeSicht[],
+		minis: string[],
+		antworten: ProbenAntwort[] = [],
+		mitNamen = false
+	) =>
+		render(BitteAntworten, {
+			sachen: bitteAntworten({ minis, proben, antworten, extras: [] }),
+			name,
+			mitNamen,
+			zeile
 		});
-		await expect
-			.element(page.getByRole('heading', { name: 'Proben & Mini-Stunden' }))
-			.toBeVisible();
-		await expect.element(page.getByText('Minis-Probe')).toBeVisible();
-		await expect.element(page.getByText('10:00 · Pfarrkirche')).toBeVisible();
-		// Titel „Minis-Probe“ nennt die Art schon: keine doppelte Marke (Sichtung Brave).
-		expect(document.querySelector('.probe .art')).toBeNull();
-		await expect.element(page.getByText('Bitte antworten')).toBeVisible();
-		await expect
-			.element(page.getByRole('group', { name: 'Elias: kommt zur Probe?' }))
-			.toBeVisible();
-		expect(gedrueckt('Kommt')).toBe('false');
-		expect(gedrueckt('Kommt nicht')).toBe('false');
-		await page.getByRole('button', { name: 'Kommt', exact: true }).click();
-		expect(onantwort).toHaveBeenCalledWith('p1', 'k-elias', true);
+
+	it('ohne Antwort: Überschrift mit Zahl, Titel, Tag · Uhrzeit · Ort und die Knöpfe der Seite', async () => {
+		await zeigen([probe()], ['k-elias']);
+		await expect.element(page.getByRole('heading', { name: 'Bitte antworten · 1' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Minis-Probe' })).toBeVisible();
+		await expect.element(page.getByText(/4\. Mai · 10:00 · Pfarrkirche$/)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Kommt (k-elias)' })).toBeVisible();
 	});
 
-	it('mit Antwort: gedrückter Knopf, kein „Bitte antworten“; abgesagt: Marke „abgesagt“, keine Knöpfe', async () => {
-		const onantwort = vi.fn();
-		const r = await render(ProbenTeil, {
-			proben: [probe()],
-			minis: ['k-elias'],
-			name: () => 'Elias',
-			antwort: () => false,
-			onantwort
-		});
-		await expect.element(page.getByRole('button', { name: 'Kommt nicht' })).toBeVisible();
-		expect(gedrueckt('Kommt nicht')).toBe('true');
-		expect(gedrueckt('Kommt')).toBe('false');
-		expect(page.getByText('Bitte antworten').elements()).toHaveLength(0);
-		// Die gewählte Antwort noch einmal tippen ändert nichts.
-		await page.getByRole('button', { name: 'Kommt nicht' }).click();
-		expect(onantwort).not.toHaveBeenCalled();
-
-		await r.rerender({ proben: [probe({ abgesagt: true })] });
-		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
-		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
-		expect(page.getByRole('button').elements()).toHaveLength(0);
+	it('mit Antwort oder abgesagt: keine Zeile', async () => {
+		const r = await zeigen(
+			[probe()],
+			['k-elias'],
+			[{ terminId: 'p1', miniId: 'k-elias', kommt: false }]
+		);
+		expect(document.querySelector('section')).toBeNull();
+		await r.unmount();
+		await zeigen([probe({ abgesagt: true })], ['k-elias']);
+		expect(document.querySelector('section')).toBeNull();
 	});
 
-	it('mehrere Kinder: je Kind eine Gruppe mit Namen, Mini-Stunde mit eigenem Wort', async () => {
-		const namen: Record<string, string> = { 'k-elias': 'Elias', 'k-lena': 'Lena' };
-		await render(ProbenTeil, {
-			proben: [probe({ art: 'ministunde' })],
-			minis: ['k-elias', 'k-lena'],
-			name: (id: string) => namen[id],
-			antwort: (_t: string, id: string) => (id === 'k-elias' ? true : undefined),
-			onantwort: vi.fn()
-		});
-		await expect
-			.element(page.getByRole('group', { name: 'Elias: kommt zur Mini-Stunde?' }))
-			.toBeVisible();
-		await expect
-			.element(page.getByRole('group', { name: 'Lena: kommt zur Mini-Stunde?' }))
-			.toBeVisible();
-		await expect.element(page.getByText('Mini-Stunde', { exact: true })).toBeVisible();
-		expect(page.getByText('Bitte antworten').elements()).toHaveLength(1);
+	it('mehrere Kinder: je Kind ohne Antwort eine Zeile mit Namen, Mini-Stunde', async () => {
+		const stunde = probe({ art: 'ministunde' });
+		stunde.termin = { ...stunde.termin, titel: 'Mini-Stunde' };
+		await zeigen(
+			[stunde],
+			['k-elias', 'k-lena'],
+			[{ terminId: 'p1', miniId: 'k-elias', kommt: true }],
+			true
+		);
+		await expect.element(page.getByRole('heading', { name: 'Bitte antworten · 1' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Mini-Stunde · Lena' })).toBeVisible();
+		expect(page.getByRole('heading', { name: /Elias/ }).elements()).toHaveLength(0);
 	});
 
 	it('ohne Proben: nichts', async () => {
-		await render(ProbenTeil, {
-			proben: [],
-			minis: ['k-elias'],
-			name: () => 'Elias',
-			antwort: () => undefined,
-			onantwort: vi.fn()
-		});
+		await zeigen([], ['k-elias']);
 		expect(document.querySelector('section')).toBeNull();
 	});
 });

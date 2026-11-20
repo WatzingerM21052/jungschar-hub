@@ -198,6 +198,7 @@ describe('Meine Wochen', () => {
 		const danach = page.getByRole('region', { name: 'Danach' });
 		await expect.element(danach).toBeVisible();
 		// Bühne: 27.12.; danach 17.1. (für alle), 24.1., dann „Alle weiteren Wochen (2)“.
+		// P9f2b §0b.3: eine Zeile je Woche, rechts der Abstand als Chip bzw. „alle“.
 		const zeilen = () =>
 			danach
 				.getByRole('button')
@@ -207,8 +208,10 @@ describe('Meine Wochen', () => {
 		expect(zeilen()).toHaveLength(3);
 		expect(zeilen()[0]).toContain('17.–23. Jänner');
 		expect(zeilen()[0]).toContain('Woche für alle');
+		expect(zeilen()[0]).toMatch(/alle$/);
 		expect(zeilen()[1]).toContain('24.–30. Jänner');
-		expect(zeilen()[1]).toMatch(/1 Gottesdienst · in \d+ Wochen · Jahreskreis$/);
+		expect(zeilen()[1]).toContain('1 Gottesdienst · Jahreskreis');
+		expect(danach.element().querySelector('.chip')!.textContent).toMatch(/^in \d+ Wo\.$/);
 		expect(zeilen()[2]).toContain('Alle weiteren Wochen (2)');
 		const woche = danach.getByRole('button', { name: /^24\.–30\. Jänner/ });
 		await expect.element(woche).toHaveAttribute('aria-expanded', 'false');
@@ -219,31 +222,110 @@ describe('Meine Wochen', () => {
 			.toBeVisible();
 		await danach.getByRole('button', { name: 'Alle weiteren Wochen (2)' }).click();
 		await expect.element(danach.getByRole('button', { name: /^7\.–13\. Februar/ })).toBeVisible();
+		// „Ganzer Plan“ wechselt in den Reiter „Plan“.
+		await danach.getByRole('button', { name: 'Ganzer Plan' }).click();
+		await expect.element(reiter('Plan')).toBeChecked();
 	});
 
-	it('Vertretung gesucht: die früheste, die ein eigenes Mini übernehmen darf, einziger gefüllter Knopf (D3)', async () => {
+	// P9f2b §0b.3: statt „Vertretung gesucht“ ein Hinweis mit Sprung in den Reiter „Gesucht“.
+	it('Gesucht-Hinweis: dieselbe Zahl wie am Reiter, Kurzliste, „Ansehen“ öffnet „Gesucht“', async () => {
 		anmelden('eltern');
 		await render(Seite);
-		const gesucht = page.getByRole('region', { name: 'Vertretung gesucht' });
-		await expect.element(gesucht).toBeVisible();
-		expect(gesucht.element().textContent).toContain('Marie kann nicht');
-		expect(gesucht.element().querySelector('img')!.getAttribute('src')).toContain(
-			'altarglocke.svg'
-		);
-		// Genau ein gefüllter Knopf in „Meine Wochen“.
-		expect(document.querySelectorAll('.meine .haupt')).toHaveLength(1);
-		await gesucht.getByRole('button', { name: /^Jonas übernimmt: / }).click();
-		await dialog('Vertretung übernehmen?').getByRole('button', { name: 'Übernehmen' }).click();
-		expect(v('v-marie')?.uebernimmt).toBe('k-jonas');
-		await expect.poll(() => document.body.textContent).not.toContain('Marie kann nicht');
+		const hinweis = page.getByRole('region', { name: '3× werden Minis gesucht' });
+		await expect.element(hinweis).toBeVisible();
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (3)');
+		expect(hinweis.element().textContent).toContain('Begräbnis, Hochzeit, eine Vertretung');
+		expect(page.getByRole('region', { name: 'Vertretung gesucht' }).elements()).toHaveLength(0);
+		// Höchstens ein gefüllter Knopf in „Meine Wochen“ (hier „Kommt“ in „Bitte antworten“).
+		expect(document.querySelectorAll('.meine .haupt').length).toBeLessThanOrEqual(1);
+		await hinweis.getByRole('button', { name: /^Ansehen/ }).click();
+		await expect.element(reiter(/^Gesucht/)).toBeChecked();
+		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
 	});
 
-	it('Vertretung gesucht fehlt ohne eigene Möglichkeit (Sophie ist in der Woche schon eingeteilt)', async () => {
+	it('Gesucht-Hinweis fehlt, wenn nichts gesucht wird', async () => {
 		anmelden('jugend');
+		demo.vertretungen = [];
+		demo.minisExtras = [];
 		await render(Seite);
 		await expect.element(page.getByRole('region', { name: 'Mehr' })).toBeVisible();
-		expect(page.getByRole('region', { name: 'Vertretung gesucht' }).elements()).toHaveLength(0);
-		expect(document.querySelectorAll('.meine .haupt')).toHaveLength(0);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (0)');
+		expect(page.getByRole('region', { name: /gesucht$/ }).elements()).toHaveLength(0);
+	});
+
+	it('Untertitel: wer wann dran ist und wie viel eine Antwort braucht', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		// Jonas (27.12.) und die unbeantwortete Mini-Stunde der Startdaten.
+		await expect
+			.element(
+				page.getByText(
+					/^Jonas ist (heute|morgen|in \d+ Tagen) dran · 1 Sache braucht eine Antwort$/
+				)
+			)
+			.toBeVisible();
+	});
+
+	it('Raster: am Handy eine Spalte in der Reihenfolge, ab 1024 px zwei Spalten', async () => {
+		anmelden('eltern');
+		await page.viewport(1440, 900);
+		try {
+			await render(Seite);
+			const antworten = page.getByRole('region', { name: /^Bitte antworten/ });
+			const karte = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+			const mehr = page.getByRole('region', { name: 'Mehr' });
+			const danach = page.getByRole('region', { name: 'Danach' });
+			const hinweis = page.getByRole('region', { name: '3× werden Minis gesucht' });
+			await expect.element(danach).toBeVisible();
+			const r = (l: typeof danach) => l.element().getBoundingClientRect();
+			// PC: links „Bitte antworten“ und die Karte, rechts der Rest.
+			expect(r(mehr).left).toBeGreaterThanOrEqual(r(antworten).right);
+			expect(r(danach).left).toBeGreaterThanOrEqual(r(karte).right);
+			expect(Math.abs(r(mehr).top - r(antworten).top)).toBeLessThan(4);
+			await page.viewport(390, 844);
+			await expect.poll(() => r(mehr).left).toBeLessThan(r(antworten).right);
+			const oben = [antworten, karte, mehr, danach, hinweis].map((l) => r(l).top);
+			expect([...oben].sort((x, y) => x - y)).toEqual(oben);
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+		} finally {
+			await page.viewport(1280, 800);
+		}
+	});
+
+	it('Bitte antworten: Einteilung mit „Passt“ (dann unter „Danach“) und „Geht nicht“ mit Rückfrage', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 2' });
+		const zeile = teil.getByRole('listitem').filter({ hasText: 'Begräbnis · Jonas' });
+		await expect.element(zeile.getByText('eingeteilt')).toBeVisible();
+		await zeile.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
+		const frage = dialog('Jonas kann doch nicht?');
+		await frage.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
+		await zeile.getByRole('button', { name: /^Passt: Jonas/ }).click();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
+		expect(meldungen.liste.at(-1)!.text).toBe('Danke! Jonas ist dabei.');
+		await expect.element(page.getByRole('region', { name: 'Bitte antworten · 1' })).toBeVisible();
+		const danach = page.getByRole('region', { name: 'Danach' });
+		await expect.element(danach.getByText('Jonas ist dabei')).toBeVisible();
+	});
+
+	it('Weitere Kinder: die Karte zeigt das Kind, das zuerst dran ist, die anderen eingeklappt', async () => {
+		anmelden('eltern');
+		demo.kinder.find((k) => k.id === 'k-lena')!.gruppen.push('minis');
+		demo.dienstwochen.find((w) => w.id === 'dw-fremd')!.minis.push('k-lena');
+		await render(Seite);
+		const karte = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+		expect(ueberzeile()).toBe('Nächste Dienstwoche von Jonas');
+		const weitere = karte.getByRole('button', { name: 'Weitere Kinder (1)' });
+		await expect.element(weitere).toHaveAttribute('aria-expanded', 'false');
+		await weitere.click();
+		await expect
+			.element(karte.getByRole('button', { name: /^3\.–9\. Jänner · Lena/ }))
+			.toBeVisible();
 	});
 
 	it('mehrere eigene Minis: Name je Knopf', async () => {
@@ -735,25 +817,36 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
 	const extra = (id: string) => demo.minisExtras.find((x) => x.terminId === id)!;
 
-	it('Elias sieht die Minis-Probe mit „Bitte antworten“; „Kommt“ ist danach gedrückt', async () => {
+	// P9f2b §0b.3: statt „Proben & Mini-Stunden“ in „Bitte antworten“, beantwortet unter „Danach“.
+	it('Elias antwortet in „Bitte antworten“; die Zeile geht, die Probe steht unter „Danach“', async () => {
 		anmelden('mitglied');
 		meldungen.liste = [];
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Proben & Mini-Stunden' });
-		await expect.element(teil.getByText('Minis-Probe')).toBeVisible();
-		await expect.element(teil.getByText('Mini-Stunde', { exact: true }).first()).toBeVisible();
+		expect(page.getByRole('region', { name: 'Proben & Mini-Stunden' }).elements()).toHaveLength(0);
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 2' });
+		await expect.element(teil.getByText('Minis-Probe', { exact: true })).toBeVisible();
+		await expect.element(teil.getByText('Mini-Stunde', { exact: true })).toBeVisible();
 		const gruppe = teil.getByRole('group', { name: 'Elias: kommt zur Probe?' });
-		await expect.element(gruppe.getByText('Bitte antworten')).toBeVisible();
-		const kommt = gruppe.getByRole('button', { name: 'Kommt', exact: true });
-		await kommt.click();
-		await expect.element(kommt).toHaveAttribute('aria-pressed', 'true');
-		expect(gruppe.getByText('Bitte antworten').elements()).toHaveLength(0);
+		await gruppe.getByRole('button', { name: 'Kommt', exact: true }).click();
 		expect(meldungen.liste.map((m) => m.text)).toContain('Danke für die Antwort.');
 		expect(demo.minisProbenAntworten).toContainEqual({
 			terminId: 'p-start-probe',
 			miniId: 'k-elias',
 			kommt: true
 		});
+		await expect.element(page.getByRole('region', { name: 'Bitte antworten · 1' })).toBeVisible();
+		const danach = page.getByRole('region', { name: 'Danach' });
+		const zeile = danach.getByRole('listitem').filter({ hasText: 'Minis-Probe' });
+		await expect.element(zeile.getByText('Du kommst')).toBeVisible();
+		// „Kommt nicht“ nimmt die Mini-Stunde aus „Bitte antworten“; sie steht nicht unter „Danach“.
+		await page
+			.getByRole('group', { name: 'Elias: kommt zur Mini-Stunde?' })
+			.getByRole('button', { name: 'Kommt nicht' })
+			.click();
+		await expect
+			.poll(() => page.getByRole('region', { name: /^Bitte antworten/ }).elements().length)
+			.toBe(0);
+		expect(danach.element().textContent).not.toContain('Mini-Stunde');
 	});
 
 	it('bestätigter Extra-Dienst steht zeitlich einsortiert unter „Danach“', async () => {

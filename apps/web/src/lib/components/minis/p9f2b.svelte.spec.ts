@@ -5,6 +5,9 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
 import MinisKopf from './MinisKopf.svelte';
 import ErledigenProbe from '../test/ErledigenProbe.svelte';
+import BitteAntworten from './BitteAntworten.svelte';
+import GesuchtHinweis from './GesuchtHinweis.svelte';
+import type { AntwortSache } from '#lib/minis/antworten.ts';
 
 /*
  * Rework P9f2b, Block 0 (Spez. §0b): neue Bausteine der Minis-Seiten.
@@ -102,5 +105,84 @@ describe('ErledigenZeile (§0b.2)', () => {
 		expect(knopf.top).toBeGreaterThan(meta.top);
 		expect(knopf.top).toBeGreaterThanOrEqual(meta.bottom - 1);
 		expect(li.classList.contains('gedaempft')).toBe(true);
+	});
+});
+
+describe('BitteAntworten (§0b.3)', () => {
+	const sache = (id: string, start: string, titel: string, miniId = 'k-jonas'): AntwortSache => ({
+		art: 'probe',
+		id,
+		terminId: id,
+		miniId,
+		start,
+		titel,
+		ort: 'Pfarrheim',
+		probeArt: 'probe'
+	});
+	const zeile = createRawSnippet((s: () => AntwortSache) => ({
+		render: () => `<button type="button">Kommt ${s().id}</button>`
+	}));
+	const name = (id: string) => (id === 'k-jonas' ? 'Jonas' : 'Lena');
+
+	it('Region „Bitte antworten · n“, je Sache eine Zeile mit Name, Tag, Uhrzeit und Ort', async () => {
+		await render(BitteAntworten, {
+			sachen: [
+				sache('p-1', '2026-11-29T10:00', 'Minis-Probe'),
+				{
+					art: 'einteilung',
+					id: 'e-1',
+					terminId: 'x-1',
+					miniId: 'k-lena',
+					start: '2026-12-02T14:00',
+					titel: 'Begräbnis',
+					ort: 'Friedhof',
+					extraArt: 'begraebnis'
+				}
+			],
+			name,
+			mitNamen: true,
+			zeile
+		});
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 2' });
+		await expect.element(teil).toBeVisible();
+		const zeilen = teil.getByRole('listitem').elements();
+		expect(zeilen).toHaveLength(2);
+		expect(zeilen[0].querySelector('h3')!.textContent).toBe('Minis-Probe · Jonas');
+		expect(zeilen[0].querySelector('.meta')!.textContent).toContain('29. Nov. · 10:00 · Pfarrheim');
+		expect(zeilen[1].querySelector('h3')!.textContent).toBe('Begräbnis · Lena');
+		expect(zeilen[1].textContent).toContain('eingeteilt');
+		await expect.element(teil.getByRole('button', { name: 'Kommt p-1' })).toBeVisible();
+	});
+
+	it('ohne Namen, ab vier Sachen „+ n weitere“; leer nichts', async () => {
+		const sachen = ['1', '2', '3', '4'].map((n) => sache(`p-${n}`, `2026-12-0${n}T10:00`, 'Probe'));
+		const { unmount } = await render(BitteAntworten, { sachen, name, mitNamen: false, zeile });
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 4' });
+		expect(teil.getByRole('listitem').elements()).toHaveLength(3);
+		expect(teil.element().querySelector('h3')!.textContent).toBe('Probe');
+		await teil.getByRole('button', { name: '+ 1 weitere' }).click();
+		expect(teil.getByRole('listitem').elements()).toHaveLength(4);
+		await unmount();
+		const leer = await render(BitteAntworten, { sachen: [], name, mitNamen: false, zeile });
+		expect(leer.container.querySelector('section')).toBeNull();
+	});
+});
+
+describe('GesuchtHinweis (§0b.3)', () => {
+	it('„3× werden Minis gesucht“ mit Kurzliste, „Ansehen“ ruft onansehen; 0 → nichts', async () => {
+		let angesehen = 0;
+		const { unmount } = await render(GesuchtHinweis, {
+			anzahl: 3,
+			kurz: ['Begräbnis', 'Hochzeit', 'eine Vertretung'],
+			onansehen: () => angesehen++
+		});
+		const teil = page.getByRole('region', { name: '3× werden Minis gesucht' });
+		await expect.element(teil).toBeVisible();
+		await expect.element(teil.getByText('Begräbnis, Hochzeit, eine Vertretung')).toBeVisible();
+		await teil.getByRole('button', { name: /^Ansehen/ }).click();
+		expect(angesehen).toBe(1);
+		await unmount();
+		const leer = await render(GesuchtHinweis, { anzahl: 0, kurz: [], onansehen: () => {} });
+		expect(leer.container.querySelector('section')).toBeNull();
 	});
 });

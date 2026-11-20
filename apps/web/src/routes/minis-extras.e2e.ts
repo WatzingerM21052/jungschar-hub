@@ -48,14 +48,19 @@ test('Leitung trägt über „Neu“ eine Andacht ein, sie steht in „Demnächs
 	await expect(teil.getByRole('button', { name: /^Andacht · 18:30, 0 von 2$/ })).toBeVisible();
 });
 
-test('Familie sagt zur Minis-Probe zu (P9f2a)', async ({ page }) => {
+test('Familie sagt zur Minis-Probe zu (P9f2a, P9f2b „Bitte antworten“)', async ({ page }) => {
 	await direktAls(page, 'mitglied', '/minis');
-	const gruppe = page.getByRole('group', { name: 'Elias: kommt zur Probe?' }).first();
+	const teil = page.getByRole('region', { name: /^Bitte antworten/ });
+	const gruppe = teil.getByRole('group', { name: 'Elias: kommt zur Probe?' }).first();
 	await expect(gruppe).toBeVisible();
-	const kommt = gruppe.getByRole('button', { name: 'Kommt', exact: true });
-	await kommt.click();
-	await expect(kommt).toHaveAttribute('aria-pressed', 'true');
+	await gruppe.getByRole('button', { name: 'Kommt', exact: true }).click();
+	// Erst der Haken, dann die Meldung; die Zeile geht und die Probe steht unter „Danach“.
 	await expect(page.getByRole('status').getByText(/^Danke für die Antwort\./)).toBeVisible();
+	await expect(gruppe).toHaveCount(0);
+	const danach = page.getByRole('region', { name: 'Danach' });
+	await expect(
+		danach.getByRole('listitem').filter({ hasText: 'Minis-Probe' }).getByText('Du kommst')
+	).toBeVisible();
 });
 
 test('Leitung öffnet die Probe aus „Demnächst“: Stand und wer kommt (P9f2a, P9f2b)', async ({

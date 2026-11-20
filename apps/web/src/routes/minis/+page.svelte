@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -11,10 +12,11 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import BitteAntworten from '#lib/components/minis/BitteAntworten.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import GesuchtHinweis from '#lib/components/minis/GesuchtHinweis.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
-	import ProbenTeil from '#lib/components/minis/extras/ProbenTeil.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -49,6 +51,7 @@
 	import {
 		bestaetigteExtrasIm,
 		darfIchMelden,
+		darfPassen,
 		extraGehtNicht,
 		extraMelden,
 		extraPasst,
@@ -59,9 +62,9 @@
 		probeBeantworten,
 		probenKommend,
 		type ExtraSicht,
+		type ProbeSicht,
 		zeitraumMitExtras
 	} from '#lib/demo/minisExtras.svelte.ts';
-	import { vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -77,7 +80,9 @@
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
+	import { bitteAntworten, familienSatz, type AntwortSache } from '#lib/minis/antworten.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
+	import { PROBE_WORT } from '#lib/minis/extras.ts';
 	import { ICS_DATEINAME, icsText, type IcsTermin } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
@@ -179,6 +184,24 @@
 			? kartenWoche.minis.filter((id) => !minis.includes(id)).map(name)
 			: []
 	);
+	/*
+	 * P9f2b §0b.3: Mehrere Kinder – die Karte zeigt das Kind, das zuerst dran
+	 * ist (mit allen eigenen Kindern derselben Woche). Die übrigen Kinder mit
+	 * eigener kommender Woche stehen darunter in „Weitere Kinder (n)“.
+	 */
+	const weitereKinder = $derived(
+		mehrereMinis && kartenWoche && !kartenWoche.alle
+			? minis
+					.filter((mini) => !kartenWoche.minis.includes(mini))
+					.flatMap((mini) => {
+						const d = dranVon({ ...dranEingabe, miniIds: [mini] });
+						return d.zustand === 'davor' || d.zustand === 'laeuft'
+							? [{ mini, woche: d.woche, tage: d.zustand === 'davor' ? d.tageBis : 0 }]
+							: [];
+					})
+			: []
+	);
+	let weitereKinderAuf = $state(false);
 
 	/*
 	 * Obermini (P9f1, Spez. §1, E-P9f-2): nach Beginn eines Gottesdienstes, bei
@@ -228,8 +251,8 @@
 	function probeAntworten(terminId: string, mini: string, kommt: boolean) {
 		const umkehr = probeBeantworten(terminId, mini, kommt);
 		if (umkehr) melden('Danke für die Antwort.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
 	}
-
 	/*
 	 * Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne
 	 * Namen; seit P9f2a dazu die bestätigten eigenen Extra-Dienste und die
@@ -282,48 +305,63 @@
 		`${wochenZeitraumLang(w.beginn)}${mehrereMinis && !w.alle ? ` · ${eigeneIn(w).map(name).join(', ')}` : ''}`;
 	const tageBis = (tag: string) =>
 		Math.round((Date.parse(`${tag}T12:00`) - Date.parse(`${heute}T12:00`)) / 864e5);
-	/** „ab morgen“, „in 5 Tagen“, „in 1 Woche“, „in 4 Wochen“ (unter 7 Tagen wie die Bühne). */
+	/** Chip in „Danach“: „ab morgen“, „in 5 Tagen“, „in 3 Wo.“ (unter 7 Tagen wie die Bühne). */
 	function abstand(beginn: string): string {
 		const tage = tageBis(beginn);
 		if (tage <= 0) return 'diese Woche';
 		if (tage < 7) return abstandText(tage);
-		return `in ${mehrzahl(Math.round(tage / 7), 'Woche', 'Wochen')}`;
+		return `in ${Math.round(tage / 7)} Wo.`;
 	}
 	const anzahlText = (w: Dienstwoche, kommendeWoche = true) => {
 		const n = derWoche(w).length;
 		if (n) return mehrzahl(n, 'Gottesdienst', 'Gottesdienste');
 		return kommendeWoche ? 'Noch keine Gottesdienste' : 'Keine Gottesdienste im Kalender';
 	};
-	/** Danach: „2 Gottesdienste · in 4 Wochen · Advent“, bei Wochen für alle „Woche für alle“. */
+	/** Danach (P9f2b §0b.3): „2 Gottesdienste · Advent“, bei Wochen für alle „Woche für alle“; der Abstand steht im Chip. */
 	const danachText = (w: Dienstwoche) =>
-		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${abstand(w.beginn)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
+		`${w.alle ? 'Woche für alle' : anzahlText(w)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 	/*
 	 * „Danach“ (P9f2a, Spez. §2.2): Wochen und bestätigte Extra-Dienste nach
 	 * Datum. Sichtbar bis zur zweiten Woche, der Rest unter „Alle weiteren
 	 * Wochen (n)“; n zählt nur Wochen.
 	 */
 	type DanachEintrag =
-		{ art: 'woche'; tag: string; w: Dienstwoche } | { art: 'extra'; tag: string; s: ExtraSicht };
+		| { art: 'woche'; tag: string; w: Dienstwoche }
+		| { art: 'extra'; tag: string; s: ExtraSicht }
+		| { art: 'probe'; tag: string; p: ProbeSicht };
 	const nachTag = (liste: DanachEintrag[]) =>
 		liste.sort((a, b) => a.tag.localeCompare(b.tag) || (a.art === 'woche' ? -1 : 1));
 	const extraTag = (s: ExtraSicht) => s.termin.start.slice(0, 10);
 	const danachGrenze = $derived(weitere[2]?.beginn);
+	// Termine (bestätigte Extras, Proben mit „Kommt“) vor bzw. ab der dritten Woche.
+	const danachTermine = (vorne: boolean) =>
+		[
+			...extrasDabei.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s })),
+			...probenDabei.map((p): DanachEintrag => ({
+				art: 'probe',
+				tag: p.termin.start.slice(0, 10),
+				p
+			}))
+		].filter((e) => !danachGrenze || e.tag < danachGrenze === vorne);
 	const danachVorne = $derived(
 		nachTag([
 			...weitere.slice(0, 2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
-			...extrasDabei
-				.filter((s) => !danachGrenze || extraTag(s) < danachGrenze)
-				.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s }))
+			...danachTermine(true)
 		])
 	);
 	const danachHinten = $derived(
 		nachTag([
 			...weitere.slice(2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
-			...extrasDabei
-				.filter((s) => !!danachGrenze && extraTag(s) >= danachGrenze)
-				.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s }))
+			...(danachGrenze ? danachTermine(false) : [])
 		])
 	);
+	const danachSchluessel = (e: DanachEintrag) =>
+		e.art === 'woche' ? e.w.id : e.art === 'extra' ? e.s.termin.id : e.p.termin.id;
+	const kommtText = (terminId: string) => {
+		const wer = kommtZu(terminId).map(name);
+		if (!fuerKind) return 'Du kommst';
+		return `${wer.join(' und ')} ${wer.length > 1 ? 'kommen' : 'kommt'}`;
+	};
 	const dabeiText = (s: ExtraSicht) => {
 		const wer = minis.filter((mini) => istDabei(s, mini)).map(name);
 		if (!fuerKind) return 'Du bist dabei';
@@ -388,29 +426,6 @@
 		});
 	}
 	/*
-	 * D3 (Spez. §3.3): „Vertretung gesucht“ in „Meine Wochen“ nur, wenn eines
-	 * der eigenen Minis die früheste solche offene Vertretung übernehmen darf.
-	 */
-	const darfEinesDerMinis = (v: Vertretung) => {
-		const woche = demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
-		const g = gd(v.gottesdienstId);
-		return (
-			!!woche &&
-			!!g &&
-			minis.some((miniId) =>
-				darfUebernehmen({
-					vertretung: v,
-					miniId,
-					woche,
-					gottesdienst: g,
-					vertretungen: demo.vertretungen,
-					zeitraeume: demo.zeitraeume
-				})
-			)
-		);
-	};
-	const gesucht = $derived(offene.find(darfEinesDerMinis));
-	/*
 	 * Extra-Dienste (P9f2a, Spez. §2.1): sichtbar ist jeder nicht abgesagte
 	 * Dienst, der noch Minis sucht, und jeder, bei dem ein eigenes Kind
 	 * gemeldet ist, auch abgesagt (`gesuchtFuerMich`), aber nur mit eigenen
@@ -421,6 +436,57 @@
 	const extrasOffen = $derived(
 		extrasGesucht.filter((s) => minis.some((m) => darfIchMelden(s.termin.id, m)))
 	);
+	/*
+	 * „Gesucht“-Hinweis auf „Meine Wochen“ (P9f2b §0b.3): dieselbe Zahl wie am
+	 * Reiter, dazu die Kurzliste „Begräbnis, Hochzeit, eine Vertretung“.
+	 */
+	const gesuchtAnzahl = $derived(offene.length + extrasOffen.length);
+	const gesuchtKurz = $derived([
+		...extrasOffen.map((s) => s.termin.titel),
+		...(offene.length === 0
+			? []
+			: [offene.length === 1 ? 'eine Vertretung' : `${offene.length} Vertretungen`])
+	]);
+	/*
+	 * „Bitte antworten“ (P9f2b §0b.3): Proben ohne Antwort und Einteilungen
+	 * ohne „Passt“, je eigenem Kind. Beantwortete Proben mit „Kommt“ stehen
+	 * danach unter „Danach“. Mehrere Zeilen: alle Knöpfe als Umriss (ein
+	 * gefüllter Knopf je Ansicht).
+	 */
+	const antwortSachen = $derived(
+		minis.length
+			? bitteAntworten({
+					minis,
+					proben,
+					antworten: demo.minisProbenAntworten,
+					extras: extrasGesucht
+				})
+			: []
+	);
+	let laeuftAntwort = $state<string | null>(null);
+	const laeuftIn = (id: string) => (an: boolean) => {
+		laeuftAntwort = an ? id : laeuftAntwort === id ? null : laeuftAntwort;
+	};
+	// Proben, zu denen ein eigenes Kind „Kommt“ gesagt hat (für „Danach“).
+	const kommtZu = (terminId: string) =>
+		minis.filter((mini) => probeAntwort(terminId, mini) === true);
+	const probenDabei = $derived(proben.filter((p) => kommtZu(p.termin.id).length > 0));
+
+	// Untertitel (P9f2b §0b.3): „Jonas ist in 2 Tagen dran · 2 Sachen brauchen eine Antwort“.
+	const tageBisStart = (start: string) =>
+		Math.round((Date.parse(`${start.slice(0, 10)}T12:00`) - Date.parse(`${heute}T12:00`)) / 864e5);
+	const untertitel = $derived.by(() => {
+		if (!minis.length) return 'Dienstwochen, Plan und wo Minis gebraucht werden.';
+		const dran =
+			stand.zustand === 'davor' || stand.zustand === 'laeuft'
+				? {
+						namen: (stand.woche.alle ? minis : stand.minis).map(name),
+						tage: stand.zustand === 'davor' ? stand.tageBis : tageBisStart(stand.naechster.start)
+					}
+				: undefined;
+		return familienSatz({ dran, antworten: antwortSachen.length, fuerKind });
+	});
+
 	// Eine Liste nach Beginn: Vertretungen je Gottesdienst und Extra-Dienste.
 	type GesuchtEintrag =
 		| { art: 'vertretung'; start: string; gruppe: { g: PlanGottesdienst; liste: Vertretung[] } }
@@ -666,8 +732,8 @@
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
-<!-- Schmaler gemeinsamer Kopf (P9f2b §0b.1), wie im Leitungsraum; der Satz wird in T0f zum Lagesatz. -->
-<MinisKopf titel="Minis" untertitel="Dienstwochen, Plan und wo Minis gebraucht werden.">
+<!-- Schmaler gemeinsamer Kopf (P9f2b §0b.1), wie im Leitungsraum; der Untertitel ist der Familien-Satz (§0b.3). -->
+<MinisKopf titel="Minis" {untertitel}>
 	{#snippet info()}
 		<Erklaerung begriff="minis">
 			<dl class="glossar">
@@ -688,7 +754,7 @@
 		optionen={[
 			...(minis.length ? [{ id: 'meine' as const, label: 'Meine Wochen' }] : []),
 			{ id: 'plan', label: 'Plan' },
-			{ id: 'vertretung', label: `Gesucht (${offene.length + extrasOffen.length})` }
+			{ id: 'vertretung', label: `Gesucht (${gesuchtAnzahl})` }
 		]}
 		bind:wert={bereich}
 	/>
@@ -771,16 +837,12 @@
 	</ul>
 {/snippet}
 
-<!-- Kalender als Icon-Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1). -->
+<!-- Kalender als Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1; P9f2b: mit Text). -->
 {#snippet kalender()}
 	{#if kalenderTermine.length}
 		<span class="kalender">
-			<button
-				type="button"
-				class="icon-knopf umriss"
-				aria-label="In meinen Kalender"
-				title="In meinen Kalender"
-				onclick={inKalender}><Icon name="calendar" groesse={20} /></button
+			<Knopf variante="neben" onclick={inKalender}
+				><Icon name="calendar" groesse={18} />In meinen Kalender</Knopf
 			>
 			<Erklaerung
 				titel="Kalender-Datei"
@@ -819,22 +881,140 @@
 	</li>
 {/snippet}
 
-<!-- „Danach“ (P9f2a): eine Woche oder ein bestätigter Extra-Dienst der eigenen Kinder. -->
+<!--
+	„Danach“ (P9f2a; P9f2b §0b.3): eine Zeile je Woche, bestätigtem
+	Extra-Dienst oder Probe mit „Kommt“. Wochen klappen auf (dort „… kann
+	nicht“), rechts der Abstand als Chip („in 3 Wo.“) bzw. „alle“.
+-->
 {#snippet danachZeile(e: DanachEintrag)}
 	{#if e.art === 'woche'}
-		{@render wochenZeile(e.w, true, danachText(e.w))}
-	{:else}
-		{@const tag = extraTag(e.s)}
+		{@const w = e.w}
+		{@const auf = offeneWochen.includes(w.id)}
 		<li>
-			<Zeile titel={e.s.termin.titel} text="{uhrzeit(e.s.termin.start)} · {e.s.termin.ort}">
-				{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
-				{#snippet hinten()}{#if e.s.abgesagt}<MinisStatus
+			<button
+				type="button"
+				class="danach-zeile"
+				aria-expanded={auf}
+				onclick={() => wocheUmschalten(w.id)}
+			>
+				<span class="marke klein bereich" aria-hidden="true"
+					><Datumsmarke
+						von={w.beginn}
+						bis={wochenEnde(w.beginn)}
+						ton={zeitFarbe[zeitDerWoche(w.beginn)]}
+					/></span
+				>
+				<span class="mitte">
+					<span class="titel">{wochenTitel(w)}</span>
+					<span class="text">{danachText(w)}</span>
+				</span>
+				{#if w.alle}<MinisStatus ton="alle" text="alle" />{:else}<span class="chip"
+						>{abstand(w.beginn)}</span
+					>{/if}
+				<span class="pfeil" aria-hidden="true"
+					><Icon name={auf ? 'chevron-up' : 'chevron-down'} groesse={18} /></span
+				>
+			</button>
+			{#if auf}
+				<div class="aufgeklappt">
+					{#if w.alle}<p class="leise">
+							Woche für alle: Wir bitten alle Minis zu ministrieren.
+						</p>{/if}
+					{@render woche(w, !w.alle)}
+				</div>
+			{/if}
+		</li>
+	{:else}
+		{@const t = e.art === 'extra' ? e.s.termin : e.p.termin}
+		{@const abgesagt = e.art === 'extra' ? e.s.abgesagt : e.p.abgesagt}
+		<li>
+			<Zeile titel={t.titel} text="{uhrzeit(t.start)} · {t.ort}">
+				{#snippet vorne()}<span class="marke klein"
+						><Datumsmarke datum={e.tag} ton={zeitFarbe[zeitAm(e.tag)]} /></span
+					>{/snippet}
+				{#snippet hinten()}{#if abgesagt}<MinisStatus
 							ton="abgesagt"
 							text="abgesagt"
-						/>{:else}<MinisStatus ton="gut" text={dabeiText(e.s)} />{/if}{/snippet}
+						/>{:else}<MinisStatus
+							ton="gut"
+							text={e.art === 'extra' ? dabeiText(e.s) : kommtText(t.id)}
+						/>{/if}{/snippet}
 			</Zeile>
 		</li>
 	{/if}
+{/snippet}
+
+<!-- „Bitte antworten“ (P9f2b §0b.3): die Knöpfe je Sache. -->
+{#snippet antwortKnoepfe(s: AntwortSache)}
+	{@const fuer = fuerKind ? `: ${name(s.miniId)}` : ''}
+	{@const wann = `${s.titel}, ${formatTag(s.start)}`}
+	{@const variante = antwortSachen.length > 1 ? 'neben' : 'haupt'}
+	{#if s.art === 'probe'}
+		<div
+			class="antwort-paar"
+			role="group"
+			aria-label="{name(s.miniId)}: kommt zur {PROBE_WORT[s.probeArt]}?"
+		>
+			<ErfolgKnopf
+				{variante}
+				ansage="Danke für die Antwort"
+				pruefen={() => probeAntwort(s.terminId, s.miniId) === undefined}
+				gesperrt={laeuftAntwort === s.id}
+				onlaeuft={laeuftIn(s.id)}
+				onaktion={() => probeAntworten(s.terminId, s.miniId, true)}>Kommt</ErfolgKnopf
+			>
+			<ErfolgKnopf
+				variante="neben"
+				ton="neutral"
+				ansage="Danke für die Antwort"
+				pruefen={() => probeAntwort(s.terminId, s.miniId) === undefined}
+				gesperrt={laeuftAntwort === s.id}
+				onlaeuft={laeuftIn(s.id)}
+				onaktion={() => probeAntworten(s.terminId, s.miniId, false)}>Kommt nicht</ErfolgKnopf
+			>
+		</div>
+	{:else}
+		<ErfolgKnopf
+			{variante}
+			aria-label="Passt{fuer} ({wann})"
+			ansage="Danke, eingetragen"
+			pruefen={() => darfPassen(s.terminId, s.miniId)}
+			gesperrt={laeuftAntwort === s.id}
+			onlaeuft={laeuftIn(s.id)}
+			onaktion={() => extraPasstFuer(s.terminId, s.miniId)}>Passt</ErfolgKnopf
+		>
+		<Knopf
+			variante="leise"
+			aria-label="Geht nicht{fuer} ({wann})"
+			aria-disabled={laeuftAntwort === s.id || undefined}
+			onclick={() => {
+				if (laeuftAntwort !== s.id) extraGehtNichtFuer(s.terminId, s.miniId);
+			}}>Geht nicht</Knopf
+		>
+	{/if}
+{/snippet}
+
+<!-- Mehrere Kinder (P9f2b §0b.3): die übrigen Kinder mit kommender Woche, eingeklappt. -->
+{#snippet weitereKinderTeil()}
+	<div class="weitere-kinder">
+		<button
+			type="button"
+			class="weitere-knopf"
+			aria-expanded={weitereKinderAuf}
+			onclick={() => (weitereKinderAuf = !weitereKinderAuf)}
+			>Weitere Kinder ({weitereKinder.length})<Icon
+				name={weitereKinderAuf ? 'chevron-up' : 'chevron-down'}
+				groesse={18}
+			/></button
+		>
+		{#if weitereKinderAuf}
+			<ul class="zeilen innen-weiss">
+				{#each weitereKinder as k (k.mini)}
+					{@render wochenZeile(k.woche, true, `${name(k.mini)} · ${abstand(k.woche.beginn)}`)}
+				{/each}
+			</ul>
+		{/if}
+	</div>
 {/snippet}
 
 <!-- Vorne in „Mehr“: Icon-Kachel in Sand (D3, Spez. §3.4). -->
@@ -869,179 +1049,148 @@
 {/snippet}
 
 {#if bereich === 'meine'}
-	<div class="meine stapel-abschnitte">
-		{#if stand.zustand === 'keine' && !stand.vertretung}
-			<Leer
-				bild="kalender-leer"
-				titel={vergangene.length ? 'Gerade keine Dienstwoche' : 'Noch keine Dienstwoche'}
-				text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
-			>
-				{#snippet aktion()}
-					<Knopf variante="leise" onclick={() => (bereich = 'plan')}>Zum Plan</Knopf>
-					<!-- Proben und bestätigte Extra-Dienste gibt es auch ohne Dienstwoche. -->
-					{@render kalender()}
-				{/snippet}
-			</Leer>
-			{@render abhakenTeil()}
-		{:else}
-			<div class="haupt-karte">
-				<DienstKarte
-					dran={stand}
-					namen={kartenNamen}
-					{mitWem}
-					{heute}
-					aktionen={kalenderTermine.length ? kalender : undefined}
-				>
-					{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+	<!--
+		„Meine Wochen“ (P9f2b §0b.3): am Handy eine Spalte (Bitte antworten,
+		Nächste Dienstwoche, Mehr, Danach, Gesucht-Hinweis), ab 1024 px
+		Inhaltsbreite zwei Spalten (1,35 : 1). Gemessen wird der Inhalt.
+	-->
+	<div class="meine-rahmen">
+		<div class="meine">
+			<div class="spalte">
+				<BitteAntworten sachen={antwortSachen} {name} mitNamen={fuerKind} zeile={antwortKnoepfe} />
+				{#if stand.zustand === 'keine' && !stand.vertretung}
+					<Leer
+						bild="kalender-leer"
+						titel={vergangene.length ? 'Gerade keine Dienstwoche' : 'Noch keine Dienstwoche'}
+						text="Sobald der Plan veröffentlicht ist, steht die nächste Woche hier."
+					>
+						{#snippet aktion()}
+							<Knopf variante="leise" onclick={() => (bereich = 'plan')}>Zum Plan</Knopf>
+							<!-- Proben und bestätigte Extra-Dienste gibt es auch ohne Dienstwoche. -->
+							{@render kalender()}
+						{/snippet}
+					</Leer>
 					{@render abhakenTeil()}
-				</DienstKarte>
+				{:else}
+					<DienstKarte
+						kompakt
+						dran={stand}
+						namen={kartenNamen}
+						{mitWem}
+						{heute}
+						aktionen={kalenderTermine.length ? kalender : undefined}
+						weitere={weitereKinder.length ? weitereKinderTeil : undefined}
+					>
+						{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+						{@render abhakenTeil()}
+					</DienstKarte>
+				{/if}
 			</div>
-		{/if}
 
-		{#if danachVorne.length}
-			<section class="teil" aria-labelledby="danach-titel">
-				<h2 class="ueberzeile" id="danach-titel">Danach</h2>
-				<ul class="karte zeilen">
-					{#each danachVorne as e (e.art === 'woche' ? e.w.id : e.s.termin.id)}
-						{@render danachZeile(e)}
-					{/each}
-					{#if weitere.length > 2}
+			<div class="spalte">
+				<section class="teil" aria-labelledby="mehr-titel">
+					<h2 class="ueberzeile" id="mehr-titel">Mehr</h2>
+					<ul class="karte zeilen">
 						<li>
 							<Zeile
-								titel="Alle weiteren Wochen ({weitere.length - 2})"
-								aufgeklappt={alleWeiteren}
-								onclick={() => (alleWeiteren = !alleWeiteren)}
+								titel={zeitraumTitel}
+								text={meineZeitraeume.length
+									? mehrzahl(meineZeitraeume.length, 'Zeitraum', 'Zeiträume')
+									: 'Noch kein Zeitraum eingetragen'}
+								aufgeklappt={zeitraumAuf}
+								onclick={() => (zeitraumAuf = !zeitraumAuf)}
+								vorne={kachelZeitraum}
 							/>
+							{#if zeitraumAuf}
+								<div class="aufgeklappt zeitraeume">
+									<p class="leise">
+										{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese
+										Gottesdienste Ersatz gesucht.
+									</p>
+									{#if meineZeitraeume.length}
+										<ul class="zeitraum-liste">
+											{#each meineZeitraeume as z (z.id)}
+												<li>
+													<span>
+														{#if mehrereMinis}<strong>{name(z.miniId)}</strong
+															>{TRENNER}{/if}{tagKurz(z.von)} bis {tagKurz(z.bis)}
+													</span>
+													<button
+														type="button"
+														class="icon-knopf"
+														aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
+														onclick={() => zeitraumLoeschenFragen(z.id, z.von, z.bis)}
+														><Icon name="x" groesse={18} /></button
+													>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+									<div>
+										<Knopf onclick={zeitraumOeffnen}>Zeitraum eintragen</Knopf>
+									</div>
+								</div>
+							{/if}
 						</li>
-						{#if alleWeiteren}
-							{#each danachHinten as e (e.art === 'woche' ? e.w.id : e.s.termin.id)}
+						{#if vergangene.length}
+							<li>
+								<Zeile
+									titel="Vergangene Wochen"
+									text={mehrzahl(vergangene.length, 'Dienstwoche', 'Dienstwochen')}
+									aufgeklappt={vergangenAuf}
+									onclick={() => (vergangenAuf = !vergangenAuf)}
+									vorne={kachelVergangen}
+								/>
+								{#if vergangenAuf}
+									<!-- Vergangenes ohne Knöpfe, die jüngste Woche zuerst. -->
+									<ul class="zeilen eingerueckt">
+										{#each [...vergangene].reverse() as w (w.id)}
+											{@render wochenZeile(w, false, vergangenText(w))}
+										{/each}
+									</ul>
+								{/if}
+							</li>
+						{/if}
+					</ul>
+				</section>
+
+				{#if danachVorne.length}
+					<section class="teil" aria-labelledby="danach-titel">
+						<div class="ueberzeile-zeile">
+							<h2 class="ueberzeile" id="danach-titel">Danach</h2>
+							<button type="button" class="link-knopf" onclick={() => (bereich = 'plan')}
+								>Ganzer Plan<Icon name="chevron-right" groesse={16} /></button
+							>
+						</div>
+						<ul class="karte zeilen">
+							{#each danachVorne as e (danachSchluessel(e))}
 								{@render danachZeile(e)}
 							{/each}
-						{/if}
-					{/if}
-				</ul>
-			</section>
-		{/if}
-
-		<ProbenTeil
-			{proben}
-			{minis}
-			{name}
-			{fuerKind}
-			antwort={probeAntwort}
-			onantwort={probeAntworten}
-		/>
-
-		{#if gesucht}
-			{@const v = gesucht}
-			{@const g = gd(v.gottesdienstId)!}
-			<section class="teil" aria-labelledby="gesucht-titel">
-				<h2 class="ueberzeile" id="gesucht-titel">Vertretung gesucht</h2>
-				<div class="karte gesucht">
-					<div class="gesucht-kopf">
-						<img
-							class="glocke"
-							src={asset(vignetteBild('altarglocke'))}
-							alt=""
-							width="64"
-							height="64"
-						/>
-						<p class="gesucht-worte">
-							<strong>{wann(g)}</strong>
-							<span>{g.titel} · {name(v.von)} kann nicht</span>
-						</p>
-					</div>
-					{#if mehrereMinis}
-						<!-- Bei mehreren eigenen Minis wählt man im Reiter „Gesucht“, wer übernimmt. -->
-						<div class="gesucht-aktion">
-							<Knopf variante="haupt" onclick={() => (bereich = 'vertretung')}>Wer übernimmt?</Knopf
-							>
-						</div>
-					{:else}
-						<div class="gesucht-aktion">
-							<Knopf
-								variante="haupt"
-								aria-label="{uebernehmenText}: {formatTag(g.start)} für {name(v.von)}"
-								onclick={() => uebernehmenFragen(v, g)}>{uebernehmenText}</Knopf
-							>
-						</div>
-					{/if}
-					{#if offene.length > 1}
-						<Zeile
-							titel="Alle Vertretungen ({offene.length})"
-							onclick={() => (bereich = 'vertretung')}
-						/>
-					{/if}
-				</div>
-			</section>
-		{/if}
-
-		<section class="teil" aria-labelledby="mehr-titel">
-			<h2 class="ueberzeile" id="mehr-titel">Mehr</h2>
-			<ul class="karte zeilen">
-				<li>
-					<Zeile
-						titel={zeitraumTitel}
-						text={meineZeitraeume.length
-							? mehrzahl(meineZeitraeume.length, 'Zeitraum', 'Zeiträume')
-							: 'Noch kein Zeitraum eingetragen'}
-						aufgeklappt={zeitraumAuf}
-						onclick={() => (zeitraumAuf = !zeitraumAuf)}
-						vorne={kachelZeitraum}
-					/>
-					{#if zeitraumAuf}
-						<div class="aufgeklappt zeitraeume">
-							<p class="leise">
-								{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese Gottesdienste
-								Ersatz gesucht.
-							</p>
-							{#if meineZeitraeume.length}
-								<ul class="zeitraum-liste">
-									{#each meineZeitraeume as z (z.id)}
-										<li>
-											<span>
-												{#if mehrereMinis}<strong>{name(z.miniId)}</strong>{TRENNER}{/if}{tagKurz(
-													z.von
-												)} bis {tagKurz(z.bis)}
-											</span>
-											<button
-												type="button"
-												class="icon-knopf"
-												aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
-												onclick={() => zeitraumLoeschenFragen(z.id, z.von, z.bis)}
-												><Icon name="x" groesse={18} /></button
-											>
-										</li>
+							{#if weitere.length > 2}
+								<li>
+									<Zeile
+										titel="Alle weiteren Wochen ({weitere.length - 2})"
+										aufgeklappt={alleWeiteren}
+										onclick={() => (alleWeiteren = !alleWeiteren)}
+									/>
+								</li>
+								{#if alleWeiteren}
+									{#each danachHinten as e (danachSchluessel(e))}
+										{@render danachZeile(e)}
 									{/each}
-								</ul>
+								{/if}
 							{/if}
-							<div>
-								<Knopf onclick={zeitraumOeffnen}>Zeitraum eintragen</Knopf>
-							</div>
-						</div>
-					{/if}
-				</li>
-				{#if vergangene.length}
-					<li>
-						<Zeile
-							titel="Vergangene Wochen"
-							text={mehrzahl(vergangene.length, 'Dienstwoche', 'Dienstwochen')}
-							aufgeklappt={vergangenAuf}
-							onclick={() => (vergangenAuf = !vergangenAuf)}
-							vorne={kachelVergangen}
-						/>
-						{#if vergangenAuf}
-							<!-- Vergangenes ohne Knöpfe, die jüngste Woche zuerst. -->
-							<ul class="zeilen eingerueckt">
-								{#each [...vergangene].reverse() as w (w.id)}
-									{@render wochenZeile(w, false, vergangenText(w))}
-								{/each}
-							</ul>
-						{/if}
-					</li>
+						</ul>
+					</section>
 				{/if}
-			</ul>
-		</section>
+
+				<GesuchtHinweis
+					anzahl={gesuchtAnzahl}
+					kurz={gesuchtKurz}
+					onansehen={() => (bereich = 'vertretung')}
+				/>
+			</div>
+		</div>
 	</div>
 {:else if bereich === 'plan'}
 	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe (P9c2: im „⋯“). -->
@@ -1319,11 +1468,162 @@
 		min-width: 0;
 	}
 	/*
-	 * „Meine Wochen“ (D3, Spez. §3): Bühne, Danach, Vertretung gesucht, Mehr
-	 * mit 32 px Abstand (.stapel-abschnitte), eine Spalte bis 720 px.
+	 * „Meine Wochen“ (P9f2b §0b.3): eine Spalte am Handy, ab 1024 px
+	 * Inhaltsbreite zwei Spalten im Verhältnis 1,35 : 1 (Container-Query auf
+	 * den Rahmen, nicht das Fenster). Wie „Heute“ im Leitungsraum.
 	 */
-	.meine {
-		max-width: 720px;
+	.meine-rahmen {
+		container-type: inline-size;
+	}
+	.meine,
+	.spalte {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		min-width: 0;
+	}
+	@container (min-width: 1024px) {
+		.meine {
+			display: grid;
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+			gap: var(--abstand-karten);
+			align-items: start;
+		}
+	}
+	/* Überzeile mit Link-Knopf rechts („Ganzer Plan“). */
+	.ueberzeile-zeile {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 24px;
+	}
+	.link-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		min-height: 44px;
+		margin: -10px 0;
+		padding: 0 var(--abstand-1);
+		border: 0;
+		border-radius: var(--radius-mittel);
+		background: none;
+		color: var(--akzent);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.link-knopf:is(:hover, :focus-visible) {
+		background: var(--akzent-hell);
+	}
+	/* Danach: eine Zeile je Woche, ganz klickbar, rechts Chip und Pfeil (wie `Zeile`). */
+	.danach-zeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		width: 100%;
+		min-height: 44px;
+		padding: var(--abstand-2);
+		border: 0;
+		border-radius: var(--radius-mittel);
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.danach-zeile:is(:hover, :focus-visible) {
+		background: var(--hintergrund);
+	}
+	.mitte {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.mitte .titel {
+		font-weight: 700;
+		font-size: 15px;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.mitte .text {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.pfeil {
+		flex-shrink: 0;
+		display: flex;
+		color: var(--text-leise);
+	}
+	/* Abstand als ruhiger Chip (keine Statusaussage, darum kein MinisStatus). */
+	.chip {
+		flex-shrink: 0;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--farbe-petrol-50);
+		color: var(--akzent-dunkel);
+		font-size: 11px;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	/* Kompakte Datumsmarke (40 px) in „Danach“, wie in „Bitte erledigen“. */
+	.marke.klein :global(.datumsmarke) {
+		flex-basis: 40px;
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+	}
+	.marke.klein :global(.datumsmarke .unten) {
+		font-size: 15px;
+	}
+	.marke.klein :global(.datumsmarke .oben) {
+		font-size: 10px;
+	}
+	/* Zeitraum („20–26“) in 40 px: kleinere Ziffern, damit nichts abgeschnitten wird. */
+	.marke.bereich :global(.datumsmarke .unten) {
+		font-size: 12px;
+		letter-spacing: -0.02em;
+	}
+	/* Mehrere Kinder: „Weitere Kinder (n)“ in der Dienst-Karte. */
+	.weitere-kinder {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+	}
+	.weitere-knopf {
+		display: inline-flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 0;
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.weitere-knopf:is(:hover, :focus-visible) {
+		background: var(--hintergrund);
+	}
+	.innen-weiss {
+		list-style: none;
+		margin: 0;
+		padding: var(--abstand-1);
+		background: var(--flaeche);
+		border-radius: var(--radius-mittel);
+	}
+	.antwort-paar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
 	}
 	.teil {
 		display: flex;
@@ -1404,45 +1704,6 @@
 		border-radius: 12px;
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
-	}
-	.gesucht {
-		border: 1px solid var(--farbe-linie);
-		gap: var(--abstand-3);
-	}
-	/* Am Handy füllt der Knopf die Breite (Vorlage), am PC so breit wie sein Text. */
-	.gesucht-aktion {
-		display: flex;
-		flex-direction: column;
-	}
-	@media (min-width: 600px) {
-		.gesucht-aktion {
-			align-items: flex-start;
-		}
-	}
-	.gesucht-kopf {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-width: 0;
-	}
-	.glocke {
-		flex: 0 0 64px;
-		width: 64px;
-		height: 64px;
-		object-fit: contain;
-		background: var(--farbe-petrol-50);
-		border-radius: var(--radius-mittel);
-	}
-	.gesucht-worte {
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.gesucht-worte span {
-		font-size: 14px;
-		color: var(--text-leise);
-		overflow-wrap: anywhere;
 	}
 	.abhaken-titel {
 		margin: 0;
@@ -1608,22 +1869,6 @@
 	.icon-knopf:focus-visible {
 		background: var(--zweit-flaeche);
 		color: var(--text);
-	}
-	/* Kalender: Icon-Knopf als Umriss, 44 px (wie Knopf „neben“). */
-	.icon-knopf.umriss {
-		width: 44px;
-		height: 44px;
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		transition:
-			background-color 0.15s,
-			border-color 0.15s;
-	}
-	.icon-knopf.umriss:is(:hover, :focus-visible) {
-		border-color: var(--akzent);
-		background: var(--akzent-hell);
 	}
 
 	.wer-wahl {
