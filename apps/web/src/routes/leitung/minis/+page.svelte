@@ -9,6 +9,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisKopf, { type Fakt } from '#lib/components/minis/MinisKopf.svelte';
+	import ErledigenZeile from '#lib/components/minis/ErledigenZeile.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
@@ -72,12 +73,12 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
-	import { vignetteBild } from '#lib/bilder.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		dientBei,
 		gottesdiensteDerWoche,
 		minisZahl,
+		teamNummern,
 		wochenEnde,
 		wochenHinweise,
 		zielGroesse,
@@ -180,12 +181,21 @@
 		)
 	);
 	const offenAnzahl = $derived(erledigen.length);
-	// Svelte kürzt Leerraum am Rand von Blöcken: Leerzeichen als Ausdruck.
-	const LEER = ' ';
+	// P9f2b §0b.2: drei Sachen, der Rest hinter „+ n weitere“.
+	const SACHEN_KURZ = 3;
+	let alleSachen = $state(false);
+	const sichtbareSachen = $derived(alleSachen ? erledigen : erledigen.slice(0, SACHEN_KURZ));
 	const satz = $derived(lageSatz(offenAnzahl, planEnde(veroeffentlicht, heute)));
 
 	// Bühne „Diese Woche“ (D4, Spez. §2.1): Minis, wie sie dienen (bestätigte Vertretungen eingerechnet).
 	const diese = $derived(dieseWoche(veroeffentlicht, heute));
+	// P9f2b §0b.2: Team-Nummer je veröffentlichter Woche, je Ausgabe ab 1 gezählt.
+	const teams = $derived(
+		new Map(
+			demo.ausgaben.flatMap((a) => [...teamNummern(wochenDerAusgabe(a, veroeffentlicht)).entries()])
+		)
+	);
+	const dieseTeam = $derived(diese ? teams.get(diese.id) : undefined);
 	const dieseMinis = $derived(
 		diese && !diese.alle ? minisDerWoche(diese, gottesdienste, demo.vertretungen) : []
 	);
@@ -592,93 +602,76 @@
 
 	{#if bereich === 'heute'}
 		<!--
-			Reiter „Heute“ (D4, Spez. §2): ab genug Breite zwei Spalten, links die
-			Arbeit, rechts Bühne und Überblick (klebt oben, wie im Leitungsraum P7).
+			Reiter „Heute“ (P9f2b §0b.2): am Handy eine Spalte (Bitte erledigen,
+			Diese Woche, dann der Rest), ab 1024 px Inhaltsbreite zwei Spalten
+			(1,35 : 1): links „Bitte erledigen“, rechts „Diese Woche“ und darunter
+			die nächsten Termine.
 		-->
 		<div class="heute-rahmen">
 			<div class="heute">
-				<div class="arbeit">
-					<!--
-						„Bitte erledigen“ (D4, Spez. §2.2): beide bisherigen Listen in einer
-						Karte, nach Datum. Jede Sache ist eine Zeile (ein <li>) mit
-						Datumsmarke, Titel, Text, Status und Knöpfen.
-					-->
-					<section class="teil platz-erledigen" aria-labelledby="erledigen-{uid}">
-						<div class="ueberzeile-zeile">
-							<h2 class="ueberzeile" id="erledigen-{uid}" tabindex="-1" bind:this={erledigenKopf}>
-								Bitte erledigen · {erledigen.length}
-							</h2>
-							<Erklaerung
-								titel="Vertretungen"
-								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
-							/>
-						</div>
-						{#if erledigen.length === 0}
-							<Leer
-								bild="kalender-erledigt"
-								titel="Alles erledigt"
-								text="Gerade wartet nichts auf euch."
-							/>
-						{:else}
-							<ul class="karte zeilen sachen">
-								{#each erledigen as e (erledigenSchluessel(e))}
+				<!--
+					„Bitte erledigen“ (D4, Spez. §2.2; P9f2b §0b.2): eine Karte, jede
+					Sache eine kompakte Zeile (`ErledigenZeile`). Nach drei Sachen
+					„+ n weitere“ zum Aufklappen.
+				-->
+				<section class="teil platz-erledigen" aria-labelledby="erledigen-{uid}">
+					<div class="ueberzeile-zeile">
+						<h2 class="ueberzeile" id="erledigen-{uid}" tabindex="-1" bind:this={erledigenKopf}>
+							Bitte erledigen · {erledigen.length}
+						</h2>
+						<Erklaerung
+							titel="Vertretungen"
+							text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
+						/>
+					</div>
+					{#if erledigen.length === 0}
+						<Leer
+							bild="kalender-erledigt"
+							titel="Alles erledigt"
+							text="Gerade wartet nichts auf euch."
+						/>
+					{:else}
+						<div class="karte sachen-karte">
+							<ul class="sachen" aria-label="Sachen zum Erledigen">
+								{#each sichtbareSachen as e (erledigenSchluessel(e))}
 									{@const g = e.gottesdienst}
 									{@const tag = g.start.slice(0, 10)}
+									{@const farbe = zeitFarbe[zeitAm(tag)]}
 									{#if e.art === 'werWarDa'}
-										<li class="sache" class:feiertag={g.feiertag}>
-											<span class="marke" aria-hidden="true"
-												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
-											>
-											<div class="sache-worte">
-												<h3 class="sache-titel">Wer war da?</h3>
-												<p class="sache-text">
-													{formatTag(g.start)} · {formatUhrzeit(g.start)} ·
-													<span class="gd-titel"
-														>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
-																>Feiertag:</span
-															>{LEER}{/if}{g.titel}</span
-													>
-												</p>
-												<span class="sache-status">
-													<MinisStatus ton="wartet" text="noch offen" />
-												</span>
-											</div>
-											<div class="sache-knoepfe">
+										<ErledigenZeile
+											datum={tag}
+											ton={farbe}
+											titel="Wer war da?"
+											meta="{formatTag(g.start)} · {formatUhrzeit(g.start)} · {g.titel}"
+											feiertag={g.feiertag}
+											status={{ ton: 'wartet', text: 'noch offen' }}
+										>
+											{#snippet knoepfe()}
 												<Knopf
 													variante="haupt"
 													aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
 													onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
 												>
-											</div>
-										</li>
+											{/snippet}
+										</ErledigenZeile>
 									{:else if e.art === 'extra'}
 										{@const wer = name(e.miniId)}
 										{@const bei = extraBei(e.extraArt, g.titel)}
 										{@const voll = istBesetzt(e.terminId)}
-										<li class="sache">
-											<span class="marke" aria-hidden="true"
-												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
-											>
-											<div class="sache-worte">
-												<h3 class="sache-titel">{`${wer} kann ${bei}`}</h3>
-												<p class="sache-text">
-													{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}
-												</p>
-												{#if voll}
-													<p class="sache-text">
-														Ablehnen oder unter Bearbeiten mehr Minis suchen.
-													</p>
-												{/if}
-												<span class="sache-status">
-													{#if voll}
-														<MinisStatus ton="alle" text="Schon besetzt" />
-													{:else}
-														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
-													{/if}
-												</span>
-											</div>
+										<ErledigenZeile
+											datum={tag}
+											ton={farbe}
+											titel={`${wer} kann ${bei}`}
+											meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}"
+											status={voll
+												? { ton: 'alle', text: 'Schon besetzt' }
+												: { ton: 'wartet', text: 'wartet auf Bestätigung' }}
+										>
+											{#snippet zusatz()}
+												{#if voll}<p>Ablehnen oder unter Bearbeiten mehr Minis suchen.</p>{/if}
+											{/snippet}
 											<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
-											<div class="sache-knoepfe">
+											{#snippet knoepfe()}
 												{#if !voll}
 													<ErfolgKnopf
 														variante="haupt"
@@ -703,25 +696,19 @@
 													onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
 													>Ablehnen</ErfolgKnopf
 												>
-											</div>
-										</li>
+											{/snippet}
+										</ErledigenZeile>
 									{:else if e.art === 'extraAbsprung'}
 										<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
 										{@const wer = name(e.miniId)}
-										<li class="sache">
-											<span class="marke" aria-hidden="true"
-												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
-											>
-											<div class="sache-worte">
-												<h3 class="sache-titel">{`${wer} kann doch nicht`}</h3>
-												<p class="sache-text">
-													{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}
-												</p>
-												<span class="sache-status">
-													<MinisStatus ton="fehlt" text="Platz wieder frei" />
-												</span>
-											</div>
-											<div class="sache-knoepfe">
+										<ErledigenZeile
+											datum={tag}
+											ton={farbe}
+											titel={`${wer} kann doch nicht`}
+											meta="{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}"
+											status={{ ton: 'fehlt', text: 'Platz wieder frei' }}
+										>
+											{#snippet knoepfe()}
 												<ErfolgKnopf
 													aria-label="Verstanden: {wer} kann am {formatTag(
 														g.start
@@ -732,47 +719,34 @@
 													onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
 													>Verstanden</ErfolgKnopf
 												>
-											</div>
-										</li>
+											{/snippet}
+										</ErledigenZeile>
 									{:else}
 										{@const v = e.vertretung}
-										<li class="sache" class:feiertag={g.feiertag}>
-											<!-- Das Datum steht im Text: die Marke nicht doppelt vorlesen. -->
-											<span class="marke" aria-hidden="true"
-												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
-											>
-											<div class="sache-worte">
-												<h3 class="sache-titel">
-													{e.art === 'wartet'
-														? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
-														: `${name(v.von)} kann nicht`}
-												</h3>
-												<p class="sache-text">
-													{tagKurz(tag)} · {formatUhrzeit(g.start)} ·
-													<span class="gd-titel"
-														>{#if g.feiertag}<span aria-hidden="true">✦</span><span class="vorlesen"
-																>Feiertag:</span
-															>{LEER}{/if}{g.titel}</span
-													>
-												</p>
-												{#if e.art === 'ohne' && v.automatisch}
-													<p class="sache-text">Aus einem Zeitraum „kann nicht“.</p>
-												{/if}
-												<span class="sache-status">
-													{#if e.art === 'wartet'}
-														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
-													{:else}
-														<MinisStatus ton="gesucht" text="noch ohne Vertretung" />
-													{/if}
-												</span>
-											</div>
-											<!--
+										<!--
 											Nur „Bestätigen“ ist gefüllt, alles andere hat einen Umriss.
 											Ausnahme von „ein gefüllter Knopf je Ansicht“ (Designbild §2):
 											Stehen mehrere Vertretungen an, hat jede Zeile genau einen
 											gefüllten Knopf, die erwartete Hauptaktion (Spez. §2.2).
 										-->
-											<div class="sache-knoepfe">
+										<ErledigenZeile
+											datum={tag}
+											ton={farbe}
+											titel={e.art === 'wartet'
+												? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
+												: `${name(v.von)} kann nicht`}
+											meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.titel}"
+											feiertag={g.feiertag}
+											status={e.art === 'wartet'
+												? { ton: 'wartet', text: 'wartet auf Bestätigung' }
+												: { ton: 'gesucht', text: 'noch ohne Vertretung' }}
+										>
+											{#snippet zusatz()}
+												{#if e.art === 'ohne' && v.automatisch}
+													<p>Aus einem Zeitraum „kann nicht“.</p>
+												{/if}
+											{/snippet}
+											{#snippet knoepfe()}
 												{#if e.art === 'wartet'}
 													<Knopf
 														variante="haupt"
@@ -795,13 +769,59 @@
 														onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
 													>
 												{/if}
-											</div>
-										</li>
+											{/snippet}
+										</ErledigenZeile>
 									{/if}
 								{/each}
 							</ul>
+							{#if erledigen.length > SACHEN_KURZ}
+								<button
+									type="button"
+									class="weitere"
+									aria-expanded={alleSachen}
+									onclick={() => (alleSachen = !alleSachen)}
+									>{alleSachen
+										? 'Weniger zeigen'
+										: `+ ${erledigen.length - SACHEN_KURZ} weitere`}</button
+								>
+							{/if}
+						</div>
+					{/if}
+				</section>
+
+				<!--
+					Rechts „Diese Woche“ (P9f2b §0b.2): kompakt ohne Bild, Team aus
+					`teamNummern`, Oberminis mit Stern. Darunter die nächsten Termine.
+				-->
+				<div class="rechts">
+					<div class="platz-buehne">
+						{#if diese}
+							<Buehne
+								ueber={dieseTeam ? `Diese Woche · Team ${dieseTeam}` : 'Diese Woche'}
+								ueberIcon="calendar-clock"
+								titel={wochenZeitraumLang(diese.beginn)}
+								text={buehneText}
+							>
+								{#if dieseMinis.length}
+									<ul class="marken" aria-label="Minis dieser Woche">
+										{#each dieseMinis as id (id)}
+											<li><Namensmarke vorname={name(id)} obermini={oberminis.has(id)} /></li>
+										{/each}
+									</ul>
+								{/if}
+							</Buehne>
+						{:else}
+							<Leer
+								bild="kalender-leer"
+								titel="Diese Woche"
+								text="Für diese Woche gibt es noch keinen Plan."
+							>
+								{#snippet aktion()}
+									<Knopf onclick={() => (bereich = 'neu')}>Zum neuen Plan</Knopf>
+								{/snippet}
+							</Leer>
 						{/if}
-					</section>
+					</div>
 
 					<!--
 						„Die nächsten Wochen“ (Spez. §2.3): drei Zeilen, die aufklappen.
@@ -894,7 +914,7 @@
 						{/if}
 					</section>
 
-					<!-- P9f2a (Spez. §3.2): nach „Die nächsten Wochen“, am Handy vor „Auf einen Blick“. -->
+					<!-- P9f2a (Spez. §3.2): Extra-Dienste und Proben, bis T0d „Demnächst“ sie ersetzt. -->
 					<div class="platz-extras">
 						<ExtrasLeitung
 							{extras}
@@ -907,45 +927,6 @@
 							onabsagen={absagenFragen}
 							onzuruecknehmen={absageZuruecknehmen}
 						/>
-					</div>
-				</div>
-
-				<!--
-					Rechts Bühne und Überblick. Am Handy stehen sie über bzw. unter der
-					Arbeit (`order`, Spez. §2): Bühne zuerst, „Auf einen Blick“ zuletzt.
-					Die Lesereihenfolge bleibt die des Codes (Arbeit zuerst), die Bühne
-					enthält nur ohne Plan einen Knopf.
-				-->
-				<div class="ueberblick">
-					<div class="platz-buehne">
-						{#if diese}
-							<Buehne
-								ueber="Diese Woche"
-								ueberIcon="calendar-clock"
-								titel={wochenZeitraumLang(diese.beginn)}
-								text={buehneText}
-								bild={vignetteBild('kalender-dran')}
-								bildGroesse="klein"
-							>
-								{#if dieseMinis.length}
-									<ul class="marken" aria-label="Minis dieser Woche">
-										{#each dieseMinis as id (id)}
-											<li><Namensmarke vorname={name(id)} /></li>
-										{/each}
-									</ul>
-								{/if}
-							</Buehne>
-						{:else}
-							<Leer
-								bild="kalender-leer"
-								titel="Diese Woche"
-								text="Für diese Woche gibt es noch keinen Plan."
-							>
-								{#snippet aktion()}
-									<Knopf onclick={() => (bereich = 'neu')}>Zum neuen Plan</Knopf>
-								{/snippet}
-							</Leer>
-						{/if}
 					</div>
 				</div>
 			</div>
@@ -1134,10 +1115,9 @@
 
 <style>
 	/*
-	 * „Heute“ (D4, Spez. §2): eine Spalte am Handy, ab rund 840 px
-	 * Inhaltsbreite (Fenster ab etwa 1100 px, die Seitenleiste zwackt etwas
-	 * ab) zwei Spalten im Verhältnis 2 : 1. Gemessen wird die Inhaltsbreite,
-	 * nicht das Fenster, wie im Leitungsraum (P7).
+	 * „Heute“ (P9f2b §0b.2): eine Spalte am Handy (Bitte erledigen, Diese
+	 * Woche, dann der Rest), ab 1024 px Inhaltsbreite zwei Spalten im
+	 * Verhältnis 1,35 : 1. Gemessen wird die Inhaltsbreite, nicht das Fenster.
 	 */
 	.heute-rahmen {
 		container-type: inline-size;
@@ -1145,52 +1125,26 @@
 	.heute {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-6);
+		gap: var(--abstand-5);
 	}
-	/*
-	 * Am Handy eine Spalte: Bühne, Bitte erledigen, Die nächsten Wochen,
-	 * Extra-Dienste & Proben (P9f2a), Auf einen Blick. Am PC stehen die
-	 * Extra-Dienste links unter den Wochen (in `.arbeit`).
-	 */
-	.arbeit,
-	.ueberblick {
-		display: contents;
-	}
-	.platz-buehne {
-		order: 1;
-	}
-	.platz-erledigen {
-		order: 2;
-	}
-	.platz-wochen {
-		order: 3;
-	}
-	.platz-extras {
-		order: 4;
+	.rechts {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
 		min-width: 0;
 	}
-	@container (min-width: 840px) {
+	.platz-extras {
+		min-width: 0;
+	}
+	@container (min-width: 1024px) {
 		.heute {
 			display: grid;
-			grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
 			gap: var(--abstand-karten);
 			align-items: start;
 		}
-		.arbeit {
-			display: flex;
-			flex-direction: column;
-			gap: var(--abstand-6);
-			min-width: 0;
-		}
-		/* Klebt unter der Kopfleiste am PC (56 px hoch, `Kopfleiste.svelte`). */
-		.ueberblick {
-			display: flex;
-			flex-direction: column;
-			gap: var(--abstand-karten);
-			min-width: 0;
-			position: sticky;
-			top: calc(56px + var(--abstand-4));
-			/* Bühne beginnt auf einer Linie mit der Karte „Bitte erledigen“ (unter deren Überzeile). */
+		/* „Diese Woche“ beginnt auf einer Linie mit der Karte „Bitte erledigen“. */
+		.rechts {
 			margin-top: calc(24px + var(--abstand-2));
 		}
 	}
@@ -1235,69 +1189,35 @@
 		display: flex;
 		flex-direction: column;
 	}
-	/*
-	 * Eine Sache: Marke, Worte, Knöpfe. Am Handy stehen die Knöpfe unter dem
-	 * Text, bündig mit ihm (lange Status bei 390 px, wie in D3); ab 560 px
-	 * Kartenbreite rechts daneben.
-	 */
+	/* „Bitte erledigen“: Zeilen in einer Karte, darunter „+ n weitere“. */
+	.sachen-karte {
+		overflow: hidden;
+	}
 	.sachen {
-		container-type: inline-size;
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
-	.sache {
-		display: grid;
-		grid-template-columns: 48px minmax(0, 1fr);
-		gap: var(--abstand-2) var(--abstand-3);
-		padding: var(--abstand-3) var(--abstand-2);
+	.weitere {
+		display: block;
+		width: 100%;
+		min-height: 44px;
+		border: 0;
 		border-top: 1px solid var(--farbe-linie);
-		min-width: 0;
+		background: transparent;
+		color: var(--akzent);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.15s;
 	}
-	.sache:first-child {
-		border-top: none;
+	.weitere:is(:hover, :focus-visible) {
+		background: var(--hintergrund);
 	}
 	.marke {
 		display: inline-flex;
 		align-self: start;
-	}
-	.sache-worte {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 2px;
-		min-width: 0;
-	}
-	.sache-titel {
-		margin: 0;
-		font-family: var(--schrift-text);
-		font-size: 17px;
-		font-weight: 700;
-		line-height: 1.3;
-		overflow-wrap: anywhere;
-	}
-	.sache-text {
-		margin: 0;
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-		overflow-wrap: anywhere;
-	}
-	.sache-status {
-		display: inline-flex;
-		margin-top: var(--abstand-1);
-	}
-	.sache-knoepfe {
-		grid-column: 2;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-	}
-	@container (min-width: 560px) {
-		.sache {
-			grid-template-columns: 48px minmax(0, 1fr) auto;
-			align-items: center;
-		}
-		.sache-knoepfe {
-			grid-column: 3;
-			justify-content: flex-end;
-		}
 	}
 	/* Bühne: Namensmarken der Woche, umbrechend. */
 	.marken {
@@ -1403,8 +1323,7 @@
 		margin-top: var(--abstand-1);
 	}
 	/* Feiertage wie am Papierplan rot, mit ✦ (P9a). */
-	.feiertag :global(.titel),
-	.feiertag .gd-titel {
+	.feiertag :global(.titel) {
 		color: var(--farbe-wappen-rot);
 		font-weight: 600;
 	}

@@ -4,6 +4,7 @@ import {
 	dientBei,
 	ersatzMeldungen,
 	gottesdiensteDerWoche,
+	teamNummern,
 	teamsBilden,
 	teamZielGroesse,
 	kannMelden,
@@ -303,5 +304,32 @@ describe('Vertretung je Gottesdienst', () => {
 				zeitraum: { miniId: 'm9', von: '2026-11-15', bis: '2026-11-22' }
 			})
 		).toEqual([]);
+	});
+});
+
+describe('teamNummern (P9f2b §0b.2)', () => {
+	const w = (id: string, beginn: string, minis: string[], alle = false): Dienstwoche => ({
+		id,
+		beginn,
+		minis,
+		veroeffentlicht: true,
+		...(alle ? { alle } : {})
+	});
+	it('gleiche Minis-Menge, gleiche Nummer, in der Reihenfolge des ersten Auftretens', () => {
+		const n = teamNummern([
+			w('c', '2026-11-29', ['b', 'a']),
+			w('a', '2026-11-15', ['a', 'b']),
+			w('b', '2026-11-22', ['c', 'd'])
+		]);
+		expect([...n.entries()].sort()).toEqual([
+			['a', 1],
+			['b', 2],
+			['c', 1]
+		]);
+	});
+	it('Wochen für alle bekommen keine Nummer', () => {
+		const n = teamNummern([w('a', '2026-11-15', ['a']), w('x', '2026-11-22', [], true)]);
+		expect(n.has('x')).toBe(false);
+		expect(n.get('a')).toBe(1);
 	});
 });

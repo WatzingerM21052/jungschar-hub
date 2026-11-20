@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
 import MinisKopf from './MinisKopf.svelte';
+import ErledigenProbe from '../test/ErledigenProbe.svelte';
 
 /*
  * Rework P9f2b, Block 0 (Spez. §0b): neue Bausteine der Minis-Seiten.
@@ -69,5 +70,37 @@ describe('MinisKopf (§0b.1)', () => {
 		await expect
 			.poll(() => knopf.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1)
 			.toBe(true);
+	});
+});
+
+describe('ErledigenZeile (§0b.2)', () => {
+	it('Datumsmarke 40 px, Titel und Chip in einer Zeile, Meta darunter, Knöpfe rechts', async () => {
+		await page.viewport(1440, 900);
+		const { container } = await render(ErledigenProbe);
+		const zeile = page.getByRole('listitem');
+		await expect.element(zeile).toBeVisible();
+		const li = zeile.element();
+		const marke = li.querySelector('.datumsmarke')!.getBoundingClientRect();
+		expect(Math.round(marke.width)).toBe(40);
+		const titel = li.querySelector('h3')!.getBoundingClientRect();
+		const chip = li.querySelector('.status')!.getBoundingClientRect();
+		const meta = li.querySelector('.meta')!.getBoundingClientRect();
+		const knopf = li.querySelector('button')!.getBoundingClientRect();
+		expect(Math.abs(titel.top + titel.height / 2 - (chip.top + chip.height / 2))).toBeLessThan(6);
+		expect(chip.left).toBeGreaterThan(titel.right - 1);
+		expect(meta.top).toBeGreaterThanOrEqual(titel.bottom - 1);
+		expect(knopf.left).toBeGreaterThan(meta.right);
+		expect(container.querySelector('.gedaempft')).toBeNull();
+	});
+
+	it('am Handy die Knöpfe unter dem Text; gedaempft setzt die Klasse', async () => {
+		await page.viewport(390, 844);
+		await render(ErledigenProbe, { gedaempft: true });
+		const li = page.getByRole('listitem').element();
+		const meta = li.querySelector('.meta')!.getBoundingClientRect();
+		const knopf = li.querySelector('button')!.getBoundingClientRect();
+		expect(knopf.top).toBeGreaterThan(meta.top);
+		expect(knopf.top).toBeGreaterThanOrEqual(meta.bottom - 1);
+		expect(li.classList.contains('gedaempft')).toBe(true);
 	});
 });

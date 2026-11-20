@@ -489,3 +489,23 @@ export function ersatzMeldungen(eingabe: {
 				}))
 		);
 }
+
+/**
+ * Team-Nummer je Dienstwoche (Rework P9f2b §0b.2): Veröffentlichte Wochen
+ * speichern kein Team. Innerhalb der übergebenen Wochen (der Aufrufer gibt
+ * eine Ausgabe, `wochenDerAusgabe`) bekommen Wochen mit gleicher Minis-Menge
+ * dieselbe Nummer, in der Reihenfolge des ersten Auftretens (nach `beginn`),
+ * ab 1. Wochen für alle und leere Wochen bekommen keine Nummer. Eine von
+ * Hand veränderte Woche bekommt dadurch eine eigene, höhere Nummer.
+ */
+export function teamNummern(wochen: readonly Dienstwoche[]): Map<string, number> {
+	const nummern = new Map<string, number>();
+	const teams = new Map<string, number>();
+	for (const w of [...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn))) {
+		if (w.alle || w.minis.length === 0) continue;
+		const schluessel = [...w.minis].sort().join('|');
+		if (!teams.has(schluessel)) teams.set(schluessel, teams.size + 1);
+		nummern.set(w.id, teams.get(schluessel)!);
+	}
+	return nummern;
+}

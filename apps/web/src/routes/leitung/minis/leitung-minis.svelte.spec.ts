@@ -6,7 +6,8 @@ import { meldungen } from '#lib/meldung.svelte.ts';
 import { wochenZeitraumLang } from '#lib/demo/minis.ts';
 import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 import { offeneVertretungen } from '#lib/leitung.ts';
-import { gottesdiensteDerWoche, tagPlus } from '#lib/minis/dienstwochen.ts';
+import { gottesdiensteDerWoche, tagPlus, teamNummern } from '#lib/minis/dienstwochen.ts';
+import { wochenDerAusgabe } from '#lib/minis/katalog.ts';
 import { erfassungVon, zuErfassen } from '#lib/minis/gerechtigkeit.ts';
 import { formatTag } from '#lib/format.ts';
 import {
@@ -315,6 +316,56 @@ describe('Leitung: Minis-Plan, D4 „Bitte erledigen“', () => {
 		expect(abschnitt.element().querySelectorAll('.knopf.haupt').length).toBe(1);
 	});
 
+	// P9f2b §0b.2: nach drei Sachen „+ n weitere“ zum Aufklappen.
+	it('mehr als drei Sachen: drei Zeilen und „+ n weitere“, Klick zeigt alle', async () => {
+		anmelden('mitglied');
+		expect(extraMelden('x-start-begraebnis', 'k-elias')).not.toBeNull();
+		anmelden('minis');
+		// Dazu eine zweite offene Abmeldung in derselben Woche.
+		const o = v('v-start-offen')!;
+		const woche = demo.dienstwochen.find((x) => x.id === o.dienstwocheId)!;
+		const anderer = woche.minis.find((id) => id !== o.von)!;
+		demo.vertretungen.push({ ...o, id: 'v-test-zwei', von: anderer });
+		await render(Seite);
+		const abschnitt = page.getByRole('region', { name: 'Bitte erledigen · 4' });
+		await expect.element(abschnitt).toBeVisible();
+		const liste = abschnitt.getByRole('list', { name: 'Sachen zum Erledigen' });
+		expect(liste.getByRole('listitem').elements()).toHaveLength(3);
+		const weitere = abschnitt.getByRole('button', { name: '+ 1 weitere' });
+		await expect.element(weitere).toHaveAttribute('aria-expanded', 'false');
+		await weitere.click();
+		await expect.poll(() => liste.getByRole('listitem').elements().length).toBe(4);
+		const knopf = abschnitt.getByRole('button', { name: 'Weniger zeigen' });
+		await expect.element(knopf).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(knopf).toHaveFocus();
+	});
+
+	it('ab 1024 px Inhaltsbreite „Bitte erledigen“ links, „Diese Woche“ rechts', async () => {
+		anmelden('minis');
+		await page.viewport(1440, 900);
+		try {
+			await render(Seite);
+			const links = page.getByRole('region', { name: /^Bitte erledigen/ }).element();
+			const w = dieseWoche(
+				demo.dienstwochen.filter((x) => x.veroeffentlicht),
+				jetztLokal().slice(0, 10)
+			)!;
+			const rechts = page.getByRole('region', { name: wochenZeitraumLang(w.beginn) }).element();
+			expect(rechts.getBoundingClientRect().left).toBeGreaterThan(
+				links.getBoundingClientRect().right - 1
+			);
+			expect(
+				Math.abs(rechts.getBoundingClientRect().top - links.getBoundingClientRect().top)
+			).toBeLessThan(60);
+			await page.viewport(390, 844);
+			await expect
+				.poll(() => rechts.getBoundingClientRect().top > links.getBoundingClientRect().bottom - 1)
+				.toBe(true);
+		} finally {
+			await page.viewport(1280, 800);
+		}
+	});
+
 	it('leer: „Alles erledigt“ mit Kalender-Haken', async () => {
 		anmelden('minis');
 		demo.vertretungen = [];
@@ -336,7 +387,13 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 		const w = dieseWoche(veroeffentlicht(), heute())!;
 		const buehne = page.getByRole('region', { name: wochenZeitraumLang(w.beginn) });
 		await expect.element(buehne).toBeVisible();
-		await expect.element(buehne.getByText('Diese Woche')).toBeVisible();
+		// P9f2b §0b.2: Überzeile mit Team, kein Bild mehr.
+		const a = demo.ausgaben.find((x) => x.beginn <= w.beginn && w.beginn <= x.ende);
+		const team = a ? teamNummern(wochenDerAusgabe(a, veroeffentlicht())).get(w.id) : undefined;
+		await expect
+			.element(buehne.getByText(team ? `Diese Woche · Team ${team}` : 'Diese Woche'))
+			.toBeVisible();
+		expect(buehne.element().querySelector('img')).toBeNull();
 		if (w.alle) {
 			await expect.element(buehne.getByText('Woche für alle')).toBeVisible();
 		} else {
@@ -348,6 +405,21 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 			expect(
 				buehne.getByRole('list', { name: 'Minis dieser Woche' }).getByRole('listitem').elements()
 			).toHaveLength(ids.length);
+			// Oberminis mit Stern, für Screenreader „Obermini“.
+			const ober = new Set(
+				alleMinis()
+					.filter((m) => m.obermini)
+					.map((m) => m.id)
+			);
+			const marken = buehne
+				.getByRole('list', { name: 'Minis dieser Woche' })
+				.getByRole('listitem')
+				.elements();
+			expect(marken.filter((m) => m.querySelector('.stern')).length).toBe(
+				ids.filter((id) => ober.has(id)).length
+			);
+			for (const m of marken)
+				if (m.querySelector('.stern')) expect(m.textContent).toContain(', Obermini');
 		}
 	});
 
