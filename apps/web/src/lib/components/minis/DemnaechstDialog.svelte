@@ -22,7 +22,9 @@
 	 * bisher aufgeklappt). Extra-Dienst: Stand, wer bestätigt bzw. gemeldet
 	 * ist, „Bearbeiten“ und „Absagen“ (abgesagt nur „Absage zurücknehmen“).
 	 * Probe: „Wer kommt?“ in drei Gruppen, „Bearbeiten“ und „Absagen“.
-	 * Die Aktionen schließen erst den Dialog und rufen dann die Seite; die
+	 * „Bearbeiten“ schließt erst den Dialog und ruft dann die Seite.
+	 * „Absagen“ und „Absage zurücknehmen“ lassen ihn offen (Review W1): Die
+	 * Rückfrage steht darüber, danach zeigt der Dialog den neuen Stand. Die
 	 * Rechte prüft die Seite. „Fertig“ schließt nur.
 	 */
 	let {
@@ -73,11 +75,20 @@
 		{ wort: 'Noch offen', ids: s.offen }
 	];
 
-	function dann(aktion: (terminId: string) => void) {
+	let inhalt = $state<HTMLElement>();
+	function dann(aktion: (terminId: string) => void, schliessen = false) {
 		if (!eintrag || eintrag.art === 'gottesdienst') return;
 		const id = eintrag.terminId;
-		offen = false;
+		if (schliessen) offen = false;
 		aktion(id);
+		if (schliessen) return;
+		// Der gedrückte Knopf kann danach fehlen („Absage zurücknehmen“): Fokus auf den Titel.
+		setTimeout(() => {
+			if (document.activeElement && document.activeElement !== document.body) return;
+			const titel = inhalt?.closest('dialog')?.querySelector<HTMLElement>('h2');
+			titel?.setAttribute('tabindex', '-1');
+			titel?.focus();
+		});
 	}
 </script>
 
@@ -92,7 +103,7 @@
 		abbrechen={false}
 		onbestaetigen={() => {}}
 	>
-		<div class="inhalt">
+		<div class="inhalt" bind:this={inhalt}>
 			{#if eintrag.art === 'gottesdienst'}
 				{@render woche?.(eintrag.wocheId)}
 			{:else if eintrag.art === 'extra' && extra}
@@ -144,7 +155,7 @@
 					{#if abgesagt}
 						<Knopf onclick={() => dann(onzuruecknehmen)}>Absage zurücknehmen</Knopf>
 					{:else}
-						<Knopf onclick={() => dann(onbearbeiten)}>Bearbeiten</Knopf>
+						<Knopf onclick={() => dann(onbearbeiten, true)}>Bearbeiten</Knopf>
 						<Knopf variante="gefahr" onclick={() => dann(onabsagen)}>Absagen</Knopf>
 					{/if}
 				</div>

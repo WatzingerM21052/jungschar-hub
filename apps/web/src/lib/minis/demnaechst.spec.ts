@@ -124,4 +124,67 @@ describe('Demnächst (P9f2b §0b.2)', () => {
 		expect(g[0].titel).toBe('Woche 27. Dez–2. Jän');
 		expect(g[0].eintraege[0]).toMatchObject({ icon: 'smile', stand: '1 kommt', ton: 'gut' });
 	});
+
+	// Review K1: Extra-Dienste und Proben immer alle kommenden; nach dem Fenster in „Später“.
+	it('Extra und Probe nach drei Wochen stehen in „Später“, Gottesdienste nicht', () => {
+		const g = demnaechst({
+			...basis,
+			extras: [
+				...basis.extras,
+				{
+					extra: { terminId: 'x-9', art: 'hochzeit' as const, gesucht: 2, meldungen: [] },
+					termin: { id: 'x-9', start: '2026-12-20T14:00', titel: 'Hochzeit', ort: 'Kirche' },
+					abgesagt: false
+				},
+				{
+					extra: { terminId: 'x-8', art: 'begraebnis' as const, gesucht: 2, meldungen: [] },
+					termin: { id: 'x-8', start: '2027-01-08T10:00', titel: 'Begräbnis', ort: 'Friedhof' },
+					abgesagt: true
+				}
+			],
+			proben: [
+				...basis.proben,
+				{
+					termin: { id: 'p-9', start: '2026-12-19T10:00', titel: 'Minis-Probe', ort: 'Pfarrsaal' },
+					art: 'probe' as const,
+					abgesagt: false,
+					kommen: 0
+				}
+			]
+		});
+		const spaeter = g.at(-1)!;
+		expect(spaeter).toMatchObject({ titel: 'Später', spaeter: true });
+		expect(spaeter.eintraege.map((e) => e.id)).toEqual(['p-9', 'x-9', 'x-8']);
+		expect(spaeter.eintraege[2]).toMatchObject({ stand: 'abgesagt', abgesagt: true });
+		// Der Gottesdienst „Zu weit“ (20. Dez.) bleibt draußen; davor nichts in „Später“.
+		expect(g.flatMap((x) => x.eintraege).some((e) => e.id === 'g-9')).toBe(false);
+		expect(g.slice(0, -1).every((x) => !x.spaeter)).toBe(true);
+		// Vergangenes kommt nicht.
+		const alt = demnaechst({ ...basis, heute: '2027-02-01' });
+		expect(alt).toEqual([]);
+	});
+
+	// Review S1: offene Abmeldung ohne bestätigte Vertretung zeigt, wie viele fehlen.
+	it('offene Abmeldungen: „1 fehlt“ bzw. „2 fehlen“ (fehlt)', () => {
+		const v = (id: string, von: string, extra = {}) => ({
+			id,
+			dienstwocheId: 'dw-b',
+			gottesdienstId: 'g-1',
+			von,
+			bestaetigt: false,
+			...extra
+		});
+		const nur = (vertretungen: ReturnType<typeof v>[]) =>
+			demnaechst({ ...basis, vertretungen, extras: [], proben: [] })[0].eintraege[0];
+		expect(nur([v('v1', 'a')])).toMatchObject({ stand: '1 fehlt', ton: 'fehlt' });
+		expect(nur([v('v1', 'a'), v('v2', 'b', { uebernimmt: 'z' })])).toMatchObject({
+			stand: '2 fehlen',
+			ton: 'fehlt'
+		});
+		// Bestätigt mit Ersatz: niemand fehlt.
+		expect(nur([v('v1', 'a', { uebernimmt: 'z', bestaetigt: true })])).toMatchObject({
+			stand: '6 Minis',
+			ton: 'gut'
+		});
+	});
 });

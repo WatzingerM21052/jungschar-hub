@@ -8,6 +8,8 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import { asset } from '$app/paths';
+	import { leerBild } from '#lib/bilder.ts';
 	import MinisKopf, { type Fakt } from '#lib/components/minis/MinisKopf.svelte';
 	import Demnaechst from '#lib/components/minis/Demnaechst.svelte';
 	import DemnaechstDialog from '#lib/components/minis/DemnaechstDialog.svelte';
@@ -506,7 +508,21 @@
 		probeNr += 1;
 		probeOffen = true;
 	}
+	/*
+	 * Review W1: Nach „Bearbeiten“ aus „Demnächst“ kommt der Fokus beim
+	 * Schließen des Formulars auf die Zeile des Termins zurück.
+	 */
+	let zurueckZu = $state<string | null>(null);
+	$effect(() => {
+		if (!zurueckZu || extraOffen || probeOffen) return;
+		const id = zurueckZu;
+		zurueckZu = null;
+		setTimeout(() =>
+			document.querySelector<HTMLElement>(`[data-eintrag="${CSS.escape(id)}"]`)?.focus()
+		);
+	});
 	function bearbeiten(terminId: string) {
+		zurueckZu = terminId;
 		const p = proben.find((x) => x.termin.id === terminId);
 		if (p) probeOeffnen(p);
 		else {
@@ -618,198 +634,198 @@
 
 	{#if bereich === 'heute'}
 		<!--
-			Reiter „Heute“ (P9f2b §0b.2): am Handy eine Spalte (Bitte erledigen,
-			Diese Woche, dann der Rest), ab 1024 px Inhaltsbreite zwei Spalten
-			(1,35 : 1): links „Bitte erledigen“, rechts „Diese Woche“ und darunter
-			die nächsten Termine.
+			Reiter „Heute“ (P9f2b §0b.2, Review W4): am Handy eine Spalte (Bitte
+			erledigen, Diese Woche, Demnächst), ab 1024 px Inhaltsbreite zwei
+			Spalten (1,35 : 1): links „Bitte erledigen“ und darunter „Diese
+			Woche“, rechts nur die Zeitleiste „Demnächst“.
 		-->
 		<div class="heute-rahmen">
 			<div class="heute">
-				<!--
+				<div class="links">
+					<!--
 					„Bitte erledigen“ (D4, Spez. §2.2; P9f2b §0b.2): eine Karte, jede
 					Sache eine kompakte Zeile (`ErledigenZeile`). Nach drei Sachen
 					„+ n weitere“ zum Aufklappen.
 				-->
-				<section class="teil platz-erledigen" aria-labelledby="erledigen-{uid}">
-					<div class="ueberzeile-zeile">
-						<h2 class="ueberzeile" id="erledigen-{uid}" tabindex="-1" bind:this={erledigenKopf}>
-							Bitte erledigen · {erledigen.length}
-						</h2>
-						<Erklaerung
-							titel="Vertretungen"
-							text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
-						/>
-					</div>
-					{#if erledigen.length === 0}
-						<Leer
-							bild="kalender-erledigt"
-							titel="Alles erledigt"
-							text="Gerade wartet nichts auf euch."
-						/>
-					{:else}
-						<div class="karte sachen-karte">
-							<ul class="sachen" aria-label="Sachen zum Erledigen">
-								{#each sichtbareSachen as e (erledigenSchluessel(e))}
-									{@const g = e.gottesdienst}
-									{@const tag = g.start.slice(0, 10)}
-									{@const farbe = zeitFarbe[zeitAm(tag)]}
-									{#if e.art === 'werWarDa'}
-										<ErledigenZeile
-											datum={tag}
-											ton={farbe}
-											titel="Wer war da?"
-											meta="{formatTag(g.start)} · {formatUhrzeit(g.start)} · {g.titel}"
-											feiertag={g.feiertag}
-											status={{ ton: 'wartet', text: 'noch offen' }}
-										>
-											{#snippet knoepfe()}
-												<Knopf
-													variante="haupt"
-													aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
-													onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
-												>
-											{/snippet}
-										</ErledigenZeile>
-									{:else if e.art === 'extra'}
-										{@const wer = name(e.miniId)}
-										{@const bei = extraBei(e.extraArt, g.titel)}
-										{@const voll = istBesetzt(e.terminId)}
-										<ErledigenZeile
-											datum={tag}
-											ton={farbe}
-											titel={`${wer} kann ${bei}`}
-											meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}"
-											status={voll
-												? { ton: 'alle', text: 'Schon besetzt' }
-												: { ton: 'wartet', text: 'wartet auf Bestätigung' }}
-										>
-											{#snippet zusatz()}
-												{#if voll}<p>Ablehnen oder unter Bearbeiten mehr Minis suchen.</p>{/if}
-											{/snippet}
-											<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
-											{#snippet knoepfe()}
-												{#if !voll}
-													<ErfolgKnopf
+					<section class="teil platz-erledigen" aria-labelledby="erledigen-{uid}">
+						<div class="ueberzeile-zeile">
+							<h2 class="ueberzeile" id="erledigen-{uid}" tabindex="-1" bind:this={erledigenKopf}>
+								Bitte erledigen · {erledigen.length}
+							</h2>
+							<Erklaerung
+								titel="Vertretungen"
+								text="Eine Vertretung gilt erst, wenn ihr sie bestätigt. So ist immer klar, wer kommt. Abmeldungen ohne Vertretung gehen an alle Minis; wer am Telefon oder persönlich zusagt, tragt ihr selbst ein. Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse. Nach jedem Gottesdienst hakt ihr ab, wer da war; das zählt für einen gerechten nächsten Plan."
+							/>
+						</div>
+						{#if erledigen.length === 0}
+							<!-- Review W4: kompakt in einer Zeile statt der großen Leer-Karte. -->
+							<div class="karte erledigt">
+								<img src={asset(leerBild('kalender-erledigt'))} alt="" width="48" height="48" />
+								<p><strong>Alles erledigt</strong> <span>Gerade wartet nichts auf euch.</span></p>
+							</div>
+						{:else}
+							<div class="karte sachen-karte">
+								<ul class="sachen" aria-label="Sachen zum Erledigen">
+									{#each sichtbareSachen as e (erledigenSchluessel(e))}
+										{@const g = e.gottesdienst}
+										{@const tag = g.start.slice(0, 10)}
+										{@const farbe = zeitFarbe[zeitAm(tag)]}
+										{#if e.art === 'werWarDa'}
+											<ErledigenZeile
+												datum={tag}
+												ton={farbe}
+												titel="Wer war da?"
+												meta="{formatTag(g.start)} · {formatUhrzeit(g.start)} · {g.titel}"
+												feiertag={g.feiertag}
+												status={{ ton: 'wartet', text: 'noch offen' }}
+											>
+												{#snippet knoepfe()}
+													<Knopf
 														variante="haupt"
-														aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
-														ansage="Bestätigt"
-														pruefen={() => darfBestaetigen(e.terminId, e.miniId)}
+														aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
+														onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
+													>
+												{/snippet}
+											</ErledigenZeile>
+										{:else if e.art === 'extra'}
+											{@const wer = name(e.miniId)}
+											{@const bei = extraBei(e.extraArt, g.titel)}
+											{@const voll = istBesetzt(e.terminId)}
+											<ErledigenZeile
+												datum={tag}
+												ton={farbe}
+												titel={`${wer} kann ${bei}`}
+												meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}"
+												status={voll
+													? { ton: 'alle', text: 'Schon besetzt' }
+													: { ton: 'wartet', text: 'wartet auf Bestätigung' }}
+											>
+												{#snippet zusatz()}
+													{#if voll}<p>Ablehnen oder unter Bearbeiten mehr Minis suchen.</p>{/if}
+												{/snippet}
+												<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
+												{#snippet knoepfe()}
+													{#if !voll}
+														<ErfolgKnopf
+															variante="haupt"
+															aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
+															ansage="Bestätigt"
+															pruefen={() => darfBestaetigen(e.terminId, e.miniId)}
+															gesperrt={laeuftSache === erledigenSchluessel(e)}
+															onlaeuft={laeuftIn(erledigenSchluessel(e))}
+															fokusZiel={() => erledigenKopf}
+															onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
+															>Bestätigen</ErfolgKnopf
+														>
+													{/if}
+													<ErfolgKnopf
+														ton="neutral"
+														aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
+														ansage="Abgelehnt"
+														pruefen={() => darfAblehnen(e.terminId, e.miniId)}
 														gesperrt={laeuftSache === erledigenSchluessel(e)}
 														onlaeuft={laeuftIn(erledigenSchluessel(e))}
 														fokusZiel={() => erledigenKopf}
-														onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
-														>Bestätigen</ErfolgKnopf
+														onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
+														>Ablehnen</ErfolgKnopf
 													>
-												{/if}
-												<ErfolgKnopf
-													ton="neutral"
-													aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
-													ansage="Abgelehnt"
-													pruefen={() => darfAblehnen(e.terminId, e.miniId)}
-													gesperrt={laeuftSache === erledigenSchluessel(e)}
-													onlaeuft={laeuftIn(erledigenSchluessel(e))}
-													fokusZiel={() => erledigenKopf}
-													onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
-													>Ablehnen</ErfolgKnopf
-												>
-											{/snippet}
-										</ErledigenZeile>
-									{:else if e.art === 'extraAbsprung'}
-										<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
-										{@const wer = name(e.miniId)}
-										<ErledigenZeile
-											datum={tag}
-											ton={farbe}
-											titel={`${wer} kann doch nicht`}
-											meta="{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}"
-											status={{ ton: 'fehlt', text: 'Platz wieder frei' }}
-										>
-											{#snippet knoepfe()}
-												<ErfolgKnopf
-													aria-label="Verstanden: {wer} kann am {formatTag(
-														g.start
-													)} doch nicht ({g.titel})"
-													ansage="Erledigt"
-													pruefen={() => darfAbsprungQuittieren(e.terminId, e.miniId)}
-													fokusZiel={() => erledigenKopf}
-													onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
-													>Verstanden</ErfolgKnopf
-												>
-											{/snippet}
-										</ErledigenZeile>
-									{:else}
-										{@const v = e.vertretung}
-										<!--
+												{/snippet}
+											</ErledigenZeile>
+										{:else if e.art === 'extraAbsprung'}
+											<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
+											{@const wer = name(e.miniId)}
+											<ErledigenZeile
+												datum={tag}
+												ton={farbe}
+												titel={`${wer} kann doch nicht`}
+												meta="{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}"
+												status={{ ton: 'fehlt', text: 'Platz wieder frei' }}
+											>
+												{#snippet knoepfe()}
+													<ErfolgKnopf
+														aria-label="Verstanden: {wer} kann am {formatTag(
+															g.start
+														)} doch nicht ({g.titel})"
+														ansage="Erledigt"
+														pruefen={() => darfAbsprungQuittieren(e.terminId, e.miniId)}
+														fokusZiel={() => erledigenKopf}
+														onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
+														>Verstanden</ErfolgKnopf
+													>
+												{/snippet}
+											</ErledigenZeile>
+										{:else}
+											{@const v = e.vertretung}
+											<!--
 											Nur „Bestätigen“ ist gefüllt, alles andere hat einen Umriss.
 											Ausnahme von „ein gefüllter Knopf je Ansicht“ (Designbild §2):
 											Stehen mehrere Vertretungen an, hat jede Zeile genau einen
 											gefüllten Knopf, die erwartete Hauptaktion (Spez. §2.2).
 										-->
-										<ErledigenZeile
-											datum={tag}
-											ton={farbe}
-											titel={e.art === 'wartet'
-												? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
-												: `${name(v.von)} kann nicht`}
-											meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.titel}"
-											feiertag={g.feiertag}
-											status={e.art === 'wartet'
-												? { ton: 'wartet', text: 'wartet auf Bestätigung' }
-												: { ton: 'gesucht', text: 'noch ohne Vertretung' }}
-										>
-											{#snippet zusatz()}
-												{#if e.art === 'ohne' && v.automatisch}
-													<p>Aus einem Zeitraum „kann nicht“.</p>
-												{/if}
-											{/snippet}
-											{#snippet knoepfe()}
-												{#if e.art === 'wartet'}
-													<Knopf
-														variante="haupt"
-														aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
-															g.start
-														)} für {name(v.von)}"
-														onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
-													>
-													<Knopf
-														aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
-															g.start
-														)} für {name(v.von)}"
-														onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
-													>
-												{:else}
-													<Knopf
-														aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(
-															g.start
-														)}"
-														onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
-													>
-												{/if}
-											{/snippet}
-										</ErledigenZeile>
-									{/if}
-								{/each}
-							</ul>
-							{#if erledigen.length > SACHEN_KURZ}
-								<button
-									type="button"
-									class="weitere"
-									aria-expanded={alleSachen}
-									onclick={() => (alleSachen = !alleSachen)}
-									>{alleSachen
-										? 'Weniger zeigen'
-										: `+ ${erledigen.length - SACHEN_KURZ} weitere`}</button
-								>
-							{/if}
-						</div>
-					{/if}
-				</section>
+											<ErledigenZeile
+												datum={tag}
+												ton={farbe}
+												titel={e.art === 'wartet'
+													? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
+													: `${name(v.von)} kann nicht`}
+												meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.titel}"
+												feiertag={g.feiertag}
+												status={e.art === 'wartet'
+													? { ton: 'wartet', text: 'wartet auf Bestätigung' }
+													: { ton: 'gesucht', text: 'noch ohne Vertretung' }}
+											>
+												{#snippet zusatz()}
+													{#if e.art === 'ohne' && v.automatisch}
+														<p>Aus einem Zeitraum „kann nicht“.</p>
+													{/if}
+												{/snippet}
+												{#snippet knoepfe()}
+													{#if e.art === 'wartet'}
+														<Knopf
+															variante="haupt"
+															aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
+																g.start
+															)} für {name(v.von)}"
+															onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+														>
+														<Knopf
+															aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
+																g.start
+															)} für {name(v.von)}"
+															onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+														>
+													{:else}
+														<Knopf
+															aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(
+																g.start
+															)}"
+															onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+														>
+													{/if}
+												{/snippet}
+											</ErledigenZeile>
+										{/if}
+									{/each}
+								</ul>
+								{#if erledigen.length > SACHEN_KURZ}
+									<button
+										type="button"
+										class="weitere"
+										aria-expanded={alleSachen}
+										onclick={() => (alleSachen = !alleSachen)}
+										>{alleSachen
+											? 'Weniger zeigen'
+											: `+ ${erledigen.length - SACHEN_KURZ} weitere`}</button
+									>
+								{/if}
+							</div>
+						{/if}
+					</section>
 
-				<!--
-					Rechts „Diese Woche“ (P9f2b §0b.2): kompakt ohne Bild, Team aus
-					`teamNummern`, Oberminis mit Stern. Darunter die nächsten Termine.
+					<!--
+					„Diese Woche“ (P9f2b §0b.2): kompakt ohne Bild, Team aus
+					`teamNummern`, Oberminis mit Stern; links unter „Bitte erledigen“.
 				-->
-				<div class="rechts">
 					<div class="platz-buehne">
 						{#if diese}
 							<Buehne
@@ -838,7 +854,9 @@
 							</Leer>
 						{/if}
 					</div>
+				</div>
 
+				<div class="rechts">
 					<!--
 						„Demnächst“ (P9f2b §0b.2): die nächsten drei Wochen als Zeitleiste,
 						ersetzt „Die nächsten Wochen“ und „Extra-Dienste & Proben“. Ein Klick
@@ -1104,11 +1122,29 @@
 		flex-direction: column;
 		gap: var(--abstand-5);
 	}
+	.links,
 	.rechts {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-5);
 		min-width: 0;
+	}
+	.erledigt {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3);
+	}
+	.erledigt img {
+		flex: none;
+	}
+	.erledigt p {
+		margin: 0;
+		color: var(--text-leise);
+	}
+	.erledigt strong {
+		display: block;
+		color: var(--text);
 	}
 	@container (min-width: 1024px) {
 		.heute {
@@ -1116,10 +1152,6 @@
 			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
 			gap: var(--abstand-karten);
 			align-items: start;
-		}
-		/* „Diese Woche“ beginnt auf einer Linie mit der Karte „Bitte erledigen“. */
-		.rechts {
-			margin-top: calc(24px + var(--abstand-2));
 		}
 	}
 	.werkzeug {

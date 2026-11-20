@@ -9,7 +9,8 @@
 
 	/*
 	 * „Demnächst“ im Reiter „Heute“ der Leitung (Rework P9f2b §0b.2): die
-	 * nächsten drei Wochen als Zeitleiste, je Dienstwoche ein grauer Kopf
+	 * nächsten drei Wochen als Zeitleiste, danach Extra-Dienste und Proben in
+	 * „Später“ (Review K1, dort mit Monat statt Wochentag), je Dienstwoche ein grauer Kopf
 	 * (h3), je Termin eine Zeile als Knopf (Tag, Icon der Art, Titel ·
 	 * Uhrzeit, Stand-Chip). Ein Klick öffnet die Details als Dialog (die
 	 * Seite). Oben rechts das Menü „Neu“, unten „Ganzen Plan ansehen“.
@@ -33,6 +34,21 @@
 	const WOCHENTAG = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
 	const wochentag = (iso: string) => WOCHENTAG[new Date(`${iso.slice(0, 10)}T12:00`).getDay()];
 	const tag = (iso: string) => Number(iso.slice(8, 10));
+	const MONAT = [
+		'Jän',
+		'Feb',
+		'März',
+		'Apr',
+		'Mai',
+		'Juni',
+		'Juli',
+		'Aug',
+		'Sept',
+		'Okt',
+		'Nov',
+		'Dez'
+	];
+	const monat = (iso: string) => MONAT[Number(iso.slice(5, 7)) - 1];
 	const TRENNER = ' · ';
 </script>
 
@@ -53,7 +69,7 @@
 		<Leer bild="kalender-leer" titel="In den nächsten drei Wochen steht nichts an." />
 	{:else}
 		<div class="karte">
-			{#each gruppen as g (g.beginn)}
+			{#each gruppen as g (g.spaeter ? 'spaeter' : g.beginn)}
 				<h3 class="gruppe">{g.titel}</h3>
 				<ul class="zeilen" aria-label={g.titel}>
 					{#each g.eintraege as e (e.id)}
@@ -62,12 +78,14 @@
 								type="button"
 								class="zeile"
 								class:abgesagt={e.abgesagt}
+								data-eintrag={e.id}
 								aria-label="{e.titel}{TRENNER}{formatUhrzeit(e.start)}, {e.stand}"
 								aria-describedby="{uid}-{e.id}-tag"
 								onclick={() => onoeffnen(e)}
 							>
 								<span class="tag" aria-hidden="true"
-									>{tag(e.start)}<small>{wochentag(e.start)}</small></span
+									>{tag(e.start)}<small>{g.spaeter ? monat(e.start) : wochentag(e.start)}</small
+									></span
 								>
 								<span class="was">
 									<span class="symbol" aria-hidden="true"><Icon name={e.icon} groesse={16} /></span>

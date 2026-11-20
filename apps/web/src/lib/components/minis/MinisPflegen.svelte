@@ -340,7 +340,6 @@
 	groesse="mittel"
 	icon="calendar-x"
 	bestaetigenText="Eintragen"
-	abbrechenText="Schließen"
 	pruefen={zeitPruefen}
 	onbestaetigen={zeitEintragen}
 >

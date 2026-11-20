@@ -76,6 +76,26 @@
 		if (!offen && dialog.open) dialog.close();
 	});
 
+	/*
+	 * Review W1 (P9f2b): Das native <dialog> gibt den Fokus beim Schließen an
+	 * das Element zurück, das ihn vorher hatte. Gibt es das nicht mehr (z. B.
+	 * „Absagen“ wird nach der Rückfrage zu „Absage zurücknehmen“), landet der
+	 * Fokus auf body. Dann kommt er auf den Titel des Dialogs darunter, falls
+	 * einer offen ist; sonst entscheidet die Seite.
+	 */
+	function fokusRetten() {
+		setTimeout(() => {
+			const aktiv = document.activeElement;
+			if (aktiv && aktiv !== document.body) return;
+			const titelDarunter = [...document.querySelectorAll('dialog[open]')]
+				.at(-1)
+				?.querySelector<HTMLElement>('h2');
+			if (!titelDarunter) return;
+			titelDarunter.setAttribute('tabindex', '-1');
+			titelDarunter.focus();
+		}, 0);
+	}
+
 	function bestaetigen() {
 		if (pruefen && !pruefen()) return;
 		offen = false;
@@ -92,6 +112,7 @@
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
 		if (!dialog?.open) offen = false;
+		fokusRetten();
 	}}
 	onclick={(e) => {
 		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.

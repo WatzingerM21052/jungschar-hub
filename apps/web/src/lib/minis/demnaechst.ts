@@ -18,12 +18,17 @@ import { EXTRA_ICON, GOTTESDIENST_ICON, PROBE_ICON } from './symbole';
  * Logik ohne Zustand, `heute` kommt von außen. Ersetzt „Die nächsten
  * Wochen“ und den Abschnitt „Extra-Dienste & Proben“.
  *
- * - Fenster: Termine mit Tag in [heute, heute + tage), Standard 21 Tage.
+ * - Fenster: Gottesdienste mit Tag in [heute, heute + tage), Standard 21
+ *   Tage. Extra-Dienste und Proben immer alle kommenden (Review K1, auch
+ *   abgesagte bis zum Termin); was nach dem Fenster liegt, steht in einer
+ *   letzten Gruppe „Später“ (`spaeter`), nach Datum.
  * - Gruppe = Dienstwoche des Termins; nur Wochen mit Terminen. Titel mit
  *   Team (`teams`) bzw. „für alle“; ohne veröffentlichte Woche nur der
  *   Zeitraum.
  * - Gottesdienste nur in veröffentlichten Wochen: „{n} Minis“ (gut), unter
  *   `MINDESTENS_JE_WOCHE` „nur {n} Minis“ (gesucht), Woche für alle „alle“.
+ *   Offene Abmeldungen ohne bestätigten Ersatz gehen vor: „1 fehlt“ bzw.
+ *   „2 fehlen“ (fehlt, Review S1).
  * - Extra-Dienst „{bestätigt} von {gesucht}“, gesucht bis voll, dann gut.
  * - Probe „{n} kommen“ bzw. „1 kommt“ (gut). Abgesagt: „abgesagt“.
  * - Gleicher Beginn: Gottesdienst vor Probe vor Extra, dann nach `id`.
@@ -46,7 +51,13 @@ export type DemnaechstEintrag = {
 	| { art: 'extra'; terminId: string }
 	| { art: 'probe'; terminId: string }
 );
-export type DemnaechstGruppe = { beginn: string; titel: string; eintraege: DemnaechstEintrag[] };
+export type DemnaechstGruppe = {
+	beginn: string;
+	titel: string;
+	eintraege: DemnaechstEintrag[];
+	/** Die letzte Gruppe „Später“: Extra-Dienste und Proben nach dem Fenster. */
+	spaeter?: true;
+};
 
 // Kurz wie im Entwurf, ohne Punkt („Nov“, „Dez“, „Jän“).
 const MONAT = [
@@ -91,6 +102,7 @@ export function demnaechst(e: {
 }): DemnaechstGruppe[] {
 	const bis = tagPlus(e.heute, e.tage ?? DEMNAECHST_TAGE);
 	const imFenster = (start: string) => start.slice(0, 10) >= e.heute && start.slice(0, 10) < bis;
+	const kommt = (start: string) => start.slice(0, 10) >= e.heute;
 	const veroeffentlicht = e.wochen.filter((w) => w.veroeffentlicht);
 	const wocheAm = (beginn: string) => veroeffentlicht.find((w) => w.beginn === beginn);
 	const eintraege: DemnaechstEintrag[] = [];
@@ -100,11 +112,17 @@ export function demnaechst(e: {
 		const w = wocheAm(wochenBeginn(g.start));
 		if (!w) continue;
 		const n = eingeteiltBei(w, g.id, e.vertretungen).length;
+		const fehlen = e.vertretungen.filter(
+			(v) =>
+				v.dienstwocheId === w.id && v.gottesdienstId === g.id && !(v.bestaetigt && v.uebernimmt)
+		).length;
 		const [stand, ton]: [string, StatusTon] = w.alle
 			? ['alle', 'alle']
-			: n < MINDESTENS_JE_WOCHE
-				? [`nur ${n} ${n === 1 ? 'Mini' : 'Minis'}`, 'gesucht']
-				: [`${n} Minis`, 'gut'];
+			: fehlen
+				? [fehlen === 1 ? '1 fehlt' : `${fehlen} fehlen`, 'fehlt']
+				: n < MINDESTENS_JE_WOCHE
+					? [`nur ${n} ${n === 1 ? 'Mini' : 'Minis'}`, 'gesucht']
+					: [`${n} Minis`, 'gut'];
 		eintraege.push({
 			art: 'gottesdienst',
 			wocheId: w.id,
@@ -118,7 +136,7 @@ export function demnaechst(e: {
 		});
 	}
 	for (const x of e.extras) {
-		if (!imFenster(x.termin.start)) continue;
+		if (!kommt(x.termin.start)) continue;
 		const dabei = bestaetigte(x.extra).length;
 		const [stand, ton]: [string, StatusTon] = x.abgesagt
 			? ['abgesagt', 'abgesagt']
@@ -136,7 +154,7 @@ export function demnaechst(e: {
 		});
 	}
 	for (const p of e.proben) {
-		if (!imFenster(p.termin.start)) continue;
+		if (!kommt(p.termin.start)) continue;
 		const [stand, ton]: [string, StatusTon] = p.abgesagt
 			? ['abgesagt', 'abgesagt']
 			: [p.kommen === 1 ? '1 kommt' : `${p.kommen} kommen`, 'gut'];
@@ -158,7 +176,12 @@ export function demnaechst(e: {
 			a.start.localeCompare(b.start) || RANG[a.art] - RANG[b.art] || a.id.localeCompare(b.id)
 	);
 	const gruppen = new Map<string, DemnaechstGruppe>();
+	const spaeter: DemnaechstGruppe = { beginn: bis, titel: 'Später', eintraege: [], spaeter: true };
 	for (const x of eintraege) {
+		if (x.start.slice(0, 10) >= bis) {
+			spaeter.eintraege.push(x);
+			continue;
+		}
 		const beginn = wochenBeginn(x.start);
 		let g = gruppen.get(beginn);
 		if (!g) {
@@ -168,5 +191,5 @@ export function demnaechst(e: {
 		}
 		g.eintraege.push(x);
 	}
-	return [...gruppen.values()];
+	return [...gruppen.values(), ...(spaeter.eintraege.length ? [spaeter] : [])];
 }
