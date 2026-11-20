@@ -405,24 +405,29 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 		await expect.element(page.getByRole('radio', { name: 'Plan', exact: true })).toBeChecked();
 	});
 
-	it('Auf einen Blick: Minis ohne Vorbereitung, Teams, Wochen geplant; Plan drucken', async () => {
+	// P9f2b T0b: statt der Karte „Auf einen Blick“ Fakten-Chips im Kopf (Liste „Zahlen“).
+	it('Zahlen im Kopf: Minis ohne Vorbereitung, Teams, Wochen geplant; Plan drucken', async () => {
 		anmelden('minis');
 		const druck = vi.spyOn(window, 'print').mockImplementation(() => {});
 		await render(Seite);
-		const blick = page.getByRole('region', { name: 'Auf einen Blick' });
-		await expect.element(blick).toBeVisible();
-		const zahl = (wort: string) =>
-			[...blick.element().querySelectorAll('.kachel')]
-				.find((k) => k.querySelector('dt')?.textContent === wort)
-				?.querySelector('.zahl')?.textContent;
+		await expect
+			.element(page.getByRole('region', { name: 'Auf einen Blick' }))
+			.not.toBeInTheDocument();
+		const zahlen = page.getByRole('list', { name: 'Zahlen' });
+		await expect.element(zahlen).toBeVisible();
+		const chip = (wort: string) =>
+			[...zahlen.element().querySelectorAll('li')].find(
+				(k) => k.querySelector('.wort')?.textContent?.trim() === wort
+			);
+		const zahl = (wort: string) => chip(wort)?.querySelector('b')?.textContent;
 		const minis = alleMinis();
 		expect(zahl('Minis')).toBe(String(minis.filter((m) => !m.inVorbereitung).length));
 		const vorbereitung = minis.filter((m) => m.inVorbereitung).length;
 		if (vorbereitung)
-			await expect.element(blick.getByText(`+ ${vorbereitung} in Vorbereitung`)).toBeVisible();
+			expect(chip('Minis')?.querySelector('.zusatz')?.textContent).toBe(`+${vorbereitung} neu`);
 		expect(Number(zahl('Teams'))).toBeGreaterThanOrEqual(2);
 		expect(zahl('Wochen geplant')).toBe(String(wochenGeplant(veroeffentlicht(), heute())));
-		await blick.getByRole('button', { name: 'Plan drucken' }).click();
+		await page.getByRole('button', { name: 'Plan drucken' }).click();
 		expect(druck).toHaveBeenCalledOnce();
 		expect(document.querySelector('.minis-druck')).not.toBeNull();
 	});

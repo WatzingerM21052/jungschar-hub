@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -9,6 +8,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MinisKopf, { type Fakt } from '#lib/components/minis/MinisKopf.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
@@ -18,7 +18,6 @@
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
@@ -73,7 +72,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
-	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
+	import { vignetteBild } from '#lib/bilder.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		dientBei,
@@ -215,6 +214,16 @@
 		aktuelle ? teamsImPlan(wochenDerAusgabe(aktuelle, veroeffentlicht)) : 0
 	);
 	const geplant = $derived(wochenGeplant(veroeffentlicht, heute));
+	// P9f2b §0b.1: die Zahlen als Chips im Kopf.
+	const fakten = $derived<Fakt[]>([
+		{
+			zahl: fixeAnzahl,
+			wort: 'Minis',
+			...(inVorbereitung.size ? { zusatz: `+${inVorbereitung.size} neu` } : {})
+		},
+		{ zahl: teamAnzahl, wort: 'Teams' },
+		{ zahl: geplant, wort: 'Wochen geplant' }
+	]);
 	// Ziel je Woche wie im Vorschlag (`zielGroesse`, E-P9-8): 5, der Rest als Sechste.
 	// Gezählt wird je Ausgabe ab 0 (P9c), so wie jeder Plan für sich vorgeschlagen wurde.
 	const hinweise = $derived(
@@ -539,23 +548,26 @@
 <svelte:head><title>{wortschatz.minisDienstplan.name} · Leitung · Jungschar-Hub</title></svelte:head
 >
 
-<!-- Kopfband (D4, Spez. §1): ab 600 px die Szene Kirchweg wie auf /minis. -->
-<img
-	class="kopfband"
-	src={asset(szeneBild('kirchweg'))}
-	alt=""
-	width="1312"
-	height="300"
-	loading="lazy"
-/>
-
-<!-- Der Satz fasst die Lage zusammen (D4, Spez. §1); ohne Recht bleibt der bisherige. -->
-<SeitenKopf
+<!--
+	Schmaler gemeinsamer Kopf (P9f2b §0b.1) auf allen Reitern: der Satz fasst
+	die Lage zusammen (D4), die Zahlen der bisherigen Karte „Auf einen Blick“
+	stehen als Chips daneben, dazu „Plan drucken“. Ohne Recht nur der Titel.
+-->
+<MinisKopf
 	titel={wortschatz.minisDienstplan.name}
 	untertitel={darf
 		? satz
 		: 'Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen.'}
-/>
+	fakten={darf ? fakten : []}
+>
+	{#snippet aktionen()}
+		{#if darf && druck && (bereich === 'heute' || bereich === 'plan')}
+			<Knopf class="nur-icon" aria-label="Plan drucken" onclick={() => window.print()}
+				><Icon name="printer" groesse={20} /></Knopf
+			>
+		{/if}
+	{/snippet}
+</MinisKopf>
 
 {#if !darf}
 	<Leer
@@ -935,30 +947,6 @@
 							</Leer>
 						{/if}
 					</div>
-
-					<section class="karte blick platz-blick" aria-labelledby="blick-{uid}">
-						<h2 class="blick-titel" id="blick-{uid}">Auf einen Blick</h2>
-						<dl class="kacheln">
-							<div class="kachel">
-								<dt>Minis</dt>
-								<dd class="zahl">{fixeAnzahl}</dd>
-								{#if inVorbereitung.size}
-									<dd class="zusatz">+ {inVorbereitung.size} in Vorbereitung</dd>
-								{/if}
-							</div>
-							<div class="kachel">
-								<dt>Teams</dt>
-								<dd class="zahl">{teamAnzahl}</dd>
-							</div>
-							<div class="kachel">
-								<dt>Wochen geplant</dt>
-								<dd class="zahl">{geplant}</dd>
-							</div>
-						</dl>
-						{#if druck}
-							<Knopf onclick={() => window.print()}>Plan drucken</Knopf>
-						{/if}
-					</section>
 				</div>
 			</div>
 		</div>
@@ -1145,19 +1133,6 @@
 {/if}
 
 <style>
-	.kopfband {
-		display: none;
-	}
-	@media (min-width: 600px) {
-		.kopfband {
-			display: block;
-			width: 100%;
-			height: 160px;
-			object-fit: cover;
-			border-radius: var(--radius-gross);
-			margin-bottom: var(--abstand-4);
-		}
-	}
 	/*
 	 * „Heute“ (D4, Spez. §2): eine Spalte am Handy, ab rund 840 px
 	 * Inhaltsbreite (Fenster ab etwa 1100 px, die Seitenleiste zwackt etwas
@@ -1193,9 +1168,6 @@
 	.platz-extras {
 		order: 4;
 		min-width: 0;
-	}
-	.platz-blick {
-		order: 5;
 	}
 	@container (min-width: 840px) {
 		.heute {
@@ -1429,58 +1401,6 @@
 		border-top: 1px solid var(--farbe-linie);
 		padding-top: var(--abstand-1);
 		margin-top: var(--abstand-1);
-	}
-	/* „Auf einen Blick“: drei gleich breite Kacheln, darunter „Plan drucken“. */
-	.blick {
-		padding: var(--abstand-4);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
-	.blick-titel {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 22px;
-		line-height: 1.15;
-	}
-	.kacheln {
-		margin: 0;
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--abstand-2);
-	}
-	.kachel {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
-		gap: 2px;
-		padding: var(--abstand-3) var(--abstand-1);
-		border-radius: var(--radius-mittel);
-		background: var(--hintergrund);
-		text-align: center;
-		min-width: 0;
-	}
-	.kachel dt {
-		order: 2;
-		font-size: var(--text-etikett);
-		color: var(--text-leise);
-		overflow-wrap: anywhere;
-	}
-	.kachel dd {
-		margin: 0;
-	}
-	.kachel .zahl {
-		order: 1;
-		font-family: var(--schrift-anzeige);
-		font-size: 26px;
-		line-height: 1;
-	}
-	.kachel .zusatz {
-		order: 3;
-		font-size: var(--text-etikett);
-		color: var(--text-leise);
 	}
 	/* Feiertage wie am Papierplan rot, mit ✦ (P9a). */
 	.feiertag :global(.titel),

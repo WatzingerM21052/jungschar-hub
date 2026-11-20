@@ -53,6 +53,16 @@ beforeEach(() => {
 });
 
 describe('Meine Wochen', () => {
+	// P9f2b T0b: schmaler gemeinsamer Kopf statt Kopfband und SeitenKopf.
+	it('Kopf: genau eine h1 „Minis“, kein Kopfband mehr', async () => {
+		anmelden('eltern');
+		const { container } = await render(Seite);
+		const h1 = [...container.querySelectorAll('h1')].filter((h) => !h.closest('.minis-druck'));
+		expect(h1.map((h) => h.textContent)).toEqual(['Minis']);
+		expect(container.querySelector('img.kopfband')).toBeNull();
+		expect(container.querySelector('.minis-kopf img')?.getAttribute('alt')).toBe('');
+	});
+
 	it('nächste Dienstwoche mit ihren Gottesdiensten, Feiertage markiert, Vergangenes eingeklappt', async () => {
 		anmelden('eltern');
 		await render(Seite);

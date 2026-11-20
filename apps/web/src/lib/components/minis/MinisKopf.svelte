@@ -1,0 +1,174 @@
+<script lang="ts" module>
+	export type Fakt = { zahl: number | string; wort: string; zusatz?: string };
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { asset } from '$app/paths';
+	import { szeneBild } from '#lib/bilder.ts';
+
+	/*
+	 * Gemeinsamer Kopf der Minis-Seiten (Rework P9f2b §0b.1), auf allen
+	 * Reitern gleich: ein schmales Band (90–110 px) mit der Szene Kirchweg
+	 * rechts unten, links Titel (Serif) und ein Satz, rechts kleine
+	 * Fakten-Chips (Liste „Zahlen“) und Aktionen (z. B. „Plan drucken“).
+	 * Ein Schleier aus der Flächenfarbe hält den Text lesbar (≥ 4,5:1), das
+	 * Bild bleibt Dekoration (`alt=""`). Am Handy rutschen Fakten und
+	 * Aktionen unter den Titel; das Bild bleibt höchstens 110 px hoch.
+	 */
+	let {
+		titel,
+		untertitel,
+		fakten = [],
+		info,
+		aktionen
+	}: {
+		titel: string;
+		untertitel?: string;
+		fakten?: Fakt[];
+		/** ⓘ direkt hinter dem Titel, außerhalb der Überschrift. */
+		info?: Snippet;
+		aktionen?: Snippet;
+	} = $props();
+	// Svelte kürzt Leerraum an Blockrändern: das Leerzeichen als Ausdruck.
+	const LEER = ' ';
+</script>
+
+<header class="minis-kopf">
+	<img class="band" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+	<span class="schleier" aria-hidden="true"></span>
+	<div class="text">
+		<div class="titelzeile">
+			<h1>{titel}</h1>
+			{#if info}{@render info()}{/if}
+		</div>
+		{#if untertitel}<p>{untertitel}</p>{/if}
+	</div>
+	{#if fakten.length || aktionen}
+		<div class="rechts">
+			{#if fakten.length}
+				<ul class="fakten" aria-label="Zahlen">
+					{#each fakten as f (f.wort)}
+						<li>
+							<b>{f.zahl}</b>{LEER}<span class="wort">{f.wort}</span>{#if f.zusatz}{LEER}<span
+									class="zusatz">{f.zusatz}</span
+								>{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if aktionen}<div class="aktionen">{@render aktionen()}</div>{/if}
+		</div>
+	{/if}
+</header>
+
+<style>
+	.minis-kopf {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--abstand-2) var(--abstand-4);
+		box-sizing: border-box;
+		min-height: clamp(90px, 12vw, 110px);
+		margin-bottom: var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--farbe-petrol-50);
+	}
+	.band {
+		position: absolute;
+		z-index: -2;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: clamp(90px, 12vw, 110px);
+		object-fit: cover;
+		object-position: right bottom;
+	}
+	/* Links deckend, nach rechts frei: Text immer auf (fast) reiner Fläche. */
+	.schleier {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		background: linear-gradient(
+			90deg,
+			var(--farbe-petrol-50) 0%,
+			color-mix(in srgb, var(--farbe-petrol-50) 92%, transparent) 38%,
+			color-mix(in srgb, var(--farbe-petrol-50) 30%, transparent) 75%,
+			transparent 100%
+		);
+	}
+	.text {
+		flex: 1 1 16rem;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	h1 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: clamp(24px, 3vw, 30px);
+		line-height: 1.05;
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	p {
+		margin: 0;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.rechts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.fakten {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.fakten li {
+		padding: 3px 10px;
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font-size: var(--text-etikett);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.fakten b {
+		font-weight: 700;
+	}
+	.zusatz {
+		color: var(--akzent);
+		font-weight: 700;
+	}
+	.aktionen {
+		display: flex;
+		gap: var(--abstand-2);
+	}
+	/* Icon-Knöpfe (z. B. „Plan drucken“, Knopf mit class="nur-icon"): 44 × 44 px, rund. */
+	.aktionen :global(.knopf.nur-icon) {
+		width: 44px;
+		padding: 0;
+		border-radius: var(--radius-pille);
+	}
+</style>

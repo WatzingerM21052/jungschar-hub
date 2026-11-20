@@ -18,7 +18,7 @@
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import MinisKopf from '#lib/components/minis/MinisKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -61,7 +61,7 @@
 		type ExtraSicht,
 		zeitraumMitExtras
 	} from '#lib/demo/minisExtras.svelte.ts';
-	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
+	import { vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -666,17 +666,8 @@
 
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
-<!-- Kopfband (D3, Spez. §2): ab 600 px die Szene Kirchweg, am Handy trägt die Bühne das Bild. -->
-<img
-	class="kopfband"
-	src={asset(szeneBild('kirchweg'))}
-	alt=""
-	width="1312"
-	height="300"
-	loading="lazy"
-/>
-
-<SeitenKopf titel="Minis" untertitel="Dienstwochen, Plan und wo Minis gebraucht werden.">
+<!-- Schmaler gemeinsamer Kopf (P9f2b §0b.1), wie im Leitungsraum; der Satz wird in T0f zum Lagesatz. -->
+<MinisKopf titel="Minis" untertitel="Dienstwochen, Plan und wo Minis gebraucht werden.">
 	{#snippet info()}
 		<Erklaerung begriff="minis">
 			<dl class="glossar">
@@ -689,7 +680,7 @@
 			</dl>
 		</Erklaerung>
 	{/snippet}
-</SeitenKopf>
+</MinisKopf>
 
 <div class="werkzeug">
 	<Umschalter
@@ -1381,19 +1372,6 @@
 	/* Vorne eine Namensmarke (28 px) statt einer Datumsmarke (48 px). */
 	.mit-marke {
 		--einzug: 28px;
-	}
-	.kopfband {
-		display: none;
-	}
-	@media (min-width: 600px) {
-		.kopfband {
-			display: block;
-			width: 100%;
-			height: 160px;
-			object-fit: cover;
-			border-radius: var(--radius-gross);
-			margin-bottom: var(--abstand-4);
-		}
 	}
 	.vertretung-karte {
 		gap: var(--abstand-3);
