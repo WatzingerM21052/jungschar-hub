@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
@@ -735,14 +735,14 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await expect.element(d.getByLabelText('Datum')).toBeInTheDocument();
 		await expect.element(d.getByLabelText('Uhrzeit')).toBeInTheDocument();
 		await expect.element(d.getByLabelText('Ort')).toHaveValue('Pfarrkirche');
-		await expect.element(d.getByLabelText('Wie viele Minis?')).toHaveValue(2);
+		await expect.element(d.getByLabelText('Wie viele Minis?', { exact: true })).toHaveValue(2);
 		await expect.element(d.getByLabelText(/^Notiz/)).toBeInTheDocument();
 		await expect
-			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht. 0 von 300 Zeichen'))
+			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht · 0 / 300'))
 			.toBeVisible();
 		await d.getByLabelText(/^Notiz/).fill('Bitte früher kommen.');
 		await expect
-			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht. 20 von 300 Zeichen'))
+			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht · 20 / 300'))
 			.toBeVisible();
 		// Kein Vorlesen je Tastendruck (Review M5).
 		expect(document.querySelector('[aria-live]')).toBeNull();
@@ -782,7 +782,7 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await d.getByRole('radio', { name: 'Andacht' }).click();
 		await d.getByLabelText('Datum').fill(tagIn(5));
 		await d.getByLabelText('Uhrzeit').fill('18:30');
-		await d.getByLabelText('Wie viele Minis?').fill('1');
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('1');
 		await d.getByRole('checkbox', { name: /^Anna/ }).click();
 		await expect.element(d.getByRole('checkbox', { name: /^Ben/ })).toBeDisabled();
 		await d.getByRole('button', { name: 'Speichern' }).click();
@@ -820,17 +820,18 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await expect.element(d.getByLabelText('Datum')).toHaveValue(tagIn(3));
 		await expect.element(d.getByLabelText('Uhrzeit')).toHaveValue('14:00');
 		await expect.element(d.getByLabelText(/^Notiz/)).toHaveValue('Bitte 13:45 in der Sakristei.');
-		await expect.element(d.getByText('parte.pdf behalten')).toBeVisible();
+		await expect.element(d.getByText('parte.pdf', { exact: true })).toBeVisible();
 		// Beim Bearbeiten trägt man niemanden gleich ein.
 		expect(d.getByRole('group', { name: 'Gleich bestätigen' }).elements()).toHaveLength(0);
 
-		await d.getByLabelText('Wie viele Minis?').fill('0');
+		// Der Stepper begrenzt beim Verlassen auf 1 bis 8; leer bleibt der Fehler.
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(d.getByText('Bitte 1 bis 8 Minis.')).toBeVisible();
-		await d.getByLabelText('Wie viele Minis?').fill('2');
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('2');
 
-		await d.getByRole('button', { name: 'Entfernen' }).click();
-		expect(d.getByText('parte.pdf behalten').elements()).toHaveLength(0);
+		await d.getByRole('button', { name: 'Entfernen: parte.pdf' }).click();
+		expect(d.getByText('parte.pdf', { exact: true }).elements()).toHaveLength(0);
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		expect(onspeichern).toHaveBeenCalledWith({
 			art: 'begraebnis',
@@ -855,11 +856,11 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		};
 		await render(ExtraDialog, { ...neu(onspeichern), vorlage });
 		const d = dialogVon('Extra-Dienst bearbeiten');
-		await d.getByLabelText('Wie viele Minis?').fill('1');
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('1');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(d.getByText('Es sind schon 2 Minis bestätigt.')).toBeVisible();
 		expect(onspeichern).not.toHaveBeenCalled();
-		await d.getByLabelText('Wie viele Minis?').fill('2');
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('2');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		expect(onspeichern).toHaveBeenCalledWith(
 			expect.objectContaining({ anhang: { behalten: true } })
@@ -874,11 +875,11 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await d.getByLabelText('Uhrzeit').fill('18:30');
 		await d.getByRole('checkbox', { name: /^Anna/ }).click();
 		await d.getByRole('checkbox', { name: /^Ben/ }).click();
-		await d.getByLabelText('Wie viele Minis?').fill('1');
+		await d.getByLabelText('Wie viele Minis?', { exact: true }).fill('1');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(d.getByText('Es sind mehr Minis angehakt als gesucht.')).toBeVisible();
 		await expect
-			.element(d.getByLabelText('Wie viele Minis?'))
+			.element(d.getByLabelText('Wie viele Minis?', { exact: true }))
 			.toHaveAttribute('aria-invalid', 'true');
 		expect(onspeichern).not.toHaveBeenCalled();
 	});
@@ -906,34 +907,33 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		termin: { ...sicht().termin, start: `${tagIn(3)}T14:00` }
 	});
 
-	it('neue Datei gewählt und wieder geleert: der alte Anhang bleibt (Review I3)', async () => {
+	// P9f2b: Ablagefeld statt Dateiknopf. Ein vorhandener Anhang wird erst entfernt, dann ersetzt.
+	it('vorhandenen Anhang ersetzen: entfernen, neue Datei wählen, speichern (Review I3)', async () => {
 		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
 		await render(ExtraDialog, { ...neu(onspeichern), vorlage: parteVorlage() });
 		const d = dialogVon('Extra-Dienst bearbeiten');
-		const feld = d.getByLabelText(/^Parte oder Anhang/).element() as HTMLInputElement;
-		mitDatei(feld, [new File(['x'], 'neu.pdf', { type: 'application/pdf' })]);
-		mitDatei(feld, []);
-		await d.getByRole('button', { name: 'Speichern' }).click();
-		expect(onspeichern).toHaveBeenCalledWith(
-			expect.objectContaining({ anhang: { behalten: true } })
-		);
-	});
-
-	it('„Entfernen“ auch für eine neu gewählte Datei (Review M9)', async () => {
-		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
-		await render(ExtraDialog, { ...neu(onspeichern), vorlage: parteVorlage() });
-		const d = dialogVon('Extra-Dienst bearbeiten');
+		expect(d.getByLabelText(/^Parte oder Anhang/).elements()).toHaveLength(0);
+		await d.getByRole('button', { name: 'Entfernen: parte.pdf' }).click();
 		const feld = d.getByLabelText(/^Parte oder Anhang/).element() as HTMLInputElement;
 		mitDatei(feld, [new File(['x'], 'neu.pdf', { type: 'application/pdf' })]);
 		await expect.element(d.getByText('neu.pdf', { exact: true })).toBeVisible();
-		expect(d.getByText('parte.pdf behalten').elements()).toHaveLength(0);
-		await d.getByRole('button', { name: 'Entfernen' }).click();
-		expect(feld.files?.length ?? 0).toBe(0);
-		await expect.element(d.getByText('parte.pdf behalten')).toBeVisible();
 		await d.getByRole('button', { name: 'Speichern' }).click();
-		expect(onspeichern).toHaveBeenCalledWith(
-			expect.objectContaining({ anhang: { behalten: true } })
-		);
+		const anhang = onspeichern.mock.calls[0][0].anhang as { datei: File };
+		expect(anhang.datei.name).toBe('neu.pdf');
+	});
+
+	it('„Entfernen“ auch für eine neu gewählte Datei: zurück zur Ablage, ohne Anhang (Review M9)', async () => {
+		const onspeichern = vi.fn<(e: ExtraEingabe) => boolean>(() => true);
+		await render(ExtraDialog, neu(onspeichern));
+		const d = dialogVon('Extra-Dienst eintragen');
+		const feld = d.getByLabelText(/^Parte oder Anhang/).element() as HTMLInputElement;
+		mitDatei(feld, [new File(['x'], 'neu.pdf', { type: 'application/pdf' })]);
+		await d.getByRole('button', { name: 'Entfernen: neu.pdf' }).click();
+		await expect.element(d.getByLabelText(/^Parte oder Anhang/)).toBeInTheDocument();
+		await d.getByLabelText('Datum').fill(tagIn(5));
+		await d.getByLabelText('Uhrzeit').fill('18:30');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern.mock.calls[0][0].anhang).toBeUndefined();
 	});
 
 	it('falsche Datei: Fehlertext unter dem Feld', async () => {
@@ -1015,5 +1015,124 @@ describe('ProbeDialog (P9f2a §3.3)', () => {
 			start: `${tagIn(9)}T10:00`,
 			ort: 'Pfarrkirche'
 		});
+	});
+});
+
+describe('Dialoge groß und mittel (P9f2b §0b.4)', () => {
+	const vorschlaege = ['k-a', 'k-b', 'k-c', 'k-d', 'k-e'].map((miniId, i) => ({
+		miniId,
+		dienste: 3 + i,
+		vergleich: i < 2 ? ('seltener' as const) : ('schnitt' as const)
+	}));
+	const namen5: Record<string, string> = {
+		'k-a': 'Hannah',
+		'k-b': 'Julia',
+		'k-c': 'Theo',
+		'k-d': 'Marie',
+		'k-e': 'Simon'
+	};
+	const props = () => ({
+		offen: true,
+		vorschlaege,
+		name: (id: string) => namen5[id] ?? id,
+		onspeichern: vi.fn<(e: ExtraEingabe) => boolean>(() => true)
+	});
+	const top = (el: Element) => Math.round(el.getBoundingClientRect().top);
+	const radios = (d: ReturnType<typeof dialogVon>) =>
+		d.getByRole('radiogroup', { name: 'Art' }).getByRole('radio').elements();
+
+	afterEach(async () => {
+		await page.viewport(1440, 900);
+	});
+
+	it('Extra-Dienst am PC: groß, Kopf mit Icon und Erklärung, zwei Spalten, fünf Arten in einer Reihe', async () => {
+		await page.viewport(1440, 900);
+		await render(ExtraDialog, props());
+		const d = dialogVon('Extra-Dienst eintragen');
+		await expect.element(d).toBeVisible();
+		const el = d.element();
+		expect(el.getAttribute('data-groesse')).toBe('gross');
+		expect(el.querySelector('.kachel svg, .kopf .kachel')).not.toBeNull();
+		await expect
+			.element(d)
+			.toHaveAccessibleDescription(
+				'Die Familien sehen ihn im Reiter „Gesucht“ und können sich melden.'
+			);
+		const arten = radios(d);
+		expect(arten).toHaveLength(5);
+		expect(new Set(arten.map((r) => top(r.closest('label')!))).size).toBe(1);
+		const [links, rechts] = [...el.querySelectorAll('.dialog-spalten > section')];
+		expect(top(links)).toBe(top(rechts));
+		expect(rechts.getBoundingClientRect().left).toBeGreaterThan(
+			links.getBoundingClientRect().right
+		);
+		await expect
+			.element(d.getByRole('heading', { name: /^Gleich bestätigen · höchstens 2$/ }))
+			.toBeVisible();
+		// Fünf Vorschläge ohne inneren Scrollbalken, je mit Chip.
+		const liste = el.querySelector('.vorschlaege') as HTMLElement;
+		expect(liste.scrollHeight).toBeLessThanOrEqual(liste.clientHeight);
+		const text = el.querySelector('.text') as HTMLElement;
+		expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight + 1);
+		expect([...el.querySelectorAll('.chip')].map((c) => c.textContent)).toEqual([
+			'seltener',
+			'seltener',
+			'im Schnitt',
+			'im Schnitt',
+			'im Schnitt'
+		]);
+		await expect.element(d.getByRole('button', { name: 'Mehr: Wie viele Minis?' })).toBeVisible();
+		await d.getByRole('button', { name: 'Mehr: Wie viele Minis?' }).click();
+		await expect.element(d.getByLabelText('Wie viele Minis?', { exact: true })).toHaveValue(3);
+		await expect
+			.element(d.getByRole('button', { name: 'Weniger: Wie viele Minis?' }))
+			.toBeEnabled();
+		await expect.element(d.getByText('Datei hierher ziehen oder', { exact: false })).toBeVisible();
+		expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+	});
+
+	it('Extra-Dienst am Handy: eine Spalte, Arten 3 + 2, Datum und Uhrzeit nebeneinander, nichts steht über', async () => {
+		await page.viewport(390, 844);
+		await render(ExtraDialog, props());
+		const d = dialogVon('Extra-Dienst eintragen');
+		await expect.element(d).toBeVisible();
+		const el = d.element();
+		const zeilen = radios(d).map((r) => top(r.closest('label')!));
+		expect(new Set(zeilen).size).toBe(2);
+		expect(zeilen.filter((t) => t === zeilen[0])).toHaveLength(3);
+		expect(top(d.getByLabelText('Datum').element())).toBe(
+			top(d.getByLabelText('Uhrzeit').element())
+		);
+		const [links, rechts] = [...el.querySelectorAll('.dialog-spalten > section')];
+		expect(rechts.getBoundingClientRect().top).toBeGreaterThan(
+			links.getBoundingClientRect().bottom - 1
+		);
+		expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+		for (const x of el.querySelectorAll('input, textarea, label, button'))
+			expect(x.getBoundingClientRect().right).toBeLessThanOrEqual(391);
+	});
+
+	it('Probe: mittel, zwei Kacheln mit Icon, Datum und Uhrzeit nebeneinander', async () => {
+		for (const [b, h] of [
+			[1440, 900],
+			[390, 844]
+		] as const) {
+			await page.viewport(b, h);
+			const r = await render(ProbeDialog, {
+				offen: true,
+				onspeichern: vi.fn<(e: ProbeEingabe) => boolean>(() => true)
+			});
+			const d = dialogVon('Probe ansetzen');
+			await expect.element(d).toBeVisible();
+			expect(d.element().getAttribute('data-groesse')).toBe('mittel');
+			const arten = radios(d);
+			expect(arten).toHaveLength(2);
+			for (const a of arten) expect(a.closest('label')!.querySelector('svg')).not.toBeNull();
+			expect(top(d.getByLabelText('Datum').element())).toBe(
+				top(d.getByLabelText('Uhrzeit').element())
+			);
+			expect(d.element().scrollWidth).toBeLessThanOrEqual(d.element().clientWidth);
+			r.unmount();
+		}
 	});
 });

@@ -2,10 +2,12 @@
 	import { tick, untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import type { ProbeEingabe, ProbeSicht } from '#lib/demo/minisExtras.svelte.ts';
 	import { grenzen } from '#lib/eingaben.ts';
 	import type { ProbeArt } from '#lib/minis/extras.ts';
+	import { PROBE_ICON } from '#lib/minis/symbole.ts';
 
 	/*
 	 * Probe oder Mini-Stunde ansetzen bzw. bearbeiten (Rework P9f2a, Spez.
@@ -13,6 +15,9 @@
 	 * vorbelegt und wechselt mit ihr, solange er nicht selbst geändert wurde.
 	 * Die Prüfung entspricht `probeAnsetzen`/`probeAendern`; `onspeichern`
 	 * läuft in `pruefen`, damit der Dialog bei Ablehnung offen bleibt.
+	 *
+	 * P9f2b §0b.4: Dialog mittel, die Art als zwei Kacheln mit Icon, Datum
+	 * und Uhrzeit nebeneinander, Ende und Ort nebeneinander.
 	 */
 	let {
 		offen = $bindable(false),
@@ -90,16 +95,19 @@
 <Bestaetigung
 	bind:offen
 	titel={v ? 'Probe bearbeiten' : 'Probe ansetzen'}
+	groesse="mittel"
+	icon={PROBE_ICON[art]}
+	erklaerung="Die Familien sagen zu oder ab, hier siehst du, wer kommt."
 	bestaetigenText="Speichern"
 	{pruefen}
 	onbestaetigen={() => {}}
 >
 	<div class="felder" id="probe-{uid}">
-		<fieldset class="wahl-liste">
-			<legend class="legende">Art</legend>
-			<div class="arten">
+		<div class="wahl-liste">
+			<span class="legende" id="art-{uid}">Art</span>
+			<div class="arten" role="radiogroup" aria-labelledby="art-{uid}">
 				{#each ARTEN as a (a.id)}
-					<label class="art">
+					<label class="kachel">
 						<input
 							type="radio"
 							name="art-{uid}"
@@ -107,38 +115,43 @@
 							checked={art === a.id}
 							onchange={() => artWaehlen(a.id)}
 						/>
+						<span class="kachel-icon" aria-hidden="true"
+							><Icon name={PROBE_ICON[a.id]} groesse={18} /></span
+						>
 						<span>{a.wort}</span>
 					</label>
 				{/each}
 			</div>
-		</fieldset>
+		</div>
 		<Feld id="titel-{uid}" label="Titel" pflicht fehler={fehler.titel}>
 			{#snippet children(a)}
 				<input {...a} type="text" maxlength={grenzen.titel} autocomplete="off" bind:value={titel} />
 			{/snippet}
 		</Feld>
-		<Feld id="datum-{uid}" label="Datum" pflicht fehler={fehler.datum}>
-			{#snippet children(a)}
-				<input {...a} type="date" min={heute} bind:value={datum} />
-			{/snippet}
-		</Feld>
-		<div class="reihe">
+		<div class="zwei">
+			<Feld id="datum-{uid}" label="Datum" pflicht fehler={fehler.datum}>
+				{#snippet children(a)}
+					<input {...a} type="date" min={heute} bind:value={datum} />
+				{/snippet}
+			</Feld>
 			<Feld id="uhrzeit-{uid}" label="Uhrzeit" pflicht fehler={fehler.uhrzeit}>
 				{#snippet children(a)}
 					<input {...a} type="time" bind:value={uhrzeit} />
 				{/snippet}
 			</Feld>
+		</div>
+		<div class="zwei">
 			<Feld id="ende-{uid}" label="Ende" fehler={fehler.ende}>
 				{#snippet children(a)}
 					<input {...a} type="time" bind:value={ende} />
 				{/snippet}
 			</Feld>
+			<Feld id="ort-{uid}" label="Ort" pflicht fehler={fehler.ort}>
+				{#snippet children(a)}
+					<input {...a} type="text" maxlength={grenzen.ort} bind:value={ort} />
+				{/snippet}
+			</Feld>
 		</div>
-		<Feld id="ort-{uid}" label="Ort" pflicht fehler={fehler.ort}>
-			{#snippet children(a)}
-				<input {...a} type="text" maxlength={grenzen.ort} bind:value={ort} />
-			{/snippet}
-		</Feld>
 		{#if abgelehnt}
 			<p class="fehler-zusammen" role="alert">Das war nicht möglich.</p>
 		{:else if gesendet && Object.values(fehler).some(Boolean)}
@@ -154,55 +167,71 @@
 		gap: var(--abstand-3);
 		color: var(--text);
 	}
-	.reihe {
+	.zwei {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: var(--abstand-3);
+		align-items: start;
 	}
 	.wahl-liste {
-		border: none;
-		margin: 0;
-		padding: 0;
 		display: flex;
 		flex-direction: column;
+		gap: var(--abstand-1);
 		min-width: 0;
 	}
 	.legende {
-		padding: 0;
-		margin-bottom: var(--abstand-1);
 		font-weight: 700;
 		font-size: 14px;
 	}
 	.arten {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
 	}
-	.art {
-		display: inline-flex;
+	/* Wie im Extra-Dienst-Dialog: das Radio liegt unsichtbar über der Kachel. */
+	.kachel {
+		position: relative;
+		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: var(--abstand-2);
 		min-height: 44px;
-		padding: 0 var(--abstand-3);
+		padding: 4px var(--abstand-2);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		font-size: 14px;
+		font-weight: 500;
 		cursor: pointer;
-		transition: border-color 0.15s;
+		transition:
+			border-color 0.15s,
+			background-color 0.15s;
 	}
-	.art:hover {
+	.kachel input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.kachel:hover {
 		border-color: var(--akzent);
 	}
-	.art:has(input:checked) {
+	.kachel:has(input:checked) {
 		border-color: var(--akzent);
-		background: var(--akzent-hell);
+		background: var(--farbe-petrol-50);
+		box-shadow: inset 0 0 0 1px var(--akzent);
 		font-weight: 700;
 	}
-	.art input {
-		width: 20px;
-		height: 20px;
-		margin: 0;
-		flex: none;
-		accent-color: var(--akzent);
+	.kachel:has(input:focus-visible) {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.kachel-icon {
+		display: flex;
+		color: var(--akzent);
 	}
 	.fehler-zusammen {
 		margin: 0;

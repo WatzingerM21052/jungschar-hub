@@ -931,7 +931,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 
 		await aktion('Hochzeit', 'Bearbeiten');
 		const b = dialog('Extra-Dienst bearbeiten');
-		await b.getByLabelText('Wie viele Minis?').fill('3');
+		await b.getByLabelText('Wie viele Minis?', { exact: true }).fill('3');
 		await b.getByRole('button', { name: 'Speichern' }).click();
 		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
 		expect(meldungen.liste.at(-1)?.rueckgaengig).toBeTypeOf('function');
