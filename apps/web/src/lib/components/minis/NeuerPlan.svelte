@@ -497,6 +497,8 @@
 <Bestaetigung
 	bind:offen={aendernOffen}
 	titel="Zeitraum ändern"
+	groesse="mittel"
+	icon="calendar-days"
 	bestaetigenText={entwurf ? 'Neu vorschlagen' : 'Übernehmen'}
 	pruefen={aendernPruefen}
 	onbestaetigen={aendernUebernehmen}
@@ -526,6 +528,8 @@
 <Bestaetigung
 	bind:offen={verschiebenOffen}
 	titel="{name(verschiebenMini)} in Team … verschieben"
+	groesse="mittel"
+	icon="arrow-left-right"
 	bestaetigenText="Verschieben"
 	onbestaetigen={verschieben}
 >
@@ -557,6 +561,8 @@
 <Bestaetigung
 	bind:offen={anpassenOffen}
 	titel="Woche {anpassenWoche ? wochenZeitraum(anpassenWoche.beginn) : ''} anpassen"
+	groesse="mittel"
+	icon="users"
 	bestaetigenText={leerGefragt && leerUebernehmen ? 'Leer übernehmen' : 'Übernehmen'}
 	pruefen={anpassenPruefen}
 	onbestaetigen={anpassen}
@@ -607,6 +613,7 @@
 	<Bestaetigung
 		bind:offen={frageOffen}
 		titel={frage.titel}
+		groesse="klein"
 		bestaetigenText={frage.knopf}
 		gefaehrlich={frage.gefaehrlich}
 		onbestaetigen={frage.aktion}

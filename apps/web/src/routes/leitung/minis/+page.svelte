@@ -982,6 +982,9 @@
 		<Bestaetigung
 			bind:offen={eintragenOffen}
 			titel="Wer übernimmt für {name(v.von)}?"
+			groesse="mittel"
+			icon="user-check"
+			erklaerung="Wen du einträgst, ist gleich bestätigt."
 			bestaetigenText="Eintragen und bestätigen"
 			pruefen={eintragenPruefen}
 			onbestaetigen={eintragen}
@@ -1034,6 +1037,9 @@
 		<Bestaetigung
 			bind:offen={beschriftenOffen}
 			titel="Titel und Gruß ändern"
+			groesse="mittel"
+			icon="pencil"
+			erklaerung="Steht auf dem Titelblatt des Plans."
 			bestaetigenText="Speichern"
 			pruefen={beschriftenPruefen}
 			onbestaetigen={beschriften}
@@ -1074,6 +1080,7 @@
 		<Bestaetigung
 			bind:offen={frageOffen}
 			titel={frage.titel}
+			groesse="klein"
 			bestaetigenText={frage.knopf}
 			gefaehrlich={frage.gefaehrlich}
 			onbestaetigen={frage.aktion}

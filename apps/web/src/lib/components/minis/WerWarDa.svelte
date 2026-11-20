@@ -109,6 +109,8 @@
 <Bestaetigung
 	bind:offen
 	titel="Wer war da? · {formatTag(start)}"
+	groesse="mittel"
+	icon="list-checks"
 	bestaetigenText={nachfrage ? 'Ja, niemand da' : 'Speichern'}
 	{pruefen}
 	onbestaetigen={speichern}

@@ -1338,6 +1338,7 @@
 	<Bestaetigung
 		bind:offen={frageOffen}
 		titel={frage.titel}
+		groesse="klein"
 		bestaetigenText={frage.knopf}
 		gefaehrlich={frage.gefaehrlich}
 		onbestaetigen={frage.aktion}
@@ -1379,6 +1380,9 @@
 <Bestaetigung
 	bind:offen={zeitraumOffen}
 	titel="Zeitraum eintragen"
+	groesse="mittel"
+	icon="calendar-x"
+	erklaerung="Urlaub, Skikurs, Prüfungen: In dieser Zeit wird niemand eingeteilt."
 	bestaetigenText="Eintragen"
 	pruefen={zeitraumPruefen}
 	onbestaetigen={zeitraumSpeichern}

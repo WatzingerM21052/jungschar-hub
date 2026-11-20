@@ -305,6 +305,8 @@
 <Bestaetigung
 	bind:offen={verbindenOffen}
 	titel="Geschwister von {name(verbindenMini)} verbinden"
+	groesse="mittel"
+	icon="users"
 	bestaetigenText="Verbinden"
 	pruefen={verbindenPruefen}
 	onbestaetigen={verbinden}
@@ -335,6 +337,8 @@
 <Bestaetigung
 	bind:offen={zeitOffen}
 	titel="Wann kann {name(zeitMini)} nicht?"
+	groesse="mittel"
+	icon="calendar-x"
 	bestaetigenText="Eintragen"
 	abbrechenText="Schließen"
 	pruefen={zeitPruefen}
