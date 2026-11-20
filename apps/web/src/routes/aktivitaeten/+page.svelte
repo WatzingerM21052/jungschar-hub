@@ -69,7 +69,7 @@
 			<span class="icon"><Icon name="minis" groesse={26} /></span>
 			<span class="text">
 				<strong>Minis</strong>
-				<span>Dienstwochen und Vertretung</span>
+				<span>Dienstwochen und wo Minis gebraucht werden</span>
 				<span class="vorschau">
 					{#if woche}
 						Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(

@@ -53,7 +53,7 @@ export function darfPlanFuehren(): boolean {
 }
 
 /** Ist das ein eigener Mini des angemeldeten Kontos? Nie in der Leitungsansicht. */
-const istMeinMini = (kindId: string | undefined) =>
+export const istMeinMini = (kindId: string | undefined) =>
 	!!kindId && demo.rolle !== 'leitung' && meineMiniIds().includes(kindId);
 
 const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);

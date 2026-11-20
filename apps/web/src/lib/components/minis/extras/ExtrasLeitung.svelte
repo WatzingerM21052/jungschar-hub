@@ -27,7 +27,8 @@
 	 * grün, wenn voll),
 	 * darunter wer bestätigt bzw. gemeldet ist. Probe: „2 kommen · 1 nicht ·
 	 * 14 offen“, „Wer kommt?“ klappt die Namen nach Gruppe auf. Je Termin ein
-	 * Mehr-Menü mit „Bearbeiten“ und „Absagen“; Abgesagtes trägt nur die Marke.
+	 * Mehr-Menü mit „Bearbeiten“ und „Absagen“; Abgesagtes trägt die Marke und
+	 * im Menü nur „Absage zurücknehmen“ (Gesamt-Review M5).
 	 * Kein Bild (Designbild §9.2). Die Rechte prüft die Seite.
 	 */
 	type Stand = { kommen: string[]; nicht: string[]; offen: string[] };
@@ -39,7 +40,8 @@
 		oneintragen,
 		onansetzen,
 		onbearbeiten,
-		onabsagen
+		onabsagen,
+		onzuruecknehmen
 	}: {
 		extras: readonly ExtraSicht[];
 		proben: readonly ProbeSicht[];
@@ -49,6 +51,7 @@
 		onansetzen: () => void;
 		onbearbeiten: (terminId: string) => void;
 		onabsagen: (terminId: string) => void;
+		onzuruecknehmen: (terminId: string) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -144,17 +147,17 @@
 								{/if}
 							{/if}
 						</div>
-						{#if !e.sicht.abgesagt}
-							<div class="mehr">
-								<MehrMenue
-									bezeichnung="{t.titel} am {tagKurz(t.start)}"
-									eintraege={[
-										{ text: 'Bearbeiten', aktion: () => onbearbeiten(t.id) },
-										{ text: 'Absagen', aktion: () => onabsagen(t.id), gefahr: true }
-									]}
-								/>
-							</div>
-						{/if}
+						<div class="mehr">
+							<MehrMenue
+								bezeichnung="{t.titel} am {tagKurz(t.start)}"
+								eintraege={e.sicht.abgesagt
+									? [{ text: 'Absage zurücknehmen', aktion: () => onzuruecknehmen(t.id) }]
+									: [
+											{ text: 'Bearbeiten', aktion: () => onbearbeiten(t.id) },
+											{ text: 'Absagen', aktion: () => onabsagen(t.id), gefahr: true }
+										]}
+							/>
+						</div>
 					</li>
 				{/each}
 			</ul>

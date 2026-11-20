@@ -23,6 +23,9 @@
 	 * Lage wie „Vertretung gesucht“ und trägt dieselbe Altarglocke. Besetzt oder
 	 * mit einem eigenen bestätigten Kind gibt es kein Bild.
 	 *
+	 * Abgesagt (Gesamt-Review I1, nur sichtbar mit eigenem gemeldeten Kind):
+	 * Marke „abgesagt“, keine Knöpfe, kein Bild, kein Anhang.
+	 *
 	 * `sicht.extra` kann der Zustand selbst sein (`extraBereinigt`): hier wird
 	 * nichts daran verändert. Die Rechte prüft die Seite (`darf`).
 	 */
@@ -60,7 +63,7 @@
 	const mitName = $derived(fuerKind || minis.length > 1);
 	const meldungVon = (miniId: string) => extra.meldungen.find((m) => m.miniId === miniId);
 	const eigeneBestaetigt = $derived(minis.some((id) => meldungVon(id)?.bestaetigt));
-	const mitBild = $derived(!besetzt(extra) && !eigeneBestaetigt);
+	const mitBild = $derived(!sicht.abgesagt && !besetzt(extra) && !eigeneBestaetigt);
 	// Mehrere „Ich kann“ nebeneinander wären mehrere gefüllte Knöpfe: dann alle als Umriss.
 	const anzahlKnoepfe = $derived(minis.filter((id) => !meldungVon(id) && darf(id)).length);
 	const url = $derived(extra.anhang ? anhangUrl(termin.id) : undefined);
@@ -80,6 +83,7 @@
 	};
 	const zeilen = $derived(
 		minis.flatMap((mini) => {
+			if (sicht.abgesagt) return [];
 			const art = zeileVon(mini);
 			return art ? [{ mini, art }] : [];
 		})
@@ -99,7 +103,9 @@
 	</div>
 
 	<div class="stand">
-		{#if besetzt(extra)}
+		{#if sicht.abgesagt}
+			<MinisStatus ton="abgesagt" text="abgesagt" />
+		{:else if besetzt(extra)}
 			<MinisStatus ton="gut" text="besetzt" />
 		{:else}
 			<MinisStatus ton="gesucht" text={gesuchtText(extra)} />
@@ -107,7 +113,7 @@
 	</div>
 
 	{#if extra.notiz}<p class="notiz">{extra.notiz}</p>{/if}
-	{#if extra.anhang}
+	{#if extra.anhang && !sicht.abgesagt}
 		{#if url}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Objekt-URL der Datei im Tab -->
 			<a class="anhang" href={url} target="_blank" rel="noopener"
@@ -133,7 +139,7 @@
 							<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
 						{:else}
 							<!-- Gemeldet, aber inzwischen von anderen besetzt (Review M8). -->
-							<MinisStatus ton="fehlt" text="Schon besetzt" />
+							<MinisStatus ton="alle" text="Schon besetzt" />
 						{/if}
 						<Knopf
 							variante="leise"

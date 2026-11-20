@@ -155,7 +155,7 @@
 				? gesuche + (gesuche === 1 ? ' sucht' : ' suchen') + ' eine Vertretung'
 				: dienstwoche
 					? `Dienstwoche ${wochenZeitraum(dienstwoche.beginn)}`
-					: 'Dienstwochen und Vertretung',
+					: 'Dienstwochen und wo Minis gebraucht werden',
 		galerie: neuesAlbum
 			? neuesAlbum.titel
 			: sichtbareAlben > 0

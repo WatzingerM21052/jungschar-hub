@@ -6,6 +6,7 @@ import {
 	bestaetigte,
 	bestaetigtText,
 	darfExtraMelden,
+	extraBei,
 	extraBereinigt,
 	extraTitel,
 	extraZaehlliste,
@@ -124,6 +125,13 @@ describe('Leitung (P9f2a §3)', () => {
 			andacht: 'bei der Andacht',
 			sonstiges: 'beim Extra-Dienst'
 		});
+	});
+
+	it('extraBei: feste Arten wie EXTRA_BEI, Sonstiges mit eigenem Titel (Gesamt-Review M3)', () => {
+		expect(extraBei('hochzeit', 'Hochzeit')).toBe('bei der Hochzeit');
+		expect(extraBei('begraebnis', 'Begräbnis', 'dabei')).toBe('beim Begräbnis');
+		expect(extraBei('sonstiges', 'Firmung')).toBe('bei: Firmung');
+		expect(extraBei('sonstiges', 'Firmung', 'dabei')).toBe('bei „Firmung“');
 	});
 
 	it('Stand für die Leitung: „1 von 2 bestätigt“', () => {

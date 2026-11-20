@@ -249,8 +249,19 @@ function startzustand() {
 
 export const demo = $state(startzustand());
 
+/*
+ * Was außerhalb von `demo` im Tab liegt (z. B. die Anhänge der Extra-Dienste
+ * mit ihren Objekt-URLs), meldet hier, wie es geleert wird. So braucht dieses
+ * Modul die anderen nicht zu kennen.
+ */
+const beimZuruecksetzen: (() => void)[] = [];
+export function auchZuruecksetzen(leeren: () => void): void {
+	beimZuruecksetzen.push(leeren);
+}
+
 /** Setzt alles auf die Fantasiedaten zurück (für Tests). */
 export function demoZuruecksetzen(): void {
+	for (const leeren of beimZuruecksetzen) leeren();
 	Object.assign(demo, startzustand());
 }
 

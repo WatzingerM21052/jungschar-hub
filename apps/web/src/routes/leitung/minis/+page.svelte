@@ -45,13 +45,16 @@
 	import {
 		extraAblehnen,
 		extraAbsagen,
+		extraAbsageZuruecknehmen,
 		extraAendern,
 		extraBestaetigen,
 		extraEintragen,
 		extrasKommend,
+		extraVon,
 		extraVorschlaege,
 		offeneExtraMeldungen,
 		probeAbsagen,
+		probeAbsageZuruecknehmen,
 		probeAendern,
 		probeAnsetzen,
 		probenKommend,
@@ -80,7 +83,7 @@
 		verhindertAm
 	} from '#lib/minis/dienstwochen.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
-	import { besetzt, EXTRA_BEI } from '#lib/minis/extras.ts';
+	import { besetzt, extraBei, PROBE_WORT } from '#lib/minis/extras.ts';
 	import {
 		ausgabeTitelVon,
 		GRUSS_MAX,
@@ -400,13 +403,16 @@
 	const extras = $derived(extrasKommend());
 	const proben = $derived(probenKommend());
 	const istBesetzt = (terminId: string) => {
-		const x = demo.minisExtras.find((y) => y.terminId === terminId);
-		return !!x && besetzt(x);
+		const s = extraVon(terminId);
+		return !!s && besetzt(s.extra);
 	};
 	function extraMeldungBestaetigen(terminId: string, miniId: string) {
+		const s = extraVon(terminId);
 		const umkehr = extraBestaetigen(terminId, miniId);
-		if (umkehr) melden('Bestätigt.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
+		if (umkehr && s) {
+			const bei = extraBei(s.extra.art, s.termin.titel, 'dabei');
+			melden(`Bestätigt: ${name(miniId)} ist ${bei} dabei.`, { rueckgaengig: umkehr });
+		} else melden('Das war nicht möglich.');
 	}
 	function extraMeldungAblehnen(terminId: string, miniId: string) {
 		const umkehr = extraAblehnen(terminId, miniId);
@@ -461,7 +467,7 @@
 		if (!vorlage) {
 			const neu = probeAnsetzen(e);
 			if (!neu) return false;
-			melden('Probe angesetzt.', { rueckgaengig: neu.umkehr });
+			melden(`${PROBE_WORT[e.art]} angesetzt.`, { rueckgaengig: neu.umkehr });
 			return true;
 		}
 		const umkehr = probeAendern(vorlage.termin.id, e);
@@ -471,9 +477,10 @@
 	}
 
 	function absagenFragen(terminId: string) {
-		const istProbe = proben.some((p) => p.termin.id === terminId);
+		const probe = proben.find((p) => p.termin.id === terminId);
+		const istProbe = !!probe;
 		fragen({
-			titel: istProbe ? 'Probe absagen?' : 'Extra-Dienst absagen?',
+			titel: probe ? `${PROBE_WORT[probe.art]} absagen?` : 'Extra-Dienst absagen?',
 			text: 'Die Familien sehen „abgesagt“.',
 			knopf: 'Absagen',
 			gefaehrlich: true,
@@ -483,6 +490,16 @@
 				else melden('Das war nicht möglich.');
 			}
 		});
+	}
+
+	// Gesamt-Review M5: ohne Rückfrage, mit Rückgängig.
+	function absageZuruecknehmen(terminId: string) {
+		const istProbe = proben.some((p) => p.termin.id === terminId);
+		const umkehr = istProbe
+			? probeAbsageZuruecknehmen(terminId)
+			: extraAbsageZuruecknehmen(terminId);
+		if (umkehr) melden('Absage zurückgenommen.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
 	}
 
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
@@ -592,7 +609,7 @@
 										</li>
 									{:else if e.art === 'extra'}
 										{@const wer = name(e.miniId)}
-										{@const bei = EXTRA_BEI[e.extraArt]}
+										{@const bei = extraBei(e.extraArt, g.titel)}
 										{@const voll = istBesetzt(e.terminId)}
 										<li class="sache">
 											<span class="marke" aria-hidden="true"
@@ -610,7 +627,7 @@
 												{/if}
 												<span class="sache-status">
 													{#if voll}
-														<MinisStatus ton="alle" text="Dienst ist schon voll" />
+														<MinisStatus ton="alle" text="Schon besetzt" />
 													{:else}
 														<MinisStatus ton="wartet" text="wartet auf Bestätigung" />
 													{/if}
@@ -803,6 +820,7 @@
 							onansetzen={() => probeOeffnen()}
 							onbearbeiten={bearbeiten}
 							onabsagen={absagenFragen}
+							onzuruecknehmen={absageZuruecknehmen}
 						/>
 					</div>
 				</div>

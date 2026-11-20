@@ -180,12 +180,13 @@
 
 	/*
 	 * P9f2a (Spez. §2.2): bestätigte Extra-Dienste der eigenen Kinder (als
-	 * Zeilen unter „Danach“) und die kommenden Proben und Mini-Stunden.
+	 * Zeilen unter „Danach“, abgesagte mit Marke „abgesagt“, Gesamt-Review I1)
+	 * und die kommenden Proben und Mini-Stunden.
 	 */
 	const istDabei = (s: ExtraSicht, mini: string) =>
 		s.extra.meldungen.some((m) => m.miniId === mini && m.bestaetigt);
 	const extrasDabei = $derived(
-		extrasKommend().filter((s) => !s.abgesagt && minis.some((mini) => istDabei(s, mini)))
+		extrasKommend().filter((s) => minis.some((mini) => istDabei(s, mini)))
 	);
 	const proben = $derived(minis.length ? probenKommend() : []);
 	function probeAntworten(terminId: string, mini: string, kommt: boolean) {
@@ -204,9 +205,10 @@
 		minis.every((mini) => probeAntwort(terminId, mini) === false);
 	const kalenderTermine = $derived<IcsTermin[]>(
 		[
-			...[...dienste.map(({ gottesdienst: g }) => g), ...extrasDabei.map((s) => s.termin)].map(
-				({ id, start, titel, ort }): IcsTermin => ({ id, start, titel, ort })
-			),
+			...[
+				...dienste.map(({ gottesdienst: g }) => g),
+				...extrasDabei.filter((s) => !s.abgesagt).map((s) => s.termin)
+			].map(({ id, start, titel, ort }): IcsTermin => ({ id, start, titel, ort })),
 			...proben
 				.filter((p) => !p.abgesagt && !alleSagenAb(p.termin.id))
 				.map(({ termin: { id, start, ende, titel, ort } }): IcsTermin => ({
@@ -374,10 +376,10 @@
 	const gesucht = $derived(offene.find(darfEinesDerMinis));
 	/*
 	 * Extra-Dienste (P9f2a, Spez. §2.1): sichtbar ist jeder nicht abgesagte
-	 * Dienst, der noch Minis sucht oder bei dem ein eigenes Kind gemeldet ist
-	 * (`gesuchtFuerMich`), aber nur mit eigenen Minis. Der Reiter zählt nur,
-	 * wo sich ein eigenes Kind melden darf (`gesuchtFuerMich` kennt keine
-	 * Zeiträume).
+	 * Dienst, der noch Minis sucht, und jeder, bei dem ein eigenes Kind
+	 * gemeldet ist, auch abgesagt (`gesuchtFuerMich`), aber nur mit eigenen
+	 * Minis. Der Reiter zählt nur, wo sich ein eigenes Kind melden darf
+	 * (`gesuchtFuerMich` kennt keine Zeiträume; abgesagte zählen nie).
 	 */
 	const extrasGesucht = $derived(minis.length ? gesuchtFuerMich() : []);
 	const extrasOffen = $derived(
@@ -728,7 +730,10 @@
 		<li>
 			<Zeile titel={e.s.termin.titel} text="{uhrzeit(e.s.termin.start)} · {e.s.termin.ort}">
 				{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
-				{#snippet hinten()}<MinisStatus ton="gut" text={dabeiText(e.s)} />{/snippet}
+				{#snippet hinten()}{#if e.s.abgesagt}<MinisStatus
+							ton="abgesagt"
+							text="abgesagt"
+						/>{:else}<MinisStatus ton="gut" text={dabeiText(e.s)} />{/if}{/snippet}
 			</Zeile>
 		</li>
 	{/if}

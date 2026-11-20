@@ -553,6 +553,22 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		expect(page.getByRole('group', { name: 'Hochzeit' }).elements()).toHaveLength(0);
 	});
 
+	it('abgesagt mit eigener Meldung: Karte bleibt mit „abgesagt“, ohne Knöpfe, zählt nicht (Gesamt-Review I1)', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [{ miniId: 'k-jonas', bestaetigt: false }];
+		demo.abgesagt.push('x-start-begraebnis', 'x-start-hochzeit');
+		await render(Seite);
+		// Nur noch die Vertretung zählt.
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (1)');
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(karte.getByRole('button').elements()).toHaveLength(0);
+		expect(karte.element().querySelector('img')).toBeNull();
+		// Ohne eigene Meldung: weg.
+		expect(page.getByRole('group', { name: 'Hochzeit' }).elements()).toHaveLength(0);
+	});
+
 	it('Leitung ohne eigene Minis: keine Extra-Karten, nur die Vertretung zählt', async () => {
 		anmelden('minis');
 		await render(Seite);
@@ -599,6 +615,31 @@ describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
 		const text = danach.element().textContent!;
 		expect(text.indexOf('Begräbnis')).toBeLessThan(text.indexOf('Woche für alle'));
 		expect(text).not.toContain('Hochzeit');
+	});
+
+	it('bestätigt, dann abgesagt: unter „Danach“ mit „abgesagt“, nicht in der .ics (Gesamt-Review I1)', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [{ miniId: 'k-jonas', bestaetigt: true }];
+		demo.abgesagt.push('x-start-begraebnis');
+		const blobs: Blob[] = [];
+		const url = vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+			blobs.push(b as Blob);
+			return 'blob:test';
+		});
+		const klick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		try {
+			await render(Seite);
+			const danach = page.getByRole('region', { name: 'Danach' });
+			const zeile = danach.getByRole('listitem').filter({ hasText: 'Begräbnis' });
+			await expect.element(zeile.getByText('abgesagt', { exact: true })).toBeVisible();
+			expect(zeile.element().textContent).not.toContain('dabei');
+			const buehne = page.getByRole('region', { name: '27. Dezember – 2. Jänner' });
+			await buehne.getByRole('button', { name: 'In meinen Kalender' }).click();
+			expect(await blobs[0].text()).not.toContain('Begräbnis');
+		} finally {
+			url.mockRestore();
+			klick.mockRestore();
+		}
 	});
 
 	it('.ics: eigene Dienste, bestätigte Extras und nicht abgesagte Proben', async () => {

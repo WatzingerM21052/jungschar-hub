@@ -26,15 +26,14 @@ import {
 	probenStand,
 	type ExtraArt,
 	type ExtraDienst,
-	type ExtraMeldung,
 	type ProbeArt
 } from '../minis/extras';
 import { durchschnitt, vergleich, type Vorschlag } from '../minis/gerechtigkeit';
 import { meineMiniIds } from './familie.svelte';
 import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
-import { alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import { alleMinis, darfPlanFuehren, istMeinMini, jetztLokal } from './minisAktionen.svelte';
 import type { KalenderTermin } from './termine';
-import { demo, neueId, type Umkehr } from './zustand.svelte';
+import { auchZuruecksetzen, demo, neueId, type Umkehr } from './zustand.svelte';
 
 export type ExtraSicht = { termin: KalenderTermin; extra: ExtraDienst; abgesagt: boolean }; // extra schon bereinigt
 export type ProbeSicht = { termin: KalenderTermin; art: ProbeArt; abgesagt: boolean };
@@ -58,12 +57,15 @@ function anhangEntfernen(terminId: string): File | undefined {
 	anhaenge.delete(terminId);
 	return a?.datei;
 }
+// Beim Zurücksetzen der Testversion: alle URLs widerrufen, Liste leeren.
+auchZuruecksetzen(() => {
+	for (const id of [...anhaenge.keys()]) anhangEntfernen(id);
+});
 /** Löschregel beim Lesen: nur solange `extraBereinigt` den Anhang noch liefert. */
 export function anhangUrl(terminId: string): string | undefined {
 	return extraVon(terminId)?.extra.anhang ? anhaenge.get(terminId)?.url : undefined;
 }
 
-const istMeinMini = (id: string) => demo.rolle !== 'leitung' && meineMiniIds().includes(id);
 const terminVon = (id: string) => demo.termine.find((t) => t.id === id);
 const roh = (id: string) => demo.minisExtras.find((x) => x.terminId === id);
 const abgesagt = (id: string) => demo.abgesagt.includes(id);
@@ -95,19 +97,16 @@ export function probenKommend(): ProbeSicht[] {
 		.map((t) => ({ termin: t, art: t.probe!, abgesagt: abgesagt(t.id) }));
 }
 
-/** Nicht abgesagt und noch offen, oder mit einem eigenen Kind gemeldet. */
+/**
+ * Mit einem eigenen Kind gemeldet (auch wenn abgesagt: dann sieht die Familie
+ * „abgesagt“, Gesamt-Review I1), sonst nur nicht abgesagt und noch offen.
+ */
 export function gesuchtFuerMich(): ExtraSicht[] {
 	const meine = meineMiniIds();
 	return extrasKommend().filter(
 		(s) =>
-			!s.abgesagt && (!besetzt(s.extra) || s.extra.meldungen.some((m) => meine.includes(m.miniId)))
+			s.extra.meldungen.some((m) => meine.includes(m.miniId)) || (!s.abgesagt && !besetzt(s.extra))
 	);
-}
-
-/** Die Meldung eines eigenen Kindes (die Leitung sieht alle). */
-export function meineMeldung(terminId: string, miniId: string): ExtraMeldung | undefined {
-	if (!istMeinMini(miniId) && !darfPlanFuehren()) return undefined;
-	return roh(terminId)?.meldungen.find((m) => m.miniId === miniId);
 }
 
 export function darfIchMelden(terminId: string, miniId: string): boolean {
@@ -132,8 +131,9 @@ export function extraMelden(terminId: string, miniId: string): Umkehr | null {
 	const x = roh(terminId);
 	if (!x || !darfIchMelden(terminId, miniId)) return null;
 	x.meldungen.push({ miniId, bestaetigt: false });
+	// Nur eine noch unbestätigte Meldung wieder wegnehmen (Gesamt-Review M6).
 	return () => {
-		x.meldungen = x.meldungen.filter((m) => m.miniId !== miniId);
+		x.meldungen = x.meldungen.filter((m) => m.miniId !== miniId || m.bestaetigt);
 	};
 }
 
@@ -166,7 +166,20 @@ export function extraAblehnen(terminId: string, miniId: string): Umkehr | null {
 	if (!darfPlanFuehren() || !x || !m) return null;
 	const vorher = { miniId: m.miniId, bestaetigt: m.bestaetigt };
 	x.meldungen = x.meldungen.filter((y) => y.miniId !== miniId);
+	/*
+	 * Zurück nur, solange die Meldung noch Sinn ergibt (Gesamt-Review M6):
+	 * nicht besetzt, nicht vorbei, nicht abgesagt, nicht schon wieder gemeldet.
+	 */
 	return () => {
+		const t = terminVon(terminId);
+		if (
+			!t ||
+			besetzt(x) ||
+			abgesagt(terminId) ||
+			!kannMelden(t, jetztLokal()) ||
+			x.meldungen.some((y) => y.miniId === miniId)
+		)
+			return;
 		x.meldungen.push(vorher);
 	};
 }
@@ -315,6 +328,23 @@ export function extraAbsagen(terminId: string): Umkehr | null {
 	};
 }
 
+/**
+ * Nur Leitung: die Absage zurücknehmen (Gesamt-Review M5, wie in
+ * TerminePlanen). Der Anhang bleibt weg, er wurde beim Absagen gelöscht.
+ */
+export function extraAbsageZuruecknehmen(terminId: string): Umkehr | null {
+	const t = terminVon(terminId);
+	if (!darfPlanFuehren() || !t?.extra || !abgesagt(terminId)) return null;
+	return absageZuruecknehmen(terminId);
+}
+
+function absageZuruecknehmen(terminId: string): Umkehr {
+	demo.abgesagt = demo.abgesagt.filter((id) => id !== terminId);
+	return () => {
+		if (!abgesagt(terminId)) demo.abgesagt.push(terminId);
+	};
+}
+
 export type ProbeEingabe = {
 	art: ProbeArt;
 	titel: string;
@@ -373,6 +403,13 @@ export function probeAbsagen(terminId: string): Umkehr | null {
 	return () => {
 		demo.abgesagt = demo.abgesagt.filter((id) => id !== terminId);
 	};
+}
+
+/** Nur Leitung: die Absage einer Probe oder Mini-Stunde zurücknehmen (Gesamt-Review M5). */
+export function probeAbsageZuruecknehmen(terminId: string): Umkehr | null {
+	const t = terminVon(terminId);
+	if (!darfPlanFuehren() || !t?.probe || !abgesagt(terminId)) return null;
+	return absageZuruecknehmen(terminId);
 }
 
 /** Die Antwort eines eigenen Kindes (die Leitung sieht alle); sonst `undefined`. */

@@ -16,10 +16,11 @@ import {
 	extraVorschlaege,
 	extrasKommend,
 	extraZurueckziehen,
+	extraAbsageZuruecknehmen,
 	gesuchtFuerMich,
-	meineMeldung,
 	offeneExtraMeldungen,
 	probeAbsagen,
+	probeAbsageZuruecknehmen,
 	probeAendern,
 	probeAnsetzen,
 	probeAntwort,
@@ -36,6 +37,10 @@ import { demo, demoZuruecksetzen } from './zustand.svelte';
  */
 const heute = jetztLokal().slice(0, 10);
 const am = (tage: number, uhr: string) => `${tagPlus(heute, tage)}T${uhr}`;
+
+/** Die Meldung direkt aus dem Zustand (ohne Rechteprüfung, nur für die Tests). */
+const meineMeldung = (terminId: string, miniId: string) =>
+	demo.minisExtras.find((x) => x.terminId === terminId)?.meldungen.find((m) => m.miniId === miniId);
 
 const alsElias = () => {
 	demo.rolle = 'jugend';
@@ -198,6 +203,81 @@ describe('P9f2a Dienst-Börse', () => {
 		expect(einsaetzeJetzt().get('k-jonas')?.da ?? 0).toBe(vorher - 1);
 		umkehr();
 		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
+	});
+
+	it('Abgesagt mit eigener Meldung: bleibt für die Familie sichtbar (Gesamt-Review I1)', () => {
+		alsElias();
+		extraMelden('x-start-begraebnis', 'k-elias');
+		alsLeitung();
+		extraAbsagen('x-start-begraebnis');
+		extraAbsagen('x-start-hochzeit');
+		alsElias();
+		const sicht = gesuchtFuerMich();
+		// Gemeldet: bleibt als abgesagt; nicht gemeldet: weg.
+		expect(sicht.find((s) => s.termin.id === 'x-start-begraebnis')?.abgesagt).toBe(true);
+		expect(sicht.some((s) => s.termin.id === 'x-start-hochzeit')).toBe(false);
+	});
+
+	it('Absage zurücknehmen: nur Leitung, nur abgesagt, Umkehr sagt wieder ab (Gesamt-Review M5)', () => {
+		alsLeitung();
+		expect(extraAbsageZuruecknehmen('x-start-begraebnis')).toBeNull();
+		extraAbsagen('x-start-begraebnis');
+		alsElias();
+		expect(extraAbsageZuruecknehmen('x-start-begraebnis')).toBeNull();
+		alsLeitung();
+		const umkehr = extraAbsageZuruecknehmen('x-start-begraebnis')!;
+		expect(umkehr).not.toBeNull();
+		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
+		umkehr();
+		expect(demo.abgesagt).toContain('x-start-begraebnis');
+		// Proben genauso; ein Extra-Dienst ist keine Probe und umgekehrt.
+		expect(probeAbsageZuruecknehmen('x-start-begraebnis')).toBeNull();
+		probeAbsagen('p-start-probe');
+		expect(extraAbsageZuruecknehmen('p-start-probe')).toBeNull();
+		const probe = probeAbsageZuruecknehmen('p-start-probe')!;
+		expect(demo.abgesagt).not.toContain('p-start-probe');
+		probe();
+		expect(demo.abgesagt).toContain('p-start-probe');
+	});
+
+	it('Umkehr-Randfälle: Melden-Umkehr lässt Bestätigtes, Ablehnen-Umkehr nur solange möglich (M6)', () => {
+		alsElias();
+		const melden = extraMelden('x-start-begraebnis', 'k-elias')!;
+		alsLeitung();
+		extraBestaetigen('x-start-begraebnis', 'k-elias');
+		alsElias();
+		melden();
+		expect(meineMeldung('x-start-begraebnis', 'k-elias')?.bestaetigt).toBe(true);
+
+		// Hochzeit: Elias meldet, Leitung lehnt ab, dann füllt Theo den Dienst.
+		extraMelden('x-start-hochzeit', 'k-elias');
+		alsLeitung();
+		const ab = extraAblehnen('x-start-hochzeit', 'k-elias')!;
+		demo.minisExtras
+			.find((x) => x.terminId === 'x-start-hochzeit')!
+			.meldungen.push({ miniId: 'k-theo', bestaetigt: true });
+		ab();
+		expect(meineMeldung('x-start-hochzeit', 'k-elias')).toBeUndefined();
+
+		// Abgesagt: ebenfalls nicht zurück.
+		demo.minisExtras
+			.find((x) => x.terminId === 'x-start-begraebnis')!
+			.meldungen.push({ miniId: 'k-sophie', bestaetigt: false });
+		alsLeitung();
+		const ab2 = extraAblehnen('x-start-begraebnis', 'k-sophie')!;
+		extraAbsagen('x-start-begraebnis');
+		ab2();
+		expect(meineMeldung('x-start-begraebnis', 'k-sophie')).toBeUndefined();
+
+		// Vorbei: auch nicht.
+		demo.abgesagt = [];
+		demo.minisExtras
+			.find((x) => x.terminId === 'x-start-begraebnis')!
+			.meldungen.push({ miniId: 'k-marie', bestaetigt: false });
+		const ab3 = extraAblehnen('x-start-begraebnis', 'k-marie')!;
+		demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start = am(-1, '10:00');
+		ab3();
+		expect(meineMeldung('x-start-begraebnis', 'k-marie')).toBeUndefined();
 	});
 
 	it('Gerechtigkeit: die Taufe zählt für Jonas und Sophie', () => {
@@ -402,6 +482,17 @@ describe('P9f2a Anhang-Lebenszyklus', () => {
 		// Beginn + 3 Tage: Löschregel greift auch für die URL.
 		demo.termine.find((t) => t.id === id)!.start = am(-4, '10:00');
 		expect(anhangUrl(id)).toBeUndefined();
+	});
+
+	it('demoZuruecksetzen leert die Anhänge und widerruft ihre URLs (Gesamt-Review M7)', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe('parte.pdf'))!;
+		demoZuruecksetzen();
+		expect(widerrufen).toEqual([erzeugt[0]]);
+		// Gleiche ID nach dem Zurücksetzen: kein alter Anhang.
+		alsLeitung();
+		const neu = extraEintragen({ ...eingabe('x'), anhang: undefined })!;
+		expect(neu.id === id ? anhangUrl(neu.id) : undefined).toBeUndefined();
 	});
 
 	it('Rückgängig nach dem Eintragen: Termin, Extra und Anhang sind weg', () => {

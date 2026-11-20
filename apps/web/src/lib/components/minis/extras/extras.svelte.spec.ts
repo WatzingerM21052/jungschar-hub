@@ -168,6 +168,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			})
 		});
 		await expect.element(page.getByText('Schon besetzt')).toBeVisible();
+		// Grau wie bei der Leitung (Gesamt-Review M3).
+		expect(klasseVon('Schon besetzt')?.contains('alle')).toBe(true);
 		expect(page.getByText('wartet auf Bestätigung').elements()).toHaveLength(0);
 		await page.getByRole('button', { name: /^Zurückziehen: Meldung von Lena/ }).click();
 		expect(onzurueckziehen).toHaveBeenCalledWith('k-lena');
@@ -187,6 +189,30 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 		await expect.element(page.getByRole('button', { name: /^Ich kann: Elias/ })).toBeVisible();
 		await r.rerender({ sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: true }] }) });
 		await expect.element(page.getByText('Elias ist dabei')).toBeVisible();
+	});
+
+	it('abgesagt: Marke „abgesagt“, keine Knöpfe, kein Bild, kein Anhang (Gesamt-Review I1)', async () => {
+		await render(ExtraKarte, {
+			sicht: {
+				...sicht({
+					meldungen: [{ miniId: 'k-elias', bestaetigt: false }],
+					anhang: { name: 'parte.pdf', typ: 'application/pdf', groesse: 1000 }
+				}),
+				abgesagt: true
+			},
+			minis: ['k-elias', 'k-lena'],
+			name,
+			darf: () => true,
+			onmelden: vi.fn(),
+			onzurueckziehen: vi.fn()
+		});
+		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
+		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+		expect(page.getByRole('link').elements()).toHaveLength(0);
+		expect(glocke()).toBeNull();
+		expect(document.body.textContent).not.toContain('gesucht');
+		expect(document.body.textContent).not.toContain('Anhang');
 	});
 
 	it('Anhang ohne Datei im Tab: „Anhang nicht mehr verfügbar“ statt Link', async () => {
@@ -352,6 +378,7 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 		onansetzen: vi.fn(),
 		onbearbeiten: vi.fn(),
 		onabsagen: vi.fn(),
+		onzuruecknehmen: vi.fn(),
 		...mehr
 	});
 
@@ -398,7 +425,16 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 		expect(p.onabsagen).toHaveBeenCalledWith('p1');
 	});
 
-	it('voll: grüne Marke; abgesagt: Marke „abgesagt“ ohne Mehr-Menü', async () => {
+	it('abgesagt: Mehr-Menü nur mit „Absage zurücknehmen“ (Gesamt-Review M5)', async () => {
+		const p = props({ extras: [{ ...hochzeit, abgesagt: true }], proben: [] });
+		await render(ExtrasLeitung, p);
+		await page.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
+		expect(page.getByRole('button', { name: 'Bearbeiten' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+		expect(p.onzuruecknehmen).toHaveBeenCalledWith('x1');
+	});
+
+	it('voll: grüne Marke; abgesagt: Marke „abgesagt“', async () => {
 		const voll: ExtraSicht = {
 			...hochzeit,
 			extra: {
@@ -415,7 +451,6 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 		await r.rerender({ extras: [{ ...voll, abgesagt: true }] });
 		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
 		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
-		expect(page.getByRole('button', { name: /^Weitere Aktionen/ }).elements()).toHaveLength(0);
 	});
 
 	it('Art-Marke nur, wenn der Titel das Wort nicht schon enthält (Review M10)', async () => {

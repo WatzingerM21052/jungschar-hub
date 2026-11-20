@@ -84,6 +84,15 @@ export const EXTRA_BEI: Record<ExtraArt, string> = {
 	sonstiges: 'beim Extra-Dienst'
 };
 
+/**
+ * „bei der Hochzeit“ je Art; Sonstiges trägt den eigenen Titel (Gesamt-Review
+ * M3): „Elias kann bei: Firmung“ (`kann`), „Elias ist bei „Firmung“ dabei“ (`dabei`).
+ */
+export function extraBei(art: ExtraArt, titel: string, form: 'kann' | 'dabei' = 'kann'): string {
+	if (art !== 'sonstiges') return EXTRA_BEI[art];
+	return form === 'kann' ? `bei: ${titel}` : `bei „${titel}“`;
+}
+
 export const anhangKnopf = (art: ExtraArt): string =>
 	art === 'begraebnis' ? 'Parte ansehen' : 'Anhang ansehen';
 

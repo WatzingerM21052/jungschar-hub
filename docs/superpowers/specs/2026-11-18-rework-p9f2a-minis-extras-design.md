@@ -115,9 +115,9 @@ Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, 
 
 ## 7. Aufbau im Code
 
-- `lib/minis/extras.ts` (rein, getestet): Arten und Wörter, `offeneExtras`, `darfExtraMelden`, `besetzt`, `extraStand`, `probenStand`, Löschregel `extraBereinigt(jetzt)`, Zählung für `einsaetze`.
+- `lib/minis/extras.ts` (rein, getestet): Arten und Wörter (`EXTRA_ARTEN`, `EXTRA_BEI`/`extraBei`, `PROBE_WORT`), `darfExtraMelden`, `besetzt`, `gesuchtText`/`bestaetigtText`, `probenStand`/`probenStandText`, Löschregel `extraBereinigt(jetzt)`, Zählung für `einsaetze` (`extraZaehlliste`). Welche Extra-Dienste eine Familie sieht, entscheidet `gesuchtFuerMich` in `lib/demo/minisExtras.svelte.ts`.
 - `lib/demo/minisExtras.svelte.ts`: Aktionen mit Rechteprüfung und `Umkehr`.
-- Komponenten unter `lib/components/minis/extras/`: `ExtraKarte.svelte`, `ProbeZeile.svelte`, `ExtrasLeitung.svelte` (Abschnitt in „Heute“), `ExtraDialog.svelte`, `ProbeDialog.svelte`. Die beiden großen Seiten bekommen nur die Einbindung.
+- Komponenten unter `lib/components/minis/extras/`: `ExtraKarte.svelte`, `ProbenTeil.svelte`, `ExtrasLeitung.svelte` (Abschnitt in „Heute“), `ExtraDialog.svelte`, `ProbeDialog.svelte`. Die beiden großen Seiten bekommen nur die Einbindung.
 - Tests: Einheitstests für `extras.ts` und die Aktionen, Komponententests je Komponente, E2E `minis-extras.e2e.ts` (Leitung trägt ein → Familie meldet sich → Leitung bestätigt → Zählung; Probe beantworten).
 
 ## 8. Nicht in P9f2a
