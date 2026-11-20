@@ -120,6 +120,35 @@ Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, 
 - Komponenten unter `lib/components/minis/extras/`: `ExtraKarte.svelte`, `ProbenTeil.svelte`, `ExtrasLeitung.svelte` (Abschnitt in „Heute“), `ExtraDialog.svelte`, `ProbeDialog.svelte`. Die beiden großen Seiten bekommen nur die Einbindung.
 - Tests: Einheitstests für `extras.ts` und die Aktionen, Komponententests je Komponente, E2E `minis-extras.e2e.ts` (Leitung trägt ein → Familie meldet sich → Leitung bestätigt → Zählung; Probe beantworten).
 
-## 8. Nicht in P9f2a
+## 8. Nachtrag 20.11. (User-Antworten F2, F5, F7)
+
+Antworten in `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/fragen-morgen.md`, umgesetzt in Task 8.
+
+### 8.1 Abgelehnt und besetzt (F5)
+
+- `ExtraMeldung.abgelehnt?: true`: „Ablehnen“ entfernt die Meldung nicht mehr, sondern markiert sie. Rückgängig nimmt die Markierung wieder weg, solange der Dienst nicht besetzt, nicht abgesagt und nicht vorbei ist; sonst bleibt sie abgelehnt.
+- Abgelehnte Meldungen sind weder „gemeldet“ noch bestätigt: Sie fehlen in „Bitte erledigen“, in „Gemeldet: …“ der Leitung und zählen nicht für „besetzt“. Weil die Meldung bleibt, kann sich das Kind nicht noch einmal melden; Zurückziehen geht nicht.
+- Familie (`ExtraKarte`): „Diesmal nicht nötig, danke!“ als ruhige graue Marke (bei mehreren Kindern „Elias: diesmal nicht nötig, danke!“), kein Knopf.
+- Besetzt: Der Reiter „Gesucht“ zeigt jeden nicht abgesagten kommenden Dienst, auch besetzte. Für eigene Kinder ohne Meldung steht dann statt eines Knopfs einmal „Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.“ (leise, kein Bild). Ist ein eigenes Kind ohne Meldung an dem Tag verhindert, entfällt der Satz („kann an dem Tag nicht“ genügt). Die Zahl „Gesucht (n)“ zählt weiter nur Dienste, bei denen sich ein eigenes Kind melden kann.
+
+### 8.2 Einteilung durch die Leitung (F7)
+
+- „Gleich bestätigen“ beim Eintragen setzt `bestaetigt` und `eingeteilt` (Familie hat noch nicht reagiert).
+- Je eingeteiltem Kind geht eine Glocken-Meldung an seine Familie (Eltern-Konten und eigenes Konto): ID `minis-extra:<Termin>:<Mini>`, Art `minis`, Pfad `/minis` (der Reiter „Gesucht“ hat keine eigene Adresse), Text ohne Namen (E-P9e-6, Sperrbildschirm): „Eingeteilt: Begräbnis am Sa., 4. Mai, 14:00 – passt das?“. Rückgängig beim Eintragen und Absagen entfernen die Meldungen (Rückgängig der Absage stellt sie nicht wieder her).
+- Familie: grüne Marke „Eingeteilt von den Minis-Verantwortlichen“ mit „Passt“ (gefüllt) und „Geht nicht“ (leise). „Passt“: das Kind ist normal dabei, die Glocken-Meldung ist erledigt („Danke! Elias ist dabei.“). „Geht nicht“: Meldung weg, Platz wieder frei, die Leitung sieht „kann doch nicht“ („Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.“). Beides mit Rückgängig, nur eigenes Kind, vor Beginn, nicht abgesagt. „Geht nicht“ gibt es nur, solange das Kind eingeteilt ist; danach ist der Weg der Zeitraum „kann nicht“ (§8.3).
+
+### 8.3 „Kann nicht“ trotz Bestätigung (F2)
+
+- `ExtraDienst.abgesprungen?: string[]`: bestätigte Minis, die doch nicht können.
+- Zeitraum eintragen auf `/minis`: Ist das Kind an einem der Tage bei einem kommenden, nicht abgesagten Extra-Dienst bestätigt (`bestaetigteExtrasIm`), zeigt der Dialog vorher „Elias ist am Sa., 4. Mai beim Begräbnis eingeteilt.“ (je Dienst eine Zeile; im eigenen Konto „Du bist …“) und „Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.“ Kein zweiter Bestätigungsschritt.
+- Eintragen (`zeitraumMitExtras`): Zeitraum wie bisher, dazu werden die Bestätigungen in diesen Diensten aufgehoben und das Kind in `abgesprungen` eingetragen. Eine gemeinsame Umkehr nimmt den Zeitraum zurück und stellt Bestätigung und Liste wieder her, wenn der Platz inzwischen nicht besetzt ist.
+
+### 8.4 Leitung: „kann doch nicht“
+
+- „Bitte erledigen“ bekommt die Sache `extraAbsprung` je Dienst und Mini aus `abgesprungen` (nur kommende, nicht abgesagte Dienste), nach Datum mit den anderen Sachen, zählt in „Bitte erledigen · n“ und im Reiter „Heute“ mit.
+- Zeile: Datumsmarke, „Elias kann doch nicht“, „4. Mai · Begräbnis · 14:00 · Pfarrkirche“, Marke „Platz wieder frei“ (gelb), Knopf „Verstanden“: entfernt den Eintrag aus `abgesprungen` (nur Leitung), mit Rückgängig. Mehr Minis suchen geht wie bisher unter „Bearbeiten“.
+- Die Erklärung bei „Bitte erledigen“ nennt jetzt auch die Extra-Dienste (M12): „Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse.“
+
+## 9. Nicht in P9f2a
 
 Ferien, Abschied, Gewand (P9f2b). „Wer war da?“ für Extra-Dienste. Erinnerungen per Glocke für neue Extra-Dienste (später mit der Glocke zusammen). Sommer-Modus (abgelehnt).
