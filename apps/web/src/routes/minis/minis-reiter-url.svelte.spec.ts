@@ -8,20 +8,20 @@ import Seite from './+page.svelte';
 /*
  * Nachtrag F7 (Task 8e): Die Glocke „Eingeteilt: … – passt das?“ führt nach
  * `/minis?bereich=vertretung#extra-<Termin>`: Reiter „Gesucht“ ist gewählt,
- * die Karte hat den Fokus. Eigene Datei, weil `$app/state` hier für die ganze
- * Datei ersetzt wird; die URL setzt jeder Test selbst (Review K9).
+ * die Karte hat den Fokus. Eigene Datei, weil `$app/navigation` hier für die
+ * ganze Datei ersetzt wird; die URL setzt jeder Test selbst (Review K9).
  * Review K4: Nach dem Auswerten entfernt die Seite Parameter und Sprungmarke
  * (`replaceState`), ein zweiter Tipp auf dieselbe Glocke springt wieder.
  */
 const stand = vi.hoisted(() => ({ url: new URL('http://localhost/minis') }));
-const navigation = vi.hoisted(() => ({ replaceState: vi.fn() }));
-vi.mock('$app/state', () => ({
-	page: {
-		get url() {
-			return stand.url;
-		},
-		state: {}
-	}
+/*
+ * `afterNavigate` meldet wie SvelteKit nach dem Einhängen die Ankunft
+ * (`to.url`); `replaceState` wird nur gezählt.
+ */
+const navigation = vi.hoisted(() => ({
+	replaceState: vi.fn(),
+	afterNavigate: (f: (n: { to: { url: URL } }) => void) =>
+		queueMicrotask(() => f({ to: { url: stand.url } }))
 }));
 vi.mock('$app/navigation', () => navigation);
 

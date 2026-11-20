@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
-	import { replaceState } from '$app/navigation';
-	import { page } from '$app/state';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -131,17 +130,16 @@
 	 * ist (Tipp in der Glocke auf /minis), greift es beim Wechsel der Adresse.
 	 */
 	/*
-	 * Review K4: nur auf Parameter + Sprungmarke reagieren (nicht auf jede
-	 * URL-Änderung) und beides danach aus der Adresse nehmen. So springt ein
+	 * Review K4: Ausgewertet wird je Navigation (`afterNavigate`, auch beim
+	 * ersten Öffnen), nicht bei jeder Änderung von `page.url`. Danach nimmt
+	 * `replaceState` Parameter und Sprungmarke aus der Adresse. So springt ein
 	 * späteres Shallow Routing den Reiter nicht zurück, und ein zweiter Tipp
 	 * auf dieselbe Glocken-Meldung führt wieder zur Karte.
 	 */
-	const sprung = $derived(page.url.search + page.url.hash);
-	$effect(() => {
-		const url = new URL(sprung, 'http://x');
-		if (url.searchParams.get('bereich') !== 'vertretung') return;
+	afterNavigate(({ to }) => {
+		if (to?.url.searchParams.get('bereich') !== 'vertretung') return;
 		bereich = 'vertretung';
-		const ziel = url.hash.slice(1);
+		const ziel = to.url.hash.slice(1);
 		tick().then(() => {
 			if (ziel.startsWith('extra-')) {
 				const karte = document.getElementById(ziel);

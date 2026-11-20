@@ -142,4 +142,16 @@ test('Glocke „passt das?“ führt in den Reiter „Gesucht“ zur Karte (Nach
 	await direktAls(page, 'eltern', '/minis?bereich=vertretung#extra-x-start-begraebnis');
 	await expect(page.getByRole('radio', { name: /^Gesucht/ })).toBeChecked();
 	await expect(page.locator('#extra-x-start-begraebnis')).toBeFocused();
+	// Review K4: Parameter und Sprungmarke sind danach aus der Adresse.
+	await expect(page).toHaveURL(/\/minis$/);
+	// Zweiter Tipp auf dieselbe Meldung (Navigation im Tab, wie aus der Glocke): springt wieder.
+	await page.getByRole('radio', { name: /^Meine Wochen/ }).check();
+	await page.evaluate(() => {
+		const a = document.createElement('a');
+		a.href = '/minis?bereich=vertretung#extra-x-start-begraebnis';
+		document.body.append(a);
+		a.click();
+	});
+	await expect(page.getByRole('radio', { name: /^Gesucht/ })).toBeChecked();
+	await expect(page.locator('#extra-x-start-begraebnis')).toBeFocused();
 });
