@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 
 	/*
 	 * Bestätigungsdialog für verbindliche Aktionen (Ich kann nicht, Vertretung, Anmeldung …).
@@ -16,6 +18,16 @@
 	 * Anzeige, die Tab-Reihenfolge läuft dort also von unten nach oben. Am
 	 * Touch-Gerät ohne Tastatur zählt die Sichtfolge; für Tastatur- und
 	 * Screenreader-Nutzer ist „Abbrechen“ zuerst der sichere Standard.
+	 *
+	 * P9f2b §0b.4: drei Größen. `klein` (Standard, bis 440 px) für Rückfragen,
+	 * `mittel` (bis 640 px) für kurze Formulare und Listen, `gross` (bis 880 px)
+	 * für lange Formulare; dort stellt `<div class="dialog-spalten">` den Inhalt
+	 * ab 760 px Dialogbreite in zwei Spalten (Container-Query auf `.text`).
+	 * Kopf: optionale Icon-Kachel, Titel, optional ein Satz `erklaerung`
+	 * (über `aria-describedby` verbunden) und immer ein Schließen-Knopf oben
+	 * rechts, der wie „Abbrechen“ wirkt. Er steht im DOM zuletzt, damit
+	 * `showModal()` den Fokus wie bisher auf das erste Feld bzw. „Abbrechen“
+	 * legt und nicht auf das Kreuz. Die Bewegung ist nur noch Deckkraft.
 	 */
 	let {
 		offen = $bindable(false),
@@ -26,7 +38,10 @@
 		pruefen,
 		onbestaetigen,
 		children,
-		fuss
+		fuss,
+		groesse = 'klein',
+		icon,
+		erklaerung
 	}: {
 		offen?: boolean;
 		titel: string;
@@ -39,11 +54,18 @@
 		children?: Snippet;
 		/** P9f1: eine Zeile über den Knöpfen, die beim Scrollen stehen bleibt (z. B. „4 von 5 da“). */
 		fuss?: Snippet;
+		/** P9f2b: klein bis 440 px (Rückfragen), mittel bis 640, gross bis 880 px. */
+		groesse?: 'klein' | 'mittel' | 'gross';
+		/** Icon in einer Kachel links vom Titel (Formulare). */
+		icon?: IconName;
+		/** Ein Satz unter dem Titel, als Beschreibung des Dialogs vorgelesen. */
+		erklaerung?: string;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	const uid = $props.id();
 	const titelId = `dialog-${uid}`;
+	const textId = `${titelId}-text`;
 
 	$effect(() => {
 		if (!dialog) return;
@@ -61,6 +83,8 @@
 <dialog
 	bind:this={dialog}
 	aria-labelledby={titelId}
+	aria-describedby={erklaerung ? textId : undefined}
+	data-groesse={groesse}
 	onclose={() => {
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
@@ -73,7 +97,14 @@
 >
 	<div class="inhalt">
 		<span class="griff" aria-hidden="true"></span>
-		<h2 id={titelId}>{titel}</h2>
+		<div class="kopf" class:mit-icon={!!icon}>
+			{#if icon}<span class="kachel" aria-hidden="true"><Icon name={icon} groesse={20} /></span
+				>{/if}
+			<div class="kopf-worte">
+				<h2 id={titelId}>{titel}</h2>
+				{#if erklaerung}<p class="erklaerung" id={textId}>{erklaerung}</p>{/if}
+			</div>
+		</div>
 		{#if children}<div class="text">{@render children()}</div>{/if}
 		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
@@ -84,6 +115,9 @@
 				>{bestaetigenText}</button
 			>
 		</div>
+		<button type="button" class="zu" aria-label="Schließen" onclick={() => (offen = false)}
+			><Icon name="x" groesse={20} /></button
+		>
 	</div>
 </dialog>
 
@@ -92,13 +126,20 @@
 		border: none;
 		padding: 0;
 		border-radius: var(--radius-gross);
-		width: min(480px, calc(100vw - 32px));
+		--dialog-breite: 440px;
+		width: min(var(--dialog-breite), calc(100vw - 32px));
 		max-width: calc(100vw - 32px);
 		max-height: calc(100dvh - 32px);
 		overflow: hidden;
 		background: var(--flaeche);
 		color: var(--text);
 		box-shadow: var(--schatten-ueberlagerung);
+	}
+	dialog[data-groesse='mittel'] {
+		--dialog-breite: 640px;
+	}
+	dialog[data-groesse='gross'] {
+		--dialog-breite: 880px;
 	}
 	dialog::backdrop {
 		background: rgba(11, 40, 42, 0.45);
@@ -110,20 +151,15 @@
 			animation: auf 0.18s ease-out;
 		}
 	}
+	/* P9f2b: nur Deckkraft, keine Verschiebung (Designbild: kein transform). */
 	@keyframes auf {
 		from {
 			opacity: 0;
-			translate: 0 8px;
-			scale: 0.98;
-		}
-	}
-	@keyframes hoch {
-		from {
-			translate: 0 100%;
 		}
 	}
 	/* Titel und Knöpfe bleiben stehen, nur `.text` scrollt. */
 	.inhalt {
+		position: relative;
 		box-sizing: border-box;
 		max-height: inherit;
 		padding: var(--abstand-5);
@@ -134,9 +170,60 @@
 	.griff {
 		display: none;
 	}
+	/* Kopf: Kachel, Titel und Erklärung; rechts Platz für den Schließen-Knopf. */
+	.kopf {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		padding-right: 44px;
+		min-width: 0;
+	}
+	dialog:not([data-groesse='klein']) .kopf {
+		padding-bottom: var(--abstand-3);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.kachel {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: var(--radius-mittel);
+		background: var(--farbe-petrol-50);
+		color: var(--akzent);
+	}
+	.kopf-worte {
+		min-width: 0;
+	}
+	.erklaerung {
+		margin: 2px 0 0;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+		line-height: 1.4;
+	}
+	.zu {
+		position: absolute;
+		top: var(--abstand-3);
+		right: var(--abstand-3);
+		display: grid;
+		place-items: center;
+		width: 44px;
+		min-height: 44px;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--text-leise);
+	}
+	.zu:is(:hover, :active) {
+		background: var(--akzent-hell);
+		color: var(--text);
+	}
 	h2 {
 		flex-shrink: 0;
 		margin: 0;
+		overflow-wrap: anywhere;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
@@ -148,6 +235,21 @@
 		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;
+		container-type: inline-size;
+	}
+	/* P9f2b §0b.4: lange Formulare ab 760 px Dialogbreite in zwei Spalten. */
+	:global(.dialog-spalten) {
+		display: grid;
+		gap: var(--abstand-5);
+		min-width: 0;
+	}
+	:global(.dialog-spalten > *) {
+		min-width: 0;
+	}
+	@container (min-width: 760px) {
+		:global(.dialog-spalten) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
 	}
 	.fuss {
 		flex-shrink: 0;
@@ -173,7 +275,7 @@
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			dialog[open] {
-				animation: hoch 0.2s ease-out;
+				animation: auf 0.2s ease-out;
 			}
 		}
 		.inhalt {

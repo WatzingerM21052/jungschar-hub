@@ -99,11 +99,12 @@ describe('Bestaetigung (§3.2)', () => {
 		return { dialog: el, ok };
 	}
 
-	it('PC: 480 px breit, mittig, Abbrechen links vom Hauptknopf', async () => {
+	it('PC: klein (Standard) 440 px breit, mittig, Abbrechen links vom Hauptknopf', async () => {
 		await page.viewport(1280, 800);
 		const { dialog, ok } = await oeffnen();
 		const r = dialog.getBoundingClientRect();
-		expect(r.width).toBe(480);
+		expect(dialog.dataset.groesse).toBe('klein');
+		expect(r.width).toBe(440);
 		expect(Math.abs(r.left + r.width / 2 - window.innerWidth / 2)).toBeLessThan(2);
 		const knoepfe = [...dialog.querySelectorAll('.knoepfe button')];
 		expect(knoepfe.map((k) => k.textContent)).toEqual(['Abbrechen', 'Absagen']);
@@ -140,6 +141,79 @@ describe('Bestaetigung (§3.2)', () => {
 		const knopf = dialog.querySelector('.bestaetigen')!.getBoundingClientRect();
 		expect(titel.top).toBeGreaterThanOrEqual(0);
 		expect(knopf.bottom).toBeLessThanOrEqual(window.innerHeight);
+	});
+
+	it('Handy: 2000 px Inhalt, das Blatt bleibt unten, die Knöpfe sichtbar', async () => {
+		await page.viewport(390, 844);
+		const hoch = createRawSnippet(() => ({
+			render: () => '<div style="height:2000px">Lang</div>'
+		}));
+		const { dialog } = await oeffnen({ children: hoch, groesse: 'gross' });
+		const r = dialog.getBoundingClientRect();
+		expect(Math.round(r.bottom)).toBe(window.innerHeight);
+		for (const k of dialog.querySelectorAll('.knoepfe button')) {
+			const b = k.getBoundingClientRect();
+			expect(b.top).toBeGreaterThanOrEqual(0);
+			expect(b.bottom).toBeLessThanOrEqual(window.innerHeight);
+		}
+	});
+
+	/* P9f2b §0b.4: drei feste Größen. */
+	it.each([
+		['mittel', 640],
+		['gross', 880]
+	] as const)('groesse="%s" ist am PC höchstens %i px breit', async (groesse, breite) => {
+		await page.viewport(1440, 900);
+		const { dialog } = await oeffnen({ groesse });
+		expect(dialog.dataset.groesse).toBe(groesse);
+		expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(breite);
+		expect(dialog.getBoundingClientRect().width).toBeGreaterThan(breite - 2);
+	});
+
+	it('Kopf mit Icon-Kachel und Erklärung, mit dem Dialog verbunden', async () => {
+		await page.viewport(1440, 900);
+		const satz = 'Die Familien sehen ihn im Reiter „Gesucht“.';
+		const { dialog } = await oeffnen({ icon: 'church', erklaerung: satz });
+		const kachel = dialog.querySelector<HTMLElement>('.kachel')!;
+		expect(kachel.getAttribute('aria-hidden')).toBe('true');
+		expect(kachel.querySelector('svg')).not.toBeNull();
+		const p = [...dialog.querySelectorAll('p')].find((x) => x.textContent === satz)!;
+		expect(p).toBeDefined();
+		const h2 = dialog.querySelector('h2')!.getBoundingClientRect();
+		expect(p.getBoundingClientRect().top).toBeGreaterThanOrEqual(h2.bottom - 1);
+		expect(dialog.getAttribute('aria-describedby')).toBe(p.id);
+		await expect
+			.element(page.getByRole('dialog', { name: 'Ich kann nicht' }))
+			.toHaveAccessibleDescription(satz);
+	});
+
+	it('„Schließen“ oben rechts schließt ohne zu bestätigen', async () => {
+		await page.viewport(1440, 900);
+		const { dialog, ok } = await oeffnen();
+		const zu = page.getByRole('button', { name: 'Schließen' });
+		const z = (zu.element() as HTMLElement).getBoundingClientRect();
+		const r = dialog.getBoundingClientRect();
+		expect(z.width).toBeGreaterThanOrEqual(44);
+		expect(r.right - z.right).toBeLessThan(40);
+		expect(z.top - r.top).toBeLessThan(40);
+		await zu.click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		expect(ok).not.toHaveBeenCalled();
+	});
+
+	it('groß: .dialog-spalten am PC nebeneinander, am Handy untereinander', async () => {
+		const spalten = createRawSnippet(() => ({
+			render: () =>
+				'<div class="dialog-spalten"><section id="sp-a">A</section><section id="sp-b">B</section></div>'
+		}));
+		await page.viewport(1440, 900);
+		const { dialog } = await oeffnen({ children: spalten, groesse: 'gross' });
+		const a = () => dialog.querySelector('#sp-a')!.getBoundingClientRect();
+		const b = () => dialog.querySelector('#sp-b')!.getBoundingClientRect();
+		expect(Math.round(a().top)).toBe(Math.round(b().top));
+		expect(b().left).toBeGreaterThan(a().right - 1);
+		await page.viewport(390, 844);
+		await expect.poll(() => b().top > a().bottom - 1).toBe(true);
 	});
 });
 
