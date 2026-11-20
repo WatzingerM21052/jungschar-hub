@@ -31,9 +31,12 @@ test('Familie meldet sich für das Begräbnis, Rückgängig in der Meldung (P9f2
 	await expect(karte.getByRole('button', { name: /^Ich kann/ })).toBeVisible();
 });
 
-test('Leitung trägt eine Andacht ein, sie steht im Abschnitt (P9f2a)', async ({ page }) => {
+test('Leitung trägt über „Neu“ eine Andacht ein, sie steht in „Demnächst“ (P9f2a, P9f2b)', async ({
+	page
+}) => {
 	await direktAls(page, 'minis', '/leitung/minis');
-	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+	const teil = page.getByRole('region', { name: 'Demnächst' });
+	await teil.getByRole('button', { name: 'Neu', exact: true }).click();
 	await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
 	const d = page.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
 	await expect(d).toBeVisible();
@@ -42,8 +45,7 @@ test('Leitung trägt eine Andacht ein, sie steht im Abschnitt (P9f2a)', async ({
 	await d.getByLabel('Uhrzeit').fill('18:30');
 	await d.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
-	const zeile = teil.getByRole('listitem').filter({ hasText: 'Andacht' });
-	await expect(zeile.getByText('0 von 2 bestätigt')).toBeVisible();
+	await expect(teil.getByRole('button', { name: /^Andacht · 18:30, 0 von 2$/ })).toBeVisible();
 });
 
 test('Familie sagt zur Minis-Probe zu (P9f2a)', async ({ page }) => {
@@ -56,15 +58,17 @@ test('Familie sagt zur Minis-Probe zu (P9f2a)', async ({ page }) => {
 	await expect(page.getByRole('status').getByText(/^Danke für die Antwort\./)).toBeVisible();
 });
 
-test('Leitung sieht den Stand der Probe und klappt die Namen auf (P9f2a)', async ({ page }) => {
+test('Leitung öffnet die Probe aus „Demnächst“: Stand und wer kommt (P9f2a, P9f2b)', async ({
+	page
+}) => {
 	await direktAls(page, 'minis', '/leitung/minis');
-	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-	const probe = teil.getByRole('listitem').filter({ hasText: 'Minis-Probe' });
-	await expect(probe.getByText(/^\d+ (kommt|kommen) · \d+ nicht · \d+ offen$/)).toBeVisible();
-	const wer = probe.getByRole('button', { name: /^Wer kommt\?/ });
-	await wer.click();
-	await expect(wer).toHaveAttribute('aria-expanded', 'true');
-	await expect(probe.getByRole('group', { name: 'Kommen' })).toBeVisible();
+	const teil = page.getByRole('region', { name: 'Demnächst' });
+	await teil.getByRole('button', { name: /^Minis-Probe · / }).click();
+	const d = page.getByRole('dialog', { name: 'Minis-Probe' });
+	await expect(d.getByText(/^\d+ (kommt|kommen) · \d+ nicht · \d+ offen$/)).toBeVisible();
+	await expect(d.getByRole('group', { name: 'Kommen', exact: true })).toBeVisible();
+	await d.getByRole('button', { name: 'Fertig' }).click();
+	await expect(d).toBeHidden();
 });
 
 /** Ohne Neuladen (der Demo-Zustand lebt nur im Tab): als Markus in den Minis-Plan. */
@@ -123,7 +127,8 @@ test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrag
 	page
 }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
-	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+	const teil = page.getByRole('region', { name: 'Demnächst' });
+	await teil.getByRole('button', { name: 'Neu', exact: true }).click();
 	await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
 	const d = page.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
 	await d.getByRole('radio', { name: 'Taufe' }).check();
@@ -132,8 +137,7 @@ test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrag
 	await d.getByRole('group', { name: 'Gleich bestätigen' }).getByRole('checkbox').first().check();
 	await d.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
-	const zeile = teil.getByRole('listitem').filter({ hasText: 'Taufe' });
-	await expect(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
+	await expect(teil.getByRole('button', { name: /^Taufe · 11:00, 1 von 2$/ })).toBeVisible();
 });
 
 test('Glocke „passt das?“ führt in den Reiter „Gesucht“ zur Karte (Nachtrag F7)', async ({

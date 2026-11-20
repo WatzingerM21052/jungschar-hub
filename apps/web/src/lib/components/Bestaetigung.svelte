@@ -34,6 +34,7 @@
 		titel,
 		bestaetigenText = 'Bestätigen',
 		abbrechenText = 'Abbrechen',
+		abbrechen = true,
 		gefaehrlich = false,
 		pruefen,
 		onbestaetigen,
@@ -47,6 +48,8 @@
 		titel: string;
 		bestaetigenText?: string;
 		abbrechenText?: string;
+		/** P9f2b: false bei reinen Ansichten (nur Hauptknopf, z. B. „Fertig“, und das Kreuz). */
+		abbrechen?: boolean;
 		gefaehrlich?: boolean;
 		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
 		pruefen?: () => boolean;
@@ -108,9 +111,9 @@
 		{#if children}<div class="text">{@render children()}</div>{/if}
 		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
-			<button type="button" class="abbrechen" onclick={() => (offen = false)}
-				>{abbrechenText}</button
-			>
+			{#if abbrechen}<button type="button" class="abbrechen" onclick={() => (offen = false)}
+					>{abbrechenText}</button
+				>{/if}
 			<button type="button" class="bestaetigen" class:gefaehrlich onclick={bestaetigen}
 				>{bestaetigenText}</button
 			>

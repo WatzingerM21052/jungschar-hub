@@ -10,10 +10,12 @@ import type {
 	ProbeSicht
 } from '#lib/demo/minisExtras.svelte.ts';
 import { tagPlus } from '#lib/minis/dienstwochen.ts';
+import type { DemnaechstEintrag, DemnaechstGruppe } from '#lib/minis/demnaechst.ts';
 import type { ExtraDienst } from '#lib/minis/extras.ts';
+import Demnaechst from '../Demnaechst.svelte';
+import DemnaechstDialog from '../DemnaechstDialog.svelte';
 import ExtraDialog from './ExtraDialog.svelte';
 import ExtraKarte from './ExtraKarte.svelte';
-import ExtrasLeitung from './ExtrasLeitung.svelte';
 import ProbeDialog from './ProbeDialog.svelte';
 import ProbenTeil from './ProbenTeil.svelte';
 
@@ -494,7 +496,7 @@ describe('ProbenTeil (P9f2a §2.2)', () => {
 	});
 });
 
-describe('ExtrasLeitung (P9f2a §3.2)', () => {
+describe('DemnaechstDialog (P9f2b §0b.2, vorher ExtrasLeitung)', () => {
 	const namenL: Record<string, string> = {
 		'k-hannah': 'Hannah',
 		'k-elias': 'Elias',
@@ -527,82 +529,62 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 		termin: {
 			id: 'p1',
 			start: '2030-05-12T10:00',
-			titel: 'Minis-Probe',
-			ort: 'Pfarrkirche',
+			titel: 'Treffen',
+			ort: 'Pfarrsaal',
 			gruppe: 'minis',
 			probe: 'probe'
 		},
 		art: 'probe',
 		abgesagt: false
 	};
+	const eintrag = (art: 'extra' | 'probe', mehr: Partial<DemnaechstEintrag> = {}) =>
+		({
+			art,
+			terminId: art === 'extra' ? 'x1' : 'p1',
+			id: art === 'extra' ? 'x1' : 'p1',
+			start: art === 'extra' ? hochzeit.termin.start : probe.termin.start,
+			titel: art === 'extra' ? 'Hochzeit' : 'Treffen',
+			icon: art === 'extra' ? 'gem' : 'users',
+			stand: '',
+			ton: 'gut',
+			abgesagt: false,
+			...mehr
+		}) as DemnaechstEintrag;
 	const offen = Array.from({ length: 14 }, (_, i) => `k-o${i}`);
 	const stand = () => ({ kommen: ['k-a', 'k-b'], nicht: ['k-c'], offen });
 	const props = (mehr = {}) => ({
-		extras: [hochzeit],
-		proben: [probe],
+		offen: true,
+		eintrag: eintrag('extra'),
+		extra: hochzeit,
+		probe,
 		name: nameL,
 		stand,
-		oneintragen: vi.fn(),
-		onansetzen: vi.fn(),
 		onbearbeiten: vi.fn(),
 		onabsagen: vi.fn(),
 		onzuruecknehmen: vi.fn(),
 		...mehr
 	});
 
-	it('Knöpfe, Extra-Dienst mit Stand und Namen, Probe mit Stand zum Aufklappen', async () => {
+	it('Extra-Dienst: Kopf mit Datum und Ort, Stand, Namen; Bearbeiten schließt und ruft', async () => {
 		const p = props();
-		await render(ExtrasLeitung, p);
-		await expect
-			.element(page.getByRole('heading', { name: 'Extra-Dienste & Proben' }))
-			.toBeVisible();
-		await page.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
-		expect(p.oneintragen).toHaveBeenCalled();
-		await page.getByRole('button', { name: 'Probe ansetzen' }).click();
-		expect(p.onansetzen).toHaveBeenCalled();
-		// Kein gefüllter Knopf: „Bitte erledigen“ daneben hat die Hauptaktionen.
-		expect(document.querySelectorAll('.haupt')).toHaveLength(0);
-
-		const zeile = page.getByRole('listitem').filter({ hasText: 'Hochzeit' });
-		await expect.element(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
+		await render(DemnaechstDialog, p);
+		const d = dialogVon('Hochzeit');
+		await expect.element(d).toBeVisible();
+		expect(d.element().getAttribute('data-groesse')).toBe('mittel');
+		await expect.element(d.getByText(/· 14:00 · Pfarrkirche$/)).toBeVisible();
+		await expect.element(d.getByText('1 von 2 bestätigt')).toBeVisible();
 		// Noch nicht voll: rot wie „gesucht“ (Review M2).
 		expect(klasseVon('1 von 2 bestätigt')?.contains('gesucht')).toBe(true);
-		await expect.element(zeile.getByText(/Hannah/)).toBeVisible();
-		await expect.element(zeile.getByText(/Elias/)).toBeVisible();
-
-		await expect.element(page.getByText('2 kommen · 1 nicht · 14 offen')).toBeVisible();
-		const wer = page.getByRole('button', { name: /^Wer kommt\?/ });
-		expect(wer.element().getAttribute('aria-expanded')).toBe('false');
-		expect(document.body.textContent).not.toContain('Anna');
-		await wer.click();
-		expect(wer.element().getAttribute('aria-expanded')).toBe('true');
-		const liste = (n: string) => page.getByRole('group', { name: n }).element().textContent;
-		expect(liste('Kommen')).toContain('Anna, Ben');
-		expect(liste('Nicht')).toContain('Clara');
-		expect(liste('Offen')).toContain('Mini k-o0, Mini k-o1');
-	});
-
-	it('Mehr-Menü je Termin: Bearbeiten und Absagen', async () => {
-		const p = props();
-		await render(ExtrasLeitung, p);
-		await page.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
-		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		await expect.element(d.getByText('Hannah', { exact: true })).toBeVisible();
+		await expect.element(d.getByText('Elias', { exact: true })).toBeVisible();
+		// Reine Ansicht: kein „Abbrechen“, nur „Fertig“ und das Kreuz.
+		expect(d.getByRole('button', { name: 'Abbrechen' }).elements()).toHaveLength(0);
+		await d.getByRole('button', { name: 'Bearbeiten' }).click();
 		expect(p.onbearbeiten).toHaveBeenCalledWith('x1');
-		await page.getByRole('button', { name: /^Weitere Aktionen: Minis-Probe/ }).click();
-		await page.getByRole('button', { name: 'Absagen' }).click();
-		expect(p.onabsagen).toHaveBeenCalledWith('p1');
+		await expect.element(d).not.toBeInTheDocument();
 	});
 
-	it('abgesagt: Mehr-Menü nur mit „Absage zurücknehmen“ (Gesamt-Review M5)', async () => {
-		const p = props({ extras: [{ ...hochzeit, abgesagt: true }], proben: [] });
-		await render(ExtrasLeitung, p);
-		await page.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
-		expect(page.getByRole('button', { name: 'Bearbeiten' }).elements()).toHaveLength(0);
-		await page.getByRole('button', { name: 'Absage zurücknehmen' }).click();
-		expect(p.onzuruecknehmen).toHaveBeenCalledWith('x1');
-	});
-
-	it('voll: grüne Marke; abgesagt: Marke „abgesagt“', async () => {
+	it('voll: grüne Marke; abgesagt: Marke „abgesagt“ und nur „Absage zurücknehmen“ (M5)', async () => {
 		const voll: ExtraSicht = {
 			...hochzeit,
 			extra: {
@@ -611,41 +593,116 @@ describe('ExtrasLeitung (P9f2a §3.2)', () => {
 				meldungen: [{ miniId: 'k-hannah', bestaetigt: true }]
 			}
 		};
-		const r = await render(ExtrasLeitung, props({ extras: [voll], proben: [] }));
-		const marke = page.getByText('1 von 1 bestätigt');
-		await expect.element(marke).toBeVisible();
-		expect(marke.element().closest('.status')?.classList.contains('gut')).toBe(true);
+		const r = await render(DemnaechstDialog, props({ extra: voll }));
+		await expect.element(page.getByText('1 von 1 bestätigt')).toBeVisible();
+		expect(klasseVon('1 von 1 bestätigt')?.contains('gut')).toBe(true);
 
-		await r.rerender({ extras: [{ ...voll, abgesagt: true }] });
+		const p = props({ extra: { ...voll, abgesagt: true } });
+		await r.rerender(p);
 		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
 		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
+		expect(page.getByRole('button', { name: 'Bearbeiten' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+		expect(p.onzuruecknehmen).toHaveBeenCalledWith('x1');
 	});
 
-	it('Art-Marke nur, wenn der Titel das Wort nicht schon enthält (Review M10)', async () => {
-		const mit = (titel: string, art: 'probe' | 'ministunde'): ProbeSicht => ({
-			...probe,
-			termin: { ...probe.termin, id: titel, titel, probe: art },
-			art
-		});
-		await render(
-			ExtrasLeitung,
-			props({
-				extras: [],
-				proben: [
-					mit('Minis-Probe', 'probe'),
-					mit('Mini-Stunde', 'ministunde'),
-					mit('Treffen', 'probe')
-				]
-			})
-		);
-		const marken = [...document.querySelectorAll('.art')].map((e) => e.textContent);
-		expect(marken).toEqual(['Probe']);
+	it('Probe: Art-Wort im Kopf, „Wer kommt?“ in drei Gruppen, Absagen', async () => {
+		const p = props({ eintrag: eintrag('probe') });
+		await render(DemnaechstDialog, p);
+		const d = dialogVon('Treffen');
+		// Art-Wort nur, wenn der Titel es nicht schon enthält (Review M10).
+		await expect.element(d.getByText(/^Probe · /)).toBeVisible();
+		await expect.element(d.getByText('2 kommen · 1 nicht · 14 offen')).toBeVisible();
+		const liste = (n: string) =>
+			page.getByRole('group', { name: n, exact: true }).element().textContent;
+		expect(liste('Kommen')).toContain('Anna, Ben');
+		expect(liste('Kommen nicht')).toContain('Clara');
+		expect(liste('Noch offen')).toContain('Mini k-o0, Mini k-o1');
+		await d.getByRole('button', { name: 'Absagen' }).click();
+		expect(p.onabsagen).toHaveBeenCalledWith('p1');
+	});
+});
+
+describe('Demnaechst (P9f2b §0b.2)', () => {
+	const e = (mehr: Partial<DemnaechstEintrag>) =>
+		({
+			art: 'extra',
+			terminId: 'x1',
+			id: 'x1',
+			start: '2030-05-10T14:00',
+			titel: 'Hochzeit',
+			icon: 'gem',
+			stand: '0 von 2',
+			ton: 'gesucht',
+			abgesagt: false,
+			...mehr
+		}) as DemnaechstEintrag;
+	const gruppen: DemnaechstGruppe[] = [
+		{
+			beginn: '2030-05-05',
+			titel: 'Woche 5.–11. Mai · Team 2',
+			eintraege: [
+				e({
+					art: 'gottesdienst',
+					wocheId: 'w1',
+					id: 'g1',
+					titel: 'Sonntagsmesse',
+					icon: 'church',
+					stand: '6 Minis',
+					ton: 'gut',
+					start: '2030-05-05T09:30'
+				} as Partial<DemnaechstEintrag>),
+				e({})
+			]
+		}
+	];
+	const props = (mehr = {}) => ({
+		gruppen,
+		onoeffnen: vi.fn(),
+		oneintragen: vi.fn(),
+		onansetzen: vi.fn(),
+		onganzerPlan: vi.fn(),
+		...mehr
 	});
 
-	it('leer: „Keine Extra-Dienste oder Proben geplant.“, die Knöpfe bleiben', async () => {
-		await render(ExtrasLeitung, props({ extras: [], proben: [] }));
-		await expect.element(page.getByText('Keine Extra-Dienste oder Proben geplant.')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Probe ansetzen' })).toBeVisible();
+	it('Gruppen als h3, Zeilen als Knöpfe mit Titel · Uhrzeit, Stand; Klick öffnet', async () => {
+		const p = props();
+		await render(Demnaechst, p);
+		const teil = page.getByRole('region', { name: 'Demnächst' });
+		await expect
+			.element(teil.getByRole('heading', { level: 3, name: 'Woche 5.–11. Mai · Team 2' }))
+			.toBeVisible();
+		const zeile = teil.getByRole('button', { name: 'Hochzeit · 14:00, 0 von 2' });
+		await expect.element(zeile).toBeVisible();
+		expect(zeile.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		await expect
+			.element(teil.getByRole('button', { name: /^Sonntagsmesse · 0?9:30, 6 Minis$/ }))
+			.toBeVisible();
+		await zeile.click();
+		expect(p.onoeffnen).toHaveBeenCalledWith(gruppen[0].eintraege[1]);
+		await teil.getByRole('button', { name: /^Ganzen Plan ansehen/ }).click();
+		expect(p.onganzerPlan).toHaveBeenCalled();
+	});
+
+	it('Menü „Neu“: Extra-Dienst eintragen, Probe oder Mini-Stunde ansetzen', async () => {
+		const p = props();
+		await render(Demnaechst, p);
+		const neu = page.getByRole('button', { name: 'Neu', exact: true });
+		await neu.click();
+		await expect.element(neu).toHaveAttribute('aria-expanded', 'true');
+		await page.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+		expect(p.oneintragen).toHaveBeenCalled();
+		await neu.click();
+		await page.getByRole('button', { name: 'Probe oder Mini-Stunde ansetzen' }).click();
+		expect(p.onansetzen).toHaveBeenCalled();
+	});
+
+	it('leer: „In den nächsten drei Wochen steht nichts an.“, „Neu“ bleibt', async () => {
+		await render(Demnaechst, props({ gruppen: [] }));
+		await expect
+			.element(page.getByText('In den nächsten drei Wochen steht nichts an.'))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Neu', exact: true })).toBeVisible();
 	});
 });
 

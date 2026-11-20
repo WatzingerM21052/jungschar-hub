@@ -9,11 +9,12 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MinisKopf, { type Fakt } from '#lib/components/minis/MinisKopf.svelte';
+	import Demnaechst from '#lib/components/minis/Demnaechst.svelte';
+	import DemnaechstDialog from '#lib/components/minis/DemnaechstDialog.svelte';
 	import ErledigenZeile from '#lib/components/minis/ErledigenZeile.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
-	import ExtrasLeitung from '#lib/components/minis/extras/ExtrasLeitung.svelte';
 	import ProbeDialog from '#lib/components/minis/extras/ProbeDialog.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
@@ -83,11 +84,11 @@
 		wochenHinweise,
 		zielGroesse,
 		type Ausgabe,
-		type Dienstwoche,
 		type Vertretung,
 		type WochenHinweis,
 		verhindertAm
 	} from '#lib/minis/dienstwochen.ts';
+	import { demnaechst, type DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { besetzt, extraBei, PROBE_WORT } from '#lib/minis/extras.ts';
 	import {
@@ -97,14 +98,13 @@
 		TITEL_MAX,
 		wochenDerAusgabe
 	} from '#lib/minis/katalog.ts';
-	import { ausgabeTitel, zeitAm, zeitDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
+	import { ausgabeTitel, zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import {
 		bitteErledigen,
 		dieseWoche,
 		erledigenSchluessel,
 		lageSatz,
 		minisDerWoche,
-		naechsteWochen,
 		planEnde,
 		tagKurz,
 		teamsImPlan,
@@ -206,17 +206,9 @@
 		return `${mehrzahl(n, 'Gottesdienst', 'Gottesdienste')} · ${minisZahl(dieseMinis.length)}`;
 	});
 
-	// „Die nächsten Wochen“ (Spez. §2.3): Status zählt nur Abmeldungen ohne Vertretung (`ohne`).
-	const naechste = $derived(naechsteWochen(veroeffentlicht, heute));
-	let offeneWochen = $state<string[]>([]);
-	function wocheUmschalten(id: string) {
-		offeneWochen = offeneWochen.includes(id)
-			? offeneWochen.filter((x) => x !== id)
-			: [...offeneWochen, id];
-	}
+	// Status einer Woche in der Wochenansicht (Dialog aus „Demnächst“): nur Abmeldungen ohne Vertretung.
 	const statusTon = (s: WochenStatus) =>
 		s.art === 'alle' ? 'alle' : s.art === 'vollstaendig' ? 'gut' : 'fehlt';
-	const namenDerWoche = (w: Dienstwoche) => w.minis.map(name).join(', ');
 
 	// „Auf einen Blick“ (Spez. §2.4): aktueller Plan wie im Katalog (`katalog().aktuell`).
 	const aktuelle = $derived(katalog({ ausgaben: demo.ausgaben, heute }).aktuell);
@@ -435,6 +427,30 @@
 	 */
 	const extras = $derived(extrasKommend());
 	const proben = $derived(probenKommend());
+	/*
+	 * „Demnächst“ (P9f2b §0b.2): Gottesdienste, Extra-Dienste und Proben der
+	 * nächsten drei Wochen; ein Klick öffnet die Details als Dialog.
+	 */
+	const naechsteTermine = $derived(
+		demnaechst({
+			heute,
+			wochen: veroeffentlicht,
+			gottesdienste,
+			vertretungen: demo.vertretungen,
+			teams,
+			extras,
+			proben: proben.map((p) => ({
+				...p,
+				kommen: probenStandFuer(p.termin.id)?.kommen.length ?? 0
+			}))
+		})
+	);
+	let demnaechstEintrag = $state<DemnaechstEintrag>();
+	let demnaechstAuf = $state(false);
+	function demnaechstOeffnen(e: DemnaechstEintrag) {
+		demnaechstEintrag = e;
+		demnaechstAuf = true;
+	}
 	const istBesetzt = (terminId: string) => {
 		const s = extraVon(terminId);
 		return !!s && besetzt(s.extra);
@@ -824,110 +840,17 @@
 					</div>
 
 					<!--
-						„Die nächsten Wochen“ (Spez. §2.3): drei Zeilen, die aufklappen.
-						Die Namen stehen hier bewusst als Text, damit die Zeile kompakt bleibt.
+						„Demnächst“ (P9f2b §0b.2): die nächsten drei Wochen als Zeitleiste,
+						ersetzt „Die nächsten Wochen“ und „Extra-Dienste & Proben“. Ein Klick
+						öffnet die Details als Dialog, „Neu“ die Dialoge zum Eintragen.
 					-->
-					<section class="teil platz-wochen" aria-labelledby="wochen-{uid}">
-						<h2 class="ueberzeile" id="wochen-{uid}">Die nächsten Wochen</h2>
-						{#if naechste.length === 0}
-							<Leer
-								bild="kalender-leer"
-								titel="Noch keine weiteren Wochen"
-								text="Einen neuen Plan erstellt ihr im Reiter „Neuer Plan“."
-							>
-								{#snippet aktion()}
-									<Knopf onclick={() => (bereich = 'neu')}>Zum neuen Plan</Knopf>
-								{/snippet}
-							</Leer>
-						{:else}
-							<div class="karte zeilen">
-								<ul class="wochen-liste">
-									{#each naechste as w (w.id)}
-										{@const status = wochenStatus(w, ohne)}
-										{@const auf = offeneWochen.includes(w.id)}
-										<li>
-											<button
-												type="button"
-												class="woche-zeile"
-												aria-expanded={auf}
-												onclick={() => wocheUmschalten(w.id)}
-											>
-												<!-- Der Zeitraum steht im Titel: die Marke nicht doppelt vorlesen. -->
-												<span class="marke" aria-hidden="true"
-													><Datumsmarke
-														von={w.beginn}
-														bis={wochenEnde(w.beginn)}
-														ton={zeitFarbe[zeitDerWoche(w.beginn)]}
-													/></span
-												>
-												<span class="woche-worte">
-													<span class="woche-titel">{wochenZeitraumLang(w.beginn)}</span>
-													<span class="woche-text"
-														>{w.alle
-															? 'Wir bitten alle Minis zu ministrieren.'
-															: namenDerWoche(w) || 'Niemand eingeteilt'}</span
-													>
-												</span>
-												<span class="woche-status"
-													><MinisStatus
-														ton={statusTon(status)}
-														text={wochenStatusText(status)}
-													/></span
-												>
-												<span class="pfeil" aria-hidden="true"
-													><Icon name={auf ? 'chevron-up' : 'chevron-down'} groesse={18} /></span
-												>
-											</button>
-											{#if auf}
-												<ul class="gottesdienste">
-													{#each gottesdiensteDerWoche(gottesdienste, w.beginn) as g (g.id)}
-														{@const tag = g.start.slice(0, 10)}
-														<li class:feiertag={g.feiertag}>
-															<Zeile
-																titel={g.titel}
-																text="{uhrzeit(g.start)} · {w.alle
-																	? 'alle Minis'
-																	: dientBei(w, g.id, demo.vertretungen).map(name).join(', ')}"
-															>
-																{#snippet vorne()}<Datumsmarke
-																		datum={tag}
-																		ton={zeitFarbe[zeitAm(tag)]}
-																	/>{/snippet}
-															</Zeile>
-														</li>
-													{:else}
-														<li class="leise">
-															In dieser Woche stehen keine Gottesdienste im Kalender.
-														</li>
-													{/each}
-												</ul>
-											{/if}
-										</li>
-									{/each}
-								</ul>
-								<div class="ganzer-plan">
-									<Knopf variante="leise" onclick={() => (bereich = 'plan')}
-										>Ganzen Plan ansehen</Knopf
-									>
-								</div>
-							</div>
-						{/if}
-					</section>
-
-					<!-- P9f2a (Spez. §3.2): Extra-Dienste und Proben, bis T0d „Demnächst“ sie ersetzt. -->
-					<div class="platz-extras">
-						<ExtrasLeitung
-							{extras}
-							{proben}
-							{name}
-							stand={probenStandFuer}
-							oneintragen={() => extraOeffnen()}
-							onansetzen={() => probeOeffnen()}
-							onbearbeiten={bearbeiten}
-							onabsagen={absagenFragen}
-							onzuruecknehmen={absageZuruecknehmen}
-						/>
-					</div>
+					<Demnaechst
+						gruppen={naechsteTermine}
+						onoeffnen={demnaechstOeffnen}
+						oneintragen={() => extraOeffnen()}
+						onansetzen={() => probeOeffnen()}
+						onganzerPlan={() => (bereich = 'plan')}
+					/>
 				</div>
 			</div>
 		</div>
@@ -972,6 +895,53 @@
 			{oberminis}
 		/>
 	{/if}
+
+	<!-- Details zu „Demnächst“ (P9f2b §0b.2); die Wochenansicht wie bisher aufgeklappt. -->
+	{#snippet wocheAnsicht(wocheId: string)}
+		{@const w = veroeffentlicht.find((x) => x.id === wocheId)}
+		{#if w}
+			{@const status = wochenStatus(w, ohne)}
+			<div class="woche-ansicht">
+				<p class="woche-kopf">
+					<span class="woche-zeitraum">{wochenZeitraumLang(w.beginn)}</span>
+					<MinisStatus ton={statusTon(status)} text={wochenStatusText(status)} />
+				</p>
+				<ul class="gottesdienste" aria-label="Gottesdienste der Woche">
+					{#each gottesdiensteDerWoche(gottesdienste, w.beginn) as g (g.id)}
+						{@const tag = g.start.slice(0, 10)}
+						<li class:feiertag={g.feiertag}>
+							<Zeile
+								titel={g.titel}
+								text="{uhrzeit(g.start)} · {w.alle
+									? 'alle Minis'
+									: dientBei(w, g.id, demo.vertretungen).map(name).join(', ')}"
+							>
+								{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
+							</Zeile>
+						</li>
+					{:else}
+						<li class="leise">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	{/snippet}
+	<DemnaechstDialog
+		bind:offen={demnaechstAuf}
+		eintrag={demnaechstEintrag}
+		woche={wocheAnsicht}
+		extra={demnaechstEintrag?.art === 'extra'
+			? extras.find((x) => x.termin.id === demnaechstEintrag?.id)
+			: undefined}
+		probe={demnaechstEintrag?.art === 'probe'
+			? proben.find((x) => x.termin.id === demnaechstEintrag?.id)
+			: undefined}
+		{name}
+		stand={probenStandFuer}
+		onbearbeiten={bearbeiten}
+		onabsagen={absagenFragen}
+		onzuruecknehmen={absageZuruecknehmen}
+	/>
 
 	{#if abhaken}
 		{#key abhakenNr}
@@ -1133,9 +1103,6 @@
 		gap: var(--abstand-5);
 		min-width: 0;
 	}
-	.platz-extras {
-		min-width: 0;
-	}
 	@container (min-width: 1024px) {
 		.heute {
 			display: grid;
@@ -1182,13 +1149,6 @@
 		border-radius: var(--radius-gross);
 		min-width: 0;
 	}
-	.karte.zeilen {
-		list-style: none;
-		margin: 0;
-		padding: var(--abstand-2);
-		display: flex;
-		flex-direction: column;
-	}
 	/* „Bitte erledigen“: Zeilen in einer Karte, darunter „+ n weitere“. */
 	.sachen-karte {
 		overflow: hidden;
@@ -1215,10 +1175,6 @@
 	.weitere:is(:hover, :focus-visible) {
 		background: var(--hintergrund);
 	}
-	.marke {
-		display: inline-flex;
-		align-self: start;
-	}
 	/* Bühne: Namensmarken der Woche, umbrechend. */
 	.marken {
 		list-style: none;
@@ -1228,82 +1184,27 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
-	/*
-	 * „Die nächsten Wochen“: Zeile als Aufklapper, ab 44 px hoch; Hover nur
-	 * als Hintergrund, nie mit `transform` (wie `Zeile`).
-	 */
-	.wochen-liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	/* Wochenansicht im Dialog aus „Demnächst“. */
+	.woche-ansicht {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-1);
-		container-type: inline-size;
-	}
-	.woche-zeile {
-		display: grid;
-		grid-template-columns: 48px minmax(0, 1fr) auto;
-		grid-template-areas:
-			'marke worte pfeil'
-			'marke status pfeil';
-		align-items: center;
-		gap: var(--abstand-1) var(--abstand-3);
-		width: 100%;
-		min-height: 44px;
-		padding: var(--abstand-2);
-		border: 0;
-		border-radius: var(--radius-mittel);
-		background: transparent;
+		gap: var(--abstand-2);
 		color: var(--text);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-		transition: background-color 0.15s;
 	}
-	.woche-zeile:is(:hover, :focus-visible) {
-		background: var(--hintergrund);
-	}
-	.woche-zeile .marke {
-		grid-area: marke;
-		align-self: center;
-	}
-	.woche-worte {
-		grid-area: worte;
+	.woche-kopf {
+		margin: 0;
 		display: flex;
-		flex-direction: column;
-		min-width: 0;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
-	.woche-titel {
+	.woche-zeitraum {
 		font-weight: 700;
-		font-size: 15px;
-		line-height: 1.3;
-	}
-	.woche-text {
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-		overflow-wrap: anywhere;
-	}
-	.woche-status {
-		grid-area: status;
-		display: inline-flex;
-	}
-	.pfeil {
-		grid-area: pfeil;
-		display: flex;
-		color: var(--text-leise);
-	}
-	/* Ab 520 px Kartenbreite steht der Status rechts in der Zeile (Vorlage). */
-	@container (min-width: 520px) {
-		.woche-zeile {
-			grid-template-columns: 48px minmax(0, 1fr) auto auto;
-			grid-template-areas: 'marke worte status pfeil';
-		}
 	}
 	.gottesdienste {
 		list-style: none;
-		margin: 0 0 var(--abstand-2);
-		padding: 0 0 0 calc(48px + var(--abstand-3));
+		margin: 0;
+		padding: 0;
 		display: flex;
 		flex-direction: column;
 	}
@@ -1314,13 +1215,6 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
-	}
-	.ganzer-plan {
-		display: flex;
-		justify-content: center;
-		border-top: 1px solid var(--farbe-linie);
-		padding-top: var(--abstand-1);
-		margin-top: var(--abstand-1);
 	}
 	/* Feiertage wie am Papierplan rot, mit ✦ (P9a). */
 	.feiertag :global(.titel) {

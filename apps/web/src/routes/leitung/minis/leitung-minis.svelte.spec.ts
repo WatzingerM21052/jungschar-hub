@@ -9,7 +9,7 @@ import { offeneVertretungen } from '#lib/leitung.ts';
 import { gottesdiensteDerWoche, tagPlus, teamNummern } from '#lib/minis/dienstwochen.ts';
 import { wochenDerAusgabe } from '#lib/minis/katalog.ts';
 import { erfassungVon, zuErfassen } from '#lib/minis/gerechtigkeit.ts';
-import { formatTag } from '#lib/format.ts';
+import { formatDatumLang, formatTag } from '#lib/format.ts';
 import {
 	abhakenFuer,
 	dienstZaehlungJetzt,
@@ -435,11 +435,11 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 			.toBeChecked();
 	});
 
-	it('Die nächsten Wochen: drei Zeilen, Status „vollständig“ bzw. „1 Mini fehlt“', async () => {
+	// P9f2b T0d: „Demnächst“ ersetzt „Die nächsten Wochen“; die Woche steht im Dialog.
+	it('Demnächst: je Dienstwoche eine Gruppe, ein Gottesdienst öffnet die Woche im Dialog', async () => {
 		anmelden('minis');
-		const naechste = naechsteWochen(veroeffentlicht(), heute());
-		expect(naechste).toHaveLength(3);
-		// Eine vollständige Woche bekommt eine Abmeldung ohne Vertretung.
+		// Die nächsten zwei Wochen liegen ganz in den drei Wochen von „Demnächst“.
+		const naechste = naechsteWochen(veroeffentlicht(), heute()).slice(0, 2);
 		const w = naechste.find(
 			(x) =>
 				!x.alle &&
@@ -455,25 +455,27 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 			bestaetigt: false
 		});
 		await render(Seite);
-		const abschnitt = page.getByRole('region', { name: 'Die nächsten Wochen' });
-		const zeilen = abschnitt.getByRole('button', { name: /^\d/ });
-		await expect.element(zeilen.nth(2)).toBeVisible();
-		const zeile = abschnitt.getByRole('button', {
-			name: new RegExp(`^${wochenZeitraumLang(w.beginn)}`)
-		});
-		await expect.element(zeile.getByText('1 Mini fehlt')).toBeVisible();
-		for (const x of naechste.filter((y) => y !== w)) {
-			const text = abschnitt
-				.getByRole('button', { name: new RegExp(`^${wochenZeitraumLang(x.beginn)}`) })
-				.element().textContent;
-			expect(text).toMatch(x.alle ? /Woche für alle/ : /vollständig|Minis? fehl/);
-		}
-		// Aufklappen zeigt die Gottesdienste der Woche.
-		await zeile.click();
-		await expect.element(zeile).toHaveAttribute('aria-expanded', 'true');
-		await expect.element(abschnitt.getByText(g.titel).first()).toBeVisible();
+		const teil = page.getByRole('region', { name: 'Demnächst' });
+		await expect.element(teil).toBeVisible();
+		const gruppen = [...teil.element().querySelectorAll('h3')].map((h) => h.textContent);
+		expect(gruppen.length).toBeGreaterThanOrEqual(2);
+		expect(gruppen.every((t) => t?.startsWith('Woche '))).toBe(true);
+		// Die Zeile von g: Name „Titel · Uhrzeit, Stand“, der Tag als Beschreibung.
+		const zeile = [...teil.element().querySelectorAll<HTMLButtonElement>('button.zeile')].find(
+			(b) =>
+				b.getAttribute('aria-label')?.startsWith(`${g.titel} · `) &&
+				document.getElementById(b.getAttribute('aria-describedby')!)?.textContent ===
+					formatDatumLang(new Date(g.start))
+		)!;
+		expect(zeile.getAttribute('aria-label')).toMatch(/, \d+ Minis?$/);
+		zeile.click();
+		const d = dialog(g.titel);
+		await expect.element(d.getByText(wochenZeitraumLang(w.beginn))).toBeVisible();
+		await expect.element(d.getByText('1 Mini fehlt')).toBeVisible();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(d).not.toBeInTheDocument();
 		// „Ganzen Plan ansehen“ wechselt in den Reiter „Plan“.
-		await abschnitt.getByRole('button', { name: 'Ganzen Plan ansehen' }).click();
+		await teil.getByRole('button', { name: 'Ganzen Plan ansehen' }).click();
 		await expect.element(page.getByRole('radio', { name: 'Plan', exact: true })).toBeChecked();
 	});
 
@@ -870,11 +872,23 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		expect(meldungen.liste.at(-1)?.text).toBe('Bestätigt: Elias ist bei „Firmung“ dabei.');
 	});
 
-	it('Extra-Dienst eintragen: Andacht in 5 Tagen, danach in der Liste', async () => {
+	// P9f2b T0d: Eintragen über das Menü „Neu“, Details und Aktionen im Dialog aus „Demnächst“.
+	const demnaechst = () => page.getByRole('region', { name: 'Demnächst' });
+	const zeileVon = (titel: string) =>
+		demnaechst().getByRole('button', { name: new RegExp(`^${titel} · `) });
+	async function neu(was: string) {
+		await demnaechst().getByRole('button', { name: 'Neu', exact: true }).click();
+		await demnaechst().getByRole('button', { name: was }).click();
+	}
+	async function aktion(titel: string, knopf: string) {
+		await zeileVon(titel).click();
+		await dialog(titel).getByRole('button', { name: knopf, exact: true }).click();
+	}
+
+	it('Extra-Dienst eintragen: Andacht in 5 Tagen, danach in „Demnächst“', async () => {
 		anmelden('minis');
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-		await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+		await neu('Extra-Dienst eintragen');
 		const d = dialog('Extra-Dienst eintragen');
 		await d.getByRole('radio', { name: 'Andacht' }).click();
 		await d.getByLabelText('Datum').fill(tagPlus(jetztLokal().slice(0, 10), 5));
@@ -883,8 +897,8 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await expect
 			.poll(() => meldungen.liste.map((m) => m.text))
 			.toContain('Extra-Dienst eingetragen.');
-		const zeile = teil.getByRole('listitem').filter({ hasText: 'Andacht' });
-		await expect.element(zeile.getByText('0 von 2 bestätigt')).toBeVisible();
+		const zeile = zeileVon('Andacht');
+		await expect.element(zeile).toHaveAccessibleName(/^Andacht · 18:30, 0 von 2$/);
 		// Rückgängig (Review I2): Termin und Extra sind wieder weg.
 		const anzahl = demo.termine.length;
 		meldungen.liste.at(-1)!.rueckgaengig!();
@@ -896,8 +910,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 	it('Probe ansetzen und Extra-Dienst bearbeiten (mit Rückgängig)', async () => {
 		anmelden('minis');
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-		await teil.getByRole('button', { name: 'Probe ansetzen' }).click();
+		await neu('Probe oder Mini-Stunde ansetzen');
 		const d = dialog('Probe ansetzen');
 		await d.getByLabelText('Datum').fill(tagPlus(jetztLokal().slice(0, 10), 6));
 		await d.getByLabelText('Uhrzeit').fill('15:00');
@@ -907,7 +920,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(demo.termine.filter((t) => t.probe === 'probe')).toHaveLength(1);
 		// Mini-Stunde: eigenes Wort in der Meldung (Gesamt-Review M3).
-		await teil.getByRole('button', { name: 'Probe ansetzen' }).click();
+		await neu('Probe oder Mini-Stunde ansetzen');
 		const m = dialog('Probe ansetzen');
 		await m.getByRole('radio', { name: 'Mini-Stunde' }).click();
 		await m.getByLabelText('Datum').fill(tagPlus(jetztLokal().slice(0, 10), 6));
@@ -916,32 +929,31 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Mini-Stunde angesetzt.');
 		meldungen.liste.at(-1)!.rueckgaengig!();
 
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Hochzeit/ }).click();
-		await teil.getByRole('button', { name: 'Bearbeiten' }).click();
+		await aktion('Hochzeit', 'Bearbeiten');
 		const b = dialog('Extra-Dienst bearbeiten');
 		await b.getByLabelText('Wie viele Minis?').fill('3');
 		await b.getByRole('button', { name: 'Speichern' }).click();
 		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
 		expect(meldungen.liste.at(-1)?.rueckgaengig).toBeTypeOf('function');
-		await expect
-			.element(
-				teil.getByRole('listitem').filter({ hasText: 'Hochzeit' }).getByText('1 von 3 bestätigt')
-			)
-			.toBeVisible();
+		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/, 1 von 3$/);
 	});
 
-	it('Abschnitt „Extra-Dienste & Proben“: Stand, Absagen mit Rückfrage', async () => {
+	it('Details im Dialog: Stand, Namen, „Wer kommt?“; Absagen mit Rückfrage', async () => {
 		anmelden('minis');
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-		await expect.element(teil).toBeVisible();
-		const hochzeit = teil.getByRole('listitem').filter({ hasText: 'Hochzeit' });
-		await expect.element(hochzeit.getByText('1 von 2 bestätigt')).toBeVisible();
-		await expect.element(hochzeit.getByText(/Hannah/)).toBeVisible();
-		await expect.element(teil.getByText(/^2 kommen · 1 nicht · \d+ offen$/)).toBeVisible();
+		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/, 1 von 2$/);
+		await zeileVon('Hochzeit').click();
+		const h = dialog('Hochzeit');
+		await expect.element(h.getByText('1 von 2 bestätigt')).toBeVisible();
+		await expect.element(h.getByText(/Hannah/)).toBeVisible();
+		await h.getByRole('button', { name: 'Fertig' }).click();
+		await zeileVon('Minis-Probe').click();
+		const p = dialog('Minis-Probe');
+		await expect.element(p.getByText(/^2 kommen · 1 nicht · \d+ offen$/)).toBeVisible();
+		await expect.element(p.getByRole('group', { name: 'Kommen', exact: true })).toBeVisible();
+		await p.getByRole('button', { name: 'Fertig' }).click();
 
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Begräbnis/ }).click();
-		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await aktion('Begräbnis', 'Absagen');
 		const frage = dialog('Extra-Dienst absagen?');
 		await expect.element(frage.getByText('Die Familien sehen „abgesagt“.')).toBeVisible();
 		await frage.getByRole('button', { name: 'Absagen' }).click();
@@ -949,20 +961,15 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		expect(meldungen.liste.at(-1)?.text).toBe('Abgesagt.');
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Begräbnis/ }).click();
-		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await aktion('Begräbnis', 'Absagen');
 		await dialog('Extra-Dienst absagen?').getByRole('button', { name: 'Absagen' }).click();
 		expect(demo.abgesagt).toContain('x-start-begraebnis');
-		await expect
-			.element(teil.getByRole('listitem').filter({ hasText: 'Begräbnis' }).getByText('abgesagt'))
-			.toBeVisible();
+		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/, abgesagt$/);
 
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Minis-Probe/ }).click();
-		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await aktion('Minis-Probe', 'Absagen');
 		await dialog('Probe absagen?').getByRole('button', { name: 'Absagen' }).click();
 		expect(demo.abgesagt).toContain('p-start-probe');
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Mini-Stunde/ }).click();
-		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await aktion('Mini-Stunde', 'Absagen');
 		await dialog('Mini-Stunde absagen?').getByRole('button', { name: 'Absagen' }).click();
 		expect(demo.abgesagt).toContain('p-start-stunde');
 	});
@@ -971,16 +978,14 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		demo.abgesagt.push('x-start-begraebnis');
 		anmelden('minis');
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Begräbnis/ }).click();
-		await teil.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+		await zeileVon('Begräbnis').click();
+		const d = dialog('Begräbnis');
+		// Abgesagt: nur „Absage zurücknehmen“, kein „Bearbeiten“.
+		expect(d.getByRole('button', { name: 'Bearbeiten' }).elements()).toHaveLength(0);
+		await d.getByRole('button', { name: 'Absage zurücknehmen' }).click();
 		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
 		expect(meldungen.liste.at(-1)?.text).toBe('Absage zurückgenommen.');
-		await expect
-			.element(
-				teil.getByRole('listitem').filter({ hasText: 'Begräbnis' }).getByText('0 von 2 bestätigt')
-			)
-			.toBeVisible();
+		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/, 0 von 2$/);
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(demo.abgesagt).toContain('x-start-begraebnis');
 	});
@@ -988,9 +993,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 	it('Absagen klappt nicht mehr: „Das war nicht möglich.“ (Review M8)', async () => {
 		anmelden('minis');
 		await render(Seite);
-		const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
-		await teil.getByRole('button', { name: /^Weitere Aktionen: Minis-Probe/ }).click();
-		await teil.getByRole('button', { name: 'Absagen' }).click();
+		await aktion('Minis-Probe', 'Absagen');
 		// Inzwischen anderswo abgesagt.
 		demo.abgesagt.push('p-start-probe');
 		await dialog('Probe absagen?').getByRole('button', { name: 'Absagen' }).click();

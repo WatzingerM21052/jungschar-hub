@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean };
 	/** Eine Auswahl im Menü, z. B. „Ansicht“ mit Ausführlich/Kompakt (`menuitemradio`). */
 	type Abschnitt = {
@@ -10,7 +11,9 @@
 	let {
 		bezeichnung,
 		eintraege,
-		abschnitte
+		abschnitte,
+		text,
+		icon
 	}: {
 		bezeichnung: string;
 		eintraege: Eintrag[];
@@ -20,6 +23,13 @@
 		 * Liste von Knöpfen.
 		 */
 		abschnitte?: Abschnitt[];
+		/**
+		 * P9f2b §0b.2: sichtbarer Text am Auslöser (z. B. „Neu“ mit dem Icon „plus“),
+		 * dann ist der Text der Name des Knopfs. Ohne bleibt es das ⋯ mit
+		 * „Weitere Aktionen: …“.
+		 */
+		text?: string;
+		icon?: IconName;
 	} = $props();
 
 	let offen = $state(false);
@@ -100,8 +110,12 @@
 		aria-expanded={offen}
 		aria-controls={listeId}
 		aria-haspopup={menue ? 'menu' : undefined}
-		aria-label="Weitere Aktionen: {bezeichnung}"
-		onclick={umschalten}><Icon name="ellipsis" groesse={18} /></button
+		aria-label={text ? undefined : `Weitere Aktionen: ${bezeichnung}`}
+		class:mit-text={!!text}
+		onclick={umschalten}
+		>{#if text}<span class="pille"
+				>{#if icon}<Icon name={icon} groesse={16} />{/if}{text}</span
+			>{:else}<Icon name="ellipsis" groesse={18} />{/if}</button
 	>
 	{#if offen && abschnitte}
 		<ul
@@ -176,6 +190,33 @@
 		font-size: 22px;
 		line-height: 1;
 		cursor: pointer;
+	}
+	/* Mit Text: 44 px Ziel, sichtbar eine schmale Pille mit Rand (Entwurf „+ Neu“). */
+	.ausloeser.mit-text {
+		width: auto;
+		padding: 0;
+		background: transparent;
+	}
+	.pille {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 4px 12px 4px 8px;
+		border: 1.5px solid var(--akzent);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--akzent);
+		font-size: var(--text-klein);
+		font-weight: 700;
+		transition: background-color 0.15s;
+	}
+	.ausloeser.mit-text[aria-expanded='true'],
+	.ausloeser.mit-text:hover {
+		background: transparent;
+	}
+	.ausloeser.mit-text[aria-expanded='true'] .pille,
+	.ausloeser.mit-text:hover .pille {
+		background: var(--akzent-hell);
 	}
 	.ausloeser[aria-expanded='true'],
 	.ausloeser:hover {

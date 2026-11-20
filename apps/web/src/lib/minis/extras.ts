@@ -114,6 +114,8 @@ export const anhangKnopf = (art: ExtraArt): string =>
 export type ProbeArt = 'probe' | 'ministunde';
 export const PROBE_WORT: Record<ProbeArt, string> = { probe: 'Probe', ministunde: 'Mini-Stunde' };
 export type ProbenAntwort = { terminId: string; miniId: string; kommt: boolean };
+/** Wer zu einer Probe kommt, nicht kommt oder noch nicht geantwortet hat (P9f2b: aus ExtrasLeitung). */
+export type ProbenStand = { kommen: string[]; nicht: string[]; offen: string[] };
 
 export function probenStand(
 	terminId: string,
