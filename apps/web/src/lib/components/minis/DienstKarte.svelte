@@ -37,7 +37,8 @@
 		aktionen,
 		kompakt = false,
 		zusatz,
-		weitere: weitereKinder
+		weitere: weitereKinder,
+		team
 	}: {
 		dran: Dran;
 		/** Vornamen der eigenen Minis der Woche; leer = du-Anrede. */
@@ -61,9 +62,12 @@
 		zusatz?: Snippet;
 		/** Am Ende des Inhalts, z. B. „Weitere Kinder (n)“ zum Aufklappen. */
 		weitere?: Snippet;
+		/** Review S2: Team der Woche, steht in der Überzeile („… · Team 1“). */
+		team?: number;
 	} = $props();
 
 	const titel = $derived(dranTitel(dran, namen));
+	const ueberTitel = $derived(team ? `${titel} · Team ${team}` : titel);
 
 	type Kopf = {
 		ueber?: string;
@@ -77,7 +81,7 @@
 		switch (dran.zustand) {
 			case 'davor':
 				return {
-					ueber: titel,
+					ueber: ueberTitel,
 					icon: 'calendar-clock',
 					titel: wochenZeitraumLang(dran.woche.beginn),
 					// Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter.
@@ -90,7 +94,7 @@
 				};
 			case 'laeuft':
 				return {
-					ueber: titel,
+					ueber: ueberTitel,
 					icon: 'star',
 					titel: wannText(dran.naechster.start, heute),
 					text: `${dran.naechster.titel} · ${dran.naechster.ort}`,
@@ -195,10 +199,10 @@
 		padding: calc(var(--abstand-3) - 2px) calc(var(--abstand-4) - 2px);
 	}
 	.kompakt :global(.buehne .kopf .titel) {
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.kompakt :global(.buehne .kopf .text) {
-		font-size: 14px;
+		font-size: var(--text-klein);
 	}
 	.kompakt :global(.buehne .vignette.klein) {
 		width: 48px;

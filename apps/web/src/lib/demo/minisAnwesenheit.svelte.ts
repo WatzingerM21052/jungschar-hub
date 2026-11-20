@@ -208,6 +208,14 @@ export type MiniZahlen = {
 	dienste: number;
 };
 
+/** Team einer veröffentlichten Woche, je Ausgabe gezählt (ohne Ausgabe: keins). */
+export function teamDerWoche(w: Pick<Dienstwoche, 'id' | 'beginn'>): number | undefined {
+	const ausgabe = demo.ausgaben.find((a) => w.beginn >= a.beginn && w.beginn <= a.ende);
+	if (!ausgabe) return undefined;
+	const veroeffentlicht = demo.dienstwochen.filter((x) => x.veroeffentlicht);
+	return teamNummern(wochenDerAusgabe(ausgabe, veroeffentlicht)).get(w.id);
+}
+
 /** Nur für ein eigenes Mini (`istMeinMini`), sonst `undefined`. */
 export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
 	if (!istMeinMini(kindId)) return undefined;
@@ -216,14 +224,7 @@ export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
 		.filter((w) => w.veroeffentlicht && !w.alle && w.minis.includes(kindId))
 		.sort((a, b) => a.beginn.localeCompare(b.beginn));
 	const naechste = eigene.find((w) => wochenEnde(w.beginn) >= heute);
-	const ausgabe = naechste
-		? demo.ausgaben.find((a) => naechste.beginn >= a.beginn && naechste.beginn <= a.ende)
-		: undefined;
-	const veroeffentlicht = demo.dienstwochen.filter((w) => w.veroeffentlicht);
-	const team =
-		naechste && ausgabe
-			? teamNummern(wochenDerAusgabe(ausgabe, veroeffentlicht)).get(naechste.id)
-			: undefined;
+	const team = naechste ? teamDerWoche(naechste) : undefined;
 	return {
 		...(team ? { team } : {}),
 		...(eigene[0] ? { seit: eigene[0].beginn } : {}),

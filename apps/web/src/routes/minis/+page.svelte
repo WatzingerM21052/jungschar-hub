@@ -54,6 +54,7 @@
 		anwesenheitSpeichern,
 		meineAbhakbaren,
 		meineMiniZahlen,
+		teamDerWoche,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
@@ -90,7 +91,8 @@
 	} from '#lib/minis/dienstwochen.ts';
 	import { bitteAntworten, familienSatz, type AntwortSache } from '#lib/minis/antworten.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
-	import { PROBE_WORT } from '#lib/minis/extras.ts';
+	import { artWortNoetig, PROBE_WORT, wartetAufAntwort } from '#lib/minis/extras.ts';
+	import { PROBE_ICON } from '#lib/minis/symbole.ts';
 	import { ICS_DATEINAME, icsText, type IcsTermin } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
@@ -210,6 +212,10 @@
 			: []
 	);
 	let weitereKinderAuf = $state(false);
+	// Review S3: Wochen unter „Weitere Kinder“ stehen nicht noch einmal in „Danach“.
+	const danachWochen = $derived(
+		weitere.filter((w) => !weitereKinder.some((k) => k.woche.id === w.id))
+	);
 
 	/*
 	 * Obermini (P9f1, Spez. §1, E-P9f-2): nach Beginn eines Gottesdienstes, bei
@@ -254,6 +260,12 @@
 		s.extra.meldungen.some((m) => m.miniId === mini && m.bestaetigt);
 	const extrasDabei = $derived(
 		extrasKommend().filter((s) => minis.some((mini) => istDabei(s, mini)))
+	);
+	// Review W3: In „Danach“ nur, wer fest dabei ist; eine Einteilung vor „Passt“ steht in „Bitte antworten“.
+	const fixDabei = (s: ExtraSicht, mini: string) =>
+		s.extra.meldungen.some((m) => m.miniId === mini && m.bestaetigt && !wartetAufAntwort(m));
+	const extrasDanach = $derived(
+		extrasDabei.filter((s) => s.abgesagt || minis.some((mini) => fixDabei(s, mini)))
 	);
 	const proben = $derived(minis.length ? probenKommend() : []);
 	function probeAntworten(terminId: string, mini: string, kommt: boolean) {
@@ -338,12 +350,12 @@
 	const nachTag = (liste: DanachEintrag[]) =>
 		liste.sort((a, b) => a.tag.localeCompare(b.tag) || (a.art === 'woche' ? -1 : 1));
 	const extraTag = (s: ExtraSicht) => s.termin.start.slice(0, 10);
-	const danachGrenze = $derived(weitere[2]?.beginn);
+	const danachGrenze = $derived(danachWochen[2]?.beginn);
 	// Termine (bestätigte Extras, Proben mit „Kommt“) vor bzw. ab der dritten Woche.
 	const danachTermine = (vorne: boolean) =>
 		[
-			...extrasDabei.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s })),
-			...probenDabei.map((p): DanachEintrag => ({
+			...extrasDanach.map((s): DanachEintrag => ({ art: 'extra', tag: extraTag(s), s })),
+			...probenBeantwortet.map((p): DanachEintrag => ({
 				art: 'probe',
 				tag: p.termin.start.slice(0, 10),
 				p
@@ -351,25 +363,33 @@
 		].filter((e) => !danachGrenze || e.tag < danachGrenze === vorne);
 	const danachVorne = $derived(
 		nachTag([
-			...weitere.slice(0, 2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
+			...danachWochen.slice(0, 2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
 			...danachTermine(true)
 		])
 	);
 	const danachHinten = $derived(
 		nachTag([
-			...weitere.slice(2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
+			...danachWochen.slice(2).map((w): DanachEintrag => ({ art: 'woche', tag: w.beginn, w })),
 			...(danachGrenze ? danachTermine(false) : [])
 		])
 	);
 	const danachSchluessel = (e: DanachEintrag) =>
 		e.art === 'woche' ? e.w.id : e.art === 'extra' ? e.s.termin.id : e.p.termin.id;
+	/** „Jonas kommt“, „Jonas und Lena kommen nicht“, „Jonas kommt, Lena nicht“, „Du kommst“. */
 	const kommtText = (terminId: string) => {
-		const wer = kommtZu(terminId).map(name);
-		if (!fuerKind) return 'Du kommst';
-		return `${wer.join(' und ')} ${wer.length > 1 ? 'kommen' : 'kommt'}`;
+		const ja = minis.filter((mini) => probeAntwort(terminId, mini) === true).map(name);
+		const nein = minis.filter((mini) => probeAntwort(terminId, mini) === false).map(name);
+		if (!fuerKind) return ja.length ? 'Du kommst' : 'Du kommst nicht';
+		const gruppe = (wer: string[], nicht: boolean) =>
+			`${wer.join(' und ')} ${wer.length > 1 ? 'kommen' : 'kommt'}${nicht ? ' nicht' : ''}`;
+		if (!nein.length) return gruppe(ja, false);
+		if (!ja.length) return gruppe(nein, true);
+		return `${gruppe(ja, false)}, ${nein.join(' und ')} nicht`;
 	};
+	const kommtJemand = (terminId: string) =>
+		minis.some((mini) => probeAntwort(terminId, mini) === true);
 	const dabeiText = (s: ExtraSicht) => {
-		const wer = minis.filter((mini) => istDabei(s, mini)).map(name);
+		const wer = minis.filter((mini) => fixDabei(s, mini)).map(name);
 		if (!fuerKind) return 'Du bist dabei';
 		return `${wer.join(' und ')} ${wer.length > 1 ? 'sind' : 'ist'} dabei`;
 	};
@@ -470,13 +490,31 @@
 			: []
 	);
 	let laeuftAntwort = $state<string | null>(null);
+	/*
+	 * Review W2: Verschwindet die beantwortete Zeile, kommt der Fokus auf
+	 * „Bitte antworten“; war es die letzte Sache, auf „Danach“.
+	 */
+	let antwortenKopf = $state<HTMLElement>();
+	let danachKopf = $state<HTMLElement>();
+	const nachAntwort = () => (antwortSachen.length > 1 ? antwortenKopf : danachKopf);
 	const laeuftIn = (id: string) => (an: boolean) => {
 		laeuftAntwort = an ? id : laeuftAntwort === id ? null : laeuftAntwort;
 	};
-	// Proben, zu denen ein eigenes Kind „Kommt“ gesagt hat (für „Danach“).
-	const kommtZu = (terminId: string) =>
-		minis.filter((mini) => probeAntwort(terminId, mini) === true);
-	const probenDabei = $derived(proben.filter((p) => kommtZu(p.termin.id).length > 0));
+	/*
+	 * Review K2: Proben mit einer Antwort eines eigenen Kindes stehen in
+	 * „Danach“ („Jonas kommt“ bzw. „Jonas kommt nicht“) und lassen sich dort
+	 * über „Ändern“ umstellen; abgesagte mit Marke „abgesagt“, ohne „Ändern“.
+	 */
+	const beantwortet = (terminId: string) =>
+		minis.filter((mini) => probeAntwort(terminId, mini) !== undefined);
+	const probenBeantwortet = $derived(proben.filter((p) => beantwortet(p.termin.id).length > 0));
+	let aendernTermin = $state<string | null>(null);
+	let aendernOffen = $state(false);
+	const aendernProbe = $derived(proben.find((p) => p.termin.id === aendernTermin));
+	function aendernOeffnen(terminId: string) {
+		aendernTermin = terminId;
+		aendernOffen = true;
+	}
 
 	// Untertitel (P9f2b §0b.3): „Jonas ist in 2 Tagen dran · 2 Sachen brauchen eine Antwort“.
 	const tageBisStart = (start: string) =>
@@ -541,7 +579,11 @@
 			knopf: 'Absagen',
 			gefaehrlich: true,
 			aktion: () => {
+				const ziel = nachAntwort();
 				const umkehr = extraGehtNicht(terminId, mini);
+				setTimeout(() => {
+					if (document.activeElement === document.body && ziel?.isConnected) ziel.focus();
+				});
 				// Review W2: Ist die Einteilung inzwischen anders, nicht still bleiben.
 				if (umkehr)
 					melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', {
@@ -967,18 +1009,26 @@
 	{:else}
 		{@const t = e.art === 'extra' ? e.s.termin : e.p.termin}
 		{@const abgesagt = e.art === 'extra' ? e.s.abgesagt : e.p.abgesagt}
-		<li>
-			<Zeile titel={t.titel} text="{uhrzeit(t.start)} · {t.ort}">
+		{@const art =
+			e.art === 'probe' && artWortNoetig(t.titel, e.p.art) ? `${PROBE_WORT[e.p.art]} · ` : ''}
+		<li class:mit-aendern={e.art === 'probe' && !abgesagt}>
+			<Zeile titel={t.titel} text="{art}{uhrzeit(t.start)} · {t.ort}">
 				{#snippet vorne()}<span class="marke klein"
 						><Datumsmarke datum={e.tag} ton={zeitFarbe[zeitAm(e.tag)]} /></span
 					>{/snippet}
 				{#snippet hinten()}{#if abgesagt}<MinisStatus
 							ton="abgesagt"
 							text="abgesagt"
-						/>{:else}<MinisStatus
+						/>{:else if e.art === 'extra'}<MinisStatus
 							ton="gut"
-							text={e.art === 'extra' ? dabeiText(e.s) : kommtText(t.id)}
-						/>{/if}{/snippet}
+							text={dabeiText(e.s)}
+						/>{:else}<span class="antwort-stand"
+							><MinisStatus ton={kommtJemand(t.id) ? 'gut' : 'alle'} text={kommtText(t.id)} /><Knopf
+								variante="leise"
+								aria-label="Antwort ändern: {t.titel}, {formatTag(t.start)}"
+								onclick={() => aendernOeffnen(t.id)}>Ändern</Knopf
+							></span
+						>{/if}{/snippet}
 			</Zeile>
 		</li>
 	{/if}
@@ -1001,6 +1051,7 @@
 				pruefen={() => probeAntwort(s.terminId, s.miniId) === undefined}
 				gesperrt={laeuftAntwort === s.id}
 				onlaeuft={laeuftIn(s.id)}
+				fokusZiel={nachAntwort}
 				onaktion={() => probeAntworten(s.terminId, s.miniId, true)}>Kommt</ErfolgKnopf
 			>
 			<ErfolgKnopf
@@ -1010,6 +1061,7 @@
 				pruefen={() => probeAntwort(s.terminId, s.miniId) === undefined}
 				gesperrt={laeuftAntwort === s.id}
 				onlaeuft={laeuftIn(s.id)}
+				fokusZiel={nachAntwort}
 				onaktion={() => probeAntworten(s.terminId, s.miniId, false)}>Kommt nicht</ErfolgKnopf
 			>
 		</div>
@@ -1021,6 +1073,7 @@
 			pruefen={() => darfPassen(s.terminId, s.miniId)}
 			gesperrt={laeuftAntwort === s.id}
 			onlaeuft={laeuftIn(s.id)}
+			fokusZiel={nachAntwort}
 			onaktion={() => extraPasstFuer(s.terminId, s.miniId)}>Passt</ErfolgKnopf
 		>
 		<Knopf
@@ -1089,7 +1142,13 @@
 	<div class="meine-rahmen">
 		<div class="meine">
 			<div class="spalte">
-				<BitteAntworten sachen={antwortSachen} {name} mitNamen={fuerKind} zeile={antwortKnoepfe} />
+				<BitteAntworten
+					sachen={antwortSachen}
+					{name}
+					mitNamen={fuerKind}
+					zeile={antwortKnoepfe}
+					bind:kopf={antwortenKopf}
+				/>
 				{#if stand.zustand === 'keine' && !stand.vertretung}
 					<Leer
 						bild="kalender-leer"
@@ -1112,6 +1171,7 @@
 						{heute}
 						aktionen={kalenderTermine.length ? kalender : undefined}
 						weitere={weitereKinder.length ? weitereKinderTeil : undefined}
+						team={kartenWoche && !kartenWoche.alle ? teamDerWoche(kartenWoche) : undefined}
 					>
 						{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
 						{@render abhakenTeil()}
@@ -1125,7 +1185,9 @@
 				{#if danachVorne.length}
 					<section class="teil" aria-labelledby="danach-titel">
 						<div class="ueberzeile-zeile">
-							<h2 class="ueberzeile" id="danach-titel">Danach</h2>
+							<h2 class="ueberzeile" id="danach-titel" tabindex="-1" bind:this={danachKopf}>
+								Danach
+							</h2>
 							<button type="button" class="link-knopf" onclick={() => (bereich = 'plan')}
 								>Ganzer Plan<Icon name="chevron-right" groesse={16} /></button
 							>
@@ -1134,10 +1196,10 @@
 							{#each danachVorne as e (danachSchluessel(e))}
 								{@render danachZeile(e)}
 							{/each}
-							{#if weitere.length > 2}
+							{#if danachWochen.length > 2}
 								<li>
 									<Zeile
-										titel="Alle weiteren Wochen ({weitere.length - 2})"
+										titel="Alle weiteren Wochen ({danachWochen.length - 2})"
 										aufgeklappt={alleWeiteren}
 										onclick={() => (alleWeiteren = !alleWeiteren)}
 									/>
@@ -1350,6 +1412,60 @@
 		{/if}
 		<p class="dialog-text">{frage.text}</p>
 		{#if frage.hinweis}<InfoBox art="achtung">{frage.hinweis}</InfoBox>{/if}
+	</Bestaetigung>
+{/if}
+
+<!--
+	Review K2: Antwort zu einer Probe ändern (mittel). Je Kind „Kommt“ und
+	„Kommt nicht“ mit `aria-pressed`; der Dialog bleibt offen, „Fertig“ schließt.
+-->
+{#if aendernProbe}
+	{@const t = aendernProbe.termin}
+	<Bestaetigung
+		bind:offen={aendernOffen}
+		titel={t.titel}
+		groesse="mittel"
+		icon={PROBE_ICON[aendernProbe.art]}
+		erklaerung="{artWortNoetig(t.titel, aendernProbe.art)
+			? `${PROBE_WORT[aendernProbe.art]} · `
+			: ''}{formatTag(t.start)} · {uhrzeit(t.start)} · {t.ort}"
+		abbrechen={false}
+		bestaetigenText="Fertig"
+		onbestaetigen={() => {}}
+	>
+		<div class="aendern">
+			{#each beantwortet(t.id).length ? minis : [] as mini (mini)}
+				{@const jetzt = probeAntwort(t.id, mini)}
+				<div
+					class="antwort-paar"
+					role="group"
+					aria-label="{fuerKind ? name(mini) : 'Ich'}: {fuerKind
+						? 'kommt'
+						: 'komme'} zur {PROBE_WORT[aendernProbe.art]}?"
+				>
+					{#if fuerKind}<span class="aendern-name">{name(mini)}</span>{/if}
+					<ErfolgKnopf
+						variante={jetzt === true ? 'haupt' : 'neben'}
+						aria-pressed={jetzt === true}
+						ansage="Geändert"
+						pruefen={() => jetzt !== true}
+						onaktion={() => {
+							if (probeAntwort(t.id, mini) !== true) probeAntworten(t.id, mini, true);
+						}}>Kommt</ErfolgKnopf
+					>
+					<ErfolgKnopf
+						variante={jetzt === false ? 'haupt' : 'neben'}
+						ton="neutral"
+						aria-pressed={jetzt === false}
+						ansage="Geändert"
+						pruefen={() => jetzt !== false}
+						onaktion={() => {
+							if (probeAntwort(t.id, mini) !== false) probeAntworten(t.id, mini, false);
+						}}>Kommt nicht</ErfolgKnopf
+					>
+				</div>
+			{/each}
+		</div>
 	</Bestaetigung>
 {/if}
 
@@ -1816,6 +1932,24 @@
 	.status.gesucht {
 		color: var(--warnung);
 	}
+	/* Review K2: Chip und „Ändern“ rechts in der Danach-Zeile, darunter im Dialog je Kind. */
+	.antwort-stand {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--abstand-1);
+	}
+	.aendern {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.aendern-name {
+		flex: 1 1 100%;
+		font-weight: 700;
+	}
+
 	.wer-wahl {
 		display: flex;
 		flex-wrap: wrap;

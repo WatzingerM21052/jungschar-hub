@@ -3,6 +3,7 @@
 	import ErledigenZeile from '#lib/components/minis/ErledigenZeile.svelte';
 	import { formatTag } from '#lib/format.ts';
 	import type { AntwortSache } from '#lib/minis/antworten.ts';
+	import { artWortNoetig, PROBE_WORT } from '#lib/minis/extras.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 
@@ -12,19 +13,31 @@
 	 * Titel – bei `mitNamen` mit dem Namen –, darunter Tag, Uhrzeit und Ort).
 	 * Die Knöpfe gibt die Seite je Sache über `zeile` herein. Nach drei Sachen
 	 * „+ n weitere“ zum Aufklappen. Leer: nichts.
+	 *
+	 * Review W2: Die Überschrift ist fokussierbar (`kopf`), damit die Seite den
+	 * Fokus nach einer Antwort dorthin setzen kann. Review S4: Heißt eine Probe
+	 * nicht schon „Probe“ bzw. „Mini-Stunde“, sagt ein Chip die Art.
 	 */
 	let {
 		sachen,
 		name,
 		mitNamen,
-		zeile
+		zeile,
+		kopf = $bindable()
 	}: {
 		sachen: readonly AntwortSache[];
 		name: (id: string) => string;
 		mitNamen: boolean;
 		/** Die Knöpfe einer Sache („Kommt“/„Kommt nicht“, „Passt“/„Geht nicht“). */
 		zeile: Snippet<[AntwortSache]>;
+		kopf?: HTMLElement;
 	} = $props();
+	const status = (s: AntwortSache) =>
+		s.art === 'einteilung'
+			? { ton: 'gut' as const, text: 'eingeteilt' }
+			: artWortNoetig(s.titel, s.probeArt)
+				? { ton: 'alle' as const, text: PROBE_WORT[s.probeArt] }
+				: undefined;
 
 	const KURZ = 3;
 	// Vorgelesen „Bitte antworten · 2“, sichtbar die Zahl als Pille.
@@ -37,7 +50,7 @@
 
 {#if sachen.length}
 	<section class="teil" aria-labelledby="antworten-{uid}">
-		<h2 class="ueberzeile" id="antworten-{uid}">
+		<h2 class="ueberzeile" id="antworten-{uid}" tabindex="-1" bind:this={kopf}>
 			Bitte antworten<span class="unsichtbar">{TRENNER}</span><span class="zahl"
 				>{sachen.length}</span
 			>
@@ -51,7 +64,7 @@
 						ton={zeitFarbe[zeitAm(tag)]}
 						titel={titel(s)}
 						meta="{formatTag(s.start)} · {uhrzeit(s.start)} · {s.ort}"
-						status={s.art === 'einteilung' ? { ton: 'gut', text: 'eingeteilt' } : undefined}
+						status={status(s)}
 					>
 						{#snippet knoepfe()}{@render zeile(s)}{/snippet}
 					</ErledigenZeile>

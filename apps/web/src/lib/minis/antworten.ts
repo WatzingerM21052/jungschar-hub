@@ -1,5 +1,12 @@
 import { und } from './dran';
-import type { ExtraArt, ExtraDienst, ExtraTermin, ProbeArt, ProbenAntwort } from './extras';
+import {
+	wartetAufAntwort,
+	type ExtraArt,
+	type ExtraDienst,
+	type ExtraTermin,
+	type ProbeArt,
+	type ProbenAntwort
+} from './extras';
 
 /*
  * „Bitte antworten“ der Familie (Rework P9f2b §0b.3): alles, was eine
@@ -61,7 +68,7 @@ export function bitteAntworten(e: {
 		if (x.abgesagt) continue;
 		const { id: terminId, start, titel, ort } = x.termin;
 		for (const m of x.extra.meldungen) {
-			if (!m.bestaetigt || !m.eingeteilt || !e.minis.includes(m.miniId)) continue;
+			if (!wartetAufAntwort(m) || !e.minis.includes(m.miniId)) continue;
 			sachen.push({
 				art: 'einteilung',
 				id: `einteilung-${terminId}-${m.miniId}`,

@@ -62,7 +62,8 @@
 
 {#if minis.length}
 	<section class="teil" aria-labelledby="meine-minis-{uid}">
-		<h2 class="ueberzeile" id="meine-minis-{uid}">Meine Minis</h2>
+		<!-- Offene Frage 3 (Review): beim eigenen Konto „Mein Dienst“. -->
+		<h2 class="ueberzeile" id="meine-minis-{uid}">{fuerKind ? 'Meine Minis' : 'Mein Dienst'}</h2>
 		<ul class="karte" aria-labelledby="meine-minis-{uid}">
 			{#each minis as m (m.id)}
 				{@const knoepfe = chips(m)}

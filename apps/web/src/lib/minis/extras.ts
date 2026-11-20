@@ -113,6 +113,16 @@ export const anhangKnopf = (art: ExtraArt): string =>
 
 export type ProbeArt = 'probe' | 'ministunde';
 export const PROBE_WORT: Record<ProbeArt, string> = { probe: 'Probe', ministunde: 'Mini-Stunde' };
+/** Review M10/S4: Das Art-Wort nur zeigen, wenn der Titel es nicht schon enthält. */
+export const artWortNoetig = (titel: string, art: ProbeArt): boolean =>
+	!titel.includes(PROBE_WORT[art]);
+/**
+ * Eine Einteilung der Leitung, auf die die Familie noch antworten muss
+ * („Passt“/„Geht nicht“, P9f2b „Bitte antworten“). Sie zählt für Kalender
+ * und Plan schon als dabei, steht aber noch nicht in „Danach“ (Review W3).
+ */
+export const wartetAufAntwort = (m: { bestaetigt: boolean; eingeteilt?: boolean }): boolean =>
+	m.bestaetigt && !!m.eingeteilt;
 export type ProbenAntwort = { terminId: string; miniId: string; kommt: boolean };
 /** Wer zu einer Probe kommt, nicht kommt oder noch nicht geantwortet hat (P9f2b: aus ExtrasLeitung). */
 export type ProbenStand = { kommen: string[]; nicht: string[]; offen: string[] };

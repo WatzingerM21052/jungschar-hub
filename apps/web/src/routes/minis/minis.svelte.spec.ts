@@ -43,7 +43,10 @@ const v = (id: string) => demo.vertretungen.find((x) => x.id === id);
 const dialog = (name: string) => page.getByRole('dialog', { name });
 const reiter = (name: string | RegExp) => page.getByRole('radio', { name });
 /** D3: Die Dienst-Bühne ist über ihren Titel benannt, die Überzeile trägt „… ist dran“. */
-const ueberzeile = () => document.querySelector('.dienstkarte .ueber')?.textContent;
+const ueberzeile = () =>
+	document.querySelector('.dienstkarte .ueber')?.textContent?.replace(/ · Team \d+$/, '');
+// Review S2: mit Team („… · Team 1“), ungekürzt.
+const ueberzeileMitTeam = () => document.querySelector('.dienstkarte .ueber')?.textContent;
 
 beforeEach(() => {
 	demoZuruecksetzen();
@@ -250,7 +253,7 @@ describe('Meine Wochen', () => {
 		demo.vertretungen = [];
 		demo.minisExtras = [];
 		await render(Seite);
-		await expect.element(page.getByRole('region', { name: 'Meine Minis' })).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Mein Dienst' })).toBeVisible();
 		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (0)');
 		expect(page.getByRole('region', { name: /gesucht$/ }).elements()).toHaveLength(0);
 	});
@@ -895,7 +898,7 @@ describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
 		const danach = page.getByRole('region', { name: 'Danach' });
 		const zeile = danach.getByRole('listitem').filter({ hasText: 'Minis-Probe' });
 		await expect.element(zeile.getByText('Du kommst')).toBeVisible();
-		// „Kommt nicht“ nimmt die Mini-Stunde aus „Bitte antworten“; sie steht nicht unter „Danach“.
+		// „Kommt nicht“ nimmt die Mini-Stunde aus „Bitte antworten“; sie steht mit „Du kommst nicht“ unter „Danach“ (Review K2).
 		await page
 			.getByRole('group', { name: 'Elias: kommt zur Mini-Stunde?' })
 			.getByRole('button', { name: 'Kommt nicht' })
@@ -903,7 +906,14 @@ describe('P9f2a: Proben, bestätigte Extras und Kalender', () => {
 		await expect
 			.poll(() => page.getByRole('region', { name: /^Bitte antworten/ }).elements().length)
 			.toBe(0);
-		expect(danach.element().textContent).not.toContain('Mini-Stunde');
+		await expect
+			.element(
+				danach
+					.getByRole('listitem')
+					.filter({ hasText: 'Mini-Stunde' })
+					.getByText('Du kommst nicht', { exact: true })
+			)
+			.toBeVisible();
 	});
 
 	it('bestätigter Extra-Dienst steht zeitlich einsortiert unter „Danach“', async () => {
@@ -1167,5 +1177,146 @@ describe('P9f1: Obermini hakt ab', () => {
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Wer war da? Abhaken' }).elements()).toHaveLength(0);
 		expect(page.getByText('Danke, eingetragen').elements()).toHaveLength(0);
+	});
+});
+
+describe('Review-Fixes Block 0 (Familie)', () => {
+	const probe = () => demo.termine.find((t) => t.id === 'p-start-probe')!;
+	const antwort = (mini: string) =>
+		demo.minisProbenAntworten.find((a) => a.terminId === 'p-start-probe' && a.miniId === mini)
+			?.kommt;
+	const lenaDazu = () => demo.kinder.find((k) => k.id === 'k-lena')!.gruppen.push('minis');
+
+	it('W3: eine Einteilung steht vor „Passt“ nicht in „Danach“', async () => {
+		anmelden('eltern');
+		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }];
+		await render(Seite);
+		const danach = page.getByRole('region', { name: 'Danach' });
+		await expect.element(danach).toBeVisible();
+		expect(danach.element().textContent).not.toContain('Begräbnis');
+	});
+
+	it('K2: beantwortete Probe in „Danach“ ändern: Kommt → Kommt nicht → Kommt', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		const danach = page.getByRole('region', { name: 'Danach' });
+		const zeile = danach.getByRole('listitem').filter({ hasText: 'Minis-Probe' });
+		await expect.element(zeile.getByText('Jonas kommt', { exact: true })).toBeVisible();
+		const aendern = zeile.getByRole('button', {
+			name: `Antwort ändern: Minis-Probe, ${formatTag(probe().start)}`
+		});
+		await aendern.click();
+		const d = dialog('Minis-Probe');
+		expect(d.element().getAttribute('data-groesse')).toBe('mittel');
+		const jonas = d.getByRole('group', { name: 'Jonas: kommt zur Probe?' });
+		await expect
+			.element(jonas.getByRole('button', { name: 'Kommt', exact: true }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await jonas.getByRole('button', { name: 'Kommt nicht' }).click();
+		expect(antwort('k-jonas')).toBe(false);
+		await expect
+			.element(jonas.getByRole('button', { name: 'Kommt nicht' }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(zeile.getByText('Jonas kommt nicht', { exact: true })).toBeVisible();
+
+		await aendern.click();
+		await dialog('Minis-Probe')
+			.getByRole('group', { name: 'Jonas: kommt zur Probe?' })
+			.getByRole('button', { name: 'Kommt', exact: true })
+			.click();
+		expect(antwort('k-jonas')).toBe(true);
+		await dialog('Minis-Probe').getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(zeile.getByText('Jonas kommt', { exact: true })).toBeVisible();
+	});
+
+	it('K2: mehrere Kinder – nur das gewählte Kind ändert sich', async () => {
+		anmelden('eltern');
+		lenaDazu();
+		demo.minisProbenAntworten.push({ terminId: 'p-start-probe', miniId: 'k-lena', kommt: true });
+		await render(Seite);
+		const zeile = page
+			.getByRole('region', { name: 'Danach' })
+			.getByRole('listitem')
+			.filter({ hasText: 'Minis-Probe' });
+		await expect.poll(() => zeile.element().textContent).toContain('Lena und Jonas kommen');
+		await zeile.getByRole('button', { name: /^Antwort ändern: Minis-Probe/ }).click();
+		await dialog('Minis-Probe')
+			.getByRole('group', { name: 'Lena: kommt zur Probe?' })
+			.getByRole('button', { name: 'Kommt nicht' })
+			.click();
+		expect(antwort('k-lena')).toBe(false);
+		expect(antwort('k-jonas')).toBe(true);
+		await dialog('Minis-Probe').getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(zeile.getByText('Jonas kommt, Lena nicht')).toBeVisible();
+	});
+
+	it('W2: nach „Kommt“ steht der Fokus auf „Bitte antworten“, bei der letzten Sache auf „Danach“', async () => {
+		anmelden('eltern');
+		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 2' });
+		await teil
+			.getByRole('group', { name: 'Jonas: kommt zur Mini-Stunde?' })
+			.getByRole('button', { name: 'Kommt', exact: true })
+			.click();
+		await expect
+			.poll(() => document.activeElement?.textContent?.replace(/\s+/g, ' ').trim())
+			.toBe('Bitte antworten · 1');
+		await page
+			.getByRole('region', { name: 'Bitte antworten · 1' })
+			.getByRole('button', { name: /^Passt: Jonas/ })
+			.click();
+		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Danach');
+	});
+
+	it('S4: Art-Wort als Chip bzw. in der Zeile, wenn der Titel es nicht enthält', async () => {
+		anmelden('eltern');
+		demo.termine.find((t) => t.id === 'p-start-stunde')!.titel = 'Adventkranz binden';
+		probe().titel = 'Vorbereitung Christmette';
+		await render(Seite);
+		const zeile = page
+			.getByRole('region', { name: /^Bitte antworten/ })
+			.getByRole('listitem')
+			.filter({ hasText: 'Adventkranz binden' });
+		await expect.element(zeile.getByText('Mini-Stunde', { exact: true })).toBeVisible();
+		const danach = page
+			.getByRole('region', { name: 'Danach' })
+			.getByRole('listitem')
+			.filter({ hasText: 'Vorbereitung Christmette' });
+		await expect.element(danach.getByText(/^Probe · /)).toBeVisible();
+	});
+
+	it('S2: „Nächste Dienstwoche“ nennt das Team', async () => {
+		anmelden('eltern');
+		demo.ausgaben = [{ id: 'a-test', beginn: '2026-12-27', ende: '2027-01-23' }];
+		await render(Seite);
+		await expect
+			.element(page.getByRole('region', { name: '27. Dezember – 2. Jänner' }))
+			.toBeVisible();
+		expect(ueberzeileMitTeam()).toBe('Nächste Dienstwoche von Jonas · Team 1');
+	});
+
+	it('S3: eine Woche unter „Weitere Kinder“ steht nicht noch einmal in „Danach“', async () => {
+		anmelden('eltern');
+		lenaDazu();
+		demo.dienstwochen.find((w) => w.id === 'dw-fremd')!.minis.push('k-lena');
+		await render(Seite);
+		const danach = page.getByRole('region', { name: 'Danach' });
+		await expect.element(danach).toBeVisible();
+		expect(danach.getByRole('button', { name: /^3\.–9\. Jänner/ }).elements()).toHaveLength(0);
+	});
+
+	it('Offene Frage 3: eigenes Konto heißt „Mein Dienst“, Eltern „Meine Minis“', async () => {
+		anmelden('jugend');
+		const { unmount } = await render(Seite);
+		await expect.element(page.getByRole('region', { name: 'Mein Dienst' })).toBeVisible();
+		expect(page.getByRole('region', { name: 'Meine Minis' }).elements()).toHaveLength(0);
+		unmount();
+		anmelden('eltern');
+		await render(Seite);
+		await expect.element(page.getByRole('region', { name: 'Meine Minis' })).toBeVisible();
 	});
 });

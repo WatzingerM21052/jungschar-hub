@@ -7,6 +7,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import type { DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import {
+		artWortNoetig,
 		besetzt,
 		bestaetigte,
 		bestaetigtText,
@@ -59,7 +60,7 @@
 	const ort = $derived(sicht ? `${TRENNER}${sicht.termin.ort}` : '');
 	// Art-Wort nur, wenn der Titel es nicht schon enthält (Review M10).
 	const artWort = $derived(
-		eintrag?.art === 'probe' && probe && !eintrag.titel.includes(PROBE_WORT[probe.art])
+		eintrag?.art === 'probe' && probe && artWortNoetig(eintrag.titel, probe.art)
 			? `${PROBE_WORT[probe.art]}${TRENNER}`
 			: ''
 	);
