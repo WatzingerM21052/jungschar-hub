@@ -833,6 +833,16 @@ export function familienKennungenDerGruppe(gruppeId: string): string[] {
 }
 
 /**
+ * Die Familie eines Kindes: seine Eltern-Konten und sein eigenes Konto
+ * (Jugendliche, Mitglieder), ohne Doppelte (P9f2a-Nachtrag F7: Glocke bei
+ * Einteilung). Unbekannt: niemand.
+ */
+export function kennungenFuerKind(kindId: string): string[] {
+	const k = demo.kinder.find((x) => x.id === kindId);
+	return k ? ohneDoppelte([...k.eltern, ...(k.selbst ? [k.selbst] : [])]) : [];
+}
+
+/**
  * Wer einen Termin sieht: bei Anmeldungen zu Aktionen (`fuer`) die Familien
  * der angemeldeten Kinder, bei der Pfarre alle Familien-, Jugend- und
  * Mitgliedskonten, sonst die Familien der Gruppe. Unbekannt: niemand.

@@ -135,6 +135,28 @@ describe('Bitte erledigen (Spez. §2.2)', () => {
 		]);
 	});
 
+	it('Nachtrag F2/F7: „kann doch nicht“ nach Datum, eigener Schlüssel neben einer neuen Meldung', () => {
+		const ohne = v('o1', { gottesdienstId: 'g1' });
+		const begraebnis = {
+			id: 't2',
+			start: '2026-12-15T14:00',
+			titel: 'Begräbnis',
+			ort: 'Pfarrkirche'
+		};
+		const sache = {
+			terminId: 't2',
+			miniId: 'k-a',
+			extraArt: 'begraebnis' as const,
+			gottesdienst: begraebnis
+		};
+		const liste = bitteErledigen([], [ohne], gd, [], [sache], [sache]);
+		expect(liste.map((e) => [erledigenSchluessel(e), e.art])).toEqual([
+			['extra-t2-k-a', 'extra'],
+			['absprung-t2-k-a', 'extraAbsprung'],
+			['o1', 'ohne']
+		]);
+	});
+
 	it('ohne Gottesdienst im Kalender fällt eine Sache weg', () => {
 		expect(bitteErledigen([v('w1', { gottesdienstId: 'weg' })], [], gd)).toEqual([]);
 	});

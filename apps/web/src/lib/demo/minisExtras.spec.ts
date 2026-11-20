@@ -27,7 +27,13 @@ import {
 	probeAntwort,
 	probeBeantworten,
 	probenKommend,
-	probenStandFuer
+	probenStandFuer,
+	bestaetigteExtrasIm,
+	zeitraumMitExtras,
+	extraPasst,
+	extraGehtNicht,
+	offeneExtraAbsprunge,
+	extraAbsprungQuittieren
 } from './minisExtras.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
@@ -223,10 +229,11 @@ describe('P9f2a Dienst-Börse', () => {
 			gruppe: 'minis',
 			extra: true
 		});
-		// Höchstens `gesucht` Minis, unbekannte fallen weg.
+		// Höchstens `gesucht` Minis, unbekannte fallen weg. Nachtrag F7: eingeteilt,
+		// bis die Familie „Passt“ oder „Geht nicht“ sagt.
 		expect(s.extra.meldungen).toEqual([
-			{ miniId: 'k-hannah', bestaetigt: true },
-			{ miniId: 'k-theo', bestaetigt: true }
+			{ miniId: 'k-hannah', bestaetigt: true, eingeteilt: true },
+			{ miniId: 'k-theo', bestaetigt: true, eingeteilt: true }
 		]);
 		expect(s.extra.notiz).toBe('Weihrauch vorbereiten');
 		const frei = extraEintragen({
@@ -603,5 +610,169 @@ describe('P9f2a Vorschläge für einen neuen Extra-Dienst', () => {
 
 		alsElias();
 		expect(extraVorschlaege()).toEqual([]);
+	});
+});
+
+/*
+ * Nachtrag 20.11. (Spez. §8): „Gleich bestätigen“ mit Glocke, „Passt“ /
+ * „Geht nicht“ (F7) und „kann nicht“ trotz Bestätigung (F2).
+ */
+describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
+	const eingabe = {
+		art: 'begraebnis' as const,
+		start: am(6, '14:00'),
+		ort: 'Pfarrkirche',
+		gesucht: 2,
+		gleichBestaetigt: ['k-elias', 'k-jonas']
+	};
+	const glocke = (id: string) => demo.meldungen.filter((m) => m.id.startsWith(`minis-extra:${id}`));
+	const tag = tagPlus(heute, 6);
+
+	it('Eintragen: je eingeteiltem Kind eine Glocken-Meldung an die Familie, ohne Namen', () => {
+		alsLeitung();
+		const neu = extraEintragen(eingabe)!;
+		const liste = glocke(neu.id);
+		expect(liste.map((m) => m.id)).toEqual([
+			`minis-extra:${neu.id}:k-elias`,
+			`minis-extra:${neu.id}:k-jonas`
+		]);
+		const elias = liste[0];
+		expect(elias).toMatchObject({ art: 'minis', pfad: '/minis', an: ['k-elias'] });
+		expect(liste[1].an).toEqual(['k-familie-berger']);
+		expect(elias.text).toMatch(/^Eingeteilt: Begräbnis am .+, 14:00 – passt das\?$/);
+		expect(elias.text).not.toMatch(/Elias|Jonas/);
+		// Rückgängig nimmt die Meldungen mit.
+		neu.umkehr();
+		expect(glocke(neu.id)).toEqual([]);
+	});
+
+	it('Absagen entfernt die Glocken-Meldungen', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		extraAbsagen(id);
+		expect(glocke(id)).toEqual([]);
+	});
+
+	it('Passt: nur eigenes Kind, Flag und Glocke weg, Umkehr setzt das Flag zurück', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		expect(extraPasst(id, 'k-elias')).toBeNull();
+		alsElias();
+		expect(extraPasst(id, 'k-jonas')).toBeNull();
+		const umkehr = extraPasst(id, 'k-elias')!;
+		expect(meineMeldung(id, 'k-elias')).toEqual({ miniId: 'k-elias', bestaetigt: true });
+		expect(glocke(id).map((m) => m.id)).toEqual([`minis-extra:${id}:k-jonas`]);
+		// Nicht zweimal.
+		expect(extraPasst(id, 'k-elias')).toBeNull();
+		umkehr();
+		expect(meineMeldung(id, 'k-elias')?.eingeteilt).toBe(true);
+		// Nach Beginn nicht mehr.
+		demo.termine.find((t) => t.id === id)!.start = am(-1, '10:00');
+		expect(extraPasst(id, 'k-elias')).toBeNull();
+	});
+
+	it('Geht nicht: Platz wieder frei, „kann doch nicht“ bei der Leitung, Umkehr stellt wieder her', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		const umkehr = extraGehtNicht(id, 'k-elias')!;
+		expect(umkehr).not.toBeNull();
+		expect(meineMeldung(id, 'k-elias')).toBeUndefined();
+		expect(extraVon(id)!.extra.abgesprungen).toEqual(['k-elias']);
+		expect(glocke(id).map((m) => m.id)).toEqual([`minis-extra:${id}:k-jonas`]);
+		expect(offeneExtraAbsprunge()).toEqual([]); // nur Leitung
+		alsLeitung();
+		expect(offeneExtraAbsprunge().map((a) => [a.termin.id, a.miniId])).toEqual([[id, 'k-elias']]);
+		alsElias();
+		umkehr();
+		expect(meineMeldung(id, 'k-elias')).toEqual({
+			miniId: 'k-elias',
+			bestaetigt: true,
+			eingeteilt: true
+		});
+		expect(extraVon(id)!.extra.abgesprungen ?? []).toEqual([]);
+
+		// Inzwischen besetzt: Die Umkehr ändert nichts.
+		const wieder = extraGehtNicht(id, 'k-elias')!;
+		demo.minisExtras
+			.find((x) => x.terminId === id)!
+			.meldungen.push({ miniId: 'k-theo', bestaetigt: true });
+		wieder();
+		expect(meineMeldung(id, 'k-elias')).toBeUndefined();
+		expect(extraVon(id)!.extra.abgesprungen).toEqual(['k-elias']);
+	});
+
+	it('Geht nicht: nur eingeteilt, eigenes Kind, nicht abgesagt', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		expect(extraGehtNicht(id, 'k-elias')).toBeNull();
+		alsElias();
+		extraPasst(id, 'k-elias');
+		// Schon „Passt“ gesagt: Dafür gibt es den Zeitraum „kann nicht“ (F2).
+		expect(extraGehtNicht(id, 'k-elias')).toBeNull();
+		alsLeitung();
+		const zwei = extraEintragen(eingabe)!.id;
+		extraAbsagen(zwei);
+		alsElias();
+		expect(extraGehtNicht(zwei, 'k-elias')).toBeNull();
+	});
+
+	it('Verstanden: nur Leitung, entfernt den Absprung, Umkehr bringt ihn zurück', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		extraGehtNicht(id, 'k-elias');
+		expect(extraAbsprungQuittieren(id, 'k-elias')).toBeNull();
+		alsLeitung();
+		const umkehr = extraAbsprungQuittieren(id, 'k-elias')!;
+		expect(offeneExtraAbsprunge()).toEqual([]);
+		expect(extraAbsprungQuittieren(id, 'k-elias')).toBeNull();
+		umkehr();
+		expect(offeneExtraAbsprunge()).toHaveLength(1);
+		// Abgesagt: nicht mehr in der Liste.
+		extraAbsagen(id);
+		expect(offeneExtraAbsprunge()).toEqual([]);
+	});
+
+	it('bestaetigteExtrasIm: bestätigte, kommende, nicht abgesagte im Zeitraum; nur eigenes Kind oder Leitung', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		expect(bestaetigteExtrasIm('k-elias', tag, tag).map((s) => s.termin.id)).toEqual([id]);
+		expect(bestaetigteExtrasIm('k-elias', tagPlus(tag, 1), tagPlus(tag, 3))).toEqual([]);
+		// Nur gemeldet zählt nicht.
+		extraMelden('x-start-begraebnis', 'k-elias');
+		expect(
+			bestaetigteExtrasIm('k-elias', heute, tagPlus(heute, 30)).map((s) => s.termin.id)
+		).toEqual([id]);
+		expect(bestaetigteExtrasIm('k-jonas', tag, tag)).toEqual([]);
+		alsLeitung();
+		expect(bestaetigteExtrasIm('k-jonas', tag, tag)).toHaveLength(1);
+		extraAbsagen(id);
+		expect(bestaetigteExtrasIm('k-jonas', tag, tag)).toEqual([]);
+	});
+
+	it('zeitraumMitExtras: Zeitraum, Bestätigung aufheben, Absprung; Umkehr stellt alles wieder her', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		const umkehr = zeitraumMitExtras('k-elias', tag, tag)!;
+		expect(umkehr).not.toBeNull();
+		expect(demo.zeitraeume.some((z) => z.miniId === 'k-elias' && z.von === tag)).toBe(true);
+		expect(meineMeldung(id, 'k-elias')).toBeUndefined();
+		expect(extraVon(id)!.extra.abgesprungen).toEqual(['k-elias']);
+		expect(glocke(id).map((m) => m.id)).toEqual([`minis-extra:${id}:k-jonas`]);
+		// Verhindert: kein neues Melden.
+		expect(darfIchMelden(id, 'k-elias')).toBe(false);
+		umkehr();
+		expect(demo.zeitraeume.some((z) => z.miniId === 'k-elias' && z.von === tag)).toBe(false);
+		expect(meineMeldung(id, 'k-elias')?.bestaetigt).toBe(true);
+		expect(extraVon(id)!.extra.abgesprungen ?? []).toEqual([]);
+		// Fremdes Kind: wie zeitraumEintragen nichts.
+		expect(zeitraumMitExtras('k-jonas', tag, tag)).toBeNull();
+		// Ohne bestätigten Dienst im Zeitraum: nur der Zeitraum.
+		const nur = zeitraumMitExtras('k-elias', tagPlus(tag, 1), tagPlus(tag, 2))!;
+		expect(nur).not.toBeNull();
+		expect(meineMeldung(id, 'k-elias')?.bestaetigt).toBe(true);
 	});
 });

@@ -15,6 +15,7 @@
  * sonst `null`.
  */
 import { grenzen } from '../eingaben';
+import { formatTag, formatUhrzeit } from '../format';
 import { kannMelden } from '../minis/dienstwochen';
 import {
 	EXTRA_GESUCHT_MAX,
@@ -27,14 +28,29 @@ import {
 	probenStand,
 	type ExtraArt,
 	type ExtraDienst,
+	type ExtraMeldung,
 	type ProbeArt
 } from '../minis/extras';
 import { durchschnitt, vergleich, type Vorschlag } from '../minis/gerechtigkeit';
 import { meineMiniIds } from './familie.svelte';
 import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
-import { alleMinis, darfPlanFuehren, istMeinMini, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleMinis,
+	darfPlanFuehren,
+	istMeinMini,
+	jetztLokal,
+	zeitraumEintragen
+} from './minisAktionen.svelte';
 import type { KalenderTermin } from './termine';
-import { auchZuruecksetzen, demo, neueId, type Umkehr } from './zustand.svelte';
+import {
+	auchZuruecksetzen,
+	demo,
+	kennungenFuerKind,
+	melden as glockeMelden,
+	meldungenEntfernen,
+	neueId,
+	type Umkehr
+} from './zustand.svelte';
 
 export type ExtraSicht = { termin: KalenderTermin; extra: ExtraDienst; abgesagt: boolean }; // extra schon bereinigt
 export type ProbeSicht = { termin: KalenderTermin; art: ProbeArt; abgesagt: boolean };
@@ -246,7 +262,8 @@ export function extraEintragen(e: ExtraEingabe): { id: string; umkehr: Umkehr } 
 		terminId: id,
 		art: e.art,
 		gesucht: e.gesucht,
-		meldungen: gleich.map((miniId) => ({ miniId, bestaetigt: true }))
+		// Nachtrag F7: eingeteilt, bis die Familie „Passt“ oder „Geht nicht“ sagt.
+		meldungen: gleich.map((miniId) => ({ miniId, bestaetigt: true, eingeteilt: true }))
 	};
 	const notiz = e.notiz?.trim();
 	if (notiz) extra.notiz = notiz;
@@ -254,24 +271,36 @@ export function extraEintragen(e: ExtraEingabe): { id: string; umkehr: Umkehr } 
 		anhangSetzen(id, e.anhang.datei);
 		extra.anhang = anhangDaten(e.anhang.datei);
 	}
-	demo.termine.push({
-		id,
-		start: e.start,
-		titel: extraTitel(e.art, e.titel),
-		ort: e.ort.trim(),
-		gruppe: 'minis',
-		extra: true
-	});
+	const titel = extraTitel(e.art, e.titel);
+	demo.termine.push({ id, start: e.start, titel, ort: e.ort.trim(), gruppe: 'minis', extra: true });
 	demo.minisExtras.push(extra);
+	/*
+	 * Glocke an die Familie jedes eingeteilten Kindes (Eltern + eigenes Konto).
+	 * Der Text nennt keinen Namen: Er steht auch auf dem Sperrbildschirm
+	 * (E-P9e-6). Der Reiter „Gesucht“ hat keine eigene Adresse: `/minis`.
+	 */
+	for (const miniId of gleich)
+		glockeMelden({
+			id: glockeId(id, miniId),
+			art: 'minis',
+			text: `Eingeteilt: ${titel} am ${formatTag(e.start)}, ${formatUhrzeit(e.start)} – passt das?`,
+			pfad: '/minis',
+			an: kennungenFuerKind(miniId)
+		});
 	return {
 		id,
 		umkehr: () => {
 			anhangEntfernen(id);
+			meldungenEntfernen(glockeId(id));
 			demo.termine = demo.termine.filter((t) => t.id !== id);
 			demo.minisExtras = demo.minisExtras.filter((x) => x.terminId !== id);
 		}
 	};
 }
+
+/** Glocken-ID der Einteilung: `minis-extra:<Termin>` (alle) bzw. `…:<Mini>` (eine). */
+const glockeId = (terminId: string, miniId?: string) =>
+	miniId ? `minis-extra:${terminId}:${miniId}` : `minis-extra:${terminId}`;
 
 /** Nur Leitung. Meldungen bleiben, `gesucht` darf nicht unter die bestätigten fallen. */
 export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
@@ -312,12 +341,15 @@ export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
  * Nur Leitung: Der Termin bleibt sichtbar als abgesagt. Der Anhang ist dann
  * wirklich weg: URL widerrufen, Metadaten aus dem Zustand entfernt. Die
  * Umkehr stellt beides aus der gehaltenen Datei wieder her (neue URL).
+ * Glocken-Meldungen zur Einteilung („passt das?“) fallen weg; die Umkehr
+ * bringt sie nicht zurück (Nachtrag F7).
  */
 export function extraAbsagen(terminId: string): Umkehr | null {
 	const t = terminVon(terminId);
 	const x = roh(terminId);
 	if (!darfPlanFuehren() || !t?.extra || abgesagt(terminId)) return null;
 	demo.abgesagt.push(terminId);
+	meldungenEntfernen(glockeId(terminId));
 	const anhangVorher = x?.anhang ? { ...x.anhang } : undefined;
 	const datei = anhangEntfernen(terminId);
 	if (x) delete x.anhang;
@@ -469,4 +501,135 @@ export function offeneExtraMeldungen(): {
 				.filter(meldungOffen)
 				.map((m) => ({ termin: s.termin, extra: s.extra, miniId: m.miniId }))
 		);
+}
+
+/*
+ * Nachtrag 20.11. (Spez. §8): Einteilung (F7) und Absprung (F2). Wer nach
+ * einer Bestätigung doch nicht kann, steht in `abgesprungen`; die Leitung
+ * sieht es in „Bitte erledigen“ („Elias kann doch nicht“), bis sie
+ * „Verstanden“ sagt.
+ */
+
+/** Ein Kind in `abgesprungen` eintragen (ohne Doppelte). */
+function abspringen(x: ExtraDienst, miniId: string) {
+	if (!x.abgesprungen?.includes(miniId)) x.abgesprungen = [...(x.abgesprungen ?? []), miniId];
+}
+
+/**
+ * Umkehr eines Absprungs: Meldung und Liste nur zurück, wenn der Platz nicht
+ * inzwischen besetzt ist und das Kind dort keine Meldung hat; sonst bleibt
+ * alles, wie es ist (die Leitung sieht den Absprung weiter).
+ */
+function absprungZurueck(x: ExtraDienst, vorher: ExtraMeldung) {
+	if (besetzt(x) || x.meldungen.some((m) => m.miniId === vorher.miniId)) return;
+	x.meldungen.push(vorher);
+	x.abgesprungen = (x.abgesprungen ?? []).filter((id) => id !== vorher.miniId);
+	if (x.abgesprungen.length === 0) delete x.abgesprungen;
+}
+
+/** Bestätigte Meldung des Kindes: entfernen, Absprung eintragen, Glocke weg. */
+function bestaetigungAufheben(x: ExtraDienst, miniId: string): ExtraMeldung | undefined {
+	const m = x.meldungen.find((y) => y.miniId === miniId && y.bestaetigt);
+	if (!m) return undefined;
+	const vorher: ExtraMeldung = { ...m };
+	x.meldungen = x.meldungen.filter((y) => y !== m);
+	abspringen(x, miniId);
+	meldungenEntfernen(glockeId(x.terminId, miniId));
+	return vorher;
+}
+
+/**
+ * Kommende, nicht abgesagte Extra-Dienste, bei denen das Kind bestätigt ist
+ * und deren Tag in [von, bis] liegt. Nur für ein eigenes Kind oder die Leitung.
+ */
+export function bestaetigteExtrasIm(kindId: string, von: string, bis: string): ExtraSicht[] {
+	if (!istMeinMini(kindId) && !darfPlanFuehren()) return [];
+	return extrasKommend().filter((s) => {
+		const tag = s.termin.start.slice(0, 10);
+		return (
+			!s.abgesagt &&
+			tag >= von &&
+			tag <= bis &&
+			s.extra.meldungen.some((m) => m.miniId === kindId && m.bestaetigt)
+		);
+	});
+}
+
+/**
+ * Zeitraum „kann nicht“ eintragen (`zeitraumEintragen`) und dabei die
+ * Bestätigungen des Kindes in Extra-Diensten an diesen Tagen aufheben (F2):
+ * Der Platz wird wieder frei, die Leitung bekommt „kann doch nicht“. Eine
+ * gemeinsame Umkehr nimmt den Zeitraum zurück und stellt die Bestätigungen
+ * wieder her, wo der Platz noch frei ist.
+ */
+export function zeitraumMitExtras(kindId: string, von: string, bis: string): Umkehr | null {
+	const betroffen = bestaetigteExtrasIm(kindId, von, bis).map((s) => s.termin.id);
+	const zeitraum = zeitraumEintragen(kindId, von, bis);
+	if (!zeitraum) return null;
+	const zurueck = betroffen.flatMap((id) => {
+		const x = roh(id);
+		const vorher = x && bestaetigungAufheben(x, kindId);
+		return x && vorher ? [{ x, vorher }] : [];
+	});
+	return () => {
+		zeitraum();
+		for (const { x, vorher } of zurueck) absprungZurueck(x, vorher);
+	};
+}
+
+/** Eingeteilte Meldung eines eigenen Kindes vor Beginn, nicht abgesagt. */
+function eingeteilteMeldung(terminId: string, miniId: string) {
+	const x = roh(terminId);
+	const t = terminVon(terminId);
+	const m = x?.meldungen.find((y) => y.miniId === miniId && y.bestaetigt && y.eingeteilt);
+	if (!x || !t || !m || !istMeinMini(miniId) || abgesagt(terminId) || !kannMelden(t, jetztLokal()))
+		return undefined;
+	return { x, m };
+}
+
+/** F7 „Passt“: Das eingeteilte Kind ist ganz normal dabei; die Glocke ist erledigt. */
+export function extraPasst(terminId: string, miniId: string): Umkehr | null {
+	const g = eingeteilteMeldung(terminId, miniId);
+	if (!g) return null;
+	delete g.m.eingeteilt;
+	meldungenEntfernen(glockeId(terminId, miniId));
+	return () => {
+		const m = g.x.meldungen.find((y) => y.miniId === miniId && y.bestaetigt);
+		if (m) m.eingeteilt = true;
+	};
+}
+
+/**
+ * F7 „Geht nicht“: nur für ein noch eingeteiltes Kind (sonst ist der Weg
+ * der Zeitraum „kann nicht“, F2). Der Platz wird wieder frei, die Leitung
+ * sieht „kann doch nicht“.
+ */
+export function extraGehtNicht(terminId: string, miniId: string): Umkehr | null {
+	const g = eingeteilteMeldung(terminId, miniId);
+	if (!g) return null;
+	const vorher = bestaetigungAufheben(g.x, miniId)!;
+	return () => absprungZurueck(g.x, vorher);
+}
+
+/** Nur Leitung: Absprünge bei kommenden, nicht abgesagten Extra-Diensten. */
+export function offeneExtraAbsprunge(): {
+	termin: KalenderTermin;
+	extra: ExtraDienst;
+	miniId: string;
+}[] {
+	if (!darfPlanFuehren()) return [];
+	return extrasKommend()
+		.filter((s) => !s.abgesagt)
+		.flatMap((s) =>
+			(s.extra.abgesprungen ?? []).map((miniId) => ({ termin: s.termin, extra: s.extra, miniId }))
+		);
+}
+
+/** Nur Leitung, „Verstanden“: Der Absprung verschwindet aus „Bitte erledigen“. */
+export function extraAbsprungQuittieren(terminId: string, miniId: string): Umkehr | null {
+	const x = roh(terminId);
+	if (!darfPlanFuehren() || !x?.abgesprungen?.includes(miniId)) return null;
+	x.abgesprungen = x.abgesprungen.filter((id) => id !== miniId);
+	if (x.abgesprungen.length === 0) delete x.abgesprungen;
+	return () => abspringen(x, miniId);
 }

@@ -696,6 +696,30 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		]);
 	});
 
+	it('Absprung (Nachtrag F2/F7): „Elias kann doch nicht“, „Platz wieder frei“, Verstanden mit Rückgängig', async () => {
+		demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')!.abgesprungen = ['k-elias'];
+		const start = demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start;
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+		const sache = page.getByRole('listitem').filter({ hasText: 'Elias kann doch nicht' });
+		await expect.element(sache).toBeVisible();
+		expect(sache.element().querySelector('.datumsmarke')).not.toBeNull();
+		await expect
+			.element(sache.getByText(new RegExp(`Begräbnis · ${start.slice(11, 16)} · Pfarrkirche$`)))
+			.toBeVisible();
+		await expect.element(sache.getByText('Platz wieder frei')).toBeVisible();
+		await sache.getByRole('button', { name: /^Verstanden: Elias/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(
+			demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.abgesprungen
+		).toBeUndefined();
+		const meldung = meldungen.liste.at(-1)!;
+		expect(meldung.text).toBe('Erledigt.');
+		meldung.rueckgaengig!();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+	});
+
 	it('Dienst schon voll: grau „Schon besetzt“ mit Hinweis, nur „Ablehnen“ (Review M1, Gesamt-Review M3)', async () => {
 		anmelden('mitglied');
 		expect(extraMelden('x-start-hochzeit', 'k-elias')).not.toBeNull();

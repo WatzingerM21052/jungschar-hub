@@ -46,12 +46,14 @@
 		extraAblehnen,
 		extraAbsagen,
 		extraAbsageZuruecknehmen,
+		extraAbsprungQuittieren,
 		extraAendern,
 		extraBestaetigen,
 		extraEintragen,
 		extrasKommend,
 		extraVon,
 		extraVorschlaege,
+		offeneExtraAbsprunge,
 		offeneExtraMeldungen,
 		probeAbsagen,
 		probeAbsageZuruecknehmen,
@@ -150,21 +152,29 @@
 	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
 	// P9f1 (Spez. §1): dazu „Wer war da?“ für Gottesdienste der letzten 7 Tage ohne Erfassung.
 	// P9f2a (Spez. §3.1): dazu unbestätigte Meldungen zu Extra-Diensten.
-	const extraMeldungen = $derived(
-		offeneExtraMeldungen().map((m) => ({
-			terminId: m.termin.id,
-			miniId: m.miniId,
-			extraArt: m.extra.art,
-			gottesdienst: {
-				id: m.termin.id,
-				start: m.termin.start,
-				titel: m.termin.titel,
-				ort: m.termin.ort
-			}
-		}))
-	);
+	// Nachtrag F2/F7: dazu bestätigte Minis, die doch nicht können („kann doch nicht“).
+	const alsSache = (m: ReturnType<typeof offeneExtraMeldungen>[number]) => ({
+		terminId: m.termin.id,
+		miniId: m.miniId,
+		extraArt: m.extra.art,
+		gottesdienst: {
+			id: m.termin.id,
+			start: m.termin.start,
+			titel: m.termin.titel,
+			ort: m.termin.ort
+		}
+	});
+	const extraMeldungen = $derived(offeneExtraMeldungen().map(alsSache));
+	const extraAbsprunge = $derived(offeneExtraAbsprunge().map(alsSache));
 	const erledigen = $derived(
-		bitteErledigen(wartend, ohne, gottesdienste, offeneErfassungen(), extraMeldungen)
+		bitteErledigen(
+			wartend,
+			ohne,
+			gottesdienste,
+			offeneErfassungen(),
+			extraMeldungen,
+			extraAbsprunge
+		)
 	);
 	const offenAnzahl = $derived(erledigen.length);
 	// Svelte kürzt Leerraum am Rand von Blöcken: Leerzeichen als Ausdruck.
@@ -419,6 +429,12 @@
 		if (umkehr) melden('Abgelehnt.', { rueckgaengig: umkehr });
 		else melden('Das war nicht möglich.');
 	}
+	// Nachtrag F2/F7: „kann doch nicht“ zur Kenntnis nehmen.
+	function extraAbsprungVerstanden(terminId: string, miniId: string) {
+		const umkehr = extraAbsprungQuittieren(terminId, miniId);
+		if (umkehr) melden('Erledigt.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
 	/*
 	 * Dialoge Eintragen/Ansetzen/Bearbeiten (P9f2a, Spez. §3.3): je Öffnen
 	 * neu angelegt (`{#key}`), damit die Felder frisch vorbelegt sind.
@@ -646,6 +662,32 @@
 												<Knopf
 													aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
 													onclick={() => extraMeldungAblehnen(e.terminId, e.miniId)}>Ablehnen</Knopf
+												>
+											</div>
+										</li>
+									{:else if e.art === 'extraAbsprung'}
+										<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
+										{@const wer = name(e.miniId)}
+										<li class="sache">
+											<span class="marke" aria-hidden="true"
+												><Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} /></span
+											>
+											<div class="sache-worte">
+												<h3 class="sache-titel">{`${wer} kann doch nicht`}</h3>
+												<p class="sache-text">
+													{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}
+												</p>
+												<span class="sache-status">
+													<MinisStatus ton="fehlt" text="Platz wieder frei" />
+												</span>
+											</div>
+											<div class="sache-knoepfe">
+												<Knopf
+													aria-label="Verstanden: {wer} kann am {formatTag(
+														g.start
+													)} doch nicht ({g.titel})"
+													onclick={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
+													>Verstanden</Knopf
 												>
 											</div>
 										</li>

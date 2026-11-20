@@ -1,4 +1,5 @@
-import { direktAls, expect, test } from '../lib/e2e-hilfen';
+import type { Page } from '@playwright/test';
+import { direktAls, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
 
 /**
  * Rework P9f2a (Spez. §7): Dienst-Börse und Proben mit dem echten Datum. Die
@@ -64,4 +65,70 @@ test('Leitung sieht den Stand der Probe und klappt die Namen auf (P9f2a)', async
 	await wer.click();
 	await expect(wer).toHaveAttribute('aria-expanded', 'true');
 	await expect(probe.getByRole('group', { name: 'Kommen' })).toBeVisible();
+});
+
+/** Ohne Neuladen (der Demo-Zustand lebt nur im Tab): als Markus in den Minis-Plan. */
+async function alsMarkusZumPlan(page: Page) {
+	await kontoWechseln(page, /Markus/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /Minis/ })
+		.click();
+}
+
+test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „kann doch nicht“ (Nachtrag F2)', async ({
+	page
+}) => {
+	// Elias meldet sich für das Begräbnis (in 3 Tagen).
+	await direktAls(page, 'mitglied', '/minis');
+	await page.getByRole('radio', { name: /^Gesucht/ }).check();
+	await page
+		.getByRole('group', { name: 'Begräbnis' })
+		.getByRole('button', { name: /^Ich kann/ })
+		.click();
+
+	// Markus bestätigt.
+	await alsMarkusZumPlan(page);
+	const meldung = page.getByRole('listitem').filter({ hasText: 'Elias kann beim Begräbnis' });
+	await meldung.getByRole('button', { name: /^Bestätigen:/ }).click();
+	await expect(meldung).toHaveCount(0);
+
+	// Elias trägt für den Tag „kann nicht“ ein: erst der Hinweis, dann trotzdem.
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await ueberAktivitaeten(page, 'Minis');
+	await page.getByRole('button', { name: /^Wann ich nicht kann/ }).click();
+	await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+	const d = page.getByRole('dialog', { name: 'Zeitraum eintragen' });
+	await d.getByLabel('Von').fill(tagIn(3));
+	await d.getByLabel('Bis').fill(tagIn(3));
+	await expect(d.getByText(/^Du bist am .+ beim Begräbnis eingeteilt\.$/)).toBeVisible();
+	await d.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(
+		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/)
+	).toBeVisible();
+
+	// Markus sieht „Elias kann doch nicht“ und nimmt es zur Kenntnis.
+	await alsMarkusZumPlan(page);
+	const sache = page.getByRole('listitem').filter({ hasText: 'Elias kann doch nicht' });
+	await expect(sache.getByText('Platz wieder frei')).toBeVisible();
+	await sache.getByRole('button', { name: /^Verstanden:/ }).click();
+	await expect(sache).toHaveCount(0);
+});
+
+test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrage (Nachtrag F7)', async ({
+	page
+}) => {
+	await direktAls(page, 'minis', '/leitung/minis');
+	const teil = page.getByRole('region', { name: 'Extra-Dienste & Proben' });
+	await teil.getByRole('button', { name: 'Extra-Dienst eintragen' }).click();
+	const d = page.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
+	await d.getByRole('radio', { name: 'Taufe' }).check();
+	await d.getByLabel('Datum').fill(tagIn(6));
+	await d.getByLabel('Uhrzeit').fill('11:00');
+	await d.getByRole('group', { name: 'Gleich bestätigen' }).getByRole('checkbox').first().check();
+	await d.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
+	const zeile = teil.getByRole('listitem').filter({ hasText: 'Taufe' });
+	await expect(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
 });

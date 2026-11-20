@@ -36,7 +36,6 @@
 		meldungZurueckziehen,
 		uebernahmeZurueckziehen,
 		vertretungUebernehmen,
-		zeitraumEintragen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
 	import {
@@ -46,15 +45,19 @@
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
+		bestaetigteExtrasIm,
 		darfIchMelden,
+		extraGehtNicht,
 		extraMelden,
+		extraPasst,
 		extraZurueckziehen,
 		extrasKommend,
 		gesuchtFuerMich,
 		probeAntwort,
 		probeBeantworten,
 		probenKommend,
-		type ExtraSicht
+		type ExtraSicht,
+		zeitraumMitExtras
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { szeneBild, vignetteBild } from '#lib/bilder.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -73,6 +76,7 @@
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
+	import { extraBei } from '#lib/minis/extras.ts';
 	import { ICS_DATEINAME, icsText, type IcsTermin } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
@@ -408,6 +412,19 @@
 		const umkehr = extraZurueckziehen(terminId, mini);
 		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
 	}
+	// Nachtrag F7: Antwort auf die Einteilung durch die Minis-Verantwortlichen.
+	function extraPasstFuer(terminId: string, mini: string) {
+		const umkehr = extraPasst(terminId, mini);
+		if (umkehr)
+			melden(fuerKind ? `Danke! ${name(mini)} ist dabei.` : 'Danke! Du bist dabei.', {
+				rueckgaengig: umkehr
+			});
+	}
+	function extraGehtNichtFuer(terminId: string, mini: string) {
+		const umkehr = extraGehtNicht(terminId, mini);
+		if (umkehr)
+			melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', { rueckgaengig: umkehr });
+	}
 
 	const uebernehmenText = $derived(
 		fuerKind ? `${name(uebernehmer)} übernimmt` : 'Ich kann übernehmen'
@@ -527,6 +544,18 @@
 			? ersatzVorschau(zeitraumFuer, zeitraumVon, zeitraumBis)
 			: []
 	);
+	/*
+	 * Nachtrag F2: Ist das Kind an diesen Tagen bei einem Extra-Dienst schon
+	 * bestätigt, sagt der Dialog es vorher. Eintragen geht trotzdem; dann wird
+	 * der Platz wieder frei (`zeitraumMitExtras`).
+	 */
+	const extraKonflikte = $derived(
+		zeitraumVon && zeitraumBis && zeitraumFuer && zeitraumVon <= zeitraumBis
+			? bestaetigteExtrasIm(zeitraumFuer, zeitraumVon, zeitraumBis)
+			: []
+	);
+	const konfliktText = (s: ExtraSicht) =>
+		`${fuerKind ? `${name(zeitraumFuer)} ist` : 'Du bist'} am ${formatTag(s.termin.start)} ${extraBei(s.extra.art, s.termin.titel, 'dabei')} eingeteilt.`;
 
 	function zeitraumOeffnen() {
 		zeitraumMini = minis[0] ?? '';
@@ -546,12 +575,15 @@
 	}
 	function zeitraumSpeichern() {
 		const ersatz = vorschau.length;
-		const umkehr = zeitraumEintragen(zeitraumFuer, zeitraumVon, zeitraumBis);
+		const frei = extraKonflikte.length;
+		const umkehr = zeitraumMitExtras(zeitraumFuer, zeitraumVon, zeitraumBis);
 		if (umkehr)
 			melden(
-				ersatz
-					? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
-					: 'Eingetragen.',
+				`${
+					ersatz
+						? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
+						: 'Eingetragen.'
+				}${frei ? ' Die Minis-Verantwortlichen bekommen Bescheid.' : ''}`,
 				{ rueckgaengig: umkehr }
 			);
 	}
@@ -1018,6 +1050,8 @@
 								verhindert={(mini) => verhindertAm(demo.zeitraeume, mini, tag)}
 								onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
 								onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
+								onpasst={(mini) => extraPasstFuer(s.termin.id, mini)}
+								ongehtnicht={(mini) => extraGehtNichtFuer(s.termin.id, mini)}
 							/>
 						</li>
 					{:else}
@@ -1169,6 +1203,20 @@
 						{#if g}<li>{wann(g)} · {g.titel}</li>{/if}
 					{/each}
 				</ul>
+			</InfoBox>
+		{/if}
+		{#if extraKonflikte.length}
+			<InfoBox art="achtung" titel="Schon eingeteilt">
+				<ul class="ersatz">
+					{#each extraKonflikte as s (s.termin.id)}
+						<li>{konfliktText(s)}</li>
+					{/each}
+				</ul>
+				<p class="dialog-text">
+					Trägst du trotzdem ein, {extraKonflikte.length === 1
+						? 'wird der Platz'
+						: 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.
+				</p>
 			</InfoBox>
 		{/if}
 	</div>

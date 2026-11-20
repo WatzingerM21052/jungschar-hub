@@ -82,14 +82,22 @@ export type ExtraZuErledigen = {
 /**
  * Eine Sache in „Bitte erledigen“: wartet auf Bestätigung, noch ohne
  * Vertretung oder (P9f1, Spez. §1) „Wer war da?“ für einen vergangenen
- * Gottesdienst. P9f2a: dazu Meldungen zu Extra-Diensten.
+ * Gottesdienst. P9f2a: dazu Meldungen zu Extra-Diensten und (Nachtrag
+ * F2/F7) bestätigte Minis, die doch nicht können (`extraAbsprung`).
  */
 export type Erledigen =
 	| { art: 'wartet' | 'ohne'; vertretung: Vertretung; gottesdienst: PlanGottesdienst }
 	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst }
-	| ({ art: 'extra' } & ExtraZuErledigen);
+	| ({ art: 'extra' } & ExtraZuErledigen)
+	| ({ art: 'extraAbsprung' } & ExtraZuErledigen);
 
-const RANG: Record<Erledigen['art'], number> = { werWarDa: 0, wartet: 1, extra: 1, ohne: 2 };
+const RANG: Record<Erledigen['art'], number> = {
+	werWarDa: 0,
+	wartet: 1,
+	extra: 1,
+	extraAbsprung: 2,
+	ohne: 2
+};
 
 /** Eindeutiger Schlüssel einer Sache (für `#each`). */
 export const erledigenSchluessel = (e: Erledigen): string =>
@@ -97,20 +105,24 @@ export const erledigenSchluessel = (e: Erledigen): string =>
 		? `werwarda-${e.gottesdienst.id}`
 		: e.art === 'extra'
 			? `extra-${e.terminId}-${e.miniId}`
-			: e.vertretung.id;
+			: e.art === 'extraAbsprung'
+				? `absprung-${e.terminId}-${e.miniId}`
+				: e.vertretung.id;
 
 /**
  * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
  * Beginn des Gottesdienstes; bei gleichem Beginn zuerst, was wartet.
  * Vertretungen ohne Gottesdienst im Kalender fallen weg. P9f1: dazu „Wer war
- * da?“ (`zuErfassen`), P9f2a: Meldungen zu Extra-Diensten, ebenfalls nach Datum.
+ * da?“ (`zuErfassen`), P9f2a: Meldungen zu Extra-Diensten und Absprünge
+ * (`absprung`, Nachtrag F2/F7), ebenfalls nach Datum.
  */
 export function bitteErledigen(
 	wartend: readonly Vertretung[],
 	ohne: readonly Vertretung[],
 	gottesdienste: readonly PlanGottesdienst[],
 	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = [],
-	extras: readonly ExtraZuErledigen[] = []
+	extras: readonly ExtraZuErledigen[] = [],
+	absprung: readonly ExtraZuErledigen[] = []
 ): Erledigen[] {
 	const mit = (art: 'wartet' | 'ohne') => (v: Vertretung) => {
 		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
@@ -118,10 +130,12 @@ export function bitteErledigen(
 	};
 	const erfassen: Erledigen[] = werWarDa.map((e) => ({ art: 'werWarDa', ...e }));
 	const melden: Erledigen[] = extras.map((e) => ({ art: 'extra', ...e }));
+	const abgesprungen: Erledigen[] = absprung.map((e) => ({ art: 'extraAbsprung', ...e }));
 	return [
 		...erfassen,
 		...wartend.flatMap(mit('wartet')),
 		...melden,
+		...abgesprungen,
 		...ohne.flatMap(mit('ohne'))
 	].sort(
 		(a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start) || RANG[a.art] - RANG[b.art]

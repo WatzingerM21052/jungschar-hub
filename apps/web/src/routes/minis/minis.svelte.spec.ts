@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
+import { formatTag } from '#lib/format.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -292,6 +293,39 @@ describe('Wann ich nicht kann', () => {
 		expect(zeile.element().textContent).toContain('1 Zeitraum');
 	});
 
+	it('Nachtrag F2: bestätigter Extra-Dienst am Tag → Hinweis vorher, beim Eintragen wird der Platz frei', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true }];
+		const start = demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start;
+		const tag = start.slice(0, 10);
+		await render(Seite);
+		await page.getByRole('button', { name: /^Wann Jonas nicht kann/ }).click();
+		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+		const d = dialog('Zeitraum eintragen');
+		await d.getByLabelText('Von').fill(tag);
+		await d.getByLabelText('Bis').fill(tag);
+		await expect
+			.element(d.getByText(`Jonas ist am ${formatTag(start)} beim Begräbnis eingeteilt.`))
+			.toBeVisible();
+		await expect
+			.element(
+				d.getByText(
+					'Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.'
+				)
+			)
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Eintragen' }).click();
+		expect(x.meldungen).toEqual([]);
+		expect(x.abgesprungen).toEqual(['k-jonas']);
+		const toast = meldungen.liste.at(-1)!;
+		expect(toast.text).toBe('Eingetragen. Die Minis-Verantwortlichen bekommen Bescheid.');
+		toast.rueckgaengig!();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
+		expect(demo.zeitraeume).toEqual([]);
+	});
+
 	it('ungültiger Zeitraum: Dialog bleibt offen mit Hinweis', async () => {
 		anmelden('eltern');
 		await render(Seite);
@@ -572,6 +606,30 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		const karte = page.getByRole('group', { name: 'Begräbnis' });
 		await expect.element(karte.getByText('Jonas: diesmal nicht nötig, danke!')).toBeVisible();
 		expect(karte.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('eingeteilt (Nachtrag F7): „Passt“ dankt, „Geht nicht“ gibt den Platz frei, beides mit Rückgängig', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		const x = extra('x-start-begraebnis');
+		x.meldungen = [{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }];
+		await render(Seite);
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect
+			.element(karte.getByText('Jonas: eingeteilt von den Minis-Verantwortlichen'))
+			.toBeVisible();
+		await karte.getByRole('button', { name: /^Passt: Jonas/ }).click();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
+		expect(texte().at(-1)).toBe('Danke! Jonas ist dabei.');
+		await expect.element(karte.getByText('Jonas ist dabei')).toBeVisible();
+		meldungen.liste.at(-1)!.rueckgaengig!();
+		await karte.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
+		expect(x.meldungen).toEqual([]);
+		expect(x.abgesprungen).toEqual(['k-jonas']);
+		expect(texte().at(-1)).toBe('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.');
+		meldungen.liste.at(-1)!.rueckgaengig!();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
 	});
 
 	it('abgesagt mit eigener Meldung: Karte bleibt mit „abgesagt“, ohne Knöpfe, zählt nicht (Gesamt-Review I1)', async () => {
