@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Den Minis-Bereich um vier Dinge erweitern:
+**Goal:** Zuerst die beiden Minis-Seiten neu aufteilen (Block 0: schmaler Kopf, zwei Spalten, Zeitleiste „Demnächst“, „Bitte antworten“, „Meine Minis“ mit Dialogen, feste Dialog-Größen). Dann den Minis-Bereich um vier Dinge erweitern:
 - Gewandgröße je Mini mit der Meldung „wird zu klein“ und die Karte „Vor dem Dienst“.
 - OÖ-Schulferien im Plan, eine Ferien-Abfrage an die Familien und eine gerechte Team-Reihenfolge in den Ferien.
 - Den Abschied eines Minis: melden, bestätigen, mit Folgen und Dankesblatt.
@@ -69,7 +69,9 @@
 | `src/lib/demo/zustand.svelte.ts` | neue Felder (siehe Interface-Index) | 2, 6, 10, 13 |
 | `src/lib/demo/minisGewand.svelte.ts` (neu) + `minisGewand.spec.ts` | Gewand- und „Vor dem Dienst“-Aktionen | 2 |
 | `src/lib/minis/leitung.ts` (+ `leitung.spec.ts`) | „Bitte erledigen“: Arten `gewand`, `abschied`, `erledigenStart` | 2, 10 |
-| `src/lib/components/minis/MeineMinis.svelte` (neu) | `/minis`: je eigenem Kind Gewand, Abschied, Verlauf | 3, 11, 14 |
+| Block 0 (Details je Task) | `Bestaetigung` (Größen), `Stepper`, `Ablagefeld`, `icons.ts`, `MinisKopf`, `ErledigenZeile`, `Namensmarke` (Stern), `lib/minis/demnaechst.ts` + `symbole.ts` + `antworten.ts`, `Demnaechst`, `DemnaechstDialog`, `ExtraDialog`/`ProbeDialog` (Umbau), `BitteAntworten`, `GesuchtHinweis`, `DienstKarte` (kompakt), `ZeitraeumeDialog`, `VergangeneDialog`, `src/routes/minis-dialoge.e2e.ts`; gelöscht: `ExtrasLeitung`, `ProbenTeil` | T0a–T0h |
+| `src/lib/components/minis/MeineMinis.svelte` (neu in T0g) | `/minis`: „Meine Minis“ mit Chips und ⋯; später Gewand, Abschied, Verlauf | T0g, 3, 11, 14 |
+| `src/lib/components/minis/GewandDialog.svelte` (neu) | Familie: Gewand ansehen und „wird zu klein“ | 3 |
 | `src/lib/components/minis/VorDemDienst.svelte` (neu) | Karte „Vor dem Dienst“ (auch als Vorschau) | 3 |
 | `src/lib/components/minis/VorDienstEinstellung.svelte` (neu) | Leitung: Text der Karte bearbeiten | 4 |
 | `src/lib/components/minis/p9f2b.svelte.spec.ts` (neu) | Komponententests aller neuen Komponenten | 3, 4, 7, 8, 11, 12, 14 |
@@ -81,11 +83,11 @@
 | `src/lib/demo/minisExtras.svelte.ts` (+ `.spec.ts`) | `zeitraumMitExtras(…, ausAbfrage?)`, `extrasNachAbschied` | 6, 10 |
 | `src/lib/components/minis/FerienPflege.svelte` (neu), `FerienAbfrageLeitung.svelte` (neu) | Leitung: Ferien und Abfrage im Reiter „Neuer Plan“ | 7 |
 | `src/lib/components/minis/NeuerPlan.svelte` (+ `neuer-plan.svelte.spec.ts`) | Marke „Ferien“, Team-Hinweis, Einbindung | 7 |
-| `src/lib/components/minis/FerienAbfrageKarte.svelte` (neu) | Familie: „Seid ihr in den Ferien weg?“ | 8 |
+| `src/lib/components/minis/FerienAbfrageDialog.svelte` (neu) | Familie: „Seid ihr in den Ferien weg?“ aus „Bitte antworten“ | 8 |
 | `src/lib/minis/abschied.ts` (neu) + `.spec.ts` | Abschied: Regeln, Folgen, Texte, Dank-Zeitraum | 9 |
 | `src/lib/minis/gerechtigkeit.ts` (+ `.spec.ts`) | `einsaetze` mit `seit` | 9 |
 | `src/lib/demo/minisAbschied.svelte.ts` (neu) + `minisAbschied.spec.ts` | Abschied-Aktionen und Dankesblatt-Daten | 10 |
-| `src/lib/demo/minisAnwesenheit.svelte.ts` | `einsaetzeAlle`, `planZeitraeume` statt `demo.zeitraeume` | 10 |
+| `src/lib/demo/minisAnwesenheit.svelte.ts` | `einsaetzeAlle`, `meineMiniZahlen` (T0g), `planZeitraeume` statt `demo.zeitraeume` (10) | T0g, 10 |
 | `src/lib/components/minis/AbschiedDialog.svelte` (neu) | Familie: „Hört auf“; Leitung: „Verabschieden“ | 11 |
 | `src/lib/components/minis/DankesBlatt.svelte` (neu), `src/routes/minis/danke/[kind]/+page.svelte`, `+page.ts` (neu) | Dankesblatt, A4-Druck | 12 |
 | `src/lib/minis/status.ts` (neu) | `StatusTon` als gemeinsamer Typ | 13 |
@@ -147,7 +149,10 @@ export function istFerienwocheJetzt(beginn: string): boolean;
 export function ferienBisherJetzt(): Map<string, number>; // Ferienwochen je Mini, veröffentlichte Wochen der letzten 12 Monate
 // (minisFerien.svelte.ts importiert minisPlanAktionen, nicht umgekehrt: keine Ring-Importe)
 
-// lib/demo/minisAnwesenheit.svelte.ts (Task 10)
+// Block 0: Exporte stehen je Task T0a–T0h unter „Interfaces“ (Bestaetigung-Props, Stepper, Ablagefeld, MinisKopf, ErledigenZeile,
+// demnaechst.ts, symbole.ts, antworten.ts, teamNummern, MeineMinis, MiniChip, MiniZahlen, meineMiniZahlen).
+
+// lib/demo/minisAnwesenheit.svelte.ts (T0g, aus Task 10 vorgezogen)
 export function einsaetzeAlle(): Map<string, Einsatz>; // wie einsaetzeJetzt, aber seit '0000-01-01'
 
 // lib/demo/zustand.svelte.ts – neue Felder in startzustand()
@@ -271,7 +276,7 @@ export function monatJahr(tag: string): string; // 'September 2022'
 export function tagMonat(tag: string): string; // '2026-03-01' → '1. März' (auch für verlauf.ts)
 export function dankZeitraum(e: { erster?: string; ab: string }): string;
 
-// lib/minis/gerechtigkeit.ts (Task 9)
+// lib/minis/gerechtigkeit.ts (T0g, aus Task 9 vorgezogen)
 // einsaetze(e) bekommt seit?: string (ISO-Tag; ersetzt die Archivgrenze, '0000-01-01' = alles)
 
 // lib/demo/minisAbschied.svelte.ts (Task 10)
@@ -324,15 +329,487 @@ export function darfVerlaufSehen(kindId: string): boolean; // Leitung oder eigen
 export function verlaufJetzt(kindId: string): { name: string; eintraege: VerlaufEintrag[]; summe: VerlaufSumme; ehemalig: boolean } | null;
 ```
 
+## Entscheidungen des Users (20.11., nach dem ersten Plan)
+
+- **Ferien-Gerechtigkeit bricht den strikten Wechsel nicht:** Es wird nur das Startteam gewählt (Drehungen), bei Gleichstand gilt die bisherige Reihenfolge; ungleiche Last zeigt der Hinweis „Team n hat x von y Ferienwochen“ (Task 5).
+- **Glocke beim bestätigten Abschied** an die Familie, ohne Namen: „Der Abschied ist bestätigt. Danke fürs Ministrieren!“ (Task 10).
+- **Bestätigte Vertretungen bleiben als Status**, nichts wird gelöscht (Task 15).
+- **Block 0** kommt vor Block 1 (Spez. §0b); die Blöcke 1–4 bauen ihre Teile in die neue Struktur ein.
+
 ## Blöcke und Reviews
 
 Ein Review je Block, keine Re-Reviews je Fix-Runde (Regel „Reviews bündeln“). Am Ende das Gesamt-Review.
 
+- **Block 0 – Seiten neu aufteilen und Dialoge:** Task T0a–T0h
 - **Block 1 – Gewand und „Vor dem Dienst“:** Task 1–4
 - **Block 2 – Ferien:** Task 5–8
 - **Block 3 – Abschied:** Task 9–12
 - **Block 4 – Verlauf:** Task 13–15
 - **Abschluss:** Task 16 (Gesamtprüfung, Sichtung, Doku, PR), danach das Gesamt-Review
+
+---
+
+## Block 0 – Minis-Seiten neu aufteilen und Dialoge (Spez. §0b)
+
+Grundlage sind die freigegebenen Entwürfe in `docs/superpowers/specs/2026-11-20-p9f2b-entwuerfe/`: `leitung-heute-v2.html`, `familie-v1.html` und `dialog-v1.html`. Vor jedem Task im Browser öffnen.
+- Die Emojis dort sind Platzhalter für Icons aus `src/lib/icons.ts`.
+- Farben und Abstände der Entwürfe sind Richtwerte. Im Code gelten die Tokens (`var(--…)`) aus `app.css` mit Hell und Dunkel.
+- Neue Farben kommen als Tokens mit Dunkel-Wert dazu, nie als feste Hex-Werte in Komponenten.
+
+Für alle Tasks dieses Blocks gilt:
+- **Mobile first:** Zuerst die eine Spalte, ab 1024 px Inhaltsbreite (Container-Query auf den Seitenrahmen, nicht Viewport) zwei Spalten im Verhältnis `minmax(0, 1.35fr) minmax(0, 1fr)`.
+- **Kein seitliches Scrollen** bei 390 px.
+- **Keine `transform`-Effekte.**
+- **Bildschirmleser:** Jede Liste hat einen Namen, jedes Icon ist `aria-hidden` oder hat Text. Obermini-Stern: `<Icon name="star" />` plus `<span class="nur-sr">Obermini</span>`; die Klasse `nur-sr` gibt es schon, sonst die vorhandene Hilfsklasse suchen.
+- **Startzahlen bleiben:** „Heute (2)“, „Zwei Dinge warten auf euch.“, „Gesucht (n)“.
+
+**Bestehende Tests, die der Umbau bricht** (je Task genannt, dort anpassen, nicht löschen, ohne Ersatz):
+
+| Test | Alter Bezug | Neu | Task |
+|---|---|---|---|
+| `routes/leitung/minis/leitung-minis.svelte.spec.ts` | Region „Auf einen Blick“, Kacheln Minis/Teams/Wochen geplant | Fakten-Chips im Kopf (`list` „Auf einen Blick“ → `list` „Zahlen“) | T0b |
+| `routes/leitung/minis/leitung-minis.svelte.spec.ts` | Knopf „Plan drucken“ in „Auf einen Blick“ | Icon-Knopf „Plan drucken“ im Kopf (gleicher Name) | T0b |
+| `routes/leitung/minis/leitung-minis.svelte.spec.ts` | Region „Die nächsten Wochen“, aufklappende Wochenzeilen | Region „Demnächst“, Klick öffnet Dialog | T0d |
+| `routes/leitung/minis/leitung-minis.svelte.spec.ts`, `routes/minis-extras.e2e.ts` (Z. 36, 61, 126) | Region „Extra-Dienste & Proben“, Knöpfe „Extra-Dienst eintragen“/„Probe ansetzen“ | Region „Demnächst“, Menü „Neu“ mit denselben Einträgen | T0d |
+| `lib/components/minis/extras/extras.svelte.spec.ts` (Teil `ExtrasLeitung`) | Komponente `ExtrasLeitung` | Tests auf `Demnaechst`/`DemnaechstDialog` übertragen | T0d |
+| `lib/components/minis/extras/extras.svelte.spec.ts` (Teil `ExtraDialog`, `ProbeDialog`) | Datei-Knopf des Browsers, Zahlenfeld „Wie viele Minis?“ | Ablagefeld „Parte oder Anhang“, Stepper (Label bleibt) | T0e |
+| `routes/minis/minis.svelte.spec.ts` | Region „Vertretung gesucht“ mit Knopf „Übernehmen“ | „Gesucht“-Hinweis mit „Ansehen“ → Reiter „Gesucht“ | T0f |
+| `routes/minis/minis.svelte.spec.ts`, `lib/components/minis/extras/extras.svelte.spec.ts` (Teil `ProbenTeil`) | Region „Proben & Mini-Stunden“ | Region „Bitte antworten“ bzw. „Danach“ | T0f |
+| `routes/minis/minis.svelte.spec.ts` | Region „Danach“ (Aufbau) | kompakte Liste mit Chips, Link „Ganzer Plan“ | T0f |
+| `routes/minis/minis.svelte.spec.ts`, `routes/bereiche.e2e.ts` (Z. 43), `routes/minis-extras.e2e.ts` | Region „Mehr“, Zeilen „Wann ich nicht kann“ / „Vergangene Wochen“ | Region „Meine Minis“, Chips öffnen Dialoge | T0g |
+| `lib/components/zeile.svelte.spec.ts`, `routes/muster/+page.svelte` | Beispieltexte „Wann ich nicht kann“, „Vergangene Wochen“ | bleiben (nur Musterseite), nicht ändern | – |
+| `lib/components/leer-bestaetigung-infobox.svelte.spec.ts` | `Bestaetigung` 480 px | Größen klein/mittel/groß, Schließen-Knopf | T0a |
+
+Jeder Task sucht vor dem Ändern mit `grep -rn "<alter Text>" src` nach weiteren Stellen. Die Liste oben ist der Stand vom 20.11. (`fotos.e2e.ts`/`papier.e2e.ts` meinen ein anderes „Auf einen Blick“ unter `/leitung/gruppe` und bleiben).
+
+### Task T0a: Dialog-Größen, Dialog-Kopf, neue Icons, Stepper und Ablagefeld
+
+**Files:**
+- Modify:
+  - `src/lib/components/Bestaetigung.svelte`, `src/lib/components/leer-bestaetigung-infobox.svelte.spec.ts`
+  - `src/lib/icons.ts` und `docs/quellen/README.md` (Lizenzhinweis, falls dort je Icon gelistet)
+- Create: `src/lib/components/Stepper.svelte`, `src/lib/components/Ablagefeld.svelte`, `src/lib/components/stepper-ablagefeld.svelte.spec.ts`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  // Bestaetigung.svelte – neue, optionale Props (alles Bisherige bleibt)
+  groesse?: 'klein' | 'mittel' | 'gross';  // Standard 'klein'; bis 440 / 640 / 880 px
+  icon?: IconName;                         // Kachel links vom Titel
+  erklaerung?: string;                     // ein Satz unter dem Titel
+  // Immer: Schließen-Knopf oben rechts (aria-label „Schließen“, wirkt wie „Abbrechen“).
+  // Globale Klasse für den Inhalt: <div class="dialog-spalten">…</div> → ab 760 px Dialogbreite zwei Spalten.
+  // Stepper.svelte
+  <Stepper bind:wert={number} min={number} max={number} bezeichnung={string} id?={string} />
+  // Ablagefeld.svelte
+  <Ablagefeld bezeichnung={string} hinweis={string} accept={string} bind:datei={File | null}
+  	vorhanden?={string} onentfernen?={() => void} fehler?={string} />
+  // icons.ts – neue Namen (Lucide, gleiche Fassung wie die vorhandenen):
+  'church' | 'gem' | 'droplet' | 'flame' | 'hand-heart' | 'plus' | 'minus' | 'printer' | 'paperclip' | 'shirt' | 'history' | 'calendar-x'
+  ```
+
+- [ ] **Step 1: Failing tests** in `leer-bestaetigung-infobox.svelte.spec.ts`:
+  - Ohne `groesse`: Der `dialog` hat `data-groesse="klein"`, die berechnete Breite bei 1440 px ist höchstens 440 px.
+  - `groesse="mittel"` höchstens 640 px, `groesse="gross"` höchstens 880 px.
+  - Mit `icon="church"` und `erklaerung="Die Familien sehen ihn im Reiter „Gesucht“."` stehen Icon-Kachel (`aria-hidden`) und der Satz unter dem `h2`. Der Satz ist über `aria-describedby` mit dem Dialog verbunden.
+  - Der Knopf „Schließen“ schließt den Dialog, `onbestaetigen` wird nicht gerufen.
+  - Bei `groesse="gross"` und Inhalt `<div class="dialog-spalten"><section>A</section><section>B</section></div>` stehen A und B bei 1440 px nebeneinander (gleiches `top`), bei 390 px untereinander.
+  - Am Handy (390 px) bleibt das Blatt unten mit fester Knopfleiste: Die Knöpfe sind sichtbar, obwohl der Inhalt 2000 px hoch ist (bestehender Test erweitern).
+- [ ] **Step 2: Failing tests** `stepper-ablagefeld.svelte.spec.ts`:
+  - **Stepper** mit `bezeichnung="Wie viele Minis?"`, `min=1`, `max=10`, Wert 2:
+    - `getByLabelText('Wie viele Minis?')` ist ein `input type="number"` mit Wert 2.
+    - „Mehr: Wie viele Minis?“ erhöht auf 3, „Weniger: Wie viele Minis?“ senkt; bei `min` ist „Weniger“ `disabled`, bei `max` „Mehr“.
+    - Eintippen von 12 wird beim Verlassen auf 10 begrenzt.
+  - **Ablagefeld** mit `bezeichnung="Parte oder Anhang"`, `accept="application/pdf,image/*"`:
+    - Zeigt „Datei hierher ziehen oder auswählen“ und den Hinweis.
+    - Über `input type="file"` (versteckt, Label „auswählen“) gewählt: Name der Datei und Knopf „Entfernen: {name}“ erscheinen, `datei` ist gesetzt.
+    - Ein `drop`-Ereignis mit einer Datei setzt `datei` ebenso. Während `dragover` trägt das Feld `data-ziehen`.
+    - „Entfernen“ setzt `datei` auf `null` und ruft `onentfernen`.
+    - Mit `vorhanden="parte.pdf"` steht der Name schon da, mit „Entfernen“.
+    - `fehler` erscheint mit `role="alert"`.
+- [ ] **Step 3:** `npx vitest run --maxWorkers=2 src/lib/components/leer-bestaetigung-infobox.svelte.spec.ts src/lib/components/stepper-ablagefeld.svelte.spec.ts` → FAIL.
+- [ ] **Step 4: `Bestaetigung.svelte`.**
+  - `data-groesse={groesse}` am `<dialog>`; die Breite über eine Variable: `width: min(var(--dialog-breite), calc(100vw - 32px))` mit `[data-groesse='klein'] { --dialog-breite: 440px }`, `mittel` 640px, `gross` 880px.
+  - Der Kommentar oben bekommt den Absatz „P9f2b §0b.4: drei Größen …“. Die 480 px von D1 werden zu 440 px (klein).
+  - Kopf: `.kopf` mit optionaler Icon-Kachel (36 px, `var(--flaeche-akzent-leise)` o. ä. vorhandenes Token), `h2` (Serif wie bisher), `erklaerung` als `<p id="{titelId}-text">`, rechts der Schließen-Knopf (`Icon name="x"`, 44 px Ziel, `aria-label="Schließen"`). Das Handy-Griffband bleibt.
+  - `.text` bekommt `container-type: inline-size`. Dazu global: `:global(.dialog-spalten) { display: grid; gap: var(--abstand-5); } @container (min-width: 760px) { :global(.dialog-spalten) { grid-template-columns: 1fr 1fr; } }`.
+  - DOM-Reihenfolge der Knöpfe bleibt (bestehende Tests). Kein `transform` in den Übergängen (nur `opacity`, die vorhandene Animation prüfen und, falls sie `translate` nutzt, auf `opacity` umstellen).
+- [ ] **Step 5: Icons.** Die zwölf Formen aus `lucide-static` 1.70.0 als statische Daten übernehmen, gleiche Schreibweise wie die vorhandenen (`IconTeil`). Den Lizenzhinweis prüfen; ist er pauschal für Lucide, reicht das. `icons.spec.ts` laufen lassen.
+- [ ] **Step 6: `Stepper.svelte` und `Ablagefeld.svelte`.**
+  - Stepper: `<div class="stepper">` mit Knopf `minus`, `input type="number" inputmode="numeric"` (Label von außen über `id` oder eigenes `label` mit `bezeichnung`), Knopf `plus`. Knöpfe 44 px, Rand und Fläche aus Tokens.
+  - Ablagefeld: `label` mit gestricheltem Rand, darin das versteckte `input type="file"` (`class="nur-sr"`, nicht `display: none`, damit Tastatur und Bildschirmleser es erreichen), Text mit dem unterstrichenen Wort „auswählen“, Hinweis klein. `dragover`/`dragleave`/`drop` mit `preventDefault`. Nach der Wahl: Zeile mit `Icon paperclip`, Name, Knopf „Entfernen“.
+- [ ] **Step 7:** Tests → PASS. Dazu `npx vitest run --maxWorkers=2 src/lib/components src/lib/icons.spec.ts` → grün (alle anderen Dialoge laufen weiter mit `klein`).
+- [ ] **Step 8: Commit** → „P9f2b Task T0a: Dialog-Größen und Dialog-Kopf, Stepper, Ablagefeld, neue Icons“.
+
+### Task T0b: Gemeinsamer Kopf für beide Minis-Seiten
+
+**Files:**
+- Create: `src/lib/components/minis/MinisKopf.svelte`
+- Modify:
+  - `src/routes/leitung/minis/+page.svelte`, `src/routes/leitung/minis/leitung-minis.svelte.spec.ts`
+  - `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`
+  - `src/lib/components/minis/p9f2b.svelte.spec.ts` (neu angelegt, wird in den folgenden Tasks erweitert)
+
+**Interfaces:**
+- Consumes: `szeneBild` (`#lib/bilder.ts`), `SeitenKopf` (Aufbau als Vorbild), `Umschalter`.
+- Produces:
+  ```ts
+  export type Fakt = { zahl: number | string; wort: string; zusatz?: string };
+  <MinisKopf titel={string} untertitel?={string} fakten?={Fakt[]} info?={Snippet} aktionen?={Snippet} />
+  ```
+
+- [ ] **Step 1: Failing tests:**
+  - `p9f2b.svelte.spec.ts`, `MinisKopf`:
+    - genau eine `h1` mit dem Titel, darunter der Untertitel;
+    - `fakten` als `list` „Zahlen“ mit `listitem`s „15 Minis +2 neu“, „3 Teams“, „8 Wochen geplant“;
+    - das Band-Bild hat `alt=""` und eine Höhe zwischen 90 und 110 px (bei 1440 px), am Handy höchstens 110 px;
+    - `aktionen` stehen rechts in derselben Zeile wie die Fakten (pc), am Handy darunter.
+  - `leitung-minis.svelte.spec.ts`: die Tests zu „Auf einen Blick“ auf die Liste „Zahlen“ umstellen (gleiche Zahlen, „+ 2 in Vorbereitung“ wird „+2 neu“); „Plan drucken“ bleibt ein Knopf mit diesem Namen.
+  - `minis.svelte.spec.ts`: die Seite hat genau eine `h1` „Minis“, kein `img.kopfband` mehr.
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3: `MinisKopf.svelte`.**
+  - `header class="minis-kopf"`: Band mit `img` (`szeneBild('kirchweg')`, `object-fit: cover`, `object-position: right bottom`, Höhe `clamp(90px, 12vw, 110px)`), darüber der Text links (Titel Serif, Untertitel), Fakten-Chips und `aktionen` rechts.
+  - Ein Schleier aus Tokens sorgt für Kontrast (Text ≥ 4,5:1) in Hell und Dunkel; die Bildwelt-Regeln (Designbild §9.2) für Szenen gelten weiter, `bilder.spec.ts` prüfen.
+  - Fakten: `ul aria-label="Zahlen"`, je Chip `<li><b>{zahl}</b> {wort}{#if zusatz} <span class="zusatz">{zusatz}</span>{/if}</li>`.
+- [ ] **Step 4: Einbau.**
+  - Leitung: `img.kopfband` und `SeitenKopf` durch `MinisKopf` ersetzen. `untertitel={darf ? satz : …}` wie bisher. `fakten` aus `fixeAnzahl`, `inVorbereitung.size` („+{n} neu“), `teamAnzahl`, `geplant`. `aktionen`: `Knopf`-Icon-Variante mit `printer`, `aria-label="Plan drucken"`, nur wenn `druck`. Die Karte „Auf einen Blick“ entfällt samt Styles.
+  - Familie: wie Leitung, ohne Fakten; `info` trägt die vorhandene `Erklaerung begriff="minis"`. Der Untertitel bleibt hier noch „Dienstwochen, Plan und wo Minis gebraucht werden.“ und wird in T0f zum Lagesatz.
+  - Der `Umschalter` bleibt unter dem Kopf, unverändert.
+  - Alle Reiter beider Seiten zeigen denselben Kopf.
+- [ ] **Step 5:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/minis src/routes/leitung/minis src/lib/bilder.spec.ts` → PASS.
+- [ ] **Step 6: Commit** → „P9f2b Task T0b: schmaler gemeinsamer Kopf mit Fakten-Chips für beide Minis-Seiten“.
+
+### Task T0c: Leitung „Heute“ – zwei Spalten, „Bitte erledigen“ kompakt, „Diese Woche“
+
+**Files:**
+- Create: `src/lib/components/minis/ErledigenZeile.svelte`
+- Modify:
+  - `src/routes/leitung/minis/+page.svelte`, `leitung-minis.svelte.spec.ts`
+  - `src/lib/components/Namensmarke.svelte`, `src/lib/components/namensmarke.svelte.spec.ts`
+  - `src/lib/components/minis/p9f2b.svelte.spec.ts`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  <ErledigenZeile datum={string} titel={string} meta={string} status?={{ ton: StatusTon; text: string }}
+  	gedaempft?={boolean} knoepfe={Snippet} zusatz?={Snippet} />   // ein <li>
+  // Namensmarke: neue Prop obermini?: boolean → Stern + „Obermini“ für Bildschirmleser
+  ```
+  Ab Task 4 (Gewand) und Task 11 (Abschied) nutzen die neuen Arten in „Bitte erledigen“ diese Zeile.
+
+- [ ] **Step 1: Failing tests:**
+  - `ErledigenZeile`: `listitem` mit Datumsmarke (40 px), Titel und Status-Chip in einer Zeile (gleiches `top` bei 1440 px), Meta darunter, Knöpfe rechts; bei 390 px stehen die Knöpfe unter dem Text (größeres `top` als die Meta). `gedaempft` setzt die Klasse.
+  - `Namensmarke obermini`: sichtbarer Stern (`aria-hidden`), zugänglicher Name „Katharina, Obermini“ (bzw. Text „Obermini“ im Element).
+  - `leitung-minis.svelte.spec.ts`:
+    - Mit mehr als 3 Sachen (Testdaten wie die vorhandenen P9f2a-Fälle) zeigt „Bitte erledigen · n“ drei Zeilen und den Knopf „+ {n-3} weitere“ (`aria-expanded="false"`); Klick zeigt alle.
+    - „Diese Woche“ zeigt Zeitraum, Team (wenn bekannt) und die Namensmarken, Oberminis mit Stern.
+    - Ab 1024 px stehen „Bitte erledigen“ (links) und „Diese Woche“ (rechts) nebeneinander.
+    - Alle vorhandenen Tests zu Bestätigen/Ablehnen/Eintragen/Abhaken bleiben grün (Knopfnamen unverändert).
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3: Team-Nummer der Woche.** Veröffentlichte Wochen speichern kein Team. Neu in `lib/minis/dienstwochen.ts`: `teamNummern(wochen: readonly Dienstwoche[]): Map<string, number>`. Innerhalb einer Ausgabe bekommen Wochen mit gleicher (sortierter) `minis`-Menge dieselbe Nummer, in der Reihenfolge des ersten Auftretens, ab 1. Wochen für alle bekommen keine Nummer. Annahme: Eine von Hand veränderte Woche bekommt dadurch eine eigene, höhere Nummer; das ist hinnehmbar und steht im Commit-Text. Test in `dienstwochen.spec.ts` (drei Wochen A, B, A → 1, 2, 1; eine Woche für alle → ohne). In den Interface-Index nachtragen.
+- [ ] **Step 4: Umbau.**
+  - `ErledigenZeile` bauen und die vorhandenen Arten (`werWarDa`, `wartet`, `ohne`, `extra`, `extraAbsprung`) darauf umstellen. Knöpfe und `aria-label`s bleiben wörtlich.
+  - Nach 3 Zeilen `Zeile`-artiger Knopf „+ n weitere“ zum Aufklappen (lokaler Zustand, Fokus bleibt auf dem Knopf).
+  - Rechts „Diese Woche · Team n“ als kompakte Karte (Buehne bleibt mit `bildGroesse="klein"` oder ohne Bild – im Entwurf ohne Bild; Designbild §9.2 prüfen und das Bild weglassen, wenn es den Platz sprengt): Zeitraum (Serif), Namensmarken mit `obermini`.
+  - Raster `.heute`: eine Spalte, ab 1024 px Inhaltsbreite zwei. Am Handy Reihenfolge: Bitte erledigen, Diese Woche, Demnächst (T0d).
+- [ ] **Step 5:** `npx vitest run --maxWorkers=2 src/lib/components src/routes/leitung/minis src/lib/minis/dienstwochen.spec.ts` → PASS.
+- [ ] **Step 6: Commit** → „P9f2b Task T0c: Leitung „Heute“ zweispaltig, „Bitte erledigen“ kompakt, „Diese Woche“ mit Obermini-Stern“.
+
+### Task T0d: Leitung „Demnächst“ – Zeitleiste, Detail-Dialoge, „+ Neu“ (ersetzt „Die nächsten Wochen“ und `ExtrasLeitung`)
+
+**Files:**
+- Create:
+  - `src/lib/minis/demnaechst.ts`, `src/lib/minis/demnaechst.spec.ts`
+  - `src/lib/minis/symbole.ts` (Icon je Art)
+  - `src/lib/components/minis/Demnaechst.svelte`, `src/lib/components/minis/DemnaechstDialog.svelte`
+- Modify:
+  - `src/routes/leitung/minis/+page.svelte`, `leitung-minis.svelte.spec.ts`
+  - `src/lib/components/MehrMenue.svelte` (sichtbarer Text und Icon für den Menüknopf)
+  - `src/lib/components/minis/extras/extras.svelte.spec.ts`, `src/routes/minis-extras.e2e.ts`
+- Delete: `src/lib/components/minis/extras/ExtrasLeitung.svelte` (erst wenn alle Tests übertragen sind)
+
+**Interfaces:**
+- Consumes: `extrasKommend`, `probenKommend`, `probenStandFuer`, `extraVon` (minisExtras); `bestaetigte`, `gemeldete`, `bestaetigtText`, `probenStandText`, `PROBE_WORT` (extras.ts); `eingeteiltBei`; `wochenHinweise`; `teamNummern` (T0c); `wochenBeginn`, `wochenEnde`, `tagPlus`.
+- Produces:
+  ```ts
+  // lib/minis/symbole.ts
+  export const GOTTESDIENST_ICON: IconName;                 // 'church'
+  export const EXTRA_ICON: Record<ExtraArt, IconName>;      // hochzeit 'gem', taufe 'droplet', begraebnis 'flame', andacht 'hand-heart', sonstiges 'sparkles'
+  export const PROBE_ICON: Record<ProbeArt, IconName>;      // probe 'users', ministunde 'smile'
+  // lib/minis/demnaechst.ts
+  export const DEMNAECHST_TAGE = 21;
+  export type DemnaechstEintrag = { id: string; start: string; titel: string; icon: IconName;
+  	stand: string; ton: StatusTon; abgesagt: boolean }
+  	& ({ art: 'gottesdienst'; wocheId: string } | { art: 'extra'; terminId: string } | { art: 'probe'; terminId: string });
+  export type DemnaechstGruppe = { beginn: string; titel: string; eintraege: DemnaechstEintrag[] };
+  export function demnaechst(e: { heute: string; tage?: number; wochen: readonly Dienstwoche[];
+  	gottesdienste: readonly PlanGottesdienst[]; vertretungen: readonly Vertretung[]; teams: ReadonlyMap<string, number>;
+  	extras: readonly { extra: ExtraDienst; termin: ExtraTermin; abgesagt: boolean }[];
+  	proben: readonly { termin: ExtraTermin; art: ProbeArt; abgesagt: boolean; kommen: number }[] }): DemnaechstGruppe[];
+  export function gruppenTitel(beginn: string, team?: number, alle?: boolean): string; // 'Woche 22.–28. Nov · Team 1'
+  // MehrMenue: neue optionale Props text?: string, icon?: IconName (sonst ⋯ wie bisher)
+  <Demnaechst gruppen={DemnaechstGruppe[]} onoeffnen={(e: DemnaechstEintrag) => void}
+  	oneintragen={() => void} onansetzen={() => void} onganzerPlan={() => void} />
+  <DemnaechstDialog bind:offen eintrag={DemnaechstEintrag | undefined} woche?={Snippet<[string]>}
+  	extra?={ExtraSicht} probe?={ProbeSicht} name={(id: string) => string} stand={(terminId: string) => Stand | undefined}
+  	onbearbeiten={(terminId: string) => void} onabsagen={(terminId: string) => void} onzuruecknehmen={(terminId: string) => void} />
+  ```
+
+- [ ] **Step 1: Failing tests** `src/lib/minis/demnaechst.spec.ts` (erfundene Daten, `heute` = 2026-11-20, Freitag):
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { demnaechst, gruppenTitel } from './demnaechst';
+
+const w = (id: string, beginn: string, minis: string[], alle = false) => ({ id, beginn, minis, veroeffentlicht: true, ...(alle ? { alle } : {}) });
+const basis = {
+	heute: '2026-11-20',
+	wochen: [w('dw-a', '2026-11-15', ['a', 'b']), w('dw-b', '2026-11-22', ['a', 'b', 'c', 'd', 'e', 'f']), w('dw-c', '2026-11-29', [], true)],
+	gottesdienste: [
+		{ id: 'g-0', start: '2026-11-19T09:30', titel: 'Gestern', ort: 'Pfarrkirche' },
+		{ id: 'g-1', start: '2026-11-22T09:30', titel: 'Christkönig', ort: 'Pfarrkirche' },
+		{ id: 'g-2', start: '2026-11-29T09:30', titel: '1. Advent', ort: 'Pfarrkirche' },
+		{ id: 'g-9', start: '2026-12-20T09:30', titel: 'Zu weit', ort: 'Pfarrkirche' }
+	],
+	vertretungen: [],
+	teams: new Map([['dw-b', 1]]),
+	extras: [
+		{ extra: { terminId: 'x-1', art: 'begraebnis' as const, gesucht: 2, meldungen: [] }, termin: { id: 'x-1', start: '2026-11-23T14:00', titel: 'Begräbnis', ort: 'Friedhof' }, abgesagt: false },
+		{ extra: { terminId: 'x-2', art: 'hochzeit' as const, gesucht: 2, meldungen: [{ miniId: 'a', bestaetigt: true }, { miniId: 'b', bestaetigt: true }] }, termin: { id: 'x-2', start: '2026-11-30T11:00', titel: 'Hochzeit', ort: 'Kirche' }, abgesagt: true }
+	],
+	proben: [{ termin: { id: 'p-1', start: '2026-11-29T10:00', titel: 'Minis-Probe', ort: 'Pfarrsaal' }, art: 'probe' as const, abgesagt: false, kommen: 2 }]
+};
+
+describe('Demnächst (P9f2b §0b.2)', () => {
+	it('drei Wochen ab heute, nach Dienstwoche gruppiert, nach Beginn sortiert', () => {
+		const g = demnaechst(basis);
+		expect(g.map((x) => x.titel)).toEqual(['Woche 22.–28. Nov · Team 1', 'Woche 29. Nov–5. Dez · für alle']);
+		expect(g[0].eintraege.map((e) => e.id)).toEqual(['g-1', 'x-1']);
+		expect(g[1].eintraege.map((e) => e.id)).toEqual(['g-2', 'p-1', 'x-2']);
+	});
+	it('Stand je Art', () => {
+		const [a, b] = demnaechst(basis);
+		expect(a.eintraege[0]).toMatchObject({ art: 'gottesdienst', icon: 'church', stand: '6 Minis', ton: 'gut' });
+		expect(a.eintraege[1]).toMatchObject({ art: 'extra', icon: 'flame', stand: '0 von 2', ton: 'gesucht' });
+		expect(b.eintraege[0]).toMatchObject({ stand: 'alle', ton: 'alle' });
+		expect(b.eintraege[1]).toMatchObject({ art: 'probe', icon: 'users', stand: '2 kommen', ton: 'gut' });
+		expect(b.eintraege[2]).toMatchObject({ stand: 'abgesagt', ton: 'abgesagt', abgesagt: true });
+	});
+	it('zu wenige Minis als Hinweis; Woche ohne Termine fehlt', () => {
+		const wenig = { ...basis, wochen: [w('dw-b', '2026-11-22', ['a', 'b'])], extras: [], proben: [] };
+		expect(demnaechst(wenig)[0].eintraege[0]).toMatchObject({ stand: 'nur 2 Minis', ton: 'gesucht' });
+		expect(demnaechst({ ...basis, gottesdienste: [], extras: [], proben: [] })).toEqual([]);
+	});
+	it('Titel ohne Team, über den Monat', () => {
+		expect(gruppenTitel('2026-11-29')).toBe('Woche 29. Nov–5. Dez');
+		expect(gruppenTitel('2026-11-22', 3)).toBe('Woche 22.–28. Nov · Team 3');
+	});
+});
+```
+
+  Regeln, die der Test festhält:
+  - Fenster: Termine mit Tag in `[heute, heute + tage)`, `tage` Standard 21; Vergangenes fehlt.
+  - Gruppe = Woche (`wochenBeginn`) des Termins; die Gruppe steht nur da, wenn sie Termine hat. Titel mit Team aus `teams` bzw. „für alle“ bei `alle`; ohne veröffentlichte Woche nur der Zeitraum.
+  - Gottesdienst: nur in veröffentlichten Wochen; `stand` = „{n} Minis“ aus `eingeteiltBei`, `ton` `gut`; unter `MINDESTENS_JE_WOCHE` „nur {n} Minis“ mit `gesucht`; Woche für alle „alle“/`alle`.
+  - Extra: „{bestätigt} von {gesucht}“, `gesucht` solange nicht voll, sonst `gut`. Abgesagt → „abgesagt“/`abgesagt`.
+  - Probe: „{kommen} kommen“ bzw. „1 kommt“, `gut`; abgesagt wie oben.
+  - Bei gleichem Beginn: Gottesdienst vor Probe vor Extra, dann nach `id`.
+  - Monatsnamen kurz wie im Entwurf („Nov“, „Dez“, „Jän“), eigener kleiner Helfer oder vorhandener (`tagKurz` in `leitung.ts` prüfen).
+- [ ] **Step 2: Failing Komponententests:**
+  - `Demnaechst`: Region „Demnächst“ mit Gruppenköpfen als Überschriften (`h3`) und je Eintrag einem Knopf (ganze Zeile, 44 px), zugänglicher Name „{Titel} · {Uhrzeit}, {stand}“. Klick ruft `onoeffnen(eintrag)`. Menü „Neu“ (Knopf mit `plus` und Text „Neu“) mit „Extra-Dienst eintragen“ und „Probe oder Mini-Stunde ansetzen“. Link-Knopf „Ganzen Plan ansehen“ ruft `onganzerPlan`. Ohne Gruppen: `Leer` „In den nächsten drei Wochen steht nichts an.“ und das Menü bleibt.
+  - `DemnaechstDialog` (`groesse="mittel"`):
+    - Gottesdienst: Titel „{Titel}“, Erklärung mit Tag und Uhrzeit, darin das `woche`-Snippet (die bisherige aufgeklappte Wochenansicht).
+    - Extra: Stand-Chip, „Bestätigt: …“, „Gemeldet: …“ (Namen über `name`), Knöpfe „Bearbeiten“ und „Absagen“; abgesagt nur „Absage zurücknehmen“.
+    - Probe: „Wer kommt?“ mit den Gruppen „Kommen“, „Kommen nicht“, „Noch offen“ (aus `stand`), Knöpfe „Bearbeiten“ und „Absagen“.
+  - `extras.svelte.spec.ts`: Die `ExtrasLeitung`-Tests (Stand-Texte, Namen, Mehr-Menü-Einträge) auf `DemnaechstDialog` übertragen; Erwartungen inhaltlich gleich, nur der Ort ändert sich.
+  - `leitung-minis.svelte.spec.ts`: Region „Demnächst“ statt „Die nächsten Wochen“ und „Extra-Dienste & Proben“; „Extra-Dienst eintragen“ über Menü „Neu“ öffnet den `ExtraDialog` (Titel unverändert). Eintrag einer Woche öffnet den Dialog mit der Wochenansicht (vorhandene Tests zum Aufklappen dorthin umziehen).
+  - `minis-extras.e2e.ts` (Z. 36, 61, 126): `region 'Extra-Dienste & Proben'` → `region 'Demnächst'`, Knöpfe über das Menü „Neu“; Absagen/Bearbeiten über den Detail-Dialog.
+- [ ] **Step 3:** FAIL.
+- [ ] **Step 4: Umsetzung.**
+  - `symbole.ts`, `demnaechst.ts` wie oben.
+  - `MehrMenue`: `text`/`icon` optional; ohne bleibt das Verhalten exakt gleich (bestehende Tests).
+  - `Demnaechst.svelte`: Karte mit Kopf „Demnächst“ (`ueberzeile`) und Menü rechts; je Gruppe ein grauer Kopf; Zeilen `30px | Titel · Uhrzeit | Chip` wie im Entwurf, Icon vor dem Titel, Chip über `MinisStatus`.
+  - `DemnaechstDialog.svelte` auf `Bestaetigung groesse="mittel"` mit `bestaetigenText="Fertig"` (schließt nur); die Aktionen („Bearbeiten“, „Absagen“ …) stehen im `fuss`-Snippet. Den Typ `Stand` aus `ExtrasLeitung` als `ProbenStand` nach `lib/minis/extras.ts` verschieben.
+  - Seite: „Die nächsten Wochen“ und `<ExtrasLeitung …>` entfernen; die bisherige aufgeklappte Wochenansicht als Snippet `woche(wocheId)` behalten und an den Dialog geben. Die Handler (`extraOeffnen`, `probeOeffnen`, Absagen …) bleiben und werden aus Menü und Dialog gerufen.
+  - `ExtrasLeitung.svelte` löschen, wenn nichts mehr darauf verweist (`grep -rn ExtrasLeitung src`).
+- [ ] **Step 5:** `npx vitest run --maxWorkers=2 src/lib/minis src/lib/components src/routes/leitung/minis` → PASS; `npx playwright test src/routes/minis-extras.e2e.ts` → grün.
+- [ ] **Step 6: Commit** → „P9f2b Task T0d: Leitung „Demnächst“ als Zeitleiste mit Detail-Dialogen und Menü „Neu“, ersetzt „Die nächsten Wochen“ und ExtrasLeitung“.
+
+### Task T0e: Dialoge „Extra-Dienst eintragen/bearbeiten“ (groß) und „Probe ansetzen“ (mittel) neu
+
+**Files:**
+- Modify: `src/lib/components/minis/extras/ExtraDialog.svelte`, `src/lib/components/minis/extras/ProbeDialog.svelte`, `src/lib/components/minis/extras/extras.svelte.spec.ts`
+
+**Interfaces:**
+- Consumes: `Bestaetigung` mit `groesse`/`icon`/`erklaerung`, `Stepper`, `Ablagefeld` (T0a); `EXTRA_ICON`, `PROBE_ICON` (T0d); `vorschlagGrund` (`gerechtigkeit.ts`).
+- Produces: keine neuen Exporte; Props der beiden Dialoge bleiben gleich.
+
+- [ ] **Step 1: Failing tests** (`extras.svelte.spec.ts`):
+  - `ExtraDialog`: `dialog[data-groesse="gross"]`, Icon-Kachel, Erklärung „Die Familien sehen ihn im Reiter „Gesucht“ und können sich melden.“.
+  - Arten als `radiogroup` „Art“ mit fünf `radio`s (Namen unverändert „Hochzeit“ … „Sonstiges“), bei 1440 px in einer Reihe (gleiches `top`), bei 390 px 3 + 2.
+  - „Datum“ und „Uhrzeit“ nebeneinander (gleiches `top`) auch bei 390 px.
+  - „Wie viele Minis?“ ist ein Stepper (Knöpfe „Mehr: …“/„Weniger: …“).
+  - Notiz mit Zähler „{n} / 300“ und dem Hinweis „Wird 3 Tage nach dem Dienst gelöscht“.
+  - Rechts „Gleich bestätigen · höchstens {gesucht}“: bis zu 5 Vorschläge ohne inneren Scrollbalken (`scrollHeight <= clientHeight` der Liste), je Vorschlag Chip „seltener“/„im Schnitt“ aus `vorschlagGrund`.
+  - „Parte oder Anhang“ als Ablagefeld; Speichern übergibt die Datei wie bisher (`anhang: { datei }` bzw. `{ behalten: true }`).
+  - Bei 1440 px stehen „Was und wann“ und „Gleich bestätigen“ nebeneinander, bei 390 px untereinander; kein seitlicher Überstand (`scrollWidth <= clientWidth` am Dialog).
+  - `ProbeDialog`: `groesse="mittel"`, Art als zwei Kacheln (Probe, Mini-Stunde) mit Icon, Datum + Uhrzeit nebeneinander, gleiche Feld-Labels wie bisher.
+  - Alle bestehenden Tests zu Prüfung, Fehlertexten, Speichern und „Gleich bestätigen“ bleiben grün; nur Selektoren für den Datei-Knopf und das Zahlenfeld anpassen.
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3: Umbau.** Aufbau wie `dialog-v1.html`: `<div class="dialog-spalten"><section aria-labelledby="…">Was und wann</section><section>Gleich bestätigen, Parte oder Anhang</section></div>`. Überschriften der Spalten als kleine `h3` (`ueberzeile`-Stil). Kacheln: `label` mit verstecktem `radio` (`nur-sr`), Icon, Wort; ausgewählt mit Akzentrand (`:has(:checked)`), Fokusring sichtbar (`:has(:focus-visible)`). Kein `transform`.
+- [ ] **Step 4:** `npx vitest run --maxWorkers=2 src/lib/components/minis/extras src/routes/leitung/minis` → PASS; `npx playwright test src/routes/minis-extras.e2e.ts` → grün.
+- [ ] **Step 5: Commit** → „P9f2b Task T0e: Extra-Dienst-Dialog groß und zweispaltig, Probe-Dialog mittel, Arten-Kacheln, Stepper, Ablagefeld“.
+
+### Task T0f: Familie „Meine Wochen“ – Bitte antworten, Nächste Dienstwoche, Danach, Gesucht-Hinweis
+
+**Files:**
+- Create:
+  - `src/lib/minis/antworten.ts`, `src/lib/minis/antworten.spec.ts`
+  - `src/lib/components/minis/BitteAntworten.svelte`, `src/lib/components/minis/GesuchtHinweis.svelte`
+- Modify:
+  - `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`
+  - `src/lib/components/minis/DienstKarte.svelte`, `dienst-karte.svelte.spec.ts`
+  - `src/lib/components/minis/extras/extras.svelte.spec.ts` (Teil `ProbenTeil`)
+  - `src/lib/components/minis/p9f2b.svelte.spec.ts`
+- Delete: `src/lib/components/minis/extras/ProbenTeil.svelte`, wenn nichts mehr darauf verweist
+
+**Interfaces:**
+- Consumes: `probenKommend`, `probeAntwort`, `probeBeantworten`, `gesuchtFuerMich`, `extraPasst`, `extraGehtNicht`, `darfPassen` (minisExtras); `offene` Vertretungen der Seite; `PROBE_ICON`, `EXTRA_ICON` (T0d).
+- Produces:
+  ```ts
+  // lib/minis/antworten.ts
+  export type AntwortSache =
+  	| { art: 'probe'; id: string; terminId: string; miniId: string; start: string; titel: string; ort: string; probeArt: ProbeArt }
+  	| { art: 'einteilung'; id: string; terminId: string; miniId: string; start: string; titel: string; ort: string; extraArt: ExtraArt };
+  // Block 2 (Task 8) ergänzt | { art: 'ferien'; id: string; abfrageId: string; start: string /* Frist */ }
+  export function bitteAntworten(e: { minis: readonly string[];
+  	proben: readonly { termin: ExtraTermin; art: ProbeArt; abgesagt: boolean }[]; antworten: readonly ProbenAntwort[];
+  	extras: readonly { extra: ExtraDienst; termin: ExtraTermin; abgesagt: boolean }[] }): AntwortSache[];
+  export function familienSatz(e: { dran?: { name?: string; tage: number }; antworten: number; fuerKind: boolean }): string;
+  // 'Jonas ist in 2 Tagen dran · 2 Sachen brauchen eine Antwort' | 'Du bist morgen dran' | 'Gerade ist nichts zu tun.'
+  <BitteAntworten sachen={AntwortSache[]} name={(id: string) => string} mitNamen={boolean} zeile={Snippet<[AntwortSache]>} />
+  <GesuchtHinweis anzahl={number} kurz={string[]} onansehen={() => void} />
+  // DienstKarte: neue Props kompakt?: boolean, zusatz?: Snippet (Platz für „Vor dem Dienst“, Block 1), weitere?: Snippet
+  ```
+
+- [ ] **Step 1: Failing tests** `antworten.spec.ts`:
+  - Proben ohne Antwort eines eigenen Kindes erscheinen je Kind (zwei Kinder → zwei Sachen), beantwortete und abgesagte nicht, fremde Kinder nicht.
+  - Extra-Meldungen mit `eingeteilt: true` eines eigenen Kindes (noch ohne „Passt“) erscheinen als `einteilung`, sonst nicht.
+  - Sortiert nach `start`, dann `miniId`; `id` ist stabil (`probe-{terminId}-{miniId}`, `einteilung-{terminId}-{miniId}`).
+  - `familienSatz`: „Jonas ist in 2 Tagen dran · 2 Sachen brauchen eine Antwort“, „Du bist morgen dran · 1 Sache braucht eine Antwort“, „Du bist heute dran“, ohne Dienst und ohne Antworten „Gerade ist nichts zu tun.“, nur Antworten „2 Sachen brauchen eine Antwort“. Mit der Zählweise, die die Seite heute für „in 2 Tagen“ nutzt (vorhandenen Helfer der `DienstKarte` suchen und wiederverwenden).
+- [ ] **Step 2: Failing Komponenten- und Seitentests:**
+  - `BitteAntworten`: Region „Bitte antworten“ mit Zahl („Bitte antworten · 2“), je Sache eine `ErledigenZeile`-artige Zeile (Datumsmarke, Titel mit Name bei `mitNamen`, Ort und Uhrzeit); leer → nichts gerendert.
+  - Seite (`minis.svelte.spec.ts`), Rolle Familie mit Probe ohne Antwort: In „Bitte antworten“ stehen „Kommt“/„Kommt nicht“ (`ErfolgKnopf`, Namen wie bisher im `ProbenTeil`); nach „Kommt“ verschwindet die Zeile und die Probe steht in „Danach“ mit Chip „kommt“. Einteilung mit „Passt“/„Geht nicht“ (Geht nicht → vorhandener Dialog).
+  - „Nächste Dienstwoche“: `DienstKarte kompakt` mit Zeitraum, „in n Tagen“, Team (aus `teamNummern`), Gottesdiensten mit „{Name} kann nicht“, Knopf „In meinen Kalender“. Mehrere Kinder: das zuerst eingeteilte, darunter `Zeile` „Weitere Kinder (n)“ zum Aufklappen.
+  - „Danach“: eine Zeile je Termin mit Chip „in 3 Wo.“ bzw. „alle“, Link-Knopf „Ganzer Plan“ (wechselt zum Reiter „Plan“). Bisherige Tests zu „Alle weiteren Wochen“ anpassen, wenn sich die Zeilen ändern.
+  - „Gesucht“-Hinweis: „3× werden Minis gesucht“, Kurzliste „Begräbnis, Hochzeit, eine Vertretung“, Knopf „Ansehen“ → Reiter „Gesucht“; ohne Gesuchtes kein Hinweis. Die Tests zur Region „Vertretung gesucht“ (Übernehmen direkt auf „Meine Wochen“) wandern in den Reiter „Gesucht“ (dort gibt es den Knopf schon).
+  - Region „Proben & Mini-Stunden“ gibt es nicht mehr; die `ProbenTeil`-Tests in `extras.svelte.spec.ts` auf `BitteAntworten` übertragen.
+  - Untertitel der Seite = `familienSatz`.
+  - Raster: am Handy Reihenfolge Bitte antworten, Nächste Dienstwoche, Meine Minis (T0g), Danach, Gesucht-Hinweis; ab 1024 px links die ersten beiden, rechts der Rest.
+- [ ] **Step 3:** FAIL.
+- [ ] **Step 4: Umsetzung** wie `familie-v1.html`. `DienstKarte` bekommt `kompakt` (kleinerer Titel, kein großes Bild, Gottesdienste als weiße Unterzeilen) und das Snippet `zusatz` unter den Gottesdiensten; ohne `kompakt` bleibt sie für die Startseite unverändert (`dienst-karte.svelte.spec.ts` bleibt grün). Die Startseite nicht anfassen.
+- [ ] **Step 5:** `npx vitest run --maxWorkers=2 src/lib/minis src/lib/components/minis src/routes/minis` → PASS; `npx playwright test src/routes/minis-extras.e2e.ts src/routes/bereiche.e2e.ts` → grün (Stellen mit „Vertretung gesucht“/Proben anpassen).
+- [ ] **Step 6: Commit** → „P9f2b Task T0f: Familie „Meine Wochen“ – Bitte antworten, kompakte nächste Dienstwoche, Danach, Gesucht-Hinweis“.
+
+### Task T0g: Familie „Meine Minis“ mit Chips und Dialogen (ersetzt „Mehr“)
+
+**Files:**
+- Create:
+  - `src/lib/components/minis/MeineMinis.svelte`
+  - `src/lib/components/minis/ZeitraeumeDialog.svelte`, `src/lib/components/minis/VergangeneDialog.svelte`
+- Modify:
+  - `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`, `src/routes/bereiche.e2e.ts`, `src/routes/minis-extras.e2e.ts`
+  - `src/lib/minis/gerechtigkeit.ts` (`einsaetze` mit `seit`) und `.spec.ts`
+  - `src/lib/demo/minisAnwesenheit.svelte.ts` (`einsaetzeAlle`, `meineMiniZahlen`)
+  - `src/lib/components/minis/p9f2b.svelte.spec.ts`
+
+**Interfaces:**
+- Consumes: `MehrMenue`, `Bestaetigung groesse="mittel"`, `Namensmarke`, `teamNummern`; die vorhandenen Zeitraum-Funktionen der Seite (`zeitraumOeffnen`, `zeitraumLoeschenFragen`, `meineZeitraeume`, `vergangene`).
+- Produces:
+  ```ts
+  // gerechtigkeit.ts: einsaetze(e) bekommt seit?: string (vorgezogen aus Task 9)
+  // minisAnwesenheit.svelte.ts
+  export function einsaetzeAlle(): Map<string, Einsatz>;        // ohne Rechte-Prüfung, seit '0000-01-01' (vorgezogen aus Task 10)
+  export type MiniZahlen = { team?: number; seit?: string; dienste: number };
+  export function meineMiniZahlen(kindId: string): MiniZahlen | undefined; // nur istMeinMini (ab Task 9: istMeinKind)
+  // MeineMinis.svelte
+  export type MeinMini = { id: string; name: string; zahlen?: MiniZahlen; kannNicht: number };
+  export type MiniChip = { id: string; icon: IconName; text: string; label: string; onclick: () => void };
+  <MeineMinis minis={MeinMini[]} fuerKind={boolean}
+  	chips={(m: MeinMini) => MiniChip[]}  menue={(m: MeinMini) => MehrEintrag[]} status?={Snippet<[MeinMini]>} />
+  <ZeitraeumeDialog bind:offen name={string} zeitraeume={MiniZeitraum[]} erklaerung={string}
+  	oneintragen={() => void} onloeschen={(id: string) => void} />
+  <VergangeneDialog bind:offen name={string} wochen={…wie die bisherige Liste…} />
+  ```
+  Spätere Tasks hängen an `chips`, `menue` und `status` an (Task 3 Gewand, Task 11 Abschied, Task 14 Verlauf).
+
+- [ ] **Step 1: Failing tests:**
+  - `gerechtigkeit.spec.ts`: Ein Gottesdienst vor 14 Monaten zählt ohne `seit` nicht, mit `seit: '0000-01-01'` schon (Test aus Task 9 hierher vorgezogen).
+  - `MeineMinis` (`p9f2b.svelte.spec.ts`): Region „Meine Minis“, je Kind eine Zeile mit Avatar (`Namensmarke`), Name, „Team 1 · seit Sept. 2023 · 24 Dienste“ (fehlende Teile weglassen), `MehrMenue` „Mehr zu {Name}“, darunter die Chips als Knöpfe mit Icon und Text; `label` ist der zugängliche Name.
+  - Seite (`minis.svelte.spec.ts`):
+    - Chip „{n}× kann nicht“ bzw. „Kann nicht eintragen“ (ohne Zeitraum), `aria-label` „Wann {Name} nicht kann“ (bei Jugendlichen „Wann ich nicht kann“), öffnet `ZeitraeumeDialog` (mittel) mit der bisherigen Liste, „Zeitraum eintragen“ und Löschen (Rückfrage wie bisher).
+    - Chip „Vergangene Wochen“ öffnet `VergangeneDialog` (mittel) mit der bisherigen Liste (bis Block 4 ihn durch „Verlauf“ ersetzt).
+    - ⋯-Menü: „Kann nicht eintragen“ öffnet direkt den bisherigen Dialog „Zeitraum eintragen“.
+    - Region „Mehr“ gibt es nicht mehr. Die bisherigen Tests zu „Wann ich nicht kann“ und „Vergangene Wochen“ wandern in die Dialoge (gleiche Texte und Meldungen).
+  - `bereiche.e2e.ts` (Z. 43): `region 'Mehr'` → `region 'Meine Minis'`; `minis-extras.e2e.ts`: Zeitraum-Schritte über den Chip.
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3: Umsetzung.**
+  - `einsaetze` mit `seit` (`const grenze = e.seit ?? archivGrenze(tagVon(e.jetzt))`); `einsaetzeAlle` wie `einsaetzeJetzt`, ohne `darfPlanFuehren`, mit `seit: '0000-01-01'`, mit Kommentar „Rechte prüft der Aufrufer“.
+  - `meineMiniZahlen(id)`: nur eigenes Kind; `dienste` aus `einsaetzeAlle()`, `seit` = Beginn der ersten veröffentlichten Woche mit dem Kind, `team` aus `teamNummern` für die nächste eigene Woche.
+  - Monatskürzel „Sept. 2023“: vorhandenen Kurzmonats-Helfer nehmen (`MONATE` in `leitung.ts` hat „Jän.“, „Feb.“ …); fehlt „Sept.“, dort ergänzen, wenn kein Test bricht, sonst eigener Helfer.
+  - Die Inhalte des bisherigen Abschnitts „Mehr“ in die beiden Dialoge verschieben; Zustand (`zeitraumAuf` usw.) durch `offen`-Zustände ersetzen.
+- [ ] **Step 4:** `npx vitest run --maxWorkers=2 src/lib src/routes/minis` → PASS; `npx playwright test src/routes/bereiche.e2e.ts src/routes/minis-extras.e2e.ts` → grün.
+- [ ] **Step 5: Commit** → „P9f2b Task T0g: Familie „Meine Minis“ mit Chips und Dialogen statt „Mehr“, einsaetze ohne Zeitgrenze“.
+
+### Task T0h: Alle Minis-Dialoge einer Größe zuordnen, E2E ohne Überstand
+
+**Files:**
+- Modify: alle Stellen mit `<Bestaetigung` unter `src/routes/minis`, `src/routes/leitung/minis`, `src/lib/components/minis` (Stand 20.11.: `MinisPflegen` 2, `NeuerPlan` 4, `WerWarDa` 1, `ExtraDialog`, `ProbeDialog`, `DemnaechstDialog`, Leitungsseite 3, Familienseite 2 plus die neuen aus T0g)
+- Create: `src/routes/minis-dialoge.e2e.ts`
+
+**Interfaces:**
+- Produces: `src/routes/minis-dialoge.e2e.ts` mit dem Helfer `ohneUeberstand(page: Page): Promise<void>` (exportiert ist er nicht; spätere Blöcke ergänzen die Liste der Dialoge in dieser Datei).
+
+- [ ] **Step 1: Zuordnung** (im Commit-Text als Tabelle):
+  - **klein:** Rückfragen und Bestätigungen – Vertretung bestätigen/ablehnen, „Ich kann nicht“, Übernehmen, Zeitraum löschen, Absagen, Absage zurücknehmen, „Geht nicht“, Entwurf verwerfen, Veröffentlichen-Rückfrage, Zurücksetzen.
+  - **mittel:** kurze Formulare und Listen – Jemanden eintragen, Wer war da?, Zeitraum eintragen, `ZeitraeumeDialog`, `VergangeneDialog`, `DemnaechstDialog`, Probe ansetzen, Merkmale/Familien in `MinisPflegen`, Ausgabe beschriften.
+  - **groß:** lange Formulare – Extra-Dienst eintragen/bearbeiten.
+  - Später (eigene Tasks setzen die Größe selbst): Gewand (mittel, Task 3/4), Ferien ergänzen/bearbeiten (mittel), Ferien-Abfrage starten (groß, Task 7), Ferien-Antwort (mittel, Task 8), Abschied melden/verabschieden (mittel), Abschied bestätigen/Doch nicht/Kommt zurück (klein, Task 11).
+  - Wo ein Dialog `icon`/`erklaerung` sinnvoll hat (Formulare), setzen; Rückfragen bleiben ohne Icon.
+- [ ] **Step 2: E2E** `minis-dialoge.e2e.ts`, je Projekt (`handy` 390 px, `pc` 1440 px):
+
+```ts
+async function ohneUeberstand(page: Page) {
+	const dialog = page.locator('dialog[open]');
+	await expect(dialog).toBeVisible();
+	const fehler = await dialog.evaluate((d) => {
+		const rand = d.getBoundingClientRect();
+		const zuBreit = [d, ...d.querySelectorAll('*')].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible');
+		const draussen = [...d.querySelectorAll('*')].filter((el) => {
+			const r = el.getBoundingClientRect();
+			return r.width > 0 && (r.right > rand.right + 1 || r.left < rand.left - 1);
+		});
+		return [...zuBreit, ...draussen].map((el) => el.outerHTML.slice(0, 80));
+	});
+	expect(fehler).toEqual([]);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+```
+
+  - Tests: „Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis“ und „Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht“. Je Dialog: öffnen (über die echte Oberfläche), `ohneUeberstand`, mit „Abbrechen“ oder „Schließen“ schließen, prüfen, dass sich nichts geändert hat (z. B. Zahl in „Heute (n)“ gleich).
+  - Dialoge, die einen bestimmten Zustand brauchen (z. B. „Jemanden eintragen“ braucht eine Vertretung ohne Ersatz), über die Oberfläche herstellen wie in `minis-extras.e2e.ts`; nie neu laden zwischen Rollen.
+  - Für Elemente, die absichtlich verdeckt überlaufen (z. B. Text mit `text-overflow: ellipsis`), gilt die `overflowX`-Ausnahme im Helfer; mehr Ausnahmen nur mit Kommentar.
+- [ ] **Step 3:** `npx playwright test src/routes/minis-dialoge.e2e.ts` → grün (handy, pc). Gefundenes Überstehen beheben (meist `min-width: 0` in Rastern, lange Wörter `overflow-wrap: anywhere`).
+- [ ] **Step 4:** `npx vitest run --maxWorkers=2 src/lib/components src/routes/minis src/routes/leitung/minis` → grün.
+- [ ] **Step 5: Commit** → „P9f2b Task T0h: alle Minis-Dialoge mit fester Größe, E2E ohne seitlichen Überstand“.
+
+**Block-Review 0** (Task T0a–T0h):
+- Entspricht der Aufbau den drei Entwürfen (Reihenfolge am Handy, zwei Spalten ab 1024 px)?
+- Alte Abschnitte („Die nächsten Wochen“, „Extra-Dienste & Proben“, „Auf einen Blick“, „Vertretung gesucht“, „Proben & Mini-Stunden“, „Mehr“) vollständig ersetzt, Tests umgezogen statt gelöscht?
+- Startzahlen unverändert, Knopfnamen und Meldungen der vorhandenen Aktionen unverändert?
+- Dialoge: Größe je Dialog, Schließen-Knopf, „Abbrechen“ ändert nichts, kein Überstand bei 390/1440 px?
+- Hell/Dunkel nur über Tokens, kein `transform`, Bildschirmleser (Obermini-Stern, Listen mit Namen, Chips mit `aria-label`).
+- `ExtrasLeitung` und `ProbenTeil` gelöscht ohne tote Verweise.
 
 ---
 
@@ -881,26 +1358,23 @@ export function gewandMelden(kindId: string): Umkehr | null {
 - [ ] **Step 7:** Tests von Step 4 → PASS. Danach `npx vitest run --maxWorkers=2 src/lib/demo src/lib/minis` → grün.
 - [ ] **Step 8: Commit** → „P9f2b Task 2: Zustand und Aktionen für Gewand und „Vor dem Dienst“, Gewand in „Bitte erledigen““.
 
-### Task 3: Familie – „Meine Minis“ mit Gewand und Karte „Vor dem Dienst“
+### Task 3: Familie – Gewand-Chip in „Meine Minis“, Karte „Vor dem Dienst“ in „Nächste Dienstwoche“
+
+Seit Block 0 gibt es „Meine Minis“ (T0g, mit `chips`/`menue`/`status`) und die kompakte „Nächste Dienstwoche“ (T0f, `DienstKarte kompakt` mit Snippet `zusatz`). Dieser Task hängt sich dort ein und baut keinen eigenen Abschnitt.
 
 **Files:**
-- Create: `src/lib/components/minis/MeineMinis.svelte`, `src/lib/components/minis/VorDemDienst.svelte`, `src/lib/components/minis/p9f2b.svelte.spec.ts`
-- Modify: `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`
+- Create: `src/lib/components/minis/VorDemDienst.svelte`, `src/lib/components/minis/GewandDialog.svelte`
+- Modify: `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`, `src/lib/components/minis/p9f2b.svelte.spec.ts`
 
 **Interfaces:**
-- Consumes: `vorDienstJetzt`, `gewandVon`, `offeneGewandMeldung`, `darfGewandMelden`, `gewandMelden`, `darfGewandZurueckziehen`, `gewandZurueckziehen` (Task 2); `gewandText`, `GEWAND_MESSHINWEIS` (Task 1); `und` (`lib/minis/dran.ts`); `wochenZeitraumLang` (`lib/demo/minis.ts`).
+- Consumes: `vorDienstJetzt`, `gewandVon`, `offeneGewandMeldung`, `darfGewandMelden`, `gewandMelden`, `darfGewandZurueckziehen`, `gewandZurueckziehen` (Task 2); `gewandText`, `GEWAND_MESSHINWEIS` (Task 1); `und` (`lib/minis/dran.ts`); `wochenZeitraumLang` (`lib/demo/minis.ts`); `MeineMinis` mit `chips` (T0g); `DienstKarte` mit `zusatz` (T0f); `Bestaetigung groesse="mittel"` (T0a).
 - Produces:
   ```ts
-  // MeineMinis.svelte (wird in Task 11 und 14 erweitert)
-  export type MeinMini = { id: string; name: string; gewand?: number; gewandGemeldet: boolean };
-  <MeineMinis minis={MeinMini[]} fuerKind={boolean}
-  	darfGewandMelden={(id: string) => boolean} darfGewandZurueckziehen={(id: string) => boolean}
-  	ongewand={(id: string) => void} ongewandZurueck={(id: string) => void} />
-  // VorDemDienst.svelte
   <VorDemDienst text={string} zeitraum={string} kinder={{ name: string; gewand?: number }[]}
   	oberminis={string[]} fuerKind={boolean} vorschau?={boolean} />
+  <GewandDialog bind:offen name={string} fuerKind={boolean} gewand={number | undefined} gemeldet={boolean}
+  	darfMelden={boolean} darfZurueckziehen={boolean} onmelden={() => void} onzurueck={() => void} />
   ```
-  `MeinMini` wird aus `<script module>` exportiert.
 
 - [ ] **Step 1: Failing Komponententests** in `p9f2b.svelte.spec.ts` (`render` aus `vitest-browser-svelte`, `page` aus `@vitest/browser/context`, Aufbau wie `extras/extras.svelte.spec.ts`):
 
@@ -938,76 +1412,60 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 	});
 });
 
-describe('MeineMinis: Gewand (P9f2b §1.1)', () => {
-	const elias = { id: 'k-elias', name: 'Elias', gewand: 140, gewandGemeldet: false };
-	it('Größe, ⓘ-Hinweis, „Gewand wird zu klein“ ruft ongewand', async () => {
-		const ongewand = vi.fn();
-		render(MeineMinis, {
-			minis: [elias], fuerKind: false, darfGewandMelden: () => true,
-			darfGewandZurueckziehen: () => false, ongewand, ongewandZurueck: vi.fn()
-		});
+describe('GewandDialog (P9f2b §1.1)', () => {
+	const basis = { offen: true, name: 'Elias', fuerKind: false, gewand: 140, onzurueck: () => {} };
+	it('mittel, Größe, Messhinweis, „Gewand wird zu klein“ ruft onmelden', async () => {
+		const onmelden = vi.fn();
+		render(GewandDialog, { ...basis, gemeldet: false, darfMelden: true, darfZurueckziehen: false, onmelden });
+		await expect.element(page.getByRole('dialog', { name: 'Dein Gewand' })).toHaveAttribute('data-groesse', 'mittel');
 		await expect.element(page.getByText('Gewand: 140')).toBeVisible();
+		await expect.element(page.getByText(GEWAND_MESSHINWEIS)).toBeVisible();
 		await page.getByRole('button', { name: /^Gewand wird zu klein/ }).click();
-		expect(ongewand).toHaveBeenCalledWith('k-elias');
+		expect(onmelden).toHaveBeenCalled();
 	});
-	it('gemeldet: Status „Gemeldet · wartet“ und „Zurückziehen“', async () => {
-		const ongewandZurueck = vi.fn();
-		render(MeineMinis, {
-			minis: [{ ...elias, gewandGemeldet: true }], fuerKind: false, darfGewandMelden: () => false,
-			darfGewandZurueckziehen: () => true, ongewand: vi.fn(), ongewandZurueck
-		});
+	it('gemeldet: Status und „Zurückziehen“; Eltern: Titel mit Namen', async () => {
+		const onzurueck = vi.fn();
+		render(GewandDialog, { ...basis, fuerKind: true, gemeldet: true, darfMelden: false, darfZurueckziehen: true, onmelden: () => {}, onzurueck });
+		await expect.element(page.getByRole('dialog', { name: 'Gewand von Elias' })).toBeVisible();
 		await expect.element(page.getByText('Gewand zu klein gemeldet')).toBeVisible();
 		await page.getByRole('button', { name: /^Zurückziehen/ }).click();
-		expect(ongewandZurueck).toHaveBeenCalledWith('k-elias');
+		expect(onzurueck).toHaveBeenCalled();
 	});
 });
 ```
 
-  Den ⓘ-Hinweis prüfen, wie `erklaerung.svelte.spec.ts` die `Erklaerung` öffnet. Nach dem Öffnen ist `GEWAND_MESSHINWEIS` sichtbar.
-
 - [ ] **Step 2:** `npx vitest run --maxWorkers=2 src/lib/components/minis/p9f2b.svelte.spec.ts` → FAIL.
 
-- [ ] **Step 3: `VorDemDienst.svelte`.**
-  - `section class="karte vor-dienst"` mit `aria-labelledby` auf ein `h2` „Vor dem Dienst“.
-  - Darunter `.leise` mit `zeitraum`, dann `<p>{text}</p>`.
+- [ ] **Step 3: `VorDemDienst.svelte`** – Einschub in der Dienstkarte wie `.vor` in `familie-v1.html`:
+  - `section class="vor-dienst"` mit `aria-labelledby` auf ein `h3` „Vor dem Dienst“ (in der Karte ist `h3` die richtige Ebene).
+  - Darunter `.leise` mit `zeitraum` (nur bei `vorschau`; in der Dienstkarte steht der Zeitraum schon), dann `<p>{text}</p>`.
   - Eine Liste mit den Zeilen:
     - je Kind „Gewand: 140“ bzw. „Gewandgröße noch nicht eingetragen“; bei `fuerKind` mit dem Namen davor über `{TRENNER}`;
     - danach `Obermini: {und(oberminis)}` nur bei `oberminis.length`.
-  - Icons: `shield-check` vor der Obermini-Zeile, `user` vor der Gewand-Zeile.
+  - Icons: `star` vor der Obermini-Zeile, `shirt` vor der Gewand-Zeile.
+  - Hinweis-Fläche aus Tokens (Hell/Dunkel), kein `transform`.
   - `vorschau` setzt `aria-label="Vorschau: Vor dem Dienst"` auf die Section und einen gestrichelten Rand.
-  - Tokens und Klassen wie die `karte` auf `/minis`, kein `transform`.
-- [ ] **Step 4: `MeineMinis.svelte`.**
-  - `section class="teil"` mit `h2 class="ueberzeile"`: bei `fuerKind` „Eure Minis“, sonst „Du als Mini“.
-  - Eine `ul class="karte zeilen"`, je Kind ein `li`.
-  - Name nur bei `fuerKind` oder mehreren Kindern.
-  - Zeile „Gewand: 140“ bzw. „Gewandgröße noch nicht eingetragen“ mit `Erklaerung` (Titel „Gewandgröße“, Text `GEWAND_MESSHINWEIS`).
-  - Nicht gemeldet:
-    - `ErfolgKnopf variante="leise"` „Gewand wird zu klein“;
-    - `aria-label` mit Namen bei `fuerKind`;
-    - `ansage="Gemeldet"`, `pruefen={() => darfGewandMelden(id)}`, `onaktion={() => ongewand(id)}`.
-  - Gemeldet:
-    - `MinisStatus ton="wartet" text="Gewand zu klein gemeldet"`;
-    - `ErfolgKnopf ton="neutral" variante="leise"` „Zurückziehen“, `ansage="Zurückgezogen"`, `pruefen={() => darfGewandZurueckziehen(id)}`.
-  - Muster für `onlaeuft`/`gesperrt`: `ExtraKarte.svelte`.
+- [ ] **Step 4: `GewandDialog.svelte`** auf `Bestaetigung groesse="mittel" icon="shirt"`:
+  - Titel „Dein Gewand“ bzw. bei `fuerKind` „Gewand von {name}“; `erklaerung` = `GEWAND_MESSHINWEIS`.
+  - Inhalt: „Gewand: {gewandText(gewand)}“ groß.
+  - Nicht gemeldet: `ErfolgKnopf variante="leise"` „Gewand wird zu klein“ mit `ansage="Gemeldet"`, `pruefen={() => darfMelden}`, `onaktion={onmelden}`.
+  - Gemeldet: `MinisStatus ton="wartet" text="Gewand zu klein gemeldet"` und `ErfolgKnopf ton="neutral" variante="leise"` „Zurückziehen“ mit `ansage="Zurückgezogen"`, `pruefen={() => darfZurueckziehen}`.
+  - `bestaetigenText="Fertig"`, `onbestaetigen` schließt nur. Muster für `onlaeuft`/`gesperrt`: `ExtraKarte.svelte`.
 - [ ] **Step 5: Seite** `routes/minis/+page.svelte`:
-  - Daten:
-    - `const vorDienst = $derived(vorDienstJetzt())`;
-    - `meineMinisListe = $derived(minis.map((id) => ({ id, name: name(id), gewand: gewandVon(id), gewandGemeldet: !!offeneGewandMeldung(id) })))`.
-  - Im Bereich `'meine'` ganz oben, vor `{#if stand.zustand === 'keine' …}`:
-    - `{#if vorDienst}<VorDemDienst text={vorDienst.text} zeitraum={wochenZeitraumLang(vorDienst.woche.beginn)} kinder={vorDienst.kinder.map((k) => ({ name: name(k.id), gewand: k.gewand }))} oberminis={vorDienst.oberminis.map(name)} {fuerKind} />{/if}`.
-    - Nicht auf der Startseite.
-  - `MeineMinis` vor dem Abschnitt „Mehr“, nur wenn `minis.length`.
-  - Handler:
+  - `const vorDienst = $derived(vorDienstJetzt())`.
+  - In der „Nächsten Dienstwoche“ (T0f) im Snippet `zusatz`, nur wenn `vorDienst` und die Karte dieselbe Woche zeigt: `<VorDemDienst text={vorDienst.text} zeitraum={wochenZeitraumLang(vorDienst.woche.beginn)} kinder={vorDienst.kinder.map((k) => ({ name: name(k.id), gewand: k.gewand }))} oberminis={vorDienst.oberminis.map(name)} {fuerKind} />`. Nicht auf der Startseite.
+  - In `chips(m)` von `MeineMinis` vorne: `{ id: 'gewand', icon: 'shirt', text: offeneGewandMeldung(m.id) ? 'Gewand · gemeldet' : gewandVon(m.id) ? `Gewand ${gewandVon(m.id)}` : 'Gewand ?', label: fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand', onclick: () => gewandOeffnen(m.id) }`.
+  - Handler im Dialog:
     - `const u = gewandMelden(id); melden(u ? 'Gemeldet. Die Minis-Verantwortlichen schauen sich das an.' : 'Das war nicht möglich.', u ? { rueckgaengig: u } : undefined)`;
     - Zurückziehen analog mit „Zurückgezogen.“.
 - [ ] **Step 6: Seitentest** in `minis.svelte.spec.ts`. Rolle Elias, wie die bestehenden Tests der Datei es setzen.
-  - Region „Du als Mini“ zeigt „Gewand: 140“.
-  - Klick auf „Gewand wird zu klein“: Meldung „Gemeldet. Die Minis-Verantwortlichen schauen sich das an.“ mit „Rückgängig“, danach „Gewand zu klein gemeldet“.
-  - Mit einer Testwoche nächsten Sonntag (wie in Task 2, Step 3) erscheint „Vor dem Dienst“ mit dem Standardtext und „Obermini: Elias und Hannah“.
+  - In der Region „Meine Minis“ steht der Chip „Gewand 140“ (Name „Mein Gewand“); Klick öffnet „Dein Gewand“.
+  - „Gewand wird zu klein“: Meldung „Gemeldet. Die Minis-Verantwortlichen schauen sich das an.“ mit „Rückgängig“; nach dem Schließen zeigt der Chip „Gewand · gemeldet“.
+  - Mit einer Testwoche nächsten Sonntag (wie in Task 2, Step 3) steht in der Region „Nächste Dienstwoche“ „Vor dem Dienst“ mit dem Standardtext und „Obermini: Elias und Hannah“.
   - Ohne solche Woche keine Karte.
   - `npx vitest run --maxWorkers=2 src/routes/minis` muss weiter grün sein (Startzahlen unverändert).
-- [ ] **Step 7:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/minis` → PASS.
-- [ ] **Step 8: Commit** → „P9f2b Task 3: Familie – Gewandgröße, „wird zu klein“ und Karte „Vor dem Dienst““.
+- [ ] **Step 7:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/minis` → PASS. Den `GewandDialog` in `src/routes/minis-dialoge.e2e.ts` (T0h) aufnehmen.
+- [ ] **Step 8: Commit** → „P9f2b Task 3: Familie – Gewand-Chip mit Dialog und Karte „Vor dem Dienst“ in der nächsten Dienstwoche“.
 
 ### Task 4: Leitung – Gewand in der Mini-Liste und in „Bitte erledigen“, Einstellung „Vor dem Dienst“, E2E Gewand
 
@@ -1043,7 +1501,7 @@ describe('MeineMinis: Gewand (P9f2b §1.1)', () => {
 - [ ] **Step 3: `MinisPflegen.svelte`.**
   - In `.wer` unter den Marken die Zeile `.leise` „Gewand: {gewandText(demo.minisMerkmale[m.id]?.gewand)}“.
   - `eintraege(m)` um `{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m) }` ergänzen.
-  - Der Dialog ist eine `Bestaetigung` mit `titel="Gewandgröße von {name}"` und dem `fuss`-Snippet. Das Snippet enthält einen `ErfolgKnopf variante="haupt"` „Speichern“ mit `ansage="Gespeichert"` und `pruefen={() => auswahl !== aktuell}`. Seine `onaktion` ruft `gewandSetzen`, schließt den Dialog und meldet „Gewandgröße von {name}: {gewandText}.“ mit Rückgängig. Dazu kommt `Knopf variante="leise"` „Abbrechen“.
+  - Der Dialog ist eine `Bestaetigung groesse="mittel" icon="shirt"` mit `titel="Gewandgröße von {name}"` und dem `fuss`-Snippet. Das Snippet enthält einen `ErfolgKnopf variante="haupt"` „Speichern“ mit `ansage="Gespeichert"` und `pruefen={() => auswahl !== aktuell}`. Seine `onaktion` ruft `gewandSetzen`, schließt den Dialog und meldet „Gewandgröße von {name}: {gewandText}.“ mit Rückgängig. Dazu kommt `Knopf variante="leise"` „Abbrechen“.
   - Im Dialog `<label class="feld"><span>Größe</span><select>`. Den Wert `''` mit dem Text „nicht bekannt“ als `null` behandeln, die Zahl mit `Number(...)`.
   - `bind:value` mit Zahlen in Strings halten, damit es keinen `@bind`-Kulturbug gibt.
 - [ ] **Step 4: `VorDienstEinstellung.svelte`** am Ende von `MinisPflegen.svelte` einbinden, unter einem neuen `h2` „Einstellungen“ (gleiche Klasse wie die anderen Überschriften dort):
@@ -1054,7 +1512,7 @@ describe('MeineMinis: Gewand (P9f2b §1.1)', () => {
   - Die Einbindung meldet „Gespeichert.“ bzw. „Standardtext gilt wieder.“ mit Rückgängig aus `vorDienstTextSetzen`.
 - [ ] **Step 5: „Bitte erledigen“** in `routes/leitung/minis/+page.svelte`:
   - `const gewandSachen = $derived(offeneGewandMeldungen().map((m) => ({ meldungId: m.id, miniId: m.miniId, am: m.am, ...(m.groesse !== undefined ? { groesse: m.groesse } : {}) })))` als 7. Argument an `bitteErledigen`.
-  - Die Zeile der Art `gewand` im Muster der `extra`-Zeile:
+  - Die Zeile der Art `gewand` als `ErledigenZeile` (T0c):
     - `Datumsmarke` mit dem Tag von `am`, Titel `gewandMeldungTitel(name(miniId), groesse)`, Text „gemeldet am {formatTag(am)}“.
     - `MinisStatus ton="wartet" text="wartet"`.
     - `select` „Neue Größe“ (`aria-label` mit Namen) mit `GEWAND_GROESSEN`, vorgewählt die nächste Größe über der jetzigen.
@@ -1067,7 +1525,7 @@ describe('MeineMinis: Gewand (P9f2b §1.1)', () => {
   - Kopf und Helfer wie `minis-extras.e2e.ts`: `alsMarkusZumPlan` übernehmen; zurück zur Familie mit `kontoWechseln(page, /Mitglied ab 18/)` und `ueberAktivitaeten(page, 'Minis')`.
   - Test „Gewand wird zu klein → Leitung erledigt (P9f2b)“:
     1. `direktAls(page, 'mitglied', '/minis')`.
-    2. In der Region „Du als Mini“ auf „Gewand wird zu klein“ klicken. Es erscheinen „Gewand zu klein gemeldet“ und eine Meldung mit „Gemeldet.“.
+    2. In der Region „Meine Minis“ den Chip „Mein Gewand“ öffnen, „Gewand wird zu klein“ klicken. Es erscheinen „Gewand zu klein gemeldet“ und eine Meldung mit „Gemeldet.“; „Fertig“ schließt, der Chip zeigt „Gewand · gemeldet“.
     3. `alsMarkusZumPlan`. Unter „Bitte erledigen“ steht „Elias: Gewand wird zu klein (jetzt 140)“.
     4. „Neue Größe“ 145 wählen, dann „Erledigt“. Danach ist die Zeile weg.
     5. Im Reiter „Minis“ zeigt Elias „Gewand: 145“.
@@ -1249,7 +1707,8 @@ describe('P9f2b: gerechte Reihenfolge in den Ferien', () => {
 	});
 	it('nur eine Ferienwoche: das Team mit den wenigsten bisherigen Ferienwochen ist dran', () => {
 		const bisher = new Map([['a', 2], ['b', 2], ['c', 0]]);
-		expect(teamReihenfolge({ teams, wochen, ferienWochen: new Set(['w2']), ferienBisher: bisher })).toEqual([0, 2, 1]);
+		// nur Drehungen: c (Index 2) kommt auf Platz 1 → Startteam b
+		expect(teamReihenfolge({ teams, wochen, ferienWochen: new Set(['w2']), ferienBisher: bisher })).toEqual([1, 2, 0]);
 	});
 	it('Gleichstand: die bisherige Reihenfolge', () => {
 		const bisher = new Map([['a', 1], ['b', 1], ['c', 1]]);
@@ -1261,7 +1720,7 @@ describe('P9f2b: gerechte Reihenfolge in den Ferien', () => {
 		const sommer = new Set(['w4', 'w5', 'w6', 'w7', 'w8']);
 		expect(teamReihenfolge({ teams, wochen, ferienWochen: sommer, ferienBisher: bisher })).toEqual([1, 2, 0]);
 	});
-	it('mehr als 4 Teams: nur Drehungen', () => {
+	it('5 Teams: nur Drehungen, der Wechsel bleibt', () => {
 		const fuenf = [['a'], ['b'], ['c'], ['d'], ['e']];
 		const bisher = new Map([['a', 5], ['b', 0], ['c', 5], ['d', 0], ['e', 5]]);
 		const r = teamReihenfolge({
@@ -1270,7 +1729,7 @@ describe('P9f2b: gerechte Reihenfolge in den Ferien', () => {
 			ferienWochen: new Set(['w1', 'w3']),
 			ferienBisher: bisher
 		});
-		expect(r).toEqual([1, 2, 3, 4, 0]); // eine Permutation wäre [1, 0, 3, 2, 4]
+		expect(r).toEqual([1, 2, 3, 4, 0]); // ein Tausch wie [1, 0, 3, 2, 4] bräche den Wechsel und ist ausgeschlossen
 	});
 	it('Last je Team im Entwurf, Wochen für alle zählen nicht, Hinweis über dem fairen Anteil', () => {
 		const w = [
@@ -1381,19 +1840,12 @@ export const ferienWocheText = (w: FerienWoche): string => {
 - [ ] **Step 6: Implementierung** in `dienstwochen.ts`, unter `vorschlag`:
 
 ```ts
-/** Alle Reihenfolgen (für höchstens 4 Teams), die bisherige zuerst. */
-function permutationen(liste: number[]): number[][] {
-	if (liste.length <= 1) return [liste];
-	return liste.flatMap((x, i) =>
-		permutationen([...liste.slice(0, i), ...liste.slice(i + 1)]).map((r) => [x, ...r])
-	);
-}
-
 /**
  * Welches Team in welcher Reihenfolge dran ist (P9f2b §2.3): `r[k]` ist der
  * Index (in `teams`) des Teams auf Platz k; danach geht es im Wechsel weiter.
- * `wochen` sind die Wochenbeginne des Plans ohne Wochen für alle. Gesucht
- * wird unter allen Reihenfolgen (bis 4 Teams), sonst unter den Drehungen:
+ * `wochen` sind die Wochenbeginne des Plans ohne Wochen für alle. Der strikte
+ * Wechsel bleibt (User 20.11.): Gesucht wird nur unter den Drehungen, also
+ * welches Team anfängt:
  * (1) kleinste Spanne der Ferienwochen je Team, (2) bei Gleichstand weniger
  * Ferienwochen für Teams mit mehr `ferienBisher` (Durchschnitt der
  * Mitglieder), (3) sonst die bisherige Reihenfolge (nur echte Verbesserung
@@ -1411,8 +1863,7 @@ export function teamReihenfolge(e: {
 	const gleich = Array.from({ length: n }, (_, i) => i);
 	const ferien = e.wochen.map((b) => e.ferienWochen.has(b));
 	if (n < 2 || !ferien.some(Boolean)) return gleich;
-	const kandidaten =
-		n <= 4 ? permutationen(gleich) : gleich.map((_, d) => gleich.map((i) => (i + d) % n));
+	const kandidaten = gleich.map((_, d) => gleich.map((i) => (i + d) % n));
 	const schnitt = e.teams.map((t) =>
 		t.length ? t.reduce((s, id) => s + (e.ferienBisher?.get(id) ?? 0), 0) / t.length : 0
 	);
@@ -1786,11 +2237,11 @@ export function abfrageStarten(frist: string, anzahl?: number): Umkehr | null {
     - Liste der Ferien, die `[von, bis]` berühren. Darunter `Zeile` „Alle Ferien zeigen (n)“ zum Aufklappen.
     - Je Ferien: Name, `tagPunkt(von)–tagPunkt(bis)` (bei einem Tag nur ein Datum), `MehrMenue` mit „Bearbeiten“ und „Entfernen“.
     - Dialoge mit `Bestaetigung`:
-      - Eingabe: Titel „Ferien ergänzen“ bzw. „Ferien bearbeiten“, `bestaetigenText="Speichern"`, `pruefen` mit `ferienFehler`, Fehler mit `role="alert"`.
+      - Eingabe (`groesse="mittel"`, `icon="calendar-days"`): Titel „Ferien ergänzen“ bzw. „Ferien bearbeiten“, `bestaetigenText="Speichern"`, `pruefen` mit `ferienFehler`, Fehler mit `role="alert"`.
       - Entfernen: `gefaehrlich`, Knopf „Entfernen“.
       - Zurücksetzen: Titel „Ferien zurücksetzen?“, Text „Eigene Änderungen gehen verloren, es gelten wieder die hinterlegten OÖ-Schulferien.“, Knopf „Zurücksetzen“.
   - **`FerienAbfrageLeitung`:**
-    - InfoBox mit Anzahl und Knopf, Dialog wie im Test.
+    - InfoBox mit Anzahl und Knopf, Dialog wie im Test (`groesse="gross"`, `icon="calendar-days"`; links die Wochen, rechts Frist und Hinweis, über `dialog-spalten`).
     - `input type="date"` mit `min` morgen und `max` = Tag vor `erster`.
     - Laufende Abfrage als `karte` mit `MinisStatus ton="wartet"` und dem Stand-Text.
     - „Noch offen: …“ über `und` aus `dran.ts`; die Familien werden mit „; “ getrennt.
@@ -1807,79 +2258,80 @@ export function abfrageStarten(frist: string, anzahl?: number): Umkehr | null {
 - [ ] **Step 4:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/leitung/minis` → PASS.
 - [ ] **Step 5: Commit** → „P9f2b Task 7: Leitung – Ferien pflegen, Familien nach Ferien fragen, Marke „Ferien“ und Team-Hinweis“.
 
-### Task 8: Familie – Karte „Seid ihr in den Ferien weg?“, E2E Ferien
+### Task 8: Familie – Ferien-Abfrage in „Bitte antworten“ mit Dialog, E2E Ferien
 
 **Files:**
-- Create: `src/lib/components/minis/FerienAbfrageKarte.svelte`
-- Modify: `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`, `src/lib/components/minis/p9f2b.svelte.spec.ts`, `src/routes/minis-p9f2b.e2e.ts`
+- Create: `src/lib/components/minis/FerienAbfrageDialog.svelte`
+- Modify: `src/lib/minis/antworten.ts` und `.spec.ts` (Art `ferien`), `src/routes/minis/+page.svelte`, `src/routes/minis/minis.svelte.spec.ts`, `src/lib/components/minis/p9f2b.svelte.spec.ts`, `src/routes/minis-p9f2b.e2e.ts`
 
 **Interfaces:**
 - Consumes: `meineFerienAbfrage`, `darfFerienAntworten`, `ferienAntworten`, `darfNirgendsWeg`, `nirgendsWeg` (Task 6); `ferienWocheText`, `tagPunkt` (Task 5).
-- Produces: `<FerienAbfrageKarte abfrage={MeineFerienAbfrage} name={(id: string) => string} fuerKind={boolean} darf={(miniId: string) => boolean} darfNirgends={boolean} onspeichern={(miniId: string, wochen: string[]) => void} onnirgends={() => void} />`
+- Produces: `AntwortSache` bekommt `| { art: 'ferien'; id: 'ferien'; abfrageId: string; start: string }` (`start` = Frist, `bitteAntworten` bekommt `ferien?: { abfrageId: string; frist: string; beantwortet: boolean }`); `<FerienAbfrageDialog bind:offen abfrage={MeineFerienAbfrage} name={(id: string) => string} fuerKind={boolean} darf={(miniId: string) => boolean} darfNirgends={boolean} onspeichern={(miniId: string, wochen: string[]) => void} onnirgends={() => void} />`
 
 - [ ] **Step 1: Failing tests:**
-  - `p9f2b.svelte.spec.ts`:
-    - Eltern mit zwei Kindern: Überschrift „Seid ihr in den Ferien weg?“, Text „Bitte bis 27.11. ankreuzen. …“.
+  - `antworten.spec.ts`: Mit offener, noch unbeantworteter Abfrage steht `{ art: 'ferien', id: 'ferien', start: frist }` nach Datum einsortiert in der Liste; beantwortet (oder „nirgends weg“) fehlt sie.
+  - `p9f2b.svelte.spec.ts` (`FerienAbfrageDialog`, `groesse="mittel"`, `icon="calendar-days"`):
+    - Eltern mit zwei Kindern: Titel „Seid ihr in den Ferien weg?“, Erklärung „Bitte bis 27.11. ankreuzen. …“.
     - Je Kind eine Gruppe (`fieldset`, `legend` Name) mit Checkboxen je `ferienWocheText`.
     - Häkchen setzen und „Speichern“ (`ErfolgKnopf`, `aria-label` „Speichern für Jonas“) rufen `onspeichern('k-jonas', ['2027-02-14'])`.
     - Vorhandene Antworten sind vorbelegt.
     - „Wir sind nirgends weg“ ruft `onnirgends`. Bei `nirgends: true` steht `MinisStatus` „Danke! Ihr seid nirgends weg.“.
-    - Jugendliche (`fuerKind` false): Überschrift „Bist du in den Ferien weg?“, keine `legend`, Knopf „Ich bin nirgends weg“.
+    - Jugendliche (`fuerKind` false): Titel „Bist du in den Ferien weg?“, keine `legend`, Knopf „Ich bin nirgends weg“.
+    - „Abbrechen“ ändert nichts.
   - `minis.svelte.spec.ts`:
     - Als Leitung eine Abfrage mit Test-Ferien starten, Rolle Elias, Seite rendern.
-    - Die Karte hat die ID `ferien`.
+    - In „Bitte antworten“ steht die Zeile „Ferienwochen angeben“ (ID `ferien`) mit Frist „bis 27.11.“ und Knopf „Antworten“, der den Dialog öffnet.
     - Häkchen, dann „Speichern“: Meldung „Gespeichert. Danke!“ mit „Rückgängig“.
-    - Im Abschnitt „Mehr“ zählt „Wann ich nicht kann“ einen Zeitraum mehr.
-    - Ohne Abfrage gibt es keine Karte.
+    - Der Chip „{n}× kann nicht“ in „Meine Minis“ zählt einen Zeitraum mehr.
+    - Ohne Abfrage gibt es keine Zeile.
 - [ ] **Step 2:** FAIL.
-- [ ] **Step 3: `FerienAbfrageKarte.svelte`:**
-  - `section id="ferien" class="karte"` mit `aria-labelledby`.
-  - Text: „Bitte bis {tagPunkt(frist)} ankreuzen. Wer weg ist, wird in diesen Wochen nicht eingeteilt.“
+- [ ] **Step 3: `FerienAbfrageDialog.svelte`** auf `Bestaetigung groesse="mittel"`, `bestaetigenText="Fertig"` (die Aktionen sind `ErfolgKnopf`e im Inhalt):
+  - Erklärung: „Bitte bis {tagPunkt(frist)} ankreuzen. Wer weg ist, wird in diesen Wochen nicht eingeteilt.“
   - Je Kind lokale Auswahl (`$state`, aus `abfrage.kinder` vorbelegt), Checkboxen mit 44-px-Zeilen.
   - `ErfolgKnopf variante="haupt"` „Speichern“ mit `ansage="Gespeichert"` und `pruefen={() => darf(miniId)}`.
   - Unten `ErfolgKnopf variante="leise"` „Wir sind nirgends weg“ / „Ich bin nirgends weg“ mit `ansage="Danke"` und `pruefen={() => darfNirgends}`.
 - [ ] **Step 4: Seite:**
   - `const ferienAbfrage = $derived(meineFerienAbfrage())`.
-  - Im Bereich `'meine'` direkt nach `VorDemDienst` einbinden.
+  - `bitteAntworten` (T0f) bekommt die Abfrage mit; die Zeile `ferien` rendert die Seite im `zeile`-Snippet von `BitteAntworten` (Icon `calendar-days`, Titel „Ferienwochen angeben“, Meta „bis {tagPunkt(frist)}“, Knopf „Antworten“).
+  - Der Untertitel (`familienSatz`) zählt die Abfrage als Sache mit.
   - Handler:
     - `const u = ferienAntworten(id, wochen); melden(u ? 'Gespeichert. Danke!' : 'Das war nicht möglich.', u ? { rueckgaengig: u } : undefined)`;
     - nirgends: „Danke für die Antwort.“.
-  - Die Glocke führt mit `/minis#ferien` auf die Seite. Im Bereich „meine“ springt der Browser zur ID. Prüfen, dass `afterNavigate` (Parameter `bereich`) den Sprung nicht stört.
+  - Die Glocke führt mit `/minis#ferien` auf die Seite. Im Bereich „meine“ springt der Browser zur Zeile mit der ID `ferien`. Prüfen, dass `afterNavigate` (Parameter `bereich`) den Sprung nicht stört.
 - [ ] **Step 5: E2E** in `minis-p9f2b.e2e.ts`, Test „Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtigt (P9f2b)“.
   - **Vorab prüfen:** Liegen mit den echten Daten Ferienwochen in `planZeitraum()` am Teststichtag? `demoStichtag` setzt nach dem 12.12. auf den 13.10. zurück, der früheste Start ist dann um den 10.1.2027, 13 Wochen lang. Darin sollten die Semesterferien 2027 liegen.
   - Falls nicht, legt der Test zuerst über „Ferien ergänzen“ eigene Ferien an. Das Datum liest er aus dem Kopf von „Neuer Plan“ (erste Woche + 7 Tage) und schreibt es in die Felder.
   - Ablauf:
     1. `direktAls(page, 'minis', '/leitung/minis')`, Reiter „Neuer Plan“, „Familien nach Ferien fragen“, dann „Fragen“ mit der vorgeschlagenen Frist. Meldung „Die Familien sind gefragt.“.
-    2. `kontoWechseln(page, /Mitglied ab 18/)`, `ueberAktivitaeten(page, 'Minis')`. Die Region „Bist du in den Ferien weg?“ ist sichtbar. Erste Checkbox anhaken, „Speichern“, dann „Gespeichert. Danke!“.
+    2. `kontoWechseln(page, /Mitglied ab 18/)`, `ueberAktivitaeten(page, 'Minis')`. In „Bitte antworten“ „Antworten“, der Dialog „Bist du in den Ferien weg?“ öffnet. Erste Checkbox anhaken, „Speichern“, dann „Gespeichert. Danke!“, „Fertig“. Die Zeile ist aus „Bitte antworten“ verschwunden.
     3. `alsMarkusZumPlan`, Reiter „Neuer Plan“: „1 von … Familien hat geantwortet“.
     4. „Vorschlag erstellen“: Mindestens eine Woche trägt die Marke „Ferien“.
     5. Reiter „Minis“: Die Zeile von Elias zeigt „1 Zeitraum „kann nicht““. Dass `vorschlag` verhinderte Minis auslässt, prüfen die Einheitstests (Task 6).
   - Ausführen: `npx playwright test src/routes/minis-p9f2b.e2e.ts` → grün (handy, pc).
-- [ ] **Step 6:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/minis` → PASS.
-- [ ] **Step 7: Commit** → „P9f2b Task 8: Familie – Ferien-Abfrage beantworten, E2E Ferien“.
+- [ ] **Step 6:** `npx vitest run --maxWorkers=2 src/lib/minis src/lib/components/minis src/routes/minis` → PASS. Die Ferien-Dialoge (Task 7 und 8) in `src/routes/minis-dialoge.e2e.ts` aufnehmen.
+- [ ] **Step 7: Commit** → „P9f2b Task 8: Familie – Ferien-Abfrage in „Bitte antworten“ beantworten, E2E Ferien“.
 
 **Block-Review 2** (Task 5–8):
 - Ferientabelle: Quelle und Datum im Kommentar, nichts geraten.
 - 3/4-Grenze und Jahreswechsel.
-- Reihenfolge-Regel: (1)–(3), ≤ 4 Teams Permutationen, sonst Drehungen; die Spanne ist im Wechsel unveränderlich, siehe Kommentar.
+- Reihenfolge-Regel: (1)–(3), nur Drehungen (Startteam), der strikte Wechsel bleibt; die Spanne ist im Wechsel unveränderlich, siehe Kommentar.
 - `teamJeWoche` stimmt nach dem Umordnen.
 - Antworten nur als markierte Zeiträume; Ändern ersetzt nur diese.
 - Familie gleich `familie ?? id`.
 - Glocke ohne Namen, Erinnern einmal am Tag.
-- Dialoge: „Abbrechen“ ändert nichts.
+- Dialoge: „Abbrechen“ ändert nichts; Größe gesetzt und in `minis-dialoge.e2e.ts` aufgenommen.
 
 ---
 
 ## Block 3 – Abschied (Spez. §3)
 
-### Task 9: Reine Regeln Abschied, aktive Minis, `einsaetze` ohne Zeitgrenze
+### Task 9: Reine Regeln Abschied, aktive Minis
 
 **Files:**
 - Create: `src/lib/minis/abschied.ts`, `src/lib/minis/abschied.spec.ts`
 - Modify:
   - `src/lib/demo/minis.ts` (`MiniMerkmale.ausgeschieden`, `minisAus` mit `heute`) und `src/lib/demo/minis.spec.ts`
   - `src/lib/demo/minisAktionen.svelte.ts` (`alleMinis`, `alleMinisMitEhemaligen`, `istMeinMini`, `istMeinKind`) und `.spec.ts`
-  - `src/lib/minis/gerechtigkeit.ts` (`einsaetze` mit `seit`) und `.spec.ts`
   - Aufrufer von `alleMinis` für Namen (Liste in Step 6)
 
 **Interfaces:**
@@ -1888,7 +2340,6 @@ export function abfrageStarten(frist: string, anzahl?: number): Umkehr | null {
   - `minisAus(kinder, merkmale, hand?, heute?)`;
   - `alleMinis` nur aktive, `alleMinisMitEhemaligen`;
   - `istMeinMini` nur aktive, `istMeinKind` auch ehemalige;
-  - `einsaetze({ …, seit? })`.
 
 - [ ] **Step 1: Failing tests** `src/lib/minis/abschied.spec.ts`. Die Daten sind erfunden; 1.3.2026 ist ein Sonntag.
 
@@ -2015,8 +2466,8 @@ describe('Abschied (P9f2b §3)', () => {
     - Nach `demo.minisMerkmale['k-elias'] = { ausgeschieden: { am: <heute>, gemeldetVon: 'leitung' } }` fehlt Elias in `alleMinis()`, steht aber in `alleMinisMitEhemaligen()`.
     - Als Elias: `istMeinMini('k-elias')` ist false, `istMeinKind('k-elias')` ist true.
     - Mit `am` = morgen ist `istMeinMini` noch true.
-  - `gerechtigkeit.spec.ts`: Ein Gottesdienst vor 14 Monaten zählt ohne `seit` nicht, mit `seit: '0000-01-01'` zählt er. Ein bestätigter Extra-Dienst vor 14 Monaten ebenso.
-- [ ] **Step 3:** `npx vitest run --maxWorkers=2 src/lib/minis/abschied.spec.ts src/lib/minis/gerechtigkeit.spec.ts src/lib/demo/minis.spec.ts src/lib/demo/minisAktionen.spec.ts` → FAIL.
+  - (`einsaetze` mit `seit` ist schon in T0g gebaut und getestet.)
+- [ ] **Step 3:** `npx vitest run --maxWorkers=2 src/lib/minis/abschied.spec.ts src/lib/demo/minis.spec.ts src/lib/demo/minisAktionen.spec.ts` → FAIL.
 
 - [ ] **Step 4: Implementierung** `src/lib/minis/abschied.ts`:
 
@@ -2109,12 +2560,12 @@ export function abschiedFolgen(e: {
     - Ohne `erster`, oder wenn `monatJahr(erster) === ende`: nur `ende`.
     - Sonst `${monatJahr(erster)} – ${ende}`.
 
-- [ ] **Step 5: `minisAus` und `einsaetze`.**
+- [ ] **Step 5: `minisAus`.**
   - `minisAus(kinder, merkmale, hand = {}, heute?: string)`:
     - `heute` filtert `!heute || !istAusgeschieden(merkmale[k.id], heute)`.
     - Die Namen (`anzeigeNamen`) und Familien bleiben über **alle** Minis berechnet, damit Namen gleich bleiben, wenn jemand aufhört. Gefiltert wird erst am Ende.
   - `MiniMerkmale` bekommt `ausgeschieden?: Ausgeschieden`.
-  - `einsaetze(e)` bekommt `seit?: string` mit `const grenze = e.seit ?? archivGrenze(tagVon(e.jetzt))`. Den Doc-Kommentar ergänzen.
+  - `meineMiniZahlen` (T0g) und `MeineMinis` auf `istMeinKind` umstellen, damit Ehemalige in „Meine Minis“ bleiben.
 
 - [ ] **Step 6: Aktive Minis in den Aktionen.**
   - Neu in `minisAktionen.svelte.ts`:
@@ -2139,7 +2590,7 @@ export const istMeinKind = (kindId: string | undefined) =>
     - Jede Stelle bekommt im Commit-Text eine Zeile (Datei: Namen/Auswahl).
     - `MinisPflegen` zeigt `alleMinis()` (aktive). Die Ehemaligen folgen in Task 11.
 - [ ] **Step 7:** Tests von Step 3 → PASS, danach `npx vitest run --maxWorkers=2 src/lib` → grün (Startzahlen unverändert, weil niemand ausgeschieden ist).
-- [ ] **Step 8: Commit** → „P9f2b Task 9: Abschied-Regeln, aktive Minis, einsaetze ohne Zeitgrenze“.
+- [ ] **Step 8: Commit** → „P9f2b Task 9: Abschied-Regeln, aktive Minis“.
 
 ### Task 10: Abschied-Aktionen, Folgen mit Umkehr, „Bitte erledigen“-Art `abschied`
 
@@ -2149,13 +2600,13 @@ export const istMeinKind = (kindId: string | undefined) =>
   - `src/lib/demo/zustand.svelte.ts` (`minisAbschiede`)
   - `src/lib/demo/minisExtras.svelte.ts` (`extrasNachAbschied`)
   - `src/lib/demo/minisAktionen.svelte.ts` (`planZeitraeume`)
-  - `src/lib/demo/minisAnwesenheit.svelte.ts` (`einsaetzeAlle`)
+  - `src/lib/demo/minisAnwesenheit.svelte.ts` (nur `planZeitraeume` statt `demo.zeitraeume`; `einsaetzeAlle` gibt es seit T0g)
   - die Stellen mit `demo.zeitraeume` für Verfügbarkeit (Step 4)
   - `src/lib/minis/leitung.ts` und `leitung.spec.ts` (Art `abschied`)
 
 **Interfaces:**
 - Consumes: alles aus `abschied.ts` (Task 9); `alleMinisMitEhemaligen`, `istMeinMini`, `istMeinKind`, `darfPlanFuehren`, `jetztLokal` (Task 9 bzw. bestehend); `merkmaleSchreiben` (Task 1); `bestaetigungAufheben` (minisExtras, intern); `alleGottesdienste`; `glockeMelden`, `kennungenFuerKind`, `meldungenEntfernen`, `neueId`.
-- Produces: `minisAbschied.svelte.ts` laut Interface-Index; `extrasNachAbschied`, `planZeitraeume`, `einsaetzeAlle`, `AbschiedZuErledigen`, Art `abschied` in `Erledigen` und der 8. Parameter von `bitteErledigen`.
+- Produces: `minisAbschied.svelte.ts` laut Interface-Index; `extrasNachAbschied`, `planZeitraeume`, `AbschiedZuErledigen`, Art `abschied` in `Erledigen` und der 8. Parameter von `bitteErledigen`.
 
 - [ ] **Step 1: Failing tests** `src/lib/demo/minisAbschied.spec.ts`:
   - Helfer wie in `minisExtras.spec.ts`.
@@ -2247,7 +2698,7 @@ describe('P9f2b Abschied – Leitung', () => {
 		expect(abschiedNachfragen(a.id)).toBeNull(); // schon nachgefragt
 		const u = abschiedDochNicht(a.id);
 		expect(offeneAbschiede()).toEqual([]);
-		const glocke = demo.meldungen.find((m) => m.id === `minis-abschied:${a.id}`)!;
+		const glocke = demo.meldungen.find((m) => m.id === `minis-abschied:${a.id}:dochnicht`)!;
 		expect(glocke.text).toBe('Der gemeldete Abschied bei den Minis gilt nicht. Die Minis-Verantwortlichen melden sich bei euch.');
 		expect(glocke.text).not.toContain('Elias');
 		expect(glocke.an).toEqual(kennungenFuerKind('k-elias'));
@@ -2256,7 +2707,7 @@ describe('P9f2b Abschied – Leitung', () => {
 		expect(darfAbschiedMelden('k-elias')).toBe(true);
 		alsLeitung();
 		u!();
-		expect(demo.meldungen.some((m) => m.id === `minis-abschied:${a.id}`)).toBe(false);
+		expect(demo.meldungen.some((m) => m.id === `minis-abschied:${a.id}:dochnicht`)).toBe(false);
 		expect(offeneAbschiede()[0].stand).toBe('nachfragen');
 	});
 	it('Verabschieden durch die Leitung, Ehemalige, Kommt zurück ohne Plan-Einteilung', () => {
@@ -2307,16 +2758,13 @@ describe('P9f2b Abschied – Leitung', () => {
     - Schlüssel `abschied-${e.abschiedId}`; `erledigenStart` liefert für `abschied` (wie für `gewand`) `e.am`.
     - Der 8. Parameter `abschied` wird wie `gewand` angehängt.
 
-- [ ] **Step 4: `planZeitraeume` und `einsaetzeAlle`.**
+- [ ] **Step 4: `planZeitraeume`** (`einsaetzeAlle` steht seit T0g bereit).
 
 ```ts
 // minisAktionen.svelte.ts
 /** Zeiträume „kann nicht“ plus Abschiede ab ihrem Tag (P9f2b §3.3): für Vorschlag und Vertretung. */
 export const planZeitraeume = (): Zeitraum[] => [...demo.zeitraeume, ...abschiedsZeitraeume(demo.minisMerkmale)];
 
-// minisAnwesenheit.svelte.ts
-/** Wie einsaetzeJetzt, aber ohne 12-Monats-Grenze (Dankesblatt, Verlauf). Rechte prüft der Aufrufer. */
-export function einsaetzeAlle(): Map<string, Einsatz> { /* wie einsaetzeJetzt, ohne darfPlanFuehren, mit seit: '0000-01-01' */ }
 ```
 
   - `demo.zeitraeume` durch `planZeitraeume()` ersetzen, wo es um Verfügbarkeit geht:
@@ -2434,6 +2882,8 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
   - `abschiedBestaetigen(id)`:
     - nur Leitung und `offen(a)`.
     - `stand = 'bestaetigt'`, `entschiedenAm = jetztLokal()`, dann `folgenAnwenden(a.miniId, a.ab, a.von)`.
+    - Glocke an die Familie, ohne Namen (User 20.11.): `{ id: `minis-abschied:${a.id}:bestaetigt`, art: 'minis', text: 'Der Abschied ist bestätigt. Danke fürs Ministrieren!', pfad: '/minis', an: kennungenFuerKind(a.miniId) }`. Die Umkehr nimmt sie mit `meldungenEntfernen` zurück.
+    - Test dazu in `minisAbschied.spec.ts`: Nach `abschiedBestaetigen` gibt es die Glocke mit genau diesem Text, ohne „Elias“, an `kennungenFuerKind('k-elias')`; nach der Umkehr ist sie weg. Dasselbe für `verabschieden`.
     - Die Umkehr nimmt die Folgen zurück und setzt `stand` und `entschiedenAm` auf die vorherigen Werte.
     - **Ist `a.ab` schon vorbei** (Nachfragen dauerte länger): Die Folgen gelten ab `heute()`, nicht ab `a.ab`, damit keine vergangene Woche verändert wird. Das `ausgeschieden.am` ist dann `max(a.ab, heute())`. Dafür gibt es einen eigenen Test.
   - `abschiedNachfragen`:
@@ -2442,12 +2892,12 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - Umkehr.
   - `abschiedDochNicht`:
     - bei `offen(a)`: `stand = 'doch-nicht'`, `entschiedenAm`.
-    - Glocke `{ id: `minis-abschied:${a.id}`, art: 'minis', text: 'Der gemeldete Abschied bei den Minis gilt nicht. Die Minis-Verantwortlichen melden sich bei euch.', pfad: '/minis', an: kennungenFuerKind(a.miniId) }`.
+    - Glocke `{ id: `minis-abschied:${a.id}:dochnicht`, art: 'minis', text: 'Der gemeldete Abschied bei den Minis gilt nicht. Die Minis-Verantwortlichen melden sich bei euch.', pfad: '/minis', an: kennungenFuerKind(a.miniId) }`.
     - Umkehr samt `meldungenEntfernen`.
   - `verabschieden(kindId, ab)`:
     - nur Leitung, Kind in `alleMinis()` (aktiv), `abschiedFehler({ ab }, heute())`, kein offener Abschied des Kindes und **kein gesetztes Merkmal `ausgeschieden`**. Sonst gäbe es bei einem bestätigten Abschied in der Zukunft einen zweiten Abschied mit doppelten Folgen.
     - Neuer Eintrag `von: 'leitung'`, `stand: 'bestaetigt'`, `entschiedenAm`.
-    - `folgenAnwenden(kindId, ab, 'leitung')`.
+    - `folgenAnwenden(kindId, ab, 'leitung')` und dieselbe Glocke „Der Abschied ist bestätigt. Danke fürs Ministrieren!“ (`minis-abschied:${id}:bestaetigt`).
     - Gibt es schon einen offenen Abschied der Familie, nimmt die Oberfläche stattdessen „Bestätigen“.
   - `kommtZurueck(kindId)`:
     - nur Leitung und `!!demo.minisMerkmale[kindId]?.ausgeschieden`, also auch bei einem bestätigten Abschied, dessen Tag noch kommt (Spez.-Beispiel „ab 1. März“). `istEhemalig` reicht hier nicht.
@@ -2499,11 +2949,11 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - Knöpfe „Melden“ / „Abbrechen“. Ein Datum gestern zeigt „Das Datum darf nicht in der Vergangenheit liegen.“, `onmelden` wird nicht gerufen.
     - Gültig: `onmelden({ ab, grund })`. „Abbrechen“ ruft nur `onabbrechen`.
   - **`AbschiedDialog` (`fuer="leitung"`):** Titel „Elias verabschieden“, Knopf „Verabschieden“. Unter dem Datum steht live `folgen(ab)` (`aria-live="polite"`). Es gibt kein Grund-Feld, denn den Grund trägt nur die Familie ein.
-  - **`MeineMinis`:**
-    - Je aktivem Kind ein `MehrMenue` „Mehr zu Elias“ mit „Hört auf“ und „Verlauf“ (Link).
+  - **`MeineMinis`** (aus T0g; über `menue` und `status`):
+    - Das ⋯-Menü „Mehr zu Elias“ bekommt für aktive Kinder „Hört auf“ (nach „Kann nicht eintragen“).
     - Mit `abschied` Stand `offen`: `MinisStatus ton="wartet"` „Abschied gemeldet · wartet auf Bestätigung“ und `ErfolgKnopf` „Zurückziehen“ (`ansage="Zurückgezogen"`).
     - Bestätigt mit `ab` in der Zukunft: „Hört auf ab 1. März“ (`ton="wartet"`).
-    - Ehemalig: `MinisStatus ton="gut"` „Ehemalige*r Mini · danke!“ (die Spez. schreibt das so), Links „Verlauf“ und „Dankesblatt drucken“. Kein Gewand, kein „Hört auf“.
+    - Ehemalig: `MinisStatus ton="gut"` „Ehemalige*r Mini · danke!“ (die Spez. schreibt das so); im ⋯ „Dankesblatt drucken“ (Link), die Chips zeigen nur noch „Verlauf“ bzw. bis Task 14 „Vergangene Wochen“. Kein Gewand-Chip, kein „Kann nicht“, kein „Hört auf“.
   - **`MinisPflegen`:**
     - ⋯ bei Elias hat „Verabschieden“, das öffnet `AbschiedDialog fuer="leitung"`.
     - „Verabschieden“ im Dialog führt zur Meldung „Elias ist verabschiedet.“ mit Rückgängig. Elias steht danach unter „Ehemalige (1)“, eingeklappt (`aria-expanded="false"`).
@@ -2521,7 +2971,7 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - `pruefen` über `abschiedFehler`, Fehler mit `role="alert"`.
     - Das Grund-Feld ist eine `textarea` mit `maxlength={ABSCHIED_GRUND_MAX}`.
   - **`MeineMinis`:**
-    - Das Menü und die Status-Zeilen kommen in die bestehende Kinderkarte aus Task 3.
+    - Menü-Einträge über `menue(m)`, die Status-Zeile über das Snippet `status` der Kinderzeile (T0g); keine eigene Karte.
     - `onabschied(id, e)` ruft `abschiedMelden`, dann `melden('Abschied gemeldet.', { rueckgaengig })`.
     - Zurückziehen: Meldung „Zurückgezogen.“ mit Rückgängig.
     - `/minis` reicht Pfade und Funktionen durch. Die Liste der Kinder kommt aus `meineMiniIds().filter(istMeinKind)`, also mit Ehemaligen.
@@ -2529,8 +2979,9 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - Eintrag „Verabschieden“ im ⋯-Menü der aktiven Zeile.
     - Darunter `Zeile` „Ehemalige (n)“ zum Aufklappen, darin `ehemalige()` mit ⋯ („Kommt zurück“, „Verlauf“, „Dankesblatt drucken“).
     - Die Verlauf-Links kommen in Task 14 dazu. Hier stehen nur die Pfade `/leitung/minis/verlauf/{id}` und `/minis/danke/{id}`.
+  - **`AbschiedDialog`** hat `groesse="mittel"`, `icon="user"`; „Abschied bestätigen?“, „Abschied gilt nicht?“ und „… kommt zurück?“ bleiben `klein`. Alle in `src/routes/minis-dialoge.e2e.ts` aufnehmen.
   - **„Bitte erledigen“:**
-    - Neuer Zweig für `art === 'abschied'`, mit Icon `user` und der Zeit aus `Datumsmarke` (`am`).
+    - Neuer Zweig für `art === 'abschied'` als `ErledigenZeile` (T0c) mit `datum` aus `am`, `gedaempft` bei `nachfragen`.
     - Der Grund steht in einer zweiten Zeile, klein, für die Leitung.
     - `nachfragen` gibt der Zeile die Klasse `gedaempft` (Tokens, kein `opacity` unter 0.6 für Text, Kontrast prüfen).
     - Die Meldungen: „Abschied bestätigt.“, „Nachfragen vermerkt.“, „Abschied gilt nicht.“
@@ -2595,7 +3046,8 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
 - `planZeitraeume` an allen Verfügbarkeits-Stellen.
 - Startzahlen unverändert.
 - Dankesblatt: nur eigenes Kind oder Leitung, A4-Druck ohne Seitenrahmen.
-- Glocke „Doch nicht“ ohne Namen.
+- Glocken „Doch nicht“ und „bestätigt“ ohne Namen.
+- Hört auf/Dankesblatt im ⋯ von „Meine Minis“, Abschied in „Bitte erledigen“ als `ErledigenZeile`, neue Dialoge in `minis-dialoge.e2e.ts`.
 
 ---
 
@@ -2917,7 +3369,7 @@ export function verlauf(miniId: string, d: VerlaufDaten): VerlaufEintrag[] {
     - Rollen-Schutz wie die anderen `/leitung`-Seiten (Layout).
     - Für Nicht-Leitung zusätzlich `darfPlanFuehren()` prüfen.
   - **Einbindung:**
-    - `MeineMinis`: Link „Verlauf“ (im ⋯ und bei Ehemaligen sichtbar) auf `/minis/verlauf/{id}`.
+    - `MeineMinis`: Der Chip „Vergangene Wochen“ (T0g) wird zum Chip „Verlauf“ (Icon `history`, `aria-label` „Verlauf von {name}“), der auf `/minis/verlauf/{id}` führt (Unterseite statt Dialog, wegen Filter, Suche und Druck). `VergangeneDialog` entfällt, wenn nichts mehr darauf verweist; seine Tests in `minis.svelte.spec.ts` auf den Chip umstellen.
     - `MinisPflegen`: Der Name jedes Minis (aktiv und ehemalig) wird ein Link auf `/leitung/minis/verlauf/{id}`, `aria-label` „Verlauf von {name}“. Das ⋯-Menü bekommt dazu den Eintrag „Verlauf“.
   - Komponententest in `minis-pflegen.svelte.spec.ts`: Der Link „Verlauf von Elias“ hat das richtige `href`.
 - [ ] **Step 5: E2E** in `minis-p9f2b.e2e.ts`:
@@ -2928,7 +3380,7 @@ export function verlauf(miniId: string, d: VerlaufDaten): VerlaufEintrag[] {
     4. Den Titel der ersten Zeile lesen, im Suchfeld eingeben: Mindestens 1 Zeile, alle enthalten den Text.
     5. „zzz“: „Keine Einträge für diese Auswahl.“
   - **„Fremdes Kind“** (eigener Test, darf neu laden): `direktAls(page, 'mitglied', '/minis/verlauf/<ID eines anderen Startkindes aus der Gruppe minis>')` zeigt „Diesen Verlauf kannst du nicht sehen.“ und nennt keinen Namen.
-  - **Familie:** `direktAls(page, 'mitglied', '/minis')`, ⋯ „Mehr zu Elias“, „Verlauf“, `h1` „Verlauf von Elias“.
+  - **Familie:** `direktAls(page, 'mitglied', '/minis')`, in „Meine Minis“ der Chip „Verlauf“, `h1` „Verlauf von Elias“.
   - Ausführen: `npx playwright test src/routes/minis-p9f2b.e2e.ts` → grün (handy, pc).
 - [ ] **Step 6:** `npx vitest run --maxWorkers=2 src/lib/components/minis src/routes/minis src/routes/leitung/minis src/lib/icons.spec.ts` → PASS.
 - [ ] **Step 7: Commit** → „P9f2b Task 14: Verlauf-Ansicht mit Filter, Suche und Druck für Leitung und Familie, E2E Verlauf“.
@@ -2966,7 +3418,7 @@ grep -rnE "\.filter\(|splice\(|delete |archivGrenze|Gelöscht|gelöscht|entfernt
   - `gerechtigkeit.ts` (`archivGrenze` in `einsaetze`): (a).
   - Extra zurückziehen, Gewand und Abschied zurückziehen: (b).
   - `extraBereinigt`: (f).
-  - Vertretung zurückziehen: (b), solange unbestätigt. Wird eine **bestätigte** Vertretung gelöscht (z. B. „Doch selbst“ nach der Bestätigung), dann (e): als Status behalten, oder im Bericht als offene Frage nennen, wenn die Umstellung über P9f2b hinausgeht.
+  - Vertretung zurückziehen: (b), solange unbestätigt. Wird eine **bestätigte** Vertretung entfernt (z. B. `entfernen` in `minisAktionen.svelte.ts` bei „Doch selbst“ oder beim Ablehnen nach der Bestätigung), dann (e), so entschieden (User 20.11.): `Vertretung` bekommt `zurueckgenommen?: string` (Zeitstempel); statt `splice` wird das Feld gesetzt, alle Leser (`dientBei`, `eingeteiltBei`, offene/wartende Listen, `ersatzMeldungen`, Verlauf) ignorieren solche Einträge, der Verlauf zeigt sie als „zurückgenommen“ (`abgesagt`). Die Umkehr löscht das Feld wieder. Eigener Test je Aufrufer.
   - Proben-Antwort ändern: überschreibt die alte Antwort. Das bleibt, denn der Verlauf zeigt den letzten Stand. Im Bericht nennen.
 - [ ] **Step 2: Absichern.** In `verlauf.spec.ts` ein Test „Verlauf hat keine Zeitgrenze“: Eine Woche aus 2019 mit `jetzt` 2026 erscheint, und `verlaufSumme` zählt sie. Dazu jede (e)-Umstellung mit einem eigenen Test im zugehörigen Spec.
 - [ ] **Step 3: Prüfliste L15 ergänzen.** Die bestehende Zeile ergänzen, keine neue Nummer. In der Spalte „Was die App macht“:
@@ -3004,7 +3456,7 @@ grep -rnE "\.filter\(|splice\(|delete |archivGrenze|Gelöscht|gelöscht|entfernt
   - `npx prettier --check src` und `npx eslint src` → sauber;
   - `npm run check` → 0 Fehler, 0 Warnungen;
   - `npx vitest run --maxWorkers=2` → alles grün. Ausdrücklich dabei: `icons.spec.ts`, `bilder.spec.ts` und der Glocken-Test, der Namen in Glocken-Texten verbietet (`grep -rln "Glocke\|meldungen" src/lib/*.spec.ts`);
-  - `npx playwright test --list | grep -c "p9f2b\|P9f2b"` (mindestens 4 Tests × 2 Projekte), dann `npx playwright test` → grün.
+  - `npx playwright test --list | grep -c "p9f2b\|P9f2b"` (mindestens 4 Tests × 2 Projekte), dann `npx playwright test` → grün; `src/routes/minis-dialoge.e2e.ts` enthält alle Dialoge aus Block 0–4 (Liste aus T0h, Step 1, gegen `grep -rn "<Bestaetigung\|Dialog " src/routes/minis src/routes/leitung/minis src/lib/components/minis` abgleichen).
 - [ ] **Step 2: Startzahlen.** Mit frischem Zustand zeigt `/leitung/minis` „Heute (2)“ und „Zwei Dinge warten auf euch.“; `/minis` zeigt dieselbe Zahl „Gesucht (n)“ wie auf P9f2a.
 - [ ] **Step 3: Sichtung.**
   - `npm run build`, dann `npm run preview`.
