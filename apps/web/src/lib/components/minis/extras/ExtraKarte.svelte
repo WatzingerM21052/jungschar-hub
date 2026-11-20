@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
@@ -174,10 +175,11 @@
 								: 'Eingeteilt von den Minis-Verantwortlichen'}
 						/>
 						<div class="antwort">
-							<Knopf
+							<ErfolgKnopf
 								variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 								aria-label="Passt{fuer} ({wann})"
-								onclick={() => onpasst(mini)}>Passt</Knopf
+								ansage="Danke, eingetragen"
+								onaktion={() => onpasst(mini)}>Passt</ErfolgKnopf
 							>
 							<Knopf
 								variante="leise"
@@ -199,19 +201,22 @@
 							<!-- Gemeldet, aber inzwischen von anderen besetzt (Review M8). -->
 							<MinisStatus ton="alle" text="Schon besetzt" />
 						{/if}
-						<Knopf
+						<ErfolgKnopf
 							variante="leise"
+							ton="neutral"
 							aria-label="Zurückziehen: Meldung {mitName ? `von ${n} ` : ''}für {wann}"
-							onclick={() => onzurueckziehen(mini)}>Zurückziehen</Knopf
+							ansage="Zurückgezogen"
+							onaktion={() => onzurueckziehen(mini)}>Zurückziehen</ErfolgKnopf
 						>
 					</li>
 				{:else if art === 'kann'}
 					{@const text = mitName ? `Ich kann: ${n}` : 'Ich kann'}
 					<li class="kind aktion">
-						<Knopf
+						<ErfolgKnopf
 							variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 							aria-label="{text} ({wann})"
-							onclick={() => onmelden(mini)}>{text}</Knopf
+							ansage="Gemeldet"
+							onaktion={() => onmelden(mini)}>{text}</ErfolgKnopf
 						>
 					</li>
 				{:else}

@@ -76,7 +76,6 @@
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
-	import { extraBei } from '#lib/minis/extras.ts';
 	import { ICS_DATEINAME, icsText, type IcsTermin } from '#lib/minis/ics.ts';
 	import { ausgabeTitelVon, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { zeitAm, zeitDerWoche, zeitFarbe, zeitKurz } from '#lib/minis/kirchenjahr.ts';
@@ -420,10 +419,27 @@
 				rueckgaengig: umkehr
 			});
 	}
+	/*
+	 * „Geht nicht“ gibt einen schon vergebenen Platz frei: darum mit Rückfrage
+	 * (User-Wunsch 20.11.), danach zusätzlich Rückgängig. „Passt“ ohne Dialog.
+	 */
 	function extraGehtNichtFuer(terminId: string, mini: string) {
-		const umkehr = extraGehtNicht(terminId, mini);
-		if (umkehr)
-			melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', { rueckgaengig: umkehr });
+		const s = extrasGesucht.find((x) => x.termin.id === terminId);
+		if (!s) return;
+		fragen({
+			titel: fuerKind ? `${name(mini)} kann doch nicht?` : 'Du kannst doch nicht?',
+			liste: [dienstZeile(s)],
+			text: 'Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.',
+			knopf: 'Absagen',
+			gefaehrlich: true,
+			aktion: () => {
+				const umkehr = extraGehtNicht(terminId, mini);
+				if (umkehr)
+					melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', {
+						rueckgaengig: umkehr
+					});
+			}
+		});
 	}
 
 	const uebernehmenText = $derived(
@@ -433,6 +449,8 @@
 	// Ein Bestätigungsdialog für „Ich kann nicht“, Übernehmen und Zeitraum löschen.
 	type Frage = {
 		titel: string;
+		/** Nachtrag 20.11.: betroffene Dienste (Datum · Art · Uhrzeit), je eine Zeile. */
+		liste?: string[];
 		text: string;
 		hinweis?: string;
 		knopf: string;
@@ -554,8 +572,9 @@
 			? bestaetigteExtrasIm(zeitraumFuer, zeitraumVon, zeitraumBis)
 			: []
 	);
-	const konfliktText = (s: ExtraSicht) =>
-		`${fuerKind ? `${name(zeitraumFuer)} ist` : 'Du bist'} am ${formatTag(s.termin.start)} ${extraBei(s.extra.art, s.termin.titel, 'dabei')} eingeteilt.`;
+	/** „Sa., 4. Mai · Begräbnis · 14:00“ für die Rückfragen. */
+	const dienstZeile = (s: ExtraSicht) =>
+		`${formatTag(s.termin.start)} · ${s.termin.titel} · ${formatUhrzeit(s.termin.start)}`;
 
 	function zeitraumOeffnen() {
 		zeitraumMini = minis[0] ?? '';
@@ -573,10 +592,28 @@
 					: '';
 		return !zeitraumFehler;
 	}
+	/*
+	 * Nachtrag F2 mit Rückfrage (User-Wunsch 20.11.): Ist das Kind an den
+	 * Tagen schon bei einem Extra-Dienst eingeteilt, fragt ein Dialog nach,
+	 * bevor der Platz frei wird. Ohne betroffenen Dienst wie bisher sofort.
+	 */
 	function zeitraumSpeichern() {
-		const ersatz = vorschau.length;
-		const frei = extraKonflikte.length;
-		const umkehr = zeitraumMitExtras(zeitraumFuer, zeitraumVon, zeitraumBis);
+		const konflikte = extraKonflikte;
+		if (konflikte.length === 0) return zeitraumWirklichSpeichern();
+		const kind = zeitraumFuer;
+		const [von, bis] = [zeitraumVon, zeitraumBis];
+		fragen({
+			titel: fuerKind ? `${name(kind)} ist eingeteilt` : 'Du bist eingeteilt',
+			liste: konflikte.map(dienstZeile),
+			text: `Trägst du trotzdem ein, ${konflikte.length === 1 ? 'wird der Platz' : 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.`,
+			knopf: 'Trotzdem eintragen',
+			aktion: () => zeitraumWirklichSpeichern(kind, von, bis)
+		});
+	}
+	function zeitraumWirklichSpeichern(kind = zeitraumFuer, von = zeitraumVon, bis = zeitraumBis) {
+		const ersatz = ersatzVorschau(kind, von, bis).length;
+		const frei = bestaetigteExtrasIm(kind, von, bis).length;
+		const umkehr = zeitraumMitExtras(kind, von, bis);
 		if (umkehr)
 			melden(
 				`${
@@ -1159,6 +1196,11 @@
 		gefaehrlich={frage.gefaehrlich}
 		onbestaetigen={frage.aktion}
 	>
+		{#if frage.liste?.length}
+			<ul class="frage-liste">
+				{#each frage.liste as zeile (zeile)}<li>{zeile}</li>{/each}
+			</ul>
+		{/if}
 		<p class="dialog-text">{frage.text}</p>
 		{#if frage.hinweis}<InfoBox art="achtung">{frage.hinweis}</InfoBox>{/if}
 	</Bestaetigung>
@@ -1205,20 +1247,6 @@
 				</ul>
 			</InfoBox>
 		{/if}
-		{#if extraKonflikte.length}
-			<InfoBox art="achtung" titel="Schon eingeteilt">
-				<ul class="ersatz">
-					{#each extraKonflikte as s (s.termin.id)}
-						<li>{konfliktText(s)}</li>
-					{/each}
-				</ul>
-				<p class="dialog-text">
-					Trägst du trotzdem ein, {extraKonflikte.length === 1
-						? 'wird der Platz'
-						: 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.
-				</p>
-			</InfoBox>
-		{/if}
 	</div>
 </Bestaetigung>
 
@@ -1227,6 +1255,12 @@
 </div>
 
 <style>
+	/* Betroffene Dienste in einer Rückfrage (Nachtrag 20.11.): eine Zeile je Dienst, fett. */
+	.frage-liste {
+		margin: 0 0 var(--abstand-2);
+		padding-left: 1.2em;
+		font-weight: 700;
+	}
 	.werkzeug {
 		padding-bottom: var(--abstand-4);
 		overflow-x: auto;

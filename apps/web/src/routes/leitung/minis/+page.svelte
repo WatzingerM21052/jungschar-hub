@@ -3,6 +3,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -652,16 +653,20 @@
 											<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
 											<div class="sache-knoepfe">
 												{#if !voll}
-													<Knopf
+													<ErfolgKnopf
 														variante="haupt"
 														aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
-														onclick={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
-														>Bestätigen</Knopf
+														ansage="Bestätigt"
+														onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
+														>Bestätigen</ErfolgKnopf
 													>
 												{/if}
-												<Knopf
+												<ErfolgKnopf
+													ton="neutral"
 													aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
-													onclick={() => extraMeldungAblehnen(e.terminId, e.miniId)}>Ablehnen</Knopf
+													ansage="Abgelehnt"
+													onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
+													>Ablehnen</ErfolgKnopf
 												>
 											</div>
 										</li>
@@ -682,12 +687,13 @@
 												</span>
 											</div>
 											<div class="sache-knoepfe">
-												<Knopf
+												<ErfolgKnopf
 													aria-label="Verstanden: {wer} kann am {formatTag(
 														g.start
 													)} doch nicht ({g.titel})"
-													onclick={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
-													>Verstanden</Knopf
+													ansage="Erledigt"
+													onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
+													>Verstanden</ErfolgKnopf
 												>
 											</div>
 										</li>

@@ -149,6 +149,14 @@ Antworten in `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/fragen-morge
 - Zeile: Datumsmarke, „Elias kann doch nicht“, „4. Mai · Begräbnis · 14:00 · Pfarrkirche“, Marke „Platz wieder frei“ (gelb), Knopf „Verstanden“: entfernt den Eintrag aus `abgesprungen` (nur Leitung), mit Rückgängig. Mehr Minis suchen geht wie bisher unter „Bearbeiten“.
 - Die Erklärung bei „Bitte erledigen“ nennt jetzt auch die Extra-Dienste (M12): „Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse.“
 
+### 8.5 Rückfragen und Rückmeldung (User-Wünsche 20.11.)
+
+- Folgenreiche Schritte mit Rückfrage (vorhandener Dialog `Bestaetigung`, Muster der Vertretungs-Rückfragen, danach zusätzlich Rückgängig):
+  - Zeitraum „kann nicht“ mit betroffenem Extra-Dienst: Nach „Eintragen“ fragt „Elias ist eingeteilt“ (im eigenen Konto „Du bist eingeteilt“) mit je Dienst „Sa., 4. Mai · Begräbnis · 14:00“ und „Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.“; „Trotzdem eintragen“ / „Abbrechen“. Ohne betroffenen Dienst keine Rückfrage. Der Hinweis-Kasten im Formular aus §8.3 entfällt dafür.
+  - „Geht nicht“: „Elias kann doch nicht?“ mit dem Dienst und „Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.“; „Absagen“ / „Abbrechen“.
+  - Extra-Dienst/Probe absagen (Leitung) hatte schon eine Rückfrage („Die Familien sehen ‚abgesagt‘.“).
+- Ohne Rückfrage bleiben „Ich kann“, „Zurückziehen“, „Passt“, Bestätigen/Ablehnen von Extra-Meldungen (F6) und „Verstanden“. Sie bekommen den `ErfolgKnopf` („Kein Knopfdruck ohne Rückmeldung“): Nach dem Tipp wird der Knopf für etwa 1 s grün (`--erfolg`; bei Zurückziehen und Ablehnen ruhig grau), der Text blendet aus, der Haken zeichnet sich ein, erst dann wechselt die Karte. Größe bleibt, keine Skalierung; bei „weniger Bewegung“ ohne Übergang und kürzer; `aria-live` sagt „Gemeldet“ o. Ä. an. Die Toast-Meldung mit Rückgängig bleibt.
+
 ## 9. Nicht in P9f2a
 
 Ferien, Abschied, Gewand (P9f2b). „Wer war da?“ für Extra-Dienste. Erinnerungen per Glocke für neue Extra-Dienste (später mit der Glocke zusammen). Sommer-Modus (abgelehnt).

@@ -293,7 +293,7 @@ describe('Wann ich nicht kann', () => {
 		expect(zeile.element().textContent).toContain('1 Zeitraum');
 	});
 
-	it('Nachtrag F2: bestätigter Extra-Dienst am Tag → Hinweis vorher, beim Eintragen wird der Platz frei', async () => {
+	it('Nachtrag F2: bestätigter Extra-Dienst am Tag → Rückfrage „Jonas ist eingeteilt“; Abbrechen ändert nichts, Trotzdem eintragen gibt den Platz frei', async () => {
 		anmelden('eltern');
 		meldungen.liste = [];
 		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
@@ -302,21 +302,32 @@ describe('Wann ich nicht kann', () => {
 		const tag = start.slice(0, 10);
 		await render(Seite);
 		await page.getByRole('button', { name: /^Wann Jonas nicht kann/ }).click();
-		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
-		const d = dialog('Zeitraum eintragen');
-		await d.getByLabelText('Von').fill(tag);
-		await d.getByLabelText('Bis').fill(tag);
-		await expect
-			.element(d.getByText(`Jonas ist am ${formatTag(start)} beim Begräbnis eingeteilt.`))
-			.toBeVisible();
-		await expect
-			.element(
-				d.getByText(
-					'Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.'
+		const eintragen = async () => {
+			await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+			const d = dialog('Zeitraum eintragen');
+			await d.getByLabelText('Von').fill(tag);
+			await d.getByLabelText('Bis').fill(tag);
+			await d.getByRole('button', { name: 'Eintragen' }).click();
+			const frage = dialog('Jonas ist eingeteilt');
+			await expect.element(frage).toBeVisible();
+			await expect
+				.element(frage.getByText(`${formatTag(start)} · Begräbnis · ${start.slice(11, 16)}`))
+				.toBeVisible();
+			await expect
+				.element(
+					frage.getByText(
+						'Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.'
+					)
 				)
-			)
-			.toBeVisible();
-		await d.getByRole('button', { name: 'Eintragen' }).click();
+				.toBeVisible();
+			return frage;
+		};
+		// Abbrechen: kein Zeitraum, Bestätigung bleibt.
+		await (await eintragen()).getByRole('button', { name: 'Abbrechen' }).click();
+		expect(demo.zeitraeume).toEqual([]);
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
+		// Trotzdem eintragen.
+		await (await eintragen()).getByRole('button', { name: 'Trotzdem eintragen' }).click();
 		expect(x.meldungen).toEqual([]);
 		expect(x.abgesprungen).toEqual(['k-jonas']);
 		const toast = meldungen.liste.at(-1)!;
@@ -324,6 +335,19 @@ describe('Wann ich nicht kann', () => {
 		toast.rueckgaengig!();
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
 		expect(demo.zeitraeume).toEqual([]);
+	});
+
+	it('Zeitraum ohne betroffenen Extra-Dienst: keine Rückfrage (Nachtrag F2)', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: /^Wann Jonas nicht kann/ }).click();
+		await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+		const d = dialog('Zeitraum eintragen');
+		await d.getByLabelText('Von').fill('2027-02-01');
+		await d.getByLabelText('Bis').fill('2027-02-02');
+		await d.getByRole('button', { name: 'Eintragen' }).click();
+		expect(demo.zeitraeume).toHaveLength(1);
+		expect(page.getByRole('dialog', { name: 'Jonas ist eingeteilt' }).elements()).toHaveLength(0);
 	});
 
 	it('ungültiger Zeitraum: Dialog bleibt offen mit Hinweis', async () => {
@@ -624,7 +648,18 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		expect(texte().at(-1)).toBe('Danke! Jonas ist dabei.');
 		await expect.element(karte.getByText('Jonas ist dabei')).toBeVisible();
 		meldungen.liste.at(-1)!.rueckgaengig!();
+		// „Geht nicht“ fragt nach (User-Wunsch 20.11.); Abbrechen ändert nichts.
 		await karte.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
+		const frage = dialog('Jonas kann doch nicht?');
+		await expect
+			.element(
+				frage.getByText('Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.')
+			)
+			.toBeVisible();
+		await frage.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
+		await karte.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
+		await frage.getByRole('button', { name: 'Absagen' }).click();
 		expect(x.meldungen).toEqual([]);
 		expect(x.abgesprungen).toEqual(['k-jonas']);
 		expect(texte().at(-1)).toBe('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.');

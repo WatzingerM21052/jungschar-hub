@@ -83,10 +83,10 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	// Elias meldet sich für das Begräbnis (in 3 Tagen).
 	await direktAls(page, 'mitglied', '/minis');
 	await page.getByRole('radio', { name: /^Gesucht/ }).check();
-	await page
-		.getByRole('group', { name: 'Begräbnis' })
-		.getByRole('button', { name: /^Ich kann/ })
-		.click();
+	const karte = page.getByRole('group', { name: 'Begräbnis' });
+	await karte.getByRole('button', { name: /^Ich kann/ }).click();
+	// Erst Haken, dann der neue Zustand (User-Wunsch 20.11.): abwarten vor dem Wechsel.
+	await expect(karte.getByText('wartet auf Bestätigung')).toBeVisible();
 
 	// Markus bestätigt.
 	await alsMarkusZumPlan(page);
@@ -102,8 +102,11 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	const d = page.getByRole('dialog', { name: 'Zeitraum eintragen' });
 	await d.getByLabel('Von').fill(tagIn(3));
 	await d.getByLabel('Bis').fill(tagIn(3));
-	await expect(d.getByText(/^Du bist am .+ beim Begräbnis eingeteilt\.$/)).toBeVisible();
 	await d.getByRole('button', { name: 'Eintragen' }).click();
+	// Rückfrage, weil Elias an dem Tag schon eingeteilt ist.
+	const frage = page.getByRole('dialog', { name: 'Du bist eingeteilt' });
+	await expect(frage.getByText(/· Begräbnis · 14:00$/)).toBeVisible();
+	await frage.getByRole('button', { name: 'Trotzdem eintragen' }).click();
 	await expect(
 		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/)
 	).toBeVisible();
