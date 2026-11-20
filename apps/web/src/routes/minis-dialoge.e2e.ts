@@ -12,11 +12,17 @@ import { direktAls, expect, test } from '../lib/e2e-hilfen';
  * Spätere Blöcke ergänzen hier ihre Dialoge (Gewand, Ferien, Abschied).
  */
 
-/** Der oberste offene Dialog (bei verschachtelten Dialogen der letzte). */
-const obersterDialog = (page: Page) => page.locator('dialog[open]').last();
+/**
+ * Der offene Dialog mit diesem Titel. Bei verschachtelten Dialogen hilft die
+ * DOM-Reihenfolge nicht (eine Rückfrage kann vor dem Dialog darunter stehen),
+ * darum über den Namen; ohne Namen der letzte offene.
+ */
+const offenerDialog = (page: Page, name?: string | RegExp) =>
+	name === undefined
+		? page.locator('dialog[open]').last()
+		: page.locator('dialog[open]').filter({ has: page.locator('h2', { hasText: name }) });
 
-async function ohneUeberstand(page: Page) {
-	const dialog = obersterDialog(page);
+async function ohneUeberstand(page: Page, dialog: Locator = offenerDialog(page)) {
 	await expect(dialog).toBeVisible();
 	const fehler = await dialog.evaluate((d) => {
 		const rand = d.getBoundingClientRect();
@@ -55,11 +61,11 @@ async function pruefen(
 	schliessen: string | null = 'Abbrechen'
 ): Promise<Locator> {
 	await oeffnen();
-	const d = obersterDialog(page);
+	const d = offenerDialog(page, name);
 	await expect(d).toBeVisible();
 	await expect(d.locator('h2').first()).toHaveText(name);
 	await expect(d).toHaveAttribute('data-groesse', groesse);
-	await ohneUeberstand(page);
+	await ohneUeberstand(page, d);
 	if (schliessen) {
 		const anzahl = await page.locator('dialog[open]').count();
 		await d.getByRole('button', { name: schliessen, exact: true }).first().click();
@@ -226,6 +232,18 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		() => zeitraeume.getByRole('button', { name: 'Zeitraum eintragen' }).click(),
 		'Zeitraum eintragen',
 		'mittel'
+	);
+	// Der Zeitraum-Dialog bleibt unter „Zeitraum eintragen“ offen; darin die Rückfrage „Löschen“.
+	await expect(zeitraeume).toBeVisible();
+	await pruefen(
+		page,
+		() =>
+			zeitraeume
+				.getByRole('button', { name: /^Zeitraum .* löschen$/ })
+				.first()
+				.click(),
+		'Zeitraum löschen?',
+		'klein'
 	);
 	await schliessenFallsOffen(page, 'Wann Jonas nicht kann');
 	await pruefen(
