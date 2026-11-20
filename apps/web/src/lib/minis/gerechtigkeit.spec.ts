@@ -51,6 +51,28 @@ const gottesdienste = [g1, g1b, g2, g3];
 const JETZT = '2026-11-12T12:00';
 
 describe('Zählung (einsaetze)', () => {
+	// P9f2b T0g (vorgezogen aus Task 9): `seit` ersetzt die Archivgrenze.
+	it('ein Gottesdienst vor 14 Monaten zählt ohne `seit` nicht, mit `seit: 0000-01-01` schon', () => {
+		const alt = woche('2025-09-14', ['a']);
+		const galt = gd('g-alt', '2025-09-14T09:30');
+		const e = {
+			wochen: [alt],
+			gottesdienste: [galt],
+			vertretungen: [],
+			anwesenheiten: [],
+			jetzt: JETZT
+		};
+		expect(einsaetze(e).get('a')).toBeUndefined();
+		expect(einsaetze({ ...e, seit: '0000-01-01' }).get('a')).toEqual({
+			da: 1,
+			nichtDa: 0,
+			erfasst: 0
+		});
+		const extra = { start: '2025-09-20T14:00', minis: ['a'] };
+		expect(einsaetze({ ...e, extraDienste: [extra] }).get('a')).toBeUndefined();
+		expect(einsaetze({ ...e, seit: '0000-01-01', extraDienste: [extra] }).get('a')?.da).toBe(2);
+	});
+
 	it('ohne Erfassung zählt, wer eingeteilt war; künftige Gottesdienste zählen nicht', () => {
 		const z = einsaetze({
 			wochen: [w1, w2, w3],

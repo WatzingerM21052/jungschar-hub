@@ -7,6 +7,7 @@ import MinisKopf from './MinisKopf.svelte';
 import ErledigenProbe from '../test/ErledigenProbe.svelte';
 import BitteAntworten from './BitteAntworten.svelte';
 import GesuchtHinweis from './GesuchtHinweis.svelte';
+import MeineMinis, { type MeinMini } from './MeineMinis.svelte';
 import type { AntwortSache } from '#lib/minis/antworten.ts';
 
 /*
@@ -184,5 +185,66 @@ describe('GesuchtHinweis (§0b.3)', () => {
 		await unmount();
 		const leer = await render(GesuchtHinweis, { anzahl: 0, kurz: [], onansehen: () => {} });
 		expect(leer.container.querySelector('section')).toBeNull();
+	});
+});
+
+describe('MeineMinis (§0b.3)', () => {
+	const jonas: MeinMini = {
+		id: 'k-jonas',
+		name: 'Jonas',
+		zahlen: { team: 1, seit: '2023-09-10', dienste: 24 },
+		kannNicht: 1
+	};
+	const lena: MeinMini = { id: 'k-lena', name: 'Lena', zahlen: { dienste: 1 }, kannNicht: 0 };
+
+	it('je Kind Avatar, Name, „Team 1 · seit Sept. 2023 · 24 Dienste“, ⋯ und Chips mit Namen', async () => {
+		const geklickt: string[] = [];
+		await render(MeineMinis, {
+			minis: [jonas, lena],
+			fuerKind: true,
+			chips: (m: MeinMini) => [
+				{
+					id: 'kann',
+					icon: 'calendar-x' as const,
+					text: m.kannNicht ? `${m.kannNicht}× kann nicht` : 'Kann nicht eintragen',
+					label: `Wann ${m.name} nicht kann`,
+					onclick: () => geklickt.push(m.id)
+				}
+			],
+			menue: () => [{ text: 'Kann nicht eintragen', aktion: () => {} }]
+		});
+		const teil = page.getByRole('region', { name: 'Meine Minis' });
+		await expect.element(teil).toBeVisible();
+		const kinder = teil
+			.getByRole('listitem')
+			.elements()
+			.filter((l) => l.classList.contains('kind'));
+		expect(kinder).toHaveLength(2);
+		expect(kinder[0].querySelector('h3')!.textContent).toBe('Jonas');
+		expect(kinder[0].querySelector('.zahlen')!.textContent).toBe(
+			'Team 1 · seit Sept. 2023 · 24 Dienste'
+		);
+		// Fehlende Teile fallen weg.
+		expect(kinder[1].querySelector('.zahlen')!.textContent).toBe('1 Dienst');
+		expect(kinder[0].querySelector('.namensmarke')).not.toBeNull();
+		await expect
+			.element(teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }))
+			.toBeVisible();
+		const chip = teil.getByRole('button', { name: 'Wann Jonas nicht kann' });
+		expect(chip.element().textContent).toBe('1× kann nicht');
+		await chip.click();
+		await teil.getByRole('button', { name: 'Wann Lena nicht kann' }).click();
+		expect(geklickt).toEqual(['k-jonas', 'k-lena']);
+		expect(chip.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+	});
+
+	it('ohne Kinder nichts', async () => {
+		const { container } = await render(MeineMinis, {
+			minis: [],
+			fuerKind: false,
+			chips: () => [],
+			menue: () => []
+		});
+		expect(container.querySelector('section')).toBeNull();
 	});
 });

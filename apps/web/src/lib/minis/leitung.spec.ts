@@ -16,6 +16,7 @@ import {
 	minisDerWoche,
 	naechsteWochen,
 	planEnde,
+	monatJahrKurz,
 	tagKurz,
 	teamsImPlan,
 	wannDran,
@@ -165,6 +166,11 @@ describe('Bitte erledigen (Spez. §2.2)', () => {
 		expect(tagKurz('2026-12-13T09:30')).toBe('13. Dez.');
 		expect(tagKurz('2027-03-07')).toBe('7. März');
 		expect(tagKurz('2027-01-03')).toBe('3. Jän.');
+	});
+
+	it('„Sept. 2023“: Monat kurz und Jahr (P9f2b T0g)', () => {
+		expect(monatJahrKurz('2023-09-10')).toBe('Sept. 2023');
+		expect(monatJahrKurz('2027-03-07')).toBe('März 2027');
 	});
 });
 

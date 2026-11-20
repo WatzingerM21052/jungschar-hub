@@ -40,7 +40,7 @@ test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page 
 test('Minis: „Ich kann nicht“ mit Rückfrage, Rückgängig in der Meldung (P9a)', async ({ page }) => {
 	await page.goto('/minis');
 	const main = page.getByRole('main');
-	await expect(main.getByRole('region', { name: 'Mehr' })).toBeVisible();
+	await expect(main.getByRole('region', { name: 'Meine Minis' })).toBeVisible();
 	// D3: Je nach Stichtag liegt der nächste offene Gottesdienst in einer Woche unter
 	// „Danach“ (z. B. „geschafft“ oder Woche für alle ohne Knöpfe): Wochen aufklappen.
 	const kannNicht = main.getByRole('button', { name: /^Jonas kann nicht/ });

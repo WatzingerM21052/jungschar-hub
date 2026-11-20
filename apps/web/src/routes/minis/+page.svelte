@@ -15,6 +15,13 @@
 	import BitteAntworten from '#lib/components/minis/BitteAntworten.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import GesuchtHinweis from '#lib/components/minis/GesuchtHinweis.svelte';
+	import MeineMinis, {
+		type MeinMini,
+		type MehrEintrag,
+		type MiniChip
+	} from '#lib/components/minis/MeineMinis.svelte';
+	import VergangeneDialog from '#lib/components/minis/VergangeneDialog.svelte';
+	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
@@ -46,6 +53,7 @@
 		abhakenFuer,
 		anwesenheitSpeichern,
 		meineAbhakbaren,
+		meineMiniZahlen,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
@@ -294,8 +302,6 @@
 	// D3 (Spez. §3.2, §3.4): aufklappbare Wochen in „Danach“ und „Vergangene Wochen“.
 	let offeneWochen = $state<string[]>([]);
 	let alleWeiteren = $state(false);
-	let zeitraumAuf = $state(false);
-	let vergangenAuf = $state(false);
 	function wocheUmschalten(id: string) {
 		offeneWochen = offeneWochen.includes(id)
 			? offeneWochen.filter((x) => x !== id)
@@ -619,28 +625,62 @@
 	}
 
 	// Wann ich nicht kann: Zeiträume der eigenen Minis.
-	// Mit Leerraum an beiden Seiten (Svelte kürzt Rand-Leerraum am Blockende).
-	const TRENNER = ' · ';
 	const tagKurz = (tag: string) => formatTag(`${tag}T12:00`);
-	const meineZeitraeume = $derived(
-		demo.zeitraeume
-			.filter((z) => minis.includes(z.miniId))
-			.sort((a, b) => a.von.localeCompare(b.von))
+	const zeitraeumeVon = (kind: string) =>
+		demo.zeitraeume.filter((z) => z.miniId === kind).sort((a, b) => a.von.localeCompare(b.von));
+	const zeitraumErklaerung = (kind: string) =>
+		fuerKind
+			? `Urlaub, Skikurs, Prüfungen: In diesen Zeiten wird ${name(kind)} nicht eingeteilt.`
+			: 'Urlaub, Skikurs, Prüfungen: In diesen Zeiten wirst du nicht eingeteilt.';
+
+	/*
+	 * „Meine Minis“ (P9f2b §0b.3, ersetzt „Mehr“): je Kind Zahlen, Chips und
+	 * ⋯-Menü. Die Chips öffnen „Wann … nicht kann“ und „Vergangene Wochen“ als
+	 * Dialog (mittel); im Menü „Kann nicht eintragen“ direkt.
+	 */
+	const meineMinisListe = $derived(
+		minis.map((id): MeinMini => ({
+			id,
+			name: name(id),
+			zahlen: meineMiniZahlen(id),
+			kannNicht: zeitraeumeVon(id).length
+		}))
 	);
-	const zeitraumTitel = $derived(
-		!fuerKind
-			? 'Wann ich nicht kann'
-			: mehrereMinis
-				? 'Wann unsere Kinder nicht können'
-				: `Wann ${name(minis[0])} nicht kann`
-	);
-	const zeitraumErklaerung = $derived(
-		!fuerKind
-			? 'Urlaub, Skikurs, Prüfungen: In diesen Zeiten wirst du nicht eingeteilt.'
-			: mehrereMinis
-				? 'Urlaub, Skikurs, Prüfungen: In diesen Zeiten werden eure Kinder nicht eingeteilt.'
-				: `Urlaub, Skikurs, Prüfungen: In diesen Zeiten wird ${name(minis[0])} nicht eingeteilt.`
-	);
+	const vergangeneVon = (kind: string) =>
+		vergangene.filter((w) => w.alle || w.minis.includes(kind));
+	let zeitraeumeKind = $state('');
+	let zeitraeumeOffen = $state(false);
+	let vergangeneKind = $state('');
+	let vergangeneOffen = $state(false);
+	function miniChips(m: MeinMini): MiniChip[] {
+		const chips: MiniChip[] = [
+			{
+				id: 'kann-nicht',
+				icon: 'calendar-x',
+				text: m.kannNicht ? `${m.kannNicht}\u00d7 kann nicht` : 'Kann nicht eintragen',
+				label: fuerKind ? `Wann ${m.name} nicht kann` : 'Wann ich nicht kann',
+				onclick: () => {
+					zeitraeumeKind = m.id;
+					zeitraeumeOffen = true;
+				}
+			}
+		];
+		if (vergangeneVon(m.id).length)
+			chips.push({
+				id: 'vergangen',
+				icon: 'history',
+				text: 'Vergangene Wochen',
+				label: fuerKind ? `Vergangene Wochen von ${m.name}` : 'Vergangene Wochen',
+				onclick: () => {
+					vergangeneKind = m.id;
+					vergangeneOffen = true;
+				}
+			});
+		return chips;
+	}
+	const miniMenue = (m: MeinMini): MehrEintrag[] => [
+		{ text: 'Kann nicht eintragen', aktion: () => zeitraumOeffnen(m.id) }
+	];
 
 	function zeitraumLoeschenFragen(id: string, von: string, bis: string) {
 		fragen({
@@ -680,8 +720,8 @@
 	const dienstZeile = (s: ExtraSicht) =>
 		`${formatTag(s.termin.start)} · ${s.termin.titel} · ${formatUhrzeit(s.termin.start)}`;
 
-	function zeitraumOeffnen() {
-		zeitraumMini = minis[0] ?? '';
+	function zeitraumOeffnen(kind = minis[0] ?? '') {
+		zeitraumMini = kind;
 		zeitraumVon = '';
 		zeitraumBis = '';
 		zeitraumFehler = '';
@@ -1017,14 +1057,6 @@
 	</div>
 {/snippet}
 
-<!-- Vorne in „Mehr“: Icon-Kachel in Sand (D3, Spez. §3.4). -->
-{#snippet kachelZeitraum()}
-	<span class="kachel"><Icon name="calendar-days" groesse={20} /></span>
-{/snippet}
-{#snippet kachelVergangen()}
-	<span class="kachel"><Icon name="clock" groesse={20} /></span>
-{/snippet}
-
 <!-- Obermini: „Wer war da?“ in der Dienst-Karte (P9f1, Spez. §1). -->
 {#snippet abhakenTeil()}
 	{#if abhakbar.length || eingetragen.length}
@@ -1088,71 +1120,7 @@
 			</div>
 
 			<div class="spalte">
-				<section class="teil" aria-labelledby="mehr-titel">
-					<h2 class="ueberzeile" id="mehr-titel">Mehr</h2>
-					<ul class="karte zeilen">
-						<li>
-							<Zeile
-								titel={zeitraumTitel}
-								text={meineZeitraeume.length
-									? mehrzahl(meineZeitraeume.length, 'Zeitraum', 'Zeiträume')
-									: 'Noch kein Zeitraum eingetragen'}
-								aufgeklappt={zeitraumAuf}
-								onclick={() => (zeitraumAuf = !zeitraumAuf)}
-								vorne={kachelZeitraum}
-							/>
-							{#if zeitraumAuf}
-								<div class="aufgeklappt zeitraeume">
-									<p class="leise">
-										{zeitraumErklaerung} Trifft ein Zeitraum eine schon geplante Woche, wird für diese
-										Gottesdienste Ersatz gesucht.
-									</p>
-									{#if meineZeitraeume.length}
-										<ul class="zeitraum-liste">
-											{#each meineZeitraeume as z (z.id)}
-												<li>
-													<span>
-														{#if mehrereMinis}<strong>{name(z.miniId)}</strong
-															>{TRENNER}{/if}{tagKurz(z.von)} bis {tagKurz(z.bis)}
-													</span>
-													<button
-														type="button"
-														class="icon-knopf"
-														aria-label="Zeitraum {tagKurz(z.von)} bis {tagKurz(z.bis)} löschen"
-														onclick={() => zeitraumLoeschenFragen(z.id, z.von, z.bis)}
-														><Icon name="x" groesse={18} /></button
-													>
-												</li>
-											{/each}
-										</ul>
-									{/if}
-									<div>
-										<Knopf onclick={zeitraumOeffnen}>Zeitraum eintragen</Knopf>
-									</div>
-								</div>
-							{/if}
-						</li>
-						{#if vergangene.length}
-							<li>
-								<Zeile
-									titel="Vergangene Wochen"
-									text={mehrzahl(vergangene.length, 'Dienstwoche', 'Dienstwochen')}
-									aufgeklappt={vergangenAuf}
-									onclick={() => (vergangenAuf = !vergangenAuf)}
-									vorne={kachelVergangen}
-								/>
-								{#if vergangenAuf}
-									<!-- Vergangenes ohne Knöpfe, die jüngste Woche zuerst. -->
-									<ul class="zeilen eingerueckt">
-										{#each [...vergangene].reverse() as w (w.id)}
-											{@render wochenZeile(w, false, vergangenText(w))}
-										{/each}
-									</ul>
-								{/if}
-							</li>
-						{/if}
-					</ul>
-				</section>
+				<MeineMinis minis={meineMinisListe} {fuerKind} chips={miniChips} menue={miniMenue} />
 
 				{#if danachVorne.length}
 					<section class="teil" aria-labelledby="danach-titel">
@@ -1382,6 +1350,30 @@
 		<p class="dialog-text">{frage.text}</p>
 		{#if frage.hinweis}<InfoBox art="achtung">{frage.hinweis}</InfoBox>{/if}
 	</Bestaetigung>
+{/if}
+
+<!-- P9f2b §0b.3: „Wann … nicht kann“ und „Vergangene Wochen“ aus „Meine Minis“. -->
+{#if zeitraeumeKind}
+	<ZeitraeumeDialog
+		bind:offen={zeitraeumeOffen}
+		name={fuerKind ? name(zeitraeumeKind) : ''}
+		zeitraeume={zeitraeumeVon(zeitraeumeKind)}
+		erklaerung={zeitraumErklaerung(zeitraeumeKind)}
+		oneintragen={() => zeitraumOeffnen(zeitraeumeKind)}
+		onloeschen={(id) => {
+			const z = demo.zeitraeume.find((x) => x.id === id);
+			if (z) zeitraumLoeschenFragen(z.id, z.von, z.bis);
+		}}
+	/>
+{/if}
+{#if vergangeneKind}
+	<VergangeneDialog
+		bind:offen={vergangeneOffen}
+		name={fuerKind ? name(vergangeneKind) : ''}
+		wochen={vergangeneVon(vergangeneKind)}
+	>
+		{#snippet zeile(w)}{@render wochenZeile(w, false, vergangenText(w))}{/snippet}
+	</VergangeneDialog>
 {/if}
 
 <Bestaetigung
@@ -1651,14 +1643,6 @@
 	.zeilen > li {
 		min-width: 0;
 	}
-	.eingerueckt {
-		list-style: none;
-		margin: 0;
-		padding: 0 0 0 var(--abstand-3);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-	}
 	/* Aufgeklappter Inhalt einer Zeile, bündig mit ihrem Text. */
 	.aufgeklappt {
 		display: flex;
@@ -1694,16 +1678,6 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-	}
-	.kachel {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		border-radius: 12px;
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
 	}
 	.abhaken-titel {
 		margin: 0;
@@ -1838,39 +1812,6 @@
 	.status.gesucht {
 		color: var(--warnung);
 	}
-	.zeitraum-liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.zeitraum-liste li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-		border-top: 1px solid var(--farbe-linie);
-	}
-	.zeitraum-liste li:first-child {
-		border-top: none;
-	}
-	.icon-knopf {
-		min-width: 44px;
-		min-height: 44px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		border: none;
-		border-radius: var(--radius-pille);
-		background: none;
-		color: var(--text-leise);
-		cursor: pointer;
-	}
-	.icon-knopf:hover,
-	.icon-knopf:focus-visible {
-		background: var(--zweit-flaeche);
-		color: var(--text);
-	}
-
 	.wer-wahl {
 		display: flex;
 		flex-wrap: wrap;

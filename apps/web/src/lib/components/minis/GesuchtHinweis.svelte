@@ -22,7 +22,7 @@
 
 	const uid = $props.id();
 	const satz = $derived(
-		anzahl === 1 ? '1× wird ein Mini gesucht' : `${anzahl}× werden Minis gesucht`
+		anzahl === 1 ? '1\u00d7 wird ein Mini gesucht' : `${anzahl}\u00d7 werden Minis gesucht`
 	);
 </script>
 

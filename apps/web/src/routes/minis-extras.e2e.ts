@@ -106,8 +106,10 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	// Elias trägt für den Tag „kann nicht“ ein: erst der Hinweis, dann trotzdem.
 	await kontoWechseln(page, /Mitglied ab 18/);
 	await ueberAktivitaeten(page, 'Minis');
-	await page.getByRole('button', { name: /^Wann ich nicht kann/ }).click();
-	await page.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+	// P9f2b T0g: Chip in „Meine Minis“, dann der Dialog „Wann ich nicht kann“.
+	await page.getByRole('button', { name: 'Wann ich nicht kann' }).click();
+	const liste = page.getByRole('dialog', { name: 'Wann ich nicht kann' });
+	await liste.getByRole('button', { name: 'Zeitraum eintragen' }).click();
 	const d = page.getByRole('dialog', { name: 'Zeitraum eintragen' });
 	await d.getByLabel('Von').fill(tagIn(3));
 	await d.getByLabel('Bis').fill(tagIn(3));
@@ -119,6 +121,8 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	await expect(
 		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/)
 	).toBeVisible();
+	await liste.getByRole('button', { name: 'Fertig' }).click();
+	await expect(liste).toBeHidden();
 
 	// Markus sieht „Elias kann doch nicht“ und nimmt es zur Kenntnis.
 	await alsMarkusZumPlan(page);

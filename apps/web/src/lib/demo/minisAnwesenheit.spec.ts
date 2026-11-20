@@ -16,9 +16,11 @@ import {
 import {
 	abhakenFuer,
 	anwesenheitSpeichern,
+	einsaetzeAlle,
 	einsaetzeJetzt,
 	erfassungFuerLeitung,
 	meineAbhakbaren,
+	meineMiniZahlen,
 	offeneErfassungen
 } from './minisAnwesenheit.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
@@ -209,5 +211,42 @@ describe('Startdaten relativ zum Datum', () => {
 			expect(imAbhakFenster(g, jetzt)).toBe(false);
 			expect(gottesdiensteDerWoche([g], a.dienstwocheId.slice(3))).toHaveLength(1);
 		}
+	});
+});
+
+describe('Meine Minis: Zahlen (P9f2b T0g)', () => {
+	it('einsaetzeAlle zählt ohne Archivgrenze, auch ohne Leitungsrecht', () => {
+		alsElias();
+		const alt = messe('g-uralt', '2020-03-01T09:30');
+		demo.termine.push(alt);
+		demo.dienstwochen.push({ ...woche(alt.start, ['k-elias']), id: 'dw-uralt' });
+		expect(einsaetzeJetzt().size).toBe(0);
+		expect(einsaetzeAlle().get('k-elias')?.da).toBe(2);
+	});
+
+	it('eigenes Kind: Dienste aller Zeiten, seit der ersten Woche, Team der nächsten Woche', () => {
+		alsElias();
+		const alt = messe('g-uralt', '2020-03-01T09:30');
+		demo.termine.push(alt);
+		demo.dienstwochen.push({ ...woche(alt.start, ['k-elias']), id: 'dw-uralt' });
+		// Die nächste eigene Woche (diese oder in 14 Tagen) liegt in der Ausgabe.
+		const naechste = woche(`${tagPlus(heute, 14)}T09:30`, ELIAS_TEAM);
+		const davor = woche(`${tagPlus(heute, 7)}T09:30`, ['k-hannah', 'k-simon']);
+		demo.dienstwochen.push(davor, naechste);
+		// Ab der Woche vor zehn Tagen (Hannah/Simon = Team 1, Elias' Team = Team 2).
+		demo.ausgaben = [
+			{ id: 'a-test', beginn: wochenBeginn(um(-10).slice(0, 10)), ende: naechste.beginn }
+		];
+		const z = meineMiniZahlen('k-elias')!;
+		expect(z.dienste).toBe(2);
+		expect(z.seit).toBe('2020-03-01');
+		expect(z.team).toBe(2);
+	});
+
+	it('fremdes Kind oder Leitung: undefined', () => {
+		alsElias();
+		expect(meineMiniZahlen('k-hannah')).toBeUndefined();
+		alsMarkus();
+		expect(meineMiniZahlen('k-elias')).toBeUndefined();
 	});
 });

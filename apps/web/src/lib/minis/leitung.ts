@@ -165,6 +165,11 @@ export function tagKurz(iso: string): string {
 	return `${Number(iso.slice(8, 10))}. ${MONATE[Number(iso.slice(5, 7)) - 1]}`;
 }
 
+/** „Sept. 2023“: Monat kurz und Jahr (P9f2b „Meine Minis“, „seit …“). */
+export function monatJahrKurz(iso: string): string {
+	return `${MONATE[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+}
+
 /** Die veröffentlichte Woche, die `heute` enthält. */
 export function dieseWoche(wochen: readonly Dienstwoche[], heute: string): Dienstwoche | undefined {
 	const beginn = wochenBeginn(heute);

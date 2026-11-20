@@ -13,7 +13,7 @@
  *
  * Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
-import { wochenBeginn, type Dienstwoche } from '../minis/dienstwochen';
+import { teamNummern, wochenBeginn, wochenEnde, type Dienstwoche } from '../minis/dienstwochen';
 import { extraZaehlliste } from '../minis/extras';
 import {
 	darfAbhaken,
@@ -29,9 +29,16 @@ import {
 	type Vorschlag,
 	type ZuErfassen
 } from '../minis/gerechtigkeit';
+import { wochenDerAusgabe } from '../minis/katalog';
 import { meineMiniIds } from './familie.svelte';
 import type { PlanGottesdienst } from './minis';
-import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleGottesdienste,
+	alleMinis,
+	darfPlanFuehren,
+	istMeinMini,
+	jetztLokal
+} from './minisAktionen.svelte';
 import { demo, demoJetzt, type Umkehr } from './zustand.svelte';
 
 /** Die Oberminis, für die das angemeldete Konto handeln darf. Nie in der Leitungsansicht. */
@@ -169,6 +176,59 @@ export function einsaetzeJetzt(): Map<string, Einsatz> {
 			demo.abgesagt
 		)
 	});
+}
+
+/**
+ * P9f2b T0g (vorgezogen aus Task 10): Einsätze aller Zeiten je Mini, ohne
+ * Archivgrenze. Rechte prüft der Aufrufer.
+ */
+export function einsaetzeAlle(): Map<string, Einsatz> {
+	return einsaetze({
+		wochen: demo.dienstwochen,
+		gottesdienste: alleGottesdienste(),
+		vertretungen: demo.vertretungen,
+		anwesenheiten: demo.minisAnwesenheit,
+		jetzt: jetztLokal(),
+		extraDienste: extraZaehlliste(
+			demo.minisExtras,
+			demo.termine.filter((t) => t.extra),
+			demo.abgesagt
+		),
+		seit: '0000-01-01'
+	});
+}
+
+/** Zahlen zu einem eigenen Mini in „Meine Minis“ (P9f2b §0b.3). */
+export type MiniZahlen = {
+	/** Team der nächsten (oder laufenden) eigenen Woche, je Ausgabe gezählt. */
+	team?: number;
+	/** Beginn der ersten veröffentlichten Woche mit dem Kind (ISO-Tag). */
+	seit?: string;
+	/** Dienste aller Zeiten (`einsaetzeAlle`). */
+	dienste: number;
+};
+
+/** Nur für ein eigenes Mini (`istMeinMini`), sonst `undefined`. */
+export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
+	if (!istMeinMini(kindId)) return undefined;
+	const heute = jetztLokal().slice(0, 10);
+	const eigene = demo.dienstwochen
+		.filter((w) => w.veroeffentlicht && !w.alle && w.minis.includes(kindId))
+		.sort((a, b) => a.beginn.localeCompare(b.beginn));
+	const naechste = eigene.find((w) => wochenEnde(w.beginn) >= heute);
+	const ausgabe = naechste
+		? demo.ausgaben.find((a) => naechste.beginn >= a.beginn && naechste.beginn <= a.ende)
+		: undefined;
+	const veroeffentlicht = demo.dienstwochen.filter((w) => w.veroeffentlicht);
+	const team =
+		naechste && ausgabe
+			? teamNummern(wochenDerAusgabe(ausgabe, veroeffentlicht)).get(naechste.id)
+			: undefined;
+	return {
+		...(team ? { team } : {}),
+		...(eigene[0] ? { seit: eigene[0].beginn } : {}),
+		dienste: einsaetzeAlle().get(kindId)?.da ?? 0
+	};
 }
 
 /** Nur Leitung: Dienste je Mini (für „Neuer Plan“ und die Vorschläge). */
