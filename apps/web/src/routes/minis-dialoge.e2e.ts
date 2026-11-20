@@ -1,16 +1,29 @@
 import type { Locator, Page } from '@playwright/test';
-import { direktAls, expect, test } from '../lib/e2e-hilfen';
+import { direktAls, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
 
 /**
  * Rework P9f2b T0h (Spez. §0b.4): Jeder Minis-Dialog hat eine feste Größe
  * (klein/mittel/groß) und nichts steht seitlich über – am Handy (390 px) wie
  * am PC (1440 px). Jeder Dialog wird über die echte Oberfläche geöffnet,
  * geprüft und mit „Abbrechen“, „Fertig“ oder „Schließen“ wieder geschlossen;
- * danach hat sich nichts geändert. Der Demo-Zustand lebt nur im Tab, darum
- * wird zwischen den Schritten nie neu geladen.
+ * danach hat sich nichts geändert (Text der Abschnitte wie vorher). Der
+ * Demo-Zustand lebt nur im Tab, darum wird zwischen den Schritten nie neu
+ * geladen.
+ *
+ * Review Block 0: verschachtelte Dialoge fest (die Rückfrage steht über dem
+ * Dialog darunter, der danach offen bleibt), Escape schließt nur den
+ * obersten, der Fokus steht nie auf body.
  *
  * Spätere Blöcke ergänzen hier ihre Dialoge (Gewand, Ferien, Abschied).
  */
+
+/** Heute + `tage` als JJJJ-MM-TT in lokaler Zeit (wie die Demo). */
+function tagIn(tage: number): string {
+	const d = new Date();
+	d.setDate(d.getDate() + tage);
+	const zwei = (n: number) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+}
 
 /**
  * Der offene Dialog mit diesem Titel. Bei verschachtelten Dialogen hilft die
@@ -50,8 +63,8 @@ type Groesse = 'klein' | 'mittel' | 'gross';
 
 /**
  * Öffnet einen Dialog mit `oeffnen`, prüft Name, Größe und Überstand und
- * schließt ihn mit dem Knopf `schliessen`. Gibt den Dialog zurück, solange er
- * offen ist, wenn `offenLassen` gesetzt ist (für verschachtelte Dialoge).
+ * schließt ihn mit dem Knopf `schliessen` (genau ein Knopf dieses Namens,
+ * Review S5). Mit `schliessen = null` bleibt er offen und wird zurückgegeben.
  */
 async function pruefen(
 	page: Page,
@@ -68,49 +81,77 @@ async function pruefen(
 	await ohneUeberstand(page, d);
 	if (schliessen) {
 		const anzahl = await page.locator('dialog[open]').count();
-		await d.getByRole('button', { name: schliessen, exact: true }).first().click();
+		await d.getByRole('button', { name: schliessen, exact: true }).click();
 		await expect(page.locator('dialog[open]')).toHaveCount(anzahl - 1);
 	}
 	return d;
 }
 
-/**
- * Nach einer Folge-Rückfrage: Ist der Dialog darunter noch offen, mit
- * „Fertig“ schließen (manche Dialoge machen der Rückfrage Platz).
- */
-async function schliessenFallsOffen(page: Page, name: string) {
-	const d = page.getByRole('dialog', { name, exact: true });
-	if (await d.isVisible()) await d.getByRole('button', { name: 'Fertig' }).click();
-	await expect(d).toBeHidden();
+/** Der Fokus steht in `wo` (nie auf body). */
+async function fokusIn(wo: Locator) {
+	await expect.poll(() => wo.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 }
+
+/** Sichtbarer Text der Abschnitte (für „nichts geändert“). */
+const texte = (page: Page, namen: (string | RegExp)[]) =>
+	Promise.all(namen.map((n) => page.getByRole('region', { name: n }).first().innerText()));
 
 test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
 	const main = page.getByRole('main');
-	const heute = page.getByRole('radio', { name: /^Heute/ });
-	await expect(heute).toBeVisible();
-	const heuteVorher = await heute.evaluate((r) => r.closest('label')?.textContent?.trim());
+	const demnaechst = page.getByRole('region', { name: 'Demnächst' });
 	const knopf = (name: string | RegExp) => main.getByRole('button', { name }).first();
+	const neu = async (eintrag: string) => {
+		await demnaechst.getByRole('button', { name: 'Neu', exact: true }).click();
+		await demnaechst.getByRole('button', { name: eintrag }).click();
+	};
+
+	// Review K1: ein Extra-Dienst in 30 Tagen steht unter „Später“ (vorher anlegen, dann zählt er zum Ausgangsstand).
+	await neu('Extra-Dienst eintragen');
+	const neuDialog = offenerDialog(page, 'Extra-Dienst eintragen');
+	await neuDialog.getByRole('radio', { name: 'Hochzeit' }).check();
+	await neuDialog.getByLabel('Datum').fill(tagIn(30));
+	await neuDialog.getByLabel('Uhrzeit').fill('13:00');
+	await neuDialog.getByRole('button', { name: 'Speichern' }).click();
+	const spaeter = demnaechst.getByRole('list', { name: 'Später' });
+	await expect(spaeter.getByRole('button', { name: /^Hochzeit · 13:00, 0 von 2$/ })).toBeVisible();
+
+	// „+ n weitere“ aufklappen, bevor der Ausgangsstand genommen wird.
+	await knopf(/^\+ \d+ weitere$/).click();
+	const heuteAbschnitte = [/^Bitte erledigen/, 'Demnächst'];
+	const vorher = await texte(page, heuteAbschnitte);
+	const heuteZahl = await page
+		.getByRole('radio', { name: /^Heute/ })
+		.evaluate((r) => r.closest('label')?.textContent?.trim());
 
 	// Heute
 	await pruefen(page, () => knopf(/^Abhaken: Wer war da/).click(), /^Wer war da\?/, 'mittel');
 	await pruefen(page, () => knopf(/^Bestätigen: /).click(), 'Vertretung bestätigen?', 'klein');
+	// Escape schließt die Rückfrage, der Fokus kehrt auf den Auslöser zurück.
+	const bestaetigen = knopf(/^Bestätigen: /);
+	await bestaetigen.click();
+	await expect(offenerDialog(page, 'Vertretung bestätigen?')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
+	await expect(bestaetigen).toBeFocused();
 	await pruefen(page, () => knopf(/^Ablehnen: /).click(), 'Übernahme ablehnen?', 'klein');
-	await knopf(/^\+ \d+ weitere$/).click();
 	await pruefen(
 		page,
 		() => knopf(/^Jemanden eintragen für /).click(),
 		/^Wer übernimmt für .+\?$/,
 		'mittel'
 	);
-	const demnaechst = page.getByRole('region', { name: 'Demnächst' });
-	const neu = async (eintrag: string) => {
-		await demnaechst.getByRole('button', { name: 'Neu', exact: true }).click();
-		await demnaechst.getByRole('button', { name: eintrag }).click();
-	};
 	await pruefen(page, () => neu('Extra-Dienst eintragen'), 'Extra-Dienst eintragen', 'gross');
 	await pruefen(page, () => neu('Probe oder Mini-Stunde ansetzen'), 'Probe ansetzen', 'mittel');
-	// Ein Extra-Dienst aus „Demnächst“, darin die Rückfrage „Absagen“ (verschachtelt).
+	// Gottesdienst aus „Demnächst“: die Wochenansicht.
+	await pruefen(
+		page,
+		() => demnaechst.getByRole('button', { name: /^Christkönig/ }).click(),
+		/^Christkönig/,
+		'mittel',
+		'Fertig'
+	);
+	// Review W1: „Absagen“ fragt über dem Dialog nach; er bleibt offen, der Fokus darin.
 	const begraebnis = await pruefen(
 		page,
 		() => demnaechst.getByRole('button', { name: /^Begräbnis · / }).click(),
@@ -124,7 +165,25 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'Extra-Dienst absagen?',
 		'klein'
 	);
-	await schliessenFallsOffen(page, 'Begräbnis');
+	await expect(begraebnis).toBeVisible();
+	await fokusIn(begraebnis);
+	await begraebnis.getByRole('button', { name: 'Absagen' }).click();
+	await offenerDialog(page, 'Extra-Dienst absagen?')
+		.getByRole('button', { name: 'Absagen' })
+		.click();
+	await expect(begraebnis.getByText('abgesagt', { exact: true })).toBeVisible();
+	await fokusIn(begraebnis);
+	await begraebnis.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+	await expect(begraebnis.getByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+	await fokusIn(begraebnis);
+	// „Bearbeiten“ (mit Parte): groß; danach der Fokus auf der Zeile.
+	await pruefen(
+		page,
+		() => begraebnis.getByRole('button', { name: 'Bearbeiten' }).click(),
+		'Extra-Dienst bearbeiten',
+		'gross'
+	);
+	await expect(demnaechst.getByRole('button', { name: /^Begräbnis · / })).toBeFocused();
 	await pruefen(
 		page,
 		() => demnaechst.getByRole('button', { name: /^Minis-Probe · / }).click(),
@@ -132,9 +191,14 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'mittel',
 		'Fertig'
 	);
-	await expect(
-		demnaechst.getByRole('button', { name: /^Begräbnis · 14:00, 0 von 2$/ })
-	).toBeVisible();
+	await pruefen(
+		page,
+		() => spaeter.getByRole('button', { name: /^Hochzeit · 13:00/ }).click(),
+		'Hochzeit',
+		'mittel',
+		'Fertig'
+	);
+	expect(await texte(page, heuteAbschnitte)).toEqual(vorher);
 
 	// Plan
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
@@ -164,12 +228,6 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 	await pruefen(page, () => knopf(/^Woche .* anpassen$/).click(), /^Woche .* anpassen$/, 'mittel');
 	await pruefen(page, () => knopf('Plan veröffentlichen …').click(), /veröffentlichen/, 'klein');
 	await pruefen(page, () => knopf('Entwurf verwerfen').click(), /verwerfen/, 'klein');
-	await pruefen(
-		page,
-		() => knopf('Startwoche und Anzahl der Wochen ändern').click(),
-		'Zeitraum ändern',
-		'mittel'
-	);
 
 	// Minis
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
@@ -183,20 +241,16 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'Geschwister von Elias verbinden',
 		'mittel'
 	);
-	await pruefen(
-		page,
-		() => menue('Wann kann Elias nicht?'),
-		'Wann kann Elias nicht?',
-		'mittel',
-		'Schließen'
-	);
+	await pruefen(page, () => menue('Wann kann Elias nicht?'), 'Wann kann Elias nicht?', 'mittel');
 
-	// Nichts geändert: dieselbe Zahl an „Heute (n)“.
+	// Nichts geändert: dieselbe Zahl an „Heute (n)“, dieselben Abschnitte.
+	await page.getByRole('radio', { name: /^Heute/ }).check();
 	await expect(
 		page
 			.getByRole('radio', { name: /^Heute/ })
 			.evaluate((r) => r.closest('label')?.textContent?.trim())
-	).resolves.toBe(heuteVorher);
+	).resolves.toBe(heuteZahl);
+	expect(await texte(page, heuteAbschnitte)).toEqual(vorher);
 });
 
 test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) => {
@@ -204,10 +258,9 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 	const main = page.getByRole('main');
 	const gesucht = page.getByRole('radio', { name: /^Gesucht/ });
 	await expect(gesucht).toBeVisible();
+	const abschnitte = ['Meine Minis', 'Danach', /^Bitte antworten/];
+	const vorher = await texte(page, abschnitte);
 	const gesuchtVorher = await gesucht.evaluate((r) => r.closest('label')?.textContent?.trim());
-
-	const chip = main.getByRole('button', { name: 'Wann Jonas nicht kann' });
-	const chipVorher = await chip.textContent();
 
 	// Meine Wochen
 	await pruefen(
@@ -220,9 +273,10 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'Für diesen Gottesdienst abmelden?',
 		'klein'
 	);
+	const chip = main.getByRole('button', { name: 'Wann Jonas nicht kann' });
 	const zeitraeume = await pruefen(
 		page,
-		() => main.getByRole('button', { name: 'Wann Jonas nicht kann' }).click(),
+		() => chip.click(),
 		'Wann Jonas nicht kann',
 		'mittel',
 		null
@@ -233,8 +287,9 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'Zeitraum eintragen',
 		'mittel'
 	);
-	// Der Zeitraum-Dialog bleibt unter „Zeitraum eintragen“ offen; darin die Rückfrage „Löschen“.
+	// Der Zeitraum-Dialog bleibt unter „Zeitraum eintragen“ und „Zeitraum löschen?“ offen.
 	await expect(zeitraeume).toBeVisible();
+	await fokusIn(zeitraeume);
 	await pruefen(
 		page,
 		() =>
@@ -245,7 +300,19 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'Zeitraum löschen?',
 		'klein'
 	);
-	await schliessenFallsOffen(page, 'Wann Jonas nicht kann');
+	await expect(zeitraeume).toBeVisible();
+	await fokusIn(zeitraeume);
+	// Escape schließt nur den obersten Dialog: erst „Zeitraum eintragen“, dann die Liste.
+	await zeitraeume.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+	await expect(offenerDialog(page, 'Zeitraum eintragen')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(offenerDialog(page, 'Zeitraum eintragen')).toHaveCount(0);
+	await expect(zeitraeume).toBeVisible();
+	await fokusIn(zeitraeume);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
+	await expect(chip).toBeFocused();
+
 	await pruefen(
 		page,
 		() => main.getByRole('button', { name: 'Vergangene Wochen von Jonas' }).click(),
@@ -262,7 +329,12 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'Zeitraum eintragen',
 		'mittel'
 	);
-	await expect(chip).toHaveText(chipVorher!);
+	// Review K2: beantwortete Probe ändern (Dialog mittel), danach Fokus zurück auf „Ändern“.
+	const aendern = page
+		.getByRole('region', { name: 'Danach' })
+		.getByRole('button', { name: /^Antwort ändern: Minis-Probe/ });
+	await pruefen(page, () => aendern.click(), 'Minis-Probe', 'mittel', 'Fertig');
+	await expect(aendern).toBeFocused();
 
 	// Plan: für Familien ohne Dialoge (⋯ druckt bzw. lädt die Kalender-Datei).
 
@@ -283,4 +355,83 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 			.getByRole('radio', { name: /^Gesucht/ })
 			.evaluate((r) => r.closest('label')?.textContent?.trim())
 	).resolves.toBe(gesuchtVorher);
+	await page.getByRole('radio', { name: 'Meine Wochen' }).check();
+	expect(await texte(page, abschnitte)).toEqual(vorher);
+});
+
+test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintragen“', async ({
+	page
+}) => {
+	/*
+	 * Elias meldet sich für das Begräbnis, Markus bestätigt (ohne Neuladen).
+	 * „Geht nicht“ braucht eine Einteilung über „Gleich bestätigen“; dort stehen
+	 * nur die fünf Vorschläge, Elias nicht. Die Rückfrage prüft darum der
+	 * Seitentest (`minis.svelte.spec`).
+	 */
+	await direktAls(page, 'mitglied', '/minis');
+	await page.getByRole('radio', { name: /^Gesucht/ }).check();
+	const karte = page.getByRole('group', { name: 'Begräbnis' });
+	await karte.getByRole('button', { name: /^Ich kann/ }).click();
+	await expect(karte.getByText('wartet auf Bestätigung')).toBeVisible();
+	await kontoWechseln(page, /Markus/);
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /Minis/ })
+		.click();
+	const meldung = page.getByRole('listitem').filter({ hasText: 'Elias kann beim Begräbnis' });
+	await meldung.getByRole('button', { name: /^Bestätigen:/ }).click();
+	await expect(meldung).toHaveCount(0);
+
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await ueberAktivitaeten(page, 'Minis');
+	const main = page.getByRole('main');
+	await expect(page.getByRole('region', { name: 'Mein Dienst' })).toBeVisible();
+	const abschnitte = ['Mein Dienst', 'Danach', /^Bitte antworten/];
+	const vorher = await texte(page, abschnitte);
+
+	await pruefen(
+		page,
+		() =>
+			main
+				.getByRole('button', { name: /^Ich kann nicht: / })
+				.first()
+				.click(),
+		'Für diesen Gottesdienst abmelden?',
+		'klein'
+	);
+	await pruefen(
+		page,
+		() => main.getByRole('button', { name: 'Wer war da? Abhaken' }).first().click(),
+		/^Wer war da\?/,
+		'mittel'
+	);
+	// „Trotzdem eintragen“: Zeitraum am Tag des Begräbnisses, Rückfrage über der Liste.
+	const liste = await pruefen(
+		page,
+		() => main.getByRole('button', { name: 'Wann ich nicht kann' }).click(),
+		'Wann ich nicht kann',
+		'mittel',
+		null
+	);
+	await liste.getByRole('button', { name: 'Zeitraum eintragen' }).click();
+	const eintragen = offenerDialog(page, 'Zeitraum eintragen');
+	await eintragen.getByLabel('Von').fill(tagIn(3));
+	await eintragen.getByLabel('Bis').fill(tagIn(3));
+	await pruefen(
+		page,
+		() => eintragen.getByRole('button', { name: 'Eintragen' }).click(),
+		'Du bist eingeteilt',
+		'klein'
+	);
+	await expect(liste).toBeVisible();
+	await fokusIn(liste);
+	await liste.getByRole('button', { name: 'Fertig' }).click();
+	await pruefen(
+		page,
+		() => main.getByRole('button', { name: 'Vergangene Wochen' }).click(),
+		'Vergangene Wochen',
+		'mittel',
+		'Fertig'
+	);
+	expect(await texte(page, abschnitte)).toEqual(vorher);
 });
