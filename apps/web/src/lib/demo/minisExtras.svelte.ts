@@ -277,14 +277,14 @@ export function extraEintragen(e: ExtraEingabe): { id: string; umkehr: Umkehr } 
 	/*
 	 * Glocke an die Familie jedes eingeteilten Kindes (Eltern + eigenes Konto).
 	 * Der Text nennt keinen Namen: Er steht auch auf dem Sperrbildschirm
-	 * (E-P9e-6). Der Reiter „Gesucht“ hat keine eigene Adresse: `/minis`.
+	 * (E-P9e-6). Der Pfad öffnet den Reiter „Gesucht“ bei dieser Karte.
 	 */
 	for (const miniId of gleich)
 		glockeMelden({
 			id: glockeId(id, miniId),
 			art: 'minis',
 			text: `Eingeteilt: ${titel} am ${formatTag(e.start)}, ${formatUhrzeit(e.start)} – passt das?`,
-			pfad: '/minis',
+			pfad: `/minis?bereich=vertretung#extra-${id}`,
 			an: kennungenFuerKind(miniId)
 		});
 	return {

@@ -637,7 +637,11 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 			`minis-extra:${neu.id}:k-jonas`
 		]);
 		const elias = liste[0];
-		expect(elias).toMatchObject({ art: 'minis', pfad: '/minis', an: ['k-elias'] });
+		expect(elias).toMatchObject({
+			art: 'minis',
+			pfad: `/minis?bereich=vertretung#extra-${neu.id}`,
+			an: ['k-elias']
+		});
 		expect(liste[1].an).toEqual(['k-familie-berger']);
 		expect(elias.text).toMatch(/^Eingeteilt: Begräbnis am .+, 14:00 – passt das\?$/);
 		expect(elias.text).not.toMatch(/Elias|Jonas/);

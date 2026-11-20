@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -120,6 +122,24 @@
 	type Bereich = 'meine' | 'plan' | 'vertretung';
 	// Ohne eigene Minis (Leitung) gibt es keine eigenen Wochen: gleich der Plan.
 	let bereich = $state<Bereich>(meineMiniIds().length ? 'meine' : 'plan');
+	/*
+	 * Adresse `?bereich=vertretung` wählt beim Laden den Reiter „Gesucht“
+	 * (Glocke „Eingeteilt: … – passt das?“, Nachtrag F7), `#extra-<Termin>`
+	 * holt dann die Karte des Extra-Dienstes in den Blick und setzt den Fokus
+	 * darauf. Sonst ändert die Adresse nichts. Auch wenn die Seite schon offen
+	 * ist (Tipp in der Glocke auf /minis), greift es beim Wechsel der Adresse.
+	 */
+	$effect(() => {
+		if (page.url.searchParams.get('bereich') !== 'vertretung') return;
+		bereich = 'vertretung';
+		const ziel = page.url.hash.slice(1);
+		if (!ziel.startsWith('extra-')) return;
+		tick().then(() => {
+			const karte = document.getElementById(ziel);
+			karte?.scrollIntoView({ block: 'center' });
+			karte?.focus();
+		});
+	});
 
 	// Meine Wochen: die Dienst-Karte (P9e), weitere kommende und Vergangenes eingeklappt.
 	// „Offen“ ist dieselbe Regel wie auf Startseite und im Leitungsraum (`wocheOffen`).
@@ -1077,7 +1097,7 @@
 					{#if e.art === 'extra'}
 						{@const s = e.s}
 						{@const tag = s.termin.start.slice(0, 10)}
-						<li>
+						<li id="extra-{s.termin.id}" tabindex="-1">
 							<ExtraKarte
 								sicht={s}
 								{minis}

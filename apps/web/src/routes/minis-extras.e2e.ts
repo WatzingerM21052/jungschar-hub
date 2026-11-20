@@ -135,3 +135,11 @@ test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrag
 	const zeile = teil.getByRole('listitem').filter({ hasText: 'Taufe' });
 	await expect(zeile.getByText('1 von 2 bestätigt')).toBeVisible();
 });
+
+test('Glocke „passt das?“ führt in den Reiter „Gesucht“ zur Karte (Nachtrag F7)', async ({
+	page
+}) => {
+	await direktAls(page, 'eltern', '/minis?bereich=vertretung#extra-x-start-begraebnis');
+	await expect(page.getByRole('radio', { name: /^Gesucht/ })).toBeChecked();
+	await expect(page.locator('#extra-x-start-begraebnis')).toBeFocused();
+});
