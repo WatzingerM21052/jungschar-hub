@@ -215,6 +215,102 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 		expect(document.body.textContent).not.toContain('Anhang');
 	});
 
+	it('abgelehnt (Nachtrag F5): ruhige Marke „Diesmal nicht nötig, danke!“, kein Knopf', async () => {
+		const r = await render(ExtraKarte, {
+			sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: false, abgelehnt: true }] }),
+			minis: ['k-elias'],
+			name,
+			darf: () => false,
+			onmelden: vi.fn(),
+			onzurueckziehen: vi.fn()
+		});
+		await expect.element(page.getByText('Diesmal nicht nötig, danke!')).toBeVisible();
+		// Kein Fehler-Rot: grau wie „Schon besetzt“.
+		expect(klasseVon('Diesmal nicht nötig, danke!')?.contains('alle')).toBe(true);
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+		expect(document.body.textContent).not.toContain('wartet auf Bestätigung');
+
+		// Mehrere eigene Kinder: mit Namen, das andere Kind kann sich melden.
+		await r.rerender({ minis: ['k-elias', 'k-lena'], darf: (id: string) => id === 'k-lena' });
+		await expect.element(page.getByText('Elias: diesmal nicht nötig, danke!')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Ich kann: Lena/ })).toBeVisible();
+	});
+
+	it('besetzt (Nachtrag F5): einmal „Alle Plätze sind vergeben …“ statt Knöpfen, kein Bild', async () => {
+		const satz = 'Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.';
+		const voll = sicht({
+			gesucht: 1,
+			meldungen: [{ miniId: 'k-marie', bestaetigt: true }]
+		});
+		const r = await render(ExtraKarte, {
+			sicht: voll,
+			minis: ['k-elias', 'k-lena'],
+			name,
+			darf: () => false,
+			onmelden: vi.fn(),
+			onzurueckziehen: vi.fn()
+		});
+		// Einmal, nicht je Kind.
+		expect(page.getByText(satz).elements()).toHaveLength(1);
+		expect(page.getByText(satz).element().classList.contains('leise')).toBe(true);
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+		expect(glocke()).toBeNull();
+
+		// Alle eigenen Kinder sind schon dabei: kein Satz.
+		await r.rerender({
+			sicht: sicht({
+				gesucht: 2,
+				meldungen: [
+					{ miniId: 'k-elias', bestaetigt: true },
+					{ miniId: 'k-lena', bestaetigt: true }
+				]
+			})
+		});
+		expect(page.getByText(satz).elements()).toHaveLength(0);
+
+		// Verhindert: „kann an dem Tag nicht“ statt „darf trotzdem dabei sein“.
+		await r.rerender({ sicht: voll, minis: ['k-elias'], verhindert: () => true });
+		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
+		expect(page.getByText(satz).elements()).toHaveLength(0);
+
+		// Noch nicht besetzt: kein Satz.
+		await r.rerender({ sicht: sicht(), verhindert: () => false, darf: () => true });
+		expect(page.getByText(satz).elements()).toHaveLength(0);
+	});
+
+	it('eingeteilt (Nachtrag F7): grüne Marke, „Passt“ gefüllt und „Geht nicht“ als Umriss', async () => {
+		const onpasst = vi.fn();
+		const ongehtnicht = vi.fn();
+		const r = await render(ExtraKarte, {
+			sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: true, eingeteilt: true }] }),
+			minis: ['k-elias'],
+			name,
+			darf: () => false,
+			onmelden: vi.fn(),
+			onzurueckziehen: vi.fn(),
+			onpasst,
+			ongehtnicht
+		});
+		await expect.element(page.getByText('Eingeteilt von den Minis-Verantwortlichen')).toBeVisible();
+		expect(klasseVon('Eingeteilt von den Minis-Verantwortlichen')?.contains('gut')).toBe(true);
+		expect(document.body.textContent).not.toContain('Du bist dabei');
+		const passt = page.getByRole('button', { name: /^Passt/ });
+		expect(passt.element().classList.contains('haupt')).toBe(true);
+		const geht = page.getByRole('button', { name: /^Geht nicht/ });
+		expect(geht.element().classList.contains('leise')).toBe(true);
+		await passt.click();
+		expect(onpasst).toHaveBeenCalledWith('k-elias');
+		await geht.click();
+		expect(ongehtnicht).toHaveBeenCalledWith('k-elias');
+
+		// Mehrere Kinder: mit Namen, der Knopf nennt das Kind.
+		await r.rerender({ minis: ['k-elias', 'k-lena'] });
+		await expect
+			.element(page.getByText('Elias: eingeteilt von den Minis-Verantwortlichen'))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Passt: Elias/ })).toBeVisible();
+	});
+
 	it('Anhang ohne Datei im Tab: „Anhang nicht mehr verfügbar“ statt Link', async () => {
 		await render(ExtraKarte, {
 			sicht: sicht({ anhang: { name: 'parte.pdf', typ: 'application/pdf', groesse: 1000 } }),

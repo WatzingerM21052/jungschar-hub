@@ -17,7 +17,19 @@ export const EXTRA_GESUCHT_MAX = 8;
 export const EXTRA_NOTIZ_MAX = 300;
 
 export type ExtraAnhang = { name: string; typ: string; groesse: number };
-export type ExtraMeldung = { miniId: string; bestaetigt: boolean };
+/**
+ * Eine Meldung zu einem Extra-Dienst. Nachtrag 20.11. (Spez. §8):
+ * `abgelehnt` – die Leitung braucht das Kind diesmal nicht; die Meldung
+ * bleibt, damit die Familie es sieht und sich nicht noch einmal meldet.
+ * `eingeteilt` – von der Leitung mit „Gleich bestätigen“ eingeteilt, die
+ * Familie hat noch nicht mit „Passt“ oder „Geht nicht“ geantwortet.
+ */
+export type ExtraMeldung = {
+	miniId: string;
+	bestaetigt: boolean;
+	abgelehnt?: true;
+	eingeteilt?: true;
+};
 export type ExtraDienst = {
 	terminId: string;
 	art: ExtraArt;
@@ -25,6 +37,8 @@ export type ExtraDienst = {
 	notiz?: string;
 	anhang?: ExtraAnhang;
 	meldungen: ExtraMeldung[];
+	/** Nachtrag F2/F7: bestätigte Minis, die doch nicht können (für „Bitte erledigen“). */
+	abgesprungen?: string[];
 };
 export type ExtraTermin = { id: string; start: string; titel: string; ort: string };
 
@@ -35,8 +49,9 @@ export const extraTitel = (art: ExtraArt, titel?: string): string =>
 
 export const bestaetigte = (x: ExtraDienst) =>
 	x.meldungen.filter((m) => m.bestaetigt).map((m) => m.miniId);
-export const gemeldete = (x: ExtraDienst) =>
-	x.meldungen.filter((m) => !m.bestaetigt).map((m) => m.miniId);
+/** Unbestätigte, nicht abgelehnte Meldungen (die Leitung entscheidet noch). */
+export const meldungOffen = (m: ExtraMeldung) => !m.bestaetigt && !m.abgelehnt;
+export const gemeldete = (x: ExtraDienst) => x.meldungen.filter(meldungOffen).map((m) => m.miniId);
 export const besetzt = (x: ExtraDienst) => bestaetigte(x).length >= x.gesucht;
 
 /** Spez. §1.1, E-P9f2-3: ab Beginn + 3 Tage ohne Notiz und Anhang. */

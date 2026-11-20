@@ -52,6 +52,20 @@ describe('Extra-Dienste (P9f2a §1.1)', () => {
 		expect(besetzt(voll)).toBe(true);
 		expect(gesuchtText(voll)).toBe('besetzt');
 	});
+	it('abgelehnt (Nachtrag F5): weder gemeldet noch bestätigt, erneutes Melden geht nicht', () => {
+		const d = x({
+			meldungen: [
+				{ miniId: 'a', bestaetigt: true },
+				{ miniId: 'b', bestaetigt: false, abgelehnt: true },
+				{ miniId: 'c', bestaetigt: false }
+			]
+		});
+		expect(gemeldete(d)).toEqual(['c']);
+		expect(bestaetigte(d)).toEqual(['a']);
+		expect(gesuchtText(d)).toBe('noch 1 von 2 gesucht');
+		const e = { extra: d, termin: t, miniId: 'b', zeitraeume: [], jetzt: '2026-11-20T10:00' };
+		expect(darfExtraMelden(e)).toBe(false);
+	});
 	it('Notiz und Anhang ab Beginn + 3 Tage nicht mehr lesbar', () => {
 		const d = x({
 			notiz: 'Bitte 13:45 da sein',

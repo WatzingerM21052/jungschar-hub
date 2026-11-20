@@ -6,6 +6,7 @@ import { alleMinis, jetztLokal } from './minisAktionen.svelte';
 import { dienstZaehlungJetzt, einsaetzeJetzt } from './minisAnwesenheit.svelte';
 import {
 	anhangUrl,
+	darfIchMelden,
 	extraAblehnen,
 	extraAbsagen,
 	extraAendern,
@@ -138,6 +139,60 @@ describe('P9f2a Dienst-Börse', () => {
 		expect(offeneExtraMeldungen()).toHaveLength(1);
 	});
 
+	it('Ablehnen (Nachtrag F5): Meldung bleibt als abgelehnt, kein Melden, kein Zurückziehen', () => {
+		alsElias();
+		extraMelden('x-start-hochzeit', 'k-elias');
+		alsLeitung();
+		const ab = extraAblehnen('x-start-hochzeit', 'k-elias')!;
+		expect(meineMeldung('x-start-hochzeit', 'k-elias')).toEqual({
+			miniId: 'k-elias',
+			bestaetigt: false,
+			abgelehnt: true
+		});
+		expect(offeneExtraMeldungen()).toEqual([]);
+		// Zweimal ablehnen oder bestätigen geht nicht.
+		expect(extraAblehnen('x-start-hochzeit', 'k-elias')).toBeNull();
+		expect(extraBestaetigen('x-start-hochzeit', 'k-elias')).toBeNull();
+		alsElias();
+		expect(darfIchMelden('x-start-hochzeit', 'k-elias')).toBe(false);
+		expect(extraMelden('x-start-hochzeit', 'k-elias')).toBeNull();
+		expect(extraZurueckziehen('x-start-hochzeit', 'k-elias')).toBeNull();
+		// Weiter sichtbar (eigene Meldung).
+		expect(gesuchtFuerMich().map((s) => s.termin.id)).toContain('x-start-hochzeit');
+		ab();
+		expect(meineMeldung('x-start-hochzeit', 'k-elias')).toEqual({
+			miniId: 'k-elias',
+			bestaetigt: false
+		});
+		alsLeitung();
+		expect(offeneExtraMeldungen()).toHaveLength(1);
+	});
+
+	it('Familie zieht zurück nach Ablehnen? Melden-Umkehr lässt die Ablehnung stehen (F5)', () => {
+		alsElias();
+		const melden = extraMelden('x-start-hochzeit', 'k-elias')!;
+		alsLeitung();
+		extraAblehnen('x-start-hochzeit', 'k-elias');
+		alsElias();
+		melden();
+		expect(meineMeldung('x-start-hochzeit', 'k-elias')?.abgelehnt).toBe(true);
+	});
+
+	it('Besetzt (Nachtrag F5): bleibt für Familien sichtbar, Melden geht nicht', () => {
+		alsLeitung();
+		demo.minisExtras
+			.find((x) => x.terminId === 'x-start-hochzeit')!
+			.meldungen.push({ miniId: 'k-theo', bestaetigt: true });
+		alsElias();
+		expect(gesuchtFuerMich().map((s) => s.termin.id)).toContain('x-start-hochzeit');
+		expect(darfIchMelden('x-start-hochzeit', 'k-elias')).toBe(false);
+		// Besetzt und abgesagt, ohne eigene Meldung: weg.
+		alsLeitung();
+		extraAbsagen('x-start-hochzeit');
+		alsElias();
+		expect(gesuchtFuerMich().map((s) => s.termin.id)).not.toContain('x-start-hochzeit');
+	});
+
 	it('Leitung trägt ein mit gleich bestätigten Minis; Familie kann nicht eintragen', () => {
 		const eingabe = {
 			art: 'andacht' as const,
@@ -257,7 +312,8 @@ describe('P9f2a Dienst-Börse', () => {
 			.find((x) => x.terminId === 'x-start-hochzeit')!
 			.meldungen.push({ miniId: 'k-theo', bestaetigt: true });
 		ab();
-		expect(meineMeldung('x-start-hochzeit', 'k-elias')).toBeUndefined();
+		// Nachtrag F5: die Meldung bleibt, nur eben abgelehnt.
+		expect(meineMeldung('x-start-hochzeit', 'k-elias')?.abgelehnt).toBe(true);
 
 		// Abgesagt: ebenfalls nicht zurück.
 		demo.minisExtras
@@ -267,7 +323,7 @@ describe('P9f2a Dienst-Börse', () => {
 		const ab2 = extraAblehnen('x-start-begraebnis', 'k-sophie')!;
 		extraAbsagen('x-start-begraebnis');
 		ab2();
-		expect(meineMeldung('x-start-begraebnis', 'k-sophie')).toBeUndefined();
+		expect(meineMeldung('x-start-begraebnis', 'k-sophie')?.abgelehnt).toBe(true);
 
 		// Vorbei: auch nicht.
 		demo.abgesagt = [];
@@ -277,7 +333,7 @@ describe('P9f2a Dienst-Börse', () => {
 		const ab3 = extraAblehnen('x-start-begraebnis', 'k-marie')!;
 		demo.termine.find((t) => t.id === 'x-start-begraebnis')!.start = am(-1, '10:00');
 		ab3();
-		expect(meineMeldung('x-start-begraebnis', 'k-marie')).toBeUndefined();
+		expect(meineMeldung('x-start-begraebnis', 'k-marie')?.abgelehnt).toBe(true);
 	});
 
 	it('Gerechtigkeit: die Taufe zählt für Jonas und Sophie', () => {
@@ -383,7 +439,7 @@ describe('P9f2a Umkehr von Ändern und Bestätigen', () => {
 			start: am(12, '16:30')
 		});
 		expect(neu.extra).toMatchObject({ art: 'sonstiges', gesucht: 4, notiz: 'Neue Notiz' });
-		expect(neu.extra.meldungen).toHaveLength(1);
+		expect(neu.extra.meldungen).toHaveLength(2); // Hannah eingeteilt, Moritz abgelehnt
 		umkehr();
 		const zurueck = extraVon('x-start-hochzeit')!;
 		expect(zurueck.termin).toMatchObject(vorher.termin);

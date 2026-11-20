@@ -535,7 +535,7 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		expect(karte.element().textContent).not.toMatch(/Marie|Hannah/);
 	});
 
-	it('besetzt ohne eigenes Kind verschwindet; mit eigenem bestätigtem Kind „Jonas ist dabei“, ohne Bild', async () => {
+	it('besetzt ohne eigenes Kind bleibt mit „Alle Plätze sind vergeben …“ (F5); mit eigenem bestätigtem Kind „Jonas ist dabei“, ohne Bild', async () => {
 		anmelden('eltern');
 		extra('x-start-hochzeit').gesucht = 1;
 		extra('x-start-begraebnis').meldungen = [
@@ -550,7 +550,28 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		await expect.element(karte.getByText('besetzt', { exact: true })).toBeVisible();
 		expect(karte.element().querySelector('img')).toBeNull();
 		expect(karte.element().textContent).not.toContain('Marie');
-		expect(page.getByRole('group', { name: 'Hochzeit' }).elements()).toHaveLength(0);
+		// Nachtrag F5: Die besetzte Hochzeit bleibt sichtbar, ohne Knopf, zählt nicht.
+		const hochzeit = page.getByRole('group', { name: 'Hochzeit' });
+		await expect
+			.element(
+				hochzeit.getByText('Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.')
+			)
+			.toBeVisible();
+		expect(hochzeit.getByRole('button').elements()).toHaveLength(0);
+		expect(hochzeit.element().querySelector('img')).toBeNull();
+	});
+
+	it('abgelehnt (Nachtrag F5): „Jonas: diesmal nicht nötig, danke!“, kein „Ich kann“, zählt nicht', async () => {
+		anmelden('eltern');
+		extra('x-start-begraebnis').meldungen = [
+			{ miniId: 'k-jonas', bestaetigt: false, abgelehnt: true }
+		];
+		await render(Seite);
+		await expect.element(reiter(/^Gesucht/)).toHaveAccessibleName('Gesucht (2)');
+		await reiter(/^Gesucht/).click();
+		const karte = page.getByRole('group', { name: 'Begräbnis' });
+		await expect.element(karte.getByText('Jonas: diesmal nicht nötig, danke!')).toBeVisible();
+		expect(karte.getByRole('button').elements()).toHaveLength(0);
 	});
 
 	it('abgesagt mit eigener Meldung: Karte bleibt mit „abgesagt“, ohne Knöpfe, zählt nicht (Gesamt-Review I1)', async () => {

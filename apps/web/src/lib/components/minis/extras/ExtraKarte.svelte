@@ -26,6 +26,11 @@
 	 * Abgesagt (Gesamt-Review I1, nur sichtbar mit eigenem gemeldeten Kind):
 	 * Marke „abgesagt“, keine Knöpfe, kein Bild, kein Anhang.
 	 *
+	 * Nachtrag 20.11. (Spez. §8): abgelehnt → „Diesmal nicht nötig, danke!“
+	 * (grau, kein Knopf); von der Leitung eingeteilt → grüne Marke mit „Passt“
+	 * und „Geht nicht“; besetzt → einmal der Satz „Alle Plätze sind vergeben …“
+	 * für die Kinder ohne Meldung.
+	 *
 	 * `sicht.extra` kann der Zustand selbst sein (`extraBereinigt`): hier wird
 	 * nichts daran verändert. Die Rechte prüft die Seite (`darf`).
 	 */
@@ -37,7 +42,9 @@
 		verhindert = () => false,
 		fuerKind = false,
 		onmelden,
-		onzurueckziehen
+		onzurueckziehen,
+		onpasst = () => {},
+		ongehtnicht = () => {}
 	}: {
 		sicht: ExtraSicht;
 		/** Die eigenen Minis des Kontos. */
@@ -51,6 +58,10 @@
 		fuerKind?: boolean;
 		onmelden: (miniId: string) => void;
 		onzurueckziehen: (miniId: string) => void;
+		/** Nachtrag F7: Eingeteilt – die Familie sagt „Passt“. */
+		onpasst?: (miniId: string) => void;
+		/** Nachtrag F7: Eingeteilt – die Familie sagt „Geht nicht“. */
+		ongehtnicht?: (miniId: string) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -64,18 +75,25 @@
 	const meldungVon = (miniId: string) => extra.meldungen.find((m) => m.miniId === miniId);
 	const eigeneBestaetigt = $derived(minis.some((id) => meldungVon(id)?.bestaetigt));
 	const mitBild = $derived(!sicht.abgesagt && !besetzt(extra) && !eigeneBestaetigt);
-	// Mehrere „Ich kann“ nebeneinander wären mehrere gefüllte Knöpfe: dann alle als Umriss.
-	const anzahlKnoepfe = $derived(minis.filter((id) => !meldungVon(id) && darf(id)).length);
+	// Mehrere gefüllte Knöpfe („Ich kann“, „Passt“) wären zu viel: dann alle als Umriss.
+	const anzahlKnoepfe = $derived(
+		minis.filter((id) => {
+			const m = meldungVon(id);
+			return m ? !!(m.bestaetigt && m.eingeteilt) : darf(id);
+		}).length
+	);
 	const url = $derived(extra.anhang ? anhangUrl(termin.id) : undefined);
 	const wann = $derived(`${termin.titel}, ${formatTag(termin.start)}`);
 	/*
 	 * Je eigenem Kind höchstens eine Zeile. Ist der Dienst besetzt und das
 	 * Kind weder gemeldet noch verhindert, gibt es nichts zu sagen.
 	 */
-	type KindZeile = 'dabei' | 'wartet' | 'zu-spaet' | 'kann' | 'verhindert';
+	type KindZeile =
+		'abgelehnt' | 'eingeteilt' | 'dabei' | 'wartet' | 'zu-spaet' | 'kann' | 'verhindert';
 	const zeileVon = (mini: string): KindZeile | undefined => {
 		const m = meldungVon(mini);
-		if (m?.bestaetigt) return 'dabei';
+		if (m?.abgelehnt) return 'abgelehnt';
+		if (m?.bestaetigt) return m.eingeteilt ? 'eingeteilt' : 'dabei';
 		if (m) return besetzt(extra) ? 'zu-spaet' : 'wartet';
 		if (darf(mini)) return 'kann';
 		if (verhindert(mini)) return 'verhindert';
@@ -87,6 +105,17 @@
 			const art = zeileVon(mini);
 			return art ? [{ mini, art }] : [];
 		})
+	);
+	/*
+	 * Besetzt (Nachtrag F5): Für eigene Kinder ohne Meldung gibt es keinen
+	 * Knopf mehr, nur einmal diesen Satz. Wer verhindert ist, liest „kann an
+	 * dem Tag nicht“; dann passt „darf trotzdem dabei sein“ nicht.
+	 */
+	const alleVergeben = $derived(
+		!sicht.abgesagt &&
+			besetzt(extra) &&
+			minis.some((id) => !meldungVon(id)) &&
+			!minis.some((id) => !meldungVon(id) && verhindert(id))
 	);
 </script>
 
@@ -124,11 +153,40 @@
 		{/if}
 	{/if}
 
-	{#if zeilen.length}
+	{#if zeilen.length || alleVergeben}
 		<ul class="kinder">
 			{#each zeilen as { mini, art } (mini)}
 				{@const n = name(mini)}
-				{#if art === 'dabei'}
+				{#if art === 'abgelehnt'}
+					<li class="kind">
+						<MinisStatus
+							ton="alle"
+							text={mitName ? `${n}: diesmal nicht nötig, danke!` : 'Diesmal nicht nötig, danke!'}
+						/>
+					</li>
+				{:else if art === 'eingeteilt'}
+					{@const fuer = mitName ? `: ${n}` : ''}
+					<li class="kind eingeteilt">
+						<MinisStatus
+							ton="gut"
+							text={mitName
+								? `${n}: eingeteilt von den Minis-Verantwortlichen`
+								: 'Eingeteilt von den Minis-Verantwortlichen'}
+						/>
+						<div class="antwort">
+							<Knopf
+								variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
+								aria-label="Passt{fuer} ({wann})"
+								onclick={() => onpasst(mini)}>Passt</Knopf
+							>
+							<Knopf
+								variante="leise"
+								aria-label="Geht nicht{fuer} ({wann})"
+								onclick={() => ongehtnicht(mini)}>Geht nicht</Knopf
+							>
+						</div>
+					</li>
+				{:else if art === 'dabei'}
 					<li class="kind">
 						<MinisStatus ton="gut" text={mitName ? `${n} ist dabei` : 'Du bist dabei'} />
 					</li>
@@ -160,6 +218,11 @@
 					<li class="kind"><span class="leise">{n} kann an dem Tag nicht</span></li>
 				{/if}
 			{/each}
+			{#if alleVergeben}
+				<li class="kind">
+					<p class="leise">Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.</p>
+				</li>
+			{/if}
 		</ul>
 	{/if}
 </div>
@@ -261,5 +324,15 @@
 		.kind.aktion {
 			align-items: flex-start;
 		}
+	}
+	/* Eingeteilt (Nachtrag F7): Marke oben, darunter „Passt“ und „Geht nicht“. */
+	.kind.eingeteilt {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.antwort {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
 	}
 </style>

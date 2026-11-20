@@ -499,7 +499,12 @@ export const startZeitraeume: MiniZeitraum[] = [
 	}
 ];
 
-/** P9f2a (Spez. §1.3): Extra-Dienste relativ zu heute, ohne offene Meldung. */
+/**
+ * P9f2a (Spez. §1.3): Extra-Dienste relativ zu heute, ohne offene Meldung.
+ * Nachtrag 20.11. (Spez. §8): Hannah ist bei der Hochzeit von der Leitung
+ * eingeteilt (Familie hat noch nicht geantwortet), Moritz' Meldung wurde
+ * abgelehnt. Beides ändert keine Zahl („noch 1 von 2 gesucht“).
+ */
 export function startExtras(jetzt: string): { termine: KalenderTermin[]; extras: ExtraDienst[] } {
 	const am = (tage: number, uhr: string) => `${tagPlus(jetzt.slice(0, 10), tage)}T${uhr}`;
 	const termin = (id: string, start: string, titel: string): KalenderTermin => ({
@@ -521,7 +526,10 @@ export function startExtras(jetzt: string): { termine: KalenderTermin[]; extras:
 				terminId: 'x-start-hochzeit',
 				art: 'hochzeit',
 				gesucht: 2,
-				meldungen: [{ miniId: HANNAH, bestaetigt: true }]
+				meldungen: [
+					{ miniId: HANNAH, bestaetigt: true, eingeteilt: true },
+					{ miniId: 'k-moritz', bestaetigt: false, abgelehnt: true }
+				]
 			},
 			{
 				terminId: 'x-start-begraebnis',

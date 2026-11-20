@@ -23,6 +23,7 @@ import {
 	darfExtraMelden,
 	extraBereinigt,
 	extraTitel,
+	meldungOffen,
 	probenStand,
 	type ExtraArt,
 	type ExtraDienst,
@@ -99,13 +100,14 @@ export function probenKommend(): ProbeSicht[] {
 
 /**
  * Mit einem eigenen Kind gemeldet (auch wenn abgesagt: dann sieht die Familie
- * „abgesagt“, Gesamt-Review I1), sonst nur nicht abgesagt und noch offen.
+ * „abgesagt“, Gesamt-Review I1), sonst jeder nicht abgesagte – seit dem
+ * Nachtrag F5 auch besetzte („Alle Plätze sind vergeben …“). Wo sich ein
+ * eigenes Kind melden darf, sagt `darfIchMelden`.
  */
 export function gesuchtFuerMich(): ExtraSicht[] {
 	const meine = meineMiniIds();
 	return extrasKommend().filter(
-		(s) =>
-			s.extra.meldungen.some((m) => meine.includes(m.miniId)) || (!s.abgesagt && !besetzt(s.extra))
+		(s) => s.extra.meldungen.some((m) => meine.includes(m.miniId)) || !s.abgesagt
 	);
 }
 
@@ -131,17 +133,18 @@ export function extraMelden(terminId: string, miniId: string): Umkehr | null {
 	const x = roh(terminId);
 	if (!x || !darfIchMelden(terminId, miniId)) return null;
 	x.meldungen.push({ miniId, bestaetigt: false });
-	// Nur eine noch unbestätigte Meldung wieder wegnehmen (Gesamt-Review M6).
+	// Nur eine noch offene Meldung wieder wegnehmen (Gesamt-Review M6); eine
+	// abgelehnte bleibt, sonst könnte sich das Kind gleich neu melden (F5).
 	return () => {
-		x.meldungen = x.meldungen.filter((m) => m.miniId !== miniId || m.bestaetigt);
+		x.meldungen = x.meldungen.filter((m) => m.miniId !== miniId || !meldungOffen(m));
 	};
 }
 
-/** Eigenes Kind, Meldung noch unbestätigt, vor Beginn. */
+/** Eigenes Kind, Meldung noch offen (unbestätigt, nicht abgelehnt), vor Beginn. */
 export function extraZurueckziehen(terminId: string, miniId: string): Umkehr | null {
 	const x = roh(terminId);
 	const t = terminVon(terminId);
-	const m = x?.meldungen.find((y) => y.miniId === miniId && !y.bestaetigt);
+	const m = x?.meldungen.find((y) => y.miniId === miniId && meldungOffen(y));
 	if (!x || !t || !m || !istMeinMini(miniId) || !kannMelden(t, jetztLokal())) return null;
 	const vorher = { miniId: m.miniId, bestaetigt: m.bestaetigt };
 	x.meldungen = x.meldungen.filter((y) => y.miniId !== miniId);
@@ -152,7 +155,7 @@ export function extraZurueckziehen(terminId: string, miniId: string): Umkehr | n
 
 export function extraBestaetigen(terminId: string, miniId: string): Umkehr | null {
 	const x = roh(terminId);
-	const m = x?.meldungen.find((y) => y.miniId === miniId && !y.bestaetigt);
+	const m = x?.meldungen.find((y) => y.miniId === miniId && meldungOffen(y));
 	if (!darfPlanFuehren() || !x || !m || besetzt(x) || abgesagt(terminId)) return null;
 	m.bestaetigt = true;
 	return () => {
@@ -160,27 +163,24 @@ export function extraBestaetigen(terminId: string, miniId: string): Umkehr | nul
 	};
 }
 
+/**
+ * Nachtrag F5: Die Meldung bleibt als `abgelehnt` stehen (die Familie sieht
+ * „Diesmal nicht nötig, danke!“ und meldet sich nicht noch einmal).
+ */
 export function extraAblehnen(terminId: string, miniId: string): Umkehr | null {
 	const x = roh(terminId);
-	const m = x?.meldungen.find((y) => y.miniId === miniId && !y.bestaetigt);
+	const m = x?.meldungen.find((y) => y.miniId === miniId && meldungOffen(y));
 	if (!darfPlanFuehren() || !x || !m) return null;
-	const vorher = { miniId: m.miniId, bestaetigt: m.bestaetigt };
-	x.meldungen = x.meldungen.filter((y) => y.miniId !== miniId);
+	m.abgelehnt = true;
 	/*
 	 * Zurück nur, solange die Meldung noch Sinn ergibt (Gesamt-Review M6):
-	 * nicht besetzt, nicht vorbei, nicht abgesagt, nicht schon wieder gemeldet.
+	 * nicht besetzt, nicht vorbei, nicht abgesagt; sonst bleibt sie abgelehnt.
 	 */
 	return () => {
 		const t = terminVon(terminId);
-		if (
-			!t ||
-			besetzt(x) ||
-			abgesagt(terminId) ||
-			!kannMelden(t, jetztLokal()) ||
-			x.meldungen.some((y) => y.miniId === miniId)
-		)
-			return;
-		x.meldungen.push(vorher);
+		if (!t || besetzt(x) || abgesagt(terminId) || !kannMelden(t, jetztLokal())) return;
+		const jetzt = x.meldungen.find((y) => y.miniId === miniId && y.abgelehnt);
+		if (jetzt) delete jetzt.abgelehnt;
 	};
 }
 
@@ -455,7 +455,7 @@ export function probenStandFuer(
 	);
 }
 
-/** Nur Leitung: unbestätigte Meldungen bei kommenden, nicht abgesagten Extra-Diensten. */
+/** Nur Leitung: offene (unbestätigt, nicht abgelehnt) Meldungen bei kommenden, nicht abgesagten Extra-Diensten. */
 export function offeneExtraMeldungen(): {
 	termin: KalenderTermin;
 	extra: ExtraDienst;
@@ -466,7 +466,7 @@ export function offeneExtraMeldungen(): {
 		.filter((s) => !s.abgesagt)
 		.flatMap((s) =>
 			s.extra.meldungen
-				.filter((m) => !m.bestaetigt)
+				.filter(meldungOffen)
 				.map((m) => ({ termin: s.termin, extra: s.extra, miniId: m.miniId }))
 		);
 }

@@ -679,16 +679,16 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
 	});
 
-	it('Ablehnen entfernt die Meldung', async () => {
+	it('Ablehnen: Meldung bleibt als abgelehnt, nicht mehr in „Bitte erledigen“ (Nachtrag F5)', async () => {
 		anmelden('mitglied');
 		extraMelden('x-start-begraebnis', 'k-elias');
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('button', { name: /^Ablehnen: Elias/ }).click();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
-		expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual(
-			[]
-		);
+		expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual([
+			{ miniId: 'k-elias', bestaetigt: false, abgelehnt: true }
+		]);
 		expect(meldungen.liste.at(-1)?.text).toBe('Abgelehnt.');
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(demo.minisExtras.find((x) => x.terminId === 'x-start-begraebnis')?.meldungen).toEqual([
