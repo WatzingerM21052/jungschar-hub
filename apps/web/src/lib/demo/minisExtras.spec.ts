@@ -644,7 +644,7 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 		const elias = liste[0];
 		expect(elias).toMatchObject({
 			art: 'minis',
-			pfad: `/minis?bereich=vertretung#extra-${neu.id}`,
+			pfad: `/minis?bereich=meine#antwort-einteilung-${neu.id}-k-elias`,
 			an: ['k-elias']
 		});
 		expect(liste[1].an).toEqual(['k-familie-berger']);

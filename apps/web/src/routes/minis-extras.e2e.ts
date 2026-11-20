@@ -149,7 +149,23 @@ test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrag
 	await expect(teil.getByRole('button', { name: /^Taufe · 11:00, 1 von 2$/ })).toBeVisible();
 });
 
-test('Glocke „passt das?“ führt in den Reiter „Gesucht“ zur Karte (Nachtrag F7)', async ({
+test('Glocke „passt das?“ führt nach „Meine Wochen“, auch aus einem anderen Reiter (P9f2b S8)', async ({
+	page
+}) => {
+	await direktAls(page, 'eltern', '/minis');
+	await page.getByRole('radio', { name: /^Plan/ }).check();
+	// Navigation im Tab wie aus der Glocke; die Zeile in „Bitte antworten“ prüft der Seitentest.
+	await page.evaluate(() => {
+		const a = document.createElement('a');
+		a.href = '/minis?bereich=meine#antwort-einteilung-x-start-hochzeit-k-jonas';
+		document.body.append(a);
+		a.click();
+	});
+	await expect(page.getByRole('radio', { name: /^Meine Wochen/ })).toBeChecked();
+	await expect(page).toHaveURL(/\/minis$/);
+});
+
+test('Adresse ?bereich=vertretung führt weiter in den Reiter „Gesucht“ zur Karte (Nachtrag F7)', async ({
 	page
 }) => {
 	await direktAls(page, 'eltern', '/minis?bereich=vertretung#extra-x-start-begraebnis');

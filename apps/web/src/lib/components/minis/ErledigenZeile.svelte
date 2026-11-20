@@ -23,7 +23,8 @@
 		gedaempft = false,
 		feiertag = false,
 		knoepfe,
-		zusatz
+		zusatz,
+		id
 	}: {
 		datum: string;
 		ton?: DatumsmarkeTon;
@@ -34,12 +35,15 @@
 		feiertag?: boolean;
 		knoepfe: Snippet;
 		zusatz?: Snippet;
+		/** P9f2b S8: Sprungziel (Glocke), dann auch per Skript fokussierbar. */
+		id?: string;
 	} = $props();
 	// Svelte kürzt Leerraum an Blockrändern: das Leerzeichen als Ausdruck.
 	const LEER = ' ';
 </script>
 
-<li class="erledigen-zeile" class:gedaempft class:feiertag>
+<!-- Mit `id` ein Sprungziel: nur per Skript fokussierbar (tabindex -1). -->
+<li class="erledigen-zeile" class:gedaempft class:feiertag {...id ? { id, tabindex: -1 } : {}}>
 	<div class="raster">
 		<span class="marke" aria-hidden="true"><Datumsmarke {datum} {ton} /></span>
 		<div class="worte">

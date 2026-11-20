@@ -23,7 +23,8 @@
 		name,
 		mitNamen,
 		zeile,
-		kopf = $bindable()
+		kopf = $bindable(),
+		ziel
 	}: {
 		sachen: readonly AntwortSache[];
 		name: (id: string) => string;
@@ -31,6 +32,12 @@
 		/** Die Knöpfe einer Sache („Kommt“/„Kommt nicht“, „Passt“/„Geht nicht“). */
 		zeile: Snippet<[AntwortSache]>;
 		kopf?: HTMLElement;
+		/**
+		 * P9f2b S8: ID der Sache, zu der die Glocke springt. Liegt sie hinter
+		 * den ersten drei, klappt die Liste auf. Jede Zeile hat die ID
+		 * `antwort-<Sache>`.
+		 */
+		ziel?: string;
 	} = $props();
 	const status = (s: AntwortSache) =>
 		s.art === 'einteilung'
@@ -44,6 +51,9 @@
 	const TRENNER = ' · ';
 	const uid = $props.id();
 	let alle = $state(false);
+	$effect.pre(() => {
+		if (ziel && sachen.findIndex((s) => s.id === ziel) >= KURZ) alle = true;
+	});
 	const sichtbar = $derived(alle ? sachen : sachen.slice(0, KURZ));
 	const titel = (s: AntwortSache) => (mitNamen ? `${s.titel} · ${name(s.miniId)}` : s.titel);
 </script>
@@ -60,6 +70,7 @@
 				{#each sichtbar as s (s.id)}
 					{@const tag = s.start.slice(0, 10)}
 					<ErledigenZeile
+						id="antwort-{s.id}"
 						datum={tag}
 						ton={zeitFarbe[zeitAm(tag)]}
 						titel={titel(s)}

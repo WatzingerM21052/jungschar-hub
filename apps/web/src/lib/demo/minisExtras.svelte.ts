@@ -335,7 +335,10 @@ const glockeId = (terminId: string, miniId?: string) =>
 const glockeText = (art: ExtraDienst['art'], titel: string, start: string) =>
 	`Eingeteilt: ${art === 'sonstiges' ? 'Extra-Dienst' : titel} am ${formatTag(start)}, ${formatUhrzeit(start)} – passt das?`;
 
-/** Glocke an Eltern + eigenes Konto des Kindes; dieselbe ID ersetzt die ältere. */
+/**
+ * Glocke an Eltern + eigenes Konto des Kindes; dieselbe ID ersetzt die ältere.
+ * P9f2b S8: Ziel ist die Zeile in „Bitte antworten“ auf „Meine Wochen“.
+ */
 function einteilungMelden(terminId: string, miniId: string, text: string) {
 	// Erst entfernen: Eine geänderte Einteilung ist wieder ungelesen.
 	meldungenEntfernen(glockeId(terminId, miniId));
@@ -343,7 +346,7 @@ function einteilungMelden(terminId: string, miniId: string, text: string) {
 		id: glockeId(terminId, miniId),
 		art: 'minis',
 		text,
-		pfad: `/minis?bereich=vertretung#extra-${terminId}`,
+		pfad: `/minis?bereich=meine#antwort-einteilung-${terminId}-${miniId}`,
 		an: kennungenFuerKind(miniId)
 	});
 }

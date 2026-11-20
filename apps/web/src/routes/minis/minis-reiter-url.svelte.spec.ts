@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
-import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -36,6 +36,33 @@ beforeEach(() => {
 	anmelden('eltern');
 	navigation.replaceState.mockClear();
 	(document.activeElement as HTMLElement | null)?.blur();
+});
+
+describe('/minis?bereich=meine#antwort-… (P9f2b S8, Glocke „passt das?“)', () => {
+	const eingeteilt = () => {
+		const x = demo.minisExtras.find((e) => e.terminId === 'x-start-begraebnis')!;
+		x.meldungen.push({ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true });
+	};
+	const meineWochen = () => page.getByRole('radio', { name: /^Meine Wochen/ });
+
+	it('wählt „Meine Wochen“ und fokussiert die Zeile in „Bitte antworten“', async () => {
+		eingeteilt();
+		await oeffnen('/minis?bereich=meine#antwort-einteilung-x-start-begraebnis-k-jonas');
+		await expect.element(meineWochen()).toBeChecked();
+		await expect
+			.poll(() => document.activeElement?.id)
+			.toBe('antwort-einteilung-x-start-begraebnis-k-jonas');
+		expect(document.activeElement?.closest('section')?.textContent).toContain('Bitte antworten');
+		expect(navigation.replaceState).toHaveBeenCalledWith('/minis', {});
+	});
+
+	it('schon beantwortet (keine Zeile): „Meine Wochen“, kein Fokus, kein Fehler', async () => {
+		await oeffnen('/minis?bereich=meine#antwort-einteilung-x-start-begraebnis-k-jonas');
+		await expect.element(meineWochen()).toBeChecked();
+		await new Promise((r) => setTimeout(r, 50));
+		expect(document.activeElement).toBe(document.body);
+		expect(navigation.replaceState).toHaveBeenCalledWith('/minis', {});
+	});
 });
 
 describe('/minis mit ?bereich=vertretung', () => {

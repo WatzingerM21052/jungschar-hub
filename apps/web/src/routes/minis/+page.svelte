@@ -139,7 +139,7 @@
 	let bereich = $state<Bereich>(meineMiniIds().length ? 'meine' : 'plan');
 	/*
 	 * Adresse `?bereich=vertretung` wählt beim Laden den Reiter „Gesucht“
-	 * (Glocke „Eingeteilt: … – passt das?“, Nachtrag F7), `#extra-<Termin>`
+	 * (bis P9f2b Ziel der Glocke „passt das?“, Nachtrag F7), `#extra-<Termin>`
 	 * holt dann die Karte des Extra-Dienstes in den Blick und setzt den Fokus
 	 * darauf. Sonst ändert die Adresse nichts. Auch wenn die Seite schon offen
 	 * ist (Tipp in der Glocke auf /minis), greift es beim Wechsel der Adresse.
@@ -151,22 +151,37 @@
 	 * späteres Shallow Routing den Reiter nicht zurück, und ein zweiter Tipp
 	 * auf dieselbe Glocken-Meldung führt wieder zur Karte.
 	 */
+	/*
+	 * P9f2b S8: Die Glocke „Eingeteilt: … – passt das?“ führt seit Block 1 nach
+	 * `/minis?bereich=meine#antwort-einteilung-<Termin>-<Mini>`: Reiter „Meine
+	 * Wochen“, Fokus auf die Zeile in „Bitte antworten“ (die Liste klappt bei
+	 * Bedarf auf). Ist die Sache schon beantwortet, gibt es keine Zeile: Es
+	 * bleibt beim Reiter, ohne Fehler. `?bereich=vertretung` wirkt wie bisher.
+	 */
+	let antwortZiel = $state<string | undefined>();
 	afterNavigate(({ to }) => {
-		if (to?.url.searchParams.get('bereich') !== 'vertretung') return;
-		bereich = 'vertretung';
-		const ziel = to.url.hash.slice(1);
-		tick().then(() => {
-			if (ziel.startsWith('extra-')) {
-				const karte = document.getElementById(ziel);
-				karte?.scrollIntoView({ block: 'center' });
-				karte?.focus();
-			}
-			try {
-				replaceState(resolve('/minis'), {});
-			} catch {
-				// Router noch nicht bereit: Die Adresse bleibt, sonst ändert sich nichts.
-			}
-		});
+		const wahl = to?.url.searchParams.get('bereich');
+		if (wahl !== 'vertretung' && wahl !== 'meine') return;
+		if (wahl === 'meine' && !meineMiniIds().length) return;
+		bereich = wahl;
+		const ziel = to!.url.hash.slice(1);
+		const passt = ziel.startsWith(wahl === 'meine' ? 'antwort-' : 'extra-');
+		if (wahl === 'meine' && passt) antwortZiel = ziel.slice('antwort-'.length);
+		// Zwei Ticks: erst der Reiter, dann ggf. die aufgeklappte Liste.
+		tick()
+			.then(() => tick())
+			.then(() => {
+				if (passt) {
+					const karte = document.getElementById(ziel);
+					karte?.scrollIntoView({ block: 'center' });
+					karte?.focus();
+				}
+				try {
+					replaceState(resolve('/minis'), {});
+				} catch {
+					// Router noch nicht bereit: Die Adresse bleibt, sonst ändert sich nichts.
+				}
+			});
 	});
 
 	// Meine Wochen: die Dienst-Karte (P9e), weitere kommende und Vergangenes eingeklappt.
@@ -1026,7 +1041,10 @@
 							><MinisStatus ton={kommtJemand(t.id) ? 'gut' : 'alle'} text={kommtText(t.id)} /><Knopf
 								variante="leise"
 								aria-label="Antwort ändern: {t.titel}, {formatTag(t.start)}"
-								onclick={() => aendernOeffnen(t.id)}>Ändern</Knopf
+								onclick={() => aendernOeffnen(t.id)}
+								><span class="aendern-icon" aria-hidden="true"
+									><Icon name="pencil" groesse={18} /></span
+								><span class="aendern-wort">Ändern</span></Knopf
 							></span
 						>{/if}{/snippet}
 			</Zeile>
@@ -1147,6 +1165,7 @@
 					{name}
 					mitNamen={fuerKind}
 					zeile={antwortKnoepfe}
+					ziel={antwortZiel}
 					bind:kopf={antwortenKopf}
 				/>
 				{#if stand.zustand === 'keine' && !stand.vertretung}
@@ -1939,6 +1958,34 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--abstand-1);
+	}
+	/*
+	 * Block-0-Nachtrag (Handy): In schmalen Zeilen drückten Chip und „Ändern“
+	 * den Probentitel zusammen („Minis-/Probe“). Dort steht „Ändern“ nur als
+	 * Stift (44 px Ziel, Name bleibt „Antwort ändern: …“).
+	 */
+	.mit-aendern {
+		container-type: inline-size;
+	}
+	.aendern-icon {
+		display: none;
+	}
+	@container (max-width: 480px) {
+		.aendern-icon {
+			display: inline-flex;
+		}
+		.aendern-wort {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.antwort-stand :global(.knopf) {
+			min-width: 44px;
+			padding: 0;
+		}
 	}
 	.aendern {
 		display: flex;

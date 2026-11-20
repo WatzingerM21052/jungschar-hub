@@ -167,6 +167,18 @@ describe('BitteAntworten (§0b.3)', () => {
 		const leer = await render(BitteAntworten, { sachen: [], name, mitNamen: false, zeile });
 		expect(leer.container.querySelector('section')).toBeNull();
 	});
+
+	it('S8: Zeilen mit ID „antwort-<Sache>“; Ziel hinter den ersten drei klappt die Liste auf', async () => {
+		const sachen = ['1', '2', '3', '4'].map((n) => sache(`p-${n}`, `2026-12-0${n}T10:00`, 'Probe'));
+		await render(BitteAntworten, { sachen, name, mitNamen: false, zeile, ziel: 'p-4' });
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 4' });
+		expect(teil.getByRole('listitem').elements()).toHaveLength(4);
+		const ziel = document.getElementById('antwort-p-4')!;
+		expect(ziel.tagName).toBe('LI');
+		ziel.focus();
+		expect(document.activeElement).toBe(ziel);
+		await expect.element(teil.getByRole('button', { name: 'Weniger zeigen' })).toBeVisible();
+	});
 });
 
 describe('GesuchtHinweis (§0b.3)', () => {
