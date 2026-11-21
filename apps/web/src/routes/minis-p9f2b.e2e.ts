@@ -50,6 +50,8 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 
 	// Zurück bei Elias: Der Chip zeigt die neue Größe.
 	await kontoWechseln(page, /Mitglied ab 18/);
+	// Der Wechsel führt zur Startseite; erst danach weiter (sonst läuft der Klick ins Leere).
+	await expect(page).toHaveURL(/\/$/);
 	await ueberAktivitaeten(page, 'Minis');
 	await expect(page.getByRole('button', { name: 'Mein Gewand' })).toHaveText('Gewand 145');
 });
