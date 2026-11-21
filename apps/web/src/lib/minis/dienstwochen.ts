@@ -87,6 +87,17 @@ export type Vertretung = {
 	automatisch?: boolean;
 };
 
+/**
+ * P9f2b (Review Block 3 W1/W2, Task 15): eine Vertretung, die nicht mehr gilt
+ * (z. B. durch einen Abschied), bleibt als Geschichte im Archiv. `betrifft`
+ * sagt, wessen Teil zurückgenommen wurde: die Abmeldung (`von`) oder die
+ * Übernahme (`uebernimmt`). `zurueckgenommen` ist lokale Zeit.
+ */
+export type ZurueckgenommeneVertretung = Vertretung & {
+	zurueckgenommen: string;
+	betrifft: 'von' | 'uebernimmt';
+};
+
 export type WochenHinweis =
 	'zu-wenige' | 'kein-obermini' | 'groesser-als-geplant' | 'mehr-als-geplant';
 

@@ -28,6 +28,7 @@ import {
 import { ferienBisher, ferienWochen, istFerienwoche } from '../minis/ferien';
 import { archivGrenze, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
+import type { MerkmalAenderung } from '../minis/verlauf';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import {
 	alleGottesdienste,
@@ -459,10 +460,22 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	if (wert) neu[merkmal] = true;
 	else delete neu[merkmal];
 	merkmaleSchreiben(kindId, neu);
+	// P9f2b §4.1: mit Datum für den Verlauf.
+	const eintrag: MerkmalAenderung = { miniId: kindId, am: jetztLokal(), art: merkmal, wert };
+	demo.minisMerkmalVerlauf.push(eintrag);
 	// Nur zurück, solange seither niemand die Merkmale weiter geändert hat (wie bei den Familien).
 	const nachher = JSON.stringify(demo.minisMerkmale);
 	return () => {
-		if (JSON.stringify(demo.minisMerkmale) === nachher) merkmaleSchreiben(kindId, alt);
+		if (JSON.stringify(demo.minisMerkmale) !== nachher) return;
+		merkmaleSchreiben(kindId, alt);
+		const i = demo.minisMerkmalVerlauf.findLastIndex(
+			(x) =>
+				x.miniId === eintrag.miniId &&
+				x.am === eintrag.am &&
+				x.art === eintrag.art &&
+				x.wert === eintrag.wert
+		);
+		if (i >= 0) demo.minisMerkmalVerlauf.splice(i, 1);
 	};
 }
 

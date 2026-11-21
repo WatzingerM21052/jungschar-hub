@@ -1,9 +1,8 @@
 <script lang="ts">
+	import type { StatusTon } from '#lib/minis/status.ts';
 	import type { Snippet } from 'svelte';
 	import Datumsmarke, { type DatumsmarkeTon } from '#lib/components/Datumsmarke.svelte';
 	import MinisStatus from './MinisStatus.svelte';
-
-	type StatusTon = 'wartet' | 'gesucht' | 'fehlt' | 'gut' | 'alle' | 'abgesagt';
 
 	/*
 	 * Eine Sache in „Bitte erledigen“ (Rework P9f2b §0b.2), ein <li>: links

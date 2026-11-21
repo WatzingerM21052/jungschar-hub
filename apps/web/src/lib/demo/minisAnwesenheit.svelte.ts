@@ -30,6 +30,7 @@ import {
 	type ZuErfassen
 } from '../minis/gerechtigkeit';
 import { wochenDerAusgabe } from '../minis/katalog';
+import { miniSeit } from '../minis/verlauf';
 import { meineMiniIds } from './familie.svelte';
 import type { PlanGottesdienst } from './minis';
 import {
@@ -217,7 +218,7 @@ export function einsaetzeAlle(): Map<string, Einsatz> {
 export type MiniZahlen = {
 	/** Team der nächsten (oder laufenden) eigenen Woche, je Ausgabe gezählt. */
 	team?: number;
-	/** Beginn der ersten veröffentlichten Woche mit dem Kind (ISO-Tag). */
+	/** Seit wann Mini: Aufnahme oder erste eigene veröffentlichte Woche (ISO-Tag, `miniSeit`). */
 	seit?: string;
 	/** Dienste aller Zeiten (`einsaetzeAlle`). */
 	dienste: number;
@@ -240,9 +241,11 @@ export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
 		.sort((a, b) => a.beginn.localeCompare(b.beginn));
 	const naechste = eigene.find((w) => wochenEnde(w.beginn) >= heute);
 	const team = naechste ? teamDerWoche(naechste) : undefined;
+	// Wie der Verlauf (P9f2b §4.1): Aufnahme oder erste eigene Woche.
+	const seit = miniSeit(kindId, demo.dienstwochen, demo.minisMerkmalVerlauf);
 	return {
 		...(team ? { team } : {}),
-		...(eigene[0] ? { seit: eigene[0].beginn } : {}),
+		...(seit ? { seit } : {}),
 		dienste: einsaetzeAlle().get(kindId)?.da ?? 0
 	};
 }

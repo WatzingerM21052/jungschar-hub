@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { StatusTon } from '#lib/minis/status.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
 
@@ -15,7 +16,6 @@
 	 * | alle    | grau  | users          | Woche für alle          |
 	 * | abgesagt| rot   | circle-x       | abgesagt (P9f2a)        |
 	 */
-	type StatusTon = 'wartet' | 'gesucht' | 'fehlt' | 'gut' | 'alle' | 'abgesagt';
 
 	let { ton, text }: { ton: StatusTon; text: string } = $props();
 

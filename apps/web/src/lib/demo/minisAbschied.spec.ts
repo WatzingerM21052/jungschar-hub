@@ -366,7 +366,8 @@ describe('P9f2b Abschied – Review Block 3', () => {
 				von: 'k-theo',
 				uebernimmt: 'k-elias',
 				bestaetigt: true,
-				zurueckgenommen: expect.any(String)
+				zurueckgenommen: expect.any(String),
+				betrifft: 'uebernimmt'
 			})
 		]);
 		const neu = demo.vertretungen.filter(
@@ -418,6 +419,9 @@ describe('P9f2b Abschied – Review Block 3', () => {
 		expect(zurueck.map((v) => v.id)).toEqual(expect.arrayContaining(['v-ab', 'v-angebot']));
 		expect(zurueck.every((v) => !!v.zurueckgenommen)).toBe(true);
 		expect(zurueck.find((v) => v.id === 'v-angebot')!.uebernimmt).toBe('k-elias');
+		// Task 15: wessen Teil zurückgenommen wurde (für den Verlauf).
+		expect(zurueck.find((v) => v.id === 'v-angebot')!.betrifft).toBe('uebernimmt');
+		expect(zurueck.find((v) => v.id === 'v-ab')!.betrifft).toBe('von');
 		const zuHannah = demo.meldungen.filter((m) => m.id.endsWith(':angebot:v-ab'));
 		expect(zuHannah).toHaveLength(1);
 		expect(zuHannah[0].an).toEqual(kennungenFuerKind('k-hannah'));

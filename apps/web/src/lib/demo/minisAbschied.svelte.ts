@@ -227,10 +227,11 @@ function folgenAnwenden(
 	const zurueckIds: string[] = [];
 	const neueIds: string[] = [];
 	const angebote: { id: string; uebernimmt: string }[] = [];
-	const festhalten = (v: Vertretung) => {
+	const festhalten = (v: Vertretung, betrifft: 'von' | 'uebernimmt') => {
 		demo.minisVertretungenZurueck.push({
 			...($state.snapshot(v) as Vertretung),
-			zurueckgenommen: jetzt
+			zurueckgenommen: jetzt,
+			betrifft
 		});
 		zurueckIds.push(v.id);
 	};
@@ -241,7 +242,7 @@ function folgenAnwenden(
 	};
 
 	for (const v of demo.vertretungen.filter((x) => f.abmeldungen.includes(x.id))) {
-		festhalten(v);
+		festhalten(v, 'von');
 		if (v.uebernimmt)
 			glockeAn(
 				'angebot',
@@ -252,7 +253,7 @@ function folgenAnwenden(
 	}
 	const neue: Vertretung[] = [];
 	for (const v of demo.vertretungen.filter((x) => f.uebernahmen.includes(x.id))) {
-		festhalten(v);
+		festhalten(v, 'uebernimmt');
 		if (!v.bestaetigt) {
 			angebote.push({ id: v.id, uebernimmt: v.uebernimmt! });
 			delete v.uebernimmt;

@@ -8,6 +8,7 @@ import {
 	alleGottesdienste,
 	alleMinis,
 	eintragenMoeglich,
+	jetztLokal,
 	vertretungEintragen,
 	zeitraumEintragen
 } from './minisAktionen.svelte';
@@ -384,6 +385,30 @@ describe('Merkmale', () => {
 		const danach = JSON.stringify(demo.minisMerkmale);
 		umkehr();
 		expect(JSON.stringify(demo.minisMerkmale)).toBe(danach);
+	});
+
+	it('P9f2b §4.1: hält die Änderung mit Datum fest, die Umkehr nimmt genau diesen Eintrag weg', () => {
+		demo.minisMerkmalVerlauf.push({
+			miniId: 'k-theo',
+			am: '2020-01-01T10:00',
+			art: 'obermini',
+			wert: true
+		});
+		const umkehr = merkmalSetzen('k-theo', 'obermini', true)!;
+		expect(demo.minisMerkmalVerlauf.at(-1)).toEqual({
+			miniId: 'k-theo',
+			am: jetztLokal(),
+			art: 'obermini',
+			wert: true
+		});
+		expect(demo.minisMerkmalVerlauf).toHaveLength(2);
+		umkehr();
+		expect(demo.minisMerkmalVerlauf).toEqual([
+			{ miniId: 'k-theo', am: '2020-01-01T10:00', art: 'obermini', wert: true }
+		]);
+		// Abgelehnt: kein Eintrag.
+		expect(merkmalSetzen('k-elias', 'inVorbereitung', true)).toBeNull();
+		expect(demo.minisMerkmalVerlauf).toHaveLength(1);
 	});
 
 	it('Obermini und in Vorbereitung schließen sich aus', () => {

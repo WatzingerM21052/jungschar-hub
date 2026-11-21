@@ -10,6 +10,7 @@ import {
 } from './dienstwochen';
 import { bestaetigte, type ExtraDienst, type ExtraTermin, type ProbeArt } from './extras';
 import { eingeteiltBei } from './gerechtigkeit';
+import type { StatusTon } from './status';
 import { EXTRA_ICON, GOTTESDIENST_ICON, PROBE_ICON } from './symbole';
 
 /*
@@ -35,7 +36,6 @@ import { EXTRA_ICON, GOTTESDIENST_ICON, PROBE_ICON } from './symbole';
  */
 export const DEMNAECHST_TAGE = 21;
 
-type StatusTon = 'wartet' | 'gesucht' | 'fehlt' | 'gut' | 'alle' | 'abgesagt';
 type PlanGottesdienst = Gottesdienst & { ort: string };
 
 export type DemnaechstEintrag = {

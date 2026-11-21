@@ -18,10 +18,16 @@ import {
 	type MinisHandFamilien,
 	type MiniZeitraum
 } from './minis';
-import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
+import type {
+	Ausgabe,
+	Dienstwoche,
+	Vertretung,
+	ZurueckgenommeneVertretung
+} from '../minis/dienstwochen';
 import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { Abschied } from '../minis/abschied';
+import type { MerkmalAenderung } from '../minis/verlauf';
 import { OOE_FERIEN, type Ferien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
@@ -165,6 +171,8 @@ function startzustand() {
 		minisProbenAntworten: proben.antworten as ProbenAntwort[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
+		/** P9f2b §4.1: Obermini / „in Vorbereitung“ mit Datum (Verlauf). Nie gelöscht. */
+		minisMerkmalVerlauf: [] as MerkmalAenderung[],
 		/** P9f2b: Größenänderungen des Gewands mit Datum (Verlauf). Nie gelöscht. */
 		minisGewandVerlauf: [] as GewandAenderung[],
 		/** P9f2b: „Gewand wird zu klein“; erledigte bleiben stehen. */
@@ -179,11 +187,13 @@ function startzustand() {
 		minisAbschiede: [] as Abschied[],
 		/*
 		 * P9f2b Review Block 3 (W1/W2): Vertretungen, die durch einen Abschied
-		 * nicht mehr gelten, mit Zeitstempel `zurueckgenommen`. Nichts wird
-		 * gelöscht, der Verlauf (Block 4) liest sie hier. Die aktiven Listen
-		 * bleiben frei davon; Task 15 führt das Feld für alle Aufrufer ein.
+		 * nicht mehr gelten, mit Zeitstempel `zurueckgenommen` und `betrifft`.
+		 * Nichts wird gelöscht, der Verlauf liest sie hier. Bewusst eine eigene
+		 * Liste statt eines Felds auf `Vertretung` (Task 15): So bleiben die
+		 * vielen Leser der aktiven Liste (`dientBei`, offene Meldungen,
+		 * Vorschläge …) unverändert.
 		 */
-		minisVertretungenZurueck: [] as (Vertretung & { zurueckgenommen: string })[],
+		minisVertretungenZurueck: [] as ZurueckgenommeneVertretung[],
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**
