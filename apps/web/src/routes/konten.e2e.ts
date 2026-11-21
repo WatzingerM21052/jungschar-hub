@@ -43,7 +43,8 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 
 	await ueberAktivitaeten(page, 'Minis');
 	// P9a: die eigene nächste Dienstwoche statt einzelner Dienste (D3: Bühne in `.dienstkarte`).
-	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
+	// P9f2b: In der Bühne kann zusätzlich die Region „Vor dem Dienst“ stehen.
+	await expect(page.locator('.dienstkarte > .buehne')).toBeVisible();
 });
 
 test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansicht', async ({
@@ -55,7 +56,7 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
+	await expect(page.locator('.dienstkarte > .buehne')).toBeVisible();
 });
 
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {
