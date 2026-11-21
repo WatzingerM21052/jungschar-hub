@@ -86,7 +86,11 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 		.filter({ hasText: 'Ferienwochen angeben' });
 	await zeile.getByRole('button', { name: 'Antworten' }).click();
 	const d = page.getByRole('dialog', { name: 'Bist du in den Ferien weg?' });
-	await d.getByRole('checkbox').first().check();
+	// P9f2c: davor steht ggf. „auch Sonntag davor“; hier eine Ferienwoche.
+	await d.getByRole('checkbox', { name: /Woche/ }).first().check();
+	await expect(
+		d.getByRole('checkbox', { name: /^auch Sonntag (davor|danach)/ }).first()
+	).toBeVisible();
 	await d.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: /^Gespeichert\. Danke!/ })).toBeVisible();
 	await d.getByRole('button', { name: 'Fertig' }).click();

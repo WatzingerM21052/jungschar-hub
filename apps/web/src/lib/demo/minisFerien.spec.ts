@@ -377,6 +377,18 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(ferienAntworten('k-elias', [b], [tagPlus(b, 3)])).toBeNull();
 	});
 
+	it('P9f2c: Reicht der Kalender nicht so weit, zählt der Sonntag als Gottesdienst-Tag', () => {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: tagPlus(b, 1), bis: tagPlus(b, 6) }];
+		alsLeitung();
+		abfrageStarten(fristVorschlag(heute(), von)!);
+		alsElias();
+		expect(meineFerienAbfrage()!.sonntage).toEqual([
+			{ ferienId: 't', name: 'Testferien', davor: b, danach: tagPlus(b, 7) }
+		]);
+	});
+
 	it('Review K7: Die Glocke gilt bis zur Frist', () => {
 		const { a, frist } = abfrageMitTestferien();
 		expect(demo.meldungen.find((m) => m.id === `minis-ferien:${a.id}`)?.bis).toBe(frist);

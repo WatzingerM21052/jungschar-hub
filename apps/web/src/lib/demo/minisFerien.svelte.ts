@@ -394,9 +394,21 @@ function abfrageZeitraeumeWeg(a: FerienAbfrage, miniId: string): MiniZeitraum[] 
 	return weg;
 }
 
+/**
+ * Tage mit Gottesdienst für die Sonntags-Häkchen. Reicht der Kalender noch
+ * nicht bis zu einem Sonntag, zählt er mit: Sonntags ist Gottesdienst, nur
+ * ein schon eingetragener Kalender kann das Gegenteil zeigen.
+ */
+function sonntagsTage(wochen: readonly FerienWoche[]): string[] {
+	const tage = gottesdienstTage();
+	const bekannt = [...tage].sort().at(-1) ?? '';
+	const sonntage = wochen.flatMap((w) => [-7, 0, 7, 14].map((n) => tagPlus(w.beginn, n)));
+	return [...tage, ...sonntage.filter((t) => t > bekannt)];
+}
+
 /** P9f2c: Sonntage davor/danach mit Gottesdienst, die zu den Ferien der Abfrage passen. */
 const erlaubteSonntage = (wochen: readonly FerienWoche[]): FerienSonntage[] =>
-	ferienSonntage(demo.minisFerien, wochen, gottesdienstTage()).map((f) => ({
+	ferienSonntage(demo.minisFerien, wochen, sonntagsTage(wochen)).map((f) => ({
 		ferienId: f.ferienId,
 		name: f.name,
 		...(f.davor && f.davor >= heute() ? { davor: f.davor } : {}),

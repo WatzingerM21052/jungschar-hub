@@ -250,7 +250,15 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'Geschwister von Elias verbinden',
 		'mittel'
 	);
-	await pruefen(page, () => menue('Abwesenheiten von Elias'), 'Abwesenheiten von Elias', 'mittel');
+	await pruefen(
+		page,
+		async () => {
+			await main.getByRole('button', { name: 'Weitere Aktionen: Elias' }).click();
+			await page.getByRole('button', { name: 'Abwesenheiten', exact: true }).click();
+		},
+		'Abwesenheiten von Elias',
+		'mittel'
+	);
 	// P9f2b Block 1: Gewandgröße (mittel).
 	await pruefen(page, () => menue('Gewandgröße ändern'), 'Gewandgröße von Elias', 'mittel');
 	// Review K8: „Text zurücksetzen?“ (klein) ist erst nach einem eigenen Text erreichbar.
