@@ -45,7 +45,12 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 	// Reiter „Minis“: Elias zeigt die neue Größe.
 	await page.getByRole('radio', { name: 'Minis' }).check();
 	await expect(
-		page.getByRole('listitem').filter({ hasText: 'Elias' }).first().getByText('Gewand: 145')
+		page
+			.getByRole('region', { name: 'Alle Minis' })
+			.getByRole('listitem')
+			.filter({ hasText: 'Elias' })
+			.first()
+			.getByText('Gewand: 145')
 	).toBeVisible();
 
 	// Zurück bei Elias: Der Chip zeigt die neue Größe.
@@ -108,7 +113,12 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 	// Reiter „Minis“: Elias hat eine Abwesenheit.
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
 	await expect(
-		page.getByRole('listitem').filter({ hasText: 'Elias' }).first().getByText('1 Abwesenheit')
+		page
+			.getByRole('region', { name: 'Alle Minis' })
+			.getByRole('listitem')
+			.filter({ hasText: 'Elias' })
+			.first()
+			.getByText('1 Abwesenheit')
 	).toBeVisible();
 });
 
