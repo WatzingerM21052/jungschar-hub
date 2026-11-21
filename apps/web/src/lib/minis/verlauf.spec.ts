@@ -462,4 +462,32 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 		).toEqual(['vertretung-v-2', 'woche-dw-2']);
 		expect(verlaufFiltern(v, { arten: [], schuljahr: null, suche: 'zzz' })).toEqual([]);
 	});
+	it('Verlauf hat keine Zeitgrenze (Task 15, L15): eine Woche aus 2019 steht drin und zählt', () => {
+		const d = mit({
+			wochen: [
+				...daten.wochen,
+				{ id: 'dw-2019', beginn: '2019-03-03', minis: ['k-elias'], veroeffentlicht: true }
+			],
+			gottesdienste: [
+				...daten.gottesdienste,
+				{ id: 'g-2019', start: '2019-03-03T09:30', titel: 'Sonntagsmesse', ort: 'Pfarrkirche' }
+			],
+			anwesenheiten: [
+				...daten.anwesenheiten,
+				{
+					gottesdienstId: 'g-2019',
+					dienstwocheId: 'dw-2019',
+					da: ['k-elias'],
+					erfasstVon: 'leitung',
+					erfasstAm: '2019-03-03T12:00'
+				}
+			]
+		});
+		const v = nachId(d);
+		expect(v['woche-dw-2019']).toMatchObject({ schuljahr: '2018/19' });
+		expect(v['woche-dw-2019'].teile).toEqual([
+			{ titel: 'Sonntagsmesse, 3.3.', status: 'da', ton: 'gut' }
+		]);
+		expect(verlaufSumme('k-elias', d)).toEqual({ seit: '2019-03-03', dienste: 4, extras: 1 });
+	});
 });

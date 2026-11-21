@@ -161,8 +161,8 @@ function startzustand() {
 		vertretungen,
 		/**
 		 * P9f1: „Wer war da?“ je Gottesdienst, höchstens ein Datensatz je
-		 * Gottesdienst. Gelöscht wird mit dem Archiv nach 12 Monaten
-		 * (`ARCHIV_MONATE`); das echte Löschen kommt mit dem Backend (#38).
+		 * Gottesdienst. Bleibt erhalten (P9f2b §4.3, L15). Das Archiv blendet
+		 * nach 12 Monaten nur aus; die Gerechtigkeit zählt nur 12 Monate.
 		 */
 		minisAnwesenheit: startAnwesenheiten(jetzt, vertretungen) as MinisAnwesenheit[],
 		/** P9f2a: Dienst-Börse; Notiz und Anhang nach 3 Tagen nicht mehr lesbar (`extraBereinigt`). */
