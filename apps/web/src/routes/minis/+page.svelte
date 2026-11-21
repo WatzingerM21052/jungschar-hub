@@ -43,7 +43,7 @@
 	} from '#lib/demo/minis.ts';
 	import {
 		alleGottesdienste,
-		alleMinis,
+		alleMinisMitEhemaligen,
 		ersatzVorschau,
 		jetztLokal,
 		kannNichtMelden,
@@ -143,7 +143,8 @@
 	 * Minis steht immer der Name dabei.
 	 */
 	const fuerKind = $derived(istElternKonto() || mehrereMinis);
-	const alle = $derived(alleMinis());
+	// P9f2b §3.3: Namen und Merkmale auch für Ehemalige (eigenes Kind, alte Wochen).
+	const alle = $derived(alleMinisMitEhemaligen());
 	const namen = $derived(new Map(alle.map((m) => [m.id, m.name])));
 	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
 	const inVorbereitung = $derived(new Set(alle.filter((m) => m.inVorbereitung).map((m) => m.id)));

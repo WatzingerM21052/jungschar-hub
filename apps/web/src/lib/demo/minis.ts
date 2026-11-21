@@ -29,6 +29,7 @@ import {
 	type Vertretung,
 	type Zeitraum
 } from '../minis/dienstwochen';
+import { istAusgeschieden, type Ausgeschieden } from '../minis/abschied';
 import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import { imAbhakFenster, type MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { anzeigeNamen } from '../namen';
@@ -42,6 +43,8 @@ export type MiniMerkmale = {
 	inVorbereitung?: true;
 	/** P9f2b: Gewandlänge in cm (100–180, 5er-Schritte). */
 	gewand?: number;
+	/** P9f2b §3.3: ab `am` kein aktiver Mini mehr (Daten bleiben). */
+	ausgeschieden?: Ausgeschieden;
 };
 
 /**
@@ -107,16 +110,21 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
  * auch über Ecken: Ist Elias mit Valentin verbunden, gehört er auch zu
  * Magdalena (gemeinsames Konto mit Valentin). Hat jemand aus der Familie ein
  * Eltern-Konto, ist das die Familie, sonst `hand-<ID>`.
+ *
+ * P9f2b §3.3: Mit `heute` fehlen Ausgeschiedene ab ihrem Tag (aktive Minis).
  */
 export function minisAus(
 	kinder: readonly Kind[],
 	merkmale: Record<string, MiniMerkmale>,
-	hand: MinisHandFamilien = {}
+	hand: MinisHandFamilien = {},
+	heute?: string
 ): Mini[] {
 	const minis = kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes('minis'));
+	// Namen und Familien über alle Minis, damit sie gleich bleiben, wenn jemand aufhört.
 	const namen = anzeigeNamen(minis);
 	const familien = familienAus(minis, hand);
-	return minis.map((k) => ({
+	const aktiv = heute ? minis.filter((k) => !istAusgeschieden(merkmale[k.id], heute)) : minis;
+	return aktiv.map((k) => ({
 		id: k.id,
 		name: namen.get(k.id) ?? k.vorname,
 		obermini: !!merkmale[k.id]?.obermini,

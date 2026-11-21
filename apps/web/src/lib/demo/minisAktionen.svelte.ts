@@ -24,6 +24,7 @@ import {
 	type Dienstwoche,
 	type Vertretung
 } from '../minis/dienstwochen';
+import { istAusgeschieden } from '../minis/abschied';
 import { darfMinisFuehren } from '../verwaltung/rechte';
 import { meineMiniIds } from './familie.svelte';
 import {
@@ -35,8 +36,19 @@ import {
 } from './minis';
 import { demo, demoJetzt, neueId, type Umkehr } from './zustand.svelte';
 
-/** Die Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen). */
-export const alleMinis = () => minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
+const heute = () => jetztLokal().slice(0, 10);
+
+/**
+ * Aktive Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen).
+ * P9f2b §3.3: ohne Ausgeschiedene ab ihrem Tag. Für Auswahl und Zählung
+ * (Teams, Vorschläge, Proben-Stand, Ferien-Familien).
+ */
+export const alleMinis = () =>
+	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien, heute());
+
+/** P9f2b: alle Minis mit Ehemaligen, für Namen, Verlauf, Ehemalige und Dankesblatt. */
+export const alleMinisMitEhemaligen = () =>
+	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
 
 /** Die Gottesdienste aus dem Kalender des Demo-Zustands, ohne abgesagte. */
 export const alleGottesdienste = (): PlanGottesdienst[] =>
@@ -52,9 +64,19 @@ export function darfPlanFuehren(): boolean {
 	return !!ich && darfMinisFuehren(ich);
 }
 
-/** Ist das ein eigener Mini des angemeldeten Kontos? Nie in der Leitungsansicht. */
-export const istMeinMini = (kindId: string | undefined) =>
+/**
+ * Eigenes Mini-Kind des angemeldeten Kontos, auch ehemalig (P9f2b): nur zum
+ * Ansehen (Status, Verlauf, Dankesblatt). Nie in der Leitungsansicht.
+ */
+export const istMeinKind = (kindId: string | undefined): boolean =>
 	!!kindId && demo.rolle !== 'leitung' && meineMiniIds().includes(kindId);
+
+/**
+ * Eigener aktiver Mini: für alle Aktionen (melden, antworten, Zeiträume).
+ * P9f2b §3.3: Ausgeschiedene ab ihrem Tag nicht mehr.
+ */
+export const istMeinMini = (kindId: string | undefined): boolean =>
+	istMeinKind(kindId) && !istAusgeschieden(demo.minisMerkmale[kindId!], heute());
 
 const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);
 const woche = (id: string): Dienstwoche | undefined =>

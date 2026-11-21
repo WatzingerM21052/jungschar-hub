@@ -35,8 +35,9 @@ import type { PlanGottesdienst } from './minis';
 import {
 	alleGottesdienste,
 	alleMinis,
+	alleMinisMitEhemaligen,
 	darfPlanFuehren,
-	istMeinMini,
+	istMeinKind,
 	jetztLokal
 } from './minisAktionen.svelte';
 import { demo, demoJetzt, type Umkehr } from './zustand.svelte';
@@ -121,8 +122,11 @@ export function anwesenheitSpeichern(gottesdienstId: string, da: readonly string
 	const wer = abhaker();
 	const a = abhakenFuer(gottesdienstId);
 	if (!wer || !a) return null;
+	// P9f2b §3.3: Die Leitung darf auch Ehemalige abhaken (der Gottesdienst kann vor dem Abschied liegen).
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur gelesen, kein Zustand
-	const erlaubt = new Set(wer.art === 'obermini' ? a.eingeteilt : alleMinis().map((m) => m.id));
+	const erlaubt = new Set(
+		wer.art === 'obermini' ? a.eingeteilt : alleMinisMitEhemaligen().map((m) => m.id)
+	);
 	if (da.some((id) => !erlaubt.has(id))) return null;
 	const neu: MinisAnwesenheit = {
 		gottesdienstId,
@@ -216,9 +220,9 @@ export function teamDerWoche(w: Pick<Dienstwoche, 'id' | 'beginn'>): number | un
 	return teamNummern(wochenDerAusgabe(ausgabe, veroeffentlicht)).get(w.id);
 }
 
-/** Nur für ein eigenes Mini (`istMeinMini`), sonst `undefined`. */
+/** Nur für ein eigenes Mini-Kind, auch ehemalig (`istMeinKind`, P9f2b §3.3), sonst `undefined`. */
 export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
-	if (!istMeinMini(kindId)) return undefined;
+	if (!istMeinKind(kindId)) return undefined;
 	const heute = jetztLokal().slice(0, 10);
 	const eigene = demo.dienstwochen
 		.filter((w) => w.veroeffentlicht && !w.alle && w.minis.includes(kindId))

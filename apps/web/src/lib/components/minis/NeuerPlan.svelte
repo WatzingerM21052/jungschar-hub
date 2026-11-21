@@ -25,7 +25,12 @@
 		type FerienEingabe
 	} from '#lib/demo/minisFerien.svelte.ts';
 	import { entwurfsWochen, tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
-	import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import {
+		alleGottesdienste,
+		alleMinis,
+		alleMinisMitEhemaligen,
+		jetztLokal
+	} from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		entwurfAbweichungen,
 		entwurfErstellen,
@@ -72,7 +77,8 @@
 	// Wochen mit den aktuellen Zeiträumen „kann nicht“, genau so, wie sie veröffentlicht würden.
 	const entwurfWochen = $derived(entwurf ? entwurfsWochen(entwurf, demo.zeitraeume) : []);
 	const minis = $derived(alleMinis());
-	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
+	// P9f2b §3.3: Namen auch für Ehemalige (ein älterer Entwurf kann sie noch enthalten).
+	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 	const istObermini = (id: string) => !!minis.find((m) => m.id === id)?.obermini;
 	const inVorbereitung = (id: string) => !!minis.find((m) => m.id === id)?.inVorbereitung;

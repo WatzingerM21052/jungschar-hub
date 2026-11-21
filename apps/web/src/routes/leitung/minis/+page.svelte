@@ -40,6 +40,7 @@
 	import {
 		alleGottesdienste,
 		alleMinis,
+		alleMinisMitEhemaligen,
 		eintragenHinderung,
 		jetztLokal,
 		uebernahmeAblehnen,
@@ -143,8 +144,9 @@
 	type Bereich = 'heute' | 'plan' | 'neu' | 'minis';
 	let bereich = $state<Bereich>('heute');
 
+	// P9f2b §3.3: Auswahl und Zahlen aus den aktiven Minis, Namen auch für Ehemalige.
 	const minis = $derived(alleMinis());
-	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
+	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
 	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
 	const inVorbereitung = $derived(new Set(minis.filter((m) => m.inVorbereitung).map((m) => m.id)));
 	const oberminis = $derived(new Set(minis.filter((m) => m.obermini).map((m) => m.id)));

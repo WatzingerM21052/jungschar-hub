@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dientBei, type Dienstwoche, type Vertretung } from '../minis/dienstwochen';
+import { dientBei, tagPlus, type Dienstwoche, type Vertretung } from '../minis/dienstwochen';
 import {
 	alleGottesdienste,
+	alleMinis,
+	alleMinisMitEhemaligen,
 	ersatzVorschau,
+	istMeinKind,
+	istMeinMini,
 	jetztLokal,
 	kannNichtMelden,
 	meldungZurueckziehen,
@@ -546,5 +550,47 @@ describe('Geschwister Kofler (W3)', () => {
 	it('Familie Berger meldet nicht für die Kofler-Kinder ab', () => {
 		alsBerger();
 		expect(kannNichtMelden('dw-kofler', 'm-0103', 'k-valentin')).toBeNull();
+	});
+});
+
+describe('P9f2b §3.3: aktive Minis und Ehemalige', () => {
+	const alsElias = () => {
+		demo.rolle = 'jugend';
+		demo.hauptrolle = 'jugend';
+		demo.kontoId = 'k-elias';
+	};
+	const heute = () => jetztLokal().slice(0, 10);
+	const ausgeschieden = (am: string) => {
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': { obermini: true, ausgeschieden: { am, gemeldetVon: 'leitung' } }
+		};
+	};
+
+	it('ab dem Tag fehlt Elias in den aktiven Minis, nicht in allen', () => {
+		ausgeschieden(heute());
+		expect(alleMinis().some((m) => m.id === 'k-elias')).toBe(false);
+		expect(alleMinisMitEhemaligen().some((m) => m.id === 'k-elias')).toBe(true);
+	});
+
+	it('als Elias: eigenes Kind ja, aktiver eigener Mini nein', () => {
+		alsElias();
+		expect(istMeinMini('k-elias')).toBe(true);
+		ausgeschieden(heute());
+		expect(istMeinMini('k-elias')).toBe(false);
+		expect(istMeinKind('k-elias')).toBe(true);
+		expect(istMeinKind('k-jonas')).toBe(false);
+	});
+
+	it('mit dem Tag morgen ist Elias noch aktiv', () => {
+		alsElias();
+		ausgeschieden(tagPlus(heute(), 1));
+		expect(istMeinMini('k-elias')).toBe(true);
+		expect(alleMinis().some((m) => m.id === 'k-elias')).toBe(true);
+	});
+
+	it('in der Leitungsansicht ist nichts „mein“', () => {
+		alsLeitung();
+		expect(istMeinKind('k-elias')).toBe(false);
 	});
 });

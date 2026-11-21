@@ -249,4 +249,13 @@ describe('Meine Minis: Zahlen (P9f2b T0g)', () => {
 		alsMarkus();
 		expect(meineMiniZahlen('k-elias')).toBeUndefined();
 	});
+
+	it('P9f2b §3.3: auch für ein ehemaliges eigenes Kind', () => {
+		alsElias();
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': { ausgeschieden: { am: '2026-01-01', gemeldetVon: 'leitung' } }
+		};
+		expect(meineMiniZahlen('k-elias')).toBeDefined();
+	});
 });
