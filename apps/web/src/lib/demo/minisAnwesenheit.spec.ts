@@ -158,6 +158,32 @@ describe('Leitung (Markus)', () => {
 		expect(anwesenheitSpeichern('g-alt', ['kein-mini'])).toBeNull();
 	});
 
+	it('Review K1: Ehemalige werden für Gottesdienste vor dem Abschied mit angeboten, danach nicht', () => {
+		alsMarkus();
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': { ausgeschieden: { am: heute, gemeldetVon: 'leitung' } }
+		};
+		expect(abhakenFuer('g-alt')!.weitere).toContain('k-elias');
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': { ausgeschieden: { am: tagPlus(heute, -20), gemeldetVon: 'leitung' } }
+		};
+		expect(abhakenFuer('g-alt')!.weitere).not.toContain('k-elias');
+	});
+
+	it('Review K1: in einer Woche für alle steht der Ehemalige als Kachel, wenn der Gottesdienst davor war', () => {
+		alsMarkus();
+		demo.dienstwochen = demo.dienstwochen.map((w) =>
+			w.minis.includes('k-hannah') ? { ...w, minis: [], alle: true } : w
+		);
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': { ausgeschieden: { am: heute, gemeldetVon: 'leitung' } }
+		};
+		expect(abhakenFuer('g-alt')!.eingeteilt).toContain('k-elias');
+	});
+
 	it('„Bitte erledigen“: nur die letzten 7 Tage ohne Erfassung', () => {
 		alsMarkus();
 		expect(offeneErfassungen().map((e) => e.gottesdienst.id)).toEqual(['g-gestern']);

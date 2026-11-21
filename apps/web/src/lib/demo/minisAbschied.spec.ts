@@ -337,3 +337,175 @@ describe('P9f2b Abschied – Leitung', () => {
 		expect(ehemalige()).toEqual([]);
 	});
 });
+
+describe('P9f2b Abschied – Review Block 3', () => {
+	const gottesdienstIn = (woche: Dienstwoche) =>
+		alleGottesdienste().find(
+			(x) =>
+				x.start.slice(0, 10) >= woche.beginn && x.start.slice(0, 10) <= wochenEnde(woche.beginn)
+		)!;
+	const glocken = (praefix: string) => demo.meldungen.filter((m) => m.id.startsWith(praefix));
+
+	it('W1: bestätigte Übernahme des Ehemaligen bleibt als „zurückgenommen“, der Dienst ist wieder gesucht, Glocke an die Familie', () => {
+		alsLeitung();
+		const g = gottesdienstIn(w);
+		demo.vertretungen.push({
+			id: 'v-fix',
+			dienstwocheId: w.id,
+			gottesdienstId: g.id,
+			von: 'k-theo',
+			uebernimmt: 'k-elias',
+			bestaetigt: true
+		});
+		const vorher = kopie({ v: demo.vertretungen, z: demo.minisVertretungenZurueck });
+		const u = verabschieden('k-elias', w.beginn)!;
+		expect(demo.vertretungen.some((v) => v.id === 'v-fix')).toBe(false);
+		expect(demo.minisVertretungenZurueck.filter((v) => v.id === 'v-fix')).toEqual([
+			expect.objectContaining({
+				id: 'v-fix',
+				von: 'k-theo',
+				uebernimmt: 'k-elias',
+				bestaetigt: true,
+				zurueckgenommen: expect.any(String)
+			})
+		]);
+		const neu = demo.vertretungen.filter(
+			(v) => v.von === 'k-theo' && v.gottesdienstId === g.id && v.id !== 'v-fix'
+		);
+		expect(neu).toEqual([expect.objectContaining({ dienstwocheId: w.id, bestaetigt: false })]);
+		expect(neu[0].uebernimmt).toBeUndefined();
+		const [glocke] = glocken('minis-abschied:');
+		const zuTheo = demo.meldungen.find(
+			(m) =>
+				m.an.some((k) => kennungenFuerKind('k-theo').includes(k)) && m.id.includes(':vertretung:')
+		)!;
+		expect(glocke).toBeDefined();
+		expect(zuTheo.text).toMatch(
+			/^Die Vertretung am \d+\. \S+ fällt weg\. Der Dienst ist wieder gesucht\.$/
+		);
+		expect(zuTheo.text).not.toMatch(/Elias|Theo/);
+		expect(zuTheo.an).toEqual(kennungenFuerKind('k-theo'));
+		u();
+		expect(kopie({ v: demo.vertretungen, z: demo.minisVertretungenZurueck })).toEqual(vorher);
+		expect(demo.meldungen.some((m) => m.id.includes(':vertretung:'))).toBe(false);
+	});
+
+	it('W2: unbestätigte Abmeldung des Ehemaligen mit Angebot bleibt „zurückgenommen“, wer angeboten hat, bekommt eine Glocke', () => {
+		alsLeitung();
+		const g = gottesdienstIn(w);
+		demo.vertretungen.push(
+			{
+				id: 'v-ab',
+				dienstwocheId: w.id,
+				gottesdienstId: g.id,
+				von: 'k-elias',
+				uebernimmt: 'k-hannah',
+				bestaetigt: false
+			},
+			{
+				id: 'v-angebot',
+				dienstwocheId: w.id,
+				gottesdienstId: g.id,
+				von: 'k-theo',
+				uebernimmt: 'k-elias',
+				bestaetigt: false
+			}
+		);
+		const u = verabschieden('k-elias', w.beginn)!;
+		expect(demo.vertretungen.some((v) => v.id === 'v-ab')).toBe(false);
+		expect(demo.vertretungen.find((v) => v.id === 'v-angebot')!.uebernimmt).toBeUndefined();
+		const zurueck = demo.minisVertretungenZurueck;
+		expect(zurueck.map((v) => v.id)).toEqual(expect.arrayContaining(['v-ab', 'v-angebot']));
+		expect(zurueck.every((v) => !!v.zurueckgenommen)).toBe(true);
+		expect(zurueck.find((v) => v.id === 'v-angebot')!.uebernimmt).toBe('k-elias');
+		const zuHannah = demo.meldungen.filter((m) => m.id.endsWith(':angebot:v-ab'));
+		expect(zuHannah).toHaveLength(1);
+		expect(zuHannah[0].an).toEqual(kennungenFuerKind('k-hannah'));
+		expect(zuHannah[0].text).toMatch(
+			/^Die angebotene Vertretung am \d+\. \S+ wird nicht mehr gebraucht\.$/
+		);
+		u();
+		expect(demo.minisVertretungenZurueck).toEqual([]);
+		expect(demo.vertretungen.find((v) => v.id === 'v-ab')!.uebernimmt).toBe('k-hannah');
+		expect(demo.vertretungen.find((v) => v.id === 'v-angebot')!.uebernimmt).toBe('k-elias');
+		expect(demo.meldungen.some((m) => m.id.includes(':angebot:'))).toBe(false);
+	});
+
+	it('W3: der Grund wird beim Bestätigen und bei „Doch nicht“ gelöscht, die Umkehr holt ihn zurück', () => {
+		alsElias();
+		abschiedMelden('k-elias', { ab: w.beginn, grund: 'Zu viel Schule' });
+		alsLeitung();
+		const [a] = offeneAbschiede();
+		const u = abschiedBestaetigen(a.id)!;
+		expect(demo.minisAbschiede[0]).not.toHaveProperty('grund');
+		u();
+		expect(demo.minisAbschiede[0].grund).toBe('Zu viel Schule');
+		const d = abschiedDochNicht(a.id)!;
+		expect(demo.minisAbschiede[0]).not.toHaveProperty('grund');
+		d();
+		expect(demo.minisAbschiede[0].grund).toBe('Zu viel Schule');
+	});
+
+	it('Melden: Glocke ohne Namen an die übrige Familie (nicht an das meldende Konto); Zurückziehen nimmt sie weg', () => {
+		// Elias hat in den Startdaten keine Eltern-Konten: hier eines dazu.
+		const k = demo.kinder.find((x) => x.id === 'k-elias')!;
+		k.eltern = ['k-familie-pichler'];
+		alsElias();
+		const u = abschiedMelden('k-elias', { ab: w.beginn })!;
+		const [a] = demo.minisAbschiede;
+		const g = demo.meldungen.find((m) => m.id === `minis-abschied:${a.id}:gemeldet`)!;
+		expect(g.text).toBe(
+			'Bei den Minis wurde ein Abschied gemeldet. Die Minis-Verantwortlichen bestätigen ihn.'
+		);
+		expect(g.an).toEqual(['k-familie-pichler']);
+		const z = abschiedZurueckziehen('k-elias')!;
+		expect(demo.meldungen.some((m) => m.id.startsWith(`minis-abschied:${a.id}`))).toBe(false);
+		z();
+		u();
+		expect(demo.meldungen.some((m) => m.id.startsWith(`minis-abschied:${a.id}`))).toBe(false);
+	});
+
+	it('K2: Bestätigen nimmt den Ehemaligen aus den Teams eines offenen Entwurfs, die Umkehr setzt ihn zurück', () => {
+		alsLeitung();
+		demo.minisEntwurf = {
+			id: 'e-test',
+			ab: tagPlus(w.beginn, 7),
+			anzahl: 4,
+			teams: [
+				['k-elias', 'k-theo'],
+				['k-hannah', 'k-sophie']
+			],
+			wochen: [],
+			teamJeWoche: {},
+			angepasst: []
+		};
+		const u = verabschieden('k-elias', w.beginn)!;
+		expect(demo.minisEntwurf!.teams).toEqual([['k-theo'], ['k-hannah', 'k-sophie']]);
+		u();
+		expect(demo.minisEntwurf!.teams[0]).toEqual(['k-elias', 'k-theo']);
+	});
+
+	it('K3: Umkehr setzt nur Elias zurück und lässt Änderungen dazwischen stehen', () => {
+		alsLeitung();
+		const u = verabschieden('k-elias', w.beginn)!;
+		const x = demo.dienstwochen.find((y) => y.id === w.id)!;
+		x.minis = [...x.minis, 'k-sophie'];
+		demo.minisMerkmale['k-elias'] = { ...demo.minisMerkmale['k-elias'], gewand: 155 };
+		u();
+		expect(x.minis).toEqual(expect.arrayContaining(['k-elias', 'k-sophie']));
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe(155);
+		expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeUndefined();
+	});
+
+	it('K6: „Kommt zurück“ schickt „Willkommen zurück“ ohne Namen, die Umkehr nimmt sie weg', () => {
+		alsLeitung();
+		verabschieden('k-elias', heute());
+		const [a] = demo.minisAbschiede;
+		const u = kommtZurueck('k-elias')!;
+		const g = demo.meldungen.find((m) => m.id === `minis-abschied:${a.id}:zurueck`)!;
+		expect(g.text).toBe('Willkommen zurück bei den Minis!');
+		expect(g.an).toEqual(kennungenFuerKind('k-elias'));
+		u();
+		expect(demo.meldungen.some((m) => m.id === `minis-abschied:${a.id}:zurueck`)).toBe(false);
+	});
+});

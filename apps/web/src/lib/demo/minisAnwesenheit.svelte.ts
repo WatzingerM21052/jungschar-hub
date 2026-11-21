@@ -97,7 +97,17 @@ export function abhakenFuer(gottesdienstId: string): Abhaken | null {
 	const eingeteilt = eingeteiltBei(woche, g.id, demo.vertretungen);
 	// Der Obermini sieht nur die Minis dieses Gottesdienstes, keine früheren Erfassungen.
 	if (wer.art === 'obermini') return { woche, gottesdienst: g, eingeteilt, weitere: [] };
-	const alle = alleMinis()
+	/*
+	 * Review K1: Für einen Gottesdienst vor dem Abschied werden Ehemalige mit
+	 * angeboten, sonst fehlt ein nachträglich abgehakter Dienst (auch auf
+	 * dem Dankesblatt).
+	 */
+	const tag = g.start.slice(0, 10);
+	const alle = alleMinisMitEhemaligen()
+		.filter((m) => {
+			const am = demo.minisMerkmale[m.id]?.ausgeschieden?.am;
+			return !am || tag < am;
+		})
 		.map((m) => m.id)
 		.filter((id) => woche.alle || !eingeteilt.includes(id));
 	const bestehend = erfassungVon(demo.minisAnwesenheit, g.id)?.da;

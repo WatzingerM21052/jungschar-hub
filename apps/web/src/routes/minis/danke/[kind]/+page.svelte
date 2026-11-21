@@ -16,7 +16,8 @@
 	 */
 	let { data }: PageProps = $props();
 	const daten = $derived(dankesblattDaten(data.kindId));
-	const zurueck = $derived(darfPlanFuehren() ? resolve('/leitung/minis') : resolve('/minis'));
+	// Review K5: Die Leitung kommt zurück auf den Reiter „Minis“.
+	const zurueck = $derived(darfPlanFuehren() ? '/leitung/minis?bereich=minis' : '/minis');
 </script>
 
 <svelte:head>
@@ -24,7 +25,7 @@
 </svelte:head>
 
 <div class="leiste">
-	<a class="zurueck" href={zurueck}><Icon name="arrow-left" /> Zurück</a>
+	<a class="zurueck" href={resolve(zurueck as '/')}><Icon name="arrow-left" /> Zurück</a>
 	{#if daten}
 		<Knopf variante="haupt" onclick={() => window.print()}>Drucken / als PDF speichern</Knopf>
 	{/if}

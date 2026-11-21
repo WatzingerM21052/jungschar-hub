@@ -177,6 +177,13 @@ function startzustand() {
 		minisFerienAbfragen: [] as FerienAbfrage[],
 		/** P9f2b: gemeldete und bestätigte Abschiede; nie gelöscht, außer zurückgezogen vor der Bestätigung. */
 		minisAbschiede: [] as Abschied[],
+		/*
+		 * P9f2b Review Block 3 (W1/W2): Vertretungen, die durch einen Abschied
+		 * nicht mehr gelten, mit Zeitstempel `zurueckgenommen`. Nichts wird
+		 * gelöscht, der Verlauf (Block 4) liest sie hier. Die aktiven Listen
+		 * bleiben frei davon; Task 15 führt das Feld für alle Aufrufer ein.
+		 */
+		minisVertretungenZurueck: [] as (Vertretung & { zurueckgenommen: string })[],
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**

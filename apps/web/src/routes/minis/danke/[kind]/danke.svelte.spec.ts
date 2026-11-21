@@ -64,7 +64,7 @@ describe('Seite /minis/danke/[kind]', () => {
 			.toHaveTextContent('Danke, Jonas!');
 		await expect
 			.element(page.getByRole('link', { name: 'Zurück' }))
-			.toHaveAttribute('href', '/leitung/minis');
+			.toHaveAttribute('href', '/leitung/minis?bereich=minis');
 	});
 
 	it('ohne bestätigten Abschied, fremdes oder unbekanntes Kind: nur der Hinweis', async () => {

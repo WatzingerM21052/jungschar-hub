@@ -8,7 +8,8 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import { asset } from '$app/paths';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { asset, resolve } from '$app/paths';
 	import { leerBild } from '#lib/bilder.ts';
 	import MinisKopf, { type Fakt } from '#lib/components/minis/MinisKopf.svelte';
 	import Demnaechst from '#lib/components/minis/Demnaechst.svelte';
@@ -153,6 +154,21 @@
 
 	type Bereich = 'heute' | 'plan' | 'neu' | 'minis';
 	let bereich = $state<Bereich>('heute');
+	/*
+	 * Review Block 3 (K5): `?bereich=minis` (z. B. „Zurück“ vom Dankesblatt)
+	 * öffnet den Reiter; danach nimmt `replaceState` den Parameter wieder
+	 * aus der Adresse (wie auf /minis).
+	 */
+	afterNavigate(({ to }) => {
+		const wahl = to?.url.searchParams.get('bereich');
+		if (wahl !== 'minis' && wahl !== 'plan') return;
+		bereich = wahl;
+		try {
+			replaceState(resolve('/leitung/minis'), {});
+		} catch {
+			// Router noch nicht bereit: Die Adresse bleibt, sonst ändert sich nichts.
+		}
+	});
 
 	// P9f2b §3.3: Auswahl und Zahlen aus den aktiven Minis, Namen auch für Ehemalige.
 	const minis = $derived(alleMinis());
@@ -812,6 +828,10 @@
 														<ErfolgKnopf
 															aria-label="Nachfragen: Abschied von {wer}"
 															ansage="Vermerkt"
+															pruefen={() =>
+																offeneAbschiede().some(
+																	(a) => a.id === e.abschiedId && a.stand === 'offen'
+																)}
 															gesperrt={laeuftSache === schluessel}
 															onlaeuft={laeuftIn(schluessel)}
 															onaktion={() => abschiedNachfragenJetzt(e.abschiedId)}
