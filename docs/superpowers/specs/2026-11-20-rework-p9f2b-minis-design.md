@@ -61,9 +61,12 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   Gottesdienste mit „… kann nicht“, Platz für die Karte „Vor dem Dienst“ (Block 1), Knopf „In meinen
   Kalender“. Mehrere Kinder: das Kind, das zuerst dran ist; weitere Kinder darunter eingeklappt.
 - **Rechts „Meine Minis“**: je Kind eine Zeile (Avatar, Name, „Team 1 · seit Sept. 2023 · 24 Dienste“,
-  ⋯-Menü) mit kleinen Chips, die Dialoge öffnen: „Wann Elias nicht kann“ (bisher „Mehr“ – Zeiträume,
-  Dialog mittel), „Verlauf“ (Block 4; bis dahin „Vergangene Wochen“ als Dialog), später „Gewand 140“
+  ⋯-Menü „Weitere Aktionen: Elias“) mit kleinen Chips, die Dialoge öffnen: „Wann Elias nicht kann“ (bisher „Mehr“ – Zeiträume,
+  Dialog mittel), „Verlauf“ (Block 4, umgesetzt als Unterseite `/minis/verlauf/[kind]` statt Dialog;
+  bis dahin „Vergangene Wochen“ als Dialog), später „Gewand 140“
   (Block 1). ⋯-Menü: „Kann nicht eintragen“, später „Hört auf“ (Block 3), „Dankesblatt“.
+  Beim eigenen Konto eines Jugendlichen heißt der Bereich „Mein Dienst“ (Chip „Mein Gewand“,
+  Menüpunkt „Ich höre auf“).
 - **Rechts „Danach“**: kompakte Liste der weiteren eigenen Wochen und bestätigten Extra-Dienste/Proben
   mit „Kommt“ (eine Zeile je Termin, Chip „in 3 Wo.“/„alle“), Link „Ganzer Plan →“.
 - **Rechts „Gesucht“-Hinweis**: „3× werden Minis gesucht“ + Kurzliste + „Ansehen“ → Reiter „Gesucht“
@@ -122,6 +125,9 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 - `lib/minis/ferien.ts`: OÖ-Schulferien je Schuljahr (Weihnachten, Semester, Ostern, Pfingsten,
   Sommer, Herbst), mindestens 2026/27 und 2027/28, aus der offiziellen Quelle (Bildungsministerium /
   Bildungsdirektion OÖ); Quelle und Abrufdatum als Kommentar. `Ferien = { id, name, von, bis }`.
+  *Umgesetzt (21.11.2026):* 2025/26 und 2026/27 vom BMB. 2027/28 war noch nicht veröffentlicht und fehlt
+  bewusst; die Karte „Ferien“ warnt ab dem ersten Tag ohne Ferien („Ab … sind noch keine Ferien
+  hinterlegt“), die Leitung ergänzt sie über „Ferien ergänzen“.
 - Leitung sieht die Ferien beim Plan (`/leitung/minis`) und kann Zeiträume ändern, ergänzen (z. B.
   schulautonome Tage) oder entfernen. Gilt für die Pfarre (Demo-Zustand `minisFerien`), Zurücksetzen
   auf die hinterlegten Werte möglich.
@@ -132,12 +138,17 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 - Liegen im Zeitraum des nächsten Plans (Entwurf bzw. `fruehesterStart` + Plan-Länge) Ferienwochen,
   zeigt `/leitung/minis` den Knopf „Familien nach Ferien fragen“. Dialog: betroffene Ferienwochen,
   Frist (Datum, Vorschlag heute + 7 Tage, mind. morgen, vor dem ersten Plan-Sonntag), „Fragen“ / „Abbrechen“.
+  *Umgesetzt zusätzlich:* Gefragt wird auch nach jeder Woche, deren Sonntag oder einer ihrer
+  Gottesdienste in den Ferien liegt (Ostern, Pfingsten, Christmette); die Antwort trägt dann nur die
+  Ferientage dieser Woche ein. Sonntage vor bzw. nach Ferien von Mo bis Sa werden nicht gefragt.
 - Zustand `minisFerienAbfrage = { id, wochen: string[] (Wochenbeginne), frist, gestartet, antworten: { familie, miniId, wochen: string[], am }[], nirgends: string[] (Familien) }`.
   Eine offene Abfrage zur Zeit; neue erst nach Frist oder „Abfrage beenden“.
 - Familien: Glocken-Bitte ohne Namen („Bitte bis 27.11. sagen, in welchen Ferienwochen ihr weg seid.“)
   mit Pfad zur Karte; auf `/minis` Karte „Seid ihr in den Ferien weg?“ mit je Kind Häkchen je
   Ferienwoche („Weihnachtsferien · 2. Woche (28.12.–3.1.)“), „Speichern“ (Erfolgs-Knopf) und „Wir sind
-  nirgends weg“. Bis zur Frist änderbar; danach Karte weg, Zeiträume wie gewohnt bearbeitbar.
+  nirgends weg“ (gilt je Kind). Bis zur Frist änderbar; danach Karte weg, Zeiträume wie gewohnt bearbeitbar.
+  *Umgesetzt:* Die Karte steht als Zeile in „Bitte antworten“ und öffnet einen Dialog; eine schon
+  gegebene Antwort bleibt als Zeile mit „Ändern“ stehen.
 - Antworten werden zu normalen Zeiträumen „kann nicht“ (`zeitraumEintragen`, ganze Woche So–Sa) und
   beim Ändern wieder entfernt bzw. ersetzt (nur die aus dieser Abfrage entstandenen, Markierung
   `ausAbfrage: id` am Zeitraum).
@@ -150,7 +161,8 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   `ferienBisher?: ReadonlyMap<string, number>` (Ferienwochen je Mini in früheren Plänen, aus den
   Dienstwochen der letzten 12 Monate).
 - Die **Reihenfolge der Teams** (welches Team in Woche 1, 2, … dran ist; weiter im Wechsel) wird unter
-  allen Drehungen/Permutationen (bei ≤ 4 Teams alle Permutationen, sonst Drehungen) so gewählt, dass
+  allen Drehungen so gewählt (*Entscheidung 20.11.: nur Drehungen, also welches Team anfängt; der
+  strenge Wechsel bleibt, keine Permutationen*), dass
   (1) die Spanne der Ferienwochen je Team im neuen Plan minimal ist und (2) bei Gleichstand Teams mit
   mehr `ferienBisher` (Durchschnitt der Mitglieder) weniger Ferienwochen bekommen; (3) sonst die bisherige
   Reihenfolge. Wochen „für alle“ zählen nicht.
@@ -161,10 +173,12 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 ## 3. Block 3 – Abschied
 
 ### 3.1 Melden durch die Familie
-- `/minis`: beim eigenen Kind im ⋯-Menü „Hört auf“. Dialog: „Ab wann?“ (Datum, Standard heute, nicht in
+- `/minis`: beim eigenen Kind im ⋯-Menü „Hört auf“ (eigenes Konto: „Ich höre auf“). Dialog: „Ab wann?“ (Datum, Standard heute, nicht in
   der Vergangenheit), Grund (freiwillig, max. 200 Zeichen, „Nur die Minis-Verantwortlichen sehen das.“),
   „Melden“ / „Abbrechen“. Danach beim Kind „Abschied gemeldet · wartet auf Bestätigung“ +
   „Zurückziehen“ (Erfolgs-Knopf).
+- Meldet das Kind mit eigenem Konto selbst, bekommen die Eltern sofort eine Glocke ohne Namen
+  (Entscheidung Block-3-Review, Frage an den User im Rundgang).
 
 ### 3.2 Leitung
 - „Bitte erledigen“, neue Art `abschied`: „Elias hört auf (ab 1. März)“ + Grund, Knöpfe „Bestätigen“
@@ -183,7 +197,11 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   `vorschlag`, Vertretungs-Vorschlägen, `extraVorschlaege`, Proben-Stand.
 - In veröffentlichten Dienstwochen mit Beginn ≥ `am` wird das Kind entfernt (Hinweise wie gewohnt);
   offene (unbestätigte) Extra-Meldungen, offene Vertretungs-Übernahmen ab `am` fallen weg; alles mit
-  Umkehr.
+  Umkehr. *Umgesetzt (Block-3-Review):* Vertretungen fallen nicht still weg, sondern kommen mit Vermerk
+  „zurückgenommen“ ins Archiv (`minisVertretungenZurueck`, L15). Hatte der Ehemalige eine Übernahme
+  zugesagt, ist der Dienst als neue Vertretung wieder gesucht, und die Familie bekommt eine Glocke.
+  Der Grund wird bei der Entscheidung gelöscht (L16). Bestätigen nimmt das Kind auch aus den Teams
+  eines offenen Entwurfs.
 - Leitung: eingeklappter Bereich „Ehemalige“ in der Mini-Liste mit „Kommt zurück“ (Dialog; Merkmal
   weg, Plan-Einteilungen kommen nicht automatisch zurück).
 - Familie: Kind bleibt auf `/minis` sichtbar mit „Ehemalige*r Mini · danke!“, Verlauf und Dankesblatt.

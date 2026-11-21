@@ -745,7 +745,7 @@ describe('Demnächst (P9f2b §0b.2)', () => {
 
 - [ ] **Step 1: Failing tests:**
   - `gerechtigkeit.spec.ts`: Ein Gottesdienst vor 14 Monaten zählt ohne `seit` nicht, mit `seit: '0000-01-01'` schon (Test aus Task 9 hierher vorgezogen).
-  - `MeineMinis` (`p9f2b.svelte.spec.ts`): Region „Meine Minis“, je Kind eine Zeile mit Avatar (`Namensmarke`), Name, „Team 1 · seit Sept. 2023 · 24 Dienste“ (fehlende Teile weglassen), `MehrMenue` „Mehr zu {Name}“, darunter die Chips als Knöpfe mit Icon und Text; `label` ist der zugängliche Name.
+  - `MeineMinis` (`p9f2b.svelte.spec.ts`): Region „Meine Minis“, je Kind eine Zeile mit Avatar (`Namensmarke`), Name, „Team 1 · seit Sept. 2023 · 24 Dienste“ (fehlende Teile weglassen), `MehrMenue` „Weitere Aktionen: {Name}“, darunter die Chips als Knöpfe mit Icon und Text; `label` ist der zugängliche Name.
   - Seite (`minis.svelte.spec.ts`):
     - Chip „{n}× kann nicht“ bzw. „Kann nicht eintragen“ (ohne Zeitraum), `aria-label` „Wann {Name} nicht kann“ (bei Jugendlichen „Wann ich nicht kann“), öffnet `ZeitraeumeDialog` (mittel) mit der bisherigen Liste, „Zeitraum eintragen“ und Löschen (Rückfrage wie bisher).
     - Chip „Vergangene Wochen“ öffnet `VergangeneDialog` (mittel) mit der bisherigen Liste (bis Block 4 ihn durch „Verlauf“ ersetzt).
@@ -1555,7 +1555,7 @@ describe('GewandDialog (P9f2b §1.1)', () => {
 - Produces: alles aus `ferien.ts` und die Ergänzungen in `dienstwochen.ts` laut Interface-Index. `teamsBilden` bleibt unverändert. `vorschlag` gibt `teams` in der neuen Reihenfolge zurück. So stimmt `teamJeWoche` in `entwurfErstellen` (`dran++ % teams.length`) ohne weitere Änderung.
 
 - [ ] **Step 1: OÖ-Ferientermine aus offizieller Quelle holen.** Nicht raten und nicht aus dem Gedächtnis eintragen.
-  - Mit der Websuche die Schulferien Oberösterreich für die Schuljahre **2025/26, 2026/27 und 2027/28** holen. 2025/26 wird gebraucht, damit `ferienBisher` die Sommerferien 2026 kennt; die Spez. verlangt „mindestens 2026/27 und 2027/28“.
+  - Mit der Websuche die Schulferien Oberösterreich für die Schuljahre **2025/26, 2026/27 und 2027/28** holen. 2025/26 wird gebraucht, damit `ferienBisher` die Sommerferien 2026 kennt; die Spez. verlangt „mindestens 2026/27 und 2027/28“. *Umgesetzt: 2027/28 war am 21.11.2026 noch nicht veröffentlicht und fehlt (Warnhinweis auf der Karte „Ferien“).*
   - Quellen in dieser Reihenfolge:
     1. Bundesministerium für Bildung, Seite „Schulferien“ (`bmb.gv.at`);
     2. Bildungsdirektion Oberösterreich (`bildung-ooe.gv.at`).
@@ -2950,7 +2950,7 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - Gültig: `onmelden({ ab, grund })`. „Abbrechen“ ruft nur `onabbrechen`.
   - **`AbschiedDialog` (`fuer="leitung"`):** Titel „Elias verabschieden“, Knopf „Verabschieden“. Unter dem Datum steht live `folgen(ab)` (`aria-live="polite"`). Es gibt kein Grund-Feld, denn den Grund trägt nur die Familie ein.
   - **`MeineMinis`** (aus T0g; über `menue` und `status`):
-    - Das ⋯-Menü „Mehr zu Elias“ bekommt für aktive Kinder „Hört auf“ (nach „Kann nicht eintragen“).
+    - Das ⋯-Menü „Weitere Aktionen: Elias“ bekommt für aktive Kinder „Hört auf“ (nach „Kann nicht eintragen“).
     - Mit `abschied` Stand `offen`: `MinisStatus ton="wartet"` „Abschied gemeldet · wartet auf Bestätigung“ und `ErfolgKnopf` „Zurückziehen“ (`ansage="Zurückgezogen"`).
     - Bestätigt mit `ab` in der Zukunft: „Hört auf ab 1. März“ (`ton="wartet"`).
     - Ehemalig: `MinisStatus ton="gut"` „Ehemalige*r Mini · danke!“ (die Spez. schreibt das so); im ⋯ „Dankesblatt drucken“ (Link), die Chips zeigen nur noch „Verlauf“ bzw. bis Task 14 „Vergangene Wochen“. Kein Gewand-Chip, kein „Kann nicht“, kein „Hört auf“.
@@ -3027,7 +3027,7 @@ function folgenAnwenden(miniId: string, ab: string, von: Ausgeschieden['gemeldet
     - Ohne `transform`. Am Bildschirm ist die Seite als A4-Blatt mittig zentriert, auf dem Handy volle Breite.
 - [ ] **Step 4: E2E** in `minis-p9f2b.e2e.ts`, Test „Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (P9f2b)“:
   1. `direktAls(page, 'mitglied', '/minis')`, also Elias, eigenes Konto.
-  2. ⋯ „Mehr zu Elias“, „Hört auf“. Das Datum bleibt heute, Grund „Schule“, „Melden“. Sichtbar: „Abschied gemeldet · wartet auf Bestätigung“.
+  2. ⋯ „Weitere Aktionen: Elias“, „Hört auf“. Das Datum bleibt heute, Grund „Schule“, „Melden“. Sichtbar: „Abschied gemeldet · wartet auf Bestätigung“.
   3. `alsMarkusZumPlan(page)`, Reiter „Heute“: Zeile „Elias hört auf“ mit „Schule“.
   4. „Bestätigen“: Der Dialog zeigt den Folgen-Text (`/Elias ist (noch in \d+ Dienstwoche|in keiner Dienstwoche)/`). „Abschied bestätigen“, dann die Meldung „Abschied bestätigt.“.
   5. Reiter „Plan“: Wochen mit Beginn **nach** heute nennen Elias nicht mehr. Die laufende Woche hat vor heute begonnen und behält ihn absichtlich. Locator auf die Wochenzeilen wie in `minis-extras.e2e.ts`, `not.toContainText('Elias')` je Zeile mit späterem Beginn.
