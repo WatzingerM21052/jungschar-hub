@@ -1141,6 +1141,66 @@ describe('MiniVerlauf (Task 14, §4.2)', () => {
 		await expect.element(page.getByText('14 Einträge')).toBeVisible();
 	});
 
+	it('Review N1: Künftiges steht oben unter „Demnächst“, nicht im Schuljahr', async () => {
+		const d = {
+			...VERLAUF_TESTDATEN,
+			wochen: [
+				...VERLAUF_TESTDATEN.wochen,
+				{ id: 'dw-z', beginn: '2026-03-22', minis: ['k-elias'], veroeffentlicht: true }
+			]
+		};
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege: verlauf('k-elias', d),
+			summe,
+			ehemalig: false
+		});
+		const ueberschriften = [...container.querySelectorAll('h2')].map((h) => h.textContent);
+		expect(ueberschriften[0]).toBe('Demnächst');
+		const demnaechst = page.getByRole('list', { name: 'Demnächst' });
+		expect(demnaechst.element().textContent).toContain('Dienstwoche 22.3.');
+		expect(
+			page.getByRole('list', { name: 'Schuljahr 2025/26' }).element().textContent
+		).not.toContain('Dienstwoche 22.3.');
+	});
+
+	it('Review N3: Einzeltermine zeigen Monat und Tag', async () => {
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege,
+			summe,
+			ehemalig: false
+		});
+		const marke = container.querySelector('li[data-art="probe"] .datumsmarke')!;
+		expect(marke.querySelector('.oben')!.textContent).toBe('Feb.');
+		expect(marke.querySelector('.unten')!.textContent).toBe('20');
+	});
+
+	it('Review K1: zwei Änderungen in derselben Minute rendern ohne Fehler', async () => {
+		const am = '2026-03-01T10:00';
+		const d = {
+			...VERLAUF_TESTDATEN,
+			gewandVerlauf: [
+				{ miniId: 'k-elias', am, groesse: 140 },
+				{ miniId: 'k-elias', am, groesse: 146 }
+			],
+			merkmalVerlauf: [
+				{ miniId: 'k-elias', am, art: 'obermini' as const, wert: true },
+				{ miniId: 'k-elias', am, art: 'obermini' as const, wert: false }
+			]
+		};
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege: verlauf('k-elias', d),
+			summe,
+			ehemalig: false
+		});
+		const texte = [...container.querySelectorAll('li[data-art="meilenstein"]')].map(
+			(l) => l.textContent!
+		);
+		expect(texte.filter((t) => /Gewandgröße|Obermini/.test(t))).toHaveLength(4);
+	});
+
 	it('leerer Verlauf: Hinweis ohne Filter', async () => {
 		await render(MiniVerlauf, {
 			name: 'Lena',

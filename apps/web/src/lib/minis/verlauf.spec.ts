@@ -42,12 +42,12 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 			'woche-dw-2',
 			'probe-p-1',
 			'extra-x-1',
-			'merkmal-k-elias-2026-02-01T09:00',
+			'merkmal-mv-2',
 			'extra-x-2',
 			'extra-x-3',
-			'gewand-k-elias-2026-01-10T10:00',
+			'gewand-gv-1',
 			'woche-dw-1',
-			'merkmal-k-elias-2025-08-20T10:00',
+			'merkmal-mv-1',
 			'woche-dw-0'
 		]);
 	});
@@ -98,17 +98,17 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 			status: 'kommt',
 			ton: 'gut'
 		});
-		expect(v['gewand-k-elias-2026-01-10T10:00']).toMatchObject({
+		expect(v['gewand-gv-1']).toMatchObject({
 			art: 'meilenstein',
 			titel: 'Gewandgröße 145',
 			status: 'geändert',
 			ton: 'alle'
 		});
-		expect(v['merkmal-k-elias-2025-08-20T10:00']).toMatchObject({
+		expect(v['merkmal-mv-1']).toMatchObject({
 			titel: 'Aufnahme als Mini',
 			ton: 'gut'
 		});
-		expect(v['merkmal-k-elias-2026-02-01T09:00']).toMatchObject({
+		expect(v['merkmal-mv-2']).toMatchObject({
 			titel: 'Obermini',
 			status: 'ab jetzt'
 		});
@@ -196,21 +196,21 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 			]
 		});
 		const e = nachId(d);
-		expect(e['vertretung-v-a-zurueck-2026-03-08T10:00']).toMatchObject({
+		expect(e['vertretung-v-a-zurueck-2026-03-08T10:00-0']).toMatchObject({
 			art: 'vertretung',
 			titel: 'Übernommen: Sonntagsmesse',
 			status: 'zurückgenommen',
 			ton: 'abgesagt',
 			am: '2026-03-15T09:30'
 		});
-		expect(e['vertretung-v-b-zurueck-2026-03-08T10:00']).toMatchObject({
+		expect(e['vertretung-v-b-zurueck-2026-03-08T10:00-1']).toMatchObject({
 			titel: 'Abgemeldet: Sonntagsmesse',
 			status: 'zurückgenommen'
 		});
 		// Mia: ihre Abmeldung gilt weiter (neue Vertretung), kein Archiv-Eintrag.
 		expect(verlauf('k-mia', d).some((x) => x.id.includes('zurueck'))).toBe(false);
 		// Theo: sein Angebot wird nicht mehr gebraucht.
-		expect(nachId(d, 'k-theo')['vertretung-v-b-zurueck-2026-03-08T10:00']).toMatchObject({
+		expect(nachId(d, 'k-theo')['vertretung-v-b-zurueck-2026-03-08T10:00-1']).toMatchObject({
 			titel: 'Übernommen: Sonntagsmesse',
 			status: 'nicht mehr gebraucht',
 			ton: 'abgesagt'
@@ -448,7 +448,7 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 		expect(verlaufFiltern(v, { arten: ['extra'], schuljahr: null, suche: '' })).toHaveLength(3);
 		expect(
 			verlaufFiltern(v, { arten: [], schuljahr: '2024/25', suche: '' }).map((e) => e.id)
-		).toEqual(['merkmal-k-elias-2025-08-20T10:00']);
+		).toEqual(['merkmal-mv-1']);
 		expect(
 			verlaufFiltern(v, { arten: [], schuljahr: null, suche: '  PFARRSAAL ' }).map((e) => e.id)
 		).toEqual(['probe-p-1']);
@@ -489,5 +489,69 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 			{ titel: 'Sonntagsmesse, 3.3.', status: 'da', ton: 'gut' }
 		]);
 		expect(verlaufSumme('k-elias', d)).toEqual({ seit: '2019-03-03', dienste: 4, extras: 1 });
+	});
+	it('Review K1: zwei Änderungen in derselben Minute haben verschiedene IDs', () => {
+		const am = '2026-03-01T10:00';
+		const d = mit({
+			// Alte Einträge ohne eigene ID (Rückfall: Index) und neue mit ID.
+			gewandVerlauf: [
+				{ miniId: 'k-elias', am, groesse: 140 },
+				{ miniId: 'k-elias', am, groesse: 146 },
+				{ id: 'gv-1', miniId: 'k-elias', am, groesse: 150 }
+			],
+			merkmalVerlauf: [
+				{ miniId: 'k-elias', am, art: 'obermini', wert: true },
+				{ miniId: 'k-elias', am, art: 'obermini', wert: false },
+				{ id: 'mv-1', miniId: 'k-elias', am, art: 'obermini', wert: true }
+			],
+			vertretungenZurueck: [1, 2].map(() => ({
+				id: 'v-1',
+				dienstwocheId: 'dw-3',
+				gottesdienstId: 'g-3',
+				von: 'k-elias',
+				bestaetigt: false,
+				zurueckgenommen: am,
+				betrifft: 'von' as const
+			}))
+		});
+		const ids = verlauf('k-elias', d).map((e) => e.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(
+			ids.filter((id) => id.startsWith('gewand-') && !id.startsWith('gewand-meldung'))
+		).toHaveLength(3);
+		expect(ids.filter((id) => id.startsWith('merkmal-'))).toHaveLength(3);
+		expect(ids.filter((id) => id.includes('-zurueck-'))).toHaveLength(2);
+	});
+	it('Review N2: eingeteilt ohne Antwort, Termin vorbei → „eingeteilt (ohne Antwort)“', () => {
+		const eingeteilt = (start: string) =>
+			nachId(
+				mit({
+					extras: [
+						{
+							terminId: 'x-9',
+							art: 'sonstiges',
+							gesucht: 1,
+							meldungen: [{ miniId: 'k-elias', bestaetigt: true, eingeteilt: true }]
+						}
+					],
+					extraTermine: [{ id: 'x-9', start, titel: 'Agape', ort: 'Pfarrsaal' }]
+				})
+			)['extra-x-9'];
+		expect(eingeteilt('2026-03-01T10:00')).toMatchObject({
+			status: 'eingeteilt (ohne Antwort)',
+			ton: 'alle'
+		});
+		expect(eingeteilt('2026-03-20T10:00')).toMatchObject({ status: 'eingeteilt', ton: 'wartet' });
+	});
+	it('Review N1: Einträge nach heute sind „demnächst“, der Rest nicht', () => {
+		const d = mit({
+			wochen: [
+				...daten.wochen,
+				{ id: 'dw-zukunft', beginn: '2026-03-22', minis: ['k-elias'], veroeffentlicht: true }
+			]
+		});
+		const v = nachId(d);
+		expect(v['woche-dw-zukunft'].demnaechst).toBe(true);
+		expect(v['probe-p-1'].demnaechst).toBe(false);
 	});
 });

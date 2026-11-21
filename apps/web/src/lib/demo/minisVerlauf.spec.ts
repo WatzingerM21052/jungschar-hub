@@ -7,6 +7,7 @@ import {
 } from './minisAbschied.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
 import { meineMiniZahlen } from './minisAnwesenheit.svelte';
+import { gewandSetzen } from './minisGewand.svelte';
 import { merkmalSetzen } from './minisPlanAktionen.svelte';
 import { darfVerlaufSehen, verlaufJetzt } from './minisVerlauf.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
@@ -102,6 +103,19 @@ describe('P9f2b Verlauf – Daten aus dem Zustand', () => {
 		alsLeitung();
 		verabschieden('k-elias', heute());
 		expect(verlaufJetzt('k-elias')!.summe.dienste).toBe(dankesblattDaten('k-elias')!.dienste);
+	});
+	it('Review K1: Obermini an/aus und zweimal Gewand in derselben Minute: eindeutige IDs', () => {
+		alsLeitung();
+		expect(merkmalSetzen('k-theo', 'obermini', true)).not.toBeNull();
+		expect(merkmalSetzen('k-theo', 'obermini', false)).not.toBeNull();
+		expect(gewandSetzen('k-theo', 140)).not.toBeNull();
+		expect(gewandSetzen('k-theo', 150)).not.toBeNull();
+		const merkmalIds = demo.minisMerkmalVerlauf.map((m) => m.id);
+		const gewandIds = demo.minisGewandVerlauf.map((g) => g.id);
+		expect(new Set(merkmalIds).size).toBe(2);
+		expect(new Set(gewandIds).size).toBe(2);
+		const ids = verlaufJetzt('k-theo')!.eintraege.map((e) => e.id);
+		expect(new Set(ids).size).toBe(ids.length);
 	});
 	it('jede ID nur einmal, für jedes Start-Kind der Minis', () => {
 		alsLeitung();

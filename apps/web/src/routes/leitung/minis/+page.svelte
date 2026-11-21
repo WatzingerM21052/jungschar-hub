@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -173,7 +174,9 @@
 	// P9f2b §3.3: Auswahl und Zahlen aus den aktiven Minis, Namen auch für Ehemalige.
 	const minis = $derived(alleMinis());
 	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
-	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
+	// Review Block 4 W1: Gelöschte Kinder stehen in fremden Vertretungen als Platzhalter.
+	const name = (id: string | undefined) =>
+		!id ? '' : id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
 	const inVorbereitung = $derived(new Set(minis.filter((m) => m.inVorbereitung).map((m) => m.id)));
 	const oberminis = $derived(new Set(minis.filter((m) => m.obermini).map((m) => m.id)));
 	const fixeAnzahl = $derived(minis.filter((m) => !m.inVorbereitung).length);

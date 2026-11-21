@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { tick } from 'svelte';
@@ -165,7 +166,9 @@
 	// P9f2b §3.3: Namen und Merkmale auch für Ehemalige (eigenes Kind, alte Wochen).
 	const alle = $derived(alleMinisMitEhemaligen());
 	const namen = $derived(new Map(alle.map((m) => [m.id, m.name])));
-	const name = (id: string | undefined) => (id ? (namen.get(id) ?? 'Unbekannt') : '');
+	// Review Block 4 W1: Gelöschte Kinder stehen in fremden Vertretungen als Platzhalter.
+	const name = (id: string | undefined) =>
+		!id ? '' : id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
 	const inVorbereitung = $derived(new Set(alle.filter((m) => m.inVorbereitung).map((m) => m.id)));
 	const oberminis = $derived(new Set(alle.filter((m) => m.obermini).map((m) => m.id)));
 	const gottesdienste = $derived(alleGottesdienste());

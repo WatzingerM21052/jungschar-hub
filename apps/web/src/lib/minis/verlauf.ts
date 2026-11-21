@@ -50,6 +50,8 @@ export const VERLAUF_ARTEN = [
 
 /** Obermini bzw. „in Vorbereitung“ an oder aus, mit Datum (lokale Zeit). */
 export type MerkmalAenderung = {
+	/** Eigene ID je Änderung (Review K1: `am` ist nur minutengenau). Ältere Einträge: Index. */
+	id?: string;
 	miniId: string;
 	am: string;
 	art: 'obermini' | 'inVorbereitung';
@@ -67,6 +69,8 @@ export type VerlaufEintrag = {
 	status: string;
 	ton: StatusTon;
 	schuljahr: string;
+	/** Review N1: liegt nach heute (eigene Gruppe „Demnächst“ oben). */
+	demnaechst: boolean;
 	teile?: VerlaufTeil[];
 };
 
@@ -95,6 +99,9 @@ export type VerlaufDaten = {
 };
 
 const tagVon = (iso: string) => iso.slice(0, 10);
+
+/** Ein Eintrag, bevor Schuljahr und „demnächst“ dazukommen. */
+type Roh = Omit<VerlaufEintrag, 'schuljahr' | 'demnaechst'>;
 
 /** '2026-09-01' → '2026/27'; das Schuljahr beginnt im September. */
 export function schuljahrVon(tag: string): string {
@@ -130,10 +137,10 @@ function abschiedAb(miniId: string, abschiede: readonly Abschied[]): string | un
 		?.ab;
 }
 
-function wochenEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'schuljahr'>[] {
+function wochenEintraege(miniId: string, d: VerlaufDaten): Roh[] {
 	const seit = miniSeit(miniId, d.wochen, d.merkmalVerlauf);
 	const ab = abschiedAb(miniId, d.abschiede);
-	const liste: Omit<VerlaufEintrag, 'schuljahr'>[] = [];
+	const liste: Roh[] = [];
 	for (const w of d.wochen) {
 		if (!w.veroeffentlicht || !(w.alle || w.minis.includes(miniId))) continue;
 		const ende = wochenEnde(w.beginn);
@@ -175,11 +182,8 @@ function wochenEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 
 	return liste;
 }
 
-function vertretungsEintraege(
-	miniId: string,
-	d: VerlaufDaten
-): Omit<VerlaufEintrag, 'schuljahr'>[] {
-	const liste: Omit<VerlaufEintrag, 'schuljahr'>[] = [];
+function vertretungsEintraege(miniId: string, d: VerlaufDaten): Roh[] {
+	const liste: Roh[] = [];
 	const gd = (id: string) => d.gottesdienste.find((x) => x.id === id);
 	const eintrag = (
 		id: string,
@@ -220,10 +224,11 @@ function vertretungsEintraege(
 		}
 	}
 	// Archiv: beim Kind, dessen Teil zurückgenommen wurde; ein fremdes Angebot ist „nicht mehr gebraucht“.
-	for (const z of d.vertretungenZurueck) {
+	// Review K1: dieselbe Vertretung kann mehrmals in derselben Minute zurückgenommen werden.
+	for (const [i, z] of d.vertretungenZurueck.entries()) {
 		const g = gd(z.gottesdienstId);
 		if (!g) continue;
-		const id = `vertretung-${z.id}-zurueck-${z.zurueckgenommen}`;
+		const id = `vertretung-${z.id}-zurueck-${z.zurueckgenommen}-${i}`;
 		if (z[z.betrifft] === miniId)
 			eintrag(
 				id,
@@ -238,7 +243,7 @@ function vertretungsEintraege(
 	return liste;
 }
 
-function extraEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'schuljahr'>[] {
+function extraEintraege(miniId: string, d: VerlaufDaten): Roh[] {
 	return d.extras.flatMap((x) => {
 		const t = d.extraTermine.find((y) => y.id === x.terminId);
 		const m = x.meldungen.find((y) => y.miniId === miniId);
@@ -249,7 +254,10 @@ function extraEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, '
 			: abgesprungen
 				? ['doch nicht', 'fehlt']
 				: m!.bestaetigt && m!.eingeteilt
-					? ['eingeteilt', 'wartet']
+					? // Review N2: Termin vorbei, die Familie hat nie geantwortet.
+						kannMelden(t, d.jetzt)
+						? ['eingeteilt', 'wartet']
+						: ['eingeteilt (ohne Antwort)', 'alle']
 					: m!.bestaetigt
 						? ['dabei', 'gut']
 						: m!.abgelehnt
@@ -262,7 +270,7 @@ function extraEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, '
 	});
 }
 
-function probenEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'schuljahr'>[] {
+function probenEintraege(miniId: string, d: VerlaufDaten): Roh[] {
 	return d.proben.flatMap((p) => {
 		const a = d.probenAntworten.find((x) => x.terminId === p.id && x.miniId === miniId);
 		if (!a) return [];
@@ -276,7 +284,7 @@ function probenEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 
 	});
 }
 
-function ferienEintraege(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'schuljahr'>[] {
+function ferienEintraege(miniId: string, d: VerlaufDaten): Roh[] {
 	return d.ferienAbfragen.flatMap((a) => {
 		const antwort = a.antworten.find((x) => x.miniId === miniId);
 		if (!antwort) return [];
@@ -319,13 +327,14 @@ const MERKMAL_TEXT: Record<
 	}
 };
 
-function meilensteine(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'schuljahr'>[] {
-	const liste: Omit<VerlaufEintrag, 'schuljahr'>[] = [];
+function meilensteine(miniId: string, d: VerlaufDaten): Roh[] {
+	const liste: Roh[] = [];
 	const stein = (id: string, am: string, titel: string, status: string, ton: StatusTon) =>
 		liste.push({ id, art: 'meilenstein', am, titel, status, ton });
-	for (const g of d.gewandVerlauf)
+	// Review K1: eigene ID je Änderung, sonst der Index (`am` ist nur minutengenau).
+	for (const [i, g] of d.gewandVerlauf.entries())
 		if (g.miniId === miniId)
-			stein(`gewand-${miniId}-${g.am}`, g.am, `Gewandgröße ${g.groesse}`, 'geändert', 'alle');
+			stein(`gewand-${g.id ?? i}`, g.am, `Gewandgröße ${g.groesse}`, 'geändert', 'alle');
 	for (const m of d.gewandMeldungen) {
 		if (m.miniId !== miniId) continue;
 		const e = m.erledigt;
@@ -336,10 +345,10 @@ function meilensteine(miniId: string, d: VerlaufDaten): Omit<VerlaufEintrag, 'sc
 				: ['passt noch', 'alle'];
 		stein(`gewand-meldung-${m.id}`, m.am, 'Gewand wird zu klein', status, ton);
 	}
-	for (const m of d.merkmalVerlauf) {
+	for (const [i, m] of d.merkmalVerlauf.entries()) {
 		if (m.miniId !== miniId) continue;
 		const [titel, status, ton] = MERKMAL_TEXT[m.art][m.wert ? 'an' : 'aus'];
-		stein(`merkmal-${miniId}-${m.am}`, m.am, titel, status, ton);
+		stein(`merkmal-${m.id ?? i}`, m.am, titel, status, ton);
 	}
 	// Nie der Grund.
 	for (const a of d.abschiede) {
@@ -386,7 +395,11 @@ export function verlauf(miniId: string, d: VerlaufDaten): VerlaufEintrag[] {
 		...ferienEintraege(miniId, d),
 		...meilensteine(miniId, d)
 	]
-		.map((e) => ({ ...e, schuljahr: schuljahrVon(e.am) }))
+		.map((e) => ({
+			...e,
+			schuljahr: schuljahrVon(e.am),
+			demnaechst: tagVon(e.am) > tagVon(d.jetzt)
+		}))
 		.sort((a, b) => b.am.localeCompare(a.am) || a.id.localeCompare(b.id));
 }
 

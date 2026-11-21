@@ -317,6 +317,20 @@ export function eintragAktiv(e: NavEintrag, pfad: string): boolean {
 }
 
 /** Ist ein Menüpunkt für den aktuellen Pfad aktiv? Start nur exakt, sonst auch Unterseiten. */
+/**
+ * Seiten des Leitungsbereichs, die reine Minis-Verantwortliche sehen (P0b,
+ * Review Block 4 W2): eine feste Liste der Routen statt eines Pfad-Präfixes,
+ * damit eine neue Unterseite unter /leitung/minis nicht unbemerkt aufgeht.
+ */
+const NUR_MINIS_ROUTEN: readonly string[] = [
+	'/leitung',
+	'/leitung/minis',
+	'/leitung/minis/verlauf/[kind]'
+];
+
+export const nurMinisErlaubt = (routeId: string | null): boolean =>
+	!!routeId && NUR_MINIS_ROUTEN.includes(routeId);
+
 export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = false): boolean {
 	if (eintragPfad === '/') return aktuellerPfad === '/' || aktuellerPfad === '';
 	if (exakt) return aktuellerPfad === eintragPfad || aktuellerPfad === eintragPfad + '/';

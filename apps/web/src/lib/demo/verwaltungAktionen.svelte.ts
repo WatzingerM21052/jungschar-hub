@@ -29,6 +29,7 @@ import {
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { minisDatenEntfernen, minisDatenWiederherstellen } from './minisLoeschen.svelte';
 import { passwortStimmt } from './passwort';
 import { sondergruppen } from './termine';
 import {
@@ -75,7 +76,8 @@ const vonAngemeldeter = () => {
  * Baut den Schnappschuss eines Kindes (für den Papierkorb) und entfernt es
  * danach restlos aus dem Zustand: `demo.kinder`, `demo.abzeichen`, jeder
  * `demo.anwesenheit`-Liste, jedem `termine[].fuer`, `demo.einladungen`,
- * `demo.wechsel`, `demo.loeschanfragen` und jedem `demo.einteilungen[].kinder`.
+ * `demo.wechsel`, `demo.loeschanfragen` und jedem `demo.einteilungen[].kinder`,
+ * dazu alle Minis-Daten (`minisDatenEntfernen`, Review P9f2b Block 4 W1).
  * Unbekanntes Kind ergibt `null`, ohne etwas zu ändern. Intern: Task 3 nutzt
  * diese Hilfe für die Massen-Löschung mit.
  */
@@ -111,6 +113,8 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 	for (const e of demo.einteilungen) {
 		e.kinder = e.kinder.filter((id) => id !== kindId);
 	}
+	// Review P9f2b Block 4 W1: Löschrecht geht vor Archiv, alle Minis-Daten gehen mit.
+	schnappschuss.minis = minisDatenEntfernen(kindId);
 
 	return schnappschuss;
 }
@@ -282,6 +286,8 @@ function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string
 		const einteilung = demo.einteilungen.find((e) => e.id === einteilungId);
 		if (einteilung && !einteilung.kinder.includes(kind.id)) einteilung.kinder.push(kind.id);
 	}
+
+	if (schnappschuss.minis) minisDatenWiederherstellen(kind.id, schnappschuss.minis);
 }
 
 /**

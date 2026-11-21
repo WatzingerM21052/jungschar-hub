@@ -6,6 +6,7 @@ import {
 	handyNavigation,
 	istAktiv,
 	navPfad,
+	nurMinisErlaubt,
 	ohneBasis,
 	pcKategorien,
 	kategorieAktiv,
@@ -557,5 +558,24 @@ describe('navPfad: Dankesblatt der Leitung (P9f2b Block 3, K5)', () => {
 	it('andere Pfade bleiben unverändert', () => {
 		for (const p of ['/minis', '/minis/verlauf/k-elias', '/leitung/minis', '/minis-archiv'])
 			expect(navPfad(p, true)).toBe(p);
+	});
+});
+
+describe('nurMinisErlaubt (Review Block 4 W2): feste Liste für Minis-Verantwortliche', () => {
+	it('Raum, Minis-Plan und Verlauf sind erlaubt', () => {
+		expect(nurMinisErlaubt('/leitung')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/minis')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/minis/verlauf/[kind]')).toBe(true);
+	});
+	it('alles andere nicht, auch keine erfundene Unterseite unter /leitung/minis', () => {
+		for (const r of [
+			'/leitung/gruppe/[kind]',
+			'/leitung/aktionen',
+			'/leitung/verwaltung',
+			'/leitung/minis/erfunden',
+			'/leitung/minisx',
+			null
+		])
+			expect(nurMinisErlaubt(r)).toBe(false);
 	});
 });

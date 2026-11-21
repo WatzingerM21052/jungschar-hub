@@ -171,9 +171,9 @@ function startzustand() {
 		minisProbenAntworten: proben.antworten as ProbenAntwort[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
-		/** P9f2b §4.1: Obermini / „in Vorbereitung“ mit Datum (Verlauf). Nie gelöscht. */
+		/** P9f2b §4.1: Obermini / „in Vorbereitung“ mit Datum (Verlauf). Gelöscht nur mit dem Kind (L15). */
 		minisMerkmalVerlauf: [] as MerkmalAenderung[],
-		/** P9f2b: Größenänderungen des Gewands mit Datum (Verlauf). Nie gelöscht. */
+		/** P9f2b: Größenänderungen des Gewands mit Datum (Verlauf). Gelöscht nur mit dem Kind (L15). */
 		minisGewandVerlauf: [] as GewandAenderung[],
 		/** P9f2b: „Gewand wird zu klein“; erledigte bleiben stehen. */
 		minisGewandMeldungen: [] as GewandMeldung[],
@@ -183,7 +183,7 @@ function startzustand() {
 		minisFerien: structuredClone(OOE_FERIEN) as Ferien[],
 		/** P9f2b: Ferien-Abfragen an die Familien; beendete bleiben stehen. */
 		minisFerienAbfragen: [] as FerienAbfrage[],
-		/** P9f2b: gemeldete und bestätigte Abschiede; nie gelöscht, außer zurückgezogen vor der Bestätigung. */
+		/** P9f2b: gemeldete und bestätigte Abschiede; bleiben, außer zurückgezogen vor der Bestätigung oder mit dem Kind gelöscht (L15). */
 		minisAbschiede: [] as Abschied[],
 		/*
 		 * P9f2b Review Block 3 (W1/W2): Vertretungen, die durch einen Abschied

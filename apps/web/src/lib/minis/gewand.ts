@@ -19,7 +19,13 @@ export const gewandText = (g: number | undefined): string =>
 	g === undefined ? 'nicht bekannt' : String(g);
 
 /** Eine Größenänderung mit Datum (für den Verlauf, Spez. §1.1/§4). */
-export type GewandAenderung = { miniId: string; am: string; groesse: number };
+export type GewandAenderung = {
+	/** Eigene ID je Änderung (Review K1); ältere Einträge ohne ID: Index im Verlauf. */
+	id?: string;
+	miniId: string;
+	am: string;
+	groesse: number;
+};
 
 export type GewandErgebnis = { ergebnis: 'neu'; groesse: number } | { ergebnis: 'passt' };
 

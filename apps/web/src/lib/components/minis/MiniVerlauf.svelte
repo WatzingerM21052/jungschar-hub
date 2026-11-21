@@ -75,12 +75,16 @@
 			suche
 		})
 	);
-	/** Aufeinanderfolgende Einträge je Schuljahr (die Liste ist schon nach Datum sortiert). */
+	/*
+	 * Aufeinanderfolgende Einträge je Schuljahr (die Liste ist schon nach Datum
+	 * sortiert); Künftiges steht davor unter „Demnächst“ (Review N1).
+	 */
 	const gruppen = $derived(
-		sichtbar.reduce<{ schuljahr: string; eintraege: VerlaufEintrag[] }[]>((g, e) => {
+		sichtbar.reduce<{ titel: string; eintraege: VerlaufEintrag[] }[]>((g, e) => {
+			const titel = e.demnaechst ? 'Demnächst' : `Schuljahr ${e.schuljahr}`;
 			const letzte = g.at(-1);
-			if (letzte?.schuljahr === e.schuljahr) letzte.eintraege.push(e);
-			else g.push({ schuljahr: e.schuljahr, eintraege: [e] });
+			if (letzte?.titel === titel) letzte.eintraege.push(e);
+			else g.push({ titel, eintraege: [e] });
 			return g;
 		}, [])
 	);
@@ -149,15 +153,16 @@
 		<p class="anzahl nur-bildschirm" aria-live="polite">{anzahlText}</p>
 
 		{#if sichtbar.length}
-			{#each gruppen as gr (gr.schuljahr)}
-				<h2 class="schuljahr">Schuljahr {gr.schuljahr}</h2>
-				<ul class="liste" aria-label="Schuljahr {gr.schuljahr}">
+			{#each gruppen as gr (gr.titel)}
+				<h2 class="schuljahr">{gr.titel}</h2>
+				<ul class="liste" aria-label={gr.titel}>
 					{#each gr.eintraege as e (e.id)}
 						<li class="zeile" data-art={e.art}>
 							{#if e.art === 'dienstwoche'}
 								<Datumsmarke von={e.am.slice(0, 10)} bis={wochenEnde(e.am.slice(0, 10))} />
 							{:else}
-								<Datumsmarke datum={e.am.slice(0, 10)} />
+								<!-- Review N3: im Verlauf (und Druck) Monat und Tag statt Wochentag. -->
+								<Datumsmarke datum={e.am.slice(0, 10)} monat />
 							{/if}
 							<div class="inhalt">
 								<p class="titel">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { wochenZeitraum } from '#lib/demo/minis.ts';
@@ -32,7 +33,8 @@
 	} = $props();
 
 	const gedruckt = $derived([...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn)));
-	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
+	const name = (id: string) =>
+		id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
 	const datum = (tag: string) =>
 		`${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.${tag.slice(0, 4)}`;
 	const zeitraum = $derived(

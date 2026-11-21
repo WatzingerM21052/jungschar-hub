@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -80,7 +81,8 @@
 	const minis = $derived(alleMinis());
 	// P9f2b §3.3: Namen auch für Ehemalige (ein älterer Entwurf kann sie noch enthalten).
 	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
-	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
+	const name = (id: string) =>
+		id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
 	const istObermini = (id: string) => !!minis.find((m) => m.id === id)?.obermini;
 	const inVorbereitung = (id: string) => !!minis.find((m) => m.id === id)?.inVorbereitung;
 	const fixeAnzahl = $derived(minis.filter((m) => !m.inVorbereitung).length);

@@ -395,7 +395,8 @@ describe('Merkmale', () => {
 			wert: true
 		});
 		const umkehr = merkmalSetzen('k-theo', 'obermini', true)!;
-		expect(demo.minisMerkmalVerlauf.at(-1)).toEqual({
+		expect(demo.minisMerkmalVerlauf.at(-1)).toMatchObject({
+			id: expect.stringMatching(/^mv-/),
 			miniId: 'k-theo',
 			am: jetztLokal(),
 			art: 'obermini',

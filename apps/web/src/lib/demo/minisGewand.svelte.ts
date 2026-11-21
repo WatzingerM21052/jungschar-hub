@@ -68,17 +68,16 @@ export function gewandSetzen(kindId: string, groesse: number | null): Umkehr | n
 	if (groesse === null) delete neu.gewand;
 	else neu.gewand = groesse;
 	merkmaleSchreiben(kindId, neu);
-	const eintrag = groesse === null ? null : { miniId: kindId, am: jetztLokal(), groesse };
+	const eintrag =
+		groesse === null ? null : { id: neueId('gv'), miniId: kindId, am: jetztLokal(), groesse };
 	if (eintrag) demo.minisGewandVerlauf.push(eintrag);
 	const nachher = JSON.stringify(demo.minisMerkmale[kindId] ?? {});
 	return () => {
 		if (JSON.stringify(demo.minisMerkmale[kindId] ?? {}) !== nachher) return;
 		merkmaleSchreiben(kindId, alt);
 		if (!eintrag) return;
-		// $state-Proxys: nicht über die Objekt-Identität suchen, sondern über die Felder.
-		const i = demo.minisGewandVerlauf.findLastIndex(
-			(x) => x.miniId === eintrag.miniId && x.am === eintrag.am && x.groesse === eintrag.groesse
-		);
+		// $state-Proxys: nicht über die Objekt-Identität suchen, sondern über die ID.
+		const i = demo.minisGewandVerlauf.findLastIndex((x) => x.id === eintrag.id);
 		if (i >= 0) demo.minisGewandVerlauf.splice(i, 1);
 	};
 }

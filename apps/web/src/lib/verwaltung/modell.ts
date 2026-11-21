@@ -3,6 +3,7 @@
  * und Helfer, ohne Svelte-Zustand, damit sie ohne Browser testbar sind.
  */
 import type { AllergenId } from '../allergene';
+import type { MinisSchnappschuss } from '../demo/minisLoeschen.svelte';
 
 /**
  * Stufe einer Person mit Leitungsrolle (Spez. §1). `minis` = nur
@@ -608,6 +609,8 @@ export type KindSchnappschuss = {
 	wechsel: Wechselanfrage[];
 	/** Einteilungen (per `id`), in denen das Kind stand. */
 	einteilungen: string[];
+	/** Alle Minis-Daten des Kindes (Review P9f2b Block 4 W1); fehlt bei älteren Einträgen. */
+	minis?: MinisSchnappschuss;
 };
 
 /** Gelöscht, aber 30 Tage wiederherstellbar (Spez. §5). */

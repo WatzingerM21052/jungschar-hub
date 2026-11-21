@@ -13,7 +13,7 @@
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { istAktiv, ohneBasis } from '#lib/navigation.ts';
+	import { nurMinisErlaubt, ohneBasis } from '#lib/navigation.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -68,10 +68,8 @@
 	// P0b: Reine Minis-Verantwortliche sehen nur den Raum und den Minis-Plan,
 	// keine Gruppen, Kinderdaten, Anmeldelisten oder Verwaltung.
 	const nurMinis = $derived(demo.personen.find((p) => p.id === demo.ichId)?.stufe === 'minis');
-	// P9f2b: auch die Unterseiten des Minis-Plans (Verlauf je Mini).
-	const minisErlaubt = $derived(
-		imRaum || istAktiv('/leitung/minis', ohneBasis(page.url.pathname, resolve('/')))
-	);
+	// Feste Liste der Routen (Review Block 4 W2): Raum, Minis-Plan, Verlauf je Mini.
+	const minisErlaubt = $derived(imRaum || nurMinisErlaubt(page.route.id));
 </script>
 
 {#if hatLeitungsrolle}

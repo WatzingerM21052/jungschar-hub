@@ -461,20 +461,20 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	else delete neu[merkmal];
 	merkmaleSchreiben(kindId, neu);
 	// P9f2b §4.1: mit Datum für den Verlauf.
-	const eintrag: MerkmalAenderung = { miniId: kindId, am: jetztLokal(), art: merkmal, wert };
+	const eintrag: MerkmalAenderung = {
+		id: neueId('mv'),
+		miniId: kindId,
+		am: jetztLokal(),
+		art: merkmal,
+		wert
+	};
 	demo.minisMerkmalVerlauf.push(eintrag);
 	// Nur zurück, solange seither niemand die Merkmale weiter geändert hat (wie bei den Familien).
 	const nachher = JSON.stringify(demo.minisMerkmale);
 	return () => {
 		if (JSON.stringify(demo.minisMerkmale) !== nachher) return;
 		merkmaleSchreiben(kindId, alt);
-		const i = demo.minisMerkmalVerlauf.findLastIndex(
-			(x) =>
-				x.miniId === eintrag.miniId &&
-				x.am === eintrag.am &&
-				x.art === eintrag.art &&
-				x.wert === eintrag.wert
-		);
+		const i = demo.minisMerkmalVerlauf.findLastIndex((x) => x.id === eintrag.id);
 		if (i >= 0) demo.minisMerkmalVerlauf.splice(i, 1);
 	};
 }
