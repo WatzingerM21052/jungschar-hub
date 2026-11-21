@@ -21,6 +21,7 @@ import {
 import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
 import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
+import type { Abschied } from '../minis/abschied';
 import { OOE_FERIEN, type Ferien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
@@ -174,6 +175,8 @@ function startzustand() {
 		minisFerien: structuredClone(OOE_FERIEN) as Ferien[],
 		/** P9f2b: Ferien-Abfragen an die Familien; beendete bleiben stehen. */
 		minisFerienAbfragen: [] as FerienAbfrage[],
+		/** P9f2b: gemeldete und bestätigte Abschiede; nie gelöscht, außer zurückgezogen vor der Bestätigung. */
+		minisAbschiede: [] as Abschied[],
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**

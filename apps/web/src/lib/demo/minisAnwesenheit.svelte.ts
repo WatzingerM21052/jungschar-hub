@@ -38,7 +38,8 @@ import {
 	alleMinisMitEhemaligen,
 	darfPlanFuehren,
 	istMeinKind,
-	jetztLokal
+	jetztLokal,
+	planZeitraeume
 } from './minisAktionen.svelte';
 import { demo, demoJetzt, type Umkehr } from './zustand.svelte';
 
@@ -255,7 +256,7 @@ export function vorschlaegeFuer(vertretungId: string): Vorschlag[] {
 		woche,
 		gottesdienst,
 		vertretungen: demo.vertretungen,
-		zeitraeume: demo.zeitraeume,
+		zeitraeume: planZeitraeume(),
 		wochen: demo.dienstwochen,
 		zaehlung: dienstZaehlungJetzt()
 	});

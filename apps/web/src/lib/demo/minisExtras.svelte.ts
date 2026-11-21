@@ -39,6 +39,7 @@ import {
 	darfPlanFuehren,
 	istMeinMini,
 	jetztLokal,
+	planZeitraeume,
 	zeitraumEintragen
 } from './minisAktionen.svelte';
 import type { KalenderTermin } from './termine';
@@ -139,7 +140,7 @@ export function darfIchMelden(terminId: string, miniId: string): boolean {
 			extra: x,
 			termin: t,
 			miniId,
-			zeitraeume: demo.zeitraeume,
+			zeitraeume: planZeitraeume(),
 			jetzt: jetztLokal()
 		})
 	);
@@ -646,6 +647,43 @@ export function zeitraumMitExtras(
 		zeitraum();
 		for (const { x, vorher } of zurueck) absprungZurueck(x, vorher);
 	};
+}
+
+/**
+ * P9f2b §3.3: Extra-Folgen eines bestätigten Abschieds. Offene Meldungen ab
+ * `ab` fallen weg, bestätigte werden zu „doch nicht“ (`abgesprungen`), damit
+ * die Leitung in „Bitte erledigen“ Ersatz sucht. Nur aus minisAbschied
+ * gerufen (die Rechte prüft der Aufrufer). Die Umkehr stellt beides wieder
+ * her, solange das Kind dort inzwischen keine neue Meldung hat.
+ */
+export function extrasNachAbschied(miniId: string, ab: string): Umkehr {
+	const umkehren: (() => void)[] = [];
+	for (const x of demo.minisExtras) {
+		const t = terminVon(x.terminId);
+		if (!t || t.start.slice(0, 10) < ab) continue;
+		const terminId = x.terminId;
+		const dienst = () => demo.minisExtras.find((y) => y.terminId === terminId);
+		const offen = x.meldungen.find((m) => m.miniId === miniId && meldungOffen(m));
+		if (offen) {
+			const weg = { ...offen };
+			x.meldungen = x.meldungen.filter((m) => m !== offen);
+			umkehren.push(() => {
+				const y = dienst();
+				if (y && !y.meldungen.some((m) => m.miniId === miniId)) y.meldungen.push(weg);
+			});
+		}
+		const abgesprungenVorher = x.abgesprungen ? [...x.abgesprungen] : undefined;
+		const vorher = bestaetigungAufheben(x, miniId);
+		if (vorher)
+			umkehren.push(() => {
+				const y = dienst();
+				if (!y || y.meldungen.some((m) => m.miniId === miniId)) return;
+				y.meldungen.push(vorher);
+				if (abgesprungenVorher) y.abgesprungen = abgesprungenVorher;
+				else delete y.abgesprungen;
+			});
+	}
+	return () => umkehren.reverse().forEach((f) => f());
 }
 
 /** Eingeteilte Meldung eines eigenen Kindes vor Beginn, nicht abgesagt. */

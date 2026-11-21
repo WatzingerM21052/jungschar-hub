@@ -29,7 +29,13 @@ import { ferienBisher, ferienWochen, istFerienwoche } from '../minis/ferien';
 import { archivGrenze, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
-import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleGottesdienste,
+	alleMinis,
+	darfPlanFuehren,
+	jetztLokal,
+	planZeitraeume
+} from './minisAktionen.svelte';
 import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
 import {
 	demo,
@@ -180,7 +186,7 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 
 	const v = vorschlag({
 		minis: alleMinis(),
-		zeitraeume: demo.zeitraeume,
+		zeitraeume: planZeitraeume(),
 		bisher: veroeffentlichte(),
 		ab: start,
 		wochen: anzahl,
@@ -274,7 +280,7 @@ export function miniInTeamVerschieben(kindId: string, team: number): Umkehr | nu
 		const teams = e.teams.map((t) => t.filter((id) => !wandern.includes(id)));
 		teams[team].push(...wandern);
 		e.teams = teams;
-		e.wochen = entwurfsWochen(e, demo.zeitraeume);
+		e.wochen = entwurfsWochen(e, planZeitraeume());
 		return true;
 	});
 }
@@ -354,7 +360,7 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 	const abweichung = entwurfAbweichungen();
 	if (abweichung.ohneTeam.length || abweichung.keinMini.length) return false;
 	// Zeiträume, die seit dem Vorschlag dazugekommen sind, gelten auch hier (E-P9-5).
-	const neu: Dienstwoche[] = entwurfsWochen(e, demo.zeitraeume).map((w) => ({
+	const neu: Dienstwoche[] = entwurfsWochen(e, planZeitraeume()).map((w) => ({
 		id: w.id,
 		beginn: w.beginn,
 		minis: [...w.minis],

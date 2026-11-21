@@ -336,3 +336,30 @@ describe('P9f2b: Gewand in „Bitte erledigen“', () => {
 		expect(erledigenStart(liste[1])).toBe('2026-11-22T09:30');
 	});
 });
+
+describe('P9f2b: Abschied in „Bitte erledigen“', () => {
+	const gd1 = { id: 'g1', start: '2026-11-20T10:00', titel: 'Sonntagsmesse', ort: 'Pfarrkirche' };
+	const v: Vertretung = {
+		id: 'v1',
+		dienstwocheId: 'dw',
+		gottesdienstId: 'g1',
+		von: 'k-a',
+		uebernimmt: 'k-b',
+		bestaetigt: false
+	};
+	const abschied = {
+		abschiedId: 'a1',
+		miniId: 'k-elias',
+		am: '2026-11-20T10:00',
+		ab: '2026-12-06',
+		nachfragen: false
+	};
+	it('eigene Art mit Schlüssel, Beginn `am`, bei gleichem Beginn nach „wartet“', () => {
+		const allein = bitteErledigen([], [], [], [], [], [], [], [abschied]);
+		expect(allein).toEqual([{ art: 'abschied', ...abschied }]);
+		expect(erledigenStart(allein[0])).toBe('2026-11-20T10:00');
+		expect(erledigenSchluessel(allein[0])).toBe('abschied-a1');
+		const beide = bitteErledigen([v], [], [gd1], [], [], [], [], [abschied]);
+		expect(beide.map((e) => e.art)).toEqual(['wartet', 'abschied']);
+	});
+});

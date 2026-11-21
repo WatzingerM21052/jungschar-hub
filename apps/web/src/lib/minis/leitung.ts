@@ -4,7 +4,7 @@
  * ist, sagen `wartendeVertretungen` und `offeneVertretungen`
  * (`lib/leitung.ts`); hier wird nur gezählt, sortiert und benannt. `heute`
  * kommt immer von außen (ISO-Tag). P9f2b: dazu Gewand-Meldungen („Gewand wird
- * zu klein“) in „Bitte erledigen“.
+ * zu klein“) und gemeldete Abschiede in „Bitte erledigen“.
  */
 import type { PlanGottesdienst } from '../demo/minis';
 import { tagLang } from '../demo/minis';
@@ -84,6 +84,20 @@ export type ExtraZuErledigen = {
 export type GewandZuErledigen = { meldungId: string; miniId: string; am: string; groesse?: number };
 
 /**
+ * P9f2b (Spez. §3.2): ein gemeldeter Abschied, den die Leitung noch
+ * entscheidet. `am` ist die Meldung bzw. das Nachfragen, `ab` der erste Tag
+ * ohne Dienst, `grund` sieht nur die Leitung.
+ */
+export type AbschiedZuErledigen = {
+	abschiedId: string;
+	miniId: string;
+	am: string;
+	ab: string;
+	grund?: string;
+	nachfragen: boolean;
+};
+
+/**
  * Eine Sache in „Bitte erledigen“: wartet auf Bestätigung, noch ohne
  * Vertretung oder (P9f1, Spez. §1) „Wer war da?“ für einen vergangenen
  * Gottesdienst. P9f2a: dazu Meldungen zu Extra-Diensten und (Nachtrag
@@ -94,7 +108,8 @@ export type Erledigen =
 	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst }
 	| ({ art: 'extra' } & ExtraZuErledigen)
 	| ({ art: 'extraAbsprung' } & ExtraZuErledigen)
-	| ({ art: 'gewand' } & GewandZuErledigen);
+	| ({ art: 'gewand' } & GewandZuErledigen)
+	| ({ art: 'abschied' } & AbschiedZuErledigen);
 
 const RANG: Record<Erledigen['art'], number> = {
 	werWarDa: 0,
@@ -102,6 +117,7 @@ const RANG: Record<Erledigen['art'], number> = {
 	extra: 1,
 	extraAbsprung: 2,
 	ohne: 2,
+	abschied: 2,
 	gewand: 3
 };
 
@@ -119,7 +135,9 @@ export const erledigenSchluessel = (e: Erledigen): string =>
 				? `absprung-${e.terminId}-${e.miniId}`
 				: e.art === 'gewand'
 					? `gewand-${e.meldungId}`
-					: e.vertretung.id;
+					: e.art === 'abschied'
+						? `abschied-${e.abschiedId}`
+						: e.vertretung.id;
 
 /**
  * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
@@ -135,7 +153,8 @@ export function bitteErledigen(
 	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = [],
 	extras: readonly ExtraZuErledigen[] = [],
 	absprung: readonly ExtraZuErledigen[] = [],
-	gewand: readonly GewandZuErledigen[] = []
+	gewand: readonly GewandZuErledigen[] = [],
+	abschied: readonly AbschiedZuErledigen[] = []
 ): Erledigen[] {
 	const mit = (art: 'wartet' | 'ohne') => (v: Vertretung) => {
 		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
@@ -150,7 +169,8 @@ export function bitteErledigen(
 		...melden,
 		...abgesprungen,
 		...ohne.flatMap(mit('ohne')),
-		...gewand.map((e): Erledigen => ({ art: 'gewand', ...e }))
+		...gewand.map((e): Erledigen => ({ art: 'gewand', ...e })),
+		...abschied.map((e): Erledigen => ({ art: 'abschied', ...e }))
 	].sort((a, b) => erledigenStart(a).localeCompare(erledigenStart(b)) || RANG[a.art] - RANG[b.art]);
 }
 

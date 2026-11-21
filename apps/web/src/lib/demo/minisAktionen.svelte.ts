@@ -22,9 +22,10 @@ import {
 	kannMelden,
 	uebernahmeMoeglich,
 	type Dienstwoche,
-	type Vertretung
+	type Vertretung,
+	type Zeitraum
 } from '../minis/dienstwochen';
-import { istAusgeschieden } from '../minis/abschied';
+import { abschiedsZeitraeume, istAusgeschieden } from '../minis/abschied';
 import { darfMinisFuehren } from '../verwaltung/rechte';
 import { meineMiniIds } from './familie.svelte';
 import {
@@ -77,6 +78,15 @@ export const istMeinKind = (kindId: string | undefined): boolean =>
  */
 export const istMeinMini = (kindId: string | undefined): boolean =>
 	istMeinKind(kindId) && !istAusgeschieden(demo.minisMerkmale[kindId!], heute());
+
+/**
+ * Zeiträume „kann nicht“ plus Abschiede ab ihrem Tag (P9f2b §3.3): für alles,
+ * was nach Verfügbarkeit fragt (Vorschlag, Vertretung, Extra-Dienste).
+ */
+export const planZeitraeume = (): Zeitraum[] => [
+	...demo.zeitraeume,
+	...abschiedsZeitraeume(demo.minisMerkmale)
+];
 
 const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);
 const woche = (id: string): Dienstwoche | undefined =>
@@ -167,7 +177,7 @@ export function vertretungUebernehmen(vertretungId: string, kindId: string): Umk
 			woche: w,
 			gottesdienst: g,
 			vertretungen: demo.vertretungen,
-			zeitraeume: demo.zeitraeume
+			zeitraeume: planZeitraeume()
 		})
 	)
 		return null;
@@ -209,7 +219,7 @@ export function vertretungBestaetigen(vertretungId: string): Umkehr | null {
 			woche: w,
 			gottesdienst: g,
 			vertretungen: demo.vertretungen,
-			zeitraeume: demo.zeitraeume
+			zeitraeume: planZeitraeume()
 		})
 	)
 		return null;
@@ -251,7 +261,7 @@ export function eintragenMoeglich(vertretungId: string, kindId: string): boolean
 		woche: w,
 		gottesdienst: g,
 		vertretungen: demo.vertretungen,
-		zeitraeume: demo.zeitraeume
+		zeitraeume: planZeitraeume()
 	});
 }
 
@@ -270,7 +280,7 @@ export function eintragenHinderung(vertretungId: string, kindId: string): string
 	if (!alleMinis().some((m) => m.id === kindId)) return 'kein Mini';
 	if (v.von === kindId) return 'hat sich abgemeldet';
 	if (dientBei(w, g.id, demo.vertretungen).includes(kindId)) return 'ist schon eingeteilt';
-	if (verhindertAm(demo.zeitraeume, kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
+	if (verhindertAm(planZeitraeume(), kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
 	return 'ist beim Gottesdienst schon verplant';
 }
 

@@ -29,7 +29,8 @@
 		alleGottesdienste,
 		alleMinis,
 		alleMinisMitEhemaligen,
-		jetztLokal
+		jetztLokal,
+		planZeitraeume
 	} from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		entwurfAbweichungen,
@@ -75,7 +76,7 @@
 
 	const entwurf = $derived(demo.minisEntwurf);
 	// Wochen mit den aktuellen Zeiträumen „kann nicht“, genau so, wie sie veröffentlicht würden.
-	const entwurfWochen = $derived(entwurf ? entwurfsWochen(entwurf, demo.zeitraeume) : []);
+	const entwurfWochen = $derived(entwurf ? entwurfsWochen(entwurf, planZeitraeume()) : []);
 	const minis = $derived(alleMinis());
 	// P9f2b §3.3: Namen auch für Ehemalige (ein älterer Entwurf kann sie noch enthalten).
 	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
@@ -164,7 +165,8 @@
 
 	// Hinweise je Woche live: Ziel ist die Größe des Teams, das dran ist (`entwurfsHinweise`).
 	const mitHinweis = $derived(entwurfWochen.filter((w) => entwurfsHinweise(w).length > 0).length);
-	const verhindert = (id: string, beginn: string) => verhindertInWoche(demo.zeitraeume, id, beginn);
+	const verhindert = (id: string, beginn: string) =>
+		verhindertInWoche(planZeitraeume(), id, beginn);
 
 	// Seit dem Vorschlag geändert (die Teams sind eingefroren)?
 	const abweichung = $derived(entwurfAbweichungen());

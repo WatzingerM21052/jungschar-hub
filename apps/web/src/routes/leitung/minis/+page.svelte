@@ -43,6 +43,7 @@
 		alleMinisMitEhemaligen,
 		eintragenHinderung,
 		jetztLokal,
+		planZeitraeume,
 		uebernahmeAblehnen,
 		vertretungBestaetigen,
 		vertretungEintragen
@@ -125,8 +126,10 @@
 		wochenGeplant,
 		wochenStatus,
 		wochenStatusText,
+		type AbschiedZuErledigen,
 		type WochenStatus
 	} from '#lib/minis/leitung.ts';
+	import { offeneAbschiede } from '#lib/demo/minisAbschied.svelte.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -198,6 +201,17 @@
 			};
 		})
 	);
+	// P9f2b §3.2: gemeldete Abschiede; nach dem Nachfragen zählt dessen Zeitpunkt.
+	const abschiedSachen = $derived(
+		offeneAbschiede().map((a): AbschiedZuErledigen => ({
+			abschiedId: a.id,
+			miniId: a.miniId,
+			am: a.nachgefragtAm ?? a.gemeldetAm,
+			ab: a.ab,
+			...(a.grund ? { grund: a.grund } : {}),
+			nachfragen: a.stand === 'nachfragen'
+		}))
+	);
 	const erledigen = $derived(
 		bitteErledigen(
 			wartend,
@@ -206,7 +220,8 @@
 			offeneErfassungen(),
 			extraMeldungen,
 			extraAbsprunge,
-			gewandSachen
+			gewandSachen,
+			abschiedSachen
 		)
 	);
 	const offenAnzahl = $derived(erledigen.length);
@@ -276,7 +291,7 @@
 	const entwurf = $derived.by(() => {
 		const e = demo.minisEntwurf;
 		if (!e || e.wochen.length === 0) return null;
-		const wochen = entwurfsWochen(e, demo.zeitraeume);
+		const wochen = entwurfsWochen(e, planZeitraeume());
 		const beginnTage = wochen.map((w) => w.beginn).sort();
 		const text = demo.minisEntwurfText;
 		return {
@@ -722,7 +737,9 @@
 							<div class="karte sachen-karte">
 								<ul class="sachen" aria-label="Sachen zum Erledigen">
 									{#each sichtbareSachen as e (erledigenSchluessel(e))}
-										{#if e.art === 'gewand'}
+										{#if e.art === 'abschied'}
+											<!-- P9f2b §3.2: Oberfläche in Task 11. -->
+										{:else if e.art === 'gewand'}
 											<!-- P9f2b §1.1: „Gewand wird zu klein“ von der Familie. -->
 											{@const wer = name(e.miniId)}
 											{@const tag = e.am.slice(0, 10)}
@@ -1089,7 +1106,7 @@
 				bind:offen={extraOffen}
 				vorlage={extraVorlage}
 				vorschlaege={extraVorschlagListe}
-				verhindert={(id, tag) => verhindertAm(demo.zeitraeume, id, tag)}
+				verhindert={(id, tag) => verhindertAm(planZeitraeume(), id, tag)}
 				{name}
 				onspeichern={extraSpeichern}
 			/>

@@ -46,6 +46,7 @@
 		alleMinisMitEhemaligen,
 		ersatzVorschau,
 		jetztLokal,
+		planZeitraeume,
 		kannNichtMelden,
 		meldungZurueckziehen,
 		uebernahmeZurueckziehen,
@@ -489,7 +490,7 @@
 			woche,
 			gottesdienst: g,
 			vertretungen: demo.vertretungen,
-			zeitraeume: demo.zeitraeume
+			zeitraeume: planZeitraeume()
 		});
 	}
 	/*
@@ -1476,7 +1477,7 @@
 								{name}
 								{fuerKind}
 								darf={(mini) => darfIchMelden(s.termin.id, mini)}
-								verhindert={(mini) => verhindertAm(demo.zeitraeume, mini, tag)}
+								verhindert={(mini) => verhindertAm(planZeitraeume(), mini, tag)}
 								onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
 								onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
 								onpasst={(mini) => extraPasstFuer(s.termin.id, mini)}
