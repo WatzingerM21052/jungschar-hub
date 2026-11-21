@@ -330,6 +330,9 @@ export function teamsBilden(
  * beginnt in der Woche von `ab`. Wer in einer Woche verhindert ist, fehlt
  * nur in dieser Woche; fällt ein Team dadurch unter 5 oder verliert seinen
  * Obermini, steht ein Hinweis bei der Woche.
+ * P9f2b §2.3: Mit `ferienWochen` (Wochenbeginne) wählt `teamReihenfolge` das
+ * Startteam; `teams` kommt in dieser Reihenfolge zurück, damit `teamJeWoche`
+ * (`dran++ % teams.length`) ohne Änderung stimmt.
  */
 export function vorschlag(eingabe: {
 	minis: readonly Mini[];
@@ -341,6 +344,10 @@ export function vorschlag(eingabe: {
 	alleWochen?: readonly string[];
 	/** P9f1: Dienste je Mini aus `einsaetze`, an `teamsBilden` durchgereicht. */
 	zaehlung?: ReadonlyMap<string, number>;
+	/** P9f2b: Wochenbeginne, die Ferienwochen sind. */
+	ferienWochen?: ReadonlySet<string>;
+	/** P9f2b: Ferienwochen je Mini in früheren Plänen (letzte 12 Monate). */
+	ferienBisher?: ReadonlyMap<string, number>;
 }): Vorschlag {
 	const { minis, zeitraeume = [], bisher = [], ab, wochen = WOCHEN_VORAUS } = eingabe;
 	const fuerAlle = new Set((eingabe.alleWochen ?? []).map(wochenBeginn));
@@ -348,7 +355,17 @@ export function vorschlag(eingabe: {
 	const erste = letzte ? tagPlus(letzte.beginn, 7) : wochenBeginn(ab);
 	const start = erste < wochenBeginn(ab) ? wochenBeginn(ab) : erste;
 
-	const teams = teamsBilden(minis, bisher, eingabe.zaehlung);
+	const gebildet = teamsBilden(minis, bisher, eingabe.zaehlung);
+	const beginne = Array.from({ length: wochen }, (_, n) => tagPlus(start, 7 * n)).filter(
+		(b) => !fuerAlle.has(b)
+	);
+	const reihe = teamReihenfolge({
+		teams: gebildet,
+		wochen: beginne,
+		ferienWochen: eingabe.ferienWochen ?? new Set(),
+		ferienBisher: eingabe.ferienBisher
+	});
+	const teams = reihe.map((i) => gebildet[i]);
 	const groesstes = Math.max(MINDESTENS_JE_WOCHE, ...teams.map((t) => t.length));
 	const ergebnis: Dienstwoche[] = [];
 	const hinweise: Record<string, WochenHinweis[]> = {};
@@ -374,6 +391,85 @@ export function vorschlag(eingabe: {
 	}
 	return { wochen: ergebnis, hinweise, teams };
 }
+
+/**
+ * Welches Team in welcher Reihenfolge dran ist (P9f2b §2.3): `r[k]` ist der
+ * Index (in `teams`) des Teams auf Platz k; danach geht es im Wechsel weiter.
+ * `wochen` sind die Wochenbeginne des Plans ohne Wochen für alle. Der strikte
+ * Wechsel bleibt (User 20.11.): Gesucht wird nur unter den Drehungen, also
+ * welches Team anfängt:
+ * (1) kleinste Spanne der Ferienwochen je Team, (2) bei Gleichstand weniger
+ * Ferienwochen für Teams mit mehr `ferienBisher` (Durchschnitt der
+ * Mitglieder), (3) sonst die bisherige Reihenfolge (nur echte Verbesserung
+ * ersetzt sie). Hinweis: Weil die Teams strikt im Wechsel dran sind, ist
+ * die Spanne (1) für alle Drehungen gleich; sie steht hier, damit die
+ * Regel vollständig bleibt, falls sich der Wechsel einmal ändert.
+ */
+export function teamReihenfolge(e: {
+	teams: readonly (readonly string[])[];
+	wochen: readonly string[];
+	ferienWochen: ReadonlySet<string>;
+	ferienBisher?: ReadonlyMap<string, number>;
+}): number[] {
+	const n = e.teams.length;
+	const gleich = Array.from({ length: n }, (_, i) => i);
+	const ferien = e.wochen.map((b) => e.ferienWochen.has(b));
+	if (n < 2 || !ferien.some(Boolean)) return gleich;
+	const schnitt = e.teams.map((t) =>
+		t.length ? t.reduce((s, id) => s + (e.ferienBisher?.get(id) ?? 0), 0) / t.length : 0
+	);
+	const bewerten = (p: readonly number[]) => {
+		const last: number[] = new Array(n).fill(0);
+		ferien.forEach((ja, i) => {
+			if (ja) last[p[i % n]]++;
+		});
+		return {
+			spanne: Math.max(...last) - Math.min(...last),
+			gewicht: last.reduce((s, l, t) => s + l * schnitt[t], 0)
+		};
+	};
+	let beste = gleich;
+	let wert = bewerten(gleich);
+	for (let d = 1; d < n; d++) {
+		const p = gleich.map((i) => (i + d) % n);
+		const w = bewerten(p);
+		if (w.spanne < wert.spanne || (w.spanne === wert.spanne && w.gewicht < wert.gewicht - 1e-9)) {
+			beste = p;
+			wert = w;
+		}
+	}
+	return beste;
+}
+
+/** Ferienwochen je Team im Entwurf (Index = Team); Wochen für alle zählen nicht. */
+export function ferienLast(
+	teamJeWoche: Readonly<Record<string, number>>,
+	wochen: readonly Pick<Dienstwoche, 'id' | 'beginn' | 'alle'>[],
+	ferienWochen: ReadonlySet<string>,
+	teams: number
+): number[] {
+	const last: number[] = new Array(Math.max(0, teams)).fill(0);
+	for (const w of wochen) {
+		const t = teamJeWoche[w.id];
+		if (w.alle || t === undefined || !ferienWochen.has(w.beginn) || t >= last.length) continue;
+		last[t]++;
+	}
+	return last;
+}
+
+export type FerienHinweis = { team: number; ferien: number; von: number };
+
+/** Weiches Kriterium (§2.3): mehr als ceil(Ferienwochen / Teams) → Hinweis. */
+export function ferienHinweise(last: readonly number[]): FerienHinweis[] {
+	const von = last.reduce((s, x) => s + x, 0);
+	if (!last.length || !von) return [];
+	const fair = Math.ceil(von / last.length);
+	return last.flatMap((ferien, team) => (ferien > fair ? [{ team, ferien, von }] : []));
+}
+
+/** 'Team 2 hat 3 von 4 Ferienwochen' */
+export const ferienHinweisText = (h: FerienHinweis): string =>
+	`Team ${h.team + 1} hat ${h.ferien} von ${h.von} Ferienwochen`;
 
 /** Melden geht bis zum Beginn des Gottesdienstes (`jetzt` als ISO-Zeit). */
 export const kannMelden = (g: Pick<Gottesdienst, 'start'>, jetzt: string): boolean =>
