@@ -61,3 +61,23 @@ describe('Kontraste der Datumsmarken (D1)', () => {
 		expect(tokens.get('--abstand-karten')).toBe('24px');
 	});
 });
+
+/* P9f2c Teil B: Teamfarben, Wochenband, Gold. */
+const teams = ['--team-1', '--team-2', '--team-3', '--team-4', '--team-ohne'];
+
+describe('Teamfarben der Minis (P9f2c Teil B)', () => {
+	it.each(teams.flatMap((t) => [t, `${t}-hell`]))(
+		'%s: weiße Initiale ≥ 4,5:1, gegen die leere Bandzelle ≥ 3:1',
+		(t) => {
+			expect(kontrast(farbe(t), '#ffffff')).toBeGreaterThanOrEqual(4.5);
+			expect(kontrast(farbe(t), farbe('--band-leer'))).toBeGreaterThanOrEqual(3);
+		}
+	);
+	it('Abwesenheit im Band: ≥ 3:1 gegen Weiß und gegen die leere Zelle', () => {
+		expect(kontrast(farbe('--band-abwesend'), '#ffffff')).toBeGreaterThanOrEqual(3);
+		expect(kontrast(farbe('--band-abwesend'), farbe('--band-leer'))).toBeGreaterThanOrEqual(3);
+	});
+	it('Gold (Ring Obermini, Rand Neulinge): ≥ 3:1 gegen Weiß', () => {
+		expect(kontrast(farbe('--obermini-gold'), '#ffffff')).toBeGreaterThanOrEqual(3);
+	});
+});
