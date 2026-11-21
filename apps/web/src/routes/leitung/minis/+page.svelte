@@ -667,143 +667,147 @@
 							<div class="karte sachen-karte">
 								<ul class="sachen" aria-label="Sachen zum Erledigen">
 									{#each sichtbareSachen as e (erledigenSchluessel(e))}
-										{@const g = e.gottesdienst}
-										{@const tag = g.start.slice(0, 10)}
-										{@const farbe = zeitFarbe[zeitAm(tag)]}
-										{#if e.art === 'werWarDa'}
-											<ErledigenZeile
-												datum={tag}
-												ton={farbe}
-												titel="Wer war da?"
-												meta="{formatTag(g.start)} · {formatUhrzeit(g.start)} · {g.titel}"
-												feiertag={g.feiertag}
-												status={{ ton: 'wartet', text: 'noch offen' }}
-											>
-												{#snippet knoepfe()}
-													<Knopf
-														variante="haupt"
-														aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
-														onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
-													>
-												{/snippet}
-											</ErledigenZeile>
-										{:else if e.art === 'extra'}
-											{@const wer = name(e.miniId)}
-											{@const bei = extraBei(e.extraArt, g.titel)}
-											{@const voll = istBesetzt(e.terminId)}
-											<ErledigenZeile
-												datum={tag}
-												ton={farbe}
-												titel={`${wer} kann ${bei}`}
-												meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}"
-												status={voll
-													? { ton: 'alle', text: 'Schon besetzt' }
-													: { ton: 'wartet', text: 'wartet auf Bestätigung' }}
-											>
-												{#snippet zusatz()}
-													{#if voll}<p>Ablehnen oder unter Bearbeiten mehr Minis suchen.</p>{/if}
-												{/snippet}
-												<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
-												{#snippet knoepfe()}
-													{#if !voll}
-														<ErfolgKnopf
+										{#if e.art === 'gewand'}
+											<!-- P9f2b Task 4: Gewand-Meldung -->
+										{:else}
+											{@const g = e.gottesdienst}
+											{@const tag = g.start.slice(0, 10)}
+											{@const farbe = zeitFarbe[zeitAm(tag)]}
+											{#if e.art === 'werWarDa'}
+												<ErledigenZeile
+													datum={tag}
+													ton={farbe}
+													titel="Wer war da?"
+													meta="{formatTag(g.start)} · {formatUhrzeit(g.start)} · {g.titel}"
+													feiertag={g.feiertag}
+													status={{ ton: 'wartet', text: 'noch offen' }}
+												>
+													{#snippet knoepfe()}
+														<Knopf
 															variante="haupt"
-															aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
-															ansage="Bestätigt"
-															pruefen={() => darfBestaetigen(e.terminId, e.miniId)}
+															aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
+															onclick={() => abhakenOeffnen(g.id)}>Abhaken</Knopf
+														>
+													{/snippet}
+												</ErledigenZeile>
+											{:else if e.art === 'extra'}
+												{@const wer = name(e.miniId)}
+												{@const bei = extraBei(e.extraArt, g.titel)}
+												{@const voll = istBesetzt(e.terminId)}
+												<ErledigenZeile
+													datum={tag}
+													ton={farbe}
+													titel={`${wer} kann ${bei}`}
+													meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.ort}"
+													status={voll
+														? { ton: 'alle', text: 'Schon besetzt' }
+														: { ton: 'wartet', text: 'wartet auf Bestätigung' }}
+												>
+													{#snippet zusatz()}
+														{#if voll}<p>Ablehnen oder unter Bearbeiten mehr Minis suchen.</p>{/if}
+													{/snippet}
+													<!-- Ist der Dienst schon besetzt, bleibt nur „Ablehnen“. -->
+													{#snippet knoepfe()}
+														{#if !voll}
+															<ErfolgKnopf
+																variante="haupt"
+																aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
+																ansage="Bestätigt"
+																pruefen={() => darfBestaetigen(e.terminId, e.miniId)}
+																gesperrt={laeuftSache === erledigenSchluessel(e)}
+																onlaeuft={laeuftIn(erledigenSchluessel(e))}
+																fokusZiel={() => erledigenKopf}
+																onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
+																>Bestätigen</ErfolgKnopf
+															>
+														{/if}
+														<ErfolgKnopf
+															ton="neutral"
+															aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
+															ansage="Abgelehnt"
+															pruefen={() => darfAblehnen(e.terminId, e.miniId)}
 															gesperrt={laeuftSache === erledigenSchluessel(e)}
 															onlaeuft={laeuftIn(erledigenSchluessel(e))}
 															fokusZiel={() => erledigenKopf}
-															onaktion={() => extraMeldungBestaetigen(e.terminId, e.miniId)}
-															>Bestätigen</ErfolgKnopf
+															onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
+															>Ablehnen</ErfolgKnopf
 														>
-													{/if}
-													<ErfolgKnopf
-														ton="neutral"
-														aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
-														ansage="Abgelehnt"
-														pruefen={() => darfAblehnen(e.terminId, e.miniId)}
-														gesperrt={laeuftSache === erledigenSchluessel(e)}
-														onlaeuft={laeuftIn(erledigenSchluessel(e))}
-														fokusZiel={() => erledigenKopf}
-														onaktion={() => extraMeldungAblehnen(e.terminId, e.miniId)}
-														>Ablehnen</ErfolgKnopf
-													>
-												{/snippet}
-											</ErledigenZeile>
-										{:else if e.art === 'extraAbsprung'}
-											<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
-											{@const wer = name(e.miniId)}
-											<ErledigenZeile
-												datum={tag}
-												ton={farbe}
-												titel={`${wer} kann doch nicht`}
-												meta="{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}"
-												status={{ ton: 'fehlt', text: 'Platz wieder frei' }}
-											>
-												{#snippet knoepfe()}
-													<ErfolgKnopf
-														aria-label="Verstanden: {wer} kann am {formatTag(
-															g.start
-														)} doch nicht ({g.titel})"
-														ansage="Erledigt"
-														pruefen={() => darfAbsprungQuittieren(e.terminId, e.miniId)}
-														fokusZiel={() => erledigenKopf}
-														onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
-														>Verstanden</ErfolgKnopf
-													>
-												{/snippet}
-											</ErledigenZeile>
-										{:else}
-											{@const v = e.vertretung}
-											<!--
+													{/snippet}
+												</ErledigenZeile>
+											{:else if e.art === 'extraAbsprung'}
+												<!-- Nachtrag F2/F7: bestätigt, kann aber doch nicht; der Platz ist wieder frei. -->
+												{@const wer = name(e.miniId)}
+												<ErledigenZeile
+													datum={tag}
+													ton={farbe}
+													titel={`${wer} kann doch nicht`}
+													meta="{tagKurz(tag)} · {g.titel} · {formatUhrzeit(g.start)} · {g.ort}"
+													status={{ ton: 'fehlt', text: 'Platz wieder frei' }}
+												>
+													{#snippet knoepfe()}
+														<ErfolgKnopf
+															aria-label="Verstanden: {wer} kann am {formatTag(
+																g.start
+															)} doch nicht ({g.titel})"
+															ansage="Erledigt"
+															pruefen={() => darfAbsprungQuittieren(e.terminId, e.miniId)}
+															fokusZiel={() => erledigenKopf}
+															onaktion={() => extraAbsprungVerstanden(e.terminId, e.miniId)}
+															>Verstanden</ErfolgKnopf
+														>
+													{/snippet}
+												</ErledigenZeile>
+											{:else}
+												{@const v = e.vertretung}
+												<!--
 											Nur „Bestätigen“ ist gefüllt, alles andere hat einen Umriss.
 											Ausnahme von „ein gefüllter Knopf je Ansicht“ (Designbild §2):
 											Stehen mehrere Vertretungen an, hat jede Zeile genau einen
 											gefüllten Knopf, die erwartete Hauptaktion (Spez. §2.2).
 										-->
-											<ErledigenZeile
-												datum={tag}
-												ton={farbe}
-												titel={e.art === 'wartet'
-													? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
-													: `${name(v.von)} kann nicht`}
-												meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.titel}"
-												feiertag={g.feiertag}
-												status={e.art === 'wartet'
-													? { ton: 'wartet', text: 'wartet auf Bestätigung' }
-													: { ton: 'gesucht', text: 'noch ohne Vertretung' }}
-											>
-												{#snippet zusatz()}
-													{#if e.art === 'ohne' && v.automatisch}
-														<p>Aus einem Zeitraum „kann nicht“.</p>
-													{/if}
-												{/snippet}
-												{#snippet knoepfe()}
-													{#if e.art === 'wartet'}
-														<Knopf
-															variante="haupt"
-															aria-label="Bestätigen: {name(v.uebernimmt)} übernimmt am {formatTag(
-																g.start
-															)} für {name(v.von)}"
-															onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
-														>
-														<Knopf
-															aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
-																g.start
-															)} für {name(v.von)}"
-															onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
-														>
-													{:else}
-														<Knopf
-															aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(
-																g.start
-															)}"
-															onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
-														>
-													{/if}
-												{/snippet}
-											</ErledigenZeile>
+												<ErledigenZeile
+													datum={tag}
+													ton={farbe}
+													titel={e.art === 'wartet'
+														? `${name(v.uebernimmt)} übernimmt für ${name(v.von)}`
+														: `${name(v.von)} kann nicht`}
+													meta="{tagKurz(tag)} · {formatUhrzeit(g.start)} · {g.titel}"
+													feiertag={g.feiertag}
+													status={e.art === 'wartet'
+														? { ton: 'wartet', text: 'wartet auf Bestätigung' }
+														: { ton: 'gesucht', text: 'noch ohne Vertretung' }}
+												>
+													{#snippet zusatz()}
+														{#if e.art === 'ohne' && v.automatisch}
+															<p>Aus einem Zeitraum „kann nicht“.</p>
+														{/if}
+													{/snippet}
+													{#snippet knoepfe()}
+														{#if e.art === 'wartet'}
+															<Knopf
+																variante="haupt"
+																aria-label="Bestätigen: {name(
+																	v.uebernimmt
+																)} übernimmt am {formatTag(g.start)} für {name(v.von)}"
+																onclick={() => bestaetigenFragen(v, g)}>Bestätigen</Knopf
+															>
+															<Knopf
+																aria-label="Ablehnen: {name(v.uebernimmt)} am {formatTag(
+																	g.start
+																)} für {name(v.von)}"
+																onclick={() => ablehnenFragen(v, g)}>Ablehnen</Knopf
+															>
+														{:else}
+															<Knopf
+																aria-label="Jemanden eintragen für {name(v.von)} am {formatTag(
+																	g.start
+																)}"
+																onclick={() => eintragenOeffnen(v)}>Jemanden eintragen</Knopf
+															>
+														{/if}
+													{/snippet}
+												</ErledigenZeile>
+											{/if}
 										{/if}
 									{/each}
 								</ul>

@@ -12,6 +12,7 @@ import {
 	dieseWoche,
 	dranSatz,
 	erledigenSchluessel,
+	erledigenStart,
 	lageSatz,
 	minisDerWoche,
 	naechsteWochen,
@@ -105,7 +106,7 @@ describe('Bitte erledigen (Spez. §2.2)', () => {
 			['w1', 'wartet'],
 			['o1', 'ohne']
 		]);
-		expect(liste[0].gottesdienst.id).toBe('g2');
+		expect(liste[0]).toMatchObject({ gottesdienst: { id: 'g2' } });
 	});
 
 	it('P9f1: „Wer war da?“ steht mit in der Liste, nach Datum', () => {
@@ -306,5 +307,32 @@ describe('P9f1: Wann ist … dran?', () => {
 		expect(wochenKurz('2026-11-29')).toBe('29. Nov. – 5. Dez.');
 		expect(dranSatz('Elias', 4)).toBe('Elias ist 4× dran');
 		expect(dranSatz('Elias', 0)).toBe('Elias ist im Plan nicht mehr dran.');
+	});
+});
+
+describe('P9f2b: Gewand in „Bitte erledigen“', () => {
+	const gd1 = { id: 'g1', start: '2026-11-22T09:30', titel: 'Sonntagsmesse', ort: 'Pfarrkirche' };
+	const v: Vertretung = {
+		id: 'v1',
+		dienstwocheId: 'dw',
+		gottesdienstId: 'g1',
+		von: 'k-a',
+		uebernimmt: 'k-b',
+		bestaetigt: false
+	};
+	it('nach dem Tag der Meldung einsortiert, mit Schlüssel und Beginn', () => {
+		const liste = bitteErledigen(
+			[v],
+			[],
+			[gd1],
+			[],
+			[],
+			[],
+			[{ meldungId: 'gw1', miniId: 'k-elias', am: '2026-11-20T10:00', groesse: 140 }]
+		);
+		expect(liste.map((e) => e.art)).toEqual(['gewand', 'wartet']);
+		expect(erledigenSchluessel(liste[0])).toBe('gewand-gw1');
+		expect(erledigenStart(liste[0])).toBe('2026-11-20T10:00');
+		expect(erledigenStart(liste[1])).toBe('2026-11-22T09:30');
 	});
 });

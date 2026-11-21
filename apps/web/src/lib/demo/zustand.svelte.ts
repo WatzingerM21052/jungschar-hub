@@ -20,6 +20,7 @@ import {
 } from './minis';
 import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
 import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
+import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
@@ -161,6 +162,12 @@ function startzustand() {
 		minisProbenAntworten: proben.antworten as ProbenAntwort[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
+		/** P9f2b: Größenänderungen des Gewands mit Datum (Verlauf). Nie gelöscht. */
+		minisGewandVerlauf: [] as GewandAenderung[],
+		/** P9f2b: „Gewand wird zu klein“; erledigte bleiben stehen. */
+		minisGewandMeldungen: [] as GewandMeldung[],
+		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
+		minisVorDienstText: null as string | null,
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**

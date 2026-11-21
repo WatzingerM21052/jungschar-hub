@@ -3,7 +3,8 @@
  * reine Ableitungen aus den vorhandenen Daten. Keine neue Regel: Was offen
  * ist, sagen `wartendeVertretungen` und `offeneVertretungen`
  * (`lib/leitung.ts`); hier wird nur gezählt, sortiert und benannt. `heute`
- * kommt immer von außen (ISO-Tag).
+ * kommt immer von außen (ISO-Tag). P9f2b: dazu Gewand-Meldungen („Gewand wird
+ * zu klein“) in „Bitte erledigen“.
  */
 import type { PlanGottesdienst } from '../demo/minis';
 import { tagLang } from '../demo/minis';
@@ -79,6 +80,9 @@ export type ExtraZuErledigen = {
 	gottesdienst: PlanGottesdienst;
 };
 
+/** P9f2b (Spez. §1.1): eine offene Meldung „Gewand wird zu klein“. */
+export type GewandZuErledigen = { meldungId: string; miniId: string; am: string; groesse?: number };
+
 /**
  * Eine Sache in „Bitte erledigen“: wartet auf Bestätigung, noch ohne
  * Vertretung oder (P9f1, Spez. §1) „Wer war da?“ für einen vergangenen
@@ -89,15 +93,21 @@ export type Erledigen =
 	| { art: 'wartet' | 'ohne'; vertretung: Vertretung; gottesdienst: PlanGottesdienst }
 	| { art: 'werWarDa'; woche: Dienstwoche; gottesdienst: PlanGottesdienst }
 	| ({ art: 'extra' } & ExtraZuErledigen)
-	| ({ art: 'extraAbsprung' } & ExtraZuErledigen);
+	| ({ art: 'extraAbsprung' } & ExtraZuErledigen)
+	| ({ art: 'gewand' } & GewandZuErledigen);
 
 const RANG: Record<Erledigen['art'], number> = {
 	werWarDa: 0,
 	wartet: 1,
 	extra: 1,
 	extraAbsprung: 2,
-	ohne: 2
+	ohne: 2,
+	gewand: 3
 };
+
+/** Wonach „Bitte erledigen“ sortiert: Beginn des Gottesdienstes bzw. Zeitpunkt der Meldung. */
+export const erledigenStart = (e: Erledigen): string =>
+	'gottesdienst' in e ? e.gottesdienst.start : e.am;
 
 /** Eindeutiger Schlüssel einer Sache (für `#each`). */
 export const erledigenSchluessel = (e: Erledigen): string =>
@@ -107,7 +117,9 @@ export const erledigenSchluessel = (e: Erledigen): string =>
 			? `extra-${e.terminId}-${e.miniId}`
 			: e.art === 'extraAbsprung'
 				? `absprung-${e.terminId}-${e.miniId}`
-				: e.vertretung.id;
+				: e.art === 'gewand'
+					? `gewand-${e.meldungId}`
+					: e.vertretung.id;
 
 /**
  * „Bitte erledigen“ (Spez. §2.2): die bisherigen zwei Listen in einer, nach
@@ -122,7 +134,8 @@ export function bitteErledigen(
 	gottesdienste: readonly PlanGottesdienst[],
 	werWarDa: readonly { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] = [],
 	extras: readonly ExtraZuErledigen[] = [],
-	absprung: readonly ExtraZuErledigen[] = []
+	absprung: readonly ExtraZuErledigen[] = [],
+	gewand: readonly GewandZuErledigen[] = []
 ): Erledigen[] {
 	const mit = (art: 'wartet' | 'ohne') => (v: Vertretung) => {
 		const g = gottesdienste.find((x) => x.id === v.gottesdienstId);
@@ -136,10 +149,9 @@ export function bitteErledigen(
 		...wartend.flatMap(mit('wartet')),
 		...melden,
 		...abgesprungen,
-		...ohne.flatMap(mit('ohne'))
-	].sort(
-		(a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start) || RANG[a.art] - RANG[b.art]
-	);
+		...ohne.flatMap(mit('ohne')),
+		...gewand.map((e): Erledigen => ({ art: 'gewand', ...e }))
+	].sort((a, b) => erledigenStart(a).localeCompare(erledigenStart(b)) || RANG[a.art] - RANG[b.art]);
 }
 
 const MONATE = [
