@@ -117,12 +117,11 @@
 	--glas-rand: rgba(213, 227, 226, 0.9);
 
 	/*
-	 * Teamfarben der Minis (P9f2c Teil B): Rand der Karte, Avatar und
-	 * Wochenband. Vier Farben, danach beginnt es von vorn; ohne Team neutral.
-	 * Je Team ein dunkles und ein helles Ende für den Avatar-Verlauf: Weiß auf
-	 * beiden ≥ 4,5:1, beide ≥ 3:1 gegen die leere Zelle des Wochenbands
-	 * (geprüft in tokens.spec.ts). Abwesenheit im Band: Himbeer-Rosa, ≥ 3:1
-	 * gegen Weiß und die leere Zelle. Gold: Ring der Oberminis und Rand der
+	 * Teamfarben der Minis (P9f2c Teil B): Rand der Karte und Avatar. Vier
+	 * Farben, danach beginnt es von vorn; ohne Team neutral. Je Team ein
+	 * dunkles und ein helles Ende für den Avatar-Verlauf: Weiß auf beiden
+	 * ≥ 4,5:1 (geprüft in tokens.spec.ts). Abwesenheit (Verlauf eines Minis):
+	 * Himbeer-Rosa, ≥ 3:1 gegen Weiß. Gold: Ring der Oberminis und Rand der
 	 * Neulinge, ≥ 3:1 gegen Weiß.
 	 */
 	--team-1: #1f7a70;
@@ -135,7 +134,6 @@
 	--team-4-hell: #3a75a4;
 	--team-ohne: #5f6e70;
 	--team-ohne-hell: #667577;
-	--band-leer: #e3ecea;
 	--band-abwesend: #c2536b;
 	--obermini-gold: #a87a12;
 

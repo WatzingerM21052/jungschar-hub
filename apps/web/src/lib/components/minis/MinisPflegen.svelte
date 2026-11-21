@@ -4,13 +4,8 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
-	import {
-		bandText,
-		teamFarbe,
-		teamJetzt,
-		teamUebersicht,
-		wochenband
-	} from '#lib/minis/wochenband.ts';
+	import { teamFarbe, teamJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
+	import { dranText } from '#lib/minis/zuletzt.ts';
 	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -68,7 +63,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { minisZahl, type Mini } from '#lib/minis/dienstwochen.ts';
-	import { einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import { dranJetzt, einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
 		diensteJahrText,
 		dienstZaehlung,
@@ -366,19 +361,16 @@
 
 	/*
 	 * Karten „mehr Leben“ (P9f2c Teil B): Teamfarbe (Team der laufenden oder
-	 * nächsten eigenen Woche), Wochenband der letzten 8 Wochen, Gruppen
-	 * Obermini → Minis → Neulinge (nur bei „Nach Name“), rechts der Überblick.
+	 * nächsten eigenen Woche), „Zuletzt dran“ mit dem nächsten Dienst
+	 * (Nachschliff: ersetzt das Wochenband, das ohne Legende unklar war),
+	 * Gruppen Obermini → Minis → Neulinge (nur bei „Nach Name“), rechts der
+	 * Überblick.
 	 */
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
-	const bandWochen = $derived(
-		veroeffentlicht.map((w) => ({
-			...w,
-			dienen: minisDerWoche(w, gottesdienste, demo.vertretungen)
-		}))
-	);
 	const teamVon = (id: string) => teamJetzt(id, heute, veroeffentlicht, teamDerWoche);
-	const bandVon = (id: string) =>
-		wochenband({ miniId: id, heute, wochen: bandWochen, zeitraeume: demo.zeitraeume });
+	const dran = $derived(dranJetzt());
+	// Das Datum bricht nie mitten durch („So.,“ / „22. Nov.“): geschützte Leerzeichen.
+	const tagFest = (start: string) => formatTag(start).replaceAll(' ', '\u00a0');
 	const initiale = (n: string) => n.trim().charAt(0).toLocaleUpperCase('de');
 	// Svelte kürzt Leerraum an Blockrändern: Trenner als Ausdruck.
 	const TRENNER = ' · ';
@@ -433,7 +425,6 @@
 	{@const v = vergleich(n, schnitt)}
 	{@const team = teamVon(m.id)}
 	{@const farbe = teamFarbe(team)}
-	{@const band = bandVon(m.id)}
 	{@const gewand = demo.minisMerkmale[m.id]?.gewand}
 	<li
 		class="zeile"
@@ -487,10 +478,7 @@
 					{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
 				</span>
 			{/if}
-			<!-- Wochenband: Bild mit Text, die Zellen sind Dekoration. -->
-			<span class="band" role="img" aria-label={bandText(band)}>
-				{#each band as b (b.beginn)}<span class="zelle ist-{b.art}"></span>{/each}
-			</span>
+			<span class="zuletzt">{dranText(dran.get(m.id), tagFest)}</span>
 		</div>
 		<MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} />
 	</li>
@@ -1281,28 +1269,11 @@
 		color: var(--hinweis-text);
 		font-weight: 700;
 	}
-	/* Wochenband: Dienst in Teamfarbe, Abwesenheit rosa mit Streifen, sonst leer. */
-	.band {
+	/* „Zuletzt dran“ (ersetzt das Wochenband): eine ruhige Textzeile. */
+	.zuletzt {
 		flex-basis: 100%;
-		display: flex;
-		gap: 3px;
-		margin-top: var(--abstand-1);
-	}
-	.zelle {
-		flex: 1;
-		height: 7px;
-		border-radius: 3px;
-		background: var(--band-leer);
-	}
-	.zelle.ist-dienst {
-		background: var(--team, var(--team-ohne));
-	}
-	.zelle.ist-abwesend {
-		background: repeating-linear-gradient(
-			135deg,
-			var(--band-abwesend) 0 3px,
-			color-mix(in srgb, var(--band-abwesend) 60%, #ffffff) 3px 5px
-		);
+		color: var(--text-leise);
+		font-size: 14px;
 	}
 	/* P9b/P9f2b: Einstellungen unter der Liste (Karte „Vor dem Dienst“). */
 	.einstellungen {

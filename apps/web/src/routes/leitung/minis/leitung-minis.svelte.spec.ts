@@ -13,6 +13,7 @@ import { formatDatumLang, formatTag } from '#lib/format.ts';
 import {
 	abhakenFuer,
 	dienstZaehlungJetzt,
+	dranJetzt,
 	vorschlaegeFuer
 } from '#lib/demo/minisAnwesenheit.svelte.ts';
 import {
@@ -643,6 +644,33 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 });
 
 describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
+	it('Reiter „Minis“: jede Karte sagt „Zuletzt dran“ statt eines Wochenbands', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Minis' }).click();
+		await expect.element(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
+		const dran = dranJetzt();
+		const zeilen = [...document.querySelectorAll<HTMLElement>('.liste .zeile')];
+		expect(zeilen.length).toBeGreaterThan(0);
+		expect(document.querySelector('.liste .band, .liste .zelle')).toBeNull();
+		let mitDatum = 0;
+		for (const z of zeilen) {
+			const name = z.querySelector('.name')!.textContent!.trim();
+			const m = alleMinis().find((x) => x.name === name)!;
+			const d = dran.get(m.id);
+			// Das Datum hält mit geschützten Leerzeichen zusammen.
+			const text = z.querySelector('.zuletzt')!.textContent!.replaceAll('\u00a0', ' ');
+			if (d?.zuletzt) {
+				mitDatum++;
+				expect(text).toContain(`Zuletzt dran: ${formatTag(d.zuletzt)}`);
+			} else expect(text).toMatch(/^Noch kein Dienst/);
+			if (d?.naechster) expect(text).toContain(` · nächster: ${formatTag(d.naechster)}`);
+			else expect(text).not.toContain('nächster');
+		}
+		// Die Testdaten haben vergangene Dienste: Die Zeile ist nicht überall leer.
+		expect(mitDatum).toBeGreaterThan(0);
+	});
+
 	it('Reiter „Minis“: Balken mit Zahl und Wort, in Vorbereitung ohne; „Seltener zuerst“ sortiert', async () => {
 		anmelden('minis');
 		await render(Seite);

@@ -31,6 +31,7 @@ import {
 } from '../minis/gerechtigkeit';
 import { wochenDerAusgabe } from '../minis/katalog';
 import { miniSeit } from '../minis/verlauf';
+import { zuletztDran, type Dran } from '../minis/zuletzt';
 import { meineMiniIds } from './familie.svelte';
 import type { PlanGottesdienst } from './minis';
 import {
@@ -176,22 +177,32 @@ export function erfassungFuerLeitung(gottesdienstId: string): MinisAnwesenheit |
 	return darfPlanFuehren() ? erfassungVon(demo.minisAnwesenheit, gottesdienstId) : undefined;
 }
 
+/** Was Zählung und „Zuletzt dran“ gleichermaßen brauchen (damit beide nie auseinanderlaufen). */
+const zaehlDaten = () => ({
+	wochen: demo.dienstwochen,
+	gottesdienste: alleGottesdienste(),
+	vertretungen: demo.vertretungen,
+	anwesenheiten: demo.minisAnwesenheit,
+	jetzt: jetztLokal(),
+	extraDienste: extraZaehlliste(
+		demo.minisExtras,
+		demo.termine.filter((t) => t.extra),
+		demo.abgesagt
+	)
+});
+
 /** Nur Leitung: Einsätze der letzten 12 Monate je Mini; sonst leer. */
 export function einsaetzeJetzt(): Map<string, Einsatz> {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
 	if (!darfPlanFuehren()) return new Map();
-	return einsaetze({
-		wochen: demo.dienstwochen,
-		gottesdienste: alleGottesdienste(),
-		vertretungen: demo.vertretungen,
-		anwesenheiten: demo.minisAnwesenheit,
-		jetzt: jetztLokal(),
-		extraDienste: extraZaehlliste(
-			demo.minisExtras,
-			demo.termine.filter((t) => t.extra),
-			demo.abgesagt
-		)
-	});
+	return einsaetze(zaehlDaten());
+}
+
+/** Nur Leitung: letzter und nächster Dienst je Mini (Karten im Reiter „Minis“); sonst leer. */
+export function dranJetzt(): Map<string, Dran> {
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+	if (!darfPlanFuehren()) return new Map();
+	return zuletztDran(zaehlDaten());
 }
 
 /**
@@ -199,19 +210,7 @@ export function einsaetzeJetzt(): Map<string, Einsatz> {
  * Archivgrenze. Rechte prüft der Aufrufer.
  */
 export function einsaetzeAlle(): Map<string, Einsatz> {
-	return einsaetze({
-		wochen: demo.dienstwochen,
-		gottesdienste: alleGottesdienste(),
-		vertretungen: demo.vertretungen,
-		anwesenheiten: demo.minisAnwesenheit,
-		jetzt: jetztLokal(),
-		extraDienste: extraZaehlliste(
-			demo.minisExtras,
-			demo.termine.filter((t) => t.extra),
-			demo.abgesagt
-		),
-		seit: '0000-01-01'
-	});
+	return einsaetze({ ...zaehlDaten(), seit: '0000-01-01' });
 }
 
 /** Zahlen zu einem eigenen Mini in „Meine Minis“ (P9f2b §0b.3). */
