@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { nachRolleUndName } from '#lib/minis/sortierung.ts';
+	import { idsSortiert, nachRolleUndName } from '#lib/minis/sortierung.ts';
+	import { tick } from 'svelte';
+	import Namensmarke from '#lib/components/Namensmarke.svelte';
+	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
+	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
+	import {
+		bandText,
+		teamFarbe,
+		teamJetzt,
+		teamUebersicht,
+		wochenband
+	} from '#lib/minis/wochenband.ts';
 	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -353,142 +364,318 @@
 		if (zeitraumLoeschen(id)) melden('Zeitraum gelöscht.');
 	}
 
+	/*
+	 * Karten „mehr Leben“ (P9f2c Teil B): Teamfarbe (Team der laufenden oder
+	 * nächsten eigenen Woche), Wochenband der letzten 8 Wochen, Gruppen
+	 * Obermini → Minis → Neulinge (nur bei „Nach Name“), rechts der Überblick.
+	 */
+	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
+	const bandWochen = $derived(
+		veroeffentlicht.map((w) => ({
+			...w,
+			dienen: minisDerWoche(w, gottesdienste, demo.vertretungen)
+		}))
+	);
+	const teamVon = (id: string) => teamJetzt(id, heute, veroeffentlicht, teamDerWoche);
+	const bandVon = (id: string) =>
+		wochenband({ miniId: id, heute, wochen: bandWochen, zeitraeume: demo.zeitraeume });
+	const initiale = (n: string) => n.trim().charAt(0).toLocaleUpperCase('de');
+	// Svelte kürzt Leerraum an Blockrändern: Trenner als Ausdruck.
+	const TRENNER = ' · ';
+
+	type Gruppe = { id: string; titel?: string; minis: Mini[] };
+	const gruppen = $derived.by((): Gruppe[] => {
+		if (sortierung !== 'name') return [{ id: 'alle', minis }];
+		return [
+			{ id: 'obermini', titel: 'Obermini', minis: minis.filter((m) => m.obermini) },
+			{
+				id: 'minis',
+				titel: 'Minis',
+				minis: minis.filter((m) => !m.obermini && !m.inVorbereitung)
+			},
+			{ id: 'neu', titel: 'Neulinge', minis: minis.filter((m) => m.inVorbereitung) }
+		].filter((g) => g.minis.length);
+	});
+
+	// Überblick: diese Woche, Teams, „Fällt auf“.
+	const diese = $derived(dieseWoche(veroeffentlicht, heute));
+	const dieseTeam = $derived(diese && !diese.alle ? teamDerWoche(diese) : undefined);
+	const dieseMinis = $derived(
+		diese && !diese.alle
+			? idsSortiert(minisDerWoche(diese, gottesdienste, demo.vertretungen), minis)
+			: []
+	);
+	const teamZeilen = $derived(teamUebersicht(veroeffentlicht, teamDerWoche, heute));
+	const gewandFehlt = $derived(minis.filter((m) => !demo.minisMerkmale[m.id]?.gewand).length);
+	const abwesendJetzt = $derived(
+		new Set(
+			demo.zeitraeume
+				.filter((z) => z.von <= heute && heute <= z.bis && minis.some((m) => m.id === z.miniId))
+				.map((z) => z.miniId)
+		).size
+	);
+	let ehemaligeTeil = $state<HTMLElement>();
+	async function ehemaligeZeigen() {
+		ehemaligeAuf = true;
+		await tick();
+		ehemaligeTeil?.scrollIntoView({ block: 'start' });
+	}
+
 	// „Zur Verwaltung“ nur, wenn das Konto die Verwaltung auch öffnen darf.
 	const verwaltung = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 </script>
 
-<p class="zaehler">
-	<strong>{minisZahl(minis.length)}</strong>{zaehlerRest}
-</p>
+{#snippet karte(m: Mini)}
+	{@const g = geschwister(m.id)}
+	{@const zeiten = zeitraeumeVon(m.id).length}
+	{@const n = dienste.get(m.id) ?? 0}
+	{@const nichtDa = zaehlung.get(m.id)?.nichtDa ?? 0}
+	{@const v = vergleich(n, schnitt)}
+	{@const team = teamVon(m.id)}
+	{@const farbe = teamFarbe(team)}
+	{@const band = bandVon(m.id)}
+	{@const gewand = demo.minisMerkmale[m.id]?.gewand}
+	<li
+		class="zeile"
+		class:obermini={m.obermini}
+		class:neu={m.inVorbereitung}
+		style:--team={farbe.farbe}
+		style:--team-hell={farbe.hell}
+	>
+		<span class="avatar" aria-hidden="true">{initiale(m.name)}</span>
+		<div class="wer">
+			<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a>
+			<span class="marken">
+				{#if m.obermini}<span class="marke obermini"
+						><Icon name="shield-check" groesse="0.95em" /> Obermini</span
+					>{/if}
+				{#if m.inVorbereitung}<span class="marke vorbereitung">+ in Vorbereitung</span>{/if}
+			</span>
+			<span class="unter"
+				>{#if team}Team {team}{TRENNER}{/if}<span class:fehlt={!gewand}
+					>Gewand: {gewandText(gewand)}</span
+				></span
+			>
+			{#if g.length || zeiten}
+				<span class="leise">
+					{#if g.length}Geschwister: {liste(g.map(name))}{handVerbunden(m.id)
+							? ' (von Hand verbunden)'
+							: ''}{/if}{#if g.length && zeiten}
+						·
+					{/if}{#if zeiten}{zeiten === 1 ? '1 Abwesenheit' : `${zeiten} Abwesenheiten`}{/if}
+				</span>
+			{/if}
+			{#if hoertAuf(m.id)}
+				<span class="abschied"
+					><MinisStatus ton="wartet" text="Hört auf ab {tagMonat(hoertAuf(m.id)!)}" /></span
+				>
+			{:else if gemeldet.has(m.id)}
+				<span class="abschied"><MinisStatus ton="wartet" text="Abschied gemeldet" /></span>
+			{/if}
+			{#if !m.inVorbereitung}
+				<span class="gerecht">
+					<span class="balken" aria-hidden="true"
+						><span class="fuellung ist-{v}" style:width={prozent(n)}></span><span
+							class="mittel"
+							style:left={prozent(schnitt)}
+						></span></span
+					>
+					<span class="dienste">{diensteJahrText(n)}</span>
+					<span class="vergleich ist-{v}"
+						><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
+					>
+					{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
+				</span>
+			{/if}
+			<!-- Wochenband: Bild mit Text, die Zellen sind Dekoration. -->
+			<span class="band" role="img" aria-label={bandText(band)}>
+				{#each band as b (b.beginn)}<span class="zelle ist-{b.art}"></span>{/each}
+			</span>
+		</div>
+		<MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} />
+	</li>
+{/snippet}
 
-<p class="gezaehlt">
-	<Icon name="circle-info" groesse={18} />
-	<span
-		>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt, wer wirklich
-		da war.</span
-	>
-</p>
-<div class="sortierung" role="group" aria-label="Sortieren">
-	<button
-		type="button"
-		class="pille"
-		aria-pressed={sortierung === 'name'}
-		onclick={() => (sortierung = 'name')}>Nach Name</button
-	>
-	<button
-		type="button"
-		class="pille"
-		aria-pressed={sortierung === 'seltener'}
-		onclick={() => (sortierung = 'seltener')}>Seltener zuerst</button
-	>
+<!--
+	Reiter „Minis“ vor dem Tageshimmel (P9f2c Teil B): links die Karten, rechts
+	(am Handy darüber) der Überblick. Alles steht auf Glas.
+-->
+<div class="minis-rahmen">
+	<div class="minis-flaeche">
+		<aside class="ueberblick" aria-label="Überblick">
+			{#if diese}
+				<section
+					class="glas-karte dran"
+					aria-labelledby="dran-{uid}"
+					style:--team={teamFarbe(dieseTeam).farbe}
+				>
+					<h2 class="ueberzeile" id="dran-{uid}">Diese Woche dran</h2>
+					{#if diese.alle}
+						<p class="gross">Woche für alle</p>
+					{:else}
+						<p class="gross">
+							<span class="punkt" aria-hidden="true"></span>{dieseTeam
+								? `Team ${dieseTeam}`
+								: minisZahl(dieseMinis.length)}
+						</p>
+						{#if dieseMinis.length}
+							<ul class="marken-liste" aria-label="Minis dieser Woche">
+								{#each dieseMinis as id (id)}
+									{@const mini = minis.find((x) => x.id === id)}
+									<li>
+										<Namensmarke
+											vorname={name(id)}
+											farbe={teamFarbe(dieseTeam).farbe}
+											groesse={24}
+											obermini={!!mini?.obermini}
+										/>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{/if}
+				</section>
+			{/if}
+			{#if teamZeilen.length}
+				<section class="glas-karte teams-karte" aria-labelledby="teams-{uid}">
+					<h2 class="karten-titel" id="teams-{uid}">Teams</h2>
+					<ul class="reihen">
+						{#each teamZeilen as t (t.nr)}
+							<li style:--team={teamFarbe(t.nr).farbe}>
+								<span class="wer-team"
+									><span class="punkt" aria-hidden="true"></span><b>Team {t.nr}</b
+									>{TRENNER}{minisZahl(t.anzahl)}</span
+								>
+								<span class="wann" class:jetzt={t.laeuft}
+									>{t.laeuft ? 'diese Woche' : tagKurz(t.beginn)}</span
+								>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+			<section class="glas-karte auffaellig" aria-labelledby="auffaellig-{uid}">
+				<h2 class="karten-titel" id="auffaellig-{uid}">Fällt auf</h2>
+				{#if gewandFehlt || abwesendJetzt || ehemaligeListe.length}
+					<ul class="reihen">
+						{#if gewandFehlt}<li><span>Gewandgröße fehlt</span><b>{gewandFehlt}</b></li>{/if}
+						{#if abwesendJetzt}<li><span>Abwesenheit aktuell</span><b>{abwesendJetzt}</b></li>{/if}
+						{#if ehemaligeListe.length}
+							<li>
+								<span>Ehemalige</span>
+								<button type="button" class="link-knopf" onclick={ehemaligeZeigen}
+									>{ehemaligeListe.length} ansehen</button
+								>
+							</li>
+						{/if}
+					</ul>
+				{:else}
+					<p class="leise-text">Gerade nichts.</p>
+				{/if}
+			</section>
+		</aside>
+
+		<section class="alle" aria-label="Alle Minis">
+			<div class="glas-karte werkzeugleiste">
+				<p class="zaehler">
+					<strong>{minisZahl(minis.length)}</strong>{zaehlerRest}
+				</p>
+				<p class="gezaehlt">
+					<Icon name="circle-info" groesse={18} />
+					<span
+						>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt,
+						wer wirklich da war.</span
+					>
+				</p>
+				<div class="sortierung" role="group" aria-label="Sortieren">
+					<button
+						type="button"
+						class="pille"
+						aria-pressed={sortierung === 'name'}
+						onclick={() => (sortierung = 'name')}>Nach Name</button
+					>
+					<button
+						type="button"
+						class="pille"
+						aria-pressed={sortierung === 'seltener'}
+						onclick={() => (sortierung = 'seltener')}>Seltener zuerst</button
+					>
+				</div>
+			</div>
+
+			{#each gruppen as gr (gr.id)}
+				{#if gr.titel}
+					<h2 class="gruppe" id="gruppe-{gr.id}-{uid}">
+						{#if gr.id === 'obermini'}<Icon name="shield-check" groesse={14} />{/if}{gr.titel}{TRENNER}{gr
+							.minis.length}
+					</h2>
+				{/if}
+				<ul
+					class="liste"
+					aria-labelledby={gr.titel ? `gruppe-${gr.id}-${uid}` : undefined}
+					aria-label={gr.titel ? undefined : 'Alle Minis'}
+				>
+					{#each gr.minis as m (m.id)}{@render karte(m)}{/each}
+				</ul>
+			{/each}
+
+			{#if ehemaligeListe.length}
+				<div class="glas-karte ehemalige" bind:this={ehemaligeTeil}>
+					<Zeile
+						titel="Ehemalige ({ehemaligeListe.length})"
+						aufgeklappt={ehemaligeAuf}
+						onclick={() => (ehemaligeAuf = !ehemaligeAuf)}
+					/>
+					{#if ehemaligeAuf}
+						<ul class="liste ehemalige-liste" aria-label="Ehemalige">
+							{#each ehemaligeListe as m (m.id)}
+								<li class="zeile ehemalig">
+									<span class="avatar" aria-hidden="true">{initiale(m.name)}</span>
+									<div class="wer">
+										<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}"
+											>{m.name}</a
+										>
+										<span class="marken"><MinisStatus ton="gut" text="Ehemalige*r Mini" /></span>
+									</div>
+									<MehrMenue
+										bezeichnung={m.name}
+										eintraege={[
+											{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
+											...(dankesblattDaten(m.id)
+												? [
+														{
+															text: 'Dankesblatt drucken',
+															aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
+														}
+													]
+												: []),
+											{ text: 'Kommt zurück …', aktion: () => zurueckFragen(m.id) }
+										]}
+									/>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			{/if}
+
+			<InfoBox>
+				{#if verwaltung}
+					Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“
+					zuordnen.
+					<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>
+				{:else}
+					Neue Minis trägt die Jungschar-Verwaltung ein (Gruppe „Minis“).
+				{/if}
+			</InfoBox>
+		</section>
+	</div>
 </div>
 
-<ul class="liste">
-	{#each minis as m (m.id)}
-		{@const g = geschwister(m.id)}
-		{@const zeiten = zeitraeumeVon(m.id).length}
-		{@const n = dienste.get(m.id) ?? 0}
-		{@const nichtDa = zaehlung.get(m.id)?.nichtDa ?? 0}
-		{@const v = vergleich(n, schnitt)}
-		<li class="zeile">
-			<div class="wer">
-				<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a>
-				<span class="marken">
-					{#if m.obermini}<span class="marke obermini"
-							><Icon name="shield-check" groesse="0.95em" /> Obermini</span
-						>{/if}
-					{#if m.inVorbereitung}<span class="marke vorbereitung">+ in Vorbereitung</span>{/if}
-				</span>
-				{#if g.length || zeiten}
-					<span class="leise">
-						{#if g.length}Geschwister: {liste(g.map(name))}{handVerbunden(m.id)
-								? ' (von Hand verbunden)'
-								: ''}{/if}{#if g.length && zeiten}
-							·
-						{/if}{#if zeiten}{zeiten === 1 ? '1 Abwesenheit' : `${zeiten} Abwesenheiten`}{/if}
-					</span>
-				{/if}
-				<span class="leise">Gewand: {gewandText(demo.minisMerkmale[m.id]?.gewand)}</span>
-				{#if hoertAuf(m.id)}
-					<span class="abschied"
-						><MinisStatus ton="wartet" text="Hört auf ab {tagMonat(hoertAuf(m.id)!)}" /></span
-					>
-				{:else if gemeldet.has(m.id)}
-					<span class="abschied"><MinisStatus ton="wartet" text="Abschied gemeldet" /></span>
-				{/if}
-				{#if !m.inVorbereitung}
-					<span class="gerecht">
-						<span class="balken" aria-hidden="true"
-							><span class="fuellung ist-{v}" style:width={prozent(n)}></span><span
-								class="mittel"
-								style:left={prozent(schnitt)}
-							></span></span
-						>
-						<span class="dienste">{diensteJahrText(n)}</span>
-						<span class="vergleich ist-{v}"
-							><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
-						>
-						{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
-					</span>
-				{/if}
-			</div>
-			<MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} />
-		</li>
-	{/each}
-</ul>
-
-{#if ehemaligeListe.length}
-	<div class="ehemalige">
-		<Zeile
-			titel="Ehemalige ({ehemaligeListe.length})"
-			aufgeklappt={ehemaligeAuf}
-			onclick={() => (ehemaligeAuf = !ehemaligeAuf)}
-		/>
-		{#if ehemaligeAuf}
-			<ul class="liste" aria-label="Ehemalige">
-				{#each ehemaligeListe as m (m.id)}
-					<li class="zeile">
-						<div class="wer">
-							<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a
-							>
-							<span class="marken"><MinisStatus ton="gut" text="Ehemalige*r Mini" /></span>
-						</div>
-						<MehrMenue
-							bezeichnung={m.name}
-							eintraege={[
-								{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
-								...(dankesblattDaten(m.id)
-									? [
-											{
-												text: 'Dankesblatt drucken',
-												aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
-											}
-										]
-									: []),
-								{ text: 'Kommt zurück …', aktion: () => zurueckFragen(m.id) }
-							]}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
-{/if}
-
-<InfoBox>
-	{#if verwaltung}
-		Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“
-		zuordnen.
-		<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>
-	{:else}
-		Neue Minis trägt die Jungschar-Verwaltung ein (Gruppe „Minis“).
-	{/if}
-</InfoBox>
-
-<section class="einstellungen" aria-labelledby="einstellungen-{uid}">
+<section class="glas-karte einstellungen" aria-labelledby="einstellungen-{uid}">
 	<h2 class="ueberzeile" id="einstellungen-{uid}">Einstellungen</h2>
-	<h3 class="unter">Vor dem Dienst</h3>
-	<p class="leise">
+	<h3 class="unter-titel">Vor dem Dienst</h3>
+	<p class="leise-text">
 		Diese Karte sehen die Familien ab dem Sonntag vor ihrer Dienstwoche, mit Gewandgröße und
 		Obermini.
 	</p>
@@ -647,25 +834,213 @@
 </Bestaetigung>
 
 <style>
+	/*
+	 * Fläche „mehr Leben“ (P9f2c Teil B): Karten links, Überblick rechts ab
+	 * 960 px Inhaltsbreite, darunter am Handy eine Spalte (Überblick zuerst).
+	 */
+	.minis-rahmen {
+		container-type: inline-size;
+	}
+	.minis-flaeche {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--abstand-4);
+		align-items: start;
+	}
+	/*
+	 * Am Handy (schmaler Inhalt) bleibt der Überblick kurz: die Teams stehen
+	 * schon auf den Karten, „Fällt auf“ wird eine Reihe kleiner Pillen.
+	 */
+	@container (max-width: 959.98px) {
+		.teams-karte {
+			display: none;
+		}
+		.auffaellig {
+			padding: var(--abstand-2) var(--abstand-3);
+		}
+		.auffaellig .karten-titel {
+			font-family: var(--schrift-text);
+			font-size: var(--text-ueberzeile);
+			font-weight: 700;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			color: var(--akzent-dunkel);
+		}
+		.auffaellig .reihen {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--abstand-1) var(--abstand-2);
+		}
+		.auffaellig .reihen li {
+			flex-direction: row-reverse;
+			justify-content: flex-end;
+			gap: var(--abstand-1);
+			min-height: 36px;
+			padding: 0 var(--abstand-3);
+			border: 1px solid var(--farbe-linie);
+			border-radius: var(--radius-pille);
+			background: var(--flaeche);
+		}
+		.auffaellig .reihen li:has(.link-knopf) {
+			flex-direction: row;
+			padding-right: var(--abstand-1);
+		}
+		.dran .gross {
+			font-size: 20px;
+			margin-bottom: var(--abstand-1);
+		}
+	}
+	@container (min-width: 960px) {
+		.minis-flaeche {
+			grid-template-columns: minmax(0, 1fr) 300px;
+		}
+		.ueberblick {
+			grid-column: 2;
+			grid-row: 1;
+			position: sticky;
+			top: calc(56px + var(--abstand-4));
+		}
+		.alle {
+			grid-column: 1;
+			grid-row: 1;
+		}
+	}
+	.alle {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.ueberblick {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		min-width: 0;
+	}
+	/* Glas: fast deckend vor dem Tageshimmel (Kontrast geprüft in tageszeit.spec.ts). */
+	.glas-karte {
+		box-sizing: border-box;
+		min-width: 0;
+		padding: var(--abstand-3) var(--abstand-4);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-gross);
+		background: var(--glas);
+		box-shadow: 0 14px 30px -24px rgba(11, 74, 80, 0.55);
+	}
+	.karten-titel {
+		margin: 0 0 var(--abstand-1);
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 20px;
+		color: var(--text);
+	}
+	.dran {
+		background: linear-gradient(
+			160deg,
+			var(--glas),
+			color-mix(in srgb, var(--farbe-petrol-50) 94%, transparent)
+		);
+	}
+	.gross {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin: 2px 0 var(--abstand-2);
+		font-family: var(--schrift-anzeige);
+		font-size: 24px;
+		line-height: 1.1;
+		color: var(--text);
+	}
+	.punkt {
+		flex: none;
+		display: inline-block;
+		width: 12px;
+		height: 12px;
+		border-radius: var(--radius-pille);
+		background: var(--team, var(--team-ohne));
+	}
+	.marken-liste {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1) var(--abstand-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-klein);
+	}
+	.reihen {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 14px;
+	}
+	.reihen li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 36px;
+		border-top: 1px solid var(--farbe-linie);
+		color: var(--text);
+	}
+	.reihen li:first-child {
+		border-top: none;
+	}
+	.wer-team {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.wann {
+		color: var(--text-leise);
+	}
+	.wann.jetzt {
+		color: var(--akzent-dunkel);
+		font-weight: 700;
+	}
+	.link-knopf {
+		min-height: 44px;
+		padding: 0 var(--abstand-1);
+		border: 0;
+		background: none;
+		color: var(--akzent);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.link-knopf:is(:hover, :focus-visible) {
+		color: var(--akzent-dunkel);
+	}
+	.leise-text {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: 14px;
+	}
+	.werkzeugleiste {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
 	.zaehler {
-		margin: 0 0 var(--abstand-3);
+		margin: 0;
 	}
 	.abschied {
 		flex-basis: 100%;
 	}
 	.ehemalige {
-		max-width: 720px;
-		margin: 0 0 var(--abstand-4);
+		padding: var(--abstand-1) var(--abstand-2);
 	}
-	.ehemalige .liste {
-		margin-top: var(--abstand-2);
+	.ehemalige-liste {
+		margin: var(--abstand-2) 0;
 	}
 	.gezaehlt {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--abstand-2);
-		margin: 0 0 var(--abstand-3);
-		max-width: 720px;
+		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
 	}
@@ -766,24 +1141,88 @@
 		color: var(--text-leise);
 		font-size: var(--text-etikett);
 	}
-	.liste {
-		list-style: none;
-		margin: 0 0 var(--abstand-4);
-		padding: 0;
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
-		max-width: 720px;
-	}
-	.zeile {
-		display: flex;
+	/* Gruppenüberschrift als Glas-Pille: auch vor dem Nachthimmel lesbar. */
+	.gruppe {
+		align-self: flex-start;
+		display: inline-flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-4);
-		border-top: 1px solid var(--farbe-linie);
+		gap: 6px;
+		margin: var(--abstand-3) 0 var(--abstand-1);
+		padding: 4px var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-pille);
+		background: var(--glas);
+		font-family: var(--schrift-text);
+		font-size: var(--text-ueberzeile);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent-dunkel);
 	}
-	.zeile:first-child {
-		border-top: none;
+	.gruppe :global(svg) {
+		color: var(--obermini-gold);
+	}
+	.liste {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--abstand-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	@container (min-width: 620px) {
+		.liste {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	/*
+	 * Karte je Mini: Teamfarbe als Rand links und im Avatar, Obermini mit
+	 * goldenem Ring, Neulinge gestrichelt. Kein Hover-Transform.
+	 */
+	.zeile {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--abstand-2) var(--abstand-3);
+		box-sizing: border-box;
+		min-width: 0;
+		padding: var(--abstand-3) var(--abstand-1) var(--abstand-3) var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-left: 5px solid var(--team, var(--team-ohne));
+		border-radius: var(--radius-gross);
+		background: var(--glas);
+		box-shadow: 0 8px 20px -16px rgba(11, 74, 80, 0.5);
+	}
+	.zeile.neu {
+		border-left-style: dashed;
+		border-left-color: var(--obermini-gold);
+	}
+	.avatar {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		margin-top: 2px;
+		border-radius: var(--radius-pille);
+		background: radial-gradient(
+			circle at 30% 30%,
+			var(--team-hell, var(--team-ohne-hell)),
+			var(--team, var(--team-ohne))
+		);
+		color: #ffffff;
+		font-weight: 700;
+		font-size: 15px;
+	}
+	.obermini .avatar {
+		box-shadow:
+			0 0 0 2px var(--flaeche),
+			0 0 0 4px var(--obermini-gold);
+	}
+	.neu .avatar {
+		box-sizing: border-box;
+		border: 2px dashed var(--obermini-gold);
+		background: var(--flaeche);
+		color: var(--vorschlag-text);
 	}
 	.wer {
 		display: flex;
@@ -833,7 +1272,39 @@
 		background: var(--zweit-flaeche);
 		color: var(--text-leise);
 	}
-	/* P9f2b: Einstellungen unter der Liste (Karte „Vor dem Dienst“). */
+	.unter {
+		flex-basis: 100%;
+		color: var(--text-leise);
+		font-size: 14px;
+	}
+	.unter .fehlt {
+		color: var(--hinweis-text);
+		font-weight: 700;
+	}
+	/* Wochenband: Dienst in Teamfarbe, Abwesenheit rosa mit Streifen, sonst leer. */
+	.band {
+		flex-basis: 100%;
+		display: flex;
+		gap: 3px;
+		margin-top: var(--abstand-1);
+	}
+	.zelle {
+		flex: 1;
+		height: 7px;
+		border-radius: 3px;
+		background: var(--band-leer);
+	}
+	.zelle.ist-dienst {
+		background: var(--team, var(--team-ohne));
+	}
+	.zelle.ist-abwesend {
+		background: repeating-linear-gradient(
+			135deg,
+			var(--band-abwesend) 0 3px,
+			color-mix(in srgb, var(--band-abwesend) 60%, #ffffff) 3px 5px
+		);
+	}
+	/* P9b/P9f2b: Einstellungen unter der Liste (Karte „Vor dem Dienst“). */
 	.einstellungen {
 		display: flex;
 		flex-direction: column;
@@ -847,14 +1318,13 @@
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		color: var(--akzent);
+		color: var(--akzent-dunkel);
 	}
-	.unter {
-		margin: var(--abstand-2) 0 0;
+	.unter-titel {
+		margin: var(--abstand-1) 0 0;
 		font-size: var(--text-h3);
 	}
-	.einstellungen > .leise {
-		margin: 0;
+	.einstellungen > .leise-text {
 		max-width: 720px;
 	}
 	.leise {

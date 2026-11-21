@@ -14,7 +14,13 @@ import MinisPflegen from './MinisPflegen.svelte';
  */
 const menue = (name: string) => page.getByRole('button', { name: `Weitere Aktionen: ${name}` });
 const dialog = (name: string | RegExp) => page.getByRole('dialog', { name });
-const zeile = (name: string) => page.getByRole('listitem').filter({ hasText: name }).first();
+// P9f2c Teil B: Der Überblick („Diese Woche dran“) nennt auch Namen, darum nur in „Alle Minis“ suchen.
+const zeile = (name: string) =>
+	page
+		.getByRole('region', { name: 'Alle Minis' })
+		.getByRole('listitem')
+		.filter({ hasText: name })
+		.first();
 
 beforeEach(() => {
 	demoZuruecksetzen();

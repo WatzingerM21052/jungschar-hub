@@ -91,3 +91,24 @@ export function teamFarbe(nr: number | undefined): { farbe: string; hell: string
 	const name = nr ? `team-${((nr - 1) % TEAM_FARBEN) + 1}` : 'team-ohne';
 	return { farbe: `var(--${name})`, hell: `var(--${name}-hell)` };
 }
+
+export type TeamZeile = { nr: number; anzahl: number; beginn: string; laeuft: boolean };
+
+/**
+ * Teams im Überblick (rechte Leiste im Reiter „Minis“): je Team-Nummer die
+ * laufende oder nächste veröffentlichte Woche mit ihrer Größe, nach Nummer.
+ */
+export function teamUebersicht<W extends BandEingabeWoche>(
+	wochen: readonly W[],
+	nummer: (w: W) => number | undefined,
+	heute: string
+): TeamZeile[] {
+	const zeilen = new Map<number, TeamZeile>();
+	for (const w of [...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn))) {
+		if (!w.veroeffentlicht || w.alle || wochenEnde(w.beginn) < heute) continue;
+		const nr = nummer(w);
+		if (nr === undefined || zeilen.has(nr)) continue;
+		zeilen.set(nr, { nr, anzahl: w.minis.length, beginn: w.beginn, laeuft: w.beginn <= heute });
+	}
+	return [...zeilen.values()].sort((a, b) => a.nr - b.nr);
+}

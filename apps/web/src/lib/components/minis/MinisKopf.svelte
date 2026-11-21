@@ -18,12 +18,21 @@
 	 */
 	let {
 		titel,
+		ueberzeile,
+		glas = false,
 		untertitel,
 		fakten = [],
 		info,
 		aktionen
 	}: {
 		titel: string;
+		/** Kleine Zeile über dem Titel, z. B. „Sonntag, 9:40 · Gottesdienst läuft“ (P9f2c Teil B). */
+		ueberzeile?: string | null;
+		/**
+		 * Vor dem Tageshimmel (P9f2c Teil B): helles Glas statt Band mit Szene,
+		 * der Himmel dahinter ist das Bild.
+		 */
+		glas?: boolean;
 		untertitel?: string;
 		fakten?: Fakt[];
 		/** ⓘ direkt hinter dem Titel, außerhalb der Überschrift. */
@@ -34,10 +43,13 @@
 	const LEER = ' ';
 </script>
 
-<header class="minis-kopf">
-	<img class="band" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
-	<span class="schleier" aria-hidden="true"></span>
+<header class="minis-kopf" class:glas>
+	{#if !glas}
+		<img class="band" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+		<span class="schleier" aria-hidden="true"></span>
+	{/if}
 	<div class="text">
+		{#if ueberzeile}<p class="ueberzeile">{ueberzeile}</p>{/if}
 		<div class="titelzeile">
 			<h1>{titel}</h1>
 			{#if info}{@render info()}{/if}
@@ -78,6 +90,20 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--farbe-petrol-50);
+	}
+	/* Glas vor dem Tageshimmel: fast deckend, Kontrast geprüft in tageszeit.spec.ts. */
+	.minis-kopf.glas {
+		border-color: var(--glas-rand);
+		background: var(--glas);
+		box-shadow: 0 14px 30px -24px rgba(11, 74, 80, 0.55);
+	}
+	.ueberzeile {
+		margin: 0 0 2px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent-dunkel);
 	}
 	.band {
 		position: absolute;

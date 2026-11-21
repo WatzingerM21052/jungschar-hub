@@ -19,6 +19,8 @@
 	import DemnaechstDialog from '#lib/components/minis/DemnaechstDialog.svelte';
 	import ErledigenZeile from '#lib/components/minis/ErledigenZeile.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
+	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
+	import { kontextZeile } from '#lib/tageszeit.ts';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
 	import ProbeDialog from '#lib/components/minis/extras/ProbeDialog.svelte';
@@ -735,8 +737,14 @@
 	die Lage zusammen (D4), die Zahlen der bisherigen Karte „Auf einen Blick“
 	stehen als Chips daneben, dazu „Plan drucken“. Ohne Recht nur der Titel.
 -->
+{#if darf && bereich === 'minis'}
+	<!-- P9f2c Teil B: Reiter „Minis“ vor dem Tageshimmel, der Kopf auf Glas. -->
+	<Tageshimmel />
+{/if}
 <MinisKopf
 	titel={wortschatz.minisDienstplan.name}
+	glas={darf && bereich === 'minis'}
+	ueberzeile={darf && bereich === 'minis' ? kontextZeile(new Date(jetzt), gottesdienste) : null}
 	untertitel={darf
 		? satz
 		: 'Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen.'}

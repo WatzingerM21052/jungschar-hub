@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bandText, teamFarbe, teamJetzt, wochenband, type BandWoche } from './wochenband';
+import {
+	bandText,
+	teamFarbe,
+	teamJetzt,
+	teamUebersicht,
+	wochenband,
+	type BandWoche
+} from './wochenband';
 
 /*
  * Wochenband der Mini-Karten (P9f2c Teil B): die letzten 8 Dienstwochen bis
@@ -148,5 +155,28 @@ describe('Team eines Minis', () => {
 			farbe: 'var(--team-ohne)',
 			hell: 'var(--team-ohne-hell)'
 		});
+	});
+});
+
+describe('Teams im Überblick', () => {
+	const wochen = [
+		woche('2026-11-15', ['k-a', 'k-b']),
+		woche('2026-11-22', ['k-c', 'k-d', 'k-e']),
+		woche('2026-11-29', ['k-a', 'k-b']),
+		woche('2026-12-06', ['k-c', 'k-d', 'k-e']),
+		{ ...woche('2026-12-20', []), alle: true },
+		{ ...woche('2026-12-13', ['k-f']), veroeffentlicht: false }
+	];
+	const nummer = (w: { minis: readonly string[] }) =>
+		w.minis.length === 2 ? 1 : w.minis.length === 3 ? 2 : undefined;
+
+	it('je Team die Größe und die laufende oder nächste Woche, nach Nummer', () => {
+		expect(teamUebersicht(wochen, nummer, heute)).toEqual([
+			{ nr: 1, anzahl: 2, beginn: '2026-11-29', laeuft: false },
+			{ nr: 2, anzahl: 3, beginn: '2026-11-22', laeuft: true }
+		]);
+	});
+	it('ohne kommende Wochen: leer', () => {
+		expect(teamUebersicht(wochen, nummer, '2027-01-10')).toEqual([]);
 	});
 });
