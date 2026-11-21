@@ -628,9 +628,14 @@ export function bestaetigteExtrasIm(kindId: string, von: string, bis: string): E
  * gemeinsame Umkehr nimmt den Zeitraum zurück und stellt die Bestätigungen
  * wieder her, wo der Platz noch frei ist.
  */
-export function zeitraumMitExtras(kindId: string, von: string, bis: string): Umkehr | null {
+export function zeitraumMitExtras(
+	kindId: string,
+	von: string,
+	bis: string,
+	ausAbfrage?: string
+): Umkehr | null {
 	const betroffen = bestaetigteExtrasIm(kindId, von, bis).map((s) => s.termin.id);
-	const zeitraum = zeitraumEintragen(kindId, von, bis);
+	const zeitraum = zeitraumEintragen(kindId, von, bis, ausAbfrage);
 	if (!zeitraum) return null;
 	const zurueck = betroffen.flatMap((id) => {
 		const x = roh(id);

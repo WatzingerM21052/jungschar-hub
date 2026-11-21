@@ -301,11 +301,17 @@ export function ersatzVorschau(kindId: string, von: string, bis: string): Vertre
  * (E-P9-5). Die Umkehr entfernt den Zeitraum und die noch nicht übernommenen
  * automatischen Meldungen.
  */
-export function zeitraumEintragen(kindId: string, von: string, bis: string): Umkehr | null {
+export function zeitraumEintragen(
+	kindId: string,
+	von: string,
+	bis: string,
+	/** P9f2b: Markierung, wenn der Zeitraum aus einer Ferien-Abfrage kommt. */
+	ausAbfrage?: string
+): Umkehr | null {
 	if (!darfZeitraum(kindId) || !istTag(von) || !istTag(bis) || von > bis) return null;
 	const neu = ersatzVorschau(kindId, von, bis);
 	const id = neueId('z');
-	demo.zeitraeume.push({ id, miniId: kindId, von, bis });
+	demo.zeitraeume.push({ id, miniId: kindId, von, bis, ...(ausAbfrage ? { ausAbfrage } : {}) });
 	demo.vertretungen.push(...neu);
 	const neueIds = neu.map((v) => v.id);
 	return () => {

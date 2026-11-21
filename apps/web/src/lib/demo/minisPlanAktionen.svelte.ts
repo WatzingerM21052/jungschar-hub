@@ -11,6 +11,8 @@
  */
 import {
 	ersatzMeldungen,
+	ferienHinweise,
+	ferienLast,
 	tagPlus,
 	wochenEnde,
 	vorschlag,
@@ -20,9 +22,11 @@ import {
 	wochenHinweise,
 	type Ausgabe,
 	type Dienstwoche,
+	type FerienHinweis,
 	type WochenHinweis
 } from '../minis/dienstwochen';
-import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { ferienBisher, ferienWochen, istFerienwoche } from '../minis/ferien';
+import { archivGrenze, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
 import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
@@ -55,6 +59,27 @@ export function fruehesterStart(): string {
 	const naechste = tagPlus(wochenBeginn(jetztLokal().slice(0, 10)), 7);
 	const nachPlan = letzte ? tagPlus(letzte, 7) : naechste;
 	return nachPlan > naechste ? nachPlan : naechste;
+}
+
+/** P9f2b: Ferienwochen je Mini in veröffentlichten Wochen der letzten 12 Monate. */
+export function ferienBisherJetzt(): Map<string, number> {
+	const heute = jetztLokal().slice(0, 10);
+	return ferienBisher(veroeffentlichte(), demo.minisFerien, archivGrenze(heute), heute);
+}
+
+/** P9f2b: Ist die Woche ab `beginn` eine Ferienwoche (mindestens 4 Ferientage)? */
+export const istFerienwocheJetzt = (beginn: string): boolean =>
+	istFerienwoche(demo.minisFerien, beginn);
+
+/** Team-Hinweise im Entwurf (§2.3): wer mehr als den fairen Anteil an Ferienwochen hat. */
+export function entwurfFerienHinweise(): FerienHinweis[] {
+	const e = demo.minisEntwurf;
+	if (!e) return [];
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+	const ferien = new Set(
+		e.wochen.filter((w) => istFerienwocheJetzt(w.beginn)).map((w) => w.beginn)
+	);
+	return ferienHinweise(ferienLast(e.teamJeWoche, e.wochen, ferien, e.teams.length));
 }
 
 /** Tage mit Feiertags-Gottesdiensten am 24./25.12.: Diese Wochen sind „für alle“. */
@@ -161,7 +186,13 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 		wochen: anzahl,
 		alleWochen: weihnachtsTage(),
 		// P9f1 (Spez. §2): gerecht nach dem, wer wirklich da war (letzte 12 Monate).
-		zaehlung: dienstZaehlungJetzt()
+		zaehlung: dienstZaehlungJetzt(),
+		// P9f2b §2.3: Startteam so, dass Ferienwochen gerecht verteilt sind.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+		ferienWochen: new Set(
+			ferienWochen(demo.minisFerien, start, tagPlus(start, 7 * anzahl - 1)).map((w) => w.beginn)
+		),
+		ferienBisher: ferienBisherJetzt()
 	});
 	// Welches Team in welcher Woche dran ist, wie in `vorschlag`: Wochen für alle zählen nicht.
 	const teamJeWoche: Record<string, number> = {};

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Kind } from '../verwaltung/modell';
-import { gottesdiensteDerWoche, wochenEnde } from '../minis/dienstwochen';
+import { gottesdiensteDerWoche, tagPlus, wochenEnde } from '../minis/dienstwochen';
 import { ausgabeTitel } from '../minis/kirchenjahr';
 import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { minisAus, PLAN_AB, startAusgaben, startDienstwochen, startMinisMerkmale } from './minis';
@@ -25,7 +25,9 @@ import {
 	merkmalSetzen,
 	miniInTeamVerschieben,
 	planVeroeffentlichen,
-	wocheAnpassen
+	wocheAnpassen,
+	entwurfFerienHinweise,
+	istFerienwocheJetzt
 } from './minisPlanAktionen.svelte';
 import { startKinder } from './verwaltung';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
@@ -648,5 +650,41 @@ describe('Ausgaben (P9c)', () => {
 		ausgabeBeschriften(C().id, { titel: 'Anders' });
 		demoZuruecksetzen();
 		expect(demo.ausgaben).toEqual(startAusgaben);
+	});
+});
+
+describe('P9f2b: Ferien im Entwurf', () => {
+	it('ohne Entwurf und ohne Ferien: keine Hinweise', () => {
+		alsLeitung();
+		expect(entwurfFerienHinweise()).toEqual([]);
+		demo.minisFerien = [];
+		entwurfErstellen(fruehesterStart(), 6);
+		expect(entwurfFerienHinweise()).toEqual([]);
+		expect(demo.minisEntwurf!.wochen.some((w) => istFerienwocheJetzt(w.beginn))).toBe(false);
+	});
+	it('drei Ferienwochen hintereinander bei drei Teams: je eine, kein Hinweis', () => {
+		alsLeitung();
+		const start = fruehesterStart();
+		demo.minisFerien = [
+			{ id: 't', name: 'Testferien', von: tagPlus(start, 7), bis: tagPlus(start, 27) }
+		];
+		entwurfErstellen(start, 6);
+		const e = demo.minisEntwurf!;
+		expect(e.teams).toHaveLength(3);
+		expect(e.wochen.filter((w) => istFerienwocheJetzt(w.beginn))).toHaveLength(3);
+		expect(entwurfFerienHinweise()).toEqual([]);
+	});
+	it('Ferien auf Woche 2 und 5 bei drei Teams: dasselbe Team, Hinweis „2 von 2“', () => {
+		alsLeitung();
+		const start = fruehesterStart();
+		demo.minisFerien = [1, 4].map((n) => ({
+			id: `t${n}`,
+			name: 'Testferien',
+			von: tagPlus(start, 7 * n),
+			bis: tagPlus(start, 7 * n + 6)
+		}));
+		entwurfErstellen(start, 6);
+		expect(demo.minisEntwurf!.teams).toHaveLength(3);
+		expect(entwurfFerienHinweise()).toEqual([{ team: 1, ferien: 2, von: 2 }]);
 	});
 });

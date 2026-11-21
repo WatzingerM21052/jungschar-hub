@@ -73,7 +73,11 @@ export type MinisEntwurf = {
 };
 
 /** Ein Zeitraum „kann nicht“ im Demo-Zustand, mit eigener ID zum Löschen. */
-export type MiniZeitraum = Zeitraum & { id: string };
+export type MiniZeitraum = Zeitraum & {
+	id: string;
+	/** P9f2b: aus dieser Ferien-Abfrage entstanden. */
+	ausAbfrage?: string;
+};
 
 /** Ein Gottesdienst mit Ort und Hinweis aus dem Kalender, für die Ansicht. */
 export type PlanGottesdienst = Gottesdienst & { ort: string; hinweis?: string };
