@@ -244,6 +244,16 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 	await pruefen(page, () => menue('Wann kann Elias nicht?'), 'Wann kann Elias nicht?', 'mittel');
 	// P9f2b Block 1: Gewandgröße (mittel).
 	await pruefen(page, () => menue('Gewandgröße ändern'), 'Gewandgröße von Elias', 'mittel');
+	// Review K8: „Text zurücksetzen?“ (klein) ist erst nach einem eigenen Text erreichbar.
+	const einstellungen = page.getByRole('region', { name: 'Einstellungen' });
+	await einstellungen.getByRole('textbox', { name: 'Text der Karte' }).fill('Bitte pünktlich.');
+	await einstellungen.getByRole('button', { name: 'Speichern' }).click();
+	await pruefen(
+		page,
+		() => einstellungen.getByRole('button', { name: 'Auf Standard zurücksetzen' }).click(),
+		'Text zurücksetzen?',
+		'klein'
+	);
 
 	// Nichts geändert: dieselbe Zahl an „Heute (n)“, dieselben Abschnitte.
 	await page.getByRole('radio', { name: /^Heute/ }).check();
@@ -325,7 +335,7 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 	// P9f2b Block 1: Gewand aus dem Chip (Ansicht mit „Fertig“).
 	await pruefen(
 		page,
-		() => main.getByRole('button', { name: 'Gewand von Jonas' }).click(),
+		() => main.getByRole('button', { name: /^Gewand von Jonas:/ }).click(),
 		'Gewand von Jonas',
 		'mittel',
 		'Fertig'
@@ -445,7 +455,7 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 	);
 	await pruefen(
 		page,
-		() => main.getByRole('button', { name: 'Mein Gewand' }).click(),
+		() => main.getByRole('button', { name: /^Mein Gewand:/ }).click(),
 		'Dein Gewand',
 		'mittel',
 		'Fertig'

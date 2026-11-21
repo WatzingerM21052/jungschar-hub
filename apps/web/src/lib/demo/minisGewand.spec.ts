@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { tagPlus, wochenBeginn } from '../minis/dienstwochen';
 import { VOR_DIENST_STANDARD } from '../minis/vordienst';
-import { jetztLokal } from './minisAktionen.svelte';
+import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
 import {
 	darfGewandMelden,
 	darfGewandZurueckziehen,
@@ -122,6 +122,33 @@ describe('P9f2b Gewand', () => {
 		);
 	});
 
+	it('„Erledigt“ mit der schon eingetragenen Größe gilt als „passt noch“ (K3)', () => {
+		alsElias();
+		gewandMelden('k-elias');
+		alsLeitung();
+		const [m] = offeneGewandMeldungen();
+		expect(gewandErledigen(m.id, { ergebnis: 'neu', groesse: 140 })).not.toBeNull();
+		expect(demo.minisGewandMeldungen[0].erledigt).toMatchObject({ ergebnis: 'passt' });
+		expect(demo.minisGewandVerlauf).toEqual([]);
+		expect(demo.meldungen.find((x) => x.id === `minis-gewand:${m.id}`)?.text).toBe(
+			'Das Gewand passt laut Minis-Verantwortlichen noch.'
+		);
+	});
+
+	it('Umkehr von „Erledigt“ öffnet keine zweite Meldung je Kind (K5)', () => {
+		alsElias();
+		gewandMelden('k-elias');
+		alsLeitung();
+		const [m] = offeneGewandMeldungen();
+		const u = gewandErledigen(m.id, { ergebnis: 'passt' });
+		alsElias();
+		expect(gewandMelden('k-elias')).not.toBeNull();
+		alsLeitung();
+		u!();
+		expect(offeneGewandMeldungen()).toHaveLength(1);
+		expect(demo.minisGewandMeldungen.find((x) => x.id === m.id)?.erledigt).toBeDefined();
+	});
+
 	it('Text „Vor dem Dienst“: Leitung setzt, Standard wieder mit null, Familie nicht, zu lang nicht', () => {
 		alsLeitung();
 		expect(vorDienstTextSetzen('x'.repeat(301))).toBeNull();
@@ -152,5 +179,35 @@ describe('P9f2b Gewand', () => {
 		});
 		alsLeitung();
 		expect(vorDienstJetzt()).toBeUndefined();
+	});
+
+	it('vorDienstJetzt: dieselbe Woche wie die Dienst-Karte, eine Vertretung davor verdrängt sie nicht (W1)', () => {
+		// Elias vertritt in der laufenden (fremden) Woche, seine eigene beginnt am Sonntag.
+		const heute = jetztLokal().slice(0, 10);
+		const diese = wochenBeginn(heute);
+		const fremd = { id: 'dw-fremd', beginn: diese, minis: ['k-jonas'], veroeffentlicht: true };
+		const eigene = {
+			id: 'dw-eigen',
+			beginn: tagPlus(diese, 7),
+			minis: ['k-elias'],
+			veroeffentlicht: true
+		};
+		const gd = alleGottesdienste().find(
+			(g) => g.start.slice(0, 10) >= diese && g.start.slice(0, 10) < eigene.beginn
+		);
+		expect(gd).toBeDefined();
+		demo.dienstwochen = [fremd, eigene];
+		demo.vertretungen = [
+			{
+				id: 'v-test',
+				dienstwocheId: fremd.id,
+				gottesdienstId: gd!.id,
+				von: 'k-jonas',
+				uebernimmt: 'k-elias',
+				bestaetigt: true
+			}
+		];
+		alsElias();
+		expect(vorDienstJetzt()?.woche.id).toBe('dw-eigen');
 	});
 });

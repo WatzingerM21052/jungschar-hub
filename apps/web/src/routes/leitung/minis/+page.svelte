@@ -93,7 +93,11 @@
 	import { demnaechst, type DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { besetzt, extraBei, PROBE_WORT } from '#lib/minis/extras.ts';
-	import { gewandErledigen, offeneGewandMeldungen } from '#lib/demo/minisGewand.svelte.ts';
+	import {
+		gewandErledigen,
+		gewandVon,
+		offeneGewandMeldungen
+	} from '#lib/demo/minisGewand.svelte.ts';
 	import {
 		GEWAND_GROESSEN,
 		GEWAND_MAX,
@@ -179,14 +183,18 @@
 	});
 	const extraMeldungen = $derived(offeneExtraMeldungen().map(alsSache));
 	const extraAbsprunge = $derived(offeneExtraAbsprunge().map(alsSache));
-	// P9f2b §1.1: offene Meldungen „Gewand wird zu klein“.
+	// P9f2b §1.1: offene Meldungen „Gewand wird zu klein“. Titel und Vorschlag
+	// nehmen die jetzt eingetragene Größe (Review K2); die der Meldung bleibt im Protokoll.
 	const gewandSachen = $derived(
-		offeneGewandMeldungen().map((m) => ({
-			meldungId: m.id,
-			miniId: m.miniId,
-			am: m.am,
-			...(m.groesse !== undefined ? { groesse: m.groesse } : {})
-		}))
+		offeneGewandMeldungen().map((m) => {
+			const g = gewandVon(m.miniId);
+			return {
+				meldungId: m.id,
+				miniId: m.miniId,
+				am: m.am,
+				...(g !== undefined ? { groesse: g } : {})
+			};
+		})
 	);
 	const erledigen = $derived(
 		bitteErledigen(
@@ -508,12 +516,17 @@
 		String(g === undefined ? 140 : Math.min(g + 5, GEWAND_MAX));
 	const neueGroesse = (meldungId: string, g: number | undefined) =>
 		neueGroessen[meldungId] ?? vorschlagGroesse(g);
-	function gewandNeu(meldungId: string, groesse: number) {
+	function gewandNeu(meldungId: string, miniId: string, groesse: number) {
+		// Dieselbe Größe gilt als „passt noch“ (Review K3), die Meldung sagt dann nur „Erledigt“.
+		const gleich = groesse === gewandVon(miniId);
 		const umkehr = gewandErledigen(meldungId, { ergebnis: 'neu', groesse });
 		if (umkehr)
-			melden(`Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`, {
-				rueckgaengig: umkehr
-			});
+			melden(
+				gleich
+					? 'Erledigt. Die Familie bekommt Bescheid.'
+					: `Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`,
+				{ rueckgaengig: umkehr }
+			);
 		else melden('Das war nicht möglich.');
 	}
 	function gewandPasst(meldungId: string) {
@@ -743,7 +756,7 @@
 														gesperrt={laeuftSache === schluessel}
 														onlaeuft={laeuftIn(schluessel)}
 														fokusZiel={() => erledigenKopf}
-														onaktion={() => gewandNeu(e.meldungId, Number(wahl))}
+														onaktion={() => gewandNeu(e.meldungId, e.miniId, Number(wahl))}
 														>Erledigt</ErfolgKnopf
 													>
 													<ErfolgKnopf

@@ -26,7 +26,7 @@ import {
 } from '#lib/minis/leitung.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { extraEintragen, extraMelden } from '#lib/demo/minisExtras.svelte.ts';
-import { gewandMelden } from '#lib/demo/minisGewand.svelte.ts';
+import { gewandMelden, gewandSetzen } from '#lib/demo/minisGewand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -1111,6 +1111,30 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		await page.getByRole('button', { name: /^Passt noch: Gewand von Elias/ }).click();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
 		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(meldungen.liste.at(-1)?.text).toBe('Erledigt. Die Familie bekommt Bescheid.');
+	});
+
+	it('Titel und Vorschlag folgen der jetzt eingetragenen Größe (K2)', async () => {
+		gemeldet();
+		expect(gewandSetzen('k-elias', 150)).not.toBeNull();
+		await render(Seite);
+		const sache = page
+			.getByRole('listitem')
+			.filter({ hasText: 'Elias: Gewand wird zu klein (jetzt 150)' });
+		await expect.element(sache).toBeVisible();
+		await expect
+			.element(sache.getByRole('combobox', { name: 'Neue Größe für Elias' }))
+			.toHaveValue('155');
+	});
+
+	it('„Erledigt“ mit der eingetragenen Größe meldet „Erledigt“, nicht „gesetzt“ (K3)', async () => {
+		gemeldet();
+		meldungen.liste = [];
+		await render(Seite);
+		const sache = page.getByRole('listitem').filter({ hasText: 'Elias: Gewand wird zu klein' });
+		await sache.getByRole('combobox', { name: 'Neue Größe für Elias' }).selectOptions('140');
+		await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf 140/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
 		expect(meldungen.liste.at(-1)?.text).toBe('Erledigt. Die Familie bekommt Bescheid.');
 	});
 

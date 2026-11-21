@@ -728,15 +728,14 @@
 	let gewandOffen = $state(false);
 	function gewandChip(m: MeinMini): MiniChip {
 		const g = gewandVon(m.id);
+		const gemeldet = !!offeneGewandMeldung(m.id);
+		// Review K7: Größe bzw. Stand auch im Namen, nicht nur im sichtbaren Text.
+		const stand = gemeldet ? 'gemeldet' : g !== undefined ? String(g) : 'nicht bekannt';
 		return {
 			id: 'gewand',
 			icon: 'shirt',
-			text: offeneGewandMeldung(m.id)
-				? 'Gewand · gemeldet'
-				: g !== undefined
-					? `Gewand ${g}`
-					: 'Gewand ?',
-			label: fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand',
+			text: gemeldet ? 'Gewand · gemeldet' : g !== undefined ? `Gewand ${g}` : 'Gewand ?',
+			label: `${fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand'}: ${stand}`,
 			onclick: () => {
 				gewandKind = m.id;
 				gewandOffen = true;

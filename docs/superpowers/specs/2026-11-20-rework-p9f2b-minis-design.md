@@ -103,8 +103,12 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 - Sakristei-Bestand: später, nicht in P9f2b.
 
 ### 1.2 Karte „Vor dem Dienst“
-- Auf `/minis`, Reiter „Meine Wochen“, oben: sichtbar ab dem Sonntag vor Beginn einer eigenen
-  Dienstwoche bis zum Ende dieser Woche (nicht auf der Startseite).
+- Auf `/minis`, Reiter „Meine Wochen“, in der Dienst-Karte: sichtbar ab dem Sonntag vor Beginn einer
+  eigenen Dienstwoche bis zum Beginn ihres letzten Gottesdienstes (nicht auf der Startseite).
+  Präzisiert 21.11. (Review Block 1, K1): Danach zeigt die Dienst-Karte „Geschafft“, die Karte
+  „Vor dem Dienst“ ist weg. Es ist immer dieselbe Woche wie in der Dienst-Karte; eine Vertretung in
+  einer fremden Woche zählt dafür nicht als eigene Woche. Wer alle Gottesdienste der Woche per
+  bestätigter Vertretung abgegeben hat, bekommt die Karte nicht und steht nicht als Obermini darauf.
 - Inhalt: Text der Leitung (max. 300 Zeichen, Standard: „Bitte 15 Minuten vor Beginn in der Sakristei
   sein. Gewand anziehen, Hände waschen, kurz besprechen, wer was macht.“), je eigenem Kind „Gewand: 140“
   (bzw. „Gewandgröße noch nicht eingetragen“), „Obermini: Hannah“ (Obermini des Teams der Woche; mehrere

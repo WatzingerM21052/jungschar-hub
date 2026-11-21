@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
+import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
 import { formatTag } from '#lib/format.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -547,7 +548,9 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		meldungen.liste = [];
 		await render(Seite);
 		const teil = page.getByRole('region', { name: 'Meine Minis' });
-		const chip = teil.getByRole('button', { name: 'Gewand von Jonas' });
+		const chip = teil.getByRole('button', { name: /^Gewand von Jonas/ });
+		// K7: Größe bzw. Stand stehen auch im Namen des Chips.
+		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: 130');
 		expect(chip.element().textContent?.trim()).toBe('Gewand 130');
 		await chip.click();
 		const d = dialog('Gewand von Jonas');
@@ -559,6 +562,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		expect(m.rueckgaengig).toBeTypeOf('function');
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		expect(chip.element().textContent?.trim()).toBe('Gewand · gemeldet');
+		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: gemeldet');
 		expect(demo.minisGewandMeldungen).toHaveLength(1);
 		m.rueckgaengig!();
 		expect(demo.minisGewandMeldungen).toHaveLength(0);
@@ -568,7 +572,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		anmelden('mitglied');
 		await render(Seite);
 		const teil = page.getByRole('region', { name: 'Mein Dienst' });
-		const chip = teil.getByRole('button', { name: 'Mein Gewand' });
+		const chip = teil.getByRole('button', { name: 'Mein Gewand: 140' });
 		expect(chip.element().textContent?.trim()).toBe('Gewand 140');
 		await chip.click();
 		await expect.element(dialog('Dein Gewand')).toBeVisible();
@@ -577,7 +581,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 	it('Ohne Größe: „Gewand ?“', async () => {
 		anmelden('jugend');
 		await render(Seite);
-		const chip = page.getByRole('button', { name: 'Mein Gewand' });
+		const chip = page.getByRole('button', { name: 'Mein Gewand: nicht bekannt' });
 		expect(chip.element().textContent?.trim()).toBe('Gewand ?');
 	});
 
@@ -595,6 +599,35 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 			.toBeVisible();
 		await expect.element(karte.getByText('Jonas · Gewand: 130')).toBeVisible();
 		await expect.element(karte.getByText('Obermini: Elias und Hannah')).toBeVisible();
+	});
+
+	it('Vertretung in der laufenden fremden Woche: Karte zeigt trotzdem die eigene Woche (W1)', async () => {
+		anmelden('mitglied');
+		const eigene = naechsteWoche(['k-elias', 'k-hannah']);
+		const [j, m, t] = eigene.beginn.split('-').map(Number);
+		const diese = lokalIso(new Date(j, m - 1, t - 7, 12)).slice(0, 10);
+		const gd = alleGottesdienste().find(
+			(g) => g.start.slice(0, 10) >= diese && g.start.slice(0, 10) < eigene.beginn
+		);
+		expect(gd).toBeDefined();
+		demo.dienstwochen = [
+			{ id: 'dw-fremd', beginn: diese, minis: ['k-jonas'], veroeffentlicht: true },
+			eigene
+		];
+		demo.vertretungen = [
+			{
+				id: 'v-test',
+				dienstwocheId: 'dw-fremd',
+				gottesdienstId: gd!.id,
+				von: 'k-jonas',
+				uebernimmt: 'k-elias',
+				bestaetigt: true
+			}
+		];
+		await render(Seite);
+		const karte = page.getByRole('region', { name: 'Vor dem Dienst' });
+		await expect.element(karte).toBeVisible();
+		await expect.element(karte.getByText('Gewand: 140')).toBeVisible();
 	});
 
 	it('Ohne eigene Woche in den nächsten Tagen: keine Karte „Vor dem Dienst“', async () => {

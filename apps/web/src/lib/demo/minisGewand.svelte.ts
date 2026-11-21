@@ -30,7 +30,13 @@ import {
 	vorDienstText
 } from '../minis/vordienst';
 import { meineMiniIds } from './familie.svelte';
-import { alleMinis, darfPlanFuehren, istMeinMini, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleGottesdienste,
+	alleMinis,
+	darfPlanFuehren,
+	istMeinMini,
+	jetztLokal
+} from './minisAktionen.svelte';
 import { merkmaleSchreiben } from './minisPlanAktionen.svelte';
 import {
 	demo,
@@ -132,19 +138,25 @@ export function gewandErledigen(meldungId: string, e: GewandErgebnis): Umkehr | 
 	const m = demo.minisGewandMeldungen.find((x) => x.id === meldungId);
 	if (!m || !gewandOffen(m) || !aktiv(m.miniId)) return null;
 	if (e.ergebnis === 'neu' && !istGewandGroesse(e.groesse)) return null;
-	// Gleiche Größe wie bisher ist erlaubt: dann gibt es nichts zurückzunehmen.
-	const groesseZurueck = e.ergebnis === 'neu' ? gewandSetzen(m.miniId, e.groesse) : null;
-	m.erledigt = { am: jetztLokal(), ...e };
+	// Die schon eingetragene Größe heißt „passt noch“ (Review K3): nichts geändert.
+	const ergebnis: GewandErgebnis =
+		e.ergebnis === 'neu' && e.groesse === demo.minisMerkmale[m.miniId]?.gewand
+			? { ergebnis: 'passt' }
+			: e;
+	const groesseZurueck =
+		ergebnis.ergebnis === 'neu' ? gewandSetzen(m.miniId, ergebnis.groesse) : null;
+	m.erledigt = { am: jetztLokal(), ...ergebnis };
 	glockeMelden({
 		id: glockeId(m.id),
 		art: 'minis',
-		text: gewandGlockeText(e),
+		text: gewandGlockeText(ergebnis),
 		pfad: '/minis',
 		an: kennungenFuerKind(m.miniId)
 	});
 	return () => {
 		const jetzt = demo.minisGewandMeldungen.find((x) => x.id === meldungId);
-		if (!jetzt?.erledigt) return;
+		// Inzwischen neu gemeldet? Dann bleibt diese erledigt (eine offene Meldung je Kind).
+		if (!jetzt?.erledigt || offen(jetzt.miniId)) return;
 		delete jetzt.erledigt;
 		groesseZurueck?.();
 		meldungenEntfernen(glockeId(meldungId));
@@ -172,14 +184,15 @@ export type VorDienstSicht = {
 	oberminis: string[];
 };
 
-/** Familie: die Karte „Vor dem Dienst“, solange eine eigene Dienstwoche ansteht. */
+/** Familie: die Karte „Vor dem Dienst“, für dieselbe Woche wie die Dienst-Karte (`dran`). */
 export function vorDienstJetzt(): VorDienstSicht | undefined {
 	if (demo.rolle === 'leitung') return undefined;
 	const v = vorDemDienst({
 		wochen: demo.dienstwochen,
+		gottesdienste: alleGottesdienste(),
 		vertretungen: demo.vertretungen,
 		miniIds: meineMiniIds().filter(aktiv),
-		heute: jetztLokal().slice(0, 10)
+		jetzt: jetztLokal()
 	});
 	if (!v) return undefined;
 	return {
@@ -189,6 +202,6 @@ export function vorDienstJetzt(): VorDienstSicht | undefined {
 			const g = demo.minisMerkmale[id]?.gewand;
 			return { id, ...(g !== undefined ? { gewand: g } : {}) };
 		}),
-		oberminis: oberminisDerWoche(v.woche, alleMinis())
+		oberminis: oberminisDerWoche(v, alleMinis())
 	};
 }

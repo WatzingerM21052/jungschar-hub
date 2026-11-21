@@ -390,6 +390,20 @@ describe('VorDienstEinstellung (P9f2b §1.2)', () => {
 		expect(onspeichern).not.toHaveBeenCalled();
 	});
 
+	it('leeres Feld heißt Standardtext: beim Standard „Nichts geändert.“, sonst null (K4)', async () => {
+		const onspeichern = vi.fn(() => true);
+		const r = await render(VorDienstEinstellung, { text: null, onspeichern });
+		await feld().fill('');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(page.getByText('Nichts geändert.')).toBeVisible();
+		expect(onspeichern).not.toHaveBeenCalled();
+		r.unmount();
+		await render(VorDienstEinstellung, { text: 'Bitte pünktlich.', onspeichern });
+		await feld().fill('   ');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern).toHaveBeenCalledWith(null);
+	});
+
 	it('„Auf Standard zurücksetzen“ fragt nach; Abbrechen nichts, Zurücksetzen ruft null', async () => {
 		const onspeichern = vi.fn(() => true);
 		await render(VorDienstEinstellung, { text: 'Bitte pünktlich.', onspeichern });

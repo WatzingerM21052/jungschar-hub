@@ -38,7 +38,12 @@
 	});
 	const laenge = $derived(eingabe.trim().length);
 	const fehler = $derived(vorDienstFehler(eingabe));
-	const geaendert = $derived(eingabe.trim() !== vorDienstText(text));
+	// Leer heißt Standardtext (Review K4): verglichen wird, was die Karte zeigen würde.
+	const geaendert = $derived(vorDienstText(eingabe) !== vorDienstText(text));
+	const zumSpeichern = (t: string): string | null => {
+		const roh = t.trim();
+		return roh === '' || roh === VOR_DIENST_STANDARD ? null : roh;
+	};
 	let zuruecksetzenOffen = $state(false);
 	// Rückmeldung, wenn „Speichern“ nichts zu tun hat (kein Knopf ohne Antwort).
 	let hinweis = $state('');
@@ -72,7 +77,7 @@
 					onaktion={() => {
 						if (fehler) return;
 						if (!geaendert) hinweis = 'Nichts geändert.';
-						else onspeichern(eingabe.trim());
+						else onspeichern(zumSpeichern(eingabe));
 					}}>Speichern</ErfolgKnopf
 				>
 				<Knopf variante="leise" disabled={text === null} onclick={() => (zuruecksetzenOffen = true)}

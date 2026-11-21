@@ -64,7 +64,8 @@
 		flex-direction: column;
 		gap: var(--abstand-1);
 		padding: var(--abstand-2) var(--abstand-3);
-		border: 1px solid var(--warnung-rand);
+		/* Hinweis, keine Warnung (Review K6): Rand wie AufgabenKarte. */
+		border: 1px solid color-mix(in srgb, var(--hinweis) 55%, var(--flaeche));
 		border-radius: var(--radius-mittel);
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
