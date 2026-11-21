@@ -323,6 +323,16 @@ export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = fal
 	return aktuellerPfad === eintragPfad || aktuellerPfad.startsWith(eintragPfad + '/');
 }
 
+/**
+ * Pfad, nach dem die Navigation markiert (P9f2b Block 3, K5): Das Dankesblatt
+ * liegt unter `/minis/danke/…`, gehört für die Leitung (`leitungsSicht` =
+ * `darfPlanFuehren()`, wie der Zurück-Link der Seite) aber zum Minis-Dienstplan.
+ * Sonst bleibt der Pfad, wie er ist.
+ */
+export function navPfad(pfad: string, leitungsSicht: boolean): string {
+	return leitungsSicht && istAktiv('/minis/danke', pfad) ? '/leitung/minis' : pfad;
+}
+
 /** Entfernt den Basispfad (z. B. „/jungschar-hub“ auf GitHub Pages) vom aktuellen Pfad. */
 export function ohneBasis(pfad: string, basis: string): string {
 	const b = basis.replace(/\/$/, '');

@@ -7,11 +7,13 @@
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		eintragAktiv,
 		istAktiv,
 		kategorieAktiv,
+		navPfad,
 		ohneBasis,
 		pcKategorien,
 		uebersichtPfade,
@@ -33,7 +35,10 @@
 	 * AppRahmen sie gar nicht. Seit Rework P4 reine Navigation: Konto,
 	 * Kontowechsel, Hilfe und Einstellungen stehen im Profilmenü.
 	 */
-	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+	// P9f2b K5: Das Dankesblatt markiert bei der Leitung den Minis-Dienstplan.
+	const pfadOhneBasis = $derived(
+		navPfad(ohneBasis(page.url.pathname, resolve('/')), darfPlanFuehren())
+	);
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79): So bleibt die
 	// Navigation beim Wechsel zwischen Leitungsraum und „Meine Kinder“ stabil.
 	const rolle = $derived(navRolle());

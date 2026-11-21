@@ -3,9 +3,13 @@
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import { navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { eintragAktiv, hauptNavigation, ohneBasis } from '#lib/navigation.ts';
+	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
+	import { eintragAktiv, hauptNavigation, navPfad, ohneBasis } from '#lib/navigation.ts';
 
-	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+	// P9f2b K5: Das Dankesblatt markiert bei der Leitung den Minis-Dienstplan.
+	const pfadOhneBasis = $derived(
+		navPfad(ohneBasis(page.url.pathname, resolve('/')), darfPlanFuehren())
+	);
 	// Nach Hauptrolle und Konto (GL zugleich Elternteil), immer genau vier Punkte (Rework P2).
 	const eintraege = $derived(hauptNavigation(navRolle()));
 </script>

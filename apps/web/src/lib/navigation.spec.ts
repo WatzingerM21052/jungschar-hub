@@ -5,6 +5,7 @@ import {
 	menueNavigation,
 	handyNavigation,
 	istAktiv,
+	navPfad,
 	ohneBasis,
 	pcKategorien,
 	kategorieAktiv,
@@ -529,5 +530,32 @@ describe('profilMenue (Rework P4)', () => {
 			'/datenschutz',
 			'/nutzungsbedingungen'
 		]);
+	});
+});
+
+describe('navPfad: Dankesblatt der Leitung (P9f2b Block 3, K5)', () => {
+	const aktiveHandy = (pfad: string) =>
+		hauptNavigation('leitung')
+			.filter((e) => eintragAktiv(e, pfad))
+			.map((e) => e.id);
+	const aktivePc = (pfad: string) =>
+		pcKategorien('leitung', false, ['minis'])
+			.flatMap((b) => (b.art === 'punkt' ? [b.eintrag] : b.eintraege))
+			.filter((e) => eintragAktiv(e, pfad))
+			.map((e) => e.id);
+
+	it('Leitung: /minis/danke/… gehört zum Minis-Dienstplan, nicht zu den Aktivitäten', () => {
+		const pfad = navPfad('/minis/danke/k-elias', true);
+		expect(pfad).toBe('/leitung/minis');
+		expect(aktiveHandy(pfad)).toEqual(['leitung']);
+		expect(aktivePc(pfad)).toEqual(['minisplan']);
+	});
+	it('Familie bzw. ohne Leitungssicht bleibt es bei den Aktivitäten', () => {
+		expect(navPfad('/minis/danke/k-elias', false)).toBe('/minis/danke/k-elias');
+		expect(eintragAktiv(handyNavigation[2], navPfad('/minis/danke/k-elias', false))).toBe(true);
+	});
+	it('andere Pfade bleiben unverändert', () => {
+		for (const p of ['/minis', '/minis/verlauf/k-elias', '/leitung/minis', '/minis-archiv'])
+			expect(navPfad(p, true)).toBe(p);
 	});
 });
