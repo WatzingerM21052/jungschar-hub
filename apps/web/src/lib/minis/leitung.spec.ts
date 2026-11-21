@@ -328,7 +328,7 @@ describe('P9f2b: Gewand in „Bitte erledigen“', () => {
 			[],
 			[],
 			[],
-			[{ meldungId: 'gw1', miniId: 'k-elias', am: '2026-11-20T10:00', groesse: 140 }]
+			[{ meldungId: 'gw1', miniId: 'k-elias', am: '2026-11-20T10:00', groesse: '140' }]
 		);
 		expect(liste.map((e) => e.art)).toEqual(['gewand', 'wartet']);
 		expect(erledigenSchluessel(liste[0])).toBe('gewand-gw1');

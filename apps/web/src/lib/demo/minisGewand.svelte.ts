@@ -16,7 +16,9 @@
 import type { MiniMerkmale } from './minis';
 import type { Dienstwoche } from '../minis/dienstwochen';
 import {
+	gewandGleich,
 	gewandGlockeText,
+	gewandNormal,
 	gewandOffen,
 	istGewandGroesse,
 	type GewandErgebnis,
@@ -53,17 +55,22 @@ const offen = (id: string) =>
 const glockeId = (meldungId: string) => `minis-gewand:${meldungId}`;
 
 /** Gewandgröße eines Kindes: für die eigene Familie oder die Leitung. */
-export function gewandVon(kindId: string): number | undefined {
+export function gewandVon(kindId: string): string | undefined {
 	if (!istMeinMini(kindId) && !darfPlanFuehren()) return undefined;
 	return demo.minisMerkmale[kindId]?.gewand;
 }
 
-/** Leitung: Größe setzen (null = nicht bekannt). Neue Größen kommen mit Datum in den Verlauf. */
-export function gewandSetzen(kindId: string, groesse: number | null): Umkehr | null {
+/**
+ * Leitung: Größe setzen (null = nicht bekannt). Freitext (P9f2c): getrimmt,
+ * 1–10 Zeichen; dieselbe Größe ohne Groß/Klein und Leerzeichen ändert nichts.
+ * Neue Größen kommen mit Datum in den Verlauf.
+ */
+export function gewandSetzen(kindId: string, eingabe: string | null): Umkehr | null {
 	if (!darfPlanFuehren() || !aktiv(kindId)) return null;
-	if (groesse !== null && !istGewandGroesse(groesse)) return null;
+	if (eingabe !== null && !istGewandGroesse(eingabe)) return null;
+	const groesse = eingabe === null ? null : gewandNormal(eingabe);
 	const alt: MiniMerkmale = { ...(demo.minisMerkmale[kindId] ?? {}) };
-	if ((alt.gewand ?? null) === groesse) return null;
+	if (groesse === null ? alt.gewand === undefined : gewandGleich(alt.gewand, groesse)) return null;
 	const neu: MiniMerkmale = { ...alt };
 	if (groesse === null) delete neu.gewand;
 	else neu.gewand = groesse;
@@ -137,10 +144,12 @@ export function gewandErledigen(meldungId: string, e: GewandErgebnis): Umkehr | 
 	const m = demo.minisGewandMeldungen.find((x) => x.id === meldungId);
 	if (!m || !gewandOffen(m) || !aktiv(m.miniId)) return null;
 	if (e.ergebnis === 'neu' && !istGewandGroesse(e.groesse)) return null;
-	// Die schon eingetragene Größe heißt „passt noch“ (Review K3): nichts geändert.
+	// Die schon eingetragene Größe heißt „passt noch“ (Review K3; P9f2c: ohne Groß/Klein und Leerzeichen).
 	const ergebnis: GewandErgebnis =
-		e.ergebnis === 'neu' && e.groesse === demo.minisMerkmale[m.miniId]?.gewand
-			? { ergebnis: 'passt' }
+		e.ergebnis === 'neu'
+			? gewandGleich(e.groesse, demo.minisMerkmale[m.miniId]?.gewand)
+				? { ergebnis: 'passt' }
+				: { ergebnis: 'neu', groesse: gewandNormal(e.groesse) }
 			: e;
 	const groesseZurueck =
 		ergebnis.ergebnis === 'neu' ? gewandSetzen(m.miniId, ergebnis.groesse) : null;
@@ -179,7 +188,7 @@ export function vorDienstTextSetzen(text: string | null): Umkehr | null {
 export type VorDienstSicht = {
 	text: string;
 	woche: Dienstwoche;
-	kinder: { id: string; gewand?: number }[];
+	kinder: { id: string; gewand?: string }[];
 	oberminis: string[];
 };
 

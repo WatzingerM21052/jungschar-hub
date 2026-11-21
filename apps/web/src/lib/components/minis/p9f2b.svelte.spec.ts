@@ -313,7 +313,7 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 	it('Text, Gewand und Obermini; ohne Vorschau kein Zeitraum', async () => {
 		await render(VorDemDienst, {
 			...basis,
-			kinder: [{ name: 'Elias', gewand: 140 }],
+			kinder: [{ name: 'Elias', gewand: '140' }],
 			oberminis: ['Hannah']
 		});
 		const teil = page.getByRole('region', { name: 'Vor dem Dienst' });
@@ -334,7 +334,7 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 		await unmount();
 		await render(VorDemDienst, {
 			...basis,
-			kinder: [{ name: 'Elias', gewand: 140 }],
+			kinder: [{ name: 'Elias', gewand: '140' }],
 			oberminis: []
 		});
 		await expect.element(page.getByText(/^Obermini/)).not.toBeInTheDocument();
@@ -343,7 +343,7 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 		await render(VorDemDienst, {
 			...basis,
 			fuerKind: true,
-			kinder: [{ name: 'Jonas', gewand: 130 }, { name: 'Mia' }],
+			kinder: [{ name: 'Jonas', gewand: '130' }, { name: 'Mia' }],
 			oberminis: []
 		});
 		await expect.element(page.getByText('Jonas · Gewand: 130')).toBeVisible();
@@ -354,7 +354,7 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 			...basis,
 			zeitraum: 'Beispielwoche',
 			vorschau: true,
-			kinder: [{ name: 'Elias', gewand: 140 }],
+			kinder: [{ name: 'Elias', gewand: '140' }],
 			oberminis: ['Hannah']
 		});
 		const teil = page.getByRole('region', { name: 'Vorschau: Vor dem Dienst' });
@@ -363,7 +363,7 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 });
 
 describe('GewandDialog (P9f2b §1.1)', () => {
-	const basis = { offen: true, name: 'Elias', fuerKind: false, gewand: 140, onzurueck: () => {} };
+	const basis = { offen: true, name: 'Elias', fuerKind: false, gewand: '140', onzurueck: () => {} };
 	it('mittel, Größe, Messhinweis, „Gewand wird zu klein“ ruft onmelden; nur „Fertig“', async () => {
 		const onmelden = vi.fn();
 		await render(GewandDialog, {
@@ -1181,8 +1181,8 @@ describe('MiniVerlauf (Task 14, §4.2)', () => {
 		const d = {
 			...VERLAUF_TESTDATEN,
 			gewandVerlauf: [
-				{ miniId: 'k-elias', am, groesse: 140 },
-				{ miniId: 'k-elias', am, groesse: 146 }
+				{ miniId: 'k-elias', am, groesse: '140' },
+				{ miniId: 'k-elias', am, groesse: '146' }
 			],
 			merkmalVerlauf: [
 				{ miniId: 'k-elias', am, art: 'obermini' as const, wert: true },

@@ -25,7 +25,7 @@
 		offen?: boolean;
 		name: string;
 		fuerKind: boolean;
-		gewand: number | undefined;
+		gewand: string | undefined;
 		gemeldet: boolean;
 		darfMelden: boolean;
 		darfZurueckziehen: boolean;

@@ -3,6 +3,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -103,10 +104,13 @@
 		offeneGewandMeldungen
 	} from '#lib/demo/minisGewand.svelte.ts';
 	import {
-		GEWAND_GROESSEN,
-		GEWAND_MAX,
+		GEWAND_MAX_ZEICHEN,
+		GEWAND_VORSCHLAEGE,
+		gewandGleich,
 		gewandMeldungTitel,
-		istGewandGroesse
+		gewandNormal,
+		istGewandGroesse,
+		naechsteGewandGroesse
 	} from '#lib/minis/gewand.ts';
 	import {
 		ausgabeTitelVon,
@@ -550,15 +554,13 @@
 	let erledigenKopf = $state<HTMLElement>();
 	// Nachtrag F2/F7: „kann doch nicht“ zur Kenntnis nehmen.
 	/*
-	 * Gewand (P9f2b §1.1): je Meldung eine Auswahl „Neue Größe“ (vorgewählt die
-	 * nächste über der jetzigen), dazu „Erledigt“ und „Passt noch“. Werte als
-	 * Text im <select>, erst beim Erledigen als Zahl.
+	 * Gewand (P9f2b §1.1, P9f2c): je Meldung ein Auswahlfeld „Neue Größe“
+	 * (Freitext, vorgeschlagen die nächste über der jetzigen), dazu „Erledigt“
+	 * und „Passt noch“.
 	 */
 	let neueGroessen = $state<Record<string, string>>({});
-	const vorschlagGroesse = (g: number | undefined) =>
-		String(g === undefined ? 140 : Math.min(g + 5, GEWAND_MAX));
-	const neueGroesse = (meldungId: string, g: number | undefined) =>
-		neueGroessen[meldungId] ?? vorschlagGroesse(g);
+	const neueGroesse = (meldungId: string, g: string | undefined) =>
+		neueGroessen[meldungId] ?? naechsteGewandGroesse(g);
 	/*
 	 * Abschied (P9f2b §3.2): „Bestätigen“ fragt mit den Folgen nach (ab dem
 	 * Tag, nie vor heute), „Nachfragen“ vermerkt nur, „Doch nicht“ fragt nach
@@ -596,9 +598,10 @@
 		});
 	}
 
-	function gewandNeu(meldungId: string, miniId: string, groesse: number) {
+	function gewandNeu(meldungId: string, miniId: string, eingabe: string) {
 		// Dieselbe Größe gilt als „passt noch“ (Review K3), die Meldung sagt dann nur „Erledigt“.
-		const gleich = groesse === gewandVon(miniId);
+		const groesse = gewandNormal(eingabe);
+		const gleich = gewandGleich(groesse, gewandVon(miniId));
 		const umkehr = gewandErledigen(meldungId, { ergebnis: 'neu', groesse });
 		if (umkehr)
 			melden(
@@ -857,29 +860,26 @@
 												status={{ ton: 'wartet', text: 'wartet' }}
 											>
 												{#snippet knoepfe()}
-													<select
-														class="groesse-wahl"
-														aria-label="Neue Größe für {wer}"
-														value={wahl}
-														onchange={(ev) =>
-															(neueGroessen = {
-																...neueGroessen,
-																[e.meldungId]: ev.currentTarget.value
-															})}
-													>
-														{#each GEWAND_GROESSEN as g (g)}
-															<option value={String(g)}>{g}</option>
-														{/each}
-													</select>
+													<span class="groesse-wahl">
+														<Auswahlfeld
+															aria-label="Neue Größe für {wer}"
+															vorschlaege={GEWAND_VORSCHLAEGE}
+															listeName="Gewandgrößen"
+															maxlength={GEWAND_MAX_ZEICHEN}
+															wert={wahl}
+															oneingabe={(w) =>
+																(neueGroessen = { ...neueGroessen, [e.meldungId]: w })}
+														/>
+													</span>
 													<ErfolgKnopf
 														variante="haupt"
 														aria-label="Erledigt: Gewand von {wer} auf {wahl}"
 														ansage="Erledigt"
-														pruefen={() => istGewandGroesse(Number(wahl))}
+														pruefen={() => istGewandGroesse(wahl)}
 														gesperrt={laeuftSache === schluessel}
 														onlaeuft={laeuftIn(schluessel)}
 														fokusZiel={() => erledigenKopf}
-														onaktion={() => gewandNeu(e.meldungId, e.miniId, Number(wahl))}
+														onaktion={() => gewandNeu(e.meldungId, e.miniId, wahl)}
 														>Erledigt</ErfolgKnopf
 													>
 													<ErfolgKnopf
@@ -1428,13 +1428,9 @@
 	}
 	/* P9f2b: Auswahl „Neue Größe“ in der Gewand-Zeile, 44 px wie die Knöpfe. */
 	.groesse-wahl {
-		min-height: 44px;
-		padding: 0 var(--abstand-2);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
+		display: flex;
+		width: 9.5rem;
+		max-width: 100%;
 	}
 	.sachen {
 		list-style: none;

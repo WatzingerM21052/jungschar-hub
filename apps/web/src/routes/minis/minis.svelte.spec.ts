@@ -583,7 +583,7 @@ describe('Abschied (P9f2b §3)', () => {
 		const ab = tagPlus(heute(), 14);
 		demo.minisMerkmale = {
 			...demo.minisMerkmale,
-			'k-jonas': { gewand: 130, ausgeschieden: { am: ab, gemeldetVon: 'familie' } }
+			'k-jonas': { gewand: '130', ausgeschieden: { am: ab, gemeldetVon: 'familie' } }
 		};
 		demo.minisAbschiede = [
 			{
@@ -606,7 +606,7 @@ describe('Abschied (P9f2b §3)', () => {
 		anmelden('eltern');
 		demo.minisMerkmale = {
 			...demo.minisMerkmale,
-			'k-jonas': { gewand: 130, ausgeschieden: { am: heute(), gemeldetVon: 'leitung' } }
+			'k-jonas': { gewand: '130', ausgeschieden: { am: heute(), gemeldetVon: 'leitung' } }
 		};
 		demo.minisAbschiede = [
 			{

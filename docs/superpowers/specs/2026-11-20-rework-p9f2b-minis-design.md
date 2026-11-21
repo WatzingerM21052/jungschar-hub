@@ -94,6 +94,12 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 ### 1.1 Gewandgröße
 - `MiniMerkmale` bekommt `gewand?: number` (Länge in cm). Erlaubt: 100–180 in 5er-Schritten;
   fehlt der Wert: „nicht bekannt“.
+  *Geändert P9f2c (Issue #145):* `gewand?: string`, Freitext (getrimmt, 1–10 Zeichen), weil Pfarren
+  in cm („170“), Konfektion („M“) oder Nummern („2“) messen. Eingabe über das Auswahlfeld mit
+  Vorschlägen in drei Gruppen (100–180 in 5er, XS–XXL, 1–6); passt ein Vorschlag ohne Groß/Klein,
+  gilt seine Schreibweise („m“ → „M“). „Dieselbe Größe“ (unverändert speichern, „Erledigt“ =
+  „Passt noch“) vergleicht ohne Groß/Klein und Leerzeichen. Vorschlag beim Erledigen: nächste Größe
+  derselben Reihe (140 → 145, M → L, 2 → 3), sonst unverändert. Alte Zahlenwerte bleiben gültig.
 - Leitung pflegt die Größe in der Mini-Liste auf `/leitung/minis` (Auswahl, Erfolgs-Knopf beim Speichern).
 - Familie sieht die Größe beim eigenen Kind auf `/minis` und kann „Gewand wird zu klein“ melden
   (Erfolgs-Knopf, Hinweis „Gemessen wird vom Hals bis knapp über den Knöchel.“). Eine offene Meldung je

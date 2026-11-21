@@ -494,10 +494,10 @@ describe('P9f2b Abschied – Review Block 3', () => {
 		const u = verabschieden('k-elias', w.beginn)!;
 		const x = demo.dienstwochen.find((y) => y.id === w.id)!;
 		x.minis = [...x.minis, 'k-sophie'];
-		demo.minisMerkmale['k-elias'] = { ...demo.minisMerkmale['k-elias'], gewand: 155 };
+		demo.minisMerkmale['k-elias'] = { ...demo.minisMerkmale['k-elias'], gewand: '155' };
 		u();
 		expect(x.minis).toEqual(expect.arrayContaining(['k-elias', 'k-sophie']));
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(155);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('155');
 		expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeUndefined();
 	});
 

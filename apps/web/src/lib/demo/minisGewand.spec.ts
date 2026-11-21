@@ -40,29 +40,31 @@ describe('P9f2b Gewand', () => {
 
 	it('Leitung setzt die Größe, Verlauf mit Datum, Umkehr; ungültig oder als Familie: null', () => {
 		alsLeitung();
-		expect(gewandSetzen('k-elias', 142)).toBeNull();
-		expect(gewandSetzen('k-elias', 140)).toBeNull(); // unverändert
-		const u = gewandSetzen('k-elias', 145);
+		expect(gewandSetzen('k-elias', '')).toBeNull();
+		expect(gewandSetzen('k-elias', '12345678901')).toBeNull();
+		expect(gewandSetzen('k-elias', '140')).toBeNull(); // unverändert
+		expect(gewandSetzen('k-elias', ' 140 ')).toBeNull(); // unverändert (getrimmt)
+		const u = gewandSetzen('k-elias', '145');
 		expect(u).not.toBeNull();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(145);
-		expect(demo.minisGewandVerlauf.at(-1)).toMatchObject({ miniId: 'k-elias', groesse: 145 });
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('145');
+		expect(demo.minisGewandVerlauf.at(-1)).toMatchObject({ miniId: 'k-elias', groesse: '145' });
 		u!();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		expect(demo.minisGewandVerlauf).toHaveLength(0);
 		expect(gewandSetzen('k-elias', null)).not.toBeNull();
 		expect(demo.minisMerkmale['k-elias'].gewand).toBeUndefined();
 		expect(demo.minisMerkmale['k-elias'].obermini).toBe(true);
-		expect(gewandSetzen('k-gibtsnicht', 140)).toBeNull();
+		expect(gewandSetzen('k-gibtsnicht', '140')).toBeNull();
 		alsElias();
-		expect(gewandSetzen('k-elias', 150)).toBeNull();
+		expect(gewandSetzen('k-elias', '150')).toBeNull();
 	});
 
 	it('Größe sehen: eigenes Kind und Leitung, fremdes Kind nicht', () => {
 		alsElias();
-		expect(gewandVon('k-elias')).toBe(140);
+		expect(gewandVon('k-elias')).toBe('140');
 		expect(gewandVon('k-hannah')).toBeUndefined();
 		alsLeitung();
-		expect(gewandVon('k-hannah')).toBe(135);
+		expect(gewandVon('k-hannah')).toBe('135');
 	});
 
 	it('Familie meldet einmal, zieht zurück, Umkehr; fremdes Kind: null', () => {
@@ -70,7 +72,7 @@ describe('P9f2b Gewand', () => {
 		expect(darfGewandMelden('k-elias')).toBe(true);
 		const u = gewandMelden('k-elias');
 		expect(u).not.toBeNull();
-		expect(offeneGewandMeldung('k-elias')).toMatchObject({ miniId: 'k-elias', groesse: 140 });
+		expect(offeneGewandMeldung('k-elias')).toMatchObject({ miniId: 'k-elias', groesse: '140' });
 		expect(darfGewandMelden('k-elias')).toBe(false);
 		expect(gewandMelden('k-elias')).toBeNull();
 		expect(gewandMelden('k-hannah')).toBeNull();
@@ -91,19 +93,22 @@ describe('P9f2b Gewand', () => {
 		gewandMelden('k-elias');
 		alsLeitung();
 		const [m] = offeneGewandMeldungen();
-		const u = gewandErledigen(m.id, { ergebnis: 'neu', groesse: 145 });
+		const u = gewandErledigen(m.id, { ergebnis: 'neu', groesse: '145' });
 		expect(u).not.toBeNull();
 		expect(gewandErledigen(m.id, { ergebnis: 'passt' })).toBeNull();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(145);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('145');
 		expect(offeneGewandMeldungen()).toHaveLength(0);
-		expect(demo.minisGewandMeldungen[0].erledigt).toMatchObject({ ergebnis: 'neu', groesse: 145 });
+		expect(demo.minisGewandMeldungen[0].erledigt).toMatchObject({
+			ergebnis: 'neu',
+			groesse: '145'
+		});
 		const glocke = demo.meldungen.find((x) => x.id === `minis-gewand:${m.id}`);
 		expect(glocke?.text).toBe('Gewandgröße aktualisiert: 145');
 		expect(glocke?.text).not.toContain('Elias');
 		expect(glocke?.an).toEqual(kennungenFuerKind('k-elias'));
 		u!();
 		expect(offeneGewandMeldungen()).toHaveLength(1);
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		expect(demo.meldungen.some((x) => x.id === `minis-gewand:${m.id}`)).toBe(false);
 	});
 
@@ -114,12 +119,29 @@ describe('P9f2b Gewand', () => {
 		expect(gewandErledigen(id, { ergebnis: 'passt' })).toBeNull();
 		expect(offeneGewandMeldungen()).toEqual([]);
 		alsLeitung();
-		expect(gewandErledigen(id, { ergebnis: 'neu', groesse: 142 })).toBeNull();
+		expect(gewandErledigen(id, { ergebnis: 'neu', groesse: '   ' })).toBeNull();
 		expect(gewandErledigen(id, { ergebnis: 'passt' })).not.toBeNull();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		expect(demo.meldungen.find((x) => x.id === `minis-gewand:${id}`)?.text).toBe(
 			'Das Gewand passt laut Minis-Verantwortlichen noch.'
 		);
+	});
+
+	it('P9f2c: Freitext „m“ wird „M“, „x l“ gleich „XL“; Glocke mit der Größe', () => {
+		alsLeitung();
+		expect(gewandSetzen('k-elias', ' m ')).not.toBeNull();
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('M');
+		expect(gewandSetzen('k-elias', 'M')).toBeNull();
+		expect(gewandSetzen('k-elias', 'Gr. 3')).not.toBeNull();
+		expect(gewandVon('k-elias')).toBe('Gr. 3');
+		expect(gewandSetzen('k-elias', 'XL')).not.toBeNull();
+		alsElias();
+		gewandMelden('k-elias');
+		alsLeitung();
+		const [m] = offeneGewandMeldungen();
+		expect(m.groesse).toBe('XL');
+		gewandErledigen(m.id, { ergebnis: 'neu', groesse: 'x l' });
+		expect(demo.minisGewandMeldungen[0].erledigt).toMatchObject({ ergebnis: 'passt' });
 	});
 
 	it('„Erledigt“ mit der schon eingetragenen Größe gilt als „passt noch“ (K3)', () => {
@@ -127,7 +149,7 @@ describe('P9f2b Gewand', () => {
 		gewandMelden('k-elias');
 		alsLeitung();
 		const [m] = offeneGewandMeldungen();
-		expect(gewandErledigen(m.id, { ergebnis: 'neu', groesse: 140 })).not.toBeNull();
+		expect(gewandErledigen(m.id, { ergebnis: 'neu', groesse: '140' })).not.toBeNull();
 		expect(demo.minisGewandMeldungen[0].erledigt).toMatchObject({ ergebnis: 'passt' });
 		expect(demo.minisGewandVerlauf).toEqual([]);
 		expect(demo.meldungen.find((x) => x.id === `minis-gewand:${m.id}`)?.text).toBe(
@@ -174,7 +196,7 @@ describe('P9f2b Gewand', () => {
 		expect(vorDienstJetzt()).toEqual({
 			text: VOR_DIENST_STANDARD,
 			woche: expect.objectContaining({ id: 'dw-test' }),
-			kinder: [{ id: 'k-elias', gewand: 140 }],
+			kinder: [{ id: 'k-elias', gewand: '140' }],
 			oberminis: ['k-elias', 'k-hannah']
 		});
 		alsLeitung();

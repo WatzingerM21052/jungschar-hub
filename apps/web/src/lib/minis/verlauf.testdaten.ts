@@ -96,7 +96,7 @@ export const VERLAUF_TESTDATEN: VerlaufDaten = {
 	],
 	probenAntworten: [{ terminId: 'p-1', miniId: 'k-elias', kommt: true }],
 	ferienAbfragen: [],
-	gewandVerlauf: [{ id: 'gv-1', miniId: 'k-elias', am: '2026-01-10T10:00', groesse: 145 }],
+	gewandVerlauf: [{ id: 'gv-1', miniId: 'k-elias', am: '2026-01-10T10:00', groesse: '145' }],
 	gewandMeldungen: [],
 	merkmalVerlauf: [
 		{ id: 'mv-1', miniId: 'k-elias', am: '2025-08-20T10:00', art: 'inVorbereitung', wert: false },

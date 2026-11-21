@@ -137,11 +137,15 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
 		const d = dialog('Gewandgröße von Elias');
 		await expect.element(d).toHaveAttribute('data-groesse', 'mittel');
-		const wahl = d.getByRole('combobox', { name: 'Größe' });
-		const optionen = [...(wahl.element() as HTMLSelectElement).options].map((o) => o.text);
-		expect(optionen[0]).toBe('nicht bekannt');
-		expect(optionen.slice(1)).toEqual(Array.from({ length: 17 }, (_, i) => String(100 + i * 5)));
-		await wahl.selectOptions('145');
+		// P9f2c: Freitext mit echtem Dropdown (Länge, Größe, Nummer).
+		const wahl = d.getByRole('combobox', { name: /^Größe/ });
+		await expect.element(wahl).toHaveValue('140');
+		await wahl.click();
+		await expect.element(page.getByRole('listbox', { name: 'Gewandgrößen' })).toBeVisible();
+		for (const g of ['Länge in cm', 'Größe', 'Nummer'])
+			await expect.element(page.getByRole('group', { name: g, exact: true })).toBeVisible();
+		await page.getByRole('option', { name: '145' }).click();
+		await expect.element(wahl).toHaveValue('145');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(d).not.toBeInTheDocument();
 		const m = meldungen.liste.at(-1)!;
@@ -156,14 +160,32 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
 		const d = dialog('Gewandgröße von Elias');
-		await d.getByRole('combobox', { name: 'Größe' }).selectOptions('150');
+		await d.getByRole('combobox', { name: /^Größe/ }).fill('150');
 		await d.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		await d.getByRole('combobox', { name: /^Größe/ }).fill(' 140 ');
 		await d.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(d.getByText('Das ist schon die eingetragene Größe.')).toBeVisible();
 		expect(demo.minisGewandVerlauf).toEqual([]);
+	});
+
+	it('P9f2c: Freitext „m“ wird „M“, leer heißt „nicht bekannt“', async () => {
+		meldungen.liste = [];
+		await render(MinisPflegen);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		const d = dialog('Gewandgröße von Elias');
+		await d.getByRole('combobox', { name: /^Größe/ }).fill('m');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(zeile('Elias').getByText('Gewand: M')).toBeVisible();
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		await d.getByRole('combobox', { name: /^Größe/ }).fill('');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(zeile('Elias').getByText('Gewand: nicht bekannt')).toBeVisible();
+		expect(meldungen.liste.at(-1)?.text).toBe('Gewandgröße von Elias: nicht bekannt.');
 	});
 
 	it('Einstellungen: Text der Karte speichern', async () => {

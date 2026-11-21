@@ -41,8 +41,8 @@ import { startKinder } from './verwaltung';
 export type MiniMerkmale = {
 	obermini?: true;
 	inVorbereitung?: true;
-	/** P9f2b: Gewandlänge in cm (100–180, 5er-Schritte). */
-	gewand?: number;
+	/** P9f2b/P9f2c: Gewandgröße als Freitext (z. B. „140“, „M“, „2“; 1–10 Zeichen). */
+	gewand?: string;
 	/** P9f2b §3.3: ab `am` kein aktiver Mini mehr (Daten bleiben). */
 	ausgeschieden?: Ausgeschieden;
 };
@@ -92,10 +92,10 @@ export type PlanGottesdienst = Gottesdienst & { ort: string; hinweis?: string };
  * ohne, damit „nicht bekannt“ in der Demo vorkommt.
  */
 export const startMinisMerkmale: Record<string, MiniMerkmale> = {
-	'k-elias': { obermini: true, gewand: 140 },
-	'k-hannah': { obermini: true, gewand: 135 },
-	'k-katharina': { obermini: true, gewand: 150 },
-	'k-jonas': { gewand: 130 },
+	'k-elias': { obermini: true, gewand: '140' },
+	'k-hannah': { obermini: true, gewand: '135' },
+	'k-katharina': { obermini: true, gewand: '150' },
+	'k-jonas': { gewand: '130' },
 	'k-amelie': { inVorbereitung: true },
 	'k-rafael': { inVorbereitung: true }
 };

@@ -108,8 +108,8 @@ describe('P9f2b Verlauf – Daten aus dem Zustand', () => {
 		alsLeitung();
 		expect(merkmalSetzen('k-theo', 'obermini', true)).not.toBeNull();
 		expect(merkmalSetzen('k-theo', 'obermini', false)).not.toBeNull();
-		expect(gewandSetzen('k-theo', 140)).not.toBeNull();
-		expect(gewandSetzen('k-theo', 150)).not.toBeNull();
+		expect(gewandSetzen('k-theo', '140')).not.toBeNull();
+		expect(gewandSetzen('k-theo', '150')).not.toBeNull();
 		const merkmalIds = demo.minisMerkmalVerlauf.map((m) => m.id);
 		const gewandIds = demo.minisGewandVerlauf.map((g) => g.id);
 		expect(new Set(merkmalIds).size).toBe(2);

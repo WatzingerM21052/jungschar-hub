@@ -161,7 +161,7 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 					betrifft: 'uebernimmt'
 				}
 			],
-			gewandMeldungen: [{ id: 'gm-1', miniId: 'k-elias', am: '2026-01-05T10:00', groesse: 140 }],
+			gewandMeldungen: [{ id: 'gm-1', miniId: 'k-elias', am: '2026-01-05T10:00', groesse: '140' }],
 			ferienAbfragen: [
 				{
 					id: 'fa-1',
@@ -303,12 +303,12 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 	it('Gewand-Meldungen: gemeldet, neue Größe, passt noch', () => {
 		const d = mit({
 			gewandMeldungen: [
-				{ id: 'gm-1', miniId: 'k-elias', am: '2025-11-05T10:00', groesse: 140 },
+				{ id: 'gm-1', miniId: 'k-elias', am: '2025-11-05T10:00', groesse: '140' },
 				{
 					id: 'gm-2',
 					miniId: 'k-elias',
 					am: '2026-01-05T10:00',
-					erledigt: { am: '2026-01-10T10:00', ergebnis: 'neu', groesse: 145 }
+					erledigt: { am: '2026-01-10T10:00', ergebnis: 'neu', groesse: '145' }
 				},
 				{
 					id: 'gm-3',
@@ -495,9 +495,9 @@ describe('Verlauf je Mini (P9f2b §4)', () => {
 		const d = mit({
 			// Alte Einträge ohne eigene ID (Rückfall: Index) und neue mit ID.
 			gewandVerlauf: [
-				{ miniId: 'k-elias', am, groesse: 140 },
-				{ miniId: 'k-elias', am, groesse: 146 },
-				{ id: 'gv-1', miniId: 'k-elias', am, groesse: 150 }
+				{ miniId: 'k-elias', am, groesse: '140' },
+				{ miniId: 'k-elias', am, groesse: '146' },
+				{ id: 'gv-1', miniId: 'k-elias', am, groesse: '150' }
 			],
 			merkmalVerlauf: [
 				{ miniId: 'k-elias', am, art: 'obermini', wert: true },

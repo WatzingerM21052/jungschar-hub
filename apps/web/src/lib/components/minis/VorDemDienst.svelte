@@ -19,7 +19,7 @@
 	}: {
 		text: string;
 		zeitraum: string;
-		kinder: { name: string; gewand?: number }[];
+		kinder: { name: string; gewand?: string }[];
 		oberminis: string[];
 		/** Eltern bzw. mehrere Kinder: je Zeile der Name davor. */
 		fuerKind: boolean;
@@ -29,7 +29,7 @@
 	const uid = $props.id();
 	// Svelte kürzt Leerraum an Blockrändern: Trenner als Ausdruck.
 	const TRENNER = ' · ';
-	const gewandZeile = (k: { gewand?: number }) =>
+	const gewandZeile = (k: { gewand?: string }) =>
 		k.gewand === undefined ? 'Gewandgröße noch nicht eingetragen' : `Gewand: ${k.gewand}`;
 </script>
 

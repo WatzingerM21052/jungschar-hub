@@ -23,7 +23,16 @@
 	} from '#lib/demo/minisAbschied.svelte.ts';
 	import { abschiedFolgenText, tagMonat } from '#lib/minis/abschied.ts';
 	import { gewandSetzen, vorDienstTextSetzen } from '#lib/demo/minisGewand.svelte.ts';
-	import { GEWAND_GROESSEN, GEWAND_MESSHINWEIS, gewandText } from '#lib/minis/gewand.ts';
+	import {
+		GEWAND_MAX_ZEICHEN,
+		GEWAND_MESSHINWEIS,
+		GEWAND_VORSCHLAEGE,
+		gewandGleich,
+		gewandNormal,
+		gewandText
+	} from '#lib/minis/gewand.ts';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
+	import Feld from '#lib/components/Feld.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		alleGottesdienste,
@@ -227,9 +236,9 @@
 	}
 
 	/*
-	 * Gewandgröße (P9f2b §1.1): Auswahl im Dialog (mittel). Werte als Text im
-	 * <select> („“ = nicht bekannt), erst beim Speichern als Zahl (kein
-	 * @bind-Kulturbug). Unverändert: Hinweis statt stillem Knopf.
+	 * Gewandgröße (P9f2b §1.1, P9f2c): Freitext mit Vorschlägen im Dialog
+	 * (mittel). Leer = „nicht bekannt“. Unverändert (ohne Groß/Klein und
+	 * Leerzeichen): Hinweis statt stillem Knopf.
 	 */
 	let gewandOffen = $state(false);
 	let gewandMini = $state('');
@@ -239,20 +248,24 @@
 	function gewandOeffnen(id: string) {
 		gewandMini = id;
 		const g = gewandJetzt(id);
-		gewandWahl = g === undefined ? '' : String(g);
+		gewandWahl = g ?? '';
 		gewandFehler = '';
 		gewandOffen = true;
 	}
 	function gewandPruefen(): boolean {
 		const g = gewandJetzt(gewandMini);
+		const neu = gewandNormal(gewandWahl);
 		gewandFehler =
-			gewandWahl === (g === undefined ? '' : String(g))
-				? 'Das ist schon die eingetragene Größe.'
-				: '';
+			neu.length > GEWAND_MAX_ZEICHEN
+				? `Höchstens ${GEWAND_MAX_ZEICHEN} Zeichen.`
+				: (neu === '' ? g === undefined : gewandGleich(g, neu))
+					? 'Das ist schon die eingetragene Größe.'
+					: '';
 		return !gewandFehler;
 	}
 	function gewandSpeichern() {
-		const wahl = gewandWahl === '' ? null : Number(gewandWahl);
+		const roh = gewandNormal(gewandWahl);
+		const wahl = roh === '' ? null : roh;
 		const umkehr = gewandSetzen(gewandMini, wahl);
 		if (umkehr)
 			melden(`Gewandgröße von ${name(gewandMini)}: ${gewandText(wahl ?? undefined)}.`, {
@@ -515,16 +528,24 @@
 	onbestaetigen={gewandSpeichern}
 >
 	<div class="felder">
-		<label class="feld">
-			<span>Größe</span>
-			<select bind:value={gewandWahl} onchange={() => (gewandFehler = '')}>
-				<option value="">nicht bekannt</option>
-				{#each GEWAND_GROESSEN as g (g)}
-					<option value={String(g)}>{g}</option>
-				{/each}
-			</select>
-		</label>
-		{#if gewandFehler}<p class="fehler" role="alert">{gewandFehler}</p>{/if}
+		<Feld
+			id="gewand-groesse"
+			label="Größe"
+			hilfe="Länge in cm, Größe oder Nummer, z. B. 140, M oder 2. Leer lassen = nicht bekannt."
+			fehler={gewandFehler}
+		>
+			{#snippet children(a)}
+				<Auswahlfeld
+					{...a}
+					vorschlaege={GEWAND_VORSCHLAEGE}
+					listeName="Gewandgrößen"
+					maxlength={GEWAND_MAX_ZEICHEN}
+					placeholder="nicht bekannt"
+					bind:wert={gewandWahl}
+					oneingabe={() => (gewandFehler = '')}
+				/>
+			{/snippet}
+		</Feld>
 	</div>
 </Bestaetigung>
 

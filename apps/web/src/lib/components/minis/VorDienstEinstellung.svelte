@@ -90,7 +90,7 @@
 			vorschau
 			text={vorDienstText(eingabe)}
 			zeitraum="Beispielwoche"
-			kinder={[{ name: 'Elias', gewand: 140 }]}
+			kinder={[{ name: 'Elias', gewand: '140' }]}
 			oberminis={['Hannah']}
 			fuerKind={false}
 		/>

@@ -368,15 +368,15 @@ describe('Merkmale', () => {
 		expect(demo.minisMerkmale['k-theo']).toBeUndefined();
 		merkmalSetzen('k-elias', 'obermini', false);
 		// P9f2b: Die Gewandgröße bleibt stehen.
-		expect(demo.minisMerkmale['k-elias']).toEqual({ gewand: 140 });
+		expect(demo.minisMerkmale['k-elias']).toEqual({ gewand: '140' });
 	});
 
 	it('P9f2b: Obermini aus lässt die Gewandgröße stehen, Umkehr stellt beides her', () => {
 		const umkehr = merkmalSetzen('k-elias', 'obermini', false);
 		expect(umkehr).not.toBeNull();
-		expect(demo.minisMerkmale['k-elias']).toEqual({ gewand: 140 });
+		expect(demo.minisMerkmale['k-elias']).toEqual({ gewand: '140' });
 		umkehr!();
-		expect(demo.minisMerkmale['k-elias']).toEqual({ obermini: true, gewand: 140 });
+		expect(demo.minisMerkmale['k-elias']).toEqual({ obermini: true, gewand: '140' });
 	});
 
 	it('ein altes Rückgängig greift nicht mehr nach einer späteren Änderung', () => {

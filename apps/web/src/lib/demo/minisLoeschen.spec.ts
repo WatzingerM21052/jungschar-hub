@@ -60,7 +60,7 @@ const verlaufText = (id: string) => {
 function eliasUeberall() {
 	alsLeitung();
 	merkmalSetzen(WEG, 'obermini', false);
-	gewandSetzen(WEG, 150);
+	gewandSetzen(WEG, '150');
 	const a = demo.minisAnwesenheit.find((x) => x.da.includes(WEG))!;
 	const basis = { dienstwocheId: a.dienstwocheId, gottesdienstId: a.gottesdienstId };
 	const am = jetztLokal();

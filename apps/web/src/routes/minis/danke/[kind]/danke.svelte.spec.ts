@@ -18,7 +18,7 @@ function jonasVerabschiedet() {
 	const heute = jetztLokal().slice(0, 10);
 	demo.minisMerkmale = {
 		...demo.minisMerkmale,
-		'k-jonas': { gewand: 130, ausgeschieden: { am: heute, gemeldetVon: 'leitung' } }
+		'k-jonas': { gewand: '130', ausgeschieden: { am: heute, gemeldetVon: 'leitung' } }
 	};
 	demo.minisAbschiede = [
 		{

@@ -38,7 +38,7 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 		.getByRole('listitem')
 		.filter({ hasText: 'Elias: Gewand wird zu klein (jetzt 140)' });
 	await expect(sache).toBeVisible();
-	await sache.getByRole('combobox', { name: 'Neue Größe für Elias' }).selectOption('145');
+	await sache.getByRole('combobox', { name: 'Neue Größe für Elias' }).fill('145');
 	await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf 145/ }).click();
 	await expect(sache).toHaveCount(0);
 

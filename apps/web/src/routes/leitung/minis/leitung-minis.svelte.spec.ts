@@ -1094,14 +1094,16 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		await expect.element(sache.getByText('wartet', { exact: true })).toBeVisible();
 		const wahl = sache.getByRole('combobox', { name: 'Neue Größe für Elias' });
 		await expect.element(wahl).toHaveValue('145');
-		await wahl.selectOptions('150');
+		await wahl.fill('15');
+		await page.getByRole('option', { name: '150' }).click();
+		await expect.element(wahl).toHaveValue('150');
 		await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf 150/ }).click();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(150);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('150');
 		const m = meldungen.liste.at(-1)!;
 		expect(m.text).toBe('Gewandgröße auf 150 gesetzt. Die Familie bekommt Bescheid.');
 		m.rueckgaengig!();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
 	});
 
@@ -1111,13 +1113,13 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		await render(Seite);
 		await page.getByRole('button', { name: /^Passt noch: Gewand von Elias/ }).click();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
 		expect(meldungen.liste.at(-1)?.text).toBe('Erledigt. Die Familie bekommt Bescheid.');
 	});
 
 	it('Titel und Vorschlag folgen der jetzt eingetragenen Größe (K2)', async () => {
 		gemeldet();
-		expect(gewandSetzen('k-elias', 150)).not.toBeNull();
+		expect(gewandSetzen('k-elias', '150')).not.toBeNull();
 		await render(Seite);
 		const sache = page
 			.getByRole('listitem')
@@ -1133,8 +1135,9 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		meldungen.liste = [];
 		await render(Seite);
 		const sache = page.getByRole('listitem').filter({ hasText: 'Elias: Gewand wird zu klein' });
-		await sache.getByRole('combobox', { name: 'Neue Größe für Elias' }).selectOptions('140');
-		await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf 140/ }).click();
+		// P9f2c: ohne Groß/Klein und Leerzeichen verglichen.
+		await sache.getByRole('combobox', { name: 'Neue Größe für Elias' }).fill(' 140 ');
+		await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf/ }).click();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
 		expect(meldungen.liste.at(-1)?.text).toBe('Erledigt. Die Familie bekommt Bescheid.');
 	});

@@ -81,7 +81,7 @@ export type ExtraZuErledigen = {
 };
 
 /** P9f2b (Spez. §1.1): eine offene Meldung „Gewand wird zu klein“. */
-export type GewandZuErledigen = { meldungId: string; miniId: string; am: string; groesse?: number };
+export type GewandZuErledigen = { meldungId: string; miniId: string; am: string; groesse?: string };
 
 /**
  * P9f2b (Spez. §3.2): ein gemeldeter Abschied, den die Leitung noch
