@@ -2058,7 +2058,7 @@
 	.aendern-icon {
 		display: none;
 	}
-	@container (max-width: 480px) {
+	@container (max-width: 400px) {
 		.aendern-icon {
 			display: inline-flex;
 		}
