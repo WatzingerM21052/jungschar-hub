@@ -208,7 +208,7 @@ describe('Neuer Plan', () => {
 		const theo = w.minis.includes('k-theo') ? w.minis : [...w.minis, 'k-theo'];
 		wocheAnpassen(w.id, theo, false);
 		zeitraumEintragen('k-theo', w.beginn, w.beginn);
-		await expect.element(page.getByText('kann nicht').first()).toBeVisible();
+		await expect.element(page.getByText('abwesend').first()).toBeVisible();
 	});
 
 	it('neuer Mini seit dem Vorschlag: Hinweis, Veröffentlichen gesperrt', async () => {

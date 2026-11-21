@@ -101,14 +101,10 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 	await expect(page.locator('.wochen .ferien-marke').first()).toHaveText('Ferien');
 
-	// Reiter „Minis“: Elias hat einen Zeitraum „kann nicht“.
+	// Reiter „Minis“: Elias hat eine Abwesenheit.
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
 	await expect(
-		page
-			.getByRole('listitem')
-			.filter({ hasText: 'Elias' })
-			.first()
-			.getByText('1 Zeitraum „kann nicht“')
+		page.getByRole('listitem').filter({ hasText: 'Elias' }).first().getByText('1 Abwesenheit')
 	).toBeVisible();
 });
 

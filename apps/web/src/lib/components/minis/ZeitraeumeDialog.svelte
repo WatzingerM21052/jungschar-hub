@@ -6,10 +6,11 @@
 	import { formatTag } from '#lib/format.ts';
 
 	/*
-	 * „Wann … nicht kann“ als Dialog (Rework P9f2b §0b.3, vorher aufklappbar
-	 * unter „Mehr“): mittel, nur Ansicht mit „Fertig“ und Schließen-Kreuz.
-	 * Die Liste der Zeiträume mit Löschen (die Rückfrage stellt die Seite),
-	 * darunter „Zeitraum eintragen“ (öffnet den Dialog der Seite darüber).
+	 * „Abwesenheiten“ als Dialog (Rework P9f2b §0b.3, vorher „Wann … nicht
+	 * kann“; Name seit P9f2c, Issue #145): mittel, nur Ansicht mit „Fertig“
+	 * und Schließen-Kreuz. Die Liste der Abwesenheiten mit Löschen (die
+	 * Rückfrage stellt die Seite), darunter „Abwesenheit eintragen“ (öffnet
+	 * den Dialog der Seite darüber).
 	 */
 	let {
 		offen = $bindable(false),
@@ -20,7 +21,7 @@
 		onloeschen
 	}: {
 		offen?: boolean;
-		/** Vorname des Kindes; leer = das eigene Konto („Wann ich nicht kann“). */
+		/** Vorname des Kindes; leer = das eigene Konto („Meine Abwesenheiten“). */
 		name: string;
 		zeitraeume: readonly MiniZeitraum[];
 		erklaerung: string;
@@ -29,7 +30,7 @@
 	} = $props();
 
 	const tag = (iso: string) => formatTag(`${iso}T12:00`);
-	const titel = $derived(name ? `Wann ${name} nicht kann` : 'Wann ich nicht kann');
+	const titel = $derived(name ? `Abwesenheiten von ${name}` : 'Meine Abwesenheiten');
 </script>
 
 <Bestaetigung
@@ -44,10 +45,11 @@
 >
 	<div class="inhalt">
 		<p class="leise">
-			Trifft ein Zeitraum eine schon geplante Woche, wird für diese Gottesdienste Ersatz gesucht.
+			Trifft eine Abwesenheit eine schon geplante Woche, wird für diese Gottesdienste Ersatz
+			gesucht.
 		</p>
 		{#if zeitraeume.length}
-			<ul class="liste" aria-label="Eingetragene Zeiträume">
+			<ul class="liste" aria-label="Eingetragene Abwesenheiten">
 				{#each zeitraeume as z (z.id)}
 					<li>
 						<span class="zeitraum"
@@ -56,17 +58,17 @@
 						<button
 							type="button"
 							class="loeschen"
-							aria-label="Zeitraum {tag(z.von)} bis {tag(z.bis)} löschen"
+							aria-label="Abwesenheit {tag(z.von)} bis {tag(z.bis)} löschen"
 							onclick={() => onloeschen(z.id)}><Icon name="x" groesse={18} /></button
 						>
 					</li>
 				{/each}
 			</ul>
 		{:else}
-			<p class="leer">Noch kein Zeitraum eingetragen.</p>
+			<p class="leer">Noch keine Abwesenheit eingetragen.</p>
 		{/if}
 		<div>
-			<Knopf onclick={oneintragen}><Icon name="plus" groesse={18} />Zeitraum eintragen</Knopf>
+			<Knopf onclick={oneintragen}><Icon name="plus" groesse={18} />Abwesenheit eintragen</Knopf>
 		</div>
 	</div>
 </Bestaetigung>

@@ -106,7 +106,7 @@ describe('Leitung: Minis-Plan', () => {
 		demo.vertretungen.find((x) => x.id === 'v-start-offen')!.automatisch = true;
 		await render(Seite);
 		await expect.element(page.getByText('noch ohne Vertretung', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(/Aus einem Zeitraum „kann nicht“/)).toBeVisible();
+		await expect.element(page.getByText(/Aus einer Abwesenheit/)).toBeVisible();
 	});
 
 	it('Plan lesend als Katalog, mit Hinweis-Pillen je Woche', async () => {

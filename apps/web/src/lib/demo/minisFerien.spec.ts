@@ -285,7 +285,7 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(meineFerienAbfrage()!.nirgends).toBe(false);
 	});
 
-	it('Review K3: Zeitraum über „Wann ich nicht kann“ gelöscht → kein Häkchen mehr', () => {
+	it('Review K3: Zeitraum über „Meine Abwesenheiten“ gelöscht → kein Häkchen mehr', () => {
 		const { a, b } = abfrageMitTestferien();
 		alsElias();
 		ferienAntworten('k-elias', [b]);

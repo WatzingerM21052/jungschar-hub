@@ -106,11 +106,11 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	// Elias trägt für den Tag „kann nicht“ ein: erst der Hinweis, dann trotzdem.
 	await kontoWechseln(page, /Mitglied ab 18/);
 	await ueberAktivitaeten(page, 'Minis');
-	// P9f2b T0g: Chip in „Meine Minis“, dann der Dialog „Wann ich nicht kann“.
-	await page.getByRole('button', { name: 'Wann ich nicht kann' }).click();
-	const liste = page.getByRole('dialog', { name: 'Wann ich nicht kann' });
-	await liste.getByRole('button', { name: 'Zeitraum eintragen' }).click();
-	const d = page.getByRole('dialog', { name: 'Zeitraum eintragen' });
+	// P9f2b T0g: Chip in „Meine Minis“, dann der Dialog „Meine Abwesenheiten“.
+	await page.getByRole('button', { name: 'Meine Abwesenheiten' }).click();
+	const liste = page.getByRole('dialog', { name: 'Meine Abwesenheiten' });
+	await liste.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	const d = page.getByRole('dialog', { name: 'Abwesenheit eintragen' });
 	await d.getByLabel('Von').fill(tagIn(3));
 	await d.getByLabel('Bis').fill(tagIn(3));
 	await d.getByRole('button', { name: 'Eintragen' }).click();

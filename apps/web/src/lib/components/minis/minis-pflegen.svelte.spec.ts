@@ -89,12 +89,14 @@ describe('Minis pflegen', () => {
 		expect(d.getByRole('option', { name: 'Magdalena' }).elements()).toHaveLength(0);
 	});
 
-	it('Wann kann Jonas nicht? Ersatz-Hinweis vorher, löschen mit Nachfrage in der Zeile', async () => {
+	it('Abwesenheiten von Jonas: Ersatz-Hinweis vorher, löschen mit Nachfrage in der Zeile', async () => {
 		await render(MinisPflegen);
 		await menue('Jonas').click();
-		await page.getByRole('button', { name: 'Wann kann Jonas nicht?' }).click();
-		const d = dialog('Wann kann Jonas nicht?');
-		expect(d.getByRole('button', { name: /^Zeitraum .* löschen …$/ }).elements()).toHaveLength(1);
+		await page.getByRole('button', { name: 'Abwesenheiten', exact: true }).click();
+		const d = dialog('Abwesenheiten von Jonas');
+		expect(d.getByRole('button', { name: /^Abwesenheit .* löschen …$/ }).elements()).toHaveLength(
+			1
+		);
 		const w = demo.dienstwochen.find(
 			(x) => x.veroeffentlicht && x.minis.includes('k-jonas') && x.beginn >= '2026-12-13'
 		)!;
@@ -107,9 +109,9 @@ describe('Minis pflegen', () => {
 		expect(demo.vertretungen.length).toBeGreaterThan(vorher);
 
 		await menue('Jonas').click();
-		await page.getByRole('button', { name: 'Wann kann Jonas nicht?' }).click();
+		await page.getByRole('button', { name: 'Abwesenheiten', exact: true }).click();
 		await d
-			.getByRole('button', { name: /^Zeitraum .* löschen …$/ })
+			.getByRole('button', { name: /^Abwesenheit .* löschen …$/ })
 			.first()
 			.click();
 		await expect.element(d.getByText('Wirklich löschen?')).toBeVisible();
@@ -117,10 +119,10 @@ describe('Minis pflegen', () => {
 		await d.getByRole('button', { name: 'Abbrechen', exact: true }).first().click();
 		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(2);
 		await d
-			.getByRole('button', { name: /^Zeitraum .* löschen …$/ })
+			.getByRole('button', { name: /^Abwesenheit .* löschen …$/ })
 			.first()
 			.click();
-		await d.getByRole('button', { name: /^Zeitraum .* löschen$/ }).click();
+		await d.getByRole('button', { name: /^Abwesenheit .* löschen$/ }).click();
 		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(1);
 		// Der Dialog bleibt offen.
 		await expect.element(d).toBeVisible();

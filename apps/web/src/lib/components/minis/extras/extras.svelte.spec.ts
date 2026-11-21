@@ -133,7 +133,7 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 		expect(knopf.element().classList.contains('haupt')).toBe(true);
 	});
 
-	it('verhindert: „Elias kann an dem Tag nicht“ statt Knopf', async () => {
+	it('verhindert: „Elias ist an dem Tag abwesend“ statt Knopf', async () => {
 		await render(ExtraKarte, {
 			sicht: sicht(),
 			minis: ['k-elias'],
@@ -143,7 +143,7 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			onmelden: vi.fn(),
 			onzurueckziehen: vi.fn()
 		});
-		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
+		await expect.element(page.getByText('Elias ist an dem Tag abwesend')).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 
@@ -274,7 +274,7 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 
 		// Verhindert: „kann an dem Tag nicht“ statt „darf trotzdem dabei sein“.
 		await r.rerender({ sicht: voll, minis: ['k-elias'], verhindert: () => true });
-		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
+		await expect.element(page.getByText('Elias ist an dem Tag abwesend')).toBeVisible();
 		expect(page.getByText(satz).elements()).toHaveLength(0);
 
 		// Noch nicht besetzt: kein Satz.
@@ -379,7 +379,7 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			onmelden: vi.fn(),
 			onzurueckziehen: vi.fn()
 		});
-		await expect.element(page.getByText('Elias kann an dem Tag nicht')).toBeVisible();
+		await expect.element(page.getByText('Elias ist an dem Tag abwesend')).toBeVisible();
 		await expect
 			.element(
 				page.getByText('Alle Plätze sind vergeben – wer mag, darf trotzdem gern dabei sein.')

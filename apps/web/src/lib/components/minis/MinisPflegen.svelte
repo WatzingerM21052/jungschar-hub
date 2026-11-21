@@ -177,7 +177,7 @@
 			...(handVerbunden(m.id)
 				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]
 				: []),
-			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) },
+			{ text: 'Abwesenheiten', aktion: () => zeitOeffnen(m.id) },
 			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) },
 			{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
 			...abschiedEintraege(m.id)
@@ -404,7 +404,7 @@
 								? ' (von Hand verbunden)'
 								: ''}{/if}{#if g.length && zeiten}
 							·
-						{/if}{#if zeiten}{zeiten === 1 ? '1 Zeitraum' : `${zeiten} Zeiträume`} „kann nicht“{/if}
+						{/if}{#if zeiten}{zeiten === 1 ? '1 Abwesenheit' : `${zeiten} Abwesenheiten`}{/if}
 					</span>
 				{/if}
 				<span class="leise">Gewand: {gewandText(demo.minisMerkmale[m.id]?.gewand)}</span>
@@ -583,7 +583,7 @@
 
 <Bestaetigung
 	bind:offen={zeitOffen}
-	titel="Wann kann {name(zeitMini)} nicht?"
+	titel="Abwesenheiten von {name(zeitMini)}"
 	groesse="mittel"
 	icon="calendar-x"
 	bestaetigenText="Eintragen"
@@ -598,11 +598,11 @@
 					<li>
 						<span>{zeitraum}</span>
 						{#if loeschenFrage === z.id}
-							<span class="nachfrage" role="group" aria-label="Zeitraum {zeitraum} löschen?">
+							<span class="nachfrage" role="group" aria-label="Abwesenheit {zeitraum} löschen?">
 								<strong>Wirklich löschen?</strong>
 								<Knopf
 									variante="gefahr"
-									aria-label="Zeitraum {zeitraum} löschen"
+									aria-label="Abwesenheit {zeitraum} löschen"
 									onclick={() => zeitLoeschen(z.id)}>Löschen</Knopf
 								>
 								<Knopf variante="leise" onclick={() => (loeschenFrage = null)}>Abbrechen</Knopf>
@@ -611,7 +611,7 @@
 							<button
 								type="button"
 								class="icon-knopf"
-								aria-label="Zeitraum {zeitraum} löschen …"
+								aria-label="Abwesenheit {zeitraum} löschen …"
 								onclick={() => (loeschenFrage = z.id)}><Icon name="x" groesse={18} /></button
 							>
 						{/if}
@@ -619,7 +619,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<p class="dialog-text">Noch kein Zeitraum eingetragen.</p>
+			<p class="dialog-text">Noch keine Abwesenheit eingetragen.</p>
 		{/if}
 		<div class="von-bis">
 			<label class="feld">

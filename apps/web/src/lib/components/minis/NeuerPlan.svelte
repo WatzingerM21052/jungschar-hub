@@ -386,9 +386,9 @@
 		>{/if}
 {/snippet}
 
-<!-- Marke für Minis, die laut Zeitraum in dieser Woche nicht können. -->
+<!-- Marke für Minis, die laut Abwesenheit in dieser Woche nicht können. -->
 {#snippet kannNicht()}
-	<span class="verhindert"><Icon name="triangle-alert" groesse="0.9em" /> kann nicht</span>
+	<span class="verhindert"><Icon name="triangle-alert" groesse="0.9em" /> abwesend</span>
 {/snippet}
 
 <section class="kopf karte" aria-labelledby="kopf-{uid}">

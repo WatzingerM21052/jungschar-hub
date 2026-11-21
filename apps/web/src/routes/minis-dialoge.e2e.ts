@@ -250,7 +250,7 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'Geschwister von Elias verbinden',
 		'mittel'
 	);
-	await pruefen(page, () => menue('Wann kann Elias nicht?'), 'Wann kann Elias nicht?', 'mittel');
+	await pruefen(page, () => menue('Abwesenheiten von Elias'), 'Abwesenheiten von Elias', 'mittel');
 	// P9f2b Block 1: Gewandgröße (mittel).
 	await pruefen(page, () => menue('Gewandgröße ändern'), 'Gewandgröße von Elias', 'mittel');
 	// Review K8: „Text zurücksetzen?“ (klein) ist erst nach einem eigenen Text erreichbar.
@@ -294,40 +294,40 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'Für diesen Gottesdienst abmelden?',
 		'klein'
 	);
-	const chip = main.getByRole('button', { name: 'Wann Jonas nicht kann' });
+	const chip = main.getByRole('button', { name: 'Abwesenheiten von Jonas' });
 	const zeitraeume = await pruefen(
 		page,
 		() => chip.click(),
-		'Wann Jonas nicht kann',
+		'Abwesenheiten von Jonas',
 		'mittel',
 		null
 	);
 	await pruefen(
 		page,
-		() => zeitraeume.getByRole('button', { name: 'Zeitraum eintragen' }).click(),
-		'Zeitraum eintragen',
+		() => zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen' }).click(),
+		'Abwesenheit eintragen',
 		'mittel'
 	);
-	// Der Zeitraum-Dialog bleibt unter „Zeitraum eintragen“ und „Zeitraum löschen?“ offen.
+	// Der Zeitraum-Dialog bleibt unter „Abwesenheit eintragen“ und „Abwesenheit löschen?“ offen.
 	await expect(zeitraeume).toBeVisible();
 	await fokusIn(zeitraeume);
 	await pruefen(
 		page,
 		() =>
 			zeitraeume
-				.getByRole('button', { name: /^Zeitraum .* löschen$/ })
+				.getByRole('button', { name: /^Abwesenheit .* löschen$/ })
 				.first()
 				.click(),
-		'Zeitraum löschen?',
+		'Abwesenheit löschen?',
 		'klein'
 	);
 	await expect(zeitraeume).toBeVisible();
 	await fokusIn(zeitraeume);
-	// Escape schließt nur den obersten Dialog: erst „Zeitraum eintragen“, dann die Liste.
-	await zeitraeume.getByRole('button', { name: 'Zeitraum eintragen' }).click();
-	await expect(offenerDialog(page, 'Zeitraum eintragen')).toBeVisible();
+	// Escape schließt nur den obersten Dialog: erst „Abwesenheit eintragen“, dann die Liste.
+	await zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	await expect(offenerDialog(page, 'Abwesenheit eintragen')).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(offenerDialog(page, 'Zeitraum eintragen')).toHaveCount(0);
+	await expect(offenerDialog(page, 'Abwesenheit eintragen')).toHaveCount(0);
 	await expect(zeitraeume).toBeVisible();
 	await fokusIn(zeitraeume);
 	await page.keyboard.press('Escape');
@@ -348,9 +348,9 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		page,
 		async () => {
 			await main.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
-			await page.getByRole('button', { name: 'Kann nicht eintragen' }).click();
+			await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
 		},
-		'Zeitraum eintragen',
+		'Abwesenheit eintragen',
 		'mittel'
 	);
 	// Review K2: beantwortete Probe ändern (Dialog mittel), danach Fokus zurück auf „Ändern“.
@@ -432,13 +432,13 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 	// „Trotzdem eintragen“: Zeitraum am Tag des Begräbnisses, Rückfrage über der Liste.
 	const liste = await pruefen(
 		page,
-		() => main.getByRole('button', { name: 'Wann ich nicht kann' }).click(),
-		'Wann ich nicht kann',
+		() => main.getByRole('button', { name: 'Meine Abwesenheiten' }).click(),
+		'Meine Abwesenheiten',
 		'mittel',
 		null
 	);
-	await liste.getByRole('button', { name: 'Zeitraum eintragen' }).click();
-	const eintragen = offenerDialog(page, 'Zeitraum eintragen');
+	await liste.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	const eintragen = offenerDialog(page, 'Abwesenheit eintragen');
 	await eintragen.getByLabel('Von').fill(tagIn(3));
 	await eintragen.getByLabel('Bis').fill(tagIn(3));
 	await pruefen(

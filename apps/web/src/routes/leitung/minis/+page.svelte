@@ -1002,7 +1002,7 @@
 												>
 													{#snippet zusatz()}
 														{#if e.art === 'ohne' && v.automatisch}
-															<p>Aus einem Zeitraum „kann nicht“.</p>
+															<p>Aus einer Abwesenheit.</p>
 														{/if}
 													{/snippet}
 													{#snippet knoepfe()}

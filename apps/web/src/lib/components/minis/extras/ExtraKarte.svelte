@@ -128,7 +128,7 @@
 	);
 	/*
 	 * Besetzt (Nachtrag F5): Für eigene Kinder ohne Meldung gibt es keinen
-	 * Knopf mehr, nur einmal diesen Satz. Wer verhindert ist, liest „kann an
+	 * Knopf mehr, nur einmal diesen Satz. Wer verhindert ist, liest „ist an
 	 * dem Tag nicht“; dann passt „darf trotzdem dabei sein“ nicht.
 	 */
 	// Review K3: Der Satz gilt, sobald ein Kind ohne Meldung nicht verhindert ist.
@@ -244,7 +244,7 @@
 						>
 					</li>
 				{:else}
-					<li class="kind"><span class="leise">{n} kann an dem Tag nicht</span></li>
+					<li class="kind"><span class="leise">{n} ist an dem Tag abwesend</span></li>
 				{/if}
 			{/each}
 			{#if alleVergeben}

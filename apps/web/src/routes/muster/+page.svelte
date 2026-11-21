@@ -149,7 +149,7 @@
 				{#snippet vorne()}<Datumsmarke von="2026-12-13" bis="2026-12-19" ton="violett" />{/snippet}
 			</Zeile>
 			<Zeile
-				titel="Wann ich nicht kann"
+				titel="Meine Abwesenheiten"
 				text={angetippt ? `Knopf, angetippt: ${angetippt}` : 'Knopf'}
 				onclick={() => angetippt++}
 			>

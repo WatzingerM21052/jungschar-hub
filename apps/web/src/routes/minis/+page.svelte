@@ -792,7 +792,7 @@
 		if (umkehr) melden('Übernahme zurückgezogen.', { rueckgaengig: umkehr });
 	}
 
-	// Wann ich nicht kann: Zeiträume der eigenen Minis.
+	// Abwesenheiten (Zeiträume) der eigenen Minis.
 	const tagKurz = (tag: string) => formatTag(`${tag}T12:00`);
 	const zeitraeumeVon = (kind: string) =>
 		demo.zeitraeume.filter((z) => z.miniId === kind).sort((a, b) => a.von.localeCompare(b.von));
@@ -803,8 +803,8 @@
 
 	/*
 	 * „Meine Minis“ (P9f2b §0b.3, ersetzt „Mehr“): je Kind Zahlen, Chips und
-	 * ⋯-Menü. Der Chip „Wann … nicht kann“ öffnet einen Dialog (mittel), „Verlauf“
-	 * führt auf die Unterseite (P9f2b §4.2); im Menü „Kann nicht eintragen“ direkt.
+	 * ⋯-Menü. Der Chip „Abwesenheiten“ öffnet einen Dialog (mittel), „Verlauf“
+	 * führt auf die Unterseite (P9f2b §4.2); im Menü „Abwesenheit eintragen“ direkt.
 	 */
 	const meineMinisListe = $derived(
 		meineKinder.map((id): MeinMini => ({
@@ -870,8 +870,10 @@
 			{
 				id: 'kann-nicht',
 				icon: 'calendar-x',
-				text: m.kannNicht ? `${m.kannNicht}\u00d7 kann nicht` : 'Kann nicht eintragen',
-				label: fuerKind ? `Wann ${m.name} nicht kann` : 'Wann ich nicht kann',
+				text: m.kannNicht
+					? `${m.kannNicht} ${m.kannNicht === 1 ? 'Abwesenheit' : 'Abwesenheiten'}`
+					: 'Abwesenheit eintragen',
+				label: fuerKind ? `Abwesenheiten von ${m.name}` : 'Meine Abwesenheiten',
 				onclick: () => {
 					zeitraeumeKind = m.id;
 					zeitraeumeOffen = true;
@@ -891,7 +893,7 @@
 	});
 	const miniMenue = (m: MeinMini): MehrEintrag[] => [
 		...(istMeinMini(m.id)
-			? [{ text: 'Kann nicht eintragen', aktion: () => zeitraumOeffnen(m.id) }]
+			? [{ text: 'Abwesenheit eintragen', aktion: () => zeitraumOeffnen(m.id) }]
 			: []),
 		...(darfAbschiedMelden(m.id)
 			? [{ text: fuerKind ? 'Hört auf' : 'Ich höre auf', aktion: () => abschiedOeffnen(m.id) }]
@@ -943,13 +945,13 @@
 
 	function zeitraumLoeschenFragen(id: string, von: string, bis: string) {
 		fragen({
-			titel: 'Zeitraum löschen?',
-			text: `Der Zeitraum ${tagKurz(von)} bis ${tagKurz(bis)} wird gelöscht. Abmeldungen, die daraus schon entstanden sind, bleiben stehen.`,
+			titel: 'Abwesenheit löschen?',
+			text: `Die Abwesenheit ${tagKurz(von)} bis ${tagKurz(bis)} wird gelöscht. Abmeldungen, die daraus schon entstanden sind, bleiben stehen.`,
 			knopf: 'Löschen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = zeitraumLoeschen(id);
-				if (umkehr) melden('Zeitraum gelöscht.', { rueckgaengig: umkehr });
+				if (umkehr) melden('Abwesenheit gelöscht.', { rueckgaengig: umkehr });
 			}
 		});
 	}
@@ -1789,7 +1791,7 @@
 		onzurueck={() => gewandZurueckFuer(kind)}
 	/>
 {/if}
-<!-- P9f2b §0b.3: „Wann … nicht kann“ aus „Meine Minis“ (Verlauf ist eine Unterseite, §4.2). -->
+<!-- P9f2b §0b.3: „Abwesenheiten“ aus „Meine Minis“ (Verlauf ist eine Unterseite, §4.2). -->
 {#if zeitraeumeKind}
 	<ZeitraeumeDialog
 		bind:offen={zeitraeumeOffen}
@@ -1806,7 +1808,7 @@
 
 <Bestaetigung
 	bind:offen={zeitraumOffen}
-	titel="Zeitraum eintragen"
+	titel="Abwesenheit eintragen"
 	groesse="mittel"
 	icon="calendar-x"
 	erklaerung="Urlaub, Skikurs, Prüfungen: In dieser Zeit wird niemand eingeteilt."

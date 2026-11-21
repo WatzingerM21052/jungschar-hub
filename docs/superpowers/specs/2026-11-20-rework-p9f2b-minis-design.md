@@ -61,7 +61,7 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   Gottesdienste mit „… kann nicht“, Platz für die Karte „Vor dem Dienst“ (Block 1), Knopf „In meinen
   Kalender“. Mehrere Kinder: das Kind, das zuerst dran ist; weitere Kinder darunter eingeklappt.
 - **Rechts „Meine Minis“**: je Kind eine Zeile (Avatar, Name, „Team 1 · seit Sept. 2023 · 24 Dienste“,
-  ⋯-Menü „Weitere Aktionen: Elias“) mit kleinen Chips, die Dialoge öffnen: „Wann Elias nicht kann“ (bisher „Mehr“ – Zeiträume,
+  ⋯-Menü „Weitere Aktionen: Elias“) mit kleinen Chips, die Dialoge öffnen: „Wann Elias nicht kann“ (seit P9f2c „Abwesenheiten von Elias“, Chip „1 Abwesenheit“ bzw. „Abwesenheit eintragen“; bisher „Mehr“ – Zeiträume,
   Dialog mittel), „Verlauf“ (Block 4, umgesetzt als Unterseite `/minis/verlauf/[kind]` statt Dialog;
   bis dahin „Vergangene Wochen“ als Dialog), später „Gewand 140“
   (Block 1). ⋯-Menü: „Kann nicht eintragen“, später „Hört auf“ (Block 3), „Dankesblatt“.
@@ -155,7 +155,7 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   nirgends weg“ (gilt je Kind). Bis zur Frist änderbar; danach Karte weg, Zeiträume wie gewohnt bearbeitbar.
   *Umgesetzt:* Die Karte steht als Zeile in „Bitte antworten“ und öffnet einen Dialog; eine schon
   gegebene Antwort bleibt als Zeile mit „Ändern“ stehen.
-- Antworten werden zu normalen Zeiträumen „kann nicht“ (`zeitraumEintragen`, ganze Woche So–Sa) und
+- Antworten werden zu normalen Zeiträumen „kann nicht“ (seit P9f2c: Abwesenheiten; `zeitraumEintragen`, ganze Woche So–Sa) und
   beim Ändern wieder entfernt bzw. ersetzt (nur die aus dieser Abfrage entstandenen, Markierung
   `ausAbfrage: id` am Zeitraum).
 - Leitung: Stand „8 von 12 Familien haben geantwortet“ (Familie = wie in `minisAus`), Liste der
