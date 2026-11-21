@@ -171,7 +171,7 @@ export function abschiedFolgenJetzt(kindId: string, ab: string): AbschiedFolgen 
 const abTag = (ab: string) => (ab < heute() ? heute() : ab);
 
 /** Tag eines Gottesdienstes als „13. Dezember“ (für Glocken ohne Namen). */
-function gottesdienstTag(gottesdienstId: string): string {
+export function gottesdienstTag(gottesdienstId: string): string {
 	const g = alleGottesdienste().find((x) => x.id === gottesdienstId);
 	return g ? tagMonat(g.start.slice(0, 10)) : '';
 }
@@ -198,7 +198,9 @@ function einfuegen(liste: readonly string[], id: string, index: number): string[
  *     entsteht eine neue offene Vertretung, die Familie der Abgemeldeten
  *     bekommt eine Glocke ohne Namen.
  * - Extra-Dienste: offen weg, bestätigt „abgesprungen“.
- * Die Umkehr setzt nur zurück, was der Abschied geändert hat (Review K3).
+ * Die Umkehr setzt nur zurück, was der Abschied geändert hat (Review K3). Hat
+ * inzwischen jemand eine der neuen Vertretungen übernommen, geht sie nicht
+ * mehr und sagt das (Gesamt-Review W2).
  */
 function folgenAnwenden(
 	abschiedId: string,
@@ -287,10 +289,13 @@ function folgenAnwenden(
 	const extras = extrasNachAbschied(miniId, ab);
 
 	return () => {
+		// Gesamt-Review W2: Hat inzwischen jemand eine der neuen Vertretungen
+		// übernommen, wäre der Dienst nach der Umkehr doppelt besetzt.
+		if (demo.vertretungen.some((v) => neueIds.includes(v.id) && v.uebernimmt))
+			return 'Geht nicht mehr: Für einen Dienst hat sich schon jemand gemeldet.';
 		extras();
 		for (const id of glockenIds) meldungenEntfernen(id);
-		// Neue offene Vertretungen nur zurücknehmen, solange niemand übernommen hat.
-		demo.vertretungen = demo.vertretungen.filter((v) => !neueIds.includes(v.id) || v.uebernimmt);
+		demo.vertretungen = demo.vertretungen.filter((v) => !neueIds.includes(v.id));
 		for (const a of angebote) {
 			const v = demo.vertretungen.find((x) => x.id === a.id);
 			if (v && !v.uebernimmt) v.uebernimmt = a.uebernimmt;
@@ -332,7 +337,8 @@ export function abschiedBestaetigen(abschiedId: string): Umkehr | null {
 	return () => {
 		const jetzt = abschied(abschiedId);
 		if (!jetzt || jetzt.stand !== 'bestaetigt' || jetzt.zurueckAm) return;
-		folgen();
+		const grund = folgen();
+		if (typeof grund === 'string') return grund;
 		meldungenEntfernen(glockeId(abschiedId, 'bestaetigt'));
 		jetzt.stand = vorher.stand;
 		if (vorher.grund) jetzt.grund = vorher.grund;
@@ -403,7 +409,8 @@ export function verabschieden(kindId: string, ab: string): Umkehr | null {
 	return () => {
 		const a = abschied(id);
 		if (!a || a.zurueckAm) return;
-		folgen();
+		const grund = folgen();
+		if (typeof grund === 'string') return grund;
 		meldungenEntfernen(glockeId(id, 'bestaetigt'));
 		demo.minisAbschiede = demo.minisAbschiede.filter((x) => x.id !== id);
 	};

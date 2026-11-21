@@ -20,9 +20,16 @@ import type { ExtraMeldung, ProbenAntwort } from '../minis/extras';
 import type { FerienAntwort } from '../minis/ferien';
 import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { MerkmalAenderung } from '../minis/verlauf';
+import type { GespeicherteMeldung } from '../meldungen';
 import type { MiniMerkmale, MiniZeitraum } from './minis';
+import { gottesdienstTag } from './minisAbschied.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
-import { demo } from './zustand.svelte';
+import {
+	demo,
+	kennungenFuerKind,
+	melden as glockeMelden,
+	meldungenEntfernen
+} from './zustand.svelte';
 
 /** Steht statt der ID eines gelöschten Kindes in fremden Datensätzen. */
 export const MINI_GELOESCHT = 'mini-geloescht';
@@ -50,6 +57,10 @@ export type MinisSchnappschuss = {
 	extraMeldungen: (Platz & { meldung: ExtraMeldung })[];
 	abgesprungen: Platz[];
 	ferien: (Platz & { antwort: FerienAntwort })[];
+	/** Gesamt-Review W1: Glocken an andere Familien, deren Vertretung wieder gesucht ist. */
+	glockenNeu: string[];
+	/** Gesamt-Review K8: eigene Glocken zu Abschied und Gewand (kommen beim Wiederherstellen zurück). */
+	glockenWeg: GespeicherteMeldung[];
 	entwurf?: {
 		id: string;
 		wochen: Platz[];
@@ -80,7 +91,7 @@ function vorbei(gottesdienstId: string): boolean {
  * übernommen: vorbei und bestätigt → Platzhalter (der Dienst wurde geleistet),
  * sonst braucht die Abmeldung wieder Ersatz.
  */
-function vertretungenBereinigen(kindId: string): Aenderung<Vertretung>[] {
+function vertretungenBereinigen(kindId: string, glocken: string[]): Aenderung<Vertretung>[] {
 	const aenderungen: Aenderung<Vertretung>[] = [];
 	const bleiben: Vertretung[] = [];
 	for (const v of demo.vertretungen) {
@@ -96,6 +107,19 @@ function vertretungenBereinigen(kindId: string): Aenderung<Vertretung>[] {
 		if (v.von === kindId) v.von = MINI_GELOESCHT;
 		else if (v.bestaetigt && vorbei(v.gottesdienstId)) v.uebernimmt = MINI_GELOESCHT;
 		else {
+			// Gesamt-Review W1: wie beim Abschied erfährt die Familie (ohne Namen),
+			// dass eine zugesagte Vertretung wegfällt.
+			if (v.bestaetigt) {
+				const id = `minis-loeschen:${kindId}:vertretung:${v.id}`;
+				glockeMelden({
+					id,
+					art: 'minis',
+					text: `Die Vertretung am ${gottesdienstTag(v.gottesdienstId)} fällt weg. Der Dienst ist wieder gesucht.`,
+					pfad: '/minis',
+					an: kennungenFuerKind(v.von)
+				});
+				glocken.push(id);
+			}
 			delete v.uebernimmt;
 			v.bestaetigt = false;
 		}
@@ -137,6 +161,27 @@ function zurueckBereinigen(kindId: string): Aenderung<ZurueckgenommeneVertretung
 	return aenderungen;
 }
 
+/**
+ * Gesamt-Review K8: Glocken zu Abschied und Gewand des Kindes zeigen nach dem
+ * Löschen ins Leere. Sie gehen mit in den Papierkorb. Glocken an andere
+ * Familien (eine weggefallene Vertretung oder ein Angebot) bleiben: Sie nennen
+ * keinen Namen und betreffen deren Dienst.
+ */
+function eigeneGlockenEntfernen(kindId: string): GespeicherteMeldung[] {
+	const praefixe = [
+		...demo.minisAbschiede.filter((a) => a.miniId === kindId).map((a) => `minis-abschied:${a.id}:`),
+		...demo.minisGewandMeldungen
+			.filter((m) => m.miniId === kindId)
+			.map((m) => `minis-gewand:${m.id}`)
+	];
+	const fremd = (id: string) => id.includes(':vertretung:') || id.includes(':angebot:');
+	const eigen = (id: string) =>
+		!fremd(id) && praefixe.some((p) => id === p || id.startsWith(p.endsWith(':') ? p : `${p}:`));
+	const weg = demo.meldungen.filter((m) => eigen(m.id)).map(kopie);
+	if (weg.length) demo.meldungen = demo.meldungen.filter((m) => !eigen(m.id));
+	return weg;
+}
+
 /** Teilt eine Liste in „gehört dem Kind“ (Kopien) und den Rest. */
 function abtrennen<T extends { miniId: string }>(liste: T[], kindId: string): [T[], T[]] {
 	return [
@@ -147,8 +192,11 @@ function abtrennen<T extends { miniId: string }>(liste: T[], kindId: string): [T
 
 /** Entfernt alle Minis-Daten des Kindes und gibt sie zum Wiederherstellen zurück. */
 export function minisDatenEntfernen(kindId: string): MinisSchnappschuss {
+	const glockenNeu: string[] = [];
 	const s: MinisSchnappschuss = {
-		vertretungen: vertretungenBereinigen(kindId),
+		glockenNeu,
+		glockenWeg: eigeneGlockenEntfernen(kindId),
+		vertretungen: vertretungenBereinigen(kindId, glockenNeu),
 		zurueck: zurueckBereinigen(kindId),
 		proben: [],
 		zeitraeume: [],
@@ -249,6 +297,9 @@ function zuruecksetzen<T extends { id: string }>(liste: T[], a: Aenderung<T>) {
 
 /** Bringt die Minis-Daten aus dem Papierkorb zurück, soweit die Bezüge noch bestehen. */
 export function minisDatenWiederherstellen(kindId: string, s: MinisSchnappschuss): void {
+	for (const id of s.glockenNeu ?? []) meldungenEntfernen(id);
+	const da = demo.meldungen.map((m) => m.id);
+	demo.meldungen = [...demo.meldungen, ...(s.glockenWeg ?? []).filter((m) => !da.includes(m.id))];
 	if (s.merkmale) demo.minisMerkmale = { ...demo.minisMerkmale, [kindId]: s.merkmale };
 	if (s.familie !== undefined) demo.minisFamilien = { ...demo.minisFamilien, [kindId]: s.familie };
 	for (const a of s.vertretungen) zuruecksetzen(demo.vertretungen, a);

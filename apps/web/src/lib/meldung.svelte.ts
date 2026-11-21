@@ -50,6 +50,14 @@ export function meldungSchliessen(id: number): void {
 	meldungen.liste = meldungen.liste.filter((m) => m.id !== id);
 }
 
+/**
+ * Alle Meldungen schließen (Gesamt-Review K6): beim An- und Abmelden bzw.
+ * „Ansicht wechseln“, damit niemand die Aktion eines anderen Kontos zurücknimmt.
+ */
+export function alleMeldungenSchliessen(): void {
+	for (const m of meldungen.liste) meldungSchliessen(m.id);
+}
+
 export function meldungPausieren(id: number): void {
 	const uhr = uhren.get(id);
 	const m = finden(id);

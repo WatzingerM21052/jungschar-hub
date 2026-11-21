@@ -2,6 +2,7 @@
  * Wer in der Testversion angemeldet ist (Paket 1b). Im Echtbetrieb kommt das
  * aus der echten Anmeldung (Entscheidung 0004).
  */
+import { alleMeldungenSchliessen } from '../meldung.svelte';
 import { bereichBetreten } from './bereich.svelte';
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
 import { konten, type Ansicht } from './konten';
@@ -36,11 +37,13 @@ function uebernehmen(ansicht: Ansicht): void {
 }
 
 export function anmelden(ansicht: Ansicht): void {
+	alleMeldungenSchliessen();
 	uebernehmen(ansicht);
 	anmeldungSpeichern(speicher(), ansicht);
 }
 
 export function abmelden(): void {
+	alleMeldungenSchliessen();
 	sitzung.angemeldet = false;
 	anmeldungLoeschen(speicher());
 }

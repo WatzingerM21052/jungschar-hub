@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { jetztLokal } from './minisAktionen.svelte';
+import { wochenEnde } from '../minis/dienstwochen';
+import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
 import { gewandSetzen } from './minisGewand.svelte';
 import { MINI_GELOESCHT } from './minisLoeschen.svelte';
 import { merkmalSetzen } from './minisPlanAktionen.svelte';
@@ -9,7 +10,7 @@ import {
 	loeschanfrageBestaetigen,
 	wiederherstellen
 } from './verwaltungAktionen.svelte';
-import { demo, demoZuruecksetzen } from './zustand.svelte';
+import { demo, demoZuruecksetzen, kennungenFuerKind } from './zustand.svelte';
 
 /*
  * Review Block 4 W1: Löschrecht geht vor Archiv. „Kind löschen“ (auch eine
@@ -180,5 +181,72 @@ describe('Kind löschen nimmt alle Minis-Daten mit (Review Block 4 W1)', () => {
 		expect(demo.minisAbschiede.find((a) => a.id === 'ab-w')!.grund).toBe('Schule');
 		expect(JSON.stringify(demo.vertretungen)).not.toContain(MINI_GELOESCHT);
 		expect(JSON.stringify(demo.minisVertretungenZurueck)).not.toContain(MINI_GELOESCHT);
+	});
+});
+
+describe('Kind löschen – Gesamt-Review (W1, K8)', () => {
+	/** Ein Gottesdienst, der noch kommt (Theo hat abgemeldet, Elias übernommen). */
+	function zugesagteVertretung() {
+		const g = alleGottesdienste().find((x) => x.start > jetztLokal())!;
+		const tag = g.start.slice(0, 10);
+		const w = demo.dienstwochen.find((x) => x.beginn <= tag && tag <= wochenEnde(x.beginn));
+		demo.vertretungen.push({
+			id: 'v-zukunft',
+			dienstwocheId: w?.id ?? 'w-x',
+			gottesdienstId: g.id,
+			von: ANDERES,
+			uebernimmt: WEG,
+			bestaetigt: true
+		});
+	}
+	const zuTheo = () =>
+		demo.meldungen.filter(
+			(m) => m.id.includes('v-zukunft') && m.an.some((k) => kennungenFuerKind(ANDERES).includes(k))
+		);
+
+	it('W1: eine zugesagte, künftige Vertretung ist wieder gesucht, Theos Familie bekommt eine Glocke ohne Namen', () => {
+		zugesagteVertretung();
+		alsAdmin();
+		expect(kindLoeschen(WEG, '2026-11-21')).toBe(true);
+		const v = demo.vertretungen.find((x) => x.id === 'v-zukunft')!;
+		expect(v.uebernimmt).toBeUndefined();
+		expect(v.bestaetigt).toBe(false);
+		const [g] = zuTheo();
+		expect(g).toBeDefined();
+		expect(g.text).toMatch(
+			/^Die Vertretung am \d+\. \S+ fällt weg\. Der Dienst ist wieder gesucht\.$/
+		);
+		expect(g.text).not.toMatch(/Elias|Theo/);
+		expect(g.an).toEqual(kennungenFuerKind(ANDERES));
+		// Wiederherstellen nimmt die Glocke wieder weg.
+		expect(wiederherstellen(demo.papierkorb.at(-1)!.id, '2026-11-22')).toBe(true);
+		expect(zuTheo()).toEqual([]);
+		expect(demo.vertretungen.find((x) => x.id === 'v-zukunft')!.uebernimmt).toBe(WEG);
+	});
+
+	it('K8: Glocken zu Abschied und Gewand des Kindes gehen mit in den Papierkorb und kommen zurück', () => {
+		eliasUeberall();
+		const eigene = [
+			{ id: 'minis-abschied:ab-w:gemeldet', an: ['x-eltern'] },
+			{ id: 'minis-gewand:gm-w', an: ['x-leitung'] }
+		];
+		const fremd = { id: 'minis-abschied:ab-w:vertretung:v-1', an: ['x-andere'] };
+		for (const m of [...eigene, fremd])
+			demo.meldungen.push({
+				...m,
+				art: 'minis',
+				text: 'T',
+				pfad: '/minis',
+				zeit: '2026-11-20T10:00:00Z'
+			});
+		alsAdmin();
+		expect(kindLoeschen(WEG, '2026-11-21')).toBe(true);
+		const ids = () => demo.meldungen.map((m) => m.id);
+		expect(ids()).not.toContain(eigene[0].id);
+		expect(ids()).not.toContain(eigene[1].id);
+		// Die Glocke an eine andere Familie (ohne Namen) bleibt.
+		expect(ids()).toContain(fremd.id);
+		expect(wiederherstellen(demo.papierkorb.at(-1)!.id, '2026-11-22')).toBe(true);
+		expect(ids()).toEqual(expect.arrayContaining([eigene[0].id, eigene[1].id, fremd.id]));
 	});
 });

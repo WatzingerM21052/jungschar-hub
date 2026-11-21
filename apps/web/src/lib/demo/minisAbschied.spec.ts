@@ -513,3 +513,57 @@ describe('P9f2b Abschied – Review Block 3', () => {
 		expect(demo.meldungen.some((m) => m.id === `minis-abschied:${a.id}:zurueck`)).toBe(false);
 	});
 });
+
+describe('P9f2b Abschied – Gesamt-Review', () => {
+	const gottesdienstIn = (woche: Dienstwoche) =>
+		alleGottesdienste().find(
+			(x) =>
+				x.start.slice(0, 10) >= woche.beginn && x.start.slice(0, 10) <= wochenEnde(woche.beginn)
+		)!;
+
+	for (const weg of ['bestätigen', 'verabschieden'] as const) {
+		it(`W2: Rückgängig nach „${weg}“ geht nicht mehr, wenn die neue Vertretung schon übernommen ist`, () => {
+			alsLeitung();
+			const g = gottesdienstIn(w);
+			demo.vertretungen.push({
+				id: 'v-fix',
+				dienstwocheId: w.id,
+				gottesdienstId: g.id,
+				von: 'k-theo',
+				uebernimmt: 'k-elias',
+				bestaetigt: true
+			});
+			let u;
+			if (weg === 'verabschieden') u = verabschieden('k-elias', w.beginn)!;
+			else {
+				alsElias();
+				abschiedMelden('k-elias', { ab: w.beginn });
+				alsLeitung();
+				u = abschiedBestaetigen(demo.minisAbschiede[0].id)!;
+			}
+			const neu = demo.vertretungen.find((v) => v.von === 'k-theo' && v.id !== 'v-fix')!;
+			neu.uebernimmt = 'k-hannah';
+			const vorher = kopie({
+				v: demo.vertretungen,
+				z: demo.minisVertretungenZurueck,
+				m: demo.minisMerkmale['k-elias'],
+				a: demo.minisAbschiede,
+				g: demo.meldungen.map((x) => x.id)
+			});
+			expect(u()).toBe('Geht nicht mehr: Für einen Dienst hat sich schon jemand gemeldet.');
+			expect(
+				kopie({
+					v: demo.vertretungen,
+					z: demo.minisVertretungenZurueck,
+					m: demo.minisMerkmale['k-elias'],
+					a: demo.minisAbschiede,
+					g: demo.meldungen.map((x) => x.id)
+				})
+			).toEqual(vorher);
+			const fuerTheo = demo.vertretungen.filter(
+				(v) => v.von === 'k-theo' && v.gottesdienstId === g.id && v.uebernimmt
+			);
+			expect(fuerTheo).toHaveLength(1);
+		});
+	}
+});

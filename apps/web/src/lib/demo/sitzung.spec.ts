@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { melden, meldungen } from '../meldung.svelte';
 import { ANMELDUNG_SCHLUESSEL } from './anmeldung';
 import { abmelden, anmelden, sitzung, sitzungWiederherstellen } from './sitzung.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
@@ -27,6 +28,19 @@ describe('Sitzung der Testversion', () => {
 		sitzung.angemeldet = false;
 	});
 	afterEach(() => vi.unstubAllGlobals());
+
+	it('Gesamt-Review K6: anmelden und abmelden schließen alle Meldungen, auch mit Rückgängig', () => {
+		const umkehr = vi.fn();
+		melden('Hannah ist verabschiedet.', { rueckgaengig: umkehr });
+		melden('Gespeichert.');
+		expect(meldungen.liste).toHaveLength(2);
+		anmelden('eltern');
+		expect(meldungen.liste).toEqual([]);
+		melden('Noch eine.', { rueckgaengig: umkehr });
+		abmelden();
+		expect(meldungen.liste).toEqual([]);
+		expect(umkehr).not.toHaveBeenCalled();
+	});
 
 	it('anmelden setzt Rolle und Person und merkt sich die Ansicht', () => {
 		anmelden('admin');

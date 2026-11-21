@@ -408,3 +408,42 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(planZeitraum()).toEqual({ von: start, bis: tagPlus(start, 27) });
 	});
 });
+
+describe('P9f2b Ferien-Abfrage – Gesamt-Review K5', () => {
+	/** Test-Ferien auf der 2. Planwoche; Elias hört (bestätigt) am Tag `ab` auf. */
+	function mitAbschied(ab: (beginn: string) => string) {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) }];
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-elias': {
+				...demo.minisMerkmale['k-elias'],
+				ausgeschieden: { am: ab(b), gemeldetVon: 'leitung' }
+			}
+		};
+		alsLeitung();
+		expect(abfrageStarten(fristVorschlag(heute(), von)!)).not.toBeNull();
+		return offeneAbfrage()!;
+	}
+
+	it('Abschied vor Ferienbeginn: keine Glocke, nicht im Stand, keine Karte', () => {
+		const a = mitAbschied((b) => tagPlus(b, -1));
+		const glocke = demo.meldungen.find((m) => m.id === `minis-ferien:${a.id}`)!;
+		expect(glocke.an).not.toContain('k-elias');
+		const stand = abfrageStandJetzt()!;
+		expect(stand.offen.flatMap((f) => f.namen)).not.toContain('Elias');
+		alsElias();
+		expect(meineFerienAbfrage()).toBeUndefined();
+		expect(darfFerienAntworten('k-elias')).toBe(false);
+		expect(darfNirgendsWeg()).toBe(false);
+	});
+
+	it('Abschied erst nach Ferienbeginn: Elias wird weiter gefragt', () => {
+		const a = mitAbschied((b) => tagPlus(b, 3));
+		expect(demo.meldungen.find((m) => m.id === `minis-ferien:${a.id}`)!.an).toContain('k-elias');
+		expect(abfrageStandJetzt()!.offen.flatMap((f) => f.namen)).toContain('Elias');
+		alsElias();
+		expect(meineFerienAbfrage()).toBeDefined();
+	});
+});

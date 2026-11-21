@@ -60,7 +60,29 @@ const familieVon = (id: string) => {
 	const m = alleMinis().find((x) => x.id === id);
 	return m ? (m.familie ?? m.id) : undefined;
 };
+/**
+ * Erster Ferientag der Abfrage: Beginn der ersten gefragten Woche, oder der
+ * spätere Ferienbeginn darin.
+ */
+function ferienBeginn(wochen: readonly string[]): string | undefined {
+	const erste = [...wochen].sort()[0];
+	if (!erste) return undefined;
+	const w = abfrageWochenIm(demo.minisFerien, gottesdienstTage(), erste, erste)[0];
+	const von = demo.minisFerien.find((f) => f.id === w?.ferienId)?.von;
+	return von && von > erste ? von : erste;
+}
+/**
+ * Gesamt-Review K5: Wer laut bestätigtem Abschied vor (oder am) ersten
+ * Ferientag aufhört, wird nicht nach den Ferien gefragt.
+ */
+const gefragt = (miniId: string, wochen: readonly string[]): boolean => {
+	const am = demo.minisMerkmale[miniId]?.ausgeschieden?.am;
+	const beginn = ferienBeginn(wochen);
+	return !am || !beginn || am > beginn;
+};
 const meineAktiven = () => meineMiniIds().filter((id) => istMeinMini(id));
+/** Eigene Minis, die diese Abfrage betrifft. */
+const meineGefragten = (a: FerienAbfrage) => meineAktiven().filter((id) => gefragt(id, a.wochen));
 /** P9f2b S8: Reiter „Meine Wochen“, Fokus auf die Zeile in „Bitte antworten“. */
 export const FERIEN_PFAD = '/minis?bereich=meine#antwort-ferien';
 
@@ -202,7 +224,9 @@ export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umk
 		art: 'minis',
 		text: glockeText(frist),
 		pfad: FERIEN_PFAD,
-		an: alleMinis().flatMap((m) => kennungenFuerKind(m.id)),
+		an: alleMinis()
+			.filter((m) => gefragt(m.id, wochen))
+			.flatMap((m) => kennungenFuerKind(m.id)),
 		// Review K7: nach der Frist verschwindet die Glocke.
 		bis: frist
 	});
@@ -237,11 +261,11 @@ export function abfrageBeenden(): Umkehr | null {
 	};
 }
 
-/** Minis gruppiert nach Familie (Reihenfolge wie `alleMinis`). */
-function familienDerMinis(): Map<string, { id: string; name: string }[]> {
+/** Gefragte Minis gruppiert nach Familie (Reihenfolge wie `alleMinis`). */
+function familienDerMinis(a: FerienAbfrage): Map<string, { id: string; name: string }[]> {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
 	const gruppen = new Map<string, { id: string; name: string }[]>();
-	for (const m of alleMinis()) {
+	for (const m of alleMinis().filter((x) => gefragt(x.id, a.wochen))) {
 		const f = m.familie ?? m.id;
 		gruppen.set(f, [...(gruppen.get(f) ?? []), { id: m.id, name: m.name }]);
 	}
@@ -252,7 +276,7 @@ const nurIds = (gruppen: Map<string, { id: string }[]>): Map<string, string[]> =
 	new Map([...gruppen].map(([f, minis]) => [f, minis.map((m) => m.id)]));
 
 function offeneFamilien(a: FerienAbfrage): string[] {
-	return abfrageStand(a, nurIds(familienDerMinis())).offen;
+	return abfrageStand(a, nurIds(familienDerMinis(a))).offen;
 }
 
 export function darfAbfrageErinnern(): boolean {
@@ -264,7 +288,7 @@ export function darfAbfrageErinnern(): boolean {
 export function abfrageErinnern(): boolean {
 	if (!darfAbfrageErinnern()) return false;
 	const a = offeneAbfrage()!;
-	const gruppen = familienDerMinis();
+	const gruppen = familienDerMinis(a);
 	const an = offeneFamilien(a).flatMap((f) =>
 		(gruppen.get(f) ?? []).flatMap((m) => kennungenFuerKind(m.id))
 	);
@@ -288,7 +312,7 @@ export type AbfrageStand = {
 export function abfrageStandJetzt(): AbfrageStand | undefined {
 	const a = offeneAbfrage();
 	if (!darfPlanFuehren() || !a) return undefined;
-	const gruppen = familienDerMinis();
+	const gruppen = familienDerMinis(a);
 	const stand = abfrageStand(a, nurIds(gruppen));
 	return {
 		geantwortet: stand.geantwortet.length,
@@ -320,7 +344,7 @@ export type MeineFerienAbfrage = {
 export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 	if (demo.rolle === 'leitung') return undefined;
 	const a = offeneAbfrage();
-	const minis = meineAktiven();
+	const minis = a ? meineGefragten(a) : [];
 	if (!a || !minis.length) return undefined;
 	const kinder = minis.map((miniId) => {
 		const zeiten = demo.zeitraeume.filter((z) => z.miniId === miniId && z.ausAbfrage === a.id);
@@ -340,8 +364,10 @@ export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 	};
 }
 
-export const darfFerienAntworten = (miniId: string): boolean =>
-	istMeinMini(miniId) && !!offeneAbfrage();
+export const darfFerienAntworten = (miniId: string): boolean => {
+	const a = offeneAbfrage();
+	return istMeinMini(miniId) && !!a && gefragt(miniId, a.wochen);
+};
 
 /** Zeiträume dieser Abfrage für ein Kind entfernen; gibt sie zum Wiederherstellen zurück. */
 function abfrageZeitraeumeWeg(a: FerienAbfrage, miniId: string): MiniZeitraum[] {
@@ -396,7 +422,10 @@ export function ferienAntworten(miniId: string, wochen: readonly string[]): Umke
 	};
 }
 
-export const darfNirgendsWeg = (): boolean => meineAktiven().length > 0 && !!offeneAbfrage();
+export const darfNirgendsWeg = (): boolean => {
+	const a = offeneAbfrage();
+	return !!a && meineGefragten(a).length > 0;
+};
 
 /**
  * „Wir sind nirgends weg“: je eigenem Mini eine Antwort ohne Wochen, die
@@ -406,7 +435,7 @@ export const darfNirgendsWeg = (): boolean => meineAktiven().length > 0 && !!off
 export function nirgendsWeg(): Umkehr | null {
 	const a = offeneAbfrage();
 	if (!a || !darfNirgendsWeg()) return null;
-	const kinder = meineAktiven();
+	const kinder = meineGefragten(a);
 	const alteAntworten = kopie(a.antworten);
 	const alteZeitraeume = kinder.flatMap((k) => abfrageZeitraeumeWeg(a, k));
 	const am = jetztLokal();
