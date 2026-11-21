@@ -27,6 +27,7 @@ import {
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { extraEintragen, extraMelden } from '#lib/demo/minisExtras.svelte.ts';
 import { gewandMelden, gewandSetzen } from '#lib/demo/minisGewand.svelte.ts';
+import { abschiedMelden } from '#lib/demo/minisAbschied.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -1146,6 +1147,77 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 			.element(page.getByText('Zwei Dinge warten auf euch.', { exact: false }))
 			.toBeVisible();
 		expect(page.getByText(/Gewand wird zu klein/).elements()).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f2b Abschied in „Bitte erledigen“', () => {
+	const heuteReiter = () => page.getByRole('radio', { name: /^Heute/ });
+	const heute = () => jetztLokal().slice(0, 10);
+	const gemeldet = (ab = tagPlus(heute(), 14)) => {
+		anmelden('mitglied');
+		expect(abschiedMelden('k-elias', { ab, grund: 'Zu viel Schule' })).not.toBeNull();
+		anmelden('minis');
+	};
+	const sache = () => page.getByRole('listitem').filter({ hasText: /Elias hört auf \(ab / });
+
+	it('Zeile mit Grund; „Bestätigen“ fragt mit den Folgen nach, Abbrechen lässt sie stehen', async () => {
+		gemeldet();
+		meldungen.liste = [];
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+		await expect.element(sache()).toBeVisible();
+		await expect.element(sache().getByText('Grund: Zu viel Schule')).toBeVisible();
+		await sache().getByRole('button', { name: 'Abschied von Elias bestätigen' }).click();
+		const d = dialog('Abschied bestätigen?');
+		await expect
+			.element(d.getByText(/^Elias ist (noch in \d+ Dienstwoche|in keiner Dienstwoche)/))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		await expect.element(sache()).toBeVisible();
+		expect(demo.minisAbschiede[0].stand).toBe('offen');
+		await sache().getByRole('button', { name: 'Abschied von Elias bestätigen' }).click();
+		await dialog('Abschied bestätigen?')
+			.getByRole('button', { name: 'Abschied bestätigen' })
+			.click();
+		expect(demo.minisAbschiede[0].stand).toBe('bestaetigt');
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Abschied bestätigt.');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		// Die Sache ist weg; die Folgen können weitere Sachen von Elias erledigen.
+		await expect.element(sache()).not.toBeInTheDocument();
+		m.rueckgaengig!();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+	});
+
+	it('„Nachfragen“: gedämpft mit „Nachfragen · …“, dann „Doch nicht“ mit Rückfrage', async () => {
+		gemeldet();
+		meldungen.liste = [];
+		await render(Seite);
+		await sache().getByRole('button', { name: 'Nachfragen: Abschied von Elias' }).click();
+		expect(demo.minisAbschiede[0].stand).toBe('nachfragen');
+		expect(meldungen.liste.at(-1)!.text).toBe('Nachfragen vermerkt.');
+		const z = page.getByRole('listitem').filter({ hasText: /Nachfragen · Elias hört auf/ });
+		await expect.element(z).toBeVisible();
+		expect(z.element().classList.contains('gedaempft')).toBe(true);
+		await expect
+			.element(z.getByRole('button', { name: 'Abschied von Elias bestätigen' }))
+			.toBeVisible();
+		await z.getByRole('button', { name: 'Doch nicht: Abschied von Elias' }).click();
+		const d = dialog('Abschied gilt nicht?');
+		await expect
+			.element(d.getByText('Elias bleibt Mini. Die Familie bekommt eine Nachricht.'))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Doch nicht' }).click();
+		expect(demo.minisAbschiede[0].stand).toBe('doch-nicht');
+		expect(meldungen.liste.at(-1)!.text).toBe('Abschied gilt nicht.');
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+	});
+
+	it('ohne Abschiede bleibt es bei „Heute (2)“', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(page.getByText(/hört auf/).elements()).toHaveLength(0);
 	});
 });
 

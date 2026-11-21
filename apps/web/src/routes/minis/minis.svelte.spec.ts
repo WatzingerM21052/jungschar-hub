@@ -539,6 +539,112 @@ describe('Meine Minis (P9f2b T0g)', () => {
 	});
 });
 
+describe('Abschied (P9f2b §3)', () => {
+	const heute = () => jetztLokal().slice(0, 10);
+
+	it('Eltern: ⋯ „Hört auf“, melden mit Rückgängig, Stand und „Zurückziehen“', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Meine Minis' });
+		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
+		await page.getByRole('button', { name: 'Hört auf' }).click();
+		const d = dialog('Jonas hört auf');
+		await d.getByLabelText(/^Grund/).fill('Schule');
+		await d.getByRole('button', { name: 'Melden' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+		expect(demo.minisAbschiede).toMatchObject([
+			{ miniId: 'k-jonas', ab: heute(), grund: 'Schule', stand: 'offen' }
+		]);
+		expect(meldungen.liste.at(-1)!.text).toBe('Abschied gemeldet.');
+		await expect
+			.element(teil.getByText('Abschied gemeldet · wartet auf Bestätigung'))
+			.toBeVisible();
+		// Schon gemeldet: kein zweites „Hört auf“.
+		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
+		expect(page.getByRole('button', { name: 'Hört auf' }).elements()).toHaveLength(0);
+		await userEvent.keyboard('{Escape}');
+		await teil.getByRole('button', { name: 'Abschied von Jonas zurückziehen' }).click();
+		expect(demo.minisAbschiede).toEqual([]);
+		expect(meldungen.liste.at(-1)!.text).toBe('Zurückgezogen.');
+		await expect
+			.element(teil.getByText('Abschied gemeldet · wartet auf Bestätigung'))
+			.not.toBeInTheDocument();
+	});
+
+	it('Abbrechen im Dialog ändert nichts', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
+		await page.getByRole('button', { name: 'Hört auf' }).click();
+		await dialog('Jonas hört auf').getByRole('button', { name: 'Abbrechen' }).click();
+		expect(demo.minisAbschiede).toEqual([]);
+	});
+
+	it('Eigenes Konto: „Ich höre auf“', async () => {
+		anmelden('mitglied');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Elias' }).click();
+		await page.getByRole('button', { name: 'Ich höre auf' }).click();
+		await expect.element(dialog('Ich höre auf')).toBeVisible();
+	});
+
+	it('Bestätigt mit Tag in der Zukunft: „Hört auf ab …“', async () => {
+		anmelden('eltern');
+		const ab = tagPlus(heute(), 14);
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-jonas': { gewand: 130, ausgeschieden: { am: ab, gemeldetVon: 'familie' } }
+		};
+		demo.minisAbschiede = [
+			{
+				id: 'a-1',
+				miniId: 'k-jonas',
+				ab,
+				von: 'familie',
+				gemeldetAm: `${heute()}T08:00`,
+				stand: 'bestaetigt',
+				entschiedenAm: `${heute()}T09:00`
+			}
+		];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Meine Minis' });
+		await expect.element(teil.getByText(/^Hört auf ab \d+\. /)).toBeVisible();
+		await expect.element(teil.getByRole('button', { name: /^Gewand von Jonas/ })).toBeVisible();
+	});
+
+	it('Ehemalig: Status „Ehemalige*r Mini · danke!“, kein Gewand, kein „Kann nicht“, kein „Hört auf“', async () => {
+		anmelden('eltern');
+		demo.minisMerkmale = {
+			...demo.minisMerkmale,
+			'k-jonas': { gewand: 130, ausgeschieden: { am: heute(), gemeldetVon: 'leitung' } }
+		};
+		demo.minisAbschiede = [
+			{
+				id: 'a-1',
+				miniId: 'k-jonas',
+				ab: heute(),
+				von: 'leitung',
+				gemeldetAm: `${heute()}T08:00`,
+				stand: 'bestaetigt',
+				entschiedenAm: `${heute()}T08:00`
+			}
+		];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Meine Minis' });
+		await expect.element(teil.getByRole('heading', { name: 'Jonas' })).toBeVisible();
+		await expect.element(teil.getByText('Ehemalige*r Mini · danke!')).toBeVisible();
+		expect(teil.getByRole('button', { name: /^Gewand von Jonas/ }).elements()).toHaveLength(0);
+		expect(teil.getByRole('button', { name: 'Wann Jonas nicht kann' }).elements()).toHaveLength(0);
+		await expect
+			.element(teil.getByRole('button', { name: 'Vergangene Wochen von Jonas' }))
+			.toBeVisible();
+		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
+		expect(page.getByRole('button', { name: 'Hört auf' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Kann nicht eintragen' }).elements()).toHaveLength(0);
+	});
+});
+
 describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 	/** Nächster Sonntag (Demo-Zeit): die Karte „Vor dem Dienst“ ist ab heute sichtbar. */
 	const naechsteWoche = (minis: string[]): Dienstwoche => {

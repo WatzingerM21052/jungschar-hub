@@ -6,12 +6,26 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import VorDienstEinstellung from './VorDienstEinstellung.svelte';
+	import AbschiedDialog from './AbschiedDialog.svelte';
+	import MinisStatus from './MinisStatus.svelte';
+	import Zeile from '#lib/components/Zeile.svelte';
+	import {
+		abschiedFolgenJetzt,
+		darfVerabschieden,
+		ehemalige,
+		hoertAuf,
+		kommtZurueck,
+		offeneAbschiede,
+		verabschieden
+	} from '#lib/demo/minisAbschied.svelte.ts';
+	import { abschiedFolgenText, tagMonat } from '#lib/minis/abschied.ts';
 	import { gewandSetzen, vorDienstTextSetzen } from '#lib/demo/minisGewand.svelte.ts';
 	import { GEWAND_GROESSEN, GEWAND_MESSHINWEIS, gewandText } from '#lib/minis/gewand.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		alleGottesdienste,
 		alleMinis,
+		alleMinisMitEhemaligen,
 		ersatzVorschau,
 		zeitraumEintragen,
 		zeitraumLoeschen
@@ -87,7 +101,8 @@
 					: 0) || a.name.localeCompare(b.name, 'de')
 		)
 	);
-	const namen = $derived(new Map(minis.map((m) => [m.id, m.name])));
+	// P9f2b §3.3: Namen auch für Ehemalige.
+	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
 	const oberminis = $derived(minis.filter((m) => m.obermini).length);
 	const vorbereitung = $derived(minis.filter((m) => m.inVorbereitung).length);
@@ -147,8 +162,60 @@
 				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]
 				: []),
 			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) },
-			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) }
+			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) },
+			...abschiedEintraege(m.id)
 		];
+	}
+
+	/*
+	 * Abschied (P9f2b §3.2/§3.3): „Verabschieden …“ für aktive Minis ohne
+	 * Abschied; mit bestätigtem Abschied, dessen Tag noch kommt, „Kommt
+	 * zurück …“. Hat die Familie schon gemeldet, entscheidet die Leitung in
+	 * „Bitte erledigen“. Ehemalige stehen eingeklappt unter der Liste.
+	 */
+	function abschiedEintraege(id: string) {
+		if (darfVerabschieden(id))
+			return [{ text: 'Verabschieden …', aktion: () => abschiedOeffnen(id) }];
+		if (demo.minisMerkmale[id]?.ausgeschieden)
+			return [{ text: 'Kommt zurück …', aktion: () => zurueckFragen(id) }];
+		return [];
+	}
+	const gemeldet = $derived(new Set(offeneAbschiede().map((a) => a.miniId)));
+	const ehemaligeListe = $derived(
+		[...ehemalige()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
+	);
+	let ehemaligeAuf = $state(false);
+	let abschiedMini = $state('');
+	let abschiedOffen = $state(false);
+	let abschiedNr = $state(0);
+	function abschiedOeffnen(id: string) {
+		abschiedMini = id;
+		abschiedNr += 1;
+		abschiedOffen = true;
+	}
+	function folgenText(id: string, ab: string): string | null {
+		const f = abschiedFolgenJetzt(id, ab);
+		return f ? abschiedFolgenText(name(id), f) : null;
+	}
+	function verabschiedenSpeichern(id: string, ab: string): boolean {
+		const umkehr = verabschieden(id, ab);
+		if (umkehr)
+			melden(
+				ab > heute ? `${name(id)} hört ab ${tagMonat(ab)} auf.` : `${name(id)} ist verabschiedet.`,
+				{ rueckgaengig: umkehr }
+			);
+		return !!umkehr;
+	}
+	let zurueckOffen = $state(false);
+	let zurueckMini = $state('');
+	function zurueckFragen(id: string) {
+		zurueckMini = id;
+		zurueckOffen = true;
+	}
+	function zurueckHolen() {
+		const umkehr = kommtZurueck(zurueckMini);
+		if (umkehr) melden(`${name(zurueckMini)} ist wieder dabei.`, { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
 	}
 
 	/*
@@ -320,6 +387,13 @@
 					</span>
 				{/if}
 				<span class="leise">Gewand: {gewandText(demo.minisMerkmale[m.id]?.gewand)}</span>
+				{#if hoertAuf(m.id)}
+					<span class="abschied"
+						><MinisStatus ton="wartet" text="Hört auf ab {tagMonat(hoertAuf(m.id)!)}" /></span
+					>
+				{:else if gemeldet.has(m.id)}
+					<span class="abschied"><MinisStatus ton="wartet" text="Abschied gemeldet" /></span>
+				{/if}
 				{#if !m.inVorbereitung}
 					<span class="gerecht">
 						<span class="balken" aria-hidden="true"
@@ -341,6 +415,32 @@
 	{/each}
 </ul>
 
+{#if ehemaligeListe.length}
+	<div class="ehemalige">
+		<Zeile
+			titel="Ehemalige ({ehemaligeListe.length})"
+			aufgeklappt={ehemaligeAuf}
+			onclick={() => (ehemaligeAuf = !ehemaligeAuf)}
+		/>
+		{#if ehemaligeAuf}
+			<ul class="liste" aria-label="Ehemalige">
+				{#each ehemaligeListe as m (m.id)}
+					<li class="zeile">
+						<div class="wer">
+							<span class="name">{m.name}</span>
+							<span class="marken"><MinisStatus ton="gut" text="Ehemalige*r Mini" /></span>
+						</div>
+						<MehrMenue
+							bezeichnung={m.name}
+							eintraege={[{ text: 'Kommt zurück …', aktion: () => zurueckFragen(m.id) }]}
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+{/if}
+
 <InfoBox>
 	{#if verwaltung}
 		Neue Minis kommen über die Kinder-Verwaltung dazu: Kind anlegen bzw. der Gruppe „Minis“
@@ -360,6 +460,29 @@
 	</p>
 	<VorDienstEinstellung text={demo.minisVorDienstText} onspeichern={vorDienstSpeichern} />
 </section>
+
+{#if abschiedMini}
+	{@const id = abschiedMini}
+	{#key abschiedNr}
+		<AbschiedDialog
+			bind:offen={abschiedOffen}
+			name={name(id)}
+			fuer="leitung"
+			{heute}
+			folgen={(ab) => folgenText(id, ab)}
+			onmelden={(e) => verabschiedenSpeichern(id, e.ab)}
+		/>
+	{/key}
+{/if}
+
+<Bestaetigung
+	bind:offen={zurueckOffen}
+	titel="{name(zurueckMini)} kommt zurück?"
+	bestaetigenText="Kommt zurück"
+	onbestaetigen={zurueckHolen}
+>
+	{name(zurueckMini)} ist wieder aktiver Mini. Die Einteilungen im Plan kommen nicht automatisch zurück.
+</Bestaetigung>
 
 <Bestaetigung
 	bind:offen={gewandOffen}
@@ -484,6 +607,16 @@
 <style>
 	.zaehler {
 		margin: 0 0 var(--abstand-3);
+	}
+	.abschied {
+		flex-basis: 100%;
+	}
+	.ehemalige {
+		max-width: 720px;
+		margin: 0 0 var(--abstand-4);
+	}
+	.ehemalige .liste {
+		margin-top: var(--abstand-2);
 	}
 	.gezaehlt {
 		display: flex;

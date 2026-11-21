@@ -43,7 +43,7 @@
 		fuerKind: boolean;
 		chips: (m: MeinMini) => MiniChip[];
 		menue: (m: MeinMini) => MehrEintrag[];
-		/** Optional ein Status rechts neben dem Namen (z. B. „hört auf“, Block 3). */
+		/** Optional ein Status unter dem Kind (z. B. „hört auf“, Block 3), bündig mit den Chips. */
 		status?: Snippet<[MeinMini]>;
 	} = $props();
 
@@ -77,9 +77,9 @@
 							<h3 class="name">{m.name}</h3>
 							{#if text}<p class="zahlen">{text}</p>{/if}
 						</div>
-						{#if status}<div class="status">{@render status(m)}</div>{/if}
 						<MehrMenue bezeichnung={m.name} eintraege={menue(m)} />
 					</div>
+					{#if status}<div class="status">{@render status(m)}</div>{/if}
 					{#if knoepfe.length}
 						<ul class="chips" aria-label={fuerKind ? `Zu ${m.name}` : 'Für mich'}>
 							{#each knoepfe as c (c.id)}
@@ -166,10 +166,18 @@
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
-	.status {
-		flex: none;
+	/* Status und Chips bündig mit dem Namen (Avatar 36 px + Abstand). */
+	.status:not(:empty) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding-left: calc(36px + var(--abstand-3));
+		min-width: 0;
 	}
-	/* Chips bündig mit dem Namen (Avatar 36 px + Abstand). */
+	.status:empty {
+		display: none;
+	}
 	.chips {
 		list-style: none;
 		margin: 0;
@@ -206,6 +214,7 @@
 		color: var(--akzent);
 	}
 	@media (max-width: 420px) {
+		.status:not(:empty),
 		.chips {
 			padding-left: 0;
 		}

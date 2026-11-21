@@ -129,7 +129,14 @@
 		type AbschiedZuErledigen,
 		type WochenStatus
 	} from '#lib/minis/leitung.ts';
-	import { offeneAbschiede } from '#lib/demo/minisAbschied.svelte.ts';
+	import {
+		abschiedBestaetigen,
+		abschiedDochNicht,
+		abschiedFolgenJetzt,
+		abschiedNachfragen,
+		offeneAbschiede
+	} from '#lib/demo/minisAbschied.svelte.ts';
+	import { abschiedFolgenText, abschiedTitel } from '#lib/minis/abschied.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -533,6 +540,43 @@
 		String(g === undefined ? 140 : Math.min(g + 5, GEWAND_MAX));
 	const neueGroesse = (meldungId: string, g: number | undefined) =>
 		neueGroessen[meldungId] ?? vorschlagGroesse(g);
+	/*
+	 * Abschied (P9f2b §3.2): „Bestätigen“ fragt mit den Folgen nach (ab dem
+	 * Tag, nie vor heute), „Nachfragen“ vermerkt nur, „Doch nicht“ fragt nach
+	 * und schickt der Familie eine Glocke.
+	 */
+	function abschiedBestaetigenFragen(e: AbschiedZuErledigen) {
+		const wer = name(e.miniId);
+		const f = abschiedFolgenJetzt(e.miniId, e.ab < heute ? heute : e.ab);
+		fragen({
+			titel: 'Abschied bestätigen?',
+			text: f ? abschiedFolgenText(wer, f) : '',
+			knopf: 'Abschied bestätigen',
+			aktion: () => {
+				const umkehr = abschiedBestaetigen(e.abschiedId);
+				if (umkehr) melden('Abschied bestätigt.', { rueckgaengig: umkehr });
+				else melden('Das war nicht möglich.');
+			}
+		});
+	}
+	function abschiedNachfragenJetzt(id: string) {
+		const umkehr = abschiedNachfragen(id);
+		if (umkehr) melden('Nachfragen vermerkt.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
+	function abschiedDochNichtFragen(e: AbschiedZuErledigen) {
+		fragen({
+			titel: 'Abschied gilt nicht?',
+			text: `${name(e.miniId)} bleibt Mini. Die Familie bekommt eine Nachricht.`,
+			knopf: 'Doch nicht',
+			aktion: () => {
+				const umkehr = abschiedDochNicht(e.abschiedId);
+				if (umkehr) melden('Abschied gilt nicht.', { rueckgaengig: umkehr });
+				else melden('Das war nicht möglich.');
+			}
+		});
+	}
+
 	function gewandNeu(meldungId: string, miniId: string, groesse: number) {
 		// Dieselbe Größe gilt als „passt noch“ (Review K3), die Meldung sagt dann nur „Erledigt“.
 		const gleich = groesse === gewandVon(miniId);
@@ -738,7 +782,44 @@
 								<ul class="sachen" aria-label="Sachen zum Erledigen">
 									{#each sichtbareSachen as e (erledigenSchluessel(e))}
 										{#if e.art === 'abschied'}
-											<!-- P9f2b §3.2: Oberfläche in Task 11. -->
+											<!-- P9f2b §3.2: gemeldeter Abschied, nach dem Nachfragen gedämpft. -->
+											{@const wer = name(e.miniId)}
+											{@const tag = e.am.slice(0, 10)}
+											{@const schluessel = erledigenSchluessel(e)}
+											<ErledigenZeile
+												datum={tag}
+												ton={zeitFarbe[zeitAm(tag)]}
+												titel={abschiedTitel(wer, e.ab, e.nachfragen)}
+												meta="{e.nachfragen ? 'nachgefragt' : 'gemeldet'} am {formatTag(e.am)}"
+												status={{ ton: 'wartet', text: 'wartet' }}
+												gedaempft={e.nachfragen}
+											>
+												{#snippet zusatz()}
+													{#if e.grund}<p class="grund">Grund: {e.grund}</p>{/if}
+												{/snippet}
+												{#snippet knoepfe()}
+													<Knopf
+														variante="haupt"
+														aria-label="Abschied von {wer} bestätigen"
+														onclick={() => abschiedBestaetigenFragen(e)}>Bestätigen</Knopf
+													>
+													{#if e.nachfragen}
+														<Knopf
+															aria-label="Doch nicht: Abschied von {wer}"
+															onclick={() => abschiedDochNichtFragen(e)}>Doch nicht</Knopf
+														>
+													{:else}
+														<ErfolgKnopf
+															aria-label="Nachfragen: Abschied von {wer}"
+															ansage="Vermerkt"
+															gesperrt={laeuftSache === schluessel}
+															onlaeuft={laeuftIn(schluessel)}
+															onaktion={() => abschiedNachfragenJetzt(e.abschiedId)}
+															>Nachfragen</ErfolgKnopf
+														>
+													{/if}
+												{/snippet}
+											</ErledigenZeile>
 										{:else if e.art === 'gewand'}
 											<!-- P9f2b §1.1: „Gewand wird zu klein“ von der Familie. -->
 											{@const wer = name(e.miniId)}
@@ -1233,6 +1314,12 @@
 {/if}
 
 <style>
+	/* P9f2b §3.2: Grund eines Abschieds, nur für die Leitung. */
+	.grund {
+		font-size: var(--text-klein);
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
 	/*
 	 * „Heute“ (P9f2b §0b.2): eine Spalte am Handy (Bitte erledigen, Diese
 	 * Woche, dann der Rest), ab 1024 px Inhaltsbreite zwei Spalten im

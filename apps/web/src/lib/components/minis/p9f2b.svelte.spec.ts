@@ -17,6 +17,7 @@ import { VOR_DIENST_STANDARD } from '#lib/minis/vordienst.ts';
 import FerienPflege from './FerienPflege.svelte';
 import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
 import FerienAbfrageDialog from './FerienAbfrageDialog.svelte';
+import AbschiedDialog from './AbschiedDialog.svelte';
 import type { MeineFerienAbfrage } from '#lib/demo/minisFerien.svelte.ts';
 import {
 	fristVorschlag,
@@ -928,5 +929,103 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		} finally {
 			await page.viewport(1280, 800);
 		}
+	});
+});
+
+describe('AbschiedDialog (P9f2b §3.1/§3.2)', () => {
+	const heute = '2026-11-21';
+	it('Familie: „Ab wann?“ mit heute, Grund freiwillig mit Hinweis und Zähler, Vergangenheit abgelehnt', async () => {
+		const onmelden = vi.fn(() => true);
+		const onabbrechen = vi.fn();
+		await render(AbschiedDialog, {
+			offen: true,
+			name: 'Elias',
+			fuer: 'familie',
+			heute,
+			onmelden,
+			onabbrechen
+		});
+		const d = page.getByRole('dialog', { name: 'Elias hört auf' });
+		await expect.element(d).toBeVisible();
+		const datum = d.getByLabelText('Ab wann?');
+		expect(datum.element().getAttribute('type')).toBe('date');
+		expect(datum.element().getAttribute('min')).toBe(heute);
+		expect((datum.element() as HTMLInputElement).value).toBe(heute);
+		const grund = d.getByLabelText(/^Grund/);
+		expect(grund.element().getAttribute('maxlength')).toBe('200');
+		await expect.element(d.getByText('Nur die Minis-Verantwortlichen sehen das.')).toBeVisible();
+		await expect.element(d.getByText('0/200')).toBeVisible();
+		await grund.fill('Zu viel Schule');
+		await expect.element(d.getByText('14/200')).toBeVisible();
+		await datum.fill('2026-11-20');
+		await d.getByRole('button', { name: 'Melden' }).click();
+		await expect
+			.element(d.getByRole('alert'))
+			.toHaveTextContent('Das Datum darf nicht in der Vergangenheit liegen.');
+		expect(onmelden).not.toHaveBeenCalled();
+		await datum.fill('2026-12-06');
+		await d.getByRole('button', { name: 'Melden' }).click();
+		expect(onmelden).toHaveBeenCalledWith({ ab: '2026-12-06', grund: 'Zu viel Schule' });
+		await expect.element(d).not.toBeInTheDocument();
+		expect(onabbrechen).not.toHaveBeenCalled();
+	});
+
+	it('Familie: „Abbrechen“ ruft nur onabbrechen; eigenes Konto „Ich höre auf“', async () => {
+		const onmelden = vi.fn(() => true);
+		const onabbrechen = vi.fn();
+		await render(AbschiedDialog, {
+			offen: true,
+			name: 'Elias',
+			fuer: 'familie',
+			eigenesKonto: true,
+			heute,
+			onmelden,
+			onabbrechen
+		});
+		const d = page.getByRole('dialog', { name: 'Ich höre auf' });
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(onabbrechen).toHaveBeenCalledOnce();
+		expect(onmelden).not.toHaveBeenCalled();
+	});
+
+	it('Leitung: „Elias verabschieden“, Folgen live, kein Grund; nicht möglich bleibt offen', async () => {
+		const onmelden = vi.fn(() => false);
+		await render(AbschiedDialog, {
+			offen: true,
+			name: 'Elias',
+			fuer: 'leitung',
+			heute,
+			folgen: (ab: string) => `Folgen ab ${ab}`,
+			onmelden
+		});
+		const d = page.getByRole('dialog', { name: 'Elias verabschieden' });
+		expect(d.getByLabelText(/^Grund/).elements()).toHaveLength(0);
+		const folgen = d.getByText(/^Folgen ab /);
+		await expect.element(folgen).toHaveTextContent(`Folgen ab ${heute}`);
+		expect(folgen.element().getAttribute('aria-live')).toBe('polite');
+		await d.getByLabelText('Ab wann?').fill('2026-12-06');
+		await expect.element(folgen).toHaveTextContent('Folgen ab 2026-12-06');
+		await d.getByRole('button', { name: 'Verabschieden' }).click();
+		expect(onmelden).toHaveBeenCalledWith({ ab: '2026-12-06' });
+		await expect.element(d.getByRole('alert')).toHaveTextContent('Das war nicht möglich.');
+	});
+});
+
+describe('MeineMinis: Status unter dem Kind (P9f2b §3.1)', () => {
+	it('der Status steht unter Name und ⋯, bündig mit den Chips', async () => {
+		const status = createRawSnippet(() => ({
+			render: () => '<span>Abschied gemeldet · wartet auf Bestätigung</span>'
+		}));
+		await render(MeineMinis, {
+			minis: [{ id: 'k-elias', name: 'Elias', kannNicht: 0 }],
+			fuerKind: false,
+			chips: () => [],
+			menue: () => [],
+			status
+		});
+		const text = page.getByText('Abschied gemeldet · wartet auf Bestätigung');
+		await expect.element(text).toBeVisible();
+		const name = page.getByRole('heading', { name: 'Elias' }).element().getBoundingClientRect();
+		expect(text.element().getBoundingClientRect().top).toBeGreaterThan(name.bottom);
 	});
 });

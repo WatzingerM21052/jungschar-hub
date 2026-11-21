@@ -23,6 +23,7 @@
 	import VergangeneDialog from '#lib/components/minis/VergangeneDialog.svelte';
 	import GewandDialog from '#lib/components/minis/GewandDialog.svelte';
 	import FerienAbfrageDialog from '#lib/components/minis/FerienAbfrageDialog.svelte';
+	import AbschiedDialog from '#lib/components/minis/AbschiedDialog.svelte';
 	import VorDemDienst from '#lib/components/minis/VorDemDienst.svelte';
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
@@ -45,6 +46,7 @@
 		alleGottesdienste,
 		alleMinisMitEhemaligen,
 		ersatzVorschau,
+		istMeinMini,
 		jetztLokal,
 		planZeitraeume,
 		kannNichtMelden,
@@ -94,6 +96,16 @@
 		meineFerienAbfrage,
 		nirgendsWeg
 	} from '#lib/demo/minisFerien.svelte.ts';
+	import {
+		abschiedMelden,
+		abschiedZurueckziehen,
+		darfAbschiedMelden,
+		darfAbschiedZurueckziehen,
+		hoertAuf,
+		istEhemalig,
+		meinAbschied
+	} from '#lib/demo/minisAbschied.svelte.ts';
+	import { tagMonat } from '#lib/minis/abschied.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, type Umkehr } from '#lib/demo/zustand.svelte.ts';
 	import { istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
@@ -136,8 +148,14 @@
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const jetzt = jetztLokal();
 
-	const minis = $derived(meineMiniIds());
-	const mehrereMinis = $derived(minis.length > 1);
+	/*
+	 * P9f2b §3.3: `meineKinder` sind alle eigenen Mini-Kinder, auch ehemalige
+	 * (für „Meine Minis“ mit Status und Dankesblatt). Alles, wo man handelt
+	 * oder dran ist, nimmt nur die aktiven (`minis`).
+	 */
+	const meineKinder = $derived(meineMiniIds());
+	const minis = $derived(meineKinder.filter((id) => istMeinMini(id)));
+	const mehrereMinis = $derived(meineKinder.length > 1);
 	/*
 	 * P9a-Fix W2: Eltern sprechen immer in der 3. Person über ihr Kind („Jonas
 	 * kann nicht“), Jugendliche und Mitglieder in „ich/du“. Bei mehreren eigenen
@@ -350,8 +368,13 @@
 		);
 		melden('Datei gespeichert. Öffne sie, um die Termine zu übernehmen.');
 	}
-	const vergangene = $derived(meineWochen.filter((w) => !offen(w)));
-	const eigeneIn = (w: Dienstwoche) => w.minis.filter((id) => minis.includes(id));
+	// P9f2b §3.3: Vergangene Wochen auch für ehemalige eigene Kinder.
+	const vergangene = $derived(
+		meineKinder.length
+			? wochenDerMinis(demo.dienstwochen, meineKinder).filter((w) => !offen(w))
+			: []
+	);
+	const eigeneIn = (w: Dienstwoche) => w.minis.filter((id) => meineKinder.includes(id));
 
 	// D3 (Spez. §3.2, §3.4): aufklappbare Wochen in „Danach“ und „Vergangene Wochen“.
 	let offeneWochen = $state<string[]>([]);
@@ -783,7 +806,7 @@
 	 * Dialog (mittel); im Menü „Kann nicht eintragen“ direkt.
 	 */
 	const meineMinisListe = $derived(
-		minis.map((id): MeinMini => ({
+		meineKinder.map((id): MeinMini => ({
 			id,
 			name: name(id),
 			zahlen: meineMiniZahlen(id),
@@ -843,6 +866,8 @@
 	);
 
 	function miniChips(m: MeinMini): MiniChip[] {
+		// P9f2b §3.3: Bei Ehemaligen bleibt nur der Blick zurück.
+		if (istEhemalig(m.id)) return vergangeneVon(m.id).length ? [vergangenChip(m)] : [];
 		const chips: MiniChip[] = [
 			gewandChip(m),
 			{
@@ -856,22 +881,61 @@
 				}
 			}
 		];
-		if (vergangeneVon(m.id).length)
-			chips.push({
-				id: 'vergangen',
-				icon: 'history',
-				text: 'Vergangene Wochen',
-				label: fuerKind ? `Vergangene Wochen von ${m.name}` : 'Vergangene Wochen',
-				onclick: () => {
-					vergangeneKind = m.id;
-					vergangeneOffen = true;
-				}
-			});
+		if (vergangeneVon(m.id).length) chips.push(vergangenChip(m));
 		return chips;
 	}
+	const vergangenChip = (m: MeinMini): MiniChip => ({
+		id: 'vergangen',
+		icon: 'history',
+		text: 'Vergangene Wochen',
+		label: fuerKind ? `Vergangene Wochen von ${m.name}` : 'Vergangene Wochen',
+		onclick: () => {
+			vergangeneKind = m.id;
+			vergangeneOffen = true;
+		}
+	});
 	const miniMenue = (m: MeinMini): MehrEintrag[] => [
-		{ text: 'Kann nicht eintragen', aktion: () => zeitraumOeffnen(m.id) }
+		...(istMeinMini(m.id)
+			? [{ text: 'Kann nicht eintragen', aktion: () => zeitraumOeffnen(m.id) }]
+			: []),
+		...(darfAbschiedMelden(m.id)
+			? [{ text: fuerKind ? 'Hört auf' : 'Ich höre auf', aktion: () => abschiedOeffnen(m.id) }]
+			: [])
 	];
+
+	/*
+	 * Abschied (P9f2b §3.1): „Hört auf“ im ⋯-Menü öffnet den Dialog; danach
+	 * steht beim Kind der Stand, solange offen mit „Zurückziehen“. Ehemalige
+	 * bleiben mit „Ehemalige*r Mini · danke!“ sichtbar.
+	 */
+	let abschiedKind = $state('');
+	let abschiedOffen = $state(false);
+	let abschiedNr = $state(0);
+	function abschiedOeffnen(kind: string) {
+		abschiedKind = kind;
+		abschiedNr += 1;
+		abschiedOffen = true;
+	}
+	function abschiedSpeichern(kind: string, e: { ab: string; grund?: string }): boolean {
+		const umkehr = abschiedMelden(kind, e);
+		if (umkehr) melden('Abschied gemeldet.', { rueckgaengig: umkehr });
+		return !!umkehr;
+	}
+	function abschiedZurueck(kind: string) {
+		const umkehr = abschiedZurueckziehen(kind);
+		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
+	/** Stand des Abschieds beim Kind: offen/nachfragen, bestätigt mit Tag, ehemalig. */
+	function abschiedStand(kind: string): { ton: 'wartet' | 'gut'; text: string } | undefined {
+		if (istEhemalig(kind)) return { ton: 'gut', text: 'Ehemalige*r Mini · danke!' };
+		const tag = hoertAuf(kind);
+		if (tag) return { ton: 'wartet', text: `Hört auf ab ${tagMonat(tag)}` };
+		const a = meinAbschied(kind);
+		if (a && (a.stand === 'offen' || a.stand === 'nachfragen'))
+			return { ton: 'wartet', text: 'Abschied gemeldet · wartet auf Bestätigung' };
+		return undefined;
+	}
 
 	function zeitraumLoeschenFragen(id: string, von: string, bis: string) {
 		fragen({
@@ -983,7 +1047,7 @@
 	<Umschalter
 		bezeichnung="Bereich"
 		optionen={[
-			...(minis.length ? [{ id: 'meine' as const, label: 'Meine Wochen' }] : []),
+			...(meineKinder.length ? [{ id: 'meine' as const, label: 'Meine Wochen' }] : []),
 			{ id: 'plan', label: 'Plan' },
 			{ id: 'vertretung', label: `Gesucht (${gesuchtAnzahl})` }
 		]}
@@ -992,6 +1056,23 @@
 </div>
 
 <!-- Status einer Abmeldung: Icon und Farbe, kurz. -->
+{#snippet kindStatus(m: MeinMini)}
+	{@const stand = abschiedStand(m.id)}
+	{#if stand}
+		<MinisStatus ton={stand.ton} text={stand.text} />
+		{#if darfAbschiedZurueckziehen(m.id)}
+			<ErfolgKnopf
+				ton="neutral"
+				variante="leise"
+				ansage="Zurückgezogen"
+				aria-label={fuerKind ? `Abschied von ${m.name} zurückziehen` : 'Abschied zurückziehen'}
+				pruefen={() => darfAbschiedZurueckziehen(m.id)}
+				onaktion={() => abschiedZurueck(m.id)}>Zurückziehen</ErfolgKnopf
+			>
+		{/if}
+	{/if}
+{/snippet}
+
 {#snippet status(v: Vertretung)}
 	{#if v.bestaetigt}
 		<span class="status gut"
@@ -1364,7 +1445,13 @@
 			</div>
 
 			<div class="spalte">
-				<MeineMinis minis={meineMinisListe} {fuerKind} chips={miniChips} menue={miniMenue} />
+				<MeineMinis
+					minis={meineMinisListe}
+					{fuerKind}
+					chips={miniChips}
+					menue={miniMenue}
+					status={kindStatus}
+				/>
 
 				{#if danachVorne.length}
 					<section class="teil" aria-labelledby="danach-titel">
@@ -1669,6 +1756,20 @@
 	/>
 {/if}
 
+<!-- P9f2b §3.1: „Hört auf“ aus dem ⋯-Menü in „Meine Minis“. -->
+{#if abschiedKind}
+	{@const kind = abschiedKind}
+	{#key abschiedNr}
+		<AbschiedDialog
+			bind:offen={abschiedOffen}
+			name={name(kind)}
+			fuer="familie"
+			eigenesKonto={!fuerKind}
+			{heute}
+			onmelden={(e) => abschiedSpeichern(kind, e)}
+		/>
+	{/key}
+{/if}
 <!-- P9f2b §1.1: Gewand aus dem Chip in „Meine Minis“. -->
 {#if gewandKind}
 	{@const kind = gewandKind}

@@ -176,3 +176,87 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 		expect(meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
 	});
 });
+
+describe('P9f2b §3: Verabschieden und Ehemalige', () => {
+	it('⋯ „Verabschieden“ öffnet den Dialog; danach steht Elias eingeklappt unter „Ehemalige (1)“', async () => {
+		meldungen.liste = [];
+		await render(MinisPflegen);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Verabschieden …' }).click();
+		const d = dialog('Elias verabschieden');
+		await expect
+			.element(d.getByText(/^Elias ist (noch in \d+ Dienstwoche|in keiner Dienstwoche)/))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Verabschieden' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Elias ist verabschiedet.');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		const aktive = [...document.querySelectorAll('.liste .name')].map((n) => n.textContent);
+		expect(aktive).not.toContain('Elias');
+		await expect.element(page.getByText(/^16 Minis/)).toBeVisible();
+		const auf = page.getByRole('button', { name: 'Ehemalige (1)' });
+		expect(auf.element().getAttribute('aria-expanded')).toBe('false');
+		await auf.click();
+		expect(auf.element().getAttribute('aria-expanded')).toBe('true');
+		await menue('Elias').click();
+		await expect.element(page.getByRole('button', { name: 'Kommt zurück …' })).toBeVisible();
+	});
+
+	it('„Kommt zurück“ fragt nach; Abbrechen ändert nichts, Bestätigen holt Elias zurück', async () => {
+		await render(MinisPflegen);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Verabschieden …' }).click();
+		await dialog('Elias verabschieden').getByRole('button', { name: 'Verabschieden' }).click();
+		await page.getByRole('button', { name: 'Ehemalige (1)' }).click();
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Kommt zurück …' }).click();
+		const d = dialog('Elias kommt zurück?');
+		await expect
+			.element(
+				d.getByText(
+					'Elias ist wieder aktiver Mini. Die Einteilungen im Plan kommen nicht automatisch zurück.'
+				)
+			)
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeDefined();
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Kommt zurück …' }).click();
+		await dialog('Elias kommt zurück?').getByRole('button', { name: 'Kommt zurück' }).click();
+		expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeUndefined();
+		expect(meldungen.liste.at(-1)!.text).toBe('Elias ist wieder dabei.');
+		expect(page.getByRole('button', { name: /^Ehemalige/ }).elements()).toHaveLength(0);
+	});
+
+	it('Abschied mit Tag in der Zukunft: „Hört auf ab …“ und „Kommt zurück“ statt „Verabschieden“', async () => {
+		await render(MinisPflegen);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Verabschieden …' }).click();
+		const d = dialog('Elias verabschieden');
+		await d.getByLabelText('Ab wann?').fill('2099-03-01');
+		await d.getByRole('button', { name: 'Verabschieden' }).click();
+		await expect.element(zeile('Elias').getByText('Hört auf ab 1. März')).toBeVisible();
+		expect(meldungen.liste.at(-1)!.text).toBe('Elias hört ab 1. März auf.');
+		await menue('Elias').click();
+		expect(page.getByRole('button', { name: 'Verabschieden …' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('button', { name: 'Kommt zurück …' })).toBeVisible();
+	});
+
+	it('gemeldeter Abschied der Familie: Marke, kein „Verabschieden“', async () => {
+		demo.minisAbschiede = [
+			{
+				id: 'a-1',
+				miniId: 'k-elias',
+				ab: '2099-03-01',
+				von: 'familie',
+				gemeldetAm: '2026-11-20T10:00',
+				stand: 'offen'
+			}
+		];
+		await render(MinisPflegen);
+		await expect.element(zeile('Elias').getByText('Abschied gemeldet')).toBeVisible();
+		await menue('Elias').click();
+		expect(page.getByRole('button', { name: 'Verabschieden …' }).elements()).toHaveLength(0);
+	});
+});
