@@ -19,6 +19,9 @@ import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
 import FerienAbfrageDialog from './FerienAbfrageDialog.svelte';
 import AbschiedDialog from './AbschiedDialog.svelte';
 import DankesBlatt from './DankesBlatt.svelte';
+import MiniVerlauf from './MiniVerlauf.svelte';
+import { verlauf, verlaufSumme } from '#lib/minis/verlauf.ts';
+import { VERLAUF_TESTDATEN } from '#lib/minis/verlauf.testdaten.ts';
 import type { MeineFerienAbfrage } from '#lib/demo/minisFerien.svelte.ts';
 import {
 	fristVorschlag,
@@ -1057,5 +1060,119 @@ describe('DankesBlatt (P9f2b §3.4)', () => {
 	it('ein Dienst: „1 Dienst“', async () => {
 		await render(DankesBlatt, { daten: { name: 'Theo', zeitraum: 'März 2026', dienste: 1 } });
 		await expect.element(page.getByText('1 Dienst', { exact: true })).toBeVisible();
+	});
+});
+
+describe('MiniVerlauf (Task 14, §4.2)', () => {
+	const eintraege = verlauf('k-elias', VERLAUF_TESTDATEN);
+	const summe = verlaufSumme('k-elias', VERLAUF_TESTDATEN);
+	const zeilen = (c: HTMLElement) => c.querySelectorAll('li[data-art]');
+
+	it('Kopf, Zusammenfassung, Zeilen mit Datum, Art, Titel, Ort und Status', async () => {
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege,
+			summe,
+			ehemalig: true,
+			heute: '2026-03-10'
+		});
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Verlauf von Elias');
+		await expect
+			.element(page.getByText('Mini seit Oktober 2023 · 3 Dienste, davon 1 Extra-Dienst'))
+			.toBeVisible();
+		await expect.element(page.getByText('Ehemalige*r Mini')).toBeVisible();
+		expect(zeilen(container)).toHaveLength(14);
+		const probe = container.querySelector('li[data-art="probe"]')!;
+		expect(probe.querySelector('.datumsmarke')).not.toBeNull();
+		expect(probe.textContent).toContain('Probe für Ostern');
+		expect(probe.textContent).toContain('Pfarrsaal');
+		expect(probe.textContent).toContain('kommt');
+		const woche = [...container.querySelectorAll('li[data-art="dienstwoche"]')].find((l) =>
+			l.textContent!.includes('Dienstwoche 1.3.')
+		)!;
+		expect(woche.textContent).toContain('Sonntagsmesse, 1.3.');
+		expect(woche.textContent).toContain('nicht da');
+		// Gruppen je Schuljahr
+		expect(
+			page.getByRole('heading', { level: 2, name: 'Schuljahr 2025/26' }).element()
+		).toBeTruthy();
+		expect(container.textContent).not.toContain('GEHEIM');
+	});
+
+	it('Filter: Art, Schuljahr, Suche, leere Auswahl und zurücksetzen', async () => {
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege,
+			summe,
+			ehemalig: false
+		});
+		expect(page.getByText('Ehemalige*r Mini').query()).toBeNull();
+		const art = page.getByRole('radiogroup', { name: 'Art' });
+		const labels = [...art.element().querySelectorAll('label')].map((l) => l.textContent!.trim());
+		expect(labels).toEqual([
+			'Alle',
+			'Dienste',
+			'Vertretungen',
+			'Extra-Dienste',
+			'Proben',
+			'Ferien',
+			'Meilensteine'
+		]);
+		await page.getByRole('radio', { name: 'Extra-Dienste' }).click();
+		expect(zeilen(container)).toHaveLength(3);
+		await page.getByRole('radio', { name: 'Alle' }).click();
+		const auswahl = page.getByRole('combobox', { name: 'Schuljahr' });
+		const optionen = [...auswahl.element().querySelectorAll('option')].map((o) => o.textContent);
+		expect(optionen).toEqual(['Alle Schuljahre', '2025/26', '2024/25', '2023/24']);
+		await auswahl.selectOptions('2024/25');
+		expect(zeilen(container)).toHaveLength(1);
+		await auswahl.selectOptions('');
+		const suche = page.getByRole('searchbox', { name: 'Suchen (Titel oder Ort)' });
+		await suche.fill('pfarrsaal');
+		expect(zeilen(container)).toHaveLength(1);
+		await expect.element(page.getByText('1 von 14 Einträgen')).toBeVisible();
+		await suche.fill('zzz');
+		expect(zeilen(container)).toHaveLength(0);
+		await expect.element(page.getByText('Keine Einträge für diese Auswahl.')).toBeVisible();
+		await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+		expect(zeilen(container)).toHaveLength(14);
+		await expect.element(page.getByText('14 Einträge')).toBeVisible();
+	});
+
+	it('leerer Verlauf: Hinweis ohne Filter', async () => {
+		await render(MiniVerlauf, {
+			name: 'Lena',
+			eintraege: [],
+			summe: { dienste: 0, extras: 0 },
+			ehemalig: false
+		});
+		await expect.element(page.getByText('Noch nichts im Verlauf.')).toBeVisible();
+		expect(page.getByRole('radiogroup', { name: 'Art' }).query()).toBeNull();
+	});
+
+	it('Drucken ruft die Druckansicht', async () => {
+		const druck = vi.spyOn(window, 'print').mockImplementation(() => {});
+		await render(MiniVerlauf, { name: 'Elias', eintraege, summe, ehemalig: false });
+		await page.getByRole('button', { name: 'Drucken / als PDF speichern' }).click();
+		expect(druck).toHaveBeenCalledOnce();
+		druck.mockRestore();
+	});
+
+	it('390 px: nichts steht seitlich über', async () => {
+		await page.viewport(390, 844);
+		const { container } = await render(MiniVerlauf, {
+			name: 'Elias',
+			eintraege,
+			summe,
+			ehemalig: true
+		});
+		const blatt = container.querySelector('.verlauf-blatt') as HTMLElement;
+		// Die Chip-Leiste hat 4 px negativen Rand für den Fokusring (FilterChips), sie scrollt selbst.
+		const ueber = [...blatt.querySelectorAll('*')]
+			.filter((e) => e.getBoundingClientRect().right > 391 && !e.closest('.chips'))
+			.map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`);
+		expect(ueber).toEqual([]);
 	});
 });

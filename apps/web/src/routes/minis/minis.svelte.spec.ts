@@ -90,21 +90,12 @@ describe('Meine Wochen', () => {
 		// Eltern sprechen über ihr Kind (W2).
 		expect(naechste.getByRole('button', { name: /^Jonas kann nicht/ }).elements()).toHaveLength(2);
 
-		// P9f2b T0g: „Vergangene Wochen“ ist ein Chip in „Meine Minis“ und öffnet einen
-		// Dialog (mittel); dort klappen die Wochen wie bisher auf, ohne Knöpfe.
-		const vergangen = page.getByRole('button', { name: 'Vergangene Wochen von Jonas' });
-		expect(vergangen.element().textContent).toBe('Vergangene Wochen');
-		await vergangen.click();
-		const d = dialog('Vergangene Wochen von Jonas');
-		await expect.element(d).toBeVisible();
-		expect(d.element().getAttribute('data-groesse')).toBe('mittel');
-		const alt = d.getByRole('button', { name: /^11\.–17\. Oktober/ });
-		await alt.click();
-		await expect.element(alt).toHaveAttribute('aria-expanded', 'true');
-		const liste = d.element().querySelector('.text')!;
-		expect(liste.textContent).toContain('Pfarrgottesdienst');
+		// P9f2b Task 14: statt „Vergangene Wochen“ führt der Chip „Verlauf“ auf die Unterseite.
+		const verlauf = page.getByRole('link', { name: 'Verlauf von Jonas' });
+		expect(verlauf.element().textContent).toBe('Verlauf');
+		expect(verlauf.element().getAttribute('href')).toMatch(/\/minis\/verlauf\/k-jonas$/);
 		expect(
-			[...liste.querySelectorAll('button')].filter((b) => !b.hasAttribute('aria-expanded'))
+			page.getByRole('button', { name: 'Vergangene Wochen von Jonas' }).elements()
 		).toHaveLength(0);
 		// Unveröffentlichte Wochen stehen nirgends.
 		expect(document.body.textContent).not.toContain('10.1. – 16.1.');
@@ -502,9 +493,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 		expect(teil.element().textContent).toMatch(/\d+ Dienste?/);
 		expect(page.getByRole('region', { name: 'Mehr' }).elements()).toHaveLength(0);
 		await expect.element(teil.getByRole('button', { name: 'Wann Jonas nicht kann' })).toBeVisible();
-		await expect
-			.element(teil.getByRole('button', { name: 'Vergangene Wochen von Jonas' }))
-			.toBeVisible();
+		await expect.element(teil.getByRole('link', { name: 'Verlauf von Jonas' })).toBeVisible();
 	});
 
 	it('⋯-Menü „Kann nicht eintragen“ öffnet direkt „Zeitraum eintragen“', async () => {
@@ -636,9 +625,7 @@ describe('Abschied (P9f2b §3)', () => {
 		await expect.element(teil.getByText('Ehemalige*r Mini · danke!')).toBeVisible();
 		expect(teil.getByRole('button', { name: /^Gewand von Jonas/ }).elements()).toHaveLength(0);
 		expect(teil.getByRole('button', { name: 'Wann Jonas nicht kann' }).elements()).toHaveLength(0);
-		await expect
-			.element(teil.getByRole('button', { name: 'Vergangene Wochen von Jonas' }))
-			.toBeVisible();
+		await expect.element(teil.getByRole('link', { name: 'Verlauf von Jonas' })).toBeVisible();
 		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
 		expect(page.getByRole('button', { name: 'Hört auf' }).elements()).toHaveLength(0);
 		expect(page.getByRole('button', { name: 'Kann nicht eintragen' }).elements()).toHaveLength(0);

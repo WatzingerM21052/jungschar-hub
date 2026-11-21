@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -174,6 +174,30 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 		await teil.getByRole('button', { name: 'Speichern' }).click();
 		expect(demo.minisVorDienstText).toBe('Bitte pünktlich.');
 		expect(meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
+	});
+});
+
+describe('P9f2b §4.2: Verlauf aus der Mini-Liste', () => {
+	it('der Name ist ein Link auf den Verlauf, auch bei Ehemaligen; ⋯ hat „Verlauf“', async () => {
+		await render(MinisPflegen);
+		const link = page.getByRole('link', { name: 'Verlauf von Elias' });
+		await expect.element(link).toBeVisible();
+		expect(link.element().getAttribute('href')).toMatch(/\/leitung\/minis\/verlauf\/k-elias$/);
+		expect(link.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		await menue('Theo').click();
+		await expect.element(page.getByRole('button', { name: 'Verlauf' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		demo.minisMerkmale['k-elias'] = {
+			...demo.minisMerkmale['k-elias'],
+			ausgeschieden: { am: '2020-01-01', gemeldetVon: 'leitung' }
+		};
+		await page.getByRole('button', { name: 'Ehemalige (1)' }).click();
+		expect(
+			page
+				.getByRole('list', { name: 'Ehemalige' })
+				.getByRole('link', { name: 'Verlauf von Elias' })
+				.elements()
+		).toHaveLength(1);
 	});
 });
 

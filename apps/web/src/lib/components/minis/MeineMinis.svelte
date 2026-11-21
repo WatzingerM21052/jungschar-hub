@@ -10,7 +10,10 @@
 		icon: IconName;
 		text: string;
 		label: string;
-		onclick: () => void;
+		/** Öffnet einen Dialog … */
+		onclick?: () => void;
+		/** … oder führt als Link auf eine Unterseite (fertig aufgelöst, z. B. Verlauf). */
+		href?: string;
 	};
 	/** Ein Eintrag im ⋯-Menü (wie `MehrMenue`). */
 	export type MehrEintrag = { text: string; aktion: () => void; gefahr?: boolean };
@@ -84,9 +87,16 @@
 						<ul class="chips" aria-label={fuerKind ? `Zu ${m.name}` : 'Für mich'}>
 							{#each knoepfe as c (c.id)}
 								<li>
-									<button type="button" class="chip" aria-label={c.label} onclick={c.onclick}
-										><Icon name={c.icon} groesse={16} />{c.text}</button
-									>
+									{#if c.href}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
+										<a class="chip" href={c.href} aria-label={c.label}
+											><Icon name={c.icon} groesse={16} />{c.text}</a
+										>
+									{:else}
+										<button type="button" class="chip" aria-label={c.label} onclick={c.onclick}
+											><Icon name={c.icon} groesse={16} />{c.text}</button
+										>
+									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -200,6 +210,7 @@
 		font: inherit;
 		font-size: var(--text-klein);
 		font-weight: 600;
+		text-decoration: none;
 		cursor: pointer;
 		transition:
 			background-color 0.15s,

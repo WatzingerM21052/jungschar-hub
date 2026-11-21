@@ -171,3 +171,61 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 	await expect(drucken).toBeHidden();
 	await expect(page.locator('.dankesblatt')).toBeVisible();
 });
+
+test('Verlauf: Leitung filtert und sucht, Zurück auf „Minis“ (P9f2b)', async ({ page }) => {
+	await direktAls(page, 'minis', '/leitung/minis');
+	await page.getByRole('radio', { name: 'Minis' }).check();
+	await page.getByRole('link', { name: 'Verlauf von Elias' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verlauf von Elias');
+	await expect(page.getByText(/Mini seit|Dienste?/).first()).toBeVisible();
+	const zeilen = page.locator('li[data-art]');
+	expect(await zeilen.count()).toBeGreaterThan(0);
+
+	// Nur Dienste: alle sichtbaren Zeilen sind Dienstwochen.
+	await page.getByRole('radio', { name: 'Dienste', exact: true }).check();
+	const n = await zeilen.count();
+	expect(n).toBeGreaterThan(0);
+	expect(await page.locator('li[data-art]:not([data-art="dienstwoche"])').count()).toBe(0);
+
+	// Suche nach dem Titel der ersten Zeile.
+	await page.getByRole('radio', { name: 'Alle', exact: true }).check();
+	const titel = (await zeilen.first().locator('.titel .text').textContent())!.trim();
+	const suche = page.getByRole('searchbox', { name: 'Suchen (Titel oder Ort)' });
+	await suche.fill(titel);
+	expect(await zeilen.count()).toBeGreaterThanOrEqual(1);
+	for (const t of await zeilen.allTextContents()) expect(t).toContain(titel);
+
+	await suche.fill('zzz');
+	await expect(page.getByText('Keine Einträge für diese Auswahl.')).toBeVisible();
+	await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await expect(suche).toHaveValue('');
+
+	// Zurück auf den Reiter „Minis“.
+	await page.getByRole('link', { name: 'Zurück zu Minis verwalten' }).click();
+	await expect(page.getByRole('radio', { name: 'Minis' })).toBeChecked();
+});
+
+test('Verlauf: fremdes Kind ist nicht sichtbar und nennt keinen Namen (P9f2b)', async ({
+	page
+}) => {
+	await direktAls(page, 'mitglied', '/minis/verlauf/k-jonas');
+	await expect(page.getByText('Diesen Verlauf kannst du nicht sehen.')).toBeVisible();
+	await expect(page.locator('main')).not.toContainText('Jonas');
+	await expect(page).not.toHaveTitle(/Jonas/);
+});
+
+test('Verlauf: Familie über den Chip „Verlauf“ (P9f2b)', async ({ page }) => {
+	await direktAls(page, 'eltern', '/minis');
+	await page
+		.getByRole('region', { name: 'Meine Minis' })
+		.getByRole('link', { name: 'Verlauf von Jonas' })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verlauf von Jonas');
+	if ((page.viewportSize()?.width ?? 0) < 960) {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const breit = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(breit).toBeLessThanOrEqual(390);
+	}
+	await page.getByRole('link', { name: 'Zurück zu den Minis' }).click();
+	await expect(page).toHaveURL(/\/minis$/);
+});

@@ -20,7 +20,6 @@
 		type MehrEintrag,
 		type MiniChip
 	} from '#lib/components/minis/MeineMinis.svelte';
-	import VergangeneDialog from '#lib/components/minis/VergangeneDialog.svelte';
 	import GewandDialog from '#lib/components/minis/GewandDialog.svelte';
 	import FerienAbfrageDialog from '#lib/components/minis/FerienAbfrageDialog.svelte';
 	import AbschiedDialog from '#lib/components/minis/AbschiedDialog.svelte';
@@ -459,8 +458,6 @@
 		if (!fuerKind) return 'Du bist dabei';
 		return `${wer.join(' und ')} ${wer.length > 1 ? 'sind' : 'ist'} dabei`;
 	};
-	const vergangenText = (w: Dienstwoche) =>
-		`${w.alle ? 'Woche für alle' : anzahlText(w, false)} · ${zeitKurz[zeitDerWoche(w.beginn)]}`;
 
 	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
 		demo.vertretungen.find(
@@ -803,8 +800,8 @@
 
 	/*
 	 * „Meine Minis“ (P9f2b §0b.3, ersetzt „Mehr“): je Kind Zahlen, Chips und
-	 * ⋯-Menü. Die Chips öffnen „Wann … nicht kann“ und „Vergangene Wochen“ als
-	 * Dialog (mittel); im Menü „Kann nicht eintragen“ direkt.
+	 * ⋯-Menü. Der Chip „Wann … nicht kann“ öffnet einen Dialog (mittel), „Verlauf“
+	 * führt auf die Unterseite (P9f2b §4.2); im Menü „Kann nicht eintragen“ direkt.
 	 */
 	const meineMinisListe = $derived(
 		meineKinder.map((id): MeinMini => ({
@@ -814,12 +811,8 @@
 			kannNicht: zeitraeumeVon(id).length
 		}))
 	);
-	const vergangeneVon = (kind: string) =>
-		vergangene.filter((w) => w.alle || w.minis.includes(kind));
 	let zeitraeumeKind = $state('');
 	let zeitraeumeOffen = $state(false);
-	let vergangeneKind = $state('');
-	let vergangeneOffen = $state(false);
 	/*
 	 * Gewand (P9f2b §1.1): Chip vorne in „Meine Minis“ („Gewand 140“, „Gewand ?“
 	 * bzw. „Gewand · gemeldet“), er öffnet den Dialog mit „Gewand wird zu klein“.
@@ -868,7 +861,7 @@
 
 	function miniChips(m: MeinMini): MiniChip[] {
 		// P9f2b §3.3: Bei Ehemaligen bleibt nur der Blick zurück.
-		if (istEhemalig(m.id)) return vergangeneVon(m.id).length ? [vergangenChip(m)] : [];
+		if (istEhemalig(m.id)) return [verlaufChip(m)];
 		const chips: MiniChip[] = [
 			gewandChip(m),
 			{
@@ -882,18 +875,16 @@
 				}
 			}
 		];
-		if (vergangeneVon(m.id).length) chips.push(vergangenChip(m));
+		chips.push(verlaufChip(m));
 		return chips;
 	}
-	const vergangenChip = (m: MeinMini): MiniChip => ({
-		id: 'vergangen',
+	// P9f2b §4.2: „Verlauf“ als Unterseite (Filter, Suche, Druck) statt „Vergangene Wochen“.
+	const verlaufChip = (m: MeinMini): MiniChip => ({
+		id: 'verlauf',
 		icon: 'history',
-		text: 'Vergangene Wochen',
-		label: fuerKind ? `Vergangene Wochen von ${m.name}` : 'Vergangene Wochen',
-		onclick: () => {
-			vergangeneKind = m.id;
-			vergangeneOffen = true;
-		}
+		text: 'Verlauf',
+		label: fuerKind ? `Verlauf von ${m.name}` : 'Mein Verlauf',
+		href: resolve('/minis/verlauf/[kind]', { kind: m.id })
 	});
 	const miniMenue = (m: MeinMini): MehrEintrag[] => [
 		...(istMeinMini(m.id)
@@ -1795,7 +1786,7 @@
 		onzurueck={() => gewandZurueckFuer(kind)}
 	/>
 {/if}
-<!-- P9f2b §0b.3: „Wann … nicht kann“ und „Vergangene Wochen“ aus „Meine Minis“. -->
+<!-- P9f2b §0b.3: „Wann … nicht kann“ aus „Meine Minis“ (Verlauf ist eine Unterseite, §4.2). -->
 {#if zeitraeumeKind}
 	<ZeitraeumeDialog
 		bind:offen={zeitraeumeOffen}
@@ -1808,15 +1799,6 @@
 			if (z) zeitraumLoeschenFragen(z.id, z.von, z.bis);
 		}}
 	/>
-{/if}
-{#if vergangeneKind}
-	<VergangeneDialog
-		bind:offen={vergangeneOffen}
-		name={fuerKind ? name(vergangeneKind) : ''}
-		wochen={vergangeneVon(vergangeneKind)}
-	>
-		{#snippet zeile(w)}{@render wochenZeile(w, false, vergangenText(w))}{/snippet}
-	</VergangeneDialog>
 {/if}
 
 <Bestaetigung

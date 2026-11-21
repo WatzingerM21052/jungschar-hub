@@ -151,6 +151,9 @@
 			);
 	}
 
+	// P9f2b §4.2: Klick auf den Namen (auch bei Ehemaligen) öffnet den Verlauf.
+	const verlaufPfad = (id: string) => resolve('/leitung/minis/verlauf/[kind]', { kind: id });
+
 	function eintraege(m: Mini) {
 		return [
 			m.obermini
@@ -165,6 +168,7 @@
 				: []),
 			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) },
 			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) },
+			{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
 			...abschiedEintraege(m.id)
 		];
 	}
@@ -372,7 +376,7 @@
 		{@const v = vergleich(n, schnitt)}
 		<li class="zeile">
 			<div class="wer">
-				<span class="name">{m.name}</span>
+				<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a>
 				<span class="marken">
 					{#if m.obermini}<span class="marke obermini"
 							><Icon name="shield-check" groesse="0.95em" /> Obermini</span
@@ -429,12 +433,14 @@
 				{#each ehemaligeListe as m (m.id)}
 					<li class="zeile">
 						<div class="wer">
-							<span class="name">{m.name}</span>
+							<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a
+							>
 							<span class="marken"><MinisStatus ton="gut" text="Ehemalige*r Mini" /></span>
 						</div>
 						<MehrMenue
 							bezeichnung={m.name}
 							eintraege={[
+								{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
 								...(dankesblattDaten(m.id)
 									? [
 											{
@@ -765,6 +771,21 @@
 	.name {
 		font-weight: 700;
 		overflow-wrap: anywhere;
+	}
+	a.name {
+		/* Ziel mindestens 44 px, ohne die Zeile höher zu machen als nötig. */
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		margin-block: -10px;
+		color: var(--text);
+		text-decoration: underline;
+		text-decoration-color: var(--farbe-linie);
+		text-underline-offset: 3px;
+	}
+	a.name:is(:hover, :focus-visible) {
+		color: var(--akzent);
+		text-decoration-color: currentColor;
 	}
 	.marken {
 		display: inline-flex;
