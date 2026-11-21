@@ -568,10 +568,9 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 			.element(d.getByText(`${eingeteilt.length} von ${eingeteilt.length} da`))
 			.toBeVisible();
 		await d.getByRole('button', { name: 'Speichern' }).click();
-		expect(erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id)).toMatchObject({
-			erfasstVon: 'leitung',
-			da: eingeteilt
-		});
+		const erfasst = erfassungVon(demo.minisAnwesenheit, e.gottesdienst.id);
+		expect(erfasst).toMatchObject({ erfasstVon: 'leitung' });
+		expect([...erfasst!.da].sort()).toEqual([...eingeteilt].sort());
 		await expect
 			.poll(() => meldungen.liste.map((m) => m.text))
 			.toContain(`Eingetragen: ${eingeteilt.length} von ${eingeteilt.length} da.`);

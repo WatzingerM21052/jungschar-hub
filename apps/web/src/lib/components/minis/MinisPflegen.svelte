@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nachRolleUndName } from '#lib/minis/sortierung.ts';
 	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -110,7 +111,7 @@
 				(sortierung === 'seltener'
 					? Number(!!a.inVorbereitung) - Number(!!b.inVorbereitung) ||
 						(dienste.get(a.id) ?? 0) - (dienste.get(b.id) ?? 0)
-					: 0) || a.name.localeCompare(b.name, 'de')
+					: nachRolleUndName(a, b)) || a.name.localeCompare(b.name, 'de')
 		)
 	);
 	// P9f2b §3.3: Namen auch für Ehemalige.

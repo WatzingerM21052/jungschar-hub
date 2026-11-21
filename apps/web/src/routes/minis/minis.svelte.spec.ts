@@ -769,7 +769,10 @@ describe('Plan', () => {
 		expect(heft).toMatch(/Allerseelen/);
 		// Gleiche Vornamen mit Nachnamen-Initial, „+“ für Minis in Vorbereitung.
 		expect(heft).toContain('Laura W.');
-		expect(heft).toContain('Moritz +' + String.fromCharCode(0xa0) + 'Rafael');
+		// P9f2c: Obermini → Minis → Neulinge, je alphabetisch.
+		expect(heft).toContain(
+			'Hannah (Obermini), Marie, Moritz, Simon, Theo +' + String.fromCharCode(0xa0) + 'Rafael'
+		);
 		// Vorlesetexte behalten ihr trennendes Leerzeichen (Svelte kürzt Rand-Leerraum).
 		const vorlesen = [...document.querySelectorAll('.heft .vorlesen')].map((e) => e.textContent);
 		expect(vorlesen).toContain(', ');

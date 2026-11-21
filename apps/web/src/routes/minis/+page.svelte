@@ -107,6 +107,7 @@
 		meinAbschied
 	} from '#lib/demo/minisAbschied.svelte.ts';
 	import { tagMonat } from '#lib/minis/abschied.ts';
+	import { idsSortiert } from '#lib/minis/sortierung.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, type Umkehr } from '#lib/demo/zustand.svelte.ts';
 	import { istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
@@ -249,12 +250,16 @@
 	const kartenWoche = $derived(
 		stand.zustand === 'davor' || stand.zustand === 'laeuft' ? stand.woche : undefined
 	);
-	const kartenNamen = $derived(fuerKind && stand.zustand !== 'keine' ? stand.minis.map(name) : []);
+	// P9f2c: Namen immer Obermini → Minis → Neulinge, je alphabetisch.
+	const sortiert = (ids: readonly string[]) => idsSortiert(ids, alle);
+	const kartenNamen = $derived(
+		fuerKind && stand.zustand !== 'keine' ? sortiert(stand.minis).map(name) : []
+	);
 	const weitere = $derived(kommende.filter((w) => w.id !== kartenWoche?.id));
 	// D3 (Spez. §3.1): „Mit wem“ – die übrigen Minis der Woche, Namen wie im Plan.
 	const mitWem = $derived(
 		kartenWoche && !kartenWoche.alle
-			? kartenWoche.minis.filter((id) => !minis.includes(id)).map(name)
+			? sortiert(kartenWoche.minis.filter((id) => !minis.includes(id))).map(name)
 			: []
 	);
 	/*
@@ -388,7 +393,7 @@
 			: [...offeneWochen, id];
 	}
 	const wochenTitel = (w: Dienstwoche) =>
-		`${wochenZeitraumLang(w.beginn)}${mehrereMinis && !w.alle ? ` · ${eigeneIn(w).map(name).join(', ')}` : ''}`;
+		`${wochenZeitraumLang(w.beginn)}${mehrereMinis && !w.alle ? ` · ${sortiert(eigeneIn(w)).map(name).join(', ')}` : ''}`;
 	const tageBis = (tag: string) =>
 		Math.round((Date.parse(`${tag}T12:00`) - Date.parse(`${heute}T12:00`)) / 864e5);
 	/** Chip in „Danach“: „ab morgen“, „in 5 Tagen“, „in 3 Wo.“ (unter 7 Tagen wie die Bühne). */
@@ -650,7 +655,7 @@
 		const dran =
 			stand.zustand === 'davor' || stand.zustand === 'laeuft'
 				? {
-						namen: (stand.woche.alle ? minis : stand.minis).map(name),
+						namen: sortiert(stand.woche.alle ? minis : stand.minis).map(name),
 						tage: stand.zustand === 'davor' ? stand.tageBis : tageBisStart(stand.naechster.start)
 					}
 				: undefined;
@@ -1667,7 +1672,7 @@
 			bind:offen={abhakenOffen}
 			start={abhaken.gottesdienst.start}
 			untertitel="{formatUhrzeit(abhaken.gottesdienst.start)} · {abhaken.gottesdienst.titel}"
-			eingeteilt={abhaken.eingeteilt}
+			eingeteilt={sortiert(abhaken.eingeteilt)}
 			{namen}
 			onspeichern={abhakenSpeichern}
 		/>

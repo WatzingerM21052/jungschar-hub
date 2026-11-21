@@ -4,6 +4,7 @@
 	import Buehne from '#lib/components/Buehne.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
+	import { idsSortiert } from '#lib/minis/sortierung.ts';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -271,7 +272,10 @@
 	);
 	const dieseTeam = $derived(diese ? teams.get(diese.id) : undefined);
 	const dieseMinis = $derived(
-		diese && !diese.alle ? minisDerWoche(diese, gottesdienste, demo.vertretungen) : []
+		// P9f2c: Obermini → Minis → Neulinge, je alphabetisch.
+		diese && !diese.alle
+			? idsSortiert(minisDerWoche(diese, gottesdienste, demo.vertretungen), minis)
+			: []
 	);
 	const buehneText = $derived.by(() => {
 		if (!diese) return '';
@@ -1160,7 +1164,9 @@
 								titel={g.titel}
 								text="{uhrzeit(g.start)} · {w.alle
 									? 'alle Minis'
-									: dientBei(w, g.id, demo.vertretungen).map(name).join(', ')}"
+									: idsSortiert(dientBei(w, g.id, demo.vertretungen), minis)
+											.map(name)
+											.join(', ')}"
 							>
 								{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
 							</Zeile>
@@ -1183,6 +1189,7 @@
 			? proben.find((x) => x.termin.id === demnaechstEintrag?.id)
 			: undefined}
 		{name}
+		ordnen={(ids) => idsSortiert(ids, minis)}
 		stand={probenStandFuer}
 		onbearbeiten={bearbeiten}
 		onabsagen={absagenFragen}
@@ -1195,7 +1202,7 @@
 				bind:offen={abhakenOffen}
 				start={abhaken.gottesdienst.start}
 				untertitel="{formatUhrzeit(abhaken.gottesdienst.start)} · {abhaken.gottesdienst.titel}"
-				eingeteilt={abhaken.eingeteilt}
+				eingeteilt={idsSortiert(abhaken.eingeteilt, minis)}
 				weitere={abhaken.weitere}
 				bestehend={abhaken.bestehend}
 				{namen}

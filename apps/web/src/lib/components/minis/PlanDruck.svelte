@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { idsSortiert } from '#lib/minis/sortierung.ts';
 	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
@@ -42,6 +43,17 @@
 			? `Minis-Plan ${datum(gedruckt[0].beginn)}–${datum(wochenEnde(gedruckt.at(-1)!.beginn))}`
 			: 'Minis-Plan'
 	);
+	// P9f2c: Obermini → Minis → Neulinge, je alphabetisch.
+	const sortiert = (ids: readonly string[]) =>
+		idsSortiert(
+			ids,
+			ids.map((id) => ({
+				id,
+				name: name(id),
+				obermini: oberminis.has(id),
+				inVorbereitung: inVorbereitung.has(id)
+			}))
+		);
 	const vorbereitung = $derived(
 		[...inVorbereitung].map(name).sort((a, b) => a.localeCompare(b, 'de'))
 	);
@@ -66,12 +78,12 @@
 						{#if w.alle}
 							<strong>Wir bitten ALLE Minis zu ministrieren.</strong>
 						{:else}
-							{#each w.minis.filter((id) => !inVorbereitung.has(id)) as id, i (id)}{i
+							{#each sortiert(w.minis).filter((id) => !inVorbereitung.has(id)) as id, i (id)}{i
 									? ', '
 									: ''}{name(id)}{#if oberminis.has(id)}<span class="obermini"
 										><Icon name="shield-check" groesse="0.85em" /></span
 									>{/if}{/each}
-							{#each w.minis.filter((id) => inVorbereitung.has(id)) as id (id)}
+							{#each sortiert(w.minis).filter((id) => inVorbereitung.has(id)) as id (id)}
 								+ {name(id)}{/each}
 						{/if}
 						{#each feiertage as g (g.id)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { idsSortiert, minisSortiert } from '#lib/minis/sortierung.ts';
 	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -94,8 +95,11 @@
 		const n = ids.map(name);
 		return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`;
 	};
-	const fix = (ids: readonly string[]) => ids.filter((id) => !inVorbereitung(id));
-	const neu = (ids: readonly string[]) => ids.filter((id) => inVorbereitung(id));
+	// P9f2c: Obermini → Minis → Neulinge, je alphabetisch (nur Anzeige).
+	const fix = (ids: readonly string[]) =>
+		idsSortiert(ids, minis).filter((id) => !inVorbereitung(id));
+	const neu = (ids: readonly string[]) =>
+		idsSortiert(ids, minis).filter((id) => inVorbereitung(id));
 
 	// Kopf: Startwoche und Anzahl, solange es keinen Entwurf gibt.
 	let startWahl = $state(fruehesterStart());
@@ -373,7 +377,7 @@
 		if (umkehr)
 			melden(`Woche ${wochenZeitraum(anpassenWoche.beginn)} angepasst.`, { rueckgaengig: umkehr });
 	}
-	const alphabetisch = $derived([...minis].sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	const alphabetisch = $derived(minisSortiert(minis));
 </script>
 
 <!-- Ein Name mit Obermini-Symbol bzw. „+“ für Minis in Vorbereitung. -->

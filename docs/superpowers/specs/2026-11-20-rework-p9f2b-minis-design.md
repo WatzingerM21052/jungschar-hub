@@ -15,6 +15,10 @@ Ideensammlung, User-Antworten vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die
 - **Nichts Wichtiges geht verloren** (User 20.11., Prüfliste L15): Minis-Daten werden nicht gelöscht;
   Ausnahme bleiben Notiz und Anhang (Parte) von Extra-Diensten (3-Tage-Regel aus P9f2a).
 - Glocken-Texte ohne Namen (E-P9e-6). Familien du-Form, Leitung ihr-Form. Nur Fantasienamen.
+- **Reihenfolge der Namen** (P9f2c, Issue #145): in allen Minis-Plänen und -Listen (Wochenkarten,
+  Plan, Druck, „Mit dabei“, „Diese Woche“, Demnächst, „Wer war da?“, Minis-Liste „Nach Name“) erst
+  Oberminis, dann Minis, dann Neulinge (in Vorbereitung), je alphabetisch (`lib/minis/sortierung.ts`,
+  nur Anzeige; Pläne behalten ihre gespeicherte Reihenfolge).
 - Seitenweites Archiv (Aktionen, Ausflüge, Anmeldungen, Infos) ist **nicht** Teil von P9f2b, sondern
   ein eigenes Paket danach, das auf dem Muster des Minis-Verlaufs aufbaut.
 

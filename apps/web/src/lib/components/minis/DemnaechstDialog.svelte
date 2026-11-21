@@ -38,7 +38,8 @@
 		stand,
 		onbearbeiten,
 		onabsagen,
-		onzuruecknehmen
+		onzuruecknehmen,
+		ordnen = (ids) => [...ids]
 	}: {
 		offen?: boolean;
 		eintrag: DemnaechstEintrag | undefined;
@@ -50,10 +51,12 @@
 		onbearbeiten: (terminId: string) => void;
 		onabsagen: (terminId: string) => void;
 		onzuruecknehmen: (terminId: string) => void;
+		/** P9f2c: Reihenfolge der Namen (Obermini → Minis → Neulinge); Standard: wie gegeben. */
+		ordnen?: (ids: readonly string[]) => string[];
 	} = $props();
 
 	const TRENNER = ' · ';
-	const namen = (ids: readonly string[]) => ids.map(name).join(', ');
+	const namen = (ids: readonly string[]) => ordnen(ids).map(name).join(', ');
 	const sicht = $derived(
 		eintrag?.art === 'extra' ? extra : eintrag?.art === 'probe' ? probe : undefined
 	);

@@ -22,12 +22,15 @@ beforeEach(() => {
 });
 
 describe('Minis pflegen', () => {
-	it('Zähler und alle Minis alphabetisch', async () => {
+	it('Zähler und alle Minis: Oberminis, Minis, Neulinge, je alphabetisch (P9f2c)', async () => {
 		await render(MinisPflegen);
 		await expect.element(page.getByText(/davon 3 Oberminis und 2 in Vorbereitung/)).toBeVisible();
 		const namen = [...document.querySelectorAll('.liste .name')].map((n) => n.textContent);
 		expect(namen).toHaveLength(17);
-		expect(namen).toEqual([...namen].sort((a, b) => a!.localeCompare(b!, 'de')));
+		expect(namen.slice(0, 3)).toEqual(['Elias', 'Hannah', 'Katharina']);
+		expect(namen.slice(-2)).toEqual(['Amelie', 'Rafael']);
+		const mitte = namen.slice(3, -2);
+		expect(mitte).toEqual([...mitte].sort((a, b) => a!.localeCompare(b!, 'de')));
 		// Markus darf die Verwaltung nicht öffnen: kein Link, nur der Hinweis.
 		await expect
 			.element(page.getByText(/Neue Minis trägt die Jungschar-Verwaltung ein/))

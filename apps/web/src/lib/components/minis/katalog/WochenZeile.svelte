@@ -11,6 +11,7 @@
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { zeitDerWoche, zeitenDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
+	import { idsSortiert } from '#lib/minis/sortierung.ts';
 	import { farbStil } from './farben.ts';
 	import { zeitenText, type WocheAbhaken } from './text.ts';
 
@@ -76,8 +77,16 @@
 		gottesdiensteDerWoche(gottesdienste, woche.beginn).filter((g) => g.feiertag)
 	);
 	const eigene = $derived(woche.minis.some((id) => eigeneMinis.includes(id)));
-	const fix = $derived(woche.minis.filter((id) => !inVorbereitung.has(id)));
-	const neu = $derived(woche.minis.filter((id) => inVorbereitung.has(id)));
+	// P9f2c: Obermini → Minis → Neulinge, je alphabetisch (`idsSortiert`).
+	const info = (id: string) => ({
+		id,
+		name: name(id),
+		obermini: oberminis.has(id),
+		inVorbereitung: inVorbereitung.has(id)
+	});
+	const sortiert = $derived(idsSortiert(woche.minis, woche.minis.map(info)));
+	const fix = $derived(sortiert.filter((id) => !inVorbereitung.has(id)));
+	const neu = $derived(sortiert.filter((id) => inVorbereitung.has(id)));
 	// Svelte kürzt Leerraum am Anfang und Ende von Elementen und Blöcken;
 	// Texte mit Leerzeichen am Rand darum als Ausdruck.
 	const JETZT = 'jetzt';
