@@ -421,7 +421,10 @@ describe('BitteAntworten mit Proben (P9f2a §2.2, vorher ProbenTeil)', () => {
 		...mehr
 	});
 	const zeile = createRawSnippet((s: () => AntwortSache) => ({
-		render: () => `<button type="button">Kommt (${s().miniId})</button>`
+		render: () => {
+			const x = s();
+			return `<button type="button">Kommt (${x.art === 'ferien' ? '' : x.miniId})</button>`;
+		}
 	}));
 	const zeigen = (
 		proben: ProbeSicht[],

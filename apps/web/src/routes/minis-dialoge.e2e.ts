@@ -462,3 +462,74 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 	);
 	expect(await texte(page, abschnitte)).toEqual(vorher);
 });
+
+test('Ferien (P9f2b Block 2): Dialoge der Leitung und der Familie', async ({ page }) => {
+	await direktAls(page, 'minis', '/leitung/minis');
+	const main = page.getByRole('main');
+	await page.getByRole('radio', { name: 'Neuer Plan' }).check();
+	const ferien = main.getByRole('region', { name: 'Ferien', exact: true });
+	const liste = ferien.getByRole('list', { name: 'Ferien' });
+	await expect(liste.getByRole('listitem').first()).toBeVisible();
+	const vorher = await ferien.innerText();
+
+	await pruefen(
+		page,
+		() => ferien.getByRole('button', { name: 'Ferien ergänzen' }).click(),
+		'Ferien ergänzen',
+		'mittel'
+	);
+	const menue = async (eintrag: string) => {
+		await liste
+			.getByRole('button', { name: /^Weitere Aktionen: / })
+			.first()
+			.click();
+		await page.getByRole('button', { name: eintrag, exact: true }).click();
+	};
+	await pruefen(page, () => menue('Bearbeiten'), 'Ferien bearbeiten', 'mittel');
+	await pruefen(page, () => menue('Entfernen'), 'Ferien entfernen?', 'klein');
+	await pruefen(
+		page,
+		() => ferien.getByRole('button', { name: 'Auf hinterlegte Ferien zurücksetzen' }).click(),
+		'Ferien zurücksetzen?',
+		'klein'
+	);
+	await pruefen(
+		page,
+		() => ferien.getByRole('button', { name: 'Familien nach Ferien fragen' }).click(),
+		'Familien nach Ferien fragen',
+		'gross'
+	);
+	// Nichts geändert.
+	expect(await ferien.innerText()).toBe(vorher);
+
+	// Abfrage starten, dann die Rückfrage „Abfrage beenden?“ (Abbrechen).
+	await ferien.getByRole('button', { name: 'Familien nach Ferien fragen' }).click();
+	await offenerDialog(page, 'Familien nach Ferien fragen')
+		.getByRole('button', { name: 'Fragen' })
+		.click();
+	await expect(ferien.getByText(/von \d+ Familien haben geantwortet/)).toBeVisible();
+	await pruefen(
+		page,
+		() => ferien.getByRole('button', { name: 'Abfrage beenden' }).click(),
+		'Abfrage beenden?',
+		'klein'
+	);
+	await expect(ferien.getByText('Ferien-Abfrage')).toBeVisible();
+
+	// Familie (Mitglied): „Bist du in den Ferien weg?“ aus „Bitte antworten“, mit „Fertig“ zu.
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await expect(page).toHaveURL(/\/$/);
+	await ueberAktivitaeten(page, 'Minis');
+	const zeile = page
+		.getByRole('region', { name: /^Bitte antworten/ })
+		.getByRole('listitem')
+		.filter({ hasText: 'Ferienwochen angeben' });
+	await pruefen(
+		page,
+		() => zeile.getByRole('button', { name: 'Antworten' }).click(),
+		'Bist du in den Ferien weg?',
+		'mittel',
+		'Fertig'
+	);
+	await expect(zeile).toBeVisible();
+});

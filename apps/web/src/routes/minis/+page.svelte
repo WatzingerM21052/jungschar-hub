@@ -22,6 +22,7 @@
 	} from '#lib/components/minis/MeineMinis.svelte';
 	import VergangeneDialog from '#lib/components/minis/VergangeneDialog.svelte';
 	import GewandDialog from '#lib/components/minis/GewandDialog.svelte';
+	import FerienAbfrageDialog from '#lib/components/minis/FerienAbfrageDialog.svelte';
 	import VorDemDienst from '#lib/components/minis/VorDemDienst.svelte';
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
@@ -85,6 +86,13 @@
 		offeneGewandMeldung,
 		vorDienstJetzt
 	} from '#lib/demo/minisGewand.svelte.ts';
+	import {
+		darfFerienAntworten,
+		darfNirgendsWeg,
+		ferienAntworten,
+		meineFerienAbfrage,
+		nirgendsWeg
+	} from '#lib/demo/minisFerien.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -505,16 +513,58 @@
 	 * danach unter „Danach“. Mehrere Zeilen: alle Knöpfe als Umriss (ein
 	 * gefüllter Knopf je Ansicht).
 	 */
+	/*
+	 * P9f2b §2.2: die offene Ferien-Abfrage als eine Zeile für die ganze
+	 * Familie, bis alle eigenen Minis geantwortet haben (oder „nirgends weg“).
+	 */
+	const ferienAbfrage = $derived(meineFerienAbfrage());
+	const ferienBeantwortet = $derived(
+		!!ferienAbfrage &&
+			(ferienAbfrage.nirgends ||
+				ferienAbfrage.kinder.every((k) =>
+					ferienAbfrage.abfrage.antworten.some((a) => a.miniId === k.miniId)
+				))
+	);
 	const antwortSachen = $derived(
 		minis.length
 			? bitteAntworten({
 					minis,
 					proben,
 					antworten: demo.minisProbenAntworten,
-					extras: extrasGesucht
+					extras: extrasGesucht,
+					ferien: ferienAbfrage
+						? {
+								abfrageId: ferienAbfrage.abfrage.id,
+								frist: ferienAbfrage.abfrage.frist,
+								beantwortet: ferienBeantwortet
+							}
+						: undefined
 				})
 			: []
 	);
+	let ferienOffen = $state(false);
+	function ferienSpeichern(miniId: string, wochen: string[]) {
+		const u = ferienAntworten(miniId, wochen);
+		melden(
+			u ? 'Gespeichert. Danke!' : 'Das war nicht möglich.',
+			u ? { rueckgaengig: u } : undefined
+		);
+	}
+	function ferienNirgends() {
+		const u = nirgendsWeg();
+		melden(
+			u ? 'Danke für die Antwort.' : 'Das war nicht möglich.',
+			u ? { rueckgaengig: u } : undefined
+		);
+	}
+	/** Nach „Fertig“: Ist die Zeile weg, kommt der Fokus auf „Bitte antworten“ bzw. „Danach“. */
+	function ferienFertig() {
+		setTimeout(() => {
+			if (document.activeElement && document.activeElement !== document.body) return;
+			const ziel = antwortenKopf?.isConnected ? antwortenKopf : danachKopf;
+			ziel?.focus();
+		}, 0);
+	}
 	let laeuftAntwort = $state<string | null>(null);
 	/*
 	 * Review W2: Verschwindet die beantwortete Zeile, kommt der Fokus auf
@@ -1112,6 +1162,18 @@
 
 <!-- „Bitte antworten“ (P9f2b §0b.3): die Knöpfe je Sache. -->
 {#snippet antwortKnoepfe(s: AntwortSache)}
+	{#if s.art === 'ferien'}
+		<Knopf
+			variante={antwortSachen.length > 1 ? 'neben' : 'haupt'}
+			aria-label="Antworten"
+			onclick={() => (ferienOffen = true)}>Antworten</Knopf
+		>
+	{:else}
+		{@render terminKnoepfe(s)}
+	{/if}
+{/snippet}
+
+{#snippet terminKnoepfe(s: Exclude<AntwortSache, { art: 'ferien' }>)}
 	{@const fuer = fuerKind ? `: ${name(s.miniId)}` : ''}
 	{@const wann = `${s.titel}, ${formatTag(s.start)}`}
 	{@const variante = antwortSachen.length > 1 ? 'neben' : 'haupt'}
@@ -1558,6 +1620,21 @@
 			{/each}
 		</div>
 	</Bestaetigung>
+{/if}
+
+<!-- P9f2b §2.2: Ferien-Abfrage aus „Bitte antworten“. -->
+{#if ferienAbfrage}
+	<FerienAbfrageDialog
+		bind:offen={ferienOffen}
+		abfrage={ferienAbfrage}
+		{name}
+		{fuerKind}
+		darf={darfFerienAntworten}
+		darfNirgends={darfNirgendsWeg()}
+		onspeichern={ferienSpeichern}
+		onnirgends={ferienNirgends}
+		onfertig={ferienFertig}
+	/>
 {/if}
 
 <!-- P9f2b §1.1: Gewand aus dem Chip in „Meine Minis“. -->

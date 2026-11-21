@@ -5,6 +5,7 @@
 	import type { AntwortSache } from '#lib/minis/antworten.ts';
 	import { artWortNoetig, PROBE_WORT } from '#lib/minis/extras.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
+	import { tagPunkt } from '#lib/minis/ferien.ts';
 	import { zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 
 	/*
@@ -40,11 +41,13 @@
 		ziel?: string;
 	} = $props();
 	const status = (s: AntwortSache) =>
-		s.art === 'einteilung'
-			? { ton: 'gut' as const, text: 'eingeteilt' }
-			: artWortNoetig(s.titel, s.probeArt)
-				? { ton: 'alle' as const, text: PROBE_WORT[s.probeArt] }
-				: undefined;
+		s.art === 'ferien'
+			? { ton: 'wartet' as const, text: 'Ferien' }
+			: s.art === 'einteilung'
+				? { ton: 'gut' as const, text: 'eingeteilt' }
+				: artWortNoetig(s.titel, s.probeArt)
+					? { ton: 'alle' as const, text: PROBE_WORT[s.probeArt] }
+					: undefined;
 
 	const KURZ = 3;
 	// Vorgelesen „Bitte antworten · 2“, sichtbar die Zahl als Pille.
@@ -55,7 +58,17 @@
 		if (ziel && sachen.findIndex((s) => s.id === ziel) >= KURZ) alle = true;
 	});
 	const sichtbar = $derived(alle ? sachen : sachen.slice(0, KURZ));
-	const titel = (s: AntwortSache) => (mitNamen ? `${s.titel} · ${name(s.miniId)}` : s.titel);
+	// P9f2b §2.2: Die Ferien-Abfrage gilt für die ganze Familie; ihr Datum ist die Frist.
+	const titel = (s: AntwortSache) =>
+		s.art === 'ferien'
+			? 'Ferienwochen angeben'
+			: mitNamen
+				? `${s.titel} · ${name(s.miniId)}`
+				: s.titel;
+	const meta = (s: AntwortSache) =>
+		s.art === 'ferien'
+			? `bis ${tagPunkt(s.start)}`
+			: `${formatTag(s.start)} · ${uhrzeit(s.start)} · ${s.ort}`;
 </script>
 
 {#if sachen.length}
@@ -74,7 +87,7 @@
 						datum={tag}
 						ton={zeitFarbe[zeitAm(tag)]}
 						titel={titel(s)}
-						meta="{formatTag(s.start)} · {uhrzeit(s.start)} · {s.ort}"
+						meta={meta(s)}
 						status={status(s)}
 					>
 						{#snippet knoepfe()}{@render zeile(s)}{/snippet}

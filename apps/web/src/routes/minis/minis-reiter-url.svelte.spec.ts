@@ -3,6 +3,13 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+import {
+	abfrageStarten as ferienAbfrageStarten,
+	planZeitraum
+} from '#lib/demo/minisFerien.svelte.ts';
+import { tagPlus } from '#lib/minis/dienstwochen.ts';
+import { fristVorschlag } from '#lib/minis/ferien.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -54,6 +61,20 @@ describe('/minis?bereich=meine#antwort-… (P9f2b S8, Glocke „passt das?“)',
 			.toBe('antwort-einteilung-x-start-begraebnis-k-jonas');
 		expect(document.activeElement?.closest('section')?.textContent).toContain('Bitte antworten');
 		expect(navigation.replaceState).toHaveBeenCalledWith('/minis', {});
+	});
+
+	it('P9f2b §2.2: Glocke der Ferien-Abfrage fokussiert die Zeile „Ferienwochen angeben“', async () => {
+		const von = planZeitraum().von;
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) }];
+		const vorher = { rolle: demo.rolle, hauptrolle: demo.hauptrolle, ichId: demo.ichId };
+		Object.assign(demo, { rolle: 'leitung', hauptrolle: 'leitung', ichId: 'p-markus' });
+		expect(ferienAbfrageStarten(fristVorschlag(jetztLokal().slice(0, 10), von)!)).not.toBeNull();
+		expect(demo.meldungen.at(-1)?.pfad).toBe('/minis?bereich=meine#antwort-ferien');
+		Object.assign(demo, vorher);
+		await oeffnen('/minis?bereich=meine#antwort-ferien');
+		await expect.element(meineWochen()).toBeChecked();
+		await expect.poll(() => document.activeElement?.id).toBe('antwort-ferien');
 	});
 
 	it('schon beantwortet (keine Zeile): „Meine Wochen“, kein Fokus, kein Fehler', async () => {

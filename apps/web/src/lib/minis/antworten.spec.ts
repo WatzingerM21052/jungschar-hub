@@ -109,6 +109,26 @@ describe('bitteAntworten', () => {
 		]);
 	});
 
+	it('P9f2b §2.2: offene Ferien-Abfrage nach Frist einsortiert, beantwortet nicht', () => {
+		const ferien = { abfrageId: 'fa1', frist: '2026-11-27', beantwortet: false };
+		const sachen = bitteAntworten({ minis: ['k-a'], proben, antworten: [], extras: [], ferien });
+		expect(sachen.map((s) => s.id)).toEqual(['probe-p-1-k-a', 'ferien', 'probe-p-2-k-a']);
+		expect(sachen[1]).toEqual({
+			art: 'ferien',
+			id: 'ferien',
+			abfrageId: 'fa1',
+			start: '2026-11-27'
+		});
+		const fertig = bitteAntworten({
+			minis: ['k-a'],
+			proben: [],
+			antworten: [],
+			extras: [],
+			ferien: { ...ferien, beantwortet: true }
+		});
+		expect(fertig).toEqual([]);
+	});
+
 	it('ohne eigene Minis leer', () => {
 		expect(bitteAntworten({ minis: [], proben, antworten: [], extras: [] })).toEqual([]);
 	});

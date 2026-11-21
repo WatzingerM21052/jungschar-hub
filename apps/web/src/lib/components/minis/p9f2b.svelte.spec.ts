@@ -16,6 +16,8 @@ import { GEWAND_MESSHINWEIS } from '#lib/minis/gewand.ts';
 import { VOR_DIENST_STANDARD } from '#lib/minis/vordienst.ts';
 import FerienPflege from './FerienPflege.svelte';
 import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
+import FerienAbfrageDialog from './FerienAbfrageDialog.svelte';
+import type { MeineFerienAbfrage } from '#lib/demo/minisFerien.svelte.ts';
 import {
 	fristVorschlag,
 	type Ferien,
@@ -664,5 +666,112 @@ describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
 		await render(FerienAbfrageLeitung, basis({ abfrage, stand: fertig }).props);
 		await expect.element(page.getByText('Alle haben geantwortet.')).toBeVisible();
 		await expect.element(page.getByText('2 von 2 Familien haben geantwortet')).toBeVisible();
+	});
+});
+
+describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
+	const wochen: FerienWoche[] = [
+		{ beginn: '2027-02-14', ferienId: 's', name: 'Semesterferien', nummer: 1 },
+		{ beginn: '2027-03-21', ferienId: 'o', name: 'Osterferien', nummer: 1 }
+	];
+	const abfrage = (mehr: Partial<MeineFerienAbfrage> = {}): MeineFerienAbfrage => ({
+		abfrage: {
+			id: 'fa1',
+			wochen: wochen.map((w) => w.beginn),
+			frist: '2026-11-27',
+			gestartet: '2026-11-20T10:00',
+			antworten: [
+				{ familie: 'f', miniId: 'k-lena', wochen: ['2027-03-21'], am: '2026-11-21T10:00' }
+			],
+			nirgends: []
+		},
+		wochen,
+		kinder: [
+			{ miniId: 'k-jonas', wochen: [] },
+			{ miniId: 'k-lena', wochen: ['2027-03-21'] }
+		],
+		nirgends: false,
+		...mehr
+	});
+	const namen: Record<string, string> = { 'k-jonas': 'Jonas', 'k-lena': 'Lena' };
+	const setup = (mehr: Record<string, unknown> = {}) => {
+		const aufrufe = { speichern: vi.fn(), nirgends: vi.fn() };
+		return {
+			aufrufe,
+			props: {
+				offen: true,
+				abfrage: abfrage(),
+				name: (id: string) => namen[id] ?? id,
+				fuerKind: true,
+				darf: () => true,
+				darfNirgends: true,
+				onspeichern: aufrufe.speichern,
+				onnirgends: aufrufe.nirgends,
+				...mehr
+			}
+		};
+	};
+	const dialog = (name: string) => page.getByRole('dialog', { name });
+
+	it('Eltern: je Kind eine Gruppe, vorbelegt, „Speichern für Jonas“', async () => {
+		const { props, aufrufe } = setup();
+		await render(FerienAbfrageDialog, props);
+		const d = dialog('Seid ihr in den Ferien weg?');
+		await expect.element(d).toBeVisible();
+		await expect.element(d.getByText(/^Bitte bis 27\.11\. ankreuzen\./)).toBeVisible();
+		const jonas = d.getByRole('group', { name: 'Jonas' });
+		const lena = d.getByRole('group', { name: 'Lena' });
+		await expect
+			.element(lena.getByRole('checkbox', { name: 'Osterferien · 1. Woche (21.3.–27.3.)' }))
+			.toBeChecked();
+		await expect
+			.element(jonas.getByRole('checkbox', { name: 'Osterferien · 1. Woche (21.3.–27.3.)' }))
+			.not.toBeChecked();
+		await expect.element(lena.getByText('Gespeichert')).toBeVisible();
+		await jonas.getByRole('checkbox', { name: /^Semesterferien/ }).click();
+		await d.getByRole('button', { name: 'Speichern für Jonas' }).click();
+		expect(aufrufe.speichern).toHaveBeenCalledWith('k-jonas', ['2027-02-14']);
+		await d.getByRole('button', { name: 'Wir sind nirgends weg' }).click();
+		expect(aufrufe.nirgends).toHaveBeenCalledOnce();
+		// Kein „Abbrechen“: gespeichert wird sofort, „Fertig“ schließt.
+		expect(d.getByRole('button', { name: 'Abbrechen' }).elements()).toHaveLength(0);
+	});
+
+	it('„nirgends weg“ gemeldet: Danke-Status', async () => {
+		await render(FerienAbfrageDialog, setup({ abfrage: abfrage({ nirgends: true }) }).props);
+		await expect
+			.element(dialog('Seid ihr in den Ferien weg?').getByText('Danke! Ihr seid nirgends weg.'))
+			.toBeVisible();
+	});
+
+	it('Jugendliche: du-Form, keine Namen, „Ich bin nirgends weg“', async () => {
+		const eins = abfrage({ kinder: [{ miniId: 'k-jonas', wochen: [] }] });
+		await render(FerienAbfrageDialog, setup({ fuerKind: false, abfrage: eins }).props);
+		const d = dialog('Bist du in den Ferien weg?');
+		await expect.element(d).toBeVisible();
+		expect(d.getByRole('group', { name: 'Jonas' }).elements()).toHaveLength(0);
+		await expect.element(d.getByRole('button', { name: 'Speichern', exact: true })).toBeVisible();
+		await expect.element(d.getByRole('button', { name: 'Ich bin nirgends weg' })).toBeVisible();
+	});
+
+	it('Schließen ohne Speichern ändert nichts; „Fertig“ speichert offene Häkchen', async () => {
+		const { props, aufrufe } = setup();
+		const r = await render(FerienAbfrageDialog, props);
+		const d = dialog('Seid ihr in den Ferien weg?');
+		await d
+			.getByRole('group', { name: 'Jonas' })
+			.getByRole('checkbox', { name: /^Semester/ })
+			.click();
+		await d.getByRole('button', { name: 'Schließen' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+		expect(aufrufe.speichern).not.toHaveBeenCalled();
+		r.unmount();
+		const zwei = setup();
+		await render(FerienAbfrageDialog, zwei.props);
+		const jonas = d.getByRole('group', { name: 'Jonas' });
+		await expect.element(jonas.getByRole('checkbox', { name: /^Semester/ })).not.toBeChecked();
+		await jonas.getByRole('checkbox', { name: /^Semester/ }).click();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(zwei.aufrufe.speichern).toHaveBeenCalledExactlyOnceWith('k-jonas', ['2027-02-14']);
 	});
 });

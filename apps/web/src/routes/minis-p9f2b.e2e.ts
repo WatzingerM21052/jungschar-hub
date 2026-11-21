@@ -55,3 +55,55 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 	await ueberAktivitaeten(page, 'Minis');
 	await expect(page.getByRole('button', { name: 'Mein Gewand: 145' })).toHaveText('Gewand 145');
 });
+
+test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtigt (P9f2b)', async ({
+	page
+}) => {
+	// Der neue Plan beginnt an jedem Stichtag am 10.1.2027; darin liegen echte OÖ-Ferienwochen
+	// (Semester- und Osterferien 2027).
+	await direktAls(page, 'minis', '/leitung/minis');
+	await page.getByRole('radio', { name: 'Neuer Plan' }).check();
+	const ferien = page.getByRole('region', { name: 'Ferien', exact: true });
+	await expect(ferien.getByText(/^Im nächsten Plan lieg(t|en) \d+ Ferienwoche/)).toBeVisible();
+	await ferien.getByRole('button', { name: 'Familien nach Ferien fragen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Familien nach Ferien fragen' })
+		.getByRole('button', { name: 'Fragen' })
+		.click();
+	await expect(
+		page.getByRole('status').filter({ hasText: /^Die Familien sind gefragt\./ })
+	).toBeVisible();
+
+	// Elias antwortet: eine Ferienwoche „weg“.
+	await kontoWechseln(page, /Mitglied ab 18/);
+	await expect(page).toHaveURL(/\/$/);
+	await ueberAktivitaeten(page, 'Minis');
+	const zeile = page
+		.getByRole('region', { name: /^Bitte antworten/ })
+		.getByRole('listitem')
+		.filter({ hasText: 'Ferienwochen angeben' });
+	await zeile.getByRole('button', { name: 'Antworten' }).click();
+	const d = page.getByRole('dialog', { name: 'Bist du in den Ferien weg?' });
+	await d.getByRole('checkbox').first().check();
+	await d.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByRole('status').filter({ hasText: /^Gespeichert\. Danke!/ })).toBeVisible();
+	await d.getByRole('button', { name: 'Fertig' }).click();
+	await expect(zeile).toHaveCount(0);
+
+	// Die Leitung sieht den Stand, der Vorschlag trägt die Marke „Ferien“.
+	await alsMarkusZumPlan(page);
+	await page.getByRole('radio', { name: 'Neuer Plan' }).check();
+	await expect(ferien.getByText(/^1 von \d+ Familien hat geantwortet$/)).toBeVisible();
+	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
+	await expect(page.locator('.wochen .ferien-marke').first()).toHaveText('Ferien');
+
+	// Reiter „Minis“: Elias hat einen Zeitraum „kann nicht“.
+	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
+	await expect(
+		page
+			.getByRole('listitem')
+			.filter({ hasText: 'Elias' })
+			.first()
+			.getByText('1 Zeitraum „kann nicht“')
+	).toBeVisible();
+});

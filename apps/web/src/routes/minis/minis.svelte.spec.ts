@@ -2,12 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
-import { alleGottesdienste } from '#lib/demo/minisAktionen.svelte.ts';
+import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+import {
+	abfrageStarten as ferienAbfrageStarten,
+	planZeitraum
+} from '#lib/demo/minisFerien.svelte.ts';
+import { fristVorschlag, tagPunkt } from '#lib/minis/ferien.ts';
 import { formatTag } from '#lib/format.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { wochenBeginn, type Dienstwoche, type Vertretung } from '#lib/minis/dienstwochen.ts';
+import {
+	tagPlus,
+	wochenBeginn,
+	type Dienstwoche,
+	type Vertretung
+} from '#lib/minis/dienstwochen.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -1430,5 +1440,67 @@ describe('Review-Fixes Block 0 (Familie)', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await expect.element(page.getByRole('region', { name: 'Meine Minis' })).toBeVisible();
+	});
+});
+
+describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
+	/** Test-Ferien auf der 2. Planwoche, Abfrage als Leitung starten. */
+	function abfrageStarten() {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) }];
+		demo.rolle = 'leitung';
+		demo.hauptrolle = 'leitung';
+		demo.ichId = 'p-markus';
+		const frist = fristVorschlag(jetztLokal().slice(0, 10), von)!;
+		expect(ferienAbfrageStarten(frist)).not.toBeNull();
+		return { b, frist };
+	}
+
+	it('Zeile „Ferienwochen angeben“ mit Frist, Dialog, Speichern mit Meldung, Chip zählt mit', async () => {
+		const { frist } = abfrageStarten();
+		anmelden('mitglied');
+		await render(Seite);
+		const teil = page.getByRole('region', { name: /^Bitte antworten/ });
+		const zeile = teil.getByRole('listitem').filter({ hasText: 'Ferienwochen angeben' });
+		await expect.element(zeile).toBeVisible();
+		await expect.element(zeile.getByText(`bis ${tagPunkt(frist)}`)).toBeVisible();
+		expect(document.getElementById('antwort-ferien')).not.toBeNull();
+		await expect
+			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
+			.toHaveTextContent('Kann nicht eintragen');
+		await zeile.getByRole('button', { name: 'Antworten' }).click();
+		const d = page.getByRole('dialog', { name: 'Bist du in den Ferien weg?' });
+		await expect.element(d).toBeVisible();
+		await d.getByRole('checkbox', { name: /^Testferien/ }).click();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Gespeichert. Danke!');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+		expect(teil.getByText('Ferienwochen angeben').elements()).toHaveLength(0);
+		await expect
+			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
+			.toHaveTextContent('1× kann nicht');
+	});
+
+	it('Eltern: „Wir sind nirgends weg“ mit Meldung, die Zeile verschwindet', async () => {
+		abfrageStarten();
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Antworten', exact: true }).click();
+		const d = page.getByRole('dialog', { name: 'Seid ihr in den Ferien weg?' });
+		await d.getByRole('button', { name: 'Wir sind nirgends weg' }).click();
+		expect(meldungen.liste.at(-1)?.text).toBe('Danke für die Antwort.');
+		await expect.element(d.getByText('Danke! Ihr seid nirgends weg.')).toBeVisible();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(page.getByText('Ferienwochen angeben').elements()).toHaveLength(0);
+	});
+
+	it('ohne Abfrage keine Zeile', async () => {
+		anmelden('mitglied');
+		await render(Seite);
+		expect(page.getByText('Ferienwochen angeben').elements()).toHaveLength(0);
 	});
 });

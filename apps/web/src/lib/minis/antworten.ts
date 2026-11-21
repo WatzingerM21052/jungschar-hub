@@ -16,7 +16,8 @@ import {
  * - Probe/Mini-Stunde: je eigenem Kind ohne Antwort, nicht abgesagt.
  * - Einteilung (P9f2a F7): Meldung eines eigenen Kindes mit `bestaetigt`
  *   und `eingeteilt` (noch ohne „Passt“), Dienst nicht abgesagt.
- * Block 2 (Task 8) ergänzt die Ferien-Abfrage.
+ * - Ferien-Abfrage (P9f2b §2.2): eine Zeile für die ganze Familie, solange
+ *   sie offen und noch nicht beantwortet ist; `start` ist die Frist.
  */
 export type AntwortSache =
 	| {
@@ -38,13 +39,16 @@ export type AntwortSache =
 			titel: string;
 			ort: string;
 			extraArt: ExtraArt;
-	  };
+	  }
+	| { art: 'ferien'; id: 'ferien'; abfrageId: string; start: string };
 
 export function bitteAntworten(e: {
 	minis: readonly string[];
 	proben: readonly { termin: ExtraTermin; art: ProbeArt; abgesagt: boolean }[];
 	antworten: readonly ProbenAntwort[];
 	extras: readonly { extra: ExtraDienst; termin: ExtraTermin; abgesagt: boolean }[];
+	/** P9f2b: offene Ferien-Abfrage; `beantwortet`, wenn die Familie schon geantwortet hat. */
+	ferien?: { abfrageId: string; frist: string; beantwortet: boolean };
 }): AntwortSache[] {
 	const sachen: AntwortSache[] = [];
 	for (const p of e.proben) {
@@ -81,7 +85,15 @@ export function bitteAntworten(e: {
 			});
 		}
 	}
-	return sachen.sort((a, b) => a.start.localeCompare(b.start) || a.miniId.localeCompare(b.miniId));
+	if (e.ferien && !e.ferien.beantwortet && e.minis.length)
+		sachen.push({
+			art: 'ferien',
+			id: 'ferien',
+			abfrageId: e.ferien.abfrageId,
+			start: e.ferien.frist
+		});
+	const kind = (s: AntwortSache) => (s.art === 'ferien' ? '' : s.miniId);
+	return sachen.sort((a, b) => a.start.localeCompare(b.start) || kind(a).localeCompare(kind(b)));
 }
 
 const wann = (tage: number) => (tage <= 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`);
