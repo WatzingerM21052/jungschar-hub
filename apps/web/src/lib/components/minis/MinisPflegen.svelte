@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -11,6 +12,7 @@
 	import Zeile from '#lib/components/Zeile.svelte';
 	import {
 		abschiedFolgenJetzt,
+		dankesblattDaten,
 		darfVerabschieden,
 		ehemalige,
 		hoertAuf,
@@ -432,7 +434,17 @@
 						</div>
 						<MehrMenue
 							bezeichnung={m.name}
-							eintraege={[{ text: 'Kommt zurück …', aktion: () => zurueckFragen(m.id) }]}
+							eintraege={[
+								...(dankesblattDaten(m.id)
+									? [
+											{
+												text: 'Dankesblatt drucken',
+												aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
+											}
+										]
+									: []),
+								{ text: 'Kommt zurück …', aktion: () => zurueckFragen(m.id) }
+							]}
 						/>
 					</li>
 				{/each}

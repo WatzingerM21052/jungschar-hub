@@ -18,6 +18,7 @@ import FerienPflege from './FerienPflege.svelte';
 import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
 import FerienAbfrageDialog from './FerienAbfrageDialog.svelte';
 import AbschiedDialog from './AbschiedDialog.svelte';
+import DankesBlatt from './DankesBlatt.svelte';
 import type { MeineFerienAbfrage } from '#lib/demo/minisFerien.svelte.ts';
 import {
 	fristVorschlag,
@@ -1027,5 +1028,34 @@ describe('MeineMinis: Status unter dem Kind (P9f2b §3.1)', () => {
 		await expect.element(text).toBeVisible();
 		const name = page.getByRole('heading', { name: 'Elias' }).element().getBoundingClientRect();
 		expect(text.element().getBoundingClientRect().top).toBeGreaterThan(name.bottom);
+	});
+});
+
+describe('DankesBlatt (P9f2b §3.4)', () => {
+	it('Logo, Dank mit Name, Zeitraum, Dienste, Text und Linien', async () => {
+		const { container } = await render(DankesBlatt, {
+			daten: { name: 'Elias', zeitraum: 'September 2022 – Februar 2026', dienste: 47 }
+		});
+		await expect.element(page.getByRole('img', { name: 'Jungschar-Zeichen' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Danke, Elias!' }))
+			.toBeVisible();
+		await expect.element(page.getByText('September 2022 – Februar 2026')).toBeVisible();
+		await expect.element(page.getByText('47 Dienste')).toBeVisible();
+		await expect
+			.element(
+				page.getByText(
+					'Danke für deinen Dienst als Mini. Du hast unsere Gottesdienste mitgetragen, und wir freuen uns, wenn wir uns weiter sehen.'
+				)
+			)
+			.toBeVisible();
+		await expect.element(page.getByText('Datum', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Unterschrift', { exact: true })).toBeVisible();
+		expect(container.querySelector(':scope > .dankesblatt')).not.toBeNull();
+	});
+
+	it('ein Dienst: „1 Dienst“', async () => {
+		await render(DankesBlatt, { daten: { name: 'Theo', zeitraum: 'März 2026', dienste: 1 } });
+		await expect.element(page.getByText('1 Dienst', { exact: true })).toBeVisible();
 	});
 });

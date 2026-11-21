@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { afterNavigate, replaceState } from '$app/navigation';
+	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -99,6 +99,7 @@
 	import {
 		abschiedMelden,
 		abschiedZurueckziehen,
+		dankesblattDaten,
 		darfAbschiedMelden,
 		darfAbschiedZurueckziehen,
 		hoertAuf,
@@ -900,6 +901,15 @@
 			: []),
 		...(darfAbschiedMelden(m.id)
 			? [{ text: fuerKind ? 'Hört auf' : 'Ich höre auf', aktion: () => abschiedOeffnen(m.id) }]
+			: []),
+		// P9f2b §3.4: Dankesblatt nach bestätigtem Abschied.
+		...(dankesblattDaten(m.id)
+			? [
+					{
+						text: 'Dankesblatt drucken',
+						aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
+					}
+				]
 			: [])
 	];
 

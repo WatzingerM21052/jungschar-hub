@@ -201,6 +201,7 @@ describe('P9f2b §3: Verabschieden und Ehemalige', () => {
 		expect(auf.element().getAttribute('aria-expanded')).toBe('true');
 		await menue('Elias').click();
 		await expect.element(page.getByRole('button', { name: 'Kommt zurück …' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Dankesblatt drucken' })).toBeVisible();
 	});
 
 	it('„Kommt zurück“ fragt nach; Abbrechen ändert nichts, Bestätigen holt Elias zurück', async () => {

@@ -562,3 +562,68 @@ test('Ferien (P9f2b Block 2): Dialoge der Leitung und der Familie', async ({ pag
 	await eltern.getByRole('button', { name: 'Fertig' }).click();
 	await expect(zeileEltern).toBeVisible();
 });
+
+test('Abschied (P9f2b Block 3): Dialoge der Familie und der Leitung', async ({ page }) => {
+	await direktAls(page, 'mitglied', '/minis');
+	const main = page.getByRole('main');
+	const menueVon = async (name: string, eintrag: string) => {
+		await main.getByRole('button', { name: `Weitere Aktionen: ${name}` }).click();
+		await page.getByRole('button', { name: eintrag, exact: true }).click();
+	};
+
+	// Familie (eigenes Konto): „Ich höre auf“ (mittel), Abbrechen ändert nichts.
+	const vorher = await texte(page, ['Mein Dienst']);
+	await pruefen(page, () => menueVon('Elias', 'Ich höre auf'), 'Ich höre auf', 'mittel');
+	expect(await texte(page, ['Mein Dienst'])).toEqual(vorher);
+	await menueVon('Elias', 'Ich höre auf');
+	const melden = offenerDialog(page, 'Ich höre auf');
+	await melden.getByLabel(/^Grund/).fill('Schule');
+	await melden.getByRole('button', { name: 'Melden' }).click();
+	await expect(main.getByText('Abschied gemeldet · wartet auf Bestätigung')).toBeVisible();
+
+	// Leitung: „Abschied bestätigen?“ und „Abschied gilt nicht?“ (klein).
+	await kontoWechseln(page, /Markus/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('link', { name: /Minis/ })
+		.click();
+	const weitere = main.getByRole('button', { name: /^\+ \d+ weitere$/ });
+	if (await weitere.isVisible()) await weitere.click();
+	const sache = main.getByRole('listitem').filter({ hasText: /Elias hört auf \(ab / });
+	await pruefen(
+		page,
+		() => sache.getByRole('button', { name: 'Abschied von Elias bestätigen' }).click(),
+		'Abschied bestätigen?',
+		'klein'
+	);
+	await sache.getByRole('button', { name: 'Nachfragen: Abschied von Elias' }).click();
+	const nachfragen = main
+		.getByRole('listitem')
+		.filter({ hasText: /Nachfragen · Elias hört auf \(ab / });
+	await pruefen(
+		page,
+		() => nachfragen.getByRole('button', { name: 'Doch nicht: Abschied von Elias' }).click(),
+		'Abschied gilt nicht?',
+		'klein'
+	);
+
+	// Minis: „Hannah verabschieden“ (mittel), dann Elias bestätigen und „Elias kommt zurück?“ (klein).
+	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
+	await pruefen(
+		page,
+		() => menueVon('Hannah', 'Verabschieden …'),
+		'Hannah verabschieden',
+		'mittel'
+	);
+	await page.getByRole('radio', { name: /^Heute/ }).check();
+	if (await weitere.isVisible()) await weitere.click();
+	await nachfragen.getByRole('button', { name: 'Abschied von Elias bestätigen' }).click();
+	await offenerDialog(page, 'Abschied bestätigen?')
+		.getByRole('button', { name: 'Abschied bestätigen' })
+		.click();
+	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
+	await main.getByRole('button', { name: 'Ehemalige (1)' }).click();
+	await pruefen(page, () => menueVon('Elias', 'Kommt zurück …'), 'Elias kommt zurück?', 'klein');
+	await expect(main.getByRole('button', { name: 'Ehemalige (1)' })).toBeVisible();
+});

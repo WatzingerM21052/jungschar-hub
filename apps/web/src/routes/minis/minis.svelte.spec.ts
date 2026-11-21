@@ -642,6 +642,7 @@ describe('Abschied (P9f2b §3)', () => {
 		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
 		expect(page.getByRole('button', { name: 'Hört auf' }).elements()).toHaveLength(0);
 		expect(page.getByRole('button', { name: 'Kann nicht eintragen' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('button', { name: 'Dankesblatt drucken' })).toBeVisible();
 	});
 });
 

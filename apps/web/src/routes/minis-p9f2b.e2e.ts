@@ -111,3 +111,63 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 			.getByText('1 Zeitraum „kann nicht“')
 	).toBeVisible();
 });
+
+test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (P9f2b)', async ({
+	page
+}) => {
+	// 1–2. Elias meldet für sich (eigenes Konto): „Ich höre auf“, ab heute, Grund „Schule“.
+	await direktAls(page, 'mitglied', '/minis');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Weitere Aktionen: Elias' }).click();
+	await page.getByRole('button', { name: 'Ich höre auf', exact: true }).click();
+	const melden = page.getByRole('dialog', { name: 'Ich höre auf' });
+	await melden.getByLabel(/^Grund/).fill('Schule');
+	await melden.getByRole('button', { name: 'Melden' }).click();
+	await expect(main.getByText('Abschied gemeldet · wartet auf Bestätigung')).toBeVisible();
+
+	// 3. Die Leitung sieht ihn unter „Bitte erledigen“, mit Grund.
+	await alsMarkusZumPlan(page);
+	const weitere = main.getByRole('button', { name: /^\+ \d+ weitere$/ });
+	if (await weitere.isVisible()) await weitere.click();
+	const sache = main.getByRole('listitem').filter({ hasText: /Elias hört auf \(ab / });
+	await expect(sache.getByText('Grund: Schule')).toBeVisible();
+
+	// 4. „Bestätigen“ zeigt die Folgen.
+	await sache.getByRole('button', { name: 'Abschied von Elias bestätigen' }).click();
+	const frage = page.getByRole('dialog', { name: 'Abschied bestätigen?' });
+	await expect(
+		frage.getByText(/Elias ist (noch in \d+ Dienstwoche|in keiner Dienstwoche)/)
+	).toBeVisible();
+	await frage.getByRole('button', { name: 'Abschied bestätigen' }).click();
+	await expect(page.getByRole('status').filter({ hasText: /^Abschied bestätigt\./ })).toBeVisible();
+
+	// 5. Reiter „Plan“: Wochen, die nach heute beginnen, nennen Elias nicht mehr.
+	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
+	await expect(page.locator('.heft .woche').first()).toBeVisible();
+	const spaeter = await page.locator('.heft .woche').evaluateAll((zeilen) => {
+		const d = new Date();
+		const zwei = (n: number) => String(n).padStart(2, '0');
+		const heute = `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+		return zeilen
+			.map((z) => ({ beginn: z.id.slice(-10), text: z.textContent ?? '' }))
+			.filter((z) => z.beginn > heute);
+	});
+	expect(spaeter.length).toBeGreaterThan(0);
+	for (const z of spaeter) expect(z.text, z.beginn).not.toContain('Elias');
+
+	// 6. Reiter „Minis“: „Ehemalige (1)“, Elias ⋯ „Dankesblatt drucken“.
+	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
+	await main.getByRole('button', { name: 'Ehemalige (1)' }).click();
+	await main.getByRole('button', { name: 'Weitere Aktionen: Elias' }).click();
+	await page.getByRole('button', { name: 'Dankesblatt drucken' }).click();
+	await expect(page).toHaveURL(/\/minis\/danke\/k-elias$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danke, Elias!');
+	await expect(page.locator('.dankesblatt').getByText(/^\d+ Dienste?$/)).toBeVisible();
+
+	// 7. Druckansicht: nur das Blatt, die Leiste nicht.
+	const drucken = page.getByRole('button', { name: 'Drucken / als PDF speichern' });
+	await expect(drucken).toBeVisible();
+	await page.emulateMedia({ media: 'print' });
+	await expect(drucken).toBeHidden();
+	await expect(page.locator('.dankesblatt')).toBeVisible();
+});
