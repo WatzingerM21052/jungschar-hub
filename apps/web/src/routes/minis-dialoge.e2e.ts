@@ -334,13 +334,8 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 	await expect(page.locator('dialog[open]')).toHaveCount(0);
 	await expect(chip).toBeFocused();
 
-	await pruefen(
-		page,
-		() => main.getByRole('button', { name: 'Vergangene Wochen von Jonas' }).click(),
-		'Vergangene Wochen von Jonas',
-		'mittel',
-		'Fertig'
-	);
+	// P9f2b Task 14: „Vergangene Wochen“ ist kein Dialog mehr, sondern der Verlauf (Unterseite).
+	await expect(main.getByRole('link', { name: 'Verlauf von Jonas' })).toBeVisible();
 	// P9f2b Block 1: Gewand aus dem Chip (Ansicht mit „Fertig“).
 	await pruefen(
 		page,
@@ -455,13 +450,7 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 	await expect(liste).toBeVisible();
 	await fokusIn(liste);
 	await liste.getByRole('button', { name: 'Fertig' }).click();
-	await pruefen(
-		page,
-		() => main.getByRole('button', { name: 'Vergangene Wochen' }).click(),
-		'Vergangene Wochen',
-		'mittel',
-		'Fertig'
-	);
+	await expect(main.getByRole('link', { name: 'Mein Verlauf' })).toBeVisible();
 	await pruefen(
 		page,
 		() => main.getByRole('button', { name: /^Mein Gewand:/ }).click(),
