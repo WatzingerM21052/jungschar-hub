@@ -126,7 +126,10 @@
 		<!-- mittlerer Hügel mit Weg zur Kirche -->
 		<path fill={h.land.mitte} d="M0 320C300 250 540 310 820 270s420-70 620-35V560H0Z" />
 		<path class="weg" stroke={h.land.weg} d="M600 560C660 450 760 330 826 176" />
-		<path fill={h.land.tanne} d="m400 300 16-44 16 44zM432 304l12-34 12 34zM1110 262l14-40 14 40z" />
+		<path
+			fill={h.land.tanne}
+			d="m400 300 16-44 16 44zM432 304l12-34 12 34zM1110 262l14-40 14 40z"
+		/>
 
 		<!-- naher Hügel mit Bäumen -->
 		<path fill={h.land.nah} d="M0 450C320 400 640 450 940 425s360-45 500-20V560H0Z" />

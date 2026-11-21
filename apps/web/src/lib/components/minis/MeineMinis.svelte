@@ -23,7 +23,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
-	import Namensmarke from '#lib/components/Namensmarke.svelte';
+	import { teamFarbe } from '#lib/minis/wochenband.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { monatJahrKurz } from '#lib/minis/leitung.ts';
 
@@ -71,10 +71,12 @@
 			{#each minis as m (m.id)}
 				{@const knoepfe = chips(m)}
 				{@const text = zahlenText(m.zahlen)}
-				<li class="kind">
+				{@const farbe = teamFarbe(m.zahlen?.team)}
+				<!-- P9f2c Teil B: Kopf in Teamfarbe (weiße Schrift ≥ 4,5:1, tokens.spec.ts). -->
+				<li class="kind" style:--team={farbe.farbe} style:--team-hell={farbe.hell}>
 					<div class="kopf">
-						<span class="marke" aria-hidden="true"
-							><Namensmarke vorname={m.name} groesse={36} mitName={false} /></span
+						<span class="avatar" aria-hidden="true"
+							>{m.name.trim().charAt(0).toLocaleUpperCase('de')}</span
 						>
 						<div class="worte">
 							<h3 class="name">{m.name}</h3>
@@ -114,8 +116,14 @@
 		gap: var(--abstand-2);
 		min-width: 0;
 	}
+	/* Glas-Pille: auch vor dem Tageshimmel lesbar (P9f2c Teil B). */
 	.ueberzeile {
+		align-self: flex-start;
 		margin: 0;
+		padding: 2px var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-pille);
+		background: var(--glas);
 		min-height: 24px;
 		display: flex;
 		align-items: center;
@@ -130,30 +138,48 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		background: var(--flaeche);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-gross);
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
 		min-width: 0;
 	}
+	/* Je Kind eine Karte auf Glas, oben ein Kopf in Teamfarbe (P9f2c Teil B). */
 	.kind {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
-		padding: var(--abstand-3);
+		padding-bottom: var(--abstand-3);
+		overflow: hidden;
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-gross);
+		background: var(--glas);
+		box-shadow: 0 14px 30px -24px rgba(11, 74, 80, 0.55);
 		min-width: 0;
-	}
-	.kind + .kind {
-		border-top: 1px solid var(--farbe-linie);
 	}
 	.kopf {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-2) var(--abstand-3) var(--abstand-3);
+		background: linear-gradient(160deg, var(--team), var(--team-hell));
+		color: #ffffff;
 		min-width: 0;
 	}
-	.marke {
-		display: inline-flex;
+	.avatar {
 		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--radius-pille);
+		background: rgba(255, 255, 255, 0.22);
+		font-family: var(--schrift-anzeige);
+		font-size: 22px;
+	}
+	/* Das ⋯ steht auf einem hellen Kreis, damit es auf der Teamfarbe sichtbar bleibt. */
+	.kopf :global(.ausloeser) {
+		border-radius: var(--radius-pille);
+		background: var(--glas);
 	}
 	.worte {
 		flex: 1;
@@ -164,16 +190,16 @@
 	}
 	.name {
 		margin: 0;
-		font-family: var(--schrift-text);
-		font-size: 15px;
-		font-weight: 700;
+		font-family: var(--schrift-anzeige);
+		font-size: 22px;
+		font-weight: 400;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
 	.zahlen {
 		margin: 0;
 		font-size: var(--text-klein);
-		color: var(--text-leise);
+		color: #ffffff;
 		overflow-wrap: anywhere;
 	}
 	/* Status und Chips bündig mit dem Namen (Avatar 36 px + Abstand). */
@@ -182,7 +208,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
-		padding-left: calc(36px + var(--abstand-3));
+		padding: 0 var(--abstand-3);
 		min-width: 0;
 	}
 	.status:empty {
@@ -191,7 +217,7 @@
 	.chips {
 		list-style: none;
 		margin: 0;
-		padding: 0 0 0 calc(36px + var(--abstand-3));
+		padding: 0 var(--abstand-3);
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
@@ -223,11 +249,5 @@
 	.chip :global(svg) {
 		flex: none;
 		color: var(--akzent);
-	}
-	@media (max-width: 420px) {
-		.status:not(:empty),
-		.chips {
-			padding-left: 0;
-		}
 	}
 </style>

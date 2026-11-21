@@ -123,9 +123,7 @@ describe('Kontextzeile im Kopf', () => {
 		expect(kontextZeile(so(9, 30), gottesdienste)).toBe('Sonntag, 9:30 · Gottesdienst läuft');
 	});
 	it('bis drei Stunden vorher: wie lange noch, in Viertelstunden', () => {
-		expect(kontextZeile(so(7, 45), gottesdienste)).toBe(
-			'Sonntag, 7:45 · in 1¾ Std. Gottesdienst'
-		);
+		expect(kontextZeile(so(7, 45), gottesdienste)).toBe('Sonntag, 7:45 · in 1¾ Std. Gottesdienst');
 		expect(kontextZeile(so(8, 30), gottesdienste)).toBe('Sonntag, 8:30 · in 1 Std. Gottesdienst');
 		expect(kontextZeile(so(8, 0), gottesdienste)).toBe('Sonntag, 8:00 · in 1½ Std. Gottesdienst');
 		expect(kontextZeile(so(9, 10), gottesdienste)).toBe('Sonntag, 9:10 · in 20 Min. Gottesdienst');

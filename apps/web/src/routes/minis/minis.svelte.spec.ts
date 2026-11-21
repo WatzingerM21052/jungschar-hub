@@ -74,7 +74,10 @@ describe('Meine Wochen', () => {
 		const h1 = [...container.querySelectorAll('h1')].filter((h) => !h.closest('.minis-druck'));
 		expect(h1.map((h) => h.textContent)).toEqual(['Minis']);
 		expect(container.querySelector('img.kopfband')).toBeNull();
-		expect(container.querySelector('.minis-kopf img')?.getAttribute('alt')).toBe('');
+		// P9f2c Teil B: In „Meine Wochen“ steht der Kopf als Glas vor dem Tageshimmel, ohne Bild.
+		expect(container.querySelector('.minis-kopf.glas')).not.toBeNull();
+		expect(container.querySelector('.minis-kopf img')).toBeNull();
+		expect(document.querySelector('.tageshimmel')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	it('nächste Dienstwoche mit ihren Gottesdiensten, Feiertage markiert, Vergangenes eingeklappt', async () => {

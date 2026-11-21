@@ -285,7 +285,10 @@ describe('MeineMinis (§0b.3)', () => {
 		);
 		// Fehlende Teile fallen weg.
 		expect(kinder[1].querySelector('.zahlen')!.textContent).toBe('1 Dienst');
-		expect(kinder[0].querySelector('.namensmarke')).not.toBeNull();
+		// P9f2c Teil B: Anfangsbuchstabe im Kopf in Teamfarbe (Dekoration).
+		expect(kinder[0].querySelector('.avatar')!.textContent).toBe('J');
+		expect(kinder[0].querySelector('.avatar')!.getAttribute('aria-hidden')).toBe('true');
+		expect(kinder[0].getAttribute('style')).toContain('--team: var(--team-1)');
 		await expect
 			.element(teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }))
 			.toBeVisible();

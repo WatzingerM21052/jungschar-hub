@@ -583,8 +583,8 @@
 				<p class="gezaehlt">
 					<Icon name="circle-info" groesse={18} />
 					<span
-						>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt,
-						wer wirklich da war.</span
+						>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt, wer
+						wirklich da war.</span
 					>
 				</p>
 				<div class="sortierung" role="group" aria-label="Sortieren">
@@ -606,8 +606,10 @@
 			{#each gruppen as gr (gr.id)}
 				{#if gr.titel}
 					<h2 class="gruppe" id="gruppe-{gr.id}-{uid}">
-						{#if gr.id === 'obermini'}<Icon name="shield-check" groesse={14} />{/if}{gr.titel}{TRENNER}{gr
-							.minis.length}
+						{#if gr.id === 'obermini'}<Icon
+								name="shield-check"
+								groesse={14}
+							/>{/if}{gr.titel}{TRENNER}{gr.minis.length}
 					</h2>
 				{/if}
 				<ul

@@ -32,6 +32,8 @@
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import MinisKopf from '#lib/components/minis/MinisKopf.svelte';
+	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
+	import { kontextZeile } from '#lib/tageszeit.ts';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -1039,7 +1041,16 @@
 <svelte:head><title>Minis · Jungschar-Hub</title></svelte:head>
 
 <!-- Schmaler gemeinsamer Kopf (P9f2b §0b.1), wie im Leitungsraum; der Untertitel ist der Familien-Satz (§0b.3). -->
-<MinisKopf titel="Minis" {untertitel}>
+{#if bereich === 'meine'}
+	<!-- P9f2c Teil B: „Meine Wochen“ vor dem Tageshimmel, der Kopf auf Glas. -->
+	<Tageshimmel />
+{/if}
+<MinisKopf
+	titel="Minis"
+	{untertitel}
+	glas={bereich === 'meine'}
+	ueberzeile={bereich === 'meine' ? kontextZeile(new Date(jetzt), gottesdienste) : null}
+>
 	{#snippet info()}
 		<Erklaerung begriff="minis">
 			<dl class="glossar">
@@ -1927,6 +1938,33 @@
 		justify-content: space-between;
 		gap: var(--abstand-2);
 		min-height: 24px;
+	}
+	/*
+	 * P9f2c Teil B: In „Meine Wochen“ steht die Seite vor dem Tageshimmel.
+	 * Freier Text (Überzeilen, „Ganzer Plan“, Hinweis auf die Mini-App)
+	 * bekommt dort Glas, damit er auch abends und nachts lesbar bleibt.
+	 */
+	.meine-rahmen :global(h2.ueberzeile:not(.ueberzeile-zeile *)) {
+		align-self: flex-start;
+		padding: 2px var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-pille);
+		background: var(--glas);
+	}
+	.meine-rahmen .ueberzeile-zeile {
+		padding: 0 var(--abstand-1) 0 var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-pille);
+		background: var(--glas);
+	}
+	:global(.rahmen:has(.tageshimmel)) .offiziell {
+		align-self: flex-start;
+		width: fit-content;
+		max-width: 100%;
+		box-sizing: border-box;
+		padding: var(--abstand-1) var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: var(--glas);
 	}
 	.link-knopf {
 		display: inline-flex;

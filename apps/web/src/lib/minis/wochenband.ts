@@ -1,4 +1,10 @@
-import { tagPlus, verhindertInWoche, wochenBeginn, wochenEnde, type Zeitraum } from './dienstwochen';
+import {
+	tagPlus,
+	verhindertInWoche,
+	wochenBeginn,
+	wochenEnde,
+	type Zeitraum
+} from './dienstwochen';
 
 /**
  * Wochenband und Teamfarbe der Mini-Karten (P9f2c Teil B, Design „mehr

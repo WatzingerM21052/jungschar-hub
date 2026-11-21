@@ -61,7 +61,10 @@
 	const anzahlArt = (a: VerlaufArt) => eintraege.filter((e) => e.art === a).length;
 	const zahlen = $derived([
 		{ zahl: summe.dienste, wort: summe.dienste === 1 ? 'Dienst' : 'Dienste' },
-		{ zahl: anzahlArt('vertretung'), wort: anzahlArt('vertretung') === 1 ? 'Vertretung' : 'Vertretungen' },
+		{
+			zahl: anzahlArt('vertretung'),
+			wort: anzahlArt('vertretung') === 1 ? 'Vertretung' : 'Vertretungen'
+		},
 		{ zahl: summe.extras, wort: summe.extras === 1 ? 'Extra-Dienst' : 'Extra-Dienste' },
 		{ zahl: anzahlArt('probe'), wort: anzahlArt('probe') === 1 ? 'Probe' : 'Proben' }
 	]);
@@ -152,7 +155,9 @@
 		<!-- Profil (P9f2c Teil B): Kopf in Teamfarbe, Zahlen, Filter, Drucken. -->
 		<div class="profil">
 			<header class="kopf" class:obermini>
-				<span class="avatar" aria-hidden="true">{name.trim().charAt(0).toLocaleUpperCase('de')}</span>
+				<span class="avatar" aria-hidden="true"
+					>{name.trim().charAt(0).toLocaleUpperCase('de')}</span
+				>
 				<div class="worte">
 					<h1 id="verlauf-{uid}">Verlauf von {name}</h1>
 					{#if rolle}<p class="rolle">{rolle}</p>{/if}
