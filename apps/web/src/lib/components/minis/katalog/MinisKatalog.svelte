@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -302,14 +303,14 @@
 				<label class="suche-titel" for="{uid}-suche">Wann ist … dran?</label>
 				<div class="suche-zeile">
 					<span class="suche-feld">
-						<Icon name="user-check" groesse={18} />
-						<input
+						<Auswahlfeld
 							id="{uid}-suche"
-							type="search"
-							list="{uid}-namen"
-							autocomplete="off"
+							typ="search"
+							icon="user-check"
+							vorschlaege={namenSortiert}
+							listeName="Namen"
 							placeholder="Name eines Minis"
-							bind:value={sucheText}
+							bind:wert={sucheText}
 						/>
 					</span>
 					{#if sucheText}
@@ -318,9 +319,6 @@
 						>
 					{/if}
 				</div>
-				<datalist id="{uid}-namen">
-					{#each namenSortiert as n (n)}<option value={n}></option>{/each}
-				</datalist>
 				{#if gesucht}
 					<p class="treffer">
 						{dranSatz(
@@ -437,27 +435,6 @@
 		flex: 1 1 240px;
 		min-width: 0;
 		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 48px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text-leise);
-	}
-	.suche-feld:focus-within {
-		border-color: var(--akzent);
-	}
-	.suche-feld input {
-		flex: 1;
-		min-width: 0;
-		min-height: 44px;
-		border: none;
-		outline: none;
-		background: transparent;
-		font: inherit;
-		color: var(--text);
 	}
 	.suche-loeschen {
 		min-height: 44px;

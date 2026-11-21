@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -25,6 +26,7 @@
 	import {
 		grenzen,
 		hatFehler,
+		ORT_VORSCHLAEGE,
 		pruefeTermin,
 		type Fehler,
 		type TerminEingabe
@@ -222,21 +224,15 @@
 				</div>
 				<Feld id="t-ort" label="Ort" pflicht fehler={fehler.ort}>
 					{#snippet children(a)}
-						<input
+						<Auswahlfeld
 							{...a}
-							type="text"
-							list="orte"
+							vorschlaege={ORT_VORSCHLAEGE}
+							listeName="Orte"
 							maxlength={grenzen.ort}
-							bind:value={eingabe.ort}
+							bind:wert={eingabe.ort}
 						/>
 					{/snippet}
 				</Feld>
-				<datalist id="orte">
-					<option value="Pfarrheim"></option>
-					<option value="Pfarrkirche"></option>
-					<option value="Pfarrsaal"></option>
-					<option value="Kirchenplatz"></option>
-				</datalist>
 				<Feld
 					id="t-hinweis"
 					label="Hinweis für die Familien"
