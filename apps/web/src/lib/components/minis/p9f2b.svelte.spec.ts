@@ -11,6 +11,7 @@ import MeineMinis, { type MeinMini } from './MeineMinis.svelte';
 import type { AntwortSache } from '#lib/minis/antworten.ts';
 import GewandDialog from './GewandDialog.svelte';
 import VorDemDienst from './VorDemDienst.svelte';
+import VorDienstEinstellung from './VorDienstEinstellung.svelte';
 import { GEWAND_MESSHINWEIS } from '#lib/minis/gewand.ts';
 import { VOR_DIENST_STANDARD } from '#lib/minis/vordienst.ts';
 
@@ -357,5 +358,49 @@ describe('GewandDialog (P9f2b §1.1)', () => {
 		await expect.element(d.getByText('Gewand zu klein gemeldet')).toBeVisible();
 		await d.getByRole('button', { name: /^Zurückziehen/ }).click();
 		expect(onzurueck).toHaveBeenCalled();
+	});
+});
+
+describe('VorDienstEinstellung (P9f2b §1.2)', () => {
+	const vorschau = () => page.getByRole('region', { name: 'Vorschau: Vor dem Dienst' });
+	const feld = () => page.getByRole('textbox', { name: 'Text der Karte' });
+
+	it('Standardtext, Zähler, Vorschau mit Beispielzeilen, Tippen ändert sofort, Speichern', async () => {
+		const onspeichern = vi.fn(() => true);
+		await render(VorDienstEinstellung, { text: null, onspeichern });
+		await expect.element(feld()).toHaveValue(VOR_DIENST_STANDARD);
+		await expect.element(page.getByText(`${VOR_DIENST_STANDARD.length}/300`)).toBeVisible();
+		await expect.element(vorschau().getByText(VOR_DIENST_STANDARD)).toBeVisible();
+		await expect.element(vorschau().getByText('Gewand: 140')).toBeVisible();
+		await expect.element(vorschau().getByText('Obermini: Hannah')).toBeVisible();
+		await feld().fill('Neuer Text');
+		await expect.element(vorschau().getByText('Neuer Text')).toBeVisible();
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern).toHaveBeenCalledWith('Neuer Text');
+	});
+
+	it('mehr als 300 Zeichen: Fehler, kein Speichern; unverändert: „Nichts geändert.“', async () => {
+		const onspeichern = vi.fn(() => true);
+		await render(VorDienstEinstellung, { text: null, onspeichern });
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(page.getByText('Nichts geändert.')).toBeVisible();
+		await feld().fill('x'.repeat(301));
+		await expect.element(page.getByText('Höchstens 300 Zeichen.')).toBeVisible();
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		expect(onspeichern).not.toHaveBeenCalled();
+	});
+
+	it('„Auf Standard zurücksetzen“ fragt nach; Abbrechen nichts, Zurücksetzen ruft null', async () => {
+		const onspeichern = vi.fn(() => true);
+		await render(VorDienstEinstellung, { text: 'Bitte pünktlich.', onspeichern });
+		await expect.element(feld()).toHaveValue('Bitte pünktlich.');
+		await page.getByRole('button', { name: 'Auf Standard zurücksetzen' }).click();
+		const d = page.getByRole('dialog', { name: 'Text zurücksetzen?' });
+		await expect.element(d.getByText('Dann gilt wieder der Standardtext.')).toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(onspeichern).not.toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Auf Standard zurücksetzen' }).click();
+		await d.getByRole('button', { name: 'Zurücksetzen' }).click();
+		expect(onspeichern).toHaveBeenCalledWith(null);
 	});
 });

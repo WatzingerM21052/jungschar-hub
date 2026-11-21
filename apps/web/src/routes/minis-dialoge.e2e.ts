@@ -242,6 +242,8 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'mittel'
 	);
 	await pruefen(page, () => menue('Wann kann Elias nicht?'), 'Wann kann Elias nicht?', 'mittel');
+	// P9f2b Block 1: Gewandgröße (mittel).
+	await pruefen(page, () => menue('Gewandgröße ändern'), 'Gewandgröße von Elias', 'mittel');
 
 	// Nichts geändert: dieselbe Zahl an „Heute (n)“, dieselben Abschnitte.
 	await page.getByRole('radio', { name: /^Heute/ }).check();

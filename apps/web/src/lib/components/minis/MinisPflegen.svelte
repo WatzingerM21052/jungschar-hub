@@ -5,6 +5,9 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import VorDienstEinstellung from './VorDienstEinstellung.svelte';
+	import { gewandSetzen, vorDienstTextSetzen } from '#lib/demo/minisGewand.svelte.ts';
+	import { GEWAND_GROESSEN, GEWAND_MESSHINWEIS, gewandText } from '#lib/minis/gewand.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		alleGottesdienste,
@@ -143,8 +146,53 @@
 			...(handVerbunden(m.id)
 				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]
 				: []),
-			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) }
+			{ text: `Wann kann ${m.name} nicht?`, aktion: () => zeitOeffnen(m.id) },
+			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) }
 		];
+	}
+
+	/*
+	 * Gewandgröße (P9f2b §1.1): Auswahl im Dialog (mittel). Werte als Text im
+	 * <select> („“ = nicht bekannt), erst beim Speichern als Zahl (kein
+	 * @bind-Kulturbug). Unverändert: Hinweis statt stillem Knopf.
+	 */
+	let gewandOffen = $state(false);
+	let gewandMini = $state('');
+	let gewandWahl = $state('');
+	let gewandFehler = $state('');
+	const gewandJetzt = (id: string) => demo.minisMerkmale[id]?.gewand;
+	function gewandOeffnen(id: string) {
+		gewandMini = id;
+		const g = gewandJetzt(id);
+		gewandWahl = g === undefined ? '' : String(g);
+		gewandFehler = '';
+		gewandOffen = true;
+	}
+	function gewandPruefen(): boolean {
+		const g = gewandJetzt(gewandMini);
+		gewandFehler =
+			gewandWahl === (g === undefined ? '' : String(g))
+				? 'Das ist schon die eingetragene Größe.'
+				: '';
+		return !gewandFehler;
+	}
+	function gewandSpeichern() {
+		const wahl = gewandWahl === '' ? null : Number(gewandWahl);
+		const umkehr = gewandSetzen(gewandMini, wahl);
+		if (umkehr)
+			melden(`Gewandgröße von ${name(gewandMini)}: ${gewandText(wahl ?? undefined)}.`, {
+				rueckgaengig: umkehr
+			});
+		else melden('Das war nicht möglich.');
+	}
+
+	// Einstellung „Vor dem Dienst“ (P9f2b §1.2).
+	function vorDienstSpeichern(t: string | null): boolean {
+		const umkehr = vorDienstTextSetzen(t);
+		if (umkehr)
+			melden(t === null ? 'Standardtext gilt wieder.' : 'Gespeichert.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+		return !!umkehr;
 	}
 
 	// Geschwister verbinden: Auswahl eines anderen Minis.
@@ -271,6 +319,7 @@
 						{/if}{#if zeiten}{zeiten === 1 ? '1 Zeitraum' : `${zeiten} Zeiträume`} „kann nicht“{/if}
 					</span>
 				{/if}
+				<span class="leise">Gewand: {gewandText(demo.minisMerkmale[m.id]?.gewand)}</span>
 				{#if !m.inVorbereitung}
 					<span class="gerecht">
 						<span class="balken" aria-hidden="true"
@@ -301,6 +350,40 @@
 		Neue Minis trägt die Jungschar-Verwaltung ein (Gruppe „Minis“).
 	{/if}
 </InfoBox>
+
+<section class="einstellungen" aria-labelledby="einstellungen-{uid}">
+	<h2 class="ueberzeile" id="einstellungen-{uid}">Einstellungen</h2>
+	<h3 class="unter">Vor dem Dienst</h3>
+	<p class="leise">
+		Diese Karte sehen die Familien ab dem Sonntag vor ihrer Dienstwoche, mit Gewandgröße und
+		Obermini.
+	</p>
+	<VorDienstEinstellung text={demo.minisVorDienstText} onspeichern={vorDienstSpeichern} />
+</section>
+
+<Bestaetigung
+	bind:offen={gewandOffen}
+	titel="Gewandgröße von {name(gewandMini)}"
+	groesse="mittel"
+	icon="shirt"
+	erklaerung={GEWAND_MESSHINWEIS}
+	bestaetigenText="Speichern"
+	pruefen={gewandPruefen}
+	onbestaetigen={gewandSpeichern}
+>
+	<div class="felder">
+		<label class="feld">
+			<span>Größe</span>
+			<select bind:value={gewandWahl} onchange={() => (gewandFehler = '')}>
+				<option value="">nicht bekannt</option>
+				{#each GEWAND_GROESSEN as g (g)}
+					<option value={String(g)}>{g}</option>
+				{/each}
+			</select>
+		</label>
+		{#if gewandFehler}<p class="fehler" role="alert">{gewandFehler}</p>{/if}
+	</div>
+</Bestaetigung>
 
 <Bestaetigung
 	bind:offen={verbindenOffen}
@@ -559,6 +642,30 @@
 	.marke.vorbereitung {
 		background: var(--zweit-flaeche);
 		color: var(--text-leise);
+	}
+	/* P9f2b: Einstellungen unter der Liste (Karte „Vor dem Dienst“). */
+	.einstellungen {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-6);
+	}
+	.ueberzeile {
+		margin: 0;
+		font-family: var(--schrift-text);
+		font-size: var(--text-ueberzeile);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--akzent);
+	}
+	.unter {
+		margin: var(--abstand-2) 0 0;
+		font-size: var(--text-h3);
+	}
+	.einstellungen > .leise {
+		margin: 0;
+		max-width: 720px;
 	}
 	.leise {
 		flex-basis: 100%;

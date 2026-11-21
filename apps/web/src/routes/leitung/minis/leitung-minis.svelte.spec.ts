@@ -26,6 +26,7 @@ import {
 } from '#lib/minis/leitung.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { extraEintragen, extraMelden } from '#lib/demo/minisExtras.svelte.ts';
+import { gewandMelden } from '#lib/demo/minisGewand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -1069,5 +1070,57 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await expect.poll(() => d.element().contains(document.activeElement)).toBe(true);
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		await expect.element(d).not.toBeInTheDocument();
+	});
+});
+
+describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
+	const heuteReiter = () => page.getByRole('radio', { name: /^Heute/ });
+	const gemeldet = () => {
+		anmelden('mitglied');
+		expect(gewandMelden('k-elias')).not.toBeNull();
+		anmelden('minis');
+	};
+
+	it('neue Größe wählen und „Erledigt“: Merkmal, Meldung mit Rückgängig, Zahl sinkt', async () => {
+		gemeldet();
+		meldungen.liste = [];
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+		const sache = page
+			.getByRole('listitem')
+			.filter({ hasText: 'Elias: Gewand wird zu klein (jetzt 140)' });
+		await expect.element(sache).toBeVisible();
+		await expect.element(sache.getByText('wartet', { exact: true })).toBeVisible();
+		const wahl = sache.getByRole('combobox', { name: 'Neue Größe für Elias' });
+		await expect.element(wahl).toHaveValue('145');
+		await wahl.selectOptions('150');
+		await sache.getByRole('button', { name: /^Erledigt: Gewand von Elias auf 150/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe(150);
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Gewandgröße auf 150 gesetzt. Die Familie bekommt Bescheid.');
+		m.rueckgaengig!();
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
+	});
+
+	it('„Passt noch“: Größe bleibt, Meldung „Erledigt. Die Familie bekommt Bescheid.“', async () => {
+		gemeldet();
+		meldungen.liste = [];
+		await render(Seite);
+		await page.getByRole('button', { name: /^Passt noch: Gewand von Elias/ }).click();
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		expect(meldungen.liste.at(-1)?.text).toBe('Erledigt. Die Familie bekommt Bescheid.');
+	});
+
+	it('ohne Meldung bleibt es bei „Heute (2)“ und „Zwei Dinge warten auf euch.“', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
+		await expect
+			.element(page.getByText('Zwei Dinge warten auf euch.', { exact: false }))
+			.toBeVisible();
+		expect(page.getByText(/Gewand wird zu klein/).elements()).toHaveLength(0);
 	});
 });

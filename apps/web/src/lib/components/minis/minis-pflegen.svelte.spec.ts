@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { wochenEnde } from '#lib/minis/dienstwochen.ts';
 import MinisPflegen from './MinisPflegen.svelte';
@@ -123,5 +124,55 @@ describe('Minis pflegen', () => {
 		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(1);
 		// Der Dialog bleibt offen.
 		await expect.element(d).toBeVisible();
+	});
+});
+
+describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
+	it('Zeile zeigt die Größe; ⋯ „Gewandgröße ändern“ speichert mit Meldung und Rückgängig', async () => {
+		meldungen.liste = [];
+		await render(MinisPflegen);
+		await expect.element(zeile('Elias').getByText('Gewand: 140')).toBeVisible();
+		await expect.element(zeile('Moritz').getByText('Gewand: nicht bekannt')).toBeVisible();
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		const d = dialog('Gewandgröße von Elias');
+		await expect.element(d).toHaveAttribute('data-groesse', 'mittel');
+		const wahl = d.getByRole('combobox', { name: 'Größe' });
+		const optionen = [...(wahl.element() as HTMLSelectElement).options].map((o) => o.text);
+		expect(optionen[0]).toBe('nicht bekannt');
+		expect(optionen.slice(1)).toEqual(Array.from({ length: 17 }, (_, i) => String(100 + i * 5)));
+		await wahl.selectOptions('145');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Gewandgröße von Elias: 145.');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		await expect.element(zeile('Elias').getByText('Gewand: 145')).toBeVisible();
+		expect(demo.minisGewandVerlauf).toHaveLength(1);
+	});
+
+	it('„Abbrechen“ ändert nichts; unverändert „Speichern“: Hinweis, kein Verlauf', async () => {
+		await render(MinisPflegen);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		const d = dialog('Gewandgröße von Elias');
+		await d.getByRole('combobox', { name: 'Größe' }).selectOptions('150');
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(demo.minisMerkmale['k-elias'].gewand).toBe(140);
+		await menue('Elias').click();
+		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(d.getByText('Das ist schon die eingetragene Größe.')).toBeVisible();
+		expect(demo.minisGewandVerlauf).toEqual([]);
+	});
+
+	it('Einstellungen: Text der Karte speichern', async () => {
+		meldungen.liste = [];
+		await render(MinisPflegen);
+		const teil = page.getByRole('region', { name: 'Einstellungen' });
+		await teil.getByRole('textbox', { name: 'Text der Karte' }).fill('Bitte pünktlich.');
+		await teil.getByRole('button', { name: 'Speichern' }).click();
+		expect(demo.minisVorDienstText).toBe('Bitte pünktlich.');
+		expect(meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
 	});
 });

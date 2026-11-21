@@ -93,6 +93,13 @@
 	import { demnaechst, type DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { besetzt, extraBei, PROBE_WORT } from '#lib/minis/extras.ts';
+	import { gewandErledigen, offeneGewandMeldungen } from '#lib/demo/minisGewand.svelte.ts';
+	import {
+		GEWAND_GROESSEN,
+		GEWAND_MAX,
+		gewandMeldungTitel,
+		istGewandGroesse
+	} from '#lib/minis/gewand.ts';
 	import {
 		ausgabeTitelVon,
 		GRUSS_MAX,
@@ -172,6 +179,15 @@
 	});
 	const extraMeldungen = $derived(offeneExtraMeldungen().map(alsSache));
 	const extraAbsprunge = $derived(offeneExtraAbsprunge().map(alsSache));
+	// P9f2b §1.1: offene Meldungen „Gewand wird zu klein“.
+	const gewandSachen = $derived(
+		offeneGewandMeldungen().map((m) => ({
+			meldungId: m.id,
+			miniId: m.miniId,
+			am: m.am,
+			...(m.groesse !== undefined ? { groesse: m.groesse } : {})
+		}))
+	);
 	const erledigen = $derived(
 		bitteErledigen(
 			wartend,
@@ -179,7 +195,8 @@
 			gottesdienste,
 			offeneErfassungen(),
 			extraMeldungen,
-			extraAbsprunge
+			extraAbsprunge,
+			gewandSachen
 		)
 	);
 	const offenAnzahl = $derived(erledigen.length);
@@ -481,6 +498,29 @@
 	};
 	let erledigenKopf = $state<HTMLElement>();
 	// Nachtrag F2/F7: „kann doch nicht“ zur Kenntnis nehmen.
+	/*
+	 * Gewand (P9f2b §1.1): je Meldung eine Auswahl „Neue Größe“ (vorgewählt die
+	 * nächste über der jetzigen), dazu „Erledigt“ und „Passt noch“. Werte als
+	 * Text im <select>, erst beim Erledigen als Zahl.
+	 */
+	let neueGroessen = $state<Record<string, string>>({});
+	const vorschlagGroesse = (g: number | undefined) =>
+		String(g === undefined ? 140 : Math.min(g + 5, GEWAND_MAX));
+	const neueGroesse = (meldungId: string, g: number | undefined) =>
+		neueGroessen[meldungId] ?? vorschlagGroesse(g);
+	function gewandNeu(meldungId: string, groesse: number) {
+		const umkehr = gewandErledigen(meldungId, { ergebnis: 'neu', groesse });
+		if (umkehr)
+			melden(`Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`, {
+				rueckgaengig: umkehr
+			});
+		else melden('Das war nicht möglich.');
+	}
+	function gewandPasst(meldungId: string) {
+		const umkehr = gewandErledigen(meldungId, { ergebnis: 'passt' });
+		if (umkehr) melden('Erledigt. Die Familie bekommt Bescheid.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
 	function extraAbsprungVerstanden(terminId: string, miniId: string) {
 		const umkehr = extraAbsprungQuittieren(terminId, miniId);
 		if (umkehr) melden('Erledigt.', { rueckgaengig: umkehr });
@@ -668,7 +708,54 @@
 								<ul class="sachen" aria-label="Sachen zum Erledigen">
 									{#each sichtbareSachen as e (erledigenSchluessel(e))}
 										{#if e.art === 'gewand'}
-											<!-- P9f2b Task 4: Gewand-Meldung -->
+											<!-- P9f2b §1.1: „Gewand wird zu klein“ von der Familie. -->
+											{@const wer = name(e.miniId)}
+											{@const tag = e.am.slice(0, 10)}
+											{@const schluessel = erledigenSchluessel(e)}
+											{@const wahl = neueGroesse(e.meldungId, e.groesse)}
+											<ErledigenZeile
+												datum={tag}
+												ton={zeitFarbe[zeitAm(tag)]}
+												titel={gewandMeldungTitel(wer, e.groesse)}
+												meta="gemeldet am {formatTag(e.am)}"
+												status={{ ton: 'wartet', text: 'wartet' }}
+											>
+												{#snippet knoepfe()}
+													<select
+														class="groesse-wahl"
+														aria-label="Neue Größe für {wer}"
+														value={wahl}
+														onchange={(ev) =>
+															(neueGroessen = {
+																...neueGroessen,
+																[e.meldungId]: ev.currentTarget.value
+															})}
+													>
+														{#each GEWAND_GROESSEN as g (g)}
+															<option value={String(g)}>{g}</option>
+														{/each}
+													</select>
+													<ErfolgKnopf
+														variante="haupt"
+														aria-label="Erledigt: Gewand von {wer} auf {wahl}"
+														ansage="Erledigt"
+														pruefen={() => istGewandGroesse(Number(wahl))}
+														gesperrt={laeuftSache === schluessel}
+														onlaeuft={laeuftIn(schluessel)}
+														fokusZiel={() => erledigenKopf}
+														onaktion={() => gewandNeu(e.meldungId, Number(wahl))}
+														>Erledigt</ErfolgKnopf
+													>
+													<ErfolgKnopf
+														aria-label="Passt noch: Gewand von {wer}"
+														ansage="Erledigt"
+														gesperrt={laeuftSache === schluessel}
+														onlaeuft={laeuftIn(schluessel)}
+														fokusZiel={() => erledigenKopf}
+														onaktion={() => gewandPasst(e.meldungId)}>Passt noch</ErfolgKnopf
+													>
+												{/snippet}
+											</ErledigenZeile>
 										{:else}
 											{@const g = e.gottesdienst}
 											{@const tag = g.start.slice(0, 10)}
@@ -1195,6 +1282,16 @@
 	/* „Bitte erledigen“: Zeilen in einer Karte, darunter „+ n weitere“. */
 	.sachen-karte {
 		overflow: hidden;
+	}
+	/* P9f2b: Auswahl „Neue Größe“ in der Gewand-Zeile, 44 px wie die Knöpfe. */
+	.groesse-wahl {
+		min-height: 44px;
+		padding: 0 var(--abstand-2);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
 	}
 	.sachen {
 		list-style: none;
