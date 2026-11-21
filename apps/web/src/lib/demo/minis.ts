@@ -37,7 +37,12 @@ import { termine as starttermine, type KalenderTermin } from './termine';
 import { startKinder } from './verwaltung';
 
 /** Merkmale eines Minis, die die Minis-Verantwortlichen pflegen (P9b). */
-export type MiniMerkmale = { obermini?: true; inVorbereitung?: true };
+export type MiniMerkmale = {
+	obermini?: true;
+	inVorbereitung?: true;
+	/** P9f2b: Gewandlänge in cm (100–180, 5er-Schritte). */
+	gewand?: number;
+};
 
 /**
  * Von Hand verbundene Geschwister (P9b, E-P9-3): Kind-ID → ID der
@@ -75,12 +80,15 @@ export type PlanGottesdienst = Gottesdienst & { ort: string; hinweis?: string };
 
 /**
  * Startmerkmale je Kind-ID: drei Oberminis (Elias, Hannah, Katharina), damit
- * jedes der drei Teams einen hat, und zwei Minis in Vorbereitung.
+ * jedes der drei Teams einen hat, und zwei Minis in Vorbereitung. P9f2b:
+ * Gewandgrößen für Elias, Hannah, Katharina und Jonas; die übrigen bleiben
+ * ohne, damit „nicht bekannt“ in der Demo vorkommt.
  */
 export const startMinisMerkmale: Record<string, MiniMerkmale> = {
-	'k-elias': { obermini: true },
-	'k-hannah': { obermini: true },
-	'k-katharina': { obermini: true },
+	'k-elias': { obermini: true, gewand: 140 },
+	'k-hannah': { obermini: true, gewand: 135 },
+	'k-katharina': { obermini: true, gewand: 150 },
+	'k-jonas': { gewand: 130 },
 	'k-amelie': { inVorbereitung: true },
 	'k-rafael': { inVorbereitung: true }
 };

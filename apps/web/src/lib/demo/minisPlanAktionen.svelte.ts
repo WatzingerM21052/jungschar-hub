@@ -405,7 +405,8 @@ export function ausgabeBeschriften(id: string, b: Beschriftung): Umkehr | null {
 	};
 }
 
-export type Merkmal = keyof MiniMerkmale;
+/** P9f2b: nur die beiden Schalter; Gewand (und später Abschied) haben eigene Aktionen. */
+export type Merkmal = 'obermini' | 'inVorbereitung';
 
 /**
  * Obermini bzw. „in Vorbereitung“ an- oder ausschalten (Spez. §3). Beides
@@ -428,9 +429,11 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	};
 }
 
-function merkmaleSchreiben(kindId: string, m: MiniMerkmale) {
+/** Merkmale eines Minis schreiben; ganz leere Einträge fallen weg (P9f2b: Gewand bleibt). */
+export function merkmaleSchreiben(kindId: string, m: MiniMerkmale): void {
 	const alle = { ...demo.minisMerkmale };
-	if (m.obermini || m.inVorbereitung) alle[kindId] = m;
+	const gesetzt = Object.values(m).some((x) => x !== undefined);
+	if (gesetzt) alle[kindId] = { ...m };
 	else delete alle[kindId];
 	demo.minisMerkmale = alle;
 }
