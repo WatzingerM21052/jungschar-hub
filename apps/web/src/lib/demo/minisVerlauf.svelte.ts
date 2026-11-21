@@ -14,7 +14,9 @@ import {
 	type VerlaufEintrag,
 	type VerlaufSumme
 } from '../minis/verlauf';
+import { teamJetzt } from '../minis/wochenband';
 import { gottesdiensteAus } from './minis';
+import { teamDerWoche } from './minisAnwesenheit.svelte';
 import { istEhemalig } from './minisAbschied.svelte';
 import {
 	alleMinisMitEhemaligen,
@@ -58,6 +60,9 @@ export type VerlaufSicht = {
 	eintraege: VerlaufEintrag[];
 	summe: VerlaufSumme;
 	ehemalig: boolean;
+	/** P9f2c Teil B: Team der laufenden oder nächsten eigenen Woche (Farbe des Profilkopfs). */
+	team?: number;
+	obermini: boolean;
 };
 
 /** Der Verlauf eines Minis, oder `null` (unbekannt oder nicht erlaubt). */
@@ -70,6 +75,13 @@ export function verlaufJetzt(kindId: string): VerlaufSicht | null {
 		name: mini.name,
 		eintraege: verlauf(kindId, d),
 		summe: verlaufSumme(kindId, d),
-		ehemalig: istEhemalig(kindId)
+		ehemalig: istEhemalig(kindId),
+		team: teamJetzt(
+			kindId,
+			d.jetzt.slice(0, 10),
+			demo.dienstwochen.filter((w) => w.veroeffentlicht),
+			teamDerWoche
+		),
+		obermini: mini.obermini
 	};
 }

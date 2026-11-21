@@ -897,8 +897,6 @@
 		.ueberblick {
 			grid-column: 2;
 			grid-row: 1;
-			position: sticky;
-			top: calc(56px + var(--abstand-4));
 		}
 		.alle {
 			grid-column: 1;
