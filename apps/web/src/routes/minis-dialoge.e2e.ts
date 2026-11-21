@@ -320,6 +320,14 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		'mittel',
 		'Fertig'
 	);
+	// P9f2b Block 1: Gewand aus dem Chip (Ansicht mit „Fertig“).
+	await pruefen(
+		page,
+		() => main.getByRole('button', { name: 'Gewand von Jonas' }).click(),
+		'Gewand von Jonas',
+		'mittel',
+		'Fertig'
+	);
 	await pruefen(
 		page,
 		async () => {
@@ -430,6 +438,13 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 		page,
 		() => main.getByRole('button', { name: 'Vergangene Wochen' }).click(),
 		'Vergangene Wochen',
+		'mittel',
+		'Fertig'
+	);
+	await pruefen(
+		page,
+		() => main.getByRole('button', { name: 'Mein Gewand' }).click(),
+		'Dein Gewand',
 		'mittel',
 		'Fertig'
 	);

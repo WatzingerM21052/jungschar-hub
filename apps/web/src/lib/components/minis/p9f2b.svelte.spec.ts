@@ -1,5 +1,5 @@
 import { createRawSnippet } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
@@ -9,6 +9,10 @@ import BitteAntworten from './BitteAntworten.svelte';
 import GesuchtHinweis from './GesuchtHinweis.svelte';
 import MeineMinis, { type MeinMini } from './MeineMinis.svelte';
 import type { AntwortSache } from '#lib/minis/antworten.ts';
+import GewandDialog from './GewandDialog.svelte';
+import VorDemDienst from './VorDemDienst.svelte';
+import { GEWAND_MESSHINWEIS } from '#lib/minis/gewand.ts';
+import { VOR_DIENST_STANDARD } from '#lib/minis/vordienst.ts';
 
 /*
  * Rework P9f2b, Block 0 (Spez. §0b): neue Bausteine der Minis-Seiten.
@@ -258,5 +262,100 @@ describe('MeineMinis (§0b.3)', () => {
 			menue: () => []
 		});
 		expect(container.querySelector('section')).toBeNull();
+	});
+});
+
+describe('VorDemDienst (P9f2b §1.2)', () => {
+	const basis = { text: VOR_DIENST_STANDARD, zeitraum: '22.–28. November', fuerKind: false };
+	it('Text, Gewand und Obermini; ohne Vorschau kein Zeitraum', async () => {
+		await render(VorDemDienst, {
+			...basis,
+			kinder: [{ name: 'Elias', gewand: 140 }],
+			oberminis: ['Hannah']
+		});
+		const teil = page.getByRole('region', { name: 'Vor dem Dienst' });
+		await expect.element(teil.getByRole('heading', { name: 'Vor dem Dienst' })).toBeVisible();
+		await expect.element(teil.getByText(VOR_DIENST_STANDARD)).toBeVisible();
+		await expect.element(teil.getByText('Gewand: 140')).toBeVisible();
+		await expect.element(teil.getByText('Obermini: Hannah')).toBeVisible();
+		await expect.element(teil.getByText('22.–28. November')).not.toBeInTheDocument();
+	});
+	it('ohne Größe, zwei Oberminis mit „und“, keiner: Zeile fehlt', async () => {
+		const { unmount } = await render(VorDemDienst, {
+			...basis,
+			kinder: [{ name: 'Elias' }],
+			oberminis: ['Hannah', 'Katharina']
+		});
+		await expect.element(page.getByText('Gewandgröße noch nicht eingetragen')).toBeVisible();
+		await expect.element(page.getByText('Obermini: Hannah und Katharina')).toBeVisible();
+		await unmount();
+		await render(VorDemDienst, {
+			...basis,
+			kinder: [{ name: 'Elias', gewand: 140 }],
+			oberminis: []
+		});
+		await expect.element(page.getByText(/^Obermini/)).not.toBeInTheDocument();
+	});
+	it('Eltern mit zwei Kindern: je Kind mit Namen', async () => {
+		await render(VorDemDienst, {
+			...basis,
+			fuerKind: true,
+			kinder: [{ name: 'Jonas', gewand: 130 }, { name: 'Mia' }],
+			oberminis: []
+		});
+		await expect.element(page.getByText('Jonas · Gewand: 130')).toBeVisible();
+		await expect.element(page.getByText('Mia · Gewandgröße noch nicht eingetragen')).toBeVisible();
+	});
+	it('Vorschau: eigener Name, Zeitraum sichtbar', async () => {
+		await render(VorDemDienst, {
+			...basis,
+			zeitraum: 'Beispielwoche',
+			vorschau: true,
+			kinder: [{ name: 'Elias', gewand: 140 }],
+			oberminis: ['Hannah']
+		});
+		const teil = page.getByRole('region', { name: 'Vorschau: Vor dem Dienst' });
+		await expect.element(teil.getByText('Beispielwoche')).toBeVisible();
+	});
+});
+
+describe('GewandDialog (P9f2b §1.1)', () => {
+	const basis = { offen: true, name: 'Elias', fuerKind: false, gewand: 140, onzurueck: () => {} };
+	it('mittel, Größe, Messhinweis, „Gewand wird zu klein“ ruft onmelden; nur „Fertig“', async () => {
+		const onmelden = vi.fn();
+		await render(GewandDialog, {
+			...basis,
+			gemeldet: false,
+			darfMelden: true,
+			darfZurueckziehen: false,
+			onmelden
+		});
+		const d = page.getByRole('dialog', { name: 'Dein Gewand' });
+		await expect.element(d).toHaveAttribute('data-groesse', 'mittel');
+		await expect.element(d.getByText('Gewand: 140')).toBeVisible();
+		await expect.element(d.getByText(GEWAND_MESSHINWEIS)).toBeVisible();
+		await expect.element(d.getByRole('button', { name: 'Abbrechen' })).not.toBeInTheDocument();
+		await expect.element(d.getByRole('button', { name: 'Fertig' })).toBeVisible();
+		await d.getByRole('button', { name: /^Gewand wird zu klein/ }).click();
+		expect(onmelden).toHaveBeenCalled();
+	});
+	it('gemeldet: Status und „Zurückziehen“; Eltern: Titel mit Namen; ohne Größe „nicht bekannt“', async () => {
+		const onzurueck = vi.fn();
+		await render(GewandDialog, {
+			...basis,
+			fuerKind: true,
+			gewand: undefined,
+			gemeldet: true,
+			darfMelden: false,
+			darfZurueckziehen: true,
+			onmelden: () => {},
+			onzurueck
+		});
+		const d = page.getByRole('dialog', { name: 'Gewand von Elias' });
+		await expect.element(d).toBeVisible();
+		await expect.element(d.getByText('Gewand: nicht bekannt')).toBeVisible();
+		await expect.element(d.getByText('Gewand zu klein gemeldet')).toBeVisible();
+		await d.getByRole('button', { name: /^Zurückziehen/ }).click();
+		expect(onzurueck).toHaveBeenCalled();
 	});
 });

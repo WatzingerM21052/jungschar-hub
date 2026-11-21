@@ -528,6 +528,83 @@ describe('Meine Minis (P9f2b T0g)', () => {
 	});
 });
 
+describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
+	/** Nächster Sonntag (Demo-Zeit): die Karte „Vor dem Dienst“ ist ab heute sichtbar. */
+	const naechsteWoche = (minis: string[]): Dienstwoche => {
+		const heute = lokalIso(demoJetzt()).slice(0, 10);
+		const [j, m, t] = wochenBeginn(heute).split('-').map(Number);
+		const d = new Date(j, m - 1, t + 7, 12);
+		return {
+			id: 'dw-test',
+			beginn: lokalIso(d).slice(0, 10),
+			minis,
+			veroeffentlicht: true
+		};
+	};
+
+	it('Eltern: Chip „Gewand 130“ öffnet den Dialog, melden mit Rückgängig, Chip „gemeldet“', async () => {
+		anmelden('eltern');
+		meldungen.liste = [];
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Meine Minis' });
+		const chip = teil.getByRole('button', { name: 'Gewand von Jonas' });
+		expect(chip.element().textContent?.trim()).toBe('Gewand 130');
+		await chip.click();
+		const d = dialog('Gewand von Jonas');
+		await expect.element(d.getByText('Gewand: 130')).toBeVisible();
+		await d.getByRole('button', { name: /^Gewand wird zu klein/ }).click();
+		await expect.element(d.getByText('Gewand zu klein gemeldet')).toBeVisible();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Gemeldet. Die Minis-Verantwortlichen schauen sich das an.');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(chip.element().textContent?.trim()).toBe('Gewand · gemeldet');
+		expect(demo.minisGewandMeldungen).toHaveLength(1);
+		m.rueckgaengig!();
+		expect(demo.minisGewandMeldungen).toHaveLength(0);
+	});
+
+	it('Eigenes Konto (Elias): „Mein Dienst“, Chip „Mein Gewand“, Dialog „Dein Gewand“', async () => {
+		anmelden('mitglied');
+		await render(Seite);
+		const teil = page.getByRole('region', { name: 'Mein Dienst' });
+		const chip = teil.getByRole('button', { name: 'Mein Gewand' });
+		expect(chip.element().textContent?.trim()).toBe('Gewand 140');
+		await chip.click();
+		await expect.element(dialog('Dein Gewand')).toBeVisible();
+	});
+
+	it('Ohne Größe: „Gewand ?“', async () => {
+		anmelden('jugend');
+		await render(Seite);
+		const chip = page.getByRole('button', { name: 'Mein Gewand' });
+		expect(chip.element().textContent?.trim()).toBe('Gewand ?');
+	});
+
+	it('Eigene Woche ab nächstem Sonntag: „Vor dem Dienst“ in der Dienstkarte mit Gewand und Oberminis', async () => {
+		anmelden('eltern');
+		demo.dienstwochen = [naechsteWoche(['k-jonas', 'k-elias', 'k-hannah'])];
+		await render(Seite);
+		const karte = page.getByRole('region', { name: 'Vor dem Dienst' });
+		await expect.element(karte).toBeVisible();
+		expect(karte.element().closest('.dienstkarte')).not.toBeNull();
+		await expect
+			.element(
+				karte.getByText('Bitte 15 Minuten vor Beginn in der Sakristei sein.', { exact: false })
+			)
+			.toBeVisible();
+		await expect.element(karte.getByText('Jonas · Gewand: 130')).toBeVisible();
+		await expect.element(karte.getByText('Obermini: Elias und Hannah')).toBeVisible();
+	});
+
+	it('Ohne eigene Woche in den nächsten Tagen: keine Karte „Vor dem Dienst“', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await expect.element(page.getByRole('heading', { name: 'Meine Minis' })).toBeVisible();
+		expect(page.getByRole('region', { name: 'Vor dem Dienst' }).elements()).toHaveLength(0);
+	});
+});
+
 describe('Plan', () => {
 	it('Katalog: aktuelle Ausgabe offen, eigene Wochen markiert, Weihnachten für alle (P9c)', async () => {
 		anmelden('eltern');

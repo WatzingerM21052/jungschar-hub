@@ -21,6 +21,8 @@
 		type MiniChip
 	} from '#lib/components/minis/MeineMinis.svelte';
 	import VergangeneDialog from '#lib/components/minis/VergangeneDialog.svelte';
+	import GewandDialog from '#lib/components/minis/GewandDialog.svelte';
+	import VorDemDienst from '#lib/components/minis/VorDemDienst.svelte';
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
@@ -74,6 +76,15 @@
 		type ProbeSicht,
 		zeitraumMitExtras
 	} from '#lib/demo/minisExtras.svelte.ts';
+	import {
+		darfGewandMelden,
+		darfGewandZurueckziehen,
+		gewandMelden,
+		gewandVon,
+		gewandZurueckziehen,
+		offeneGewandMeldung,
+		vorDienstJetzt
+	} from '#lib/demo/minisGewand.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -709,8 +720,56 @@
 	let zeitraeumeOffen = $state(false);
 	let vergangeneKind = $state('');
 	let vergangeneOffen = $state(false);
+	/*
+	 * Gewand (P9f2b §1.1): Chip vorne in „Meine Minis“ („Gewand 140“, „Gewand ?“
+	 * bzw. „Gewand · gemeldet“), er öffnet den Dialog mit „Gewand wird zu klein“.
+	 */
+	let gewandKind = $state('');
+	let gewandOffen = $state(false);
+	function gewandChip(m: MeinMini): MiniChip {
+		const g = gewandVon(m.id);
+		return {
+			id: 'gewand',
+			icon: 'shirt',
+			text: offeneGewandMeldung(m.id)
+				? 'Gewand · gemeldet'
+				: g !== undefined
+					? `Gewand ${g}`
+					: 'Gewand ?',
+			label: fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand',
+			onclick: () => {
+				gewandKind = m.id;
+				gewandOffen = true;
+			}
+		};
+	}
+	function gewandMeldenFuer(kind: string) {
+		const umkehr = gewandMelden(kind);
+		if (umkehr)
+			melden('Gemeldet. Die Minis-Verantwortlichen schauen sich das an.', {
+				rueckgaengig: umkehr
+			});
+		else melden('Das war nicht möglich.');
+	}
+	function gewandZurueckFuer(kind: string) {
+		const umkehr = gewandZurueckziehen(kind);
+		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
+		else melden('Das war nicht möglich.');
+	}
+	/*
+	 * Karte „Vor dem Dienst“ (P9f2b §1.2): ab dem Sonntag vor der eigenen
+	 * Dienstwoche bis zu ihrem Samstag, in der „Nächsten Dienstwoche“ unter den
+	 * Gottesdiensten. Nur wenn die Karte dieselbe Woche zeigt (z. B. nicht bei
+	 * „Geschafft“ oder wenn die Karte eine andere Woche zeigt).
+	 */
+	const vorDienst = $derived(vorDienstJetzt());
+	const vorDienstHier = $derived(
+		vorDienst && kartenWoche?.id === vorDienst.woche.id ? vorDienst : undefined
+	);
+
 	function miniChips(m: MeinMini): MiniChip[] {
 		const chips: MiniChip[] = [
+			gewandChip(m),
 			{
 				id: 'kann-nicht',
 				icon: 'calendar-x',
@@ -1128,6 +1187,19 @@
 	</div>
 {/snippet}
 
+<!-- „Vor dem Dienst“ in der Dienst-Karte (P9f2b §1.2). -->
+{#snippet vorDienstTeil()}
+	{#if vorDienstHier}
+		<VorDemDienst
+			text={vorDienstHier.text}
+			zeitraum={wochenZeitraumLang(vorDienstHier.woche.beginn)}
+			kinder={vorDienstHier.kinder.map((k) => ({ name: name(k.id), gewand: k.gewand }))}
+			oberminis={vorDienstHier.oberminis.map(name)}
+			{fuerKind}
+		/>
+	{/if}
+{/snippet}
+
 <!-- Obermini: „Wer war da?“ in der Dienst-Karte (P9f1, Spez. §1). -->
 {#snippet abhakenTeil()}
 	{#if abhakbar.length || eingetragen.length}
@@ -1191,6 +1263,7 @@
 						aktionen={kalenderTermine.length ? kalender : undefined}
 						weitere={weitereKinder.length ? weitereKinderTeil : undefined}
 						team={kartenWoche && !kartenWoche.alle ? teamDerWoche(kartenWoche) : undefined}
+						zusatz={vorDienstHier ? vorDienstTeil : undefined}
 					>
 						{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
 						{@render abhakenTeil()}
@@ -1488,6 +1561,21 @@
 	</Bestaetigung>
 {/if}
 
+<!-- P9f2b §1.1: Gewand aus dem Chip in „Meine Minis“. -->
+{#if gewandKind}
+	{@const kind = gewandKind}
+	<GewandDialog
+		bind:offen={gewandOffen}
+		name={name(kind)}
+		{fuerKind}
+		gewand={gewandVon(kind)}
+		gemeldet={!!offeneGewandMeldung(kind)}
+		darfMelden={darfGewandMelden(kind)}
+		darfZurueckziehen={darfGewandZurueckziehen(kind)}
+		onmelden={() => gewandMeldenFuer(kind)}
+		onzurueck={() => gewandZurueckFuer(kind)}
+	/>
+{/if}
 <!-- P9f2b §0b.3: „Wann … nicht kann“ und „Vergangene Wochen“ aus „Meine Minis“. -->
 {#if zeitraeumeKind}
 	<ZeitraeumeDialog
