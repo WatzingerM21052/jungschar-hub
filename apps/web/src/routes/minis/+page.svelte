@@ -1447,7 +1447,8 @@
 							{@render kalender()}
 						{/snippet}
 					</Leer>
-					{@render abhakenTeil()}
+					<!-- P9f2c Teil B: auch ohne Dienstkarte auf Glas (vor dem Tageshimmel). -->
+					<div class="glas-teil">{@render abhakenTeil()}</div>
 				{:else}
 					<DienstKarte
 						kompakt
@@ -1956,6 +1957,15 @@
 		border: 1px solid var(--glas-rand);
 		border-radius: var(--radius-pille);
 		background: var(--glas);
+	}
+	.glas-teil {
+		padding: var(--abstand-3);
+		border: 1px solid var(--glas-rand);
+		border-radius: var(--radius-gross);
+		background: var(--glas);
+	}
+	.glas-teil:empty {
+		display: none;
 	}
 	:global(.rahmen:has(.tageshimmel)) .offiziell {
 		align-self: flex-start;

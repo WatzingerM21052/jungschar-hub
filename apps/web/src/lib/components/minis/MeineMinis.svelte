@@ -149,7 +149,6 @@
 		flex-direction: column;
 		gap: var(--abstand-2);
 		padding-bottom: var(--abstand-3);
-		overflow: hidden;
 		border: 1px solid var(--glas-rand);
 		border-radius: var(--radius-gross);
 		background: var(--glas);
@@ -161,6 +160,8 @@
 		align-items: center;
 		gap: var(--abstand-3);
 		padding: var(--abstand-3) var(--abstand-2) var(--abstand-3) var(--abstand-3);
+		/* Runde Ecken ohne overflow: hidden, damit das ⋯-Menü nicht abgeschnitten wird. */
+		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		background: linear-gradient(160deg, var(--team), var(--team-hell));
 		color: #ffffff;
 		min-width: 0;
