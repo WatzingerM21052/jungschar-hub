@@ -13,7 +13,7 @@
  * mit der Markierung `ausAbfrage`; beim Ändern ersetzt die Antwort nur diese.
  * Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
-import { tagPlus, wochenEnde } from '../minis/dienstwochen';
+import { tagPlus, wochenBeginn, wochenEnde } from '../minis/dienstwochen';
 import {
 	abfrageOffen,
 	abfrageStand,
@@ -54,6 +54,9 @@ const familieVon = (id: string) => {
 const meineAktiven = () => meineMiniIds().filter((id) => istMeinMini(id));
 const meineFamilien = () =>
 	[...new Set(meineAktiven().map(familieVon))].filter((f): f is string => !!f);
+
+/** P9f2b S8: Reiter „Meine Wochen“, Fokus auf die Zeile in „Bitte antworten“. */
+export const FERIEN_PFAD = '/minis?bereich=meine#antwort-ferien';
 
 const glockeText = (frist: string) =>
 	`Bitte bis ${tagPunkt(frist)} sagen, in welchen Ferienwochen ihr weg seid.`;
@@ -120,19 +123,26 @@ export function ferienZuruecksetzen(): Umkehr | null {
 
 // ── Zeitraum des nächsten Plans ─────────────────────────────────
 
-/** Entwurf, sonst `fruehesterStart` plus `anzahl` Wochen. */
-export function planZeitraum(anzahl: number = WOCHEN_MAX): { von: string; bis: string } {
+/**
+ * Entwurf, sonst `fruehesterStart` plus `anzahl` Wochen. `ab`: die im Reiter
+ * „Neuer Plan“ gewählte Startwoche ohne Entwurf (nie vor `fruehesterStart`).
+ */
+export function planZeitraum(
+	anzahl: number = WOCHEN_MAX,
+	ab?: string
+): { von: string; bis: string } {
 	const e = demo.minisEntwurf;
 	if (e && e.wochen.length) {
 		const beginne = e.wochen.map((w) => w.beginn).sort();
 		return { von: beginne[0], bis: wochenEnde(beginne.at(-1)!) };
 	}
-	const von = fruehesterStart();
+	const frueh = fruehesterStart();
+	const von = ab && wochenBeginn(ab) > frueh ? wochenBeginn(ab) : frueh;
 	return { von, bis: tagPlus(von, 7 * anzahl - 1) };
 }
 
-export const ferienwochenImPlan = (anzahl?: number): FerienWoche[] => {
-	const z = planZeitraum(anzahl);
+export const ferienwochenImPlan = (anzahl?: number, ab?: string): FerienWoche[] => {
+	const z = planZeitraum(anzahl, ab);
 	return ferienWochen(demo.minisFerien, z.von, z.bis);
 };
 
@@ -153,10 +163,10 @@ export const abfrageWochen = (a: FerienAbfrage): FerienWoche[] =>
 			}
 	);
 
-export function abfrageStarten(frist: string, anzahl?: number): Umkehr | null {
+export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umkehr | null {
 	if (!darfPlanFuehren() || offeneAbfrage()) return null;
-	const wochen = ferienwochenImPlan(anzahl).map((w) => w.beginn);
-	if (!wochen.length || fristFehler(frist, heute(), planZeitraum(anzahl).von)) return null;
+	const wochen = ferienwochenImPlan(anzahl, ab).map((w) => w.beginn);
+	if (!wochen.length || fristFehler(frist, heute(), planZeitraum(anzahl, ab).von)) return null;
 	const id = neueId('fa');
 	demo.minisFerienAbfragen.push({
 		id,
@@ -170,7 +180,7 @@ export function abfrageStarten(frist: string, anzahl?: number): Umkehr | null {
 		id: `minis-ferien:${id}`,
 		art: 'minis',
 		text: glockeText(frist),
-		pfad: '/minis#ferien',
+		pfad: FERIEN_PFAD,
 		an: alleMinis().flatMap((m) => kennungenFuerKind(m.id))
 	});
 	// Zurück nur, solange noch niemand geantwortet hat.
@@ -228,7 +238,7 @@ export function abfrageErinnern(): boolean {
 		id: `minis-ferien:${a.id}:erinnerung:${heute()}`,
 		art: 'minis',
 		text: glockeText(a.frist),
-		pfad: '/minis#ferien',
+		pfad: FERIEN_PFAD,
 		an
 	});
 	return true;

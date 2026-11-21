@@ -5,16 +5,36 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import AusgabeHeft from '#lib/components/minis/katalog/AusgabeHeft.svelte';
+	import FerienAbfrageLeitung from '#lib/components/minis/FerienAbfrageLeitung.svelte';
+	import FerienPflege from '#lib/components/minis/FerienPflege.svelte';
+	import {
+		abfrageBeenden,
+		abfrageErinnern,
+		abfrageStandJetzt,
+		abfrageStarten,
+		darfAbfrageErinnern,
+		ferienAendern,
+		ferienEntfernen,
+		ferienErgaenzen,
+		ferienJetzt,
+		ferienwochenImPlan,
+		ferienZuruecksetzen,
+		offeneAbfrage,
+		planZeitraum,
+		type FerienEingabe
+	} from '#lib/demo/minisFerien.svelte.ts';
 	import { entwurfsWochen, tagLang, wochenZeitraum } from '#lib/demo/minis.ts';
-	import { alleGottesdienste, alleMinis } from '#lib/demo/minisAktionen.svelte.ts';
+	import { alleGottesdienste, alleMinis, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		entwurfAbweichungen,
 		entwurfErstellen,
+		entwurfFerienHinweise,
 		entwurfsHinweise,
 		entwurfTextSetzen,
 		entwurfVerwerfen,
 		fruehesterStart,
 		geschwisterVon,
+		istFerienwocheJetzt,
 		miniInTeamVerschieben,
 		planVeroeffentlichen,
 		wocheAnpassen,
@@ -27,6 +47,7 @@
 	import { GRUSS_MAX, TITEL_MAX } from '#lib/minis/katalog.ts';
 	import { ausgabeTitel, leitendeZeit } from '#lib/minis/kirchenjahr.ts';
 	import {
+		ferienHinweisText,
 		gottesdiensteDerWoche,
 		hinweisText,
 		MINDESTENS_JE_WOCHE,
@@ -76,6 +97,53 @@
 	);
 	const anzahl = $derived(entwurf?.anzahl ?? anzahlWahl);
 	const ende = $derived(tagPlus(start, 7 * anzahl - 1));
+
+	/*
+	 * P9f2b §2: Ferien und Ferien-Abfrage. Der Zeitraum ist der Entwurf bzw.
+	 * die gewählte Startwoche mit der Anzahl, wie im Kopf.
+	 */
+	const heute = jetztLokal().slice(0, 10);
+	const ferien = $derived(ferienJetzt());
+	const zeitraum = $derived(planZeitraum(anzahl, start));
+	const ferienwochen = $derived(ferienwochenImPlan(anzahl, start));
+	const abfrage = $derived(offeneAbfrage());
+	const abfrageStand = $derived(abfrageStandJetzt());
+	const erinnernMoeglich = $derived(darfAbfrageErinnern());
+	const ferienHinweise = $derived(entwurf ? entwurfFerienHinweise() : []);
+	const nichtMoeglich = 'Das war nicht möglich.';
+	function ferienNeu(e: FerienEingabe): boolean {
+		const r = ferienErgaenzen(e);
+		if (r) melden('Ferien ergänzt.', { rueckgaengig: r.umkehr });
+		return !!r;
+	}
+	function ferienGeaendert(id: string, e: FerienEingabe): boolean {
+		const u = ferienAendern(id, e);
+		if (u) melden('Ferien gespeichert.', { rueckgaengig: u });
+		return !!u;
+	}
+	function ferienWeg(id: string) {
+		const u = ferienEntfernen(id);
+		melden(u ? 'Ferien entfernt.' : nichtMoeglich, u ? { rueckgaengig: u } : undefined);
+	}
+	function ferienZurueck() {
+		const u = ferienZuruecksetzen();
+		melden(
+			u ? 'Hinterlegte Ferien gelten wieder.' : 'Es gelten schon die hinterlegten Ferien.',
+			u ? { rueckgaengig: u } : undefined
+		);
+	}
+	function ferienFragen(frist: string): boolean {
+		const u = abfrageStarten(frist, anzahl, start);
+		if (u) melden('Die Familien sind gefragt.', { rueckgaengig: u });
+		return !!u;
+	}
+	function erinnern() {
+		melden(abfrageErinnern() ? 'Erinnert.' : nichtMoeglich);
+	}
+	function beenden() {
+		const u = abfrageBeenden();
+		melden(u ? 'Abfrage beendet.' : nichtMoeglich, u ? { rueckgaengig: u } : undefined);
+	}
 
 	// P9c: Titelblatt als Vorschau, Titel (leer = aus dem Kirchenjahr) und Gruß.
 	const beginnTage = $derived(entwurfWochen.map((w) => w.beginn).sort());
@@ -340,6 +408,32 @@
 	{/if}
 </section>
 
+<section class="ferien-teil" aria-labelledby="ferien-{uid}">
+	<h2 class="abschnitt" id="ferien-{uid}">Ferien</h2>
+	<div class="ferien-raster" class:mit-abfrage={!!abfrage || ferienwochen.length > 0}>
+		<FerienPflege
+			{ferien}
+			von={zeitraum.von}
+			bis={zeitraum.bis}
+			onergaenzen={ferienNeu}
+			onaendern={ferienGeaendert}
+			onentfernen={ferienWeg}
+			onzuruecksetzen={ferienZurueck}
+		/>
+		<FerienAbfrageLeitung
+			wochen={ferienwochen}
+			erster={zeitraum.von}
+			{heute}
+			{abfrage}
+			stand={abfrageStand}
+			darfErinnern={erinnernMoeglich}
+			onstarten={ferienFragen}
+			onbeenden={beenden}
+			onerinnern={erinnern}
+		/>
+	</div>
+</section>
+
 {#if entwurf}
 	{#if abweichungsPunkte.length}
 		<div class="abweichung">
@@ -360,6 +454,13 @@
 		<p class="leise">Tippe auf einen Namen, um ihn in ein anderes Team zu verschieben.</p>
 	{:else}
 		<p class="leise">Es gibt nur ein Team, darum lässt sich niemand verschieben.</p>
+	{/if}
+	{#if ferienHinweise.length}
+		<span class="pillen">
+			{#each ferienHinweise as h (h.team)}<span class="pille"
+					><Icon name="triangle-alert" groesse="0.9em" /> {ferienHinweisText(h)}</span
+				>{/each}
+		</span>
 	{/if}
 	<ul class="teams">
 		{#each entwurf.teams as team, t (t)}
@@ -450,6 +551,9 @@
 								: 'Eigene Auswahl'}</span
 					>
 					{#if entwurf.angepasst.includes(w.id)}<span class="angepasst">angepasst</span>{/if}
+					{#if istFerienwocheJetzt(w.beginn)}<span class="ferien-marke"
+							><Icon name="calendar-days" groesse="0.9em" /> Ferien</span
+						>{/if}
 				</div>
 				<div class="woche-inhalt">
 					{#if w.alle}
@@ -819,6 +923,35 @@
 	.angepasst {
 		background: var(--akzent-hell);
 		color: var(--navigation);
+	}
+	/* P9f2b §2.1: Marke „Ferien“ an der Woche. */
+	.ferien-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--navigation) 12%, var(--flaeche));
+		color: var(--navigation);
+	}
+	.ferien-teil {
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		min-width: 0;
+	}
+	.ferien-raster {
+		display: grid;
+		gap: var(--abstand-3);
+		align-items: start;
+	}
+	@container (min-width: 760px) {
+		.ferien-raster.mit-abfrage {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+		}
 	}
 	.wer {
 		overflow-wrap: anywhere;

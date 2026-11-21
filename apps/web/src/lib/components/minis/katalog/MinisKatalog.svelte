@@ -59,7 +59,8 @@
 		abhaken = {},
 		onabhaken,
 		suche = false,
-		vertretungen = []
+		vertretungen = [],
+		ferienwoche
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -92,6 +93,8 @@
 		suche?: boolean;
 		/** Für die Suche: bestätigte Vertretungen zählen als Dienst. */
 		vertretungen?: readonly Vertretung[];
+		/** P9f2b §2.1, nur Leitung: Ist die Woche ab `beginn` eine Ferienwoche? */
+		ferienwoche?: (beginn: string) => boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -271,6 +274,7 @@
 				domId={wocheId(w.beginn)}
 				abhaken={e.entwurf ? [] : (abhaken[w.id] ?? [])}
 				{onabhaken}
+				ferien={ferienwoche?.(w.beginn) ?? false}
 				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
 			/>
 		{/each}

@@ -1148,3 +1148,18 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		expect(page.getByText(/Gewand wird zu klein/).elements()).toHaveLength(0);
 	});
 });
+
+describe('Leitung: Minis-Plan, P9f2b Ferien', () => {
+	it('Reiter „Plan“: Ferienwochen tragen die Marke „Ferien“', async () => {
+		anmelden('minis');
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: '2026-10-19', bis: '2026-10-23' }];
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
+			.toBeVisible();
+		const marken = [...document.querySelectorAll('.heft .woche .ferien-marke')];
+		expect(marken).toHaveLength(1);
+		expect(marken[0].closest('li')?.id).toContain('2026-10-18');
+	});
+});

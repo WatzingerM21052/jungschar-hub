@@ -14,6 +14,14 @@ import VorDemDienst from './VorDemDienst.svelte';
 import VorDienstEinstellung from './VorDienstEinstellung.svelte';
 import { GEWAND_MESSHINWEIS } from '#lib/minis/gewand.ts';
 import { VOR_DIENST_STANDARD } from '#lib/minis/vordienst.ts';
+import FerienPflege from './FerienPflege.svelte';
+import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
+import {
+	fristVorschlag,
+	type Ferien,
+	type FerienAbfrage,
+	type FerienWoche
+} from '#lib/minis/ferien.ts';
 
 /*
  * Rework P9f2b, Block 0 (Spez. §0b): neue Bausteine der Minis-Seiten.
@@ -416,5 +424,245 @@ describe('VorDienstEinstellung (P9f2b §1.2)', () => {
 		await page.getByRole('button', { name: 'Auf Standard zurücksetzen' }).click();
 		await d.getByRole('button', { name: 'Zurücksetzen' }).click();
 		expect(onspeichern).toHaveBeenCalledWith(null);
+	});
+});
+
+describe('FerienPflege (P9f2b §2.1)', () => {
+	const W: Ferien = { id: 'w', name: 'Weihnachtsferien', von: '2026-12-24', bis: '2027-01-06' };
+	const O: Ferien = { id: 'o', name: 'Osterferien', von: '2027-03-20', bis: '2027-03-29' };
+	const A: Ferien = { id: 'a', name: 'Schulautonom', von: '2027-01-08', bis: '2027-01-08' };
+	const setup = () => {
+		const aufrufe = {
+			ergaenzen: vi.fn(() => true),
+			aendern: vi.fn(() => true),
+			entfernen: vi.fn(),
+			zuruecksetzen: vi.fn()
+		};
+		return {
+			aufrufe,
+			props: {
+				ferien: [W, A, O],
+				von: '2026-12-13',
+				bis: '2027-02-27',
+				onergaenzen: aufrufe.ergaenzen,
+				onaendern: aufrufe.aendern,
+				onentfernen: aufrufe.entfernen,
+				onzuruecksetzen: aufrufe.zuruecksetzen
+			}
+		};
+	};
+	const dialog = (name: string) => page.getByRole('dialog', { name });
+
+	it('zeigt die Ferien im Planzeitraum, die übrigen nach „Alle Ferien zeigen“', async () => {
+		const { props } = setup();
+		await render(FerienPflege, props);
+		const liste = page.getByRole('list', { name: 'Ferien' });
+		await expect.element(liste.getByText('Weihnachtsferien')).toBeVisible();
+		await expect.element(liste.getByText('24.12.–6.1.2027')).toBeVisible();
+		await expect.element(liste.getByText('8.1.2027')).toBeVisible(); // ein Tag
+		expect(liste.getByText('Osterferien').elements()).toHaveLength(0);
+		const alle = page.getByRole('button', { name: 'Alle Ferien zeigen (3)' });
+		await expect.element(alle).toHaveAttribute('aria-expanded', 'false');
+		await alle.click();
+		await expect.element(liste.getByText('Osterferien')).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Nur Ferien im Plan zeigen' }))
+			.toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('„Ferien ergänzen“: Dialog mit Feldern, Fehler, dann onergaenzen', async () => {
+		const { props, aufrufe } = setup();
+		await render(FerienPflege, props);
+		await page.getByRole('button', { name: 'Ferien ergänzen' }).click();
+		const d = dialog('Ferien ergänzen');
+		await expect.element(d).toBeVisible();
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(d.getByRole('alert')).toHaveTextContent('Bitte einen Namen eingeben.');
+		expect(aufrufe.ergaenzen).not.toHaveBeenCalled();
+		await d.getByLabelText('Name').fill('Schulautonom');
+		await d.getByLabelText('Erster Tag').fill('2027-05-07');
+		await d.getByLabelText('Letzter Tag').fill('2027-05-07');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(aufrufe.ergaenzen).toHaveBeenCalledWith({
+			name: 'Schulautonom',
+			von: '2027-05-07',
+			bis: '2027-05-07'
+		});
+		await expect.element(d).not.toBeInTheDocument();
+	});
+
+	it('⋯ → „Bearbeiten“ ist vorbelegt; Abbrechen ruft nichts', async () => {
+		const { props, aufrufe } = setup();
+		await render(FerienPflege, props);
+		const menue = page.getByRole('button', { name: 'Weitere Aktionen: Weihnachtsferien' });
+		await menue.click();
+		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		const d = dialog('Ferien bearbeiten');
+		await expect.element(d.getByLabelText('Name')).toHaveValue('Weihnachtsferien');
+		await expect.element(d.getByLabelText('Erster Tag')).toHaveValue('2026-12-24');
+		await d.getByLabelText('Letzter Tag').fill('2027-01-07');
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(aufrufe.aendern).not.toHaveBeenCalled();
+		await menue.click();
+		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		await expect.element(d.getByLabelText('Letzter Tag')).toHaveValue('2027-01-06');
+		await d.getByLabelText('Letzter Tag').fill('2027-01-07');
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		expect(aufrufe.aendern).toHaveBeenCalledWith('w', {
+			name: 'Weihnachtsferien',
+			von: '2026-12-24',
+			bis: '2027-01-07'
+		});
+	});
+
+	it('„Entfernen“ fragt nach; Abbrechen ruft nichts', async () => {
+		const { props, aufrufe } = setup();
+		await render(FerienPflege, props);
+		const menue = page.getByRole('button', { name: 'Weitere Aktionen: Weihnachtsferien' });
+		await menue.click();
+		await page.getByRole('button', { name: 'Entfernen' }).click();
+		const d = dialog('Ferien entfernen?');
+		await expect
+			.element(d.getByText('„Weihnachtsferien“ (24.12.–6.1.) zählt dann nicht mehr als Ferien.'))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(aufrufe.entfernen).not.toHaveBeenCalled();
+		await menue.click();
+		await page.getByRole('button', { name: 'Entfernen' }).click();
+		await d.getByRole('button', { name: 'Entfernen' }).click();
+		expect(aufrufe.entfernen).toHaveBeenCalledWith('w');
+	});
+
+	it('„Auf hinterlegte Ferien zurücksetzen“ fragt nach', async () => {
+		const { props, aufrufe } = setup();
+		await render(FerienPflege, props);
+		const knopf = page.getByRole('button', { name: 'Auf hinterlegte Ferien zurücksetzen' });
+		await knopf.click();
+		const d = dialog('Ferien zurücksetzen?');
+		await expect
+			.element(d.getByText(/es gelten wieder die hinterlegten OÖ-Schulferien/))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(aufrufe.zuruecksetzen).not.toHaveBeenCalled();
+		await knopf.click();
+		await d.getByRole('button', { name: 'Zurücksetzen' }).click();
+		expect(aufrufe.zuruecksetzen).toHaveBeenCalledOnce();
+	});
+});
+
+describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
+	const wochen: FerienWoche[] = [
+		{ beginn: '2027-02-14', ferienId: 's', name: 'Semesterferien', nummer: 1 },
+		{ beginn: '2027-03-21', ferienId: 'o', name: 'Osterferien', nummer: 1 }
+	];
+	const abfrage: FerienAbfrage = {
+		id: 'fa1',
+		wochen: ['2027-02-14'],
+		frist: '2026-11-27',
+		gestartet: '2026-11-20T10:00',
+		antworten: [],
+		nirgends: []
+	};
+	const basis = (mehr: Record<string, unknown> = {}) => {
+		const aufrufe = { starten: vi.fn(() => true), beenden: vi.fn(), erinnern: vi.fn() };
+		return {
+			aufrufe,
+			props: {
+				wochen,
+				erster: '2027-01-10',
+				heute: '2026-11-20',
+				abfrage: undefined,
+				stand: undefined,
+				darfErinnern: false,
+				onstarten: aufrufe.starten,
+				onbeenden: aufrufe.beenden,
+				onerinnern: aufrufe.erinnern,
+				...mehr
+			}
+		};
+	};
+	const dialog = (name: string) => page.getByRole('dialog', { name });
+
+	it('ohne Wochen und ohne Abfrage: nichts', async () => {
+		await render(FerienAbfrageLeitung, basis({ wochen: [] }).props);
+		// Nur die geschlossenen Dialoge stehen im DOM: kein sichtbarer Knopf, kein Text.
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+		expect(page.getByText(/Im nächsten Plan/).elements()).toHaveLength(0);
+	});
+
+	it('ohne Abfrage: Anzahl, Dialog mit Wochen und Frist, Fehler, „Fragen“', async () => {
+		const { props, aufrufe } = basis();
+		await render(FerienAbfrageLeitung, props);
+		await expect.element(page.getByText('Im nächsten Plan liegen 2 Ferienwochen.')).toBeVisible();
+		const fragen = page.getByRole('button', { name: 'Familien nach Ferien fragen' });
+		await fragen.click();
+		const d = dialog('Familien nach Ferien fragen');
+		await expect.element(d.getByText('Semesterferien · 1. Woche (14.2.–20.2.)')).toBeVisible();
+		await expect.element(d.getByText('Osterferien · 1. Woche (21.3.–27.3.)')).toBeVisible();
+		const feld = d.getByLabelText('Antwort bis');
+		await expect.element(feld).toHaveValue(fristVorschlag('2026-11-20', '2027-01-10')!);
+		await expect.element(feld).toHaveAttribute('min', '2026-11-21');
+		await expect.element(feld).toHaveAttribute('max', '2027-01-09');
+		await feld.fill('2027-01-10');
+		await d.getByRole('button', { name: 'Fragen' }).click();
+		await expect
+			.element(d.getByRole('alert'))
+			.toHaveTextContent('Die Frist muss vor dem ersten Plan-Sonntag liegen.');
+		expect(aufrufe.starten).not.toHaveBeenCalled();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(aufrufe.starten).not.toHaveBeenCalled();
+		await fragen.click();
+		await expect.element(feld).toHaveValue('2026-11-27');
+		await d.getByRole('button', { name: 'Fragen' }).click();
+		expect(aufrufe.starten).toHaveBeenCalledWith('2026-11-27');
+	});
+
+	it('eine Woche: Einzahl', async () => {
+		await render(FerienAbfrageLeitung, basis({ wochen: wochen.slice(0, 1) }).props);
+		await expect.element(page.getByText('Im nächsten Plan liegt 1 Ferienwoche.')).toBeVisible();
+	});
+
+	it('laufende Abfrage: Stand, offene Familien, Erinnern, Beenden mit Rückfrage', async () => {
+		const stand = {
+			geantwortet: 8,
+			gesamt: 12,
+			offen: [
+				{ familie: 'f', namen: ['Jonas', 'Mia'] },
+				{ familie: 'g', namen: ['Lena'] }
+			]
+		};
+		const { props, aufrufe } = basis({ abfrage, stand, darfErinnern: true });
+		await render(FerienAbfrageLeitung, props);
+		await expect.element(page.getByText('Läuft bis 27.11.')).toBeVisible();
+		await expect.element(page.getByText('8 von 12 Familien haben geantwortet')).toBeVisible();
+		await expect.element(page.getByText('Noch offen: Jonas und Mia; Lena')).toBeVisible();
+		expect(
+			page.getByRole('button', { name: 'Familien nach Ferien fragen' }).elements()
+		).toHaveLength(0);
+		await page.getByRole('button', { name: 'Erinnern' }).click();
+		expect(aufrufe.erinnern).toHaveBeenCalledOnce();
+		const beenden = page.getByRole('button', { name: 'Abfrage beenden' });
+		await beenden.click();
+		const d = dialog('Abfrage beenden?');
+		await expect
+			.element(d.getByText(/Ihre Antworten bleiben als Zeiträume stehen\./))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Abbrechen' }).click();
+		expect(aufrufe.beenden).not.toHaveBeenCalled();
+		await beenden.click();
+		await d.getByRole('button', { name: 'Beenden' }).click();
+		expect(aufrufe.beenden).toHaveBeenCalledOnce();
+	});
+
+	it('ohne Erinnern: „Heute schon erinnert.“ bzw. „Alle haben geantwortet.“', async () => {
+		const offen = { geantwortet: 1, gesamt: 2, offen: [{ familie: 'f', namen: ['Mia'] }] };
+		const r = await render(FerienAbfrageLeitung, basis({ abfrage, stand: offen }).props);
+		await expect.element(page.getByText('Heute schon erinnert.')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Erinnern' }).elements()).toHaveLength(0);
+		r.unmount();
+		const fertig = { geantwortet: 2, gesamt: 2, offen: [] };
+		await render(FerienAbfrageLeitung, basis({ abfrage, stand: fertig }).props);
+		await expect.element(page.getByText('Alle haben geantwortet.')).toBeVisible();
+		await expect.element(page.getByText('2 von 2 Familien haben geantwortet')).toBeVisible();
 	});
 });

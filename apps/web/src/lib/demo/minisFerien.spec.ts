@@ -120,7 +120,7 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(glocke.text).toBe(
 			`Bitte bis ${tagPunkt(frist)} sagen, in welchen Ferienwochen ihr weg seid.`
 		);
-		expect(glocke.pfad).toBe('/minis#ferien');
+		expect(glocke.pfad).toBe('/minis?bereich=meine#antwort-ferien');
 		expect(glocke.an).toEqual(expect.arrayContaining(kennungenFuerKind('k-elias')));
 		expect(abfrageStarten(frist)).toBeNull(); // schon eine offen
 		u!();
@@ -275,6 +275,22 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(w.minis).not.toContain('k-elias');
 		expect(istFerienwocheJetzt(b)).toBe(true);
 		expect(istFerienwocheJetzt(tagPlus(b, 7))).toBe(false);
+	});
+
+	it('ohne Entwurf: gewählte Startwoche, nie vor dem frühesten Start', () => {
+		const frueh = planZeitraum().von;
+		expect(planZeitraum(4, tagPlus(frueh, 14))).toEqual({
+			von: tagPlus(frueh, 14),
+			bis: tagPlus(frueh, 41)
+		});
+		expect(planZeitraum(4, tagPlus(frueh, -14)).von).toBe(frueh);
+		const b = tagPlus(frueh, 21);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) }];
+		expect(ferienwochenImPlan(4, tagPlus(frueh, 14)).map((w) => w.beginn)).toEqual([b]);
+		alsLeitung();
+		const u = abfrageStarten(fristVorschlag(heute(), frueh)!, 4, tagPlus(frueh, 14));
+		expect(u).not.toBeNull();
+		expect(offeneAbfrage()!.wochen).toEqual([b]);
 	});
 
 	it('mit Entwurf gilt sein Zeitraum für die Abfrage', () => {

@@ -45,7 +45,8 @@
 		domId,
 		abhaken = [],
 		onabhaken,
-		gesucht
+		gesucht,
+		ferien = false
 	}: {
 		woche: Dienstwoche;
 		gottesdienste: readonly PlanGottesdienst[];
@@ -63,6 +64,8 @@
 		onabhaken?: (gottesdienstId: string) => void;
 		/** P9f1, nur Leitung: Name aus „Wann ist … dran?“, wenn er in dieser Woche dient. */
 		gesucht?: string;
+		/** P9f2b §2.1, nur Leitung: Ferienwoche (Marke „Ferien“). */
+		ferien?: boolean;
 	} = $props();
 
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
@@ -121,6 +124,12 @@
 		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
 		{#if jetzt}<span class="jetzt-marke"><span class="vorlesen">{KOMMA}</span>{JETZT}</span>{/if}
 		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
+		{#if ferien}<span class="ferien-marke"
+				><span class="vorlesen">{KOMMA}</span><Icon
+					name="calendar-days"
+					groesse="0.9em"
+				/>Ferien</span
+			>{/if}
 		{#if gesucht}<span class="gesucht-marke"
 				><span class="vorlesen">{KOMMA}</span><Icon
 					name="user-check"
@@ -287,6 +296,18 @@
 	}
 	.leise {
 		color: var(--text-leise);
+	}
+	/* P9f2b: Marke „Ferien“ (wie im Entwurf). */
+	.ferien-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--navigation) 12%, var(--flaeche));
+		color: var(--navigation);
 	}
 	.feiertag {
 		color: var(--farbe-wappen-rot);

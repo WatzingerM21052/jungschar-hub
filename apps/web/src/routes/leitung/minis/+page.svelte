@@ -26,7 +26,7 @@
 	import Zeile from '#lib/components/Zeile.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { entwurfsWochen, wochenZeitraumLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
-	import { ausgabeBeschriften } from '#lib/demo/minisPlanAktionen.svelte.ts';
+	import { ausgabeBeschriften, istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import {
 		abhakenFuer,
 		anwesenheitSpeichern,
@@ -997,6 +997,7 @@
 				onabhaken={abhakenOeffnen}
 				suche
 				vertretungen={demo.vertretungen}
+				ferienwoche={istFerienwocheJetzt}
 			/>
 		</div>
 	{:else if bereich === 'neu'}
