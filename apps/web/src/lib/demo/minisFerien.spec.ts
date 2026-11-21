@@ -169,7 +169,9 @@ describe('P9f2b Ferien-Abfrage', () => {
 		alsElias();
 		const meine = meineFerienAbfrage()!;
 		expect(meine.wochen.map((w) => w.beginn)).toEqual([b]);
-		expect(meine.kinder).toEqual([{ miniId: 'k-elias', wochen: [], geantwortet: false }]);
+		expect(meine.kinder).toEqual([
+			{ miniId: 'k-elias', wochen: [], sonntage: [], geantwortet: false }
+		]);
 		expect(meine.nirgends).toBe(false);
 		expect(darfFerienAntworten('k-elias')).toBe(true);
 		const u = ferienAntworten('k-elias', [b, b]);
@@ -293,6 +295,7 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(meineFerienAbfrage()!.kinder[0]).toEqual({
 			miniId: 'k-elias',
 			wochen: [],
+			sonntage: [],
 			geantwortet: true
 		});
 	});
@@ -317,6 +320,61 @@ describe('P9f2b Ferien-Abfrage', () => {
 			expect.objectContaining({ von: ostern, bis: tagPlus(ostern, 1) })
 		]);
 		expect(meineFerienAbfrage()!.kinder[0].wochen).toEqual([ostern]);
+	});
+
+	it('P9f2c: Mo–Sa-Ferien – Woche nur mit Ferientagen, Sonntag davor/danach als Häkchen', () => {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: tagPlus(b, 1), bis: tagPlus(b, 6) }];
+		// Sonntagsgottesdienste an beiden Sonntagen (der Demo-Kalender endet früher).
+		const muster = demo.termine.find((t) => t.gottesdienst)!;
+		for (const tag of [b, tagPlus(b, 7)])
+			demo.termine.push({
+				...muster,
+				id: `gd-test-${tag}`,
+				start: `${tag}T09:30`,
+				ende: undefined
+			});
+		alsLeitung();
+		abfrageStarten(fristVorschlag(heute(), von)!);
+		const a = offeneAbfrage()!;
+		alsElias();
+		const meine = meineFerienAbfrage()!;
+		expect(meine.wochen[0]).toMatchObject({ beginn: b, von: tagPlus(b, 1), bis: tagPlus(b, 6) });
+		expect(meine.sonntage).toEqual([
+			{ ferienId: 't', name: 'Testferien', davor: b, danach: tagPlus(b, 7) }
+		]);
+		// Nur die Woche: Mo–Sa.
+		ferienAntworten('k-elias', [b]);
+		expect(demo.zeitraeume.filter((z) => z.ausAbfrage === a.id)).toEqual([
+			expect.objectContaining({ von: tagPlus(b, 1), bis: tagPlus(b, 6) })
+		]);
+		// Mit beiden Sonntagen: die kommen mit in die Abwesenheit.
+		const u = ferienAntworten('k-elias', [b], [tagPlus(b, 7), b]);
+		expect(u).not.toBeNull();
+		const zeiten = demo.zeitraeume
+			.filter((z) => z.ausAbfrage === a.id)
+			.map((z) => [z.von, z.bis])
+			.sort();
+		expect(zeiten).toEqual([
+			[b, b],
+			[tagPlus(b, 1), tagPlus(b, 6)],
+			[tagPlus(b, 7), tagPlus(b, 7)]
+		]);
+		expect(meineFerienAbfrage()!.kinder[0]).toMatchObject({
+			wochen: [b],
+			sonntage: [b, tagPlus(b, 7)]
+		});
+		expect(offeneAbfrage()!.antworten.at(-1)).toMatchObject({ sonntage: [b, tagPlus(b, 7)] });
+		// Rückgängig stellt die vorige Antwort her (nur die Woche).
+		u!();
+		expect(meineFerienAbfrage()!.kinder[0]).toMatchObject({ wochen: [b], sonntage: [] });
+		// Nur ein Sonntag ohne Woche geht auch; der Sonntag ist keine Woche.
+		ferienAntworten('k-elias', [], [b]);
+		expect(meineFerienAbfrage()!.kinder[0]).toMatchObject({ wochen: [], sonntage: [b] });
+		// Kein erlaubter Sonntag: abgelehnt.
+		expect(ferienAntworten('k-elias', [b], [tagPlus(b, 14)])).toBeNull();
+		expect(ferienAntworten('k-elias', [b], [tagPlus(b, 3)])).toBeNull();
 	});
 
 	it('Review K7: Die Glocke gilt bis zur Frist', () => {

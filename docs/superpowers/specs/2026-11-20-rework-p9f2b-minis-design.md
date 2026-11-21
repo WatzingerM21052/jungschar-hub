@@ -151,6 +151,13 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   *Umgesetzt zusätzlich:* Gefragt wird auch nach jeder Woche, deren Sonntag oder einer ihrer
   Gottesdienste in den Ferien liegt (Ostern, Pfingsten, Christmette); die Antwort trägt dann nur die
   Ferientage dieser Woche ein. Sonntage vor bzw. nach Ferien von Mo bis Sa werden nicht gefragt.
+  *Geändert P9f2c (Issue #145):* Auch eine volle Ferienwoche trägt nur ihre Ferientage ein (bei
+  Mo–Sa-Ferien wie Semester also Mo–Sa, nicht mehr den Sonntag). Dafür stehen je Ferien zwei
+  Häkchen „auch Sonntag davor (…)“ / „auch Sonntag danach (…)“ – der letzte Sonntag vor Ferienbeginn
+  bzw. der erste nach Ferienende, nur wenn er nicht selbst in Ferien liegt, ab heute und mit
+  Gottesdienst (`ferienSonntage`). Angehakt wird er eine eigene eintägige Abwesenheit mit
+  `ausAbfrage`; die Antwort merkt `sonntage`. Ändern, „nirgends weg“ und Rückgängig wie bei den Wochen;
+  Häkchen werden über genau gleiche Von/Bis-Tage erkannt.
 - Zustand `minisFerienAbfrage = { id, wochen: string[] (Wochenbeginne), frist, gestartet, antworten: { familie, miniId, wochen: string[], am }[], nirgends: string[] (Familien) }`.
   Eine offene Abfrage zur Zeit; neue erst nach Frist oder „Abfrage beenden“.
 - Familien: Glocken-Bitte ohne Namen („Bitte bis 27.11. sagen, in welchen Ferienwochen ihr weg seid.“)

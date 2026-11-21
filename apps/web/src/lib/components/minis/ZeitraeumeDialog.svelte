@@ -30,6 +30,9 @@
 	} = $props();
 
 	const tag = (iso: string) => formatTag(`${iso}T12:00`);
+	// P9f2c: ein einzelner Tag (z. B. Sonntag nach den Ferien) ohne „bis“.
+	const spanne = (z: MiniZeitraum) =>
+		z.von === z.bis ? tag(z.von) : `${tag(z.von)} bis ${tag(z.bis)}`;
 	const titel = $derived(name ? `Abwesenheiten von ${name}` : 'Meine Abwesenheiten');
 </script>
 
@@ -52,13 +55,11 @@
 			<ul class="liste" aria-label="Eingetragene Abwesenheiten">
 				{#each zeitraeume as z (z.id)}
 					<li>
-						<span class="zeitraum"
-							><Icon name="calendar-x" groesse={18} />{tag(z.von)} bis {tag(z.bis)}</span
-						>
+						<span class="zeitraum"><Icon name="calendar-x" groesse={18} />{spanne(z)}</span>
 						<button
 							type="button"
 							class="loeschen"
-							aria-label="Abwesenheit {tag(z.von)} bis {tag(z.bis)} löschen"
+							aria-label="Abwesenheit {spanne(z)} löschen"
 							onclick={() => onloeschen(z.id)}><Icon name="x" groesse={18} /></button
 						>
 					</li>

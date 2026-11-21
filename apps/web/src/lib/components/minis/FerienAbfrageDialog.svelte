@@ -16,6 +16,11 @@
 	 * offene Häkchen mit (`onfertig` mit den Änderungen, eine Meldung mit
 	 * Rückgängig). „Fertig“ ganz ohne Häkchen ist keine Antwort; das sagt ein
 	 * Hinweis, solange ein Kind noch nicht geantwortet hat.
+	 *
+	 * P9f2c (Issue #145 Punkt 5): Je Ferien stehen vor bzw. nach ihren Wochen
+	 * die Häkchen „auch Sonntag davor/danach“, falls es den Sonntag gibt (nicht
+	 * in den Ferien, mit Gottesdienst). Angehakt kommt er mit in die
+	 * Abwesenheit. Ändern und Rückgängig wie bei den Wochen.
 	 */
 	let {
 		offen = $bindable(false),
@@ -35,10 +40,10 @@
 		fuerKind: boolean;
 		darf: (miniId: string) => boolean;
 		darfNirgends: boolean;
-		onspeichern: (miniId: string, wochen: string[]) => void;
+		onspeichern: (miniId: string, wochen: string[], sonntage: string[]) => void;
 		onnirgends: () => void;
 		/** Beim Zugehen (auf jedem Weg): die noch nicht gespeicherten Häkchen je Kind, ggf. leer. */
-		onfertig: (aenderungen: { miniId: string; wochen: string[] }[]) => void;
+		onfertig: (aenderungen: { miniId: string; wochen: string[]; sonntage: string[] }[]) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -47,16 +52,18 @@
 
 	// Auswahl je Kind; folgt dem Gespeicherten, wenn es sich ändert, und beim Öffnen.
 	let auswahl = $state<Record<string, string[]>>({});
+	let auswahlSo = $state<Record<string, string[]>>({});
 	let gespeichert: Record<string, string> = {};
 	let warOffen = false;
 	$effect.pre(() => {
 		const neuGeoeffnet = offen && !warOffen;
 		warOffen = offen;
 		for (const k of abfrage.kinder) {
-			const j = JSON.stringify(k.wochen);
+			const j = JSON.stringify([k.wochen, k.sonntage]);
 			if (neuGeoeffnet || gespeichert[k.miniId] !== j) {
 				gespeichert[k.miniId] = j;
 				auswahl[k.miniId] = [...k.wochen];
+				auswahlSo[k.miniId] = [...k.sonntage];
 			}
 		}
 	});
@@ -67,14 +74,65 @@
 		const jetzt = auswahl[miniId] ?? [];
 		auswahl[miniId] = an ? [...jetzt, beginn] : jetzt.filter((b) => b !== beginn);
 	};
+	const umschaltenSo = (miniId: string, tag: string, an: boolean) => {
+		const jetzt = auswahlSo[miniId] ?? [];
+		auswahlSo[miniId] = an ? [...jetzt, tag] : jetzt.filter((t) => t !== tag);
+	};
+	const wochenVon = (miniId: string) => [...(auswahl[miniId] ?? [])].sort();
+	const sonntageVon = (miniId: string) => [...(auswahlSo[miniId] ?? [])].sort();
+	const unveraendert = (k: MeineFerienAbfrage['kinder'][number]) =>
+		gleich(auswahl[k.miniId] ?? [], k.wochen) && gleich(auswahlSo[k.miniId] ?? [], k.sonntage);
+	// Je Ferien: Sonntag davor, ihre Wochen, Sonntag danach (Reihenfolge wie die Wochen).
+	const gruppen = $derived.by(() => {
+		const g: {
+			ferienId: string;
+			wochen: MeineFerienAbfrage['wochen'];
+			davor?: string;
+			danach?: string;
+		}[] = [];
+		for (const w of abfrage.wochen) {
+			const letzte = g.at(-1);
+			if (letzte && letzte.ferienId === w.ferienId) letzte.wochen.push(w);
+			else {
+				const so = abfrage.sonntage.find((x) => x.ferienId === w.ferienId);
+				const schon = g.some((x) => x.ferienId === w.ferienId);
+				g.push({
+					ferienId: w.ferienId,
+					wochen: [w],
+					...(so?.davor && !schon ? { davor: so.davor } : {})
+				});
+			}
+		}
+		// „danach“ an die letzte Gruppe derselben Ferien.
+		for (const so of abfrage.sonntage) {
+			const letzte = g.findLast((x) => x.ferienId === so.ferienId);
+			if (letzte && so.danach) letzte.danach = so.danach;
+		}
+		return g;
+	});
 	function fertig() {
 		const aenderungen = abfrage.kinder
-			.map((k) => ({ k, a: auswahl[k.miniId] ?? [] }))
-			.filter(({ k, a }) => !gleich(a, k.wochen) && darf(k.miniId))
-			.map(({ k, a }) => ({ miniId: k.miniId, wochen: [...a].sort() }));
+			.filter((k) => !unveraendert(k) && darf(k.miniId))
+			.map((k) => ({
+				miniId: k.miniId,
+				wochen: wochenVon(k.miniId),
+				sonntage: sonntageVon(k.miniId)
+			}));
 		onfertig(aenderungen);
 	}
 </script>
+
+{#snippet sonntag(miniId: string, tag: string, wann: 'davor' | 'danach')}
+	<label class="wahl sonntag">
+		<input
+			type="checkbox"
+			name="ferien-{uid}-{miniId}"
+			checked={(auswahlSo[miniId] ?? []).includes(tag)}
+			onchange={(e) => umschaltenSo(miniId, tag, e.currentTarget.checked)}
+		/>
+		<span>auch Sonntag {wann} ({tagPunkt(tag)})</span>
+	</label>
+{/snippet}
 
 <Bestaetigung
 	bind:offen
@@ -100,16 +158,24 @@
 		{#each abfrage.kinder as k (k.miniId)}
 			<fieldset class="kind">
 				<legend class:unsichtbar={!fuerKind}>{fuerKind ? name(k.miniId) : 'Ferienwochen'}</legend>
-				{#each abfrage.wochen as w (w.beginn)}
-					<label class="wahl">
-						<input
-							type="checkbox"
-							name="ferien-{uid}-{k.miniId}"
-							checked={(auswahl[k.miniId] ?? []).includes(w.beginn)}
-							onchange={(e) => umschalten(k.miniId, w.beginn, e.currentTarget.checked)}
-						/>
-						<span>{ferienWocheText(w)}</span>
-					</label>
+				{#each gruppen as gr, gi (gr.ferienId + gi)}
+					{#if gr.davor}
+						{@render sonntag(k.miniId, gr.davor, 'davor')}
+					{/if}
+					{#each gr.wochen as w (w.beginn)}
+						<label class="wahl">
+							<input
+								type="checkbox"
+								name="ferien-{uid}-{k.miniId}"
+								checked={(auswahl[k.miniId] ?? []).includes(w.beginn)}
+								onchange={(e) => umschalten(k.miniId, w.beginn, e.currentTarget.checked)}
+							/>
+							<span>{ferienWocheText(w)}</span>
+						</label>
+					{/each}
+					{#if gr.danach}
+						{@render sonntag(k.miniId, gr.danach, 'danach')}
+					{/if}
 				{/each}
 				<div class="zeile">
 					<ErfolgKnopf
@@ -117,10 +183,10 @@
 						ansage="Gespeichert"
 						aria-label={fuerKind ? `Speichern für ${name(k.miniId)}` : undefined}
 						pruefen={() => darf(k.miniId)}
-						onaktion={() => onspeichern(k.miniId, [...(auswahl[k.miniId] ?? [])].sort())}
+						onaktion={() => onspeichern(k.miniId, wochenVon(k.miniId), sonntageVon(k.miniId))}
 						>Speichern</ErfolgKnopf
 					>
-					{#if geantwortet(k.miniId) && gleich(auswahl[k.miniId] ?? [], k.wochen)}
+					{#if geantwortet(k.miniId) && unveraendert(k)}
 						<MinisStatus ton="gut" text="Gespeichert" />
 					{/if}
 				</div>
@@ -196,6 +262,12 @@
 	.wahl span {
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	/* Sonntag davor/danach: eingerückt und leiser, gehört zu den Ferien darüber bzw. darunter. */
+	.wahl.sonntag {
+		padding-left: var(--abstand-5);
+		color: var(--text-leise);
+		font-size: var(--text-klein);
 	}
 	.zeile {
 		display: flex;

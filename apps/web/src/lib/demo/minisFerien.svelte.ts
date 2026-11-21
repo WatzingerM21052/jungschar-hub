@@ -22,6 +22,7 @@ import {
 	darfErinnern,
 	ferienFehler,
 	ferienLuecke,
+	ferienSonntage,
 	ferienWochen,
 	fristFehler,
 	OOE_FERIEN,
@@ -29,6 +30,7 @@ import {
 	type Ferien,
 	type FerienAbfrage,
 	type FerienAntwort,
+	type FerienSonntage,
 	type FerienWoche
 } from '../minis/ferien';
 import { meineMiniIds } from './familie.svelte';
@@ -329,12 +331,14 @@ export function abfrageStandJetzt(): AbfrageStand | undefined {
 export type MeineFerienAbfrage = {
 	abfrage: FerienAbfrage;
 	wochen: FerienWoche[];
+	/** P9f2c: je Ferien die Häkchen „auch Sonntag davor/danach“. */
+	sonntage: FerienSonntage[];
 	/**
 	 * Je eigenem Mini: die Wochen „weg“ (aus den Zeiträumen der Abfrage, Review
 	 * K3: über „Wann … nicht kann“ Gelöschtes zählt nicht mehr) und ob es
 	 * geantwortet hat.
 	 */
-	kinder: { miniId: string; wochen: string[]; geantwortet: boolean }[];
+	kinder: { miniId: string; wochen: string[]; sonntage: string[]; geantwortet: boolean }[];
 	/** Alle eigenen Minis haben geantwortet (Review W2). */
 	beantwortet: boolean;
 	/** Alle haben geantwortet, keines ist weg. */
@@ -346,18 +350,29 @@ export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 	const a = offeneAbfrage();
 	const minis = a ? meineGefragten(a) : [];
 	if (!a || !minis.length) return undefined;
+	const wochen = abfrageWochen(a);
+	const sonntage = erlaubteSonntage(wochen);
 	const kinder = minis.map((miniId) => {
 		const zeiten = demo.zeitraeume.filter((z) => z.miniId === miniId && z.ausAbfrage === a.id);
+		// P9f2c: genau über die Tage zuordnen (ein Sonntag allein ist keine Woche).
+		const da = (von: string, bis: string) => zeiten.some((z) => z.von === von && z.bis === bis);
 		return {
 			miniId,
-			wochen: a.wochen.filter((b) => zeiten.some((z) => wochenBeginn(z.von) === b)),
+			wochen: wochen
+				.filter((w) => {
+					const t = abfrageTage(w);
+					return da(t.von, t.bis);
+				})
+				.map((w) => w.beginn),
+			sonntage: sonntageListe(sonntage).filter((t) => da(t, t)),
 			geantwortet: a.antworten.some((x) => x.miniId === miniId)
 		};
 	});
 	const beantwortet = kinder.every((k) => k.geantwortet);
 	return {
 		abfrage: kopie(a),
-		wochen: abfrageWochen(a),
+		wochen,
+		sonntage,
 		kinder,
 		beantwortet,
 		nirgends: beantwortet && kinder.every((k) => !k.wochen.length)
@@ -379,17 +394,37 @@ function abfrageZeitraeumeWeg(a: FerienAbfrage, miniId: string): MiniZeitraum[] 
 	return weg;
 }
 
+/** P9f2c: Sonntage davor/danach mit Gottesdienst, die zu den Ferien der Abfrage passen. */
+const erlaubteSonntage = (wochen: readonly FerienWoche[]): FerienSonntage[] =>
+	ferienSonntage(demo.minisFerien, wochen, gottesdienstTage()).map((f) => ({
+		ferienId: f.ferienId,
+		name: f.name,
+		...(f.davor && f.davor >= heute() ? { davor: f.davor } : {}),
+		...(f.danach && f.danach >= heute() ? { danach: f.danach } : {})
+	}));
+const sonntageListe = (s: readonly FerienSonntage[]): string[] =>
+	s.flatMap((f) => [f.davor, f.danach].filter((t): t is string => !!t));
+
 /**
- * Die Ferienwochen, in denen das Kind weg ist (auch keine = Antwort). Ersetzt
- * die frühere Antwort und nur die Zeiträume aus dieser Abfrage.
+ * Die Ferienwochen, in denen das Kind weg ist (auch keine = Antwort), dazu
+ * angehakte Sonntage davor/danach (P9f2c), je als eigene Abwesenheit eines
+ * Tages. Ersetzt die frühere Antwort und nur die Zeiträume aus dieser Abfrage.
  */
-export function ferienAntworten(miniId: string, wochen: readonly string[]): Umkehr | null {
+export function ferienAntworten(
+	miniId: string,
+	wochen: readonly string[],
+	sonntage: readonly string[] = []
+): Umkehr | null {
 	const a = offeneAbfrage();
 	const familie = familieVon(miniId);
 	if (!a || !familie || !darfFerienAntworten(miniId)) return null;
 	if (wochen.some((b) => !a.wochen.includes(b))) return null;
+	const erlaubt = sonntageListe(erlaubteSonntage(abfrageWochen(a)));
+	if (sonntage.some((t) => !erlaubt.includes(t))) return null;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
 	const auswahl = [...new Set(wochen)].sort();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+	const tage = [...new Set(sonntage)].sort();
 	const alteAntworten = kopie(a.antworten);
 	const alteZeitraeume = abfrageZeitraeumeWeg(a, miniId);
 	const wochenInfo = abfrageWochen(a);
@@ -410,7 +445,21 @@ export function ferienAntworten(miniId: string, wochen: readonly string[]): Umke
 		}
 		zurueck.push(u);
 	}
-	const antwort: FerienAntwort = { familie, miniId, wochen: auswahl, am: jetztLokal() };
+	for (const t of tage) {
+		const u = zeitraumMitExtras(miniId, t, t, a.id);
+		if (!u) {
+			ruecknahme();
+			return null;
+		}
+		zurueck.push(u);
+	}
+	const antwort: FerienAntwort = {
+		familie,
+		miniId,
+		wochen: auswahl,
+		...(tage.length ? { sonntage: tage } : {}),
+		am: jetztLokal()
+	};
 	a.antworten = [...a.antworten.filter((x) => x.miniId !== miniId), antwort];
 	const id = a.id;
 	return () => {

@@ -774,9 +774,10 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			]
 		},
 		wochen,
+		sonntage: [],
 		kinder: [
-			{ miniId: 'k-jonas', wochen: [], geantwortet: false },
-			{ miniId: 'k-lena', wochen: ['2027-03-21'], geantwortet: true }
+			{ miniId: 'k-jonas', wochen: [], sonntage: [], geantwortet: false },
+			{ miniId: 'k-lena', wochen: ['2027-03-21'], sonntage: [], geantwortet: true }
 		],
 		beantwortet: false,
 		nirgends: false,
@@ -820,7 +821,7 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		await expect.element(lena.getByText('Gespeichert')).toBeVisible();
 		await jonas.getByRole('checkbox', { name: /^Semesterferien/ }).click();
 		await d.getByRole('button', { name: 'Speichern für Jonas' }).click();
-		expect(aufrufe.speichern).toHaveBeenCalledWith('k-jonas', ['2027-02-14']);
+		expect(aufrufe.speichern).toHaveBeenCalledWith('k-jonas', ['2027-02-14'], []);
 		await d.getByRole('button', { name: 'Wir sind nirgends weg' }).click();
 		expect(aufrufe.nirgends).toHaveBeenCalledOnce();
 		// Kein „Abbrechen“: gespeichert wird sofort, „Fertig“ schließt.
@@ -838,7 +839,9 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 	});
 
 	it('Jugendliche: du-Form, keine Namen, „Ich bin nirgends weg“', async () => {
-		const eins = abfrage({ kinder: [{ miniId: 'k-jonas', wochen: [], geantwortet: false }] });
+		const eins = abfrage({
+			kinder: [{ miniId: 'k-jonas', wochen: [], sonntage: [], geantwortet: false }]
+		});
 		await render(FerienAbfrageDialog, setup({ fuerKind: false, abfrage: eins }).props);
 		const d = dialog('Bist du in den Ferien weg?');
 		await expect.element(d).toBeVisible();
@@ -858,7 +861,7 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		await d.getByRole('button', { name: 'Schließen' }).click();
 		await expect.element(d).not.toBeInTheDocument();
 		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
-			{ miniId: 'k-jonas', wochen: ['2027-02-14'] }
+			{ miniId: 'k-jonas', wochen: ['2027-02-14'], sonntage: [] }
 		]);
 		expect(aufrufe.speichern).not.toHaveBeenCalled();
 	});
@@ -874,7 +877,7 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.element(d).not.toBeInTheDocument();
 		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
-			{ miniId: 'k-jonas', wochen: ['2027-03-21'] }
+			{ miniId: 'k-jonas', wochen: ['2027-03-21'], sonntage: [] }
 		]);
 		r.unmount();
 		const zwei = setup();
@@ -889,9 +892,46 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			.click();
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		expect(zwei.aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
-			{ miniId: 'k-jonas', wochen: ['2027-02-14'] },
-			{ miniId: 'k-lena', wochen: [] }
+			{ miniId: 'k-jonas', wochen: ['2027-02-14'], sonntage: [] },
+			{ miniId: 'k-lena', wochen: [], sonntage: [] }
 		]);
+	});
+
+	it('P9f2c: „auch Sonntag davor/danach“ je Ferien, gespeichert mit der Antwort', async () => {
+		const { props, aufrufe } = setup({
+			abfrage: abfrage({
+				sonntage: [
+					{ ferienId: 's', name: 'Semesterferien', davor: '2027-02-14', danach: '2027-02-21' }
+				]
+			})
+		});
+		await render(FerienAbfrageDialog, props);
+		const d = dialog('Seid ihr in den Ferien weg?');
+		const jonas = d.getByRole('group', { name: 'Jonas' });
+		const namen = [...jonas.getByRole('checkbox').elements()].map((c) =>
+			(c as HTMLInputElement).closest('label')?.textContent?.trim()
+		);
+		expect(namen).toEqual([
+			'auch Sonntag davor (14.2.)',
+			'Semesterferien · 1. Woche (14.2.–20.2.)',
+			'auch Sonntag danach (21.2.)',
+			'Osterferien · 1. Woche (21.3.–27.3.)'
+		]);
+		await jonas.getByRole('checkbox', { name: /^Semesterferien/ }).click();
+		await jonas.getByRole('checkbox', { name: 'auch Sonntag danach (21.2.)' }).click();
+		await d.getByRole('button', { name: 'Speichern für Jonas' }).click();
+		expect(aufrufe.speichern).toHaveBeenCalledWith('k-jonas', ['2027-02-14'], ['2027-02-21']);
+		// Nur ein Sonntag geändert: „Fertig“ gibt ihn als Änderung weiter.
+		await d
+			.getByRole('group', { name: 'Lena' })
+			.getByRole('checkbox', { name: 'auch Sonntag davor (14.2.)' })
+			.click();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(aufrufe.fertig).toHaveBeenCalledWith(
+			expect.arrayContaining([
+				{ miniId: 'k-lena', wochen: ['2027-03-21'], sonntage: ['2027-02-14'] }
+			])
+		);
 	});
 
 	it('Review W4: „Fertig“ ohne Häkchen ist keine Antwort; Hinweis, solange jemand offen ist', async () => {
@@ -906,8 +946,8 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		r.unmount();
 		const alle = abfrage({
 			kinder: [
-				{ miniId: 'k-jonas', wochen: [], geantwortet: true },
-				{ miniId: 'k-lena', wochen: ['2027-03-21'], geantwortet: true }
+				{ miniId: 'k-jonas', wochen: [], sonntage: [], geantwortet: true },
+				{ miniId: 'k-lena', wochen: ['2027-03-21'], sonntage: [], geantwortet: true }
 			],
 			beantwortet: true
 		});

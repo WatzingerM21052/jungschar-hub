@@ -111,9 +111,9 @@ export const abfrageTage = (w: FerienWoche): { von: string; bis: string } => ({
  * (ein Tag: 'Osterferien · 29.3.'); ohne Nummer sonst nur Name und Zeit.
  */
 export const ferienWocheText = (w: FerienWoche): string => {
-	if (w.von && w.bis)
+	if (w.von && w.bis && w.nummer === 0)
 		return `${w.name} · ${w.von === w.bis ? tagPunkt(w.von) : `${tagPunkt(w.von)}–${tagPunkt(w.bis)}`}`;
-	const zeit = `(${tagPunkt(w.beginn)}–${tagPunkt(wochenEnde(w.beginn))})`;
+	const zeit = `(${tagPunkt(w.von ?? w.beginn)}–${tagPunkt(w.bis ?? wochenEnde(w.beginn))})`;
 	return w.nummer > 0 ? `${w.name} · ${w.nummer}. Woche ${zeit}` : `${w.name} ${zeit}`;
 };
 
@@ -129,7 +129,13 @@ export function abfrageWochenIm(
 	von: string,
 	bis: string
 ): FerienWoche[] {
-	const voll = ferienWochen(ferien, von, bis);
+	const freiIn = (b: string) =>
+		Array.from({ length: 7 }, (_, i) => tagPlus(b, i)).filter((t) => inFerien(ferien, t));
+	// P9f2c: auch volle Ferienwochen nur mit ihren Ferientagen (Mo–Sa-Ferien ohne den Sonntag).
+	const voll = ferienWochen(ferien, von, bis).map((w): FerienWoche => {
+		const frei = freiIn(w.beginn);
+		return frei.length < 7 ? { ...w, von: frei[0], bis: frei.at(-1) } : w;
+	});
 	const liste = [...voll];
 	for (let b = wochenBeginn(von); b <= bis; b = tagPlus(b, 7)) {
 		if (voll.some((w) => w.beginn === b)) continue;
@@ -138,9 +144,7 @@ export function abfrageWochenIm(
 		const erster = tage.find((t) => inFerien(ferien, t));
 		if (!erster) continue;
 		const f = ferien.find((x) => x.von <= erster && erster <= x.bis)!;
-		const frei = Array.from({ length: 7 }, (_, i) => tagPlus(b, i)).filter((t) =>
-			inFerien(ferien, t)
-		);
+		const frei = freiIn(b);
 		liste.push({
 			beginn: b,
 			ferienId: f.id,
@@ -151,6 +155,38 @@ export function abfrageWochenIm(
 		});
 	}
 	return liste.sort((a, b) => a.beginn.localeCompare(b.beginn));
+}
+
+/** Sonntag davor/danach je Ferien für die Häkchen der Abfrage (P9f2c, Issue #145 Punkt 5). */
+export type FerienSonntage = { ferienId: string; name: string; davor?: string; danach?: string };
+
+/**
+ * Je Ferien mit mindestens einer gefragten Woche: der letzte Sonntag vor
+ * Ferienbeginn und der erste nach Ferienende, aber nur, wenn dieser Sonntag
+ * selbst nicht in Ferien liegt (dann gehört er schon zu einer Ferienwoche)
+ * und an dem Tag ein Gottesdienst ansteht (`gottesdienstTage`). Ferien ohne
+ * solchen Sonntag fehlen.
+ */
+export function ferienSonntage(
+	ferien: readonly Ferien[],
+	wochen: readonly FerienWoche[],
+	gottesdienstTage: readonly string[]
+): FerienSonntage[] {
+	const passt = (tag: string) => !inFerien(ferien, tag) && gottesdienstTage.includes(tag);
+	const ids = [...new Set(wochen.map((w) => w.ferienId))];
+	return ids.flatMap((id) => {
+		const f = ferien.find((x) => x.id === id);
+		if (!f) return [];
+		const davor = wochenBeginn(tagPlus(f.von, -1));
+		const danach = tagPlus(wochenBeginn(f.bis), 7);
+		const e: FerienSonntage = {
+			ferienId: f.id,
+			name: f.name,
+			...(passt(davor) ? { davor } : {}),
+			...(passt(danach) ? { danach } : {})
+		};
+		return e.davor || e.danach ? [e] : [];
+	});
 }
 
 /**
@@ -186,7 +222,14 @@ export function ferienFehler(e: { name: string; von: string; bis: string }): str
 	return null;
 }
 
-export type FerienAntwort = { familie: string; miniId: string; wochen: string[]; am: string };
+export type FerienAntwort = {
+	familie: string;
+	miniId: string;
+	wochen: string[];
+	/** P9f2c: angehakte Sonntage davor/danach (je ein Tag Abwesenheit). */
+	sonntage?: string[];
+	am: string;
+};
 
 export type FerienAbfrage = {
 	id: string;

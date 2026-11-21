@@ -9,6 +9,7 @@ import {
 	darfErinnern,
 	familieGeantwortet,
 	ferienLuecke,
+	ferienSonntage,
 	ferienLueckeText,
 	ferienBisher,
 	ferienFehler,
@@ -187,7 +188,9 @@ describe('Ferien-Abfrage: Gottesdienste in den Ferien (Fix-Runde Block 2)', () =
 		});
 		expect(ferienWocheText(ostern)).toBe('Osterferien · 28.3.–29.3.');
 		expect(abfrageTage(ostern)).toEqual({ von: '2027-03-28', bis: '2027-03-29' });
-		expect(abfrageTage(wochen[0])).toEqual({ von: '2027-02-14', bis: '2027-02-20' });
+		// P9f2c: auch volle Ferienwochen tragen nur die Ferientage ein (Mo–Sa), der Sonntag ist ein Häkchen.
+		expect(abfrageTage(wochen[0])).toEqual({ von: '2027-02-15', bis: '2027-02-20' });
+		expect(ferienWocheText(wochen[0])).toBe('Semesterferien · 1. Woche (15.2.–20.2.)');
 		expect(ferienWocheText(wochen[3])).toBe('Pfingstferien · 16.5.–17.5.');
 	});
 	it('Sonntage vor bzw. nach Mo–Sa-Ferien bleiben draußen (Spez.)', () => {
@@ -220,5 +223,44 @@ describe('Ferien nicht hinterlegt (Review W3)', () => {
 		expect(ferienLuecke(OOE_FERIEN, '2027-08-29', '2027-12-25')).toBe('2027-09-13');
 		expect(ferienLuecke([], '2027-01-10', '2027-02-27')).toBe('2027-01-10');
 		expect(ferienLueckeText('2027-09-13')).toBe('Ab 13.9.2027 sind noch keine Ferien hinterlegt.');
+	});
+});
+
+describe('Ferien-Abfrage: Sonntag davor/danach (P9f2c, Issue #145 Punkt 5)', () => {
+	const sonntage = ['2027-02-07', '2027-02-14', '2027-02-21', '2027-02-28'];
+	it('Mo–Sa-Ferien: Sonntag davor und danach, wenn dort ein Gottesdienst ist', () => {
+		const wochen = abfrageWochenIm([S], sonntage, '2027-02-07', '2027-02-27');
+		expect(ferienSonntage([S], wochen, sonntage)).toEqual([
+			{ ferienId: 's', name: 'Semesterferien', davor: '2027-02-14', danach: '2027-02-21' }
+		]);
+	});
+	it('ohne Gottesdienst an dem Sonntag kein Häkchen', () => {
+		const wochen = abfrageWochenIm([S], [], '2027-02-07', '2027-02-27');
+		expect(ferienSonntage([S], wochen, ['2027-02-21'])).toEqual([
+			{ ferienId: 's', name: 'Semesterferien', danach: '2027-02-21' }
+		]);
+		expect(ferienSonntage([S], wochen, [])).toEqual([]);
+	});
+	it('ein Sonntag in den Ferien (Sa–So-Ferien) bekommt kein Häkchen, er gehört zur Ferienwoche', () => {
+		// Sommer Sa 10.7.–So 12.9.2027: 11.7. und 12.9. sind Ferientage; davor 4.7., danach 19.9.
+		const Sommer: Ferien = { id: 'so', name: 'Sommerferien', von: '2027-07-10', bis: '2027-09-12' };
+		const tage = ['2027-07-04', '2027-07-11', '2027-09-12', '2027-09-19'];
+		const wochen = abfrageWochenIm([Sommer], tage, '2027-07-04', '2027-09-18');
+		expect(ferienSonntage([Sommer], wochen, tage)).toEqual([
+			{ ferienId: 'so', name: 'Sommerferien', davor: '2027-07-04', danach: '2027-09-19' }
+		]);
+		// Liegt der Sonntag davor in anderen Ferien, fehlt das Häkchen.
+		const vorher: Ferien = { id: 'v', name: 'Schulautonom', von: '2027-07-04', bis: '2027-07-04' };
+		expect(ferienSonntage([Sommer, vorher], wochen, tage)[0].davor).toBeUndefined();
+	});
+	it('nur für Ferien mit gefragter Woche; schon in einer gefragten Woche enthalten: kein Häkchen', () => {
+		expect(ferienSonntage([S], [], sonntage)).toEqual([]);
+		// Teilwoche mit dem Sonntag selbst (Ostersonntag in den Ferien): dort kein „davor“.
+		const O: Ferien = { id: 'o', name: 'Osterferien', von: '2027-03-20', bis: '2027-03-29' };
+		const tage = ['2027-03-14', '2027-03-21', '2027-03-28', '2027-04-04'];
+		const wochen = abfrageWochenIm([O], tage, '2027-03-14', '2027-04-03');
+		expect(ferienSonntage([O], wochen, tage)).toEqual([
+			{ ferienId: 'o', name: 'Osterferien', davor: '2027-03-14', danach: '2027-04-04' }
+		]);
 	});
 });

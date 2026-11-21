@@ -575,8 +575,8 @@
 			: []
 	);
 	let ferienOffen = $state(false);
-	function ferienSpeichern(miniId: string, wochen: string[]) {
-		const u = ferienAntworten(miniId, wochen);
+	function ferienSpeichern(miniId: string, wochen: string[], sonntage: string[]) {
+		const u = ferienAntworten(miniId, wochen, sonntage);
 		melden(
 			u ? 'Gespeichert. Danke!' : 'Das war nicht möglich.',
 			u ? { rueckgaengig: u } : undefined
@@ -586,11 +586,11 @@
 	 * Review W4: Beim Zugehen (Fertig, Kreuz, Escape) die offenen Häkchen
 	 * speichern, mit einer Meldung und einem gemeinsamen Rückgängig.
 	 */
-	function ferienFertig(aenderungen: { miniId: string; wochen: string[] }[]) {
+	function ferienFertig(aenderungen: { miniId: string; wochen: string[]; sonntage: string[] }[]) {
 		const umkehren: Umkehr[] = [];
 		let fehler = false;
 		for (const x of aenderungen) {
-			const u = ferienAntworten(x.miniId, x.wochen);
+			const u = ferienAntworten(x.miniId, x.wochen, x.sonntage);
 			if (u) umkehren.push(u);
 			else fehler = true;
 		}
