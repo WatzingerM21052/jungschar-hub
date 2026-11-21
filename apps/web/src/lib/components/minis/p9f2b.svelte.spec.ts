@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
 import MinisKopf from './MinisKopf.svelte';
@@ -139,6 +139,33 @@ describe('BitteAntworten (§0b.3)', () => {
 		render: () => `<button type="button">Kommt ${s().id}</button>`
 	}));
 	const name = (id: string) => (id === 'k-jonas' ? 'Jonas' : 'Lena');
+
+	it('Review W1: beantwortete Ferien-Abfrage mit Status „beantwortet“, zählt nicht', async () => {
+		const ferien = (beantwortet: boolean): AntwortSache => ({
+			art: 'ferien',
+			id: 'ferien',
+			abfrageId: 'fa1',
+			start: '2026-11-28',
+			beantwortet
+		});
+		const r = await render(BitteAntworten, {
+			sachen: [sache('p-1', '2026-11-29T10:00', 'Minis-Probe'), ferien(true)],
+			name,
+			mitNamen: false,
+			zeile
+		});
+		const teil = page.getByRole('region', { name: 'Bitte antworten · 1' });
+		await expect.element(teil).toBeVisible();
+		const zeileFerien = teil.getByRole('listitem').filter({ hasText: 'Ferienwochen angeben' });
+		await expect.element(zeileFerien.getByText('beantwortet')).toBeVisible();
+		await expect.element(zeileFerien.getByText('bis 28.11. änderbar')).toBeVisible();
+		r.unmount();
+		// Nur die beantwortete: keine Zahl.
+		await render(BitteAntworten, { sachen: [ferien(true)], name, mitNamen: false, zeile });
+		await expect
+			.element(page.getByRole('region', { name: 'Bitte antworten', exact: true }))
+			.toBeVisible();
+	});
 
 	it('Region „Bitte antworten · n“, je Sache eine Zeile mit Name, Tag, Uhrzeit und Ort', async () => {
 		await render(BitteAntworten, {
@@ -455,6 +482,24 @@ describe('FerienPflege (P9f2b §2.1)', () => {
 	};
 	const dialog = (name: string) => page.getByRole('dialog', { name });
 
+	it('Review W3: Lücke im Plan → Warnhinweis statt „keine Ferien“', async () => {
+		const { props } = setup();
+		await render(FerienPflege, {
+			...props,
+			von: '2027-09-05',
+			bis: '2027-12-25',
+			luecke: '2027-09-13'
+		});
+		await expect
+			.element(
+				page.getByText(
+					'Ab 13.9.2027 sind noch keine Ferien hinterlegt. Bitte über „Ferien ergänzen“ eintragen.'
+				)
+			)
+			.toBeVisible();
+		expect(page.getByText('Im Planzeitraum liegen keine Ferien.').elements()).toHaveLength(0);
+	});
+
 	it('zeigt die Ferien im Planzeitraum, die übrigen nach „Alle Ferien zeigen“', async () => {
 		const { props } = setup();
 		await render(FerienPflege, props);
@@ -562,8 +607,7 @@ describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
 		wochen: ['2027-02-14'],
 		frist: '2026-11-27',
 		gestartet: '2026-11-20T10:00',
-		antworten: [],
-		nirgends: []
+		antworten: []
 	};
 	const basis = (mehr: Record<string, unknown> = {}) => {
 		const aufrufe = { starten: vi.fn(() => true), beenden: vi.fn(), erinnern: vi.fn() };
@@ -595,7 +639,9 @@ describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
 	it('ohne Abfrage: Anzahl, Dialog mit Wochen und Frist, Fehler, „Fragen“', async () => {
 		const { props, aufrufe } = basis();
 		await render(FerienAbfrageLeitung, props);
-		await expect.element(page.getByText('Im nächsten Plan liegen 2 Ferienwochen.')).toBeVisible();
+		await expect
+			.element(page.getByText('Im nächsten Plan liegen 2 Wochen mit Ferien.'))
+			.toBeVisible();
 		const fragen = page.getByRole('button', { name: 'Familien nach Ferien fragen' });
 		await fragen.click();
 		const d = dialog('Familien nach Ferien fragen');
@@ -621,7 +667,9 @@ describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
 
 	it('eine Woche: Einzahl', async () => {
 		await render(FerienAbfrageLeitung, basis({ wochen: wochen.slice(0, 1) }).props);
-		await expect.element(page.getByText('Im nächsten Plan liegt 1 Ferienwoche.')).toBeVisible();
+		await expect
+			.element(page.getByText('Im nächsten Plan liegt 1 Woche mit Ferien.'))
+			.toBeVisible();
 	});
 
 	it('laufende Abfrage: Stand, offene Familien, Erinnern, Beenden mit Rückfrage', async () => {
@@ -656,6 +704,42 @@ describe('FerienAbfrageLeitung (P9f2b §2.2)', () => {
 		expect(aufrufe.beenden).toHaveBeenCalledOnce();
 	});
 
+	it('Review K2: über 6 offene Familien nur die Zahl, „Namen zeigen“ klappt auf', async () => {
+		const offen = Array.from({ length: 7 }, (_, i) => ({ familie: `f${i}`, namen: [`Kind${i}`] }));
+		await render(
+			FerienAbfrageLeitung,
+			basis({ abfrage, stand: { geantwortet: 0, gesamt: 7, offen }, darfErinnern: true }).props
+		);
+		await expect.element(page.getByText('Noch offen: 7 Familien')).toBeVisible();
+		const zeigen = page.getByRole('button', { name: 'Namen zeigen' });
+		await expect.element(zeigen).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(page.getByText(/^Kind0; Kind1/)).not.toBeVisible();
+		await zeigen.click();
+		await expect.element(page.getByText(/^Kind0; Kind1/)).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Namen ausblenden' }))
+			.toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('Fix-Runde: Teilwoche (Ostersonntag/-montag) steht im Dialog mit ihren Tagen', async () => {
+		const mitOstern: FerienWoche[] = [
+			...wochen,
+			{
+				beginn: '2027-03-28',
+				ferienId: 'o',
+				name: 'Osterferien',
+				nummer: 0,
+				von: '2027-03-28',
+				bis: '2027-03-29'
+			}
+		];
+		await render(FerienAbfrageLeitung, basis({ wochen: mitOstern }).props);
+		await page.getByRole('button', { name: 'Familien nach Ferien fragen' }).click();
+		await expect
+			.element(dialog('Familien nach Ferien fragen').getByText('Osterferien · 28.3.–29.3.'))
+			.toBeVisible();
+	});
+
 	it('ohne Erinnern: „Heute schon erinnert.“ bzw. „Alle haben geantwortet.“', async () => {
 		const offen = { geantwortet: 1, gesamt: 2, offen: [{ familie: 'f', namen: ['Mia'] }] };
 		const r = await render(FerienAbfrageLeitung, basis({ abfrage, stand: offen }).props);
@@ -682,20 +766,20 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			gestartet: '2026-11-20T10:00',
 			antworten: [
 				{ familie: 'f', miniId: 'k-lena', wochen: ['2027-03-21'], am: '2026-11-21T10:00' }
-			],
-			nirgends: []
+			]
 		},
 		wochen,
 		kinder: [
-			{ miniId: 'k-jonas', wochen: [] },
-			{ miniId: 'k-lena', wochen: ['2027-03-21'] }
+			{ miniId: 'k-jonas', wochen: [], geantwortet: false },
+			{ miniId: 'k-lena', wochen: ['2027-03-21'], geantwortet: true }
 		],
+		beantwortet: false,
 		nirgends: false,
 		...mehr
 	});
 	const namen: Record<string, string> = { 'k-jonas': 'Jonas', 'k-lena': 'Lena' };
 	const setup = (mehr: Record<string, unknown> = {}) => {
-		const aufrufe = { speichern: vi.fn(), nirgends: vi.fn() };
+		const aufrufe = { speichern: vi.fn(), nirgends: vi.fn(), fertig: vi.fn() };
 		return {
 			aufrufe,
 			props: {
@@ -707,6 +791,7 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 				darfNirgends: true,
 				onspeichern: aufrufe.speichern,
 				onnirgends: aufrufe.nirgends,
+				onfertig: aufrufe.fertig,
 				...mehr
 			}
 		};
@@ -738,14 +823,17 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 	});
 
 	it('„nirgends weg“ gemeldet: Danke-Status', async () => {
-		await render(FerienAbfrageDialog, setup({ abfrage: abfrage({ nirgends: true }) }).props);
+		await render(
+			FerienAbfrageDialog,
+			setup({ abfrage: abfrage({ nirgends: true, beantwortet: true }) }).props
+		);
 		await expect
 			.element(dialog('Seid ihr in den Ferien weg?').getByText('Danke! Ihr seid nirgends weg.'))
 			.toBeVisible();
 	});
 
 	it('Jugendliche: du-Form, keine Namen, „Ich bin nirgends weg“', async () => {
-		const eins = abfrage({ kinder: [{ miniId: 'k-jonas', wochen: [] }] });
+		const eins = abfrage({ kinder: [{ miniId: 'k-jonas', wochen: [], geantwortet: false }] });
 		await render(FerienAbfrageDialog, setup({ fuerKind: false, abfrage: eins }).props);
 		const d = dialog('Bist du in den Ferien weg?');
 		await expect.element(d).toBeVisible();
@@ -754,9 +842,9 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 		await expect.element(d.getByRole('button', { name: 'Ich bin nirgends weg' })).toBeVisible();
 	});
 
-	it('Schließen ohne Speichern ändert nichts; „Fertig“ speichert offene Häkchen', async () => {
+	it('Review W4: Kreuz speichert offene Häkchen wie „Fertig“', async () => {
 		const { props, aufrufe } = setup();
-		const r = await render(FerienAbfrageDialog, props);
+		await render(FerienAbfrageDialog, props);
 		const d = dialog('Seid ihr in den Ferien weg?');
 		await d
 			.getByRole('group', { name: 'Jonas' })
@@ -764,14 +852,81 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			.click();
 		await d.getByRole('button', { name: 'Schließen' }).click();
 		await expect.element(d).not.toBeInTheDocument();
+		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
+			{ miniId: 'k-jonas', wochen: ['2027-02-14'] }
+		]);
 		expect(aufrufe.speichern).not.toHaveBeenCalled();
+	});
+
+	it('Review W4: Escape speichert ebenso; „Fertig“ mit zwei Kindern gibt beide Änderungen', async () => {
+		const { props, aufrufe } = setup();
+		const r = await render(FerienAbfrageDialog, props);
+		const d = dialog('Seid ihr in den Ferien weg?');
+		await d
+			.getByRole('group', { name: 'Jonas' })
+			.getByRole('checkbox', { name: /^Oster/ })
+			.click();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(d).not.toBeInTheDocument();
+		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
+			{ miniId: 'k-jonas', wochen: ['2027-03-21'] }
+		]);
 		r.unmount();
 		const zwei = setup();
 		await render(FerienAbfrageDialog, zwei.props);
-		const jonas = d.getByRole('group', { name: 'Jonas' });
-		await expect.element(jonas.getByRole('checkbox', { name: /^Semester/ })).not.toBeChecked();
-		await jonas.getByRole('checkbox', { name: /^Semester/ }).click();
+		await d
+			.getByRole('group', { name: 'Jonas' })
+			.getByRole('checkbox', { name: /^Semester/ })
+			.click();
+		await d
+			.getByRole('group', { name: 'Lena' })
+			.getByRole('checkbox', { name: /^Oster/ })
+			.click();
 		await d.getByRole('button', { name: 'Fertig' }).click();
-		expect(zwei.aufrufe.speichern).toHaveBeenCalledExactlyOnceWith('k-jonas', ['2027-02-14']);
+		expect(zwei.aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
+			{ miniId: 'k-jonas', wochen: ['2027-02-14'] },
+			{ miniId: 'k-lena', wochen: [] }
+		]);
+	});
+
+	it('Review W4: „Fertig“ ohne Häkchen ist keine Antwort; Hinweis, solange jemand offen ist', async () => {
+		const { props, aufrufe } = setup();
+		const r = await render(FerienAbfrageDialog, props);
+		const d = dialog('Seid ihr in den Ferien weg?');
+		await expect
+			.element(d.getByText(/„Fertig“ ohne Häkchen zählt nicht als Antwort\./))
+			.toBeVisible();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([]);
+		r.unmount();
+		const alle = abfrage({
+			kinder: [
+				{ miniId: 'k-jonas', wochen: [], geantwortet: true },
+				{ miniId: 'k-lena', wochen: ['2027-03-21'], geantwortet: true }
+			],
+			beantwortet: true
+		});
+		await render(FerienAbfrageDialog, setup({ abfrage: alle }).props);
+		expect(page.getByText(/ohne Häkchen zählt nicht/).elements()).toHaveLength(0);
+	});
+
+	it('390 px, zwei Kinder: nichts steht seitlich über', async () => {
+		await page.viewport(390, 844);
+		try {
+			await render(FerienAbfrageDialog, setup().props);
+			const d = dialog('Seid ihr in den Ferien weg?');
+			await expect.element(d).toBeVisible();
+			const el = d.element() as HTMLElement;
+			const rand = el.getBoundingClientRect();
+			const draussen = [...el.querySelectorAll('*')].filter((x) => {
+				const r = x.getBoundingClientRect();
+				return r.width > 1 && (r.right > rand.right + 1 || r.left < rand.left - 1);
+			});
+			expect(draussen.map((x) => x.outerHTML.slice(0, 60))).toEqual([]);
+			expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
+			expect(rand.width).toBeLessThanOrEqual(390);
+		} finally {
+			await page.viewport(1280, 800);
+		}
 	});
 });

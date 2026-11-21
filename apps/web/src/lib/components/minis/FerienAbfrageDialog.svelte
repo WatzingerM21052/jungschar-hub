@@ -10,8 +10,12 @@
 	 * P9f2b, Spez. §2.2), Dialog mittel. Je Kind Häkchen je Ferienwoche und
 	 * „Speichern“ (ErfolgKnopf), unten „Wir sind nirgends weg“. Gespeichert
 	 * wird sofort; darum gibt es kein „Abbrechen“ (Muster GewandDialog, Review
-	 * S5), sondern „Fertig“ und das Kreuz. „Fertig“ speichert noch offene
-	 * Häkchen mit; Kreuz und Escape lassen sie verfallen.
+	 * S5), sondern „Fertig“ und das Kreuz.
+	 *
+	 * Review W4: „Fertig“, Kreuz, Escape und Klick daneben speichern alle noch
+	 * offene Häkchen mit (`onfertig` mit den Änderungen, eine Meldung mit
+	 * Rückgängig). „Fertig“ ganz ohne Häkchen ist keine Antwort; das sagt ein
+	 * Hinweis, solange ein Kind noch nicht geantwortet hat.
 	 */
 	let {
 		offen = $bindable(false),
@@ -33,8 +37,8 @@
 		darfNirgends: boolean;
 		onspeichern: (miniId: string, wochen: string[]) => void;
 		onnirgends: () => void;
-		/** Nach „Fertig“ (z. B. Fokus setzen, wenn die Zeile verschwunden ist). */
-		onfertig?: () => void;
+		/** Beim Zugehen (auf jedem Weg): die noch nicht gespeicherten Häkchen je Kind, ggf. leer. */
+		onfertig: (aenderungen: { miniId: string; wochen: string[] }[]) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -57,17 +61,18 @@
 		}
 	});
 	const geantwortet = (miniId: string) =>
-		abfrage.abfrage.antworten.some((a) => a.miniId === miniId);
+		abfrage.kinder.some((k) => k.miniId === miniId && k.geantwortet);
+	const nochOffen = $derived(abfrage.kinder.some((k) => !k.geantwortet));
 	const umschalten = (miniId: string, beginn: string, an: boolean) => {
 		const jetzt = auswahl[miniId] ?? [];
 		auswahl[miniId] = an ? [...jetzt, beginn] : jetzt.filter((b) => b !== beginn);
 	};
 	function fertig() {
-		for (const k of abfrage.kinder) {
-			const a = auswahl[k.miniId] ?? [];
-			if (!gleich(a, k.wochen) && darf(k.miniId)) onspeichern(k.miniId, [...a].sort());
-		}
-		onfertig?.();
+		const aenderungen = abfrage.kinder
+			.map((k) => ({ k, a: auswahl[k.miniId] ?? [] }))
+			.filter(({ k, a }) => !gleich(a, k.wochen) && darf(k.miniId))
+			.map(({ k, a }) => ({ miniId: k.miniId, wochen: [...a].sort() }));
+		onfertig(aenderungen);
 	}
 </script>
 
@@ -82,7 +87,15 @@
 	abbrechen={false}
 	bestaetigenText="Fertig"
 	onbestaetigen={fertig}
+	onschliessen={fertig}
 >
+	{#if nochOffen && !abfrage.nirgends}
+		<p class="hinweis">
+			{fuerKind
+				? 'Niemand weg? Dann „Wir sind nirgends weg“ tippen.'
+				: 'Nicht weg? Dann „Ich bin nirgends weg“ tippen.'} „Fertig“ ohne Häkchen zählt nicht als Antwort.
+		</p>
+	{/if}
 	<div class="kinder">
 		{#each abfrage.kinder as k (k.miniId)}
 			<fieldset class="kind">
@@ -133,6 +146,11 @@
 </Bestaetigung>
 
 <style>
+	.hinweis {
+		margin: 0 0 var(--abstand-3);
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
 	.kinder {
 		display: flex;
 		flex-direction: column;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { lokalIso } from '#lib/demo/minis.ts';
 import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
@@ -1479,13 +1479,44 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		expect(m.rueckgaengig).toBeTypeOf('function');
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		await expect.element(d).not.toBeInTheDocument();
-		expect(teil.getByText('Ferienwochen angeben').elements()).toHaveLength(0);
+		// Review W1: Die Zeile bleibt bis zur Frist, „beantwortet“ und ohne Zahl.
+		await expect.element(zeile.getByText('beantwortet')).toBeVisible();
+		await expect.element(zeile.getByText(`bis ${tagPunkt(frist)} änderbar`)).toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
 			.toHaveTextContent('1× kann nicht');
+		// „Ändern“: die Woche abwählen, „Fertig“ speichert, der Zeitraum ist weg.
+		await zeile.getByRole('button', { name: 'Ferienwochen ändern' }).click();
+		await expect.element(d.getByRole('checkbox', { name: /^Testferien/ })).toBeChecked();
+		await d.getByRole('checkbox', { name: /^Testferien/ }).click();
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		expect(meldungen.liste.at(-1)?.text).toBe('Gespeichert. Danke!');
+		await expect
+			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
+			.toHaveTextContent('Kann nicht eintragen');
 	});
 
-	it('Eltern: „Wir sind nirgends weg“ mit Meldung, die Zeile verschwindet', async () => {
+	it('Review W4: Escape speichert die Häkchen mit einer Meldung und Rückgängig', async () => {
+		abfrageStarten();
+		anmelden('mitglied');
+		await render(Seite);
+		await page.getByRole('button', { name: 'Antworten', exact: true }).click();
+		const d = page.getByRole('dialog', { name: 'Bist du in den Ferien weg?' });
+		await d.getByRole('checkbox', { name: /^Testferien/ }).click();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(d).not.toBeInTheDocument();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Gespeichert. Danke!');
+		await expect
+			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
+			.toHaveTextContent('1× kann nicht');
+		m.rueckgaengig!();
+		await expect
+			.element(page.getByRole('button', { name: 'Wann ich nicht kann' }))
+			.toHaveTextContent('Kann nicht eintragen');
+	});
+
+	it('Eltern: „Wir sind nirgends weg“ mit Meldung, die Zeile steht als beantwortet da', async () => {
 		abfrageStarten();
 		anmelden('eltern');
 		await render(Seite);
@@ -1495,7 +1526,21 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		expect(meldungen.liste.at(-1)?.text).toBe('Danke für die Antwort.');
 		await expect.element(d.getByText('Danke! Ihr seid nirgends weg.')).toBeVisible();
 		await d.getByRole('button', { name: 'Fertig' }).click();
-		expect(page.getByText('Ferienwochen angeben').elements()).toHaveLength(0);
+		const zeile = page.getByRole('listitem').filter({ hasText: 'Ferienwochen angeben' });
+		await expect.element(zeile.getByText('beantwortet')).toBeVisible();
+		await expect.element(zeile.getByRole('button', { name: 'Ferienwochen ändern' })).toBeVisible();
+	});
+
+	it('Review K6: Reiter „Plan“ zeigt auch Familien die Marke „Ferien“', async () => {
+		anmelden('eltern');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		// Startdaten: OÖ-Ferien, die Woche ab 27.12.2026 liegt in den Weihnachtsferien.
+		await expect
+			.poll(() => document.querySelectorAll('.woche .ferien-marke').length)
+			.toBeGreaterThan(0);
+		const marken = [...document.querySelectorAll('.woche .ferien-marke')];
+		expect(marken.map((m) => m.closest('li')?.id).join()).toContain('2026-12-27');
 	});
 
 	it('ohne Abfrage keine Zeile', async () => {

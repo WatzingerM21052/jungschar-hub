@@ -94,7 +94,8 @@
 		nirgendsWeg
 	} from '#lib/demo/minisFerien.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, type Umkehr } from '#lib/demo/zustand.svelte.ts';
+	import { istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { herunterladen } from '#lib/herunterladen.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -108,7 +109,12 @@
 		type Dienstwoche,
 		type Vertretung
 	} from '#lib/minis/dienstwochen.ts';
-	import { bitteAntworten, familienSatz, type AntwortSache } from '#lib/minis/antworten.ts';
+	import {
+		bitteAntworten,
+		familienSatz,
+		offeneAntworten,
+		type AntwortSache
+	} from '#lib/minis/antworten.ts';
 	import { abstandText, dran as dranVon, eigeneDienste, uhrzeit } from '#lib/minis/dran.ts';
 	import { artWortNoetig, PROBE_WORT, wartetAufAntwort } from '#lib/minis/extras.ts';
 	import { PROBE_ICON } from '#lib/minis/symbole.ts';
@@ -518,13 +524,8 @@
 	 * Familie, bis alle eigenen Minis geantwortet haben (oder „nirgends weg“).
 	 */
 	const ferienAbfrage = $derived(meineFerienAbfrage());
-	const ferienBeantwortet = $derived(
-		!!ferienAbfrage &&
-			(ferienAbfrage.nirgends ||
-				ferienAbfrage.kinder.every((k) =>
-					ferienAbfrage.abfrage.antworten.some((a) => a.miniId === k.miniId)
-				))
-	);
+	// Review W2: beantwortet erst, wenn jedes eigene Mini geantwortet hat.
+	const ferienBeantwortet = $derived(!!ferienAbfrage?.beantwortet);
 	const antwortSachen = $derived(
 		minis.length
 			? bitteAntworten({
@@ -550,6 +551,27 @@
 			u ? { rueckgaengig: u } : undefined
 		);
 	}
+	/*
+	 * Review W4: Beim Zugehen (Fertig, Kreuz, Escape) die offenen Häkchen
+	 * speichern, mit einer Meldung und einem gemeinsamen Rückgängig.
+	 */
+	function ferienFertig(aenderungen: { miniId: string; wochen: string[] }[]) {
+		const umkehren: Umkehr[] = [];
+		let fehler = false;
+		for (const x of aenderungen) {
+			const u = ferienAntworten(x.miniId, x.wochen);
+			if (u) umkehren.push(u);
+			else fehler = true;
+		}
+		if (fehler) melden('Das war nicht möglich.');
+		else if (umkehren.length)
+			melden('Gespeichert. Danke!', {
+				rueckgaengig: () => {
+					for (const u of [...umkehren].reverse()) u();
+				}
+			});
+		fokusNachFerien();
+	}
 	function ferienNirgends() {
 		const u = nirgendsWeg();
 		melden(
@@ -558,7 +580,7 @@
 		);
 	}
 	/** Nach „Fertig“: Ist die Zeile weg, kommt der Fokus auf „Bitte antworten“ bzw. „Danach“. */
-	function ferienFertig() {
+	function fokusNachFerien() {
 		setTimeout(() => {
 			if (document.activeElement && document.activeElement !== document.body) return;
 			const ziel = antwortenKopf?.isConnected ? antwortenKopf : danachKopf;
@@ -573,6 +595,8 @@
 	let antwortenKopf = $state<HTMLElement>();
 	let danachKopf = $state<HTMLElement>();
 	const nachAntwort = () => (antwortSachen.length > 1 ? antwortenKopf : danachKopf);
+	// Review W1: Die beantwortete Ferien-Abfrage zählt nicht mit.
+	const antwortenOffen = $derived(offeneAntworten(antwortSachen));
 	const laeuftIn = (id: string) => (an: boolean) => {
 		laeuftAntwort = an ? id : laeuftAntwort === id ? null : laeuftAntwort;
 	};
@@ -604,7 +628,7 @@
 						tage: stand.zustand === 'davor' ? stand.tageBis : tageBisStart(stand.naechster.start)
 					}
 				: undefined;
-		return familienSatz({ dran, antworten: antwortSachen.length, fuerKind });
+		return familienSatz({ dran, antworten: antwortenOffen, fuerKind });
 	});
 
 	// Eine Liste nach Beginn: Vertretungen je Gottesdienst und Extra-Dienste.
@@ -1162,9 +1186,14 @@
 
 <!-- „Bitte antworten“ (P9f2b §0b.3): die Knöpfe je Sache. -->
 {#snippet antwortKnoepfe(s: AntwortSache)}
-	{#if s.art === 'ferien'}
+	{#if s.art === 'ferien' && s.beantwortet}
+		<!-- Review W1: bis zur Frist änderbar. -->
+		<Knopf variante="leise" aria-label="Ferienwochen ändern" onclick={() => (ferienOffen = true)}
+			>Ändern</Knopf
+		>
+	{:else if s.art === 'ferien'}
 		<Knopf
-			variante={antwortSachen.length > 1 ? 'neben' : 'haupt'}
+			variante={antwortenOffen > 1 ? 'neben' : 'haupt'}
 			aria-label="Antworten"
 			onclick={() => (ferienOffen = true)}>Antworten</Knopf
 		>
@@ -1388,6 +1417,7 @@
 		ondrucken={druckAusgabe ? () => window.print() : undefined}
 		onkalender={kalenderTermine.length ? inKalender : undefined}
 		onwahl={(id) => (gewaehlt = id)}
+		ferienwoche={istFerienwocheJetzt}
 	/>
 	{#if druckAusgabe}
 		<PlanDruck

@@ -248,7 +248,9 @@ describe('Neuer Plan: Ferien (P9f2b §2)', () => {
 		await expect
 			.element(page.getByRole('list', { name: 'Ferien' }).getByText('Testferien'))
 			.toBeVisible();
-		await expect.element(page.getByText('Im nächsten Plan liegt 1 Ferienwoche.')).toBeVisible();
+		await expect
+			.element(page.getByText('Im nächsten Plan liegt 1 Woche mit Ferien.'))
+			.toBeVisible();
 	});
 
 	it('nach „Vorschlag erstellen“ trägt genau die Ferienwoche die Marke „Ferien“', async () => {

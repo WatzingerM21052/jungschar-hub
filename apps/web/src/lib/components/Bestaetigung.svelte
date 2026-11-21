@@ -38,6 +38,7 @@
 		gefaehrlich = false,
 		pruefen,
 		onbestaetigen,
+		onschliessen,
 		children,
 		fuss,
 		groesse = 'klein',
@@ -54,6 +55,11 @@
 		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
 		pruefen?: () => boolean;
 		onbestaetigen: () => void;
+		/**
+		 * P9f2b Review W4: wenn der Dialog ohne den Hauptknopf zugeht (Abbrechen,
+		 * Kreuz, Escape, Klick daneben), z. B. um auch dann zu speichern.
+		 */
+		onschliessen?: () => void;
 		children?: Snippet;
 		/** P9f1: eine Zeile über den Knöpfen, die beim Scrollen stehen bleibt (z. B. „4 von 5 da“). */
 		fuss?: Snippet;
@@ -96,8 +102,11 @@
 		}, 0);
 	}
 
+	// Geht der Dialog über den Hauptknopf zu, ist das kein „Schließen“.
+	let perHauptknopf = false;
 	function bestaetigen() {
 		if (pruefen && !pruefen()) return;
+		perHauptknopf = true;
 		offen = false;
 		onbestaetigen();
 	}
@@ -112,6 +121,8 @@
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
 		if (!dialog?.open) offen = false;
+		if (!perHauptknopf) onschliessen?.();
+		perHauptknopf = false;
 		fokusRetten();
 	}}
 	onclick={(e) => {

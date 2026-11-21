@@ -42,6 +42,16 @@ describe('Meldungen', () => {
 		expect(meldungen.liste.map((m) => m.text)).toEqual(['Rückgängig gemacht.']);
 	});
 
+	it('P9f2b K5: Gibt die Umkehr einen Grund zurück, steht der statt „Rückgängig gemacht.“', () => {
+		const id = melden('Gestartet.', {
+			rueckgaengig: () => 'Geht nicht mehr: Es hat schon jemand geantwortet.'
+		});
+		meldungRueckgaengig(id);
+		expect(meldungen.liste.map((m) => m.text)).toEqual([
+			'Geht nicht mehr: Es hat schon jemand geantwortet.'
+		]);
+	});
+
 	it('pausiert, solange Maus oder Fokus auf der Meldung sind', () => {
 		const id = melden('Ausgetragen.', { rueckgaengig: () => {} });
 		vi.advanceTimersByTime(3000);

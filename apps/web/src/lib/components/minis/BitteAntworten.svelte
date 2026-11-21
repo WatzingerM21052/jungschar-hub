@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import ErledigenZeile from '#lib/components/minis/ErledigenZeile.svelte';
 	import { formatTag } from '#lib/format.ts';
-	import type { AntwortSache } from '#lib/minis/antworten.ts';
+	import { offeneAntworten, type AntwortSache } from '#lib/minis/antworten.ts';
 	import { artWortNoetig, PROBE_WORT } from '#lib/minis/extras.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { tagPunkt } from '#lib/minis/ferien.ts';
@@ -42,7 +42,9 @@
 	} = $props();
 	const status = (s: AntwortSache) =>
 		s.art === 'ferien'
-			? { ton: 'wartet' as const, text: 'Ferien' }
+			? s.beantwortet
+				? { ton: 'gut' as const, text: 'beantwortet' }
+				: { ton: 'wartet' as const, text: 'Ferien' }
 			: s.art === 'einteilung'
 				? { ton: 'gut' as const, text: 'eingeteilt' }
 				: artWortNoetig(s.titel, s.probeArt)
@@ -58,6 +60,8 @@
 		if (ziel && sachen.findIndex((s) => s.id === ziel) >= KURZ) alle = true;
 	});
 	const sichtbar = $derived(alle ? sachen : sachen.slice(0, KURZ));
+	// Review W1: Die beantwortete Ferien-Abfrage steht zum Ändern da, zählt aber nicht.
+	const offen = $derived(offeneAntworten(sachen));
 	// P9f2b §2.2: Die Ferien-Abfrage gilt für die ganze Familie; ihr Datum ist die Frist.
 	const titel = (s: AntwortSache) =>
 		s.art === 'ferien'
@@ -67,16 +71,16 @@
 				: s.titel;
 	const meta = (s: AntwortSache) =>
 		s.art === 'ferien'
-			? `bis ${tagPunkt(s.start)}`
+			? `bis ${tagPunkt(s.start)}${s.beantwortet ? ' änderbar' : ''}`
 			: `${formatTag(s.start)} · ${uhrzeit(s.start)} · ${s.ort}`;
 </script>
 
 {#if sachen.length}
 	<section class="teil" aria-labelledby="antworten-{uid}">
 		<h2 class="ueberzeile" id="antworten-{uid}" tabindex="-1" bind:this={kopf}>
-			Bitte antworten<span class="unsichtbar">{TRENNER}</span><span class="zahl"
-				>{sachen.length}</span
-			>
+			Bitte antworten{#if offen}<span class="unsichtbar">{TRENNER}</span><span class="zahl"
+					>{offen}</span
+				>{/if}
 		</h2>
 		<div class="karte">
 			<ul class="sachen" aria-label="Sachen zum Antworten">

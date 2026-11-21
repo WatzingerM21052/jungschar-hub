@@ -4,7 +4,13 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { FerienEingabe } from '#lib/demo/minisFerien.svelte.ts';
-	import { FERIEN_NAME_MAX, ferienFehler, tagPunkt, type Ferien } from '#lib/minis/ferien.ts';
+	import {
+		FERIEN_NAME_MAX,
+		ferienFehler,
+		ferienLueckeText,
+		tagPunkt,
+		type Ferien
+	} from '#lib/minis/ferien.ts';
 
 	/*
 	 * Ferien pflegen im Reiter „Neuer Plan“ (Rework P9f2b, Spez. §2.1): die
@@ -14,11 +20,16 @@
 	 * ergänzen“ für schulautonome Tage, „Zurücksetzen“ auf die OÖ-Tabelle mit
 	 * Rückfrage. Gespeichert wird über die Handler der Seite; `onergaenzen`
 	 * und `onaendern` sagen, ob es geklappt hat (sonst bleibt der Dialog offen).
+	 *
+	 * Review W3: Reicht der Plan über die hinterlegten Ferien hinaus (`luecke`,
+	 * z. B. ab 13.9.2027, weil 2027/28 noch nicht veröffentlicht ist), steht
+	 * ein Warnhinweis da statt still „keine Ferien“.
 	 */
 	let {
 		ferien,
 		von,
 		bis,
+		luecke,
 		onergaenzen,
 		onaendern,
 		onentfernen,
@@ -27,6 +38,8 @@
 		ferien: readonly Ferien[];
 		von: string;
 		bis: string;
+		/** Erster Tag im Plan ohne hinterlegte Ferien. */
+		luecke?: string;
 		onergaenzen: (e: FerienEingabe) => boolean;
 		onaendern: (id: string, e: FerienEingabe) => boolean;
 		onentfernen: (id: string) => void;
@@ -104,8 +117,15 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}
+	{:else if !luecke}
 		<p class="leise">Im Planzeitraum liegen keine Ferien.</p>
+	{/if}
+	{#if luecke}
+		<p class="warnung" role="note">
+			<Icon name="triangle-alert" groesse={16} /><span
+				>{ferienLueckeText(luecke)} Bitte über „Ferien ergänzen“ eintragen.</span
+			>
+		</p>
 	{/if}
 	{#if sortiert.length > imPlan.length || alle}
 		<button
@@ -199,6 +219,22 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: var(--text-klein);
+	}
+	.warnung {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		margin: 0;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-mittel);
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+		font-size: var(--text-klein);
+		font-weight: 600;
+	}
+	.warnung :global(svg) {
+		flex: none;
+		margin-top: 2px;
 	}
 	.liste {
 		list-style: none;

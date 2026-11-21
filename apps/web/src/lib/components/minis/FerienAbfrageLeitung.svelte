@@ -50,14 +50,17 @@
 	} = $props();
 
 	const uid = $props.id();
+	// Fix-Runde: Teilwochen (Ostersonntag/-montag) zählen mit, darum „Wochen mit Ferien“.
 	const anzahlText = $derived(
 		wochen.length === 1
-			? 'Im nächsten Plan liegt 1 Ferienwoche.'
-			: `Im nächsten Plan liegen ${wochen.length} Ferienwochen.`
+			? 'Im nächsten Plan liegt 1 Woche mit Ferien.'
+			: `Im nächsten Plan liegen ${wochen.length} Wochen mit Ferien.`
 	);
-	const offenText = $derived(
-		stand?.offen.length ? `Noch offen: ${stand.offen.map((f) => und(f.namen)).join('; ')}` : ''
-	);
+	/** Review K2: bis 6 Familien mit Namen, darüber die Zahl und „Namen zeigen“. */
+	const NAMEN_MAX = 6;
+	let namenZeigen = $state(false);
+	const offenNamen = $derived(stand?.offen.map((f) => und(f.namen)).join('; ') ?? '');
+	const offenKurz = $derived((stand?.offen.length ?? 0) <= NAMEN_MAX);
 
 	let fragenOffen = $state(false);
 	let frist = $state('');
@@ -85,7 +88,23 @@
 		</div>
 		{#if stand}
 			<p class="stand">{abfrageStandText(stand.geantwortet, stand.gesamt)}</p>
-			{#if offenText}<p class="leise">{offenText}</p>{/if}
+			{#if stand.offen.length && offenKurz}
+				<p class="leise">Noch offen: {offenNamen}</p>
+			{:else if stand.offen.length}
+				<p class="leise">Noch offen: {stand.offen.length} Familien</p>
+				<button
+					type="button"
+					class="aufklappen"
+					aria-expanded={namenZeigen}
+					aria-controls="offen-{uid}"
+					onclick={() => (namenZeigen = !namenZeigen)}
+					>{namenZeigen ? 'Namen ausblenden' : 'Namen zeigen'}<Icon
+						name={namenZeigen ? 'chevron-up' : 'chevron-down'}
+						groesse={16}
+					/></button
+				>
+				<p class="leise" id="offen-{uid}" hidden={!namenZeigen}>{offenNamen}</p>
+			{/if}
 		{/if}
 		<div class="knoepfe">
 			{#if darfErinnern}
@@ -127,7 +146,7 @@
 >
 	<div class="dialog-spalten">
 		<div class="spalte">
-			<h3 class="klein">Ferienwochen im Plan</h3>
+			<h3 class="klein">Wochen mit Ferien im Plan</h3>
 			<ul class="wochen">
 				{#each wochen as w (w.beginn)}
 					<li>
@@ -197,6 +216,23 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: var(--text-klein);
+	}
+	.aufklappen {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		align-self: flex-start;
+		min-height: 44px;
+		padding: 0 var(--abstand-1);
+		border: none;
+		background: none;
+		color: var(--navigation);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.aufklappen:hover {
+		text-decoration: underline;
 	}
 	.knoepfe {
 		display: flex;

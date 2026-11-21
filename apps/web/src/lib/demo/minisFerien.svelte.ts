@@ -17,8 +17,11 @@ import { tagPlus, wochenBeginn, wochenEnde } from '../minis/dienstwochen';
 import {
 	abfrageOffen,
 	abfrageStand,
+	abfrageTage,
+	abfrageWochenIm,
 	darfErinnern,
 	ferienFehler,
+	ferienLuecke,
 	ferienWochen,
 	fristFehler,
 	OOE_FERIEN,
@@ -30,7 +33,13 @@ import {
 } from '../minis/ferien';
 import { meineMiniIds } from './familie.svelte';
 import type { MiniZeitraum } from './minis';
-import { alleMinis, darfPlanFuehren, istMeinMini, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleGottesdienste,
+	alleMinis,
+	darfPlanFuehren,
+	istMeinMini,
+	jetztLokal
+} from './minisAktionen.svelte';
 import { zeitraumMitExtras } from './minisExtras.svelte';
 import { fruehesterStart, WOCHEN_MAX } from './minisPlanAktionen.svelte';
 import {
@@ -52,9 +61,6 @@ const familieVon = (id: string) => {
 	return m ? (m.familie ?? m.id) : undefined;
 };
 const meineAktiven = () => meineMiniIds().filter((id) => istMeinMini(id));
-const meineFamilien = () =>
-	[...new Set(meineAktiven().map(familieVon))].filter((f): f is string => !!f);
-
 /** P9f2b S8: Reiter „Meine Wochen“, Fokus auf die Zeile in „Bitte antworten“. */
 export const FERIEN_PFAD = '/minis?bereich=meine#antwort-ferien';
 
@@ -96,8 +102,10 @@ export function ferienAendern(id: string, e: FerienEingabe): Umkehr | null {
 	const nachher = kopie(f);
 	return () => {
 		const jetzt = demo.minisFerien.find((x) => x.id === id);
-		// Nur, solange die Ferien seither unverändert sind.
-		if (jetzt && gleich(jetzt, nachher)) Object.assign(jetzt, vorher);
+		// Nur, solange die Ferien seither unverändert sind (Review K5: sonst sagen, warum).
+		if (!jetzt || !gleich(jetzt, nachher))
+			return 'Geht nicht mehr: Die Ferien wurden inzwischen geändert.';
+		Object.assign(jetzt, vorher);
 	};
 }
 
@@ -146,6 +154,20 @@ export const ferienwochenImPlan = (anzahl?: number, ab?: string): FerienWoche[] 
 	return ferienWochen(demo.minisFerien, z.von, z.bis);
 };
 
+const gottesdienstTage = () => alleGottesdienste().map((g) => g.start.slice(0, 10));
+
+/** Wochen, nach denen die Abfrage fragt: Ferienwochen und Teilwochen mit Gottesdienst in den Ferien. */
+export const abfrageWochenImPlan = (anzahl?: number, ab?: string): FerienWoche[] => {
+	const z = planZeitraum(anzahl, ab);
+	return abfrageWochenIm(demo.minisFerien, gottesdienstTage(), z.von, z.bis);
+};
+
+/** Review W3: ab wann im Planzeitraum keine Ferien hinterlegt sind (sonst `undefined`). */
+export const ferienLueckeImPlan = (anzahl?: number, ab?: string): string | undefined => {
+	const z = planZeitraum(anzahl, ab);
+	return ferienLuecke(demo.minisFerien, z.von, z.bis);
+};
+
 // ── Abfrage (Leitung) ───────────────────────────────────────────
 
 export const offeneAbfrage = (): FerienAbfrage | undefined =>
@@ -155,7 +177,7 @@ export const offeneAbfrage = (): FerienAbfrage | undefined =>
 export const abfrageWochen = (a: FerienAbfrage): FerienWoche[] =>
 	a.wochen.map(
 		(b) =>
-			ferienWochen(demo.minisFerien, b, b)[0] ?? {
+			abfrageWochenIm(demo.minisFerien, gottesdienstTage(), b, b)[0] ?? {
 				beginn: b,
 				ferienId: '',
 				name: 'Ferien',
@@ -165,7 +187,7 @@ export const abfrageWochen = (a: FerienAbfrage): FerienWoche[] =>
 
 export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umkehr | null {
 	if (!darfPlanFuehren() || offeneAbfrage()) return null;
-	const wochen = ferienwochenImPlan(anzahl, ab).map((w) => w.beginn);
+	const wochen = abfrageWochenImPlan(anzahl, ab).map((w) => w.beginn);
 	if (!wochen.length || fristFehler(frist, heute(), planZeitraum(anzahl, ab).von)) return null;
 	const id = neueId('fa');
 	demo.minisFerienAbfragen.push({
@@ -173,20 +195,22 @@ export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umk
 		wochen,
 		frist,
 		gestartet: jetztLokal(),
-		antworten: [],
-		nirgends: []
+		antworten: []
 	});
 	glockeMelden({
 		id: `minis-ferien:${id}`,
 		art: 'minis',
 		text: glockeText(frist),
 		pfad: FERIEN_PFAD,
-		an: alleMinis().flatMap((m) => kennungenFuerKind(m.id))
+		an: alleMinis().flatMap((m) => kennungenFuerKind(m.id)),
+		// Review K7: nach der Frist verschwindet die Glocke.
+		bis: frist
 	});
-	// Zurück nur, solange noch niemand geantwortet hat.
+	// Zurück nur, solange noch niemand geantwortet hat (Review K5: sonst sagen, warum).
 	return () => {
 		const a = demo.minisFerienAbfragen.find((x) => x.id === id);
-		if (!a || a.antworten.length || a.nirgends.length) return;
+		if (!a) return;
+		if (a.antworten.length) return 'Geht nicht mehr: Es hat schon jemand geantwortet.';
 		demo.minisFerienAbfragen = demo.minisFerienAbfragen.filter((x) => x.id !== id);
 		meldungenEntfernen(`minis-ferien:${id}`);
 	};
@@ -197,11 +221,19 @@ export function abfrageBeenden(): Umkehr | null {
 	const a = offeneAbfrage();
 	if (!darfPlanFuehren() || !a) return null;
 	const id = a.id;
+	const praefix = `minis-ferien:${id}`;
+	// Review K4: Die Glocken kommen mit „Rückgängig“ zurück.
+	const glocken = kopie(
+		demo.meldungen.filter((m) => m.id === praefix || m.id.startsWith(`${praefix}:`))
+	);
 	a.beendet = jetztLokal();
-	meldungenEntfernen(`minis-ferien:${id}`);
+	meldungenEntfernen(praefix);
 	return () => {
 		const x = demo.minisFerienAbfragen.find((y) => y.id === id);
-		if (x) delete x.beendet;
+		if (!x) return;
+		delete x.beendet;
+		const da = demo.meldungen.map((m) => m.id);
+		demo.meldungen = [...demo.meldungen, ...glocken.filter((m) => !da.includes(m.id))];
 	};
 }
 
@@ -216,8 +248,11 @@ function familienDerMinis(): Map<string, { id: string; name: string }[]> {
 	return gruppen;
 }
 
+const nurIds = (gruppen: Map<string, { id: string }[]>): Map<string, string[]> =>
+	new Map([...gruppen].map(([f, minis]) => [f, minis.map((m) => m.id)]));
+
 function offeneFamilien(a: FerienAbfrage): string[] {
-	return abfrageStand(a, [...familienDerMinis().keys()]).offen;
+	return abfrageStand(a, nurIds(familienDerMinis())).offen;
 }
 
 export function darfAbfrageErinnern(): boolean {
@@ -254,7 +289,7 @@ export function abfrageStandJetzt(): AbfrageStand | undefined {
 	const a = offeneAbfrage();
 	if (!darfPlanFuehren() || !a) return undefined;
 	const gruppen = familienDerMinis();
-	const stand = abfrageStand(a, [...gruppen.keys()]);
+	const stand = abfrageStand(a, nurIds(gruppen));
 	return {
 		geantwortet: stand.geantwortet.length,
 		gesamt: gruppen.size,
@@ -270,25 +305,38 @@ export function abfrageStandJetzt(): AbfrageStand | undefined {
 export type MeineFerienAbfrage = {
 	abfrage: FerienAbfrage;
 	wochen: FerienWoche[];
-	kinder: { miniId: string; wochen: string[] }[];
-	/** Alle eigenen Familien haben „nirgends weg“ gesagt. */
+	/**
+	 * Je eigenem Mini: die Wochen „weg“ (aus den Zeiträumen der Abfrage, Review
+	 * K3: über „Wann … nicht kann“ Gelöschtes zählt nicht mehr) und ob es
+	 * geantwortet hat.
+	 */
+	kinder: { miniId: string; wochen: string[]; geantwortet: boolean }[];
+	/** Alle eigenen Minis haben geantwortet (Review W2). */
+	beantwortet: boolean;
+	/** Alle haben geantwortet, keines ist weg. */
 	nirgends: boolean;
 };
 
 export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 	if (demo.rolle === 'leitung') return undefined;
 	const a = offeneAbfrage();
-	const kinder = meineAktiven();
-	if (!a || !kinder.length) return undefined;
-	const familien = meineFamilien();
+	const minis = meineAktiven();
+	if (!a || !minis.length) return undefined;
+	const kinder = minis.map((miniId) => {
+		const zeiten = demo.zeitraeume.filter((z) => z.miniId === miniId && z.ausAbfrage === a.id);
+		return {
+			miniId,
+			wochen: a.wochen.filter((b) => zeiten.some((z) => wochenBeginn(z.von) === b)),
+			geantwortet: a.antworten.some((x) => x.miniId === miniId)
+		};
+	});
+	const beantwortet = kinder.every((k) => k.geantwortet);
 	return {
 		abfrage: kopie(a),
 		wochen: abfrageWochen(a),
-		kinder: kinder.map((miniId) => ({
-			miniId,
-			wochen: [...(a.antworten.find((x) => x.miniId === miniId)?.wochen ?? [])]
-		})),
-		nirgends: familien.length > 0 && familien.every((f) => a.nirgends.includes(f))
+		kinder,
+		beantwortet,
+		nirgends: beantwortet && kinder.every((k) => !k.wochen.length)
 	};
 }
 
@@ -317,18 +365,19 @@ export function ferienAntworten(miniId: string, wochen: readonly string[]): Umke
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
 	const auswahl = [...new Set(wochen)].sort();
 	const alteAntworten = kopie(a.antworten);
-	const alteNirgends = kopie(a.nirgends);
 	const alteZeitraeume = abfrageZeitraeumeWeg(a, miniId);
+	const wochenInfo = abfrageWochen(a);
 
 	const zurueck: Umkehr[] = [];
 	const ruecknahme = () => {
 		for (const u of [...zurueck].reverse()) u();
 		demo.zeitraeume.push(...alteZeitraeume);
 		a.antworten = alteAntworten;
-		a.nirgends = alteNirgends;
 	};
 	for (const b of auswahl) {
-		const u = zeitraumMitExtras(miniId, b, wochenEnde(b), a.id);
+		const w = wochenInfo.find((x) => x.beginn === b);
+		const { von, bis } = w ? abfrageTage(w) : { von: b, bis: wochenEnde(b) };
+		const u = zeitraumMitExtras(miniId, von, bis, a.id);
 		if (!u) {
 			ruecknahme();
 			return null;
@@ -337,7 +386,6 @@ export function ferienAntworten(miniId: string, wochen: readonly string[]): Umke
 	}
 	const antwort: FerienAntwort = { familie, miniId, wochen: auswahl, am: jetztLokal() };
 	a.antworten = [...a.antworten.filter((x) => x.miniId !== miniId), antwort];
-	a.nirgends = a.nirgends.filter((f) => f !== familie);
 	const id = a.id;
 	return () => {
 		const x = demo.minisFerienAbfragen.find((y) => y.id === id);
@@ -345,30 +393,32 @@ export function ferienAntworten(miniId: string, wochen: readonly string[]): Umke
 		for (const u of [...zurueck].reverse()) u();
 		demo.zeitraeume.push(...alteZeitraeume);
 		x.antworten = alteAntworten;
-		x.nirgends = alteNirgends;
 	};
 }
 
 export const darfNirgendsWeg = (): boolean => meineAktiven().length > 0 && !!offeneAbfrage();
 
-/** „Wir sind nirgends weg“: eigene Antworten und ihre Zeiträume weg, Familien in `nirgends`. */
+/**
+ * „Wir sind nirgends weg“: je eigenem Mini eine Antwort ohne Wochen, die
+ * Zeiträume aus dieser Abfrage fallen weg (Review W2: gilt nur für die
+ * eigenen Minis, nicht für die ganze Familie).
+ */
 export function nirgendsWeg(): Umkehr | null {
 	const a = offeneAbfrage();
 	if (!a || !darfNirgendsWeg()) return null;
 	const kinder = meineAktiven();
-	const familien = meineFamilien();
 	const alteAntworten = kopie(a.antworten);
-	const alteNirgends = kopie(a.nirgends);
 	const alteZeitraeume = kinder.flatMap((k) => abfrageZeitraeumeWeg(a, k));
-	a.antworten = a.antworten.filter((x) => !kinder.includes(x.miniId));
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
-	a.nirgends = [...new Set([...a.nirgends, ...familien])];
+	const am = jetztLokal();
+	a.antworten = [
+		...a.antworten.filter((x) => !kinder.includes(x.miniId)),
+		...kinder.map((miniId) => ({ familie: familieVon(miniId) ?? miniId, miniId, wochen: [], am }))
+	];
 	const id = a.id;
 	return () => {
 		const x = demo.minisFerienAbfragen.find((y) => y.id === id);
 		if (!x) return;
 		demo.zeitraeume.push(...alteZeitraeume);
 		x.antworten = alteAntworten;
-		x.nirgends = alteNirgends;
 	};
 }

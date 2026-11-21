@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitteAntworten, familienSatz } from './antworten';
+import { bitteAntworten, familienSatz, offeneAntworten } from './antworten';
 import type { ExtraDienst, ExtraTermin, ProbenAntwort } from './extras';
 
 /*
@@ -109,7 +109,7 @@ describe('bitteAntworten', () => {
 		]);
 	});
 
-	it('P9f2b §2.2: offene Ferien-Abfrage nach Frist einsortiert, beantwortet nicht', () => {
+	it('P9f2b §2.2: offene Ferien-Abfrage nach Frist einsortiert, beantwortet zuletzt', () => {
 		const ferien = { abfrageId: 'fa1', frist: '2026-11-27', beantwortet: false };
 		const sachen = bitteAntworten({ minis: ['k-a'], proben, antworten: [], extras: [], ferien });
 		expect(sachen.map((s) => s.id)).toEqual(['probe-p-1-k-a', 'ferien', 'probe-p-2-k-a']);
@@ -117,16 +117,21 @@ describe('bitteAntworten', () => {
 			art: 'ferien',
 			id: 'ferien',
 			abfrageId: 'fa1',
-			start: '2026-11-27'
+			start: '2026-11-27',
+			beantwortet: false
 		});
+		expect(offeneAntworten(sachen)).toBe(3);
+		// Review W1: beantwortet bleibt sie bis zur Frist (änderbar), zuletzt und ohne zu zählen.
 		const fertig = bitteAntworten({
 			minis: ['k-a'],
-			proben: [],
+			proben,
 			antworten: [],
 			extras: [],
 			ferien: { ...ferien, beantwortet: true }
 		});
-		expect(fertig).toEqual([]);
+		expect(fertig.map((s) => s.id)).toEqual(['probe-p-1-k-a', 'probe-p-2-k-a', 'ferien']);
+		expect(fertig.at(-1)).toMatchObject({ art: 'ferien', beantwortet: true });
+		expect(offeneAntworten(fertig)).toBe(2);
 	});
 
 	it('ohne eigene Minis leer', () => {

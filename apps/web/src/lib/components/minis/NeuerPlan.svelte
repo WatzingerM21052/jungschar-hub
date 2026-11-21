@@ -17,7 +17,8 @@
 		ferienEntfernen,
 		ferienErgaenzen,
 		ferienJetzt,
-		ferienwochenImPlan,
+		abfrageWochenImPlan,
+		ferienLueckeImPlan,
 		ferienZuruecksetzen,
 		offeneAbfrage,
 		planZeitraum,
@@ -105,7 +106,9 @@
 	const heute = jetztLokal().slice(0, 10);
 	const ferien = $derived(ferienJetzt());
 	const zeitraum = $derived(planZeitraum(anzahl, start));
-	const ferienwochen = $derived(ferienwochenImPlan(anzahl, start));
+	// Fix-Runde: gefragt wird auch nach Teilwochen mit Gottesdienst in den Ferien (Ostern, Pfingsten).
+	const ferienwochen = $derived(abfrageWochenImPlan(anzahl, start));
+	const ferienLuecke = $derived(ferienLueckeImPlan(anzahl, start));
 	const abfrage = $derived(offeneAbfrage());
 	const abfrageStand = $derived(abfrageStandJetzt());
 	const erinnernMoeglich = $derived(darfAbfrageErinnern());
@@ -415,6 +418,7 @@
 			{ferien}
 			von={zeitraum.von}
 			bis={zeitraum.bis}
+			luecke={ferienLuecke}
 			onergaenzen={ferienNeu}
 			onaendern={ferienGeaendert}
 			onentfernen={ferienWeg}

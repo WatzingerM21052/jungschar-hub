@@ -64,7 +64,9 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 	await direktAls(page, 'minis', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Neuer Plan' }).check();
 	const ferien = page.getByRole('region', { name: 'Ferien', exact: true });
-	await expect(ferien.getByText(/^Im nächsten Plan lieg(t|en) \d+ Ferienwoche/)).toBeVisible();
+	await expect(
+		ferien.getByText(/^Im nächsten Plan lieg(t|en) \d+ Wochen? mit Ferien/)
+	).toBeVisible();
 	await ferien.getByRole('button', { name: 'Familien nach Ferien fragen' }).click();
 	await page
 		.getByRole('dialog', { name: 'Familien nach Ferien fragen' })
@@ -88,7 +90,9 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 	await d.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: /^Gespeichert\. Danke!/ })).toBeVisible();
 	await d.getByRole('button', { name: 'Fertig' }).click();
-	await expect(zeile).toHaveCount(0);
+	// Review W1: Die Zeile bleibt bis zur Frist, beantwortet und mit „Ändern“.
+	await expect(zeile.getByText('beantwortet')).toBeVisible();
+	await expect(zeile.getByRole('button', { name: 'Ferienwochen ändern' })).toBeVisible();
 
 	// Die Leitung sieht den Stand, der Vorschlag trägt die Marke „Ferien“.
 	await alsMarkusZumPlan(page);

@@ -96,6 +96,15 @@ async function fokusIn(wo: Locator) {
 const texte = (page: Page, namen: (string | RegExp)[]) =>
 	Promise.all(namen.map((n) => page.getByRole('region', { name: n }).first().innerText()));
 
+/*
+ * Review Block 2 (K1): §0b.4 verlangt 390 px. Das Projekt „handy“ ist ein
+ * Pixel 7 (412 px); hier gilt für alle Minis-Dialoge 390 × 844, Touch und
+ * Pixeldichte bleiben.
+ */
+test.beforeEach(async ({ page }, info) => {
+	if (info.project.name === 'handy') await page.setViewportSize({ width: 390, height: 844 });
+});
+
 test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
 	const main = page.getByRole('main');
@@ -532,4 +541,24 @@ test('Ferien (P9f2b Block 2): Dialoge der Leitung und der Familie', async ({ pag
 		'Fertig'
 	);
 	await expect(zeile).toBeVisible();
+
+	// Eltern (ihr-Form mit Name je Kind und „Speichern für …“): breiter als die du-Form.
+	await kontoWechseln(page, /Elternteil/);
+	await expect(page).toHaveURL(/\/$/);
+	await ueberAktivitaeten(page, 'Minis');
+	const zeileEltern = page
+		.getByRole('region', { name: /^Bitte antworten/ })
+		.getByRole('listitem')
+		.filter({ hasText: 'Ferienwochen angeben' });
+	const eltern = await pruefen(
+		page,
+		() => zeileEltern.getByRole('button', { name: 'Antworten' }).click(),
+		'Seid ihr in den Ferien weg?',
+		'mittel',
+		null
+	);
+	await expect(eltern.getByRole('group', { name: 'Jonas' })).toBeVisible();
+	await expect(eltern.getByRole('button', { name: 'Speichern für Jonas' })).toBeVisible();
+	await eltern.getByRole('button', { name: 'Fertig' }).click();
+	await expect(zeileEltern).toBeVisible();
 });

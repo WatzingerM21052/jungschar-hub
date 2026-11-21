@@ -61,6 +61,12 @@ describe('zusammenfuehren', () => {
 		).toEqual([]);
 	});
 
+	it('P9f2b K7: mit `bis` nur bis einschließlich diesem Tag', () => {
+		const m = (bis: string) => ({ ...gespeichert('f', ['k-sophie'], vor(MIN)), bis });
+		expect(zusammenfuehren([m('2026-11-09')], [], ['k-sophie'], jetzt)).toHaveLength(1);
+		expect(zusammenfuehren([m('2026-11-08')], [], ['k-sophie'], jetzt)).toEqual([]);
+	});
+
 	it('gibt Meldungen ohne Empfänger- und Auslöserfelder zurück', () => {
 		const [m] = zusammenfuehren(
 			[gespeichert('a', ['k-sophie'], vor(MIN), 'p-katrin')],

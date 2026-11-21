@@ -58,7 +58,20 @@ export function ferienTage(ferien: readonly Ferien[], beginn: string): number {
 export const istFerienwoche = (ferien: readonly Ferien[], beginn: string): boolean =>
 	ferienTage(ferien, beginn) >= FERIEN_TAGE_MIN;
 
-export type FerienWoche = { beginn: string; ferienId: string; name: string; nummer: number };
+/**
+ * Eine Woche der Ferien-Abfrage. Ferienwochen haben eine Nummer ab
+ * Ferienbeginn; Teilwochen (Fix-Runde Block 2: ein Sonntag oder Gottesdienst
+ * in den Ferien, z. B. Ostersonntag/-montag) haben `nummer` 0 und `von`/`bis`,
+ * die Ferientage dieser Woche.
+ */
+export type FerienWoche = {
+	beginn: string;
+	ferienId: string;
+	name: string;
+	nummer: number;
+	von?: string;
+	bis?: string;
+};
 
 /** Die Ferien mit den meisten Tagen in der Woche (bei Gleichstand die früheren). */
 function zuordnung(ferien: readonly Ferien[], beginn: string): Ferien | undefined {
@@ -87,11 +100,81 @@ export function ferienWochen(ferien: readonly Ferien[], von: string, bis: string
 export const tagPunkt = (tag: string): string =>
 	`${Number(tag.slice(8, 10))}.${Number(tag.slice(5, 7))}.`;
 
-/** 'Weihnachtsferien · 2. Woche (3.1.–9.1.)'; ohne Nummer nur Name und Zeit. */
+/** Die Tage, die eine Antwort „weg“ als „kann nicht“ einträgt: ganze Woche bzw. die Ferientage. */
+export const abfrageTage = (w: FerienWoche): { von: string; bis: string } => ({
+	von: w.von ?? w.beginn,
+	bis: w.bis ?? wochenEnde(w.beginn)
+});
+
+/**
+ * 'Weihnachtsferien · 2. Woche (3.1.–9.1.)'; Teilwoche 'Osterferien · 28.3.–29.3.'
+ * (ein Tag: 'Osterferien · 29.3.'); ohne Nummer sonst nur Name und Zeit.
+ */
 export const ferienWocheText = (w: FerienWoche): string => {
+	if (w.von && w.bis)
+		return `${w.name} · ${w.von === w.bis ? tagPunkt(w.von) : `${tagPunkt(w.von)}–${tagPunkt(w.bis)}`}`;
 	const zeit = `(${tagPunkt(w.beginn)}–${tagPunkt(wochenEnde(w.beginn))})`;
 	return w.nummer > 0 ? `${w.name} · ${w.nummer}. Woche ${zeit}` : `${w.name} ${zeit}`;
 };
+
+/**
+ * Wochen der Ferien-Abfrage (Fix-Runde Block 2): alle Ferienwochen, dazu jede
+ * Woche, deren Sonntag oder einer ihrer Gottesdienste (`gottesdienstTage`) in
+ * Ferien liegt, z. B. Ostersonntag/-montag oder die Christmette. Sonntage vor
+ * bzw. nach Ferien von Mo bis Sa bleiben draußen (Spez. §2.1).
+ */
+export function abfrageWochenIm(
+	ferien: readonly Ferien[],
+	gottesdienstTage: readonly string[],
+	von: string,
+	bis: string
+): FerienWoche[] {
+	const voll = ferienWochen(ferien, von, bis);
+	const liste = [...voll];
+	for (let b = wochenBeginn(von); b <= bis; b = tagPlus(b, 7)) {
+		if (voll.some((w) => w.beginn === b)) continue;
+		const ende = wochenEnde(b);
+		const tage = [b, ...gottesdienstTage.filter((t) => t >= b && t <= ende)];
+		const erster = tage.find((t) => inFerien(ferien, t));
+		if (!erster) continue;
+		const f = ferien.find((x) => x.von <= erster && erster <= x.bis)!;
+		const frei = Array.from({ length: 7 }, (_, i) => tagPlus(b, i)).filter((t) =>
+			inFerien(ferien, t)
+		);
+		liste.push({
+			beginn: b,
+			ferienId: f.id,
+			name: f.name,
+			nummer: 0,
+			von: frei[0],
+			bis: frei.at(-1)
+		});
+	}
+	return liste.sort((a, b) => a.beginn.localeCompare(b.beginn));
+}
+
+/**
+ * Review W3: der erste Tag im Planzeitraum, für den keine Ferien mehr
+ * hinterlegt sind (der Tag nach den letzten hinterlegten Ferien); ohne
+ * hinterlegte Ferien `von`. `undefined`, wenn der Plan davor endet.
+ */
+export function ferienLuecke(
+	ferien: readonly Ferien[],
+	von: string,
+	bis: string
+): string | undefined {
+	if (!ferien.length) return von;
+	const bekannt = ferien
+		.map((f) => f.bis)
+		.sort()
+		.at(-1)!;
+	if (bis <= bekannt) return undefined;
+	const ab = tagPlus(bekannt, 1);
+	return ab > von ? ab : von;
+}
+
+export const ferienLueckeText = (ab: string): string =>
+	`Ab ${tagPunkt(ab)}${ab.slice(0, 4)} sind noch keine Ferien hinterlegt.`;
 
 /** Eingabe der Leitung beim Ergänzen oder Ändern; `null` = in Ordnung. */
 export function ferienFehler(e: { name: string; von: string; bis: string }): string | null {
@@ -112,9 +195,8 @@ export type FerienAbfrage = {
 	/** Letzter Tag zum Antworten (einschließlich). */
 	frist: string;
 	gestartet: string;
+	/** Je Kind; „nirgends weg“ ist eine Antwort ohne Wochen (Review W2). */
 	antworten: FerienAntwort[];
-	/** Familien, die „nirgends weg“ gesagt haben. */
-	nirgends: string[];
 	beendet?: string;
 	/** Tag der letzten Erinnerung. */
 	erinnert?: string;
@@ -139,13 +221,19 @@ export function fristFehler(frist: string, heute: string, ersterSonntag: string)
 	return null;
 }
 
-/** Wer von `familien` schon geantwortet hat (je Kind oder „nirgends weg“); andere zählen nicht. */
+/** Review W2: Eine Familie hat geantwortet, wenn jedes ihrer Minis eine Antwort hat. */
+export const familieGeantwortet = (a: FerienAbfrage, minis: readonly string[]): boolean =>
+	minis.length > 0 && minis.every((m) => a.antworten.some((x) => x.miniId === m));
+
+/** Stand je Familie (Familie → ihre Minis); dieselbe Regel wie bei der Familie. */
 export function abfrageStand(
 	a: FerienAbfrage,
-	familien: readonly string[]
+	familien: ReadonlyMap<string, readonly string[]>
 ): { geantwortet: string[]; offen: string[] } {
-	const ja = (f: string) => a.nirgends.includes(f) || a.antworten.some((x) => x.familie === f);
-	return { geantwortet: familien.filter(ja), offen: familien.filter((f) => !ja(f)) };
+	const geantwortet: string[] = [];
+	const offen: string[] = [];
+	for (const [f, minis] of familien) (familieGeantwortet(a, minis) ? geantwortet : offen).push(f);
+	return { geantwortet, offen };
 }
 
 export const abfrageStandText = (geantwortet: number, gesamt: number): string =>

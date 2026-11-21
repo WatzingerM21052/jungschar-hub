@@ -4,7 +4,12 @@ import {
 	abfrageOffen,
 	abfrageStand,
 	abfrageStandText,
+	abfrageTage,
+	abfrageWochenIm,
 	darfErinnern,
+	familieGeantwortet,
+	ferienLuecke,
+	ferienLueckeText,
 	ferienBisher,
 	ferienFehler,
 	ferienTage,
@@ -91,7 +96,6 @@ describe('Ferien-Abfrage (P9f2b §2.2)', () => {
 		frist: '2026-11-27',
 		gestartet: '2026-11-20T10:00',
 		antworten: [],
-		nirgends: [],
 		...mehr
 	});
 	it('Frist: Vorschlag heute + 7, mindestens morgen, vor dem ersten Plan-Sonntag', () => {
@@ -112,18 +116,29 @@ describe('Ferien-Abfrage (P9f2b §2.2)', () => {
 		expect(abfrageOffen(a(), '2026-11-28')).toBe(false);
 		expect(abfrageOffen(a({ beendet: '2026-11-21T08:00' }), '2026-11-21')).toBe(false);
 	});
-	it('Stand je Familie, Text, Erinnern höchstens einmal am Tag', () => {
-		const x = a({
-			antworten: [
-				{ familie: 'f1', miniId: 'k-a', wochen: [], am: '2026-11-21T10:00' },
-				{ familie: 'fremd', miniId: 'k-z', wochen: [], am: '2026-11-21T10:00' }
-			],
-			nirgends: ['f2']
+	it('Stand je Familie: geantwortet erst, wenn alle ihre Minis geantwortet haben (Review W2)', () => {
+		const antwort = (miniId: string) => ({
+			familie: 'x',
+			miniId,
+			wochen: [],
+			am: '2026-11-21T10:00'
 		});
-		expect(abfrageStand(x, ['f1', 'f2', 'f3'])).toEqual({
+		const x = a({ antworten: [antwort('k-a'), antwort('k-b'), antwort('k-c'), antwort('k-z')] });
+		const familien = new Map([
+			['f1', ['k-a']],
+			['f2', ['k-b', 'k-c']],
+			['f3', ['k-d', 'k-e']],
+			['f4', ['k-f']]
+		]);
+		// f3: nur eines von zwei Kindern hat geantwortet → offen.
+		x.antworten.push(antwort('k-d'));
+		expect(abfrageStand(x, familien)).toEqual({
 			geantwortet: ['f1', 'f2'],
-			offen: ['f3']
+			offen: ['f3', 'f4']
 		});
+		expect(familieGeantwortet(x, ['k-d', 'k-e'])).toBe(false);
+		expect(familieGeantwortet(x, ['k-b', 'k-c'])).toBe(true);
+		expect(familieGeantwortet(x, [])).toBe(false);
 		expect(abfrageStandText(8, 12)).toBe('8 von 12 Familien haben geantwortet');
 		expect(abfrageStandText(1, 12)).toBe('1 von 12 Familien hat geantwortet');
 		expect(abfrageStandText(1, 1)).toBe('1 von 1 Familie hat geantwortet');
@@ -149,5 +164,61 @@ describe('Ferien-Abfrage (P9f2b §2.2)', () => {
 		const z = ferienBisher(wochen, [W, S], '2026-01-01', '2027-03-01');
 		expect(z.get('k-a')).toBe(1);
 		expect(z.get('k-b')).toBe(1);
+	});
+});
+
+describe('Ferien-Abfrage: Gottesdienste in den Ferien (Fix-Runde Block 2)', () => {
+	const O: Ferien = { id: 'o', name: 'Osterferien', von: '2027-03-20', bis: '2027-03-29' };
+	const P: Ferien = { id: 'p', name: 'Pfingstferien', von: '2027-05-15', bis: '2027-05-17' };
+	it('Ostersonntag/-montag und Pfingstsonntag/-montag kommen dazu, nur mit den Ferientagen', () => {
+		const wochen = abfrageWochenIm([S, O, P], [], '2027-02-07', '2027-05-29');
+		expect(wochen.map((w) => w.beginn)).toEqual([
+			'2027-02-14',
+			'2027-03-21',
+			'2027-03-28',
+			'2027-05-16'
+		]);
+		const ostern = wochen[2];
+		expect(ostern).toMatchObject({
+			ferienId: 'o',
+			nummer: 0,
+			von: '2027-03-28',
+			bis: '2027-03-29'
+		});
+		expect(ferienWocheText(ostern)).toBe('Osterferien · 28.3.–29.3.');
+		expect(abfrageTage(ostern)).toEqual({ von: '2027-03-28', bis: '2027-03-29' });
+		expect(abfrageTage(wochen[0])).toEqual({ von: '2027-02-14', bis: '2027-02-20' });
+		expect(ferienWocheText(wochen[3])).toBe('Pfingstferien · 16.5.–17.5.');
+	});
+	it('Sonntage vor bzw. nach Mo–Sa-Ferien bleiben draußen (Spez.)', () => {
+		// Semesterferien Mo–Sa: 14.2. ist Ferienwoche (6 Tage), der 21.2. nicht.
+		expect(abfrageWochenIm([S], [], '2027-02-14', '2027-02-27').map((w) => w.beginn)).toEqual([
+			'2027-02-14'
+		]);
+	});
+	it('ein Gottesdienst unter der Woche in den Ferien zählt (Christmette 24.12.)', () => {
+		// 20.12.–26.12.2026: nur 3 Ferientage, aber Gottesdienste am 24. und 25.12.
+		const wochen = abfrageWochenIm([W], ['2026-12-24', '2026-12-25'], '2026-12-20', '2026-12-26');
+		expect(wochen).toEqual([
+			{
+				beginn: '2026-12-20',
+				ferienId: 'w',
+				name: 'Weihnachtsferien',
+				nummer: 0,
+				von: '2026-12-24',
+				bis: '2026-12-26'
+			}
+		]);
+		expect(abfrageWochenIm([W], ['2026-12-22'], '2026-12-20', '2026-12-26')).toEqual([]);
+	});
+});
+
+describe('Ferien nicht hinterlegt (Review W3)', () => {
+	it('Lücke ab dem Tag nach den letzten hinterlegten Ferien', () => {
+		expect(ferienLuecke([W, S], '2027-01-10', '2027-02-27')).toBe('2027-02-21');
+		expect(ferienLuecke([W, S], '2027-01-10', '2027-02-20')).toBeUndefined();
+		expect(ferienLuecke(OOE_FERIEN, '2027-08-29', '2027-12-25')).toBe('2027-09-13');
+		expect(ferienLuecke([], '2027-01-10', '2027-02-27')).toBe('2027-01-10');
+		expect(ferienLueckeText('2027-09-13')).toBe('Ab 13.9.2027 sind noch keine Ferien hinterlegt.');
 	});
 });

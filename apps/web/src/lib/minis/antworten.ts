@@ -17,7 +17,9 @@ import {
  * - Einteilung (P9f2a F7): Meldung eines eigenen Kindes mit `bestaetigt`
  *   und `eingeteilt` (noch ohne „Passt“), Dienst nicht abgesagt.
  * - Ferien-Abfrage (P9f2b §2.2): eine Zeile für die ganze Familie, solange
- *   sie offen und noch nicht beantwortet ist; `start` ist die Frist.
+ *   sie offen ist; `start` ist die Frist. Beantwortet bleibt sie bis zur
+ *   Frist zum Ändern stehen, zuletzt und ohne in der Anzahl zu zählen
+ *   (Review W1).
  */
 export type AntwortSache =
 	| {
@@ -40,14 +42,18 @@ export type AntwortSache =
 			ort: string;
 			extraArt: ExtraArt;
 	  }
-	| { art: 'ferien'; id: 'ferien'; abfrageId: string; start: string };
+	| { art: 'ferien'; id: 'ferien'; abfrageId: string; start: string; beantwortet: boolean };
+
+/** Was noch eine Antwort braucht (ohne die schon beantwortete Ferien-Abfrage). */
+export const offeneAntworten = (sachen: readonly AntwortSache[]): number =>
+	sachen.filter((s) => !(s.art === 'ferien' && s.beantwortet)).length;
 
 export function bitteAntworten(e: {
 	minis: readonly string[];
 	proben: readonly { termin: ExtraTermin; art: ProbeArt; abgesagt: boolean }[];
 	antworten: readonly ProbenAntwort[];
 	extras: readonly { extra: ExtraDienst; termin: ExtraTermin; abgesagt: boolean }[];
-	/** P9f2b: offene Ferien-Abfrage; `beantwortet`, wenn die Familie schon geantwortet hat. */
+	/** P9f2b: offene Ferien-Abfrage; `beantwortet`, wenn alle eigenen Minis geantwortet haben. */
 	ferien?: { abfrageId: string; frist: string; beantwortet: boolean };
 }): AntwortSache[] {
 	const sachen: AntwortSache[] = [];
@@ -85,15 +91,20 @@ export function bitteAntworten(e: {
 			});
 		}
 	}
-	if (e.ferien && !e.ferien.beantwortet && e.minis.length)
+	if (e.ferien && e.minis.length)
 		sachen.push({
 			art: 'ferien',
 			id: 'ferien',
 			abfrageId: e.ferien.abfrageId,
-			start: e.ferien.frist
+			start: e.ferien.frist,
+			beantwortet: e.ferien.beantwortet
 		});
 	const kind = (s: AntwortSache) => (s.art === 'ferien' ? '' : s.miniId);
-	return sachen.sort((a, b) => a.start.localeCompare(b.start) || kind(a).localeCompare(kind(b)));
+	const erledigt = (s: AntwortSache) => (s.art === 'ferien' && s.beantwortet ? 1 : 0);
+	return sachen.sort(
+		(a, b) =>
+			erledigt(a) - erledigt(b) || a.start.localeCompare(b.start) || kind(a).localeCompare(kind(b))
+	);
 }
 
 const wann = (tage: number) => (tage <= 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`);

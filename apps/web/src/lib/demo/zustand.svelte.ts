@@ -122,7 +122,8 @@ import type { Rolle } from './konten';
 export type { Rolle } from './konten';
 
 /** Nimmt eine Sofort-Aktion zurück (für „Rückgängig“ in der Meldung). */
-export type Umkehr = () => void;
+/** Nimmt eine Aktion zurück; ein Text sagt, warum das nicht mehr geht (Review K5, P9f2b). */
+export type Umkehr = () => void | string;
 
 function startzustand() {
 	// P9f1: Einspringen und „Wer war da?“ entstehen relativ zur Demo-Zeit.

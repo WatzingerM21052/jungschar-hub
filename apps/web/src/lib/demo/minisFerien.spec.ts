@@ -7,6 +7,7 @@ import {
 	abfrageErinnern,
 	abfrageStandJetzt,
 	abfrageStarten,
+	abfrageWochenImPlan,
 	darfAbfrageErinnern,
 	darfFerienAntworten,
 	darfNirgendsWeg,
@@ -35,6 +36,16 @@ const alsBerger = () => {
 	demo.rolle = 'eltern';
 	demo.hauptrolle = 'eltern';
 	demo.kontoId = 'k-familie-berger';
+};
+const alsKofler = () => {
+	demo.rolle = 'eltern';
+	demo.hauptrolle = 'eltern';
+	demo.kontoId = 'k-familie-kofler';
+};
+const alsSophie = () => {
+	demo.rolle = 'jugend';
+	demo.hauptrolle = 'jugend';
+	demo.kontoId = 'k-sophie';
 };
 const alsLeitung = () => {
 	demo.rolle = 'leitung';
@@ -158,7 +169,7 @@ describe('P9f2b Ferien-Abfrage', () => {
 		alsElias();
 		const meine = meineFerienAbfrage()!;
 		expect(meine.wochen.map((w) => w.beginn)).toEqual([b]);
-		expect(meine.kinder).toEqual([{ miniId: 'k-elias', wochen: [] }]);
+		expect(meine.kinder).toEqual([{ miniId: 'k-elias', wochen: [], geantwortet: false }]);
 		expect(meine.nirgends).toBe(false);
 		expect(darfFerienAntworten('k-elias')).toBe(true);
 		const u = ferienAntworten('k-elias', [b, b]);
@@ -199,8 +210,14 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(darfNirgendsWeg()).toBe(true);
 		const kinder = meineFerienAbfrage()!.kinder.map((k) => k.miniId);
 		expect(kinder.length).toBeGreaterThan(0);
+		expect(meineFerienAbfrage()!.beantwortet).toBe(false);
 		expect(nirgendsWeg()).not.toBeNull();
 		expect(meineFerienAbfrage()!.nirgends).toBe(true);
+		expect(meineFerienAbfrage()!.beantwortet).toBe(true);
+		// Review W2: je Kind eine leere Antwort.
+		expect(offeneAbfrage()!.antworten.filter((x) => kinder.includes(x.miniId))).toEqual(
+			kinder.map((miniId) => expect.objectContaining({ miniId, wochen: [] }))
+		);
 		alsLeitung();
 		const stand = abfrageStandJetzt()!;
 		expect(stand.geantwortet).toBe(2);
@@ -224,7 +241,36 @@ describe('P9f2b Ferien-Abfrage', () => {
 		expect(abfrageErinnern()).toBe(false);
 	});
 
-	it('„nirgends weg“ nimmt die eigenen Antworten weg, eine Antwort danach hebt es auf', () => {
+	it('Review W2: Bei zwei Kindern antwortet eines, die Familie bleibt offen und wird erinnert', () => {
+		const { b } = abfrageMitTestferien();
+		alsKofler();
+		expect(meineFerienAbfrage()!.kinder.map((k) => k.miniId)).toEqual([
+			'k-valentin',
+			'k-magdalena'
+		]);
+		ferienAntworten('k-valentin', [b]);
+		expect(meineFerienAbfrage()!.beantwortet).toBe(false);
+		alsLeitung();
+		const offen = abfrageStandJetzt()!.offen.find((f) => f.namen.includes('Magdalena'));
+		expect(offen?.namen).toEqual(['Valentin', 'Magdalena']);
+		abfrageErinnern();
+		const erinnerung = demo.meldungen.find((m) => m.id.includes(':erinnerung:'))!;
+		expect(erinnerung.an).toContain('k-familie-kofler');
+		alsKofler();
+		ferienAntworten('k-magdalena', []);
+		expect(meineFerienAbfrage()!.beantwortet).toBe(true);
+		alsLeitung();
+		expect(abfrageStandJetzt()!.offen.some((f) => f.namen.includes('Magdalena'))).toBe(false);
+	});
+
+	it('Review W2: „Ich bin nirgends weg“ einer Jugendlichen gilt nur für sie', () => {
+		abfrageMitTestferien();
+		alsSophie();
+		expect(nirgendsWeg()).not.toBeNull();
+		expect(offeneAbfrage()!.antworten.map((x) => x.miniId)).toEqual(['k-sophie']);
+	});
+
+	it('„nirgends weg“ nimmt die eigenen Zeiträume weg, eine Antwort danach hebt es auf; Umkehr', () => {
 		const { a, b } = abfrageMitTestferien();
 		alsBerger();
 		const kind = meineFerienAbfrage()!.kinder[0].miniId;
@@ -237,6 +283,68 @@ describe('P9f2b Ferien-Abfrage', () => {
 		nirgendsWeg();
 		ferienAntworten(kind, [b]);
 		expect(meineFerienAbfrage()!.nirgends).toBe(false);
+	});
+
+	it('Review K3: Zeitraum über „Wann ich nicht kann“ gelöscht → kein Häkchen mehr', () => {
+		const { a, b } = abfrageMitTestferien();
+		alsElias();
+		ferienAntworten('k-elias', [b]);
+		demo.zeitraeume = demo.zeitraeume.filter((z) => z.ausAbfrage !== a.id);
+		expect(meineFerienAbfrage()!.kinder[0]).toEqual({
+			miniId: 'k-elias',
+			wochen: [],
+			geantwortet: true
+		});
+	});
+
+	it('Fix-Runde: Sonntag in den Ferien (Ostersonntag/-montag) wird mitgefragt, nur die Ferientage', () => {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		const ostern = tagPlus(von, 21); // Sonntag
+		demo.minisFerien = [
+			{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) },
+			{ id: 'o', name: 'Osterferien', von: tagPlus(ostern, -2), bis: tagPlus(ostern, 1) }
+		];
+		alsLeitung();
+		expect(abfrageWochenImPlan().map((w) => w.beginn)).toEqual([b, ostern]);
+		abfrageStarten(fristVorschlag(heute(), von)!);
+		const a = offeneAbfrage()!;
+		expect(a.wochen).toEqual([b, ostern]);
+		alsElias();
+		expect(meineFerienAbfrage()!.wochen[1]).toMatchObject({ von: ostern, bis: tagPlus(ostern, 1) });
+		ferienAntworten('k-elias', [ostern]);
+		expect(demo.zeitraeume.filter((z) => z.ausAbfrage === a.id)).toEqual([
+			expect.objectContaining({ von: ostern, bis: tagPlus(ostern, 1) })
+		]);
+		expect(meineFerienAbfrage()!.kinder[0].wochen).toEqual([ostern]);
+	});
+
+	it('Review K7: Die Glocke gilt bis zur Frist', () => {
+		const { a, frist } = abfrageMitTestferien();
+		expect(demo.meldungen.find((m) => m.id === `minis-ferien:${a.id}`)?.bis).toBe(frist);
+	});
+
+	it('Review K4: Rückgängig von „Abfrage beenden“ legt die Glocke zurück', () => {
+		const { a } = abfrageMitTestferien();
+		const u = abfrageBeenden()!;
+		expect(demo.meldungen.some((m) => m.id === `minis-ferien:${a.id}`)).toBe(false);
+		u();
+		expect(demo.meldungen.some((m) => m.id === `minis-ferien:${a.id}`)).toBe(true);
+	});
+
+	it('Review K5: Rückgängig ohne Wirkung sagt, warum', () => {
+		const { von } = planZeitraum();
+		const b = tagPlus(von, 7);
+		demo.minisFerien = [{ id: 't', name: 'Testferien', von: b, bis: tagPlus(b, 6) }];
+		alsLeitung();
+		const u = abfrageStarten(fristVorschlag(heute(), von)!)!;
+		alsElias();
+		ferienAntworten('k-elias', [b]);
+		expect(u()).toBe('Geht nicht mehr: Es hat schon jemand geantwortet.');
+		alsLeitung();
+		const aendern = ferienAendern('t', { name: 'Neu', von: b, bis: tagPlus(b, 6) })!;
+		ferienAendern('t', { name: 'Noch neuer', von: b, bis: tagPlus(b, 6) });
+		expect(aendern()).toBe('Geht nicht mehr: Die Ferien wurden inzwischen geändert.');
 	});
 
 	it('nach „beenden“: keine Karte, keine Antwort, Zeiträume bleiben; Umkehr öffnet wieder', () => {
