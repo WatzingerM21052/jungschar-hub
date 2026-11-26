@@ -318,3 +318,77 @@ describe('P9f2b §3: Verabschieden und Ehemalige', () => {
 		expect(page.getByRole('button', { name: 'Verabschieden …' }).elements()).toHaveLength(0);
 	});
 });
+
+describe('P9f2c: Überblick klickbar (#145)', () => {
+	const ueberblick = () => page.getByRole('complementary', { name: 'Überblick' });
+
+	it('ein Name in „Diese Woche dran“ öffnet die Aktionen des Minis', async () => {
+		await render(MinisPflegen);
+		const namen = ueberblick()
+			.getByRole('list', { name: 'Minis dieser Woche' })
+			.getByRole('button');
+		expect(namen.elements().length).toBeGreaterThan(0);
+		await namen.first().click();
+		await expect.element(ueberblick().getByRole('button', { name: 'Verlauf' })).toBeVisible();
+		await expect
+			.element(ueberblick().getByRole('button', { name: 'Abwesenheiten', exact: true }))
+			.toBeVisible();
+	});
+
+	it('eine Team-Zeile öffnet „Team N“ mit so vielen Mitgliedern wie die Zeile nennt', async () => {
+		await render(MinisPflegen);
+		const knopf = ueberblick().getByRole('region', { name: 'Teams' }).getByRole('button').first();
+		const text = knopf.element().textContent ?? '';
+		const nr = Number(/Team (\d+)/.exec(text)![1]);
+		const anzahl = Number(/(\d+) Minis?/.exec(text)![1]);
+		await knopf.click();
+		const d = dialog(`Team ${nr}`);
+		await expect.element(d).toBeVisible();
+		expect(
+			d.getByRole('region', { name: 'Mitglieder' }).getByRole('listitem').elements()
+		).toHaveLength(anzahl);
+		expect(
+			d.getByRole('region', { name: 'Nächste Dienstwochen' }).getByRole('listitem').elements()
+				.length
+		).toBeGreaterThan(0);
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(d).not.toBeInTheDocument();
+	});
+
+	it('„Gewandgröße fehlt“: direkt eintragen, die Zeile bleibt mit „Eingetragen“', async () => {
+		await render(MinisPflegen);
+		await ueberblick()
+			.getByRole('button', { name: /Gewandgröße fehlt/ })
+			.click();
+		const d = dialog('Gewandgröße fehlt');
+		await expect.element(d).toBeVisible();
+		// Leer speichern: Hinweis statt stiller Knopf.
+		await d.getByRole('button', { name: 'Gewandgröße von Moritz speichern' }).click();
+		await expect.element(d.getByText('Bitte eine Größe eintragen.')).toBeVisible();
+		await d.getByLabelText('Moritz', { exact: true }).fill('m');
+		await d.getByRole('button', { name: 'Gewandgröße von Moritz speichern' }).click();
+		expect(demo.minisMerkmale['k-moritz']?.gewand).toBe('M');
+		await expect.element(d.getByText('Eingetragen: M')).toBeVisible();
+		// „Ändern“ öffnet das Feld wieder (Rückgängig in der Zeile).
+		await d.getByRole('button', { name: 'Gewandgröße von Moritz ändern' }).click();
+		await expect.element(d.getByLabelText('Moritz', { exact: true })).toHaveValue('M');
+	});
+
+	it('„Abwesenheit aktuell“ listet den Zeitraum und führt zu den Abwesenheiten', async () => {
+		demo.zeitraeume.push({
+			id: 'z-test',
+			miniId: 'k-moritz',
+			von: '2000-01-01',
+			bis: '2099-12-31'
+		});
+		await render(MinisPflegen);
+		await ueberblick()
+			.getByRole('button', { name: /Abwesenheit aktuell/ })
+			.click();
+		const d = dialog('Abwesenheit aktuell');
+		await expect.element(d.getByText('Moritz')).toBeVisible();
+		await d.getByRole('button', { name: 'Abwesenheiten von Moritz' }).click();
+		await expect.element(dialog('Abwesenheiten von Moritz')).toBeVisible();
+		await expect.element(d).not.toBeInTheDocument();
+	});
+});

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
 	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean };
@@ -13,7 +13,9 @@
 		eintraege,
 		abschnitte,
 		text,
-		icon
+		icon,
+		ausloeserInhalt,
+		links = false
 	}: {
 		bezeichnung: string;
 		eintraege: Eintrag[];
@@ -30,6 +32,13 @@
 		 */
 		text?: string;
 		icon?: IconName;
+		/**
+		 * P9f2c (Überblick klickbar): eigener Inhalt des Auslösers, z. B. eine
+		 * Namensmarke. Er gibt dem Knopf dann auch den Namen.
+		 */
+		ausloeserInhalt?: Snippet;
+		/** Liste links am Auslöser ausrichten (Auslöser am linken Rand). */
+		links?: boolean;
 	} = $props();
 
 	let offen = $state(false);
@@ -110,10 +119,11 @@
 		aria-expanded={offen}
 		aria-controls={listeId}
 		aria-haspopup={menue ? 'menu' : undefined}
-		aria-label={text ? undefined : `Weitere Aktionen: ${bezeichnung}`}
+		aria-label={text || ausloeserInhalt ? undefined : `Weitere Aktionen: ${bezeichnung}`}
 		class:mit-text={!!text}
+		class:eigen={!!ausloeserInhalt}
 		onclick={umschalten}
-		>{#if text}<span class="pille"
+		>{#if ausloeserInhalt}{@render ausloeserInhalt()}{:else if text}<span class="pille"
 				>{#if icon}<Icon name={icon} groesse={16} />{/if}{text}</span
 			>{:else}<Icon name="ellipsis" groesse={18} />{/if}</button
 	>
@@ -122,6 +132,7 @@
 			bind:this={liste}
 			id={listeId}
 			class="liste"
+			class:links
 			role="menu"
 			aria-label="Weitere Aktionen: {bezeichnung}"
 			tabindex="-1"
@@ -165,7 +176,7 @@
 			{/each}
 		</ul>
 	{:else if offen}
-		<ul id={listeId} class="liste">
+		<ul id={listeId} class="liste" class:links>
 			{#each eintraege as e (e.text)}
 				<li>
 					<button type="button" class:gefahr={e.gefahr} onclick={() => waehlen(e)}>{e.text}</button>
@@ -239,6 +250,19 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		box-shadow: var(--schatten-schwebend);
+	}
+	.liste.links {
+		right: auto;
+		left: 0;
+	}
+	/* Eigener Inhalt (Namensmarke): 44 px hoch, sonst so breit wie der Inhalt. */
+	.ausloeser.eigen {
+		width: auto;
+		min-height: 44px;
+		height: auto;
+		padding: 2px var(--abstand-2) 2px 2px;
+		color: var(--text);
+		font-size: inherit;
 	}
 	.liste:focus {
 		outline: none;

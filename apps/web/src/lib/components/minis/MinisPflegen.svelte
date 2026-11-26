@@ -18,6 +18,11 @@
 	import AbschiedDialog from './AbschiedDialog.svelte';
 	import MinisStatus from './MinisStatus.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
+	import TeamDialog from './TeamDialog.svelte';
+	import GewandFehltDialog from './GewandFehltDialog.svelte';
+	import AbwesendDialog from './AbwesendDialog.svelte';
+	import { wochenDerAusgabe } from '#lib/minis/katalog.ts';
+	import type { TeamZeile } from '#lib/minis/wochenband.ts';
 	import {
 		abschiedFolgenJetzt,
 		dankesblattDaten,
@@ -62,7 +67,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { minisZahl, type Mini } from '#lib/minis/dienstwochen.ts';
+	import { minisZahl, wochenEnde, type Mini } from '#lib/minis/dienstwochen.ts';
 	import { dranJetzt, einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
 		diensteJahrText,
@@ -399,13 +404,68 @@
 	);
 	const teamZeilen = $derived(teamUebersicht(veroeffentlicht, teamDerWoche, heute));
 	const gewandFehlt = $derived(minis.filter((m) => !demo.minisMerkmale[m.id]?.gewand).length);
-	const abwesendJetzt = $derived(
-		new Set(
-			demo.zeitraeume
-				.filter((z) => z.von <= heute && heute <= z.bis && minis.some((m) => m.id === z.miniId))
-				.map((z) => z.miniId)
-		).size
+	const abwesendListe = $derived(
+		demo.zeitraeume
+			.filter((z) => z.von <= heute && heute <= z.bis && minis.some((m) => m.id === z.miniId))
+			.map((z) => ({ id: z.miniId, name: name(z.miniId), von: z.von, bis: z.bis }))
+			.sort((a, b) => a.name.localeCompare(b.name, 'de') || a.von.localeCompare(b.von))
 	);
+	const abwesendJetzt = $derived(new Set(abwesendListe.map((e) => e.id)).size);
+
+	/*
+	 * Überblick klickbar (P9f2c, Issue #145): Namen öffnen die Aktionen des
+	 * Minis, eine Team-Zeile den Dialog „Team N“, die Zeilen in „Fällt auf“
+	 * einen Dialog mit den Betroffenen. Nie zwei Dialoge übereinander.
+	 */
+	type TeamWahl = {
+		nr: number;
+		mitglieder: { id: string; name: string; obermini: boolean; neu: boolean }[];
+		wochen: { beginn: string; laeuft: boolean }[];
+	};
+	let teamOffen = $state(false);
+	let teamWahl = $state<TeamWahl | null>(null);
+	function teamOeffnen(t: TeamZeile) {
+		const woche = veroeffentlicht.find(
+			(w) => w.beginn === t.beginn && !w.alle && teamDerWoche(w) === t.nr
+		);
+		if (!woche) return;
+		// Team-Nummern zählen je Ausgabe: nur Wochen derselben Ausgabe.
+		const ausgabe = demo.ausgaben.find((a) => woche.beginn >= a.beginn && woche.beginn <= a.ende);
+		const wochen = (ausgabe ? wochenDerAusgabe(ausgabe, veroeffentlicht) : [woche])
+			.filter((w) => !w.alle && wochenEnde(w.beginn) >= heute && teamDerWoche(w) === t.nr)
+			.slice(0, 4)
+			.map((w) => ({ beginn: w.beginn, laeuft: w.beginn <= heute }));
+		const mitglieder = idsSortiert(woche.minis, minis).map((id) => {
+			const m = minis.find((x) => x.id === id);
+			return { id, name: name(id), obermini: !!m?.obermini, neu: !!m?.inVorbereitung };
+		});
+		teamWahl = { nr: t.nr, mitglieder, wochen };
+		teamOffen = true;
+	}
+
+	// „Gewandgröße fehlt“: Liste beim Öffnen festhalten (Zeilen bleiben nach dem Speichern).
+	let gewandListeOffen = $state(false);
+	let gewandListe = $state<{ id: string; name: string }[]>([]);
+	function gewandListeOeffnen() {
+		gewandListe = minis
+			.filter((m) => !demo.minisMerkmale[m.id]?.gewand)
+			.map((m) => ({ id: m.id, name: m.name }));
+		gewandListeOffen = true;
+	}
+	function gewandDirekt(id: string, eingabe: string): string | null {
+		const roh = gewandNormal(eingabe);
+		if (!roh) return 'Bitte eine Größe eintragen.';
+		if (roh.length > GEWAND_MAX_ZEICHEN) return `Höchstens ${GEWAND_MAX_ZEICHEN} Zeichen.`;
+		if (gewandGleich(gewandJetzt(id), roh)) return null;
+		return gewandSetzen(id, roh) ? null : 'Das war nicht möglich.';
+	}
+
+	let abwesendOffen = $state(false);
+	async function abwesenheitenVon(id: string) {
+		abwesendOffen = false;
+		await tick();
+		zeitOeffnen(id);
+	}
 	let ehemaligeTeil = $state<HTMLElement>();
 	async function ehemaligeZeigen() {
 		ehemaligeAuf = true;
@@ -511,12 +571,24 @@
 								{#each dieseMinis as id (id)}
 									{@const mini = minis.find((x) => x.id === id)}
 									<li>
-										<Namensmarke
-											vorname={name(id)}
-											farbe={teamFarbe(dieseTeam).farbe}
-											groesse={24}
-											obermini={!!mini?.obermini}
-										/>
+										{#if mini}
+											<MehrMenue bezeichnung={mini.name} eintraege={eintraege(mini)} links>
+												{#snippet ausloeserInhalt()}
+													<Namensmarke
+														vorname={name(id)}
+														farbe={teamFarbe(dieseTeam).farbe}
+														groesse={24}
+														obermini={!!mini.obermini}
+													/>
+												{/snippet}
+											</MehrMenue>
+										{:else}
+											<Namensmarke
+												vorname={name(id)}
+												farbe={teamFarbe(dieseTeam).farbe}
+												groesse={24}
+											/>
+										{/if}
 									</li>
 								{/each}
 							</ul>
@@ -530,13 +602,23 @@
 					<ul class="reihen">
 						{#each teamZeilen as t (t.nr)}
 							<li style:--team={teamFarbe(t.nr).farbe}>
-								<span class="wer-team"
-									><span class="punkt" aria-hidden="true"></span><b>Team {t.nr}</b
-									>{TRENNER}{minisZahl(t.anzahl)}</span
+								<button
+									type="button"
+									class="reihe-knopf"
+									aria-haspopup="dialog"
+									onclick={() => teamOeffnen(t)}
 								>
-								<span class="wann" class:jetzt={t.laeuft}
-									>{t.laeuft ? 'diese Woche' : tagKurz(t.beginn)}</span
-								>
+									<span class="wer-team"
+										><span class="punkt" aria-hidden="true"></span><b>Team {t.nr}</b
+										>{TRENNER}{minisZahl(t.anzahl)}</span
+									>
+									<span class="wann" class:jetzt={t.laeuft}
+										>{t.laeuft ? 'diese Woche' : tagKurz(t.beginn)}<Icon
+											name="chevron-right"
+											groesse={16}
+										/></span
+									>
+								</button>
 							</li>
 						{/each}
 					</ul>
@@ -546,8 +628,28 @@
 				<h2 class="karten-titel" id="auffaellig-{uid}">Fällt auf</h2>
 				{#if gewandFehlt || abwesendJetzt || ehemaligeListe.length}
 					<ul class="reihen">
-						{#if gewandFehlt}<li><span>Gewandgröße fehlt</span><b>{gewandFehlt}</b></li>{/if}
-						{#if abwesendJetzt}<li><span>Abwesenheit aktuell</span><b>{abwesendJetzt}</b></li>{/if}
+						{#if gewandFehlt}
+							<li>
+								<button
+									type="button"
+									class="reihe-knopf"
+									aria-haspopup="dialog"
+									onclick={gewandListeOeffnen}
+									><span>Gewandgröße fehlt</span><b>{gewandFehlt}</b></button
+								>
+							</li>
+						{/if}
+						{#if abwesendJetzt}
+							<li>
+								<button
+									type="button"
+									class="reihe-knopf"
+									aria-haspopup="dialog"
+									onclick={() => (abwesendOffen = true)}
+									><span>Abwesenheit aktuell</span><b>{abwesendJetzt}</b></button
+								>
+							</li>
+						{/if}
 						{#if ehemaligeListe.length}
 							<li>
 								<span>Ehemalige</span>
@@ -671,6 +773,23 @@
 	</p>
 	<VorDienstEinstellung text={demo.minisVorDienstText} onspeichern={vorDienstSpeichern} />
 </section>
+
+{#if teamWahl}
+	<TeamDialog
+		bind:offen={teamOffen}
+		nr={teamWahl.nr}
+		farbe={teamFarbe(teamWahl.nr).farbe}
+		mitglieder={teamWahl.mitglieder}
+		wochen={teamWahl.wochen}
+	/>
+{/if}
+<GewandFehltDialog
+	bind:offen={gewandListeOffen}
+	minis={gewandListe}
+	gewand={gewandJetzt}
+	onspeichern={gewandDirekt}
+/>
+<AbwesendDialog bind:offen={abwesendOffen} eintraege={abwesendListe} onoeffnen={abwesenheitenVon} />
 
 {#if abschiedMini}
 	{@const id = abschiedMini}
@@ -838,16 +957,15 @@
 		align-items: start;
 	}
 	/*
-	 * Am Handy (schmaler Inhalt) bleibt der Überblick kurz: die Teams stehen
-	 * schon auf den Karten, „Fällt auf“ wird eine Reihe kleiner Pillen.
+	 * Am Handy (schmaler Inhalt) bleibt der Überblick kurz: „Teams“ und „Fällt
+	 * auf“ werden je eine Reihe kleiner Pillen (klickbar, 44 px).
 	 */
 	@container (max-width: 959.98px) {
-		.teams-karte {
-			display: none;
-		}
+		.teams-karte,
 		.auffaellig {
 			padding: var(--abstand-2) var(--abstand-3);
 		}
+		.teams-karte .karten-titel,
 		.auffaellig .karten-titel {
 			font-family: var(--schrift-text);
 			font-size: var(--text-ueberzeile);
@@ -856,6 +974,7 @@
 			text-transform: uppercase;
 			color: var(--akzent-dunkel);
 		}
+		.teams-karte .reihen,
 		.auffaellig .reihen {
 			display: flex;
 			flex-wrap: wrap;
@@ -865,11 +984,32 @@
 			flex-direction: row-reverse;
 			justify-content: flex-end;
 			gap: var(--abstand-1);
-			min-height: 36px;
+			min-height: 44px;
 			padding: 0 var(--abstand-3);
 			border: 1px solid var(--farbe-linie);
 			border-radius: var(--radius-pille);
 			background: var(--flaeche);
+		}
+		.teams-karte .reihen li {
+			min-height: 44px;
+			border: 1px solid var(--farbe-linie);
+			border-radius: var(--radius-pille);
+			background: var(--flaeche);
+		}
+		.teams-karte .reihe-knopf {
+			gap: var(--abstand-2);
+			padding: 0 var(--abstand-3);
+			border-radius: var(--radius-pille);
+		}
+		.auffaellig .reihen li:has(.reihe-knopf) {
+			padding: 0;
+		}
+		.auffaellig .reihe-knopf {
+			flex-direction: row-reverse;
+			justify-content: flex-end;
+			gap: var(--abstand-1);
+			padding: 0 var(--abstand-3);
+			border-radius: var(--radius-pille);
 		}
 		.auffaellig .reihen li:has(.link-knopf) {
 			flex-direction: row;
@@ -975,12 +1115,38 @@
 	.reihen li:first-child {
 		border-top: none;
 	}
+	/* Ganze Zeile als Knopf (44 px), ohne Bewegung beim Zeigen. */
+	.reihe-knopf {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.reihe-knopf:is(:hover, :focus-visible) {
+		color: var(--akzent-dunkel);
+	}
+	.reihe-knopf:is(:hover, :focus-visible) > span:first-child {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
 	.wer-team {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
 	}
 	.wann {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
 		color: var(--text-leise);
 	}
 	.wann.jetzt {
