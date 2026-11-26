@@ -194,6 +194,8 @@ function startzustand() {
 		 * Vorschläge …) unverändert.
 		 */
 		minisVertretungenZurueck: [] as ZurueckgenommeneVertretung[],
+		/** P9f2c: veröffentlichte Wochen, die nachträglich geändert wurden (Marke „geändert“). */
+		minisGeaendert: [] as string[],
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**

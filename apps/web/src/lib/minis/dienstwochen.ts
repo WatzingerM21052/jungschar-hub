@@ -51,6 +51,12 @@ export type Dienstwoche = {
 	 * bisherigen Papierplan): niemand wird eigens eingeteilt, `minis` bleibt leer.
 	 */
 	alle?: boolean;
+	/**
+	 * P9f2c (Plan nachträglich ändern): eingefrorene Team-Nummer. Wird gesetzt,
+	 * sobald eine Ausgabe nachträglich geändert wird, damit vergangene und
+	 * künftige Wochen dieselben Nummern behalten (`teamNummern`).
+	 */
+	team?: number;
 };
 
 /**
@@ -604,12 +610,18 @@ export function ersatzMeldungen(eingabe: {
  * dieselbe Nummer, in der Reihenfolge des ersten Auftretens (nach `beginn`),
  * ab 1. Wochen für alle und leere Wochen bekommen keine Nummer. Eine von
  * Hand veränderte Woche bekommt dadurch eine eigene, höhere Nummer.
+ * P9f2c: Eine eingefrorene Nummer (`team`) gilt vor der berechneten.
  */
 export function teamNummern(wochen: readonly Dienstwoche[]): Map<string, number> {
 	const nummern = new Map<string, number>();
 	const teams = new Map<string, number>();
 	for (const w of [...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn))) {
-		if (w.alle || w.minis.length === 0) continue;
+		if (w.alle) continue;
+		if (w.team !== undefined) {
+			nummern.set(w.id, w.team);
+			continue;
+		}
+		if (w.minis.length === 0) continue;
 		const schluessel = [...w.minis].sort().join('|');
 		if (!teams.has(schluessel)) teams.set(schluessel, teams.size + 1);
 		nummern.set(w.id, teams.get(schluessel)!);

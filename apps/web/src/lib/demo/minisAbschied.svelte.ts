@@ -38,6 +38,7 @@ import {
 } from './minisAktionen.svelte';
 import { extrasNachAbschied } from './minisExtras.svelte';
 import { merkmaleSchreiben } from './minisPlanAktionen.svelte';
+import { teamsEinfrieren } from './minisPlanAendern.svelte';
 import {
 	demo,
 	kennungenFuerKind,
@@ -213,6 +214,16 @@ function folgenAnwenden(
 		...(demo.minisMerkmale[miniId] ?? {}),
 		ausgeschieden: { am: ab, gemeldetVon: von }
 	});
+	// P9f2c: Team-Nummern einfrieren, sonst bekämen die künftigen Wochen neue.
+	const eingefroren: string[] = [];
+	for (const a of demo.ausgaben)
+		if (
+			f.wochen.some((id) => {
+				const w = demo.dienstwochen.find((x) => x.id === id);
+				return w && w.beginn >= a.beginn && w.beginn <= a.ende;
+			})
+		)
+			eingefroren.push(...teamsEinfrieren(a));
 	const wochen = f.wochen.map((id) => {
 		const w = demo.dienstwochen.find((x) => x.id === id)!;
 		const index = w.minis.indexOf(miniId);
@@ -310,6 +321,7 @@ function folgenAnwenden(
 			const x = demo.dienstwochen.find((y) => y.id === w.id);
 			if (x) x.minis = einfuegen(x.minis, miniId, w.index);
 		}
+		for (const id of eingefroren) delete demo.dienstwochen.find((y) => y.id === id)?.team;
 		const e = demo.minisEntwurf;
 		if (e && e === entwurf && team < e.teams.length && !e.teams.some((t) => t.includes(miniId)))
 			e.teams = e.teams.map((t, i) => (i === team ? einfuegen(t, miniId, imTeam) : t));
