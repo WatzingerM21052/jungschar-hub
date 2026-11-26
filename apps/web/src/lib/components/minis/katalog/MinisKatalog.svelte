@@ -61,7 +61,10 @@
 		onabhaken,
 		suche = false,
 		vertretungen = [],
-		ferienwoche
+		ferienwoche,
+		geaendert = [],
+		wochenAktionen,
+		ausgabeAktionen
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -96,7 +99,14 @@
 		vertretungen?: readonly Vertretung[];
 		/** P9f2b §2.1, nur Leitung: Ist die Woche ab `beginn` eine Ferienwoche? */
 		ferienwoche?: (beginn: string) => boolean;
+		/** P9f2c: nachträglich geänderte Wochen (IDs), Marke „geändert“. */
+		geaendert?: readonly string[];
+		/** P9f2c, nur Leitung: ⋯ je veröffentlichter Woche (leer: keins). */
+		wochenAktionen?: (w: Dienstwoche) => MenueEintrag[];
+		/** P9f2c, nur Leitung: weitere Einträge im ⋯ der gewählten Ausgabe. */
+		ausgabeAktionen?: (a: Ausgabe) => MenueEintrag[];
 	} = $props();
+	type MenueEintrag = { text: string; aktion: () => void; gefahr?: boolean };
 
 	const uid = $props.id();
 	const ENTWURF = 'entwurf';
@@ -253,7 +263,8 @@
 			...(onkalender ? [{ text: 'Meine Dienste in den Kalender', aktion: onkalender }] : []),
 			...(beschriften && a
 				? [{ text: 'Titel und Gruß ändern …', aktion: () => beschriften(a) }]
-				: [])
+				: []),
+			...(ausgabeAktionen && a ? ausgabeAktionen(a) : [])
 		];
 	});
 </script>
@@ -276,6 +287,8 @@
 				abhaken={e.entwurf ? [] : (abhaken[w.id] ?? [])}
 				{onabhaken}
 				ferien={ferienwoche?.(w.beginn) ?? false}
+				geaendert={!e.entwurf && geaendert.includes(w.id)}
+				aktionen={!e.entwurf && wochenAktionen ? wochenAktionen(w) : []}
 				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
 			/>
 		{/each}

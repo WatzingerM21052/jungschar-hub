@@ -29,6 +29,7 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { extraEintragen, extraMelden } from '#lib/demo/minisExtras.svelte.ts';
 import { gewandMelden, gewandSetzen } from '#lib/demo/minisGewand.svelte.ts';
 import { abschiedMelden } from '#lib/demo/minisAbschied.svelte.ts';
+import { aenderbareWochen, letzteAusgabe } from '#lib/demo/minisPlanAendern.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -122,8 +123,11 @@ describe('Leitung: Minis-Plan', () => {
 		expect(document.querySelectorAll('.heft .woche')).toHaveLength(13);
 		await expect.element(page.getByText('Weniger als 5 Minis')).toBeVisible();
 		await expect.element(page.getByText('Kein Obermini dabei')).toBeVisible();
-		// Nur lesend: in den Wochen keine Knöpfe außer „Wer war da?“ (P9f1, vergangene Gottesdienste).
-		expect(document.querySelectorAll('.heft .wochen button:not(.anwesend)')).toHaveLength(0);
+		// In den Wochen nur „Wer war da?“ (P9f1, vergangene Gottesdienste) und das ⋯ künftiger
+		// Wochen (P9f2c, Plan nachträglich ändern).
+		expect(
+			document.querySelectorAll('.heft .wochen button:not(.anwesend):not(.aktionen button)')
+		).toHaveLength(0);
 		for (const b of document.querySelectorAll('.heft .wochen button.anwesend'))
 			expect(b.getAttribute('aria-label')).toMatch(
 				/^Wer war da am |: \d+ von \d+ da, korrigieren$/
@@ -134,7 +138,7 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+		await page.getByRole('button', { name: /^Weitere Aktionen: (?!Woche ab)/ }).click();
 		// P9c2: im ⋯ der Bedienzeile, als Menüpunkt.
 		const eintrag = page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' });
 		await expect.element(eintrag).toBeInTheDocument();
@@ -160,7 +164,7 @@ describe('Leitung: Minis-Plan', () => {
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await page.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+		await page.getByRole('button', { name: /^Weitere Aktionen: (?!Woche ab)/ }).click();
 		// P9c2: im ⋯ der Bedienzeile, als Menüpunkt.
 		const eintrag = page.getByRole('menuitem', { name: 'Titel und Gruß ändern …' });
 		await expect.element(eintrag).toBeInTheDocument();
@@ -1263,5 +1267,72 @@ describe('Leitung: Minis-Plan, P9f2b Ferien', () => {
 		const marken = [...document.querySelectorAll('.heft .woche .ferien-marke')];
 		expect(marken).toHaveLength(1);
 		expect(marken[0].closest('li')?.id).toContain('2026-10-18');
+	});
+});
+
+describe('P9f2c: veröffentlichten Plan nachträglich ändern (#145)', () => {
+	const kuenftig = () => aenderbareWochen(letzteAusgabe()!.id).filter((w) => !w.alle);
+	const wochenMenue = (beginn: string) =>
+		page.getByRole('button', {
+			name: `Weitere Aktionen: Woche ab ${formatTag(`${beginn}T12:00`)}`
+		});
+	const klick = (l: ReturnType<typeof page.getByRole>) =>
+		(l.element() as HTMLButtonElement).click();
+
+	it('⋯ einer künftigen Woche: „Woche für alle“ übernehmen, danach Marke „geändert“', async () => {
+		anmelden('minis');
+		const w = kuenftig()[0];
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		// Begonnene Wochen haben kein ⋯.
+		const laufend = demo.dienstwochen.find(
+			(x) => x.veroeffentlicht && x.beginn <= jetztLokal().slice(0, 10)
+		)!;
+		expect(wochenMenue(laufend.beginn).elements()).toHaveLength(0);
+		await wochenMenue(w.beginn).click();
+		klick(page.getByRole('button', { name: 'Woche ändern …' }));
+		const d = dialog(/ändern$/);
+		await expect.element(d.getByText(/bekommen eine\s+Meldung in der Glocke/)).toBeVisible();
+		await d.getByRole('switch', { name: /Woche für alle/ }).click();
+		await d.getByRole('button', { name: 'Übernehmen' }).click();
+		expect(demo.dienstwochen.find((x) => x.id === w.id)!.alle).toBe(true);
+		expect(meldungen.liste.at(-1)?.text).toMatch(/geändert\.$/);
+		expect(document.querySelectorAll('.geaendert-marke')).toHaveLength(1);
+	});
+
+	it('„Woche entfernen“ fragt nach und entfernt die Woche', async () => {
+		anmelden('minis');
+		const w = kuenftig()[0];
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await wochenMenue(w.beginn).click();
+		klick(page.getByRole('button', { name: 'Woche entfernen …' }));
+		const d = dialog(/entfernen\?$/);
+		await expect.element(d.getByText(/bleibt danach leer/)).toBeVisible();
+		await d.getByRole('button', { name: 'Entfernen' }).click();
+		expect(demo.dienstwochen.some((x) => x.id === w.id)).toBe(false);
+	});
+
+	it('⋯ der aktuellen Ausgabe: „Ausgabe zurückziehen“ nimmt nur künftige Wochen', async () => {
+		anmelden('minis');
+		const a = letzteAusgabe()!;
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await page.getByRole('button', { name: /^Weitere Aktionen: (?!Woche ab)/ }).click();
+		klick(page.getByRole('menuitem', { name: 'Ausgabe zurückziehen …' }));
+		const d = dialog('Ausgabe zurückziehen?');
+		await expect.element(d.getByText(/Laufende und vergangene Wochen bleiben/)).toBeVisible();
+		await d.getByRole('button', { name: 'Zurückziehen' }).click();
+		expect(aenderbareWochen(a.id)).toHaveLength(0);
+		expect(demo.ausgaben.some((x) => x.id === a.id)).toBe(true);
+	});
+
+	it('ohne Recht am Plan: kein ⋯ an den Wochen', async () => {
+		anmelden('leitung');
+		const w = kuenftig()[0];
+		await render(Seite);
+		const plan = page.getByRole('radio', { name: 'Plan', exact: true });
+		if (plan.elements().length) await plan.click();
+		expect(wochenMenue(w.beginn).elements()).toHaveLength(0);
 	});
 });

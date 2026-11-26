@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { formatTag } from '#lib/format.ts';
 	import {
@@ -47,7 +48,9 @@
 		abhaken = [],
 		onabhaken,
 		gesucht,
-		ferien = false
+		ferien = false,
+		geaendert = false,
+		aktionen = []
 	}: {
 		woche: Dienstwoche;
 		gottesdienste: readonly PlanGottesdienst[];
@@ -67,7 +70,12 @@
 		gesucht?: string;
 		/** P9f2b §2.1, nur Leitung: Ferienwoche (Marke „Ferien“). */
 		ferien?: boolean;
+		/** P9f2c: nach dem Veröffentlichen geändert (Marke „geändert“, alle Seiten). */
+		geaendert?: boolean;
+		/** P9f2c, nur Leitung: ⋯ der Woche (z. B. „Woche ändern …“). Leer: kein ⋯. */
+		aktionen?: { text: string; aktion: () => void; gefahr?: boolean }[];
 	} = $props();
+	const WOCHE_AB = 'Woche ab ';
 
 	// Von Sonntag bis Samstag, oben beginnend; meist nur eine Zeit mit 7 Tagen.
 	const zeiten = $derived(zeitenDerWoche(woche.beginn));
@@ -112,8 +120,17 @@
 	class:jetzt
 	class:geteilt
 	class:gesucht={!!gesucht}
+	class:mit-aktionen={aktionen.length > 0}
 	id={domId}
 >
+	{#if aktionen.length}
+		<span class="aktionen"
+			><MehrMenue
+				bezeichnung={WOCHE_AB + formatTag(`${woche.beginn}T12:00`)}
+				eintraege={aktionen}
+			/></span
+		>
+	{/if}
 	{#if geteilt}
 		<span class="strich" title={zeitText} aria-hidden="true"
 			>{#each zeiten as z (z.zeit)}<span
@@ -138,6 +155,9 @@
 					name="calendar-days"
 					groesse="0.9em"
 				/>Ferien</span
+			>{/if}
+		{#if geaendert}<span class="geaendert-marke"
+				><span class="vorlesen">{KOMMA}</span><Icon name="pencil" groesse="0.9em" />geändert</span
 			>{/if}
 		{#if gesucht}<span class="gesucht-marke"
 				><span class="vorlesen">{KOMMA}</span><Icon
@@ -307,6 +327,25 @@
 		color: var(--text-leise);
 	}
 	/* P9f2b: Marke „Ferien“ (wie im Entwurf). */
+	.mit-aktionen {
+		padding-right: 48px;
+	}
+	.aktionen {
+		position: absolute;
+		top: 2px;
+		right: 2px;
+	}
+	.geaendert-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--hinweis-flaeche);
+		color: var(--text);
+	}
 	.ferien-marke {
 		display: inline-flex;
 		align-items: center;

@@ -1530,6 +1530,7 @@
 		onkalender={kalenderTermine.length ? inKalender : undefined}
 		onwahl={(id) => (gewaehlt = id)}
 		ferienwoche={istFerienwocheJetzt}
+		geaendert={demo.minisGeaendert}
 	/>
 	{#if druckAusgabe}
 		<PlanDruck

@@ -34,6 +34,15 @@
 	import { entwurfsWochen, wochenZeitraumLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { ausgabeBeschriften, istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import {
+		aenderbareWochen,
+		ausgabeZurueckziehen,
+		letzteAusgabe,
+		veroeffentlichteWocheAendern,
+		veroeffentlichteWocheEntfernen,
+		wocheAenderbar
+	} from '#lib/demo/minisPlanAendern.svelte.ts';
+	import WocheAendernDialog from '#lib/components/minis/WocheAendernDialog.svelte';
+	import {
 		abhakenFuer,
 		anwesenheitSpeichern,
 		offeneErfassungen,
@@ -94,9 +103,11 @@
 		wochenHinweise,
 		zielGroesse,
 		type Ausgabe,
+		type Dienstwoche,
 		type Vertretung,
 		type WochenHinweis,
-		verhindertAm
+		verhindertAm,
+		verhindertInWoche
 	} from '#lib/minis/dienstwochen.ts';
 	import { demnaechst, type DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
@@ -727,6 +738,74 @@
 
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
 	const darf = $derived(darfMinisFuehren(ich()));
+
+	/*
+	 * P9f2c (#145): veröffentlichten Plan nachträglich ändern. Nur Wochen, die
+	 * noch nicht begonnen haben; „Ausgabe zurückziehen“ nur für die letzte
+	 * Ausgabe (sonst bliebe eine Lücke, die kein neuer Plan füllen kann).
+	 */
+	let aendernWoche = $state<Dienstwoche | null>(null);
+	let aendernOffen = $state(false);
+	let aendernNr = $state(0);
+	function wocheAendernOeffnen(w: Dienstwoche) {
+		aendernWoche = w;
+		aendernNr += 1;
+		aendernOffen = true;
+	}
+	function wocheAendern(auswahl: string[], alle: boolean) {
+		if (!aendernWoche) return;
+		const wann = wochenZeitraumLang(aendernWoche.beginn);
+		const umkehr = veroeffentlichteWocheAendern(aendernWoche.id, auswahl, alle);
+		if (umkehr) melden(`Woche ${wann} geändert.`, { rueckgaengig: umkehr });
+		else melden('Nichts geändert.');
+	}
+	function wocheEntfernenFragen(w: Dienstwoche) {
+		const wann = wochenZeitraumLang(w.beginn);
+		const letzte = !veroeffentlicht.some((x) => x.beginn > w.beginn);
+		fragen({
+			titel: `Woche ${wann} entfernen?`,
+			text: `Die Woche verschwindet aus dem Plan, Vertretungen darin gelten nicht mehr. Die Familien der eingeteilten Minis bekommen eine Meldung.${letzte ? '' : ' Diese Woche bleibt danach leer: Ein neuer Plan schließt erst nach der letzten Woche an.'}`,
+			knopf: 'Entfernen',
+			gefaehrlich: true,
+			aktion: () => {
+				const umkehr = veroeffentlichteWocheEntfernen(w.id);
+				if (umkehr) melden(`Woche ${wann} entfernt.`, { rueckgaengig: umkehr });
+				else melden('Das war nicht möglich.');
+			}
+		});
+	}
+	const wochenAktionen = (w: Dienstwoche) =>
+		darf && wocheAenderbar(w)
+			? [
+					{ text: 'Woche ändern …', aktion: () => wocheAendernOeffnen(w) },
+					{ text: 'Woche entfernen …', aktion: () => wocheEntfernenFragen(w), gefahr: true }
+				]
+			: [];
+	function zurueckziehenFragen(a: Ausgabe) {
+		const wochen = aenderbareWochen(a.id);
+		const ab = wochenZeitraumLang(wochen[0].beginn);
+		fragen({
+			titel: 'Ausgabe zurückziehen?',
+			text: `${wochen.length === 1 ? `Die Woche ${ab} fällt` : `${mehrzahl(wochen.length, 'Woche', 'Wochen')} ab ${ab} fallen`} weg, Vertretungen darin gelten nicht mehr. Laufende und vergangene Wochen bleiben. Alle Minis-Familien bekommen eine Meldung. Danach lässt sich ab dieser Woche neu planen.`,
+			knopf: 'Zurückziehen',
+			gefaehrlich: true,
+			aktion: () => {
+				const umkehr = ausgabeZurueckziehen(a.id);
+				if (umkehr) melden('Ausgabe zurückgezogen.', { rueckgaengig: umkehr });
+				else melden('Das war nicht möglich.');
+			}
+		});
+	}
+	const ausgabeAktionen = (a: Ausgabe) =>
+		darf && letzteAusgabe()?.id === a.id && aenderbareWochen(a.id).length
+			? [
+					{
+						text: 'Ausgabe zurückziehen …',
+						aktion: () => zurueckziehenFragen(a),
+						gefahr: true
+					}
+				]
+			: [];
 </script>
 
 <svelte:head><title>{wortschatz.minisDienstplan.name} · Leitung · Jungschar-Hub</title></svelte:head
@@ -1133,6 +1212,9 @@
 				suche
 				vertretungen={demo.vertretungen}
 				ferienwoche={istFerienwocheJetzt}
+				geaendert={demo.minisGeaendert}
+				{wochenAktionen}
+				{ausgabeAktionen}
 			/>
 		</div>
 	{:else if bereich === 'neu'}
@@ -1335,6 +1417,20 @@
 				{#if beschriftenFehler}<p class="fehler" role="alert">{beschriftenFehler}</p>{/if}
 			</div>
 		</Bestaetigung>
+	{/if}
+
+	{#if aendernWoche}
+		{@const w = aendernWoche}
+		{#key aendernNr}
+			<WocheAendernDialog
+				bind:offen={aendernOffen}
+				woche={w}
+				titel="Woche {wochenZeitraumLang(w.beginn)} ändern"
+				{minis}
+				abwesend={(id) => verhindertInWoche(planZeitraeume(), id, w.beginn)}
+				onuebernehmen={wocheAendern}
+			/>
+		{/key}
 	{/if}
 
 	{#if frage}
