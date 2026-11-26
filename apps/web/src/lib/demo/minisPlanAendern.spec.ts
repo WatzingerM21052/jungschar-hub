@@ -164,7 +164,12 @@ describe('Mini in ein anderes Team', () => {
 		expect(Math.max(...nachher.values())).toBe(Math.max(...nr.values()));
 		// Begonnene Wochen bleiben, wie sie waren (bis auf die eingefrorene Nummer).
 		const ohneTeam = (s: string) =>
-			JSON.stringify((JSON.parse(s) as Dienstwoche[]).map(({ team: _t, ...rest }) => rest));
+			JSON.stringify(
+				(JSON.parse(s) as Dienstwoche[]).map((w) => {
+					delete w.team;
+					return w;
+				})
+			);
 		expect(ohneTeam(JSON.stringify(veroeffentlicht().filter((x) => x.beginn <= heute())))).toBe(
 			ohneTeam(vergangen)
 		);

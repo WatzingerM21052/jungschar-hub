@@ -163,11 +163,11 @@ function vertretungsFolgen(
 			zurueckgenommen: lauf.jetzt,
 			betrifft
 		});
-	const weg = new Set<string>();
+	const weg: string[] = [];
 	for (const v of demo.vertretungen.filter((x) => x.dienstwocheId === w.id)) {
 		if (raus === null || raus.includes(v.von)) {
 			festhalten(v, 'von');
-			weg.add(v.id);
+			weg.push(v.id);
 			if (v.uebernimmt)
 				glocke(
 					lauf,
@@ -185,7 +185,7 @@ function vertretungsFolgen(
 			);
 		}
 	}
-	if (weg.size) demo.vertretungen = demo.vertretungen.filter((v) => !weg.has(v.id));
+	if (weg.length) demo.vertretungen = demo.vertretungen.filter((v) => !weg.includes(v.id));
 	if (rein.length === 0) return;
 	const gottesdienste = alleGottesdienste();
 	for (const zeitraum of demo.zeitraeume.filter((z) => rein.includes(z.miniId)))
