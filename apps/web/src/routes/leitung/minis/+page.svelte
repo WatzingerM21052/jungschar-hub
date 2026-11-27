@@ -168,6 +168,13 @@
 	 * zum Vorschlagen, Umstellen und Veröffentlichen, und die Minis.
 	 */
 	const jetzt = jetztLokal();
+	// Die Zeile über dem Titel („in 1¾ Std. Gottesdienst“) geht mit der Uhr mit,
+	// wie der Himmel (Review #145); der Rest der Seite rechnet mit dem Ladezeitpunkt.
+	let uhr = $state(jetzt);
+	$effect(() => {
+		const takt = setInterval(() => (uhr = jetztLokal()), 60_000);
+		return () => clearInterval(takt);
+	});
 	const heute = jetzt.slice(0, 10);
 	const uid = $props.id();
 
@@ -823,7 +830,7 @@
 <MinisKopf
 	titel={wortschatz.minisDienstplan.name}
 	glas={darf && bereich === 'minis'}
-	ueberzeile={darf && bereich === 'minis' ? kontextZeile(new Date(jetzt), gottesdienste) : null}
+	ueberzeile={darf && bereich === 'minis' ? kontextZeile(new Date(uhr), gottesdienste) : null}
 	untertitel={darf
 		? satz
 		: 'Vertretungen bestätigen, den Plan im Blick behalten und neue Pläne erstellen.'}

@@ -151,6 +151,13 @@
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const jetzt = jetztLokal();
+	// Die Zeile über dem Titel („in 1¾ Std. Gottesdienst“) geht mit der Uhr mit,
+	// wie der Himmel (Review #145); der Rest der Seite rechnet mit dem Ladezeitpunkt.
+	let uhr = $state(jetzt);
+	$effect(() => {
+		const takt = setInterval(() => (uhr = jetztLokal()), 60_000);
+		return () => clearInterval(takt);
+	});
 
 	/*
 	 * P9f2b §3.3: `meineKinder` sind alle eigenen Mini-Kinder, auch ehemalige
@@ -1063,7 +1070,7 @@
 	titel="Minis"
 	{untertitel}
 	glas={bereich === 'meine'}
-	ueberzeile={bereich === 'meine' ? kontextZeile(new Date(jetzt), gottesdienste) : null}
+	ueberzeile={bereich === 'meine' ? kontextZeile(new Date(uhr), gottesdienste) : null}
 >
 	{#snippet info()}
 		<Erklaerung begriff="minis">
