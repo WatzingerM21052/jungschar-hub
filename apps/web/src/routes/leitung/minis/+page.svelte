@@ -15,6 +15,7 @@
 	import DemnaechstDialog from '#lib/components/minis/DemnaechstDialog.svelte';
 	import BitteErledigen from '#lib/components/minis/BitteErledigen.svelte';
 	import EintragenDialog from '#lib/components/minis/EintragenDialog.svelte';
+	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
 	import { kontextZeile } from '#lib/tageszeit.ts';
@@ -42,7 +43,6 @@
 	import {
 		abhakenFuer,
 		anwesenheitSpeichern,
-		offeneErfassungen,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
@@ -63,8 +63,6 @@
 		extraEintragen,
 		extrasKommend,
 		extraVorschlaege,
-		offeneExtraAbsprunge,
-		offeneExtraMeldungen,
 		probeAbsagen,
 		probeAbsageZuruecknehmen,
 		probeAendern,
@@ -78,7 +76,7 @@
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
-	import { offeneVertretungen, wartendeVertretungen } from '#lib/leitung.ts';
+	import { offeneVertretungen } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		dientBei,
@@ -98,7 +96,6 @@
 	import { demnaechst, type DemnaechstEintrag } from '#lib/minis/demnaechst.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { PROBE_WORT } from '#lib/minis/extras.ts';
-	import { gewandVon, offeneGewandMeldungen } from '#lib/demo/minisGewand.svelte.ts';
 	import {
 		ausgabeTitelVon,
 		GRUSS_MAX,
@@ -108,7 +105,6 @@
 	} from '#lib/minis/katalog.ts';
 	import { ausgabeTitel, zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import {
-		bitteErledigen,
 		dieseWoche,
 		lageSatz,
 		minisDerWoche,
@@ -123,8 +119,7 @@
 	import {
 		abschiedBestaetigen,
 		abschiedDochNicht,
-		abschiedFolgenJetzt,
-		offeneAbschiede
+		abschiedFolgenJetzt
 	} from '#lib/demo/minisAbschied.svelte.ts';
 	import { abschiedFolgenText } from '#lib/minis/abschied.ts';
 	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
@@ -180,10 +175,6 @@
 		(gd(a.gottesdienstId)?.start ?? '').localeCompare(gd(b.gottesdienstId)?.start ?? '');
 
 	// Nur Vertretungen zu Gottesdiensten, die es (noch) im Kalender gibt.
-	const wartend = $derived(
-		// Nur kommende Gottesdienste: Vergangenes lässt sich nicht mehr bestätigen.
-		wartendeVertretungen(demo.vertretungen, gottesdienste, jetzt).sort(nachBeginn)
-	);
 	const ohne = $derived(
 		offeneVertretungen(demo.vertretungen, gottesdienste, jetzt).sort(nachBeginn)
 	);
@@ -191,58 +182,8 @@
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
 
 	// D4 (Spez. §1): offene Punkte = „Bitte erledigen“; dieselbe Zahl im Satz und im Reiter.
-	// P9f1 (Spez. §1): dazu „Wer war da?“ für Gottesdienste der letzten 7 Tage ohne Erfassung.
-	// P9f2a (Spez. §3.1): dazu unbestätigte Meldungen zu Extra-Diensten.
-	// Nachtrag F2/F7: dazu bestätigte Minis, die doch nicht können („kann doch nicht“).
-	const alsSache = (m: ReturnType<typeof offeneExtraMeldungen>[number]) => ({
-		terminId: m.termin.id,
-		miniId: m.miniId,
-		extraArt: m.extra.art,
-		gottesdienst: {
-			id: m.termin.id,
-			start: m.termin.start,
-			titel: m.termin.titel,
-			ort: m.termin.ort
-		}
-	});
-	const extraMeldungen = $derived(offeneExtraMeldungen().map(alsSache));
-	const extraAbsprunge = $derived(offeneExtraAbsprunge().map(alsSache));
-	// P9f2b §1.1: offene Meldungen „Gewand wird zu klein“. Titel und Vorschlag
-	// nehmen die jetzt eingetragene Größe (Review K2); die der Meldung bleibt im Protokoll.
-	const gewandSachen = $derived(
-		offeneGewandMeldungen().map((m) => {
-			const g = gewandVon(m.miniId);
-			return {
-				meldungId: m.id,
-				miniId: m.miniId,
-				am: m.am,
-				...(g !== undefined ? { groesse: g } : {})
-			};
-		})
-	);
-	// P9f2b §3.2: gemeldete Abschiede; nach dem Nachfragen zählt dessen Zeitpunkt.
-	const abschiedSachen = $derived(
-		offeneAbschiede().map((a): AbschiedZuErledigen => ({
-			abschiedId: a.id,
-			miniId: a.miniId,
-			am: a.nachgefragtAm ?? a.gemeldetAm,
-			ab: a.ab,
-			...(a.grund ? { grund: a.grund } : {}),
-			nachfragen: a.stand === 'nachfragen'
-		}))
-	);
-	const erledigen = $derived(
-		bitteErledigen(
-			wartend,
-			ohne,
-			gottesdienste,
-			offeneErfassungen(),
-			extraMeldungen,
-			extraAbsprunge,
-			gewandSachen,
-			abschiedSachen
-		)
-	);
+	// F1: dieselbe Liste zählen Leitungsraum und Glocke (`minisErledigen`).
+	const erledigen = $derived(minisErledigen(jetzt));
 	const offenAnzahl = $derived(erledigen.length);
 	// Zustand von `BitteErledigen`, der den Reiterwechsel übersteht.
 	let alleSachen = $state(false);
