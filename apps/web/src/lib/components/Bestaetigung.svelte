@@ -39,6 +39,7 @@
 		pruefen,
 		onbestaetigen,
 		onschliessen,
+		fokusZiel,
 		children,
 		fuss,
 		groesse = 'klein',
@@ -60,6 +61,11 @@
 		 * Kreuz, Escape, Klick daneben), z. B. um auch dann zu speichern.
 		 */
 		onschliessen?: () => void;
+		/**
+		 * #145: Wohin der Fokus nach dem Schließen geht, wenn das auslösende
+		 * Element verschwunden ist (z. B. „… kann nicht“ wird zu „Zurückziehen“).
+		 */
+		fokusZiel?: () => HTMLElement | null | undefined;
 		children?: Snippet;
 		/** P9f1: eine Zeile über den Knöpfen, die beim Scrollen stehen bleibt (z. B. „4 von 5 da“). */
 		fuss?: Snippet;
@@ -86,13 +92,18 @@
 	 * Review W1 (P9f2b): Das native <dialog> gibt den Fokus beim Schließen an
 	 * das Element zurück, das ihn vorher hatte. Gibt es das nicht mehr (z. B.
 	 * „Absagen“ wird nach der Rückfrage zu „Absage zurücknehmen“), landet der
-	 * Fokus auf body. Dann kommt er auf den Titel des Dialogs darunter, falls
-	 * einer offen ist; sonst entscheidet die Seite.
+	 * Fokus auf body. Dann kommt er auf `fokusZiel` (sagt die Seite), sonst auf
+	 * den Titel des Dialogs darunter, falls einer offen ist.
 	 */
 	function fokusRetten() {
 		setTimeout(() => {
 			const aktiv = document.activeElement;
 			if (aktiv && aktiv !== document.body) return;
+			const ziel = fokusZiel?.();
+			if (ziel?.isConnected) {
+				ziel.focus();
+				return;
+			}
 			const titelDarunter = [...document.querySelectorAll('dialog[open]')]
 				.at(-1)
 				?.querySelector<HTMLElement>('h2');

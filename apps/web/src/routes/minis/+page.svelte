@@ -741,7 +741,15 @@
 		knopf: string;
 		gefaehrlich?: boolean;
 		aktion: () => void;
+		/** #145: Fokus danach, wenn der auslösende Knopf ersetzt wurde. */
+		fokus?: () => HTMLElement | null | undefined;
 	};
+
+	/** Ein Knopf mit genau diesem Namen (aria-label), z. B. das neue „Zurückziehen“. */
+	const knopfMitNamen = (name: string) =>
+		[...document.querySelectorAll<HTMLElement>('main button[aria-label]')].find(
+			(b) => b.getAttribute('aria-label') === name
+		);
 	let frage = $state<Frage | null>(null);
 	let frageOffen = $state(false);
 	function fragen(f: Frage) {
@@ -762,6 +770,10 @@
 					: 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sag zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
 				: undefined,
 			knopf: 'Abmelden',
+			fokus: () =>
+				knopfMitNamen(
+					`Abmeldung ${fuerKind ? `von ${name(mini)} ` : ''}für ${formatTag(g.start)} zurückziehen`
+				),
 			aktion: () => {
 				const umkehr = kannNichtMelden(w.id, g.id, mini);
 				if (umkehr)
@@ -1700,6 +1712,7 @@
 		bestaetigenText={frage.knopf}
 		gefaehrlich={frage.gefaehrlich}
 		onbestaetigen={frage.aktion}
+		fokusZiel={frage.fokus}
 	>
 		{#if frage.liste?.length}
 			<ul class="frage-liste">

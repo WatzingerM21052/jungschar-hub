@@ -6,6 +6,50 @@
 		meldungRueckgaengig
 	} from '#lib/meldung.svelte.ts';
 
+	/*
+	 * #145 (Brave-Sichtung): Am Handy steht die Meldung unten über dem Inhalt
+	 * und verdeckte genau die Zeile, die sich gerade geändert hat. Gemerkt wird
+	 * die Stelle des letzten Klicks auf der Seite (nicht in Dialogen oder in
+	 * der Meldung selbst). Kommt kurz danach eine Meldung und läge sie darüber,
+	 * scrollt die Seite um genau so viel, dass die Stelle frei bleibt.
+	 */
+	let zuletzt: { block: Element; unten: number; zeit: number } | null = null;
+	const FRISCH_MS = 15_000;
+
+	function merken(e: MouseEvent) {
+		const ziel = e.target as HTMLElement | null;
+		if (!ziel || ziel.closest('dialog, .meldungen')) return;
+		// Die ganze Zeile: Nach der Aktion steht dort oft mehr als vorher. Ist die
+		// Listenzeile sehr hoch (z. B. eine ganze Woche), nur der Knopf selbst.
+		const zeile = ziel.closest('li');
+		const block =
+			zeile && zeile.getBoundingClientRect().height < innerHeight * 0.4
+				? zeile
+				: (ziel.closest('button, a') ?? ziel);
+		zuletzt = { block, unten: block.getBoundingClientRect().bottom + scrollY, zeit: Date.now() };
+	}
+
+	let rahmen = $state<HTMLElement>();
+	let anzahl = 0;
+	$effect(() => {
+		const n = meldungen.liste.length;
+		const neu = n > anzahl;
+		anzahl = n;
+		if (!neu || !zuletzt || Date.now() - zuletzt.zeit > FRISCH_MS) return;
+		const { block, unten } = zuletzt;
+		requestAnimationFrame(() => {
+			// Der Rahmen, nicht die Meldung: Die schiebt sich beim Erscheinen noch 10 px hoch.
+			const oben = rahmen?.getBoundingClientRect().top;
+			if (oben === undefined) return;
+			// Erst jetzt messen: Die Zeile ist inzwischen neu gezeichnet.
+			const stelle = block.isConnected ? block.getBoundingClientRect().bottom : unten - scrollY;
+			const ueber = stelle - (oben - 12);
+			if (ueber <= 0) return;
+			const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+			scrollBy({ top: ueber, behavior: ruhig ? 'auto' : 'smooth' });
+		});
+	});
+
 	// Fokus verlässt die Meldung erst, wenn er nicht in ein Kind-Element wandert.
 	function fokusRaus(e: FocusEvent, id: number) {
 		const ziel = e.relatedTarget as Node | null;
@@ -13,7 +57,9 @@
 	}
 </script>
 
-<div class="meldungen" role="status" aria-live="polite">
+<svelte:document onclickcapture={merken} />
+
+<div class="meldungen" role="status" aria-live="polite" bind:this={rahmen}>
 	{#each meldungen.liste as m (m.id)}
 		<div
 			class="meldung"

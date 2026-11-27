@@ -97,7 +97,7 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 	).toBeVisible();
 });
 
-test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)', async ({
+test('Leitung: Plan als Katalog mit der aktuellen Ausgabe, ändern nur über ⋯ (P9a/P9c/#145)', async ({
 	page
 }) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
@@ -108,8 +108,13 @@ test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)'
 	const wochen = page.locator('.heft .wochen');
 	await expect(wochen.locator('.woche')).toHaveCount(13);
 	await expect(wochen).toContainText('Wir bitten ALLE Minis zu ministrieren.');
-	// Lesend bis auf „Wer war da?“ bei vergangenen Gottesdiensten (P9f1).
-	await expect(wochen.locator('button:not(.anwesend)')).toHaveCount(0);
+	// Sonst lesend: „Wer war da?“ bei vergangenen Gottesdiensten (P9f1) und, weil
+	// Sarah den Plan führen darf, ⋯ an Wochen, die noch nicht begonnen haben (#145).
+	const namen = await wochen
+		.locator('button:not(.anwesend)')
+		.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
+	expect(namen.length).toBeGreaterThan(0);
+	for (const n of namen) expect(n).toMatch(/^Weitere Aktionen: Woche ab /);
 });
 
 test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {
