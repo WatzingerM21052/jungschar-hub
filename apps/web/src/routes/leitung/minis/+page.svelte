@@ -14,6 +14,7 @@
 	import Demnaechst from '#lib/components/minis/Demnaechst.svelte';
 	import DemnaechstDialog from '#lib/components/minis/DemnaechstDialog.svelte';
 	import BitteErledigen from '#lib/components/minis/BitteErledigen.svelte';
+	import EintragenDialog from '#lib/components/minis/EintragenDialog.svelte';
 	import MinisPflegen from '#lib/components/minis/MinisPflegen.svelte';
 	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
 	import { kontextZeile } from '#lib/tageszeit.ts';
@@ -42,22 +43,18 @@
 		abhakenFuer,
 		anwesenheitSpeichern,
 		offeneErfassungen,
-		vorschlaegeFuer,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
-	import { vorschlagGrund } from '#lib/minis/gerechtigkeit.ts';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import type { WocheAbhaken } from '#lib/components/minis/katalog/text.ts';
 	import {
 		alleGottesdienste,
 		alleMinis,
 		alleMinisMitEhemaligen,
-		eintragenHinderung,
 		jetztLokal,
 		planZeitraeume,
 		uebernahmeAblehnen,
-		vertretungBestaetigen,
-		vertretungEintragen
+		vertretungBestaetigen
 	} from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		extraAbsagen,
@@ -180,7 +177,6 @@
 	const fixeAnzahl = $derived(minis.filter((m) => !m.inVorbereitung).length);
 	const gottesdienste = $derived(alleGottesdienste());
 	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
-	const wann = (g: PlanGottesdienst) => `${formatTag(g.start)} · ${formatUhrzeit(g.start)}`;
 	const nachBeginn = (a: Vertretung, b: Vertretung) =>
 		(gd(a.gottesdienstId)?.start ?? '').localeCompare(gd(b.gottesdienstId)?.start ?? '');
 
@@ -418,31 +414,9 @@
 		});
 	}
 
-	// Vertretung von Hand (P9b Spez. §4): nur Minis, die einspringen können.
-	let eintragenFuer = $state<Vertretung | null>(null);
-	let eintragenOffen = $state(false);
-	let eintragenWer = $state('');
-	let eintragenFehlt = $state(false);
-	function eintragenOeffnen(v: Vertretung) {
-		eintragenFuer = v;
-		eintragenWer = '';
-		eintragenFehlt = false;
-		eintragenOffen = true;
-	}
-	function eintragenPruefen(): boolean {
-		eintragenFehlt = !eintragenWer;
-		return !eintragenFehlt;
-	}
-	function eintragen() {
-		const v = eintragenFuer;
-		if (!v) return;
-		const wer = eintragenWer;
-		const umkehr = vertretungEintragen(v.id, wer);
-		if (umkehr)
-			melden(`Eingetragen und bestätigt: ${name(wer)} übernimmt für ${name(v.von)}.`, {
-				rueckgaengig: umkehr
-			});
-	}
+	// Vertretung von Hand (P9b Spez. §4), siehe `EintragenDialog`.
+	let eintragenDialog = $state<ReturnType<typeof EintragenDialog>>();
+	const eintragenOeffnen = (v: Vertretung) => eintragenDialog?.oeffnen(v);
 
 	/*
 	 * „Wer war da?“ (P9f1, Spez. §1): aus „Bitte erledigen“ und aus dem Plan.
@@ -487,9 +461,6 @@
 		const umkehr = anwesenheitSpeichern(a.gottesdienst.id, da);
 		if (umkehr) melden(`Eingetragen: ${da.length} von ${gesamt} da.`, { rueckgaengig: umkehr });
 	}
-
-	// Svelte kürzt Leerraum am Rand von Elementen: der Trenner als Ausdruck.
-	const TRENNER = ' · ';
 
 	/*
 	 * Extra-Dienste & Proben (P9f2a, Spez. §3): Meldungen direkt bestätigen
@@ -976,62 +947,7 @@
 		{/if}
 	{/key}
 
-	{#if eintragenFuer}
-		{@const v = eintragenFuer}
-		{@const g = gd(v.gottesdienstId)}
-		<Bestaetigung
-			bind:offen={eintragenOffen}
-			titel="Wer übernimmt für {name(v.von)}?"
-			groesse="mittel"
-			icon="user-check"
-			erklaerung="Wen du einträgst, ist gleich bestätigt."
-			bestaetigenText="Eintragen und bestätigen"
-			pruefen={eintragenPruefen}
-			onbestaetigen={eintragen}
-		>
-			<p class="dialog-text">
-				{g ? `${wann(g)} · ${g.titel}. ` : ''}Für Absprachen am Telefon oder persönlich: Die
-				Vertretung gilt damit sofort.
-			</p>
-			{@const vorschlaege = vorschlaegeFuer(v.id).filter(
-				(x) => !eintragenHinderung(v.id, x.miniId)
-			)}
-			{#if vorschlaege.length}
-				<fieldset class="wahl-liste vorschlaege">
-					<legend class="wahl-titel">Vorschläge</legend>
-					{#each vorschlaege as x (x.miniId)}
-						<label class="wahl">
-							<input type="radio" name="eintragen" value={x.miniId} bind:group={eintragenWer} />
-							<span>{name(x.miniId)}<span class="grund">{TRENNER}{vorschlagGrund(x)}</span></span>
-						</label>
-					{/each}
-				</fieldset>
-			{/if}
-			<fieldset class="wahl-liste">
-				<legend class={vorschlaege.length ? 'wahl-titel' : 'vorlesen'}
-					>{vorschlaege.length ? 'Alle anderen' : 'Mini auswählen'}</legend
-				>
-				{#each [...minis]
-					.filter((m) => !vorschlaege.some((x) => x.miniId === m.id))
-					.sort((a, b) => a.name.localeCompare(b.name, 'de')) as m (m.id)}
-					{@const grund = eintragenHinderung(v.id, m.id)}
-					<label class="wahl" class:aus={!!grund}>
-						<input
-							type="radio"
-							name="eintragen"
-							value={m.id}
-							disabled={!!grund}
-							bind:group={eintragenWer}
-						/>
-						<span
-							>{m.name}{#if grund}<span class="grund">{TRENNER}{grund}</span>{/if}</span
-						>
-					</label>
-				{/each}
-			</fieldset>
-			{#if eintragenFehlt}<p class="fehler" role="alert">Bitte einen Mini auswählen.</p>{/if}
-		</Bestaetigung>
-	{/if}
+	<EintragenDialog bind:this={eintragenDialog} {minis} {gottesdienste} {name} />
 
 	{#if beschriftenFuer}
 		<Bestaetigung
@@ -1105,12 +1021,6 @@
 {/if}
 
 <style>
-	/* P9f2b §3.2: Grund eines Abschieds, nur für die Leitung. */
-	.grund {
-		font-size: var(--text-klein);
-		color: var(--text);
-		overflow-wrap: anywhere;
-	}
 	/*
 	 * „Heute“ (P9f2b §0b.2): eine Spalte am Handy (Bitte erledigen, Diese
 	 * Woche, dann der Rest), ab 1024 px Inhaltsbreite zwei Spalten im
@@ -1193,9 +1103,7 @@
 	.plan {
 		margin-top: var(--abstand-3);
 	}
-	.dialog-text {
-		margin: 0 0 var(--abstand-2);
-	}
+
 	.felder {
 		display: flex;
 		flex-direction: column;
@@ -1225,60 +1133,10 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
-	.wahl-liste {
-		border: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	/* P9f1 (Spez. §3): Vorschläge oben, abgesetzt von allen anderen. */
-	.vorschlaege {
-		padding-bottom: var(--abstand-2);
-		border-bottom: 1px solid var(--farbe-linie);
-	}
-	.wahl-titel {
-		padding: 0;
-		margin-bottom: var(--abstand-1);
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--akzent-dunkel);
-	}
-	.wahl {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		color: var(--text);
-		cursor: pointer;
-	}
-	.wahl input {
-		width: 20px;
-		height: 20px;
-		flex: none;
-		accent-color: var(--akzent);
-	}
-	.wahl.aus {
-		color: var(--text-leise);
-		cursor: default;
-	}
-	.grund {
-		font-size: 14px;
-	}
+
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
 		font-weight: 600;
-	}
-	.vorlesen {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>
