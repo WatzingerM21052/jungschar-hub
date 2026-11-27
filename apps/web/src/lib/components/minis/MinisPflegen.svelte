@@ -19,6 +19,11 @@
 	import MinisStatus from './MinisStatus.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import TeamDialog from './TeamDialog.svelte';
+	import {
+		aenderbareWochen,
+		miniInVeroeffentlichtesTeam,
+		wocheAenderbar
+	} from '#lib/demo/minisPlanAendern.svelte.ts';
 	import GewandFehltDialog from './GewandFehltDialog.svelte';
 	import AbwesendDialog from './AbwesendDialog.svelte';
 	import { wochenDerAusgabe } from '#lib/minis/katalog.ts';
@@ -50,6 +55,7 @@
 		alleGottesdienste,
 		alleMinis,
 		alleMinisMitEhemaligen,
+		darfPlanFuehren,
 		ersatzVorschau,
 		zeitraumEintragen,
 		zeitraumLoeschen
@@ -67,7 +73,7 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { minisZahl, wochenEnde, type Mini } from '#lib/minis/dienstwochen.ts';
+	import { minisZahl, wochenEnde, wochenHinweise, type Mini } from '#lib/minis/dienstwochen.ts';
 	import { dranJetzt, einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
 		diensteJahrText,
@@ -417,31 +423,53 @@
 	 * Minis, eine Team-Zeile den Dialog „Team N“, die Zeilen in „Fällt auf“
 	 * einen Dialog mit den Betroffenen. Nie zwei Dialoge übereinander.
 	 */
-	type TeamWahl = {
-		nr: number;
-		mitglieder: { id: string; name: string; obermini: boolean; neu: boolean }[];
-		wochen: { beginn: string; laeuft: boolean }[];
-	};
+	/*
+	 * Team-Dialog: live aus dem Plan (nach „Verschieben“ sofort aktuell).
+	 * Mitglieder aus der ersten noch änderbaren Woche des Teams, sonst aus der
+	 * laufenden. Team-Nummern zählen je Ausgabe: nur Wochen derselben Ausgabe.
+	 */
 	let teamOffen = $state(false);
-	let teamWahl = $state<TeamWahl | null>(null);
+	let teamAuswahl = $state<{ nr: number; ausgabeId: string } | null>(null);
 	function teamOeffnen(t: TeamZeile) {
-		const woche = veroeffentlicht.find(
-			(w) => w.beginn === t.beginn && !w.alle && teamDerWoche(w) === t.nr
+		const ausgabe = demo.ausgaben.find((a) => t.beginn >= a.beginn && t.beginn <= a.ende);
+		if (!ausgabe) return;
+		teamAuswahl = { nr: t.nr, ausgabeId: ausgabe.id };
+		teamOffen = true;
+	}
+	const teamWahl = $derived.by(() => {
+		if (!teamAuswahl) return null;
+		const { nr, ausgabeId } = teamAuswahl;
+		const ausgabe = demo.ausgaben.find((a) => a.id === ausgabeId);
+		if (!ausgabe) return null;
+		const teamWochen = wochenDerAusgabe(ausgabe, veroeffentlicht).filter(
+			(w) => !w.alle && wochenEnde(w.beginn) >= heute && teamDerWoche(w) === nr
 		);
-		if (!woche) return;
-		// Team-Nummern zählen je Ausgabe: nur Wochen derselben Ausgabe.
-		const ausgabe = demo.ausgaben.find((a) => woche.beginn >= a.beginn && woche.beginn <= a.ende);
-		const wochen = (ausgabe ? wochenDerAusgabe(ausgabe, veroeffentlicht) : [woche])
-			.filter((w) => !w.alle && wochenEnde(w.beginn) >= heute && teamDerWoche(w) === t.nr)
-			.slice(0, 4)
-			.map((w) => ({ beginn: w.beginn, laeuft: w.beginn <= heute }));
-		const mitglieder = idsSortiert(woche.minis, minis).map((id) => {
+		const quelle = teamWochen.find((w) => wocheAenderbar(w)) ?? teamWochen[0];
+		const mitglieder = idsSortiert(quelle?.minis ?? [], minis).map((id) => {
 			const m = minis.find((x) => x.id === id);
 			return { id, name: name(id), obermini: !!m?.obermini, neu: !!m?.inVorbereitung };
 		});
-		teamWahl = { nr: t.nr, mitglieder, wochen };
-		teamOffen = true;
-	}
+		const aenderbar = aenderbareWochen(ausgabeId).filter((w) => !w.alle);
+		const andere = [
+			...new Set(aenderbar.map((w) => teamDerWoche(w)).filter((x): x is number => !!x))
+		]
+			.filter((x) => x !== nr)
+			.sort((a, b) => a - b);
+		return {
+			nr,
+			ausgabeId,
+			mitglieder,
+			hinweise: quelle ? wochenHinweise({ minis: quelle.minis }, minis) : [],
+			wochen: teamWochen.slice(0, 4).map((w) => ({ beginn: w.beginn, laeuft: w.beginn <= heute })),
+			verschieben:
+				planFuehren && aenderbar.length && andere.length
+					? { andere, ab: aenderbar[0].beginn, bis: ausgabe.ende }
+					: null
+		};
+	});
+	const planFuehren = $derived(darfPlanFuehren());
+	const teamVerschieben = (kindId: string, ziel: number) =>
+		teamAuswahl ? miniInVeroeffentlichtesTeam(kindId, teamAuswahl.ausgabeId, ziel) : null;
 
 	// „Gewandgröße fehlt“: Liste beim Öffnen festhalten (Zeilen bleiben nach dem Speichern).
 	let gewandListeOffen = $state(false);
@@ -780,7 +808,10 @@
 		nr={teamWahl.nr}
 		farbe={teamFarbe(teamWahl.nr).farbe}
 		mitglieder={teamWahl.mitglieder}
+		hinweise={teamWahl.hinweise}
 		wochen={teamWahl.wochen}
+		verschieben={teamWahl.verschieben}
+		onverschieben={teamVerschieben}
 	/>
 {/if}
 <GewandFehltDialog

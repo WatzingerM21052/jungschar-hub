@@ -5,6 +5,7 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { wochenEnde } from '#lib/minis/dienstwochen.ts';
+import { geschwisterVon } from '#lib/demo/minisPlanAktionen.svelte.ts';
 import MinisPflegen from './MinisPflegen.svelte';
 
 /*
@@ -390,5 +391,51 @@ describe('P9f2c: Überblick klickbar (#145)', () => {
 		await d.getByRole('button', { name: 'Abwesenheiten von Moritz' }).click();
 		await expect.element(dialog('Abwesenheiten von Moritz')).toBeVisible();
 		await expect.element(d).not.toBeInTheDocument();
+	});
+});
+
+describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
+	it('verschiebt einen Mini in ein anderes Team, mit Ergebnis und Rückgängig im Dialog', async () => {
+		await render(MinisPflegen);
+		await page
+			.getByRole('complementary', { name: 'Überblick' })
+			.getByRole('region', { name: 'Teams' })
+			.getByRole('button')
+			.first()
+			.click();
+		const d = dialog(/^Team \d+$/);
+		const bereich = d.getByRole('region', { name: 'In ein anderes Team' });
+		await expect.element(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
+		const mini = d.getByRole('combobox', { name: 'Mini' });
+		const optionen = [...(mini.element() as HTMLSelectElement).options].filter((o) => o.value);
+		// Ein Mini ohne Geschwister im Team.
+		const wahl = optionen.find((o) => geschwisterVon(o.value).length === 1)!;
+		await mini.selectOptions(wahl.value);
+		const ziel = d.getByRole('combobox', { name: 'Neues Team' });
+		const zielNr = [...(ziel.element() as HTMLSelectElement).options].find((o) => o.value)!.value;
+		await ziel.selectOptions(zielNr);
+		const vorher = JSON.stringify(demo.dienstwochen.map((w) => w.minis));
+		await d.getByRole('button', { name: 'Verschieben' }).click();
+		await expect.element(d.getByRole('status')).toBeVisible();
+		expect(d.getByRole('status').element().textContent).toContain(
+			`${wahl.text} ist jetzt in Team ${zielNr}.`
+		);
+		expect(
+			d.getByRole('region', { name: 'Mitglieder' }).getByText(wahl.text).elements()
+		).toHaveLength(0);
+		await d.getByRole('button', { name: 'Rückgängig' }).click();
+		await expect
+			.poll(() => d.getByRole('status').element().textContent)
+			.toContain('Rückgängig gemacht.');
+		expect(JSON.stringify(demo.dienstwochen.map((w) => w.minis))).toBe(vorher);
+	});
+
+	it('ohne Recht am Plan kein Verschieben', async () => {
+		anmelden('leitung');
+		await render(MinisPflegen);
+		const teams = page.getByRole('region', { name: 'Teams' }).getByRole('button');
+		if (teams.elements().length === 0) return;
+		await teams.first().click();
+		expect(page.getByRole('region', { name: 'In ein anderes Team' }).elements()).toHaveLength(0);
 	});
 });
