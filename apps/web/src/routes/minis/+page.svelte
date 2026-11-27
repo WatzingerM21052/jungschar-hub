@@ -23,6 +23,7 @@
 	import GewandDialog from '#lib/components/minis/GewandDialog.svelte';
 	import FerienAbfrageDialog from '#lib/components/minis/FerienAbfrageDialog.svelte';
 	import AbschiedDialog from '#lib/components/minis/AbschiedDialog.svelte';
+	import AbwesenheitDialog from '#lib/components/minis/AbwesenheitDialog.svelte';
 	import VorDemDienst from '#lib/components/minis/VorDemDienst.svelte';
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
@@ -813,57 +814,19 @@
 		});
 	}
 
-	let zeitraumOffen = $state(false);
-	let zeitraumMini = $state('');
-	let zeitraumVon = $state('');
-	let zeitraumBis = $state('');
-	let zeitraumFehler = $state('');
-	const zeitraumFuer = $derived(minis.includes(zeitraumMini) ? zeitraumMini : (minis[0] ?? ''));
-	const vorschau = $derived(
-		zeitraumVon && zeitraumBis && zeitraumFuer
-			? ersatzVorschau(zeitraumFuer, zeitraumVon, zeitraumBis)
-			: []
-	);
-	/*
-	 * Nachtrag F2: Ist das Kind an diesen Tagen bei einem Extra-Dienst schon
-	 * bestätigt, sagt der Dialog es vorher. Eintragen geht trotzdem; dann wird
-	 * der Platz wieder frei (`zeitraumMitExtras`).
-	 */
-	const extraKonflikte = $derived(
-		zeitraumVon && zeitraumBis && zeitraumFuer && zeitraumVon <= zeitraumBis
-			? bestaetigteExtrasIm(zeitraumFuer, zeitraumVon, zeitraumBis)
-			: []
-	);
 	/** „Sa., 4. Mai · Begräbnis · 14:00“ für die Rückfragen. */
 	const dienstZeile = (s: ExtraSicht) =>
 		`${formatTag(s.termin.start)} · ${s.termin.titel} · ${formatUhrzeit(s.termin.start)}`;
 
-	function zeitraumOeffnen(kind = minis[0] ?? '') {
-		zeitraumMini = kind;
-		zeitraumVon = '';
-		zeitraumBis = '';
-		zeitraumFehler = '';
-		zeitraumOffen = true;
-	}
-	function zeitraumPruefen(): boolean {
-		zeitraumFehler =
-			!zeitraumVon || !zeitraumBis
-				? 'Bitte „von“ und „bis“ ausfüllen.'
-				: zeitraumVon > zeitraumBis
-					? '„Bis“ darf nicht vor „von“ liegen.'
-					: '';
-		return !zeitraumFehler;
-	}
+	let abwesenheitDialog = $state<ReturnType<typeof AbwesenheitDialog>>();
+	const zeitraumOeffnen = (kind?: string) => abwesenheitDialog?.oeffnen(kind);
 	/*
 	 * Nachtrag F2 mit Rückfrage (User-Wunsch 20.11.): Ist das Kind an den
 	 * Tagen schon bei einem Extra-Dienst eingeteilt, fragt ein Dialog nach,
 	 * bevor der Platz frei wird. Ohne betroffenen Dienst wie bisher sofort.
 	 */
-	function zeitraumSpeichern() {
-		const konflikte = extraKonflikte;
-		if (konflikte.length === 0) return zeitraumWirklichSpeichern();
-		const kind = zeitraumFuer;
-		const [von, bis] = [zeitraumVon, zeitraumBis];
+	function zeitraumSpeichern(kind: string, von: string, bis: string, konflikte: ExtraSicht[]) {
+		if (konflikte.length === 0) return zeitraumWirklichSpeichern(kind, von, bis);
 		fragen({
 			titel: fuerKind ? `${name(kind)} ist eingeteilt` : 'Du bist eingeteilt',
 			liste: konflikte.map(dienstZeile),
@@ -872,7 +835,7 @@
 			aktion: () => zeitraumWirklichSpeichern(kind, von, bis)
 		});
 	}
-	function zeitraumWirklichSpeichern(kind = zeitraumFuer, von = zeitraumVon, bis = zeitraumBis) {
+	function zeitraumWirklichSpeichern(kind: string, von: string, bis: string) {
 		const ersatz = ersatzVorschau(kind, von, bis).length;
 		const frei = bestaetigteExtrasIm(kind, von, bis).length;
 		const umkehr = zeitraumMitExtras(kind, von, bis);
@@ -1406,52 +1369,16 @@
 	/>
 {/if}
 
-<Bestaetigung
-	bind:offen={zeitraumOffen}
-	titel="Abwesenheit eintragen"
-	groesse="mittel"
-	icon="calendar-x"
-	erklaerung="Urlaub, Skikurs, Prüfungen: In dieser Zeit wird niemand eingeteilt."
-	bestaetigenText="Eintragen"
-	pruefen={zeitraumPruefen}
-	onbestaetigen={zeitraumSpeichern}
->
-	<div class="felder">
-		{#if mehrereMinis}
-			<label class="feld">
-				<span>Für wen?</span>
-				<select bind:value={zeitraumMini}>
-					{#each minis as mini (mini)}
-						<option value={mini}>{name(mini)}</option>
-					{/each}
-				</select>
-			</label>
-		{:else if fuerKind}
-			<p class="dialog-text">Für {name(minis[0])}</p>
-		{/if}
-		<div class="von-bis">
-			<label class="feld">
-				<span>Von</span>
-				<input type="date" bind:value={zeitraumVon} min={heute} />
-			</label>
-			<label class="feld">
-				<span>Bis</span>
-				<input type="date" bind:value={zeitraumBis} min={zeitraumVon || heute} />
-			</label>
-		</div>
-		{#if zeitraumFehler}<p class="fehler" role="alert">{zeitraumFehler}</p>{/if}
-		{#if vorschau.length}
-			<InfoBox art="achtung" titel="Dafür wird Ersatz gesucht">
-				<ul class="ersatz">
-					{#each vorschau as v (v.id)}
-						{@const g = gd(v.gottesdienstId)}
-						{#if g}<li>{wann(g)} · {g.titel}</li>{/if}
-					{/each}
-				</ul>
-			</InfoBox>
-		{/if}
-	</div>
-</Bestaetigung>
+<AbwesenheitDialog
+	bind:this={abwesenheitDialog}
+	{minis}
+	{mehrereMinis}
+	{fuerKind}
+	{name}
+	{heute}
+	{gottesdienste}
+	onspeichern={zeitraumSpeichern}
+/>
 
 <div class="offiziell">
 	<OffiziellLink name="Mini-App der KJSÖ" url="https://einteilung.minis.at" />
@@ -1635,17 +1562,7 @@
 		flex: 1 1 100%;
 		font-weight: 700;
 	}
-	select,
-	input[type='date'] {
-		font: inherit;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-		max-width: 100%;
-	}
+
 	.glossar {
 		display: grid;
 		gap: var(--abstand-2);
@@ -1661,33 +1578,7 @@
 	.dialog-text {
 		margin: 0 0 var(--abstand-2);
 	}
-	.felder {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
-	.von-bis {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-3);
-	}
-	.feld {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		font-weight: 700;
-		color: var(--text);
-		min-width: 0;
-	}
-	.fehler {
-		margin: 0;
-		color: var(--warnung);
-		font-weight: 600;
-	}
-	.ersatz {
-		margin: 0;
-		padding-left: 1.2em;
-	}
+
 	.offiziell {
 		padding-top: var(--abstand-5);
 	}
