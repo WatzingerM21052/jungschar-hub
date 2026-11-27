@@ -17,9 +17,17 @@ import { direktAls, expect, kontoWechseln, test, ueberAktivitaeten } from '../li
  * Spätere Blöcke ergänzen hier ihre Dialoge (Gewand, Ferien, Abschied).
  */
 
-/** Heute + `tage` als JJJJ-MM-TT in lokaler Zeit (wie die Demo). */
+/**
+ * Fester Stichtag (#145 Review): Die Demo-Daten gelten für Stichtage zwischen
+ * 13.10. und 12.12., die Dialoge brauchen aber eine offene Dienstwoche für
+ * Jonas und Elias. Sonntag früh vor dem Gottesdienst ist sie das immer; an
+ * anderen Wochentagen war sie schon „geschafft“ und es gab kein „kann nicht“.
+ */
+const STICHTAG = new Date(2026, 10, 22, 7, 0);
+
+/** Stichtag + `tage` als JJJJ-MM-TT in lokaler Zeit (wie die Demo). */
 function tagIn(tage: number): string {
-	const d = new Date();
+	const d = new Date(STICHTAG);
 	d.setDate(d.getDate() + tage);
 	const zwei = (n: number) => String(n).padStart(2, '0');
 	return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
@@ -102,6 +110,7 @@ const texte = (page: Page, namen: (string | RegExp)[]) =>
  * Pixeldichte bleiben.
  */
 test.beforeEach(async ({ page }, info) => {
+	await page.clock.setFixedTime(STICHTAG);
 	if (info.project.name === 'handy') await page.setViewportSize({ width: 390, height: 844 });
 });
 
