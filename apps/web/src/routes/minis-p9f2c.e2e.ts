@@ -95,12 +95,12 @@ test('Abmelden: Meldung verdeckt die geänderte Zeile nicht, Fokus auf „Zurüc
 	await expect(zurueck).toBeFocused();
 	const meldung = page.locator('.meldung').last();
 	await expect(meldung).toContainText('Jonas ist abgemeldet');
-	// Nach dem sanften Scrollen: Zeile endet über der Meldung.
+	// Meldung und Zeile überschneiden sich nicht (am Handy steht die Meldung dann oben).
 	await expect
 		.poll(async () => {
-			const zeile = await zurueck.evaluate((b) => b.closest('li')!.getBoundingClientRect().bottom);
-			const oben = await meldung.evaluate((m) => m.getBoundingClientRect().top);
-			return zeile <= oben;
+			const zeile = await zurueck.evaluate((b) => b.closest('li')!.getBoundingClientRect());
+			const m = await meldung.evaluate((x) => x.getBoundingClientRect());
+			return zeile.bottom <= m.top || zeile.top >= m.bottom;
 		})
 		.toBe(true);
 });

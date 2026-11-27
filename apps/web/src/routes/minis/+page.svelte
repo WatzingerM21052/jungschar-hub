@@ -796,6 +796,8 @@
 			titel: 'Vertretung übernehmen?',
 			text: `${fuerKind ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
 			knopf: 'Übernehmen',
+			fokus: () =>
+				knopfMitNamen(`Übernahme am ${formatTag(g.start)} für ${name(v.von)} zurückziehen`),
 			aktion: () => {
 				const umkehr = vertretungUebernehmen(v.id, wer);
 				if (umkehr)
