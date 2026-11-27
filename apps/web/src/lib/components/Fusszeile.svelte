@@ -24,9 +24,17 @@
 
 <footer class="fusszeile">
 	{#if szene}<Wiesenkulisse />{/if}
+	<!--
+		Teil C (#145): drei Hügel mit Dunst nach hinten und Lichtkanten wie in den
+		übrigen Landschaften. Gestreckt statt beschnitten, deshalb keine Bäume
+		(würden verzerren) und Striche mit fester Breite.
+	-->
 	<svg class="huegel" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
+		<path class="fern" d="M0 26C140 14 300 10 440 18s300 12 470 2 360-14 530 0v40H0Z" />
 		<path class="hinten" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14v40H0Z" />
+		<path class="kante" d="M0 34C180 6 360 2 560 22s380 26 560 8 240-22 320-14" />
 		<path class="vorne" d="M0 44c200-22 420-26 660-10s480 18 780-8v30H0Z" />
+		<path class="kante vorn" d="M0 44c200-22 420-26 660-10s480 18 780-8" />
 	</svg>
 	<div class="band">
 		<div class="innen">
@@ -65,8 +73,22 @@
 		/* Kein Haarriss zwischen Hügel und Fläche. */
 		margin-bottom: -1px;
 	}
+	.fern {
+		fill: color-mix(in srgb, var(--fuss-flaeche) 28%, var(--hintergrund));
+	}
 	.hinten {
 		fill: color-mix(in srgb, var(--fuss-flaeche) 55%, var(--hintergrund));
+	}
+	/* Lichtkante auf dem Kamm, gleich breit egal wie weit gestreckt. */
+	.kante {
+		fill: none;
+		stroke: color-mix(in srgb, var(--fuss-flaeche) 45%, white);
+		stroke-width: 1.5px;
+		vector-effect: non-scaling-stroke;
+		opacity: 0.7;
+	}
+	.kante.vorn {
+		opacity: 0.9;
 	}
 	.vorne {
 		fill: var(--fuss-flaeche);
