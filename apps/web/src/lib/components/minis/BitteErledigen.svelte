@@ -55,7 +55,9 @@
 		onbestaetigen,
 		onablehnen,
 		onabschiedBestaetigen,
-		onabschiedDochNicht
+		onabschiedDochNicht,
+		alleSachen = $bindable(false),
+		neueGroessen = $bindable({})
 	}: {
 		erledigen: Erledigen[];
 		name: (id: string | undefined) => string;
@@ -65,13 +67,16 @@
 		onablehnen: (v: Vertretung, g: PlanGottesdienst) => void;
 		onabschiedBestaetigen: (e: AbschiedZuErledigen) => void;
 		onabschiedDochNicht: (e: AbschiedZuErledigen) => void;
+		/** Aufgeklappt („+ n weitere“); liegt in der Seite, damit es den Reiterwechsel übersteht. */
+		alleSachen?: boolean;
+		/** Eingetippte neue Gewandgrößen je Meldung, ebenso in der Seite. */
+		neueGroessen?: Record<string, string>;
 	} = $props();
 
 	const uid = $props.id();
 
 	// P9f2b §0b.2: drei Sachen, der Rest hinter „+ n weitere“.
 	const SACHEN_KURZ = 3;
-	let alleSachen = $state(false);
 	const sichtbareSachen = $derived(alleSachen ? erledigen : erledigen.slice(0, SACHEN_KURZ));
 
 	const istBesetzt = (terminId: string) => {
@@ -106,7 +111,6 @@
 	 * (Freitext, vorgeschlagen die nächste über der jetzigen), dazu „Erledigt“
 	 * und „Passt noch“.
 	 */
-	let neueGroessen = $state<Record<string, string>>({});
 	const neueGroesse = (meldungId: string, g: string | undefined) =>
 		neueGroessen[meldungId] ?? naechsteGewandGroesse(g);
 	function gewandNeu(meldungId: string, miniId: string, eingabe: string) {

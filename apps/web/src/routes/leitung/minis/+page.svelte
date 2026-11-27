@@ -249,6 +249,9 @@
 		)
 	);
 	const offenAnzahl = $derived(erledigen.length);
+	// Zustand von `BitteErledigen`, der den Reiterwechsel übersteht.
+	let alleSachen = $state(false);
+	let neueGroessen = $state<Record<string, string>>({});
 	const satz = $derived(lageSatz(offenAnzahl, planEnde(veroeffentlicht, heute)));
 
 	// Bühne „Diese Woche“ (D4, Spez. §2.1): Minis, wie sie dienen (bestätigte Vertretungen eingerechnet).
@@ -790,6 +793,8 @@
 						onablehnen={ablehnenFragen}
 						onabschiedBestaetigen={abschiedBestaetigenFragen}
 						onabschiedDochNicht={abschiedDochNichtFragen}
+						bind:alleSachen
+						bind:neueGroessen
 					/>
 
 					<!--
