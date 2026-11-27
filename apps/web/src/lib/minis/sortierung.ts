@@ -23,8 +23,8 @@ export function idsSortiert(
 	ids: readonly string[],
 	minis: readonly (MiniRang & { id: string })[]
 ): string[] {
-	const finde = (id: string) => minis.find((m) => m.id === id);
-	const bekannt = ids.filter((id) => finde(id));
-	const rest = ids.filter((id) => !finde(id));
-	return [...bekannt.sort((a, b) => nachRolleUndName(finde(a)!, finde(b)!)), ...rest];
+	const nach = new Map(minis.map((m) => [m.id, m]));
+	const bekannt = ids.filter((id) => nach.has(id));
+	const rest = ids.filter((id) => !nach.has(id));
+	return [...bekannt.sort((a, b) => nachRolleUndName(nach.get(a)!, nach.get(b)!)), ...rest];
 }
