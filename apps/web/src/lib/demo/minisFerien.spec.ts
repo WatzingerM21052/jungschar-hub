@@ -372,6 +372,8 @@ describe('P9f2b Ferien-Abfrage', () => {
 		// Nur ein Sonntag ohne Woche geht auch; der Sonntag ist keine Woche.
 		ferienAntworten('k-elias', [], [b]);
 		expect(meineFerienAbfrage()!.kinder[0]).toMatchObject({ wochen: [], sonntage: [b] });
+		// Review: Ein Sonntag allein ist auch „weg“, nicht „nirgends weg“.
+		expect(meineFerienAbfrage()!.nirgends).toBe(false);
 		// Kein erlaubter Sonntag: abgelehnt.
 		expect(ferienAntworten('k-elias', [b], [tagPlus(b, 14)])).toBeNull();
 		expect(ferienAntworten('k-elias', [b], [tagPlus(b, 3)])).toBeNull();

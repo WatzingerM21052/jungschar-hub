@@ -354,15 +354,16 @@ export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 	const sonntage = erlaubteSonntage(wochen);
 	const kinder = minis.map((miniId) => {
 		const zeiten = demo.zeitraeume.filter((z) => z.miniId === miniId && z.ausAbfrage === a.id);
-		// P9f2c: genau über die Tage zuordnen (ein Sonntag allein ist keine Woche).
 		const da = (von: string, bis: string) => zeiten.some((z) => z.von === von && z.bis === bis);
+		// P9f2c: Ein Sonntag allein ist keine Woche. Wochen über ihren Beginn
+		// zuordnen (Review: verschieben sich die Ferien um einen Tag, bleibt die
+		// Antwort erhalten), einzelne Sonntage zählen dabei nicht.
+		const sonntagAllein = (z: MiniZeitraum) =>
+			z.von === z.bis && sonntageListe(sonntage).includes(z.von);
 		return {
 			miniId,
 			wochen: wochen
-				.filter((w) => {
-					const t = abfrageTage(w);
-					return da(t.von, t.bis);
-				})
+				.filter((w) => zeiten.some((z) => !sonntagAllein(z) && wochenBeginn(z.von) === w.beginn))
 				.map((w) => w.beginn),
 			sonntage: sonntageListe(sonntage).filter((t) => da(t, t)),
 			geantwortet: a.antworten.some((x) => x.miniId === miniId)
@@ -375,7 +376,7 @@ export function meineFerienAbfrage(): MeineFerienAbfrage | undefined {
 		sonntage,
 		kinder,
 		beantwortet,
-		nirgends: beantwortet && kinder.every((k) => !k.wochen.length)
+		nirgends: beantwortet && kinder.every((k) => !k.wochen.length && !k.sonntage.length)
 	};
 }
 

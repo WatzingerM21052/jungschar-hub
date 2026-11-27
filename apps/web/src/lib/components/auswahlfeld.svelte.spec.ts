@@ -96,4 +96,13 @@ describe('Auswahlfeld', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByTestId('offen')).toHaveTextContent('zu');
 	});
+
+	it('Review: ohne Treffer ist keine Liste zu sehen, Escape schließt gleich den Dialog', async () => {
+		await render(AuswahlProbe, { vorschlaege: ORTE, imDialog: true });
+		await feld().click();
+		await userEvent.keyboard('Turnhalle');
+		await expect.element(liste()).not.toBeInTheDocument();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByTestId('offen')).toHaveTextContent('zu');
+	});
 });

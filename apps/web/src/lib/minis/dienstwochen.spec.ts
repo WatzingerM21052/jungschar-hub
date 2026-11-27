@@ -336,6 +336,21 @@ describe('teamNummern (P9f2b §0b.2)', () => {
 		expect(n.has('x')).toBe(false);
 		expect(n.get('a')).toBe(1);
 	});
+	it('P9f2c Review: eingefrorene Nummern sind vergeben, neue Teams zählen dahinter', () => {
+		const n = teamNummern([
+			{ ...w('a', '2026-11-15', ['a']), team: 1 },
+			{ ...w('b', '2026-11-22', ['b']), team: 2 },
+			w('c', '2026-11-29', ['x', 'y']),
+			w('d', '2026-12-06', ['a'])
+		]);
+		expect(n.get('c')).toBe(3);
+		// Gleiche Menge wie ein eingefrorenes Team: dessen Nummer.
+		expect(n.get('d')).toBe(1);
+	});
+	it('P9f2c Review: leere Woche zählt auch eingefroren nicht als Team', () => {
+		const n = teamNummern([{ ...w('a', '2026-11-15', []), team: 3 }]);
+		expect(n.has('a')).toBe(false);
+	});
 });
 
 describe('P9f2b: gerechte Reihenfolge in den Ferien', () => {

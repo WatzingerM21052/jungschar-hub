@@ -11,7 +11,7 @@ import {
 	veroeffentlichteWocheEntfernen,
 	wocheAenderbar
 } from './minisPlanAendern.svelte';
-import { fruehesterStart, geschwisterVon } from './minisPlanAktionen.svelte';
+import { entwurfErstellen, fruehesterStart, geschwisterVon } from './minisPlanAktionen.svelte';
 import { verabschieden } from './minisAbschied.svelte';
 import { demo, demoZuruecksetzen, kennungenFuerKind } from './zustand.svelte';
 
@@ -143,6 +143,12 @@ describe('Woche entfernen und Ausgabe zurückziehen', () => {
 		expect(glocke?.an.length).toBeGreaterThan(0);
 		const letzte = bleiben.at(-1)!.beginn;
 		expect(fruehesterStart() > letzte).toBe(true);
+	});
+
+	it('Review: Rückgängig geht nicht mehr, sobald ein neuer Entwurf begonnen wurde', () => {
+		const u = ausgabeZurueckziehen(ausgabe().id)!;
+		expect(entwurfErstellen(fruehesterStart())).toBeTypeOf('function');
+		expect(u()).toMatch(/Geht nicht mehr/);
 	});
 });
 

@@ -610,21 +610,35 @@ export function ersatzMeldungen(eingabe: {
  * dieselbe Nummer, in der Reihenfolge des ersten Auftretens (nach `beginn`),
  * ab 1. Wochen für alle und leere Wochen bekommen keine Nummer. Eine von
  * Hand veränderte Woche bekommt dadurch eine eigene, höhere Nummer.
- * P9f2c: Eine eingefrorene Nummer (`team`) gilt vor der berechneten.
+ * P9f2c: Eine eingefrorene Nummer (`team`) gilt vor der berechneten und ist
+ * reserviert; leere Wochen zählen auch eingefroren nicht als Team.
  */
 export function teamNummern(wochen: readonly Dienstwoche[]): Map<string, number> {
 	const nummern = new Map<string, number>();
 	const teams = new Map<string, number>();
-	for (const w of [...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn))) {
-		if (w.alle) continue;
-		if (w.team !== undefined) {
-			nummern.set(w.id, w.team);
-			continue;
+	const sortiert = [...wochen]
+		.filter((w) => !w.alle && w.minis.length > 0)
+		.sort((a, b) => a.beginn.localeCompare(b.beginn));
+	const schluessel = (w: Dienstwoche) => [...w.minis].sort().join('|');
+	// Eingefrorene Nummern zuerst: Sie sind vergeben, neue Teams zählen dahinter
+	// weiter (sonst bekäme eine geänderte Woche wieder „Team 1“).
+	const vergeben = new Set<number>();
+	for (const w of sortiert) {
+		if (w.team === undefined) continue;
+		nummern.set(w.id, w.team);
+		vergeben.add(w.team);
+		if (!teams.has(schluessel(w))) teams.set(schluessel(w), w.team);
+	}
+	let naechste = 1;
+	for (const w of sortiert) {
+		if (w.team !== undefined) continue;
+		const k = schluessel(w);
+		if (!teams.has(k)) {
+			while (vergeben.has(naechste)) naechste++;
+			teams.set(k, naechste);
+			vergeben.add(naechste);
 		}
-		if (w.minis.length === 0) continue;
-		const schluessel = [...w.minis].sort().join('|');
-		if (!teams.has(schluessel)) teams.set(schluessel, teams.size + 1);
-		nummern.set(w.id, teams.get(schluessel)!);
+		nummern.set(w.id, teams.get(k)!);
 	}
 	return nummern;
 }

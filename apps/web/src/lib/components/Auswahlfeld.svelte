@@ -205,9 +205,12 @@
 			e.preventDefault();
 			waehlen(aktiv);
 		} else if (e.key === 'Escape' && offen) {
-			// Nur die Liste schließen: Der Dialog darunter darf das Escape nicht bekommen.
-			e.preventDefault();
-			e.stopPropagation();
+			// Ist die Liste zu sehen, schließt Escape nur sie (nicht den Dialog
+			// darunter). Ohne Treffer ist nichts zu sehen: dann gilt es dem Dialog.
+			if (zeigen) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
 			schliessen();
 		} else if (e.key === 'Tab') {
 			schliessen();

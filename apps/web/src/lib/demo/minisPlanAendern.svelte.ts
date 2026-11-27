@@ -118,9 +118,13 @@ function mitUmkehr(aendern: (lauf: Lauf) => boolean): Umkehr | null {
 		for (const id of lauf.glocken) meldungenEntfernen(id);
 		return null;
 	}
-	const nachher = JSON.stringify(schnappschuss());
+	// Mit dem Entwurf vergleichen (nicht zurücksetzen): Wer nach dem Zurückziehen
+	// schon einen neuen Plan begonnen hat, bekäme sonst doppelte Wochen.
+	const vergleich = () =>
+		JSON.stringify([schnappschuss(), $state.snapshot(demo.minisEntwurf) ?? null]);
+	const nachher = vergleich();
 	return () => {
-		if (JSON.stringify(schnappschuss()) !== nachher)
+		if (vergleich() !== nachher)
 			return 'Geht nicht mehr: Der Plan wurde inzwischen weiter geändert.';
 		zuruecksetzen(vorher);
 		for (const id of lauf.glocken) meldungenEntfernen(id);
