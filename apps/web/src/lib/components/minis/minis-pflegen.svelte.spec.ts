@@ -430,6 +430,39 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 		expect(JSON.stringify(demo.dienstwochen.map((w) => w.minis))).toBe(vorher);
 	});
 
+	it('Geschwister wandern mit, das Ergebnis nennt beide', async () => {
+		await render(MinisPflegen);
+		const teams = page.getByRole('region', { name: 'Teams' }).getByRole('button');
+		for (let i = 0; i < teams.elements().length; i++) {
+			(teams.elements()[i] as HTMLButtonElement).click();
+			const d = dialog(/^Team \d+$/);
+			await expect.element(d.getByRole('heading', { level: 2 })).toBeVisible();
+			const mini = d.getByRole('combobox', { name: 'Mini' });
+			if (!mini.elements().length) continue;
+			const optionen = [...(mini.element() as HTMLSelectElement).options].filter((o) => o.value);
+			const ids = optionen.map((o) => o.value);
+			const wahl = optionen.find((o) =>
+				geschwisterVon(o.value).some((g) => g !== o.value && ids.includes(g))
+			);
+			if (!wahl) {
+				await d.getByRole('button', { name: 'Fertig' }).click();
+				continue;
+			}
+			await mini.selectOptions(wahl.value);
+			const ziel = d.getByRole('combobox', { name: 'Neues Team' });
+			await ziel.selectOptions(
+				[...(ziel.element() as HTMLSelectElement).options].find((o) => o.value)!.value
+			);
+			await d.getByRole('button', { name: 'Verschieben' }).click();
+			await expect.element(d.getByRole('status')).toBeVisible();
+			expect(d.getByRole('status').element().textContent).toMatch(
+				new RegExp(`^${wahl.text} und [^ ]+ sind jetzt in Team [0-9]+[.]`)
+			);
+			return;
+		}
+		expect.fail('Startdaten: kein Team mit Geschwistern');
+	});
+
 	it('ohne Recht am Plan kein Verschieben', async () => {
 		anmelden('leitung');
 		await render(MinisPflegen);

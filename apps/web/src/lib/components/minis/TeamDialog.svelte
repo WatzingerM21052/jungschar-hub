@@ -53,9 +53,17 @@
 	function ausfuehren() {
 		const name = mitglieder.find((m) => m.id === wer)?.name;
 		if (!name || !ziel || !onverschieben) return;
+		const vorher = mitglieder.map((m) => ({ ...m }));
 		const umkehr = onverschieben(wer, Number(ziel));
+		// Geschwister wandern mit: alle nennen, die das Team verlassen haben.
+		const weg = vorher.filter((m) => !mitglieder.some((x) => x.id === m.id)).map((m) => m.name);
+		const namen = weg.includes(name) ? [name, ...weg.filter((n) => n !== name)] : [name];
+		const werSatz =
+			namen.length > 1
+				? `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)} sind`
+				: `${name} ist`;
 		ergebnis = umkehr
-			? { text: `${name} ist jetzt in Team ${ziel}.`, umkehr }
+			? { text: `${werSatz} jetzt in Team ${ziel}.`, umkehr }
 			: { text: 'Das war nicht möglich.' };
 		wer = '';
 		ziel = '';
@@ -114,8 +122,8 @@
 			<section aria-labelledby="verschieben-{uid}" class="verschieben">
 				<h3 class="titel" id="verschieben-{uid}">In ein anderes Team</h3>
 				<p class="leise">
-					Gilt für die Wochen von {tag(verschieben.ab)} bis {tag(verschieben.bis)}. Geschwister
-					wandern mit, die Familie bekommt eine Meldung.
+					Geschwister wandern mit, die Familie bekommt eine Meldung. Gilt für die Wochen von
+					{tag(verschieben.ab)} bis {tag(verschieben.bis)}
 				</p>
 				<div class="zeile">
 					<label class="feld">

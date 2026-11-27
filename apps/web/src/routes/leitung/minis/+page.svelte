@@ -1192,8 +1192,12 @@
 		</div>
 	{:else if bereich === 'plan'}
 		<InfoBox>
-			Der veröffentlichte Plan ändert sich hier nicht. Einen neuen Plan erstellt ihr im Reiter
-			„Neuer Plan“.
+			{#if darf}
+				Wochen, die noch nicht begonnen haben, ändert ihr über das ⋯ der Woche. Die Familien
+				bekommen dann eine Meldung. Einen neuen Plan erstellt ihr im Reiter „Neuer Plan“.
+			{:else}
+				Den Plan ändern die Minis-Verantwortlichen.
+			{/if}
 		</InfoBox>
 		<div class="plan">
 			<MinisKatalog
