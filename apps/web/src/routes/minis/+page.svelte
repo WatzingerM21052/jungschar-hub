@@ -27,7 +27,8 @@
 	import VorDemDienst from '#lib/components/minis/VorDemDienst.svelte';
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
-	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
+	import GesuchtReiter from '#lib/components/minis/GesuchtReiter.svelte';
+	import VertretungStatus from '#lib/components/minis/VertretungStatus.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -50,10 +51,8 @@
 		ersatzVorschau,
 		istMeinMini,
 		jetztLokal,
-		planZeitraeume,
 		kannNichtMelden,
 		meldungZurueckziehen,
-		uebernahmeZurueckziehen,
 		vertretungUebernehmen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
@@ -70,9 +69,7 @@
 		darfIchMelden,
 		darfPassen,
 		extraGehtNicht,
-		extraMelden,
 		extraPasst,
-		extraZurueckziehen,
 		extrasKommend,
 		gesuchtFuerMich,
 		probeAntwort,
@@ -118,10 +115,8 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
-		darfUebernehmen,
 		gottesdiensteDerWoche,
 		kurzfristig,
-		verhindertAm,
 		wochenEnde,
 		type Dienstwoche,
 		type Vertretung
@@ -490,47 +485,6 @@
 			})
 			.sort((a, b) => gd(a.gottesdienstId)!.start.localeCompare(gd(b.gottesdienstId)!.start))
 	);
-	const offenNachGottesdienst = $derived(
-		offene.reduce<{ g: PlanGottesdienst; liste: Vertretung[] }[]>((gruppen, v) => {
-			const letzte = gruppen.at(-1);
-			if (letzte?.g.id === v.gottesdienstId) letzte.liste.push(v);
-			else gruppen.push({ g: gd(v.gottesdienstId)!, liste: [v] });
-			return gruppen;
-		}, [])
-	);
-	const eigeneUebernahmen = $derived(
-		demo.vertretungen.filter((v) => {
-			const g = gd(v.gottesdienstId);
-			return !!v.uebernimmt && minis.includes(v.uebernimmt) && !!g && kommend(g);
-		})
-	);
-	const uebernahmenTitel = $derived(
-		!fuerKind
-			? 'Meine Übernahmen'
-			: mehrereMinis
-				? 'Übernahmen unserer Kinder'
-				: `Übernahmen von ${name(minis[0])}`
-	);
-
-	// Wer übernimmt: bei einem Mini dieser, bei mehreren die Auswahl oben.
-	const uid = $props.id();
-	let uebernehmerWahl = $state('');
-	const uebernehmer = $derived(
-		minis.includes(uebernehmerWahl) ? uebernehmerWahl : (minis[0] ?? '')
-	);
-	function darfIch(v: Vertretung): boolean {
-		const woche = demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
-		const g = gd(v.gottesdienstId);
-		if (!uebernehmer || !woche || !g) return false;
-		return darfUebernehmen({
-			vertretung: v,
-			miniId: uebernehmer,
-			woche,
-			gottesdienst: g,
-			vertretungen: demo.vertretungen,
-			zeitraeume: planZeitraeume()
-		});
-	}
 	/*
 	 * Extra-Dienste (P9f2a, Spez. §2.1): sichtbar ist jeder nicht abgesagte
 	 * Dienst, der noch Minis sucht, und jeder, bei dem ein eigenes Kind
@@ -539,6 +493,8 @@
 	 * (`gesuchtFuerMich` kennt keine Zeiträume; abgesagte zählen nie).
 	 */
 	const extrasGesucht = $derived(minis.length ? gesuchtFuerMich() : []);
+	// Auswahl „Wer übernimmt?“ in `GesuchtReiter`, übersteht den Reiterwechsel.
+	let uebernehmerWahl = $state('');
 	const extrasOffen = $derived(
 		extrasGesucht.filter((s) => minis.some((m) => darfIchMelden(s.termin.id, m)))
 	);
@@ -671,31 +627,6 @@
 		return familienSatz({ dran, antworten: antwortenOffen, fuerKind });
 	});
 
-	// Eine Liste nach Beginn: Vertretungen je Gottesdienst und Extra-Dienste.
-	type GesuchtEintrag =
-		| { art: 'vertretung'; start: string; gruppe: { g: PlanGottesdienst; liste: Vertretung[] } }
-		| { art: 'extra'; start: string; s: ExtraSicht };
-	const gesuchtListe = $derived(
-		[
-			...offenNachGottesdienst.map((gruppe): GesuchtEintrag => ({
-				art: 'vertretung',
-				start: gruppe.g.start,
-				gruppe
-			})),
-			...extrasGesucht.map((s): GesuchtEintrag => ({ art: 'extra', start: s.termin.start, s }))
-		].sort((a, b) => a.start.localeCompare(b.start))
-	);
-	function extraMeldenFuer(terminId: string, mini: string) {
-		const umkehr = extraMelden(terminId, mini);
-		if (umkehr)
-			melden('Gemeldet. Die Minis-Verantwortlichen bestätigen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
-	function extraZurueck(terminId: string, mini: string) {
-		const umkehr = extraZurueckziehen(terminId, mini);
-		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
 	// Nachtrag F7: Antwort auf die Einteilung durch die Minis-Verantwortlichen.
 	function extraPasstFuer(terminId: string, mini: string) {
 		const umkehr = extraPasst(terminId, mini);
@@ -733,10 +664,6 @@
 			}
 		});
 	}
-
-	const uebernehmenText = $derived(
-		fuerKind ? `${name(uebernehmer)} übernimmt` : 'Ich kann übernehmen'
-	);
 
 	// Ein Bestätigungsdialog für „Ich kann nicht“, Übernehmen und Zeitraum löschen.
 	type Frage = {
@@ -797,8 +724,7 @@
 		if (umkehr) melden('Abmeldung zurückgezogen.', { rueckgaengig: umkehr });
 	}
 
-	function uebernehmenFragen(v: Vertretung, g: PlanGottesdienst) {
-		const wer = uebernehmer;
+	function uebernehmenFragen(v: Vertretung, g: PlanGottesdienst, wer: string) {
 		fragen({
 			titel: 'Vertretung übernehmen?',
 			text: `${fuerKind ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
@@ -813,11 +739,6 @@
 					});
 			}
 		});
-	}
-
-	function uebernahmeZurueck(v: Vertretung) {
-		const umkehr = uebernahmeZurueckziehen(v.id);
-		if (umkehr) melden('Übernahme zurückgezogen.', { rueckgaengig: umkehr });
 	}
 
 	// Abwesenheiten (Zeiträume) der eigenen Minis.
@@ -1116,23 +1037,6 @@
 	{/if}
 {/snippet}
 
-{#snippet status(v: Vertretung)}
-	{#if v.bestaetigt}
-		<span class="status gut"
-			><Icon name="circle-check" groesse="1.1em" /> {name(v.uebernimmt)} übernimmt</span
-		>
-	{:else if v.uebernimmt}
-		<span class="status wartet"
-			><Icon name="clock" groesse="1.1em" />
-			{name(v.uebernimmt)} übernimmt, wartet auf Bestätigung</span
-		>
-	{:else}
-		<span class="status gesucht"
-			><Icon name="triangle-alert" groesse="1.1em" /> Vertretung gesucht</span
-		>
-	{/if}
-{/snippet}
-
 <!--
 	Die Gottesdienste einer Woche (D3, Spez. §3.1): je Gottesdienst eine Zeile
 	mit Datumsmarke im Ton der Zeit im Kirchenjahr, darunter bzw. daneben je
@@ -1164,7 +1068,7 @@
 										mitName={!!meldung}
 									/>{/if}
 								{#if meldung}
-									{@render status(meldung)}
+									<VertretungStatus v={meldung} {name} />
 									{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
 										<Knopf
 											variante="leise"
@@ -1565,139 +1469,20 @@
 		/>
 	{/if}
 {:else if bereich === 'vertretung'}
-	<!--
-		Reiter „Gesucht“ (D3, Spez. §4; P9f2a §2.1): eine Liste nach Beginn, je
-		Gottesdienst eine Karte mit Datumsmarke, darin je Abmeldung eine Zeile,
-		dazwischen die Karten der Extra-Dienste. „… übernimmt“ als Umriss:
-		Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
-		gefüllter Knopf je Ansicht“).
-	-->
-	<div class="vertretung stapel-abschnitte">
-		<div class="stapel-karte">
-			<InfoBox
-				>Hier steht, wo Minis gebraucht werden: Abmeldungen und Extra-Dienste wie Hochzeiten oder
-				Begräbnisse. Die Minis-Verantwortlichen bestätigen jede Meldung.</InfoBox
-			>
-			{#if mehrereMinis && offene.length}
-				<div class="wer-wahl">
-					<label for="wer-{uid}">Wer übernimmt?</label>
-					<select id="wer-{uid}" bind:value={uebernehmerWahl}>
-						{#each minis as mini (mini)}
-							<option value={mini}>{name(mini)}</option>
-						{/each}
-					</select>
-				</div>
-			{/if}
-		</div>
-
-		{#if gesuchtListe.length === 0}
-			<Leer
-				bild="kalender-erledigt"
-				titel="Gerade wird niemand gesucht"
-				text="Sobald jemand gebraucht wird, steht es hier."
-			/>
-		{:else}
-			<ul class="liste">
-				{#each gesuchtListe as e (e.art === 'extra' ? e.s.termin.id : e.gruppe.g.id)}
-					{#if e.art === 'extra'}
-						{@const s = e.s}
-						{@const tag = s.termin.start.slice(0, 10)}
-						<li id="extra-{s.termin.id}" tabindex="-1">
-							<ExtraKarte
-								sicht={s}
-								{minis}
-								{name}
-								{fuerKind}
-								darf={(mini) => darfIchMelden(s.termin.id, mini)}
-								verhindert={(mini) => verhindertAm(planZeitraeume(), mini, tag)}
-								onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
-								onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
-								onpasst={(mini) => extraPasstFuer(s.termin.id, mini)}
-								ongehtnicht={(mini) => extraGehtNichtFuer(s.termin.id, mini)}
-							/>
-						</li>
-					{:else}
-						{@const gruppe = e.gruppe}
-						{@const tag = gruppe.g.start.slice(0, 10)}
-						<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
-							<div class="vk-kopf">
-								<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
-								<div class="vk-worte">
-									<h2>{gruppe.g.titel}</h2>
-									<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
-								</div>
-							</div>
-							<ul class="innen">
-								{#each gruppe.liste as v (v.id)}
-									{@const darf = minis.length > 0 && darfIch(v)}
-									<li class="gd mit-marke">
-										<div class="gd-zeile">
-											<Zeile
-												titel="{name(v.von)} kann nicht"
-												text={minis.length && !darf
-													? 'Schon eingeteilt oder verhindert'
-													: undefined}
-											>
-												{#snippet vorne()}
-													<span class="marke" aria-hidden="true"
-														><Namensmarke vorname={name(v.von)} mitName={false} /></span
-													>
-												{/snippet}
-											</Zeile>
-										</div>
-										{#if darf}
-											<div class="gd-aktionen">
-												<Knopf
-													aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
-														v.von
-													)}"
-													onclick={() => uebernehmenFragen(v, gruppe.g)}>{uebernehmenText}</Knopf
-												>
-											</div>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-						</li>
-					{/if}
-				{/each}
-			</ul>
-		{/if}
-
-		{#if eigeneUebernahmen.length}
-			<section class="teil" aria-labelledby="uebernahmen-titel">
-				<h2 class="ueberzeile" id="uebernahmen-titel">{uebernahmenTitel}</h2>
-				<ul class="karte zeilen">
-					{#each eigeneUebernahmen as v (v.id)}
-						{@const g = gd(v.gottesdienstId)!}
-						{@const tag = g.start.slice(0, 10)}
-						<li class="gd">
-							<div class="gd-zeile">
-								<Zeile titel={g.titel} text="{uhrzeit(g.start)} · für {name(v.von)}">
-									{#snippet vorne()}<Datumsmarke
-											datum={tag}
-											ton={zeitFarbe[zeitAm(tag)]}
-										/>{/snippet}
-								</Zeile>
-							</div>
-							<div class="gd-aktionen">
-								<div class="gd-mini">
-									{@render status(v)}
-									{#if !v.bestaetigt && kommend(g)}
-										<Knopf
-											variante="leise"
-											aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
-											onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
-										>
-									{/if}
-								</div>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	</div>
+	<!-- Reiter „Gesucht“ (D3, Spez. §4; P9f2a §2.1), siehe `GesuchtReiter`. -->
+	<GesuchtReiter
+		{offene}
+		{extrasGesucht}
+		{minis}
+		{gottesdienste}
+		{jetzt}
+		{fuerKind}
+		{name}
+		onuebernehmen={uebernehmenFragen}
+		onpasst={extraPasstFuer}
+		ongehtnicht={extraGehtNichtFuer}
+		bind:uebernehmerWahl
+	/>
 {/if}
 
 {#if abhaken}
@@ -1908,20 +1693,6 @@
 		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
 		scrollbar-width: none;
-	}
-	.liste {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--abstand-3);
-		align-items: start;
-	}
-	@media (min-width: 760px) {
-		.liste {
-			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-			gap: var(--abstand-4);
-		}
 	}
 	.karte {
 		background: var(--flaeche);
@@ -2162,32 +1933,6 @@
 	.marke {
 		display: inline-flex;
 	}
-	/* Vorne eine Namensmarke (28 px) statt einer Datumsmarke (48 px). */
-	.mit-marke {
-		--einzug: 28px;
-	}
-	.vertretung-karte {
-		gap: var(--abstand-3);
-		border: 1px solid var(--farbe-linie);
-	}
-	.vk-kopf {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-width: 0;
-	}
-	.vk-worte {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.innen {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-	}
 	.abhaken-titel {
 		margin: 0;
 		font-size: var(--text-etikett);
@@ -2300,26 +2045,8 @@
 		padding: var(--abstand-2) var(--abstand-3);
 	}
 	/* Feiertage wie am Papierplan rot hervorgehoben. */
-	.feiertag :global(.titel),
-	.feiertag-karte h2 {
+	.feiertag :global(.titel) {
 		color: var(--farbe-wappen-rot);
-	}
-	.status {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		font-size: 14px;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	.status.gut {
-		color: var(--erfolg);
-	}
-	.status.wartet {
-		color: var(--hinweis-text);
-	}
-	.status.gesucht {
-		color: var(--warnung);
 	}
 	/* Review K2: Chip und „Ändern“ rechts in der Danach-Zeile, darunter im Dialog je Kind. */
 	.antwort-stand {
@@ -2365,19 +2092,6 @@
 	.aendern-name {
 		flex: 1 1 100%;
 		font-weight: 700;
-	}
-
-	.wer-wahl {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-2) var(--abstand-3);
-		margin-top: var(--abstand-3);
-	}
-	.wer-wahl label {
-		font-size: 14px;
-		font-weight: 700;
-		color: var(--text-leise);
 	}
 	select,
 	input[type='date'] {
