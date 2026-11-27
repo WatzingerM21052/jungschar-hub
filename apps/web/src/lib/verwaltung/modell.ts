@@ -3,7 +3,7 @@
  * und Helfer, ohne Svelte-Zustand, damit sie ohne Browser testbar sind.
  */
 import type { AllergenId } from '../allergene';
-import type { MinisSchnappschuss } from '../demo/minisLoeschen.svelte';
+import type { MinisSchnappschuss } from '../minis/schnappschuss';
 
 /**
  * Stufe einer Person mit Leitungsrolle (Spez. §1). `minis` = nur

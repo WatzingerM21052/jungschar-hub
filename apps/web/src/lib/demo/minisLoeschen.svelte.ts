@@ -10,19 +10,14 @@
  * („ein ehemaliges Mini“). Der Schnappschuss liegt mit dem Kind im
  * Papierkorb und bringt beim Wiederherstellen alles zurück.
  */
-import type { Abschied } from '../minis/abschied';
 import {
 	kannMelden,
 	type Vertretung,
 	type ZurueckgenommeneVertretung
 } from '../minis/dienstwochen';
-import type { ExtraMeldung, ProbenAntwort } from '../minis/extras';
-import type { FerienAntwort } from '../minis/ferien';
-import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
-import type { MerkmalAenderung } from '../minis/verlauf';
+import type { Aenderung, MinisSchnappschuss, Platz } from '../minis/schnappschuss';
 import type { GespeicherteMeldung } from '../meldungen';
-import type { MiniMerkmale, MiniZeitraum } from './minis';
-import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/minis/namen.ts';
+import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '../minis/namen';
 import { gottesdienstTag } from './minisAbschied.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
 import {
@@ -34,39 +29,7 @@ import {
 
 // Platzhalter für gelöschte Kinder: Regel und Namen in `lib/minis/namen.ts`.
 export { MINI_GELOESCHT, MINI_GELOESCHT_NAME };
-
-/** Ein geänderter oder entfernter Datensatz: vorher, und wie er nachher aussah (zum Wiederfinden). */
-type Aenderung<T> = { vorher: T; nachher?: string };
-/** Das Kind stand in einer Liste eines anderen Datensatzes an Stelle `index`. */
-type Platz = { in: string; index: number };
-
-export type MinisSchnappschuss = {
-	merkmale?: MiniMerkmale;
-	familie?: string;
-	vertretungen: Aenderung<Vertretung>[];
-	zurueck: Aenderung<ZurueckgenommeneVertretung>[];
-	proben: ProbenAntwort[];
-	zeitraeume: MiniZeitraum[];
-	merkmalVerlauf: MerkmalAenderung[];
-	gewandVerlauf: GewandAenderung[];
-	gewandMeldungen: GewandMeldung[];
-	abschiede: Abschied[];
-	dienstwochen: Platz[];
-	anwesenheit: Platz[];
-	extraMeldungen: (Platz & { meldung: ExtraMeldung })[];
-	abgesprungen: Platz[];
-	ferien: (Platz & { antwort: FerienAntwort })[];
-	/** Gesamt-Review W1: Glocken an andere Familien, deren Vertretung wieder gesucht ist. */
-	glockenNeu: string[];
-	/** Gesamt-Review K8: eigene Glocken zu Abschied und Gewand (kommen beim Wiederherstellen zurück). */
-	glockenWeg: GespeicherteMeldung[];
-	entwurf?: {
-		id: string;
-		wochen: Platz[];
-		teams: Platz[];
-		merkmale?: MiniMerkmale;
-	};
-};
+export type { MinisSchnappschuss };
 
 const kopie = <T>(x: T): T => structuredClone($state.snapshot(x)) as T;
 const text = (x: unknown) => JSON.stringify($state.snapshot(x));
