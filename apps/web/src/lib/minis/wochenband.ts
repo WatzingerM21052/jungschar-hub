@@ -34,6 +34,30 @@ export function teamJetzt<W extends BandEingabeWoche & { id: string }>(
 	return naechste ? nummer(naechste) : undefined;
 }
 
+/**
+ * `teamJetzt` für alle Minis auf einmal (Review #145: im Reiter „Minis“ je
+ * Karte neu gerechnet): einmal sortieren, jede Woche einmal ansehen. Ein
+ * Mini ohne Eintrag hat kein Team.
+ */
+export function teamsJetzt<W extends BandEingabeWoche & { id: string }>(
+	heute: string,
+	wochen: readonly W[],
+	nummer: (w: W) => number | undefined
+): Map<string, number> {
+	const gesehen = new Set<string>();
+	const teams = new Map<string, number>();
+	for (const w of [...wochen].sort((a, b) => a.beginn.localeCompare(b.beginn))) {
+		if (!w.veroeffentlicht || w.alle || wochenEnde(w.beginn) < heute) continue;
+		const nr = nummer(w);
+		for (const id of w.minis) {
+			if (gesehen.has(id)) continue;
+			gesehen.add(id);
+			if (nr !== undefined) teams.set(id, nr);
+		}
+	}
+	return teams;
+}
+
 export const TEAM_FARBEN = 4;
 
 /** CSS-Farben eines Teams (Tokens `--team-n`), nach vier Teams von vorn; ohne Team neutral. */

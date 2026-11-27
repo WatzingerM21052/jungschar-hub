@@ -4,7 +4,7 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
-	import { teamFarbe, teamJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
+	import { teamFarbe, teamsJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
 	import { dranText } from '#lib/minis/zuletzt.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import { goto } from '$app/navigation';
@@ -73,7 +73,13 @@
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { minisZahl, wochenEnde, wochenHinweise, type Mini } from '#lib/minis/dienstwochen.ts';
+	import {
+		minisZahl,
+		teamNummern,
+		wochenEnde,
+		wochenHinweise,
+		type Mini
+	} from '#lib/minis/dienstwochen.ts';
 	import { dranJetzt, einsaetzeJetzt } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import {
 		diensteJahrText,
@@ -377,7 +383,20 @@
 	 * Überblick.
 	 */
 	const veroeffentlicht = $derived(demo.dienstwochen.filter((w) => w.veroeffentlicht));
-	const teamVon = (id: string) => teamJetzt(id, heute, veroeffentlicht, teamDerWoche);
+	/*
+	 * Team-Nummern einmal je Darstellung statt je Karte (Review #145): wie
+	 * `teamDerWoche` je Ausgabe gezählt; bei überlappenden Ausgaben gilt wie
+	 * dort die erste (darum rückwärts eingetragen).
+	 */
+	const teamNr = $derived(
+		new Map(
+			[...demo.ausgaben]
+				.reverse()
+				.flatMap((a) => [...teamNummern(wochenDerAusgabe(a, veroeffentlicht))])
+		)
+	);
+	const teams = $derived(teamsJetzt(heute, veroeffentlicht, (w) => teamNr.get(w.id)));
+	const teamVon = (id: string) => teams.get(id);
 	const dran = $derived(dranJetzt());
 	// Das Datum bricht nie mitten durch („So.,“ / „22. Nov.“): geschützte Leerzeichen.
 	const tagFest = (start: string) => formatTag(start).replaceAll(' ', '\u00a0');

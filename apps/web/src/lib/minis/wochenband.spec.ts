@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teamFarbe, teamJetzt, teamUebersicht } from './wochenband';
+import { teamFarbe, teamJetzt, teamsJetzt, teamUebersicht } from './wochenband';
 
 /* Team und Teamfarbe der Mini-Karten (P9f2c Teil B). */
 const heute = '2026-11-22'; // Sonntag: die laufende Woche beginnt heute
@@ -27,6 +27,14 @@ describe('Team eines Minis', () => {
 	it('ohne kommende Woche: kein Team', () => {
 		expect(teamJetzt('k-moritz', heute, wochen, nummer)).toBeUndefined();
 		expect(teamJetzt('k-hannah', '2026-11-29', wochen, nummer)).toBeUndefined();
+	});
+	it('teamsJetzt rechnet für alle Minis dasselbe wie teamJetzt', () => {
+		const mehr = [...wochen, woche('2026-12-06', ['k-hannah', 'k-moritz'])];
+		const nr = (w: { id: string }) => (w.id === 'w-2026-12-06' ? undefined : nummer(w));
+		const alle = teamsJetzt(heute, mehr, nr);
+		for (const id of ['k-hannah', 'k-elias', 'k-moritz', 'k-niemand'])
+			expect(alle.get(id)).toBe(teamJetzt(id, heute, mehr, nr));
+		expect(teamsJetzt('2026-11-29', mehr, nr).get('k-hannah')).toBeUndefined();
 	});
 	it('Farben wiederholen sich nach vier Teams, ohne Team neutral', () => {
 		expect(teamFarbe(1)).toEqual({ farbe: 'var(--team-1)', hell: 'var(--team-1-hell)' });
