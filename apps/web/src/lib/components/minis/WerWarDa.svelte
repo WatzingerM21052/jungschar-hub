@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
+	import { miniName } from '#lib/minis/namen.ts';
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -50,8 +50,7 @@
 	} = $props();
 
 	const uid = $props.id();
-	const name = (id: string) =>
-		id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
+	const name = (id: string) => miniName(namen, id);
 
 	const anfang = untrack(() => ({
 		gewaehlt: [...(bestehend ?? [])],

@@ -22,6 +22,7 @@ import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { MerkmalAenderung } from '../minis/verlauf';
 import type { GespeicherteMeldung } from '../meldungen';
 import type { MiniMerkmale, MiniZeitraum } from './minis';
+import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/minis/namen.ts';
 import { gottesdienstTag } from './minisAbschied.svelte';
 import { jetztLokal } from './minisAktionen.svelte';
 import {
@@ -31,10 +32,8 @@ import {
 	meldungenEntfernen
 } from './zustand.svelte';
 
-/** Steht statt der ID eines gelöschten Kindes in fremden Datensätzen. */
-export const MINI_GELOESCHT = 'mini-geloescht';
-/** So heißt der Platzhalter in Listen und Sätzen. */
-export const MINI_GELOESCHT_NAME = 'Ehemaliges Mini';
+// Platzhalter für gelöschte Kinder: Regel und Namen in `lib/minis/namen.ts`.
+export { MINI_GELOESCHT, MINI_GELOESCHT_NAME };
 
 /** Ein geänderter oder entfernter Datensatz: vorher, und wie er nachher aussah (zum Wiederfinden). */
 type Aenderung<T> = { vorher: T; nachher?: string };

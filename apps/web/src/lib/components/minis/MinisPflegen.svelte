@@ -6,7 +6,7 @@
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
 	import { teamFarbe, teamJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
 	import { dranText } from '#lib/minis/zuletzt.ts';
-	import { MINI_GELOESCHT, MINI_GELOESCHT_NAME } from '#lib/demo/minisLoeschen.svelte.ts';
+	import { miniName } from '#lib/minis/namen.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -133,8 +133,7 @@
 	);
 	// P9f2b §3.3: Namen auch für Ehemalige.
 	const namen = $derived(new Map(alleMinisMitEhemaligen().map((m) => [m.id, m.name])));
-	const name = (id: string) =>
-		id === MINI_GELOESCHT ? MINI_GELOESCHT_NAME : (namen.get(id) ?? 'Unbekannt');
+	const name = (id: string) => miniName(namen, id);
 	const oberminis = $derived(minis.filter((m) => m.obermini).length);
 	const vorbereitung = $derived(minis.filter((m) => m.inVorbereitung).length);
 	const zaehlerRest = $derived(
