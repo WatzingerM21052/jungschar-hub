@@ -5,13 +5,8 @@
  * verschwinden. Liest den Demo-Zustand, darum in einem `$derived` aufrufen.
  */
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
-import {
-	anwesenheitOffen,
-	aufgaben,
-	offeneVertretungen,
-	wartendeVertretungen,
-	type Aufgabe as LeitungsAufgabe
-} from '../leitung';
+import { anwesenheitOffen, aufgaben, type Aufgabe as LeitungsAufgabe } from '../leitung';
+import type { Erledigen } from '../minis/leitung';
 import {
 	istJahreswechselZeit,
 	jahreswechselVorschlaege,
@@ -31,7 +26,7 @@ import {
 } from './auswahl.svelte';
 import { istKindVonPerson } from '../verwaltung/doppelrolle';
 import { eigeneKinder, istElternKonto, kinderDesKontos, meineKinder } from './familie.svelte';
-import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
+import { minisErledigen } from './minisErledigen.svelte';
 import { kinderLangeOhneGruppe, volljaehrigeOhneKonto } from './hinweisAktionen.svelte';
 import { loeschbaresArchiv } from './protokollAktionen.svelte';
 import {
@@ -122,16 +117,25 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 	// Paket 7: Admin-Übergabe.
 	const uebergabeOffen = offeneUebergabe();
 
+	/*
+	 * F1 (#146): Minis-Zahlen aus derselben Liste wie „Bitte erledigen“ auf
+	 * /leitung/minis, damit die Summe überall gleich ist.
+	 */
+	const minis = minisPlan ? minisErledigen() : [];
+	const anzahl = (...arten: Erledigen['art'][]) =>
+		minis.filter((e) => arten.includes(e.art)).length;
+
 	return aufgaben({
 		uebergabeLaeuft: !!laufendeUebergabeFuerAdmin(),
 		uebergabeBestaetigen: !!uebergabeOffen && darfUebergabeBestaetigen(uebergabeOffen, heute),
 		// P9a: Vertretungen statt Tausche und freier Dienste.
-		wartend: minisPlan
-			? wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
-			: 0,
-		frei: minisPlan
-			? offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length
-			: 0,
+		wartend: anzahl('wartet'),
+		frei: anzahl('ohne'),
+		werWarDa: anzahl('werWarDa'),
+		extraMeldungen: anzahl('extra'),
+		extraAbsprung: anzahl('extraAbsprung'),
+		gewand: anzahl('gewand'),
+		abschied: anzahl('abschied'),
 		fundGemeldet: demo.fundGemeldet.length,
 		anwesenheitOffen: ohneAnwesenheit ? 0 : offenEigene,
 		anmeldungenWartend: ohneAufnehmen ? 0 : anmeldungenEigene,

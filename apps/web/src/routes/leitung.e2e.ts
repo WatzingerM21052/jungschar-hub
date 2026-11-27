@@ -900,3 +900,23 @@ test('Stammblatt: Rücklink „← Gruppe Wichtel“ führt zur Gruppe des Kinde
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 	await expect(page.getByRole('radio', { name: /Kinder \(/ })).toBeChecked();
 });
+
+test('F1 (#146): Leitungsraum zählt im Minis-Plan so viel wie „Bitte erledigen“', async ({
+	page
+}) => {
+	// Fester Stichtag wie minis-dialoge: Vertretungen und „Wer war da?“ sind offen.
+	await page.clock.setFixedTime(new Date(2026, 10, 22, 7, 0));
+	await direktAls(page, 'minis', '/leitung/minis');
+	const kopf = await page.getByRole('heading', { name: /Bitte erledigen/ }).innerText();
+	const seite = Number(/\d+/.exec(kopf)?.[0]);
+	await page.goto('/leitung');
+	await expect(page.getByRole('link', { name: /Wer war da\? 2 Gottesdienste/ })).toBeVisible();
+	// Die Zeilen von „Bitte erledigen“ zum Minis-Plan (ohne die Bereichskarte).
+	const zeilen = page
+		.getByRole('main')
+		.locator('a[href="/leitung/minis"]')
+		.filter({ hasNotText: 'Minis-Dienstplan' });
+	let summe = 0;
+	for (const z of await zeilen.allInnerTexts()) summe += Number(/: \D*(\d+)/.exec(z)?.[1] ?? 0);
+	expect(summe).toBe(seite);
+});
