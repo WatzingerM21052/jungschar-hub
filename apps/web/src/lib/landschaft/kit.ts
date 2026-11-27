@@ -175,3 +175,45 @@ export function tanne(x: number, y: number, h: number) {
 /** Grasbüschel: drei kurze Halme. */
 export const buschel = (x: number, y: number, h: number) =>
 	`M${z(x - h * 0.4)} ${z(y)}l${z(h * 0.15)} ${z(-h * 0.8)}M${z(x)} ${z(y)}l${z(h * 0.05)} ${z(-h)}M${z(x + h * 0.4)} ${z(y)}l${z(-h * 0.12)} ${z(-h * 0.75)}`;
+
+/**
+ * Giebelhaus mit dem Giebel zum Betrachter: Wand mit Lichtseite rechts,
+ * Satteldach mit heller rechter Fläche, zwei Fenster und eins im Giebel.
+ * `x`, `y` = linke untere Ecke.
+ */
+export function giebelhaus(x: number, y: number, b: number, h: number) {
+	const first = y - h - b * 0.46;
+	const fw = b * 0.16;
+	const fh = h * 0.3;
+	return {
+		wand: `M${z(x)} ${z(y)}V${z(y - h)}H${z(x + b)}V${z(y)}Z`,
+		wandLicht: `M${z(x + b * 0.55)} ${z(y)}V${z(y - h)}H${z(x + b)}V${z(y)}Z`,
+		dach: `M${z(x - 3)} ${z(y - h + 1)}L${z(x + b / 2)} ${z(first)}L${z(x + b + 3)} ${z(y - h + 1)}Z`,
+		dachLicht: `M${z(x + b / 2)} ${z(first)}L${z(x + b + 3)} ${z(y - h + 1)}H${z(x + b / 2)}Z`,
+		fenster:
+			`M${z(x + b * 0.18)} ${z(y - h * 0.68)}h${z(fw)}v${z(fh)}h${z(-fw)}Z` +
+			`M${z(x + b * 0.66)} ${z(y - h * 0.68)}h${z(fw)}v${z(fh)}h${z(-fw)}Z` +
+			`M${z(x + b * 0.44)} ${z(y - h - b * 0.24)}h${z(b * 0.12)}v${z(b * 0.12)}h${z(-b * 0.12)}Z`
+	};
+}
+
+/**
+ * Langhaus mit der Traufe zum Betrachter (Pfarrheim, Hof): Walmdach, dessen
+ * oberer Streifen im Licht liegt, Fensterreihe. `x`, `y` = linke untere Ecke.
+ */
+export function langhaus(x: number, y: number, b: number, h: number, dachH: number, fenster = 5) {
+	const fw = Math.min(b / (fenster * 2.2), h * 0.36);
+	const abstand = b / fenster;
+	return {
+		wand: `M${z(x)} ${z(y)}V${z(y - h)}H${z(x + b)}V${z(y)}Z`,
+		wandLicht: `M${z(x + b * 0.7)} ${z(y)}V${z(y - h)}H${z(x + b)}V${z(y)}Z`,
+		dach: `M${z(x - 4)} ${z(y - h + 1)}L${z(x + dachH * 0.9)} ${z(y - h - dachH)}H${z(x + b - dachH * 0.9)}L${z(x + b + 4)} ${z(y - h + 1)}Z`,
+		// Die obere Dachfläche liegt im Licht (Sonne von oben), als Streifen über die ganze Länge.
+		dachLicht: `M${z(x + dachH * 0.9)} ${z(y - h - dachH)}H${z(x + b - dachH * 0.9)}L${z(x + b - dachH * 0.45)} ${z(y - h - dachH * 0.5)}H${z(x + dachH * 0.45)}Z`,
+		fenster: Array.from(
+			{ length: fenster },
+			(_, i) =>
+				`M${z(x + abstand * i + abstand / 2 - fw / 2)} ${z(y - h * 0.72)}h${z(fw)}v${z(h * 0.36)}h${z(-fw)}Z`
+		).join('')
+	};
+}

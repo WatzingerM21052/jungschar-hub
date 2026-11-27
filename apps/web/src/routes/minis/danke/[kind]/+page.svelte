@@ -4,6 +4,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import DankesBlatt from '#lib/components/minis/DankesBlatt.svelte';
+	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
 	import { dankesblattDaten } from '#lib/demo/minisAbschied.svelte.ts';
 	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
 	import type { PageProps } from './$types';
@@ -23,6 +24,9 @@
 <svelte:head>
 	<title>{daten ? `Danke, ${daten.name}!` : 'Dankesblatt'} · Jungschar-Hub</title>
 </svelte:head>
+
+<!-- P9f2c Teil C: auch das Dankesblatt steht vor dem Tageshimmel (im Druck ausgeblendet). -->
+<Tageshimmel />
 
 <div class="leiste">
 	<a class="zurueck" href={resolve(zurueck as '/')}><Icon name="arrow-left" /> Zurück</a>

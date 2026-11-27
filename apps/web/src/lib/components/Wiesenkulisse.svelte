@@ -1,87 +1,207 @@
 <!--
-	Kulisse der Familienseiten (Durchsicht 15.11.): Die Startseite hat die
-	Lagerlandschaft, die Leitung ihr Dorf am Abend. Alle anderen Seiten standen
-	auf leerem Grund, kurze Seiten (Übersichten, Meine Kinder, Abenteuer-Pass)
-	wirkten dadurch kahl. Hier steht der Lagerplatz am Tag als blasse Szene auf
-	der Hügelkante der Fußzeile: Hügel, Wald, Zelt, Wegweiser, Wimpelkette,
-	Drachen. Reine Dekoration, ohne Bewegung.
+	Kulisse der Familienseiten (Durchsicht 15.11., neu gezeichnet in P9f2c
+	Teil C): Die Startseite hat die Lagerlandschaft, die Leitung ihr Dorf am
+	Abend. Alle anderen Seiten stehen auf dem Lagerplatz am Tag, als blasse
+	Szene auf der Hügelkante der Fußzeile: Hügel mit Waldsaum, Zelte mit Licht-
+	und Schattenseite, Wegweiser, Wimpelkette, Feuerstelle, Drachen. Dieselbe
+	Welt wie Tageshimmel und Dorf (`lib/landschaft/kit.ts`). Reine Dekoration,
+	ohne Bewegung, ohne Filter.
 
 	Anders als das Dorf der Leitung klebt sie nicht am Fenster, sondern gehört
 	zur Fußzeile (`Fusszeile szene`): So ist sie auch am Handy zu sehen, wo die
 	Fußzeile den unteren Fensterrand füllt, und liegt nie mitten hinter einer
-	langen Liste. Auf kurzen Seiten füllt sie die freie Fläche, auf langen
-	schließt sie die Seite ab. Sie steht im Fluss und hat ihren eigenen Platz.
+	langen Liste. Sie steht im Fluss und hat ihren eigenen Platz.
 
 	Am Handy zeigt der Ausschnitt nur die Mitte (etwa x 420 bis 1020), darum
-	stehen Zelt, Wegweiser und Wimpel dort.
+	stehen Zelt, Wegweiser, Wimpel und Feuer dort.
 -->
+<script module lang="ts">
+	import {
+		buschel,
+		kammFlaeche,
+		kammLinie,
+		laubbaum,
+		tanne,
+		waldsaum,
+		type Punkt
+	} from '#lib/landschaft/kit.ts';
+
+	const FERN: Punkt[] = [
+		[0, 204],
+		[180, 184],
+		[360, 190],
+		[540, 196],
+		[740, 176],
+		[940, 182],
+		[1120, 166],
+		[1300, 178],
+		[1440, 172]
+	];
+	const MITTE: Punkt[] = [
+		[0, 234],
+		[240, 220],
+		[480, 226],
+		[720, 228],
+		[960, 216],
+		[1200, 220],
+		[1440, 214]
+	];
+	const VORNE: Punkt[] = [
+		[0, 262],
+		[360, 255],
+		[720, 262],
+		[1080, 251],
+		[1440, 257]
+	];
+	const fern = {
+		flaeche: kammFlaeche(FERN, 280),
+		kante: kammLinie(FERN),
+		wald: [
+			waldsaum(FERN, -10, 250, { hoehe: 30, breite: 12, saat: 61 }),
+			waldsaum(FERN, 1000, 1190, { hoehe: 28, breite: 12, saat: 62 }),
+			waldsaum(FERN, 1290, 1450, { hoehe: 26, breite: 12, saat: 63 })
+		].join('')
+	};
+	const mitte = { flaeche: kammFlaeche(MITTE, 280), kante: kammLinie(MITTE) };
+	const vorne = { flaeche: kammFlaeche(VORNE, 300), kante: kammLinie(VORNE) };
+
+	const baeume = [laubbaum(352, 240, 22), laubbaum(924, 236, 24), laubbaum(1104, 240, 17)];
+	const tannen = [
+		tanne(250, 246, 44),
+		tanne(284, 250, 32),
+		tanne(1144, 240, 42),
+		tanne(1174, 244, 30),
+		tanne(1380, 240, 40)
+	];
+
+	/* Zelt: Firststange oben, linke Bahn im Licht, rechte im Schatten. */
+	const zelt = (x: number, y: number, b: number, h: number) => ({
+		licht: `M${x - b / 2} ${y}L${x} ${y - h}L${x + b * 0.06} ${y}Z`,
+		schatten: `M${x} ${y - h}L${x + b / 2} ${y}H${x + b * 0.06}Z`,
+		tuer: `M${x - b * 0.14} ${y}L${x} ${y - h * 0.62}L${x + b * 0.14} ${y}Z`,
+		klappe: `M${x} ${y - h * 0.62}L${x + b * 0.14} ${y}L${x + b * 0.26} ${y}Z`,
+		schnuere: `M${x - b / 2 + 4} ${y - 4}L${x - b / 2 - 14} ${y + 4}M${x + b / 2 - 4} ${y - 4}L${x + b / 2 + 14} ${y + 4}M${x} ${y - h}L${x - b * 0.62} ${y + 2}`,
+		stange: `M${x} ${y - h}v${-h * 0.3}`,
+		fahne: `M${x} ${y - h * 1.3}l${h * 0.28} ${h * 0.08}l${-h * 0.28} ${h * 0.08}Z`
+	});
+	const ZELT = zelt(744, 252, 116, 64);
+	const ZELT_KLEIN = zelt(1252, 250, 72, 40);
+
+	/* Wimpelkette: hängt zwischen den Stangen durch (quadratische Kurve). */
+	const A: Punkt = [436, 196];
+	const C: Punkt = [501, 228];
+	const B: Punkt = [566, 200];
+	const aufKette = (t: number): Punkt => [
+		(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t ** 2 * B[0],
+		(1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t ** 2 * B[1]
+	];
+	const WIMPEL = [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].map((t, i) => {
+		const [x, y] = aufKette(t);
+		return { d: `M${x - 6} ${y}h12l-6 13Z`, farbe: i % 3 };
+	});
+	const LEINE = `M${A[0]} ${A[1]}Q${C[0]} ${C[1]} ${B[0]} ${B[1]}`;
+
+	/* Feuerstelle: Steinkranz, gekreuzte Scheite, Flamme in zwei Tönen. */
+	const STEINE = [
+		[834, 258, 5],
+		[844, 261, 4.5],
+		[856, 262, 5],
+		[868, 260, 4.5],
+		[876, 257, 4]
+	]
+		.map(
+			([x, y, r]) =>
+				`M${x - r} ${y}a${r} ${r * 0.7} 0 1 0 ${2 * r} 0a${r} ${r * 0.7} 0 1 0 ${-2 * r} 0Z`
+		)
+		.join('');
+
+	const GRAS = (
+		[
+			[300, 268, 9],
+			[420, 272, 8],
+			[640, 270, 9],
+			[700, 274, 8],
+			[960, 270, 9],
+			[1090, 266, 8],
+			[1330, 266, 9]
+		] as const
+	)
+		.map(([x, y, h]) => buschel(x, y, h))
+		.join('');
+</script>
+
 <div class="kulisse" aria-hidden="true">
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">
 		<!-- ferne Hügel mit Waldsaum -->
-		<path class="fern" d="M0 204c180-46 360-40 540-14s360-50 560-22 240 30 340-4v136H0Z" />
-		<path
-			class="wald-fern"
-			d="m96 200 11-28 11 28zM122 202l9-22 9 22zM150 198l12-32 12 32zM610 196l11-28 11 28zM638 198l9-22 9 22zM1016 172l12-30 12 30zM1046 174l9-22 9 22zM1074 170l13-34 13 34zM1296 186l11-28 11 28zM1324 188l9-22 9 22z"
-		/>
+		<path class="fern" d={fern.flaeche} />
+		<path class="wald-fern" d={fern.wald} />
+		<path class="kante" d={fern.kante} />
 		<!-- mittlerer Hügel -->
-		<path class="mitte" d="M0 230c220-30 460-10 700-2s500-34 740-8v80H0Z" />
+		<path class="mitte" d={mitte.flaeche} />
+		<path class="kante" d={mitte.kante} />
 
 		<!-- Drachen am Himmel, die Schnur führt zur Wiese -->
-		<path class="schnur" d="M1002 150c-6 34-30 60-44 92" />
+		<path class="schnur" d="M1002 152c-6 34-30 58-44 90" />
 		<path class="drachen-a" d="m1002 112 16 20-16 20-16-20z" />
 		<path class="drachen-b" d="m1002 112 16 20h-32z" />
-		<path class="schleife" d="m996 168 8 3-8 3zM988 186l8 3-8 3z" />
+		<path class="drachen-c" d="m1002 112v40l16-20z" />
+		<path class="schleife" d="m996 168 8 3-8 3zM992 186l8 3-8 3zM984 204l8 3-8 3z" />
 
 		<!-- Bäume -->
-		<g class="wald">
-			<circle cx="352" cy="218" r="22" />
-			<circle cx="924" cy="214" r="24" />
-			<circle cx="1104" cy="220" r="18" />
-			<path d="M350 236h4v14h-4zM922 234h4v14h-4zM1102 234h4v12h-4z" />
-		</g>
-		<path
-			class="tannen"
-			d="m250 246 16-46 16 46zM286 250l12-34 12 34zM1140 240l15-44 15 44zM1174 244l11-32 11 32zM1378 240l14-40 14 40z"
-		/>
+		{#each tannen as t, i (i)}
+			<path class="stamm" d={t.stamm} />
+			<path class="tanne" d={t.dunkel} />
+			<path class="tanne-licht" d={t.hell} />
+		{/each}
+		{#each baeume as b, i (i)}
+			<path class="stamm" d={b.stamm} />
+			<path class="baum" d={b.krone} />
+			<path class="baum-schatten" d={b.schatten} />
+			<path class="baum-licht" d={b.licht} />
+		{/each}
 
 		<!-- Wimpelkette zwischen zwei Stangen -->
-		<path class="stange" d="M436 250v-56M566 250v-52" />
-		<path class="leine" d="M436 196q64 28 130 4" />
-		<path class="wimpel-a" d="m450 203 10 0-5 11zM489 211l10 0-5 11zM528 209l10 0-5 11z" />
-		<path class="wimpel-b" d="m470 208 10 0-5 11zM509 211l10 0-5 11z" />
-		<path class="wimpel-c" d="m548 204 10 0-5 11z" />
+		<path class="stange" d="M436 252v-58M566 252v-54" />
+		<path class="leine" d={LEINE} />
+		{#each WIMPEL as w, i (i)}
+			<path class="wimpel-{w.farbe}" d={w.d} />
+		{/each}
 
 		<!-- Wegweiser -->
-		<path class="stange" d="M610 252v-40" />
-		<path class="schild" d="M598 216h24l7 5-7 5h-24zM622 230h-22l-7 5 7 5h22z" />
+		<path class="stange" d="M610 254v-44" />
+		<path class="schild" d="M598 214h26l7 5-7 5h-26zM622 228h-24l-7 5 7 5h24z" />
+		<path class="schild-kante" d="M598 214h26l7 5M622 228h-24l-7 5" />
 
-		<!-- Zelt mit Fahne -->
-		<path class="zelt" d="m686 250 58-62 58 62z" />
-		<path class="zelt-schatten" d="m744 188 58 62h-30z" />
-		<path class="zelt-tuer" d="m732 250 12-36 12 36z" />
-		<path class="stange" d="M744 188v-18" />
-		<path class="fahne" d="m744 170 17 5-17 5z" />
+		<!-- Zelte -->
+		{#each [ZELT, ZELT_KLEIN] as z, i (i)}
+			<path class="schnur" d={z.schnuere} />
+			<path class="zelt" d={z.licht} />
+			<path class="zelt-schatten" d={z.schatten} />
+			<path class="zelt-tuer" d={z.tuer} />
+			<path class="zelt-klappe" d={z.klappe} />
+			<path class="stange" d={z.stange} />
+			<path class="fahne" d={z.fahne} />
+		{/each}
 
 		<!-- Feuerstelle und Ball -->
-		<path class="holz" d="m838 254 24-8M838 246l24 8" />
-		<path class="flamme" d="M850 250c-9-8-3-15 0-22 4 7 10 13 0 22Z" />
-		<circle class="ball" cx="884" cy="262" r="7" />
+		<path class="holz" d="m840 256 32-10M840 246l32 10" />
+		<path class="flamme" d="M856 252c-12-9-5-19 0-28 5 9 13 17 0 28Z" />
+		<path class="flamme-innen" d="M856 252c-6-5-3-10 0-15 3 5 7 9 0 15Z" />
+		<path class="stein" d={STEINE} />
+		<circle class="ball" cx="900" cy="262" r="7" />
+		<path class="ball-naht" d="M893 262h14M900 255v14" />
 
-		<!-- kleines Zelt rechts, Zaun links -->
-		<path class="zelt" d="m1216 252 36-40 36 40z" />
-		<path class="zelt-schatten" d="m1252 212 36 40h-19z" />
+		<!-- Zaun links -->
 		<path
 			class="zaun"
 			d="M100 262v-14M124 262v-14M148 263v-14M172 263v-14M92 252l90 3M92 258l90 3"
 		/>
 
 		<!-- Wiese vorn mit Weg -->
-		<path class="vorne" d="M0 262c300-16 720 10 1440-10v48H0Z" />
-		<path class="weg" d="M588 300c16-20 28-32 26-44h14c8 14-2 28-8 44Z" />
-		<path
-			class="gras"
-			d="M300 268l3-9 3 9M420 272l3-9 3 9M700 270l3-9 3 9M940 272l3-9 3 9M1090 268l3-9 3 9M1330 266l3-9 3 9"
-		/>
+		<path class="vorne" d={vorne.flaeche} />
+		<path class="kante" d={vorne.kante} />
+		<path class="weg" d="M584 300c16-20 28-32 26-44h16c8 14-2 28-8 44Z" />
+		<path class="gras" d={GRAS} />
 	</svg>
 </div>
 
@@ -123,17 +243,34 @@
 	.vorne {
 		fill: #cde2cc;
 	}
-	.weg {
-		fill: #e4ead8;
+	.kante {
+		fill: none;
+		stroke: #f4f9f2;
+		stroke-width: 2;
 	}
-	.wald {
+	.weg {
+		fill: #e8ecdc;
+	}
+	.baum {
 		fill: #bdd8c4;
 	}
-	.tannen {
+	.baum-licht {
+		fill: #d2e6d6;
+	}
+	.baum-schatten {
+		fill: #afcfb8;
+	}
+	.tanne {
 		fill: #adcdbb;
 	}
+	.tanne-licht {
+		fill: #c3dccd;
+	}
+	.stamm {
+		fill: #c3b594;
+	}
 	.zelt {
-		fill: #f4ecd9;
+		fill: #f6efde;
 	}
 	.zelt-schatten {
 		fill: #e7dabb;
@@ -141,19 +278,25 @@
 	.zelt-tuer {
 		fill: #a9c8c5;
 	}
+	.zelt-klappe {
+		fill: #efe4c8;
+	}
 	.fahne,
-	.wimpel-a,
+	.wimpel-0,
 	.drachen-b {
 		fill: #f6dc96;
 	}
-	.wimpel-b,
+	.wimpel-1,
 	.drachen-a,
 	.ball {
 		fill: #f1c4b3;
 	}
-	.wimpel-c,
+	.wimpel-2,
 	.schleife {
 		fill: #b5d8dc;
+	}
+	.drachen-c {
+		fill: #f7d0c2;
 	}
 	.schild {
 		fill: #dcc9a2;
@@ -161,12 +304,20 @@
 	.flamme {
 		fill: #f3c98f;
 	}
+	.flamme-innen {
+		fill: #f8e2a8;
+	}
+	.stein {
+		fill: #cfd6cc;
+	}
 	.stange,
 	.leine,
 	.schnur,
 	.holz,
 	.zaun,
-	.gras {
+	.gras,
+	.schild-kante,
+	.ball-naht {
 		fill: none;
 		stroke: #c3b594;
 		stroke-width: 3;
@@ -175,7 +326,15 @@
 	}
 	.leine,
 	.schnur {
-		stroke-width: 1.5;
+		stroke-width: 1.3;
+	}
+	.schild-kante {
+		stroke: #ece0c4;
+		stroke-width: 1.2;
+	}
+	.ball-naht {
+		stroke: #f8dcd1;
+		stroke-width: 1.2;
 	}
 	.zaun {
 		stroke: #bdd8c4;
