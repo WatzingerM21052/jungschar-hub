@@ -40,11 +40,11 @@ describe('Tageshimmel', () => {
 	it('Sterne und Mond nur nachts, Wolken nur am Tag', async () => {
 		const nacht = await render(Tageshimmel, { jetzt: um(22, 30) });
 		expect(nacht.container.querySelectorAll('.oben circle').length).toBeGreaterThan(8);
-		expect(nacht.container.querySelector('.oben ellipse')).toBeNull();
+		expect(nacht.container.querySelector('.oben .wolken')).toBeNull();
 		expect(nacht.container.querySelector('mask')).not.toBeNull();
 		nacht.unmount();
 		const tag = await render(Tageshimmel, { jetzt: um(10) });
-		expect(tag.container.querySelector('.oben ellipse')).not.toBeNull();
+		expect(tag.container.querySelector('.oben .wolken')).not.toBeNull();
 		expect(tag.container.querySelector('mask')).toBeNull();
 	});
 

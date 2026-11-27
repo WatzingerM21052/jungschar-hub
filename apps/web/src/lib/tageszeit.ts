@@ -7,6 +7,8 @@
  * über dem dunkelsten Ton jeder Tageszeit AA-lesbar.
  */
 
+import { mische } from '#lib/landschaft/kit.ts';
+
 export const TAGESZEITEN = ['morgen', 'vormittag', 'nachmittag', 'abend', 'nacht'] as const;
 export type Tageszeit = (typeof TAGESZEITEN)[number];
 
@@ -30,18 +32,43 @@ export function tageszeitVon(stunde: number, minute = 0): Tageszeit {
 export const tageszeitJetzt = (jetzt: Date): Tageszeit =>
 	tageszeitVon(jetzt.getHours(), jetzt.getMinutes());
 
-/** Farben der Landschaft; die Formen bleiben immer gleich. */
-export type LandFarben = {
+/**
+ * Grundfarben der Landschaft je Tageszeit; die Formen bleiben immer gleich.
+ * Licht- und Schattentöne mischt `vollesLand` daraus (Teil C).
+ */
+export type LandBasis = {
+	/** Ganz hinten: Alpenkette und Schnee darauf, davor der Dunst am Horizont. */
+	alpen: string;
+	schnee: string;
+	dunst: string;
 	fern: string;
 	mitte: string;
+	/** Felder auf dem mittleren Hügel (Streifen im Wechsel mit `mitte`). */
+	feld: string;
 	nah: string;
+	/** Lichtkante auf den Kämmen und Lichtseite der Bäume. */
+	licht: string;
 	weg: string;
 	baum: string;
 	tanne: string;
+	stamm: string;
 	kirche: string;
+	dach: string;
 	fenster: string;
 	gestirn: string;
 	wolke: string;
+};
+
+/** Alle Farben der Szene: Grundfarben plus gemischte Licht- und Schattentöne. */
+export type LandFarben = LandBasis & {
+	fernWald: string;
+	hecke: string;
+	baumLicht: string;
+	baumSchatten: string;
+	tanneLicht: string;
+	kircheLicht: string;
+	wegRand: string;
+	wolkeSchatten: string;
 };
 
 export type Himmel = {
@@ -56,78 +83,132 @@ export type Himmel = {
 	dunkelster: string;
 };
 
-const TAG_LAND: LandFarben = {
-	fern: '#d6ebe4',
-	mitte: '#bfdcd3',
-	nah: '#b4d6cc',
-	weg: '#eef6f2',
-	baum: '#86b9ad',
-	tanne: '#97c4b9',
+/** Relative Leuchtdichte nach WCAG. */
+export function leuchtdichte(hex: string): number {
+	const [r, g, b] = [1, 3, 5].map((i) => {
+		const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function vollesLand(b: LandBasis, nacht: boolean): LandFarben {
+	// Schatten gehen am Tag ins kühle Grün, nachts ins Blau der Nacht.
+	const schatten = nacht ? '#0c1a2c' : '#4f7d76';
+	return {
+		...b,
+		fernWald: mische(b.tanne, b.fern, 0.45),
+		hecke: mische(b.baum, b.mitte, 0.25),
+		baumLicht: mische(b.baum, b.licht, nacht ? 0.25 : 0.42),
+		baumSchatten: mische(b.baum, schatten, nacht ? 0.3 : 0.16),
+		tanneLicht: mische(b.tanne, b.licht, nacht ? 0.22 : 0.38),
+		kircheLicht: mische(b.kirche, b.licht, nacht ? 0.3 : 0.55),
+		wegRand: mische(b.weg, b.nah, 0.55),
+		wolkeSchatten: mische(b.wolke, b.dunst, 0.55)
+	};
+}
+
+function himmel(
+	stopps: Himmel['himmel'],
+	basis: LandBasis,
+	nacht: boolean,
+	wolken: boolean
+): Himmel {
+	const land = vollesLand(basis, nacht);
+	const alle = [...stopps.map(([, f]) => f), ...Object.values(land)];
+	const dunkelster = alle.reduce((a, f) => (leuchtdichte(f) < leuchtdichte(a) ? f : a));
+	return { himmel: stopps, land, nacht, wolken, dunkelster };
+}
+
+const TAG: LandBasis = {
+	alpen: '#c9dde3',
+	schnee: '#f7fbfc',
+	dunst: '#e6f2f0',
+	fern: '#d2e6df',
+	mitte: '#bcdbc9',
+	feld: '#d3e3b8',
+	nah: '#a6cdb4',
+	licht: '#f4fbf2',
+	weg: '#f1f3e8',
+	baum: '#7db29f',
+	tanne: '#8dbcaa',
+	stamm: '#8f8a78',
 	kirche: '#a9cfc5',
+	dach: '#cfb0a2',
 	fenster: '#eaf4f0',
 	gestirn: '#ffe7a6',
 	wolke: '#ffffff'
 };
 
 export const HIMMEL: Record<Tageszeit, Himmel> = {
-	morgen: {
-		himmel: [
+	morgen: himmel(
+		[
 			[0, '#a8c6e4'],
 			[0.16, '#f3c9c3'],
 			[0.3, '#fbe6d2'],
 			[0.5, '#f2f6f3'],
 			[1, '#dfeee8']
 		],
-		land: {
-			...TAG_LAND,
-			fern: '#e5efe9',
-			mitte: '#cde4dc',
-			nah: '#c4ddd3',
+		{
+			...TAG,
+			alpen: '#d6dbe6',
+			schnee: '#fdf0ea',
+			dunst: '#f7e6da',
+			fern: '#e0ebe6',
+			mitte: '#c8e0d2',
+			feld: '#e0e6c6',
+			nah: '#b5d6c1',
+			licht: '#fff3e2',
 			weg: '#f6efe6',
 			baum: '#93bfb2',
 			tanne: '#a3c9bd',
+			stamm: '#a39484',
 			kirche: '#b9d3cb',
+			dach: '#dcbcae',
 			fenster: '#fbe6d2',
 			gestirn: '#ffe2b5'
 		},
-		nacht: false,
-		wolken: true,
-		dunkelster: '#93bfb2'
-	},
-	vormittag: {
-		himmel: [
+		false,
+		true
+	),
+	vormittag: himmel(
+		[
 			[0, '#9fd0e6'],
 			[0.3, '#cfe8ef'],
 			[0.5, '#eef6f4'],
 			[1, '#e3f0eb']
 		],
-		land: TAG_LAND,
-		nacht: false,
-		wolken: true,
-		dunkelster: '#86b9ad'
-	},
-	nachmittag: {
-		himmel: [
+		TAG,
+		false,
+		true
+	),
+	nachmittag: himmel(
+		[
 			[0, '#7fbbe0'],
 			[0.25, '#c9e4f0'],
 			[0.5, '#f1f7f4'],
 			[1, '#deede6']
 		],
-		land: {
-			...TAG_LAND,
-			fern: '#dcece5',
-			mitte: '#c4ded5',
-			nah: '#b8d8cd',
-			baum: '#8fbfb2',
-			tanne: '#9cc7ba',
+		{
+			...TAG,
+			alpen: '#c3d6e0',
+			schnee: '#fcfbf3',
+			dunst: '#eef3e4',
+			fern: '#d8e8e0',
+			mitte: '#c2dcc8',
+			feld: '#dde2b4',
+			nah: '#adcfb3',
+			licht: '#fcf8e0',
+			baum: '#86b79f',
+			tanne: '#96c2ad',
+			dach: '#cfa892',
 			gestirn: '#fff1c4'
 		},
-		nacht: false,
-		wolken: true,
-		dunkelster: '#7fbbe0'
-	},
-	abend: {
-		himmel: [
+		false,
+		true
+	),
+	abend: himmel(
+		[
 			[0, '#34557c'],
 			[0.16, '#8a8fb3'],
 			[0.3, '#e7b08c'],
@@ -135,44 +216,56 @@ export const HIMMEL: Record<Tageszeit, Himmel> = {
 			[0.6, '#f5efe6'],
 			[1, '#ecebe2']
 		],
-		land: {
+		{
+			alpen: '#b8acc0',
+			schnee: '#f8d9c4',
+			dunst: '#f4dcc6',
 			fern: '#d8c6c4',
 			mitte: '#e3d9c8',
+			feld: '#ead8b8',
 			nah: '#d8cdb8',
+			licht: '#ffdcb0',
 			weg: '#f1dfcb',
 			baum: '#a59d8c',
 			tanne: '#b3a998',
+			stamm: '#8f8072',
 			kirche: '#6f7f96',
+			dach: '#b98a7c',
 			fenster: '#ffd59a',
 			gestirn: '#ffd59a',
 			wolke: '#f6dcc2'
 		},
-		nacht: false,
-		wolken: false,
-		dunkelster: '#34557c'
-	},
-	nacht: {
-		himmel: [
+		false,
+		false
+	),
+	nacht: himmel(
+		[
 			[0, '#0f1f3d'],
 			[0.5, '#1c3557'],
 			[1, '#25465a']
 		],
-		land: {
+		{
+			alpen: '#284460',
+			schnee: '#557590',
+			dunst: '#2b4a62',
 			fern: '#203d55',
 			mitte: '#1a3448',
+			feld: '#1f3b4e',
 			nah: '#162e42',
+			licht: '#47708c',
 			weg: '#3a5873',
 			baum: '#142a3c',
 			tanne: '#183246',
+			stamm: '#13283a',
 			kirche: '#1d3a50',
+			dach: '#22394f',
 			fenster: '#ffd98a',
 			gestirn: '#f4efd9',
 			wolke: '#2a4664'
 		},
-		nacht: true,
-		wolken: false,
-		dunkelster: '#0f1f3d'
-	}
+		true,
+		false
+	)
 };
 
 const WOCHENTAG = new Intl.DateTimeFormat('de-AT', { weekday: 'long' });
