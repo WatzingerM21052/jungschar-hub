@@ -11,7 +11,6 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import BitteAntworten from '#lib/components/minis/BitteAntworten.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
@@ -28,7 +27,7 @@
 	import ZeitraeumeDialog from '#lib/components/minis/ZeitraeumeDialog.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import GesuchtReiter from '#lib/components/minis/GesuchtReiter.svelte';
-	import VertretungStatus from '#lib/components/minis/VertretungStatus.svelte';
+	import WocheGottesdienste from '#lib/components/minis/WocheGottesdienste.svelte';
 	import WerWarDa from '#lib/components/minis/WerWarDa.svelte';
 	import MinisKatalog from '#lib/components/minis/katalog/MinisKatalog.svelte';
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
@@ -52,7 +51,6 @@
 		istMeinMini,
 		jetztLokal,
 		kannNichtMelden,
-		meldungZurueckziehen,
 		vertretungUebernehmen,
 		zeitraumLoeschen
 	} from '#lib/demo/minisAktionen.svelte.ts';
@@ -471,11 +469,6 @@
 		return `${wer.join(' und ')} ${wer.length > 1 ? 'sind' : 'ist'} dabei`;
 	};
 
-	const meldungVon = (w: Dienstwoche, g: PlanGottesdienst, mini: string) =>
-		demo.vertretungen.find(
-			(v) => v.dienstwocheId === w.id && v.gottesdienstId === g.id && v.von === mini
-		);
-
 	// Vertretung: offene Meldungen fremder Minis zu kommenden Gottesdiensten.
 	const offene = $derived(
 		demo.vertretungen
@@ -691,9 +684,6 @@
 		frageOffen = true;
 	}
 
-	const kannNichtText = (mini: string) =>
-		fuerKind ? `${name(mini)} kann nicht` : 'Ich kann nicht';
-
 	function kannNichtFragen(w: Dienstwoche, g: PlanGottesdienst, mini: string) {
 		fragen({
 			titel: 'Für diesen Gottesdienst abmelden?',
@@ -717,11 +707,6 @@
 					);
 			}
 		});
-	}
-
-	function meldungZurueck(v: Vertretung) {
-		const umkehr = meldungZurueckziehen(v.id);
-		if (umkehr) melden('Abmeldung zurückgezogen.', { rueckgaengig: umkehr });
 	}
 
 	function uebernehmenFragen(v: Vertretung, g: PlanGottesdienst, wer: string) {
@@ -1037,65 +1022,6 @@
 	{/if}
 {/snippet}
 
-<!--
-	Die Gottesdienste einer Woche (D3, Spez. §3.1): je Gottesdienst eine Zeile
-	mit Datumsmarke im Ton der Zeit im Kirchenjahr, darunter bzw. daneben je
-	eigenem Mini „… kann nicht“ (Umriss) oder der Status mit „Zurückziehen“.
--->
-{#snippet woche(w: Dienstwoche, mitKnoepfen: boolean)}
-	{@const eigene = eigeneIn(w)}
-	<ul class="gottesdienste">
-		{#each derWoche(w) as g (g.id)}
-			{@const tag = g.start.slice(0, 10)}
-			{@const zeilen = eigene.filter(
-				(mini) => meldungVon(w, g, mini) || (mitKnoepfen && kommend(g))
-			)}
-			<li class="gd" class:feiertag={g.feiertag}>
-				<div class="gd-zeile">
-					<Zeile titel={g.titel} text="{uhrzeit(g.start)} · {g.ort}">
-						{#snippet vorne()}<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />{/snippet}
-					</Zeile>
-				</div>
-				{#if zeilen.length}
-					<div class="gd-aktionen">
-						{#each zeilen as mini (mini)}
-							{@const meldung = meldungVon(w, g, mini)}
-							<div class="gd-mini">
-								<!-- Der Knopf nennt den Namen schon: dann nur der Kreis. -->
-								{#if mehrereMinis}<Namensmarke
-										vorname={name(mini)}
-										groesse={24}
-										mitName={!!meldung}
-									/>{/if}
-								{#if meldung}
-									<VertretungStatus v={meldung} {name} />
-									{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
-										<Knopf
-											variante="leise"
-											aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
-												g.start
-											)} zurückziehen"
-											onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
-										>
-									{/if}
-								{:else}
-									{@const text = kannNichtText(mini)}
-									<Knopf
-										aria-label="{text}: {formatTag(g.start)}"
-										onclick={() => kannNichtFragen(w, g, mini)}>{text}</Knopf
-									>
-								{/if}
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</li>
-		{:else}
-			<li class="leise keine">In dieser Woche stehen keine Gottesdienste im Kalender.</li>
-		{/each}
-	</ul>
-{/snippet}
-
 <!-- Kalender als Knopf mit ⓘ in der Knopfzeile der Bühne (D3, Spez. §3.1; P9f2b: mit Text). -->
 {#snippet kalender()}
 	{#if kalenderTermine.length}
@@ -1134,7 +1060,16 @@
 		{#if auf}
 			<div class="aufgeklappt">
 				{#if w.alle}<p class="leise">Woche für alle: Wir bitten alle Minis zu ministrieren.</p>{/if}
-				{@render woche(w, mitKnoepfen && !w.alle)}
+				<WocheGottesdienste
+					{w}
+					mitKnoepfen={mitKnoepfen && !w.alle}
+					eigeneMinis={meineKinder}
+					{gottesdienste}
+					{jetzt}
+					{fuerKind}
+					{name}
+					onkannNicht={kannNichtFragen}
+				/>
 			</div>
 		{/if}
 	</li>
@@ -1179,7 +1114,16 @@
 					{#if w.alle}<p class="leise">
 							Woche für alle: Wir bitten alle Minis zu ministrieren.
 						</p>{/if}
-					{@render woche(w, !w.alle)}
+					<WocheGottesdienste
+						{w}
+						mitKnoepfen={!w.alle}
+						eigeneMinis={meineKinder}
+						{gottesdienste}
+						{jetzt}
+						{fuerKind}
+						{name}
+						onkannNicht={kannNichtFragen}
+					/>
 				</div>
 			{/if}
 		</li>
@@ -1386,7 +1330,16 @@
 						team={kartenWoche && !kartenWoche.alle ? teamDerWoche(kartenWoche) : undefined}
 						zusatz={vorDienstHier ? vorDienstTeil : undefined}
 					>
-						{#if kartenWoche}{@render woche(kartenWoche, !kartenWoche.alle)}{/if}
+						{#if kartenWoche}<WocheGottesdienste
+								w={kartenWoche}
+								mitKnoepfen={!kartenWoche.alle}
+								eigeneMinis={meineKinder}
+								{gottesdienste}
+								{jetzt}
+								{fuerKind}
+								{name}
+								onkannNicht={kannNichtFragen}
+							/>{/if}
 						{@render abhakenTeil()}
 					</DienstKarte>
 				{/if}
@@ -1987,66 +1940,6 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
-	}
-	/* Gottesdienste: weiße innere Fläche in der Bühne bzw. Karte (Spez. §3.1). */
-	.gottesdienste {
-		list-style: none;
-		margin: 0;
-		padding: var(--abstand-1);
-		display: flex;
-		flex-direction: column;
-		background: var(--flaeche);
-		border-radius: var(--radius-mittel);
-	}
-	.gd {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		padding: var(--abstand-1) 0;
-		border-top: 1px solid var(--farbe-linie);
-		min-width: 0;
-	}
-	.gd:first-child {
-		border-top: none;
-	}
-	.gd-zeile {
-		flex: 1;
-		min-width: 0;
-	}
-	/* Knöpfe und Status am Handy unter dem Text, bündig mit ihm (Marke 48 + Abstände). */
-	.gd-aktionen {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--abstand-2);
-		padding: 0 var(--abstand-2) var(--abstand-2)
-			calc(var(--einzug, 48px) + var(--abstand-3) + var(--abstand-2));
-		min-width: 0;
-	}
-	@media (min-width: 600px) {
-		.gd {
-			flex-direction: row;
-			align-items: center;
-		}
-		.gd-aktionen {
-			align-items: flex-end;
-			padding: 0 var(--abstand-2) 0 0;
-			max-width: 50%;
-		}
-	}
-	.gd-mini {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-1) var(--abstand-3);
-		min-width: 0;
-	}
-	.keine {
-		padding: var(--abstand-2) var(--abstand-3);
-	}
-	/* Feiertage wie am Papierplan rot hervorgehoben. */
-	.feiertag :global(.titel) {
-		color: var(--farbe-wappen-rot);
 	}
 	/* Review K2: Chip und „Ändern“ rechts in der Danach-Zeile, darunter im Dialog je Kind. */
 	.antwort-stand {
