@@ -901,7 +901,7 @@
 
 <Bestaetigung
 	bind:offen={zurueckOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="aufnehmen"
 	titel="{name(zurueckMini)} kommt zurück?"
 	bestaetigenText="Kommt zurück"
 	onbestaetigen={zurueckHolen}
@@ -977,7 +977,7 @@
 
 <Bestaetigung
 	bind:offen={zeitOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="kalender"
 	titel="Abwesenheiten von {name(zeitMini)}"
 	groesse="mittel"
 	icon="calendar-x"

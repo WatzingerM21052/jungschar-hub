@@ -158,8 +158,10 @@
 				{@const abgesagt = eintrag.art === 'extra' ? extra?.abgesagt : probe?.abgesagt}
 				<div class="aktionen">
 					{#if abgesagt}
-						<ErfolgKnopf ansage="Absage zurückgenommen" onaktion={() => dann(onzuruecknehmen)}
-							>Absage zurücknehmen</ErfolgKnopf
+						<ErfolgKnopf
+							art="wiederherstellen"
+							ansage="Absage zurückgenommen"
+							onaktion={() => dann(onzuruecknehmen)}>Absage zurücknehmen</ErfolgKnopf
 						>
 					{:else}
 						<Knopf onclick={() => dann(onbearbeiten, true)}>Bearbeiten</Knopf>

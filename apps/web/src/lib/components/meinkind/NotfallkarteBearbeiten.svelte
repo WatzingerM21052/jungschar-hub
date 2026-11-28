@@ -103,7 +103,7 @@
 	>
 	<Bestaetigung
 		bind:offen={einwilligenOffen}
-		rueckmeldung="speichern"
+		rueckmeldung="einwilligen"
 		titel="Gesundheitsdaten freigeben?"
 		bestaetigenText="Einwilligen"
 		onbestaetigen={eingewilligt}

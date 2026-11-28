@@ -175,7 +175,7 @@
 {#if zurueck}
 	<Bestaetigung
 		bind:offen={zurueckOffen}
-		rueckmeldung="zuruecknehmen"
+		rueckmeldung="zurueckziehen"
 		titel="Info zurückziehen?"
 		bestaetigenText="Ja, zurückziehen"
 		gefaehrlich

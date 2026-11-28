@@ -283,7 +283,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="zurueckziehen"
 	titel="Widerruf zu {artText(widerrufArt)} eintragen?"
 	bestaetigenText="Widerruf eintragen"
 	gefaehrlich

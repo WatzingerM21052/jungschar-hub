@@ -85,6 +85,7 @@
 	</p>
 	<div class="aktion">
 		<ErfolgKnopf
+			art="einwilligen"
 			ansage="Bestätigt"
 			pruefen={() => datenschutz}
 			variante="haupt"

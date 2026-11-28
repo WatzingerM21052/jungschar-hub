@@ -222,7 +222,7 @@
 						<span class="marke">Auflösung beantragt</span>
 						{#if darfZurueckziehen}
 							<ErfolgKnopf
-								art="zuruecknehmen"
+								art="zurueckziehen"
 								ansage="Zurückgezogen"
 								variante="leise"
 								onaktion={zurueckziehen}>Zurückziehen</ErfolgKnopf

@@ -278,7 +278,7 @@
 	{#if gruppe}
 		<Bestaetigung
 			bind:offen={ausGruppeOffen}
-			rueckmeldung="zuruecknehmen"
+			rueckmeldung="verlassen"
 			titel="{kind.vorname} aus der Gruppe {gruppe.name} nehmen?"
 			bestaetigenText="Aus der Gruppe nehmen"
 			onbestaetigen={herausnehmen}
@@ -297,7 +297,7 @@
 
 	<Bestaetigung
 		bind:offen={nichtMehrOffen}
-		rueckmeldung="zuruecknehmen"
+		rueckmeldung="verlassen"
 		titel="{kind.vorname} nicht mehr dabei?"
 		bestaetigenText="Nicht mehr dabei melden"
 		gefaehrlich

@@ -73,7 +73,7 @@
 		zu einem Kind zeigt noch das Protokoll des Kindes, alle stehen in der Datei.
 	</p>
 	<div class="knoepfe">
-		<ErfolgKnopf zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
+		<ErfolgKnopf art="herunterladen" zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
 			>Archiv herunterladen (JSON)</ErfolgKnopf
 		>
 	</div>
@@ -107,7 +107,7 @@
 			: `Diese ${imDialog} Einträge werden endgültig gelöscht.`} Vorher das Archiv herunterladen?
 	</p>
 	<div class="im-dialog">
-		<ErfolgKnopf zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
+		<ErfolgKnopf art="herunterladen" zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
 			>Archiv herunterladen (JSON)</ErfolgKnopf
 		>
 	</div>

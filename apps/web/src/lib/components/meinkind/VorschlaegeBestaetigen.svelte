@@ -66,7 +66,7 @@
 {#if ablehnen}
 	<Bestaetigung
 		bind:offen={ablehnenOffen}
-		rueckmeldung="zuruecknehmen"
+		rueckmeldung="ablehnen"
 		titel="Vorschlag ablehnen?"
 		bestaetigenText="Ablehnen"
 		onbestaetigen={() => {

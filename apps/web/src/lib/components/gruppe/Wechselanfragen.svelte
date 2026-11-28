@@ -163,7 +163,7 @@
 					{#if !gesperrt}
 						<div class="knoepfe">
 							<ErfolgKnopf
-								art="zuruecknehmen"
+								art="zurueckziehen"
 								ansage="Zurückgezogen"
 								onaktion={() => zurueckziehen(w.id)}>Zurückziehen</ErfolgKnopf
 							>
@@ -179,7 +179,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="ablehnen"
 	titel="Wechsel von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

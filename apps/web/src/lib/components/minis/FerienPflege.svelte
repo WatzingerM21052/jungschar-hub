@@ -150,7 +150,7 @@
 
 <Bestaetigung
 	bind:offen={eingabeOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="kalender"
 	titel={bearbeitet ? 'Ferien bearbeiten' : 'Ferien ergänzen'}
 	groesse="mittel"
 	icon="calendar-days"

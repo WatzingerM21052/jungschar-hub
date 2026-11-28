@@ -74,6 +74,7 @@
 					</div>
 					{#if admin}
 						<ErfolgKnopf
+							art="wiederherstellen"
 							ansage="Wiederhergestellt"
 							aria-label="Wiederherstellen: {wasText(e)}"
 							onaktion={() => zurueckholen(e)}>Wiederherstellen</ErfolgKnopf

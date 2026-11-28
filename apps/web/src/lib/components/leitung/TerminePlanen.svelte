@@ -151,13 +151,13 @@
 			titel: 'Termin absagen?',
 			knopf: 'Ja, absagen',
 			gefaehrlich: true,
-			art: 'zuruecknehmen'
+			art: 'absagen'
 		},
 		zuruecknehmen: {
 			titel: 'Absage zurücknehmen?',
 			knopf: 'Ja, findet statt',
 			gefaehrlich: false,
-			art: 'speichern'
+			art: 'wiederherstellen'
 		},
 		loeschen: {
 			titel: 'Termin löschen?',

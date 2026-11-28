@@ -59,7 +59,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="ablehnen"
 	titel="Dem Antrag widersprechen?"
 	bestaetigenText="Widersprechen"
 	gefaehrlich

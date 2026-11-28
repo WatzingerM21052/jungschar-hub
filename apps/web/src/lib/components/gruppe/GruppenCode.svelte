@@ -37,7 +37,7 @@
 
 	{#if !eintrag}
 		<div class="knoepfe">
-			<ErfolgKnopf ansage="Code erzeugt" variante="haupt" onaktion={erzeugen}
+			<ErfolgKnopf art="erzeugen" ansage="Code erzeugt" variante="haupt" onaktion={erzeugen}
 				>Code erzeugen</ErfolgKnopf
 			>
 		</div>
@@ -68,7 +68,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
-	rueckmeldung="speichern"
+	rueckmeldung="erzeugen"
 	titel="Neuen Code erzeugen?"
 	bestaetigenText="Neuen Code erzeugen"
 	onbestaetigen={erzeugen}

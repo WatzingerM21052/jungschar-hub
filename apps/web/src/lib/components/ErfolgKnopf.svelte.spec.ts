@@ -195,35 +195,26 @@ describe('ErfolgKnopf', () => {
 			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gespeichert');
 		});
 
-		it('zuruecknehmen: ruhig grau und durchgestrichen, Text bleibt lesbar, kein Haken', async () => {
-			const onaktion = vi.fn();
+		it.each([
+			['absagen', '.links'],
+			['ablehnen', '.stempel'],
+			['zurueckziehen', '.flieger'],
+			['verlassen', '.geht'],
+			['loeschen', '.deckel']
+		] as const)('%s: grau statt Grün oder Rot, eigene Szene, kein Haken', async (art, merkmal) => {
 			await render(ErfolgKnopf, {
 				variante: 'gefahr',
-				art: 'zuruecknehmen',
-				ansage: 'Zurückgezogen',
+				art,
 				dauer: 1500,
-				onaktion,
+				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
 			const k = knopf().element() as HTMLElement;
-			const vorher = k.getBoundingClientRect();
 			await knopf().click();
-			expect(k.classList.contains('erfolg-zuruecknehmen')).toBe(true);
 			expect(k.classList.contains('erfolg-neutral')).toBe(true);
-			// Strich durch den Text (am Text, nicht über den ganzen Knopf).
-			const inhalt = k.querySelector('.inhalt')!;
-			await expect
-				.poll(() => getComputedStyle(inhalt, '::after').transform, { timeout: 1000 })
-				.toBe('matrix(1, 0, 0, 1, 0, 0)');
+			expect(rm().classList.contains('neutral')).toBe(true);
+			expect(rm().querySelector(merkmal)).not.toBeNull();
 			expect(rm().querySelector('.haken')).toBeNull();
-			// Kein Grün: Der Knopf wird grau, der Text bleibt sichtbar.
-			// (Farbübergang 0,15 s, deshalb kurz warten.)
-			await expect.poll(() => getComputedStyle(k).backgroundColor).toBe('rgb(243, 247, 246)');
-			expect(getComputedStyle(k.querySelector('.inhalt')!).opacity).toBe('1');
-			const nachher = k.getBoundingClientRect();
-			expect([nachher.width, nachher.height]).toEqual([vorher.width, vorher.height]);
-			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Zurückgezogen');
-			await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
 		});
 
 		it('senden: Papierflieger fliegt zu einer Person, die einen Haken bekommt; Knopf bewegt sich nicht', async () => {
@@ -281,7 +272,7 @@ describe('ErfolgKnopf', () => {
 			}
 		);
 
-		it('Löschen und Zurücknehmen sind grau, Senden grün', async () => {
+		it('Löschen ist grau', async () => {
 			await render(ErfolgKnopf, {
 				art: 'loeschen',
 				dauer: 300,

@@ -115,7 +115,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="ablehnen"
 	titel="Anmeldung von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

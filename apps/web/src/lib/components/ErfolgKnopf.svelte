@@ -180,49 +180,19 @@
 		gap: var(--abstand-2);
 		transition: opacity 0.15s;
 	}
-	/* Der Text weicht der Fläche; bei „zuruecknehmen“ bleibt er und wird grau. */
-	:global(.erfolgt:not(.erfolg-zuruecknehmen)) .inhalt {
+	/* Der Text weicht der Szene. */
+	:global(.erfolgt) .inhalt {
 		opacity: 0;
-	}
-	/*
-	 * Entfernen: ruhiges Grau statt Farbe. Die Hover-Regeln von `Knopf` greifen
-	 * bei `aria-disabled` nicht, deshalb reicht diese Schärfe. Text-leise auf
-	 * Grund hat über 5:1 (AA).
-	 */
-	/* Strich durch den Text, nur so breit wie der Text (plus 4 px je Seite). */
-	.inhalt::after {
-		content: '';
-		position: absolute;
-		top: 50%;
-		left: -4px;
-		right: -4px;
-		height: 2px;
-		margin-top: -1px;
-		border-radius: 1px;
-		background: currentColor;
-		transform: scaleX(0);
-		transform-origin: left center;
-		pointer-events: none;
-	}
-	:global(.erfolg-zuruecknehmen) .inhalt::after {
-		transform: scaleX(1);
-		transition: transform 0.4s ease-out 0.1s;
 	}
 	/* Die Fläche liegt innerhalb des Rands: Rand in derselben Farbe, sonst bleibt z. B. Rot stehen. */
 	:global(.knopf.erfolg-knopf.erfolgt.erfolg-gut) {
 		border-color: var(--erfolg);
 	}
-	:global(.knopf.erfolg-knopf.erfolgt.erfolg-neutral:not(.erfolg-zuruecknehmen)) {
+	:global(.knopf.erfolg-knopf.erfolgt.erfolg-neutral) {
 		border-color: var(--text-leise);
 	}
-	:global(.knopf.erfolg-knopf.erfolgt.erfolg-zuruecknehmen) {
-		border-color: var(--farbe-linie);
-		background: var(--farbe-grund);
-		color: var(--text-leise);
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.inhalt,
-		:global(.erfolg-zuruecknehmen) .inhalt::after {
+		.inhalt {
 			transition: none;
 		}
 	}

@@ -140,8 +140,11 @@
 							{#each verschieben.andere as t (t)}<option value={String(t)}>Team {t}</option>{/each}
 						</select>
 					</label>
-					<ErfolgKnopf ansage="Verschoben" disabled={!wer || !ziel} onaktion={ausfuehren}
-						>Verschieben</ErfolgKnopf
+					<ErfolgKnopf
+						art="verschieben"
+						ansage="Verschoben"
+						disabled={!wer || !ziel}
+						onaktion={ausfuehren}>Verschieben</ErfolgKnopf
 					>
 				</div>
 			</section>

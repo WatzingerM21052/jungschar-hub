@@ -248,7 +248,7 @@
 
 <Bestaetigung
 	bind:offen={loesenOffen}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="verlassen"
 	titel="Kopplung lösen?"
 	bestaetigenText="Kopplung lösen"
 	gefaehrlich

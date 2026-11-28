@@ -659,7 +659,7 @@
 
 <Bestaetigung
 	bind:offen={verschiebenOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="verschieben"
 	titel="{name(verschiebenMini)} in Team … verschieben"
 	groesse="mittel"
 	icon="arrow-left-right"

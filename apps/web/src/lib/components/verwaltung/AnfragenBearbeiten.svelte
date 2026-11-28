@@ -436,7 +436,7 @@
 
 		<Bestaetigung
 			bind:offen={ablehnenOffen}
-			rueckmeldung="zuruecknehmen"
+			rueckmeldung="ablehnen"
 			titel="Löschanfrage ablehnen"
 			bestaetigenText="Ablehnen"
 			pruefen={ablehnenPruefen}
@@ -477,7 +477,7 @@
 	{#key aufloesung.id}
 		<Bestaetigung
 			bind:offen={bestaetigenOffen}
-			rueckmeldung="zuruecknehmen"
+			rueckmeldung="verlassen"
 			titel="Gruppe {gruppeName(aufloesung.gruppeId)} auflösen?"
 			bestaetigenText="Auflösen"
 			gefaehrlich

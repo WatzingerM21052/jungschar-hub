@@ -566,7 +566,7 @@
 			liste: [dienstZeile(s)],
 			text: 'Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.',
 			knopf: 'Absagen',
-			art: 'zuruecknehmen',
+			art: 'absagen',
 			gefaehrlich: true,
 			aktion: () => {
 				const ziel = nachAntwort();
@@ -622,7 +622,7 @@
 					: 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sag zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
 				: undefined,
 			knopf: 'Abmelden',
-			art: 'zuruecknehmen',
+			art: 'absagen',
 			fokus: () =>
 				knopfMitNamen(
 					`Abmeldung ${fuerKind ? `von ${name(mini)} ` : ''}für ${formatTag(g.start)} zurückziehen`
@@ -643,7 +643,7 @@
 			titel: 'Vertretung übernehmen?',
 			text: `${fuerKind ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
 			knopf: 'Übernehmen',
-			art: 'senden',
+			art: 'tauschen',
 			fokus: () =>
 				knopfMitNamen(`Übernahme am ${formatTag(g.start)} für ${name(v.von)} zurückziehen`),
 			aktion: () => {
@@ -914,7 +914,7 @@
 		<MinisStatus ton={stand.ton} text={stand.text} />
 		{#if darfAbschiedZurueckziehen(m.id)}
 			<ErfolgKnopf
-				art="zuruecknehmen"
+				art="zurueckziehen"
 				variante="leise"
 				ansage="Zurückgezogen"
 				aria-label={fuerKind ? `Abschied von ${m.name} zurückziehen` : 'Abschied zurückziehen'}
@@ -929,8 +929,12 @@
 {#snippet kalender()}
 	{#if kalenderTermine.length}
 		<span class="kalender">
-			<ErfolgKnopf zuerst ansage="Kalender-Datei gespeichert" variante="neben" onaktion={inKalender}
-				><Icon name="calendar" groesse={18} />In meinen Kalender</ErfolgKnopf
+			<ErfolgKnopf
+				art="kalender"
+				zuerst
+				ansage="Kalender-Datei gespeichert"
+				variante="neben"
+				onaktion={inKalender}><Icon name="calendar" groesse={18} />In meinen Kalender</ErfolgKnopf
 			>
 			<Erklaerung
 				titel="Kalender-Datei"

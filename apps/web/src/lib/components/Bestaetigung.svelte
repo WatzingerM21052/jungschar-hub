@@ -473,37 +473,11 @@
 		position: relative;
 		transition: opacity 0.15s;
 	}
-	/* Zurücknehmen: Strich durch den Text, nur so breit wie der Text. */
-	.bestaetigen-text::after {
-		content: '';
-		position: absolute;
-		top: 50%;
-		left: -4px;
-		right: -4px;
-		height: 2px;
-		margin-top: -1px;
-		border-radius: 1px;
-		background: currentColor;
-		transform: scaleX(0);
-		transform-origin: left center;
-		pointer-events: none;
-	}
-	.bestaetigen.laeuft.rm-zuruecknehmen .bestaetigen-text::after {
-		transform: scaleX(1);
-		transition: transform 0.4s ease-out 0.1s;
-	}
-	.bestaetigen.laeuft:not(.rm-zuruecknehmen) .bestaetigen-text {
+	.bestaetigen.laeuft .bestaetigen-text {
 		opacity: 0;
 	}
-	/* Zurücknehmen: ruhig grau statt Rot/Petrol, der Text bleibt (über 5:1). */
-	.bestaetigen.laeuft.rm-zuruecknehmen {
-		background: var(--farbe-grund);
-		color: var(--text-leise);
-		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.bestaetigen-text,
-		.bestaetigen.laeuft.rm-zuruecknehmen .bestaetigen-text::after {
+		.bestaetigen-text {
 			transition: none;
 		}
 	}

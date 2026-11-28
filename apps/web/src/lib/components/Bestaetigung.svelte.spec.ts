@@ -51,12 +51,23 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 
 	it.each([
 		['speichern', '.haken', 'Gespeichert'],
-		['loeschen', '.deckel', 'Gelöscht'],
-		['zuruecknehmen', '.bestaetigen-text', 'Erledigt'],
 		['senden', '.flieger', 'Gesendet'],
 		['verteilen', '.flieger.viele', 'Verschickt'],
+		['erinnern', '.glocke', 'Erinnert'],
 		['aufnehmen', '.neu', 'Aufgenommen'],
-		['feiern', '.stern', 'Geschafft']
+		['tauschen', '.faehrt-oben', 'Übernommen'],
+		['verschieben', '.block', 'Verschoben'],
+		['kalender', '.termin', 'Eingetragen'],
+		['herunterladen', '.pfeil', 'Heruntergeladen'],
+		['wiederherstellen', '.deckel', 'Wiederhergestellt'],
+		['einwilligen', '.schrift', 'Eingewilligt'],
+		['erzeugen', '.feld', 'Erzeugt'],
+		['feiern', '.stern', 'Geschafft'],
+		['loeschen', '.deckel', 'Gelöscht'],
+		['absagen', '.links', 'Abgesagt'],
+		['ablehnen', '.stempel', 'Abgelehnt'],
+		['zurueckziehen', '.flieger', 'Zurückgezogen'],
+		['verlassen', '.geht', 'Erledigt']
 	] as const)(
 		'%s: erst die Rückmeldung, dann zu und onbestaetigen; Größe bleibt',
 		async (art, merkmal, ansage) => {
@@ -83,19 +94,20 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 		}
 	);
 
-	it('zuruecknehmen: grau statt Rot, Text bleibt sichtbar', async () => {
-		await oeffnen({ rueckmeldung: 'zuruecknehmen', gefaehrlich: true, dauer: 1500 });
+	it('absagen: graue Fläche statt Rot, Text weicht dem reißenden Blatt', async () => {
+		await oeffnen({ rueckmeldung: 'absagen', gefaehrlich: true, dauer: 1500 });
 		const k = haupt().element() as HTMLElement;
 		await haupt().click();
-		await expect.poll(() => getComputedStyle(k).backgroundColor).toBe('rgb(243, 247, 246)');
-		const text = k.querySelector('.bestaetigen-text')!;
-		expect(getComputedStyle(text).opacity).toBe('1');
-		// Strich nur am Text, nicht über die ganze Knopfbreite.
+		const probe = document.createElement('span');
+		probe.style.color = 'var(--text-leise)';
+		document.body.append(probe);
+		const grau = getComputedStyle(probe).color;
+		probe.remove();
+		expect(getComputedStyle(k.querySelector('.flaeche')!).backgroundColor).toBe(grau);
 		await expect
-			.poll(() => getComputedStyle(text, '::after').transform, { timeout: 1000 })
-			.toBe('matrix(1, 0, 0, 1, 0, 0)');
-		const strich = parseFloat(getComputedStyle(text, '::after').width);
-		expect(strich).toBeLessThan(k.getBoundingClientRect().width - 20);
+			.poll(() => getComputedStyle(k.querySelector('.bestaetigen-text')!).opacity)
+			.toBe('0');
+		expect(k.querySelectorAll('.links, .rechts')).toHaveLength(2);
 	});
 
 	it('zweimal Escape mitten in der Rückmeldung: genau einmal bestätigt, kein „Schließen“', async () => {
@@ -111,7 +123,7 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 	});
 
 	it('eigene Ansage der Seite', async () => {
-		await oeffnen({ rueckmeldung: 'zuruecknehmen', ansage: 'Gelöscht', dauer: 300 });
+		await oeffnen({ rueckmeldung: 'ablehnen', ansage: 'Gelöscht', dauer: 300 });
 		await haupt().click();
 		expect(live().textContent).toBe('Gelöscht');
 	});

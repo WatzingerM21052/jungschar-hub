@@ -226,6 +226,7 @@
 						>
 					{:else}
 						<ErfolgKnopf
+							art="einwilligen"
 							ansage="Eingewilligt"
 							aria-label="{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}: Gesundheitsdaten"
 							onaktion={() => zustimmen('gesundheit')}
@@ -265,8 +266,11 @@
 			{#if einladung}
 				<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
 				<div class="aktion">
-					<ErfolgKnopf ansage="Neuer Link erzeugt" variante="leise" onaktion={einladen}
-						>Neuen Link erzeugen</ErfolgKnopf
+					<ErfolgKnopf
+						art="erzeugen"
+						ansage="Neuer Link erzeugt"
+						variante="leise"
+						onaktion={einladen}>Neuen Link erzeugen</ErfolgKnopf
 					>
 				</div>
 			{:else}
@@ -318,7 +322,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="zurueckziehen"
 	titel="Gesundheitsdaten widerrufen?"
 	bestaetigenText="Widerrufen"
 	gefaehrlich

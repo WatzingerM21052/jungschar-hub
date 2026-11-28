@@ -61,28 +61,59 @@
 		wofuer: string;
 		variante: 'haupt' | 'neben' | 'gefahr';
 	}[] = [
-		{
-			art: 'speichern',
-			knopf: 'Speichern',
-			wofuer: 'Speichern, Ändern, Eintragen',
-			variante: 'haupt'
-		},
-		{ art: 'loeschen', knopf: 'Löschen', wofuer: 'Wirklich löschen', variante: 'gefahr' },
-		{
-			art: 'zuruecknehmen',
-			knopf: 'Absagen',
-			wofuer: 'Absagen, Ablehnen, Zurückziehen',
-			variante: 'neben'
-		},
+		{ art: 'speichern', knopf: 'Speichern', wofuer: 'Speichern, Ändern', variante: 'haupt' },
 		{ art: 'senden', knopf: 'Antrag senden', wofuer: 'An eine Stelle senden', variante: 'haupt' },
 		{
 			art: 'verteilen',
 			knopf: 'Info schicken',
-			wofuer: 'An viele schicken, veröffentlichen',
+			wofuer: 'An viele, veröffentlichen',
 			variante: 'haupt'
 		},
+		{ art: 'erinnern', knopf: 'Erinnern', wofuer: 'Erinnern, Nachfragen', variante: 'neben' },
 		{ art: 'aufnehmen', knopf: 'Aufnehmen', wofuer: 'Jemand kommt dazu', variante: 'haupt' },
-		{ art: 'feiern', knopf: 'Abzeichen vergeben', wofuer: 'Große Momente', variante: 'haupt' }
+		{ art: 'tauschen', knopf: 'Übernehmen', wofuer: 'Vertretung übernehmen', variante: 'haupt' },
+		{ art: 'verschieben', knopf: 'Verschieben', wofuer: 'Woche, Team wechseln', variante: 'haupt' },
+		{
+			art: 'kalender',
+			knopf: 'In meinen Kalender',
+			wofuer: 'Eintragen, Kalender',
+			variante: 'neben'
+		},
+		{ art: 'herunterladen', knopf: 'Herunterladen', wofuer: 'Datei holen', variante: 'neben' },
+		{
+			art: 'wiederherstellen',
+			knopf: 'Wiederherstellen',
+			wofuer: 'Aus dem Papierkorb',
+			variante: 'neben'
+		},
+		{
+			art: 'einwilligen',
+			knopf: 'Einwilligen',
+			wofuer: 'Einwilligen, Zustimmen',
+			variante: 'haupt'
+		},
+		{
+			art: 'erzeugen',
+			knopf: 'Code erzeugen',
+			wofuer: 'Code oder Link erzeugen',
+			variante: 'neben'
+		},
+		{ art: 'feiern', knopf: 'Abzeichen vergeben', wofuer: 'Große Momente', variante: 'haupt' },
+		{ art: 'loeschen', knopf: 'Löschen', wofuer: 'Wirklich löschen', variante: 'gefahr' },
+		{ art: 'absagen', knopf: 'Absagen', wofuer: 'Absagen, Abmelden', variante: 'gefahr' },
+		{ art: 'ablehnen', knopf: 'Ablehnen', wofuer: 'Ablehnen, Widersprechen', variante: 'neben' },
+		{
+			art: 'zurueckziehen',
+			knopf: 'Zurückziehen',
+			wofuer: 'Zurückziehen, Widerrufen',
+			variante: 'neben'
+		},
+		{
+			art: 'verlassen',
+			knopf: 'Aus der Gruppe nehmen',
+			wofuer: 'Rolle nehmen, verabschieden',
+			variante: 'neben'
+		}
 	];
 </script>
 
@@ -310,7 +341,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
-	rueckmeldung="zuruecknehmen"
+	rueckmeldung="absagen"
 	titel="Ich kann nicht"
 	bestaetigenText="Absagen"
 	onbestaetigen={() => {}}

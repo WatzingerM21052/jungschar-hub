@@ -109,7 +109,7 @@
 		<div class="knoepfe">
 			{#if darfErinnern}
 				<ErfolgKnopf
-					art="verteilen"
+					art="erinnern"
 					ansage="Erinnert"
 					pruefen={() => darfErinnern}
 					onaktion={onerinnern}><Icon name="bell" groesse={16} />Erinnern</ErfolgKnopf

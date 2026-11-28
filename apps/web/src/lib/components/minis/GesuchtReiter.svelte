@@ -248,7 +248,7 @@
 								<VertretungStatus {v} {name} />
 								{#if !v.bestaetigt && kommend(g)}
 									<ErfolgKnopf
-										art="zuruecknehmen"
+										art="zurueckziehen"
 										ansage="Zurückgezogen"
 										variante="leise"
 										aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
