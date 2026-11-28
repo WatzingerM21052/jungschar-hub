@@ -17,6 +17,7 @@
 import { grenzen } from '../eingaben';
 import { formatTag, formatUhrzeit } from '../format';
 import { kannMelden } from '../minis/dienstwochen';
+import type { VortagTermin } from '../minis/erinnerung';
 import {
 	EXTRA_GESUCHT_MAX,
 	EXTRA_NOTIZ_MAX,
@@ -25,6 +26,7 @@ import {
 	extraBereinigt,
 	extraTitel,
 	meldungOffen,
+	PROBE_WORT,
 	probenStand,
 	type ExtraArt,
 	type ExtraDienst,
@@ -547,6 +549,32 @@ export function probenStandFuer(
 		alleMinis().map((m) => m.id),
 		demo.minisProbenAntworten
 	);
+}
+
+/**
+ * F3 (#146): Termine außerhalb des Plans, zu denen ein eigenes Kind kommt:
+ * Extra-Dienste mit bestätigter Meldung, Proben und Mini-Stunden mit
+ * „Kommt“; abgesagte nicht. Ohne Namen: bei „Sonstiges“ und bei Proben
+ * nicht der frei getippte Titel (Review K2, E-P9e-6).
+ */
+export function meineVortagTermine(miniIds: readonly string[] = meineMiniIds()): VortagTermin[] {
+	return demo.termine.flatMap((t): VortagTermin[] => {
+		if (abgesagt(t.id)) return [];
+		const ort = t.ort;
+		if (t.extra) {
+			const x = roh(t.id);
+			if (!x?.meldungen.some((m) => m.bestaetigt && miniIds.includes(m.miniId))) return [];
+			const was = x.art === 'sonstiges' ? 'Extra-Dienst' : `Extra-Dienst · ${t.titel}`;
+			return [{ id: t.id, start: t.start, was, ort }];
+		}
+		if (t.probe) {
+			const kommt = demo.minisProbenAntworten.some(
+				(a) => a.terminId === t.id && a.kommt && miniIds.includes(a.miniId)
+			);
+			return kommt ? [{ id: t.id, start: t.start, was: PROBE_WORT[t.probe], ort }] : [];
+		}
+		return [];
+	});
 }
 
 /** Nur Leitung: offene (unbestätigt, nicht abgelehnt) Meldungen bei kommenden, nicht abgesagten Extra-Diensten. */

@@ -38,8 +38,10 @@ import {
 	darfZurueckziehen,
 	darfBestaetigen,
 	darfAblehnen,
-	darfAbsprungQuittieren
+	darfAbsprungQuittieren,
+	meineVortagTermine
 } from './minisExtras.svelte';
+import { meineMeldungen } from './meldungenAktionen.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
 /*
@@ -865,5 +867,66 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 		extraGehtNicht(id, 'k-elias');
 		alsLeitung();
 		expect(darfAbsprungQuittieren(id, 'k-elias')).toBe(true);
+	});
+});
+
+describe('F3 (#146): Termine für die Vortags-Erinnerung', () => {
+	const eingabe = {
+		art: 'begraebnis' as const,
+		start: am(3, '14:00'),
+		ort: 'Pfarrkirche',
+		gesucht: 2
+	};
+	const ids = (miniIds: string[]) => meineVortagTermine(miniIds).map((t) => t.id);
+
+	it('Extra-Dienst nur mit bestätigter Meldung, nicht abgesagt; eine Zeile für Geschwister', () => {
+		alsLeitung();
+		const { id } = extraEintragen({ ...eingabe, gleichBestaetigt: ['k-elias', 'k-jonas'] })!;
+		const { id: offen } = extraEintragen({ ...eingabe, start: am(4, '10:00') })!;
+		alsElias();
+		extraMelden(offen, 'k-elias');
+		expect(ids(['k-elias', 'k-jonas']).filter((x) => x === id || x === offen)).toEqual([id]);
+		expect(meineVortagTermine(['k-elias']).find((t) => t.id === id)).toMatchObject({
+			was: 'Extra-Dienst · Begräbnis',
+			ort: 'Pfarrkirche'
+		});
+		alsLeitung();
+		extraAbsagen(id);
+		expect(ids(['k-elias'])).not.toContain(id);
+	});
+
+	it('steht am Vortag in der Glocke der Familie', () => {
+		alsLeitung();
+		const { id } = extraEintragen({
+			...eingabe,
+			start: am(1, '14:00'),
+			gleichBestaetigt: ['k-elias']
+		})!;
+		alsElias();
+		const m = meineMeldungen().find((x) => x.id === `minis-vortag-termin:${id}`);
+		expect(m?.text).toBe('Morgen 14:00: Extra-Dienst · Begräbnis, Pfarrkirche');
+	});
+
+	it('Sonstiges: neutral „Extra-Dienst“ ohne frei getippten Titel', () => {
+		alsLeitung();
+		const { id } = extraEintragen({
+			...eingabe,
+			art: 'sonstiges',
+			titel: 'Firmung Lisa',
+			gleichBestaetigt: ['k-elias']
+		})!;
+		const t = meineVortagTermine(['k-elias']).find((x) => x.id === id)!;
+		expect(t.was).toBe('Extra-Dienst');
+	});
+
+	it('Probe nur mit „Kommt“, ohne den Titel', () => {
+		alsElias();
+		expect(ids(['k-elias'])).not.toContain('p-start-probe');
+		probeBeantworten('p-start-probe', 'k-elias', false);
+		expect(ids(['k-elias'])).not.toContain('p-start-probe');
+		probeBeantworten('p-start-probe', 'k-elias', true);
+		expect(meineVortagTermine(['k-elias']).find((t) => t.id === 'p-start-probe')?.was).toBe(
+			'Probe'
+		);
 	});
 });
