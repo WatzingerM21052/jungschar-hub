@@ -624,7 +624,7 @@
 
 	<Bestaetigung
 		bind:offen={rolleOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="{gewaehlt.name} die Rolle nehmen?"
 		bestaetigenText="Rolle nehmen"
 		gefaehrlich
@@ -635,7 +635,7 @@
 
 	<Bestaetigung
 		bind:offen={herabOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="{gewaehlt.name} herabstufen?"
 		bestaetigenText="Herabstufen"
 		gefaehrlich
@@ -755,7 +755,7 @@
 
 <Bestaetigung
 	bind:offen={abgebenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Ursprungs-Rolle abgeben?"
 	bestaetigenText="Abgeben"
 	gefaehrlich

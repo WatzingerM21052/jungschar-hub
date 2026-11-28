@@ -180,7 +180,7 @@
 
 <Bestaetigung
 	bind:offen={entfernenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Ferien entfernen?"
 	bestaetigenText="Entfernen"
 	gefaehrlich
@@ -195,7 +195,6 @@
 
 <Bestaetigung
 	bind:offen={zuruecksetzenOffen}
-	rueckmeldung="entfernen"
 	titel="Ferien zurücksetzen?"
 	bestaetigenText="Zurücksetzen"
 	gefaehrlich

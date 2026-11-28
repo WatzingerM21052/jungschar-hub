@@ -163,7 +163,7 @@
 
 <Bestaetigung
 	bind:offen={fragen}
-	rueckmeldung="senden"
+	rueckmeldung="verteilen"
 	titel="Info schicken?"
 	bestaetigenText="Jetzt schicken"
 	onbestaetigen={senden}
@@ -175,7 +175,7 @@
 {#if zurueck}
 	<Bestaetigung
 		bind:offen={zurueckOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="Info zurückziehen?"
 		bestaetigenText="Ja, zurückziehen"
 		gefaehrlich

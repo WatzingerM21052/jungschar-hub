@@ -7,6 +7,7 @@
 		imTest,
 		RUECK_ANSAGE,
 		RUECK_DAUER,
+		RUECK_NEUTRAL,
 		wartezeit,
 		type RueckArt
 	} from '#lib/rueckmeldung.ts';
@@ -66,7 +67,7 @@
 		variante?: Variante;
 		/** Welche Rückmeldung zur Handlung passt (Standard: kurzer Haken). */
 		art?: RueckArt;
-		/** Grün für „geschafft“, neutral für Zurücknehmen; bei `entfernen` immer neutral. */
+		/** Grün für „geschafft“, neutral für Zurücknehmen; bei Löschen und Zurücknehmen immer neutral. */
 		ton?: 'gut' | 'neutral';
 		/** Was ein Screenreader nach dem Tipp hört, z. B. „Gemeldet“. */
 		ansage?: string;
@@ -82,11 +83,11 @@
 		onlaeuft?: (an: boolean) => void;
 		/** Wohin der Fokus nach der Aktion geht, wenn der Knopf verschwindet. */
 		fokusZiel?: () => HTMLElement | null | undefined;
-		onaktion: () => void | Promise<unknown>;
+		onaktion: () => unknown;
 		children: Snippet;
 	} = $props();
 
-	const tonWirk = $derived(art === 'entfernen' ? 'neutral' : (ton ?? 'gut'));
+	const tonWirk = $derived(RUECK_NEUTRAL.includes(art) ? 'neutral' : (ton ?? 'gut'));
 	const ms = $derived(dauer ?? (imTest() ? 0 : RUECK_DAUER[art]));
 	const ansageText = $derived(ansage ?? RUECK_ANSAGE[art]);
 
@@ -179,8 +180,8 @@
 		gap: var(--abstand-2);
 		transition: opacity 0.15s;
 	}
-	/* Der Text weicht der Fläche; bei „entfernen“ bleibt er und wird grau. */
-	:global(.erfolgt:not(.erfolg-entfernen)) .inhalt {
+	/* Der Text weicht der Fläche; bei „zuruecknehmen“ bleibt er und wird grau. */
+	:global(.erfolgt:not(.erfolg-zuruecknehmen)) .inhalt {
 		opacity: 0;
 	}
 	/*
@@ -203,18 +204,25 @@
 		transform-origin: left center;
 		pointer-events: none;
 	}
-	:global(.erfolg-entfernen) .inhalt::after {
+	:global(.erfolg-zuruecknehmen) .inhalt::after {
 		transform: scaleX(1);
 		transition: transform 0.4s ease-out 0.1s;
 	}
-	:global(.knopf.erfolg-knopf.erfolgt.erfolg-entfernen) {
+	/* Die Fläche liegt innerhalb des Rands: Rand in derselben Farbe, sonst bleibt z. B. Rot stehen. */
+	:global(.knopf.erfolg-knopf.erfolgt.erfolg-gut) {
+		border-color: var(--erfolg);
+	}
+	:global(.knopf.erfolg-knopf.erfolgt.erfolg-neutral:not(.erfolg-zuruecknehmen)) {
+		border-color: var(--text-leise);
+	}
+	:global(.knopf.erfolg-knopf.erfolgt.erfolg-zuruecknehmen) {
 		border-color: var(--farbe-linie);
 		background: var(--farbe-grund);
 		color: var(--text-leise);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.inhalt,
-		:global(.erfolg-entfernen) .inhalt::after {
+		:global(.erfolg-zuruecknehmen) .inhalt::after {
 			transition: none;
 		}
 	}

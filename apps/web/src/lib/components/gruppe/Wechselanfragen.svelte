@@ -121,6 +121,7 @@
 					{#if !gesperrt}
 						<div class="knoepfe">
 							<ErfolgKnopf
+								art="aufnehmen"
 								variante="haupt"
 								ansage="Angenommen"
 								onlaeuft={laeuftIn(w.id)}
@@ -162,7 +163,7 @@
 					{#if !gesperrt}
 						<div class="knoepfe">
 							<ErfolgKnopf
-								art="entfernen"
+								art="zuruecknehmen"
 								ansage="Zurückgezogen"
 								onaktion={() => zurueckziehen(w.id)}>Zurückziehen</ErfolgKnopf
 							>
@@ -178,7 +179,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Wechsel von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

@@ -566,7 +566,7 @@
 			liste: [dienstZeile(s)],
 			text: 'Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.',
 			knopf: 'Absagen',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			gefaehrlich: true,
 			aktion: () => {
 				const ziel = nachAntwort();
@@ -622,7 +622,7 @@
 					: 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sag zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
 				: undefined,
 			knopf: 'Abmelden',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			fokus: () =>
 				knopfMitNamen(
 					`Abmeldung ${fuerKind ? `von ${name(mini)} ` : ''}für ${formatTag(g.start)} zurückziehen`
@@ -821,7 +821,7 @@
 			titel: 'Abwesenheit löschen?',
 			text: `Die Abwesenheit ${tagKurz(von)} bis ${tagKurz(bis)} wird gelöscht. Abmeldungen, die daraus schon entstanden sind, bleiben stehen.`,
 			knopf: 'Löschen',
-			art: 'entfernen',
+			art: 'loeschen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = zeitraumLoeschen(id);
@@ -914,7 +914,7 @@
 		<MinisStatus ton={stand.ton} text={stand.text} />
 		{#if darfAbschiedZurueckziehen(m.id)}
 			<ErfolgKnopf
-				art="entfernen"
+				art="zuruecknehmen"
 				variante="leise"
 				ansage="Zurückgezogen"
 				aria-label={fuerKind ? `Abschied von ${m.name} zurückziehen` : 'Abschied zurückziehen'}

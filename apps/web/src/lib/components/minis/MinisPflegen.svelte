@@ -996,7 +996,7 @@
 							<span class="nachfrage" role="group" aria-label="Abwesenheit {zeitraum} löschen?">
 								<strong>Wirklich löschen?</strong>
 								<ErfolgKnopf
-									art="entfernen"
+									dauer={0}
 									ansage="Gelöscht"
 									variante="gefahr"
 									aria-label="Abwesenheit {zeitraum} löschen"

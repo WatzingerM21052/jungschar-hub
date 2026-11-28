@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { asset, resolve } from '$app/paths';
 	import { szeneBild, vignetteBild, vignetten } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -53,6 +54,36 @@
 	let dialogOffen = $state(false);
 	let angetippt = $state(0);
 	let zugesagt = $state(false);
+
+	const MUSTER_RUECK: {
+		art: RueckArt;
+		knopf: string;
+		wofuer: string;
+		variante: 'haupt' | 'neben' | 'gefahr';
+	}[] = [
+		{
+			art: 'speichern',
+			knopf: 'Speichern',
+			wofuer: 'Speichern, Ändern, Eintragen',
+			variante: 'haupt'
+		},
+		{ art: 'loeschen', knopf: 'Löschen', wofuer: 'Wirklich löschen', variante: 'gefahr' },
+		{
+			art: 'zuruecknehmen',
+			knopf: 'Absagen',
+			wofuer: 'Absagen, Ablehnen, Zurückziehen',
+			variante: 'neben'
+		},
+		{ art: 'senden', knopf: 'Antrag senden', wofuer: 'An eine Stelle senden', variante: 'haupt' },
+		{
+			art: 'verteilen',
+			knopf: 'Info schicken',
+			wofuer: 'An viele schicken, veröffentlichen',
+			variante: 'haupt'
+		},
+		{ art: 'aufnehmen', knopf: 'Aufnehmen', wofuer: 'Jemand kommt dazu', variante: 'haupt' },
+		{ art: 'feiern', knopf: 'Abzeichen vergeben', wofuer: 'Große Momente', variante: 'haupt' }
+	];
 </script>
 
 <svelte:head>
@@ -243,35 +274,21 @@
 	<!-- Haken app-weit (28.11.): je Handlung eine eigene, ruhige Rückmeldung. -->
 	<section class="abschnitt" aria-labelledby="m-rueckmeldung">
 		<h2 id="m-rueckmeldung">Rückmeldung am Knopf</h2>
+		<p class="leise">
+			Jede Rückmeldung zeigt, was der Knopf tut. Kleine Handgriffe in Listen (Zeile entfernen,
+			Rückgängig, Zurücksetzen) haben keine.
+		</p>
 		<div class="rueckmeldungen">
-			<div class="karte stapel-zeile">
-				<span class="leise">Speichern, Ändern, Eintragen</span>
-				<div>
-					<ErfolgKnopf variante="haupt" onaktion={() => {}}>Speichern</ErfolgKnopf>
+			{#each MUSTER_RUECK as m (m.art)}
+				<div class="karte stapel-zeile">
+					<span class="leise">{m.wofuer}</span>
+					<div>
+						<ErfolgKnopf variante={m.variante} art={m.art} onaktion={() => {}}
+							>{m.knopf}</ErfolgKnopf
+						>
+					</div>
 				</div>
-			</div>
-			<div class="karte stapel-zeile">
-				<span class="leise">Löschen, Absagen, Zurückziehen</span>
-				<div>
-					<ErfolgKnopf variante="gefahr" art="entfernen" ansage="Gelöscht" onaktion={() => {}}
-						>Löschen</ErfolgKnopf
-					>
-				</div>
-			</div>
-			<div class="karte stapel-zeile">
-				<span class="leise">Senden, Veröffentlichen, Melden</span>
-				<div>
-					<ErfolgKnopf variante="haupt" art="senden" onaktion={() => {}}>Info schicken</ErfolgKnopf>
-				</div>
-			</div>
-			<div class="karte stapel-zeile">
-				<span class="leise">Große Momente</span>
-				<div>
-					<ErfolgKnopf variante="haupt" art="feiern" onaktion={() => {}}
-						>Plan veröffentlichen</ErfolgKnopf
-					>
-				</div>
-			</div>
+			{/each}
 		</div>
 	</section>
 
@@ -293,7 +310,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Ich kann nicht"
 	bestaetigenText="Absagen"
 	onbestaetigen={() => {}}

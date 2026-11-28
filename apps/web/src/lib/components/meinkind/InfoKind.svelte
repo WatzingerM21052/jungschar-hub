@@ -227,7 +227,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Anmerkung löschen?"
 	bestaetigenText="Löschen"
 	gefaehrlich

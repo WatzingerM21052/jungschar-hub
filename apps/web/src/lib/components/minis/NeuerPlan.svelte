@@ -269,7 +269,7 @@
 			titel: 'Entwurf verwerfen?',
 			text: 'Der Entwurf wird gelöscht. Der veröffentlichte Plan bleibt, wie er ist.',
 			knopf: 'Verwerfen',
-			art: 'entfernen',
+			art: 'loeschen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = entwurfVerwerfen();
@@ -312,7 +312,7 @@
 				'Familien sehen den Plan sofort und bekommen eine Benachrichtigung.'
 			],
 			knopf: 'Veröffentlichen',
-			art: 'feiern',
+			art: 'verteilen',
 			aktion: () => {
 				if (planVeroeffentlichen({ titel: titelText, gruss: grussText }))
 					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);

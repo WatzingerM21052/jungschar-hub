@@ -50,10 +50,13 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 	});
 
 	it.each([
-		['speichern', '.haken path', 'Gespeichert'],
-		['entfernen', '.bestaetigen-text', 'Erledigt'],
+		['speichern', '.haken', 'Gespeichert'],
+		['loeschen', '.deckel', 'Gelöscht'],
+		['zuruecknehmen', '.bestaetigen-text', 'Erledigt'],
 		['senden', '.flieger', 'Gesendet'],
-		['feiern', '.teilchen', 'Geschafft']
+		['verteilen', '.flieger.viele', 'Verschickt'],
+		['aufnehmen', '.neu', 'Aufgenommen'],
+		['feiern', '.stern', 'Geschafft']
 	] as const)(
 		'%s: erst die Rückmeldung, dann zu und onbestaetigen; Größe bleibt',
 		async (art, merkmal, ansage) => {
@@ -80,8 +83,8 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 		}
 	);
 
-	it('entfernen: grau statt Rot, Text bleibt sichtbar', async () => {
-		await oeffnen({ rueckmeldung: 'entfernen', gefaehrlich: true, dauer: 1500 });
+	it('zuruecknehmen: grau statt Rot, Text bleibt sichtbar', async () => {
+		await oeffnen({ rueckmeldung: 'zuruecknehmen', gefaehrlich: true, dauer: 1500 });
 		const k = haupt().element() as HTMLElement;
 		await haupt().click();
 		await expect.poll(() => getComputedStyle(k).backgroundColor).toBe('rgb(243, 247, 246)');
@@ -108,7 +111,7 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 	});
 
 	it('eigene Ansage der Seite', async () => {
-		await oeffnen({ rueckmeldung: 'entfernen', ansage: 'Gelöscht', dauer: 300 });
+		await oeffnen({ rueckmeldung: 'zuruecknehmen', ansage: 'Gelöscht', dauer: 300 });
 		await haupt().click();
 		expect(live().textContent).toBe('Gelöscht');
 	});

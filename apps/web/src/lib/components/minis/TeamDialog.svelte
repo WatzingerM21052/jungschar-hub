@@ -150,7 +150,7 @@
 			<p class="ergebnis" role="status">
 				<span>{ergebnis.text}</span>
 				{#if ergebnis.umkehr}<ErfolgKnopf
-						art="entfernen"
+						dauer={0}
 						ansage="Rückgängig gemacht"
 						variante="leise"
 						onaktion={zurueck}>Rückgängig</ErfolgKnopf

@@ -76,7 +76,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Gruppe {gruppe.name} samt Kindern löschen"
 	bestaetigenText="Löschen"
 	gefaehrlich

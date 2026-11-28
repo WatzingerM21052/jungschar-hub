@@ -39,7 +39,7 @@ describe('ErfolgKnopf', () => {
 		expect(k.classList.contains('erfolg-gut')).toBe(true);
 		expect(k.getAttribute('aria-disabled')).toBe('true');
 		expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gemeldet');
-		const haken = k.querySelector('.haken path')!;
+		const haken = k.querySelector('path.haken')!;
 		expect(haken.getAttribute('d')).toBe('M20 6 9 17l-5-5');
 		const nachher = k.getBoundingClientRect();
 		expect([nachher.width, nachher.height]).toEqual([vorher.width, vorher.height]);
@@ -124,7 +124,9 @@ describe('ErfolgKnopf', () => {
 		const { unmount } = await render(ErfolgKnopf, {
 			ansage: 'Erledigt',
 			fokusZiel: () => ziel,
-			onaktion: () => unmount(),
+			onaktion: () => {
+				unmount();
+			},
 			children: text('Ich kann')
 		});
 		(knopf().element() as HTMLElement).focus();
@@ -187,19 +189,18 @@ describe('ErfolgKnopf', () => {
 			const k = knopf().element();
 			expect(k.classList.contains('erfolg-speichern')).toBe(true);
 			expect(rm().classList.contains('aktiv')).toBe(true);
-			expect(rm().querySelector('.haken path')).not.toBeNull();
-			expect(rm().querySelector('.flieger')).toBeNull();
-			expect(rm().querySelector('.teilchen')).toBeNull();
+			expect(rm().querySelector('.haken')).not.toBeNull();
+			expect(rm().querySelector('.flieger, .deckel, .stern')).toBeNull();
 			// Standard-Ansage je Art, wenn die Seite keine nennt.
 			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gespeichert');
 		});
 
-		it('entfernen: ruhig grau und durchgestrichen, Text bleibt lesbar, kein Haken', async () => {
+		it('zuruecknehmen: ruhig grau und durchgestrichen, Text bleibt lesbar, kein Haken', async () => {
 			const onaktion = vi.fn();
 			await render(ErfolgKnopf, {
 				variante: 'gefahr',
-				art: 'entfernen',
-				ansage: 'Gelöscht',
+				art: 'zuruecknehmen',
+				ansage: 'Zurückgezogen',
 				dauer: 1500,
 				onaktion,
 				children: text('Ich kann')
@@ -207,7 +208,7 @@ describe('ErfolgKnopf', () => {
 			const k = knopf().element() as HTMLElement;
 			const vorher = k.getBoundingClientRect();
 			await knopf().click();
-			expect(k.classList.contains('erfolg-entfernen')).toBe(true);
+			expect(k.classList.contains('erfolg-zuruecknehmen')).toBe(true);
 			expect(k.classList.contains('erfolg-neutral')).toBe(true);
 			// Strich durch den Text (am Text, nicht über den ganzen Knopf).
 			const inhalt = k.querySelector('.inhalt')!;
@@ -221,11 +222,11 @@ describe('ErfolgKnopf', () => {
 			expect(getComputedStyle(k.querySelector('.inhalt')!).opacity).toBe('1');
 			const nachher = k.getBoundingClientRect();
 			expect([nachher.width, nachher.height]).toEqual([vorher.width, vorher.height]);
-			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gelöscht');
+			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Zurückgezogen');
 			await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
 		});
 
-		it('senden: Papierflieger in der Fläche, danach der Haken; Knopf bewegt sich nicht', async () => {
+		it('senden: Papierflieger fliegt zu einer Person, die einen Haken bekommt; Knopf bewegt sich nicht', async () => {
 			await render(ErfolgKnopf, {
 				variante: 'haupt',
 				art: 'senden',
@@ -242,30 +243,53 @@ describe('ErfolgKnopf', () => {
 			expect(getComputedStyle(flieger!).animationName).not.toBe('none');
 			// Die Fläche schneidet den Flieger ab, er bleibt im Knopf.
 			expect(getComputedStyle(rm().querySelector('.flaeche')!).overflow).toBe('hidden');
-			expect(rm().querySelector('.haken path')).not.toBeNull();
+			expect(rm().querySelectorAll('.person')).toHaveLength(1);
+			expect(rm().querySelector('.abzeichen')).not.toBeNull();
 			expect(getComputedStyle(k).transform).toBe('none');
 			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gesendet');
 		});
 
-		it('feiern: Haken und wenige Konfetti-Teilchen, nur solange es läuft', async () => {
-			const onaktion = vi.fn();
+		it.each([
+			['loeschen', '.blatt', '.deckel', 'Gelöscht'],
+			['verteilen', '.flieger.viele', '.person', 'Verschickt'],
+			['aufnehmen', '.neu', '.dabei', 'Aufgenommen'],
+			['feiern', '.stern', '.funke', 'Geschafft']
+		] as const)(
+			'%s: eigene Szene in der Knopffläche, Größe bleibt, nur solange es läuft',
+			async (art, a, b, ansage) => {
+				const onaktion = vi.fn();
+				await render(ErfolgKnopf, {
+					variante: 'haupt',
+					art,
+					dauer: 300,
+					onaktion,
+					children: text('Ich kann')
+				});
+				const k = knopf().element() as HTMLElement;
+				const vorher = k.getBoundingClientRect();
+				expect(k.querySelector('.buehne')).toBeNull();
+				await knopf().click();
+				expect(k.querySelector(`.flaeche ${a}`)).not.toBeNull();
+				expect(k.querySelector(`.flaeche ${b}`)).not.toBeNull();
+				const nachher = k.getBoundingClientRect();
+				expect([nachher.width, nachher.height]).toEqual([vorher.width, vorher.height]);
+				expect(getComputedStyle(k).transform).toBe('none');
+				expect(getComputedStyle(rm().querySelector('.flaeche')!).overflow).toBe('hidden');
+				expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe(ansage);
+				await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+				expect(k.querySelector('.buehne')).toBeNull();
+			}
+		);
+
+		it('Löschen und Zurücknehmen sind grau, Senden grün', async () => {
 			await render(ErfolgKnopf, {
-				variante: 'haupt',
-				art: 'feiern',
+				art: 'loeschen',
 				dauer: 300,
-				onaktion,
+				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
-			const k = knopf().element() as HTMLElement;
-			expect(k.querySelector('.teilchen')).toBeNull();
 			await knopf().click();
-			const teilchen = k.querySelectorAll('.teilchen');
-			expect(teilchen.length).toBeGreaterThan(5);
-			expect(teilchen.length).toBeLessThanOrEqual(12);
-			expect(rm().querySelector('.haken path')).not.toBeNull();
-			expect(getComputedStyle(k).transform).toBe('none');
-			await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
-			expect(k.querySelector('.teilchen')).toBeNull();
+			expect(knopf().element().classList.contains('erfolg-neutral')).toBe(true);
 		});
 
 		it('weniger Bewegung: kein Flieger und kein Konfetti, nur der fertige Zustand', async () => {

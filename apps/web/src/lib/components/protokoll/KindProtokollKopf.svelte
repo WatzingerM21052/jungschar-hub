@@ -202,7 +202,7 @@
 
 	<Bestaetigung
 		bind:offen={zuruecknehmenOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="Freigabe zurücknehmen?"
 		bestaetigenText="Zurücknehmen"
 		gefaehrlich

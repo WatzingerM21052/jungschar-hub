@@ -109,7 +109,7 @@
 		<div class="knoepfe">
 			{#if darfErinnern}
 				<ErfolgKnopf
-					art="senden"
+					art="verteilen"
 					ansage="Erinnert"
 					pruefen={() => darfErinnern}
 					onaktion={onerinnern}><Icon name="bell" groesse={16} />Erinnern</ErfolgKnopf
@@ -139,7 +139,7 @@
 
 <Bestaetigung
 	bind:offen={fragenOffen}
-	rueckmeldung="senden"
+	rueckmeldung="verteilen"
 	titel="Familien nach Ferien fragen"
 	groesse="gross"
 	icon="calendar-days"

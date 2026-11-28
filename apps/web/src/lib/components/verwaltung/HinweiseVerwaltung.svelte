@@ -159,7 +159,7 @@
 {#if loeschenKind}
 	<Bestaetigung
 		bind:offen={loeschenOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="loeschen"
 		titel="{loeschenKind.vorname} löschen?"
 		bestaetigenText="Löschen"
 		gefaehrlich

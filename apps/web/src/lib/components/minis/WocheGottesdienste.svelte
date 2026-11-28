@@ -86,7 +86,7 @@
 								<VertretungStatus v={meldung} {name} />
 								{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
 									<ErfolgKnopf
-										art="entfernen"
+										art="zuruecknehmen"
 										ansage="Zurückgezogen"
 										variante="leise"
 										aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(

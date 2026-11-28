@@ -229,7 +229,7 @@
 
 <Bestaetigung
 	bind:offen={anmerkungOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Anmerkung löschen?"
 	bestaetigenText="Löschen"
 	gefaehrlich
@@ -248,7 +248,7 @@
 
 <Bestaetigung
 	bind:offen={loesenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Kopplung lösen?"
 	bestaetigenText="Kopplung lösen"
 	gefaehrlich

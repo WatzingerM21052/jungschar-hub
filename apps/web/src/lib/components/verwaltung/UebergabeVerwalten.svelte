@@ -266,7 +266,7 @@
 
 	<Bestaetigung
 		bind:offen={zurueckOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="Antrag zurückziehen?"
 		bestaetigenText="Zurückziehen"
 		gefaehrlich
@@ -277,7 +277,7 @@
 
 	<Bestaetigung
 		bind:offen={widerOffen}
-		rueckmeldung="entfernen"
+		rueckmeldung="zuruecknehmen"
 		titel="Dem Antrag widersprechen?"
 		bestaetigenText="Widersprechen"
 		gefaehrlich

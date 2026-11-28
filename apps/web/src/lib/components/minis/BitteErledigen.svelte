@@ -337,7 +337,7 @@
 										>
 									{/if}
 									<ErfolgKnopf
-										art="entfernen"
+										art="zuruecknehmen"
 										aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
 										ansage="Abgelehnt"
 										pruefen={() => darfAblehnen(e.terminId, e.miniId)}

@@ -1,36 +1,58 @@
 /**
- * Rückmeldung nach einem Knopfdruck (User-Entscheidung 28.11.: „Haken
- * app-weit, immer passend zum Knopf und zur Situation“). Dezent, Feiern nur
- * bei Großem:
+ * Rückmeldung nach einem Knopfdruck (User 28.11.: „passend zur Situation“,
+ * Nachschärfung 28.11.: „je nach Aktion, was mit dem Knopfdruck passiert;
+ * nicht jeder Knopf hat eine; professioneller“). Jede Art zeigt, was
+ * gerade wirklich geschieht:
  *
- * - `speichern`: Speichern, Ändern, Übernehmen, Eintragen – kurzer grüner Haken.
- * - `entfernen`: Löschen, Absagen, Entfernen, Zurückziehen – der Knopf wird
- *   ruhig grau, der Text wird durchgestrichen. Kein Jubel.
- * - `senden`: Senden, Veröffentlichen, Einladen, an andere melden – ein kleiner
- *   Papierflieger gleitet durch den Knopf, dann der Haken.
- * - `feiern`: große Momente (Plan veröffentlicht, Kind aufgenommen, Abzeichen
- *   vergeben, Admin-Übergabe) – Haken und wenige Konfetti-Teilchen.
+ * - `speichern`: Speichern, Ändern, Eintragen – grüne Fläche wischt herein,
+ *   der Haken zeichnet sich.
+ * - `loeschen`: wirklich Löschen – ein Blatt fällt in den Mülleimer, der
+ *   Deckel geht auf und zu.
+ * - `zuruecknehmen`: Absagen, Ablehnen, Zurückziehen, Widerrufen, Abmelden –
+ *   ruhig grau, der Text wird durchgestrichen. Nichts wird zerstört, kein Jubel.
+ * - `senden`: an eine Stelle (Feedback, Antrag, Meldung an die Leitung) – der
+ *   Papierflieger fliegt im Bogen zu einer Person, die einen Haken bekommt.
+ * - `verteilen`: an viele (Info an die Gruppe, Plan veröffentlichen, Familien
+ *   fragen, Erinnern) – der Flieger fliegt zu einer Gruppe, die Personen
+ *   leuchten nacheinander auf.
+ * - `aufnehmen`: jemand kommt dazu (Kind aufgenommen, Anmeldung bestätigt,
+ *   Wechsel angenommen) – eine Person rückt zu den anderen in die Gruppe.
+ * - `feiern`: wenige große Momente (Abzeichen, Admin, Übergabe) – ein Stern
+ *   springt auf und funkelt.
+ *
+ * Kleine Listen-Handgriffe, deren Wirkung man ohnehin sieht (Zeile
+ * entfernen, Rückgängig, Zurücksetzen), haben bewusst keine Rückmeldung.
  *
  * Gemeinsam genutzt von `ErfolgKnopf.svelte` und `Bestaetigung.svelte`, die
  * Anzeige selbst steht in `Rueckmeldung.svelte`.
  */
-export type RueckArt = 'speichern' | 'entfernen' | 'senden' | 'feiern';
+export type RueckArt =
+	'speichern' | 'loeschen' | 'zuruecknehmen' | 'senden' | 'verteilen' | 'aufnehmen' | 'feiern';
 
-/** Länge der Anzeige je Art in ms: kurz, Feiern etwas länger. */
+/** Länge der Anzeige je Art in ms: höchstens gut eine Sekunde. */
 export const RUECK_DAUER: Record<RueckArt, number> = {
-	speichern: 900,
-	entfernen: 800,
+	speichern: 800,
+	loeschen: 950,
+	zuruecknehmen: 750,
 	senden: 1000,
-	feiern: 1300
+	verteilen: 1050,
+	aufnehmen: 950,
+	feiern: 1100
 };
 
 /** Was ein Screenreader hört, wenn die Seite nichts Genaueres sagt. */
 export const RUECK_ANSAGE: Record<RueckArt, string> = {
 	speichern: 'Gespeichert',
-	entfernen: 'Erledigt',
+	loeschen: 'Gelöscht',
+	zuruecknehmen: 'Erledigt',
 	senden: 'Gesendet',
+	verteilen: 'Verschickt',
+	aufnehmen: 'Aufgenommen',
 	feiern: 'Geschafft'
 };
+
+/** Grau statt Grün: Hier wird etwas weggenommen, nicht geschafft. */
+export const RUECK_NEUTRAL: readonly RueckArt[] = ['loeschen', 'zuruecknehmen'];
 
 /** Bei `prefers-reduced-motion: reduce` steht der fertige Zustand nur so lange da. */
 export const RUHIG_HOECHSTENS = 500;

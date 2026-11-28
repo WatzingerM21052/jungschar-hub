@@ -425,7 +425,7 @@
 	{#key gewaehlt.anfrage.id}
 		<Bestaetigung
 			bind:offen={loeschenOffen}
-			rueckmeldung="entfernen"
+			rueckmeldung="loeschen"
 			titel="{gewaehlt.kind.vorname} löschen?"
 			bestaetigenText="Löschen"
 			gefaehrlich
@@ -436,7 +436,7 @@
 
 		<Bestaetigung
 			bind:offen={ablehnenOffen}
-			rueckmeldung="entfernen"
+			rueckmeldung="zuruecknehmen"
 			titel="Löschanfrage ablehnen"
 			bestaetigenText="Ablehnen"
 			pruefen={ablehnenPruefen}
@@ -477,7 +477,7 @@
 	{#key aufloesung.id}
 		<Bestaetigung
 			bind:offen={bestaetigenOffen}
-			rueckmeldung="entfernen"
+			rueckmeldung="zuruecknehmen"
 			titel="Gruppe {gruppeName(aufloesung.gruppeId)} auflösen?"
 			bestaetigenText="Auflösen"
 			gefaehrlich

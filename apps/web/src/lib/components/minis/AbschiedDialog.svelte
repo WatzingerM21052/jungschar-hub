@@ -74,7 +74,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung={familie ? 'senden' : 'entfernen'}
+	rueckmeldung={familie ? 'senden' : 'zuruecknehmen'}
 	{titel}
 	groesse="mittel"
 	icon="user"

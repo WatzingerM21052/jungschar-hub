@@ -92,7 +92,7 @@
 						<div class="knoepfe">
 							<ErfolgKnopf
 								variante="haupt"
-								art="feiern"
+								art="aufnehmen"
 								ansage="Aufgenommen"
 								onlaeuft={laeuftIn(a.id)}
 								onaktion={() => bestaetigen(a)}
@@ -115,7 +115,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Anmeldung von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

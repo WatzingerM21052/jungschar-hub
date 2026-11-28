@@ -350,7 +350,7 @@
 			titel: 'Übernahme ablehnen?',
 			text: `${name(v.von)} bleibt am ${formatTag(g.start)} (${g.titel}) abgemeldet, die Abmeldung ist wieder für alle offen. ${name(v.uebernimmt)} übernimmt dann nicht.`,
 			knopf: 'Ablehnen',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = uebernahmeAblehnen(v.id);
@@ -449,7 +449,7 @@
 			titel: 'Abschied bestätigen?',
 			text: f ? abschiedFolgenText(wer, f) : '',
 			knopf: 'Abschied bestätigen',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			aktion: () => {
 				const umkehr = abschiedBestaetigen(e.abschiedId);
 				if (umkehr) melden('Abschied bestätigt.', { rueckgaengig: umkehr });
@@ -549,7 +549,7 @@
 			titel: probe ? `${PROBE_WORT[probe.art]} absagen?` : 'Extra-Dienst absagen?',
 			text: 'Die Familien sehen „abgesagt“.',
 			knopf: 'Absagen',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = istProbe ? probeAbsagen(terminId) : extraAbsagen(terminId);
@@ -599,7 +599,7 @@
 			titel: `Woche ${wann} entfernen?`,
 			text: `Die Woche verschwindet aus dem Plan, Vertretungen darin gelten nicht mehr. Die Familien der eingeteilten Minis bekommen eine Meldung.${letzte ? '' : ' Diese Woche bleibt danach leer: Ein neuer Plan schließt erst nach der letzten Woche an.'}`,
 			knopf: 'Entfernen',
-			art: 'entfernen',
+			art: 'loeschen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = veroeffentlichteWocheEntfernen(w.id);
@@ -622,7 +622,7 @@
 			titel: 'Ausgabe zurückziehen?',
 			text: `${wochen.length === 1 ? `Die Woche ${ab} fällt` : `${mehrzahl(wochen.length, 'Woche', 'Wochen')} ab ${ab} fallen`} weg, Vertretungen darin gelten nicht mehr. Laufende und vergangene Wochen bleiben. Alle Minis-Familien bekommen eine Meldung. Danach lässt sich ab dieser Woche neu planen.`,
 			knopf: 'Zurückziehen',
-			art: 'entfernen',
+			art: 'zuruecknehmen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = ausgabeZurueckziehen(a.id);

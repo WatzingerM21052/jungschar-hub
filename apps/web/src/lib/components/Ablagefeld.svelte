@@ -56,7 +56,7 @@
 			<Icon name="paperclip" groesse={18} />
 			<span class="name">{name}</span>
 			<ErfolgKnopf
-				art="entfernen"
+				dauer={0}
 				ansage="Entfernt"
 				variante="leise"
 				aria-label="Entfernen: {name}"

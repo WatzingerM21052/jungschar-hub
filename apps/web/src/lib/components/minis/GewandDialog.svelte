@@ -53,7 +53,7 @@
 				<MinisStatus ton="wartet" text="Gewand zu klein gemeldet" />
 				<ErfolgKnopf
 					variante="leise"
-					art="entfernen"
+					art="zuruecknehmen"
 					ansage="Zurückgezogen"
 					pruefen={() => darfZurueckziehen}
 					gesperrt={laeuft}

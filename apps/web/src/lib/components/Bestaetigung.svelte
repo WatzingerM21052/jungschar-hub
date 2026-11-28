@@ -7,6 +7,7 @@
 		imTest,
 		RUECK_ANSAGE,
 		RUECK_DAUER,
+		RUECK_NEUTRAL,
 		wartezeit,
 		type RueckArt
 	} from '#lib/rueckmeldung.ts';
@@ -239,7 +240,7 @@
 				onclick={bestaetigen}
 				>{#if rueckmeldung}<span class="bestaetigen-text">{bestaetigenText}</span><Rueckmeldung
 						art={rueckmeldung}
-						ton={rueckmeldung === 'entfernen' ? 'neutral' : 'gut'}
+						ton={RUECK_NEUTRAL.includes(rueckmeldung) ? 'neutral' : 'gut'}
 						aktiv={laeuft}
 					/>{:else}{bestaetigenText}{/if}</button
 			>
@@ -465,14 +466,14 @@
 		background: var(--warnung);
 	}
 	/* Rückmeldung am Hauptknopf: liegt über dem Knopf, Breite und Höhe bleiben. */
-	.bestaetigen:is(.rm-speichern, .rm-entfernen, .rm-senden, .rm-feiern) {
+	.bestaetigen:is([class*='rm-']) {
 		position: relative;
 	}
 	.bestaetigen-text {
 		position: relative;
 		transition: opacity 0.15s;
 	}
-	/* Entfernen: Strich durch den Text, nur so breit wie der Text. */
+	/* Zurücknehmen: Strich durch den Text, nur so breit wie der Text. */
 	.bestaetigen-text::after {
 		content: '';
 		position: absolute;
@@ -487,22 +488,22 @@
 		transform-origin: left center;
 		pointer-events: none;
 	}
-	.bestaetigen.laeuft.rm-entfernen .bestaetigen-text::after {
+	.bestaetigen.laeuft.rm-zuruecknehmen .bestaetigen-text::after {
 		transform: scaleX(1);
 		transition: transform 0.4s ease-out 0.1s;
 	}
-	.bestaetigen.laeuft:not(.rm-entfernen) .bestaetigen-text {
+	.bestaetigen.laeuft:not(.rm-zuruecknehmen) .bestaetigen-text {
 		opacity: 0;
 	}
-	/* Entfernen: ruhig grau statt Rot/Petrol, der Text bleibt (über 5:1). */
-	.bestaetigen.laeuft.rm-entfernen {
+	/* Zurücknehmen: ruhig grau statt Rot/Petrol, der Text bleibt (über 5:1). */
+	.bestaetigen.laeuft.rm-zuruecknehmen {
 		background: var(--farbe-grund);
 		color: var(--text-leise);
 		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.bestaetigen-text,
-		.bestaetigen.laeuft.rm-entfernen .bestaetigen-text::after {
+		.bestaetigen.laeuft.rm-zuruecknehmen .bestaetigen-text::after {
 			transition: none;
 		}
 	}

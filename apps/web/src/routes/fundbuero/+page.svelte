@@ -85,7 +85,7 @@
 				<p class="status">
 					Danke! Die Leitung meldet sich wegen der Übergabe.
 					<ErfolgKnopf
-						art="entfernen"
+						art="zuruecknehmen"
 						ansage="Zurückgenommen"
 						variante="leise"
 						onaktion={() => fundMeldungZurueckziehen(f.id)}>Zurücknehmen</ErfolgKnopf

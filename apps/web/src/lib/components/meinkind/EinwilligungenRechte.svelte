@@ -318,7 +318,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Gesundheitsdaten widerrufen?"
 	bestaetigenText="Widerrufen"
 	gefaehrlich

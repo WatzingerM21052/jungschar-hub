@@ -263,7 +263,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Erklärung löschen?"
 	bestaetigenText="Löschen"
 	gefaehrlich
@@ -283,7 +283,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="zuruecknehmen"
 	titel="Widerruf zu {artText(widerrufArt)} eintragen?"
 	bestaetigenText="Widerruf eintragen"
 	gefaehrlich

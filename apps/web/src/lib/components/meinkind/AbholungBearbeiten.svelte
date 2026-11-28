@@ -79,7 +79,7 @@
 				<span class="nummer">{p.telefon}</span>
 				{#if darf}
 					<ErfolgKnopf
-						art="entfernen"
+						dauer={0}
 						ansage="Entfernt"
 						variante="leise"
 						aria-label="{p.name} entfernen"

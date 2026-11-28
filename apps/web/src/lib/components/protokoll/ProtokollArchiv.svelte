@@ -94,7 +94,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
-	rueckmeldung="entfernen"
+	rueckmeldung="loeschen"
 	titel="Alte Einträge löschen?"
 	bestaetigenText="Endgültig löschen"
 	gefaehrlich

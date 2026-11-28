@@ -151,7 +151,7 @@
 			titel: 'Termin absagen?',
 			knopf: 'Ja, absagen',
 			gefaehrlich: true,
-			art: 'entfernen'
+			art: 'zuruecknehmen'
 		},
 		zuruecknehmen: {
 			titel: 'Absage zurücknehmen?',
@@ -163,7 +163,7 @@
 			titel: 'Termin löschen?',
 			knopf: 'Ja, löschen',
 			gefaehrlich: true,
-			art: 'entfernen'
+			art: 'loeschen'
 		}
 	};
 	function ausfuehren() {
