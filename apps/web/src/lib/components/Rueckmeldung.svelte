@@ -38,6 +38,7 @@
 	import Verbinden from './rueckmeldung/Verbinden.svelte';
 	import Gewand from './rueckmeldung/Gewand.svelte';
 	import Fundstueck from './rueckmeldung/Fundstueck.svelte';
+	import Kopieren from './rueckmeldung/Kopieren.svelte';
 	import Daheim from './rueckmeldung/Daheim.svelte';
 
 	/*
@@ -102,6 +103,7 @@
 		verbinden: Verbinden,
 		gewand: Gewand,
 		fundstueck: Fundstueck,
+		kopieren: Kopieren,
 		daheim: Daheim
 	};
 	const grau = $derived(ton === 'neutral' || RUECK_NEUTRAL.includes(art));

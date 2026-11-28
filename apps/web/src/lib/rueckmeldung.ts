@@ -57,6 +57,7 @@
  * - `verbinden`: Geschwister verbinden – zwei Personen, ein Band dazwischen.
  * - `gewand`: Gewandgröße – das Maßband misst das Gewand.
  * - `fundstueck`: Das gehört uns – das Fundstück hüpft in den Rucksack.
+ * - `kopieren`: Link oder Code kopiert – vom Blatt löst sich eine Kopie mit Haken.
  * - `daheim`: Kommt nicht – die Person geht nach Hause, die Tür geht zu (grau).
  *
  * Kleine Listen-Handgriffe, deren Wirkung man ohnehin sieht (Zeile
@@ -103,6 +104,7 @@ export type RueckArt =
 	| 'verbinden'
 	| 'gewand'
 	| 'fundstueck'
+	| 'kopieren'
 	| 'daheim'
 	| 'verlassen';
 
@@ -146,6 +148,7 @@ export const RUECK_DAUER: Record<RueckArt, number> = {
 	verbinden: 950,
 	gewand: 950,
 	fundstueck: 950,
+	kopieren: 750,
 	daheim: 900
 };
 
@@ -189,6 +192,7 @@ export const RUECK_ANSAGE: Record<RueckArt, string> = {
 	verbinden: 'Verbunden',
 	gewand: 'Gespeichert',
 	fundstueck: 'Gemeldet',
+	kopieren: 'Kopiert',
 	daheim: 'Abgemeldet'
 };
 

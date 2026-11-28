@@ -22,6 +22,7 @@
 		relativeZeit,
 		type MeldungsArt
 	} from '#lib/meldungen.ts';
+	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
 
 	/*
@@ -60,6 +61,20 @@
 	const liste = $derived(zustaendig ? meineMeldungen(jetzt) : []);
 	const gelesen = $derived(gelesenListe());
 	const ungelesen = $derived(hatUngelesene(liste, gelesen));
+
+	/*
+	 * Kommt während der Sitzung etwas Neues dazu, schwingt die Glocke einmal
+	 * kurz (User 28.11.). Nicht beim ersten Anzeigen und nicht ohne Bewegung;
+	 * der Punkt selbst bleibt ruhig (Spez. §2).
+	 */
+	const anzahlUngelesen = $derived(liste.filter((m) => istUngelesen(m, gelesen)).length);
+	let schwung = $state(0);
+	let vorherUngelesen: number | null = null;
+	$effect(() => {
+		const n = anzahlUngelesen;
+		if (vorherUngelesen !== null && n > vorherUngelesen && !ruhig()) schwung += 1;
+		vorherUngelesen = n;
+	});
 	const arten = $derived(artenFuer(liste));
 	const art = $derived(arten.length > 1 && artWahl && arten.includes(artWahl) ? artWahl : null);
 	const sichtbar = $derived(filtern(liste, gelesen, nurUngelesen, art));
@@ -246,7 +261,9 @@
 		onpointerdown={() => (warOffenBeimDruck = offen)}
 		onclick={umschalten}
 	>
-		<Icon name="bell" groesse={22} />
+		{#key schwung}<span class={['glocke-icon', { schwingt: schwung > 0 }]}
+				><Icon name="bell" groesse={22} /></span
+			>{/key}
 		{#if ungelesen}<span class="glocke-punkt" aria-hidden="true"></span>{/if}
 	</button>
 
@@ -298,6 +315,42 @@
 	.glocke-knopf:focus-visible {
 		outline: 2px solid var(--akzent-text);
 		outline-offset: 2px;
+	}
+	.glocke-icon {
+		display: flex;
+	}
+	/* Einmal kurz schwingen, aufgehängt oben in der Mitte (wie eine echte Glocke). */
+	.glocke-icon.schwingt {
+		transform-origin: 50% 8%;
+		animation: glocke-schwingen 0.9s ease-out;
+	}
+	@keyframes glocke-schwingen {
+		0% {
+			transform: rotate(0);
+		}
+		15% {
+			transform: rotate(16deg);
+		}
+		32% {
+			transform: rotate(-13deg);
+		}
+		50% {
+			transform: rotate(8deg);
+		}
+		68% {
+			transform: rotate(-4deg);
+		}
+		84% {
+			transform: rotate(1.5deg);
+		}
+		100% {
+			transform: rotate(0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.glocke-icon.schwingt {
+			animation: none;
+		}
 	}
 	/* Dezenter Punkt rechts oben, Ring in der Kopfleistenfarbe, ohne Animation (Spez. §2). */
 	.glocke-punkt {

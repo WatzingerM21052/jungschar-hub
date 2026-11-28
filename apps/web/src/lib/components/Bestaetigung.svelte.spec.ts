@@ -88,6 +88,7 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 		['verbinden', '.glied', 'Verbunden'],
 		['gewand', '.band', 'Gespeichert'],
 		['fundstueck', '.muetze', 'Gemeldet'],
+		['kopieren', '.kopie .haken', 'Kopiert'],
 		['daheim', '.tuer', 'Abgemeldet']
 	] as const)(
 		'%s: erst die Rückmeldung, dann zu und onbestaetigen; Größe bleibt',

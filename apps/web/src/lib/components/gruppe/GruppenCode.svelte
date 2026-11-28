@@ -54,7 +54,12 @@
 		</div>
 		<div class="knoepfe">
 			{#if gueltig}
-				<Knopf onclick={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</Knopf>
+				<ErfolgKnopf
+					art="kopieren"
+					zuerst
+					pruefen={() => !!navigator.clipboard}
+					onaktion={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</ErfolgKnopf
+				>
 				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erzeugen</Knopf>
 			{:else}
 				<ErfolgKnopf ansage="Neuer Code erzeugt" variante="haupt" onaktion={erzeugen}

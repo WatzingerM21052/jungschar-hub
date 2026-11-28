@@ -139,6 +139,12 @@
 		{ art: 'verbinden', knopf: 'Verbinden', wofuer: 'Geschwister verbinden', variante: 'haupt' },
 		{ art: 'gewand', knopf: 'Speichern', wofuer: 'Gewandgröße', variante: 'haupt' },
 		{ art: 'fundstueck', knopf: 'Das gehört uns!', wofuer: 'Fundbüro', variante: 'neben' },
+		{
+			art: 'kopieren',
+			knopf: 'Link kopieren',
+			wofuer: 'Einladungslink, Gruppen-Code',
+			variante: 'neben'
+		},
 		{ art: 'daheim', knopf: 'Kommt nicht', wofuer: 'Kommt nicht', variante: 'neben' }
 	];
 </script>
