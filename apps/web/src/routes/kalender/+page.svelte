@@ -151,14 +151,23 @@
 			new Date(tag + 'T12:00')
 		);
 
+	/*
+	 * Blättern (User 28.11.): Die Wochen des neuen Monats gleiten aus der
+	 * Richtung herein, in die geblättert wurde; beim ersten Anzeigen nicht.
+	 */
+	let blaetterRichtung = $state(0);
+
 	function blaettern(richtung: number) {
+		blaetterRichtung = richtung;
 		const d = new Date(monat.jahr, monat.monat + richtung, 1);
 		monat = { jahr: d.getFullYear(), monat: d.getMonth() };
 		gewaehlterTag = null;
 	}
 
 	function zuHeute() {
-		monat = monatVon(heute);
+		const ziel = monatVon(heute);
+		blaetterRichtung = Math.sign(ziel.jahr * 12 + ziel.monat - (monat.jahr * 12 + monat.monat));
+		monat = ziel;
 		gewaehlterTag = heute;
 	}
 </script>
@@ -194,8 +203,14 @@
 						>{wt}</span
 					>{/each}
 			</div>
-			{#each raster as woche, i (i)}
-				<div class="woche" role="row">
+			{#each raster as woche, i (`${monat.jahr}-${monat.monat}-${i}`)}
+				<div
+					class="woche"
+					class:von-rechts={blaetterRichtung > 0}
+					class:von-links={blaetterRichtung < 0}
+					style:--w={i}
+					role="row"
+				>
 					{#each woche as tag (tagSchluessel(tag))}
 						{@const schluessel = tagSchluessel(tag)}
 						{@const anzahl = proTag.get(schluessel)?.length ?? 0}
@@ -650,5 +665,28 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
+	}
+	/* Monat blättern: Wochen gleiten leicht versetzt herein. */
+	.woche.von-rechts,
+	.woche.von-links {
+		animation: woche-rein 0.32s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--w) * 25ms) backwards;
+	}
+	.woche.von-rechts {
+		--von: 28px;
+	}
+	.woche.von-links {
+		--von: -28px;
+	}
+	@keyframes woche-rein {
+		from {
+			opacity: 0;
+			translate: var(--von) 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.woche.von-rechts,
+		.woche.von-links {
+			animation: none;
+		}
 	}
 </style>

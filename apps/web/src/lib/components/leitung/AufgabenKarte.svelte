@@ -1,5 +1,12 @@
+<script module lang="ts">
+	/** Zuletzt gezeigte Zahl, über Seitenwechsel hinweg (nur in dieser Sitzung). */
+	let zuletzt: number | null = null;
+</script>
+
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { untrack } from 'svelte';
+	import { imTest, ruhig } from '#lib/rueckmeldung.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { sachen, type Aufgabe } from '#lib/leitung.ts';
 
@@ -25,19 +32,47 @@
 	const dringend = $derived(sachen(sortiert.filter((a) => a.dringend)));
 	const weitere = $derived(Math.max(0, sortiert.length - SICHTBAR));
 	const gezeigt = $derived(offen ? sortiert : sortiert.slice(0, SICHTBAR));
+
+	/*
+	 * Fortschritt sichtbar machen (User 28.11.): Kommt man zurück und es ist
+	 * weniger offen als beim letzten Besuch, steht kurz die alte Zahl da und
+	 * rollt dann auf die neue. Ist alles erledigt, springt der Haken auf.
+	 * Nur beim Weniger-Werden, nicht beim ersten Besuch, nicht ohne Bewegung.
+	 */
+	const zahl = $derived(sachen(sortiert));
+	const vorher = zuletzt;
+	// Absichtlich nur der Stand beim Erscheinen.
+	const start = untrack(() => zahl);
+	const weniger = vorher !== null && vorher > start && !imTest() && !ruhig();
+	let alteZahl = $state<number | null>(weniger && start > 0 ? vorher : null);
+	const geschafft = weniger && start === 0;
+	let gerollt = $state(false);
+	$effect(() => {
+		zuletzt = zahl;
+	});
+	$effect(() => {
+		if (alteZahl === null) return;
+		const t = setTimeout(() => {
+			alteZahl = null;
+			gerollt = true;
+		}, 450);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <section class="karte" aria-labelledby="{uid}-titel">
 	<h2 id="{uid}-titel" class="ueberzeile">Bitte erledigen</h2>
 	{#if sortiert.length === 0}
-		<p class="erledigt" role="status">
+		<p class={['erledigt', { geschafft }]} role="status">
 			<span class="haken"><Icon name="check" groesse={22} /></span>
 			<span><strong>Alles erledigt</strong><span>Gerade wartet nichts auf euch.</span></span>
 		</p>
 	{:else}
 		<div class="inhalt">
 			<p class="zahl-block">
-				<span class="zahl">{sachen(sortiert)}</span>
+				{#key alteZahl ?? zahl}
+					<span class={['zahl', { gerollt }]}>{alteZahl ?? zahl}</span>
+				{/key}
 				<span class="zahl-text"
 					>offen{#if dringend > 0}{TRENNER}<strong>{dringend} dringend</strong>{/if}</span
 				>
@@ -240,6 +275,53 @@
 		}
 		.zahl {
 			font-size: 40px;
+		}
+	}
+	/* Die neue Zahl rollt von unten herein. */
+	.zahl.gerollt {
+		animation: zahl-rollen 0.4s cubic-bezier(0.3, 0, 0.2, 1.2);
+	}
+	@keyframes zahl-rollen {
+		from {
+			opacity: 0;
+			translate: 0 45%;
+		}
+	}
+	/* Alles erledigt, seit eben: Der Haken springt auf, ein Ring breitet sich aus. */
+	.erledigt.geschafft .haken {
+		position: relative;
+		animation: haken-auf 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s backwards;
+	}
+	.erledigt.geschafft .haken::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--erfolg);
+		opacity: 0;
+		animation: ring 0.8s ease-out 0.35s;
+	}
+	@keyframes haken-auf {
+		from {
+			opacity: 0;
+			scale: 0.3;
+		}
+	}
+	@keyframes ring {
+		from {
+			opacity: 0.8;
+			scale: 1;
+		}
+		to {
+			opacity: 0;
+			scale: 1.9;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zahl.gerollt,
+		.erledigt.geschafft .haken,
+		.erledigt.geschafft .haken::after {
+			animation: none;
 		}
 	}
 </style>

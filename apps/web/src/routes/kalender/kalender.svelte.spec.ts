@@ -107,6 +107,20 @@ describe('Kalender: Monatsansicht', () => {
 		expect(document.querySelector('.heute-knopf')).toBeNull();
 	});
 
+	it('Blättern: Wochen gleiten aus der Blätterrichtung herein, beim ersten Anzeigen nicht', async () => {
+		render(Seite, {} as never);
+		await monat();
+		expect(document.querySelectorAll('.woche.von-rechts, .woche.von-links')).toHaveLength(0);
+		await page.getByRole('button', { name: 'Nächster Monat' }).click();
+		await expect
+			.poll(() => document.querySelectorAll('.woche.von-rechts').length)
+			.toBeGreaterThan(3);
+		await page.getByRole('button', { name: 'Voriger Monat' }).click();
+		await expect
+			.poll(() => document.querySelectorAll('.woche.von-links').length)
+			.toBeGreaterThan(3);
+	});
+
 	it('höchstens vier Punkte je Tag, der Rest als Zahl; die Anzahl steht im Namen des Tags', async () => {
 		// Vorhandene Termine dieses Tags zählen mit.
 		const vorher = demo.termine.filter((t) => t.start.startsWith(heute)).length;
