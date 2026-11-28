@@ -102,7 +102,7 @@
 					id="urkunde-jahre"
 					label="Jahre als Mini"
 					pflicht
-					hilfe="Vorschlag: seit der Aufnahme"
+					hilfe="Automatisch seit der Aufnahme gezählt, änderbar."
 					fehler={jahre !== null && !jahreOk ? `Bitte 1 bis ${JUBILAEUM_MAX}.` : undefined}
 				>
 					{#snippet children(a)}

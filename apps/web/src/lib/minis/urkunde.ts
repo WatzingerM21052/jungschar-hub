@@ -23,7 +23,8 @@ export const istAnlass = (s: string | null): s is UrkundeAnlass =>
 export const istStil = (s: string | null): s is UrkundeStil =>
 	URKUNDE_STILE.some((a) => a.wert === s);
 
-export const JUBILAEUM_MAX = 30;
+/** Nur gegen Tippfehler, kein fachliches Limit. */
+export const JUBILAEUM_MAX = 99;
 
 export type UrkundeDaten = {
 	anlass: UrkundeAnlass;
