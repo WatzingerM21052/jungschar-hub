@@ -241,4 +241,60 @@
 		color: var(--akzent);
 		text-align: center;
 	}
+	/*
+	 * Auftritt (User 28.11.): Die Karte steigt sanft vor der Landschaft auf,
+	 * das Zeichen setzt sich, die Wahl-Knöpfe folgen kurz nacheinander.
+	 * Knapp gehalten, weil man hier beim Ausprobieren oft vorbeikommt.
+	 */
+	.karte {
+		animation: karte-auf 0.45s cubic-bezier(0.3, 0, 0.2, 1) both;
+	}
+	@keyframes karte-auf {
+		from {
+			opacity: 0;
+			translate: 0 14px;
+		}
+	}
+	header img {
+		animation: zeichen-auf 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s backwards;
+	}
+	@keyframes zeichen-auf {
+		from {
+			opacity: 0;
+			scale: 0.6;
+			rotate: -12deg;
+		}
+	}
+	section :global(.wahl) {
+		animation: wahl-auf 0.35s ease-out backwards;
+		animation-delay: calc(0.2s + var(--n, 0) * 40ms);
+	}
+	section :global(.wahl:nth-of-type(2)) {
+		--n: 1;
+	}
+	section :global(.wahl:nth-of-type(3)) {
+		--n: 2;
+	}
+	section :global(.wahl:nth-of-type(4)) {
+		--n: 3;
+	}
+	section :global(.wahl:nth-of-type(5)) {
+		--n: 4;
+	}
+	section + section :global(.wahl) {
+		animation-delay: calc(0.32s + var(--n, 0) * 40ms);
+	}
+	@keyframes wahl-auf {
+		from {
+			opacity: 0;
+			translate: 0 6px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.karte,
+		header img,
+		section :global(.wahl) {
+			animation: none;
+		}
+	}
 </style>

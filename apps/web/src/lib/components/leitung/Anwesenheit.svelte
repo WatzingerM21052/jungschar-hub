@@ -133,7 +133,12 @@
 			<div class="kopf">
 				<p class="frage" aria-hidden="true">
 					{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
-					<span class="zaehler">{anwesend.length} von {kinder.length} da</span>
+					<span class="zaehler" class:alle={kinder.length > 0 && anwesend.length === kinder.length}
+						>{#if kinder.length > 0 && anwesend.length === kinder.length}<Icon
+								name="check"
+								groesse="1em"
+							/>{/if}{anwesend.length} von {kinder.length} da</span
+					>
 				</p>
 				{#if !gesperrt}
 					<div class="sammel">
@@ -257,6 +262,12 @@
 		font-size: 14px;
 	}
 	.zaehler {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
@@ -310,6 +321,36 @@
 		border-radius: var(--radius-pille);
 		font-weight: 700;
 		cursor: pointer;
+	}
+	/* Weicher Farbwechsel beim Abhaken; bewusst keine eigene Szene je Kind. */
+	.kind {
+		transition:
+			background-color 0.15s,
+			border-color 0.15s,
+			color 0.15s;
+	}
+	/* Alle da: Der Zähler wird grün, der Haken springt kurz auf. */
+	.zaehler.alle {
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
+	}
+	.zaehler.alle :global(svg) {
+		animation: alle-da 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+	}
+	@keyframes alle-da {
+		from {
+			opacity: 0;
+			scale: 0.3;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.kind,
+		.zaehler {
+			transition: none;
+		}
+		.zaehler.alle :global(svg) {
+			animation: none;
+		}
 	}
 	.kind.da {
 		border-color: var(--akzent);

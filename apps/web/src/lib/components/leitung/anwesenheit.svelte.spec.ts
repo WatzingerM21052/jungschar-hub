@@ -41,9 +41,12 @@ describe('Anwesenheit: Sammelknöpfe und Suche', () => {
 		await expect.element(knopf('Alle abwählen')).toBeDisabled();
 		await knopf('Alle auswählen').click();
 		await expect.element(page.getByText('9 von 9 da')).toBeVisible();
+		// Alle da: Zähler grün mit Haken (User 28.11.).
+		expect(document.querySelector('.zaehler.alle svg')).not.toBeNull();
 		await expect.element(knopf('Alle auswählen')).toBeDisabled();
 		await knopf('Alle abwählen').click();
 		await expect.element(page.getByText('0 von 9 da')).toBeVisible();
+		expect(document.querySelector('.zaehler.alle')).toBeNull();
 		expect(angehakt()).toBe(0);
 		// Unter 12 Kindern keine Suche.
 		expect(page.getByRole('searchbox').elements()).toHaveLength(0);
