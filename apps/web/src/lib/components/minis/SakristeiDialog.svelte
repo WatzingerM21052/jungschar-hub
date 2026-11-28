@@ -223,6 +223,7 @@
 	groesse="mittel"
 	icon="shirt"
 	bestaetigenText={bearbeitet ? 'Speichern' : 'Anlegen'}
+	rueckmeldung="speichern"
 	{pruefen}
 	onbestaetigen={speichern}
 	fokusZiel={() => document.getElementById(`sk-${uid}-neu`)}
