@@ -818,7 +818,7 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 		expect(offeneExtraAbsprunge()).toEqual([]);
 	});
 
-	it('Review W3: Ändern erneuert die Glocke der noch eingeteilten Kinder, Umkehr stellt den alten Text her', () => {
+	it('Review W3: Ändern ohne Verschieben erneuert nur die Glocke der noch eingeteilten Kinder', () => {
 		alsLeitung();
 		const { id } = extraEintragen(eingabe)!;
 		alsElias();
@@ -827,12 +827,77 @@ describe('P9f2a Nachtrag: Einteilung und Absprung', () => {
 		const text = () => glocke(id).map((m) => m.text);
 		const alt = text();
 		expect(alt).toHaveLength(1);
-		const umkehr = extraAendern(id, { ...eingabe, start: am(7, '10:00') })!;
+		const umkehr = extraAendern(id, { ...eingabe, art: 'hochzeit' })!;
 		expect(text()).toHaveLength(1);
-		expect(text()[0]).toMatch(/, 10:00 – passt das\?$/);
-		expect(text()[0]).not.toBe(alt[0]);
+		expect(text()[0]).toMatch(/^Eingeteilt: Hochzeit am /);
 		umkehr();
 		expect(text()).toEqual(alt);
+	});
+
+	it('F4: Verschieben fragt alle bestätigten Kinder neu, „Geht nicht“ geht; Umkehr genau zurück', () => {
+		alsLeitung();
+		const { id } = extraEintragen(eingabe)!;
+		alsElias();
+		extraPasst(id, 'k-elias');
+		alsLeitung();
+		const vorher = glocke(id).map((m) => [m.id, m.text]);
+		const umkehr = extraAendern(id, { ...eingabe, start: am(7, '10:00') })!;
+		const texte = glocke(id).map((m) => m.text);
+		expect(texte).toHaveLength(2);
+		for (const t of texte)
+			expect(t).toMatch(/^Verschoben: Begräbnis jetzt am .+, 10:00 – passt das\?$/);
+		expect(meineMeldung(id, 'k-elias')?.eingeteilt).toBe(true);
+		alsElias();
+		expect(darfPassen(id, 'k-elias')).toBe(true);
+		alsLeitung();
+		umkehr();
+		expect(meineMeldung(id, 'k-elias')).toEqual({ miniId: 'k-elias', bestaetigt: true });
+		expect(glocke(id).map((m) => [m.id, m.text])).toEqual(vorher);
+		// Nach dem Verschieben sagt Elias „Geht nicht“: Platz frei wie bei F7.
+		extraAendern(id, { ...eingabe, start: am(7, '10:00') });
+		alsElias();
+		expect(extraGehtNicht(id, 'k-elias')).not.toBeNull();
+		expect(meineMeldung(id, 'k-elias')).toBeUndefined();
+	});
+
+	it('F4: gemeldete Kinder bekommen einen Hinweis, abgelehnte nicht; Absagen räumt auf', () => {
+		alsLeitung();
+		const { id } = extraEintragen({ ...eingabe, gleichBestaetigt: [] })!;
+		alsElias();
+		extraMelden(id, 'k-elias');
+		alsLeitung();
+		extraAendern(id, { ...eingabe, gleichBestaetigt: [], start: am(7, '10:00') });
+		expect(glocke(id).map((m) => [m.id, m.pfad])).toEqual([
+			[`minis-extra:${id}:verschoben:k-elias`, `/minis?bereich=vertretung#extra-${id}`]
+		]);
+		extraAbsagen(id);
+		expect(glocke(id)).toEqual([]);
+		extraAbsageZuruecknehmen(id);
+		extraAblehnen(id, 'k-elias');
+		extraAendern(id, { ...eingabe, gleichBestaetigt: [], start: am(8, '10:00') });
+		expect(glocke(id)).toEqual([]);
+	});
+
+	it('F4: Probe verschieben – eine Glocke je Termin, Antworten bleiben, Umkehr und Absagen räumen auf', () => {
+		alsElias();
+		probeBeantworten('p-start-probe', 'k-elias', true);
+		alsLeitung();
+		const t = demo.termine.find((x) => x.id === 'p-start-probe')!;
+		const eingabeProbe = { art: t.probe!, titel: t.titel, ort: t.ort, start: am(9, '17:00') };
+		const probeGlocke = () =>
+			demo.meldungen.filter((m) => m.id.startsWith('minis-probe:p-start-probe'));
+		const umkehr = probeAendern('p-start-probe', eingabeProbe)!;
+		const [g] = probeGlocke();
+		expect(probeGlocke()).toHaveLength(1);
+		expect(g.text).toMatch(/^Verschoben: Probe jetzt am .+, 17:00 – passt das noch\?$/);
+		expect(g.an).toEqual(expect.arrayContaining(['k-elias']));
+		expect(new Set(g.an).size).toBe(g.an.length);
+		expect(probeAntwort('p-start-probe', 'k-elias')).toBe(true);
+		umkehr();
+		expect(probeGlocke()).toEqual([]);
+		probeAendern('p-start-probe', eingabeProbe);
+		probeAbsagen('p-start-probe');
+		expect(probeGlocke()).toEqual([]);
 	});
 
 	it('Review K2: bei „Sonstiges“ steht in der Glocke neutral „Extra-Dienst“, nicht der freie Titel', () => {

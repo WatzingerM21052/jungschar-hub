@@ -354,6 +354,18 @@ function einteilungMelden(terminId: string, miniId: string, text: string) {
 	});
 }
 
+/** Name des Dienstes in der Glocke: bei „Sonstiges“ neutral (Review K2). */
+const glockeWas = (art: ExtraDienst['art'], titel: string) =>
+	art === 'sonstiges' ? 'Extra-Dienst' : titel;
+
+/** F4 (#146): Glocken-Text, wenn die Leitung einen Extra-Dienst verschiebt. */
+const verschobenText = (art: ExtraDienst['art'], titel: string, start: string) =>
+	`Verschoben: ${glockeWas(art, titel)} jetzt am ${formatTag(start)}, ${formatUhrzeit(start)}`;
+
+/** F4: Glocken-ID für gemeldete, noch nicht bestätigte Kinder (Absagen räumt sie mit weg). */
+const verschobenId = (terminId: string, miniId?: string) =>
+	`minis-extra:${terminId}:verschoben${miniId ? `:${miniId}` : ''}`;
+
 /** Noch eingeteilte Kinder (ihre Glocke ist offen) eines Extra-Dienstes. */
 const nochEingeteilt = (x: ExtraDienst) =>
 	x.meldungen.filter((m) => m.bestaetigt && m.eingeteilt).map((m) => m.miniId);
@@ -368,11 +380,32 @@ export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
 	const extraVorher = { ...x, anhang: x.anhang && { ...x.anhang } }; // Meldungen ändert Ändern nicht
 	const dateiVorher = anhaenge.get(terminId)?.datei;
 	const textVorher = glockeText(x.art, t.titel, t.start);
+	/*
+	 * F4 (#146, Entscheidung 20.11.): Verschiebt die Leitung Tag oder Uhrzeit,
+	 * bleiben Meldungen und Bestätigungen. Alle bestätigten Kinder sind wieder
+	 * „eingeteilt“ und bekommen „Verschoben: … – passt das?“ mit „Passt“ /
+	 * „Geht nicht“; gemeldete, noch offene bekommen einen Hinweis.
+	 */
+	const verschoben = e.start !== t.start && !abgesagt(terminId);
+	const eingeteiltVorher = nochEingeteilt(x);
 	Object.assign(t, { start: e.start, titel: extraTitel(e.art, e.titel), ort: e.ort.trim() });
 	x.art = e.art;
 	// Review W3: Die Glocke der noch eingeteilten Kinder nennt die neue Zeit.
 	const textNeu = glockeText(x.art, t.titel, t.start);
-	if (textNeu !== textVorher)
+	if (verschoben) {
+		for (const m of x.meldungen) if (m.bestaetigt) m.eingeteilt = true;
+		const text = `${verschobenText(x.art, t.titel, t.start)} – passt das?`;
+		for (const miniId of nochEingeteilt(x)) einteilungMelden(terminId, miniId, text);
+		for (const m of x.meldungen)
+			if (!m.bestaetigt && !m.abgelehnt)
+				glockeMelden({
+					id: verschobenId(terminId, m.miniId),
+					art: 'minis',
+					text: verschobenText(x.art, t.titel, t.start),
+					pfad: `/minis?bereich=vertretung#extra-${terminId}`,
+					an: kennungenFuerKind(m.miniId)
+				});
+	} else if (textNeu !== textVorher)
 		for (const miniId of nochEingeteilt(x)) einteilungMelden(terminId, miniId, textNeu);
 	x.gesucht = e.gesucht;
 	const notiz = e.notiz?.trim();
@@ -395,8 +428,17 @@ export function extraAendern(terminId: string, e: ExtraEingabe): Umkehr | null {
 		if (x.anhang === undefined) delete x.anhang;
 		if (dateiVorher) anhangSetzen(terminId, dateiVorher);
 		else anhangEntfernen(terminId);
+		if (verschoben) {
+			// F4: Wer erst durchs Verschieben eingeteilt wurde, ist es wieder nicht.
+			for (const m of x.meldungen)
+				if (m.eingeteilt && !eingeteiltVorher.includes(m.miniId)) {
+					delete m.eingeteilt;
+					meldungenEntfernen(glockeId(terminId, m.miniId));
+				}
+			meldungenEntfernen(verschobenId(terminId));
+		}
 		// Nur wer jetzt noch eingeteilt ist: Nach „Passt“ kommt keine Glocke zurück.
-		if (textNeu !== textVorher)
+		if (verschoben || textNeu !== textVorher)
 			for (const miniId of nochEingeteilt(x)) einteilungMelden(terminId, miniId, textVorher);
 	};
 }
@@ -479,16 +521,40 @@ export function probeAnsetzen(e: ProbeEingabe): { id: string; umkehr: Umkehr } |
 	};
 }
 
+/** F4: Glocken-ID „Probe verschoben“, eine je Termin. */
+const probeGlockeId = (terminId: string) => `minis-probe:${terminId}:verschoben`;
+
+/**
+ * F4 (#146): Verschiebt die Leitung Tag oder Uhrzeit, bleiben die Antworten;
+ * die Familien aller Kinder, die schon geantwortet haben, bekommen eine
+ * Glocke (eine je Termin, ohne Namen und ohne den frei getippten Titel) und
+ * können die Antwort unter „Meine Wochen“ ändern.
+ */
 export function probeAendern(terminId: string, e: ProbeEingabe): Umkehr | null {
 	const t = terminVon(terminId);
 	if (!darfPlanFuehren() || !t?.probe || !probeGueltig(e)) return null;
 	const vorher: KalenderTermin = { ...t }; // flach genug: nur Skalare werden geändert
+	const verschoben = e.start !== t.start && !abgesagt(terminId);
+	const glockeVorher = demo.meldungen.find((m) => m.id === probeGlockeId(terminId));
 	Object.assign(t, { start: e.start, titel: e.titel.trim(), ort: e.ort.trim(), probe: e.art });
 	if (e.ende) t.ende = e.ende;
 	else delete t.ende;
+	if (verschoben)
+		glockeMelden({
+			id: probeGlockeId(terminId),
+			art: 'minis',
+			text: `Verschoben: ${PROBE_WORT[e.art]} jetzt am ${formatTag(t.start)}, ${formatUhrzeit(t.start)} – passt das noch?`,
+			pfad: '/minis?bereich=meine',
+			an: demo.minisProbenAntworten
+				.filter((a) => a.terminId === terminId)
+				.flatMap((a) => kennungenFuerKind(a.miniId))
+		});
 	return () => {
 		Object.assign(t, vorher);
 		if (vorher.ende === undefined) delete t.ende;
+		if (!verschoben) return;
+		meldungenEntfernen(probeGlockeId(terminId));
+		if (glockeVorher) demo.meldungen = [...demo.meldungen, glockeVorher];
 	};
 }
 
@@ -496,6 +562,8 @@ export function probeAbsagen(terminId: string): Umkehr | null {
 	const t = terminVon(terminId);
 	if (!darfPlanFuehren() || !t?.probe || abgesagt(terminId)) return null;
 	demo.abgesagt.push(terminId);
+	// F4: Ein „verschoben“ passt zu einer abgesagten Probe nicht mehr.
+	meldungenEntfernen(probeGlockeId(terminId));
 	return () => {
 		demo.abgesagt = demo.abgesagt.filter((id) => id !== terminId);
 	};
