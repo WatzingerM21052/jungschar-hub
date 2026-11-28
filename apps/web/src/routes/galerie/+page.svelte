@@ -131,6 +131,7 @@
 {#if oeffentlich}
 	<Bestaetigung
 		bind:offen={frageOffen}
+		rueckmeldung="senden"
 		titel="„{oeffentlich.titel}“ öffentlich machen?"
 		bestaetigenText="Ja, öffentlich"
 		gefaehrlich

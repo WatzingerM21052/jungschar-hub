@@ -3,7 +3,7 @@
 	import { asset } from '$app/paths';
 	import { fundBild } from '#lib/bilder.ts';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -84,11 +84,21 @@
 			{:else if demo.fundGemeldet.includes(f.id)}
 				<p class="status">
 					Danke! Die Leitung meldet sich wegen der Übergabe.
-					<Knopf variante="leise" onclick={() => fundMeldungZurueckziehen(f.id)}>Zurücknehmen</Knopf
+					<ErfolgKnopf
+						art="entfernen"
+						ansage="Zurückgenommen"
+						variante="leise"
+						onaktion={() => fundMeldungZurueckziehen(f.id)}>Zurücknehmen</ErfolgKnopf
 					>
 				</p>
 			{:else}
-				<Knopf variante="neben" class="unten" onclick={() => melde(f)}>Das gehört uns!</Knopf>
+				<ErfolgKnopf
+					art="senden"
+					ansage="Gemeldet"
+					variante="neben"
+					class="unten"
+					onaktion={() => melde(f)}>Das gehört uns!</ErfolgKnopf
+				>
 			{/if}
 		</li>
 	{/each}

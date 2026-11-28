@@ -71,6 +71,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="senden"
 	{titel}
 	bestaetigenText="Senden"
 	abbrechenText="Abbrechen"

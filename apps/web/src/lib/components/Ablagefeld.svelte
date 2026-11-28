@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import Knopf from './Knopf.svelte';
+	import ErfolgKnopf from './ErfolgKnopf.svelte';
 
 	/*
 	 * Ablagefeld für eine Datei (Rework P9f2b §0b.4) statt des Dateiknopfs des
@@ -55,7 +55,13 @@
 		<div class="gewaehlt">
 			<Icon name="paperclip" groesse={18} />
 			<span class="name">{name}</span>
-			<Knopf variante="leise" aria-label="Entfernen: {name}" onclick={entfernen}>Entfernen</Knopf>
+			<ErfolgKnopf
+				art="entfernen"
+				ansage="Entfernt"
+				variante="leise"
+				aria-label="Entfernen: {name}"
+				onaktion={entfernen}>Entfernen</ErfolgKnopf
+			>
 		</div>
 	{:else}
 		<label

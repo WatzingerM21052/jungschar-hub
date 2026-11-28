@@ -6,6 +6,7 @@
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
@@ -166,7 +167,9 @@
 					{#if zugesagt}
 						<StatusChip status="offen" />
 					{:else}
-						<Knopf variante="haupt" onclick={() => (zugesagt = true)}>Zusagen</Knopf>
+						<ErfolgKnopf ansage="Zugesagt" variante="haupt" onaktion={() => (zugesagt = true)}
+							>Zusagen</ErfolgKnopf
+						>
 					{/if}
 				{/snippet}
 			</Zeile>
@@ -237,6 +240,41 @@
 		</div>
 	</section>
 
+	<!-- Haken app-weit (28.11.): je Handlung eine eigene, ruhige Rückmeldung. -->
+	<section class="abschnitt" aria-labelledby="m-rueckmeldung">
+		<h2 id="m-rueckmeldung">Rückmeldung am Knopf</h2>
+		<div class="rueckmeldungen">
+			<div class="karte stapel-zeile">
+				<span class="leise">Speichern, Ändern, Eintragen</span>
+				<div>
+					<ErfolgKnopf variante="haupt" onaktion={() => {}}>Speichern</ErfolgKnopf>
+				</div>
+			</div>
+			<div class="karte stapel-zeile">
+				<span class="leise">Löschen, Absagen, Zurückziehen</span>
+				<div>
+					<ErfolgKnopf variante="gefahr" art="entfernen" ansage="Gelöscht" onaktion={() => {}}
+						>Löschen</ErfolgKnopf
+					>
+				</div>
+			</div>
+			<div class="karte stapel-zeile">
+				<span class="leise">Senden, Veröffentlichen, Melden</span>
+				<div>
+					<ErfolgKnopf variante="haupt" art="senden" onaktion={() => {}}>Info schicken</ErfolgKnopf>
+				</div>
+			</div>
+			<div class="karte stapel-zeile">
+				<span class="leise">Große Momente</span>
+				<div>
+					<ErfolgKnopf variante="haupt" art="feiern" onaktion={() => {}}
+						>Plan veröffentlichen</ErfolgKnopf
+					>
+				</div>
+			</div>
+		</div>
+	</section>
+
 	<section class="abschnitt" aria-labelledby="m-abstand">
 		<h2 id="m-abstand">Abstände</h2>
 		<div class="raster">
@@ -255,6 +293,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
+	rueckmeldung="entfernen"
 	titel="Ich kann nicht"
 	bestaetigenText="Absagen"
 	onbestaetigen={() => {}}
@@ -284,6 +323,11 @@
 		gap: var(--abstand-karten);
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 		align-items: start;
+	}
+	.rueckmeldungen {
+		display: grid;
+		gap: var(--abstand-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 	}
 	.karte {
 		background: var(--flaeche);
