@@ -133,6 +133,32 @@ describe('ErfolgKnopf', () => {
 		ziel.remove();
 	});
 
+	it('setzt die Aktion den Fokus selbst (auch nach await), bleibt er dort statt auf dem Ersatzziel', async () => {
+		const ziel = document.createElement('h2');
+		ziel.tabIndex = -1;
+		const eigenes = document.createElement('h2');
+		eigenes.tabIndex = -1;
+		document.body.append(ziel, eigenes);
+		const { unmount } = await render(ErfolgKnopf, {
+			art: 'feiern',
+			dauer: 50,
+			fokusZiel: () => ziel,
+			onaktion: async () => {
+				unmount();
+				await Promise.resolve();
+				eigenes.focus();
+			},
+			children: text('Ich kann')
+		});
+		(knopf().element() as HTMLElement).focus();
+		await knopf().click();
+		await expect.poll(() => document.activeElement).toBe(eigenes);
+		await new Promise((r) => setTimeout(r, 100));
+		expect(document.activeElement).toBe(eigenes);
+		ziel.remove();
+		eigenes.remove();
+	});
+
 	it('weniger Bewegung: Haken sofort ohne Übergang, kürzer', async () => {
 		const echt = window.matchMedia.bind(window);
 		vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>

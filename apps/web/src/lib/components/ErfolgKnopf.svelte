@@ -82,7 +82,7 @@
 		onlaeuft?: (an: boolean) => void;
 		/** Wohin der Fokus nach der Aktion geht, wenn der Knopf verschwindet. */
 		fokusZiel?: () => HTMLElement | null | undefined;
-		onaktion: () => void;
+		onaktion: () => void | Promise<unknown>;
 		children: Snippet;
 	} = $props();
 
@@ -95,15 +95,20 @@
 	/** Läuft die Aktion erst nach der Anzeige (also nicht `zuerst`)? */
 	let ausstehend = false;
 
-	/** Aktion ausführen; hatte der Knopf den Fokus und ist er danach weg, Fokus aufs Ziel. */
+	/**
+	 * Aktion ausführen; hatte der Knopf den Fokus und ist er danach verloren
+	 * (Knopf abgebaut oder Fokus auf `body`), Fokus aufs Ziel. Setzt die Aktion
+	 * den Fokus selbst (z. B. auf die nächste Überschrift), bleibt er dort.
+	 */
 	async function ausfuehren(el: HTMLElement) {
 		const hatteFokus = document.activeElement === el;
 		const ziel = fokusZiel?.() ?? el.parentElement?.closest<HTMLElement>('[tabindex="-1"]');
-		onaktion();
+		await onaktion();
 		if (!hatteFokus) return;
 		await tick();
-		const weg = !el.isConnected || document.activeElement === document.body;
-		if (weg && ziel?.isConnected) ziel.focus();
+		const aktiv = document.activeElement;
+		const verloren = !aktiv || aktiv === document.body || !aktiv.isConnected;
+		if (verloren && ziel?.isConnected) ziel.focus();
 	}
 
 	function klick(ev: MouseEvent) {
