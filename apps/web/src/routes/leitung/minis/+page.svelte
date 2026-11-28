@@ -990,8 +990,11 @@
 		}
 	}
 	.werkzeug {
-		padding-bottom: var(--abstand-4);
 		overflow-x: auto;
+		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-
+		   Bereich ihn ab; der negative Rand hält den Inhalt an seiner Stelle. */
+		padding: 6px 0 var(--abstand-4);
+		margin-top: -6px;
 		scrollbar-width: none;
 	}
 	/* Bühne: Namensmarken der Woche, umbrechend. */

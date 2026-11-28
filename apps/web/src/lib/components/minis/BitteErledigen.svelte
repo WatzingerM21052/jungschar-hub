@@ -528,6 +528,10 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
+	}
+	/* Die Karte schneidet ab (runde Ecken): Fokusring nach innen. */
+	.weitere:focus-visible {
+		outline-offset: -4px;
 		transition: background-color 0.15s;
 	}
 	.weitere:is(:hover, :focus-visible) {

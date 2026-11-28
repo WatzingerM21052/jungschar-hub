@@ -232,6 +232,8 @@
 	.fuss {
 		display: flex;
 		justify-content: center;
+		/* Platz für den Fokusring, die Karte schneidet ab (runde Ecken). */
+		padding: 6px 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.unsichtbar {

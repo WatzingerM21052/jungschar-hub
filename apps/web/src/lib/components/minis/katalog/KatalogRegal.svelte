@@ -100,10 +100,11 @@
 		display: flex;
 		align-items: stretch;
 		gap: var(--abstand-2);
-		max-width: 100%;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
-		padding: var(--abstand-1) 2px var(--abstand-2);
+		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-Bereich ihn ab. */
+		padding: 6px 6px var(--abstand-2);
+		max-width: 100%;
 		scrollbar-width: thin;
 	}
 	.reihe {

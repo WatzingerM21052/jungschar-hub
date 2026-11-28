@@ -278,6 +278,10 @@
 	.text {
 		min-height: 0;
 		overflow-y: auto;
+		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-
+		   Bereich ihn ab; der negative Rand hält den Inhalt an seiner Stelle. */
+		padding: 6px;
+		margin: -6px;
 		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;

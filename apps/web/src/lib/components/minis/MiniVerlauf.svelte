@@ -286,7 +286,7 @@
 		gap: var(--abstand-3);
 		min-width: 0;
 		padding-bottom: var(--abstand-4);
-		overflow: hidden;
+		/* Kein overflow: hidden – es schnitt Fokusringe ab; der Kopf rundet selbst. */
 		border: 1px solid var(--glas-rand);
 		border-radius: var(--radius-gross);
 		background: var(--glas);
@@ -300,6 +300,7 @@
 		align-items: center;
 		gap: var(--abstand-3);
 		padding: var(--abstand-4);
+		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		background: linear-gradient(160deg, var(--team), var(--team-hell));
 		color: #ffffff;
 	}
