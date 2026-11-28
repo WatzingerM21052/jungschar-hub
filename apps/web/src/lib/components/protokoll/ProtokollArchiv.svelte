@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import {
 		archivEintraege,
@@ -72,7 +73,9 @@
 		zu einem Kind zeigt noch das Protokoll des Kindes, alle stehen in der Datei.
 	</p>
 	<div class="knoepfe">
-		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>
+		<ErfolgKnopf zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
+			>Archiv herunterladen (JSON)</ErfolgKnopf
+		>
 	</div>
 
 	{#if loeschbar > 0}
@@ -91,6 +94,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
+	rueckmeldung="entfernen"
 	titel="Alte Einträge löschen?"
 	bestaetigenText="Endgültig löschen"
 	gefaehrlich
@@ -103,7 +107,9 @@
 			: `Diese ${imDialog} Einträge werden endgültig gelöscht.`} Vorher das Archiv herunterladen?
 	</p>
 	<div class="im-dialog">
-		<Knopf onclick={archivSpeichern}>Archiv herunterladen (JSON)</Knopf>
+		<ErfolgKnopf zuerst ansage="Heruntergeladen" onaktion={archivSpeichern}
+			>Archiv herunterladen (JSON)</ErfolgKnopf
+		>
 	</div>
 	{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
 </Bestaetigung>

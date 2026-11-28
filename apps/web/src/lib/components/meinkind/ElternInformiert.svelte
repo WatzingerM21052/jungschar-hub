@@ -194,6 +194,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
+	rueckmeldung="speichern"
 	titel={aendern ? `Was sieht ${kontoName(aendern.kontoId)}?` : 'Link für die Eltern erzeugen'}
 	bestaetigenText={aendern ? 'Speichern' : 'Link erzeugen'}
 	onbestaetigen={speichern}
@@ -228,6 +229,7 @@
 
 <Bestaetigung
 	bind:offen={anmerkungOffen}
+	rueckmeldung="entfernen"
 	titel="Anmerkung löschen?"
 	bestaetigenText="Löschen"
 	gefaehrlich
@@ -246,6 +248,7 @@
 
 <Bestaetigung
 	bind:offen={loesenOffen}
+	rueckmeldung="entfernen"
 	titel="Kopplung lösen?"
 	bestaetigenText="Kopplung lösen"
 	gefaehrlich

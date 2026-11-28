@@ -90,6 +90,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="senden"
 	titel={bereich === 'allergie' ? 'Allergie ändern' : 'Erlaubnis ändern'}
 	bestaetigenText="Vorschlag eintragen"
 	{pruefen}

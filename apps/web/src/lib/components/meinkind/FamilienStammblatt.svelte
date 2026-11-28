@@ -5,6 +5,7 @@
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -165,11 +166,12 @@
 					</p>
 				</div>
 				<div class="knoepfe">
-					<Knopf
+					<ErfolgKnopf
+						ansage="Bestätigt"
 						variante="haupt"
-						onclick={() => {
+						onaktion={() => {
 							if (datenBestaetigen(kind.id, stichtag)) melden('Danke, bestätigt.');
-						}}>Ja, alles aktuell</Knopf
+						}}>Ja, alles aktuell</ErfolgKnopf
 					>
 					<Knopf onclick={ansehen}>Ansehen</Knopf>
 				</div>

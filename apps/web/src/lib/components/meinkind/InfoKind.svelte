@@ -6,6 +6,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
@@ -208,7 +209,13 @@
 					<p class="leise klein">Gespeichert am {datumText(kopplung.anmerkung.am)}.</p>
 				{/if}
 				<div class="aktion">
-					<Knopf variante="haupt" type="submit">Speichern</Knopf>
+					<ErfolgKnopf
+						ansage="Gespeichert"
+						pruefen={() => !anmerkungFehler(text)}
+						onaktion={speichern}
+						variante="haupt"
+						type="submit">Speichern</ErfolgKnopf
+					>
 					{#if kopplung.anmerkung}
 						<Knopf variante="gefahr" onclick={() => (loeschenOffen = true)}>Löschen</Knopf>
 					{/if}
@@ -220,6 +227,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
+	rueckmeldung="entfernen"
 	titel="Anmerkung löschen?"
 	bestaetigenText="Löschen"
 	gefaehrlich

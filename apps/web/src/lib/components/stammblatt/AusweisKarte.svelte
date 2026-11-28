@@ -90,6 +90,7 @@
 {#if entfernen}
 	<Bestaetigung
 		bind:offen={entfernenOffen}
+		rueckmeldung="entfernen"
 		titel="Abzeichen entfernen?"
 		bestaetigenText="Ja, entfernen"
 		gefaehrlich

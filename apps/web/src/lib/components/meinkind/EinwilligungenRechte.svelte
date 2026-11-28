@@ -4,6 +4,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
@@ -224,10 +225,11 @@
 							onclick={oeffneWiderruf}>Widerrufen…</Knopf
 						>
 					{:else}
-						<Knopf
+						<ErfolgKnopf
+							ansage="Eingewilligt"
 							aria-label="{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}: Gesundheitsdaten"
-							onclick={() => zustimmen('gesundheit')}
-							>{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}</Knopf
+							onaktion={() => zustimmen('gesundheit')}
+							>{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}</ErfolgKnopf
 						>
 					{/if}
 				{/if}
@@ -263,10 +265,16 @@
 			{#if einladung}
 				<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
 				<div class="aktion">
-					<Knopf variante="leise" onclick={einladen}>Neuen Link erzeugen</Knopf>
+					<ErfolgKnopf ansage="Neuer Link erzeugt" variante="leise" onaktion={einladen}
+						>Neuen Link erzeugen</ErfolgKnopf
+					>
 				</div>
 			{:else}
-				<div class="aktion"><Knopf onclick={einladen}>Zweites Elternteil einladen</Knopf></div>
+				<div class="aktion">
+					<ErfolgKnopf art="senden" ansage="Einladung erstellt" onaktion={einladen}
+						>Zweites Elternteil einladen</ErfolgKnopf
+					>
+				</div>
 			{/if}
 		</section>
 	{/if}
@@ -310,6 +318,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
+	rueckmeldung="entfernen"
 	titel="Gesundheitsdaten widerrufen?"
 	bestaetigenText="Widerrufen"
 	gefaehrlich
@@ -336,6 +345,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
+	rueckmeldung="senden"
 	titel="Löschung beantragen?"
 	bestaetigenText="Löschung beantragen"
 	gefaehrlich

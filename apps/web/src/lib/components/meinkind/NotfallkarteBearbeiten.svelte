@@ -103,6 +103,7 @@
 	>
 	<Bestaetigung
 		bind:offen={einwilligenOffen}
+		rueckmeldung="speichern"
 		titel="Gesundheitsdaten freigeben?"
 		bestaetigenText="Einwilligen"
 		onbestaetigen={eingewilligt}
@@ -114,6 +115,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="speichern"
 	titel="Notfallkarte von {kind.vorname}"
 	bestaetigenText="Speichern"
 	{pruefen}

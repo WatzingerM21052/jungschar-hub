@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import FotosDialog from '#lib/components/meinkind/FotosDialog.svelte';
@@ -83,7 +84,12 @@
 		Gesundheitsdaten und Fotos lassen sich später unten bei den Einwilligungen ändern.
 	</p>
 	<div class="aktion">
-		<Knopf variante="haupt" onclick={bestaetigen}>Bestätigen</Knopf>
+		<ErfolgKnopf
+			ansage="Bestätigt"
+			pruefen={() => datenschutz}
+			variante="haupt"
+			onaktion={bestaetigen}>Bestätigen</ErfolgKnopf
+		>
 	</div>
 </section>
 

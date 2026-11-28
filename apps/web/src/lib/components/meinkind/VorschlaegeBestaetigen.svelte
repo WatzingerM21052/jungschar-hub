@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { vorschlagAblehnen, vorschlagBestaetigen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -16,6 +17,11 @@
 
 	let ablehnen = $state<Vorschlag | null>(null);
 	let ablehnenOffen = $state(false);
+	/** Zeile, deren Hauptknopf gerade seine Rückmeldung zeigt: Nachbarknopf gesperrt. */
+	let laeuft = $state<string | null>(null);
+	const laeuftIn = (id: string) => (an: boolean) => {
+		laeuft = an ? id : laeuft === id ? null : laeuft;
+	};
 	const uid = $props.id();
 </script>
 
@@ -34,15 +40,19 @@
 					<span class="von">· vorgeschlagen von {v.vonName} am {datumText(v.datum)}</span>
 				</p>
 				<div class="knoepfe">
-					<Knopf
+					<ErfolgKnopf
 						aria-describedby="vorschlag-{v.id}"
-						onclick={() => {
+						ansage="Bestätigt"
+						onlaeuft={laeuftIn(v.id)}
+						onaktion={() => {
 							if (vorschlagBestaetigen(kind.id, v.id)) melden('Danke, bestätigt.');
-						}}>Passt so</Knopf
+						}}>Passt so</ErfolgKnopf
 					>
 					<Knopf
 						aria-describedby="vorschlag-{v.id}"
+						aria-disabled={laeuft === v.id || undefined}
 						onclick={() => {
+							if (laeuft === v.id) return;
 							ablehnen = v;
 							ablehnenOffen = true;
 						}}>Stimmt nicht</Knopf
@@ -56,6 +66,7 @@
 {#if ablehnen}
 	<Bestaetigung
 		bind:offen={ablehnenOffen}
+		rueckmeldung="entfernen"
 		titel="Vorschlag ablehnen?"
 		bestaetigenText="Ablehnen"
 		onbestaetigen={() => {

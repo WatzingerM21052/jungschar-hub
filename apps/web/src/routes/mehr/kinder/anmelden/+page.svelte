@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -110,6 +111,11 @@
 	function zumCodeZurueck(fehler?: string) {
 		schritt = 'code';
 		codeFehler = fehler;
+	}
+
+	/** Für die Rückmeldung am Knopf: Passt alles, damit die Anmeldung rausgeht? */
+	function anmeldungVollstaendig() {
+		return !!vorname.trim() && !!nachname.trim() && !(geburtsdatum && geburtsdatum > heute);
 	}
 
 	function abschicken() {
@@ -219,7 +225,14 @@
 				{/snippet}
 			</Feld>
 			<div class="aktion">
-				<Knopf variante="haupt" type="submit">Anmeldung abschicken</Knopf>
+				<ErfolgKnopf
+					art="senden"
+					ansage="Anmeldung abgeschickt"
+					pruefen={anmeldungVollstaendig}
+					onaktion={abschicken}
+					variante="haupt"
+					type="submit">Anmeldung abschicken</ErfolgKnopf
+				>
 				<Knopf variante="leise" type="button" onclick={() => zumCodeZurueck()}>Zurück</Knopf>
 			</div>
 		</form>

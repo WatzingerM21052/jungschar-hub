@@ -173,6 +173,7 @@
 {#if kind}
 	<Bestaetigung
 		bind:offen={freigebenOffen}
+		rueckmeldung="senden"
 		titel="Protokoll von {vorname} freigeben?"
 		bestaetigenText="Freigeben"
 		{pruefen}
@@ -201,6 +202,7 @@
 
 	<Bestaetigung
 		bind:offen={zuruecknehmenOffen}
+		rueckmeldung="entfernen"
 		titel="Freigabe zurücknehmen?"
 		bestaetigenText="Zurücknehmen"
 		gefaehrlich
