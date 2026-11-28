@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Knopf from '#lib/components/Knopf.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { demo, glRechtFehlt, wechselVorschlagen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -59,10 +59,14 @@
 									wechsel.nachGruppe} vorgeschlagen</span
 							>
 						{:else if ziel && !gesperrt}
-							<Knopf variante="haupt" onclick={() => vorschlagen(kind.id, ziel.id, ziel.name)}
+							<ErfolgKnopf
+								art="senden"
+								ansage="Wechsel vorgeschlagen"
+								variante="haupt"
+								onaktion={() => vorschlagen(kind.id, ziel.id, ziel.name)}
 								>Wechsel vorschlagen<span class="unsichtbar">
 									für {kind.vorname} {kind.nachname}</span
-								></Knopf
+								></ErfolgKnopf
 							>
 						{:else if !ziel}
 							<span class="hinweis">keine passende Gruppe</span>

@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import {
 		ausgehendeWechselAus,
@@ -58,6 +59,11 @@
 
 	let abzulehnen = $state<EingehenderWechsel>();
 	let rueckfrage = $state(false);
+	/** Zeile, deren Hauptknopf gerade seine Rückmeldung zeigt: Nachbarknopf gesperrt. */
+	let laeuft = $state<string | null>(null);
+	const laeuftIn = (id: string) => (an: boolean) => {
+		laeuft = an ? id : laeuft === id ? null : laeuft;
+	};
 	let ueberschrift = $state<HTMLElement>();
 
 	async function nachAenderung() {
@@ -114,11 +120,20 @@
 					</div>
 					{#if !gesperrt}
 						<div class="knoepfe">
-							<Knopf variante="haupt" onclick={() => annehmen(w)}
-								>Annehmen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+							<ErfolgKnopf
+								variante="haupt"
+								ansage="Angenommen"
+								onlaeuft={laeuftIn(w.id)}
+								onaktion={() => annehmen(w)}
+								>Annehmen<span class="unsichtbar">
+									{w.vorname} {w.nachnameInitial}.</span
+								></ErfolgKnopf
 							>
-							<Knopf onclick={() => ablehnenFragen(w)}
-								>Ablehnen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
+							<Knopf
+								aria-disabled={laeuft === w.id || undefined}
+								onclick={() => {
+									if (laeuft !== w.id) ablehnenFragen(w);
+								}}>Ablehnen<span class="unsichtbar"> {w.vorname} {w.nachnameInitial}.</span></Knopf
 							>
 						</div>
 					{/if}
@@ -146,7 +161,11 @@
 					</div>
 					{#if !gesperrt}
 						<div class="knoepfe">
-							<Knopf onclick={() => zurueckziehen(w.id)}>Zurückziehen</Knopf>
+							<ErfolgKnopf
+								art="entfernen"
+								ansage="Zurückgezogen"
+								onaktion={() => zurueckziehen(w.id)}>Zurückziehen</ErfolgKnopf
+							>
 						</div>
 					{/if}
 				</li>
@@ -159,6 +178,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
+	rueckmeldung="entfernen"
 	titel="Wechsel von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

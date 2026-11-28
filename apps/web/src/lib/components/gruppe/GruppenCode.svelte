@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { demo, gruppenCodeErzeugen } from '#lib/demo/zustand.svelte.ts';
 	import { kopieren } from '#lib/kopieren.ts';
@@ -36,7 +37,9 @@
 
 	{#if !eintrag}
 		<div class="knoepfe">
-			<Knopf variante="haupt" onclick={erzeugen}>Code erzeugen</Knopf>
+			<ErfolgKnopf ansage="Code erzeugt" variante="haupt" onaktion={erzeugen}
+				>Code erzeugen</ErfolgKnopf
+			>
 		</div>
 	{:else}
 		<div class={['code', { abgelaufen: !gueltig }]}>
@@ -54,7 +57,9 @@
 				<Knopf onclick={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</Knopf>
 				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erzeugen</Knopf>
 			{:else}
-				<Knopf variante="haupt" onclick={erzeugen}>Neuen Code erzeugen</Knopf>
+				<ErfolgKnopf ansage="Neuer Code erzeugt" variante="haupt" onaktion={erzeugen}
+					>Neuen Code erzeugen</ErfolgKnopf
+				>
 			{/if}
 		</div>
 	{/if}
@@ -63,6 +68,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
+	rueckmeldung="speichern"
 	titel="Neuen Code erzeugen?"
 	bestaetigenText="Neuen Code erzeugen"
 	onbestaetigen={erzeugen}

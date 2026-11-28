@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -220,7 +221,12 @@
 					<span class="beantragt">
 						<span class="marke">Auflösung beantragt</span>
 						{#if darfZurueckziehen}
-							<Knopf variante="leise" onclick={zurueckziehen}>Zurückziehen</Knopf>
+							<ErfolgKnopf
+								art="entfernen"
+								ansage="Zurückgezogen"
+								variante="leise"
+								onaktion={zurueckziehen}>Zurückziehen</ErfolgKnopf
+							>
 						{/if}
 					</span>
 				{:else if mitKindern && !glRechtFehlt('herausnehmen')}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Knopf from '#lib/components/Knopf.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
@@ -73,8 +73,10 @@
 						<span class="info">{restText(e)}</span>
 					</div>
 					{#if admin}
-						<Knopf aria-label="Wiederherstellen: {wasText(e)}" onclick={() => zurueckholen(e)}
-							>Wiederherstellen</Knopf
+						<ErfolgKnopf
+							ansage="Wiederhergestellt"
+							aria-label="Wiederherstellen: {wasText(e)}"
+							onaktion={() => zurueckholen(e)}>Wiederherstellen</ErfolgKnopf
 						>
 					{/if}
 				</li>

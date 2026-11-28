@@ -114,6 +114,7 @@
 		<GruppeBearbeiten gruppe={gewaehlt} knopf={false} bind:offen={bearbeitenOffen} />
 		<Bestaetigung
 			bind:offen={loeschenOffen}
+			rueckmeldung="entfernen"
 			titel="Gruppe {gewaehlt.name} löschen?"
 			bestaetigenText="Löschen"
 			gefaehrlich

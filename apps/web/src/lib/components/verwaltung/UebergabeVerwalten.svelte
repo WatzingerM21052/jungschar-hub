@@ -223,6 +223,7 @@
 
 <Bestaetigung
 	bind:offen={beantragenOffen}
+	rueckmeldung="senden"
 	titel="Admin-Übergabe beantragen"
 	bestaetigenText="Beantragen"
 	pruefen={beantragenPruefen}
@@ -253,6 +254,7 @@
 {#if antrag}
 	<Bestaetigung
 		bind:offen={bestaetigenOffen}
+		rueckmeldung="senden"
 		titel="Antrag bestätigen?"
 		bestaetigenText="Bestätigen"
 		onbestaetigen={bestaetigen}
@@ -264,6 +266,7 @@
 
 	<Bestaetigung
 		bind:offen={zurueckOffen}
+		rueckmeldung="entfernen"
 		titel="Antrag zurückziehen?"
 		bestaetigenText="Zurückziehen"
 		gefaehrlich
@@ -274,6 +277,7 @@
 
 	<Bestaetigung
 		bind:offen={widerOffen}
+		rueckmeldung="entfernen"
 		titel="Dem Antrag widersprechen?"
 		bestaetigenText="Widersprechen"
 		gefaehrlich
@@ -287,6 +291,7 @@
 {#if sperreAntrag}
 	<Bestaetigung
 		bind:offen={sperreOffen}
+		rueckmeldung="speichern"
 		titel="Sperre aufheben?"
 		bestaetigenText="Sperre aufheben"
 		gefaehrlich={mitRolle}

@@ -600,6 +600,7 @@
 
 	<Bestaetigung
 		bind:offen={zuweisenOffen}
+		rueckmeldung="speichern"
 		titel="{gewaehlt.name} eine Gruppe zuweisen"
 		bestaetigenText="Zuweisen"
 		pruefen={zuweisenPruefen}
@@ -623,6 +624,7 @@
 
 	<Bestaetigung
 		bind:offen={rolleOffen}
+		rueckmeldung="entfernen"
 		titel="{gewaehlt.name} die Rolle nehmen?"
 		bestaetigenText="Rolle nehmen"
 		gefaehrlich
@@ -633,6 +635,7 @@
 
 	<Bestaetigung
 		bind:offen={herabOffen}
+		rueckmeldung="entfernen"
 		titel="{gewaehlt.name} herabstufen?"
 		bestaetigenText="Herabstufen"
 		gefaehrlich
@@ -643,6 +646,7 @@
 
 	<Bestaetigung
 		bind:offen={ernennenOffen}
+		rueckmeldung="feiern"
 		titel="{gewaehlt.name} zum Admin machen?"
 		bestaetigenText="Zum Admin machen"
 		pruefen={ernennenPruefen}
@@ -721,6 +725,7 @@
 
 	<Bestaetigung
 		bind:offen={wahlOffen}
+		rueckmeldung="feiern"
 		titel="Wie soll es weitergehen?"
 		bestaetigenText="Weitergeben"
 		pruefen={wahlPruefen}
@@ -750,6 +755,7 @@
 
 <Bestaetigung
 	bind:offen={abgebenOffen}
+	rueckmeldung="entfernen"
 	titel="Ursprungs-Rolle abgeben?"
 	bestaetigenText="Abgeben"
 	gefaehrlich
@@ -760,6 +766,7 @@
 
 <Bestaetigung
 	bind:offen={neuOffen}
+	rueckmeldung="speichern"
 	titel="Person hinzufügen"
 	bestaetigenText="Hinzufügen"
 	pruefen={neuPruefen}

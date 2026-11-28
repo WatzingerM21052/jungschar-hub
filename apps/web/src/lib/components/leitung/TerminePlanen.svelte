@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
@@ -142,14 +143,28 @@
 		frage = { art, termin };
 		frageOffen = true;
 	}
-	const fragenText: Record<Frage, { titel: string; knopf: string; gefaehrlich: boolean }> = {
-		absagen: { titel: 'Termin absagen?', knopf: 'Ja, absagen', gefaehrlich: true },
+	const fragenText: Record<
+		Frage,
+		{ titel: string; knopf: string; gefaehrlich: boolean; art: RueckArt }
+	> = {
+		absagen: {
+			titel: 'Termin absagen?',
+			knopf: 'Ja, absagen',
+			gefaehrlich: true,
+			art: 'entfernen'
+		},
 		zuruecknehmen: {
 			titel: 'Absage zurücknehmen?',
 			knopf: 'Ja, findet statt',
-			gefaehrlich: false
+			gefaehrlich: false,
+			art: 'speichern'
 		},
-		loeschen: { titel: 'Termin löschen?', knopf: 'Ja, löschen', gefaehrlich: true }
+		loeschen: {
+			titel: 'Termin löschen?',
+			knopf: 'Ja, löschen',
+			gefaehrlich: true,
+			art: 'entfernen'
+		}
 	};
 	function ausfuehren() {
 		if (!frage) return;
@@ -313,6 +328,7 @@
 
 <Bestaetigung
 	bind:offen={fragen}
+	rueckmeldung="speichern"
 	titel="Termin speichern?"
 	bestaetigenText="Speichern"
 	onbestaetigen={speichern}
@@ -327,6 +343,7 @@
 	{@const f = fragenText[frage.art]}
 	<Bestaetigung
 		bind:offen={frageOffen}
+		rueckmeldung={f.art}
 		titel={f.titel}
 		bestaetigenText={f.knopf}
 		gefaehrlich={f.gefaehrlich}

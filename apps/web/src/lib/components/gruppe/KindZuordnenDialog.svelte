@@ -70,6 +70,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="speichern"
 	titel="{kind.vorname} einer Gruppe zuordnen"
 	bestaetigenText="Zuordnen"
 	{pruefen}

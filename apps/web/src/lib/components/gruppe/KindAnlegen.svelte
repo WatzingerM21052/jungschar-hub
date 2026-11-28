@@ -103,6 +103,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="feiern"
 	titel="Kind anlegen"
 	bestaetigenText="Anlegen"
 	{pruefen}

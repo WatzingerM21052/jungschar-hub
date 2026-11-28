@@ -131,6 +131,7 @@
 
 <Bestaetigung
 	bind:offen={fragen}
+	rueckmeldung="feiern"
 	titel="Abzeichen vergeben?"
 	bestaetigenText="Ja, vergeben"
 	onbestaetigen={vergeben}

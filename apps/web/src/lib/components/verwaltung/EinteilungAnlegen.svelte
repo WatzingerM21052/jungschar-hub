@@ -104,6 +104,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung={leer ? undefined : 'speichern'}
 	titel="{person.name} für eine Aktion einteilen"
 	bestaetigenText={leer ? 'Verstanden' : 'Einteilen'}
 	{pruefen}
