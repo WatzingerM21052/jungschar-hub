@@ -49,6 +49,7 @@
 	type Variante = 'haupt' | 'neben' | 'leise' | 'gefahr';
 	let {
 		variante = 'neben',
+		class: klasse,
 		art = 'speichern',
 		ton,
 		ansage,
@@ -107,6 +108,10 @@
 
 	function klick(ev: MouseEvent) {
 		const el = ev.currentTarget as HTMLElement;
+		// `type="submit"`: Der Knopf übernimmt das Absenden selbst (`onaktion`),
+		// damit die Rückmeldung vorher läuft. Enter im Formular löst ebenfalls
+		// diesen Klick aus, das native Absenden bleibt deshalb immer aus.
+		if (el instanceof HTMLButtonElement && el.type === 'submit') ev.preventDefault();
 		if (erfolgt || gesperrt) return;
 		if (ms <= 0 || (pruefen && !pruefen())) {
 			void ausfuehren(el);
@@ -143,6 +148,7 @@
 <Knopf
 	{variante}
 	class={[
+		klasse,
 		'erfolg-knopf',
 		erfolgt && 'erfolgt',
 		erfolgt && `erfolg-${tonWirk}`,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import '#lib/design/tokens.css';
@@ -253,6 +253,44 @@ describe('ErfolgKnopf', () => {
 			await knopf().click();
 			expect(knopf().element().classList.contains('erfolgt')).toBe(true);
 			await expect.poll(() => onaktion.mock.calls.length, { timeout: 1500 }).toBe(1);
+		});
+
+		it('eigene Klasse der Seite bleibt, die Erfolgs-Klassen gehen nicht verloren', async () => {
+			await render(ErfolgKnopf, {
+				class: 'unten',
+				dauer: 300,
+				onaktion: vi.fn(),
+				children: text('Ich kann')
+			});
+			await knopf().click();
+			const k = knopf().element();
+			expect(k.classList.contains('unten')).toBe(true);
+			expect(k.classList.contains('erfolg-knopf')).toBe(true);
+			expect(k.classList.contains('erfolgt')).toBe(true);
+		});
+
+		it('type="submit": kein natives Absenden, Enter im Feld läuft über die Rückmeldung', async () => {
+			const form = document.createElement('form');
+			const absenden = vi.fn((e: Event) => e.preventDefault());
+			form.addEventListener('submit', absenden);
+			form.innerHTML = '<input aria-label="Name" /><input aria-label="Ort" />';
+			document.body.append(form);
+			const onaktion = vi.fn();
+			try {
+				await render(ErfolgKnopf, {
+					target: form,
+					props: { type: 'submit', art: 'senden', dauer: 300, onaktion, children: text('Ich kann') }
+				});
+				const feld = form.querySelector('input')!;
+				feld.focus();
+				await userEvent.keyboard('{Enter}');
+				expect(knopf().element().classList.contains('erfolgt')).toBe(true);
+				expect(absenden).not.toHaveBeenCalled();
+				await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+				expect(absenden).not.toHaveBeenCalled();
+			} finally {
+				form.remove();
+			}
 		});
 
 		it('zuerst: Aktion sofort (Zwischenablage), Haken danach, kein zweites Ausführen', async () => {
