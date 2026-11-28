@@ -18,7 +18,7 @@ import FerienPflege from './FerienPflege.svelte';
 import FerienAbfrageLeitung from './FerienAbfrageLeitung.svelte';
 import FerienAbfrageDialog from './FerienAbfrageDialog.svelte';
 import AbschiedDialog from './AbschiedDialog.svelte';
-import DankesBlatt from './DankesBlatt.svelte';
+import Urkunde from './Urkunde.svelte';
 import MiniVerlauf from './MiniVerlauf.svelte';
 import { verlauf, verlaufSumme } from '#lib/minis/verlauf.ts';
 import { VERLAUF_TESTDATEN } from '#lib/minis/verlauf.testdaten.ts';
@@ -1077,11 +1077,16 @@ describe('MeineMinis: Status unter dem Kind (P9f2b §3.1)', () => {
 	});
 });
 
-describe('DankesBlatt (P9f2b §3.4)', () => {
-	it('Logo, Dank mit Name, Zeitraum, Dienste, Text und Linien', async () => {
-		const { container } = await render(DankesBlatt, {
-			daten: { name: 'Elias', zeitraum: 'September 2022 – Februar 2026', dienste: 47 }
-		});
+describe('Urkunde (P9f2b §3.4 Dankesblatt, Entscheidung 28.11.)', () => {
+	const abschied = {
+		anlass: 'abschied',
+		name: 'Elias',
+		zeitraum: 'September 2022 – Februar 2026',
+		dienste: 47
+	} as const;
+
+	it('Abschied fröhlich: Logo, Dank mit Name, Zeitraum, Dienste, Text und Linien', async () => {
+		const { container } = await render(Urkunde, { daten: abschied, stil: 'froehlich' });
 		await expect.element(page.getByRole('img', { name: 'Jungschar-Zeichen' })).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Danke, Elias!' }))
@@ -1095,13 +1100,33 @@ describe('DankesBlatt (P9f2b §3.4)', () => {
 				)
 			)
 			.toBeVisible();
-		await expect.element(page.getByText('Datum', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Ort, Datum', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Unterschrift', { exact: true })).toBeVisible();
-		expect(container.querySelector(':scope > .dankesblatt')).not.toBeNull();
+		expect(container.querySelector(':scope > .urkunde.stil-froehlich .konfetti')).not.toBeNull();
 	});
 
-	it('ein Dienst: „1 Dienst“', async () => {
-		await render(DankesBlatt, { daten: { name: 'Theo', zeitraum: 'März 2026', dienste: 1 } });
+	it('Abschied feierlich: „Urkunde des Dankes“, Eckzier statt Konfetti', async () => {
+		const { container } = await render(Urkunde, { daten: abschied, stil: 'feierlich' });
+		await expect.element(page.getByText('Urkunde des Dankes')).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Danke, Elias!' }))
+			.toBeVisible();
+		expect(container.querySelectorAll('.stil-feierlich .ecke')).toHaveLength(4);
+		expect(container.querySelector('.konfetti')).toBeNull();
+	});
+
+	it('Aufnahme und Jubiläum: Datum ausgeschrieben, Jahre, „1 Dienst“', async () => {
+		await render(Urkunde, {
+			daten: { anlass: 'aufnahme', name: 'Amelie', seit: '2026-03-01', dienste: 0 },
+			stil: 'feierlich'
+		});
+		await expect.element(page.getByText('Urkunde zur Aufnahme')).toBeVisible();
+		await expect.element(page.getByText('ist seit 1. März 2026 Mini unserer Pfarre')).toBeVisible();
+		await render(Urkunde, {
+			daten: { anlass: 'jubilaeum', name: 'Theo', jahre: 1, dienste: 1 },
+			stil: 'froehlich'
+		});
+		await expect.element(page.getByText('Juhu, 1 Jahr!')).toBeVisible();
 		await expect.element(page.getByText('1 Dienst', { exact: true })).toBeVisible();
 	});
 });

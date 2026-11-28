@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { urkundenAnlaesse } from '#lib/demo/minisUrkunde.svelte.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
@@ -754,6 +755,15 @@
 			: []),
 		...(darfAbschiedMelden(m.id)
 			? [{ text: fuerKind ? 'Hört auf' : 'Ich höre auf', aktion: () => abschiedOeffnen(m.id) }]
+			: []),
+		// Entscheidung 28.11.: Urkunde zu Aufnahme oder Jubiläum (aktive Minis).
+		...(urkundenAnlaesse(m.id).includes('aufnahme')
+			? [
+					{
+						text: 'Urkunde drucken',
+						aktion: () => goto(resolve('/minis/urkunde/[kind]', { kind: m.id }))
+					}
+				]
 			: []),
 		// P9f2b §3.4: Dankesblatt nach bestätigtem Abschied.
 		...(dankesblattDaten(m.id)

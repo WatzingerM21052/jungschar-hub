@@ -473,6 +473,29 @@ export function hoertAuf(kindId: string): string | undefined {
 	return am && am > heute() ? am : undefined;
 }
 
+/**
+ * Erster Dienst eines Minis (Woche, Anwesenheit, bestätigter Extra-Dienst),
+ * optional nur vor `bis`; ohne Dienste der Beginn des ersten Plans. Für
+ * Dankesblatt und Urkunde (Entscheidung 28.11.).
+ */
+export function ersterDienst(kindId: string, bis?: string): string | undefined {
+	const veroeffentlicht = demo.dienstwochen.filter((w) => w.veroeffentlicht);
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur gelesen, kein Zustand
+	const gottesdienstTag = new Map(alleGottesdienste().map((g) => [g.id, g.start.slice(0, 10)]));
+	const tage = [
+		...veroeffentlicht.filter((w) => w.minis.includes(kindId)).map((w) => w.beginn),
+		...demo.minisAnwesenheit
+			.filter((x) => x.da.includes(kindId))
+			.map((x) => gottesdienstTag.get(x.gottesdienstId) ?? ''),
+		...demo.minisExtras
+			.filter((x) => x.meldungen.some((m) => m.miniId === kindId && m.bestaetigt))
+			.map((x) => demo.termine.find((t) => t.id === x.terminId)?.start.slice(0, 10) ?? '')
+	]
+		.filter((t) => t && (bis === undefined || t < bis))
+		.sort();
+	return tage[0] ?? veroeffentlicht.map((w) => w.beginn).sort()[0];
+}
+
 export type DankesblattDaten = { name: string; zeitraum: string; dienste: number };
 
 /**
@@ -489,21 +512,7 @@ export function dankesblattDaten(kindId: string): DankesblattDaten | null {
 	const mini = alleMinisMitEhemaligen().find((m) => m.id === kindId);
 	if (!a || !mini) return null;
 	const ab = demo.minisMerkmale[kindId]?.ausgeschieden?.am ?? a.ab;
-	const veroeffentlicht = demo.dienstwochen.filter((w) => w.veroeffentlicht);
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur gelesen, kein Zustand
-	const gottesdienstTag = new Map(alleGottesdienste().map((g) => [g.id, g.start.slice(0, 10)]));
-	const tage = [
-		...veroeffentlicht.filter((w) => w.minis.includes(kindId)).map((w) => w.beginn),
-		...demo.minisAnwesenheit
-			.filter((x) => x.da.includes(kindId))
-			.map((x) => gottesdienstTag.get(x.gottesdienstId) ?? ''),
-		...demo.minisExtras
-			.filter((x) => x.meldungen.some((m) => m.miniId === kindId && m.bestaetigt))
-			.map((x) => demo.termine.find((t) => t.id === x.terminId)?.start.slice(0, 10) ?? '')
-	]
-		.filter((t) => t && t < ab)
-		.sort();
-	const erster = tage[0] ?? veroeffentlicht.map((w) => w.beginn).sort()[0];
+	const erster = ersterDienst(kindId, ab);
 	return {
 		name: mini.name,
 		zeitraum: dankZeitraum({ ...(erster ? { erster } : {}), ab }),

@@ -20,6 +20,7 @@
 	import Zeile from '#lib/components/Zeile.svelte';
 	import TeamDialog from './TeamDialog.svelte';
 	import SakristeiDialog from './SakristeiDialog.svelte';
+	import { urkundenAnlaesse } from '#lib/demo/minisUrkunde.svelte.ts';
 	import { beiEhemaligen, sakristeiJetzt } from '#lib/demo/minisSakristei.svelte.ts';
 	import { bestandNachGroesse } from '#lib/minis/sakristei.ts';
 	import {
@@ -206,6 +207,15 @@
 			{ text: 'Abwesenheiten', aktion: () => zeitOeffnen(m.id) },
 			{ text: 'Gewandgröße ändern', aktion: () => gewandOeffnen(m.id) },
 			{ text: 'Verlauf', aktion: () => goto(verlaufPfad(m.id)) },
+			// Entscheidung 28.11.: Urkunde zu Aufnahme, Jubiläum oder Abschied.
+			...(urkundenAnlaesse(m.id).length
+				? [
+						{
+							text: 'Urkunde drucken',
+							aktion: () => goto(resolve('/minis/urkunde/[kind]', { kind: m.id }))
+						}
+					]
+				: []),
 			...abschiedEintraege(m.id)
 		];
 	}

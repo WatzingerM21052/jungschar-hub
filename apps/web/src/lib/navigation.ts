@@ -344,7 +344,9 @@ export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = fal
  * Sonst bleibt der Pfad, wie er ist.
  */
 export function navPfad(pfad: string, leitungsSicht: boolean): string {
-	return leitungsSicht && istAktiv('/minis/danke', pfad) ? '/leitung/minis' : pfad;
+	return leitungsSicht && (istAktiv('/minis/danke', pfad) || istAktiv('/minis/urkunde', pfad))
+		? '/leitung/minis'
+		: pfad;
 }
 
 /** Entfernt den Basispfad (z. B. „/jungschar-hub“ auf GitHub Pages) vom aktuellen Pfad. */
