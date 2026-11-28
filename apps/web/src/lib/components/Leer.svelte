@@ -2,6 +2,7 @@
 	import { asset } from '$app/paths';
 	import type { Snippet } from 'svelte';
 	import { leerBild, type LeerBild } from '#lib/bilder.ts';
+	import LeerSzene from './LeerSzene.svelte';
 
 	/*
 	 * Leerzustand mit einer kleinen Illustration aus der Bildwelt (Phase 4):
@@ -24,7 +25,10 @@
 </script>
 
 <div class="leer" role="status">
-	<img src={asset(leerBild(bild))} alt="" width="112" height="112" />
+	<span class="bild">
+		<img src={asset(leerBild(bild))} alt="" width="112" height="112" />
+		<LeerSzene {bild} />
+	</span>
 	<div class="worte">
 		<strong>{titel}</strong>
 		{#if text}<p>{text}</p>{/if}
@@ -43,9 +47,18 @@
 		align-items: center;
 		gap: var(--abstand-3);
 	}
+	/* Bild und Bewegung darüber im selben Rahmen. */
+	.bild {
+		position: relative;
+		flex: 0 0 auto;
+		display: block;
+		width: 112px;
+		height: 112px;
+		overflow: hidden;
+		border-radius: var(--radius-mittel);
+	}
 	img {
 		display: block;
-		flex: 0 0 auto;
 		width: 112px;
 		height: 112px;
 		object-fit: contain;

@@ -13,6 +13,7 @@
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
+	import { feiern } from '#lib/feier.svelte.ts';
 
 	// Die Gruppe kommt von außen (Spez.: ein Gruppen-Umschalter pro Seite, nicht mehrere).
 	// Paket 5c (Fix M-4): mit `aktion` statt `gruppe` für die Kinder einer
@@ -68,6 +69,7 @@
 		const titel = abzeichen.titel.replace('­', '');
 		melden(`„${titel}“ an ${neu} ${neu === 1 ? 'Kind' : 'Kinder'} vergeben.`);
 		auswahl = [];
+		if (neu > 0) feiern();
 	}
 </script>
 

@@ -18,6 +18,7 @@
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
+	import Feier from '#lib/components/Feier.svelte';
 
 	let { children }: LayoutProps = $props();
 
@@ -121,6 +122,7 @@
 	</AppRahmen>
 {/if}
 <AktualisierungsHinweis />
+<Feier />
 
 <style>
 	/* Footer auch ohne Login unten (Rework P4), mittig unter der schmalen Spalte. */

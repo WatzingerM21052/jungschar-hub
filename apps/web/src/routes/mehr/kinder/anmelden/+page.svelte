@@ -15,6 +15,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { KIND_NAME_MAX, codeAusEingabe, istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import { feiern } from '#lib/feier.svelte.ts';
 
 	/*
 	 * Kind hinzufügen (Paket 4, Spez. §4.1; bis B2 „Kind anmelden“): Eltern lösen entweder eine
@@ -146,7 +147,10 @@
 			);
 			return;
 		}
-		if (ergebnis.art === 'anmeldung') schritt = 'bestaetigt';
+		if (ergebnis.art === 'anmeldung') {
+			schritt = 'bestaetigt';
+			feiern();
+		}
 	}
 </script>
 

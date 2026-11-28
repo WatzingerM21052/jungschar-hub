@@ -69,6 +69,7 @@
 		wochenEnde,
 		type Dienstwoche
 	} from '#lib/minis/dienstwochen.ts';
+	import { feiern } from '#lib/feier.svelte.ts';
 
 	/*
 	 * Reiter „Neuer Plan“ im Leitungsraum (Rework P9b, Spez. §2): Vorschlag
@@ -314,8 +315,10 @@
 			knopf: 'Veröffentlichen',
 			art: 'verteilen',
 			aktion: () => {
-				if (planVeroeffentlichen({ titel: titelText, gruss: grussText }))
-					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`); else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
+				if (planVeroeffentlichen({ titel: titelText, gruss: grussText })) {
+					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
+					feiern();
+				} else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
 			}
 		});
 	}

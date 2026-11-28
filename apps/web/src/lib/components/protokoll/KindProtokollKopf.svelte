@@ -161,7 +161,12 @@
 				<Knopf variante="haupt" onclick={freigebenOeffnen}>Für die Familie freigeben…</Knopf>
 			{/if}
 			<Knopf onclick={pdfHerunterladen} disabled={erstellt} aria-busy={erstellt}>
-				{erstellt ? 'Wird erstellt…' : 'Als PDF herunterladen'}
+				{#if erstellt}<svg class="pdf-laeuft" viewBox="0 0 16 18" aria-hidden="true"
+						><path d="M2.5 1.5h7l4 4v11h-11Z" /><path class="zeile z1" d="M5 8h6" /><path
+							class="zeile z2"
+							d="M5 11h6"
+						/><path class="zeile z3" d="M5 14h4" /></svg
+					>{/if}{erstellt ? 'Wird erstellt…' : 'Als PDF herunterladen'}
 			</Knopf>
 		</div>
 		<p class="leise klein">
@@ -307,5 +312,43 @@
 		margin-top: var(--abstand-1);
 		color: var(--warnung);
 		font-weight: 700;
+	}
+	/* Solange das PDF entsteht: ein Blatt, auf dem sich Zeile für Zeile schreibt. */
+	.pdf-laeuft {
+		width: 1.1em;
+		height: 1.1em;
+		margin-right: 0.4em;
+		vertical-align: -0.15em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.pdf-laeuft .zeile {
+		stroke-dasharray: 6;
+		stroke-dashoffset: 6;
+		animation: pdf-schreiben 1.2s ease-in-out infinite;
+	}
+	.pdf-laeuft .z2 {
+		animation-delay: 0.2s;
+	}
+	.pdf-laeuft .z3 {
+		animation-delay: 0.4s;
+	}
+	@keyframes pdf-schreiben {
+		40%,
+		70% {
+			stroke-dashoffset: 0;
+		}
+		100% {
+			stroke-dashoffset: -6;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pdf-laeuft .zeile {
+			animation: none;
+			stroke-dashoffset: 0;
+		}
 	}
 </style>
