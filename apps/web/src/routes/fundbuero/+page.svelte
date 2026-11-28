@@ -93,7 +93,7 @@
 				</p>
 			{:else}
 				<ErfolgKnopf
-					art="senden"
+					art="fundstueck"
 					ansage="Gemeldet"
 					variante="neben"
 					class="unten"

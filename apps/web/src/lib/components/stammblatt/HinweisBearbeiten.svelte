@@ -49,7 +49,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="karte"
 	titel="Hinweis zu {kind.vorname}"
 	bestaetigenText="Speichern"
 	{pruefen}

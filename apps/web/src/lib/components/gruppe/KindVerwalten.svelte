@@ -251,7 +251,7 @@
 
 	<Bestaetigung
 		bind:offen={linkOffen}
-		rueckmeldung="speichern"
+		rueckmeldung="erzeugen"
 		titel="Einladungs-Link für die Eltern"
 		bestaetigenText={einladungGueltig ? 'Neuen Link erzeugen' : 'Link erzeugen'}
 		abbrechenText="Schließen"

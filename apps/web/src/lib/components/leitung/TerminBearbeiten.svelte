@@ -71,7 +71,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="kalender"
 	titel="Termin bearbeiten"
 	bestaetigenText="Speichern"
 	{pruefen}

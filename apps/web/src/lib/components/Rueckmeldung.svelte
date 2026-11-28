@@ -18,6 +18,27 @@
 	import Verschieben from './rueckmeldung/Verschieben.svelte';
 	import Wiederherstellen from './rueckmeldung/Wiederherstellen.svelte';
 	import Zurueckziehen from './rueckmeldung/Zurueckziehen.svelte';
+	import Zusagen from './rueckmeldung/Zusagen.svelte';
+	import Passt from './rueckmeldung/Passt.svelte';
+	import Abhaken from './rueckmeldung/Abhaken.svelte';
+	import Gelesen from './rueckmeldung/Gelesen.svelte';
+	import Anwesenheit from './rueckmeldung/Anwesenheit.svelte';
+	import Hochladen from './rueckmeldung/Hochladen.svelte';
+	import Foto from './rueckmeldung/Foto.svelte';
+	import Oeffentlich from './rueckmeldung/Oeffentlich.svelte';
+	import Gruenden from './rueckmeldung/Gruenden.svelte';
+	import Schluessel from './rueckmeldung/Schluessel.svelte';
+	import Entsperren from './rueckmeldung/Entsperren.svelte';
+	import Sperren from './rueckmeldung/Sperren.svelte';
+	import Plan from './rueckmeldung/Plan.svelte';
+	import Abschliessen from './rueckmeldung/Abschliessen.svelte';
+	import Bewahren from './rueckmeldung/Bewahren.svelte';
+	import Abholen from './rueckmeldung/Abholen.svelte';
+	import Karte from './rueckmeldung/Karte.svelte';
+	import Verbinden from './rueckmeldung/Verbinden.svelte';
+	import Gewand from './rueckmeldung/Gewand.svelte';
+	import Fundstueck from './rueckmeldung/Fundstueck.svelte';
+	import Daheim from './rueckmeldung/Daheim.svelte';
 
 	/*
 	 * Die sichtbare Rückmeldung in einem Knopf (siehe `#lib/rueckmeldung.ts`).
@@ -60,7 +81,28 @@
 		absagen: Absagen,
 		ablehnen: Ablehnen,
 		zurueckziehen: Zurueckziehen,
-		verlassen: Verlassen
+		verlassen: Verlassen,
+		zusagen: Zusagen,
+		passt: Passt,
+		abhaken: Abhaken,
+		gelesen: Gelesen,
+		anwesenheit: Anwesenheit,
+		hochladen: Hochladen,
+		foto: Foto,
+		oeffentlich: Oeffentlich,
+		gruenden: Gruenden,
+		schluessel: Schluessel,
+		entsperren: Entsperren,
+		sperren: Sperren,
+		plan: Plan,
+		abschliessen: Abschliessen,
+		bewahren: Bewahren,
+		abholen: Abholen,
+		karte: Karte,
+		verbinden: Verbinden,
+		gewand: Gewand,
+		fundstueck: Fundstueck,
+		daheim: Daheim
 	};
 	const grau = $derived(ton === 'neutral' || RUECK_NEUTRAL.includes(art));
 </script>

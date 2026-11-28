@@ -265,6 +265,7 @@
 									/>
 								</span>
 								<ErfolgKnopf
+									art="abhaken"
 									variante="haupt"
 									aria-label="Erledigt: Gewand von {wer} auf {wahl}"
 									ansage="Erledigt"
@@ -275,6 +276,7 @@
 									onaktion={() => gewandNeu(e.meldungId, e.miniId, wahl)}>Erledigt</ErfolgKnopf
 								>
 								<ErfolgKnopf
+									art="passt"
 									aria-label="Passt noch: Gewand von {wer}"
 									ansage="Erledigt"
 									gesperrt={laeuftSache === schluessel}
@@ -325,6 +327,7 @@
 								{#snippet knoepfe()}
 									{#if !voll}
 										<ErfolgKnopf
+											art="aufnehmen"
 											variante="haupt"
 											aria-label="Bestätigen: {wer} {bei} am {formatTag(g.start)}"
 											ansage="Bestätigt"
@@ -361,6 +364,7 @@
 							>
 								{#snippet knoepfe()}
 									<ErfolgKnopf
+										art="gelesen"
 										aria-label="Verstanden: {wer} kann am {formatTag(
 											g.start
 										)} doch nicht ({g.titel})"

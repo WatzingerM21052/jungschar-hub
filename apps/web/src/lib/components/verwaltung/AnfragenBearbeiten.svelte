@@ -288,7 +288,7 @@
 						{hinweisText(h)}
 					</p>
 					<div class="knoepfe">
-						<ErfolgKnopf ansage="Zur Kenntnis genommen" onaktion={() => gesehen(h.id)}
+						<ErfolgKnopf art="gelesen" ansage="Zur Kenntnis genommen" onaktion={() => gesehen(h.id)}
 							>Zur Kenntnis genommen</ErfolgKnopf
 						>
 					</div>
@@ -463,7 +463,7 @@
 
 		<Bestaetigung
 			bind:offen={behaltenOffen}
-			rueckmeldung="speichern"
+			rueckmeldung="bewahren"
 			titel="{gewaehlt.kind.vorname} behalten?"
 			bestaetigenText="Doch behalten"
 			onbestaetigen={behalten}

@@ -41,6 +41,7 @@
 				</p>
 				<div class="knoepfe">
 					<ErfolgKnopf
+						art="passt"
 						aria-describedby="vorschlag-{v.id}"
 						ansage="Bestätigt"
 						onlaeuft={laeuftIn(v.id)}

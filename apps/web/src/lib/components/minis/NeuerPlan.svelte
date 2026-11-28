@@ -256,7 +256,7 @@
 			titel: 'Neu vorschlagen?',
 			text: 'Teams und Wochen werden neu berechnet. Deine Änderungen am Entwurf gehen dabei verloren.',
 			knopf: 'Neu vorschlagen',
-			art: 'speichern',
+			art: 'plan',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = entwurfErstellen(start, anzahl);
@@ -285,7 +285,7 @@
 				text: 'So lässt sich der Plan nicht veröffentlichen: Die Teams passen nicht mehr zu den Minis. Ein neuer Vorschlag bezieht alle ein, deine Änderungen am Entwurf gehen dabei verloren.',
 				punkte: abweichungsPunkte,
 				knopf: 'Neu vorschlagen',
-				art: 'speichern',
+				art: 'plan',
 				gefaehrlich: true,
 				aktion: () => {
 					const umkehr = entwurfErstellen(start, anzahl);
@@ -315,8 +315,7 @@
 			art: 'verteilen',
 			aktion: () => {
 				if (planVeroeffentlichen({ titel: titelText, gruss: grussText }))
-					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
-				else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
+					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`); else melden('Veröffentlichen hat nicht geklappt. Bitte den Entwurf prüfen.');
 			}
 		});
 	}
@@ -427,7 +426,7 @@
 			Familien.
 		</p>
 		<div>
-			<ErfolgKnopf ansage="Vorschlag erstellt" variante="haupt" onaktion={erstellen}
+			<ErfolgKnopf art="plan" ansage="Vorschlag erstellt" variante="haupt" onaktion={erstellen}
 				>Vorschlag erstellen</ErfolgKnopf
 			>
 		</div>
@@ -627,7 +626,7 @@
 
 <Bestaetigung
 	bind:offen={aendernOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="plan"
 	titel="Zeitraum ändern"
 	groesse="mittel"
 	icon="calendar-days"
@@ -693,7 +692,7 @@
 
 <Bestaetigung
 	bind:offen={anpassenOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="plan"
 	titel="Woche {anpassenWoche ? wochenZeitraum(anpassenWoche.beginn) : ''} anpassen"
 	groesse="mittel"
 	icon="users"

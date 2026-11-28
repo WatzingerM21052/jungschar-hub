@@ -194,7 +194,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
-	rueckmeldung="speichern"
+	rueckmeldung={aendern ? 'speichern' : 'erzeugen'}
 	titel={aendern ? `Was sieht ${kontoName(aendern.kontoId)}?` : 'Link für die Eltern erzeugen'}
 	bestaetigenText={aendern ? 'Speichern' : 'Link erzeugen'}
 	onbestaetigen={speichern}

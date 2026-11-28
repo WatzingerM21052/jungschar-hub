@@ -179,6 +179,7 @@
 				{/each}
 				<div class="zeile">
 					<ErfolgKnopf
+						art="kalender"
 						variante="haupt"
 						ansage="Gespeichert"
 						aria-label={fuerKind ? `Speichern für ${name(k.miniId)}` : undefined}
@@ -201,6 +202,7 @@
 			/>
 		{:else}
 			<ErfolgKnopf
+				art="zusagen"
 				variante="leise"
 				ansage="Danke"
 				pruefen={() => darfNirgends}

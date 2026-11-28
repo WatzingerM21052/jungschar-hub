@@ -62,7 +62,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="karte"
 	titel="Stammdaten von {kind.vorname}"
 	bestaetigenText="Speichern"
 	{pruefen}

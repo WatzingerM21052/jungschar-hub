@@ -148,7 +148,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="hochladen"
 	titel={nachweis ? 'Erklärung ersetzen' : 'Erklärung hochladen'}
 	bestaetigenText={nachweis ? 'Ersetzen' : 'Hochladen'}
 	{pruefen}

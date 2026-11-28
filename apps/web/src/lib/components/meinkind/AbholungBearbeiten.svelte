@@ -100,7 +100,7 @@
 
 	<Bestaetigung
 		bind:offen
-		rueckmeldung="speichern"
+		rueckmeldung="abholen"
 		titel="Wer darf {kind.vorname} abholen?"
 		bestaetigenText="Hinzufügen"
 		{pruefen}

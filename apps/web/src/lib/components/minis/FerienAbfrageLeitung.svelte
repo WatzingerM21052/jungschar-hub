@@ -181,7 +181,7 @@
 
 <Bestaetigung
 	bind:offen={beendenOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="abschliessen"
 	titel="Abfrage beenden?"
 	bestaetigenText="Beenden"
 	onbestaetigen={onbeenden}

@@ -600,7 +600,7 @@
 
 	<Bestaetigung
 		bind:offen={zuweisenOffen}
-		rueckmeldung="speichern"
+		rueckmeldung="schluessel"
 		titel="{gewaehlt.name} eine Gruppe zuweisen"
 		bestaetigenText="Zuweisen"
 		pruefen={zuweisenPruefen}
@@ -679,6 +679,7 @@
 	</Bestaetigung>
 
 	<Bestaetigung
+		rueckmeldung="schluessel"
 		bind:offen={ursprungOffen}
 		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
 		bestaetigenText="Weiter"
@@ -725,7 +726,7 @@
 
 	<Bestaetigung
 		bind:offen={wahlOffen}
-		rueckmeldung="feiern"
+		rueckmeldung="schluessel"
 		titel="Wie soll es weitergehen?"
 		bestaetigenText="Weitergeben"
 		pruefen={wahlPruefen}

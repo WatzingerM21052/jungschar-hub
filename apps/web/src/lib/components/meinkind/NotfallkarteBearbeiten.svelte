@@ -115,7 +115,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="karte"
 	titel="Notfallkarte von {kind.vorname}"
 	bestaetigenText="Speichern"
 	{pruefen}

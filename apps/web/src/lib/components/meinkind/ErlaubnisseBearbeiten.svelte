@@ -47,7 +47,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="karte"
 	titel="Erlaubnisse für {kind.vorname}"
 	bestaetigenText="Speichern"
 	onbestaetigen={speichern}

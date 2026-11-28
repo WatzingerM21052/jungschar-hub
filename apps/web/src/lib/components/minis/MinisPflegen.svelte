@@ -911,7 +911,7 @@
 
 <Bestaetigung
 	bind:offen={gewandOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="gewand"
 	titel="Gewandgröße von {name(gewandMini)}"
 	groesse="mittel"
 	icon="shirt"
@@ -944,7 +944,7 @@
 
 <Bestaetigung
 	bind:offen={verbindenOffen}
-	rueckmeldung="speichern"
+	rueckmeldung="verbinden"
 	titel="Geschwister von {name(verbindenMini)} verbinden"
 	groesse="mittel"
 	icon="users"

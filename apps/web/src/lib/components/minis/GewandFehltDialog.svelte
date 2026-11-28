@@ -89,6 +89,7 @@
 						/>
 					</div>
 					<ErfolgKnopf
+						art="gewand"
 						aria-label="Gewandgröße von {m.name} speichern"
 						ansage="Gespeichert"
 						pruefen={() => {

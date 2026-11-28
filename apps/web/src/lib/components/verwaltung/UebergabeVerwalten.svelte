@@ -291,7 +291,7 @@
 {#if sperreAntrag}
 	<Bestaetigung
 		bind:offen={sperreOffen}
-		rueckmeldung="speichern"
+		rueckmeldung="entsperren"
 		titel="Sperre aufheben?"
 		bestaetigenText="Sperre aufheben"
 		gefaehrlich={mitRolle}

@@ -200,7 +200,8 @@ describe('ErfolgKnopf', () => {
 			['ablehnen', '.stempel'],
 			['zurueckziehen', '.flieger'],
 			['verlassen', '.geht'],
-			['loeschen', '.deckel']
+			['loeschen', '.deckel'],
+			['daheim', '.tuer']
 		] as const)('%s: grau statt Grün oder Rot, eigene Szene, kein Haken', async (art, merkmal) => {
 			await render(ErfolgKnopf, {
 				variante: 'gefahr',

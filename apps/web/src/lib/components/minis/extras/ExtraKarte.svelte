@@ -193,6 +193,7 @@
 						/>
 						<div class="antwort">
 							<ErfolgKnopf
+								art="passt"
 								variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 								aria-label="Passt{fuer} ({wann})"
 								ansage="Danke, eingetragen"
@@ -225,7 +226,7 @@
 						{/if}
 						<ErfolgKnopf
 							variante="leise"
-							ton="neutral"
+							art="zurueckziehen"
 							aria-label="Zurückziehen: Meldung {mitName ? `von ${n} ` : ''}für {wann}"
 							ansage="Zurückgezogen"
 							pruefen={() => darfZurueckziehen(mini)}
@@ -236,6 +237,7 @@
 					{@const text = mitName ? `Ich kann: ${n}` : 'Ich kann'}
 					<li class="kind aktion">
 						<ErfolgKnopf
+							art="zusagen"
 							variante={anzahlKnoepfe > 1 ? 'neben' : 'haupt'}
 							aria-label="{text} ({wann})"
 							ansage="Gemeldet"

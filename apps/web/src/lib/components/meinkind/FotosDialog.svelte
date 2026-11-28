@@ -81,7 +81,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="foto"
 	titel={selbst ? 'Fotos von dir' : `Fotos von ${kind.vorname}`}
 	bestaetigenText="Übernehmen"
 	onbestaetigen={uebernehmen}

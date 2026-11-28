@@ -113,7 +113,33 @@
 			knopf: 'Aus der Gruppe nehmen',
 			wofuer: 'Rolle nehmen, verabschieden',
 			variante: 'neben'
-		}
+		},
+		{ art: 'zusagen', knopf: 'Kommt', wofuer: 'Ich komme, ich kann', variante: 'haupt' },
+		{ art: 'passt', knopf: 'Passt', wofuer: 'Passt, alles aktuell', variante: 'haupt' },
+		{ art: 'abhaken', knopf: 'Erledigt', wofuer: 'Aufgabe erledigt', variante: 'haupt' },
+		{ art: 'gelesen', knopf: 'Verstanden', wofuer: 'Zur Kenntnis genommen', variante: 'neben' },
+		{ art: 'anwesenheit', knopf: 'Speichern', wofuer: 'Wer war da', variante: 'haupt' },
+		{ art: 'hochladen', knopf: 'Hochladen', wofuer: 'Erklärung hochladen', variante: 'haupt' },
+		{ art: 'foto', knopf: 'Übernehmen', wofuer: 'Fotos erlauben', variante: 'haupt' },
+		{ art: 'oeffentlich', knopf: 'Ja, öffentlich', wofuer: 'Für alle sichtbar', variante: 'haupt' },
+		{ art: 'gruenden', knopf: 'Anlegen', wofuer: 'Gruppe anlegen', variante: 'haupt' },
+		{ art: 'schluessel', knopf: 'Zuweisen', wofuer: 'Zuweisen, weitergeben', variante: 'haupt' },
+		{ art: 'entsperren', knopf: 'Sperre aufheben', wofuer: 'Sperre aufheben', variante: 'neben' },
+		{ art: 'sperren', knopf: 'Speichern', wofuer: 'Rechte einschränken', variante: 'haupt' },
+		{
+			art: 'plan',
+			knopf: 'Vorschlag erstellen',
+			wofuer: 'Plan, Woche übernehmen',
+			variante: 'haupt'
+		},
+		{ art: 'abschliessen', knopf: 'Beenden', wofuer: 'Abfrage beenden', variante: 'haupt' },
+		{ art: 'bewahren', knopf: 'Doch behalten', wofuer: 'Löschung abwenden', variante: 'neben' },
+		{ art: 'abholen', knopf: 'Hinzufügen', wofuer: 'Wer darf abholen', variante: 'haupt' },
+		{ art: 'karte', knopf: 'Speichern', wofuer: 'Stammdaten, Notfallkarte', variante: 'haupt' },
+		{ art: 'verbinden', knopf: 'Verbinden', wofuer: 'Geschwister verbinden', variante: 'haupt' },
+		{ art: 'gewand', knopf: 'Speichern', wofuer: 'Gewandgröße', variante: 'haupt' },
+		{ art: 'fundstueck', knopf: 'Das gehört uns!', wofuer: 'Fundbüro', variante: 'neben' },
+		{ art: 'daheim', knopf: 'Kommt nicht', wofuer: 'Kommt nicht', variante: 'neben' }
 	];
 </script>
 
@@ -229,8 +255,11 @@
 					{#if zugesagt}
 						<StatusChip status="offen" />
 					{:else}
-						<ErfolgKnopf ansage="Zugesagt" variante="haupt" onaktion={() => (zugesagt = true)}
-							>Zusagen</ErfolgKnopf
+						<ErfolgKnopf
+							art="zusagen"
+							ansage="Zugesagt"
+							variante="haupt"
+							onaktion={() => (zugesagt = true)}>Zusagen</ErfolgKnopf
 						>
 					{/if}
 				{/snippet}

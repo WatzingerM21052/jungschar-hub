@@ -172,7 +172,7 @@
 {#if trennenKind}
 	<Bestaetigung
 		bind:offen={trennenOffen}
-		rueckmeldung="speichern"
+		rueckmeldung="erzeugen"
 		titel="{trennenKind.vorname} trennen"
 		bestaetigenText={trennenEinladung ? 'Neuen Link erzeugen' : 'Link erzeugen'}
 		abbrechenText="Schließen"

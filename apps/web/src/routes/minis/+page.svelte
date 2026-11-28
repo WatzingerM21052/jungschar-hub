@@ -1016,6 +1016,7 @@
 			aria-label="{name(s.miniId)}: kommt zur {PROBE_WORT[s.probeArt]}?"
 		>
 			<ErfolgKnopf
+				art="zusagen"
 				{variante}
 				ansage="Danke für die Antwort"
 				pruefen={() => probeAntwort(s.terminId, s.miniId) === undefined}
@@ -1025,6 +1026,7 @@
 				onaktion={() => probeAntworten(s.terminId, s.miniId, true)}>Kommt</ErfolgKnopf
 			>
 			<ErfolgKnopf
+				art="daheim"
 				variante="neben"
 				ton="neutral"
 				ansage="Danke für die Antwort"
@@ -1037,6 +1039,7 @@
 		</div>
 	{:else}
 		<ErfolgKnopf
+			art="passt"
 			{variante}
 			aria-label="Passt{fuer} ({wann})"
 			ansage="Danke, eingetragen"
@@ -1308,6 +1311,7 @@
 				>
 					{#if fuerKind}<span class="aendern-name">{name(mini)}</span>{/if}
 					<ErfolgKnopf
+						art="zusagen"
 						variante={jetzt === true ? 'haupt' : 'neben'}
 						aria-pressed={jetzt === true}
 						ansage="Geändert"
@@ -1317,6 +1321,7 @@
 						}}>Kommt</ErfolgKnopf
 					>
 					<ErfolgKnopf
+						art="daheim"
 						variante={jetzt === false ? 'haupt' : 'neben'}
 						ton="neutral"
 						aria-pressed={jetzt === false}

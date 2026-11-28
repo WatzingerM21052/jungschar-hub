@@ -70,7 +70,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="plan"
 	{titel}
 	groesse="mittel"
 	icon="users"

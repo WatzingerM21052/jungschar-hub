@@ -328,7 +328,7 @@
 
 <Bestaetigung
 	bind:offen={fragen}
-	rueckmeldung="speichern"
+	rueckmeldung="kalender"
 	titel="Termin speichern?"
 	bestaetigenText="Speichern"
 	onbestaetigen={speichern}

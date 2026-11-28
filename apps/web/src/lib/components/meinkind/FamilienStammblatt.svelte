@@ -167,6 +167,7 @@
 				</div>
 				<div class="knoepfe">
 					<ErfolgKnopf
+						art="passt"
 						ansage="Bestätigt"
 						variante="haupt"
 						onaktion={() => {

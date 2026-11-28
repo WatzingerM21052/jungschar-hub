@@ -109,7 +109,7 @@
 
 <Bestaetigung
 	bind:offen
-	rueckmeldung="speichern"
+	rueckmeldung="anwesenheit"
 	titel="Wer war da? · {formatTag(start)}"
 	groesse="mittel"
 	icon="list-checks"
