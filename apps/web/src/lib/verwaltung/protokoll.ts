@@ -165,7 +165,12 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'ursprung-abgegeben': () => 'hat die eigene Ursprungs-Rolle abgegeben.',
 		'uebergabe-zugestimmt': (e) =>
 			`hat dem Antrag sofort zugestimmt, ${zielPersonTeil(e)} ist jetzt zusätzlich Admin.`,
-		'admin-ernannt': (e) => `hat ${zielPersonTeil(e)} zum Admin gemacht.`
+		'admin-ernannt': (e) => `hat ${zielPersonTeil(e)} zum Admin gemacht.`,
+		'termin-geloescht': (e) =>
+			`hat einen Termin der Gruppe ${gruppe(e)} gelöscht (steht im Archiv).`,
+		'gruppeninfo-zurueckgezogen': (e) =>
+			`hat eine Info an die Gruppe ${gruppe(e)} zurückgezogen (steht im Archiv).`,
+		'fundstueck-ausgetragen': () => 'hat ein Fundstück als abgeholt ausgetragen (steht im Archiv).'
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;
 }

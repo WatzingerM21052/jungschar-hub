@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AktionArchiv from '#lib/components/archiv/AktionArchiv.svelte';
+	import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
@@ -54,7 +56,8 @@
 />
 
 <ul class="liste">
-	{#each aktionen as aktion (aktion.id)}
+	<!-- Archiv (28.11.): Vorbei steht unten im Archiv, nicht mehr in der Liste. -->
+	{#each aktionen.filter((a) => !aktionVorbei(a)) as aktion (aktion.id)}
 		{@const fuss = fusszeile(aktion)}
 		<li>
 			<a class="karte" href={resolve('/aktionen/[id]', { id: aktion.id })}>
@@ -78,6 +81,8 @@
 		</li>
 	{/each}
 </ul>
+
+<AktionArchiv />
 
 <style>
 	.liste {

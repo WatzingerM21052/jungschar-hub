@@ -262,7 +262,18 @@ describe('Demo-Zustand: Umkehr', () => {
 	it('Fundstück austragen lässt sich samt Position und Meldung zurückholen', () => {
 		demo.fundGemeldet.push('fs-2');
 		demo.rolle = 'leitung';
-		umkehrbar(() => fundAustragen('fs-2'));
+		const vorher = kopie();
+		const umkehr = fundAustragen('fs-2')!;
+		// Archiv (28.11.): ohne Bild im Archiv, Protokoll-Eintrag bleibt auch nach Rückgängig.
+		expect(demo.fundErledigt.map((f) => f.stueck.id)).toEqual(['fs-2']);
+		expect(demo.fundErledigt[0].stueck).not.toHaveProperty('bild');
+		expect(demo.protokoll.at(-1)?.aktion).toBe('fundstueck-ausgetragen');
+		umkehr();
+		const { protokoll: _p, ...ohne } = kopie();
+		const { protokoll: _q, ...vorherOhne } = vorher;
+		void _p;
+		void _q;
+		expect(ohne).toEqual(vorherOhne);
 	});
 	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
 	it('Vertretung bestätigen lässt sich zurücknehmen', () => {

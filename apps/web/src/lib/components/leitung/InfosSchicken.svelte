@@ -1,4 +1,6 @@
 <script lang="ts">
+	import InfoArchiv from '#lib/components/archiv/InfoArchiv.svelte';
+	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -30,7 +32,10 @@
 	const fehler: Fehler<InfoEingabe> = $derived(gesendet ? pruefeInfo(eingabe) : {});
 	let fragen = $state(false);
 
-	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppe.id));
+	// Archiv (28.11.): Ältere als 90 Tage und zurückgezogene stehen darunter im Archiv.
+	const verlauf = $derived(
+		demo.infos.filter((i) => i.gruppe === gruppe.id && !infoImArchiv(i.zeit))
+	);
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
 		day: 'numeric',
@@ -152,6 +157,7 @@
 				{/each}
 			</ul>
 		{/if}
+		<InfoArchiv gruppeId={gruppe.id} />
 	</section>
 </div>
 

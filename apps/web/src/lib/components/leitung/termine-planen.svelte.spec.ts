@@ -40,7 +40,7 @@ describe('Planen: „⋯“-Menü und „Bearbeiten…“', () => {
 		expect(eintraege()).toEqual(['Bearbeiten…', 'Absage zurücknehmen…']);
 		// Kein loser Link mehr, keine vergangenen Termine für die GL.
 		expect(document.querySelector('.absagen')).toBeNull();
-		expect(document.querySelector('details')).toBeNull();
+		expect(document.querySelector('details.vergangen')).toBeNull();
 	});
 
 	it('eigener Termin zusätzlich „Löschen…“, Aktionstermin ohne „Bearbeiten…“', async () => {

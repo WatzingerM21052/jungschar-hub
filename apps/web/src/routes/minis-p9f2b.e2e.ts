@@ -172,14 +172,14 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 	await page.getByRole('button', { name: 'Dankesblatt drucken' }).click();
 	await expect(page).toHaveURL(/\/minis\/danke\/k-elias$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danke, Elias!');
-	await expect(page.locator('.dankesblatt').getByText(/^\d+ Dienste?$/)).toBeVisible();
+	await expect(page.locator('.urkunde').getByText(/^\d+ Dienste?$/)).toBeVisible();
 
 	// 7. Druckansicht: nur das Blatt, die Leiste nicht.
 	const drucken = page.getByRole('button', { name: 'Drucken / als PDF speichern' });
 	await expect(drucken).toBeVisible();
 	await page.emulateMedia({ media: 'print' });
 	await expect(drucken).toBeHidden();
-	await expect(page.locator('.dankesblatt')).toBeVisible();
+	await expect(page.locator('.urkunde')).toBeVisible();
 });
 
 test('Verlauf: Leitung filtert und sucht, Zurück auf „Minis“ (P9f2b)', async ({ page }) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
@@ -275,6 +276,7 @@
 				</ul>
 			</details>
 		{/if}
+		<TerminArchiv />
 	</section>
 </div>
 

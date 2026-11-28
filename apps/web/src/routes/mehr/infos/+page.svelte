@@ -1,4 +1,6 @@
 <script lang="ts">
+	import InfoArchiv from '#lib/components/archiv/InfoArchiv.svelte';
+	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { familie } from '#lib/demo/familie.svelte.ts';
@@ -14,7 +16,8 @@
 	const infos = $derived(
 		demo.rolle === 'eltern'
 			? demo.infos
-					.filter((i) => gruppen.includes(i.gruppe))
+					// Archiv (28.11.): Ältere Infos stehen unten im Archiv.
+					.filter((i) => gruppen.includes(i.gruppe) && !infoImArchiv(i.zeit))
 					.sort((a, b) => b.zeit.localeCompare(a.zeit))
 			: []
 	);
@@ -75,6 +78,8 @@
 		{/each}
 	</ul>
 {/if}
+
+{#if demo.rolle === 'eltern'}<InfoArchiv />{/if}
 
 <style>
 	.infos {

@@ -105,6 +105,7 @@ import { elternKontoVon, istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
 import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
+import type { ErledigtesFundstueck, GeloeschterTermin, ZurueckgezogeneInfo } from '../archiv';
 import { startInfos, type GruppenInfo } from './infos';
 import {
 	demoStichtag,
@@ -216,6 +217,14 @@ function startzustand() {
 			...proben.termine
 		] as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
+		/** Archiv (28.11.): ausgetragene Fundstücke (ohne Bild). */
+		fundErledigt: [] as ErledigtesFundstueck[],
+		/** Archiv (28.11.): wer „Das gehört uns!“ gemeldet hat (Fundstück → Konto). */
+		fundGemeldetVon: {} as Record<string, string>,
+		/** Archiv (28.11.): gelöschte Termine samt Anwesenheit. */
+		termineGeloescht: [] as GeloeschterTermin[],
+		/** Archiv (28.11.): zurückgezogene Gruppen-Infos. */
+		infosZurueckgezogen: [] as ZurueckgezogeneInfo[],
 		fundGemeldet: [] as string[],
 		alben: structuredClone(startalben) as Album[],
 		/** Termin → anwesende Kinder */
@@ -640,12 +649,14 @@ export function fundMelden(id: string): Umkehr | null {
 	if (demo.rolle === 'leitung') return null;
 	if (demo.fundGemeldet.includes(id) || !demo.fundstuecke.some((f) => f.id === id)) return null;
 	demo.fundGemeldet.push(id);
+	if (demo.kontoId) demo.fundGemeldetVon[id] = demo.kontoId;
 	return () => fundMeldungZurueckziehen(id);
 }
 
 export function fundMeldungZurueckziehen(id: string): void {
 	if (demo.rolle === 'leitung') return;
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	delete demo.fundGemeldetVon[id];
 }
 
 /** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
@@ -655,11 +666,24 @@ export function fundAustragen(id: string): Umkehr | null {
 	if (index < 0) return null;
 	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
 	const warGemeldet = demo.fundGemeldet.indexOf(id);
+	const gemeldetVon = demo.fundGemeldetVon[id];
 	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	// Archiv (28.11.): Das Stück bleibt ohne Bild nachvollziehbar.
+	const { bild: _bild, ...ohneBild } = stueck;
+	void _bild;
+	demo.fundErledigt.push({
+		stueck: ohneBild,
+		art: 'abgeholt',
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId,
+		...(gemeldetVon ? { gemeldetVon } : {})
+	});
+	protokollieren('fundstueck-ausgetragen');
 	return () => {
 		demo.fundstuecke.splice(index, 0, stueck);
 		if (warGemeldet >= 0) demo.fundGemeldet.splice(warGemeldet, 0, id);
+		demo.fundErledigt = demo.fundErledigt.filter((f) => f.stueck.id !== id);
 	};
 }
 
@@ -754,6 +778,18 @@ export function absageZuruecknehmen(terminId: string): void {
 export function terminLoeschen(terminId: string): boolean {
 	if (glRechtFehlt('planen')) return false;
 	if (!demo.eigeneTermine.includes(terminId)) return false;
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (!termin) return false;
+	// Archiv (28.11.): Termin und Anwesenheit bleiben im Archiv, nichts verschwindet spurlos.
+	const anwesenheit = demo.anwesenheit[terminId];
+	demo.termineGeloescht.push({
+		termin: $state.snapshot(termin) as KalenderTermin,
+		...(anwesenheit ? { anwesenheit: [...anwesenheit] } : {}),
+		...(demo.abgesagt.includes(terminId) ? { warAbgesagt: true as const } : {}),
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId
+	});
+	protokollieren('termin-geloescht', { gruppeId: termin.gruppe });
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
 	absageZuruecknehmen(terminId);
@@ -763,9 +799,18 @@ export function terminLoeschen(terminId: string): boolean {
 	return true;
 }
 
-/** Info zurückziehen: Sie verschwindet bei den Familien. */
+/** Info zurückziehen: Sie verschwindet bei den Familien, bleibt im Archiv. */
 export function infoZurueckziehen(infoId: string): void {
 	if (glRechtFehlt('planen')) return;
+	const info = demo.infos.find((i) => i.id === infoId);
+	if (!info) return;
+	// Archiv (28.11.): bei den Familien weg, im Archiv der Leitung nachvollziehbar.
+	demo.infosZurueckgezogen.push({
+		info: $state.snapshot(info) as GruppenInfo,
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId
+	});
+	protokollieren('gruppeninfo-zurueckgezogen', { gruppeId: info.gruppe });
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
 

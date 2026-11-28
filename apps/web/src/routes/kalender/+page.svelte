@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -353,6 +354,8 @@
 		</div>
 	</div>
 {/if}
+
+<TerminArchiv />
 
 <style>
 	.abstand {

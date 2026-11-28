@@ -115,6 +115,16 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 	}
 	// Review P9f2b Block 4 W1: Löschrecht geht vor Archiv, alle Minis-Daten gehen mit.
 	schnappschuss.minis = minisDatenEntfernen(kindId);
+	// Archiv (28.11.): auch aus gelöschten Terminen (Art. 17 geht vor).
+	schnappschuss.archivTermine = [];
+	for (const g of demo.termineGeloescht) {
+		const fuer = !!g.termin.fuer?.includes(kindId);
+		const da = !!g.anwesenheit?.includes(kindId);
+		if (!fuer && !da) continue;
+		schnappschuss.archivTermine.push({ terminId: g.termin.id, fuer, da });
+		if (g.termin.fuer) g.termin.fuer = g.termin.fuer.filter((id) => id !== kindId);
+		if (g.anwesenheit) g.anwesenheit = g.anwesenheit.filter((id) => id !== kindId);
+	}
 
 	return schnappschuss;
 }
@@ -266,6 +276,14 @@ function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string
 		if (!termin) continue;
 		if (!termin.fuer) termin.fuer = [];
 		if (!termin.fuer.includes(kind.id)) termin.fuer.push(kind.id);
+	}
+	for (const a of schnappschuss.archivTermine ?? []) {
+		const g = demo.termineGeloescht.find((x) => x.termin.id === a.terminId);
+		if (!g) continue;
+		if (a.fuer && !g.termin.fuer?.includes(kind.id))
+			g.termin.fuer = [...(g.termin.fuer ?? []), kind.id];
+		if (a.da && !g.anwesenheit?.includes(kind.id))
+			g.anwesenheit = [...(g.anwesenheit ?? []), kind.id];
 	}
 
 	// Die Einladung hat keine eigene Gruppen-Angabe: Sie kommt nur zurück, wenn

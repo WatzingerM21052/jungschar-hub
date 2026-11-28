@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { passtZurSuche } from '../archiv';
+import { aktionArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.svelte';
+import { kinderDesKontos } from './familie.svelte';
+import { anmelden } from './sitzung.svelte';
+import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
+import {
+	demo,
+	demoZuruecksetzen,
+	fundAustragen,
+	fundMelden,
+	infoSenden,
+	infoZurueckziehen,
+	terminAnlegen,
+	terminLoeschen
+} from './zustand.svelte';
+
+/*
+ * Seitenweites Archiv (Entscheidung 28.11., Issue #146): Gelöschtes und
+ * Erledigtes verschwindet nicht spurlos. Leitung sieht ihre Gruppen,
+ * Verwaltung alles, Familien nur Eigenes. Löschrecht geht vor.
+ */
+beforeEach(() => demoZuruecksetzen());
+
+/** Eigener Termin der Füchse, vergangen, mit Anwesenheit. */
+function geloeschterTermin(): string {
+	const id = terminAnlegen(
+		{ titel: 'Waldtag', datum: '2026-11-14', beginn: '14:00', ende: '', ort: 'Wald', hinweis: '' },
+		'fuechse'
+	)!;
+	demo.anwesenheit[id] = ['k-lena'];
+	expect(terminLoeschen(id)).toBe(true);
+	return id;
+}
+
+describe('Suche', () => {
+	it('alle Wörter müssen vorkommen, ohne Groß/Klein', () => {
+		expect(passtZurSuche('wald TAG', 'Waldtag im Wald', 'Füchse')).toBe(true);
+		expect(passtZurSuche('wald see', 'Waldtag')).toBe(false);
+		expect(passtZurSuche('  ', 'egal')).toBe(true);
+	});
+});
+
+describe('Termine', () => {
+	it('Löschen archiviert samt Anwesenheit, mit Protokoll; nur die Leitung sieht es', () => {
+		anmelden('leitung');
+		const id = geloeschterTermin();
+		expect(demo.termine.some((t) => t.id === id)).toBe(false);
+		expect(demo.termineGeloescht[0]).toMatchObject({ anwesenheit: ['k-lena'] });
+		expect(demo.protokoll.at(-1)?.aktion).toBe('termin-geloescht');
+		const z = terminArchiv().find((x) => x.termin.id === id);
+		expect(z).toMatchObject({ art: 'geloescht', anwesend: 1 });
+		anmelden('eltern');
+		expect(terminArchiv().some((x) => x.termin.id === id)).toBe(false);
+	});
+
+	it('vergangene Termine: neueste zuerst, Familie nur mit eigenen Kindern oder Pfarre', () => {
+		anmelden('eltern');
+		const kinder = kinderDesKontos();
+		const zeilen = terminArchiv();
+		expect(zeilen.length).toBeGreaterThan(0);
+		for (const z of zeilen)
+			expect(
+				z.termin.gruppe === 'pfarre' ||
+					kinder.some((k) => k.gruppen.includes(z.termin.gruppe) || z.termin.fuer?.includes(k.id))
+			).toBe(true);
+		const starts = zeilen.map((z) => z.termin.start);
+		expect([...starts].sort().reverse()).toEqual(starts);
+	});
+
+	it('Kind löschen nimmt es auch aus gelöschten Terminen, Wiederherstellen bringt es zurück', () => {
+		anmelden('leitung');
+		geloeschterTermin();
+		anmelden('admin');
+		expect(kindLoeschen('k-lena', '2026-11-28')).toBe(true);
+		expect(demo.termineGeloescht[0].anwesenheit).toEqual([]);
+		expect(wiederherstellen(demo.papierkorb.at(-1)!.id, '2026-11-28')).toBe(true);
+		expect(demo.termineGeloescht[0].anwesenheit).toEqual(['k-lena']);
+	});
+});
+
+describe('Infos', () => {
+	it('Zurückziehen archiviert (Leitung sieht es), Familien sehen es nicht mehr', () => {
+		anmelden('leitung');
+		const id = infoSenden(
+			{ betreff: 'Kekse', nachricht: 'Bitte mitbringen' },
+			'fuechse',
+			'Katrin'
+		)!;
+		infoZurueckziehen(id);
+		expect(demo.infos.some((i) => i.id === id)).toBe(false);
+		expect(demo.protokoll.at(-1)?.aktion).toBe('gruppeninfo-zurueckgezogen');
+		expect(infoArchiv('fuechse').find((z) => z.info.id === id)?.zurueckgezogen).toBeTruthy();
+		anmelden('eltern');
+		expect(infoArchiv().some((z) => z.info.id === id)).toBe(false);
+	});
+});
+
+describe('Fundbüro', () => {
+	it('Familie sieht nur, was sie gemeldet hatte; Leitung alles', () => {
+		anmelden('eltern');
+		fundMelden('fs-1');
+		anmelden('leitung');
+		fundAustragen('fs-1');
+		fundAustragen('fs-2');
+		expect(
+			fundArchiv()
+				.map((z) => z.stueck.id)
+				.sort()
+		).toEqual(['fs-1', 'fs-2']);
+		anmelden('eltern');
+		expect(fundArchiv().map((z) => z.stueck.id)).toEqual(['fs-1']);
+		expect(fundArchiv()[0].eigenes).toBe(true);
+	});
+});
+
+describe('Aktionen', () => {
+	it('vorbei sind Aktionen mit allen Terminen vor heute; Familie nur mit eigenem Kind', () => {
+		anmelden('leitung');
+		const alle = aktionArchiv();
+		expect(alle.map((z) => z.aktion.id)).toContain('herbstausflug');
+		anmelden('eltern');
+		for (const z of aktionArchiv()) expect(z.dabei.length).toBeGreaterThan(0);
+	});
+});

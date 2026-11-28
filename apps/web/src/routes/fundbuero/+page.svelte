@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FundArchiv from '#lib/components/archiv/FundArchiv.svelte';
 	import { asset } from '$app/paths';
 	import { fundBild } from '#lib/bilder.ts';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -92,6 +93,8 @@
 		</li>
 	{/each}
 </ul>
+
+<FundArchiv />
 
 <style>
 	.abstand {

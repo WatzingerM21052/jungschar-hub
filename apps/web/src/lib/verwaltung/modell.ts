@@ -443,7 +443,11 @@ export type ProtokollAktion =
 	| 'uebergabe-zugestimmt'
 	| 'admin-ernannt'
 	| 'minis-vergeben'
-	| 'minis-entzogen';
+	| 'minis-entzogen'
+	/** Archiv (28.11.) */
+	| 'termin-geloescht'
+	| 'gruppeninfo-zurueckgezogen'
+	| 'fundstueck-ausgetragen';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -611,6 +615,8 @@ export type KindSchnappschuss = {
 	einteilungen: string[];
 	/** Alle Minis-Daten des Kindes (Review P9f2b Block 4 W1); fehlt bei älteren Einträgen. */
 	minis?: MinisSchnappschuss;
+	/** Archiv (28.11.): gelöschte Termine mit dem Kind in `fuer` bzw. Anwesenheit; fehlt bei älteren. */
+	archivTermine?: { terminId: string; fuer: boolean; da: boolean }[];
 };
 
 /** Gelöscht, aber 30 Tage wiederherstellbar (Spez. §5). */
