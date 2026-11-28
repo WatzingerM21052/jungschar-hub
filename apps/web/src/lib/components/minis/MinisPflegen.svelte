@@ -19,6 +19,9 @@
 	import MinisStatus from './MinisStatus.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import TeamDialog from './TeamDialog.svelte';
+	import SakristeiDialog from './SakristeiDialog.svelte';
+	import { beiEhemaligen, sakristeiJetzt } from '#lib/demo/minisSakristei.svelte.ts';
+	import { bestandNachGroesse } from '#lib/minis/sakristei.ts';
 	import {
 		aenderbareWochen,
 		miniInVeroeffentlichtesTeam,
@@ -489,6 +492,18 @@
 	const teamVerschieben = (kindId: string, ziel: number) =>
 		teamAuswahl ? miniInVeroeffentlichtesTeam(kindId, teamAuswahl.ausgabeId, ziel) : null;
 
+	// Sakristei (Entscheidung 28.11.): Überblick je Größe in der Seitenleiste, Pflege im Dialog.
+	let sakristeiOffen = $state(false);
+	const sakristei = $derived(bestandNachGroesse(sakristeiJetzt()));
+	const sakristeiFrei = $derived(sakristei.reduce((n, z) => n + z.frei, 0));
+	const sakristeiGesamt = $derived(sakristei.reduce((n, z) => n + z.gesamt, 0));
+	const gewandBeiEhemaligen = $derived(beiEhemaligen().length);
+	const sakristeiMinis = $derived(
+		minis
+			.map((m) => ({ id: m.id, name: m.name }))
+			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+	);
+
 	// „Gewandgröße fehlt“: Liste beim Öffnen festhalten (Zeilen bleiben nach dem Speichern).
 	let gewandListeOffen = $state(false);
 	let gewandListe = $state<{ id: string; name: string }[]>([]);
@@ -709,6 +724,24 @@
 					<p class="leise-text">Gerade nichts.</p>
 				{/if}
 			</section>
+			<section class="glas-karte sakristei-karte" aria-labelledby="sakristei-{uid}">
+				<h2 class="karten-titel" id="sakristei-{uid}">Sakristei</h2>
+				<p class="leise-text">
+					{sakristeiGesamt} Gewänder, {sakristeiFrei} frei{#if gewandBeiEhemaligen}, {gewandBeiEhemaligen}
+						noch bei Ehemaligen{/if}
+				</p>
+				<ul class="groessen" aria-label="Frei je Größe">
+					{#each sakristei as z (z.groesse)}
+						<li class:leer={z.frei === 0}><b>{z.groesse}</b> {z.frei} frei</li>
+					{/each}
+				</ul>
+				<button
+					type="button"
+					class="link-knopf"
+					aria-haspopup="dialog"
+					onclick={() => (sakristeiOffen = true)}>Bestand ansehen und pflegen</button
+				>
+			</section>
 		</aside>
 
 		<section class="alle" aria-label="Alle Minis">
@@ -838,6 +871,7 @@
 	gewand={gewandJetzt}
 	onspeichern={gewandDirekt}
 />
+<SakristeiDialog bind:offen={sakristeiOffen} minis={sakristeiMinis} />
 <AbwesendDialog bind:offen={abwesendOffen} eintraege={abwesendListe} onoeffnen={abwesenheitenVon} />
 
 {#if abschiedMini}
@@ -1599,5 +1633,17 @@
 	.ersatz {
 		margin: 0;
 		padding-left: 1.2em;
+	}
+	.groessen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1) var(--abstand-3);
+		margin: var(--abstand-2) 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-klein);
+	}
+	.groessen li.leer {
+		color: var(--text-leise);
 	}
 </style>

@@ -27,6 +27,8 @@ export type MinisSchnappschuss = {
 	merkmalVerlauf: MerkmalAenderung[];
 	gewandVerlauf: GewandAenderung[];
 	gewandMeldungen: GewandMeldung[];
+	/** Entscheidung 28.11.: Sakristei-Gewänder, die das Kind trug (werden frei). Ältere Schnappschüsse: fehlt. */
+	gewaender?: string[];
 	abschiede: Abschied[];
 	dienstwochen: Platz[];
 	anwesenheit: Platz[];

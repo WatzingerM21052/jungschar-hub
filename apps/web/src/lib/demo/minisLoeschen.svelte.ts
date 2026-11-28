@@ -191,6 +191,9 @@ export function minisDatenEntfernen(kindId: string): MinisSchnappschuss {
 	[s.merkmalVerlauf, demo.minisMerkmalVerlauf] = abtrennen(demo.minisMerkmalVerlauf, kindId);
 	[s.gewandVerlauf, demo.minisGewandVerlauf] = abtrennen(demo.minisGewandVerlauf, kindId);
 	[s.gewandMeldungen, demo.minisGewandMeldungen] = abtrennen(demo.minisGewandMeldungen, kindId);
+	// Sakristei: Das Gewand des Kindes ist danach frei; beim Wiederherstellen trägt es es wieder.
+	s.gewaender = demo.minisGewaender.filter((g) => g.miniId === kindId).map((g) => g.id);
+	for (const g of demo.minisGewaender) if (g.miniId === kindId) delete g.miniId;
 	[s.abschiede, demo.minisAbschiede] = abtrennen(demo.minisAbschiede, kindId);
 
 	for (const w of demo.dienstwochen) {
@@ -271,6 +274,11 @@ export function minisDatenWiederherstellen(kindId: string, s: MinisSchnappschuss
 	demo.minisMerkmalVerlauf.push(...s.merkmalVerlauf);
 	demo.minisGewandVerlauf.push(...s.gewandVerlauf);
 	demo.minisGewandMeldungen.push(...s.gewandMeldungen);
+	for (const id of s.gewaender ?? []) {
+		const g = demo.minisGewaender.find((x) => x.id === id);
+		// Inzwischen einem anderen gegeben? Dann bleibt es dort.
+		if (g && !g.miniId && !g.ausgemustert) g.miniId = kindId;
+	}
 	demo.minisAbschiede.push(...s.abschiede);
 	for (const p of s.dienstwochen) {
 		const w = demo.dienstwochen.find((x) => x.id === p.in);

@@ -2,6 +2,8 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import { startGewaender } from './sakristeiStart';
+import type { Gewand } from '../minis/sakristei';
 import {
 	lokalIso,
 	startAnwesenheiten,
@@ -177,6 +179,8 @@ function startzustand() {
 		minisGewandVerlauf: [] as GewandAenderung[],
 		/** P9f2b: „Gewand wird zu klein“; erledigte bleiben stehen. */
 		minisGewandMeldungen: [] as GewandMeldung[],
+		/** Entscheidung 28.11.: Sakristei-Bestand (Gewänder mit Nr., Größe, Zustand, Mini). */
+		minisGewaender: structuredClone(startGewaender) as Gewand[],
 		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
 		minisVorDienstText: null as string | null,
 		/** P9f2b: Schulferien der Pfarre (Start: OÖ-Tabelle), von der Leitung änderbar. */

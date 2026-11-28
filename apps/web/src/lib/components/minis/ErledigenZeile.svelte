@@ -63,6 +63,10 @@
 </li>
 
 <style>
+	/* Bedingter Zusatz (z. B. Sakristei-Vorschlag): leer = kein Abstand. */
+	.zusatz:empty {
+		display: none;
+	}
 	.erledigen-zeile {
 		container-type: inline-size;
 		list-style: none;

@@ -1132,9 +1132,16 @@ describe('Leitung: Minis-Plan, P9f2b Gewand in „Bitte erledigen“', () => {
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (2)');
 		expect(demo.minisMerkmale['k-elias'].gewand).toBe('150');
 		const m = meldungen.liste.at(-1)!;
-		expect(m.text).toBe('Gewandgröße auf 150 gesetzt. Die Familie bekommt Bescheid.');
+		// Sakristei (28.11.): Nr. 10 ist in 150 frei und wird mitgegeben, Nr. 6 wieder frei.
+		expect(m.text).toBe(
+			'Gewandgröße auf 150 gesetzt, Nr. 10 aus der Sakristei, Nr. 6 ist wieder frei. Die Familie bekommt Bescheid.'
+		);
+		expect(demo.minisGewaender.find((g) => g.nummer === 10)?.miniId).toBe('k-elias');
 		m.rueckgaengig!();
 		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
+		// Rückgängig nimmt auch den Tausch zurück.
+		expect(demo.minisGewaender.find((g) => g.nummer === 6)?.miniId).toBe('k-elias');
+		expect(demo.minisGewaender.find((g) => g.nummer === 10)?.miniId).toBeUndefined();
 		await expect.element(heuteReiter()).toHaveAccessibleName('Heute (3)');
 	});
 

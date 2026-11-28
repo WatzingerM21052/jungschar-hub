@@ -1,0 +1,127 @@
+/**
+ * Sakristei-Bestand im Demo-Zustand (Entscheidung 28.11., Issue #146): nur
+ * die Leitung mit Recht am Minis-Plan sieht und pflegt ihn. Jede Änderung
+ * gibt eine Umkehr zurück. Ein Mini trägt höchstens ein Gewand; wer ein
+ * anderes bekommt, gibt das alte zurück (es ist dann frei).
+ */
+import { gewandNormal, istGewandGroesse } from '../minis/gewand';
+import {
+	freieGewaender,
+	gewandDes,
+	nummerFehler,
+	type Gewand,
+	type GewandZustand
+} from '../minis/sakristei';
+import { alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import { demo, neueId, type Umkehr } from './zustand.svelte';
+
+const finden = (id: string) => demo.minisGewaender.find((g) => g.id === id);
+const kopie = (g: Gewand): Gewand => ({ ...g });
+/** Felder eines Gewands aus einer Kopie zurückschreiben (fehlende entfernen). */
+function zurueck(id: string, vorher: Gewand) {
+	const g = finden(id);
+	if (!g) return;
+	for (const k of ['miniId', 'ausgemustert'] as const) if (!(k in vorher)) delete g[k];
+	Object.assign(g, vorher);
+}
+
+/** Der ganze Bestand (auch ausgemusterte), nur für die Leitung. */
+export function sakristeiJetzt(): Gewand[] {
+	return darfPlanFuehren() ? demo.minisGewaender : [];
+}
+
+export type GewandEingabe = { nummer: number; groesse: string; zustand: GewandZustand };
+
+const gueltig = (e: GewandEingabe, ausser?: string) =>
+	istGewandGroesse(e.groesse) && nummerFehler(demo.minisGewaender, e.nummer, ausser) === null;
+
+export function gewandAnlegen(e: GewandEingabe): { id: string; umkehr: Umkehr } | null {
+	if (!darfPlanFuehren() || !gueltig(e)) return null;
+	const id = neueId('gw');
+	demo.minisGewaender.push({
+		id,
+		nummer: e.nummer,
+		groesse: gewandNormal(e.groesse),
+		zustand: e.zustand
+	});
+	return {
+		id,
+		umkehr: () => {
+			demo.minisGewaender = demo.minisGewaender.filter((g) => g.id !== id);
+		}
+	};
+}
+
+/** Nummer, Größe, Zustand ändern. „Muss repariert werden“ gibt das Gewand nicht automatisch zurück. */
+export function gewandBearbeiten(id: string, e: GewandEingabe): Umkehr | null {
+	const g = finden(id);
+	if (!darfPlanFuehren() || !g || !gueltig(e, id)) return null;
+	const vorher = kopie(g);
+	Object.assign(g, { nummer: e.nummer, groesse: gewandNormal(e.groesse), zustand: e.zustand });
+	return () => zurueck(id, vorher);
+}
+
+/**
+ * Gewand einem Mini geben (`null` = zurück in die Sakristei). Hatte das Mini
+ * schon eines, ist das alte danach frei.
+ */
+export function gewandZuordnen(id: string, miniId: string | null): Umkehr | null {
+	const g = finden(id);
+	if (!darfPlanFuehren() || !g || g.ausgemustert) return null;
+	if (miniId !== null && !alleMinis().some((m) => m.id === miniId)) return null;
+	if ((g.miniId ?? null) === miniId) return null;
+	const vorher = kopie(g);
+	const altes = miniId ? gewandDes(demo.minisGewaender, miniId) : undefined;
+	const altesVorher = altes && kopie(altes);
+	if (altes) delete altes.miniId;
+	if (miniId) g.miniId = miniId;
+	else delete g.miniId;
+	return () => {
+		zurueck(id, vorher);
+		if (altesVorher) zurueck(altesVorher.id, altesVorher);
+	};
+}
+
+/** Ausmustern statt löschen (nichts verschwindet spurlos); wer es trug, hat dann keins. */
+export function gewandAusmustern(id: string): Umkehr | null {
+	const g = finden(id);
+	if (!darfPlanFuehren() || !g || g.ausgemustert) return null;
+	const vorher = kopie(g);
+	delete g.miniId;
+	g.ausgemustert = jetztLokal().slice(0, 10);
+	return () => zurueck(id, vorher);
+}
+
+export function gewandZurueckholen(id: string): Umkehr | null {
+	const g = finden(id);
+	if (!darfPlanFuehren() || !g?.ausgemustert) return null;
+	const vorher = kopie(g);
+	delete g.ausgemustert;
+	return () => zurueck(id, vorher);
+}
+
+/**
+ * „Gewand wird zu klein“ erledigt mit neuer Größe: Gibt es ein freies
+ * Gewand dieser Größe, bekommt das Mini das erste davon, das alte ist wieder
+ * frei. Ohne freies passendes: `null` (nichts geändert).
+ */
+export function gewandTauschen(
+	miniId: string,
+	groesse: string
+): { neu: Gewand; alt?: Gewand; umkehr: Umkehr } | null {
+	if (!darfPlanFuehren()) return null;
+	const neu = freieGewaender(demo.minisGewaender, groesse)[0];
+	if (!neu) return null;
+	const alt = gewandDes(demo.minisGewaender, miniId);
+	const umkehr = gewandZuordnen(neu.id, miniId);
+	return umkehr ? { neu: kopie(neu), ...(alt ? { alt: kopie(alt) } : {}), umkehr } : null;
+}
+
+/** Gewänder, die noch bei Ehemaligen (nicht mehr aktiven Minis) sind. */
+export function beiEhemaligen(): Gewand[] {
+	if (!darfPlanFuehren()) return [];
+	const aktiv = alleMinis().map((m) => m.id);
+	return demo.minisGewaender.filter(
+		(g) => !g.ausgemustert && g.miniId && !aktiv.includes(g.miniId)
+	);
+}

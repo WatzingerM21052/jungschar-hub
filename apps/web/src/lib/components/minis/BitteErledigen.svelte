@@ -18,6 +18,8 @@
 		extraVon
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { gewandErledigen, gewandVon } from '#lib/demo/minisGewand.svelte.ts';
+	import { gewandTauschen, sakristeiJetzt } from '#lib/demo/minisSakristei.svelte.ts';
+	import { freieGewaender } from '#lib/minis/sakristei.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { abschiedTitel } from '#lib/minis/abschied.ts';
@@ -113,19 +115,35 @@
 	 */
 	const neueGroesse = (meldungId: string, g: string | undefined) =>
 		neueGroessen[meldungId] ?? naechsteGewandGroesse(g);
+	/*
+	 * Sakristei (Entscheidung 28.11.): Gibt es ein freies Gewand in der neuen
+	 * Größe, schlägt die Zeile es vor („Nr. 8 aus der Sakristei mitgeben“,
+	 * vorausgewählt). Abgewählt wird nur die Größe gesetzt.
+	 */
+	let ohneTausch = $state<Record<string, boolean>>({});
+	const freiesIn = (groesse: string) => freieGewaender(sakristeiJetzt(), groesse)[0];
 	function gewandNeu(meldungId: string, miniId: string, eingabe: string) {
 		// Dieselbe Größe gilt als „passt noch“ (Review K3), die Meldung sagt dann nur „Erledigt“.
 		const groesse = gewandNormal(eingabe);
 		const gleich = gewandGleich(groesse, gewandVon(miniId));
+		const tausch = !gleich && !ohneTausch[meldungId] ? gewandTauschen(miniId, groesse) : null;
 		const umkehr = gewandErledigen(meldungId, { ergebnis: 'neu', groesse });
-		if (umkehr)
-			melden(
-				gleich
-					? 'Erledigt. Die Familie bekommt Bescheid.'
-					: `Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`,
-				{ rueckgaengig: umkehr }
-			);
-		else melden('Das war nicht möglich.');
+		if (!umkehr) {
+			tausch?.umkehr();
+			melden('Das war nicht möglich.');
+			return;
+		}
+		const text = gleich
+			? 'Erledigt. Die Familie bekommt Bescheid.'
+			: tausch
+				? `Gewandgröße auf ${groesse} gesetzt, Nr. ${tausch.neu.nummer} aus der Sakristei${tausch.alt ? `, Nr. ${tausch.alt.nummer} ist wieder frei` : ''}. Die Familie bekommt Bescheid.`
+				: `Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`;
+		melden(text, {
+			rueckgaengig: () => {
+				umkehr();
+				tausch?.umkehr();
+			}
+		});
 	}
 	function gewandPasst(meldungId: string) {
 		const umkehr = gewandErledigen(meldungId, { ergebnis: 'passt' });
@@ -212,6 +230,7 @@
 						{@const tag = e.am.slice(0, 10)}
 						{@const schluessel = erledigenSchluessel(e)}
 						{@const wahl = neueGroesse(e.meldungId, e.groesse)}
+						{@const frei = istGewandGroesse(wahl) ? freiesIn(wahl) : undefined}
 						<ErledigenZeile
 							datum={tag}
 							ton={zeitFarbe[zeitAm(tag)]}
@@ -219,6 +238,20 @@
 							meta="gemeldet am {formatTag(e.am)}"
 							status={{ ton: 'wartet', text: 'wartet' }}
 						>
+							{#snippet zusatz()}
+								{#if frei && !gewandGleich(wahl, gewandVon(e.miniId))}<label class="tausch">
+										<input
+											type="checkbox"
+											checked={!ohneTausch[e.meldungId]}
+											onchange={(ev) =>
+												(ohneTausch = {
+													...ohneTausch,
+													[e.meldungId]: !ev.currentTarget.checked
+												})}
+										/>
+										Nr. {frei.nummer} aus der Sakristei mitgeben (frei in {frei.groesse})
+									</label>{/if}
+							{/snippet}
 							{#snippet knoepfe()}
 								<span class="groesse-wahl">
 									<Auswahlfeld
@@ -404,6 +437,18 @@
 </section>
 
 <style>
+	.tausch {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		cursor: pointer;
+	}
+	.tausch input {
+		width: 20px;
+		height: 20px;
+		accent-color: var(--akzent);
+	}
 	/* P9f2b §3.2: Grund eines Abschieds, nur für die Leitung. */
 	.grund {
 		font-size: 14px;
