@@ -136,15 +136,17 @@
 						aria-label="{b.titel} {offen ? 'zuklappen' : 'aufklappen'}"
 						onclick={() => kategorieUmschalten(b.id)}
 					>
-						<Icon name={offen ? 'chevron-down' : 'chevron-right'} groesse={18} />
+						<span class="dreh" class:offen aria-hidden="true"
+							><Icon name="chevron-right" groesse={18} /></span
+						>
 					</button>
 				{/if}
 			</div>
 			{#if mehrere(b)}
 				<div id="kat-{b.id}" class="eintraege" hidden={!offen}>
 					{#if offen}
-						{#each b.eintraege as e (e.id)}
-							{@render link(e)}
+						{#each b.eintraege as e, i (e.id)}
+							<span class="eintrag" style:--i={i}>{@render link(e)}</span>
 						{/each}
 					{/if}
 				</div>
@@ -332,6 +334,36 @@
 	}
 	.eintraege[hidden] {
 		display: none;
+	}
+	.eintrag {
+		display: contents;
+	}
+	/*
+	 * Aufklappen (User 28.11.): Der Pfeil dreht sich, die Einträge gleiten
+	 * kurz nacheinander herein. Der Knopf selbst bleibt stehen.
+	 */
+	.dreh {
+		display: flex;
+		transition: rotate 0.2s ease;
+	}
+	.dreh.offen {
+		rotate: 90deg;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.eintraege :global(.eintrag > *) {
+			animation: eintrag-rein 0.22s ease-out calc(var(--i) * 30ms) backwards;
+		}
+	}
+	@keyframes eintrag-rein {
+		from {
+			opacity: 0;
+			translate: 0 -4px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dreh {
+			transition: none;
+		}
 	}
 	hr {
 		width: 100%;
