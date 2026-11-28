@@ -4,6 +4,8 @@
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { filterSpiele, spiele } from '#lib/demo/spiele.ts';
+	import { ruhig } from '#lib/rueckmeldung.ts';
+	import { tick } from 'svelte';
 
 	let suche = $state('');
 	let ort = $state<'alle' | 'drinnen' | 'draussen'>('alle');
@@ -20,6 +22,35 @@
 		})
 	);
 	const ortText = { drinnen: 'drinnen', draussen: 'draußen', beides: 'drinnen & draußen' };
+
+	/*
+	 * „Überrasch mich“ (User 28.11.): Ein Würfel rollt, dann klappt ein
+	 * zufälliges Spiel aus den aktuellen Treffern auf, rückt ins Bild und
+	 * leuchtet einmal kurz. Nie zweimal dasselbe hintereinander. Ohne
+	 * Bewegung geht es sofort.
+	 */
+	let rollt = $state(false);
+	let gezogen = $state<string | null>(null);
+	let vorschlag = $state('');
+	async function ueberraschen() {
+		if (rollt || treffer.length === 0) return;
+		const auswahl = treffer.length > 1 ? treffer.filter((s) => s.id !== offen) : treffer;
+		const spiel = auswahl[Math.floor(Math.random() * auswahl.length)];
+		const still = ruhig();
+		if (!still) {
+			rollt = true;
+			await new Promise((r) => setTimeout(r, 650));
+			rollt = false;
+		}
+		offen = spiel.id;
+		gezogen = null;
+		await tick();
+		gezogen = spiel.id;
+		vorschlag = `Wie wär’s mit „${spiel.titel}“?`;
+		const karte = document.getElementById(`spiel-${spiel.id}`);
+		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+		karte?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+	}
 </script>
 
 <svelte:head><title>Spielesammlung · Jungschar-Hub</title></svelte:head>
@@ -64,7 +95,23 @@
 	</div>
 </div>
 
-<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+<div class="anzahl-zeile">
+	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+	{#if treffer.length > 1}
+		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
+			<svg class={['wuerfel', { rollt }]} viewBox="0 0 24 24" aria-hidden="true">
+				<rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+				<circle cx="8.5" cy="8.5" r="1.4" />
+				<circle cx="15.5" cy="8.5" r="1.4" />
+				<circle cx="12" cy="12" r="1.4" />
+				<circle cx="8.5" cy="15.5" r="1.4" />
+				<circle cx="15.5" cy="15.5" r="1.4" />
+			</svg>
+			Überrasch mich
+		</button>
+	{/if}
+</div>
+<p class="unsichtbar" aria-live="polite">{vorschlag}</p>
 
 {#if treffer.length === 0}
 	<Leer
@@ -74,7 +121,7 @@
 {:else}
 	<ul class="spiele">
 		{#each treffer as s (s.id)}
-			<li class="karte">
+			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
 				<div class="oben">
 					<!-- Kleines Bild für den Ort: Haus (drinnen), Baum (draußen) oder beides. -->
 					<span class="ortbild {s.ort}" aria-hidden="true">
@@ -83,7 +130,7 @@
 					</span>
 					<div class="kopf">
 						{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-						<h2>{s.titel}</h2>
+						<h2 tabindex="-1">{s.titel}</h2>
 						<p class="kurz">{s.kurz}</p>
 					</div>
 				</div>
@@ -148,8 +195,95 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 	}
-	.anzahl {
+	.anzahl-zeile {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-3);
 		margin: 0 0 var(--abstand-2);
+	}
+	.ueberraschen {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.ueberraschen:hover {
+		background: var(--farbe-petrol-50);
+	}
+	.ueberraschen:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
+	}
+	.wuerfel {
+		width: 20px;
+		height: 20px;
+		flex: none;
+	}
+	.wuerfel rect {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+	}
+	.wuerfel circle {
+		fill: currentColor;
+	}
+	/* Der Würfel im Knopf kullert, der Knopf selbst bleibt stehen. */
+	.wuerfel.rollt {
+		animation: wuerfeln 0.65s cubic-bezier(0.3, 0, 0.3, 1);
+	}
+	@keyframes wuerfeln {
+		0% {
+			transform: rotate(0) scale(1);
+		}
+		30% {
+			transform: rotate(200deg) scale(0.8);
+		}
+		70% {
+			transform: rotate(330deg) scale(1.1);
+		}
+		100% {
+			transform: rotate(360deg) scale(1);
+		}
+	}
+	/* Das gezogene Spiel leuchtet einmal kurz auf. */
+	.karte.gezogen {
+		animation: gezogen 1.6s ease-out;
+	}
+	@keyframes gezogen {
+		0%,
+		15% {
+			box-shadow:
+				0 0 0 3px var(--farbe-gelb),
+				0 0 0 10px rgb(253 198 56 / 0.25);
+		}
+		100% {
+			box-shadow:
+				0 0 0 3px transparent,
+				0 0 0 14px transparent;
+		}
+	}
+	.karte h2:focus {
+		outline: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wuerfel.rollt,
+		.karte.gezogen {
+			animation: none;
+		}
+	}
+	.anzahl {
+		margin: 0;
 		font-size: 14px;
 		color: var(--text-leise);
 	}
@@ -307,5 +441,20 @@
 	}
 	.offiziell {
 		padding-top: var(--abstand-5);
+	}
+	/* Aufklappen: Der Inhalt blendet sanft ein und rutscht ein Stück nach. */
+	.details {
+		animation: aufklappen 0.25s ease-out;
+	}
+	@keyframes aufklappen {
+		from {
+			opacity: 0;
+			translate: 0 -6px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.details {
+			animation: none;
+		}
 	}
 </style>

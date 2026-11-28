@@ -184,4 +184,19 @@
 			transition: none;
 		}
 	}
+	/* Aufklappen: Der Inhalt blendet sanft ein und rutscht ein Stück nach. */
+	.inhalt {
+		animation: aufklappen 0.25s ease-out;
+	}
+	@keyframes aufklappen {
+		from {
+			opacity: 0;
+			translate: 0 -6px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.inhalt {
+			animation: none;
+		}
+	}
 </style>

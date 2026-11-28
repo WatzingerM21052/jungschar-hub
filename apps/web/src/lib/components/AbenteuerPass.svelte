@@ -12,6 +12,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
+	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 
 	/*
 	 * Abenteuer-Pass eines Kindes (Rework P11, Brief §11.4): Die Abzeichen liegen
@@ -42,6 +43,20 @@
 	const tag = (iso: string) => datumLang.format(new Date(iso + 'T12:00'));
 	// Leicht unterschiedliche Neigung, damit es wie aufgenäht wirkt.
 	const neigung = [-8, 6, -3, 4];
+
+	/*
+	 * Bewegung (User 28.11.): Beim Öffnen werden die Aufnäher nacheinander
+	 * entlang des Wegs „aufgenäht“. Abzeichen aus den letzten 30 Tagen tragen
+	 * eine kleine Marke „Neu“ und glänzen einmal kurz auf. Ohne Bewegung
+	 * bleibt nur die Marke.
+	 */
+	const NEU_TAGE = 30;
+	const neuAb = (() => {
+		const d = demoJetzt();
+		d.setDate(d.getDate() - NEU_TAGE);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	})();
+	const istNeu = (a: PassAbzeichen) => a.datum >= neuAb;
 </script>
 
 <section class="pass" aria-labelledby={titelId}>
@@ -59,14 +74,20 @@
 						onclick={() => (gewaehltId = gewaehltId === a.id ? null : a.id)}
 					>
 						<!-- Aufnäher aus der Bildwelt; der Name steht darunter. -->
-						<img
-							src={asset(abzeichenBild(a.id))}
-							alt=""
-							width="72"
-							height="72"
-							style="--neigung: {neigung[i % neigung.length]}deg"
-						/>
-						<span>{a.titel}</span>
+						<span class="bild" style:--neigung="{neigung[i % neigung.length]}deg" style:--i={i}>
+							<img src={asset(abzeichenBild(a.id))} alt="" width="72" height="72" />
+							{#if istNeu(a)}
+								<span
+									class="glanz"
+									aria-hidden="true"
+									style:mask-image="url({asset(abzeichenBild(a.id))})"
+								></span>
+							{/if}
+						</span>
+						{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
+						<span
+							>{a.titel}{#if istNeu(a)}<span class="vorlesen">, neu</span>{/if}</span
+						>
 					</button>
 				</li>
 			{/each}
@@ -197,7 +218,85 @@
 		display: block;
 		width: 72px;
 		height: 72px;
+	}
+	/* Aufnäher samt Glanz; die Neigung sitzt hier, damit der Glanz mitkippt. */
+	.bild {
+		position: relative;
+		display: block;
+		width: 72px;
+		height: 72px;
 		rotate: var(--neigung, 0deg);
+		animation: aufnaehen 0.55s cubic-bezier(0.3, 1.45, 0.5, 1) calc(0.1s + var(--i) * 0.09s)
+			backwards;
+	}
+	@keyframes aufnaehen {
+		from {
+			opacity: 0;
+			scale: 0.5;
+			rotate: calc(var(--neigung, 0deg) - 30deg);
+		}
+	}
+	/* Ein heller Streifen fährt einmal über den Aufnäher, nur auf dem Stoff. */
+	.glanz {
+		position: absolute;
+		inset: 0;
+		mask-size: 100% 100%;
+		background: linear-gradient(
+				105deg,
+				transparent 43%,
+				rgb(255 255 255 / 0.7) 50%,
+				transparent 57%
+			)
+			no-repeat;
+		background-size: 300% 100%;
+		background-position: 100% 0;
+		opacity: 0;
+		animation: glanz 1.1s ease-in-out calc(0.75s + var(--i) * 0.09s) both;
+	}
+	@keyframes glanz {
+		0% {
+			opacity: 1;
+			background-position: 100% 0;
+		}
+		100% {
+			opacity: 1;
+			background-position: 0% 0;
+		}
+	}
+	.neu-marke {
+		position: absolute;
+		top: 0;
+		right: 0;
+		padding: 1px 7px;
+		border-radius: var(--radius-pille);
+		background: var(--farbe-gelb);
+		color: var(--farbe-tinte);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1.5;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+		animation: marke 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s backwards;
+	}
+	@keyframes marke {
+		from {
+			opacity: 0;
+			scale: 0.4;
+		}
+	}
+	.vorlesen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bild,
+		.glanz,
+		.neu-marke {
+			animation: none;
+		}
 	}
 	.frei {
 		position: relative;
