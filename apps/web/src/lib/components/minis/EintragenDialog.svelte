@@ -65,6 +65,7 @@
 	{@const g = gd(v.gottesdienstId)}
 	<Bestaetigung
 		bind:offen={eintragenOffen}
+		rueckmeldung="speichern"
 		titel="Wer übernimmt für {name(v.von)}?"
 		groesse="mittel"
 		icon="user-check"

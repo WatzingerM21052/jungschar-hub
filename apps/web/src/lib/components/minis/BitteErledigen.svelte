@@ -214,6 +214,7 @@
 								{:else}
 									<ErfolgKnopf
 										aria-label="Nachfragen: Abschied von {wer}"
+										art="senden"
 										ansage="Vermerkt"
 										pruefen={() =>
 											offeneAbschiede().some((a) => a.id === e.abschiedId && a.stand === 'offen')}
@@ -336,7 +337,7 @@
 										>
 									{/if}
 									<ErfolgKnopf
-										ton="neutral"
+										art="entfernen"
 										aria-label="Ablehnen: {wer} {bei} am {formatTag(g.start)}"
 										ansage="Abgelehnt"
 										pruefen={() => darfAblehnen(e.terminId, e.miniId)}

@@ -70,6 +70,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="speichern"
 	{titel}
 	groesse="mittel"
 	icon="users"

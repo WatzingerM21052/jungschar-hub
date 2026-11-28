@@ -12,6 +12,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import VorDienstEinstellung from './VorDienstEinstellung.svelte';
@@ -900,6 +901,7 @@
 
 <Bestaetigung
 	bind:offen={zurueckOffen}
+	rueckmeldung="speichern"
 	titel="{name(zurueckMini)} kommt zurück?"
 	bestaetigenText="Kommt zurück"
 	onbestaetigen={zurueckHolen}
@@ -909,6 +911,7 @@
 
 <Bestaetigung
 	bind:offen={gewandOffen}
+	rueckmeldung="speichern"
 	titel="Gewandgröße von {name(gewandMini)}"
 	groesse="mittel"
 	icon="shirt"
@@ -941,6 +944,7 @@
 
 <Bestaetigung
 	bind:offen={verbindenOffen}
+	rueckmeldung="speichern"
 	titel="Geschwister von {name(verbindenMini)} verbinden"
 	groesse="mittel"
 	icon="users"
@@ -973,6 +977,7 @@
 
 <Bestaetigung
 	bind:offen={zeitOffen}
+	rueckmeldung="speichern"
 	titel="Abwesenheiten von {name(zeitMini)}"
 	groesse="mittel"
 	icon="calendar-x"
@@ -990,10 +995,12 @@
 						{#if loeschenFrage === z.id}
 							<span class="nachfrage" role="group" aria-label="Abwesenheit {zeitraum} löschen?">
 								<strong>Wirklich löschen?</strong>
-								<Knopf
+								<ErfolgKnopf
+									art="entfernen"
+									ansage="Gelöscht"
 									variante="gefahr"
 									aria-label="Abwesenheit {zeitraum} löschen"
-									onclick={() => zeitLoeschen(z.id)}>Löschen</Knopf
+									onaktion={() => zeitLoeschen(z.id)}>Löschen</ErfolgKnopf
 								>
 								<Knopf variante="leise" onclick={() => (loeschenFrage = null)}>Abbrechen</Knopf>
 							</span>

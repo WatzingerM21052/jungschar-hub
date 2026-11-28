@@ -170,6 +170,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung={v ? 'speichern' : 'senden'}
 	titel={v ? 'Extra-Dienst bearbeiten' : 'Extra-Dienst eintragen'}
 	groesse="gross"
 	icon={EXTRA_ICON[art]}

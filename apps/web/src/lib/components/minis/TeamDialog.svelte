@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import type { Umkehr } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
@@ -140,14 +140,21 @@
 							{#each verschieben.andere as t (t)}<option value={String(t)}>Team {t}</option>{/each}
 						</select>
 					</label>
-					<Knopf disabled={!wer || !ziel} onclick={ausfuehren}>Verschieben</Knopf>
+					<ErfolgKnopf ansage="Verschoben" disabled={!wer || !ziel} onaktion={ausfuehren}
+						>Verschieben</ErfolgKnopf
+					>
 				</div>
 			</section>
 		{/if}
 		{#if ergebnis}
 			<p class="ergebnis" role="status">
 				<span>{ergebnis.text}</span>
-				{#if ergebnis.umkehr}<Knopf variante="leise" onclick={zurueck}>Rückgängig</Knopf>{/if}
+				{#if ergebnis.umkehr}<ErfolgKnopf
+						art="entfernen"
+						ansage="Rückgängig gemacht"
+						variante="leise"
+						onaktion={zurueck}>Rückgängig</ErfolgKnopf
+					>{/if}
 			</p>
 		{/if}
 	</div>

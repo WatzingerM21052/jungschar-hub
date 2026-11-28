@@ -99,6 +99,7 @@
 
 <Bestaetigung
 	bind:offen={zuruecksetzenOffen}
+	rueckmeldung="entfernen"
 	titel="Text zurücksetzen?"
 	bestaetigenText="Zurücksetzen"
 	onbestaetigen={() => {

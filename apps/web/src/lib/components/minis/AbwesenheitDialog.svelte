@@ -78,6 +78,7 @@
 
 <Bestaetigung
 	bind:offen={zeitraumOffen}
+	rueckmeldung="speichern"
 	titel="Abwesenheit eintragen"
 	groesse="mittel"
 	icon="calendar-x"

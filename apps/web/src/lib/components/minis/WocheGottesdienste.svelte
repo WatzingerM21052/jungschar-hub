@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
@@ -84,12 +85,14 @@
 							{#if meldung}
 								<VertretungStatus v={meldung} {name} />
 								{#if mitKnoepfen && !meldung.bestaetigt && kommend(g)}
-									<Knopf
+									<ErfolgKnopf
+										art="entfernen"
+										ansage="Zurückgezogen"
 										variante="leise"
 										aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
 											g.start
 										)} zurückziehen"
-										onclick={() => meldungZurueck(meldung)}>Zurückziehen</Knopf
+										onaktion={() => meldungZurueck(meldung)}>Zurückziehen</ErfolgKnopf
 									>
 								{/if}
 							{:else}

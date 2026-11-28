@@ -108,8 +108,11 @@
 		{/if}
 		<div class="knoepfe">
 			{#if darfErinnern}
-				<ErfolgKnopf ansage="Erinnert" pruefen={() => darfErinnern} onaktion={onerinnern}
-					><Icon name="bell" groesse={16} />Erinnern</ErfolgKnopf
+				<ErfolgKnopf
+					art="senden"
+					ansage="Erinnert"
+					pruefen={() => darfErinnern}
+					onaktion={onerinnern}><Icon name="bell" groesse={16} />Erinnern</ErfolgKnopf
 				>
 			{:else}
 				<span class="leise" role="status"
@@ -136,6 +139,7 @@
 
 <Bestaetigung
 	bind:offen={fragenOffen}
+	rueckmeldung="senden"
 	titel="Familien nach Ferien fragen"
 	groesse="gross"
 	icon="calendar-days"
@@ -177,6 +181,7 @@
 
 <Bestaetigung
 	bind:offen={beendenOffen}
+	rueckmeldung="speichern"
 	titel="Abfrage beenden?"
 	bestaetigenText="Beenden"
 	onbestaetigen={onbeenden}

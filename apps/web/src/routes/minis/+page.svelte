@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { urkundenAnlaesse } from '#lib/demo/minisUrkunde.svelte.ts';
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, goto, replaceState } from '$app/navigation';
@@ -565,6 +566,7 @@
 			liste: [dienstZeile(s)],
 			text: 'Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.',
 			knopf: 'Absagen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const ziel = nachAntwort();
@@ -590,6 +592,8 @@
 		text: string;
 		hinweis?: string;
 		knopf: string;
+		/** Rückmeldung am Bestätigen-Knopf, passend zur Handlung. */
+		art: RueckArt;
 		gefaehrlich?: boolean;
 		aktion: () => void;
 		/** #145: Fokus danach, wenn der auslösende Knopf ersetzt wurde. */
@@ -618,6 +622,7 @@
 					: 'Der Gottesdienst ist in weniger als 24 Stunden: Bitte sag zusätzlich direkt den Minis-Verantwortlichen Bescheid.'
 				: undefined,
 			knopf: 'Abmelden',
+			art: 'entfernen',
 			fokus: () =>
 				knopfMitNamen(
 					`Abmeldung ${fuerKind ? `von ${name(mini)} ` : ''}für ${formatTag(g.start)} zurückziehen`
@@ -638,6 +643,7 @@
 			titel: 'Vertretung übernehmen?',
 			text: `${fuerKind ? `${name(wer)} übernimmt` : 'Du übernimmst'} am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Erst wenn die Minis-Verantwortlichen bestätigen, gilt es.`,
 			knopf: 'Übernehmen',
+			art: 'senden',
 			fokus: () =>
 				knopfMitNamen(`Übernahme am ${formatTag(g.start)} für ${name(v.von)} zurückziehen`),
 			aktion: () => {
@@ -815,6 +821,7 @@
 			titel: 'Abwesenheit löschen?',
 			text: `Die Abwesenheit ${tagKurz(von)} bis ${tagKurz(bis)} wird gelöscht. Abmeldungen, die daraus schon entstanden sind, bleiben stehen.`,
 			knopf: 'Löschen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = zeitraumLoeschen(id);
@@ -841,6 +848,7 @@
 			liste: konflikte.map(dienstZeile),
 			text: `Trägst du trotzdem ein, ${konflikte.length === 1 ? 'wird der Platz' : 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.`,
 			knopf: 'Trotzdem eintragen',
+			art: 'speichern',
 			aktion: () => zeitraumWirklichSpeichern(kind, von, bis)
 		});
 	}
@@ -906,7 +914,7 @@
 		<MinisStatus ton={stand.ton} text={stand.text} />
 		{#if darfAbschiedZurueckziehen(m.id)}
 			<ErfolgKnopf
-				ton="neutral"
+				art="entfernen"
 				variante="leise"
 				ansage="Zurückgezogen"
 				aria-label={fuerKind ? `Abschied von ${m.name} zurückziehen` : 'Abschied zurückziehen'}
@@ -921,8 +929,8 @@
 {#snippet kalender()}
 	{#if kalenderTermine.length}
 		<span class="kalender">
-			<Knopf variante="neben" onclick={inKalender}
-				><Icon name="calendar" groesse={18} />In meinen Kalender</Knopf
+			<ErfolgKnopf zuerst ansage="Kalender-Datei gespeichert" variante="neben" onaktion={inKalender}
+				><Icon name="calendar" groesse={18} />In meinen Kalender</ErfolgKnopf
 			>
 			<Erklaerung
 				titel="Kalender-Datei"
@@ -1248,6 +1256,7 @@
 {#if frage}
 	<Bestaetigung
 		bind:offen={frageOffen}
+		rueckmeldung={frage.art}
 		titel={frage.titel}
 		groesse="klein"
 		bestaetigenText={frage.knopf}

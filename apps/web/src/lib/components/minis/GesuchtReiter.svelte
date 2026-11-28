@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
@@ -246,10 +247,12 @@
 							<div class="gd-mini">
 								<VertretungStatus {v} {name} />
 								{#if !v.bestaetigt && kommend(g)}
-									<Knopf
+									<ErfolgKnopf
+										art="entfernen"
+										ansage="Zurückgezogen"
 										variante="leise"
 										aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
-										onclick={() => uebernahmeZurueck(v)}>Zurückziehen</Knopf
+										onaktion={() => uebernahmeZurueck(v)}>Zurückziehen</ErfolgKnopf
 									>
 								{/if}
 							</div>

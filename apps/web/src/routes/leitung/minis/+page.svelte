@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Buehne from '#lib/components/Buehne.svelte';
@@ -318,6 +319,8 @@
 		titel: string;
 		text: string;
 		knopf: string;
+		/** Rückmeldung am Bestätigen-Knopf, passend zur Handlung. */
+		art: RueckArt;
 		gefaehrlich?: boolean;
 		aktion: () => void;
 	};
@@ -334,6 +337,7 @@
 			titel: 'Vertretung bestätigen?',
 			text: `${wer} übernimmt am ${formatTag(g.start)} (${g.titel}) für ${name(v.von)}. Ab dann gilt die Vertretung für diesen Gottesdienst.`,
 			knopf: 'Bestätigen',
+			art: 'speichern',
 			aktion: () => {
 				const umkehr = vertretungBestaetigen(v.id);
 				if (umkehr) melden(`Bestätigt: ${wer} übernimmt.`, { rueckgaengig: umkehr });
@@ -346,6 +350,7 @@
 			titel: 'Übernahme ablehnen?',
 			text: `${name(v.von)} bleibt am ${formatTag(g.start)} (${g.titel}) abgemeldet, die Abmeldung ist wieder für alle offen. ${name(v.uebernimmt)} übernimmt dann nicht.`,
 			knopf: 'Ablehnen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = uebernahmeAblehnen(v.id);
@@ -444,6 +449,7 @@
 			titel: 'Abschied bestätigen?',
 			text: f ? abschiedFolgenText(wer, f) : '',
 			knopf: 'Abschied bestätigen',
+			art: 'entfernen',
 			aktion: () => {
 				const umkehr = abschiedBestaetigen(e.abschiedId);
 				if (umkehr) melden('Abschied bestätigt.', { rueckgaengig: umkehr });
@@ -456,6 +462,7 @@
 			titel: 'Abschied gilt nicht?',
 			text: `${name(e.miniId)} bleibt Mini. Die Familie bekommt eine Nachricht.`,
 			knopf: 'Doch nicht',
+			art: 'speichern',
 			aktion: () => {
 				const umkehr = abschiedDochNicht(e.abschiedId);
 				if (umkehr) melden('Abschied gilt nicht.', { rueckgaengig: umkehr });
@@ -542,6 +549,7 @@
 			titel: probe ? `${PROBE_WORT[probe.art]} absagen?` : 'Extra-Dienst absagen?',
 			text: 'Die Familien sehen „abgesagt“.',
 			knopf: 'Absagen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = istProbe ? probeAbsagen(terminId) : extraAbsagen(terminId);
@@ -591,6 +599,7 @@
 			titel: `Woche ${wann} entfernen?`,
 			text: `Die Woche verschwindet aus dem Plan, Vertretungen darin gelten nicht mehr. Die Familien der eingeteilten Minis bekommen eine Meldung.${letzte ? '' : ' Diese Woche bleibt danach leer: Ein neuer Plan schließt erst nach der letzten Woche an.'}`,
 			knopf: 'Entfernen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = veroeffentlichteWocheEntfernen(w.id);
@@ -613,6 +622,7 @@
 			titel: 'Ausgabe zurückziehen?',
 			text: `${wochen.length === 1 ? `Die Woche ${ab} fällt` : `${mehrzahl(wochen.length, 'Woche', 'Wochen')} ab ${ab} fallen`} weg, Vertretungen darin gelten nicht mehr. Laufende und vergangene Wochen bleiben. Alle Minis-Familien bekommen eine Meldung. Danach lässt sich ab dieser Woche neu planen.`,
 			knopf: 'Zurückziehen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = ausgabeZurueckziehen(a.id);
@@ -892,6 +902,7 @@
 	{#if beschriftenFuer}
 		<Bestaetigung
 			bind:offen={beschriftenOffen}
+			rueckmeldung="speichern"
 			titel="Titel und Gruß ändern"
 			groesse="mittel"
 			icon="pencil"
@@ -949,6 +960,7 @@
 	{#if frage}
 		<Bestaetigung
 			bind:offen={frageOffen}
+			rueckmeldung={frage.art}
 			titel={frage.titel}
 			groesse="klein"
 			bestaetigenText={frage.knopf}

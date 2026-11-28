@@ -150,6 +150,7 @@
 
 <Bestaetigung
 	bind:offen={eingabeOffen}
+	rueckmeldung="speichern"
 	titel={bearbeitet ? 'Ferien bearbeiten' : 'Ferien ergänzen'}
 	groesse="mittel"
 	icon="calendar-days"
@@ -179,6 +180,7 @@
 
 <Bestaetigung
 	bind:offen={entfernenOffen}
+	rueckmeldung="entfernen"
 	titel="Ferien entfernen?"
 	bestaetigenText="Entfernen"
 	gefaehrlich
@@ -193,6 +195,7 @@
 
 <Bestaetigung
 	bind:offen={zuruecksetzenOffen}
+	rueckmeldung="entfernen"
 	titel="Ferien zurücksetzen?"
 	bestaetigenText="Zurücksetzen"
 	gefaehrlich

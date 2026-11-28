@@ -94,6 +94,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung={v ? 'speichern' : 'senden'}
 	titel={v ? 'Probe bearbeiten' : 'Probe ansetzen'}
 	groesse="mittel"
 	icon={PROBE_ICON[art]}

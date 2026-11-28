@@ -2,11 +2,13 @@
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import {
 		GEWAND_MAX_ZEICHEN,
 		GEWAND_MESSHINWEIS,
 		GEWAND_VORSCHLAEGE,
+		gewandNormal,
 		gewandText
 	} from '#lib/minis/gewand.ts';
 
@@ -86,8 +88,15 @@
 							oneingabe={() => (fehler[m.id] = '')}
 						/>
 					</div>
-					<Knopf aria-label="Gewandgröße von {m.name} speichern" onclick={() => speichern(m.id)}
-						>Speichern</Knopf
+					<ErfolgKnopf
+						aria-label="Gewandgröße von {m.name} speichern"
+						ansage="Gespeichert"
+						pruefen={() => {
+							// Nur eine gültige Eingabe bekommt den Haken, sonst sofort der Fehler.
+							const roh = gewandNormal(werte[m.id] ?? '');
+							return !!roh && roh.length <= GEWAND_MAX_ZEICHEN;
+						}}
+						onaktion={() => speichern(m.id)}>Speichern</ErfolgKnopf
 					>
 					{#if fehler[m.id]}<p class="fehler" role="alert">{fehler[m.id]}</p>{/if}
 				{/if}

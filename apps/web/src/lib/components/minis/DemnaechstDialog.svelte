@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import type { ExtraSicht, ProbeSicht } from '#lib/demo/minisExtras.svelte.ts';
@@ -157,7 +158,9 @@
 				{@const abgesagt = eintrag.art === 'extra' ? extra?.abgesagt : probe?.abgesagt}
 				<div class="aktionen">
 					{#if abgesagt}
-						<Knopf onclick={() => dann(onzuruecknehmen)}>Absage zurücknehmen</Knopf>
+						<ErfolgKnopf ansage="Absage zurückgenommen" onaktion={() => dann(onzuruecknehmen)}
+							>Absage zurücknehmen</ErfolgKnopf
+						>
 					{:else}
 						<Knopf onclick={() => dann(onbearbeiten, true)}>Bearbeiten</Knopf>
 						<Knopf variante="gefahr" onclick={() => dann(onabsagen)}>Absagen</Knopf>

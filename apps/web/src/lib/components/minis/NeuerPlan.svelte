@@ -1,9 +1,11 @@
 <script lang="ts">
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { idsSortiert, minisSortiert } from '#lib/minis/sortierung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import AusgabeHeft from '#lib/components/minis/katalog/AusgabeHeft.svelte';
@@ -237,6 +239,8 @@
 		text: string;
 		punkte?: string[];
 		knopf: string;
+		/** Rückmeldung am Bestätigen-Knopf, passend zur Handlung. */
+		art: RueckArt;
 		gefaehrlich?: boolean;
 		aktion: () => void;
 	};
@@ -252,6 +256,7 @@
 			titel: 'Neu vorschlagen?',
 			text: 'Teams und Wochen werden neu berechnet. Deine Änderungen am Entwurf gehen dabei verloren.',
 			knopf: 'Neu vorschlagen',
+			art: 'speichern',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = entwurfErstellen(start, anzahl);
@@ -264,6 +269,7 @@
 			titel: 'Entwurf verwerfen?',
 			text: 'Der Entwurf wird gelöscht. Der veröffentlichte Plan bleibt, wie er ist.',
 			knopf: 'Verwerfen',
+			art: 'entfernen',
 			gefaehrlich: true,
 			aktion: () => {
 				const umkehr = entwurfVerwerfen();
@@ -279,6 +285,7 @@
 				text: 'So lässt sich der Plan nicht veröffentlichen: Die Teams passen nicht mehr zu den Minis. Ein neuer Vorschlag bezieht alle ein, deine Änderungen am Entwurf gehen dabei verloren.',
 				punkte: abweichungsPunkte,
 				knopf: 'Neu vorschlagen',
+				art: 'speichern',
 				gefaehrlich: true,
 				aktion: () => {
 					const umkehr = entwurfErstellen(start, anzahl);
@@ -305,6 +312,7 @@
 				'Familien sehen den Plan sofort und bekommen eine Benachrichtigung.'
 			],
 			knopf: 'Veröffentlichen',
+			art: 'feiern',
 			aktion: () => {
 				if (planVeroeffentlichen({ titel: titelText, gruss: grussText }))
 					melden(`Veröffentlicht: Minis-Plan ab ${tagLang(ab)}.`);
@@ -419,7 +427,9 @@
 			Familien.
 		</p>
 		<div>
-			<Knopf variante="haupt" onclick={erstellen}>Vorschlag erstellen</Knopf>
+			<ErfolgKnopf ansage="Vorschlag erstellt" variante="haupt" onaktion={erstellen}
+				>Vorschlag erstellen</ErfolgKnopf
+			>
 		</div>
 	{/if}
 </section>
@@ -617,6 +627,7 @@
 
 <Bestaetigung
 	bind:offen={aendernOffen}
+	rueckmeldung="speichern"
 	titel="Zeitraum ändern"
 	groesse="mittel"
 	icon="calendar-days"
@@ -648,6 +659,7 @@
 
 <Bestaetigung
 	bind:offen={verschiebenOffen}
+	rueckmeldung="speichern"
 	titel="{name(verschiebenMini)} in Team … verschieben"
 	groesse="mittel"
 	icon="arrow-left-right"
@@ -681,6 +693,7 @@
 
 <Bestaetigung
 	bind:offen={anpassenOffen}
+	rueckmeldung="speichern"
 	titel="Woche {anpassenWoche ? wochenZeitraum(anpassenWoche.beginn) : ''} anpassen"
 	groesse="mittel"
 	icon="users"
@@ -733,6 +746,7 @@
 {#if frage}
 	<Bestaetigung
 		bind:offen={frageOffen}
+		rueckmeldung={frage.art}
 		titel={frage.titel}
 		groesse="klein"
 		bestaetigenText={frage.knopf}

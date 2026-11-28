@@ -727,8 +727,12 @@ describe('ExtraDialog (P9f2a §3.3)', () => {
 		await expect
 			.element(d.getByText('Wird 3 Tage nach dem Dienst gelöscht · 20 / 300'))
 			.toBeVisible();
-		// Kein Vorlesen je Tastendruck (Review M5).
-		expect(document.querySelector('[aria-live]')).toBeNull();
+		// Kein Vorlesen je Tastendruck (Review M5): Der Zähler ist keine
+		// aria-live-Region. Es gibt nur die leere Ansage-Zeile der Rückmeldung
+		// am Bestätigen-Knopf (Haken app-weit), die erst nach dem Tipp spricht.
+		const live = [...document.querySelectorAll('[aria-live]')];
+		expect(live.length).toBeLessThanOrEqual(1);
+		expect(live.every((e) => e.textContent?.trim() === '')).toBe(true);
 		await expect.element(d.getByLabelText(/^Parte oder Anhang/)).toBeInTheDocument();
 		await expect.element(d.getByText('PDF oder Bild, höchstens 10 MB.')).toBeVisible();
 
