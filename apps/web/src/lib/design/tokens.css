@@ -294,6 +294,21 @@ h3 {
 	}
 }
 /*
+ * Darüberfahren und Zustandswechsel (User 28.11.): Klickbares wechselt
+ * Farbe, Rahmen und Schatten in 150 ms statt hart. Nur Farben, nie eine
+ * Bewegung. Eigene `transition`-Angaben der Komponenten haben Vorrang.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	a,
+	button,
+	summary {
+		transition-property: color, background-color, border-color, box-shadow, text-decoration-color;
+		transition-duration: 0.15s;
+		transition-timing-function: ease;
+	}
+}
+
+/*
  * Fehler- und Warnhinweise (role="alert") blenden kurz ein, statt
  * aufzuspringen – ohne Wackeln, nichts Klickbares bewegt sich nachher.
  */
