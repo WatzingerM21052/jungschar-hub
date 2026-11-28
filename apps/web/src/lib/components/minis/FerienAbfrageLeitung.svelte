@@ -2,6 +2,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import type { AbfrageStand } from '#lib/demo/minisFerien.svelte.ts';
@@ -98,8 +99,8 @@
 					aria-expanded={namenZeigen}
 					aria-controls="offen-{uid}"
 					onclick={() => (namenZeigen = !namenZeigen)}
-					>{namenZeigen ? 'Namen ausblenden' : 'Namen zeigen'}<Icon
-						name={namenZeigen ? 'chevron-up' : 'chevron-down'}
+					>{namenZeigen ? 'Namen ausblenden' : 'Namen zeigen'}<KlappPfeil
+						offen={namenZeigen}
 						groesse={16}
 					/></button
 				>

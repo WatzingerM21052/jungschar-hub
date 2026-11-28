@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { FerienEingabe } from '#lib/demo/minisFerien.svelte.ts';
@@ -134,8 +135,8 @@
 			aria-expanded={alle}
 			aria-controls="ferien-liste-{uid}"
 			onclick={() => (alle = !alle)}
-			>{alle ? 'Nur Ferien im Plan zeigen' : `Alle Ferien zeigen (${sortiert.length})`}<Icon
-				name={alle ? 'chevron-up' : 'chevron-down'}
+			>{alle ? 'Nur Ferien im Plan zeigen' : `Alle Ferien zeigen (${sortiert.length})`}<KlappPfeil
+				offen={alle}
 				groesse={16}
 			/></button
 		>

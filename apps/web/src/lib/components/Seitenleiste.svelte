@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
+	import KlappPfeil from './KlappPfeil.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
@@ -136,9 +137,7 @@
 						aria-label="{b.titel} {offen ? 'zuklappen' : 'aufklappen'}"
 						onclick={() => kategorieUmschalten(b.id)}
 					>
-						<span class="dreh" class:offen aria-hidden="true"
-							><Icon name="chevron-right" groesse={18} /></span
-						>
+						<KlappPfeil {offen} art="rechts" />
 					</button>
 				{/if}
 			</div>
@@ -339,16 +338,9 @@
 		display: contents;
 	}
 	/*
-	 * Aufklappen (User 28.11.): Der Pfeil dreht sich, die Einträge gleiten
-	 * kurz nacheinander herein. Der Knopf selbst bleibt stehen.
+	 * Aufklappen (User 28.11.): Der Pfeil dreht sich (KlappPfeil), die
+	 * Einträge gleiten kurz nacheinander herein.
 	 */
-	.dreh {
-		display: flex;
-		transition: rotate 0.2s ease;
-	}
-	.dreh.offen {
-		rotate: 90deg;
-	}
 	@media (prefers-reduced-motion: no-preference) {
 		.eintraege :global(.eintrag > *) {
 			animation: eintrag-rein 0.22s ease-out calc(var(--i) * 30ms) backwards;
@@ -358,11 +350,6 @@
 		from {
 			opacity: 0;
 			translate: 0 -4px;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.dreh {
-			transition: none;
 		}
 	}
 	hr {

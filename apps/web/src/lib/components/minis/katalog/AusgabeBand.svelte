@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import { zeitName } from '#lib/minis/kirchenjahr.ts';
 	import { farbStil } from './farben.ts';
 	import { ausgabeZeitraum, type RegalEintrag } from './text.ts';
@@ -39,7 +39,7 @@
 			onclick={() => onwaehlen(eintrag.id)}
 		>
 			<span class="zeichen" aria-hidden="true"
-				><Icon name={offen ? 'chevron-down' : 'chevron-right'} groesse={18} /></span
+				><KlappPfeil {offen} art="rechts" groesse={18} /></span
 			>
 			<span class="text">
 				<span class="titel"

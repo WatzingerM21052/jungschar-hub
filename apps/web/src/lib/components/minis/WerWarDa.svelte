@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
@@ -163,7 +164,7 @@
 					onclick={() => (andereAuf = !andereAuf)}
 				>
 					Jemand anderer war auch da
-					<Icon name={andereAuf ? 'chevron-up' : 'chevron-down'} groesse={18} />
+					<KlappPfeil offen={andereAuf} groesse={18} />
 				</button>
 				{#if andereAuf}
 					<div id="andere-{uid}" class="andere-liste">

@@ -10,6 +10,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -1068,8 +1069,8 @@
 			class="weitere-knopf"
 			aria-expanded={weitereKinderAuf}
 			onclick={() => (weitereKinderAuf = !weitereKinderAuf)}
-			>Weitere Kinder ({weitereKinder.length})<Icon
-				name={weitereKinderAuf ? 'chevron-up' : 'chevron-down'}
+			>Weitere Kinder ({weitereKinder.length})<KlappPfeil
+				offen={weitereKinderAuf}
 				groesse={18}
 			/></button
 		>

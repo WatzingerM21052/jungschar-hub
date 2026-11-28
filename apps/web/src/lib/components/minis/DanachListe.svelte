@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
@@ -166,9 +167,7 @@
 				{#if w.alle}<MinisStatus ton="alle" text="alle" />{:else}<span class="chip"
 						>{abstand(w.beginn)}</span
 					>{/if}
-				<span class="pfeil" aria-hidden="true"
-					><Icon name={auf ? 'chevron-up' : 'chevron-down'} groesse={18} /></span
-				>
+				<span class="pfeil" aria-hidden="true"><KlappPfeil offen={auf} groesse={18} /></span>
 			</button>
 			{#if auf}
 				<div class="aufgeklappt">
