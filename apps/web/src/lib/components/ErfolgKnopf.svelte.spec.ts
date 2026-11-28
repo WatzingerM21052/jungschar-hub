@@ -174,7 +174,7 @@ describe('ErfolgKnopf', () => {
 				variante: 'gefahr',
 				art: 'entfernen',
 				ansage: 'Gelöscht',
-				dauer: 300,
+				dauer: 1500,
 				onaktion,
 				children: text('Ich kann')
 			});
@@ -183,7 +183,11 @@ describe('ErfolgKnopf', () => {
 			await knopf().click();
 			expect(k.classList.contains('erfolg-entfernen')).toBe(true);
 			expect(k.classList.contains('erfolg-neutral')).toBe(true);
-			expect(rm().querySelector('.strich')).not.toBeNull();
+			// Strich durch den Text (am Text, nicht über den ganzen Knopf).
+			const inhalt = k.querySelector('.inhalt')!;
+			await expect
+				.poll(() => getComputedStyle(inhalt, '::after').transform, { timeout: 1000 })
+				.toBe('matrix(1, 0, 0, 1, 0, 0)');
 			expect(rm().querySelector('.haken')).toBeNull();
 			// Kein Grün: Der Knopf wird grau, der Text bleibt sichtbar.
 			// (Farbübergang 0,15 s, deshalb kurz warten.)

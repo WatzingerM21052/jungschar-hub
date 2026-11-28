@@ -45,9 +45,7 @@
 
 <span class="rm rm-{art}" class:aktiv class:neutral={ton === 'neutral'} aria-hidden="true">
 	<span class="flaeche">
-		{#if art === 'entfernen'}
-			<span class="strich"></span>
-		{:else}
+		{#if art !== 'entfernen'}
 			{#if art === 'senden'}<span class="flieger"><Icon name="send" groesse={18} /></span>{/if}
 			<svg
 				class="haken"
@@ -149,26 +147,13 @@
 		}
 	}
 
-	/* Entfernen: keine grüne Fläche, der Knopf wird grau, ein Strich zieht durch. */
+	/*
+	 * Entfernen: keine grüne Fläche. Der Knopf wird grau, den Strich durch den
+	 * Text zeichnet die umgebende Komponente direkt am Text (passt so immer zur
+	 * Textbreite, auch bei vollbreiten Knöpfen am Handy).
+	 */
 	.rm-entfernen .flaeche {
 		background: transparent;
-		color: var(--text-leise);
-	}
-	.strich {
-		position: absolute;
-		top: 50%;
-		left: 6px;
-		right: 6px;
-		height: 2px;
-		margin-top: -1px;
-		border-radius: 1px;
-		background: currentColor;
-		transform: scaleX(0);
-		transform-origin: left center;
-		transition: transform 0.4s ease-out 0.1s;
-	}
-	.aktiv .strich {
-		transform: scaleX(1);
 	}
 
 	/* Feiern: wenige Teilchen aus der Mitte heraus, kurz. */
@@ -214,8 +199,7 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.flaeche,
-		.haken path,
-		.strich {
+		.haken path {
 			transition: none;
 		}
 		.flieger,

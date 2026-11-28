@@ -168,6 +168,7 @@
 		position: relative;
 	}
 	.inhalt {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
@@ -182,13 +183,33 @@
 	 * bei `aria-disabled` nicht, deshalb reicht diese Schärfe. Text-leise auf
 	 * Grund hat über 5:1 (AA).
 	 */
+	/* Strich durch den Text, nur so breit wie der Text (plus 4 px je Seite). */
+	.inhalt::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: -4px;
+		right: -4px;
+		height: 2px;
+		margin-top: -1px;
+		border-radius: 1px;
+		background: currentColor;
+		transform: scaleX(0);
+		transform-origin: left center;
+		pointer-events: none;
+	}
+	:global(.erfolg-entfernen) .inhalt::after {
+		transform: scaleX(1);
+		transition: transform 0.4s ease-out 0.1s;
+	}
 	:global(.knopf.erfolg-knopf.erfolgt.erfolg-entfernen) {
 		border-color: var(--farbe-linie);
 		background: var(--farbe-grund);
 		color: var(--text-leise);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.inhalt {
+		.inhalt,
+		:global(.erfolg-entfernen) .inhalt::after {
 			transition: none;
 		}
 	}

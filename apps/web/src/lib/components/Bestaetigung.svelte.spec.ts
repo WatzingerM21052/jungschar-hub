@@ -51,7 +51,7 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 
 	it.each([
 		['speichern', '.haken path', 'Gespeichert'],
-		['entfernen', '.strich', 'Erledigt'],
+		['entfernen', '.bestaetigen-text', 'Erledigt'],
 		['senden', '.flieger', 'Gesendet'],
 		['feiern', '.teilchen', 'Geschafft']
 	] as const)(
@@ -81,11 +81,30 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 	);
 
 	it('entfernen: grau statt Rot, Text bleibt sichtbar', async () => {
-		await oeffnen({ rueckmeldung: 'entfernen', gefaehrlich: true, dauer: 400 });
+		await oeffnen({ rueckmeldung: 'entfernen', gefaehrlich: true, dauer: 1500 });
 		const k = haupt().element() as HTMLElement;
 		await haupt().click();
 		await expect.poll(() => getComputedStyle(k).backgroundColor).toBe('rgb(243, 247, 246)');
-		expect(getComputedStyle(k.querySelector('.bestaetigen-text')!).opacity).toBe('1');
+		const text = k.querySelector('.bestaetigen-text')!;
+		expect(getComputedStyle(text).opacity).toBe('1');
+		// Strich nur am Text, nicht über die ganze Knopfbreite.
+		await expect
+			.poll(() => getComputedStyle(text, '::after').transform, { timeout: 1000 })
+			.toBe('matrix(1, 0, 0, 1, 0, 0)');
+		const strich = parseFloat(getComputedStyle(text, '::after').width);
+		expect(strich).toBeLessThan(k.getBoundingClientRect().width - 20);
+	});
+
+	it('zweimal Escape mitten in der Rückmeldung: genau einmal bestätigt, kein „Schließen“', async () => {
+		const { ok, zu, dialog } = await oeffnen({ rueckmeldung: 'speichern', dauer: 800 });
+		await haupt().click();
+		await userEvent.keyboard('{Escape}');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => ok.mock.calls.length, { timeout: 2000 }).toBe(1);
+		expect(dialog.open).toBe(false);
+		await new Promise((r) => setTimeout(r, 900));
+		expect(ok).toHaveBeenCalledOnce();
+		expect(zu).not.toHaveBeenCalled();
 	});
 
 	it('eigene Ansage der Seite', async () => {

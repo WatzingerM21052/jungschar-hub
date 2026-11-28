@@ -199,7 +199,10 @@
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
 		if (!dialog?.open) offen = false;
-		if (!perHauptknopf) onschliessen?.();
+		// Ging der Dialog mitten in der Rückmeldung trotzdem zu (z. B. zweites
+		// Escape, das der Browser nicht mehr verhindern lässt): Der Tipp gilt.
+		if (timer !== undefined) abschliessen();
+		else if (!perHauptknopf) onschliessen?.();
 		perHauptknopf = false;
 		fokusRetten();
 	}}
@@ -466,7 +469,27 @@
 		position: relative;
 	}
 	.bestaetigen-text {
+		position: relative;
 		transition: opacity 0.15s;
+	}
+	/* Entfernen: Strich durch den Text, nur so breit wie der Text. */
+	.bestaetigen-text::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: -4px;
+		right: -4px;
+		height: 2px;
+		margin-top: -1px;
+		border-radius: 1px;
+		background: currentColor;
+		transform: scaleX(0);
+		transform-origin: left center;
+		pointer-events: none;
+	}
+	.bestaetigen.laeuft.rm-entfernen .bestaetigen-text::after {
+		transform: scaleX(1);
+		transition: transform 0.4s ease-out 0.1s;
 	}
 	.bestaetigen.laeuft:not(.rm-entfernen) .bestaetigen-text {
 		opacity: 0;
@@ -478,7 +501,8 @@
 		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.bestaetigen-text {
+		.bestaetigen-text,
+		.bestaetigen.laeuft.rm-entfernen .bestaetigen-text::after {
 			transition: none;
 		}
 	}
