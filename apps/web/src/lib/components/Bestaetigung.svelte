@@ -1,7 +1,15 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import Rueckmeldung from './Rueckmeldung.svelte';
 	import type { IconName } from '#lib/icons.ts';
+	import {
+		imTest,
+		RUECK_ANSAGE,
+		RUECK_DAUER,
+		wartezeit,
+		type RueckArt
+	} from '#lib/rueckmeldung.ts';
 
 	/*
 	 * Bestätigungsdialog für verbindliche Aktionen (Ich kann nicht, Vertretung, Anmeldung …).
@@ -28,6 +36,17 @@
 	 * rechts, der wie „Abbrechen“ wirkt. Er steht im DOM zuletzt, damit
 	 * `showModal()` den Fokus wie bisher auf das erste Feld bzw. „Abbrechen“
 	 * legt und nicht auf das Kreuz. Die Bewegung ist nur noch Deckkraft.
+	 *
+	 * Haken app-weit (28.11.): Mit `rueckmeldung` zeigt der Hauptknopf nach dem
+	 * Tipp die zur Handlung passende Rückmeldung (`#lib/rueckmeldung.ts`:
+	 * speichern, entfernen, senden, feiern). Erst danach geht der Dialog zu und
+	 * `onbestaetigen` läuft. `pruefen` greift vorher und genau einmal. Solange
+	 * die Rückmeldung läuft, zählen weder ein zweiter Tipp noch Abbrechen,
+	 * Kreuz, Escape oder ein Klick daneben. Wird der Dialog mittendrin von
+	 * außen zugemacht oder abgebaut, läuft `onbestaetigen` sofort (der Tipp war
+	 * schon geprüft und als gelungen gezeigt). Ohne `rueckmeldung` (reine
+	 * Ansichten, „Fertig“, „Weiter“) bleibt alles wie bisher. In Unit-Tests ist
+	 * die Dauer 0, es geht also sofort weiter.
 	 */
 	let {
 		offen = $bindable(false),
@@ -44,7 +63,10 @@
 		fuss,
 		groesse = 'klein',
 		icon,
-		erklaerung
+		erklaerung,
+		rueckmeldung,
+		ansage,
+		dauer
 	}: {
 		offen?: boolean;
 		titel: string;
@@ -75,6 +97,12 @@
 		icon?: IconName;
 		/** Ein Satz unter dem Titel, als Beschreibung des Dialogs vorgelesen. */
 		erklaerung?: string;
+		/** Rückmeldung am Hauptknopf, passend zur Handlung; ohne Angabe keine. */
+		rueckmeldung?: RueckArt;
+		/** Was ein Screenreader während der Rückmeldung hört (Standard je Art). */
+		ansage?: string;
+		/** Länge der Rückmeldung in ms (Standard je Art, im Test 0). */
+		dauer?: number;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -115,12 +143,47 @@
 
 	// Geht der Dialog über den Hauptknopf zu, ist das kein „Schließen“.
 	let perHauptknopf = false;
-	function bestaetigen() {
-		if (pruefen && !pruefen()) return;
+	/** Die Rückmeldung am Hauptknopf läuft gerade. */
+	let laeuft = $state(false);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	function abschliessen() {
+		if (timer !== undefined) clearTimeout(timer);
+		timer = undefined;
+		laeuft = false;
 		perHauptknopf = true;
 		offen = false;
 		onbestaetigen();
 	}
+
+	function bestaetigen() {
+		if (laeuft) return;
+		if (pruefen && !pruefen()) return;
+		const ms = rueckmeldung ? (dauer ?? (imTest() ? 0 : RUECK_DAUER[rueckmeldung])) : 0;
+		if (ms <= 0) {
+			abschliessen();
+			return;
+		}
+		laeuft = true;
+		timer = setTimeout(abschliessen, wartezeit(ms));
+	}
+
+	/** Abbrechen, Kreuz und Klick daneben zählen nicht, solange die Rückmeldung läuft. */
+	function schliessen() {
+		if (!laeuft) offen = false;
+	}
+
+	// Von außen zugemacht, während die Rückmeldung läuft: Aktion sofort ausführen.
+	$effect(() => {
+		if (!offen && timer !== undefined) abschliessen();
+	});
+
+	onDestroy(() => {
+		if (timer === undefined) return;
+		clearTimeout(timer);
+		timer = undefined;
+		onbestaetigen();
+	});
 </script>
 
 <dialog
@@ -128,6 +191,10 @@
 	aria-labelledby={titelId}
 	aria-describedby={erklaerung ? textId : undefined}
 	data-groesse={groesse}
+	oncancel={(e) => {
+		// Escape während der Rückmeldung: Der Tipp gilt schon, nicht abbrechen.
+		if (laeuft) e.preventDefault();
+	}}
 	onclose={() => {
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
@@ -138,7 +205,7 @@
 	}}
 	onclick={(e) => {
 		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.
-		if (e.target === dialog) offen = false;
+		if (e.target === dialog) schliessen();
 	}}
 >
 	<div class="inhalt">
@@ -154,16 +221,36 @@
 		{#if children}<div class="text">{@render children()}</div>{/if}
 		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
-			{#if abbrechen}<button type="button" class="abbrechen" onclick={() => (offen = false)}
-					>{abbrechenText}</button
+			{#if abbrechen}<button
+					type="button"
+					class="abbrechen"
+					aria-disabled={laeuft || undefined}
+					onclick={schliessen}>{abbrechenText}</button
 				>{/if}
-			<button type="button" class="bestaetigen" class:gefaehrlich onclick={bestaetigen}
-				>{bestaetigenText}</button
+			<button
+				type="button"
+				class={['bestaetigen', rueckmeldung && `rm-${rueckmeldung}`]}
+				class:gefaehrlich
+				class:laeuft
+				aria-disabled={laeuft || undefined}
+				onclick={bestaetigen}
+				>{#if rueckmeldung}<span class="bestaetigen-text">{bestaetigenText}</span><Rueckmeldung
+						art={rueckmeldung}
+						ton={rueckmeldung === 'entfernen' ? 'neutral' : 'gut'}
+						aktiv={laeuft}
+					/>{:else}{bestaetigenText}{/if}</button
 			>
 		</div>
-		<button type="button" class="zu" aria-label="Schließen" onclick={() => (offen = false)}
-			><Icon name="x" groesse={20} /></button
+		<button
+			type="button"
+			class="zu"
+			aria-label="Schließen"
+			aria-disabled={laeuft || undefined}
+			onclick={schliessen}><Icon name="x" groesse={20} /></button
 		>
+		{#if rueckmeldung}<span class="unsichtbar" aria-live="polite"
+				>{laeuft ? (ansage ?? RUECK_ANSAGE[rueckmeldung]) : ''}</span
+			>{/if}
 	</div>
 </dialog>
 
@@ -262,7 +349,7 @@
 		background: transparent;
 		color: var(--text-leise);
 	}
-	.zu:is(:hover, :active) {
+	.zu:is(:hover, :active):not([aria-disabled='true']) {
 		background: var(--akzent-hell);
 		color: var(--text);
 	}
@@ -374,14 +461,46 @@
 	.bestaetigen.gefaehrlich {
 		background: var(--warnung);
 	}
-	.abbrechen:is(:hover, :active):not(:disabled) {
+	/* Rückmeldung am Hauptknopf: liegt über dem Knopf, Breite und Höhe bleiben. */
+	.bestaetigen:is(.rm-speichern, .rm-entfernen, .rm-senden, .rm-feiern) {
+		position: relative;
+	}
+	.bestaetigen-text {
+		transition: opacity 0.15s;
+	}
+	.bestaetigen.laeuft:not(.rm-entfernen) .bestaetigen-text {
+		opacity: 0;
+	}
+	/* Entfernen: ruhig grau statt Rot/Petrol, der Text bleibt (über 5:1). */
+	.bestaetigen.laeuft.rm-entfernen {
+		background: var(--farbe-grund);
+		color: var(--text-leise);
+		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bestaetigen-text {
+			transition: none;
+		}
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+	.abbrechen:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}
-	.bestaetigen:is(:hover, :active):not(:disabled) {
+	.bestaetigen:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--akzent-dunkel);
 	}
-	.bestaetigen.gefaehrlich:is(:hover, :active):not(:disabled) {
+	.bestaetigen.gefaehrlich:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--warnung-dunkel);
 	}
 </style>
