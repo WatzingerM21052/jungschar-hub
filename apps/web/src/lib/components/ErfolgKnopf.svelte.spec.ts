@@ -150,4 +150,126 @@ describe('ErfolgKnopf', () => {
 		// Höchstens 0,5 s statt 5 s.
 		await expect.poll(() => onaktion.mock.calls.length, { timeout: 1500 }).toBe(1);
 	});
+
+	/* Haken app-weit (28.11.): je Handlung eine eigene, passende Rückmeldung. */
+	describe('Arten der Rückmeldung', () => {
+		const rm = () => knopf().element().querySelector('.rm') as HTMLElement;
+
+		it('speichern (Standard): grüne Fläche mit Haken, kein Flieger, kein Konfetti', async () => {
+			await render(ErfolgKnopf, { dauer: 300, onaktion: vi.fn(), children: text('Ich kann') });
+			await knopf().click();
+			const k = knopf().element();
+			expect(k.classList.contains('erfolg-speichern')).toBe(true);
+			expect(rm().classList.contains('aktiv')).toBe(true);
+			expect(rm().querySelector('.haken path')).not.toBeNull();
+			expect(rm().querySelector('.flieger')).toBeNull();
+			expect(rm().querySelector('.teilchen')).toBeNull();
+			// Standard-Ansage je Art, wenn die Seite keine nennt.
+			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gespeichert');
+		});
+
+		it('entfernen: ruhig grau und durchgestrichen, Text bleibt lesbar, kein Haken', async () => {
+			const onaktion = vi.fn();
+			await render(ErfolgKnopf, {
+				variante: 'gefahr',
+				art: 'entfernen',
+				ansage: 'Gelöscht',
+				dauer: 300,
+				onaktion,
+				children: text('Ich kann')
+			});
+			const k = knopf().element() as HTMLElement;
+			const vorher = k.getBoundingClientRect();
+			await knopf().click();
+			expect(k.classList.contains('erfolg-entfernen')).toBe(true);
+			expect(k.classList.contains('erfolg-neutral')).toBe(true);
+			expect(rm().querySelector('.strich')).not.toBeNull();
+			expect(rm().querySelector('.haken')).toBeNull();
+			// Kein Grün: Der Knopf wird grau, der Text bleibt sichtbar.
+			// (Farbübergang 0,15 s, deshalb kurz warten.)
+			await expect.poll(() => getComputedStyle(k).backgroundColor).toBe('rgb(243, 247, 246)');
+			expect(getComputedStyle(k.querySelector('.inhalt')!).opacity).toBe('1');
+			const nachher = k.getBoundingClientRect();
+			expect([nachher.width, nachher.height]).toEqual([vorher.width, vorher.height]);
+			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gelöscht');
+			await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+		});
+
+		it('senden: Papierflieger in der Fläche, danach der Haken; Knopf bewegt sich nicht', async () => {
+			await render(ErfolgKnopf, {
+				variante: 'haupt',
+				art: 'senden',
+				dauer: 400,
+				onaktion: vi.fn(),
+				children: text('Ich kann')
+			});
+			const k = knopf().element() as HTMLElement;
+			await knopf().click();
+			expect(k.classList.contains('erfolg-senden')).toBe(true);
+			const flieger = rm().querySelector('.flaeche .flieger');
+			expect(flieger).not.toBeNull();
+			// Der Flug läuft (Animation gesetzt, nicht „none“).
+			expect(getComputedStyle(flieger!).animationName).not.toBe('none');
+			// Die Fläche schneidet den Flieger ab, er bleibt im Knopf.
+			expect(getComputedStyle(rm().querySelector('.flaeche')!).overflow).toBe('hidden');
+			expect(rm().querySelector('.haken path')).not.toBeNull();
+			expect(getComputedStyle(k).transform).toBe('none');
+			expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Gesendet');
+		});
+
+		it('feiern: Haken und wenige Konfetti-Teilchen, nur solange es läuft', async () => {
+			const onaktion = vi.fn();
+			await render(ErfolgKnopf, {
+				variante: 'haupt',
+				art: 'feiern',
+				dauer: 300,
+				onaktion,
+				children: text('Ich kann')
+			});
+			const k = knopf().element() as HTMLElement;
+			expect(k.querySelector('.teilchen')).toBeNull();
+			await knopf().click();
+			const teilchen = k.querySelectorAll('.teilchen');
+			expect(teilchen.length).toBeGreaterThan(5);
+			expect(teilchen.length).toBeLessThanOrEqual(12);
+			expect(rm().querySelector('.haken path')).not.toBeNull();
+			expect(getComputedStyle(k).transform).toBe('none');
+			await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+			expect(k.querySelector('.teilchen')).toBeNull();
+		});
+
+		it('weniger Bewegung: kein Flieger und kein Konfetti, nur der fertige Zustand', async () => {
+			const echt = window.matchMedia.bind(window);
+			vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>
+				q.includes('reduced-motion') ? ({ matches: true } as MediaQueryList) : echt(q)
+			);
+			const onaktion = vi.fn();
+			await render(ErfolgKnopf, {
+				art: 'feiern',
+				dauer: 5000,
+				onaktion,
+				children: text('Ich kann')
+			});
+			await knopf().click();
+			expect(knopf().element().classList.contains('erfolgt')).toBe(true);
+			await expect.poll(() => onaktion.mock.calls.length, { timeout: 1500 }).toBe(1);
+		});
+
+		it('zuerst: Aktion sofort (Zwischenablage), Haken danach, kein zweites Ausführen', async () => {
+			const onaktion = vi.fn();
+			const { unmount } = await render(ErfolgKnopf, {
+				zuerst: true,
+				ansage: 'Kopiert',
+				dauer: 300,
+				onaktion,
+				children: text('Ich kann')
+			});
+			await knopf().click();
+			expect(onaktion).toHaveBeenCalledTimes(1);
+			expect(knopf().element().classList.contains('erfolgt')).toBe(true);
+			unmount();
+			await new Promise((r) => setTimeout(r, 400));
+			expect(onaktion).toHaveBeenCalledTimes(1);
+		});
+	});
 });

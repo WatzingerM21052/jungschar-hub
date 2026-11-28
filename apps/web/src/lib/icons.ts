@@ -440,6 +440,11 @@ export const icons = {
 	// Lucide „plus“ und „minus“: Stepper, Menü „Neu“
 	plus: ['M5 12h14', 'M12 5v14'],
 	minus: ['M5 12h14'],
+	// Lucide „send“: Papierflieger der Rückmeldung „Gesendet“ (Haken app-weit)
+	send: [
+		'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z',
+		'm21.854 2.147-10.94 10.939'
+	],
 	printer: [
 		// Lucide „printer“: Plan drucken
 		'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2',

@@ -2,19 +2,32 @@
 	import { onDestroy, tick, type Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Knopf from '#lib/components/Knopf.svelte';
-	import { icons } from '#lib/icons.ts';
+	import Rueckmeldung from '#lib/components/Rueckmeldung.svelte';
+	import {
+		imTest,
+		RUECK_ANSAGE,
+		RUECK_DAUER,
+		wartezeit,
+		type RueckArt
+	} from '#lib/rueckmeldung.ts';
 
 	/*
-	 * „Kein Knopfdruck ohne Rückmeldung“ (User-Wunsch 20.11., P9f2a Task 8):
-	 * ein Knopf für leichte, direkte Aktionen. Nach dem Tipp blendet er für
-	 * `dauer` ms in einen Erfolgszustand – Fläche in Grün (`--erfolg`, bei
-	 * `ton="neutral"` ein ruhiges Grau), Text blendet aus, der Haken aus dem
-	 * Icon-Satz zeichnet sich ein – und erst danach läuft `onaktion`, die Karte
-	 * wechselt also danach in den neuen Zustand. Breite und Höhe bleiben, keine
-	 * Skalierung, kein Hüpfen (nur Deckkraft und Strich). Bei
-	 * `prefers-reduced-motion: reduce` gibt es keine Übergänge, der Haken steht
-	 * sofort da und bleibt kürzer. Für Screenreader sagt eine `aria-live`-Zeile
-	 * `ansage` an; die Toast-Meldung mit Rückgängig der Seite bleibt zusätzlich.
+	 * „Kein Knopfdruck ohne Rückmeldung“ (User-Wunsch 20.11., P9f2a Task 8;
+	 * app-weit seit 28.11.): ein Knopf für leichte, direkte Aktionen. Nach dem
+	 * Tipp zeigt er für `dauer` ms eine Rückmeldung, die zur Handlung passt
+	 * (`art`, siehe `#lib/rueckmeldung.ts` und `Rueckmeldung.svelte`):
+	 * `speichern` (Standard) grüner Haken, `entfernen` ruhig grau und
+	 * durchgestrichen, `senden` Papierflieger und Haken, `feiern` Haken mit
+	 * wenig Konfetti. Erst danach läuft `onaktion`, die Karte wechselt also
+	 * danach in den neuen Zustand. Breite und Höhe bleiben, der Knopf selbst
+	 * bewegt sich nie (nur was in ihm liegt). Bei `prefers-reduced-motion:
+	 * reduce` gibt es keine Bewegung, der fertige Zustand steht sofort da und
+	 * bleibt kürzer. Für Screenreader sagt eine `aria-live`-Zeile `ansage` an;
+	 * die Toast-Meldung mit Rückgängig der Seite bleibt zusätzlich.
+	 *
+	 * `zuerst`: Aktionen, die an den Tipp selbst gebunden sind (Kopieren in die
+	 * Zwischenablage, Herunterladen), laufen sofort, die Rückmeldung folgt.
+	 * Sonst ginge in manchen Browsern die „Nutzer-Aktivierung“ verloren.
 	 *
 	 * Review W2 (Block D):
 	 * - Erst prüfen, dann der Haken: `pruefen` sagt, ob die Aktion gelingt.
@@ -36,9 +49,11 @@
 	type Variante = 'haupt' | 'neben' | 'leise' | 'gefahr';
 	let {
 		variante = 'neben',
-		ton = 'gut',
+		art = 'speichern',
+		ton,
 		ansage,
-		dauer = import.meta.env.MODE === 'test' ? 0 : 1000,
+		dauer,
+		zuerst = false,
 		pruefen,
 		gesperrt = false,
 		onlaeuft,
@@ -48,12 +63,16 @@
 		...rest
 	}: Omit<HTMLButtonAttributes, 'onclick'> & {
 		variante?: Variante;
-		/** Grün für „geschafft“, neutral für Zurücknehmen (z. B. „Zurückziehen“). */
+		/** Welche Rückmeldung zur Handlung passt (Standard: kurzer Haken). */
+		art?: RueckArt;
+		/** Grün für „geschafft“, neutral für Zurücknehmen; bei `entfernen` immer neutral. */
 		ton?: 'gut' | 'neutral';
 		/** Was ein Screenreader nach dem Tipp hört, z. B. „Gemeldet“. */
-		ansage: string;
-		/** Länge des Erfolgszustands in ms; 0 = sofort ausführen, ohne Anzeige. */
+		ansage?: string;
+		/** Länge der Rückmeldung in ms (Standard je Art); 0 = sofort ausführen, ohne Anzeige. */
 		dauer?: number;
+		/** Erst die Aktion, dann die Rückmeldung (Zwischenablage, Herunterladen). */
+		zuerst?: boolean;
 		/** Gelingt die Aktion? Ohne Angabe: ja. Bei `false` kein Haken. */
 		pruefen?: () => boolean;
 		/** Ein Nachbarknopf derselben Zeile zeigt gerade seinen Haken. */
@@ -66,13 +85,14 @@
 		children: Snippet;
 	} = $props();
 
+	const tonWirk = $derived(art === 'entfernen' ? 'neutral' : (ton ?? 'gut'));
+	const ms = $derived(dauer ?? (imTest() ? 0 : RUECK_DAUER[art]));
+	const ansageText = $derived(ansage ?? RUECK_ANSAGE[art]);
+
 	let erfolgt = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	const HAKEN = icons.check[0] as string;
-
-	const ruhig = () =>
-		typeof window !== 'undefined' &&
-		!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	/** Läuft die Aktion erst nach der Anzeige (also nicht `zuerst`)? */
+	let ausstehend = false;
 
 	/** Aktion ausführen; hatte der Knopf den Fokus und ist er danach weg, Fokus aufs Ziel. */
 	async function ausfuehren(el: HTMLElement) {
@@ -88,21 +108,24 @@
 	function klick(ev: MouseEvent) {
 		const el = ev.currentTarget as HTMLElement;
 		if (erfolgt || gesperrt) return;
-		if (dauer <= 0 || (pruefen && !pruefen())) {
+		if (ms <= 0 || (pruefen && !pruefen())) {
 			void ausfuehren(el);
 			return;
 		}
+		ausstehend = !zuerst;
+		if (zuerst) void ausfuehren(el);
 		erfolgt = true;
 		onlaeuft?.(true);
-		// Ohne Bewegung: kurz den fertigen Haken zeigen, dann weiter.
-		const ms = ruhig() ? Math.min(dauer, 500) : dauer;
 		timer = setTimeout(() => {
 			// Zuerst vergessen: Die Aktion kann den Knopf abbauen (onDestroy).
 			timer = undefined;
 			erfolgt = false;
 			onlaeuft?.(false);
-			void ausfuehren(el);
-		}, ms);
+			if (ausstehend) {
+				ausstehend = false;
+				void ausfuehren(el);
+			}
+		}, wartezeit(ms));
 	}
 
 	onDestroy(() => {
@@ -110,37 +133,33 @@
 		clearTimeout(timer);
 		timer = undefined;
 		onlaeuft?.(false);
-		onaktion();
+		if (ausstehend) {
+			ausstehend = false;
+			onaktion();
+		}
 	});
 </script>
 
 <Knopf
 	{variante}
-	class={['erfolg-knopf', erfolgt && 'erfolgt', erfolgt && `erfolg-${ton}`]}
+	class={[
+		'erfolg-knopf',
+		erfolgt && 'erfolgt',
+		erfolgt && `erfolg-${tonWirk}`,
+		erfolgt && `erfolg-${art}`
+	]}
 	aria-disabled={erfolgt || gesperrt || undefined}
 	{...rest}
 	onclick={klick}
 >
 	<span class="inhalt">{@render children()}</span>
-	<span class="haken" aria-hidden="true">
-		<svg
-			width="22"
-			height="22"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"><path d={HAKEN} pathLength="1" /></svg
-		>
-	</span>
+	<Rueckmeldung {art} ton={tonWirk} aktiv={erfolgt} />
 </Knopf>
-<span class="unsichtbar" aria-live="polite">{erfolgt ? ansage : ''}</span>
+<span class="unsichtbar" aria-live="polite">{erfolgt ? ansageText : ''}</span>
 
 <style>
 	:global(.knopf.erfolg-knopf) {
 		position: relative;
-		overflow: hidden;
 	}
 	.inhalt {
 		display: inline-flex;
@@ -148,42 +167,22 @@
 		gap: var(--abstand-2);
 		transition: opacity 0.15s;
 	}
-	/* Liegt über dem ganzen Knopf: Fläche und Haken, zuerst unsichtbar. */
-	.haken {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: inherit;
-		background: var(--erfolg);
-		/* Weiß auf --erfolg bzw. --text-leise: beide über 6:1 (Review K5). */
-		color: var(--akzent-text);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 0.2s ease-out;
-	}
-	.haken path {
-		stroke-dasharray: 1;
-		stroke-dashoffset: 1;
-		transition: stroke-dashoffset 0.35s ease-out 0.15s;
-	}
-	:global(.erfolgt) .inhalt {
+	/* Der Text weicht der Fläche; bei „entfernen“ bleibt er und wird grau. */
+	:global(.erfolgt:not(.erfolg-entfernen)) .inhalt {
 		opacity: 0;
 	}
-	:global(.erfolgt) .haken {
-		opacity: 1;
-	}
-	:global(.erfolgt) .haken path {
-		stroke-dashoffset: 0;
-	}
-	:global(.erfolg-neutral) .haken {
-		background: var(--text-leise);
+	/*
+	 * Entfernen: ruhiges Grau statt Farbe. Die Hover-Regeln von `Knopf` greifen
+	 * bei `aria-disabled` nicht, deshalb reicht diese Schärfe. Text-leise auf
+	 * Grund hat über 5:1 (AA).
+	 */
+	:global(.knopf.erfolg-knopf.erfolgt.erfolg-entfernen) {
+		border-color: var(--farbe-linie);
+		background: var(--farbe-grund);
+		color: var(--text-leise);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.inhalt,
-		.haken,
-		.haken path {
+		.inhalt {
 			transition: none;
 		}
 	}
