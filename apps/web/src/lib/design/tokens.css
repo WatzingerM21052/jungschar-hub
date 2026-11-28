@@ -293,6 +293,21 @@ h3 {
 		animation: details-auf 0.22s ease-out;
 	}
 }
+/*
+ * Fehler- und Warnhinweise (role="alert") blenden kurz ein, statt
+ * aufzuspringen – ohne Wackeln, nichts Klickbares bewegt sich nachher.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	[role='alert'] {
+		animation: hinweis-ein 0.2s ease-out;
+	}
+}
+@keyframes hinweis-ein {
+	from {
+		opacity: 0;
+		translate: 0 -3px;
+	}
+}
 @keyframes details-auf {
 	from {
 		opacity: 0;

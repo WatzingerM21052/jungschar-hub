@@ -68,6 +68,8 @@
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
+		/* Fehlerfarbe kommt weich statt hart (User 28.11.). */
+		transition: border-color 0.2s ease;
 	}
 	.feld :global(textarea) {
 		min-height: 140px;
@@ -89,5 +91,16 @@
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--warnung);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fehler {
+			animation: fehler-ein 0.2s ease-out;
+		}
+	}
+	@keyframes fehler-ein {
+		from {
+			opacity: 0;
+			translate: 0 -3px;
+		}
 	}
 </style>
