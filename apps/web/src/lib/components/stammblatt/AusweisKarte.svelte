@@ -116,6 +116,53 @@
 		border-radius: var(--radius-mittel) var(--radius-mittel) 0 0;
 		color: var(--akzent-text);
 		background: linear-gradient(135deg, var(--farbe-petrol-700), var(--farbe-petrol-500));
+		position: relative;
+		overflow: hidden;
+	}
+	/*
+	 * Laminat-Glanz (User 28.11.): Ein heller Streifen fährt beim Erscheinen
+	 * einmal über den Ausweis, beim Darüberfahren noch einmal. Nur Licht,
+	 * die Karte bewegt sich nicht.
+	 */
+	.karte::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+				110deg,
+				transparent 42%,
+				rgb(255 255 255 / 0.22) 50%,
+				transparent 58%
+			)
+			no-repeat;
+		background-size: 300% 100%;
+		background-position: 100% 0;
+		animation: glanz 1.2s ease-in-out 0.3s both;
+	}
+	.karte:hover::after {
+		animation: glanz-wieder 1.2s ease-in-out both;
+	}
+	@keyframes glanz {
+		from {
+			background-position: 100% 0;
+		}
+		to {
+			background-position: 0% 0;
+		}
+	}
+	@keyframes glanz-wieder {
+		from {
+			background-position: 100% 0;
+		}
+		to {
+			background-position: 0% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.karte::after {
+			display: none;
+		}
 	}
 	.kennung {
 		margin: 0 0 var(--abstand-3);
