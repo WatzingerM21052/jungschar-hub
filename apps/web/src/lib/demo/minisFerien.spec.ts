@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { tagPlus } from '../minis/dienstwochen';
-import { fristVorschlag, OOE_FERIEN, tagPunkt } from '../minis/ferien';
+import { fristVorschlag, ooeFerien, tagPunkt } from '../minis/ferien';
 import { alleMinis, jetztLokal } from './minisAktionen.svelte';
 import {
 	abfrageBeenden,
@@ -25,6 +25,9 @@ import {
 } from './minisFerien.svelte';
 import { entwurfErstellen, istFerienwocheJetzt } from './minisPlanAktionen.svelte';
 import { demo, demoZuruecksetzen, kennungenFuerKind } from './zustand.svelte';
+
+// Die hinterlegten Ferien am Demo-Stichtag (voriges bis nächstes Schuljahr).
+const OOE_FERIEN = ooeFerien(jetztLokal().slice(0, 10));
 
 /* Rework P9f2b (Spez. §2): Ferien pflegen und Ferien-Abfrage in der Testversion. */
 const alsElias = () => {

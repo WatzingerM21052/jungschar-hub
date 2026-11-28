@@ -25,7 +25,7 @@ import {
 	ferienSonntage,
 	ferienWochen,
 	fristFehler,
-	OOE_FERIEN,
+	ooeFerien,
 	tagPunkt,
 	type Ferien,
 	type FerienAbfrage,
@@ -145,9 +145,10 @@ export function ferienEntfernen(id: string): Umkehr | null {
 
 /** Wieder die hinterlegten OÖ-Ferien; `null`, wenn sie schon gelten. */
 export function ferienZuruecksetzen(): Umkehr | null {
-	if (!darfPlanFuehren() || gleich(demo.minisFerien, OOE_FERIEN)) return null;
+	const standard = ooeFerien(heute());
+	if (!darfPlanFuehren() || gleich(demo.minisFerien, standard)) return null;
 	const vorher = kopie(demo.minisFerien);
-	demo.minisFerien = structuredClone(OOE_FERIEN) as Ferien[];
+	demo.minisFerien = standard;
 	return () => {
 		demo.minisFerien = vorher;
 	};

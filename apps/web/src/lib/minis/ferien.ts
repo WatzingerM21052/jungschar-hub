@@ -12,33 +12,98 @@ import { tagPlus, wochenBeginn, wochenEnde, type Dienstwoche } from './dienstwoc
 export type Ferien = { id: string; name: string; von: string; bis: string };
 
 /*
- * Quelle: Bundesministerium für Bildung, Abteilung II/4,
- * - „Schulferien in Österreich im Schuljahr 2025/2026“:
- *   https://www.bmb.gv.at/dam/jcr:3ce2f599-08d1-49e8-9b53-794c760821d4/ferientermine_25_26.pdf
- * - „Schulferien in Österreich im Schuljahr 2026/2027“:
- *   https://www.bmb.gv.at/Themen/schule/schulpraxis/termine/ferientermine_26_27.html
- *   (PDF: https://www.bmb.gv.at/dam/jcr:192398af-4121-4a81-92e9-c969f80cc5dc/ferientermine_26_27.pdf)
- * Abgerufen am 21.11.2026. `von` ist der erste, `bis` der letzte schulfreie Tag
- * laut Quelle, beide einschließlich. Schulautonome Tage stehen nicht drin.
- * Das Schuljahr 2027/28 ist dort (und bei der Bildungsdirektion OÖ,
- * bildung-ooe.gv.at) noch nicht veröffentlicht und fehlt deshalb; nichts ist
- * geraten. Die Leitung kann die Zeiträume in der App ändern, ergänzen
- * (z. B. schulautonome Tage oder 2027/28) oder entfernen (P9f2b §2.1).
+ * OÖ-Ferien werden nach den festen Regeln des Schulzeitgesetzes 1985 (§ 2)
+ * berechnet, für jedes Schuljahr von selbst (User-Wunsch 28.11.: „jedes Jahr
+ * automatisch“):
+ * - Herbst 27.–31.10., Weihnachten 24.12.–6.1.,
+ * - Semester: Mo–Sa ab dem 3. Montag im Februar (Gruppe OÖ),
+ * - Ostern: Samstag vor Palmsonntag bis Ostermontag,
+ * - Pfingsten: Samstag bis Pfingstmontag,
+ * - Sommer: ab dem Samstag zwischen 8. und 14. Juli (Gruppe OÖ) bis zum
+ *   Sonntag vor dem 2. Montag im September.
+ * `von`/`bis` sind erster und letzter schulfreier Tag, schulautonome Tage
+ * stehen nicht drin. Die Rechnung trifft die vom BMB veröffentlichten
+ * Schuljahre 2025/26 und 2026/27 genau (Test mit den Werten aus
+ * bmb.gv.at/…/ferientermine_25_26 und _26_27, abgerufen 21.11.2026);
+ * `tools/ferien/bmb-abgleich.mjs` vergleicht sie mit jeder veröffentlichten
+ * BMB-Seite (Adresse je Schuljahr: ferientermine_JJ_JJ.html). Die Leitung
+ * kann die Zeiträume in der App ändern, ergänzen oder entfernen (P9f2b §2.1).
  */
-export const OOE_FERIEN: readonly Ferien[] = [
-	{ id: 'ooe-2025-26-herbst', name: 'Herbstferien', von: '2025-10-27', bis: '2025-10-31' },
-	{ id: 'ooe-2025-26-weihnachten', name: 'Weihnachtsferien', von: '2025-12-24', bis: '2026-01-06' },
-	{ id: 'ooe-2025-26-semester', name: 'Semesterferien', von: '2026-02-16', bis: '2026-02-21' },
-	{ id: 'ooe-2025-26-ostern', name: 'Osterferien', von: '2026-03-28', bis: '2026-04-06' },
-	{ id: 'ooe-2025-26-pfingsten', name: 'Pfingstferien', von: '2026-05-23', bis: '2026-05-25' },
-	{ id: 'ooe-2025-26-sommer', name: 'Sommerferien', von: '2026-07-11', bis: '2026-09-13' },
-	{ id: 'ooe-2026-27-herbst', name: 'Herbstferien', von: '2026-10-27', bis: '2026-10-31' },
-	{ id: 'ooe-2026-27-weihnachten', name: 'Weihnachtsferien', von: '2026-12-24', bis: '2027-01-06' },
-	{ id: 'ooe-2026-27-semester', name: 'Semesterferien', von: '2027-02-15', bis: '2027-02-20' },
-	{ id: 'ooe-2026-27-ostern', name: 'Osterferien', von: '2027-03-20', bis: '2027-03-29' },
-	{ id: 'ooe-2026-27-pfingsten', name: 'Pfingstferien', von: '2027-05-15', bis: '2027-05-17' },
-	{ id: 'ooe-2026-27-sommer', name: 'Sommerferien', von: '2027-07-10', bis: '2027-09-12' }
-];
+export type FerienTeil = 'herbst' | 'weihnachten' | 'semester' | 'ostern' | 'pfingsten' | 'sommer';
+
+const FERIEN_NAMEN: Record<FerienTeil, string> = {
+	herbst: 'Herbstferien',
+	weihnachten: 'Weihnachtsferien',
+	semester: 'Semesterferien',
+	ostern: 'Osterferien',
+	pfingsten: 'Pfingstferien',
+	sommer: 'Sommerferien'
+};
+
+const zwei = (n: number) => String(n).padStart(2, '0');
+const isoTag = (d: Date) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+const plusTage = (d: Date, tage: number) =>
+	new Date(d.getFullYear(), d.getMonth(), d.getDate() + tage);
+
+/** Ostersonntag (gregorianisch, Gauß/Anonymus). */
+export function ostersonntag(jahr: number): Date {
+	const a = jahr % 19;
+	const b = Math.floor(jahr / 100);
+	const c = jahr % 100;
+	const d = Math.floor(b / 4);
+	const e = b % 4;
+	const f = Math.floor((b + 8) / 25);
+	const g = Math.floor((b - f + 1) / 3);
+	const h = (19 * a + b - d - g + 15) % 30;
+	const i = Math.floor(c / 4);
+	const k = c % 4;
+	const l = (32 + 2 * e + 2 * i - h - k) % 7;
+	const m = Math.floor((a + 11 * h + 22 * l) / 451);
+	const n = h + l - 7 * m + 114;
+	return new Date(jahr, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+
+const ersterMontag = (jahr: number, monat: number) => {
+	const d = new Date(jahr, monat, 1);
+	return plusTage(d, (8 - d.getDay()) % 7);
+};
+
+/** Die OÖ-Ferien des Schuljahres `jahr`/`jahr + 1` nach dem Schulzeitgesetz. */
+export function ooeFerienImSchuljahr(jahr: number): Ferien[] {
+	const n = jahr + 1;
+	const semester = plusTage(ersterMontag(n, 1), 14);
+	const ostern = ostersonntag(n);
+	const pfingsten = plusTage(ostern, 49);
+	const juli8 = new Date(n, 6, 8);
+	const sommer = plusTage(juli8, (6 - juli8.getDay() + 7) % 7);
+	const teile: Record<FerienTeil, [string, string]> = {
+		herbst: [`${jahr}-10-27`, `${jahr}-10-31`],
+		weihnachten: [`${jahr}-12-24`, `${n}-01-06`],
+		semester: [isoTag(semester), isoTag(plusTage(semester, 5))],
+		ostern: [isoTag(plusTage(ostern, -8)), isoTag(plusTage(ostern, 1))],
+		pfingsten: [isoTag(plusTage(pfingsten, -1)), isoTag(plusTage(pfingsten, 1))],
+		sommer: [isoTag(sommer), isoTag(plusTage(ersterMontag(n, 8), 6))]
+	};
+	return (Object.keys(teile) as FerienTeil[]).map((teil) => ({
+		id: `ooe-${jahr}-${String(n).slice(2)}-${teil}`,
+		name: FERIEN_NAMEN[teil],
+		von: teile[teil][0],
+		bis: teile[teil][1]
+	}));
+}
+
+/** Schuljahr eines Tages (ab 1. September das neue). */
+export const schuljahrVon = (tag: string): number =>
+	Number(tag.slice(0, 4)) - (tag.slice(5) >= '09-01' ? 0 : 1);
+
+/**
+ * Die hinterlegten OÖ-Ferien: voriges, laufendes und nächstes Schuljahr,
+ * jedes Jahr von selbst weiter.
+ */
+export function ooeFerien(heute: string): Ferien[] {
+	const j = schuljahrVon(heute);
+	return [j - 1, j, j + 1].flatMap(ooeFerienImSchuljahr);
+}
 
 export const FERIEN_TAGE_MIN = 4;
 export const FERIEN_NAME_MAX = 40;

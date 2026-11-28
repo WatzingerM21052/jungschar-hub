@@ -19,11 +19,16 @@ import {
 	fristFehler,
 	fristVorschlag,
 	istFerienwoche,
-	OOE_FERIEN,
+	ooeFerien,
+	ooeFerienImSchuljahr,
+	schuljahrVon,
 	tagPunkt,
 	type Ferien,
 	type FerienAbfrage
 } from './ferien';
+
+// Die hinterlegten Ferien an einem Stichtag im Schuljahr 2026/27.
+const OOE_FERIEN = ooeFerien('2026-11-22');
 
 /*
  * P9f2b §2: Ferienwochen (mindestens 4 von 7 Tagen), Ferien-Abfrage an die
@@ -220,7 +225,7 @@ describe('Ferien nicht hinterlegt (Review W3)', () => {
 	it('Lücke ab dem Tag nach den letzten hinterlegten Ferien', () => {
 		expect(ferienLuecke([W, S], '2027-01-10', '2027-02-27')).toBe('2027-02-21');
 		expect(ferienLuecke([W, S], '2027-01-10', '2027-02-20')).toBeUndefined();
-		expect(ferienLuecke(OOE_FERIEN, '2027-08-29', '2027-12-25')).toBe('2027-09-13');
+		expect(ferienLuecke(OOE_FERIEN, '2028-08-27', '2028-12-25')).toBe('2028-09-11');
 		expect(ferienLuecke([], '2027-01-10', '2027-02-27')).toBe('2027-01-10');
 		expect(ferienLueckeText('2027-09-13')).toBe('Ab 13.9.2027 sind noch keine Ferien hinterlegt.');
 	});
@@ -262,5 +267,59 @@ describe('Ferien-Abfrage: Sonntag davor/danach (P9f2c, Issue #145 Punkt 5)', () 
 		expect(ferienSonntage([O], wochen, tage)).toEqual([
 			{ ferienId: 'o', name: 'Osterferien', davor: '2027-03-14', danach: '2027-04-04' }
 		]);
+	});
+});
+
+/*
+ * Vom BMB veröffentlicht (abgerufen 21.11.2026), Oberösterreich:
+ * ferientermine_25_26 und ferientermine_26_27. Die Rechnung muss sie genau
+ * treffen.
+ */
+const VEROEFFENTLICHT: Record<number, [string, string][]> = {
+	2025: [
+		['2025-10-27', '2025-10-31'],
+		['2025-12-24', '2026-01-06'],
+		['2026-02-16', '2026-02-21'],
+		['2026-03-28', '2026-04-06'],
+		['2026-05-23', '2026-05-25'],
+		['2026-07-11', '2026-09-13']
+	],
+	2026: [
+		['2026-10-27', '2026-10-31'],
+		['2026-12-24', '2027-01-06'],
+		['2027-02-15', '2027-02-20'],
+		['2027-03-20', '2027-03-29'],
+		['2027-05-15', '2027-05-17'],
+		['2027-07-10', '2027-09-12']
+	]
+};
+
+describe('OÖ-Ferien nach dem Schulzeitgesetz (jedes Jahr von selbst)', () => {
+	it.each([2025, 2026])('trifft das veröffentlichte Schuljahr %i genau', (j) => {
+		expect(ooeFerienImSchuljahr(j).map((f) => [f.von, f.bis])).toEqual(VEROEFFENTLICHT[j]);
+	});
+	it('2027/28 wie in den Ferienkalendern angekündigt', () => {
+		expect(ooeFerienImSchuljahr(2027).map((f) => [f.name, f.von, f.bis])).toEqual([
+			['Herbstferien', '2027-10-27', '2027-10-31'],
+			['Weihnachtsferien', '2027-12-24', '2028-01-06'],
+			['Semesterferien', '2028-02-21', '2028-02-26'],
+			['Osterferien', '2028-04-08', '2028-04-17'],
+			['Pfingstferien', '2028-06-03', '2028-06-05'],
+			['Sommerferien', '2028-07-08', '2028-09-10']
+		]);
+	});
+	it('voriges, laufendes und nächstes Schuljahr, ab 1. September weiter', () => {
+		expect(schuljahrVon('2027-08-31')).toBe(2026);
+		expect(schuljahrVon('2027-09-01')).toBe(2027);
+		const ids = (heute: string) => ooeFerien(heute).map((f) => f.id);
+		expect(ids('2026-11-22')[0]).toBe('ooe-2025-26-herbst');
+		expect(ids('2026-11-22').at(-1)).toBe('ooe-2027-28-sommer');
+		expect(ids('2030-10-01').at(-1)).toBe('ooe-2031-32-sommer');
+		// Jedes Jahr gültig: Ferien liegen nicht verkehrt und folgen aufeinander.
+		for (let j = 2025; j <= 2060; j++) {
+			const liste = ooeFerienImSchuljahr(j);
+			for (const f of liste) expect(ferienFehler(f), f.id).toBeNull();
+			for (let i = 1; i < liste.length; i++) expect(liste[i].von > liste[i - 1].bis).toBe(true);
+		}
 	});
 });

@@ -28,7 +28,7 @@ import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
 import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { Abschied } from '../minis/abschied';
 import type { MerkmalAenderung } from '../minis/verlauf';
-import { OOE_FERIEN, type Ferien, type FerienAbfrage } from '../minis/ferien';
+import { ooeFerien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
@@ -180,7 +180,8 @@ function startzustand() {
 		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
 		minisVorDienstText: null as string | null,
 		/** P9f2b: Schulferien der Pfarre (Start: OÖ-Tabelle), von der Leitung änderbar. */
-		minisFerien: structuredClone(OOE_FERIEN) as Ferien[],
+		// Jedes Schuljahr von selbst (Schulzeitgesetz), voriges bis nächstes.
+		minisFerien: ooeFerien(tagSchluessel(demoJetzt())),
 		/** P9f2b: Ferien-Abfragen an die Familien; beendete bleiben stehen. */
 		minisFerienAbfragen: [] as FerienAbfrage[],
 		/** P9f2b: gemeldete und bestätigte Abschiede; bleiben, außer zurückgezogen vor der Bestätigung oder mit dem Kind gelöscht (L15). */
