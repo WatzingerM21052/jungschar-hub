@@ -5,6 +5,15 @@
 		meldungPausieren,
 		meldungRueckgaengig
 	} from '#lib/meldung.svelte.ts';
+	import { flip } from 'svelte/animate';
+	import { fly } from 'svelte/transition';
+	import { imTest, ruhig } from '#lib/rueckmeldung.ts';
+	/*
+	 * Abgang (User 28.11.: „höchst professionell“): Eine Meldung gleitet sanft
+	 * weg statt schlagartig zu verschwinden, die übrigen rücken weich nach.
+	 * Ohne Bewegung und in Komponententests sofort.
+	 */
+	const weich = (ms: number) => (ruhig() || imTest() ? 0 : ms);
 
 	/*
 	 * #145 (Review): Am Handy steht die Meldung unten über dem Inhalt und
@@ -65,6 +74,8 @@
 	{#each meldungen.liste as m (m.id)}
 		<div
 			class="meldung"
+			out:fly={{ y: 8, duration: weich(180) }}
+			animate:flip={{ duration: weich(200) }}
 			role="group"
 			aria-label="Meldung"
 			class:pausiert={m.pausiert}
