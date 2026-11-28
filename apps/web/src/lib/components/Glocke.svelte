@@ -229,9 +229,9 @@
 		</p>
 	{:else}
 		<ul class="liste">
-			{#each sichtbar as m (m.id)}
+			{#each sichtbar as m, i (m.id)}
 				{@const neu = istUngelesen(m, gelesen)}
-				<li>
+				<li style:--i={i}>
 					<a href={resolve(m.pfad as '/')} class:neu onclick={() => waehlen(m.id)}>
 						<span class="ungelesen-punkt" aria-hidden="true"></span>
 						<span class="art-icon" aria-hidden="true"
@@ -528,9 +528,20 @@
 		height: 8px;
 		margin-top: 8px;
 		border-radius: 50%;
+		scale: 0.3;
+		/* „Alle als gelesen“: Die Punkte verschwinden als ruhige Welle. */
+		transition:
+			background-color 0.25s ease calc(var(--i, 0) * 35ms),
+			scale 0.25s ease calc(var(--i, 0) * 35ms);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ungelesen-punkt {
+			transition: none;
+		}
 	}
 	.neu .ungelesen-punkt {
 		background: var(--akzent);
+		scale: 1;
 	}
 	.art-icon {
 		flex-shrink: 0;

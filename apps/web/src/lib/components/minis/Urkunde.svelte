@@ -75,7 +75,7 @@
 		<svg class="wimpel" viewBox="0 0 100 12" aria-hidden="true">
 			<path d="M4 1.6 Q50 20.4 96 1.6" fill="none" stroke="var(--u-leise)" stroke-width="0.3" />
 			{#each WIMPEL as w, i (i)}
-				<path d={w.d} style:fill="var({w.farbe})" />
+				<path class="fahne" d={w.d} style:fill="var({w.farbe})" style:--i={i} />
 			{/each}
 		</svg>
 		<svg
@@ -87,7 +87,14 @@
 			{#each KONFETTI as [x, yProzent, g, farbe, form], i (i)}
 				{@const y = yProzent * 1.414}
 				{#if form === 'k'}
-					<circle cx={x} cy={y} r={g / 5} style:fill="var({farbe})" />
+					<circle
+						class="schnipsel"
+						cx={x}
+						cy={y}
+						r={g / 5}
+						style:fill="var({farbe})"
+						style:--i={i}
+					/>
 				{:else if form === 'r'}
 					<rect
 						x={x - g / 6}
@@ -96,12 +103,16 @@
 						height={g / 6}
 						rx="0.3"
 						transform="rotate({i * 37} {x} {y})"
+						class="schnipsel"
 						style:fill="var({farbe})"
+						style:--i={i}
 					/>
 				{:else}
 					<path
+						class="schnipsel"
 						d="M{x} {y - g / 5} L{x + g / 5} {y + g / 6} L{x - g / 5} {y + g / 6} Z"
 						style:fill="var({farbe})"
+						style:--i={i}
 					/>
 				{/if}
 			{/each}
@@ -123,8 +134,10 @@
 		<svg class="kranz" viewBox="0 0 100 100" aria-hidden="true">
 			<circle cx="50" cy="50" r="47" fill="none" stroke="var(--u-ocker)" stroke-width="0.5" />
 			<circle cx="50" cy="50" r="38" fill="none" stroke="var(--u-ocker)" stroke-width="0.3" />
-			{#each BLAETTER as w (w)}
+			{#each BLAETTER as w, i (w)}
 				<ellipse
+					class="blatt"
+					style:--i={i}
 					cx="50"
 					cy="7.5"
 					rx="1.3"
@@ -483,6 +496,64 @@
 			min-height: 271mm;
 			print-color-adjust: exact;
 			-webkit-print-color-adjust: exact;
+		}
+	}
+	/*
+	 * Aufbau am Bildschirm (User 28.11.): beim Öffnen und bei jedem Stilwechsel
+	 * einmal. Wimpel klappen nacheinander herunter, Konfetti rieselt, der Kranz
+	 * wächst rundherum, die Szene blendet ein, das Zeichen setzt sich wie ein
+	 * Siegel. Nie im Druck, nie ohne Bewegung.
+	 */
+	@media screen and (prefers-reduced-motion: no-preference) {
+		.fahne {
+			transform-box: fill-box;
+			transform-origin: 50% 0;
+			animation: fahne 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.15s + var(--i) * 45ms) backwards;
+		}
+		@keyframes fahne {
+			from {
+				opacity: 0;
+				scale: 1 0;
+			}
+		}
+		.schnipsel {
+			animation: rieseln 0.7s ease-out calc(0.4s + var(--i) * 18ms) backwards;
+		}
+		@keyframes rieseln {
+			from {
+				opacity: 0;
+				translate: 0 -4px;
+			}
+		}
+		.blatt {
+			animation: wachsen 0.3s ease-out calc(0.1s + var(--i) * 22ms) backwards;
+		}
+		@keyframes wachsen {
+			from {
+				opacity: 0;
+			}
+		}
+		.szene,
+		.wiese {
+			animation: einblenden 0.7s ease-out backwards;
+		}
+		.wiese {
+			animation-delay: 0.15s;
+		}
+		@keyframes einblenden {
+			from {
+				opacity: 0;
+				translate: 0 8px;
+			}
+		}
+		.zeichen {
+			animation: siegel 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.35s backwards;
+		}
+		@keyframes siegel {
+			from {
+				opacity: 0;
+				scale: 1.5;
+			}
 		}
 	}
 </style>
