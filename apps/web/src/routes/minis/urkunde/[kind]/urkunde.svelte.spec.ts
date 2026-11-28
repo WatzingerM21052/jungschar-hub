@@ -54,8 +54,8 @@ describe('Seite /minis/urkunde/[kind]', () => {
 		const jahre = page.getByRole('spinbutton', { name: 'Jahre als Mini' });
 		await jahre.fill('4');
 		await expect.element(page.getByText('4 Jahre Mini in unserer Pfarre')).toBeVisible();
-		await jahre.fill('99');
-		await expect.element(page.getByText('Bitte 1 bis 30.')).toBeVisible();
+		await jahre.fill('100');
+		await expect.element(page.getByText('Bitte 1 bis 99.')).toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Drucken / als PDF speichern' }))
 			.toBeVisible();

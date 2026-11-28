@@ -355,7 +355,7 @@
 	</div>
 {/if}
 
-<TerminArchiv />
+<TerminArchiv termine={gefiltert} />
 
 <style>
 	.abstand {

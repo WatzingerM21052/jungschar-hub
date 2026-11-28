@@ -92,6 +92,23 @@ export function gewandAusmustern(id: string): Umkehr | null {
 	return () => zurueck(id, vorher);
 }
 
+/**
+ * Löschen nur für versehentlich Angelegtes (Wunsch 28.11.); alte oder kaputte
+ * Gewänder werden ausgemustert. Rückgängig setzt es an dieselbe Stelle.
+ */
+export function gewandLoeschen(id: string): { gewand: Gewand; umkehr: Umkehr } | null {
+	const i = demo.minisGewaender.findIndex((g) => g.id === id);
+	if (!darfPlanFuehren() || i < 0) return null;
+	const [weg] = demo.minisGewaender.splice(i, 1);
+	const gewand = kopie(weg);
+	return {
+		gewand,
+		umkehr: () => {
+			if (!finden(id)) demo.minisGewaender.splice(i, 0, kopie(gewand));
+		}
+	};
+}
+
 export function gewandZurueckholen(id: string): Umkehr | null {
 	const g = finden(id);
 	if (!darfPlanFuehren() || !g?.ausgemustert) return null;

@@ -11,6 +11,7 @@ import {
 	gewandAnlegen,
 	gewandAusmustern,
 	gewandBearbeiten,
+	gewandLoeschen,
 	gewandTauschen,
 	gewandZuordnen,
 	gewandZurueckholen,
@@ -95,6 +96,17 @@ describe('Sakristei-Bestand (Entscheidung 28.11.)', () => {
 		expect(nr(15).ausgemustert).toBeUndefined();
 	});
 
+	it('löschen (aus Versehen angelegt): weg samt Zuordnung, Rückgängig an derselben Stelle', () => {
+		const vorher = stand();
+		const r = gewandLoeschen('gw-2')!;
+		expect(r.gewand.miniId).toBe('k-jonas');
+		expect(demo.minisGewaender.some((g) => g.id === 'gw-2')).toBe(false);
+		expect(gewandDes(demo.minisGewaender, 'k-jonas')).toBeUndefined();
+		r.umkehr();
+		expect(stand()).toBe(vorher);
+		expect(gewandLoeschen('gibt-es-nicht')).toBeNull();
+	});
+
 	it('„Gewand wird zu klein“: freies passendes wird getauscht, sonst nichts', () => {
 		const vorher = stand();
 		const t = gewandTauschen('k-elias', '145')!;
@@ -115,6 +127,7 @@ describe('Sakristei-Bestand (Entscheidung 28.11.)', () => {
 		expect(sakristeiJetzt()).toEqual([]);
 		expect(gewandZuordnen('gw-7', 'k-elias')).toBeNull();
 		expect(gewandAusmustern('gw-7')).toBeNull();
+		expect(gewandLoeschen('gw-7')).toBeNull();
 	});
 
 	it('Kind löschen gibt das Gewand frei, Wiederherstellen gibt es zurück', () => {

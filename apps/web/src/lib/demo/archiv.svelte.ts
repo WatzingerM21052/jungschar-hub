@@ -48,8 +48,13 @@ export type TerminArchivZeile = {
 	anwesend?: number;
 };
 
-/** Vergangene (12 Monate), abgesagte und – nur Leitung – gelöschte Termine. */
-export function terminArchiv(): TerminArchivZeile[] {
+/**
+ * Vergangene (12 Monate), abgesagte und – nur Leitung – gelöschte Termine.
+ * `quelle`: die Termine, die die Seite gerade zeigt (Kalender samt Filter
+ * „Termine von“), damit das Archiv genau dazu passt. Ohne Quelle: Leitung
+ * eigene Gruppen, Familie eigene Kinder und Pfarre.
+ */
+export function terminArchiv(quelle?: readonly KalenderTermin[]): TerminArchivZeile[] {
 	const h = heute();
 	const grenze = vorTagen(ARCHIV_TAGE);
 	const kinder = leitung() ? [] : eigeneKinder();
@@ -57,8 +62,10 @@ export function terminArchiv(): TerminArchivZeile[] {
 		leitung()
 			? leitungSiehtGruppe(t.gruppe)
 			: t.gruppe === 'pfarre' || kinderFuer(t, kinder).length > 0;
-	const vergangen: TerminArchivZeile[] = demo.termine
-		.filter((t) => t.start.slice(0, 10) < h && t.start.slice(0, 10) >= grenze && sichtbar(t))
+	// Gelöschte nur in Gruppen, die die Quelle zeigt (Filter der Seite).
+	const gruppenDerQuelle = quelle ? quelle.map((t) => t.gruppe) : null;
+	const vergangen: TerminArchivZeile[] = (quelle ?? demo.termine.filter(sichtbar))
+		.filter((t) => t.start.slice(0, 10) < h && t.start.slice(0, 10) >= grenze)
 		.map((t) => ({
 			termin: t,
 			art: demo.abgesagt.includes(t.id) ? 'abgesagt' : 'vergangen',
@@ -66,7 +73,10 @@ export function terminArchiv(): TerminArchivZeile[] {
 		}));
 	const geloescht: TerminArchivZeile[] = leitung()
 		? demo.termineGeloescht
-				.filter((g) => sichtbar(g.termin))
+				.filter(
+					(g) =>
+						sichtbar(g.termin) && (!gruppenDerQuelle || gruppenDerQuelle.includes(g.termin.gruppe))
+				)
 				.map((g) => ({
 					termin: g.termin,
 					art: 'geloescht',

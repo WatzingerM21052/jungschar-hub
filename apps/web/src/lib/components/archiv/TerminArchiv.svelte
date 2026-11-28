@@ -4,13 +4,15 @@
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 
 	/*
 	 * Archiv der Termine (Entscheidung 28.11.): vergangene der letzten 12
 	 * Monate, abgesagte und für die Leitung auch gelöschte (mit wann und von
 	 * wem; die Anwesenheit bleibt erhalten). Familien nur Eigenes.
 	 */
-	const zeilen = $derived(terminArchiv());
+	let { termine }: { termine?: readonly KalenderTermin[] } = $props();
+	const zeilen = $derived(terminArchiv(termine));
 	const ART = { vergangen: '', abgesagt: 'abgesagt', geloescht: 'gelöscht' } as const;
 	const suchtext = (z: TerminArchivZeile) =>
 		[
@@ -26,7 +28,7 @@
 	titel="Archiv"
 	beschreibung={demo.rolle === 'leitung'
 		? 'Vergangene Termine der letzten 12 Monate, abgesagte und gelöschte.'
-		: 'Vergangene Termine eurer Kinder aus den letzten 12 Monaten.'}
+		: 'Vergangene Termine der letzten 12 Monate.'}
 	eintraege={zeilen}
 	{suchtext}
 >

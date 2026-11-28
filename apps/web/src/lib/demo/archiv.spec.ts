@@ -68,6 +68,15 @@ describe('Termine', () => {
 		expect([...starts].sort().reverse()).toEqual(starts);
 	});
 
+	it('mit Quelle: genau die vergangenen Termine, die der Kalender zeigt (auch andere Gruppen)', () => {
+		anmelden('eltern');
+		const wichtel = demo.termine.filter((t) => t.gruppe === 'wichtel');
+		const zeilen = terminArchiv(wichtel);
+		expect(zeilen.length).toBeGreaterThan(0);
+		expect(zeilen.every((z) => z.termin.gruppe === 'wichtel')).toBe(true);
+		expect(terminArchiv(demo.termine).length).toBeGreaterThan(terminArchiv().length);
+	});
+
 	it('Kind löschen nimmt es auch aus gelöschten Terminen, Wiederherstellen bringt es zurück', () => {
 		anmelden('leitung');
 		geloeschterTermin();

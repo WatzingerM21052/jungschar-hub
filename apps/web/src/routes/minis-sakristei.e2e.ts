@@ -62,27 +62,38 @@ test('Sakristei: Gewand anlegen, zuordnen, ausmustern und zurückholen', async (
 	const s = page.getByRole('dialog', { name: 'Sakristei' });
 	const liste = s.getByRole('list', { name: 'Gewänder' });
 
-	// Neues Gewand: Nummer schon vorgeschlagen, doppelte Nummer wird abgelehnt.
+	// Neues Gewand im eigenen Dialog: Nummer vorgeschlagen, doppelte Nummer wird abgelehnt.
 	await s.getByRole('button', { name: 'Neues Gewand' }).click();
-	await expect(s.getByRole('spinbutton', { name: 'Nummer' })).toHaveValue('16');
-	await s.getByRole('spinbutton', { name: 'Nummer' }).fill('7');
-	await s.getByRole('combobox', { name: 'Größe' }).fill('165');
-	await s.getByRole('button', { name: 'Speichern' }).click();
-	await expect(s.getByRole('alert')).toHaveText('Nr. 7 gibt es schon.');
-	await s.getByRole('spinbutton', { name: 'Nummer' }).fill('16');
-	await s.getByRole('combobox', { name: 'Trägt' }).selectOption({ label: 'Julia' });
-	await s.getByRole('button', { name: 'Speichern' }).click();
+	const f = page.getByRole('dialog', { name: 'Neues Gewand' });
+	await expect(f.getByRole('spinbutton', { name: 'Nummer' })).toHaveValue('16');
+	await f.getByRole('spinbutton', { name: 'Nummer' }).fill('7');
+	await f.getByRole('combobox', { name: 'Größe' }).fill('165');
+	await f.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(f.getByRole('alert')).toHaveText('Nr. 7 gibt es schon.');
+	await f.getByRole('spinbutton', { name: 'Nummer' }).fill('16');
+	await f.getByRole('combobox', { name: 'Trägt' }).selectOption({ label: 'Julia' });
+	await f.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(f).toHaveCount(0);
 	const neu = liste.getByRole('listitem').filter({ hasText: 'Nr. 16' });
 	await expect(neu).toContainText('Julia');
-	await expect(neu.getByRole('status')).toHaveText('gespeichert');
+	await expect(s.getByRole('status').first()).toContainText('Nr. 16 angelegt.');
 
-	// Ausmustern: verschwindet aus der Liste, steht unter „Ausgemustert“, zurückholen geht.
+	// Ausmustern im Ändern-Dialog: steht unter „Ausgemustert“, zurückholen geht.
 	await s.getByRole('button', { name: 'Nr. 16 bearbeiten' }).click();
-	await s.getByRole('button', { name: 'Nr. 16 ausmustern' }).click();
+	const a = page.getByRole('dialog', { name: 'Nr. 16 ändern' });
+	await a.getByRole('button', { name: 'Ausmustern' }).click();
 	await expect(neu).toHaveCount(0);
 	await s.getByText('Ausgemustert (2)').click();
 	await s.getByRole('button', { name: 'Nr. 16 zurückholen' }).click();
 	await expect(liste.getByRole('listitem').filter({ hasText: 'Nr. 16' })).toContainText('frei');
+
+	// Löschen (aus Versehen angelegt) mit Rückfrage, Rückgängig holt es zurück.
+	await s.getByRole('button', { name: 'Nr. 16 bearbeiten' }).click();
+	await a.getByRole('button', { name: 'Löschen …' }).click();
+	await a.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(liste.getByRole('listitem').filter({ hasText: 'Nr. 16' })).toHaveCount(0);
+	await s.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(liste.getByRole('listitem').filter({ hasText: 'Nr. 16' })).toHaveCount(1);
 	await s.getByRole('button', { name: 'Fertig' }).click();
 	await expect(karte).toContainText('15 Gewänder, 10 frei');
 });

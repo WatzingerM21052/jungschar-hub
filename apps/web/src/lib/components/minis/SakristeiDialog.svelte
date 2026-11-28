@@ -8,6 +8,7 @@
 		gewandAnlegen,
 		gewandAusmustern,
 		gewandBearbeiten,
+		gewandLoeschen,
 		gewandZuordnen,
 		gewandZurueckholen,
 		sakristeiJetzt
@@ -27,10 +28,12 @@
 	/*
 	 * Sakristei-Bestand (Entscheidung 28.11., Issue #146): oben je Größe, wie
 	 * viele es gibt und wie viele frei sind; darunter jedes Gewand mit Nummer,
-	 * Größe, Zustand und wer es trägt. Bearbeitet wird in der Zeile, wie bei
-	 * „Gewandgröße fehlt“: Eine Meldung mit Rückgängig wäre hinter dem Dialog
-	 * nicht erreichbar (Fix-Runde W4). Ausmustern statt Löschen: Ausgemusterte
-	 * stehen aufklappbar unten und lassen sich zurückholen.
+	 * Größe, Zustand und wer es trägt. Ändern und Neu öffnen einen eigenen
+	 * Dialog darüber (Wunsch 28.11.: in der Liste war es unübersichtlich). Dort
+	 * auch „Ausmustern“ (alt/kaputt, steht unten und lässt sich zurückholen)
+	 * und „Löschen“ für versehentlich Angelegtes. Die Rückmeldung steht über
+	 * der Liste, mit Rückgängig – eine Meldung wäre hinter dem Dialog nicht
+	 * erreichbar (Fix-Runde W4).
 	 */
 	let {
 		offen = $bindable(false),
@@ -52,114 +55,89 @@
 		id === undefined ? undefined : (minis.find((m) => m.id === id)?.name ?? 'Ehemalige:r');
 	const zustandText = (z: GewandZustand) => GEWAND_ZUSTAENDE.find((x) => x.wert === z)!.text;
 
-	/** In Bearbeitung: Gewand-ID oder „neu“. */
-	let bearbeitet = $state<string | null>(null);
+	/* Bearbeiten-Dialog */
+	let formOffen = $state(false);
+	/** Gewand in Bearbeitung, `null` = neues. */
+	let bearbeitet = $state<Gewand | null>(null);
 	let nummer = $state('');
 	let groesse = $state('');
 	let zustand = $state<GewandZustand>('gut');
 	let traeger = $state('');
 	let fehler = $state('');
-	/** Zuletzt geänderte Zeile, für die leise Bestätigung „Gespeichert“. */
-	let gespeichert = $state<string | null>(null);
+	let loeschenFragen = $state(false);
+
+	/**
+	 * Rückmeldung über der Liste. Speichern: kurzer Haken; Ausmustern/Löschen:
+	 * ruhig, ohne Haken, mit Rückgängig (Entscheidung 28.11. Nr. 8).
+	 */
+	type Hinweis = { text: string; art: 'gespeichert' | 'weg'; umkehr?: () => void };
+	let hinweis = $state<Hinweis | null>(null);
+	/** Zuletzt gespeicherte Zeile, kurz hervorgehoben. */
+	let zuletzt = $state<string | null>(null);
 
 	function oeffnen(g: Gewand | null) {
-		bearbeitet = g?.id ?? 'neu';
+		bearbeitet = g;
 		nummer = String(g?.nummer ?? naechsteNummer(alle));
 		groesse = g?.groesse ?? '';
 		zustand = g?.zustand ?? 'gut';
 		traeger = g?.miniId ?? '';
 		fehler = '';
+		loeschenFragen = false;
+		formOffen = true;
+	}
+
+	function pruefen(): boolean {
+		fehler = nummerFehler(alle, Number(nummer), bearbeitet?.id) ?? gewandFehler(groesse) ?? '';
+		return !fehler;
 	}
 
 	function speichern() {
-		const nr = Number(nummer);
-		const ausser = bearbeitet === 'neu' ? undefined : (bearbeitet ?? undefined);
-		fehler = nummerFehler(alle, nr, ausser) ?? gewandFehler(groesse) ?? '';
-		if (fehler) return;
-		const eingabe = { nummer: nr, groesse, zustand };
-		let id = bearbeitet;
-		if (bearbeitet === 'neu') {
+		const eingabe = { nummer: Number(nummer), groesse, zustand };
+		let id = bearbeitet?.id;
+		if (!bearbeitet) {
 			const neu = gewandAnlegen(eingabe);
-			if (!neu) return void (fehler = 'Das war nicht möglich.');
+			if (!neu) return;
 			id = neu.id;
-		} else if (bearbeitet) {
-			gewandBearbeiten(bearbeitet, eingabe);
+		} else {
+			gewandBearbeiten(bearbeitet.id, eingabe);
 		}
 		if (id) {
 			const vorher = alle.find((g) => g.id === id)?.miniId ?? '';
 			if (vorher !== traeger) gewandZuordnen(id, traeger || null);
 		}
-		gespeichert = id;
-		bearbeitet = null;
+		zuletzt = id ?? null;
+		hinweis = {
+			text: bearbeitet ? `Nr. ${eingabe.nummer} gespeichert.` : `Nr. ${eingabe.nummer} angelegt.`,
+			art: 'gespeichert'
+		};
 	}
 
-	function ausmustern(id: string) {
-		gewandAusmustern(id);
-		bearbeitet = null;
-		gespeichert = null;
+	function ausmustern(g: Gewand) {
+		const umkehr = gewandAusmustern(g.id);
+		formOffen = false;
+		zuletzt = null;
+		if (umkehr) hinweis = { text: `Nr. ${g.nummer} ist ausgemustert.`, art: 'weg', umkehr };
+	}
+
+	function loeschen(g: Gewand) {
+		const r = gewandLoeschen(g.id);
+		formOffen = false;
+		zuletzt = null;
+		if (r) hinweis = { text: `Nr. ${g.nummer} gelöscht.`, art: 'weg', umkehr: r.umkehr };
+	}
+
+	function zurueckholen(g: Gewand) {
+		const umkehr = gewandZurueckholen(g.id);
+		if (umkehr)
+			hinweis = { text: `Nr. ${g.nummer} ist wieder im Bestand.`, art: 'gespeichert', umkehr };
+	}
+
+	function rueckgaengig() {
+		hinweis?.umkehr?.();
+		hinweis = null;
+		zuletzt = null;
 	}
 </script>
-
-{#snippet formular(g: Gewand | null)}
-	{@const fid = `sk-${uid}-${g?.id ?? 'neu'}`}
-	<li class="bearbeiten">
-		<div class="felder">
-			<Feld id="{fid}-nr" label="Nummer" pflicht>
-				{#snippet children(a)}
-					<input
-						{...a}
-						type="number"
-						inputmode="numeric"
-						min="1"
-						max="999"
-						bind:value={nummer}
-						oninput={() => (fehler = '')}
-					/>
-				{/snippet}
-			</Feld>
-			<Feld id="{fid}-gr" label="Größe" pflicht>
-				{#snippet children(a)}
-					<Auswahlfeld
-						{...a}
-						vorschlaege={GEWAND_VORSCHLAEGE}
-						listeName="Gewandgrößen"
-						maxlength={GEWAND_MAX_ZEICHEN}
-						placeholder="z. B. 140"
-						bind:wert={groesse}
-						oneingabe={() => (fehler = '')}
-					/>
-				{/snippet}
-			</Feld>
-			<Feld id="{fid}-zu" label="Zustand" pflicht>
-				{#snippet children(a)}
-					<select {...a} bind:value={zustand}>
-						{#each GEWAND_ZUSTAENDE as z (z.wert)}<option value={z.wert}>{z.text}</option>{/each}
-					</select>
-				{/snippet}
-			</Feld>
-			<Feld id="{fid}-mi" label="Trägt" pflicht>
-				{#snippet children(a)}
-					<select {...a} bind:value={traeger}>
-						<option value="">niemand (frei)</option>
-						{#each minis as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
-					</select>
-				{/snippet}
-			</Feld>
-		</div>
-		{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
-		<div class="knoepfe">
-			<Knopf variante="haupt" onclick={speichern}>Speichern</Knopf>
-			<Knopf variante="leise" onclick={() => (bearbeitet = null)}>Abbrechen</Knopf>
-			{#if g}
-				<Knopf
-					variante="leise"
-					aria-label="Nr. {g.nummer} ausmustern"
-					onclick={() => ausmustern(g.id)}>Ausmustern</Knopf
-				>
-			{/if}
-		</div>
-	</li>
-{/snippet}
 
 <Bestaetigung
 	bind:offen
@@ -169,8 +147,8 @@
 	erklaerung="Alle Gewänder mit Nummer, Größe und Zustand, und wer welches gerade trägt."
 	abbrechen={false}
 	bestaetigenText="Fertig"
-	onbestaetigen={() => {}}
-	onschliessen={() => (bearbeitet = null)}
+	onbestaetigen={() => (hinweis = null)}
+	onschliessen={() => (hinweis = null)}
 >
 	<ul class="ueberblick" aria-label="Bestand je Größe">
 		{#each ueberblick as z (z.groesse)}
@@ -181,36 +159,42 @@
 		{/each}
 	</ul>
 
+	<div class="kopfzeile">
+		<Knopf id="sk-{uid}-neu" onclick={() => oeffnen(null)}
+			><Icon name="plus" groesse={16} /> Neues Gewand</Knopf
+		>
+		<p class="hinweis" role="status">
+			{#if hinweis}
+				{#key hinweis}
+					<span class="hinweis-text hinweis-{hinweis.art}">
+						{#if hinweis.art === 'gespeichert'}<span class="haken" aria-hidden="true"
+								><Icon name="check" groesse={16} /></span
+							>{/if}{hinweis.text}
+					</span>
+				{/key}
+				{#if hinweis.umkehr}
+					<button type="button" class="rueck" onclick={rueckgaengig}>Rückgängig</button>
+				{/if}
+			{/if}
+		</p>
+	</div>
+
 	<ul class="liste" aria-label="Gewänder">
 		{#each bestand as g (g.id)}
-			{#if bearbeitet === g.id}
-				{@render formular(g)}
-			{:else}
-				{@const wer = nameVon(g.miniId)}
-				<li>
-					<b class="nr">Nr. {g.nummer}</b>
-					<span class="gr">{g.groesse}</span>
-					<span class="zustand zustand-{g.zustand}">{zustandText(g.zustand)}</span>
-					<span class="wer" class:frei={!wer && g.zustand !== 'reparieren'}
-						>{wer ??
-							(g.zustand === 'reparieren' ? 'nicht ausgeben' : 'frei')}{#if gespeichert === g.id}
-							<span class="ok" role="status"><Icon name="check" groesse={14} /> gespeichert</span
-							>{/if}</span
-					>
-					<Knopf
-						variante="leise"
-						aria-label="Nr. {g.nummer} bearbeiten"
-						disabled={bearbeitet !== null}
-						onclick={() => oeffnen(g)}><Icon name="pencil" groesse={16} /> Ändern</Knopf
-					>
-				</li>
-			{/if}
+			{@const wer = nameVon(g.miniId)}
+			<li class:zuletzt={zuletzt === g.id}>
+				<b class="nr">Nr. {g.nummer}</b>
+				<span class="gr">{g.groesse}</span>
+				<span class="zustand zustand-{g.zustand}">{zustandText(g.zustand)}</span>
+				<span class="wer" class:frei={!wer && g.zustand !== 'reparieren'}
+					>{wer ?? (g.zustand === 'reparieren' ? 'nicht ausgeben' : 'frei')}</span
+				>
+				<Knopf variante="leise" aria-label="Nr. {g.nummer} bearbeiten" onclick={() => oeffnen(g)}
+					><Icon name="pencil" groesse={16} /> Ändern</Knopf
+				>
+			</li>
 		{/each}
-		{#if bearbeitet === 'neu'}{@render formular(null)}{/if}
 	</ul>
-	{#if bearbeitet === null}
-		<Knopf onclick={() => oeffnen(null)}><Icon name="plus" groesse={16} /> Neues Gewand</Knopf>
-	{/if}
 
 	{#if ausgemustert.length}
 		<details class="archiv">
@@ -224,7 +208,7 @@
 						<Knopf
 							variante="leise"
 							aria-label="Nr. {g.nummer} zurückholen"
-							onclick={() => gewandZurueckholen(g.id)}>Zurückholen</Knopf
+							onclick={() => zurueckholen(g)}>Zurückholen</Knopf
 						>
 					</li>
 				{/each}
@@ -233,7 +217,187 @@
 	{/if}
 </Bestaetigung>
 
+<Bestaetigung
+	bind:offen={formOffen}
+	titel={bearbeitet ? `Nr. ${bearbeitet.nummer} ändern` : 'Neues Gewand'}
+	groesse="mittel"
+	icon="shirt"
+	bestaetigenText={bearbeitet ? 'Speichern' : 'Anlegen'}
+	{pruefen}
+	onbestaetigen={speichern}
+	fokusZiel={() => document.getElementById(`sk-${uid}-neu`)}
+>
+	<div class="felder">
+		<Feld id="sk-{uid}-nr" label="Nummer" pflicht>
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="number"
+					inputmode="numeric"
+					min="1"
+					max="999"
+					bind:value={nummer}
+					oninput={() => (fehler = '')}
+				/>
+			{/snippet}
+		</Feld>
+		<Feld id="sk-{uid}-gr" label="Größe" pflicht>
+			{#snippet children(a)}
+				<Auswahlfeld
+					{...a}
+					vorschlaege={GEWAND_VORSCHLAEGE}
+					listeName="Gewandgrößen"
+					maxlength={GEWAND_MAX_ZEICHEN}
+					placeholder="z. B. 140"
+					bind:wert={groesse}
+					oneingabe={() => (fehler = '')}
+				/>
+			{/snippet}
+		</Feld>
+		<Feld id="sk-{uid}-zu" label="Zustand" pflicht>
+			{#snippet children(a)}
+				<select {...a} bind:value={zustand}>
+					{#each GEWAND_ZUSTAENDE as z (z.wert)}<option value={z.wert}>{z.text}</option>{/each}
+				</select>
+			{/snippet}
+		</Feld>
+		<Feld id="sk-{uid}-mi" label="Trägt" pflicht>
+			{#snippet children(a)}
+				<select {...a} bind:value={traeger}>
+					<option value="">niemand (frei)</option>
+					{#each minis as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+				</select>
+			{/snippet}
+		</Feld>
+	</div>
+	{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
+
+	{#if bearbeitet}
+		{@const g = bearbeitet}
+		<div class="weg">
+			{#if loeschenFragen}
+				<p class="frage">
+					Nr. {g.nummer} ganz löschen? Das ist für aus Versehen angelegte Gewänder gedacht.
+				</p>
+				<div class="weg-knoepfe">
+					<Knopf variante="gefahr" onclick={() => loeschen(g)}>Ja, löschen</Knopf>
+					<Knopf variante="leise" onclick={() => (loeschenFragen = false)}>Nein</Knopf>
+				</div>
+			{:else}
+				<p class="weg-titel">Gewand nicht mehr gebraucht?</p>
+				<div class="weg-knoepfe">
+					<Knopf variante="neben" onclick={() => ausmustern(g)}>Ausmustern</Knopf>
+					<Knopf variante="leise" onclick={() => (loeschenFragen = true)}>Löschen …</Knopf>
+				</div>
+				<p class="weg-hilfe">
+					Ausmustern: alt oder kaputt, bleibt unten aufgehoben. Löschen: aus Versehen angelegt.
+				</p>
+			{/if}
+		</div>
+	{/if}
+</Bestaetigung>
+
 <style>
+	.kopfzeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-4);
+		margin-bottom: var(--abstand-2);
+	}
+	.hinweis {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-1) var(--abstand-3);
+		min-height: 44px;
+		margin: 0;
+		font-size: var(--text-klein);
+	}
+	.hinweis-text {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+	}
+	/* Speichern: kurzer Haken, der sich zeichnet. */
+	.hinweis-gespeichert {
+		color: var(--erfolg);
+		font-weight: 600;
+	}
+	.haken {
+		display: inline-flex;
+		animation: haken-ein 0.35s ease-out;
+	}
+	@keyframes haken-ein {
+		from {
+			opacity: 0;
+			clip-path: inset(0 100% 0 0);
+		}
+		to {
+			opacity: 1;
+			clip-path: inset(0 0 0 0);
+		}
+	}
+	/* Ausmustern/Löschen: ruhig einblenden, ohne Haken. */
+	.hinweis-weg {
+		color: var(--text-leise);
+		animation: ruhig-ein 0.4s ease-out;
+	}
+	@keyframes ruhig-ein {
+		from {
+			opacity: 0;
+		}
+	}
+	.rueck {
+		min-height: 44px;
+		padding: 0 var(--abstand-1);
+		border: 0;
+		background: none;
+		color: var(--akzent);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.liste li.zuletzt {
+		background: color-mix(in srgb, var(--erfolg) 8%, transparent);
+		animation: zeile-aus 2.5s ease-out forwards;
+	}
+	@keyframes zeile-aus {
+		70% {
+			background: color-mix(in srgb, var(--erfolg) 8%, transparent);
+		}
+		to {
+			background: transparent;
+		}
+	}
+	.weg {
+		margin-top: var(--abstand-5);
+		padding-top: var(--abstand-4);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.weg-titel,
+	.frage {
+		margin: 0 0 var(--abstand-2);
+		font-weight: 600;
+	}
+	.weg-knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+	}
+	.weg-hilfe {
+		margin: var(--abstand-2) 0 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.haken,
+		.hinweis-weg,
+		.liste li.zuletzt {
+			animation: none;
+		}
+	}
 	.ueberblick {
 		display: flex;
 		flex-wrap: wrap;
@@ -277,15 +441,6 @@
 	.liste li:first-child {
 		border-top: none;
 	}
-	.ok {
-		display: inline-flex;
-		margin-left: var(--abstand-2);
-		font-weight: 400;
-		align-items: center;
-		gap: var(--abstand-1);
-		color: var(--erfolg);
-		font-size: var(--text-klein);
-	}
 	.wer.frei {
 		color: var(--erfolg);
 		font-weight: 600;
@@ -300,10 +455,6 @@
 		color: var(--warnung);
 		font-weight: 600;
 	}
-	.liste li.bearbeiten {
-		display: block;
-		padding: var(--abstand-3) 0;
-	}
 	.felder {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -313,12 +464,6 @@
 		.felder {
 			grid-template-columns: minmax(0, 1fr);
 		}
-	}
-	.knoepfe {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-		margin-top: var(--abstand-3);
 	}
 	.fehler {
 		margin: var(--abstand-2) 0 0;
