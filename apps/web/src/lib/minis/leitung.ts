@@ -174,6 +174,21 @@ export function bitteErledigen(
 	].sort((a, b) => erledigenStart(a).localeCompare(erledigenStart(b)) || RANG[a.art] - RANG[b.art]);
 }
 
+/**
+ * Stand des Minis-Plans auf Bereichskarte und Organisation (Entscheidung
+ * 28.11.): „4 zu erledigen · 1 Vertretung gesucht“, ohne gesuchte nur
+ * „4 zu erledigen“, ohne alles „Alles erledigt“. Dieselbe Zahl wie
+ * „Bitte erledigen“ auf /leitung/minis.
+ */
+export function minisStand(erledigen: readonly Erledigen[]): string {
+	if (erledigen.length === 0) return 'Alles erledigt';
+	const gesucht = erledigen.filter((e) => e.art === 'ohne').length;
+	const zahl = `${erledigen.length} zu erledigen`;
+	return gesucht === 0
+		? zahl
+		: `${zahl} · ${gesucht} ${gesucht === 1 ? 'Vertretung' : 'Vertretungen'} gesucht`;
+}
+
 const MONATE = [
 	'Jän.',
 	'Feb.',

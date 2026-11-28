@@ -12,7 +12,8 @@ import {
 	tagPlus,
 	termineDerWoche,
 	verwaltungAnfragen,
-	wartendeVertretungen
+	wartendeVertretungen,
+	sachen
 } from './leitung';
 
 describe('Leitung: Kennzahlen', () => {
@@ -441,5 +442,21 @@ describe('verwaltungAnfragen (Fix-Runde 1, I1)', () => {
 				uebergabeOffen: true
 			})
 		).toBe(1);
+	});
+});
+
+describe('sachen (Entscheidung 28.11.: die große Zahl zählt Sachen)', () => {
+	it('Zeilen mit Zähler zählen mehrfach, sonst 1', () => {
+		const liste = aufgaben({
+			wartend: 1,
+			frei: 0,
+			werWarDa: 2,
+			fundGemeldet: 0,
+			uebergabeLaeuft: true
+		});
+		expect(liste.find((a) => a.id === 'wer-war-da')?.anzahl).toBe(2);
+		expect(liste.find((a) => a.id === 'vertretung')?.anzahl).toBeUndefined();
+		expect(sachen(liste)).toBe(4);
+		expect(sachen([])).toBe(0);
 	});
 });

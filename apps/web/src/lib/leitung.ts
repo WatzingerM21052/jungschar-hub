@@ -112,7 +112,19 @@ export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): n
  * Meldungen, Vorlesen; die erste Zahl darin ist die Anzahl, P5). `kurz` steht
  * auf den Pillen im Leitungsraum (Rework P7), höchstens 28 Zeichen.
  */
-export type Aufgabe = { id: string; text: string; kurz?: string; pfad: string; dringend?: boolean };
+export type Aufgabe = {
+	id: string;
+	text: string;
+	kurz?: string;
+	pfad: string;
+	dringend?: boolean;
+	/** Wie viele Sachen die Zeile bündelt (Entscheidung 28.11.: die große Zahl zählt Sachen); fehlt = 1. */
+	anzahl?: number;
+};
+
+/** Summe der Sachen einer Aufgabenliste (`anzahl`, sonst 1). */
+export const sachen = (liste: readonly Aufgabe[]): number =>
+	liste.reduce((summe, a) => summe + (a.anzahl ?? 1), 0);
 
 /** „1 Kind“ / „3 Kinder“ für die Kurztexte. */
 function mehrzahlKurz(n: number, eins: string, viele: string): string {
@@ -405,6 +417,28 @@ export function aufgaben(eingabe: {
 			pfad: '/leitung/verwaltung/protokoll#archiv'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
+	// Entscheidung 28.11.: Wie viele Sachen jede Zeile bündelt, für die große Zahl.
+	const anzahlen: Record<string, number> = {
+		anwesenheit: offen,
+		anmeldungen,
+		wechsel,
+		vertretung: eingabe.wartend,
+		frei: eingabe.frei,
+		'wer-war-da': werWarDa,
+		'extra-meldungen': extraMeldungen,
+		'extra-absprung': extraAbsprung,
+		gewand,
+		abschied,
+		fund: eingabe.fundGemeldet,
+		jahreswechsel,
+		'loeschanfragen-ueberfaellig': ueberfaellig,
+		loeschanfragen,
+		aufloesungen,
+		'massen-hinweise': massenHinweise,
+		'ohne-gruppe-lange': ohneGruppeLange,
+		'volljaehrig-ohne-konto': volljaehrig
+	};
+	for (const a of liste) if ((anzahlen[a.id] ?? 1) > 1) a.anzahl = anzahlen[a.id];
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }
 

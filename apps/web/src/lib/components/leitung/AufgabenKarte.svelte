@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import type { Aufgabe } from '#lib/leitung.ts';
+	import { sachen, type Aufgabe } from '#lib/leitung.ts';
 
 	/*
 	 * „Bitte erledigen“ im Leitungsraum (Rework P7, Spez. §2.1): links groß die
@@ -21,7 +21,8 @@
 	const sortiert = $derived(
 		aufgaben.filter((a) => a.dringend).concat(aufgaben.filter((a) => !a.dringend))
 	);
-	const dringend = $derived(sortiert.filter((a) => a.dringend).length);
+	// Entscheidung 28.11.: Die Zahl zählt Sachen, nicht Zeilen („Wer war da? · 2“ = 2).
+	const dringend = $derived(sachen(sortiert.filter((a) => a.dringend)));
 	const weitere = $derived(Math.max(0, sortiert.length - SICHTBAR));
 	const gezeigt = $derived(offen ? sortiert : sortiert.slice(0, SICHTBAR));
 </script>
@@ -36,7 +37,7 @@
 	{:else}
 		<div class="inhalt">
 			<p class="zahl-block">
-				<span class="zahl">{sortiert.length}</span>
+				<span class="zahl">{sachen(sortiert)}</span>
 				<span class="zahl-text"
 					>offen{#if dringend > 0}{TRENNER}<strong>{dringend} dringend</strong>{/if}</span
 				>

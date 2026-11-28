@@ -25,7 +25,8 @@ import {
 	wochenKurz,
 	wochenStatus,
 	wochenStatusText,
-	zahlWort
+	zahlWort,
+	minisStand
 } from './leitung';
 
 const g = (id: string, start: string, titel = 'Pfarrgottesdienst'): PlanGottesdienst => ({
@@ -361,5 +362,18 @@ describe('P9f2b: Abschied in „Bitte erledigen“', () => {
 		expect(erledigenSchluessel(allein[0])).toBe('abschied-a1');
 		const beide = bitteErledigen([v], [], [gd1], [], [], [], [], [abschied]);
 		expect(beide.map((e) => e.art)).toEqual(['wartet', 'abschied']);
+	});
+});
+
+describe('minisStand (Entscheidung 28.11.)', () => {
+	const g = { id: 'g', start: '2026-11-22T09:30', titel: 'Messe', ort: 'Kirche' };
+	const v = (id: string) => ({ id, gottesdienstId: 'g', von: 'k-a' }) as unknown as Vertretung;
+	it('Gesamtzahl, dahinter die gesuchten Vertretungen', () => {
+		expect(minisStand([])).toBe('Alles erledigt');
+		const wartet = { art: 'wartet' as const, vertretung: v('1'), gottesdienst: g };
+		const ohne = { art: 'ohne' as const, vertretung: v('2'), gottesdienst: g };
+		expect(minisStand([wartet])).toBe('1 zu erledigen');
+		expect(minisStand([wartet, ohne])).toBe('2 zu erledigen · 1 Vertretung gesucht');
+		expect(minisStand([ohne, ohne, wartet])).toBe('3 zu erledigen · 2 Vertretungen gesucht');
 	});
 });

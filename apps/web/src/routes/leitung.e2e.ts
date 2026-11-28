@@ -49,7 +49,10 @@ test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async (
 		page.getByRole('link', { name: /1 Vertretung wartet auf Bestätigung/ })
 	).toBeVisible();
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-	await expect(bereiche.getByRole('link', { name: /Minis.*1 zu bestätigen/ })).toBeVisible();
+	// Entscheidung 28.11.: Gesamtzahl wie „Bitte erledigen“, dahinter die gesuchten Vertretungen.
+	await expect(
+		bereiche.getByRole('link', { name: /Minis.*\d+ zu erledigen · 1 Vertretung gesucht/ })
+	).toBeVisible();
 });
 
 test('GL ohne Minis-Verantwortung: Minis-Plan nur „Kein Zugriff“ (P0b)', async ({ page }) => {
@@ -919,4 +922,10 @@ test('F1 (#146): Leitungsraum zählt im Minis-Plan so viel wie „Bitte erledige
 	let summe = 0;
 	for (const z of await zeilen.allInnerTexts()) summe += Number(/: \D*(\d+)/.exec(z)?.[1] ?? 0);
 	expect(summe).toBe(seite);
+	// Entscheidung 28.11.: Die große Zahl zählt Sachen, die Bereichskarte dieselbe Zahl.
+	const karte = page.getByRole('region', { name: 'Bitte erledigen' });
+	await expect(karte.locator('.zahl')).toHaveText(String(seite));
+	await expect(
+		page.getByRole('region', { name: 'Deine Bereiche' }).getByText(`${seite} zu erledigen`)
+	).toBeVisible();
 });

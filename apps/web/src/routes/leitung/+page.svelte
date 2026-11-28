@@ -46,11 +46,11 @@
 		nachTag,
 		nurPfarreUndMinis,
 		offeneAnmeldungen,
-		offeneVertretungen,
-		termineDerWoche,
-		wartendeVertretungen
+		termineDerWoche
 	} from '#lib/leitung.ts';
-	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
+	import { minisStand } from '#lib/minis/leitung.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
@@ -60,8 +60,8 @@
 	const woche = $derived(termineDerWoche(sichtbareTermine, heute));
 	// P9a: Vertretungen statt freier Dienste und Tausche.
 	const jetzt = jetztLokal();
-	const frei = $derived(offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
-	const wartend = $derived(wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
+	// Entscheidung 28.11.: Bereichskarte zählt wie „Bitte erledigen“ auf /leitung/minis.
+	const minisSache = $derived(minisStand(minisErledigen(jetzt)));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);
@@ -187,7 +187,7 @@
 				pfad: '/leitung/minis',
 				icon: 'minisplan',
 				ton: 'var(--farbe-gelb)',
-				stand: `${mehrzahl(frei.length, 'Vertretung', 'Vertretungen')} gesucht · ${wartend.length} zu bestätigen`
+				stand: minisSache
 			},
 			{
 				id: 'aktionen',
