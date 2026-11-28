@@ -1,14 +1,19 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
+	import { szeneBild } from '#lib/bilder.ts';
 	import { urkundeText, type UrkundeDaten, type UrkundeStil } from '#lib/minis/urkunde.ts';
 
 	/*
 	 * Urkunde als A4-Blatt (Entscheidung 28.11., Issue #146), Nachfolger des
-	 * Dankesblatts (P9f2b §3.4). Zwei Stile:
-	 * - feierlich: Papierton, doppelter Rahmen in Ocker mit Eckzier,
-	 *   Serifenschrift, ruhige Mitte – für Pfarrfest und Altarraum.
-	 * - fröhlich: weiß, Konfetti in den Ecken, Banner und runder Stempel für
-	 *   die Zahl – für die Gruppenstunde.
+	 * Dankesblatts (P9f2b §3.4). Drei Stile (Wunsch 28.11.: nicht so weiß):
+	 * - feierlich: Papierton mit warmem Rand, doppelter Rahmen in Ocker mit
+	 *   Eckzier, blasser Blätterkranz hinter der Mitte, Serifenschrift –
+	 *   für Pfarrfest und Altarraum.
+	 * - fröhlich: Punktraster, Wimpelkette oben, Konfetti an den Rändern,
+	 *   Banner und runder Stempel für die Zahl – für die Gruppenstunde.
+	 * - Mit Bild: Kirchweg-Szene aus der eigenen Bildwelt oben, die ins Papier
+	 *   übergeht, Wiese unten; Texte wie feierlich.
 	 * Das Blatt ist Papier: feste Farben, kein Dunkelmodus. Am Handy volle
 	 * Breite ohne A4-Höhe; gedruckt nur das Blatt (wie PlanDruck).
 	 */
@@ -32,12 +37,47 @@
 		[24, 97.6, 4, '--u-rot', 'd'],
 		[95, 96.8, 7, '--u-lila', 'k'],
 		[86, 98.6, 5, '--u-gruen', 'r'],
-		[76, 97.4, 4, '--u-gelb', 'd']
+		[76, 97.4, 4, '--u-gelb', 'd'],
+		// Ränder, außerhalb der Textspalte
+		[3, 38, 6, '--u-gelb', 'r'],
+		[6, 52, 5, '--u-rot', 'k'],
+		[3, 66, 6, '--u-gruen', 'd'],
+		[7, 80, 5, '--u-petrol', 'r'],
+		[97, 42, 6, '--u-petrol', 'd'],
+		[94, 56, 5, '--u-gelb', 'k'],
+		[97, 70, 6, '--u-lila', 'r'],
+		[93, 84, 5, '--u-rot', 'k']
 	];
+
+	// Blätterkranz hinter der Mitte („feierlich“): alle 10° ein Blatt.
+	const BLAETTER = Array.from({ length: 36 }, (_, i) => i * 10);
+
+	// Wimpelkette oben: Wimpel entlang einer durchhängenden Schnur (quadratische Kurve).
+	const WIMPEL_FARBEN = ['--u-rot', '--u-gelb', '--u-petrol', '--u-gruen', '--u-lila'] as const;
+	const schnur = (t: number) => ({
+		x: 4 + 92 * t,
+		y: 1.6 * (1 - t) ** 2 + 2 * t * (1 - t) * 11 + 1.6 * t ** 2
+	});
+	const WIMPEL = Array.from({ length: 13 }, (_, i) => {
+		const t = (i + 0.5) / 13;
+		const a = schnur(t - 0.025);
+		const b = schnur(t + 0.025);
+		const m = schnur(t);
+		return {
+			d: `M${a.x.toFixed(2)} ${a.y.toFixed(2)} L${b.x.toFixed(2)} ${b.y.toFixed(2)} L${m.x.toFixed(2)} ${(m.y + 4.2).toFixed(2)} Z`,
+			farbe: WIMPEL_FARBEN[i % WIMPEL_FARBEN.length]
+		};
+	});
 </script>
 
 <article class="urkunde stil-{stil}" aria-label={t.titel}>
 	{#if stil === 'froehlich'}
+		<svg class="wimpel" viewBox="0 0 100 12" aria-hidden="true">
+			<path d="M4 1.6 Q50 20.4 96 1.6" fill="none" stroke="var(--u-leise)" stroke-width="0.3" />
+			{#each WIMPEL as w, i (i)}
+				<path d={w.d} style:fill="var({w.farbe})" />
+			{/each}
+		</svg>
 		<svg
 			class="konfetti"
 			viewBox="0 0 100 141.4"
@@ -66,7 +106,34 @@
 				{/if}
 			{/each}
 		</svg>
+	{:else if stil === 'bild'}
+		<img class="szene" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+		<span class="szene-platz" aria-hidden="true"></span>
+		<svg class="wiese" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+			<path d="M0 12 C18 4 34 6 52 11 S84 15 100 7 V30 H0 Z" fill="#e3edd6" />
+			<path d="M0 20 C22 13 40 15 60 19 S88 21 100 16 V30 H0 Z" fill="#d3e3c4" />
+			<g fill="#fdc638" opacity="0.7">
+				<circle cx="9" cy="22" r="0.5" />
+				<circle cx="23" cy="19.5" r="0.4" />
+				<circle cx="71" cy="21.5" r="0.45" />
+				<circle cx="88" cy="19" r="0.5" />
+			</g>
+		</svg>
 	{:else}
+		<svg class="kranz" viewBox="0 0 100 100" aria-hidden="true">
+			<circle cx="50" cy="50" r="47" fill="none" stroke="var(--u-ocker)" stroke-width="0.5" />
+			<circle cx="50" cy="50" r="38" fill="none" stroke="var(--u-ocker)" stroke-width="0.3" />
+			{#each BLAETTER as w (w)}
+				<ellipse
+					cx="50"
+					cy="7.5"
+					rx="1.3"
+					ry="3.2"
+					fill="var(--u-ocker)"
+					transform="rotate({w} 50 50) rotate(28 50 7.5)"
+				/>
+			{/each}
+		</svg>
 		<span class="ecke oben-links" aria-hidden="true"></span>
 		<span class="ecke oben-rechts" aria-hidden="true"></span>
 		<span class="ecke unten-links" aria-hidden="true"></span>
@@ -76,7 +143,7 @@
 	<img class="zeichen" src={zeichen} alt="Jungschar-Zeichen" width="88" height="88" />
 	<p class="ueberzeile">{t.ueberzeile}</p>
 	<h1>{t.titel}</h1>
-	{#if stil === 'feierlich'}<span class="zier" aria-hidden="true"></span>{/if}
+	{#if stil !== 'froehlich'}<span class="zier" aria-hidden="true"></span>{/if}
 	{#if t.unterzeile}<p class="unterzeile">{t.unterzeile}</p>{/if}
 	{#if t.zahl}<p class="zahl">{t.zahl}</p>{/if}
 	<p class="text">{t.text}</p>
@@ -175,19 +242,33 @@
 
 	/* Feierlich-klassisch */
 	.stil-feierlich {
-		background: var(--u-papier);
+		background: radial-gradient(ellipse at 50% 45%, var(--u-papier) 55%, #f4e9d0 100%);
 		border: 3px double var(--u-ocker);
 		outline: 1px solid var(--u-ocker);
 		outline-offset: -10px;
 	}
-	.stil-feierlich .ueberzeile {
+	/* Blasser Blätterkranz hinter der Mitte, damit das Blatt nicht leer wirkt. */
+	.kranz {
+		position: absolute;
+		left: 50%;
+		top: 47%;
+		width: 82%;
+		max-width: 150mm;
+		height: auto;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		opacity: 0.22;
+	}
+	.stil-feierlich .ueberzeile,
+	.stil-bild .ueberzeile {
 		font-size: 15px;
 		font-weight: 600;
 		letter-spacing: 0.28em;
 		text-transform: uppercase;
 		color: var(--u-ocker-dunkel);
 	}
-	.stil-feierlich h1 {
+	.stil-feierlich h1,
+	.stil-bild h1 {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: 46px;
@@ -213,13 +294,15 @@
 		background: var(--u-ocker);
 		rotate: 45deg;
 	}
-	.stil-feierlich .zahl {
+	.stil-feierlich .zahl,
+	.stil-bild .zahl {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: 40px;
 		color: var(--u-ocker-dunkel);
 	}
-	.stil-feierlich .text {
+	.stil-feierlich .text,
+	.stil-bild .text {
 		font-style: italic;
 	}
 	.ecke {
@@ -255,9 +338,18 @@
 
 	/* Fröhlich-jugendlich */
 	.stil-froehlich {
-		background: #fff;
+		background:
+			radial-gradient(circle, #e3f1f2 1.3px, transparent 1.6px) 0 0 / 18px 18px,
+			#fff;
 		border: 4px solid var(--u-petrol);
 		border-radius: 28px;
+	}
+	.wimpel {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: auto;
 	}
 	.konfetti {
 		position: absolute;
@@ -290,6 +382,59 @@
 		font-size: 26px;
 		line-height: 1.15;
 		color: var(--u-rot);
+	}
+
+	/* Mit Bild: Szene oben geht ins Papier über, unten eine Wiese. */
+	.stil-bild {
+		--u-wiese: #e4efd9;
+		background: linear-gradient(to bottom, var(--u-papier) 55%, var(--u-wiese) 100%);
+		border: 3px double var(--u-petrol);
+	}
+	.szene {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 2.2;
+		object-fit: cover;
+		mask-image: linear-gradient(to bottom, #000 62%, transparent);
+	}
+	.wiese {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 100%;
+		height: 24%;
+	}
+	/* Hält den Inhalt unter der Szene; das Zeichen sitzt im Übergang. */
+	.szene-platz {
+		display: block;
+		width: 100%;
+		aspect-ratio: 3.4;
+		flex-shrink: 0;
+	}
+	.stil-bild .zeichen {
+		margin-top: 0;
+		padding: 10px;
+		box-sizing: content-box;
+		border-radius: 50%;
+		background: var(--u-papier);
+		box-shadow: 0 0 0 2px var(--u-petrol);
+	}
+	.stil-bild .ueberzeile {
+		color: var(--u-petrol);
+	}
+	.stil-bild .zier {
+		background:
+			linear-gradient(var(--u-petrol), var(--u-petrol)) left center / 64px 1px no-repeat,
+			linear-gradient(var(--u-petrol), var(--u-petrol)) right center / 64px 1px no-repeat;
+	}
+	.stil-bild .zier::after {
+		background: var(--u-petrol);
+	}
+	.stil-bild .zahl {
+		color: var(--u-petrol);
 	}
 
 	@media (max-width: 600px) {

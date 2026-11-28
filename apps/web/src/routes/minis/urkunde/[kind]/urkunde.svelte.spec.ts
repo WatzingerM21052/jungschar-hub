@@ -8,7 +8,7 @@ import Seite from './+page.svelte';
 
 /*
  * Urkunde (Entscheidung 28.11., Issue #146): Aufnahme und Jubiläum für
- * aktive Minis, Abschied nach bestätigtem Abschied; zwei Stile zur Wahl.
+ * aktive Minis, Abschied nach bestätigtem Abschied; drei Stile zur Wahl.
  * Sehen dürfen sie die eigene Familie und die Leitung mit Plan-Recht.
  */
 const seite = (kindId: string) =>
@@ -50,6 +50,9 @@ describe('Seite /minis/urkunde/[kind]', () => {
 		await expect.element(page.getByText('Willkommen im Team!')).toBeVisible();
 		await page.getByText('Feierlich', { exact: true }).click();
 		await expect.element(page.getByText('Urkunde zur Aufnahme')).toBeVisible();
+		await page.getByText('Mit Bild', { exact: true }).click();
+		await expect.element(page.getByText('Urkunde zur Aufnahme')).toBeVisible();
+		expect(document.querySelector('.urkunde.stil-bild .szene')).not.toBeNull();
 		await page.getByText('Jubiläum', { exact: true }).click();
 		const jahre = page.getByRole('spinbutton', { name: 'Jahre als Mini' });
 		await jahre.fill('4');

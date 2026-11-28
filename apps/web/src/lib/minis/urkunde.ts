@@ -1,12 +1,13 @@
 /**
  * Urkunden für Minis (Entscheidung 28.11., Issue #146): drei Anlässe
- * (Aufnahme, Jubiläum, Abschied) in zwei Stilen zur Wahl – feierlich-
- * klassisch und fröhlich-jugendlich. Reine Texte ohne Zustand. Der Abschied
+ * (Aufnahme, Jubiläum, Abschied) in drei Stilen zur Wahl – feierlich-
+ * klassisch, fröhlich-jugendlich und „Mit Bild“ (Kirchweg-Szene, Wunsch
+ * 28.11.: weniger weiß; Texte wie feierlich). Reine Texte ohne Zustand. Der Abschied
  * ersetzt das bisherige Dankesblatt (P9f2b §3.4); die Überschrift bleibt
  * „Danke, Name!“. Keine Gender-Formen nötig: Es heißt überall „Mini“.
  */
 export type UrkundeAnlass = 'aufnahme' | 'jubilaeum' | 'abschied';
-export type UrkundeStil = 'feierlich' | 'froehlich';
+export type UrkundeStil = 'feierlich' | 'froehlich' | 'bild';
 
 export const URKUNDE_ANLAESSE: readonly { wert: UrkundeAnlass; text: string }[] = [
 	{ wert: 'aufnahme', text: 'Aufnahme' },
@@ -15,7 +16,8 @@ export const URKUNDE_ANLAESSE: readonly { wert: UrkundeAnlass; text: string }[] 
 ];
 export const URKUNDE_STILE: readonly { wert: UrkundeStil; text: string }[] = [
 	{ wert: 'feierlich', text: 'Feierlich' },
-	{ wert: 'froehlich', text: 'Fröhlich' }
+	{ wert: 'froehlich', text: 'Fröhlich' },
+	{ wert: 'bild', text: 'Mit Bild' }
 ];
 
 export const istAnlass = (s: string | null): s is UrkundeAnlass =>
@@ -80,7 +82,7 @@ export function volleJahre(von: string, bis: string): number {
 }
 
 export function urkundeText(d: UrkundeDaten, stil: UrkundeStil): UrkundeText {
-	const fein = stil === 'feierlich';
+	const fein = stil !== 'froehlich';
 	switch (d.anlass) {
 		case 'aufnahme':
 			return fein
