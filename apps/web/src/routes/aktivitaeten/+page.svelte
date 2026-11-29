@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
+	import { aktionsBild, szeneBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { aktionen, naechsteAktion } from '#lib/demo/aktionen.ts';
@@ -46,16 +47,26 @@
 <div class="karten">
 	<section class="karte" data-ton="gruen">
 		<a class="haupt" href={resolve('/aktionen')}>
-			<span class="icon"><Icon name="aktionen" groesse={26} /></span>
-			<span class="text">
-				<strong>{wortschatz.aktionen.name}</strong>
-				<span>Ausflüge, Lager, Feste</span>
-				<span class="vorschau">
-					{#if aktion}Als Nächstes: {aktion.titel} · {aktion.zeitraum}{:else}Gerade ist keine
-						Anmeldung offen.{/if}
+			<!-- Paket 5 (Designplan 29.11.): große Bildkachel, das Bild der nächsten Aktion. -->
+			<img
+				class="bild"
+				src={asset(aktionsBild(aktion?.id ?? ''))}
+				alt=""
+				width="600"
+				height="400"
+			/>
+			<span class="zeile">
+				<span class="icon"><Icon name="aktionen" groesse={26} /></span>
+				<span class="text">
+					<strong>{wortschatz.aktionen.name}</strong>
+					<span>Ausflüge, Lager, Feste</span>
+					<span class="vorschau">
+						{#if aktion}Als Nächstes: {aktion.titel} · {aktion.zeitraum}{:else}Gerade ist keine
+							Anmeldung offen.{/if}
+					</span>
 				</span>
+				<Icon name="chevron-right" groesse={18} />
 			</span>
-			<Icon name="chevron-right" groesse={18} />
 		</a>
 		{#if werkzeuge.includes('aktionen')}
 			<a class="leitung" href={resolve('/leitung/aktionen')}>
@@ -66,19 +77,22 @@
 
 	<section class="karte" data-ton="ocker">
 		<a class="haupt" href={resolve('/minis')}>
-			<span class="icon"><Icon name="minis" groesse={26} /></span>
-			<span class="text">
-				<strong>Minis</strong>
-				<span>Dienstwochen und wo Minis gebraucht werden</span>
-				<span class="vorschau">
-					{#if woche}
-						Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
-							woche.beginn
-						)}
-					{:else}Keine Dienstwoche eingeteilt{/if}
+			<img class="bild" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+			<span class="zeile">
+				<span class="icon"><Icon name="minis" groesse={26} /></span>
+				<span class="text">
+					<strong>Minis</strong>
+					<span>Dienstwochen und wo Minis gebraucht werden</span>
+					<span class="vorschau">
+						{#if woche}
+							Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
+								woche.beginn
+							)}
+						{:else}Keine Dienstwoche eingeteilt{/if}
+					</span>
 				</span>
+				<Icon name="chevron-right" groesse={18} />
 			</span>
-			<Icon name="chevron-right" groesse={18} />
 		</a>
 		{#if werkzeuge.includes('minis')}
 			<a class="leitung" href={resolve('/leitung/minis')}>
@@ -93,9 +107,9 @@
 		display: grid;
 		gap: var(--abstand-3);
 	}
-	@media (min-width: 640px) {
+	@media (min-width: 760px) {
 		.karten {
-			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			max-width: 1180px;
 			align-items: start;
 		}
@@ -119,13 +133,27 @@
 	}
 	.haupt {
 		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-4);
-		padding: var(--abstand-4);
+		flex-direction: column;
 		color: var(--text);
 		text-decoration: none;
 	}
-	.haupt > :global(svg:last-child) {
+	/* Bildkachel (Paket 5): breites Bild oben, unten im Bild verankert. */
+	.bild {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 21 / 8;
+		object-fit: cover;
+		object-position: center 70%;
+		background: var(--ton-flaeche);
+	}
+	.zeile {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-4);
+		padding: var(--abstand-4);
+	}
+	.zeile > :global(svg:last-child) {
 		margin-left: auto;
 		align-self: center;
 		flex-shrink: 0;
@@ -137,7 +165,10 @@
 	.leitung:focus-visible {
 		background: color-mix(in srgb, var(--ton-flaeche) 45%, var(--flaeche));
 	}
+	/* Das Symbol sitzt halb auf dem Bild. */
 	.icon {
+		margin-top: calc(-1 * var(--abstand-4) - 28px);
+		border: 3px solid var(--flaeche);
 		width: 56px;
 		height: 56px;
 		flex-shrink: 0;
