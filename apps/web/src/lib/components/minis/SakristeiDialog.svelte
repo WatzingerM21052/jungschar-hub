@@ -14,7 +14,12 @@
 		sakristeiJetzt
 	} from '#lib/demo/minisSakristei.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
-	import { GEWAND_MAX_ZEICHEN, GEWAND_VORSCHLAEGE, gewandFehler } from '#lib/minis/gewand.ts';
+	import {
+		GEWAND_MAX_ZEICHEN,
+		GEWAND_VORSCHLAEGE,
+		gewandFehler,
+		gewandNormal
+	} from '#lib/minis/gewand.ts';
 	import {
 		bestandNachGroesse,
 		GEWAND_ZUSTAENDE,
@@ -106,8 +111,13 @@
 			if (vorher !== traeger) gewandZuordnen(id, traeger || null);
 		}
 		zuletzt = id ?? null;
+		// Wunsch 30.11.: Die Gewandgröße des Trägers folgt dem Gewand (im Zustand).
+		const wer = traeger ? minis.find((m) => m.id === traeger)?.name : undefined;
+		const basis = bearbeitet
+			? `Nr. ${eingabe.nummer} gespeichert.`
+			: `Nr. ${eingabe.nummer} angelegt.`;
 		hinweis = {
-			text: bearbeitet ? `Nr. ${eingabe.nummer} gespeichert.` : `Nr. ${eingabe.nummer} angelegt.`,
+			text: wer ? `${basis} Gewandgröße von ${wer} ist jetzt ${gewandNormal(groesse)}.` : basis,
 			art: 'gespeichert'
 		};
 	}

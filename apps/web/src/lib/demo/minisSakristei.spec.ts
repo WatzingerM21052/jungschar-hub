@@ -85,6 +85,28 @@ describe('Sakristei-Bestand (Entscheidung 28.11.)', () => {
 		expect(gewandZuordnen('gw-6', 'k-elias')).toBeNull();
 	});
 
+	it('Wunsch 30.11.: Gewand geben setzt die Gewandgröße des Minis, Rückgängig beides', () => {
+		const merkmale = () => JSON.stringify(demo.minisMerkmale['k-elias'] ?? {});
+		const vorher = merkmale();
+		const verlauf = demo.minisGewandVerlauf.length;
+		const groesse = nr(7).groesse;
+		const um = gewandZuordnen('gw-7', 'k-elias')!;
+		expect(demo.minisMerkmale['k-elias']?.gewand).toBe(groesse);
+		expect(demo.minisGewandVerlauf.length).toBe(verlauf + (vorher.includes(groesse) ? 0 : 1));
+		um();
+		expect(merkmale()).toBe(vorher);
+		expect(demo.minisGewandVerlauf.length).toBe(verlauf);
+	});
+
+	it('Wunsch 30.11.: Größe eines vergebenen Gewands ändern zieht beim Träger mit', () => {
+		const vorher = JSON.stringify(demo.minisMerkmale['k-elias'] ?? {});
+		const g = nr(6);
+		const um = gewandBearbeiten(g.id, { nummer: 6, groesse: '160', zustand: g.zustand })!;
+		expect(demo.minisMerkmale['k-elias']?.gewand).toBe('160');
+		um();
+		expect(JSON.stringify(demo.minisMerkmale['k-elias'] ?? {})).toBe(vorher);
+	});
+
 	it('ausmustern statt löschen: wer es trug, hat keins; zurückholen geht', () => {
 		const um = gewandAusmustern('gw-6')!;
 		expect(nr(6).ausgemustert).toBeTruthy();

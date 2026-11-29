@@ -3,6 +3,11 @@
  * die Leitung mit Recht am Minis-Plan sieht und pflegt ihn. Jede Änderung
  * gibt eine Umkehr zurück. Ein Mini trägt höchstens ein Gewand; wer ein
  * anderes bekommt, gibt das alte zurück (es ist dann frei).
+ *
+ * Wunsch 30.11.: Sakristei und Gewandgröße hängen zusammen. Bekommt ein Mini
+ * ein Gewand, gilt dessen Größe als seine Gewandgröße; ändert sich die Größe
+ * eines vergebenen Gewands, zieht die Größe beim Mini mit. Rückgängig nimmt
+ * beides zurück.
  */
 import { gewandNormal, istGewandGroesse } from '../minis/gewand';
 import {
@@ -13,10 +18,19 @@ import {
 	type GewandZustand
 } from '../minis/sakristei';
 import { alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import { gewandSetzen } from './minisGewand.svelte';
 import { demo, neueId, type Umkehr } from './zustand.svelte';
 
 const finden = (id: string) => demo.minisGewaender.find((g) => g.id === id);
 const kopie = (g: Gewand): Gewand => ({ ...g });
+/** Gewandgröße des Trägers an das Gewand angleichen; Rückgängig in umgekehrter Reihenfolge. */
+function mitGroesse(umkehr: Umkehr, miniId: string | undefined, groesse: string): Umkehr {
+	const groesseUmkehr = miniId ? gewandSetzen(miniId, groesse) : null;
+	return () => {
+		groesseUmkehr?.();
+		umkehr();
+	};
+}
 /** Felder eines Gewands aus einer Kopie zurückschreiben (fehlende entfernen). */
 function zurueck(id: string, vorher: Gewand) {
 	const g = finden(id);
@@ -58,7 +72,7 @@ export function gewandBearbeiten(id: string, e: GewandEingabe): Umkehr | null {
 	if (!darfPlanFuehren() || !g || !gueltig(e, id)) return null;
 	const vorher = kopie(g);
 	Object.assign(g, { nummer: e.nummer, groesse: gewandNormal(e.groesse), zustand: e.zustand });
-	return () => zurueck(id, vorher);
+	return mitGroesse(() => zurueck(id, vorher), g.miniId, g.groesse);
 }
 
 /**
@@ -76,10 +90,14 @@ export function gewandZuordnen(id: string, miniId: string | null): Umkehr | null
 	if (altes) delete altes.miniId;
 	if (miniId) g.miniId = miniId;
 	else delete g.miniId;
-	return () => {
-		zurueck(id, vorher);
-		if (altesVorher) zurueck(altesVorher.id, altesVorher);
-	};
+	return mitGroesse(
+		() => {
+			zurueck(id, vorher);
+			if (altesVorher) zurueck(altesVorher.id, altesVorher);
+		},
+		miniId ?? undefined,
+		g.groesse
+	);
 }
 
 /** Ausmustern statt löschen (nichts verschwindet spurlos); wer es trug, hat dann keins. */
