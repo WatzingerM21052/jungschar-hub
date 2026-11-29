@@ -16,7 +16,9 @@
 	};
 	const daten = $derived<{ icon: IconName; text: string; name: string }[]>([
 		{ icon: 'smile', text: `${spiel.alterVon}–${spiel.alterBis} J.`, name: 'Alter' },
-		{ icon: ORT_ICON[spiel.ort], text: ORT_TEXT[spiel.ort], name: 'Ort' },
+		spiel.abends
+			? { icon: 'moon', text: `${ORT_TEXT[spiel.ort]}, abends`, name: 'Ort' }
+			: { icon: ORT_ICON[spiel.ort], text: ORT_TEXT[spiel.ort], name: 'Ort' },
 		{ icon: 'clock', text: `${spiel.dauer} Min`, name: 'Dauer' },
 		{ icon: 'users', text: spiel.gruppe, name: 'Gruppe' }
 	]);

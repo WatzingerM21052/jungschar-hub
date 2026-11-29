@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
-	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import SchrittAnsicht from '#lib/components/spiele/SchrittAnsicht.svelte';
+	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { schritte } from '#lib/demo/spiele.ts';
 	import type { PageProps } from './$types';
@@ -18,26 +20,41 @@
 	const ablauf = $derived(schritte(spiel));
 	let abgehakt = $state<string[]>([]);
 	const alles = $derived(spiel.material.every((m) => abgehakt.includes(m)));
+	let schrittweise = $state(false);
 </script>
 
 <svelte:head><title>{spiel.titel} · Spielesammlung · Jungschar-Hub</title></svelte:head>
 
-<RueckLink
-	href={resolve('/spiele')}
-	text="Spielesammlung"
-	bezeichnung="Zurück zur Spielesammlung"
-/>
-<SeitenKopf
-	titel={spiel.titel}
-	ueber={spiel.klassiker ? 'Hofkirchner Klassiker' : undefined}
-	untertitel={spiel.kurz}
-	schmal
-/>
+<!--
+	Immersiver Kopf (User 30.11.): Das Stimmungsbild reicht randlos über die ganze
+	Breite, Titel und Eckdaten steigen auf einer Glasfläche von unten ins Bild,
+	die Inhaltskarten überlappen den unteren Bildrand.
+-->
+<header class="held randlos-oben">
+	<div class="held-bild"><SpielBild {spiel} breit /></div>
+	<div class="held-leiste">
+		<span class="glas-pille">
+			<RueckLink
+				href={resolve('/spiele')}
+				text="Spielesammlung"
+				bezeichnung="Zurück zur Spielesammlung"
+			/>
+		</span>
+		<MerkKnopf id={spiel.id} titel={spiel.titel} />
+	</div>
+	<div class="held-innen">
+		<div class="held-glas">
+			{#if spiel.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
+			<h1>{spiel.titel}</h1>
+			<p class="kurz">{spiel.kurz}</p>
+			<SpielEckdaten {spiel} />
+		</div>
+	</div>
+</header>
 
-<SpielEckdaten {spiel} gross />
-
+<!-- Kompakt nebeneinander (User 30.11.): links Material und Regeln, rechts der Ablauf. -->
 <div class="teile">
-	<section class="teil" aria-labelledby="material">
+	<section class="teil material-teil" aria-labelledby="material">
 		<h2 id="material">Material</h2>
 		<ul class="material">
 			{#each spiel.material as m (m)}
@@ -52,17 +69,22 @@
 		{#if alles}<p class="bereit" role="status"><Icon name="check" groesse={16} /> Alles da.</p>{/if}
 	</section>
 
-	<section class="teil" aria-labelledby="ablauf">
+	<section class="teil ablauf-teil" aria-labelledby="ablauf">
 		<h2 id="ablauf">So geht’s</h2>
 		<ol class="schritte">
 			{#each ablauf as schritt, i (i)}
 				<li style:--i={i}>{schritt}</li>
 			{/each}
 		</ol>
+		{#if ablauf.length > 1}
+			<button type="button" class="schrittweise" onclick={() => (schrittweise = true)}>
+				<Icon name="footprints" groesse={18} /> Schritt für Schritt
+			</button>
+		{/if}
 	</section>
 
 	{#if spiel.regeln?.length}
-		<section class="teil" aria-labelledby="regeln">
+		<section class="teil regeln-teil" aria-labelledby="regeln">
 			<h2 id="regeln">Regeln</h2>
 			<dl class="regeln">
 				{#each spiel.regeln as r (r.titel)}
@@ -74,13 +96,181 @@
 	{/if}
 </div>
 
+<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
+
 <style>
+	.held {
+		position: relative;
+		margin: 0 calc(-1 * var(--inhalt-rand, 16px));
+		min-height: clamp(340px, 42vw, 560px);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		overflow: hidden;
+	}
+	.held-bild {
+		position: absolute;
+		inset: 0;
+	}
+	/* Unten weich in den Seitengrund, damit die Karten darunter „aus dem Bild“ kommen. */
+	.held-bild::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(to bottom, transparent 55%, var(--hintergrund));
+	}
+	.held-leiste {
+		position: relative;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3) var(--inhalt-rand, 16px) 0;
+		max-width: 1440px;
+		width: 100%;
+		margin: 0 auto;
+		box-sizing: border-box;
+	}
+	.glas-pille {
+		display: inline-flex;
+		padding: 0 var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: rgb(255 255 255 / 0.82);
+		backdrop-filter: blur(10px);
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+	}
+	.glas-pille :global(.zurueck) {
+		margin: 0;
+	}
+	/* Die Glastafel steht links in der Inhaltsspalte; rechts bleibt die Szene frei. */
+	.held-innen {
+		position: relative;
+		width: min(100% - 2 * var(--inhalt-rand, 16px), 1360px);
+		margin: 0 auto 72px;
+	}
+	.held-glas {
+		max-width: 720px;
+		box-sizing: border-box;
+		display: grid;
+		gap: var(--abstand-2);
+		justify-items: start;
+		padding: var(--abstand-4) var(--abstand-5) var(--abstand-5);
+		border-radius: var(--radius-gross);
+		border: 1px solid rgb(255 255 255 / 0.55);
+		background: rgb(255 255 255 / 0.74);
+		backdrop-filter: blur(16px) saturate(1.3);
+		box-shadow: 0 12px 32px rgb(11 74 80 / 0.16);
+	}
+	.held-glas h1 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: clamp(2rem, 4.4vw, 3.4rem);
+		line-height: 1.05;
+		text-wrap: balance;
+	}
+	.held-glas .kurz {
+		margin: 0;
+		font-size: 1.1rem;
+		color: var(--text-leise);
+	}
+	.held-glas :global(.eckdaten) {
+		color: var(--text);
+		font-size: 15px;
+		margin-top: var(--abstand-1);
+	}
+	.klassiker {
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 3px var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: var(--hinweis);
+	}
+	@media (max-width: 559px) {
+		.held {
+			min-height: 320px;
+		}
+		.held-glas {
+			padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+		}
+		.held-innen {
+			margin-bottom: 48px;
+		}
+	}
+	/* Auftritt: Bild zieht sich leicht zurück, die Glasfläche steigt auf. */
+	@media (prefers-reduced-motion: no-preference) {
+		.held-bild {
+			animation: held-bild 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		}
+		.held-glas {
+			animation: held-glas 0.7s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+		}
+	}
+	@keyframes held-bild {
+		from {
+			scale: 1.08;
+		}
+	}
+	@keyframes held-glas {
+		from {
+			opacity: 0;
+			translate: 0 24px;
+		}
+	}
+	.schrittweise {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		margin-top: var(--abstand-4);
+		padding: 0 var(--abstand-4);
+		border: 0;
+		border-radius: var(--radius-pille);
+		background: var(--navigation);
+		color: #fff;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.schrittweise:hover {
+		background: var(--akzent);
+	}
+	.schrittweise:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	@media (min-width: 900px) {
+		.teile {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			align-items: start;
+		}
+		.material-teil {
+			grid-column: 1;
+			grid-row: 1;
+		}
+		.ablauf-teil {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			display: flex;
+			flex-direction: column;
+		}
+		.regeln-teil {
+			grid-column: 1;
+			grid-row: 2;
+		}
+	}
+	/* Die Karten ragen ins Bild hinein. */
 	.teile {
+		position: relative;
 		display: grid;
 		gap: var(--abstand-4);
-		margin-top: var(--abstand-5);
+		max-width: 1360px;
+		margin: -40px auto 0;
 	}
 	.teil {
+		box-shadow: 0 6px 20px rgb(11 74 80 / 0.08);
 		padding: var(--abstand-4);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);

@@ -13,6 +13,10 @@ export type Spiel = {
 	/** Zusätzliche Regeln für Spiele mit vielen Sonderfällen (z. B. Kartenspiele). */
 	regeln?: { titel: string; text: string }[];
 	klassiker?: boolean;
+	/** Wird abends gespielt (Dämmerung): Stimmungsbild mit Mond und Laternen. */
+	abends?: boolean;
+	/** Gegenstand im Stimmungsbild (drinnen); ohne Angabe wählt die ID einen. */
+	motiv?: 'ball' | 'zeichnen' | 'karten' | 'sessel';
 };
 
 export const spiele: Spiel[] = [
@@ -26,6 +30,7 @@ export const spiele: Spiel[] = [
 		dauer: 20,
 		gruppe: '8–20 Kinder',
 		material: ['Laternen mit LED-Licht', 'Markierungen für die Strecke'],
+		abends: true,
 		ablauf:
 			'Zwei Teams laufen abwechselnd mit der Laterne zur Wendemarke und zurück. Die Laterne darf nicht ausgehen oder herunterfallen, sonst geht es noch einmal von vorne los.',
 		klassiker: true
@@ -41,7 +46,8 @@ export const spiele: Spiel[] = [
 		gruppe: '10–25 Kinder',
 		material: ['Ein Sessel weniger als Mitspielende'],
 		ablauf:
-			'Alle bekommen eine Obstsorte. Die Person in der Mitte ruft eine Sorte, diese Kinder tauschen die Plätze. Bei „Obstsalat“ tauschen alle. Wer keinen Platz findet, ruft als Nächstes.'
+			'Alle bekommen eine Obstsorte. Die Person in der Mitte ruft eine Sorte, diese Kinder tauschen die Plätze. Bei „Obstsalat“ tauschen alle. Wer keinen Platz findet, ruft als Nächstes.',
+		motiv: 'sessel'
 	},
 	{
 		id: 'wer-fehlt',
@@ -54,7 +60,8 @@ export const spiele: Spiel[] = [
 		gruppe: '6–15 Kinder',
 		material: ['Eine Decke'],
 		ablauf:
-			'Ein Kind geht kurz hinaus. Ein anderes versteckt sich unter der Decke, die übrigen tauschen die Plätze. Das Kind kommt zurück und rät, wer fehlt.'
+			'Ein Kind geht kurz hinaus. Ein anderes versteckt sich unter der Decke, die übrigen tauschen die Plätze. Das Kind kommt zurück und rät, wer fehlt.',
+		motiv: 'sessel'
 	},
 	{
 		id: 'schatzsuche-pfarrgarten',
@@ -81,7 +88,8 @@ export const spiele: Spiel[] = [
 		gruppe: '6–12 Kinder',
 		material: ['Papierstreifen', 'Stifte'],
 		ablauf:
-			'Alle schreiben einen Satz auf. Die nächste Person zeichnet ihn, die übernächste beschreibt die Zeichnung in Worten, und so weiter. Am Ende werden die Ketten vorgelesen.'
+			'Alle schreiben einen Satz auf. Die nächste Person zeichnet ihn, die übernächste beschreibt die Zeichnung in Worten, und so weiter. Am Ende werden die Ketten vorgelesen.',
+		motiv: 'zeichnen'
 	},
 	{
 		id: 'fischer',
@@ -148,7 +156,8 @@ export const spiele: Spiel[] = [
 				titel: 'UNO und Strafkarten',
 				text: 'Bei der letzten Karte laut „UNO!“ rufen. Wer das vergisst, einen Fehler macht oder eine Frage stellt, zieht sofort 1 Karte.'
 			}
-		]
+		],
+		motiv: 'karten'
 	}
 ];
 

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
+	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -13,6 +16,9 @@
 	let ort = $state<'alle' | 'drinnen' | 'draussen'>('alle');
 	let alter = $state<'alle' | '6' | '9' | '12'>('alle');
 	let dauer = $state<'alle' | '15' | '30'>('alle');
+	/* Entwurfsrunde 30.11.: nur die gemerkten Spiele zeigen (Lesezeichen am Gerät). */
+	let nurGemerkt = $state(false);
+	const gemerktZahl = $derived(anzahlGemerkt());
 
 	const treffer = $derived(
 		filterSpiele(spiele, {
@@ -20,7 +26,7 @@
 			ort: ort === 'alle' ? null : ort,
 			alter: alter === 'alle' ? null : Number(alter),
 			maxDauer: dauer === 'alle' ? null : Number(dauer)
-		})
+		}).filter((s) => !nurGemerkt || istGemerkt(s.id))
 	);
 
 	/*
@@ -97,6 +103,15 @@
 
 <div class="anzahl-zeile">
 	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+	<button
+		type="button"
+		class={['gemerkt-filter', { an: nurGemerkt }]}
+		aria-pressed={nurGemerkt}
+		onclick={() => (nurGemerkt = !nurGemerkt)}
+	>
+		<Icon name="bookmark" groesse={18} />
+		Gemerkt{#if gemerktZahl > 0}<span class="zahl">{gemerktZahl}</span>{/if}
+	</button>
 	{#if treffer.length > 1}
 		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
 			<svg class={['wuerfel', { rollt }]} viewBox="0 0 24 24" aria-hidden="true">
@@ -114,31 +129,33 @@
 <p class="unsichtbar" aria-live="polite">{vorschlag}</p>
 
 {#if treffer.length === 0}
-	<Leer
-		titel="Kein Spiel gefunden"
-		text="Probier einen anderen Filter oder ein anderes Suchwort."
-	/>
+	{#if nurGemerkt && gemerktZahl === 0}
+		<Leer
+			titel="Noch nichts gemerkt"
+			text="Tipp bei einem Spiel auf das Lesezeichen, dann findest du es hier wieder."
+		/>
+	{:else}
+		<Leer
+			titel="Kein Spiel gefunden"
+			text="Probier einen anderen Filter oder ein anderes Suchwort."
+		/>
+	{/if}
 {:else}
 	<ul class="spiele">
 		{#each treffer as s (s.id)}
 			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
-				<div class="oben">
-					<!-- Kleines Bild für den Ort: Haus (drinnen), Baum (draußen) oder beides. -->
-					<span class="ortbild {s.ort}" aria-hidden="true">
-						{#if s.ort !== 'draussen'}<Icon name="start" groesse={22} />{/if}
-						{#if s.ort !== 'drinnen'}<Icon name="tree-pine" groesse={22} />{/if}
-					</span>
-					<div class="kopf">
-						{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-						<!-- Paket 4: Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). -->
-						<h2><a href={resolve('/spiele/[id]', { id: s.id })}>{s.titel}</a></h2>
-						<p class="kurz">{s.kurz}</p>
-					</div>
+				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
+				<div class="bild">
+					<SpielBild spiel={s} />
+					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
 				</div>
-				<SpielEckdaten spiel={s} />
-				<span class="mehr" aria-hidden="true"
-					>So geht’s <Icon name="chevron-right" groesse={16} /></span
-				>
+				<div class="merkplatz"><MerkKnopf id={s.id} titel={s.titel} /></div>
+				<div class="koerper">
+					<!-- Paket 4: Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). -->
+					<h2><a href={resolve('/spiele/[id]', { id: s.id })}>{s.titel}</a></h2>
+					<p class="kurz">{s.kurz}</p>
+					<SpielEckdaten spiel={s} />
+				</div>
 			</li>
 		{/each}
 	</ul>
@@ -175,8 +192,8 @@
 	.anzahl-zeile {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-3);
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-3);
 		margin: 0 0 var(--abstand-2);
 	}
 	.ueberraschen {
@@ -272,14 +289,46 @@
 	h2 a:focus-visible {
 		outline: none;
 	}
-	.mehr {
+	.gemerkt-filter {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
-		margin-top: auto;
-		color: var(--akzent);
-		font-weight: 700;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		margin-left: auto;
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
 		font-size: var(--text-klein);
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.gemerkt-filter:hover {
+		background: var(--farbe-petrol-50);
+	}
+	.gemerkt-filter.an {
+		background: var(--navigation);
+		border-color: var(--navigation);
+		color: #fff;
+	}
+	.gemerkt-filter.an :global(svg) {
+		fill: currentColor;
+	}
+	.gemerkt-filter:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
+	}
+	.gemerkt-filter .zahl {
+		min-width: 20px;
+		padding: 0 6px;
+		border-radius: var(--radius-pille);
+		background: var(--farbe-gelb);
+		color: #3b2a00;
+		font-size: 12px;
+		text-align: center;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.wuerfel.rollt,
@@ -304,51 +353,53 @@
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 			gap: var(--abstand-4);
 		}
-		/*
-		 * Zugeklappt sind die Karten einer Reihe gleich hoch (Sichtung 16.11.). Ist eine
-		 * Anleitung offen, behält jede Karte ihre eigene Höhe, damit die Nachbarn nicht
-		 * mitwachsen.
-		 */
-		.spiele:has(.details) {
-			align-items: start;
-		}
 	}
 	.karte {
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
 	}
-	.oben {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-3);
+	.bild {
+		position: relative;
+		aspect-ratio: 16 / 7;
 	}
-	.ortbild {
-		flex: none;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 2px;
-		min-width: 48px;
-		height: 48px;
-		padding: 0 var(--abstand-2);
-		border-radius: var(--radius-mittel);
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
+	.merkplatz {
+		position: absolute;
+		top: 4px;
+		right: 4px;
 	}
-	.ortbild.draussen,
-	.ortbild.beides {
-		background: var(--erfolg-flaeche);
-		color: var(--erfolg);
-	}
-	.kopf {
+	.koerper {
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-1);
+		gap: var(--abstand-2);
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+	}
+	/* Am Handy eine kompakte Zeile: Bild links, Text rechts. */
+	@media (max-width: 559px) {
+		.karte {
+			flex-direction: row;
+		}
+		.bild {
+			flex: none;
+			width: 104px;
+			aspect-ratio: auto;
+		}
+		.bild .klassiker {
+			display: none;
+		}
+		.merkplatz {
+			top: auto;
+			bottom: 2px;
+		}
+		.koerper {
+			padding: var(--abstand-3) 48px var(--abstand-3) var(--abstand-3);
+		}
+		h2 {
+			font-size: var(--text-h3);
+		}
 	}
 	.auswahl {
 		display: flex;
@@ -374,11 +425,13 @@
 		color: var(--text);
 	}
 	.klassiker {
-		align-self: flex-start;
+		position: absolute;
+		top: 12px;
+		left: 0;
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 3px var(--abstand-2);
-		border-radius: var(--radius-pille);
+		padding: 3px var(--abstand-3);
+		border-radius: 0 var(--radius-pille) var(--radius-pille) 0;
 		background: var(--hinweis);
 	}
 	h2 {

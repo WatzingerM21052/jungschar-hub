@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { MERK_SCHLUESSEL, merklisteLeeren } from '#lib/spiele/merkliste.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -38,5 +39,28 @@ describe('Spielesammlung: Überrasch mich', () => {
 				.not.toBe(vorher);
 			vorher = document.querySelector('.karte.gezogen h2')!.textContent!;
 		}
+	});
+});
+
+describe('Spielesammlung: Lesezeichen (Entwurfsrunde 30.11.)', () => {
+	beforeEach(() => merklisteLeeren());
+
+	it('merkt ein Spiel am Gerät und „Gemerkt“ zeigt nur gemerkte', async () => {
+		await render(Seite);
+		const merken = page.getByRole('button', { name: 'Obstsalat merken' });
+		await expect.element(merken).toHaveAttribute('aria-pressed', 'false');
+		await merken.click();
+		await expect.element(merken).toHaveAttribute('aria-pressed', 'true');
+		expect(JSON.parse(localStorage.getItem(MERK_SCHLUESSEL)!)).toEqual(['obstsalat']);
+
+		await page.getByRole('button', { name: /^Gemerkt/ }).click();
+		await expect.element(page.getByRole('status')).toHaveTextContent('1 Spiel');
+		await expect.element(page.getByRole('link', { name: 'Obstsalat' })).toBeVisible();
+	});
+
+	it('ohne Gemerktes erklärt die Liste, wie man merkt', async () => {
+		await render(Seite);
+		await page.getByRole('button', { name: /^Gemerkt/ }).click();
+		await expect.element(page.getByText('Noch nichts gemerkt')).toBeVisible();
 	});
 });

@@ -473,6 +473,14 @@ export const icons = {
 		'M3 10h18',
 		'm14 14-4 4',
 		'm10 14 4 4'
+	],
+	// Lucide „bookmark“: Spiel merken (Entwurfsrunde 30.11.).
+	bookmark: [
+		'M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z'
+	],
+	// Lucide „moon“: abends draußen.
+	moon: [
+		'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
 	]
 } satisfies Record<string, IconTeil[]>;
 

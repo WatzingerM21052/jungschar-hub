@@ -30,3 +30,20 @@ describe('Spiel-Detailseite', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('Alles da.');
 	});
 });
+
+describe('Spiel-Detailseite: Schritt für Schritt (Entwurfsrunde 30.11.)', () => {
+	it('blättert die Schritte und endet mit „Los geht’s!“', async () => {
+		const ablauf = schritte(spiel);
+		await render(Seite, props);
+		await page.getByRole('button', { name: 'Schritt für Schritt' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog.getByText(`Schritt 1 von ${ablauf.length}`)).toBeVisible();
+		await expect.element(dialog.getByText(ablauf[0])).toBeVisible();
+		for (let i = 1; i < ablauf.length; i++)
+			await dialog.getByRole('button', { name: 'Weiter' }).click();
+		await expect.element(dialog.getByText(ablauf.at(-1)!)).toBeVisible();
+		await dialog.getByRole('button', { name: 'Los geht’s!' }).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+});
