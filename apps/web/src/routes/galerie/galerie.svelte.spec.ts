@@ -66,3 +66,34 @@ describe('Galerie: Sichtbarkeit der Alben je Konto', () => {
 		expect(bilder[0].getAttribute('src')).toMatch(/bilder\/alben\/erntedank\.svg$/);
 	});
 });
+
+describe('Galerie: Jahresleiste (User 30.11.)', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('zeigt höchstens drei Jahre als Knöpfe, ältere in einer Auswahl', async () => {
+		const basis = demo.alben[0];
+		for (const jahr of ['2025', '2024', '2023', '2022'])
+			demo.alben.push({
+				...basis,
+				id: `alt-${jahr}`,
+				titel: `Album ${jahr}`,
+				datum: `Juli ${jahr}`
+			});
+		await zeigen('leitung');
+		const knoepfe = page.getByRole('group', { name: 'Jahr' }).getByRole('button');
+		expect(knoepfe.elements().map((k) => k.textContent?.trim())).toEqual(['2026', '2025', '2024']);
+		const auswahl = page.getByRole('combobox', { name: 'Älteres Jahr wählen' });
+		await auswahl.selectOptions('2022');
+		await expect.poll(titel).toEqual(['Album 2022']);
+		await page.getByRole('button', { name: '2025' }).click();
+		await expect.poll(titel).toEqual(['Album 2025']);
+	});
+
+	it('jedes Album führt zur eigenen Seite', async () => {
+		await zeigen('leitung');
+		const link = page.getByRole('link', { name: 'Erntedank' });
+		await expect
+			.element(link)
+			.toHaveAttribute('href', expect.stringMatching(/\/galerie\/erntedank$/));
+	});
+});

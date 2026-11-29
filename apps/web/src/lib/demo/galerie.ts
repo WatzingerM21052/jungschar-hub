@@ -106,3 +106,38 @@ export const sichtbarkeitKurz = (id: Sichtbarkeit) =>
 /** Wann ein Kind in einem Album dieser Stufe zu sehen ist (Spez. D2 §3). */
 export const sichtbarkeitKinder = (id: Sichtbarkeit) =>
 	sichtbarkeiten.find((s) => s.id === id)?.kinder ?? '';
+
+/**
+ * Ein Foto im Album (Entwurfsrunde 30.11.): Pfad, Seitenverhältnis für das
+ * Raster und den Betrachter, optional eine Bildunterschrift. Echte Fotos
+ * kommen mit dem Backend (#38).
+ */
+export type AlbumFoto = { src: string; breite: number; hoehe: number; text?: string };
+
+/** Illustrationen als Platzhalter-Fotos der Testversion (Bildwelt, keine Personen). */
+const PLATZHALTER: AlbumFoto[] = [
+	{ src: 'bilder/alben/erntedank.svg', breite: 800, hoehe: 500, text: 'Erntekrone vor dem Altar' },
+	{ src: 'bilder/alben/start.svg', breite: 800, hoehe: 500, text: 'Wimpel am Pfarrheim' },
+	{ src: 'bilder/alben/lager-2026.svg', breite: 800, hoehe: 500, text: 'Zeltplatz am Morgen' },
+	{
+		src: 'bilder/aktionen/herbstausflug.svg',
+		breite: 600,
+		hoehe: 400,
+		text: 'Unterwegs zum Tierpark'
+	},
+	{ src: 'bilder/alben/album.svg', breite: 800, hoehe: 500 },
+	{ src: 'bilder/aktionen/lager-2027.svg', breite: 600, hoehe: 400, text: 'Lagerfeuer' },
+	{ src: 'bilder/aktionen/sternsingen-2027.svg', breite: 600, hoehe: 400 }
+];
+
+/**
+ * Die Fotos eines Albums. In der Testversion so viele Platzhalter, wie das
+ * Album Fotos hat, beginnend beim eigenen Titelbild.
+ */
+export function albumFotos(a: Pick<Album, 'id' | 'anzahl'>): AlbumFoto[] {
+	const start = Math.max(
+		0,
+		PLATZHALTER.findIndex((f) => f.src.endsWith(`/${a.id}.svg`))
+	);
+	return Array.from({ length: a.anzahl }, (_, i) => PLATZHALTER[(start + i) % PLATZHALTER.length]);
+}
