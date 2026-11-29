@@ -2,6 +2,7 @@
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import type { PassAbzeichen } from '#lib/components/AbenteuerPass.svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import PassDeko from '#lib/components/pass/PassDeko.svelte';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -23,9 +24,13 @@
 	 * Erinnerung. Ohne Zähler und ohne Rangliste (Brief §11.4).
 	 *
 	 * Wegweiser (User 30.11. abends): Jahr als Auswahl, darin die vier
-	 * Jahreszeiten als Knöpfe, „Heute“ und „Abzeichen finden“. Die Leiste
-	 * bleibt beim Scrollen oben und zeigt, wo man gerade ist; so bleibt sie
-	 * auch nach zehn Jahren kurz.
+	 * Jahreszeiten (Frühling bis Winter) als Knöpfe, am Handy als Auswahl, und
+	 * eine Abzeichen-Suche nach Name oder Datum. Die Leiste bleibt beim
+	 * Scrollen oben und zeigt, wo man gerade ist; so bleibt sie auch nach zehn
+	 * Jahren kurz. Das Neueste steht oben, „Heute“ braucht es deshalb nicht.
+	 *
+	 * Lazy (User 30.11.): Landschaft wird nur um die sichtbare Stelle
+	 * gezeichnet, auch nach Jahren mit tausenden Bäumchen bleibt die Seite flott.
 	 */
 	let {
 		kind,
@@ -120,14 +125,43 @@
 		const erste = karte?.zeitmarken.find((z) => z.jahr === jahr);
 		if (erste) springen(erste.y + 20);
 	}
-	function abzeichenFinden(e: Event) {
-		const auswahl = e.currentTarget as HTMLSelectElement;
-		const ort = karte?.stationen.find((s) => s.id === auswahl.value);
-		auswahl.value = '';
+	/* Abzeichen-Suche: ein Eintrag je Abzeichen, nach Jahren gruppiert, neueste zuerst. */
+	const datumSuche = new Intl.DateTimeFormat('de-AT', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
+	const sucheEintraege = $derived(
+		[...abzeichen]
+			.sort((x, y) => y.datum.localeCompare(x.datum))
+			.map((a) => ({
+				id: a.id,
+				wert: `${a.titel.replaceAll('­', '')} · ${datumSuche.format(new Date(a.datum + 'T12:00'))}`,
+				gruppe: a.datum.slice(0, 4)
+			}))
+	);
+	let suchText = $state('');
+	function abzeichenFinden(wert: string) {
+		const id = sucheEintraege.find((e) => e.wert === wert)?.id;
+		const ort = karte?.stationen.find((s) => s.id === id);
 		if (!ort) return;
 		gewaehltId = ort.id;
 		springen(ort.y);
+		suchText = '';
 	}
+
+	/*
+	 * Nur in der Nähe der sichtbaren Stelle zeichnen (Abschnitte zu 800 px, zwei
+	 * darüber und drei darunter). Die Abzeichen selbst bleiben immer da, damit
+	 * Suche, Tastatur und Screenreader alle finden.
+	 */
+	const ABSCHNITT = 800;
+	const abschnitt = $derived(Math.floor((sprungZiel ?? blickY) / ABSCHNITT));
+	const imFenster = (y: number) =>
+		y > (abschnitt - 2) * ABSCHNITT && y < (abschnitt + 3) * ABSCHNITT;
+	const dekoSichtbar = $derived(karte ? karte.deko.filter((d) => imFenster(d.y)) : []);
+	const fleckenSichtbar = $derived(karte ? karte.flecken.filter((f) => imFenster(f.y)) : []);
+	const wegrandSichtbar = $derived(karte ? karte.wegrand.filter((w) => imFenster(w.y)) : []);
 
 	const BODEN: Record<Jahreszeit, string> = {
 		winter: '#e6eef1',
@@ -153,12 +187,6 @@
 		sommer: '#5f9a6a',
 		herbst: '#d9822b'
 	};
-	const monatKurz = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'short' });
-	const nachJahr = $derived.by(() => {
-		const neu = [...abzeichen].sort((x, y) => y.datum.localeCompare(x.datum));
-		const jahre = [...new Set(neu.map((a) => Number(a.datum.slice(0, 4))))];
-		return jahre.map((j) => [j, neu.filter((a) => a.datum.startsWith(`${j}-`))] as const);
-	});
 </script>
 
 <section class="wanderkarte" aria-labelledby={titelId}>
@@ -179,22 +207,19 @@
 					{#each jahre as j (j)}<option value={j}>{j}</option>{/each}
 				</select>
 			</label>
-			<!-- Am Handy: Jahreszeit (und Heute) als Auswahl, sonst wird die Leiste zu lang. -->
+			<!-- Am Handy: Jahreszeit als Auswahl, sonst wird die Leiste zu lang. -->
 			<label class="pille jz-wahl nur-schmal">
 				<span class="unsichtbar">Jahreszeit</span>
 				<select
 					value={aktuell.jahreszeit}
 					onchange={(e) => {
-						const wert = e.currentTarget.value;
-						if (wert === 'heute') return springen(karte.ende.y);
-						const ziel = marke(aktuell.jahr, wert as Jahreszeit);
+						const ziel = marke(aktuell.jahr, e.currentTarget.value as Jahreszeit);
 						if (ziel) springen(ziel.y + 20);
 					}}
 				>
 					{#each JAHRESZEITEN as jz (jz)}
 						<option value={jz} disabled={!marke(aktuell.jahr, jz)}>{JZ_NAME[jz]}</option>
 					{/each}
-					<option value="heute">Heute</option>
 				</select>
 			</label>
 			<div class="jahreszeiten nur-breit" role="group" aria-label="Jahreszeit {aktuell.jahr}">
@@ -212,28 +237,20 @@
 					>
 				{/each}
 			</div>
-			<button type="button" class="pille heute nur-breit" onclick={() => springen(karte.ende.y)}
-				><span class="punkt" aria-hidden="true"></span>Heute</button
-			>
 			{#if abzeichen.length}
-				<label class="pille finden">
-					<span class="unsichtbar">Abzeichen finden</span>
-					<select onchange={abzeichenFinden}>
-						<option value="">Abzeichen …</option>
-						<!-- Nach Jahren gruppiert, neueste zuerst: bleibt auch bei 100 Abzeichen übersichtlich. -->
-						{#each nachJahr as [jahr, liste] (jahr)}
-							<optgroup label={String(jahr)}>
-								{#each liste as a (a.id)}
-									<option value={a.id}
-										>{a.titel.replaceAll('­', '')} · {monatKurz.format(
-											new Date(a.datum + 'T12:00')
-										)}</option
-									>
-								{/each}
-							</optgroup>
-						{/each}
-					</select>
-				</label>
+				<div class="finden">
+					<Auswahlfeld
+						typ="search"
+						icon="search"
+						bind:wert={suchText}
+						vorschlaege={sucheEintraege}
+						placeholder="Abzeichen suchen"
+						aria-label="Abzeichen suchen (Name oder Datum)"
+						listeName="Abzeichen"
+						listeMinBreite={360}
+						onwahl={abzeichenFinden}
+					/>
+				</div>
 			{/if}
 		</nav>
 	{/if}
@@ -295,7 +312,7 @@
 				</defs>
 
 				<rect width={karte.breite} height={karte.hoehe} fill="url(#boden-{uid})" />
-				{#each karte.flecken as f, i (i)}
+				{#each fleckenSichtbar as f (f)}
 					<ellipse
 						cx={f.x}
 						cy={f.y}
@@ -328,7 +345,7 @@
 					{/if}
 				{/each}
 
-				{#each karte.wegrand as w, i (i)}
+				{#each wegrandSichtbar as w (w)}
 					{#if w.art === 'kiesel'}
 						<ellipse
 							cx={w.x.toFixed(1)}
@@ -378,7 +395,7 @@
 					</g>
 				{/each}
 
-				{#each karte.deko as d, i (i)}
+				{#each dekoSichtbar as d (d)}
 					<PassDeko {d} />
 				{/each}
 
@@ -568,7 +585,10 @@
 			background-position: right 8px center;
 			text-overflow: ellipsis;
 		}
-		.finden {
+		.leiste > .finden {
+			flex: 1.4 1 0;
+			width: auto;
+			min-width: 0;
 			margin-left: 0;
 		}
 	}
@@ -613,15 +633,19 @@
 		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E");
 		font-size: 1rem;
 	}
+	/* Suche als Pille: das Auswahlfeld mit runden Ecken, rechts in der Leiste. */
 	.finden {
 		margin-left: auto;
+		width: 360px;
+		flex: none;
 	}
-	button.pille:hover:not(:disabled),
-	.finden select:hover {
+	.finden :global(input) {
+		border-radius: var(--radius-pille);
+		background: var(--farbe-petrol-50);
+		border-color: transparent;
+	}
+	button.pille:hover:not(:disabled) {
 		background-color: var(--farbe-petrol-50);
-	}
-	.finden select:hover {
-		background-color: var(--farbe-petrol-100);
 	}
 	button.pille[aria-pressed='true'] {
 		background: var(--akzent-hell);
@@ -642,10 +666,6 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-	}
-	.heute .punkt {
-		background: var(--farbe-gelb);
-		box-shadow: 0 0 0 2px var(--navigation);
 	}
 
 	.karte {

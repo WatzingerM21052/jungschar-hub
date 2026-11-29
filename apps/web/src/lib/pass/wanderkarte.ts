@@ -19,8 +19,11 @@
 
 export type Jahreszeit = 'winter' | 'fruehling' | 'sommer' | 'herbst';
 
-/** Reihenfolge im Wegweiser: so, wie ein Kalenderjahr beginnt. */
-export const JAHRESZEITEN: Jahreszeit[] = ['winter', 'fruehling', 'sommer', 'herbst'];
+/**
+ * Reihenfolge im Wegweiser (User 30.11.: nicht mit Winter anfangen). Ein
+ * Winter gehört zum Jahr seines Dezembers: „Winter 2026/27“ steht bei 2026.
+ */
+export const JAHRESZEITEN: Jahreszeit[] = ['fruehling', 'sommer', 'herbst', 'winter'];
 
 export type DekoArt =
 	| 'tanne'
@@ -72,7 +75,7 @@ export type Zeitmarke = {
 	y: number;
 	titel: string;
 	jahreszeit: Jahreszeit;
-	/** Kalenderjahr im Wegweiser; ein Winter zählt zum Jahr seines Jänners. */
+	/** Jahr im Wegweiser; ein Winter zählt zum Jahr seines Dezembers. */
 	jahr: number;
 	/** Seite des Schilds, weg vom Weg. */
 	seite: 'links' | 'rechts';
@@ -93,8 +96,8 @@ export type Wanderkarte = {
 	breite: number;
 	hoehe: number;
 	monat: number;
-	/** Höhe, an der jeder Monat beginnt (Monate mit vielen Abzeichen sind höher). */
-	monatsAnfang: number[];
+	/** Bereich jedes Monats auf der Karte (oben = später); volle Monate sind höher. */
+	monatsBereich: { oben: number; unten: number }[];
 	weg: string;
 	/** Blasse Fortsetzung nach „noch frei“: Der Weg geht weiter. */
 	weiter: string;
@@ -357,7 +360,13 @@ export function wanderkarte(
 		for (let y = von; y <= bis; y += 5) d += `${d ? 'L' : 'M'}${X(y).toFixed(1)} ${y}`;
 		return d;
 	};
-	const weg = `${linie(yStart, yEnde)}L${X(yEnde).toFixed(1)} ${yEnde}`;
+	const linieZurueck = (von: number, bis: number) => {
+		let d = `M${X(von).toFixed(1)} ${von}`;
+		for (let y = Math.floor(von / 5) * 5; y >= bis; y -= 5) d += `L${X(y).toFixed(1)} ${y}`;
+		return d;
+	};
+	// Von heute zum Beitritt: Nach dem Umdrehen zeichnet sich der Weg von oben nach unten.
+	const weg = linieZurueck(yEnde, yStart);
 	const weiter = linie(yEnde, hoehe);
 
 	const monatVon = (i: number) => sm - 1 + Math.min(monate - 1, Math.max(0, i));
@@ -367,17 +376,22 @@ export function wanderkarte(
 		lauf.push(i === 0 ? 0 : lauf[i - 1] + (jzVonMonat(i) === jzVonMonat(i - 1) ? 0 : 1));
 	const laufVon = (i: number) => lauf[Math.min(monate - 1, Math.max(0, i))];
 
-	// Ein Schild am Anfang jeder Jahreszeit (und am Start), auf der Seite ohne Weg.
+	/*
+	 * Ein Schild je Jahreszeit, auf der Seite ohne Weg. Es steht am späten Ende
+	 * der Jahreszeit: Nach dem Umdrehen (neueste oben) ist das ihr oberer Rand.
+	 */
 	const zeitmarken: Zeitmarke[] = [];
 	for (let i = 0; i < monate; i++) {
 		const jz = jzVonMonat(i);
 		if (i > 0 && jz === jzVonMonat(i - 1)) continue;
+		let ende = i + 1;
+		while (ende < monate && jzVonMonat(ende) === jz) ende++;
 		const m0 = (sm - 1 + i) % 12;
 		const jahr0 = sj + Math.floor((sm - 1 + i) / 12);
-		const jahr = jz === 'winter' && m0 === 11 ? jahr0 + 1 : jahr0;
+		const jahr = jz === 'winter' && m0 !== 11 ? jahr0 - 1 : jahr0;
 		const titel =
-			jz === 'winter' ? `Winter ${jahr - 1}/${String(jahr).slice(2)}` : `${JZ_NAME[jz]} ${jahr}`;
-		const y = i === 0 ? OBEN - 30 : yMonat(i);
+			jz === 'winter' ? `Winter ${jahr}/${String(jahr + 1).slice(2)}` : `${JZ_NAME[jz]} ${jahr}`;
+		const y = ende < monate ? yMonat(ende) - 2 : yEnde - 8;
 		zeitmarken.push({ y, titel, jahreszeit: jz, jahr, seite: X(y) > B / 2 ? 'links' : 'rechts' });
 	}
 
@@ -428,11 +442,13 @@ export function wanderkarte(
 	/*
 	 * Monatsschilder am Weg (User 30.11.: gut sichtbar, auch bei Abzeichen):
 	 * zuerst zur Mitte hin, sonst auf der anderen Seite oder weiter draußen,
-	 * nie unter einem Abzeichen. Im Jänner mit Jahreszahl.
+	 * nie unter einem Abzeichen. Im Jänner mit Jahreszahl. Jedes Schild steht
+	 * am späten Ende seines Monats, nach dem Umdrehen also oben im Monat.
 	 */
 	const monatssteine: Monatsstein[] = [];
-	for (let i = 1; i < monate; i++) {
-		const y = yMonat(i);
+	for (let i = 0; i < monate; i++) {
+		// Der laufende Monat bekommt sein Schild knapp unter „heute“.
+		const y = i < monate - 1 ? yMonat(i + 1) : Math.min(yEnde - 40, yMonat(i, 0.9));
 		const m0 = monatVon(i) % 12;
 		const jahr = sj + Math.floor((sm - 1 + i) / 12);
 		const text = m0 === 0 ? `${MONATSKURZ[0]} ${jahr}` : MONATSKURZ[m0];
@@ -561,29 +577,59 @@ export function wanderkarte(
 			});
 		}
 	}
-	deko.sort((a, b) => a.y - b.y);
+
+	/*
+	 * Umdrehen (User 30.11.): Das Neueste steht oben, der Beitritt ganz unten,
+	 * damit man nicht bis ans Ende scrollen muss. Gerechnet wird oben wie
+	 * bisher (alt → neu), hier wird jede Höhe gespiegelt.
+	 */
+	const H = hoehe;
+	const u = (y: number) => H - y;
+	const pfad = (d: string) =>
+		d.replace(
+			/(-?[\d.]+) (-?[\d.]+)/g,
+			(_, x: string, y: string) => `${x} ${(H - Number(y)).toFixed(1)}`
+		);
+	const umgedreht = <T extends { y: number }>(liste: T[]) =>
+		liste.map((e) => ({ ...e, y: u(e.y) })).sort((a, b) => a.y - b.y);
 
 	return {
 		breite: B,
 		hoehe,
 		monat: M,
-		monatsAnfang: anfang.slice(0, monate),
-		weg,
-		weiter,
-		start: { x: X(yStart), y: yStart },
-		ende: { x: X(yEnde), y: yEnde },
-		stationen,
-		zeitmarken,
-		boden,
-		flecken,
-		baeche,
-		wegrand,
-		monatssteine,
-		deko
+		monatsBereich: Array.from({ length: monate }, (_, i) => ({
+			oben: u(anfang[i + 1]),
+			unten: u(anfang[i])
+		})),
+		weg: pfad(weg),
+		weiter: pfad(weiter),
+		start: { x: X(yStart), y: u(yStart) },
+		ende: { x: X(yEnde), y: u(yEnde) },
+		stationen: stationen
+			.map((st) => ({ ...st, y: u(st.y), abzweig: st.abzweig && pfad(st.abzweig) }))
+			.reverse(),
+		zeitmarken: umgedreht(zeitmarken),
+		boden: boden.map((b) => ({ ...b, anteil: 1 - b.anteil })).reverse(),
+		flecken: flecken.map((f) => ({ ...f, y: u(f.y) })),
+		baeche: baeche
+			.map((b) => ({
+				...b,
+				y: u(b.y),
+				d: pfad(b.d),
+				bruecke: { x: b.bruecke.x, y: u(b.bruecke.y), winkel: -b.bruecke.winkel }
+			}))
+			.reverse(),
+		wegrand: wegrand.map((w) => ({ ...w, y: u(w.y) })),
+		monatssteine: monatssteine.map((m) => ({ ...m, y: u(m.y) })),
+		deko: umgedreht(deko)
 	};
 }
 
-/** Welche Jahreszeit bei Höhe y gilt: das letzte Schild darüber (oder das erste). */
+/** Wo der Weg auf der (umgedrehten) Karte bei Höhe y verläuft. */
+export const wegXAuf = (karte: Pick<Wanderkarte, 'hoehe' | 'breite'>, y: number) =>
+	wegX(karte.hoehe - y, karte.breite);
+
+/** Welche Jahreszeit bei Höhe y gilt: das letzte Schild darüber (oder das oberste). */
 export function zeitmarkeBei(karte: Pick<Wanderkarte, 'zeitmarken'>, y: number): Zeitmarke {
 	let treffer = karte.zeitmarken[0];
 	for (const z of karte.zeitmarken) if (z.y <= y) treffer = z;

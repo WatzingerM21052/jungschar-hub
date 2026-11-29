@@ -44,6 +44,7 @@
 		'aria-describedby': beschrieben,
 		'aria-invalid': ungueltig,
 		listeName,
+		listeMinBreite = 0,
 		oneingabe,
 		onwahl
 	}: {
@@ -62,6 +63,8 @@
 		'aria-invalid'?: 'true' | 'false' | boolean;
 		/** Name der Liste für Screenreader, Standard „Vorschläge“. */
 		listeName?: string;
+		/** Liste mindestens so breit (px), z. B. bei einem schmalen Suchfeld; bleibt im Fenster. */
+		listeMinBreite?: number;
 		/** Nach jeder Eingabe (getippt oder gewählt). */
 		oneingabe?: (wert: string) => void;
 		/** Wenn eine Option übernommen wurde. */
@@ -129,9 +132,10 @@
 		// Höchstens etwa acht Einträge (44 px) plus Rand.
 		const wunsch = 8 * 44 + 12;
 		oben = platzUnten < Math.min(wunsch, 220) && platzOben > platzUnten;
+		const breite = Math.max(r.width, Math.min(listeMinBreite, innerWidth - 16));
 		lage = {
-			links: r.left,
-			breite: r.width,
+			links: Math.max(8, Math.min(r.left, innerWidth - breite - 8)),
+			breite,
 			oben: r.bottom + 6,
 			unten: innerHeight - r.top + 6,
 			hoehe: Math.max(120, Math.min(wunsch, oben ? platzOben : platzUnten))
