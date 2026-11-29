@@ -14,7 +14,6 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import BitteAntworten from '#lib/components/minis/BitteAntworten.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
 	import GesuchtHinweis from '#lib/components/minis/GesuchtHinweis.svelte';
@@ -1408,10 +1407,6 @@
 	onspeichern={zeitraumSpeichern}
 />
 
-<div class="offiziell">
-	<OffiziellLink name="Mini-App der KJSÖ" url="https://einteilung.minis.at" />
-</div>
-
 <style>
 	/* Betroffene Dienste in einer Rückfrage (Nachtrag 20.11.): eine Zeile je Dienst, fett. */
 	.frage-liste {
@@ -1608,9 +1603,5 @@
 	}
 	.dialog-text {
 		margin: 0 0 var(--abstand-2);
-	}
-
-	.offiziell {
-		padding-top: var(--abstand-5);
 	}
 </style>

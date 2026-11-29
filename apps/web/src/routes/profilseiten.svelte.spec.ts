@@ -83,7 +83,13 @@ describe('Profilseiten (Rework P4)', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((e) => e.textContent?.trim());
-		expect(titel).toEqual(['Benachrichtigungen', 'App installieren', 'Fotos', 'Darstellung']);
+		expect(titel).toEqual([
+			'Benachrichtigungen',
+			'App installieren',
+			'Fotos',
+			'Abenteuer-Pass',
+			'Darstellung'
+		]);
 		await expect
 			.element(page.getByText('Benachrichtigungen, App, Fotos und Darstellung.'))
 			.toBeVisible();
@@ -130,10 +136,11 @@ describe('Profilseiten (Rework P4)', () => {
 			'Für Eltern',
 			'Für Jugendliche',
 			'Für Mitglieder ab 18',
-			'Für die Leitung'
+			'Für die Leitung',
+			'Offizielle Angebote'
 		]);
-		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false]);
-		for (const d of abschnitte) {
+		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false, false]);
+		for (const d of abschnitte.slice(0, 4)) {
 			const schritte = d.querySelectorAll('ol > li').length;
 			expect(schritte).toBeGreaterThanOrEqual(3);
 			expect(schritte).toBeLessThanOrEqual(6);

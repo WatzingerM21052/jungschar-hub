@@ -6,7 +6,6 @@
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
-	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { filterSpiele, spiele } from '#lib/demo/spiele.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
@@ -160,10 +159,6 @@
 		{/each}
 	</ul>
 {/if}
-
-<div class="offiziell">
-	<OffiziellLink name="Spieledatenbank der Jungschar" url="https://spiele.wien.jungschar.at/" />
-</div>
 
 <style>
 	.filter {
@@ -443,8 +438,5 @@
 	.kurz {
 		margin: 0;
 		color: var(--text-leise);
-	}
-	.offiziell {
-		padding-top: var(--abstand-5);
 	}
 </style>
