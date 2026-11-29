@@ -178,18 +178,19 @@
 
 		<!-- Waldkamm -->
 		<path d={fern.flaeche} fill="url(#kulisse-fern)" />
+		<!-- Kammlinie gleich nach der Fläche, damit sie nie durch Wald oder Häuser läuft -->
+		<path class="kante" d={fern.kante} />
 		<path class="wald-fern" d={fern.wald} />
 		<path class="gehoelz" d={fern.gehoelz} />
-		<path class="kante" d={fern.kante} />
 
 		<!-- hintere Häuserreihe -->
 		<path class="mitte" d={mitte.flaeche} />
+		<path class="kante" d={mitte.kante} />
 		{#each hinten as h, i (i)}
 			<path class="bau-fern" d={h.wand} />
 			<path class="dach-fern" d={h.dach} />
 			<path class="fenster" d={h.fenster} />
 		{/each}
-		<path class="kante" d={mitte.kante} />
 
 		<!-- Bäume und Tannen im Ort -->
 		{#each tannen as t, i (i)}

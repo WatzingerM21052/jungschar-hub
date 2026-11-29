@@ -134,8 +134,9 @@
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">
 		<!-- ferne Hügel mit Waldsaum -->
 		<path class="fern" d={fern.flaeche} />
-		<path class="wald-fern" d={fern.wald} />
+		<!-- Kammlinie vor dem Waldsaum, nie durch die Bäume -->
 		<path class="kante" d={fern.kante} />
+		<path class="wald-fern" d={fern.wald} />
 		<!-- mittlerer Hügel -->
 		<path class="mitte" d={mitte.flaeche} />
 		<path class="kante" d={mitte.kante} />
