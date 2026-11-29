@@ -95,6 +95,7 @@ import {
 } from '../verwaltung/einwilligung';
 import {
 	eigeneGruppenIds,
+	darfMinisFuehren,
 	hatGlRecht,
 	istEigenesKind,
 	istVerwaltung,
@@ -550,6 +551,57 @@ function nurVerwaltung(): boolean {
 /**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
  */
+/**
+ * User 30.11.: Wer darf einen Termin im Kalender pflegen (bearbeiten, absagen,
+ * löschen)? Jungschar-Termine die Leitung der Gruppe (mit Recht „planen“),
+ * Gottesdienste der Minis die Minis-Verantwortlichen. Aktionen nie hier.
+ */
+export function darfTerminPflegen(t: KalenderTermin): boolean {
+	if (demo.rolle !== 'leitung' || t.aktionId) return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	if (t.gruppe === 'minis') return !!t.gottesdienst && darfMinisFuehren(person);
+	if (!demo.gruppen.some((g) => g.id === t.gruppe)) return false;
+	return !glRechtFehlt('planen') && leitungDarfGruppe(t.gruppe);
+}
+
+/**
+ * Wächter in den Zustandsfunktionen (absagen, zurücknehmen, löschen): wie
+ * bisher das GL-Recht „planen“, bei Minis-Gottesdiensten die Minis-Führung.
+ */
+function pflegeGesperrt(t: KalenderTermin): boolean {
+	if (t.gruppe === 'minis') return !(t.gottesdienst && darfGottesdienstAnlegen());
+	return glRechtFehlt('planen');
+}
+
+/** Darf die angemeldete Person Gottesdienste für die Minis anlegen? */
+export function darfGottesdienstAnlegen(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	return !!person && darfMinisFuehren(person);
+}
+
+/**
+ * User 30.11.: Gottesdienst direkt im Kalender anlegen. Er steht als
+ * Minis-Termin mit `gottesdienst` im Kalender und damit auch im Minis-Plan.
+ */
+export function gottesdienstAnlegen(e: TerminEingabe): string | null {
+	if (!darfGottesdienstAnlegen()) return null;
+	const id = neueId('g');
+	demo.termine.push({
+		id,
+		start: `${e.datum}T${e.beginn}`,
+		ende: e.ende ? `${e.datum}T${e.ende}` : undefined,
+		titel: e.titel.trim(),
+		ort: e.ort.trim(),
+		gruppe: 'minis',
+		gottesdienst: true,
+		hinweis: e.hinweis.trim() || undefined
+	});
+	demo.eigeneTermine.push(id);
+	return id;
+}
+
 export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
 	if (glRechtFehlt('planen')) return null;
 	const id = neueId('t');
@@ -576,14 +628,13 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
  * bekommen die Familien eine Meldung, mit eigener ID je Änderung.
  */
 export function terminAendern(id: string, e: TerminEingabe, stichtag: string): boolean {
-	if (demo.rolle !== 'leitung' || glRechtFehlt('planen')) return false;
+	if (demo.rolle !== 'leitung') return false;
 	const person = demo.personen.find((p) => p.id === demo.ichId);
 	if (!person) return false;
 	const index = demo.termine.findIndex((t) => t.id === id);
 	if (index < 0) return false;
 	const alt = demo.termine[index];
-	if (alt.aktionId || !demo.gruppen.some((g) => g.id === alt.gruppe)) return false;
-	if (!leitungDarfGruppe(alt.gruppe)) return false;
+	if (!darfTerminPflegen(alt)) return false;
 	const vergangen = alt.start.slice(0, 10) < stichtag;
 	if (vergangen && !istVerwaltung(person)) return false;
 	if (hatFehler(pruefeTermin(e, stichtag, vergangen))) return false;
@@ -612,18 +663,17 @@ export function terminAendern(id: string, e: TerminEingabe, stichtag: string): b
 
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
-	if (glRechtFehlt('planen')) return;
+	const termin = demo.termine.find((t) => t.id === id);
+	if (!termin || pflegeGesperrt(termin)) return;
 	if (demo.abgesagt.includes(id)) return;
 	demo.abgesagt.push(id);
-	const termin = demo.termine.find((t) => t.id === id);
-	if (termin)
-		melden({
-			id: `termin:${id}:abgesagt`,
-			art: 'termin',
-			text: `${termin.titel} am ${formatTag(termin.start)} fällt aus`,
-			pfad: '/kalender',
-			an: kennungenFuerTermin(id)
-		});
+	melden({
+		id: `termin:${id}:abgesagt`,
+		art: 'termin',
+		text: `${termin.titel} am ${formatTag(termin.start)} fällt aus`,
+		pfad: '/kalender',
+		an: kennungenFuerTermin(id)
+	});
 }
 
 /** Zeitstempel als Text. */
@@ -966,7 +1016,9 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 }
 
 export function absageZuruecknehmen(terminId: string): void {
-	if (glRechtFehlt('planen')) return;
+	// Beim Löschen ist der Termin schon weg: dann wie bisher das Recht „planen“.
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (termin ? pflegeGesperrt(termin) : glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 	// Nur die Absage-Meldung; Meldungen zu Änderungen (P12b) bleiben.
 	meldungenEntfernen(`termin:${terminId}:abgesagt`);
@@ -974,10 +1026,9 @@ export function absageZuruecknehmen(terminId: string): void {
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
 export function terminLoeschen(terminId: string): boolean {
-	if (glRechtFehlt('planen')) return false;
 	if (!demo.eigeneTermine.includes(terminId)) return false;
 	const termin = demo.termine.find((t) => t.id === terminId);
-	if (!termin) return false;
+	if (!termin || pflegeGesperrt(termin)) return false;
 	// Archiv (28.11.): Termin und Anwesenheit bleiben im Archiv, nichts verschwindet spurlos.
 	const anwesenheit = demo.anwesenheit[terminId];
 	demo.termineGeloescht.push({
@@ -990,7 +1041,7 @@ export function terminLoeschen(terminId: string): boolean {
 	protokollieren('termin-geloescht', { gruppeId: termin.gruppe });
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
-	absageZuruecknehmen(terminId);
+	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 	// Alle Meldungen zum Termin (Absage, Änderungen) verschwinden mit ihm.
 	meldungenEntfernen(`termin:${terminId}`);
 	delete demo.anwesenheit[terminId];

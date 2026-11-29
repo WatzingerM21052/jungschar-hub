@@ -152,6 +152,17 @@
 	 * aus der Adresse (wie auf /minis).
 	 */
 	afterNavigate(({ to }) => {
+		// User 30.11.: Extra-Dienste und Proben aus dem Kalender-Detail direkt bearbeiten.
+		const bearbeitenId = to?.url.searchParams.get('bearbeiten');
+		if (bearbeitenId) {
+			bearbeiten(bearbeitenId);
+			try {
+				replaceState(resolve('/leitung/minis'), {});
+			} catch {
+				// Router noch nicht bereit: Die Adresse bleibt, sonst ändert sich nichts.
+			}
+			return;
+		}
 		const wahl = to?.url.searchParams.get('bereich');
 		if (wahl !== 'minis' && wahl !== 'plan') return;
 		bereich = wahl;

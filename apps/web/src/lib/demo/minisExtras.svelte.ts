@@ -468,7 +468,7 @@ export function extraAbsagen(terminId: string): Umkehr | null {
 
 /**
  * Nur Leitung: die Absage zurücknehmen (Gesamt-Review M5, wie in
- * TerminePlanen). Der Anhang bleibt weg, er wurde beim Absagen gelöscht.
+ * Kalender-Detail). Der Anhang bleibt weg, er wurde beim Absagen gelöscht.
  */
 export function extraAbsageZuruecknehmen(terminId: string): Umkehr | null {
 	const t = terminVon(terminId);

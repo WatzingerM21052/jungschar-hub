@@ -19,6 +19,9 @@
 	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
+	// User 30.11.: Im Dialog des Leitungsraums steht der Grundsatz in der Dialog-Erklärung.
+	let { imDialog = false }: { imDialog?: boolean } = $props();
+
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
 	const meineGruppen = $derived(sichtbar());
 	// Ohne Recht „Termine und Infos“ (Paket 5b Task 6): nur ansehen.
@@ -66,10 +69,12 @@
 	}
 </script>
 
-<InfoBox titel="Immer an die ganze Gruppe">
-	Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe sehen
-	jede Info. So bleibt Kommunikation offen und nachvollziehbar.
-</InfoBox>
+{#if !imDialog}
+	<InfoBox titel="Immer an die ganze Gruppe">
+		Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe
+		sehen jede Info. So bleibt Kommunikation offen und nachvollziehbar.
+	</InfoBox>
+{/if}
 
 <div class="spalten">
 	<section aria-labelledby="neu-titel">

@@ -49,7 +49,7 @@ describe('Menüseite (Rework P2)', () => {
 		expect(ueberschriften()).not.toContain('Organisation');
 	});
 
-	it('Sarah (GL mit Minis): Organisation mit Gruppe, Planen, Minis-Plan, Anmeldungen & Küche', async () => {
+	it('Sarah (GL mit Minis): Organisation mit Gruppe, Minis-Plan, Anmeldungen & Küche', async () => {
 		anmelden('leitungWichtel');
 		await render(Seite);
 		const org = page.getByRole('region', { name: 'Organisation' });
@@ -60,15 +60,15 @@ describe('Menüseite (Rework P2)', () => {
 				.getByRole('link')
 				.elements()
 				.map((e) => e.querySelector('strong')?.textContent?.trim())
-		).toEqual(['Gruppe', 'Planen', 'Minis-Dienstplan', 'Anmeldungen & Küche']);
+		).toEqual(['Gruppe', 'Minis-Dienstplan', 'Anmeldungen & Küche']);
 	});
 
-	it('Admin: Organisation mit allen fünf Werkzeugen', async () => {
+	it('Admin: Organisation mit allen vier Werkzeugen (Planen ist im Kalender aufgegangen)', async () => {
 		anmelden('admin');
 		await render(Seite);
 		const org = page.getByRole('region', { name: 'Organisation' });
 		await expect.element(org.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
-		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(5);
+		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(4);
 	});
 
 	it('Kategorietitel führen zur Übersicht, außer Kategorien mit einem Punkt (Rework P3)', async () => {

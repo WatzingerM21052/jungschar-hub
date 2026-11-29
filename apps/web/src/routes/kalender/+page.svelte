@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
+	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
+	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
+	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
@@ -18,7 +22,8 @@
 	} from '#lib/demo/termine.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { kinderDesKontos, kinderFuer, termineFuer } from '#lib/demo/familie.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { darfGottesdienstAnlegen, demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		abTag,
 		monatsRaster,
@@ -42,6 +47,44 @@
 		monat.jahr === monatVon(heute).jahr && monat.monat === monatVon(heute).monat
 	);
 	let aboHinweis = $state(false);
+
+	/*
+	 * User 30.11.: Planen fällt weg, Termine entstehen direkt hier. Die Leitung
+	 * (mit Recht „planen“) legt Termine ihrer Gruppen an, die Minis-Leitung
+	 * Gottesdienste. Ein Klick auf einen Termin zeigt ihn im Detail.
+	 */
+	const darfAnlegen = $derived(
+		demo.rolle === 'leitung' &&
+			((!glRechtFehlt('planen') && sichtbareGruppen().length > 0) || darfGottesdienstAnlegen())
+	);
+	let neuOffen = $state(false);
+	let neuDatum = $state('');
+	let neuSchluessel = $state(0);
+	function neuOeffnen(tag = '') {
+		neuDatum = tag;
+		neuSchluessel += 1;
+		neuOffen = true;
+	}
+	let detail = $state<KalenderTermin | null>(null);
+	let detailOffen = $state(false);
+	let gemerktAusDemo = $state(false);
+	function detailOeffnen(termin: KalenderTermin) {
+		detail = termin;
+		gemerktAusDemo = demo.termine.some((t) => t.id === termin.id);
+		detailOffen = true;
+	}
+	// Aktuellen Stand zeigen, falls der Termin im Dialog bearbeitet wurde.
+	const detailAktuell = $derived(
+		detail
+			? (demo.termine.find((t) => t.id === detail!.id) ??
+					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in demo.termine.
+					(gemerktAusDemo ? null : detail))
+			: null
+	);
+	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
+	onMount(() => {
+		if (darfAnlegen && page.url.searchParams.has('neu')) neuOeffnen();
+	});
 
 	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.
 	const sichtbar = $derived(termineFuer(demo.termine, demo.rolle, demo.kind));
@@ -251,6 +294,11 @@
 	untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre."
 >
 	{#snippet aktionen()}
+		{#if darfAnlegen}
+			<button type="button" class="neu" onclick={() => neuOeffnen()}>
+				<Icon name="plus" groesse="1.1em" />Neuer Termin
+			</button>
+		{/if}
 		<button
 			type="button"
 			class="abo"
@@ -330,7 +378,7 @@
 							{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
 							<ul class="termine">
 								{#each gruppe.termine as termin (termin.id)}
-									<TerminZeile {termin} />
+									<TerminZeile {termin} onoeffnen={detailOeffnen} />
 								{/each}
 							</ul>
 						</section>
@@ -361,10 +409,18 @@
 				{@render tagUeberschrift(gewaehlterTag)}
 				{#if tagesTermine.length}
 					<ul class="termine">
-						{#each tagesTermine as termin (termin.id)}<TerminZeile {termin} />{/each}
+						{#each tagesTermine as termin (termin.id)}<TerminZeile
+								{termin}
+								onoeffnen={detailOeffnen}
+							/>{/each}
 					</ul>
 				{:else}
 					<Leer titel="An diesem Tag ist nichts geplant." />
+				{/if}
+				{#if darfAnlegen && gewaehlterTag >= heute}
+					<button type="button" class="an-tag" onclick={() => neuOeffnen(gewaehlterTag ?? '')}>
+						<Icon name="plus" groesse="1.1em" />Termin an diesem Tag
+					</button>
 				{/if}
 			{:else}
 				<p class="tipp">Tippe auf einen Tag, um seine Termine zu sehen.</p>
@@ -373,7 +429,46 @@
 	</div>
 {/if}
 
+{#if neuOffen}
+	{#key neuSchluessel}
+		<TerminAnlegen bind:offen={neuOffen} {heute} datum={neuDatum} />
+	{/key}
+{/if}
+{#if detailAktuell}
+	{#key detailAktuell.id}
+		<TerminDetail bind:offen={detailOffen} termin={detailAktuell} {heute} />
+	{/key}
+{/if}
+
 <style>
+	.neu,
+	.an-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border-radius: var(--radius-knopf);
+		border: none;
+		background: var(--akzent);
+		color: var(--akzent-text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.neu:hover,
+	.an-tag:hover {
+		background: var(--akzent-dunkel);
+	}
+	.an-tag {
+		margin-top: var(--abstand-3);
+		background: var(--flaeche);
+		color: var(--akzent);
+		border: 1.5px dashed var(--akzent);
+	}
+	.an-tag:hover {
+		background: var(--farbe-petrol-50);
+	}
 	.abstand {
 		padding-bottom: var(--abstand-4);
 	}

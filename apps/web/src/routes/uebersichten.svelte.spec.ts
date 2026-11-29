@@ -88,17 +88,16 @@ describe('Kategorieübersichten (Rework P3)', () => {
 		).toHaveLength(0);
 	});
 
-	it('/organisation als Theresa: alle fünf Werkzeuge mit Vorschau', async () => {
+	// User 30.11.: „Planen“ ist im Kalender aufgegangen, kein eigenes Werkzeug mehr.
+	it('/organisation als Theresa: alle vier Werkzeuge mit Vorschau', async () => {
 		anmelden('verantwortlich');
 		zeigen(Organisation);
 		expect(kartenNamen()).toEqual([
 			'Gruppe',
-			'Planen',
 			wortschatz.minisDienstplan.name,
 			'Anmeldungen & Küche',
 			'Verwaltung'
 		]);
-		expect(page.getByRole('link', { name: /^Planen/ }).element().textContent).toMatch(/\d+ Termin/);
 	});
 
 	it('/organisation als Theresa: Verwaltung zählt wie die Karte im Leitungsraum (Fix-Runde 1, I1)', async () => {

@@ -179,7 +179,6 @@ for (const pfad of [
 	'/leitung',
 	'/leitung/gruppe',
 	'/leitung/gruppe/k-anna-k',
-	'/leitung/planen',
 	'/leitung/minis',
 	'/leitung/aktionen',
 	'/leitung/verwaltung',

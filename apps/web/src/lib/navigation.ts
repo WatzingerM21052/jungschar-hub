@@ -149,7 +149,8 @@ const hinweise: Record<string, string> = {
 };
 
 /** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
-const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
+/** `null`: kein eigener Menüpunkt (User 30.11.: „Planen“ ist im Kalender aufgegangen). */
+const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 	gruppe: {
 		id: 'gruppe',
 		label: 'Gruppe',
@@ -157,13 +158,7 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		icon: 'gruppen',
 		hinweis: 'Kinder, Anwesenheit, Abzeichen'
 	},
-	planen: {
-		id: 'planen',
-		label: 'Planen',
-		pfad: '/leitung/planen',
-		icon: 'clipboard-list',
-		hinweis: 'Termine und Infos an die Gruppe'
-	},
+	planen: null,
 	minis: {
 		id: 'minisplan',
 		label: wortschatz.minisDienstplan.name,
@@ -222,7 +217,10 @@ export function menueNavigation(
 				: [];
 	const organisation =
 		rolle === 'leitung'
-			? reihenfolge.filter((w) => werkzeuge.includes(w)).map((w) => werkzeugEintraege[w])
+			? reihenfolge
+					.filter((w) => werkzeuge.includes(w))
+					.map((w) => werkzeugEintraege[w])
+					.filter((e): e is MenueEintrag => e !== null)
 			: [];
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
