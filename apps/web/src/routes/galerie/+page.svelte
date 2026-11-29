@@ -18,6 +18,8 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
 	import Leer from '#lib/components/Leer.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
 
 	// Testversion: bewusst keine Fotos. Alben zeigen nur Titel, Anzahl und Sichtbarkeit.
 	// P0b: nicht für reine Minis-Verantwortliche.
@@ -36,6 +38,23 @@
 	const erlaubt = $derived(demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)));
 	// Archiv (28.11.): Alben, die älter als ein Jahr sind, stehen auf der Seite „Archiv“.
 	const alben = $derived(erlaubt.filter((a) => !albumImArchiv(a)));
+
+	/*
+	 * Paket 4 (Designplan 29.11.): Alben nach Jahr, neueste zuerst. Das Jahr
+	 * steht im Datum des Albums („4. Oktober 2026“, „Juli 2026“).
+	 */
+	const jahrVon = (a: Album) => a.datum.match(/\d{4}/)?.[0] ?? a.veroeffentlicht.slice(0, 4);
+	const jahre = $derived(
+		[...new Set(alben.map(jahrVon))]
+			.sort((x, y) => y.localeCompare(x))
+			.map((jahr) => ({ jahr, alben: alben.filter((a) => jahrVon(a) === jahr) }))
+	);
+	/** Symbol je Sichtbarkeit, von eng (wer dabei war) bis weit (öffentlich). */
+	const SICHT_ICON: Record<Sichtbarkeit, IconName> = {
+		teilnehmende: 'user-check',
+		jungschar: 'users-round',
+		oeffentlich: 'entdecken'
+	};
 
 	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
 	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.
@@ -80,38 +99,51 @@
 		/>
 	</div>
 {/if}
-<ul class="alben">
-	{#each alben as a (a.id)}
-		<li class="album">
-			<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
-			<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
-			<div class="text">
-				<h2>{a.titel}</h2>
-				<p>{a.datum} · {a.anzahl} Fotos</p>
-				<p class="sichtbar" class:offen={a.sichtbarkeit === 'oeffentlich'}>
-					<span class="auge" aria-hidden="true"></span>
-					<span>Sichtbar für: <strong>{sichtbarkeitKurz(a.sichtbarkeit)}</strong></span>
-				</p>
-				<!-- Design-Runde D2: welche Zustimmung ein Kind in diesem Album braucht. -->
-				<p class="kinder">{sichtbarkeitKinder(a.sichtbarkeit)}</p>
-			</div>
-			{#if leitung}
-				<label class="aendern">
-					<span>Wer darf es sehen?</span>
-					<select
-						aria-label="Sichtbarkeit von {a.titel}"
-						value={a.sichtbarkeit}
-						onchange={(e) => aendern(a, e)}
-					>
-						{#each sichtbarkeiten as s (s.id)}
-							<option value={s.id}>{s.titel}</option>
-						{/each}
-					</select>
-				</label>
-			{/if}
-		</li>
-	{/each}
-</ul>
+{#each jahre as gruppe (gruppe.jahr)}
+	<section class="jahr" aria-labelledby="jahr-{gruppe.jahr}">
+		<h2 class="jahreszahl" id="jahr-{gruppe.jahr}">
+			{gruppe.jahr}<span class="anzahl"
+				>{gruppe.alben.length} {gruppe.alben.length === 1 ? 'Album' : 'Alben'}</span
+			>
+		</h2>
+		<ul class="alben">
+			{#each gruppe.alben as a, i (a.id)}
+				<li class="album" style:--i={i}>
+					<!-- Fotostapel: zwei Abzüge liegen schräg hinter dem Titelbild (ruhend, keine Bewegung). -->
+					<div class="stapel">
+						<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
+						<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
+						<span class="zahl">{a.anzahl} Fotos</span>
+					</div>
+					<div class="text">
+						<h3>{a.titel}</h3>
+						<p>{a.datum}</p>
+						<p class="sichtbar" class:offen={a.sichtbarkeit === 'oeffentlich'}>
+							<Icon name={SICHT_ICON[a.sichtbarkeit]} groesse={16} />
+							<span>Sichtbar für: <strong>{sichtbarkeitKurz(a.sichtbarkeit)}</strong></span>
+						</p>
+						<!-- Design-Runde D2: welche Zustimmung ein Kind in diesem Album braucht. -->
+						<p class="kinder">{sichtbarkeitKinder(a.sichtbarkeit)}</p>
+					</div>
+					{#if leitung}
+						<label class="aendern">
+							<span>Wer darf es sehen?</span>
+							<select
+								aria-label="Sichtbarkeit von {a.titel}"
+								value={a.sichtbarkeit}
+								onchange={(e) => aendern(a, e)}
+							>
+								{#each sichtbarkeiten as s (s.id)}
+									<option value={s.id}>{s.titel}</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/each}
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
 <p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
 
@@ -154,6 +186,25 @@
 		background: var(--flaeche);
 		color: var(--text);
 	}
+	.jahr {
+		margin-top: var(--abstand-5);
+	}
+	.jahreszahl {
+		display: flex;
+		align-items: baseline;
+		gap: var(--abstand-3);
+		margin: 0;
+		padding-bottom: var(--abstand-2);
+		border-bottom: 1px solid var(--farbe-linie);
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h2);
+	}
+	.jahreszahl .anzahl {
+		font-family: var(--schrift-text);
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
 	.alben {
 		list-style: none;
 		margin: var(--abstand-4) 0 0;
@@ -168,18 +219,61 @@
 		max-width: 520px;
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 	}
-	/* Das Cover füllt den oberen Teil der Karte bis an den Rand. */
+	/*
+	 * Fotostapel (Paket 4): Das Titelbild liegt als Abzug mit weißem Rand auf
+	 * zwei leicht verdrehten Abzügen. Alles ruht, nichts bewegt sich beim Zeigen.
+	 */
+	.stapel {
+		position: relative;
+		margin: var(--abstand-4) var(--abstand-4) 0;
+	}
+	.stapel::before,
+	.stapel::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-mittel);
+		border: 1px solid rgb(21 40 42 / 0.1);
+		box-shadow: 0 1px 4px rgb(21 40 42 / 0.1);
+	}
+	.stapel::before {
+		background: #efe7d6;
+		rotate: -4deg;
+		translate: -6px 3px;
+	}
+	.stapel::after {
+		background: #f6f1e6;
+		rotate: 3deg;
+		translate: 7px 2px;
+	}
 	.cover {
+		position: relative;
+		z-index: 1;
 		display: block;
 		width: 100%;
 		height: auto;
 		aspect-ratio: 16 / 10;
 		object-fit: cover;
+		box-sizing: border-box;
+		border: 6px solid var(--flaeche);
+		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
+		box-shadow: 0 2px 8px rgb(21 40 42 / 0.14);
+	}
+	.zahl {
+		position: absolute;
+		z-index: 2;
+		right: 14px;
+		bottom: 14px;
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: rgb(21 40 42 / 0.72);
+		color: #fff;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.text {
 		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
@@ -187,7 +281,7 @@
 		flex-direction: column;
 		gap: var(--abstand-1);
 	}
-	h2 {
+	h3 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
@@ -219,12 +313,17 @@
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
 	}
-	.auge {
-		flex-shrink: 0;
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: currentColor;
+	@media (prefers-reduced-motion: no-preference) {
+		.album {
+			animation: album-rein 0.32s ease-out both;
+			animation-delay: calc(var(--i, 0) * 50ms);
+		}
+	}
+	@keyframes album-rein {
+		from {
+			opacity: 0;
+			translate: 0 8px;
+		}
 	}
 	.hinweis {
 		margin: 0;
