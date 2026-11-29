@@ -6,13 +6,13 @@
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { abzeichenKatalog, dabeiSeit } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
+	import { passAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
 	/*
 	 * Abenteuer-Pass je Kind (Spez. §3.4). Entwurfsrunde 30.11.: Geschwister
 	 * über einen Umschalter statt nebeneinander (kein Vergleich auf einen
-	 * Blick), Standard ist die Wanderkarte, das Pass-Heft ist die Alternative
-	 * (auch in den Einstellungen).
+	 * Blick), Standard ist die Wanderkarte, das Pass-Heft ist die Alternative.
+	 * Die Ansicht wählt man nur in den Einstellungen (User 30.11. abends).
 	 */
 	function pass(kindId: string): PassAbzeichen[] {
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
@@ -39,10 +39,6 @@
 	);
 	const abzeichen = $derived(kind ? pass(kind.id) : []);
 	const ansicht = $derived(passAnsicht());
-	const ANSICHTEN: { id: PassAnsicht; titel: string }[] = [
-		{ id: 'karte', titel: 'Wanderkarte' },
-		{ id: 'heft', titel: 'Pass-Heft' }
-	];
 </script>
 
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
@@ -68,15 +64,6 @@
 				{/each}
 			</div>
 		{/if}
-		<div class="umschalter klein" role="group" aria-label="Ansicht">
-			{#each ANSICHTEN as a (a.id)}
-				<button
-					type="button"
-					aria-pressed={ansicht === a.id}
-					onclick={() => passAnsichtSetzen(a.id)}>{a.titel}</button
-				>
-			{/each}
-		</div>
 	</div>
 
 	<div class={['buehne', ansicht]}>
@@ -130,10 +117,6 @@
 			background-color 0.15s,
 			color 0.15s;
 	}
-	.umschalter.klein button {
-		padding: 0 var(--abstand-4);
-		font-size: var(--text-klein);
-	}
 	.umschalter button:hover {
 		background: var(--farbe-petrol-50);
 	}
@@ -154,10 +137,6 @@
 		color: #fff;
 		font-size: 14px;
 		box-shadow: 0 0 0 2px #fff;
-	}
-	.buehne.karte {
-		max-width: 820px;
-		margin: 0 auto;
 	}
 	.buehne.heft {
 		max-width: 620px;

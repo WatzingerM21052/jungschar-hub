@@ -2,19 +2,30 @@
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import type { PassAbzeichen } from '#lib/components/AbenteuerPass.svelte';
+	import PassDeko from '#lib/components/pass/PassDeko.svelte';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import {
+		JAHRESZEITEN,
+		JZ_NAME,
+		monatJahr,
+		wanderkarte,
+		zeitmarkeBei,
+		type Jahreszeit
+	} from '#lib/pass/wanderkarte.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
-	import { monatJahr, wanderkarte, type Jahreszeit } from '#lib/pass/wanderkarte.ts';
 
 	/*
 	 * Abenteuer-Pass als Wanderkarte (Entwurfsrunde 30.11., Variante A, Standard):
-	 * Der Weg beginnt am Tag des Beitritts und führt durch die Jahreszeiten bis
-	 * heute. Jede Jahreszeit hat ihre eigene Landschaft (Schnee und Tannen,
-	 * Blüten, Sommerwiese mit Zelt, buntes Laub); an den Grenzen mischen sie
-	 * sich unregelmäßig. Die Abzeichen sind dort aufgenäht, wo sie vergeben
-	 * wurden; Antippen öffnet eine Sprechblase mit Datum und Erinnerung. Ohne
-	 * Zähler und ohne Rangliste (Brief §11.4).
+	 * Ein Feldweg beginnt am Tag des Beitritts und führt über die ganze Breite
+	 * durch die Jahreszeiten bis heute. Die Abzeichen sind dort aufgenäht, wo
+	 * sie vergeben wurden; Antippen öffnet eine Sprechblase mit Datum und
+	 * Erinnerung. Ohne Zähler und ohne Rangliste (Brief §11.4).
+	 *
+	 * Wegweiser (User 30.11. abends): Jahr als Auswahl, darin die vier
+	 * Jahreszeiten als Knöpfe, „Heute“ und „Abzeichen finden“. Die Leiste
+	 * bleibt beim Scrollen oben und zeigt, wo man gerade ist; so bleibt sie
+	 * auch nach zehn Jahren kurz.
 	 */
 	let {
 		kind,
@@ -29,19 +40,17 @@
 	const wessen = $derived(/[sßxz]$/i.test(kind) ? `${kind}’` : `${kind}s`);
 
 	const heute = tagSchluessel(demoJetzt());
-	const karte = $derived(wanderkarte(seit, heute, abzeichen, kindId));
+	// Die Karte rechnet in Bildschirm-Pixeln, gerundet, damit kleine Änderungen nicht neu zeichnen.
+	let breitePx = $state(0);
+	const breite = $derived(breitePx ? Math.round(breitePx / 20) * 20 : 0);
+	const karte = $derived(breite ? wanderkarte(seit, heute, abzeichen, kindId, breite) : null);
 	const nachId = $derived(new Map(abzeichen.map((a) => [a.id, a])));
-	const prozentX = (x: number) => `${(x / karte.breite) * 100}%`;
-	const prozentY = (y: number) => `${(y / karte.hoehe) * 100}%`;
+	const prozentX = (x: number) => (karte ? `${(x / karte.breite) * 100}%` : '0');
+	const prozentY = (y: number) => (karte ? `${(y / karte.hoehe) * 100}%` : '0');
 
 	let gewaehltId = $state<string | null>(null);
 	const gewaehlt = $derived(gewaehltId ? nachId.get(gewaehltId) : undefined);
-	const gewaehltOrt = $derived(karte.stationen.find((s) => s.id === gewaehltId));
-	// Kind wechselt: Sprechblase schließen.
-	$effect(() => {
-		void kindId;
-		gewaehltId = null;
-	});
+	const gewaehltOrt = $derived(karte?.stationen.find((s) => s.id === gewaehltId));
 
 	const datumLang = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
@@ -50,14 +59,6 @@
 	});
 	const tag = (iso: string) => datumLang.format(new Date(iso + 'T12:00'));
 	const neigung = [-8, 6, -3, 4];
-
-	function springen(id: string) {
-		document
-			.getElementById(id)
-			?.scrollIntoView({ behavior: ruhig() ? 'auto' : 'smooth', block: 'center' });
-	}
-
-	// „Neu“ wie im Pass-Heft (User 28.11.): Abzeichen der letzten 30 Tage.
 	const neuAb = (() => {
 		const d = demoJetzt();
 		d.setDate(d.getDate() - 30);
@@ -65,15 +66,81 @@
 	})();
 	const istNeu = (a: PassAbzeichen | undefined) => !!a && a.datum >= neuAb;
 
+	/* Wo man gerade ist: Höhe auf der Karte bei 40 % der Fensterhöhe. */
+	let kartenEl = $state<HTMLDivElement>();
+	let blickY = $state(0);
+	$effect(() => {
+		const el = kartenEl;
+		if (!el) return;
+		let rahmen = 0;
+		const messen = () => {
+			rahmen = 0;
+			const r = el.getBoundingClientRect();
+			if (!r.height || !karte) return;
+			blickY = ((innerHeight * 0.4 - r.top) / r.height) * karte.hoehe;
+		};
+		const planen = () => {
+			if (!rahmen) rahmen = requestAnimationFrame(messen);
+		};
+		messen();
+		addEventListener('scroll', planen, { passive: true });
+		addEventListener('resize', planen);
+		return () => {
+			removeEventListener('scroll', planen);
+			removeEventListener('resize', planen);
+			cancelAnimationFrame(rahmen);
+		};
+	});
+	const aktuell = $derived(karte ? zeitmarkeBei(karte, blickY) : undefined);
+	const jahre = $derived([...new Set(karte?.zeitmarken.map((z) => z.jahr) ?? [])]);
+	const marke = (jahr: number, jz: Jahreszeit) =>
+		karte?.zeitmarken.find((z) => z.jahr === jahr && z.jahreszeit === jz);
+
+	function springen(y: number) {
+		if (!kartenEl || !karte) return;
+		const r = kartenEl.getBoundingClientRect();
+		const ziel = scrollY + r.top + (y / karte.hoehe) * r.height - innerHeight * 0.38;
+		scrollTo({ top: Math.max(0, ziel), behavior: ruhig() ? 'auto' : 'smooth' });
+	}
+	function jahrWaehlen(e: Event) {
+		const jahr = Number((e.currentTarget as HTMLSelectElement).value);
+		const erste = karte?.zeitmarken.find((z) => z.jahr === jahr);
+		if (erste) springen(erste.y + 20);
+	}
+	function abzeichenFinden(e: Event) {
+		const auswahl = e.currentTarget as HTMLSelectElement;
+		const ort = karte?.stationen.find((s) => s.id === auswahl.value);
+		auswahl.value = '';
+		if (!ort) return;
+		gewaehltId = ort.id;
+		springen(ort.y);
+	}
+
 	const BODEN: Record<Jahreszeit, string> = {
-		winter: '#e8eff2',
-		fruehling: '#e2edcf',
-		sommer: '#d3e6bb',
-		herbst: '#efdfc0'
+		winter: '#e6eef1',
+		fruehling: '#dcebc6',
+		sommer: '#cfe3b2',
+		herbst: '#e8dbb4'
 	};
-	const LAUB = ['#d9822b', '#b8312f', '#e0b23a'];
-	const BLUMEN = ['#f2a7c3', '#fdc638', '#ffffff'];
-	const GRUEN = ['#5f9a6a', '#4f8a5d', '#77aa6c'];
+	const WEG: Record<Jahreszeit, string> = {
+		winter: '#f2f4f2',
+		fruehling: '#e2cc9c',
+		sommer: '#e6cf9a',
+		herbst: '#d8bd88'
+	};
+	const BACH: Record<Jahreszeit, string> = {
+		winter: '#d6e7ee',
+		fruehling: '#8fc6d4',
+		sommer: '#7fc0cf',
+		herbst: '#86b2bb'
+	};
+	const PUNKT: Record<Jahreszeit, string> = {
+		winter: '#8fb3c4',
+		fruehling: '#e48fb0',
+		sommer: '#5f9a6a',
+		herbst: '#d9822b'
+	};
+	const monatKurz = new Intl.DateTimeFormat('de-AT', { month: 'short', year: 'numeric' });
 </script>
 
 <section class="wanderkarte" aria-labelledby={titelId}>
@@ -86,26 +153,58 @@
 		</p>
 	</header>
 
-	<div class="flaeche">
-		<!-- Wegweiser: springt zu jeder Jahreszeit und zu heute (PC links, Handy als Leiste). -->
-		<nav class="wegweiser" aria-label="Wegweiser durch {wessen} Jahr">
-			<p class="wegweiser-titel">Wegweiser</p>
-			<ul>
-				{#each karte.zeitmarken as z, i (z.y)}
-					<li>
-						<button type="button" class={z.jahreszeit} onclick={() => springen(`zeit-${uid}-${i}`)}
-							><span class="punkt" aria-hidden="true"></span>{z.titel}</button
-						>
-					</li>
-				{/each}
-				<li>
-					<button type="button" class="heute" onclick={() => springen(`heute-${uid}`)}
-						><span class="punkt" aria-hidden="true"></span>Heute</button
+	{#if karte && aktuell}
+		<nav class="leiste" aria-label="Wegweiser durch {wessen} Jahre">
+			<label class="pille jahr">
+				<span class="unsichtbar">Jahr</span>
+				<select value={aktuell.jahr} onchange={jahrWaehlen}>
+					{#each jahre as j (j)}<option value={j}>{j}</option>{/each}
+				</select>
+			</label>
+			<div class="jahreszeiten" role="group" aria-label="Jahreszeit {aktuell.jahr}">
+				{#each JAHRESZEITEN as jz (jz)}
+					{@const ziel = marke(aktuell.jahr, jz)}
+					<button
+						type="button"
+						class="pille"
+						disabled={!ziel}
+						aria-pressed={ziel === aktuell}
+						onclick={() => ziel && springen(ziel.y + 20)}
+						><span class="punkt" style:background={PUNKT[jz]} aria-hidden="true"></span>{JZ_NAME[
+							jz
+						]}</button
 					>
-				</li>
-			</ul>
+				{/each}
+			</div>
+			<button type="button" class="pille heute" onclick={() => springen(karte.ende.y)}
+				><span class="punkt" aria-hidden="true"></span>Heute</button
+			>
+			{#if abzeichen.length}
+				<label class="pille finden">
+					<span class="unsichtbar">Abzeichen finden</span>
+					<select onchange={abzeichenFinden}>
+						<option value="">Abzeichen finden …</option>
+						{#each karte.stationen as s (s.id)}
+							{@const a = nachId.get(s.id)}
+							{#if a}<option value={a.id}
+									>{a.titel.replaceAll('­', '')} · {monatKurz.format(
+										new Date(a.datum + 'T12:00')
+									)}</option
+								>{/if}
+						{/each}
+					</select>
+				</label>
+			{/if}
 		</nav>
-		<div class="karte" style:aspect-ratio="{karte.breite} / {karte.hoehe}">
+	{/if}
+
+	<div
+		class="karte"
+		bind:this={kartenEl}
+		bind:clientWidth={breitePx}
+		style:aspect-ratio={karte ? `${karte.breite} / ${karte.hoehe}` : '3 / 4'}
+	>
+		{#if karte}
 			<svg viewBox="0 0 {karte.breite} {karte.hoehe}" aria-hidden="true" class="landschaft">
 				<defs>
 					<linearGradient
@@ -120,121 +219,134 @@
 							<stop offset={b.anteil} stop-color={BODEN[b.jahreszeit]} />
 						{/each}
 					</linearGradient>
+					<linearGradient
+						id="wegfarbe-{uid}"
+						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1="0"
+						x2="0"
+						y2={karte.hoehe}
+					>
+						{#each karte.boden as b, i (i)}
+							<stop offset={b.anteil} stop-color={WEG[b.jahreszeit]} />
+						{/each}
+					</linearGradient>
+					<!-- Raue Wegränder: Rauschen verschiebt die Kanten ein wenig. -->
+					<filter
+						id="rau-{uid}"
+						filterUnits="userSpaceOnUse"
+						x="0"
+						y="0"
+						width={karte.breite}
+						height={karte.hoehe}
+					>
+						<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" />
+						<feDisplacementMap
+							in="SourceGraphic"
+							scale="9"
+							xChannelSelector="R"
+							yChannelSelector="G"
+						/>
+					</filter>
+					<!-- Der Weg wird beim Öffnen gezeichnet (Maske), danach bleibt er. -->
+					<mask id="zeichnen-{uid}" maskUnits="userSpaceOnUse">
+						<path d={karte.weg} class="zeichnen" pathLength="1" />
+					</mask>
 				</defs>
-				<rect width={karte.breite} height={karte.hoehe} fill="url(#boden-{uid})" />
 
-				<!-- Der Weg: Rand, Sandbahn, Fußspuren. -->
+				<rect width={karte.breite} height={karte.hoehe} fill="url(#boden-{uid})" />
+				{#each karte.flecken as f, i (i)}
+					<ellipse
+						cx={f.x}
+						cy={f.y}
+						rx={f.rx}
+						ry={f.ry}
+						fill={f.hell ? '#ffffff' : '#2f5a3a'}
+						opacity={f.hell ? 0.16 : 0.05}
+					/>
+				{/each}
+
+				{#each karte.baeche as b, i (i)}
+					<path d={b.d} class="ufer" />
+					<path d={b.d} class="wasser" stroke={BACH[b.jahreszeit]} />
+					<path d={b.d} class="wasser-glanz" />
+				{/each}
+
 				<path d={karte.weiter} class="weg-weiter" />
-				<path d={karte.weg} class="weg-rand" />
-				<path d={karte.weg} class="weg-sand" pathLength="1" />
-				<path d={karte.weg} class="weg-spur" />
+				<g filter="url(#rau-{uid})" mask="url(#zeichnen-{uid})">
+					<path d={karte.weg} class="weg-rand" />
+					<path d={karte.weg} class="weg-sand" stroke="url(#wegfarbe-{uid})" />
+					<path d={karte.weg} class="weg-mitte" />
+				</g>
+
+				{#each karte.wegrand as w, i (i)}
+					{#if w.art === 'kiesel'}
+						<ellipse
+							cx={w.x.toFixed(1)}
+							cy={w.y.toFixed(1)}
+							rx="2.3"
+							ry="1.6"
+							transform="rotate({w.r.toFixed(0)} {w.x.toFixed(1)} {w.y.toFixed(1)})"
+							class="kiesel"
+						/>
+					{:else}
+						<path
+							d="M{w.x.toFixed(1)} {w.y.toFixed(1)} l{(w.r / 8).toFixed(1)} -7 M{(w.x + 2).toFixed(
+								1
+							)} {w.y.toFixed(1)} l{(w.r / 6 + 1).toFixed(1)} -5"
+							class="halm"
+						/>
+					{/if}
+				{/each}
+
+				{#each karte.baeche as b, i (i)}
+					<!-- Holzbrücke, ausgerichtet am Weg. -->
+					<g
+						transform="translate({b.bruecke.x.toFixed(1)} {b.bruecke.y.toFixed(
+							1
+						)}) rotate({b.bruecke.winkel.toFixed(1)})"
+					>
+						<rect
+							x="-24"
+							y="-15"
+							width="48"
+							height="30"
+							rx="2"
+							fill="#173b2f"
+							opacity="0.12"
+							transform="translate(3 3)"
+						/>
+						<rect x="-24" y="-13" width="48" height="26" rx="2" fill="#b48a52" />
+						{#each [-18, -12, -6, 0, 6, 12, 18] as px (px)}
+							<path d="M{px} -13 v26" stroke="#8f6a38" stroke-width="1.2" />
+						{/each}
+						<rect x="-26" y="-16" width="52" height="3.5" rx="1.5" fill="#6b5226" />
+						<rect x="-26" y="12.5" width="52" height="3.5" rx="1.5" fill="#6b5226" />
+						{#each [-24, 24] as px (px)}
+							<rect x={px - 2} y="-18" width="4" height="7" rx="1" fill="#5a4320" />
+							<rect x={px - 2} y="11" width="4" height="7" rx="1" fill="#5a4320" />
+						{/each}
+					</g>
+				{/each}
 
 				{#each karte.deko as d, i (i)}
-					<g transform="translate({d.x.toFixed(1)} {d.y.toFixed(1)}) scale({d.s.toFixed(2)})">
-						{#if d.art === 'tanne-schnee'}
-							<rect x="-2" y="-6" width="4" height="7" fill="#6b5226" />
-							<path d="M0 -46 L15 -24 H8 L19 -6 H-19 L-8 -24 H-15Z" fill="#3f6f63" />
-							<path
-								d="M0 -46 L7 -35 Q0 -32 -7 -35Z M-8 -24 L8 -24 L11 -20 Q0 -17 -11 -20Z M-19 -6 L-16 -10 Q0 -6 16 -10 L19 -6Z"
-								fill="#fff"
-							/>
-						{:else if d.art === 'schneefleck'}
-							<ellipse rx="18" ry="5" fill="#fff" opacity="0.9" />
-							<ellipse cx="12" cy="3" rx="8" ry="3" fill="#fff" opacity="0.75" />
-						{:else if d.art === 'flocke'}
-							<g
-								transform="rotate({d.r})"
-								stroke="#a9c3cf"
-								stroke-width="1.3"
-								stroke-linecap="round"
-							>
-								<path d="M0 -6V6M-5.2 -3L5.2 3M-5.2 3L5.2 -3" />
-							</g>
-						{:else if d.art === 'schneemann'}
-							<ellipse cx="0" cy="1" rx="16" ry="3" fill="#fff" />
-							<circle cy="-10" r="11" fill="#fff" stroke="#cbd8dd" />
-							<circle cy="-27" r="8" fill="#fff" stroke="#cbd8dd" />
-							<path d="M-7 -21 h14 v4 h-4 v7 h-4 v-7 h-6z" fill="#b8312f" />
-							<path d="M0 -27 l7 2 l-7 1z" fill="#e58a2e" />
-							<circle cx="-3" cy="-30" r="1.2" fill="#15282a" />
-							<circle cx="3" cy="-30" r="1.2" fill="#15282a" />
-						{:else if d.art === 'bluetenbaum'}
-							<rect x="-2" y="-14" width="4" height="15" fill="#6b5226" />
-							<circle cy="-24" r="15" fill="#f4bfd0" />
-							<circle cx="-8" cy="-28" r="2" fill="#fff" />
-							<circle cx="6" cy="-20" r="2" fill="#fff" />
-							<circle cx="3" cy="-33" r="1.6" fill="#fff" />
-						{:else if d.art === 'blumen'}
-							{#each [-7, 0, 7] as dx, k (k)}
-								<path d="M{dx} 0 v-{6 + k * 2}" stroke="#4f8a5d" stroke-width="1.2" />
-								<circle cx={dx} cy={-6 - k * 2} r="2.6" fill={BLUMEN[(d.v + k) % 3]} />
-								<circle cx={dx} cy={-6 - k * 2} r="0.9" fill="#e0a020" />
-							{/each}
-						{:else if d.art === 'tulpe'}
-							<path d="M0 0 v-12" stroke="#4f8a5d" stroke-width="1.5" />
-							<path d="M-2 -6 q-5 -2 -5 -7" stroke="#4f8a5d" stroke-width="1.5" fill="none" />
-							<path d="M-4 -12 v-6 l2 2 l2 -3 l2 3 l2 -2 v6 q-4 3 -8 0z" fill={LAUB[d.v]} />
-						{:else if d.art === 'laubbaum'}
-							<rect x="-2" y="-14" width="4" height="15" fill="#6b5226" />
-							<circle cy="-26" r="15" fill={GRUEN[d.v]} />
-							<circle cx="-7" cy="-31" r="7" fill="#fff" opacity="0.12" />
-						{:else if d.art === 'gras'}
-							<path
-								d="M-5 0 q1 -6 -2 -10 M0 0 q0 -7 2 -12 M5 0 q-1 -5 3 -8"
-								stroke="#6f9f5f"
-								stroke-width="1.4"
-								fill="none"
-								stroke-linecap="round"
-							/>
-						{:else if d.art === 'zelt'}
-							<ellipse rx="24" ry="4" fill="#000" opacity="0.06" />
-							<path d="M-22 0 L0 -28 L22 0Z" fill="#e8d6ad" stroke="#c9ad78" />
-							<path d="M0 -28 L-6 0 H6Z" fill="#1b4e48" />
-							<path d="M0 -28 v-10" stroke="#8a6a3c" stroke-width="1.5" />
-							<path d="M0 -38 l9 3 l-9 3z" fill="#b8312f" />
-						{:else if d.art === 'schmetterling'}
-							<g transform="rotate({(d.r % 40) - 20})">
-								<ellipse
-									cx="-4"
-									cy="-3"
-									rx="4"
-									ry="3"
-									fill={BLUMEN[d.v] === '#ffffff' ? '#019aaa' : BLUMEN[d.v]}
-								/>
-								<ellipse
-									cx="4"
-									cy="-3"
-									rx="4"
-									ry="3"
-									fill={BLUMEN[d.v] === '#ffffff' ? '#019aaa' : BLUMEN[d.v]}
-								/>
-								<path d="M0 -6 v6" stroke="#15282a" stroke-width="1" />
-							</g>
-						{:else if d.art === 'herbstbaum'}
-							<rect x="-2" y="-14" width="4" height="15" fill="#6b5226" />
-							<circle cy="-26" r="15" fill={LAUB[d.v]} />
-							<circle cx="9" cy="-19" r="7" fill={LAUB[(d.v + 1) % 3]} />
-						{:else if d.art === 'blatt'}
-							<path transform="rotate({d.r})" d="M0 -5 q5 3 0 10 q-5 -7 0 -10z" fill={LAUB[d.v]} />
-						{:else if d.art === 'pilz'}
-							<rect x="-2" y="-6" width="4" height="6" rx="1" fill="#f6ecd8" />
-							<path d="M-8 -5 q8 -12 16 0z" fill="#b8312f" />
-							<circle cx="-2" cy="-8" r="1.2" fill="#fff" />
-							<circle cx="3" cy="-7" r="1" fill="#fff" />
-						{:else if d.art === 'kuerbis'}
-							<ellipse cx="-4" cy="-6" rx="6" ry="6" fill="#d9822b" />
-							<ellipse cx="4" cy="-6" rx="6" ry="6" fill="#d9822b" />
-							<ellipse cy="-6" rx="5" ry="6.5" fill="#e8973a" />
-							<path d="M0 -12 q1 -4 3 -5" stroke="#4f6b2f" stroke-width="1.6" fill="none" />
-						{/if}
+					<PassDeko {d} />
+				{/each}
+
+				{#each karte.monatssteine as m, i (i)}
+					<g transform="translate({m.x.toFixed(1)} {m.y.toFixed(1)})" class="monatsstein">
+						<ellipse cx="2" cy="1" rx="12" ry="3" fill="#173b2f" opacity="0.14" />
+						<path d="M-14 0 v-13 q0 -8 14 -8 q14 0 14 8 v13z" fill="#bcc2c2" />
+						<path d="M-14 0 v-13 q0 -8 14 -8 v21z" fill="#cdd2d2" />
+						<text y="-6.5" text-anchor="middle">{m.text}</text>
 					</g>
 				{/each}
 
 				<!-- Start: Wegweiser mit Fahne. -->
 				<g transform="translate({karte.start.x} {karte.start.y})">
-					<ellipse cy="4" rx="22" ry="5" fill="#000" opacity="0.07" />
-					<path d="M0 4 V-40" stroke="#8a6a3c" stroke-width="3" />
-					<path d="M2 -40 h22 l-5 7 l5 7 h-22z" fill="#b8312f" />
+					<ellipse cx="4" cy="3" rx="22" ry="5" fill="#173b2f" opacity="0.12" />
+					<path d="M0 4 V-42" stroke="#8a6a3c" stroke-width="3" />
+					<path d="M2 -42 h24 l-5 7 l5 7 h-24z" fill="#b8312f" />
 				</g>
 				<!-- Tageszeit-Ebene (Paket 2). -->
 				<rect class="ton" width={karte.breite} height={karte.hoehe} />
@@ -249,9 +361,10 @@
 				<span>{tag(seit)}</span>
 			</p>
 
-			{#each karte.zeitmarken as z, i (z.y)}
-				<p id="zeit-{uid}-{i}" class={['zeit', z.jahreszeit]} style:top={prozentY(z.y)}>
-					{z.titel}
+			{#each karte.zeitmarken as z (z.y)}
+				<p class={['zeit', z.jahreszeit, z.seite]} style:top={prozentY(z.y)}>
+					<span class="punkt" style:background={PUNKT[z.jahreszeit]} aria-hidden="true"
+					></span>{z.titel}
 				</p>
 			{/each}
 
@@ -279,14 +392,13 @@
 								</span>
 								{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
 								<span class="name"
-									>{a.titel}{#if istNeu(a)}<span class="vorlesen">, neu</span>{/if}</span
+									>{a.titel}{#if istNeu(a)}<span class="unsichtbar">, neu</span>{/if}</span
 								>
 							</button>
 						</li>
 					{/if}
 				{/each}
 				<li
-					id="heute-{uid}"
 					class="station frei"
 					style:left={prozentX(karte.ende.x)}
 					style:top={prozentY(karte.ende.y)}
@@ -309,7 +421,7 @@
 					</div>
 				{/if}
 			</div>
-		</div>
+		{/if}
 	</div>
 </section>
 
@@ -330,52 +442,95 @@
 		color: var(--text-leise);
 		font-size: var(--text-klein);
 	}
-	/* Wegweiser und Karte: schmal untereinander, ab 760 px Containerbreite nebeneinander. */
-	.wanderkarte {
-		container-type: inline-size;
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
-	.flaeche {
-		display: grid;
-		/* minmax(0, …): sonst macht die Chip-Leiste die Spalte (und die Karte) breit. */
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--abstand-3);
-	}
-	.wegweiser-titel {
-		display: none;
-		margin: 0 0 var(--abstand-2);
-		font-family: var(--schrift-anzeige);
-		font-size: var(--text-h3);
-	}
-	.wegweiser ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+
+	/* Wegweiser-Leiste: bleibt beim Scrollen unter der Kopfleiste stehen. */
+	.leiste {
+		position: sticky;
+		top: calc(56px + var(--abstand-2));
+		z-index: 5;
 		display: flex;
-		gap: var(--abstand-1);
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: 6px;
+		border-radius: var(--radius-pille);
+		background: rgb(255 255 255 / 0.86);
+		backdrop-filter: blur(12px);
+		box-shadow:
+			0 0 0 1px var(--farbe-linie),
+			0 6px 18px rgb(11 74 80 / 0.1);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
-	.wegweiser button {
+	.jahreszeiten {
+		display: flex;
+		gap: 4px;
+	}
+	.pille,
+	.pille select {
+		flex: none;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
 		min-height: 44px;
 		padding: 0 var(--abstand-3);
-		border: 1px solid var(--farbe-linie);
+		border: 0;
 		border-radius: var(--radius-pille);
-		background: var(--flaeche);
+		background: none;
 		color: var(--text);
 		font: inherit;
 		font-size: var(--text-klein);
 		font-weight: 700;
 		white-space: nowrap;
 		cursor: pointer;
-		transition: background-color 0.15s;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
 	}
-	.wegweiser button:hover {
-		background: var(--farbe-petrol-50);
+	label.pille {
+		padding: 0;
 	}
-	.wegweiser button:focus-visible {
+	.pille select {
+		appearance: none;
+		padding-right: 30px;
+		background: var(--farbe-petrol-50)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b4a50' stroke-width='2'/%3E%3C/svg%3E")
+			no-repeat right 12px center;
+	}
+	.jahr select {
+		background-color: var(--navigation);
+		color: #fff;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E");
+		font-size: 1rem;
+	}
+	.finden {
+		margin-left: auto;
+	}
+	button.pille:hover:not(:disabled),
+	.finden select:hover {
+		background-color: var(--farbe-petrol-50);
+	}
+	.finden select:hover {
+		background-color: var(--farbe-petrol-100);
+	}
+	button.pille[aria-pressed='true'] {
+		background: var(--akzent-hell);
+		color: var(--navigation);
+		box-shadow: inset 0 0 0 1.5px var(--akzent);
+	}
+	button.pille:disabled {
+		opacity: 0.38;
+		cursor: default;
+	}
+	.pille:focus-visible,
+	.pille select:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
@@ -385,52 +540,11 @@
 		height: 10px;
 		border-radius: 50%;
 	}
-	.winter .punkt {
-		background: #8fb3c4;
-	}
-	.fruehling .punkt {
-		background: #e48fb0;
-	}
-	.sommer .punkt {
-		background: #5f9a6a;
-	}
-	.herbst .punkt {
-		background: #d9822b;
-	}
 	.heute .punkt {
 		background: var(--farbe-gelb);
 		box-shadow: 0 0 0 2px var(--navigation);
 	}
-	@container (min-width: 760px) {
-		.flaeche {
-			grid-template-columns: 220px minmax(0, 560px);
-			gap: var(--abstand-5);
-			align-items: start;
-		}
-		.wegweiser {
-			position: sticky;
-			/* Unter der Kopfleiste (56 px) stehen bleiben. */
-			top: calc(56px + var(--abstand-4));
-			padding: var(--abstand-4);
-			border-radius: var(--radius-gross);
-			background: var(--flaeche);
-		}
-		.wegweiser-titel {
-			display: block;
-		}
-		.wegweiser ul {
-			flex-direction: column;
-			overflow: visible;
-		}
-		.wegweiser button {
-			width: 100%;
-			border-color: transparent;
-			background: none;
-		}
-		.wegweiser button:hover {
-			background: var(--farbe-petrol-50);
-		}
-	}
+
 	.karte {
 		position: relative;
 		width: 100%;
@@ -438,8 +552,7 @@
 		overflow: hidden;
 		box-shadow:
 			inset 0 0 0 1px rgb(21 40 42 / 0.06),
-			0 8px 24px rgb(11 74 80 / 0.08);
-		/* Sanfte Ränder oben und unten, wie eine Karte, die weitergeht. */
+			0 10px 30px rgb(11 74 80 / 0.1);
 		mask-image: linear-gradient(
 			to bottom,
 			transparent,
@@ -448,6 +561,16 @@
 			transparent
 		);
 	}
+	/* Feine Papierstruktur über der ganzen Karte. */
+	.karte::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+		opacity: 0.22;
+		mix-blend-mode: multiply;
+	}
 	.landschaft {
 		position: absolute;
 		inset: 0;
@@ -455,35 +578,73 @@
 		height: 100%;
 		display: block;
 	}
+	.ufer {
+		fill: none;
+		stroke: rgb(70 90 60 / 0.16);
+		stroke-width: 26;
+		stroke-linecap: round;
+	}
+	.wasser {
+		fill: none;
+		stroke-width: 15;
+		stroke-linecap: round;
+	}
+	.wasser-glanz {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 2;
+		stroke-dasharray: 14 26;
+		opacity: 0.65;
+	}
 	.weg-weiter {
 		fill: none;
-		stroke: #d4bd8a;
+		stroke: #c9b07a;
 		stroke-width: 6;
-		stroke-dasharray: 2 12;
+		stroke-dasharray: 2 13;
 		stroke-linecap: round;
-		opacity: 0.7;
+		opacity: 0.6;
 	}
 	.weg-rand {
 		fill: none;
-		stroke: #d4bd8a;
-		stroke-width: 24;
+		stroke: rgb(110 90 50 / 0.2);
+		stroke-width: 36;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
 	.weg-sand {
 		fill: none;
-		stroke: #ecdcb6;
-		stroke-width: 19;
+		stroke-width: 23;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	.weg-spur {
+	.weg-mitte {
 		fill: none;
-		stroke: #b48a4e;
-		stroke-width: 2.2;
-		stroke-dasharray: 3 9;
+		stroke: rgb(255 255 255 / 0.32);
+		stroke-width: 7;
+		stroke-dasharray: 46 16 24 12;
 		stroke-linecap: round;
-		opacity: 0.6;
+	}
+	.zeichnen {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 60;
+		stroke-linecap: round;
+	}
+	.kiesel {
+		fill: #b2ab98;
+	}
+	.halm {
+		fill: none;
+		stroke: #7f9a5c;
+		stroke-width: 1.2;
+		stroke-linecap: round;
+		opacity: 0.8;
+	}
+	.monatsstein text {
+		font-family: var(--schrift-text);
+		font-size: 10px;
+		font-weight: 700;
+		fill: #3b4a4b;
 	}
 	.ton {
 		fill: var(--szene-ton);
@@ -492,36 +653,34 @@
 		pointer-events: none;
 	}
 
-	/* Schilder: Jahreszeiten am Rand, Start beim Wegweiser. */
+	/* Schilder: Jahreszeiten am Rand (Seite ohne Weg), Start beim Wegweiser. */
 	.zeit,
 	.start-schild {
 		position: absolute;
+		z-index: 1;
 		margin: 0;
-		translate: 0 -50%;
 		pointer-events: none;
 	}
 	.zeit {
-		left: 10px;
-		padding: 3px 12px 3px 10px;
-		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.88);
-		box-shadow: 0 1px 4px rgb(21 40 42 / 0.12);
+		translate: 0 -50%;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 5px 14px 5px 10px;
+		border-radius: 6px;
+		background: #f8f1e1;
+		box-shadow:
+			0 0 0 1px rgb(138 106 60 / 0.25),
+			0 3px 8px rgb(21 40 42 / 0.14);
 		font-family: var(--schrift-anzeige);
-		font-size: 15px;
+		font-size: 16px;
 		color: var(--text);
-		border-left: 4px solid;
 	}
-	.zeit.winter {
-		border-color: #8fb3c4;
+	.zeit.links {
+		left: 12px;
 	}
-	.zeit.fruehling {
-		border-color: #e48fb0;
-	}
-	.zeit.sommer {
-		border-color: #5f9a6a;
-	}
-	.zeit.herbst {
-		border-color: #d9822b;
+	.zeit.rechts {
+		right: 12px;
 	}
 	.start-schild {
 		display: grid;
@@ -529,7 +688,7 @@
 		translate: 0 -100%;
 		padding: 4px 10px;
 		border-radius: var(--radius-mittel);
-		background: rgb(255 255 255 / 0.9);
+		background: rgb(255 255 255 / 0.92);
 		box-shadow: 0 1px 4px rgb(21 40 42 / 0.12);
 		font-size: var(--text-etikett);
 		line-height: 1.3;
@@ -547,7 +706,7 @@
 	.station {
 		position: absolute;
 		translate: -50% -48px;
-		z-index: 1;
+		z-index: 2;
 	}
 	.aufnaeher,
 	.frei {
@@ -559,7 +718,7 @@
 	}
 	.aufnaeher {
 		position: relative;
-		width: 96px;
+		width: 104px;
 		min-height: 44px;
 		padding: 2px;
 		border: 2px solid transparent;
@@ -583,13 +742,13 @@
 		outline-offset: 2px;
 	}
 	.name {
-		padding: 1px 8px;
+		padding: 1px 9px;
 		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.9);
-		box-shadow: 0 1px 3px rgb(21 40 42 / 0.12);
+		background: rgb(255 255 255 / 0.94);
+		box-shadow: 0 1px 3px rgb(21 40 42 / 0.14);
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		line-height: 1.35;
+		line-height: 1.4;
 		color: var(--text);
 		hyphens: manual;
 	}
@@ -605,7 +764,7 @@
 		display: block;
 		width: 76px;
 		height: 76px;
-		filter: drop-shadow(0 2px 3px rgb(21 40 42 / 0.25));
+		filter: drop-shadow(0 3px 4px rgb(21 40 42 / 0.28));
 	}
 	.bild {
 		position: relative;
@@ -632,7 +791,7 @@
 	.neu-marke {
 		position: absolute;
 		top: 0;
-		right: 6px;
+		right: 8px;
 		padding: 1px 7px;
 		border-radius: var(--radius-pille);
 		background: var(--farbe-gelb);
@@ -641,14 +800,6 @@
 		font-weight: 700;
 		line-height: 1.5;
 		box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-	}
-	.vorlesen {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/*
@@ -659,7 +810,7 @@
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
-		z-index: 2;
+		z-index: 3;
 		container-type: inline-size;
 	}
 	.blase {
@@ -679,16 +830,16 @@
 	}
 	@container (min-width: 520px) {
 		.blase {
-			width: min(220px, 50%);
+			width: 230px;
 			margin-top: 0;
 			translate: 0 -50%;
 		}
 		.blase.rechts {
-			left: calc(var(--x) + 58px);
+			left: calc(var(--x) + 62px);
 		}
 		.blase.links {
 			left: auto;
-			right: calc(100% - var(--x) + 58px);
+			right: calc(100% - var(--x) + 62px);
 		}
 		.blase::before {
 			content: '';
@@ -721,10 +872,13 @@
 	}
 
 	/* Bewegung: Weg wird gezeichnet, Aufnäher werden aufgenäht, Neues glänzt einmal. */
+	.zeichnen {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
+	}
 	@media (prefers-reduced-motion: no-preference) {
-		.weg-sand {
-			stroke-dasharray: 1;
-			animation: weg-zeichnen 2.4s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+		.zeichnen {
+			animation: weg-zeichnen 2.6s cubic-bezier(0.3, 0.1, 0.2, 1) both;
 		}
 		.bild {
 			animation: aufnaehen 0.55s cubic-bezier(0.3, 1.45, 0.5, 1) calc(0.3s + var(--i) * 0.12s)
@@ -744,9 +898,6 @@
 		from {
 			stroke-dashoffset: 1;
 		}
-		to {
-			stroke-dashoffset: 0;
-		}
 	}
 	@keyframes aufnaehen {
 		from {
@@ -756,14 +907,12 @@
 		}
 	}
 	@keyframes glanz {
-		0%,
-		100% {
-			opacity: 1;
-		}
 		0% {
+			opacity: 1;
 			background-position: 100% 0;
 		}
 		100% {
+			opacity: 1;
 			background-position: 0% 0;
 		}
 	}

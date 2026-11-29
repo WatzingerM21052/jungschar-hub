@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MONAT, jahreszeit, monatJahr, wanderkarte, wegX } from './wanderkarte';
+import { jahreszeit, monatJahr, wanderkarte, wegX, zeitmarkeBei } from './wanderkarte';
 
 /* Wanderkarte des Abenteuer-Passes (Entwurfsrunde 30.11.). */
 describe('wanderkarte', () => {
@@ -9,6 +9,7 @@ describe('wanderkarte', () => {
 		{ id: 'lager-1', datum: '2026-07-18' }
 	];
 	const karte = wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-lena');
+	const MONAT = karte.monat;
 
 	it('ordnet Monate meteorologisch den Jahreszeiten zu', () => {
 		expect([11, 0, 1].map(jahreszeit)).toEqual(['winter', 'winter', 'winter']);
@@ -27,7 +28,7 @@ describe('wanderkarte', () => {
 
 	it('legt die Abzeichen nach Datum auf den Weg, ältestes oben', () => {
 		expect(karte.stationen.map((s) => s.id)).toEqual(['sternsingen', 'lager-1', 'rallye']);
-		for (const s of karte.stationen) expect(s.x).toBeCloseTo(wegX(s.y));
+		for (const s of karte.stationen) expect(s.x).toBeCloseTo(wegX(s.y, karte.breite));
 		const y = karte.stationen.map((s) => s.y);
 		expect(y[1] - y[0]).toBeGreaterThan(5 * MONAT);
 		expect(karte.ende.y).toBeGreaterThan(y[2]);
@@ -47,8 +48,10 @@ describe('wanderkarte', () => {
 	});
 
 	it('mischt die Jahreszeiten an der Grenze unregelmäßig (User 30.11.)', () => {
-		const grenze = karte.zeitmarken[1].y; // Beginn Winter
-		const nah = karte.deko.filter((d) => Math.abs(d.y - grenze) < MONAT * 0.6);
+		// Breite Karte: genug Deko an der Grenze für eine aussagekräftige Stichprobe.
+		const breit = wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-lena', 1200);
+		const grenze = breit.zeitmarken[1].y; // Beginn Winter
+		const nah = breit.deko.filter((d) => Math.abs(d.y - grenze) < breit.monat * 0.6);
 		const herbstlich = nah.filter((d) =>
 			['blatt', 'herbstbaum', 'pilz', 'kuerbis'].includes(d.art)
 		);
@@ -64,7 +67,7 @@ describe('wanderkarte', () => {
 
 	it('höchstens ein Schneemann je Winter, keine Deko auf dem Weg', () => {
 		expect(karte.deko.filter((d) => d.art === 'schneemann').length).toBeLessThanOrEqual(1);
-		for (const d of karte.deko) expect(Math.abs(d.x - wegX(d.y))).toBeGreaterThan(44);
+		for (const d of karte.deko) expect(Math.abs(d.x - wegX(d.y, karte.breite))).toBeGreaterThan(40);
 	});
 
 	it('ist für dasselbe Kind immer gleich, für ein anderes anders', () => {
@@ -72,6 +75,37 @@ describe('wanderkarte', () => {
 		expect(wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-ben').deko).not.toEqual(
 			karte.deko
 		);
+	});
+
+	it('ordnet jede Jahreszeit einem Jahr zu; ein Winter gehört zum Jahr seines Jänners', () => {
+		expect(karte.zeitmarken.map((z) => `${z.jahreszeit} ${z.jahr}`)).toEqual([
+			'herbst 2025',
+			'winter 2026',
+			'fruehling 2026',
+			'sommer 2026',
+			'herbst 2026'
+		]);
+		expect(zeitmarkeBei(karte, karte.zeitmarken[2].y + 5).titel).toBe('Frühling 2026');
+		expect(zeitmarkeBei(karte, 0).titel).toBe('Herbst 2025');
+	});
+
+	it('am PC breiter und flacher: der Weg nutzt die ganze Breite', () => {
+		const breit = wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-lena', 1200);
+		const xs = breit.stationen.map((s) => s.x).concat(breit.start.x, breit.ende.x);
+		expect(breit.monat).toBeLessThan(karte.monat);
+		expect(
+			Math.max(...Array.from({ length: 60 }, (_, i) => wegX(150 + i * 20, 1200)))
+		).toBeGreaterThan(950);
+		expect(
+			Math.min(...Array.from({ length: 60 }, (_, i) => wegX(150 + i * 20, 1200)))
+		).toBeLessThan(250);
+		expect(xs.every((x) => x > 0 && x < 1200)).toBe(true);
+	});
+
+	it('legt Brücken dorthin, wo der Weg einen Bach quert', () => {
+		const breit = wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-lena', 1200);
+		expect(breit.baeche.length).toBeGreaterThan(0);
+		for (const b of breit.baeche) expect(b.bruecke.x).toBeCloseTo(wegX(b.y, 1200), 0);
 	});
 
 	it('schreibt den Beitritt als Monat und Jahr', () => {

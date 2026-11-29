@@ -3,7 +3,11 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { PASS_SCHLUESSEL, passAnsichtZuruecksetzen } from '#lib/pass/ansicht.svelte.ts';
+import {
+	PASS_SCHLUESSEL,
+	passAnsichtSetzen,
+	passAnsichtZuruecksetzen
+} from '#lib/pass/ansicht.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -36,21 +40,36 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(page.getByRole('heading', { name: /Lenas/ }).elements()).toHaveLength(0);
 	});
 
-	it('Wanderkarte: Jahreszeiten im Wegweiser, Abzeichen öffnet die Sprechblase', async () => {
+	it('Wanderkarte: Wegweiser mit Jahr, vier Jahreszeiten, Heute und Abzeichen-Suche', async () => {
 		await zeigen();
 		const wegweiser = page.getByRole('navigation', { name: /Wegweiser/ });
-		await expect.element(wegweiser.getByRole('button', { name: 'Winter 2025/26' })).toBeVisible();
+		await expect.element(wegweiser.getByRole('combobox', { name: 'Jahr' })).toBeVisible();
+		const jz = wegweiser.getByRole('group', { name: /Jahreszeit/ }).getByRole('button');
+		expect(jz.elements().map((b) => b.textContent?.trim())).toEqual([
+			'Winter',
+			'Frühling',
+			'Sommer',
+			'Herbst'
+		]);
 		await expect.element(wegweiser.getByRole('button', { name: 'Heute' })).toBeVisible();
+		// Keine Ansichtswahl auf der Seite (nur in den Einstellungen).
+		expect(page.getByRole('button', { name: 'Pass-Heft' }).elements()).toHaveLength(0);
+		await wegweiser.getByRole('combobox', { name: 'Abzeichen finden' }).selectOptions('lager-1');
+		await expect.element(page.getByText('Zum ersten Mal auf Lager')).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/\d+ Abzeichen/);
+	});
+
+	it('Antippen eines Abzeichens öffnet die Sprechblase', async () => {
+		await zeigen();
 		const lager = page.getByRole('button', { name: '1. Lager' });
 		await lager.click();
 		await expect.element(page.getByText('Zum ersten Mal auf Lager')).toBeVisible();
 		expect(lager.element().getAttribute('aria-expanded')).toBe('true');
-		expect(document.body.textContent).not.toMatch(/\d+ Abzeichen/);
 	});
 
-	it('Pass-Heft als Alternative, gemerkt auf dem Gerät', async () => {
+	it('Pass-Heft, wenn es in den Einstellungen gewählt ist', async () => {
+		passAnsichtSetzen('heft');
 		await zeigen();
-		await page.getByRole('button', { name: 'Pass-Heft' }).click();
 		await expect.element(page.getByText('noch frei')).toBeVisible();
 		expect(document.querySelector('.wanderkarte')).toBeNull();
 		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('heft');
