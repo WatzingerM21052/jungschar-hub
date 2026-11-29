@@ -135,9 +135,11 @@ describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 		anmelden('eltern');
 		angemeldet('k-lena');
 		await render(Liste);
-		await expect.poll(() => karte('Testaktion')).toContain('Lena angemeldet · Details');
+		await expect.poll(() => karte('Testaktion')).toContain('Lena angemeldet');
+		// Wunschliste 30.11.: kein „· Details“ mehr, der runde Pfeil zeigt den Weg.
+		expect(karte('Testaktion')).not.toContain('Details');
 		demo.termine = demo.termine.filter((t) => t.id !== 'test-termin');
-		await expect.poll(() => karte('Testaktion')).toContain('Anmeldung beendet · Details');
+		await expect.poll(() => karte('Testaktion')).toContain('Anmeldung beendet');
 		expect(karte('Testaktion')).not.toContain('Anmeldung bis');
 		expect(karte('Jungscharlager 2027')).toContain('Anmeldung bis 31. März');
 	});
@@ -146,13 +148,13 @@ describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 		anmelden('eltern');
 		angemeldet('k-jonas', 'k-lena');
 		await render(Liste);
-		await expect.poll(() => karte('Testaktion')).toContain('Lena, Jonas angemeldet · Details');
+		await expect.poll(() => karte('Testaktion')).toContain('Lena, Jonas angemeldet');
 	});
 
 	it('Leitung: Karte bleibt, wie sie ist', async () => {
 		anmelden('leitung');
 		angemeldet('k-ben');
 		await render(Liste);
-		await expect.poll(() => karte('Testaktion')).toContain('Anmeldung bis Testtag · Details');
+		await expect.poll(() => karte('Testaktion')).toContain('Anmeldung bis Testtag');
 	});
 });

@@ -219,6 +219,7 @@
 							class="tagfeld"
 							class:fremd={tag.getMonth() !== monat.monat}
 							class:heute={schluessel === heute}
+							class:vorbei={schluessel < heute}
 							class:gewaehlt={schluessel === gewaehlterTag}
 							aria-selected={schluessel === gewaehlterTag}
 							aria-label="{tagTitel(schluessel)}{anzahl
@@ -356,7 +357,11 @@
 {:else}
 	<div class="monat-bereich">
 		{@render monatBlock()}
-		<div class="tagesliste" aria-live="polite">
+		<div
+			class="tagesliste"
+			class:vorbei={!!gewaehlterTag && gewaehlterTag < heute}
+			aria-live="polite"
+		>
 			{#if gewaehlterTag}
 				{@render tagUeberschrift(gewaehlterTag)}
 				{#if tagesTermine.length}
@@ -608,6 +613,22 @@
 	}
 	.tagfeld.fremd {
 		opacity: 0.4;
+	}
+	/* Vergangene Tage ausgegraut (Wunschliste 30.11.), weiter anklickbar fürs Nachschauen. */
+	.tagfeld.vorbei:not(.gewaehlt) {
+		opacity: 0.55;
+	}
+	.tagfeld.vorbei .zahl {
+		color: var(--text-leise);
+		font-weight: 400;
+	}
+	.tagfeld.vorbei .punkte {
+		filter: grayscale(1);
+		opacity: 0.55;
+	}
+	.tagesliste.vorbei :global(.termine) {
+		opacity: 0.6;
+		filter: grayscale(0.6);
 	}
 	.tagfeld.heute .zahl {
 		background: var(--akzent);

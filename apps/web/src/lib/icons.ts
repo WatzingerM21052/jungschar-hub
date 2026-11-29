@@ -129,6 +129,11 @@ export const icons = {
 	// Lucide „arrow-up“, „arrow-down“, „equal“: Gerechtigkeit im Reiter „Minis“ (P9f1)
 	'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
 	'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
+	// Lucide „map-pin“: Ort auf den Aktionskarten (Wunschliste 30.11.)
+	'map-pin': [
+		'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',
+		{ kreis: { cx: 12, cy: 10, r: 3 } }
+	],
 	// Lucide „arrow-up-down“: Spielesammlung sortieren (User 30.11.)
 	'arrow-up-down': ['m21 16-4 4-4-4', 'M17 20V4', 'm3 8 4-4 4 4', 'M7 4v16'],
 	equal: [{ linie: { x1: 5, y1: 9, x2: 19, y2: 9 } }, { linie: { x1: 5, y1: 15, x2: 19, y2: 15 } }],

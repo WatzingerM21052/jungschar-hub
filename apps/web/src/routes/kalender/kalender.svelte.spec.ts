@@ -89,6 +89,20 @@ describe('Kalender: Monatsansicht', () => {
 		expect(document.querySelector('.heute-knopf')).toBeNull();
 	});
 
+	it('vergangene Tage sind ausgegraut, heute und später nicht (Wunschliste 30.11.)', async () => {
+		render(Seite, {} as never);
+		await monat();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: monatsName(heute) }))
+			.toBeVisible();
+		const felder = [...document.querySelectorAll<HTMLButtonElement>('.tagfeld')];
+		const heuteFeld = felder.find((f) => f.classList.contains('heute'))!;
+		expect(heuteFeld.classList.contains('vorbei')).toBe(false);
+		const index = felder.indexOf(heuteFeld);
+		felder.slice(0, index).forEach((f) => expect(f.classList.contains('vorbei')).toBe(true));
+		felder.slice(index).forEach((f) => expect(f.classList.contains('vorbei')).toBe(false));
+	});
+
 	it('Blättern wählt den Tag ab und zeigt „Heute“, der Knopf führt zurück', async () => {
 		render(Seite, {} as never);
 		await monat();
