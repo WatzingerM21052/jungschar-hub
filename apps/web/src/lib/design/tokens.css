@@ -258,9 +258,88 @@
 }
 
 html,
+/*
+ * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
+ * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
+ * Farbtabelle: oben ein heller Seitenhimmel, dazu ein Ton, den die Szenen
+ * (Dorf, Lagerwiese, Startlandschaft) per color-mix übernehmen. Bewusst hell
+ * auch nachts: Überschriften stehen oft direkt auf dem Seitengrund. Den
+ * dunklen Himmel gibt es nur bei den Minis (Inhalt auf Glas) und später im
+ * Theme „Dunkel“. Registrierte Properties, damit der Wechsel weich überblendet.
+ */
+@property --himmel-ton {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f3f7f6;
+}
+@property --szene-ton {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #ffffff;
+}
+@property --szene-anteil {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: 0%;
+}
+@property --szene-fenster {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f6dc96;
+}
+@property --szene-gestirn {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f8ebc4;
+}
+:root {
+	--himmel-ton: #e7f1f4;
+	--szene-ton: #ffffff;
+	--szene-anteil: 0%;
+	--szene-fenster: #f6dc96;
+	--szene-gestirn: #f8ebc4;
+}
+:root[data-tageszeit='morgen'] {
+	--himmel-ton: #fbe7dc;
+	--szene-ton: #f2b9a6;
+	--szene-anteil: 16%;
+	--szene-gestirn: #fbdcc0;
+}
+:root[data-tageszeit='nachmittag'] {
+	--himmel-ton: #fbf1dc;
+	--szene-ton: #f3d48c;
+	--szene-anteil: 10%;
+}
+:root[data-tageszeit='abend'] {
+	--himmel-ton: #f9e0cf;
+	--szene-ton: #e48d63;
+	--szene-anteil: 22%;
+	--szene-fenster: #ffd07a;
+	--szene-gestirn: #f7c79a;
+}
+:root[data-tageszeit='nacht'] {
+	--himmel-ton: #dfe3f1;
+	--szene-ton: #3e4f78;
+	--szene-anteil: 30%;
+	--szene-fenster: #ffd98a;
+	--szene-gestirn: #eef0f6;
+}
+@media (prefers-reduced-motion: no-preference) {
+	:root {
+		transition:
+			--himmel-ton 2s ease,
+			--szene-ton 2s ease,
+			--szene-anteil 2s ease,
+			--szene-fenster 2s ease,
+			--szene-gestirn 2s ease;
+	}
+}
+
 body {
 	margin: 0;
-	background: var(--hintergrund);
+	/* Seitenhimmel: oben der Ton der Tageszeit, nach unten in den Seitengrund. */
+	background: linear-gradient(to bottom, var(--himmel-ton) 0, var(--hintergrund) 420px)
+		var(--hintergrund) no-repeat;
 	color: var(--text);
 	font-family: var(--schrift-text);
 	font-size: 16px;

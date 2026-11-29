@@ -233,74 +233,74 @@
 	}
 	/* Blasse Töne nah am Seitengrund: Text und Karten darüber bleiben klar lesbar. */
 	.fern {
-		fill: #e8f1e9;
+		fill: color-mix(in oklab, #e8f1e9, var(--szene-ton) var(--szene-anteil));
 	}
 	.wald-fern {
-		fill: #d6e6da;
+		fill: color-mix(in oklab, #d6e6da, var(--szene-ton) var(--szene-anteil));
 	}
 	.mitte {
-		fill: #dcebdc;
+		fill: color-mix(in oklab, #dcebdc, var(--szene-ton) var(--szene-anteil));
 	}
 	.vorne {
-		fill: #cde2cc;
+		fill: color-mix(in oklab, #cde2cc, var(--szene-ton) var(--szene-anteil));
 	}
 	.kante {
 		fill: none;
-		stroke: #f4f9f2;
+		stroke: color-mix(in oklab, #f4f9f2, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 2;
 	}
 	.weg {
-		fill: #e8ecdc;
+		fill: color-mix(in oklab, #e8ecdc, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum {
-		fill: #bdd8c4;
+		fill: color-mix(in oklab, #bdd8c4, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum-licht {
-		fill: #d2e6d6;
+		fill: color-mix(in oklab, #d2e6d6, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum-schatten {
-		fill: #afcfb8;
+		fill: color-mix(in oklab, #afcfb8, var(--szene-ton) var(--szene-anteil));
 	}
 	.tanne {
-		fill: #adcdbb;
+		fill: color-mix(in oklab, #adcdbb, var(--szene-ton) var(--szene-anteil));
 	}
 	.tanne-licht {
-		fill: #c3dccd;
+		fill: color-mix(in oklab, #c3dccd, var(--szene-ton) var(--szene-anteil));
 	}
 	.stamm {
-		fill: #c3b594;
+		fill: color-mix(in oklab, #c3b594, var(--szene-ton) var(--szene-anteil));
 	}
 	.zelt {
-		fill: #f6efde;
+		fill: color-mix(in oklab, #f6efde, var(--szene-ton) var(--szene-anteil));
 	}
 	.zelt-schatten {
-		fill: #e7dabb;
+		fill: color-mix(in oklab, #e7dabb, var(--szene-ton) var(--szene-anteil));
 	}
 	.zelt-tuer {
-		fill: #a9c8c5;
+		fill: color-mix(in oklab, #a9c8c5, var(--szene-ton) var(--szene-anteil));
 	}
 	.zelt-klappe {
-		fill: #efe4c8;
+		fill: color-mix(in oklab, #efe4c8, var(--szene-ton) var(--szene-anteil));
 	}
 	.fahne,
 	.wimpel-0,
 	.drachen-b {
-		fill: #f6dc96;
+		fill: color-mix(in oklab, #f6dc96, var(--szene-ton) var(--szene-anteil));
 	}
 	.wimpel-1,
 	.drachen-a,
 	.ball {
-		fill: #f1c4b3;
+		fill: color-mix(in oklab, #f1c4b3, var(--szene-ton) var(--szene-anteil));
 	}
 	.wimpel-2,
 	.schleife {
-		fill: #b5d8dc;
+		fill: color-mix(in oklab, #b5d8dc, var(--szene-ton) var(--szene-anteil));
 	}
 	.drachen-c {
-		fill: #f7d0c2;
+		fill: color-mix(in oklab, #f7d0c2, var(--szene-ton) var(--szene-anteil));
 	}
 	.schild {
-		fill: #dcc9a2;
+		fill: color-mix(in oklab, #dcc9a2, var(--szene-ton) var(--szene-anteil));
 	}
 	.flamme {
 		fill: #f3c98f;
@@ -309,7 +309,7 @@
 		fill: #f8e2a8;
 	}
 	.stein {
-		fill: #cfd6cc;
+		fill: color-mix(in oklab, #cfd6cc, var(--szene-ton) var(--szene-anteil));
 	}
 	.stange,
 	.leine,
@@ -320,7 +320,7 @@
 	.schild-kante,
 	.ball-naht {
 		fill: none;
-		stroke: #c3b594;
+		stroke: color-mix(in oklab, #c3b594, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 3;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -330,19 +330,19 @@
 		stroke-width: 1.3;
 	}
 	.schild-kante {
-		stroke: #ece0c4;
+		stroke: color-mix(in oklab, #ece0c4, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 1.2;
 	}
 	.ball-naht {
-		stroke: #f8dcd1;
+		stroke: color-mix(in oklab, #f8dcd1, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 1.2;
 	}
 	.zaun {
-		stroke: #bdd8c4;
+		stroke: color-mix(in oklab, #bdd8c4, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 2.5;
 	}
 	.gras {
-		stroke: #b4d4b6;
+		stroke: color-mix(in oklab, #b4d4b6, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 2;
 	}
 	@media print {

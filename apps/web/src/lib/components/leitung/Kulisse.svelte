@@ -146,7 +146,15 @@
 		.join('');
 </script>
 
-<div class="kulisse" aria-hidden="true">
+<script lang="ts">
+	/*
+	 * `ruhig` (Paket 2, Designplan 29.11.): Auf Formularen und langen Listen
+	 * steht das Dorf nur als flaches Band unten, nicht hinter dem Inhalt.
+	 */
+	let { ruhig = false }: { ruhig?: boolean } = $props();
+</script>
+
+<div class="kulisse" class:ruhig aria-hidden="true">
 	<svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
 		<defs>
 			<radialGradient id="kulisse-schein" cx="0.5" cy="0.5" r="0.5">
@@ -271,6 +279,15 @@
 			height: 300px;
 		}
 	}
+	.kulisse.ruhig {
+		height: 96px;
+		mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
+	}
+	@media (min-width: 960px) {
+		.kulisse.ruhig {
+			height: 150px;
+		}
+	}
 	svg {
 		display: block;
 		width: 100%;
@@ -278,87 +295,87 @@
 	}
 	/* Blasse Töne nah am Seitengrund: Text darüber bleibt klar lesbar. */
 	.sonne {
-		fill: #f8ebc4;
+		fill: var(--szene-gestirn);
 	}
 	.alpen {
-		fill: #eaf2f2;
+		fill: color-mix(in oklab, #eaf2f2, var(--szene-ton) var(--szene-anteil));
 	}
 	.schnee {
-		fill: #f7fbfa;
+		fill: color-mix(in oklab, #f7fbfa, var(--szene-ton) var(--szene-anteil));
 	}
 	.wald-fern {
-		fill: #d3e4e1;
+		fill: color-mix(in oklab, #d3e4e1, var(--szene-ton) var(--szene-anteil));
 	}
 	.gehoelz {
-		fill: #cde0dc;
+		fill: color-mix(in oklab, #cde0dc, var(--szene-ton) var(--szene-anteil));
 	}
 	.mitte {
-		fill: #d8e8e5;
+		fill: color-mix(in oklab, #d8e8e5, var(--szene-ton) var(--szene-anteil));
 	}
 	.vorne {
-		fill: #c6ddd9;
+		fill: color-mix(in oklab, #c6ddd9, var(--szene-ton) var(--szene-anteil));
 	}
 	.weg {
-		fill: #e2ebe5;
+		fill: color-mix(in oklab, #e2ebe5, var(--szene-ton) var(--szene-anteil));
 	}
 	.kante {
 		fill: none;
-		stroke: #f2f7f5;
+		stroke: color-mix(in oklab, #f2f7f5, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 2;
 		opacity: 0.9;
 	}
 	.bau-fern {
-		fill: #c4dad6;
+		fill: color-mix(in oklab, #c4dad6, var(--szene-ton) var(--szene-anteil));
 	}
 	.dach-fern {
-		fill: #b6cfcb;
+		fill: color-mix(in oklab, #b6cfcb, var(--szene-ton) var(--szene-anteil));
 	}
 	.bau {
-		fill: #aecbc7;
+		fill: color-mix(in oklab, #aecbc7, var(--szene-ton) var(--szene-anteil));
 	}
 	.bau-licht {
-		fill: #bcd5d1;
+		fill: color-mix(in oklab, #bcd5d1, var(--szene-ton) var(--szene-anteil));
 	}
 	.dach {
-		fill: #9dbcb8;
+		fill: color-mix(in oklab, #9dbcb8, var(--szene-ton) var(--szene-anteil));
 	}
 	.dach-licht {
-		fill: #b0cbc7;
+		fill: color-mix(in oklab, #b0cbc7, var(--szene-ton) var(--szene-anteil));
 	}
 	.tanne {
-		fill: #a9c7c2;
+		fill: color-mix(in oklab, #a9c7c2, var(--szene-ton) var(--szene-anteil));
 	}
 	.tanne-licht {
-		fill: #bdd6d1;
+		fill: color-mix(in oklab, #bdd6d1, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum {
-		fill: #b2cfca;
+		fill: color-mix(in oklab, #b2cfca, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum-licht {
-		fill: #c7ddd9;
+		fill: color-mix(in oklab, #c7ddd9, var(--szene-ton) var(--szene-anteil));
 	}
 	.baum-schatten {
-		fill: #a5c4bf;
+		fill: color-mix(in oklab, #a5c4bf, var(--szene-ton) var(--szene-anteil));
 	}
 	.stamm {
-		fill: #a3bbb5;
+		fill: color-mix(in oklab, #a3bbb5, var(--szene-ton) var(--szene-anteil));
 	}
 	/* Warmes Licht in den Fenstern: Am Abend wird geplant. */
 	.fenster {
-		fill: #f6dc96;
+		fill: color-mix(in oklab, #f6dc96, var(--szene-ton) var(--szene-anteil));
 	}
 	.uhr {
-		fill: #e9f1ef;
+		fill: color-mix(in oklab, #e9f1ef, var(--szene-ton) var(--szene-anteil));
 	}
 	.tuer {
-		fill: #93b6b2;
+		fill: color-mix(in oklab, #93b6b2, var(--szene-ton) var(--szene-anteil));
 	}
 	.kreuz,
 	.mast,
 	.zaun,
 	.gras {
 		fill: none;
-		stroke: #a3bfbb;
+		stroke: color-mix(in oklab, #a3bfbb, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 3;
 		stroke-linecap: round;
 	}
@@ -366,11 +383,11 @@
 		stroke-width: 2;
 	}
 	.zaun {
-		stroke: #b4d0cc;
+		stroke: color-mix(in oklab, #b4d0cc, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 2.5;
 	}
 	.gras {
-		stroke: #b0ccc7;
+		stroke: color-mix(in oklab, #b0ccc7, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 1.8;
 	}
 	@media print {

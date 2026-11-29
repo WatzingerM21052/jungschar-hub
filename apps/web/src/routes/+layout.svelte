@@ -19,11 +19,14 @@
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
 	import Feier from '#lib/components/Feier.svelte';
+	import { tageszeitAmDokument } from '#lib/tageszeitDokument.ts';
 
 	let { children }: LayoutProps = $props();
 
 	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
 	$effect(() => pwaStarten());
+	// Paket 2 (Designplan 29.11.): Tageszeit am <html> für Seitenhimmel und Szenen.
+	$effect(() => tageszeitAmDokument());
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
