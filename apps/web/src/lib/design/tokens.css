@@ -257,7 +257,6 @@
 	box-sizing: border-box;
 }
 
-html,
 /*
  * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
  * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
@@ -335,6 +334,7 @@ html,
 	}
 }
 
+html,
 body {
 	margin: 0;
 	/* Seitenhimmel: oben der Ton der Tageszeit, nach unten in den Seitengrund. */
