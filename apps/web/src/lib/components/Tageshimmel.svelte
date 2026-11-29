@@ -582,9 +582,10 @@
 
 		<!-- ferner Kamm mit Wald, Dorf und Kirche -->
 		<path d={fern.flaeche} fill="url(#fern-{uid})" />
-		<path d={fern.wald} fill={l.fernWald} />
-		<!-- Kammlinie hinter Dorf und Kirche, nie durch die Gebäude -->
+		<!-- Kammlinien immer direkt nach der Hügelfläche: Wald, Dorf und Kirche
+		     stehen davor, keine Linie läuft durch Bäume oder Gebäude. -->
 		<path class="kante" d={fern.kante} stroke={l.licht} opacity="0.55" />
+		<path d={fern.wald} fill={l.fernWald} />
 		<g>
 			{#each HAEUSER as hs, i (i)}
 				<path d={hs.kamin} fill={kirchenDach} />
@@ -621,9 +622,9 @@
 
 		<!-- Zwischenhügel mit Waldstücken -->
 		<path d={zwischen.flaeche} fill="url(#zwischen-{uid})" />
+		<path class="kante" d={zwischen.kante} stroke={l.licht} opacity="0.5" />
 		<path d={zwischen.wald} fill={mische(l.tanne, l.fern, 0.25)} />
 		<path d={zwischen.gehoelz} fill={mische(l.baum, l.fern, 0.35)} />
-		<path class="kante" d={zwischen.kante} stroke={l.licht} opacity="0.5" />
 
 		<!-- mittlerer Hügel: Felder, Hecken, Hof, Obstbaumreihe -->
 		<path d={mitte.flaeche} fill="url(#mitte-{uid})" />
