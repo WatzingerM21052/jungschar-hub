@@ -7,7 +7,8 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import type { Fundstueck } from '#lib/demo/fundbuero.ts';
+	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import {
 		demo,
 		fundAustragen,
@@ -31,6 +32,7 @@
 		if (umkehr) melden(`${f.was} ist ausgetragen.`, { rueckgaengig: umkehr });
 	}
 	const datum = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long' });
+	const heute = tagSchluessel(new Date());
 </script>
 
 <svelte:head><title>Fundbüro · Jungschar-Hub</title></svelte:head>
@@ -62,7 +64,8 @@
 		<li class="karte">
 			<!-- Illustration des Gegenstands, bis es Fotos gibt (Brief §13.3: nie Personen). -->
 			<img class="bild" src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
-			<div class="text">
+			<!-- Paket 4: Die Angaben stehen auf einem Papier-Anhänger, der am Fundstück hängt. -->
+			<div class="text anhaenger">
 				<div class="titelzeile">
 					<h2>{f.was}</h2>
 					{#if leitung}
@@ -74,6 +77,7 @@
 						/>
 					{/if}
 				</div>
+				<p class="seit">{liegtSeit(f.gefunden, heute)}</p>
 				<p>{f.beschreibung}</p>
 				<p class="leise">{f.wo} · gefunden am {datum.format(new Date(f.gefunden + 'T12:00'))}</p>
 			</div>
@@ -154,6 +158,49 @@
 	.karte :global(.unten) {
 		margin-top: auto;
 	}
+	/*
+	 * Kofferanhänger aus Papier (Paket 4): warmer Karton, gestanztes Loch und
+	 * eine Schnur hinauf zum Bild. Ohne clip-path, damit das ⋯-Menü nicht
+	 * abgeschnitten wird.
+	 */
+	.anhaenger {
+		position: relative;
+		padding: var(--abstand-4) var(--abstand-3) var(--abstand-3);
+		border: 1px solid #e6dabd;
+		border-radius: 4px 4px var(--radius-mittel) var(--radius-mittel);
+		background: #fbf5e6;
+	}
+	.anhaenger::before {
+		content: '';
+		position: absolute;
+		top: 7px;
+		left: 50%;
+		width: 9px;
+		height: 9px;
+		margin-left: -4.5px;
+		border-radius: 50%;
+		border: 1.5px solid #d8c69c;
+		background: var(--flaeche);
+	}
+	.anhaenger::after {
+		content: '';
+		position: absolute;
+		top: calc(-1 * var(--abstand-3) - 1px);
+		left: 50%;
+		width: 1.5px;
+		height: calc(var(--abstand-3) + 9px);
+		margin-left: -0.75px;
+		background: #b9a77d;
+	}
+	.seit {
+		align-self: flex-start;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: #f1e5c6;
+		color: #6b5526;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+	}
 	.titelzeile {
 		display: flex;
 		align-items: center;
@@ -181,8 +228,17 @@
 			aspect-ratio: 1;
 			padding: 6px;
 		}
-		.text {
-			padding: 0;
+		/* Am Handy hängt der Anhänger neben dem Bild: ohne Schnur, Loch links. */
+		.anhaenger {
+			padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) var(--abstand-5);
+		}
+		.anhaenger::before {
+			top: 50%;
+			left: 10px;
+			margin: -4.5px 0 0;
+		}
+		.anhaenger::after {
+			display: none;
 		}
 		.karte > :global(.unten),
 		.karte > .status {
