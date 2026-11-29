@@ -112,13 +112,14 @@ test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtig
 
 	// Reiter „Minis“: Elias hat eine Abwesenheit.
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
+	// User 30.11.: Karten sind kompakt, die Abwesenheit steht im Detail-Dialog.
+	await page
+		.getByRole('region', { name: 'Alle Minis' })
+		.getByRole('button', { name: 'Elias', exact: true })
+		.first()
+		.click();
 	await expect(
-		page
-			.getByRole('region', { name: 'Alle Minis' })
-			.getByRole('listitem')
-			.filter({ hasText: 'Elias' })
-			.first()
-			.getByText('1 Abwesenheit')
+		page.getByRole('dialog', { name: 'Elias' }).getByText('1 Abwesenheit')
 	).toBeVisible();
 });
 
@@ -185,6 +186,11 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 test('Verlauf: Leitung filtert und sucht, Zurück auf „Minis“ (P9f2b)', async ({ page }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Minis' }).check();
+	// Wunschliste 30.11.: Der Verlauf steht im Detail-Dialog der Mini-Karte.
+	await page
+		.getByRole('region', { name: 'Alle Minis' })
+		.getByRole('button', { name: 'Elias', exact: true })
+		.click();
 	await page.getByRole('link', { name: 'Verlauf von Elias' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verlauf von Elias');
 	await expect(page.getByText(/Mini seit|Dienste?/).first()).toBeVisible();

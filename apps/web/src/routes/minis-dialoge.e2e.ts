@@ -41,7 +41,12 @@ function tagIn(tage: number): string {
 const offenerDialog = (page: Page, name?: string | RegExp) =>
 	name === undefined
 		? page.locator('dialog[open]').last()
-		: page.locator('dialog[open]').filter({ has: page.locator('h2', { hasText: name }) });
+		: // .last(): bei verschachtelten Dialogen (z. B. „Vor dem Dienst“ → „Text zurücksetzen?“)
+			// enthält der äußere den inneren; der innerste steht im DOM zuletzt.
+			page
+				.locator('dialog[open]')
+				.filter({ has: page.locator('h2', { hasText: name }) })
+				.last();
 
 async function ohneUeberstand(page: Page, dialog: Locator = offenerDialog(page)) {
 	await expect(dialog).toBeVisible();
@@ -271,7 +276,9 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 	// P9f2b Block 1: Gewandgröße (mittel).
 	await pruefen(page, () => menue('Gewandgröße ändern'), 'Gewandgröße von Elias', 'mittel');
 	// Review K8: „Text zurücksetzen?“ (klein) ist erst nach einem eigenen Text erreichbar.
-	const einstellungen = page.getByRole('region', { name: 'Einstellungen' });
+	// User 30.11.: „Vor dem Dienst“ ist ein Dialog hinter einem Knopf.
+	await page.getByRole('button', { name: /^Vor dem Dienst/ }).click();
+	const einstellungen = page.getByRole('dialog', { name: 'Vor dem Dienst' });
 	await einstellungen.getByRole('textbox', { name: 'Text der Karte' }).fill('Bitte pünktlich.');
 	await einstellungen.getByRole('button', { name: 'Speichern' }).click();
 	await pruefen(
@@ -280,6 +287,8 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 		'Text zurücksetzen?',
 		'klein'
 	);
+	await einstellungen.getByRole('button', { name: 'Fertig', exact: true }).click();
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
 
 	// Nichts geändert: dieselbe Zahl an „Heute (n)“, dieselben Abschnitte.
 	await page.getByRole('radio', { name: /^Heute/ }).check();

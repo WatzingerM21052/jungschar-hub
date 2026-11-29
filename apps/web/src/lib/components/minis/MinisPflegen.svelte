@@ -320,6 +320,16 @@
 		return !!umkehr;
 	}
 
+	let vorDienstOffen = $state(false);
+	// Detail-Dialog je Mini (Wunschliste 30.11.).
+	let detailId = $state<string | null>(null);
+	let detailOffen = $state(false);
+	const detailMini = $derived(detailId ? minis.find((x) => x.id === detailId) : undefined);
+	function detailOeffnen(id: string) {
+		detailId = id;
+		detailOffen = true;
+	}
+
 	// Geschwister verbinden: Auswahl eines anderen Minis.
 	let verbindenOffen = $state(false);
 	let verbindenMini = $state('');
@@ -550,16 +560,15 @@
 </script>
 
 {#snippet karte(m: Mini)}
-	{@const g = geschwister(m.id)}
-	{@const zeiten = zeitraeumeVon(m.id).length}
-	{@const n = dienste.get(m.id) ?? 0}
-	{@const nichtDa = zaehlung.get(m.id)?.nichtDa ?? 0}
-	{@const v = vergleich(n, schnitt)}
 	{@const team = teamVon(m.id)}
 	{@const farbe = teamFarbe(team)}
 	{@const gewand = demo.minisMerkmale[m.id]?.gewand}
+	<!--
+		Wunschliste 30.11.: Die Karte zeigt nur Name, Team und Gewand. Ein Klick
+		öffnet den Detail-Dialog mit Diensten, Zeiten, Geschwistern und Verlauf.
+	-->
 	<li
-		class="zeile"
+		class="zeile kompakt"
 		class:obermini={m.obermini}
 		class:neu={m.inVorbereitung}
 		style:--team={farbe.farbe}
@@ -567,27 +576,18 @@
 	>
 		<span class="avatar" aria-hidden="true">{initiale(m.name)}</span>
 		<div class="wer">
-			<a class="name" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}">{m.name}</a>
-			<span class="marken">
-				{#if m.obermini}<span class="marke obermini"
-						><Icon name="shield-check" groesse="0.95em" /> Obermini</span
-					>{/if}
-				{#if m.inVorbereitung}<span class="marke vorbereitung">+ in Vorbereitung</span>{/if}
-			</span>
+			<button
+				type="button"
+				class="name oeffnen"
+				aria-haspopup="dialog"
+				onclick={() => detailOeffnen(m.id)}>{m.name}</button
+			>
 			<span class="unter"
 				>{#if team}Team {team}{TRENNER}{/if}<span class:fehlt={!gewand}
 					>Gewand: {gewandText(gewand)}</span
 				></span
 			>
-			{#if g.length || zeiten}
-				<span class="leise">
-					{#if g.length}Geschwister: {liste(g.map(name))}{handVerbunden(m.id)
-							? ' (von Hand verbunden)'
-							: ''}{/if}{#if g.length && zeiten}
-						·
-					{/if}{#if zeiten}{zeiten === 1 ? '1 Abwesenheit' : `${zeiten} Abwesenheiten`}{/if}
-				</span>
-			{/if}
+			<!-- Ausnahme: ein bevorstehender Abschied bleibt auf der Karte sichtbar. -->
 			{#if hoertAuf(m.id)}
 				<span class="abschied"
 					><MinisStatus ton="wartet" text="Hört auf ab {tagMonat(hoertAuf(m.id)!)}" /></span
@@ -595,25 +595,77 @@
 			{:else if gemeldet.has(m.id)}
 				<span class="abschied"><MinisStatus ton="wartet" text="Abschied gemeldet" /></span>
 			{/if}
-			{#if !m.inVorbereitung}
-				<span class="gerecht">
-					<span class="balken" aria-hidden="true"
-						><span class="fuellung ist-{v}" style:width={prozent(n)}></span><span
-							class="mittel"
-							style:left={prozent(schnitt)}
-						></span></span
-					>
-					<span class="dienste">{diensteJahrText(n)}</span>
-					<span class="vergleich ist-{v}"
-						><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
-					>
-					{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
-				</span>
-			{/if}
-			<span class="zuletzt">{dranText(dran.get(m.id), tagFest)}</span>
 		</div>
-		<MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} />
+		<span class="menue-platz"><MehrMenue bezeichnung={m.name} eintraege={eintraege(m)} /></span>
 	</li>
+{/snippet}
+
+{#snippet details(m: Mini)}
+	{@const g = geschwister(m.id)}
+	{@const zeiten = zeitraeumeVon(m.id).length}
+	{@const n = dienste.get(m.id) ?? 0}
+	{@const nichtDa = zaehlung.get(m.id)?.nichtDa ?? 0}
+	{@const v = vergleich(n, schnitt)}
+	<div class="detail">
+		{#if m.obermini || m.inVorbereitung || hoertAuf(m.id) || gemeldet.has(m.id)}
+			<span class="marken">
+				{#if m.obermini}<span class="marke obermini"
+						><Icon name="shield-check" groesse="0.95em" /> Obermini</span
+					>{/if}
+				{#if m.inVorbereitung}<span class="marke vorbereitung">+ in Vorbereitung</span>{/if}
+				{#if hoertAuf(m.id)}
+					<MinisStatus ton="wartet" text="Hört auf ab {tagMonat(hoertAuf(m.id)!)}" />
+				{:else if gemeldet.has(m.id)}
+					<MinisStatus ton="wartet" text="Abschied gemeldet" />
+				{/if}
+			</span>
+		{/if}
+		<dl class="fakten">
+			{#if !m.inVorbereitung}
+				<div>
+					<dt>Dienste</dt>
+					<dd class="gerecht">
+						<span class="balken" aria-hidden="true"
+							><span class="fuellung ist-{v}" style:width={prozent(n)}></span><span
+								class="mittel"
+								style:left={prozent(schnitt)}
+							></span></span
+						>
+						<span class="dienste">{diensteJahrText(n)}</span>
+						<span class="vergleich ist-{v}"
+							><Icon name={vergleichIcon[v]} groesse="0.95em" />{vergleichWort[v]}</span
+						>
+						{#if nichtDa > 0}<span class="nicht-da">{nichtDaText(nichtDa)}</span>{/if}
+					</dd>
+				</div>
+			{/if}
+			<div>
+				<dt>Dran</dt>
+				<dd class="zuletzt">{dranText(dran.get(m.id), tagFest)}</dd>
+			</div>
+			<div>
+				<dt>Abwesend</dt>
+				<dd>
+					{zeiten === 0
+						? 'keine Abwesenheit eingetragen'
+						: zeiten === 1
+							? '1 Abwesenheit'
+							: `${zeiten} Abwesenheiten`}
+				</dd>
+			</div>
+			{#if g.length}
+				<div>
+					<dt>Geschwister</dt>
+					<dd>
+						{liste(g.map(name))}{handVerbunden(m.id) ? ' (von Hand verbunden)' : ''}
+					</dd>
+				</div>
+			{/if}
+		</dl>
+		<a class="verlauf-link" href={verlaufPfad(m.id)} aria-label="Verlauf von {m.name}"
+			>Verlauf ansehen <Icon name="chevron-right" groesse="1em" /></a
+		>
+	</div>
 {/snippet}
 
 <!--
@@ -753,6 +805,17 @@
 					onclick={() => (sakristeiOffen = true)}>Bestand ansehen und pflegen</button
 				>
 			</section>
+			<!-- User 30.11.: „Vor dem Dienst“ als Dialog hinter einem schlanken Knopf statt als Block unten. -->
+			<button
+				type="button"
+				class="glas-karte vor-dienst-knopf"
+				aria-haspopup="dialog"
+				onclick={() => (vorDienstOffen = true)}
+				><Icon name="einstellungen" groesse={18} /><span
+					><b>Vor dem Dienst</b><span class="leise-text">Karte für die Familien anpassen</span
+					></span
+				><Icon name="chevron-right" groesse={18} /></button
+			>
 		</aside>
 
 		<section class="alle" aria-label="Alle Minis">
@@ -854,15 +917,36 @@
 	</div>
 </div>
 
-<section class="glas-karte einstellungen" aria-labelledby="einstellungen-{uid}">
-	<h2 class="ueberzeile" id="einstellungen-{uid}">Einstellungen</h2>
-	<h3 class="unter-titel">Vor dem Dienst</h3>
-	<p class="leise-text">
-		Diese Karte sehen die Familien ab dem Sonntag vor ihrer Dienstwoche, mit Gewandgröße und
-		Obermini.
-	</p>
+<Bestaetigung
+	bind:offen={vorDienstOffen}
+	titel="Vor dem Dienst"
+	groesse="gross"
+	icon="einstellungen"
+	erklaerung="Diese Karte sehen die Familien ab dem Sonntag vor ihrer Dienstwoche, mit Gewandgröße und Obermini."
+	abbrechen={false}
+	bestaetigenText="Fertig"
+	onbestaetigen={() => {}}
+>
 	<VorDienstEinstellung text={demo.minisVorDienstText} onspeichern={vorDienstSpeichern} />
-</section>
+</Bestaetigung>
+
+{#if detailMini}
+	{@const dTeam = teamVon(detailMini.id)}
+	<Bestaetigung
+		bind:offen={detailOffen}
+		titel={detailMini.name}
+		groesse="mittel"
+		icon="user"
+		erklaerung="{dTeam ? `Team ${dTeam}${TRENNER}` : ''}Gewand: {gewandText(
+			demo.minisMerkmale[detailMini.id]?.gewand
+		)}"
+		abbrechen={false}
+		bestaetigenText="Fertig"
+		onbestaetigen={() => {}}
+	>
+		{@render details(detailMini)}
+	</Bestaetigung>
+{/if}
 
 {#if teamWahl}
 	<TeamDialog
@@ -1447,6 +1531,77 @@
 		background: var(--glas);
 		box-shadow: 0 8px 20px -16px rgba(11, 74, 80, 0.5);
 	}
+	/* Kompakte Karte (Wunschliste 30.11.): ganze Karte öffnet die Details. */
+	.zeile.kompakt {
+		position: relative;
+		align-items: center;
+		transition: border-color 0.15s ease;
+	}
+	.zeile.kompakt:hover {
+		border-top-color: var(--akzent);
+		border-right-color: var(--akzent);
+		border-bottom-color: var(--akzent);
+	}
+	button.oeffnen {
+		font: inherit;
+		font-weight: 700;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--text);
+		text-align: start;
+		cursor: pointer;
+	}
+	button.oeffnen::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	button.oeffnen:focus-visible {
+		outline: none;
+	}
+	.zeile.kompakt:has(button.oeffnen:focus-visible) {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
+	}
+	.menue-platz {
+		position: relative;
+		z-index: 1;
+	}
+	.detail {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.fakten {
+		margin: 0;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.fakten > div {
+		display: grid;
+		grid-template-columns: 7.5em minmax(0, 1fr);
+		gap: var(--abstand-3);
+		align-items: baseline;
+		padding-bottom: var(--abstand-2);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.fakten dt {
+		font-size: var(--text-klein);
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.fakten dd {
+		margin: 0;
+	}
+	.verlauf-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		font-weight: 700;
+	}
 	.zeile.neu {
 		border-left-style: dashed;
 		border-left-color: var(--obermini-gold);
@@ -1541,12 +1696,29 @@
 		color: var(--text-leise);
 		font-size: 14px;
 	}
-	/* P9b/P9f2b: Einstellungen unter der Liste (Karte „Vor dem Dienst“). */
-	.einstellungen {
+	/* Knopf „Vor dem Dienst“ unter der Sakristei (User 30.11.). */
+	.vor-dienst-knopf {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		width: 100%;
+		min-height: 56px;
+		font: inherit;
+		text-align: start;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.vor-dienst-knopf > span {
+		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
-		margin-top: var(--abstand-6);
+	}
+	.vor-dienst-knopf :global(svg) {
+		flex: none;
+		color: var(--akzent);
+	}
+	.vor-dienst-knopf:hover {
+		border-color: var(--akzent);
 	}
 	.ueberzeile {
 		margin: 0;
@@ -1556,13 +1728,6 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--akzent-dunkel);
-	}
-	.unter-titel {
-		margin: var(--abstand-1) 0 0;
-		font-size: var(--text-h3);
-	}
-	.einstellungen > .leise-text {
-		max-width: 720px;
 	}
 	.leise {
 		flex-basis: 100%;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -649,6 +649,13 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 	});
 });
 
+/** Öffnet den Detail-Dialog einer Mini-Karte und liest einen Teil daraus (Wunschliste 30.11.). */
+async function detailText(karte: HTMLElement, wahl: string): Promise<string> {
+	karte.querySelector<HTMLButtonElement>('button.name')!.click();
+	await expect.poll(() => document.querySelector(`dialog[open] ${wahl}`)).not.toBeNull();
+	return document.querySelector(`dialog[open] ${wahl}`)!.textContent ?? '';
+}
+
 describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 	it('Reiter „Minis“: jede Karte sagt „Zuletzt dran“ statt eines Wochenbands', async () => {
 		anmelden('minis');
@@ -665,13 +672,16 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 			const m = alleMinis().find((x) => x.name === name)!;
 			const d = dran.get(m.id);
 			// Das Datum hält mit geschützten Leerzeichen zusammen.
-			const text = z.querySelector('.zuletzt')!.textContent!.replaceAll('\u00a0', ' ');
+			expect(z.querySelector('.zuletzt')).toBeNull();
+			const text = (await detailText(z, '.zuletzt')).replaceAll(' ', ' ');
 			if (d?.zuletzt) {
 				mitDatum++;
 				expect(text).toContain(`Zuletzt dran: ${formatTag(d.zuletzt)}`);
 			} else expect(text).toMatch(/^Noch kein Dienst/);
 			if (d?.naechster) expect(text).toContain(` · nächster: ${formatTag(d.naechster)}`);
 			else expect(text).not.toContain('nächster');
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 		}
 		// Die Testdaten haben vergangene Dienste: Die Zeile ist nicht überall leer.
 		expect(mitDatum).toBeGreaterThan(0);
@@ -688,9 +698,14 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 		for (const z of zeilen()) {
 			const name = z.querySelector('.name')!.textContent!.trim();
 			const m = alleMinis().find((x) => x.name === name)!;
-			const gerecht = z.querySelector('.gerecht');
+			// Wunschliste 30.11.: Der Balken steht im Detail-Dialog.
+			expect(z.querySelector('.gerecht')).toBeNull();
+			await detailText(z, '.detail');
+			const gerecht = document.querySelector('dialog[open] .gerecht');
 			if (m.inVorbereitung) {
 				expect(gerecht).toBeNull();
+				await userEvent.keyboard('{Escape}');
+				await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 				continue;
 			}
 			expect(gerecht!.textContent).toMatch(/\d+ Dienste? in 12 Monaten/);
@@ -698,11 +713,13 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 			// Farbe + Icon + Wort: die Marke trägt ein Icon.
 			expect(gerecht!.querySelector('.vergleich svg')).not.toBeNull();
 			// Die Marke steht in ihrer Zeile (früher sprang „im Schnitt“ mit der Klasse des Strichs heraus).
-			const zeile = z.getBoundingClientRect();
+			const zeile = gerecht!.parentElement!.getBoundingClientRect();
 			const marke = gerecht!.querySelector('.vergleich')!.getBoundingClientRect();
 			expect(marke.top).toBeGreaterThanOrEqual(zeile.top);
 			expect(marke.bottom).toBeLessThanOrEqual(zeile.bottom);
 			expect(marke.height).toBeLessThan(40);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 		}
 		await expect
 			.element(page.getByRole('button', { name: 'Nach Name' }))

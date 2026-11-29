@@ -58,7 +58,12 @@ test('Leitung: Reiter „Minis“ zeigt die Dienste je Mini mit Wort (P9f1)', as
 	await direktAls(page, 'minis', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
 	await expect(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
-	await expect(page.getByText(/\d+ Dienste? in 12 Monaten/).first()).toBeVisible();
+	// User 30.11.: Karten sind kompakt, die Dienste stehen im Detail-Dialog des Minis.
+	await page.getByRole('region', { name: 'Alle Minis' }).locator('button.oeffnen').first().click();
+	const detail = page.locator('dialog[open]').last();
+	await expect(detail.getByText(/\d+ Dienste? in 12 Monaten/)).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Seltener zuerst' }).click();
 	await expect(page.getByRole('button', { name: 'Seltener zuerst' })).toHaveAttribute(
 		'aria-pressed',

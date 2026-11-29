@@ -23,6 +23,12 @@ const zeile = (name: string) =>
 		.filter({ hasText: name })
 		.first();
 
+// Wunschliste 30.11.: Die Karte zeigt nur Name, Team, Gewand; der Rest steht im Detail-Dialog.
+const details = async (name: string) => {
+	await zeile(name).getByRole('button', { name, exact: true }).click();
+	return dialog(name);
+};
+
 beforeEach(() => {
 	demoZuruecksetzen();
 	anmelden('minis');
@@ -56,7 +62,7 @@ describe('Minis pflegen', () => {
 		await menue('Theo').click();
 		await page.getByRole('button', { name: 'Als Obermini markieren' }).click();
 		expect(demo.minisMerkmale['k-theo']?.obermini).toBe(true);
-		await expect.element(zeile('Theo').getByText('Obermini')).toBeVisible();
+		await expect.element((await details('Theo')).getByText('Obermini')).toBeVisible();
 	});
 
 	it('wer in Vorbereitung ist, wird kein Obermini', async () => {
@@ -77,8 +83,9 @@ describe('Minis pflegen', () => {
 		expect(demo.minisFamilien['k-elias']).toBeDefined();
 		expect(demo.minisFamilien['k-elias']).toBe(demo.minisFamilien['k-theo']);
 		await expect
-			.element(zeile('Elias').getByText('Geschwister: Theo (von Hand verbunden)'))
+			.element((await details('Elias')).getByText('Theo (von Hand verbunden)'))
 			.toBeVisible();
+		await userEvent.keyboard('{Escape}');
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Geschwister-Verbindung lösen' }).click();
 		expect(demo.minisFamilien).toEqual({});
@@ -203,7 +210,9 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 	it('Einstellungen: Text der Karte speichern', async () => {
 		meldungen.liste = [];
 		await render(MinisPflegen);
-		const teil = page.getByRole('region', { name: 'Einstellungen' });
+		// User 30.11.: als Dialog hinter dem Knopf „Vor dem Dienst“.
+		await page.getByRole('button', { name: /^Vor dem Dienst/ }).click();
+		const teil = dialog('Vor dem Dienst');
 		await teil.getByRole('textbox', { name: 'Text der Karte' }).fill('Bitte pünktlich.');
 		await teil.getByRole('button', { name: 'Speichern' }).click();
 		expect(demo.minisVorDienstText).toBe('Bitte pünktlich.');
@@ -214,10 +223,12 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 describe('P9f2b §4.2: Verlauf aus der Mini-Liste', () => {
 	it('der Name ist ein Link auf den Verlauf, auch bei Ehemaligen; ⋯ hat „Verlauf“', async () => {
 		await render(MinisPflegen);
-		const link = page.getByRole('link', { name: 'Verlauf von Elias' });
+		// Wunschliste 30.11.: Der Link steht im Detail-Dialog.
+		const link = (await details('Elias')).getByRole('link', { name: 'Verlauf von Elias' });
 		await expect.element(link).toBeVisible();
 		expect(link.element().getAttribute('href')).toMatch(/\/leitung\/minis\/verlauf\/k-elias$/);
 		expect(link.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		await userEvent.keyboard('{Escape}');
 		await menue('Theo').click();
 		await expect.element(page.getByRole('button', { name: 'Verlauf' })).toBeVisible();
 		await userEvent.keyboard('{Escape}');
