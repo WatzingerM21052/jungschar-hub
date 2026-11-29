@@ -47,3 +47,19 @@ describe('Spiel-Detailseite: Schritt für Schritt (Entwurfsrunde 30.11.)', () =>
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 });
+
+describe('Spiel-Detailseite: Sprung über die Stationen (User 30.11.)', () => {
+	it('ein Klick auf eine Station springt zu ihrem Schritt', async () => {
+		const ablauf = schritte(spiel);
+		await render(Seite, props);
+		await page.getByRole('button', { name: 'Schritt für Schritt' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('button', { name: `Zu Schritt ${ablauf.length}` }).click();
+		await expect
+			.element(dialog.getByText(`Schritt ${ablauf.length} von ${ablauf.length}`))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole('button', { name: `Zu Schritt ${ablauf.length}` }))
+			.toHaveAttribute('aria-current', 'step');
+	});
+});

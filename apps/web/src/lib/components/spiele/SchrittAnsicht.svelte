@@ -98,18 +98,35 @@
 		</button>
 	</div>
 
-	<svg class="pfad" viewBox="0 0 300 44" aria-hidden="true">
-		<path d={weg} class="wegspur" />
+	<!-- User 30.11.: Die Stationen sind anklickbar und springen zum Schritt. -->
+	<div class="pfad">
+		<svg viewBox="0 0 300 44" aria-hidden="true">
+			<path d={weg} class="wegspur" />
+			{#each stationen as s, i (i)}
+				<circle
+					cx={s.x}
+					cy={s.y}
+					r={i === nr ? 9 : 6}
+					class={['station', { fertig: i < nr, jetzt: i === nr }]}
+				/>
+				{#if i === nr}<circle cx={s.x} cy={s.y} r="14" class="ring" />{/if}
+			{/each}
+		</svg>
 		{#each stationen as s, i (i)}
-			<circle
-				cx={s.x}
-				cy={s.y}
-				r={i === nr ? 9 : 6}
-				class={['station', { fertig: i < nr, jetzt: i === nr }]}
-			/>
-			{#if i === nr}<circle cx={s.x} cy={s.y} r="14" class="ring" />{/if}
+			<button
+				type="button"
+				class="sprung"
+				style:left="{(s.x / 300) * 100}%"
+				style:top="{(s.y / 44) * 100}%"
+				aria-label="Zu Schritt {i + 1}"
+				aria-current={i === nr ? 'step' : undefined}
+				onclick={() => {
+					richtung = i < nr ? -1 : 1;
+					nr = i;
+				}}
+			></button>
 		{/each}
-	</svg>
+	</div>
 	<p class="stand">Schritt {nr + 1} von {schritte.length}</p>
 
 	<div class="buehne" onpointerdown={runter} onpointerup={hoch} role="presentation">
@@ -195,11 +212,32 @@
 		cursor: pointer;
 	}
 	.pfad {
+		position: relative;
+		margin: var(--abstand-3) var(--abstand-4) 0;
+	}
+	.pfad svg {
 		display: block;
 		width: 100%;
-		height: 52px;
-		margin-top: var(--abstand-3);
-		padding: 0 var(--abstand-4);
+		aspect-ratio: 300 / 44;
+	}
+	/* Unsichtbare 44-px-Fläche über jeder Station; der Punkt selbst ist im SVG. */
+	.sprung {
+		position: absolute;
+		width: 44px;
+		height: 44px;
+		margin: -22px 0 0 -22px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		cursor: pointer;
+	}
+	.sprung:hover:not([aria-current]) {
+		background: rgb(201 165 110 / 0.18);
+	}
+	.sprung:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: -6px;
 	}
 	.wegspur {
 		fill: none;
