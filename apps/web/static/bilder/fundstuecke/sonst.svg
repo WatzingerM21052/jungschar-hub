@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><path d="M40 86h120v64a8 8 0 0 1 -8 8h-104a8 8 0 0 1 -8 -8z" fill="#cdb07a"/><path d="M32 66h136v24h-136z" fill="#a17d49"/><rect x="84" y="78" width="32" height="14" rx="4" fill="#6e5226"/><path d="M52 104v40M148 104v40" stroke="#a17d49" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+	<!-- Turnbeutel als Platzhalter für Fundstücke ohne eigenes Bild (Griffpunkt 100/14) -->
+	<defs>
+		<linearGradient id="t" x1="0" x2="1">
+			<stop offset="0" stop-color="#5e9ea3" />
+			<stop offset="0.6" stop-color="#3f7f86" />
+			<stop offset="1" stop-color="#2e6268" />
+		</linearGradient>
+	</defs>
+	<!-- Kordeln -->
+	<path d="M100 14 L58 60 M100 14 L142 60" stroke="#e9dcc0" stroke-width="3.5" stroke-linecap="round" />
+	<path d="M100 14 L52 172 M100 14 L148 172" stroke="#e9dcc0" stroke-width="3" stroke-linecap="round" opacity="0.35" />
+	<circle cx="100" cy="15" r="5" fill="#d8c8a6" />
+	<!-- Beutel -->
+	<path d="M56 58 Q100 48 144 58 L152 170 Q152 182 140 182 L60 182 Q48 182 48 170 Z" fill="url(#t)" />
+	<!-- Raffung oben -->
+	<path d="M56 58 Q100 48 144 58 L145 70 Q100 62 55 70 Z" fill="#2b5a5f" />
+	<path d="M64 60 l2 10 M76 57 l1.5 10 M88 55 l1 10 M100 54 v10 M112 55 l-1 10 M124 57 l-1.5 10 M136 60 l-2 10" stroke="#5e9ea3" stroke-width="1.4" />
+	<!-- Falten -->
+	<path d="M70 74 Q66 120 70 176 M130 74 Q134 120 130 176" stroke="#2e6268" stroke-width="2" fill="none" opacity="0.5" />
+	<!-- Fragezeichen-Etikett -->
+	<rect x="80" y="104" width="40" height="44" rx="6" fill="#f6f1e3" />
+	<path d="M93 118 q0 -8 7 -8 q8 0 8 7 q0 5 -6 7 q-2 1 -2 4 v2" stroke="#3f7f86" stroke-width="4" stroke-linecap="round" fill="none" />
+	<circle cx="100" cy="139" r="2.6" fill="#3f7f86" />
+	<!-- Glanz -->
+	<path d="M58 80 Q56 130 60 170" stroke="#9fd0d4" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.45" />
+</svg>

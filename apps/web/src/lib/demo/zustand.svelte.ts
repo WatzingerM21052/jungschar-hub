@@ -689,6 +689,58 @@ export function fundAustragen(id: string): Umkehr | null {
 	};
 }
 
+/** Was die Leitung an einem Fundstück einträgt (User 30.11.). */
+export type FundDaten = Pick<Fundstueck, 'was' | 'beschreibung' | 'wo' | 'gefunden' | 'bild'>;
+
+/**
+ * Leitung: Fundstück eintragen (ohne `id`, steht dann vorne) oder ändern.
+ * Gibt die id zurück, ohne Bezeichnung oder Funddatum null.
+ */
+export function fundSpeichern(daten: FundDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const was = daten.was.trim();
+	if (!was || !/^\d{4}-\d{2}-\d{2}$/.test(daten.gefunden)) return null;
+	const sauber = {
+		was,
+		beschreibung: daten.beschreibung.trim(),
+		wo: daten.wo.trim(),
+		gefunden: daten.gefunden,
+		bild: daten.bild
+	};
+	if (id) {
+		const stueck = demo.fundstuecke.find((f) => f.id === id);
+		if (!stueck) return null;
+		Object.assign(stueck, sauber);
+		if (!sauber.bild) delete stueck.bild;
+		return id;
+	}
+	const neu = neueId('fs');
+	demo.fundstuecke.unshift({ id: neu, farbe: '#7b8a8c', ...sauber });
+	if (!sauber.bild) delete demo.fundstuecke[0].bild;
+	return neu;
+}
+
+/**
+ * Leitung: ein aus Versehen eingetragenes Fundstück löschen. Anders als beim
+ * Austragen kommt nichts ins Archiv. Mit Rückgängig.
+ */
+export function fundLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.fundstuecke.findIndex((f) => f.id === id);
+	if (index < 0) return null;
+	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
+	const warGemeldet = demo.fundGemeldet.indexOf(id);
+	const gemeldetVon = demo.fundGemeldetVon[id];
+	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
+	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	delete demo.fundGemeldetVon[id];
+	return () => {
+		demo.fundstuecke.splice(index, 0, stueck);
+		if (warGemeldet >= 0) demo.fundGemeldet.splice(warGemeldet, 0, id);
+		if (gemeldetVon) demo.fundGemeldetVon[id] = gemeldetVon;
+	};
+}
+
 /** Leitung: festlegen, wer ein Album sehen darf. */
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
 	if (demo.rolle !== 'leitung') return null;

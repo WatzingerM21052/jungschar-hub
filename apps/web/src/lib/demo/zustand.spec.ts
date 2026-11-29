@@ -8,7 +8,9 @@ import {
 	abzeichenEntfernen,
 	abzeichenTraeger,
 	anwesenheitUmschalten,
+	fundLoeschen,
 	fundMelden,
+	fundSpeichern,
 	fundMeldungZurueckziehen,
 	infoGelesen,
 	infoIstGelesen,
@@ -167,6 +169,33 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.abzeichen['k-lena'].some((a) => a.id === id)).toBe(false);
 		zurueck!();
 		expect(demo.abzeichenKatalog.find((a) => a.id === id)?.geloescht).toBe(false);
+	});
+
+	it('Fundbüro: Leitung trägt ein, ändert und löscht (User 30.11.)', () => {
+		const id = fundSpeichern({
+			was: ' Turnbeutel ',
+			beschreibung: 'Blau',
+			wo: 'Pfarrheim',
+			gefunden: '2026-11-28',
+			bild: undefined
+		})!;
+		expect(demo.fundstuecke[0]).toMatchObject({ id, was: 'Turnbeutel', wo: 'Pfarrheim' });
+		expect(demo.fundstuecke[0].bild).toBeUndefined();
+		expect(fundSpeichern({ was: '', beschreibung: '', wo: '', gefunden: '2026-11-28' })).toBeNull();
+		fundSpeichern(
+			{ was: 'Sackerl', beschreibung: '', wo: '', gefunden: '2026-11-27', bild: 'kappe' },
+			id
+		);
+		expect(demo.fundstuecke[0]).toMatchObject({ was: 'Sackerl', bild: 'kappe' });
+		const vorher = demo.fundstuecke.length;
+		const zurueck = fundLoeschen(id)!;
+		expect(demo.fundstuecke).toHaveLength(vorher - 1);
+		// Löschen ist kein Austragen: nichts im Archiv.
+		expect(demo.fundErledigt).toHaveLength(0);
+		zurueck();
+		expect(demo.fundstuecke[0].id).toBe(id);
+		demo.rolle = 'eltern';
+		expect(fundLoeschen(id)).toBeNull();
 	});
 
 	it('Abzeichen-Katalog: Familien dürfen ihn nicht ändern', () => {

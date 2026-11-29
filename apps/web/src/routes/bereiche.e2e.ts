@@ -94,14 +94,19 @@ test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ 
 
 test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
-	const knoepfe = page.getByRole('button', { name: 'Das gehört uns!' });
-	await expect(knoepfe).toHaveCount(5);
-	await knoepfe.first().click();
+	// Fundbüro v3: Antippen öffnet die Detailansicht, dort „Das gehört uns!“.
+	const karten = page.getByRole('main').getByRole('list').getByRole('button');
+	await expect(karten).toHaveCount(5);
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Das gehört uns!' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByText('Die Leitung meldet sich wegen der Übergabe.').first()).toBeVisible();
+	await expect(page.getByRole('status')).toContainText(
+		'Die Leitung meldet sich wegen der Übergabe.'
+	);
+	await expect(page.getByRole('button', { name: /^Trinkflasche.*Gemeldet/ })).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('status')).toContainText('Rückgängig gemacht.');
-	await expect(knoepfe).toHaveCount(5);
+	await expect(page.getByRole('button', { name: /^Trinkflasche.*Gemeldet/ })).toHaveCount(0);
 });
 
 test('Spielesammlung: Suche und Filter', async ({ page }) => {

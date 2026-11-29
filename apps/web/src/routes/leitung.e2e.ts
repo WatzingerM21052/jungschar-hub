@@ -161,19 +161,46 @@ test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts',
 test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
 	await expect(page.getByText('nach 8 Wochen')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /Weitere Aktionen/ })).toHaveCount(0);
+	// Familien sehen in der Detailansicht kein Austragen.
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
+	await expect(page.getByRole('button', { name: 'Abgeholt, austragen' })).toHaveCount(0);
+	await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).first().click();
 	await ueberMehrAlsLeitung(page, 'Fundbüro');
-	await page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' }).click();
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
 	await page.getByRole('button', { name: 'Abgeholt, austragen' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toHaveCount(0);
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toBeVisible();
+});
+
+test('Fundbüro: Leitung trägt ein, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Fundbüro');
+	await page.getByRole('button', { name: 'Fundstück eintragen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Fundstück eintragen' });
+	await dialog.getByLabel('Was wurde gefunden?').fill('Turnbeutel');
+	await dialog.getByLabel('Beschreibung').fill('Blau mit Sternen');
+	await dialog.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(page.getByRole('button', { name: /^Turnbeutel/ })).toBeVisible();
+	await page.getByRole('button', { name: /^Turnbeutel/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Bearbeiten' }).click();
+	await page
+		.getByRole('dialog', { name: 'Fundstück bearbeiten' })
+		.getByLabel('Was wurde gefunden?')
+		.fill('Sackerl');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('button', { name: /^Sackerl/ })).toBeVisible();
+	await page.getByRole('button', { name: /^Sackerl/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('button', { name: /^Sackerl/ })).toHaveCount(0);
 });
 
 test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) => {
-	await ueberMehrAlsLeitung(page, 'Fundbüro');
-	const ausloeser = page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' });
+	// Seit Fundbüro v3 (keine ⋯ mehr dort) am Menü der Gruppe.
+	await alsLeitung(page);
+	await page.goto('/leitung/gruppe');
+	const ausloeser = page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Füchse' });
 	await ausloeser.click();
 	await expect(ausloeser).toHaveAttribute('aria-expanded', 'true');
 	await page.keyboard.press('Escape');

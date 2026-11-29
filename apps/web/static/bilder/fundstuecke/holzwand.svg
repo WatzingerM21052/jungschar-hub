@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960">
+	<!-- Holzwand fürs Fundbüro (User 30.11.: „mehr nach Holzwand“): sechs senkrechte
+	     Bretter, Maserung aus Rauschen, Äste, Fugen, Nägel an den Querlatten.
+	     Kachel, die sich nahtlos wiederholt (stitchTiles). -->
+	<defs>
+		<filter id="maserung" x="0" y="0" width="100%" height="100%">
+			<feTurbulence type="fractalNoise" baseFrequency="0.11 0.0045" numOctaves="4" seed="11" stitchTiles="stitch" result="r" />
+			<feColorMatrix in="r" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0 0.09  0 0 0 2.4 -0.95" />
+		</filter>
+		<filter id="fein" x="0" y="0" width="100%" height="100%">
+			<feTurbulence type="turbulence" baseFrequency="0.6 0.012" numOctaves="2" seed="4" stitchTiles="stitch" result="r" />
+			<feColorMatrix in="r" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0 0.14  0 0 0 1.4 -0.6" />
+		</filter>
+		<linearGradient id="kante" x1="0" x2="1">
+			<stop offset="0" stop-color="#3b2410" stop-opacity="0.22" />
+			<stop offset="0.07" stop-color="#3b2410" stop-opacity="0" />
+			<stop offset="0.5" stop-color="#ffffff" stop-opacity="0.05" />
+			<stop offset="0.93" stop-color="#3b2410" stop-opacity="0" />
+			<stop offset="1" stop-color="#3b2410" stop-opacity="0.28" />
+		</linearGradient>
+		<radialGradient id="ast">
+			<stop offset="0" stop-color="#4a2c12" />
+			<stop offset="0.35" stop-color="#7a5129" />
+			<stop offset="0.7" stop-color="#a67a48" stop-opacity="0.6" />
+			<stop offset="1" stop-color="#a67a48" stop-opacity="0" />
+		</radialGradient>
+		<radialGradient id="nagel" cx="0.4" cy="0.35">
+			<stop offset="0" stop-color="#d9d9d4" />
+			<stop offset="0.5" stop-color="#8a8a84" />
+			<stop offset="1" stop-color="#4f4f4a" />
+		</radialGradient>
+	</defs>
+	<!-- Bretter in leicht verschiedenen Tönen -->
+	<rect x="0" y="0" width="120" height="960" fill="#d6b07c" />
+	<rect x="120" y="0" width="120" height="960" fill="#cba16b" />
+	<rect x="240" y="0" width="120" height="960" fill="#dbb888" />
+	<rect x="360" y="0" width="120" height="960" fill="#cfa772" />
+	<rect x="480" y="0" width="120" height="960" fill="#c69b63" />
+	<rect x="600" y="0" width="120" height="960" fill="#d8b37f" />
+	<!-- Maserung -->
+	<rect width="720" height="960" filter="url(#maserung)" opacity="0.75" />
+	<rect width="720" height="960" filter="url(#fein)" opacity="0.35" />
+	<!-- Äste mit Jahresringen drumherum -->
+	<g fill="none" stroke="#7a5129" stroke-opacity="0.35" stroke-width="1.2">
+		<ellipse cx="178" cy="318" rx="15" ry="30" />
+		<ellipse cx="178" cy="318" rx="22" ry="44" />
+		<ellipse cx="548" cy="702" rx="13" ry="26" />
+		<ellipse cx="548" cy="702" rx="19" ry="40" />
+		<ellipse cx="402" cy="96" rx="10" ry="20" />
+	</g>
+	<ellipse cx="178" cy="318" rx="9" ry="16" fill="url(#ast)" />
+	<ellipse cx="548" cy="702" rx="8" ry="14" fill="url(#ast)" />
+	<ellipse cx="402" cy="96" rx="6" ry="10" fill="url(#ast)" />
+	<ellipse cx="62" cy="604" rx="5" ry="8" fill="url(#ast)" opacity="0.8" />
+	<!-- Brettkanten: dunkler Rand, Licht in der Mitte -->
+	<g fill="url(#kante)">
+		<rect x="0" width="120" height="960" />
+		<rect x="120" width="120" height="960" />
+		<rect x="240" width="120" height="960" />
+		<rect x="360" width="120" height="960" />
+		<rect x="480" width="120" height="960" />
+		<rect x="600" width="120" height="960" />
+	</g>
+	<!-- Fugen -->
+	<g fill="#3e2610" opacity="0.55">
+		<rect x="118.5" width="3" height="960" />
+		<rect x="238.5" width="3" height="960" />
+		<rect x="358.5" width="3" height="960" />
+		<rect x="478.5" width="3" height="960" />
+		<rect x="598.5" width="3" height="960" />
+		<rect x="718.5" width="3" height="960" />
+		<rect x="-1.5" width="3" height="960" />
+	</g>
+	<g fill="#fff3dc" opacity="0.35">
+		<rect x="121.5" width="1" height="960" />
+		<rect x="241.5" width="1" height="960" />
+		<rect x="361.5" width="1" height="960" />
+		<rect x="481.5" width="1" height="960" />
+		<rect x="601.5" width="1" height="960" />
+		<rect x="1.5" width="1" height="960" />
+	</g>
+	<!-- Nägel, je Brett zwei auf Höhe der (unsichtbaren) Querlatte -->
+	<g fill="#2e1c0a" opacity="0.25">
+		<circle cx="61" cy="42" r="3.6" /><circle cx="181" cy="42" r="3.6" /><circle cx="301" cy="42" r="3.6" />
+		<circle cx="421" cy="42" r="3.6" /><circle cx="541" cy="42" r="3.6" /><circle cx="661" cy="42" r="3.6" />
+		<circle cx="61" cy="522" r="3.6" /><circle cx="181" cy="522" r="3.6" /><circle cx="301" cy="522" r="3.6" />
+		<circle cx="421" cy="522" r="3.6" /><circle cx="541" cy="522" r="3.6" /><circle cx="661" cy="522" r="3.6" />
+	</g>
+	<g fill="url(#nagel)">
+		<circle cx="60" cy="40" r="3.6" /><circle cx="180" cy="40" r="3.6" /><circle cx="300" cy="40" r="3.6" />
+		<circle cx="420" cy="40" r="3.6" /><circle cx="540" cy="40" r="3.6" /><circle cx="660" cy="40" r="3.6" />
+		<circle cx="60" cy="520" r="3.6" /><circle cx="180" cy="520" r="3.6" /><circle cx="300" cy="520" r="3.6" />
+		<circle cx="420" cy="520" r="3.6" /><circle cx="540" cy="520" r="3.6" /><circle cx="660" cy="520" r="3.6" />
+	</g>
+</svg>

@@ -7,9 +7,10 @@ import { direktAls, expect, test } from '../lib/e2e-hilfen';
  */
 test('Fundbüro: ausgetragenes Stück steht im Archiv, ohne Foto', async ({ page }) => {
 	await direktAls(page, 'leitung', '/fundbuero');
-	await page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' }).click();
+	// Fundbüro v3: Antippen öffnet die Detailansicht mit allen Aktionen.
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
 	await page.getByRole('button', { name: 'Abgeholt, austragen' }).click();
-	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toHaveCount(0);
 
 	// Keine Archiv-Leiste mehr auf der Seite, nur das Symbol im Seitenkopf.
 	await expect(page.locator('details.archiv')).toHaveCount(0);
