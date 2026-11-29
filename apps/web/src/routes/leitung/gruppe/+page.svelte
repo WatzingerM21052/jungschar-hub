@@ -12,6 +12,7 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import GruppeBearbeiten from '#lib/components/gruppe/GruppeBearbeiten.svelte';
 	import GruppenCode from '#lib/components/gruppe/GruppenCode.svelte';
+	import Gruppenraum from '#lib/components/gruppe/Gruppenraum.svelte';
 	import Jahreswechsel from '#lib/components/gruppe/Jahreswechsel.svelte';
 	import KindAnlegen from '#lib/components/gruppe/KindAnlegen.svelte';
 	import KindZuordnenDialog from '#lib/components/gruppe/KindZuordnenDialog.svelte';
@@ -56,10 +57,18 @@
 	 * Bereichen. „#kinder“ usw. wählt den Teil vor, „#nicht-zugeordnet“ die
 	 * Liste der Kinder ohne Gruppe (Link aus der Verwaltung).
 	 */
-	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen' | 'jahreswechsel';
-	const teile: Teil[] = ['anwesenheit', 'kinder', 'abzeichen', 'aufnehmen', 'jahreswechsel'];
+	// User 30.11. (Entwurf „Gruppe A“): „Überblick“ ist der erste Teil und Standard.
+	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen' | 'jahreswechsel';
+	const teile: Teil[] = [
+		'ueberblick',
+		'anwesenheit',
+		'kinder',
+		'abzeichen',
+		'aufnehmen',
+		'jahreswechsel'
+	];
 	const ausHash = page.url.hash.slice(1) as Teil;
-	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'anwesenheit');
+	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'ueberblick');
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
@@ -137,6 +146,7 @@
 			: [])
 	]);
 	const teilOptionen = $derived<{ id: Teil; label: string }[]>([
+		{ id: 'ueberblick', label: 'Überblick' },
 		{ id: 'anwesenheit', label: 'Anwesenheit' },
 		{ id: 'kinder', label: `Kinder (${kinder.length})` },
 		{ id: 'abzeichen', label: 'Abzeichen' },
@@ -291,8 +301,9 @@
 		<Umschalter bezeichnung="Teil der Gruppe" optionen={teilOptionen} bind:wert={teil} />
 	</div>
 
-	<!-- Am Handy liegt „Aufnehmen“ oft außerhalb des sichtbaren Umschalters. -->
-	{#if offenAufnehmen > 0 && teil !== 'aufnehmen'}
+	<!-- Am Handy liegt „Aufnehmen“ oft außerhalb des sichtbaren Umschalters;
+	     im Überblick steht es unter „Gerade wichtig“. -->
+	{#if offenAufnehmen > 0 && teil !== 'aufnehmen' && teil !== 'ueberblick'}
 		<button type="button" class="offen-hinweis" onclick={() => (teil = 'aufnehmen')}>
 			<span
 				>{offenAufnehmen === 1
@@ -303,7 +314,19 @@
 		</button>
 	{/if}
 
-	{#if teil === 'anwesenheit'}
+	{#if teil === 'ueberblick'}
+		{#key gruppe.id}
+			<Gruppenraum
+				{gruppe}
+				{heute}
+				{offenAufnehmen}
+				onteil={(t) => {
+					teil = t;
+					window.scrollTo({ top: 0 });
+				}}
+			/>
+		{/key}
+	{:else if teil === 'anwesenheit'}
 		{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
 	{:else if teil === 'kinder'}
 		{#if darfVerwalten && !ohneAufnehmen}

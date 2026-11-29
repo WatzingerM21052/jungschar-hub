@@ -253,7 +253,8 @@ test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) 
 test('Gruppe: Anwesenheit speichert sofort, „Alle auswählen“ und „Alle abwählen“ mit Rückgängig', async ({
 	page
 }) => {
-	await page.goto('/leitung/gruppe');
+	// Seit 30.11. ist „Überblick“ der Standardteil; der Anker wählt die Anwesenheit.
+	await page.goto('/leitung/gruppe#anwesenheit');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 	await expect(page.getByText('Noch nicht eingetragen.', { exact: false })).toBeVisible();
 	await page.getByRole('checkbox', { name: 'Lena' }).check();

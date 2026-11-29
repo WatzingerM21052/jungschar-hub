@@ -158,18 +158,18 @@
 	}
 </script>
 
-<!-- User 30.11.: Erklärung hinter ⓘ statt als Kasten. -->
-<div class="erklaer-zeile">
-	<Erklaerung
-		titel="Abzeichen vergeben"
-		label="So geht's"
-		text="Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien sehen sie im Abenteuer-Pass."
-	/>
-</div>
-
 {#if gesperrt}
 	<div class="gesperrt"><NichtFreigeschaltet /></div>
 {:else}
+	<!-- User 30.11.: Erklärung hinter ⓘ statt als Kasten; gesperrt gibt es nichts zu erklären. -->
+	<div class="erklaer-zeile">
+		<Erklaerung
+			titel="Abzeichen vergeben"
+			label="So geht's"
+			text="Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien sehen sie im Abenteuer-Pass."
+		/>
+	</div>
+
 	<section aria-labelledby="schritt-1-{uid}">
 		<div class="abschnitt-kopf">
 			<h2 class="abschnitt" id="schritt-1-{uid}"><span class="nr">1</span> Welches Abzeichen?</h2>

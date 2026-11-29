@@ -186,5 +186,10 @@ export const dabeiSeit: Record<string, string> = {
 
 /** Anwesenheit bisheriger Gruppenstunden (Termin → anwesende Kinder). */
 export const startAnwesenheit: Record<string, string[]> = {
-	'w-1009': ['k-ida', 'k-jakob', 'k-lea', 'k-nora']
+	'w-1009': ['k-ida', 'k-jakob', 'k-lea', 'k-nora'],
+	// User 30.11.: Füchse mit Verlauf für die Punkte im Gruppen-Überblick; die
+	// jüngste Stunde (27.11.) bleibt offen („Anwesenheit fehlt“).
+	// f-1016 und f-1113 bleiben leer, Tests nutzen sie als leere Stunden.
+	'f-1023': ['k-lena', 'k-ben', 'k-clara', 'k-david', 'k-emma', 'k-anna-k', 'k-felix'],
+	'f-1120': ['k-lena', 'k-anna', 'k-ben', 'k-clara', 'k-david', 'k-emma', 'k-jonas', 'k-felix']
 };
