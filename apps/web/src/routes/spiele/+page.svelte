@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -11,7 +13,6 @@
 	let ort = $state<'alle' | 'drinnen' | 'draussen'>('alle');
 	let alter = $state<'alle' | '6' | '9' | '12'>('alle');
 	let dauer = $state<'alle' | '15' | '30'>('alle');
-	let offen = $state<string | null>(null);
 
 	const treffer = $derived(
 		filterSpiele(spiele, {
@@ -21,12 +22,12 @@
 			maxDauer: dauer === 'alle' ? null : Number(dauer)
 		})
 	);
-	const ortText = { drinnen: 'drinnen', draussen: 'draußen', beides: 'drinnen & draußen' };
 
 	/*
-	 * „Überrasch mich“ (User 28.11.): Ein Würfel rollt, dann klappt ein
-	 * zufälliges Spiel aus den aktuellen Treffern auf, rückt ins Bild und
-	 * leuchtet einmal kurz. Nie zweimal dasselbe hintereinander. Ohne
+	 * „Überrasch mich“ (User 28.11.): Ein Würfel rollt, dann rückt ein
+	 * zufälliges Spiel aus den aktuellen Treffern ins Bild, leuchtet einmal
+	 * kurz und bekommt den Fokus auf seinen Link (seit Paket 4 öffnet die
+	 * Karte die Detailseite). Nie zweimal dasselbe hintereinander. Ohne
 	 * Bewegung geht es sofort.
 	 */
 	let rollt = $state(false);
@@ -34,7 +35,7 @@
 	let vorschlag = $state('');
 	async function ueberraschen() {
 		if (rollt || treffer.length === 0) return;
-		const auswahl = treffer.length > 1 ? treffer.filter((s) => s.id !== offen) : treffer;
+		const auswahl = treffer.length > 1 ? treffer.filter((s) => s.id !== gezogen) : treffer;
 		const spiel = auswahl[Math.floor(Math.random() * auswahl.length)];
 		const still = ruhig();
 		if (!still) {
@@ -42,14 +43,13 @@
 			await new Promise((r) => setTimeout(r, 650));
 			rollt = false;
 		}
-		offen = spiel.id;
 		gezogen = null;
 		await tick();
 		gezogen = spiel.id;
 		vorschlag = `Wie wär’s mit „${spiel.titel}“?`;
 		const karte = document.getElementById(`spiel-${spiel.id}`);
 		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-		karte?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+		karte?.querySelector<HTMLElement>('h2 a')?.focus({ preventScroll: true });
 	}
 </script>
 
@@ -130,38 +130,15 @@
 					</span>
 					<div class="kopf">
 						{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-						<h2 tabindex="-1">{s.titel}</h2>
+						<!-- Paket 4: Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). -->
+						<h2><a href={resolve('/spiele/[id]', { id: s.id })}>{s.titel}</a></h2>
 						<p class="kurz">{s.kurz}</p>
 					</div>
 				</div>
-				<ul class="eckdaten" aria-label="Eckdaten">
-					<li>{s.alterVon}–{s.alterBis} J.</li>
-					<li>{ortText[s.ort]}</li>
-					<li>{s.dauer} Min</li>
-					<li>{s.gruppe}</li>
-				</ul>
-				<button
-					type="button"
-					class="aufklappen"
-					aria-expanded={offen === s.id}
-					onclick={() => (offen = offen === s.id ? null : s.id)}
+				<SpielEckdaten spiel={s} />
+				<span class="mehr" aria-hidden="true"
+					>So geht’s <Icon name="chevron-right" groesse={16} /></span
 				>
-					{offen === s.id ? 'Weniger anzeigen' : 'So geht’s'}
-				</button>
-				{#if offen === s.id}
-					<div class="details">
-						<p>{s.ablauf}</p>
-						{#if s.regeln?.length}
-							<dl class="regeln">
-								{#each s.regeln as r (r.titel)}
-									<dt>{r.titel}</dt>
-									<dd>{r.text}</dd>
-								{/each}
-							</dl>
-						{/if}
-						<p><strong>Material:</strong> {s.material.join(', ')}</p>
-					</div>
-				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -273,8 +250,36 @@
 				0 0 0 14px transparent;
 		}
 	}
-	.karte h2:focus {
+	/* Die ganze Karte ist die Klickfläche des Titel-Links; nichts bewegt sich. */
+	.karte {
+		position: relative;
+		transition: box-shadow 0.15s ease;
+	}
+	.karte:hover,
+	.karte:has(h2 a:focus-visible) {
+		box-shadow: 0 0 0 2px var(--akzent);
+	}
+	h2 a {
+		color: inherit;
+		text-decoration: none;
+	}
+	h2 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-gross);
+	}
+	h2 a:focus-visible {
 		outline: none;
+	}
+	.mehr {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		margin-top: auto;
+		color: var(--akzent);
+		font-weight: 700;
+		font-size: var(--text-klein);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.wuerfel.rollt,
@@ -386,75 +391,7 @@
 		margin: 0;
 		color: var(--text-leise);
 	}
-	.eckdaten {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1);
-	}
-	.eckdaten li {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		padding: var(--abstand-1) var(--abstand-2);
-		border-radius: var(--radius-pille);
-		background: var(--akzent-hell);
-		color: var(--navigation);
-	}
-	.aufklappen {
-		align-self: flex-start;
-		/* Der Knopf sitzt unten, so stehen die Knöpfe einer Reihe auf einer Linie. */
-		margin-top: auto;
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border-radius: var(--radius-knopf);
-		border: 1.5px solid var(--akzent);
-		background: var(--flaeche);
-		color: var(--akzent);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.details {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-		border-top: 1px solid var(--farbe-linie);
-		padding-top: var(--abstand-3);
-	}
-	.details p {
-		margin: 0;
-		line-height: 1.6;
-	}
-	.regeln {
-		display: grid;
-		gap: var(--abstand-1);
-		margin: 0;
-	}
-	.regeln dt {
-		font-weight: 700;
-	}
-	.regeln dd {
-		margin: 0 0 var(--abstand-2);
-		line-height: 1.6;
-	}
 	.offiziell {
 		padding-top: var(--abstand-5);
-	}
-	/* Aufklappen: Der Inhalt blendet sanft ein und rutscht ein Stück nach. */
-	.details {
-		animation: aufklappen 0.25s ease-out;
-	}
-	@keyframes aufklappen {
-		from {
-			opacity: 0;
-			translate: 0 -6px;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.details {
-			animation: none;
-		}
 	}
 </style>

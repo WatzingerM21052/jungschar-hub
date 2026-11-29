@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterSpiele, spiele } from './spiele';
+import { filterSpiele, schritte, spiele } from './spiele';
 
 const ids = (liste: { id: string }[]) => liste.map((s) => s.id);
 
@@ -32,5 +32,25 @@ describe('filterSpiele', () => {
 
 	it('begrenzt die Dauer', () => {
 		expect(filterSpiele(spiele, { maxDauer: 10 }).every((s) => s.dauer <= 10)).toBe(true);
+	});
+});
+
+describe('schritte', () => {
+	it('teilt den Ablauf in Sätze, aber nicht nach „z. B.“', () => {
+		expect(
+			schritte({
+				ablauf:
+					'Alle sitzen im Kreis. Jede Person nimmt z. B. Obst oder Sticker mit. Bei „Obstsalat“ tauschen alle! Fertig?'
+			})
+		).toEqual([
+			'Alle sitzen im Kreis.',
+			'Jede Person nimmt z. B. Obst oder Sticker mit.',
+			'Bei „Obstsalat“ tauschen alle!',
+			'Fertig?'
+		]);
+	});
+
+	it('jedes Spiel hat mindestens einen Schritt', () => {
+		for (const s of spiele) expect(schritte(s).length).toBeGreaterThan(0);
 	});
 });

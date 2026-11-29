@@ -5,19 +5,23 @@ import Seite from './+page.svelte';
 
 /*
  * „Überrasch mich“ (User 28.11.): Der Würfel zieht ein Spiel aus den
- * aktuellen Treffern, klappt es auf und sagt es an.
+ * aktuellen Treffern, markiert es, fokussiert seinen Link zur Detailseite
+ * (Paket 4) und sagt es an.
  */
 describe('Spielesammlung: Überrasch mich', () => {
-	it('klappt genau ein Spiel auf, sagt es an und markiert es', async () => {
+	it('markiert genau ein Spiel, fokussiert seinen Link und sagt es an', async () => {
 		await render(Seite);
 		await page.getByRole('button', { name: 'Überrasch mich' }).click();
 		await expect
-			.poll(() => document.querySelectorAll('.details').length, { timeout: 3000 })
+			.poll(() => document.querySelectorAll('.karte.gezogen').length, { timeout: 3000 })
 			.toBe(1);
 		const karte = document.querySelector<HTMLElement>('.karte.gezogen')!;
-		expect(karte).not.toBeNull();
 		const titel = karte.querySelector('h2')!.textContent!.trim();
-		expect(document.activeElement).toBe(karte.querySelector('h2'));
+		const link = karte.querySelector<HTMLAnchorElement>('h2 a')!;
+		expect(document.activeElement).toBe(link);
+		expect(link.getAttribute('href')).toMatch(
+			new RegExp(`/spiele/${karte.id.replace('spiel-', '')}$`)
+		);
 		await expect.poll(() => document.body.textContent).toContain(`Wie wär’s mit „${titel}“?`);
 	});
 

@@ -170,3 +170,28 @@ export function filterSpiele(liste: Spiel[], f: SpieleFilter): Spiel[] {
 		return true;
 	});
 }
+
+/** Ort als Wort (Karten und Detailseite). */
+export const ORT_TEXT: Record<Spiel['ort'], string> = {
+	drinnen: 'drinnen',
+	draussen: 'draußen',
+	beides: 'drinnen & draußen'
+};
+
+/** Abkürzungen, nach denen der Satz weitergeht: einzelne Buchstaben („z. B.“) und bzw., ca. usw. */
+const ABKUERZUNGEN = /(?:(?:^|\s)\p{L}|\b(?:bzw|ca|usw|evtl))\.$/u;
+
+/**
+ * Paket 4 (Designplan 29.11.): Der Ablauf als Schritte für die Detailseite,
+ * ein Satz je Schritt. Nach Abkürzungen wie „z. B.“ wird nicht getrennt.
+ */
+export function schritte(s: Pick<Spiel, 'ablauf'>): string[] {
+	const teile = s.ablauf.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/);
+	const ergebnis: string[] = [];
+	for (const teil of teile) {
+		const vorher = ergebnis.at(-1);
+		if (vorher && ABKUERZUNGEN.test(vorher)) ergebnis[ergebnis.length - 1] = `${vorher} ${teil}`;
+		else ergebnis.push(teil);
+	}
+	return ergebnis.map((t) => t.trim()).filter(Boolean);
+}
