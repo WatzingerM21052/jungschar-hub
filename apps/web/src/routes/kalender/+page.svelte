@@ -1,5 +1,4 @@
 <script lang="ts">
-	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -250,7 +249,11 @@
 
 <svelte:head><title>Kalender · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Kalender" untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre.">
+<SeitenKopf
+	archiv="termine"
+	titel="Kalender"
+	untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre."
+>
 	{#snippet aktionen()}
 		<button
 			type="button"
@@ -369,8 +372,6 @@
 		</div>
 	</div>
 {/if}
-
-<TerminArchiv termine={gefiltert} />
 
 <style>
 	.abstand {

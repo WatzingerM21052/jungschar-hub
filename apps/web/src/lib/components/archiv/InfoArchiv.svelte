@@ -23,7 +23,7 @@
 </script>
 
 <ArchivAbschnitt
-	titel="Archiv"
+	titel="Infos im Archiv"
 	beschreibung={demo.rolle === 'leitung'
 		? `Ältere Infos (über ${INFO_FRISCH_TAGE} Tage) und zurückgezogene. Zurückgezogene sehen Familien nicht mehr.`
 		: `Infos, die älter als ${INFO_FRISCH_TAGE} Tage sind.`}

@@ -15,7 +15,7 @@
 </script>
 
 <ArchivAbschnitt
-	titel="Archiv"
+	titel="Fundbüro im Archiv"
 	beschreibung={demo.rolle === 'leitung'
 		? 'Abgeholte Fundstücke der letzten 12 Monate, ohne Foto.'
 		: 'Was ihr als „Das gehört uns!“ gemeldet und abgeholt habt.'}

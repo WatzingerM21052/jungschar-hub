@@ -16,7 +16,7 @@
 </script>
 
 <ArchivAbschnitt
-	titel="Archiv"
+	titel="Aktionen im Archiv"
 	beschreibung={demo.rolle === 'leitung'
 		? 'Aktionen, die vorbei sind.'
 		: 'Vergangene Aktionen, bei denen eure Kinder dabei waren.'}

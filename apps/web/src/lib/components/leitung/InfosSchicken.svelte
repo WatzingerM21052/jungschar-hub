@@ -1,5 +1,4 @@
 <script lang="ts">
-	import InfoArchiv from '#lib/components/archiv/InfoArchiv.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -157,7 +156,6 @@
 				{/each}
 			</ul>
 		{/if}
-		<InfoArchiv gruppeId={gruppe.id} />
 	</section>
 </div>
 

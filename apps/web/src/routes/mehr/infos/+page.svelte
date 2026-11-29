@@ -1,5 +1,4 @@
 <script lang="ts">
-	import InfoArchiv from '#lib/components/archiv/InfoArchiv.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -45,6 +44,7 @@
 <svelte:head><title>Infos · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
+	archiv={demo.rolle === 'eltern' ? 'infos' : undefined}
 	titel="Infos"
 	untertitel="Nachrichten der Leitung an die Gruppen eurer Kinder."
 	schmal
@@ -78,8 +78,6 @@
 		{/each}
 	</ul>
 {/if}
-
-{#if demo.rolle === 'eltern'}<InfoArchiv />{/if}
 
 <style>
 	.infos {

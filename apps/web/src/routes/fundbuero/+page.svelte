@@ -1,5 +1,4 @@
 <script lang="ts">
-	import FundArchiv from '#lib/components/archiv/FundArchiv.svelte';
 	import { asset } from '$app/paths';
 	import { fundBild } from '#lib/bilder.ts';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -37,6 +36,7 @@
 <svelte:head><title>Fundbüro · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
+	archiv="fundbuero"
 	titel="Fundbüro"
 	untertitel="Liegen gebliebene Sachen von Gruppenstunden und Ausflügen."
 >
@@ -103,8 +103,6 @@
 		</li>
 	{/each}
 </ul>
-
-<FundArchiv />
 
 <style>
 	.abstand {

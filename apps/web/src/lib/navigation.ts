@@ -41,6 +41,7 @@ export const handyNavigation: NavEintrag[] = [
 			'/spiele',
 			'/fundbuero',
 			'/galerie',
+			'/archiv',
 			'/hilfe',
 			'/einstellungen',
 			// Kategorieübersichten (Rework P3), am Handy über die Menütitel erreichbar

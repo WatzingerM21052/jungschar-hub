@@ -41,3 +41,22 @@ export function passtZurSuche(suche: string, ...felder: (string | undefined)[]):
 	const text = suchSchluessel(felder.filter(Boolean).join(' '));
 	return woerter.every((w) => text.includes(w));
 }
+
+/*
+ * Eigene Seite „Archiv“ (Designplan 29.11., Variante A): Die Leisten unten
+ * auf den Seiten sind weg, dort steht nur noch ein leises Uhr-Symbol im
+ * Seitenkopf, das hierher führt, mit dem passenden Bereich vorgewählt.
+ */
+export type ArchivBereich = 'termine' | 'aktionen' | 'infos' | 'galerie' | 'fundbuero';
+
+export const ARCHIV_BEREICHE: readonly { id: ArchivBereich; label: string }[] = [
+	{ id: 'termine', label: 'Termine' },
+	{ id: 'aktionen', label: 'Aktionen' },
+	{ id: 'infos', label: 'Infos' },
+	{ id: 'galerie', label: 'Galerie' },
+	{ id: 'fundbuero', label: 'Fundbüro' }
+];
+
+/** `?bereich=` aus der Adresse, sonst Termine. */
+export const archivBereichAus = (wert: string | null): ArchivBereich =>
+	ARCHIV_BEREICHE.find((b) => b.id === wert)?.id ?? 'termine';

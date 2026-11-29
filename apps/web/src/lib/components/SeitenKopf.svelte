@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ArchivBereich } from '#lib/archiv.ts';
+	import ArchivLink from '#lib/components/ArchivLink.svelte';
 
 	let {
 		titel,
@@ -7,6 +9,7 @@
 		ueber,
 		aktionen,
 		info,
+		archiv,
 		schmal = false
 	}: {
 		titel: string;
@@ -15,6 +18,8 @@
 		aktionen?: Snippet;
 		/** ⓘ direkt hinter dem Titel (Design-Runde B2), außerhalb der Überschrift. */
 		info?: Snippet;
+		/** Leises Uhr-Symbol hinter dem Titel, führt ins Archiv dieses Bereichs (Designplan 29.11.). */
+		archiv?: ArchivBereich;
 		/**
 		 * Seite mit schmalem Inhalt (Texte, kurze Listen): Der Rahmen begrenzt dann
 		 * den ganzen Inhalt und stellt ihn mittig, statt links im breiten Rahmen.
@@ -26,10 +31,11 @@
 <header class="seitenkopf" data-breite={schmal ? 'schmal' : undefined}>
 	<div class="text">
 		{#if ueber}<span class="ueber">{ueber}</span>{/if}
-		{#if info}
+		{#if info || archiv}
 			<div class="titelzeile">
 				<h1>{titel}</h1>
-				{@render info()}
+				{@render info?.()}
+				{#if archiv}<ArchivLink bereich={archiv} />{/if}
 			</div>
 		{:else}
 			<h1>{titel}</h1>

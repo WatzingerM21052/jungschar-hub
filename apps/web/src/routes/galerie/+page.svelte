@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ArchivAbschnitt from '#lib/components/ArchivAbschnitt.svelte';
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { asset } from '$app/paths';
 	import { albumBild } from '#lib/bilder.ts';
@@ -35,9 +34,8 @@
 	 * Dieselbe Regel wie bei den Neuigkeiten der Startseite. Die Leitung sieht alle.
 	 */
 	const erlaubt = $derived(demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)));
-	// Archiv (28.11.): Alben, die älter als ein Jahr sind, stehen unten im Archiv.
+	// Archiv (28.11.): Alben, die älter als ein Jahr sind, stehen auf der Seite „Archiv“.
 	const alben = $derived(erlaubt.filter((a) => !albumImArchiv(a)));
-	const archivAlben = $derived(erlaubt.filter(albumImArchiv));
 
 	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
 	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.
@@ -68,7 +66,7 @@
 
 <svelte:head><title>Galerie · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
+<SeitenKopf archiv="galerie" titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
 	<!-- Design-Runde B2 (F-53): „So schützen wir die Fotos“ steht im ⓘ. -->
 	{#snippet info()}<Erklaerung begriff="fotoSchutz" />{/snippet}
 </SeitenKopf>
@@ -116,17 +114,6 @@
 </ul>
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
 <p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
-
-<ArchivAbschnitt
-	beschreibung="Alben, die älter als ein Jahr sind."
-	eintraege={archivAlben}
-	suchtext={(a) => `${a.titel} ${a.datum}`}
-	leer="Noch nichts im Archiv. Alben, die älter als ein Jahr sind, wandern hierher."
->
-	{#snippet zeile(a)}
-		<span class="archiv-album"><b>{a.titel}</b> · {a.datum} · {a.anzahl} Fotos</span>
-	{/snippet}
-</ArchivAbschnitt>
 
 {#if oeffentlich}
 	<Bestaetigung

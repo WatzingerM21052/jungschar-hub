@@ -1,5 +1,4 @@
 <script lang="ts">
-	import AktionArchiv from '#lib/components/archiv/AktionArchiv.svelte';
 	import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
@@ -51,6 +50,7 @@
 <svelte:head><title>{wortschatz.aktionen.name} · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
+	archiv="aktionen"
 	titel={wortschatz.aktionen.name}
 	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
 />
@@ -81,8 +81,6 @@
 		</li>
 	{/each}
 </ul>
-
-<AktionArchiv />
 
 <style>
 	.liste {

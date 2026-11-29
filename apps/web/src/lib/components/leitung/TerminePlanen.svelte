@@ -1,5 +1,4 @@
 <script lang="ts">
-	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
@@ -291,7 +290,6 @@
 				</ul>
 			</details>
 		{/if}
-		<TerminArchiv />
 	</section>
 </div>
 

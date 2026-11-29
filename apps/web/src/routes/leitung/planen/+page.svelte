@@ -16,6 +16,7 @@
 <svelte:head><title>Planen · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
+	archiv={teil === 'infos' ? 'infos' : 'termine'}
 	titel="Planen"
 	untertitel="Termine und Infos erscheinen sofort bei den Familien der Gruppe."
 />

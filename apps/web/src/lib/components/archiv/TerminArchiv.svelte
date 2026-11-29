@@ -25,7 +25,7 @@
 </script>
 
 <ArchivAbschnitt
-	titel="Archiv"
+	titel="Termine im Archiv"
 	beschreibung={demo.rolle === 'leitung'
 		? 'Vergangene Termine der letzten 12 Monate, abgesagte und gelöschte.'
 		: 'Vergangene Termine der letzten 12 Monate.'}

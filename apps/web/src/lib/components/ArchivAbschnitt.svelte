@@ -4,10 +4,11 @@
 	import { passtZurSuche } from '#lib/archiv.ts';
 
 	/*
-	 * „Archiv“ beim Ding selbst (Entscheidung 28.11., Issue #146): eingeklappt,
-	 * damit die Seite ruhig bleibt; aufgeklappt mit Suche (alle Wörter müssen
-	 * vorkommen) und zuerst `start` Einträgen, dann „Alle n zeigen“. Die Seite
-	 * liefert die Einträge schon nach Recht gefiltert und neueste zuerst.
+	 * Ein Bereich der Seite „Archiv“ (Entscheidung 28.11., Issue #146; seit
+	 * Designplan 29.11. eigene Seite statt Klappleiste unten auf jeder Seite):
+	 * Suche (alle Wörter müssen vorkommen), zuerst `start` Einträge, dann
+	 * „Alle n zeigen“. Die Einträge kommen schon nach Recht gefiltert und
+	 * neueste zuerst.
 	 */
 	let {
 		titel = 'Archiv',
@@ -30,99 +31,56 @@
 	} = $props();
 
 	const uid = $props.id();
-	let offen = $state(false);
 	let suche = $state('');
 	let alle = $state(false);
 	const treffer = $derived(eintraege.filter((e) => passtZurSuche(suche, suchtext(e))));
 	const sichtbar = $derived(alle || suche ? treffer : treffer.slice(0, start));
 </script>
 
-<details class="archiv" bind:open={offen}>
-	<summary>
-		<Icon name="history" groesse={18} />
-		<span class="titel">{titel}</span>
-		<span class="anzahl">{eintraege.length}</span>
-		<span class="pfeil" aria-hidden="true"><Icon name="chevron-down" groesse={18} /></span>
-	</summary>
-	{#if offen}
-		<div class="inhalt">
-			{#if beschreibung}<p class="beschreibung">{beschreibung}</p>{/if}
-			{#if eintraege.length}
-				<label class="suche" for="archiv-suche-{uid}">
-					<Icon name="search" groesse={18} />
-					<input
-						id="archiv-suche-{uid}"
-						aria-label="{titel} durchsuchen"
-						type="search"
-						placeholder="Suchen …"
-						autocomplete="off"
-						bind:value={suche}
-					/>
-				</label>
-				{#if treffer.length}
-					<ul class="liste">
-						{#each sichtbar as e, i (i)}
-							<li>{@render zeile(e)}</li>
-						{/each}
-					</ul>
-					{#if sichtbar.length < treffer.length}
-						<button type="button" class="mehr" onclick={() => (alle = true)}
-							>Alle {treffer.length} zeigen</button
-						>
-					{/if}
-				{:else}
-					<p class="leise" role="status">Nichts gefunden.</p>
+<section class="archiv" aria-label={titel}>
+	<div class="inhalt">
+		{#if beschreibung}<p class="beschreibung">{beschreibung}</p>{/if}
+		{#if eintraege.length}
+			<label class="suche" for="archiv-suche-{uid}">
+				<Icon name="search" groesse={18} />
+				<input
+					id="archiv-suche-{uid}"
+					aria-label="{titel} durchsuchen"
+					type="search"
+					placeholder="Suchen …"
+					autocomplete="off"
+					bind:value={suche}
+				/>
+			</label>
+			{#if treffer.length}
+				<ul class="liste">
+					{#each sichtbar as e, i (i)}
+						<li>{@render zeile(e)}</li>
+					{/each}
+				</ul>
+				{#if sichtbar.length < treffer.length}
+					<button type="button" class="mehr" onclick={() => (alle = true)}
+						>Alle {treffer.length} zeigen</button
+					>
 				{/if}
 			{:else}
-				<p class="leise">{leer}</p>
+				<p class="leise" role="status">Nichts gefunden.</p>
 			{/if}
-		</div>
-	{/if}
-</details>
+		{:else}
+			<p class="leise">{leer}</p>
+		{/if}
+	</div>
+</section>
 
 <style>
 	.archiv {
-		margin-top: var(--abstand-5);
+		margin-top: var(--abstand-4);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 	}
-	summary {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 48px;
-		padding: 0 var(--abstand-4);
-		cursor: pointer;
-		list-style: none;
-		color: var(--text);
-		font-weight: 700;
-	}
-	summary::-webkit-details-marker {
-		display: none;
-	}
-	summary:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
-		border-radius: var(--radius-mittel);
-	}
-	.anzahl {
-		padding: 0 var(--abstand-2);
-		border-radius: 999px;
-		background: var(--farbe-linie);
-		font-size: var(--text-klein);
-		font-weight: 600;
-	}
-	.pfeil {
-		margin-left: auto;
-		display: inline-flex;
-		transition: rotate 0.15s;
-	}
-	.archiv[open] .pfeil {
-		rotate: 180deg;
-	}
 	.inhalt {
-		padding: 0 var(--abstand-4) var(--abstand-4);
+		padding: var(--abstand-4);
 	}
 	.beschreibung,
 	.leise {
@@ -179,23 +137,18 @@
 		text-decoration: underline;
 		cursor: pointer;
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.pfeil {
-			transition: none;
-		}
+	/* Beim Reiterwechsel blendet der Bereich sanft ein. */
+	.archiv {
+		animation: einblenden 0.2s ease-out;
 	}
-	/* Aufklappen: Der Inhalt blendet sanft ein und rutscht ein Stück nach. */
-	.inhalt {
-		animation: aufklappen 0.25s ease-out;
-	}
-	@keyframes aufklappen {
+	@keyframes einblenden {
 		from {
 			opacity: 0;
-			translate: 0 -6px;
+			translate: 0 4px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.inhalt {
+		.archiv {
 			animation: none;
 		}
 	}
