@@ -467,9 +467,15 @@ describe('Bedienzeile mit ⋯ (E-P9c2-3)', () => {
 
 describe('Legende (E-P9c2-4)', () => {
 	const legende = () => document.querySelector<HTMLElement>('.legende')!;
+	/* User 30.11.: Die Legende steht im Dialog hinter „Zeichen ⓘ“. */
+	const oeffnen = async () => {
+		await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();
+		await expect.element(page.getByRole('list', { name: 'Legende' })).toBeVisible();
+	};
 	it('vollständig, mit eigener Dienstwoche', async () => {
 		zeigen({ eigeneMinis: ['k-jonas'], eigeneText: 'eure Dienstwoche' });
 		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		await oeffnen();
 		const text = legende().textContent!.replace(/\s+/g, ' ');
 		expect(text).toContain('fett, gelb hinterlegt = eure Dienstwoche');
 		expect(text).toContain('+ Mini in Vorbereitung, läuft zusätzlich mit');
@@ -495,6 +501,7 @@ describe('Legende (E-P9c2-4)', () => {
 	it('ohne eigene Minis keine „Dienstwoche“-Zeile', async () => {
 		zeigen();
 		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		await oeffnen();
 		expect(legende().textContent).not.toContain('gelb hinterlegt');
 	});
 });

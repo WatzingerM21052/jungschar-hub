@@ -37,13 +37,15 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	await expect(christwoche.locator('.zeit')).toContainText('Advent → Weihnachtszeit');
 	await expect(christwoche.locator('.strich .teil')).toHaveCount(2);
 	await expect(christwoche).toContainText('Christmette');
-	// Legende vollständig, mit der eigenen Dienstwoche der Familie.
+	// Legende vollständig, mit der eigenen Dienstwoche der Familie (im Dialog hinter „Zeichen ⓘ“).
+	await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
 		'fett, gelb hinterlegt = eure Dienstwoche'
 	);
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
 		'Farbe der Datumsmarke: Zeit im Kirchenjahr'
 	);
+	await page.getByRole('button', { name: 'Verstanden' }).click();
 
 	// „Gehe zu“ ohne Plan: mit Jahr, weil 2027 an keinem Stichtag das laufende ist.
 	await page.getByLabel('Gehe zu').fill('2027-03-03');

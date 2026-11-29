@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	/*
@@ -7,6 +8,7 @@
 	 * dabei sind; Obermini nur, wenn es welche gibt.
 	 * D4 (Spez. §3): Die Zeit im Kirchenjahr trägt die Farbe der Datumsmarke,
 	 * der Strich links steht nur noch bei Wochen mit zwei Zeiten.
+	 * User 30.11.: kompakter als Dialog hinter „Zeichen ⓘ“ statt immer sichtbar.
 	 */
 	let {
 		eigeneText = '',
@@ -27,46 +29,57 @@
 	const LEER = ' ';
 </script>
 
-<!-- Safari nimmt Listen ohne Aufzählungszeichen sonst die Listenrolle. -->
-<ul class="legende" role="list" aria-label="Legende">
-	{#if eigeneText}
-		<li><span class="eigene">fett, gelb hinterlegt</span>{LEER}= {eigeneText}</li>
-	{/if}
-	<li>+ Mini in Vorbereitung, läuft zusätzlich mit</li>
-	{#if obermini}
-		<li>
-			<span class="zeichen" aria-hidden="true"><Icon name="shield-check" groesse="0.95em" /></span>
-			Obermini
-		</li>
-	{/if}
-	<li><span class="stern" aria-hidden="true">✦</span> Feier- oder Gedenktag</li>
-	<li>
-		<span class="strich-muster" aria-hidden="true"
-			><span class="muster-violett"></span><span class="muster-weiss"></span></span
-		>
-		geteilter Strich: die Zeit wechselt in der Woche
-	</li>
-	<li class="farben">
-		<!-- Klammern im ersten bzw. letzten Muster, damit sie nie allein umbrechen. -->
-		Farbe der Datumsmarke: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i ? ', ' : ''}<span
-				class="farbe"
-				>{i === 0 ? '(' : ''}<span class="muster muster-{f.farbe}" aria-hidden="true"
-				></span>{f.text}{i === farben.length - 1 ? ')' : ''}</span
-			>{/each}
-	</li>
-</ul>
+<div class="ausloeser">
+	<Erklaerung titel="Zeichen im Plan" label="Zeichen">
+		<!-- Safari nimmt Listen ohne Aufzählungszeichen sonst die Listenrolle. -->
+		<ul class="legende" role="list" aria-label="Legende">
+			{#if eigeneText}
+				<li><span class="eigene">fett, gelb hinterlegt</span>{LEER}= {eigeneText}</li>
+			{/if}
+			<li>+ Mini in Vorbereitung, läuft zusätzlich mit</li>
+			{#if obermini}
+				<li>
+					<span class="zeichen" aria-hidden="true"
+						><Icon name="shield-check" groesse="0.95em" /></span
+					>
+					Obermini
+				</li>
+			{/if}
+			<li><span class="stern" aria-hidden="true">✦</span> Feier- oder Gedenktag</li>
+			<li>
+				<span class="strich-muster" aria-hidden="true"
+					><span class="muster-violett"></span><span class="muster-weiss"></span></span
+				>
+				geteilter Strich: die Zeit wechselt in der Woche
+			</li>
+			<li class="farben">
+				<!-- Klammern im ersten bzw. letzten Muster, damit sie nie allein umbrechen. -->
+				Farbe der Datumsmarke: Zeit im Kirchenjahr {#each farben as f, i (f.farbe)}{i
+						? ', '
+						: ''}<span class="farbe"
+						>{i === 0 ? '(' : ''}<span class="muster muster-{f.farbe}" aria-hidden="true"
+						></span>{f.text}{i === farben.length - 1 ? ')' : ''}</span
+					>{/each}
+			</li>
+		</ul>
+	</Erklaerung>
+</div>
 
 <style>
+	.ausloeser {
+		display: flex;
+		justify-content: flex-start;
+	}
+	/* Im Dialog: eine Zeile je Zeichen. */
 	.legende {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1) var(--abstand-4);
-		color: var(--text-leise);
-		font-size: 14px;
-		max-width: 960px;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		color: var(--text);
+		line-height: 1.45;
 	}
 	.legende li {
 		display: inline-flex;
@@ -77,7 +90,6 @@
 	/* Der Satz zum Strich fließt als Text, die Farbmuster bleiben bei ihrem Wort. */
 	.legende li.farben {
 		display: block;
-		flex-basis: 100%;
 	}
 	.eigene {
 		font-weight: 700;

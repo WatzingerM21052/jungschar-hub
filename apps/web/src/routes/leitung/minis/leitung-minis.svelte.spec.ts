@@ -260,6 +260,8 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		await expect.element(page.getByRole('tablist')).toBeVisible();
 		expect(document.querySelector('.heft')!.textContent).toContain('(Obermini)');
+		await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();
+		await expect.element(page.getByRole('list', { name: 'Legende' })).toBeVisible();
 		expect(document.querySelector('.legende')!.textContent).toContain('Obermini');
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 	});
