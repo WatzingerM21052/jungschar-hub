@@ -5,6 +5,8 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { familie, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
@@ -12,6 +14,16 @@
 	// P9e: Die beiden Minis-Schalter wirken auf die Glocke (je Konto im Demo-Zustand).
 	const hatMinis = $derived(meineMiniIds().length > 0);
 	const minis = $derived(minisErinnerung());
+	// Entwurfsrunde 30.11.: Wanderkarte als Standard, Pass-Heft als Alternative (je Gerät).
+	const pass = $derived(passAnsicht());
+	const PASS_ANSICHTEN: { id: PassAnsicht; titel: string; text: string }[] = [
+		{
+			id: 'karte',
+			titel: 'Wanderkarte',
+			text: 'Ein Weg durch die Jahreszeiten, vom Beitritt bis heute.'
+		},
+		{ id: 'heft', titel: 'Pass-Heft', text: 'Alle Abzeichen als Stempel auf einer Seite.' }
+	];
 	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
 	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
@@ -87,6 +99,30 @@
 					</li>
 				{/each}
 			</ul>
+		</section>
+	{/if}
+
+	{#if demo.rolle === 'eltern' && familie.kinder.length}
+		<section class="abschnitt" aria-labelledby="e-pass">
+			<div class="worum">
+				<h2 id="e-pass">Abenteuer-Pass</h2>
+				<p>Wie der Pass deiner Kinder aussieht. Gilt für dieses Gerät.</p>
+			</div>
+			<fieldset class="karte wahl">
+				<legend class="unsichtbar">Ansicht des Abenteuer-Passes</legend>
+				{#each PASS_ANSICHTEN as a (a.id)}
+					<label class={{ an: pass === a.id }}>
+						<input
+							type="radio"
+							name="pass-ansicht"
+							value={a.id}
+							checked={pass === a.id}
+							onchange={() => passAnsichtSetzen(a.id)}
+						/>
+						<span><strong>{a.titel}</strong>{a.text}</span>
+					</label>
+				{/each}
+			</fieldset>
 		</section>
 	{/if}
 
@@ -166,6 +202,51 @@
 	}
 	.kinder a:hover {
 		text-decoration-color: var(--akzent);
+	}
+	.wahl {
+		border: 0;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.wahl label {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-3);
+		min-height: 44px;
+		padding: var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		cursor: pointer;
+		transition:
+			border-color 0.15s,
+			background-color 0.15s;
+	}
+	.wahl label.an {
+		border-color: var(--akzent);
+		background: var(--farbe-petrol-50);
+	}
+	.wahl input {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		margin: 2px 0 0;
+		accent-color: var(--akzent);
+	}
+	.wahl span {
+		display: grid;
+		gap: 2px;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.wahl strong {
+		font-size: 1rem;
+		color: var(--text);
 	}
 	.themes li {
 		display: flex;

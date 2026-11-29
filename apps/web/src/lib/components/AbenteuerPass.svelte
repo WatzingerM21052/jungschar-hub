@@ -60,6 +60,14 @@
 </script>
 
 <section class="pass" aria-labelledby={titelId}>
+	<!-- Pass-Heft (Entwurfsrunde 30.11., Variante B): Umschlagkante, Heftnaht, Stempelseite. -->
+	<p class="marke" aria-hidden="true">Jungschar · Abenteuer-Pass</p>
+	<!-- Wasserzeichen: Kompassrose. -->
+	<svg class="wappen" viewBox="-50 -50 100 100" aria-hidden="true">
+		<circle r="44" fill="none" stroke="currentColor" stroke-width="2" />
+		<circle r="36" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" />
+		<path d="M0 -40 L7 0 L0 40 L-7 0Z M-40 0 L0 -7 L40 0 L0 7Z" fill="currentColor" />
+	</svg>
 	<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
 	<div class="karte">
 		<ol class="weg">
@@ -113,69 +121,92 @@
 </section>
 
 <style>
+	/*
+	 * Pass-Heft: Papierseite mit grüner Umschlagkante links, Heftnaht und
+	 * feinen Linien. Die Abzeichen liegen wie Stempel auf der Seite.
+	 */
 	.pass {
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+		position: relative;
+		padding: var(--abstand-5) var(--abstand-5) var(--abstand-4) calc(var(--abstand-5) + 18px);
+		border-radius: 6px 18px 18px 6px;
+		background:
+			repeating-linear-gradient(to bottom, transparent 0 31px, rgb(161 125 73 / 0.12) 31px 32px),
+			#fbf5e6;
+		box-shadow:
+			0 1px 0 rgb(21 40 42 / 0.05),
+			0 10px 28px rgb(11 74 80 / 0.14);
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
+	}
+	.pass::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 14px;
+		border-radius: 6px 0 0 6px;
+		background: linear-gradient(to right, #0b4a50, #1b6a68);
+	}
+	/* Heftnaht entlang der Bindung. */
+	.pass::after {
+		content: '';
+		position: absolute;
+		top: 14px;
+		bottom: 14px;
+		left: 22px;
+		border-left: 2px dashed rgb(161 125 73 / 0.45);
+	}
+	.wappen {
+		position: absolute;
+		top: var(--abstand-4);
+		right: var(--abstand-4);
+		width: 88px;
+		height: 88px;
+		color: #a17d49;
+		opacity: 0.16;
+		rotate: -12deg;
+		pointer-events: none;
+	}
+	.marke {
+		margin: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #8a6a3c;
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: var(--text-h2);
+		font-size: var(--text-h1, 2rem);
 	}
-	/* Die kleine Karte: Wiese mit sanften Hügeln, darauf der Weg. */
 	.karte {
-		border-radius: var(--radius-mittel);
-		background:
-			radial-gradient(120% 90% at 0% 100%, rgb(59 122 63 / 0.16), transparent 60%),
-			radial-gradient(110% 80% at 100% 0%, rgb(59 122 63 / 0.1), transparent 55%),
-			var(--farbe-petrol-50);
-		padding: var(--abstand-4) var(--abstand-3) var(--abstand-3);
+		border-top: 2px solid rgb(161 125 73 / 0.25);
+		border-bottom: 2px solid rgb(161 125 73 / 0.25);
+		padding: var(--abstand-4) 0;
 	}
 	.weg {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-4) 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+		gap: var(--abstand-4) var(--abstand-2);
+		justify-items: center;
 	}
-	/*
-	 * Der Weg läuft als gestrichelte Linie hinter den Aufnähern durch jede
-	 * Station. Er beginnt in der Mitte der ersten und endet in der Mitte der
-	 * letzten; bricht die Reihe um, läuft er bis zum Rand und in der nächsten
-	 * Reihe weiter.
-	 */
 	.station {
 		position: relative;
-		flex: 0 0 96px;
 		display: flex;
 		justify-content: center;
 	}
-	.station:nth-child(even) {
-		padding-top: 14px;
+	.station:nth-child(3n + 2) {
+		padding-top: 10px;
 	}
-	.station::before {
-		content: '';
-		position: absolute;
-		top: 43px;
-		left: 0;
-		right: 0;
-		border-top: 3px dashed var(--farbe-ocker);
-		opacity: 0.7;
-	}
-	.station:first-child::before {
-		left: 50%;
-	}
-	.station:last-child::before {
-		right: 50%;
-	}
-	.station:only-child::before {
-		display: none;
+	/* Stempel wirken leicht eingefärbt ins Papier gedrückt. */
+	.station img {
+		filter: saturate(0.92) contrast(1.02);
+		mix-blend-mode: multiply;
 	}
 	.aufnaeher,
 	.frei {
@@ -211,7 +242,7 @@
 		background: rgb(255 255 255 / 0.6);
 	}
 	.aufnaeher.gewaehlt {
-		background: var(--flaeche);
+		background: rgb(255 255 255 / 0.7);
 		border-color: var(--akzent);
 	}
 	img {
@@ -305,8 +336,7 @@
 	}
 	/* Der freie Platz verdeckt den Weg dahinter wie die Aufnäher. */
 	.frei img {
-		border-radius: 50%;
-		background: var(--farbe-petrol-50);
+		opacity: 0.55;
 	}
 	.detail {
 		min-height: 48px;

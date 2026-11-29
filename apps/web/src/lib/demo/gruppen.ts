@@ -164,6 +164,19 @@ export const startAbzeichen: Record<string, VergebenesAbzeichen[]> = {
 	'k-david': [{ id: 'sternsingen', datum: '2026-01-05' }]
 };
 
+/**
+ * Seit wann ein Kind bei der Jungschar ist (ISO-Tag), für den Anfang der
+ * Wanderkarte im Abenteuer-Pass (Entwurfsrunde 30.11.). Fehlt der Eintrag,
+ * beginnt der Weg beim ersten Abzeichen oder am Start des Jungscharjahrs.
+ */
+export const dabeiSeit: Record<string, string> = {
+	'k-lena': '2025-09-20',
+	'k-jonas': '2026-09-26',
+	'k-anna': '2026-09-12',
+	'k-ben': '2025-10-04',
+	'k-david': '2025-11-08'
+};
+
 /** Anwesenheit bisheriger Gruppenstunden (Termin → anwesende Kinder). */
 export const startAnwesenheit: Record<string, string[]> = {
 	'w-1009': ['k-ida', 'k-jakob', 'k-lea', 'k-nora']
