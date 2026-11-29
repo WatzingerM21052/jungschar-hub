@@ -38,7 +38,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
   - Verwaltung: Einträge der Gruppenverwaltung springen zur Gruppe.
   7. **Struktur-Audit:** doppelte Seiten und Bausteine finden, **erst vorschlagen**, dann zusammenlegen.
   8. **Doku:** STAND, PR-Text und Memory nachziehen (am 29.11. erledigt, laufend weiterführen).
-- **Später (mit Backend):** eigene Bilder hochladen für Abzeichen, Spiele und Fundsachen. Die Auswahl-Dialoge dafür bleiben offen.
+- **Später (mit Backend): überall Vorlage oder eigenes Bild.** Wo es Bilder oder Icons gibt (Abzeichen, Spiele, Fundsachen, Aktionen, Alben, Gruppen …), wählt man entweder eine Vorlage oder lädt ein eigenes Bild hoch bzw. macht ein Foto. Wer keines hat, nimmt eine Vorlage. Geplant ist ein gemeinsamer Baustein „Bild wählen“. Dazu kommen später mehr Vorlagen (Wunsch vom 30.11.).
 
 **Arbeitsweise für diesen Stand:**
 

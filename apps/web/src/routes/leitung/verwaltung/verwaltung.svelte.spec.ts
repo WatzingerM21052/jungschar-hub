@@ -38,6 +38,21 @@ describe('Verwaltung: Zugriff', () => {
 		await expect.element(page.getByRole('button', { name: 'Gruppe anlegen' })).toBeVisible();
 		expect(document.body.textContent).not.toContain('Kein Zugriff');
 	});
+
+	it('jede Gruppe ist ein Link zur Gruppenseite (Wunschliste 30.11.)', async () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+
+		await render(Seite, {} as never);
+
+		const link = page.getByRole('link', { name: 'Wichtel', exact: true });
+		await expect.element(link).toBeVisible();
+		expect(link.element().getAttribute('href')).toMatch(/\/leitung\/gruppe\?gruppe=wichtel$/);
+		// Das ⋯-Menü bleibt eigener Knopf.
+		await expect
+			.element(page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Wichtel' }))
+			.toBeVisible();
+	});
 });
 
 /*

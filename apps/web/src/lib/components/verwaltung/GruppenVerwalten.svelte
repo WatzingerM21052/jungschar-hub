@@ -85,7 +85,12 @@
 		<li class="gruppe">
 			<span class="symbol" aria-hidden="true">{g.symbol ?? '·'}</span>
 			<div class="text">
-				<strong>{g.name}</strong>
+				<!-- Wunschliste 30.11.: Die ganze Zeile führt zur Gruppe, das ⋯-Menü bleibt eigen. -->
+				<strong
+					><a class="ziel" href="{resolve('/leitung/gruppe')}?gruppe={encodeURIComponent(g.id)}"
+						>{g.name}</a
+					></strong
+				>
 				<span class="info">{alterText(g)} · {mehrzahl(anzahlKinder(g.id), 'Kind', 'Kinder')}</span>
 				<div class="marken">
 					{#if gruppeOhneLeitung(g)}
@@ -96,7 +101,9 @@
 					{#if beantragt(g.id)}<span class="marke">Auflösung beantragt</span>{/if}
 				</div>
 			</div>
-			<MehrMenue bezeichnung="Gruppe {g.name}" eintraege={eintraege(g)} />
+			<span class="menue"><MehrMenue bezeichnung="Gruppe {g.name}" eintraege={eintraege(g)} /></span
+			>
+			<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse={18} /></span>
 		</li>
 	{/each}
 </ul>
@@ -140,6 +147,9 @@
 		max-width: 760px;
 	}
 	.gruppe {
+		position: relative;
+		border: 1px solid transparent;
+		transition: border-color 0.15s ease;
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
@@ -147,6 +157,36 @@
 		padding: var(--abstand-2) var(--abstand-2) var(--abstand-2) var(--abstand-3);
 		background: var(--flaeche);
 		border-radius: var(--radius-mittel);
+	}
+	.gruppe:hover {
+		border-color: var(--akzent);
+	}
+	.ziel {
+		color: inherit;
+		text-decoration: none;
+	}
+	.ziel::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	.ziel:focus-visible {
+		outline: none;
+	}
+	.gruppe:has(.ziel:focus-visible) {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
+	}
+	.menue {
+		position: relative;
+		z-index: 1;
+	}
+	.pfeil {
+		flex: none;
+		display: grid;
+		place-items: center;
+		color: var(--text-leise);
 	}
 	.symbol {
 		width: 40px;
