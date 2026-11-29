@@ -7,20 +7,12 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { albumBild } from '#lib/bilder.ts';
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import AlbumMenue from '#lib/components/galerie/AlbumMenue.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import {
-		sichtbarkeitKinder,
-		sichtbarkeitKurz,
-		sichtbarkeiten,
-		type Album,
-		type Sichtbarkeit
-	} from '#lib/demo/galerie.ts';
-	import { albumSichtbarkeit, demo } from '#lib/demo/zustand.svelte.ts';
+	import { sichtbarkeitKurz, type Album } from '#lib/demo/galerie.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
-	import { melden } from '#lib/meldung.svelte.ts';
 	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -67,32 +59,6 @@
 	// Steht nur ein Album da, wartet daneben ein Platz für die nächste Aktion.
 	const naechste = $derived(naechsteAktion(aktionen, demoStichtag(tagSchluessel(new Date()))));
 	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}, Kompass für „${sichtbarkeitKurz('oeffentlich')}“.`;
-
-	// Sichtbarkeit sofort ändern, mit Rückgängig (Spez. §4.1). Nur „Öffentlich“
-	// fragt nach, weil die Fotos dann für alle im Internet zu sehen sind.
-	let oeffentlich = $state<Album | null>(null);
-	let frageOffen = $state(false);
-
-	function aendern(a: Album, e: Event) {
-		const auswahl = e.currentTarget as HTMLSelectElement;
-		const neu = auswahl.value as Sichtbarkeit;
-		if (neu === 'oeffentlich') {
-			// Erst nach der Rückfrage übernehmen; bis dahin bleibt die alte Auswahl stehen.
-			auswahl.value = a.sichtbarkeit;
-			oeffentlich = a;
-			frageOffen = true;
-			return;
-		}
-		uebernehmen(a, neu);
-	}
-
-	function uebernehmen(a: Album, neu: Sichtbarkeit) {
-		const umkehr = albumSichtbarkeit(a.id, neu);
-		if (umkehr)
-			melden(`„${a.titel}“ ist jetzt sichtbar für: ${sichtbarkeitKurz(neu)}.`, {
-				rueckgaengig: umkehr
-			});
-	}
 </script>
 
 <svelte:head><title>Galerie · Jungschar-Hub</title></svelte:head>
@@ -157,25 +123,13 @@
 						</span>
 					</div>
 					<div class="text">
-						<h2><a href={resolve('/galerie/[id]', { id: a.id })}>{a.titel}</a></h2>
-						<p>{a.datum}</p>
+						<div>
+							<h2><a href={resolve('/galerie/[id]', { id: a.id })}>{a.titel}</a></h2>
+							<p>{a.datum}</p>
+						</div>
+						<!-- User 30.11.: Sichtbarkeit, Umbenennen, Löschen im ⋯ statt einer Auswahl unter jedem Album. -->
+						{#if leitung}<div class="menue"><AlbumMenue album={a} /></div>{/if}
 					</div>
-					{#if leitung}
-						<label class="aendern">
-							<span>Wer darf es sehen?</span>
-							<select
-								aria-label="Sichtbarkeit von {a.titel}"
-								value={a.sichtbarkeit}
-								onchange={(e) => aendern(a, e)}
-							>
-								{#each sichtbarkeiten as st (st.id)}
-									<option value={st.id}>{st.titel}</option>
-								{/each}
-							</select>
-							<!-- Design-Runde D2: welche Zustimmung ein Kind in diesem Album braucht. -->
-							<small class="kinder">{sichtbarkeitKinder(a.sichtbarkeit)}</small>
-						</label>
-					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -190,21 +144,6 @@
 {/if}
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
 <p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
-
-{#if oeffentlich}
-	<Bestaetigung
-		bind:offen={frageOffen}
-		rueckmeldung="oeffentlich"
-		titel="„{oeffentlich.titel}“ öffentlich machen?"
-		bestaetigenText="Ja, öffentlich"
-		gefaehrlich
-		onbestaetigen={() => oeffentlich && uebernehmen(oeffentlich, 'oeffentlich')}
-	>
-		<InfoBox art="achtung" titel="Öffentlich heißt: für alle im Internet">
-			{sichtbarkeitKinder('oeffentlich')} Alle anderen werden automatisch ausgeblendet.
-		</InfoBox>
-	</Bestaetigung>
-{/if}
 
 <style>
 	.abstand {
@@ -378,9 +317,16 @@
 	}
 	.text {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--abstand-2);
 		padding: var(--abstand-1) var(--abstand-1) 0;
+	}
+	/* Über der Klickfläche der Karte, damit das ⋯ bedienbar bleibt. */
+	.menue {
+		position: relative;
+		z-index: 4;
+		flex-shrink: 0;
 	}
 	h2 {
 		margin: 0;
@@ -407,32 +353,6 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
-	}
-	.aendern {
-		position: relative;
-		z-index: 4;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		padding: 0 var(--abstand-1);
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	.aendern select {
-		font: inherit;
-		font-size: 15px;
-		font-weight: 500;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-	}
-	.kinder {
-		font-weight: 500;
-		line-height: 1.4;
 	}
 	.bald {
 		aspect-ratio: 4 / 3;

@@ -111,11 +111,32 @@ test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page 
 
 test('Spielesammlung: Suche und Filter', async ({ page }) => {
 	await page.goto('/spiele');
-	await page.getByRole('searchbox').fill('staffel');
+	await page.getByRole('searchbox').fill('laternen');
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Laternen-Staffel']);
 	await page.getByRole('searchbox').fill('');
-	await page.getByLabel('Dauer').selectOption({ label: 'bis 15 Min' });
-	await expect(page.getByText('4 Spiele')).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: /Spiele?$/ })).not.toHaveText('1 Spiel');
+	const alle = Number(
+		(
+			await page
+				.getByRole('status')
+				.filter({ hasText: /Spiele$/ })
+				.textContent()
+		)?.match(/\d+/)?.[0]
+	);
+	await page.getByRole('spinbutton', { name: 'Dauer bis' }).fill('15');
+	// Seit der großen Sammlung (User 30.11.): weniger als alle, aber mehr als eines.
+	await expect(async () => {
+		const n = Number(
+			(
+				await page
+					.getByRole('status')
+					.filter({ hasText: /Spiele$/ })
+					.textContent()
+			)?.match(/\d+/)?.[0]
+		);
+		expect(n).toBeGreaterThan(1);
+		expect(n).toBeLessThan(alle);
+	}).toPass();
 });
 
 test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }) => {

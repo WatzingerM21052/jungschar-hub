@@ -128,34 +128,76 @@ test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) 
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 });
 
-test('Galerie: Sichtbarkeit sofort ändern, nur „Öffentlich“ fragt nach', async ({ page }) => {
+test('Galerie: Sichtbarkeit im Drei-Punkte-Menü sofort ändern, nur „Öffentlich“ fragt nach', async ({
+	page
+}) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
-	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
+	const menue = page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' });
 
 	// Design-Runde D2: „Familien der Pfarre“ ist in „Alle Familien der Jungschar“ aufgegangen.
-	await auswahl.selectOption({ label: 'Alle Familien der Jungschar' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Alle Familien der Jungschar' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(lager).toContainText('Sichtbar für: Familien der Jungschar');
-	await expect(lager).toContainText('(Galerie für alle Familien der Jungschar)');
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(lager).toContainText('Familien, die dabei waren');
 });
 
 test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts', async ({ page }) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
-	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
-	await auswahl.selectOption({ label: 'Öffentlich' });
+	const menue = page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(lager).toContainText('Familien, die dabei waren');
-	await expect(auswahl).toHaveValue('teilnehmende');
-	await auswahl.selectOption({ label: 'Öffentlich' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
 	await dialog.getByRole('button', { name: 'Ja, öffentlich' }).click();
-	await expect(lager).toContainText('Sichtbar für:');
-	await expect(auswahl).toHaveValue('oeffentlich');
+	await expect(lager).toContainText('Sichtbar für: Öffentlich');
+});
+
+test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Spielesammlung');
+	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Zublinzeln');
+	await dialog
+		.getByLabel('So geht’s')
+		.fill('Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('link', { name: 'Zublinzeln' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Weitere Aktionen: Zublinzeln' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill('Zwinkern');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Weitere Aktionen: Zwinkern' }).click();
+	await page.getByRole('button', { name: 'Spiel löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toBeVisible();
+});
+
+test('Galerie: Album umbenennen und löschen mit Rückgängig (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Galerie');
+	await page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' }).click();
+	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill('Sommerlager 2026');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Aktionen: Sommerlager 2026' }).click();
+	await page.getByRole('menuitem', { name: 'Album löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
 });
 
 test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
@@ -170,7 +212,7 @@ test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async
 	await page.getByRole('button', { name: 'Abgeholt, austragen' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toHaveCount(0);
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toBeVisible();
 });
 
@@ -227,7 +269,7 @@ test('Gruppe: Anwesenheit speichert sofort, „Alle auswählen“ und „Alle ab
 
 	await page.getByRole('button', { name: 'Alle auswählen' }).click();
 	await expect(page.getByText('9 von 9 da', { exact: true })).toBeVisible();
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(page.getByText('1 von 9 da', { exact: true })).toBeVisible();
 
 	// Rework P12a: „Alle abwählen“ nimmt alle Haken heraus, ebenfalls mit Rückgängig.

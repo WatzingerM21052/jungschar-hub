@@ -39,10 +39,13 @@ describe('Galerie: Sichtbarkeit der Alben je Konto', () => {
 		}
 	);
 
-	it('Leitung: alle Alben, mit Auswahl der Sichtbarkeit', async () => {
+	it('Leitung: alle Alben, je eines mit Drei-Punkte-Menü (User 30.11.)', async () => {
 		await zeigen('leitung');
 		expect(titel()).toEqual(['Erntedank', 'Jungschar-Start', 'Lager 2026']);
-		expect(document.querySelectorAll('select')).toHaveLength(3);
+		await expect
+			.element(page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' }))
+			.toBeVisible();
+		expect(document.querySelectorAll('select')).toHaveLength(0);
 	});
 
 	it('öffentliches Album sehen auch Familien', async () => {

@@ -1,5 +1,10 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import SpielMenue from '#lib/components/spiele/SpielMenue.svelte';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
@@ -16,89 +21,131 @@
 	 * für diesen Besuch (nichts wird gespeichert).
 	 */
 	let { data }: PageProps = $props();
-	const spiel = $derived(data.spiel);
-	const ablauf = $derived(schritte(spiel));
+	const spiel = $derived(demo.spiele.find((s) => s.id === data.id));
+	const ablauf = $derived(spiel ? schritte(spiel) : []);
 	let abgehakt = $state<string[]>([]);
-	const alles = $derived(spiel.material.every((m) => abgehakt.includes(m)));
+	const alles = $derived(
+		!!spiel && spiel.material.length > 0 && spiel.material.every((m) => abgehakt.includes(m))
+	);
 	let schrittweise = $state(false);
 </script>
 
-<svelte:head><title>{spiel.titel} · Spielesammlung · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>{spiel?.titel ?? 'Spiel'} · Spielesammlung · Jungschar-Hub</title></svelte:head>
 
-<!--
+{#if !spiel}
+	<RueckLink
+		href={resolve('/spiele')}
+		text="Spielesammlung"
+		bezeichnung="Zurück zur Spielesammlung"
+	/>
+	<SeitenKopf titel="Spiel" />
+	<Leer
+		titel="Dieses Spiel gibt es nicht (mehr)"
+		text="Vielleicht wurde es gelöscht. In der Sammlung findest du alle anderen."
+	/>
+{:else}
+	<!--
 	Immersiver Kopf (User 30.11.): Das Stimmungsbild reicht randlos über die ganze
 	Breite, Titel und Eckdaten steigen auf einer Glasfläche von unten ins Bild,
 	die Inhaltskarten überlappen den unteren Bildrand.
 -->
-<header class="held randlos-oben">
-	<div class="held-bild"><SpielBild {spiel} breit /></div>
-	<div class="held-leiste">
-		<span class="glas-pille">
-			<RueckLink
-				href={resolve('/spiele')}
-				text="Spielesammlung"
-				bezeichnung="Zurück zur Spielesammlung"
-			/>
-		</span>
-		<MerkKnopf id={spiel.id} titel={spiel.titel} />
-	</div>
-	<div class="held-innen">
-		<div class="held-glas">
-			{#if spiel.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-			<h1>{spiel.titel}</h1>
-			<p class="kurz">{spiel.kurz}</p>
-			<SpielEckdaten {spiel} />
+	<header class="held randlos-oben">
+		<div class="held-bild"><SpielBild {spiel} breit /></div>
+		<div class="held-leiste">
+			<span class="glas-pille">
+				<RueckLink
+					href={resolve('/spiele')}
+					text="Spielesammlung"
+					bezeichnung="Zurück zur Spielesammlung"
+				/>
+			</span>
+			<span class="leiste-rechts">
+				{#if demo.rolle === 'leitung'}
+					<span class="glas-pille menue">
+						<SpielMenue {spiel} ongeloescht={() => goto(resolve('/spiele'))} />
+					</span>
+				{/if}
+				<MerkKnopf id={spiel.id} titel={spiel.titel} />
+			</span>
 		</div>
-	</div>
-</header>
+		<div class="held-innen">
+			<div class="held-glas">
+				{#if spiel.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
+				<h1>{spiel.titel}</h1>
+				<p class="kurz">{spiel.kurz}</p>
+				<SpielEckdaten {spiel} />
+			</div>
+		</div>
+	</header>
 
-<!-- Kompakt nebeneinander (User 30.11.): links Material und Regeln, rechts der Ablauf. -->
-<div class="teile">
-	<section class="teil material-teil" aria-labelledby="material">
-		<h2 id="material">Material</h2>
-		<ul class="material">
-			{#each spiel.material as m (m)}
-				<li>
-					<label>
-						<input type="checkbox" bind:group={abgehakt} value={m} />
-						<span>{m}</span>
-					</label>
-				</li>
-			{/each}
-		</ul>
-		{#if alles}<p class="bereit" role="status"><Icon name="check" groesse={16} /> Alles da.</p>{/if}
-	</section>
-
-	<section class="teil ablauf-teil" aria-labelledby="ablauf">
-		<h2 id="ablauf">So geht’s</h2>
-		<ol class="schritte">
-			{#each ablauf as schritt, i (i)}
-				<li style:--i={i}>{schritt}</li>
-			{/each}
-		</ol>
-		{#if ablauf.length > 1}
-			<button type="button" class="schrittweise" onclick={() => (schrittweise = true)}>
-				<Icon name="footprints" groesse={18} /> Schritt für Schritt
-			</button>
-		{/if}
-	</section>
-
-	{#if spiel.regeln?.length}
-		<section class="teil regeln-teil" aria-labelledby="regeln">
-			<h2 id="regeln">Regeln</h2>
-			<dl class="regeln">
-				{#each spiel.regeln as r (r.titel)}
-					<dt>{r.titel}</dt>
-					<dd>{r.text}</dd>
+	<!-- Kompakt nebeneinander (User 30.11.): links Material und Regeln, rechts der Ablauf. -->
+	<div class="teile">
+		<section class="teil material-teil" aria-labelledby="material">
+			<h2 id="material">Material</h2>
+			{#if spiel.material.length === 0}<p class="ohne">Kein Material nötig.</p>{/if}
+			<ul class="material">
+				{#each spiel.material as m (m)}
+					<li>
+						<label>
+							<input type="checkbox" bind:group={abgehakt} value={m} />
+							<span>{m}</span>
+						</label>
+					</li>
 				{/each}
-			</dl>
+			</ul>
+			{#if alles}<p class="bereit" role="status">
+					<Icon name="check" groesse={16} /> Alles da.
+				</p>{/if}
 		</section>
-	{/if}
-</div>
 
-<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
+		<section class="teil ablauf-teil" aria-labelledby="ablauf">
+			<h2 id="ablauf">So geht’s</h2>
+			<ol class="schritte">
+				{#each ablauf as schritt, i (i)}
+					<li style:--i={i}>{schritt}</li>
+				{/each}
+			</ol>
+			{#if ablauf.length > 1}
+				<button type="button" class="schrittweise" onclick={() => (schrittweise = true)}>
+					<Icon name="footprints" groesse={18} /> Schritt für Schritt
+				</button>
+			{/if}
+		</section>
+
+		{#if spiel.regeln?.length}
+			<section class="teil regeln-teil" aria-labelledby="regeln">
+				<h2 id="regeln">Regeln</h2>
+				<dl class="regeln">
+					{#each spiel.regeln as r (r.titel)}
+						<dt>{r.titel}</dt>
+						<dd>{r.text}</dd>
+					{/each}
+				</dl>
+			</section>
+		{/if}
+		{#if spiel.quelle}<p class="quelle">Idee aus: {spiel.quelle.replace(/^Idee: /, '')}</p>{/if}
+	</div>
+
+	<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
+{/if}
 
 <style>
+	/* Herkunft der Idee (User 30.11.): klein und ruhig unter den Karten. */
+	.quelle {
+		grid-column: 1 / -1;
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	.ohne {
+		margin: 0;
+		color: var(--text-leise);
+	}
+	.leiste-rechts {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
 	.held {
 		position: relative;
 		margin: 0 calc(-1 * var(--inhalt-rand, 16px));

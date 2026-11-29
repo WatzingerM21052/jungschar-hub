@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import AlbumMenue from '#lib/components/galerie/AlbumMenue.svelte';
 	import { fotoUrl } from '#lib/components/galerie/fotoUrl.ts';
 	import { flushSync } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -9,7 +11,7 @@
 	import Bildbetrachter from '#lib/components/galerie/Bildbetrachter.svelte';
 	import { SICHT_ICON } from '#lib/components/galerie/sichtbarkeit.ts';
 	import { albumFotos, sichtbarkeitKurz } from '#lib/demo/galerie.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { albenVerwaltbar, demo } from '#lib/demo/zustand.svelte.ts';
 	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import type { PageProps } from './$types';
@@ -59,7 +61,13 @@
 		text="Die Leitung legt bei jedem Album fest, wer es sehen darf."
 	/>
 {:else}
-	<SeitenKopf titel={album.titel} untertitel="{album.datum} · {album.anzahl} Fotos" />
+	<SeitenKopf titel={album.titel} untertitel="{album.datum} · {album.anzahl} Fotos">
+		{#snippet aktionen()}
+			{#if albenVerwaltbar()}
+				<AlbumMenue {album} ongeloescht={() => goto(resolve('/galerie'))} />
+			{/if}
+		{/snippet}
+	</SeitenKopf>
 	<p class="sicht">
 		<Icon name={SICHT_ICON[album.sichtbarkeit]} groesse={16} />
 		Sichtbar für {sichtbarkeitKurz(album.sichtbarkeit)}

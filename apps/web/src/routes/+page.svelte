@@ -35,7 +35,6 @@
 	import { naechsteDienstwoche, naechsterDienst, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
-	import { spiele } from '#lib/demo/spiele.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -179,7 +178,7 @@
 				? mehrzahl(sichtbareAlben, 'Album', 'Alben')
 				: 'Fotos von Aktionen',
 		pass: abzeichen + ' Abzeichen gesammelt',
-		spiele: mehrzahl(spiele.length, 'Spiel', 'Spiele')
+		spiele: mehrzahl(demo.spiele.length, 'Spiel', 'Spiele')
 	});
 </script>
 

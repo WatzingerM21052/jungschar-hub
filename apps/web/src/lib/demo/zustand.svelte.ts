@@ -34,6 +34,7 @@ import { ooeFerien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
+import { spiele as startspiele, type Spiel } from './spiele';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import {
 	startEinladungen,
@@ -227,6 +228,8 @@ function startzustand() {
 		infosZurueckgezogen: [] as ZurueckgezogeneInfo[],
 		fundGemeldet: [] as string[],
 		alben: structuredClone(startalben) as Album[],
+		/** Spielesammlung (User 30.11.: die Leitung legt an, bearbeitet, löscht). */
+		spiele: structuredClone(startspiele) as Spiel[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
@@ -741,12 +744,89 @@ export function fundLoeschen(id: string): Umkehr | null {
 	};
 }
 
+/** Was die Leitung an einem Spiel einträgt; Regeln und Klassiker bleiben beim Ändern. */
+export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'>;
+
+/** Leitung: Spiel anlegen (ohne `id`) oder ändern. Gibt die id zurück, sonst null. */
+export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const titel = daten.titel.trim();
+	const ablauf = daten.ablauf.trim();
+	if (!titel || !ablauf) return null;
+	const alterVon = Math.max(3, Math.min(daten.alterVon, daten.alterBis));
+	const alterBis = Math.min(99, Math.max(daten.alterVon, daten.alterBis));
+	const sauber: SpielDaten = {
+		...daten,
+		titel,
+		ablauf,
+		kurz: daten.kurz.trim(),
+		gruppe: daten.gruppe.trim(),
+		material: daten.material.map((m) => m.trim()).filter(Boolean),
+		alterVon,
+		alterBis,
+		dauer: Math.max(1, Math.round(daten.dauer) || 15)
+	};
+	if (!sauber.motiv) delete sauber.motiv;
+	if (!sauber.abends) delete sauber.abends;
+	if (id) {
+		const spiel = demo.spiele.find((x) => x.id === id);
+		if (!spiel) return null;
+		delete spiel.motiv;
+		delete spiel.abends;
+		Object.assign(spiel, sauber);
+		return id;
+	}
+	const neu = neueId('spiel');
+	demo.spiele.unshift({ id: neu, ...sauber });
+	return neu;
+}
+
+/** Leitung: Spiel löschen (nach Rückfrage), mit Rückgängig. */
+export function spielLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.spiele.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const spiel = $state.snapshot(demo.spiele[index]) as Spiel;
+	demo.spiele = demo.spiele.filter((x) => x.id !== id);
+	return () => {
+		demo.spiele.splice(index, 0, spiel);
+	};
+}
+
+/** Darf die Person Alben verwalten? Leitung der Jungschar (P0b: nicht reine Minis-Verantwortliche). */
+export function albenVerwaltbar(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const ich = demo.personen.find((p) => p.id === demo.ichId);
+	return !!ich && istJungscharLeitung(ich);
+}
+
+/** Leitung: Album umbenennen (User 30.11., ⋯-Menü der Galerie). */
+export function albumUmbenennen(id: string, titel: string): Umkehr | null {
+	const neu = titel.trim();
+	const album = demo.alben.find((a) => a.id === id);
+	if (!albenVerwaltbar() || !album || !neu || neu === album.titel) return null;
+	const vorher = album.titel;
+	album.titel = neu;
+	return () => {
+		album.titel = vorher;
+	};
+}
+
+/** Leitung: Album löschen (nach Rückfrage), mit Rückgängig. */
+export function albumLoeschen(id: string): Umkehr | null {
+	if (!albenVerwaltbar()) return null;
+	const index = demo.alben.findIndex((a) => a.id === id);
+	if (index < 0) return null;
+	const album = $state.snapshot(demo.alben[index]) as Album;
+	demo.alben = demo.alben.filter((a) => a.id !== id);
+	return () => {
+		demo.alben.splice(index, 0, album);
+	};
+}
+
 /** Leitung: festlegen, wer ein Album sehen darf. */
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
-	if (demo.rolle !== 'leitung') return null;
-	// P0b: Reine Minis-Verantwortliche entscheiden nicht über Fotos der Jungschar.
-	const ich = demo.personen.find((p) => p.id === demo.ichId);
-	if (!ich || !istJungscharLeitung(ich)) return null;
+	if (!albenVerwaltbar()) return null;
 	const album = demo.alben.find((a) => a.id === id);
 	if (!album || album.sichtbarkeit === sichtbarkeit) return null;
 	const vorher = album.sichtbarkeit;

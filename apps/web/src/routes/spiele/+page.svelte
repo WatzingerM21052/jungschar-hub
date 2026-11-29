@@ -6,26 +6,57 @@
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { filterSpiele, spiele } from '#lib/demo/spiele.ts';
+	import SpielFormular from '#lib/components/spiele/SpielFormular.svelte';
+	import SpielMenue from '#lib/components/spiele/SpielMenue.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import { filterSpiele, sortiereSpiele, type SpielSortierung } from '#lib/demo/spiele.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { tick } from 'svelte';
 
+	// User 30.11.: Die Leitung legt Spiele an, bearbeitet und löscht sie.
+	const leitung = $derived(demo.rolle === 'leitung');
+	let neuOffen = $state(false);
+
 	let suche = $state('');
 	let ort = $state<'alle' | 'drinnen' | 'draussen'>('alle');
-	let alter = $state<'alle' | '6' | '9' | '12'>('alle');
-	let dauer = $state<'alle' | '15' | '30'>('alle');
+	/* Frei eingebbar statt fester Stufen (User 30.11.); leer = egal. */
+	let alter = $state<number | null>(null);
+	let dauer = $state<number | null>(null);
+	const zahl = (z: number | null | undefined) => (typeof z === 'number' && z > 0 ? z : null);
 	/* Entwurfsrunde 30.11.: nur die gemerkten Spiele zeigen (Lesezeichen am Gerät). */
 	let nurGemerkt = $state(false);
 	const gemerktZahl = $derived(anzahlGemerkt());
 
+	/* Sortierung (User 30.11.): kompaktes Menü statt eines weiteren Auswahlfelds. */
+	let sortierung = $state<SpielSortierung>('sammlung');
+	let absteigend = $state(false);
+	const SORTIERUNG: { wert: SpielSortierung; text: string; auf: string; ab: string }[] = [
+		{ wert: 'sammlung', text: 'Unsere Reihenfolge', auf: 'Wie in der Sammlung', ab: 'Umgekehrt' },
+		{ wert: 'name', text: 'Name', auf: 'A bis Z', ab: 'Z bis A' },
+		{ wert: 'dauer', text: 'Dauer', auf: 'Kürzeste zuerst', ab: 'Längste zuerst' },
+		{ wert: 'alter', text: 'Alter', auf: 'Jüngste zuerst', ab: 'Älteste zuerst' }
+	];
+	const sortAktiv = $derived(SORTIERUNG.find((s) => s.wert === sortierung) ?? SORTIERUNG[0]);
+	const sortText = $derived(
+		sortierung === 'sammlung' && !absteigend
+			? 'Sortieren'
+			: `${sortAktiv.text}: ${absteigend ? sortAktiv.ab : sortAktiv.auf}`
+	);
+
 	const treffer = $derived(
-		filterSpiele(spiele, {
-			suche,
-			ort: ort === 'alle' ? null : ort,
-			alter: alter === 'alle' ? null : Number(alter),
-			maxDauer: dauer === 'alle' ? null : Number(dauer)
-		}).filter((s) => !nurGemerkt || istGemerkt(s.id))
+		sortiereSpiele(
+			filterSpiele(demo.spiele, {
+				suche,
+				ort: ort === 'alle' ? null : ort,
+				alter: zahl(alter),
+				maxDauer: zahl(dauer)
+			}).filter((s) => !nurGemerkt || istGemerkt(s.id)),
+			sortierung,
+			absteigend
+		)
 	);
 
 	/*
@@ -53,7 +84,8 @@
 		gezogen = spiel.id;
 		vorschlag = `Wie wär’s mit „${spiel.titel}“?`;
 		const karte = document.getElementById(`spiel-${spiel.id}`);
-		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+		// Mittig statt oben (User 30.11.): sonst verschwindet die Karte unter der Kopfleiste.
+		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
 		karte?.querySelector<HTMLElement>('h2 a')?.focus({ preventScroll: true });
 	}
 </script>
@@ -63,14 +95,23 @@
 <SeitenKopf
 	titel="Spielesammlung"
 	untertitel="Unsere eigenen Spiele für Gruppenstunde, Lager und Pfarrfest."
-/>
+>
+	{#snippet aktionen()}
+		{#if leitung}
+			<Knopf onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Spiel anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
+</SeitenKopf>
+{#if leitung}<SpielFormular bind:offen={neuOffen} />{/if}
 
 <div class="filter">
 	<label class="suche">
 		<span class="unsichtbar">Spiele durchsuchen</span>
 		<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
 	</label>
-	<!-- Rework P11 (Review B2): drei kompakte Auswahlfelder in einer Zeile, die umbricht. -->
+	<!-- Rework P11 (Review B2): kompakte Felder in einer Zeile, die umbricht. Alter und Dauer frei (User 30.11.), dazu das Sortier-Menü. -->
 	<div class="auswahl">
 		<label>
 			<span>Ort</span>
@@ -80,23 +121,53 @@
 				<option value="draussen">Draußen</option>
 			</select>
 		</label>
-		<label>
+		<label class="zahl">
 			<span>Alter</span>
-			<select bind:value={alter}>
-				<option value="alle">Jedes Alter</option>
-				<option value="6">6 Jahre</option>
-				<option value="9">9 Jahre</option>
-				<option value="12">12 Jahre</option>
-			</select>
+			<input
+				type="number"
+				inputmode="numeric"
+				min="3"
+				max="99"
+				placeholder="egal"
+				bind:value={alter}
+			/>
 		</label>
-		<label>
-			<span>Dauer</span>
-			<select bind:value={dauer}>
-				<option value="alle">Jede Dauer</option>
-				<option value="15">bis 15 Min</option>
-				<option value="30">bis 30 Min</option>
-			</select>
+		<label class="zahl">
+			<span>Dauer bis</span>
+			<input
+				type="number"
+				inputmode="numeric"
+				min="1"
+				max="240"
+				step="5"
+				placeholder="egal"
+				bind:value={dauer}
+			/>
+			<span class="einheit">Min</span>
 		</label>
+		<MehrMenue
+			bezeichnung="Sortieren"
+			text={sortText}
+			icon="arrow-up-down"
+			eintraege={[]}
+			abschnitte={[
+				{
+					abschnitt: 'Sortieren nach',
+					wahl: SORTIERUNG.map((s) => ({
+						text: s.text,
+						gewaehlt: s.wert === sortierung,
+						aktion: () => (sortierung = s.wert)
+					}))
+				},
+				{
+					abschnitt: 'Reihenfolge',
+					wahl: [
+						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+					]
+				}
+			]}
+		/>
 	</div>
 </div>
 
@@ -149,6 +220,7 @@
 					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
 				</div>
 				<div class="merkplatz"><MerkKnopf id={s.id} titel={s.titel} /></div>
+				{#if leitung}<div class="menueplatz"><SpielMenue spiel={s} /></div>{/if}
 				<div class="koerper">
 					<!-- Paket 4: Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). -->
 					<h2><a href={resolve('/spiele/[id]', { id: s.id })}>{s.titel}</a></h2>
@@ -365,6 +437,18 @@
 		top: 4px;
 		right: 4px;
 	}
+	/* ⋯ der Leitung: links neben dem Lesezeichen, auf einem hellen Kreis über dem Bild. */
+	.menueplatz {
+		position: absolute;
+		z-index: 2;
+		top: 4px;
+		right: 52px;
+	}
+	.menueplatz :global(.ausloeser) {
+		background: rgb(255 255 255 / 0.92);
+		border-radius: 50%;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+	}
 	.koerper {
 		min-width: 0;
 		display: flex;
@@ -389,6 +473,14 @@
 			top: auto;
 			bottom: 2px;
 		}
+		.menueplatz {
+			top: 2px;
+			right: 2px;
+		}
+		.menueplatz :global(.ausloeser) {
+			background: none;
+			box-shadow: none;
+		}
 		.koerper {
 			padding: var(--abstand-3) 48px var(--abstand-3) var(--abstand-3);
 		}
@@ -409,7 +501,8 @@
 		font-weight: 700;
 		color: var(--text-leise);
 	}
-	.auswahl select {
+	.auswahl select,
+	.auswahl input {
 		font: inherit;
 		font-weight: 700;
 		min-height: 44px;
@@ -418,6 +511,21 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
+	}
+	.auswahl input {
+		width: 5.5em;
+		text-align: center;
+		/* Ohne Pfeilknöpfe: Im schmalen Feld verdecken sie sonst die Zahl. */
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+	.auswahl input::-webkit-inner-spin-button,
+	.auswahl input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.einheit {
+		font-weight: 400;
 	}
 	.klassiker {
 		position: absolute;

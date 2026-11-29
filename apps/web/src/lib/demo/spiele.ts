@@ -17,6 +17,8 @@ export type Spiel = {
 	abends?: boolean;
 	/** Gegenstand im Stimmungsbild (drinnen); ohne Angabe wählt die ID einen. */
 	motiv?: 'ball' | 'zeichnen' | 'karten' | 'sessel';
+	/** Woher die Idee stammt (User 30.11.); Beschreibungen immer in eigenen Worten. */
+	quelle?: string;
 };
 
 export const spiele: Spiel[] = [
@@ -158,6 +160,1569 @@ export const spiele: Spiel[] = [
 			}
 		],
 		motiv: 'karten'
+	},
+	// Aus der Gruppenstundensammlung der Grundschulung 2026 (User 30.11.), in eigenen Worten.
+	{
+		id: 'blinde-selbstportraits',
+		titel: 'Blinde Selbstportraits',
+		kurz: 'Sich selbst zeichnen, ohne hinzusehen',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '5–30 Kinder',
+		material: ['Ein Blatt Papier je Kind', 'Filzstifte', 'Malerkrepp'],
+		ablauf:
+			'Alle halten ihr Blatt vor das eigene Gesicht oder kleben es an die Sessellehne. Die Spielleitung sagt an, was gezeichnet wird: rechtes Auge, Nase, Zähne, linkes Ohr, Umriss des Kopfes. Gezeichnet wird von hinten, ohne hinzuschauen. Zum Schluss signieren alle ihr Kunstwerk und hängen es in die „Galerie“ an der Wand.',
+		motiv: 'zeichnen',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Spielgeschichte „Jungschar-Air“)'
+	},
+	{
+		id: 'kotzendes-kaenguru',
+		titel: 'Kotzendes Känguru',
+		kurz: 'Tierfiguren zu dritt, schnell und laut',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis, eine Person in der Mitte. Sie zeigt auf jemanden und ruft ein Tier. Das Kind und seine beiden Nachbarn stellen das Tier sofort gemeinsam dar. Wer zu spät reagiert oder die falsche Rolle macht, tauscht mit der Person in der Mitte.',
+		regeln: [
+			{
+				titel: 'Känguru',
+				text: 'Mitte formt mit den Armen einen Beutel, links und rechts „kotzen“ hinein.'
+			},
+			{ titel: 'Elefant', text: 'Mitte macht den Rüssel, links und rechts die großen Ohren.' },
+			{ titel: 'Gnu', text: 'Links die Hörner, Mitte ruft „Muh“, rechts der Schweif.' },
+			{ titel: 'Löwe', text: 'Mitte brüllt, links und rechts formen die Mähne.' },
+			{
+				titel: 'Hakuna Matata',
+				text: 'Ruft die Mitte „Hakuna“, muss das Kind schneller „Matata“ sagen. Bei „Matata“ allein bleibt es still.'
+			}
+		],
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Spielgeschichte „Jungschar-Air“)'
+	},
+	{
+		id: 'datenhighway',
+		titel: 'Datenhighway',
+		kurz: 'Ohne Musik der Reihe nach aufstellen',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['Musikbox'],
+		ablauf:
+			'Zur Musik bewegen sich alle frei durch den Raum. Stoppt die Musik, nennt die Spielleitung ein Merkmal, z. B. Geburtstag, Anfangsbuchstabe des Vornamens oder Schuhgröße. Alle stellen sich so schnell wie möglich in die richtige Reihenfolge. Danach wird gemeinsam kontrolliert und die Musik läuft weiter.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Spielgeschichte „Jungschar-Air“)'
+	},
+	{
+		id: 'pinguinspiel',
+		titel: 'Pinguinspiel',
+		kurz: 'Watscheln, hüpfen, quaken, bis alle Pinguine sind',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis, ein Kind beginnt als Pinguin. Es watschelt zu jemandem, hüpft einmal und quakt zur Begrüßung. Das Kind antwortet mit Hüpfer und Quaken und wird ebenfalls zum Pinguin. Die beiden watscheln gemeinsam weiter und holen die Nächsten ab, bis die ganze Gruppe watschelt. Bei großen Gruppen starten zwei Pinguine.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Spielgeschichte „Jungschar-Air“)'
+	},
+	{
+		id: 'ich-packe-meinen-koffer',
+		titel: 'Ich packe meinen Koffer',
+		kurz: 'Merkspiel im Sitzkreis, passend zum Thema',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: [],
+		ablauf:
+			'Das erste Kind sagt „Ich packe meinen Koffer und nehme … mit“. Das nächste wiederholt alles und hängt etwas an. So wächst die Liste immer weiter. Wer hängen bleibt, bekommt von der Gruppe Tipps. Passend zum Thema packt man z. B. einen Herbstkoffer oder Urlaubserinnerungen ein.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'eichhoernchen-vorrat',
+		titel: 'Eichhörnchen-Vorrat',
+		kurz: 'Eine Kastanie heimlich durch die Reihen schmuggeln',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['Eine Kastanie'],
+		ablauf:
+			'Die Gruppe sitzt in einer langen Reihe oder im Kreis, ein Kind ist der Fuchs in der Mitte. Die Eichhörnchen geben eine Kastanie hinter dem Rücken weiter und tun alle so, als hätten sie sie. Der Fuchs ruft „Stopp“ und rät, wer den Vorrat gerade hat. Liegt er richtig, wird das Kind mit der Kastanie zum nächsten Fuchs.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'herbstschatzsuche',
+		titel: 'Herbstschatzsuche',
+		kurz: 'Kastanien, Blätter und Zapfen finden und weiterspielen',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 30,
+		gruppe: '8–30 Kinder',
+		material: [
+			'Kastanien, Blätter und Tannenzapfen (so viele wie Kinder)',
+			'Zahnstocher und Bastelmaterial'
+		],
+		ablauf:
+			'Die Naturschätze werden im Raum versteckt, jedes Kind findet genau einen. Alle legen ihren Fund in die Mitte, schließen die Augen und die Leitung nimmt einen weg: Was fehlt? Danach finden sich alle mit gleichem Fund zu Gruppen zusammen. Die Kastaniengruppe baut Kastanienmännchen, die Zapfengruppe macht einen Massagekreis, die Blättergruppe legt ein Mandala.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'heisser-topf',
+		titel: 'Heißer Topf',
+		kurz: 'Ballweitergabe, während von 30 heruntergezählt wird',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['Ein Ball oder Gegenstand'],
+		ablauf:
+			'Alle stehen im Kreis, ein Kind in der Mitte zählt mit geschlossenen Augen langsam von 30 auf 0. Inzwischen wandert der Ball als heißer Topf schnell im Kreis. Bei 0 ruft die Mitte „Bumm“. Wer den Topf gerade hält, hat sich verbrannt und wird zum nächsten Zählkind, alle anderen spielen weiter.',
+		motiv: 'ball',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'reise-nach-jerusalem-gemeinsam',
+		titel: 'Reise nach Jerusalem, gemeinsam',
+		kurz: 'Immer weniger Sessel, aber alle bleiben dabei',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['Sessel (einer je Kind)', 'Musikbox'],
+		ablauf:
+			'Die Sessel stehen in einer Reihe, alle gehen zur Musik herum. Stoppt die Musik, müssen alle irgendwo Platz finden, niemand darf den Boden berühren. Nach jeder Runde wird ein Sessel weggenommen. Die Gruppe hilft zusammen, damit trotzdem alle sitzen, und schaut, mit wie wenigen Sesseln es noch klappt.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'fliegender-teppich',
+		titel: 'Fliegender Teppich',
+		kurz: 'Den Teppich umdrehen, ohne herunterzusteigen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–15 Kinder je Teppich',
+		material: ['Ein Teppich, eine Plane oder Decke'],
+		ablauf:
+			'Die ganze Gruppe stellt sich auf den Teppich. Gemeinsam soll er umgedreht werden, ohne dass jemand den Boden daneben berührt. Die Kinder müssen sich absprechen, festhalten und Schritt für Schritt Platz schaffen. Ist es geschafft, landet der Teppich sicher am Ziel.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'lotsenspiel',
+		titel: 'Lotsenspiel',
+		kurz: 'Mit verbundenen Augen nach Zurufen durch den Raum',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–30 Kinder in Paaren',
+		material: ['Augenbinden', 'Kärtchen oder kleine Gegenstände', 'Hindernisse (Sessel, Seile)'],
+		ablauf:
+			'Paare bilden: Ein Kind bekommt die Augen verbunden, das andere ist der Lotse. Im Raum liegen Kärtchen oder Gegenstände verteilt. Der Lotse führt nur mit Worten zu einem Kärtchen und an Hindernissen vorbei. Danach werden die Rollen getauscht. Zum Schluss erzählen alle kurz, wie sich das angefühlt hat.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'raumschiff-bauen',
+		titel: 'Raumschiff bauen',
+		kurz: 'Gemeinsam ein Raumschiff aus Kartons bauen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 35,
+		gruppe: '8–30 Kinder',
+		material: ['Kartons und Schachteln', 'Klebeband', 'Ein paar Bälle als Kometen'],
+		ablauf:
+			'Die Gruppe baut aus Kartons und Schachteln ein Raumschiff. Am Ende muss es zwei Kinder als Crew aufnehmen können. Zum Test werfen die Leiter drei Bälle als Kometen dagegen, das Raumschiff soll stehen bleiben. Davor planen alle gemeinsam, wer welchen Teil baut.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'menschenkette-tunnel',
+		titel: 'Menschenkette-Tunnel',
+		kurz: 'Unter den Armen hindurch die Kette nach vorne tragen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–30 Kinder',
+		material: ['Eine leere Plastikflasche als Ziel'],
+		ablauf:
+			'Alle stehen in einer Reihe und halten sich an den Händen. Das letzte Kind schlüpft unter den erhobenen Armen der anderen nach vorne und fasst dort wieder an. So arbeitet sich die Kette Stück für Stück vorwärts bis zur Flasche. Danach geht es auf dieselbe Weise zurück.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'hoehle-bauen',
+		titel: 'Höhle bauen',
+		kurz: 'Schnell ein Dach gegen den Regen bauen',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–20 Kinder in Gruppen',
+		material: ['Sessel', 'Decken'],
+		ablauf:
+			'Die Geschichte erzählt: Es beginnt zu regnen und die Gruppe braucht schnell ein Dach. In kleinen Gruppen bauen die Kinder aus Sesseln und Decken eine Höhle, in der alle trocken sitzen. Dann setzen sich alle hinein und hören, was draußen passiert. Ein verkleideter Leiter kann als Tier vorbeischauen.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'karotten-ziehen',
+		titel: 'Karotten ziehen',
+		kurz: 'Fest eingehakt im Beet liegen bleiben',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–25 Kinder',
+		material: ['Weiche Unterlage oder Wiese'],
+		ablauf:
+			'Die Karotten liegen auf dem Bauch im Kreis, Köpfe zur Mitte, und haken sich mit den Armen ein. Zwei oder drei Kinder sind Gärtner und versuchen vorsichtig, Karotten an den Füßen aus dem Beet zu ziehen. Wer herausgezogen wird, hilft beim Ernten mit. Es wird nur an den Füßen gezogen, „Stopp“ gilt sofort.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'inselspringen',
+		titel: 'Inselspringen',
+		kurz: 'Über Zeitungsinseln sicher ans Ziel',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: ['Zeitungen oder Polster'],
+		ablauf:
+			'Der Boden ist überflutet, nur Zeitungsblätter und Polster sind sichere Inseln. Die Gruppe muss einen vorgegebenen Weg zurücklegen, ohne den Boden zu berühren. Sie darf Inseln hinter sich aufheben und vorne wieder hinlegen. Alle kommen nur gemeinsam an.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'apfeltauchen',
+		titel: 'Apfeltauchen',
+		kurz: 'Äpfel nur mit dem Mund aus dem Wasser fischen',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['Große Schüssel mit Wasser', 'Äpfel', 'Handtücher'],
+		ablauf:
+			'In einer Schüssel mit Wasser schwimmen Äpfel. Die Hände bleiben hinter dem Rücken. Nacheinander versuchen die Kinder, einen Apfel nur mit den Zähnen herauszufischen. Wer es geschafft hat, darf den Apfel essen. Handtücher bereitlegen und das Wasser zwischendurch wechseln.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Märchenland: Schneewittchen)'
+	},
+	{
+		id: 'knusper-knusper-knaeuschen',
+		titel: 'Knusper, knusper, Knäuschen',
+		kurz: 'Erraten, wer mit verstellter Stimme spricht',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–25 Kinder',
+		material: [],
+		ablauf:
+			'Ein Kind sitzt mit geschlossenen Augen in der Mitte des Kreises. Die Leitung zeigt still auf ein anderes Kind. Es fragt mit verstellter Stimme: „Knusper, knusper, Knäuschen, wer knuspert an meinem Häuschen?“ Errät die Mitte, wer es war, kommt dieses Kind in die Mitte.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Märchenland: Hänsel und Gretel)'
+	},
+	{
+		id: 'frau-holles-schneeballschlacht',
+		titel: 'Frau Holles Schneeballschlacht',
+		kurz: 'Bälle so schnell wie möglich hinüberwerfen',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '10–30 Kinder in zwei Gruppen',
+		material: ['Viele weiche Bälle oder Papierknäuel', 'Eine Linie in der Mitte'],
+		ablauf:
+			'Zwei Gruppen stehen auf beiden Seiten einer Mittellinie, auf jeder Seite liegen gleich viele Bälle. Auf das Startsignal werfen alle die Schneebälle auf die andere Seite. Nach drei bis fünf Minuten ruft die Leitung „Schnee!“, alle erstarren. Gezählt wird gemeinsam, dann geht die nächste Runde los.',
+		motiv: 'ball',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Märchenland: Frau Holle)'
+	},
+	{
+		id: 'sakristei-rallye',
+		titel: 'Sakristei-Rallye',
+		kurz: 'Gegenstände des Gottesdienstes suchen und kennenlernen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 50,
+		gruppe: 'Alle Minis, ca. 10–20',
+		material: [
+			'Bilder der Gegenstände (Weihrauchfass, Kelch, Hostienschale, Kännchen, Leuchter, Messbuch …)',
+			'Die Gegenstände selbst in Kirche und Sakristei'
+		],
+		ablauf:
+			'Die Geschichte: Für den nächsten Gottesdienst sind die Gegenstände verloren gegangen. Jedes Kind bekommt ein Bild und sucht den passenden Gegenstand in der Kirche. Gefunden wird er in die Sakristei gebracht, wer fertig ist, hilft anderen. Dann folgt eine Fragerunde: Wofür braucht man das und wie geht man damit um? Zum Abschluss packen alle mit „Ich packe meinen Koffer“ die Sachen gedanklich ein.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Minis retten den Gottesdienst)'
+	},
+	{
+		id: 'freundschafts-bingo',
+		titel: 'Freundschafts-Bingo',
+		kurz: 'Leute finden, auf die etwas zutrifft',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '8–30 Kinder',
+		material: ['Bingo-Zettel mit Feldern (z. B. „hat ein Haustier“)', 'Stifte'],
+		ablauf:
+			'Jedes Kind bekommt einen Zettel mit Feldern wie „hat ein Haustier“ oder „spielt ein Instrument“. Alle gehen herum, fragen sich gegenseitig und lassen sich passende Felder unterschreiben. Jede Person darf auf einem Zettel nur einmal unterschreiben. Wer eine Reihe voll hat, ruft „Bingo“, danach wird gemeinsam erzählt, was man Neues erfahren hat.',
+		motiv: 'zeichnen',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'vertrauens-parcours',
+		titel: 'Vertrauens-Parcours',
+		kurz: 'Blind und gut geführt über einen Parcours',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '6–20 Kinder in Paaren',
+		material: ['Sessel', 'Reifen', 'Augenbinden'],
+		ablauf:
+			'Gemeinsam wird aus Sesseln und Reifen ein Parcours aufgebaut. Ein Kind hat die Augen verbunden, sein Partner führt es an der Hand oder mit Worten durch. Danach werden die Rollen getauscht. Zum Schluss fragt die Leitung: Habt ihr euch sicher gefühlt? Was hat geholfen?',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'tierstaffel',
+		titel: 'Tierstaffel',
+		kurz: 'Staffellauf als Frosch, Krabbe und Krabbler',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–30 Kinder in 4er-Teams',
+		material: ['Markierungen für Start und Wende'],
+		ablauf:
+			'Die Teams stellen sich am Start auf. In jeder Runde gilt eine andere Fortbewegung: erst laufen, dann krabbeln, dann Froschhüpfen, zuletzt Krabbenlauf auf Händen und Füßen. Jedes Kind läuft bis zur Wendemarke und zurück und klatscht das nächste ab. Gefeiert wird jedes Team, das ins Ziel kommt.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'anzieh-parcours',
+		titel: 'Anzieh-Parcours',
+		kurz: 'Mit Jacke, Haube und Ball am Löffel durch den Parcours',
+		alterVon: 7,
+		alterBis: 13,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–20 Kinder',
+		material: [
+			'Eine Jacke',
+			'Eine Haube',
+			'Löffel und kleiner Ball',
+			'Hindernisse für den Parcours'
+		],
+		ablauf:
+			'Wer dran ist, zieht Jacke und Haube an und balanciert einen kleinen Ball auf dem Löffel durch den Parcours. Fällt der Ball, geht es von dieser Stelle weiter. Am Ende wird das Gewand an das nächste Kind übergeben, das es zuerst anziehen muss. Die Gruppe feuert an.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Die vier Jahreszeiten)'
+	},
+	{
+		id: 'wasserbomben-ueber-die-decke',
+		titel: 'Wasserbomben über die Decke',
+		kurz: 'Blind über eine Decke werfen, bis alle nass sind',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 10,
+		gruppe: '8 Kinder je Durchgang',
+		material: ['Eine Decke als Wand (z. B. über eine Leine gehängt)', '8 Reifen', 'Wasserbomben'],
+		ablauf:
+			'Eine Decke hängt senkrecht wie eine Wand. Auf beiden Seiten liegen vier Reifen im Viereck, in jedem sitzt ein Kind. Die Kinder werfen Wasserbomben über die Decke, ohne die andere Seite zu sehen. Gespielt wird, bis niemand mehr trocken ist. Nur bei warmem Wetter und mit Wechselgewand.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Die vier Jahreszeiten)'
+	},
+	{
+		id: 'schneesturm-sonne-dornenbusch',
+		titel: 'Schneesturm, Sonne, Dornenbusch',
+		kurz: 'Auf Zuruf blitzschnell reagieren',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['Etwas zum Hinaufklettern (Bank, Sessel)'],
+		ablauf:
+			'Alle laufen frei herum. Die Leitung ruft ein Wetter, und alle reagieren gemeinsam: Bei „Blitz“ legen sich alle auf den Boden, bei „Wasser“ klettern sie irgendwo hinauf, bei „Sturm“ halten sie sich an etwas oder aneinander fest, bei „Donner“ hocken sie sich hin und halten die Ohren zu. Die Rufe werden immer schneller.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'loewenjagd',
+		titel: 'Löwenjagd',
+		kurz: 'Mitmachgeschichte mit Geräuschen und Bewegungen',
+		alterVon: 6,
+		alterBis: 10,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '5–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle sitzen im Kreis und machen nach, was die Erzählerin vormacht. Mit den Händen auf den Oberschenkeln geht es los auf Safari: durchs hohe Gras (Hände reiben), über die Brücke (auf die Brust klopfen), durch den Sumpf (schmatzen). Schließlich steht der Löwe da, und der ganze Weg geht in doppeltem Tempo zurück.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Wir gehen auf Safari)'
+	},
+	{
+		id: 'tiere-wer-bin-ich',
+		titel: 'Wer bin ich? (Tiere)',
+		kurz: 'Mit Ja-Nein-Fragen das eigene Tier erraten',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '4–10 Kinder',
+		material: ['Zettel', 'Stifte', 'Malerkrepp'],
+		ablauf:
+			'Jedes Kind schreibt ein Tier auf einen Zettel und klebt ihn einem anderen auf die Stirn, ohne dass es ihn sieht. Reihum stellt jedes Kind eine Ja-Nein-Frage zu seinem Tier. Bei „Ja“ darf es weiterfragen. Wer sein Tier errät, hilft den anderen mit Tipps.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Wir gehen auf Safari)'
+	},
+	{
+		id: 'eier-challenge',
+		titel: 'Eier-Challenge',
+		kurz: 'Ein rohes Ei so verpacken, dass es den Fall übersteht',
+		alterVon: 10,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 20,
+		gruppe: '6–20 Kinder in Kleingruppen',
+		material: [
+			'Ein rohes Ei je Gruppe',
+			'10 Strohhalme',
+			'4 Blätter Papier',
+			'Luftballons',
+			'Klebeband (1 m)',
+			'Gummiringe, Faden'
+		],
+		ablauf:
+			'Jede Kleingruppe bekommt ein rohes Ei und dasselbe Bastelmaterial. Sie bauen eine Hülle, die das Ei bei einem Sturz aus ungefähr zwei Metern schützt. Dann wird nacheinander fallen gelassen und gemeinsam nachgeschaut. Zum Schluss erzählen die Gruppen, was gut funktioniert hat.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Die Jungscharwanderung)'
+	},
+	{
+		id: 'wassertransport',
+		titel: 'Wassertransport',
+		kurz: 'Mit Bechern den leeren Kübel füllen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '12–30 Kinder in 3–4 Gruppen',
+		material: ['Zwei Kübel je Gruppe', 'Ein Becher je Kind', 'Wasser'],
+		ablauf:
+			'Auf einer Seite steht für jede Gruppe ein voller Kübel, auf der anderen ein leerer. Die Kinder laufen mit ihrem Becher hin und her und füllen gemeinsam den leeren Kübel. Ist er voll, hat die Gruppe genug Wasser von der Quelle geholt. Die Gruppen dürfen einander am Ende helfen.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Jungschar vs. Wild)'
+	},
+	{
+		id: 'komplimentedusche',
+		titel: 'Komplimentedusche',
+		kurz: 'Allen etwas Nettes auf den Rücken schreiben',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['Ein Blatt je Kind', 'Klebeband', 'Stifte'],
+		ablauf:
+			'Jedes Kind bekommt ein Blatt auf den Rücken geklebt. Alle gehen herum und schreiben auf möglichst viele Rücken etwas Positives über diese Person. Es gilt nur, was ehrlich und freundlich ist. Am Ende nimmt jedes Kind sein Blatt ab und liest still, was andere an ihm schätzen.',
+		motiv: 'zeichnen',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'blindes-fangen',
+		titel: 'Blindes Fangen in Paaren',
+		kurz: 'Fangen, bei dem eine Person nichts sieht',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '10–20 Kinder in Paaren',
+		material: ['Augenbinden'],
+		ablauf:
+			'Alle bilden Paare: Ein Kind ist blind, das andere sehend und gibt Anweisungen. Ein Paar ist das Fängerpaar. Gefangen wird wie beim normalen Fangen, aber nur das blinde Kind darf abschlagen. Wer gefangen wird, ist das nächste Fängerpaar, nach ein paar Runden tauschen alle die Rollen. Langsam gehen statt laufen.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026'
+	},
+	{
+		id: 'dinosaurier-eier',
+		titel: 'Rettet die Dinosaurier-Eier',
+		kurz: 'Eier ins eigene Nest bringen, vorbei an den Dinos',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '10–30 Kinder in 2–3 Teams',
+		material: ['Viele Bälle oder bemalte Steine als Eier', 'Markierungen für die Nester'],
+		ablauf:
+			'In der Mitte des Feldes liegen viele Eier. Jedes Team hat ein eigenes Nest und rettet die Eier dorthin, jedes Kind trägt immer nur eines. Die Leiter sind Dinosaurier und fangen. Wer erwischt wird, legt das Ei zurück und läuft ins eigene Nest. Nach einer vereinbarten Zeit zählen alle gemeinsam die geretteten Eier.',
+		motiv: 'ball',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Zurück durch die Zeit)'
+	},
+	{
+		id: 'schwungtuch-popcorn',
+		titel: 'Schwungtuch: Popcorn und Rakete',
+		kurz: 'Bälle auf dem Schwungtuch hüpfen lassen',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['Schwungtuch', 'Viele kleine Bälle', 'Ein großer Softball'],
+		ablauf:
+			'Alle halten das Schwungtuch am Rand. Beim Popcorn liegen viele kleine Bälle darauf, und alle schütteln, damit sie wild hüpfen, aber möglichst lange oben bleiben. Bei der Rakete liegt ein großer Softball in der Mitte. Alle zählen „3, 2, 1, Start“ und schleudern ihn gemeinsam so hoch wie möglich. Zum Platzwechsel ruft die Leitung zwei Namen, die unter dem hochgehaltenen Tuch die Plätze tauschen.',
+		motiv: 'ball',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Fasching)'
+	},
+	{
+		id: 'faschingsexpress',
+		titel: 'Faschingsexpress',
+		kurz: 'Polonaise durch Stationen mit eigenen Bewegungen',
+		alterVon: 6,
+		alterBis: 13,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['Musikbox', 'Schilder für die Stationen'],
+		ablauf:
+			'Alle bilden als Zug eine Polonaise und fahren durchs Haus. Die Zugführerin ruft die Stationen aus: in der Vulkanstadt über den glühenden Boden hüpfen, im Eisland watscheln wie Pinguine, in der Sturmstadt wild drehen, im Känguruland hüpfen, in der Discostadt kurz tanzen. Dann geht die Fahrt weiter zur nächsten Station.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Fasching)'
+	},
+	{
+		id: 'wortkette',
+		titel: 'Wortkette',
+		kurz: 'Zusammengesetzte Wörter aneinanderhängen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–20 Kinder',
+		material: [],
+		ablauf:
+			'Reihum hängt jedes Kind ein zusammengesetztes Hauptwort an, das mit dem letzten Teil des vorigen beginnt: Fingerhut, Hutladen, Ladentisch, Tischbein. Wem nichts einfällt, sagt „weiter“ oder holt sich Hilfe aus der Gruppe. Ziel ist eine möglichst lange gemeinsame Kette.',
+		motiv: 'karten',
+		quelle: 'Gruppenstunde „Professor Wortwirr und das große Wörterchaos“ (Grundschulung 2026)'
+	},
+	{
+		id: 'woerter-einfangen',
+		titel: 'Wörter einfangen',
+		kurz: 'Bei „Stopp“ reihum Wörter zu einer Kategorie',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–20 Kinder',
+		material: [],
+		ablauf:
+			'Alle bewegen sich durch den Raum. Bei „Stopp“ bleiben alle stehen und die Leitung nennt eine Kategorie, z. B. Tiere im Wald oder Dinge in der Küche. Reihum nennt jedes Kind ein passendes Wort, ohne Wiederholung. Dann geht es weiter bis zum nächsten „Stopp“.',
+		quelle: 'Gruppenstunde „Professor Wortwirr und das große Wörterchaos“ (Grundschulung 2026)'
+	},
+	{
+		id: 'satzmaschine',
+		titel: 'Satzmaschine',
+		kurz: 'Aus drei gezogenen Begriffen einen Satz bauen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '4–20 Kinder',
+		material: ['Drei Behälter (Wer?, Wo?, Was?)', 'Wortzettel'],
+		ablauf:
+			'In drei Behältern liegen Zettel: Personen, Orte und Dinge. Jedes Kind zieht aus jedem Behälter einen Begriff. Daraus baut es einen Satz, je verrückter, desto besser. Die Gruppe darf bei Bedarf helfen.',
+		motiv: 'karten',
+		quelle: 'Gruppenstunde „Professor Wortwirr und das große Wörterchaos“ (Grundschulung 2026)'
+	},
+	{
+		id: 'zauberstab-senken',
+		titel: 'Zauberstab senken',
+		kurz: 'Einen Stab gemeinsam auf den Boden bringen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–12 Kinder je Stab',
+		material: ['Ein leichter Stab oder Besenstiel'],
+		ablauf:
+			'Die Gruppe steht in zwei Reihen gegenüber und streckt die Zeigefinger aus. Der Stab liegt auf allen Fingern. Gemeinsam soll er auf den Boden gesenkt werden, und jeder Finger muss die ganze Zeit Kontakt haben. Meist steigt der Stab zuerst nach oben, dann hilft nur Absprache.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Freundschaft)'
+	},
+	{
+		id: 'spinnennetz',
+		titel: 'Spinnennetz',
+		kurz: 'Durch ein Netz aus Schnur, ohne es zu berühren',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 20,
+		gruppe: '8–20 Kinder',
+		material: ['Schnur', 'Klebeband', 'Ein Türrahmen oder zwei Bäume'],
+		ablauf:
+			'Zwischen Türrahmen oder Bäumen wird aus Schnur ein Netz mit unterschiedlich großen Löchern gespannt. Die ganze Gruppe muss auf die andere Seite, jedes Loch darf nur einmal benutzt werden und die Schnur nicht berührt werden. Die Kinder heben und stützen einander, sprechen sich ab und haben dafür 20 Minuten.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Rette den Frühling mit Tinkabell)'
+	},
+	{
+		id: 'kaese-sitter',
+		titel: 'Käse-Sitter',
+		kurz: 'Zublinzeln, um den Käse zu bewachen',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '11–25 Kinder (ungerade Zahl)',
+		material: ['Sessel im Kreis (halb so viele wie Kinder)'],
+		ablauf:
+			'Auf den Sesseln sitzen die Mäuse, hinter jedem Sessel steht ein Käse-Sitter, hinter einem Sessel ist niemand. Wer den leeren Sessel hat, blinzelt einer Maus zu. Diese versucht, zu ihr zu flitzen. Ihr Sitter hält sie an den Schultern fest, bevor sie weg ist. Gelingt die Flucht, blinzelt der Sitter des leeren Sessels.',
+		motiv: 'sessel',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Rette den Frühling mit Tinkabell)'
+	},
+	{
+		id: 'piraten-memory',
+		titel: 'Piraten-Memory',
+		kurz: 'Was hat der Kapitän vom Tisch genommen?',
+		alterVon: 7,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['10–15 Gegenstände (Münze, Kompass, Seil, Flagge, Löffel …)', 'Ein Tuch'],
+		ablauf:
+			'Auf dem Tisch liegen viele Gegenstände. Die Kinder dürfen sie 30 Sekunden lang ansehen. Dann wird das Tuch darübergelegt und die Leitung nimmt heimlich einen Gegenstand weg. Was fehlt? Wird es schwieriger, werden zwei Dinge weggenommen oder neue dazugelegt.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Die Schatzinsel)'
+	},
+	{
+		id: 'fluss-ueberqueren',
+		titel: 'Den reißenden Fluss überqueren',
+		kurz: 'Mit wenigen Steinen gemeinsam ans andere Ufer',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['Papierblätter als Steine (weniger als Kinder)', 'Zwei Seile als Ufer'],
+		ablauf:
+			'Zwischen zwei Seilen fließt ein reißender Fluss. Die Gruppe bekommt ein paar Papiersteine und muss damit gemeinsam hinüber. Ein Stein, auf dem niemand steht, wird von der Strömung mitgenommen. Nur als Team mit guter Planung kommen alle trocken ans andere Ufer.',
+		quelle: 'Gruppenstundensammlung der Grundschulung 2026 (Die Schatzinsel)'
+	},
+	// Ideen aus der Spieledatenbank der Jungschar Wien (spiele.wien.jungschar.at), in eigenen Worten.
+	{
+		id: 'gordischer-knoten',
+		titel: 'Gordischer Knoten',
+		kurz: 'Den Knoten aus Händen lösen, ohne loszulassen',
+		alterVon: 6,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '6–15 Kinder je Knoten',
+		material: [],
+		ablauf:
+			'Alle stehen eng im Kreis, schließen die Augen und strecken die Hände in die Mitte. Jede Hand greift eine andere Hand, aber nicht die des Nachbarn. Dann öffnen alle die Augen und entwirren den Knoten, ohne loszulassen. Am Ende steht die Gruppe wieder in einem oder mehreren Kreisen.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'eisscholle',
+		titel: 'Eisscholle',
+		kurz: 'Alle Pinguine auf einer schmelzenden Scholle',
+		alterVon: 6,
+		alterBis: 15,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–30 Kinder',
+		material: ['Packpapier oder Zeitungen'],
+		ablauf:
+			'Die Pinguine stehen gemeinsam auf einer großen Eisscholle aus Papier. Nach jeder Runde schmilzt die Scholle: Die Leitung reißt ein Stück ab oder faltet sie kleiner. Die Gruppe rückt zusammen, hält sich und überlegt Tricks, damit alle Platz haben. Geht es gar nicht mehr, ruft jemand „Land in Sicht!“ und alle retten sich ans Ufer.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'stille-post',
+		titel: 'Stille Post',
+		kurz: 'Ein Wort von Ohr zu Ohr weiterflüstern',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: [],
+		ablauf:
+			'Alle sitzen im Kreis. Das erste Kind flüstert seinem Nachbarn ein Wort oder einen kurzen Satz ins Ohr, nur einmal und leise. So wandert die Botschaft reihum. Das letzte Kind sagt laut, was angekommen ist, und alle vergleichen mit dem Anfang.',
+		motiv: 'sessel',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'alle-die',
+		titel: 'Alle, die …',
+		kurz: 'Platz wechseln, wenn es auf dich zutrifft',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis, eine Person in der Mitte. Sie sagt einen Satz wie „Alle, die gern Spaghetti essen“. Wer sich angesprochen fühlt, sucht sich einen neuen Platz. Die Mitte sucht sich auch einen, wer übrig bleibt, macht die nächste Ansage. Dabei lernt man einander nebenbei kennen.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'aufstand',
+		titel: 'Aufstand',
+		kurz: 'Rücken an Rücken gemeinsam aufstehen',
+		alterVon: 9,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '2–30 Kinder',
+		material: [],
+		ablauf:
+			'Zwei Kinder sitzen Rücken an Rücken auf dem Boden und haken sich mit den Armen ein. Auf ein vereinbartes Zeichen stehen sie gemeinsam auf, ohne die Hände auf den Boden zu stellen. Klappt es, versuchen es drei, dann vier Kinder, bis vielleicht die ganze Gruppe gemeinsam aufsteht.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'bushaltestelle',
+		titel: 'Bushaltestelle',
+		kurz: 'Im Kreis aufeinander sitzen, bis der Bus kommt',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–40 Kinder',
+		material: [],
+		ablauf:
+			'Die Geschichte: Es ist kalt, alle warten an der Bushaltestelle und rücken zusammen. Alle stehen eng hintereinander im Kreis und drehen sich zur Seite. Auf ein Zeichen setzen sich alle gleichzeitig vorsichtig auf die Knie der Person hinter sich. Hält der Kreis, versucht die Gruppe ein paar Schritte zu gehen.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'der-leere-platz',
+		titel: 'Der leere Platz',
+		kurz: 'Wer angesprochen ist, rutscht auf den freien Sessel',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–30 Kinder',
+		material: ['Sessel im Kreis, einer mehr als Kinder'],
+		ablauf:
+			'Im Sesselkreis bleibt ein Platz frei. Wer links davon sitzt, nennt eine Eigenschaft, z. B. „Wer heute Blau trägt“. Alle, auf die das zutrifft, versuchen den freien Platz zu bekommen. Sind es zu viele, setzen sich die anderen davor auf den Boden. Wer links vom neuen leeren Platz sitzt, macht weiter.',
+		motiv: 'sessel',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'jurtenkreis',
+		titel: 'Jurtenkreis',
+		kurz: 'Abwechselnd nach innen und außen lehnen',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–30 Kinder (gerade Zahl)',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis, fassen sich an den Händen und zählen „eins, zwei“ durch. Auf ein Zeichen lehnen sich alle Einser langsam nach innen und alle Zweier nach außen. Die Füße bleiben fest stehen. Wenn der Kreis hält, wird getauscht.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'planetenbahnen',
+		titel: 'Planetenbahnen',
+		kurz: 'Mehrere Bälle auf festen Bahnen durch den Kreis',
+		alterVon: 6,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–25 Kinder',
+		material: ['3–5 verschiedene Bälle'],
+		ablauf:
+			'Im Kreis wird ein Ball so geworfen, dass jedes Kind ihn genau einmal bekommt. Vorher wird der Name gerufen. Die Reihenfolge wird geübt, bis sie sitzt. Dann kommt ein zweiter und dritter Ball auf derselben Bahn dazu, zuletzt einer in die Gegenrichtung.',
+		motiv: 'ball',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'schattengehen',
+		titel: 'Schattengehen',
+		kurz: 'Ein Kind geht, sein Schatten macht alles nach',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '2–30 Kinder in Paaren',
+		material: [],
+		ablauf:
+			'In Paaren geht ein Kind durch den Raum, das andere folgt dicht dahinter als Schatten. Der Schatten macht jede Bewegung nach: schleichen, hüpfen, winken, stehen bleiben. Die Bewegungen sollen so sein, dass der Schatten mitkommt. Nach einer Weile tauschen die Rollen.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'statue-bauen',
+		titel: 'Statue bauen',
+		kurz: 'Nacheinander zu einem gemeinsamen Denkmal werden',
+		alterVon: 6,
+		alterBis: 15,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–30 Kinder',
+		material: [],
+		ablauf:
+			'Die Gruppe sucht sich ein Thema, z. B. Bauernhof oder Zirkus. Ein Kind stellt sich in Pose in die Mitte. Nacheinander bauen sich die anderen passend dazu ein, bis eine große Statue entsteht. Die Leitung macht ein Foto im Kopf, dann geht es mit einem neuen Thema weiter.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'spiegel',
+		titel: 'Spiegel',
+		kurz: 'Bewegungen des Gegenübers genau spiegeln',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '2–30 Kinder in Paaren',
+		material: [],
+		ablauf:
+			'Zwei Kinder stehen sich gegenüber. Eines bewegt sich langsam, das andere ist der Spiegel und macht alles genau gleichzeitig nach. Nach einer Weile wird getauscht. Als Zerrspiegel werden die Bewegungen größer oder kleiner nachgemacht.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'regen-machen',
+		titel: 'Regen machen',
+		kurz: 'Gemeinsam ein Gewitter mit den Händen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 5,
+		gruppe: '8–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle sitzen im Kreis und schließen die Augen. Die Leitung beginnt ein Geräusch und gibt es im Kreis weiter: Hände reiben, schnippen, klatschen, auf die Oberschenkel patschen, stampfen. Jedes Kind macht nach, sobald es das Geräusch vom Nachbarn hört. Dann wird der Regen in umgekehrter Reihenfolge wieder leiser, bis es still ist.',
+		motiv: 'sessel',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'wasserreichen',
+		titel: 'Wasserreichen',
+		kurz: 'Wasser von Becher zu Becher, nur mit den Zähnen',
+		alterVon: 7,
+		alterBis: 15,
+		ort: 'draussen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: ['Ein Pappbecher je Kind', 'Wasser (drinnen: Reis)'],
+		ablauf:
+			'Alle stehen im Kreis und halten einen Becher mit den Zähnen. Der erste Becher ist mit Wasser gefüllt. Ohne Hände wird das Wasser in den Becher des Nachbarn geschüttet und so weiter. Am Ende schaut die Gruppe, wie viel noch übrig ist.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'geschichten-kueche',
+		titel: 'Geschichten-Küche',
+		kurz: 'Drei Zettel aus dem Topf, eine neue Geschichte',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '3–20 Kinder',
+		material: ['Ein Topf', 'Viele kleine Zettel', 'Stifte'],
+		ablauf:
+			'Alle schreiben Begriffe auf Zettel und werfen sie in den Topf. Nacheinander zieht ein Kind drei Zettel und erzählt eine kurze Geschichte, in der alle drei vorkommen. Als Variante errät die Gruppe danach, welche drei Begriffe es waren.',
+		motiv: 'karten',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'rundumgeschichte',
+		titel: 'Rundumgeschichte',
+		kurz: 'Eine Geschichte, die im Kreis weitererzählt wird',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–20 Kinder',
+		material: ['Ein Erzählgegenstand (z. B. ein Stein)'],
+		ablauf:
+			'Wer den Erzählgegenstand hält, erzählt die Geschichte ein paar Sätze weiter und gibt ihn dann weiter. Das nächste Kind knüpft genau dort an. Die Gruppe kann vorher einen Titel festlegen. Die letzte Person findet ein Ende.',
+		motiv: 'sessel',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'rundumcomic',
+		titel: 'Rundumcomic',
+		kurz: 'Leere Sprechblasen reihum füllen',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '3–20 Kinder',
+		material: ['Comicstreifen mit leeren Sprechblasen', 'Stifte'],
+		ablauf:
+			'Jedes Kind bekommt einen Comicstreifen, in dem die Sprechblasen leer sind. Es füllt die Blasen im ersten Bild und gibt den Streifen weiter. Das nächste Kind schreibt das zweite Bild, und so weiter. Am Ende werden die Comics vorgelesen oder nachgespielt.',
+		motiv: 'zeichnen',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'musikmalerei',
+		titel: 'Musikmalerei',
+		kurz: 'Malen, was die Musik erzählt',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '1–30 Kinder',
+		material: ['Packpapier', 'Wachsmalkreiden oder Farben', 'Musikbox'],
+		ablauf:
+			'Die Leitung spielt kurze, sehr unterschiedliche Musikstücke. Die Kinder malen dazu, was sie hören und fühlen, ohne zu überlegen. Beim nächsten Stück wechselt die Stimmung. In Kleingruppen kann auch gemeinsam auf einem großen Bogen gemalt werden. Zum Schluss werden die Bilder wie in einer Ausstellung angeschaut.',
+		motiv: 'zeichnen',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'kutschenfahrt',
+		titel: 'Kutschenfahrt',
+		kurz: 'Pferde ziehen die Kutsche auf einer Decke',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–30 Kinder in Dreier- oder Vierergruppen',
+		material: ['Eine Decke je Gruppe', 'Glatter Boden'],
+		ablauf:
+			'In jeder Gruppe sitzt ein Kind als Kutscher auf der Decke, die anderen sind Pferde und ziehen an den Zipfeln. Der Kutscher lenkt mit Zurufen oder Zeichen. Langsam fahren, damit niemand umfällt. Nach jeder Fahrt wechselt der Kutscher.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'schrittwechsel',
+		titel: 'Schrittwechsel',
+		kurz: 'Jedes Feld hat seine eigene Gangart',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '4–30 Kinder',
+		material: ['Kreide oder Malerkrepp', 'Vier Schilder', 'Musikbox (freiwillig)'],
+		ablauf:
+			'Der Platz wird in vier Felder geteilt, jedes hat ein Schild mit einer Gangart, z. B. auf Zehenspitzen, rückwärts, hüpfend, wie ein Roboter. Alle bewegen sich kreuz und quer und wechseln die Gangart bei jedem Feld. Bei „Schritte halt!“ frieren alle ein. Dann werden die Schilder getauscht.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	{
+		id: 'ruftwister',
+		titel: 'Ruftwister',
+		kurz: 'Nur so viele Körperteile am Boden wie angesagt',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '3–20 Kinder',
+		material: ['Zettel mit Ansagen'],
+		ablauf:
+			'Die Leitung ruft eine Ansage, z. B. „Sieben Füße und drei Hände“. Die Gruppe muss sich so halten, dass genau so viele Körperteile den Boden berühren. Dafür stützen und halten sich alle gegenseitig. Die Ansagen werden immer kniffliger.',
+		quelle: 'Idee: spiele.wien.jungschar.at'
+	},
+	// Eigene Spielideen des Users (Ordner „Spielideen“, User 30.11.).
+	{
+		id: 'stress',
+		titel: 'Stress!',
+		kurz: 'Rasantes Kartenspiel zu zweit, beide spielen gleichzeitig',
+		alterVon: 8,
+		alterBis: 99,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '2 Personen',
+		material: ['Rummykarten: zwei gleiche Sätze mit verschiedenen Rückseiten'],
+		ablauf:
+			'Jede Person bekommt einen ganzen Kartensatz, mischt ihn und legt ihn verdeckt vor sich. Davon deckt jede drei Karten offen auf. Dann decken beide gleichzeitig eine Karte als eigenen Ablagestapel in der Mitte auf. Ab jetzt spielen beide gleichzeitig: Offene Karten dürfen auf einen der beiden Stapel, wenn sie genau einen Wert höher oder niedriger sind. Für jede abgelegte Karte wird sofort eine neue aufgedeckt. Wer zuerst keine Karten mehr hat, gewinnt.',
+		regeln: [
+			{
+				titel: 'Reihenfolge',
+				text: 'Nur der Wert zählt, die Farbe nicht. Nach dem König kommt das Ass, nach dem Ass die 2.'
+			},
+			{
+				titel: 'Niemand kann legen',
+				text: 'Beide decken gleichzeitig die oberste verdeckte Karte auf und legen sie auf ihren Stapel in der Mitte.'
+			},
+			{
+				titel: 'Stress!',
+				text: 'Liegen oben auf beiden Stapeln gleiche Werte, schlagen beide auf die Stapel und rufen „Stress!“. Wer langsamer war, nimmt beide Stapel unter den eigenen verdeckten Stapel.'
+			},
+			{
+				titel: 'Ende',
+				text: 'Gewonnen hat, wessen verdeckter Stapel leer ist und wer alle offenen Karten abgelegt hat.'
+			}
+		],
+		motiv: 'karten',
+		quelle: 'Eigene Spielidee (Ordner „Spielideen“)'
+	},
+	{
+		id: 'chef-patron',
+		titel: 'Chef-Patron',
+		kurz: 'Rhythmus- und Reaktionsspiel mit Positionen',
+		alterVon: 9,
+		alterBis: 99,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '5–20 Personen',
+		material: ['Sessel im Kreis oder in einer Reihe'],
+		ablauf:
+			'Die Plätze haben feste Namen: Chef, Patron, dann 1, 2, 3 und so weiter. Alle spielen gemeinsam einen Rhythmus aus vier Schlägen: Schenkel, Klatschen, linker Daumen, rechter Daumen. Beim linken Daumen sagt die Person, die dran ist, ihre eigene Position, beim rechten Daumen die Position, an die sie weitergibt. Der Chef beginnt, weitergeben darf man an jede Position. Wer den Rhythmus verpasst oder sich verspricht, setzt sich ganz ans Ende und alle dahinter rücken einen Platz auf.',
+		regeln: [
+			{
+				titel: 'Der Rhythmus',
+				text: '1 Schenkel, 2 Klatschen, 3 linker Daumen über die Schulter plus eigene Position, 4 rechter Daumen plus Zielposition.'
+			},
+			{ titel: 'Beispiel', text: '„Chef … vier!“ – dann ist Position 4 dran: „Vier … Patron!“' },
+			{
+				titel: 'Fehler',
+				text: 'Rhythmus verpasst, falsche Position, Bewegung vergessen: ganz nach hinten. Macht der Chef einen Fehler, wird der Patron neuer Chef.'
+			},
+			{
+				titel: 'Tempo',
+				text: 'Vorher ein Anfangstempo ausmachen. Je schneller, desto schwieriger.'
+			}
+		],
+		motiv: 'sessel',
+		quelle: 'Eigene Spielidee (Ordner „Spielideen“)'
+	},
+	// Aus dem Handout „Spiele & Methoden – Ideen für deine Gruppenstunde“ (Diözese Linz), in eigenen Worten.
+	{
+		id: 'schneeballschlacht-kennenlernen',
+		titel: 'Kennenlern-Schneeballschlacht',
+		kurz: 'Papierschneebälle mit Steckbriefen werfen und raten',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–30 Kinder',
+		material: ['Ein weißes Blatt je Kind', 'Stifte', 'Musikbox'],
+		ablauf:
+			'Jedes Kind schreibt drei Dinge über sich auf ein Blatt, z. B. „Ich spiele gern Fußball“, und knüllt es zu einem Schneeball. Solange die Musik läuft, wird kreuz und quer geworfen. Stoppt sie, schnappt sich jedes Kind einen Schneeball. Im Sesselkreis wird einer nach dem anderen vorgelesen und gemeinsam geraten, wem er gehört. Jüngere Kinder zeichnen statt zu schreiben.',
+		motiv: 'zeichnen',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'fragestunde-leitung',
+		titel: 'Wer ist es? Die Leitung raten',
+		kurz: 'Zu welcher Leiterin passt dieser Satz?',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: 'Ab 8 Kinder, mehrere Leiter',
+		material: ['Vorbereitete Sätze über die Leiter'],
+		ablauf:
+			'Jede Leiterin und jeder Leiter schreibt vorher drei Dinge über sich auf, z. B. „Ich habe zwei Hunde“. Die Leiter stellen sich in verschiedenen Ecken auf. Ein Satz wird vorgelesen, und die Kinder laufen zu der Person, zu der er ihrer Meinung nach passt. Dann wird aufgelöst und kurz nachgefragt.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'memory-kennenlernen',
+		titel: 'Memory-Kennenlernspiel',
+		kurz: 'Karten tauschen, Partner finden, eine Frage beantworten',
+		alterVon: 10,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['Memorykarten (je Paar zwei gleiche)', 'Liste mit Fragen'],
+		ablauf:
+			'Alle bekommen verdeckt eine Karte und tauschen sie zwei, drei Minuten lang so oft wie möglich. Dann suchen alle die Person mit der gleichen Karte. Die Leitung stellt eine Frage, z. B. „Welches Tier wärst du einen Tag lang?“, und die Paare erzählen einander eine Minute lang. Dann wird wieder getauscht.',
+		motiv: 'karten',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'spots-in-movement',
+		titel: 'Spots in Movement',
+		kurz: 'Zur Musik bewegen, beim Stopp eine Aufgabe',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '12–40 Kinder',
+		material: ['Musikbox'],
+		ablauf:
+			'Alle bewegen sich zur Musik durch den Raum. Stoppt die Musik, ruft die Leitung eine Aufgabe, die alle schnell erledigen: möglichst vielen die Hand geben, alle vier Wände berühren, jemanden mit der gleichen Augenfarbe finden, High Fives sammeln. Geht die Musik weiter, laufen alle wieder.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'namenspantomime',
+		titel: 'Namenspantomime',
+		kurz: 'Den eigenen Namen Buchstabe für Buchstabe vorspielen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: [],
+		ablauf:
+			'Jedes Kind überlegt sich für jeden Buchstaben seines Namens etwas zum Vorspielen, z. B. D wie Detektiv, E wie Engel. Reihum wird gespielt und die Gruppe rät den Namen. Kennen sich alle schon, bekommt jedes Kind einen anderen Namen aus der Gruppe ins Ohr geflüstert.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'zwei-wahrheiten-eine-luege',
+		titel: 'Zwei Wahrheiten, eine Lüge',
+		kurz: 'Herausfinden, welcher Satz geflunkert ist',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–30 Kinder',
+		material: ['Papier', 'Stifte'],
+		ablauf:
+			'Alle schreiben heimlich zwei wahre Sätze und einen erfundenen über sich auf. In Zweier- oder Dreierteams wird nachgefragt, um die Lüge zu entlarven. Danach stellen sich alle in der großen Runde vor und die Gruppe rät mit. Für Jüngere gibt es einen vorgedruckten Zettel zum Ausfüllen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'ist-weniger-mehr',
+		titel: 'Ist weniger mehr?',
+		kurz: 'So viele Dinge erzählen, wie man genommen hat',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['Eine Packung Gummibärchen oder eine Klopapierrolle'],
+		ablauf:
+			'Die Packung wandert durch den Kreis: „Nimm dir so viele, wie du in der nächsten Zeit brauchst.“ Manche nehmen fünf, manche zwei. Erst dann wird verraten: Jede und jeder erzählt so viele Dinge über sich, wie Stück in der Hand liegen. Danach darf gegessen werden.',
+		motiv: 'sessel',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'schaetz-mal',
+		titel: 'Schätz mal!',
+		kurz: 'Schätzfragen über die eigene Gruppe',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '8–30 Kinder in Teams',
+		material: ['Papier', 'Stifte', 'Plakat'],
+		ablauf:
+			'Die Teams bekommen Schätzfragen über die Gruppe, z. B. „Wie viele Haustiere haben wir alle zusammen?“ oder „Wie alt sind wir gemeinsam?“. Jedes Team schreibt seine Schätzung auf, die Leitung sammelt sie am Plakat. Dann wird in der Runde nachgezählt und geschaut, wer am nächsten dran war.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'thai-schrei',
+		titel: 'Thai-Schrei',
+		kurz: 'Gemeinsam laut werden, mit einem Schritt in die Mitte',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '6–50 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis und zählen gemeinsam „3, 2, 1“. Dann rufen alle so laut sie können „Thai!“, machen mit dem rechten Bein einen Schritt in die Mitte und führen die Hand wie ein Schwert von oben nach unten. Das wird ein paar Mal wiederholt, jedes Mal lauter.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'i-say-yeah',
+		titel: 'I say yeah!',
+		kurz: 'Vorsprech- und Bewegungsspiel zum Wachwerden',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '6–50 Kinder',
+		material: [],
+		ablauf:
+			'Die Leitung spricht und zeigt vor, alle machen nach: „I say yeah“ mit Daumen hoch, „I say no“ mit Daumen runter, „I say yeah no yeah“ mit hoch, runter, hoch, dann „Karumba“ mit Wellenhänden nach oben, „Kasamba“ nach unten und „En pirouette“ mit einer Drehung. Zum Schluss rufen alle „Oh yeah!“. Einmal laut, einmal leise, einmal ganz schnell.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'dackel-waldemar',
+		titel: 'Mein Dackel Waldemar',
+		kurz: 'Bewegungsreim für die Kleinen',
+		alterVon: 6,
+		alterBis: 9,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '6–30 Kinder',
+		material: [],
+		ablauf:
+			'Die Leitung spricht einen kurzen Reim über einen Dackel und zeigt zu jedem Wort eine Bewegung: auf sich zeigen, den kleinen Dackel andeuten, ein Dach über dem Kopf, einen Regenbogen in die Luft, auf der Stelle gehen und zum Schluss mit den Beinen wackeln. Alle machen nach. Dann geht es schneller, leiser oder lauter.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'hannes-knopffabrik',
+		titel: 'Hannes in der Knopffabrik',
+		kurz: 'Mit jeder Runde dreht ein Körperteil mehr',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '6–50 Kinder',
+		material: [],
+		ablauf:
+			'Die Leitung erzählt: Hannes arbeitet in einer Knopffabrik, der Chef fragt „Hast du Zeit?“, alle rufen „Jou!“, und Hannes soll einen Knopf mit der rechten Hand drehen. Alle drehen weiter. In jeder Runde kommt ein Körperteil dazu: linke Hand, rechter Fuß, linker Fuß, Kopf. Wenn nichts mehr geht, rufen alle zum Schluss laut „Nein!“.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'capture-the-gift',
+		titel: 'Capture the Gift',
+		kurz: 'Die Gegenstände der anderen ins eigene Feld holen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '10–40 Kinder in zwei Teams',
+		material: ['Seil oder Absperrband', 'Sechs Gegenstände je Team (Holzklötze, Steine)'],
+		ablauf:
+			'Das Gelände wird in zwei Hälften geteilt, in jeder liegt ein Kreis mit sechs Gegenständen. Ziel ist es, die Gegenstände der anderen in den eigenen Kreis zu holen. Wer in der fremden Hälfte abgeschlagen wird, versteinert mit ausgestreckten Armen. Ein Kind aus dem eigenen Team befreit durch Berühren, dann gehen beide sicher zurück. Statt Gegenständen gehen auch Begriffe zum Thema der Stunde.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'chaosspiel',
+		titel: 'Chaosspiel',
+		kurz: 'Würfeln, die Zahl im Gelände suchen, Aufgabe lösen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 60,
+		gruppe: '8–40 Kinder in 2er- oder 3er-Teams',
+		material: [
+			'Spielplan mit Feldern 1–100',
+			'Würfel',
+			'Spielfiguren',
+			'100 Kärtchen mit Zahl und Codewort',
+			'Aufgabenliste'
+		],
+		ablauf:
+			'Im Gelände hängen 100 Kärtchen mit Zahlen, hinter jeder steht ein Codewort. Die Teams würfeln bei der Leitung und suchen das Kärtchen mit der Zahl ihres neuen Feldes. Sie merken sich das Codewort, ohne das Kärtchen mitzunehmen, und sagen es der Leitung. Dann gibt es eine kleine Aufgabe und es wird weitergewürfelt. Ziel ist das Feld 100.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'klopfspiel',
+		titel: 'Klopfspiel',
+		kurz: 'Versteckte Klopfer nach Gehör finden',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '12–30 Kinder',
+		material: ['Spielkarten (drei je Klopfer)', 'Etwas zum Klopfen'],
+		ablauf:
+			'Ein paar Kinder verstecken sich als Klopfer im Gelände und bekommen je drei Karten. Alle ein bis zwei Minuten klopfen sie dreimal. Die anderen versuchen, die Klopfer nach dem Geräusch zu finden. Wer einen Klopfer findet, bekommt eine Karte. Hat ein Klopfer keine Karte mehr, wechselt er zu den Suchenden.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'alles-banane',
+		titel: 'Alles Banane',
+		kurz: 'Die Welt in Bananenlängen vermessen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '8–30 Kinder in Kleingruppen',
+		material: ['Eine gleich lange Banane je Gruppe', 'Liste mit Messaufträgen', 'Stifte'],
+		ablauf:
+			'Jede Kleingruppe bekommt eine Banane und eine Liste: Wie viele Bananen lang ist die Kirche? Wie hoch ist die Pfarrhoftür? Welchen Umfang hat das Auto der Leitung? Die Gruppen messen und schreiben auf. Am Ende werden die Ergebnisse verglichen und die Bananen gemeinsam gegessen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'elektrischer-draht',
+		titel: 'Elektrischer Draht',
+		kurz: 'Alle über ein Seil, ohne es zu berühren',
+		alterVon: 10,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 20,
+		gruppe: '6–15 Kinder',
+		material: ['Ein langes Seil zwischen zwei Bäumen (ca. 1 m hoch)', 'Weiche Wiese'],
+		ablauf:
+			'Zwischen zwei Bäumen hängt ein Seil, der elektrische Draht. Die ganze Gruppe muss hinüber, ohne ihn zu berühren, und niemand darf allein darüberspringen. Unter dem Seil hindurch darf geholfen werden. Die Leitung achtet auf sichere Hilfestellung. Danach wird besprochen, wie es geklappt hat und wo wir im Alltag einander brauchen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'pferderennen',
+		titel: 'Pferderennen',
+		kurz: 'Ein Rennen mit Händen, Kurven und Hindernissen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–40 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen eng im Kreis und klopfen auf die Oberschenkel, die Pferde traben los. Die Leitung erzählt das Rennen und alle reagieren: In der Rechtskurve lehnen sich alle nach rechts, beim Hindernis springen alle mit den Armen hoch, am Wassergraben klopfen alle auf den Mund, auf der Holzbrücke auf die Brust, bei der Tribüne kreischen und klatschen alle. Erst laufen die alten Pferde, dann die jungen, zum Schluss die Profis, jede Runde schneller.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'ausschuetteln',
+		titel: 'Ausschütteln',
+		kurz: 'Zur Musik laufen und Körperteile ausschütteln',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 5,
+		gruppe: '6–40 Kinder',
+		material: ['Musikbox'],
+		ablauf:
+			'Zu schneller Musik laufen alle durch den Raum. Stoppt die Musik, ruft ein Kind einen Körperteil, z. B. linker Fuß. Geht die Musik weiter, schütteln alle beim Laufen diesen Körperteil aus. Bei „Hoppla!“ wird der ganze Körper durchgeschüttelt. Als Variante wird in Zeitlupe geschüttelt.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'im-tierstall',
+		titel: 'Im Tierstall',
+		kurz: 'Am Geräusch erraten, wie viele Tiere im Stall sind',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: [],
+		ablauf:
+			'Ein Kind ist der Bauer und schließt die Augen. Die Leitung flüstert allen anderen ein Tier zu, z. B. dreimal Schwein, fünfmal Katze. Auf „Los“ öffnet der Bauer die Augen, darf sich aber nicht bewegen, und alle machen gleichzeitig ihr Tiergeräusch. Der Bauer schätzt, wie viele Tiere welcher Art im Stall stehen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'evolution',
+		titel: 'Evolution',
+		kurz: 'Vom Ei zum Menschen mit Schere, Stein, Papier',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–40 Kinder',
+		material: [],
+		ablauf:
+			'Alle beginnen als Ei und watscheln in der Hocke herum. Treffen sich zwei der gleichen Stufe, spielen sie Schere, Stein, Papier. Wer gewinnt, steigt auf, wer verliert, steigt ab. Die Stufen: Ei, Vogel mit Flügeln, Dinosaurier mit Klauen, Gorilla, der auf die Brust trommelt, und schließlich Mensch. Wer Mensch ist, feuert die anderen an.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'schreimauer',
+		titel: 'Schreimauer',
+		kurz: 'Ein Wort durch eine laute Mauer schicken',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '14–40 Kinder in drei Gruppen',
+		material: [],
+		ablauf:
+			'Drei Gruppen: Sender und Empfänger stehen sich mit Abstand gegenüber, dazwischen steht die Schreimauer. Die Sender einigen sich leise auf ein Wort zu einem Thema und rufen es hinüber. Die Mauer versucht, es laut zu übertönen. Errät die Empfängergruppe das Wort, wechseln die Rollen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'zip-zap-boing',
+		titel: 'Zip, Zap, Boing',
+		kurz: 'Einen Impuls blitzschnell durch den Kreis schicken',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis. Mit Klatschen und „Zip“ geht der Impuls nach links, mit Klatschen und „Zap“ nach rechts. Mit „Boing“ und einer Pritschbewegung wird er an irgendwen im Kreis geschickt, dabei gut anschauen. Wer den Impuls bekommt, entscheidet, wie es weitergeht. Mit der Zeit wird es schneller.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'mond-und-satellit',
+		titel: 'Mond und Satellit',
+		kurz: 'Heimlich den eigenen Mond dreimal umkreisen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '8–40 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis und suchen sich im Kopf ein anderes Kind als ihren Mond aus. Gleichzeitig ist jedes Kind selbst Satellit. Auf ein Zeichen umkreisen alle ihren Mond dreimal, ohne dass der Mond merkt, wer sein Satellit ist. Danach wird erzählt, wer wen ausgesucht hatte.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'haende-hoch',
+		titel: 'Hände hoch!',
+		kurz: 'Die Nachbarn heben die Hand, die Mitte nicht',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '8–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen im Kreis. Die Leitung zeigt auf ein Kind und ruft „Hände hoch!“. Das Kind selbst lässt die Hände unten, das Kind rechts davon hebt den linken Arm, das Kind links davon den rechten Arm. Die Leitung wird immer schneller. Wer sich vertut, ruft beim nächsten Mal.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'change-it',
+		titel: 'Change it!',
+		kurz: 'Was hat sich im Kreis verändert?',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: [],
+		ablauf:
+			'Ein Kind geht vor die Tür. Im Kreis wird etwas verändert: Zwei tauschen Jacken oder Plätze, eine Uhr wandert weiter, jemand bindet sich die Haare zusammen. Das Kind kommt zurück und errät, was anders ist.',
+		motiv: 'sessel',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'flip-flop',
+		titel: 'Flip-Flop',
+		kurz: 'Laufrichtung oder Blickrichtung wechseln',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 5,
+		gruppe: '12–40 Kinder',
+		material: [],
+		ablauf:
+			'Alle laufen im Kreis in eine Richtung. Bei „Flip“ ändert sich die Laufrichtung, der Blick bleibt gleich, also geht es rückwärts weiter. Bei „Flop“ dreht sich der Blick, aber die Laufrichtung bleibt. Die Kommandos kommen immer schneller.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'sesselbalance',
+		titel: 'Sesselbalance',
+		kurz: 'Gekippte Sessel balancieren und weiterwandern',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–25 Kinder',
+		material: ['Ein Sessel je Kind im Kreis'],
+		ablauf:
+			'Alle stehen hinter einem Sessel und kippen ihn auf die Hinterbeine, sodass sie ihn mit einer Hand balancieren. Auf ein Signal lassen alle los und gehen einen Sessel weiter, bevor ihrer umfällt. Klappt es, geht es zwei Sessel weiter, schneller oder in die andere Richtung.',
+		motiv: 'sessel',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'wo-is-mei-hansi',
+		titel: 'Wo is mei Hansi?',
+		kurz: 'Das Quietschhuhn unbemerkt über die Linie schmuggeln',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–25 Kinder',
+		material: ['Ein Quietschhuhn oder Stofftier'],
+		ablauf:
+			'Wie bei „Ochs am Berg“: Vorne steht ein Kind mit dem Rücken zur Gruppe, hinter ihm liegt das Huhn Hansi. Während es „Wo is mei Hansi?“ ruft, schleichen die anderen näher. Dreht es sich um, müssen alle erstarren, wer sich bewegt, geht zurück zur Linie. Die Gruppe schnappt sich das Huhn und reicht es heimlich weiter. Ist es unbemerkt über der Startlinie, hat die Gruppe gewonnen. Errät das Kind vorne, wer Hansi hat, geht es von vorne los.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'reifen-im-kreis',
+		titel: 'Reifen im Kreis',
+		kurz: 'Einen Reifen ohne Hände durch den Kreis bringen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['1–2 Hula-Hoop-Reifen'],
+		ablauf:
+			'Alle stehen im Kreis und geben sich die Hände, an einer Stelle hängt ein Reifen zwischen zwei Händen. Der Reifen soll einmal ganz herumwandern, ohne dass jemand loslässt. Alle steigen und schlüpfen durch. Für Fortgeschrittene laufen zwei Reifen in entgegengesetzte Richtungen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'dirigent',
+		titel: 'Dirigent',
+		kurz: 'Wer gibt im Kreis die Bewegungen vor?',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–25 Kinder',
+		material: [],
+		ablauf:
+			'Ein Kind geht kurz hinaus. Die Gruppe bestimmt heimlich einen Dirigenten, der Bewegungen vormacht, und alle machen sofort mit. Die Bewegungen wechseln immer wieder. Das Kind kommt zurück, stellt sich in die Mitte und errät, wer dirigiert.',
+		motiv: 'sessel',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'eisbaer-und-robbe',
+		titel: 'Eisbär und Robbe',
+		kurz: 'Fangen, bei dem man sich bei Paaren einhängt',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–30 Kinder',
+		material: [],
+		ablauf:
+			'Alle stehen eingehakt in Paaren im Raum verteilt. Ein Paar löst sich: Eines ist der brüllende Eisbär, das andere die Robbe, die flüchtet. Hängt sich die Robbe bei einem Paar ein, ist sie sicher, und das Kind auf der anderen Seite wird zum neuen Eisbär. Der bisherige Eisbär wird zur Robbe. Wird die Robbe gefangen, tauschen die beiden die Rollen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'fette-beute',
+		titel: 'Fette Beute',
+		kurz: 'Schätze ins Lager bringen, den Lebensfaden schützen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '8–40 Kinder in zwei Teams',
+		material: ['Tennisbälle oder andere Schätze', 'Ein Band je Kind als Lebensfaden'],
+		ablauf:
+			'Alle stecken sich hinten ein Band in den Hosenbund. In der Mitte des Feldes liegen viele Schätze, beide Teams bringen so viele wie möglich in ihr Lager. Wer einen Lebensfaden verliert, bringt seinen Schatz zurück in die Mitte und holt sich im Lager einen neuen Faden. Nach der Spielzeit werden die Schätze gezählt.',
+		motiv: 'ball',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'ruebi-duebi',
+		titel: 'Rübi Dübi',
+		kurz: 'Zungenbrecher-Zahlenspiel im Kreis',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–25 Kinder',
+		material: ['Ein Stempel oder Sticker'],
+		ablauf:
+			'Alle zählen durch. Nummer 1 beginnt: „Ich bin der Rübi Dübi Nummer 1, habe noch keinen Dübi, wie viele Dübi hat der Rübi Dübi Nummer …?“ und nennt eine Zahl. Diese Nummer macht weiter. Wer sich verspricht, bekommt einen Dübi, also einen Stempel auf den Arm, und muss ihn ab jetzt im Spruch nennen.',
+		motiv: 'sessel',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'der-gute-hirte',
+		titel: 'Der gute Hirte',
+		kurz: 'Blinde Schafe nur mit Zeichen in den Stall führen',
+		alterVon: 10,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 40,
+		gruppe: '6–15 Kinder',
+		material: ['Ein langes Seil für den Stall', 'Augenbinden'],
+		ablauf:
+			'Mit dem Seil wird ein Stall mit Tür gelegt. Die Gruppe hat 15 Minuten, um Geräusch-Zeichen auszumachen, denn jede und jeder kann Hirte werden. Dann verbinden alle die Augen, die Leitung verteilt die Schafe und wählt den Hirten aus. Der Hirte darf weder reden noch berühren, nur die Zeichen geben und seinen Platz nicht verlassen. Ziel: Alle Schafe stehen im Stall. Danach wird darüber gesprochen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'verschiebespiel',
+		titel: 'Verschiebespiel',
+		kurz: 'Auf Namensblättern Platz tauschen wie im Schiebepuzzle',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '8–20 Kinder',
+		material: ['Ein A4-Blatt je Kind plus ein leeres', 'Dicke Stifte'],
+		ablauf:
+			'Alle schreiben ihren Namen groß auf ein Blatt. Die Leitung legt die Blätter verdeckt im Rechteck aus, eines bleibt leer. Jedes Kind stellt sich auf ein Blatt und dreht es um. Jetzt soll am Ende jede und jeder auf dem eigenen Namen stehen. Auf jedem Blatt darf nur eine Person stehen, und man bewegt sich nur gerade, nicht schräg.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'code-spiel',
+		titel: 'Code-Spiel',
+		kurz: 'Zahlen merken und stumm in der richtigen Reihenfolge aufdecken',
+		alterVon: 10,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '8–20 Kinder',
+		material: ['Ein Seil für einen großen Kreis', 'Zettel mit den Zahlen 1–30 (oder 1–50)'],
+		ablauf:
+			'Im Seilkreis liegen Zahlenzettel durcheinander. Die Gruppe hat fünf Minuten, sich eine Strategie zu überlegen und die Plätze zu merken. Dann geht sie hinaus und die Leitung dreht alle Zettel um. Zurück im Raum darf niemand mehr sprechen, und die Leitung gibt einen Code vor, z. B. erst alle geraden Zahlen der Reihe nach, dann die ungeraden. Vorher wird ausgemacht, wie viele Fehler erlaubt sind.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'finde-deine-herde',
+		titel: 'Finde deine Herde',
+		kurz: 'Blind mit Tiergeräuschen Gruppen finden',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '8–40 Kinder',
+		material: ['Augenbinden', 'Kärtchen mit Tiernamen (gleich viele je Tier)'],
+		ablauf:
+			'Jedes Kind bekommt ein Kärtchen mit einem Tier und merkt es sich, ohne es zu zeigen. Dann setzen alle eine Augenbinde auf und machen ihr Tiergeräusch. Wer jemanden mit demselben Tier findet, hakt sich ein und sucht gemeinsam weiter. Ist die Herde komplett, dürfen die Augenbinden ab. So entstehen nebenbei Gruppen.',
+		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
 	}
 ];
 
@@ -178,6 +1743,21 @@ export function filterSpiele(liste: Spiel[], f: SpieleFilter): Spiel[] {
 		if (f.maxDauer != null && s.dauer > f.maxDauer) return false;
 		return true;
 	});
+}
+
+/** Sortierung der Sammlung (User 30.11.): Name, Dauer oder Alter, auf- oder absteigend. */
+export type SpielSortierung = 'sammlung' | 'name' | 'dauer' | 'alter';
+
+export function sortiereSpiele(liste: Spiel[], nach: SpielSortierung, absteigend = false): Spiel[] {
+	const name = (a: Spiel, b: Spiel) => a.titel.localeCompare(b.titel, 'de');
+	const vergleich: Record<SpielSortierung, (a: Spiel, b: Spiel) => number> = {
+		sammlung: () => 0,
+		name,
+		dauer: (a, b) => a.dauer - b.dauer || name(a, b),
+		alter: (a, b) => a.alterVon - b.alterVon || a.alterBis - b.alterBis || name(a, b)
+	};
+	const sortiert = [...liste].sort(vergleich[nach]);
+	return absteigend ? sortiert.reverse() : sortiert;
 }
 
 /** Ort als Wort (Karten und Detailseite). */

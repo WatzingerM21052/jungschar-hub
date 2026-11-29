@@ -11,6 +11,10 @@ import {
 	fundLoeschen,
 	fundMelden,
 	fundSpeichern,
+	spielLoeschen,
+	spielSpeichern,
+	albumLoeschen,
+	albumUmbenennen,
 	fundMeldungZurueckziehen,
 	infoGelesen,
 	infoIstGelesen,
@@ -196,6 +200,51 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.fundstuecke[0].id).toBe(id);
 		demo.rolle = 'eltern';
 		expect(fundLoeschen(id)).toBeNull();
+	});
+
+	it('Spielesammlung: Leitung legt an, ändert und löscht (User 30.11.)', () => {
+		const daten = {
+			titel: ' Zublinzeln ',
+			kurz: 'Sesselkreis mit Augenzwinkern',
+			ablauf: 'Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.',
+			alterVon: 10,
+			alterBis: 6,
+			dauer: 0,
+			ort: 'drinnen' as const,
+			gruppe: '10–20 Kinder',
+			material: ['Sessel', ' ', 'Augen'],
+			abends: false
+		};
+		const id = spielSpeichern(daten)!;
+		expect(demo.spiele[0]).toMatchObject({
+			id,
+			titel: 'Zublinzeln',
+			alterVon: 6,
+			alterBis: 10,
+			dauer: 15,
+			material: ['Sessel', 'Augen']
+		});
+		expect(demo.spiele[0]).not.toHaveProperty('abends');
+		expect(spielSpeichern({ ...daten, ablauf: ' ' })).toBeNull();
+		spielSpeichern({ ...daten, titel: 'Zwinkern', motiv: 'sessel' }, id);
+		expect(demo.spiele[0]).toMatchObject({ titel: 'Zwinkern', motiv: 'sessel' });
+		const zurueck = spielLoeschen(id)!;
+		expect(demo.spiele.some((x) => x.id === id)).toBe(false);
+		zurueck();
+		expect(demo.spiele[0].id).toBe(id);
+		demo.rolle = 'eltern';
+		expect(spielLoeschen(id)).toBeNull();
+	});
+
+	it('Galerie: Leitung benennt Alben um und löscht sie, mit Rückgängig (User 30.11.)', () => {
+		const umkehr = albumUmbenennen('start', '  Start 2026 ')!;
+		expect(demo.alben.find((a) => a.id === 'start')?.titel).toBe('Start 2026');
+		umkehr();
+		expect(albumUmbenennen('start', '   ')).toBeNull();
+		const zurueck = albumLoeschen('start')!;
+		expect(demo.alben.some((a) => a.id === 'start')).toBe(false);
+		zurueck();
+		expect(demo.alben.map((a) => a.id)).toContain('start');
 	});
 
 	it('Abzeichen-Katalog: Familien dürfen ihn nicht ändern', () => {

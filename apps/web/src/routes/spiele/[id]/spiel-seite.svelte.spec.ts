@@ -9,7 +9,7 @@ import Seite from './+page.svelte';
  * Eckdaten, Material zum Abhaken und Ablauf in Schritten.
  */
 const spiel = spiele.find((s) => s.id === 'schatzsuche-pfarrgarten')!;
-const props = { data: { spiel }, params: { id: spiel.id } } as never;
+const props = { data: { id: spiel.id }, params: { id: spiel.id } } as never;
 
 describe('Spiel-Detailseite', () => {
 	it('zeigt Titel, Eckdaten und den Ablauf als nummerierte Schritte', async () => {

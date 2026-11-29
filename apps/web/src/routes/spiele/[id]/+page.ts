@@ -1,12 +1,8 @@
-import { error } from '@sveltejs/kit';
 import { spiele } from '#lib/demo/spiele.ts';
 import type { EntryGenerator, PageLoad } from './$types';
 
-// Statische Seiten für alle Spiele (GitHub Pages).
+// Statische Seiten für alle mitgelieferten Spiele (GitHub Pages). Selbst angelegte
+// Spiele (User 30.11.) liest die Seite aus dem Demo-Zustand.
 export const entries: EntryGenerator = () => spiele.map((s) => ({ id: s.id }));
 
-export const load: PageLoad = ({ params }) => {
-	const spiel = spiele.find((s) => s.id === params.id);
-	if (!spiel) error(404, 'Dieses Spiel gibt es nicht.');
-	return { spiel };
-};
+export const load: PageLoad = ({ params }) => ({ id: params.id });

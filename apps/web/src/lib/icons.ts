@@ -129,6 +129,8 @@ export const icons = {
 	// Lucide „arrow-up“, „arrow-down“, „equal“: Gerechtigkeit im Reiter „Minis“ (P9f1)
 	'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
 	'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
+	// Lucide „arrow-up-down“: Spielesammlung sortieren (User 30.11.)
+	'arrow-up-down': ['m21 16-4 4-4-4', 'M17 20V4', 'm3 8 4-4 4 4', 'M7 4v16'],
 	equal: [{ linie: { x1: 5, y1: 9, x2: 19, y2: 9 } }, { linie: { x1: 5, y1: 15, x2: 19, y2: 15 } }],
 	// Lucide „book-open“: Anleitung
 	'book-open': [
