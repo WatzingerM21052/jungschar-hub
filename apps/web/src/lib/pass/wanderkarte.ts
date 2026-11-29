@@ -61,7 +61,13 @@ export type Deko = {
 	jz: Jahreszeit;
 };
 
-export type Station = { id: string; x: number; y: number };
+export type Station = {
+	id: string;
+	x: number;
+	y: number;
+	/** Trampelpfad vom Weg zum Abzeichen, wenn es neben dem Weg liegt (Gedränge). */
+	abzweig?: string;
+};
 export type Zeitmarke = {
 	y: number;
 	titel: string;
@@ -81,12 +87,14 @@ export type Bach = {
 	bruecke: { x: number; y: number; winkel: number };
 };
 export type Wegrand = { x: number; y: number; art: 'kiesel' | 'halm'; r: number };
-export type Monatsstein = { x: number; y: number; text: string };
+export type Monatsstein = { x: number; y: number; text: string; breit: number };
 
 export type Wanderkarte = {
 	breite: number;
 	hoehe: number;
 	monat: number;
+	/** Höhe, an der jeder Monat beginnt (Monate mit vielen Abzeichen sind höher). */
+	monatsAnfang: number[];
 	weg: string;
 	/** Blasse Fortsetzung nach „noch frei“: Der Weg geht weiter. */
 	weiter: string;
@@ -107,6 +115,8 @@ const UNTEN_LUFT = 110;
 /** Mindestabstand zweier Abzeichen am Weg (sonst überdecken sie sich). */
 const ABSTAND = 96;
 const SCHMAL = 640;
+/** Wie weit ein Abzeichen im Gedränge neben dem Weg liegt (nur am PC). */
+const SEITE = 132;
 
 const MONATSNAMEN = [
 	'Jänner',
@@ -161,14 +171,23 @@ const tageIm = (jahr: number, monat0: number) => new Date(jahr, monat0 + 1, 0).g
 export const monatHoehe = (breite: number) => (breite < SCHMAL ? 112 : 96);
 
 /**
- * Wo der Weg bei Höhe y verläuft. Am Handy eine Schleife je drei Monate, am
- * PC weite Bögen über fast die ganze Breite.
+ * Wo der Weg bei Höhe y verläuft. Am Handy eine Schleife je drei Monate. Am
+ * PC (User 30.11.: „nicht so weit in die Breite“) mäßige Bögen um eine
+ * langsam wandernde Mitte, mit einer zweiten, kleineren Welle: so wirkt er
+ * wie ein Feldweg statt wie eine Sinuskurve.
  */
 export function wegX(y: number, breite: number): number {
 	const schmal = breite < SCHMAL;
-	const amp = breite / 2 - (schmal ? 92 : Math.min(190, breite * 0.16));
-	const periode = monatHoehe(breite) * (schmal ? 3 : 4);
-	return breite / 2 + amp * Math.sin(((y - OBEN) / periode) * 2 * Math.PI + 0.5);
+	const t = (y - OBEN) / monatHoehe(breite);
+	if (schmal) {
+		const amp = (breite / 2 - 92) * 0.88;
+		const w = (t / 3) * 2 * Math.PI + 0.5;
+		return breite / 2 + amp * (Math.sin(w) + 0.14 * Math.sin(2.3 * w + 1.3));
+	}
+	const amp = Math.min(220, breite * 0.15);
+	const w = (t / 3.4) * 2 * Math.PI + 0.5;
+	const mitte = breite / 2 + Math.min(120, breite * 0.07) * Math.sin(t / 7 + 1);
+	return mitte + amp * (Math.sin(w) + 0.22 * Math.sin(2.6 * w + 2));
 }
 
 /** Seeded Zufall (mulberry32) aus einem Text. */
@@ -226,25 +245,110 @@ export function wanderkarte(
 	const [sj, sm] = teile(seit);
 	const [hj, hm] = teile(heute);
 	const monate = Math.max(1, (hj - sj) * 12 + (hm - sm) + 1);
+	const schmal = B < SCHMAL;
+	const monatIndex = (iso: string) => {
+		const [j, m] = teile(iso);
+		return Math.min(monate - 1, Math.max(0, (j - sj) * 12 + (m - sm)));
+	};
+
+	/*
+	 * Monate mit vielen Abzeichen werden höher (User 30.11.: auch mal 2–3 in
+	 * einem Monat), damit jedes in seinem Monat bleibt und der Weg nicht ins
+	 * nächste Jahr rutscht. Am PC passen zwei nebeneinander (Weg + Seite).
+	 */
+	const anzahl = new Array<number>(monate).fill(0);
+	for (const a of abzeichen) anzahl[monatIndex(a.datum)]++;
+	const spuren = schmal ? 1 : 2;
+	const hoeheVon = anzahl.map((n) =>
+		Math.max(M, Math.ceil(n / spuren) * ABSTAND + (n > 1 ? 24 : 0))
+	);
+	const anfang: number[] = [];
+	const anfaengeRechnen = () => {
+		anfang.length = 0;
+		for (let i = 0, y = OBEN; i <= monate; i++) {
+			anfang.push(y);
+			if (i < monate) y += hoeheVon[i];
+		}
+	};
+	anfaengeRechnen();
+	const yMonat = (i: number, anteil = 0) => {
+		const k = Math.min(monate - 1, Math.max(0, i));
+		return anfang[k] + anteil * hoeheVon[k];
+	};
+	/** Monat als Kommazahl an Höhe y (für Deko und Übergänge). */
+	const monatBei = (y: number) => {
+		if (y < OBEN) return (y - OBEN) / M;
+		for (let i = 0; i < monate; i++)
+			if (y < anfang[i + 1]) return i + (y - anfang[i]) / hoeheVon[i];
+		return monate + (y - anfang[monate]) / M;
+	};
 
 	const yVon = (iso: string) => {
 		const [j, m, t] = teile(iso);
 		const i = (j - sj) * 12 + (m - sm);
 		if (i < 0) return OBEN;
-		if (i >= monate) return OBEN + monate * M;
-		return OBEN + (i + (t - 1) / tageIm(j, m - 1)) * M;
+		if (i >= monate) return anfang[monate];
+		return yMonat(i, (t - 1) / tageIm(j, m - 1));
 	};
 
-	// Abzeichen am Weg, ältestes zuerst, mit Mindestabstand.
+	/*
+	 * Abzeichen am Weg, ältestes zuerst. Liegt das vorige zu nah, kommt das
+	 * nächste am PC neben den Weg (zur Mitte hin, mit Trampelpfad); ist auch
+	 * dort kein Platz, rückt es ein Stück weiter. Rutscht es dabei über das
+	 * Monatsende (der Vormonat war schon voll), wird der Monat höher und alles
+	 * neu gelegt: So bleibt jedes Abzeichen in seinem Monat.
+	 */
 	const sortiert = [...abzeichen].sort((a, b) => a.datum.localeCompare(b.datum));
-	let letztes = OBEN - ABSTAND + 20;
-	const stationen: Station[] = sortiert.map((a) => {
-		const y = Math.max(yVon(a.datum), letztes + ABSTAND);
-		letztes = y;
-		return { id: a.id, x: X(y), y };
-	});
+	const stationen: Station[] = [];
+	for (let runde = 0; runde < 12; runde++) {
+		stationenLegen();
+		let ueberlauf = false;
+		stationen.forEach((st, n) => {
+			const i = monatIndex(sortiert[n].datum);
+			const ende = anfang[i + 1] - 4;
+			if (st.y > ende) {
+				hoeheVon[i] += Math.ceil(st.y - ende + 8);
+				ueberlauf = true;
+			}
+		});
+		if (!ueberlauf) break;
+		anfaengeRechnen();
+	}
+	function stationenLegen() {
+		stationen.length = 0;
+		const kollidiert = (x: number, y: number) =>
+			stationen.some((st) => Math.abs(st.x - x) < 116 && Math.abs(st.y - y) < ABSTAND);
+		let letztes = OBEN - ABSTAND;
+		for (const a of sortiert) {
+			let y = Math.max(yVon(a.datum), letztes + (schmal ? ABSTAND : ABSTAND * 0.45));
+			for (;;) {
+				const wx = X(y);
+				if (!kollidiert(wx, y)) {
+					stationen.push({ id: a.id, x: wx, y });
+					break;
+				}
+				if (!schmal) {
+					const seite = wx < B / 2 ? 1 : -1;
+					const sx = Math.min(B - 64, Math.max(64, wx + seite * SEITE));
+					if (!kollidiert(sx, y)) {
+						const mx = (wx + sx) / 2;
+						stationen.push({
+							id: a.id,
+							x: sx,
+							y,
+							abzweig: `M${wx.toFixed(1)} ${y.toFixed(1)}Q${mx.toFixed(1)} ${(y + 14).toFixed(1)} ${sx.toFixed(1)} ${y.toFixed(1)}`
+						});
+						break;
+					}
+				}
+				y += 8;
+			}
+			letztes = y;
+		}
+	}
+	const letzteY = stationen.reduce((m, st) => Math.max(m, st.y), OBEN - ABSTAND);
 	const yHeute = yVon(heute);
-	const yEnde = Math.max(yHeute + 70, letztes + ABSTAND);
+	const yEnde = Math.max(yHeute + 70, letzteY + ABSTAND);
 	const hoehe = Math.ceil(yEnde + UNTEN_LUFT);
 	const yStart = 72;
 
@@ -273,14 +377,14 @@ export function wanderkarte(
 		const jahr = jz === 'winter' && m0 === 11 ? jahr0 + 1 : jahr0;
 		const titel =
 			jz === 'winter' ? `Winter ${jahr - 1}/${String(jahr).slice(2)}` : `${JZ_NAME[jz]} ${jahr}`;
-		const y = i === 0 ? OBEN - 30 : OBEN + i * M;
+		const y = i === 0 ? OBEN - 30 : yMonat(i);
 		zeitmarken.push({ y, titel, jahreszeit: jz, jahr, seite: X(y) > B / 2 ? 'links' : 'rechts' });
 	}
 
 	// Boden (und Weg): je Monatsmitte eine Farbstufe; dazwischen blendet der Verlauf weich.
 	const boden: Bodenstufe[] = [{ anteil: 0, jahreszeit: jzVonMonat(0) }];
 	for (let i = 0; i < monate; i++)
-		boden.push({ anteil: (OBEN + (i + 0.5) * M) / hoehe, jahreszeit: jzVonMonat(i) });
+		boden.push({ anteil: yMonat(i, 0.5) / hoehe, jahreszeit: jzVonMonat(i) });
 	boden.push({ anteil: 1, jahreszeit: jzVonMonat(monate - 1) });
 
 	const r = zufall(saat);
@@ -296,9 +400,9 @@ export function wanderkarte(
 		let y = -1;
 		let beste = Infinity;
 		for (let f = 0.15; f <= 0.85; f += 0.05) {
-			const yy = OBEN + (i + f) * M;
+			const yy = yMonat(i, f);
 			const st = Math.abs(steigung(yy));
-			if (st < beste && !nahStation(yy, 62) && yy < yEnde - 40) {
+			if (st < beste && !nahStation(yy, 70) && yy < yEnde - 40) {
 				beste = st;
 				y = yy;
 			}
@@ -308,21 +412,60 @@ export function wanderkarte(
 		let d = '';
 		for (let x = -20; x <= B + 20; x += 16)
 			d += `${d ? 'L' : 'M'}${x} ${(y + 7 * Math.sin(x / 70 + phase)).toFixed(1)}`;
-		const bx = X(y);
-		const by = y + 7 * Math.sin(bx / 70 + phase);
+		// Kreuzungspunkt von Weg und Bach (der Bach schwingt, also ein paar Mal nachrechnen).
+		let bx = X(y);
+		let by = y + 7 * Math.sin(bx / 70 + phase);
+		for (let n = 0; n < 6; n++) {
+			bx = X(by);
+			by = y + 7 * Math.sin(bx / 70 + phase);
+		}
 		const winkel = (Math.atan2(1, steigung(by)) * 180) / Math.PI;
 		baeche.push({ y, d, phase, jahreszeit: jzVonMonat(i), bruecke: { x: bx, y: by, winkel } });
 	}
 	const amBach = (x: number, y: number, abstand: number) =>
 		baeche.some((b) => Math.abs(y - (b.y + 7 * Math.sin(x / 70 + b.phase))) < abstand);
 
-	// Monatssteine am Weg, zur Mitte hin.
+	/*
+	 * Monatsschilder am Weg (User 30.11.: gut sichtbar, auch bei Abzeichen):
+	 * zuerst zur Mitte hin, sonst auf der anderen Seite oder weiter draußen,
+	 * nie unter einem Abzeichen. Im Jänner mit Jahreszahl.
+	 */
 	const monatssteine: Monatsstein[] = [];
 	for (let i = 1; i < monate; i++) {
-		const y = OBEN + i * M;
-		if (nahStation(y, 46) || amBach(X(y), y, 30)) continue;
+		const y = yMonat(i);
+		const m0 = monatVon(i) % 12;
+		const jahr = sj + Math.floor((sm - 1 + i) / 12);
+		const text = m0 === 0 ? `${MONATSKURZ[0]} ${jahr}` : MONATSKURZ[m0];
+		const breit = Math.round(16 + text.length * 7.2);
 		const seite = X(y) < B / 2 ? 1 : -1;
-		monatssteine.push({ x: X(y) + seite * 30, y, text: MONATSKURZ[monatVon(i) % 12] });
+		const abstand = 26 + breit / 2;
+		const versuche: [number, number][] = [];
+		for (const dy of [0, 26, -22, 52])
+			for (const dx of [abstand, -abstand, abstand + 70, -abstand - 70, abstand + 150])
+				versuche.push([seite * dx, dy]);
+		for (const [dx, dy] of versuche) {
+			const x = X(y + dy) + dx;
+			const yy = y + dy;
+			const frei =
+				x - breit / 2 > 6 &&
+				x + breit / 2 < B - 6 &&
+				!amBach(x, yy, 24) &&
+				stationen.every(
+					(st) => Math.abs(st.x - x) > 58 + breit / 2 || st.y - yy > 50 || yy - st.y > 86
+				) &&
+				// Auch nicht auf dem Trampelpfad zu einem Abzeichen neben dem Weg.
+				stationen.every(
+					(st) =>
+						!st.abzweig ||
+						Math.abs(st.y - yy) > 40 ||
+						x < Math.min(st.x, X(st.y)) - breit / 2 ||
+						x > Math.max(st.x, X(st.y)) + breit / 2
+				);
+			if (frei) {
+				monatssteine.push({ x, y: yy, text, breit });
+				break;
+			}
+		}
 	}
 
 	// Wegrand: Kiesel dicht am Weg, Halme etwas weiter draußen.
@@ -368,7 +511,13 @@ export function wanderkarte(
 		Math.abs(x - X(y)) > abstand &&
 		!amBach(x, y, 20) &&
 		stationen.every((s) => Math.hypot(s.x - x, s.y - y) > 66) &&
-		monatssteine.every((m) => Math.hypot(m.x - x, m.y - y) > 22) &&
+		monatssteine.every((m) => Math.abs(m.x - x) > m.breit / 2 + 14 || Math.abs(m.y - y) > 34) &&
+		stationen.every(
+			(st) =>
+				!st.abzweig ||
+				Math.abs(st.y - y) > 26 ||
+				Math.abs((st.x + X(st.y)) / 2 - x) > SEITE / 2 + 20
+		) &&
 		zeitmarken.every(
 			(z) => Math.abs(z.y - y) > 26 || (z.seite === 'links' ? x > 190 : x < B - 190)
 		) &&
@@ -388,7 +537,7 @@ export function wanderkarte(
 			}
 			if (!ok) continue;
 			// Zufällige Verschiebung über die Monatsgrenze: der natürliche Übergang.
-			const mi = Math.floor((y - OBEN) / M + (r() - 0.5) * 1.3);
+			const mi = Math.floor(monatBei(y) + (r() - 0.5) * 1.3);
 			const jz = jzVonMonat(mi);
 			const arten = ARTEN[jz];
 			const rand = x < 80 || x > B - 80;
@@ -418,6 +567,7 @@ export function wanderkarte(
 		breite: B,
 		hoehe,
 		monat: M,
+		monatsAnfang: anfang.slice(0, monate),
 		weg,
 		weiter,
 		start: { x: X(yStart), y: yStart },

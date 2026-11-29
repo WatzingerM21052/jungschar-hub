@@ -43,15 +43,17 @@
 
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Abenteuer-Pass"
-	untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
-/>
+<div class="spalte">
+	<SeitenKopf
+		titel="Abenteuer-Pass"
+		untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
+	/>
+</div>
 
 {#if demo.rolle !== 'eltern' || !kind}
 	<Leer titel="Kein Abenteuer-Pass" text="Den Pass gibt es für Kinder der Jungschar." />
 {:else}
-	<div class="leiste">
+	<div class="leiste spalte">
 		{#if familie.kinder.length > 1}
 			<div class="umschalter" role="group" aria-label="Pass von">
 				{#each familie.kinder as k (k.id)}
@@ -66,7 +68,7 @@
 		{/if}
 	</div>
 
-	<div class={['buehne', ansicht]}>
+	<div class={['buehne', ansicht, { 'volle-breite': ansicht === 'karte' }]}>
 		{#key kind.id}
 			{#if ansicht === 'karte'}
 				<PassWanderkarte
@@ -137,6 +139,15 @@
 		color: #fff;
 		font-size: 14px;
 		box-shadow: 0 0 0 2px #fff;
+	}
+	/* Die Wanderkarte reicht über die ganze Fläche, der Rest bleibt in der Spalte. */
+	.spalte {
+		box-sizing: border-box;
+		width: min(100%, 1360px);
+		margin-inline: auto;
+	}
+	.buehne.karte {
+		margin-inline: calc(-1 * var(--inhalt-rand, 16px));
 	}
 	.buehne.heft {
 		max-width: 620px;

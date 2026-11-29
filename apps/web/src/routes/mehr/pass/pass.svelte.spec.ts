@@ -44,14 +44,23 @@ describe('Abenteuer-Pass-Seite', () => {
 		await zeigen();
 		const wegweiser = page.getByRole('navigation', { name: /Wegweiser/ });
 		await expect.element(wegweiser.getByRole('combobox', { name: 'Jahr' })).toBeVisible();
-		const jz = wegweiser.getByRole('group', { name: /Jahreszeit/ }).getByRole('button');
-		expect(jz.elements().map((b) => b.textContent?.trim())).toEqual([
+		// Am PC Knöpfe, am Handy eine Auswahl (User 30.11.); beide kennen dieselben Jahreszeiten.
+		const knoepfe = [...document.querySelectorAll('.leiste .jahreszeiten button')];
+		expect(knoepfe.map((b) => b.textContent?.trim())).toEqual([
 			'Winter',
 			'Frühling',
 			'Sommer',
 			'Herbst'
 		]);
-		await expect.element(wegweiser.getByRole('button', { name: 'Heute' })).toBeVisible();
+		const wahl = [...document.querySelectorAll('.leiste .jz-wahl option')];
+		expect(wahl.map((o) => o.textContent?.trim())).toEqual([
+			'Winter',
+			'Frühling',
+			'Sommer',
+			'Herbst',
+			'Heute'
+		]);
+		expect(document.querySelector('.leiste .heute')?.textContent?.trim()).toBe('Heute');
 		// Keine Ansichtswahl auf der Seite (nur in den Einstellungen).
 		expect(page.getByRole('button', { name: 'Pass-Heft' }).elements()).toHaveLength(0);
 		await wegweiser.getByRole('combobox', { name: 'Abzeichen finden' }).selectOptions('lager-1');

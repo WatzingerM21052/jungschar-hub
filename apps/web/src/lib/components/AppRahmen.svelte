@@ -99,6 +99,10 @@
 		padding-top: 0;
 		max-width: none;
 	}
+	/* Seiten mit einer Fläche über die ganze Breite (Abenteuer-Pass als Wanderkarte). */
+	.inhalt:has(:global(.volle-breite)) {
+		max-width: none;
+	}
 	/*
 	 * Startseite mit Landschaft (Rework P6): Die Welt reicht bis an die Ränder
 	 * des Inhaltsbereichs und setzt ihre Abstände selbst. Der Inhalt streckt

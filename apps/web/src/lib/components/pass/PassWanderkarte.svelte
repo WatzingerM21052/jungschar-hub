@@ -82,16 +82,28 @@
 		const planen = () => {
 			if (!rahmen) rahmen = requestAnimationFrame(messen);
 		};
+		// Scrollt man selbst, gilt wieder die Stelle im Blick statt des Sprungziels.
+		const selbst = () => (sprungZiel = null);
 		messen();
 		addEventListener('scroll', planen, { passive: true });
 		addEventListener('resize', planen);
+		for (const art of ['wheel', 'touchstart', 'keydown'] as const)
+			addEventListener(art, selbst, { passive: true });
 		return () => {
 			removeEventListener('scroll', planen);
 			removeEventListener('resize', planen);
+			for (const art of ['wheel', 'touchstart', 'keydown'] as const)
+				removeEventListener(art, selbst);
 			cancelAnimationFrame(rahmen);
 		};
 	});
-	const aktuell = $derived(karte ? zeitmarkeBei(karte, blickY) : undefined);
+	/*
+	 * Während eines Sprungs zeigt die Leiste schon das Ziel, nicht die Jahre,
+	 * durch die gerade gescrollt wird (sonst führt „Herbst“ kurz nach der
+	 * Jahreswahl ins falsche Jahr).
+	 */
+	let sprungZiel = $state<number | null>(null);
+	const aktuell = $derived(karte ? zeitmarkeBei(karte, sprungZiel ?? blickY) : undefined);
 	const jahre = $derived([...new Set(karte?.zeitmarken.map((z) => z.jahr) ?? [])]);
 	const marke = (jahr: number, jz: Jahreszeit) =>
 		karte?.zeitmarken.find((z) => z.jahr === jahr && z.jahreszeit === jz);
@@ -100,6 +112,7 @@
 		if (!kartenEl || !karte) return;
 		const r = kartenEl.getBoundingClientRect();
 		const ziel = scrollY + r.top + (y / karte.hoehe) * r.height - innerHeight * 0.38;
+		sprungZiel = y;
 		scrollTo({ top: Math.max(0, ziel), behavior: ruhig() ? 'auto' : 'smooth' });
 	}
 	function jahrWaehlen(e: Event) {
@@ -140,7 +153,12 @@
 		sommer: '#5f9a6a',
 		herbst: '#d9822b'
 	};
-	const monatKurz = new Intl.DateTimeFormat('de-AT', { month: 'short', year: 'numeric' });
+	const monatKurz = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'short' });
+	const nachJahr = $derived.by(() => {
+		const neu = [...abzeichen].sort((x, y) => y.datum.localeCompare(x.datum));
+		const jahre = [...new Set(neu.map((a) => Number(a.datum.slice(0, 4))))];
+		return jahre.map((j) => [j, neu.filter((a) => a.datum.startsWith(`${j}-`))] as const);
+	});
 </script>
 
 <section class="wanderkarte" aria-labelledby={titelId}>
@@ -161,7 +179,25 @@
 					{#each jahre as j (j)}<option value={j}>{j}</option>{/each}
 				</select>
 			</label>
-			<div class="jahreszeiten" role="group" aria-label="Jahreszeit {aktuell.jahr}">
+			<!-- Am Handy: Jahreszeit (und Heute) als Auswahl, sonst wird die Leiste zu lang. -->
+			<label class="pille jz-wahl nur-schmal">
+				<span class="unsichtbar">Jahreszeit</span>
+				<select
+					value={aktuell.jahreszeit}
+					onchange={(e) => {
+						const wert = e.currentTarget.value;
+						if (wert === 'heute') return springen(karte.ende.y);
+						const ziel = marke(aktuell.jahr, wert as Jahreszeit);
+						if (ziel) springen(ziel.y + 20);
+					}}
+				>
+					{#each JAHRESZEITEN as jz (jz)}
+						<option value={jz} disabled={!marke(aktuell.jahr, jz)}>{JZ_NAME[jz]}</option>
+					{/each}
+					<option value="heute">Heute</option>
+				</select>
+			</label>
+			<div class="jahreszeiten nur-breit" role="group" aria-label="Jahreszeit {aktuell.jahr}">
 				{#each JAHRESZEITEN as jz (jz)}
 					{@const ziel = marke(aktuell.jahr, jz)}
 					<button
@@ -176,21 +212,25 @@
 					>
 				{/each}
 			</div>
-			<button type="button" class="pille heute" onclick={() => springen(karte.ende.y)}
+			<button type="button" class="pille heute nur-breit" onclick={() => springen(karte.ende.y)}
 				><span class="punkt" aria-hidden="true"></span>Heute</button
 			>
 			{#if abzeichen.length}
 				<label class="pille finden">
 					<span class="unsichtbar">Abzeichen finden</span>
 					<select onchange={abzeichenFinden}>
-						<option value="">Abzeichen finden …</option>
-						{#each karte.stationen as s (s.id)}
-							{@const a = nachId.get(s.id)}
-							{#if a}<option value={a.id}
-									>{a.titel.replaceAll('­', '')} · {monatKurz.format(
-										new Date(a.datum + 'T12:00')
-									)}</option
-								>{/if}
+						<option value="">Abzeichen …</option>
+						<!-- Nach Jahren gruppiert, neueste zuerst: bleibt auch bei 100 Abzeichen übersichtlich. -->
+						{#each nachJahr as [jahr, liste] (jahr)}
+							<optgroup label={String(jahr)}>
+								{#each liste as a (a.id)}
+									<option value={a.id}
+										>{a.titel.replaceAll('­', '')} · {monatKurz.format(
+											new Date(a.datum + 'T12:00')
+										)}</option
+									>
+								{/each}
+							</optgroup>
 						{/each}
 					</select>
 				</label>
@@ -279,6 +319,15 @@
 					<path d={karte.weg} class="weg-mitte" />
 				</g>
 
+				{#each karte.stationen as s (s.id)}
+					{#if s.abzweig}
+						<g filter="url(#rau-{uid})">
+							<path d={s.abzweig} class="abzweig-rand" />
+							<path d={s.abzweig} class="abzweig" stroke="url(#wegfarbe-{uid})" />
+						</g>
+					{/if}
+				{/each}
+
 				{#each karte.wegrand as w, i (i)}
 					{#if w.art === 'kiesel'}
 						<ellipse
@@ -335,10 +384,19 @@
 
 				{#each karte.monatssteine as m, i (i)}
 					<g transform="translate({m.x.toFixed(1)} {m.y.toFixed(1)})" class="monatsstein">
-						<ellipse cx="2" cy="1" rx="12" ry="3" fill="#173b2f" opacity="0.14" />
-						<path d="M-14 0 v-13 q0 -8 14 -8 q14 0 14 8 v13z" fill="#bcc2c2" />
-						<path d="M-14 0 v-13 q0 -8 14 -8 v21z" fill="#cdd2d2" />
-						<text y="-6.5" text-anchor="middle">{m.text}</text>
+						<ellipse cx="3" cy="1" rx={m.breit / 2} ry="3" fill="#173b2f" opacity="0.13" />
+						<rect x="-1.6" y="-14" width="3.2" height="15" rx="1" fill="#6b5226" />
+						<rect x={-m.breit / 2} y="-32" width={m.breit} height="20" rx="3" fill="#c99a5b" />
+						<rect x={-m.breit / 2} y="-15" width={m.breit} height="3" rx="1.5" fill="#a8783d" />
+						<path
+							d="M{-m.breit / 2 + 4} -26 h{m.breit * 0.35} M{m.breit / 2 - 4} -19 h{-m.breit *
+								0.25}"
+							stroke="#b38548"
+							stroke-width="0.8"
+						/>
+						<circle cx={-m.breit / 2 + 3.5} cy="-28.5" r="1" fill="#6b5226" />
+						<circle cx={m.breit / 2 - 3.5} cy="-28.5" r="1" fill="#6b5226" />
+						<text y="-18" text-anchor="middle">{m.text}</text>
 					</g>
 				{/each}
 
@@ -431,6 +489,16 @@
 		flex-direction: column;
 		gap: var(--abstand-3);
 	}
+	/*
+	 * Die Karte reicht über die ganze Fläche (User 30.11.: „wirklich die GANZE
+	 * Breite“); Kopf und Leiste bleiben in der gewohnten Inhaltsspalte.
+	 */
+	.kopf,
+	.leiste {
+		box-sizing: border-box;
+		width: min(100% - 2 * var(--inhalt-rand, 16px), 1360px);
+		margin-inline: auto;
+	}
 	.kopf h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
@@ -473,6 +541,37 @@
 		display: flex;
 		gap: 4px;
 	}
+	.nur-schmal {
+		display: none !important;
+	}
+	@media (max-width: 639px) {
+		.nur-schmal {
+			display: inline-flex !important;
+		}
+		.nur-breit {
+			display: none !important;
+		}
+		/* Drei Auswahllisten teilen sich die Breite, nichts muss seitlich wischen. */
+		.leiste {
+			gap: 4px;
+			overflow: visible;
+		}
+		.leiste > label.pille {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		.leiste > label.pille select {
+			width: 100%;
+			min-width: 0;
+			padding-left: var(--abstand-2);
+			padding-right: 24px;
+			background-position: right 8px center;
+			text-overflow: ellipsis;
+		}
+		.finden {
+			margin-left: 0;
+		}
+	}
 	.pille,
 	.pille select {
 		flex: none;
@@ -503,6 +602,10 @@
 		background: var(--farbe-petrol-50)
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b4a50' stroke-width='2'/%3E%3C/svg%3E")
 			no-repeat right 12px center;
+	}
+	.jz-wahl select {
+		background-color: var(--akzent-hell);
+		color: var(--navigation);
 	}
 	.jahr select {
 		background-color: var(--navigation);
@@ -548,11 +651,7 @@
 	.karte {
 		position: relative;
 		width: 100%;
-		border-radius: var(--radius-gross);
 		overflow: hidden;
-		box-shadow:
-			inset 0 0 0 1px rgb(21 40 42 / 0.06),
-			0 10px 30px rgb(11 74 80 / 0.1);
 		mask-image: linear-gradient(
 			to bottom,
 			transparent,
@@ -624,6 +723,17 @@
 		stroke-dasharray: 46 16 24 12;
 		stroke-linecap: round;
 	}
+	.abzweig-rand {
+		fill: none;
+		stroke: rgb(110 90 50 / 0.18);
+		stroke-width: 20;
+		stroke-linecap: round;
+	}
+	.abzweig {
+		fill: none;
+		stroke-width: 11;
+		stroke-linecap: round;
+	}
 	.zeichnen {
 		fill: none;
 		stroke: #fff;
@@ -642,9 +752,9 @@
 	}
 	.monatsstein text {
 		font-family: var(--schrift-text);
-		font-size: 10px;
+		font-size: 11.5px;
 		font-weight: 700;
-		fill: #3b4a4b;
+		fill: #3a2610;
 	}
 	.ton {
 		fill: var(--szene-ton);

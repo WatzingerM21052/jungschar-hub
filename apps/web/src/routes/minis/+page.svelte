@@ -1469,15 +1469,6 @@
 	.glas-teil:empty {
 		display: none;
 	}
-	:global(.rahmen:has(.tageshimmel)) .offiziell {
-		align-self: flex-start;
-		width: fit-content;
-		max-width: 100%;
-		box-sizing: border-box;
-		padding: var(--abstand-1) var(--abstand-3);
-		border-radius: var(--radius-pille);
-		background: var(--glas);
-	}
 
 	/* Mehrere Kinder: „Weitere Kinder (n)“ in der Dienst-Karte. */
 	.weitere-kinder {
