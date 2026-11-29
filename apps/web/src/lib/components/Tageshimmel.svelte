@@ -130,8 +130,8 @@
 		].join(''),
 		/* Laubgruppen ums Dorf, die den Fuß der Kirche verdecken. */
 		dorfbaeume: [
-			laubsaum(FERN, 716, 764, { hoehe: 15, breite: 11, saat: 11 }),
-			laubsaum(FERN, 900, 944, { hoehe: 14, breite: 11, saat: 12 })
+			laubsaum(FERN, 716, 772, { hoehe: 9, breite: 10, saat: 11 }),
+			laubsaum(FERN, 878, 934, { hoehe: 8, breite: 10, saat: 12 })
 		].join('')
 	};
 
@@ -141,22 +141,79 @@
 		return {
 			wand: `M${x} ${y}V${y - h}H${x + b}V${y}Z`,
 			dach: `M${x - 2} ${y - h + 0.5}L${x + b * 0.3} ${y - h - b * 0.32}H${x + b * 0.7}L${x + b + 2} ${y - h + 0.5}Z`,
+			kamin: `M${x + b * 0.66} ${y - h - b * 0.2}V${y - h - b * 0.38}H${x + b * 0.66 + 2.4}V${y - h - b * 0.2}Z`,
+			traufe: `M${x} ${y - h}H${x + b}V${y - h + 1.2}H${x}Z`,
 			fenster: `M${x + b * 0.2} ${y - h * 0.62}h${b * 0.14}v${h * 0.3}h${-b * 0.14}ZM${x + b * 0.62} ${y - h * 0.62}h${b * 0.14}v${h * 0.3}h${-b * 0.14}Z`
 		};
 	};
-	const HAEUSER = [haus(768, 22, 10), haus(792, 16, 8), haus(866, 20, 9), haus(890, 15, 8)];
+	const HAEUSER = [haus(736, 22, 10), haus(759, 15, 8), haus(884, 20, 9), haus(907, 15, 8)];
 
-	/* Kirche auf dem Kamm: Langhaus, Turm mit Spitzhelm, Kreuz. */
+	/*
+	 * Pfarrkirche Hofkirchen a. d. Trattnach (User 29.11., Vorlage: Fotos auf
+	 * Wikimedia Commons): barock, ockergelbe Fassade mit weißen Lisenen und
+	 * Gesimsen, Westgiebel, steiles dunkles Dach, im Langhaus oben
+	 * Rundbogenfenster, darunter Ochsenaugen; schlanker Turm am Chor mit
+	 * Schallfenster, geschwungenem Uhrgiebel und Zwiebelhaube mit Laterne.
+	 * Vereinfacht gezeichnet, keine Kopie des Fotos.
+	 */
+	const rundbogen = (x: number, y: number, b: number, h: number) =>
+		`M${x - b / 2} ${y + h}V${y + b / 2}a${b / 2} ${b / 2} 0 0 1 ${b} 0V${y + h}Z`;
+	const oval = (x: number, y: number, rx: number, ry: number) =>
+		`M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+	const JOCHE = [800, 816.5, 833, 849.5];
 	const KIRCHE = {
-		langhaus: 'M808 178V150H862V178Z',
-		langhausDach: 'M804 151L816 136H858L866 151Z',
-		turm: 'M816 178V112H836V178Z',
-		turmLicht: 'M826 178V112H836V178Z',
-		helm: 'M813 113L826 62L839 113Z',
-		helmLicht: 'M826 62L839 113H826Z',
-		uhr: 'M822 124a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z',
-		fenster:
-			'M821 146a5 5 0 0 1 10 0v12h-10ZM842 158a3.5 3.5 0 0 1 7 0v10h-7ZM853 158a3.5 3.5 0 0 1 7 0v10h-7Z'
+		/* Westfassade (Lichtseite) mit Giebel */
+		front: 'M776 180V140H792V180Z',
+		giebel: 'M774.5 141L784 124.5L793.5 141Z',
+		giebelRand: 'M773 142L784 122.6L795 142H792.6L784 127.2L775.4 142Z',
+		/* Langhaus (Seite) */
+		seite: 'M792 180V144.5H860V180Z',
+		dach: 'M784 124.5H853L862.5 145.5H793.5Z',
+		/* Gesimse, Sockel, Lisenen und Fensterrahmen in Weiß */
+		weiss: [
+			'M775 140.6h18v1.8h-18Z',
+			'M791.5 144h70v2h-70Z',
+			'M775 177.6h87v2.4h-87Z',
+			'M775.6 141v38h1.6v-38Z',
+			'M790.4 141v38h1.6v-38Z',
+			...[808.2, 824.8, 841.3, 857.4].map((x) => `M${x} 146v32h1.6v-32Z`),
+			...JOCHE.map((x) => rundbogen(x, 149.2, 6.6, 11.2)),
+			...JOCHE.map((x) => oval(x, 168.5, 3.1, 3.9)),
+			rundbogen(784, 146.2, 6.2, 10.6),
+			oval(784, 165.4, 2.9, 3.6)
+		].join(''),
+		fenster: [
+			...JOCHE.map((x) => rundbogen(x, 150.2, 4.6, 9.6)),
+			...JOCHE.map((x) => oval(x, 168.5, 2, 2.8)),
+			rundbogen(784, 147.2, 4.2, 9),
+			oval(784, 165.4, 1.9, 2.6),
+			rundbogen(784, 172.4, 4.6, 5.6)
+		].join(''),
+		giebelKreuz: 'M784 124.5V117.5M781.6 119.8H786.4',
+		/* Turm am Chor */
+		turm: 'M852 180V86H868V180Z',
+		turmSchatten: 'M860 180V86H868V180Z',
+		turmWeiss: [
+			'M852 86h1.6v94H852ZM866.4 86h1.6v94h-1.6Z',
+			'M851 140h18v1.8h-18ZM851 112h18v1.8h-18ZM851 98.4h18v1.8h-18Z',
+			rundbogen(860, 101.4, 6, 10.6)
+		].join(''),
+		turmFenster: [
+			rundbogen(860, 102.4, 4, 9.2),
+			'M859 120h2v4.4h-2ZM859 150h2v4.4h-2ZM859 164h2v4.4h-2Z'
+		].join(''),
+		/* geschwungener Uhrgiebel mit Uhr */
+		uhrGiebel:
+			'M851 87.2C851 81.4 854.2 80.6 856 80.6C857 76.8 858.6 75.6 860 75.6C861.4 75.6 863 76.8 864 80.6C865.8 80.6 869 81.4 869 87.2Z',
+		uhr: oval(860, 82.2, 2.8, 2.8),
+		uhrZeiger: 'M860 82.2V80.2M860 82.2H861.6',
+		/* Zwiebelhaube mit Laterne, kleiner Zwiebel, Kugel und Kreuz */
+		zwiebel: 'M853.2 76.4C849.6 72.6 851 66.2 860 60.8C869 66.2 870.4 72.6 866.8 76.4Z',
+		zwiebelLicht: 'M860 60.8C869 66.2 870.4 72.6 866.8 76.4H860Z',
+		laterne: 'M858.4 61V54.4H861.6V61Z',
+		zwiebelKlein: 'M857.4 54.6C856.4 52.6 857.4 50.2 860 48.4C862.6 50.2 863.6 52.6 862.6 54.6Z',
+		kugel: oval(860, 47.2, 1.1, 1.1),
+		kreuz: 'M860 46.2V37.2M857.4 40H862.6'
 	};
 
 	/*
@@ -240,6 +297,7 @@
 			wand: `M${x + 2} ${y}V${y - h}H${x + b - 2}V${y}Z`,
 			dach: `M${x - 3} ${y - h + 1}L${x + 10} ${y - h - 10}H${x + b - 10}L${x + b + 3} ${y - h + 1}Z`,
 			tor: `M${x + b / 2 - 4} ${y}v-7a4 4 0 0 1 8 0v7Z`,
+			kamin: `M${x + b * 0.72} ${y - h - 6}V${y - h - 13}H${x + b * 0.72 + 3.4}V${y - h - 8.4}Z`,
 			fenster: [0.14, 0.26, 0.66, 0.78].map((f) => `M${x + b * f} ${y - h * 0.66}h4v4h-4Z`).join('')
 		};
 	};
@@ -288,7 +346,8 @@
 		.join('');
 	const LATTEN = 'M740 478L872 444M740 486L872 452';
 	const MARTERL = {
-		saeule: 'M880 466V430H890V466Z',
+		sockel: 'M877 467V463H893V467Z',
+		saeule: 'M880 464V430H890V464Z',
 		kasten: 'M876 432V414H894V432Z',
 		dach: 'M872 415L885 402L898 415Z',
 		nische: 'M881 428V420a4 4 0 0 1 8 0v8Z'
@@ -385,6 +444,16 @@
 	const feldA = $derived(mische(l.mitte, l.feld, 0.75));
 	const feldB = $derived(mische(l.mitte, l.licht, 0.3));
 	const zwischenFarbe = $derived(mische(l.fern, l.mitte, 0.5));
+	/* Kirche: Ocker und Weiß wie das Original, ins Licht der Tageszeit gemischt. */
+	const dunkel = $derived(!!h.nacht);
+	const fassade = $derived(mische(l.kirche, '#e7c27a', dunkel ? 0.22 : 0.62));
+	const fassadeLicht = $derived(mische(fassade, l.licht, dunkel ? 0.12 : 0.3));
+	const weiss = $derived(mische(l.kircheLicht, '#ffffff', dunkel ? 0.05 : 0.55));
+	const kirchenDach = $derived(mische(l.dach, '#4a5560', dunkel ? 0.3 : 0.5));
+	const patina = $derived(mische(l.tanne, '#2f6f62', dunkel ? 0.25 : 0.55));
+	const fensterFarbe = $derived(
+		dunkel || zeit === 'abend' ? l.fenster : mische(l.kirche, '#26353c', 0.6)
+	);
 </script>
 
 <div class="tageshimmel" data-tageszeit={zeit} aria-hidden="true">
@@ -445,7 +514,7 @@
 		{/if}
 	</svg>
 
-	<svg class="land" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice">
+	<svg class="land" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice">
 		<defs>
 			<!-- Jede Ebene läuft nach unten in den Dunst aus: so trennen sich die Hügel. -->
 			<linearGradient
@@ -514,24 +583,41 @@
 		<!-- ferner Kamm mit Wald, Dorf und Kirche -->
 		<path d={fern.flaeche} fill="url(#fern-{uid})" />
 		<path d={fern.wald} fill={l.fernWald} />
+		<!-- Kammlinie hinter Dorf und Kirche, nie durch die Gebäude -->
+		<path class="kante" d={fern.kante} stroke={l.licht} opacity="0.55" />
 		<g>
 			{#each HAEUSER as hs, i (i)}
+				<path d={hs.kamin} fill={kirchenDach} />
 				<path d={hs.wand} fill={l.kircheLicht} />
 				<path d={hs.dach} fill={l.dach} />
+				<path d={hs.traufe} fill={l.baumSchatten} opacity="0.35" />
 				<path d={hs.fenster} fill={l.fenster} />
 			{/each}
 		</g>
-		<path d={KIRCHE.langhaus} fill={l.kirche} />
-		<path d={KIRCHE.langhausDach} fill={l.dach} />
-		<path d={KIRCHE.turm} fill={l.kirche} />
-		<path d={KIRCHE.turmLicht} fill={l.kircheLicht} />
-		<path d={KIRCHE.helm} fill={l.kirche} />
-		<path d={KIRCHE.helmLicht} fill={l.kircheLicht} />
-		<path class="kreuz" stroke={l.kirche} d="M826 62V46M820 52h12" />
-		<path d={KIRCHE.uhr} fill={l.fenster} />
-		<path d={KIRCHE.fenster} fill={l.fenster} />
+		<g class="kirche">
+			<path d={KIRCHE.seite} fill={fassade} />
+			<path d={KIRCHE.front} fill={fassadeLicht} />
+			<path d={KIRCHE.giebel} fill={fassadeLicht} />
+			<path d={KIRCHE.dach} fill={kirchenDach} />
+			<path d={KIRCHE.giebelRand} fill={weiss} />
+			<path d={KIRCHE.weiss} fill={weiss} />
+			<path d={KIRCHE.fenster} fill={fensterFarbe} />
+			<path class="strich" d={KIRCHE.giebelKreuz} stroke={kirchenDach} />
+			<path d={KIRCHE.turm} fill={fassade} />
+			<path d={KIRCHE.turmSchatten} fill={l.baumSchatten} opacity="0.18" />
+			<path d={KIRCHE.turmWeiss} fill={weiss} />
+			<path d={KIRCHE.turmFenster} fill={fensterFarbe} />
+			<path d={KIRCHE.uhrGiebel} fill={weiss} />
+			<path d={KIRCHE.uhr} fill={fassade} />
+			<path class="strich" d={KIRCHE.uhrZeiger} stroke={kirchenDach} />
+			<path d={KIRCHE.zwiebel} fill={patina} />
+			<path d={KIRCHE.zwiebelLicht} fill={mische(patina, l.licht, 0.28)} />
+			<path d={KIRCHE.laterne} fill={weiss} />
+			<path d={KIRCHE.zwiebelKlein} fill={patina} />
+			<path d={KIRCHE.kugel} fill={l.gestirn} />
+			<path class="kreuz" stroke={kirchenDach} d={KIRCHE.kreuz} />
+		</g>
 		<path d={fern.dorfbaeume} fill={l.fernWald} />
-		<path class="kante" d={fern.kante} stroke={l.licht} opacity="0.55" />
 
 		<!-- Zwischenhügel mit Waldstücken -->
 		<path d={zwischen.flaeche} fill="url(#zwischen-{uid})" />
@@ -545,6 +631,8 @@
 			<path d={felder.a} fill={feldA} />
 			<path d={felder.b} fill={feldB} />
 		</g>
+		<!-- Kammlinie zuerst: Hecken, Tannen und Hof stehen davor -->
+		<path class="kante" d={mitte.kante} stroke={l.licht} opacity="0.6" />
 		<path d={mitte.hecken} fill={mische(l.hecke, l.mitte, 0.2)} />
 		{#each tannen as t, i (i)}
 			<path d={t.stamm} fill={l.stamm} />
@@ -554,6 +642,7 @@
 		{#each HOEFE as hf, i (i)}
 			<path d={hf.hinten} fill={mische(l.dach, l.baumSchatten, 0.35)} />
 			<path d={hf.wand} fill={l.kircheLicht} />
+			<path d={hf.kamin} fill={kirchenDach} />
 			<path d={hf.dach} fill={l.dach} />
 			<path d={hf.tor} fill={l.kirche} />
 			<path d={hf.fenster} fill={l.fenster} />
@@ -563,7 +652,6 @@
 			<path d={b.krone} fill={l.baum} />
 			<path d={b.licht} fill={l.baumLicht} />
 		{/each}
-		<path class="kante" d={mitte.kante} stroke={l.licht} opacity="0.6" />
 
 		<!-- nahe Wiese mit Obstbäumen, Marterl, Gras -->
 		<path d={nah.flaeche} fill="url(#nah-{uid})" />
@@ -573,6 +661,7 @@
 		<path class="wegrand" d={WEG} stroke={l.wegRand} />
 		<path class="gras" d={GRAS} stroke={l.baum} />
 		<path d={BLUMEN} fill={l.licht} />
+		<path d={MARTERL.sockel} fill={l.kircheLicht} />
 		<path d={MARTERL.saeule} fill={l.kirche} />
 		<path d={MARTERL.kasten} fill={l.kircheLicht} />
 		<path d={MARTERL.nische} fill={l.fenster} />
@@ -589,6 +678,7 @@
 
 <style>
 	.tageshimmel {
+		container-type: size;
 		position: fixed;
 		z-index: -1;
 		inset: 0 0 0 var(--leiste-breite, 0px);
@@ -609,13 +699,25 @@
 		top: 0;
 		height: 50%;
 	}
+	/*
+	 * Fix 29.11.: Die Szene ist breit (1440 × 560). Bei 58 % fester Höhe
+	 * schnitt `slice` in breit-flachen Fenstern oben Alpen, Kirche und Dorf
+	 * ab. Jetzt richtet sich die Höhe nach der Breite (38,89 % = 560/1440),
+	 * zwischen 58 und 80 % des Fensters; muss doch etwas weg, dann unten an
+	 * der Wiese (`xMidYMin`), nie am Horizont.
+	 */
 	.land {
 		bottom: 0;
-		height: 58%;
+		height: clamp(58cqh, 38.89cqw, 80cqh);
 	}
 	.kreuz {
 		fill: none;
-		stroke-width: 3;
+		stroke-width: 1.4;
+		stroke-linecap: round;
+	}
+	.kirche .strich {
+		fill: none;
+		stroke-width: 0.9;
 		stroke-linecap: round;
 	}
 	.kante {
