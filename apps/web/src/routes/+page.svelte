@@ -30,7 +30,6 @@
 		meineMiniIds,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
-	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { naechsteDienstwoche, naechsterDienst, wochenZeitraum } from '#lib/demo/minis.ts';
@@ -158,7 +157,8 @@
 		familie.kinder.reduce(
 			(summe, k) =>
 				summe +
-				abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id)).length,
+				demo.abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id))
+					.length,
 			0
 		)
 	);

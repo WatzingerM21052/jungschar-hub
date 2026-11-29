@@ -133,6 +133,13 @@ export type AbzeichenArt = {
 	titel: string;
 	farbe: 'petrol' | 'gelb' | 'rot';
 	wofuer: string;
+	/** Bild auf dem Aufnäher (Datei in bilder/abzeichen); fehlt es, gilt die id. */
+	motiv?: string;
+	/**
+	 * Aus dem Katalog gelöscht (User 30.11.): nicht mehr vergebbar, aber Kinder,
+	 * die es haben, behalten es im Pass (einzeln abnehmen geht im Stammblatt).
+	 */
+	geloescht?: boolean;
 };
 
 export const abzeichenKatalog: AbzeichenArt[] = [

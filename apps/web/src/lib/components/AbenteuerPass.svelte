@@ -6,6 +6,8 @@
 		datum: string;
 		/** Kurzer Erinnerungssatz, z. B. „Beim Sternsingen dabei“. */
 		wofuer: string;
+		/** Bild des Aufnähers, sonst nach id. */
+		motiv?: string;
 	};
 </script>
 
@@ -83,12 +85,12 @@
 					>
 						<!-- Aufnäher aus der Bildwelt; der Name steht darunter. -->
 						<span class="bild" style:--neigung="{neigung[i % neigung.length]}deg" style:--i={i}>
-							<img src={asset(abzeichenBild(a.id))} alt="" width="72" height="72" />
+							<img src={asset(abzeichenBild(a.motiv ?? a.id))} alt="" width="72" height="72" />
 							{#if istNeu(a)}
 								<span
 									class="glanz"
 									aria-hidden="true"
-									style:mask-image="url({asset(abzeichenBild(a.id))})"
+									style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
 								></span>
 							{/if}
 						</span>

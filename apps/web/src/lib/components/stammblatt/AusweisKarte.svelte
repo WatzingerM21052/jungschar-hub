@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
-	import { abzeichenKatalog, type AbzeichenArt } from '#lib/demo/gruppen.ts';
+	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
 	import { abzeichenEntfernen, demo } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
@@ -31,7 +31,7 @@
 
 	const abzeichen = $derived(
 		(demo.abzeichen[kind.id] ?? [])
-			.map((v) => ({ ...v, art: abzeichenKatalog.find((a) => a.id === v.id) }))
+			.map((v) => ({ ...v, art: demo.abzeichenKatalog.find((a) => a.id === v.id) }))
 			.filter((v): v is { id: string; datum: string; art: AbzeichenArt } => !!v.art)
 			.sort((a, b) => b.datum.localeCompare(a.datum))
 	);

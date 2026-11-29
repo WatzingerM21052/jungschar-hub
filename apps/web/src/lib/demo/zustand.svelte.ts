@@ -34,7 +34,7 @@ import { ooeFerien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
-import { startAbzeichen, startAnwesenheit } from './gruppen';
+import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import {
 	startEinladungen,
 	startGruppenCodes,
@@ -231,6 +231,8 @@ function startzustand() {
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, VergebenesAbzeichen[]>,
+		/** Abzeichen-Katalog der Leitung (User 30.11.: anlegen, ändern, löschen). */
+		abzeichenKatalog: structuredClone(abzeichenKatalog) as AbzeichenArt[],
 		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
 		ichId: 'p-katrin' as string,
 		/** Konto der Familie, Jugendlichen oder des Mitglieds (null in der Leitungsansicht). */
@@ -755,6 +757,70 @@ export function alleAbwesend(terminId: string, alle: string[], stichtag: string)
 		demo.anwesenheit[terminId] = vorher;
 	};
 }
+
+/** Darf die Person den Abzeichen-Katalog pflegen? Wie beim Vergeben. */
+export const abzeichenKatalogPflegbar = () =>
+	demo.rolle === 'leitung' && !glRechtFehlt('abzeichen');
+
+const ohneTrennung = (t: string) => t.replaceAll('\u00ad', '');
+
+/**
+ * Leitung: ein Abzeichen im Katalog anlegen (ohne `id`) oder ändern (User
+ * 30.11.). Gibt die id zurück, bei fehlendem Namen oder Recht null. Bleibt
+ * der Name gleich, bleiben auch seine Trennstellen erhalten.
+ */
+export function abzeichenArtSpeichern(art: {
+	id?: string;
+	titel: string;
+	wofuer: string;
+	motiv: string;
+}): string | null {
+	if (!abzeichenKatalogPflegbar()) return null;
+	const titel = art.titel.trim();
+	const wofuer = art.wofuer.trim();
+	if (!titel) return null;
+	if (art.id) {
+		const vorhanden = demo.abzeichenKatalog.find((a) => a.id === art.id && !a.geloescht);
+		if (!vorhanden) return null;
+		if (titel !== ohneTrennung(vorhanden.titel)) vorhanden.titel = titel;
+		vorhanden.wofuer = wofuer;
+		vorhanden.motiv = art.motiv;
+		return vorhanden.id;
+	}
+	const basis =
+		'eigen-' +
+		(titel
+			.toLocaleLowerCase('de')
+			.replace(/ä/g, 'ae')
+			.replace(/ö/g, 'oe')
+			.replace(/ü/g, 'ue')
+			.replace(/ß/g, 'ss')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '') || 'abzeichen');
+	let id = basis;
+	for (let n = 2; demo.abzeichenKatalog.some((a) => a.id === id); n++) id = `${basis}-${n}`;
+	demo.abzeichenKatalog.push({ id, titel, wofuer, motiv: art.motiv, farbe: 'petrol' });
+	return id;
+}
+
+/**
+ * Leitung: Abzeichen aus dem Katalog löschen. Es ist danach nicht mehr
+ * vergebbar; wer es hat, behält es im Pass (User 30.11.). Gibt eine Funktion
+ * zum Rückgängigmachen zurück.
+ */
+export function abzeichenArtLoeschen(id: string): (() => void) | null {
+	if (!abzeichenKatalogPflegbar()) return null;
+	const art = demo.abzeichenKatalog.find((a) => a.id === id && !a.geloescht);
+	if (!art) return null;
+	art.geloescht = true;
+	return () => {
+		art.geloescht = false;
+	};
+}
+
+/** Wie viele Kinder ein Abzeichen haben (für die Rückfrage beim Löschen). */
+export const abzeichenTraeger = (id: string) =>
+	Object.values(demo.abzeichen).filter((liste) => liste.some((a) => a.id === id)).length;
 
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {

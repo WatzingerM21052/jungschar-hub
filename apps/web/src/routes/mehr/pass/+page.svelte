@@ -4,7 +4,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
 	import { familie } from '#lib/demo/familie.svelte.ts';
-	import { abzeichenKatalog, dabeiSeit } from '#lib/demo/gruppen.ts';
+	import { dabeiSeit } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { passAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
@@ -16,9 +16,18 @@
 	 */
 	function pass(kindId: string): PassAbzeichen[] {
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
-			const art = abzeichenKatalog.find((a) => a.id === vergeben.id);
+			// Auch aus dem Katalog gelöschte Abzeichen bleiben im Pass (User 30.11.).
+			const art = demo.abzeichenKatalog.find((a) => a.id === vergeben.id);
 			return art
-				? [{ id: art.id, titel: art.titel, datum: vergeben.datum, wofuer: art.wofuer }]
+				? [
+						{
+							id: art.id,
+							titel: art.titel,
+							datum: vergeben.datum,
+							wofuer: art.wofuer,
+							motiv: art.motiv
+						}
+					]
 				: [];
 		});
 	}

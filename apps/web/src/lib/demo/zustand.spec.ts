@@ -3,7 +3,10 @@ import {
 	alleAbwesend,
 	alleAnwesend,
 	absageZuruecknehmen,
+	abzeichenArtLoeschen,
+	abzeichenArtSpeichern,
 	abzeichenEntfernen,
+	abzeichenTraeger,
 	anwesenheitUmschalten,
 	fundMelden,
 	fundMeldungZurueckziehen,
@@ -130,6 +133,47 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
 		expect(demo.abzeichen['k-clara']).toEqual([{ id: 'rallye', datum: '2026-10-18' }]);
 		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
+	});
+
+	it('Abzeichen-Katalog: anlegen, ändern, löschen; Kinder behalten gelöschte (User 30.11.)', () => {
+		const id = abzeichenArtSpeichern({
+			titel: ' Sommerfest ',
+			wofuer: 'Beim Sommerfest dabei',
+			motiv: 'sternsingen'
+		});
+		expect(id).toBe('eigen-sommerfest');
+		expect(abzeichenArtSpeichern({ titel: 'Sommerfest', wofuer: '', motiv: 'rallye' })).toBe(
+			'eigen-sommerfest-2'
+		);
+		expect(abzeichenArtSpeichern({ titel: '   ', wofuer: '', motiv: 'rallye' })).toBeNull();
+		// Ändern: gleicher Name ohne Trennstellen lässt die Trennstellen stehen.
+		abzeichenArtSpeichern({
+			id: 'sternsingen',
+			titel: 'Sternsingen',
+			wofuer: 'Mit den Sternsingern unterwegs',
+			motiv: 'sternsingen'
+		});
+		const stern = demo.abzeichenKatalog.find((a) => a.id === 'sternsingen')!;
+		expect(stern.titel).toBe('Stern­singen');
+		expect(stern.wofuer).toBe('Mit den Sternsingern unterwegs');
+
+		abzeichenVergeben(id!, ['k-lena'], '2026-11-20');
+		expect(abzeichenTraeger(id!)).toBe(1);
+		const zurueck = abzeichenArtLoeschen(id!);
+		expect(demo.abzeichenKatalog.find((a) => a.id === id)?.geloescht).toBe(true);
+		// Bleibt bei Lena, lässt sich dort aber noch einzeln abnehmen.
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === id)).toBe(true);
+		abzeichenEntfernen('k-lena', id!);
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === id)).toBe(false);
+		zurueck!();
+		expect(demo.abzeichenKatalog.find((a) => a.id === id)?.geloescht).toBe(false);
+	});
+
+	it('Abzeichen-Katalog: Familien dürfen ihn nicht ändern', () => {
+		demo.rolle = 'eltern';
+		expect(abzeichenArtSpeichern({ titel: 'X', wofuer: '', motiv: 'rallye' })).toBeNull();
+		expect(abzeichenArtLoeschen('rallye')).toBeNull();
+		expect(demo.abzeichenKatalog.find((a) => a.id === 'rallye')?.geloescht).toBeUndefined();
 	});
 
 	it('protokolliert jeden Blick auf eine Notfallkarte mit Person und Kind', () => {

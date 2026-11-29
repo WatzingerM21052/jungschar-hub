@@ -456,12 +456,12 @@
 								onclick={() => (gewaehltId = gewaehltId === a.id ? null : a.id)}
 							>
 								<span class="bild" style:--neigung="{neigung[i % neigung.length]}deg" style:--i={i}>
-									<img src={asset(abzeichenBild(a.id))} alt="" width="76" height="76" />
+									<img src={asset(abzeichenBild(a.motiv ?? a.id))} alt="" width="76" height="76" />
 									{#if istNeu(a)}
 										<span
 											class="glanz"
 											aria-hidden="true"
-											style:mask-image="url({asset(abzeichenBild(a.id))})"
+											style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
 										></span>
 									{/if}
 								</span>
