@@ -68,12 +68,6 @@
 <Erklaerung bind:offen titel={satz?.titel ?? ''} text={satz?.text}>
 	{#snippet ausloeser()}{/snippet}
 </Erklaerung>
-{#if karten.some((k) => k.vorschlag)}
-	<p class="legende">
-		<span class="muster" aria-hidden="true"></span> Gestrichelt: Vorschlag, gilt schon, wartet auf die
-		Eltern.
-	</p>
-{/if}
 
 <style>
 	.raster {
@@ -163,22 +157,6 @@
 		background: var(--hinweis);
 		color: var(--text);
 		border: none;
-	}
-	.legende {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		margin: var(--abstand-2) 0 0;
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-	}
-	.muster {
-		width: 18px;
-		height: 12px;
-		flex-shrink: 0;
-		border-radius: var(--radius-klein);
-		background: var(--vorschlag-flaeche);
-		border: 1.5px dashed var(--vorschlag-rand);
 	}
 	.unsichtbar {
 		position: absolute;

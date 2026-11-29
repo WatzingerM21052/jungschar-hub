@@ -19,7 +19,12 @@ test('Plan: künftige Woche über ⋯ ändern, Marke „geändert“; laufende W
 }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-	await expect(page.getByText(/über die drei Punkte an der Woche/)).toBeVisible();
+	// User 30.11.: Die Erklärung steht hinter „Plan ändern ⓘ“.
+	await page.getByRole('button', { name: 'Was heißt „Plan ändern“?' }).click();
+	await expect(
+		page.getByRole('dialog', { name: 'Plan ändern' }).getByText(/über die drei Punkte an der Woche/)
+	).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	const menues = page.getByRole('button', { name: /^Weitere Aktionen: Woche ab / });
 	await expect(menues.first()).toBeVisible();

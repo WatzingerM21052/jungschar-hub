@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { demo, gruppenCodeErzeugen } from '#lib/demo/zustand.svelte.ts';
@@ -30,10 +31,14 @@
 </script>
 
 <section class="karte" aria-labelledby="code-{uid}">
-	<h3 id="code-{uid}">Anmeldung mit Gruppen-Code</h3>
-	<p class="erklaerung">
-		Eltern geben den Code in der App ein und melden ihr Kind selbst an. Du bestätigst danach.
-	</p>
+	<!-- User 30.11.: Erklärsätze hinter ⓘ, damit die Seite ruhig bleibt. -->
+	<div class="titelzeile">
+		<h3 id="code-{uid}">Anmeldung mit Gruppen-Code</h3>
+		<Erklaerung
+			titel="Anmeldung mit Gruppen-Code"
+			text="Eltern geben den Code in der App ein und melden ihr Kind selbst an. Du bestätigst danach."
+		/>
+	</div>
 
 	{#if !eintrag}
 		<div class="knoepfe">
@@ -97,10 +102,10 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 	}
-	.erklaerung {
-		margin: 0;
-		color: var(--text-leise);
-		line-height: 1.5;
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	.code {
 		display: flex;

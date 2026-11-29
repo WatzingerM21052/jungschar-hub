@@ -6,7 +6,7 @@
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import { idsSortiert } from '#lib/minis/sortierung.ts';
 	import Icon from '#lib/components/Icon.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -769,10 +769,14 @@
 			</div>
 		</div>
 	{:else if bereich === 'plan'}
-		<InfoBox>
-			Wochen, die noch nicht begonnen haben, ändert ihr über die drei Punkte an der Woche. Die
-			Familien bekommen dann eine Meldung. Einen neuen Plan erstellt ihr im Reiter „Neuer Plan“.
-		</InfoBox>
+		<!-- User 30.11.: Erklärung hinter ⓘ statt als Kasten. -->
+		<div class="erklaer-zeile">
+			<Erklaerung
+				titel="Plan ändern"
+				label="Plan ändern"
+				text="Wochen, die noch nicht begonnen haben, ändert ihr über die drei Punkte an der Woche. Die Familien bekommen dann eine Meldung. Einen neuen Plan erstellt ihr im Reiter „Neuer Plan“."
+			/>
+		</div>
 		<div class="plan">
 			<MinisKatalog
 				ausgaben={demo.ausgaben}
@@ -1093,5 +1097,10 @@
 		margin: 0;
 		color: var(--warnung);
 		font-weight: 600;
+	}
+	.erklaer-zeile {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: var(--abstand-2);
 	}
 </style>

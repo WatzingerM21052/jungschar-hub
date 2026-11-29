@@ -5,7 +5,7 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
@@ -158,10 +158,14 @@
 	}
 </script>
 
-<InfoBox>
-	Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien
-	sehen sie im Abenteuer-Pass.
-</InfoBox>
+<!-- User 30.11.: Erklärung hinter ⓘ statt als Kasten. -->
+<div class="erklaer-zeile">
+	<Erklaerung
+		titel="Abzeichen vergeben"
+		label="So geht's"
+		text="Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien sehen sie im Abenteuer-Pass."
+	/>
+</div>
 
 {#if gesperrt}
 	<div class="gesperrt"><NichtFreigeschaltet /></div>
@@ -569,5 +573,10 @@
 	}
 	.karte > :global(.knopf.haupt) {
 		align-self: flex-start;
+	}
+	.erklaer-zeile {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: var(--abstand-2);
 	}
 </style>

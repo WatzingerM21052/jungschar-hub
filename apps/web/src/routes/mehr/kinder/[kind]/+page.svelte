@@ -4,6 +4,7 @@
 	import FamilienStammblatt from '#lib/components/meinkind/FamilienStammblatt.svelte';
 	import ProtokollZeitleiste from '#lib/components/protokoll/ProtokollZeitleiste.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import { meineKinder } from '#lib/demo/familie.svelte.ts';
 	import { freigegebenesKindProtokoll } from '#lib/demo/protokollAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -47,9 +48,11 @@
 					titel="Protokoll"
 					zusammenfassung="{protokoll.length} {protokoll.length === 1 ? 'Eintrag' : 'Einträge'}"
 				>
-					<p class="erklaerung">
-						Die Jungschar hat euch freigegeben, wer wann was zu {kind.vorname} gemacht hat.
-					</p>
+					<!-- User 30.11.: Erklärsatz hinter ⓘ. -->
+					{#snippet info()}<Erklaerung
+							titel="Protokoll"
+							text="Die Jungschar hat euch freigegeben, wer wann was zu {kind.vorname} gemacht hat."
+						/>{/snippet}
 					<ProtokollZeitleiste
 						zeilen={protokollBuendeln(protokoll)}
 						leerText="Noch keine Einträge."
@@ -71,9 +74,5 @@
 	.protokoll {
 		max-width: 1080px;
 		margin-top: var(--abstand-3);
-	}
-	.erklaerung {
-		margin: 0 0 var(--abstand-4);
-		color: var(--text-leise);
 	}
 </style>

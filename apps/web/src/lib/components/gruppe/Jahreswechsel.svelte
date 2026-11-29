@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { demo, glRechtFehlt, wechselVorschlagen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -32,11 +33,14 @@
 </script>
 
 <section aria-labelledby="jahreswechsel-titel">
-	<h2 class="abschnitt" id="jahreswechsel-titel">Neues Jungscharjahr</h2>
-	<p class="erklaerung">
-		Diese Kinder sind laut Geburtsdatum schon zu alt für die Gruppe {gruppe.name}. Schlag ihnen den
-		Wechsel in die passende Gruppe vor, oder melde, wenn sie nicht weitermachen.
-	</p>
+	<!-- User 30.11.: Erklärsatz hinter ⓘ. -->
+	<div class="titelzeile">
+		<h2 class="abschnitt" id="jahreswechsel-titel">Neues Jungscharjahr</h2>
+		<Erklaerung
+			titel="Neues Jungscharjahr"
+			text="Hier stehen Kinder, die laut Geburtsdatum schon zu alt für die Gruppe {gruppe.name} sind. Schlag ihnen den Wechsel in die passende Gruppe vor, oder melde, wenn sie nicht weitermachen."
+		/>
+	</div>
 
 	{#if vorschlaege.length === 0}
 		<p class="ruhig">Gerade wächst niemand aus der Gruppe {gruppe.name} heraus.</p>
@@ -94,10 +98,11 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 	}
-	.erklaerung {
-		margin: 0 0 var(--abstand-4);
-		color: var(--text-leise);
-		line-height: 1.5;
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin-bottom: var(--abstand-3);
 	}
 	.ruhig {
 		margin: 0;

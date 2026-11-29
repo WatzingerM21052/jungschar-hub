@@ -99,9 +99,14 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 	await alsElternZuLena(page);
 	await expect(protokollAbschnitt(page)).toBeVisible();
 	await protokollAbschnitt(page).locator('summary').click();
+	// User 30.11.: Der Erklärsatz steht hinter ⓘ.
+	await protokollAbschnitt(page).getByRole('button', { name: 'Was heißt „Protokoll“?' }).click();
 	await expect(
-		page.getByText('Die Jungschar hat euch freigegeben, wer wann was zu Lena gemacht hat.')
+		page
+			.getByRole('dialog', { name: 'Protokoll' })
+			.getByText('Die Jungschar hat euch freigegeben, wer wann was zu Lena gemacht hat.')
 	).toBeVisible();
+	await page.keyboard.press('Escape');
 	await expect(
 		page.getByText(/Katrin hat einen Vorschlag für Lena Berger \(Füchse\) gemacht\./)
 	).toBeVisible();

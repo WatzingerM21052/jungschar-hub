@@ -15,6 +15,7 @@
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
+	import VorschlagLegende from '#lib/components/stammblatt/VorschlagLegende.svelte';
 	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
 	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
 	import PapierNachweise from '#lib/components/stammblatt/PapierNachweise.svelte';
@@ -424,7 +425,8 @@
 								: ''}"
 							fest={amPc.current}
 						>
-							{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
+							{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
+								>{/snippet}
 							<ErlaubnisRaster {kind} />
 							<div class="aktion">
 								{#if darfPflegen}

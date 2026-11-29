@@ -311,7 +311,6 @@
 				{#key gruppe.id}<KindAnlegen {gruppe} stichtag={heute} />{/key}
 			</div>
 		{/if}
-		<InfoBox>Notfallkarten und volle Namen stehen im Detail des Kindes.</InfoBox>
 		<ul class="kinder">
 			{#each kinder as kind (kind.id)}
 				<li>

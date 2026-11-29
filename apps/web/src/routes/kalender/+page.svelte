@@ -240,11 +240,6 @@
 				</div>
 			{/each}
 		</div>
-		<ul class="legende" aria-label="Farben im Kalender">
-			{#each gruppenOptionen as id (id)}
-				<li><GruppenPunkt gruppe={id} groesse={10} />{gruppenMarke(id)}</li>
-			{/each}
-		</ul>
 	</section>
 {/snippet}
 
@@ -286,7 +281,7 @@
 		]}
 		bind:wert={ansicht}
 	/>
-	<!-- Design-Runde B2 (F-13): Gruppenfarben erklären, die Legende unter dem Monat bleibt. -->
+	<!-- Design-Runde B2 (F-13), User 30.11.: Gruppenfarben nur noch im ⓘ-Dialog, keine Legende unter dem Monat. -->
 	<Erklaerung begriff="kalenderFarben" label="Farben">
 		<ul class="legende im-dialog" aria-label="Farben im Kalender">
 			{#each gruppenOptionen as id (id)}
