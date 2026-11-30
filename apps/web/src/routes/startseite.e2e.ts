@@ -88,7 +88,9 @@ test('Info über die Aufgaben öffnen: gilt danach als gelesen', async ({ page }
 	const vorher = Number((await zeile.getAttribute('aria-label'))!.match(/(\d+) offen/)![1]);
 	const liste = await aufgabenOeffnen(page);
 	await liste.getByRole('link', { name: /Neue Info der Füchse lesen/ }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Infos');
+	// Paket 3: /mehr/infos zeigt die Neuigkeiten mit dem Filter „Infos der Leitung“.
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
 	await expect(page.getByText('marmeladeglas', { exact: false }).first()).toBeVisible();
 	await hauptnavigation(page).getByRole('link', { name: 'Start', exact: true }).first().click();
 	await expect(zeile).toHaveAccessibleName(new RegExp('^Aufgaben: ' + (vorher - 1) + ' offen'));
@@ -119,7 +121,8 @@ test('„Alle Neuigkeiten“ führt zur Liste, „Start“ bleibt aktiv', async 
 	await page.getByRole('link', { name: 'Alle Neuigkeiten' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
 	const liste = page.getByRole('main').getByRole('list');
-	await expect(liste.getByRole('link').first()).toContainText('Laternen für das Martinsfest');
+	// Paket 3: Infos klappen in der Liste auf (kein Link mehr), die neueste steht oben.
+	await expect(liste.getByRole('listitem').first()).toContainText('Laternen für das Martinsfest');
 	await expect(liste).toContainText('Neues Album: Erntedank');
 	// Kein Album „Nur wer dabei war“ und nichts, was älter als 30 Tage ist.
 	await expect(liste).not.toContainText('Jungschar-Start');
@@ -206,3 +209,12 @@ for (const pfad of [
 		expect(breiter).toBe(false);
 	});
 }
+
+test('Paket 3: Filter steht in der Adresse und bleibt beim Neuladen', async ({ page }) => {
+	await page.goto('/neuigkeiten?filter=aktionen');
+	await expect(page.getByRole('radio', { name: 'Aktionen' })).toBeChecked();
+	await page.getByRole('radio', { name: 'Infos der Leitung' }).check();
+	await expect(page).toHaveURL(/\/neuigkeiten\?filter=infos$/);
+	await page.getByRole('radio', { name: 'Alle' }).check();
+	await expect(page).toHaveURL(/\/neuigkeiten$/);
+});

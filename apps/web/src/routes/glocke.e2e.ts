@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	amHandy,
+	direktAls,
 	expect,
 	glocke,
 	glockeOeffnen,
@@ -18,13 +19,19 @@ import {
  */
 const UNGELESEN = 'Benachrichtigungen, ungelesene vorhanden';
 
+/** Seit 30.11. ein Dialog im Leitungsraum (`/leitung?info`), die Seite /leitung/info gibt es nicht mehr. */
 async function infoSchicken(page: Page, betreff: string) {
-	await page.goto('/leitung/info');
-	await page.getByLabel('Betreff').fill(betreff);
-	await page.getByLabel('Nachricht', { exact: true }).fill('Bitte Hausschuhe mitnehmen.');
-	await page.getByRole('button', { name: 'Info schicken' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
-	await expect(page.getByRole('heading', { name: betreff })).toBeVisible();
+	await page.goto('/leitung?info');
+	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
+	await info.getByLabel('Betreff').fill(betreff);
+	await info.getByLabel('Nachricht', { exact: true }).fill('Bitte Hausschuhe mitnehmen.');
+	await info.getByRole('button', { name: 'Info schicken' }).click();
+	await page
+		.getByRole('dialog', { name: 'Info schicken?' })
+		.getByRole('button', { name: 'Jetzt schicken' })
+		.click();
+	await expect(info.getByRole('heading', { name: betreff })).toBeVisible();
+	await info.getByRole('button', { name: 'Fertig' }).click();
 }
 
 test('Info der Leitung: Punkt bei der Familie, Meldung führt zur Info und ist dann gelesen', async ({
@@ -78,16 +85,29 @@ test('Alle als gelesen: kein Punkt mehr; Kontowechsel hat einen eigenen Stand', 
 });
 
 test('Terminabsage: Familie Berger sieht „fällt aus“, Katrin selbst nicht', async ({ page }) => {
-	await page.goto('/leitung/termine');
-	await page.getByLabel('Titel').fill('Glockenstunde');
-	await page.getByLabel('Datum').fill('2026-12-12');
-	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-	await page.getByRole('button', { name: /Weitere Aktionen: Glockenstunde am / }).click();
-	await page.getByRole('button', { name: 'Absagen…' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
+	// Seit 30.11. entstehen Termine im Kalender („Neuer Termin“), abgesagt wird im Detail-Dialog.
+	await direktAls(page, 'leitung', '/kalender?neu');
+	const neu = page.getByRole('dialog', { name: 'Neuer Termin' });
+	await neu.getByText('Eigener Termin').click();
+	await neu.getByLabel('Titel').fill('Glockenstunde');
+	await neu.getByLabel('Datum').fill('2026-12-11');
+	await neu.getByLabel('Beginn').fill('16:00');
+	await neu.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
+	await neu.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect(neu).toBeHidden();
+	await page
+		.getByRole('main')
+		.getByRole('button', { name: 'Glockenstunde', exact: true })
+		.first()
+		.click();
+	await page
+		.getByRole('dialog', { name: 'Glockenstunde' })
+		.getByRole('button', { name: 'Absagen' })
+		.click();
+	await page
+		.getByRole('dialog', { name: 'Termin absagen?' })
+		.getByRole('button', { name: 'Ja, absagen' })
+		.click();
 
 	const katrin = await glockeOeffnen(page);
 	await expect(katrin.getByRole('link', { name: /Glockenstunde/ })).toHaveCount(0);

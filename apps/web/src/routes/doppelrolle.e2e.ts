@@ -7,8 +7,7 @@ import {
 	expect,
 	hauptnavigation,
 	kontoWechseln,
-	test,
-	ueberMehr
+	test
 } from '../lib/e2e-hilfen';
 
 /*
@@ -235,4 +234,24 @@ test('390 px: Leitungsraum und Stammblatt Ben scrollen nicht seitwärts', async 
 	await zuBenAlsLeitung(page);
 	await expect(page.getByRole('link', { name: 'Zu Meine Kinder' })).toBeVisible();
 	expect(await breiter()).toBe(false);
+});
+
+test('Paket 3: Katrin öffnet „Infos“ im Familienbereich und liest die Info der Füchse', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	// Wie `ueberMehr`, aber die Seite heißt seit Paket 3 „Neuigkeiten“.
+	if (amHandy(page)) {
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
+		await page
+			.getByRole('main')
+			.getByRole('link', { name: /^Infos/ })
+			.click();
+	} else {
+		await hauptnavigation(page).getByRole('link', { name: 'Infos', exact: true }).click();
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+	await page.getByText('Laternen für das Martinsfest').click();
+	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
 });
