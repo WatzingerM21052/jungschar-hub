@@ -14,6 +14,7 @@
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import AufgabenKarte from '#lib/components/leitung/AufgabenKarte.svelte';
 	import AlsNaechstes from '#lib/components/leitung/AlsNaechstes.svelte';
+	import Anschlagbrett from '#lib/components/leitung/Anschlagbrett.svelte';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { naechsterTermin } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
@@ -325,33 +326,37 @@
 			</section>
 		</div>
 
-		<section class="woche-abschnitt" aria-labelledby="woche-titel">
-			<h2 id="woche-titel">Die nächsten 7 Tage</h2>
-			{#if woche.length === 0}
-				<Leer titel="Keine Termine" />
-			{:else}
-				<div class="woche">
-					{#each wocheNachTag as tag (tag.tag)}
-						<div class="mit-tag">
-							<span class="tag">{formatTag(tag.termine[0].start)}</span>
-							<ul>
-								{#each tag.termine as termin (termin.id)}
-									<TerminZeile
-										{termin}
-										nurGruppe
-										onoeffnen={(t) => {
-											detail = t;
-											gemerktAusDemo = demo.termine.some((x) => x.id === t.id);
-											detailOffen = true;
-										}}
-									/>
-								{/each}
-							</ul>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</section>
+		<!-- Paket 4 (30.11.): rechts die Woche und darunter das Anschlagbrett. -->
+		<div class="rechts">
+			<section class="woche-abschnitt" aria-labelledby="woche-titel">
+				<h2 id="woche-titel">Die nächsten 7 Tage</h2>
+				{#if woche.length === 0}
+					<Leer titel="Keine Termine" />
+				{:else}
+					<div class="woche">
+						{#each wocheNachTag as tag (tag.tag)}
+							<div class="mit-tag">
+								<span class="tag">{formatTag(tag.termine[0].start)}</span>
+								<ul>
+									{#each tag.termine as termin (termin.id)}
+										<TerminZeile
+											{termin}
+											nurGruppe
+											onoeffnen={(t) => {
+												detail = t;
+												gemerktAusDemo = demo.termine.some((x) => x.id === t.id);
+												detailOffen = true;
+											}}
+										/>
+									{/each}
+								</ul>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</section>
+			<Anschlagbrett {heute} />
+		</div>
 	</div>
 </div>
 
@@ -423,7 +428,7 @@
 		.raum {
 			grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
 		}
-		.woche-abschnitt {
+		.rechts {
 			position: sticky;
 			top: calc(56px + var(--abstand-4));
 			align-self: start;
@@ -528,6 +533,12 @@
 	}
 	.pfeil {
 		color: var(--akzent);
+	}
+	.rechts {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		min-width: 0;
 	}
 	.woche {
 		display: grid;

@@ -60,11 +60,22 @@ describe('Neuigkeiten mit Filtern', () => {
 		expect(page.getByText('Neu', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('Leitung: kein Filter „Infos“, vorgewählt fällt er auf „Alle“', async () => {
-		anmelden('verantwortlich');
+	it('Jugendliche: kein Filter „Infos“, vorgewählt fällt er auf „Alle“', async () => {
+		anmelden('jugend');
 		render(NeuigkeitenListe, { filter: 'infos' });
 		await expect.element(page.getByRole('radio', { name: 'Alle' })).toBeChecked();
 		expect(page.getByRole('radio', { name: 'Infos der Leitung' }).elements()).toHaveLength(0);
+	});
+
+	it('Leitung (Paket 4): Infos an die eigenen Gruppen, ohne „Neu“, mit Archiv', async () => {
+		anmelden('leitung');
+		render(NeuigkeitenListe, { filter: 'infos' });
+		await expect.element(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+		await expect.element(page.getByText('Laternen für das Martinsfest')).toBeVisible();
+		expect(page.getByText('Neu', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('link', { name: /^Archiv/ })).toBeInTheDocument();
+		await page.getByText('Laternen für das Martinsfest').click();
+		expect(infoIstGelesen('i-1')).toBe(false);
 	});
 
 	it('Katrin (GL zugleich Elternteil) liest im Familienbereich die Infos der Füchse', async () => {

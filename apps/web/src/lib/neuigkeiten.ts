@@ -67,8 +67,9 @@ function tagBeginn(heute: string, tage = 0): number {
 /**
  * Die Neuigkeiten eines Kontos, neueste zuerst (bei gleicher Zeit Infos vor
  * Aktionen vor Alben):
- * - **Infos** der Leitung nur für Eltern-Konten (wirkende Rolle `eltern`) und
- *   nur an die Gruppen der eigenen Kinder.
+ * - **Infos** der Leitung für Eltern-Konten (wirkende Rolle `eltern`) an die
+ *   Gruppen der eigenen Kinder; für die Leitung (Paket 4, 30.11.) die Infos an
+ *   die Gruppen, die sie sieht (`leitungGruppen`), als „Info an …“.
  * - **Aktionen** mit noch offener Anmeldung, ab ihrer Ausschreibung.
  * - **Alben**, die das Konto sehen darf (`albumAlsNeuigkeitErlaubt`).
  *
@@ -77,6 +78,8 @@ function tagBeginn(heute: string, tage = 0): number {
 export function neuigkeitenFuer(e: {
 	rolle: Rolle;
 	gruppen: readonly string[];
+	/** Sichtbare Gruppen der Leitung; ohne Angabe bekommt die Leitung keine Infos. */
+	leitungGruppen?: readonly string[];
 	infos: readonly GruppenInfo[];
 	aktionen: readonly AktionDetail[];
 	alben: readonly Album[];
@@ -97,7 +100,18 @@ export function neuigkeitenFuer(e: {
 						pfad: `/mehr/infos#${i.id}`,
 						zeit: i.zeit
 					}))
-			: [];
+			: e.rolle === 'leitung' && e.leitungGruppen?.length
+				? e.infos
+						.filter((i) => e.leitungGruppen!.includes(i.gruppe))
+						.map((i) => ({
+							id: `info:${i.id}`,
+							art: 'info',
+							titel: i.betreff,
+							unter: `Info an die ${gruppenName(i.gruppe)} · von ${i.von}`,
+							pfad: `/neuigkeiten?filter=infos#${i.id}`,
+							zeit: i.zeit
+						}))
+				: [];
 
 	const aktionen: Neuigkeit[] = e.aktionen
 		.filter((a) => anmeldeStatus(a, e.heute) !== 'geschlossen')

@@ -34,9 +34,13 @@ export const werName = (id: string): string =>
 	demo.personen.find((p) => p.id === id)?.name ?? 'jemand aus der Leitung';
 
 const meineGruppenIds = () => sichtbareGruppen().map((g) => g.id);
-/** Termin der Leitung sichtbar: eigene Gruppen und Pfarre (Verwaltung: alle). */
+/**
+ * Termin der Leitung sichtbar: eigene Gruppen, Pfarre und Gottesdienste
+ * (Gruppe `minis`, wie im Kalender und in der Woche des Leitungsraums;
+ * Paket 4, 30.11.: „vergangene Gottesdienste unter Termine“).
+ */
 const leitungSiehtGruppe = (gruppe: string) =>
-	gruppe === 'pfarre' || meineGruppenIds().includes(gruppe);
+	gruppe === 'pfarre' || gruppe === 'minis' || meineGruppenIds().includes(gruppe);
 
 /* ---------- Termine ---------- */
 

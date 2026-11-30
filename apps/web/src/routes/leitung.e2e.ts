@@ -43,6 +43,30 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 });
 
+test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Archiv', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	const brett = page.getByRole('region', { name: 'Am Anschlagbrett' });
+	await expect(brett.getByRole('link', { name: /Laternen für das Martinsfest/ })).toBeVisible();
+	const breit = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+	);
+	expect(breit).toBe(false);
+	if (amHandy(page)) await brett.screenshot({ path: 'test-results/anschlagbrett-390.png' });
+
+	await brett.getByRole('link', { name: /Laternen für das Martinsfest/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
+	await page.getByRole('link', { name: /^Archiv/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
+	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
+	// Vergangene Gottesdienste stehen unter „Termine“.
+	await page.getByText('Termine', { exact: true }).click();
+	await expect(page.getByText('Allerseelen').first()).toBeVisible();
+});
+
 test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async ({ page }) => {
 	await alsAnsicht(page, /Sarah/);
 	await expect(

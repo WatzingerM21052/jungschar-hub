@@ -68,6 +68,14 @@ describe('Termine', () => {
 		expect([...starts].sort().reverse()).toEqual(starts);
 	});
 
+	it('Leitung sieht vergangene Gottesdienste wie im Kalender (Paket 4)', () => {
+		anmelden('leitung');
+		const titel = terminArchiv().map((z) => z.termin.titel);
+		expect(titel).toContain('Allerseelen');
+		expect(titel).toContain('Abendmesse');
+		expect(titel).not.toContain('Rorate'); // liegt noch in der Zukunft
+	});
+
 	it('mit Quelle: genau die vergangenen Termine, die der Kalender zeigt (auch andere Gruppen)', () => {
 		anmelden('eltern');
 		const wichtel = demo.termine.filter((t) => t.gruppe === 'wichtel');

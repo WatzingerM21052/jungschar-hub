@@ -15,6 +15,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
+	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
@@ -41,8 +42,9 @@
 	 * - „Infos der Leitung“: alle Infos an die Gruppen der eigenen Kinder, die
 	 *   noch nicht im Archiv stehen (90 Tage), dazu der Archiv-Knopf.
 	 * Infos klappen in der Liste auf und gelten dann als gelesen (Spez. §3.5);
-	 * „#<id>“ öffnet eine Info direkt. Den Filter „Infos“ gibt es nur, wo die
-	 * wirkende Rolle Elternteil ist (Infos richten sich an Familien).
+	 * „#<id>“ öffnet eine Info direkt. Den Filter „Infos“ haben Eltern (Infos
+	 * an die Gruppen ihrer Kinder) und seit Paket 4 die Leitung (Infos an die
+	 * Gruppen, die sie sieht, ohne Gelesen-Marke); Jugendliche nicht.
 	 */
 	let {
 		filter = $bindable('alle'),
@@ -56,21 +58,26 @@
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const jetzt = demoJetzt();
 	const eltern = $derived(demo.rolle === 'eltern');
+	const leitung = $derived(demo.rolle === 'leitung');
+	// Paket 4 (30.11.): Die Leitung sieht die Infos an ihre Gruppen, ohne „Neu“-Marke.
+	const mitInfos = $derived(eltern || leitung);
 	const neuigkeiten = $derived(meineNeuigkeiten(heute));
-	const gruppen = $derived(familie.kinder.flatMap((k) => k.gruppen));
+	const gruppen = $derived(
+		leitung ? sichtbareGruppen().map((g) => g.id) : familie.kinder.flatMap((k) => k.gruppen)
+	);
 	const infos = $derived(
-		eltern
+		mitInfos
 			? demo.infos
 					.filter((i) => gruppen.includes(i.gruppe) && !infoImArchiv(i.zeit))
 					.sort((a, b) => b.zeit.localeCompare(a.zeit))
 			: []
 	);
 
-	// Ohne Eltern-Rolle gibt es den Filter „Infos“ nicht; ein vorgewählter fällt auf „Alle“.
-	const wirksam = $derived<NeuigkeitenFilter>(filter === 'infos' && !eltern ? 'alle' : filter);
+	// Ohne Infos (Jugendliche) gibt es den Filter nicht; ein vorgewählter fällt auf „Alle“.
+	const wirksam = $derived<NeuigkeitenFilter>(filter === 'infos' && !mitInfos ? 'alle' : filter);
 	const optionen = $derived([
 		{ id: 'alle' as const, label: 'Alle' },
-		...(eltern ? [{ id: 'infos' as const, label: 'Infos der Leitung' }] : []),
+		...(mitInfos ? [{ id: 'infos' as const, label: 'Infos der Leitung' }] : []),
 		{ id: 'aktionen' as const, label: 'Aktionen' },
 		{ id: 'alben' as const, label: 'Alben' }
 	] satisfies { id: NeuigkeitenFilter; label: string }[]);
@@ -96,7 +103,9 @@
 
 	const untertitel = $derived(
 		wirksam === 'infos'
-			? 'Nachrichten der Leitung an die Gruppen eurer Kinder.'
+			? leitung
+				? 'Was an eure Gruppen gegangen ist, von allen Leiter*innen.'
+				: 'Nachrichten der Leitung an die Gruppen eurer Kinder.'
 			: `Was in den letzten ${NEUIGKEIT_TAGE} Tagen dazugekommen ist.`
 	);
 	const leer = $derived(
@@ -124,7 +133,7 @@
 		const id = decodeURIComponent(location.hash.slice(1));
 		if (id && zeilen.some((z) => z.art === 'info' && z.info.id === id)) {
 			offen = id;
-			infoGelesen(id);
+			if (eltern) infoGelesen(id);
 			document.getElementById(id)?.scrollIntoView({ block: 'start' });
 		}
 	});
@@ -153,7 +162,7 @@
 						id={info.id}
 						open={offen === info.id}
 						ontoggle={(e) => {
-							if ((e.currentTarget as HTMLDetailsElement).open) infoGelesen(info.id);
+							if (eltern && (e.currentTarget as HTMLDetailsElement).open) infoGelesen(info.id);
 						}}
 					>
 						<summary class="eintrag">
@@ -164,7 +173,7 @@
 								<strong>{info.betreff}</strong>
 								<span class="meta"
 									>{gruppenMarke(info.gruppe)} · {datum.format(new Date(info.zeit))} · von {info.von}
-									{#if !infoIstGelesen(info.id)}<span class="neu">Neu</span>{/if}</span
+									{#if eltern && !infoIstGelesen(info.id)}<span class="neu">Neu</span>{/if}</span
 								>
 							</span>
 							<span class="pfeil klapp" aria-hidden="true"
