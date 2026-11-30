@@ -8,6 +8,7 @@ import {
 	erlaubnisKatalog,
 	erlaubnisStand,
 	geburtstagText,
+	kindUntertitel,
 	vorschlagFuer
 } from './stammblatt';
 
@@ -94,5 +95,19 @@ describe('Stammblatt-Hilfen', () => {
 		expect(aenderungText({ bereich: 'erlaubnis', erlaubnis: 'rad', wert: false })).toBe(
 			'Mit dem Rad: nein'
 		);
+	});
+});
+
+describe('kindUntertitel (Paket 5: gleich für Familie und Leitung)', () => {
+	it('Alter, Geburtstag und Gruppen', () => {
+		expect(kindUntertitel('2018-03-15', '2026-11-30', ['Füchse'])).toBe(
+			'8 Jahre · Geburtstag 15. März · Füchse'
+		);
+		expect(kindUntertitel('2018-03-15', '2026-11-30', ['Füchse', 'Minis'])).toBe(
+			'8 Jahre · Geburtstag 15. März · Füchse, Minis'
+		);
+	});
+	it('ohne Geburtsdatum und ohne Gruppe', () => {
+		expect(kindUntertitel(undefined, '2026-11-30', [])).toBe('Alter offen · ohne Gruppe');
 	});
 });
