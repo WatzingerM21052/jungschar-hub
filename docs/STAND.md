@@ -35,8 +35,9 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
      - Leitungsraum: Karte „Termine“ mit „Termin anlegen“ (`/kalender?neu`) und „Info an die Gruppe“ als Dialog (`/leitung?info`). Der Menüpunkt „Planen“ ist weg, alte Pfade leiten weiter.
   8. **Sakristei und Gewandgröße verknüpft** (6c5aa86): Gewand geben setzt die Gewandgröße des Minis, Größe eines vergebenen Gewands ändern zieht beim Träger mit.
   9. **Gruppe: Überblick mit Zeitstreifen** (ca008c8): neuer Standardteil „Überblick“ mit Zeitstreifen (14 Tage), nächster Gruppenstunde, „Unsere Kinder“ mit Anwesenheitspunkten, „Gerade wichtig“ nur bei Anlass, Abzeichen des Arbeitsjahres. Regeln in `lib/gruppe/ueberblick.ts`.
+  10. **Verwaltung: Personen anklickbar** (Paket 1, 30.11.): Ein Klick auf eine Zeile im Teil „Leitung“ öffnet einen Detail-Dialog mit Rolle (ⓘ), Gruppen (Link zur Gruppe), Minis, Einteilungen, Rechten (eingeschränkte werden genannt) und einem verknüpften Konto. „Ändern“ zeigt dieselben Einträge wie ⋯ als Liste im Dialog, „Im Protokoll ansehen“ öffnet das Protokoll mit Filter auf die Person. **Kontaktdaten** (Mail, Telefon) hat eine Leitungsperson im Modell noch nicht, die kommen mit dem Backend.
 - **Als Nächstes, in dieser Reihenfolge (vom Projektinitiator so gewünscht):**
-  1. **Verwaltung: Personen anklickbar** mit Detailansicht (Rollen, Gruppen, Kontakt, Rechte).
+  1. ~~Verwaltung: Personen anklickbar~~ erledigt (siehe Punkt 10 oben).
   2. **Minis-Verlauf reparieren und zusammenlegen:** `/minis/verlauf/[kind]` und `/leitung/minis/verlauf/[kind]` zu einer Seite bzw. einem Baustein.
   3. **Neuigkeiten und Infos zusammenlegen** (Vorschlag vom 30.11.; der Projektinitiator hat danach „mach weiter“ gesagt): Neuigkeiten wird die eine Liste mit Filtern „Alle · Infos der Leitung · Aktionen · Alben“, `/mehr/infos` leitet auf den Filter weiter, die Glocke bleibt für Aufgaben.
   4. **Archiv:** bleibt die zentrale Seite, dazu ein Bereich „Infos“ auch für die Leitung; vergangene Gottesdienste unter Termine.

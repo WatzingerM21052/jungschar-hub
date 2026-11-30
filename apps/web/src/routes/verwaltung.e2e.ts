@@ -626,3 +626,22 @@ test('Hinweise scrollen bei 390 px nicht seitwärts', async ({ page }) => {
 		false
 	);
 });
+
+test('Person-Details bei 390 px: Dialog ohne Seitwärts-Scrollen, Ändern als Liste', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Leitung$/);
+	await page.getByRole('button', { name: 'Sarah', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Sarah' });
+	await expect(dialog.getByRole('link', { name: /Wichtel/ })).toBeVisible();
+	await page.screenshot({ path: 'test-results/person-detail-390.png' });
+	await dialog.getByRole('button', { name: 'Ändern' }).click();
+	await expect(dialog.getByRole('button', { name: 'Rolle nehmen…' })).toBeVisible();
+	await page.screenshot({ path: 'test-results/person-aendern-390.png' });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
+		false
+	);
+});
