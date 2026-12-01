@@ -1,6 +1,6 @@
 # Projektstand & Übergabe
 
-**Stand:** 1. Dezember 2026 · `main` = live (bis D3 #138) · **Alles Weitere liegt als PR-Stapel #139–#156 offen und ungemergt (siehe §0). Aktuell: Wunschliste vom 30.11. in #156, Struktur-Audit (1.12.) umgesetzt; als Nächstes Paket 7 (Reihenfolge in §0).**
+**Stand:** 1. Dezember 2026 · `main` = live, **mit dem ganzen früheren PR-Stapel** (#156 am 1.12. als ein Squash-Commit, darin #139, #140 D5 und #142–#155; #141 einzeln). Struktur-Audit umgesetzt; **als Nächstes Paket 7** (Reihenfolge in §0).
 
 Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](verlauf/). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -10,11 +10,10 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Stand der Branches (30.11. nachts):**
 
-- **`main` = live** steht bei D3 (#138). Seitdem ist alles nur als **Stapel offener PRs** da, jeder baut auf dem vorigen auf. Ganz oben liegt **#156 `feat/designplan-szene`**, er enthält alles darunter. Letzter Commit dort: „Gruppe: Überblick mit Zeitstreifen (Entwurf A)“.
-- **Stapel:** #139 D4 → #142 P9f1 → #143 P9f2a → #144 P9f2b → #147 P9f2c → #148 Umbau Minis-Reiter → #149 F1 → #150 F3/F4 → #151 Entscheidungen 28.11. → #152 Sakristei/Urkunden → #153 Archiv → #154 Haken app-weit → #155 Feier/Leer → #156 Designplan. Daneben liegen #140 D5 Anwesenheit und #141 Doku Designbild direkt auf `main`.
-- **Gemergt wird nichts, bis der Projektinitiator gesichtet hat.** Auch technisch geht es nicht: Das Ruleset auf `main` hat keinen Bypass, und die CI läuft wegen der Abrechnung nicht. Ruleset und Abrechnung fasst nur der Projektinitiator an.
+- **`main` = live** enthält seit 1.12. alles: Der frühere Stapel (#139 D4 → #142 P9f1 → … → #155 Feier/Leer → #156 Designplan) ging als **ein Squash-Commit über #156** nach `main`, D5 (#140) wurde vorher in #156 hineingemergt (Konflikte in Umschalter, Anwesenheit, Prüfliste zusammengeführt). #141 (Doku Designbild) ist einzeln gemergt. Die übrigen PRs des Stapels sind als „in #156 enthalten“ geschlossen.
+- **Merge-Regeln des Repos:** nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Die CI läuft seit 1.12. wieder (Abrechnung). Neue Arbeit also wieder als einzelner Branch → PR → grüne CI → Squash.
 - **Tests (30.11.):**
-  - Vitest: 3219 grün, nur die zwei datumsabhängigen Tests in `minisAbschied.spec.ts` (W2, „Rückgängig nach …“) sind rot, unabhängig von #156.
+  - Vitest (1.12.): 3287 grün. Die zwei W2-Tests in `minisAbschied.spec.ts` sind datumsfest gemacht (sie fanden eine ältere Vertretung aus den Startdaten).
   - Playwright: Der volle Lauf vom 30.11. war grün bis auf Stellen, die seither angepasst und gezielt nachgeprüft sind (Kalender, Leitung, Verwaltung, Archiv, Sakristei, Minis).
   - `Bestaetigung.svelte.spec.ts` („verschieben …“) fällt unter Last gelegentlich, einzeln läuft er grün.
 
