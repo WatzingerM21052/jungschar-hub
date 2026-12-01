@@ -98,6 +98,10 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 			einteilungen: demo.einteilungen.filter((e) => e.kinder.includes(kindId)).map((e) => e.id)
 		})
 	);
+	// D5 (Prüfliste F5): Das Foto zum Erkennen gilt bis zum Austritt und kommt
+	// nicht in den Papierkorb. Beim Wiederherstellen fehlt es, die Familie
+	// kann es neu hochladen.
+	delete schnappschuss.kind.erkennungsFoto;
 
 	demo.kinder.splice(index, 1);
 	delete demo.abzeichen[kindId];

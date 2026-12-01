@@ -53,7 +53,7 @@
 	 */
 	let zeiger = $state<{ x: number; w: number } | null>(null);
 	let gleitet = $state(false);
-	function messen() {
+	function zeigerMessen() {
 		// Über die Position in `optionen`, nicht über `.aktiv`: Die Klasse kann
 		// beim Wechsel noch den alten Reiter tragen, wenn dieser Effekt läuft.
 		const i = optionen.findIndex((o) => o.id === wert);
@@ -63,21 +63,43 @@
 	$effect(() => {
 		void wert;
 		void optionen;
-		messen();
+		zeigerMessen();
 	});
 	$effect(() => {
 		if (!reihe) return;
 		const beobachter = new ResizeObserver(() => {
 			gleitet = false;
-			messen();
+			zeigerMessen();
+			randMessen();
 			requestAnimationFrame(() => (gleitet = true));
 		});
 		beobachter.observe(reihe);
+		randMessen();
 		const t = requestAnimationFrame(() => (gleitet = true));
 		return () => {
 			beobachter.disconnect();
 			cancelAnimationFrame(t);
 		};
+	});
+
+	/*
+	 * D5 (Spez. §3): Läuft die Reihe aus dem Bild, blendet ein Verlauf am Rand
+	 * aus, solange es links bzw. rechts mehr gibt. So sieht man am Handy, dass
+	 * man wischen kann (z. B. „Aufnehmen“ auf der Gruppenseite). Gemessen wird
+	 * beim Scrollen und bei jeder Größenänderung (Beobachter oben); ohne
+	 * Überlänge kein Verlauf.
+	 */
+	let mehrLinks = $state(false);
+	let mehrRechts = $state(false);
+	function randMessen() {
+		if (!reihe) return;
+		const ende = reihe.scrollWidth - reihe.clientWidth;
+		mehrLinks = ende > 1 && reihe.scrollLeft > 1;
+		mehrRechts = ende > 1 && reihe.scrollLeft < ende - 1;
+	}
+	$effect(() => {
+		void optionen.length;
+		randMessen();
 	});
 </script>
 
@@ -87,6 +109,9 @@
 	{id}
 	class="umschalter"
 	class:mit-zeiger={zeiger}
+	class:mehr-links={mehrLinks}
+	class:mehr-rechts={mehrRechts}
+	onscroll={randMessen}
 	role="radiogroup"
 	aria-label={bezeichnung}
 	aria-describedby={beschrieben}
@@ -122,6 +147,22 @@
 		border-radius: var(--radius-pille);
 		padding: var(--abstand-1);
 		gap: 2px;
+	}
+	/* Verlauf am Rand (D5): nur die Seite, auf der es weitergeht. */
+	.umschalter.mehr-rechts {
+		mask-image: linear-gradient(to left, transparent, black 40px);
+	}
+	.umschalter.mehr-links {
+		mask-image: linear-gradient(to right, transparent, black 40px);
+	}
+	.umschalter.mehr-links.mehr-rechts {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black 40px,
+			black calc(100% - 40px),
+			transparent
+		);
 	}
 	label {
 		position: relative;

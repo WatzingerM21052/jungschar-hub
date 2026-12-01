@@ -77,7 +77,8 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		render(Seite, {} as never);
 
 		await expect.element(abschnitt().getByRole('link', { name: /Lena/ })).toBeVisible();
-		expect(abschnitt().getByRole('checkbox').elements()).toHaveLength(0);
+		// D5: Die Anwesenheit sind Kacheln mit `aria-pressed`, im Vorlauf gibt es keine.
+		expect(abschnitt().element().querySelectorAll('button[aria-pressed]')).toHaveLength(0);
 	});
 
 	it('vor dem Vorlauf (04.12.2026): kein Abschnitt', async () => {
@@ -100,21 +101,24 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 			name: /Wer war bei Sternsinger-Probe da/
 		});
 		await expect.element(anwesenheit).toBeVisible();
-		expect(anwesenheit.getByRole('checkbox').elements()).toHaveLength(2);
-		await anwesenheit.getByRole('checkbox', { name: /Lena/ }).click();
+		expect(anwesenheit.element().querySelectorAll('button[aria-pressed="false"]')).toHaveLength(2);
+		await anwesenheit.getByRole('button', { name: 'Lena', exact: true }).click();
 		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
-		await abschnitt().getByRole('button', { name: 'Alle auswählen' }).click();
+		await expect
+			.element(anwesenheit.getByRole('button', { name: 'Lena', exact: true }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
 		expect(new Set(demo.anwesenheit['a-1212'])).toEqual(new Set(['k-lena', 'k-jonas']));
 	});
 
-	it('Fix M-5: „Alle auswählen“ nennt nur die tatsächlich eingetragenen Kinder', async () => {
+	it('Fix M-5: „Alle da“ nennt nur die tatsächlich eingetragenen Kinder', async () => {
 		amTag('2026-12-12');
 		sarahEinteilen(7);
 		// Jonas ist inzwischen von der Aktion abgemeldet, steht aber noch in der Einteilung.
 		demo.termine.find((t) => t.id === 'a-1212')!.fuer = ['k-lena'];
 		render(Seite, {} as never);
 
-		await abschnitt().getByRole('button', { name: 'Alle auswählen' }).click();
+		await abschnitt().getByRole('button', { name: 'Alle da' }).click();
 		expect(demo.anwesenheit['a-1212']).toEqual(['k-lena']);
 		expect(meldungen.liste.at(-1)?.text).toMatch(
 			/^1 von 2 Kindern für Sternsinger-Probe, .* eingetragen\.$/
@@ -149,7 +153,7 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		sarahEinteilen(7);
 		demo.personen.find((p) => p.id === 'p-sarah')!.eingeschraenkt = ['abzeichen'];
 		render(Seite, {} as never);
-		await expect.element(abschnitt().getByRole('button', { name: 'Alle auswählen' })).toBeVisible();
+		await expect.element(abschnitt().getByRole('button', { name: 'Alle da' })).toBeVisible();
 		expect(abschnitt().getByText('Abzeichen vergeben', { exact: true }).elements()).toHaveLength(0);
 	});
 });

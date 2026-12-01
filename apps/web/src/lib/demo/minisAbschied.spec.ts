@@ -533,6 +533,8 @@ describe('P9f2b Abschied – Gesamt-Review', () => {
 				uebernimmt: 'k-elias',
 				bestaetigt: true
 			});
+			// Nur die neu angelegte Vertretung zählt, nicht ältere von Theo aus den Startdaten.
+			const vorhanden = new Set(demo.vertretungen.map((v) => v.id));
 			let u;
 			if (weg === 'verabschieden') u = verabschieden('k-elias', w.beginn)!;
 			else {
@@ -541,7 +543,7 @@ describe('P9f2b Abschied – Gesamt-Review', () => {
 				alsLeitung();
 				u = abschiedBestaetigen(demo.minisAbschiede[0].id)!;
 			}
-			const neu = demo.vertretungen.find((v) => v.von === 'k-theo' && v.id !== 'v-fix')!;
+			const neu = demo.vertretungen.find((v) => v.von === 'k-theo' && !vorhanden.has(v.id))!;
 			neu.uebernimmt = 'k-hannah';
 			const vorher = kopie({
 				v: demo.vertretungen,

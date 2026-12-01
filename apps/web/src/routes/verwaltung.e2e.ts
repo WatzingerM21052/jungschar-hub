@@ -525,10 +525,10 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 
 	// Die Anwesenheit darf Katrin weiter eintragen.
 	await page.getByRole('radio', { name: 'Anwesenheit', exact: true }).check();
-	await expect(page.getByRole('button', { name: 'Alle auswählen' })).toBeVisible();
-	const haken = page.getByRole('main').getByRole('checkbox').first();
-	await haken.check();
-	await expect(haken).toBeChecked();
+	await expect(page.getByRole('button', { name: 'Alle da' })).toBeVisible();
+	const kachel = page.getByRole('main').locator('button[aria-pressed]').first();
+	await kachel.click();
+	await expect(kachel).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', async ({ page }) => {
