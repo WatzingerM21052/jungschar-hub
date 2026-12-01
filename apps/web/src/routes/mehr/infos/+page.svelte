@@ -12,6 +12,6 @@
 	let filter = $state<NeuigkeitenFilter>('infos');
 </script>
 
-<svelte:head><title>Infos · Jungschar-Hub</title></svelte:head>
+<svelte:head><title>Neuigkeiten · Jungschar-Hub</title></svelte:head>
 
 <NeuigkeitenListe bind:filter />

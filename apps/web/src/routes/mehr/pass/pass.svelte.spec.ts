@@ -61,8 +61,11 @@ describe('Abenteuer-Pass-Seite', () => {
 		]);
 		// Kein „Heute“ mehr: das Neueste steht ohnehin oben.
 		expect(document.querySelector('.leiste')?.textContent).not.toContain('Heute');
-		// Keine Ansichtswahl auf der Seite (nur in den Einstellungen).
-		expect(page.getByRole('button', { name: 'Pass-Heft' }).elements()).toHaveLength(0);
+		// Struktur-Audit 30.11. (Nr. 4): Die Ansicht wählt man hier, nicht in den Einstellungen.
+		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
+		await expect
+			.element(ansicht.getByRole('button', { name: 'Wanderkarte' }))
+			.toHaveAttribute('aria-pressed', 'true');
 		// Suche nach Name oder Datum.
 		const suche = wegweiser.getByRole('combobox', { name: /Abzeichen suchen/ });
 		await suche.fill('juli');
@@ -89,11 +92,24 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(lager.element().getAttribute('aria-expanded')).toBe('true');
 	});
 
-	it('Pass-Heft, wenn es in den Einstellungen gewählt ist', async () => {
+	it('Pass-Heft, wenn es gespeichert ist', async () => {
 		passAnsichtSetzen('heft');
 		await zeigen();
 		await expect.element(page.getByText('noch frei')).toBeVisible();
 		expect(document.querySelector('.wanderkarte')).toBeNull();
 		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('heft');
+	});
+
+	it('Umschalter wechselt zwischen Wanderkarte und Pass-Heft und merkt sich die Wahl', async () => {
+		await zeigen();
+		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
+		await ansicht.getByRole('button', { name: 'Pass-Heft' }).click();
+		await expect.element(page.getByText('noch frei')).toBeVisible();
+		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('heft');
+		await ansicht.getByRole('button', { name: 'Wanderkarte' }).click();
+		await expect
+			.element(ansicht.getByRole('button', { name: 'Wanderkarte' }))
+			.toHaveAttribute('aria-pressed', 'true');
+		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
 	});
 });

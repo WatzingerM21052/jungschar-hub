@@ -59,7 +59,10 @@ test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Ar
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
 	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
 	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
-	await page.getByRole('link', { name: /^Archiv/ }).click();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /^Archiv/ })
+		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
 	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
 	// Vergangene Gottesdienste stehen unter „Termine“.
@@ -444,26 +447,10 @@ test('Kind-Detail gibt es nur für Kinder der eigenen Gruppe', async ({ page }) 
 	await expect(page.getByText('Dieses Kind gehört nicht zu deiner Gruppe.')).toBeVisible();
 });
 
-test('Alte Pfade leiten in die neuen Bereiche weiter', async ({ page }) => {
-	await page.goto('/leitung/gruppen');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
-	await page.goto('/leitung/abzeichen');
-	await expect(page.getByRole('radio', { name: 'Abzeichen' })).toBeChecked();
-	// User 30.11.: Planen ist aufgelöst, Termine im Kalender, Info als Dialog im Leitungsraum.
-	await page.goto('/leitung/termine');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
-	await page.goto('/leitung/info');
-	await expect(page.getByRole('dialog', { name: 'Info an die Gruppe' })).toBeVisible();
-	await page.goto('/leitung/planen#infos');
-	await expect(page.getByRole('dialog', { name: 'Info an die Gruppe' })).toBeVisible();
-	await page.goto('/leitung/planen');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
-});
-
 test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({ page }) => {
 	// Langer Ablauf über drei Seiten: unter Last mehr Zeit geben.
 	test.slow();
-	await page.goto('/leitung/abzeichen');
+	await page.goto('/leitung/gruppe#abzeichen');
 	await page.getByRole('radio', { name: /Rallye/ }).check();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Ganze Gruppe' }).click();

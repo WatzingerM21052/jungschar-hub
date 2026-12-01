@@ -29,6 +29,9 @@ export const wortschatz = {
 	},
 	start: { name: 'Start' },
 	aktionen: { name: 'Aktionen' },
+	/** Leitungsseite zu den Aktionen (Struktur-Audit 30.11., Nr. 1): nie „Aktionen“ nennen. */
+	anmeldungenKueche: { name: 'Anmeldungen & Küche' },
+	neuigkeiten: { name: 'Neuigkeiten' },
 	hilfe: { name: 'Hilfe & Schutz' },
 	minisDienstplan: { name: 'Minis-Dienstplan' },
 	erlaubnisse: {

@@ -6,13 +6,21 @@
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { dabeiSeit } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { passAnsicht } from '#lib/pass/ansicht.svelte.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
+	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
+
+	const ANSICHTEN: { id: PassAnsicht; titel: string; icon: IconName }[] = [
+		{ id: 'karte', titel: 'Wanderkarte', icon: 'map-pin' },
+		{ id: 'heft', titel: 'Pass-Heft', icon: 'book-open' }
+	];
 
 	/*
 	 * Abenteuer-Pass je Kind (Spez. §3.4). Entwurfsrunde 30.11.: Geschwister
 	 * über einen Umschalter statt nebeneinander (kein Vergleich auf einen
 	 * Blick), Standard ist die Wanderkarte, das Pass-Heft ist die Alternative.
-	 * Die Ansicht wählt man nur in den Einstellungen (User 30.11. abends).
+	 * Die Ansicht wählt man seit dem Struktur-Audit 30.11. (Nr. 4) direkt hier,
+	 * nicht mehr in den Einstellungen; sie gilt für dieses Gerät.
 	 */
 	function pass(kindId: string): PassAbzeichen[] {
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
@@ -75,6 +83,18 @@
 				{/each}
 			</div>
 		{/if}
+		<div class="umschalter ansicht" role="group" aria-label="Ansicht des Passes">
+			{#each ANSICHTEN as a (a.id)}
+				<button
+					type="button"
+					aria-pressed={ansicht === a.id}
+					onclick={() => passAnsichtSetzen(a.id)}
+				>
+					<Icon name={a.icon} groesse={18} />
+					{a.titel}
+				</button>
+			{/each}
+		</div>
 	</div>
 
 	<div class={['buehne', ansicht, { 'volle-breite': ansicht === 'karte' }]}>
@@ -127,6 +147,12 @@
 		transition:
 			background-color 0.15s,
 			color 0.15s;
+	}
+	.ansicht {
+		margin-left: auto;
+	}
+	.ansicht button {
+		padding: 0 var(--abstand-4) 0 var(--abstand-3);
 	}
 	.umschalter button:hover {
 		background: var(--farbe-petrol-50);

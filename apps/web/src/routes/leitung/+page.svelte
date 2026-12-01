@@ -220,7 +220,7 @@
 			},
 			{
 				id: 'aktionen',
-				titel: wortschatz.aktionen.name,
+				titel: wortschatz.anmeldungenKueche.name,
 				pfad: '/leitung/aktionen',
 				icon: 'chef-hat',
 				ton: 'var(--farbe-wappen-gruen)',

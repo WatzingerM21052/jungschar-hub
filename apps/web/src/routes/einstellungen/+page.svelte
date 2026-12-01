@@ -1,12 +1,10 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import AppInstallieren from '#lib/components/AppInstallieren.svelte';
+	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { familie, meineMiniIds } from '#lib/demo/familie.svelte.ts';
+	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
@@ -14,18 +12,8 @@
 	// P9e: Die beiden Minis-Schalter wirken auf die Glocke (je Konto im Demo-Zustand).
 	const hatMinis = $derived(meineMiniIds().length > 0);
 	const minis = $derived(minisErinnerung());
-	// Entwurfsrunde 30.11.: Wanderkarte als Standard, Pass-Heft als Alternative (je Gerät).
-	const pass = $derived(passAnsicht());
-	const PASS_ANSICHTEN: { id: PassAnsicht; titel: string; text: string }[] = [
-		{
-			id: 'karte',
-			titel: 'Wanderkarte',
-			text: 'Ein Weg durch die Jahreszeiten, vom Beitritt bis heute.'
-		},
-		{ id: 'heft', titel: 'Pass-Heft', text: 'Alle Abzeichen als Stempel auf einer Seite.' }
-	];
-	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
-	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
+	// Struktur-Audit 30.11.: Fotos stehen nur im Stammblatt des Kindes (Nr. 3),
+	// die Ansicht des Abenteuer-Passes wählt man auf dessen Seite (Nr. 4).
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
 	// Rework P13: derselbe Aufbau wie „Konto & Sicherheit“: links, worum es
 	// geht, rechts die Karte dazu.
@@ -33,7 +21,8 @@
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, App, Fotos und Darstellung." />
+<SeitenKopf titel="Einstellungen" untertitel="Woran dich die App erinnert und wie sie aussieht." />
+<ProfilSeitenWege aktuell="einstellungen" />
 
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
@@ -83,48 +72,6 @@
 			<AppInstallieren />
 		</div>
 	</section>
-
-	{#if familie.kinder.length}
-		<section class="abschnitt" aria-labelledby="e-fotos">
-			<div class="worum">
-				<h2 id="e-fotos">Fotos</h2>
-				<p>Wo Fotos gezeigt werden dürfen, steht im Stammblatt.</p>
-			</div>
-			<ul class="karte kinder">
-				{#each familie.kinder as kind (kind.id)}
-					<li>
-						<a href="{resolve('/mehr/kinder/[kind]', { kind: kind.id })}#fotos"
-							>Fotos von {kind.vorname} im Stammblatt</a
-						>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-
-	{#if demo.rolle === 'eltern' && familie.kinder.length}
-		<section class="abschnitt" aria-labelledby="e-pass">
-			<div class="worum">
-				<h2 id="e-pass">Abenteuer-Pass</h2>
-				<p>Wie der Pass deiner Kinder aussieht. Gilt für dieses Gerät.</p>
-			</div>
-			<fieldset class="karte wahl">
-				<legend class="unsichtbar">Ansicht des Abenteuer-Passes</legend>
-				{#each PASS_ANSICHTEN as a (a.id)}
-					<label class={{ an: pass === a.id }}>
-						<input
-							type="radio"
-							name="pass-ansicht"
-							value={a.id}
-							checked={pass === a.id}
-							onchange={() => passAnsichtSetzen(a.id)}
-						/>
-						<span><strong>{a.titel}</strong>{a.text}</span>
-					</label>
-				{/each}
-			</fieldset>
-		</section>
-	{/if}
 
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
@@ -189,64 +136,6 @@
 		color: var(--text-leise);
 		font-size: 14px;
 		line-height: 1.5;
-	}
-	.kinder a {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		color: var(--text);
-		text-decoration: underline;
-		text-decoration-color: var(--farbe-linie);
-		text-underline-offset: 4px;
-	}
-	.kinder a:hover {
-		text-decoration-color: var(--akzent);
-	}
-	.wahl {
-		border: 0;
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-	.wahl label {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-3);
-		min-height: 44px;
-		padding: var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		cursor: pointer;
-		transition:
-			border-color 0.15s,
-			background-color 0.15s;
-	}
-	.wahl label.an {
-		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
-	}
-	.wahl input {
-		flex: none;
-		width: 20px;
-		height: 20px;
-		margin: 2px 0 0;
-		accent-color: var(--akzent);
-	}
-	.wahl span {
-		display: grid;
-		gap: 2px;
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-	}
-	.wahl strong {
-		font-size: 1rem;
-		color: var(--text);
 	}
 	.themes li {
 		display: flex;

@@ -1,4 +1,6 @@
-# Struktur-Audit (Paket 6, 30.11.2026) – Vorschlag
+# Struktur-Audit (Paket 6, 30.11.2026)
+
+**Entschieden 1.12.:** Nr. 1–8 und 11 umgesetzt (siehe `STAND.md` §0), Nr. 9 und 10 bleiben bewusst so, Nr. 12 wird vor dem Echtbetrieb entschieden.
 
 Nur ein Vorschlag. Umgesetzt wird erst, was der User freigibt. Grundlage: alle
 46 Seiten unter `apps/web/src/routes`, `lib/navigation.ts` (Handy-Leiste, Menü

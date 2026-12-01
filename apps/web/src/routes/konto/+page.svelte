@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
@@ -23,6 +24,7 @@
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf titel="Konto & Sicherheit" untertitel="E-Mail, Passwort, Anmeldung und deine Daten." />
+<ProfilSeitenWege aktuell="konto" />
 
 <div class="hinweis">
 	<InfoBox

@@ -112,7 +112,7 @@ const leitungsraum: NavEintrag = {
  */
 const familienEintraege: NavEintrag[] = [
 	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'smile' },
-	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
+	{ id: 'infos', label: wortschatz.neuigkeiten.name, pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
 
@@ -141,7 +141,8 @@ const hinweise: Record<string, string> = {
 	minis: 'Dienstwochen und wo Minis gebraucht werden',
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 	daten: 'Stammblatt und was deine Eltern sehen',
-	infos: 'Nachrichten der Leitung an eure Gruppen',
+	infos: 'Infos der Leitung, neue Aktionen und Alben',
+	archiv: 'Vergangenes und Erledigtes, mit Suche',
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
 	spiele: 'Spiele für Gruppenstunde und Lager',
@@ -168,7 +169,7 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 	},
 	aktionen: {
 		id: 'leitung-aktionen',
-		label: 'Anmeldungen & Küche',
+		label: wortschatz.anmeldungenKueche.name,
 		pfad: '/leitung/aktionen',
 		icon: 'chef-hat',
 		hinweis: 'Wer kommt mit, was wird gekocht'
@@ -187,7 +188,9 @@ const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen'
 const entdeckenEintraege: NavEintrag[] = [
 	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
 	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
-	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' }
+	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
+	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.
+	{ id: 'archiv', label: 'Archiv', pfad: '/archiv', icon: 'history' }
 ];
 
 /** Die zwei Zugänge der Übersicht `/aktivitaeten` (Rework P2). */

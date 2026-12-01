@@ -30,7 +30,7 @@ const person = (id: string) => startPersonen.find((p) => p.id === id)!;
 const titel = (k: ReturnType<typeof menueNavigation>) => k.map((x) => x.titel);
 const labels = (k: ReturnType<typeof menueNavigation>, id: string) =>
 	k.find((x) => x.id === id)?.eintraege.map((e) => e.label);
-const familie = ['Meine Kinder', 'Infos', wortschatz.abenteuerPass.name];
+const familie = ['Meine Kinder', 'Neuigkeiten', wortschatz.abenteuerPass.name];
 
 describe('Navigation', () => {
 	it('enthält keine einzelnen Termine oder Aktionen als Menüpunkt', () => {
@@ -168,7 +168,7 @@ describe('menueNavigation (Rework P2)', () => {
 		const k = menueNavigation('eltern', false, []);
 		expect(titel(k)).toEqual(['Mein Bereich', 'Entdecken']);
 		expect(labels(k, 'bereich')).toEqual(familie);
-		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro']);
+		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro', 'Archiv']);
 		// Konto & Hilfe ist seit Rework P4 das Profilmenü.
 		expect(labels(k, 'konto')).toBeUndefined();
 	});
@@ -253,7 +253,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			`Mein Bereich:${familie.join(',')}`,
-			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
 		]);
 	});
 
@@ -433,7 +433,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			'Mein Bereich:Meine Daten',
-			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
 		]);
 	});
 

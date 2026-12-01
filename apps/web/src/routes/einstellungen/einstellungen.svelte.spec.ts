@@ -8,21 +8,19 @@ import { tagSchluessel } from '#lib/kalender.ts';
 import { tagPlus, wochenBeginn } from '#lib/minis/dienstwochen.ts';
 import Einstellungen from './+page.svelte';
 
-/* Design-Runde D2: Fotos sind nur noch im Stammblatt geregelt, hier steht der Weg dorthin. */
-describe('Einstellungen ohne Foto-Schalter (Spez. D2 §3)', () => {
+/*
+ * Design-Runde D2: Fotos sind nur im Stammblatt geregelt. Seit dem
+ * Struktur-Audit 30.11. (Nr. 3) steht hier auch kein Weg mehr dorthin.
+ */
+describe('Einstellungen ohne Fotos (Spez. D2 §3, Struktur-Audit Nr. 3)', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('je Kind ein Link „Fotos von … im Stammblatt“, keine Foto-Schalter mehr', async () => {
+	it('keine Foto-Schalter und keine Foto-Links', async () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-berger';
 		render(Einstellungen);
-		const lena = page.getByRole('link', { name: 'Fotos von Lena im Stammblatt' });
-		await expect
-			.element(lena)
-			.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder\/k-lena#fotos$/));
-		await expect
-			.element(page.getByRole('link', { name: 'Fotos von Jonas im Stammblatt' }))
-			.toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
+		expect(page.getByRole('link', { name: /Fotos von/ }).elements()).toHaveLength(0);
 		expect(page.getByRole('switch').elements()).toHaveLength(4); // Push, Gruppenstunden, zwei für Minis
 		expect(document.body.textContent).not.toContain('Darf fotografiert werden');
 	});

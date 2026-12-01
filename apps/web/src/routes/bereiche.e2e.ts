@@ -150,14 +150,13 @@ test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ pa
 	await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
-// Design-Runde D2: Fotos sind nur noch im Stammblatt geregelt. Die Einstellungen
-// haben keine Foto-Schalter mehr, nur den Weg zur Foto-Zeile des Kindes.
-test('Einstellungen: ohne Foto-Schalter, der Link führt zur Foto-Zeile im Stammblatt', async ({
-	page
-}) => {
+// Design-Runde D2: Fotos sind nur im Stammblatt geregelt. Seit dem Struktur-Audit
+// (1.12., Nr. 3) haben die Einstellungen dazu gar nichts mehr, der Weg führt über Meine Kinder.
+test('Einstellungen ohne Fotos, die Foto-Zeile steht im Stammblatt', async ({ page }) => {
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('switch', { name: /fotografiert|Galerie/ })).toHaveCount(0);
-	await page.getByRole('link', { name: 'Fotos von Jonas im Stammblatt' }).click();
+	await expect(page.getByRole('link', { name: /Fotos von/ })).toHaveCount(0);
+	await page.goto('/mehr/kinder/k-jonas#fotos');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 	const zeile = page.locator('#fotos');
 	await expect(zeile).toBeVisible();

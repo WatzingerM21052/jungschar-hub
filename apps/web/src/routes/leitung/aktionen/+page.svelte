@@ -117,10 +117,12 @@
 	}
 </script>
 
-<svelte:head><title>{wortschatz.aktionen.name} · Leitung · Jungschar-Hub</title></svelte:head>
+<svelte:head
+	><title>{wortschatz.anmeldungenKueche.name} · Leitung · Jungschar-Hub</title></svelte:head
+>
 
 <SeitenKopf
-	titel={wortschatz.aktionen.name}
+	titel={wortschatz.anmeldungenKueche.name}
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
 
