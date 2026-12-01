@@ -26,7 +26,16 @@ export type Meldung = {
 };
 
 /** Gespeicherte Meldung: an wen (Benutzerkennungen) und wer sie ausgelöst hat. */
-export type GespeicherteMeldung = Meldung & { an: string[]; von?: string };
+export type GespeicherteMeldung = Meldung & {
+	an: string[];
+	von?: string;
+	/** Letzter Tag (JJJJ-MM-TT, lokal), an dem die Meldung erscheint, z. B. eine Frist (P9f2b K7). */
+	bis?: string;
+};
+
+/** `jetzt` als lokaler Tag JJJJ-MM-TT. */
+const tagVon = (d: Date) =>
+	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Meldungen älter als so viele Tage erscheinen nicht (Spez. §1, Nr. 5). */
 export const AUFBEWAHRUNG_TAGE = 30;
@@ -71,6 +80,7 @@ export function zusammenfuehren(
 	const eigene = gespeichert
 		.filter((g) => g.an.some((k) => kennungen.includes(k)))
 		.filter((g) => !g.von || !kennungen.includes(g.von))
+		.filter((g) => !g.bis || tagVon(jetzt) <= g.bis)
 		.map(({ id, art, text, pfad, zeit }): Meldung => ({ id, art, text, pfad, zeit }));
 	const gesehen = new Set<string>();
 	return [...eigene, ...abgeleitet]

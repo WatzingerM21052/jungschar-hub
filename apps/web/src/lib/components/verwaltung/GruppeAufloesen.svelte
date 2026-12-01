@@ -104,6 +104,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung={admin ? 'verlassen' : 'senden'}
 	titel="Gruppe {gruppe.name} auflösen"
 	bestaetigenText={admin ? 'Auflösen' : 'Anfrage an den Admin'}
 	gefaehrlich={admin}

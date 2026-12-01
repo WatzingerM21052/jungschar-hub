@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -12,9 +11,12 @@
 	import NotfallkarteBearbeiten from '#lib/components/meinkind/NotfallkarteBearbeiten.svelte';
 	import StammdatenBearbeiten from '#lib/components/meinkind/StammdatenBearbeiten.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
+	import AufEinenBlick from '#lib/components/stammblatt/AufEinenBlick.svelte';
+	import Sprungmarken from '#lib/components/stammblatt/Sprungmarken.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
+	import VorschlagLegende from '#lib/components/stammblatt/VorschlagLegende.svelte';
 	import HinweisBearbeiten from '#lib/components/stammblatt/HinweisBearbeiten.svelte';
 	import KinderListe from '#lib/components/stammblatt/KinderListe.svelte';
 	import PapierNachweise from '#lib/components/stammblatt/PapierNachweise.svelte';
@@ -46,7 +48,6 @@
 		widerrufLaeuftBis
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { istKindVonPerson } from '#lib/verwaltung/doppelrolle.ts';
-	import { fotosMarke, fotosWirksam } from '#lib/verwaltung/fotos.ts';
 	import { papierErlaubt, stammblattDurchLeitung } from '#lib/verwaltung/papier.ts';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import { istVerwaltung, leitetGruppeVon, teamDarfKind } from '#lib/verwaltung/rechte.ts';
@@ -54,7 +55,7 @@
 		alterAm,
 		datumText,
 		erlaubnisStand,
-		geburtstagText,
+		kindUntertitel,
 		vorschlagFuer
 	} from '#lib/verwaltung/stammblatt.ts';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -156,10 +157,10 @@
 		{ id: 'erlaubnisse', text: wortschatz.erlaubnisse.name },
 		{ id: 'abholung', text: 'Abholung' },
 		{ id: 'notfall', text: wortschatz.notfallkarte.name },
-		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : []),
 		{ id: 'hinweis', text: wortschatz.hinweisLeitung.name },
 		...(anmerkungen.length ? [{ id: 'anmerkung-eltern', text: 'Anmerkung' }] : []),
-		{ id: 'pass', text: wortschatz.abenteuerPass.name }
+		{ id: 'pass', text: wortschatz.abenteuerPass.name },
+		...(zustimmungenZeigen ? [{ id: 'zustimmungen', text: 'Zustimmungen' }] : [])
 	]);
 	// Kinder, die die Verantwortliche/der Admin ohne Gruppe sieht (Spez. §3), haben keine erste Gruppe.
 	// Sondergruppen wie die Minis sind keine Jungschar-Gruppe: dann zählt die erste echte Gruppe.
@@ -185,16 +186,9 @@
 			.map((id) => meine.find((g) => g.id === id))
 			.find((g) => g !== undefined);
 	});
-	const gruppenNamen = $derived(
-		sichtbar ? kind.gruppen.map((id) => gruppenName(id)).join(', ') : ''
-	);
+	const gruppenNamenListe = $derived(sichtbar ? kind.gruppen.map((id) => gruppenName(id)) : []);
 	const alter = $derived(
 		sichtbar && kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined
-	);
-	const alterUndGeburtstag = $derived(
-		sichtbar && kind.geburtsdatum
-			? `${alter} Jahre · Geburtstag ${geburtstagText(kind.geburtsdatum)}`
-			: 'Alter offen'
 	);
 
 	const stunden = $derived(
@@ -309,7 +303,11 @@
 			<div class="kopf">
 				<SeitenKopf
 					titel="{kind.vorname} {kind.nachname}"
-					untertitel="{alterUndGeburtstag} · {gruppenNamen || 'ohne Gruppe'}"
+					untertitel={kindUntertitel(
+						sichtbar ? kind.geburtsdatum : undefined,
+						heute,
+						gruppenNamenListe
+					)}
 				/>
 				<div class="menue">
 					{#key kind.id}<KindVerwalten {kind} stichtag={heute} />{/key}
@@ -332,42 +330,15 @@
 							Du bist für {ueberEinteilung.titel} eingeteilt und kannst bis {ueberEinteilung.bis} mithelfen.
 						</p>
 					{/if}
-					<!-- Die Foto-Marke steht immer da (Design-Runde D2), darum auch die Liste. -->
-					<ul class="marken" aria-label="Auf einen Blick">
-						{#if kind.ohneElternKonto}
-							<li class="mit-info">
-								<span class="marke">{wortschatz.ohneElternKonto.name}</span>
-								<Erklaerung begriff="ohneElternKonto" />
-							</li>
-						{/if}
-						{#if gesundheit && kind.notfall.allergene.length}
-							<!-- Design-Runde D1: nennt die Allergene und springt zur Notfallkarte, öffnet
-								     sie aber nicht (kein `springen`, darum kein Protokolleintrag). -->
-							<li>
-								<a class="marke warnung allergie-chip" href="#notfall"
-									><Icon name="triangle-alert" groesse="1em" /> Allergie: {kind.notfall.allergene
-										.map(kurzAllergen)
-										.join(', ')}</a
-								>
-							</li>
-						{/if}
-						{#if widerrufBis}
-							<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
-						{/if}
-						<li class="marke">{fotosMarke(fotosWirksam(kind, heute))}</li>
-						{#if kind.erlaubnisse.alleinHeim === true}
-							<li class="marke">Allein heim: ja</li>
-						{/if}
-						{#if wechselZiel}
-							<li class="marke">Wechsel zu {wechselZiel} vorgeschlagen</li>
-						{/if}
-						{#if vorschlaege}
-							<li class="marke vorschlag">
-								{vorschlaege}
-								{vorschlaege === 1 ? 'Vorschlag offen' : 'Vorschläge offen'}
-							</li>
-						{/if}
-					</ul>
+					<AufEinenBlick
+						{kind}
+						stichtag={heute}
+						{gesundheit}
+						{widerrufBis}
+						ohneElternKonto={!!kind.ohneElternKonto}
+						{wechselZiel}
+						{vorschlaege}
+					/>
 
 					{#if ohneStammblatt}
 						<div class="nicht-frei"><NichtFreigeschaltet /></div>
@@ -397,7 +368,7 @@
 								</div>
 								<div>
 									<dt>Gruppen</dt>
-									<dd>{gruppenNamen || '—'}</dd>
+									<dd>{gruppenNamenListe.join(', ') || '—'}</dd>
 								</div>
 								<div>
 									<dt>Anwesenheit</dt>
@@ -424,7 +395,8 @@
 								: ''}"
 							fest={amPc.current}
 						>
-							{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
+							{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
+								>{/snippet}
 							<ErlaubnisRaster {kind} />
 							<div class="aktion">
 								{#if darfPflegen}
@@ -580,18 +552,6 @@
 							{/if}
 						</Abschnitt>
 
-						{#if zustimmungenZeigen}
-							<Abschnitt
-								id="zustimmungen"
-								icon="notebook-pen"
-								titel="Zustimmungen"
-								zusammenfassung="Erklärungen auf Papier"
-								fest={amPc.current}
-							>
-								<PapierNachweise {kind} stichtag={heute} />
-							</Abschnitt>
-						{/if}
-
 						<Abschnitt
 							id="hinweis"
 							icon="message-square"
@@ -649,19 +609,25 @@
 								entfernbar={eigeneGruppe && !ohneAbzeichen}
 							/>
 						</Abschnitt>
+
+						{#if zustimmungenZeigen}
+							<Abschnitt
+								id="zustimmungen"
+								icon="notebook-pen"
+								titel="Zustimmungen"
+								zusammenfassung="Erklärungen auf Papier"
+								fest={amPc.current}
+							>
+								<PapierNachweise {kind} stichtag={heute} />
+							</Abschnitt>
+						{/if}
 					</div>
 				</div>
 			{/key}
 		</div>
 
 		{#if amPc.current && mitSprungmarken.current}
-			<nav class="sprungmarken" aria-label="Sprungmarken">
-				<ul>
-					{#each sprungmarken as m (m.id)}
-						<li><a href="#{m.id}" onclick={() => springen(m.id)}>{m.text}</a></li>
-					{/each}
-				</ul>
-			</nav>
+			<Sprungmarken marken={sprungmarken} onspringen={springen} />
 		{/if}
 	</div>
 {:else}
@@ -687,8 +653,7 @@
 	.ansicht.pc.mit-marken {
 		grid-template-columns: 220px minmax(0, 720px) 150px;
 	}
-	.liste,
-	.sprungmarken {
+	.liste {
 		position: sticky;
 		top: 32px;
 		max-height: calc(100vh - 64px);
@@ -715,29 +680,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
 	}
-	.sprungmarken ul {
-		list-style: none;
-		margin: 0;
-		padding: 0 0 0 var(--abstand-3);
-		border-left: 2px solid var(--farbe-linie);
-		display: grid;
-		gap: 2px;
-	}
-	.sprungmarken a {
-		display: flex;
-		align-items: center;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border-radius: var(--radius-klein);
-		color: var(--text-leise);
-		font-size: 14px;
-		font-weight: 700;
-		text-decoration: none;
-	}
-	.sprungmarken a:hover {
-		background: var(--flaeche);
-		color: var(--akzent);
-	}
 	.aktion {
 		display: flex;
 		margin-top: var(--abstand-3);
@@ -745,29 +687,6 @@
 	dd .aktion {
 		flex-basis: 100%;
 		margin-top: var(--abstand-2);
-	}
-	.marken {
-		list-style: none;
-		margin: -6px 0 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1);
-	}
-	.marke {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		padding: var(--abstand-1) 11px;
-		border-radius: var(--radius-pille);
-		background: var(--akzent-hell);
-		color: var(--farbe-petrol-900);
-		font-size: var(--text-klein);
-		font-weight: 700;
-	}
-	.mit-info {
-		display: inline-flex;
-		align-items: center;
 	}
 	.zu-familie {
 		display: flex;
@@ -784,26 +703,6 @@
 		background: var(--akzent-hell);
 		color: var(--navigation);
 		font-size: 14px;
-	}
-	.marke.warnung {
-		background: var(--warnung-flaeche);
-		color: var(--warnung);
-	}
-	/* Tippfläche 44 px, ohne den Chip optisch zu vergrößern. */
-	.allergie-chip {
-		position: relative;
-		text-decoration: none;
-	}
-	.allergie-chip::after {
-		content: '';
-		position: absolute;
-		inset: -12px 0;
-	}
-	.marke.vorschlag {
-		background: var(--vorschlag-flaeche);
-		color: var(--vorschlag-text);
-		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
 	}
 	.abschnitte {
 		display: grid;

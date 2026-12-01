@@ -12,7 +12,8 @@ import {
 	tagPlus,
 	termineDerWoche,
 	verwaltungAnfragen,
-	wartendeVertretungen
+	wartendeVertretungen,
+	sachen
 } from './leitung';
 
 describe('Leitung: Kennzahlen', () => {
@@ -300,6 +301,11 @@ describe('Leitung: Kennzahlen', () => {
 	const alle = (n: number) => ({
 		wartend: n,
 		frei: n,
+		werWarDa: n,
+		extraMeldungen: n,
+		extraAbsprung: n,
+		gewand: n,
+		abschied: n,
 		fundGemeldet: n,
 		anwesenheitOffen: n,
 		anmeldungenWartend: n,
@@ -327,6 +333,11 @@ describe('Leitung: Kennzahlen', () => {
 			wechsel: 'Wechsel-Anfrage',
 			vertretung: 'Vertretung bestätigen',
 			frei: 'Vertretung gesucht',
+			'wer-war-da': 'Wer war da?',
+			'extra-meldungen': 'Extra-Meldung',
+			'extra-absprung': 'Kann doch nicht',
+			gewand: 'Gewand zu klein',
+			abschied: 'Abschied',
 			fund: 'Fundstück übergeben',
 			jahreswechsel: 'Jahreswechsel · 1 Kind',
 			'loeschanfragen-ueberfaellig': 'Löschantrag überfällig',
@@ -348,6 +359,11 @@ describe('Leitung: Kennzahlen', () => {
 			wechsel: '3 Wechsel-Anfragen',
 			vertretung: '3 Vertretungen bestätigen',
 			frei: '3 Vertretungen gesucht',
+			'wer-war-da': 'Wer war da? · 3',
+			'extra-meldungen': '3 Extra-Meldungen',
+			'extra-absprung': '3 können doch nicht',
+			gewand: '3 Gewänder zu klein',
+			abschied: '3 Abschiede',
 			fund: '3 Fundstücke übergeben',
 			jahreswechsel: 'Jahreswechsel · 3 Kinder',
 			'loeschanfragen-ueberfaellig': '3 Löschanträge überfällig',
@@ -363,7 +379,7 @@ describe('Leitung: Kennzahlen', () => {
 	it('jeder Kurztext ist gesetzt und höchstens 28 Zeichen lang, auch zweistellig', () => {
 		for (const n of [1, 3, 12]) {
 			const liste = aufgaben(alle(n));
-			expect(liste).toHaveLength(16);
+			expect(liste).toHaveLength(21);
 			for (const a of liste) {
 				expect(a.kurz, a.id).toBeTruthy();
 				expect(a.kurz!.length, a.id).toBeLessThanOrEqual(28);
@@ -426,5 +442,21 @@ describe('verwaltungAnfragen (Fix-Runde 1, I1)', () => {
 				uebergabeOffen: true
 			})
 		).toBe(1);
+	});
+});
+
+describe('sachen (Entscheidung 28.11.: die große Zahl zählt Sachen)', () => {
+	it('Zeilen mit Zähler zählen mehrfach, sonst 1', () => {
+		const liste = aufgaben({
+			wartend: 1,
+			frei: 0,
+			werWarDa: 2,
+			fundGemeldet: 0,
+			uebergabeLaeuft: true
+		});
+		expect(liste.find((a) => a.id === 'wer-war-da')?.anzahl).toBe(2);
+		expect(liste.find((a) => a.id === 'vertretung')?.anzahl).toBeUndefined();
+		expect(sachen(liste)).toBe(4);
+		expect(sachen([])).toBe(0);
 	});
 });

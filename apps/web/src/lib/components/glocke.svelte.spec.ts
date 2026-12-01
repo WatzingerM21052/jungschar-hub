@@ -77,6 +77,15 @@ describe('Glocke (Rework P5)', () => {
 		expect(document.querySelector('.glocke-punkt')).toBeNull();
 	});
 
+	it('schwingt nur, wenn während der Sitzung etwas Neues dazukommt', async () => {
+		await page.viewport(...PC);
+		nurSophie();
+		await render(Glocke);
+		expect(document.querySelector('.glocke-icon.schwingt')).toBeNull();
+		demo.meldungen = [meldung('m-neu', 'info', 'Neu')];
+		await expect.poll(() => document.querySelector('.glocke-icon.schwingt')).not.toBeNull();
+	});
+
 	it('PC: Öffnen fokussiert die Überschrift, Esc schließt und gibt den Fokus zurück', async () => {
 		await page.viewport(...PC);
 		await render(Glocke);

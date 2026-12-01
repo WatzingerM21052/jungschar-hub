@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
+	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
+	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
+	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
@@ -18,7 +22,8 @@
 	} from '#lib/demo/termine.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { kinderDesKontos, kinderFuer, termineFuer } from '#lib/demo/familie.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { darfGottesdienstAnlegen, demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		abTag,
 		monatsRaster,
@@ -42,6 +47,44 @@
 		monat.jahr === monatVon(heute).jahr && monat.monat === monatVon(heute).monat
 	);
 	let aboHinweis = $state(false);
+
+	/*
+	 * User 30.11.: Planen fällt weg, Termine entstehen direkt hier. Die Leitung
+	 * (mit Recht „planen“) legt Termine ihrer Gruppen an, die Minis-Leitung
+	 * Gottesdienste. Ein Klick auf einen Termin zeigt ihn im Detail.
+	 */
+	const darfAnlegen = $derived(
+		demo.rolle === 'leitung' &&
+			((!glRechtFehlt('planen') && sichtbareGruppen().length > 0) || darfGottesdienstAnlegen())
+	);
+	let neuOffen = $state(false);
+	let neuDatum = $state('');
+	let neuSchluessel = $state(0);
+	function neuOeffnen(tag = '') {
+		neuDatum = tag;
+		neuSchluessel += 1;
+		neuOffen = true;
+	}
+	let detail = $state<KalenderTermin | null>(null);
+	let detailOffen = $state(false);
+	let gemerktAusDemo = $state(false);
+	function detailOeffnen(termin: KalenderTermin) {
+		detail = termin;
+		gemerktAusDemo = demo.termine.some((t) => t.id === termin.id);
+		detailOffen = true;
+	}
+	// Aktuellen Stand zeigen, falls der Termin im Dialog bearbeitet wurde.
+	const detailAktuell = $derived(
+		detail
+			? (demo.termine.find((t) => t.id === detail!.id) ??
+					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in demo.termine.
+					(gemerktAusDemo ? null : detail))
+			: null
+	);
+	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
+	onMount(() => {
+		if (darfAnlegen && page.url.searchParams.has('neu')) neuOeffnen();
+	});
 
 	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.
 	const sichtbar = $derived(termineFuer(demo.termine, demo.rolle, demo.kind));
@@ -150,14 +193,23 @@
 			new Date(tag + 'T12:00')
 		);
 
+	/*
+	 * Blättern (User 28.11.): Die Wochen des neuen Monats gleiten aus der
+	 * Richtung herein, in die geblättert wurde; beim ersten Anzeigen nicht.
+	 */
+	let blaetterRichtung = $state(0);
+
 	function blaettern(richtung: number) {
+		blaetterRichtung = richtung;
 		const d = new Date(monat.jahr, monat.monat + richtung, 1);
 		monat = { jahr: d.getFullYear(), monat: d.getMonth() };
 		gewaehlterTag = null;
 	}
 
 	function zuHeute() {
-		monat = monatVon(heute);
+		const ziel = monatVon(heute);
+		blaetterRichtung = Math.sign(ziel.jahr * 12 + ziel.monat - (monat.jahr * 12 + monat.monat));
+		monat = ziel;
 		gewaehlterTag = heute;
 	}
 </script>
@@ -193,8 +245,14 @@
 						>{wt}</span
 					>{/each}
 			</div>
-			{#each raster as woche, i (i)}
-				<div class="woche" role="row">
+			{#each raster as woche, i (`${monat.jahr}-${monat.monat}-${i}`)}
+				<div
+					class="woche"
+					class:von-rechts={blaetterRichtung > 0}
+					class:von-links={blaetterRichtung < 0}
+					style:--w={i}
+					role="row"
+				>
 					{#each woche as tag (tagSchluessel(tag))}
 						{@const schluessel = tagSchluessel(tag)}
 						{@const anzahl = proTag.get(schluessel)?.length ?? 0}
@@ -204,6 +262,7 @@
 							class="tagfeld"
 							class:fremd={tag.getMonth() !== monat.monat}
 							class:heute={schluessel === heute}
+							class:vorbei={schluessel < heute}
 							class:gewaehlt={schluessel === gewaehlterTag}
 							aria-selected={schluessel === gewaehlterTag}
 							aria-label="{tagTitel(schluessel)}{anzahl
@@ -224,18 +283,22 @@
 				</div>
 			{/each}
 		</div>
-		<ul class="legende" aria-label="Farben im Kalender">
-			{#each gruppenOptionen as id (id)}
-				<li><GruppenPunkt gruppe={id} groesse={10} />{gruppenMarke(id)}</li>
-			{/each}
-		</ul>
 	</section>
 {/snippet}
 
 <svelte:head><title>Kalender · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Kalender" untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre.">
+<SeitenKopf
+	archiv="termine"
+	titel="Kalender"
+	untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre."
+>
 	{#snippet aktionen()}
+		{#if darfAnlegen}
+			<button type="button" class="neu" onclick={() => neuOeffnen()}>
+				<Icon name="plus" groesse="1.1em" />Neuer Termin
+			</button>
+		{/if}
 		<button
 			type="button"
 			class="abo"
@@ -266,7 +329,7 @@
 		]}
 		bind:wert={ansicht}
 	/>
-	<!-- Design-Runde B2 (F-13): Gruppenfarben erklären, die Legende unter dem Monat bleibt. -->
+	<!-- Design-Runde B2 (F-13), User 30.11.: Gruppenfarben nur noch im ⓘ-Dialog, keine Legende unter dem Monat. -->
 	<Erklaerung begriff="kalenderFarben" label="Farben">
 		<ul class="legende im-dialog" aria-label="Farben im Kalender">
 			{#each gruppenOptionen as id (id)}
@@ -315,7 +378,7 @@
 							{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
 							<ul class="termine">
 								{#each gruppe.termine as termin (termin.id)}
-									<TerminZeile {termin} />
+									<TerminZeile {termin} onoeffnen={detailOeffnen} />
 								{/each}
 							</ul>
 						</section>
@@ -337,15 +400,27 @@
 {:else}
 	<div class="monat-bereich">
 		{@render monatBlock()}
-		<div class="tagesliste" aria-live="polite">
+		<div
+			class="tagesliste"
+			class:vorbei={!!gewaehlterTag && gewaehlterTag < heute}
+			aria-live="polite"
+		>
 			{#if gewaehlterTag}
 				{@render tagUeberschrift(gewaehlterTag)}
 				{#if tagesTermine.length}
 					<ul class="termine">
-						{#each tagesTermine as termin (termin.id)}<TerminZeile {termin} />{/each}
+						{#each tagesTermine as termin (termin.id)}<TerminZeile
+								{termin}
+								onoeffnen={detailOeffnen}
+							/>{/each}
 					</ul>
 				{:else}
 					<Leer titel="An diesem Tag ist nichts geplant." />
+				{/if}
+				{#if darfAnlegen && gewaehlterTag >= heute}
+					<button type="button" class="an-tag" onclick={() => neuOeffnen(gewaehlterTag ?? '')}>
+						<Icon name="plus" groesse="1.1em" />Termin an diesem Tag
+					</button>
 				{/if}
 			{:else}
 				<p class="tipp">Tippe auf einen Tag, um seine Termine zu sehen.</p>
@@ -354,7 +429,46 @@
 	</div>
 {/if}
 
+{#if neuOffen}
+	{#key neuSchluessel}
+		<TerminAnlegen bind:offen={neuOffen} {heute} datum={neuDatum} />
+	{/key}
+{/if}
+{#if detailAktuell}
+	{#key detailAktuell.id}
+		<TerminDetail bind:offen={detailOffen} termin={detailAktuell} {heute} />
+	{/key}
+{/if}
+
 <style>
+	.neu,
+	.an-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border-radius: var(--radius-knopf);
+		border: none;
+		background: var(--akzent);
+		color: var(--akzent-text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.neu:hover,
+	.an-tag:hover {
+		background: var(--akzent-dunkel);
+	}
+	.an-tag {
+		margin-top: var(--abstand-3);
+		background: var(--flaeche);
+		color: var(--akzent);
+		border: 1.5px dashed var(--akzent);
+	}
+	.an-tag:hover {
+		background: var(--farbe-petrol-50);
+	}
 	.abstand {
 		padding-bottom: var(--abstand-4);
 	}
@@ -590,6 +704,22 @@
 	.tagfeld.fremd {
 		opacity: 0.4;
 	}
+	/* Vergangene Tage ausgegraut (Wunschliste 30.11.), weiter anklickbar fürs Nachschauen. */
+	.tagfeld.vorbei:not(.gewaehlt) {
+		opacity: 0.55;
+	}
+	.tagfeld.vorbei .zahl {
+		color: var(--text-leise);
+		font-weight: 400;
+	}
+	.tagfeld.vorbei .punkte {
+		filter: grayscale(1);
+		opacity: 0.55;
+	}
+	.tagesliste.vorbei :global(.termine) {
+		opacity: 0.6;
+		filter: grayscale(0.6);
+	}
 	.tagfeld.heute .zahl {
 		background: var(--akzent);
 		color: var(--akzent-text);
@@ -647,5 +777,28 @@
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 14px;
+	}
+	/* Monat blättern: Wochen gleiten leicht versetzt herein. */
+	.woche.von-rechts,
+	.woche.von-links {
+		animation: woche-rein 0.32s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--w) * 25ms) backwards;
+	}
+	.woche.von-rechts {
+		--von: 28px;
+	}
+	.woche.von-links {
+		--von: -28px;
+	}
+	@keyframes woche-rein {
+		from {
+			opacity: 0;
+			translate: var(--von) 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.woche.von-rechts,
+		.woche.von-links {
+			animation: none;
+		}
 	}
 </style>

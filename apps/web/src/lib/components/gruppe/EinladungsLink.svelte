@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Knopf from '#lib/components/Knopf.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import { kopieren } from '#lib/kopieren.ts';
 	import { gueltigBis } from '#lib/verwaltung/gruppen.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
@@ -35,7 +35,12 @@
 			onfocus={(e) => e.currentTarget.select()}
 			aria-describedby="link-{uid}-hilfe"
 		/>
-		<Knopf onclick={() => kopieren(link, 'Link kopiert.')}>Link kopieren</Knopf>
+		<ErfolgKnopf
+			art="kopieren"
+			zuerst
+			pruefen={() => !!navigator.clipboard}
+			onaktion={() => kopieren(link, 'Link kopiert.')}>Link kopieren</ErfolgKnopf
+		>
 	</div>
 	<p class="hilfe" id="link-{uid}-hilfe">
 		Gültig bis {datumText(gueltigBis(erstellt))}. In der Testversion wird nichts verschickt.

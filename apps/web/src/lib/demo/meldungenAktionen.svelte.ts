@@ -18,12 +18,13 @@ import {
 	startAufgaben
 } from './aufgabenJetzt.svelte';
 import { navRolle } from './bereich.svelte';
-import { minisErinnerungen } from '../minis/erinnerung';
+import { minisErinnerungen, vortagErinnerungen } from '../minis/erinnerung';
 import { eigeneKinder, kinderDesKontos, meineMiniIds } from './familie.svelte';
 import { gruppenName } from './gruppenNamen.svelte';
 import { lokalIso } from './minis';
 import { alleGottesdienste } from './minisAktionen.svelte';
 import { minisErinnerung } from './minisErinnerung.svelte';
+import { meineVortagTermine } from './minisExtras.svelte';
 import { demo, demoJetzt, gelesenMerken, meineKennung, meineKennungen } from './zustand.svelte';
 
 export {
@@ -72,7 +73,9 @@ function abgeleitet(jetzt: Date): Meldung[] {
 			miniIds: meineMiniIds(),
 			einstellung: minisErinnerung(),
 			jetzt: lokalIso(jetzt)
-		})
+		}),
+		// F3 (#146): dazu bestätigte Extra-Dienste und Proben mit „Kommt“.
+		...vortagErinnerungen(meineVortagTermine(), lokalIso(jetzt), minisErinnerung())
 	];
 }
 

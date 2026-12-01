@@ -29,13 +29,23 @@ import {
 	type Vertretung,
 	type Zeitraum
 } from '../minis/dienstwochen';
+import { istAusgeschieden, type Ausgeschieden } from '../minis/abschied';
+import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
+import { imAbhakFenster, type MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { anzeigeNamen } from '../namen';
 import type { Kind } from '../verwaltung/modell';
 import { termine as starttermine, type KalenderTermin } from './termine';
 import { startKinder } from './verwaltung';
 
 /** Merkmale eines Minis, die die Minis-Verantwortlichen pflegen (P9b). */
-export type MiniMerkmale = { obermini?: true; inVorbereitung?: true };
+export type MiniMerkmale = {
+	obermini?: true;
+	inVorbereitung?: true;
+	/** P9f2b/P9f2c: Gewandgröße als Freitext (z. B. „140“, „M“, „2“; 1–10 Zeichen). */
+	gewand?: string;
+	/** P9f2b §3.3: ab `am` kein aktiver Mini mehr (Daten bleiben). */
+	ausgeschieden?: Ausgeschieden;
+};
 
 /**
  * Von Hand verbundene Geschwister (P9b, E-P9-3): Kind-ID → ID der
@@ -66,19 +76,26 @@ export type MinisEntwurf = {
 };
 
 /** Ein Zeitraum „kann nicht“ im Demo-Zustand, mit eigener ID zum Löschen. */
-export type MiniZeitraum = Zeitraum & { id: string };
+export type MiniZeitraum = Zeitraum & {
+	id: string;
+	/** P9f2b: aus dieser Ferien-Abfrage entstanden. */
+	ausAbfrage?: string;
+};
 
 /** Ein Gottesdienst mit Ort und Hinweis aus dem Kalender, für die Ansicht. */
 export type PlanGottesdienst = Gottesdienst & { ort: string; hinweis?: string };
 
 /**
  * Startmerkmale je Kind-ID: drei Oberminis (Elias, Hannah, Katharina), damit
- * jedes der drei Teams einen hat, und zwei Minis in Vorbereitung.
+ * jedes der drei Teams einen hat, und zwei Minis in Vorbereitung. P9f2b:
+ * Gewandgrößen für Elias, Hannah, Katharina und Jonas; die übrigen bleiben
+ * ohne, damit „nicht bekannt“ in der Demo vorkommt.
  */
 export const startMinisMerkmale: Record<string, MiniMerkmale> = {
-	'k-elias': { obermini: true },
-	'k-hannah': { obermini: true },
-	'k-katharina': { obermini: true },
+	'k-elias': { obermini: true, gewand: '140' },
+	'k-hannah': { obermini: true, gewand: '135' },
+	'k-katharina': { obermini: true, gewand: '150' },
+	'k-jonas': { gewand: '130' },
 	'k-amelie': { inVorbereitung: true },
 	'k-rafael': { inVorbereitung: true }
 };
@@ -93,16 +110,21 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
  * auch über Ecken: Ist Elias mit Valentin verbunden, gehört er auch zu
  * Magdalena (gemeinsames Konto mit Valentin). Hat jemand aus der Familie ein
  * Eltern-Konto, ist das die Familie, sonst `hand-<ID>`.
+ *
+ * P9f2b §3.3: Mit `heute` fehlen Ausgeschiedene ab ihrem Tag (aktive Minis).
  */
 export function minisAus(
 	kinder: readonly Kind[],
 	merkmale: Record<string, MiniMerkmale>,
-	hand: MinisHandFamilien = {}
+	hand: MinisHandFamilien = {},
+	heute?: string
 ): Mini[] {
 	const minis = kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes('minis'));
+	// Namen und Familien über alle Minis, damit sie gleich bleiben, wenn jemand aufhört.
 	const namen = anzeigeNamen(minis);
 	const familien = familienAus(minis, hand);
-	return minis.map((k) => ({
+	const aktiv = heute ? minis.filter((k) => !istAusgeschieden(merkmale[k.id], heute)) : minis;
+	return aktiv.map((k) => ({
 		id: k.id,
 		name: namen.get(k.id) ?? k.vorname,
 		obermini: !!merkmale[k.id]?.obermini,
@@ -372,6 +394,7 @@ export const startAusgaben: Ausgabe[] = [
  * - Ein Zeitraum für Jonas in einer Woche, in der er nicht eingeteilt ist und
  *   die nicht die der offenen Vertretung ist.
  */
+const HANNAH = 'k-hannah';
 const JONAS = 'k-jonas';
 const SOPHIE = 'k-sophie';
 const nachFenster = startPlanC.filter((w) => !w.alle && w.beginn > FENSTER_ENDE);
@@ -405,6 +428,87 @@ export const startVertretungen: Vertretung[] = [
 	}
 ];
 
+/*
+ * P9f1 (Spez. §1 und §6): Startdaten zu „Wer war da?“, relativ zum echten
+ * Datum (`jetzt` ist die lokale Demo-Zeit beim Start), damit es an jedem
+ * Stichtag 13.10.–12.12. vergangene Gottesdienste gibt, teils erfasst:
+ * - Elias (Obermini, eigenes Konto „Mitglied ab 18“) ist beim jüngsten
+ *   begonnenen Gottesdienst eingesprungen, wenn er dort nicht ohnehin dient.
+ *   So kann sein Konto an jedem Stichtag einen Gottesdienst abhaken.
+ * - Gottesdienste außerhalb des Fensters von 7 Tagen sind fast alle erfasst,
+ *   mit kleinen Abweichungen (einer fehlte, jemand kam dazu); jeder fünfte
+ *   bleibt offen. Was im Fenster liegt, ist noch offen („Bitte erledigen“).
+ */
+const ELIAS = 'k-elias';
+const startOberminis = startMinis.filter((m) => m.obermini).map((m) => m.id);
+
+/** Begonnene Gottesdienste in veröffentlichten Wochen (ohne Wochen für alle), nach Beginn. */
+function begonnen(jetzt: string): { woche: Dienstwoche; gottesdienst: PlanGottesdienst }[] {
+	return startDienstwochen
+		.filter((w) => w.veroeffentlicht && !w.alle)
+		.flatMap((woche) =>
+			gottesdiensteDerWoche(startGottesdienste, woche.beginn).map((gottesdienst) => ({
+				woche,
+				gottesdienst
+			}))
+		)
+		.filter(({ gottesdienst }) => !kannMelden(gottesdienst, jetzt))
+		.sort((a, b) => a.gottesdienst.start.localeCompare(b.gottesdienst.start));
+}
+
+/** Elias springt beim jüngsten begonnenen Gottesdienst ein (bestätigt), falls nötig. */
+export function startEingesprungen(jetzt: string): Vertretung[] {
+	const letzter = begonnen(jetzt).at(-1);
+	if (!letzter) return [];
+	const { woche, gottesdienst } = letzter;
+	if (dientBei(woche, gottesdienst.id, startVertretungen).includes(ELIAS)) return [];
+	const von = woche.minis.find((id) => fixeMinis.includes(id) && !startOberminis.includes(id));
+	if (!von) return [];
+	return [
+		{
+			id: 'v-start-eingesprungen',
+			dienstwocheId: woche.id,
+			gottesdienstId: gottesdienst.id,
+			von,
+			uebernimmt: ELIAS,
+			bestaetigt: true
+		}
+	];
+}
+
+/** Erfassungen „Wer war da?“ für die Gottesdienste vor dem Fenster von 7 Tagen. */
+export function startAnwesenheiten(
+	jetzt: string,
+	vertretungen: readonly Vertretung[]
+): MinisAnwesenheit[] {
+	return begonnen(jetzt)
+		.filter(({ gottesdienst }) => !imAbhakFenster(gottesdienst, jetzt))
+		.flatMap(({ woche, gottesdienst: g }, n): MinisAnwesenheit[] => {
+			if (n % 5 === 3) return [];
+			const eingeteilt = dientBei(woche, g.id, vertretungen);
+			let da = [...eingeteilt];
+			// Jeder dritte: einer fehlte (nie der Obermini).
+			if (n % 3 === 1) {
+				const fehlt = [...da].reverse().find((id) => !startOberminis.includes(id));
+				da = da.filter((id) => id !== fehlt);
+			}
+			// Jeder vierte: jemand aus einem anderen Team kam dazu.
+			if (n % 4 === 2) {
+				const dazu = fixeMinis.filter((id) => !eingeteilt.includes(id))[n % 7];
+				if (dazu) da.push(dazu);
+			}
+			return [
+				{
+					gottesdienstId: g.id,
+					dienstwocheId: woche.id,
+					da,
+					erfasstVon: n % 2 ? 'obermini' : 'leitung',
+					erfasstAm: `${tagPlus(g.start.slice(0, 10), 1)}T19:00`
+				}
+			];
+		});
+}
+
 /** Jonas kann von Montag bis Mittwoch nicht (Woche ohne eigenen Dienst). */
 export const startZeitraeume: MiniZeitraum[] = [
 	{
@@ -414,3 +518,91 @@ export const startZeitraeume: MiniZeitraum[] = [
 		bis: tagPlus(zeitWoche.beginn, 3)
 	}
 ];
+
+/**
+ * P9f2a (Spez. §1.3): Extra-Dienste relativ zu heute, ohne offene Meldung.
+ * Nachtrag 20.11. (Spez. §8): Hannah ist bei der Hochzeit von der Leitung
+ * eingeteilt (Familie hat noch nicht geantwortet), Moritz' Meldung wurde
+ * abgelehnt. Beides ändert keine Zahl („noch 1 von 2 gesucht“).
+ */
+export function startExtras(jetzt: string): { termine: KalenderTermin[]; extras: ExtraDienst[] } {
+	const am = (tage: number, uhr: string) => `${tagPlus(jetzt.slice(0, 10), tage)}T${uhr}`;
+	const termin = (id: string, start: string, titel: string): KalenderTermin => ({
+		id,
+		start,
+		titel,
+		ort: 'Pfarrkirche',
+		gruppe: 'minis',
+		extra: true
+	});
+	return {
+		termine: [
+			termin('x-start-hochzeit', am(10, '14:00'), 'Hochzeit'),
+			termin('x-start-begraebnis', am(3, '14:00'), 'Begräbnis'),
+			termin('x-start-taufe', am(-21, '10:30'), 'Taufe')
+		],
+		extras: [
+			{
+				terminId: 'x-start-hochzeit',
+				art: 'hochzeit',
+				gesucht: 2,
+				meldungen: [
+					{ miniId: HANNAH, bestaetigt: true, eingeteilt: true },
+					{ miniId: 'k-moritz', bestaetigt: false, abgelehnt: true }
+				]
+			},
+			{
+				terminId: 'x-start-begraebnis',
+				art: 'begraebnis',
+				gesucht: 2,
+				notiz: 'Bitte 13:45 in der Sakristei.',
+				meldungen: []
+			},
+			{
+				terminId: 'x-start-taufe',
+				art: 'taufe',
+				gesucht: 2,
+				notiz: 'Taufkerze bereitstellen.',
+				meldungen: [
+					{ miniId: JONAS, bestaetigt: true },
+					{ miniId: SOPHIE, bestaetigt: true }
+				]
+			}
+		]
+	};
+}
+
+/** P9f2a: eine Probe und eine Mini-Stunde mit ein paar Antworten. */
+export function startProben(jetzt: string): {
+	termine: KalenderTermin[];
+	antworten: ProbenAntwort[];
+} {
+	const am = (tage: number, uhr: string) => `${tagPlus(jetzt.slice(0, 10), tage)}T${uhr}`;
+	return {
+		termine: [
+			{
+				id: 'p-start-probe',
+				start: am(9, '10:00'),
+				ende: am(9, '11:00'),
+				titel: 'Minis-Probe',
+				ort: 'Pfarrkirche',
+				gruppe: 'minis',
+				probe: 'probe'
+			},
+			{
+				id: 'p-start-stunde',
+				start: am(16, '16:00'),
+				ende: am(16, '17:30'),
+				titel: 'Mini-Stunde',
+				ort: 'Pfarrheim',
+				gruppe: 'minis',
+				probe: 'ministunde'
+			}
+		],
+		antworten: [
+			{ terminId: 'p-start-probe', miniId: HANNAH, kommt: true },
+			{ terminId: 'p-start-probe', miniId: JONAS, kommt: true },
+			{ terminId: 'p-start-probe', miniId: SOPHIE, kommt: false }
+		]
+	};
+}

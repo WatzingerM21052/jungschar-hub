@@ -55,6 +55,21 @@ export function geburtstagText(geburtsdatum: string): string {
 	return `${t}. ${monate[m - 1]}`;
 }
 
+/**
+ * Unterzeile des Stammblatts, gleich für Familie und Leitung (Paket 5,
+ * 30.11.): „8 Jahre · Geburtstag 15. März · Füchse“.
+ */
+export function kindUntertitel(
+	geburtsdatum: string | undefined,
+	stichtag: string,
+	gruppen: readonly string[]
+): string {
+	const alter = geburtsdatum
+		? `${alterAm(geburtsdatum, stichtag)} Jahre · Geburtstag ${geburtstagText(geburtsdatum)}`
+		: 'Alter offen';
+	return `${alter} · ${gruppen.length ? gruppen.join(', ') : 'ohne Gruppe'}`;
+}
+
 export function datumText(datum: string): string {
 	const [j, m, t] = datum.split('-');
 	return `${t}.${m}.${j}`;

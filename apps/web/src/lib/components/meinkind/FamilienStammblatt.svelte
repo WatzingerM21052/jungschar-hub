@@ -5,6 +5,7 @@
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -17,9 +18,12 @@
 	import StammdatenBearbeiten from '#lib/components/meinkind/StammdatenBearbeiten.svelte';
 	import VorschlaegeBestaetigen from '#lib/components/meinkind/VorschlaegeBestaetigen.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
+	import AufEinenBlick from '#lib/components/stammblatt/AufEinenBlick.svelte';
+	import Sprungmarken from '#lib/components/stammblatt/Sprungmarken.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import ErlaubnisRaster from '#lib/components/stammblatt/ErlaubnisRaster.svelte';
+	import VorschlagLegende from '#lib/components/stammblatt/VorschlagLegende.svelte';
 	import VorschlagMarke from '#lib/components/stammblatt/VorschlagMarke.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
 	import { darfIchBearbeiten, meineRechteFuer } from '#lib/demo/familie.svelte.ts';
@@ -36,7 +40,13 @@
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { infoKopplungErlaubt } from '#lib/verwaltung/infoEltern.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
-	import { alterAm, datumText, erlaubnisStand, vorschlagFuer } from '#lib/verwaltung/stammblatt.ts';
+	import {
+		alterAm,
+		datumText,
+		erlaubnisStand,
+		kindUntertitel,
+		vorschlagFuer
+	} from '#lib/verwaltung/stammblatt.ts';
 
 	/*
 	 * Stammblatt der Familie (Paket 4, Spez. §3, §4): dieselben Bausteine wie
@@ -63,6 +73,8 @@
 	} = $props();
 
 	const amPc = new MediaQuery('min-width: 960px');
+	// Paket 5 (30.11.): Sprungmarken wie bei der Leitung, hier ohne Kinderliste daneben.
+	const mitSprungmarken = new MediaQuery('min-width: 1100px');
 
 	const konto = $derived(demo.konten.find((k) => k.id === demo.kontoId));
 	const istEltern = $derived(konto?.art === 'eltern');
@@ -86,16 +98,19 @@
 	const gekoppelt = $derived(kind.infoEltern?.length ?? 0);
 
 	const alter = $derived(kind.geburtsdatum ? alterAm(kind.geburtsdatum, stichtag) : undefined);
-	const gruppenText = $derived(kind.gruppen.map((g) => gruppenName(g)).join(' + '));
 	const ersteGruppe = $derived(
 		demo.gruppen.find((g) => kind.gruppen.includes(g.id))?.name ??
 			(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')
 	);
+	// Gleiche Unterzeile wie im Stammblatt der Leitung (Paket 5).
 	const untertitel = $derived(
 		[
 			titel ? `${kind.vorname} ${kind.nachname}` : null,
-			alter !== undefined ? `${alter} Jahre` : null,
-			gruppenText || null
+			kindUntertitel(
+				kind.geburtsdatum,
+				stichtag,
+				kind.gruppen.map((g) => gruppenName(g))
+			)
 		]
 			.filter(Boolean)
 			.join(' · ')
@@ -103,11 +118,33 @@
 
 	const gesundheit = $derived(gesundheitGueltig(kind.einwilligung, stichtag));
 	const laeuftBis = $derived(widerrufLaeuftBis(kind.einwilligung, stichtag));
+	const widerrufBis = $derived(laeuftBis ? datumText(tagPlus(laeuftBis, -1)) : undefined);
 	const vorschlaege = $derived(sichtbareVorschlaege(kind, rechte, stichtag));
 	const faellig = $derived(rechte.daten && datenAktuellFaellig(kind, stichtag));
 	const stand = $derived(erlaubnisStand(kind.erlaubnisse));
 	const abzeichenAnzahl = $derived(demo.abzeichen[kind.id]?.length ?? 0);
 	const kurzAllergen = (id: AllergenId) => allergenName(id).replace(/\s*\(.*\)$/, '');
+
+	// Reihenfolge wie bei der Leitung: Stammdaten, Erlaubnisse, Abholung,
+	// Notfallkarte, Hinweis, Abenteuer-Pass, zuletzt Einwilligungen.
+	const sprungmarken = $derived([
+		...(rechte.daten ? [{ id: 'stammdaten', text: 'Stammdaten' }] : []),
+		{ id: 'erlaubnisse', text: wortschatz.erlaubnisse.name },
+		...(rechte.daten
+			? [
+					{ id: 'abholung', text: 'Abholung' },
+					{ id: 'notfall', text: wortschatz.notfallkarte.name },
+					{ id: 'hinweis', text: wortschatz.hinweisLeitung.name },
+					{ id: 'pass', text: wortschatz.abenteuerPass.name }
+				]
+			: []),
+		...(informiertZeigen ? [{ id: 'informiert', text: 'Eltern informiert' }] : []),
+		{ id: 'einwilligungen', text: 'Einwilligungen' }
+	]);
+	function springen(id: string) {
+		const ziel = document.getElementById(id);
+		if (ziel instanceof HTMLDetailsElement) ziel.open = true;
+	}
 
 	let stammdatenOffen = $state(true);
 	async function ansehen() {
@@ -134,50 +171,55 @@
 		text="{kind.vorname} ist volljährig und hat ein eigenes Konto. Daten, Erlaubnisse und Einwilligungen pflegt {kind.vorname} jetzt selbst."
 	/>
 {:else}
-	<div class="blatt" class:pc={amPc.current}>
-		{#if nurZustimmungen}
-			<InfoBox>
-				{kind.vorname} hat entschieden, dass ihr nur Zustimmungen seht. Erlaubnisse und Einwilligungen
-				gebt weiter ihr.
-			</InfoBox>
-		{/if}
-
-		{#if !kind.einwilligung.datenschutz}
-			{#if rechte.einwilligungen}
-				<EinwilligungKarte {kind} {stichtag} selbst={istSelbst} />
-			{:else if istSelbst}
-				<InfoBox>Deine Eltern bestätigen noch die Datenschutzinfo.</InfoBox>
+	<div class="rahmen" class:mit-marken={amPc.current && mitSprungmarken.current}>
+		<div class="blatt">
+			{#if rechte.daten}
+				<AufEinenBlick {kind} {stichtag} {gesundheit} {widerrufBis} />
 			{/if}
-		{/if}
+			{#if nurZustimmungen}
+				<InfoBox>
+					{kind.vorname} hat entschieden, dass ihr nur Zustimmungen seht. Erlaubnisse und Einwilligungen
+					gebt weiter ihr.
+				</InfoBox>
+			{/if}
 
-		{#if vorschlaege.length}
-			<VorschlaegeBestaetigen {kind} {vorschlaege} />
-		{/if}
+			{#if !kind.einwilligung.datenschutz}
+				{#if rechte.einwilligungen}
+					<EinwilligungKarte {kind} {stichtag} selbst={istSelbst} />
+				{:else if istSelbst}
+					<InfoBox>Deine Eltern bestätigen noch die Datenschutzinfo.</InfoBox>
+				{/if}
+			{/if}
 
-		{#if faellig}
-			<section class="aktuell" aria-labelledby="aktuell-titel">
-				<div>
-					<h2 id="aktuell-titel">Daten noch aktuell?</h2>
-					<p>
-						Ein neues Gruppenjahr hat begonnen. Stimmt noch alles bei {istSelbst
-							? 'dir'
-							: kind.vorname}?
-					</p>
-				</div>
-				<div class="knoepfe">
-					<Knopf
-						variante="haupt"
-						onclick={() => {
-							if (datenBestaetigen(kind.id, stichtag)) melden('Danke, bestätigt.');
-						}}>Ja, alles aktuell</Knopf
-					>
-					<Knopf onclick={ansehen}>Ansehen</Knopf>
-				</div>
-			</section>
-		{/if}
+			{#if vorschlaege.length}
+				<VorschlaegeBestaetigen {kind} {vorschlaege} />
+			{/if}
 
-		<div class="spalten" class:einspaltig={!rechte.daten}>
-			<div class="spalte">
+			{#if faellig}
+				<section class="aktuell" aria-labelledby="aktuell-titel">
+					<div>
+						<h2 id="aktuell-titel">Daten noch aktuell?</h2>
+						<p>
+							Ein neues Gruppenjahr hat begonnen. Stimmt noch alles bei {istSelbst
+								? 'dir'
+								: kind.vorname}?
+						</p>
+					</div>
+					<div class="knoepfe">
+						<ErfolgKnopf
+							art="passt"
+							ansage="Bestätigt"
+							variante="haupt"
+							onaktion={() => {
+								if (datenBestaetigen(kind.id, stichtag)) melden('Danke, bestätigt.');
+							}}>Ja, alles aktuell</ErfolgKnopf
+						>
+						<Knopf onclick={ansehen}>Ansehen</Knopf>
+					</div>
+				</section>
+			{/if}
+
+			<div class="abschnitte">
 				{#if rechte.daten}
 					<Abschnitt
 						id="stammdaten"
@@ -216,7 +258,8 @@
 						: ''}"
 					fest={amPc.current}
 				>
-					{#snippet info()}<Erklaerung begriff="erlaubnisse" />{/snippet}
+					{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
+						>{/snippet}
 					<ErlaubnisRaster {kind} />
 					{#if rechte.erlaubnisse}
 						<div class="aktion"><ErlaubnisseBearbeiten {kind} {stichtag} /></div>
@@ -247,10 +290,8 @@
 						/>
 					</Abschnitt>
 				{/if}
-			</div>
 
-			{#if rechte.daten}
-				<div class="spalte">
+				{#if rechte.daten}
 					<Abschnitt
 						id="notfall"
 						icon="heart-pulse"
@@ -356,42 +397,45 @@
 					>
 						<AusweisKarte {kind} gruppe={ersteGruppe} {alter} entfernbar={false} />
 					</Abschnitt>
-				</div>
-			{/if}
+				{/if}
+
+				{#if informiertZeigen}
+					<Abschnitt
+						id="informiert"
+						icon="users-round"
+						titel="Eltern informiert halten"
+						zusammenfassung={gekoppelt
+							? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
+							: 'nicht gekoppelt'}
+						fest={amPc.current}
+					>
+						<ElternInformiert {kind} {stichtag} />
+					</Abschnitt>
+				{/if}
+
+				<Abschnitt
+					id="einwilligungen"
+					icon="lock"
+					titel="Einwilligungen und Rechte"
+					zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
+					fest={amPc.current}
+					offen={nurZustimmungen || zuFotos}
+				>
+					<!-- Solange oben die Erst-Karte steht, hat sie die einzige Foto-Zeile. -->
+					<EinwilligungenRechte
+						{kind}
+						{stichtag}
+						{rechte}
+						{istSelbst}
+						{istEltern}
+						fotosInErstKarte={!kind.einwilligung.datenschutz && rechte.einwilligungen}
+					/>
+				</Abschnitt>
+			</div>
 		</div>
-
-		{#if informiertZeigen}
-			<Abschnitt
-				id="informiert"
-				icon="users-round"
-				titel="Eltern informiert halten"
-				zusammenfassung={gekoppelt
-					? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
-					: 'nicht gekoppelt'}
-				fest={amPc.current}
-			>
-				<ElternInformiert {kind} {stichtag} />
-			</Abschnitt>
+		{#if amPc.current && mitSprungmarken.current}
+			<Sprungmarken marken={sprungmarken} onspringen={springen} />
 		{/if}
-
-		<Abschnitt
-			id="einwilligungen"
-			icon="lock"
-			titel="Einwilligungen und Rechte"
-			zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
-			fest={amPc.current}
-			offen={nurZustimmungen || zuFotos}
-		>
-			<!-- Solange oben die Erst-Karte steht, hat sie die einzige Foto-Zeile. -->
-			<EinwilligungenRechte
-				{kind}
-				{stichtag}
-				{rechte}
-				{istSelbst}
-				{istEltern}
-				fotosInErstKarte={!kind.einwilligung.datenschutz && rechte.einwilligungen}
-			/>
-		</Abschnitt>
 	</div>
 {/if}
 
@@ -405,31 +449,26 @@
 		text-decoration: none;
 		margin-bottom: var(--abstand-1);
 	}
+	/*
+	 * Paket 5 (30.11.): eine Spalte in derselben Reihenfolge wie das
+	 * Stammblatt der Leitung, am breiten PC rechts die Sprungmarken.
+	 */
+	.rahmen.mit-marken {
+		display: grid;
+		grid-template-columns: minmax(0, 720px) 150px;
+		gap: var(--abstand-6);
+		align-items: start;
+	}
 	.blatt {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
 		max-width: 720px;
 	}
-	.blatt.pc {
-		max-width: 1080px;
-	}
-	.spalten,
-	.spalte {
+	.abschnitte {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-2);
-		align-content: start;
-	}
-	.pc .spalten {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--abstand-3);
-	}
-	.pc .spalte {
-		gap: var(--abstand-3);
-	}
-	.pc .spalten.einspaltig {
-		grid-template-columns: minmax(0, 1fr);
 	}
 	.aktuell {
 		display: flex;

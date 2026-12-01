@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -37,7 +38,14 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import type { Einteilung, Person, Stufe, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import {
+		GL_RECHTE,
+		type Einteilung,
+		type KontoArt,
+		type Person,
+		type Stufe,
+		type Verwaltungsgruppe
+	} from '#lib/verwaltung/modell.ts';
 	import {
 		istAdmin,
 		istEingeschraenkt,
@@ -159,6 +167,44 @@
 		admin && !!ichSelbst.ursprung && p.id !== ichSelbst.id && p.stufe === 'admin' && !p.ursprung;
 	const mitAbgebenMenue = (p: Person) =>
 		p.id === ichSelbst.id && !!ichSelbst.ursprung && weitererUrsprung();
+
+	/** Ein ⋯-Menü je Person: das passende der drei Menüs, sonst leer. */
+	const menueVon = (p: Person) =>
+		mitMenue(p)
+			? eintraege(p)
+			: mitAdminMenue(p)
+				? adminEintraege(p)
+				: mitAbgebenMenue(p)
+					? abgebenEintraege()
+					: [];
+
+	/*
+	 * Paket 1 (Wunschliste 30.11.): Personen anklickbar. Der Dialog zeigt
+	 * Rolle mit Erklärung, Gruppen (Link zur Gruppe), Minis, Einteilungen,
+	 * Rechte und ein verknüpftes Konto; dazu „Ändern“ (dieselben Einträge wie
+	 * ⋯) und den Protokoll-Filter auf diese Person.
+	 */
+	let detailId = $state<string>();
+	let detailOffen = $state(false);
+	const detailPerson = $derived(demo.personen.find((p) => p.id === detailId));
+	let detailAendern = $state(false);
+	function detailOeffnen(id: string) {
+		detailId = id;
+		detailAendern = false;
+		detailOffen = true;
+	}
+	const rollenBegriff = {
+		gl: 'rolleGl',
+		minis: 'rolleMinis',
+		verantwortlich: 'rolleVerantwortlich',
+		admin: 'rolleAdmin'
+	} as const satisfies Record<Stufe, keyof typeof wortschatz>;
+	const kontoArtText: Record<KontoArt, string> = {
+		eltern: 'Elternkonto',
+		jugend: 'Jugendkonto',
+		mitglied: 'Mitgliedskonto'
+	};
+	const kontoVon = (p: Person) => demo.konten.find((k) => k.personId === p.id);
 
 	let herabOffen = $state(false);
 	let abgebenOffen = $state(false);
@@ -564,7 +610,16 @@
 		{#each treffer as p (p.id)}
 			<li class="person">
 				<div class="text">
-					<strong>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</strong>
+					<!-- Paket 1 (30.11.): Die ganze Zeile öffnet die Details der Person. -->
+					<strong
+						><button
+							type="button"
+							class="oeffnen"
+							aria-haspopup="dialog"
+							onclick={() => detailOeffnen(p.id)}
+							>{p.name}{p.id === ichSelbst.id ? ' (du)' : ''}</button
+						></strong
+					>
 					{#if p.ursprung}
 						<span class="stufe ursprung">
 							{rolleText(p)} · Ursprungs-Admin
@@ -583,15 +638,143 @@
 						</div>
 					{/if}
 				</div>
-				{#if mitMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={eintraege(p)} />{/if}
-				{#if mitAdminMenue(p)}<MehrMenue bezeichnung={p.name} eintraege={adminEintraege(p)} />{/if}
-				{#if mitAbgebenMenue(p)}<MehrMenue
-						bezeichnung={p.name}
-						eintraege={abgebenEintraege()}
-					/>{/if}
+				{#if menueVon(p).length}<span class="menue-platz"
+						><MehrMenue bezeichnung={p.name} eintraege={menueVon(p)} /></span
+					>{/if}
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if detailPerson}
+	{@const d = detailPerson}
+	{@const gruppen = gruppenVon(d)}
+	{@const einteilungen = einteilungenVon(d.id)}
+	{@const entzogen = GL_RECHTE.filter((r) => d.eingeschraenkt?.includes(r.recht))}
+	{@const konto = kontoVon(d)}
+	{@const aktionen = menueVon(d)}
+	<Bestaetigung
+		bind:offen={detailOffen}
+		titel="{d.name}{d.id === ichSelbst.id ? ' (du)' : ''}"
+		groesse="mittel"
+		icon="user"
+		erklaerung="{rolleText(d)}{d.ursprung ? ' · Ursprungs-Admin' : ''}"
+		abbrechen={false}
+		bestaetigenText="Fertig"
+		onbestaetigen={() => {}}
+	>
+		{#if detailAendern}
+			<!-- „Ändern“: dieselben Einträge wie ⋯, als Liste im Dialog (kein Aufklappmenü, das abgeschnitten wird). -->
+			<ul class="aktionen" aria-label="Ändern: {d.name}">
+				{#each aktionen as a (a.text)}
+					<li>
+						<button
+							type="button"
+							class="aktion"
+							class:gefahr={a.gefahr}
+							onclick={() => {
+								detailOffen = false;
+								a.aktion();
+							}}>{a.text}</button
+						>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<dl class="fakten">
+				<div>
+					<dt>Rolle</dt>
+					<dd class="zeile-mit-info">
+						{rolleText(d)}<Erklaerung begriff={rollenBegriff[d.stufe]} />
+						{#if d.ursprung}<span class="leise">· Ursprungs-Admin</span><Erklaerung
+								begriff="ursprungsAdmin"
+							/>{/if}
+					</dd>
+				</div>
+				{#if d.stufe !== 'minis'}
+					<div>
+						<dt>Gruppen</dt>
+						<dd>
+							{#if gruppen.length}
+								<ul class="verweise">
+									{#each gruppen as g (g.id)}
+										<li>
+											<a href="{resolve('/leitung/gruppe')}?gruppe={encodeURIComponent(g.id)}"
+												>{gruppeText(g)}</a
+											>
+										</li>
+									{/each}
+								</ul>
+							{:else}
+								<span class="leise">Leitet noch keine Gruppe.</span>
+							{/if}
+						</dd>
+					</div>
+				{/if}
+				<div>
+					<dt>Minis</dt>
+					<dd>
+						{#if istMinisVerantwortlich(d)}
+							<span class="marke minis">Minis-Verantwortung</span>
+						{:else}
+							<span class="leise">Keine Minis-Verantwortung</span>
+						{/if}
+					</dd>
+				</div>
+				{#if einteilungen.length}
+					<div>
+						<dt>Eingeteilt</dt>
+						<dd>
+							<ul class="verweise">
+								{#each einteilungen as e (e.id)}<li>{markeText(e)}</li>{/each}
+							</ul>
+						</dd>
+					</div>
+				{/if}
+				{#if d.stufe === 'gl'}
+					<div>
+						<dt>Rechte</dt>
+						<dd>
+							{#if entzogen.length}
+								<span>Eingeschränkt, ohne:</span>
+								<ul class="verweise">
+									{#each entzogen as r (r.recht)}<li>{r.titel}</li>{/each}
+								</ul>
+							{:else}
+								<span class="leise">Alle Rechte einer GL</span>
+							{/if}
+						</dd>
+					</div>
+				{/if}
+				{#if konto}
+					<div>
+						<dt>Konto</dt>
+						<dd>Zugleich {kontoArtText[konto.art]}</dd>
+					</div>
+				{/if}
+			</dl>
+		{/if}
+		{#snippet fuss()}
+			<div class="detail-fuss">
+				{#if detailAendern}
+					<button type="button" class="fuss-knopf" onclick={() => (detailAendern = false)}
+						><Icon name="arrow-left" groesse={18} /> Zurück zu den Details</button
+					>
+				{:else}
+					{#if aktionen.length}
+						<button type="button" class="fuss-knopf" onclick={() => (detailAendern = true)}
+							><Icon name="pencil" groesse={18} /> Ändern</button
+						>
+					{/if}
+					<a
+						class="fuss-knopf"
+						href="{resolve('/leitung/verwaltung/protokoll')}?person={encodeURIComponent(d.id)}"
+						><Icon name="history" groesse={18} /> Im Protokoll ansehen</a
+					>
+				{/if}
+			</div>
+		{/snippet}
+	</Bestaetigung>
 {/if}
 
 {#if gewaehlt}
@@ -600,6 +783,7 @@
 
 	<Bestaetigung
 		bind:offen={zuweisenOffen}
+		rueckmeldung="schluessel"
 		titel="{gewaehlt.name} eine Gruppe zuweisen"
 		bestaetigenText="Zuweisen"
 		pruefen={zuweisenPruefen}
@@ -623,6 +807,7 @@
 
 	<Bestaetigung
 		bind:offen={rolleOffen}
+		rueckmeldung="verlassen"
 		titel="{gewaehlt.name} die Rolle nehmen?"
 		bestaetigenText="Rolle nehmen"
 		gefaehrlich
@@ -633,6 +818,7 @@
 
 	<Bestaetigung
 		bind:offen={herabOffen}
+		rueckmeldung="verlassen"
 		titel="{gewaehlt.name} herabstufen?"
 		bestaetigenText="Herabstufen"
 		gefaehrlich
@@ -643,6 +829,7 @@
 
 	<Bestaetigung
 		bind:offen={ernennenOffen}
+		rueckmeldung="feiern"
 		titel="{gewaehlt.name} zum Admin machen?"
 		bestaetigenText="Zum Admin machen"
 		pruefen={ernennenPruefen}
@@ -675,6 +862,7 @@
 	</Bestaetigung>
 
 	<Bestaetigung
+		rueckmeldung="schluessel"
 		bind:offen={ursprungOffen}
 		titel="Ursprungs-Rolle an {gewaehlt.name} weitergeben?"
 		bestaetigenText="Weiter"
@@ -721,6 +909,7 @@
 
 	<Bestaetigung
 		bind:offen={wahlOffen}
+		rueckmeldung="schluessel"
 		titel="Wie soll es weitergehen?"
 		bestaetigenText="Weitergeben"
 		pruefen={wahlPruefen}
@@ -750,6 +939,7 @@
 
 <Bestaetigung
 	bind:offen={abgebenOffen}
+	rueckmeldung="verlassen"
 	titel="Ursprungs-Rolle abgeben?"
 	bestaetigenText="Abgeben"
 	gefaehrlich
@@ -760,6 +950,7 @@
 
 <Bestaetigung
 	bind:offen={neuOffen}
+	rueckmeldung="aufnehmen"
 	titel="Person hinzufügen"
 	bestaetigenText="Hinzufügen"
 	pruefen={neuPruefen}
@@ -991,5 +1182,142 @@
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--warnung);
+	}
+	/* Paket 1: Zeile öffnet die Details (Muster wie die Minis-Karten). */
+	.person {
+		position: relative;
+		transition: box-shadow 0.15s ease;
+	}
+	.person:hover {
+		box-shadow: inset 0 0 0 1.5px var(--akzent);
+	}
+	/* Offenes ⋯-Menü liegt über dem ⓘ der nächsten Zeile. */
+	.person:focus-within {
+		z-index: 2;
+	}
+	.person:has(button.oeffnen:focus-visible) {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
+	}
+	button.oeffnen {
+		font: inherit;
+		font-weight: 700;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--text);
+		text-align: start;
+		cursor: pointer;
+	}
+	button.oeffnen::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	button.oeffnen:focus-visible {
+		outline: none;
+	}
+	.menue-platz,
+	.text :global(.erklaerung),
+	.text :global(button:not(.oeffnen)) {
+		position: relative;
+		z-index: 1;
+	}
+	.fakten {
+		margin: 0;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.fakten > div {
+		display: grid;
+		grid-template-columns: 6.5em minmax(0, 1fr);
+		gap: var(--abstand-3);
+		align-items: baseline;
+		padding-bottom: var(--abstand-2);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.fakten dt {
+		font-size: var(--text-klein);
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.fakten dd {
+		margin: 0;
+		display: grid;
+		gap: var(--abstand-1);
+		justify-items: start;
+	}
+	.fakten dd.zeile-mit-info {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-1);
+		font-weight: 700;
+	}
+	.aktionen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-1);
+	}
+	.aktion {
+		width: 100%;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		text-align: start;
+		cursor: pointer;
+	}
+	.aktion:hover {
+		background: var(--akzent-hell);
+	}
+	.aktion.gefahr {
+		color: var(--warnung);
+	}
+	.leise {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.verweise {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-1);
+	}
+	.verweise a {
+		color: var(--navigation);
+		font-weight: 700;
+	}
+	.detail-fuss {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+	}
+	.fuss-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--navigation);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.fuss-knopf:hover {
+		text-decoration: underline;
 	}
 </style>

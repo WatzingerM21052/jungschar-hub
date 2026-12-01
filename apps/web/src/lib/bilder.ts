@@ -47,6 +47,16 @@ export function albumBild(id: string) {
 	return `bilder/alben/${kennt(alben, id) ? id : 'album'}.svg` as const;
 }
 
+/** Motive für eigene Abzeichen (Katalog der Leitung) mit Namen fürs Auswahlfeld. */
+export const abzeichenMotive: readonly { id: (typeof abzeichen)[number]; name: string }[] = [
+	{ id: 'lager-1', name: 'Zelt' },
+	{ id: 'sternsingen', name: 'Stern' },
+	{ id: 'rallye', name: 'Wegweiser' },
+	{ id: 'herbstwerkstatt', name: 'Blatt' },
+	{ id: 'martinsfest', name: 'Laterne' },
+	{ id: 'tierpark', name: 'Pfote' }
+];
+
 /** Aufnäher eines Abzeichens, sonst der leere Platz. */
 export function abzeichenBild(id: string) {
 	return `bilder/abzeichen/${kennt(abzeichen, id) ? id : 'frei'}.svg` as const;

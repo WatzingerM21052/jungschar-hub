@@ -40,7 +40,7 @@ test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page 
 test('Minis: „Ich kann nicht“ mit Rückfrage, Rückgängig in der Meldung (P9a)', async ({ page }) => {
 	await page.goto('/minis');
 	const main = page.getByRole('main');
-	await expect(main.getByRole('region', { name: 'Mehr' })).toBeVisible();
+	await expect(main.getByRole('region', { name: 'Meine Minis' })).toBeVisible();
 	// D3: Je nach Stichtag liegt der nächste offene Gottesdienst in einer Woche unter
 	// „Danach“ (z. B. „geschafft“ oder Woche für alle ohne Knöpfe): Wochen aufklappen.
 	const kannNicht = main.getByRole('button', { name: /^Jonas kann nicht/ });
@@ -73,7 +73,7 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 
 test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ page }) => {
 	await page.goto('/minis');
-	await page.getByRole('radio', { name: /^Vertretung/ }).check();
+	await page.getByRole('radio', { name: /^Gesucht/ }).check();
 	await page
 		.getByRole('button', { name: /^Jonas übernimmt: / })
 		.first()
@@ -94,23 +94,49 @@ test('Minis: Vertretung übernehmen mit Rückfrage und Glossar (P9a)', async ({ 
 
 test('Fundbüro: „Das gehört uns“ sofort, mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
-	const knoepfe = page.getByRole('button', { name: 'Das gehört uns!' });
-	await expect(knoepfe).toHaveCount(5);
-	await knoepfe.first().click();
+	// Fundbüro v3: Antippen öffnet die Detailansicht, dort „Das gehört uns!“.
+	const karten = page.getByRole('main').getByRole('list').getByRole('button');
+	await expect(karten).toHaveCount(5);
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Das gehört uns!' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByText('Die Leitung meldet sich wegen der Übergabe.').first()).toBeVisible();
+	await expect(page.getByRole('status')).toContainText(
+		'Die Leitung meldet sich wegen der Übergabe.'
+	);
+	await expect(page.getByRole('button', { name: /^Trinkflasche.*Gemeldet/ })).toBeVisible();
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByRole('status')).toContainText('Rückgängig gemacht.');
-	await expect(knoepfe).toHaveCount(5);
+	await expect(page.getByRole('button', { name: /^Trinkflasche.*Gemeldet/ })).toHaveCount(0);
 });
 
 test('Spielesammlung: Suche und Filter', async ({ page }) => {
 	await page.goto('/spiele');
-	await page.getByRole('searchbox').fill('staffel');
+	await page.getByRole('searchbox').fill('laternen');
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Laternen-Staffel']);
 	await page.getByRole('searchbox').fill('');
-	await page.getByLabel('Dauer').selectOption({ label: 'bis 15 Min' });
-	await expect(page.getByText('4 Spiele')).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: /Spiele?$/ })).not.toHaveText('1 Spiel');
+	const alle = Number(
+		(
+			await page
+				.getByRole('status')
+				.filter({ hasText: /Spiele$/ })
+				.textContent()
+		)?.match(/\d+/)?.[0]
+	);
+	await page.getByRole('spinbutton', { name: 'Dauer bis' }).fill('15');
+	// Seit der großen Sammlung (User 30.11.): weniger als alle, aber mehr als eines.
+	await expect(async () => {
+		const n = Number(
+			(
+				await page
+					.getByRole('status')
+					.filter({ hasText: /Spiele$/ })
+					.textContent()
+			)?.match(/\d+/)?.[0]
+		);
+		expect(n).toBeGreaterThan(1);
+		expect(n).toBeLessThan(alle);
+	}).toPass();
 });
 
 test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }) => {
@@ -124,14 +150,13 @@ test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ pa
 	await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
-// Design-Runde D2: Fotos sind nur noch im Stammblatt geregelt. Die Einstellungen
-// haben keine Foto-Schalter mehr, nur den Weg zur Foto-Zeile des Kindes.
-test('Einstellungen: ohne Foto-Schalter, der Link führt zur Foto-Zeile im Stammblatt', async ({
-	page
-}) => {
+// Design-Runde D2: Fotos sind nur im Stammblatt geregelt. Seit dem Struktur-Audit
+// (1.12., Nr. 3) haben die Einstellungen dazu gar nichts mehr, der Weg führt über Meine Kinder.
+test('Einstellungen ohne Fotos, die Foto-Zeile steht im Stammblatt', async ({ page }) => {
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('switch', { name: /fotografiert|Galerie/ })).toHaveCount(0);
-	await page.getByRole('link', { name: 'Fotos von Jonas im Stammblatt' }).click();
+	await expect(page.getByRole('link', { name: /Fotos von/ })).toHaveCount(0);
+	await page.goto('/mehr/kinder/k-jonas#fotos');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 	const zeile = page.locator('#fotos');
 	await expect(zeile).toBeVisible();

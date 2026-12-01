@@ -4,9 +4,11 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinladungsLink from '#lib/components/gruppe/EinladungsLink.svelte';
+	import ErkennungsFoto from '#lib/components/meinkind/ErkennungsFoto.svelte';
 	import FotosDialog from '#lib/components/meinkind/FotosDialog.svelte';
 	import { tagPlus } from '#lib/leitung.ts';
 	import {
@@ -24,6 +26,7 @@
 		widerrufWirksamAb,
 		type MeinKindRechte
 	} from '#lib/verwaltung/einwilligung.ts';
+	import { erkennungSeiten } from '#lib/verwaltung/erkennungsfoto.ts';
 	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import type { FotoSeite, Kind, PapierArt } from '#lib/verwaltung/modell.ts';
@@ -80,6 +83,11 @@
 		istSelbst && kind.selbst ? 'selbst' : istEltern && rechte.einwilligungen ? 'eltern' : undefined
 	);
 	let fotosOffen = $state(false);
+	// Foto zum Erkennen (D5): nur wer für diese Seite mitentscheidet (z. B. nicht
+	// die Eltern eines Mitglieds ab 18 mit eigenem Konto).
+	const erkennungSeite = $derived(
+		fotoSeite && erkennungSeiten(kind, stichtag).includes(fotoSeite) ? fotoSeite : undefined
+	);
 
 	let widerrufOffen = $state(false);
 	const vorschau = $derived(widerrufWirksamAb(kind.id, demo.termine, stichtag));
@@ -224,10 +232,12 @@
 							onclick={oeffneWiderruf}>Widerrufen…</Knopf
 						>
 					{:else}
-						<Knopf
+						<ErfolgKnopf
+							art="einwilligen"
+							ansage="Eingewilligt"
 							aria-label="{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}: Gesundheitsdaten"
-							onclick={() => zustimmen('gesundheit')}
-							>{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}</Knopf
+							onaktion={() => zustimmen('gesundheit')}
+							>{e.gesundheit ? 'Erneut einwilligen' : 'Einwilligen'}</ErfolgKnopf
 						>
 					{/if}
 				{/if}
@@ -253,6 +263,13 @@
 		</ul>
 	</section>
 
+	{#if erkennungSeite}
+		<section class="block" aria-labelledby="erkennung-{uid}" id="foto-erkennen">
+			<h3 id="erkennung-{uid}">Foto zum Erkennen</h3>
+			<ErkennungsFoto {kind} {stichtag} seite={erkennungSeite} {istSelbst} />
+		</section>
+	{/if}
+
 	{#if istEltern && !volljaehrig}
 		<section class="block" aria-labelledby="einladen-{uid}">
 			<h3 id="einladen-{uid}">Zweites Elternteil</h3>
@@ -263,10 +280,19 @@
 			{#if einladung}
 				<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
 				<div class="aktion">
-					<Knopf variante="leise" onclick={einladen}>Neuen Link erzeugen</Knopf>
+					<ErfolgKnopf
+						art="erzeugen"
+						ansage="Neuer Link erzeugt"
+						variante="leise"
+						onaktion={einladen}>Neuen Link erzeugen</ErfolgKnopf
+					>
 				</div>
 			{:else}
-				<div class="aktion"><Knopf onclick={einladen}>Zweites Elternteil einladen</Knopf></div>
+				<div class="aktion">
+					<ErfolgKnopf art="senden" ansage="Einladung erstellt" onaktion={einladen}
+						>Zweites Elternteil einladen</ErfolgKnopf
+					>
+				</div>
 			{/if}
 		</section>
 	{/if}
@@ -310,6 +336,7 @@
 
 <Bestaetigung
 	bind:offen={widerrufOffen}
+	rueckmeldung="zurueckziehen"
 	titel="Gesundheitsdaten widerrufen?"
 	bestaetigenText="Widerrufen"
 	gefaehrlich
@@ -336,6 +363,7 @@
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
+	rueckmeldung="senden"
 	titel="Löschung beantragen?"
 	bestaetigenText="Löschung beantragen"
 	gefaehrlich

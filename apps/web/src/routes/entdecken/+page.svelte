@@ -3,7 +3,6 @@
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { spiele } from '#lib/demo/spiele.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
@@ -32,7 +31,7 @@
 			'Album',
 			'Alben'
 		),
-		spiele: mehrzahl(spiele.length, 'Spiel', 'Spiele'),
+		spiele: mehrzahl(demo.spiele.length, 'Spiel', 'Spiele'),
 		fundbuero: mehrzahl(demo.fundstuecke.length, 'Fundstück', 'Fundstücke')
 	});
 </script>

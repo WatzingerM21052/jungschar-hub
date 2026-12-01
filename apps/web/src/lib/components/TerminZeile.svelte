@@ -26,8 +26,15 @@
 	let {
 		termin,
 		nurGruppe = false,
-		aktionen
-	}: { termin: KalenderTermin; nurGruppe?: boolean; aktionen?: Snippet } = $props();
+		aktionen,
+		onoeffnen
+	}: {
+		termin: KalenderTermin;
+		nurGruppe?: boolean;
+		aktionen?: Snippet;
+		/** User 30.11.: Klick auf den Termin öffnet die Detailansicht (Kalender). */
+		onoeffnen?: (termin: KalenderTermin) => void;
+	} = $props();
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
@@ -59,6 +66,7 @@
 	class="zeile gruppe-{termin.gruppe}"
 	class:abgesagt
 	class:mit-aktionen={!!aktionen}
+	class:klickbar={!!onoeffnen && !termin.aktionId}
 	style="--gruppenfarbe: {gruppenFarbe(termin.gruppe)}"
 >
 	<span class="zeit">
@@ -70,6 +78,13 @@
 		<span class="titel">
 			{#if termin.aktionId}
 				<a href={resolve('/aktionen/[id]', { id: termin.aktionId })}>{termin.titel}</a>
+			{:else if onoeffnen}
+				<button
+					type="button"
+					class="oeffnen"
+					aria-haspopup="dialog"
+					onclick={() => onoeffnen(termin)}>{termin.titel}</button
+				>
 			{:else}
 				{termin.titel}
 			{/if}
@@ -162,6 +177,32 @@
 		font-weight: 700;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
+	}
+	/* Ganze Zeile klickbar (gestreckter Knopf), Fokusring auf der Zeile. */
+	.klickbar {
+		position: relative;
+		cursor: pointer;
+	}
+	.klickbar:hover {
+		background: var(--farbe-petrol-50);
+	}
+	.klickbar:has(.oeffnen:focus-visible) {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
+	}
+	.oeffnen {
+		all: unset;
+		cursor: pointer;
+	}
+	.oeffnen::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	.klickbar .aktionen {
+		position: relative;
+		z-index: 1;
 	}
 	.meta {
 		grid-area: meta;

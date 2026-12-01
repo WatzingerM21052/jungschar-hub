@@ -174,4 +174,35 @@ describe('DienstKarte', () => {
 		await render(DienstKarte, { dran, namen: ['Jonas'], heute: '2026-11-16' });
 		expect(document.body.textContent).not.toContain('Mit dabei');
 	});
+
+	// P9f2b §0b.3: kompakt auf /minis – kleinerer Titel und Bild, Platz für „Vor dem Dienst“.
+	it('kompakt: kleiner Titel und Bild, `zusatz` und `weitere` unter den Gottesdiensten', async () => {
+		const dran: Dran = { zustand: 'davor', woche, minis: ['k-jonas'], tageBis: 2, erster: g1 };
+		const kind = (text: string) =>
+			createRawSnippet(() => ({ render: () => `<p class="probe-teil">${text}</p>` }));
+		await render(DienstKarte, {
+			dran,
+			namen: ['Jonas'],
+			heute: '2026-11-20',
+			kompakt: true,
+			children: kind('Gottesdienste'),
+			zusatz: kind('Vor dem Dienst'),
+			weitere: kind('Weitere Kinder (1)')
+		});
+		const k = karte('22.–28. November');
+		await expect.element(k).toBeVisible();
+		const teile = [...k.element().querySelectorAll('.probe-teil')].map((p) => p.textContent);
+		expect(teile).toEqual(['Gottesdienste', 'Vor dem Dienst', 'Weitere Kinder (1)']);
+		const titel = k.element().querySelector('.titel')!;
+		expect(parseFloat(getComputedStyle(titel).fontSize)).toBeLessThanOrEqual(22);
+		expect(k.element().querySelector('img')!.getBoundingClientRect().width).toBeLessThanOrEqual(48);
+	});
+
+	it('ohne kompakt bleibt die Bühne wie auf der Startseite (Titel 26 px, Bild 96 px)', async () => {
+		const dran: Dran = { zustand: 'davor', woche, minis: ['k-jonas'], tageBis: 2, erster: g1 };
+		await render(DienstKarte, { dran, namen: ['Jonas'], heute: '2026-11-20' });
+		const k = karte('22.–28. November');
+		expect(parseFloat(getComputedStyle(k.element().querySelector('.titel')!).fontSize)).toBe(26);
+		expect(k.element().querySelector('img')!.getBoundingClientRect().width).toBe(96);
+	});
 });

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanGottesdienst } from '../demo/minis';
 import type { Dienstwoche } from './dienstwochen';
-import { minisErinnerungen, type MinisErinnerungEinstellung } from './erinnerung';
+import {
+	minisErinnerungen,
+	vortagErinnerungen,
+	type MinisErinnerungEinstellung
+} from './erinnerung';
 
 const g = (id: string, start: string, titel = 'Pfarrgottesdienst'): PlanGottesdienst => ({
 	id,
@@ -92,5 +96,25 @@ describe('Schalter und Datensparsamkeit', () => {
 	it('ohne eigene Minis keine Meldung, und nie eine Mini-ID im Text', () => {
 		expect(liste('2026-11-21T08:00', an, [])).toEqual([]);
 		for (const m of liste('2026-11-21T08:00')) expect(m.text).not.toMatch(/\ba\b|\bx\b/);
+	});
+});
+
+describe('F3: Vortag für Extra-Dienste und Proben', () => {
+	const termine = [
+		{ id: 'x1', start: '2026-11-25T14:00', was: 'Extra-Dienst · Begräbnis', ort: 'Pfarrkirche' },
+		{ id: 'p1', start: '2026-11-25T18:00', was: 'Probe', ort: 'Sakristei' },
+		{ id: 'p2', start: '2026-11-26T18:00', was: 'Mini-Stunde', ort: 'Pfarrheim' }
+	];
+	it('nur Termine von morgen, eine Meldung je Termin', () => {
+		const m = vortagErinnerungen(termine, '2026-11-24T07:00', an);
+		expect(m.map((x) => x.id)).toEqual(['minis-vortag-termin:x1', 'minis-vortag-termin:p1']);
+		expect(m[0]).toMatchObject({
+			art: 'minis',
+			pfad: '/minis',
+			text: 'Morgen 14:00: Extra-Dienst · Begräbnis, Pfarrkirche'
+		});
+	});
+	it('Schalter „Am Vortag“ aus: nichts', () => {
+		expect(vortagErinnerungen(termine, '2026-11-24T07:00', { ...an, vortag: false })).toEqual([]);
 	});
 });

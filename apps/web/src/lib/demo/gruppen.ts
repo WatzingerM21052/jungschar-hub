@@ -133,6 +133,13 @@ export type AbzeichenArt = {
 	titel: string;
 	farbe: 'petrol' | 'gelb' | 'rot';
 	wofuer: string;
+	/** Bild auf dem Aufnäher (Datei in bilder/abzeichen); fehlt es, gilt die id. */
+	motiv?: string;
+	/**
+	 * Aus dem Katalog gelöscht (User 30.11.): nicht mehr vergebbar, aber Kinder,
+	 * die es haben, behalten es im Pass (einzeln abnehmen geht im Stammblatt).
+	 */
+	geloescht?: boolean;
 };
 
 export const abzeichenKatalog: AbzeichenArt[] = [
@@ -164,7 +171,25 @@ export const startAbzeichen: Record<string, VergebenesAbzeichen[]> = {
 	'k-david': [{ id: 'sternsingen', datum: '2026-01-05' }]
 };
 
+/**
+ * Seit wann ein Kind bei der Jungschar ist (ISO-Tag), für den Anfang der
+ * Wanderkarte im Abenteuer-Pass (Entwurfsrunde 30.11.). Fehlt der Eintrag,
+ * beginnt der Weg beim ersten Abzeichen oder am Start des Jungscharjahrs.
+ */
+export const dabeiSeit: Record<string, string> = {
+	'k-lena': '2025-09-20',
+	'k-jonas': '2026-09-26',
+	'k-anna': '2026-09-12',
+	'k-ben': '2025-10-04',
+	'k-david': '2025-11-08'
+};
+
 /** Anwesenheit bisheriger Gruppenstunden (Termin → anwesende Kinder). */
 export const startAnwesenheit: Record<string, string[]> = {
-	'w-1009': ['k-ida', 'k-jakob', 'k-lea', 'k-nora']
+	'w-1009': ['k-ida', 'k-jakob', 'k-lea', 'k-nora'],
+	// User 30.11.: Füchse mit Verlauf für die Punkte im Gruppen-Überblick; die
+	// jüngste Stunde (27.11.) bleibt offen („Anwesenheit fehlt“).
+	// f-1016 und f-1113 bleiben leer, Tests nutzen sie als leere Stunden.
+	'f-1023': ['k-lena', 'k-ben', 'k-clara', 'k-david', 'k-emma', 'k-anna-k', 'k-felix'],
+	'f-1120': ['k-lena', 'k-anna', 'k-ben', 'k-clara', 'k-david', 'k-emma', 'k-jonas', 'k-felix']
 };

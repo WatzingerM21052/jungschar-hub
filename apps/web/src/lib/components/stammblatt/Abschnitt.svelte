@@ -59,9 +59,9 @@
 			     auf den Kopf soll weiter auf- und zuklappen (Design-Runde B2). -->
 			{#if info}{@render info()}{/if}
 			<span class="pfeil" aria-hidden="true">
-				<svg viewBox="0 0 16 16" width="16" height="16"
+				<svg viewBox="0 0 16 16" width="16" height="16" class:offen
 					><path
-						d={offen ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6'}
+						d="M3.5 6 8 10.5 12.5 6"
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
@@ -140,6 +140,13 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	/* Derselbe Pfeil dreht sich weich (User 28.11.), statt die Form zu tauschen. */
+	.pfeil svg {
+		transition: rotate 0.2s ease;
+	}
+	.pfeil svg.offen {
+		rotate: 180deg;
 	}
 	.pfeil {
 		width: 28px;

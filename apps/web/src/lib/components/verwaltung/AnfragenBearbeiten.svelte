@@ -47,6 +47,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -287,7 +288,9 @@
 						{hinweisText(h)}
 					</p>
 					<div class="knoepfe">
-						<Knopf onclick={() => gesehen(h.id)}>Zur Kenntnis genommen</Knopf>
+						<ErfolgKnopf art="gelesen" ansage="Zur Kenntnis genommen" onaktion={() => gesehen(h.id)}
+							>Zur Kenntnis genommen</ErfolgKnopf
+						>
 					</div>
 				</li>
 			{/each}
@@ -422,6 +425,7 @@
 	{#key gewaehlt.anfrage.id}
 		<Bestaetigung
 			bind:offen={loeschenOffen}
+			rueckmeldung="loeschen"
 			titel="{gewaehlt.kind.vorname} löschen?"
 			bestaetigenText="Löschen"
 			gefaehrlich
@@ -432,6 +436,7 @@
 
 		<Bestaetigung
 			bind:offen={ablehnenOffen}
+			rueckmeldung="ablehnen"
 			titel="Löschanfrage ablehnen"
 			bestaetigenText="Ablehnen"
 			pruefen={ablehnenPruefen}
@@ -458,6 +463,7 @@
 
 		<Bestaetigung
 			bind:offen={behaltenOffen}
+			rueckmeldung="bewahren"
 			titel="{gewaehlt.kind.vorname} behalten?"
 			bestaetigenText="Doch behalten"
 			onbestaetigen={behalten}
@@ -471,6 +477,7 @@
 	{#key aufloesung.id}
 		<Bestaetigung
 			bind:offen={bestaetigenOffen}
+			rueckmeldung="verlassen"
 			titel="Gruppe {gruppeName(aufloesung.gruppeId)} auflösen?"
 			bestaetigenText="Auflösen"
 			gefaehrlich

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AbenteuerPass from './AbenteuerPass.svelte';
+import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 
 /*
  * Rework P11 (Brief §11.4): Abzeichen als Weg, ältestes zuerst. Antippen zeigt
@@ -48,5 +49,24 @@ describe('AbenteuerPass', () => {
 		await render(AbenteuerPass, { kind: 'Ben', abzeichen: [] });
 		expect(document.querySelectorAll('button.aufnaeher')).toHaveLength(0);
 		expect(text()).toContain('Das erste Abzeichen wartet schon');
+	});
+
+	it('frisch vergebene Abzeichen tragen „Neu“ und glänzen, ältere nicht (User 28.11.)', async () => {
+		const d = demoJetzt();
+		const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+		await render(AbenteuerPass, {
+			kind: 'Lena',
+			abzeichen: [
+				...abzeichen,
+				{ id: 'lager-1', titel: 'Lager', datum: heute, wofuer: 'Beim Lager dabei' }
+			]
+		});
+		await expect.element(page.getByRole('button', { name: /Lager.*neu/ })).toBeVisible();
+		expect(document.querySelectorAll('.neu-marke')).toHaveLength(1);
+		expect(document.querySelectorAll('.glanz')).toHaveLength(1);
+		expect(document.querySelector('.neu-marke')?.getAttribute('aria-hidden')).toBe('true');
+		// Jeder Aufnäher wird einmal aufgenäht, keine Endlosschleife.
+		for (const a of document.querySelector('.pass')!.getAnimations({ subtree: true }))
+			expect(a.effect?.getTiming().iterations).not.toBe(Infinity);
 	});
 });

@@ -18,7 +18,7 @@ import {
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-	await expect(bereiche.getByRole('link', { name: /Planen/ })).toBeVisible();
+	await expect(bereiche.getByRole('link', { name: /^Termine/ })).toBeVisible();
 	// P0b: Katrin ist GL ohne Minis-Verantwortung, der Minis-Plan fehlt ganz.
 	await expect(page.getByRole('link', { name: /Vertretung wartet auf Bestätigung/ })).toHaveCount(
 		0
@@ -43,13 +43,43 @@ test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', a
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 });
 
+test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Archiv', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	const brett = page.getByRole('region', { name: 'Am Anschlagbrett' });
+	await expect(brett.getByRole('link', { name: /Laternen für das Martinsfest/ })).toBeVisible();
+	const breit = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+	);
+	expect(breit).toBe(false);
+	if (amHandy(page)) await brett.screenshot({ path: 'test-results/anschlagbrett-390.png' });
+
+	await brett.getByRole('link', { name: /Laternen für das Martinsfest/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /^Archiv/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
+	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
+	// Vergangene Gottesdienste stehen unter „Termine“.
+	await page.getByText('Termine', { exact: true }).click();
+	await expect(page.getByText('Allerseelen').first()).toBeVisible();
+});
+
 test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async ({ page }) => {
 	await alsAnsicht(page, /Sarah/);
 	await expect(
 		page.getByRole('link', { name: /1 Vertretung wartet auf Bestätigung/ })
 	).toBeVisible();
 	const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-	await expect(bereiche.getByRole('link', { name: /Minis.*1 zu bestätigen/ })).toBeVisible();
+	// Entscheidung 28.11.: Gesamtzahl wie „Bitte erledigen“, dahinter die gesuchten Vertretungen.
+	await expect(
+		bereiche.getByRole('link', { name: /Minis.*\d+ zu erledigen · 1 Vertretung gesucht/ })
+	).toBeVisible();
 });
 
 test('GL ohne Minis-Verantwortung: Minis-Plan nur „Kein Zugriff“ (P0b)', async ({ page }) => {
@@ -76,6 +106,9 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
 	const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 	await expect(karte).toHaveCount(1);
+	// P9f1: Dazu zählen offene „Wer war da?“; die Zahl sinkt um eins.
+	const kopf = page.getByRole('heading', { name: /^Bitte erledigen · \d+$/ });
+	const vorher = Number((await kopf.textContent())!.match(/\d+$/)![0]);
 
 	// Abbrechen ändert nichts.
 	await karte.getByRole('button', { name: 'Bestätigen' }).click();
@@ -87,10 +120,14 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 		.getByRole('dialog', { name: 'Vertretung bestätigen?' })
 		.getByRole('button', { name: 'Bestätigen' })
 		.click();
-	await expect(page.getByText('Nichts zu bestätigen')).toBeVisible();
+	// D4: Die Sache verschwindet aus „Bitte erledigen“, die offene bleibt.
+	await expect(karte).toHaveCount(0);
+	await expect(
+		page.getByRole('heading', { name: `Bitte erledigen · ${vorher - 1}` })
+	).toBeVisible();
 });
 
-test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)', async ({
+test('Leitung: Plan als Katalog mit der aktuellen Ausgabe, ändern nur über ⋯ (P9a/P9c/#145)', async ({
 	page
 }) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
@@ -101,7 +138,13 @@ test('Leitung: Plan nur lesend, als Katalog mit der aktuellen Ausgabe (P9a/P9c)'
 	const wochen = page.locator('.heft .wochen');
 	await expect(wochen.locator('.woche')).toHaveCount(13);
 	await expect(wochen).toContainText('Wir bitten ALLE Minis zu ministrieren.');
-	await expect(wochen.getByRole('button')).toHaveCount(0);
+	// Sonst lesend: „Wer war da?“ bei vergangenen Gottesdiensten (P9f1) und, weil
+	// Sarah den Plan führen darf, ⋯ an Wochen, die noch nicht begonnen haben (#145).
+	const namen = await wochen
+		.locator('button:not(.anwesend)')
+		.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
+	expect(namen.length).toBeGreaterThan(0);
+	for (const n of namen) expect(n).toMatch(/^Weitere Aktionen: Woche ab /);
 });
 
 test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) => {
@@ -112,52 +155,121 @@ test('Leitung: Wechsel zum Elternkonto verlässt den Bereich', async ({ page }) 
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Kalender' })).toBeVisible();
 });
 
-test('Galerie: Sichtbarkeit sofort ändern, nur „Öffentlich“ fragt nach', async ({ page }) => {
+test('Galerie: Sichtbarkeit im Drei-Punkte-Menü sofort ändern, nur „Öffentlich“ fragt nach', async ({
+	page
+}) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
-	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
+	const menue = page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' });
 
 	// Design-Runde D2: „Familien der Pfarre“ ist in „Alle Familien der Jungschar“ aufgegangen.
-	await auswahl.selectOption({ label: 'Alle Familien der Jungschar' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Alle Familien der Jungschar' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(lager).toContainText('Sichtbar für: Familien der Jungschar');
-	await expect(lager).toContainText('(Galerie für alle Familien der Jungschar)');
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(lager).toContainText('Familien, die dabei waren');
 });
 
 test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts', async ({ page }) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	const lager = page.getByRole('listitem').filter({ hasText: 'Lager 2026' });
-	const auswahl = page.getByRole('combobox', { name: 'Sichtbarkeit von Lager 2026' });
-	await auswahl.selectOption({ label: 'Öffentlich' });
+	const menue = page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(lager).toContainText('Familien, die dabei waren');
-	await expect(auswahl).toHaveValue('teilnehmende');
-	await auswahl.selectOption({ label: 'Öffentlich' });
+	await menue.click();
+	await page.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
 	await dialog.getByRole('button', { name: 'Ja, öffentlich' }).click();
-	await expect(lager).toContainText('Sichtbar für:');
-	await expect(auswahl).toHaveValue('oeffentlich');
+	await expect(lager).toContainText('Sichtbar für: Öffentlich');
+});
+
+test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Spielesammlung');
+	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Zublinzeln');
+	await dialog
+		.getByLabel('So geht’s')
+		.fill('Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('link', { name: 'Zublinzeln' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Weitere Aktionen: Zublinzeln' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill('Zwinkern');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Weitere Aktionen: Zwinkern' }).click();
+	await page.getByRole('button', { name: 'Spiel löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('link', { name: 'Zwinkern' })).toBeVisible();
+});
+
+test('Galerie: Album umbenennen und löschen mit Rückgängig (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Galerie');
+	await page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' }).click();
+	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill('Sommerlager 2026');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Aktionen: Sommerlager 2026' }).click();
+	await page.getByRole('menuitem', { name: 'Album löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
 });
 
 test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
 	await page.goto('/fundbuero');
 	await expect(page.getByText('nach 8 Wochen')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /Weitere Aktionen/ })).toHaveCount(0);
+	// Familien sehen in der Detailansicht kein Austragen.
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
+	await expect(page.getByRole('button', { name: 'Abgeholt, austragen' })).toHaveCount(0);
+	await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).first().click();
 	await ueberMehrAlsLeitung(page, 'Fundbüro');
-	await page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' }).click();
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
 	await page.getByRole('button', { name: 'Abgeholt, austragen' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toHaveCount(0);
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('heading', { name: 'Trinkflasche' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('button', { name: /^Trinkflasche/ })).toBeVisible();
+});
+
+test('Fundbüro: Leitung trägt ein, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Fundbüro');
+	await page.getByRole('button', { name: 'Fundstück eintragen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Fundstück eintragen' });
+	await dialog.getByLabel('Was wurde gefunden?').fill('Turnbeutel');
+	await dialog.getByLabel('Beschreibung').fill('Blau mit Sternen');
+	await dialog.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(page.getByRole('button', { name: /^Turnbeutel/ })).toBeVisible();
+	await page.getByRole('button', { name: /^Turnbeutel/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Bearbeiten' }).click();
+	await page
+		.getByRole('dialog', { name: 'Fundstück bearbeiten' })
+		.getByLabel('Was wurde gefunden?')
+		.fill('Sackerl');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('button', { name: /^Sackerl/ })).toBeVisible();
+	await page.getByRole('button', { name: /^Sackerl/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByRole('button', { name: /^Sackerl/ })).toHaveCount(0);
 });
 
 test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) => {
-	await ueberMehrAlsLeitung(page, 'Fundbüro');
-	const ausloeser = page.getByRole('button', { name: 'Weitere Aktionen: Trinkflasche' });
+	// Seit Fundbüro v3 (keine ⋯ mehr dort) am Menü der Gruppe.
+	await alsLeitung(page);
+	await page.goto('/leitung/gruppe');
+	const ausloeser = page.getByRole('button', { name: 'Weitere Aktionen: Gruppe Füchse' });
 	await ausloeser.click();
 	await expect(ausloeser).toHaveAttribute('aria-expanded', 'true');
 	await page.keyboard.press('Escape');
@@ -165,33 +277,39 @@ test('MehrMenue: Escape schließt und gibt den Fokus zurück', async ({ page }) 
 	await expect(ausloeser).toBeFocused();
 });
 
-test('Gruppe: Anwesenheit speichert sofort, „Alle auswählen“ und „Alle abwählen“ mit Rückgängig', async ({
+test('Gruppe: Anwesenheit speichert sofort, „Alle da“ und „Zurücksetzen“ mit Rückgängig', async ({
 	page
 }) => {
-	await page.goto('/leitung/gruppe');
+	// Seit 30.11. ist „Überblick“ der Standardteil; der Anker wählt die Anwesenheit.
+	await page.goto('/leitung/gruppe#anwesenheit');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
-	await expect(page.getByText('Noch nicht eingetragen.', { exact: false })).toBeVisible();
-	await page.getByRole('checkbox', { name: 'Lena' }).check();
-	await page.getByRole('checkbox', { name: 'Ben' }).check();
+	await expect(page.getByText('Antippen speichert sofort')).toBeVisible();
+	// D5: Kacheln als Schalter (`aria-pressed`) statt Kästchen.
+	const kachel = (name: string) => page.getByRole('button', { name, exact: true });
+	await kachel('Lena').click();
+	await kachel('Ben').click();
+	await expect(kachel('Lena')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByText('2 von 9 da', { exact: true })).toBeVisible();
 	// Kein Speichern-Knopf, keine Rückfrage: es ist schon gespeichert.
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /speichern/i })).toHaveCount(0);
-	await expect(page.getByText(/^Gespeichert\./)).toBeVisible();
-	// Wieder abhaken nimmt es zurück.
-	await page.getByRole('checkbox', { name: 'Ben' }).uncheck();
+	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
+	await expect(page.getByText('2 da · 7 nicht da')).toBeVisible();
+	// Wieder antippen nimmt es zurück.
+	await kachel('Ben').click();
+	await expect(kachel('Ben')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByText('1 von 9 da', { exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Alle auswählen' }).click();
+	await page.getByRole('button', { name: 'Alle da' }).click();
 	await expect(page.getByText('9 von 9 da', { exact: true })).toBeVisible();
-	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(page.getByText('1 von 9 da', { exact: true })).toBeVisible();
 
-	// Rework P12a: „Alle abwählen“ nimmt alle Haken heraus, ebenfalls mit Rückgängig.
-	await expect(page.getByRole('button', { name: 'Alle auswählen' })).toBeEnabled();
-	await page.getByRole('button', { name: 'Alle abwählen' }).click();
+	// Rework P12a: „Zurücksetzen“ nimmt alle Haken heraus, ebenfalls mit Rückgängig.
+	await expect(page.getByRole('button', { name: 'Alle da' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Zurücksetzen' }).click();
 	await expect(page.getByText('0 von 9 da', { exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Alle abwählen' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Zurücksetzen' })).toBeDisabled();
 });
 
 /** Abschnitt des Stammblatts aufklappen. Am PC sind die meisten fest offen (ohne summary). */
@@ -334,21 +452,10 @@ test('Kind-Detail gibt es nur für Kinder der eigenen Gruppe', async ({ page }) 
 	await expect(page.getByText('Dieses Kind gehört nicht zu deiner Gruppe.')).toBeVisible();
 });
 
-test('Alte Pfade leiten in die neuen Bereiche weiter', async ({ page }) => {
-	await page.goto('/leitung/gruppen');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
-	await page.goto('/leitung/abzeichen');
-	await expect(page.getByRole('radio', { name: 'Abzeichen' })).toBeChecked();
-	await page.goto('/leitung/termine');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planen');
-	await page.goto('/leitung/info');
-	await expect(page.getByRole('radio', { name: 'Infos an die Gruppe' })).toBeChecked();
-});
-
 test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async ({ page }) => {
 	// Langer Ablauf über drei Seiten: unter Last mehr Zeit geben.
 	test.slow();
-	await page.goto('/leitung/abzeichen');
+	await page.goto('/leitung/gruppe#abzeichen');
 	await page.getByRole('radio', { name: /Rallye/ }).check();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Ganze Gruppe' }).click();
@@ -365,108 +472,100 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
 });
 
-test('Termine planen: Prüfung, Abbrechen, Speichern, erscheint im Kalender', async ({ page }) => {
-	await page.goto('/leitung/termine');
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await expect(page.getByText('Bitte prüfe die markierten Felder.')).toBeVisible();
-	await expect(page.getByLabel('Titel')).toBeFocused();
-	await expect(page.getByLabel('Titel')).toHaveAttribute('aria-invalid', 'true');
+/** User 30.11.: Termine entstehen im Kalender über „Neuer Termin“. */
+async function terminAnlegen(page: Page, titel: string, datum: string) {
+	await page.goto('/kalender?neu');
+	const dialog = page.getByRole('dialog', { name: 'Neuer Termin' });
+	await dialog.getByText('Eigener Termin').click();
+	await dialog.getByLabel('Titel').fill(titel);
+	await dialog.getByLabel('Datum').fill(datum);
+	await dialog.getByLabel('Beginn').fill('16:00');
+	await dialog.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
+	await dialog.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect(dialog).toBeHidden();
+}
 
-	await page.getByLabel('Titel').fill('Kekse backen');
-	await page.getByLabel('Datum').fill('2026-12-04');
-	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
-	await expect(page.getByText('Bitte prüfe die markierten Felder.')).toHaveCount(0);
+/** Öffnet den Detail-Dialog eines Termins in der Kalenderliste. */
+async function terminOeffnen(page: Page, titel: string) {
+	await page.getByRole('main').getByRole('button', { name: titel, exact: true }).first().click();
+	return page.getByRole('dialog', { name: titel });
+}
 
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(
-		page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' })
-	).not.toContainText('Kekse backen');
+test('Neuer Termin im Kalender: Vorlage, Prüfung, Abbrechen, Speichern', async ({ page }) => {
+	// Der Kalender schaltet nicht selbst in die Leitung um wie die /leitung-Pfade.
+	await direktAls(page, 'leitung', '/kalender');
+	await page.getByRole('button', { name: 'Neuer Termin' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Neuer Termin' });
+	// Die Vorlage „Gruppenstunde“ ist vorgewählt und füllt Zeit und Ort vor.
+	await expect(dialog.getByRole('radio', { name: /Gruppenstunde/ })).toBeChecked();
+	await expect(dialog.getByLabel('Titel')).toHaveValue('Gruppenstunde Füchse');
+	await expect(dialog.getByLabel('Beginn')).toHaveValue('16:00');
 
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' })).toContainText(
-		'Kekse backen'
-	);
-	await page.getByRole('link', { name: 'Im Kalender ansehen' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
-	await expect(page.getByRole('main').getByText('Kekse backen')).toBeVisible();
+	await dialog.getByText('Eigener Termin').click();
+	await expect(dialog.getByLabel('Titel')).toHaveValue('');
+	await dialog.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect(dialog.getByText('Bitte prüfe die markierten Felder.')).toBeVisible();
+	await expect(dialog.getByLabel('Titel')).toBeFocused();
+
+	await dialog.getByLabel('Titel').fill('Kekse backen');
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('main').getByText('Kekse backen')).toHaveCount(0);
+
+	await terminAnlegen(page, 'Kekse backen', '2026-12-04');
+	await expect(page.getByRole('main').getByText('Kekse backen').first()).toBeVisible();
 });
 
-test('Termine planen: nur selbst angelegte Termine lassen sich löschen, mit Rückfrage', async ({
+test('Termin-Details: nur selbst angelegte Termine lassen sich löschen, mit Rückfrage', async ({
 	page
 }) => {
-	await page.goto('/leitung/planen');
-	// Vorhandene Termine: im „⋯“ kein „Löschen…“ (Rework P12b).
-	const kommende = page.getByRole('region', { name: 'Kommende Termine deiner Gruppe' });
-	const erstes = kommende.getByRole('button', { name: /^Weitere Aktionen: / }).first();
-	await erstes.click();
-	await expect(page.getByRole('button', { name: 'Bearbeiten…' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Löschen…' })).toHaveCount(0);
-	await erstes.click();
-	await page.getByLabel('Titel').fill('Kekse backen');
-	await page.getByLabel('Datum').fill('2026-12-04');
-	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-	await expect(kommende).toContainText('Kekse backen');
+	await direktAls(page, 'leitung', '/kalender');
+	// Vorhandene Termine: Bearbeiten ja, Löschen nein (Rework P12b).
+	const vorhanden = await terminOeffnen(page, 'Gruppenstunde Füchse');
+	await expect(vorhanden.getByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+	await expect(vorhanden.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 
-	await page.getByRole('button', { name: /Weitere Aktionen: Kekse backen/ }).click();
-	await page.getByRole('button', { name: 'Löschen…' }).click();
+	await terminAnlegen(page, 'Kekse backen', '2026-12-04');
+	const detail = await terminOeffnen(page, 'Kekse backen');
+	await detail.getByRole('button', { name: 'Löschen' }).click();
 	await page
 		.getByRole('dialog', { name: 'Termin löschen?' })
 		.getByRole('button', { name: 'Ja, löschen' })
 		.click();
-	await expect(kommende).not.toContainText('Kekse backen');
+	await expect(page.getByRole('main').getByText('Kekse backen')).toHaveCount(0);
 });
 
-test('Termine planen: Absagen markiert den Termin im Kalender', async ({ page }) => {
-	// Fix L5 (Block-Review, zeitabhängig): Die feste Fixture „Herbstwerkstatt“
-	// (23.10.) wandert mit dem echten Datum irgendwann in die Vergangenheit und
-	// verschwindet dann aus „Kommende Termine“ (CI brach deshalb ab dem 24.10.
-	// ab). Ein selbst angelegter Termin mit festem Datum weit in der Zukunft
-	// bleibt für jeden Demo-Stichtag bis 12.12.2026 „kommend“.
-	await page.goto('/leitung/termine');
-	await page.getByLabel('Titel').fill('Laternenbasteln');
-	await page.getByLabel('Datum').fill('2026-12-10');
-	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-
-	// Rework P12b: Absagen steckt im „⋯“-Menü der Terminzeile.
-	const menue = page.getByRole('button', { name: /Weitere Aktionen: Laternenbasteln am / });
-	await menue.click();
-	await page.getByRole('button', { name: 'Absagen…' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, absagen' }).click();
-	const eintrag = page.getByRole('listitem').filter({ hasText: 'Laternenbasteln' });
+test('Termin-Details: Absagen markiert den Termin im Kalender', async ({ page }) => {
+	// Fix L5: selbst angelegter Termin mit festem Datum, bleibt bis 12.12.2026 „kommend“.
+	await direktAls(page, 'leitung', '/kalender');
+	await terminAnlegen(page, 'Laternenbasteln', '2026-12-10');
+	let detail = await terminOeffnen(page, 'Laternenbasteln');
+	await detail.getByRole('button', { name: 'Absagen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Termin absagen?' })
+		.getByRole('button', { name: 'Ja, absagen' })
+		.click();
+	const eintrag = page.getByRole('listitem').filter({ hasText: 'Laternenbasteln' }).first();
 	await expect(eintrag.getByText('Abgesagt')).toBeVisible();
 
 	// Absage zurücknehmen, ebenfalls mit Rückfrage (die Familien bekommen eine Nachricht).
-	await menue.click();
-	await page.getByRole('button', { name: 'Absage zurücknehmen…' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, findet statt' }).click();
+	detail = await terminOeffnen(page, 'Laternenbasteln');
+	await detail.getByRole('button', { name: 'Absage zurücknehmen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Absage zurücknehmen?' })
+		.getByRole('button', { name: 'Ja, findet statt' })
+		.click();
 	await expect(eintrag.getByText('Abgesagt')).toHaveCount(0);
 });
 
-test('Termine planen: Bearbeiten ändert den Termin, ohne seitliches Scrollen', async ({ page }) => {
-	await page.goto('/leitung/termine');
-	await page.getByLabel('Titel').fill('Bastelstunde');
-	await page.getByLabel('Datum').fill('2026-12-11');
-	await page.getByLabel('Beginn').fill('16:00');
-	await page.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
-	await page.getByRole('button', { name: 'Termin speichern' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-
-	// Rework P12b: Die Zeile mit „⋯“ passt auch am Handy in die Breite.
+test('Termin-Details: Bearbeiten ändert den Termin, ohne seitliches Scrollen', async ({ page }) => {
+	await direktAls(page, 'leitung', '/kalender');
+	await terminAnlegen(page, 'Bastelstunde', '2026-12-11');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
 	);
-	const menue = page.getByRole('button', { name: /Weitere Aktionen: Bastelstunde am / });
-	await menue.click();
-	await page.getByRole('button', { name: 'Bearbeiten…' }).click();
+	const detail = await terminOeffnen(page, 'Bastelstunde');
+	await detail.getByRole('button', { name: 'Bearbeiten' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Termin bearbeiten' });
 	await expect(dialog.getByLabel('Titel')).toHaveValue('Bastelstunde');
 	await dialog.getByLabel('Beginn').fill('16:30');
@@ -476,21 +575,30 @@ test('Termine planen: Bearbeiten ändert den Termin, ohne seitliches Scrollen', 
 	await expect(
 		page.getByText('„Bastelstunde“ ist geändert. Die Familien werden benachrichtigt.')
 	).toBeVisible();
-	const eintrag = page.locator('.zeile').filter({ hasText: 'Bastelstunde' });
+	const eintrag = page.getByRole('listitem').filter({ hasText: 'Bastelstunde' }).first();
 	await expect(eintrag).toContainText('16:30');
 	await expect(eintrag).toContainText('Pfarrsaal');
-	await expect(menue).toBeFocused();
 });
 
 test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async ({ page }) => {
-	await page.goto('/leitung/info');
-	await expect(page.getByLabel('An', { exact: true })).toHaveValue('fuechse');
-	await expect(page.getByRole('checkbox')).toHaveCount(0);
-	await page.getByLabel('Betreff').fill('Ausflug am Samstag');
-	await page.getByLabel('Nachricht', { exact: true }).fill('Bitte Regenjacke mitnehmen.');
-	await page.getByRole('button', { name: 'Info schicken' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
-	await expect(page.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
+	// User 30.11.: Dialog im Leitungsraum, über den Schnellweg der Karte „Termine“.
+	await page.goto('/leitung');
+	await page
+		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('button', { name: 'Info an die Gruppe' })
+		.click();
+	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
+	await expect(info.getByLabel('An', { exact: true })).toHaveValue('fuechse');
+	await expect(info.getByRole('checkbox')).toHaveCount(0);
+	await info.getByLabel('Betreff').fill('Ausflug am Samstag');
+	await info.getByLabel('Nachricht', { exact: true }).fill('Bitte Regenjacke mitnehmen.');
+	await info.getByRole('button', { name: 'Info schicken' }).click();
+	await page
+		.getByRole('dialog', { name: 'Info schicken?' })
+		.getByRole('button', { name: 'Jetzt schicken' })
+		.click();
+	await expect(info.getByRole('heading', { name: 'Ausflug am Samstag' })).toBeVisible();
+	await info.getByRole('button', { name: 'Fertig' }).click();
 
 	// Bei der Familie steht die neue Info unter „Bitte erledigen“, Antippen öffnet sie.
 	await zurStartseite(page);
@@ -506,13 +614,18 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 });
 
 test('Info zurückziehen: verschwindet bei der Familie', async ({ page }) => {
-	await page.goto('/leitung/planen#infos');
-	await page
+	await page.goto('/leitung?info');
+	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
+	await info
 		.getByRole('button', { name: 'Weitere Aktionen: Laternen für das Martinsfest' })
 		.click();
 	await page.getByRole('button', { name: 'Info zurückziehen' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, zurückziehen' }).click();
-	await expect(page.getByRole('heading', { name: 'Laternen für das Martinsfest' })).toHaveCount(0);
+	await page
+		.getByRole('dialog', { name: 'Info zurückziehen?' })
+		.getByRole('button', { name: 'Ja, zurückziehen' })
+		.click();
+	await expect(info.getByRole('heading', { name: 'Laternen für das Martinsfest' })).toHaveCount(0);
+	await info.getByRole('button', { name: 'Fertig' }).click();
 
 	await zurStartseite(page);
 	await expect(page.getByRole('region', { name: 'Neuigkeiten' })).not.toContainText('Laternen');
@@ -886,4 +999,30 @@ test('Stammblatt: Rücklink „← Gruppe Wichtel“ führt zur Gruppe des Kinde
 	await page.getByRole('link', { name: 'Zurück zur Gruppe Wichtel' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 	await expect(page.getByRole('radio', { name: /Kinder \(/ })).toBeChecked();
+});
+
+test('F1 (#146): Leitungsraum zählt im Minis-Plan so viel wie „Bitte erledigen“', async ({
+	page
+}) => {
+	// Fester Stichtag wie minis-dialoge: Vertretungen und „Wer war da?“ sind offen.
+	await page.clock.setFixedTime(new Date(2026, 10, 22, 7, 0));
+	await direktAls(page, 'minis', '/leitung/minis');
+	const kopf = await page.getByRole('heading', { name: /Bitte erledigen/ }).innerText();
+	const seite = Number(/\d+/.exec(kopf)?.[0]);
+	await page.goto('/leitung');
+	await expect(page.getByRole('link', { name: /Wer war da\? 2 Gottesdienste/ })).toBeVisible();
+	// Die Zeilen von „Bitte erledigen“ zum Minis-Plan (ohne die Bereichskarte).
+	const zeilen = page
+		.getByRole('main')
+		.locator('a[href="/leitung/minis"]')
+		.filter({ hasNotText: 'Minis-Dienstplan' });
+	let summe = 0;
+	for (const z of await zeilen.allInnerTexts()) summe += Number(/: \D*(\d+)/.exec(z)?.[1] ?? 0);
+	expect(summe).toBe(seite);
+	// Entscheidung 28.11.: Die große Zahl zählt Sachen, die Bereichskarte dieselbe Zahl.
+	const karte = page.getByRole('region', { name: 'Bitte erledigen' });
+	await expect(karte.locator('.zahl')).toHaveText(String(seite));
+	await expect(
+		page.getByRole('region', { name: 'Deine Bereiche' }).getByText(`${seite} zu erledigen`)
+	).toBeVisible();
 });

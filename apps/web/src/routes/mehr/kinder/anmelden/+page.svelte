@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -14,6 +15,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { KIND_NAME_MAX, codeAusEingabe, istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import { feiern } from '#lib/feier.svelte.ts';
 
 	/*
 	 * Kind hinzufügen (Paket 4, Spez. §4.1; bis B2 „Kind anmelden“): Eltern lösen entweder eine
@@ -112,6 +114,11 @@
 		codeFehler = fehler;
 	}
 
+	/** Für die Rückmeldung am Knopf: Passt alles, damit die Anmeldung rausgeht? */
+	function anmeldungVollstaendig() {
+		return !!vorname.trim() && !!nachname.trim() && !(geburtsdatum && geburtsdatum > heute);
+	}
+
 	function abschicken() {
 		versuchtFormular = true;
 		if (fehlerVorname) {
@@ -140,7 +147,10 @@
 			);
 			return;
 		}
-		if (ergebnis.art === 'anmeldung') schritt = 'bestaetigt';
+		if (ergebnis.art === 'anmeldung') {
+			schritt = 'bestaetigt';
+			feiern();
+		}
 	}
 </script>
 
@@ -219,7 +229,14 @@
 				{/snippet}
 			</Feld>
 			<div class="aktion">
-				<Knopf variante="haupt" type="submit">Anmeldung abschicken</Knopf>
+				<ErfolgKnopf
+					art="senden"
+					ansage="Anmeldung abgeschickt"
+					pruefen={anmeldungVollstaendig}
+					onaktion={abschicken}
+					variante="haupt"
+					type="submit">Anmeldung abschicken</ErfolgKnopf
+				>
 				<Knopf variante="leise" type="button" onclick={() => zumCodeZurueck()}>Zurück</Knopf>
 			</div>
 		</form>

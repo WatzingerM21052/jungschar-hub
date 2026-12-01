@@ -4,6 +4,7 @@ import {
 	leitungsraumAufgaben,
 	startAufgaben
 } from './aufgabenJetzt.svelte';
+import { minisErledigen } from './minisErledigen.svelte';
 import { anmelden } from './sitzung.svelte';
 import { demo, demoZuruecksetzen, infoGelesen } from './zustand.svelte';
 
@@ -70,6 +71,48 @@ describe('leitungsraumAufgaben', () => {
 		const ids = leitungsraumAufgaben(heute).map((a) => a.id);
 		expect(ids.some((id) => id.startsWith('loeschanfragen'))).toBe(true);
 		expect(ids).not.toContain('anwesenheit');
+	});
+});
+
+describe('F1 (#146): Minis-Aufgaben zählen wie „Bitte erledigen“', () => {
+	const MINIS_IDS = [
+		'vertretung',
+		'frei',
+		'wer-war-da',
+		'extra-meldungen',
+		'extra-absprung',
+		'gewand',
+		'abschied'
+	];
+	const minisSumme = () =>
+		leitungsraumAufgaben(heute)
+			.filter((a) => MINIS_IDS.includes(a.id))
+			.reduce((summe, a) => summe + Number(/\d+/.exec(a.text)?.[0] ?? 0), 0);
+	const gewandMeldung = () =>
+		demo.minisGewandMeldungen.push({
+			id: 'gw-test',
+			miniId: 'k-hannah',
+			am: '2026-10-12T18:00'
+		});
+
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('minis');
+		demo.rolle = 'leitung';
+	});
+
+	it('Sarah: die Summe der Minis-Zeilen ist die Zahl der Seite', () => {
+		expect(minisSumme()).toBe(minisErledigen().length);
+		gewandMeldung();
+		expect(leitungsraumAufgaben(heute).map((a) => a.id)).toContain('gewand');
+		expect(minisSumme()).toBe(minisErledigen().length);
+	});
+
+	it('Katrin (ohne Minis-Verantwortung): keine Minis-Zeilen', () => {
+		anmelden('leitung');
+		demo.rolle = 'leitung';
+		gewandMeldung();
+		expect(leitungsraumAufgaben(heute).filter((a) => MINIS_IDS.includes(a.id))).toEqual([]);
 	});
 });
 

@@ -82,14 +82,12 @@
 	}
 </script>
 
-<!-- Design-Runde B2 (L-22): Unterzeile sagt, wem man etwas vorschlägt. -->
-<span class="vorschlag">
-	<Knopf onclick={oeffnen}>Vorschlag machen</Knopf>
-	<span class="unter">den Eltern eine Änderung vorschlagen</span>
-</span>
+<!-- User 30.11.: keine Unterzeile mehr; wem man vorschlägt, sagt der Dialog. -->
+<Knopf onclick={oeffnen}>Vorschlag machen</Knopf>
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="senden"
 	titel={bereich === 'allergie' ? 'Allergie ändern' : 'Erlaubnis ändern'}
 	bestaetigenText="Vorschlag eintragen"
 	{pruefen}
@@ -150,16 +148,6 @@
 </Bestaetigung>
 
 <style>
-	.vorschlag {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-1) var(--abstand-2);
-	}
-	.unter {
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-	}
 	.formular {
 		display: grid;
 		gap: var(--abstand-3);

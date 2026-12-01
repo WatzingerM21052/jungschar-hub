@@ -29,6 +29,7 @@ import {
 import { begruendungFehler, papierkorbAbgelaufen } from '../verwaltung/loeschen';
 import { gruppeEingabeFehler, type GruppeBearbeitenEingabe } from '../verwaltung/gruppen';
 import { istAdmin, istVerwaltung } from '../verwaltung/rechte';
+import { minisDatenEntfernen, minisDatenWiederherstellen } from './minisLoeschen.svelte';
 import { passwortStimmt } from './passwort';
 import { sondergruppen } from './termine';
 import {
@@ -75,7 +76,8 @@ const vonAngemeldeter = () => {
  * Baut den Schnappschuss eines Kindes (für den Papierkorb) und entfernt es
  * danach restlos aus dem Zustand: `demo.kinder`, `demo.abzeichen`, jeder
  * `demo.anwesenheit`-Liste, jedem `termine[].fuer`, `demo.einladungen`,
- * `demo.wechsel`, `demo.loeschanfragen` und jedem `demo.einteilungen[].kinder`.
+ * `demo.wechsel`, `demo.loeschanfragen` und jedem `demo.einteilungen[].kinder`,
+ * dazu alle Minis-Daten (`minisDatenEntfernen`, Review P9f2b Block 4 W1).
  * Unbekanntes Kind ergibt `null`, ohne etwas zu ändern. Intern: Task 3 nutzt
  * diese Hilfe für die Massen-Löschung mit.
  */
@@ -96,6 +98,10 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 			einteilungen: demo.einteilungen.filter((e) => e.kinder.includes(kindId)).map((e) => e.id)
 		})
 	);
+	// D5 (Prüfliste F5): Das Foto zum Erkennen gilt bis zum Austritt und kommt
+	// nicht in den Papierkorb. Beim Wiederherstellen fehlt es, die Familie
+	// kann es neu hochladen.
+	delete schnappschuss.kind.erkennungsFoto;
 
 	demo.kinder.splice(index, 1);
 	delete demo.abzeichen[kindId];
@@ -110,6 +116,18 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 	demo.loeschanfragen = demo.loeschanfragen.filter((l) => l.kindId !== kindId);
 	for (const e of demo.einteilungen) {
 		e.kinder = e.kinder.filter((id) => id !== kindId);
+	}
+	// Review P9f2b Block 4 W1: Löschrecht geht vor Archiv, alle Minis-Daten gehen mit.
+	schnappschuss.minis = minisDatenEntfernen(kindId);
+	// Archiv (28.11.): auch aus gelöschten Terminen (Art. 17 geht vor).
+	schnappschuss.archivTermine = [];
+	for (const g of demo.termineGeloescht) {
+		const fuer = !!g.termin.fuer?.includes(kindId);
+		const da = !!g.anwesenheit?.includes(kindId);
+		if (!fuer && !da) continue;
+		schnappschuss.archivTermine.push({ terminId: g.termin.id, fuer, da });
+		if (g.termin.fuer) g.termin.fuer = g.termin.fuer.filter((id) => id !== kindId);
+		if (g.anwesenheit) g.anwesenheit = g.anwesenheit.filter((id) => id !== kindId);
 	}
 
 	return schnappschuss;
@@ -263,6 +281,14 @@ function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string
 		if (!termin.fuer) termin.fuer = [];
 		if (!termin.fuer.includes(kind.id)) termin.fuer.push(kind.id);
 	}
+	for (const a of schnappschuss.archivTermine ?? []) {
+		const g = demo.termineGeloescht.find((x) => x.termin.id === a.terminId);
+		if (!g) continue;
+		if (a.fuer && !g.termin.fuer?.includes(kind.id))
+			g.termin.fuer = [...(g.termin.fuer ?? []), kind.id];
+		if (a.da && !g.anwesenheit?.includes(kind.id))
+			g.anwesenheit = [...(g.anwesenheit ?? []), kind.id];
+	}
 
 	// Die Einladung hat keine eigene Gruppen-Angabe: Sie kommt nur zurück, wenn
 	// das Kind danach noch einer bestehenden Gruppe angehört (sonst „Nicht
@@ -282,6 +308,8 @@ function kindWiederherstellen(schnappschuss: KindSchnappschuss, stichtag: string
 		const einteilung = demo.einteilungen.find((e) => e.id === einteilungId);
 		if (einteilung && !einteilung.kinder.includes(kind.id)) einteilung.kinder.push(kind.id);
 	}
+
+	if (schnappschuss.minis) minisDatenWiederherstellen(kind.id, schnappschuss.minis);
 }
 
 /**

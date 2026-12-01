@@ -89,6 +89,20 @@ describe('Kalender: Monatsansicht', () => {
 		expect(document.querySelector('.heute-knopf')).toBeNull();
 	});
 
+	it('vergangene Tage sind ausgegraut, heute und später nicht (Wunschliste 30.11.)', async () => {
+		render(Seite, {} as never);
+		await monat();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: monatsName(heute) }))
+			.toBeVisible();
+		const felder = [...document.querySelectorAll<HTMLButtonElement>('.tagfeld')];
+		const heuteFeld = felder.find((f) => f.classList.contains('heute'))!;
+		expect(heuteFeld.classList.contains('vorbei')).toBe(false);
+		const index = felder.indexOf(heuteFeld);
+		felder.slice(0, index).forEach((f) => expect(f.classList.contains('vorbei')).toBe(true));
+		felder.slice(index).forEach((f) => expect(f.classList.contains('vorbei')).toBe(false));
+	});
+
 	it('Blättern wählt den Tag ab und zeigt „Heute“, der Knopf führt zurück', async () => {
 		render(Seite, {} as never);
 		await monat();
@@ -105,6 +119,20 @@ describe('Kalender: Monatsansicht', () => {
 			.toBeVisible();
 		expect(gewaehlt()[0]).toContain(tagTitel(heute));
 		expect(document.querySelector('.heute-knopf')).toBeNull();
+	});
+
+	it('Blättern: Wochen gleiten aus der Blätterrichtung herein, beim ersten Anzeigen nicht', async () => {
+		render(Seite, {} as never);
+		await monat();
+		expect(document.querySelectorAll('.woche.von-rechts, .woche.von-links')).toHaveLength(0);
+		await page.getByRole('button', { name: 'Nächster Monat' }).click();
+		await expect
+			.poll(() => document.querySelectorAll('.woche.von-rechts').length)
+			.toBeGreaterThan(3);
+		await page.getByRole('button', { name: 'Voriger Monat' }).click();
+		await expect
+			.poll(() => document.querySelectorAll('.woche.von-links').length)
+			.toBeGreaterThan(3);
 	});
 
 	it('höchstens vier Punkte je Tag, der Rest als Zahl; die Anzahl steht im Namen des Tags', async () => {

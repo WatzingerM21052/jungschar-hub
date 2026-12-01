@@ -25,6 +25,12 @@ backups/
 !fixtures/**
 !sample-data/**
 
+# --- Private Unterlagen (Kontaktdaten, Fotos mit Personen): nie einchecken, Repo ist öffentlich ---
+# Eigene Spielideen, Schulungs-Handouts usw. gehören nach privat/ oder Spielideen/.
+Spielideen/
+privat/
+**/static/_dummy/
+
 # --- Heruntergeladene Fremddokumente (nur verlinken) ---
 docs/quellen/downloads/
 

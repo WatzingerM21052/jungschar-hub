@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><ellipse cx="100" cy="164" rx="62" ry="10" fill="#0b4a50" opacity=".12"/><rect x="30" y="84" width="140" height="60" rx="18" fill="#b8312f"/><path d="M38 114h124" stroke="#f4c7c2" stroke-width="3" stroke-dasharray="6 5"/><rect x="150" y="106" width="16" height="16" rx="4" fill="#f1e7d2"/><path d="M60 78l52 -34l10 14l-52 34l-16 4z" fill="#fdc638"/><path d="M112 44l10 14l8 -5l-10 -14z" fill="#b8312f"/><path d="M60 78l6 18l-16 4z" fill="#4d3a1c"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+	<!-- Rotes Federpennal mit Reißverschluss, am Zipper-Anhänger aufgehängt (Griffpunkt 100/14) -->
+	<defs>
+		<linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#e2584a" />
+			<stop offset="0.6" stop-color="#cc3f33" />
+			<stop offset="1" stop-color="#a82f26" />
+		</linearGradient>
+	</defs>
+	<!-- Zipper-Anhänger -->
+	<path d="M94 52 L92 22 Q92 12 100 12 Q108 12 108 22 L106 52 Z" fill="#3f4a50" />
+	<rect x="96" y="20" width="8" height="18" rx="4" fill="#d0d4d6" />
+	<!-- Tasche -->
+	<path d="M34 64 Q34 52 48 52 L152 52 Q166 52 166 64 L170 134 Q170 150 154 150 L46 150 Q30 150 30 134 Z" fill="url(#p)" />
+	<!-- Reißverschluss -->
+	<path d="M40 62 H160" stroke="#3f4a50" stroke-width="7" stroke-linecap="round" />
+	<path d="M40 62 H160" stroke="#a9b1b5" stroke-width="5" stroke-dasharray="2 2" />
+	<rect x="92" y="54" width="16" height="14" rx="3" fill="#6f7a80" />
+	<!-- Naht und Ecken -->
+	<path d="M40 74 Q40 70 44 70 L156 70 Q160 70 160 74 L163 132 Q163 142 153 142 L47 142 Q37 142 37 132 Z" fill="none" stroke="#ffd2c8" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8" />
+	<!-- Aufnäher: Stift -->
+	<g transform="rotate(-18 100 108)">
+		<rect x="70" y="100" width="56" height="14" rx="2" fill="#fdc638" />
+		<path d="M126 100 L140 107 L126 114 Z" fill="#f3dcb0" />
+		<path d="M136 105 L140 107 L136 109 Z" fill="#3f4a50" />
+		<rect x="64" y="100" width="8" height="14" rx="2" fill="#f2a1b6" />
+		<path d="M72 104 H126" stroke="#e0a800" stroke-width="1.4" />
+	</g>
+	<!-- Glanz und Schatten -->
+	<path d="M44 80 Q42 108 44 130" stroke="#ffb3a6" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.55" />
+	<path d="M164 76 L167 134" stroke="#7d2019" stroke-width="5" opacity="0.3" />
+</svg>

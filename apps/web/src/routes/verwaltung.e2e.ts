@@ -525,10 +525,10 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 
 	// Die Anwesenheit darf Katrin weiter eintragen.
 	await page.getByRole('radio', { name: 'Anwesenheit', exact: true }).check();
-	await expect(page.getByRole('button', { name: 'Alle auswählen' })).toBeVisible();
-	const haken = page.getByRole('main').getByRole('checkbox').first();
-	await haken.check();
-	await expect(haken).toBeChecked();
+	await expect(page.getByRole('button', { name: 'Alle da' })).toBeVisible();
+	const kachel = page.getByRole('main').locator('button[aria-pressed]').first();
+	await kachel.click();
+	await expect(kachel).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Theresa teilt Sarah für die Sternsinger-Probe ein: Marke bei Sarah', async ({ page }) => {
@@ -622,6 +622,25 @@ test('Hinweise scrollen bei 390 px nicht seitwärts', async ({ page }) => {
 	await zurVerwaltung(page);
 	await zumTeil(page, /^Anfragen/);
 	await expect(page.getByRole('region', { name: 'Hinweise', exact: true })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
+		false
+	);
+});
+
+test('Person-Details bei 390 px: Dialog ohne Seitwärts-Scrollen, Ändern als Liste', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await alsAnsicht(page, /^Admin/);
+	await zurVerwaltung(page);
+	await zumTeil(page, /^Leitung$/);
+	await page.getByRole('button', { name: 'Sarah', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Sarah' });
+	await expect(dialog.getByRole('link', { name: /Wichtel/ })).toBeVisible();
+	await page.screenshot({ path: 'test-results/person-detail-390.png' });
+	await dialog.getByRole('button', { name: 'Ändern' }).click();
+	await expect(dialog.getByRole('button', { name: 'Rolle nehmen…' })).toBeVisible();
+	await page.screenshot({ path: 'test-results/person-aendern-390.png' });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
 		false
 	);

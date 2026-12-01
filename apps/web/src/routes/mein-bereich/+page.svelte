@@ -7,7 +7,6 @@
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { bereichBetreten, kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
-	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { demo, gelesenInfos } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
@@ -45,7 +44,8 @@
 		kinder.reduce(
 			(summe, k) =>
 				summe +
-				abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id)).length,
+				demo.abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id))
+					.length,
 			0
 		)
 	);

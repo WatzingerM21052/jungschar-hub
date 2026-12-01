@@ -1,0 +1,66 @@
+<script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import { istGemerkt, merkenUmschalten } from '#lib/spiele/merkliste.svelte.ts';
+
+	/*
+	 * Lesezeichen für ein Spiel (Entwurfsrunde 30.11.): 44 px Klickfläche,
+	 * sichtbar ein runder Knopf. Gemerkt = gelb gefüllt. Liegt über der
+	 * Karten-Klickfläche, darum eigene Ebene.
+	 */
+	let { id, titel }: { id: string; titel: string } = $props();
+	const an = $derived(istGemerkt(id));
+</script>
+
+<button
+	type="button"
+	class={['merken', { an }]}
+	aria-pressed={an}
+	aria-label="{titel} merken"
+	title={an ? 'Gemerkt' : 'Merken'}
+	onclick={() => merkenUmschalten(id)}
+>
+	<span class="rund"><Icon name="bookmark" groesse={17} /></span>
+</button>
+
+<style>
+	.merken {
+		position: relative;
+		z-index: 2;
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.rund {
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		background: rgb(255 255 255 / 0.94);
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+		transition: background-color 0.15s;
+	}
+	.merken:hover .rund {
+		background: var(--farbe-petrol-50);
+	}
+	.an .rund,
+	.an:hover .rund {
+		background: var(--farbe-gelb);
+	}
+	.an .rund :global(svg) {
+		fill: currentColor;
+	}
+	.merken:focus-visible {
+		outline: none;
+	}
+	.merken:focus-visible .rund {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 1px;
+	}
+</style>

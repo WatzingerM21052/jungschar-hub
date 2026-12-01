@@ -1,25 +1,93 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
+	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
+	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
 	import Leer from '#lib/components/Leer.svelte';
-	import OffiziellLink from '#lib/components/OffiziellLink.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { filterSpiele, spiele } from '#lib/demo/spiele.ts';
+	import SpielFormular from '#lib/components/spiele/SpielFormular.svelte';
+	import SpielMenue from '#lib/components/spiele/SpielMenue.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import { filterSpiele, sortiereSpiele, type SpielSortierung } from '#lib/demo/spiele.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { ruhig } from '#lib/rueckmeldung.ts';
+	import { tick } from 'svelte';
+
+	// User 30.11.: Die Leitung legt Spiele an, bearbeitet und löscht sie.
+	const leitung = $derived(demo.rolle === 'leitung');
+	let neuOffen = $state(false);
 
 	let suche = $state('');
 	let ort = $state<'alle' | 'drinnen' | 'draussen'>('alle');
-	let alter = $state<'alle' | '6' | '9' | '12'>('alle');
-	let dauer = $state<'alle' | '15' | '30'>('alle');
-	let offen = $state<string | null>(null);
+	/* Frei eingebbar statt fester Stufen (User 30.11.); leer = egal. */
+	let alter = $state<number | null>(null);
+	let dauer = $state<number | null>(null);
+	const zahl = (z: number | null | undefined) => (typeof z === 'number' && z > 0 ? z : null);
+	/* Entwurfsrunde 30.11.: nur die gemerkten Spiele zeigen (Lesezeichen am Gerät). */
+	let nurGemerkt = $state(false);
+	const gemerktZahl = $derived(anzahlGemerkt());
+
+	/* Sortierung (User 30.11.): kompaktes Menü statt eines weiteren Auswahlfelds. */
+	let sortierung = $state<SpielSortierung>('sammlung');
+	let absteigend = $state(false);
+	const SORTIERUNG: { wert: SpielSortierung; text: string; auf: string; ab: string }[] = [
+		{ wert: 'sammlung', text: 'Unsere Reihenfolge', auf: 'Wie in der Sammlung', ab: 'Umgekehrt' },
+		{ wert: 'name', text: 'Name', auf: 'A bis Z', ab: 'Z bis A' },
+		{ wert: 'dauer', text: 'Dauer', auf: 'Kürzeste zuerst', ab: 'Längste zuerst' },
+		{ wert: 'alter', text: 'Alter', auf: 'Jüngste zuerst', ab: 'Älteste zuerst' }
+	];
+	const sortAktiv = $derived(SORTIERUNG.find((s) => s.wert === sortierung) ?? SORTIERUNG[0]);
+	const sortText = $derived(
+		sortierung === 'sammlung' && !absteigend
+			? 'Sortieren'
+			: `${sortAktiv.text}: ${absteigend ? sortAktiv.ab : sortAktiv.auf}`
+	);
 
 	const treffer = $derived(
-		filterSpiele(spiele, {
-			suche,
-			ort: ort === 'alle' ? null : ort,
-			alter: alter === 'alle' ? null : Number(alter),
-			maxDauer: dauer === 'alle' ? null : Number(dauer)
-		})
+		sortiereSpiele(
+			filterSpiele(demo.spiele, {
+				suche,
+				ort: ort === 'alle' ? null : ort,
+				alter: zahl(alter),
+				maxDauer: zahl(dauer)
+			}).filter((s) => !nurGemerkt || istGemerkt(s.id)),
+			sortierung,
+			absteigend
+		)
 	);
-	const ortText = { drinnen: 'drinnen', draussen: 'draußen', beides: 'drinnen & draußen' };
+
+	/*
+	 * „Überrasch mich“ (User 28.11.): Ein Würfel rollt, dann rückt ein
+	 * zufälliges Spiel aus den aktuellen Treffern ins Bild, leuchtet einmal
+	 * kurz und bekommt den Fokus auf seinen Link (seit Paket 4 öffnet die
+	 * Karte die Detailseite). Nie zweimal dasselbe hintereinander. Ohne
+	 * Bewegung geht es sofort.
+	 */
+	let rollt = $state(false);
+	let gezogen = $state<string | null>(null);
+	let vorschlag = $state('');
+	async function ueberraschen() {
+		if (rollt || treffer.length === 0) return;
+		const auswahl = treffer.length > 1 ? treffer.filter((s) => s.id !== gezogen) : treffer;
+		const spiel = auswahl[Math.floor(Math.random() * auswahl.length)];
+		const still = ruhig();
+		if (!still) {
+			rollt = true;
+			await new Promise((r) => setTimeout(r, 650));
+			rollt = false;
+		}
+		gezogen = null;
+		await tick();
+		gezogen = spiel.id;
+		vorschlag = `Wie wär’s mit „${spiel.titel}“?`;
+		const karte = document.getElementById(`spiel-${spiel.id}`);
+		// Mittig statt oben (User 30.11.): sonst verschwindet die Karte unter der Kopfleiste.
+		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+		karte?.querySelector<HTMLElement>('h2 a')?.focus({ preventScroll: true });
+	}
 </script>
 
 <svelte:head><title>Spielesammlung · Jungschar-Hub</title></svelte:head>
@@ -27,14 +95,23 @@
 <SeitenKopf
 	titel="Spielesammlung"
 	untertitel="Unsere eigenen Spiele für Gruppenstunde, Lager und Pfarrfest."
-/>
+>
+	{#snippet aktionen()}
+		{#if leitung}
+			<Knopf onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Spiel anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
+</SeitenKopf>
+{#if leitung}<SpielFormular bind:offen={neuOffen} />{/if}
 
 <div class="filter">
 	<label class="suche">
 		<span class="unsichtbar">Spiele durchsuchen</span>
 		<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
 	</label>
-	<!-- Rework P11 (Review B2): drei kompakte Auswahlfelder in einer Zeile, die umbricht. -->
+	<!-- Rework P11 (Review B2): kompakte Felder in einer Zeile, die umbricht. Alter und Dauer frei (User 30.11.), dazu das Sortier-Menü. -->
 	<div class="auswahl">
 		<label>
 			<span>Ort</span>
@@ -44,85 +121,116 @@
 				<option value="draussen">Draußen</option>
 			</select>
 		</label>
-		<label>
+		<label class="zahl">
 			<span>Alter</span>
-			<select bind:value={alter}>
-				<option value="alle">Jedes Alter</option>
-				<option value="6">6 Jahre</option>
-				<option value="9">9 Jahre</option>
-				<option value="12">12 Jahre</option>
-			</select>
+			<input
+				type="number"
+				inputmode="numeric"
+				min="3"
+				max="99"
+				placeholder="egal"
+				bind:value={alter}
+			/>
 		</label>
-		<label>
-			<span>Dauer</span>
-			<select bind:value={dauer}>
-				<option value="alle">Jede Dauer</option>
-				<option value="15">bis 15 Min</option>
-				<option value="30">bis 30 Min</option>
-			</select>
+		<label class="zahl">
+			<span>Dauer bis</span>
+			<input
+				type="number"
+				inputmode="numeric"
+				min="1"
+				max="240"
+				step="5"
+				placeholder="egal"
+				bind:value={dauer}
+			/>
+			<span class="einheit">Min</span>
 		</label>
+		<MehrMenue
+			bezeichnung="Sortieren"
+			text={sortText}
+			icon="arrow-up-down"
+			eintraege={[]}
+			abschnitte={[
+				{
+					abschnitt: 'Sortieren nach',
+					wahl: SORTIERUNG.map((s) => ({
+						text: s.text,
+						gewaehlt: s.wert === sortierung,
+						aktion: () => (sortierung = s.wert)
+					}))
+				},
+				{
+					abschnitt: 'Reihenfolge',
+					wahl: [
+						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+					]
+				}
+			]}
+		/>
 	</div>
 </div>
 
-<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+<div class="anzahl-zeile">
+	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+	<button
+		type="button"
+		class={['gemerkt-filter', { an: nurGemerkt }]}
+		aria-pressed={nurGemerkt}
+		onclick={() => (nurGemerkt = !nurGemerkt)}
+	>
+		<Icon name="bookmark" groesse={18} />
+		Gemerkt{#if gemerktZahl > 0}<span class="zahl">{gemerktZahl}</span>{/if}
+	</button>
+	{#if treffer.length > 1}
+		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
+			<svg class={['wuerfel', { rollt }]} viewBox="0 0 24 24" aria-hidden="true">
+				<rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+				<circle cx="8.5" cy="8.5" r="1.4" />
+				<circle cx="15.5" cy="8.5" r="1.4" />
+				<circle cx="12" cy="12" r="1.4" />
+				<circle cx="8.5" cy="15.5" r="1.4" />
+				<circle cx="15.5" cy="15.5" r="1.4" />
+			</svg>
+			Überrasch mich
+		</button>
+	{/if}
+</div>
+<p class="unsichtbar" aria-live="polite">{vorschlag}</p>
 
 {#if treffer.length === 0}
-	<Leer
-		titel="Kein Spiel gefunden"
-		text="Probier einen anderen Filter oder ein anderes Suchwort."
-	/>
+	{#if nurGemerkt && gemerktZahl === 0}
+		<Leer
+			titel="Noch nichts gemerkt"
+			text="Tipp bei einem Spiel auf das Lesezeichen, dann findest du es hier wieder."
+		/>
+	{:else}
+		<Leer
+			titel="Kein Spiel gefunden"
+			text="Probier einen anderen Filter oder ein anderes Suchwort."
+		/>
+	{/if}
 {:else}
 	<ul class="spiele">
 		{#each treffer as s (s.id)}
-			<li class="karte">
-				<div class="oben">
-					<!-- Kleines Bild für den Ort: Haus (drinnen), Baum (draußen) oder beides. -->
-					<span class="ortbild {s.ort}" aria-hidden="true">
-						{#if s.ort !== 'draussen'}<Icon name="start" groesse={22} />{/if}
-						{#if s.ort !== 'drinnen'}<Icon name="tree-pine" groesse={22} />{/if}
-					</span>
-					<div class="kopf">
-						{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
-						<h2>{s.titel}</h2>
-						<p class="kurz">{s.kurz}</p>
-					</div>
+			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
+				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
+				<div class="bild">
+					<SpielBild spiel={s} />
+					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
 				</div>
-				<ul class="eckdaten" aria-label="Eckdaten">
-					<li>{s.alterVon}–{s.alterBis} J.</li>
-					<li>{ortText[s.ort]}</li>
-					<li>{s.dauer} Min</li>
-					<li>{s.gruppe}</li>
-				</ul>
-				<button
-					type="button"
-					class="aufklappen"
-					aria-expanded={offen === s.id}
-					onclick={() => (offen = offen === s.id ? null : s.id)}
-				>
-					{offen === s.id ? 'Weniger anzeigen' : 'So geht’s'}
-				</button>
-				{#if offen === s.id}
-					<div class="details">
-						<p>{s.ablauf}</p>
-						{#if s.regeln?.length}
-							<dl class="regeln">
-								{#each s.regeln as r (r.titel)}
-									<dt>{r.titel}</dt>
-									<dd>{r.text}</dd>
-								{/each}
-							</dl>
-						{/if}
-						<p><strong>Material:</strong> {s.material.join(', ')}</p>
-					</div>
-				{/if}
+				<div class="merkplatz"><MerkKnopf id={s.id} titel={s.titel} /></div>
+				{#if leitung}<div class="menueplatz"><SpielMenue spiel={s} /></div>{/if}
+				<div class="koerper">
+					<!-- Paket 4: Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). -->
+					<h2><a href={resolve('/spiele/[id]', { id: s.id })}>{s.titel}</a></h2>
+					<p class="kurz">{s.kurz}</p>
+					<SpielEckdaten spiel={s} />
+				</div>
 			</li>
 		{/each}
 	</ul>
 {/if}
-
-<div class="offiziell">
-	<OffiziellLink name="Spieledatenbank der Jungschar" url="https://spiele.wien.jungschar.at/" />
-</div>
 
 <style>
 	.filter {
@@ -148,8 +256,155 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 	}
-	.anzahl {
+	.anzahl-zeile {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-3);
 		margin: 0 0 var(--abstand-2);
+	}
+	.ueberraschen {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.ueberraschen:hover {
+		background: var(--farbe-petrol-50);
+	}
+	.ueberraschen:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
+	}
+	.wuerfel {
+		width: 20px;
+		height: 20px;
+		flex: none;
+	}
+	.wuerfel rect {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+	}
+	.wuerfel circle {
+		fill: currentColor;
+	}
+	/* Der Würfel im Knopf kullert, der Knopf selbst bleibt stehen. */
+	.wuerfel.rollt {
+		animation: wuerfeln 0.65s cubic-bezier(0.3, 0, 0.3, 1);
+	}
+	@keyframes wuerfeln {
+		0% {
+			transform: rotate(0) scale(1);
+		}
+		30% {
+			transform: rotate(200deg) scale(0.8);
+		}
+		70% {
+			transform: rotate(330deg) scale(1.1);
+		}
+		100% {
+			transform: rotate(360deg) scale(1);
+		}
+	}
+	/* Das gezogene Spiel leuchtet einmal kurz auf. */
+	.karte.gezogen {
+		animation: gezogen 1.6s ease-out;
+	}
+	@keyframes gezogen {
+		0%,
+		15% {
+			box-shadow:
+				0 0 0 3px var(--farbe-gelb),
+				0 0 0 10px rgb(253 198 56 / 0.25);
+		}
+		100% {
+			box-shadow:
+				0 0 0 3px transparent,
+				0 0 0 14px transparent;
+		}
+	}
+	/* Die ganze Karte ist die Klickfläche des Titel-Links; nichts bewegt sich. */
+	.karte {
+		position: relative;
+		transition: box-shadow 0.15s ease;
+	}
+	.karte:hover,
+	.karte:has(h2 a:focus-visible) {
+		box-shadow: 0 0 0 2px var(--akzent);
+	}
+	h2 a {
+		color: inherit;
+		text-decoration: none;
+	}
+	h2 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-gross);
+	}
+	h2 a:focus-visible {
+		outline: none;
+	}
+	.gemerkt-filter {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		margin-left: auto;
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.gemerkt-filter:hover {
+		background: var(--farbe-petrol-50);
+	}
+	.gemerkt-filter.an {
+		background: var(--navigation);
+		border-color: var(--navigation);
+		color: #fff;
+	}
+	.gemerkt-filter.an :global(svg) {
+		fill: currentColor;
+	}
+	.gemerkt-filter:focus-visible {
+		outline: 2px solid var(--akzent-text);
+		outline-offset: 2px;
+	}
+	.gemerkt-filter .zahl {
+		min-width: 20px;
+		padding: 0 6px;
+		border-radius: var(--radius-pille);
+		background: var(--farbe-gelb);
+		color: #3b2a00;
+		font-size: 12px;
+		text-align: center;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wuerfel.rollt,
+		.karte.gezogen {
+			animation: none;
+		}
+	}
+	.anzahl {
+		margin: 0;
 		font-size: 14px;
 		color: var(--text-leise);
 	}
@@ -165,51 +420,73 @@
 			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 			gap: var(--abstand-4);
 		}
-		/*
-		 * Zugeklappt sind die Karten einer Reihe gleich hoch (Sichtung 16.11.). Ist eine
-		 * Anleitung offen, behält jede Karte ihre eigene Höhe, damit die Nachbarn nicht
-		 * mitwachsen.
-		 */
-		.spiele:has(.details) {
-			align-items: start;
-		}
 	}
 	.karte {
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
 	}
-	.oben {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-3);
+	.bild {
+		position: relative;
+		aspect-ratio: 16 / 7;
 	}
-	.ortbild {
-		flex: none;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 2px;
-		min-width: 48px;
-		height: 48px;
-		padding: 0 var(--abstand-2);
-		border-radius: var(--radius-mittel);
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
+	.merkplatz {
+		position: absolute;
+		top: 4px;
+		right: 4px;
 	}
-	.ortbild.draussen,
-	.ortbild.beides {
-		background: var(--erfolg-flaeche);
-		color: var(--erfolg);
+	/* ⋯ der Leitung: links neben dem Lesezeichen, auf einem hellen Kreis über dem Bild. */
+	.menueplatz {
+		position: absolute;
+		z-index: 2;
+		top: 4px;
+		right: 52px;
 	}
-	.kopf {
+	.menueplatz :global(.ausloeser) {
+		background: rgb(255 255 255 / 0.92);
+		border-radius: 50%;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+	}
+	.koerper {
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-1);
+		gap: var(--abstand-2);
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+	}
+	/* Am Handy eine kompakte Zeile: Bild links, Text rechts. */
+	@media (max-width: 559px) {
+		.karte {
+			flex-direction: row;
+		}
+		.bild {
+			flex: none;
+			width: 104px;
+			aspect-ratio: auto;
+		}
+		.bild .klassiker {
+			display: none;
+		}
+		.merkplatz {
+			top: auto;
+			bottom: 2px;
+		}
+		.menueplatz {
+			top: 2px;
+			right: 2px;
+		}
+		.menueplatz :global(.ausloeser) {
+			background: none;
+			box-shadow: none;
+		}
+		.koerper {
+			padding: var(--abstand-3) 48px var(--abstand-3) var(--abstand-3);
+		}
+		h2 {
+			font-size: var(--text-h3);
+		}
 	}
 	.auswahl {
 		display: flex;
@@ -224,7 +501,8 @@
 		font-weight: 700;
 		color: var(--text-leise);
 	}
-	.auswahl select {
+	.auswahl select,
+	.auswahl input {
 		font: inherit;
 		font-weight: 700;
 		min-height: 44px;
@@ -234,12 +512,29 @@
 		background: var(--flaeche);
 		color: var(--text);
 	}
+	.auswahl input {
+		width: 5.5em;
+		text-align: center;
+		/* Ohne Pfeilknöpfe: Im schmalen Feld verdecken sie sonst die Zahl. */
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+	.auswahl input::-webkit-inner-spin-button,
+	.auswahl input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.einheit {
+		font-weight: 400;
+	}
 	.klassiker {
-		align-self: flex-start;
+		position: absolute;
+		top: 12px;
+		left: 0;
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		padding: 3px var(--abstand-2);
-		border-radius: var(--radius-pille);
+		padding: 3px var(--abstand-3);
+		border-radius: 0 var(--radius-pille) var(--radius-pille) 0;
 		background: var(--hinweis);
 	}
 	h2 {
@@ -251,61 +546,5 @@
 	.kurz {
 		margin: 0;
 		color: var(--text-leise);
-	}
-	.eckdaten {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1);
-	}
-	.eckdaten li {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		padding: var(--abstand-1) var(--abstand-2);
-		border-radius: var(--radius-pille);
-		background: var(--akzent-hell);
-		color: var(--navigation);
-	}
-	.aufklappen {
-		align-self: flex-start;
-		/* Der Knopf sitzt unten, so stehen die Knöpfe einer Reihe auf einer Linie. */
-		margin-top: auto;
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border-radius: var(--radius-knopf);
-		border: 1.5px solid var(--akzent);
-		background: var(--flaeche);
-		color: var(--akzent);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.details {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-		border-top: 1px solid var(--farbe-linie);
-		padding-top: var(--abstand-3);
-	}
-	.details p {
-		margin: 0;
-		line-height: 1.6;
-	}
-	.regeln {
-		display: grid;
-		gap: var(--abstand-1);
-		margin: 0;
-	}
-	.regeln dt {
-		font-weight: 700;
-	}
-	.regeln dd {
-		margin: 0 0 var(--abstand-2);
-		line-height: 1.6;
-	}
-	.offiziell {
-		padding-top: var(--abstand-5);
 	}
 </style>

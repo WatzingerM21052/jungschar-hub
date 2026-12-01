@@ -3,6 +3,7 @@
  * und Helfer, ohne Svelte-Zustand, damit sie ohne Browser testbar sind.
  */
 import type { AllergenId } from '../allergene';
+import type { MinisSchnappschuss } from '../minis/schnappschuss';
 
 /**
  * Stufe einer Person mit Leitungsrolle (Spez. §1). `minis` = nur
@@ -212,6 +213,14 @@ export type Einwilligung = {
 	 */
 	fotoSeiten?: Partial<Record<FotoSeite, FotoSeitenStand>>;
 	/**
+	 * Einwilligung „Foto zum Erkennen“ je Seite (D5, Prüfliste F5): eigene
+	 * Einwilligung, unabhängig von F1–F7. Ein Eintrag heißt „eingeschaltet
+	 * seit `am`“. Ein Widerruf entfernt den Eintrag und löscht das Foto
+	 * (`Kind.erkennungsFoto`) sofort. Wer entscheidet, regelt `fotoRegel`;
+	 * was gilt, `erkennungWirksam` (`verwaltung/erkennungsfoto.ts`).
+	 */
+	erkennung?: Partial<Record<FotoSeite, { am: string }>>;
+	/**
 	 * Letztes Widerrufsdatum je Art, unabhängig von einer späteren erneuten
 	 * Zustimmung (Fix-Runde I1, Paket 5d Schutzregel für Papier-Erklärungen):
 	 * Eine erneute Zustimmung ersetzt den Eintrag oben und verliert damit sein
@@ -288,6 +297,14 @@ export type Kind = {
 	/** Nur mit eigenem Konto: was die Eltern sehen, Standard „alles“ (Spez. §4.3). */
 	sichtbarFuerEltern?: 'alles' | 'zustimmungen';
 	einwilligung: Einwilligung;
+	/**
+	 * Foto zum Erkennen (D5, Prüfliste F5): nur von der Familie, im Browser
+	 * quadratisch auf höchstens 256 × 256 verkleinert, als JPEG-Daten-URL
+	 * ohne Metadaten. Sichtbar nur über `erkennungsFoto` (wirksame
+	 * Einwilligung, Familie und Gruppenleitung des Kindes). Testversion: lebt
+	 * nur im Speicher, wie alle Daten.
+	 */
+	erkennungsFoto?: { bild: string; am: string };
 	/**
 	 * Unterschriebene Papier-Erklärungen (Spez. §4.4, Paket 5b Task 1): auch
 	 * ein abgelöster, älterer Nachweis derselben Art bleibt hier als Beleg
@@ -442,7 +459,11 @@ export type ProtokollAktion =
 	| 'uebergabe-zugestimmt'
 	| 'admin-ernannt'
 	| 'minis-vergeben'
-	| 'minis-entzogen';
+	| 'minis-entzogen'
+	/** Archiv (28.11.) */
+	| 'termin-geloescht'
+	| 'gruppeninfo-zurueckgezogen'
+	| 'fundstueck-ausgetragen';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -608,6 +629,10 @@ export type KindSchnappschuss = {
 	wechsel: Wechselanfrage[];
 	/** Einteilungen (per `id`), in denen das Kind stand. */
 	einteilungen: string[];
+	/** Alle Minis-Daten des Kindes (Review P9f2b Block 4 W1); fehlt bei älteren Einträgen. */
+	minis?: MinisSchnappschuss;
+	/** Archiv (28.11.): gelöschte Termine mit dem Kind in `fuer` bzw. Anwesenheit; fehlt bei älteren. */
+	archivTermine?: { terminId: string; fuer: boolean; da: boolean }[];
 };
 
 /** Gelöscht, aber 30 Tage wiederherstellbar (Spez. §5). */

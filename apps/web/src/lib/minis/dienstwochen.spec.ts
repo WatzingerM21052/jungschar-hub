@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	darfUebernehmen,
 	dientBei,
+	ferienHinweise,
+	ferienHinweisText,
+	ferienLast,
 	ersatzMeldungen,
 	gottesdiensteDerWoche,
+	teamNummern,
+	teamReihenfolge,
 	teamsBilden,
 	teamZielGroesse,
 	kannMelden,
@@ -181,6 +186,30 @@ describe('Vorschlag', () => {
 		expect(neu.wochen[0].minis).toContain('m2');
 	});
 
+	it('P9f1: mit `zaehlung` zählt, wer wirklich da war, statt der Wochen', () => {
+		// Laut Wochen waren m5–m8 gerade dran; abgehakt waren sie aber kaum da.
+		const bisher: Dienstwoche[] = [
+			{
+				id: 'dw-alt',
+				beginn: sonntag,
+				minis: ['m1', 'm5', 'm6', 'm7', 'm8'],
+				veroeffentlicht: true
+			}
+		];
+		const zaehlung = new Map(zwoelf.map((m) => [m.id, 3]));
+		for (const id of ['m5', 'm6', 'm7', 'm8']) zaehlung.set(id, 0);
+		const mit = teamsBilden(zwoelf, bisher, zaehlung);
+		// Wer am wenigsten gedient hat, kommt ins Team, das zuerst dran ist.
+		for (const id of ['m5', 'm6', 'm7', 'm8']) expect(mit[0]).toContain(id);
+		// Ohne `zaehlung` wie bisher: Sie waren laut Plan gerade dran, also hinten.
+		const ohne = teamsBilden(zwoelf, bisher);
+		for (const id of ['m5', 'm6', 'm7', 'm8']) expect(ohne[0]).not.toContain(id);
+		// `vorschlag` reicht die Zählung durch.
+		expect(vorschlag({ minis: zwoelf, bisher, ab: sonntag, wochen: 2, zaehlung }).teams).toEqual(
+			mit
+		);
+	});
+
 	it('Woche für alle (z. B. Weihnachten): keine Einteilung, kein Hinweis, zählt nicht als Einsatz', () => {
 		const mit = vorschlag({ minis: zwoelf, ab: sonntag, wochen: 3, alleWochen: ['2026-11-25'] });
 		expect(mit.wochen[1]).toMatchObject({ beginn: '2026-11-22', minis: [], alle: true });
@@ -279,5 +308,152 @@ describe('Vertretung je Gottesdienst', () => {
 				zeitraum: { miniId: 'm9', von: '2026-11-15', bis: '2026-11-22' }
 			})
 		).toEqual([]);
+	});
+});
+
+describe('teamNummern (P9f2b §0b.2)', () => {
+	const w = (id: string, beginn: string, minis: string[], alle = false): Dienstwoche => ({
+		id,
+		beginn,
+		minis,
+		veroeffentlicht: true,
+		...(alle ? { alle } : {})
+	});
+	it('gleiche Minis-Menge, gleiche Nummer, in der Reihenfolge des ersten Auftretens', () => {
+		const n = teamNummern([
+			w('c', '2026-11-29', ['b', 'a']),
+			w('a', '2026-11-15', ['a', 'b']),
+			w('b', '2026-11-22', ['c', 'd'])
+		]);
+		expect([...n.entries()].sort()).toEqual([
+			['a', 1],
+			['b', 2],
+			['c', 1]
+		]);
+	});
+	it('Wochen für alle bekommen keine Nummer', () => {
+		const n = teamNummern([w('a', '2026-11-15', ['a']), w('x', '2026-11-22', [], true)]);
+		expect(n.has('x')).toBe(false);
+		expect(n.get('a')).toBe(1);
+	});
+	it('P9f2c Review: eingefrorene Nummern sind vergeben, neue Teams zählen dahinter', () => {
+		const n = teamNummern([
+			{ ...w('a', '2026-11-15', ['a']), team: 1 },
+			{ ...w('b', '2026-11-22', ['b']), team: 2 },
+			w('c', '2026-11-29', ['x', 'y']),
+			w('d', '2026-12-06', ['a'])
+		]);
+		expect(n.get('c')).toBe(3);
+		// Gleiche Menge wie ein eingefrorenes Team: dessen Nummer.
+		expect(n.get('d')).toBe(1);
+	});
+	it('P9f2c Review: leere Woche zählt auch eingefroren nicht als Team', () => {
+		const n = teamNummern([{ ...w('a', '2026-11-15', []), team: 3 }]);
+		expect(n.has('a')).toBe(false);
+	});
+});
+
+describe('P9f2b: gerechte Reihenfolge in den Ferien', () => {
+	const teams = [['a'], ['b'], ['c']];
+	const wochen = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'];
+	it('ohne Ferienwochen und mit nur einem Team bleibt die Reihenfolge', () => {
+		expect(teamReihenfolge({ teams, wochen, ferienWochen: new Set() })).toEqual([0, 1, 2]);
+		expect(teamReihenfolge({ teams: [['a']], wochen, ferienWochen: new Set(['w2']) })).toEqual([0]);
+	});
+	it('nur eine Ferienwoche: das Team mit den wenigsten bisherigen Ferienwochen ist dran', () => {
+		const bisher = new Map([
+			['a', 2],
+			['b', 2],
+			['c', 0]
+		]);
+		// nur Drehungen: c (Index 2) kommt auf Platz 1 → Startteam b
+		expect(
+			teamReihenfolge({ teams, wochen, ferienWochen: new Set(['w2']), ferienBisher: bisher })
+		).toEqual([1, 2, 0]);
+	});
+	it('Gleichstand: die bisherige Reihenfolge', () => {
+		const bisher = new Map([
+			['a', 1],
+			['b', 1],
+			['c', 1]
+		]);
+		expect(
+			teamReihenfolge({ teams, wochen, ferienWochen: new Set(['w2']), ferienBisher: bisher })
+		).toEqual([0, 1, 2]);
+	});
+	it('Sommerferien am Ende: wer bisher mehr hatte, bekommt die kleinere Last', () => {
+		// Wochen 4–8 liegen auf den Plätzen 0, 1, 2, 0, 1 → Last 2, 2, 1.
+		const bisher = new Map([
+			['a', 3],
+			['b', 0],
+			['c', 0]
+		]);
+		const sommer = new Set(['w4', 'w5', 'w6', 'w7', 'w8']);
+		expect(teamReihenfolge({ teams, wochen, ferienWochen: sommer, ferienBisher: bisher })).toEqual([
+			1, 2, 0
+		]);
+	});
+	it('5 Teams: nur Drehungen, der Wechsel bleibt', () => {
+		const fuenf = [['a'], ['b'], ['c'], ['d'], ['e']];
+		const bisher = new Map([
+			['a', 5],
+			['b', 0],
+			['c', 5],
+			['d', 0],
+			['e', 5]
+		]);
+		const r = teamReihenfolge({
+			teams: fuenf,
+			wochen: ['w1', 'w2', 'w3', 'w4', 'w5'],
+			ferienWochen: new Set(['w1', 'w3']),
+			ferienBisher: bisher
+		});
+		expect(r).toEqual([1, 2, 3, 4, 0]); // ein Tausch wie [1, 0, 3, 2, 4] bräche den Wechsel
+	});
+	it('Last je Team im Entwurf, Wochen für alle zählen nicht, Hinweis über dem fairen Anteil', () => {
+		const w = [
+			{ id: 'dw-1', beginn: '2027-02-07' },
+			{ id: 'dw-2', beginn: '2027-02-14' },
+			{ id: 'dw-3', beginn: '2027-02-21', alle: true },
+			{ id: 'dw-4', beginn: '2027-02-28' }
+		];
+		const ferien = new Set(['2027-02-14', '2027-02-21', '2027-02-28']);
+		const last = ferienLast({ 'dw-1': 0, 'dw-2': 1, 'dw-4': 1 }, w, ferien, 2);
+		expect(last).toEqual([0, 2]);
+		expect(ferienHinweise(last)).toEqual([{ team: 1, ferien: 2, von: 2 }]);
+		expect(ferienHinweise([2, 2])).toEqual([]);
+		expect(ferienHinweise([3, 1])).toEqual([{ team: 0, ferien: 3, von: 4 }]);
+		expect(ferienHinweisText({ team: 1, ferien: 3, von: 4 })).toBe(
+			'Team 2 hat 3 von 4 Ferienwochen'
+		);
+	});
+	it('vorschlag ordnet die Teams nach den Ferien; eine Woche für alle zählt nicht', () => {
+		const minis = Array.from({ length: 10 }, (_, i) => ({
+			id: `m${i}`,
+			name: `M${i}`,
+			obermini: false
+		}));
+		const ohne = vorschlag({ minis, ab: '2027-02-07', wochen: 4 });
+		const [t0, t1] = ohne.teams;
+		const bisher = new Map(t1.map((id) => [id, 3]));
+		const ferien = new Set(['2027-02-14']); // Woche 2: ohne Ferien wäre Team 2 dran
+		const mit = vorschlag({
+			minis,
+			ab: '2027-02-07',
+			wochen: 4,
+			ferienWochen: ferien,
+			ferienBisher: bisher
+		});
+		expect(mit.teams).toEqual([t1, t0]);
+		expect(mit.wochen[1].minis).toEqual(t0);
+		const alle = vorschlag({
+			minis,
+			ab: '2027-02-07',
+			wochen: 4,
+			alleWochen: ['2027-02-14'],
+			ferienWochen: ferien,
+			ferienBisher: bisher
+		});
+		expect(alle.teams).toEqual([t0, t1]);
 	});
 });

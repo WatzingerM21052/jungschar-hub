@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { demo, gruppenCodeErzeugen } from '#lib/demo/zustand.svelte.ts';
 	import { kopieren } from '#lib/kopieren.ts';
@@ -29,14 +31,20 @@
 </script>
 
 <section class="karte" aria-labelledby="code-{uid}">
-	<h3 id="code-{uid}">Anmeldung mit Gruppen-Code</h3>
-	<p class="erklaerung">
-		Eltern geben den Code in der App ein und melden ihr Kind selbst an. Du bestätigst danach.
-	</p>
+	<!-- User 30.11.: Erklärsätze hinter ⓘ, damit die Seite ruhig bleibt. -->
+	<div class="titelzeile">
+		<h3 id="code-{uid}">Anmeldung mit Gruppen-Code</h3>
+		<Erklaerung
+			titel="Anmeldung mit Gruppen-Code"
+			text="Eltern geben den Code in der App ein und melden ihr Kind selbst an. Du bestätigst danach."
+		/>
+	</div>
 
 	{#if !eintrag}
 		<div class="knoepfe">
-			<Knopf variante="haupt" onclick={erzeugen}>Code erzeugen</Knopf>
+			<ErfolgKnopf art="erzeugen" ansage="Code erzeugt" variante="haupt" onaktion={erzeugen}
+				>Code erzeugen</ErfolgKnopf
+			>
 		</div>
 	{:else}
 		<div class={['code', { abgelaufen: !gueltig }]}>
@@ -51,10 +59,17 @@
 		</div>
 		<div class="knoepfe">
 			{#if gueltig}
-				<Knopf onclick={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</Knopf>
+				<ErfolgKnopf
+					art="kopieren"
+					zuerst
+					pruefen={() => !!navigator.clipboard}
+					onaktion={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</ErfolgKnopf
+				>
 				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erzeugen</Knopf>
 			{:else}
-				<Knopf variante="haupt" onclick={erzeugen}>Neuen Code erzeugen</Knopf>
+				<ErfolgKnopf ansage="Neuer Code erzeugt" variante="haupt" onaktion={erzeugen}
+					>Neuen Code erzeugen</ErfolgKnopf
+				>
 			{/if}
 		</div>
 	{/if}
@@ -63,6 +78,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
+	rueckmeldung="erzeugen"
 	titel="Neuen Code erzeugen?"
 	bestaetigenText="Neuen Code erzeugen"
 	onbestaetigen={erzeugen}
@@ -86,10 +102,10 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 	}
-	.erklaerung {
-		margin: 0;
-		color: var(--text-leise);
-		line-height: 1.5;
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	.code {
 		display: flex;

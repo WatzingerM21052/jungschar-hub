@@ -22,8 +22,10 @@ import {
 	kannMelden,
 	uebernahmeMoeglich,
 	type Dienstwoche,
-	type Vertretung
+	type Vertretung,
+	type Zeitraum
 } from '../minis/dienstwochen';
+import { abschiedsZeitraeume, istAusgeschieden } from '../minis/abschied';
 import { darfMinisFuehren } from '../verwaltung/rechte';
 import { meineMiniIds } from './familie.svelte';
 import {
@@ -35,8 +37,19 @@ import {
 } from './minis';
 import { demo, demoJetzt, neueId, type Umkehr } from './zustand.svelte';
 
-/** Die Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen). */
-export const alleMinis = () => minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
+const heute = () => jetztLokal().slice(0, 10);
+
+/**
+ * Aktive Minis aus dem Demo-Zustand (Kinder der Gruppe Minis mit Merkmalen).
+ * P9f2b §3.3: ohne Ausgeschiedene ab ihrem Tag. Für Auswahl und Zählung
+ * (Teams, Vorschläge, Proben-Stand, Ferien-Familien).
+ */
+export const alleMinis = () =>
+	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien, heute());
+
+/** P9f2b: alle Minis mit Ehemaligen, für Namen, Verlauf, Ehemalige und Dankesblatt. */
+export const alleMinisMitEhemaligen = () =>
+	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
 
 /** Die Gottesdienste aus dem Kalender des Demo-Zustands, ohne abgesagte. */
 export const alleGottesdienste = (): PlanGottesdienst[] =>
@@ -52,9 +65,28 @@ export function darfPlanFuehren(): boolean {
 	return !!ich && darfMinisFuehren(ich);
 }
 
-/** Ist das ein eigener Mini des angemeldeten Kontos? Nie in der Leitungsansicht. */
-const istMeinMini = (kindId: string | undefined) =>
+/**
+ * Eigenes Mini-Kind des angemeldeten Kontos, auch ehemalig (P9f2b): nur zum
+ * Ansehen (Status, Verlauf, Dankesblatt). Nie in der Leitungsansicht.
+ */
+export const istMeinKind = (kindId: string | undefined): boolean =>
 	!!kindId && demo.rolle !== 'leitung' && meineMiniIds().includes(kindId);
+
+/**
+ * Eigener aktiver Mini: für alle Aktionen (melden, antworten, Zeiträume).
+ * P9f2b §3.3: Ausgeschiedene ab ihrem Tag nicht mehr.
+ */
+export const istMeinMini = (kindId: string | undefined): boolean =>
+	istMeinKind(kindId) && !istAusgeschieden(demo.minisMerkmale[kindId!], heute());
+
+/**
+ * Zeiträume „kann nicht“ plus Abschiede ab ihrem Tag (P9f2b §3.3): für alles,
+ * was nach Verfügbarkeit fragt (Vorschlag, Vertretung, Extra-Dienste).
+ */
+export const planZeitraeume = (): Zeitraum[] => [
+	...demo.zeitraeume,
+	...abschiedsZeitraeume(demo.minisMerkmale)
+];
 
 const vertretung = (id: string) => demo.vertretungen.find((v) => v.id === id);
 const woche = (id: string): Dienstwoche | undefined =>
@@ -145,7 +177,7 @@ export function vertretungUebernehmen(vertretungId: string, kindId: string): Umk
 			woche: w,
 			gottesdienst: g,
 			vertretungen: demo.vertretungen,
-			zeitraeume: demo.zeitraeume
+			zeitraeume: planZeitraeume()
 		})
 	)
 		return null;
@@ -187,7 +219,7 @@ export function vertretungBestaetigen(vertretungId: string): Umkehr | null {
 			woche: w,
 			gottesdienst: g,
 			vertretungen: demo.vertretungen,
-			zeitraeume: demo.zeitraeume
+			zeitraeume: planZeitraeume()
 		})
 	)
 		return null;
@@ -229,7 +261,7 @@ export function eintragenMoeglich(vertretungId: string, kindId: string): boolean
 		woche: w,
 		gottesdienst: g,
 		vertretungen: demo.vertretungen,
-		zeitraeume: demo.zeitraeume
+		zeitraeume: planZeitraeume()
 	});
 }
 
@@ -248,7 +280,7 @@ export function eintragenHinderung(vertretungId: string, kindId: string): string
 	if (!alleMinis().some((m) => m.id === kindId)) return 'kein Mini';
 	if (v.von === kindId) return 'hat sich abgemeldet';
 	if (dientBei(w, g.id, demo.vertretungen).includes(kindId)) return 'ist schon eingeteilt';
-	if (verhindertAm(demo.zeitraeume, kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
+	if (verhindertAm(planZeitraeume(), kindId, g.start.slice(0, 10))) return 'kann an dem Tag nicht';
 	return 'ist beim Gottesdienst schon verplant';
 }
 
@@ -301,11 +333,17 @@ export function ersatzVorschau(kindId: string, von: string, bis: string): Vertre
  * (E-P9-5). Die Umkehr entfernt den Zeitraum und die noch nicht übernommenen
  * automatischen Meldungen.
  */
-export function zeitraumEintragen(kindId: string, von: string, bis: string): Umkehr | null {
+export function zeitraumEintragen(
+	kindId: string,
+	von: string,
+	bis: string,
+	/** P9f2b: Markierung, wenn der Zeitraum aus einer Ferien-Abfrage kommt. */
+	ausAbfrage?: string
+): Umkehr | null {
 	if (!darfZeitraum(kindId) || !istTag(von) || !istTag(bis) || von > bis) return null;
 	const neu = ersatzVorschau(kindId, von, bis);
 	const id = neueId('z');
-	demo.zeitraeume.push({ id, miniId: kindId, von, bis });
+	demo.zeitraeume.push({ id, miniId: kindId, von, bis, ...(ausAbfrage ? { ausAbfrage } : {}) });
 	demo.vertretungen.push(...neu);
 	const neueIds = neu.map((v) => v.id);
 	return () => {

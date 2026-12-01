@@ -108,6 +108,36 @@
 	--erfolg-rand: #b9dbbb;
 
 	/*
+	 * Minis-Seiten „mehr Leben“ (P9f2c Teil B): Inhalt liegt vor dem
+	 * Tageshimmel auf Glas. Die Deckkraft ist in `lib/tageszeit.ts`
+	 * (`GLAS_DECKKRAFT`) und wird in `tageszeit.spec.ts` gegen den dunkelsten
+	 * Ton jeder Tageszeit geprüft (Schrift, leise Schrift, Akzent ≥ 4,5:1).
+	 */
+	--glas: rgba(255, 255, 255, 0.94);
+	--glas-rand: rgba(213, 227, 226, 0.9);
+
+	/*
+	 * Teamfarben der Minis (P9f2c Teil B): Rand der Karte und Avatar. Vier
+	 * Farben, danach beginnt es von vorn; ohne Team neutral. Je Team ein
+	 * dunkles und ein helles Ende für den Avatar-Verlauf: Weiß auf beiden
+	 * ≥ 4,5:1 (geprüft in tokens.spec.ts). Abwesenheit (Verlauf eines Minis):
+	 * Himbeer-Rosa, ≥ 3:1 gegen Weiß. Gold: Ring der Oberminis und Rand der
+	 * Neulinge, ≥ 3:1 gegen Weiß.
+	 */
+	--team-1: #1f7a70;
+	--team-1-hell: #278074;
+	--team-2: #9a5a17;
+	--team-2-hell: #a5621d;
+	--team-3: #5d4797;
+	--team-3-hell: #7b69b8;
+	--team-4: #2d6a9a;
+	--team-4-hell: #3a75a4;
+	--team-ohne: #5f6e70;
+	--team-ohne-hell: #667577;
+	--band-abwesend: #c2536b;
+	--obermini-gold: #a87a12;
+
+	/*
 	 * Liturgische Farben im Minis-Katalog (Rework P9c, Spez. §5): Titelblatt,
 	 * Buchrücken und Wochenstrich. Weiß ist ein Gold-/Cremeton mit dunkler
 	 * Schrift und sichtbarem Rand, nie Weiß auf Weiß. Kontrast Schrift/Fläche
@@ -227,10 +257,89 @@
 	box-sizing: border-box;
 }
 
+/*
+ * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
+ * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
+ * Farbtabelle: oben ein heller Seitenhimmel, dazu ein Ton, den die Szenen
+ * (Dorf, Lagerwiese, Startlandschaft) per color-mix übernehmen. Bewusst hell
+ * auch nachts: Überschriften stehen oft direkt auf dem Seitengrund. Den
+ * dunklen Himmel gibt es nur bei den Minis (Inhalt auf Glas) und später im
+ * Theme „Dunkel“. Registrierte Properties, damit der Wechsel weich überblendet.
+ */
+@property --himmel-ton {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f3f7f6;
+}
+@property --szene-ton {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #ffffff;
+}
+@property --szene-anteil {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: 0%;
+}
+@property --szene-fenster {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f6dc96;
+}
+@property --szene-gestirn {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f8ebc4;
+}
+:root {
+	--himmel-ton: #e7f1f4;
+	--szene-ton: #ffffff;
+	--szene-anteil: 0%;
+	--szene-fenster: #f6dc96;
+	--szene-gestirn: #f8ebc4;
+}
+:root[data-tageszeit='morgen'] {
+	--himmel-ton: #fbe7dc;
+	--szene-ton: #f2b9a6;
+	--szene-anteil: 16%;
+	--szene-gestirn: #fbdcc0;
+}
+:root[data-tageszeit='nachmittag'] {
+	--himmel-ton: #fbf1dc;
+	--szene-ton: #f3d48c;
+	--szene-anteil: 10%;
+}
+:root[data-tageszeit='abend'] {
+	--himmel-ton: #f9e0cf;
+	--szene-ton: #e48d63;
+	--szene-anteil: 22%;
+	--szene-fenster: #ffd07a;
+	--szene-gestirn: #f7c79a;
+}
+:root[data-tageszeit='nacht'] {
+	--himmel-ton: #dfe3f1;
+	--szene-ton: #3e4f78;
+	--szene-anteil: 30%;
+	--szene-fenster: #ffd98a;
+	--szene-gestirn: #eef0f6;
+}
+@media (prefers-reduced-motion: no-preference) {
+	:root {
+		transition:
+			--himmel-ton 2s ease,
+			--szene-ton 2s ease,
+			--szene-anteil 2s ease,
+			--szene-fenster 2s ease,
+			--szene-gestirn 2s ease;
+	}
+}
+
 html,
 body {
 	margin: 0;
-	background: var(--hintergrund);
+	/* Seitenhimmel: oben der Ton der Tageszeit, nach unten in den Seitengrund. */
+	background: linear-gradient(to bottom, var(--himmel-ton) 0, var(--hintergrund) 420px)
+		var(--hintergrund) no-repeat;
 	color: var(--text);
 	font-family: var(--schrift-text);
 	font-size: 16px;
@@ -250,6 +359,54 @@ h1,
 h2,
 h3 {
 	text-wrap: balance;
+}
+
+/*
+ * Aufklapper (User 28.11.: „höchst professionell“): Öffnet sich ein
+ * <details>, blendet der Inhalt weich ein, statt aufzuspringen. Bewusst
+ * ohne Höhen-Animation, die den Inhalt beschneiden müsste (Menüs darin).
+ * Komponenten mit eigener Animation (z. B. ArchivAbschnitt) überschreiben das.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	details[open] > :not(summary) {
+		animation: details-auf 0.22s ease-out;
+	}
+}
+/*
+ * Darüberfahren und Zustandswechsel (User 28.11.): Klickbares wechselt
+ * Farbe, Rahmen und Schatten in 150 ms statt hart. Nur Farben, nie eine
+ * Bewegung. Eigene `transition`-Angaben der Komponenten haben Vorrang.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	a,
+	button,
+	summary {
+		transition-property: color, background-color, border-color, box-shadow, text-decoration-color;
+		transition-duration: 0.15s;
+		transition-timing-function: ease;
+	}
+}
+
+/*
+ * Fehler- und Warnhinweise (role="alert") blenden kurz ein, statt
+ * aufzuspringen – ohne Wackeln, nichts Klickbares bewegt sich nachher.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	[role='alert'] {
+		animation: hinweis-ein 0.2s ease-out;
+	}
+}
+@keyframes hinweis-ein {
+	from {
+		opacity: 0;
+		translate: 0 -3px;
+	}
+}
+@keyframes details-auf {
+	from {
+		opacity: 0;
+		translate: 0 -6px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

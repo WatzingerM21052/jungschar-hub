@@ -52,6 +52,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="gruenden"
 	titel="Gruppe anlegen"
 	bestaetigenText="Anlegen"
 	{pruefen}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -18,6 +19,9 @@
 	import { grenzen, hatFehler, pruefeInfo, type Fehler, type InfoEingabe } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
+	// User 30.11.: Im Dialog des Leitungsraums steht der Grundsatz in der Dialog-Erklärung.
+	let { imDialog = false }: { imDialog?: boolean } = $props();
+
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
 	const meineGruppen = $derived(sichtbar());
 	// Ohne Recht „Termine und Infos“ (Paket 5b Task 6): nur ansehen.
@@ -30,7 +34,10 @@
 	const fehler: Fehler<InfoEingabe> = $derived(gesendet ? pruefeInfo(eingabe) : {});
 	let fragen = $state(false);
 
-	const verlauf = $derived(demo.infos.filter((i) => i.gruppe === gruppe.id));
+	// Archiv (28.11.): Ältere als 90 Tage und zurückgezogene stehen darunter im Archiv.
+	const verlauf = $derived(
+		demo.infos.filter((i) => i.gruppe === gruppe.id && !infoImArchiv(i.zeit))
+	);
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
 		day: 'numeric',
@@ -62,10 +69,12 @@
 	}
 </script>
 
-<InfoBox titel="Immer an die ganze Gruppe">
-	Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe sehen
-	jede Info. So bleibt Kommunikation offen und nachvollziehbar.
-</InfoBox>
+{#if !imDialog}
+	<InfoBox titel="Immer an die ganze Gruppe">
+		Infos gehen an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe
+		sehen jede Info. So bleibt Kommunikation offen und nachvollziehbar.
+	</InfoBox>
+{/if}
 
 <div class="spalten">
 	<section aria-labelledby="neu-titel">
@@ -157,6 +166,7 @@
 
 <Bestaetigung
 	bind:offen={fragen}
+	rueckmeldung="verteilen"
 	titel="Info schicken?"
 	bestaetigenText="Jetzt schicken"
 	onbestaetigen={senden}
@@ -168,6 +178,7 @@
 {#if zurueck}
 	<Bestaetigung
 		bind:offen={zurueckOffen}
+		rueckmeldung="zurueckziehen"
 		titel="Info zurückziehen?"
 		bestaetigenText="Ja, zurückziehen"
 		gefaehrlich

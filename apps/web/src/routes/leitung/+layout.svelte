@@ -13,7 +13,7 @@
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { ohneBasis } from '#lib/navigation.ts';
+	import { nurMinisErlaubt, ohneBasis } from '#lib/navigation.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -53,7 +53,10 @@
 	);
 
 	// Das Stammblatt zeigt selbst „← Gruppe {Name}“ (B1 §6), nicht den Weg zum Raum.
-	const imStammblatt = $derived(page.route.id === '/leitung/gruppe/[kind]');
+	// Ebenso der Verlauf eines Minis „← Minis verwalten“ (P9f2b §4.2).
+	const imStammblatt = $derived(
+		page.route.id === '/leitung/gruppe/[kind]' || page.route.id === '/leitung/minis/verlauf/[kind]'
+	);
 
 	// Wem die Leitungsrolle genommen wurde (`rolleNehmen`), der steht nicht mehr
 	// in `demo.personen`. Kein `$effect`-Umleiten (käme nach dem ersten Rendern
@@ -65,9 +68,8 @@
 	// P0b: Reine Minis-Verantwortliche sehen nur den Raum und den Minis-Plan,
 	// keine Gruppen, Kinderdaten, Anmeldelisten oder Verwaltung.
 	const nurMinis = $derived(demo.personen.find((p) => p.id === demo.ichId)?.stufe === 'minis');
-	const minisErlaubt = $derived(
-		imRaum || ohneBasis(page.url.pathname, resolve('/')).replace(/\/$/, '') === '/leitung/minis'
-	);
+	// Feste Liste der Routen (Review Block 4 W2): Raum, Minis-Plan, Verlauf je Mini.
+	const minisErlaubt = $derived(imRaum || nurMinisErlaubt(page.route.id));
 </script>
 
 {#if hatLeitungsrolle}
@@ -96,7 +98,7 @@
 	{:else}
 		{@render children()}
 	{/if}
-	<Kulisse />
+	<Kulisse ruhig={!imRaum} />
 {:else}
 	<SeitenKopf titel="Kein Zugriff" />
 	<Leer

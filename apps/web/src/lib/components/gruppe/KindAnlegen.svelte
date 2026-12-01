@@ -103,6 +103,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="aufnehmen"
 	titel="Kind anlegen"
 	bestaetigenText="Anlegen"
 	{pruefen}

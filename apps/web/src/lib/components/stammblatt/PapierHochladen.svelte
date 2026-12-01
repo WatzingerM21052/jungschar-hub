@@ -18,7 +18,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { fotosBereinigt } from '#lib/verwaltung/fotos.ts';
 	import type { FotoPunkt, Kind, PapierNachweis } from '#lib/verwaltung/modell.ts';
-	import { papierDateiFehler, papierVorWiderruf } from '#lib/verwaltung/papier.ts';
+	import { papierDateiFehler, papierVorWiderruf, typAusDatei } from '#lib/verwaltung/papier.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -43,15 +43,6 @@
 	} = $props();
 
 	const uid = $props.id();
-	// Manche Browser kennen den Typ von HEIC-Fotos nicht und liefern ihn leer.
-	const typNachEndung: Record<string, string> = {
-		pdf: 'application/pdf',
-		jpg: 'image/jpeg',
-		jpeg: 'image/jpeg',
-		png: 'image/png',
-		heic: 'image/heic'
-	};
-
 	let art = $state<PapierArt | ''>('');
 	let fotoPunkte = $state<FotoPunkt[]>([]);
 	let datum = $state('');
@@ -109,8 +100,7 @@
 			datei = undefined;
 			return;
 		}
-		const endung = f.name.split('.').pop()?.toLowerCase() ?? '';
-		datei = { name: f.name, typ: f.type || typNachEndung[endung] || '', groesse: f.size };
+		datei = { name: f.name, typ: typAusDatei(f), groesse: f.size };
 	}
 
 	function pruefen(): boolean {
@@ -158,6 +148,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="hochladen"
 	titel={nachweis ? 'Erklärung ersetzen' : 'Erklärung hochladen'}
 	bestaetigenText={nachweis ? 'Ersetzen' : 'Hochladen'}
 	{pruefen}

@@ -73,7 +73,7 @@ test('Meine Kinder: Jonas ohne Notfallkarte, einwilligen und Kontakt eintragen',
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 	await aufklappen(page, 'Notfallkarte');
 	const notfall = page.locator('#notfall');
-	await expect(notfall.getByText('Nicht ausgefüllt')).toBeVisible();
+	await expect(notfall.getByText('Nicht ausgefüllt', { exact: true })).toBeVisible();
 
 	await notfall.getByRole('button', { name: 'Einwilligen und ausfüllen' }).click();
 	await page
@@ -92,7 +92,7 @@ test('Meine Kinder: Jonas ohne Notfallkarte, einwilligen und Kontakt eintragen',
 	await expect(notfall.getByText('Franz Berger (Opa)')).toBeVisible();
 	// Nur die Anzeige (dl), nicht das geschlossene Formular im selben Abschnitt.
 	await expect(notfall.locator('dl').getByText('Sesam', { exact: true })).toBeVisible();
-	await expect(notfall.getByText('Nicht ausgefüllt')).toHaveCount(0);
+	await expect(notfall.getByText('Nicht ausgefüllt', { exact: true })).toHaveCount(0);
 });
 
 test('Elternteil ändert „Rad“, die Leitung sieht den neuen Wert', async ({ page }) => {

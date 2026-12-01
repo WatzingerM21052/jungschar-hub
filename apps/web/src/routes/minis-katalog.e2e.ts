@@ -32,18 +32,20 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	await page.getByRole('button', { name: 'Zurück zu aktuell' }).click();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
 
-	// Christwoche 20.–26.12.: geteilter Strich, Zeitname unter dem Datum (P9c2).
-	const christwoche = page.locator('.heft .woche').filter({ hasText: '20.12.' });
+	// Christwoche 20.–26.12.: geteilter Strich, Zeitname neben der Datumsmarke (P9c2, D4).
+	const christwoche = page.locator('.heft .woche').filter({ hasText: '20. bis 26. Dezember' });
 	await expect(christwoche.locator('.zeit')).toContainText('Advent → Weihnachtszeit');
 	await expect(christwoche.locator('.strich .teil')).toHaveCount(2);
 	await expect(christwoche).toContainText('Christmette');
-	// Legende vollständig, mit der eigenen Dienstwoche der Familie.
+	// Legende vollständig, mit der eigenen Dienstwoche der Familie (im Dialog hinter „Zeichen ⓘ“).
+	await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
 		'fett, gelb hinterlegt = eure Dienstwoche'
 	);
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText(
-		'Strich links: Zeit im Kirchenjahr'
+		'Farbe der Datumsmarke: Zeit im Kirchenjahr'
 	);
+	await page.getByRole('button', { name: 'Verstanden' }).click();
 
 	// „Gehe zu“ ohne Plan: mit Jahr, weil 2027 an keinem Stichtag das laufende ist.
 	await page.getByLabel('Gehe zu').fill('2027-03-03');
@@ -94,7 +96,7 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await expect(page.getByRole('status').getByText('Titel und Gruß geändert.')).toBeVisible();
 
 	// Neuer Plan: Die Vorschau zeigt den automatischen Titel, dann einen eigenen.
-	await page.getByRole('radio', { name: 'Neu', exact: true }).check();
+	await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).check();
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 	await expect(page.getByRole('heading', { name: 'So sehen es die Familien' })).toBeVisible();
 	await expect(titel(page, 'Fastenzeit & Ostern', 3)).toBeVisible();

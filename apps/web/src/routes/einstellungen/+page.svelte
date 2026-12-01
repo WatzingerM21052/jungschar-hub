@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import AppInstallieren from '#lib/components/AppInstallieren.svelte';
+	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { familie, meineMiniIds } from '#lib/demo/familie.svelte.ts';
+	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
@@ -12,8 +12,8 @@
 	// P9e: Die beiden Minis-Schalter wirken auf die Glocke (je Konto im Demo-Zustand).
 	const hatMinis = $derived(meineMiniIds().length > 0);
 	const minis = $derived(minisErinnerung());
-	// Fotos sind seit der Design-Runde D2 an einer Stelle geregelt: im
-	// Stammblatt des Kindes. Hier steht nur noch der Weg dorthin.
+	// Struktur-Audit 30.11.: Fotos stehen nur im Stammblatt des Kindes (Nr. 3),
+	// die Ansicht des Abenteuer-Passes wählt man auf dessen Seite (Nr. 4).
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
 	// Rework P13: derselbe Aufbau wie „Konto & Sicherheit“: links, worum es
 	// geht, rechts die Karte dazu.
@@ -21,7 +21,8 @@
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Einstellungen" untertitel="Benachrichtigungen, App, Fotos und Darstellung." />
+<SeitenKopf titel="Einstellungen" untertitel="Woran dich die App erinnert und wie sie aussieht." />
+<ProfilSeitenWege aktuell="einstellungen" />
 
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
@@ -71,24 +72,6 @@
 			<AppInstallieren />
 		</div>
 	</section>
-
-	{#if familie.kinder.length}
-		<section class="abschnitt" aria-labelledby="e-fotos">
-			<div class="worum">
-				<h2 id="e-fotos">Fotos</h2>
-				<p>Wo Fotos gezeigt werden dürfen, steht im Stammblatt.</p>
-			</div>
-			<ul class="karte kinder">
-				{#each familie.kinder as kind (kind.id)}
-					<li>
-						<a href="{resolve('/mehr/kinder/[kind]', { kind: kind.id })}#fotos"
-							>Fotos von {kind.vorname} im Stammblatt</a
-						>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
 
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
@@ -153,19 +136,6 @@
 		color: var(--text-leise);
 		font-size: 14px;
 		line-height: 1.5;
-	}
-	.kinder a {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		color: var(--text);
-		text-decoration: underline;
-		text-decoration-color: var(--farbe-linie);
-		text-underline-offset: 4px;
-	}
-	.kinder a:hover {
-		text-decoration-color: var(--akzent);
 	}
 	.themes li {
 		display: flex;

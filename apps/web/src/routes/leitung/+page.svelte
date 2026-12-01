@@ -1,5 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import InfosSchicken from '#lib/components/leitung/InfosSchicken.svelte';
+	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
+	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -8,6 +14,7 @@
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import AufgabenKarte from '#lib/components/leitung/AufgabenKarte.svelte';
 	import AlsNaechstes from '#lib/components/leitung/AlsNaechstes.svelte';
+	import Anschlagbrett from '#lib/components/leitung/Anschlagbrett.svelte';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { naechsterTermin } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
@@ -46,13 +53,29 @@
 		nachTag,
 		nurPfarreUndMinis,
 		offeneAnmeldungen,
-		offeneVertretungen,
-		termineDerWoche,
-		wartendeVertretungen
+		termineDerWoche
 	} from '#lib/leitung.ts';
-	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
+	import { minisStand } from '#lib/minis/leitung.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	// User 30.11.: „Info an die Gruppe“ als Dialog; /leitung?info öffnet ihn direkt.
+	let infoOffen = $state(false);
+	// Termine der Woche öffnen wie im Kalender die Detailansicht.
+	let detail = $state<KalenderTermin | null>(null);
+	let detailOffen = $state(false);
+	let gemerktAusDemo = $state(false);
+	const detailAktuell = $derived(
+		detail
+			? (demo.termine.find((t) => t.id === detail!.id) ??
+					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in demo.termine.
+					(gemerktAusDemo ? null : detail))
+			: null
+	);
+	onMount(() => {
+		if (page.url.searchParams.has('info') && !glRechtFehlt('planen')) infoOffen = true;
+	});
 
 	// F4 (11.11.): Reine Minis-Verantwortliche sehen nur Pfarr- und Minis-Termine.
 	const nurMinis = $derived(!istJungscharLeitung(ich()));
@@ -60,8 +83,8 @@
 	const woche = $derived(termineDerWoche(sichtbareTermine, heute));
 	// P9a: Vertretungen statt freier Dienste und Tausche.
 	const jetzt = jetztLokal();
-	const frei = $derived(offeneVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
-	const wartend = $derived(wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetzt));
+	// Entscheidung 28.11.: Bereichskarte zählt wie „Bitte erledigen“ auf /leitung/minis.
+	const minisSache = $derived(minisStand(minisErledigen(jetzt)));
 	const anmeldungen = offeneAnmeldungen(alleAktionen, heute);
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);
@@ -130,7 +153,8 @@
 		icon: NavEintrag['icon'];
 		ton: string;
 		stand: string;
-		schnell?: { text: string; pfad: string }[];
+		/** Schnellzugriffe: Link (`pfad`) oder Dialog (`aktion`). */
+		schnell?: { text: string; pfad?: string; aktion?: () => void }[];
 	};
 	// Verwaltung (Paket 5a): nur für Verantwortliche und Admin.
 	// Dieselbe Zahl wie auf `/organisation` (Fix-Runde 1, I1).
@@ -170,16 +194,21 @@
 						? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
 						: undefined
 			},
+			// User 30.11.: „Planen“ ist aufgelöst. Termine entstehen im Kalender,
+			// die Info an die Gruppe geht über einen Dialog hier im Leitungsraum.
 			{
 				id: 'planen',
-				titel: 'Planen',
-				pfad: '/leitung/planen',
-				icon: 'clipboard-list',
+				titel: 'Termine',
+				pfad: '/kalender',
+				icon: 'calendar-days',
 				ton: 'var(--farbe-ocker)',
 				stand: `${mehrzahl(woche.length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
 				schnell: glRechtFehlt('planen')
 					? undefined
-					: [{ text: 'Info an die Gruppe', pfad: '/leitung/planen#infos' }]
+					: [
+							{ text: 'Termin anlegen', pfad: '/kalender?neu' },
+							{ text: 'Info an die Gruppe', aktion: () => (infoOffen = true) }
+						]
 			},
 			{
 				id: 'minis',
@@ -187,11 +216,11 @@
 				pfad: '/leitung/minis',
 				icon: 'minisplan',
 				ton: 'var(--farbe-gelb)',
-				stand: `${mehrzahl(frei.length, 'Vertretung', 'Vertretungen')} gesucht · ${wartend.length} zu bestätigen`
+				stand: minisSache
 			},
 			{
 				id: 'aktionen',
-				titel: wortschatz.aktionen.name,
+				titel: wortschatz.anmeldungenKueche.name,
 				pfad: '/leitung/aktionen',
 				icon: 'chef-hat',
 				ton: 'var(--farbe-wappen-gruen)',
@@ -280,8 +309,14 @@
 							</a>
 							{#if b.schnell}
 								<div class="schnell">
-									{#each b.schnell as s (s.pfad)}
-										<a href={resolve(s.pfad as '/')}>{s.text}</a>
+									{#each b.schnell as s (s.text)}
+										{#if s.aktion}
+											<button type="button" aria-haspopup="dialog" onclick={s.aktion}
+												>{s.text}</button
+											>
+										{:else}
+											<a href={resolve(s.pfad as '/')}>{s.text}</a>
+										{/if}
 									{/each}
 								</div>
 							{/if}
@@ -291,27 +326,59 @@
 			</section>
 		</div>
 
-		<section class="woche-abschnitt" aria-labelledby="woche-titel">
-			<h2 id="woche-titel">Die nächsten 7 Tage</h2>
-			{#if woche.length === 0}
-				<Leer titel="Keine Termine" />
-			{:else}
-				<div class="woche">
-					{#each wocheNachTag as tag (tag.tag)}
-						<div class="mit-tag">
-							<span class="tag">{formatTag(tag.termine[0].start)}</span>
-							<ul>
-								{#each tag.termine as termin (termin.id)}
-									<TerminZeile {termin} nurGruppe />
-								{/each}
-							</ul>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</section>
+		<!-- Paket 4 (30.11.): rechts die Woche und darunter das Anschlagbrett. -->
+		<div class="rechts">
+			<section class="woche-abschnitt" aria-labelledby="woche-titel">
+				<h2 id="woche-titel">Die nächsten 7 Tage</h2>
+				{#if woche.length === 0}
+					<Leer titel="Keine Termine" />
+				{:else}
+					<div class="woche">
+						{#each wocheNachTag as tag (tag.tag)}
+							<div class="mit-tag">
+								<span class="tag">{formatTag(tag.termine[0].start)}</span>
+								<ul>
+									{#each tag.termine as termin (termin.id)}
+										<TerminZeile
+											{termin}
+											nurGruppe
+											onoeffnen={(t) => {
+												detail = t;
+												gemerktAusDemo = demo.termine.some((x) => x.id === t.id);
+												detailOffen = true;
+											}}
+										/>
+									{/each}
+								</ul>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</section>
+			<Anschlagbrett {heute} />
+		</div>
 	</div>
 </div>
+
+{#if detailAktuell}
+	{#key detailAktuell.id}
+		<TerminDetail bind:offen={detailOffen} termin={detailAktuell} {heute} />
+	{/key}
+{/if}
+{#if infoOffen}
+	<Bestaetigung
+		bind:offen={infoOffen}
+		groesse="gross"
+		icon="megaphone"
+		titel="Info an die Gruppe"
+		erklaerung="Geht immer an alle Eltern der Gruppe, nie an einzelne Kinder. Alle Leiter*innen der Gruppe sehen jede Info."
+		abbrechen={false}
+		bestaetigenText="Fertig"
+		onbestaetigen={() => {}}
+	>
+		<InfosSchicken imDialog />
+	</Bestaetigung>
+{/if}
 
 <style>
 	/*
@@ -361,7 +428,7 @@
 		.raum {
 			grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
 		}
-		.woche-abschnitt {
+		.rechts {
 			position: sticky;
 			top: calc(56px + var(--abstand-4));
 			align-self: start;
@@ -435,7 +502,8 @@
 		gap: var(--abstand-1) var(--abstand-4);
 		padding: 0 var(--abstand-4) var(--abstand-3) 80px;
 	}
-	.schnell a {
+	.schnell a,
+	.schnell button {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
@@ -443,6 +511,14 @@
 		font-weight: 700;
 		color: var(--akzent);
 		text-underline-offset: 3px;
+	}
+	.schnell button {
+		padding: 0;
+		border: none;
+		background: none;
+		font-family: inherit;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	h2 {
 		margin: 0 0 var(--abstand-2);
@@ -457,6 +533,12 @@
 	}
 	.pfeil {
 		color: var(--akzent);
+	}
+	.rechts {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
+		min-width: 0;
 	}
 	.woche {
 		display: grid;

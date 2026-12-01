@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
-	import { abzeichenKatalog, type AbzeichenArt } from '#lib/demo/gruppen.ts';
+	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
 	import { abzeichenEntfernen, demo } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
@@ -31,7 +31,7 @@
 
 	const abzeichen = $derived(
 		(demo.abzeichen[kind.id] ?? [])
-			.map((v) => ({ ...v, art: abzeichenKatalog.find((a) => a.id === v.id) }))
+			.map((v) => ({ ...v, art: demo.abzeichenKatalog.find((a) => a.id === v.id) }))
 			.filter((v): v is { id: string; datum: string; art: AbzeichenArt } => !!v.art)
 			.sort((a, b) => b.datum.localeCompare(a.datum))
 	);
@@ -90,6 +90,7 @@
 {#if entfernen}
 	<Bestaetigung
 		bind:offen={entfernenOffen}
+		rueckmeldung="loeschen"
 		titel="Abzeichen entfernen?"
 		bestaetigenText="Ja, entfernen"
 		gefaehrlich
@@ -115,6 +116,53 @@
 		border-radius: var(--radius-mittel) var(--radius-mittel) 0 0;
 		color: var(--akzent-text);
 		background: linear-gradient(135deg, var(--farbe-petrol-700), var(--farbe-petrol-500));
+		position: relative;
+		overflow: hidden;
+	}
+	/*
+	 * Laminat-Glanz (User 28.11.): Ein heller Streifen fährt beim Erscheinen
+	 * einmal über den Ausweis, beim Darüberfahren noch einmal. Nur Licht,
+	 * die Karte bewegt sich nicht.
+	 */
+	.karte::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+				110deg,
+				transparent 42%,
+				rgb(255 255 255 / 0.22) 50%,
+				transparent 58%
+			)
+			no-repeat;
+		background-size: 300% 100%;
+		background-position: 100% 0;
+		animation: glanz 1.2s ease-in-out 0.3s both;
+	}
+	.karte:hover::after {
+		animation: glanz-wieder 1.2s ease-in-out both;
+	}
+	@keyframes glanz {
+		from {
+			background-position: 100% 0;
+		}
+		to {
+			background-position: 0% 0;
+		}
+	}
+	@keyframes glanz-wieder {
+		from {
+			background-position: 100% 0;
+		}
+		to {
+			background-position: 0% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.karte::after {
+			display: none;
+		}
 	}
 	.kennung {
 		margin: 0 0 var(--abstand-3);

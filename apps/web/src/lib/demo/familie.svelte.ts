@@ -127,6 +127,12 @@ export function gruppenText(kind: FamilienKind): string {
  * (`fuer`), sonst alle, die in der Gruppe des Termins sind.
  */
 export function kinderFuer(termin: KalenderTermin, kinder: FamilienKind[]): FamilienKind[] {
+	if (termin.extra) {
+		// P9f2a: nur bestätigte Minis (eine Quelle: demo.minisExtras).
+		const x = demo.minisExtras.find((e) => e.terminId === termin.id);
+		const ja = x ? x.meldungen.filter((m) => m.bestaetigt).map((m) => m.miniId) : [];
+		return kinder.filter((k) => ja.includes(k.id));
+	}
 	if (termin.fuer) return kinder.filter((k) => termin.fuer!.includes(k.id));
 	return kinder.filter((k) => k.gruppen.includes(termin.gruppe));
 }

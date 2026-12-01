@@ -74,7 +74,11 @@ describe('Startseite: Aufbau je Rolle', () => {
 			'Weitere Erlebnisse'
 		]);
 		expect(karten()).toEqual(['Minis', 'Aktivitäten', 'Galerie', 'Spielesammlung']);
-		const wochen = page.getByRole('link', { name: 'Zu den Dienstwochen' });
+		// Im Bereich „Dein nächster Dienst“: Ist die Woche geschafft, führt auch
+		// die Aufgaben-Karte mit demselben Namen zu den Wochen (datumsabhängig).
+		const wochen = page
+			.getByRole('region', { name: /^Dein nächster Dienst/ })
+			.getByRole('link', { name: 'Zu den Dienstwochen' });
 		await expect.element(wochen).toBeVisible();
 		expect(wochen.element().getAttribute('href')).toMatch(/\/minis$/);
 		expect(document.body.textContent).not.toContain('Ansicht für');

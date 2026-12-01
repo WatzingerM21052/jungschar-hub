@@ -2,9 +2,16 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import { startGewaender } from './sakristeiStart';
+import type { Gewand } from '../minis/sakristei';
 import {
+	lokalIso,
+	startAnwesenheiten,
+	startExtras,
+	startProben,
 	startAusgaben,
 	startDienstwochen,
+	startEingesprungen,
 	startMinisMerkmale,
 	startVertretungen,
 	startZeitraeume,
@@ -13,10 +20,22 @@ import {
 	type MinisHandFamilien,
 	type MiniZeitraum
 } from './minis';
-import type { Ausgabe, Dienstwoche, Vertretung } from '../minis/dienstwochen';
+import type {
+	Ausgabe,
+	Dienstwoche,
+	Vertretung,
+	ZurueckgenommeneVertretung
+} from '../minis/dienstwochen';
+import type { ExtraDienst, ProbenAntwort } from '../minis/extras';
+import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
+import type { Abschied } from '../minis/abschied';
+import type { MerkmalAenderung } from '../minis/verlauf';
+import { ooeFerien, type FerienAbfrage } from '../minis/ferien';
+import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
-import { startAbzeichen, startAnwesenheit } from './gruppen';
+import { spiele as startspiele, type Spiel } from './spiele';
+import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import {
 	startEinladungen,
 	startGruppenCodes,
@@ -76,6 +95,7 @@ import {
 } from '../verwaltung/einwilligung';
 import {
 	eigeneGruppenIds,
+	darfMinisFuehren,
 	hatGlRecht,
 	istEigenesKind,
 	istVerwaltung,
@@ -86,7 +106,9 @@ import {
 import { elternKontoVon, istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
 import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
+import { erkennungWirksam, istErkennungsBild } from '../verwaltung/erkennungsfoto';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
+import type { ErledigtesFundstueck, GeloeschterTermin, ZurueckgezogeneInfo } from '../archiv';
 import { startInfos, type GruppenInfo } from './infos';
 import {
 	demoStichtag,
@@ -113,9 +135,18 @@ import type { Rolle } from './konten';
 export type { Rolle } from './konten';
 
 /** Nimmt eine Sofort-Aktion zurück (für „Rückgängig“ in der Meldung). */
-export type Umkehr = () => void;
+/** Nimmt eine Aktion zurück; ein Text sagt, warum das nicht mehr geht (Review K5, P9f2b). */
+export type Umkehr = () => void | string;
 
 function startzustand() {
+	// P9f1: Einspringen und „Wer war da?“ entstehen relativ zur Demo-Zeit.
+	const jetzt = lokalIso(demoJetzt());
+	const vertretungen = [
+		...structuredClone(startVertretungen),
+		...startEingesprungen(jetzt)
+	] as Vertretung[];
+	const extras = startExtras(jetzt);
+	const proben = startProben(jetzt);
 	return {
 		/**
 		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
@@ -133,9 +164,47 @@ function startzustand() {
 		dienstwochen: structuredClone(startDienstwochen) as Dienstwoche[],
 		/** P9c: die Ausgaben des Plans (je Veröffentlichen eine), für Katalog und Archiv. */
 		ausgaben: structuredClone(startAusgaben) as Ausgabe[],
-		vertretungen: structuredClone(startVertretungen) as Vertretung[],
+		vertretungen,
+		/**
+		 * P9f1: „Wer war da?“ je Gottesdienst, höchstens ein Datensatz je
+		 * Gottesdienst. Bleibt erhalten (P9f2b §4.3, L15). Das Archiv blendet
+		 * nach 12 Monaten nur aus; die Gerechtigkeit zählt nur 12 Monate.
+		 */
+		minisAnwesenheit: startAnwesenheiten(jetzt, vertretungen) as MinisAnwesenheit[],
+		/** P9f2a: Dienst-Börse; Notiz und Anhang nach 3 Tagen nicht mehr lesbar (`extraBereinigt`). */
+		minisExtras: extras.extras as ExtraDienst[],
+		/** P9f2a: Zu- und Absagen zu Proben und Mini-Stunden je Kind. */
+		minisProbenAntworten: proben.antworten as ProbenAntwort[],
 		zeitraeume: structuredClone(startZeitraeume) as MiniZeitraum[],
 		minisMerkmale: structuredClone(startMinisMerkmale) as Record<string, MiniMerkmale>,
+		/** P9f2b §4.1: Obermini / „in Vorbereitung“ mit Datum (Verlauf). Gelöscht nur mit dem Kind (L15). */
+		minisMerkmalVerlauf: [] as MerkmalAenderung[],
+		/** P9f2b: Größenänderungen des Gewands mit Datum (Verlauf). Gelöscht nur mit dem Kind (L15). */
+		minisGewandVerlauf: [] as GewandAenderung[],
+		/** P9f2b: „Gewand wird zu klein“; erledigte bleiben stehen. */
+		minisGewandMeldungen: [] as GewandMeldung[],
+		/** Entscheidung 28.11.: Sakristei-Bestand (Gewänder mit Nr., Größe, Zustand, Mini). */
+		minisGewaender: structuredClone(startGewaender) as Gewand[],
+		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
+		minisVorDienstText: null as string | null,
+		/** P9f2b: Schulferien der Pfarre (Start: OÖ-Tabelle), von der Leitung änderbar. */
+		// Jedes Schuljahr von selbst (Schulzeitgesetz), voriges bis nächstes.
+		minisFerien: ooeFerien(tagSchluessel(demoJetzt())),
+		/** P9f2b: Ferien-Abfragen an die Familien; beendete bleiben stehen. */
+		minisFerienAbfragen: [] as FerienAbfrage[],
+		/** P9f2b: gemeldete und bestätigte Abschiede; bleiben, außer zurückgezogen vor der Bestätigung oder mit dem Kind gelöscht (L15). */
+		minisAbschiede: [] as Abschied[],
+		/*
+		 * P9f2b Review Block 3 (W1/W2): Vertretungen, die durch einen Abschied
+		 * nicht mehr gelten, mit Zeitstempel `zurueckgenommen` und `betrifft`.
+		 * Nichts wird gelöscht, der Verlauf liest sie hier. Bewusst eine eigene
+		 * Liste statt eines Felds auf `Vertretung` (Task 15): So bleiben die
+		 * vielen Leser der aktiven Liste (`dientBei`, offene Meldungen,
+		 * Vorschläge …) unverändert.
+		 */
+		minisVertretungenZurueck: [] as ZurueckgenommeneVertretung[],
+		/** P9f2c: veröffentlichte Wochen, die nachträglich geändert wurden (Marke „geändert“). */
+		minisGeaendert: [] as string[],
 		/** P9b: der Entwurf des nächsten Plans (noch nicht veröffentlicht), sonst null. */
 		minisEntwurf: null as MinisEntwurf | null,
 		/**
@@ -145,14 +214,30 @@ function startzustand() {
 		minisEntwurfText: {} as { titel?: string; gruss?: string },
 		/** P9b: von Hand verbundene Geschwister (Kind-ID → Hand-Familie). */
 		minisFamilien: {} as MinisHandFamilien,
-		termine: structuredClone(starttermine) as KalenderTermin[],
+		termine: [
+			...structuredClone(starttermine),
+			...extras.termine,
+			...proben.termine
+		] as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
+		/** Archiv (28.11.): ausgetragene Fundstücke (ohne Bild). */
+		fundErledigt: [] as ErledigtesFundstueck[],
+		/** Archiv (28.11.): wer „Das gehört uns!“ gemeldet hat (Fundstück → Konto). */
+		fundGemeldetVon: {} as Record<string, string>,
+		/** Archiv (28.11.): gelöschte Termine samt Anwesenheit. */
+		termineGeloescht: [] as GeloeschterTermin[],
+		/** Archiv (28.11.): zurückgezogene Gruppen-Infos. */
+		infosZurueckgezogen: [] as ZurueckgezogeneInfo[],
 		fundGemeldet: [] as string[],
 		alben: structuredClone(startalben) as Album[],
+		/** Spielesammlung (User 30.11.: die Leitung legt an, bearbeitet, löscht). */
+		spiele: structuredClone(startspiele) as Spiel[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
 		abzeichen: structuredClone(startAbzeichen) as Record<string, VergebenesAbzeichen[]>,
+		/** Abzeichen-Katalog der Leitung (User 30.11.: anlegen, ändern, löschen). */
+		abzeichenKatalog: structuredClone(abzeichenKatalog) as AbzeichenArt[],
 		/** Wer man in der Leitungsansicht ist (Testversion: über den Rollen-Schalter). */
 		ichId: 'p-katrin' as string,
 		/** Konto der Familie, Jugendlichen oder des Mitglieds (null in der Leitungsansicht). */
@@ -220,8 +305,19 @@ function startzustand() {
 
 export const demo = $state(startzustand());
 
+/*
+ * Was außerhalb von `demo` im Tab liegt (z. B. die Anhänge der Extra-Dienste
+ * mit ihren Objekt-URLs), meldet hier, wie es geleert wird. So braucht dieses
+ * Modul die anderen nicht zu kennen.
+ */
+const beimZuruecksetzen: (() => void)[] = [];
+export function auchZuruecksetzen(leeren: () => void): void {
+	beimZuruecksetzen.push(leeren);
+}
+
 /** Setzt alles auf die Fantasiedaten zurück (für Tests). */
 export function demoZuruecksetzen(): void {
+	for (const leeren of beimZuruecksetzen) leeren();
 	Object.assign(demo, startzustand());
 }
 
@@ -456,6 +552,57 @@ function nurVerwaltung(): boolean {
 /**
  * Neuen Termin anlegen (Eingaben vorher mit pruefeTermin prüfen).
  */
+/**
+ * User 30.11.: Wer darf einen Termin im Kalender pflegen (bearbeiten, absagen,
+ * löschen)? Jungschar-Termine die Leitung der Gruppe (mit Recht „planen“),
+ * Gottesdienste der Minis die Minis-Verantwortlichen. Aktionen nie hier.
+ */
+export function darfTerminPflegen(t: KalenderTermin): boolean {
+	if (demo.rolle !== 'leitung' || t.aktionId) return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	if (!person) return false;
+	if (t.gruppe === 'minis') return !!t.gottesdienst && darfMinisFuehren(person);
+	if (!demo.gruppen.some((g) => g.id === t.gruppe)) return false;
+	return !glRechtFehlt('planen') && leitungDarfGruppe(t.gruppe);
+}
+
+/**
+ * Wächter in den Zustandsfunktionen (absagen, zurücknehmen, löschen): wie
+ * bisher das GL-Recht „planen“, bei Minis-Gottesdiensten die Minis-Führung.
+ */
+function pflegeGesperrt(t: KalenderTermin): boolean {
+	if (t.gruppe === 'minis') return !(t.gottesdienst && darfGottesdienstAnlegen());
+	return glRechtFehlt('planen');
+}
+
+/** Darf die angemeldete Person Gottesdienste für die Minis anlegen? */
+export function darfGottesdienstAnlegen(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const person = demo.personen.find((p) => p.id === demo.ichId);
+	return !!person && darfMinisFuehren(person);
+}
+
+/**
+ * User 30.11.: Gottesdienst direkt im Kalender anlegen. Er steht als
+ * Minis-Termin mit `gottesdienst` im Kalender und damit auch im Minis-Plan.
+ */
+export function gottesdienstAnlegen(e: TerminEingabe): string | null {
+	if (!darfGottesdienstAnlegen()) return null;
+	const id = neueId('g');
+	demo.termine.push({
+		id,
+		start: `${e.datum}T${e.beginn}`,
+		ende: e.ende ? `${e.datum}T${e.ende}` : undefined,
+		titel: e.titel.trim(),
+		ort: e.ort.trim(),
+		gruppe: 'minis',
+		gottesdienst: true,
+		hinweis: e.hinweis.trim() || undefined
+	});
+	demo.eigeneTermine.push(id);
+	return id;
+}
+
 export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
 	if (glRechtFehlt('planen')) return null;
 	const id = neueId('t');
@@ -482,14 +629,13 @@ export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
  * bekommen die Familien eine Meldung, mit eigener ID je Änderung.
  */
 export function terminAendern(id: string, e: TerminEingabe, stichtag: string): boolean {
-	if (demo.rolle !== 'leitung' || glRechtFehlt('planen')) return false;
+	if (demo.rolle !== 'leitung') return false;
 	const person = demo.personen.find((p) => p.id === demo.ichId);
 	if (!person) return false;
 	const index = demo.termine.findIndex((t) => t.id === id);
 	if (index < 0) return false;
 	const alt = demo.termine[index];
-	if (alt.aktionId || !demo.gruppen.some((g) => g.id === alt.gruppe)) return false;
-	if (!leitungDarfGruppe(alt.gruppe)) return false;
+	if (!darfTerminPflegen(alt)) return false;
 	const vergangen = alt.start.slice(0, 10) < stichtag;
 	if (vergangen && !istVerwaltung(person)) return false;
 	if (hatFehler(pruefeTermin(e, stichtag, vergangen))) return false;
@@ -518,18 +664,17 @@ export function terminAendern(id: string, e: TerminEingabe, stichtag: string): b
 
 /** Termin absagen: Er bleibt im Kalender, aber als abgesagt markiert. */
 export function terminAbsagen(id: string): void {
-	if (glRechtFehlt('planen')) return;
+	const termin = demo.termine.find((t) => t.id === id);
+	if (!termin || pflegeGesperrt(termin)) return;
 	if (demo.abgesagt.includes(id)) return;
 	demo.abgesagt.push(id);
-	const termin = demo.termine.find((t) => t.id === id);
-	if (termin)
-		melden({
-			id: `termin:${id}:abgesagt`,
-			art: 'termin',
-			text: `${termin.titel} am ${formatTag(termin.start)} fällt aus`,
-			pfad: '/kalender',
-			an: kennungenFuerTermin(id)
-		});
+	melden({
+		id: `termin:${id}:abgesagt`,
+		art: 'termin',
+		text: `${termin.titel} am ${formatTag(termin.start)} fällt aus`,
+		pfad: '/kalender',
+		an: kennungenFuerTermin(id)
+	});
 }
 
 /** Zeitstempel als Text. */
@@ -560,12 +705,14 @@ export function fundMelden(id: string): Umkehr | null {
 	if (demo.rolle === 'leitung') return null;
 	if (demo.fundGemeldet.includes(id) || !demo.fundstuecke.some((f) => f.id === id)) return null;
 	demo.fundGemeldet.push(id);
+	if (demo.kontoId) demo.fundGemeldetVon[id] = demo.kontoId;
 	return () => fundMeldungZurueckziehen(id);
 }
 
 export function fundMeldungZurueckziehen(id: string): void {
 	if (demo.rolle === 'leitung') return;
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	delete demo.fundGemeldetVon[id];
 }
 
 /** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
@@ -575,20 +722,162 @@ export function fundAustragen(id: string): Umkehr | null {
 	if (index < 0) return null;
 	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
 	const warGemeldet = demo.fundGemeldet.indexOf(id);
+	const gemeldetVon = demo.fundGemeldetVon[id];
 	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	// Archiv (28.11.): Das Stück bleibt ohne Bild nachvollziehbar.
+	const { bild: _bild, ...ohneBild } = stueck;
+	void _bild;
+	demo.fundErledigt.push({
+		stueck: ohneBild,
+		art: 'abgeholt',
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId,
+		...(gemeldetVon ? { gemeldetVon } : {})
+	});
+	protokollieren('fundstueck-ausgetragen');
 	return () => {
 		demo.fundstuecke.splice(index, 0, stueck);
 		if (warGemeldet >= 0) demo.fundGemeldet.splice(warGemeldet, 0, id);
+		demo.fundErledigt = demo.fundErledigt.filter((f) => f.stueck.id !== id);
+	};
+}
+
+/** Was die Leitung an einem Fundstück einträgt (User 30.11.). */
+export type FundDaten = Pick<Fundstueck, 'was' | 'beschreibung' | 'wo' | 'gefunden' | 'bild'>;
+
+/**
+ * Leitung: Fundstück eintragen (ohne `id`, steht dann vorne) oder ändern.
+ * Gibt die id zurück, ohne Bezeichnung oder Funddatum null.
+ */
+export function fundSpeichern(daten: FundDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const was = daten.was.trim();
+	if (!was || !/^\d{4}-\d{2}-\d{2}$/.test(daten.gefunden)) return null;
+	const sauber = {
+		was,
+		beschreibung: daten.beschreibung.trim(),
+		wo: daten.wo.trim(),
+		gefunden: daten.gefunden,
+		bild: daten.bild
+	};
+	if (id) {
+		const stueck = demo.fundstuecke.find((f) => f.id === id);
+		if (!stueck) return null;
+		Object.assign(stueck, sauber);
+		if (!sauber.bild) delete stueck.bild;
+		return id;
+	}
+	const neu = neueId('fs');
+	demo.fundstuecke.unshift({ id: neu, farbe: '#7b8a8c', ...sauber });
+	if (!sauber.bild) delete demo.fundstuecke[0].bild;
+	return neu;
+}
+
+/**
+ * Leitung: ein aus Versehen eingetragenes Fundstück löschen. Anders als beim
+ * Austragen kommt nichts ins Archiv. Mit Rückgängig.
+ */
+export function fundLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.fundstuecke.findIndex((f) => f.id === id);
+	if (index < 0) return null;
+	const stueck = $state.snapshot(demo.fundstuecke[index]) as Fundstueck;
+	const warGemeldet = demo.fundGemeldet.indexOf(id);
+	const gemeldetVon = demo.fundGemeldetVon[id];
+	demo.fundstuecke = demo.fundstuecke.filter((f) => f.id !== id);
+	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
+	delete demo.fundGemeldetVon[id];
+	return () => {
+		demo.fundstuecke.splice(index, 0, stueck);
+		if (warGemeldet >= 0) demo.fundGemeldet.splice(warGemeldet, 0, id);
+		if (gemeldetVon) demo.fundGemeldetVon[id] = gemeldetVon;
+	};
+}
+
+/** Was die Leitung an einem Spiel einträgt; Regeln und Klassiker bleiben beim Ändern. */
+export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'>;
+
+/** Leitung: Spiel anlegen (ohne `id`) oder ändern. Gibt die id zurück, sonst null. */
+export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const titel = daten.titel.trim();
+	const ablauf = daten.ablauf.trim();
+	if (!titel || !ablauf) return null;
+	const alterVon = Math.max(3, Math.min(daten.alterVon, daten.alterBis));
+	const alterBis = Math.min(99, Math.max(daten.alterVon, daten.alterBis));
+	const sauber: SpielDaten = {
+		...daten,
+		titel,
+		ablauf,
+		kurz: daten.kurz.trim(),
+		gruppe: daten.gruppe.trim(),
+		material: daten.material.map((m) => m.trim()).filter(Boolean),
+		alterVon,
+		alterBis,
+		dauer: Math.max(1, Math.round(daten.dauer) || 15)
+	};
+	if (!sauber.motiv) delete sauber.motiv;
+	if (!sauber.abends) delete sauber.abends;
+	if (id) {
+		const spiel = demo.spiele.find((x) => x.id === id);
+		if (!spiel) return null;
+		delete spiel.motiv;
+		delete spiel.abends;
+		Object.assign(spiel, sauber);
+		return id;
+	}
+	const neu = neueId('spiel');
+	demo.spiele.unshift({ id: neu, ...sauber });
+	return neu;
+}
+
+/** Leitung: Spiel löschen (nach Rückfrage), mit Rückgängig. */
+export function spielLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.spiele.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const spiel = $state.snapshot(demo.spiele[index]) as Spiel;
+	demo.spiele = demo.spiele.filter((x) => x.id !== id);
+	return () => {
+		demo.spiele.splice(index, 0, spiel);
+	};
+}
+
+/** Darf die Person Alben verwalten? Leitung der Jungschar (P0b: nicht reine Minis-Verantwortliche). */
+export function albenVerwaltbar(): boolean {
+	if (demo.rolle !== 'leitung') return false;
+	const ich = demo.personen.find((p) => p.id === demo.ichId);
+	return !!ich && istJungscharLeitung(ich);
+}
+
+/** Leitung: Album umbenennen (User 30.11., ⋯-Menü der Galerie). */
+export function albumUmbenennen(id: string, titel: string): Umkehr | null {
+	const neu = titel.trim();
+	const album = demo.alben.find((a) => a.id === id);
+	if (!albenVerwaltbar() || !album || !neu || neu === album.titel) return null;
+	const vorher = album.titel;
+	album.titel = neu;
+	return () => {
+		album.titel = vorher;
+	};
+}
+
+/** Leitung: Album löschen (nach Rückfrage), mit Rückgängig. */
+export function albumLoeschen(id: string): Umkehr | null {
+	if (!albenVerwaltbar()) return null;
+	const index = demo.alben.findIndex((a) => a.id === id);
+	if (index < 0) return null;
+	const album = $state.snapshot(demo.alben[index]) as Album;
+	demo.alben = demo.alben.filter((a) => a.id !== id);
+	return () => {
+		demo.alben.splice(index, 0, album);
 	};
 }
 
 /** Leitung: festlegen, wer ein Album sehen darf. */
 export function albumSichtbarkeit(id: string, sichtbarkeit: Sichtbarkeit): Umkehr | null {
-	if (demo.rolle !== 'leitung') return null;
-	// P0b: Reine Minis-Verantwortliche entscheiden nicht über Fotos der Jungschar.
-	const ich = demo.personen.find((p) => p.id === demo.ichId);
-	if (!ich || !istJungscharLeitung(ich)) return null;
+	if (!albenVerwaltbar()) return null;
 	const album = demo.alben.find((a) => a.id === id);
 	if (!album || album.sichtbarkeit === sichtbarkeit) return null;
 	const vorher = album.sichtbarkeit;
@@ -652,6 +941,70 @@ export function alleAbwesend(terminId: string, alle: string[], stichtag: string)
 	};
 }
 
+/** Darf die Person den Abzeichen-Katalog pflegen? Wie beim Vergeben. */
+export const abzeichenKatalogPflegbar = () =>
+	demo.rolle === 'leitung' && !glRechtFehlt('abzeichen');
+
+const ohneTrennung = (t: string) => t.replaceAll('\u00ad', '');
+
+/**
+ * Leitung: ein Abzeichen im Katalog anlegen (ohne `id`) oder ändern (User
+ * 30.11.). Gibt die id zurück, bei fehlendem Namen oder Recht null. Bleibt
+ * der Name gleich, bleiben auch seine Trennstellen erhalten.
+ */
+export function abzeichenArtSpeichern(art: {
+	id?: string;
+	titel: string;
+	wofuer: string;
+	motiv: string;
+}): string | null {
+	if (!abzeichenKatalogPflegbar()) return null;
+	const titel = art.titel.trim();
+	const wofuer = art.wofuer.trim();
+	if (!titel) return null;
+	if (art.id) {
+		const vorhanden = demo.abzeichenKatalog.find((a) => a.id === art.id && !a.geloescht);
+		if (!vorhanden) return null;
+		if (titel !== ohneTrennung(vorhanden.titel)) vorhanden.titel = titel;
+		vorhanden.wofuer = wofuer;
+		vorhanden.motiv = art.motiv;
+		return vorhanden.id;
+	}
+	const basis =
+		'eigen-' +
+		(titel
+			.toLocaleLowerCase('de')
+			.replace(/ä/g, 'ae')
+			.replace(/ö/g, 'oe')
+			.replace(/ü/g, 'ue')
+			.replace(/ß/g, 'ss')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '') || 'abzeichen');
+	let id = basis;
+	for (let n = 2; demo.abzeichenKatalog.some((a) => a.id === id); n++) id = `${basis}-${n}`;
+	demo.abzeichenKatalog.push({ id, titel, wofuer, motiv: art.motiv, farbe: 'petrol' });
+	return id;
+}
+
+/**
+ * Leitung: Abzeichen aus dem Katalog löschen. Es ist danach nicht mehr
+ * vergebbar; wer es hat, behält es im Pass (User 30.11.). Gibt eine Funktion
+ * zum Rückgängigmachen zurück.
+ */
+export function abzeichenArtLoeschen(id: string): (() => void) | null {
+	if (!abzeichenKatalogPflegbar()) return null;
+	const art = demo.abzeichenKatalog.find((a) => a.id === id && !a.geloescht);
+	if (!art) return null;
+	art.geloescht = true;
+	return () => {
+		art.geloescht = false;
+	};
+}
+
+/** Wie viele Kinder ein Abzeichen haben (für die Rückfrage beim Löschen). */
+export const abzeichenTraeger = (id: string) =>
+	Object.values(demo.abzeichen).filter((liste) => liste.some((a) => a.id === id)).length;
+
 /** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
 export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 	if (glRechtFehlt('abzeichen')) return;
@@ -664,7 +1017,9 @@ export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
 }
 
 export function absageZuruecknehmen(terminId: string): void {
-	if (glRechtFehlt('planen')) return;
+	// Beim Löschen ist der Termin schon weg: dann wie bisher das Recht „planen“.
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (termin ? pflegeGesperrt(termin) : glRechtFehlt('planen')) return;
 	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 	// Nur die Absage-Meldung; Meldungen zu Änderungen (P12b) bleiben.
 	meldungenEntfernen(`termin:${terminId}:abgesagt`);
@@ -672,20 +1027,40 @@ export function absageZuruecknehmen(terminId: string): void {
 
 /** Nur selbst angelegte Termine lassen sich löschen. */
 export function terminLoeschen(terminId: string): boolean {
-	if (glRechtFehlt('planen')) return false;
 	if (!demo.eigeneTermine.includes(terminId)) return false;
+	const termin = demo.termine.find((t) => t.id === terminId);
+	if (!termin || pflegeGesperrt(termin)) return false;
+	// Archiv (28.11.): Termin und Anwesenheit bleiben im Archiv, nichts verschwindet spurlos.
+	const anwesenheit = demo.anwesenheit[terminId];
+	demo.termineGeloescht.push({
+		termin: $state.snapshot(termin) as KalenderTermin,
+		...(anwesenheit ? { anwesenheit: [...anwesenheit] } : {}),
+		...(demo.abgesagt.includes(terminId) ? { warAbgesagt: true as const } : {}),
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId
+	});
+	protokollieren('termin-geloescht', { gruppeId: termin.gruppe });
 	demo.termine = demo.termine.filter((t) => t.id !== terminId);
 	demo.eigeneTermine = demo.eigeneTermine.filter((x) => x !== terminId);
-	absageZuruecknehmen(terminId);
+	demo.abgesagt = demo.abgesagt.filter((x) => x !== terminId);
 	// Alle Meldungen zum Termin (Absage, Änderungen) verschwinden mit ihm.
 	meldungenEntfernen(`termin:${terminId}`);
 	delete demo.anwesenheit[terminId];
 	return true;
 }
 
-/** Info zurückziehen: Sie verschwindet bei den Familien. */
+/** Info zurückziehen: Sie verschwindet bei den Familien, bleibt im Archiv. */
 export function infoZurueckziehen(infoId: string): void {
 	if (glRechtFehlt('planen')) return;
+	const info = demo.infos.find((i) => i.id === infoId);
+	if (!info) return;
+	// Archiv (28.11.): bei den Familien weg, im Archiv der Leitung nachvollziehbar.
+	demo.infosZurueckgezogen.push({
+		info: $state.snapshot(info) as GruppenInfo,
+		am: lokalIso(demoJetzt()),
+		vonId: demo.ichId
+	});
+	protokollieren('gruppeninfo-zurueckgezogen', { gruppeId: info.gruppe });
 	demo.infos = demo.infos.filter((i) => i.id !== infoId);
 }
 
@@ -790,6 +1165,16 @@ export function familienKennungenDerGruppe(gruppeId: string): string[] {
 			.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId))
 			.flatMap((k) => [...k.eltern, ...(k.selbst ? [k.selbst] : [])])
 	);
+}
+
+/**
+ * Die Familie eines Kindes: seine Eltern-Konten und sein eigenes Konto
+ * (Jugendliche, Mitglieder), ohne Doppelte (P9f2a-Nachtrag F7: Glocke bei
+ * Einteilung). Unbekannt: niemand.
+ */
+export function kennungenFuerKind(kindId: string): string[] {
+	const k = demo.kinder.find((x) => x.id === kindId);
+	return k ? ohneDoppelte([...k.eltern, ...(k.selbst ? [k.selbst] : [])]) : [];
 }
 
 /**
@@ -1634,6 +2019,71 @@ export function fotosSetzen(
 		}
 		protokollieren('foto-zustimmung-geaendert', { kindId });
 	};
+}
+
+/**
+ * Einwilligung „Foto zum Erkennen“ einer Seite ein- oder ausschalten (D5,
+ * Prüfliste F5). Wer welche Seite ändern darf, ist dieselbe Regel wie bei den
+ * Foto-Punkten (`darfFotoSeiteAendern`): nie die Leitung, die eigene Seite nur
+ * das Kind selbst, die Eltern-Seite nur ein Eltern-Konto, solange es
+ * mitentscheidet. Ausschalten ist ein Widerruf: Der Eintrag fällt weg und das
+ * Foto wird **sofort gelöscht**, ohne Rückgängig (keine Kopie bleibt
+ * zurück). Bei 14–17 genügt dafür eine Seite. Protokoll ohne Inhalt:
+ * `foto-zustimmung-geaendert`. Keine echte Änderung oder kein Recht: `false`.
+ */
+export function erkennungSetzen(
+	kindId: string,
+	seite: FotoSeite,
+	an: boolean,
+	stichtag: string
+): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfFotoSeiteAendern(kind, seite, stichtag)) return false;
+	const e = kind.einwilligung;
+	if (an === (e.erkennung?.[seite] !== undefined)) return false;
+	if (an) {
+		e.erkennung = { ...e.erkennung, [seite]: { am: stichtag } };
+	} else {
+		const rest = { ...e.erkennung };
+		delete rest[seite];
+		e.erkennung = Object.keys(rest).length ? rest : undefined;
+		delete kind.erkennungsFoto;
+	}
+	protokollieren('foto-zustimmung-geaendert', { kindId });
+	return true;
+}
+
+/**
+ * Darf das angemeldete Konto das Foto zum Erkennen setzen oder löschen? Nur
+ * die Familie (eine Seite, die es ändern dürfte), nie die Leitung (Spez. §1:
+ * Das Foto kommt nur von der Familie).
+ */
+function darfErkennungsFotoAendern(kind: Kind, stichtag: string): boolean {
+	return (['eltern', 'selbst'] as const).some((s) => darfFotoSeiteAendern(kind, s, stichtag));
+}
+
+/**
+ * Foto zum Erkennen speichern (D5): nur bei wirksamer Einwilligung
+ * (`erkennungWirksam`, bei 14–17 also erst mit beiden Seiten) und nur ein
+ * verkleinertes JPEG (`istErkennungsBild`). Ein vorhandenes Foto wird
+ * ersetzt. Protokoll ohne Bild: `kind-bearbeitet`.
+ */
+export function erkennungsFotoSetzen(kindId: string, bild: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind || !darfErkennungsFotoAendern(kind, stichtag)) return false;
+	if (!erkennungWirksam(kind, stichtag) || !istErkennungsBild(bild)) return false;
+	kind.erkennungsFoto = { bild, am: stichtag };
+	protokollieren('kind-bearbeitet', { kindId });
+	return true;
+}
+
+/** Foto zum Erkennen löschen (Familie), die Einwilligung bleibt. Ohne Foto: `false`. */
+export function erkennungsFotoLoeschen(kindId: string, stichtag: string): boolean {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	if (!kind?.erkennungsFoto || !darfErkennungsFotoAendern(kind, stichtag)) return false;
+	delete kind.erkennungsFoto;
+	protokollieren('kind-bearbeitet', { kindId });
+	return true;
 }
 
 /**

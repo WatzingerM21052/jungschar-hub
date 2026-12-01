@@ -13,9 +13,10 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { offeneAnmeldungen, termineDerWoche, wartendeVertretungen } from '#lib/leitung.ts';
+	import { offeneAnmeldungen } from '#lib/leitung.ts';
+	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
+	import { minisStand } from '#lib/minis/leitung.ts';
 	import { pcKategorien } from '#lib/navigation.ts';
-	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	/*
@@ -44,8 +45,7 @@
 		const anfragen = verwaltungAnfragenAnzahl(heute);
 		return {
 			gruppe: mehrzahl(kinder, 'Kind', 'Kinder'),
-			planen: `${mehrzahl(termineDerWoche(demo.termine, heute).length, 'Termin', 'Termine')} in den nächsten 7 Tagen`,
-			minisplan: `${mehrzahl(wartendeVertretungen(demo.vertretungen, alleGottesdienste(), jetztLokal()).length, 'Vertretung', 'Vertretungen')} zu bestätigen`,
+			minisplan: minisStand(minisErledigen()),
 			'leitung-aktionen': `${mehrzahl(offeneAnmeldungen(aktionen, heute), 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`,
 			verwaltung:
 				anfragen > 0

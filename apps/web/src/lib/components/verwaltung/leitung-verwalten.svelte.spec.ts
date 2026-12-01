@@ -80,3 +80,52 @@ describe('Leitung: Suche und Rollenfilter', () => {
 		await expect.element(page.getByText('Niemand unter Admin.')).toBeVisible();
 	});
 });
+
+/*
+ * Paket 1 (Wunschliste 30.11.): Personen anklickbar. Katrin ist GL und hat
+ * zugleich das Elternkonto der Familie Huber.
+ */
+describe('Leitung: Details einer Person', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('verantwortlich');
+	});
+
+	it('Name öffnet den Dialog mit Rolle, Gruppen, Konto, Ändern und Protokoll', async () => {
+		render(LeitungVerwalten);
+		const katrin = demo.personen.find((p) => p.name === 'Katrin')!;
+		const gruppen = demo.gruppen.filter((g) => g.leitung.includes(katrin.id));
+		await page.getByRole('button', { name: 'Katrin', exact: true }).click();
+
+		const dialog = page.getByRole('dialog', { name: 'Katrin' });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog.getByText('Zugleich Elternkonto')).toBeVisible();
+		for (const g of gruppen) {
+			await expect
+				.element(dialog.getByRole('link', { name: new RegExp(g.name) }))
+				.toHaveAttribute('href', expect.stringContaining(`gruppe=${g.id}`));
+		}
+		await expect
+			.element(dialog.getByRole('link', { name: 'Im Protokoll ansehen' }))
+			.toHaveAttribute('href', expect.stringContaining(`person=${katrin.id}`));
+
+		// „Ändern“ zeigt die Einträge von ⋯ als Liste; eine Aktion schließt die Details.
+		await dialog.getByRole('button', { name: 'Ändern' }).click();
+		await expect.element(dialog.getByRole('button', { name: 'Gruppe zuweisen…' })).toBeVisible();
+		const erste = gruppen[0];
+		await dialog.getByRole('button', { name: `Aus ${erste.name} nehmen` }).click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		expect(demo.gruppen.find((g) => g.id === erste.id)!.leitung).not.toContain(katrin.id);
+	});
+
+	it('eingeschränkte Rechte einer GL werden genannt', async () => {
+		anmelden('admin');
+		const gl = demo.personen.find((p) => p.stufe === 'gl')!;
+		gl.eingeschraenkt = ['abzeichen'];
+		render(LeitungVerwalten);
+		await page.getByRole('button', { name: gl.name, exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: gl.name });
+		await expect.element(dialog.getByText('Eingeschränkt, ohne:')).toBeVisible();
+		await expect.element(dialog.getByText('Abzeichen', { exact: true })).toBeVisible();
+	});
+});

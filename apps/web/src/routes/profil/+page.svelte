@@ -2,47 +2,24 @@
 	import { resolve } from '$app/paths';
 	import KindMarke from '#lib/components/KindMarke.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
-	import { eigeneGruppen, ich, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
+	import { eigeneGruppen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { pcKategorien, type MenueEintrag } from '#lib/navigation.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Profil (Rework P4, Spez. §5): wer man ist, in welchen Gruppen, und die
-	 * eigenen Bereiche. Keine doppelte Datenanzeige: Nur Namen und Gruppen, die
-	 * Stammblätter werden verlinkt. Die Karte „Familie“ kommt von /einstellungen.
-	 * Die Bereiche stammen aus `pcKategorien`, nichts wird doppelt gepflegt.
+	 * Familie. Keine doppelte Datenanzeige: Nur Namen und Gruppen, die
+	 * Stammblätter werden verlinkt. „Deine Bereiche“ ist seit dem Struktur-Audit
+	 * 30.11. (Nr. 7) weg: Dieselben Ziele stehen schon im Menü.
 	 */
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79), wie die Navigation.
 	const rolle = $derived(navRolle());
 	const sicht = $derived(kontoSicht());
 	const leitung = $derived(rolle === 'leitung' && sicht.leitung);
-	const bloecke = $derived(
-		pcKategorien(
-			rolle,
-			rolle === 'leitung' && !!sicht.elternKonto,
-			leitung ? leitungsWerkzeuge(ich()) : []
-		)
-	);
-	const eintraegeVon = (id: 'bereich' | 'organisation') =>
-		bloecke.flatMap((b) => (b.art === 'kategorie' && b.id === id ? b.eintraege : []));
-
-	/** Leitungsraum, Meine Kinder bzw. Meine Daten, dann die Leitungswerkzeuge. */
-	const bereiche = $derived<MenueEintrag[]>([
-		...bloecke.flatMap((b) =>
-			b.art === 'punkt' && b.eintrag.id === 'leitung'
-				? [{ ...b.eintrag, hinweis: 'Überblick über deine Gruppen' }]
-				: []
-		),
-		...eintraegeVon('bereich').filter((e) => e.id === 'kinder' || e.id === 'daten'),
-		...eintraegeVon('organisation')
-	]);
-
 	// Leitung: die eigenen Gruppen; Verantwortliche ohne eigene Gruppe sehen alle.
 	const gruppen = $derived.by(() => {
 		if (!leitung) return '';
@@ -59,7 +36,11 @@
 
 <svelte:head><title>Profil · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Profil" untertitel="Wer du im Jungschar-Hub bist und wo du zu Hause bist." />
+<SeitenKopf
+	titel="Profil"
+	untertitel="Wer du im Jungschar-Hub bist, deine Gruppen und deine Familie."
+/>
+<ProfilSeitenWege aktuell="profil" />
 
 <div class="raster">
 	<section class="karte person" aria-labelledby="profil-person">
@@ -106,13 +87,6 @@
 		</section>
 	{/if}
 </div>
-
-{#if bereiche.length}
-	<section class="bereiche" aria-labelledby="profil-bereiche">
-		<h2 id="profil-bereiche">Deine Bereiche</h2>
-		<UebersichtKarten eintraege={bereiche} />
-	</section>
-{/if}
 
 <style>
 	.raster {
@@ -200,11 +174,5 @@
 	}
 	.kinder a:hover {
 		text-decoration-color: var(--akzent);
-	}
-	.bereiche {
-		margin-top: var(--abstand-5);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
 	}
 </style>

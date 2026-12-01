@@ -34,7 +34,11 @@
 		heute,
 		href,
 		children,
-		aktionen
+		aktionen,
+		kompakt = false,
+		zusatz,
+		weitere: weitereKinder,
+		team
 	}: {
 		dran: Dran;
 		/** Vornamen der eigenen Minis der Woche; leer = du-Anrede. */
@@ -49,9 +53,21 @@
 		children?: Snippet;
 		/** Weitere Knöpfe der Knopfzeile, z. B. „In meinen Kalender“. */
 		aktionen?: Snippet;
+		/**
+		 * P9f2b §0b.3: kleinerer Titel, kleines Bild, weniger Innenabstand
+		 * („Nächste Dienstwoche“ auf /minis). Die Startseite bleibt ohne.
+		 */
+		kompakt?: boolean;
+		/** Unter den Gottesdiensten, z. B. die Karte „Vor dem Dienst“ (Block 1). */
+		zusatz?: Snippet;
+		/** Am Ende des Inhalts, z. B. „Weitere Kinder (n)“ zum Aufklappen. */
+		weitere?: Snippet;
+		/** Review S2: Team der Woche, steht in der Überzeile („… · Team 1“). */
+		team?: number;
 	} = $props();
 
 	const titel = $derived(dranTitel(dran, namen));
+	const ueberTitel = $derived(team ? `${titel} · Team ${team}` : titel);
 
 	type Kopf = {
 		ueber?: string;
@@ -65,7 +81,7 @@
 		switch (dran.zustand) {
 			case 'davor':
 				return {
-					ueber: titel,
+					ueber: ueberTitel,
 					icon: 'calendar-clock',
 					titel: wochenZeitraumLang(dran.woche.beginn),
 					// Mit eigener Liste der Seite (children) steht der erste Gottesdienst schon darunter.
@@ -78,7 +94,7 @@
 				};
 			case 'laeuft':
 				return {
-					ueber: titel,
+					ueber: ueberTitel,
 					icon: 'star',
 					titel: wannText(dran.naechster.start, heute),
 					text: `${dran.naechster.titel} · ${dran.naechster.ort}`,
@@ -105,7 +121,13 @@
 	const mitAllen = $derived(!!woche?.alle && dran.zustand !== 'geschafft');
 	const mitMarken = $derived(mitWem.length > 0 && dran.zustand !== 'geschafft');
 	const hatInhalt = $derived(
-		mitAllen || weitere.length > 0 || mitMarken || !!dran.vertretung || !!children
+		mitAllen ||
+			weitere.length > 0 ||
+			mitMarken ||
+			!!dran.vertretung ||
+			!!children ||
+			!!zusatz ||
+			!!weitereKinder
 	);
 </script>
 
@@ -136,6 +158,8 @@
 		</p>
 	{/if}
 	{@render children?.()}
+	{@render zusatz?.()}
+	{@render weitereKinder?.()}
 {/snippet}
 
 {#snippet knoepfe()}
@@ -147,14 +171,14 @@
 {/snippet}
 
 {#if dran.zustand !== 'keine' || dran.vertretung}
-	<div class="dienstkarte" data-zustand={dran.zustand}>
+	<div class="dienstkarte" class:kompakt data-zustand={dran.zustand}>
 		<Buehne
 			ueber={kopf.ueber}
 			ueberIcon={kopf.icon}
 			titel={kopf.titel}
 			text={kopf.text}
 			bild={vignetteBild(kopf.bild)}
-			bildGroesse={kopf.klein ? 'klein' : 'normal'}
+			bildGroesse={kopf.klein || kompakt ? 'klein' : 'normal'}
 			ton={dran.zustand === 'laeuft' ? 'hervor' : 'standard'}
 			children={hatInhalt ? inhalt : undefined}
 			aktionen={knopfzeile ? knoepfe : undefined}
@@ -165,6 +189,24 @@
 <style>
 	.dienstkarte {
 		min-width: 0;
+	}
+	/* Kompakt (P9f2b §0b.3): kleinerer Titel, engerer Rahmen; Bild klein (oben). */
+	.kompakt :global(.buehne) {
+		padding: var(--abstand-3) var(--abstand-4);
+		gap: var(--abstand-2);
+	}
+	.kompakt :global(.buehne.hervor) {
+		padding: calc(var(--abstand-3) - 2px) calc(var(--abstand-4) - 2px);
+	}
+	.kompakt :global(.buehne .kopf .titel) {
+		font-size: var(--text-h2);
+	}
+	.kompakt :global(.buehne .kopf .text) {
+		font-size: var(--text-klein);
+	}
+	.kompakt :global(.buehne .vignette.klein) {
+		width: 48px;
+		height: 48px;
 	}
 	p {
 		margin: 0;

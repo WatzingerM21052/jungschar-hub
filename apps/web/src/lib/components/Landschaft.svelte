@@ -34,6 +34,8 @@
 			<div class="bild" style:background-image={bild(e.bild)}></div>
 		</div>
 	{/each}
+	<!-- Paket 2: Ton der Tageszeit über Himmel und Hügeln (Theme-Ebene in tokens.css). -->
+	<div class="ton"></div>
 </div>
 
 <style>
@@ -56,6 +58,13 @@
 			radial-gradient(70% 220px at 12% 22%, rgba(217, 228, 176, 0.7), rgba(217, 228, 176, 0) 70%),
 			radial-gradient(60% 260px at 92% 62%, rgba(217, 228, 176, 0.55), rgba(217, 228, 176, 0) 70%),
 			linear-gradient(#b9d6a8 0, #aed09d 55%, #a6cb96 100%);
+	}
+	.ton {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		background: color-mix(in oklab, var(--szene-ton) var(--szene-anteil), transparent);
+		mix-blend-mode: multiply;
 	}
 	.ebene {
 		position: absolute;

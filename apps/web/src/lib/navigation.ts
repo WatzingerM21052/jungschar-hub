@@ -41,6 +41,7 @@ export const handyNavigation: NavEintrag[] = [
 			'/spiele',
 			'/fundbuero',
 			'/galerie',
+			'/archiv',
 			'/hilfe',
 			'/einstellungen',
 			// Kategorieübersichten (Rework P3), am Handy über die Menütitel erreichbar
@@ -111,7 +112,7 @@ const leitungsraum: NavEintrag = {
  */
 const familienEintraege: NavEintrag[] = [
 	{ id: 'kinder', label: 'Meine Kinder', pfad: '/mehr/kinder', icon: 'smile' },
-	{ id: 'infos', label: 'Infos', pfad: '/mehr/infos', icon: 'info' },
+	{ id: 'infos', label: wortschatz.neuigkeiten.name, pfad: '/mehr/infos', icon: 'info' },
 	{ id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' }
 ];
 
@@ -137,10 +138,11 @@ export type MenueKategorie = {
 
 const hinweise: Record<string, string> = {
 	aktionen: 'Ausflüge, Lager, Feste',
-	minis: 'Dienstwochen und Vertretung',
+	minis: 'Dienstwochen und wo Minis gebraucht werden',
 	kinder: 'Stammblatt, Notfallkarte, Einwilligungen',
 	daten: 'Stammblatt und was deine Eltern sehen',
-	infos: 'Nachrichten der Leitung an eure Gruppen',
+	infos: 'Infos der Leitung, neue Aktionen und Alben',
+	archiv: 'Vergangenes und Erledigtes, mit Suche',
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
 	spiele: 'Spiele für Gruppenstunde und Lager',
@@ -148,7 +150,8 @@ const hinweise: Record<string, string> = {
 };
 
 /** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
-const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
+/** `null`: kein eigener Menüpunkt (User 30.11.: „Planen“ ist im Kalender aufgegangen). */
+const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 	gruppe: {
 		id: 'gruppe',
 		label: 'Gruppe',
@@ -156,23 +159,17 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag> = {
 		icon: 'gruppen',
 		hinweis: 'Kinder, Anwesenheit, Abzeichen'
 	},
-	planen: {
-		id: 'planen',
-		label: 'Planen',
-		pfad: '/leitung/planen',
-		icon: 'clipboard-list',
-		hinweis: 'Termine und Infos an die Gruppe'
-	},
+	planen: null,
 	minis: {
 		id: 'minisplan',
 		label: wortschatz.minisDienstplan.name,
 		pfad: '/leitung/minis',
 		icon: 'minisplan',
-		hinweis: 'Dienstwochen und Vertretungen bestätigen'
+		hinweis: 'Dienstwochen, Vertretungen und Extra-Dienste bestätigen'
 	},
 	aktionen: {
 		id: 'leitung-aktionen',
-		label: 'Anmeldungen & Küche',
+		label: wortschatz.anmeldungenKueche.name,
 		pfad: '/leitung/aktionen',
 		icon: 'chef-hat',
 		hinweis: 'Wer kommt mit, was wird gekocht'
@@ -191,7 +188,9 @@ const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen'
 const entdeckenEintraege: NavEintrag[] = [
 	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
 	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
-	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' }
+	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
+	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.
+	{ id: 'archiv', label: 'Archiv', pfad: '/archiv', icon: 'history' }
 ];
 
 /** Die zwei Zugänge der Übersicht `/aktivitaeten` (Rework P2). */
@@ -221,7 +220,10 @@ export function menueNavigation(
 				: [];
 	const organisation =
 		rolle === 'leitung'
-			? reihenfolge.filter((w) => werkzeuge.includes(w)).map((w) => werkzeugEintraege[w])
+			? reihenfolge
+					.filter((w) => werkzeuge.includes(w))
+					.map((w) => werkzeugEintraege[w])
+					.filter((e): e is MenueEintrag => e !== null)
 			: [];
 	const kategorien: MenueKategorie[] = [
 		{ id: 'bereich', titel: 'Mein Bereich', eintraege: bereich.map(mitHinweis) },
@@ -316,11 +318,37 @@ export function eintragAktiv(e: NavEintrag, pfad: string): boolean {
 	return istAktiv(e.pfad, pfad, e.exakt) || (e.auch ?? []).some((p) => istAktiv(p, pfad));
 }
 
+/**
+ * Seiten des Leitungsbereichs, die reine Minis-Verantwortliche sehen (P0b,
+ * Review Block 4 W2): eine feste Liste der Routen statt eines Pfad-Präfixes,
+ * damit eine neue Unterseite unter /leitung/minis nicht unbemerkt aufgeht.
+ */
+const NUR_MINIS_ROUTEN: readonly string[] = [
+	'/leitung',
+	'/leitung/minis',
+	'/leitung/minis/verlauf/[kind]'
+];
+
+export const nurMinisErlaubt = (routeId: string | null): boolean =>
+	!!routeId && NUR_MINIS_ROUTEN.includes(routeId);
+
 /** Ist ein Menüpunkt für den aktuellen Pfad aktiv? Start nur exakt, sonst auch Unterseiten. */
 export function istAktiv(eintragPfad: string, aktuellerPfad: string, exakt = false): boolean {
 	if (eintragPfad === '/') return aktuellerPfad === '/' || aktuellerPfad === '';
 	if (exakt) return aktuellerPfad === eintragPfad || aktuellerPfad === eintragPfad + '/';
 	return aktuellerPfad === eintragPfad || aktuellerPfad.startsWith(eintragPfad + '/');
+}
+
+/**
+ * Pfad, nach dem die Navigation markiert (P9f2b Block 3, K5): Das Dankesblatt
+ * liegt unter `/minis/danke/…`, gehört für die Leitung (`leitungsSicht` =
+ * `darfPlanFuehren()`, wie der Zurück-Link der Seite) aber zum Minis-Dienstplan.
+ * Sonst bleibt der Pfad, wie er ist.
+ */
+export function navPfad(pfad: string, leitungsSicht: boolean): string {
+	return leitungsSicht && (istAktiv('/minis/danke', pfad) || istAktiv('/minis/urkunde', pfad))
+		? '/leitung/minis'
+		: pfad;
 }
 
 /** Entfernt den Basispfad (z. B. „/jungschar-hub“ auf GitHub Pages) vom aktuellen Pfad. */

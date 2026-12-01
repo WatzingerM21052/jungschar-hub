@@ -1,3 +1,5 @@
+import { echtbetrieb } from '#lib/betrieb.ts';
+
 /**
  * Ohne Einloggen erreichbar sind nur die Login-Seite `/einloggen`, ihre alte
  * Adresse `/anmelden` (leitet um, Design-Runde B2), Hilfe & Schutz (muss
@@ -20,7 +22,8 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	'/impressum',
 	'/datenschutz',
 	'/nutzungsbedingungen',
-	'/muster'
+	// Nur im Testbetrieb (Struktur-Audit 30.11., Nr. 11); im Echtbetrieb gibt es die Seite nicht.
+	...(echtbetrieb ? [] : ['/muster'])
 ]);
 
 export function istFrei(routeId: string | null): boolean {

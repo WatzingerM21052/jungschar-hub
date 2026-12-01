@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { wartendeAnmeldungen } from '#lib/demo/auswahl.svelte.ts';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
@@ -37,6 +38,11 @@
 	const gesperrt = $derived(glRechtFehlt('aufnehmen'));
 	let abzulehnen = $state<WartendeAnmeldung>();
 	let rueckfrage = $state(false);
+	/** Zeile, deren Hauptknopf gerade seine Rückmeldung zeigt: Nachbarknopf gesperrt. */
+	let laeuft = $state<string | null>(null);
+	const laeuftIn = (id: string) => (an: boolean) => {
+		laeuft = an ? id : laeuft === id ? null : laeuft;
+	};
 	let ueberschrift = $state<HTMLElement>();
 
 	async function nachAenderung() {
@@ -84,11 +90,19 @@
 					</div>
 					{#if !gesperrt}
 						<div class="knoepfe">
-							<Knopf variante="haupt" onclick={() => bestaetigen(a)}
-								>Bestätigen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+							<ErfolgKnopf
+								variante="haupt"
+								art="aufnehmen"
+								ansage="Aufgenommen"
+								onlaeuft={laeuftIn(a.id)}
+								onaktion={() => bestaetigen(a)}
+								>Bestätigen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></ErfolgKnopf
 							>
-							<Knopf onclick={() => ablehnenFragen(a)}
-								>Ablehnen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
+							<Knopf
+								aria-disabled={laeuft === a.id || undefined}
+								onclick={() => {
+									if (laeuft !== a.id) ablehnenFragen(a);
+								}}>Ablehnen<span class="unsichtbar"> {a.vorname} {a.nachname}</span></Knopf
 							>
 						</div>
 					{/if}
@@ -101,6 +115,7 @@
 
 <Bestaetigung
 	bind:offen={rueckfrage}
+	rueckmeldung="ablehnen"
 	titel="Anmeldung von {abzulehnen?.vorname ?? ''} ablehnen?"
 	bestaetigenText="Ablehnen"
 	gefaehrlich

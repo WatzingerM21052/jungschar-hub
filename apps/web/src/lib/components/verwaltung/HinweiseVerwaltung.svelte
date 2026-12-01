@@ -159,6 +159,7 @@
 {#if loeschenKind}
 	<Bestaetigung
 		bind:offen={loeschenOffen}
+		rueckmeldung="loeschen"
 		titel="{loeschenKind.vorname} löschen?"
 		bestaetigenText="Löschen"
 		gefaehrlich
@@ -171,6 +172,7 @@
 {#if trennenKind}
 	<Bestaetigung
 		bind:offen={trennenOffen}
+		rueckmeldung="erzeugen"
 		titel="{trennenKind.vorname} trennen"
 		bestaetigenText={trennenEinladung ? 'Neuen Link erzeugen' : 'Link erzeugen'}
 		abbrechenText="Schließen"

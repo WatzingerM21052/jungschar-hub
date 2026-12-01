@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
@@ -9,6 +10,7 @@
 		familienBetroffen,
 		grenzen,
 		hatFehler,
+		ORT_VORSCHLAEGE,
 		pruefeTermin,
 		terminAlsEingabe,
 		type Fehler,
@@ -69,6 +71,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="kalender"
 	titel="Termin bearbeiten"
 	bestaetigenText="Speichern"
 	{pruefen}
@@ -111,7 +114,13 @@
 		</div>
 		<Feld id="b-ort-{uid}" label="Ort" pflicht fehler={fehler.ort}>
 			{#snippet children(a)}
-				<input {...a} type="text" list="orte" maxlength={grenzen.ort} bind:value={eingabe.ort} />
+				<Auswahlfeld
+					{...a}
+					vorschlaege={ORT_VORSCHLAEGE}
+					listeName="Orte"
+					maxlength={grenzen.ort}
+					bind:wert={eingabe.ort}
+				/>
 			{/snippet}
 		</Feld>
 		<Feld

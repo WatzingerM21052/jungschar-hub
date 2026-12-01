@@ -31,22 +31,22 @@ function zeigen(Seite: Component) {
 describe('Kategorieübersichten (Rework P3)', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('/entdecken als Eltern: Galerie, Spielesammlung, Fundbüro mit Zahl', async () => {
+	it('/entdecken als Eltern: Galerie, Spielesammlung, Fundbüro mit Zahl, dazu das Archiv', async () => {
 		anmelden('eltern');
 		zeigen(Entdecken);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Entdecken');
-		expect(kartenNamen()).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro']);
+		expect(kartenNamen()).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro', 'Archiv']);
 		for (const name of ['Galerie', 'Spielesammlung', 'Fundbüro'])
 			expect(
 				page.getByRole('link', { name: new RegExp(`^${name}`) }).element().textContent
 			).toMatch(/\d/);
 	});
 
-	it('/mein-bereich als Eltern: Kinderzahl, Infos, Abenteuer-Pass', async () => {
+	it('/mein-bereich als Eltern: Kinderzahl, Neuigkeiten, Abenteuer-Pass', async () => {
 		anmelden('eltern');
 		zeigen(MeinBereich);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Mein Bereich');
-		expect(kartenNamen()).toEqual(['Meine Kinder', 'Infos', wortschatz.abenteuerPass.name]);
+		expect(kartenNamen()).toEqual(['Meine Kinder', 'Neuigkeiten', wortschatz.abenteuerPass.name]);
 		const n = familie.kinder.length;
 		await expect.element(page.getByRole('link', { name: /^Meine Kinder/ })).toBeVisible();
 		expect(page.getByRole('link', { name: /^Meine Kinder/ }).element().textContent).toContain(
@@ -88,17 +88,16 @@ describe('Kategorieübersichten (Rework P3)', () => {
 		).toHaveLength(0);
 	});
 
-	it('/organisation als Theresa: alle fünf Werkzeuge mit Vorschau', async () => {
+	// User 30.11.: „Planen“ ist im Kalender aufgegangen, kein eigenes Werkzeug mehr.
+	it('/organisation als Theresa: alle vier Werkzeuge mit Vorschau', async () => {
 		anmelden('verantwortlich');
 		zeigen(Organisation);
 		expect(kartenNamen()).toEqual([
 			'Gruppe',
-			'Planen',
 			wortschatz.minisDienstplan.name,
 			'Anmeldungen & Küche',
 			'Verwaltung'
 		]);
-		expect(page.getByRole('link', { name: /^Planen/ }).element().textContent).toMatch(/\d+ Termin/);
 	});
 
 	it('/organisation als Theresa: Verwaltung zählt wie die Karte im Leitungsraum (Fix-Runde 1, I1)', async () => {

@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><ellipse cx="100" cy="164" rx="62" ry="10" fill="#0b4a50" opacity=".12"/><path d="M40 150v-34q0 -22 22 -22h26q10 0 14 10q10 26 44 30q18 2 18 16z" fill="#7b8a8c"/><path d="M36 148h132v8a8 8 0 0 1 -8 8h-116a8 8 0 0 1 -8 -8z" fill="#4e6567"/><path d="M62 94h26q10 0 14 10l4 10q-30 6 -66 0v-4q0 -16 22 -16z" fill="#a9b6b7"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+	<!-- Grauer Filz-Hausschuh, an der Fersenschlaufe aufgehängt (Griffpunkt 100/14) -->
+	<defs>
+		<linearGradient id="f" x1="0" x2="1">
+			<stop offset="0" stop-color="#a7b2b4" />
+			<stop offset="0.6" stop-color="#8d999b" />
+			<stop offset="1" stop-color="#6f7b7d" />
+		</linearGradient>
+		<pattern id="filz" width="8" height="8" patternUnits="userSpaceOnUse">
+			<circle cx="2" cy="2" r="0.8" fill="#ffffff" opacity="0.18" />
+			<circle cx="6" cy="5" r="0.7" fill="#3f4a4c" opacity="0.18" />
+		</pattern>
+	</defs>
+	<!-- Schlaufe -->
+	<path d="M92 34 Q92 12 100 12 Q108 12 108 34" fill="none" stroke="#c0392b" stroke-width="5" stroke-linecap="round" />
+	<!-- Sohle (rechts sichtbar) -->
+	<path d="M134 34 L142 150 Q144 192 100 192 L100 186 Q136 186 134 150 Z" fill="#4c5658" />
+	<!-- Schuh -->
+	<path d="M70 32 Q70 24 100 24 Q130 24 130 32 L136 150 Q138 186 100 186 Q62 186 64 150 Z" fill="url(#f)" />
+	<path d="M70 32 Q70 24 100 24 Q130 24 130 32 L136 150 Q138 186 100 186 Q62 186 64 150 Z" fill="url(#filz)" />
+	<!-- Einstieg -->
+	<path d="M76 36 Q100 28 124 36 L126 104 Q100 118 74 104 Z" fill="#4f5a5c" />
+	<path d="M80 40 Q100 34 120 40 L121 100 Q100 111 79 100 Z" fill="#c9b79a" />
+	<path d="M80 40 Q100 34 120 40 L120.4 52 Q100 46 79.6 52 Z" fill="#a9977a" opacity="0.7" />
+	<!-- Naht um den Einstieg -->
+	<path d="M72 34 Q100 25 128 34 L130 106 Q100 122 70 106 Z" fill="none" stroke="#e6ecec" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8" />
+	<!-- Herz-Aufnäher -->
+	<path d="M100 166 C88 156 82 148 86 141 C89 136 96 136 100 142 C104 136 111 136 114 141 C118 148 112 156 100 166 Z" fill="#d94b3d" />
+	<path d="M100 162 C90 154 86 148 88.5 143" stroke="#ffffff" stroke-width="1" stroke-dasharray="2 2" fill="none" opacity="0.7" />
+	<!-- Glanz -->
+	<path d="M69 112 Q68 140 72 160" stroke="#d7dfe0" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.5" />
+</svg>

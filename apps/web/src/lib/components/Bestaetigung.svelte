@@ -1,5 +1,16 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import Rueckmeldung from './Rueckmeldung.svelte';
+	import type { IconName } from '#lib/icons.ts';
+	import {
+		imTest,
+		RUECK_ANSAGE,
+		RUECK_DAUER,
+		RUECK_NEUTRAL,
+		wartezeit,
+		type RueckArt
+	} from '#lib/rueckmeldung.ts';
 
 	/*
 	 * Bestätigungsdialog für verbindliche Aktionen (Ich kann nicht, Vertretung, Anmeldung …).
@@ -16,31 +27,89 @@
 	 * Anzeige, die Tab-Reihenfolge läuft dort also von unten nach oben. Am
 	 * Touch-Gerät ohne Tastatur zählt die Sichtfolge; für Tastatur- und
 	 * Screenreader-Nutzer ist „Abbrechen“ zuerst der sichere Standard.
+	 *
+	 * P9f2b §0b.4: drei Größen. `klein` (Standard, bis 440 px) für Rückfragen,
+	 * `mittel` (bis 640 px) für kurze Formulare und Listen, `gross` (bis 880 px)
+	 * für lange Formulare; dort stellt `<div class="dialog-spalten">` den Inhalt
+	 * ab 760 px Dialogbreite in zwei Spalten (Container-Query auf `.text`).
+	 * Kopf: optionale Icon-Kachel, Titel, optional ein Satz `erklaerung`
+	 * (über `aria-describedby` verbunden) und immer ein Schließen-Knopf oben
+	 * rechts, der wie „Abbrechen“ wirkt. Er steht im DOM zuletzt, damit
+	 * `showModal()` den Fokus wie bisher auf das erste Feld bzw. „Abbrechen“
+	 * legt und nicht auf das Kreuz. Die Bewegung ist nur noch Deckkraft.
+	 *
+	 * Haken app-weit (28.11.): Mit `rueckmeldung` zeigt der Hauptknopf nach dem
+	 * Tipp die zur Handlung passende Rückmeldung (`#lib/rueckmeldung.ts`:
+	 * speichern, entfernen, senden, feiern). Erst danach geht der Dialog zu und
+	 * `onbestaetigen` läuft. `pruefen` greift vorher und genau einmal. Solange
+	 * die Rückmeldung läuft, zählen weder ein zweiter Tipp noch Abbrechen,
+	 * Kreuz, Escape oder ein Klick daneben. Wird der Dialog mittendrin von
+	 * außen zugemacht oder abgebaut, läuft `onbestaetigen` sofort (der Tipp war
+	 * schon geprüft und als gelungen gezeigt). Ohne `rueckmeldung` (reine
+	 * Ansichten, „Fertig“, „Weiter“) bleibt alles wie bisher. In Unit-Tests ist
+	 * die Dauer 0, es geht also sofort weiter.
 	 */
 	let {
 		offen = $bindable(false),
 		titel,
 		bestaetigenText = 'Bestätigen',
 		abbrechenText = 'Abbrechen',
+		abbrechen = true,
 		gefaehrlich = false,
 		pruefen,
 		onbestaetigen,
-		children
+		onschliessen,
+		fokusZiel,
+		children,
+		fuss,
+		groesse = 'klein',
+		icon,
+		erklaerung,
+		rueckmeldung,
+		ansage,
+		dauer
 	}: {
 		offen?: boolean;
 		titel: string;
 		bestaetigenText?: string;
 		abbrechenText?: string;
+		/** P9f2b: false bei reinen Ansichten (nur Hauptknopf, z. B. „Fertig“, und das Kreuz). */
+		abbrechen?: boolean;
 		gefaehrlich?: boolean;
 		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
 		pruefen?: () => boolean;
 		onbestaetigen: () => void;
+		/**
+		 * P9f2b Review W4: wenn der Dialog ohne den Hauptknopf zugeht (Abbrechen,
+		 * Kreuz, Escape, Klick daneben), z. B. um auch dann zu speichern.
+		 */
+		onschliessen?: () => void;
+		/**
+		 * #145: Wohin der Fokus nach dem Schließen geht, wenn das auslösende
+		 * Element verschwunden ist (z. B. „… kann nicht“ wird zu „Zurückziehen“).
+		 */
+		fokusZiel?: () => HTMLElement | null | undefined;
 		children?: Snippet;
+		/** P9f1: eine Zeile über den Knöpfen, die beim Scrollen stehen bleibt (z. B. „4 von 5 da“). */
+		fuss?: Snippet;
+		/** P9f2b: klein bis 440 px (Rückfragen), mittel bis 640, gross bis 880 px. */
+		groesse?: 'klein' | 'mittel' | 'gross';
+		/** Icon in einer Kachel links vom Titel (Formulare). */
+		icon?: IconName;
+		/** Ein Satz unter dem Titel, als Beschreibung des Dialogs vorgelesen. */
+		erklaerung?: string;
+		/** Rückmeldung am Hauptknopf, passend zur Handlung; ohne Angabe keine. */
+		rueckmeldung?: RueckArt;
+		/** Was ein Screenreader während der Rückmeldung hört (Standard je Art). */
+		ansage?: string;
+		/** Länge der Rückmeldung in ms (Standard je Art, im Test 0). */
+		dauer?: number;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	const uid = $props.id();
 	const titelId = `dialog-${uid}`;
+	const textId = `${titelId}-text`;
 
 	$effect(() => {
 		if (!dialog) return;
@@ -48,38 +117,144 @@
 		if (!offen && dialog.open) dialog.close();
 	});
 
-	function bestaetigen() {
-		if (pruefen && !pruefen()) return;
+	/*
+	 * Review W1 (P9f2b): Das native <dialog> gibt den Fokus beim Schließen an
+	 * das Element zurück, das ihn vorher hatte. Gibt es das nicht mehr (z. B.
+	 * „Absagen“ wird nach der Rückfrage zu „Absage zurücknehmen“), landet der
+	 * Fokus auf body. Dann kommt er auf `fokusZiel` (sagt die Seite), sonst auf
+	 * den Titel des Dialogs darunter, falls einer offen ist.
+	 */
+	function fokusRetten() {
+		setTimeout(() => {
+			const aktiv = document.activeElement;
+			if (aktiv && aktiv !== document.body) return;
+			const ziel = fokusZiel?.();
+			if (ziel?.isConnected) {
+				ziel.focus();
+				return;
+			}
+			const titelDarunter = [...document.querySelectorAll('dialog[open]')]
+				.at(-1)
+				?.querySelector<HTMLElement>('h2');
+			if (!titelDarunter) return;
+			titelDarunter.setAttribute('tabindex', '-1');
+			titelDarunter.focus();
+		}, 0);
+	}
+
+	// Geht der Dialog über den Hauptknopf zu, ist das kein „Schließen“.
+	let perHauptknopf = false;
+	/** Die Rückmeldung am Hauptknopf läuft gerade. */
+	let laeuft = $state(false);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	function abschliessen() {
+		if (timer !== undefined) clearTimeout(timer);
+		timer = undefined;
+		laeuft = false;
+		perHauptknopf = true;
 		offen = false;
 		onbestaetigen();
 	}
+
+	function bestaetigen() {
+		if (laeuft) return;
+		if (pruefen && !pruefen()) return;
+		const ms = rueckmeldung ? (dauer ?? (imTest() ? 0 : RUECK_DAUER[rueckmeldung])) : 0;
+		if (ms <= 0) {
+			abschliessen();
+			return;
+		}
+		laeuft = true;
+		timer = setTimeout(abschliessen, wartezeit(ms));
+	}
+
+	/** Abbrechen, Kreuz und Klick daneben zählen nicht, solange die Rückmeldung läuft. */
+	function schliessen() {
+		if (!laeuft) offen = false;
+	}
+
+	// Von außen zugemacht, während die Rückmeldung läuft: Aktion sofort ausführen.
+	$effect(() => {
+		if (!offen && timer !== undefined) abschliessen();
+	});
+
+	onDestroy(() => {
+		if (timer === undefined) return;
+		clearTimeout(timer);
+		timer = undefined;
+		onbestaetigen();
+	});
 </script>
 
 <dialog
 	bind:this={dialog}
 	aria-labelledby={titelId}
+	aria-describedby={erklaerung ? textId : undefined}
+	data-groesse={groesse}
+	oncancel={(e) => {
+		// Escape während der Rückmeldung: Der Tipp gilt schon, nicht abbrechen.
+		if (laeuft) e.preventDefault();
+	}}
 	onclose={() => {
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
 		// (schnelles Abbrechen und erneut Öffnen), darf es ihn nicht schließen.
 		if (!dialog?.open) offen = false;
+		// Ging der Dialog mitten in der Rückmeldung trotzdem zu (z. B. zweites
+		// Escape, das der Browser nicht mehr verhindern lässt): Der Tipp gilt.
+		if (timer !== undefined) abschliessen();
+		else if (!perHauptknopf) onschliessen?.();
+		perHauptknopf = false;
+		fokusRetten();
 	}}
 	onclick={(e) => {
 		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.
-		if (e.target === dialog) offen = false;
+		if (e.target === dialog) schliessen();
 	}}
 >
 	<div class="inhalt">
 		<span class="griff" aria-hidden="true"></span>
-		<h2 id={titelId}>{titel}</h2>
+		<div class="kopf" class:mit-icon={!!icon}>
+			{#if icon}<span class="kachel" aria-hidden="true"><Icon name={icon} groesse={20} /></span
+				>{/if}
+			<div class="kopf-worte">
+				<h2 id={titelId}>{titel}</h2>
+				{#if erklaerung}<p class="erklaerung" id={textId}>{erklaerung}</p>{/if}
+			</div>
+		</div>
 		{#if children}<div class="text">{@render children()}</div>{/if}
+		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
-			<button type="button" class="abbrechen" onclick={() => (offen = false)}
-				>{abbrechenText}</button
-			>
-			<button type="button" class="bestaetigen" class:gefaehrlich onclick={bestaetigen}
-				>{bestaetigenText}</button
+			{#if abbrechen}<button
+					type="button"
+					class="abbrechen"
+					aria-disabled={laeuft || undefined}
+					onclick={schliessen}>{abbrechenText}</button
+				>{/if}
+			<button
+				type="button"
+				class={['bestaetigen', rueckmeldung && `rm-${rueckmeldung}`]}
+				class:gefaehrlich
+				class:laeuft
+				aria-disabled={laeuft || undefined}
+				onclick={bestaetigen}
+				>{#if rueckmeldung}<span class="bestaetigen-text">{bestaetigenText}</span><Rueckmeldung
+						art={rueckmeldung}
+						ton={RUECK_NEUTRAL.includes(rueckmeldung) ? 'neutral' : 'gut'}
+						aktiv={laeuft}
+					/>{:else}{bestaetigenText}{/if}</button
 			>
 		</div>
+		<button
+			type="button"
+			class="zu"
+			aria-label="Schließen"
+			aria-disabled={laeuft || undefined}
+			onclick={schliessen}><Icon name="x" groesse={20} /></button
+		>
+		{#if rueckmeldung}<span class="unsichtbar" aria-live="polite"
+				>{laeuft ? (ansage ?? RUECK_ANSAGE[rueckmeldung]) : ''}</span
+			>{/if}
 	</div>
 </dialog>
 
@@ -88,13 +263,20 @@
 		border: none;
 		padding: 0;
 		border-radius: var(--radius-gross);
-		width: min(480px, calc(100vw - 32px));
+		--dialog-breite: 440px;
+		width: min(var(--dialog-breite), calc(100vw - 32px));
 		max-width: calc(100vw - 32px);
 		max-height: calc(100dvh - 32px);
 		overflow: hidden;
 		background: var(--flaeche);
 		color: var(--text);
 		box-shadow: var(--schatten-ueberlagerung);
+	}
+	dialog[data-groesse='mittel'] {
+		--dialog-breite: 640px;
+	}
+	dialog[data-groesse='gross'] {
+		--dialog-breite: 880px;
 	}
 	dialog::backdrop {
 		background: rgba(11, 40, 42, 0.45);
@@ -106,20 +288,15 @@
 			animation: auf 0.18s ease-out;
 		}
 	}
+	/* P9f2b: nur Deckkraft, keine Verschiebung (Designbild: kein transform). */
 	@keyframes auf {
 		from {
 			opacity: 0;
-			translate: 0 8px;
-			scale: 0.98;
-		}
-	}
-	@keyframes hoch {
-		from {
-			translate: 0 100%;
 		}
 	}
 	/* Titel und Knöpfe bleiben stehen, nur `.text` scrollt. */
 	.inhalt {
+		position: relative;
 		box-sizing: border-box;
 		max-height: inherit;
 		padding: var(--abstand-5);
@@ -130,9 +307,60 @@
 	.griff {
 		display: none;
 	}
+	/* Kopf: Kachel, Titel und Erklärung; rechts Platz für den Schließen-Knopf. */
+	.kopf {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		padding-right: 44px;
+		min-width: 0;
+	}
+	dialog:not([data-groesse='klein']) .kopf {
+		padding-bottom: var(--abstand-3);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.kachel {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: var(--radius-mittel);
+		background: var(--farbe-petrol-50);
+		color: var(--akzent);
+	}
+	.kopf-worte {
+		min-width: 0;
+	}
+	.erklaerung {
+		margin: 2px 0 0;
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+		line-height: 1.4;
+	}
+	.zu {
+		position: absolute;
+		top: var(--abstand-3);
+		right: var(--abstand-3);
+		display: grid;
+		place-items: center;
+		width: 44px;
+		min-height: 44px;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--text-leise);
+	}
+	.zu:is(:hover, :active):not([aria-disabled='true']) {
+		background: var(--akzent-hell);
+		color: var(--text);
+	}
 	h2 {
 		flex-shrink: 0;
 		margin: 0;
+		overflow-wrap: anywhere;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
@@ -141,9 +369,33 @@
 	.text {
 		min-height: 0;
 		overflow-y: auto;
+		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-
+		   Bereich ihn ab; der negative Rand hält den Inhalt an seiner Stelle. */
+		padding: 6px;
+		margin: -6px;
 		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;
+		container-type: inline-size;
+	}
+	/* P9f2b §0b.4: lange Formulare ab 760 px Dialogbreite in zwei Spalten. */
+	:global(.dialog-spalten) {
+		display: grid;
+		gap: var(--abstand-5);
+		min-width: 0;
+	}
+	:global(.dialog-spalten > *) {
+		min-width: 0;
+	}
+	@container (min-width: 760px) {
+		:global(.dialog-spalten) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+	}
+	.fuss {
+		flex-shrink: 0;
+		padding-top: var(--abstand-2);
+		border-top: 1px solid var(--farbe-linie);
 	}
 	.knoepfe {
 		flex-shrink: 0;
@@ -164,7 +416,7 @@
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			dialog[open] {
-				animation: hoch 0.2s ease-out;
+				animation: auf 0.2s ease-out;
 			}
 		}
 		.inhalt {
@@ -213,14 +465,41 @@
 	.bestaetigen.gefaehrlich {
 		background: var(--warnung);
 	}
-	.abbrechen:is(:hover, :active):not(:disabled) {
+	/* Rückmeldung am Hauptknopf: liegt über dem Knopf, Breite und Höhe bleiben. */
+	.bestaetigen:is([class*='rm-']) {
+		position: relative;
+	}
+	.bestaetigen-text {
+		position: relative;
+		transition: opacity 0.15s;
+	}
+	.bestaetigen.laeuft .bestaetigen-text {
+		opacity: 0;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bestaetigen-text {
+			transition: none;
+		}
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+	.abbrechen:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}
-	.bestaetigen:is(:hover, :active):not(:disabled) {
+	.bestaetigen:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--akzent-dunkel);
 	}
-	.bestaetigen.gefaehrlich:is(:hover, :active):not(:disabled) {
+	.bestaetigen.gefaehrlich:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--warnung-dunkel);
 	}
 </style>

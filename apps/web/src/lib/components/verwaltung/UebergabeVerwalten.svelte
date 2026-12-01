@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import UebergabeZustimmen from '#lib/components/verwaltung/UebergabeZustimmen.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
@@ -157,13 +158,16 @@
 
 {#if sichtbar}
 	<section class="uebergabe" aria-labelledby="titel-{uid}">
-		<h2 id="titel-{uid}">Admin-Übergabe</h2>
+		<!-- User 30.11.: Erklärsatz hinter ⓘ. -->
+		<div class="titelzeile">
+			<h2 id="titel-{uid}">Admin-Übergabe</h2>
+			<Erklaerung
+				titel="Admin-Übergabe"
+				text="Wenn der Admin länger nicht erreichbar ist, könnt ihr zu zweit beantragen, dass eine Verantwortliche zusätzlich Admin wird. Der Admin kann 14 Tage lang widersprechen."
+			/>
+		</div>
 
 		{#if !antrag && verantwortlich}
-			<p class="erklaerung">
-				Wenn der Admin länger nicht erreichbar ist, könnt ihr zu zweit beantragen, dass eine
-				Verantwortliche zusätzlich Admin wird. Der Admin kann 14 Tage lang widersprechen.
-			</p>
 			<div class="knoepfe">
 				<Knopf onclick={beantragenOeffnen}>Übergabe beantragen…</Knopf>
 			</div>
@@ -223,6 +227,7 @@
 
 <Bestaetigung
 	bind:offen={beantragenOffen}
+	rueckmeldung="senden"
 	titel="Admin-Übergabe beantragen"
 	bestaetigenText="Beantragen"
 	pruefen={beantragenPruefen}
@@ -253,6 +258,7 @@
 {#if antrag}
 	<Bestaetigung
 		bind:offen={bestaetigenOffen}
+		rueckmeldung="senden"
 		titel="Antrag bestätigen?"
 		bestaetigenText="Bestätigen"
 		onbestaetigen={bestaetigen}
@@ -264,6 +270,7 @@
 
 	<Bestaetigung
 		bind:offen={zurueckOffen}
+		rueckmeldung="zurueckziehen"
 		titel="Antrag zurückziehen?"
 		bestaetigenText="Zurückziehen"
 		gefaehrlich
@@ -274,6 +281,7 @@
 
 	<Bestaetigung
 		bind:offen={widerOffen}
+		rueckmeldung="ablehnen"
 		titel="Dem Antrag widersprechen?"
 		bestaetigenText="Widersprechen"
 		gefaehrlich
@@ -287,6 +295,7 @@
 {#if sperreAntrag}
 	<Bestaetigung
 		bind:offen={sperreOffen}
+		rueckmeldung="entsperren"
 		titel="Sperre aufheben?"
 		bestaetigenText="Sperre aufheben"
 		gefaehrlich={mitRolle}
@@ -321,8 +330,10 @@
 	p {
 		margin: 0;
 	}
-	.erklaerung {
-		max-width: 60ch;
+	.titelzeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	.karte {
 		display: grid;

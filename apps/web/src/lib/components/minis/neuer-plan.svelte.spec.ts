@@ -5,6 +5,9 @@ import { zeitraumEintragen } from '#lib/demo/minisAktionen.svelte.ts';
 import { wocheAnpassen } from '#lib/demo/minisPlanAktionen.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { wochenZeitraum } from '#lib/demo/minis.ts';
+import { meldungen } from '#lib/meldung.svelte.ts';
+import { tagPlus } from '#lib/minis/dienstwochen.ts';
 import NeuerPlan from './NeuerPlan.svelte';
 
 /*
@@ -205,7 +208,7 @@ describe('Neuer Plan', () => {
 		const theo = w.minis.includes('k-theo') ? w.minis : [...w.minis, 'k-theo'];
 		wocheAnpassen(w.id, theo, false);
 		zeitraumEintragen('k-theo', w.beginn, w.beginn);
-		await expect.element(page.getByText('kann nicht').first()).toBeVisible();
+		await expect.element(page.getByText('abwesend').first()).toBeVisible();
 	});
 
 	it('neuer Mini seit dem Vorschlag: Hinweis, Veröffentlichen gesperrt', async () => {
@@ -224,5 +227,72 @@ describe('Neuer Plan', () => {
 		expect(
 			page.getByText('Seit dem Vorschlag hat sich bei den Minis etwas geändert').elements()
 		).toHaveLength(0);
+	});
+});
+
+describe('Neuer Plan: Ferien (P9f2b §2)', () => {
+	// Der neue Plan beginnt am 10.1.2027; Test-Ferien statt der echten OÖ-Tabelle.
+	const woche = (n: number) => tagPlus('2027-01-10', 7 * n);
+	const testferien = (...wochen: number[]) =>
+		(demo.minisFerien = wochen.map((n) => ({
+			id: `t${n}`,
+			name: 'Testferien',
+			von: woche(n),
+			bis: tagPlus(woche(n), 6)
+		})));
+
+	it('Abschnitt „Ferien“ schon ohne Entwurf, mit den Ferien im Planzeitraum', async () => {
+		testferien(1);
+		await render(NeuerPlan);
+		await expect.element(page.getByRole('heading', { name: 'Ferien', exact: true })).toBeVisible();
+		await expect
+			.element(page.getByRole('list', { name: 'Ferien' }).getByText('Testferien'))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('Im nächsten Plan liegt 1 Woche mit Ferien.'))
+			.toBeVisible();
+	});
+
+	it('nach „Vorschlag erstellen“ trägt genau die Ferienwoche die Marke „Ferien“', async () => {
+		testferien(1);
+		const { container } = await render(NeuerPlan);
+		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
+		await expect.element(page.getByRole('heading', { name: /^Team 1/ })).toBeVisible();
+		const marken = [...container.querySelectorAll('.wochen .ferien-marke')];
+		expect(marken).toHaveLength(1);
+		expect(marken[0].closest('li')?.textContent).toContain(wochenZeitraum(woche(1)));
+	});
+
+	it('ungleiche Last: Hinweis „Team 2 hat 2 von 2 Ferienwochen“ unter „Teams“', async () => {
+		testferien(1, 4);
+		await render(NeuerPlan);
+		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
+		await expect.element(page.getByText('Team 2 hat 2 von 2 Ferienwochen')).toBeVisible();
+	});
+
+	it('Familien fragen: Meldung, danach der Stand', async () => {
+		testferien(1);
+		await render(NeuerPlan);
+		await page.getByRole('button', { name: 'Familien nach Ferien fragen' }).click();
+		const d = page.getByRole('dialog', { name: 'Familien nach Ferien fragen' });
+		await d.getByRole('button', { name: 'Fragen' }).click();
+		expect(meldungen.liste.at(-1)?.text).toBe('Die Familien sind gefragt.');
+		await expect.element(page.getByText(/^0 von \d+ Familien haben geantwortet$/)).toBeVisible();
+		expect(demo.minisFerienAbfragen).toHaveLength(1);
+	});
+
+	it('Ferien ergänzen: Meldung mit Rückgängig', async () => {
+		demo.minisFerien = [];
+		await render(NeuerPlan);
+		await page.getByRole('button', { name: 'Ferien ergänzen' }).click();
+		const d = page.getByRole('dialog', { name: 'Ferien ergänzen' });
+		await d.getByLabelText('Name').fill('Schulautonom');
+		await d.getByLabelText('Erster Tag').fill(woche(2));
+		await d.getByLabelText('Letzter Tag').fill(woche(2));
+		await d.getByRole('button', { name: 'Speichern' }).click();
+		const m = meldungen.liste.at(-1)!;
+		expect(m.text).toBe('Ferien ergänzt.');
+		expect(m.rueckgaengig).toBeTypeOf('function');
+		expect(demo.minisFerien).toHaveLength(1);
 	});
 });

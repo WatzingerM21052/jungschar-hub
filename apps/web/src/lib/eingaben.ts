@@ -12,6 +12,14 @@ export const grenzen = {
 	nachricht: 1000
 } as const;
 
+/** Vorschläge im Feld „Ort“ (Termin anlegen und bearbeiten); Freitext bleibt erlaubt. */
+export const ORT_VORSCHLAEGE: readonly string[] = [
+	'Pfarrheim',
+	'Pfarrkirche',
+	'Pfarrsaal',
+	'Kirchenplatz'
+];
+
 export type TerminEingabe = {
 	titel: string;
 	datum: string; // JJJJ-MM-TT

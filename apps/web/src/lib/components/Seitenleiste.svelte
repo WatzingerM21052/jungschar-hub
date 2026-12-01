@@ -3,15 +3,18 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
+	import KlappPfeil from './KlappPfeil.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		eintragAktiv,
 		istAktiv,
 		kategorieAktiv,
+		navPfad,
 		ohneBasis,
 		pcKategorien,
 		uebersichtPfade,
@@ -33,7 +36,10 @@
 	 * AppRahmen sie gar nicht. Seit Rework P4 reine Navigation: Konto,
 	 * Kontowechsel, Hilfe und Einstellungen stehen im Profilmenü.
 	 */
-	const pfadOhneBasis = $derived(ohneBasis(page.url.pathname, resolve('/')));
+	// P9f2b K5: Das Dankesblatt markiert bei der Leitung den Minis-Dienstplan.
+	const pfadOhneBasis = $derived(
+		navPfad(ohneBasis(page.url.pathname, resolve('/')), darfPlanFuehren())
+	);
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79): So bleibt die
 	// Navigation beim Wechsel zwischen Leitungsraum und „Meine Kinder“ stabil.
 	const rolle = $derived(navRolle());
@@ -131,15 +137,15 @@
 						aria-label="{b.titel} {offen ? 'zuklappen' : 'aufklappen'}"
 						onclick={() => kategorieUmschalten(b.id)}
 					>
-						<Icon name={offen ? 'chevron-down' : 'chevron-right'} groesse={18} />
+						<KlappPfeil {offen} art="rechts" />
 					</button>
 				{/if}
 			</div>
 			{#if mehrere(b)}
 				<div id="kat-{b.id}" class="eintraege" hidden={!offen}>
 					{#if offen}
-						{#each b.eintraege as e (e.id)}
-							{@render link(e)}
+						{#each b.eintraege as e, i (e.id)}
+							<span class="eintrag" style:--i={i}>{@render link(e)}</span>
 						{/each}
 					{/if}
 				</div>
@@ -327,6 +333,24 @@
 	}
 	.eintraege[hidden] {
 		display: none;
+	}
+	.eintrag {
+		display: contents;
+	}
+	/*
+	 * Aufklappen (User 28.11.): Der Pfeil dreht sich (KlappPfeil), die
+	 * Einträge gleiten kurz nacheinander herein.
+	 */
+	@media (prefers-reduced-motion: no-preference) {
+		.eintraege :global(.eintrag > *) {
+			animation: eintrag-rein 0.22s ease-out calc(var(--i) * 30ms) backwards;
+		}
+	}
+	@keyframes eintrag-rein {
+		from {
+			opacity: 0;
+			translate: 0 -4px;
+		}
 	}
 	hr {
 		width: 100%;

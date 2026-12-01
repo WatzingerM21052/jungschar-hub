@@ -1,7 +1,7 @@
 <script lang="ts">
+	import KlappPfeil from '#lib/components/KlappPfeil.svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
-	import type { IconName } from '#lib/icons.ts';
 
 	/*
 	 * Zeile in einer Karte (D1, Spez. §2.4), ab 44 px hoch. Mit `href` ein
@@ -42,9 +42,6 @@
 	} = $props();
 
 	const ganz = $derived(!hinten && (href !== undefined || onclick !== undefined));
-	const pfeil = $derived<IconName>(
-		aufgeklappt === undefined ? 'chevron-right' : aufgeklappt ? 'chevron-up' : 'chevron-down'
-	);
 </script>
 
 {#snippet inhalt(titelTeil: Snippet)}
@@ -56,7 +53,11 @@
 	{#if hinten}
 		<span class="hinten">{@render hinten()}</span>
 	{:else if ganz}
-		<span class="pfeil"><Icon name={pfeil} groesse={18} /></span>
+		<span class="pfeil"
+			>{#if aufgeklappt === undefined}<Icon name="chevron-right" groesse={18} />{:else}<KlappPfeil
+					offen={aufgeklappt}
+				/>{/if}</span
+		>
 	{/if}
 {/snippet}
 

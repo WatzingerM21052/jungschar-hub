@@ -120,6 +120,23 @@ export const icons = {
 	/* Profilmenü (Rework P4): je Punkt ein eigenes Icon */
 	// Lucide „user“ (nicht `person`, das ist „Mein Bereich“)
 	user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', { kreis: { cx: 12, cy: 7, r: 4 } }],
+	// Lucide „user-check“: „Wer war da?“ und die Suche „Wann ist … dran?“ (P9f1)
+	'user-check': [
+		'm16 11 2 2 4-4',
+		'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+		{ kreis: { cx: 9, cy: 7, r: 4 } }
+	],
+	// Lucide „arrow-up“, „arrow-down“, „equal“: Gerechtigkeit im Reiter „Minis“ (P9f1)
+	'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
+	'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
+	// Lucide „map-pin“: Ort auf den Aktionskarten (Wunschliste 30.11.)
+	'map-pin': [
+		'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',
+		{ kreis: { cx: 12, cy: 10, r: 3 } }
+	],
+	// Lucide „arrow-up-down“: Spielesammlung sortieren (User 30.11.)
+	'arrow-up-down': ['m21 16-4 4-4-4', 'M17 20V4', 'm3 8 4-4 4 4', 'M7 4v16'],
+	equal: [{ linie: { x1: 5, y1: 9, x2: 19, y2: 9 } }, { linie: { x1: 5, y1: 15, x2: 19, y2: 15 } }],
 	// Lucide „book-open“: Anleitung
 	'book-open': [
 		'M12 7v14',
@@ -189,6 +206,13 @@ export const icons = {
 		{ kreis: { cx: 5, cy: 12, r: 1 } }
 	],
 	x: ['M18 6 6 18', 'm6 6 12 12'],
+	trash: [
+		'M3 6h18',
+		'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+		'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+		'M10 11v6',
+		'M14 11v6'
+	],
 	/* PWA (Rework P9e2): Lucide „wifi-off“, „download“, „share“ */
 	'wifi-off': [
 		'M12 20h.01',
@@ -382,6 +406,95 @@ export const icons = {
 		'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2',
 		'M7 2v20',
 		'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'
+	],
+	'circle-x': [
+		// Lucide „circle-x“: Status „abgesagt“ (Rework P9f2a)
+		{ kreis: { cx: 12, cy: 12, r: 10 } },
+		'm15 9-6 6',
+		'm9 9 6 6'
+	],
+	'file-text': [
+		// Lucide „file-text“: Anhang eines Extra-Dienstes, z. B. die Parte (Rework P9f2a)
+		'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z',
+		'M14 2v5a1 1 0 0 0 1 1h5',
+		'M10 9H8',
+		'M16 13H8',
+		'M16 17H8'
+	],
+	/* Rework P9f2b: Arten der Minis-Termine, Stepper, Druck, Ablagefeld, später Gewand und Verlauf. */
+	church: [
+		// Lucide „church“: Gottesdienst
+		'M10 9h4',
+		'M12 7v5',
+		'M14 22v-4a2 2 0 0 0-4 0v4',
+		'M18 22V5.618a1 1 0 0 0-.553-.894l-4.553-2.277a2 2 0 0 0-1.788 0L6.553 4.724A1 1 0 0 0 6 5.618V22',
+		'm18 7 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9.382a1 1 0 0 1 .553-.894L6 7'
+	],
+	gem: [
+		// Lucide „gem“: Hochzeit
+		'M6 3h12l4 6-10 13L2 9Z',
+		'M11 3 8 9l4 13 4-13-3-6',
+		'M2 9h20'
+	],
+	droplet: [
+		// Lucide „droplet“: Taufe
+		'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'
+	],
+	flame: [
+		// Lucide „flame“: Begräbnis (Kerze)
+		'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'
+	],
+	'hand-heart': [
+		// Lucide „hand-heart“: Andacht
+		'M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16',
+		'm7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9',
+		'm2 15 6 6',
+		'M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z'
+	],
+	// Lucide „plus“ und „minus“: Stepper, Menü „Neu“
+	plus: ['M5 12h14', 'M12 5v14'],
+	minus: ['M5 12h14'],
+	// Lucide „send“: Papierflieger der Rückmeldung „Gesendet“ (Haken app-weit)
+	send: [
+		'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z',
+		'm21.854 2.147-10.94 10.939'
+	],
+	printer: [
+		// Lucide „printer“: Plan drucken
+		'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2',
+		'M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6',
+		{ rechteck: { x: 6, y: 14, width: 12, height: 8, rx: 1 } }
+	],
+	paperclip: [
+		// Lucide „paperclip“: Ablagefeld
+		'm16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551'
+	],
+	shirt: [
+		// Lucide „shirt“: Gewand
+		'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z'
+	],
+	history: [
+		// Lucide „history“: Verlauf
+		'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
+		'M3 3v5h5',
+		'M12 7v5l4 2'
+	],
+	'calendar-x': [
+		// Lucide „calendar-x“: kann nicht
+		'M8 2v4',
+		'M16 2v4',
+		{ rechteck: { x: 3, y: 4, width: 18, height: 18, rx: 2 } },
+		'M3 10h18',
+		'm14 14-4 4',
+		'm10 14 4 4'
+	],
+	// Lucide „bookmark“: Spiel merken (Entwurfsrunde 30.11.).
+	bookmark: [
+		'M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z'
+	],
+	// Lucide „moon“: abends draußen.
+	moon: [
+		'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
 	]
 } satisfies Record<string, IconTeil[]>;
 

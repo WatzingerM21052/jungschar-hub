@@ -88,13 +88,15 @@ describe('Zeile', () => {
 		const knopf = container.querySelector('button')!;
 		expect(knopf.getAttribute('aria-expanded')).toBe('false');
 		const zu = pfad(knopf);
+		// Seit 28.11. dreht sich derselbe Pfeil (KlappPfeil) statt zu wechseln.
+		expect(knopf.querySelector('.klapp-pfeil.runter:not(.offen)')).not.toBeNull();
 		await rerender({ aufgeklappt: true });
 		expect(knopf.getAttribute('aria-expanded')).toBe('true');
-		const offen = pfad(knopf);
-		expect(offen).not.toBe(zu);
+		expect(knopf.querySelector('.klapp-pfeil.runter.offen')).not.toBeNull();
 		// Ohne `aufgeklappt` bleibt es ein normaler Knopf mit Pfeil nach rechts.
 		await rerender({ aufgeklappt: undefined });
 		expect(knopf.hasAttribute('aria-expanded')).toBe(false);
-		expect([zu, offen]).not.toContain(pfad(knopf));
+		expect(knopf.querySelector('.klapp-pfeil')).toBeNull();
+		expect(pfad(knopf)).not.toBe(zu);
 	});
 });

@@ -29,9 +29,12 @@ test('Übergabe beantragen, bestätigen, widersprechen, Sperre sehen und aufhebe
 	// Theresa beantragt für Veronika.
 	await alsAnsicht(page, /Theresa/);
 	await zuDenAnfragen(page);
-	await expect(abschnitt(page)).toContainText(
+	// User 30.11.: Der Erklärsatz steht hinter ⓘ.
+	await abschnitt(page).getByRole('button', { name: 'Was heißt „Admin-Übergabe“?' }).click();
+	await expect(page.getByRole('dialog', { name: 'Admin-Übergabe' })).toContainText(
 		'Wenn der Admin länger nicht erreichbar ist, könnt ihr zu zweit beantragen, dass eine Verantwortliche zusätzlich Admin wird. Der Admin kann 14 Tage lang widersprechen.'
 	);
+	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Übergabe beantragen…' }).click();
 	const beantragen = page.getByRole('dialog', { name: 'Admin-Übergabe beantragen' });
 	await beantragen.getByRole('radio', { name: 'Veronika', exact: true }).check();

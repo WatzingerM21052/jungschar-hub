@@ -6,7 +6,8 @@
 	 * Einheitliche Knöpfe (Spez. §5): haupt = gefüllt (höchstens einer pro Bereich),
 	 * neben = Rahmen, leise = unterstrichener Text, gefahr = Entfernen/Zurückziehen.
 	 * Design-Runde B1 §5: 44 px hoch, Hover und Aktiv nur als Farbänderung, nie
-	 * mit `transform` (keine hüpfenden Knöpfe).
+	 * mit `transform` (keine hüpfenden Knöpfe). Ohne Hover-Farbe, solange der
+	 * Knopf `aria-disabled` ist (z. B. während der Rückmeldung im ErfolgKnopf).
 	 */
 	type Variante = 'haupt' | 'neben' | 'leise' | 'gefahr';
 	let {
@@ -64,17 +65,17 @@
 		background: var(--flaeche);
 		color: var(--warnung);
 	}
-	.haupt:is(:hover, :active):not(:disabled) {
+	.haupt:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--akzent-dunkel);
 	}
-	.neben:is(:hover, :active):not(:disabled) {
+	.neben:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}
-	.leise:is(:hover, :active):not(:disabled) {
+	.leise:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--akzent-hell);
 	}
-	.gefahr:is(:hover, :active):not(:disabled) {
+	.gefahr:is(:hover, :active):not(:disabled, [aria-disabled='true']) {
 		background: var(--warnung-flaeche);
 	}
 </style>

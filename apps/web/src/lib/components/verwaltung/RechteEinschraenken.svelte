@@ -41,6 +41,7 @@
 
 <Bestaetigung
 	bind:offen
+	rueckmeldung="sperren"
 	titel="Rechte von {person.name}"
 	bestaetigenText="Speichern"
 	onbestaetigen={speichern}

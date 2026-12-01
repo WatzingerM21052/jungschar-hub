@@ -3,9 +3,18 @@ import {
 	alleAbwesend,
 	alleAnwesend,
 	absageZuruecknehmen,
+	abzeichenArtLoeschen,
+	abzeichenArtSpeichern,
 	abzeichenEntfernen,
+	abzeichenTraeger,
 	anwesenheitUmschalten,
+	fundLoeschen,
 	fundMelden,
+	fundSpeichern,
+	spielLoeschen,
+	spielSpeichern,
+	albumLoeschen,
+	albumUmbenennen,
 	fundMeldungZurueckziehen,
 	infoGelesen,
 	infoIstGelesen,
@@ -51,8 +60,10 @@ import {
 	wechselAnnehmen,
 	wechselVorschlagen,
 	wechselZurueckziehen,
-	widerrufen
+	widerrufen,
+	demoJetzt
 } from './zustand.svelte';
+import { lokalIso, startEingesprungen } from './minis';
 import {
 	alleGottesdienste,
 	kannNichtMelden,
@@ -128,6 +139,119 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
 		expect(demo.abzeichen['k-clara']).toEqual([{ id: 'rallye', datum: '2026-10-18' }]);
 		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
+	});
+
+	it('Abzeichen-Katalog: anlegen, ändern, löschen; Kinder behalten gelöschte (User 30.11.)', () => {
+		const id = abzeichenArtSpeichern({
+			titel: ' Sommerfest ',
+			wofuer: 'Beim Sommerfest dabei',
+			motiv: 'sternsingen'
+		});
+		expect(id).toBe('eigen-sommerfest');
+		expect(abzeichenArtSpeichern({ titel: 'Sommerfest', wofuer: '', motiv: 'rallye' })).toBe(
+			'eigen-sommerfest-2'
+		);
+		expect(abzeichenArtSpeichern({ titel: '   ', wofuer: '', motiv: 'rallye' })).toBeNull();
+		// Ändern: gleicher Name ohne Trennstellen lässt die Trennstellen stehen.
+		abzeichenArtSpeichern({
+			id: 'sternsingen',
+			titel: 'Sternsingen',
+			wofuer: 'Mit den Sternsingern unterwegs',
+			motiv: 'sternsingen'
+		});
+		const stern = demo.abzeichenKatalog.find((a) => a.id === 'sternsingen')!;
+		expect(stern.titel).toBe('Stern­singen');
+		expect(stern.wofuer).toBe('Mit den Sternsingern unterwegs');
+
+		abzeichenVergeben(id!, ['k-lena'], '2026-11-20');
+		expect(abzeichenTraeger(id!)).toBe(1);
+		const zurueck = abzeichenArtLoeschen(id!);
+		expect(demo.abzeichenKatalog.find((a) => a.id === id)?.geloescht).toBe(true);
+		// Bleibt bei Lena, lässt sich dort aber noch einzeln abnehmen.
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === id)).toBe(true);
+		abzeichenEntfernen('k-lena', id!);
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === id)).toBe(false);
+		zurueck!();
+		expect(demo.abzeichenKatalog.find((a) => a.id === id)?.geloescht).toBe(false);
+	});
+
+	it('Fundbüro: Leitung trägt ein, ändert und löscht (User 30.11.)', () => {
+		const id = fundSpeichern({
+			was: ' Turnbeutel ',
+			beschreibung: 'Blau',
+			wo: 'Pfarrheim',
+			gefunden: '2026-11-28',
+			bild: undefined
+		})!;
+		expect(demo.fundstuecke[0]).toMatchObject({ id, was: 'Turnbeutel', wo: 'Pfarrheim' });
+		expect(demo.fundstuecke[0].bild).toBeUndefined();
+		expect(fundSpeichern({ was: '', beschreibung: '', wo: '', gefunden: '2026-11-28' })).toBeNull();
+		fundSpeichern(
+			{ was: 'Sackerl', beschreibung: '', wo: '', gefunden: '2026-11-27', bild: 'kappe' },
+			id
+		);
+		expect(demo.fundstuecke[0]).toMatchObject({ was: 'Sackerl', bild: 'kappe' });
+		const vorher = demo.fundstuecke.length;
+		const zurueck = fundLoeschen(id)!;
+		expect(demo.fundstuecke).toHaveLength(vorher - 1);
+		// Löschen ist kein Austragen: nichts im Archiv.
+		expect(demo.fundErledigt).toHaveLength(0);
+		zurueck();
+		expect(demo.fundstuecke[0].id).toBe(id);
+		demo.rolle = 'eltern';
+		expect(fundLoeschen(id)).toBeNull();
+	});
+
+	it('Spielesammlung: Leitung legt an, ändert und löscht (User 30.11.)', () => {
+		const daten = {
+			titel: ' Zublinzeln ',
+			kurz: 'Sesselkreis mit Augenzwinkern',
+			ablauf: 'Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.',
+			alterVon: 10,
+			alterBis: 6,
+			dauer: 0,
+			ort: 'drinnen' as const,
+			gruppe: '10–20 Kinder',
+			material: ['Sessel', ' ', 'Augen'],
+			abends: false
+		};
+		const id = spielSpeichern(daten)!;
+		expect(demo.spiele[0]).toMatchObject({
+			id,
+			titel: 'Zublinzeln',
+			alterVon: 6,
+			alterBis: 10,
+			dauer: 15,
+			material: ['Sessel', 'Augen']
+		});
+		expect(demo.spiele[0]).not.toHaveProperty('abends');
+		expect(spielSpeichern({ ...daten, ablauf: ' ' })).toBeNull();
+		spielSpeichern({ ...daten, titel: 'Zwinkern', motiv: 'sessel' }, id);
+		expect(demo.spiele[0]).toMatchObject({ titel: 'Zwinkern', motiv: 'sessel' });
+		const zurueck = spielLoeschen(id)!;
+		expect(demo.spiele.some((x) => x.id === id)).toBe(false);
+		zurueck();
+		expect(demo.spiele[0].id).toBe(id);
+		demo.rolle = 'eltern';
+		expect(spielLoeschen(id)).toBeNull();
+	});
+
+	it('Galerie: Leitung benennt Alben um und löscht sie, mit Rückgängig (User 30.11.)', () => {
+		const umkehr = albumUmbenennen('start', '  Start 2026 ')!;
+		expect(demo.alben.find((a) => a.id === 'start')?.titel).toBe('Start 2026');
+		umkehr();
+		expect(albumUmbenennen('start', '   ')).toBeNull();
+		const zurueck = albumLoeschen('start')!;
+		expect(demo.alben.some((a) => a.id === 'start')).toBe(false);
+		zurueck();
+		expect(demo.alben.map((a) => a.id)).toContain('start');
+	});
+
+	it('Abzeichen-Katalog: Familien dürfen ihn nicht ändern', () => {
+		demo.rolle = 'eltern';
+		expect(abzeichenArtSpeichern({ titel: 'X', wofuer: '', motiv: 'rallye' })).toBeNull();
+		expect(abzeichenArtLoeschen('rallye')).toBeNull();
+		expect(demo.abzeichenKatalog.find((a) => a.id === 'rallye')?.geloescht).toBeUndefined();
 	});
 
 	it('protokolliert jeden Blick auf eine Notfallkarte mit Person und Kind', () => {
@@ -236,7 +360,8 @@ describe('Demo-Zustand: Leitung', () => {
 		demoZuruecksetzen();
 		expect(demo.rolle).toBe('eltern');
 		expect(vertretung('v-start-wartet')?.bestaetigt).toBe(false);
-		expect(demo.vertretungen).toHaveLength(2);
+		// P9f1: dazu ggf. Elias' Einspringen relativ zum Datum (`startEingesprungen`).
+		expect(demo.vertretungen).toHaveLength(2 + startEingesprungen(lokalIso(demoJetzt())).length);
 		expect(demo.zeitraeume).toHaveLength(1);
 	});
 });
@@ -259,7 +384,18 @@ describe('Demo-Zustand: Umkehr', () => {
 	it('Fundstück austragen lässt sich samt Position und Meldung zurückholen', () => {
 		demo.fundGemeldet.push('fs-2');
 		demo.rolle = 'leitung';
-		umkehrbar(() => fundAustragen('fs-2'));
+		const vorher = kopie();
+		const umkehr = fundAustragen('fs-2')!;
+		// Archiv (28.11.): ohne Bild im Archiv, Protokoll-Eintrag bleibt auch nach Rückgängig.
+		expect(demo.fundErledigt.map((f) => f.stueck.id)).toEqual(['fs-2']);
+		expect(demo.fundErledigt[0].stueck).not.toHaveProperty('bild');
+		expect(demo.protokoll.at(-1)?.aktion).toBe('fundstueck-ausgetragen');
+		umkehr();
+		const { protokoll: _p, ...ohne } = kopie();
+		const { protokoll: _q, ...vorherOhne } = vorher;
+		void _p;
+		void _q;
+		expect(ohne).toEqual(vorherOhne);
 	});
 	it('„Das gehört uns“ lässt sich zurücknehmen', () => umkehrbar(() => fundMelden('fs-1')));
 	it('Vertretung bestätigen lässt sich zurücknehmen', () => {

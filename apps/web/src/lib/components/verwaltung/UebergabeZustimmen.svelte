@@ -52,6 +52,7 @@
 
 	<Bestaetigung
 		bind:offen
+		rueckmeldung="einwilligen"
 		titel="Dem Antrag jetzt zustimmen?"
 		bestaetigenText="Zustimmen"
 		{pruefen}

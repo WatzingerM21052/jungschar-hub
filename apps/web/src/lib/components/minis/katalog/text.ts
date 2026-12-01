@@ -21,6 +21,16 @@ export type RegalEintrag = {
 	entwurf?: boolean;
 };
 
+/**
+ * P9f1 (nur Leitung): ein vergangener Gottesdienst einer Woche im Plan, noch
+ * offen („Wer war da?“) oder erfasst („4 von 5 da“).
+ */
+export type WocheAbhaken = {
+	gottesdienstId: string;
+	start: string;
+	erfasst?: { da: number; gesamt: number };
+};
+
 /** „11. Oktober – 9. Jänner · 13 Wochen“ */
 export function ausgabeZeitraum(beginn: string, ende: string, anzahl: number): string {
 	return `${tagLang(beginn)} – ${tagLang(ende)} · ${anzahl} ${anzahl === 1 ? 'Woche' : 'Wochen'}`;

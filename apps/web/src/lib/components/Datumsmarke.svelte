@@ -43,11 +43,16 @@
 	};
 
 	/** Was die Marke zeigt und vorliest: ein Tag, ein Zeitraum im Monat oder über den Monatswechsel. */
-	function inhaltVon(datum?: string, von?: string, bis?: string): Inhalt | undefined {
+	function inhaltVon(
+		datum?: string,
+		von?: string,
+		bis?: string,
+		monat = false
+	): Inhalt | undefined {
 		if (datum) {
 			const d = alsDatum(datum);
 			return {
-				oben: wochentagKurz.format(d),
+				oben: monat ? monatKurz.format(d) : wochentagKurz.format(d),
 				unten: String(tagZahl(datum)),
 				art: 'tag',
 				vorlesen: tagLang.format(d)
@@ -88,6 +93,7 @@
 		datum,
 		von,
 		bis,
+		monat = false,
 		ton = 'neutral'
 	}: {
 		/** Ein Tag (ISO `JJJJ-MM-TT`). */
@@ -96,10 +102,12 @@
 		von?: string;
 		/** Letzter Tag eines Zeitraums. */
 		bis?: string;
+		/** Bei `datum`: Monat statt Wochentag oben (Verlauf, Druck über Monate). */
+		monat?: boolean;
 		ton?: DatumsmarkeTon;
 	} = $props();
 
-	const inhalt = $derived(inhaltVon(datum, von, bis));
+	const inhalt = $derived(inhaltVon(datum, von, bis, monat));
 </script>
 
 {#if inhalt}

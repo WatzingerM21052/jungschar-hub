@@ -222,6 +222,7 @@
 
 	<Bestaetigung
 		bind:offen={wechselOffen}
+		rueckmeldung="senden"
 		titel="{kind.vorname} in andere Gruppe wechseln"
 		bestaetigenText="Wechsel vorschlagen"
 		pruefen={wechselPruefen}
@@ -250,6 +251,7 @@
 
 	<Bestaetigung
 		bind:offen={linkOffen}
+		rueckmeldung="erzeugen"
 		titel="Einladungs-Link für die Eltern"
 		bestaetigenText={einladungGueltig ? 'Neuen Link erzeugen' : 'Link erzeugen'}
 		abbrechenText="Schließen"
@@ -276,6 +278,7 @@
 	{#if gruppe}
 		<Bestaetigung
 			bind:offen={ausGruppeOffen}
+			rueckmeldung="verlassen"
 			titel="{kind.vorname} aus der Gruppe {gruppe.name} nehmen?"
 			bestaetigenText="Aus der Gruppe nehmen"
 			onbestaetigen={herausnehmen}
@@ -294,6 +297,7 @@
 
 	<Bestaetigung
 		bind:offen={nichtMehrOffen}
+		rueckmeldung="verlassen"
 		titel="{kind.vorname} nicht mehr dabei?"
 		bestaetigenText="Nicht mehr dabei melden"
 		gefaehrlich
@@ -313,6 +317,7 @@
 	{#if ohneKontoMoeglich}
 		<Bestaetigung
 			bind:offen={ohneKontoOffen}
+			rueckmeldung="speichern"
 			titel={ohneKontoAn ? 'Ohne Eltern-Konto ausschalten?' : 'Ohne Eltern-Konto einschalten?'}
 			bestaetigenText={ohneKontoAn ? 'Ausschalten' : 'Einschalten'}
 			onbestaetigen={ohneKontoUmschalten}
@@ -330,6 +335,7 @@
 	{#if verwaltung}
 		<Bestaetigung
 			bind:offen={loeschenOffen}
+			rueckmeldung="loeschen"
 			titel="{kind.vorname} löschen?"
 			bestaetigenText="Löschen"
 			gefaehrlich

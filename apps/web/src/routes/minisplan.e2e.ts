@@ -17,7 +17,7 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 	page
 }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
-	await page.getByRole('radio', { name: 'Neu', exact: true }).check();
+	await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).check();
 	await expect(page.getByRole('heading', { name: 'ab 10. Jänner · 13 Wochen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 
@@ -57,7 +57,7 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 	).toBeVisible();
 	const wochen = page.locator('.heft .wochen .woche');
 	await expect(wochen).toHaveCount(13);
-	await expect(wochen.first()).toContainText('10.1. – 16.1.');
+	await expect(wochen.first()).toContainText('10. bis 16. Jänner');
 	// P9c2: Drucken im „⋯“ der Bedienzeile, für die gewählte Ausgabe.
 	await page.getByRole('button', { name: 'Weitere Aktionen: Fastenzeit & Ostern' }).click();
 	await expect(page.getByRole('menuitem', { name: 'Drucken oder als PDF' })).toBeVisible();

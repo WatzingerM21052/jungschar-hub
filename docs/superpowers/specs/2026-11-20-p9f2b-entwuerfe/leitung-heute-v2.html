@@ -1,0 +1,124 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap');
+.app{--petrol:#007883;--petrol9:#0b4a50;--p100:#d3ecee;--p50:#e6f4f5;--tinte:#15282a;--leise:#5b7072;--linie:#d5e3e2;--grund:#f3f7f6;--ocker:#f1e7d2;--rot:#b42318;--rotH:#fde8e6;--gelbH:#fff4d6;--gelbT:#7a5600;--gruenH:#e2f2e6;--gruenT:#256b35;--lila:#efe8f7;
+ font-family:'DM Sans',system-ui,sans-serif;color:var(--tinte);background:var(--grund);border-radius:12px;overflow:hidden;font-size:14px;line-height:1.35}
+.app *{box-sizing:border-box}
+.frame{display:flex;min-height:640px}
+.side{width:200px;background:var(--petrol9);color:#d9ecec;padding:16px 14px;font-size:13px;flex:none}
+.side b{display:block;color:#fff;font-family:'DM Serif Display';font-size:18px;margin-bottom:18px}
+.side div{padding:7px 8px;border-radius:8px}.side .on{background:var(--p100);color:var(--petrol9);font-weight:700}
+.main{flex:1;padding:18px 26px 28px;min-width:0}
+.kopf{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:14px 18px;border-radius:14px;background:linear-gradient(180deg,#e3f1f1,#d3ecee);position:relative;overflow:hidden}
+.kopf:after{content:"";position:absolute;right:-10px;bottom:-6px;width:260px;height:60px;background:radial-gradient(ellipse at 30% 100%,#9fcfcb 0 40%,transparent 41%),radial-gradient(ellipse at 75% 100%,#b7dcd8 0 45%,transparent 46%);opacity:.8}
+.kopf h1{font-family:'DM Serif Display';font-weight:400;font-size:30px;margin:0;line-height:1}
+.kopf p{margin:4px 0 0;color:var(--leise);font-size:13px}
+.fakten{display:flex;gap:6px;margin-left:auto;position:relative;z-index:1;flex-wrap:wrap}
+.fakt{background:#fff;border:1px solid var(--linie);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.fakt b{font-weight:700}
+.ikon{width:30px;height:30px;border-radius:99px;background:#fff;border:1px solid var(--linie);display:grid;place-items:center;font-size:13px}
+.reiter{display:inline-flex;gap:2px;background:#fff;border:1px solid var(--linie);border-radius:99px;padding:3px;margin:14px 0 14px}
+.reiter span{padding:6px 14px;border-radius:99px;font-weight:500;font-size:13px}.reiter .on{background:var(--petrol9);color:#fff;font-weight:700}
+.raster{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.ueber{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--petrol);display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.ueber .zahl{background:var(--petrol);color:#fff;border-radius:99px;padding:0 7px;letter-spacing:0}
+.ueber .neu{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px;border:1px solid var(--petrol);border-radius:99px;padding:2px 10px;color:var(--petrol);background:#fff}
+.karte{background:#fff;border:1px solid var(--linie);border-radius:14px;overflow:hidden}
+.z{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid #edf3f2}
+.z:first-child{border-top:0}
+.dm{width:40px;height:40px;border-radius:9px;background:#e7f2ee;text-align:center;font-size:10px;line-height:1.1;padding-top:5px;color:var(--leise)}
+.dm b{display:block;font-family:'DM Serif Display';font-weight:400;font-size:18px;color:var(--tinte)}
+.dm.l{background:var(--lila)}.dm.o{background:var(--ocker)}
+.ti{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me{font-size:12px;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.chip.g{background:var(--gelbH);color:var(--gelbT)}.chip.r{background:var(--rotH);color:var(--rot)}.chip.gr{background:var(--gruenH);color:var(--gruenT)}.chip.n{background:var(--p50);color:var(--petrol9)}
+.akt{display:flex;gap:6px}
+.k{border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--petrol);color:#fff;white-space:nowrap}
+.k.l{background:#fff;color:var(--petrol9);border:1px solid var(--linie)}
+.woche{background:linear-gradient(135deg,#d3ecee,#e6f4f5);border:1px solid #bfe0e2;border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.woche .ue{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--petrol)}
+.woche h3{font-family:'DM Serif Display';font-weight:400;font-size:22px;margin:2px 0 6px}
+.av{display:flex;flex-wrap:wrap;gap:4px}
+.av span{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:99px;padding:2px 8px 2px 2px;font-size:12px;font-weight:500}
+.av i{width:18px;height:18px;border-radius:99px;background:var(--petrol);color:#fff;font-style:normal;font-size:10px;display:grid;place-items:center}
+.zt{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid #edf3f2;font-size:13px}
+.zt:first-child{border-top:0}
+.zt .tag{font-family:'DM Serif Display';font-size:16px;text-align:center;line-height:1}.zt .tag small{display:block;font-family:'DM Sans';font-size:9px;color:var(--leise)}
+.zt .sym{font-size:12px;margin-right:4px}
+.mehr{text-align:center;padding:8px;font-size:12px;font-weight:700;color:var(--petrol);border-top:1px solid #edf3f2}
+.grp{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--leise);background:#f7faf9;padding:4px 12px;border-top:1px solid #edf3f2}
+/* Handy */
+.handy{width:300px;border:8px solid #1d2b2c;border-radius:30px;overflow:hidden;background:var(--grund);font-size:13px}
+.handy .main{padding:12px}
+.handy .kopf{padding:10px 12px}.handy .kopf h1{font-size:22px}.handy .fakten{margin-left:0}
+.handy .reiter{margin:10px 0}.handy .reiter span{padding:5px 9px;font-size:12px}
+.handy .z{grid-template-columns:34px minmax(0,1fr);}.handy .z .akt{grid-column:2}.handy .dm{width:34px;height:34px}
+.wrap2{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+</style>
+
+<h2>Variante A, überarbeitet: kompakter und gestalteter</h2>
+<p class="subtitle">Schmaler Kopf (Bild nur als Band, Zahlen als kleine Chips statt eigener Karte), zwei Spalten, einzeilige Zeilen. „Demnächst“ nach Woche gruppiert, je Zeile ein Symbol für die Art. Ein Klick auf eine Zeile in „Demnächst“ öffnet die Details als Dialog. Links PC (1440 px mit Seitenleiste), rechts Handy.</p>
+
+<div class="wrap2">
+<div class="app" style="flex:1;min-width:760px">
+ <div class="frame">
+  <div class="side"><b>Jungschar-Hub</b><div>Leitungsraum</div><div>Kalender</div><div>Aktionen</div><div>Minis</div><div>Gruppe</div><div>Planen</div><div class="on">Minis-Dienstplan</div><div>Anmeldungen &amp; Küche</div></div>
+  <div class="main">
+   <div class="kopf">
+     <div><h1>Minis-Dienstplan</h1><p>4 Dinge warten auf euch · Plan bis 9. Jänner</p></div>
+     <div class="fakten"><span class="fakt"><b>15</b> Minis +2 neu</span><span class="fakt"><b>3</b> Teams</span><span class="fakt"><b>8</b> Wochen geplant</span><span class="ikon" title="Plan drucken">🖨</span></div>
+   </div>
+   <div class="reiter"><span class="on">Heute · 4</span><span>Plan</span><span>Neuer Plan</span><span>Minis</span></div>
+
+   <div class="raster">
+    <section>
+     <div class="ueber">Bitte erledigen <span class="zahl">4</span> <span style="font-weight:400">ⓘ</span></div>
+     <div class="karte">
+      <div class="z"><div class="dm">So.<b>15</b></div><div><div class="ti">Wer war da? <span class="chip g">offen</span></div><div class="me">Pfarrgottesdienst · 9:30</div></div><div class="akt"><span class="k">Abhaken</span></div></div>
+      <div class="z"><div class="dm">Mi.<b>18</b></div><div><div class="ti">Wer war da? <span class="chip g">offen</span></div><div class="me">Abendmesse · 18:30</div></div><div class="akt"><span class="k">Abhaken</span></div></div>
+      <div class="z"><div class="dm l">So.<b>13</b></div><div><div class="ti">Hannah übernimmt für Elias</div><div class="me">13. Dez. · Pfarrgottesdienst 9:30</div></div><div class="akt"><span class="k">Bestätigen</span><span class="k l">Ablehnen</span></div></div>
+      <div class="z"><div class="dm o">So.<b>27</b></div><div><div class="ti">Hannah kann nicht <span class="chip r">ohne Vertretung</span></div><div class="me">27. Dez. · Pfarrgottesdienst 9:30</div></div><div class="akt"><span class="k l">Eintragen</span></div></div>
+     </div>
+    </section>
+    <section>
+     <div class="woche"><div class="ue">Diese Woche · Team 3</div><h3>15.–21. November</h3>
+      <div class="av"><span><i>K</i>Katharina ★</span><span><i>J</i>Julia</span><span><i>T</i>Tobias</span><span><i>L</i>Laura W.</span><span><i>L</i>Laura L.</span><span><i>E</i>Elias</span></div></div>
+     <div class="ueber">Demnächst <span class="neu">+ Neu</span></div>
+     <div class="karte">
+      <div class="grp">Woche 22.–28. Nov · Team 1</div>
+      <div class="zt"><div class="tag">22<small>So.</small></div><div><span class="sym">⛪</span>Christkönig · 9:30</div><span class="chip gr">6 Minis</span></div>
+      <div class="zt"><div class="tag">23<small>Mo.</small></div><div><span class="sym">🔔</span><b>Begräbnis</b> · 14:00</div><span class="chip r">0 von 2</span></div>
+      <div class="grp">Woche 29. Nov–5. Dez · Team 2</div>
+      <div class="zt"><div class="tag">29<small>So.</small></div><div><span class="sym">⛪</span>1. Advent · 9:30</div><span class="chip gr">6 Minis</span></div>
+      <div class="zt"><div class="tag">29<small>So.</small></div><div><span class="sym">🎓</span><b>Minis-Probe</b> · 10:00</div><span class="chip n">2 kommen</span></div>
+      <div class="zt"><div class="tag">30<small>Mo.</small></div><div><span class="sym">💍</span><b>Hochzeit</b> · 14:00</div><span class="chip r">1 von 2</span></div>
+      <div class="mehr">Ganzen Plan ansehen →</div>
+     </div>
+    </section>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="handy app">
+ <div class="main">
+   <div class="kopf"><div><h1>Minis-Dienstplan</h1><p>4 Dinge warten · Plan bis 9. Jänner</p></div>
+    <div class="fakten"><span class="fakt"><b>15</b> Minis</span><span class="fakt"><b>3</b> Teams</span><span class="ikon">🖨</span></div></div>
+   <div class="reiter"><span class="on">Heute · 4</span><span>Plan</span><span>Neu</span><span>Minis</span></div>
+   <div class="ueber">Bitte erledigen <span class="zahl">4</span></div>
+   <div class="karte" style="margin-bottom:12px">
+    <div class="z"><div class="dm">So.<b>15</b></div><div><div class="ti">Wer war da?</div><div class="me">Pfarrgottesdienst · 9:30</div></div><div class="akt"><span class="k">Abhaken</span></div></div>
+    <div class="z"><div class="dm l">So.<b>13</b></div><div><div class="ti">Hannah übernimmt für Elias</div><div class="me">13. Dez. · 9:30</div></div><div class="akt"><span class="k">Bestätigen</span><span class="k l">Ablehnen</span></div></div>
+    <div class="mehr">+ 2 weitere</div>
+   </div>
+   <div class="woche"><div class="ue">Diese Woche</div><h3 style="font-size:19px">15.–21. November</h3><div class="av"><span><i>K</i>Katharina</span><span><i>J</i>Julia</span><span>+4</span></div></div>
+   <div class="ueber">Demnächst <span class="neu">+ Neu</span></div>
+   <div class="karte">
+    <div class="zt"><div class="tag">23<small>Mo.</small></div><div><span class="sym">🔔</span><b>Begräbnis</b></div><span class="chip r">0/2</span></div>
+    <div class="zt"><div class="tag">29<small>So.</small></div><div><span class="sym">🎓</span><b>Probe</b></div><span class="chip n">2</span></div>
+    <div class="zt"><div class="tag">30<small>Mo.</small></div><div><span class="sym">💍</span><b>Hochzeit</b></div><span class="chip r">1/2</span></div>
+   </div>
+ </div>
+</div>
+</div>
+<p class="subtitle" style="margin-top:14px">Hinweis: Die Emojis sind nur Platzhalter – in der App kommen die eigenen Icons (Glocke, Kelch, Ringe …) aus dem Icon-Set.</p>

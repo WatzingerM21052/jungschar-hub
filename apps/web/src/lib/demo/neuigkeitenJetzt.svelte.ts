@@ -5,6 +5,7 @@
  */
 import { neuigkeitenFuer, type Neuigkeit } from '../neuigkeiten';
 import { aktionen } from './aktionen';
+import { sichtbareGruppen } from './auswahl.svelte';
 import { eigeneKinder } from './familie.svelte';
 import { demo } from './zustand.svelte';
 
@@ -17,6 +18,7 @@ export function meineNeuigkeiten(heute: string): Neuigkeit[] {
 	return neuigkeitenFuer({
 		rolle: demo.rolle,
 		gruppen: eigeneKinder().flatMap((k) => k.gruppen),
+		leitungGruppen: demo.rolle === 'leitung' ? sichtbareGruppen().map((g) => g.id) : undefined,
 		infos: demo.infos,
 		aktionen,
 		alben: demo.alben,

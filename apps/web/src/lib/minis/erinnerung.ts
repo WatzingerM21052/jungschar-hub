@@ -52,3 +52,33 @@ export function minisErinnerungen(
 	}
 	return liste;
 }
+
+/**
+ * F3 (#146): ein Termin außerhalb des Plans, zu dem ein eigenes Kind kommt
+ * (bestätigter Extra-Dienst, Probe mit „Kommt“). `was` ist schon ohne Namen.
+ */
+export type VortagTermin = { id: string; start: string; was: string; ort: string };
+
+/**
+ * F3: „Morgen …“ am Vortag auch für Extra-Dienste und Proben, wie bei den
+ * Gottesdiensten an der Einstellung „Am Vortag“. Eine Meldung je Termin,
+ * auch bei Geschwistern.
+ */
+export function vortagErinnerungen(
+	termine: readonly VortagTermin[],
+	jetzt: string,
+	einstellung: MinisErinnerungEinstellung
+): Meldung[] {
+	if (!einstellung.vortag) return [];
+	const heute = jetzt.slice(0, 10);
+	const morgen = tagPlus(heute, 1);
+	return termine
+		.filter((t) => t.start.slice(0, 10) === morgen)
+		.map((t) => ({
+			id: `minis-vortag-termin:${t.id}`,
+			art: 'minis',
+			text: `Morgen ${uhrzeit(t.start)}: ${t.was}, ${t.ort}`,
+			pfad: '/minis',
+			zeit: tagesBeginn(heute)
+		}));
+}

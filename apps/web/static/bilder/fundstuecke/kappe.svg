@@ -1,1 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><ellipse cx="100" cy="164" rx="62" ry="10" fill="#0b4a50" opacity=".12"/><path d="M46 126a54 54 0 0 1 108 0z" fill="#3b7a3f"/><path d="M100 72v54M73 80q12 20 12 46M127 80q-12 20 -12 46" fill="none" stroke="#2e6b32" stroke-width="3"/><path d="M40 126h120q24 6 26 20q-70 -14 -146 0z" fill="#2e6b32"/><circle cx="100" cy="70" r="6" fill="#2e6b32"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+	<!-- Grüne Kinderkappe, am Knopf oben aufgehängt (Griffpunkt 100/14) -->
+	<defs>
+		<linearGradient id="k" x1="0" x2="1">
+			<stop offset="0" stop-color="#5aa35e" />
+			<stop offset="0.6" stop-color="#3f8a45" />
+			<stop offset="1" stop-color="#2f6e35" />
+		</linearGradient>
+		<linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2c6431" />
+			<stop offset="1" stop-color="#1f4a24" />
+		</linearGradient>
+	</defs>
+	<!-- Krone -->
+	<path d="M44 118 Q40 34 100 22 Q160 34 156 118 Z" fill="url(#k)" />
+	<!-- Nähte der Segmente -->
+	<g fill="none" stroke="#2a5f2f" stroke-width="1.6" opacity="0.7">
+		<path d="M100 22 Q70 50 64 118" />
+		<path d="M100 22 V118" />
+		<path d="M100 22 Q130 50 136 118" />
+	</g>
+	<g fill="none" stroke="#9fd2a2" stroke-width="1" stroke-dasharray="2 3" opacity="0.6">
+		<path d="M97 26 Q68 54 61 116" />
+		<path d="M103 26 Q132 54 139 116" />
+	</g>
+	<!-- Luftlöcher -->
+	<circle cx="78" cy="56" r="2.6" fill="#1f4a24" />
+	<circle cx="122" cy="56" r="2.6" fill="#1f4a24" />
+	<!-- Wappen vorne -->
+	<circle cx="118" cy="86" r="14" fill="#f6f1e3" />
+	<circle cx="118" cy="86" r="14" fill="none" stroke="#e0a800" stroke-width="2.5" />
+	<path d="M118 76 l3 7 h7 l-5.7 4.3 2.2 7 -6.5 -4.4 -6.5 4.4 2.2 -7 -5.7 -4.3 h7 z" fill="#e0a800" />
+	<!-- Schild -->
+	<path d="M40 112 Q100 128 172 108 Q190 116 180 130 Q120 150 42 126 Z" fill="url(#s)" />
+	<path d="M44 120 Q110 138 176 120" stroke="#5aa35e" stroke-width="1" stroke-dasharray="3 3" fill="none" opacity="0.7" />
+	<!-- Knopf -->
+	<circle cx="100" cy="20" r="7" fill="#2f6e35" />
+	<circle cx="98" cy="18" r="2.5" fill="#7cc27f" opacity="0.8" />
+	<!-- Glanz -->
+	<path d="M58 96 Q60 52 92 34" stroke="#b6e0b8" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.45" />
+</svg>

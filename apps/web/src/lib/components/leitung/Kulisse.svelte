@@ -1,104 +1,262 @@
 <!--
-	Kulisse der Leitungsseiten (Feinschliff 13./14.11.): Familien sehen auf ihrer
-	Startseite die Lagerlandschaft, die Leitung bekommt ihren Arbeitsort, das
-	Dorf mit Pfarrkirche und Pfarrheim am Abend. Mehrere Ebenen (Berge, Hügel,
-	Ort, Wiese) geben Tiefe, die Fenster leuchten warm. Reine Dekoration hinter
-	dem Inhalt: blass genug, dass Text darüber lesbar bleibt, fest am Fenster,
-	ohne Bewegung.
+	Kulisse der Leitungsseiten (Feinschliff 13./14.11., neu gezeichnet in
+	P9f2c Teil C): Familien sehen auf ihrer Startseite die Lagerlandschaft, die
+	Leitung bekommt ihren Arbeitsort, das Dorf mit Pfarrkirche und Pfarrheim am
+	Abend. Dieselbe Welt wie der Tageshimmel der Minis (`lib/landschaft/kit.ts`):
+	Alpen im Dunst, Waldkamm, eine zweite Häuserreihe, vorn Kirche, Pfarrheim
+	und Giebelhäuser mit Licht- und Schattenseite, Laternen am Weg. Die Fenster
+	leuchten warm.
+
+	Reine Dekoration hinter dem Inhalt: blass genug, dass Text darüber lesbar
+	bleibt, fest am Fenster, ohne Bewegung, ohne Filter. Am Handy zeigt der
+	Ausschnitt etwa x 380 bis 1060: Pfarrheim und Kirche stehen dort.
 -->
-<div class="kulisse" aria-hidden="true">
+<script module lang="ts">
+	import {
+		buschel,
+		giebelhaus,
+		hoeheBei,
+		kammFlaeche,
+		kammLinie,
+		langhaus,
+		laubbaum,
+		laubsaum,
+		tanne,
+		waldsaum,
+		type Punkt
+	} from '#lib/landschaft/kit.ts';
+
+	const ALPEN =
+		'M0 168L70 150L120 158L190 128L230 146L300 132L380 152L450 140L520 156L590 124L640 142L700 136L780 156L860 138L910 146L980 118L1030 140L1090 132L1160 150L1230 128L1280 142L1350 134L1440 148V300H0Z';
+	const SCHNEE = (
+		[
+			[190, 128, 10],
+			[590, 124, 11],
+			[980, 118, 12],
+			[1230, 128, 9]
+		] as const
+	)
+		.map(
+			([x, y, b]) =>
+				`M${x} ${y}L${x + b} ${y + b * 0.8}L${x + b * 0.45} ${y + b * 0.62}L${x + b * 0.1} ${y + b}L${x - b * 0.35} ${y + b * 0.6}L${x - b * 0.9} ${y + b * 0.85}Z`
+		)
+		.join('');
+
+	const FERN: Punkt[] = [
+		[0, 196],
+		[200, 182],
+		[420, 188],
+		[640, 176],
+		[860, 182],
+		[1080, 170],
+		[1300, 178],
+		[1440, 172]
+	];
+	const MITTE: Punkt[] = [
+		[0, 232],
+		[300, 222],
+		[600, 228],
+		[900, 222],
+		[1200, 228],
+		[1440, 220]
+	];
+	const VORNE: Punkt[] = [
+		[0, 264],
+		[360, 258],
+		[720, 264],
+		[1080, 254],
+		[1440, 260]
+	];
+
+	const fern = {
+		flaeche: kammFlaeche(FERN, 300),
+		kante: kammLinie(FERN),
+		wald: [
+			waldsaum(FERN, -10, 400, { hoehe: 26, breite: 12, saat: 51 }),
+			waldsaum(FERN, 1090, 1450, { hoehe: 24, breite: 12, saat: 52 })
+		].join(''),
+		gehoelz: laubsaum(FERN, 700, 800, { hoehe: 12, breite: 12, saat: 53 })
+	};
+	const mitte = { flaeche: kammFlaeche(MITTE, 300), kante: kammLinie(MITTE) };
+	const vorne = { flaeche: kammFlaeche(VORNE, 300), kante: kammLinie(VORNE) };
+
+	/* Hintere Häuserreihe: klein, auf dem Kamm des Ortes. */
+	const hinten = [90, 330, 430, 1000, 1290, 1380].map((x, i) =>
+		giebelhaus(x, hoeheBei(MITTE, x + 10) + 3, 18 + (i % 2) * 4, 10 + (i % 3) * 2)
+	);
+
+	/* Vorn links und rechts: Giebelhäuser. */
+	const haeuser = [
+		giebelhaus(196, 244, 44, 22),
+		giebelhaus(262, 246, 34, 18),
+		giebelhaus(1120, 240, 42, 22),
+		giebelhaus(1186, 244, 32, 17),
+		giebelhaus(470, 246, 30, 16)
+	];
+	/* Pfarrheim: langes Haus mit Walmdach, davor der Eingang. */
+	const pfarrheim = langhaus(580, 240, 160, 32, 22, 6);
+	const PFARRHEIM_TUER = 'M650 240v-20a10 10 0 0 1 20 0v20Z';
+
+	/* Pfarrkirche mit Zwiebelturm, Langhaus und Sakristei. */
+	const kirchenschiff = langhaus(880, 236, 132, 56, 30, 4);
+	const KIRCHE = {
+		turm: 'M842 236V112H880V236Z',
+		turmLicht: 'M862 236V112H880V236Z',
+		zwiebel: 'M838 113c0-13 8-17 14-24 4-5 6-10 9-20 3 10 5 15 9 20 6 7 14 11 14 24Z',
+		zwiebelLicht: 'M861 69c3 10 5 15 9 20 6 7 14 11 14 24H861Z',
+		laterne: 'M855 69V58H867V69Z',
+		kreuz: 'M861 58V40M854 47h14',
+		uhr: 'M853 130a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z',
+		schall: 'M851 160a5 5 0 0 1 10 0v12h-10ZM864 160a5 5 0 0 1 10 0v12h-10Z',
+		apsis: 'M1012 236V196a26 26 0 0 1 30 0V236Z',
+		tuer: 'M852 236v-24a9 9 0 0 1 18 0v24Z',
+		bogenfenster:
+			'M900 204a7 7 0 0 1 14 0v20h-14ZM932 204a7 7 0 0 1 14 0v20h-14ZM964 204a7 7 0 0 1 14 0v20h-14ZM994 204a7 7 0 0 1 14 0v20h-14Z'
+	};
+
+	const baeume = [
+		laubbaum(150, 250, 20),
+		laubbaum(360, 252, 17),
+		laubbaum(548, 246, 22),
+		laubbaum(784, 240, 20),
+		laubbaum(1078, 244, 21),
+		laubbaum(1262, 248, 18)
+	];
+	const tannen = [tanne(420, 250, 34), tanne(444, 252, 26), tanne(1340, 250, 36)];
+
+	/* Weg zum Pfarrheim mit Laternen. */
+	const WEG = 'M630 300C648 284 654 272 652 262H676C682 272 690 286 706 300Z';
+	const LATERNEN = [
+		{ mast: 'M614 266V236', lampe: 'M609 238h10l-2 -8h-6Z', x: 614, y: 234 },
+		{ mast: 'M722 268V238', lampe: 'M717 240h10l-2 -8h-6Z', x: 722, y: 236 }
+	];
+	const ZAUN =
+		'M370 266v-12M392 266v-12M414 265v-12M436 265v-12M458 264v-12M364 257l100 -2M364 262l100 -2M940 264v-12M962 263v-12M984 262v-12M1006 262v-12M1028 261v-12M934 255l100 -3M934 260l100 -3';
+	const GRAS = (
+		[
+			[80, 274, 8],
+			[300, 270, 7],
+			[520, 276, 8],
+			[860, 274, 7],
+			[1160, 268, 8],
+			[1390, 272, 7]
+		] as const
+	)
+		.map(([x, y, h]) => buschel(x, y, h))
+		.join('');
+</script>
+
+<script lang="ts">
+	/*
+	 * `ruhig` (Paket 2, Designplan 29.11.): Auf Formularen und langen Listen
+	 * steht das Dorf nur als flaches Band unten, nicht hinter dem Inhalt.
+	 */
+	let { ruhig = false }: { ruhig?: boolean } = $props();
+</script>
+
+<div class="kulisse" class:ruhig aria-hidden="true">
 	<svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
 		<defs>
 			<radialGradient id="kulisse-schein" cx="0.5" cy="0.5" r="0.5">
 				<stop offset="0" stop-color="#f6e3ad" stop-opacity="0.55" />
 				<stop offset="1" stop-color="#f6e3ad" stop-opacity="0" />
 			</radialGradient>
+			<radialGradient id="kulisse-licht" cx="0.5" cy="0.5" r="0.5">
+				<stop offset="0" stop-color="#f8e2a4" stop-opacity="0.55" />
+				<stop offset="1" stop-color="#f8e2a4" stop-opacity="0" />
+			</radialGradient>
+			<linearGradient
+				id="kulisse-fern"
+				gradientUnits="userSpaceOnUse"
+				x1="0"
+				y1="170"
+				x2="0"
+				y2="240"
+			>
+				<stop offset="0" stop-color="#dfecea" />
+				<stop offset="1" stop-color="#e8f1ef" />
+			</linearGradient>
 		</defs>
 		<!-- Abendsonne hinter den Bergen -->
-		<circle cx="1210" cy="150" r="150" fill="url(#kulisse-schein)" />
-		<circle class="sonne" cx="1210" cy="150" r="30" />
-		<!-- ferne Berge -->
-		<path
-			class="berge"
-			d="M0 190 120 132l70 34 110-74 96 62 84-40 130 70 110-52 100 44 120-70 110 62 96-44 120 58 174-78v236H0Z"
-		/>
-		<!-- ferne Hügel mit Waldsaum -->
-		<path class="fern" d="M0 204c200-40 380-30 560-10s340-42 540-16 240 26 340-6v124H0Z" />
-		<g class="wald-fern">
-			<path
-				d="m60 214 12-30 12 30zM88 216l10-24 10 24zM118 212l13-34 13 34zM300 204l12-30 12 30zM330 206l10-24 10 24zM1290 196l13-32 13 32zM1322 200l10-24 10 24zM1352 194l14-36 14 36zM560 214l11-28 11 28zM590 216l9-22 9 22z"
-			/>
-		</g>
-		<!-- naher Hügel -->
-		<path class="nah" d="M0 236c240-34 480-16 720-6s480-30 720-4v74H0Z" />
+		<circle cx="1210" cy="150" r="140" fill="url(#kulisse-schein)" />
+		<circle class="sonne" cx="1210" cy="150" r="28" />
 
-		<!-- Häuser links -->
-		<g class="bau">
-			<path d="M196 236v-26h56v26zM190 210l34-18 34 18zM268 240v-22h44v22zM263 218l27-15 27 15z" />
-		</g>
-		<path
-			class="fenster"
-			d="M206 216h10v10h-10zM230 216h10v10h-10zM278 224h9v9h-9zM295 224h9v9h-9z"
-		/>
+		<path class="alpen" d={ALPEN} />
+		<path class="schnee" d={SCHNEE} />
+
+		<!-- Waldkamm -->
+		<path d={fern.flaeche} fill="url(#kulisse-fern)" />
+		<!-- Kammlinie gleich nach der Fläche, damit sie nie durch Wald oder Häuser läuft -->
+		<path class="kante" d={fern.kante} />
+		<path class="wald-fern" d={fern.wald} />
+		<path class="gehoelz" d={fern.gehoelz} />
+
+		<!-- hintere Häuserreihe -->
+		<path class="mitte" d={mitte.flaeche} />
+		<path class="kante" d={mitte.kante} />
+		{#each hinten as h, i (i)}
+			<path class="bau-fern" d={h.wand} />
+			<path class="dach-fern" d={h.dach} />
+			<path class="fenster" d={h.fenster} />
+		{/each}
+
+		<!-- Bäume und Tannen im Ort -->
+		{#each tannen as t, i (i)}
+			<path class="stamm" d={t.stamm} />
+			<path class="tanne" d={t.dunkel} />
+			<path class="tanne-licht" d={t.hell} />
+		{/each}
 
 		<!-- Pfarrheim -->
-		<g class="bau">
-			<path d="M600 232v-40h150v40zM590 192l85-30 85 30z" />
-			<path d="M724 170v-18h10v22z" />
-		</g>
-		<path
-			class="fenster"
-			d="M616 202h16v14h-16zM644 202h16v14h-16zM700 202h16v14h-16zM728 202h12v14h-12zM668 176h14v10h-14z"
-		/>
-		<path class="tuer" d="M672 206h16v26h-16z" />
+		<path class="bau" d={pfarrheim.wand} />
+		<path class="dach" d={pfarrheim.dach} />
+		<path class="dach-licht" d={pfarrheim.dachLicht} />
+		<path class="fenster" d={pfarrheim.fenster} />
+		<path class="tuer" d={PFARRHEIM_TUER} />
 
-		<!-- Pfarrkirche mit Zwiebelturm -->
-		<g class="bau">
-			<path d="M860 228V120h36v108z" />
-			<path d="M856 120c0-12 8-16 14-22 4-4 6-9 8-18 2 9 4 14 8 18 6 6 14 10 14 22z" />
-			<path d="M896 228v-58h110v58zM888 170l63-34 63 34z" />
-			<path d="M1006 228v-40h34v40zM1002 188l21-14 21 14z" />
-		</g>
-		<path class="kreuz" d="M878 80V62M871 68h14" />
-		<circle class="uhr" cx="878" cy="140" r="7" />
-		<path
-			class="fenster"
-			d="M872 160h12v20h-12zM914 186q6-10 12 0v24h-12zM944 186q6-10 12 0v24h-12zM974 186q6-10 12 0v24h-12zM1016 198h12v14h-12z"
-		/>
+		<!-- Pfarrkirche -->
+		<path class="bau" d={kirchenschiff.wand} />
+		<path class="dach" d={kirchenschiff.dach} />
+		<path class="dach-licht" d={kirchenschiff.dachLicht} />
+		<path class="bau" d={KIRCHE.apsis} />
+		<path class="fenster" d={KIRCHE.bogenfenster} />
+		<path class="bau" d={KIRCHE.turm} />
+		<path class="bau-licht" d={KIRCHE.turmLicht} />
+		<path class="dach" d={KIRCHE.zwiebel} />
+		<path class="dach-licht" d={KIRCHE.zwiebelLicht} />
+		<path class="bau" d={KIRCHE.laterne} />
+		<path class="kreuz" d={KIRCHE.kreuz} />
+		<path class="uhr" d={KIRCHE.uhr} />
+		<path class="fenster" d={KIRCHE.schall} />
+		<path class="tuer" d={KIRCHE.tuer} />
 
-		<!-- Häuser rechts -->
-		<g class="bau">
-			<path
-				d="M1120 232v-24h52v24zM1114 208l32-17 32 17zM1190 236v-20h40v20zM1185 216l25-14 25 14z"
-			/>
-		</g>
-		<path
-			class="fenster"
-			d="M1130 214h10v10h-10zM1152 214h10v10h-10zM1200 222h8v8h-8zM1214 222h8v8h-8z"
-		/>
+		<!-- Giebelhäuser -->
+		{#each haeuser as h, i (i)}
+			<path class="bau" d={h.wand} />
+			<path class="bau-licht" d={h.wandLicht} />
+			<path class="dach" d={h.dach} />
+			<path class="dach-licht" d={h.dachLicht} />
+			<path class="fenster" d={h.fenster} />
+		{/each}
 
-		<!-- Bäume im Ort -->
-		<g class="wald">
-			<circle cx="150" cy="222" r="20" />
-			<circle cx="352" cy="226" r="16" />
-			<circle cx="556" cy="214" r="22" />
-			<circle cx="790" cy="216" r="20" />
-			<circle cx="818" cy="224" r="14" />
-			<circle cx="1076" cy="214" r="22" />
-			<circle cx="1262" cy="222" r="18" />
-			<path
-				d="M148 236h4v12h-4zM350 238h4v10h-4zM554 230h4v14h-4zM788 232h4v12h-4zM1074 230h4v14h-4zM1260 236h4v10h-4z"
-			/>
-			<path d="m430 240 14-40 14 40zM462 244l11-30 11 30zM1340 236l15-42 15 42z" />
-		</g>
+		{#each baeume as b, i (i)}
+			<path class="stamm" d={b.stamm} />
+			<path class="baum" d={b.krone} />
+			<path class="baum-schatten" d={b.schatten} />
+			<path class="baum-licht" d={b.licht} />
+		{/each}
 
-		<!-- Zaun und Weg im Vordergrund -->
-		<path class="vorne" d="M0 262c300-18 700 12 1440-12v50H0Z" />
-		<path class="weg" d="M640 300c20-22 46-34 44-48h20c6 16-10 30-18 48Z" />
-		<path
-			class="zaun"
-			d="M380 262v-14M404 262v-14M428 263v-14M452 263v-14M476 264v-14M372 252l112 3M372 258l112 3M940 262v-14M964 262v-14M988 261v-14M1012 261v-14M1036 260v-14M932 254l112-3M932 260l112-3"
-		/>
+		<!-- Wiese vorn mit Weg, Laternen, Zaun -->
+		<path class="vorne" d={vorne.flaeche} />
+		<path class="kante" d={vorne.kante} />
+		<path class="weg" d={WEG} />
+		{#each LATERNEN as l (l.x)}
+			<circle cx={l.x} cy={l.y} r="16" fill="url(#kulisse-licht)" />
+			<path class="mast" d={l.mast} />
+			<path class="fenster" d={l.lampe} />
+		{/each}
+		<path class="zaun" d={ZAUN} />
+		<path class="gras" d={GRAS} />
 	</svg>
 </div>
 
@@ -121,58 +279,116 @@
 			height: 300px;
 		}
 	}
+	.kulisse.ruhig {
+		height: 96px;
+		mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
+	}
+	@media (min-width: 960px) {
+		.kulisse.ruhig {
+			height: 150px;
+		}
+	}
 	svg {
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
+	/* Blasse Töne nah am Seitengrund: Text darüber bleibt klar lesbar. */
 	.sonne {
-		fill: #f8ebc4;
+		fill: var(--szene-gestirn);
 	}
-	.berge {
-		fill: #eaf2f1;
+	.alpen {
+		fill: color-mix(in oklab, #eaf2f2, var(--szene-ton) var(--szene-anteil));
 	}
-	.fern {
-		fill: #dfecea;
+	.schnee {
+		fill: color-mix(in oklab, #f7fbfa, var(--szene-ton) var(--szene-anteil));
 	}
 	.wald-fern {
-		fill: #d0e2df;
+		fill: color-mix(in oklab, #d3e4e1, var(--szene-ton) var(--szene-anteil));
 	}
-	.nah {
-		fill: #d1e4e1;
+	.gehoelz {
+		fill: color-mix(in oklab, #cde0dc, var(--szene-ton) var(--szene-anteil));
+	}
+	.mitte {
+		fill: color-mix(in oklab, #d8e8e5, var(--szene-ton) var(--szene-anteil));
 	}
 	.vorne {
-		fill: #c3dbd7;
+		fill: color-mix(in oklab, #c6ddd9, var(--szene-ton) var(--szene-anteil));
 	}
 	.weg {
-		fill: #dbe6dd;
+		fill: color-mix(in oklab, #e2ebe5, var(--szene-ton) var(--szene-anteil));
 	}
-	.wald {
-		fill: #b4d0cc;
+	.kante {
+		fill: none;
+		stroke: color-mix(in oklab, #f2f7f5, var(--szene-ton) var(--szene-anteil));
+		stroke-width: 2;
+		opacity: 0.9;
+	}
+	.bau-fern {
+		fill: color-mix(in oklab, #c4dad6, var(--szene-ton) var(--szene-anteil));
+	}
+	.dach-fern {
+		fill: color-mix(in oklab, #b6cfcb, var(--szene-ton) var(--szene-anteil));
 	}
 	.bau {
-		fill: #a9c8c5;
+		fill: color-mix(in oklab, #aecbc7, var(--szene-ton) var(--szene-anteil));
 	}
-	.kreuz,
-	.zaun {
-		fill: none;
-		stroke: #a9c8c5;
-		stroke-width: 3;
-		stroke-linecap: round;
+	.bau-licht {
+		fill: color-mix(in oklab, #bcd5d1, var(--szene-ton) var(--szene-anteil));
 	}
-	.zaun {
-		stroke: #b4d0cc;
-		stroke-width: 2.5;
+	.dach {
+		fill: color-mix(in oklab, #9dbcb8, var(--szene-ton) var(--szene-anteil));
 	}
-	.uhr {
-		fill: #e9f1ef;
+	.dach-licht {
+		fill: color-mix(in oklab, #b0cbc7, var(--szene-ton) var(--szene-anteil));
+	}
+	.tanne {
+		fill: color-mix(in oklab, #a9c7c2, var(--szene-ton) var(--szene-anteil));
+	}
+	.tanne-licht {
+		fill: color-mix(in oklab, #bdd6d1, var(--szene-ton) var(--szene-anteil));
+	}
+	.baum {
+		fill: color-mix(in oklab, #b2cfca, var(--szene-ton) var(--szene-anteil));
+	}
+	.baum-licht {
+		fill: color-mix(in oklab, #c7ddd9, var(--szene-ton) var(--szene-anteil));
+	}
+	.baum-schatten {
+		fill: color-mix(in oklab, #a5c4bf, var(--szene-ton) var(--szene-anteil));
+	}
+	.stamm {
+		fill: color-mix(in oklab, #a3bbb5, var(--szene-ton) var(--szene-anteil));
 	}
 	/* Warmes Licht in den Fenstern: Am Abend wird geplant. */
 	.fenster {
-		fill: #f6dc96;
+		fill: color-mix(in oklab, #f6dc96, var(--szene-ton) var(--szene-anteil));
+	}
+	.uhr {
+		fill: color-mix(in oklab, #e9f1ef, var(--szene-ton) var(--szene-anteil));
 	}
 	.tuer {
-		fill: #93b6b2;
+		fill: color-mix(in oklab, #93b6b2, var(--szene-ton) var(--szene-anteil));
+	}
+	.kreuz,
+	.mast,
+	.zaun,
+	.gras {
+		fill: none;
+		stroke: color-mix(in oklab, #a3bfbb, var(--szene-ton) var(--szene-anteil));
+		stroke-width: 3;
+		stroke-linecap: round;
+	}
+	.mast {
+		stroke-width: 2;
+	}
+	.zaun {
+		stroke: color-mix(in oklab, #b4d0cc, var(--szene-ton) var(--szene-anteil));
+		stroke-width: 2.5;
+	}
+	.gras {
+		stroke: color-mix(in oklab, #b0ccc7, var(--szene-ton) var(--szene-anteil));
+		stroke-width: 1.8;
 	}
 	@media print {
 		.kulisse {

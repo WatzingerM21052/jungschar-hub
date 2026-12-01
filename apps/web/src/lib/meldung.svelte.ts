@@ -6,7 +6,7 @@ export type Meldung = {
 	id: number;
 	text: string;
 	dauer: number;
-	rueckgaengig?: () => void;
+	rueckgaengig?: () => unknown;
 	pausiert: boolean;
 };
 
@@ -34,7 +34,7 @@ function starten(id: number, rest: number): void {
 
 export function melden(
 	text: string,
-	{ rueckgaengig, dauer }: { rueckgaengig?: () => void; dauer?: number } = {}
+	{ rueckgaengig, dauer }: { rueckgaengig?: () => unknown; dauer?: number } = {}
 ): number {
 	const id = naechsteId++;
 	const d = dauer ?? (rueckgaengig ? DAUER_RUECKGAENGIG : DAUER);
@@ -48,6 +48,14 @@ export function meldungSchliessen(id: number): void {
 	if (uhr?.handle) clearTimeout(uhr.handle);
 	uhren.delete(id);
 	meldungen.liste = meldungen.liste.filter((m) => m.id !== id);
+}
+
+/**
+ * Alle Meldungen schließen (Gesamt-Review K6): beim An- und Abmelden bzw.
+ * „Ansicht wechseln“, damit niemand die Aktion eines anderen Kontos zurücknimmt.
+ */
+export function alleMeldungenSchliessen(): void {
+	for (const m of meldungen.liste) meldungSchliessen(m.id);
 }
 
 export function meldungPausieren(id: number): void {
@@ -73,6 +81,7 @@ export function meldungRueckgaengig(id: number): void {
 	const umkehr = finden(id)?.rueckgaengig;
 	if (!umkehr) return;
 	meldungSchliessen(id);
-	umkehr();
-	melden('Rückgängig gemacht.');
+	// Gibt die Umkehr einen Text zurück, ging es nicht mehr (z. B. „Geht nicht mehr: …“).
+	const grund = umkehr();
+	melden(typeof grund === 'string' ? grund : 'Rückgängig gemacht.');
 }

@@ -44,7 +44,7 @@ test('Minis: Glossar im ⓘ am Titel, kein Reiter „Was ist was?“ (P9a)', asy
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('Kalender: „Farben ⓘ“ zeigt die Gruppenfarben, die Legende unter dem Monat bleibt', async ({
+test('Kalender: „Farben ⓘ“ zeigt die Gruppenfarben, unter dem Monat steht keine Legende', async ({
 	page
 }) => {
 	await page.goto('/kalender');
@@ -58,8 +58,9 @@ test('Kalender: „Farben ⓘ“ zeigt die Gruppenfarben, die Legende unter dem 
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(farben).toBeFocused();
 
+	// User 30.11.: Legenden nur noch im ⓘ-Dialog.
 	await page.getByRole('radio', { name: 'Monat' }).check();
-	await expect(page.getByRole('list', { name: 'Farben im Kalender' })).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Farben im Kalender' })).toHaveCount(0);
 });
 
 test('Testdaten-Badge im Kopf öffnet den Testhinweis', async ({ page }) => {

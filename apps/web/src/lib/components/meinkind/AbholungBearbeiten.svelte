@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { kindBearbeiten } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -77,8 +78,12 @@
 				</span>
 				<span class="nummer">{p.telefon}</span>
 				{#if darf}
-					<Knopf variante="leise" aria-label="{p.name} entfernen" onclick={() => entfernen(i)}
-						>Entfernen</Knopf
+					<ErfolgKnopf
+						dauer={0}
+						ansage="Entfernt"
+						variante="leise"
+						aria-label="{p.name} entfernen"
+						onaktion={() => entfernen(i)}>Entfernen</ErfolgKnopf
 					>
 				{/if}
 			</li>
@@ -95,6 +100,7 @@
 
 	<Bestaetigung
 		bind:offen
+		rueckmeldung="abholen"
 		titel="Wer darf {kind.vorname} abholen?"
 		bestaetigenText="Hinzufügen"
 		{pruefen}

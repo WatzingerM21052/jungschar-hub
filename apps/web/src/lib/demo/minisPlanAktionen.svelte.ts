@@ -11,6 +11,8 @@
  */
 import {
 	ersatzMeldungen,
+	ferienHinweise,
+	ferienLast,
 	tagPlus,
 	wochenEnde,
 	vorschlag,
@@ -20,12 +22,22 @@ import {
 	wochenHinweise,
 	type Ausgabe,
 	type Dienstwoche,
+	type FerienHinweis,
 	type WochenHinweis
 } from '../minis/dienstwochen';
-import { GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
+import { ferienBisher, ferienWochen, istFerienwoche } from '../minis/ferien';
+import { archivGrenze, GRUSS_MAX, TITEL_MAX, wochenDerAusgabe } from '../minis/katalog';
 import { ausgabeTitel } from '../minis/kirchenjahr';
+import type { MerkmalAenderung } from '../minis/verlauf';
 import { entwurfsWochen, tagLang, type MiniMerkmale, type MinisEntwurf } from './minis';
-import { alleGottesdienste, alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
+import {
+	alleGottesdienste,
+	alleMinis,
+	darfPlanFuehren,
+	jetztLokal,
+	planZeitraeume
+} from './minisAktionen.svelte';
+import { dienstZaehlungJetzt } from './minisAnwesenheit.svelte';
 import {
 	demo,
 	familienKennungenDerGruppe,
@@ -54,6 +66,27 @@ export function fruehesterStart(): string {
 	const naechste = tagPlus(wochenBeginn(jetztLokal().slice(0, 10)), 7);
 	const nachPlan = letzte ? tagPlus(letzte, 7) : naechste;
 	return nachPlan > naechste ? nachPlan : naechste;
+}
+
+/** P9f2b: Ferienwochen je Mini in veröffentlichten Wochen der letzten 12 Monate. */
+export function ferienBisherJetzt(): Map<string, number> {
+	const heute = jetztLokal().slice(0, 10);
+	return ferienBisher(veroeffentlichte(), demo.minisFerien, archivGrenze(heute), heute);
+}
+
+/** P9f2b: Ist die Woche ab `beginn` eine Ferienwoche (mindestens 4 Ferientage)? */
+export const istFerienwocheJetzt = (beginn: string): boolean =>
+	istFerienwoche(demo.minisFerien, beginn);
+
+/** Team-Hinweise im Entwurf (§2.3): wer mehr als den fairen Anteil an Ferienwochen hat. */
+export function entwurfFerienHinweise(): FerienHinweis[] {
+	const e = demo.minisEntwurf;
+	if (!e) return [];
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+	const ferien = new Set(
+		e.wochen.filter((w) => istFerienwocheJetzt(w.beginn)).map((w) => w.beginn)
+	);
+	return ferienHinweise(ferienLast(e.teamJeWoche, e.wochen, ferien, e.teams.length));
 }
 
 /** Tage mit Feiertags-Gottesdiensten am 24./25.12.: Diese Wochen sind „für alle“. */
@@ -141,7 +174,7 @@ export function entwurfsHinweise(w: Pick<Dienstwoche, 'id' | 'minis' | 'alle'>):
 
 /**
  * Vorschlag erstellen (bzw. neu vorschlagen): Teams aus `teamsBilden`
- * (gerecht nach den bisherigen Dienstwochen), Wochen aus `vorschlag`, ab dem
+ * (gerecht nach den Diensten der letzten 12 Monate, P9f1), Wochen aus `vorschlag`, ab dem
  * Sonntag der Woche von `ab`. Ein bestehender Entwurf wird ersetzt; die
  * Umkehr stellt ihn wieder her.
  */
@@ -154,11 +187,19 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 
 	const v = vorschlag({
 		minis: alleMinis(),
-		zeitraeume: demo.zeitraeume,
+		zeitraeume: planZeitraeume(),
 		bisher: veroeffentlichte(),
 		ab: start,
 		wochen: anzahl,
-		alleWochen: weihnachtsTage()
+		alleWochen: weihnachtsTage(),
+		// P9f1 (Spez. §2): gerecht nach dem, wer wirklich da war (letzte 12 Monate).
+		zaehlung: dienstZaehlungJetzt(),
+		// P9f2b §2.3: Startteam so, dass Ferienwochen gerecht verteilt sind.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
+		ferienWochen: new Set(
+			ferienWochen(demo.minisFerien, start, tagPlus(start, 7 * anzahl - 1)).map((w) => w.beginn)
+		),
+		ferienBisher: ferienBisherJetzt()
 	});
 	// Welches Team in welcher Woche dran ist, wie in `vorschlag`: Wochen für alle zählen nicht.
 	const teamJeWoche: Record<string, number> = {};
@@ -240,7 +281,7 @@ export function miniInTeamVerschieben(kindId: string, team: number): Umkehr | nu
 		const teams = e.teams.map((t) => t.filter((id) => !wandern.includes(id)));
 		teams[team].push(...wandern);
 		e.teams = teams;
-		e.wochen = entwurfsWochen(e, demo.zeitraeume);
+		e.wochen = entwurfsWochen(e, planZeitraeume());
 		return true;
 	});
 }
@@ -320,7 +361,7 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 	const abweichung = entwurfAbweichungen();
 	if (abweichung.ohneTeam.length || abweichung.keinMini.length) return false;
 	// Zeiträume, die seit dem Vorschlag dazugekommen sind, gelten auch hier (E-P9-5).
-	const neu: Dienstwoche[] = entwurfsWochen(e, demo.zeitraeume).map((w) => ({
+	const neu: Dienstwoche[] = entwurfsWochen(e, planZeitraeume()).map((w) => ({
 		id: w.id,
 		beginn: w.beginn,
 		minis: [...w.minis],
@@ -402,7 +443,8 @@ export function ausgabeBeschriften(id: string, b: Beschriftung): Umkehr | null {
 	};
 }
 
-export type Merkmal = keyof MiniMerkmale;
+/** P9f2b: nur die beiden Schalter; Gewand (und später Abschied) haben eigene Aktionen. */
+export type Merkmal = 'obermini' | 'inVorbereitung';
 
 /**
  * Obermini bzw. „in Vorbereitung“ an- oder ausschalten (Spez. §3). Beides
@@ -418,16 +460,30 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	if (wert) neu[merkmal] = true;
 	else delete neu[merkmal];
 	merkmaleSchreiben(kindId, neu);
+	// P9f2b §4.1: mit Datum für den Verlauf.
+	const eintrag: MerkmalAenderung = {
+		id: neueId('mv'),
+		miniId: kindId,
+		am: jetztLokal(),
+		art: merkmal,
+		wert
+	};
+	demo.minisMerkmalVerlauf.push(eintrag);
 	// Nur zurück, solange seither niemand die Merkmale weiter geändert hat (wie bei den Familien).
 	const nachher = JSON.stringify(demo.minisMerkmale);
 	return () => {
-		if (JSON.stringify(demo.minisMerkmale) === nachher) merkmaleSchreiben(kindId, alt);
+		if (JSON.stringify(demo.minisMerkmale) !== nachher) return;
+		merkmaleSchreiben(kindId, alt);
+		const i = demo.minisMerkmalVerlauf.findLastIndex((x) => x.id === eintrag.id);
+		if (i >= 0) demo.minisMerkmalVerlauf.splice(i, 1);
 	};
 }
 
-function merkmaleSchreiben(kindId: string, m: MiniMerkmale) {
+/** Merkmale eines Minis schreiben; ganz leere Einträge fallen weg (P9f2b: Gewand bleibt). */
+export function merkmaleSchreiben(kindId: string, m: MiniMerkmale): void {
 	const alle = { ...demo.minisMerkmale };
-	if (m.obermini || m.inVorbereitung) alle[kindId] = m;
+	const gesetzt = Object.values(m).some((x) => x !== undefined);
+	if (gesetzt) alle[kindId] = { ...m };
 	else delete alle[kindId];
 	demo.minisMerkmale = alle;
 }

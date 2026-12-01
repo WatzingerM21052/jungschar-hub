@@ -37,12 +37,16 @@ describe('Profilseiten (Rework P4)', () => {
 			.element(familie.getByRole('link', { name: /^Lena · / }))
 			.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder\/k-lena$/));
 		await expect.element(familie.getByRole('link', { name: /^Jonas · .*Minis/ })).toBeVisible();
-		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-		await expect.element(bereiche.getByRole('link', { name: /^Meine Kinder/ })).toBeVisible();
+		// Struktur-Audit 30.11. (Nr. 7, 8): keine „Deine Bereiche“, dafür Wege zu den zwei Nachbarseiten.
+		expect(page.getByRole('region', { name: 'Deine Bereiche' }).elements()).toHaveLength(0);
+		const wege = page.getByRole('navigation', { name: 'Weitere Seiten zu deinem Konto' });
+		await expect.element(wege.getByRole('link', { name: /^Einstellungen/ })).toBeVisible();
+		await expect.element(wege.getByRole('link', { name: /^Konto & Sicherheit/ })).toBeVisible();
+		expect(wege.getByRole('link', { name: /^Profil/ }).elements()).toHaveLength(0);
 		expect(page.getByRole('switch').elements()).toHaveLength(0);
 	});
 
-	it('/profil als Theresa: Kontoart, Gruppen, Leitungsraum und Werkzeuge', async () => {
+	it('/profil als Theresa: Kontoart und Gruppen', async () => {
 		anmelden('verantwortlich');
 		zeigen(Profil);
 		await expect.element(haupt().getByText('Theresa', { exact: true })).toBeVisible();
@@ -56,37 +60,30 @@ describe('Profilseiten (Rework P4)', () => {
 					.first()
 			)
 			.toBeVisible();
-		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
-		for (const name of [/^Leitungsraum/, /^Gruppe/, /^Verwaltung/])
-			await expect.element(bereiche.getByRole('link', { name })).toBeVisible();
-		expect(bereiche.getByRole('link', { name: /^Meine Kinder/ }).elements()).toHaveLength(0);
+		expect(page.getByRole('region', { name: 'Familie' }).elements()).toHaveLength(0);
 	});
 
-	it('/profil als Sophie: eigene Gruppe, „Meine Daten“, keine Familienkarte', async () => {
+	it('/profil als Sophie: eigene Gruppe, keine Familienkarte', async () => {
 		anmelden('jugend');
 		zeigen(Profil);
 		await expect.element(haupt().getByText('sophie@example.org')).toBeVisible();
 		expect(page.getByRole('region', { name: 'Familie' }).elements()).toHaveLength(0);
-		await expect
-			.element(
-				page
-					.getByRole('region', { name: 'Deine Bereiche' })
-					.getByRole('link', { name: /^Meine Daten/ })
-			)
-			.toBeVisible();
+		await expect.element(haupt().getByText(/Kontoart/)).toBeVisible();
 	});
 
-	it('/einstellungen: ohne Familie und Deine Daten, mit Benachrichtigungen, App, Fotos, Darstellung', async () => {
+	it('/einstellungen: nur Benachrichtigungen, App, Darstellung (ohne Fotos und Pass)', async () => {
 		anmelden('eltern');
 		zeigen(Einstellungen);
 		const titel = page
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((e) => e.textContent?.trim());
-		expect(titel).toEqual(['Benachrichtigungen', 'App installieren', 'Fotos', 'Darstellung']);
+		expect(titel).toEqual(['Benachrichtigungen', 'App installieren', 'Darstellung']);
 		await expect
-			.element(page.getByText('Benachrichtigungen, App, Fotos und Darstellung.'))
+			.element(page.getByText('Woran dich die App erinnert und wie sie aussieht.'))
 			.toBeVisible();
+		const wege = page.getByRole('navigation', { name: 'Weitere Seiten zu deinem Konto' });
+		await expect.element(wege.getByRole('link', { name: /^Profil/ })).toBeVisible();
 	});
 
 	it('/konto als Theresa: Testversions-Hinweis, nur „E-Mail ändern“ bedienbar, 2FA Pflicht', async () => {
@@ -130,10 +127,11 @@ describe('Profilseiten (Rework P4)', () => {
 			'Für Eltern',
 			'Für Jugendliche',
 			'Für Mitglieder ab 18',
-			'Für die Leitung'
+			'Für die Leitung',
+			'Offizielle Angebote'
 		]);
-		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false]);
-		for (const d of abschnitte) {
+		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false, false]);
+		for (const d of abschnitte.slice(0, 4)) {
 			const schritte = d.querySelectorAll('ol > li').length;
 			expect(schritte).toBeGreaterThanOrEqual(3);
 			expect(schritte).toBeLessThanOrEqual(6);

@@ -102,6 +102,21 @@ describe('Minis als Kinder (E-P9a-3)', () => {
 		kinder.find((k) => k.id === 'k-theo')!.status = 'gesperrt';
 		expect(minisAus(kinder, startMinisMerkmale).some((m) => m.id === 'k-theo')).toBe(false);
 	});
+
+	it('P9f2b §3.3: mit `heute` ohne Ausgeschiedene ab ihrem Tag, Namen bleiben gleich', () => {
+		const merkmale = {
+			...startMinisMerkmale,
+			'k-elias': { ausgeschieden: { am: '2026-03-01', gemeldetVon: 'familie' as const } }
+		};
+		const ids = (heute?: string) => minisAus(startKinder, merkmale, {}, heute).map((m) => m.id);
+		expect(ids('2026-03-01')).not.toContain('k-elias');
+		expect(ids('2026-02-28')).toContain('k-elias');
+		expect(ids()).toContain('k-elias');
+		// Namen über alle Minis berechnet: Wer aufhört, ändert die Namen der anderen nicht.
+		const name = (heute?: string) =>
+			new Map(minisAus(startKinder, merkmale, {}, heute).map((m) => [m.id, m.name]));
+		for (const [id, n] of name('2026-03-01')) expect(name().get(id)).toBe(n);
+	});
 });
 
 describe('Gottesdienste aus dem Kalender (E-P9a-4)', () => {

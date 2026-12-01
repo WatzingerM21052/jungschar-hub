@@ -236,3 +236,23 @@ test('390 px: Leitungsraum und Stammblatt Ben scrollen nicht seitwärts', async 
 	await expect(page.getByRole('link', { name: 'Zu Meine Kinder' })).toBeVisible();
 	expect(await breiter()).toBe(false);
 });
+
+test('Paket 3: Katrin öffnet „Neuigkeiten“ im Familienbereich und liest die Info der Füchse', async ({
+	page
+}) => {
+	await alsLeitung(page);
+	// Wie `ueberMehr`; Menüpunkt und Seite heißen seit dem Struktur-Audit „Neuigkeiten“.
+	if (amHandy(page)) {
+		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
+		await page
+			.getByRole('main')
+			.getByRole('link', { name: /^Neuigkeiten/ })
+			.click();
+	} else {
+		await hauptnavigation(page).getByRole('link', { name: 'Neuigkeiten', exact: true }).click();
+	}
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
+	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+	await page.getByText('Laternen für das Martinsfest').click();
+	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
+});

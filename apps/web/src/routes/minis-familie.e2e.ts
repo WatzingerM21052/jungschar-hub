@@ -16,7 +16,8 @@ test('Startseite zeigt die Dienst-Karte und führt zu den Minis (P9e)', async ({
 	await expect(karte).toBeVisible();
 	await karte.getByRole('link', { name: 'Zu den Dienstwochen' }).click();
 	await expect(page).toHaveURL(/\/minis$/);
-	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
+	// P9f2b: In der Woche davor steckt „Vor dem Dienst“ als eigene Region in der Karte.
+	await expect(page.locator('.dienstkarte').getByRole('region').first()).toBeVisible();
 });
 
 test('„In meinen Kalender“ lädt eine .ics ohne Namen (P9e)', async ({ page }) => {

@@ -90,9 +90,9 @@ test('Leisten sitzen bündig am Rand', async ({ page }) => {
 test('Meldungen stehen am Handy über der unteren Leiste', async ({ page }) => {
 	test.skip(!amHandy(page), 'untere Leiste gibt es nur am Handy');
 	await page.goto('/fundbuero');
-	const knoepfe = page.getByRole('button', { name: 'Das gehört uns!' });
-	await expect(knoepfe).toHaveCount(5);
-	await knoepfe.first().click();
+	// Fundbüro v3: „Das gehört uns!“ steht in der Detailansicht des Fundstücks.
+	await page.getByRole('button', { name: /^Trinkflasche/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Das gehört uns!' }).click();
 	const meldung = page.getByRole('status').getByRole('group').first();
 	await expect(meldung).toBeVisible();
 	const m = (await meldung.boundingBox())!;

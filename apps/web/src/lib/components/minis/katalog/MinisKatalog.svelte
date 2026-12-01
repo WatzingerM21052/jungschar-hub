@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -9,16 +10,18 @@
 		type Ausgabe,
 		type Dienstwoche,
 		type Mini,
+		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { ausgabeAm, ausgabeTitelVon, katalog, wochenDerAusgabe } from '#lib/minis/katalog.ts';
 	import { leitendeZeit } from '#lib/minis/kirchenjahr.ts';
+	import { dranSatz, wannDran, wochenKurz } from '#lib/minis/leitung.ts';
 	import AusgabeBand from './AusgabeBand.svelte';
 	import AusgabeHeft from './AusgabeHeft.svelte';
 	import KatalogLegende from './KatalogLegende.svelte';
 	import KatalogRegal from './KatalogRegal.svelte';
 	import KatalogWerkzeug from './KatalogWerkzeug.svelte';
-	import type { KatalogAnsicht, RegalEintrag } from './text.ts';
+	import type { KatalogAnsicht, RegalEintrag, WocheAbhaken } from './text.ts';
 	import WochenZeile from './WochenZeile.svelte';
 
 	/*
@@ -53,7 +56,15 @@
 		ondrucken,
 		onkalender,
 		hinweise = {},
-		onwahl
+		onwahl,
+		abhaken = {},
+		onabhaken,
+		suche = false,
+		vertretungen = [],
+		ferienwoche,
+		geaendert = [],
+		wochenAktionen,
+		ausgabeAktionen
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -79,7 +90,23 @@
 		hinweise?: Record<string, readonly WochenHinweis[]>;
 		/** Meldet die gewählte Ausgabe (ID), z. B. für den Druck; der Entwurf heißt `entwurf`. */
 		onwahl?: (id: string | null) => void;
+		/** P9f1, nur Leitung: vergangene Gottesdienste je Wochen-ID für „Wer war da?“. */
+		abhaken?: Record<string, readonly WocheAbhaken[]>;
+		onabhaken?: (gottesdienstId: string) => void;
+		/** P9f1, nur Leitung: Suche „Wann ist … dran?“ über dem Katalog. */
+		suche?: boolean;
+		/** Für die Suche: bestätigte Vertretungen zählen als Dienst. */
+		vertretungen?: readonly Vertretung[];
+		/** P9f2b §2.1, nur Leitung: Ist die Woche ab `beginn` eine Ferienwoche? */
+		ferienwoche?: (beginn: string) => boolean;
+		/** P9f2c: nachträglich geänderte Wochen (IDs), Marke „geändert“. */
+		geaendert?: readonly string[];
+		/** P9f2c, nur Leitung: ⋯ je veröffentlichter Woche (leer: keins). */
+		wochenAktionen?: (w: Dienstwoche) => MenueEintrag[];
+		/** P9f2c, nur Leitung: weitere Einträge im ⋯ der gewählten Ausgabe. */
+		ausgabeAktionen?: (a: Ausgabe) => MenueEintrag[];
 	} = $props();
+	type MenueEintrag = { text: string; aktion: () => void; gefahr?: boolean };
 
 	const uid = $props.id();
 	const ENTWURF = 'entwurf';
@@ -209,6 +236,25 @@
 	}
 	const ausgabeVon = (id: string) => ausgaben.find((a) => a.id === id);
 
+	/*
+	 * „Wann ist … dran?“ (P9f1, Spez. §4): Name aus der Vorschlagsliste, dann
+	 * ein Satz mit Sprunglinks zu seinen laufenden und künftigen Wochen; im
+	 * Katalog sind sie mit Rand, Icon und Name hervorgehoben. Das Archiv
+	 * bleibt zu.
+	 */
+	let sucheText = $state('');
+	const gesucht = $derived(
+		suche ? minis.find((m) => m.name.toLowerCase() === sucheText.trim().toLowerCase()) : undefined
+	);
+	const treffer = $derived(gesucht ? wannDran(gesucht.id, wochen, vertretungen, heute) : []);
+	const trefferIds = $derived(new Set(treffer.map((t) => t.woche.id)));
+	const namenSortiert = $derived(
+		[...minis].map((m) => m.name).sort((a, b) => a.localeCompare(b, 'de'))
+	);
+	const DOPPELPUNKT = ': ';
+	const KOMMA = ', ';
+	const ALLE = ' (alle)';
+
 	// Aktionen im „⋯“ für die gewählte Ausgabe; den Entwurf beschriftet „Neu“.
 	const aktionen = $derived.by(() => {
 		const a = offen && !offen.entwurf ? ausgabeVon(offen.id) : undefined;
@@ -217,7 +263,8 @@
 			...(onkalender ? [{ text: 'Meine Dienste in den Kalender', aktion: onkalender }] : []),
 			...(beschriften && a
 				? [{ text: 'Titel und Gruß ändern …', aktion: () => beschriften(a) }]
-				: [])
+				: []),
+			...(ausgabeAktionen && a ? ausgabeAktionen(a) : [])
 		];
 	});
 </script>
@@ -237,6 +284,12 @@
 				hinweise={hinweise[w.id] ?? []}
 				{kompakt}
 				domId={wocheId(w.beginn)}
+				abhaken={e.entwurf ? [] : (abhaken[w.id] ?? [])}
+				{onabhaken}
+				ferien={ferienwoche?.(w.beginn) ?? false}
+				geaendert={!e.entwurf && geaendert.includes(w.id)}
+				aktionen={!e.entwurf && wochenAktionen ? wochenAktionen(w) : []}
+				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
 			/>
 		{/each}
 	</ol>
@@ -258,6 +311,41 @@
 			text="Sobald der Plan veröffentlicht ist, steht er hier."
 		/>
 	{:else}
+		{#if suche}
+			<div class="suche">
+				<label class="suche-titel" for="{uid}-suche">Wann ist … dran?</label>
+				<div class="suche-zeile">
+					<span class="suche-feld">
+						<Auswahlfeld
+							id="{uid}-suche"
+							typ="search"
+							icon="user-check"
+							vorschlaege={namenSortiert}
+							listeName="Namen"
+							placeholder="Name eines Minis"
+							bind:wert={sucheText}
+						/>
+					</span>
+					{#if sucheText}
+						<button type="button" class="suche-loeschen" onclick={() => (sucheText = '')}
+							>Suche löschen</button
+						>
+					{/if}
+				</div>
+				{#if gesucht}
+					<p class="treffer">
+						{dranSatz(
+							gesucht.name,
+							treffer.length
+						)}{#if treffer.length}{DOPPELPUNKT}{#each treffer as t, i (t.woche.id)}{i
+									? KOMMA
+									: ''}<button type="button" class="sprung" onclick={() => geheZu(t.woche.beginn)}
+									>{wochenKurz(t.woche.beginn)}{t.alle ? ALLE : ''}</button
+								>{/each}{/if}
+					</p>
+				{/if}
+			</div>
+		{/if}
 		<KatalogWerkzeug
 			{ansicht}
 			onansicht={ansichtSetzen}
@@ -331,12 +419,71 @@
 </section>
 
 <style>
+	/* Abstände nach Designbild §2 (D4, Spez. §3): 24 px zwischen Karten. */
 	.katalog {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-3);
+		gap: var(--abstand-karten);
 		min-width: 0;
 		max-width: 100%;
+	}
+	/* P9f1: Suche „Wann ist … dran?“ (nur Leitung). */
+	.suche {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		max-width: 640px;
+	}
+	.suche-titel {
+		font-weight: 700;
+		color: var(--text);
+	}
+	.suche-zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.suche-feld {
+		flex: 1 1 240px;
+		min-width: 0;
+		display: flex;
+	}
+	.suche-loeschen {
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+	.suche-loeschen:hover {
+		border-color: var(--akzent);
+	}
+	.treffer {
+		margin: 0;
+		color: var(--text);
+		line-height: 1.8;
+	}
+	.sprung {
+		min-height: 32px;
+		padding: 0 2px;
+		border: none;
+		background: none;
+		font: inherit;
+		font-weight: 700;
+		color: var(--akzent-dunkel);
+		text-decoration: underline;
+		text-decoration-color: var(--farbe-linie);
+		text-underline-offset: 4px;
+		cursor: pointer;
+	}
+	.sprung:hover {
+		text-decoration-color: var(--akzent);
 	}
 	.heft-rahmen {
 		min-width: 0;
@@ -355,10 +502,11 @@
 			opacity: 1;
 		}
 	}
+	/* Mit dem Innenabstand der Zeile stehen die Marken 16 px vom Kartenrand. */
 	.wochen {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: var(--abstand-1);
 	}
 	.baender {
 		list-style: none;
@@ -366,7 +514,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
+		gap: var(--abstand-karten);
 		max-width: 960px;
 	}
 	.reihen-knopf {

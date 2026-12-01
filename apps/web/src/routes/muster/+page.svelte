@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { asset, resolve } from '$app/paths';
 	import { szeneBild, vignetteBild, vignetten } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -6,6 +7,7 @@
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
@@ -52,6 +54,99 @@
 	let dialogOffen = $state(false);
 	let angetippt = $state(0);
 	let zugesagt = $state(false);
+
+	const MUSTER_RUECK: {
+		art: RueckArt;
+		knopf: string;
+		wofuer: string;
+		variante: 'haupt' | 'neben' | 'gefahr';
+	}[] = [
+		{ art: 'speichern', knopf: 'Speichern', wofuer: 'Speichern, Ändern', variante: 'haupt' },
+		{ art: 'senden', knopf: 'Antrag senden', wofuer: 'An eine Stelle senden', variante: 'haupt' },
+		{
+			art: 'verteilen',
+			knopf: 'Info schicken',
+			wofuer: 'An viele, veröffentlichen',
+			variante: 'haupt'
+		},
+		{ art: 'erinnern', knopf: 'Erinnern', wofuer: 'Erinnern, Nachfragen', variante: 'neben' },
+		{ art: 'aufnehmen', knopf: 'Aufnehmen', wofuer: 'Jemand kommt dazu', variante: 'haupt' },
+		{ art: 'tauschen', knopf: 'Übernehmen', wofuer: 'Vertretung übernehmen', variante: 'haupt' },
+		{ art: 'verschieben', knopf: 'Verschieben', wofuer: 'Woche, Team wechseln', variante: 'haupt' },
+		{
+			art: 'kalender',
+			knopf: 'In meinen Kalender',
+			wofuer: 'Eintragen, Kalender',
+			variante: 'neben'
+		},
+		{ art: 'herunterladen', knopf: 'Herunterladen', wofuer: 'Datei holen', variante: 'neben' },
+		{
+			art: 'wiederherstellen',
+			knopf: 'Wiederherstellen',
+			wofuer: 'Aus dem Papierkorb',
+			variante: 'neben'
+		},
+		{
+			art: 'einwilligen',
+			knopf: 'Einwilligen',
+			wofuer: 'Einwilligen, Zustimmen',
+			variante: 'haupt'
+		},
+		{
+			art: 'erzeugen',
+			knopf: 'Code erzeugen',
+			wofuer: 'Code oder Link erzeugen',
+			variante: 'neben'
+		},
+		{ art: 'feiern', knopf: 'Abzeichen vergeben', wofuer: 'Große Momente', variante: 'haupt' },
+		{ art: 'loeschen', knopf: 'Löschen', wofuer: 'Wirklich löschen', variante: 'gefahr' },
+		{ art: 'absagen', knopf: 'Absagen', wofuer: 'Absagen, Abmelden', variante: 'gefahr' },
+		{ art: 'ablehnen', knopf: 'Ablehnen', wofuer: 'Ablehnen, Widersprechen', variante: 'neben' },
+		{
+			art: 'zurueckziehen',
+			knopf: 'Zurückziehen',
+			wofuer: 'Zurückziehen, Widerrufen',
+			variante: 'neben'
+		},
+		{
+			art: 'verlassen',
+			knopf: 'Aus der Gruppe nehmen',
+			wofuer: 'Rolle nehmen, verabschieden',
+			variante: 'neben'
+		},
+		{ art: 'zusagen', knopf: 'Kommt', wofuer: 'Ich komme, ich kann', variante: 'haupt' },
+		{ art: 'passt', knopf: 'Passt', wofuer: 'Passt, alles aktuell', variante: 'haupt' },
+		{ art: 'abhaken', knopf: 'Erledigt', wofuer: 'Aufgabe erledigt', variante: 'haupt' },
+		{ art: 'gelesen', knopf: 'Verstanden', wofuer: 'Zur Kenntnis genommen', variante: 'neben' },
+		{ art: 'anwesenheit', knopf: 'Speichern', wofuer: 'Wer war da', variante: 'haupt' },
+		{ art: 'hochladen', knopf: 'Hochladen', wofuer: 'Erklärung hochladen', variante: 'haupt' },
+		{ art: 'foto', knopf: 'Übernehmen', wofuer: 'Fotos erlauben', variante: 'haupt' },
+		{ art: 'oeffentlich', knopf: 'Ja, öffentlich', wofuer: 'Für alle sichtbar', variante: 'haupt' },
+		{ art: 'gruenden', knopf: 'Anlegen', wofuer: 'Gruppe anlegen', variante: 'haupt' },
+		{ art: 'schluessel', knopf: 'Zuweisen', wofuer: 'Zuweisen, weitergeben', variante: 'haupt' },
+		{ art: 'entsperren', knopf: 'Sperre aufheben', wofuer: 'Sperre aufheben', variante: 'neben' },
+		{ art: 'sperren', knopf: 'Speichern', wofuer: 'Rechte einschränken', variante: 'haupt' },
+		{
+			art: 'plan',
+			knopf: 'Vorschlag erstellen',
+			wofuer: 'Plan, Woche übernehmen',
+			variante: 'haupt'
+		},
+		{ art: 'abschliessen', knopf: 'Beenden', wofuer: 'Abfrage beenden', variante: 'haupt' },
+		{ art: 'bewahren', knopf: 'Doch behalten', wofuer: 'Löschung abwenden', variante: 'neben' },
+		{ art: 'abholen', knopf: 'Hinzufügen', wofuer: 'Wer darf abholen', variante: 'haupt' },
+		{ art: 'karte', knopf: 'Speichern', wofuer: 'Stammdaten, Notfallkarte', variante: 'haupt' },
+		{ art: 'verbinden', knopf: 'Verbinden', wofuer: 'Geschwister verbinden', variante: 'haupt' },
+		{ art: 'gewand', knopf: 'Speichern', wofuer: 'Gewandgröße', variante: 'haupt' },
+		{ art: 'fundstueck', knopf: 'Das gehört uns!', wofuer: 'Fundbüro', variante: 'neben' },
+		{
+			art: 'kopieren',
+			knopf: 'Link kopieren',
+			wofuer: 'Einladungslink, Gruppen-Code',
+			variante: 'neben'
+		},
+		{ art: 'daheim', knopf: 'Kommt nicht', wofuer: 'Kommt nicht', variante: 'neben' }
+	];
 </script>
 
 <svelte:head>
@@ -149,7 +244,7 @@
 				{#snippet vorne()}<Datumsmarke von="2026-12-13" bis="2026-12-19" ton="violett" />{/snippet}
 			</Zeile>
 			<Zeile
-				titel="Wann ich nicht kann"
+				titel="Meine Abwesenheiten"
 				text={angetippt ? `Knopf, angetippt: ${angetippt}` : 'Knopf'}
 				onclick={() => angetippt++}
 			>
@@ -166,7 +261,12 @@
 					{#if zugesagt}
 						<StatusChip status="offen" />
 					{:else}
-						<Knopf variante="haupt" onclick={() => (zugesagt = true)}>Zusagen</Knopf>
+						<ErfolgKnopf
+							art="zusagen"
+							ansage="Zugesagt"
+							variante="haupt"
+							onaktion={() => (zugesagt = true)}>Zusagen</ErfolgKnopf
+						>
 					{/if}
 				{/snippet}
 			</Zeile>
@@ -237,6 +337,27 @@
 		</div>
 	</section>
 
+	<!-- Haken app-weit (28.11.): je Handlung eine eigene, ruhige Rückmeldung. -->
+	<section class="abschnitt" aria-labelledby="m-rueckmeldung">
+		<h2 id="m-rueckmeldung">Rückmeldung am Knopf</h2>
+		<p class="leise">
+			Jede Rückmeldung zeigt, was der Knopf tut. Kleine Handgriffe in Listen (Zeile entfernen,
+			Rückgängig, Zurücksetzen) haben keine.
+		</p>
+		<div class="rueckmeldungen">
+			{#each MUSTER_RUECK as m (m.art)}
+				<div class="karte stapel-zeile">
+					<span class="leise">{m.wofuer}</span>
+					<div>
+						<ErfolgKnopf variante={m.variante} art={m.art} onaktion={() => {}}
+							>{m.knopf}</ErfolgKnopf
+						>
+					</div>
+				</div>
+			{/each}
+		</div>
+	</section>
+
 	<section class="abschnitt" aria-labelledby="m-abstand">
 		<h2 id="m-abstand">Abstände</h2>
 		<div class="raster">
@@ -255,6 +376,7 @@
 
 <Bestaetigung
 	bind:offen={dialogOffen}
+	rueckmeldung="absagen"
 	titel="Ich kann nicht"
 	bestaetigenText="Absagen"
 	onbestaetigen={() => {}}
@@ -284,6 +406,11 @@
 		gap: var(--abstand-karten);
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 		align-items: start;
+	}
+	.rueckmeldungen {
+		display: grid;
+		gap: var(--abstand-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 	}
 	.karte {
 		background: var(--flaeche);

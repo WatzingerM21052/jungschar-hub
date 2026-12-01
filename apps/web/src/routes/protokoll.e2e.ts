@@ -19,6 +19,12 @@ import {
  */
 const bereiche = (page: Page) => page.getByRole('region', { name: 'Deine Bereiche' });
 const erledigen = (page: Page) => page.getByRole('region', { name: /^Bitte erledigen/ });
+/** Admin: seit F1 stehen mehr Minis-Zeilen davor, das Archiv kann hinter „+ n weitere“ liegen. */
+async function alleAufgaben(page: Page) {
+	await expect(erledigen(page).getByRole('listitem').first()).toBeVisible();
+	const mehr = erledigen(page).getByRole('button', { name: /^\+ \d+ weitere/ });
+	if (await mehr.isVisible()) await mehr.click();
+}
 const verlauf = (page: Page) => page.getByRole('region', { name: 'Verlauf' });
 
 async function zumLeitungsraum(page: Page) {
@@ -93,9 +99,14 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 	await alsElternZuLena(page);
 	await expect(protokollAbschnitt(page)).toBeVisible();
 	await protokollAbschnitt(page).locator('summary').click();
+	// User 30.11.: Der Erklärsatz steht hinter ⓘ.
+	await protokollAbschnitt(page).getByRole('button', { name: 'Was heißt „Protokoll“?' }).click();
 	await expect(
-		page.getByText('Die Jungschar hat euch freigegeben, wer wann was zu Lena gemacht hat.')
+		page
+			.getByRole('dialog', { name: 'Protokoll' })
+			.getByText('Die Jungschar hat euch freigegeben, wer wann was zu Lena gemacht hat.')
 	).toBeVisible();
+	await page.keyboard.press('Escape');
 	await expect(
 		page.getByText(/Katrin hat einen Vorschlag für Lena Berger \(Füchse\) gemacht\./)
 	).toBeVisible();
@@ -139,6 +150,7 @@ test('Kind-Protokoll als PDF herunterladen', async ({ page }) => {
 
 test('Admin: Archiv-Hinweis in „Bitte erledigen“, herunterladen und löschen', async ({ page }) => {
 	await alsAnsicht(page, /^Admin/);
+	await alleAufgaben(page);
 	const aufgabe = erledigen(page).getByRole('link', {
 		name: 'Protokoll-Archiv: 3 alte Einträge dürfen gelöscht werden'
 	});
@@ -184,6 +196,7 @@ test('Admin: Archiv-Hinweis in „Bitte erledigen“, herunterladen und löschen
 test('390 px: Protokoll ohne seitliches Scrollen', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await alsAnsicht(page, /^Admin/);
+	await alleAufgaben(page);
 	await erledigen(page)
 		.getByRole('link', { name: /Protokoll-Archiv/ })
 		.click();

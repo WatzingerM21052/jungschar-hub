@@ -21,6 +21,18 @@ describe('Namensmarke', () => {
 		expect(kreis.getBoundingClientRect().width).toBe(28);
 	});
 
+	it('obermini (P9f2b): Stern als Dekoration, „Obermini“ für Screenreader', async () => {
+		const { container } = await render(Namensmarke, { vorname: 'Katharina', obermini: true });
+		const stern = container.querySelector<HTMLElement>('.stern')!;
+		expect(stern.getAttribute('aria-hidden')).toBe('true');
+		expect(stern.querySelector('svg')).not.toBeNull();
+		expect(container.querySelector('.namensmarke')!.textContent!.trim()).toMatch(
+			/Katharina, Obermini$/
+		);
+		const ohne = await render(Namensmarke, { vorname: 'Julia' });
+		expect(ohne.container.querySelector('.stern')).toBeNull();
+	});
+
 	it('ohne Namen: der Vorname bleibt für Screenreader', async () => {
 		const { container } = await render(Namensmarke, { vorname: 'Ida', mitName: false });
 		expect(container.querySelector('.name')).toBeNull();

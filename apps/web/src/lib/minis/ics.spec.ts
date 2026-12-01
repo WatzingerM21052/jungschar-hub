@@ -17,6 +17,29 @@ const sommer: IcsTermin = {
 const zeilen = (text: string) => text.split('\r\n');
 
 describe('icsText', () => {
+	it('P9f2a: mit `ende` gilt DTEND daraus; Proben ohne „Ministrieren:“', () => {
+		const z = zeilen(
+			icsText(
+				[
+					{
+						id: 'p-1',
+						start: '2026-12-04T16:00',
+						ende: '2026-12-04T17:30',
+						titel: 'Mini-Stunde',
+						ort: 'Pfarrheim',
+						probe: true
+					}
+				],
+				jetzt
+			)
+		);
+		expect(z).toContain('DTSTART;TZID=Europe/Vienna:20261204T160000');
+		expect(z).toContain('DTEND;TZID=Europe/Vienna:20261204T173000');
+		expect(z).toContain('SUMMARY:Mini-Stunde');
+		expect(z).toContain('DESCRIPTION:Minis');
+		expect(z.some((x) => x.includes('Ministrieren'))).toBe(false);
+	});
+
 	it('Rahmen, CRLF und Zeitzone', () => {
 		const text = icsText([winter], jetzt);
 		expect(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);

@@ -43,7 +43,8 @@ test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page 
 
 	await ueberAktivitaeten(page, 'Minis');
 	// P9a: die eigene nächste Dienstwoche statt einzelner Dienste (D3: Bühne in `.dienstkarte`).
-	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
+	// P9f2b: In der Bühne kann zusätzlich die Region „Vor dem Dienst“ stehen.
+	await expect(page.locator('.dienstkarte > .buehne')).toBeVisible();
 });
 
 test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansicht', async ({
@@ -55,14 +56,17 @@ test('Mitglied ab 18: Elias sieht nur Eigenes, der Schalter merkt sich die Ansic
 	await expect(page.getByLabel('Ansicht für')).toHaveCount(0);
 
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
+	await expect(page.locator('.dienstkarte > .buehne')).toBeVisible();
 });
 
 test('Leitung: gleiche Vornamen mit Nachnamen-Initial', async ({ page }) => {
 	await alsLeitung(page);
 	await page.getByRole('link', { name: /^Gruppe Füchse/ }).click();
-	await expect(page.getByRole('checkbox', { name: 'Anna B.' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Anna K.' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Jonas' })).toBeVisible();
+	// Seit dem Gruppe-Überblick (30.11.) öffnet die Seite mit „Überblick“, die Anwesenheit ist ein eigener Teil.
+	await page.getByRole('radio', { name: 'Anwesenheit' }).check();
+	// D5: Die Anwesenheit sind Kacheln (Schalter mit `aria-pressed`) statt Kästchen.
+	await expect(page.getByRole('button', { name: 'Anna B.', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Anna K.', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Jonas', exact: true })).toBeVisible();
 	await expect(page.getByText('Kraml')).toHaveCount(0);
 });

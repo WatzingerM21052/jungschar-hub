@@ -5,6 +5,8 @@ import {
 	menueNavigation,
 	handyNavigation,
 	istAktiv,
+	navPfad,
+	nurMinisErlaubt,
 	ohneBasis,
 	pcKategorien,
 	kategorieAktiv,
@@ -28,7 +30,7 @@ const person = (id: string) => startPersonen.find((p) => p.id === id)!;
 const titel = (k: ReturnType<typeof menueNavigation>) => k.map((x) => x.titel);
 const labels = (k: ReturnType<typeof menueNavigation>, id: string) =>
 	k.find((x) => x.id === id)?.eintraege.map((e) => e.label);
-const familie = ['Meine Kinder', 'Infos', wortschatz.abenteuerPass.name];
+const familie = ['Meine Kinder', 'Neuigkeiten', wortschatz.abenteuerPass.name];
 
 describe('Navigation', () => {
 	it('enthält keine einzelnen Termine oder Aktionen als Menüpunkt', () => {
@@ -166,7 +168,7 @@ describe('menueNavigation (Rework P2)', () => {
 		const k = menueNavigation('eltern', false, []);
 		expect(titel(k)).toEqual(['Mein Bereich', 'Entdecken']);
 		expect(labels(k, 'bereich')).toEqual(familie);
-		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro']);
+		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro', 'Archiv']);
 		// Konto & Hilfe ist seit Rework P4 das Profilmenü.
 		expect(labels(k, 'konto')).toBeUndefined();
 	});
@@ -176,7 +178,7 @@ describe('menueNavigation (Rework P2)', () => {
 	it('GL ohne Elternkonto: kein Mein Bereich, Organisation nach Werkzeugen', () => {
 		const k = menueNavigation('leitung', false, ['gruppe', 'planen', 'aktionen']);
 		expect(titel(k)).toEqual(['Entdecken', 'Organisation']);
-		expect(labels(k, 'organisation')).toEqual(['Gruppe', 'Planen', 'Anmeldungen & Küche']);
+		expect(labels(k, 'organisation')).toEqual(['Gruppe', 'Anmeldungen & Küche']);
 	});
 	it('GL mit Elternkonto (Katrin): Mein Bereich mit Familienpunkten', () => {
 		const k = menueNavigation('leitung', true, ['gruppe', 'planen', 'aktionen']);
@@ -192,7 +194,6 @@ describe('menueNavigation (Rework P2)', () => {
 			const k = menueNavigation('leitung', false, leitungsWerkzeuge(person(id)));
 			expect(k.find((x) => x.id === 'organisation')?.eintraege.map((e) => e.pfad)).toEqual([
 				'/leitung/gruppe',
-				'/leitung/planen',
 				'/leitung/minis',
 				'/leitung/aktionen',
 				'/leitung/verwaltung'
@@ -205,7 +206,7 @@ describe('menueNavigation (Rework P2)', () => {
 				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-sarah'))),
 				'organisation'
 			)
-		).toEqual(['Gruppe', 'Planen', wortschatz.minisDienstplan.name, 'Anmeldungen & Küche']);
+		).toEqual(['Gruppe', wortschatz.minisDienstplan.name, 'Anmeldungen & Küche']);
 		expect(
 			labels(
 				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-markus'))),
@@ -252,7 +253,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			`Mein Bereich:${familie.join(',')}`,
-			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
 		]);
 	});
 
@@ -269,7 +270,6 @@ describe('pcKategorien (Rework P3)', () => {
 		expect(org.pfad).toBe('/organisation');
 		expect(org.eintraege.map((e) => e.id)).toEqual([
 			'gruppe',
-			'planen',
 			'minisplan',
 			'leitung-aktionen',
 			'verwaltung'
@@ -360,7 +360,6 @@ describe('pcKategorien (Rework P3)', () => {
 		// Zusätzlich die Leitungswerkzeuge (früher nur über Leitungsraum/Menü erreichbar):
 		for (const p of [
 			'/leitung/gruppe',
-			'/leitung/planen',
 			'/leitung/minis',
 			'/leitung/aktionen',
 			'/leitung/verwaltung'
@@ -416,16 +415,16 @@ describe('pcKategorien (Rework P3)', () => {
 			};
 		};
 		expect(org('p-sarah')).toEqual({
-			organisation: ['gruppe', 'planen', 'minisplan', 'leitung-aktionen'],
+			organisation: ['gruppe', 'minisplan', 'leitung-aktionen'],
 			bereich: false
 		});
 		for (const id of ['p-veronika', 'p-johanna', 'p-theresa'])
 			expect(org(id), id).toEqual({
-				organisation: ['gruppe', 'planen', 'minisplan', 'leitung-aktionen', 'verwaltung'],
+				organisation: ['gruppe', 'minisplan', 'leitung-aktionen', 'verwaltung'],
 				bereich: false
 			});
 		expect(org('p-katrin')).toEqual({
-			organisation: ['gruppe', 'planen', 'leitung-aktionen'],
+			organisation: ['gruppe', 'leitung-aktionen'],
 			bereich: true
 		});
 		// Elias (Mitglied ab 18) hat die Rolle `jugend`: wie Sophie nur „Meine Daten“.
@@ -434,7 +433,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			'Mein Bereich:Meine Daten',
-			'Entdecken:Galerie,Spielesammlung,Fundbüro'
+			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
 		]);
 	});
 
@@ -529,5 +528,51 @@ describe('profilMenue (Rework P4)', () => {
 			'/datenschutz',
 			'/nutzungsbedingungen'
 		]);
+	});
+});
+
+describe('navPfad: Dankesblatt der Leitung (P9f2b Block 3, K5)', () => {
+	const aktiveHandy = (pfad: string) =>
+		hauptNavigation('leitung')
+			.filter((e) => eintragAktiv(e, pfad))
+			.map((e) => e.id);
+	const aktivePc = (pfad: string) =>
+		pcKategorien('leitung', false, ['minis'])
+			.flatMap((b) => (b.art === 'punkt' ? [b.eintrag] : b.eintraege))
+			.filter((e) => eintragAktiv(e, pfad))
+			.map((e) => e.id);
+
+	it('Leitung: /minis/danke/… gehört zum Minis-Dienstplan, nicht zu den Aktivitäten', () => {
+		const pfad = navPfad('/minis/danke/k-elias', true);
+		expect(pfad).toBe('/leitung/minis');
+		expect(aktiveHandy(pfad)).toEqual(['leitung']);
+		expect(aktivePc(pfad)).toEqual(['minisplan']);
+	});
+	it('Familie bzw. ohne Leitungssicht bleibt es bei den Aktivitäten', () => {
+		expect(navPfad('/minis/danke/k-elias', false)).toBe('/minis/danke/k-elias');
+		expect(eintragAktiv(handyNavigation[2], navPfad('/minis/danke/k-elias', false))).toBe(true);
+	});
+	it('andere Pfade bleiben unverändert', () => {
+		for (const p of ['/minis', '/minis/verlauf/k-elias', '/leitung/minis', '/minis-archiv'])
+			expect(navPfad(p, true)).toBe(p);
+	});
+});
+
+describe('nurMinisErlaubt (Review Block 4 W2): feste Liste für Minis-Verantwortliche', () => {
+	it('Raum, Minis-Plan und Verlauf sind erlaubt', () => {
+		expect(nurMinisErlaubt('/leitung')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/minis')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/minis/verlauf/[kind]')).toBe(true);
+	});
+	it('alles andere nicht, auch keine erfundene Unterseite unter /leitung/minis', () => {
+		for (const r of [
+			'/leitung/gruppe/[kind]',
+			'/leitung/aktionen',
+			'/leitung/verwaltung',
+			'/leitung/minis/erfunden',
+			'/leitung/minisx',
+			null
+		])
+			expect(nurMinisErlaubt(r)).toBe(false);
 	});
 });

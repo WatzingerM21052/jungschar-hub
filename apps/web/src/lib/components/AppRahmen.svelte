@@ -87,8 +87,21 @@
 		width: 100%;
 		max-width: var(--inhalt-breite);
 		margin: 0 auto;
-		padding: 16px 16px var(--abstand-5);
+		padding: 16px var(--inhalt-rand) var(--abstand-5);
 		outline: none;
+		--inhalt-rand: 16px;
+	}
+	/*
+	 * Seiten mit randlosem Bild oben (Spiel-Detailseite, User 30.11.: „immersiv“):
+	 * kein Abstand nach oben, das Bild bricht per `--inhalt-rand` seitlich aus.
+	 */
+	.inhalt:has(:global(.randlos-oben)) {
+		padding-top: 0;
+		max-width: none;
+	}
+	/* Seiten mit einer Fläche über die ganze Breite (Abenteuer-Pass als Wanderkarte). */
+	.inhalt:has(:global(.volle-breite)) {
+		max-width: none;
 	}
 	/*
 	 * Startseite mit Landschaft (Rework P6): Die Welt reicht bis an die Ränder
@@ -192,7 +205,11 @@
 		}
 		.inhalt {
 			/* Die Kopfleiste darüber gibt schon Luft nach oben. */
-			padding: var(--abstand-5) 40px var(--abstand-6);
+			--inhalt-rand: 40px;
+			padding: var(--abstand-5) var(--inhalt-rand) var(--abstand-6);
+		}
+		.inhalt:has(:global(.randlos-oben)) {
+			padding-top: 0;
 		}
 		.inhalt:has(:global(.welt)) {
 			padding: 0;

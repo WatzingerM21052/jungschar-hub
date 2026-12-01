@@ -72,6 +72,18 @@
 		if (a === 'eltern' || a === 'jugend' || a === 'mitglied') return a;
 		return konten[a].rolle === 'leitung' ? 'leitung' : 'eltern';
 	});
+	/*
+	 * Offizielle Angebote (Konzept Kap. 3): Früher stand der Hinweis auf jeder
+	 * Seite; User 30.11.: Seiten bleiben übersichtlich, die Hinweise stehen hier.
+	 */
+	const offiziell = [
+		{ was: 'Minis', name: 'Mini-App der KJSÖ', url: 'https://einteilung.minis.at' },
+		{
+			was: 'Spielesammlung',
+			name: 'Spieledatenbank der Jungschar',
+			url: 'https://spiele.wien.jungschar.at/'
+		}
+	];
 	const sortiert = $derived([
 		...abschnitte.filter((x) => x.art === eigene),
 		...abschnitte.filter((x) => x.art !== eigene)
@@ -100,6 +112,19 @@
 			</ol>
 		</details>
 	{/each}
+	<details>
+		<summary>Offizielle Angebote</summary>
+		<p class="offiziell-text">Lieber das offizielle Angebot? Das gibt es zu:</p>
+		<ul>
+			{#each offiziell as o (o.url)}
+				<li>
+					{o.was}:
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- externer Link -->
+					<a href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a>
+				</li>
+			{/each}
+		</ul>
+	</details>
 </div>
 
 <style>
@@ -127,6 +152,17 @@
 	summary:focus-visible {
 		outline: 2px solid var(--akzent);
 		outline-offset: 2px;
+	}
+	.offiziell-text {
+		margin: 0 0 var(--abstand-2);
+	}
+	ul {
+		margin: 0;
+		padding: 0 0 var(--abstand-4) var(--abstand-5);
+		line-height: 1.8;
+	}
+	ul a {
+		font-weight: 700;
 	}
 	ol {
 		margin: 0;

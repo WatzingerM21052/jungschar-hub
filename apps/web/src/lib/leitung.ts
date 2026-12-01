@@ -112,7 +112,19 @@ export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): n
  * Meldungen, Vorlesen; die erste Zahl darin ist die Anzahl, P5). `kurz` steht
  * auf den Pillen im Leitungsraum (Rework P7), höchstens 28 Zeichen.
  */
-export type Aufgabe = { id: string; text: string; kurz?: string; pfad: string; dringend?: boolean };
+export type Aufgabe = {
+	id: string;
+	text: string;
+	kurz?: string;
+	pfad: string;
+	dringend?: boolean;
+	/** Wie viele Sachen die Zeile bündelt (Entscheidung 28.11.: die große Zahl zählt Sachen); fehlt = 1. */
+	anzahl?: number;
+};
+
+/** Summe der Sachen einer Aufgabenliste (`anzahl`, sonst 1). */
+export const sachen = (liste: readonly Aufgabe[]): number =>
+	liste.reduce((summe, a) => summe + (a.anzahl ?? 1), 0);
 
 /** „1 Kind“ / „3 Kinder“ für die Kurztexte. */
 function mehrzahlKurz(n: number, eins: string, viele: string): string {
@@ -147,6 +159,16 @@ export function aufgaben(eingabe: {
 	wartend: number;
 	/** P9a: Vertretungen kommender Gottesdienste, die noch niemand übernimmt. */
 	frei: number;
+	/** F1 (#146): Gottesdienste der letzten 7 Tage ohne „Wer war da?“. */
+	werWarDa?: number;
+	/** F1: unbestätigte Meldungen zu Extra-Diensten. */
+	extraMeldungen?: number;
+	/** F1: bestätigte Minis, die bei einem Extra-Dienst doch nicht können. */
+	extraAbsprung?: number;
+	/** F1: offene Meldungen „Gewand wird zu klein“. */
+	gewand?: number;
+	/** F1: gemeldete Abschiede, die die Leitung noch entscheidet. */
+	abschied?: number;
 	fundGemeldet: number;
 	anwesenheitOffen?: number;
 	anmeldungenWartend?: number;
@@ -239,6 +261,59 @@ export function aufgaben(eingabe: {
 					? '1 Mini-Dienst sucht eine Vertretung'
 					: `${eingabe.frei} Mini-Dienste suchen eine Vertretung`,
 			kurz: eingabe.frei === 1 ? 'Vertretung gesucht' : `${eingabe.frei} Vertretungen gesucht`,
+			pfad: '/leitung/minis'
+		});
+	/*
+	 * F1 (#146): der Rest aus „Bitte erledigen“ des Minis-Plans, damit
+	 * Leitungsraum und Glocke so viel zählen wie die Seite.
+	 */
+	const werWarDa = eingabe.werWarDa ?? 0;
+	if (werWarDa > 0)
+		liste.push({
+			id: 'wer-war-da',
+			text:
+				werWarDa === 1
+					? 'Wer war da? 1 Gottesdienst eintragen'
+					: `Wer war da? ${werWarDa} Gottesdienste eintragen`,
+			kurz: werWarDa === 1 ? 'Wer war da?' : `Wer war da? · ${werWarDa}`,
+			pfad: '/leitung/minis'
+		});
+	const extraMeldungen = eingabe.extraMeldungen ?? 0;
+	if (extraMeldungen > 0)
+		liste.push({
+			id: 'extra-meldungen',
+			text:
+				extraMeldungen === 1
+					? '1 Meldung zu einem Extra-Dienst bestätigen'
+					: `${extraMeldungen} Meldungen zu Extra-Diensten bestätigen`,
+			kurz: extraMeldungen === 1 ? 'Extra-Meldung' : `${extraMeldungen} Extra-Meldungen`,
+			pfad: '/leitung/minis'
+		});
+	const extraAbsprung = eingabe.extraAbsprung ?? 0;
+	if (extraAbsprung > 0)
+		liste.push({
+			id: 'extra-absprung',
+			text:
+				extraAbsprung === 1
+					? '1 Mini kann bei einem Extra-Dienst doch nicht'
+					: `${extraAbsprung} Minis können bei Extra-Diensten doch nicht`,
+			kurz: extraAbsprung === 1 ? 'Kann doch nicht' : `${extraAbsprung} können doch nicht`,
+			pfad: '/leitung/minis'
+		});
+	const gewand = eingabe.gewand ?? 0;
+	if (gewand > 0)
+		liste.push({
+			id: 'gewand',
+			text: gewand === 1 ? '1 Gewand wird zu klein' : `${gewand} Gewänder werden zu klein`,
+			kurz: gewand === 1 ? 'Gewand zu klein' : `${gewand} Gewänder zu klein`,
+			pfad: '/leitung/minis'
+		});
+	const abschied = eingabe.abschied ?? 0;
+	if (abschied > 0)
+		liste.push({
+			id: 'abschied',
+			text: abschied === 1 ? '1 Abschied zu entscheiden' : `${abschied} Abschiede zu entscheiden`,
+			kurz: abschied === 1 ? 'Abschied' : `${abschied} Abschiede`,
 			pfad: '/leitung/minis'
 		});
 	if (eingabe.fundGemeldet > 0)
@@ -342,6 +417,28 @@ export function aufgaben(eingabe: {
 			pfad: '/leitung/verwaltung/protokoll#archiv'
 		});
 	// Dringendes zuerst, sonst Reihenfolge wie oben.
+	// Entscheidung 28.11.: Wie viele Sachen jede Zeile bündelt, für die große Zahl.
+	const anzahlen: Record<string, number> = {
+		anwesenheit: offen,
+		anmeldungen,
+		wechsel,
+		vertretung: eingabe.wartend,
+		frei: eingabe.frei,
+		'wer-war-da': werWarDa,
+		'extra-meldungen': extraMeldungen,
+		'extra-absprung': extraAbsprung,
+		gewand,
+		abschied,
+		fund: eingabe.fundGemeldet,
+		jahreswechsel,
+		'loeschanfragen-ueberfaellig': ueberfaellig,
+		loeschanfragen,
+		aufloesungen,
+		'massen-hinweise': massenHinweise,
+		'ohne-gruppe-lange': ohneGruppeLange,
+		'volljaehrig-ohne-konto': volljaehrig
+	};
+	for (const a of liste) if ((anzahlen[a.id] ?? 1) > 1) a.anzahl = anzahlen[a.id];
 	return liste.sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }
 
