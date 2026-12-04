@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { arbeitsjahrBeginn } from '#lib/gruppe/anwesenheitJahr.ts';
 	import { asset, resolve } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
@@ -61,9 +62,7 @@
 	);
 
 	// Arbeitsjahr ab 1. September (wie Jahreswechsel und Pass).
-	const jahrBeginn = $derived(
-		`${Number(heute.slice(5, 7)) >= 9 ? heute.slice(0, 4) : Number(heute.slice(0, 4)) - 1}-09-01`
-	);
+	const jahrBeginn = $derived(arbeitsjahrBeginn(heute));
 	const abzeichen = $derived.by(() => {
 		const anzahl: Record<string, number> = {};
 		for (const k of kinder)
