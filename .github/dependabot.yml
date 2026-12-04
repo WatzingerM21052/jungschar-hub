@@ -22,3 +22,13 @@ updates:
       # TypeScript 7 (native) wird von typescript-eslint/eslint-plugin-svelte noch nicht unterstützt.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # 4.2 formatiert Zeilenumbrüche in Elementen anders (124 Dateien, teils
+      # sichtbare Leerzeichen). Bis zu einer eigenen, geprüften Umstellung fest auf 4.1.1.
+      - dependency-name: "prettier-plugin-svelte"
+      # 1.65.1 bringt einen neuen Chromium-Build, der im vollen Vitest-Browserlauf
+      # abstürzt (album.svelte.spec, „Browser connection was closed“). Neuere
+      # Versionen bekommt Dependabot wieder vorgeschlagen.
+      - dependency-name: "playwright"
+        versions: ["1.65.1"]
+      - dependency-name: "@playwright/test"
+        versions: ["1.65.1"]
