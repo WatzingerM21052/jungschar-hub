@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
@@ -21,7 +22,8 @@
 		widerrufBis,
 		ohneElternKonto = false,
 		wechselZiel,
-		vorschlaege = 0
+		vorschlaege = 0,
+		zumStammblatt = false
 	}: {
 		kind: Kind;
 		stichtag: string;
@@ -32,10 +34,18 @@
 		ohneElternKonto?: boolean;
 		wechselZiel?: string;
 		vorschlaege?: number;
+		/** Im Steckbrief der Kinderliste: Die Allergie-Marke springt ins Stammblatt statt auf dieselbe Seite. */
+		zumStammblatt?: boolean;
 	} = $props();
 
 	const kurzAllergen = (id: AllergenId) => allergenName(id).replace(/\s*\(.*\)$/, '');
 </script>
+
+{#snippet allergieText()}
+	<Icon name="triangle-alert" groesse="1em" /> Allergie: {kind.notfall.allergene
+		.map(kurzAllergen)
+		.join(', ')}
+{/snippet}
 
 <ul class="marken" aria-label="Auf einen Blick">
 	{#if ohneElternKonto}
@@ -46,11 +56,15 @@
 	{/if}
 	{#if gesundheit && kind.notfall.allergene.length}
 		<li>
-			<a class="marke warnung allergie-chip" href="#notfall"
-				><Icon name="triangle-alert" groesse="1em" /> Allergie: {kind.notfall.allergene
-					.map(kurzAllergen)
-					.join(', ')}</a
-			>
+			{#if zumStammblatt}
+				<a
+					class="marke warnung allergie-chip"
+					href="{resolve('/leitung/gruppe/[kind]', { kind: kind.id })}#notfall"
+					>{@render allergieText()}</a
+				>
+			{:else}
+				<a class="marke warnung allergie-chip" href="#notfall">{@render allergieText()}</a>
+			{/if}
 		</li>
 	{/if}
 	{#if widerrufBis}

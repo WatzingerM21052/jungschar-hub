@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import FilterChips from '#lib/components/FilterChips.svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { untrack } from 'svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -306,35 +307,6 @@
 	</li>
 {/snippet}
 
-{#snippet blaettern(
-	jetzt: number,
-	anzahl: number,
-	proSeite: number,
-	gesamt: number,
-	setzen: (s: number) => void,
-	was: string
-)}
-	<nav class="blaettern" aria-label="Seiten: {was}">
-		<button
-			type="button"
-			aria-label="Vorherige Seite"
-			disabled={jetzt === 0}
-			onclick={() => setzen(jetzt - 1)}><Icon name="chevron-left" groesse={18} /></button
-		>
-		<span class="seite"
-			>{zahl(jetzt * proSeite + 1)}–{zahl(Math.min(gesamt, (jetzt + 1) * proSeite))} von {zahl(
-				gesamt
-			)}</span
-		>
-		<button
-			type="button"
-			aria-label="Nächste Seite"
-			disabled={jetzt >= anzahl - 1}
-			onclick={() => setzen(jetzt + 1)}><Icon name="chevron-right" groesse={18} /></button
-		>
-	</nav>
-{/snippet}
-
 {#if stunden.length === 0}
 	<Leer
 		titel="Noch keine Gruppenstunde"
@@ -453,14 +425,13 @@
 						{/each}
 					</ul>
 					{#if seiten > 1}
-						{@render blaettern(
-							seiteJetzt,
-							seiten,
-							SEITE,
-							sichtbar.length,
-							(s) => (seite = s),
-							'Kinder'
-						)}
+						<Blaettern
+							seite={seiteJetzt}
+							proSeite={SEITE}
+							gesamt={sichtbar.length}
+							was="Kinder"
+							onseite={(s) => (seite = s)}
+						/>
 					{/if}
 				{/if}
 			</fieldset>
@@ -528,14 +499,13 @@
 							{/each}
 						</ul>
 						{#if langeAlle && langeSeiten > 1}
-							{@render blaettern(
-								Math.min(langeSeite, langeSeiten - 1),
-								langeSeiten,
-								LANGE_SEITE,
-								lange.length,
-								(s) => (langeSeite = s),
-								'Kinder, die länger nicht da waren'
-							)}
+							<Blaettern
+								seite={langeSeite}
+								proSeite={LANGE_SEITE}
+								gesamt={lange.length}
+								was="Kinder, die länger nicht da waren"
+								onseite={(s) => (langeSeite = s)}
+							/>
 						{/if}
 						{#if lange.length > LANGE_ZEIGEN}
 							<button
@@ -977,37 +947,6 @@
 		gap: 0 var(--abstand-2);
 		min-height: 36px;
 		font-size: 14px;
-	}
-	.blaettern {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--abstand-2);
-	}
-	.blaettern button {
-		width: 44px;
-		height: 44px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: inherit;
-		cursor: pointer;
-	}
-	.blaettern button:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-	.blaettern button:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
-	}
-	.seite {
-		font-size: 14px;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
 	}
 	.buchstaben button[aria-current='true'] {
 		background: var(--akzent);

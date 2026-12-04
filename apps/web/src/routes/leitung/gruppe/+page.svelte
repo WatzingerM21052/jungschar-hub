@@ -21,6 +21,7 @@
 	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
+	import KinderReiter from '#lib/components/leitung/KinderReiter.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import {
@@ -41,7 +42,6 @@
 	import { aufloesungZurueckziehen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind, type Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -120,7 +120,6 @@
 	const aktuelleId = $derived(gruppe?.id ?? '');
 	const kinder = $derived(kinderDerGruppe(aktuelleId));
 	const namen = $derived(anzeigeNamen(ohneGruppe ? ohneGruppeKinder : kinder));
-	const anzahlAbzeichen = (kindId: string) => demo.abzeichen[kindId]?.length ?? 0;
 
 	const darfVerwalten = $derived(gruppe !== undefined && darfGruppeVerwalten(aktuelleId));
 	// Eingeschränkte Rechte (Paket 5b Task 6): gesperrte Aktionen sind ausgeblendet.
@@ -334,23 +333,7 @@
 				{#key gruppe.id}<KindAnlegen {gruppe} stichtag={heute} />{/key}
 			</div>
 		{/if}
-		<ul class="kinder">
-			{#each kinder as kind (kind.id)}
-				<li>
-					<a href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })} class="kind">
-						<span class="name">{namen.get(kind.id)}</span>
-						<span class="info"
-							>{anzahlAbzeichen(kind.id)} Abzeichen{kind.notfall.allergene.length &&
-							gesundheitGueltig(kind.einwilligung, heute)
-								? ' · Allergie hinterlegt'
-								: ''}</span
-						>
-						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
-						>
-					</a>
-				</li>
-			{/each}
-		</ul>
+		{#key gruppe.id}<KinderReiter {gruppe} {heute} />{/key}
 		{#if darfVerwalten}
 			<p class="jahreswechsel-link">
 				<a href="#jahreswechsel" onclick={() => (teil = 'jahreswechsel')}
