@@ -651,8 +651,12 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 
 /** Öffnet den Detail-Dialog einer Mini-Karte und liest einen Teil daraus (Wunschliste 30.11.). */
 async function detailText(karte: HTMLElement, wahl: string): Promise<string> {
+	// Unter Last (CI) schließt der vorige Dialog bzw. öffnet der neue langsamer als in 1 s.
+	await expect.poll(() => document.querySelector('dialog[open]'), { timeout: 5000 }).toBeNull();
 	karte.querySelector<HTMLButtonElement>('button.name')!.click();
-	await expect.poll(() => document.querySelector(`dialog[open] ${wahl}`)).not.toBeNull();
+	await expect
+		.poll(() => document.querySelector(`dialog[open] ${wahl}`), { timeout: 5000 })
+		.not.toBeNull();
 	return document.querySelector(`dialog[open] ${wahl}`)!.textContent ?? '';
 }
 
