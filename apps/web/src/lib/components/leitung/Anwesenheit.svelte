@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
@@ -17,6 +18,8 @@
 		glRechtFehlt
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
+	import { arbeitsjahrName, jahresVerlauf, laengerNichtDa } from '#lib/gruppe/anwesenheitJahr.ts';
+	import { geburtstageBald } from '#lib/gruppe/ueberblick.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -25,21 +28,22 @@
 	/*
 	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Tipp speichert sofort, ein
 	 * zweiter nimmt ihn zurück. Kein Speichern-Knopf, keine Rückfrage.
-	 * Rework P12a (Brief §11.3): „Alle da“ und „Zurücksetzen“ mit Rückgängig,
-	 * ab 12 Kindern eine Suche; bei aktiver Suche betreffen die Knöpfe nur die
-	 * Treffer und sagen das auch.
+	 * „Alle da“ und „Zurücksetzen“ mit Rückgängig (P12a).
 	 *
-	 * D5 (Designbild §5.4, Spez. 2026-11-17 §2): Auswahlraster statt Liste.
-	 * Zähler mit Balken, Filter „Alle · Da · Nicht da“, Kacheln als Schalter
-	 * (`aria-pressed`) mit Foto zum Erkennen, wenn `erkennungsFoto` eines
-	 * liefert, sonst Anfangsbuchstabe; zuerst zwölf, ab 40 Kindern A–Z, unten
-	 * eine klebende Leiste mit dem Stand. Die Kinder stehen nach Anzeigenamen
-	 * sortiert (für A–Z), Umlaute beim Grundbuchstaben.
+	 * Paket 7 (Entwurf „Runde 4“, User 4.12.): Sitzkreis auf dem Teppich statt
+	 * Raster. Bis 18 Kinder sitzen in einem oder zwei Ringen, jedes Kissen mit
+	 * vollem Namen (und Foto zum Erkennen nach Prüfliste F5). Ab 19 Kindern
+	 * Kissen in Reihen mit Suche, ab 40 zusätzlich A–Z. Kein „Mehr anzeigen“:
+	 * beim Abhaken darf kein Kind versteckt sein. Die Reihenfolge im DOM bleibt
+	 * nach Namen sortiert (Tastatur, Vorleser), der Kreis ist nur Gestaltung.
+	 *
+	 * Daneben: die Heute-Karte (Ring, wer fehlt, Sammelknöpfe), ein freundlicher
+	 * Hinweis auf Kinder, die länger nicht da waren, und das Arbeitsjahr mit
+	 * Bezug („seit 1. Sept. · N Gruppenstunden“). Gezählt werden nur Stunden
+	 * mit Eintrag; abgesagte und offene stehen im Verlauf eigens.
 	 *
 	 * Paket 5c: Mit `aktion` statt `gruppe` für genau einen Aktionstermin und
-	 * die Kinder einer Einteilung (Gruppenseite, „Für Aktionen eingeteilt“).
-	 * Dann ohne Auswahl der Stunde; was jemand abhaken darf, prüfen
-	 * `anwesenheitUmschalten` und `alleAnwesend` selbst.
+	 * die Kinder einer Einteilung. Dann ohne Stundenwahl und ohne Jahreszahlen.
 	 */
 	let {
 		gruppe,
@@ -55,6 +59,7 @@
 	const namen = $derived(anzeigeNamen(roh));
 	const name = (k: Kind) => namen.get(k.id) ?? k.vorname;
 	const kinder = $derived([...roh].sort((a, b) => name(a).localeCompare(name(b), 'de')));
+	const kinderIds = $derived(kinder.map((k) => k.id));
 
 	// Foto nur über die zentrale Regel: Gruppenleitung der Gruppe des Kindes (Prüfliste F5).
 	const betrachter = $derived<FotoBetrachter>(
@@ -63,12 +68,18 @@
 			: { art: 'sonst' }
 	);
 
-	// Gruppenstunden bis heute, die jüngste zuerst.
+	// Gruppenstunden bis heute ohne abgesagte, die jüngste zuerst.
 	const stunden = $derived(
 		aktion
 			? [aktion.termin]
 			: demo.termine
-					.filter((t) => t.gruppe === gruppe!.id && t.start.slice(0, 10) <= heute)
+					.filter(
+						(t) =>
+							t.gruppe === gruppe!.id &&
+							!t.feiertag &&
+							t.start.slice(0, 10) <= heute &&
+							!demo.abgesagt.includes(t.id)
+					)
 					.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	// Vorauswahl einmal beim Öffnen: jüngste Stunde ohne Eintrag, sonst die jüngste.
@@ -78,75 +89,127 @@
 	);
 	const termin = $derived(stunden.find((t) => t.id === terminId));
 	const anwesend = $derived(demo.anwesenheit[terminId] ?? []);
-	const istDa = (k: Kind) => anwesend.includes(k.id);
+	// Als Menge: Bei sehr großen Gruppen wäre `includes` je Kind quadratisch langsam.
+	const daMenge = $derived(new Set(anwesend));
+	const istDa = (k: Kind) => daMenge.has(k.id);
 	const anzahlDa = $derived(kinder.filter(istDa).length);
+	const alleDa = $derived(kinder.length > 0 && anzahlDa === kinder.length);
+	const fehlen = $derived(kinder.filter((k) => !istDa(k)));
 
-	const SUCHE_AB = 12;
-	const FILTER_AB = 6;
-	const BUCHSTABEN_AB = 40;
-	const SCHRITT = 12;
-	const uid = $props.id();
-	let suche = $state('');
-	const mitSuche = $derived(kinder.length >= SUCHE_AB && !gesperrt);
-	const mitFilter = $derived(kinder.length >= FILTER_AB);
-	const begriff = $derived(mitSuche ? suche.trim().toLowerCase() : '');
-	// Treffer der Suche: Für sie gelten „Alle da“ und „Zurücksetzen“.
-	const sichtbar = $derived(
-		begriff ? kinder.filter((k) => name(k).toLowerCase().includes(begriff)) : kinder
+	// Stunden zum Wählen: die letzten vier als Pillen, ältere im Auswahlfeld.
+	const PILLEN = 4;
+	const kurzTag = (t: KalenderTermin) => formatTag(t.start).replace(/^\w+\.?,?\s*/, '');
+	const pillen = $derived(
+		stunden.slice(0, PILLEN).map((t) => ({
+			id: t.id,
+			label: `${kurzTag(t)}${t.id in demo.anwesenheit ? '' : ' · offen'}`
+		}))
 	);
-	const daSichtbar = $derived(sichtbar.filter(istDa).length);
-	const trefferText = $derived(
-		sichtbar.length === 1 ? '1 Treffer' : `Alle ${sichtbar.length} Treffer`
-	);
+	const aeltere = $derived(stunden.slice(PILLEN));
+	function stundeWaehlen(id: string) {
+		if (id) terminId = id;
+	}
 
 	/*
-	 * Filter „Da“ / „Nicht da“: Ein Kind, das man unter diesem Filter
-	 * antippt, bleibt stehen, bis der Filter wechselt. Sonst verschwände die
-	 * Kachel sofort und die nächste rutschte unter den Finger.
+	 * Jede Größe passt (User 4.12.: „egal ob 0 oder 100 000“, nie lange
+	 * scrollen): Sitzkreis bis 18 (mehr passt am Handy nicht ohne Überlappen),
+	 * danach Reihen mit Suche. Ab 40 die A–Z-Leiste als Filter. Nie mehr als
+	 * 60 Kissen auf einmal: Über 60 Kindern zeigt A–Z immer einen Buchstaben,
+	 * und hat der mehr als 60, wird geblättert („1–60 von 4.012“).
 	 */
-	type Filter = 'alle' | 'da' | 'nicht';
-	let filter = $state<Filter>('alle');
-	let behalten = $state<string[]>([]);
-	let zeigen = $state(SCHRITT);
-	function filterSetzen(neu: Filter) {
-		filter = neu;
-		behalten = [];
-		zeigen = SCHRITT;
-	}
-	const filterOptionen = $derived<{ id: Filter; label: string }[]>([
-		{ id: 'alle', label: `Alle ${kinder.length}` },
-		{ id: 'da', label: `Da ${anzahlDa}` },
-		{ id: 'nicht', label: `Nicht da ${kinder.length - anzahlDa}` }
-	]);
-	const treffer = $derived(
-		filter === 'alle'
-			? sichtbar
-			: sichtbar.filter((k) => behalten.includes(k.id) || istDa(k) === (filter === 'da'))
-	);
+	const KREIS_BIS = 18;
+	const BUCHSTABEN_AB = 40;
+	const SEITE = 60;
+	const imKreis = $derived(kinder.length <= KREIS_BIS);
+	const uid = $props.id();
+	let suche = $state('');
+	let seite = $state(0);
+	// Auch nur lesend: Bei großen Gruppen muss man ein Kind finden können.
+	const mitSuche = $derived(!imKreis);
+	const begriff = $derived(mitSuche ? suche.trim().toLowerCase() : '');
 
-	// Zuerst zwölf; wer sucht oder filtert, sieht alle Treffer.
-	const alleZeigen = $derived(begriff !== '' || filter !== 'alle');
-	const gezeigt = $derived(alleZeigen ? treffer : treffer.slice(0, zeigen));
-	const rest = $derived(treffer.length - gezeigt.length);
+	/*
+	 * Plätze im Kreis in Prozent der Teppichbreite (Container-Einheiten): bis
+	 * zehn Kinder ein Ring, sonst innen ein Drittel, außen der Rest, der äußere
+	 * Ring um einen halben Platz versetzt. Oben (12 Uhr) beginnt der Kreis.
+	 */
+	const plaetze = $derived.by(() => {
+		const n = kinder.length;
+		const innen = n <= 10 ? 0 : Math.round(n / 3);
+		const ring = (anzahl: number, radius: number, versatz: number) =>
+			Array.from({ length: anzahl }, (_, i) => {
+				const w = -Math.PI / 2 + ((i + versatz) / anzahl) * 2 * Math.PI;
+				return { x: Math.cos(w) * radius, y: Math.sin(w) * radius };
+			});
+		return [...ring(innen, 24, 0), ...ring(n - innen, innen ? 42 : 34, innen ? 0.5 : 0)];
+	});
 
 	// A–Z ab 40 Kindern: erster Buchstabe des Anzeigenamens, Umlaute beim Grundbuchstaben.
 	const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 	const buchstabe = (k: Kind) => (name(k).normalize('NFD').charAt(0) || '').toLocaleUpperCase('de');
-	const mitBuchstaben = $derived(kinder.length >= BUCHSTABEN_AB);
-	const vorhanden = $derived(new Set(treffer.map(buchstabe)));
-	const kachelId = (k: Kind) => `anw-${uid}-${k.id}`;
-	async function springe(zeichen: string) {
-		const index = treffer.findIndex((k) => buchstabe(k) === zeichen);
-		if (index < 0) return;
-		if (!alleZeigen && index >= zeigen) zeigen = treffer.length;
-		await tick();
-		const ziel = document.getElementById(kachelId(treffer[index]));
-		ziel?.scrollIntoView({ block: 'center' });
-		ziel?.focus({ preventScroll: true });
+	const mitBuchstaben = $derived(!imKreis && kinder.length >= BUCHSTABEN_AB);
+	const gross = $derived(kinder.length > SEITE);
+	const vorhanden = $derived(new Set(kinder.map(buchstabe)));
+	let gewaehlt = $state('');
+	// Über 60 Kindern gibt es kein „Alle“: ohne Wahl der erste Buchstabe mit Kindern.
+	const aktiverBuchstabe = $derived(
+		!mitBuchstaben || begriff
+			? ''
+			: gewaehlt || (gross ? (ALPHABET.find((z) => vorhanden.has(z)) ?? '') : '')
+	);
+	function buchstabeWaehlen(zeichen: string) {
+		gewaehlt = zeichen;
+		seite = 0;
 	}
+	// Die Auswahl (Suche oder Buchstabe): Für sie gelten „Alle da“ und „Zurücksetzen“.
+	const sichtbar = $derived(
+		begriff
+			? kinder.filter((k) => name(k).toLowerCase().includes(begriff))
+			: aktiverBuchstabe
+				? kinder.filter((k) => buchstabe(k) === aktiverBuchstabe)
+				: kinder
+	);
+	const auswahl = $derived(begriff !== '' || aktiverBuchstabe !== '');
+	const daSichtbar = $derived(sichtbar.filter(istDa).length);
+	const mit = $derived(begriff ? 'Treffer' : `mit „${aktiverBuchstabe}“`);
+	const trefferText = $derived(
+		sichtbar.length === 1 ? `1 ${mit}` : `Alle ${sichtbar.length.toLocaleString('de-AT')} ${mit}`
+	);
+	const seiten = $derived(Math.max(1, Math.ceil(sichtbar.length / SEITE)));
+	const seiteJetzt = $derived(Math.min(seite, seiten - 1));
+	const gezeigt = $derived(sichtbar.slice(seiteJetzt * SEITE, (seiteJetzt + 1) * SEITE));
+	const kachelId = (k: Kind) => `anw-${uid}-${k.id}`;
+
+	const geburtstag = $derived(new Map(geburtstageBald(kinder, heute).map((g) => [g.kindId, g])));
+
+	// Arbeitsjahr: nur Stunden mit Eintrag zählen.
+	const verlauf = $derived(
+		aktion
+			? undefined
+			: jahresVerlauf(demo.termine, demo.anwesenheit, demo.abgesagt, gruppe!.id, heute, kinderIds)
+	);
+	const lange = $derived(verlauf ? laengerNichtDa(verlauf, demo.anwesenheit, kinderIds) : []);
+	const LANGE_ZEIGEN = 3;
+	const LANGE_SEITE = 10;
+	let langeAlle = $state(false);
+	let langeSeite = $state(0);
+	const langeSeiten = $derived(Math.max(1, Math.ceil(lange.length / LANGE_SEITE)));
+	const langeGezeigt = $derived(
+		langeAlle
+			? lange.slice(
+					Math.min(langeSeite, langeSeiten - 1) * LANGE_SEITE,
+					(Math.min(langeSeite, langeSeiten - 1) + 1) * LANGE_SEITE
+				)
+			: lange.slice(0, LANGE_ZEIGEN)
+	);
+	const kindNachId = $derived(new Map(kinder.map((k) => [k.id, k])));
+	const kindVon = (id: string) => kindNachId.get(id)!;
+
+	// Ring der Heute-Karte (Umfang bei r = 42).
+	const UMFANG = 2 * Math.PI * 42;
+	const anteil = $derived(kinder.length ? anzahlDa / kinder.length : 0);
 
 	function tippen(k: Kind) {
-		if (filter !== 'alle' && !behalten.includes(k.id)) behalten = [...behalten, k.id];
 		anwesenheitUmschalten(terminId, k.id, heute);
 	}
 
@@ -161,7 +224,7 @@
 		// Fix M-5: die tatsächlich eingetragenen Kinder zählen, nicht die Liste.
 		const da = demo.anwesenheit[terminId] ?? [];
 		const n = ids.filter((id) => da.includes(id)).length;
-		const wer = begriff ? trefferText : `Alle ${n} Kinder`;
+		const wer = auswahl ? trefferText : `Alle ${n} Kinder`;
 		melden(
 			n === ids.length
 				? `${wer} für ${wofuer(termin)} eingetragen.`
@@ -177,21 +240,100 @@
 		if (!umkehr) return;
 		const da = demo.anwesenheit[terminId] ?? [];
 		const n = ids.filter((id) => vorher.has(id) && !da.includes(id)).length;
-		const wer = begriff ? mehrzahl(n, 'Treffer', 'Treffer') : mehrzahl(n, 'Kind', 'Kinder');
+		const wer = begriff
+			? mehrzahl(n, 'Treffer', 'Treffer')
+			: aktiverBuchstabe
+				? `${n} ${mit}`
+				: mehrzahl(n, 'Kind', 'Kinder');
 		melden(`${wer} für ${wofuer(termin)} ausgetragen.`, {
 			rueckgaengig: umkehr
 		});
 	}
-	const daText = $derived(begriff ? `${trefferText} da` : 'Alle da');
+	const daText = $derived(auswahl ? `${trefferText} da` : 'Alle da');
 	const zuruecksetzenText = $derived(
-		begriff
-			? `${sichtbar.length === 1 ? '1 Treffer' : `${sichtbar.length} Treffer`} zurücksetzen`
-			: 'Zurücksetzen'
+		auswahl ? `${sichtbar.length.toLocaleString('de-AT')} ${mit} zurücksetzen` : 'Zurücksetzen'
 	);
-	const leerText = $derived(
-		filter === 'da' ? 'Noch ist niemand als da eingetragen.' : 'Alle sind da.'
-	);
+	const zahl = (n: number) => n.toLocaleString('de-AT');
 </script>
+
+{#snippet kissen(kind: Kind, stil: string)}
+	{@const da = istDa(kind)}
+	{@const foto = erkennungsFoto(kind, betrachter, heute)}
+	{@const feier = geburtstag.get(kind.id)}
+	<li class="platz" style={stil}>
+		{#if gesperrt}
+			<div class="kissen nur-lesen" class:da id={kachelId(kind)}>
+				<span class="avatar" class:ohne-foto={!foto}
+					><MarkenKreis
+						zeichen={buchstabe(kind)}
+						farbe={da ? 'var(--erfolg)' : 'var(--akzent)'}
+						groesse={24}
+						{foto}
+						aria-hidden="true"
+					/></span
+				>
+				<span class="zeilen">
+					<span class="name">{name(kind)}</span>
+					<span class="status">{da ? 'da' : 'nicht da'}</span>
+				</span>
+			</div>
+		{:else}
+			<button
+				type="button"
+				class="kissen"
+				class:da
+				id={kachelId(kind)}
+				aria-pressed={da}
+				title={feier ? `Hat bald Geburtstag (${formatTag(feier.tag)})` : undefined}
+				onclick={() => tippen(kind)}
+			>
+				<span class="avatar" class:ohne-foto={!foto}
+					><MarkenKreis
+						zeichen={buchstabe(kind)}
+						farbe={da ? 'var(--erfolg)' : 'var(--akzent)'}
+						groesse={24}
+						{foto}
+						aria-hidden="true"
+					/></span
+				>
+				<span class="name">{name(kind)}</span>
+				{#if da}<span class="haken" aria-hidden="true"><Icon name="check" groesse={12} /></span
+					>{/if}
+			</button>
+		{/if}
+		{#if feier}<span class="feier" aria-hidden="true"><Icon name="sparkles" groesse={12} /></span
+			>{/if}
+	</li>
+{/snippet}
+
+{#snippet blaettern(
+	jetzt: number,
+	anzahl: number,
+	proSeite: number,
+	gesamt: number,
+	setzen: (s: number) => void,
+	was: string
+)}
+	<nav class="blaettern" aria-label="Seiten: {was}">
+		<button
+			type="button"
+			aria-label="Vorherige Seite"
+			disabled={jetzt === 0}
+			onclick={() => setzen(jetzt - 1)}><Icon name="chevron-left" groesse={18} /></button
+		>
+		<span class="seite"
+			>{zahl(jetzt * proSeite + 1)}–{zahl(Math.min(gesamt, (jetzt + 1) * proSeite))} von {zahl(
+				gesamt
+			)}</span
+		>
+		<button
+			type="button"
+			aria-label="Nächste Seite"
+			disabled={jetzt >= anzahl - 1}
+			onclick={() => setzen(jetzt + 1)}><Icon name="chevron-right" groesse={18} /></button
+		>
+	</nav>
+{/snippet}
 
 {#if stunden.length === 0}
 	<Leer
@@ -205,35 +347,149 @@
 		text="Sobald Kinder in der Gruppe sind, kannst du hier abhaken."
 	/>
 {:else}
-	<div class="karte">
-		{#if !aktion}<label class="feld">
-				<span>Gruppenstunde</span>
-				<select bind:value={terminId} onchange={() => (behalten = [])}>
-					{#each stunden as t (t.id)}
-						<option value={t.id}
-							>{formatTag(t.start)}, {formatUhrzeit(t.start)} · {t.titel}{t.id in demo.anwesenheit
-								? ''
-								: ' (offen)'}</option
+	<div class="anwesenheit">
+		{#if !aktion}
+			<div class="stunden">
+				<FilterChips
+					bezeichnung="Gruppenstunde"
+					titelSichtbar={false}
+					optionen={pillen}
+					bind:wert={() => terminId, stundeWaehlen}
+				/>
+				{#if aeltere.length > 0}
+					<label class="aeltere">
+						<span class="unsichtbar">Ältere Gruppenstunde</span>
+						<select
+							value={aeltere.some((t) => t.id === terminId) ? terminId : ''}
+							onchange={(e) => stundeWaehlen(e.currentTarget.value)}
 						>
-					{/each}
-				</select>
-			</label>{/if}
+							<option value="">Ältere …</option>
+							{#each aeltere as t (t.id)}
+								<option value={t.id}
+									>{formatTag(t.start)}, {formatUhrzeit(t.start)}{t.id in demo.anwesenheit
+										? ''
+										: ' (offen)'}</option
+								>
+							{/each}
+						</select>
+					</label>
+				{/if}
+			</div>
+		{/if}
 
-		<fieldset>
-			<legend class="unsichtbar">
-				{aktion ? `Wer war bei ${aktion.termin.titel} da?` : 'Wer war da?'}
-			</legend>
+		<div class="buehne">
+			<fieldset class="kreis-bereich">
+				<legend class="unsichtbar">
+					{aktion
+						? `Wer war bei ${aktion.termin.titel} da?`
+						: `Wer war am ${termin ? formatTag(termin.start) : ''} da?`}
+				</legend>
 
-			<!-- Fix-Runde D5: kompakt in einer Zeile, damit am Handy die erste Kachelreihe ohne Scrollen sichtbar ist. -->
-			<div class="stand">
-				<div class="zaehlzeile">
-					<!-- Alle da (User 28.11.): Zähler und Balken grün, der Haken springt kurz auf. -->
-					<p class="zaehler" class:alle={kinder.length > 0 && anzahlDa === kinder.length}>
-						{#if kinder.length > 0 && anzahlDa === kinder.length}<Icon
-								name="check"
-								groesse={20}
-							/>{/if}<span class="zahl">{anzahlDa}</span> von {kinder.length} da
+				{#if mitSuche}
+					<div class="suche">
+						<label class="unsichtbar" for="anw-suche-{uid}">Kind suchen</label>
+						<Icon name="search" groesse={18} />
+						<input
+							id="anw-suche-{uid}"
+							type="search"
+							placeholder="Kind suchen"
+							autocomplete="off"
+							bind:value={suche}
+							oninput={() => (seite = 0)}
+						/>
+					</div>
+					<p class="unsichtbar" aria-live="polite">
+						{#if begriff}{mehrzahl(sichtbar.length, 'Treffer', 'Treffer')} von {zahl(
+								kinder.length
+							)}{/if}
 					</p>
+				{/if}
+
+				{#if mitBuchstaben}
+					<nav class="buchstaben" aria-label="Nach Anfangsbuchstabe zeigen">
+						{#if !gross}
+							<button
+								type="button"
+								class="alle-buchstaben"
+								aria-current={!aktiverBuchstabe && !begriff ? 'true' : undefined}
+								onclick={() => buchstabeWaehlen('')}>Alle</button
+							>
+						{/if}
+						{#each ALPHABET as zeichen (zeichen)}
+							<button
+								type="button"
+								disabled={!vorhanden.has(zeichen)}
+								aria-current={aktiverBuchstabe === zeichen ? 'true' : undefined}
+								onclick={() => {
+									suche = '';
+									buchstabeWaehlen(zeichen);
+								}}>{zeichen}</button
+							>
+						{/each}
+					</nav>
+				{/if}
+
+				{#if imKreis}
+					<div class="teppich">
+						<div class="mitte" aria-hidden="true">
+							<span class="mitte-zahl">{anzahlDa}</span>
+							<span>von {kinder.length}</span>
+						</div>
+						<ul class="kreis">
+							{#each kinder as kind, i (kind.id)}
+								{@render kissen(
+									kind,
+									`--x: ${plaetze[i].x.toFixed(2)}; --y: ${plaetze[i].y.toFixed(2)}`
+								)}
+							{/each}
+						</ul>
+					</div>
+				{:else if begriff && sichtbar.length === 0}
+					<p class="leise">Kein Kind passt zu „{suche.trim()}“.</p>
+				{:else}
+					<ul class="reihen">
+						{#each gezeigt as kind (kind.id)}
+							{@render kissen(kind, '')}
+						{/each}
+					</ul>
+					{#if seiten > 1}
+						{@render blaettern(
+							seiteJetzt,
+							seiten,
+							SEITE,
+							sichtbar.length,
+							(s) => (seite = s),
+							'Kinder'
+						)}
+					{/if}
+				{/if}
+			</fieldset>
+
+			<div class="karten">
+				<section class="karte heute" aria-label="Heute">
+					<div class="heute-kopf">
+						<svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+							<circle cx="50" cy="50" r="42" class="ring-grund" />
+							{#if anzahlDa > 0}<circle
+									cx="50"
+									cy="50"
+									r="42"
+									class="ring-wert"
+									class:alle={alleDa}
+									stroke-dasharray="{anteil * UMFANG} {UMFANG}"
+								/>{/if}
+						</svg>
+						<div class="heute-text">
+							<!-- Alle da (User 28.11.): Zähler grün, der Haken springt kurz auf. -->
+							<p class="zaehler" class:alle={alleDa}>
+								{#if alleDa}<Icon name="check" groesse={20} />{/if}<span class="zahl"
+									>{anzahlDa}</span
+								>
+								von {kinder.length} da
+							</p>
+							{#if termin}<p class="leise">{wofuer(termin)}</p>{/if}
+						</div>
+					</div>
 					{#if !gesperrt}
 						<div class="sammel">
 							<Knopf
@@ -245,118 +501,103 @@
 							>
 						</div>
 					{/if}
-				</div>
-				<div
-					class="balken"
-					class:alle={kinder.length > 0 && anzahlDa === kinder.length}
-					aria-hidden="true"
-				>
-					<div class="fuellung" style="width: {(anzahlDa / kinder.length) * 100}%"></div>
-				</div>
-			</div>
+					{#if fehlen.length > 0 && fehlen.length < kinder.length}
+						<div class="fehlen">
+							<span class="ueberzeile">Fehlen</span>
+							<ul class="namen">
+								{#each fehlen.slice(0, 8) as k (k.id)}<li>{name(k)}</li>{/each}
+								{#if fehlen.length > 8}<li class="mehr">
+										+ {zahl(fehlen.length - 8)} weitere
+									</li>{/if}
+							</ul>
+						</div>
+					{/if}
+				</section>
 
-			{#if mitSuche}
-				<div class="suche">
-					<label class="unsichtbar" for="anw-suche-{uid}">Kind suchen</label>
-					<Icon name="search" groesse={18} />
-					<input
-						id="anw-suche-{uid}"
-						type="search"
-						placeholder="Kind suchen"
-						autocomplete="off"
-						bind:value={suche}
-					/>
-				</div>
-				<p class="unsichtbar" aria-live="polite">
-					{#if begriff}{mehrzahl(sichtbar.length, 'Treffer', 'Treffer')} von {kinder.length}{/if}
-				</p>
-			{/if}
-
-			{#if mitFilter}
-				<div class="filter">
-					<FilterChips
-						bezeichnung="Anzeigen"
-						titelSichtbar={false}
-						optionen={filterOptionen}
-						bind:wert={() => filter, filterSetzen}
-					/>
-				</div>
-			{/if}
-
-			{#if mitBuchstaben}
-				<nav class="buchstaben" aria-label="Zum Buchstaben springen">
-					{#each ALPHABET as zeichen (zeichen)}
-						<button
-							type="button"
-							disabled={!vorhanden.has(zeichen)}
-							onclick={() => springe(zeichen)}>{zeichen}</button
-						>
-					{/each}
-				</nav>
-			{/if}
-
-			{#if begriff && sichtbar.length === 0}
-				<p class="leise">Kein Kind passt zu „{suche.trim()}“.</p>
-			{:else if treffer.length === 0}
-				<p class="leise">{leerText}</p>
-			{:else}
-				<div class="raster-rahmen">
-					<ul class="raster">
-						{#each gezeigt as kind (kind.id)}
-							{@const da = istDa(kind)}
-							{@const foto = erkennungsFoto(kind, betrachter, heute)}
-							<li>
-								{#if gesperrt}
-									<div class="kachel nur-lesen" class:da id={kachelId(kind)}>
-										{#if da}<span class="haken" aria-hidden="true"
-												><Icon name="check" groesse={14} /></span
-											>{/if}
-										<MarkenKreis
-											zeichen={buchstabe(kind)}
-											farbe={da ? 'var(--erfolg)' : 'var(--akzent)'}
-											groesse={40}
-											{foto}
-											aria-hidden="true"
-										/>
-										<span class="name">{name(kind)}</span>
-										<span class="status">{da ? 'da' : 'nicht da'}</span>
-									</div>
-								{:else}
-									<button
-										type="button"
-										class="kachel"
-										class:da
-										id={kachelId(kind)}
-										aria-pressed={da}
-										onclick={() => tippen(kind)}
+				{#if lange.length > 0}
+					<section class="karte lange" aria-labelledby="lange-{uid}">
+						<h3 id="lange-{uid}">Länger nicht da – vielleicht kurz nachfragen?</h3>
+						<ul>
+							{#each langeGezeigt as l (l.kindId)}
+								<li>
+									<span><strong>{name(kindVon(l.kindId))}</strong> · {l.mal} Gruppenstunden</span>
+									<a href={resolve('/leitung/gruppe/[kind]', { kind: l.kindId })}
+										>Stammblatt<span class="unsichtbar"> von {name(kindVon(l.kindId))}</span></a
 									>
-										{#if da}<span class="haken" aria-hidden="true"
-												><Icon name="check" groesse={14} /></span
-											>{/if}
-										<MarkenKreis
-											zeichen={buchstabe(kind)}
-											farbe={da ? 'var(--erfolg)' : 'var(--akzent)'}
-											groesse={40}
-											{foto}
-											aria-hidden="true"
-										/>
-										<span class="name">{name(kind)}</span>
-										<span class="status" aria-hidden="true">{da ? 'da' : 'nicht da'}</span>
-									</button>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				</div>
-				{#if rest > 0}
-					<button type="button" class="mehr" onclick={() => (zeigen += SCHRITT)}
-						>{rest > SCHRITT
-							? `${SCHRITT} weitere anzeigen (noch ${rest})`
-							: `${rest} weitere anzeigen`}</button
-					>
+								</li>
+							{/each}
+						</ul>
+						{#if langeAlle && langeSeiten > 1}
+							{@render blaettern(
+								Math.min(langeSeite, langeSeiten - 1),
+								langeSeiten,
+								LANGE_SEITE,
+								lange.length,
+								(s) => (langeSeite = s),
+								'Kinder, die länger nicht da waren'
+							)}
+						{/if}
+						{#if lange.length > LANGE_ZEIGEN}
+							<button
+								type="button"
+								class="aufklappen"
+								onclick={() => {
+									langeAlle = !langeAlle;
+									langeSeite = 0;
+								}}>{langeAlle ? 'Weniger anzeigen' : `Alle ${zahl(lange.length)} anzeigen`}</button
+							>
+						{/if}
+					</section>
 				{/if}
-			{/if}
-		</fieldset>
+
+				{#if verlauf}
+					<section class="karte jahr" aria-labelledby="jahr-{uid}">
+						<div class="jahr-kopf">
+							<h3 id="jahr-{uid}">Arbeitsjahr {arbeitsjahrName(heute)}</h3>
+							{#if verlauf.quote !== null}<span class="quote" class:gut={verlauf.quote >= 75}
+									>{verlauf.quote} %</span
+								>{/if}
+						</div>
+						{#if verlauf.quote === null}
+							<p class="leise">
+								Sobald eine Gruppenstunde eingetragen ist, steht hier der Verlauf.
+							</p>
+						{:else}
+							<p class="bezug">
+								Ø {verlauf.schnitt} von {kinder.length} da · {mehrzahl(
+									verlauf.erfasst,
+									'Gruppenstunde',
+									'Gruppenstunden'
+								)} seit 1. Sept.
+							</p>
+							<ol class="saeulen" aria-label="Verlauf seit 1. September">
+								{#each verlauf.stunden as s (s.termin.id)}
+									<li
+										class={['saeule', s.stand, { gewaehlt: s.termin.id === terminId }]}
+										style="--h: {s.stand === 'erfasst'
+											? Math.max(4, (s.da / kinder.length) * 100)
+											: 35}%"
+									>
+										<span class="unsichtbar"
+											>{formatTag(s.termin.start)}: {s.stand === 'erfasst'
+												? `${s.da} da`
+												: s.stand === 'abgesagt'
+													? 'fiel aus'
+													: 'noch nicht eingetragen'}</span
+										>
+									</li>
+								{/each}
+							</ol>
+							<p class="legende" aria-hidden="true">
+								<span><i class="punkt erfasst"></i>da</span>
+								<span><i class="punkt abgesagt"></i>fiel aus</span>
+								<span><i class="punkt offen"></i>offen</span>
+							</p>
+						{/if}
+					</section>
+				{/if}
+			</div>
+		</div>
 
 		<!-- Bewusst keine Live-Region: Rückmeldungen laufen über `melden()`. -->
 		<div class="leiste">
@@ -376,33 +617,40 @@
 {/if}
 
 <style>
-	.karte {
+	.anwesenheit {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
-		padding: var(--abstand-4);
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
+		container-type: inline-size;
 	}
-	.feld {
+	.stunden {
 		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-		font-weight: 700;
-		font-size: 14px;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-width: 0;
 	}
-	select {
+	.aeltere select {
 		font: inherit;
-		font-weight: 400;
-		min-height: 44px;
+		font-size: 14px;
+		min-height: 40px;
 		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
+		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
-		width: 100%;
-		min-width: 0;
-		text-overflow: ellipsis;
+		max-width: 100%;
+	}
+	.buehne {
+		display: grid;
+		gap: var(--abstand-3);
+		grid-template-columns: minmax(0, 1fr);
+	}
+	@container (min-width: 820px) {
+		.buehne {
+			grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+			align-items: start;
+		}
 	}
 	fieldset {
 		display: flex;
@@ -413,27 +661,232 @@
 		margin: 0;
 		padding: 0;
 	}
-	.stand {
+
+	/* Teppich: gewebte Bänder, ruhig, damit die Namen vorne bleiben. */
+	.teppich {
+		position: relative;
+		width: 100%;
+		max-width: 600px;
+		margin-inline: auto;
+		aspect-ratio: 1;
+		container-type: inline-size;
+		border-radius: 50%;
+		background:
+			repeating-radial-gradient(
+				circle at 50% 50%,
+				transparent 0 14px,
+				color-mix(in srgb, var(--farbe-ocker) 10%, transparent) 14px 16px
+			),
+			radial-gradient(
+				circle at 50% 50%,
+				var(--farbe-ocker-hell) 0 30%,
+				color-mix(in srgb, var(--farbe-ocker-hell) 70%, var(--farbe-ocker)) 30% 31%,
+				var(--farbe-ocker-hell) 31% 62%,
+				color-mix(in srgb, var(--farbe-ocker-hell) 60%, var(--farbe-ocker)) 62% 63.5%,
+				var(--farbe-ocker-hell) 63.5% 100%
+			);
+		box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--farbe-ocker) 35%, transparent);
+	}
+	.mitte {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		translate: -50% -50%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		color: var(--farbe-ocker-dunkel);
+		font-size: 13px;
+		font-weight: 700;
+		pointer-events: none;
+	}
+	.mitte-zahl {
+		font-family: var(--schrift-anzeige);
+		font-size: clamp(28px, 9cqi, 48px);
+		line-height: 1;
+		color: var(--text);
+	}
+	.kreis,
+	.reihen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.kreis {
+		position: absolute;
+		inset: 0;
+	}
+	.kreis .platz {
+		position: absolute;
+		left: calc(50% + var(--x) * 1cqi);
+		top: calc(50% + var(--y) * 1cqi);
+		translate: -50% -50%;
+		width: clamp(58px, 18cqi, 116px);
+	}
+	.reihen {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+		gap: var(--abstand-2);
+	}
+	.platz {
+		position: relative;
+		display: flex;
+	}
+	.kissen {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		padding: 4px 8px 4px 4px;
+		border: 1.5px dashed color-mix(in srgb, var(--farbe-ocker) 55%, transparent);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		cursor: pointer;
+		scroll-margin-bottom: 96px;
+		box-shadow: 0 3px 0 color-mix(in srgb, var(--farbe-ocker) 25%, transparent);
+	}
+	button.kissen:hover {
+		border-style: solid;
+		border-color: var(--akzent);
+	}
+	button.kissen:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.kissen.da {
+		border: 1.5px solid var(--akzent-dunkel);
+		background: linear-gradient(180deg, var(--akzent) 0%, var(--akzent-dunkel) 100%);
+		color: var(--akzent-text);
+		box-shadow: 0 3px 0 color-mix(in srgb, var(--akzent-dunkel) 45%, transparent);
+	}
+	.kissen.nur-lesen {
+		cursor: default;
+	}
+	.avatar {
+		display: flex;
+		flex: none;
+	}
+	/* Schmaler Teppich (Handy): Der Name braucht den Platz, der Kreis bleibt nur fürs Foto. */
+	@container (max-width: 479px) {
+		.avatar.ohne-foto {
+			display: none;
+		}
+		.kissen {
+			justify-content: center;
+			padding-inline: 5px;
+		}
+		.kreis .name {
+			font-size: 12px;
+		}
+	}
+	.zeilen {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.name {
+		min-width: 0;
+		font-weight: 700;
+		font-size: 13px;
+		line-height: 1.15;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.status {
+		font-size: 11px;
+		font-weight: 700;
+		opacity: 0.85;
+	}
+	.haken {
+		position: absolute;
+		top: -6px;
+		right: -4px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--erfolg);
+		border: 2px solid var(--flaeche);
+		color: var(--akzent-text);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.feier {
+		position: absolute;
+		top: -8px;
+		left: -6px;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--farbe-gelb);
+		color: var(--text);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.karten {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		min-width: 0;
+	}
+	.karte {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
-		padding: var(--abstand-2) var(--abstand-3) var(--abstand-3);
+		padding: var(--abstand-4);
+		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		background: var(--akzent-hell);
-		color: var(--navigation);
 	}
-	.zaehlzeile {
+	.karte h3 {
+		margin: 0;
+		font-size: 15px;
+	}
+	.heute-kopf {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0 var(--abstand-2);
+		gap: var(--abstand-3);
+	}
+	.ring {
+		width: 64px;
+		height: 64px;
+		flex: none;
+		rotate: -90deg;
+	}
+	.ring circle {
+		fill: none;
+		stroke-width: 12;
+	}
+	.ring-grund {
+		stroke: var(--akzent-hell);
+	}
+	.ring-wert {
+		stroke: var(--akzent);
+		stroke-linecap: round;
+		transition: stroke-dasharray 0.3s;
+	}
+	.ring-wert.alle {
+		stroke: var(--erfolg);
+	}
+	.heute-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
 	}
 	.zaehler {
 		margin: 0;
 		display: inline-flex;
 		align-items: baseline;
 		gap: 4px;
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		transition: color 0.2s;
 	}
@@ -452,11 +905,9 @@
 			scale: 0.3;
 		}
 	}
-	.balken.alle .fuellung {
-		background: var(--erfolg);
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.zaehler {
+		.zaehler,
+		.ring-wert {
 			transition: none;
 		}
 		.zaehler.alle :global(svg) {
@@ -465,39 +916,209 @@
 	}
 	.zahl {
 		font-family: var(--schrift-anzeige);
-		font-size: 28px;
+		font-size: 30px;
 		line-height: 1;
-	}
-	.balken {
-		height: 6px;
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		overflow: hidden;
-	}
-	.fuellung {
-		height: 100%;
-		border-radius: inherit;
-		background: var(--akzent);
 	}
 	.sammel {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 var(--abstand-2);
+		gap: var(--abstand-1) var(--abstand-2);
 	}
-	/*
-	 * Kontrast auf --akzent-hell: --akzent (Petrol 700) erreicht dort nur ~4,2:1,
-	 * Petrol 900 ~8:1. Gesperrt nicht verblassen (sonst ~2,5:1), sondern ohne
-	 * Unterstreichung in --text-leise (~5:1).
-	 */
-	.sammel :global(.knopf.leise) {
-		color: var(--akzent-dunkel);
-	}
-	.sammel :global(.knopf.leise:disabled) {
-		opacity: 1;
+	.ueberzeile {
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 		color: var(--text-leise);
-		text-decoration: none;
 	}
+	.fehlen {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+	}
+	.namen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.namen li {
+		padding: 3px 9px;
+		border-radius: var(--radius-pille);
+		background: var(--farbe-ocker-hell);
+		color: var(--farbe-ocker-dunkel);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.namen li.mehr {
+		background: transparent;
+		color: var(--text-leise);
+	}
+	.lange {
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+	}
+	.lange ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+	}
+	.lange li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0 var(--abstand-2);
+		min-height: 36px;
+		font-size: 14px;
+	}
+	.blaettern {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--abstand-2);
+	}
+	.blaettern button {
+		width: 44px;
+		height: 44px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: inherit;
+		cursor: pointer;
+	}
+	.blaettern button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.blaettern button:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.seite {
+		font-size: 14px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.buchstaben button[aria-current='true'] {
+		background: var(--akzent);
+		color: var(--akzent-text);
+	}
+	.buchstaben .alle-buchstaben {
+		padding: 0 var(--abstand-2);
+	}
+	.aufklappen {
+		align-self: flex-start;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.aufklappen:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.lange a {
+		font-weight: 700;
+		font-size: 14px;
+		color: inherit;
+		min-height: 36px;
+		display: inline-flex;
+		align-items: center;
+	}
+	.jahr-kopf {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+	}
+	.quote {
+		font-family: var(--schrift-anzeige);
+		font-size: 30px;
+		line-height: 1;
+		color: var(--farbe-ocker-dunkel);
+	}
+	.quote.gut {
+		color: var(--akzent);
+	}
+	.bezug {
+		margin: 0;
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+	.saeulen {
+		list-style: none;
+		margin: var(--abstand-1) 0 0;
+		padding: 0;
+		height: 96px;
+		display: flex;
+		align-items: flex-end;
+		gap: 4px;
+	}
+	.saeule {
+		flex: 1;
+		min-width: 4px;
+		max-width: 28px;
+		height: var(--h);
+		border-radius: 5px 5px 2px 2px;
+		box-sizing: border-box;
+	}
+	.saeule.erfasst {
+		background: var(--akzent);
+	}
+	.saeule.abgesagt {
+		border: 1.5px dashed var(--farbe-linie);
+	}
+	.saeule.offen {
+		border: 1.5px dotted var(--farbe-ocker);
+	}
+	.saeule.gewaehlt {
+		outline: 2px solid var(--farbe-ocker);
+		outline-offset: 2px;
+	}
+	.legende {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-3);
+		font-size: var(--text-etikett);
+		color: var(--text-leise);
+	}
+	.legende span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.punkt {
+		width: 10px;
+		height: 10px;
+		border-radius: 3px;
+		box-sizing: border-box;
+	}
+	.punkt.erfasst {
+		background: var(--akzent);
+	}
+	.punkt.abgesagt {
+		border: 1.5px dashed var(--text-leise);
+	}
+	.punkt.offen {
+		border: 1.5px dotted var(--farbe-ocker);
+	}
+
 	.suche {
 		display: flex;
 		align-items: center;
@@ -523,9 +1144,6 @@
 	}
 	.suche input:focus {
 		outline: none;
-	}
-	.filter {
-		min-width: 0;
 	}
 	.buchstaben {
 		display: flex;
@@ -561,113 +1179,6 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: -3px;
 	}
-	/* Spalten nach der Breite der Karte, nicht des Fensters (Spez. §2). */
-	.raster-rahmen {
-		container-type: inline-size;
-	}
-	.raster {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--abstand-2);
-	}
-	@container (min-width: 600px) {
-		.raster {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-	}
-	@container (min-width: 960px) {
-		.raster {
-			grid-template-columns: repeat(8, minmax(0, 1fr));
-		}
-	}
-	.raster li {
-		display: flex;
-		min-width: 0;
-	}
-	.kachel {
-		position: relative;
-		flex: 1;
-		min-width: 0;
-		min-height: 96px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 2px;
-		padding: 6px;
-		border: 2px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		cursor: pointer;
-		scroll-margin-bottom: 96px;
-	}
-	button.kachel:hover {
-		border-color: var(--akzent);
-	}
-	button.kachel:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
-	}
-	.kachel.da {
-		border-color: var(--erfolg);
-		background: var(--erfolg-flaeche);
-	}
-	.kachel.nur-lesen {
-		cursor: default;
-	}
-	.name {
-		max-width: 100%;
-		font-weight: 700;
-		font-size: 14px;
-		line-height: 1.15;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.status {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	.da .status {
-		color: var(--erfolg);
-	}
-	.haken {
-		position: absolute;
-		top: 6px;
-		right: 6px;
-		width: 22px;
-		height: 22px;
-		border-radius: 50%;
-		background: var(--erfolg);
-		color: var(--akzent-text);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-	.mehr {
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.mehr:hover {
-		border-color: var(--akzent);
-	}
-	.mehr:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
-	}
 	/*
 	 * Klebt beim Scrollen unten, am Handy über der unteren Navigation (wie
 	 * `--fuss-unten` in `AppRahmen`), am PC am Fensterrand.
@@ -681,10 +1192,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--abstand-1) var(--abstand-3);
-		margin: 0 calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4));
 		padding: var(--abstand-3) var(--abstand-4);
-		border-top: 1px solid var(--farbe-linie);
-		border-radius: 0 0 var(--radius-gross) var(--radius-gross);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 	}
 	@media (min-width: 960px) {

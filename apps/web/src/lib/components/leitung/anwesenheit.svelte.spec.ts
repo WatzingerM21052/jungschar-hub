@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -8,11 +8,12 @@ import type { Kind } from '#lib/verwaltung/modell.ts';
 import Anwesenheit from './Anwesenheit.svelte';
 
 /*
- * Rework P12a (Brief §11.3) und D5 (Designbild §5.4, Spez. 2026-11-17 §2):
- * Zähler mit Balken, „Alle da“ und „Zurücksetzen“ mit Rückgängig, Suche ab 12
- * Kindern (bei aktiver Suche gelten die Knöpfe nur für die Treffer und sagen
- * das), Filter-Pillen ab 6, Kacheln als Schalter (`aria-pressed`), zuerst
- * zwölf, A–Z ab 40, Foto nur bei wirksamer Einwilligung. Katrin leitet die
+ * Rework P12a (Brief §11.3) und Paket 7 (Entwurf „Runde 4“, User 4.12.):
+ * Zähler, „Alle da“ und „Zurücksetzen“ mit Rückgängig, Sitzkreis bis 18
+ * Kinder, ab 19 Reihen mit Suche (bei aktiver Suche gelten die Knöpfe nur für
+ * die Treffer und sagen das), A–Z ab 40, Kissen als Schalter (`aria-pressed`),
+ * kein „Mehr anzeigen“, Foto nur bei wirksamer Einwilligung. Arbeitsjahr mit
+ * Bezug, gezählt nur Stunden mit Eintrag. Katrin leitet die
  * Füchse (9 Kinder). Zusätzliche Kinder legt der Test selbst an.
  */
 const fuechse = () => demo.gruppen.find((g) => g.id === 'fuechse')!;
@@ -57,11 +58,18 @@ const NAMEN = [
 ];
 
 /** Füchse mit erfundenen Kindern nach dem Muster von Lena auffüllen. */
-function auffuellen(anzahl: number) {
+function auffuellen(anzahl: number, vorname = (i: number) => NAMEN[i % NAMEN.length]) {
 	const lena = demo.kinder.find((k) => k.id === 'k-lena')!;
+	const vorlage = JSON.stringify(lena);
+	const start = demo.kinder.length;
 	for (let i = 0; i < anzahl; i++) {
-		const kind = JSON.parse(JSON.stringify(lena)) as Kind;
-		demo.kinder.push({ ...kind, id: `k-test-${i}`, vorname: NAMEN[i], nachname: 'Test' });
+		const kind = JSON.parse(vorlage) as Kind;
+		demo.kinder.push({
+			...kind,
+			id: `k-test-${start + i}`,
+			vorname: vorname(i),
+			nachname: i < NAMEN.length ? 'Test' : `Test${i}`
+		});
 	}
 }
 
@@ -104,14 +112,14 @@ describe('Anwesenheit: Zähler, Sammelknöpfe und Suche', () => {
 		await expect.element(kachel('Lena')).toHaveAttribute('aria-pressed', 'true');
 	});
 
-	it('ab 12 Kindern: Suche, Knöpfe nennen und betreffen nur die Treffer', async () => {
-		auffuellen(3);
+	it('ab 19 Kindern: Suche, Knöpfe nennen und betreffen nur die Treffer', async () => {
+		auffuellen(10);
 		render(Anwesenheit, { gruppe: fuechse() });
 		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('qu');
 		await expect.element(knopf('Alle 2 Treffer da')).toBeVisible();
 		await knopf('Alle 2 Treffer da').click();
 		// Der Zähler bleibt bei der ganzen Gruppe.
-		await expect.element(page.getByText('2 von 12 da')).toBeVisible();
+		await expect.element(page.getByText('2 von 19 da')).toBeVisible();
 
 		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('yvo');
 		await expect.element(knopf('1 Treffer da')).toBeVisible();
@@ -119,11 +127,11 @@ describe('Anwesenheit: Zähler, Sammelknöpfe und Suche', () => {
 
 		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('');
 		await knopf('Zurücksetzen').click();
-		await expect.element(page.getByText('0 von 12 da')).toBeVisible();
+		await expect.element(page.getByText('0 von 19 da')).toBeVisible();
 	});
 
-	it('ohne Treffer ein Satz statt eines leeren Rasters', async () => {
-		auffuellen(3);
+	it('ohne Treffer ein Satz statt leerer Reihen', async () => {
+		auffuellen(10);
 		render(Anwesenheit, { gruppe: fuechse() });
 		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('zzz');
 		await expect.element(page.getByText('Kein Kind passt zu „zzz“.')).toBeVisible();
@@ -160,43 +168,58 @@ describe('Anwesenheit: Kacheln und Filter', () => {
 		expect(demo.anwesenheit[geaendert!]).not.toContain('k-lena');
 	});
 
-	it('Filter-Pillen mit Zahlen; unter „Nicht da“ bleibt eine angetippte Kachel stehen', async () => {
+	it('wer fehlt, steht als Name in der Heute-Karte', async () => {
 		render(Anwesenheit, { gruppe: fuechse() });
-		await kachel('Lena').click();
-		await expect.element(page.getByRole('radio', { name: 'Alle 9' })).toBeChecked();
-		await expect.element(page.getByRole('radio', { name: 'Da 1' })).toBeVisible();
-		await page.getByRole('radio', { name: 'Nicht da 8' }).click();
-		expect(kacheln()).toBe(8);
+		await knopf('Alle da').click();
 		await kachel('Ben').click();
-		// Ben ist jetzt da, bleibt aber stehen, bis der Filter wechselt.
-		await expect.element(kachel('Ben')).toHaveAttribute('aria-pressed', 'true');
-		expect(kacheln()).toBe(8);
-		await page.getByRole('radio', { name: 'Da 2' }).click();
-		expect(kacheln()).toBe(2);
-		await page.getByRole('radio', { name: 'Nicht da 7' }).click();
-		expect(kacheln()).toBe(7);
+		await kachel('Lena').click();
+		const heute = page.getByRole('region', { name: 'Heute' });
+		await expect.element(heute.getByText('Fehlen')).toBeVisible();
+		await expect.element(heute.getByText('Ben', { exact: true })).toBeVisible();
+		await expect.element(heute.getByText('Lena', { exact: true })).toBeVisible();
 	});
 
-	it('zuerst zwölf, dann „weitere anzeigen“; Suche und Filter zeigen alle Treffer', async () => {
-		auffuellen(21);
+	it('bis 18 Kinder alle im Sitzkreis ohne Suche', async () => {
+		auffuellen(9);
 		render(Anwesenheit, { gruppe: fuechse() });
-		await expect.element(page.getByText('0 von 30 da')).toBeVisible();
-		expect(kacheln()).toBe(12);
-		await knopf('12 weitere anzeigen (noch 18)').click();
-		expect(kacheln()).toBe(24);
-		await knopf('6 weitere anzeigen').click();
-		expect(kacheln()).toBe(30);
-		expect(knopf(/weitere anzeigen/).elements()).toHaveLength(0);
+		await expect.element(page.getByText('0 von 18 da')).toBeVisible();
+		expect(kacheln()).toBe(18);
+		expect(document.querySelector('.teppich')).not.toBeNull();
+		expect(page.getByRole('searchbox').elements()).toHaveLength(0);
+	});
 
-		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('e');
-		const mitE = demo.kinder.filter(
-			(k) => k.gruppen.includes('fuechse') && k.vorname.toLowerCase().includes('e')
-		).length;
-		expect(mitE).toBeGreaterThan(12);
-		expect(kacheln()).toBe(mitE);
-		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('');
-		await page.getByRole('radio', { name: 'Nicht da 30' }).click();
-		expect(kacheln()).toBe(30);
+	it('18 Kissen überlappen sich auch am Handy (343 px Teppich) nicht', async () => {
+		auffuellen(9);
+		document.body.style.width = '343px';
+		try {
+			render(Anwesenheit, { gruppe: fuechse() });
+			await expect.element(page.getByText('0 von 18 da')).toBeVisible();
+			const r = [...document.querySelectorAll('.kreis .kissen')].map((k) =>
+				k.getBoundingClientRect()
+			);
+			expect(r).toHaveLength(18);
+			for (let i = 0; i < r.length; i++)
+				for (let j = i + 1; j < r.length; j++) {
+					const ueber =
+						r[i].left < r[j].right - 1 &&
+						r[j].left < r[i].right - 1 &&
+						r[i].top < r[j].bottom - 1 &&
+						r[j].top < r[i].bottom - 1;
+					expect(ueber, `Kissen ${i} und ${j}`).toBe(false);
+				}
+		} finally {
+			document.body.style.width = '';
+		}
+	});
+
+	it('ab 19 Kindern alle in Reihen mit Suche, kein „Mehr anzeigen“', async () => {
+		auffuellen(10);
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByText('0 von 19 da')).toBeVisible();
+		// Kein „Mehr anzeigen“: beim Abhaken ist kein Kind versteckt.
+		expect(kacheln()).toBe(19);
+		expect(document.querySelector('.teppich')).toBeNull();
+		await expect.element(page.getByRole('searchbox', { name: 'Kind suchen' })).toBeVisible();
 	});
 
 	it('A–Z erst ab 40 Kindern; Buchstaben ohne Kind sind gesperrt, ein Tipp springt hin', async () => {
@@ -204,22 +227,61 @@ describe('Anwesenheit: Kacheln und Filter', () => {
 		render(Anwesenheit, { gruppe: fuechse() });
 		await expect.element(page.getByText('0 von 39 da')).toBeVisible();
 		expect(
-			page.getByRole('navigation', { name: 'Zum Buchstaben springen' }).elements()
+			page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe zeigen' }).elements()
 		).toHaveLength(0);
 	});
 
-	it('A–Z ab 40 Kindern', async () => {
+	it('A–Z ab 40 Kindern als Filter: „Alle“ bis 60, ein Buchstabe zeigt nur seine Kinder', async () => {
 		auffuellen(31);
 		render(Anwesenheit, { gruppe: fuechse() });
-		const leiste = page.getByRole('navigation', { name: 'Zum Buchstaben springen' });
+		const leiste = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe zeigen' });
 		await expect.element(leiste).toBeVisible();
 		// Kein Kind beginnt mit W, Cäcilia steht bei C.
 		await expect.element(leiste.getByRole('button', { name: 'W', exact: true })).toBeDisabled();
 		await expect.element(leiste.getByRole('button', { name: 'C', exact: true })).toBeEnabled();
-		expect(kacheln()).toBe(12);
-		await leiste.getByRole('button', { name: 'Z', exact: true }).click();
 		expect(kacheln()).toBe(40);
-		await expect.element(kachel('Zita')).toHaveFocus();
+		await leiste.getByRole('button', { name: 'Z', exact: true }).click();
+		expect(kacheln()).toBe(1);
+		await expect.element(kachel('Zita')).toBeVisible();
+		// „Alle da“ betrifft dann nur diesen Buchstaben und sagt das.
+		await knopf('1 mit „Z“ da').click();
+		await expect.element(page.getByText('1 von 40 da')).toBeVisible();
+		await leiste.getByRole('button', { name: 'Alle', exact: true }).click();
+		expect(kacheln()).toBe(40);
+	});
+
+	it('über 60 Kindern nie mehr als 60 Kissen: ein Buchstabe, sonst blättern', async () => {
+		auffuellen(140, (i) => `Quax${i}`);
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByText('0 von 149 da')).toBeVisible();
+		const leiste = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe zeigen' });
+		// Kein „Alle“ mehr; ohne Wahl gilt der erste Buchstabe mit Kindern (A).
+		expect(leiste.getByRole('button', { name: 'Alle', exact: true }).elements()).toHaveLength(0);
+		await expect
+			.element(leiste.getByRole('button', { name: 'A', exact: true }))
+			.toHaveAttribute('aria-current', 'true');
+		await leiste.getByRole('button', { name: 'Q', exact: true }).click();
+		expect(kacheln()).toBe(60);
+		await expect.element(page.getByText('1–60 von 140')).toBeVisible();
+		await knopf('Nächste Seite').click();
+		await expect.element(page.getByText('61–120 von 140')).toBeVisible();
+		await knopf('Nächste Seite').click();
+		expect(kacheln()).toBe(20);
+		await expect.element(knopf('Nächste Seite')).toBeDisabled();
+		// Die Suche findet jedes Kind direkt.
+		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('quax137');
+		expect(kacheln()).toBe(1);
+	});
+
+	it('auch 5 000 Kinder: schnell da, höchstens 60 Kissen, Suche hilft', async () => {
+		auffuellen(5000, (i) => `Kind${i}`);
+		const start = performance.now();
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByText('0 von 5009 da')).toBeVisible();
+		expect(performance.now() - start).toBeLessThan(5000);
+		expect(kacheln()).toBeLessThanOrEqual(60);
+		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('kind4711');
+		expect(kacheln()).toBe(1);
 	});
 });
 
@@ -255,5 +317,72 @@ describe('Anwesenheit: Foto zum Erkennen', () => {
 		render(Anwesenheit, { gruppe: fuechse() });
 		await expect.element(kachel('Lena')).toBeVisible();
 		expect(lenasFoto()).toBeNull();
+	});
+});
+
+describe('Anwesenheit: Gruppenstunden und Arbeitsjahr', () => {
+	/*
+	 * Fester Stichtag 4.12.2026: Füchse-Stunden seit 1. Sept. bis heute, mit
+	 * Eintrag nur 23.10. (7 da) und 20.11. (8 da), 9 Kinder.
+	 */
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-04T10:00'));
+	});
+	afterEach(() => vi.useRealTimers());
+
+	it('Zahlen nennen ihren Bezug; nur Stunden mit Eintrag zählen', async () => {
+		render(Anwesenheit, { gruppe: fuechse() });
+		const jahr = page.getByRole('region', { name: 'Arbeitsjahr 2026/27' });
+		await expect.element(jahr.getByText('83 %')).toBeVisible();
+		await expect
+			.element(jahr.getByText('Ø 8 von 9 da · 2 Gruppenstunden seit 1. Sept.'))
+			.toBeVisible();
+	});
+
+	it('abgesagte Stunden zählen nicht und stehen nicht zur Wahl', async () => {
+		demo.abgesagt.push('f-1023');
+		render(Anwesenheit, { gruppe: fuechse() });
+		const jahr = page.getByRole('region', { name: 'Arbeitsjahr 2026/27' });
+		await expect
+			.element(jahr.getByText('Ø 8 von 9 da · 1 Gruppenstunde seit 1. Sept.'))
+			.toBeVisible();
+		await expect.element(jahr.getByText(/fiel aus/).first()).toBeInTheDocument();
+		expect(page.getByRole('radio', { name: /23\. Okt/ }).elements()).toHaveLength(0);
+	});
+
+	it('die jüngste offene Stunde ist vorgewählt, ältere über das Auswahlfeld', async () => {
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByRole('radio', { name: /4\. Dez.* offen/ })).toBeChecked();
+		const aeltere = page.getByRole('combobox', { name: 'Ältere Gruppenstunde' });
+		await aeltere.selectOptions('f-1023');
+		await expect.element(page.getByText('7 von 9 da')).toBeVisible();
+	});
+
+	it('wer drei erfasste Stunden in Folge fehlt, steht im freundlichen Hinweis', async () => {
+		const alle = demo.kinder.filter((k) => k.gruppen.includes('fuechse')).map((k) => k.id);
+		demo.anwesenheit['f-1127'] = alle.filter((id) => id !== 'k-anna-k');
+		demo.anwesenheit['f-1204'] = alle.filter((id) => id !== 'k-anna-k');
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByRole('link', { name: /Stammblatt von Anna K/ })).toBeVisible();
+		expect(page.getByRole('link', { name: /Stammblatt von/ }).elements()).toHaveLength(1);
+	});
+
+	it('viele „länger nicht da“: drei sichtbar, aufgeklappt in Seiten zu zehn', async () => {
+		auffuellen(10);
+		const alle = demo.kinder.filter((k) => k.gruppen.includes('fuechse')).map((k) => k.id);
+		// Erfasst, aber jeweils nur Lena da: alle anderen fehlen 4× in Folge.
+		for (const id of ['f-1023', 'f-1120', 'f-1127', 'f-1204']) demo.anwesenheit[id] = ['k-lena'];
+		render(Anwesenheit, { gruppe: fuechse() });
+		const links = () => page.getByRole('link', { name: /Stammblatt von/ }).elements();
+		await expect.element(knopf(`Alle ${alle.length - 1} anzeigen`)).toBeVisible();
+		expect(links()).toHaveLength(3);
+		await knopf(`Alle ${alle.length - 1} anzeigen`).click();
+		expect(links()).toHaveLength(10);
+		await expect.element(page.getByText(`1–10 von ${alle.length - 1}`)).toBeVisible();
+		await knopf('Nächste Seite').click();
+		expect(links()).toHaveLength(alle.length - 11);
+		await knopf('Weniger anzeigen').click();
+		expect(links()).toHaveLength(3);
 	});
 });
