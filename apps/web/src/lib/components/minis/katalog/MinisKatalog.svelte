@@ -64,7 +64,8 @@
 		ferienwoche,
 		geaendert = [],
 		wochenAktionen,
-		ausgabeAktionen
+		ausgabeAktionen,
+		darstellung = 'wochenband'
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -105,6 +106,13 @@
 		wochenAktionen?: (w: Dienstwoche) => MenueEintrag[];
 		/** P9f2c, nur Leitung: weitere Einträge im ⋯ der gewählten Ausgabe. */
 		ausgabeAktionen?: (a: Ausgabe) => MenueEintrag[];
+		/**
+		 * Darstellung der ausführlichen Ansicht (User 5.12., Entwurf-Artifact
+		 * NGg1SZgUUqWHuLPANVHuPg): „zeitleiste“ = B mit Plätzen je Gottesdienst
+		 * (Leitung), „wochenband“ = die bisherige Wochenzeile. Später in
+		 * „Designs selbst gestalten“ wählbar; „Kompakt“ bleibt davon unberührt.
+		 */
+		darstellung?: 'zeitleiste' | 'wochenband';
 	} = $props();
 	type MenueEintrag = { text: string; aktion: () => void; gefahr?: boolean };
 
@@ -270,7 +278,8 @@
 </script>
 
 {#snippet wochenListe(e: RegalEintrag, kompakt: boolean)}
-	<ol class="wochen" aria-label="Wochen">
+	{@const zeitleiste = !kompakt && darstellung === 'zeitleiste'}
+	<ol class="wochen" class:zeitleiste aria-label="Wochen">
 		{#each e.wochen as w (w.id)}
 			<WochenZeile
 				woche={w}
@@ -290,6 +299,8 @@
 				geaendert={!e.entwurf && geaendert.includes(w.id)}
 				aktionen={!e.entwurf && wochenAktionen ? wochenAktionen(w) : []}
 				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
+				{zeitleiste}
+				{vertretungen}
 			/>
 		{/each}
 	</ol>
@@ -544,5 +555,20 @@
 	.band-ende,
 	.archiv-kopf {
 		display: flex;
+	}
+	/* Zeitleiste (Entwurf B): feine Linie links, die Wochen sitzen mit ihrem Punkt darauf. */
+	.wochen.zeitleiste {
+		position: relative;
+		padding-left: 32px;
+	}
+	.wochen.zeitleiste::before {
+		content: '';
+		position: absolute;
+		left: 12px;
+		top: var(--abstand-4);
+		bottom: var(--abstand-4);
+		width: 2px;
+		border-radius: 1px;
+		background: var(--farbe-linie);
 	}
 </style>

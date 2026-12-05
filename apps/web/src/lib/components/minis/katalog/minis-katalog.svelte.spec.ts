@@ -505,3 +505,41 @@ describe('Legende (E-P9c2-4)', () => {
 		expect(legende().textContent).not.toContain('gelb hinterlegt');
 	});
 });
+
+describe('Darstellung „Zeitleiste“ (Entwurf B, User 5.12.)', () => {
+	it('jede Woche mit ihren Gottesdiensten und Plätzen, offene Vertretung als „?“', async () => {
+		const w = startDienstwochen.find((x) => x.beginn === '2026-11-15')!;
+		const g = alleGottesdienste().find((x) => x.start.startsWith('2026-11-15'))!;
+		const { container } = await zeigen({
+			darstellung: 'zeitleiste',
+			vertretungen: [
+				{
+					id: 'v-test',
+					dienstwocheId: w.id,
+					gottesdienstId: g.id,
+					von: w.minis[0],
+					bestaetigt: false
+				}
+			]
+		});
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		expect(container.querySelector('.wochen.zeitleiste')).not.toBeNull();
+		const woche = [...container.querySelectorAll('.woche.zeitleiste')].find((li) =>
+			li.querySelector('.dienst')?.textContent?.includes('So 15.')
+		)!;
+		const dienst = woche.querySelector('.dienst')!;
+		expect(dienst.querySelector('.titel')!.textContent).toContain(g.titel);
+		// Stand als Icon + Wort, Plätze mit vollem Namen für Vorleser.
+		expect(dienst.querySelector('.stand')!.textContent).toBe('1 fehlt');
+		expect(dienst.querySelector('.stand svg')).not.toBeNull();
+		expect(dienst.querySelectorAll('.platz').length).toBe(w.minis.length);
+		expect(dienst.querySelector('.platz.offen')!.textContent).toContain('Vertretung für');
+	});
+
+	it('ohne Angabe bleibt die bisherige Wochenzeile, Kompakt bleibt kompakt', async () => {
+		const { container } = await zeigen();
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		expect(container.querySelector('.woche.zeitleiste')).toBeNull();
+		expect(container.querySelector('.dienst')).toBeNull();
+	});
+});

@@ -636,12 +636,13 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
 		const g = alleGottesdienste().find((x) => x.id === a.gottesdienstId)!;
 		const text = `${formatTag(g.start)}: ${a.da.length} von `;
-		const knopf = page
-			.getByRole('button', { name: /da, korrigieren$/ })
-			.filter({ hasText: text })
-			.first();
-		await expect.element(knopf).toBeVisible();
-		await knopf.click();
+		// Zeitleiste (5.12.): Das Datum steht in der Zeile, der Name des Knopfs trägt es weiter.
+		const knopf = () =>
+			[
+				...document.querySelectorAll<HTMLButtonElement>('button[aria-label$="da, korrigieren"]')
+			].find((b) => b.getAttribute('aria-label')!.startsWith(text));
+		await expect.poll(knopf).toBeTruthy();
+		knopf()!.click();
 		const d = dialog(/^Wer war da\? · /);
 		await expect
 			.element(d.getByRole('button', { name: `${minisName(a.da[0])}, da` }))

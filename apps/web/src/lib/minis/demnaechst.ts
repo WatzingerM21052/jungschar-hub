@@ -1,6 +1,5 @@
 import type { IconName } from '#lib/icons.ts';
 import {
-	MINDESTENS_JE_WOCHE,
 	tagPlus,
 	wochenBeginn,
 	wochenEnde,
@@ -9,7 +8,7 @@ import {
 	type Vertretung
 } from './dienstwochen';
 import { bestaetigte, type ExtraDienst, type ExtraTermin, type ProbeArt } from './extras';
-import { eingeteiltBei } from './gerechtigkeit';
+import { dienstPlaetze } from './plaetze';
 import type { StatusTon } from './status';
 import { EXTRA_ICON, GOTTESDIENST_ICON, PROBE_ICON } from './symbole';
 
@@ -111,18 +110,7 @@ export function demnaechst(e: {
 		if (!imFenster(g.start)) continue;
 		const w = wocheAm(wochenBeginn(g.start));
 		if (!w) continue;
-		const n = eingeteiltBei(w, g.id, e.vertretungen).length;
-		const fehlen = e.vertretungen.filter(
-			(v) =>
-				v.dienstwocheId === w.id && v.gottesdienstId === g.id && !(v.bestaetigt && v.uebernimmt)
-		).length;
-		const [stand, ton]: [string, StatusTon] = w.alle
-			? ['alle', 'alle']
-			: fehlen
-				? [fehlen === 1 ? '1 fehlt' : `${fehlen} fehlen`, 'fehlt']
-				: n < MINDESTENS_JE_WOCHE
-					? [`nur ${n} ${n === 1 ? 'Mini' : 'Minis'}`, 'gesucht']
-					: [`${n} Minis`, 'gut'];
+		const { stand, ton } = dienstPlaetze(w, g.id, e.vertretungen);
 		eintraege.push({
 			art: 'gottesdienst',
 			wocheId: w.id,

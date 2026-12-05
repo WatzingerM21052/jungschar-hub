@@ -808,6 +808,7 @@
 				geaendert={demo.minisGeaendert}
 				{wochenAktionen}
 				{ausgabeAktionen}
+				darstellung="zeitleiste"
 			/>
 		</div>
 	{:else if bereich === 'neu'}
