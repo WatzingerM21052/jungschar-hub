@@ -198,3 +198,16 @@ export async function ueberAktivitaeten(page: Page, ziel: 'Aktionen' | 'Minis') 
 		await hauptnavigation(page).getByRole('link', { name: ziel, exact: true }).click();
 	}
 }
+
+/** Kinder-Reiter der Gruppe (Paket 7b): Zeile des Kindes (öffnet den Steckbrief). */
+export const kindZeile = (page: Page, vorname: string) =>
+	page
+		.getByRole('region', { name: 'Kinder', exact: true })
+		.getByRole('button', { name: new RegExp(`^${vorname}`) });
+
+/** Kinder-Reiter: Steckbrief des Kindes öffnen, dann weiter ins Stammblatt. */
+export async function zumStammblatt(page: Page, vorname: string) {
+	await kindZeile(page, vorname).first().click();
+	await page.getByRole('link', { name: 'Stammblatt öffnen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(vorname);
+}

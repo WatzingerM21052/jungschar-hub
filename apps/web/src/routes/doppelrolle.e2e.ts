@@ -8,7 +8,8 @@ import {
 	hauptnavigation,
 	kontoWechseln,
 	test,
-	ueberMehr
+	ueberMehr,
+	zumStammblatt
 } from '../lib/e2e-hilfen';
 
 /*
@@ -43,7 +44,7 @@ async function zuBenAlsLeitung(page: Page, gruppenRadio = false) {
 		.click();
 	if (gruppenRadio) await page.getByRole('radio', { name: 'Füchse', exact: true }).check();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page.getByRole('main').getByRole('link', { name: /^Ben/ }).click();
+	await zumStammblatt(page, 'Ben');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
 }
 

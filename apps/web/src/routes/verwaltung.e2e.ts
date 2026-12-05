@@ -5,7 +5,8 @@ import {
 	expect,
 	hauptnavigation,
 	kontoWechseln,
-	test
+	test,
+	zumStammblatt
 } from '../lib/e2e-hilfen';
 
 /*
@@ -244,10 +245,7 @@ test('Katrin meldet Clara „nicht mehr dabei“, Theresa löscht, nur der Admin
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page
-		.getByRole('main')
-		.getByRole('link', { name: /^Clara/ })
-		.click();
+	await zumStammblatt(page, 'Clara');
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Clara');
 	await menue(page, 'Clara', 'Nicht mehr dabei melden');
 	await page
@@ -316,10 +314,7 @@ test('Theresa löscht ein Kind im Stammblatt, danach zurück zur Gruppe', async 
 		.click();
 	await page.getByRole('radio', { name: 'Füchse', exact: true }).check();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page
-		.getByRole('main')
-		.getByRole('link', { name: /^Clara/ })
-		.click();
+	await zumStammblatt(page, 'Clara');
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Clara');
 	await menue(page, 'Clara', 'Löschen…');
 	const dialog = page.getByRole('dialog', { name: 'Clara löschen?' });

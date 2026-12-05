@@ -13,7 +13,9 @@ import {
 	test,
 	ueberMehr,
 	ueberMehrAlsLeitung,
-	zurStartseite
+	kindZeile,
+	zurStartseite,
+	zumStammblatt
 } from '../lib/e2e-hilfen';
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
@@ -329,7 +331,7 @@ async function zuBen(page: Page) {
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Ben/ }).click();
+	await zumStammblatt(page, 'Ben');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ben Huber');
 }
 
@@ -340,7 +342,7 @@ test('Stammblatt: Kopf, Marken, Abschnitte, Raster, Ausweis', async ({ page }) =
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /Anna K\./ }).click();
+	await zumStammblatt(page, 'Anna K');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anna Kraml');
 	await expect(page.getByText('Geburtstag 14. März')).toBeVisible();
 	await expect(page.getByText('1 Vorschlag offen')).toBeVisible();
@@ -363,7 +365,7 @@ test('Stammblatt: Abzeichen mit Datum und Anlass, entfernen mit Rückfrage', asy
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Lena/ }).click();
+	await zumStammblatt(page, 'Lena');
 	await aufklappen(page, 'Abenteuer-Pass');
 	await expect(page.getByText('26.09.2026')).toBeVisible();
 	await expect(page.getByText('Bei einer Rätselrallye dabei')).toBeVisible();
@@ -385,7 +387,7 @@ test('Stammblatt: Hinweis bearbeiten und Vorschlag machen', async ({ page }) => 
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Lena/ }).click();
+	await zumStammblatt(page, 'Lena');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
 
 	await aufklappen(page, 'Hinweis für die Leitung');
@@ -472,6 +474,13 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
 });
 
+/** Ein Datum in ein paar Tagen (ISO, Ortszeit): vergangene Termine lässt der Dialog nicht zu. */
+function baldIso(tage = 3) {
+	const d = new Date();
+	d.setDate(d.getDate() + tage);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /** User 30.11.: Termine entstehen im Kalender über „Neuer Termin“. */
 async function terminAnlegen(page: Page, titel: string, datum: string) {
 	await page.goto('/kalender?neu');
@@ -511,7 +520,7 @@ test('Neuer Termin im Kalender: Vorlage, Prüfung, Abbrechen, Speichern', async 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('main').getByText('Kekse backen')).toHaveCount(0);
 
-	await terminAnlegen(page, 'Kekse backen', '2026-12-04');
+	await terminAnlegen(page, 'Kekse backen', baldIso());
 	await expect(page.getByRole('main').getByText('Kekse backen').first()).toBeVisible();
 });
 
@@ -525,7 +534,7 @@ test('Termin-Details: nur selbst angelegte Termine lassen sich löschen, mit Rü
 	await expect(vorhanden.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 
-	await terminAnlegen(page, 'Kekse backen', '2026-12-04');
+	await terminAnlegen(page, 'Kekse backen', baldIso());
 	const detail = await terminOeffnen(page, 'Kekse backen');
 	await detail.getByRole('button', { name: 'Löschen' }).click();
 	await page
@@ -692,7 +701,7 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 
 	// Paket 5b Task 1: Noah (ohne Eltern-Konto) ist jetzt auch Wichtel, 5 → 6 Kinder.
 	await page.getByRole('radio', { name: /Kinder \(6\)/ }).check();
-	await page.getByRole('link', { name: /Ida/ }).click();
+	await zumStammblatt(page, 'Ida');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ida Gruber');
 });
 
@@ -717,12 +726,7 @@ async function zuFuechsen(page: Page, teil?: RegExp) {
 
 async function stammblattMenue(page: Page, vorname: string, eintrag: string) {
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page
-		.getByRole('main')
-		.getByRole('link', { name: new RegExp(`^${vorname}`) })
-		.first()
-		.click();
-	await expect(page.getByRole('heading', { level: 1 })).toContainText(vorname);
+	await zumStammblatt(page, vorname);
 	await page.getByRole('button', { name: `Weitere Aktionen: ${vorname}` }).click();
 	await page.getByRole('button', { name: eintrag }).click();
 }
@@ -751,8 +755,8 @@ test('Aufnehmen: wartende Anmeldung bestätigen, überfälligen Wechsel annehmen
 	await expect(page.getByRole('radio', { name: 'Aufnehmen', exact: true })).toBeChecked();
 
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await expect(page.getByRole('link', { name: /^Mia/ })).toBeVisible();
-	await expect(page.getByRole('link', { name: /^Ida/ })).toBeVisible();
+	await expect(kindZeile(page, 'Mia')).toBeVisible();
+	await expect(kindZeile(page, 'Ida')).toBeVisible();
 });
 
 test('Aufnehmen: Anmeldung ablehnen (Dialog) setzt den Fokus nach dem Schließen', async ({
@@ -786,7 +790,7 @@ test('Aufnehmen: Kind anlegen zeigt den Einladungs-Link', async ({ page }) => {
 		/\/einladung\/FUE-[A-Z0-9]{4}$/
 	);
 	await expect(page.getByText(/Gültig bis \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
-	await expect(page.getByRole('link', { name: /^Tom/ })).toBeVisible();
+	await expect(kindZeile(page, 'Tom')).toBeVisible();
 });
 
 test('Aufnehmen: Gruppen-Code erzeugen, neuer Code nur nach Rückfrage', async ({ page }) => {
@@ -809,13 +813,9 @@ test('Kinder-Liste: „Allergie hinterlegt“ nur mit gültiger Einwilligung (Pa
 }) => {
 	await zuFuechsen(page, /^Kinder \(/);
 	// Jonas hat keine Einwilligung in Gesundheitsdaten: keine Marke, auch ohne Allergene auf der Karte.
-	await expect(page.getByRole('listitem').filter({ hasText: 'Jonas' })).not.toContainText(
-		'Allergie hinterlegt'
-	);
-	// Ben hat gültige Einwilligung und echte Allergene: die Marke bleibt.
-	await expect(page.getByRole('listitem').filter({ hasText: 'Ben' })).toContainText(
-		'Allergie hinterlegt'
-	);
+	await expect(kindZeile(page, 'Jonas')).not.toContainText('Allergie');
+	// Ben hat gültige Einwilligung und echte Allergene: die Marke bleibt (nur „Allergie“, Prüfliste K8).
+	await expect(kindZeile(page, 'Ben')).toContainText('Allergie');
 });
 
 test('Stammblatt: Wechsel vorschlagen, die neue Gruppe sieht ihn eingehend', async ({ page }) => {
@@ -853,7 +853,7 @@ test('Stammblatt: „Nicht mehr dabei“ sperrt das Kind für die Gruppe', async
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
-	await expect(page.getByRole('main').getByRole('link', { name: /^Clara/ })).toHaveCount(0);
+	await expect(kindZeile(page, 'Clara')).toHaveCount(0);
 });
 
 test('Stammblatt: „Nicht mehr dabei“ bei mehreren Gruppen nimmt nur diese Gruppe (Extra A)', async ({
@@ -870,7 +870,7 @@ test('Stammblatt: „Nicht mehr dabei“ bei mehreren Gruppen nimmt nur diese Gr
 	// Jonas ist weiterhin aktiv (nur aus der Gruppe Füchse genommen), nicht gesperrt.
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
-	await expect(page.getByRole('main').getByRole('link', { name: /^Jonas/ })).toHaveCount(0);
+	await expect(kindZeile(page, 'Jonas')).toHaveCount(0);
 });
 
 test('Admin: aus der Gruppe nehmen, danach unter „Nicht zugeordnet“', async ({ page }) => {
@@ -929,7 +929,7 @@ test('Admin: Kind aus „Nicht zugeordnet“ einer Gruppe zuordnen, Liste danach
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Wichtel');
 	await expect(page.getByRole('radio', { name: /^Kinder \(/ })).toBeChecked();
-	await expect(page.getByRole('main').getByRole('link', { name: /^Jakob/ })).toBeVisible();
+	await expect(kindZeile(page, 'Jakob')).toBeVisible();
 	// Paul bleibt übrig: genau ein „Nicht zugeordnet“-Radio, jetzt (1).
 	await expect(page.getByRole('radio', { name: 'Nicht zugeordnet (1)' })).toHaveCount(1);
 });
@@ -992,7 +992,7 @@ test('Stammblatt: Rücklink „← Gruppe Wichtel“ führt zur Gruppe des Kinde
 	await bereichsKarte(page, /^Gruppen/).click();
 	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Ida/ }).click();
+	await zumStammblatt(page, 'Ida');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Ida /);
 	// Keine Überzeile mehr, kein zweiter Rücklink zum Leitungsraum.
 	await expect(page.getByRole('link', { name: 'Zurück zum Leitungsraum' })).toHaveCount(0);

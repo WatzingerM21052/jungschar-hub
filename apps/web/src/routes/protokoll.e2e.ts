@@ -7,7 +7,8 @@ import {
 	hauptnavigation,
 	kontoWechseln,
 	test,
-	ueberMehr
+	ueberMehr,
+	zumStammblatt
 } from '../lib/e2e-hilfen';
 
 /*
@@ -39,7 +40,7 @@ async function zuLenasStammblatt(page: Page) {
 		.click();
 	await page.getByRole('radio', { name: 'Füchse', exact: true }).check();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page.getByRole('main').getByRole('link', { name: /^Lena/ }).click();
+	await zumStammblatt(page, 'Lena');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
 }
 

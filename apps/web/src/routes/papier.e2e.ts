@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { datumText } from '#lib/verwaltung/stammblatt.ts';
-import { alsAnsicht, alsLeitung, expect, test } from '../lib/e2e-hilfen';
+import { alsAnsicht, alsLeitung, expect, kindZeile, test, zumStammblatt } from '../lib/e2e-hilfen';
 
 /*
  * Paket 5b Task 5: Stammblatt ohne Eltern-Konto und Papier-Erklärungen
@@ -32,7 +32,7 @@ async function zuNoahAlsSarah(page: Page) {
 	await alsAnsicht(page, /Sarah/);
 	await bereichsKarte(page, /^Gruppe Wichtel/).click();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page.getByRole('main').getByRole('link', { name: /^Noah/ }).first().click();
+	await zumStammblatt(page, 'Noah');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Noah Steiner');
 }
 
@@ -83,8 +83,8 @@ test('Katrin (Füchse) erreicht Noahs Stammblatt nicht', async ({ page }) => {
 	await alsLeitung(page);
 	await bereichsKarte(page, /^Gruppe Füchse/).click();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await expect(page.getByRole('main').getByRole('link', { name: /^Ben/ }).first()).toBeVisible();
-	await expect(page.getByRole('main').getByRole('link', { name: /^Noah/ })).toHaveCount(0);
+	await expect(kindZeile(page, 'Ben')).toBeVisible();
+	await expect(kindZeile(page, 'Noah')).toHaveCount(0);
 });
 
 test('Admin schaltet „Ohne Eltern-Konto“ aus: die Bearbeiten-Knöpfe sind weg', async ({ page }) => {
@@ -92,7 +92,7 @@ test('Admin schaltet „Ohne Eltern-Konto“ aus: die Bearbeiten-Knöpfe sind we
 	await bereichsKarte(page, /^Gruppen/).click();
 	await page.getByRole('radio', { name: 'Wichtel', exact: true }).check();
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
-	await page.getByRole('main').getByRole('link', { name: /^Noah/ }).first().click();
+	await zumStammblatt(page, 'Noah');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Noah Steiner');
 
 	const stammdatenBearbeiten = page.getByRole('button', { name: 'Stammdaten bearbeiten' });

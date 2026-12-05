@@ -5,7 +5,8 @@ import {
 	kontoWechseln,
 	test,
 	ueberMehr,
-	zurStartseite
+	zurStartseite,
+	zumStammblatt
 } from '../lib/e2e-hilfen';
 
 /*
@@ -54,7 +55,7 @@ async function alsKatrinZu(page: Page, vorname: string) {
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: new RegExp(`^${vorname}`) }).click();
+	await zumStammblatt(page, vorname);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${vorname} Berger`);
 }
 
@@ -121,7 +122,7 @@ test('Vorschlag der Leitung: „Stimmt nicht“ stellt den alten Wert wieder her
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Lena/ }).click();
+	await zumStammblatt(page, 'Lena');
 	await aufklappen(page, 'Notfallkarte');
 	await page.locator('#notfall').getByRole('button', { name: 'Vorschlag machen' }).click();
 	const vorschlag = page.getByRole('dialog', { name: 'Allergie ändern' });
