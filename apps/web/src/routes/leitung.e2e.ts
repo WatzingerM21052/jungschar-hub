@@ -470,8 +470,12 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await expect(page.getByText('Laternen gebastelt', { exact: false }).first()).toBeVisible();
 	await page.getByRole('checkbox', { name: /^Lena/ }).check();
 	await page.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, vergeben' }).click();
-	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
+	await page
+		.getByRole('dialog', { name: 'Abzeichen vergeben?' })
+		.getByRole('button', { name: 'Ja, vergeben' })
+		.click();
+	await expect(page.getByRole('checkbox', { name: /^Lena/ })).toBeDisabled();
+	if (amHandy(page)) await page.keyboard.press('Escape');
 
 	await zurStartseite(page);
 	await ueberMehr(page, 'Abenteuer-Pass');
