@@ -126,13 +126,25 @@
 
 	/* Weg zum Pfarrheim mit Laternen. */
 	const WEG = 'M630 300C648 284 654 272 652 262H676C682 272 690 286 706 300Z';
-	/* Sterne nur nachts (Landschafts-Runde Paket 2, 5.12.). */
-	const STERNE = Array.from({ length: 34 }, (_, i) => {
+	/* Sterne nur nachts (Landschafts-Runde Paket 2, 5.12.): viele kleine, wenige helle mit Glanzkreuz. */
+	const punkt = (x: number, y: number, r: number) =>
+		`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+	const STERNE = Array.from({ length: 70 }, (_, i) => {
 		const x = (i * 211 + 37) % 1440;
-		const y = 18 + ((i * 53) % 110);
-		const r = i % 6 === 0 ? 1.7 : 1;
-		return `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+		const y = 10 + ((i * 53 + (i % 7) * 11) % 128);
+		return punkt(x, y, i % 3 === 0 ? 0.9 : 0.6);
 	}).join('');
+	const STERNE_HELL = (
+		[
+			[260, 40],
+			[420, 26],
+			[690, 58],
+			[930, 22],
+			[1370, 48]
+		] as const
+	)
+		.map(([x, y]) => `${punkt(x, y, 1.4)}M${x - 4} ${y}h8M${x} ${y - 4}v8`)
+		.join('');
 
 	const LATERNEN = [
 		{ mast: 'M614 266V236', lampe: 'M609 238h10l-2 -8h-6Z', x: 614, y: 234 },
@@ -181,22 +193,47 @@
 				x2="0"
 				y2="240"
 			>
-				<stop offset="0" stop-color="#dfecea" />
-				<stop offset="1" stop-color="#e8f1ef" />
+				<stop class="fern-oben" offset="0" />
+				<stop class="fern-unten" offset="1" />
 			</linearGradient>
 			<linearGradient id="kulisse-nachthimmel" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color="#8c9cc2" />
-				<stop offset="0.55" stop-color="#a7b3d1" />
-				<stop offset="1" stop-color="#bfc8de" />
+				<stop offset="0" stop-color="#5f73a0" />
+				<stop offset="0.5" stop-color="#8496bf" />
+				<stop offset="1" stop-color="#b9c3dc" />
 			</linearGradient>
+			<radialGradient id="kulisse-mondhof" cx="0.5" cy="0.5" r="0.5">
+				<stop offset="0" stop-color="#eef1fb" stop-opacity="0.55" />
+				<stop offset="0.35" stop-color="#dfe5f6" stop-opacity="0.22" />
+				<stop offset="1" stop-color="#dfe5f6" stop-opacity="0" />
+			</radialGradient>
+			<linearGradient id="kulisse-mondlicht" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stop-color="#d7def0" stop-opacity="0" />
+				<stop offset="1" stop-color="#d7def0" stop-opacity="0.55" />
+			</linearGradient>
+			<radialGradient id="kulisse-warm" cx="0.5" cy="0.5" r="0.5">
+				<stop offset="0" stop-color="#ffd98a" stop-opacity="0.45" />
+				<stop offset="1" stop-color="#ffd98a" stop-opacity="0" />
+			</radialGradient>
+			<!-- Sichel: Vollmondscheibe minus versetzte Scheibe, sauber ausgeschnitten -->
+			<mask id="kulisse-sichel" maskUnits="userSpaceOnUse" x="40" y="60" width="100" height="100">
+				<circle cx="96" cy="118" r="18" fill="#fff" />
+				<circle cx="103" cy="112" r="14.5" fill="#000" />
+			</mask>
 		</defs>
 		<!-- Nachthimmel nur im Band; nach oben läuft er über die Maske in den Seitengrund aus. -->
-		<rect class="nachthimmel" width="1440" height="300" fill="url(#kulisse-nachthimmel)" />
-		<path class="sterne" d={STERNE} />
-		<!-- Abendsonne hinter den Bergen, nachts der Mond -->
-		<circle class="schein" cx="1210" cy="150" r="140" fill="url(#kulisse-schein)" />
-		<circle class="sonne" cx="1210" cy="150" r="28" />
-		<circle class="mondschatten" cx="1221" cy="142" r="26" />
+		<g class="nacht">
+			<rect width="1440" height="300" fill="url(#kulisse-nachthimmel)" />
+			<path class="sterne" d={STERNE} />
+			<path class="sterne-hell" d={STERNE_HELL} />
+			<circle cx="96" cy="118" r="80" fill="url(#kulisse-mondhof)" />
+			<circle class="mond" cx="96" cy="118" r="18" mask="url(#kulisse-sichel)" />
+			<rect y="140" width="1440" height="60" fill="url(#kulisse-mondlicht)" />
+		</g>
+		<!-- Abendsonne hinter den Bergen -->
+		<g class="tag">
+			<circle cx="1210" cy="150" r="140" fill="url(#kulisse-schein)" />
+			<circle class="sonne" cx="1210" cy="150" r="28" />
+		</g>
 
 		<path class="alpen" d={ALPEN} />
 		<path class="schnee" d={SCHNEE} />
@@ -224,7 +261,8 @@
 			<path class="tanne-licht" d={t.hell} />
 		{/each}
 
-		<!-- Pfarrheim -->
+		<!-- Pfarrheim; nachts mit warmem Schein aus den Fenstern -->
+		<ellipse class="nur-nacht" cx="660" cy="228" rx="120" ry="34" fill="url(#kulisse-warm)" />
 		<path class="bau" d={pfarrheim.wand} />
 		<path class="dach" d={pfarrheim.dach} />
 		<path class="dach-licht" d={pfarrheim.dachLicht} />
@@ -268,6 +306,7 @@
 		<path class="kante" d={vorne.kante} />
 		<path class="weg" d={WEG} />
 		{#each LATERNEN as l (l.x)}
+			<ellipse class="nur-nacht" cx={l.x} cy={l.y + 32} rx="26" ry="6" fill="url(#kulisse-warm)" />
 			<circle class="laternenschein" cx={l.x} cy={l.y} r="16" fill="url(#kulisse-licht)" />
 			<path class="mast" d={l.mast} />
 			<path class="fenster" d={l.lampe} />
@@ -407,50 +446,150 @@
 		stroke: color-mix(in oklab, #b0ccc7, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 1.8;
 	}
+	/* Tagestöne des Waldkamm-Verlaufs (als Klassen, damit die Nacht sie tauschen kann). */
+	.fern-oben {
+		stop-color: color-mix(in oklab, #dfecea, var(--szene-ton) var(--szene-anteil));
+	}
+	.fern-unten {
+		stop-color: color-mix(in oklab, #e8f1ef, var(--szene-ton) var(--szene-anteil));
+	}
 	/*
-	 * Nacht (Landschafts-Runde Paket 2, 5.12.): Nur das Band wird dunkel –
-	 * Nachthimmel, Sterne, Mond statt Sonne, das Dorf als blaue Silhouette,
-	 * Fenster und Laternen leuchten. Der Seitengrund darüber bleibt hell.
+	 * Nacht (Landschafts-Runde Paket 2, 5.12.): Nur das Band wird zur
+	 * mondhellen Nacht. Eigene Palette je Ebene statt eines Mischtons – hinten
+	 * hell und luftig, vorn dunkler –, Mondsichel mit Hof, Sterne, warmes Licht
+	 * in Fenstern und Laternen. Oben läuft alles über die Maske in den hellen
+	 * Seitengrund aus, Überschriften darüber bleiben lesbar.
 	 */
-	.nachthimmel,
-	.sterne,
-	.mondschatten {
+	.nacht,
+	.tag {
+		transition: opacity 2s ease;
+	}
+	.nacht,
+	.nur-nacht {
 		opacity: 0;
+	}
+	.nur-nacht {
 		transition: opacity 2s ease;
 	}
 	.sterne {
-		fill: #fffbe9;
+		fill: #f4f6ff;
+		opacity: 0.75;
 	}
-	.mondschatten {
-		fill: #93a2c6;
+	.sterne-hell {
+		fill: #fffdf2;
+		stroke: #fffdf2;
+		stroke-width: 0.8;
+		stroke-linecap: round;
+		opacity: 0.9;
+	}
+	.mond {
+		fill: #f5f2e4;
 	}
 	:global(:root[data-tageszeit='nacht']) .kulisse {
-		--szene-ton: #2c3d63;
-		--szene-anteil: 46%;
+		--n-alpen: #9aa8c9;
+		--n-schnee: #e1e6f3;
+		--n-fern-oben: #8a9ac0;
+		--n-fern-unten: #7d8db5;
+		--n-wald-fern: #6f81aa;
+		--n-mitte: #6b7da5;
+		--n-bau-fern: #607299;
+		--n-dach-fern: #55678f;
+		--n-bau: #56688f;
+		--n-bau-licht: #64769d;
+		--n-dach: #46577e;
+		--n-dach-licht: #54658c;
+		--n-gruen: #4c5e87;
+		--n-gruen-licht: #5b6d96;
+		--n-gruen-schatten: #42537b;
+		--n-stamm: #3f4f72;
+		--n-vorne: #596b93;
+		--n-weg: #7484a9;
+		--n-linie: #7c8cb2;
 	}
-	:global(:root[data-tageszeit='nacht']) .nachthimmel {
+	:global(:root[data-tageszeit='nacht']) .nacht,
+	:global(:root[data-tageszeit='nacht']) .nur-nacht {
 		opacity: 1;
 	}
-	:global(:root[data-tageszeit='nacht']) .sterne {
-		opacity: 0.85;
+	:global(:root[data-tageszeit='nacht']) .tag {
+		opacity: 0;
 	}
-	:global(:root[data-tageszeit='nacht']) .mondschatten {
-		opacity: 1;
+	:global(:root[data-tageszeit='nacht']) .alpen {
+		fill: var(--n-alpen);
 	}
-	:global(:root[data-tageszeit='nacht']) .schein {
+	:global(:root[data-tageszeit='nacht']) .schnee {
+		fill: var(--n-schnee);
+	}
+	:global(:root[data-tageszeit='nacht']) .fern-oben {
+		stop-color: var(--n-fern-oben);
+	}
+	:global(:root[data-tageszeit='nacht']) .fern-unten {
+		stop-color: var(--n-fern-unten);
+	}
+	:global(:root[data-tageszeit='nacht']) .wald-fern,
+	:global(:root[data-tageszeit='nacht']) .gehoelz {
+		fill: var(--n-wald-fern);
+	}
+	:global(:root[data-tageszeit='nacht']) .mitte {
+		fill: var(--n-mitte);
+	}
+	:global(:root[data-tageszeit='nacht']) .bau-fern {
+		fill: var(--n-bau-fern);
+	}
+	:global(:root[data-tageszeit='nacht']) .dach-fern {
+		fill: var(--n-dach-fern);
+	}
+	:global(:root[data-tageszeit='nacht']) .bau {
+		fill: var(--n-bau);
+	}
+	:global(:root[data-tageszeit='nacht']) .bau-licht {
+		fill: var(--n-bau-licht);
+	}
+	:global(:root[data-tageszeit='nacht']) .dach,
+	:global(:root[data-tageszeit='nacht']) .tuer {
+		fill: var(--n-dach);
+	}
+	:global(:root[data-tageszeit='nacht']) .dach-licht {
+		fill: var(--n-dach-licht);
+	}
+	:global(:root[data-tageszeit='nacht']) .tanne,
+	:global(:root[data-tageszeit='nacht']) .baum {
+		fill: var(--n-gruen);
+	}
+	:global(:root[data-tageszeit='nacht']) .tanne-licht,
+	:global(:root[data-tageszeit='nacht']) .baum-licht {
+		fill: var(--n-gruen-licht);
+	}
+	:global(:root[data-tageszeit='nacht']) .baum-schatten {
+		fill: var(--n-gruen-schatten);
+	}
+	:global(:root[data-tageszeit='nacht']) .stamm {
+		fill: var(--n-stamm);
+	}
+	:global(:root[data-tageszeit='nacht']) .vorne {
+		fill: var(--n-vorne);
+	}
+	:global(:root[data-tageszeit='nacht']) .weg {
+		fill: var(--n-weg);
+	}
+	:global(:root[data-tageszeit='nacht']) .uhr {
+		fill: #dfe4f2;
+	}
+	:global(:root[data-tageszeit='nacht']) .kreuz,
+	:global(:root[data-tageszeit='nacht']) .mast,
+	:global(:root[data-tageszeit='nacht']) .zaun,
+	:global(:root[data-tageszeit='nacht']) .gras {
+		stroke: var(--n-linie);
+	}
+	/* Mondlicht auf den Kämmen: feine helle Kante statt grellem Strich. */
+	:global(:root[data-tageszeit='nacht']) .kante {
+		stroke: #c3cde6;
 		opacity: 0.35;
 	}
-	:global(:root[data-tageszeit='nacht']) .sonne {
-		fill: #f1efe2;
-	}
 	:global(:root[data-tageszeit='nacht']) .fenster {
-		fill: var(--szene-fenster);
+		fill: #ffd98a;
 	}
 	:global(:root[data-tageszeit='nacht']) .laternenschein {
 		r: 34px;
-	}
-	:global(:root[data-tageszeit='nacht']) .kante {
-		opacity: 0.25;
 	}
 	@media print {
 		.kulisse {
