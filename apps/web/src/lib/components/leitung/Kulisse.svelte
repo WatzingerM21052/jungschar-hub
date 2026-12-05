@@ -126,6 +126,14 @@
 
 	/* Weg zum Pfarrheim mit Laternen. */
 	const WEG = 'M630 300C648 284 654 272 652 262H676C682 272 690 286 706 300Z';
+	/* Sterne nur nachts (Landschafts-Runde Paket 2, 5.12.). */
+	const STERNE = Array.from({ length: 34 }, (_, i) => {
+		const x = (i * 211 + 37) % 1440;
+		const y = 18 + ((i * 53) % 110);
+		const r = i % 6 === 0 ? 1.7 : 1;
+		return `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+	}).join('');
+
 	const LATERNEN = [
 		{ mast: 'M614 266V236', lampe: 'M609 238h10l-2 -8h-6Z', x: 614, y: 234 },
 		{ mast: 'M722 268V238', lampe: 'M717 240h10l-2 -8h-6Z', x: 722, y: 236 }
@@ -176,10 +184,19 @@
 				<stop offset="0" stop-color="#dfecea" />
 				<stop offset="1" stop-color="#e8f1ef" />
 			</linearGradient>
+			<linearGradient id="kulisse-nachthimmel" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stop-color="#8c9cc2" />
+				<stop offset="0.55" stop-color="#a7b3d1" />
+				<stop offset="1" stop-color="#bfc8de" />
+			</linearGradient>
 		</defs>
-		<!-- Abendsonne hinter den Bergen -->
-		<circle cx="1210" cy="150" r="140" fill="url(#kulisse-schein)" />
+		<!-- Nachthimmel nur im Band; nach oben läuft er über die Maske in den Seitengrund aus. -->
+		<rect class="nachthimmel" width="1440" height="300" fill="url(#kulisse-nachthimmel)" />
+		<path class="sterne" d={STERNE} />
+		<!-- Abendsonne hinter den Bergen, nachts der Mond -->
+		<circle class="schein" cx="1210" cy="150" r="140" fill="url(#kulisse-schein)" />
 		<circle class="sonne" cx="1210" cy="150" r="28" />
+		<circle class="mondschatten" cx="1221" cy="142" r="26" />
 
 		<path class="alpen" d={ALPEN} />
 		<path class="schnee" d={SCHNEE} />
@@ -251,7 +268,7 @@
 		<path class="kante" d={vorne.kante} />
 		<path class="weg" d={WEG} />
 		{#each LATERNEN as l (l.x)}
-			<circle cx={l.x} cy={l.y} r="16" fill="url(#kulisse-licht)" />
+			<circle class="laternenschein" cx={l.x} cy={l.y} r="16" fill="url(#kulisse-licht)" />
 			<path class="mast" d={l.mast} />
 			<path class="fenster" d={l.lampe} />
 		{/each}
@@ -389,6 +406,51 @@
 	.gras {
 		stroke: color-mix(in oklab, #b0ccc7, var(--szene-ton) var(--szene-anteil));
 		stroke-width: 1.8;
+	}
+	/*
+	 * Nacht (Landschafts-Runde Paket 2, 5.12.): Nur das Band wird dunkel –
+	 * Nachthimmel, Sterne, Mond statt Sonne, das Dorf als blaue Silhouette,
+	 * Fenster und Laternen leuchten. Der Seitengrund darüber bleibt hell.
+	 */
+	.nachthimmel,
+	.sterne,
+	.mondschatten {
+		opacity: 0;
+		transition: opacity 2s ease;
+	}
+	.sterne {
+		fill: #fffbe9;
+	}
+	.mondschatten {
+		fill: #93a2c6;
+	}
+	:global(:root[data-tageszeit='nacht']) .kulisse {
+		--szene-ton: #2c3d63;
+		--szene-anteil: 46%;
+	}
+	:global(:root[data-tageszeit='nacht']) .nachthimmel {
+		opacity: 1;
+	}
+	:global(:root[data-tageszeit='nacht']) .sterne {
+		opacity: 0.85;
+	}
+	:global(:root[data-tageszeit='nacht']) .mondschatten {
+		opacity: 1;
+	}
+	:global(:root[data-tageszeit='nacht']) .schein {
+		opacity: 0.35;
+	}
+	:global(:root[data-tageszeit='nacht']) .sonne {
+		fill: #f1efe2;
+	}
+	:global(:root[data-tageszeit='nacht']) .fenster {
+		fill: var(--szene-fenster);
+	}
+	:global(:root[data-tageszeit='nacht']) .laternenschein {
+		r: 34px;
+	}
+	:global(:root[data-tageszeit='nacht']) .kante {
+		opacity: 0.25;
 	}
 	@media print {
 		.kulisse {
