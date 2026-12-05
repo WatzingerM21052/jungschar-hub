@@ -1,18 +1,14 @@
 <script lang="ts">
-	import { arbeitsjahrBeginn } from '#lib/gruppe/anwesenheitJahr.ts';
 	import { asset, resolve } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
-	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
-	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
-	import Zeitstreifen from '#lib/components/gruppe/Zeitstreifen.svelte';
 	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit, mehrzahl } from '#lib/format.ts';
+	import { arbeitsjahrBeginn } from '#lib/gruppe/anwesenheitJahr.ts';
 	import {
 		geburtstageBald,
 		letzteStunden,
@@ -21,29 +17,36 @@
 		zeitstreifen
 	} from '#lib/gruppe/ueberblick.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
-	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 
 	/*
-	 * Überblick der Gruppe (Entwurf „Gruppe A“, User 30.11.): oben der
-	 * Zeitstreifen der nächsten zwei Wochen, dann die nächste Gruppenstunde,
-	 * „Unsere Kinder“ mit Punkten für die letzten vier Gruppenstunden, daneben
-	 * „Gerade wichtig“ (nur wenn etwas ansteht) und die Abzeichen des
-	 * Arbeitsjahres. Die Erklärung der Punkte steht hinter ⓘ.
+	 * Überblick der Gruppe als Lagebild (Entwurf 5.12., User: „Überblick
+	 * entdoppeln“): Er zeigt, was ansteht, und führt in die Reiter. Keine
+	 * Liste, die ein Reiter schon hat (die Kinderliste steht unter „Kinder“,
+	 * die Punkte unter „Anwesenheit“, die Abzeichen unter „Abzeichen“).
+	 *
+	 * - Stundenkarte: nächste Gruppenstunde mit Szene, darin die nächsten zwei
+	 *   Wochen als Tagesleiste (Termin öffnet die Details, dort auch Absagen).
+	 * - Gerade wichtig: nur wenn etwas ansteht, je Zeile ein Handlungswort.
+	 * - Vier Kacheln als Wegweiser, je eine Zahl mit kleiner Grafik.
+	 * - Zuletzt in der Gruppe: drei jüngste Ereignisse aus vorhandenen Daten
+	 *   (Anwesenheit, Abzeichen, Aufnahmen), Kinder nur mit Vorname + Initial.
 	 */
 	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen';
 	let {
 		gruppe,
 		heute,
-		offenAufnehmen = 0,
+		aufnehmen,
 		onteil
 	}: {
 		gruppe: Verwaltungsgruppe;
 		heute: string;
-		offenAufnehmen?: number;
+		/** Offene Anfragen, nur wenn man die Gruppe verwalten darf (sonst keine Kachel). */
+		aufnehmen?: { neu: number; wechsel: number };
 		onteil: (teil: Teil) => void;
 	} = $props();
 
+	const uid = $props.id();
 	const kinder = $derived(kinderDerGruppe(gruppe.id));
 	const namen = $derived(anzeigeNamen(kinder));
 	const tage = $derived(zeitstreifen(demo.termine, gruppe.id, heute));
@@ -56,36 +59,121 @@
 			: stundeOhneAnwesenheit(demo.termine, demo.anwesenheit, gruppe.id, heute)
 	);
 	const geburtstage = $derived(geburtstageBald(kinder, heute));
-	const geburtstagVon = $derived(new Map(geburtstage.map((g) => [g.kindId, g])));
-	const wichtig = $derived(
-		(ohneAnwesenheit ? 1 : 0) + (offenAufnehmen > 0 ? 1 : 0) + geburtstage.length
-	);
+	const geburtstagsTage = $derived(new Set(geburtstage.map((g) => g.tag)));
+	const offen = $derived(aufnehmen ? aufnehmen.neu + aufnehmen.wechsel : 0);
+	const wichtig = $derived((ohneAnwesenheit ? 1 : 0) + (offen > 0 ? 1 : 0) + geburtstage.length);
 
-	// Arbeitsjahr ab 1. September (wie Jahreswechsel und Pass).
-	const jahrBeginn = $derived(arbeitsjahrBeginn(heute));
-	const abzeichen = $derived.by(() => {
-		const anzahl: Record<string, number> = {};
-		for (const k of kinder)
-			for (const a of demo.abzeichen[k.id] ?? [])
-				if (a.datum >= jahrBeginn) anzahl[a.id] = (anzahl[a.id] ?? 0) + 1;
-		return Object.entries(anzahl).flatMap(([id, n]) => {
-			const art = demo.abzeichenKatalog.find((x) => x.id === id);
-			return art ? [{ art, n }] : [];
-		});
+	/* Datum und Text */
+	const alsDatum = (tag: string) => new Date(`${tag.slice(0, 10)}T12:00`);
+	const tageBis = (tag: string) =>
+		Math.round((alsDatum(tag).getTime() - alsDatum(heute).getTime()) / 86_400_000);
+	const WOCHENTAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+	const monatKurz = new Intl.DateTimeFormat('de-AT', { month: 'short' });
+	const langDatum = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long'
 	});
-
-	const tagKurz = new Intl.DateTimeFormat('de-AT', {
+	const kurzDatum = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
 		day: 'numeric',
 		month: 'short'
 	});
-	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'long' });
-	const alsDatum = (tag: string) => new Date(`${tag.slice(0, 10)}T12:00`);
 	function wannText(tag: string): string {
-		if (tag === heute) return 'heute';
-		return `am ${wochentag.format(alsDatum(tag))}`;
+		const t = tageBis(tag);
+		if (t === 0) return 'heute';
+		if (t === 1) return 'morgen';
+		return `in ${t} Tagen`;
 	}
+	const ohneGruppe = (titel: string) =>
+		titel.endsWith(` ${gruppe.name}`) ? titel.slice(0, -gruppe.name.length - 1) : titel;
+	const isoTag = (zeit: number) => {
+		const d = new Date(zeit);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	};
+	const kurzName = (voll?: string) => {
+		if (!voll) return 'Ein Kind';
+		const teile = voll.split(' ');
+		const nach = teile.length > 1 ? teile.at(-1) : undefined;
+		return nach ? `${teile[0]} ${nach.slice(0, 1)}.` : teile[0];
+	};
 
+	/* Kachel Anwesenheit: Kinder je Stunde der letzten (bis zu vier) Stunden. */
+	const kinderIds = $derived(new Set(kinder.map((k) => k.id)));
+	const proStunde = $derived(
+		stunden.map((s) => (demo.anwesenheit[s.id] ?? []).filter((id) => kinderIds.has(id)).length)
+	);
+	const schnitt = $derived(
+		proStunde.length ? Math.round(proStunde.reduce((a, b) => a + b, 0) / proStunde.length) : 0
+	);
+	const balkenMax = $derived(Math.max(1, kinder.length, ...proStunde));
+
+	/* Kachel Abzeichen: Arbeitsjahr ab 1. September. */
+	const jahrBeginn = $derived(arbeitsjahrBeginn(heute));
+	type Vergabe = { id: string; datum: string; n: number };
+	const vergaben = $derived.by((): Vergabe[] => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
+		const je = new Map<string, Vergabe>();
+		for (const k of kinder)
+			for (const a of demo.abzeichen[k.id] ?? []) {
+				if (a.datum < jahrBeginn) continue;
+				const schluessel = `${a.id}|${a.datum}`;
+				const v = je.get(schluessel) ?? { id: a.id, datum: a.datum, n: 0 };
+				v.n++;
+				je.set(schluessel, v);
+			}
+		return [...je.values()].sort((a, b) => b.datum.localeCompare(a.datum));
+	});
+	const abzeichenSumme = $derived(vergaben.reduce((a, v) => a + v.n, 0));
+	const artVon = (id: string) => demo.abzeichenKatalog.find((x) => x.id === id);
+	const letzteArt = $derived(vergaben[0] ? artVon(vergaben[0].id) : undefined);
+
+	/* Zuletzt in der Gruppe: nur Ereignisse mit vorhandenen Daten. */
+	type Ereignis = {
+		id: string;
+		tag: string;
+		art: 'anwesenheit' | 'abzeichen' | 'aufnahme';
+		titel: string;
+		zusatz: string;
+	};
+	const ereignisse = $derived.by((): Ereignis[] => {
+		const liste: Ereignis[] = stunden.map((s, i) => ({
+			id: `a-${s.id}`,
+			tag: s.start.slice(0, 10),
+			art: 'anwesenheit',
+			titel: 'Anwesenheit eingetragen',
+			zusatz: `${mehrzahl(proStunde[i], 'Kind', 'Kinder')} da`
+		}));
+		for (const v of vergaben) {
+			const art = artVon(v.id);
+			if (!art) continue;
+			liste.push({
+				id: `z-${v.id}-${v.datum}`,
+				tag: v.datum,
+				art: 'abzeichen',
+				titel: art.titel,
+				zusatz: `an ${mehrzahl(v.n, 'Kind', 'Kinder')}`
+			});
+		}
+		for (const e of demo.protokoll) {
+			const neu = e.aktion === 'anmeldung-bestaetigt' && (e.gruppeIds ?? []).includes(gruppe.id);
+			const wechsel = e.aktion === 'wechsel-angenommen' && e.gruppeId === gruppe.id;
+			if (!neu && !wechsel) continue;
+			liste.push({
+				id: `p-${e.id}`,
+				tag: isoTag(e.zeit),
+				art: 'aufnahme',
+				titel: `${kurzName(e.kindName)} ${neu ? 'aufgenommen' : 'gewechselt'}`,
+				zusatz: neu ? 'neu in der Gruppe' : 'aus einer anderen Gruppe'
+			});
+		}
+		return liste
+			.filter((e) => e.tag <= heute)
+			.sort((a, b) => b.tag.localeCompare(a.tag))
+			.slice(0, 3);
+	});
+
+	/* Termin-Details (dort auch Absagen und Bearbeiten). */
 	let detail = $state<KalenderTermin | null>(null);
 	let detailOffen = $state(false);
 	function oeffnen(t: KalenderTermin) {
@@ -98,194 +186,307 @@
 </script>
 
 <div class="raum">
-	<section class="streifen-bereich" aria-labelledby="streifen-titel">
-		<h2 class="unsichtbar" id="streifen-titel">Die nächsten zwei Wochen</h2>
-		<Zeitstreifen
-			{tage}
-			{heute}
-			gruppeId={gruppe.id}
-			kurz={(titel) =>
-				titel.endsWith(` ${gruppe.name}`) ? titel.slice(0, -gruppe.name.length - 1) : titel}
-			onoeffnen={oeffnen}
-		/>
-	</section>
-
-	<div class="spalten">
-		<div class="haupt">
-			<section class="naechste" aria-labelledby="naechste-titel">
+	<section class="held" aria-labelledby="held-{uid}">
+		<div class="held-oben">
+			<svg
+				class="szene"
+				viewBox="0 0 760 170"
+				preserveAspectRatio="xMaxYMax slice"
+				aria-hidden="true"
+			>
+				<circle class="gestirn" cx="650" cy="44" r="20" />
+				<path class="huegel-1" d="M0 128 C120 100 230 118 340 104 S560 86 760 110 V170 H0z" />
+				<g class="haus">
+					<rect x="528" y="76" width="88" height="56" rx="3" />
+					<path d="M518 78 L572 46 L626 78z" />
+					<rect x="596" y="34" width="14" height="42" />
+					<path d="M592 36 L603 16 L614 36z" />
+					<path d="M448 132 l11-34 11 34z" />
+					<path d="M470 132 l8-24 8 24z" />
+					<path d="M680 134 l10-30 10 30z" />
+				</g>
+				<g class="fenster">
+					<rect x="542" y="92" width="12" height="14" rx="2" />
+					<rect x="564" y="92" width="12" height="14" rx="2" />
+					<rect x="586" y="92" width="12" height="14" rx="2" />
+				</g>
+				<path class="huegel-2" d="M0 146 C150 130 300 142 450 132 S650 124 760 138 V170 H0z" />
+			</svg>
+			<div class="held-kopf">
 				{#if naechste}
-					<Datumsmarke datum={naechste.start} />
-					<div class="naechste-text">
-						<h2 class="ueberzeile" id="naechste-titel">
-							{naechste.start.slice(0, 10) === heute ? 'Heute' : 'Nächste Gruppenstunde'}
+					<span class="kalenderblatt" aria-hidden="true">
+						<span class="kb-wt">{WOCHENTAGE[alsDatum(naechste.start).getDay()]}</span>
+						<span class="kb-zahl">{Number(naechste.start.slice(8, 10))}</span>
+						<span class="kb-monat">{monatKurz.format(alsDatum(naechste.start))}</span>
+					</span>
+					<div class="held-text">
+						<h2 class="ueberzeile" id="held-{uid}">
+							{tageBis(naechste.start) === 0
+								? 'Heute Gruppenstunde'
+								: `Nächste Gruppenstunde · ${wannText(naechste.start)}`}
 						</h2>
 						<button
 							type="button"
-							class="naechste-titel"
+							class="held-titel"
 							aria-haspopup="dialog"
 							onclick={() => oeffnen(naechste)}>{naechste.titel}</button
 						>
-						<p class="naechste-info">
-							{#if naechsteAbgesagt}<span class="abgesagt">Abgesagt</span>{/if}
+						<p class="held-info">
+							<span class="unsichtbar">{langDatum.format(alsDatum(naechste.start))}, </span>
 							{formatUhrzeit(naechste.start)}{naechste.ende
 								? `–${formatUhrzeit(naechste.ende)}`
-								: ''} · {naechste.ort}{naechste.hinweis ? ` · ${naechste.hinweis}` : ''}
+								: ''} ·
+							{naechste.ort}{naechste.hinweis ? ` · ${naechste.hinweis}` : ''}
 						</p>
+						{#if naechsteAbgesagt}<span class="abgesagt">Abgesagt</span>{/if}
 					</div>
 				{:else}
-					<div class="naechste-text">
-						<h2 class="ueberzeile" id="naechste-titel">Nächste Gruppenstunde</h2>
-						<p class="naechste-info">Noch nichts geplant.</p>
+					<div class="held-text">
+						<h2 class="ueberzeile" id="held-{uid}">Nächste Gruppenstunde</h2>
+						<p class="held-titel ruhig-titel">Noch nichts geplant</p>
 					</div>
-					{#if !glRechtFehlt('planen')}
-						<a class="knopf-link" href="{resolve('/kalender')}?neu">Termin anlegen</a>
-					{/if}
 				{/if}
-			</section>
-
-			<section class="kinder-bereich" aria-labelledby="kinder-titel">
-				<div class="titelzeile">
-					<h2 id="kinder-titel">Unsere Kinder</h2>
-					<span class="anzahl">{kinder.length}</span>
-					{#if stunden.length}
-						<Erklaerung
-							titel="Punkte bei den Kindern"
-							text="Die Punkte zeigen die letzten {stunden.length === 1
-								? 'Gruppenstunde'
-								: `${stunden.length} Gruppenstunden`} mit eingetragener Anwesenheit, die älteste links. Gefüllt heißt: war da. Leer heißt: war nicht da."
-						/>
-					{/if}
-				</div>
-				{#if kinder.length}
-					<ul class="kinder">
-						{#each kinder as kind (kind.id)}
-							{@const gb = geburtstagVon.get(kind.id)}
-							{@const allergie =
-								kind.notfall.allergene.length > 0 && gesundheitGueltig(kind.einwilligung, heute)}
-							<li>
-								<a class="kind" href={resolve('/leitung/gruppe/[kind]', { kind: kind.id })}>
-									<Namensmarke
-										vorname={namen.get(kind.id) ?? kind.vorname}
-										groesse={40}
-										mitName={false}
-									/>
-									<span class="kind-text">
-										<span class="name">{namen.get(kind.id)}</span>
-										{#if gb}
-											<span class="zusatz fest">
-												<Icon name="sparkles" groesse="0.95em" />wird {gb.alter}, {wannText(gb.tag)}
-											</span>
-										{/if}
-									</span>
-									{#if allergie}
-										<span class="allergie" title="Allergie hinterlegt"
-											><Icon name="heart-pulse" groesse={16} /><span class="unsichtbar"
-												>Allergie hinterlegt</span
-											></span
-										>
-									{/if}
-									{#if stunden.length}
-										<span class="punkte">
-											{#each stunden as s (s.id)}
-												{@const da = (demo.anwesenheit[s.id] ?? []).includes(kind.id)}
-												<i class="punkt" class:da aria-hidden="true"></i>
-											{/each}
-											<span class="unsichtbar"
-												>war bei {stunden.filter((s) =>
-													(demo.anwesenheit[s.id] ?? []).includes(kind.id)
-												).length} von {stunden.length} Gruppenstunden</span
-											>
-										</span>
-									{/if}
-								</a>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="ruhig">In dieser Gruppe ist noch kein Kind.</p>
+			</div>
+			<div class="held-knoepfe">
+				{#if naechste}
+					<button type="button" class="held-knopf haupt" onclick={() => oeffnen(naechste)}
+						>Termin öffnen</button
+					>
 				{/if}
-			</section>
+				{#if !glRechtFehlt('planen')}
+					<a class="held-knopf" href="{resolve('/kalender')}?neu">Termin anlegen</a>
+				{/if}
+			</div>
 		</div>
 
-		<aside class="seite" aria-label="Zur Gruppe">
-			{#if wichtig > 0}
-				<section class="karte-seite wichtig" aria-labelledby="wichtig-titel">
-					<h2 id="wichtig-titel">Gerade wichtig</h2>
-					<ul class="wichtig-liste">
-						{#if ohneAnwesenheit}
-							<li>
-								<button type="button" class="wichtig-zeile" onclick={() => onteil('anwesenheit')}>
-									<span class="symbol warn" aria-hidden="true"
-										><Icon name="clipboard-list" groesse={18} /></span
-									>
-									<span
-										><b>Anwesenheit fehlt</b><br /><span class="leise"
-											>{ohneAnwesenheit.titel}, {tagKurz.format(
-												alsDatum(ohneAnwesenheit.start)
-											)}</span
-										></span
-									>
-									<Icon name="chevron-right" groesse="1em" />
-								</button>
-							</li>
+		<div class="leiste">
+			<div class="leiste-kopf">
+				<h3 id="leiste-{uid}">Die nächsten zwei Wochen</h3>
+				<span class="legende" aria-hidden="true">
+					<span><i class="l-stunde"></i>Termin</span>
+					<span><i class="l-feiertag"></i>Feiertag</span>
+					{#if geburtstage.length}<span><i class="l-geburtstag"></i>Geburtstag</span>{/if}
+				</span>
+			</div>
+			<ol class="tage" aria-label="Die nächsten {tage.length} Tage">
+				{#each tage as t (t.tag)}
+					{@const erster = t.termine[0]}
+					{@const datum = alsDatum(t.tag)}
+					{@const istHeute = t.tag === heute}
+					<li
+						class="tag"
+						class:heute={istHeute}
+						class:wochenende={[0, 6].includes(datum.getDay())}
+						aria-current={istHeute ? 'date' : undefined}
+					>
+						<span class="wt" aria-hidden="true"
+							>{istHeute
+								? 'heute'
+								: t.monatsbeginn
+									? monatKurz.format(datum)
+									: WOCHENTAGE[datum.getDay()]}</span
+						>
+						{#if erster}
+							<button
+								type="button"
+								class="zahl mit"
+								class:naechste={erster.id === naechste?.id}
+								class:abgesagt={demo.abgesagt.includes(erster.id)}
+								aria-haspopup="dialog"
+								aria-label="{ohneGruppe(erster.titel)} um {formatUhrzeit(
+									erster.start
+								)}, {langDatum.format(datum)}{t.termine.length > 1
+									? ` und ${t.termine.length - 1} weitere`
+									: ''}"
+								onclick={() => oeffnen(erster)}>{datum.getDate()}</button
+							>
+						{:else}
+							<span class="zahl" class:feiertag={!!t.feiertag} title={t.feiertag}
+								>{datum.getDate()}</span
+							>
 						{/if}
-						{#if offenAufnehmen > 0}
-							<li>
-								<button type="button" class="wichtig-zeile" onclick={() => onteil('aufnehmen')}>
-									<span class="symbol" aria-hidden="true"><Icon name="users" groesse={18} /></span>
-									<span
-										><b>{mehrzahl(offenAufnehmen, 'Anfrage', 'Anfragen')}</b><br /><span
-											class="leise">{offenAufnehmen === 1 ? 'wartet' : 'warten'} auf euch</span
-										></span
-									>
-									<Icon name="chevron-right" groesse="1em" />
-								</button>
-							</li>
-						{/if}
-						{#each geburtstage as g (g.kindId)}
-							<li class="wichtig-zeile still">
-								<span class="symbol fest" aria-hidden="true"
-									><Icon name="sparkles" groesse={18} /></span
-								>
-								<span
-									><b>{namen.get(g.kindId)}</b> wird {g.alter}<br /><span class="leise"
-										>{g.tag === heute ? 'heute' : tagKurz.format(alsDatum(g.tag))}</span
-									></span
-								>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
+						{#if geburtstagsTage.has(t.tag)}<i class="punkt-geburtstag" aria-hidden="true"></i>{/if}
+						<span class="unsichtbar"
+							>{istHeute ? 'Heute, ' : ''}{langDatum.format(datum)}{t.feiertag
+								? `, ${t.feiertag}`
+								: ''}{erster ? '' : ', nichts geplant'}{geburtstagsTage.has(t.tag)
+								? ', Geburtstag'
+								: ''}</span
+						>
+					</li>
+				{/each}
+			</ol>
+		</div>
+	</section>
 
-			<section class="karte-seite abzeichen-bereich" aria-labelledby="abzeichen-titel">
-				<h2 id="abzeichen-titel">Abzeichen in diesem Arbeitsjahr</h2>
-				{#if abzeichen.length}
-					<ul class="abzeichen">
-						{#each abzeichen as { art, n } (art.id)}
-							<li>
-								<img
-									src={asset(abzeichenBild(art.motiv ?? art.id))}
-									alt=""
-									width="44"
-									height="44"
-								/>
-								<span
-									><b>{art.titel}</b><br /><span class="leise">{mehrzahl(n, 'Kind', 'Kinder')}</span
-									></span
-								>
-							</li>
-						{/each}
-					</ul>
+	{#if wichtig > 0}
+		<section class="wichtig" aria-labelledby="wichtig-{uid}">
+			<div class="titelzeile">
+				<h2 id="wichtig-{uid}">Gerade wichtig</h2>
+				<span class="leise">{mehrzahl(wichtig, 'Sache', 'Sachen')}</span>
+			</div>
+			<ul class="wichtig-liste">
+				{#if ohneAnwesenheit}
+					<li>
+						<button type="button" class="wichtig-zeile rot" onclick={() => onteil('anwesenheit')}>
+							<span class="symbol" aria-hidden="true"
+								><Icon name="clipboard-list" groesse={20} /></span
+							>
+							<span class="wz-text"
+								><b>Anwesenheit fehlt</b><span class="leise"
+									>{ohneGruppe(ohneAnwesenheit.titel)}, {kurzDatum.format(
+										alsDatum(ohneAnwesenheit.start)
+									)}</span
+								></span
+							>
+							<span class="tun">Eintragen</span>
+						</button>
+					</li>
+				{/if}
+				{#if aufnehmen && offen > 0}
+					<li>
+						<button type="button" class="wichtig-zeile ocker" onclick={() => onteil('aufnehmen')}>
+							<span class="symbol" aria-hidden="true"><Icon name="mail" groesse={20} /></span>
+							<span class="wz-text"
+								><b>{mehrzahl(offen, 'Anfrage', 'Anfragen')}</b><span class="leise"
+									>{offen === 1 ? 'wartet' : 'warten'} auf euch</span
+								></span
+							>
+							<span class="tun">Ansehen</span>
+						</button>
+					</li>
+				{/if}
+				{#each geburtstage as g (g.kindId)}
+					<li class="wichtig-zeile petrol still">
+						<span class="symbol" aria-hidden="true"><Icon name="sparkles" groesse={20} /></span>
+						<span class="wz-text"
+							><b>{namen.get(g.kindId)} wird {g.alter}</b><span class="leise"
+								>{g.tag === heute ? 'heute' : `am ${langDatum.format(alsDatum(g.tag))}`}</span
+							></span
+						>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	<section class="kacheln" aria-label="Die Gruppe auf einen Blick">
+		<button type="button" class="kachel" onclick={() => onteil('kinder')}>
+			<span class="k-titel">Kinder</span>
+			<span class="k-zahl">{kinder.length}</span>
+			<span class="k-bild stapel" aria-hidden="true">
+				{#each kinder.slice(0, 4) as k, i (k.id)}
+					<Namensmarke
+						vorname={namen.get(k.id) ?? k.vorname}
+						farbe="var(--farbe-kind-{(i % 3) + 1})"
+						groesse={26}
+						mitName={false}
+					/>
+				{/each}
+				{#if kinder.length > 4}<span class="mehr">+{kinder.length - 4}</span>{/if}
+			</span>
+			<span class="k-weiter">Kinder <Icon name="chevron-right" groesse="1em" /></span>
+		</button>
+
+		<button type="button" class="kachel" onclick={() => onteil('anwesenheit')}>
+			<span class="k-titel">Anwesenheit</span>
+			{#if proStunde.length}
+				<span class="k-zahl"
+					>{schnitt}<small>{` von ${kinder.length}`}</small><span class="unsichtbar">
+						im Schnitt</span
+					></span
+				>
+				<span
+					class="k-bild balken"
+					role="img"
+					aria-label="Letzte {mehrzahl(
+						proStunde.length,
+						'Gruppenstunde',
+						'Gruppenstunden'
+					)}: {proStunde.join(', ')} Kinder da"
+				>
+					{#each proStunde as n, i (stunden[i].id)}
+						<i
+							class:letzte={i === proStunde.length - 1}
+							style:height="{Math.max(12, (n / balkenMax) * 100)}%"
+						></i>
+					{/each}
+				</span>
+			{:else}
+				<span class="k-zahl leer">–</span>
+				<span class="k-bild leise klein">noch nichts eingetragen</span>
+			{/if}
+			<span class="k-weiter">Anwesenheit <Icon name="chevron-right" groesse="1em" /></span>
+		</button>
+
+		<button type="button" class="kachel" onclick={() => onteil('abzeichen')}>
+			<span class="k-titel">Abzeichen</span>
+			<span class="k-zahl">{abzeichenSumme}<small>&#32;vergeben</small></span>
+			<span class="k-bild">
+				{#if letzteArt}
+					<img
+						src={asset(abzeichenBild(letzteArt.motiv ?? letzteArt.id))}
+						alt=""
+						width="28"
+						height="28"
+					/>
+					<span class="leise klein">zuletzt {letzteArt.titel}</span>
 				{:else}
-					<p class="ruhig">Seit September noch keine.</p>
+					<span class="leise klein">seit September noch keine</span>
 				{/if}
-				{#if !glRechtFehlt('abzeichen')}
-					<Knopf onclick={() => onteil('abzeichen')}>Abzeichen vergeben</Knopf>
-				{/if}
-			</section>
-		</aside>
-	</div>
+			</span>
+			<span class="k-weiter">Abzeichen <Icon name="chevron-right" groesse="1em" /></span>
+		</button>
+
+		{#if aufnehmen}
+			<button
+				type="button"
+				class="kachel"
+				class:offen={offen > 0}
+				onclick={() => onteil('aufnehmen')}
+			>
+				<span class="k-titel">Aufnehmen</span>
+				<span class="k-zahl">{offen}<small>{offen === 1 ? ' wartet' : ' warten'}</small></span>
+				<span class="k-bild">
+					{#if offen}
+						{#if aufnehmen.neu}<span class="marke ocker">{aufnehmen.neu} neu</span>{/if}
+						{#if aufnehmen.wechsel}<span class="marke petrol">{aufnehmen.wechsel} Wechsel</span
+							>{/if}
+					{:else}
+						<span class="leise klein">alles erledigt</span>
+					{/if}
+				</span>
+				<span class="k-weiter">Aufnehmen <Icon name="chevron-right" groesse="1em" /></span>
+			</button>
+		{/if}
+	</section>
+
+	{#if ereignisse.length}
+		<section class="zuletzt" aria-labelledby="zuletzt-{uid}">
+			<h3 id="zuletzt-{uid}">Zuletzt in der Gruppe</h3>
+			<ul>
+				{#each ereignisse as e (e.id)}
+					<li>
+						<span class="z-symbol {e.art}" aria-hidden="true"
+							><Icon
+								name={e.art === 'anwesenheit'
+									? 'check'
+									: e.art === 'abzeichen'
+										? 'bookmark'
+										: 'user-check'}
+								groesse={16}
+							/></span
+						>
+						<span class="z-text"
+							><b>{e.titel}</b><span class="leise"
+								>{kurzDatum.format(alsDatum(e.tag))} · {e.zusatz}</span
+							></span
+						>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </div>
 
 {#if detailAktuell}
@@ -296,46 +497,39 @@
 
 <style>
 	.raum {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-4);
-		min-width: 0;
-	}
-	.spalten {
 		display: grid;
 		gap: var(--abstand-4);
-		align-items: start;
+		min-width: 0;
+		grid-template-areas: 'held' 'wichtig' 'kacheln' 'zuletzt';
 	}
 	@media (min-width: 960px) {
-		.spalten {
-			grid-template-columns: minmax(0, 1fr) 320px;
-		}
-	}
-	/* Handy: eine Spalte, „Gerade wichtig“ gleich nach der nächsten Stunde. */
-	@media (max-width: 959px) {
-		.spalten,
-		.spalten > .haupt,
-		.spalten > .seite {
-			display: contents;
-		}
-		.naechste {
-			order: 1;
+		.raum {
+			grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+			grid-template-areas:
+				'held wichtig'
+				'held zuletzt'
+				'kacheln zuletzt';
+			grid-template-rows: auto auto 1fr;
+			align-items: start;
+			column-gap: var(--abstand-5);
 		}
 		.wichtig {
-			order: 2;
-		}
-		.kinder-bereich {
-			order: 3;
-		}
-		.abzeichen-bereich {
-			order: 4;
+			align-self: start;
 		}
 	}
-	.haupt,
-	.seite {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-4);
+	.held {
+		grid-area: held;
+	}
+	.wichtig {
+		grid-area: wichtig;
+	}
+	.kacheln {
+		grid-area: kacheln;
+	}
+	.zuletzt {
+		grid-area: zuletzt;
+	}
+	section {
 		min-width: 0;
 	}
 	h2 {
@@ -344,251 +538,622 @@
 		font-weight: 400;
 		font-size: var(--text-h3);
 	}
-
-	/* Nächste Gruppenstunde: schlank, eine Zeile Info. */
-	.naechste {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		padding: var(--abstand-3) var(--abstand-4);
-		border-radius: var(--radius-gross);
-		background: var(--flaeche);
-		border: 1px solid var(--farbe-linie);
-		border-left: 4px solid var(--farbe-ocker);
-	}
-	.naechste-text {
-		flex: 1;
-		min-width: 0;
-	}
-	.ueberzeile {
-		font-family: inherit;
-		font-size: var(--text-etikett);
+	h3 {
+		margin: 0;
+		font-size: var(--text-ueberzeile);
 		font-weight: 700;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--text-leise);
 	}
-	.naechste-titel {
-		all: unset;
-		display: block;
-		font-family: var(--schrift-anzeige);
-		font-size: var(--text-h3);
-		line-height: 1.25;
-		cursor: pointer;
-		overflow-wrap: anywhere;
-	}
-	.naechste-titel:hover {
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-	.naechste-titel:focus-visible {
-		outline: 3px solid var(--akzent);
-		outline-offset: 2px;
-		border-radius: 4px;
-	}
-	.naechste-info {
-		margin: 2px 0 0;
-		font-size: var(--text-klein);
+	.leise {
 		color: var(--text-leise);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
-	.abgesagt {
-		margin-right: var(--abstand-1);
-		padding: 1px var(--abstand-2);
-		border-radius: var(--radius-pille);
-		background: var(--warnung-flaeche);
-		color: var(--warnung);
-		font-weight: 700;
-	}
-	.knopf-link {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		font-weight: 700;
+	.klein {
+		font-size: var(--text-klein);
 	}
 
-	/* Unsere Kinder */
-	.titelzeile {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		margin-bottom: var(--abstand-2);
-	}
-	.anzahl {
-		min-width: 24px;
-		padding: 0 6px;
-		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-100);
-		color: var(--akzent-dunkel);
-		font-size: var(--text-klein);
-		font-weight: 700;
-		text-align: center;
-	}
-	.kinder {
+	/* Stundenkarte: Petrol mit Szene (Fenster und Gestirn folgen der Tageszeit). */
+	.held {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: var(--abstand-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		padding: var(--abstand-5) var(--abstand-5) var(--abstand-3);
+		border-radius: calc(var(--radius-gross) + 6px);
+		background: var(--navigation);
+		color: var(--navigation-text);
 	}
-	.kind {
-		display: flex;
-		align-items: center;
+	.held-oben {
+		position: relative;
+		isolation: isolate;
+		display: grid;
 		gap: var(--abstand-3);
-		min-height: 64px;
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		border: 1px solid var(--farbe-linie);
-		color: var(--text);
-		text-decoration: none;
+		padding-bottom: 78px;
 	}
-	.kind:hover {
-		border-color: var(--akzent);
+	/* Szene hinter Kopf und Knöpfen, die Hügel laufen bis an die Tagesleiste. */
+	.szene {
+		position: absolute;
+		left: calc(var(--abstand-5) * -1);
+		bottom: -14px;
+		width: calc(100% + 2 * var(--abstand-5));
+		height: 170px;
+		z-index: -1;
 	}
-	.kind:focus-visible {
-		outline: 3px solid var(--akzent);
-		outline-offset: 2px;
+	.gestirn {
+		fill: var(--szene-gestirn);
+		opacity: 0.9;
 	}
-	.kind-text {
-		flex: 1;
-		min-width: 0;
+	.huegel-1 {
+		fill: color-mix(in srgb, var(--navigation) 82%, #fff);
+	}
+	.huegel-2 {
+		fill: color-mix(in srgb, var(--navigation) 72%, #fff);
+	}
+	.haus {
+		fill: color-mix(in srgb, var(--navigation) 80%, #000);
+	}
+	.fenster {
+		fill: var(--szene-fenster);
+		opacity: 0.9;
+	}
+	.held-kopf {
+		display: flex;
+		gap: var(--abstand-4);
+		align-items: center;
+	}
+	.kalenderblatt {
+		flex: none;
+		width: 80px;
+		height: 88px;
+		border-radius: var(--radius-gross);
+		background: var(--hintergrund);
+		color: var(--navigation);
 		display: flex;
 		flex-direction: column;
-	}
-	.name {
-		font-weight: 700;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.zusatz {
-		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		font-size: var(--text-klein);
-		color: var(--text-leise);
+		justify-content: center;
+		box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6);
 	}
-	.zusatz.fest {
+	.kb-wt {
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		color: var(--farbe-ocker-dunkel);
+	}
+	.kb-zahl {
+		font-family: var(--schrift-anzeige);
+		font-size: 40px;
+		line-height: 1;
+	}
+	.kb-monat {
+		font-size: 12px;
 		font-weight: 700;
 	}
-	.allergie {
-		flex-shrink: 0;
-		width: 28px;
-		height: 28px;
-		border-radius: 50%;
+	.held-text {
 		display: grid;
-		place-items: center;
+		gap: 4px;
+		min-width: 0;
+		justify-items: start;
+	}
+	.ueberzeile {
+		font-family: var(--schrift-text);
+		font-size: var(--text-ueberzeile);
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--farbe-ocker-hell);
+	}
+	.held-titel {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font-family: var(--schrift-anzeige);
+		font-size: clamp(24px, 3vw, 32px);
+		line-height: 1.15;
+		text-align: left;
+		cursor: pointer;
+		text-decoration: underline;
+		text-decoration-color: transparent;
+		text-underline-offset: 5px;
+	}
+	button.held-titel:hover {
+		text-decoration-color: currentColor;
+	}
+	.ruhig-titel {
+		cursor: default;
+	}
+	.held-titel:focus-visible,
+	.held-knopf:focus-visible,
+	.zahl.mit:focus-visible {
+		outline: 3px solid var(--farbe-ocker-hell);
+		outline-offset: 3px;
+	}
+	.held-info {
+		margin: 0;
+		color: var(--navigation-leise);
+	}
+	.abgesagt {
+		padding: 2px 10px;
+		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
+		font-size: var(--text-klein);
+		font-weight: 800;
 	}
-	.punkte {
+	.held-knoepfe {
 		display: flex;
-		gap: 4px;
-		flex-shrink: 0;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
 	}
-	.punkt {
+	.held-knopf {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		padding: 0 var(--abstand-4);
+		border-radius: var(--radius-knopf);
+		border: 1.5px solid color-mix(in srgb, var(--navigation-text) 45%, transparent);
+		background: transparent;
+		color: var(--navigation-text);
+		font: inherit;
+		font-weight: 800;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.held-knopf:hover {
+		background: color-mix(in srgb, var(--navigation-text) 12%, transparent);
+	}
+	.held-knopf.haupt {
+		border-color: transparent;
+		background: var(--farbe-ocker-hell);
+		color: var(--navigation);
+	}
+	.held-knopf.haupt:hover {
+		background: #fff;
+	}
+
+	/* Tagesleiste: zwei Wochen, am Handy seitlich wischbar (nie die Seite). */
+	.leiste {
+		position: relative;
+		margin: -10px calc(var(--abstand-3) * -1) 0;
+		padding: var(--abstand-3);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+		color: var(--text);
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.leiste-kopf {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--abstand-1) var(--abstand-3);
+		align-items: baseline;
+	}
+	.legende {
+		display: flex;
+		gap: var(--abstand-3);
+		font-size: 12px;
+		color: var(--text-leise);
+	}
+	.legende span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.legende i {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		box-sizing: border-box;
+	}
+	.l-stunde {
+		background: var(--farbe-ocker);
+	}
+	.l-feiertag {
+		border: 2px solid var(--liturgie-rot);
+	}
+	.l-geburtstag {
+		width: 8px !important;
+		height: 8px !important;
+		background: var(--akzent);
+	}
+	.tage {
+		list-style: none;
+		margin: 0;
+		padding: 2px 0 4px;
+		display: grid;
+		grid-template-columns: repeat(14, minmax(36px, 1fr));
+		gap: 2px;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+	.tag {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 3px;
+		font-size: 12px;
+	}
+	.wt {
+		color: var(--text-leise);
+		white-space: nowrap;
+	}
+	.tag.heute .wt {
+		color: var(--akzent);
+		font-weight: 800;
+	}
+	.zahl {
+		width: 34px;
+		height: 34px;
+		box-sizing: border-box;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font: inherit;
+		font-size: 14px;
+		border: 0;
+		background: none;
+		color: var(--text);
+	}
+	.wochenende .zahl {
+		color: var(--text-leise);
+	}
+	.heute .zahl {
+		background: var(--akzent);
+		color: #fff;
+		font-weight: 800;
+	}
+	.zahl.mit {
+		background: var(--farbe-ocker-hell);
+		color: var(--farbe-ocker-dunkel);
+		font-weight: 800;
+		box-shadow: inset 0 0 0 1.5px var(--farbe-ocker);
+		cursor: pointer;
+	}
+	.zahl.mit:hover {
+		background: var(--farbe-ocker);
+		color: #fff;
+	}
+	.zahl.mit.naechste {
+		box-shadow:
+			inset 0 0 0 1.5px var(--farbe-ocker),
+			0 0 0 3px var(--flaeche),
+			0 0 0 5px var(--farbe-ocker-dunkel);
+	}
+	.zahl.mit.abgesagt {
+		text-decoration: line-through;
+		opacity: 0.6;
+	}
+	.zahl.feiertag {
+		border: 2px solid var(--liturgie-rot);
+		color: var(--liturgie-rot);
+		font-weight: 800;
+	}
+	.punkt-geburtstag {
+		position: absolute;
+		top: 18px;
+		right: calc(50% - 19px);
 		width: 9px;
 		height: 9px;
 		border-radius: 50%;
-		border: 1.5px solid var(--farbe-petrol-500);
-	}
-	.punkt.da {
-		background: var(--farbe-petrol-500);
+		background: var(--akzent);
+		box-shadow: 0 0 0 2px var(--flaeche);
 	}
 
-	/* Seitenleiste */
-	.karte-seite {
-		display: flex;
-		flex-direction: column;
+	/* Gerade wichtig */
+	.wichtig {
+		display: grid;
 		gap: var(--abstand-3);
 		padding: var(--abstand-4);
-		border-radius: var(--radius-gross);
+		border-radius: calc(var(--radius-gross) + 6px);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 	}
-	.wichtig {
-		border-top: 4px solid var(--farbe-ocker);
-	}
-	.wichtig-liste,
-	.abzeichen {
+	.titelzeile {
 		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
+		align-items: baseline;
+		gap: var(--abstand-2);
+		justify-content: space-between;
+	}
+	.titelzeile .leise {
+		font-size: var(--text-klein);
+	}
+	.wichtig-liste {
+		list-style: none;
 		margin: 0;
 		padding: 0;
-		list-style: none;
+		display: grid;
+		gap: var(--abstand-2);
 	}
 	.wichtig-zeile {
-		display: grid;
-		grid-template-columns: 34px minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--abstand-2);
 		width: 100%;
-		min-height: 48px;
-		padding: var(--abstand-1);
-		border: none;
-		border-radius: var(--radius-mittel);
-		background: none;
-		font: inherit;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3);
+		border: 0;
+		border-radius: var(--radius-gross);
+		background: var(--zeile, var(--akzent-hell));
 		color: var(--text);
+		font: inherit;
 		text-align: left;
-		line-height: 1.3;
+	}
+	button.wichtig-zeile {
 		cursor: pointer;
 	}
 	button.wichtig-zeile:hover {
-		background: var(--farbe-petrol-50);
+		box-shadow: inset 0 0 0 1.5px var(--ton);
 	}
-	.wichtig-zeile.still {
-		cursor: default;
+	button.wichtig-zeile:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.wichtig-zeile.rot {
+		--ton: var(--warnung);
+		--zeile: var(--warnung-flaeche);
+	}
+	.wichtig-zeile.ocker {
+		--ton: var(--farbe-ocker-dunkel);
+		--zeile: var(--farbe-ocker-hell);
+	}
+	.wichtig-zeile.petrol {
+		--ton: var(--akzent);
+		--zeile: var(--akzent-hell);
 	}
 	.symbol {
-		width: 34px;
-		height: 34px;
-		border-radius: 10px;
+		flex: none;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--radius-mittel);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: var(--ton);
+		color: #fff;
+	}
+	.wz-text {
+		flex: 1;
 		display: grid;
-		place-items: center;
+		min-width: 0;
+	}
+	.wz-text .leise {
+		font-size: var(--text-klein);
+	}
+	.tun {
+		font-weight: 800;
+		color: var(--ton);
+		white-space: nowrap;
+	}
+
+	/* Kacheln als Wegweiser */
+	.kacheln {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--abstand-3);
+	}
+	@media (min-width: 1200px) {
+		.kacheln:has(> :nth-child(4)) {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.kacheln:not(:has(> :nth-child(4))) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.kachel {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		border: 1px solid var(--farbe-linie);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.kachel:hover {
+		border-color: var(--akzent);
+	}
+	.kachel:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.kachel.offen {
+		background: color-mix(in srgb, var(--farbe-ocker-hell) 55%, var(--flaeche));
+		border-color: var(--farbe-ocker);
+	}
+	.k-titel {
+		font-size: var(--text-ueberzeile);
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.kachel.offen .k-titel,
+	.kachel.offen .k-weiter {
+		color: var(--farbe-ocker-dunkel);
+	}
+	.k-zahl {
+		font-family: var(--schrift-anzeige);
+		font-size: 36px;
+		line-height: 1;
+	}
+	.k-zahl small {
+		font-family: var(--schrift-text);
+		font-size: 15px;
+		color: var(--text-leise);
+	}
+	.k-zahl.leer {
+		color: var(--text-leise);
+	}
+	.k-bild {
+		min-height: 28px;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		flex-wrap: wrap;
+	}
+	.stapel {
+		gap: 0;
+	}
+	.stapel > :global(*) {
+		margin-left: -6px;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--flaeche);
+	}
+	.stapel > :global(:first-child) {
+		margin-left: 0;
+	}
+	.mehr {
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		background: var(--farbe-petrol-50);
-		color: var(--akzent-dunkel);
+		color: var(--text-leise);
+		font-size: 11px;
+		font-weight: 800;
 	}
-	.symbol.warn {
-		background: var(--warnung-flaeche);
-		color: var(--warnung);
+	.balken {
+		height: 28px;
+		align-items: flex-end;
+		gap: 5px;
 	}
-	.symbol.fest {
+	.balken i {
+		width: 14px;
+		border-radius: 4px 4px 2px 2px;
+		background: var(--farbe-petrol-100);
+	}
+	.balken i.letzte {
+		background: var(--akzent);
+	}
+	.k-bild img {
+		border-radius: 50%;
+	}
+	.marke {
+		padding: 3px 8px;
+		border-radius: 7px;
+		font-size: 12px;
+		font-weight: 800;
+	}
+	.marke.ocker {
 		background: var(--farbe-ocker-hell);
 		color: var(--farbe-ocker-dunkel);
 	}
-	.leise {
-		font-size: var(--text-klein);
-		color: var(--text-leise);
+	.marke.petrol {
+		background: var(--akzent-hell);
+		color: var(--navigation);
 	}
-	.abzeichen li {
+	.k-weiter {
+		margin-top: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		font-size: var(--text-klein);
+		font-weight: 800;
+		color: var(--akzent);
+	}
+
+	/* Zuletzt in der Gruppe */
+	.zuletzt {
+		display: grid;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: color-mix(in srgb, var(--flaeche) 92%, transparent);
+		border: 1px solid var(--farbe-linie);
+	}
+	.zuletzt ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-3);
+	}
+	@media (min-width: 700px) and (max-width: 959px) {
+		.zuletzt ul {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.zuletzt li {
+		display: flex;
+		gap: var(--abstand-2);
+		align-items: flex-start;
+		min-width: 0;
+	}
+	.z-symbol {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--radius-mittel);
 		display: flex;
 		align-items: center;
-		gap: var(--abstand-2);
-		line-height: 1.3;
+		justify-content: center;
+		background: var(--akzent-hell);
+		color: var(--akzent);
 	}
-	.abzeichen img {
-		flex-shrink: 0;
+	.z-symbol.abzeichen {
+		background: var(--warnung-flaeche);
+		color: var(--warnung);
 	}
-	.ruhig {
-		margin: 0;
-		color: var(--text-leise);
+	.z-symbol.aufnahme {
+		background: var(--farbe-ocker-hell);
+		color: var(--farbe-ocker-dunkel);
 	}
+	.z-text {
+		display: grid;
+		min-width: 0;
+		font-size: 14px;
+	}
+	.z-text .leise {
+		font-size: var(--text-klein);
+	}
+
 	.unsichtbar {
 		position: absolute;
 		width: 1px;
 		height: 1px;
-		padding: 0;
-		margin: -1px;
 		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
+		clip-path: inset(50%);
 		white-space: nowrap;
-		border: 0;
+	}
+	@media (max-width: 520px) {
+		.held-oben {
+			padding-bottom: 44px;
+		}
+		.szene .gestirn,
+		.szene .haus,
+		.szene .fenster {
+			display: none;
+		}
+		.held {
+			padding: var(--abstand-4) var(--abstand-4) var(--abstand-3);
+		}
+		.kalenderblatt {
+			width: 64px;
+			height: 72px;
+		}
+		.kb-zahl {
+			font-size: 32px;
+		}
+		.held-knopf {
+			flex: 1 1 auto;
+			justify-content: center;
+		}
+		.legende {
+			display: none;
+		}
 	}
 </style>

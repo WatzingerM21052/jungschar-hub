@@ -118,12 +118,15 @@
 	const ohneAbzeichen = $derived(glRechtFehlt('abzeichen'));
 	// Offene Aufgaben im Teil „Aufnehmen“: wartende Anmeldungen und eingehende Wechsel,
 	// nur soweit man sie gerade bearbeiten darf.
-	const offenAufnehmen = $derived(
+	const aufnehmenStand = $derived(
 		darfVerwalten
-			? (ohneAufnehmen ? 0 : wartendeAnmeldungen(aktuelleId).length) +
-					(ohneWechsel ? 0 : eingehendeWechselAnsicht(aktuelleId, heute).length)
-			: 0
+			? {
+					neu: ohneAufnehmen ? 0 : wartendeAnmeldungen(aktuelleId).length,
+					wechsel: ohneWechsel ? 0 : eingehendeWechselAnsicht(aktuelleId, heute).length
+				}
+			: undefined
 	);
+	const offenAufnehmen = $derived(aufnehmenStand ? aufnehmenStand.neu + aufnehmenStand.wechsel : 0);
 
 	const gruppenOptionen = $derived([
 		...gruppenListe.map((g) => ({ id: g.id, label: g.name })),
@@ -305,7 +308,7 @@
 			<Gruppenraum
 				{gruppe}
 				{heute}
-				{offenAufnehmen}
+				aufnehmen={aufnehmenStand}
 				onteil={(t) => {
 					teil = t;
 					window.scrollTo({ top: 0 });
