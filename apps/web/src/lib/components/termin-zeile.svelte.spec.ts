@@ -138,4 +138,25 @@ describe('TerminZeile: Gottesdienste und Dienstwoche (E-P9a-5)', () => {
 		const li = await zeigen(messe('m-1118', '2026-11-18T18:30'));
 		expect(li.querySelector('.dienst-pille')!.textContent).toBe('Deine Dienstwoche');
 	});
+
+	it('Kalender-Liste: schon vorbei → ausgegraut mit „Vorbei“, sonst nicht (Punkt 7)', async () => {
+		const zeile = async (jetzt: string, t = termin()) => {
+			const { container } = await render(TerminZeile, { termin: t, jetzt: new Date(jetzt) });
+			return container.querySelectorAll('li')[container.querySelectorAll('li').length - 1];
+		};
+		const vorher = await zeile('2026-11-20T17:00');
+		expect(vorher.classList.contains('vorbei')).toBe(false);
+		expect(vorher.textContent).not.toContain('Vorbei');
+		const danach = await zeile('2026-11-20T17:30');
+		expect(danach.classList.contains('vorbei')).toBe(true);
+		expect(danach.querySelector('.vorbei-hinweis')!.textContent).toBe('Vorbei');
+		// Ohne Ende gilt eine Stunde ab Beginn.
+		const ohneEnde = termin({ ende: undefined });
+		expect((await zeile('2026-11-20T16:59', ohneEnde)).classList.contains('vorbei')).toBe(false);
+		expect((await zeile('2026-11-20T17:00', ohneEnde)).classList.contains('vorbei')).toBe(true);
+		// Abgesagt bleibt abgesagt, nicht zusätzlich „Vorbei“.
+		demo.abgesagt.push('t-test');
+		const abgesagt = await zeile('2026-11-20T18:00');
+		expect(abgesagt.classList.contains('vorbei')).toBe(false);
+	});
 });

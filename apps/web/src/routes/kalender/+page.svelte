@@ -38,6 +38,16 @@
 	type Filter = 'alle' | 'meine' | Gruppe;
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	/*
+	 * Termine von heute, die schon vorbei sind, graut die Liste aus. Nur wenn
+	 * der Stichtag wirklich heute ist (die Testdaten können einen anderen haben).
+	 */
+	let uhr = $state(new Date());
+	$effect(() => {
+		const takt = setInterval(() => (uhr = new Date()), 60_000);
+		return () => clearInterval(takt);
+	});
+	const jetzt = $derived(tagSchluessel(uhr) === heute ? uhr : undefined);
 	let ansicht = $state<Ansicht>('liste');
 	let filter = $state<Filter>('alle');
 	// Die Monatsansicht beginnt im aktuellen Monat, heute ist gewählt (Rework P8).
@@ -378,7 +388,7 @@
 							{@render tagUeberschrift(gruppe.tag, `tag-${gruppe.tag}`)}
 							<ul class="termine">
 								{#each gruppe.termine as termin (termin.id)}
-									<TerminZeile {termin} onoeffnen={detailOeffnen} />
+									<TerminZeile {termin} {jetzt} onoeffnen={detailOeffnen} />
 								{/each}
 							</ul>
 						</section>
@@ -411,6 +421,7 @@
 					<ul class="termine">
 						{#each tagesTermine as termin (termin.id)}<TerminZeile
 								{termin}
+								{jetzt}
 								onoeffnen={detailOeffnen}
 							/>{/each}
 					</ul>
