@@ -750,10 +750,10 @@ test('Aufnehmen: wartende Anmeldung bestätigen, überfälligen Wechsel annehmen
 	const mia = page.getByRole('listitem').filter({ hasText: 'Mia Hofer' });
 	await expect(mia).toContainText('angemeldet von Karin Hofer am 10.10.2026');
 	// Follow-up D: der Name steckt im zugänglichen Namen des Knopfs.
-	await mia.getByRole('button', { name: 'Bestätigen Mia Hofer', exact: true }).click();
+	await mia.getByRole('button', { name: 'Aufnehmen Mia Hofer', exact: true }).click();
 	await expect(page.getByText('Mia ist jetzt in der Gruppe.')).toBeVisible();
-	// Die Anmeldung war die einzige, aber „Möchte zu euch wechseln“ bleibt: Fokus bleibt dort.
-	await expect(page.getByRole('heading', { name: 'Möchte zu euch wechseln' })).toBeFocused();
+	// Paket 7d: ein Stapel „Wartet auf euch“; Ida wartet noch, der Fokus bleibt dort.
+	await expect(page.getByRole('heading', { name: 'Wartet auf euch' })).toBeFocused();
 
 	// Eingehend nur Vorname, Initial und Alter, nie der volle Name.
 	const ida = page.getByRole('listitem').filter({ hasText: 'Ida G.' });
@@ -761,8 +761,9 @@ test('Aufnehmen: wartende Anmeldung bestätigen, überfälligen Wechsel annehmen
 	await expect(page.getByText('Ida Gruber')).toHaveCount(0);
 	await ida.getByRole('button', { name: 'Annehmen Ida G.', exact: true }).click();
 	await expect(page.getByText('Ida ist jetzt in der Gruppe.')).toBeVisible();
-	// Jetzt ist auch „Möchte zu euch wechseln“ weg: Fokus fällt auf „Neue Kinder aufnehmen“.
-	await expect(page.getByRole('heading', { name: 'Neue Kinder aufnehmen' })).toBeFocused();
+	// Jetzt wartet niemand mehr: Fokus fällt auf „Neue Kinder holen“.
+	await expect(page.getByText('Alles erledigt – gerade wartet niemand auf euch.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Neue Kinder holen' })).toBeFocused();
 	await expect(page.getByRole('radio', { name: 'Aufnehmen', exact: true })).toBeChecked();
 
 	await page.getByRole('radio', { name: /^Kinder \(/ }).check();
@@ -781,7 +782,7 @@ test('Aufnehmen: Anmeldung ablehnen (Dialog) setzt den Fokus nach dem Schließen
 		.getByRole('button', { name: 'Ablehnen' })
 		.click();
 	await expect(page.getByText('Anmeldung abgelehnt.')).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Möchte zu euch wechseln' })).toBeFocused();
+	await expect(page.getByRole('heading', { name: 'Wartet auf euch' })).toBeFocused();
 });
 
 test('Aufnehmen: Kind anlegen zeigt den Einladungs-Link', async ({ page }) => {
