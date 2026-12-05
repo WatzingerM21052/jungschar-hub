@@ -5,12 +5,15 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Gruppenraum from './Gruppenraum.svelte';
 
 /*
- * Überblick der Gruppe (Entwurf „Gruppe A“, User 30.11.), fester Stichtag
- * 29.11.2026 als Leitung Katrin (Füchse): Zeitstreifen, nächste Stunde,
- * Punkte der letzten Gruppenstunden, „Gerade wichtig“ nur bei Bedarf.
+ * Überblick der Gruppe als Lagebild (Entwurf 5.12.), fester Stichtag
+ * 29.11.2026 als Leitung Katrin (Füchse): Stundenkarte mit Tagesleiste,
+ * „Gerade wichtig“ nur bei Bedarf, Kacheln als Wegweiser, „Zuletzt in der
+ * Gruppe“. Keine Kinderliste mehr (steht im Reiter „Kinder“).
  */
 const HEUTE = '2026-11-29';
 const fuechse = () => demo.gruppen.find((g) => g.id === 'fuechse')!;
+const zeigen = (extra: Record<string, unknown> = {}) =>
+	render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, onteil: () => {}, ...extra });
 
 describe('Gruppenraum-Überblick', () => {
 	beforeEach(() => {
@@ -19,46 +22,80 @@ describe('Gruppenraum-Überblick', () => {
 		demo.ichId = 'p-katrin';
 	});
 
-	it('Zeitstreifen: 14 Tage, heute markiert, Termin öffnet die Details', async () => {
-		render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, onteil: () => {} });
+	it('Tagesleiste: 14 Tage, heute markiert, Termin öffnet die Details', async () => {
+		zeigen();
 		const tage = page.getByRole('list', { name: 'Die nächsten 14 Tage' });
 		await expect.element(tage).toBeVisible();
 		expect(tage.getByRole('listitem').elements()).toHaveLength(14);
 		expect(tage.getByRole('listitem').first().element().getAttribute('aria-current')).toBe('date');
-		// Titel ohne Gruppennamen in der schmalen Spalte.
+		// Titel ohne Gruppennamen im Knopf-Namen.
 		await tage
-			.getByRole('button', { name: /^Gruppenstunde/ })
+			.getByRole('button', { name: /^Gruppenstunde um/ })
 			.first()
 			.click();
 		await expect.element(page.getByRole('dialog', { name: 'Gruppenstunde Füchse' })).toBeVisible();
 	});
 
-	it('nächste Gruppenstunde und Punkte je Kind mit Vorlese-Text', async () => {
-		render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, onteil: () => {} });
-		await expect.element(page.getByText('Nächste Gruppenstunde')).toBeVisible();
-		const lena = page.getByRole('link', { name: /Lena/ });
-		await expect.element(lena).toBeVisible();
-		expect(lena.element().textContent).toMatch(/war bei 2 von 2 Gruppenstunden/);
-		// Anna B. war nur am 20.11. da (Startdaten, User 30.11.).
-		const anna = page.getByRole('link', { name: /Anna B\./ });
-		expect(anna.element().textContent).toMatch(/war bei 1 von 2 Gruppenstunden/);
+	it('Stundenkarte nennt die nächste Gruppenstunde; keine Kinderliste mehr', async () => {
+		zeigen();
+		await expect
+			.element(page.getByRole('heading', { name: /^Nächste Gruppenstunde · in \d+ Tagen/ }))
+			.toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Gruppenstunde Füchse' })).toBeVisible();
+		expect(page.getByText('Unsere Kinder').elements()).toHaveLength(0);
+		expect(page.getByRole('link', { name: /Lena/ }).elements()).toHaveLength(0);
 	});
 
-	it('„Gerade wichtig“: fehlende Anwesenheit und Anfragen führen zum passenden Teil', async () => {
+	it('Kacheln führen in die Reiter; Anwesenheit als Schnitt mit Balken', async () => {
 		const teil = vi.fn();
-		render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, offenAufnehmen: 2, onteil: teil });
+		zeigen({ onteil: teil });
+		const blick = page.getByRole('region', { name: 'Die Gruppe auf einen Blick' });
+		const anwesenheit = blick.getByRole('button', { name: /^Anwesenheit/ });
+		expect(anwesenheit.element().textContent).toMatch(/im Schnitt/);
+		await expect
+			.element(anwesenheit.getByRole('img', { name: /^Letzte 2 Gruppenstunden:/ }))
+			.toBeVisible();
+		await anwesenheit.click();
+		expect(teil).toHaveBeenCalledWith('anwesenheit');
+		await blick.getByRole('button', { name: /^Kinder/ }).click();
+		expect(teil).toHaveBeenCalledWith('kinder');
+		await blick.getByRole('button', { name: /^Abzeichen/ }).click();
+		expect(teil).toHaveBeenCalledWith('abzeichen');
+		// Ohne Verwalten-Recht gibt es keine Kachel „Aufnehmen“.
+		expect(blick.getByRole('button', { name: /^Aufnehmen/ }).elements()).toHaveLength(0);
+	});
+
+	it('„Gerade wichtig“ und Kachel „Aufnehmen“ führen zum passenden Teil', async () => {
+		const teil = vi.fn();
+		zeigen({ aufnehmen: { neu: 1, wechsel: 1 }, onteil: teil });
 		const wichtig = page.getByRole('region', { name: 'Gerade wichtig' });
 		await wichtig.getByRole('button', { name: /Anwesenheit fehlt/ }).click();
 		expect(teil).toHaveBeenCalledWith('anwesenheit');
 		await wichtig.getByRole('button', { name: /2 Anfragen/ }).click();
 		expect(teil).toHaveBeenCalledWith('aufnehmen');
+		const kachel = page
+			.getByRole('region', { name: 'Die Gruppe auf einen Blick' })
+			.getByRole('button', { name: /^Aufnehmen/ });
+		expect(kachel.element().textContent).toMatch(/1 neu.*1 Wechsel/);
 	});
 
 	it('ohne Anlass gibt es „Gerade wichtig“ nicht', async () => {
 		demo.anwesenheit['f-1127'] = [];
 		demo.kinder = demo.kinder.map((k) => ({ ...k, geburtsdatum: '2016-06-01' }));
-		render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, onteil: () => {} });
-		await expect.element(page.getByText('Unsere Kinder')).toBeVisible();
+		zeigen();
+		await expect
+			.element(page.getByRole('region', { name: 'Die Gruppe auf einen Blick' }))
+			.toBeVisible();
 		expect(page.getByRole('region', { name: 'Gerade wichtig' }).elements()).toHaveLength(0);
+	});
+
+	it('„Zuletzt in der Gruppe“: höchstens drei Ereignisse, neuestes zuerst', async () => {
+		zeigen();
+		const zuletzt = page.getByRole('region', { name: 'Zuletzt in der Gruppe' });
+		await expect.element(zuletzt).toBeVisible();
+		const zeilen = zuletzt.getByRole('listitem').elements();
+		expect(zeilen.length).toBeGreaterThan(0);
+		expect(zeilen.length).toBeLessThanOrEqual(3);
+		expect(zeilen[0].textContent).toMatch(/Anwesenheit eingetragen|an \d+ Kind|aufgenommen/);
 	});
 });
