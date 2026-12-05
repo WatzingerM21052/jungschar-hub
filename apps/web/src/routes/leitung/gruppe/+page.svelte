@@ -11,21 +11,17 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import GruppeBearbeiten from '#lib/components/gruppe/GruppeBearbeiten.svelte';
-	import GruppenCode from '#lib/components/gruppe/GruppenCode.svelte';
 	import Gruppenraum from '#lib/components/gruppe/Gruppenraum.svelte';
 	import Jahreswechsel from '#lib/components/gruppe/Jahreswechsel.svelte';
+	import AufnehmenReiter from '#lib/components/gruppe/AufnehmenReiter.svelte';
 	import KindAnlegen from '#lib/components/gruppe/KindAnlegen.svelte';
 	import KindZuordnenDialog from '#lib/components/gruppe/KindZuordnenDialog.svelte';
-	import WartendeAnmeldungen from '#lib/components/gruppe/WartendeAnmeldungen.svelte';
-	import Wechselanfragen from '#lib/components/gruppe/Wechselanfragen.svelte';
 	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
 	import KinderReiter from '#lib/components/leitung/KinderReiter.svelte';
-	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import {
-		ausgehendeWechselAus,
 		darfGruppeVerwalten,
 		darfIchSehen,
 		eingehendeWechselAnsicht,
@@ -105,12 +101,6 @@
 		teil = 'kinder';
 	}
 
-	// Fokus-Ziel für Follow-up D, wenn in „Aufnehmen“ eine Liste leer wird: die
-	// nächste noch vorhandene Überschrift im Teil, sonst „Neue Kinder aufnehmen“.
-	let aufnehmenDiv = $state<HTMLElement>();
-	function fokusNaechste() {
-		aufnehmenDiv?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
-	}
 	const ohneGruppe = $derived(gruppeId === OHNE_GRUPPE && ohneGruppeKinder.length > 0);
 	// Leer, wenn man (noch) keine Gruppe sieht, z. B. eine GL, die aus ihrer
 	// letzten Gruppe genommen wurde: Dann zeigt die Seite nur einen Hinweis.
@@ -133,9 +123,6 @@
 			? (ohneAufnehmen ? 0 : wartendeAnmeldungen(aktuelleId).length) +
 					(ohneWechsel ? 0 : eingehendeWechselAnsicht(aktuelleId, heute).length)
 			: 0
-	);
-	const nichtsOffen = $derived(
-		offenAufnehmen === 0 && ausgehendeWechselAus(aktuelleId).length === 0
 	);
 
 	const gruppenOptionen = $derived([
@@ -343,24 +330,7 @@
 		{/if}
 	{:else if teil === 'aufnehmen' && darfVerwalten}
 		{#key gruppe.id}
-			<div class="aufnehmen" bind:this={aufnehmenDiv}>
-				<WartendeAnmeldungen {gruppe} stichtag={heute} fokusNachLeer={fokusNaechste} />
-				<Wechselanfragen {gruppe} stichtag={heute} fokusNachLeer={fokusNaechste} />
-				{#if nichtsOffen}
-					<p class="ruhig">Gerade wartet keine Anmeldung und kein Wechsel auf euch.</p>
-				{/if}
-				<section aria-labelledby="neu-titel">
-					<h2 class="abschnitt" id="neu-titel" tabindex="-1">Neue Kinder aufnehmen</h2>
-					{#if ohneAufnehmen}
-						<NichtFreigeschaltet />
-					{:else}
-						<div class="wege">
-							<KindAnlegen {gruppe} stichtag={heute} karte />
-							<GruppenCode {gruppe} stichtag={heute} />
-						</div>
-					{/if}
-				</section>
-			</div>
+			<AufnehmenReiter {gruppe} stichtag={heute} />
 		{/key}
 	{:else if teil === 'jahreswechsel' && darfVerwalten}
 		{#key gruppe.id}<Jahreswechsel {gruppe} stichtag={heute} />{/key}
@@ -549,11 +519,6 @@
 		font-weight: 700;
 		text-underline-offset: 3px;
 	}
-	.aufnehmen {
-		display: grid;
-		gap: var(--abstand-6);
-		max-width: 960px;
-	}
 	.ruhig {
 		margin: 0;
 		color: var(--text-leise);
@@ -566,15 +531,5 @@
 	}
 	.abschnitt:focus {
 		outline: none;
-	}
-	.wege {
-		display: grid;
-		gap: var(--abstand-3);
-		align-items: start;
-	}
-	@media (min-width: 960px) {
-		.wege {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
 	}
 </style>
