@@ -979,11 +979,11 @@ test('Bitte erledigen: Anmeldung und Wechsel-Anfrage, Klick führt zu Aufnehmen'
 	await expect(page.getByRole('radio', { name: /^Aufnehmen/ })).toBeChecked();
 });
 
-test('Jahreswechsel: über den Link in „Kinder“ erreichbar, Felix passt zu Gruppe Adler', async ({
+test('Jahreswechsel: Reiter erscheint, weil Felix zu alt ist; er passt zu Gruppe Adler', async ({
 	page
 }) => {
-	await zuFuechsen(page, /^Kinder \(/);
-	await page.getByRole('link', { name: 'Jahreswechsel vorbereiten' }).click();
+	// User 5.12. (Weg 2): Reiter auch außerhalb Sep/Okt, sobald ein Kind zu alt ist.
+	await zuFuechsen(page, /^Jahreswechsel \(1\)/);
 	await expect(page.getByRole('heading', { name: 'Neues Jungscharjahr' })).toBeVisible();
 
 	const felix = page.getByRole('listitem').filter({ hasText: 'Felix Moser' });

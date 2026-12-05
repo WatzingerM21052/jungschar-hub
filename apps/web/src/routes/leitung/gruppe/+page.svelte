@@ -38,7 +38,7 @@
 	import { aufloesungZurueckziehen } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { istJahreswechselZeit } from '#lib/verwaltung/gruppen.ts';
+	import { istJahreswechselZeit, jahreswechselVorschlaege } from '#lib/verwaltung/gruppen.ts';
 	import { alterText, type Kind, type Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -127,6 +127,18 @@
 			: undefined
 	);
 	const offenAufnehmen = $derived(aufnehmenStand ? aufnehmenStand.neu + aufnehmenStand.wechsel : 0);
+	/* Kinder, die zu alt für die Gruppe sind und noch keinen Wechselvorschlag haben. */
+	const zuAlt = $derived(
+		darfVerwalten && gruppe
+			? jahreswechselVorschlaege(demo.kinder, demo.gruppen, gruppe.id, heute).filter(
+					(v) => !demo.wechsel.some((w) => w.kindId === v.kind.id)
+				).length
+			: 0
+	);
+	const jahreswechselTab = $derived(darfVerwalten && (istJahreswechselZeit(heute) || zuAlt > 0));
+	const jahreswechselZeigen = $derived(
+		jahreswechselTab || (darfVerwalten && teil === 'jahreswechsel')
+	);
 
 	const gruppenOptionen = $derived([
 		...gruppenListe.map((g) => ({ id: g.id, label: g.name })),
@@ -147,12 +159,18 @@
 					}
 				]
 			: []),
-		// Fünfter Teil nur im September/Oktober (Beginn des Jungscharjahrs); sonst
-		// bleibt die Ansicht über den Link unten in „Kinder“ erreichbar. Zeigt der
-		// Hash/Link trotzdem auf „jahreswechsel“ (außerhalb Sep/Okt), kommt die Option
-		// vorübergehend dazu, damit der Umschalter nie ohne ausgewähltes Radio bleibt.
-		...(darfVerwalten && (istJahreswechselZeit(heute) || teil === 'jahreswechsel')
-			? [{ id: 'jahreswechsel' as const, label: 'Jahreswechsel' }]
+		// Jahreswechsel (User 5.12., Weg 2): im September/Oktober immer, sonst sobald
+		// ein Kind zu alt für die Gruppe ist und noch kein Wechsel vorgeschlagen
+		// wurde. Sonst bleibt die Ansicht über den Link unten in „Kinder“
+		// erreichbar; zeigt der Hash/Link darauf, kommt die Option vorübergehend
+		// dazu, damit der Umschalter nie ohne ausgewähltes Radio bleibt.
+		...(jahreswechselZeigen
+			? [
+					{
+						id: 'jahreswechsel' as const,
+						label: zuAlt ? `Jahreswechsel (${zuAlt})` : 'Jahreswechsel'
+					}
+				]
 			: [])
 	]);
 
@@ -324,7 +342,7 @@
 			</div>
 		{/if}
 		{#key gruppe.id}<KinderReiter {gruppe} {heute} />{/key}
-		{#if darfVerwalten}
+		{#if darfVerwalten && !jahreswechselTab}
 			<p class="jahreswechsel-link">
 				<a href="#jahreswechsel" onclick={() => (teil = 'jahreswechsel')}
 					>Jahreswechsel vorbereiten</a
