@@ -218,7 +218,7 @@
 				Wartet auf euch
 			</h2>
 			{#if briefe.length}
-				<span class="anzahl" aria-label="{briefe.length} offen">{briefe.length}</span>
+				<span class="anzahl">{briefe.length}<span class="unsichtbar"> offen</span></span>
 				<span class="reihenfolge">älteste zuerst</span>
 			{/if}
 		</div>
