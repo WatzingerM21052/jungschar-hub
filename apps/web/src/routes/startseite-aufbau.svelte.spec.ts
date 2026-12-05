@@ -55,7 +55,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 		expect(karten()).toEqual(['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung']);
 		const landschaft = document.querySelector('.landschaft')!;
 		expect(landschaft.getAttribute('aria-hidden')).toBe('true');
-		expect(landschaft.querySelector('svg.szene')).not.toBeNull();
+		expect(landschaft.querySelectorAll('.ebene')).toHaveLength(5);
 		// Die Auswahl „Ansicht für“ gibt es mit mehreren Kindern.
 		await expect.element(page.getByLabelText('Ansicht für')).toBeVisible();
 		// Nichts öffnet von selbst.

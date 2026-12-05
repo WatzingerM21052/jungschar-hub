@@ -1,21 +1,23 @@
 <script lang="ts">
-	import { farbenFuer, formen, seeGlanz } from '#lib/landschaft/huegelland.ts';
-	import { tageszeitJetzt } from '#lib/tageszeit.ts';
+	import { asset } from '$app/paths';
+	import { ebenen, wieseAb, type EbenenBild } from '#lib/landschaft/ebenen.ts';
+	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
-	 * Landschaft der Startseite und des Einloggens (Landschafts-Runde 5.12.,
-	 * Entwurf Qm2uLEhta2NzPS7d2LgkhV): Hügelland mit Alpen, Kirche, See und
-	 * Zeltlager, unten verankert. Formen fest (`lib/landschaft/huegelland.ts`),
-	 * Himmel, Licht und Farben folgen der lokalen Uhrzeit wie beim
-	 * Tageshimmel der Minis. Der Himmel füllt die ganze Fläche bis oben (5.12.:
-	 * der frühere Übergang in den hellen Seitengrund wirkte wie ein Schleier);
-	 * Schrift auf dem Himmel stellt die Seite abends und nachts hell.
-	 * Rein dekorativ (`aria-hidden`), fängt keine Klicks.
+	 * Landschaft der Startseite und des Einloggens (6.12., User: „die waren
+	 * davor viel detaillierter und schöner“): die handgezeichneten Ebenen von
+	 * Rework P6 (Wolken, Hügel mit Kirche, Waldrand, Lagerplatz, Erdschichten)
+	 * über die ganze Höhe der Seite, dazu die Tageszeit aus der
+	 * Landschafts-Runde 5.12.: Himmel je Tageszeit, die Ebenen getönt, nachts
+	 * Mond und Sterne, abends und nachts glüht das Lagerfeuer. Die reine
+	 * SVG-Szene vom 5.12. liegt als `LandschaftSzene.svelte` daneben
+	 * (Vergleich auf `/muster/landschaft`).
 	 *
-	 * Bewegung nur hier, nie auf Klickzielen: Die Wolken treiben langsam, bei
-	 * `prefers-reduced-motion: reduce` steht alles still.
-	 *
-	 * Der Elternblock braucht `position: relative` und `isolation: isolate`.
+	 * Rein dekorativ (`aria-hidden`), fängt keine Klicks. Bewegung nur hier,
+	 * nie auf Klickzielen: leichte Parallax über die Scroll-Timeline, treibende
+	 * Wolken, funkelnde Sterne; bei `prefers-reduced-motion: reduce` steht
+	 * alles still. Der Elternblock braucht `position: relative` und
+	 * `isolation: isolate`.
 	 */
 	let { jetzt }: { jetzt?: Date } = $props();
 
@@ -25,158 +27,80 @@
 		const takt = setInterval(() => (uhr = new Date()), 60_000);
 		return () => clearInterval(takt);
 	});
-
 	const zeit = $derived(tageszeitJetzt(jetzt ?? uhr));
-	const f = $derived(farbenFuer(zeit));
-	const glanz = $derived(seeGlanz(f.sonne.x));
-	const uid = $props.id();
-	const id = (name: string) => `${name}-${uid}`;
-	const url = (name: string) => `url(#${id(name)})`;
-	const k = formen;
+
+	const bild = (datei: EbenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
+
+	/*
+	 * Himmel: am Vormittag der helle Himmel von P6, sonst die Verläufe der
+	 * Tageszeit, gestaucht auf die Höhe bis zum Waldrand (dort beginnt die Wiese).
+	 */
+	const HIMMEL_HOEHE = 440;
+	const himmel = $derived(
+		zeit === 'vormittag'
+			? 'radial-gradient(120% 340px at 0% 0%, rgba(251, 243, 224, 0.9), rgba(251, 243, 224, 0) 70%), linear-gradient(#e6f4f5 0, #f3f7f6 200px, #fbf3e0 320px)'
+			: `linear-gradient(${HIMMEL[zeit].himmel
+					.map(([o, f]) => `${f} ${Math.round(o * HIMMEL_HOEHE)}px`)
+					.join(', ')})`
+	);
+
+	/* Ton über Hügeln, Wald, Wiese und Lager (multiply); der Himmel bleibt frei. */
+	const TON: Record<Tageszeit, { farbe: string; anteil: number }> = {
+		morgen: { farbe: '#f2b9a6', anteil: 18 },
+		vormittag: { farbe: '#ffffff', anteil: 0 },
+		nachmittag: { farbe: '#f3d48c', anteil: 12 },
+		abend: { farbe: '#d9825a', anteil: 32 },
+		nacht: { farbe: '#1f2d55', anteil: 62 }
+	};
+	const ton = $derived(TON[zeit]);
+	const dunkel = $derived(zeit === 'abend' || zeit === 'nacht');
+
+	// Sterne fest verteilt (gleich bei jedem Laden), nur nachts.
+	const sterne = Array.from({ length: 46 }, (_, i) => {
+		const z = Math.sin(i * 12.9898) * 43758.5453;
+		const r = z - Math.floor(z);
+		const z2 = Math.sin(i * 78.233) * 12543.123;
+		const r2 = z2 - Math.floor(z2);
+		return {
+			x: (r * 100).toFixed(2),
+			y: (r2 * 240 + 8).toFixed(0),
+			g: i % 5 === 0 ? 2 : 1.2,
+			v: (i % 7) * 0.6
+		};
+	});
 </script>
 
 <div
 	class="landschaft"
 	data-tageszeit={zeit}
-	style:background-color={f.himmel[0]}
 	aria-hidden="true"
+	style="--wiese-ab: {wieseAb(ebenen, false)}px; --wiese-ab-handy: {wieseAb(
+		ebenen,
+		true
+	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%"
+	style:background={himmel}
 >
-	<svg class="szene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
-		<defs>
-			<linearGradient id={id('himmel')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0.16" stop-color={f.himmel[0]} />
-				<stop offset="0.3" stop-color={f.himmel[1]} />
-				<stop offset="0.42" stop-color={f.himmel[2]} />
-				<stop offset="0.6" stop-color={f.himmel[3]} />
-			</linearGradient>
-			<radialGradient id={id('schein')}>
-				<stop offset="0" stop-color={f.gestirn} stop-opacity="0.75" />
-				<stop offset="1" stop-color={f.gestirn} stop-opacity="0" />
-			</radialGradient>
-			<radialGradient id={id('feuer')}>
-				<stop offset="0" stop-color="#ffc56b" stop-opacity="0.8" />
-				<stop offset="1" stop-color="#ffc56b" stop-opacity="0" />
-			</radialGradient>
-			<linearGradient id={id('horizont')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color={f.gestirn} stop-opacity="0" />
-				<stop offset="0.7" stop-color={f.gestirn} stop-opacity={f.glut} />
-				<stop offset="1" stop-color={f.gestirn} stop-opacity="0" />
-			</linearGradient>
-			<linearGradient id={id('nebel')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color={f.nebelFarbe} stop-opacity="0" />
-				<stop offset="0.5" stop-color={f.nebelFarbe} stop-opacity="0.45" />
-				<stop offset="1" stop-color={f.nebelFarbe} stop-opacity="0" />
-			</linearGradient>
-			<linearGradient id={id('see')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color={f.seeOben} />
-				<stop offset="1" stop-color={f.seeUnten} />
-			</linearGradient>
-			<linearGradient id={id('dunst')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color={f.dunst} stop-opacity="0" />
-				<stop offset="1" stop-color={f.dunst} stop-opacity="0.45" />
-			</linearGradient>
-		</defs>
-
-		<rect width="1440" height="900" fill={url('himmel')} />
-		{#if f.sterne}
-			<path d={k.sterne} fill="#fffbe9" opacity={f.sterne} />
-			{#if f.mond}
-				<ellipse
-					cx="760"
-					cy="230"
-					rx="760"
-					ry="70"
-					transform="rotate(-12 760 230)"
-					fill="#dfe6ff"
-					opacity="0.1"
-				/>
-			{/if}
-		{/if}
-		<g transform="translate({f.sonne.x} {f.sonne.y})">
-			<circle r="190" fill={url('schein')} />
-			<circle r={f.sonne.r} fill={f.gestirn} />
-			{#if f.mond}<circle r={f.sonne.r} cx="12" cy="-8" fill={f.himmel[1]} />{/if}
-		</g>
-		{#if f.wolken}
-			<g class="wolken" fill={f.wolke} opacity={f.wolken}>
-				<path
-					d="M180 270c0-22 20-36 40-30 8-20 40-26 56-8 22-6 44 8 42 30 16 2 24 12 24 22H160c-8-8-2-16 20-14z"
-				/>
-				<path
-					d="M760 230c0-16 16-26 30-22 6-15 30-19 42-6 16-4 32 6 30 22 12 1 18 9 18 16H746c-6-6-2-12 14-10z"
-				/>
-				<path
-					d="M1180 300c0-18 17-30 34-25 7-17 34-22 47-7 19-5 37 7 36 25 13 2 20 10 20 18h-150c-7-7-2-13 13-11z"
-				/>
-			</g>
-		{/if}
-		{#if f.voegel}
-			<path
-				d={k.voegel}
-				fill="none"
-				stroke={f.vogel}
-				stroke-width="1.6"
-				stroke-linecap="round"
-				opacity="0.7"
-			/>
-		{/if}
-		<rect y="300" width="1440" height="220" fill={url('horizont')} />
-		<path d={k.alpenFern} fill={f.alpenFern} />
-		<path d={k.alpen} fill={f.alpen} />
-		<path d={k.alpenLicht} fill={f.alpenLicht} opacity="0.55" />
-		<path d={k.schnee} fill={f.schnee} />
-		<rect y="380" width="1440" height="170" fill={url('dunst')} />
-		<path d={k.fern} fill={f.fern} />
-		<path d={k.fernWald} fill={f.fernWald} />
-		<rect y="540" width="1440" height="90" fill={url('nebel')} opacity={f.nebel} />
-		<path d={k.mitte} fill={f.mitte} />
-		<path d={k.feld} fill={f.feld} opacity="0.85" />
-		<path d={k.hecken} fill={f.hecke} />
-		<path d={k.kirche.schiff} fill={f.kirche} />
-		<path d={k.kirche.dach} fill={f.dach} />
-		<path d={k.kirche.turm} fill={f.kircheLicht} />
-		<path d={k.kirche.spitze} fill={f.dach} />
-		<path d={k.kirche.fenster} fill={f.fenster} />
-		<path d={k.see} fill={url('see')} />
-		<path
-			d={glanz}
-			fill="none"
-			stroke={f.gestirn}
-			stroke-width="2"
-			stroke-linecap="round"
-			opacity={f.glanz}
-		/>
-		<path d={k.seeUfer} fill="none" stroke={f.licht} stroke-width="1.5" opacity="0.6" />
-		<path d={k.nah} fill={f.nah} />
-		<path d={k.nahKante} fill="none" stroke={f.licht} stroke-width="2.5" opacity="0.7" />
-		<path d={k.weg} fill={f.weg} />
-		<path d={k.zelte.licht} fill={f.zeltLicht} />
-		<path d={k.zelte.schatten} fill={f.zeltSchatten} />
-		<path d={k.zelte.tuer} fill={f.zeltTuer} />
-		<g transform="translate({k.feuer.x} {k.feuer.y})">
-			{#if f.feuer}<circle r="120" fill={url('feuer')} opacity={f.feuer} />{/if}
-			<path d="M-16 4l32-8M-16-4l32 8" stroke={f.stamm} stroke-width="5" stroke-linecap="round" />
-			{#if f.feuer}
-				<path
-					class="flamme"
-					d="M0-30c8 10 12 16 12 22a12 12 0 0 1-24 0c0-6 5-10 6-16 2 5 4 7 6 8 1-6 0-10 0-14z"
-					fill="#f6a03c"
-					opacity={f.feuer}
-				/>
-				<path
-					d="M0-14c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"
-					fill="#ffe08a"
-					opacity={f.feuer}
-				/>
-			{/if}
-		</g>
-		<path d={k.baeume.stamm} fill={f.stamm} />
-		<path d={k.baeume.schatten} fill={f.baumSchatten} />
-		<path d={k.baeume.krone} fill={f.baum} />
-		<path d={k.baeume.licht} fill={f.baumLicht} />
-		<path d={k.tannen.dunkel} fill={f.tanne} />
-		<path d={k.tannen.hell} fill={f.tanneLicht} />
-	</svg>
+	{#if zeit === 'nacht'}
+		<svg class="sterne" width="100%" height="260">
+			{#each sterne as s, i (i)}
+				<circle cx="{s.x}%" cy={s.y} r={s.g} style:animation-delay="{s.v}s" />
+			{/each}
+		</svg>
+		<span class="mond"></span>
+	{/if}
+	<div class="wiese"></div>
+	{#each ebenen as e (e.id)}
+		<div
+			class={['ebene', e.id, e.anker]}
+			class:kachel={e.kachel}
+			style="--versatz: {e.versatz}px; --hoehe: {e.hoehe}px; --versatz-handy: {e.handy?.versatz ??
+				e.versatz}px; --hoehe-handy: {e.handy?.hoehe ?? e.hoehe}px; --tiefe: {e.tiefe}px"
+		>
+			<div class="bild" style:background-image={bild(e.bild)}></div>
+		</div>
+	{/each}
+	<div class="ton"></div>
+	{#if dunkel}<div class="glut"></div>{/if}
 </div>
 
 <style>
@@ -186,29 +110,150 @@
 		z-index: 0;
 		overflow: hidden;
 		pointer-events: none;
-		transition: background-color 2s ease;
 	}
-	/* Unten verankert; darüber setzt die Fläche den Himmel in seiner oberen Farbe fort. */
-	.szene {
+	/* Wiese ab der Unterkante des Waldrands bis zum Boden, mit zwei Lichtflecken. */
+	.wiese {
 		position: absolute;
-		left: 50%;
-		bottom: 0;
-		/* Schmal bleibt die Mitte (See, Weg, Lager) im Bild, beide Ränder werden beschnitten. */
-		translate: -50% 0;
-		width: max(100%, 896px);
-		height: auto;
-		/* Ganze Szene sichtbar; schmal wird seitlich beschnitten statt oben. */
-		aspect-ratio: 1440 / 900;
-		display: block;
+		inset: calc(var(--wiese-ab-handy) - 2px) 0 0;
+		background:
+			radial-gradient(70% 220px at 12% 22%, rgba(217, 228, 176, 0.7), rgba(217, 228, 176, 0) 70%),
+			radial-gradient(60% 260px at 92% 62%, rgba(217, 228, 176, 0.55), rgba(217, 228, 176, 0) 70%),
+			linear-gradient(#b9d6a8 0, #aed09d 55%, #a6cb96 100%);
 	}
+	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
+	.ton {
+		position: absolute;
+		inset: 90px 0 0;
+		z-index: 5;
+		background: color-mix(in oklab, var(--ton) var(--ton-anteil), transparent);
+		mix-blend-mode: multiply;
+		mask-image: linear-gradient(transparent, #000 90px);
+	}
+	/* Wolken: abends gedämpft, nachts kaum noch zu sehen. */
+	[data-tageszeit='abend'] .wolken {
+		opacity: 0.7;
+	}
+	[data-tageszeit='nacht'] .wolken {
+		opacity: 0.18;
+	}
+	.sterne {
+		position: absolute;
+		inset: 0 0 auto;
+		fill: #f3f1e6;
+	}
+	.mond {
+		position: absolute;
+		top: 54px;
+		right: 12%;
+		width: 46px;
+		height: 46px;
+		border-radius: 50%;
+		background: #f3efe0;
+		box-shadow:
+			0 0 0 10px rgba(243, 239, 224, 0.08),
+			0 0 40px 12px rgba(243, 239, 224, 0.25);
+	}
+	/* Lagerfeuer leuchtet abends und nachts: Lichthof über dem Feuer (Lager-Ebene, Mitte). */
+	.glut {
+		position: absolute;
+		z-index: 6;
+		left: calc(50% - 22px * var(--massstab) - 160px);
+		bottom: calc(var(--lager-versatz) + 70px * var(--massstab) - 120px);
+		width: 320px;
+		height: 240px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(255, 196, 102, 0.55), rgba(255, 196, 102, 0));
+		mix-blend-mode: screen;
+		--massstab: calc(250 / 300);
+		--lager-versatz: 64px;
+	}
+	[data-tageszeit='abend'] .glut {
+		opacity: 0.6;
+	}
+	.ebene {
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: var(--hoehe-handy);
+	}
+	.ebene.oben {
+		top: var(--versatz-handy);
+	}
+	.ebene.unten {
+		bottom: var(--versatz-handy);
+	}
+	.bild {
+		position: absolute;
+		inset: 0;
+		background-repeat: no-repeat;
+		background-position: center bottom;
+		background-size: auto 100%;
+	}
+	.kachel .bild {
+		background-repeat: repeat-x;
+	}
+	/* Die Wolken sind breiter als der Ausschnitt, damit beim Treiben kein Rand sichtbar wird. */
+	.wolken .bild {
+		inset: 0 -60px;
+	}
+	@media (min-width: 960px) {
+		.wiese {
+			inset: calc(var(--wiese-ab) - 2px) 0 0;
+		}
+		.ebene {
+			height: var(--hoehe);
+		}
+		.ebene.oben {
+			top: var(--versatz);
+		}
+		.ebene.unten {
+			bottom: var(--versatz);
+		}
+		.glut {
+			--massstab: 1;
+			--lager-versatz: 84px;
+		}
+		.mond {
+			width: 54px;
+			height: 54px;
+		}
+	}
+
+	/*
+	 * Parallax über die Scroll-Timeline des Dokuments: ferne Ebenen bleiben
+	 * länger im Bild (sinken mit), der Lagerplatz kommt am Ende ein Stück herauf.
+	 * `translate` nur auf den Ebenen, nie auf Inhalt oder Klickzielen.
+	 */
 	@media (prefers-reduced-motion: no-preference) {
-		.wolken {
+		@supports (animation-timeline: scroll()) {
+			.ebene.oben {
+				animation: sinken linear both;
+				animation-timeline: scroll(root block);
+			}
+			.ebene.unten,
+			.glut {
+				animation: steigen linear both;
+				animation-timeline: scroll(root block);
+			}
+		}
+		.wolken .bild {
 			animation: treiben 90s ease-in-out infinite alternate;
 		}
-		.flamme {
-			transform-box: fill-box;
-			transform-origin: 50% 100%;
-			animation: flackern 2.4s ease-in-out infinite alternate;
+		.sterne circle {
+			animation: funkeln 4s ease-in-out infinite alternate;
+		}
+		.glut {
+			--tiefe: 28px;
+		}
+	}
+	@keyframes sinken {
+		to {
+			translate: 0 var(--tiefe);
+		}
+	}
+	@keyframes steigen {
+		from {
+			translate: 0 var(--tiefe);
 		}
 	}
 	@keyframes treiben {
@@ -219,12 +264,12 @@
 			translate: 40px 0;
 		}
 	}
-	@keyframes flackern {
+	@keyframes funkeln {
 		from {
-			scale: 1 1;
+			opacity: 1;
 		}
 		to {
-			scale: 0.92 1.06;
+			opacity: 0.35;
 		}
 	}
 </style>

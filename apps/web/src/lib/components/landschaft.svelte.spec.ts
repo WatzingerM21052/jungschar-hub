@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import '#lib/design/tokens.css';
+import Landschaft from './Landschaft.svelte';
+
+/*
+ * Startseiten-Landschaft (6.12.): die gezeichneten Ebenen von P6 mit der
+ * Tageszeit darüber. Rein dekorativ.
+ */
+const um = (stunde: number) => new Date(2026, 11, 6, stunde, 0);
+
+describe('Landschaft', () => {
+	it('ist Dekoration mit den fünf gezeichneten Ebenen', async () => {
+		const { container } = await render(Landschaft, { jetzt: um(10) });
+		const l = container.querySelector('.landschaft')!;
+		expect(l.getAttribute('aria-hidden')).toBe('true');
+		expect(getComputedStyle(l).pointerEvents).toBe('none');
+		expect(l.querySelector('a, button, [tabindex]')).toBeNull();
+		expect([...l.querySelectorAll('.ebene')].map((e) => e.classList[1])).toEqual([
+			'wolken',
+			'huegel',
+			'wald',
+			'lager',
+			'boden'
+		]);
+	});
+
+	it.each([
+		[7, 'morgen', false, false],
+		[10, 'vormittag', false, false],
+		[15, 'nachmittag', false, false],
+		[19, 'abend', false, true],
+		[23, 'nacht', true, true]
+	] as const)('%i Uhr „%s“: Sterne %s, Feuerschein %s', async (stunde, zeit, sterne, glut) => {
+		const { container } = await render(Landschaft, { jetzt: um(stunde) });
+		const l = container.querySelector<HTMLElement>('.landschaft')!;
+		expect(l.dataset.tageszeit).toBe(zeit);
+		expect(!!l.querySelector('.sterne') && !!l.querySelector('.mond')).toBe(sterne);
+		expect(!!l.querySelector('.glut')).toBe(glut);
+	});
+
+	it('Himmel je Tageszeit: nachts dunkel, am Vormittag der helle Himmel', async () => {
+		const tag = (await render(Landschaft, { jetzt: um(10) })).container.querySelector<HTMLElement>(
+			'.landschaft'
+		)!;
+		expect(tag.style.background).toContain('230, 244, 245');
+		const nacht = (
+			await render(Landschaft, { jetzt: um(23) })
+		).container.querySelector<HTMLElement>('.landschaft')!;
+		expect(nacht.style.background).not.toContain('230, 244, 245');
+	});
+});
