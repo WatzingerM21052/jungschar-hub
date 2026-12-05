@@ -119,7 +119,7 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 
 | Was | Dateien | Erzeugt mit | Eingebaut in |
 |---|---|---|---|
-| Startseiten-Landschaft (seit 5.12. mit Tageszeiten) | `apps/web/src/lib/landschaft/huegelland.ts` | im Code (Formen fest, Farben aus `lib/tageszeit.ts`) | `Landschaft.svelte` |
+| Startseiten-Landschaft (seit 6.12. wieder die Ebenen von P6, mit Tageszeit) | `apps/web/static/landschaft/ebene-*.svg`, erzeugt mit `tools/bildwelt/landschaft.mjs` | Ebenen fest, Himmel, Ton, Mond, Sterne und Feuerschein je Tageszeit (`lib/tageszeit.ts`) | `Landschaft.svelte`, `lib/landschaft/ebenen.ts` |
 | Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild | `static/bilder/aktionen/` | `node tools/bildwelt/bilder.mjs` | Aktionskarten und Aktionsdetail |
 | Album-Cover (16:10): Erntedank, Jungschar-Start, Lager, Ersatzbild | `static/bilder/alben/` | ebenso | Galerie |
 | Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | ebenso | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |

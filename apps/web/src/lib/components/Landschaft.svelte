@@ -10,8 +10,8 @@
 	 * über die ganze Höhe der Seite, dazu die Tageszeit aus der
 	 * Landschafts-Runde 5.12.: Himmel je Tageszeit, die Ebenen getönt, nachts
 	 * Mond und Sterne, abends und nachts glüht das Lagerfeuer. Die reine
-	 * SVG-Szene vom 5.12. liegt als `LandschaftSzene.svelte` daneben
-	 * (Vergleich auf `/muster/landschaft`).
+	 * SVG-Szene vom 5.12. und eine veredelte Fassung hat der User im Vergleich
+	 * verworfen („unvollständig, verrutscht, undetailliert“), siehe Git-Verlauf.
 	 *
 	 * Rein dekorativ (`aria-hidden`), fängt keine Klicks. Bewegung nur hier,
 	 * nie auf Klickzielen: leichte Parallax über die Scroll-Timeline, treibende
