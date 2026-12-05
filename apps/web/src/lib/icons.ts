@@ -199,6 +199,7 @@ export const icons = {
 	'chevrons-right': ['m6 17 5-5-5-5', 'm13 17 5-5-5-5'],
 	'panel-left': [{ rechteck: { x: 3, y: 3, width: 18, height: 18, rx: 2 } }, 'M9 3v18'],
 	'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
+	'arrow-right': ['m12 5 7 7-7 7', 'M5 12h14'],
 	check: ['M20 6 9 17l-5-5'],
 	ellipsis: [
 		{ kreis: { cx: 12, cy: 12, r: 1 } },
