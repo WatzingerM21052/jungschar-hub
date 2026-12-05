@@ -336,7 +336,7 @@
 			<AufnehmenReiter {gruppe} stichtag={heute} />
 		{/key}
 	{:else if teil === 'jahreswechsel' && darfVerwalten}
-		{#key gruppe.id}<Jahreswechsel {gruppe} stichtag={heute} />{/key}
+		{#key gruppe.id}<Jahreswechsel {gruppe} stichtag={heute} onteil={(t) => (teil = t)} />{/key}
 	{:else}
 		{#key gruppe.id}<AbzeichenVergeben {gruppe} />{/key}
 	{/if}
