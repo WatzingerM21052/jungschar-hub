@@ -14,6 +14,7 @@
 <script module lang="ts">
 	import {
 		buschel,
+		kind,
 		giebelhaus,
 		hoeheBei,
 		kammFlaeche,
@@ -275,16 +276,6 @@
 	const BLUMEN_B = BLUMEN.filter((_, i) => i % 3 === 1).join('');
 	const BLUMEN_C = BLUMEN.filter((_, i) => i % 3 === 2).join('');
 
-	/* Kind als kleine Figur, Füße bei (x, y), Größe s. */
-	function kind(x: number, y: number, s: number) {
-		return {
-			beine: `M${x - 1.5 * s} ${y}v${-4.2 * s}M${x + 1.5 * s} ${y}v${-4.2 * s}`,
-			jacke: `M${x - 3.4 * s} ${y - 3.8 * s}L${x - 2.6 * s} ${y - 10 * s}Q${x} ${y - 11.6 * s} ${x + 2.6 * s} ${y - 10 * s}L${x + 3.4 * s} ${y - 3.8 * s}Z`,
-			kopf: { cx: x, cy: y - 13.6 * s, r: 2.7 * s },
-			haar: `M${x - 2.8 * s} ${y - 13.6 * s}a${2.8 * s} ${2.8 * s} 0 0 1 ${5.6 * s} 0q${-2.8 * s} ${-1.2 * s} ${-5.6 * s} 0Z`,
-			hand: [x + 3 * s, y - 7.5 * s] as const
-		};
-	}
 	const UMZUG = (
 		[
 			[640, 312, 1.25, '#d9776a', '#6b4a3a'],
@@ -337,27 +328,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { DORF, dorfStil } from '#lib/landschaft/dorf.ts';
-	import { TAGESZEITEN, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
+	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
+	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
 	/*
-	 * `ruhig` (Paket 2, Designplan 29.11.): Auf Formularen und langen Listen
-	 * steht das Dorf nur als flaches Band unten, ohne Himmel und Hochalpen.
+	 * Seit 5.12. auf allen Leitungs-Seiten die volle Szene: Das frühere
+	 * „ruhige“ Band (nur das Dorf, oben ausgeblendet) wirkte wie Nebel.
 	 */
-	let { ruhig = false }: { ruhig?: boolean } = $props();
 
 	/* Eine Uhr für die ganze Seite: `data-tageszeit` am <html> (lib/tageszeitDokument.ts). */
 	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
-	onMount(() => {
-		const el = document.documentElement;
-		const lesen = () => {
-			const z = el.dataset.tageszeit;
-			if (z && (TAGESZEITEN as readonly string[]).includes(z)) zeit = z as Tageszeit;
-		};
-		lesen();
-		const beobachter = new MutationObserver(lesen);
-		beobachter.observe(el, { attributes: true, attributeFilter: ['data-tageszeit'] });
-		return () => beobachter.disconnect();
-	});
+	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 
 	/*
 	 * Auf die Fußzeile setzen: Kommt sie ins Bild, rückt die Landschaft mit
@@ -397,17 +378,16 @@
 <div
 	bind:this={kulisse}
 	class="kulisse"
-	class:ruhig
 	class:leuchten={f.leuchten}
 	data-tageszeit={zeit}
 	style={stil}
 	aria-hidden="true"
 >
-	{#if !ruhig}<div class="himmel"></div>{/if}
+	<div class="himmel"></div>
 	<svg
 		class="land"
 		style:translate={hub ? `0 ${-hub}px` : undefined}
-		viewBox={ruhig ? `0 ${DORF_Y + 20} 1440 310` : '0 0 1440 620'}
+		viewBox="0 0 1440 620"
 		preserveAspectRatio="xMidYMax slice"
 	>
 		<defs>
@@ -425,8 +405,8 @@
 				<stop offset="1" stop-color="#ffd98a" stop-opacity="0" />
 			</radialGradient>
 			<linearGradient id="kulisse-dunst" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" style="stop-color: var(--k-himmel-horizont)" stop-opacity="0" />
-				<stop offset="1" style="stop-color: var(--k-himmel-horizont)" stop-opacity="0.9" />
+				<stop offset="0.35" style="stop-color: var(--k-himmel-horizont)" stop-opacity="0" />
+				<stop offset="1" style="stop-color: var(--k-himmel-horizont)" stop-opacity="0.35" />
 			</linearGradient>
 			<linearGradient id="kulisse-glut" x1="0" y1="0" x2="0" y2="1">
 				<stop offset="0" style="stop-color: var(--k-gestirn)" stop-opacity="0" />
@@ -463,13 +443,11 @@
 			</mask>
 		</defs>
 
-		{#if !ruhig}
-			<!-- Himmel der Szene: Sterne, Gestirn, Wolken, Vögel -->
-			{#if f.nacht}
-				<path class="sterne" d={STERNE} />
-				<path class="sterne funkeln" d={STERNE_B} />
-				<path class="sterne-hell" d={STERNE_HELL} />
-			{/if}
+		<!-- Himmel der Szene: Sterne, Gestirn, Wolken, Vögel -->
+		{#if f.nacht}
+			<path class="sterne" d={STERNE} />
+			<path class="sterne funkeln" d={STERNE_B} />
+			<path class="sterne-hell" d={STERNE_HELL} />
 			<circle cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r * 6} fill="url(#kulisse-schein)" />
 			{#if f.nacht}
 				<circle
@@ -621,7 +599,7 @@
 						<circle class="laterne" cx={k.laterne.cx} cy={k.laterne.cy} r={k.laterne.r} />
 					</g>
 				{/each}
-			{:else if !ruhig}
+			{:else}
 				<!-- Drachen steigen lassen, rechts im freien Rand -->
 				<path class="schnur" d={DRACHEN.schnur} />
 				<g class="drachen">
@@ -692,22 +670,6 @@
 			height: auto;
 			aspect-ratio: 1440 / 620;
 			max-height: 66vh;
-		}
-	}
-	.kulisse.ruhig {
-		top: auto;
-		height: 96px;
-		/* Nach oben weich in den Seitengrund auslaufen. */
-		mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
-	}
-	.ruhig .land {
-		height: 100%;
-		aspect-ratio: auto;
-		max-height: none;
-	}
-	@media (min-width: 960px) {
-		.kulisse.ruhig {
-			height: 150px;
 		}
 	}
 

@@ -5,7 +5,14 @@
 	Szene auf der Hügelkante der Fußzeile: Hügel mit Waldsaum, Zelte mit Licht-
 	und Schattenseite, Wegweiser, Wimpelkette, Feuerstelle, Drachen. Dieselbe
 	Welt wie Tageshimmel und Dorf (`lib/landschaft/kit.ts`). Reine Dekoration,
-	ohne Bewegung, ohne Filter.
+	ohne Filter.
+
+	Landschafts-Runde Paket 3 (5.12.): Farben je Tageszeit (`lib/landschaft/
+	lager.ts`). Bei Tag wehen Wimpel und Drachen, ein Kind hält die Schnur;
+	abends und nachts brennt das Lagerfeuer mit Funken, zwei Kinder sitzen
+	daran, die Zelte leuchten von innen, an der Wimpelleine hängt eine
+	Lichterkette, nachts tanzen Glühwürmchen. Bewegung nur ohne „weniger
+	Bewegung“.
 
 	Anders als das Dorf der Leitung klebt sie nicht am Fenster, sondern gehört
 	zur Fußzeile (`Fusszeile szene`): So ist sie auch am Handy zu sehen, wo die
@@ -19,6 +26,8 @@
 	import {
 		buschel,
 		kammFlaeche,
+		kind,
+		sitzkind,
 		kammLinie,
 		laubbaum,
 		tanne,
@@ -128,10 +137,72 @@
 	)
 		.map(([x, y, h]) => buschel(x, y, h))
 		.join('');
+
+	/* Lichterkette an der Wimpelleine (Abend, Nacht). */
+	const LICHTER = Array.from({ length: 9 }, (_, i) => {
+		const [x, y] = aufKette(0.05 + i * 0.1125);
+		return { x, y: y + 2.5, i };
+	});
+
+	/* Lagerfeuer: Funken steigen auf, zwei Kinder sitzen auf Baumstämmen. */
+	const FUNKEN = [
+		[852, 226],
+		[860, 222],
+		[855, 230],
+		[863, 228]
+	] as const;
+	const SITZ = [sitzkind(818, 249, 2, 1), sitzkind(896, 249, 2, -1)];
+
+	/* Kind mit der Drachenschnur (Tag). */
+	const DRACHEN_KIND = kind(952, 252, 2);
+	const SCHNUR = `M1002 166c-6 28-26 50-${1002 - DRACHEN_KIND.hand[0]} ${DRACHEN_KIND.hand[1] - 166}`;
+	const ARM = `M${DRACHEN_KIND.hand[0] - 1} ${DRACHEN_KIND.hand[1] + 2}L${DRACHEN_KIND.hand[0]} ${DRACHEN_KIND.hand[1] - 1}`;
+
+	/* Glühwürmchen (nur nachts), über Wiese und Waldrand verteilt. */
+	const GLUEH = (
+		[
+			[320, 226],
+			[470, 236],
+			[540, 214],
+			[690, 232],
+			[980, 222],
+			[1060, 238],
+			[1200, 214],
+			[1320, 232]
+		] as const
+	).map(([x, y], i) => ({ x, y, i }));
 </script>
 
-<div class="kulisse" aria-hidden="true">
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { LAGER, lagerStil } from '#lib/landschaft/lager.ts';
+	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
+	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+
+	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
+	const f = $derived(LAGER[zeit]);
+</script>
+
+<div
+	class="kulisse"
+	class:leuchten={f.leuchten}
+	data-tageszeit={zeit}
+	style={lagerStil(zeit)}
+	aria-hidden="true"
+>
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">
+		<defs>
+			<radialGradient id="lager-glut">
+				<stop offset="0" stop-color="#ffcf7a" stop-opacity="0.75" />
+				<stop offset="0.45" stop-color="#ffb35c" stop-opacity="0.28" />
+				<stop offset="1" stop-color="#ffb35c" stop-opacity="0" />
+			</radialGradient>
+			<radialGradient id="lager-licht">
+				<stop offset="0" stop-color="#fff3c4" stop-opacity="0.95" />
+				<stop offset="1" stop-color="#ffd98a" stop-opacity="0" />
+			</radialGradient>
+		</defs>
 		<!-- ferne Hügel mit Waldsaum -->
 		<path class="fern" d={fern.flaeche} />
 		<!-- Kammlinie vor dem Waldsaum, nie durch die Bäume -->
@@ -142,11 +213,15 @@
 		<path class="kante" d={mitte.kante} />
 
 		<!-- Drachen am Himmel, die Schnur führt zur Wiese -->
-		<path class="schnur" d="M1002 152c-6 34-30 58-44 90" />
-		<path class="drachen-a" d="m1002 112 16 20-16 20-16-20z" />
-		<path class="drachen-b" d="m1002 112 16 20h-32z" />
-		<path class="drachen-c" d="m1002 112v40l16-20z" />
-		<path class="schleife" d="m996 168 8 3-8 3zM992 186l8 3-8 3zM984 204l8 3-8 3z" />
+		{#if !f.leuchten}
+			<path class="schnur" d={SCHNUR} />
+			<g class="drachen">
+				<path class="drachen-a" d="m1002 126 16 20-16 20-16-20z" />
+				<path class="drachen-b" d="m1002 126 16 20h-32z" />
+				<path class="drachen-c" d="m1002 126v40l16-20z" />
+				<path class="schleife" d="m996 182 8 3-8 3zM992 200l8 3-8 3zM984 218l8 3-8 3z" />
+			</g>
+		{/if}
 
 		<!-- Bäume -->
 		{#each tannen as t, i (i)}
@@ -165,8 +240,21 @@
 		<path class="stange" d="M436 252v-58M566 252v-54" />
 		<path class="leine" d={LEINE} />
 		{#each WIMPEL as w, i (i)}
-			<path class="wimpel-{w.farbe}" d={w.d} />
+			<path class="wimpel wimpel-{w.farbe}" d={w.d} style:animation-delay="{-i * 0.4}s" />
 		{/each}
+		{#if f.leuchten}
+			{#each LICHTER as l (l.i)}
+				<circle
+					class="lichtschein"
+					cx={l.x}
+					cy={l.y}
+					r="7"
+					fill="url(#lager-licht)"
+					style:animation-delay="{-l.i * 0.5}s"
+				/>
+				<circle class="birne" cx={l.x} cy={l.y} r="1.6" />
+			{/each}
+		{/if}
 
 		<!-- Wegweiser -->
 		<path class="stange" d="M610 254v-44" />
@@ -176,21 +264,54 @@
 		<!-- Zelte -->
 		{#each [ZELT, ZELT_KLEIN] as z, i (i)}
 			<path class="schnur" d={z.schnuere} />
-			<path class="zelt" d={z.licht} />
-			<path class="zelt-schatten" d={z.schatten} />
+			<path class={i ? 'zelt2' : 'zelt'} d={z.licht} />
+			<path class={i ? 'zelt2-schatten' : 'zelt-schatten'} d={z.schatten} />
 			<path class="zelt-tuer" d={z.tuer} />
 			<path class="zelt-klappe" d={z.klappe} />
 			<path class="stange" d={z.stange} />
 			<path class="fahne" d={z.fahne} />
 		{/each}
 
-		<!-- Feuerstelle und Ball -->
+		<!-- Feuerstelle: bei Tag nur Glut, abends und nachts ein Lagerfeuer mit Kindern -->
+		{#if f.leuchten}
+			<ellipse class="glut-schein" cx="856" cy="244" rx="70" ry="44" fill="url(#lager-glut)" />
+			<ellipse cx="744" cy="250" rx="40" ry="12" fill="url(#lager-glut)" opacity="0.7" />
+			<path class="holz" d="M804 249h26v5h-26ZM882 249h26v5h-26Z" />
+			{#each SITZ as k, i (i)}
+				<path class="kind-beine" d={k.beine} />
+				<path class="jacke" d={k.jacke} fill={i ? '#5fa89e' : '#d9776a'} />
+				<circle class="haut" cx={k.kopf.cx} cy={k.kopf.cy} r={k.kopf.r} />
+				<path d={k.haar} fill={i ? '#3e3530' : '#8a5a3a'} />
+			{/each}
+		{/if}
 		<path class="holz" d="m840 256 32-10M840 246l32 10" />
-		<path class="flamme" d="M856 252c-12-9-5-19 0-28 5 9 13 17 0 28Z" />
-		<path class="flamme-innen" d="M856 252c-6-5-3-10 0-15 3 5 7 9 0 15Z" />
+		{#if f.leuchten}
+			<g class="feuer">
+				<path class="flamme" d="M856 254c-16-11-8-25 0-38 7 12 18 23 0 38Z" />
+				<path class="flamme-innen" d="M856 254c-8-6-4-14 0-21 4 7 9 13 0 21Z" />
+			</g>
+			{#each FUNKEN as [x, y], i (i)}
+				<circle class="funke" cx={x} cy={y} r="1.3" style:animation-delay="{-i * 0.55}s" />
+			{/each}
+		{:else}
+			<path class="flamme blass" d="M856 252c-8-6-4-12 0-18 4 6 8 11 0 18Z" />
+		{/if}
 		<path class="stein" d={STEINE} />
-		<circle class="ball" cx="900" cy="262" r="7" />
-		<path class="ball-naht" d="M893 262h14M900 255v14" />
+		{#if !f.leuchten}
+			<circle class="ball" cx="900" cy="262" r="7" />
+			<path class="ball-naht" d="M893 262h14M900 255v14" />
+			<!-- Kind mit der Drachenschnur -->
+			<path class="kind-beine" d={DRACHEN_KIND.beine} />
+			<path class="jacke" d={DRACHEN_KIND.jacke} fill="#6f9fd6" />
+			<circle
+				class="haut"
+				cx={DRACHEN_KIND.kopf.cx}
+				cy={DRACHEN_KIND.kopf.cy}
+				r={DRACHEN_KIND.kopf.r}
+			/>
+			<path d={DRACHEN_KIND.haar} fill="#7a4e32" />
+			<path class="kind-beine" d={ARM} />
+		{/if}
 
 		<!-- Zaun links -->
 		<path
@@ -203,6 +324,15 @@
 		<path class="kante" d={vorne.kante} />
 		<path class="weg" d="M584 300c16-20 28-32 26-44h16c8 14-2 28-8 44Z" />
 		<path class="gras" d={GRAS} />
+
+		{#if f.nacht}
+			{#each GLUEH as g (g.i)}
+				<g class="gluehwurm" style:animation-delay="{-g.i * 1.3}s">
+					<circle cx={g.x} cy={g.y} r="6" fill="url(#lager-licht)" />
+					<circle cx={g.x} cy={g.y} r="1.2" fill="#fff6c8" />
+				</g>
+			{/each}
+		{/if}
 	</svg>
 </div>
 
@@ -214,16 +344,17 @@
 	.kulisse {
 		position: relative;
 		z-index: -1;
-		height: 96px;
-		/* Die Szene steht auf der Hügelkante: Ihr Fuß verschwindet hinter dem Hügel. */
-		margin-bottom: -28px;
+		height: 136px;
+		/* Die Szene steht auf der Hügelkante: nur ihr Fuß verschwindet hinter dem Hügel. */
+		margin-bottom: -16px;
 		pointer-events: none;
 		/* Nach oben weich in den Seitengrund auslaufen. */
-		mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+		mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
 	}
 	@media (min-width: 960px) {
 		.kulisse {
-			height: 160px;
+			height: 170px;
+			margin-bottom: -22px;
 		}
 	}
 	svg {
@@ -233,83 +364,212 @@
 	}
 	/* Blasse Töne nah am Seitengrund: Text und Karten darüber bleiben klar lesbar. */
 	.fern {
-		fill: color-mix(in oklab, #e8f1e9, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-fern);
 	}
 	.wald-fern {
-		fill: color-mix(in oklab, #d6e6da, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-wald-fern);
 	}
 	.mitte {
-		fill: color-mix(in oklab, #dcebdc, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-mitte);
 	}
 	.vorne {
-		fill: color-mix(in oklab, #cde2cc, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-vorne);
 	}
 	.kante {
 		fill: none;
-		stroke: color-mix(in oklab, #f4f9f2, var(--szene-ton) var(--szene-anteil));
+		stroke: var(--l-kante);
 		stroke-width: 2;
 	}
 	.weg {
-		fill: color-mix(in oklab, #e8ecdc, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-weg);
 	}
 	.baum {
-		fill: color-mix(in oklab, #bdd8c4, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-baum);
 	}
 	.baum-licht {
-		fill: color-mix(in oklab, #d2e6d6, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-baum-licht);
 	}
 	.baum-schatten {
-		fill: color-mix(in oklab, #afcfb8, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-baum-schatten);
 	}
 	.tanne {
-		fill: color-mix(in oklab, #adcdbb, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-tanne);
 	}
 	.tanne-licht {
-		fill: color-mix(in oklab, #c3dccd, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-tanne-licht);
 	}
 	.stamm {
-		fill: color-mix(in oklab, #c3b594, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-stamm);
 	}
 	.zelt {
-		fill: color-mix(in oklab, #f6efde, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-zelt);
 	}
 	.zelt-schatten {
-		fill: color-mix(in oklab, #e7dabb, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-zelt-schatten);
 	}
 	.zelt-tuer {
-		fill: color-mix(in oklab, #a9c8c5, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-zelt-tuer);
 	}
 	.zelt-klappe {
-		fill: color-mix(in oklab, #efe4c8, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-zelt-klappe);
+	}
+	.zelt2 {
+		fill: var(--l-zelt2);
+	}
+	.zelt2-schatten {
+		fill: var(--l-zelt2-schatten);
 	}
 	.fahne,
 	.wimpel-0,
 	.drachen-b {
-		fill: color-mix(in oklab, #f6dc96, var(--szene-ton) var(--szene-anteil));
+		fill: #e8c35f;
 	}
 	.wimpel-1,
 	.drachen-a,
 	.ball {
-		fill: color-mix(in oklab, #f1c4b3, var(--szene-ton) var(--szene-anteil));
+		fill: #d9776a;
 	}
 	.wimpel-2,
 	.schleife {
-		fill: color-mix(in oklab, #b5d8dc, var(--szene-ton) var(--szene-anteil));
+		fill: #5fa89e;
 	}
 	.drachen-c {
-		fill: color-mix(in oklab, #f7d0c2, var(--szene-ton) var(--szene-anteil));
+		fill: #e9927f;
+	}
+	/* Nachts im Mondlicht gedämpft. */
+	.kulisse[data-tageszeit='nacht'] :is(.fahne, .wimpel, .jacke) {
+		opacity: 0.72;
+	}
+	.kulisse[data-tageszeit='nacht'] .haut {
+		fill: #c9b3b0;
+	}
+	.haut {
+		fill: #edc9a8;
+	}
+	.kind-beine {
+		fill: none;
+		stroke: #4d4037;
+		stroke-width: 2.4;
+		stroke-linecap: round;
+	}
+	.birne {
+		fill: #fff1b8;
+	}
+	.funke {
+		fill: #ffd27a;
+		opacity: 0;
+	}
+	.flamme.blass {
+		opacity: 0.45;
+	}
+	.wimpel,
+	.drachen,
+	.feuer {
+		transform-box: fill-box;
+	}
+	.wimpel {
+		transform-origin: 50% 0;
+	}
+	.drachen {
+		transform-origin: 50% 100%;
+	}
+	.feuer {
+		transform-origin: 50% 100%;
+	}
+	/* Weicher Wechsel der Tageszeit. */
+	path,
+	circle {
+		transition:
+			fill 2s ease,
+			stroke 2s ease;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.wimpel {
+			animation: wehen 3.4s ease-in-out infinite alternate;
+		}
+		.drachen {
+			animation: wehen 4.4s ease-in-out infinite alternate;
+		}
+		.feuer {
+			animation: flackern 0.9s ease-in-out infinite alternate;
+		}
+		.glut-schein,
+		.lichtschein {
+			animation: glimmen 2.4s ease-in-out infinite alternate;
+		}
+		.funke {
+			animation: funke 2.2s ease-out infinite;
+		}
+		.gluehwurm {
+			animation: schwirren 7s ease-in-out infinite alternate;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.funke {
+			opacity: 0.8;
+		}
+	}
+	@keyframes wehen {
+		from {
+			rotate: -5deg;
+		}
+		to {
+			rotate: 5deg;
+		}
+	}
+	@keyframes flackern {
+		from {
+			scale: 1 1;
+		}
+		to {
+			scale: 0.92 1.08;
+		}
+	}
+	@keyframes glimmen {
+		from {
+			opacity: 0.7;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes funke {
+		0% {
+			opacity: 0;
+			translate: 0 0;
+		}
+		20% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			translate: 6px -30px;
+		}
+	}
+	@keyframes schwirren {
+		0% {
+			opacity: 0.2;
+			translate: 0 0;
+		}
+		50% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0.3;
+			translate: 14px -9px;
+		}
 	}
 	.schild {
-		fill: color-mix(in oklab, #dcc9a2, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-schild);
 	}
 	.flamme {
-		fill: #f3c98f;
+		fill: #f4a24c;
 	}
 	.flamme-innen {
-		fill: #f8e2a8;
+		fill: #ffe08a;
 	}
 	.stein {
-		fill: color-mix(in oklab, #cfd6cc, var(--szene-ton) var(--szene-anteil));
+		fill: var(--l-stein);
 	}
 	.stange,
 	.leine,
@@ -320,7 +580,7 @@
 	.schild-kante,
 	.ball-naht {
 		fill: none;
-		stroke: color-mix(in oklab, #c3b594, var(--szene-ton) var(--szene-anteil));
+		stroke: var(--l-linie);
 		stroke-width: 3;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -330,19 +590,19 @@
 		stroke-width: 1.3;
 	}
 	.schild-kante {
-		stroke: color-mix(in oklab, #ece0c4, var(--szene-ton) var(--szene-anteil));
+		stroke: var(--l-schild-kante);
 		stroke-width: 1.2;
 	}
 	.ball-naht {
-		stroke: color-mix(in oklab, #f8dcd1, var(--szene-ton) var(--szene-anteil));
+		stroke: #f6d2c8;
 		stroke-width: 1.2;
 	}
 	.zaun {
-		stroke: color-mix(in oklab, #bdd8c4, var(--szene-ton) var(--szene-anteil));
+		stroke: var(--l-zaun);
 		stroke-width: 2.5;
 	}
 	.gras {
-		stroke: color-mix(in oklab, #b4d4b6, var(--szene-ton) var(--szene-anteil));
+		stroke: var(--l-gras);
 		stroke-width: 2;
 	}
 	@media print {

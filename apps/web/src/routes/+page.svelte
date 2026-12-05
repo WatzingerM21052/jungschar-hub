@@ -389,6 +389,21 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
+	/*
+	 * Auf dem Himmel der Landschaft (5.12.): tagsüber dunkle Schrift auch fürs
+	 * Datum (der blaue Himmel trägt leise Schrift nicht), abends und nachts hell.
+	 */
+	.welt .datum {
+		color: var(--text);
+	}
+	:global(:root[data-tageszeit='abend']) .welt .kopf,
+	:global(:root[data-tageszeit='nacht']) .welt .kopf {
+		color: #fbf8f1;
+	}
+	:global(:root[data-tageszeit='abend']) .welt .datum,
+	:global(:root[data-tageszeit='nacht']) .welt .datum {
+		color: #e7ecf3;
+	}
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);

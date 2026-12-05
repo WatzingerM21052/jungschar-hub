@@ -7,8 +7,9 @@
 	 * Entwurf Qm2uLEhta2NzPS7d2LgkhV): Hügelland mit Alpen, Kirche, See und
 	 * Zeltlager, unten verankert. Formen fest (`lib/landschaft/huegelland.ts`),
 	 * Himmel, Licht und Farben folgen der lokalen Uhrzeit wie beim
-	 * Tageshimmel der Minis. Nach oben läuft der Himmel in den Seitengrund
-	 * aus, damit Überschriften darüber auch nachts auf hellem Grund stehen.
+	 * Tageshimmel der Minis. Der Himmel füllt die ganze Fläche bis oben (5.12.:
+	 * der frühere Übergang in den hellen Seitengrund wirkte wie ein Schleier);
+	 * Schrift auf dem Himmel stellt die Seite abends und nachts hell.
 	 * Rein dekorativ (`aria-hidden`), fängt keine Klicks.
 	 *
 	 * Bewegung nur hier, nie auf Klickzielen: Die Wolken treiben langsam, bei
@@ -34,11 +35,15 @@
 	const k = formen;
 </script>
 
-<div class="landschaft" data-tageszeit={zeit} aria-hidden="true">
+<div
+	class="landschaft"
+	data-tageszeit={zeit}
+	style:background-color={f.himmel[0]}
+	aria-hidden="true"
+>
 	<svg class="szene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
 		<defs>
 			<linearGradient id={id('himmel')} x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color={f.himmel[0]} stop-opacity="0" />
 				<stop offset="0.16" stop-color={f.himmel[0]} />
 				<stop offset="0.3" stop-color={f.himmel[1]} />
 				<stop offset="0.42" stop-color={f.himmel[2]} />
@@ -59,7 +64,7 @@
 			</linearGradient>
 			<linearGradient id={id('nebel')} x1="0" y1="0" x2="0" y2="1">
 				<stop offset="0" stop-color={f.nebelFarbe} stop-opacity="0" />
-				<stop offset="0.5" stop-color={f.nebelFarbe} stop-opacity="0.9" />
+				<stop offset="0.5" stop-color={f.nebelFarbe} stop-opacity="0.45" />
 				<stop offset="1" stop-color={f.nebelFarbe} stop-opacity="0" />
 			</linearGradient>
 			<linearGradient id={id('see')} x1="0" y1="0" x2="0" y2="1">
@@ -68,7 +73,7 @@
 			</linearGradient>
 			<linearGradient id={id('dunst')} x1="0" y1="0" x2="0" y2="1">
 				<stop offset="0" stop-color={f.dunst} stop-opacity="0" />
-				<stop offset="1" stop-color={f.dunst} stop-opacity="0.95" />
+				<stop offset="1" stop-color={f.dunst} stop-opacity="0.45" />
 			</linearGradient>
 		</defs>
 
@@ -181,8 +186,9 @@
 		z-index: 0;
 		overflow: hidden;
 		pointer-events: none;
+		transition: background-color 2s ease;
 	}
-	/* Unten verankert; oben läuft der Himmel in den Seitengrund aus. */
+	/* Unten verankert; darüber setzt die Fläche den Himmel in seiner oberen Farbe fort. */
 	.szene {
 		position: absolute;
 		left: 50%;
