@@ -27,16 +27,30 @@
 		termin,
 		nurGruppe = false,
 		aktionen,
-		onoeffnen
+		onoeffnen,
+		jetzt
 	}: {
 		termin: KalenderTermin;
 		nurGruppe?: boolean;
 		aktionen?: Snippet;
 		/** User 30.11.: Klick auf den Termin öffnet die Detailansicht (Kalender). */
 		onoeffnen?: (termin: KalenderTermin) => void;
+		/**
+		 * Kalender-Liste (Wunschliste 30.11., Punkt 7): Mit `jetzt` wird ein
+		 * Termin, der schon vorbei ist, ausgegraut und als „Vorbei“ markiert.
+		 * Ohne Ende gilt eine Stunde ab Beginn.
+		 */
+		jetzt?: Date;
 	} = $props();
 
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	const vorbei = $derived.by(() => {
+		if (!jetzt || abgesagt) return false;
+		const schluss = termin.ende
+			? new Date(termin.ende).getTime()
+			: new Date(termin.start).getTime() + 60 * 60_000;
+		return schluss <= jetzt.getTime();
+	});
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
 	// P9a (E-P9a-5): bei Gottesdiensten nur Kinder, die in dieser Woche dienen.
 	const kinder = $derived(nurGruppe ? [] : kinderFuerAnzeige(termin, eigeneKinder()));
@@ -65,6 +79,7 @@
 <li
 	class="zeile gruppe-{termin.gruppe}"
 	class:abgesagt
+	class:vorbei
 	class:mit-aktionen={!!aktionen}
 	class:klickbar={!!onoeffnen && !termin.aktionId}
 	style="--gruppenfarbe: {gruppenFarbe(termin.gruppe)}"
@@ -90,6 +105,7 @@
 			{/if}
 		</span>
 		{#if abgesagt}<span class="abgesagt-hinweis">Abgesagt</span>{/if}
+		{#if vorbei}<span class="vorbei-hinweis">Vorbei</span>{/if}
 		{#if dienstPille && !abgesagt}<span class="dienst-pille">{dienstPille}</span>{/if}
 	</span>
 	<!-- Schmal eine gemeinsame Zeile, ab 640 px löst sie sich in Ort (Mitte) und Marke (rechts) auf. -->
@@ -142,6 +158,28 @@
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
 		color: var(--akzent-text);
+	}
+	/* Schon vorbei: zurückgenommen, bleibt anklickbar zum Nachschauen. */
+	.vorbei {
+		background: color-mix(in srgb, var(--flaeche) 70%, var(--hintergrund));
+		border-left-color: color-mix(in srgb, var(--gruppenfarbe) 40%, var(--flaeche));
+	}
+	.vorbei .zeit,
+	.vorbei .titel,
+	.vorbei .meta {
+		color: var(--text-leise);
+	}
+	.vorbei .marke {
+		filter: grayscale(1);
+	}
+	.vorbei-hinweis {
+		flex-shrink: 0;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--text-leise) 14%, transparent);
+		color: var(--text-leise);
 	}
 	.abgesagt-hinweis {
 		flex-shrink: 0;

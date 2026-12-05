@@ -21,10 +21,30 @@ const liste = anmeldungen.herbstausflug;
 const zeilen = () => [...document.querySelectorAll<HTMLButtonElement>('button.zeile')];
 const dialogText = () =>
 	(document.querySelector('dialog[open]')?.textContent ?? '').replace(/\s+/g, ' ');
-/** Seite rendern und die gekappte Liste ganz aufklappen. */
-async function mitAllen() {
+/**
+ * Leitstand (5.12.): Der Herbstausflug ist vorbei und steht im Archiv, getrennt
+ * von den kommenden Aktionen. Seite rendern und ihn dort wählen.
+ */
+/** Schmal (Test-Fenster) ist die Liste der Aktionen zugeklappt: aufklappen. */
+async function aktionenOeffnen() {
+	const k = document.querySelector<HTMLButtonElement>('.auswahl-knopf')!;
+	if (getComputedStyle(k).display !== 'none' && k.getAttribute('aria-expanded') === 'false') {
+		k.click();
+		await expect.poll(() => k.getAttribute('aria-expanded')).toBe('true');
+	}
+}
+async function herbstausflug() {
 	await render(Seite);
-	await page.getByRole('button', { name: `Alle ${liste.length} anzeigen` }).click();
+	await aktionenOeffnen();
+	await page.getByRole('radio', { name: /^Archiv · / }).click();
+	await page.getByRole('button', { name: /Herbstausflug Tierpark/ }).click();
+	await expect
+		.element(page.getByRole('heading', { level: 2, name: 'Herbstausflug Tierpark' }))
+		.toBeVisible();
+}
+/** Herbstausflug wählen; seine 18 Anmeldungen passen auf eine Seite (20). */
+async function mitAllen() {
+	await herbstausflug();
 	await expect.poll(() => zeilen().length).toBe(liste.length);
 }
 async function oeffnen(id: string) {
@@ -39,19 +59,20 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 	});
 
 	it('zeigt je Anmeldung eine Zeile mit Vorname und Gruppe, ohne Nachnamen', async () => {
-		await render(Seite);
-		// Zuerst nur zwölf Zeilen, der Knopf zeigt alle.
-		expect(zeilen()).toHaveLength(12);
-		await page.getByRole('button', { name: `Alle ${liste.length} anzeigen` }).click();
+		await herbstausflug();
+		// Seiten zu je 20 (User 5.12.): 18 Anmeldungen ohne Blättern.
 		await expect.poll(() => zeilen().length).toBe(liste.length);
+		expect(page.getByRole('navigation', { name: 'Seiten: Anmeldungen' }).elements()).toHaveLength(
+			0
+		);
 		const erste = zeilen()[0].textContent ?? '';
 		expect(erste).toContain(liste[0].vorname);
 		expect(erste).toContain('Angemeldet');
 		expect(erste).not.toContain(liste[0].nachname);
 	});
 
-	it('Suche ab 15 Anmeldungen: filtert nach Name und Gruppe, meldet Leertreffer', async () => {
-		await render(Seite);
+	it('Suche (immer da): filtert nach Name und Gruppe, meldet Leertreffer', async () => {
+		await herbstausflug();
 		const feld = page.getByLabelText('Anmeldeliste durchsuchen');
 		await feld.fill('wichtel');
 		const wichtel = liste.filter((k) => k.gruppe === 'Wichtel').length;
@@ -125,5 +146,75 @@ describe('Leitung: Anmeldungen einer Aktion', () => {
 			document.querySelector<HTMLButtonElement>('dialog[open] button.zu')!.click();
 			await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 		}
+	});
+});
+
+describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('leitung');
+	});
+
+	it('kommende Aktionen zuerst, Archiv getrennt, Suche über die Aktionen', async () => {
+		await render(Seite);
+		await aktionenOeffnen();
+		const wahl = () =>
+			[...document.querySelectorAll('button.aktion-wahl')].map((b) => b.textContent ?? '');
+		expect(wahl().some((t) => t.includes('Herbstausflug'))).toBe(false);
+		expect(document.querySelector('button.aktion-wahl[aria-current="true"]')).not.toBeNull();
+		await page.getByRole('radio', { name: /^Archiv · / }).click();
+		await expect.poll(() => wahl().every((t) => t.includes('Herbstausflug'))).toBe(true);
+		await page.getByRole('radio', { name: /^Kommend · / }).click();
+		await page.getByLabelText('Aktion suchen').fill('lager');
+		await expect.poll(() => wahl().length).toBe(1);
+		await page.getByLabelText('Aktion suchen').fill('gibt es nicht');
+		await expect.element(page.getByText(/Keine Aktion passt/)).toBeVisible();
+	});
+
+	it('Filter Platz und Gruppe, Küche als eigener Reiter mit Namen nur auf Nachfrage', async () => {
+		const protokollVorher = demo.protokoll.length;
+		await herbstausflug();
+		const wichtel = liste.filter((k) => k.gruppe === 'Wichtel').length;
+		await page.getByRole('combobox', { name: 'Gruppe' }).selectOptions('Wichtel');
+		await expect.poll(() => zeilen().length).toBe(Math.min(wichtel, 20));
+		await page.getByRole('button', { name: /^Warteliste / }).click();
+		await expect
+			.poll(() => zeilen().length)
+			.toBe(liste.filter((k) => k.gruppe === 'Wichtel' && k.status === 'warteliste').length);
+		await page.getByRole('radio', { name: 'Küche' }).click();
+		await expect.element(page.getByRole('heading', { name: 'Küchenübersicht' })).toBeVisible();
+		// Namen nie in der Tabelle, sondern im Dialog mit Suche und Allergen-Filter.
+		expect(page.getByRole('columnheader', { name: 'Namen' }).elements()).toHaveLength(0);
+		expect(demo.protokoll.length).toBe(protokollVorher);
+		await page.getByRole('button', { name: 'Namen für die Küche zeigen' }).click();
+		const d = page.getByRole('dialog', { name: 'Namen für die Küche' });
+		await expect.element(d).toBeVisible();
+		expect(demo.protokoll.length).toBe(protokollVorher + 1);
+		await d.getByRole('combobox', { name: 'Allergen' }).selectOptions('A');
+		expect(document.querySelectorAll('dialog[open] .namen-gruppen > li')).toHaveLength(1);
+		await d.getByLabelText('Namen durchsuchen').fill('gibt es nicht');
+		await expect.element(d.getByText('Niemand passt.')).toBeVisible();
+	});
+});
+
+describe('Blättern mit Seite eingeben (User 5.12.)', () => {
+	it('springt über das Feld direkt auf eine Seite und bleibt in den Grenzen', async () => {
+		const { default: Blaettern } = await import('#lib/components/Blaettern.svelte');
+		let seite = 0;
+		const r = await render(Blaettern, {
+			seite: 0,
+			proSeite: 20,
+			gesamt: 140,
+			was: 'Test',
+			onseite: (n: number) => {
+				seite = n;
+				r.rerender({ seite: n, proSeite: 20, gesamt: 140, was: 'Test', onseite: () => {} });
+			}
+		});
+		const feld = page.getByRole('spinbutton', { name: /Seite/ });
+		await feld.fill('5');
+		(feld.element() as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
+		expect(seite).toBe(4);
+		await expect.element(page.getByText('81–100 von 140')).toBeVisible();
 	});
 });

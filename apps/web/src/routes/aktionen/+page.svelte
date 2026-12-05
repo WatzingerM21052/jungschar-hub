@@ -1,13 +1,25 @@
 <script lang="ts">
-	import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import Blaettern from '#lib/components/Blaettern.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import {
+		AKTIONEN_PRO_SEITE,
+		FILTER_TEXT,
+		SORTIERUNG_TEXT,
+		aktionenFiltern,
+		type AktionenFilter,
+		type AktionenSortierung
+	} from '#lib/aktionenListe.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { datumsAbriss } from '#lib/aktionDatum.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import {
+		statusText,
+		type AnmeldeStatus,
 		aktionen,
 		angemeldeteKinder,
 		anmeldeStatus,
@@ -23,27 +35,66 @@
 	// Design-Runde D1 (Spez. §2): Familie und Jugend sehen in der Fußzeile den
 	// Stand der eigenen Kinder. Die Karte der Leitung bleibt, wie sie ist.
 	const kinder = $derived(demo.rolle === 'leitung' ? [] : kinderDesKontos());
-	function fusszeile(aktion: AktionDetail): { haken: boolean; text: string } {
-		if (demo.rolle === 'leitung')
-			return { haken: false, text: `Anmeldung bis ${aktion.anmeldeschlussText}` };
+	/** Haken-Zeile für Familie und Jugend, wenn eigene Kinder angemeldet sind (Rework P1). */
+	function angemeldetText(aktion: AktionDetail): string {
+		if (demo.rolle === 'leitung') return '';
 		const ids = angemeldeteKinder(
 			aktion.id,
 			kinder.map((k) => k.id),
 			demo.termine
 		);
-		// Angemeldet steht mit Haken-Icon davor (Rework P1).
-		if (ids.length) {
-			if (demo.rolle === 'jugend') return { haken: true, text: 'Du bist angemeldet' };
-			const namen = kinder.filter((k) => ids.includes(k.id)).map((k) => k.vorname);
-			return { haken: true, text: `${namen.join(', ')} angemeldet` };
-		}
-		return {
-			haken: false,
-			text:
-				anmeldeStatus(aktion, heute) === 'geschlossen'
-					? 'Anmeldung beendet'
-					: `Anmeldung bis ${aktion.anmeldeschlussText}`
-		};
+		if (!ids.length) return '';
+		if (demo.rolle === 'jugend') return 'Du bist angemeldet';
+		const namen = kinder.filter((k) => ids.includes(k.id)).map((k) => k.vorname);
+		return `${namen.join(', ')} angemeldet`;
+	}
+
+	// Status als Icon + Farbe + Wort (Feedback „kompakt und optisch“).
+	const STATUS_ICON: Record<AnmeldeStatus, 'circle-check' | 'triangle-alert' | 'clock' | 'lock'> = {
+		offen: 'circle-check',
+		'fast-voll': 'triangle-alert',
+		warteliste: 'clock',
+		geschlossen: 'lock'
+	};
+
+	/*
+	 * Suche, Filter, Sortierung und Blättern (User 5.12.: „falls mal 1000
+	 * Einträge werden“). Vergangene Aktionen stehen im Archiv, darauf weist
+	 * unten eine leise Zeile hin.
+	 */
+	let suche = $state('');
+	let filter = $state<AktionenFilter>('alle');
+	let sortierung = $state<AktionenSortierung>('datum');
+	let seite = $state(0);
+	const filterOptionen = $derived(
+		(Object.keys(FILTER_TEXT) as AktionenFilter[]).filter(
+			(f) => f !== 'angemeldet' || demo.rolle !== 'leitung'
+		)
+	);
+	const aktuelle = $derived(aktionen.filter((a) => !aktionVorbei(a)));
+	const treffer = $derived(
+		aktionenFiltern(
+			aktuelle,
+			{ suche, filter, sortierung },
+			{
+				status: (a) => anmeldeStatus(a, heute),
+				beginn: (a) => aktionBeginn(a.id),
+				dabei: (a) => angemeldetText(a) !== ''
+			}
+		)
+	);
+	const gefiltert = $derived(suche.trim() !== '' || filter !== 'alle');
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(treffer.length / AKTIONEN_PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(
+		treffer.slice(seiteJetzt * AKTIONEN_PRO_SEITE, (seiteJetzt + 1) * AKTIONEN_PRO_SEITE)
+	);
+	const vergangen = $derived(aktionArchiv().length);
+	function zuruecksetzen() {
+		suche = '';
+		filter = 'alle';
+		seite = 0;
 	}
 </script>
 
@@ -55,57 +106,249 @@
 	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
 />
 
+<div class="werkzeuge">
+	<label class="suche">
+		<Icon name="search" groesse={18} />
+		<span class="unsichtbar">Aktionen durchsuchen</span>
+		<input
+			type="search"
+			placeholder="Aktion suchen …"
+			bind:value={suche}
+			oninput={() => (seite = 0)}
+		/>
+	</label>
+	<label class="auswahl">
+		<span>Zeigen</span>
+		<select bind:value={filter} onchange={() => (seite = 0)}>
+			{#each filterOptionen as f (f)}<option value={f}>{FILTER_TEXT[f]}</option>{/each}
+		</select>
+	</label>
+	<label class="auswahl">
+		<span>Sortieren</span>
+		<select bind:value={sortierung} onchange={() => (seite = 0)}>
+			{#each Object.entries(SORTIERUNG_TEXT) as [id, text] (id)}<option value={id}>{text}</option
+				>{/each}
+		</select>
+	</label>
+</div>
+{#if gefiltert && treffer.length}
+	<p class="anzahl" role="status">
+		{treffer.length} von {aktuelle.length}
+		{aktuelle.length === 1 ? 'Aktion' : 'Aktionen'}
+		<button type="button" class="leise-knopf" onclick={zuruecksetzen}>Filter zurücksetzen</button>
+	</p>
+{/if}
+
+{#if treffer.length === 0}
+	<Leer
+		bild="lichtung"
+		titel={gefiltert ? 'Keine Aktion passt' : 'Gerade keine Aktionen'}
+		text={gefiltert
+			? 'Probier einen anderen Suchbegriff oder zeig alle Aktionen.'
+			: 'Sobald die Leitung etwas ausschreibt, steht es hier.'}
+	>
+		{#snippet aktion()}
+			{#if gefiltert}
+				<button type="button" class="leise-knopf" onclick={zuruecksetzen}>Alle zeigen</button>
+			{/if}
+		{/snippet}
+	</Leer>
+{/if}
+
 <ul class="liste">
 	<!-- Archiv (28.11.): Vorbei steht unten im Archiv, nicht mehr in der Liste. -->
-	{#each aktionen.filter((a) => !aktionVorbei(a)) as aktion (aktion.id)}
-		{@const fuss = fusszeile(aktion)}
+	{#each sichtbar as aktion (aktion.id)}
+		{@const status = anmeldeStatus(aktion, heute)}
 		{@const frei = Math.max(0, aktion.plaetze - aktion.angemeldet)}
-		<li>
-			<a class="karte" href={resolve('/aktionen/[id]', { id: aktion.id })}>
-				<!--
-					Wunschliste 30.11. („edler“): Status und Zeitraum liegen als Glas-Plaketten
-					auf dem Bild, darunter Titel, Fakten, Plätze und ein ruhiger Fuß.
-				-->
-				<div class="bild">
-					<AktionsBild id={aktion.id} />
-					<span class="plakette status"><StatusChip status={anmeldeStatus(aktion, heute)} /></span>
-					<span class="plakette zeit"
-						><Icon name="calendar-days" groesse={16} />{aktion.zeitraum}</span
-					>
-				</div>
+		{@const datum = datumsAbriss(aktion.zeitraum)}
+		{@const dabei = angemeldetText(aktion)}
+		<li class="platz">
+			<!--
+				Aktionen-Karten B „Eintrittskarte“ (User 5.12., Entwurf A/B/C): Bild, Inhalt
+				und ein Abriss mit Datum und Frist. Die Kerben sind echt ausgestanzt (mask).
+				Schmal liegt der Abriss unten, ab 540 px Kartenbreite rechts.
+			-->
+			<a
+				class="ticket"
+				class:beendet={status === 'geschlossen'}
+				href={resolve('/aktionen/[id]', { id: aktion.id })}
+			>
+				<div class="bild"><AktionsBild id={aktion.id} /></div>
 				<div class="inhalt">
+					<span class="status {status}"
+						><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
+					>
 					<h2>{aktion.titel}</h2>
 					<p class="kurz">{aktion.kurz}</p>
 					<ul class="fakten">
-						<li><Icon name="map-pin" groesse={16} />{aktion.ort}</li>
-						<li><Icon name="users" groesse={16} />{aktion.fuer}</li>
+						<li><Icon name="map-pin" groesse={15} />{aktion.ort}</li>
+						<li><Icon name="users" groesse={15} />{aktion.fuer}</li>
 					</ul>
-					<div class="plaetze" class:knapp={frei > 0 && frei <= 5}>
-						<span class="frei"
-							>{frei === 0
-								? 'Ausgebucht'
-								: frei <= 5
-									? `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`
-									: `${frei} Plätze frei`}</span
-						>
-						<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+					<div class="unten">
+						{#if dabei}
+							<span class="dabei"><Icon name="circle-check" groesse={16} />{dabei}</span>
+						{/if}
+						<div class="plaetze" class:knapp={frei > 0 && frei <= 5}>
+							<span class="frei"
+								>{frei === 0
+									? 'Ausgebucht'
+									: frei <= 5
+										? `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`
+										: `${frei} Plätze frei`}</span
+							>
+							<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+						</div>
 					</div>
-					<div class="fuss">
-						<span class="stand" class:angemeldet={fuss.haken}
-							><Icon
-								name={fuss.haken ? 'circle-check' : 'calendar-clock'}
-								groesse={16}
-							/>{fuss.text}</span
-						>
-						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse={18} /></span>
-					</div>
+				</div>
+				<div class="abriss">
+					<span class="datum" aria-label={aktion.zeitraum}>
+						{#if datum.oben}<span class="klein" aria-hidden="true">{datum.oben}</span>{/if}
+						<span class="gross" aria-hidden="true">{datum.gross}</span>
+						{#if datum.unten}<span class="klein" aria-hidden="true">{datum.unten}</span>{/if}
+					</span>
+					<span class="frist"
+						>{status === 'geschlossen' ? 'Anmeldung war bis' : 'Anmeldung bis'}
+						<span class="ohne-umbruch">{aktion.anmeldeschlussText}</span></span
+					>
 				</div>
 			</a>
 		</li>
 	{/each}
 </ul>
 
+{#if treffer.length > AKTIONEN_PRO_SEITE}
+	<div class="blaettern">
+		<Blaettern
+			seite={seiteJetzt}
+			proSeite={AKTIONEN_PRO_SEITE}
+			gesamt={treffer.length}
+			was="Aktionen"
+			onseite={(s) => {
+				seite = s;
+				window.scrollTo({ top: 0 });
+			}}
+		/>
+	</div>
+{/if}
+
+{#if vergangen > 0}
+	<p class="vergangen">
+		<a href="{resolve('/archiv')}?bereich=aktionen"
+			><Icon name="history" groesse={18} />Vergangene Aktionen im Archiv ({vergangen})<Icon
+				name="chevron-right"
+				groesse="1em"
+			/></a
+		>
+	</p>
+{/if}
+
 <style>
+	.werkzeuge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--abstand-2) var(--abstand-3);
+		margin-bottom: var(--abstand-3);
+	}
+	.suche {
+		flex: 1 1 260px;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+		outline: 2px solid color-mix(in srgb, var(--akzent) 25%, transparent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 42px;
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+	}
+	.suche input:focus {
+		outline: none;
+	}
+	.auswahl {
+		flex: 0 1 auto;
+		display: grid;
+		gap: 2px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.auswahl select {
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 500;
+	}
+	@media (max-width: 559px) {
+		.auswahl {
+			flex: 1 1 140px;
+		}
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.anzahl {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+		margin: 0 0 var(--abstand-3);
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.leise-knopf {
+		min-height: 44px;
+		padding: 0 var(--abstand-2);
+		border: 0;
+		background: none;
+		color: var(--akzent);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.blaettern {
+		margin-top: var(--abstand-4);
+	}
+	.vergangen {
+		margin: var(--abstand-4) 0 0;
+	}
+	.vergangen a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		color: var(--text-leise);
+		font-weight: 700;
+		text-underline-offset: 3px;
+	}
+	.vergangen a:hover {
+		color: var(--akzent);
+	}
 	.liste {
 		list-style: none;
 		margin: 0;
@@ -115,59 +358,90 @@
 	}
 	@media (min-width: 760px) {
 		.liste {
-			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
 			gap: var(--abstand-4);
 		}
 	}
-	.karte {
+	.platz {
+		container-type: inline-size;
+	}
+	.ticket {
+		/* Höhe des Abrisses unten (schmal), daran hängen die Kerben. */
+		--abriss-hoehe: 68px;
+		--abriss-breite: 124px;
+		--kerbe: 12px;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
 		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-blatt-b);
 		color: var(--text);
 		text-decoration: none;
-		border: 1px solid var(--farbe-linie);
-		transition: border-color 0.15s ease;
 		overflow: hidden;
+		transition: border-color 0.15s ease;
+		/* Kerben links und rechts an der Abrisslinie, echt ausgestanzt. */
+		--kerben:
+			radial-gradient(
+				circle var(--kerbe) at 0 calc(100% - var(--abriss-hoehe)),
+				#0000 calc(var(--kerbe) - 0.5px),
+				#000 var(--kerbe)
+			),
+			radial-gradient(
+				circle var(--kerbe) at 100% calc(100% - var(--abriss-hoehe)),
+				#0000 calc(var(--kerbe) - 0.5px),
+				#000 var(--kerbe)
+			);
+		-webkit-mask: var(--kerben);
+		-webkit-mask-composite: source-in;
+		mask: var(--kerben);
+		mask-composite: intersect;
 	}
-	/* Karten ohne Schatten (Rework P1): Hover nur über Randfarbe und Pfeil, keine Bewegung. */
-	.karte:hover {
+	/* Karten ohne Schatten (Rework P1): Hover nur über die Randfarbe, keine Bewegung. */
+	.ticket:hover {
 		border-color: var(--akzent);
 	}
-	.karte:hover .pfeil {
-		background: var(--akzent);
-		color: var(--akzent-text);
+	.ticket:focus-visible {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
 	}
 	.bild {
-		position: relative;
+		height: 150px;
+		overflow: hidden;
 	}
-	.plakette {
-		position: absolute;
-		left: var(--abstand-3);
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-	}
-	.status {
-		top: var(--abstand-3);
-	}
-	.zeit {
-		bottom: var(--abstand-3);
-		padding: 4px var(--abstand-3);
-		border-radius: var(--radius-pille);
-		background: color-mix(in srgb, var(--flaeche) 86%, transparent);
-		backdrop-filter: blur(6px);
-		font-size: var(--text-klein);
-		font-weight: 700;
-		color: var(--text);
+	.bild :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
 	}
 	.inhalt {
 		flex: 1;
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
-		padding: var(--abstand-3) var(--abstand-4) var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
+	}
+	.status {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.status.offen {
+		color: var(--erfolg);
+	}
+	.status.fast-voll {
+		color: var(--hinweis-text);
+	}
+	.status.warteliste {
+		color: var(--warnung);
+	}
+	.status.geschlossen {
+		color: var(--text-leise);
 	}
 	h2 {
 		margin: 0;
@@ -185,68 +459,143 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		flex-wrap: wrap;
+		gap: 2px var(--abstand-4);
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.fakten li {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
 	}
 	.fakten :global(svg) {
 		flex: none;
-		color: var(--akzent);
+		color: var(--zweit-akzent);
+	}
+	.unten {
+		margin-top: auto;
+		display: grid;
+		gap: var(--abstand-2);
+		padding-top: var(--abstand-1);
+	}
+	.dabei {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--erfolg);
 	}
 	.plaetze {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-1);
-		margin-top: var(--abstand-1);
 	}
 	.frei {
 		font-size: 14px;
 		font-weight: 700;
 	}
 	.plaetze.knapp .frei {
-		color: var(--zweit-akzent);
+		color: var(--hinweis-text);
 	}
 	/* Die Zeile „x von y vergeben“ steckt schon in „frei“; der Balken bleibt. */
 	.plaetze :global(.text) {
 		display: none;
 	}
-	.fuss {
-		margin-top: auto;
+	/* Abriss: schmal eine Leiste unten (Datum links, Frist rechts). */
+	.abriss {
+		flex: none;
+		height: var(--abriss-hoehe);
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--abstand-2);
-		padding-top: var(--abstand-3);
-		border-top: 1px solid var(--farbe-linie);
+		gap: var(--abstand-3);
+		padding: 0 var(--abstand-4);
+		border-top: 2px dashed color-mix(in srgb, var(--zweit-akzent) 35%, var(--flaeche));
+		background: color-mix(in srgb, var(--farbe-ocker-hell) 45%, var(--flaeche));
 	}
-	.stand {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		font-size: 14px;
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	.stand.angemeldet {
-		color: var(--erfolg, var(--akzent));
-	}
-	.pfeil {
+	.datum {
 		flex: none;
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--hintergrund);
-		color: var(--akzent);
-		transition:
-			background-color 0.15s ease,
-			color 0.15s ease;
+		white-space: nowrap;
+		display: flex;
+		align-items: baseline;
+		gap: var(--abstand-2);
+	}
+	.klein {
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		color: var(--farbe-ocker-dunkel);
+	}
+	.gross {
+		font-family: var(--schrift-anzeige);
+		font-size: 26px;
+		line-height: 1;
+	}
+	.ohne-umbruch {
+		white-space: nowrap;
+	}
+	.frist {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+		text-align: right;
+	}
+	/* Anmeldung vorbei: zurückgenommen, Bild halb entsättigt. */
+	.beendet {
+		background: color-mix(in srgb, var(--flaeche) 80%, var(--hintergrund));
+	}
+	.beendet .bild {
+		filter: grayscale(0.55);
+	}
+	.beendet .abriss {
+		background: color-mix(in srgb, var(--hintergrund) 70%, var(--flaeche));
+	}
+
+	/* Breit (Karte ≥ 540 px): quer, Abriss rechts, Kerben oben und unten. */
+	@container (min-width: 540px) {
+		.ticket {
+			display: grid;
+			grid-template-columns: 190px minmax(0, 1fr) var(--abriss-breite);
+			--kerben:
+				radial-gradient(
+					circle var(--kerbe) at calc(100% - var(--abriss-breite)) 0,
+					#0000 calc(var(--kerbe) - 0.5px),
+					#000 var(--kerbe)
+				),
+				radial-gradient(
+					circle var(--kerbe) at calc(100% - var(--abriss-breite)) 100%,
+					#0000 calc(var(--kerbe) - 0.5px),
+					#000 var(--kerbe)
+				);
+		}
+		.bild {
+			height: auto;
+			min-height: 220px;
+		}
+		.abriss {
+			height: auto;
+			flex-direction: column;
+			justify-content: center;
+			gap: var(--abstand-3);
+			padding: var(--abstand-3) var(--abstand-2);
+			border-top: 0;
+			border-left: 2px dashed color-mix(in srgb, var(--zweit-akzent) 35%, var(--flaeche));
+			text-align: center;
+		}
+		.datum {
+			flex-direction: column;
+			align-items: center;
+			gap: 4px;
+		}
+		.gross {
+			font-size: 30px;
+		}
+		.frist {
+			text-align: center;
+			font-size: 12px;
+			line-height: 1.3;
+		}
 	}
 </style>

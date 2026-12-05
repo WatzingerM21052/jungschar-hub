@@ -161,6 +161,14 @@ function aktionEnde(id: string): string | undefined {
 	return tage.at(-1);
 }
 
+/** Erster Tag der Aktion (ISO) laut ihren Kalenderterminen, für die Sortierung der Aktionen-Liste. */
+export function aktionBeginn(id: string): string | undefined {
+	return demo.termine
+		.filter((t) => t.aktionId === id)
+		.map((t) => t.start.slice(0, 10))
+		.sort()[0];
+}
+
 /** Vorbei: Alle Termine der Aktion liegen vor heute. */
 export const aktionVorbei = (a: AktionDetail): boolean => {
 	const ende = aktionEnde(a.id);

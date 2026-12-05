@@ -8,6 +8,7 @@
 	import {
 		wochenBeginn,
 		type Ausgabe,
+		gottesdiensteDerWoche,
 		type Dienstwoche,
 		type Mini,
 		type Vertretung,
@@ -21,6 +22,10 @@
 	import KatalogLegende from './KatalogLegende.svelte';
 	import KatalogRegal from './KatalogRegal.svelte';
 	import KatalogWerkzeug from './KatalogWerkzeug.svelte';
+	import KopfBand from './KopfBand.svelte';
+	import PlanWahl from './PlanWahl.svelte';
+	import { dienstPlaetze } from '#lib/minis/plaetze.ts';
+	import { formatTag } from '#lib/format.ts';
 	import type { KatalogAnsicht, RegalEintrag, WocheAbhaken } from './text.ts';
 	import WochenZeile from './WochenZeile.svelte';
 
@@ -64,7 +69,9 @@
 		ferienwoche,
 		geaendert = [],
 		wochenAktionen,
-		ausgabeAktionen
+		ausgabeAktionen,
+		darstellung = 'wochenband',
+		kopf = 'heft'
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -105,6 +112,19 @@
 		wochenAktionen?: (w: Dienstwoche) => MenueEintrag[];
 		/** P9f2c, nur Leitung: weitere Einträge im ⋯ der gewählten Ausgabe. */
 		ausgabeAktionen?: (a: Ausgabe) => MenueEintrag[];
+		/**
+		 * Darstellung der ausführlichen Ansicht (User 5.12., Entwurf-Artifact
+		 * NGg1SZgUUqWHuLPANVHuPg): „zeitleiste“ = B mit Plätzen je Gottesdienst
+		 * (Leitung), „wochenband“ = die bisherige Wochenzeile. Später in
+		 * „Designs selbst gestalten“ wählbar; „Kompakt“ bleibt davon unberührt.
+		 */
+		darstellung?: 'zeitleiste' | 'wochenband';
+		/**
+		 * Kopf der ausführlichen Ansicht (User 5.12., gleiches Entwurf-Artifact):
+		 * „band“ = Kopf A mit Planwahl im Band, einer Werkzeugleiste und „Noch zu
+		 * besetzen“ (Leitung); „heft“ = Regal + Titelblatt wie bisher.
+		 */
+		kopf?: 'band' | 'heft';
 	} = $props();
 	type MenueEintrag = { text: string; aktion: () => void; gefahr?: boolean };
 
@@ -248,6 +268,22 @@
 	);
 	const treffer = $derived(gesucht ? wannDran(gesucht.id, wochen, vertretungen, heute) : []);
 	const trefferIds = $derived(new Set(treffer.map((t) => t.woche.id)));
+
+	// Kopf A: offene Plätze ab heute in der gewählten Ausgabe, mit Sprung zur Woche.
+	const zuBesetzen = $derived(
+		kopf === 'band' && offen && !offen.entwurf
+			? offen.wochen.flatMap((w) =>
+					gottesdiensteDerWoche(gottesdienste, w.beginn)
+						.filter((g) => g.start.slice(0, 10) >= heute)
+						.map((g) => ({ w, g, p: dienstPlaetze(w, g.id, vertretungen) }))
+						.filter((x) => x.p.ton === 'fehlt' || x.p.ton === 'gesucht')
+				)
+			: []
+	);
+	const ZU_BESETZEN_SICHTBAR = 3;
+	const ZU_BESETZEN_HOECHSTENS = 60;
+	let zbAlle = $state(false);
+	const band = $derived(kopf === 'band' && ansicht === 'ausfuehrlich');
 	const namenSortiert = $derived(
 		[...minis].map((m) => m.name).sort((a, b) => a.localeCompare(b, 'de'))
 	);
@@ -270,7 +306,8 @@
 </script>
 
 {#snippet wochenListe(e: RegalEintrag, kompakt: boolean)}
-	<ol class="wochen" aria-label="Wochen">
+	{@const zeitleiste = !kompakt && darstellung === 'zeitleiste'}
+	<ol class="wochen" class:zeitleiste aria-label="Wochen">
 		{#each e.wochen as w (w.id)}
 			<WochenZeile
 				woche={w}
@@ -290,9 +327,61 @@
 				geaendert={!e.entwurf && geaendert.includes(w.id)}
 				aktionen={!e.entwurf && wochenAktionen ? wochenAktionen(w) : []}
 				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
+				{zeitleiste}
+				{vertretungen}
 			/>
 		{/each}
 	</ol>
+{/snippet}
+
+{#snippet sucheFeld(still: boolean)}
+	<label class="suche-titel" class:vorlesen={still} for="{uid}-suche">Wann ist … dran?</label>
+	<div class="suche-zeile">
+		<span class="suche-feld">
+			<Auswahlfeld
+				id="{uid}-suche"
+				typ="search"
+				icon="user-check"
+				vorschlaege={namenSortiert}
+				listeName="Namen"
+				placeholder={still ? 'Wann ist … dran? Name eines Minis' : 'Name eines Minis'}
+				bind:wert={sucheText}
+			/>
+		</span>
+		{#if sucheText}
+			<button type="button" class="suche-loeschen" onclick={() => (sucheText = '')}
+				>Suche löschen</button
+			>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet trefferZeile()}
+	{#if gesucht}
+		<p class="treffer">
+			{dranSatz(
+				gesucht.name,
+				treffer.length
+			)}{#if treffer.length}{DOPPELPUNKT}{#each treffer as t, i (t.woche.id)}{i ? KOMMA : ''}<button
+						type="button"
+						class="sprung"
+						onclick={() => geheZu(t.woche.beginn)}
+						>{wochenKurz(t.woche.beginn)}{t.alle ? ALLE : ''}</button
+					>{/each}{/if}
+		</p>
+	{/if}
+{/snippet}
+
+{#snippet werkzeug()}
+	<KatalogWerkzeug
+		{ansicht}
+		onansicht={ansichtSetzen}
+		ongehezu={geheZu}
+		onheute={zuHeute}
+		{meldung}
+		bezeichnung={offen!.titel}
+		{aktionen}
+	/>
 {/snippet}
 
 {#snippet reihenEnde()}
@@ -311,54 +400,19 @@
 			text="Sobald der Plan veröffentlicht ist, steht er hier."
 		/>
 	{:else}
-		{#if suche}
-			<div class="suche">
-				<label class="suche-titel" for="{uid}-suche">Wann ist … dran?</label>
-				<div class="suche-zeile">
-					<span class="suche-feld">
-						<Auswahlfeld
-							id="{uid}-suche"
-							typ="search"
-							icon="user-check"
-							vorschlaege={namenSortiert}
-							listeName="Namen"
-							placeholder="Name eines Minis"
-							bind:wert={sucheText}
-						/>
-					</span>
-					{#if sucheText}
-						<button type="button" class="suche-loeschen" onclick={() => (sucheText = '')}
-							>Suche löschen</button
-						>
-					{/if}
+		{#if !band}
+			{#if suche}
+				<div class="suche">
+					{@render sucheFeld(false)}
+					{@render trefferZeile()}
 				</div>
-				{#if gesucht}
-					<p class="treffer">
-						{dranSatz(
-							gesucht.name,
-							treffer.length
-						)}{#if treffer.length}{DOPPELPUNKT}{#each treffer as t, i (t.woche.id)}{i
-									? KOMMA
-									: ''}<button type="button" class="sprung" onclick={() => geheZu(t.woche.beginn)}
-									>{wochenKurz(t.woche.beginn)}{t.alle ? ALLE : ''}</button
-								>{/each}{/if}
-					</p>
-				{/if}
-			</div>
+			{/if}
+			{@render werkzeug()}
 		{/if}
-		<KatalogWerkzeug
-			{ansicht}
-			onansicht={ansichtSetzen}
-			ongehezu={geheZu}
-			onheute={zuHeute}
-			{meldung}
-			bezeichnung={offen.titel}
-			{aktionen}
-		/>
 		{#if !k.aktuell && archiv.length}
 			<InfoBox>Der nächste Plan ist noch nicht veröffentlicht.</InfoBox>
 		{/if}
-		{#if imArchiv && vorne.length}
+		{#if imArchiv && vorne.length && !band}
 			<!-- Über dem Regal: am Reihenende läge der Rückweg bei 390 px außer Sicht. -->
 			<div class="archiv-kopf">
 				<button type="button" class="reihen-knopf" onclick={() => waehlen(vorne[0].id)}
@@ -367,7 +421,92 @@
 			</div>
 		{/if}
 
-		{#if ansicht === 'ausfuehrlich'}
+		{#if band}
+			<article class="heft kopfband-karte" aria-labelledby={titelId}>
+				<KopfBand
+					titel={offen.titel}
+					beginn={offen.beginn}
+					ende={offen.ende}
+					anzahl={offen.wochen.length}
+					zeit={offen.zeit}
+					gruss={offen.gruss}
+					entwurf={offen.entwurf}
+					{titelId}
+				>
+					{#snippet planwahl()}
+						<div class="planwahl-reihe">
+							{#if imArchiv}
+								<button type="button" class="band-knopf" onclick={() => waehlen(vorne[0].id)}
+									><Icon name="arrow-left" groesse="1.1em" />Zurück zu aktuell</button
+								>
+							{:else if vorne.length > 1}
+								<PlanWahl
+									eintraege={vorne}
+									gewaehlt={offen.id}
+									onwaehlen={waehlen}
+									text={offen.titel}
+									listeName="Aktuelle und kommende Pläne"
+								/>
+							{/if}
+							{#if archiv.length}
+								<PlanWahl
+									eintraege={archiv}
+									gewaehlt={imArchiv ? offen.id : null}
+									onwaehlen={waehlen}
+									text={imArchiv ? `Archiv: ${offen.titel}` : 'Archiv'}
+									icon="history"
+									listeName="Archiv: frühere Pläne"
+								/>
+							{/if}
+						</div>
+					{/snippet}
+				</KopfBand>
+				<div class="leiste">
+					{#if suche}<div class="leiste-suche">{@render sucheFeld(true)}</div>{/if}
+					<div class="leiste-werkzeug">{@render werkzeug()}</div>
+				</div>
+				{#if suche && gesucht}<div class="leiste-treffer">{@render trefferZeile()}</div>{/if}
+				{#if zuBesetzen.length}
+					<div class="zu-besetzen" class:auf={zbAlle}>
+						<span class="zb-marke"
+							><Icon name="circle-alert" groesse="1em" />Noch zu besetzen · {zuBesetzen.length}</span
+						>
+						<ul class:zb-liste={zbAlle} id="{uid}-zb">
+							{#each zbAlle ? zuBesetzen.slice(0, ZU_BESETZEN_HOECHSTENS) : zuBesetzen.slice(0, ZU_BESETZEN_SICHTBAR) as z (z.w.id + z.g.id)}
+								<li>
+									<button type="button" class="sprung" onclick={() => zurWoche(z.w.beginn)}
+										>{formatTag(z.g.start)} · {z.g.titel} · {z.p.stand}</button
+									>
+								</li>
+							{/each}
+						</ul>
+						{#if zbAlle && zuBesetzen.length > ZU_BESETZEN_HOECHSTENS}
+							<p class="zb-mehr">
+								Die ersten {ZU_BESETZEN_HOECHSTENS}; die übrigen folgen, sobald diese besetzt sind.
+							</p>
+						{/if}
+						{#if zuBesetzen.length > ZU_BESETZEN_SICHTBAR}
+							<button
+								type="button"
+								class="zb-umschalten"
+								aria-expanded={zbAlle}
+								aria-controls="{uid}-zb"
+								onclick={() => (zbAlle = !zbAlle)}
+								>{zbAlle ? 'Weniger zeigen' : `Alle ${zuBesetzen.length} zeigen`}<Icon
+									name="chevron-down"
+									groesse="1em"
+								/></button
+							>
+						{/if}
+					</div>
+				{/if}
+				<div class="heft-rahmen" id={panelId}>
+					{#key offen.id}
+						<div class="blatt">{@render wochenListe(offen, false)}</div>
+					{/key}
+				</div>
+			</article>
+		{:else if ansicht === 'ausfuehrlich'}
 			<KatalogRegal
 				eintraege={reihe}
 				gewaehlt={offen.id}
@@ -544,5 +683,160 @@
 	.band-ende,
 	.archiv-kopf {
 		display: flex;
+	}
+	/* Zeitleiste (Entwurf B): feine Linie links, die Wochen sitzen mit ihrem Punkt darauf. */
+	.wochen.zeitleiste {
+		position: relative;
+		padding-left: 32px;
+	}
+	.wochen.zeitleiste::before {
+		content: '';
+		position: absolute;
+		left: 12px;
+		top: var(--abstand-4);
+		bottom: var(--abstand-4);
+		width: 2px;
+		border-radius: 1px;
+		background: var(--farbe-linie);
+	}
+	/* Kopf A „Kopfband“ (5.12.): Band, eine Werkzeugleiste, „Noch zu besetzen“, dann die Wochen in einer Karte. */
+	.kopfband-karte {
+		max-width: 960px;
+		min-width: 0;
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
+	.leiste {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.leiste-suche {
+		flex: 1 1 280px;
+		min-width: 0;
+	}
+	.leiste-werkzeug {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+	.leiste-treffer {
+		padding: var(--abstand-2) var(--abstand-4);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.zu-besetzen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-1) var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-4);
+		background: color-mix(in srgb, var(--hinweis-flaeche) 40%, var(--flaeche));
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.zb-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+		font-size: var(--text-klein);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.zu-besetzen ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--abstand-3);
+	}
+	.zb-mehr {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	/* Aufgeklappt: eine Spalte, scrollt in sich, die Seite bleibt ruhig. */
+	.zu-besetzen ul.zb-liste {
+		flex-basis: 100%;
+		flex-direction: column;
+		align-items: flex-start;
+		max-height: 240px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.zb-umschalten {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 36px;
+		margin-left: auto;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--akzent-dunkel);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+	.zb-umschalten:hover {
+		border-color: var(--akzent);
+	}
+	.zb-umschalten[aria-expanded='true'] :global(svg) {
+		rotate: 180deg;
+	}
+	.kopfband-karte .heft-rahmen {
+		padding: var(--abstand-2) var(--abstand-3) var(--abstand-3);
+	}
+	.vorlesen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	/* Ohne overflow an der Karte: Die Liste der Planwahl darf über den Rand ragen. */
+	.kopfband-karte :global(.kopfband) {
+		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
+	}
+	.planwahl-reihe {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--abstand-2);
+	}
+	.band-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid color-mix(in srgb, currentColor 35%, transparent);
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, #000 20%, transparent);
+		color: inherit;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+	.band-knopf:hover {
+		border-color: currentColor;
+	}
+	@media (max-width: 759px) {
+		.planwahl-reihe {
+			justify-content: flex-start;
+		}
 	}
 </style>

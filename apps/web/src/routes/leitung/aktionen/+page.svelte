@@ -3,16 +3,23 @@
 	import { tick } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import Feld from '#lib/components/Feld.svelte';
-	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PersonenDetails from '#lib/components/leitung/PersonenDetails.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import StatusChip from '#lib/components/StatusChip.svelte';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { allergene } from '#lib/allergene.ts';
-	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
-	import { anmeldungen, platzText } from '#lib/demo/anmeldungen.ts';
+	import {
+		aktionen,
+		anmeldeStatus,
+		statusText,
+		type AktionDetail,
+		type AnmeldeStatus
+	} from '#lib/demo/aktionen.ts';
+	import { aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import { anmeldungen, platzText, type PlatzStatus } from '#lib/demo/anmeldungen.ts';
 	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
@@ -22,8 +29,58 @@
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	const klein = (t: string) =>
+		t
+			.trim()
+			.normalize('NFD')
+			.replace(/\p{Diacritic}/gu, '')
+			.toLocaleLowerCase('de-AT');
 
-	let aktionId = $state(aktionen[0].id);
+	/*
+	 * Variante A „Leitstand“ (User 5.12., Entwurf PdeJQporpQHPJ8SFdx6784):
+	 * links alle Aktionen, kommend und Archiv getrennt, mit Suche und Blättern
+	 * (jede Größe passt); rechts die gewählte mit den Reitern Anmeldeliste und
+	 * Küche. B „Aktionsbühne“ und C „Tagesblatt“ später in „Designs selbst
+	 * gestalten“.
+	 */
+	const nachBeginn = (a: AktionDetail) => aktionBeginn(a.id) ?? a.anmeldeschluss;
+	const kommende = $derived(
+		aktionen
+			.filter((a) => !aktionVorbei(a))
+			.sort((a, b) => nachBeginn(a).localeCompare(nachBeginn(b)))
+	);
+	const archiv = $derived(
+		aktionen.filter(aktionVorbei).sort((a, b) => nachBeginn(b).localeCompare(nachBeginn(a)))
+	);
+	let bereich = $state<'kommend' | 'archiv'>(
+		aktionen.some((a) => !aktionVorbei(a)) ? 'kommend' : 'archiv'
+	);
+	let aktionId = $state((aktionen.find((a) => !aktionVorbei(a)) ?? aktionen[0]).id);
+	let aktionSuche = $state('');
+	let aktionSeite = $state(0);
+	const AKTIONEN_PRO_SEITE = 30;
+	const aktionTreffer = $derived.by(() => {
+		const w = klein(aktionSuche).split(/\s+/).filter(Boolean);
+		return (bereich === 'kommend' ? kommende : archiv).filter((a) =>
+			w.every((x) => klein(`${a.titel} ${a.zeitraum} ${a.ort}`).includes(x))
+		);
+	});
+	const aktionSichtbar = $derived(
+		aktionTreffer.slice(aktionSeite * AKTIONEN_PRO_SEITE, (aktionSeite + 1) * AKTIONEN_PRO_SEITE)
+	);
+	// Am Handy klappt die Liste der Aktionen auf und nach der Wahl wieder zu.
+	let auswahlOffen = $state(false);
+	function aktionWaehlen(id: string) {
+		aktionId = id;
+		auswahlOffen = false;
+	}
+	const STATUS_ICON: Record<AnmeldeStatus, 'circle-check' | 'triangle-alert' | 'clock' | 'lock'> = {
+		offen: 'circle-check',
+		'fast-voll': 'triangle-alert',
+		warteliste: 'clock',
+		geschlossen: 'lock'
+	};
+	let reiter = $state<'liste' | 'kueche'>('liste');
 	const aktion = $derived(aktionen.find((a) => a.id === aktionId)!);
 	const liste = $derived(anmeldungen[aktionId] ?? []);
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
@@ -36,48 +93,90 @@
 	const ohne = $derived(ohneAllergene(liste));
 
 	// Namen zu den Allergien nur auf Nachfrage, der Blick wird protokolliert.
-	// Beim Wechsel der Aktion sind die Namen wieder verborgen.
-	let namenSichtbar = $derived.by(() => {
-		void aktionId;
-		return false;
-	});
+	/*
+	 * Namen für die Küche (User 5.12.): nicht mehr als Spalte in der Tabelle,
+	 * sondern in einem Dialog mit Suche, Allergen-Filter und Blättern, damit
+	 * es auch bei 100 Kindern übersichtlich bleibt. Das Öffnen wird wie
+	 * bisher festgehalten.
+	 */
+	let namenDialog = $state(false);
+	let namenSuche = $state('');
+	let namenAllergen = $state('');
+	let namenSeite = $state(0);
+	const NAMEN_JE_SEITE = 60;
 	function namenZeigen() {
 		kuecheNamenAnsehen(aktionId);
-		namenSichtbar = true;
+		namenSuche = '';
+		namenAllergen = '';
+		namenSeite = 0;
+		namenDialog = true;
 	}
+	const namenPaare = $derived(
+		allergieZeilen
+			.filter((z) => !namenAllergen || z.id === namenAllergen)
+			.flatMap((z) => z.kinder.map((n) => ({ z, n })))
+			.filter(({ n }) => klein(n).includes(klein(namenSuche)))
+	);
+	const namenGruppen = $derived.by(() => {
+		const seite = namenPaare.slice(namenSeite * NAMEN_JE_SEITE, (namenSeite + 1) * NAMEN_JE_SEITE);
+		const gruppen: { z: (typeof allergieZeilen)[number]; namen: string[] }[] = [];
+		for (const { z, n } of seite) {
+			const g = gruppen.at(-1);
+			if (g && g.z.id === z.id) g.namen.push(n);
+			else gruppen.push({ z, namen: [n] });
+		}
+		return gruppen;
+	});
 
 	const gruppenMarke = (gruppe: string) => (gruppe === 'Minis' ? 'Minis' : `Gruppe ${gruppe}`);
 
 	/*
 	 * Rework P10 (Brief §9.3): kompakte Liste mit Name, Gruppe und Platz. Die
-	 * Suche erscheint erst ab 15 Anmeldungen und sucht in Name und Gruppe.
+	 * Suche ist immer da (User 5.12.) und sucht in Name und Gruppe.
 	 */
-	const SUCHE_AB = 15;
 	let suche = $derived.by(() => {
 		void aktionId;
 		return '';
 	});
-	const klein = (t: string) => t.trim().toLocaleLowerCase('de-AT');
+	let platzFilter = $derived.by<'alle' | PlatzStatus>(() => {
+		void aktionId;
+		return 'alle';
+	});
+	let gruppeFilter = $derived.by(() => {
+		void aktionId;
+		return '';
+	});
+	const gruppen = $derived([...new Set(liste.map((k) => k.gruppe))].sort());
+	const zahl = (p: PlatzStatus) => liste.filter((k) => k.status === p).length;
+	const gefiltert = $derived(
+		liste.filter(
+			(k) =>
+				(platzFilter === 'alle' || k.status === platzFilter) &&
+				(!gruppeFilter || k.gruppe === gruppeFilter)
+		)
+	);
 	const treffer = $derived.by(() => {
 		const q = klein(suche);
-		if (!q) return liste;
-		return liste.filter((k) =>
+		if (!q) return gefiltert;
+		return gefiltert.filter((k) =>
 			[k.vorname, k.nachname, `${k.vorname} ${k.nachname}`, gruppenMarke(k.gruppe)].some((t) =>
 				klein(t).includes(q)
 			)
 		);
 	});
 
-	/*
-	 * Die Liste wächst nicht endlos (Feinschliff 13.11.): zuerst zwölf Zeilen,
-	 * der Knopf darunter zeigt alle. Eine Suche zeigt immer alle Treffer.
-	 */
-	const ZEILEN_ZUERST = 12;
-	let alleZeigen = $derived.by(() => {
+	// Seiten zu je 20 mit Zurück, Weiter und Seite eingeben (User 5.12.: kein „mehr laden“).
+	const ZEILEN_JE_SEITE = 20;
+	let listeSeite = $derived.by(() => {
 		void aktionId;
-		return false;
+		void suche;
+		void platzFilter;
+		void gruppeFilter;
+		return 0;
 	});
-	const zeilen = $derived(alleZeigen || suche.trim() ? treffer : treffer.slice(0, ZEILEN_ZUERST));
+	const zeilen = $derived(
+		treffer.slice(listeSeite * ZEILEN_JE_SEITE, (listeSeite + 1) * ZEILEN_JE_SEITE)
+	);
 
 	// Personendetails: höchstens eine Anmeldung offen, beim Wechsel der Aktion zu.
 	let offenId = $derived.by<string | null>(() => {
@@ -126,145 +225,346 @@
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
 
-<div class="auswahl">
-	<Feld id="a-aktion" label="Aktion" pflicht>
-		{#snippet children(a)}
-			<select {...a} bind:value={aktionId}>
-				{#each aktionen as x (x.id)}
-					<option value={x.id}>{x.titel} · {x.zeitraum}</option>
-				{/each}
-			</select>
-		{/snippet}
-	</Feld>
-</div>
-
-<section class="karte kopf" aria-labelledby="aktion-titel">
-	<div class="kopfzeile">
-		<AktionsBild id={aktion.id} form="klein" />
-		<div class="kopftext">
-			<h2 id="aktion-titel">{aktion.titel}</h2>
-			<p class="leise">{aktion.zeitraum} · Anmeldeschluss {aktion.anmeldeschlussText}</p>
-			<StatusChip status={anmeldeStatus(aktion, heute)} />
-		</div>
-	</div>
-	<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
-	<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
-		>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
-	>
-</section>
-
-<div class="spalten">
-	<section aria-labelledby="liste-titel">
-		<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
-		{#if liste.length >= SUCHE_AB}
+<div class="leitstand">
+	<aside class="aktionen" class:offen={auswahlOffen} aria-labelledby="aktionen-titel">
+		<button
+			type="button"
+			class="auswahl-knopf"
+			aria-expanded={auswahlOffen}
+			aria-controls="aktionen-liste"
+			onclick={() => (auswahlOffen = !auswahlOffen)}
+		>
+			<span class="auswahl-text"
+				><span class="etikett">Aktion</span><strong>{aktion.titel}</strong></span
+			>
+			<Icon name="chevron-down" groesse={20} />
+		</button>
+		<div class="aktionen-inhalt" id="aktionen-liste">
+			<h2 class="unsichtbar" id="aktionen-titel">Aktionen</h2>
 			<div class="suche">
-				<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
+				<label class="unsichtbar" for="a-aktion-suche">Aktion suchen</label>
 				<Icon name="search" groesse={18} />
 				<input
-					id="a-suche"
+					id="a-aktion-suche"
 					type="search"
-					placeholder="Name oder Gruppe"
+					placeholder="Aktion suchen …"
 					autocomplete="off"
-					bind:value={suche}
+					bind:value={aktionSuche}
+					oninput={() => (aktionSeite = 0)}
 				/>
 			</div>
-			<p class="unsichtbar" aria-live="polite">
-				{#if suche.trim()}{treffer.length} von {liste.length} Anmeldungen{/if}
-			</p>
-		{/if}
-		{#if treffer.length === 0}
-			<p class="leise keine">Niemand passt zu „{suche.trim()}“.</p>
-		{:else}
-			<ul class="liste">
-				{#each zeilen as k (k.id)}
-					<li>
-						<button
-							type="button"
-							class="zeile"
-							id="anmeldung-{k.id}"
-							aria-haspopup="dialog"
-							onclick={() => (offenId = k.id)}
-						>
-							<span class={['platz', k.status]} title={platzText[k.status]}>
-								<Icon name={k.status === 'angemeldet' ? 'circle-check' : 'clock'} groesse={18} />
-							</span>
-							<span class="name">{namen.get(k.id)}</span>
-							<span class="marke">{gruppenMarke(k.gruppe)}</span>
-							<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
-							<span class="pfeil" aria-hidden="true"
-								><Icon name="chevron-right" groesse={18} /></span
+			<Umschalter
+				bezeichnung="Welche Aktionen"
+				optionen={[
+					{ id: 'kommend', label: `Kommend · ${kommende.length}` },
+					{ id: 'archiv', label: `Archiv · ${archiv.length}` }
+				]}
+				bind:wert={bereich}
+			/>
+			{#if aktionTreffer.length === 0}
+				<p class="leise keine">
+					{aktionSuche.trim()
+						? `Keine Aktion passt zu „${aktionSuche.trim()}“.`
+						: bereich === 'kommend'
+							? 'Gerade ist keine Aktion geplant.'
+							: 'Noch nichts im Archiv.'}
+				</p>
+			{:else}
+				<ul class="aktionsliste">
+					{#each aktionSichtbar as a (a.id)}
+						{@const st = anmeldeStatus(a, heute)}
+						<li>
+							<button
+								type="button"
+								class="aktion-wahl"
+								class:gewaehlt={a.id === aktionId}
+								aria-current={a.id === aktionId ? 'true' : undefined}
+								onclick={() => aktionWaehlen(a.id)}
 							>
-						</button>
+								<span class="mini-bild"><AktionsBild id={a.id} form="klein" /></span>
+								<span class="wahl-text">
+									<strong>{a.titel}</strong>
+									<span class="wahl-zeit">{a.zeitraum}</span>
+									<span class={['wahl-status', st]}
+										><Icon name={STATUS_ICON[st]} groesse={14} />{a.angemeldet} von {a.plaetze}
+										· {statusText[st]}</span
+									>
+									<span class="balken" aria-hidden="true"
+										><i style="width: {Math.min(100, (a.angemeldet / a.plaetze) * 100)}%"></i></span
+									>
+								</span>
+							</button>
+						</li>
+					{/each}
+				</ul>
+				{#if aktionTreffer.length > AKTIONEN_PRO_SEITE}
+					<Blaettern
+						seite={aktionSeite}
+						proSeite={AKTIONEN_PRO_SEITE}
+						gesamt={aktionTreffer.length}
+						was="Aktionen"
+						onseite={(n) => (aktionSeite = n)}
+					/>
+				{/if}
+			{/if}
+		</div>
+	</aside>
+
+	<div class="gewaehlt-bereich">
+		<section class="kopf" aria-labelledby="aktion-titel">
+			<div class="banner">
+				<AktionsBild id={aktion.id} form="karte" />
+				<div class="banner-text">
+					<span class={['banner-status', anmeldeStatus(aktion, heute)]}
+						><Icon name={STATUS_ICON[anmeldeStatus(aktion, heute)]} groesse={15} />{statusText[
+							anmeldeStatus(aktion, heute)
+						]}</span
+					>
+					<h2 id="aktion-titel">{aktion.titel}</h2>
+					<p>{aktion.zeitraum} · {aktion.ort}</p>
+				</div>
+			</div>
+			<div class="kopf-zahlen">
+				<div class="plaetze">
+					<span class="gross">{aktion.angemeldet}</span><span class="leise">
+						von {aktion.plaetze} Plätzen</span
+					>
+				</div>
+				<span
+					class="balken kopf-balken"
+					role="img"
+					aria-label="{aktion.angemeldet} von {aktion.plaetze} Plätzen vergeben"
+					><i style="width: {Math.min(100, (aktion.angemeldet / aktion.plaetze) * 100)}%"></i></span
+				>
+				<p class="leise frist">
+					<Icon name="clock" groesse={15} />{heute > aktion.anmeldeschluss
+						? 'Anmeldung war bis'
+						: 'Anmeldung bis'}
+					{aktion.anmeldeschlussText}
+				</p>
+				<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
+					>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
+				>
+			</div>
+		</section>
+
+		<div class="reiter">
+			<Umschalter
+				bezeichnung="Ansicht"
+				optionen={[
+					{ id: 'liste', label: `Anmeldeliste · ${liste.length}` },
+					{ id: 'kueche', label: 'Küche' }
+				]}
+				bind:wert={reiter}
+			/>
+		</div>
+
+		{#if reiter === 'liste'}
+			<section class="feld-karte" aria-labelledby="liste-titel">
+				<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
+				<div class="filter">
+					{#if liste.length > 0}
+						<div class="suche liste-suche">
+							<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
+							<Icon name="search" groesse={18} />
+							<input
+								id="a-suche"
+								type="search"
+								placeholder="Name oder Gruppe"
+								autocomplete="off"
+								bind:value={suche}
+							/>
+						</div>
+					{/if}
+					<div class="chips" role="group" aria-label="Platz">
+						{#each [{ id: 'alle', text: `Alle ${liste.length}` }, { id: 'angemeldet', text: `Fix ${zahl('angemeldet')}` }, { id: 'warteliste', text: `Warteliste ${zahl('warteliste')}` }] as c (c.id)}
+							<button
+								type="button"
+								class="chip"
+								aria-pressed={platzFilter === c.id}
+								onclick={() => (platzFilter = c.id as 'alle' | PlatzStatus)}>{c.text}</button
+							>
+						{/each}
+					</div>
+					{#if gruppen.length > 1}
+						<label class="gruppe-wahl">
+							<span class="unsichtbar">Gruppe</span>
+							<select bind:value={gruppeFilter}>
+								<option value="">Alle Gruppen</option>
+								{#each gruppen as g (g)}<option value={g}>{gruppenMarke(g)}</option>{/each}
+							</select>
+						</label>
+					{/if}
+				</div>
+				<p class="unsichtbar" aria-live="polite">
+					{#if suche.trim() || platzFilter !== 'alle' || gruppeFilter}{treffer.length} von {liste.length}
+						Anmeldungen{/if}
+				</p>
+				{#if treffer.length === 0}
+					<p class="leise keine">
+						{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Niemand passt zum Filter.'}
+					</p>
+				{:else}
+					<ul class="liste">
+						{#each zeilen as k (k.id)}
+							<li>
+								<button
+									type="button"
+									class="zeile"
+									id="anmeldung-{k.id}"
+									aria-haspopup="dialog"
+									onclick={() => (offenId = k.id)}
+								>
+									<span class={['platz', k.status]} title={platzText[k.status]}>
+										<Icon
+											name={k.status === 'angemeldet' ? 'circle-check' : 'clock'}
+											groesse={18}
+										/>
+									</span>
+									<span class="name">{namen.get(k.id)}</span>
+									<span class="marke">{gruppenMarke(k.gruppe)}</span>
+									<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
+									<span class="pfeil" aria-hidden="true"
+										><Icon name="chevron-right" groesse={18} /></span
+									>
+								</button>
+							</li>
+						{/each}
+					</ul>
+					{#if treffer.length > ZEILEN_JE_SEITE}
+						<Blaettern
+							seite={listeSeite}
+							proSeite={ZEILEN_JE_SEITE}
+							gesamt={treffer.length}
+							was="Anmeldungen"
+							onseite={(n) => (listeSeite = n)}
+						/>
+					{/if}
+				{/if}
+				<div class="fuss">
+					<button type="button" class="zweit" disabled>Als PDF exportieren</button>
+					<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
+				</div>
+			</section>
+		{:else}
+			<section class="feld-karte kueche" aria-labelledby="kueche-titel">
+				<h2 class="abschnitt" id="kueche-titel">Küchenübersicht</h2>
+				<h3>Ernährung</h3>
+				<ul class="kacheln">
+					<li><strong>{ernaehrung.alles}</strong>isst alles</li>
+					<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
+					<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
+				</ul>
+
+				<div class="titelzeile">
+					<h3>Allergien und Unverträglichkeiten</h3>
+					<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
+					<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
+						<dl class="codes">
+							{#each allergene as a (a.id)}
+								<div>
+									<dt>{a.id}</dt>
+									<dd>{a.name}</dd>
+								</div>
+							{/each}
+						</dl>
+					</Erklaerung>
+				</div>
+				{#if allergieZeilen.length === 0}
+					<p class="leise">Keine Allergien angegeben.</p>
+				{:else}
+					<table>
+						<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
+						<thead>
+							<tr>
+								<th scope="col">Allergen</th>
+								<th scope="col" class="zahl">Kinder</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each allergieZeilen as z (z.id)}
+								<tr>
+									<td><span class="code">{z.id}</span> {z.name}</td>
+									<td class="zahl">{z.anzahl}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/if}
+				<p class="leise">{ohne} Kinder ohne Allergien.</p>
+
+				{#if allergieZeilen.length > 0}
+					<div class="fuss">
+						<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
+							><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
+						>
+						<p class="leise klein">
+							Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
+						</p>
+					</div>
+				{/if}
+			</section>
+		{/if}
+	</div>
+</div>
+
+<Bestaetigung
+	bind:offen={namenDialog}
+	groesse="mittel"
+	titel="Namen für die Küche"
+	erklaerung="{aktion.titel} · Nur bei Bedarf. Das Ansehen wird festgehalten."
+	bestaetigenText="Fertig"
+	abbrechen={false}
+	onbestaetigen={() => {}}
+>
+	<div class="namen-dialog">
+		<div class="filter">
+			<div class="suche liste-suche">
+				<label class="unsichtbar" for="k-namen-suche">Namen durchsuchen</label>
+				<Icon name="search" groesse={18} />
+				<input
+					id="k-namen-suche"
+					type="search"
+					placeholder="Name suchen"
+					autocomplete="off"
+					bind:value={namenSuche}
+					oninput={() => (namenSeite = 0)}
+				/>
+			</div>
+			<label class="gruppe-wahl">
+				<span class="unsichtbar">Allergen</span>
+				<select bind:value={namenAllergen} onchange={() => (namenSeite = 0)}>
+					<option value="">Alle Allergene</option>
+					{#each allergieZeilen as z (z.id)}<option value={z.id}>{z.id} · {z.name}</option>{/each}
+				</select>
+			</label>
+		</div>
+		{#if namenGruppen.length === 0}
+			<p class="leise keine">Niemand passt.</p>
+		{:else}
+			<ul class="namen-gruppen">
+				{#each namenGruppen as g (g.z.id)}
+					<li>
+						<h3>
+							<span class="code">{g.z.id}</span>
+							{g.z.name} <span class="leise">· {g.z.anzahl}</span>
+						</h3>
+						<p class="namen-liste">{g.namen.join(', ')}</p>
 					</li>
 				{/each}
 			</ul>
-			{#if zeilen.length < treffer.length}
-				<button type="button" class="zweit alle" onclick={() => (alleZeigen = true)}>
-					Alle {treffer.length} anzeigen
-				</button>
+			{#if namenPaare.length > NAMEN_JE_SEITE}
+				<Blaettern
+					seite={namenSeite}
+					proSeite={NAMEN_JE_SEITE}
+					gesamt={namenPaare.length}
+					was="Namen"
+					onseite={(n) => (namenSeite = n)}
+				/>
 			{/if}
 		{/if}
-		<button type="button" class="zweit" disabled>Als PDF exportieren</button>
-		<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
-	</section>
-
-	<section aria-labelledby="kueche-titel">
-		<h2 class="abschnitt" id="kueche-titel">Küchenübersicht</h2>
-		<div class="karte">
-			<h3>Ernährung</h3>
-			<ul class="zahlen">
-				<li><strong>{ernaehrung.alles}</strong> isst alles</li>
-				<li><strong>{ernaehrung.vegetarisch}</strong> vegetarisch</li>
-				<li><strong>{ernaehrung.vegan}</strong> vegan</li>
-			</ul>
-
-			<div class="titelzeile">
-				<h3>Allergien und Unverträglichkeiten</h3>
-				<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
-				<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
-					<dl class="codes">
-						{#each allergene as a (a.id)}
-							<div>
-								<dt>{a.id}</dt>
-								<dd>{a.name}</dd>
-							</div>
-						{/each}
-					</dl>
-				</Erklaerung>
-			</div>
-			{#if allergieZeilen.length === 0}
-				<p class="leise">Keine Allergien angegeben.</p>
-			{:else}
-				<table>
-					<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
-					<thead>
-						<tr>
-							<th scope="col">Allergen</th>
-							<th scope="col" class="zahl">Kinder</th>
-							{#if namenSichtbar}<th scope="col">Namen</th>{/if}
-						</tr>
-					</thead>
-					<tbody>
-						{#each allergieZeilen as z (z.id)}
-							<tr>
-								<td><span class="code">{z.id}</span> {z.name}</td>
-								<td class="zahl">{z.anzahl}</td>
-								{#if namenSichtbar}<td>{z.kinder.join(', ')}</td>{/if}
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			{/if}
-			<p class="leise">{ohne} Kinder ohne Allergien.</p>
-
-			{#if !namenSichtbar && allergieZeilen.length > 0}
-				<button type="button" class="zweit" onclick={namenZeigen}>Namen für die Küche zeigen</button
-				>
-				<p class="leise klein">Nur bei Bedarf, z. B. beim Ausgeben des Essens.</p>
-			{/if}
-		</div>
-	</section>
-</div>
+	</div>
+</Bestaetigung>
 
 <PersonenDetails
 	{person}
@@ -276,36 +576,327 @@
 />
 
 <style>
-	.auswahl {
-		max-width: 520px;
-		padding-bottom: var(--abstand-4);
+	/* Leitstand (Variante A, 5.12.): links die Aktionen, rechts die gewählte. */
+	.leitstand {
+		display: grid;
+		gap: var(--abstand-4);
+		align-items: start;
 	}
-	.karte {
+	@media (min-width: 960px) {
+		.leitstand {
+			grid-template-columns: 300px minmax(0, 1fr);
+			gap: var(--abstand-5);
+		}
+	}
+	.aktionen {
+		display: flex;
+		flex-direction: column;
 		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
+		min-width: 0;
+	}
+	@media (min-width: 960px) {
+		.aktionen {
+			position: sticky;
+			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+		}
+	}
+	.aktionen-inhalt {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
+		padding: var(--abstand-3);
 	}
-	.kopfzeile {
+	/* Am Handy: ein Knopf mit der gewählten Aktion klappt die Liste auf. */
+	.auswahl-knopf {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: var(--abstand-3);
+		min-height: 56px;
+		padding: var(--abstand-2) var(--abstand-4);
+		border: 0;
+		border-radius: var(--radius-gross);
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
 	}
-	.kopftext {
+	.auswahl-text {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+	}
+	.etikett {
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.auswahl-knopf[aria-expanded='true'] :global(svg) {
+		rotate: 180deg;
+	}
+	@media (max-width: 959px) {
+		.aktionen:not(.offen) .aktionen-inhalt {
+			display: none;
+		}
+		.aktionen.offen .aktionen-inhalt {
+			border-top: 1px solid var(--farbe-linie);
+		}
+	}
+	@media (min-width: 960px) {
+		.auswahl-knopf {
+			display: none;
+		}
+	}
+	.aktionsliste {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-1);
+	}
+	.aktion-wahl {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr);
+		align-items: center;
+		gap: var(--abstand-3);
+		width: 100%;
+		padding: var(--abstand-2);
+		border: 1.5px solid transparent;
+		border-radius: var(--radius-mittel);
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.aktion-wahl:hover {
+		background: var(--hintergrund);
+	}
+	.aktion-wahl.gewaehlt {
+		background: var(--akzent-hell);
+		border-color: color-mix(in srgb, var(--akzent) 45%, transparent);
+	}
+	.mini-bild {
+		width: 64px;
+		display: flex;
+	}
+	.mini-bild :global(img) {
+		width: 64px;
+		height: 48px;
+		aspect-ratio: auto;
+	}
+	.wahl-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.wahl-text strong {
+		overflow-wrap: anywhere;
+	}
+	.wahl-zeit {
+		font-size: var(--text-klein);
+		color: var(--text-leise);
+	}
+	.wahl-status,
+	.banner-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+	}
+	.wahl-status.offen {
+		color: var(--erfolg);
+	}
+	.wahl-status.fast-voll {
+		color: var(--hinweis-text);
+	}
+	.wahl-status.warteliste {
+		color: var(--warnung);
+	}
+	.wahl-status.geschlossen {
+		color: var(--text-leise);
+	}
+	.balken {
+		height: 5px;
+		border-radius: 3px;
+		background: var(--hintergrund);
+		overflow: hidden;
+	}
+	.balken i {
+		display: block;
+		height: 100%;
+		background: var(--akzent);
+	}
+	.gewaehlt-bereich {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-4);
+		min-width: 0;
+	}
+	/* Kopf mit Bild-Band: das Bild der Aktion trägt Titel und Status. */
+	.kopf {
+		overflow: hidden;
+		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+	}
+	.banner {
+		position: relative;
+		height: 168px;
+	}
+	.banner :global(img) {
+		height: 100%;
+		aspect-ratio: auto;
+	}
+	.banner-text {
+		position: absolute;
+		inset: auto 0 0;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
+		gap: 4px;
+		padding: var(--abstand-6) var(--abstand-5) var(--abstand-4);
+		background: linear-gradient(transparent, rgb(8 40 44 / 0.82));
+		color: #fff;
+	}
+	.banner-text h2 {
+		color: #fff;
+		font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem);
+		line-height: 1.05;
+	}
+	.banner-text p {
+		margin: 0;
+		font-weight: 600;
+		opacity: 0.95;
+	}
+	.banner-status {
+		padding: 3px 10px;
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+	}
+	.banner-status.offen {
+		color: var(--erfolg);
+	}
+	.banner-status.fast-voll {
+		color: var(--hinweis-text);
+	}
+	.banner-status.warteliste {
+		color: var(--warnung);
+	}
+	.banner-status.geschlossen {
+		color: var(--text-leise);
+	}
+	.kopf-zahlen {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-5);
+		padding: var(--abstand-4) var(--abstand-5);
+	}
+	.plaetze {
+		display: flex;
+		align-items: baseline;
 		gap: var(--abstand-1);
 	}
+	.gross {
+		font-family: var(--schrift-anzeige);
+		font-size: 2.4rem;
+		line-height: 1;
+	}
+	.kopf-balken {
+		height: 8px;
+		border-radius: 4px;
+	}
+	.frist {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+	}
+	@media (max-width: 559px) {
+		.kopf-zahlen {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	.familien {
-		align-self: flex-start;
+		justify-self: end;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-1);
 		min-height: 44px;
+		font-weight: 700;
+	}
+	@media (max-width: 559px) {
+		.familien {
+			justify-self: start;
+		}
+	}
+	.feld-karte {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		background: var(--flaeche);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		min-width: 0;
+	}
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.liste-suche {
+		flex: 1 1 240px;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1);
+	}
+	.chip {
+		min-height: 40px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	.chip:hover {
+		border-color: var(--akzent);
+	}
+	.chip[aria-pressed='true'] {
+		background: var(--navigation);
+		border-color: var(--navigation);
+		color: #fff;
+	}
+	.gruppe-wahl select {
+		min-height: 40px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.suche {
@@ -313,10 +904,9 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-height: 44px;
-		margin-bottom: var(--abstand-2);
 		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
+		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text-leise);
 	}
@@ -355,31 +945,58 @@
 	}
 	.klein {
 		font-size: var(--text-klein);
-		margin-top: var(--abstand-1);
-	}
-	.spalten {
-		display: grid;
-		gap: var(--abstand-2);
-	}
-	.spalten > section {
-		min-width: 0;
-	}
-	@media (min-width: 960px) {
-		.spalten {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			gap: var(--abstand-6);
-			align-items: start;
-		}
 	}
 	.abschnitt {
-		margin: var(--abstand-5) 0 var(--abstand-2);
+		margin: 0;
+	}
+	.fuss {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	/* Küche: große Zahlen wie ein Küchenzettel, grün für fleischlos. */
+	.kacheln {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--abstand-2);
+	}
+	.kacheln li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: var(--abstand-3) var(--abstand-2);
+		border-radius: var(--radius-mittel);
+		background: var(--hintergrund);
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+		font-weight: 600;
+		text-align: center;
+	}
+	.kacheln strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 2.2rem; /* Kennzahl, keine Überschrift */
+		line-height: 1;
+		color: var(--text);
+	}
+	.kacheln .gruen {
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
+	}
+	.kacheln .gruen strong {
+		color: var(--erfolg);
 	}
 	.liste {
 		list-style: none;
-		margin: 0 0 var(--abstand-3);
-		padding: var(--abstand-1) 0;
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
+		margin: 0;
+		padding: 0;
 	}
 	.liste li {
 		border-top: 1px solid var(--farbe-linie);
@@ -433,25 +1050,6 @@
 		border-radius: var(--radius-pille);
 		background: var(--hintergrund);
 		color: var(--text-leise);
-	}
-	.zahlen {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-	}
-	.zahlen li {
-		padding: var(--abstand-2) var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: var(--hintergrund);
-	}
-	.zahlen strong {
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 22px; /* Kennzahl, keine Überschrift */
-		margin-right: var(--abstand-1);
 	}
 	table {
 		width: 100%;
@@ -542,5 +1140,34 @@
 	}
 	.codes dd {
 		margin: 0;
+	}
+	.namen-dialog {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.namen-gruppen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.namen-gruppen h3 {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		font-size: var(--text-klein);
+	}
+	.namen-liste {
+		margin: var(--abstand-1) 0 0;
+		line-height: 1.6;
+	}
+	.zweit {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 </style>

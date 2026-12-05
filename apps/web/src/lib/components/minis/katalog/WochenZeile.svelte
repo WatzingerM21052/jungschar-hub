@@ -3,12 +3,14 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
-	import { formatTag } from '#lib/format.ts';
+	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { dienstPlaetze } from '#lib/minis/plaetze.ts';
 	import {
 		gottesdiensteDerWoche,
 		hinweisText,
 		wochenEnde,
 		type Dienstwoche,
+		type Vertretung,
 		type WochenHinweis
 	} from '#lib/minis/dienstwochen.ts';
 	import { zeitDerWoche, zeitenDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
@@ -50,7 +52,9 @@
 		gesucht,
 		ferien = false,
 		geaendert = false,
-		aktionen = []
+		aktionen = [],
+		zeitleiste = false,
+		vertretungen = []
 	}: {
 		woche: Dienstwoche;
 		gottesdienste: readonly PlanGottesdienst[];
@@ -74,6 +78,14 @@
 		geaendert?: boolean;
 		/** P9f2c, nur Leitung: ⋯ der Woche (z. B. „Woche ändern …“). Leer: kein ⋯. */
 		aktionen?: { text: string; aktion: () => void; gefahr?: boolean }[];
+		/**
+		 * Minis-Plan Entwurf B „Zeitleiste mit Plätzen“ (User 5.12.): jede Woche als
+		 * Punkt auf der Zeitleiste, darunter jeder Gottesdienst mit seinen Plätzen.
+		 * Aus: die bisherige Wochenzeile (Entwurf A, später wählbar).
+		 */
+		zeitleiste?: boolean;
+		/** Für die Plätze: offene und bestätigte Vertretungen. */
+		vertretungen?: readonly Vertretung[];
 	} = $props();
 	const WOCHE_AB = 'Woche ab ';
 
@@ -103,6 +115,37 @@
 	const KOMMA = ', ';
 	const OBERMINI = ' (Obermini)';
 	const name = (id: string) => namen.get(id) ?? 'Unbekannt';
+
+	// Zeitleiste: Gottesdienste der Woche mit ihren Plätzen und „Wer war da?“.
+	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
+	const kurzTag = (iso: string) =>
+		`${wochentag.format(new Date(iso)).replace('.', '')} ${Number(iso.slice(8, 10))}.`;
+	const dienste = $derived(
+		zeitleiste
+			? gottesdiensteDerWoche(gottesdienste, woche.beginn).map((g) => ({
+					g,
+					p: platzOrdnung(dienstPlaetze(woche, g.id, vertretungen)),
+					ab: abhaken.find((a) => a.gottesdienstId === g.id)
+				}))
+			: []
+	);
+	const STAND_ICON = {
+		gut: 'check',
+		fehlt: 'circle-alert',
+		gesucht: 'triangle-alert',
+		alle: 'users',
+		wartet: 'clock',
+		abgesagt: 'circle-x'
+	} as const;
+	// Plätze in derselben Reihenfolge wie die Namen: Obermini, Minis, Neulinge; Einspringer hinten.
+	const platzOrdnung = (d: ReturnType<typeof dienstPlaetze>) => {
+		const rang = (id: string) => {
+			const i = sortiert.indexOf(id);
+			return i < 0 ? sortiert.length : i;
+		};
+		return { ...d, plaetze: [...d.plaetze].sort((a, b) => rang(a.id) - rang(b.id)) };
+	};
+	const initiale = (id: string) => name(id).charAt(0).toUpperCase();
 </script>
 
 {#snippet person(id: string)}
@@ -115,6 +158,7 @@
 
 <li
 	class="woche"
+	class:zeitleiste
 	class:eigene
 	class:kompakt
 	class:jetzt
@@ -131,7 +175,15 @@
 			/></span
 		>
 	{/if}
-	{#if geteilt}
+	{#if zeitleiste}
+		<span class="punkt" aria-hidden="true"
+			>{#each zeiten as z (z.zeit)}<span
+					class="teil"
+					style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+				></span>{/each}</span
+		>
+	{/if}
+	{#if geteilt && !zeitleiste}
 		<span class="strich" title={zeitText} aria-hidden="true"
 			>{#each zeiten as z (z.zeit)}<span
 					class="teil"
@@ -178,13 +230,73 @@
 		{:else}
 			<span class="leise">Niemand eingeteilt.</span>
 		{/if}
-		{#each feiertage as g (g.id)}
+		{#if zeitleiste && dienste.length}
+			<ul class="dienste" aria-label="Gottesdienste">
+				{#each dienste as { g, p, ab } (g.id)}
+					<li class="dienst ton-{p.ton}" class:luecke={p.ton === 'fehlt' || p.ton === 'gesucht'}>
+						<span class="wann"><b>{kurzTag(g.start)}</b>{formatUhrzeit(g.start)}</span>
+						<span class="was">
+							<span class="titel" class:feiertag={g.feiertag}
+								>{#if g.feiertag}<span aria-hidden="true">✦ </span><span class="vorlesen"
+										>Feiertag:
+									</span>{/if}{g.titel}</span
+							>
+							<span class="stand"><Icon name={STAND_ICON[p.ton]} groesse="0.95em" />{p.stand}</span>
+						</span>
+						{#if p.plaetze.length}
+							<span class="plaetze">
+								{#each p.plaetze as pl (pl.id)}
+									{#if pl.art === 'besetzt'}
+										<span
+											class="platz"
+											class:obermini-platz={oberminis.has(pl.id)}
+											class:neu-platz={inVorbereitung.has(pl.id)}
+											class:ich={eigeneMinis.includes(pl.id)}
+											title={name(pl.id)}
+											><span aria-hidden="true">{initiale(pl.id)}</span><span class="vorlesen"
+												>{name(pl.id)}</span
+											></span
+										>
+									{:else}
+										<span
+											class="platz offen"
+											title="{name(pl.id)} kann nicht{pl.vorschlag
+												? `, ${name(pl.vorschlag)} würde übernehmen`
+												: ''}"
+											><span aria-hidden="true">?</span><span class="vorlesen"
+												>Vertretung für {name(pl.id)} offen{pl.vorschlag
+													? `, ${name(pl.vorschlag)} würde übernehmen`
+													: ''}</span
+											></span
+										>
+									{/if}
+								{/each}
+							</span>
+						{/if}
+						{#if onabhaken && ab}
+							<button
+								type="button"
+								class="anwesend"
+								class:erfasst={!!ab.erfasst}
+								aria-label={ab.erfasst
+									? `${formatTag(ab.start)}: ${ab.erfasst.da} von ${ab.erfasst.gesamt} da, korrigieren`
+									: `Wer war da am ${formatTag(ab.start)}?`}
+								onclick={() => onabhaken(ab.gottesdienstId)}
+								>{#if ab.erfasst}<Icon name="check" groesse="0.9em" />{ab.erfasst.da} von {ab
+										.erfasst.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer war da?{/if}</button
+							>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#each zeitleiste ? [] : feiertage as g (g.id)}
 			<span class="feiertag"
 				><span aria-hidden="true">✦</span><span class="vorlesen">Feiertag:</span>
 				{g.titel} · {formatTag(g.start)}</span
 			>
 		{/each}
-		{#if onabhaken && abhaken.length}
+		{#if onabhaken && abhaken.length && !zeitleiste}
 			<span class="abhaken">
 				{#each abhaken as a (a.gottesdienstId)}
 					<button
@@ -458,5 +570,185 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/*
+	 * Zeitleiste (Minis-Plan Entwurf B, User 5.12.): Die Liste zieht links eine
+	 * feine Linie (MinisKatalog), jede Woche sitzt mit einem Punkt in der
+	 * Farbe des Kirchenjahrs darauf. Darunter die Gottesdienste als ruhige
+	 * Zeilen mit ihren Plätzen: Kreis mit Initiale = besetzt, gestrichelt mit
+	 * „?“ = Vertretung offen. Stand immer als Icon + Wort.
+	 */
+	.woche.zeitleiste {
+		border-top: none;
+		padding: var(--abstand-3) var(--abstand-2) var(--abstand-3) 0;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas:
+			'marke kopf'
+			'inhalt inhalt';
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.woche.zeitleiste.mit-aktionen {
+		padding-right: var(--abstand-2);
+	}
+	.zeitleiste .kopf {
+		padding-right: 48px;
+	}
+	.punkt {
+		position: absolute;
+		left: -27px;
+		top: calc(var(--abstand-3) + 12px);
+		width: 16px;
+		height: 16px;
+		display: flex;
+		border-radius: 50%;
+		overflow: hidden;
+		box-shadow:
+			0 0 0 3px var(--flaeche),
+			0 0 0 4px var(--farbe-linie);
+	}
+	.punkt .teil {
+		flex-basis: 0;
+		min-height: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background: var(--l-strich);
+	}
+	.zeitleiste.jetzt .punkt {
+		box-shadow:
+			0 0 0 3px var(--flaeche),
+			0 0 0 5px var(--akzent);
+	}
+	.zeitleiste .inhalt {
+		gap: var(--abstand-2);
+	}
+	.dienste {
+		list-style: none;
+		margin: var(--abstand-1) 0 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.dienst {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr) auto auto;
+		grid-template-areas: 'wann was plaetze knopf';
+		align-items: center;
+		gap: 2px var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+	}
+	.dienst.luecke {
+		border-color: color-mix(in srgb, var(--warnung) 40%, var(--farbe-linie));
+	}
+	.wann {
+		grid-area: wann;
+		display: flex;
+		flex-direction: column;
+		line-height: 1.15;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.wann b {
+		white-space: nowrap;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 19px;
+		color: var(--text);
+	}
+	.was {
+		grid-area: was;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.titel {
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.titel.feiertag {
+		color: var(--warnung);
+	}
+	.stand {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.ton-gut .stand {
+		color: var(--erfolg);
+	}
+	.ton-fehlt .stand {
+		color: var(--hinweis-text);
+	}
+	.ton-gesucht .stand {
+		color: var(--warnung);
+	}
+	.plaetze {
+		grid-area: plaetze;
+		justify-self: end;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 4px;
+	}
+	.platz {
+		width: 28px;
+		height: 28px;
+		display: inline-grid;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--navigation);
+		color: #fff;
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.platz.obermini-platz {
+		background: var(--farbe-ocker);
+	}
+	.platz.neu-platz {
+		background: var(--flaeche);
+		color: var(--navigation);
+		box-shadow: inset 0 0 0 2px var(--navigation);
+	}
+	.platz.ich {
+		box-shadow:
+			0 0 0 2px var(--flaeche),
+			0 0 0 4px var(--farbe-gelb);
+	}
+	.platz.offen {
+		background: transparent;
+		color: var(--hinweis-text);
+		border: 2px dashed var(--hinweis-text);
+	}
+	.dienst .anwesend {
+		grid-area: knopf;
+		justify-self: end;
+	}
+	@media (max-width: 899px) {
+		.dienst {
+			grid-template-columns: 64px minmax(0, 1fr) auto;
+			grid-template-areas: 'wann was plaetze' 'wann was knopf';
+		}
+	}
+	@media (max-width: 559px) {
+		.dienst {
+			grid-template-columns: 52px minmax(0, 1fr);
+			grid-template-areas: 'wann was' 'wann plaetze' 'wann knopf';
+		}
+		.plaetze {
+			justify-self: start;
+			justify-content: flex-start;
+		}
+		.dienst .anwesend {
+			justify-self: start;
+		}
 	}
 </style>

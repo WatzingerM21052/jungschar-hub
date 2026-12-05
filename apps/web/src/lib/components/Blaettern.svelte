@@ -39,6 +39,25 @@
 			gesamt
 		)}</span
 	>
+	{#if seiten > 2}
+		<!-- Seite eingeben (User 5.12.): bei vielen Seiten direkt springen. -->
+		<label class="sprung"
+			><span class="unsichtbar">Seite</span><input
+				type="number"
+				inputmode="numeric"
+				min="1"
+				max={seiten}
+				value={jetzt + 1}
+				onchange={(e) => {
+					const n = Math.round(Number(e.currentTarget.value));
+					if (Number.isFinite(n)) onseite(Math.min(seiten, Math.max(1, n)) - 1);
+					e.currentTarget.value = String(Math.min(seiten, Math.max(1, n || 1)));
+				}}
+			/><span aria-hidden="true">/ {zahl(seiten)}</span><span class="unsichtbar">
+				von {zahl(seiten)}</span
+			></label
+		>
+	{/if}
 	<button
 		type="button"
 		aria-label="Nächste Seite"
@@ -50,6 +69,7 @@
 <style>
 	.blaettern {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
 		gap: var(--abstand-2);
@@ -73,6 +93,37 @@
 	button:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
+	}
+	.sprung {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.sprung input {
+		width: 4.2em;
+		min-height: 44px;
+		padding: 0 var(--abstand-2);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		text-align: center;
+	}
+	.sprung input:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.seite {
 		font-size: 14px;

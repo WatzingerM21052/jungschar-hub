@@ -127,7 +127,7 @@ describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 	// Nur die eigene Testkarte: Herbstausflug und Sternsingen haben in den
 	// Startterminen schon angemeldete Kinder.
 	const karte = (titel: string) =>
-		[...document.querySelectorAll('a.karte')]
+		[...document.querySelectorAll('a.ticket')]
 			.find((a) => a.textContent?.includes(titel))!
 			.textContent!.replace(/\s+/g, ' ');
 
@@ -151,10 +151,12 @@ describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 		await expect.poll(() => karte('Testaktion')).toContain('Lena, Jonas angemeldet');
 	});
 
-	it('Leitung: Karte bleibt, wie sie ist', async () => {
+	it('Leitung: keine Kinder-Zeile, der Abriss nennt die Frist', async () => {
 		anmelden('leitung');
 		angemeldet('k-ben');
 		await render(Liste);
-		await expect.poll(() => karte('Testaktion')).toContain('Anmeldung bis Testtag');
+		// Eintrittskarte (5.12.): Die Frist steht im Abriss, bei der Leitung ohne Kindernamen.
+		await expect.poll(() => karte('Testaktion')).toContain('bis Testtag');
+		expect(karte('Testaktion')).not.toContain('angemeldet');
 	});
 });

@@ -669,16 +669,37 @@ test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage
 	page
 }) => {
 	await page.goto('/leitung/aktionen');
+	// Leitstand (5.12.): Der Herbstausflug steht im Archiv, die Küche ist ein eigener Reiter.
+	// Am Handy klappt die Liste der Aktionen erst über ihren Knopf auf.
+	const aktionenAuf = async () => {
+		const knopf = page.getByRole('button', { name: /^Aktion / });
+		if ((page.viewportSize()?.width ?? 1280) >= 960) return;
+		// Bis die Seite fertig geladen ist, kann der erste Klick verpuffen.
+		await expect(async () => {
+			if ((await knopf.getAttribute('aria-expanded')) !== 'true') await knopf.click();
+			await expect(knopf).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
+		}).toPass();
+	};
+	await aktionenAuf();
+	await page.getByRole('radio', { name: /^Archiv · / }).check();
+	await page.getByRole('button', { name: /Herbstausflug Tierpark/ }).click();
 	await expect(page.getByRole('heading', { name: 'Anmeldeliste (18)' })).toBeVisible();
+	await page.getByRole('radio', { name: 'Küche', exact: true }).check();
 	const tabelle = page.getByRole('table');
 	await expect(tabelle).toContainText('Gluten');
 	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
 
+	// Namen im Dialog mit Suche und Allergen-Filter (User 5.12.), nie in der Tabelle.
 	await page.getByRole('button', { name: 'Namen für die Küche zeigen' }).click();
-	await expect(tabelle.getByRole('row').filter({ hasText: 'Gluten' })).toContainText('Ben');
+	const namen = page.getByRole('dialog', { name: 'Namen für die Küche' });
+	await expect(namen.getByRole('listitem').filter({ hasText: 'Gluten' })).toContainText('Ben');
+	await namen.getByRole('button', { name: 'Fertig' }).click();
+	await expect(namen).toHaveCount(0);
+	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
 
 	// Rework P10: Klick auf eine Zeile öffnet die Personendetails, nie mit den
 	// Allergien selbst (höchstens die Marke „Allergie hinterlegt“, Nachtrag 13.11.).
+	await page.getByRole('radio', { name: /^Anmeldeliste · / }).check();
 	await page.getByRole('button', { name: /^Lena/ }).click();
 	const details = page.getByRole('dialog');
 	await expect(details.getByRole('heading', { name: /^Lena \S+/ })).toBeVisible();
@@ -687,10 +708,14 @@ test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage
 	await details.getByRole('button', { name: 'Schließen' }).click();
 	await expect(details).toHaveCount(0);
 
-	await page.getByLabel('Aktion').selectOption('lager-2027');
+	await aktionenAuf();
+	await page.getByRole('radio', { name: /^Kommend · / }).check();
+	await page.getByRole('button', { name: /Jungscharlager 2027/ }).click();
 	await expect(page.getByRole('heading', { name: 'Anmeldeliste (23)' })).toBeVisible();
-	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Als PDF exportieren' })).toBeDisabled();
+	// Beim Wechsel der Aktion sind die Namen der Küche wieder verborgen.
+	await page.getByRole('radio', { name: 'Küche', exact: true }).check();
+	await expect(tabelle.getByRole('columnheader', { name: 'Namen' })).toHaveCount(0);
 });
 
 const bereichsKarte = (page: Page, name: RegExp) =>
