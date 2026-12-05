@@ -155,7 +155,7 @@ describe('Leitung: Minis-Plan', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 2, name: 'Minis im Advent' }))
 			.toBeVisible();
-		expect(document.querySelector('.titelblatt')!.textContent).toContain('Danke fürs Dienen!');
+		expect(document.querySelector('.kopfband')!.textContent).toContain('Danke fürs Dienen!');
 		const c = demo.ausgaben.find((a) => a.beginn === '2026-10-11')!;
 		expect(c).toMatchObject({ titel: 'Minis im Advent', gruss: 'Danke fürs Dienen!' });
 	});
@@ -175,17 +175,19 @@ describe('Leitung: Minis-Plan', () => {
 		expect(JSON.stringify(demo.ausgaben)).toBe(vorher);
 	});
 
-	it('Entwurf erscheint schraffiert im Regal (nur Leitung)', async () => {
+	it('Entwurf erscheint schraffiert in der Planwahl (nur Leitung)', async () => {
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Neuer Plan', exact: true }).click();
 		await page.getByRole('button', { name: 'Vorschlag erstellen' }).click();
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await page.getByRole('tab', { name: /Entwurf/ }).click();
+		// Kopf A (5.12.): Planwahl als eigene Liste statt Regal.
+		await page.getByRole('button', { name: /Aktuelle und kommende Pläne/ }).click();
+		await page.getByRole('option', { name: /Entwurf/ }).click();
 		await expect
 			.element(page.getByRole('heading', { level: 2, name: 'Fastenzeit & Ostern' }))
 			.toBeVisible();
-		expect(document.querySelector('.titelblatt.entwurf')).not.toBeNull();
+		expect(document.querySelector('.kopfband.entwurf')).not.toBeNull();
 	});
 
 	it('Katrin (GL ohne Minis-Recht): kein Zugriff', async () => {
@@ -258,7 +260,7 @@ describe('Leitung: Minis-Plan, Fix-Runde', () => {
 		await render(Seite);
 		expect(document.body.textContent).not.toMatch(/protokolliert/i);
 		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-		await expect.element(page.getByRole('tablist')).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 2, name: /Advent/ })).toBeVisible();
 		expect(document.querySelector('.heft')!.textContent).toContain('(Obermini)');
 		await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();
 		await expect.element(page.getByRole('list', { name: 'Legende' })).toBeVisible();
@@ -1365,5 +1367,28 @@ describe('P9f2c: veröffentlichten Plan nachträglich ändern (#145)', () => {
 		const plan = page.getByRole('radio', { name: 'Plan', exact: true });
 		if (plan.elements().length) await plan.click();
 		expect(wochenMenue(w.beginn).elements()).toHaveLength(0);
+	});
+});
+
+describe('Leitung: Minis-Plan, Kopf A „Kopfband“ (5.12.)', () => {
+	it('ein Band mit Titel, Werkzeugleiste und „Noch zu besetzen“ mit Sprung zur Woche', async () => {
+		anmelden('minis');
+		await render(Seite);
+		await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
+			.toBeVisible();
+		expect(document.querySelector('.kopfband-karte .leiste')).not.toBeNull();
+		expect(page.getByRole('tablist').elements()).toHaveLength(0);
+		const zeile = document.querySelector('.zu-besetzen')!;
+		expect(zeile.textContent).toMatch(/Noch zu besetzen · \d+/);
+		expect(zeile.querySelector('button.sprung')!.textContent).toMatch(/fehlt|nur \d Mini/);
+		// Archiv getrennt von den aktuellen Plänen.
+		await page.getByRole('button', { name: /^Archiv: frühere Pläne/ }).click();
+		const optionen = page
+			.getByRole('option')
+			.elements()
+			.map((o) => o.textContent ?? '');
+		expect(optionen.some((t) => t.includes('Advent & Weihnachten'))).toBe(false);
 	});
 });

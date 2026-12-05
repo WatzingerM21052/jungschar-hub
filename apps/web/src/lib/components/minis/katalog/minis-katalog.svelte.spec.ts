@@ -543,3 +543,40 @@ describe('Darstellung „Zeitleiste“ (Entwurf B, User 5.12.)', () => {
 		expect(container.querySelector('.dienst')).toBeNull();
 	});
 });
+
+describe('Kopf A „Kopfband“: viele offene Plätze (User 5.12.)', () => {
+	it('zeigt die nächsten 3, „Alle n zeigen“ klappt die ganze Liste auf und wieder zu', async () => {
+		const gd = alleGottesdienste();
+		const vertretungen = startDienstwochen
+			.filter((w) => w.beginn >= HEUTE && !w.alle && w.minis.length)
+			.flatMap((w) =>
+				gd
+					.filter(
+						(g) => g.start.slice(0, 10) >= w.beginn && g.start.slice(0, 10) <= tagPlus7(w.beginn)
+					)
+					.map((g) => ({
+						id: `v-${w.id}-${g.id}`,
+						dienstwocheId: w.id,
+						gottesdienstId: g.id,
+						von: w.minis[0],
+						bestaetigt: false
+					}))
+			);
+		const { container } = await zeigen({ kopf: 'band', vertretungen });
+		const zeile = () => container.querySelector('.zu-besetzen')!;
+		await expect.poll(() => zeile()).not.toBeNull();
+		const n = Number(/Noch zu besetzen · (\d+)/.exec(zeile().textContent ?? '')![1]);
+		expect(n).toBeGreaterThan(3);
+		expect(zeile().querySelectorAll('button.sprung')).toHaveLength(3);
+		await page.getByRole('button', { name: `Alle ${n} zeigen` }).click();
+		expect(zeile().querySelectorAll('button.sprung')).toHaveLength(Math.min(n, 60));
+		await page.getByRole('button', { name: 'Weniger zeigen' }).click();
+		expect(zeile().querySelectorAll('button.sprung')).toHaveLength(3);
+	});
+});
+
+function tagPlus7(iso: string): string {
+	const d = new Date(`${iso}T12:00:00`);
+	d.setDate(d.getDate() + 6);
+	return d.toISOString().slice(0, 10);
+}

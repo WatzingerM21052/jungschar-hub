@@ -77,7 +77,7 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	expect(breite[0]).toBeLessThanOrEqual(breite[1]);
 });
 
-test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P9c)', async ({
+test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel in der Planwahl (P9c)', async ({
 	page
 }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
@@ -92,7 +92,7 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await dialog.getByLabel('Gruß an die Familien').fill('Danke für euren Dienst!');
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(titel(page, 'Minis im Advent')).toBeVisible();
-	await expect(page.locator('.titelblatt')).toContainText('Danke für euren Dienst!');
+	await expect(page.locator('.kopfband')).toContainText('Danke für euren Dienst!');
 	await expect(page.getByRole('status').getByText('Titel und Gruß geändert.')).toBeVisible();
 
 	// Neuer Plan: Die Vorschau zeigt den automatischen Titel, dann einen eigenen.
@@ -109,9 +109,10 @@ test('Leitung: Titel und Gruß ändern, neuer Plan mit eigenem Titel im Regal (P
 	await frage.getByRole('button', { name: 'Veröffentlichen' }).click();
 	await expect(page.getByRole('button', { name: 'Vorschlag erstellen' })).toBeVisible();
 
-	// Im Reiter „Plan“ steht die neue Ausgabe im Regal.
+	// Im Reiter „Plan“ steht die neue Ausgabe in der Planwahl (Kopf A, 5.12.).
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
-	await page.getByRole('tab', { name: /Minis im Frühling/ }).click();
+	await page.getByRole('button', { name: /Aktuelle und kommende Pläne/ }).click();
+	await page.getByRole('option', { name: /Minis im Frühling/ }).click();
 	await expect(titel(page, 'Minis im Frühling')).toBeVisible();
 	await expect(page.locator('.heft .wochen .woche')).toHaveCount(13);
 });

@@ -809,6 +809,7 @@
 				{wochenAktionen}
 				{ausgabeAktionen}
 				darstellung="zeitleiste"
+				kopf="band"
 			/>
 		</div>
 	{:else if bereich === 'neu'}
@@ -1110,9 +1111,11 @@
 		color: var(--warnung);
 		font-weight: 600;
 	}
+	/* Bündig mit der rechten Kante der Plan-Karte (max. 960 px). */
 	.erklaer-zeile {
 		display: flex;
 		justify-content: flex-end;
+		max-width: 960px;
 		margin-bottom: var(--abstand-2);
 	}
 </style>
