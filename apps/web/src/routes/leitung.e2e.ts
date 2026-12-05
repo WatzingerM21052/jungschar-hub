@@ -458,13 +458,17 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	// Langer Ablauf über drei Seiten: unter Last mehr Zeit geben.
 	test.slow();
 	await page.goto('/leitung/gruppe#abzeichen');
-	await page.getByRole('radio', { name: /Rallye/ }).check();
-	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
-	await page.getByRole('button', { name: 'Ganze Gruppe' }).click();
+	// Paket 7c: Kachel antippen, am Handy kommt das Abzeichen als Blatt von unten.
+	await page.getByRole('button', { name: 'Rallye', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 2, name: 'Rallye' })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /^Lena/ })).toBeDisabled();
+	await page.getByRole('button', { name: 'Alle, die es noch nicht haben' }).click();
 	await expect(page.getByRole('button', { name: 'An 6 Kinder vergeben' })).toBeVisible();
 
-	await page.getByRole('radio', { name: /Laternen gebastelt/ }).check();
-	await page.getByRole('checkbox', { name: 'Lena' }).check();
+	if (amHandy(page)) await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: /^Herbst/ }).click();
+	await expect(page.getByText('Laternen gebastelt', { exact: false }).first()).toBeVisible();
+	await page.getByRole('checkbox', { name: /^Lena/ }).check();
 	await page.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, vergeben' }).click();
 	await expect(page.getByRole('checkbox', { name: /Lena/ })).toBeDisabled();
@@ -696,8 +700,11 @@ test('Admin sieht alle Gruppen und Kinder fremder Gruppen', async ({ page }) => 
 
 	// Abzeichen folgt der oberen Gruppen-Auswahl statt einem eigenen Schalter (F1).
 	await page.getByRole('radio', { name: 'Abzeichen', exact: true }).check();
-	await expect(page.getByRole('checkbox', { name: 'Ida' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Lena' })).toHaveCount(0);
+	// Am Handy erst ein Abzeichen antippen, dann stehen die Kinder im Blatt.
+	if (amHandy(page)) await page.getByRole('button', { name: 'Rallye', exact: true }).click();
+	await expect(page.getByRole('checkbox', { name: /^Ida/ })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /^Lena/ })).toHaveCount(0);
+	if (amHandy(page)) await page.keyboard.press('Escape');
 
 	// Paket 5b Task 1: Noah (ohne Eltern-Konto) ist jetzt auch Wichtel, 5 → 6 Kinder.
 	await page.getByRole('radio', { name: /Kinder \(6\)/ }).check();

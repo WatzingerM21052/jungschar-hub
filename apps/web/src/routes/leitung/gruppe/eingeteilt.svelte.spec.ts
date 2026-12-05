@@ -134,6 +134,10 @@ describe('Gruppenseite: Für Aktionen eingeteilt', () => {
 		const kinder = abschnitt().getByRole('group', { name: 'Kinder von Sternsinger-Probe' });
 		await expect.element(kinder).toBeVisible();
 		expect(kinder.getByRole('checkbox').elements()).toHaveLength(2);
+		// Paket 7c: Abzeichen als Kachel wählen (Lena hat die Rallye schon).
+		await abschnitt()
+			.getByRole('button', { name: /^Herbst/ })
+			.click();
 		await kinder.getByRole('checkbox', { name: /Lena/ }).click();
 		await abschnitt().getByRole('button', { name: 'An 1 Kind vergeben' }).click();
 		await page.getByRole('button', { name: 'Ja, vergeben' }).click();
