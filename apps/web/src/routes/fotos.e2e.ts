@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, kontoWechseln, test, ueberMehr } from '../lib/e2e-hilfen';
+import { expect, kontoWechseln, test, ueberMehr, zumStammblatt } from '../lib/e2e-hilfen';
 
 /*
  * Design-Runde D2 „Fotos“ (Spez. 2026-11-01, Tests E2E): Fotos sind an einer
@@ -57,7 +57,7 @@ test('Eltern ändern Fotos bei Lena, die Leitung sieht dieselbe Zusammenfassung'
 		.getByRole('link', { name: /^Gruppe Füchse/ })
 		.click();
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
-	await page.getByRole('link', { name: /^Lena/ }).click();
+	await zumStammblatt(page, 'Lena');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
 	await expect(page.getByRole('list', { name: 'Auf einen Blick' })).toContainText(
 		'Fotos: Galerie, Pfarrblatt · mit Vorname'
