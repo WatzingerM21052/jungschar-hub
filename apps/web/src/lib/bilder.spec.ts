@@ -63,14 +63,14 @@ describe('Zuordnung der Bilder', () => {
 });
 
 describe('Regeln für alle Bilder (Art Direction §6)', () => {
-	const dateien = ['bilder', 'landschaft'].flatMap((ordner) =>
+	const dateien = ['bilder'].flatMap((ordner) =>
 		readdirSync(join(statisch, ordner), { recursive: true, encoding: 'utf-8' })
 			.filter((d) => d.endsWith('.svg'))
 			.map((d) => join(ordner, d))
 	);
 
 	it('findet die Serie', () => {
-		expect(dateien.length).toBeGreaterThanOrEqual(29);
+		expect(dateien.length).toBeGreaterThanOrEqual(24);
 	});
 
 	it.each(dateien)('%s: keine Schrift, nichts Eingebettetes, keine fremden Adressen', (datei) => {

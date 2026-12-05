@@ -98,7 +98,7 @@
 	{:else}
 		{@render children()}
 	{/if}
-	<Kulisse ruhig={!imRaum} />
+	<Kulisse />
 {:else}
 	<SeitenKopf titel="Kein Zugriff" />
 	<Leer

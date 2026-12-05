@@ -25,6 +25,68 @@
 	} from '#lib/verwaltung/gruppen.ts';
 	import type { Kind, Verwaltungsgruppe, Wechselanfrage } from '#lib/verwaltung/modell.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
+	import {
+		giebelhaus,
+		kammFlaeche,
+		kammLinie,
+		hoeheBei,
+		tanne,
+		type Punkt
+	} from '#lib/landschaft/kit.ts';
+
+	/*
+	 * Kopf-Szene nach Tageszeit (Landschafts-Runde Paket 3, 5.12.): Hügel in
+	 * Petrol mit Lichtkanten, ein Wanderweg hinauf zum Haus der nächsten
+	 * Gruppe, Sonne bzw. Mond, Horizontschein, Sterne am Abend und in der
+	 * Nacht. Die Tageszeit kommt allein über CSS (`data-tageszeit` am <html>).
+	 */
+	const H_FERN: Punkt[] = [
+		[0, 146],
+		[160, 122],
+		[340, 138],
+		[520, 112],
+		[700, 134],
+		[880, 108],
+		[1060, 126],
+		[1200, 112]
+	];
+	const H_MITTE: Punkt[] = [
+		[0, 176],
+		[260, 160],
+		[520, 172],
+		[780, 156],
+		[1000, 166],
+		[1200, 154]
+	];
+	const H_VORNE: Punkt[] = [
+		[0, 206],
+		[300, 194],
+		[600, 204],
+		[900, 190],
+		[1200, 198]
+	];
+	const SZENE = {
+		fern: kammFlaeche(H_FERN, 240),
+		fernKante: kammLinie(H_FERN),
+		wald: [640, 662, 690, 716, 744, 1088, 1110]
+			.map((x, i) => tanne(x, hoeheBei(H_FERN, x) + 3, i % 2 ? 12 : 16).dunkel)
+			.join(''),
+		mitte: kammFlaeche(H_MITTE, 240),
+		mitteKante: kammLinie(H_MITTE),
+		vorne: kammFlaeche(H_VORNE, 240),
+		vorneKante: kammLinie(H_VORNE),
+		tannen: [tanne(930, 164, 26), tanne(948, 166, 18), tanne(1130, 158, 28), tanne(330, 166, 22)],
+		haus: giebelhaus(1032, 166, 30, 18),
+		weg: 'M140 240C220 216 360 214 470 204S690 180 820 180S980 172 1046 166'
+	};
+	const STERNE_HELD = Array.from({ length: 46 }, (_, i) => {
+		const x = (i * 263 + 41) % 1200;
+		const y = 8 + ((i * 71 + (i % 5) * 23) % 150);
+		const r = i % 4 === 0 ? 1.4 : 0.9;
+		return `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+	});
+	const STERNE_A = STERNE_HELD.filter((_, i) => i % 2 === 0).join('');
+	const STERNE_B = STERNE_HELD.filter((_, i) => i % 2 === 1).join('');
 
 	/*
 	 * Jahreswechsel einer Gruppe (Paket 3 Task 4, Redesign Entwurf 5.12.):
@@ -195,12 +257,39 @@
 
 <div class="jahreswechsel">
 	<section class="held" aria-labelledby="jahreswechsel-titel">
-		<svg class="szene" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-			<path
-				class="huegel-1"
-				d="M0 150 C140 122 260 140 390 126 S610 98 750 122 S930 136 1000 126 V200 H0z"
-			/>
-			<path class="huegel-2" d="M0 176 C180 162 330 172 490 164 S790 154 1000 166 V200 H0z" />
+		<div class="schein" aria-hidden="true"></div>
+		<svg
+			class="sterne"
+			viewBox="0 0 1200 200"
+			preserveAspectRatio="xMidYMin slice"
+			aria-hidden="true"
+		>
+			<path class="stern-a" d={STERNE_A} />
+			<path class="stern-b" d={STERNE_B} />
+		</svg>
+		<span class="gestirn" aria-hidden="true"></span>
+		<svg
+			class="szene"
+			viewBox="0 100 1200 140"
+			preserveAspectRatio="xMidYMax slice"
+			aria-hidden="true"
+		>
+			<path class="huegel-fern" d={SZENE.fern} />
+			<path class="kante-fern" d={SZENE.fernKante} />
+			<path class="wald" d={SZENE.wald} />
+			<path class="huegel-1" d={SZENE.mitte} />
+			<path class="kante" d={SZENE.mitteKante} />
+			{#each SZENE.tannen as t, i (i)}
+				<path class="tanne" d={t.dunkel} />
+				<path class="tanne-licht" d={t.hell} />
+			{/each}
+			<path class="haus-wand" d={SZENE.haus.wand} />
+			<path class="haus-licht" d={SZENE.haus.wandLicht} />
+			<path class="haus-dach" d={SZENE.haus.dach} />
+			<path class="haus-fenster" d={SZENE.haus.fenster} />
+			<path class="pfad" d={SZENE.weg} />
+			<path class="huegel-2" d={SZENE.vorne} />
+			<path class="kante" d={SZENE.vorneKante} />
 		</svg>
 		<div class="held-text">
 			<span class="ueberzeile"
@@ -605,19 +694,168 @@
 			padding: var(--abstand-6, 32px);
 		}
 	}
+	/*
+	 * Szene nach Tageszeit. Alles bleibt dunkel genug für die helle Schrift:
+	 * Schein und Gestirn liegen rechts bzw. in der Mitte, nie hinter dem Text.
+	 */
+	.held {
+		--held-schein: #f2b07a;
+		--held-schein-staerke: 0.22;
+		--held-gestirn: #f8e3a6;
+		--held-sterne: 0;
+		--held-fenster: color-mix(in srgb, var(--navigation) 70%, #fff);
+	}
+	:global(:root[data-tageszeit='morgen']) .held {
+		--held-schein: #f4a68c;
+		--held-schein-staerke: 0.3;
+		--held-gestirn: #fbd2b0;
+	}
+	:global(:root[data-tageszeit='nachmittag']) .held {
+		--held-schein: #f1cf7e;
+		--held-schein-staerke: 0.26;
+	}
+	:global(:root[data-tageszeit='abend']) .held {
+		--held-schein: #ee8f6a;
+		--held-schein-staerke: 0.36;
+		--held-gestirn: #f6b98a;
+		--held-sterne: 0.45;
+		--held-fenster: #ffd07a;
+	}
+	:global(:root[data-tageszeit='nacht']) .held {
+		--held-schein: #8fa3d9;
+		--held-schein-staerke: 0.2;
+		--held-gestirn: #f4f1e4;
+		--held-sterne: 1;
+		--held-fenster: #ffd98a;
+	}
+	.schein {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		opacity: calc(var(--held-schein-staerke) * 2.2);
+		background: radial-gradient(ellipse 34% 58% at 66% 66%, var(--held-schein), transparent 72%);
+		transition:
+			background 2s ease,
+			opacity 2s ease;
+	}
+	.sterne {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -2;
+		opacity: var(--held-sterne);
+		transition: opacity 2s ease;
+	}
+	.stern-a,
+	.stern-b {
+		fill: #f3f1e6;
+	}
+	.gestirn {
+		position: absolute;
+		z-index: -1;
+		top: 30px;
+		left: 56%;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background: var(--held-gestirn);
+		box-shadow:
+			0 0 0 10px color-mix(in srgb, var(--held-gestirn) 14%, transparent),
+			0 0 40px 18px color-mix(in srgb, var(--held-gestirn) 22%, transparent);
+		transition:
+			background 2s ease,
+			box-shadow 2s ease;
+	}
+	/* Nachts eine Mondsichel: der Schatten deckt die rechte Seite. */
+	:global(:root[data-tageszeit='nacht']) .gestirn {
+		background: transparent;
+		box-shadow:
+			inset -9px 3px 0 0 var(--held-gestirn),
+			0 0 34px 10px color-mix(in srgb, var(--held-gestirn) 14%, transparent);
+	}
+	@media (max-width: 899px) {
+		.gestirn {
+			top: 22px;
+			left: auto;
+			right: 22px;
+			width: 26px;
+			height: 26px;
+		}
+	}
+	/* Höhe wächst mit der Breite, damit die Kämme nie oben abgeschnitten werden. */
 	.szene {
 		position: absolute;
 		left: 0;
 		bottom: 0;
 		width: 100%;
-		height: 120px;
+		height: auto;
+		aspect-ratio: 1200 / 140;
+		min-height: 110px;
 		z-index: -1;
+	}
+	.huegel-fern {
+		fill: color-mix(in srgb, var(--navigation) 91%, #fff);
+	}
+	.wald {
+		fill: color-mix(in srgb, var(--navigation) 87%, #fff);
 	}
 	.huegel-1 {
 		fill: color-mix(in srgb, var(--navigation) 84%, #fff);
 	}
 	.huegel-2 {
+		fill: color-mix(in srgb, var(--navigation) 76%, #fff);
+	}
+	.kante,
+	.kante-fern {
+		fill: none;
+		stroke: color-mix(in srgb, var(--held-schein) 40%, #fff);
+		stroke-width: 1.4;
+		opacity: 0.35;
+		transition: stroke 2s ease;
+	}
+	.kante-fern {
+		opacity: 0.28;
+	}
+	.tanne {
+		fill: color-mix(in srgb, var(--navigation) 80%, #fff);
+	}
+	.tanne-licht {
 		fill: color-mix(in srgb, var(--navigation) 74%, #fff);
+	}
+	.haus-wand {
+		fill: color-mix(in srgb, var(--navigation) 70%, #fff);
+	}
+	.haus-licht {
+		fill: color-mix(in srgb, var(--navigation) 64%, #fff);
+	}
+	.haus-dach {
+		fill: color-mix(in srgb, var(--farbe-ocker-hell) 55%, var(--navigation));
+	}
+	.haus-fenster {
+		fill: var(--held-fenster);
+		transition: fill 2s ease;
+	}
+	.pfad {
+		fill: none;
+		stroke: var(--farbe-ocker-hell);
+		stroke-width: 2;
+		stroke-dasharray: 1 7;
+		stroke-linecap: round;
+		opacity: 0.55;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.stern-b {
+			animation: held-funkeln 3.8s ease-in-out infinite alternate;
+		}
+	}
+	@keyframes held-funkeln {
+		from {
+			opacity: 0.3;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 	.held-text {
 		display: grid;

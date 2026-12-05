@@ -217,3 +217,25 @@ export function langhaus(x: number, y: number, b: number, h: number, dachH: numb
 		).join('')
 	};
 }
+
+/** Kind als kleine Figur, Füße bei (x, y), Größe s (Landschafts-Runde 5.12.). */
+export function kind(x: number, y: number, s: number) {
+	return {
+		beine: `M${x - 1.5 * s} ${y}v${-4.2 * s}M${x + 1.5 * s} ${y}v${-4.2 * s}`,
+		jacke: `M${x - 3.4 * s} ${y - 3.8 * s}L${x - 2.6 * s} ${y - 10 * s}Q${x} ${y - 11.6 * s} ${x + 2.6 * s} ${y - 10 * s}L${x + 3.4 * s} ${y - 3.8 * s}Z`,
+		kopf: { cx: x, cy: y - 13.6 * s, r: 2.7 * s },
+		haar: `M${x - 2.8 * s} ${y - 13.6 * s}a${2.8 * s} ${2.8 * s} 0 0 1 ${5.6 * s} 0q${-2.8 * s} ${-1.2 * s} ${-5.6 * s} 0Z`,
+		hand: [x + 3 * s, y - 7.5 * s] as const
+	};
+}
+
+/** Sitzendes Kind (am Lagerfeuer), Sitzfläche bei (x, y), Blick nach `richtung` (1 = rechts). */
+export function sitzkind(x: number, y: number, s: number, richtung: 1 | -1 = 1) {
+	const r = richtung;
+	return {
+		beine: `M${x} ${y}h${5 * s * r}v${3.2 * s}`,
+		jacke: `M${x - 3.2 * s} ${y}L${x - 2.4 * s} ${y - 6.6 * s}Q${x} ${y - 8.2 * s} ${x + 2.4 * s} ${y - 6.6 * s}L${x + 3.2 * s} ${y}Z`,
+		kopf: { cx: x + 0.4 * s * r, cy: y - 10.2 * s, r: 2.7 * s },
+		haar: `M${x + 0.4 * s * r - 2.8 * s} ${y - 10.2 * s}a${2.8 * s} ${2.8 * s} 0 0 1 ${5.6 * s} 0q${-2.8 * s} ${-1.2 * s} ${-5.6 * s} 0Z`
+	};
+}

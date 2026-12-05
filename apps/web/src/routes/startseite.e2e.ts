@@ -134,19 +134,23 @@ test('„Alle Neuigkeiten“ führt zur Liste, „Start“ bleibt aktiv', async 
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 });
 
-test('Landschaft: nur Dekoration, bei reduzierter Bewegung ohne Parallax', async ({ page }) => {
+test('Landschaft: nur Dekoration, folgt der Tageszeit, bei reduzierter Bewegung still', async ({
+	page
+}) => {
 	await page.goto('/');
 	const landschaft = page.locator('.landschaft');
 	await expect(landschaft).toHaveAttribute('aria-hidden', 'true');
 	await expect(landschaft).toHaveCSS('pointer-events', 'none');
+	await expect(landschaft).toHaveAttribute(
+		'data-tageszeit',
+		/^(morgen|vormittag|nachmittag|abend|nacht)$/
+	);
 	const animationen = () =>
 		page
-			.locator('.landschaft .ebene, .landschaft .bild, main .raster > *')
-			.evaluateAll((liste) => liste.map((el) => getComputedStyle(el).animationName));
-	// Chromium kann Scroll-Timelines: Die oberen Ebenen sinken beim Scrollen mit.
-	expect((await animationen()).some((n) => n.includes('sinken'))).toBe(true);
+			.locator('.landschaft svg *, main .raster > *')
+			.evaluateAll((liste) => [...new Set(liste.map((el) => getComputedStyle(el).animationName))]);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	expect(new Set(await animationen())).toEqual(new Set(['none']));
+	expect(await animationen()).toEqual(['none']);
 });
 
 test('Hauptnavigation führt zum Kalender und markiert ihn aktiv', async ({ page }) => {
