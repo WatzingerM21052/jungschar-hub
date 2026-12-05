@@ -3,48 +3,48 @@
  * Tageszeit – Landschafts-Runde Paket 2, 5.12. Eine Quelle für alle fünf
  * Tageszeiten, eine Farbe je Ebene (hinten hell und luftig, vorn kräftiger).
  *
- * Tagsüber sind es die bisherigen blassen Töne mit dem Szenenton der
- * Tageszeit gemischt (wie `tokens.css`), nachts eine eigene mondhelle
- * Palette. Lesbarkeit (Test `dorf.spec.ts`): Der Himmel trägt freie Schrift
+ * Tagsüber ein lebendiges Dorf (cremefarbene Häuser, Terrakotta-Dächer,
+ * grüne Wiesen) mit dem Szenenton der Tageszeit gemischt, nachts eine
+ * eigene mondhelle Palette. Lesbarkeit (Test `dorf.spec.ts`): Der Himmel trägt freie Schrift
  * und leise Schrift (≥ 4,5:1), die großen Flächen der Landschaft tragen
  * mindestens normale Schrift (≥ 4,5:1).
  */
 import type { Tageszeit } from '#lib/tageszeit.ts';
 import { mische } from './kit.ts';
 
-/** Blasse Grundtöne bei Tag (vorher feste Werte in `Kulisse.svelte`). */
+/** Grundtöne bei Tag (Landschafts-Runde 5.12.: mehr Farbe statt Mint-Blässe). */
 const TAG = {
-	hochalpen: '#cfdee4',
-	hochalpenLicht: '#e7eff2',
-	hochschnee: '#fbfdfd',
-	alpen: '#d9e6e6',
-	alpenLicht: '#eaf2f1',
-	schnee: '#f7fbfa',
-	fernOben: '#dfecea',
-	fernUnten: '#e8f1ef',
-	waldFern: '#d3e4e1',
-	gehoelz: '#cde0dc',
-	mitte: '#d8e8e5',
-	vorne: '#c6ddd9',
-	weg: '#e2ebe5',
-	kante: '#f2f7f5',
-	bauFern: '#c4dad6',
-	dachFern: '#b6cfcb',
-	bau: '#aecbc7',
-	bauLicht: '#bcd5d1',
-	dach: '#9dbcb8',
-	dachLicht: '#b0cbc7',
-	tanne: '#a9c7c2',
-	tanneLicht: '#bdd6d1',
-	baum: '#b2cfca',
-	baumLicht: '#c7ddd9',
-	baumSchatten: '#a5c4bf',
-	stamm: '#a3bbb5',
-	uhr: '#e9f1ef',
-	tuer: '#93b6b2',
-	linie: '#a3bfbb',
-	zaun: '#b4d0cc',
-	gras: '#b0ccc7',
+	hochalpen: '#c9d9e3',
+	hochalpenLicht: '#e6eef3',
+	hochschnee: '#fbfdfe',
+	alpen: '#c9dcd9',
+	alpenLicht: '#e1ece9',
+	schnee: '#f6faf9',
+	fernOben: '#d0e3d2',
+	fernUnten: '#c5dcc6',
+	waldFern: '#a8c8ae',
+	gehoelz: '#b2cfb3',
+	mitte: '#c7deba',
+	vorne: '#b9d6a6',
+	weg: '#ecdfc3',
+	kante: '#f4f8ec',
+	bauFern: '#e9e2d2',
+	dachFern: '#c99d84',
+	bau: '#f0e9da',
+	bauLicht: '#faf6ec',
+	dach: '#b9775b',
+	dachLicht: '#cf916f',
+	tanne: '#7fa88d',
+	tanneLicht: '#99bca2',
+	baum: '#94b98a',
+	baumLicht: '#b2d0a0',
+	baumSchatten: '#7fa67a',
+	stamm: '#9a7f66',
+	uhr: '#f7f1e2',
+	tuer: '#8d6b52',
+	linie: '#a28b70',
+	zaun: '#b39d80',
+	gras: '#8fb27c',
 	wolke: '#ffffff'
 };
 export type DorfLand = typeof TAG;

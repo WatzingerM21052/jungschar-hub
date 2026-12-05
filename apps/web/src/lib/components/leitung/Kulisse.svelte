@@ -185,11 +185,14 @@
 	/* Sterne: viele feine, wenige helle mit Glanzkreuz – nur im Himmel über den Bergen. */
 	const punkt = (x: number, y: number, r: number) =>
 		`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-	const STERNE = Array.from({ length: 90 }, (_, i) => {
+	const STERN_LISTE = Array.from({ length: 90 }, (_, i) => {
 		const x = (i * 211 + 37) % 1440;
 		const y = 14 + ((i * 53 + (i % 7) * 17) % 230);
 		return punkt(x, y, i % 3 === 0 ? 1.1 : 0.7);
-	}).join('');
+	});
+	/* Zwei Gruppen, die versetzt funkeln. */
+	const STERNE = STERN_LISTE.filter((_, i) => i % 2 === 0).join('');
+	const STERNE_B = STERN_LISTE.filter((_, i) => i % 2 === 1).join('');
 	const STERNE_HELL = (
 		[
 			[230, 70],
@@ -233,6 +236,85 @@
 	];
 	const ZAUN =
 		'M370 266v-12M392 266v-12M414 265v-12M436 265v-12M458 264v-12M364 257l100 -2M364 262l100 -2M940 264v-12M962 263v-12M984 262v-12M1006 262v-12M1028 261v-12M934 255l100 -3M934 260l100 -3';
+	/*
+	 * Leben im Dorf (Landschafts-Runde 5.12., „nicht so leblos“): Kamine mit
+	 * Rauch, Wimpelkette und Jungschar-Fahne am Pfarrheim, Blumen in der
+	 * Wiese, Kinder mit Drachen (Tag) oder Laternen (Abend, Nacht).
+	 */
+	const KAMINE = [
+		[226, 203],
+		[1149, 200],
+		[491, 219]
+	] as const;
+	const KAMIN = KAMINE.map(([x, y]) => `M${x} ${y + 11}V${y}h5v11Z`).join('');
+	/* Rauchfahne: sanfte S-Kurve nach oben, drei versetzte Schwaden je Kamin. */
+	const RAUCH = (x: number, y: number) => `M${x + 2.5} ${y}c-5 -6 6 -10 1 -17c-4 -6 5 -9 2 -16`;
+
+	const WIMPEL_FARBEN = ['#d9776a', '#e8c35f', '#5fa89e', '#8e7cc3', '#e39a5c', '#6f9fd6'];
+	const WIMPEL = Array.from({ length: 12 }, (_, i) => {
+		const x = 588 + i * 12.5;
+		const t = (x + 4.5 - 582) / 156;
+		const y = 208 + Math.sin(t * Math.PI) * 7;
+		return { d: `M${x} ${y}h9l-4.5 9Z`, farbe: WIMPEL_FARBEN[i % WIMPEL_FARBEN.length], i };
+	});
+	const WIMPEL_SCHNUR = 'M582 208Q660 222 738 208';
+	const FAHNE = {
+		mast: 'M752 262V190',
+		tuch: 'M752.5 191h24c-4 4-4 10 0 14h-24Z',
+		streif: 'M752.5 196h22v4h-22Z'
+	};
+
+	/* Blumen in der Vorwiese: Tupfen in Weiß, Gelb, Rosa (nur bei Tag). */
+	const BLUMEN = Array.from({ length: 70 }, (_, i) => {
+		const x = (i * 157 + 23) % 1440;
+		const y = 296 + ((i * 37) % 56);
+		if (x > 590 && x < 760) return '';
+		return `M${x - 2.2} ${y}a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z`;
+	});
+	const BLUMEN_A = BLUMEN.filter((_, i) => i % 3 === 0).join('');
+	const BLUMEN_B = BLUMEN.filter((_, i) => i % 3 === 1).join('');
+	const BLUMEN_C = BLUMEN.filter((_, i) => i % 3 === 2).join('');
+
+	/* Kind als kleine Figur, Füße bei (x, y), Größe s. */
+	function kind(x: number, y: number, s: number) {
+		return {
+			beine: `M${x - 1.5 * s} ${y}v${-4.2 * s}M${x + 1.5 * s} ${y}v${-4.2 * s}`,
+			jacke: `M${x - 3.4 * s} ${y - 3.8 * s}L${x - 2.6 * s} ${y - 10 * s}Q${x} ${y - 11.6 * s} ${x + 2.6 * s} ${y - 10 * s}L${x + 3.4 * s} ${y - 3.8 * s}Z`,
+			kopf: { cx: x, cy: y - 13.6 * s, r: 2.7 * s },
+			haar: `M${x - 2.8 * s} ${y - 13.6 * s}a${2.8 * s} ${2.8 * s} 0 0 1 ${5.6 * s} 0q${-2.8 * s} ${-1.2 * s} ${-5.6 * s} 0Z`,
+			hand: [x + 3 * s, y - 7.5 * s] as const
+		};
+	}
+	const UMZUG = (
+		[
+			[640, 312, 1.25, '#d9776a', '#6b4a3a'],
+			[664, 322, 1.35, '#e8c35f', '#3e3530'],
+			[690, 316, 1.25, '#5fa89e', '#8a5a3a'],
+			[712, 330, 1.4, '#8e7cc3', '#4a3a30']
+		] as const
+	).map(([x, y, s, jacke, haar], i) => {
+		const k = kind(x, y, s);
+		const [hx, hy] = k.hand;
+		return {
+			...k,
+			farbe: jacke,
+			haarFarbe: haar,
+			stab: `M${hx} ${hy}L${hx + 3 * s} ${hy - 6 * s}`,
+			laterne: { cx: hx + 3 * s, cy: hy - 3.6 * s, r: 2.2 * s },
+			i
+		};
+	});
+	const DRACHEN_KIND = kind(1336, 334, 1.5);
+	const DRACHEN = {
+		oben: 'M1384 -118L1397 -98L1371 -98Z',
+		unten: 'M1371 -98L1397 -98L1384 -70Z',
+		kreuz: 'M1384 -118V-70M1371 -98H1397',
+		schwanz: 'M1384 -70c-6 10 6 16 0 26c-6 10 6 16 0 26',
+		schleifen: 'M1380 -56l8 -4v8ZM1380 -32l8 -4v8ZM1380 -8l8 -4v8Z',
+		schnur: `M1384 -70Q1400 150 ${DRACHEN_KIND.hand[0]} ${DRACHEN_KIND.hand[1] - 8}`,
+		arm: `M${DRACHEN_KIND.hand[0] - 1} ${DRACHEN_KIND.hand[1] + 1}L${DRACHEN_KIND.hand[0] + 1} ${DRACHEN_KIND.hand[1] - 9}`
+	};
+
 	const GRAS = (
 		[
 			[80, 274, 8],
@@ -385,6 +467,7 @@
 			<!-- Himmel der Szene: Sterne, Gestirn, Wolken, Vögel -->
 			{#if f.nacht}
 				<path class="sterne" d={STERNE} />
+				<path class="sterne funkeln" d={STERNE_B} />
 				<path class="sterne-hell" d={STERNE_HELL} />
 			{/if}
 			<circle cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r * 6} fill="url(#kulisse-schein)" />
@@ -407,7 +490,7 @@
 					{/each}
 				</g>
 			{/if}
-			{#if f.voegel}<path class="voegel" d={VOEGEL} />{/if}
+			{#if f.voegel}<g class="schwarm"><path class="voegel" d={VOEGEL} /></g>{/if}
 
 			<!-- Hochalpen mit Lichtseite und Schnee, davor Dunst und Glut am Horizont -->
 			<rect y="250" width="1440" height="200" fill="url(#kulisse-glut)" class="glut" />
@@ -451,6 +534,16 @@
 			<path class="dach-licht" d={pfarrheim.dachLicht} />
 			<path class="fenster" d={pfarrheim.fenster} />
 			<path class="tuer" d={PFARRHEIM_TUER} />
+			<!-- Wimpelkette unter der Traufe und Jungschar-Fahne -->
+			<path class="schnur" d={WIMPEL_SCHNUR} />
+			{#each WIMPEL as w (w.i)}
+				<path class="wimpel" d={w.d} fill={w.farbe} style:animation-delay="{-w.i * 0.35}s" />
+			{/each}
+			<path class="mast" d={FAHNE.mast} />
+			<g class="fahne">
+				<path d={FAHNE.tuch} fill="#3f8f8a" />
+				<path d={FAHNE.streif} fill="#f2c94c" />
+			</g>
 
 			<!-- Pfarrkirche -->
 			<path class="bau" d={kirchenschiff.wand} />
@@ -476,6 +569,14 @@
 				<path class="dach-licht" d={h.dachLicht} />
 				<path class="fenster" d={h.fenster} />
 			{/each}
+			<path class="dach" d={KAMIN} />
+			{#if zeit === 'morgen' || zeit === 'abend' || zeit === 'nacht'}
+				{#each KAMINE as [kx, ky], i (i)}
+					{#each [0, 1, 2] as n (n)}
+						<path class="rauch" d={RAUCH(kx, ky)} style:animation-delay="{-(n * 2.6 + i * 1.1)}s" />
+					{/each}
+				{/each}
+			{/if}
 
 			{#each baeume as b, i (i)}
 				<path class="stamm" d={b.stamm} />
@@ -487,6 +588,12 @@
 			<!-- Wiese vorn mit Weg, Laternen, Zaun -->
 			<path class="vorne" d={vorne.flaeche} />
 			<path class="kante" d={vorne.kante} />
+			{#if !f.leuchten}
+				<path d={BLUMEN_A} fill="#ffffff" opacity="0.85" />
+				<path d={BLUMEN_B} fill="#f3d36b" opacity="0.9" />
+				<path d={BLUMEN_C} fill="#eaa3b4" opacity="0.85" />
+			{/if}
+
 			<path class="weg" d={WEG} />
 			{#each LATERNEN as l (l.x)}
 				<ellipse class="warm" cx={l.x} cy={l.y + 32} rx="26" ry="6" fill="url(#kulisse-warm)" />
@@ -496,6 +603,45 @@
 			{/each}
 			<path class="zaun" d={ZAUN} />
 			<path class="gras" d={GRAS} />
+			{#if f.leuchten}
+				<!-- Laternenumzug zum Pfarrheim -->
+				{#each UMZUG as k (k.i)}
+					<g class="kind" style:animation-delay="{-k.i * 0.4}s">
+						<circle
+							cx={k.laterne.cx}
+							cy={k.laterne.cy}
+							r={k.laterne.r * 5}
+							fill="url(#kulisse-warm)"
+						/>
+						<path class="beine" d={k.beine} />
+						<path d={k.jacke} fill={k.farbe} class="jacke" />
+						<circle cx={k.kopf.cx} cy={k.kopf.cy} r={k.kopf.r} class="haut" />
+						<path d={k.haar} fill={k.haarFarbe} />
+						<path class="stab" d={k.stab} />
+						<circle class="laterne" cx={k.laterne.cx} cy={k.laterne.cy} r={k.laterne.r} />
+					</g>
+				{/each}
+			{:else if !ruhig}
+				<!-- Drachen steigen lassen, rechts im freien Rand -->
+				<path class="schnur" d={DRACHEN.schnur} />
+				<g class="drachen">
+					<path d={DRACHEN.oben} fill="#d9776a" />
+					<path d={DRACHEN.unten} fill="#f2c94c" />
+					<path class="drachen-kreuz" d={DRACHEN.kreuz} />
+					<path class="drachen-schwanz" d={DRACHEN.schwanz} />
+					<path d={DRACHEN.schleifen} fill="#5fa89e" />
+				</g>
+				<path class="beine" d={DRACHEN_KIND.beine} />
+				<path d={DRACHEN_KIND.jacke} fill="#6f9fd6" class="jacke" />
+				<circle
+					cx={DRACHEN_KIND.kopf.cx}
+					cy={DRACHEN_KIND.kopf.cy}
+					r={DRACHEN_KIND.kopf.r}
+					class="haut"
+				/>
+				<path d={DRACHEN_KIND.haar} fill="#7a4e32" />
+				<path class="beine" d={DRACHEN.arm} />
+			{/if}
 		</g>
 	</svg>
 </div>
@@ -736,11 +882,160 @@
 	.kulisse[data-tageszeit='nacht'] .kante {
 		opacity: 0.6;
 	}
+	/* Leben im Dorf */
+	.schnur {
+		fill: none;
+		stroke: var(--k-linie);
+		stroke-width: 0.9;
+		opacity: 0.8;
+	}
+	.wimpel {
+		transform-box: fill-box;
+		transform-origin: 50% 0;
+	}
+	.fahne,
+	.drachen {
+		transform-box: fill-box;
+	}
+	.fahne {
+		transform-origin: 0 50%;
+	}
+	.drachen {
+		transform-origin: 50% 100%;
+	}
+	.rauch {
+		fill: none;
+		stroke: var(--k-kante);
+		stroke-width: 3.2;
+		stroke-linecap: round;
+		opacity: 0;
+	}
+	.beine,
+	.stab,
+	.drachen-kreuz,
+	.drachen-schwanz {
+		fill: none;
+		stroke: #4d4037;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+	}
+	.stab,
+	.drachen-kreuz,
+	.drachen-schwanz {
+		stroke-width: 1;
+	}
+	.haut {
+		fill: #edc9a8;
+	}
+	.laterne {
+		fill: #ffd27a;
+		stroke: #e39a5c;
+		stroke-width: 0.6;
+	}
+	/* Nachts sind Figuren, Fahne und Wimpel im Mondlicht gedämpft. */
+	.kulisse[data-tageszeit='nacht'] .jacke,
+	.kulisse[data-tageszeit='nacht'] .wimpel,
+	.kulisse[data-tageszeit='nacht'] .fahne {
+		opacity: 0.7;
+	}
+	.kulisse[data-tageszeit='nacht'] .haut {
+		fill: #c9b3b0;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		.wolken {
 			animation: treiben 120s ease-in-out infinite alternate;
 		}
+		.funkeln {
+			animation: funkeln 3.6s ease-in-out infinite alternate;
+		}
+		.sterne-hell {
+			animation: funkeln 5s ease-in-out infinite alternate;
+		}
+		.rauch {
+			animation: rauch 7.8s linear infinite;
+		}
+		.wimpel {
+			animation: wehen 3.4s ease-in-out infinite alternate;
+		}
+		.fahne {
+			animation: flattern 2.6s ease-in-out infinite alternate;
+		}
+		.schwarm {
+			animation: fliegen 9s ease-in-out infinite alternate;
+		}
+		.drachen {
+			animation: wehen 4.2s ease-in-out infinite alternate;
+		}
+		.kind {
+			animation: gehen 1.4s ease-in-out infinite alternate;
+		}
+		.laternenschein {
+			animation: glimmen 3s ease-in-out infinite alternate;
+		}
 	}
+	@keyframes funkeln {
+		from {
+			opacity: 0.35;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes rauch {
+		0% {
+			opacity: 0;
+			translate: 0 0;
+		}
+		15% {
+			opacity: 0.55;
+		}
+		100% {
+			opacity: 0;
+			translate: 4px -22px;
+		}
+	}
+	@keyframes wehen {
+		from {
+			rotate: -6deg;
+		}
+		to {
+			rotate: 6deg;
+		}
+	}
+	@keyframes flattern {
+		from {
+			scale: 1 1;
+		}
+		to {
+			scale: 0.9 1.04;
+		}
+	}
+	@keyframes fliegen {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: -26px -8px;
+		}
+	}
+	@keyframes gehen {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 0 -1.2px;
+		}
+	}
+	@keyframes glimmen {
+		from {
+			opacity: 0.75;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
 	@keyframes treiben {
 		from {
 			translate: -30px 0;
