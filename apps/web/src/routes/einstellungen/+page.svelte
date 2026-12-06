@@ -5,6 +5,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
+	import { DESIGNS, design, designSetzen } from '#lib/darstellung/designs.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
@@ -84,6 +85,38 @@
 			<li><span class="vorschau kirchenjahr"></span>Kirchenjahr <small>bald</small></li>
 		</ul>
 	</section>
+
+	<!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
+	<section class="abschnitt" aria-labelledby="e-designs">
+		<div class="worum">
+			<h2 id="e-designs">Designs</h2>
+			<p>Wie einzelne Seiten aussehen. Gilt für dieses Gerät.</p>
+		</div>
+		<div class="karte">
+			<fieldset class="design-wahl">
+				<legend>{DESIGNS.neuigkeiten.titel}</legend>
+				{#each DESIGNS.neuigkeiten.varianten as v (v.id)}
+					<label class:gewaehlt={design('neuigkeiten') === v.id}>
+						<input
+							type="radio"
+							name="design-neuigkeiten"
+							value={v.id}
+							checked={design('neuigkeiten') === v.id}
+							onchange={() => designSetzen('neuigkeiten', v.id)}
+						/>
+						<span class="design-text">
+							<strong
+								>{v.name}{#if v.id === DESIGNS.neuigkeiten.standard}<small class="standard"
+										>Standard</small
+									>{/if}</strong
+							>
+							<span>{v.text}</span>
+						</span>
+					</label>
+				{/each}
+			</fieldset>
+		</div>
+	</section>
 </div>
 
 <style>
@@ -159,6 +192,63 @@
 		width: 36px;
 		height: 36px;
 		border-radius: var(--radius-klein);
+	}
+	.design-wahl {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.design-wahl legend {
+		padding: 0;
+		margin-bottom: var(--abstand-2);
+		font-weight: 700;
+	}
+	.design-wahl label {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		cursor: pointer;
+	}
+	.design-wahl label.gewaehlt {
+		border-color: var(--akzent);
+		background: var(--farbe-petrol-50);
+	}
+	.design-wahl input {
+		margin: 3px 0 0;
+		width: 18px;
+		height: 18px;
+		accent-color: var(--akzent);
+		flex: none;
+	}
+	.design-wahl input:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.design-text {
+		display: grid;
+		gap: 2px;
+	}
+	.design-text strong {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.design-text span {
+		font-size: 14px;
+		color: var(--text-leise);
+	}
+	.standard {
+		margin-left: 0;
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--akzent-hell);
+		color: var(--akzent-dunkel);
+		font-weight: 700;
 	}
 	.wald {
 		background: linear-gradient(135deg, #007883 50%, #f1e7d2 50%);

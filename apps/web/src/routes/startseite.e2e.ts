@@ -82,16 +82,18 @@ test('Aufgaben: Liste auf Klick, nur Pflichten, Esc gibt den Fokus zurück', asy
 	await expect(page.getByRole('button', { name: /^Aufgaben:/ })).toBeFocused();
 });
 
-test('Info über die Aufgaben öffnen: gilt danach als gelesen', async ({ page }) => {
+test('Info über die Aufgaben öffnen und „Gelesen“ tippen: Aufgabe erledigt', async ({ page }) => {
 	await page.goto('/');
 	const zeile = page.getByRole('button', { name: /^Aufgaben:/ });
 	const vorher = Number((await zeile.getAttribute('aria-label'))!.match(/(\d+) offen/)![1]);
 	const liste = await aufgabenOeffnen(page);
 	await liste.getByRole('link', { name: /Neue Info der Füchse lesen/ }).click();
-	// Paket 3: /mehr/infos zeigt die Neuigkeiten mit dem Filter „Infos der Leitung“.
+	// 6.12.: eine Neuigkeiten-Seite mit „Alle“; nur „Gelesen“ zählt, nicht das Öffnen.
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
-	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
+	await expect(page.getByRole('radio', { name: 'Alle' })).toBeChecked();
 	await expect(page.getByText('marmeladeglas', { exact: false }).first()).toBeVisible();
+	await page.getByRole('button', { name: 'Gelesen', exact: true }).click();
+	await expect(page.getByText('Als gelesen markiert.')).toBeVisible();
 	await hauptnavigation(page).getByRole('link', { name: 'Start', exact: true }).first().click();
 	await expect(zeile).toHaveAccessibleName(new RegExp('^Aufgaben: ' + (vorher - 1) + ' offen'));
 	const wieder = await aufgabenOeffnen(page);
