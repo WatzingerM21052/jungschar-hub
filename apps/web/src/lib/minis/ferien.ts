@@ -1,6 +1,6 @@
 /**
  * Schulferien im Minis-Plan (Rework P9f2b, Spez.
- * docs/superpowers/specs/2026-11-20-rework-p9f2b-minis-design.md §2):
+ * docs/archiv/specs/2026-11-20-rework-p9f2b-minis-design.md §2):
  * Ferientabelle Oberösterreich, Ferienwochen und die Regeln der
  * Ferien-Abfrage an die Familien. Reine Funktionen, `heute` kommt von außen.
  *

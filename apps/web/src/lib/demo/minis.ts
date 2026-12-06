@@ -1,6 +1,6 @@
 /**
  * Minis nach Dienstwochen in der Testversion (Rework P9a, Spez.
- * docs/superpowers/specs/2026-11-14-rework-p9a-minis-design.md §2). Die
+ * docs/archiv/specs/2026-11-14-rework-p9a-minis-design.md §2). Die
  * Logik steht in `lib/minis/dienstwochen.ts`, hier kommen die Startdaten und
  * die Brücken zum Demo-Zustand dazu:
  * - Minis sind Kinder mit der Gruppe `minis` (E-P9a-3): Mini-ID = Kind-ID,

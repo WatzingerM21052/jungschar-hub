@@ -1,6 +1,6 @@
 /**
  * Plan führen in der Testversion (Rework P9b, Spez.
- * docs/superpowers/specs/2026-11-15-rework-p9b-minis-design.md §2/§3):
+ * docs/archiv/specs/2026-11-15-rework-p9b-minis-design.md §2/§3):
  * Entwurf erstellen und umstellen, veröffentlichen, Merkmale der Minis und
  * von Hand verbundene Geschwister. Jede Aktion prüft selbst, ob das
  * angemeldete Konto den Plan führen darf (`darfPlanFuehren`: Leitungsansicht
