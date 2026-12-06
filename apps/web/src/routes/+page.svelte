@@ -18,6 +18,8 @@
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import AlsNaechstes from '#lib/components/start/AlsNaechstes.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
 	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
@@ -85,6 +87,24 @@
 		)
 	);
 	const terminKinder = $derived(termin ? kinderFuerAnzeige(termin, kinder) : []);
+
+	/*
+	 * Wählbare Form von „Als Nächstes“ (Werkstatt, Entwurf 6.12.): „karte“ ist
+	 * der Standard unten im Markup, die übrigen zeigt `AlsNaechstes`. Sie
+	 * brauchen alle kommenden Termine, die die eigenen Kinder (bzw. einen
+	 * selbst) betreffen oder für die ganze Pfarre sind.
+	 */
+	const form = $derived(design('startseite'));
+	const kommende = $derived(
+		termineFuer(demo.termine, demo.rolle, demo.kind)
+			.filter((t) => t.start.slice(0, 10) >= heute)
+			.filter((t) =>
+				t.gottesdienst || t.extra
+					? kinderFuerAnzeige(t, kinder).length > 0
+					: t.gruppe === 'pfarre' || kinderFuerAnzeige(t, kinder).length > 0
+			)
+			.sort((a, b) => a.start.localeCompare(b.start))
+	);
 	// Jugendliche und Mitglieder: der nächste Gottesdienst der eigenen Dienstwoche (P9a).
 	const minis = $derived(meineMiniIds());
 	const dienst = $derived(
@@ -195,6 +215,17 @@
 	</header>
 {/snippet}
 
+{#snippet volljaehrig()}
+	<ul class="volljaehrig" aria-label="Hinweise zu euren Kindern">
+		{#each volljaehrigeKinder as kind (kind.id)}
+			<li class="volljaehrig-karte">
+				{kind.vorname} ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit
+				{kind.vorname} ein eigenes Konto bekommt.
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 {#snippet kalenderblatt(start: string)}
 	{@const d = new Date(start)}
 	<span class={['blatt', { umblaettern }]} aria-hidden="true">
@@ -222,75 +253,85 @@
 		<div class="seite">
 			{@render kopf(demo.rolle === 'eltern' && familie.kinder.length > 1)}
 
-			<div class="raster">
-				<section class="naechstes" aria-labelledby="naechstes-titel">
-					{#if erlebnisStart}{@render kalenderblatt(erlebnisStart)}{/if}
-					<div class="naechstes-text">
-						{#if dienst}
-							<span class="naechstes-meta" id="naechstes-titel"
-								>Dein nächster Dienst · {formatTag(dienst.gottesdienst.start)} · {formatUhrzeit(
-									dienst.gottesdienst.start
-								)}</span
-							>
-							<h2>{dienst.gottesdienst.titel}</h2>
-							<p>
-								{dienst.gottesdienst.ort} · {dienst.gottesdienst.hinweis ??
-									'20 Minuten vorher in der Sakristei'}
-							</p>
-						{:else if termin}
-							<span class="naechstes-meta" id="naechstes-titel"
-								>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
-							>
-							<h2>{termin.titel}</h2>
-							<p class="ort-hinweis">{[termin.ort, termin.hinweis].filter(Boolean).join(' · ')}</p>
-							{#if terminKinder.length}
-								<span class="fuer">
-									{#each terminKinder as kind (kind.id)}<KindMarke {kind} groesse={20} />{/each}
-									<span
-										>{terminKinder.map((k) => k.vorname).join(', ')} · {gruppenMarke(
-											termin.gruppe
-										)}</span
-									>
-								</span>
-							{/if}
-						{:else}
-							<span class="naechstes-meta" id="naechstes-titel">Als Nächstes</span>
-							<h2>
-								{jugend && minis.length ? 'Gerade kein Dienst geplant' : 'Gerade nichts geplant'}
-							</h2>
-						{/if}
-						{#if dienst}
-							<a class="naechstes-link" href={resolve('/minis')}
-								>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
-							>
-						{:else}
-							<a class="naechstes-link" href={resolve('/kalender')}
-								>Im Kalender ansehen <Icon name="chevron-right" groesse="1em" /></a
-							>
-						{/if}
+			<div class="raster form-{form}">
+				{#if form !== 'karte'}
+					<div class="naechstes-form">
+						<AlsNaechstes
+							{form}
+							termine={kommende}
+							kinderVon={(t) => kinderFuerAnzeige(t, kinder)}
+							stand={karteZeigen && stand.zustand !== 'keine' ? stand : undefined}
+							namen={standNamen}
+							{aufgaben}
+							{kinder}
+							{heute}
+							leer={jugend && minis.length ? 'Gerade kein Dienst geplant' : 'Gerade nichts geplant'}
+						/>
+						{#if volljaehrigeKinder.length}{@render volljaehrig()}{/if}
 					</div>
-				</section>
-
-				<div class="daneben">
-					{#if karteZeigen}
-						<DienstKarte dran={stand} namen={standNamen} {heute} href={resolve('/minis')} />
-					{/if}
-					<section aria-labelledby="aufgaben-titel">
-						<h2 class="vorlesen" id="aufgaben-titel">Aufgaben</h2>
-						<AufgabenZeile {aufgaben} {kinder} />
+				{:else}
+					<section class="naechstes" aria-labelledby="naechstes-titel">
+						{#if erlebnisStart}{@render kalenderblatt(erlebnisStart)}{/if}
+						<div class="naechstes-text">
+							{#if dienst}
+								<span class="naechstes-meta" id="naechstes-titel"
+									>Dein nächster Dienst · {formatTag(dienst.gottesdienst.start)} · {formatUhrzeit(
+										dienst.gottesdienst.start
+									)}</span
+								>
+								<h2>{dienst.gottesdienst.titel}</h2>
+								<p>
+									{dienst.gottesdienst.ort} · {dienst.gottesdienst.hinweis ??
+										'20 Minuten vorher in der Sakristei'}
+								</p>
+							{:else if termin}
+								<span class="naechstes-meta" id="naechstes-titel"
+									>Als Nächstes · {formatTag(termin.start)} · {formatUhrzeit(termin.start)}</span
+								>
+								<h2>{termin.titel}</h2>
+								<p class="ort-hinweis">
+									{[termin.ort, termin.hinweis].filter(Boolean).join(' · ')}
+								</p>
+								{#if terminKinder.length}
+									<span class="fuer">
+										{#each terminKinder as kind (kind.id)}<KindMarke {kind} groesse={20} />{/each}
+										<span
+											>{terminKinder.map((k) => k.vorname).join(', ')} · {gruppenMarke(
+												termin.gruppe
+											)}</span
+										>
+									</span>
+								{/if}
+							{:else}
+								<span class="naechstes-meta" id="naechstes-titel">Als Nächstes</span>
+								<h2>
+									{jugend && minis.length ? 'Gerade kein Dienst geplant' : 'Gerade nichts geplant'}
+								</h2>
+							{/if}
+							{#if dienst}
+								<a class="naechstes-link" href={resolve('/minis')}
+									>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
+								>
+							{:else}
+								<a class="naechstes-link" href={resolve('/kalender')}
+									>Im Kalender ansehen <Icon name="chevron-right" groesse="1em" /></a
+								>
+							{/if}
+						</div>
 					</section>
 
-					{#if volljaehrigeKinder.length}
-						<ul class="volljaehrig" aria-label="Hinweise zu euren Kindern">
-							{#each volljaehrigeKinder as kind (kind.id)}
-								<li class="volljaehrig-karte">
-									{kind.vorname} ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit
-									{kind.vorname} ein eigenes Konto bekommt.
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
+					<div class="daneben">
+						{#if karteZeigen}
+							<DienstKarte dran={stand} namen={standNamen} {heute} href={resolve('/minis')} />
+						{/if}
+						<section aria-labelledby="aufgaben-titel">
+							<h2 class="vorlesen" id="aufgaben-titel">Aufgaben</h2>
+							<AufgabenZeile {aufgaben} {kinder} />
+						</section>
+
+						{#if volljaehrigeKinder.length}{@render volljaehrig()}{/if}
+					</div>
+				{/if}
 
 				<section class="neuigkeiten" aria-labelledby="neuigkeiten-titel">
 					<h2 class="etikett" id="neuigkeiten-titel">
@@ -426,6 +467,11 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-4);
+	}
+	.naechstes-form {
+		display: grid;
+		gap: var(--abstand-3);
+		align-content: start;
 	}
 	.daneben {
 		display: grid;
@@ -757,6 +803,17 @@
 		.neuigkeiten,
 		.erlebnisse {
 			grid-column: 1 / -1;
+		}
+		.naechstes-form {
+			grid-column: 1 / -1;
+		}
+		/* Fahrplan: die Neuigkeiten rücken nach oben daneben. */
+		.form-fahrplan .naechstes-form {
+			grid-column: auto;
+		}
+		.form-fahrplan .neuigkeiten {
+			grid-column: auto;
+			margin-top: 0;
 		}
 		.blatt {
 			width: 76px;

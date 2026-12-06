@@ -1013,6 +1013,138 @@
 				{@render zeile(24, 119 + z * 28, 120, true, 4)}
 			</g>
 		{/each}
+	{:else if schluessel === 'startseite:karte'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			{@render zeile(18, 16, 110, true, 9)}
+			<rect class="platz" x="18" y="36" width="176" height="112" rx="14" />
+			<rect class="akzent" x="30" y="48" width="34" height="40" rx="6" />
+			<rect class="papier-weiss" x="76" y="52" width="96" height="9" rx="4.5" />
+			<rect class="papier-weiss" x="76" y="68" width="64" height="6" rx="3" />
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="akzent-hell" x="204" y="36" width="100" height="72" rx="12" />
+			{@render zeile(214, 50, 60, true, 6)}
+			{@render zeile(214, 62, 70, false, 4)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="204" y="116" width="100" height="32" rx="10" />
+			<rect class="gelb" x="214" y="128" width="8" height="8" rx="4" />
+			{@render zeile(228, 129, 60, true, 5)}
+		</g>
+		<g class="auf" style="--i:3">
+			<rect class="karte" x="18" y="160" width="286" height="28" rx="8" />
+			{@render zeile(28, 171, 120, false, 5)}
+		</g>
+	{:else if schluessel === 'startseite:wochenband'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="14" y="14" width="292" height="172" rx="14" />
+			{#each Array.from({ length: 14 }, (_, i) => i) as t (t)}
+				<rect
+					class={t === 5 ? 'akzent' : t >= 7 ? 'creme' : 'akzent-hell'}
+					x={24 + t * 19.5}
+					y="26"
+					width="16"
+					height="26"
+					rx="4"
+				/>
+			{/each}
+			<rect class="jetzt-rand" fill="none" x="24" y="26" width="16" height="26" rx="4" />
+			<rect class="ocker" x="160" y="58" width="134" height="8" rx="4" />
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="platz" x="24" y="76" width="146" height="98" rx="10" />
+			<rect class="gelb" x="34" y="88" width="50" height="5" rx="2.5" />
+			<rect class="papier-weiss" x="34" y="100" width="110" height="10" rx="5" />
+			<rect class="papier-weiss" x="34" y="118" width="76" height="6" rx="3" />
+		</g>
+		{#each [0, 1, 2] as z (z)}
+			<g class="auf" style="--i:{z + 2}">
+				<rect
+					class={z === 2 ? 'warn-flaeche' : 'karte'}
+					x="180"
+					y={76 + z * 34}
+					width="116"
+					height="28"
+					rx="7"
+				/>
+				{@render zeile(190, 85 + z * 34, 70, true, 5)}
+				{@render zeile(190, 94 + z * 34, 50, false, 3)}
+			</g>
+		{/each}
+	{:else if schluessel === 'startseite:kalenderblatt'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="14" y="24" width="186" height="140" rx="14" />
+			<rect class="creme" x="30" y="44" width="62" height="78" rx="6" transform="rotate(4 61 83)" />
+			<rect class="karte" x="30" y="44" width="62" height="78" rx="6" />
+			<rect class="akzent" x="30" y="44" width="62" height="16" rx="6" />
+			<rect class="zeile-stark" x="46" y="72" width="30" height="26" rx="4" />
+			<rect class="gelb" x="104" y="50" width="44" height="10" rx="5" />
+			{@render zeile(104, 70, 84, true, 9)}
+			{@render zeile(104, 88, 60, false, 5)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="210" y="24" width="96" height="58" rx="12" />
+			<rect class="papier" x="220" y="34" width="30" height="38" rx="4" />
+			<rect class="ocker" x="220" y="34" width="30" height="8" rx="3" />
+			{@render zeile(258, 44, 40, true, 5)}
+			{@render zeile(258, 56, 34, false, 4)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect
+				class="papier"
+				x="210"
+				y="94"
+				width="96"
+				height="70"
+				rx="4"
+				transform="rotate(-1.5 258 129)"
+			/>
+			<circle class="warn-punkt" cx="258" cy="96" r="5" />
+			<rect class="warn-flaeche" x="218" y="114" width="80" height="16" rx="5" />
+			{@render zeile(222, 140, 70, false, 5)}
+		</g>
+	{:else if schluessel === 'startseite:fahrplan'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="14" y="14" width="180" height="172" rx="14" />
+			<rect class="linie" x="47" y="34" width="2" height="136" />
+		</g>
+		{#each [0, 1, 2] as z (z)}
+			{@const y = [30, 66, 128][z]}
+			<g class="auf" style="--i:{z + 1}">
+				<circle
+					class={z === 0 ? 'warn-punkt' : z === 1 ? 'akzent' : 'ocker'}
+					cx="48"
+					{y}
+					r={z === 1 ? 7 : 5}
+				/>
+				<rect
+					class={z === 0 ? 'warn-flaeche' : z === 1 ? 'platz' : 'karte'}
+					x="62"
+					y={y - 10}
+					width="120"
+					height={z === 1 ? 50 : 26}
+					rx="7"
+				/>
+				{#if z === 1}
+					<rect class="papier-weiss" x="72" y={y + 2} width="88" height="8" rx="4" />
+					<rect class="papier-weiss" x="72" y={y + 18} width="56" height="5" rx="2.5" />
+				{:else}
+					{@render zeile(72, y - 2, 80, true, 5)}
+				{/if}
+			</g>
+		{/each}
+		<g class="auf" style="--i:4">
+			<rect class="karte" x="204" y="14" width="102" height="96" rx="12" />
+			<rect class="platz" x="204" y="14" width="102" height="44" rx="12" />
+			{@render zeile(214, 72, 70, true, 6)}
+			{@render zeile(214, 86, 50, false, 4)}
+			<rect class="karte" x="204" y="118" width="102" height="30" rx="10" />
+			{@render zeile(214, 130, 60, true, 5)}
+		</g>
 	{:else if schluessel === 'aktionen:ticket'}
 		<rect class="grund" width="320" height="200" />
 		{#each [18, 108] as y, i (y)}
