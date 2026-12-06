@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datumsAbriss } from './aktionDatum.ts';
+import { datumsAbriss, kalenderblatt } from './aktionDatum.ts';
 
 describe('datumsAbriss', () => {
 	it('Zeitraum: Monat oben, Tage groß, Jahr unten', () => {
@@ -19,5 +19,25 @@ describe('datumsAbriss', () => {
 	});
 	it('unbekanntes Format bleibt unverändert', () => {
 		expect(datumsAbriss('Sommer 2027')).toEqual({ oben: '', gross: 'Sommer 2027', unten: '' });
+	});
+});
+
+describe('kalenderblatt (Aktionen-Karte A)', () => {
+	it('Zeitraum: Monat, Tage, Jahr', () => {
+		expect(kalenderblatt('2.–5. Jänner 2027')).toEqual({
+			monat: 'JÄNNER',
+			tag: '2.–5.',
+			jahr: '2027'
+		});
+	});
+	it('Einzeltag mit Wochentag', () => {
+		expect(kalenderblatt('Sa, 7. November 2026')).toEqual({
+			monat: 'NOVEMBER',
+			tag: 'Sa 7.',
+			jahr: '2026'
+		});
+	});
+	it('Unbekanntes Format bleibt stehen', () => {
+		expect(kalenderblatt('Sommer')).toEqual({ monat: '', tag: 'Sommer', jahr: '' });
 	});
 });

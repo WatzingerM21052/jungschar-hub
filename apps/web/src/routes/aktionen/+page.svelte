@@ -13,6 +13,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
+	import AktionKarte from '#lib/components/aktionen/AktionKarte.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { datumsAbriss } from '#lib/aktionDatum.ts';
@@ -91,6 +93,24 @@
 		treffer.slice(seiteJetzt * AKTIONEN_PRO_SEITE, (seiteJetzt + 1) * AKTIONEN_PRO_SEITE)
 	);
 	const vergangen = $derived(aktionArchiv().length);
+	/*
+	 * Plätze-Zeile, gleich in allen drei Kartenformen. Nach Anmeldeschluss
+	 * (User 6.12.) das Ergebnis statt „frei“: „frei“ klänge, als könnte man
+	 * sich noch anmelden.
+	 */
+	function plaetzeText(aktion: AktionDetail, status: AnmeldeStatus): string {
+		const frei = Math.max(0, aktion.plaetze - aktion.angemeldet);
+		if (status === 'geschlossen')
+			return frei === 0
+				? `Ausgebucht · ${aktion.angemeldet} von ${aktion.plaetze}`
+				: `${aktion.angemeldet} von ${aktion.plaetze} dabei`;
+		if (frei === 0) return 'Ausgebucht';
+		if (frei <= 5) return `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`;
+		return `${frei} Plätze frei`;
+	}
+	// Kartenform aus den Einstellungen (User 6.12.): B „Eintrittskarte“ ist Standard.
+	const form = $derived(design('aktionen'));
+
 	function zuruecksetzen() {
 		suche = '';
 		filter = 'alle';
@@ -155,7 +175,7 @@
 	</Leer>
 {/if}
 
-<ul class="liste">
+<ul class="liste" class:hoch={form !== 'ticket'}>
 	<!-- Archiv (28.11.): Vorbei steht unten im Archiv, nicht mehr in der Liste. -->
 	{#each sichtbar as aktion (aktion.id)}
 		{@const status = anmeldeStatus(aktion, heute)}
@@ -163,63 +183,65 @@
 		{@const datum = datumsAbriss(aktion.zeitraum)}
 		{@const dabei = angemeldetText(aktion)}
 		<li class="platz">
-			<!--
+			{#if form !== 'ticket'}
+				<AktionKarte
+					{aktion}
+					{form}
+					{status}
+					statusIcon={STATUS_ICON[status]}
+					{dabei}
+					plaetzeText={plaetzeText(aktion, status)}
+					knapp={status !== 'geschlossen' && frei > 0 && frei <= 5}
+				/>
+			{:else}
+				<!--
 				Aktionen-Karten B „Eintrittskarte“ (User 5.12., Entwurf A/B/C): Bild, Inhalt
 				und ein Abriss mit Datum und Frist. Die Kerben sind echt ausgestanzt (mask).
 				Schmal liegt der Abriss unten, ab 540 px Kartenbreite rechts.
 			-->
-			<a
-				class="ticket"
-				class:beendet={status === 'geschlossen'}
-				href={resolve('/aktionen/[id]', { id: aktion.id })}
-			>
-				<div class="bild"><AktionsBild id={aktion.id} /></div>
-				<div class="inhalt">
-					<span class="status {status}"
-						><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
-					>
-					<h2>{aktion.titel}</h2>
-					<p class="kurz">{aktion.kurz}</p>
-					<ul class="fakten">
-						<li><Icon name="map-pin" groesse={15} />{aktion.ort}</li>
-						<li><Icon name="users" groesse={15} />{aktion.fuer}</li>
-					</ul>
-					<div class="unten">
-						{#if dabei}
-							<span class="dabei"><Icon name="circle-check" groesse={16} />{dabei}</span>
-						{/if}
-						<!--
+				<a
+					class="ticket"
+					class:beendet={status === 'geschlossen'}
+					href={resolve('/aktionen/[id]', { id: aktion.id })}
+				>
+					<div class="bild"><AktionsBild id={aktion.id} /></div>
+					<div class="inhalt">
+						<span class="status {status}"
+							><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
+						>
+						<h2>{aktion.titel}</h2>
+						<p class="kurz">{aktion.kurz}</p>
+						<ul class="fakten">
+							<li><Icon name="map-pin" groesse={15} />{aktion.ort}</li>
+							<li><Icon name="users" groesse={15} />{aktion.fuer}</li>
+						</ul>
+						<div class="unten">
+							{#if dabei}
+								<span class="dabei"><Icon name="circle-check" groesse={16} />{dabei}</span>
+							{/if}
+							<!--
 							Nach Anmeldeschluss (User 6.12.) das Ergebnis statt „frei“: „frei“
 							klänge, als könnte man sich noch anmelden.
 						-->
-						<div class="plaetze" class:knapp={status !== 'geschlossen' && frei > 0 && frei <= 5}>
-							<span class="frei"
-								>{status === 'geschlossen'
-									? frei === 0
-										? `Ausgebucht · ${aktion.angemeldet} von ${aktion.plaetze}`
-										: `${aktion.angemeldet} von ${aktion.plaetze} dabei`
-									: frei === 0
-										? 'Ausgebucht'
-										: frei <= 5
-											? `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`
-											: `${frei} Plätze frei`}</span
-							>
-							<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+							<div class="plaetze" class:knapp={status !== 'geschlossen' && frei > 0 && frei <= 5}>
+								<span class="frei">{plaetzeText(aktion, status)}</span>
+								<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+							</div>
 						</div>
 					</div>
-				</div>
-				<div class="abriss">
-					<span class="datum" aria-label={aktion.zeitraum}>
-						{#if datum.oben}<span class="klein" aria-hidden="true">{datum.oben}</span>{/if}
-						<span class="gross" aria-hidden="true">{datum.gross}</span>
-						{#if datum.unten}<span class="klein" aria-hidden="true">{datum.unten}</span>{/if}
-					</span>
-					<span class="frist"
-						>{status === 'geschlossen' ? 'Anmeldung war bis' : 'Anmeldung bis'}
-						<span class="ohne-umbruch">{aktion.anmeldeschlussText}</span></span
-					>
-				</div>
-			</a>
+					<div class="abriss">
+						<span class="datum" aria-label={aktion.zeitraum}>
+							{#if datum.oben}<span class="klein" aria-hidden="true">{datum.oben}</span>{/if}
+							<span class="gross" aria-hidden="true">{datum.gross}</span>
+							{#if datum.unten}<span class="klein" aria-hidden="true">{datum.unten}</span>{/if}
+						</span>
+						<span class="frist"
+							>{status === 'geschlossen' ? 'Anmeldung war bis' : 'Anmeldung bis'}
+							<span class="ohne-umbruch">{aktion.anmeldeschlussText}</span></span
+						>
+					</div>
+				</a>
+			{/if}
 		</li>
 	{/each}
 </ul>
@@ -368,6 +390,10 @@
 		.liste {
 			grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
 			gap: var(--abstand-4);
+		}
+		/* Bühne und Programmheft sind hoch: am PC drei, schmaler zwei Spalten. */
+		.liste.hoch {
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 		}
 	}
 	.platz {

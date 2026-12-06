@@ -5,7 +5,12 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
-	import { DESIGNS, design, designSetzen } from '#lib/darstellung/designs.svelte.ts';
+	import {
+		DESIGNS,
+		design,
+		designSetzen,
+		type DesignSeite
+	} from '#lib/darstellung/designs.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
@@ -93,28 +98,30 @@
 			<p>Wie einzelne Seiten aussehen. Gilt für dieses Gerät.</p>
 		</div>
 		<div class="karte">
-			<fieldset class="design-wahl">
-				<legend>{DESIGNS.neuigkeiten.titel}</legend>
-				{#each DESIGNS.neuigkeiten.varianten as v (v.id)}
-					<label class:gewaehlt={design('neuigkeiten') === v.id}>
-						<input
-							type="radio"
-							name="design-neuigkeiten"
-							value={v.id}
-							checked={design('neuigkeiten') === v.id}
-							onchange={() => designSetzen('neuigkeiten', v.id)}
-						/>
-						<span class="design-text">
-							<strong
-								>{v.name}{#if v.id === DESIGNS.neuigkeiten.standard}<small class="standard"
-										>Standard</small
-									>{/if}</strong
-							>
-							<span>{v.text}</span>
-						</span>
-					</label>
-				{/each}
-			</fieldset>
+			{#each Object.entries(DESIGNS) as [seite, eintrag] (seite)}
+				{@const s = seite as DesignSeite}
+				<fieldset class="design-wahl">
+					<legend>{eintrag.titel}</legend>
+					{#each eintrag.varianten as v (v.id)}
+						<label class:gewaehlt={design(s) === v.id}>
+							<input
+								type="radio"
+								name="design-{seite}"
+								value={v.id}
+								checked={design(s) === v.id}
+								onchange={() => designSetzen(s, v.id as never)}
+							/>
+							<span class="design-text">
+								<strong
+									>{v.name}{#if v.id === eintrag.standard}<small class="standard">Standard</small
+										>{/if}</strong
+								>
+								<span>{v.text}</span>
+							</span>
+						</label>
+					{/each}
+				</fieldset>
+			{/each}
 		</div>
 	</section>
 </div>
@@ -192,6 +199,9 @@
 		width: 36px;
 		height: 36px;
 		border-radius: var(--radius-klein);
+	}
+	.design-wahl + .design-wahl {
+		margin-top: var(--abstand-4);
 	}
 	.design-wahl {
 		margin: 0;

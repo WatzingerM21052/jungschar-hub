@@ -17,6 +17,36 @@ export const DESIGNS = {
 			},
 			{ id: 'brett', name: 'Anschlagbrett', text: 'Wie die Pinnwand: Zettel, Karten und Fotos.' }
 		]
+	},
+	minisplan: {
+		titel: 'Minis-Plan',
+		standard: 'zeitleiste',
+		varianten: [
+			{
+				id: 'zeitleiste',
+				name: 'Zeitleiste mit Plätzen',
+				text: 'Jede Woche ein Punkt, darunter jeder Gottesdienst mit seinen Plätzen.'
+			},
+			{
+				id: 'wochenband',
+				name: 'Wochenband',
+				text: 'Jede Woche eine Zeile, links das Band in der Farbe des Kirchenjahrs.'
+			},
+			{
+				id: 'messbuch',
+				name: 'Messbuch',
+				text: 'Wie ein aufgeschlagenes Heft, die Gottesdienste als Zeilen.'
+			}
+		]
+	},
+	aktionen: {
+		titel: 'Aktionen',
+		standard: 'ticket',
+		varianten: [
+			{ id: 'ticket', name: 'Eintrittskarte', text: 'Bild, Inhalt und ein Abriss mit Datum.' },
+			{ id: 'buehne', name: 'Bühne', text: 'Großes Bild mit Kalenderblatt, Titel groß.' },
+			{ id: 'heft', name: 'Programmheft', text: 'Bild im Rundbogen, mittig wie eine Einladung.' }
+		]
 	}
 } as const;
 

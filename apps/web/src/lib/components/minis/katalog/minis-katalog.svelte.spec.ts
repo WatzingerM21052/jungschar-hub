@@ -544,6 +544,45 @@ describe('Darstellung „Zeitleiste“ (Entwurf B, User 5.12.)', () => {
 	});
 });
 
+describe('Darstellungen „Wochenband“ und „Messbuch“ (Entwurf A und C, User 6.12.)', () => {
+	it('Wochenband: Band mit Monat und Tagen, Namen, Gottesdienste mit Stand, keine Platz-Kreise', async () => {
+		const { container } = await zeigen({ darstellung: 'wochenband' });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const woche = [...container.querySelectorAll('.woche.form-band')].find((li) =>
+			li.querySelector('.dienst')?.textContent?.includes('So 15.')
+		)!;
+		expect(woche.querySelector('.fb-monat')!.textContent).toBe('NOVEMBER');
+		expect(woche.querySelector('.fb-tage')!.textContent).toBe('15.–21.');
+		expect(woche.querySelector('.team .namen')).not.toBeNull();
+		expect(woche.querySelector('.dienst .stand svg')).not.toBeNull();
+		expect(getComputedStyle(woche.querySelector('.plaetze') ?? document.body).display).toBe(
+			woche.querySelector('.plaetze') ? 'none' : 'block'
+		);
+	});
+
+	it('Messbuch: Datum ausgeschrieben, Heft mit zwei Spalten', async () => {
+		const { container } = await zeigen({ darstellung: 'messbuch' });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		expect(container.querySelector('.wochen.form-messbuch')).not.toBeNull();
+		const daten = [...container.querySelectorAll('.form-messbuch .mb-datum')].map(
+			(e) => e.textContent
+		);
+		expect(daten).toContain('29. November – 5. Dezember');
+		expect(daten).toContain('6. – 12. Dezember');
+	});
+
+	it('Kompakt bleibt kompakt, egal welche Darstellung', async () => {
+		localStorage.setItem(SCHLUESSEL, 'kompakt');
+		const { container } = await zeigen({ darstellung: 'messbuch' });
+		await expect
+			.element(page.getByRole('button', { name: /^Advent & Weihnachten/ }))
+			.toHaveAttribute('aria-expanded', 'true');
+		expect(container.querySelector('.baender .woche')).not.toBeNull();
+		expect(container.querySelector('.form-messbuch')).toBeNull();
+		localStorage.removeItem(SCHLUESSEL);
+	});
+});
+
 describe('Kopf A „Kopfband“: viele offene Plätze (User 5.12.)', () => {
 	it('zeigt die nächsten 3, „Alle n zeigen“ klappt die ganze Liste auf und wieder zu', async () => {
 		const gd = alleGottesdienste();

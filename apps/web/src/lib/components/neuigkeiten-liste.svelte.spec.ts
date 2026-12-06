@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
@@ -6,6 +6,9 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { demo, demoZuruecksetzen, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
 import NeuigkeitenListe from './NeuigkeitenListe.svelte';
+
+// Gewählte Kartenform steht im localStorage: nach jedem Test zurück auf Standard.
+afterEach(() => designsZuruecksetzen());
 
 /*
  * Paket 3 (30.11.): Neuigkeiten und Infos in einer Liste mit Filtern.

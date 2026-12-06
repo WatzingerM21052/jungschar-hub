@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { design, designSetzen, designsZuruecksetzen } from './designs.svelte';
+
+// Gewählte Kartenform steht im localStorage: nach jedem Test zurück auf Standard.
+afterEach(() => designsZuruecksetzen());
 
 beforeEach(() => designsZuruecksetzen());
 
