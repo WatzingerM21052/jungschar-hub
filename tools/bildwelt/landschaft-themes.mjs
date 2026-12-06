@@ -1778,7 +1778,7 @@ const kirchenjahr = {
 			fichte(x, kamm(x) + 4, 22 + z() * 18, '#4f7f5c', '#669474', reihe);
 		}
 		// Kreuzweg: Pfad über den Hang mit Bildstöcken
-		const pfad = (x) => hang(x) + 26 + 10 * Math.sin(x / 140);
+		const pfad = (x) => hang(x) + 26 + 10 * Math.sin((2 * Math.PI * 3 * x) / B);
 		let weg = `M0 ${r1(pfad(0))}`;
 		for (let x = 16; x <= B; x += 16) weg += `L${x} ${r1(pfad(x))}`;
 		let bildstoecke = '';
@@ -1997,8 +1997,8 @@ const abenteuer = {
 			fichte(x, kamm(x) + 4, 24 + z() * 22, '#3f5a3a', '#55704c', reihe);
 		}
 		// Fluss quer über den Hang mit Holzbrücke
-		const fo = (x) => hang(x) + 22 + 6 * Math.sin(x / 210);
-		const fu = (x) => fo(x) + 12 + 3 * Math.sin(x / 90);
+		const fo = (x) => hang(x) + 22 + 6 * Math.sin((2 * Math.PI * 2 * x) / B);
+		const fu = (x) => fo(x) + 12 + 3 * Math.sin((2 * Math.PI * 4 * x) / B);
 		const fluss = `<path d="${pfadBand(fo, fu)}" fill="url(#fluss)"/>`;
 		let wellen = '';
 		for (let x = 10; x < B; x += 26 + z() * 30) wellen += `M${r1(x)} ${r1(fo(x) + 6)}q4 -2 8 0`;
