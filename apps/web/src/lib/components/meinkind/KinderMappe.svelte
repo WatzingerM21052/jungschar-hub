@@ -77,7 +77,9 @@
 				>
 				{erste.s.titel} für {erste.k.vorname}</span
 			>
-			<a href="{stammblatt(erste.k.id)}#{erste.s.anker}">Jetzt erledigen ›</a>
+			<a href="{stammblatt(erste.k.id)}#{erste.s.anker}"
+				>Jetzt erledigen <Icon name="chevron-right" groesse={14} /></a
+			>
 		</p>
 	{/if}
 	<ul class="mappen">
@@ -151,7 +153,7 @@
 					{/if}
 					<div class="mappe-fuss">
 						<span class="leise klein">Abenteuer-Pass · {k.abzeichen} Abzeichen</span>
-						<a href={stammblatt(k.id)}>Stammblatt ›</a>
+						<a href={stammblatt(k.id)}>Stammblatt <Icon name="chevron-right" groesse={14} /></a>
 					</div>
 				</article>
 			</li>
