@@ -211,3 +211,18 @@ export async function zumStammblatt(page: Page, vorname: string) {
 	await page.getByRole('link', { name: 'Stammblatt öffnen' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(vorname);
 }
+
+/**
+ * „Bitte erledigen“ ganz aufklappen. Die Liste zeigt drei Sachen, der Rest
+ * liegt hinter „+ n weitere“. Welche vorne stehen, hängt von der Uhrzeit ab:
+ * Nach einem Gottesdienst kommt „Wer war da?“ dazu (CI am 6.12. ab 10:30 rot).
+ * Erst warten, bis der Minis-Dienstplan und seine Liste stehen (der
+ * Leitungsraum davor hat auch ein „Bitte erledigen“), dann aufklappen.
+ */
+export async function alleSachenZeigen(page: Page) {
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Minis-Dienstplan');
+	const bereich = page.getByRole('region', { name: /^Bitte erledigen/ });
+	await expect(bereich.getByRole('heading', { name: /^Bitte erledigen/ })).toBeVisible();
+	const weitere = bereich.getByRole('button', { name: /^\+ \d+ weitere$/ });
+	if ((await weitere.count()) > 0) await weitere.click();
+}

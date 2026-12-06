@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { direktAls, expect, kontoWechseln, test } from '../lib/e2e-hilfen';
+import { alleSachenZeigen, direktAls, expect, kontoWechseln, test } from '../lib/e2e-hilfen';
 
 /**
  * Sakristei-Bestand (Entscheidung 28.11., Issue #146): Überblick je Größe im
@@ -28,6 +28,7 @@ test('Gewand zu klein: freies Gewand der neuen Größe wird mitgegeben', async (
 	await expect(d).toHaveCount(0);
 
 	await alsMarkusZumPlan(page);
+	await alleSachenZeigen(page);
 	const sache = page
 		.getByRole('listitem')
 		.filter({ hasText: 'Elias: Gewand wird zu klein (jetzt 140)' });
