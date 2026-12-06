@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
@@ -109,6 +110,13 @@
 		karte?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
 		karte?.querySelector<HTMLElement>('h2 a')?.focus({ preventScroll: true });
 	}
+	/*
+	 * Design „Karteikarten“ (Entwurfsrunde 30.11., wählbar seit 6.12.): jedes
+	 * Spiel als linierte Karteikarte mit Reiter nach Ort (drinnen, draußen,
+	 * abends), ohne Stimmungsbild. Standard bleiben die Bildkarten.
+	 */
+	const kartei = $derived(design('spiele') === 'kartei');
+	const REITER = { drinnen: 'Drinnen', draussen: 'Draußen', beides: 'Überall' } as const;
 </script>
 
 <svelte:head><title>Spielesammlung · Jungschar-Hub</title></svelte:head>
@@ -232,10 +240,15 @@
 		/>
 	{/if}
 {:else}
-	<ul class="spiele">
+	<ul class={['spiele', { kartei }]}>
 		{#each sichtbar as s (s.id)}
 			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
 				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
+				{#if kartei}
+					<span class={['reiter', s.abends ? 'abend' : s.ort]}
+						>{s.abends ? 'Abends' : REITER[s.ort]}{#if s.klassiker}&nbsp;· Klassiker{/if}</span
+					>
+				{/if}
 				<div class="bild">
 					<SpielBild spiel={s} />
 					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
@@ -585,5 +598,83 @@
 	.kurz {
 		margin: 0;
 		color: var(--text-leise);
+	}
+	/* Karteikarten: liniert, roter Randstrich, Reiter nach Ort. */
+	.reiter {
+		display: none;
+	}
+	.kartei {
+		padding-top: var(--abstand-4);
+		row-gap: var(--abstand-6);
+	}
+	.kartei .karte {
+		overflow: visible;
+		border-radius: 4px 4px 10px 10px;
+		background-color: #fffdf7;
+		background-image:
+			linear-gradient(transparent 52px, #e7a3a0 52px 53px, transparent 53px),
+			repeating-linear-gradient(transparent 0 23px, #dfe8ee 23px 24px);
+		background-position:
+			0 0,
+			0 53px;
+		box-shadow:
+			0 2px 0 #e9dfc8,
+			0 6px 14px rgb(110 82 38 / 0.1);
+	}
+	.kartei .karte:hover,
+	.kartei .karte:has(h2 a:focus-visible) {
+		box-shadow:
+			0 0 0 2px var(--akzent),
+			0 6px 14px rgb(110 82 38 / 0.1);
+	}
+	.kartei .reiter {
+		position: absolute;
+		top: -16px;
+		left: 14px;
+		display: flex;
+		align-items: center;
+		height: 17px;
+		padding: 0 12px;
+		border-radius: 6px 6px 0 0;
+		color: #fff;
+		font-size: 11px;
+		font-weight: 700;
+	}
+	.reiter.drinnen {
+		background: #8a6a2f;
+	}
+	.reiter.draussen {
+		background: #3b7a3f;
+	}
+	.reiter.beides {
+		background: var(--farbe-petrol-700);
+	}
+	.reiter.abend {
+		background: #2c3d63;
+	}
+	.kartei .bild {
+		display: none;
+	}
+	.kartei .koerper {
+		padding: var(--abstand-3) 56px var(--abstand-4) var(--abstand-4);
+	}
+	.kartei .kurz {
+		padding-top: 4px;
+	}
+	.kartei .menueplatz {
+		right: 48px;
+	}
+	.kartei .menueplatz :global(.ausloeser) {
+		background: none;
+		box-shadow: none;
+	}
+	@media (max-width: 559px) {
+		.kartei .karte {
+			flex-direction: column;
+		}
+		.kartei .merkplatz {
+			top: 4px;
+			bottom: auto;
+		}
 	}
 </style>

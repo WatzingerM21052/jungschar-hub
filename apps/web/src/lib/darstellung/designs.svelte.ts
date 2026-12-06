@@ -159,6 +159,36 @@ export const DESIGNS = {
 			}
 		]
 	},
+	galerie: {
+		titel: 'Galerie',
+		icon: 'galerie',
+		pfad: '/galerie',
+		fuer: 'alle',
+		standard: 'album',
+		varianten: [
+			{ id: 'album', name: 'Fotoalbum', text: 'Je Album ein Fotostapel mit Titelbild.' },
+			{
+				id: 'pinnwand',
+				name: 'Pinnwand',
+				text: 'Die Alben eines Jahres als Polaroids auf einer Korkwand.'
+			}
+		]
+	},
+	spiele: {
+		titel: 'Spielesammlung',
+		icon: 'spiele',
+		pfad: '/spiele',
+		fuer: 'alle',
+		standard: 'bilder',
+		varianten: [
+			{ id: 'bilder', name: 'Bildkarten', text: 'Jedes Spiel mit Stimmungsbild und Eckdaten.' },
+			{
+				id: 'kartei',
+				name: 'Karteikarten',
+				text: 'Linierte Karten mit Reiter nach Ort, ruhig und dicht.'
+			}
+		]
+	},
 	pass: {
 		titel: 'Abenteuer-Pass',
 		icon: 'footprints',

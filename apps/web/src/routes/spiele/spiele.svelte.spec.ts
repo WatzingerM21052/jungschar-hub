@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { MERK_SCHLUESSEL, merklisteLeeren } from '#lib/spiele/merkliste.svelte.ts';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -81,5 +82,22 @@ describe('Spielesammlung: Blättern', () => {
 		await page.getByPlaceholder('Spiel suchen …').fill('Obstsalat');
 		await expect.poll(() => document.querySelectorAll('.spiele > li').length).toBe(1);
 		expect(document.querySelector('nav.blaettern')).toBeNull();
+	});
+});
+
+describe('Design „Karteikarten“ (User 6.12.)', () => {
+	beforeEach(() => designsZuruecksetzen());
+	afterEach(() => designsZuruecksetzen());
+
+	it('Karten mit Reiter nach Ort, ohne Stimmungsbild', async () => {
+		designSetzen('spiele', 'kartei');
+		await render(Seite);
+		await expect.poll(() => document.querySelector('ul.spiele.kartei')).not.toBeNull();
+		const reiter = [...document.querySelectorAll('.kartei .reiter')].map(
+			(r) => r.textContent ?? ''
+		);
+		expect(reiter.length).toBeGreaterThan(0);
+		expect(reiter.every((t) => /^(Drinnen|Draußen|Überall|Abends)/.test(t))).toBe(true);
+		expect(getComputedStyle(document.querySelector('.kartei .bild')!).display).toBe('none');
 	});
 });
