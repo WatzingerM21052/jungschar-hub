@@ -1,8 +1,8 @@
 name: Datenschutz-Guard
 
+# Nur an PRs (Actions sparen, 6.12.): main ändert sich nur über PRs, die
+# Prüfung dort deckt dieselben Commits ab.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:

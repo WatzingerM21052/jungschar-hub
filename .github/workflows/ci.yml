@@ -1,9 +1,9 @@
 name: CI
 
+# Actions-Minuten sparen (6.12.): kein eigener Lauf beim Push auf main. Der PR
+# ist schon getestet, und der Deploy ruft diese Tests vor dem Ausrollen selbst auf.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
 
 permissions:
