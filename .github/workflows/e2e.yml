@@ -1,0 +1,27 @@
+name: E2E (von Hand)
+
+# Die volle E2E-Suite (Handy + PC) nur auf Knopfdruck: Actions → „E2E (von
+# Hand)“ → Run workflow. Im Alltag laufen die E2E-Tests lokal vor jedem Push
+# (Actions-Minuten sparen, 6.12.).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E-Tests (Handy + PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: npm
+      - run: npm ci
+      - name: Playwright-Browser installieren
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: E2E-Tests
+        run: npm run test:e2e -w @jungschar-hub/web

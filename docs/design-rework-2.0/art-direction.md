@@ -120,6 +120,8 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 | Was | Dateien | Erzeugt mit | Eingebaut in |
 |---|---|---|---|
 | Startseiten-Landschaft (seit 6.12. wieder die Ebenen von P6, mit Tageszeit) | `apps/web/static/landschaft/ebene-*.svg`, erzeugt mit `tools/bildwelt/landschaft.mjs` | Ebenen fest, Himmel, Ton, Mond, Sterne und Feuerschein je Tageszeit (`lib/tageszeit.ts`) | `Landschaft.svelte`, `lib/landschaft/ebenen.ts` |
+| Welten je Theme (6.12.): Alm, Zeltlager, Hofkirchen, Klar, Wald-Bento, Kirchenjahr, Wald-Abenteuer, Sonnenwiese; Wald bleibt Standard | `static/landschaft/<welt>/ebene-{huegel,wald,lager,boden,licht}.svg` | `tools/bildwelt/landschaft-themes.mjs` (Bausteine in `landschaft-kit.mjs`) | `Landschaft.svelte` über `ebenenFuer(theme)`, Vergleich `/muster/landschaften` |
+| Szenen je Tageszeit (6.12.): 4–6 je Welt und Tageszeit, auch im Wald | `static/landschaft/<welt>/szene-<zeit>-<id>.svg`, Leuchtendes in `…-licht.svg` | `tools/bildwelt/landschaft-szenen.mjs` (Figuren in `landschaft-figuren.mjs`), schreibt auch `lib/landschaft/szenen-liste.ts` | `Landschaft.svelte`, Auswahl `lib/landschaft/szenenwahl.ts` |
 | Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild | `static/bilder/aktionen/` | `node tools/bildwelt/bilder.mjs` | Aktionskarten und Aktionsdetail |
 | Album-Cover (16:10): Erntedank, Jungschar-Start, Lager, Ersatzbild | `static/bilder/alben/` | ebenso | Galerie |
 | Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | ebenso | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |
@@ -129,5 +131,11 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 
 - **Zuordnung:** `apps/web/src/lib/bilder.ts`. Unbekannte Inhalte bekommen das Ersatzbild ihrer Familie. Kommt später ein echtes, freigegebenes Foto, füllt es dieselbe Fläche.
 - **Neues Bild:** im Skript einen Block ergänzen (Bausteine `landschaft()`, `zelt()`, `wegweiser()`, `feuer()`, `fichte()`, `laubbaum()`), Skript laufen lassen, in `lib/bilder.ts` eintragen. Der Test `lib/bilder.spec.ts` prüft, dass jede Datei da ist und keine Schrift, kein eingebettetes Bild und keine fremde Adresse enthält.
+- **Welten und Szenen (6.12.):**
+  - Das Lagerbild jeder Welt hat keine Menschen. Figuren kommen aus der Szene, die als eigene Ebene mit denselben Maßen über dem Lagerplatz liegt. Das Feuer steht in allen Welten an derselben Stelle (M − 22, y 246), darum passen die Feuer-Szenen überall.
+  - Figuren stehen vorn (Füße bei y 250–263) und damit vor allem im Lagerbild. Das Wichtige liegt in der Mitte, am Handy ist nur M ± 235 zu sehen.
+  - Tagsüber leuchtet nichts. Laternen, Fackeln und Taschenlampen leuchten nur in den Licht-Dateien, die abends und nachts über dem Ton liegen.
+  - Die Startseite zieht die Szene wie aus einem Kartenstapel je Welt und Tageszeit: jede kommt dran, zufällige Reihenfolge, keine Wiederholung an der Stapelgrenze (localStorage `jh.szene.<welt>.<zeit>`).
+  - Kachelnde Ebenen (Hügel, Wald, Boden) müssen bei x = 0 und 2400 zusammenpassen: Wellen nur mit ganzen Perioden über 2400, nichts über den Rand ragen lassen.
 - **Abweichung von §7:** Die Serie ist SVG statt WebP (klein, scharf auf jedem Bildschirm, zusammen unter 250 kB). Die Prompt-Grundlage in §7 bleibt für eine spätere Higgsfield-Runde stehen.
 - **Später mit Higgsfield:** zuerst die großen Flächen (Startseiten-Ebenen, Aktions-Titelbilder), ein Musterbild zur Freigabe, dann die Serie. Abzeichen, Leerzustände und Fundstücke können SVG bleiben.

@@ -15,7 +15,9 @@ export default defineConfig({
 	retries: process.env.CI ? 2 : 0,
 	// Lokal nur ein Browser gleichzeitig: Mehrere parallele Chromium-Instanzen
 	// brachten Seitenaufrufe bei wenig freiem Arbeitsspeicher zum Hängen.
-	workers: process.env.CI ? undefined : 1,
+	// In der CI zwei: Der Standard (halbe Kernzahl) ergab auf den 2-Kern-Rechnern
+	// nur einen, die E2E-Tests brauchten so 27 von 32 Minuten (Actions sparen, 6.12.).
+	workers: process.env.CI ? 2 : 1,
 	projects: [
 		{ name: 'handy', use: { ...devices['Pixel 7'] } },
 		{ name: 'pc', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }

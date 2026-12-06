@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { basisAus, installLage, mitBasis, seitenPfad, strategie, type Anfrage } from './strategie';
+import {
+	basisAus,
+	installLage,
+	istThemeWelt,
+	mitBasis,
+	seitenPfad,
+	strategie,
+	type Anfrage
+} from './strategie';
 
 const herkunft = 'https://example.org';
 const paket = new Set(['/hub/_app/immutable/a.js', '/hub/icons/icon-192.png', '/hub/minis']);
@@ -49,6 +57,28 @@ describe('strategie', () => {
 		expect(strategie(anfrage({ ...lokal, url: `${herkunft}/minis`, istNavigation: true }))).toBe(
 			'seite'
 		);
+	});
+});
+
+describe('Welten der Themes (6.12.)', () => {
+	it('werden erst bei Bedarf gespeichert, der Wald bleibt im Paket', () => {
+		expect(istThemeWelt('/hub/landschaft/alm/ebene-lager.svg')).toBe(true);
+		expect(istThemeWelt('landschaft/wiese/ebene-licht.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/ebene-lager.svg')).toBe(false);
+		expect(istThemeWelt('/hub/landschaft/kulisse/dorf.svg')).toBe(false);
+		// Szenen je Tageszeit (auch die des Waldes) ebenso erst bei Bedarf
+		expect(istThemeWelt('/hub/landschaft/wald/szene-nacht-grusel.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);
+	});
+
+	it('Datei zum Nachladen: aus dem Netz, dann gespeichert', () => {
+		const nachladen = new Set(['/hub/landschaft/alm/ebene-lager.svg']);
+		expect(
+			strategie(anfrage({ url: `${herkunft}/hub/landschaft/alm/ebene-lager.svg`, nachladen }))
+		).toBe('nachladen');
+		expect(
+			strategie(anfrage({ url: `${herkunft}/hub/landschaft/zelt/ebene-lager.svg`, nachladen }))
+		).toBe('nichts');
 	});
 });
 

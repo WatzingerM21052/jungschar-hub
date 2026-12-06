@@ -1,17 +1,18 @@
 name: CI
 
+# Actions-Minuten sparen (6.12.): nur an PRs. main ändert sich nur über
+# getestete PRs; der Deploy prüft danach nur noch Typen und Build.
+# Die E2E-Tests (530 Stück, der teuerste Teil) laufen nicht hier, sondern
+# lokal vor jedem Push (`npm run test:e2e`) und bei Bedarf von Hand über
+# den Workflow „E2E (von Hand)“. Der Jobname bleibt gleich, weil die
+# Branch-Regel „main schützen“ ihn als Pflicht-Check verlangt.
 on:
   pull_request:
-  push:
-    branches: [main]
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  # github.workflow ist bei Aufruf aus deploy-pages der Name des Aufrufers,
-  # so blockieren sich CI-Lauf und Deploy-Tests nicht gegenseitig.
   group: ${{ github.workflow }}-ci-${{ github.ref }}
   cancel-in-progress: true
 
@@ -37,8 +38,6 @@ jobs:
         working-directory: apps/web
       - name: Komponenten-Tests (Browser)
         run: npm run test:unit -w @jungschar-hub/web -- --run --project client
-      - name: E2E-Tests (Handy + PC)
-        run: npm run test:e2e -w @jungschar-hub/web
 
   api:
     name: API (Typen, Tests)

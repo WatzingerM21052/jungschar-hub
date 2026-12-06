@@ -1,6 +1,15 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
-	import { ebenen, wieseAb, type EbenenBild } from '#lib/landschaft/ebenen.ts';
+	import { theme as gewaehltesTheme, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
+	import {
+		ebenenFuer,
+		lichtFuer,
+		wieseAb,
+		wieseFuer,
+		type EbenenBild
+	} from '#lib/landschaft/ebenen.ts';
+	import { SZENEN, type SzenenBild, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
+	import { browserSpeicher, naechsteSzene } from '#lib/landschaft/szenenwahl.ts';
 	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -19,7 +28,16 @@
 	 * alles still. Der Elternblock braucht `position: relative` und
 	 * `isolation: isolate`.
 	 */
-	let { jetzt }: { jetzt?: Date } = $props();
+	/**
+	 * `theme`: feste Welt (Vergleichsseite), sonst das gewählte Theme.
+	 * `szene`: feste Szene (Vergleichsseite), sonst die nächste aus dem Kartenstapel.
+	 */
+	let { jetzt, theme, szene }: { jetzt?: Date; theme?: ThemeId; szene?: string } = $props();
+	const welt = $derived(theme ?? gewaehltesTheme());
+	const ebenen = $derived(ebenenFuer(welt));
+	const wiese = $derived(wieseFuer(welt));
+	const licht = $derived(lichtFuer(welt));
+	const lager = $derived(ebenen.find((e) => e.id === 'lager'));
 
 	let uhr = $state(new Date());
 	$effect(() => {
@@ -29,7 +47,27 @@
 	});
 	const zeit = $derived(tageszeitJetzt(jetzt ?? uhr));
 
-	const bild = (datei: EbenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
+	const bild = (datei: EbenenBild | SzenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
+
+	/*
+	 * Szene je Tageszeit (6.12.): Menschen am Lagerplatz, die zur Tageszeit
+	 * passen, gemischt wie ein Kartenstapel (siehe szenenwahl.ts). Gewählt wird
+	 * erst im Browser: Die Seiten sind vorgerendert, und so bekommt jeder Besuch
+	 * seine eigene Karte. Bis dahin bleibt der Lagerplatz leer.
+	 */
+	const szenenWelt = $derived<SzenenWelt>(welt in SZENEN ? (welt as SzenenWelt) : 'wald');
+	const szenenListe = $derived(SZENEN[szenenWelt][zeit]);
+	let gezogen = $state<{ schluessel: string; id: string } | null>(null);
+	$effect(() => {
+		const schluessel = `jh.szene.${szenenWelt}.${zeit}`;
+		if (szene || gezogen?.schluessel === schluessel) return;
+		const ids = szenenListe.map((s) => s.id);
+		const id = naechsteSzene(ids, schluessel, browserSpeicher);
+		gezogen = id ? { schluessel, id } : null;
+	});
+	const aktuell = $derived(szenenListe.find((s) => s.id === (szene ?? gezogen?.id)) ?? null);
+	const szenenBild = (licht: boolean) =>
+		`${szenenWelt}/szene-${zeit}-${aktuell?.id}${licht ? '-licht' : ''}.svg` as SzenenBild;
 
 	/*
 	 * Himmel: am Vormittag der helle Himmel von P6, sonst die Verläufe der
@@ -77,7 +115,7 @@
 	style="--wiese-ab: {wieseAb(ebenen, false)}px; --wiese-ab-handy: {wieseAb(
 		ebenen,
 		true
-	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%"
+	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%; --wiese-oben: {wiese.oben}; --wiese-mitte: {wiese.mitte}; --wiese-unten: {wiese.unten}; --wiese-licht: {wiese.licht}"
 	style:background={himmel}
 >
 	{#if zeit === 'nacht'}
@@ -99,7 +137,39 @@
 			<div class="bild" style:background-image={bild(e.bild)}></div>
 		</div>
 	{/each}
+	{#if aktuell && lager}
+		{#key `${szenenWelt}/${zeit}/${aktuell.id}`}
+			<div
+				class="ebene unten szene"
+				style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+					?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+					lager.hoehe}px; --tiefe: {lager.tiefe}px"
+			>
+				<div class="bild" style:background-image={bild(szenenBild(false))}></div>
+			</div>
+		{/key}
+	{/if}
 	<div class="ton"></div>
+	{#if dunkel && licht && lager}
+		<div
+			class="ebene unten licht"
+			style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+				?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+				lager.hoehe}px; --tiefe: {lager.tiefe}px"
+		>
+			<div class="bild" style:background-image={bild(licht)}></div>
+		</div>
+	{/if}
+	{#if dunkel && aktuell?.licht && lager}
+		<div
+			class="ebene unten licht szene"
+			style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+				?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+				lager.hoehe}px; --tiefe: {lager.tiefe}px"
+		>
+			<div class="bild" style:background-image={bild(szenenBild(true))}></div>
+		</div>
+	{/if}
 	{#if dunkel}<div class="glut"></div>{/if}
 </div>
 
@@ -116,9 +186,9 @@
 		position: absolute;
 		inset: calc(var(--wiese-ab-handy) - 2px) 0 0;
 		background:
-			radial-gradient(70% 220px at 12% 22%, rgba(217, 228, 176, 0.7), rgba(217, 228, 176, 0) 70%),
-			radial-gradient(60% 260px at 92% 62%, rgba(217, 228, 176, 0.55), rgba(217, 228, 176, 0) 70%),
-			linear-gradient(#b9d6a8 0, #aed09d 55%, #a6cb96 100%);
+			radial-gradient(70% 220px at 12% 22%, var(--wiese-licht), transparent 70%),
+			radial-gradient(60% 260px at 92% 62%, var(--wiese-licht), transparent 70%),
+			linear-gradient(var(--wiese-oben) 0, var(--wiese-mitte) 55%, var(--wiese-unten) 100%);
 	}
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {
@@ -169,6 +239,13 @@
 	}
 	[data-tageszeit='abend'] .glut {
 		opacity: 0.6;
+	}
+	/* Warme Fenster über dem Ton: abends gedämpft, nachts voll. */
+	.licht {
+		z-index: 6;
+	}
+	[data-tageszeit='abend'] .licht {
+		opacity: 0.7;
 	}
 	.ebene {
 		position: absolute;
@@ -242,6 +319,10 @@
 		.sterne circle {
 			animation: funkeln 4s ease-in-out infinite alternate;
 		}
+		/* Die Szene blendet sanft ein (nur Deckkraft, das Bild bewegt sich nicht). */
+		.szene .bild {
+			animation: einblenden 0.8s ease-out both;
+		}
 		.glut {
 			--tiefe: 28px;
 		}
@@ -262,6 +343,11 @@
 		}
 		to {
 			translate: 40px 0;
+		}
+	}
+	@keyframes einblenden {
+		from {
+			opacity: 0;
 		}
 	}
 	@keyframes funkeln {

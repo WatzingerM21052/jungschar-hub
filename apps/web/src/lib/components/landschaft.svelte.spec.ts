@@ -16,13 +16,35 @@ describe('Landschaft', () => {
 		expect(l.getAttribute('aria-hidden')).toBe('true');
 		expect(getComputedStyle(l).pointerEvents).toBe('none');
 		expect(l.querySelector('a, button, [tabindex]')).toBeNull();
-		expect([...l.querySelectorAll('.ebene')].map((e) => e.classList[1])).toEqual([
+		expect([...l.querySelectorAll('.ebene:not(.szene)')].map((e) => e.classList[1])).toEqual([
 			'wolken',
 			'huegel',
 			'wald',
 			'lager',
 			'boden'
 		]);
+	});
+
+	it('zeigt eine Szene der Tageszeit, Leuchtendes nur bei Dunkelheit', async () => {
+		const tag = await render(Landschaft, { jetzt: um(10), theme: 'wald' });
+		await expect
+			.poll(() => tag.container.querySelectorAll('.ebene.szene:not(.licht)').length)
+			.toBe(1);
+		const bild = tag.container.querySelector<HTMLElement>('.ebene.szene .bild')!;
+		expect(bild.style.backgroundImage).toMatch(/landschaft\/wald\/szene-vormittag-[a-z]+\.svg/);
+		tag.unmount();
+
+		const nacht = await render(Landschaft, {
+			jetzt: um(23),
+			theme: 'klar',
+			szene: 'nachtwanderung'
+		});
+		const licht = nacht.container.querySelector<HTMLElement>('.ebene.szene.licht .bild');
+		expect(licht?.style.backgroundImage).toMatch(/klar\/szene-nacht-nachtwanderung-licht\.svg/);
+		nacht.unmount();
+
+		const schlafen = await render(Landschaft, { jetzt: um(23), theme: 'klar', szene: 'schlafen' });
+		expect(schlafen.container.querySelector('.ebene.szene.licht')).toBeNull();
 	});
 
 	it.each([

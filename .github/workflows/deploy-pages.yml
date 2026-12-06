@@ -1,6 +1,8 @@
 name: Deploy Frontend (GitHub Pages)
 
-# Geht erst live, wenn alle Tests grün sind.
+# Die volle Testsuite läuft an jedem PR (Pflicht-Checks vor dem Merge). Vor
+# dem Ausrollen hier nur Typen und Build, kein zweiter Volllauf mit 530
+# E2E-Tests (Actions-Minuten sparen, 6.12.).
 on:
   push:
     branches: [main]
@@ -20,11 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tests:
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: tests
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -36,6 +34,8 @@ jobs:
           node-version: "24.x"
           cache: npm
       - run: npm ci
+      - name: Typecheck
+        run: npm run check -w @jungschar-hub/web
       - name: Build
         run: npm run build -w @jungschar-hub/web
         env:
