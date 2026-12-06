@@ -205,6 +205,30 @@ export const DESIGNS = {
 			{ id: 'feuer', name: 'Lagerfeuer', text: 'Wer da ist, sitzt im Feuerschein.' }
 		]
 	},
+	gruppenkinder: {
+		titel: 'Kinder der Gruppe',
+		icon: 'users',
+		pfad: '/leitung/gruppe',
+		fuer: 'leitung',
+		standard: 'zeilen',
+		varianten: [
+			{
+				id: 'zeilen',
+				name: 'Zeilen mit Steckbrief',
+				text: 'Dichte Liste, daneben der Steckbrief des gewählten Kindes.'
+			},
+			{
+				id: 'steckbriefe',
+				name: 'Steckbriefe',
+				text: 'Jedes Kind eine Karte, Antippen öffnet den Steckbrief.'
+			},
+			{
+				id: 'jahrgang',
+				name: 'Nach Jahrgang',
+				text: 'Zeilen unter Jahrgängen, älteste zuerst.'
+			}
+		]
+	},
 	archiv: {
 		titel: 'Archiv',
 		icon: 'history',

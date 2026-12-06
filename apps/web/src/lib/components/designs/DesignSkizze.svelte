@@ -813,6 +813,90 @@
 				/>
 			</g>
 		{/each}
+	{:else if schluessel === 'gruppenkinder:zeilen'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="12" y="14" width="178" height="172" rx="10" />
+		</g>
+		{#each [0, 1, 2, 3, 4] as z (z)}
+			<g class="auf" style="--i:{z + 1}">
+				<rect
+					class={z === 1 ? 'akzent-hell' : 'karte-flach'}
+					x="18"
+					y={20 + z * 32}
+					width="166"
+					height="28"
+					rx="7"
+				/>
+				<circle class="petrol" cx="32" cy={34 + z * 32} r="8" />
+				{@render zeile(46, 30 + z * 32, 70, true, 5)}
+				{@render zeile(46, 39 + z * 32, 50, false, 3)}
+				<circle class="ring-grund-s" cx="170" cy={34 + z * 32} r="7" />
+			</g>
+		{/each}
+		<g class="auf" style="--i:6">
+			<rect class="karte" x="198" y="14" width="110" height="172" rx="10" />
+			<circle class="petrol" cx="224" cy="40" r="14" />
+			{@render zeile(244, 34, 50, true, 6)}
+			{#each [0, 1, 2] as f (f)}<rect
+					class="creme"
+					x={206 + f * 34}
+					y="64"
+					width="30"
+					height="24"
+					rx="5"
+				/>{/each}
+			{#each Array.from({ length: 12 }, (_, i) => i) as p (p)}<circle
+					class={p % 4 === 3 ? 'fehlt' : 'gut'}
+					cx={212 + (p % 6) * 15}
+					cy={104 + Math.floor(p / 6) * 14}
+					r="4.5"
+				/>{/each}
+		</g>
+	{:else if schluessel === 'gruppenkinder:steckbriefe'}
+		<rect class="grund" width="320" height="200" />
+		{#each Array.from({ length: 6 }, (_, i) => i) as k (k)}
+			{@const x = 14 + (k % 3) * 100}
+			{@const y = 14 + Math.floor(k / 3) * 90}
+			<g class="auf" style="--i:{k}">
+				<rect class="karte" {x} {y} width="92" height="82" rx="10" />
+				<path
+					class="akzent-hell"
+					d="M{x} {y + 10} a10 10 0 0 1 10 -10 h72 a10 10 0 0 1 10 10 v18 h-92 Z"
+				/>
+				<circle class="petrol" cx={x + 18} cy={y + 20} r="10" />
+				<circle class="ring-grund-s" cx={x + 76} cy={y + 20} r="8" />
+				{@render zeile(x + 8, y + 44, 56, true, 7)}
+				{@render zeile(x + 8, y + 56, 40, false, 4)}
+				{#if k % 2 === 0}<rect
+						class="warn-flaeche"
+						x={x + 8}
+						y={y + 64}
+						width="34"
+						height="9"
+						rx="3"
+					/>{/if}
+			</g>
+		{/each}
+	{:else if schluessel === 'gruppenkinder:jahrgang'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="12" y="10" width="296" height="180" rx="10" />
+		</g>
+		{#each [[0, 2], [1, 3]] as [gr, n] (gr)}
+			{@const y0 = 18 + gr * 86}
+			<g class="auf" style="--i:{gr * 4 + 1}">
+				{@render zeile(24, y0 + 4, 80, true, 6)}
+				<rect class="ocker" x="24" y={y0 + 13} width="272" height="2" />
+			</g>
+			{#each Array.from({ length: n }, (_, i) => i) as z (z)}
+				<g class="auf" style="--i:{gr * 4 + z + 2}">
+					<circle class="petrol" cx="36" cy={y0 + 28 + z * 20} r="7" />
+					{@render zeile(50, y0 + 25 + z * 20, 100, true, 5)}
+					<circle class="ring-grund-s" cx="284" cy={y0 + 28 + z * 20} r="6" />
+				</g>
+			{/each}
+		{/each}
 	{:else if schluessel === 'archiv:reiter'}
 		<rect class="grund" width="320" height="200" />
 		<g class="auf" style="--i:0">

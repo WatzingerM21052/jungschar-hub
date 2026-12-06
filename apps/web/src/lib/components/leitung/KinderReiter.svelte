@@ -21,6 +21,7 @@
 	import { alterAm, erlaubnisStand, geburtstagText } from '#lib/verwaltung/stammblatt.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 
 	/*
 	 * Teil „Kinder“ der Gruppe (Paket 7b, Entwurf R4): eine ruhige Liste mit
@@ -43,6 +44,14 @@
 
 	const uid = $props.id();
 	const amPc = new MediaQuery('min-width: 960px');
+	/*
+	 * Designs (User 6.12., alle Runden wählbar): „zeilen“ mit Steckbrief daneben
+	 * (Standard), „steckbriefe“ als Karten im Raster (Steckbrief als Blatt) und
+	 * „jahrgang“ Zeilen unter Jahrgangs-Überschriften. Filter, Suche, A–Z und
+	 * Blättern gelten für alle gleich.
+	 */
+	const form = $derived(design('gruppenkinder'));
+	const seitlich = $derived(amPc.current && form !== 'steckbriefe');
 
 	const kinder = $derived(kinderDerGruppe(gruppe.id).filter((k) => darfIchSehen(k, heute)));
 	const namen = $derived(anzeigeNamen(kinder));
@@ -179,8 +188,25 @@
 	 */
 	let gewaehltId = $state('');
 	const kindNachId = $derived(new Map(kinder.map((k) => [k.id, k])));
-	const aktiv = $derived(kindNachId.get(gewaehltId) ?? (amPc.current ? gezeigt[0] : undefined));
-	const sheetOffen = $derived(!amPc.current && kindNachId.has(gewaehltId));
+	const aktiv = $derived(
+		kindNachId.get(gewaehltId) ?? (seitlich ? abschnitte[0]?.kinder[0] : undefined)
+	);
+	const sheetOffen = $derived(!seitlich && kindNachId.has(gewaehltId));
+
+	// Jahrgänge: älteste zuerst, ohne Geburtsdatum am Ende; innen die gewählte Sortierung.
+	const abschnitte = $derived.by(() => {
+		if (form !== 'jahrgang') return [{ titel: '', kinder: gezeigt }];
+		const nachJahr: Record<string, Kind[]> = {};
+		for (const k of gezeigt) (nachJahr[k.geburtsdatum?.slice(0, 4) ?? ''] ??= []).push(k);
+		return Object.entries(nachJahr)
+			.sort(([a], [b]) => (a || '9999').localeCompare(b || '9999'))
+			.map(([jahr, liste]) => ({
+				titel: jahr
+					? `Jahrgang ${jahr} · ${mehrzahl(liste.length, 'Kind', 'Kinder')}`
+					: `Geburtsdatum offen · ${mehrzahl(liste.length, 'Kind', 'Kinder')}`,
+				kinder: liste
+			}));
+	});
 
 	function zuruecksetzenSeite() {
 		seite = 0;
@@ -384,7 +410,7 @@
 		bild="lichtung"
 	/>
 {:else}
-	<div class="kinder-reiter" class:mit-steckbrief={amPc.current}>
+	<div class="kinder-reiter form-{form}" class:mit-steckbrief={seitlich}>
 		<section class="liste" aria-label="Kinder">
 			{#if mitSuche || mitFiltern || kinder.length > 1}
 				<div class="werkzeuge">
@@ -465,59 +491,62 @@
 						{begriff ? `Kein Kind passt zu „${suche.trim()}“.` : 'Gerade passt kein Kind dazu.'}
 					</p>
 				{:else}
-					<ul class="zeilen">
-						{#each gezeigt as k (k.id)}
-							{@const foto = erkennungsFoto(k, betrachter, heute)}
-							{@const geb = geburtstag.get(k.id)}
-							{@const fehlt = offen(k)}
-							{@const gewaehlt = amPc.current && aktiv?.id === k.id}
-							<li>
-								<button
-									type="button"
-									class="zeile"
-									class:gewaehlt
-									aria-pressed={amPc.current ? gewaehlt : undefined}
-									aria-haspopup={amPc.current ? undefined : 'dialog'}
-									onclick={() => (gewaehltId = k.id)}
-								>
-									<MarkenKreis
-										zeichen={buchstabe(k)}
-										farbe={gewaehlt ? 'var(--farbe-ocker-dunkel)' : 'var(--akzent)'}
-										groesse={38}
-										{foto}
-										aria-hidden="true"
-									/>
-									<span class="text">
-										<span class="name">{name(k)}</span>
-										<span class="unter">{unterzeile(k)}</span>
-									</span>
-									<span class="marken">
-										{#if allergie(k)}
-											<!-- Prüfliste K8: in Listen nur „Allergie“, welche steht im Steckbrief. -->
-											<span class="marke warnung"
-												><Icon name="triangle-alert" groesse={13} /> Allergie</span
-											>
-										{/if}
-										{#if geb}
-											<span class="marke feier"
-												><Icon name="sparkles" groesse={13} /><span class="unsichtbar"
-													>Geburtstag</span
+					{#each abschnitte as abschnitt (abschnitt.titel)}
+						{#if abschnitt.titel}<h3 class="jahrgang">{abschnitt.titel}</h3>{/if}
+						<ul class={form === 'steckbriefe' ? 'karten-raster' : 'zeilen'}>
+							{#each abschnitt.kinder as k (k.id)}
+								{@const foto = erkennungsFoto(k, betrachter, heute)}
+								{@const geb = geburtstag.get(k.id)}
+								{@const fehlt = offen(k)}
+								{@const gewaehlt = seitlich && aktiv?.id === k.id}
+								<li>
+									<button
+										type="button"
+										class="zeile"
+										class:gewaehlt
+										aria-pressed={seitlich ? gewaehlt : undefined}
+										aria-haspopup={seitlich ? undefined : 'dialog'}
+										onclick={() => (gewaehltId = k.id)}
+									>
+										<MarkenKreis
+											zeichen={buchstabe(k)}
+											farbe={gewaehlt ? 'var(--farbe-ocker-dunkel)' : 'var(--akzent)'}
+											groesse={38}
+											{foto}
+											aria-hidden="true"
+										/>
+										<span class="text">
+											<span class="name">{name(k)}</span>
+											<span class="unter">{unterzeile(k)}</span>
+										</span>
+										<span class="marken">
+											{#if allergie(k)}
+												<!-- Prüfliste K8: in Listen nur „Allergie“, welche steht im Steckbrief. -->
+												<span class="marke warnung"
+													><Icon name="triangle-alert" groesse={13} /> Allergie</span
 												>
-												{bald(geb.tag)}</span
-											>
-										{/if}
-										{#if fehlt}
-											<span class="marke offen"
-												><Icon name="circle-alert" groesse={13} />
-												{fehlt} offen</span
-											>
-										{/if}
-									</span>
-									{@render ring(quote(k))}
-								</button>
-							</li>
-						{/each}
-					</ul>
+											{/if}
+											{#if geb}
+												<span class="marke feier"
+													><Icon name="sparkles" groesse={13} /><span class="unsichtbar"
+														>Geburtstag</span
+													>
+													{bald(geb.tag)}</span
+												>
+											{/if}
+											{#if fehlt}
+												<span class="marke offen"
+													><Icon name="circle-alert" groesse={13} />
+													{fehlt} offen</span
+												>
+											{/if}
+										</span>
+										{@render ring(quote(k))}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/each}
 					{#if seiten > 1}
 						<Blaettern
 							seite={seiteJetzt}
@@ -531,7 +560,7 @@
 			</div>
 		</section>
 
-		{#if amPc.current && aktiv}
+		{#if seitlich && aktiv}
 			<aside class="steckbrief" aria-labelledby="steckbrief-{uid}">
 				{@render steckbrief(aktiv)}
 			</aside>
@@ -822,6 +851,66 @@
 	}
 	.liste {
 		container-type: inline-size;
+	}
+
+	/* Jahrgang: Überschrift je Jahrgang, dazwischen ruhiger Abstand. */
+	.jahrgang {
+		margin: var(--abstand-3) var(--abstand-3) 4px;
+		padding-bottom: 4px;
+		border-bottom: 2px solid var(--farbe-ocker-hell);
+		font-size: 14px;
+		color: var(--farbe-ocker-dunkel);
+	}
+
+	/* Steckbriefe: jedes Kind eine Karte mit farbigem Kopf, Klick öffnet das Blatt. */
+	.karten-raster {
+		list-style: none;
+		margin: 0;
+		padding: var(--abstand-3);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+		gap: var(--abstand-3);
+	}
+	.karten-raster .zeile {
+		height: 100%;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas: 'kreis ring' 'text text' 'marken marken';
+		align-items: start;
+		align-content: start;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--akzent) 14%, var(--flaeche)) 0 46px,
+				var(--flaeche) 46px
+			)
+			border-box;
+	}
+	.karten-raster .zeile:hover {
+		border-color: var(--akzent);
+		background: linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--akzent) 20%, var(--flaeche)) 0 46px,
+				var(--flaeche) 46px
+			)
+			border-box;
+	}
+	.karten-raster .ring {
+		justify-self: end;
+	}
+	.karten-raster .name {
+		white-space: normal;
+		font-family: var(--schrift-anzeige);
+		font-size: 19px;
+		font-weight: 400;
+	}
+	.karten-raster .marken {
+		justify-content: flex-start;
+	}
+	.karten-raster .marken:empty {
+		display: none;
 	}
 
 	.steckbrief {
