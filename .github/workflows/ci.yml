@@ -1,17 +1,14 @@
 name: CI
 
-# Actions-Minuten sparen (6.12.): kein eigener Lauf beim Push auf main. Der PR
-# ist schon getestet, und der Deploy ruft diese Tests vor dem Ausrollen selbst auf.
+# Actions-Minuten sparen (6.12.): nur an PRs. main ändert sich nur über
+# getestete PRs; der Deploy prüft danach nur noch Typen und Build.
 on:
   pull_request:
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  # github.workflow ist bei Aufruf aus deploy-pages der Name des Aufrufers,
-  # so blockieren sich CI-Lauf und Deploy-Tests nicht gegenseitig.
   group: ${{ github.workflow }}-ci-${{ github.ref }}
   cancel-in-progress: true
 
