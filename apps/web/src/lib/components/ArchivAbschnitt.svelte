@@ -55,7 +55,7 @@
 	);
 </script>
 
-<section class="archiv" aria-label={titel}>
+<section class="archiv theme-karte" aria-label={titel}>
 	<div class="inhalt">
 		{#if beschreibung}<p class="beschreibung">{beschreibung}</p>{/if}
 		{#if eintraege.length}

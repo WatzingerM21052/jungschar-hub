@@ -200,7 +200,7 @@
 				Schmal liegt der Abriss unten, ab 540 px Kartenbreite rechts.
 			-->
 				<a
-					class="ticket"
+					class="ticket theme-karte"
 					class:beendet={status === 'geschlossen'}
 					href={resolve('/aktionen/[id]', { id: aktion.id })}
 				>

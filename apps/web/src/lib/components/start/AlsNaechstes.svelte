@@ -222,7 +222,7 @@
 {/snippet}
 
 {#if form === 'wochenband'}
-	<section class="band" aria-labelledby="als-naechstes-titel">
+	<section class="band theme-karte" aria-labelledby="als-naechstes-titel">
 		<h2 class="vorlesen" id="als-naechstes-titel">Als Nächstes</h2>
 		<div class="band-kopf">
 			<span class="ueberzeile"
@@ -319,7 +319,7 @@
 	</section>
 {:else if form === 'kalenderblatt'}
 	<div class="blatt-raster">
-		<section class="blatt-karte" aria-labelledby="als-naechstes-titel">
+		<section class="blatt-karte theme-karte" aria-labelledby="als-naechstes-titel">
 			{#if erster}
 				<div class="abreiss" aria-hidden="true">
 					<span class="abreiss-unten zwei"></span>
@@ -388,7 +388,7 @@
 		</div>
 	</div>
 {:else}
-	<section class="fahrplan" aria-labelledby="als-naechstes-titel">
+	<section class="fahrplan theme-karte" aria-labelledby="als-naechstes-titel">
 		<h2 class="ueberzeile" id="als-naechstes-titel">Als Nächstes</h2>
 		{#if !halte.length && !aufgaben.length}
 			<p class="leer">{leer}</p>

@@ -18,7 +18,7 @@
 <ul class="kacheln" style="--spalten: {karten.length}">
 	{#each karten as k (k.id)}
 		<li>
-			<a class="kachel" href={resolve(k.pfad as '/')}>
+			<a class="kachel theme-karte" href={resolve(k.pfad as '/')}>
 				<span class="icon" aria-hidden="true"><Icon name={k.icon} groesse={22} /></span>
 				<strong>{k.label}</strong>
 				{#if vorschau[k.id]}<span class="vorschau">{vorschau[k.id]}</span>{/if}

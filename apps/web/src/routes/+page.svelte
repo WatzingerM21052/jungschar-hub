@@ -270,7 +270,7 @@
 						{#if volljaehrigeKinder.length}{@render volljaehrig()}{/if}
 					</div>
 				{:else}
-					<section class="naechstes" aria-labelledby="naechstes-titel">
+					<section class="naechstes theme-karte" aria-labelledby="naechstes-titel">
 						{#if erlebnisStart}{@render kalenderblatt(erlebnisStart)}{/if}
 						<div class="naechstes-text">
 							{#if dienst}
@@ -338,7 +338,7 @@
 						<Icon name="sparkles" groesse={14} /> Neuigkeiten
 					</h2>
 					{#if erste}
-						<div class="beitraege">
+						<div class="beitraege theme-karte">
 							<a class="beitrag gross" href={resolve(erste.pfad as '/')}>
 								<span class="art {erste.art}" aria-hidden="true"
 									><Icon name={neuigkeitIcon[erste.art]} groesse={26} /></span
