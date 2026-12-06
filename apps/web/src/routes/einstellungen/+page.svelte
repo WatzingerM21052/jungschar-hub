@@ -8,6 +8,9 @@
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
 	import DesignSkizze from '#lib/components/designs/DesignSkizze.svelte';
 	import DesignWerkstatt from '#lib/components/designs/DesignWerkstatt.svelte';
+	import ThemeVorschau from '#lib/components/designs/ThemeVorschau.svelte';
+	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
+	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		DESIGNS,
@@ -24,6 +27,8 @@
 	const minis = $derived(minisErinnerung());
 	// Design-Werkstatt (User 6.12.): Dialog statt langer Liste.
 	let werkstattOffen = $state(false);
+	let themesOffen = $state(false);
+	const aktuellesTheme = $derived(themeEintrag(theme()));
 	const designSeiten = $derived(designSeitenFuerMich(designSicht()));
 	const angepasst = $derived(designSeiten.filter((s) => designAngepasst(s)).length);
 	// Struktur-Audit 30.11.: Fotos stehen nur im Stammblatt des Kindes (Nr. 3),
@@ -90,13 +95,20 @@
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
 			<h2 id="e-darstellung">Darstellung</h2>
-			<p>Das Farbkleid der App. Weitere folgen.</p>
+			<p>Das Farbkleid der ganzen App. Gilt für dieses Gerät.</p>
 		</div>
-		<ul class="karte themes">
-			<li class="aktiv"><span class="vorschau wald"></span>Wald <small>aktiv</small></li>
-			<li><span class="vorschau klar"></span>Klar <small>bald</small></li>
-			<li><span class="vorschau kirchenjahr"></span>Kirchenjahr <small>bald</small></li>
-		</ul>
+		<!-- Themes-Editor (User 6.12.): neun Farbkleider in einem Dialog wie die Werkstatt. -->
+		<div class="karte themes-karte">
+			<span class="theme-bild" aria-hidden="true"><ThemeVorschau id={theme()} klein /></span>
+			<div class="designs-text">
+				<strong>{aktuellesTheme.name}</strong>
+				<span>{aktuellesTheme.kurz}. {THEMES.length} Themes zur Wahl.</span>
+			</div>
+			<button type="button" class="gestalten" onclick={() => (themesOffen = true)}>
+				<Icon name="palette" groesse={18} />Theme wählen
+			</button>
+		</div>
+		<ThemeWerkstatt bind:offen={themesOffen} />
 	</section>
 
 	<!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
@@ -179,28 +191,21 @@
 		font-size: 14px;
 		line-height: 1.5;
 	}
-	.themes li {
-		display: flex;
+	/* Themes: kleine Live-Vorschau des gewählten Themes, daneben Name und Knopf. */
+	.themes-karte {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: var(--abstand-3);
-		padding: var(--abstand-2);
-		border-radius: var(--radius-mittel);
-		border: 1px solid var(--farbe-linie);
-		color: var(--text-leise);
+		gap: var(--abstand-3) var(--abstand-4);
 	}
-	.themes li.aktiv {
-		border-color: var(--akzent);
-		color: var(--text);
-		font-weight: 700;
-	}
-	small {
-		margin-left: auto;
-		font-size: 12px;
-	}
-	.vorschau {
-		width: 36px;
-		height: 36px;
-		border-radius: var(--radius-klein);
+	.theme-bild {
+		width: 112px;
+		height: 84px;
+		border-radius: 12px;
+		overflow: hidden;
+		box-shadow:
+			0 8px 18px rgba(21, 40, 42, 0.12),
+			0 0 0 1px var(--farbe-linie);
 	}
 	/* Design-Werkstatt: drei Skizzen wie ein aufgefächerter Stapel. */
 	.designs-karte {
@@ -274,19 +279,9 @@
 		}
 	}
 	@media (max-width: 420px) {
+		.themes-karte,
 		.designs-karte {
 			grid-template-columns: minmax(0, 1fr);
 		}
-	}
-	.wald {
-		background: linear-gradient(135deg, #007883 50%, #f1e7d2 50%);
-	}
-	.klar {
-		background: linear-gradient(135deg, #ffffff 50%, #007883 50%);
-		border: 1px solid var(--farbe-linie);
-	}
-	.kirchenjahr {
-		background: linear-gradient(135deg, #3e7d4f 50%, #fbfcfc 50%);
-		border: 1px solid var(--farbe-linie);
 	}
 </style>

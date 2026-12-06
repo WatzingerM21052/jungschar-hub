@@ -6,11 +6,14 @@
  *   2. Pfarr-Ocker + Diözesan-Gelb als Zweitfarbe
  *   3. Gemeindewappen Rot/Grün nur für kleine Details
  *
- * Themes: "wald" ist der Standard. Weitere Themes (klar, bento, kirchenjahr,
- * abenteuer) überschreiben nur diese Variablen unter [data-theme="…"].
+ * Themes (Themes-Editor 6.12.): "wald" ist der Standard. Die weiteren Themes
+ * stehen in `themes.css` und überschreiben dort nur Variablen. Dieser Block
+ * gilt an jedem Element mit `data-theme`, nicht nur am <html>: So rechnet
+ * eine Vorschau mit `data-theme="klar"` ihre Rollen (`--akzent` …) aus den
+ * eigenen Grundfarben, statt die fertigen Werte vom <html> zu erben.
  */
 :root,
-[data-theme='wald'] {
+[data-theme] {
 	/* Jungschar-Petrol */
 	--farbe-petrol-900: #0b4a50;
 	--farbe-petrol-700: #007883; /* Logo KJSÖ – Text/Buttons, 5,2:1 auf Weiß */
@@ -73,6 +76,22 @@
 	--navigation: var(--farbe-petrol-900);
 	--navigation-text: var(--farbe-petrol-50);
 	--navigation-leise: #8fc3c7; /* Zweitschrift auf --navigation, 5,1:1 */
+	/*
+	 * Leiste (Themes-Editor): Navigation links am PC, Kopf und untere Leiste am
+	 * Handy. Meist ist sie --navigation; helle Themes („Klar“, „Kirchenjahr“)
+	 * machen nur die Leiste hell. --navigation selbst bleibt überall die dunkle
+	 * Farbe, auf der --navigation-text und --navigation-leise stehen.
+	 */
+	--leiste: var(--navigation);
+	--leiste-text: var(--navigation-text);
+	--leiste-leise: var(--navigation-leise);
+	--leiste-stark: #ffffff; /* Name, Fokusring */
+	--leiste-hover: rgba(255, 255, 255, 0.08);
+	--leiste-linie: rgba(255, 255, 255, 0.15);
+	--leiste-aktiv: var(--akzent-hell);
+	--leiste-aktiv-text: var(--navigation);
+	--leiste-marke: var(--hinweis); /* aktiver Punkt unten am Handy */
+	--leiste-rand: transparent; /* Rand zum Inhalt, nur helle Leisten */
 	--zweit-flaeche: var(--farbe-ocker-hell);
 	--zweit-text: var(--farbe-ocker-dunkel);
 	--zweit-akzent: var(--farbe-ocker);
@@ -213,6 +232,22 @@
 	--schatten-schwebend: 0 2px 6px rgb(11 74 80 / 0.08), 0 12px 28px rgb(11 74 80 / 0.14);
 	--schatten-ueberlagerung: 0 6px 16px rgb(11 74 80 / 0.1), 0 24px 60px rgb(11 74 80 / 0.22);
 
+	/*
+	 * Erkennungszeichen der Themes (Themes-Editor): Muster im Seitengrund,
+	 * Karten-Rand und -Schatten, Rahmen in der Karte, Streifen oben. Wald
+	 * braucht keins; `themes.css` setzt sie je Theme und wendet sie an.
+	 */
+	--muster-bild: none;
+	--muster-groesse: auto;
+	--muster-wiederholung: repeat;
+	--muster-position: 0 0;
+	--karte-rand: var(--farbe-linie);
+	--karte-randbreite: 1px;
+	--karte-schatten: none;
+	--karte-umriss: none;
+	--streifen: none;
+	--ueberschrift-form: none;
+
 	/* Abstände (B1 §4): Karten innen --abstand-4, Dialog --abstand-5 */
 	--abstand-1: 4px;
 	--abstand-2: 8px;
@@ -338,8 +373,15 @@ html,
 body {
 	margin: 0;
 	/* Seitenhimmel: oben der Ton der Tageszeit, nach unten in den Seitengrund. */
-	background: linear-gradient(to bottom, var(--himmel-ton) 0, var(--hintergrund) 420px)
-		var(--hintergrund) no-repeat;
+	background-color: var(--hintergrund);
+	/* Darüber das Muster des Themes (Wald: keins), z. B. Kartenraster oder Zeltplane. */
+	background-image:
+		var(--muster-bild), linear-gradient(to bottom, var(--himmel-ton) 0, var(--hintergrund) 420px);
+	background-size: var(--muster-groesse), auto;
+	background-repeat: var(--muster-wiederholung), no-repeat;
+	background-position:
+		var(--muster-position),
+		0 0;
 	color: var(--text);
 	font-family: var(--schrift-text);
 	font-size: 16px;

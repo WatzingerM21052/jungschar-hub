@@ -4,6 +4,8 @@
 	import '@fontsource/dm-sans/700.css';
 	import '@fontsource/dm-serif-display/400.css';
 	import '#lib/design/tokens.css';
+	import '#lib/design/themes.css';
+	import '#lib/darstellung/schriften.ts';
 	import { asset, resolve } from '$app/paths';
 	import { untrack } from 'svelte';
 	import { goto, onNavigate } from '$app/navigation';
@@ -20,6 +22,12 @@
 	import type { LayoutProps } from './$types';
 	import Feier from '#lib/components/Feier.svelte';
 	import { tageszeitAmDokument } from '#lib/tageszeitDokument.ts';
+	import {
+		theme,
+		themeAmDokument,
+		themeAnwenden,
+		themeEintrag
+	} from '#lib/darstellung/themes.svelte.ts';
 
 	let { children }: LayoutProps = $props();
 
@@ -27,6 +35,9 @@
 	$effect(() => pwaStarten());
 	// Paket 2 (Designplan 29.11.): Tageszeit am <html> für Seitenhimmel und Szenen.
 	$effect(() => tageszeitAmDokument());
+	// Themes-Editor (6.12.): gewähltes Farbkleid und Zeit des Kirchenjahrs am <html>.
+	$effect(() => themeAnwenden(theme()));
+	$effect(() => themeAmDokument());
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
@@ -94,7 +105,7 @@
 	<link rel="icon" type="image/png" href={asset('icons/favicon.png')} />
 	<link rel="apple-touch-icon" href={asset('icons/apple-touch-icon.png')} />
 	<link rel="manifest" href={asset('manifest.webmanifest')} />
-	<meta name="theme-color" content="#0b4a50" />
+	<meta name="theme-color" content={themeEintrag(theme()).leiste} />
 	<title>Jungschar-Hub</title>
 </svelte:head>
 

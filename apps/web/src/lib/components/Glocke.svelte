@@ -304,13 +304,13 @@
 		border: 0;
 		border-radius: var(--radius-knopf);
 		background: none;
-		color: var(--navigation-text);
+		color: var(--leiste-text);
 		cursor: pointer;
 	}
 	.glocke-knopf:hover,
 	.glocke-knopf:focus-visible,
 	.glocke-knopf[aria-expanded='true'] {
-		background: color-mix(in srgb, var(--navigation-text) 15%, transparent);
+		background: color-mix(in srgb, var(--leiste-text) 15%, transparent);
 	}
 	.glocke-knopf:focus-visible {
 		outline: 2px solid var(--akzent-text);
@@ -361,7 +361,7 @@
 		height: 9px;
 		border-radius: 50%;
 		background: var(--akzent);
-		box-shadow: 0 0 0 2px var(--navigation);
+		box-shadow: 0 0 0 2px var(--leiste);
 	}
 
 	/* Panel am PC, rechtsbündig unter der Glocke. */

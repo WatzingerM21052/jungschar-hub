@@ -23,7 +23,14 @@ const HUELLE = `${basis}/`;
  * Antwort ließe die ganze Installation scheitern. Jeder Seitenaufruf bekommt
  * die Hülle; sie unterscheidet sich von den Seiten nur durch Vorlade-Hinweise.
  */
-const dateien = [...immutable, ...assets].map((d) => mitBasis(basis, d.path));
+/*
+ * Schriften liegen als .woff2 und .woff vor (Themes-Editor 6.12.). Jeder
+ * Browser mit Service Worker kann woff2 und fragt das alte .woff nie an:
+ * Es bleibt aus dem Paket (spart etwa 600 KB).
+ */
+const dateien = [...immutable, ...assets]
+	.filter((d) => !d.path.endsWith('.woff'))
+	.map((d) => mitBasis(basis, d.path));
 const paket = new Set([...dateien, HUELLE]);
 
 self.addEventListener('install', (ereignis) => {

@@ -34,7 +34,8 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 2px;
-		background: var(--navigation);
+		background: var(--leiste);
+		border-top: 1px solid var(--leiste-rand);
 		padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 		z-index: 10;
 	}
@@ -47,7 +48,7 @@
 		gap: 2px;
 		min-height: 48px;
 		border-radius: var(--radius-knopf);
-		color: var(--navigation-text);
+		color: var(--leiste-text);
 		text-decoration: none;
 		font-size: 11px;
 		font-weight: 700;
@@ -57,7 +58,7 @@
 		position: relative;
 	}
 	a.aktiv {
-		color: var(--hinweis);
+		color: var(--leiste-marke);
 	}
 	/* Nicht nur über die Farbe: ein Strich zeigt den aktiven Punkt (WCAG 1.4.1). */
 	a.aktiv::before {
@@ -68,6 +69,6 @@
 		right: 28%;
 		height: 3px;
 		border-radius: 0 0 3px 3px;
-		background: var(--hinweis);
+		background: var(--leiste-marke);
 	}
 </style>
