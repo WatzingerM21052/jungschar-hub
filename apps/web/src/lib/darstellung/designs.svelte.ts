@@ -189,6 +189,22 @@ export const DESIGNS = {
 			}
 		]
 	},
+	anwesenheit: {
+		titel: 'Anwesenheit',
+		icon: 'check',
+		pfad: '/leitung',
+		fuer: 'leitung',
+		standard: 'kreis',
+		varianten: [
+			{ id: 'kreis', name: 'Sitzkreis', text: 'Jedes Kind ein Kissen auf dem Teppich.' },
+			{
+				id: 'garderobe',
+				name: 'Garderobe',
+				text: 'Namensschilder an Haken, farbig heißt da.'
+			},
+			{ id: 'feuer', name: 'Lagerfeuer', text: 'Wer da ist, sitzt im Feuerschein.' }
+		]
+	},
 	archiv: {
 		titel: 'Archiv',
 		icon: 'history',

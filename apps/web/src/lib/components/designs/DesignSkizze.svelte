@@ -749,6 +749,70 @@
 				{@render zeile(x + 8, y + 37, 54, false, 3)}
 			</g>
 		{/each}
+	{:else if schluessel === 'anwesenheit:kreis'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<circle class="ocker" cx="160" cy="100" r="88" opacity="0.35" />
+			<circle class="ocker" cx="160" cy="100" r="52" opacity="0.3" />
+		</g>
+		{#each Array.from({ length: 9 }, (_, i) => i) as i (i)}
+			{@const w = -Math.PI / 2 + (i / 9) * Math.PI * 2}
+			<g class="auf" style="--i:{i + 1}">
+				<rect
+					class={i % 3 === 2 ? 'karte' : 'akzent'}
+					x={160 + Math.cos(w) * 68 - 22}
+					y={100 + Math.sin(w) * 68 - 9}
+					width="44"
+					height="18"
+					rx="9"
+				/>
+			</g>
+		{/each}
+	{:else if schluessel === 'anwesenheit:garderobe'}
+		<rect class="grund" width="320" height="200" />
+		{#each [0, 1] as r (r)}
+			<g class="auf" style="--i:{r}">
+				<rect class="holz-dunkel" x="10" y={18 + r * 90} width="300" height="9" rx="3" />
+			</g>
+			{#each [0, 1, 2, 3, 4] as k (k)}
+				<g class="auf" style="--i:{r * 5 + k + 1}">
+					<rect class="griff-s" x={41 + k * 58} y={27 + r * 90} width="3" height="12" />
+					<rect
+						class={(r * 5 + k) % 4 === 3 ? 'papier-weiss' : 'warm-s'}
+						x={20 + k * 58}
+						y={38 + r * 90}
+						width="46"
+						height="44"
+						rx="6"
+						transform="rotate({k % 2 ? 2 : -2} {43 + k * 58} {38 + r * 90})"
+					/>
+				</g>
+			{/each}
+		{/each}
+	{:else if schluessel === 'anwesenheit:feuer'}
+		<rect class="nacht-s" width="320" height="200" />
+		<circle class="schein-s" cx="160" cy="108" r="78" />
+		{#each [[30, 20], [70, 12], [250, 18], [290, 34], [200, 8]] as [x, y], i (i)}
+			<circle class="stern-weiss" cx={x} cy={y} r="1.4" />
+		{/each}
+		<g class="auf" style="--i:0">
+			<path
+				class="flamme"
+				d="M160 80 C 170 96 180 104 175 118 C 172 126 166 130 160 130 C 153 130 146 126 145 118 C 142 106 154 100 155 90 C 157 96 159 98 160 80 Z"
+			/>
+		</g>
+		{#each Array.from({ length: 9 }, (_, i) => i) as i (i)}
+			{@const w = -Math.PI / 2 + (i / 9) * Math.PI * 2}
+			<g class="auf" style="--i:{i + 1}">
+				<ellipse
+					class={i % 3 === 2 ? 'kalt-s' : 'glut-s'}
+					cx={160 + Math.cos(w) * 92}
+					cy={108 + Math.sin(w) * 72}
+					rx="18"
+					ry="11"
+				/>
+			</g>
+		{/each}
 	{:else if schluessel === 'archiv:reiter'}
 		<rect class="grund" width="320" height="200" />
 		<g class="auf" style="--i:0">
@@ -1108,6 +1172,24 @@
 	}
 	.brett {
 		fill: #b98d58;
+	}
+	.warm-s {
+		fill: #c8611c;
+	}
+	.nacht-s {
+		fill: #133246;
+	}
+	.schein-s {
+		fill: #fda046;
+		opacity: 0.3;
+	}
+	.glut-s {
+		fill: #e9873a;
+	}
+	.kalt-s {
+		fill: #2b4656;
+		stroke: #4d6a78;
+		stroke-dasharray: 3 2;
 	}
 	.holz {
 		fill: #c9a26b;

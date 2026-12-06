@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -384,5 +385,37 @@ describe('Anwesenheit: Gruppenstunden und Arbeitsjahr', () => {
 		expect(links()).toHaveLength(alle.length - 11);
 		await knopf('Weniger anzeigen').click();
 		expect(links()).toHaveLength(3);
+	});
+});
+
+/* Designs (User 6.12.): Garderobe und Lagerfeuer, Abhaken bleibt gleich. */
+describe('Anwesenheit: Designs', () => {
+	afterEach(() => designsZuruecksetzen());
+
+	it('Garderobe: Schilder an Haken, Tippen hakt ab', async () => {
+		designSetzen('anwesenheit', 'garderobe');
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(kachel('Lena')).toBeVisible();
+		expect(document.querySelector('.garderobe .schilder')).not.toBeNull();
+		expect(document.querySelector('.teppich')).toBeNull();
+		await kachel('Lena').click();
+		await expect.element(kachel('Lena')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByText('1 von 9 da')).toBeVisible();
+	});
+
+	it('Garderobe auch bei großen Gruppen, mit Suche und höchstens 60 Schildern', async () => {
+		designSetzen('anwesenheit', 'garderobe');
+		auffuellen(100);
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(page.getByRole('searchbox')).toBeVisible();
+		expect(document.querySelectorAll('.schilder > li').length).toBeLessThanOrEqual(60);
+	});
+
+	it('Lagerfeuer: Kreis bei Nacht mit Feuer, darüber 18 Kinder Reihen', async () => {
+		designSetzen('anwesenheit', 'feuer');
+		render(Anwesenheit, { gruppe: fuechse() });
+		await expect.element(kachel('Lena')).toBeVisible();
+		expect(document.querySelector('.teppich.feuer .flamme')).not.toBeNull();
+		expect(kacheln()).toBe(9);
 	});
 });
