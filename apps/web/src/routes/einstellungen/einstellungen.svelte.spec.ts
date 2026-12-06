@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { design, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { meineMeldungen } from '#lib/demo/meldungenAktionen.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -83,5 +84,17 @@ describe('App installieren (P9e2)', () => {
 		await render(Einstellungen);
 		await expect.element(page.getByRole('heading', { name: 'App installieren' })).toBeVisible();
 		await expect.element(page.getByText(/funktioniert auch ohne Internet/)).toBeVisible();
+	});
+});
+
+describe('Designs (User 6.12.)', () => {
+	it('Neuigkeiten: Zeitleiste vorgewählt, andere Variante wählbar', async () => {
+		designsZuruecksetzen();
+		render(Einstellungen);
+		const gruppe = page.getByRole('group', { name: 'Neuigkeiten' });
+		await expect.element(gruppe.getByRole('radio', { name: /^Zeitleiste/ })).toBeChecked();
+		await gruppe.getByRole('radio', { name: /^Anschlagbrett/ }).click();
+		expect(design('neuigkeiten')).toBe('brett');
+		designsZuruecksetzen();
 	});
 });

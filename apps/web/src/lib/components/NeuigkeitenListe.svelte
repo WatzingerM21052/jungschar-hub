@@ -9,35 +9,30 @@
 </script>
 
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import InfoBrief from '#lib/components/neuigkeiten/InfoBrief.svelte';
+	import NeuigkeitEintrag from '#lib/components/neuigkeiten/NeuigkeitEintrag.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
+	import { gruppiert, monatTitel, stempel, wochenTitel } from '#lib/neuigkeiten/gruppieren.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
-	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo, demoJetzt, infoGelesen, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
+	import { demo, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { relativeZeit } from '#lib/meldungen.ts';
-	import {
-		NEUIGKEIT_TAGE,
-		neuigkeitArtText,
-		neuigkeitIcon,
-		type Neuigkeit
-	} from '#lib/neuigkeiten.ts';
+	import { NEUIGKEIT_TAGE, type Neuigkeit } from '#lib/neuigkeiten.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';
 
 	/*
 	 * Neuigkeiten und Infos in einer Liste (Paket 3, Vorschlag 30.11.):
 	 * Filter „Alle · Infos der Leitung · Aktionen · Alben“. Eingebunden in
 	 * `/neuigkeiten` (gemeinsamer Bereich) und `/mehr/infos` (Familienbereich,
-	 * Filter „Infos“ vorgewählt, ohne Umleitung: so bleiben Doppelrolle,
+	 * seit 6.12. ebenfalls „Alle“ vorgewählt, ohne Umleitung: so bleiben Doppelrolle,
 	 * Navigation und alte `#<id>`-Links unverändert).
 	 *
 	 * - „Alle“, „Aktionen“, „Alben“: die Neuigkeiten der letzten 30 Tage.
@@ -58,7 +53,6 @@
 	} = $props();
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const jetzt = demoJetzt();
 	const eltern = $derived(demo.rolle === 'eltern');
 	const leitung = $derived(demo.rolle === 'leitung');
 	// Paket 4 (30.11.): Die Leitung sieht die Infos an ihre Gruppen, ohne „Neu“-Marke.
@@ -75,11 +69,20 @@
 			: []
 	);
 
+	// Ungelesene Infos der Familie (nur „Gelesen“ zählt), als Zahl am Chip.
+	const ungelesenZahl = $derived(eltern ? infos.filter((i) => !infoIstGelesen(i.id)).length : 0);
 	// Ohne Infos (Jugendliche) gibt es den Filter nicht; ein vorgewählter fällt auf „Alle“.
 	const wirksam = $derived<NeuigkeitenFilter>(filter === 'infos' && !mitInfos ? 'alle' : filter);
 	const optionen = $derived([
 		{ id: 'alle' as const, label: 'Alle' },
-		...(mitInfos ? [{ id: 'infos' as const, label: 'Infos der Leitung' }] : []),
+		...(mitInfos
+			? [
+					{
+						id: 'infos' as const,
+						label: ungelesenZahl ? `Infos der Leitung · ${ungelesenZahl} neu` : 'Infos der Leitung'
+					}
+				]
+			: []),
 		{ id: 'aktionen' as const, label: 'Aktionen' },
 		{ id: 'alben' as const, label: 'Alben' }
 	] satisfies { id: NeuigkeitenFilter; label: string }[]);
@@ -142,22 +145,41 @@
 	});
 
 	// „#<id>“ (aus „Bitte erledigen“, Glocke, Startseite) öffnet die Info direkt.
+	// Liegt sie nicht in der Liste (älter als 30 Tage), wechselt der Filter auf „Infos“.
 	let offen = $state<string | null>(null);
 	let gesprungen: string | null = null;
 	$effect(() => {
 		const id = decodeURIComponent(location.hash.slice(1));
+		if (!id) return;
 		const stelle = zeilen.findIndex((z) => z.art === 'info' && z.info.id === id);
-		if (id && stelle >= 0) {
-			offen = id;
-			// Die Info kann auf einer späteren Seite liegen (nur beim ersten Mal hinspringen).
-			if (gesprungen !== id) {
-				gesprungen = id;
-				seite = Math.floor(stelle / PRO_SEITE);
-			}
-			if (eltern) infoGelesen(id);
-			tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+		if (stelle < 0) {
+			if (wirksam !== 'infos' && infos.some((i) => i.id === id)) waehlen('infos');
+			return;
 		}
+		offen = id;
+		// Die Info kann auf einer späteren Seite liegen (nur beim ersten Mal hinspringen).
+		if (gesprungen !== id) {
+			gesprungen = id;
+			seite = Math.floor(stelle / PRO_SEITE);
+		}
+		tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
 	});
+
+	// Design aus den Einstellungen (User 6.12.): Zeitleiste ist Standard.
+	const ansicht = $derived(design('neuigkeiten'));
+	const zeitVon = (z: Zeile) => (z.art === 'info' ? z.info.zeit : z.n.zeit);
+	const schluessel = (z: Zeile) => (z.art === 'info' ? `info:${z.info.id}` : z.n.id);
+	const wann = (z: Zeile) => datum.format(new Date(zeitVon(z)));
+	const langesDatum = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long'
+	});
+	// Erst das Neue: ungelesene Infos der Familie obenauf, der Rest nach Woche.
+	const neu = $derived(
+		eltern ? sichtbar.filter((z) => z.art === 'info' && !infoIstGelesen(z.info.id)) : []
+	);
+	const rest = $derived(sichtbar.filter((z) => !neu.includes(z)));
 </script>
 
 <SeitenKopf
@@ -171,55 +193,76 @@
 	<FilterChips bezeichnung="Zeigen" {optionen} bind:wert={() => wirksam, (f) => waehlen(f)} />
 </div>
 
-{#if zeilen.length === 0}
-	<Leer bild="lichtung" titel={leer.titel} text={leer.text} />
-{:else}
-	<ul class="liste">
-		{#each sichtbar as z (z.art === 'info' ? `info:${z.info.id}` : z.n.id)}
-			<li>
-				{#if z.art === 'info'}
-					{@const info = z.info}
-					<details
-						id={info.id}
-						open={offen === info.id}
-						ontoggle={(e) => {
-							if (eltern && (e.currentTarget as HTMLDetailsElement).open) infoGelesen(info.id);
-						}}
-					>
-						<summary class="eintrag">
-							<span class="art info" aria-hidden="true"
-								><Icon name={neuigkeitIcon.info} groesse={22} /></span
-							>
-							<span class="text">
-								<strong>{info.betreff}</strong>
-								<span class="meta"
-									>{gruppenMarke(info.gruppe)} · {datum.format(new Date(info.zeit))} · von {info.von}
-									{#if eltern && !infoIstGelesen(info.id)}<span class="neu">Neu</span>{/if}</span
-								>
-							</span>
-							<span class="pfeil klapp" aria-hidden="true"
-								><Icon name="chevron-down" groesse={18} /></span
-							>
-						</summary>
-						<p class="info-text">{info.text}</p>
-					</details>
-				{:else}
-					{@const n = z.n}
-					<a class="eintrag" href={resolve(n.pfad as '/')}>
-						<span class="art {n.art}" aria-hidden="true"
-							><Icon name={neuigkeitIcon[n.art]} groesse={22} /></span
-						>
-						<span class="text">
-							<strong>{n.titel}</strong>
-							<span>{n.unter}</span>
-							<span class="meta">{neuigkeitArtText[n.art]} · {relativeZeit(n.zeit, jetzt)}</span>
-						</span>
-						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse={18} /></span>
-					</a>
-				{/if}
-			</li>
+{#snippet eintrag(z: Zeile, form: 'karte' | 'zeile' | 'ticket' | 'foto')}
+	{#if z.art === 'info'}
+		<InfoBrief
+			info={z.info}
+			{eltern}
+			{leitung}
+			offen={offen === z.info.id}
+			form={form === 'ticket' || form === 'foto' ? 'zettel' : 'brief'}
+		/>
+	{:else}
+		<NeuigkeitEintrag
+			n={z.n}
+			form={z.n.art === 'album' && form === 'ticket' ? 'foto' : form}
+			wann={wann(z)}
+		/>
+	{/if}
+{/snippet}
+
+<div class="neuigkeiten">
+	{#if zeilen.length === 0}
+		<Leer bild="lichtung" titel={leer.titel} text={leer.text} />
+	{:else if ansicht === 'brett'}
+		<ul class="brett" aria-label="Neuigkeiten">
+			{#each sichtbar as z (schluessel(z))}
+				<li>{@render eintrag(z, 'ticket')}</li>
+			{/each}
+		</ul>
+	{:else if ansicht === 'neu-zuerst'}
+		{#if neu.length}
+			<section class="neu-block" aria-labelledby="neu-titel">
+				<h2 id="neu-titel" class="gruppen-titel gross">
+					Neu für euch <span class="zahl">{neu.length}</span>
+				</h2>
+				<ul class="stapel">
+					{#each neu as z (schluessel(z))}
+						<li>{@render eintrag(z, 'karte')}</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#each gruppiert(rest, (z) => wochenTitel(zeitVon(z), heute)) as g, i (i)}
+			<section class="woche" aria-label={g.titel}>
+				<h2 class="gruppen-titel">{g.titel}</h2>
+				<ul class="stapel">
+					{#each g.eintraege as z (schluessel(z))}
+						<li class:kasten={z.art !== 'info'}>{@render eintrag(z, 'zeile')}</li>
+					{/each}
+				</ul>
+			</section>
 		{/each}
-	</ul>
+	{:else}
+		{#each gruppiert(sichtbar, (z) => monatTitel(zeitVon(z), heute)) as g, i (i)}
+			<section class="monat" aria-label={g.titel}>
+				<h2 class="gruppen-titel">{g.titel}</h2>
+				<ol class="zeitleiste">
+					{#each g.eintraege as z (schluessel(z))}
+						{@const st = stempel(zeitVon(z))}
+						<li>
+							<time class="stempel" datetime={zeitVon(z).slice(0, 10)}
+								><span aria-hidden="true"><small>{st.tag}</small><b>{st.zahl}</b></span><span
+									class="unsichtbar">{langesDatum.format(new Date(zeitVon(z)))}</span
+								></time
+							>
+							<div class="karte-platz">{@render eintrag(z, 'karte')}</div>
+						</li>
+					{/each}
+				</ol>
+			</section>
+		{/each}
+	{/if}
 	{#if zeilen.length > PRO_SEITE}
 		<div class="blaettern">
 			<Blaettern
@@ -234,120 +277,167 @@
 			/>
 		</div>
 	{/if}
-{/if}
+</div>
 
 <style>
+	.neuigkeiten {
+		--papier-rand: #e3d6bd;
+		container: neuigkeiten / inline-size;
+		max-width: 820px;
+	}
+	.filter {
+		max-width: 820px;
+		margin-bottom: var(--abstand-3);
+	}
 	.blaettern {
 		margin-top: var(--abstand-4);
 	}
-	.filter {
-		max-width: 760px;
-		margin-bottom: var(--abstand-3);
-	}
-	.liste {
+	ul,
+	ol {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		max-width: 760px;
+	}
+	.gruppen-titel {
+		margin: 0 0 var(--abstand-2);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.gruppen-titel.gross {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		font-size: 17px;
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--text);
+	}
+	.zahl {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--radius-pille);
+		background: var(--hinweis);
+		color: var(--farbe-tinte);
+		font-size: 13px;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Zeitleiste: Datumsstempel links an einer gestrichelten Spur. */
+	.monat + .monat {
+		margin-top: var(--abstand-4);
+	}
+	.zeitleiste {
+		position: relative;
+		display: grid;
+		gap: var(--abstand-3);
+	}
+	.zeitleiste::before {
+		content: '';
+		position: absolute;
+		left: 31px;
+		top: 8px;
+		bottom: 8px;
+		border-left: 2px dashed var(--papier-rand);
+	}
+	.zeitleiste > li {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr);
+		gap: var(--abstand-3);
+		align-items: start;
+	}
+	.stempel {
+		position: relative;
+		width: 64px;
+		padding: 6px 0 7px;
+		border: 1px solid var(--papier-rand);
+		border-radius: 10px;
+		background: #fffdf8;
+		text-align: center;
+	}
+	.stempel small {
+		display: block;
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		color: var(--zweit-text);
+	}
+	.stempel b {
+		display: block;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 24px;
+		line-height: 1;
+	}
+	.karte-platz {
+		min-width: 0;
+	}
+	@container neuigkeiten (max-width: 520px) {
+		.zeitleiste::before {
+			left: 23px;
+		}
+		.zeitleiste > li {
+			grid-template-columns: 48px minmax(0, 1fr);
+			gap: var(--abstand-2);
+		}
+		.stempel {
+			width: 48px;
+		}
+		.stempel b {
+			font-size: 20px;
+		}
+	}
+
+	/* Erst das Neue */
+	.neu-block {
+		margin-bottom: var(--abstand-5);
+	}
+	.woche + .woche {
+		margin-top: var(--abstand-4);
+	}
+	.stapel {
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.kasten {
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		overflow: hidden;
 	}
-	.liste li + li {
-		border-top: 1px solid var(--farbe-linie);
+
+	/* Anschlagbrett: Pinnwand aus Kork, am PC zwei Spalten. */
+	.brett {
+		columns: 2 280px;
+		column-gap: var(--abstand-4);
+		padding: var(--abstand-4);
+		border: 1px solid #d7c6a6;
+		border-radius: var(--radius-gross);
+		background-color: #e9dcc3;
+		background-image: radial-gradient(rgba(110, 82, 38, 0.12) 1px, transparent 1.4px);
+		background-size: 9px 9px;
 	}
-	details {
-		scroll-margin-top: 80px;
+	.brett > li {
+		break-inside: avoid;
+		/* Platz für Pinnnadel und Klebestreifen, sonst bricht er in die Nachbarspalte. */
+		padding-top: 10px;
+		margin: 0 0 var(--abstand-2);
 	}
-	summary {
-		list-style: none;
-		cursor: pointer;
-	}
-	summary::-webkit-details-marker {
-		display: none;
-	}
-	.eintrag {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-height: 64px;
-		padding: var(--abstand-3) var(--abstand-4);
-		color: var(--text);
-		text-decoration: none;
-	}
-	.eintrag:hover,
-	.eintrag:focus-visible {
-		background: var(--farbe-petrol-50);
-	}
-	.eintrag:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: -3px;
-	}
-	.art {
-		width: 44px;
-		height: 44px;
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: var(--radius-mittel);
-		background: var(--akzent-hell);
-		color: var(--navigation);
-	}
-	.art.aktion {
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
-	}
-	.art.album {
-		background: var(--erfolg-flaeche);
-		color: var(--erfolg);
-	}
-	.text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		overflow-wrap: anywhere;
-	}
-	.text span {
-		font-size: var(--text-klein);
-		color: var(--text-leise);
-	}
-	.text .meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-1) var(--abstand-2);
-	}
-	.text .neu {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		padding: 2px var(--abstand-2);
-		border-radius: var(--radius-pille);
-		background: var(--hinweis);
-		color: var(--farbe-tinte);
-	}
-	.pfeil {
-		flex-shrink: 0;
-		display: flex;
-		color: var(--akzent);
-	}
-	.klapp {
-		transition: transform 0.15s ease;
-	}
-	details[open] .klapp {
-		transform: rotate(180deg);
-	}
-	.info-text {
-		margin: 0;
-		padding: 0 var(--abstand-4) var(--abstand-4) calc(var(--abstand-4) + 44px + var(--abstand-3));
-		line-height: 1.55;
-	}
-	@media (max-width: 599px) {
-		.info-text {
-			padding-left: var(--abstand-4);
+	@container neuigkeiten (max-width: 520px) {
+		.brett {
+			padding: var(--abstand-3);
 		}
 	}
 </style>

@@ -255,7 +255,7 @@ describe('meineMeldungen und Gelesen', () => {
 		);
 	});
 
-	it('Info gelesen in der Glocke gilt auf der Infos-Seite und bleibt als gelesen in der Liste', () => {
+	it('Info in der Glocke gelesen: Meldung ruhig, die Info selbst bleibt unbestätigt (User 6.12.)', () => {
 		// Eine frische Info: `i-1` (12.10.) ist an späteren Stichtagen älter als 30 Tage.
 		als('leitung');
 		const infoId = infoSenden(
@@ -267,7 +267,8 @@ describe('meineMeldungen und Gelesen', () => {
 		const info = meineMeldungen().find((m) => m.id === `info:${infoId}`)!;
 		expect(istUngelesen(info, gelesenListe())).toBe(true);
 		meldungGelesen(info.id);
-		expect(infoIstGelesen(info.id.slice('info:'.length))).toBe(true);
+		// Nur „Gelesen“ bei der Info zählt für den Lesestand der Leitung.
+		expect(infoIstGelesen(info.id.slice('info:'.length))).toBe(false);
 		const danach = meineMeldungen().find((m) => m.id === info.id)!;
 		expect(istUngelesen(danach, gelesenListe())).toBe(false);
 	});

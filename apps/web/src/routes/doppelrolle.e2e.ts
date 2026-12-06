@@ -253,7 +253,6 @@ test('Paket 3: Katrin öffnet „Neuigkeiten“ im Familienbereich und liest die
 		await hauptnavigation(page).getByRole('link', { name: 'Neuigkeiten', exact: true }).click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
-	await expect(page.getByRole('radio', { name: 'Infos der Leitung' })).toBeChecked();
-	await page.getByText('Laternen für das Martinsfest').click();
+	await expect(page.getByRole('radio', { name: 'Alle' })).toBeChecked();
 	await expect(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
 });

@@ -294,6 +294,15 @@ function startzustand() {
 		 */
 		gelesenJe: {} as Record<string, string[]>,
 		/**
+		 * Lesebestätigung der Infos (User 6.12.): je Info die Elternkonten, die
+		 * „Gelesen“ getippt haben, mit Zeitpunkt. Nur der Knopf zählt, nicht das
+		 * Öffnen und nicht die Glocke. Die Leitung sieht daraus „x von y Familien“.
+		 * Für die Testversion haben zwei Füchse-Familien die Laternen-Info gelesen.
+		 */
+		infoBestaetigt: {
+			'i-1': { 'k-familie-pichler': jetzt, 'k-familie-moser': jetzt }
+		} as Record<string, Record<string, string>>,
+		/**
 		 * P9e: Erinnerungen an Mini-Dienste je Benutzerkonto (Schlüssel
 		 * `meineKennung()`). Fehlt ein Eintrag, sind beide an.
 		 */
@@ -1084,20 +1093,65 @@ export function gelesenMerken(ids: string[]): void {
 	for (const id of ids) if (!liste.includes(id)) liste.push(id);
 }
 
-/** Gelesene Info-IDs des angemeldeten Benutzerkontos (ohne Präfix `info:`). */
-export function gelesenInfos(): string[] {
-	return (demo.gelesenJe[meineKennung()] ?? [])
-		.filter((id) => id.startsWith('info:'))
-		.map((id) => id.slice('info:'.length));
+/**
+ * Elternkonto, für das „Gelesen“ gilt: das angemeldete Familienkonto, bei
+ * einer Leitungsperson, die zugleich Elternteil ist, ihr Elternkonto (nicht
+ * die Personen-ID, sonst fehlte die Bestätigung bei der Familie).
+ */
+export function familienKonto(): string | undefined {
+	if (demo.hauptrolle === 'leitung') return elternKontoVon(demo.ichId, demo.konten)?.id;
+	return demo.kontoId ?? undefined;
 }
 
-/** Familie hat eine Info geöffnet: Sie gilt als gelesen (Spez. §3.5), je Benutzerkonto. */
+/**
+ * Gelesene Info-IDs der eigenen Familie: nur, was mit „Gelesen“ bestätigt ist
+ * (User 6.12.). Gilt überall gleich: Neu-Marke, „Bitte erledigen“, Mein Bereich.
+ */
+export function gelesenInfos(): string[] {
+	const konto = familienKonto();
+	if (!konto) return [];
+	return Object.entries(demo.infoBestaetigt)
+		.filter(([, wer]) => konto in wer)
+		.map(([id]) => id);
+}
+
+/** „Gelesen“ getippt: gilt für die ganze Familie, die Glocke-Meldung gilt mit als gelesen. */
 export function infoGelesen(infoId: string): void {
+	const konto = familienKonto();
+	if (!konto) return;
+	if (!demo.infoBestaetigt[infoId]) demo.infoBestaetigt[infoId] = {};
+	demo.infoBestaetigt[infoId][konto] = lokalIso(demoJetzt());
 	gelesenMerken([`info:${infoId}`]);
+}
+
+/** „Rückgängig“ nach „Gelesen“. */
+export function infoGelesenZuruecknehmen(infoId: string): void {
+	const konto = familienKonto();
+	const wer = demo.infoBestaetigt[infoId];
+	if (konto && wer && konto in wer) delete wer[konto];
 }
 
 export function infoIstGelesen(infoId: string): boolean {
 	return gelesenInfos().includes(infoId);
+}
+
+/**
+ * Lesestand einer Info für die Leitung: alle Elternkonten mit mindestens einem
+ * Kind in der Gruppe der Info, aufgeteilt in gelesen und offen (nach Name).
+ */
+export function infoLesestand(info: GruppenInfo): { gelesen: Konto[]; offen: Konto[] } {
+	const wer = demo.infoBestaetigt[info.id] ?? {};
+	const familien = demo.konten
+		.filter(
+			(k) =>
+				k.art === 'eltern' &&
+				demo.kinder.some((c) => c.eltern.includes(k.id) && c.gruppen.includes(info.gruppe))
+		)
+		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+	return {
+		gelesen: familien.filter((k) => k.id in wer),
+		offen: familien.filter((k) => !(k.id in wer))
+	};
 }
 
 /**
