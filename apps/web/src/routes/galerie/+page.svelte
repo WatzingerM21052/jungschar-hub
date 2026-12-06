@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { SICHT_ICON } from '#lib/components/galerie/sichtbarkeit.ts';
@@ -59,6 +60,12 @@
 	// Steht nur ein Album da, wartet daneben ein Platz für die nächste Aktion.
 	const naechste = $derived(naechsteAktion(aktionen, demoStichtag(tagSchluessel(new Date()))));
 	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}, Kompass für „${sichtbarkeitKurz('oeffentlich')}“.`;
+	/*
+	 * Design „Pinnwand“ (Entwurfsrunde 30.11., wählbar seit 6.12.): die Alben
+	 * eines Jahres als Polaroids auf einer Korkwand. Standard bleibt das
+	 * Fotoalbum mit Stapeln.
+	 */
+	const pinnwand = $derived(design('galerie') === 'pinnwand');
 </script>
 
 <svelte:head><title>Galerie · Jungschar-Hub</title></svelte:head>
@@ -107,7 +114,8 @@
 		>
 	</div>
 
-	<div class={['bereich', { einzeln: imJahr.length === 1 }]}>
+	<div class={['bereich', { einzeln: imJahr.length === 1 && !pinnwand, pinnwand }]}>
+		{#if pinnwand}<span class="kork-jahr" aria-hidden="true">{jahr}</span>{/if}
 		<ul class="alben">
 			{#each imJahr as a, i (a.id)}
 				<li class="album" style:--i={i}>
@@ -401,5 +409,98 @@
 		padding-top: var(--abstand-5);
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+	}
+	/* Pinnwand: Korkwand, je Album ein Polaroid mit Klebestreifen. */
+	.pinnwand {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4) var(--abstand-5) var(--abstand-6);
+		border-radius: var(--radius-gross);
+		background: #c99d64 radial-gradient(rgb(110 82 38 / 0.25) 1px, transparent 1.5px) 0 0 / 9px 9px;
+		box-shadow: inset 0 0 0 6px #a77b45;
+	}
+	.kork-jahr {
+		font-family: var(--schrift-anzeige);
+		font-size: 1.6rem;
+		color: #fff;
+		text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+	}
+	.pinnwand .alben {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+		gap: var(--abstand-6) var(--abstand-5);
+		padding-top: var(--abstand-2);
+	}
+	.pinnwand .album {
+		gap: 0;
+		padding: 8px 8px 12px;
+		background: #fff;
+		box-shadow: 0 6px 12px rgb(0 0 0 / 0.22);
+		rotate: -2.5deg;
+	}
+	.pinnwand .album:nth-child(even) {
+		rotate: 2deg;
+	}
+	.pinnwand .album:nth-child(3n) {
+		rotate: -1deg;
+	}
+	.pinnwand .album::before {
+		content: '';
+		position: absolute;
+		z-index: 2;
+		top: -9px;
+		left: 50%;
+		width: 60px;
+		height: 18px;
+		margin-left: -30px;
+		background: rgb(255 255 255 / 0.6);
+		rotate: -3deg;
+	}
+	.pinnwand .stapel {
+		margin: 0;
+	}
+	.pinnwand .stapel::before,
+	.pinnwand .stapel::after {
+		display: none;
+	}
+	.pinnwand .cover {
+		aspect-ratio: 1;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.pinnwand .album:hover {
+		box-shadow:
+			0 0 0 3px var(--farbe-petrol-100),
+			0 6px 12px rgb(0 0 0 / 0.22);
+	}
+	.pinnwand .text {
+		padding: var(--abstand-2) 2px 0;
+	}
+	.pinnwand h2 {
+		font-family: 'Segoe Print', 'Bradley Hand', var(--schrift-anzeige);
+		font-size: 1rem;
+	}
+	.pinnwand p {
+		font-size: 12px;
+	}
+	.pinnwand .bald {
+		align-self: flex-start;
+		max-width: 260px;
+		margin-top: var(--abstand-3);
+		border: 0;
+		border-radius: 2px;
+		background: #fffdf6 repeating-linear-gradient(transparent 0 21px, #eadfc6 21px 22px);
+		box-shadow: 0 8px 18px rgb(0 0 0 / 0.18);
+		rotate: 1.5deg;
+	}
+	@media (max-width: 559px) {
+		.pinnwand {
+			padding: var(--abstand-3) var(--abstand-3) var(--abstand-5);
+		}
+		.pinnwand .alben {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--abstand-5) var(--abstand-3);
+		}
 	}
 </style>

@@ -36,7 +36,8 @@
 		seit,
 		abzeichen,
 		termine,
-		stempel
+		stempel,
+		form = 'kombi'
 	}: {
 		id: string;
 		name: string;
@@ -53,6 +54,11 @@
 		termine: KalenderTermin[];
 		/** `null`: entscheidet selbst (volljährig mit eigenem Konto). */
 		stempel: Stempel[] | null;
+		/**
+		 * `kombi` (Standard, C4 + C5) oder `original` (C1, wählbar seit 6.12.):
+		 * ohne Pass-Reihe, der nächste Termin als Band „Nächstes“.
+		 */
+		form?: 'kombi' | 'original';
 	} = $props();
 
 	const kopfId = $props.id();
@@ -84,7 +90,7 @@
 	const uhrzeit = (start: string) => (start.length > 10 ? start.slice(11, 16) : '');
 </script>
 
-<article class="ausweis" aria-labelledby={kopfId}>
+<article class={['ausweis', form]} aria-labelledby={kopfId}>
 	<div class="innen">
 		<div class="bild">
 			<div class="szene breit"><AusweisSzene art={szene} ausschnitt="0 30 240 240" /></div>
@@ -153,7 +159,9 @@
 					</ul>
 				</section>
 				<section class="termine" aria-label="Nächste Termine">
-					<h3 class="eti nur-schmal-versteckt">Nächste Termine</h3>
+					<h3 class="eti nur-schmal-versteckt">
+						{form === 'original' ? 'Nächstes' : 'Nächste Termine'}
+					</h3>
 					{#if termine.length}
 						<ul>
 							{#each termine as t (t.id)}
@@ -631,5 +639,37 @@
 		.oeffnen {
 			align-self: flex-start;
 		}
+	}
+	/* C1 „Original“: ohne Pass-Reihe, ein Termin als Band. */
+	.original .pass {
+		display: none;
+	}
+	.original .unten {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.original .termine {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3);
+		border: 0;
+		border-radius: var(--radius-klein);
+		background: #f3efe4;
+	}
+	.original .termine h3 {
+		position: static;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+		flex: none;
+		color: var(--goldbraun);
+	}
+	.original .termine ul {
+		flex: 1;
+		min-width: 0;
+	}
+	.original .termine li + li {
+		display: none;
 	}
 </style>

@@ -10,6 +10,7 @@
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { allergene } from '#lib/allergene.ts';
 	import {
 		aktionen,
@@ -40,9 +41,13 @@
 	 * Variante A „Leitstand“ (User 5.12., Entwurf PdeJQporpQHPJ8SFdx6784):
 	 * links alle Aktionen, kommend und Archiv getrennt, mit Suche und Blättern
 	 * (jede Größe passt); rechts die gewählte mit den Reitern Anmeldeliste und
-	 * Küche. B „Aktionsbühne“ und C „Tagesblatt“ später in „Designs selbst
-	 * gestalten“.
+	 * Küche. Seit 6.12. unter Einstellungen → Designs wählbar:
+	 * - B „Aktionsbühne“: Aktion und Archiv oben im Band wählbar, Ring mit den
+	 *   Plätzen, darunter Anmeldeliste und Küchenzettel nebeneinander
+	 * - C „Tagesblatt“: wie ein ausgedrucktes Blatt, Liste als Tabelle, der
+	 *   Küchenzettel mit Klebestreifen daneben, mit „Drucken“
 	 */
+	const form = $derived(design('anmeldungen'));
 	const nachBeginn = (a: AktionDetail) => aktionBeginn(a.id) ?? a.anmeldeschluss;
 	const kommende = $derived(
 		aktionen
@@ -239,7 +244,7 @@
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
 
-<div class="leitstand">
+<div class="leitstand form-{form}">
 	<aside class="aktionen" class:offen={auswahlOffen} aria-labelledby="aktionen-titel">
 		<button
 			type="button"
@@ -339,6 +344,20 @@
 				</div>
 			</div>
 			<div class="kopf-zahlen">
+				{#if form === 'buehne'}
+					{@const anteil = Math.min(1, aktion.angemeldet / Math.max(1, aktion.plaetze))}
+					<svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+						<circle class="ring-grund" cx="32" cy="32" r="26" />
+						<circle
+							class="ring-wert"
+							cx="32"
+							cy="32"
+							r="26"
+							stroke-dasharray="{163.4 * anteil} 163.4"
+							transform="rotate(-90 32 32)"
+						/>
+					</svg>
+				{/if}
 				<div class="plaetze">
 					<span class="gross">{aktion.angemeldet}</span><span class="leise">
 						von {aktion.plaetze} Plätzen</span
@@ -356,179 +375,215 @@
 						: 'Anmeldung bis'}
 					{aktion.anmeldeschlussText}
 				</p>
+				{#if form === 'tagesblatt'}
+					<button type="button" class="zweit drucken" onclick={() => window.print()}
+						><Icon name="printer" groesse={16} />Drucken</button
+					>
+				{/if}
 				<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
 					>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
 				>
 			</div>
 		</section>
 
-		<div class="reiter">
-			<Umschalter
-				bezeichnung="Ansicht"
-				optionen={[
-					{ id: 'liste', label: `Anmeldeliste · ${liste.length}` },
-					{ id: 'kueche', label: 'Küche' }
-				]}
-				bind:wert={reiter}
-			/>
-		</div>
+		{#if form === 'leitstand'}<div class="reiter">
+				<Umschalter
+					bezeichnung="Ansicht"
+					optionen={[
+						{ id: 'liste', label: `Anmeldeliste · ${liste.length}` },
+						{ id: 'kueche', label: 'Küche' }
+					]}
+					bind:wert={reiter}
+				/>
+			</div>{/if}
 
-		{#if reiter === 'liste'}
-			<section class="feld-karte" aria-labelledby="liste-titel">
-				<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
-				<div class="filter">
-					{#if liste.length > 0}
-						<div class="suche liste-suche">
-							<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
-							<Icon name="search" groesse={18} />
-							<input
-								id="a-suche"
-								type="search"
-								placeholder="Name oder Gruppe"
-								autocomplete="off"
-								bind:value={suche}
-							/>
-						</div>
-					{/if}
-					<div class="chips" role="group" aria-label="Platz">
-						{#each [{ id: 'alle', text: `Alle ${liste.length}` }, { id: 'angemeldet', text: `Fix ${zahl('angemeldet')}` }, { id: 'warteliste', text: `Warteliste ${zahl('warteliste')}` }] as c (c.id)}
-							<button
-								type="button"
-								class="chip"
-								aria-pressed={platzFilter === c.id}
-								onclick={() => (platzFilter = c.id as 'alle' | PlatzStatus)}>{c.text}</button
-							>
-						{/each}
-					</div>
-					{#if gruppen.length > 1}
-						<label class="gruppe-wahl">
-							<span class="unsichtbar">Gruppe</span>
-							<select bind:value={gruppeFilter}>
-								<option value="">Alle Gruppen</option>
-								{#each gruppen as g (g)}<option value={g}>{gruppenMarke(g)}</option>{/each}
-							</select>
-						</label>
-					{/if}
-					{#if liste.length > 1}
-						<label class="gruppe-wahl">
-							<span class="unsichtbar">Sortieren</span>
-							<select bind:value={sortierung}>
-								<option value="anmeldung">Nach Anmeldung</option>
-								<option value="gruppe">Nach Gruppe</option>
-								<option value="name">Nach Name</option>
-							</select>
-						</label>
-					{/if}
-				</div>
-				<p class="unsichtbar" aria-live="polite">
-					{#if suche.trim() || platzFilter !== 'alle' || gruppeFilter}{treffer.length} von {liste.length}
-						Anmeldungen{/if}
-				</p>
-				{#if treffer.length === 0}
-					<p class="leise keine">
-						{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Niemand passt zum Filter.'}
-					</p>
-				{:else}
-					<ul class="liste">
-						{#each zeilen as k (k.id)}
-							<li>
+		<div class="spalten">
+			{#if form !== 'leitstand' || reiter === 'liste'}
+				<section class="feld-karte" aria-labelledby="liste-titel">
+					<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
+					<div class="filter">
+						{#if liste.length > 0}
+							<div class="suche liste-suche">
+								<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
+								<Icon name="search" groesse={18} />
+								<input
+									id="a-suche"
+									type="search"
+									placeholder="Name oder Gruppe"
+									autocomplete="off"
+									bind:value={suche}
+								/>
+							</div>
+						{/if}
+						<div class="chips" role="group" aria-label="Platz">
+							{#each [{ id: 'alle', text: `Alle ${liste.length}` }, { id: 'angemeldet', text: `Fix ${zahl('angemeldet')}` }, { id: 'warteliste', text: `Warteliste ${zahl('warteliste')}` }] as c (c.id)}
 								<button
 									type="button"
-									class="zeile"
-									id="anmeldung-{k.id}"
-									aria-haspopup="dialog"
-									onclick={() => (offenId = k.id)}
+									class="chip"
+									aria-pressed={platzFilter === c.id}
+									onclick={() => (platzFilter = c.id as 'alle' | PlatzStatus)}>{c.text}</button
 								>
-									<span class={['platz', k.status]} title={platzText[k.status]}>
-										<Icon
-											name={k.status === 'angemeldet' ? 'circle-check' : 'clock'}
-											groesse={18}
-										/>
-									</span>
-									<span class="name">{namen.get(k.id)}</span>
-									<span class="marke">{gruppenMarke(k.gruppe)}</span>
-									<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
-									<span class="pfeil" aria-hidden="true"
-										><Icon name="chevron-right" groesse={18} /></span
-									>
-								</button>
-							</li>
-						{/each}
-					</ul>
-					{#if treffer.length > ZEILEN_JE_SEITE}
-						<Blaettern
-							seite={listeSeite}
-							proSeite={ZEILEN_JE_SEITE}
-							gesamt={treffer.length}
-							was="Anmeldungen"
-							onseite={(n) => (listeSeite = n)}
-						/>
-					{/if}
-				{/if}
-				<div class="fuss">
-					<button type="button" class="zweit" disabled>Als PDF exportieren</button>
-					<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
-				</div>
-			</section>
-		{:else}
-			<section class="feld-karte kueche" aria-labelledby="kueche-titel">
-				<h2 class="abschnitt" id="kueche-titel">Küchenübersicht</h2>
-				<h3>Ernährung</h3>
-				<ul class="kacheln">
-					<li><strong>{ernaehrung.alles}</strong>isst alles</li>
-					<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
-					<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
-				</ul>
-
-				<div class="titelzeile">
-					<h3>Allergien und Unverträglichkeiten</h3>
-					<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
-					<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
-						<dl class="codes">
-							{#each allergene as a (a.id)}
-								<div>
-									<dt>{a.id}</dt>
-									<dd>{a.name}</dd>
-								</div>
 							{/each}
-						</dl>
-					</Erklaerung>
-				</div>
-				{#if allergieZeilen.length === 0}
-					<p class="leise">Keine Allergien angegeben.</p>
-				{:else}
-					<table>
-						<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
-						<thead>
-							<tr>
-								<th scope="col">Allergen</th>
-								<th scope="col" class="zahl">Kinder</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each allergieZeilen as z (z.id)}
-								<tr>
-									<td><span class="code">{z.id}</span> {z.name}</td>
-									<td class="zahl">{z.anzahl}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{/if}
-				<p class="leise">{ohne} Kinder ohne Allergien.</p>
-
-				{#if allergieZeilen.length > 0}
-					<div class="fuss">
-						<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
-							><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
-						>
-						<p class="leise klein">
-							Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
-						</p>
+						</div>
+						{#if gruppen.length > 1}
+							<label class="gruppe-wahl">
+								<span class="unsichtbar">Gruppe</span>
+								<select bind:value={gruppeFilter}>
+									<option value="">Alle Gruppen</option>
+									{#each gruppen as g (g)}<option value={g}>{gruppenMarke(g)}</option>{/each}
+								</select>
+							</label>
+						{/if}
+						{#if liste.length > 1}
+							<label class="gruppe-wahl">
+								<span class="unsichtbar">Sortieren</span>
+								<select bind:value={sortierung}>
+									<option value="anmeldung">Nach Anmeldung</option>
+									<option value="gruppe">Nach Gruppe</option>
+									<option value="name">Nach Name</option>
+								</select>
+							</label>
+						{/if}
 					</div>
-				{/if}
-			</section>
-		{/if}
+					<p class="unsichtbar" aria-live="polite">
+						{#if suche.trim() || platzFilter !== 'alle' || gruppeFilter}{treffer.length} von {liste.length}
+							Anmeldungen{/if}
+					</p>
+					{#if treffer.length === 0}
+						<p class="leise keine">
+							{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Niemand passt zum Filter.'}
+						</p>
+					{:else}
+						{#if form === 'tagesblatt'}
+							<div class="kopfzeile" aria-hidden="true">
+								<span>Name</span><span>Gruppe</span><span>Platz</span>
+							</div>
+						{/if}
+						<ul class="liste">
+							{#each zeilen as k (k.id)}
+								<li>
+									<button
+										type="button"
+										class="zeile"
+										id="anmeldung-{k.id}"
+										aria-haspopup="dialog"
+										onclick={() => (offenId = k.id)}
+									>
+										<span class={['platz', k.status]} title={platzText[k.status]}>
+											<Icon
+												name={k.status === 'angemeldet' ? 'circle-check' : 'clock'}
+												groesse={18}
+											/>
+										</span>
+										<span class="name">{namen.get(k.id)}</span>
+										<span class="marke">{gruppenMarke(k.gruppe)}</span>
+										<span class={['platz-text', k.status]} aria-hidden="true"
+											>{k.status === 'angemeldet' ? 'fix' : 'Warteliste'}</span
+										>
+										<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
+										<span class="pfeil" aria-hidden="true"
+											><Icon name="chevron-right" groesse={18} /></span
+										>
+									</button>
+								</li>
+							{/each}
+						</ul>
+						{#if treffer.length > ZEILEN_JE_SEITE}
+							<Blaettern
+								seite={listeSeite}
+								proSeite={ZEILEN_JE_SEITE}
+								gesamt={treffer.length}
+								was="Anmeldungen"
+								onseite={(n) => (listeSeite = n)}
+							/>
+						{/if}
+					{/if}
+					<div class="fuss">
+						<button type="button" class="zweit" disabled>Als PDF exportieren</button>
+						<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
+					</div>
+				</section>
+			{/if}
+			{#if form !== 'leitstand' || reiter === 'kueche'}
+				<section class="feld-karte kueche" aria-labelledby="kueche-titel">
+					{#if form === 'tagesblatt'}<span class="klebe" aria-hidden="true"></span>{/if}
+					<h2 class="abschnitt" id="kueche-titel">
+						{form === 'leitstand'
+							? 'Küchenübersicht'
+							: form === 'buehne'
+								? 'Küchenzettel'
+								: `Für ${liste.length} ${liste.length === 1 ? 'Kind' : 'Kinder'} kochen`}
+					</h2>
+					<h3>Ernährung</h3>
+					<ul class="kacheln">
+						<li><strong>{ernaehrung.alles}</strong>isst alles</li>
+						<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
+						<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
+					</ul>
+
+					<div class="titelzeile">
+						<h3>Allergien und Unverträglichkeiten</h3>
+						<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
+						<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
+							<dl class="codes">
+								{#each allergene as a (a.id)}
+									<div>
+										<dt>{a.id}</dt>
+										<dd>{a.name}</dd>
+									</div>
+								{/each}
+							</dl>
+						</Erklaerung>
+					</div>
+					{#if allergieZeilen.length === 0}
+						<p class="leise">Keine Allergien angegeben.</p>
+					{:else if form === 'buehne'}
+						<ul class="allergen-kacheln">
+							{#each allergieZeilen as z (z.id)}
+								<li>
+									<span class="code">{z.id}</span><span>{z.name}</span><strong>{z.anzahl}</strong>
+								</li>
+							{/each}
+						</ul>
+					{:else if form === 'tagesblatt'}
+						<p class="achtung">
+							<strong class="etikett">Achtung bei</strong>
+							{#each allergieZeilen as z, i (z.id)}{i ? ' · ' : ''}{z.name} <b>{z.anzahl}</b>{/each}
+						</p>
+					{:else}
+						<table>
+							<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
+							<thead>
+								<tr>
+									<th scope="col">Allergen</th>
+									<th scope="col" class="zahl">Kinder</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each allergieZeilen as z (z.id)}
+									<tr>
+										<td><span class="code">{z.id}</span> {z.name}</td>
+										<td class="zahl">{z.anzahl}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
+					<p class="leise">{ohne} Kinder ohne Allergien.</p>
+
+					{#if allergieZeilen.length > 0}
+						<div class="fuss">
+							<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
+								><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
+							>
+							<p class="leise klein">
+								Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
+							</p>
+						</div>
+					{/if}
+				</section>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -1211,5 +1266,302 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
+	}
+
+	/*
+	 * B „Aktionsbühne“ und C „Tagesblatt“ (User 5.12., wählbar seit 6.12.):
+	 * eine Spalte, die Aktion wählt man oben (Knopf klappt die Liste auf),
+	 * Anmeldeliste und Küche stehen nebeneinander statt in Reitern.
+	 */
+	.leitstand.form-buehne,
+	.leitstand.form-tagesblatt {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.form-buehne .aktionen,
+	.form-tagesblatt .aktionen {
+		position: static;
+	}
+	.form-buehne .auswahl-knopf,
+	.form-tagesblatt .auswahl-knopf {
+		display: flex;
+	}
+	.form-buehne .aktionen:not(.offen) .aktionen-inhalt,
+	.form-tagesblatt .aktionen:not(.offen) .aktionen-inhalt {
+		display: none;
+	}
+	.form-buehne .aktionen.offen .aktionen-inhalt,
+	.form-tagesblatt .aktionen.offen .aktionen-inhalt {
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.spalten {
+		display: grid;
+		gap: var(--abstand-4);
+		align-items: start;
+	}
+	@media (min-width: 960px) {
+		.form-buehne .spalten {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		}
+		.form-tagesblatt .spalten {
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+			gap: var(--abstand-6, 32px);
+		}
+	}
+	.platz-text {
+		display: none;
+	}
+	.ring,
+	.drucken {
+		display: none;
+	}
+
+	/* B: Band in Petrol, Bild links, Ring mit den Plätzen rechts. */
+	.form-buehne .kopf {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr) auto;
+		background: linear-gradient(120deg, #0b4a50, #13606a);
+		border: none;
+		color: #fff;
+	}
+	.form-buehne .banner {
+		display: contents;
+	}
+	.form-buehne .banner :global(.aktionsbild) {
+		height: 100%;
+		min-height: 168px;
+	}
+	.form-buehne .banner-text {
+		position: static;
+		justify-content: center;
+		padding: var(--abstand-4) var(--abstand-5);
+		background: none;
+		text-shadow: none;
+	}
+	.form-buehne .kopf-zahlen {
+		grid-template-columns: auto auto;
+		align-content: center;
+		justify-items: start;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-4) var(--abstand-5);
+	}
+	.form-buehne .ring {
+		display: block;
+		width: 64px;
+		height: 64px;
+		grid-row: span 2;
+	}
+	.ring-grund,
+	.ring-wert {
+		fill: none;
+		stroke-width: 8;
+	}
+	.ring-grund {
+		stroke: rgba(255, 255, 255, 0.2);
+	}
+	.ring-wert {
+		stroke: #f4c97a;
+		stroke-linecap: round;
+	}
+	.form-buehne .kopf-balken {
+		display: none;
+	}
+	.form-buehne .kopf .leise {
+		color: rgba(255, 255, 255, 0.88);
+	}
+	.form-buehne .frist,
+	.form-buehne .familien {
+		grid-column: 1 / -1;
+		justify-self: start;
+		color: #fff;
+	}
+	.form-buehne .kueche {
+		background: #fffdf8;
+		border-color: #e3d6bd;
+	}
+	.form-buehne .kacheln li {
+		padding-block: var(--abstand-3);
+	}
+	.form-buehne .kacheln strong {
+		font-size: 2.1rem;
+	}
+	.allergen-kacheln {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+		gap: var(--abstand-2);
+	}
+	.allergen-kacheln li {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1px solid #efe6d3;
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		font-size: 14px;
+	}
+	.allergen-kacheln .code {
+		width: 26px;
+		height: 26px;
+		display: grid;
+		place-items: center;
+		border-radius: 8px;
+		background: #f1e7d2;
+		color: #6e5226;
+	}
+	@media (max-width: 759px) {
+		.form-buehne .kopf {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.form-buehne .banner :global(.aktionsbild) {
+			min-height: 0;
+			height: 120px;
+		}
+	}
+
+	/* C: ruhig wie ein ausgedrucktes Blatt. */
+	.form-tagesblatt .kopf {
+		background: #fffdf8;
+		border-color: #e3d6bd;
+		border-radius: 6px;
+	}
+	.form-tagesblatt .banner {
+		height: auto;
+	}
+	.form-tagesblatt .banner :global(.aktionsbild) {
+		display: none;
+	}
+	.form-tagesblatt .banner-text {
+		position: static;
+		padding: var(--abstand-5) var(--abstand-5) var(--abstand-3);
+		background: none;
+		color: var(--text);
+		text-shadow: none;
+		border-bottom: 2px solid var(--text);
+		margin: 0 var(--abstand-5);
+		padding-inline: 0;
+	}
+	.form-tagesblatt .banner-text h2 {
+		color: var(--text);
+	}
+	.form-tagesblatt .banner-status {
+		background: var(--hintergrund);
+	}
+	.form-tagesblatt .kopf-balken {
+		display: none;
+	}
+	.form-tagesblatt .kopf-zahlen {
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	}
+	.form-tagesblatt .drucken {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.form-tagesblatt .feld-karte {
+		background: #fffdf8;
+		border-color: #e3d6bd;
+		border-radius: 6px;
+		box-shadow: 0 18px 40px rgba(21, 40, 42, 0.1);
+	}
+	.form-tagesblatt .kueche {
+		position: relative;
+		rotate: 0.6deg;
+	}
+	.form-tagesblatt .kacheln {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+	.form-tagesblatt .kacheln li {
+		flex-direction: row;
+		align-items: baseline;
+		justify-content: flex-start;
+		gap: var(--abstand-3);
+		padding: var(--abstand-2) 0;
+		border-radius: 0;
+		background: none;
+		border-bottom: 1px solid #efe6d3;
+	}
+	.klebe {
+		position: absolute;
+		top: -12px;
+		left: 50%;
+		width: 110px;
+		height: 24px;
+		margin-left: -55px;
+		background: rgba(161, 125, 73, 0.28);
+		rotate: -2deg;
+	}
+	.kopfzeile,
+	.form-tagesblatt .zeile {
+		grid-template-columns: minmax(0, 1fr) 110px 100px 18px;
+	}
+	.kopfzeile {
+		display: grid;
+		gap: var(--abstand-2);
+		padding: 0 var(--abstand-4) var(--abstand-1);
+		border-bottom: 1px solid var(--text);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.form-tagesblatt .liste li {
+		border-top: 1px dotted #e3d6bd;
+	}
+	.form-tagesblatt .zeile .platz {
+		display: none;
+	}
+	.form-tagesblatt .marke {
+		padding: 0;
+		background: none;
+		font-size: 14px;
+		font-weight: 400;
+		color: var(--text);
+	}
+	.form-tagesblatt .platz-text {
+		display: inline;
+		font-weight: 700;
+	}
+	.platz-text.angemeldet {
+		color: var(--erfolg);
+	}
+	.platz-text.warteliste {
+		color: var(--warnung);
+	}
+	.achtung {
+		margin: 0;
+		font-size: 15px;
+		line-height: 1.7;
+	}
+	.achtung .etikett {
+		display: block;
+		color: var(--zweit-text);
+	}
+	@media (max-width: 599px) {
+		.kopfzeile,
+		.form-tagesblatt .zeile {
+			grid-template-columns: minmax(0, 1fr) auto auto 18px;
+		}
+		.form-tagesblatt .kopf-zahlen {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.form-tagesblatt .kueche {
+			rotate: none;
+		}
+		.kopfzeile {
+			display: none;
+		}
+	}
+	@media print {
+		.form-tagesblatt .aktionen,
+		.form-tagesblatt .drucken,
+		.form-tagesblatt .familien {
+			display: none;
+		}
 	}
 </style>

@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Ansicht } from '#lib/demo/konten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -98,5 +99,23 @@ describe('Galerie: Jahresleiste (User 30.11.)', () => {
 		await expect
 			.element(link)
 			.toHaveAttribute('href', expect.stringMatching(/\/galerie\/erntedank$/));
+	});
+});
+
+describe('Design „Pinnwand“ (User 6.12.)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		designsZuruecksetzen();
+		anmelden('eltern');
+	});
+	afterEach(() => designsZuruecksetzen());
+
+	it('Alben als Polaroids auf der Korkwand, Titel bleibt ein Link', async () => {
+		designSetzen('galerie', 'pinnwand');
+		await render(Seite);
+		await expect.poll(() => document.querySelector('.bereich.pinnwand')).not.toBeNull();
+		expect(document.querySelectorAll('.pinnwand .album').length).toBeGreaterThan(0);
+		const link = document.querySelector<HTMLAnchorElement>('.pinnwand .album h2 a');
+		expect(link?.getAttribute('href')).toMatch(/\/galerie\//);
 	});
 });

@@ -1222,7 +1222,7 @@
 		ferienwoche={istFerienwocheJetzt}
 		geaendert={demo.minisGeaendert}
 		darstellung={design('minisplan')}
-		kopf="band"
+		kopf={design('plankopf')}
 	/>
 	{#if druckAusgabe}
 		<PlanDruck

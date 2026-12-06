@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { allergene } from '#lib/allergene.ts';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmeldungen } from '#lib/demo/anmeldungen.ts';
 import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -210,6 +211,35 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		await sortierung.selectOptions('Nach Name');
 		await expect.poll(namenText).toEqual([...namenText()].sort((a, b) => a.localeCompare(b, 'de')));
 		expect(zeilen()).toHaveLength(liste.length);
+	});
+});
+
+describe('Designs B „Aktionsbühne“ und C „Tagesblatt“ (User 6.12.)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		designsZuruecksetzen();
+		anmelden('leitung');
+	});
+	afterEach(() => designsZuruecksetzen());
+
+	it('B: Liste und Küchenzettel zugleich, ohne Reiter, Ring mit Plätzen', async () => {
+		designSetzen('anmeldungen', 'buehne');
+		await render(Seite);
+		await expect.element(page.getByRole('heading', { name: /^Anmeldeliste/ })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Küchenzettel' })).toBeVisible();
+		expect(page.getByRole('radio', { name: 'Küche' }).elements()).toHaveLength(0);
+		expect(document.querySelector('.kopf .ring')).not.toBeNull();
+	});
+
+	it('C: Tagesblatt mit Drucken, Platz als Wort, Küche „Für … kochen“', async () => {
+		designSetzen('anmeldungen', 'tagesblatt');
+		await render(Seite);
+		await expect.element(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: /^Für \d+ (Kind|Kinder) kochen$/ }))
+			.toBeVisible();
+		expect(document.querySelector('.platz-text')).not.toBeNull();
+		expect(page.getByRole('radio', { name: 'Küche' }).elements()).toHaveLength(0);
 	});
 });
 

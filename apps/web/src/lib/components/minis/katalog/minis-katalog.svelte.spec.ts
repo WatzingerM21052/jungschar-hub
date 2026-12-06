@@ -620,6 +620,35 @@ describe('Kopf A „Kopfband“: viele offene Plätze (User 5.12.)', () => {
 	});
 });
 
+describe('Kopf B „Titelblatt“ und Kopf C „Kalenderblatt“ (User 6.12.)', () => {
+	it('B: Titelblatt mit Kennzahlen, Werkzeuge in der Leiste darüber', async () => {
+		const { container } = await zeigen({ kopf: 'titelblatt', besetzen: true });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const zahlen = [...container.querySelectorAll('.kennzahl .etikett')].map((e) => e.textContent);
+		expect(zahlen).toEqual(['Diese Woche', 'Noch zu besetzen']);
+		expect(container.querySelector('.leiste-oben .leiste-werkzeug')).not.toBeNull();
+		await expect.element(page.getByRole('button', { name: 'Zur Woche' }).first()).toBeVisible();
+	});
+
+	it('B ohne `besetzen`: nur „Diese Woche“', async () => {
+		const { container } = await zeigen({ kopf: 'titelblatt' });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		const zahlen = [...container.querySelectorAll('.kennzahl .etikett')].map((e) => e.textContent);
+		expect(zahlen).toEqual(['Diese Woche']);
+	});
+
+	it('C: Registerkarte des offenen Plans gedrückt, Archiv daneben, Lesebändchen', async () => {
+		const { container } = await zeigen({ kopf: 'kalenderblatt', besetzen: true });
+		await expect.element(titel('Advent & Weihnachten')).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Advent & Weihnachten', exact: true }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByRole('button', { name: /^Archiv/ })).toBeVisible();
+		expect(container.querySelector('.kalenderblatt .baendchen')).not.toBeNull();
+		expect(container.querySelector('.kaestchen.ton-offen, .kaestchen.ton-gut')).not.toBeNull();
+	});
+});
+
 function tagPlus7(iso: string): string {
 	const d = new Date(`${iso}T12:00:00`);
 	d.setDate(d.getDate() + 6);

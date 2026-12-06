@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import type { Kind } from '#lib/verwaltung/modell.ts';
@@ -181,5 +182,30 @@ describe('Kinder: jede Größe passt', () => {
 		expect(zeilen().length).toBeLessThanOrEqual(60);
 		await page.getByRole('searchbox', { name: 'Kind suchen' }).fill('kind4711');
 		expect(zeilen()).toHaveLength(1);
+	});
+});
+
+/* Designs (User 6.12.): Steckbriefe und Jahrgang, Liste und Steckbrief bleiben. */
+describe('Kinder: Designs', () => {
+	afterEach(() => designsZuruecksetzen());
+
+	it('Steckbriefe: Karten im Raster, Antippen öffnet den Steckbrief', async () => {
+		designSetzen('gruppenkinder', 'steckbriefe');
+		zeigen();
+		await expect.element(zeile('Ben')).toBeVisible();
+		expect(document.querySelectorAll('.karten-raster button.zeile')).toHaveLength(9);
+		await zeile('Ben').click();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Ben' })).toBeVisible();
+	});
+
+	it('Jahrgang: Überschriften älteste zuerst, alle Kinder genau einmal', async () => {
+		designSetzen('gruppenkinder', 'jahrgang');
+		zeigen();
+		await expect.element(zeile('Ben')).toBeVisible();
+		const titel = [...document.querySelectorAll('.jahrgang')].map((h) => h.textContent ?? '');
+		expect(titel.length).toBeGreaterThan(1);
+		const jahre = titel.map((t) => t.match(/\d{4}/)?.[0] ?? '9999');
+		expect(jahre).toEqual([...jahre].sort());
+		expect(zeilen()).toHaveLength(9);
 	});
 });

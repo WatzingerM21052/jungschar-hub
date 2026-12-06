@@ -24,6 +24,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { erkennungsFoto, type FotoBetrachter } from '#lib/verwaltung/erkennungsfoto.ts';
 
 	/*
@@ -53,6 +54,13 @@
 		| { gruppe: Verwaltungsgruppe; aktion?: undefined }
 		| { gruppe?: undefined; aktion: { termin: KalenderTermin; kinder: Kind[] } } = $props();
 	const roh = $derived(aktion ? aktion.kinder : kinderDerGruppe(gruppe!.id));
+	/*
+	 * Designs (User 6.12., alle Runden wählbar): „kreis“ Sitzkreis (Standard),
+	 * „garderobe“ Namensschilder an Haken (auch bei großen Gruppen), „feuer“
+	 * Lagerfeuer-Kreis bei Nacht (bis 18 Kinder, darüber Reihen wie gehabt).
+	 * Nur die Gestaltung wechselt, Abhaken und Reihenfolge bleiben gleich.
+	 */
+	const form = $derived(design('anwesenheit'));
 	// Ohne Recht „Anwesenheit“ (Paket 5b Task 6) nur lesen: keine Schalter, kein „Alle da“.
 	const gesperrt = $derived(glRechtFehlt('anwesenheit'));
 
@@ -319,7 +327,7 @@
 		text="Sobald Kinder in der Gruppe sind, kannst du hier abhaken."
 	/>
 {:else}
-	<div class="anwesenheit">
+	<div class="anwesenheit form-{form}">
 		{#if !aktion}
 			<div class="stunden">
 				<FilterChips
@@ -401,9 +409,67 @@
 					</nav>
 				{/if}
 
-				{#if imKreis}
-					<div class="teppich">
+				{#if form === 'garderobe' && (!begriff || sichtbar.length > 0)}
+					<div class="garderobe">
+						<ul class="schilder">
+							{#each imKreis ? kinder : gezeigt as kind (kind.id)}
+								{@render kissen(kind, '')}
+							{/each}
+						</ul>
+					</div>
+					{#if !imKreis && seiten > 1}
+						<Blaettern
+							seite={seiteJetzt}
+							proSeite={SEITE}
+							gesamt={sichtbar.length}
+							was="Kinder"
+							onseite={(s) => (seite = s)}
+						/>
+					{/if}
+				{:else if imKreis}
+					<div class={['teppich', form === 'feuer' && 'feuer']}>
+						{#if form === 'feuer'}
+							<svg class="sterne" viewBox="0 0 100 100" aria-hidden="true">
+								{#each [[12, 14], [24, 8], [80, 12], [88, 24], [70, 6], [40, 5], [8, 30], [93, 40]] as [x, y], i (i)}
+									<circle cx={x} cy={y} r={i % 2 ? 0.5 : 0.8} />
+								{/each}
+							</svg>
+						{/if}
 						<div class="mitte" aria-hidden="true">
+							{#if form === 'feuer'}
+								<svg class="flamme" viewBox="0 0 110 110">
+									<path
+										class="f1"
+										d="M55 8 C 70 34, 88 46, 80 72 C 76 86, 64 94, 55 94 C 44 94, 32 86, 30 72 C 26 54, 44 44, 46 26 C 50 36, 54 40, 55 8 Z"
+									/>
+									<path
+										class="f2"
+										d="M56 36 C 64 52, 72 60, 68 76 C 66 84, 60 88, 55 88 C 48 88, 42 84, 41 76 C 40 66, 50 60, 50 48 C 53 54, 55 56, 56 36 Z"
+									/>
+									<path
+										class="f3"
+										d="M56 62 C 60 70, 63 74, 61 80 C 60 84, 58 86, 55 86 C 52 86, 49 84, 49 80 C 49 75, 53 72, 56 62 Z"
+									/>
+									<rect
+										x="18"
+										y="88"
+										width="74"
+										height="12"
+										rx="6"
+										fill="#6e4a22"
+										transform="rotate(-12 55 94)"
+									/>
+									<rect
+										x="18"
+										y="88"
+										width="74"
+										height="12"
+										rx="6"
+										fill="#8a5f2f"
+										transform="rotate(12 55 94)"
+									/>
+								</svg>
+							{/if}
 							<span class="mitte-zahl">{anzahlDa}</span>
 							<span>von {kinder.length}</span>
 						</div>
@@ -656,6 +722,179 @@
 				var(--farbe-ocker-hell) 63.5% 100%
 			);
 		box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--farbe-ocker) 35%, transparent);
+	}
+	/* Lagerfeuer: Nachthimmel, Feuerschein in der Mitte, wer da ist, glüht. */
+	.teppich.feuer {
+		border-radius: 28px;
+		aspect-ratio: 1 / 0.92;
+		background:
+			radial-gradient(
+				ellipse at 50% 52%,
+				rgb(253 160 70 / 0.55) 0%,
+				rgb(200 97 28 / 0.25) 22%,
+				rgb(11 40 52 / 0) 46%
+			),
+			linear-gradient(180deg, #102a3a 0%, #17384a 55%, #1d3a2e 100%);
+		box-shadow: none;
+		overflow: hidden;
+	}
+	.sterne {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		fill: #fff6dc;
+	}
+	.feuer .mitte {
+		color: #c7e3e5;
+	}
+	.feuer .mitte-zahl {
+		color: #fdc638;
+	}
+	.flamme {
+		width: clamp(56px, 18cqi, 110px);
+		height: auto;
+	}
+	.f1 {
+		fill: #f08a24;
+	}
+	.f2 {
+		fill: #fdc638;
+	}
+	.f3 {
+		fill: #fff3c4;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.f1,
+		.f2,
+		.f3 {
+			transform-box: fill-box;
+			transform-origin: 50% 100%;
+			animation: flackern 1.6s ease-in-out infinite alternate;
+		}
+		.f2 {
+			animation-duration: 1.1s;
+		}
+		.f3 {
+			animation-duration: 0.8s;
+		}
+	}
+	@keyframes flackern {
+		from {
+			scale: 1 1;
+		}
+		to {
+			scale: 0.94 1.06;
+		}
+	}
+	.feuer .kissen {
+		border-color: #4d6a78;
+		background: #2b4656;
+		color: #d5e3e8;
+		box-shadow: inset 0 -4px 6px rgb(0 0 0 / 0.3);
+	}
+	.feuer button.kissen:hover {
+		border-color: #fdc638;
+	}
+	.feuer .kissen.da {
+		border: 1.5px solid #f6a55a;
+		background: radial-gradient(ellipse at 50% 30%, #f6a55a 0%, #c8611c 75%);
+		color: #fff;
+		box-shadow:
+			0 0 18px 2px rgb(253 160 70 / 0.45),
+			inset 0 -4px 6px rgb(90 40 5 / 0.35);
+	}
+
+	/* Garderobe: jedes Kind ein Namensschild an seinem Haken, farbig heißt da. */
+	.garderobe {
+		padding: var(--abstand-4) var(--abstand-4) var(--abstand-3);
+		border: 1px solid #dccdb2;
+		border-radius: 22px;
+		background: linear-gradient(180deg, #efe4d0 0%, #e9dcc4 100%);
+		overflow: hidden;
+	}
+	.schilder {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 88px), 1fr));
+		column-gap: 14px;
+		row-gap: var(--abstand-3);
+	}
+	.schilder .platz {
+		flex-direction: column;
+		align-items: center;
+		padding-top: 30px;
+	}
+	/* Leiste: Jedes Stück reicht in den Spalt, nebeneinander eine durchgehende Latte. */
+	.schilder .platz::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: -8px;
+		right: -8px;
+		height: 12px;
+		border-radius: 3px;
+		background: linear-gradient(180deg, #a77a45 0%, #8a5f2f 60%, #6e4a22 100%);
+		box-shadow: 0 5px 8px -5px rgb(60 35 10 / 0.6);
+	}
+	.schilder .platz::after {
+		content: '';
+		position: absolute;
+		top: 8px;
+		left: 50%;
+		translate: -50% 0;
+		width: 8px;
+		height: 14px;
+		border: 3px solid #5c6a6b;
+		border-top: 0;
+		border-radius: 0 0 6px 6px;
+	}
+	.schilder .kissen {
+		width: 100%;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 78px;
+		padding: 8px 6px 10px;
+		border: 2px dashed #c9b994;
+		border-radius: 10px 10px 14px 14px;
+		background: #fbf8f2;
+		color: #4e6567;
+		box-shadow: none;
+		text-align: center;
+	}
+	.schilder .kissen .name {
+		font-family: var(--schrift-anzeige);
+		font-size: 18px;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+	.schilder button.kissen:hover {
+		border-color: #c8611c;
+	}
+	.schilder .kissen.da {
+		border: 2px solid #a94f14;
+		background: #c8611c;
+		color: #fff;
+		box-shadow: 0 10px 14px -10px rgb(110 50 10 / 0.75);
+	}
+	@media (max-width: 599px) {
+		.garderobe {
+			padding: var(--abstand-3);
+		}
+		.schilder {
+			column-gap: 10px;
+		}
+		.schilder .kissen {
+			min-height: 58px;
+		}
+		.schilder .kissen .name {
+			font-size: 15px;
+		}
+		.schilder .avatar.ohne-foto {
+			display: none;
+		}
 	}
 	.mitte {
 		position: absolute;

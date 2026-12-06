@@ -810,7 +810,7 @@
 				{wochenAktionen}
 				{ausgabeAktionen}
 				darstellung={design('minisplan')}
-				kopf="band"
+				kopf={design('plankopf')}
 				besetzen
 			/>
 		</div>
