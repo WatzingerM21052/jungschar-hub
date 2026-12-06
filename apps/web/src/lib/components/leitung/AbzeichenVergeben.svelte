@@ -34,6 +34,8 @@
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
+	import AbzeichenTafel from './AbzeichenTafel.svelte';
 
 	/*
 	 * Paket 7c (Entwurf R4 „Abzeichen“, User 4.12. „jede Größe passt“): links
@@ -62,6 +64,8 @@
 	const ZULETZT = 3;
 
 	const uid = $props.id();
+	// Designs (User 6.12.): „werkbank“ (Standard) oder „tafel“ (Kinder × Abzeichen, nur für die Gruppe).
+	const form = $derived(design('abzeichen'));
 	const amPc = new MediaQuery('min-width: 960px');
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const beginn = arbeitsjahrBeginn(heute);
@@ -527,6 +531,8 @@
 					: 'Sobald die Verantwortlichen welche anlegen, stehen sie hier.'}
 				bild="lichtung"
 			/>
+		{:else if form === 'tafel' && !aktion}
+			<AbzeichenTafel {kinder} {name} {katalog} {heute} {bild} />
 		{:else}
 			<div class="raster" class:mit-detail={!mitBlatt}>
 				<section class="katalog" aria-labelledby="abz-katalog-{uid}">

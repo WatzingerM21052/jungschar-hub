@@ -188,10 +188,6 @@
 	 */
 	let gewaehltId = $state('');
 	const kindNachId = $derived(new Map(kinder.map((k) => [k.id, k])));
-	const aktiv = $derived(
-		kindNachId.get(gewaehltId) ?? (seitlich ? abschnitte[0]?.kinder[0] : undefined)
-	);
-	const sheetOffen = $derived(!seitlich && kindNachId.has(gewaehltId));
 
 	// Jahrgänge: älteste zuerst, ohne Geburtsdatum am Ende; innen die gewählte Sortierung.
 	const abschnitte = $derived.by(() => {
@@ -207,6 +203,10 @@
 				kinder: liste
 			}));
 	});
+	const aktiv = $derived(
+		kindNachId.get(gewaehltId) ?? (seitlich ? abschnitte[0]?.kinder[0] : undefined)
+	);
+	const sheetOffen = $derived(!seitlich && kindNachId.has(gewaehltId));
 
 	function zuruecksetzenSeite() {
 		seite = 0;

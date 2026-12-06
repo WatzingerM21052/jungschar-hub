@@ -897,6 +897,64 @@
 				</g>
 			{/each}
 		{/each}
+	{:else if schluessel === 'abzeichen:werkbank'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="12" y="14" width="170" height="172" rx="10" />
+		</g>
+		{#each Array.from({ length: 12 }, (_, i) => i) as p (p)}
+			<g class="auf" style="--i:{(p % 6) + 1}">
+				<circle
+					class={['gut-stark', 'ocker', 'kind-rosa', 'kind-violett'][p % 4]}
+					cx={38 + (p % 4) * 40}
+					cy={44 + Math.floor(p / 4) * 46}
+					r={p === 1 ? 17 : 14}
+				/>
+				{#if p === 1}<circle class="jetzt-rand" cx="78" cy="44" r="20" />{/if}
+			</g>
+		{/each}
+		<g class="auf" style="--i:7">
+			<rect class="karte" x="190" y="14" width="118" height="172" rx="10" />
+			<circle class="ocker" cx="249" cy="44" r="18" />
+			{#each [0, 1, 2, 3, 4] as z (z)}
+				<rect
+					class={z < 3 ? 'akzent' : 'karte-flach'}
+					x="200"
+					y={72 + z * 18}
+					width="12"
+					height="12"
+					rx="3"
+				/>
+				{@render zeile(218, 76 + z * 18, 60, false, 4)}
+			{/each}
+			<rect class="petrol" x="200" y="164" width="98" height="14" rx="7" />
+		</g>
+	{:else if schluessel === 'abzeichen:tafel'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="12" y="12" width="296" height="176" rx="10" />
+			{#each [0, 1, 2, 3, 4] as c (c)}
+				<circle
+					class={['gut-stark', 'ocker', 'kind-rosa', 'kind-violett', 'petrol'][c]}
+					cx={120 + c * 40}
+					cy="34"
+					r="11"
+				/>
+			{/each}
+		</g>
+		{#each [0, 1, 2, 3, 4] as r (r)}
+			<g class="auf" style="--i:{r + 1}">
+				{@render zeile(24, 64 + r * 26, 60, true, 6)}
+				{#each [0, 1, 2, 3, 4] as c (c)}
+					<circle
+						class={(r + c * 2) % 3 === 0 ? 'akzent' : 'kalt-hell-s'}
+						cx={120 + c * 40}
+						cy={67 + r * 26}
+						r="8"
+					/>
+				{/each}
+			</g>
+		{/each}
 	{:else if schluessel === 'archiv:reiter'}
 		<rect class="grund" width="320" height="200" />
 		<g class="auf" style="--i:0">
@@ -1256,6 +1314,12 @@
 	}
 	.brett {
 		fill: #b98d58;
+	}
+	.kalt-hell-s {
+		fill: none;
+		stroke: #c9d6d5;
+		stroke-width: 1.5;
+		stroke-dasharray: 3 2;
 	}
 	.warm-s {
 		fill: #c8611c;

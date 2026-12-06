@@ -229,6 +229,25 @@ export const DESIGNS = {
 			}
 		]
 	},
+	abzeichen: {
+		titel: 'Abzeichen vergeben',
+		icon: 'abzeichen',
+		pfad: '/leitung/gruppe',
+		fuer: 'leitung',
+		standard: 'werkbank',
+		varianten: [
+			{
+				id: 'werkbank',
+				name: 'Werkbank',
+				text: 'Erst das Abzeichen wählen, dann alle, die dabei waren.'
+			},
+			{
+				id: 'tafel',
+				name: 'Sammeltafel',
+				text: 'Kinder × Abzeichen auf einen Blick, Tippen vergibt.'
+			}
+		]
+	},
 	archiv: {
 		titel: 'Archiv',
 		icon: 'history',

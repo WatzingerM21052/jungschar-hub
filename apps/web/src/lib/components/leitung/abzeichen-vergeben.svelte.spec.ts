@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -170,5 +171,41 @@ describe('Abzeichen: jede Größe passt', () => {
 		// Im Dialog keine Namenswand: höchstens acht Namen, dann „und N weitere“.
 		await expect.element(dialogText()).toBeVisible();
 		expect(text(dialogText())).toMatch(new RegExp(`und ${ohne - 8} weitere`));
+	});
+});
+
+/* Sammeltafel (User 6.12. wählbar): Kinder × Abzeichen, Tippen vergibt sofort. */
+describe('Abzeichen: Sammeltafel', () => {
+	afterEach(() => designsZuruecksetzen());
+	const feld = (name: string) => page.getByRole('button', { name, exact: true });
+	const hat = (kind: string, id: string) => (demo.abzeichen[kind] ?? []).some((a) => a.id === id);
+
+	it('Feld vergibt mit heutigem Datum, nochmal nimmt zurück, beides mit Rückgängig', async () => {
+		designSetzen('abzeichen', 'tafel');
+		meldungen.liste = [];
+		zeigen();
+		const clara = demo.kinder.find((k) => k.vorname === 'Clara')!;
+		const rallye = demo.abzeichenKatalog.find((a) => a.id === 'rallye')!;
+		expect(hat(clara.id, rallye.id)).toBe(false);
+		await feld('Clara: Rallye').click();
+		await expect.element(feld('Clara: Rallye')).toHaveAttribute('aria-pressed', 'true');
+		expect(demo.abzeichen[clara.id].find((a) => a.id === 'rallye')?.datum).toBe(HEUTE);
+		expect(meldungen.liste.at(-1)?.text).toContain('an Clara vergeben');
+		meldungen.liste.at(-1)?.rueckgaengig?.();
+		expect(hat(clara.id, rallye.id)).toBe(false);
+		await feld('Clara: Rallye').click();
+		await feld('Clara: Rallye').click();
+		expect(hat(clara.id, rallye.id)).toBe(false);
+		expect(meldungen.liste.at(-1)?.text).toContain('zurückgenommen');
+	});
+
+	it('jede Größe passt: höchstens 8 Abzeichen und 60 Kinder auf einmal', async () => {
+		designSetzen('abzeichen', 'tafel');
+		abzeichenDazu(40);
+		kinderDazu(80);
+		zeigen();
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(document.querySelectorAll('thead .abz-kopf').length).toBeLessThanOrEqual(8);
+		expect(document.querySelectorAll('tbody tr').length).toBeLessThanOrEqual(60);
 	});
 });
