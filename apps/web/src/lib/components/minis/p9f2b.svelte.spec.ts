@@ -879,6 +879,8 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			.click();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(d).not.toBeInTheDocument();
+		// Unter CI-Last kommt der Rückruf erst nach dem Schließen an (6.12. rot).
+		await expect.poll(() => aufrufe.fertig.mock.calls.length).toBe(1);
 		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
 			{ miniId: 'k-jonas', wochen: ['2027-03-21'], sonntage: [] }
 		]);
@@ -894,6 +896,7 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			.getByRole('checkbox', { name: /^Oster/ })
 			.click();
 		await d.getByRole('button', { name: 'Fertig' }).click();
+		await expect.poll(() => zwei.aufrufe.fertig.mock.calls.length).toBe(1);
 		expect(zwei.aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
 			{ miniId: 'k-jonas', wochen: ['2027-02-14'], sonntage: [] },
 			{ miniId: 'k-lena', wochen: [], sonntage: [] }
