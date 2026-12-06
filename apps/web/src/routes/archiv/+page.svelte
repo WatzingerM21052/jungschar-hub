@@ -3,6 +3,9 @@
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
+	import type { IconName } from '#lib/icons.ts';
 	import AktionArchiv from '#lib/components/archiv/AktionArchiv.svelte';
 	import FundArchiv from '#lib/components/archiv/FundArchiv.svelte';
 	import GalerieArchiv from '#lib/components/archiv/GalerieArchiv.svelte';
@@ -23,6 +26,20 @@
 		)
 	);
 	let bereich = $state<ArchivBereich>('termine');
+
+	/*
+	 * Designs (User 6.12.): „Reiter“ (Standard, Umschalter oben), „Aktenschrank“
+	 * (Schubladen links, Inhalt rechts; am Handy die Schubladen als Reihe) und
+	 * „Kacheln“ (je Bereich eine Kachel mit Symbol und kurzem Satz).
+	 */
+	const form = $derived(design('archiv'));
+	const ZUSATZ: Record<ArchivBereich, { icon: IconName; text: string }> = {
+		termine: { icon: 'calendar', text: 'Vergangene Gruppenstunden und Termine' },
+		aktionen: { icon: 'aktionen', text: 'Ausflüge, Lager und Feste von früher' },
+		infos: { icon: 'megaphone', text: 'Ältere Neuigkeiten und Infos' },
+		galerie: { icon: 'galerie', text: 'Alben der vergangenen Jahre' },
+		fundbuero: { icon: 'fundbuero', text: 'Abgeholt oder weitergegeben' }
+	};
 
 	// `?bereich=` vom Uhr-Symbol wählt den Reiter, danach verschwindet der
 	// Parameter wieder aus der Adresse (wie auf /minis und /leitung/minis).
@@ -46,31 +63,242 @@
 	schmal
 />
 
-<div class="werkzeug">
-	<Umschalter
-		bezeichnung="Bereich des Archivs"
-		optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
-		bind:wert={bereich}
-	/>
-</div>
+{#if form === 'reiter'}
+	<div class="werkzeug">
+		<Umschalter
+			bezeichnung="Bereich des Archivs"
+			optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
+			bind:wert={bereich}
+		/>
+	</div>
+{/if}
 
-{#key bereich}
-	{#if bereich === 'termine'}
-		<TerminArchiv />
-	{:else if bereich === 'aktionen'}
-		<AktionArchiv />
-	{:else if bereich === 'infos'}
-		<InfoArchiv />
-	{:else if bereich === 'galerie'}
-		<GalerieArchiv />
-	{:else}
-		<FundArchiv />
-	{/if}
-{/key}
+{#snippet inhalt()}
+	{#key bereich}
+		{#if bereich === 'termine'}
+			<TerminArchiv />
+		{:else if bereich === 'aktionen'}
+			<AktionArchiv />
+		{:else if bereich === 'infos'}
+			<InfoArchiv />
+		{:else if bereich === 'galerie'}
+			<GalerieArchiv />
+		{:else}
+			<FundArchiv />
+		{/if}
+	{/key}
+{/snippet}
+
+{#if form === 'schrank'}
+	<div class="schrank">
+		<div class="schubladen" role="group" aria-label="Bereich des Archivs">
+			{#each bereiche as b (b.id)}
+				<button
+					type="button"
+					class="schublade"
+					aria-pressed={bereich === b.id}
+					onclick={() => (bereich = b.id)}
+				>
+					<span class="schild"><Icon name={ZUSATZ[b.id].icon} groesse={16} />{b.label}</span>
+					<span class="griff" aria-hidden="true"></span>
+				</button>
+			{/each}
+		</div>
+		<div class="schrank-inhalt">{@render inhalt()}</div>
+	</div>
+{:else if form === 'kacheln'}
+	<div class="kacheln" role="group" aria-label="Bereich des Archivs">
+		{#each bereiche as b (b.id)}
+			<button
+				type="button"
+				class={['kachel', `k-${b.id}`]}
+				aria-pressed={bereich === b.id}
+				onclick={() => (bereich = b.id)}
+			>
+				<span class="kachel-symbol" aria-hidden="true"
+					><Icon name={ZUSATZ[b.id].icon} groesse={22} /></span
+				>
+				<strong>{b.label}</strong>
+				<span class="kachel-text">{ZUSATZ[b.id].text}</span>
+			</button>
+		{/each}
+	</div>
+	{@render inhalt()}
+{:else}
+	{@render inhalt()}
+{/if}
 
 <style>
 	.werkzeug {
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+
+	/* Aktenschrank: Schubladen aus Holz, die offene ist hell und hervorgehoben. */
+	.schrank {
+		display: grid;
+		gap: var(--abstand-4);
+		align-items: start;
+	}
+	@media (min-width: 900px) {
+		.schrank {
+			grid-template-columns: 230px minmax(0, 1fr);
+			gap: var(--abstand-5);
+		}
+	}
+	.schubladen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3);
+		border-radius: var(--radius-mittel);
+		background: linear-gradient(#8a6a3c, #6f5430);
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.15);
+	}
+	@media (min-width: 900px) {
+		.schubladen {
+			flex-direction: column;
+			flex-wrap: nowrap;
+			position: sticky;
+			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+		}
+	}
+	.schublade {
+		flex: 1 1 140px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		min-height: 64px;
+		padding: var(--abstand-2) var(--abstand-3) 10px;
+		border: 1px solid rgb(0 0 0 / 0.25);
+		border-radius: 6px;
+		background: linear-gradient(#c9a26b, #b08850);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.35),
+			0 2px 0 rgb(0 0 0 / 0.2);
+		color: #3b2a12;
+		font: inherit;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			box-shadow 0.15s;
+	}
+	.schublade:hover {
+		background: linear-gradient(#d4b07a, #bb945c);
+	}
+	.schublade[aria-pressed='true'] {
+		background: linear-gradient(#fbf3e2, #efe0c0);
+		box-shadow:
+			inset 0 0 0 2px #f6c453,
+			0 4px 10px rgb(0 0 0 / 0.3);
+	}
+	.schild {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 12px;
+		border: 1px solid #a17d49;
+		border-radius: 3px;
+		background: #fffaf0;
+		font-size: 14px;
+		font-weight: 700;
+	}
+	.griff {
+		width: 46px;
+		height: 6px;
+		border-radius: 3px;
+		background: linear-gradient(#e6e1d6, #8f877a);
+		box-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+	}
+	@media (min-width: 900px) {
+		.schublade {
+			flex: none;
+		}
+	}
+	.schrank-inhalt {
+		min-width: 0;
+	}
+
+	/* Kacheln: je Bereich eine Kachel mit Symbol und Satz. */
+	.kacheln {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+		gap: var(--abstand-3);
+		margin-bottom: var(--abstand-5);
+	}
+	.kachel {
+		--ton: var(--akzent);
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+		padding: var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			border-color 0.15s,
+			background-color 0.15s;
+	}
+	.k-aktionen {
+		--ton: #a3285e;
+	}
+	.k-infos {
+		--ton: #8a6a2f;
+	}
+	.k-galerie {
+		--ton: #3b7a3f;
+	}
+	.k-fundbuero {
+		--ton: #6b3fa0;
+	}
+	.kachel:hover {
+		border-color: var(--ton);
+	}
+	.kachel[aria-pressed='true'] {
+		border-color: var(--ton);
+		background: color-mix(in srgb, var(--ton) 9%, var(--flaeche));
+	}
+	.kachel-symbol {
+		margin-bottom: 4px;
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--ton) 14%, var(--flaeche));
+		color: var(--ton);
+	}
+	.kachel[aria-pressed='true'] .kachel-symbol {
+		background: var(--ton);
+		color: #fff;
+	}
+	@media (max-width: 559px) {
+		.kachel {
+			display: grid;
+			grid-template-columns: 36px minmax(0, 1fr);
+			column-gap: var(--abstand-2);
+		}
+		.kachel {
+			align-items: center;
+		}
+		.kachel-symbol {
+			width: 36px;
+			height: 36px;
+			margin: 0;
+		}
+		.kachel-text {
+			display: none;
+		}
+	}
+	.kachel-text {
+		font-size: 13px;
+		line-height: 1.35;
+		color: var(--text-leise);
 	}
 </style>

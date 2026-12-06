@@ -749,6 +749,64 @@
 				{@render zeile(x + 8, y + 37, 54, false, 3)}
 			</g>
 		{/each}
+	{:else if schluessel === 'archiv:reiter'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="14" y="14" width="250" height="20" rx="10" />
+			<rect class="petrol" x="17" y="17" width="48" height="14" rx="7" />
+			{#each [0, 1, 2, 3] as r (r)}{@render zeile(76 + r * 46, 22, 30, false, 4)}{/each}
+		</g>
+		{#each [0, 1, 2, 3] as z (z)}
+			<g class="auf" style="--i:{z + 1}">
+				<rect class="karte" x="14" y={46 + z * 36} width="292" height="30" rx="8" />
+				<rect class="creme" x="22" y={51 + z * 36} width="20" height="20" rx="4" />
+				{@render zeile(50, 55 + z * 36, 110, true, 5)}
+				{@render zeile(50, 64 + z * 36, 70, false, 4)}
+			</g>
+		{/each}
+	{:else if schluessel === 'archiv:schrank'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="holz-dunkel" x="14" y="14" width="86" height="172" rx="6" />
+			{#each [0, 1, 2, 3, 4] as d (d)}
+				<rect
+					class={d === 1 ? 'papier' : 'holz'}
+					x="20"
+					y={20 + d * 33}
+					width="74"
+					height="28"
+					rx="3"
+				/>
+				<rect class="papier-weiss" x="36" y={24 + d * 33} width="42" height="9" rx="2" />
+				<rect class="griff-s" x="45" y={38 + d * 33} width="24" height="3" rx="1.5" />
+			{/each}
+		</g>
+		{#each [0, 1, 2, 3] as z (z)}
+			<g class="auf" style="--i:{z + 1}">
+				<rect class="karte" x="110" y={14 + z * 44} width="196" height="38" rx="8" />
+				<rect class="creme" x="118" y={21 + z * 44} width="24" height="24" rx="5" />
+				{@render zeile(150, 25 + z * 44, 100, true, 5)}
+				{@render zeile(150, 35 + z * 44, 60, false, 4)}
+			</g>
+		{/each}
+	{:else if schluessel === 'archiv:kacheln'}
+		<rect class="grund" width="320" height="200" />
+		{#each ['petrol', 'kind-rosa', 'ocker', 'gut-stark', 'kind-violett'] as ton, k (ton)}
+			{@const x = 14 + (k % 3) * 100}
+			{@const y = 14 + Math.floor(k / 3) * 44}
+			<g class="auf" style="--i:{k}">
+				<rect class={k === 0 ? 'akzent-hell' : 'karte'} {x} {y} width="92" height="36" rx="9" />
+				<rect class={ton} x={x + 6} y={y + 7} width="22" height="22" rx="6" />
+				{@render zeile(x + 34, y + 11, 40, true, 5)}
+				{@render zeile(x + 34, y + 21, 50, false, 3)}
+			</g>
+		{/each}
+		{#each [0, 1, 2] as z (z)}
+			<g class="auf" style="--i:{z + 5}">
+				<rect class="karte" x="14" y={110 + z * 28} width="292" height="22" rx="6" />
+				{@render zeile(24, 119 + z * 28, 120, true, 4)}
+			</g>
+		{/each}
 	{:else if schluessel === 'aktionen:ticket'}
 		<rect class="grund" width="320" height="200" />
 		{#each [18, 108] as y, i (y)}
@@ -1051,10 +1109,14 @@
 	.brett {
 		fill: #b98d58;
 	}
-	.kork-rand {
-		fill: none;
-		stroke: #a77b45;
-		stroke-width: 6;
+	.holz {
+		fill: #c9a26b;
+	}
+	.holz-dunkel {
+		fill: #7c5f36;
+	}
+	.griff-s {
+		fill: #8f877a;
 	}
 	.reiter-s.r-drin {
 		fill: #8a6a2f;

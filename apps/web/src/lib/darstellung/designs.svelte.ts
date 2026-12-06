@@ -189,6 +189,26 @@ export const DESIGNS = {
 			}
 		]
 	},
+	archiv: {
+		titel: 'Archiv',
+		icon: 'history',
+		pfad: '/archiv',
+		fuer: 'alle',
+		standard: 'reiter',
+		varianten: [
+			{ id: 'reiter', name: 'Reiter', text: 'Oben ein Umschalter, darunter der Bereich.' },
+			{
+				id: 'schrank',
+				name: 'Aktenschrank',
+				text: 'Jeder Bereich eine Schublade, die offene zeigt ihren Inhalt.'
+			},
+			{
+				id: 'kacheln',
+				name: 'Kacheln',
+				text: 'Je Bereich eine Kachel mit Symbol und kurzem Satz.'
+			}
+		]
+	},
 	pass: {
 		titel: 'Abenteuer-Pass',
 		icon: 'footprints',
