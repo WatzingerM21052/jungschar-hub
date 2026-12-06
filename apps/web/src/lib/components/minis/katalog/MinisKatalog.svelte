@@ -71,7 +71,8 @@
 		wochenAktionen,
 		ausgabeAktionen,
 		darstellung = 'wochenband',
-		kopf = 'heft'
+		kopf = 'heft',
+		besetzen = false
 	}: {
 		ausgaben: readonly Ausgabe[];
 		/** Veröffentlichte Wochen; jede gehört zu der Ausgabe, in deren Zeitraum sie beginnt. */
@@ -125,6 +126,12 @@
 		 * besetzen“ (Leitung); „heft“ = Regal + Titelblatt wie bisher.
 		 */
 		kopf?: 'band' | 'heft';
+		/**
+		 * Nur Leitung: „Noch zu besetzen“ im Kopfband. Familien und Jugendliche
+		 * sehen denselben Kopf ohne diese Liste; für sie gibt es den Reiter
+		 * „Gesucht“ (User 6.12.: gleiches Aussehen für alle Rollen).
+		 */
+		besetzen?: boolean;
 	} = $props();
 	type MenueEintrag = { text: string; aktion: () => void; gefahr?: boolean };
 
@@ -271,7 +278,7 @@
 
 	// Kopf A: offene Plätze ab heute in der gewählten Ausgabe, mit Sprung zur Woche.
 	const zuBesetzen = $derived(
-		kopf === 'band' && offen && !offen.entwurf
+		besetzen && kopf === 'band' && offen && !offen.entwurf
 			? offen.wochen.flatMap((w) =>
 					gottesdiensteDerWoche(gottesdienste, w.beginn)
 						.filter((g) => g.start.slice(0, 10) >= heute)

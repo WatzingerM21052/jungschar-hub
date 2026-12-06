@@ -810,6 +810,7 @@
 				{ausgabeAktionen}
 				darstellung="zeitleiste"
 				kopf="band"
+				besetzen
 			/>
 		</div>
 	{:else if bereich === 'neu'}
