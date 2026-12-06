@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
-	import { ebenen, wieseAb, type EbenenBild } from '#lib/landschaft/ebenen.ts';
+	import { theme as gewaehltesTheme, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
+	import { ebenenFuer, wieseAb, wieseFuer, type EbenenBild } from '#lib/landschaft/ebenen.ts';
 	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -19,7 +20,11 @@
 	 * alles still. Der Elternblock braucht `position: relative` und
 	 * `isolation: isolate`.
 	 */
-	let { jetzt }: { jetzt?: Date } = $props();
+	/** `theme`: feste Welt (Vergleichsseite), sonst das gewählte Theme. */
+	let { jetzt, theme }: { jetzt?: Date; theme?: ThemeId } = $props();
+	const welt = $derived(theme ?? gewaehltesTheme());
+	const ebenen = $derived(ebenenFuer(welt));
+	const wiese = $derived(wieseFuer(welt));
 
 	let uhr = $state(new Date());
 	$effect(() => {
@@ -77,7 +82,7 @@
 	style="--wiese-ab: {wieseAb(ebenen, false)}px; --wiese-ab-handy: {wieseAb(
 		ebenen,
 		true
-	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%"
+	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%; --wiese-oben: {wiese.oben}; --wiese-mitte: {wiese.mitte}; --wiese-unten: {wiese.unten}; --wiese-licht: {wiese.licht}"
 	style:background={himmel}
 >
 	{#if zeit === 'nacht'}
@@ -116,9 +121,9 @@
 		position: absolute;
 		inset: calc(var(--wiese-ab-handy) - 2px) 0 0;
 		background:
-			radial-gradient(70% 220px at 12% 22%, rgba(217, 228, 176, 0.7), rgba(217, 228, 176, 0) 70%),
-			radial-gradient(60% 260px at 92% 62%, rgba(217, 228, 176, 0.55), rgba(217, 228, 176, 0) 70%),
-			linear-gradient(#b9d6a8 0, #aed09d 55%, #a6cb96 100%);
+			radial-gradient(70% 220px at 12% 22%, var(--wiese-licht), transparent 70%),
+			radial-gradient(60% 260px at 92% 62%, var(--wiese-licht), transparent 70%),
+			linear-gradient(var(--wiese-oben) 0, var(--wiese-mitte) 55%, var(--wiese-unten) 100%);
 	}
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {
