@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { designSicht } from '#lib/demo/bereich.svelte.ts';
 	import AppInstallieren from '#lib/components/AppInstallieren.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
@@ -12,7 +13,7 @@
 		DESIGNS,
 		design,
 		designAngepasst,
-		designSeitenFuer
+		designSeitenFuerMich
 	} from '#lib/darstellung/designs.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
@@ -24,7 +25,7 @@
 	const minis = $derived(minisErinnerung());
 	// Design-Werkstatt (User 6.12.): Dialog statt langer Liste.
 	let werkstattOffen = $state(false);
-	const designSeiten = $derived(designSeitenFuer(demo.rolle === 'leitung'));
+	const designSeiten = $derived(designSeitenFuerMich(designSicht()));
 	const angepasst = $derived(designSeiten.filter((s) => designAngepasst(s)).length);
 	// Struktur-Audit 30.11.: Fotos stehen nur im Stammblatt des Kindes (Nr. 3),
 	// die Ansicht des Abenteuer-Passes wählt man auf dessen Seite (Nr. 4).

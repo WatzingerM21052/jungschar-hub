@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { designSicht } from '#lib/demo/bereich.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import DesignSkizze from '#lib/components/designs/DesignSkizze.svelte';
@@ -6,7 +7,7 @@
 		DESIGNS,
 		design,
 		designAngepasst,
-		designSeitenFuer,
+		designSeitenFuerMich,
 		designSetzen,
 		designsAufStandard,
 		type DesignSeite
@@ -26,7 +27,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	const uid = $props.id();
 
-	const seiten = $derived(designSeitenFuer(demo.rolle === 'leitung'));
+	const seiten = $derived(designSeitenFuerMich(designSicht()));
 	let aktiv = $state<DesignSeite | null>(null);
 	const seite = $derived(aktiv && seiten.includes(aktiv) ? aktiv : seiten[0]);
 	/** Handy: erst die Liste, dann ein Bereich. */

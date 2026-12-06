@@ -27,6 +27,17 @@ export function kontoSicht(): { leitung: boolean; elternKonto: Konto | undefined
 	};
 }
 
+/**
+ * Welche Design-Bereiche die Person betreffen (User 6.12.): Leitung, wenn sie
+ * eine Leitungsrolle hat; Familie, wenn sie kein Leitungskonto hat oder
+ * zugleich Elternteil ist. Hängt nicht vom gerade betretenen Bereich ab.
+ */
+export function designSicht(): { leitung: boolean; familie: boolean } {
+	const sicht = kontoSicht();
+	if (demo.hauptrolle !== 'leitung') return { leitung: false, familie: true };
+	return { leitung: sicht.leitung, familie: !sicht.leitung || !!sicht.elternKonto };
+}
+
 /** Rolle für Navigation, Begrüßung und Kontowechsel: 'leitung' nur mit Leitungsrolle, sonst Eltern bzw. Hauptrolle. */
 export function navRolle(): Rolle {
 	if (demo.hauptrolle !== 'leitung') return demo.hauptrolle;

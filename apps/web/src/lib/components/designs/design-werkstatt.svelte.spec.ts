@@ -9,6 +9,8 @@ import {
 	designsZuruecksetzen
 } from '#lib/darstellung/designs.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import DesignWerkstatt from './DesignWerkstatt.svelte';
 
 /*
@@ -50,15 +52,26 @@ describe('Design-Werkstatt', () => {
 				.toBeVisible();
 	});
 
-	it('Leitung sieht den Abenteuer-Pass nicht', async () => {
-		demo.rolle = 'leitung';
+	it('Leitung ohne eigene Kinder sieht den Abenteuer-Pass nicht', async () => {
+		anmelden('leitungWichtel');
 		render(DesignWerkstatt, { offen: true });
 		await expect.element(bereiche().getByRole('button', { name: /Neuigkeiten/ })).toBeVisible();
+		await expect.element(bereiche().getByRole('button', { name: /Anmeldungen/ })).toBeVisible();
 		expect(
 			bereiche()
 				.getByRole('button', { name: /Abenteuer-Pass/ })
 				.query()
 		).toBeNull();
+	});
+
+	it('Leitung, die zugleich Elternteil ist, sieht beides (User 6.12.)', async () => {
+		anmelden('leitung');
+		bereichBetreten('leitung');
+		render(DesignWerkstatt, { offen: true });
+		for (const titel of ['Anmeldungen', 'Meine Kinder', 'Abenteuer-Pass'])
+			await expect
+				.element(bereiche().getByRole('button', { name: new RegExp(titel) }))
+				.toBeVisible();
 	});
 
 	it('Bereich wechseln, Variante wählen: Skizze, Name und Zähler folgen', async () => {
@@ -86,7 +99,8 @@ describe('Design-Werkstatt', () => {
 		await expect.element(dialog()).toBeVisible();
 		const geprueft = new Set<string>();
 		for (const leitung of [false, true]) {
-			demo.rolle = leitung ? 'leitung' : 'eltern';
+			if (leitung) anmelden('leitungWichtel');
+			else demo.hauptrolle = 'eltern';
 			for (const seite of designSeitenFuer(leitung)) {
 				const e = DESIGNS[seite];
 				await bereichOeffnen(e.titel);

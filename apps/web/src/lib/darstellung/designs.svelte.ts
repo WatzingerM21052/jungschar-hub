@@ -217,11 +217,20 @@ const schluessel = (seite: DesignSeite) =>
 export const DESIGN_SEITEN = Object.keys(DESIGNS) as DesignSeite[];
 
 /** Bereiche, die jemand mit dieser Sicht zu sehen bekommt. */
-export function designSeitenFuer(leitung: boolean): DesignSeite[] {
+export function designSeitenFuer(leitung: boolean, familie = !leitung): DesignSeite[] {
 	return DESIGN_SEITEN.filter((s) => {
 		const fuer = (DESIGNS[s] as Eintrag).fuer;
-		return fuer === 'alle' || (leitung ? fuer === 'leitung' : fuer === 'familie');
+		return fuer === 'alle' || (fuer === 'leitung' && leitung) || (fuer === 'familie' && familie);
 	});
+}
+
+/**
+ * Bereiche für die angemeldete Person, unabhängig vom gerade betretenen
+ * Bereich (User 6.12.): Leitung, die zugleich Elternteil ist, sieht auch
+ * „Meine Kinder“ und den Abenteuer-Pass; reine Familien keine Leitungsbereiche.
+ */
+export function designSeitenFuerMich(sicht: { leitung: boolean; familie: boolean }): DesignSeite[] {
+	return designSeitenFuer(sicht.leitung, sicht.familie);
 }
 
 // Gesetzte Werte (reaktiv); bis dahin gilt der gespeicherte, einmal gelesen.
