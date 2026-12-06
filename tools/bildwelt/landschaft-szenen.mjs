@@ -332,11 +332,19 @@ const laternenLicht = (h, s, r, f = '#ffe7a0') => {
 
 /* ════════════════ Szenen ════════════════ */
 // Plätze links und rechts vom Feuer (frei in allen Welten)
-// In „klar“ steht bei M − 200 der Fahnenmast: dort rücken die linken Plätze nach außen.
 let L = M - 196;
 const R = M + 156;
 let T = M - 200;
-const ZONEN = { klar: { L: M - 262, T: M - 270 } };
+// Masten im Lagerbild (Klar M − 200, Alm M − 168, Kirchenjahr M − 210, Hofkirchen M − 230)
+// dürfen nicht in die Gruppen fallen (L − 40 … L + 60, Tisch T ± 52).
+const ZONEN = {
+	klar: { L: M - 272, T: M - 272 },
+	alm: { L: M - 240, T: M - 232 },
+	kirchenjahr: { L: M - 276, T: M - 270 },
+	hofkirchen: { L: M - 176, T: M - 296 }
+};
+// Tauziehen ist breit: wo links ein Mast steht, findet es rechts statt.
+const TAU = { klar: M + 168, alm: M + 152, kirchenjahr: M + 160, hofkirchen: M + 172 };
 
 const SZENEN = [
 	/* ── Morgen ── */
@@ -519,8 +527,9 @@ const SZENEN = [
 	{
 		id: 'tauziehen',
 		zeit: 'nachmittag',
-		zeichne({ kind, leitung }) {
-			const c = L + 10;
+		zeichne({ kind, leitung, welt }) {
+			const rechts = welt in TAU;
+			const c = TAU[welt] ?? L + 10;
 			const team = [
 				figur(c - 76, BODEN, KIND, 1, POSE.ziehen, kind()),
 				figur(c - 42, BODEN + 2, KIND, 1, POSE.ziehen, kind()),
@@ -543,8 +552,11 @@ const SZENEN = [
 					.join('') +
 				`<path d="M${r1(team[0].hand[0][0] - 10)} ${r1(y + 1)}Q${c} ${r1(y + 5)} ${r1(team[3].hand[0][0] + 10)} ${r1(y + 1)}" fill="none" stroke="#c9a46a" stroke-width="2.2"/>` +
 				`<path d="M${c} ${r1(y + 4)}l-3 8h6z" fill="#e2483a"/>` +
-				steht(R + 20, BODEN, -1, 'winken', kind()) +
-				steht(R + 60, BODEN + 2, -1, 'armeHoch', kind())
+				(rechts
+					? steht(L + 10, BODEN, 1, 'winken', kind()) +
+						steht(L + 50, BODEN + 2, 1, 'armeHoch', kind())
+					: steht(R + 20, BODEN, -1, 'winken', kind()) +
+						steht(R + 60, BODEN + 2, -1, 'armeHoch', kind()))
 			);
 		}
 	},
