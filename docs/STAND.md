@@ -10,11 +10,11 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Branches und PRs:**
 
-- **`main` = live** (b565418, #175 Jungschar/Minis seit, Sortieren, Stammblatt-Ausweis). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
+- **`main` = live** (8449d96, #177 E2E-Fix; davor #175 Jungschar/Minis seit, Sortieren, Stammblatt-Ausweis). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
 - **#172 gemergt 6.12.** (9d6c413): Startseite wieder mit der gezeichneten Landschaft samt Tageszeit.
 - **#173 gemergt 6.12.** (15af7ae): Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen gleich, „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt, Nacht-Durchsicht (Blättern überall, „Als Nächstes“, „Dabei seit“).
 - **Dependabot:** #160, #161 und #174 (Sammel-Update, ersetzt #162) gemergt 6.12.
-- **#177** (offen): E2E wieder grün, „Bitte erledigen“ zeigt seit dem dritten „Wer war da?“ nur zwei Sachen plus „+ n weitere“; Helfer `alleSachenZeigen` in `lib/e2e-hilfen.ts`. Dazu minimatch 11.0.10.
+- **#177 gemergt 6.12.** (8449d96): E2E wieder grün, „Bitte erledigen“ zeigt seit dem dritten „Wer war da?“ nur zwei Sachen plus „+ n weitere“; Helfer `alleSachenZeigen` in `lib/e2e-hilfen.ts`. Dazu minimatch 11.0.10.
 - **Neuigkeiten veredelt** (Branch `feat/neuigkeiten-zeitleiste`): Standard Zeitleiste (Monat, Datumsstempel), „Erst das Neue“ und „Anschlagbrett“ wählbar unter Einstellungen → Designs (`lib/darstellung/designs.svelte.ts`, je Gerät). Infos der Leitung als Brief mit „Gelesen“ (nur der Knopf zählt, Rückgängig im Hinweis), Leitung sieht „x von y Familien haben gelesen“ und wer fehlt (`infoBestaetigt`, `infoLesestand` in `demo/zustand.svelte.ts`). Aktionen und Alben ohne Gelesen, mit Bild. `/mehr/infos` zeigt jetzt auch „Alle“. Hinweis auf die Lesebestätigung nur auf der Datenschutzseite („Wer was sieht“), K4 in der Prüfliste angepasst.
 - **Antworten 6.12. vormittags umgesetzt:** „Jungschar seit“ und „Minis seit“ getrennt (Ausweis, Abenteuer-Pass, Stammblatt), Abenteuer-Pass im Stammblatt im Papier-Stil des Ausweises (`stammblatt/AusweisKarte.svelte`, echte Aufnäher statt Farbpunkte), Anmeldeliste „Sortieren: Anmeldung · Gruppe · Name“ (Standard Anmeldung wegen Warteliste), beendete Aktionen zeigen „14 von 30 dabei“ bzw. „Ausgebucht · 30 von 30“ statt freier Plätze.
 
