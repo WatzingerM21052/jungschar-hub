@@ -122,10 +122,10 @@ test('„Alle Neuigkeiten“ führt zur Liste, „Start“ bleibt aktiv', async 
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Alle Neuigkeiten' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');
-	const liste = page.getByRole('main').getByRole('list');
-	// Paket 3: Infos klappen in der Liste auf (kein Link mehr), die neueste steht oben.
+	// 6.12.: Zeitleiste mit einer Liste je Monat; die neueste Info steht oben.
+	const liste = page.getByRole('main').locator('.neuigkeiten');
 	await expect(liste.getByRole('listitem').first()).toContainText('Laternen für das Martinsfest');
-	await expect(liste).toContainText('Neues Album: Erntedank');
+	await expect(liste.getByRole('link', { name: /Neues Album.*Erntedank/ })).toBeVisible();
 	// Kein Album „Nur wer dabei war“ und nichts, was älter als 30 Tage ist.
 	await expect(liste).not.toContainText('Jungschar-Start');
 	await expect(liste).not.toContainText('Lager 2026');
