@@ -2,6 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Wiesenkulisse from './Wiesenkulisse.svelte';
+	import WeltKulisse from './WeltKulisse.svelte';
+	import { theme } from '#lib/darstellung/themes.svelte.ts';
 	import { footerLinks, istAktiv, ohneBasis } from '#lib/navigation.ts';
 
 	/*
@@ -16,14 +18,20 @@
 	 * der Inhalt) und `--fuss-unten` (Platz für die untere Leiste am Handy).
 	 * Die Fläche selbst reicht immer von Rand zu Rand.
 	 */
-	/** `szene`: der Lagerplatz am Tag auf der Hügelkante (`Wiesenkulisse`), auf den Familienseiten. */
+	/**
+	 * `szene`: der Lagerplatz auf der Hügelkante, auf den Familienseiten. Im Wald
+	 * die gezeichnete `Wiesenkulisse`, in den übrigen Themes ein Ausschnitt ihrer
+	 * Startseiten-Welt (`WeltKulisse`, 6.12.).
+	 */
 	let { szene = false }: { szene?: boolean } = $props();
 
 	const pfad = $derived(ohneBasis(page.url.pathname, resolve('/')));
 </script>
 
 <footer class="fusszeile">
-	{#if szene}<Wiesenkulisse />{/if}
+	{#if szene}
+		{#if theme() === 'wald'}<Wiesenkulisse />{:else}<WeltKulisse welt={theme()} />{/if}
+	{/if}
 	<!--
 		Teil C (#145): drei Hügel mit Dunst nach hinten und Lichtkanten wie in den
 		übrigen Landschaften. Gestreckt statt beschnitten, deshalb keine Bäume

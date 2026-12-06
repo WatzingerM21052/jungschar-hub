@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mischen, naechsteSzene, type SzenenSpeicher } from './szenenwahl.ts';
+import { aktuelleSzene, mischen, naechsteSzene, type SzenenSpeicher } from './szenenwahl.ts';
 import { SZENEN } from './szenen-liste.ts';
 import { EIGENE_WELTEN } from './ebenen.ts';
 import { TAGESZEITEN } from '#lib/tageszeit.ts';
@@ -69,6 +69,23 @@ describe('Szenen-Kartenstapel', () => {
 			}
 		};
 		expect(IDS).toContain(naechsteSzene(IDS, 'k', gesperrt, zufall(2)));
+	});
+
+	it('aktuelle Szene: dieselbe wie zuletzt gezogen, ohne weiterzuziehen', () => {
+		const sp = speicher();
+		const z = zufall(5);
+		const gezogen = naechsteSzene(IDS, 'k', sp, z);
+		const vorher = sp.daten.k;
+		expect(aktuelleSzene(IDS, 'k', sp, z)).toBe(gezogen);
+		expect(aktuelleSzene(IDS, 'k', sp, z)).toBe(gezogen);
+		expect(sp.daten.k).toBe(vorher);
+	});
+
+	it('aktuelle Szene: zieht, wenn noch keine da ist oder die alte fehlt', () => {
+		const leer = speicher();
+		expect(IDS).toContain(aktuelleSzene(IDS, 'k', leer, zufall(4)));
+		const alt = speicher({ k: JSON.stringify({ rest: [], zuletzt: 'weg' }) });
+		expect(IDS).toContain(aktuelleSzene(IDS, 'k', alt, zufall(4)));
 	});
 
 	it('liefert nichts ohne Szenen und die einzige bei nur einer', () => {

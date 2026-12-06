@@ -74,6 +74,22 @@ export function naechsteSzene(
 	return karte;
 }
 
+/**
+ * Die Szene, die gerade dran ist (zuletzt gezogen), ohne eine neue Karte zu
+ * ziehen: So zeigt die Fußzeilen-Kulisse dieselbe Szene wie die Startseite.
+ * Gibt es noch keine (oder nicht mehr), wird gezogen.
+ */
+export function aktuelleSzene(
+	ids: readonly string[],
+	schluessel: string,
+	speicher: SzenenSpeicher,
+	zufall: () => number = Math.random
+): string | undefined {
+	const { zuletzt } = lesen(speicher, schluessel);
+	if (zuletzt && ids.includes(zuletzt)) return zuletzt;
+	return naechsteSzene(ids, schluessel, speicher, zufall);
+}
+
 /** localStorage, abgesichert (privates Fenster, gesperrte Website-Daten). */
 export const browserSpeicher: SzenenSpeicher = {
 	lesen: (k) => {
