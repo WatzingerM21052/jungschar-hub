@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import { theme as gewaehltesTheme, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
-	import { ebenenFuer, wieseAb, wieseFuer, type EbenenBild } from '#lib/landschaft/ebenen.ts';
+	import {
+		ebenenFuer,
+		lichtFuer,
+		wieseAb,
+		wieseFuer,
+		type EbenenBild
+	} from '#lib/landschaft/ebenen.ts';
 	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -25,6 +31,8 @@
 	const welt = $derived(theme ?? gewaehltesTheme());
 	const ebenen = $derived(ebenenFuer(welt));
 	const wiese = $derived(wieseFuer(welt));
+	const licht = $derived(lichtFuer(welt));
+	const lager = $derived(ebenen.find((e) => e.id === 'lager'));
 
 	let uhr = $state(new Date());
 	$effect(() => {
@@ -105,6 +113,16 @@
 		</div>
 	{/each}
 	<div class="ton"></div>
+	{#if dunkel && licht && lager}
+		<div
+			class="ebene unten licht"
+			style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+				?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+				lager.hoehe}px; --tiefe: {lager.tiefe}px"
+		>
+			<div class="bild" style:background-image={bild(licht)}></div>
+		</div>
+	{/if}
 	{#if dunkel}<div class="glut"></div>{/if}
 </div>
 
@@ -174,6 +192,13 @@
 	}
 	[data-tageszeit='abend'] .glut {
 		opacity: 0.6;
+	}
+	/* Warme Fenster über dem Ton: abends gedämpft, nachts voll. */
+	.licht {
+		z-index: 6;
+	}
+	[data-tageszeit='abend'] .licht {
+		opacity: 0.7;
 	}
 	.ebene {
 		position: absolute;

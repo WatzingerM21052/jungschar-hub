@@ -19,7 +19,7 @@ export const EIGENE_WELTEN = ['alm', 'zelt', 'hofkirchen'] as const;
 export type EigeneWelt = (typeof EIGENE_WELTEN)[number];
 /** Die Wolken teilen sich alle Welten, darum gibt es sie nur einmal. */
 export type EbenenBild =
-	EbenenDatei | `${EigeneWelt}/ebene-${'huegel' | 'wald' | 'lager' | 'boden'}.svg`;
+	EbenenDatei | `${EigeneWelt}/ebene-${'huegel' | 'wald' | 'lager' | 'boden' | 'licht'}.svg`;
 
 export type Ebene = {
 	id: 'wolken' | 'huegel' | 'wald' | 'lager' | 'boden';
@@ -126,6 +126,13 @@ export function ebenenFuer(t: ThemeId): Ebene[] {
 		e.id === 'wolken' ? e : { ...e, bild: `${t}/${e.bild as EbenenDatei}` as EbenenBild }
 	);
 }
+
+/**
+ * Warme Fenster für Abend und Nacht (liegt über dem Ton, mit den Maßen des
+ * Lagerplatzes). Der Wald hat keine Fenster, also keine Lichtebene.
+ */
+export const lichtFuer = (t: ThemeId): EbenenBild | null =>
+	hatEigeneWelt(t) ? `${t}/ebene-licht.svg` : null;
 
 /** Wiese unter dem Waldrand je Welt (Verlauf und Lichtflecken). */
 export type Wiese = { oben: string; mitte: string; unten: string; licht: string };
