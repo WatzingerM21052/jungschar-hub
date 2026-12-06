@@ -248,6 +248,35 @@ export const DESIGNS = {
 			}
 		]
 	},
+	startseite: {
+		titel: 'Startseite',
+		icon: 'start',
+		pfad: '/',
+		fuer: 'familie',
+		standard: 'karte',
+		varianten: [
+			{
+				id: 'karte',
+				name: 'Karte',
+				text: 'Das Nächste als große Karte, Dienstwoche und Aufgaben daneben.'
+			},
+			{
+				id: 'wochenband',
+				name: 'Wochenband',
+				text: 'Die nächsten zwei Wochen als Band, darunter das Nächste und was danach kommt.'
+			},
+			{
+				id: 'kalenderblatt',
+				name: 'Kalenderblatt',
+				text: 'Ein Abreißkalender mit dem Tag, daneben Dienst-Blatt und Aufgaben-Zettel.'
+			},
+			{
+				id: 'fahrplan',
+				name: 'Fahrplan',
+				text: 'Alles Anstehende auf einer Linie, das Dringende zuerst.'
+			}
+		]
+	},
 	archiv: {
 		titel: 'Archiv',
 		icon: 'history',
