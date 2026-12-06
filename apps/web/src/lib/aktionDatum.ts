@@ -36,3 +36,25 @@ export function datumsAbriss(zeitraum: string): DatumsAbriss {
 	}
 	return { oben: monat.toUpperCase(), gross, unten: jahr };
 }
+
+/**
+ * Kalenderblatt der Aktionen-Karte A „Bühne“ (User 5.12.): Monat oben,
+ * Tage groß, Jahr unten.
+ *
+ *   „2.–5. Jänner 2027“      → JÄNNER · 2.–5. · 2027
+ *   „Sa, 7. November 2026“   → NOVEMBER · Sa 7. · 2026
+ *
+ * Passt der Text in kein Muster, steht er unverändert groß da.
+ */
+export type Kalenderblatt = { monat: string; tag: string; jahr: string };
+
+export function kalenderblatt(zeitraum: string): Kalenderblatt {
+	const m =
+		/^(?:(Mo|Di|Mi|Do|Fr|Sa|So),\s*)?(\d{1,2}\.(?:\s*[–-]\s*\d{1,2}\.)?)\s+(\p{L}+)\s+(\d{4})$/u.exec(
+			zeitraum.trim()
+		);
+	if (!m) return { monat: '', tag: zeitraum, jahr: '' };
+	const [, wt, tage, monat, jahr] = m;
+	const tag = tage.replace(/\s*[–-]\s*/, '–');
+	return { monat: monat.toUpperCase(), tag: wt ? `${wt} ${tag}` : tag, jahr };
+}

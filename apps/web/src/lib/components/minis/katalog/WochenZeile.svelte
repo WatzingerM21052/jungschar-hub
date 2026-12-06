@@ -15,6 +15,7 @@
 	} from '#lib/minis/dienstwochen.ts';
 	import { zeitDerWoche, zeitenDerWoche, zeitFarbe } from '#lib/minis/kirchenjahr.ts';
 	import { idsSortiert } from '#lib/minis/sortierung.ts';
+	import { wochenDatum } from '#lib/minis/wochenDatum.ts';
 	import { farbStil } from './farben.ts';
 	import { zeitenText, type WocheAbhaken } from './text.ts';
 
@@ -54,6 +55,7 @@
 		geaendert = false,
 		aktionen = [],
 		zeitleiste = false,
+		form,
 		vertretungen = []
 	}: {
 		woche: Dienstwoche;
@@ -84,6 +86,12 @@
 		 * Aus: die bisherige Wochenzeile (Entwurf A, später wählbar).
 		 */
 		zeitleiste?: boolean;
+		/**
+		 * Minis-Plan Entwurf A „Wochenband“ und C „Messbuch“ (User 5.12., wählbar
+		 * unter Einstellungen → Designs): gleiche Daten wie die Zeitleiste, ohne
+		 * Platz-Kreise. Leer: Zeitleiste bzw. die bisherige Zeile (Kompakt).
+		 */
+		form?: 'band' | 'messbuch';
 		/** Für die Plätze: offene und bestätigte Vertretungen. */
 		vertretungen?: readonly Vertretung[];
 	} = $props();
@@ -121,7 +129,7 @@
 	const kurzTag = (iso: string) =>
 		`${wochentag.format(new Date(iso)).replace('.', '')} ${Number(iso.slice(8, 10))}.`;
 	const dienste = $derived(
-		zeitleiste
+		zeitleiste || form
 			? gottesdiensteDerWoche(gottesdienste, woche.beginn).map((g) => ({
 					g,
 					p: platzOrdnung(dienstPlaetze(woche, g.id, vertretungen)),
@@ -146,7 +154,114 @@
 		return { ...d, plaetze: [...d.plaetze].sort((a, b) => rang(a.id) - rang(b.id)) };
 	};
 	const initiale = (id: string) => name(id).charAt(0).toUpperCase();
+	const datum = $derived(wochenDatum(woche.beginn, wochenEnde(woche.beginn)));
 </script>
+
+{#snippet dienstListe()}
+	<ul class="dienste" aria-label="Gottesdienste">
+		{#each dienste as { g, p, ab } (g.id)}
+			<li class="dienst ton-{p.ton}" class:luecke={p.ton === 'fehlt' || p.ton === 'gesucht'}>
+				<span class="wann"><b>{kurzTag(g.start)}</b>{formatUhrzeit(g.start)}</span>
+				<span class="was">
+					<span class="titel" class:feiertag={g.feiertag}
+						>{#if g.feiertag}<span aria-hidden="true">✦ </span><span class="vorlesen"
+								>Feiertag:
+							</span>{/if}{g.titel}</span
+					>
+					<span class="stand"><Icon name={STAND_ICON[p.ton]} groesse="0.95em" />{p.stand}</span>
+				</span>
+				{#if p.plaetze.length}
+					<span class="plaetze">
+						{#each p.plaetze as pl (pl.id)}
+							{#if pl.art === 'besetzt'}
+								<span
+									class="platz"
+									class:obermini-platz={oberminis.has(pl.id)}
+									class:neu-platz={inVorbereitung.has(pl.id)}
+									class:ich={eigeneMinis.includes(pl.id)}
+									title={name(pl.id)}
+									><span aria-hidden="true">{initiale(pl.id)}</span><span class="vorlesen"
+										>{name(pl.id)}</span
+									></span
+								>
+							{:else}
+								<span
+									class="platz offen"
+									title="{name(pl.id)} kann nicht{pl.vorschlag
+										? `, ${name(pl.vorschlag)} würde übernehmen`
+										: ''}"
+									><span aria-hidden="true">?</span><span class="vorlesen"
+										>Vertretung für {name(pl.id)} offen{pl.vorschlag
+											? `, ${name(pl.vorschlag)} würde übernehmen`
+											: ''}</span
+									></span
+								>
+							{/if}
+						{/each}
+					</span>
+				{/if}
+				{#if onabhaken && ab}
+					<button
+						type="button"
+						class="anwesend"
+						class:erfasst={!!ab.erfasst}
+						aria-label={ab.erfasst
+							? `${formatTag(ab.start)}: ${ab.erfasst.da} von ${ab.erfasst.gesamt} da, korrigieren`
+							: `Wer war da am ${formatTag(ab.start)}?`}
+						onclick={() => onabhaken(ab.gottesdienstId)}
+						>{#if ab.erfasst}<Icon name="check" groesse="0.9em" />{ab.erfasst.da} von {ab.erfasst
+								.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer war da?{/if}</button
+					>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet marken()}
+	<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
+	{#if jetzt}<span class="jetzt-marke"><span class="vorlesen">{KOMMA}</span>{JETZT}</span>{/if}
+	{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
+	{#if ferien}<span class="ferien-marke"
+			><span class="vorlesen">{KOMMA}</span><Icon
+				name="calendar-days"
+				groesse="0.9em"
+			/>Ferien</span
+		>{/if}
+	{#if geaendert}<span class="geaendert-marke"
+			><span class="vorlesen">{KOMMA}</span><Icon name="pencil" groesse="0.9em" />geändert</span
+		>{/if}
+	{#if gesucht}<span class="gesucht-marke"
+			><span class="vorlesen">{KOMMA}</span><Icon
+				name="user-check"
+				groesse="0.95em"
+			/>{gesucht}</span
+		>{/if}
+{/snippet}
+
+{#snippet besetzung()}
+	{#if woche.alle}
+		<span class="alle">Wir bitten ALLE Minis zu ministrieren.</span>
+	{:else if woche.minis.length}
+		<span class="namen"
+			>{#each fix as id, i (id)}{i ? ', ' : ''}{@render person(
+					id
+				)}{/each}{#each neu as id (id)}{PLUS}{@render person(id)}{/each}</span
+		>
+	{:else}
+		<span class="leise">Niemand eingeteilt.</span>
+	{/if}
+{/snippet}
+
+{#snippet pillen()}
+	{#if hinweise.length}
+		<span class="pillen">
+			{#each hinweise as h (h)}<span class="pille"
+					><Icon name="triangle-alert" groesse="0.9em" /> {hinweisText[h]}</span
+				>{/each}
+		</span>
+	{/if}
+{/snippet}
 
 {#snippet person(id: string)}
 	<span class:ich={eigeneMinis.includes(id)}
@@ -156,173 +271,134 @@
 	>
 {/snippet}
 
-<li
-	class="woche"
-	class:zeitleiste
-	class:eigene
-	class:kompakt
-	class:jetzt
-	class:geteilt
-	class:gesucht={!!gesucht}
-	class:mit-aktionen={aktionen.length > 0}
-	id={domId}
->
-	{#if aktionen.length}
-		<span class="aktionen"
-			><MehrMenue
-				bezeichnung={WOCHE_AB + formatTag(`${woche.beginn}T12:00`)}
-				eintraege={aktionen}
+{#if form}
+	<li
+		class="woche form-{form}"
+		class:eigene
+		class:jetzt
+		class:gesucht={!!gesucht}
+		class:mit-aktionen={aktionen.length > 0}
+		id={domId}
+		style={farbStil(zeitDerWoche(woche.beginn))}
+	>
+		{#if aktionen.length}
+			<span class="aktionen"
+				><MehrMenue
+					bezeichnung={WOCHE_AB + formatTag(`${woche.beginn}T12:00`)}
+					eintraege={aktionen}
+				/></span
+			>
+		{/if}
+		{#if form === 'band'}
+			<div class="farbband" class:geteilt>
+				<span class="fb-monat">{datum.monat}</span>
+				<span class="fb-tage">{datum.tage}</span>
+				<span class="fb-zeit">{zeitText}</span>
+				{#if geteilt}<span class="fb-strich" aria-hidden="true"
+						>{#each zeiten as z (z.zeit)}<span
+								class="teil"
+								style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+							></span>{/each}</span
+					>{/if}
+			</div>
+			<div class="team">
+				<div class="kopf">{@render marken()}</div>
+				{@render besetzung()}
+				{@render pillen()}
+			</div>
+			<div class="dienst-spalte">
+				{#if dienste.length}{@render dienstListe()}{:else}<span class="leise"
+						>Keine Gottesdienste.</span
+					>{/if}
+			</div>
+		{:else}
+			<p class="mb-titel">
+				<span class="mb-datum">{datum.lang}</span>
+				<small>{zeitText}</small>
+			</p>
+			<div class="kopf">{@render marken()}</div>
+			<p class="mb-namen">{@render besetzung()}</p>
+			{@render pillen()}
+			{#if dienste.length}{@render dienstListe()}{/if}
+		{/if}
+	</li>
+{:else}
+	<li
+		class="woche"
+		class:zeitleiste
+		class:eigene
+		class:kompakt
+		class:jetzt
+		class:geteilt
+		class:gesucht={!!gesucht}
+		class:mit-aktionen={aktionen.length > 0}
+		id={domId}
+	>
+		{#if aktionen.length}
+			<span class="aktionen"
+				><MehrMenue
+					bezeichnung={WOCHE_AB + formatTag(`${woche.beginn}T12:00`)}
+					eintraege={aktionen}
+				/></span
+			>
+		{/if}
+		{#if zeitleiste}
+			<span class="punkt" aria-hidden="true"
+				>{#each zeiten as z (z.zeit)}<span
+						class="teil"
+						style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+					></span>{/each}</span
+			>
+		{/if}
+		{#if geteilt && !zeitleiste}
+			<span class="strich" title={zeitText} aria-hidden="true"
+				>{#each zeiten as z (z.zeit)}<span
+						class="teil"
+						style="{farbStil(z.zeit)} flex-grow: {z.tage};"
+					></span>{/each}</span
+			>
+		{/if}
+		<span class="marke"
+			><Datumsmarke
+				von={woche.beginn}
+				bis={wochenEnde(woche.beginn)}
+				ton={zeitFarbe[zeitDerWoche(woche.beginn)]}
 			/></span
 		>
-	{/if}
-	{#if zeitleiste}
-		<span class="punkt" aria-hidden="true"
-			>{#each zeiten as z (z.zeit)}<span
-					class="teil"
-					style="{farbStil(z.zeit)} flex-grow: {z.tage};"
-				></span>{/each}</span
-		>
-	{/if}
-	{#if geteilt && !zeitleiste}
-		<span class="strich" title={zeitText} aria-hidden="true"
-			>{#each zeiten as z (z.zeit)}<span
-					class="teil"
-					style="{farbStil(z.zeit)} flex-grow: {z.tage};"
-				></span>{/each}</span
-		>
-	{/if}
-	<span class="marke"
-		><Datumsmarke
-			von={woche.beginn}
-			bis={wochenEnde(woche.beginn)}
-			ton={zeitFarbe[zeitDerWoche(woche.beginn)]}
-		/></span
-	>
-	<div class="kopf">
-		<span class="zeit"><span class="vorlesen">{KOMMA}</span>{zeitText}</span>
-		{#if jetzt}<span class="jetzt-marke"><span class="vorlesen">{KOMMA}</span>{JETZT}</span>{/if}
-		{#if eigene}<span class="vorlesen">{` (${eigeneText})`}</span>{/if}
-		{#if ferien}<span class="ferien-marke"
-				><span class="vorlesen">{KOMMA}</span><Icon
-					name="calendar-days"
-					groesse="0.9em"
-				/>Ferien</span
-			>{/if}
-		{#if geaendert}<span class="geaendert-marke"
-				><span class="vorlesen">{KOMMA}</span><Icon name="pencil" groesse="0.9em" />geändert</span
-			>{/if}
-		{#if gesucht}<span class="gesucht-marke"
-				><span class="vorlesen">{KOMMA}</span><Icon
-					name="user-check"
-					groesse="0.95em"
-				/>{gesucht}</span
-			>{/if}
-	</div>
-	<div class="inhalt">
-		{#if woche.alle}
-			<span class="alle">Wir bitten ALLE Minis zu ministrieren.</span>
-		{:else if woche.minis.length}
-			<span class="namen"
-				>{#each fix as id, i (id)}{i ? ', ' : ''}{@render person(
-						id
-					)}{/each}{#each neu as id (id)}{PLUS}{@render person(id)}{/each}</span
-			>
-		{:else}
-			<span class="leise">Niemand eingeteilt.</span>
-		{/if}
-		{#if zeitleiste && dienste.length}
-			<ul class="dienste" aria-label="Gottesdienste">
-				{#each dienste as { g, p, ab } (g.id)}
-					<li class="dienst ton-{p.ton}" class:luecke={p.ton === 'fehlt' || p.ton === 'gesucht'}>
-						<span class="wann"><b>{kurzTag(g.start)}</b>{formatUhrzeit(g.start)}</span>
-						<span class="was">
-							<span class="titel" class:feiertag={g.feiertag}
-								>{#if g.feiertag}<span aria-hidden="true">✦ </span><span class="vorlesen"
-										>Feiertag:
-									</span>{/if}{g.titel}</span
-							>
-							<span class="stand"><Icon name={STAND_ICON[p.ton]} groesse="0.95em" />{p.stand}</span>
-						</span>
-						{#if p.plaetze.length}
-							<span class="plaetze">
-								{#each p.plaetze as pl (pl.id)}
-									{#if pl.art === 'besetzt'}
-										<span
-											class="platz"
-											class:obermini-platz={oberminis.has(pl.id)}
-											class:neu-platz={inVorbereitung.has(pl.id)}
-											class:ich={eigeneMinis.includes(pl.id)}
-											title={name(pl.id)}
-											><span aria-hidden="true">{initiale(pl.id)}</span><span class="vorlesen"
-												>{name(pl.id)}</span
-											></span
-										>
-									{:else}
-										<span
-											class="platz offen"
-											title="{name(pl.id)} kann nicht{pl.vorschlag
-												? `, ${name(pl.vorschlag)} würde übernehmen`
-												: ''}"
-											><span aria-hidden="true">?</span><span class="vorlesen"
-												>Vertretung für {name(pl.id)} offen{pl.vorschlag
-													? `, ${name(pl.vorschlag)} würde übernehmen`
-													: ''}</span
-											></span
-										>
-									{/if}
-								{/each}
-							</span>
-						{/if}
-						{#if onabhaken && ab}
-							<button
-								type="button"
-								class="anwesend"
-								class:erfasst={!!ab.erfasst}
-								aria-label={ab.erfasst
-									? `${formatTag(ab.start)}: ${ab.erfasst.da} von ${ab.erfasst.gesamt} da, korrigieren`
-									: `Wer war da am ${formatTag(ab.start)}?`}
-								onclick={() => onabhaken(ab.gottesdienstId)}
-								>{#if ab.erfasst}<Icon name="check" groesse="0.9em" />{ab.erfasst.da} von {ab
-										.erfasst.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer war da?{/if}</button
-							>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		{#each zeitleiste ? [] : feiertage as g (g.id)}
-			<span class="feiertag"
-				><span aria-hidden="true">✦</span><span class="vorlesen">Feiertag:</span>
-				{g.titel} · {formatTag(g.start)}</span
-			>
-		{/each}
-		{#if onabhaken && abhaken.length && !zeitleiste}
-			<span class="abhaken">
-				{#each abhaken as a (a.gottesdienstId)}
-					<button
-						type="button"
-						class="anwesend"
-						class:erfasst={!!a.erfasst}
-						aria-label={a.erfasst
-							? `${formatTag(a.start)}: ${a.erfasst.da} von ${a.erfasst.gesamt} da, korrigieren`
-							: `Wer war da am ${formatTag(a.start)}?`}
-						onclick={() => onabhaken(a.gottesdienstId)}
-						>{#if a.erfasst}<Icon name="check" groesse="0.9em" />{formatTag(a.start)}: {a.erfasst
-								.da} von {a.erfasst.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer
-							war da? {formatTag(a.start)}{/if}</button
-					>
-				{/each}
-			</span>
-		{/if}
-		{#if hinweise.length}
-			<span class="pillen">
-				{#each hinweise as h (h)}<span class="pille"
-						><Icon name="triangle-alert" groesse="0.9em" /> {hinweisText[h]}</span
-					>{/each}
-			</span>
-		{/if}
-	</div>
-</li>
+		<div class="kopf">
+			{@render marken()}
+		</div>
+		<div class="inhalt">
+			{@render besetzung()}
+			{#if zeitleiste && dienste.length}{@render dienstListe()}{/if}
+			{#each zeitleiste ? [] : feiertage as g (g.id)}
+				<span class="feiertag"
+					><span aria-hidden="true">✦</span><span class="vorlesen">Feiertag:</span>
+					{g.titel} · {formatTag(g.start)}</span
+				>
+			{/each}
+			{#if onabhaken && abhaken.length && !zeitleiste}
+				<span class="abhaken">
+					{#each abhaken as a (a.gottesdienstId)}
+						<button
+							type="button"
+							class="anwesend"
+							class:erfasst={!!a.erfasst}
+							aria-label={a.erfasst
+								? `${formatTag(a.start)}: ${a.erfasst.da} von ${a.erfasst.gesamt} da, korrigieren`
+								: `Wer war da am ${formatTag(a.start)}?`}
+							onclick={() => onabhaken(a.gottesdienstId)}
+							>{#if a.erfasst}<Icon name="check" groesse="0.9em" />{formatTag(a.start)}: {a.erfasst
+									.da} von {a.erfasst.gesamt} da{:else}<Icon name="user-check" groesse="0.9em" />Wer
+								war da? {formatTag(a.start)}{/if}</button
+						>
+					{/each}
+				</span>
+			{/if}
+			{@render pillen()}
+		</div>
+	</li>
+{/if}
 
 <style>
 	/*
@@ -748,6 +824,295 @@
 			justify-content: flex-start;
 		}
 		.dienst .anwesend {
+			justify-self: start;
+		}
+	}
+
+	/*
+	 * Entwurf A „Wochenband“ (User 5.12., wählbar): jede Woche eine Karte,
+	 * links das Band in der Farbe des Kirchenjahrs mit Datum und Zeit, in der
+	 * Mitte die Namen, rechts die Gottesdienste mit Stand. Ohne Platz-Kreise.
+	 */
+	.woche.form-band {
+		display: grid;
+		grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.15fr);
+		grid-template-areas: 'band team dienste';
+		gap: 0;
+		padding: 0;
+		margin-bottom: var(--abstand-2);
+		border: 1px solid var(--farbe-linie);
+		border-radius: 18px;
+		background: var(--flaeche);
+		overflow: hidden;
+	}
+	.woche.form-band.jetzt {
+		border: 2px solid var(--akzent);
+	}
+	.woche.form-band.eigene {
+		background: var(--hinweis-flaeche);
+		border-radius: 18px;
+	}
+	.farbband {
+		grid-area: band;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 4px;
+		padding: var(--abstand-3) var(--abstand-4);
+		background: var(--l-flaeche);
+		color: var(--l-text);
+	}
+	.fb-monat {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+	}
+	.fb-tage {
+		font-family: var(--schrift-anzeige);
+		font-size: 26px;
+		line-height: 1;
+	}
+	.fb-zeit {
+		font-size: 12px;
+		overflow-wrap: anywhere;
+	}
+	.fb-strich {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		right: 0;
+		width: 6px;
+		display: flex;
+		flex-direction: column;
+	}
+	.fb-strich .teil {
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.team {
+		grid-area: team;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3) var(--abstand-4);
+		min-width: 0;
+	}
+	/* Das ⋯ der Woche sitzt rechts oben über der Gottesdienst-Spalte. */
+	.form-band.mit-aktionen .dienst-spalte {
+		padding-right: 48px;
+	}
+	/* Die Zeit steht schon im Band (für Vorleser bleibt sie dort). */
+	.form-band .team .zeit,
+	.form-messbuch .kopf .zeit {
+		display: none;
+	}
+	.dienst-spalte {
+		grid-area: dienste;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-left: 1px solid var(--farbe-linie);
+		min-width: 0;
+	}
+	.form-band .dienste,
+	.form-messbuch .dienste {
+		margin: 0;
+		gap: 2px;
+	}
+	.form-band .dienst,
+	.form-messbuch .dienst {
+		grid-template-columns: 64px minmax(0, 1fr) auto;
+		grid-template-areas: 'wann was knopf';
+		padding: 6px var(--abstand-2);
+		border: none;
+		border-radius: var(--radius-klein);
+		background: transparent;
+	}
+	.form-band .dienst.luecke {
+		background: color-mix(in srgb, var(--warnung) 7%, var(--flaeche));
+	}
+	.form-band .plaetze,
+	.form-messbuch .plaetze {
+		display: none;
+	}
+	.form-band .wann b {
+		font-family: inherit;
+		font-weight: 700;
+		font-size: 13px;
+	}
+	.form-band .was {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2px var(--abstand-2);
+	}
+	.form-band .stand {
+		padding: 2px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--farbe-petrol-50);
+		white-space: nowrap;
+	}
+	.form-band .ton-gut .stand {
+		background: var(--erfolg-flaeche);
+	}
+	.form-band .ton-fehlt .stand {
+		background: var(--hinweis-flaeche);
+	}
+	.form-band .ton-gesucht .stand {
+		background: color-mix(in srgb, var(--warnung) 12%, var(--flaeche));
+	}
+	@media (max-width: 759px) {
+		.woche.form-band {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'band' 'team' 'dienste';
+		}
+		.farbband {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 2px var(--abstand-3);
+			padding: var(--abstand-2) var(--abstand-4);
+		}
+		.fb-tage {
+			font-size: 22px;
+		}
+		.fb-strich {
+			top: auto;
+			left: 0;
+			width: auto;
+			height: 5px;
+			flex-direction: row;
+		}
+		.dienst-spalte {
+			border-left: none;
+			border-top: 1px solid var(--farbe-linie);
+		}
+		.form-band.mit-aktionen .dienst-spalte {
+			padding-right: var(--abstand-3);
+		}
+		.form-band.mit-aktionen .farbband {
+			padding-right: 48px;
+		}
+		.form-band .aktionen {
+			top: 4px;
+			right: 4px;
+		}
+	}
+
+	/*
+	 * Entwurf C „Messbuch“ (User 5.12., wählbar): wie ein aufgeschlagenes Heft,
+	 * Datum in der Anzeigeschrift mit feiner Linie, Namen als Satz, die
+	 * Gottesdienste als punktierte Zeilen. Die Liste ordnet zwei Seiten an
+	 * (MinisKatalog).
+	 */
+	.woche.form-messbuch {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		width: 100%;
+		box-sizing: border-box;
+		text-align: left;
+		gap: 6px;
+		padding: var(--abstand-3) 0 var(--abstand-4);
+		border-top: none;
+		break-inside: avoid;
+	}
+	.woche.form-messbuch.eigene {
+		background: none;
+	}
+	.woche.form-messbuch.eigene .mb-namen {
+		background: var(--hinweis-flaeche);
+		border-radius: var(--radius-klein);
+		padding: 2px var(--abstand-2);
+		margin-inline: calc(-1 * var(--abstand-2));
+	}
+	.form-messbuch.mit-aktionen {
+		padding-right: 0;
+	}
+	.form-messbuch.mit-aktionen .mb-titel {
+		padding-right: 44px;
+	}
+	.mb-titel {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 2px var(--abstand-3);
+		padding-bottom: 6px;
+		border-bottom: 1px solid #e3d6bd;
+	}
+	.mb-datum {
+		font-family: var(--schrift-anzeige);
+		font-size: 22px;
+		line-height: 1.15;
+	}
+	.mb-titel small {
+		font-size: 11.5px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--zweit-text);
+	}
+	.form-messbuch .kopf {
+		justify-content: flex-start;
+	}
+	.form-messbuch .mb-namen,
+	.form-messbuch .dienste {
+		align-self: stretch;
+	}
+	.mb-namen {
+		margin: 0;
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--text-leise);
+	}
+	.form-messbuch .dienst {
+		border-bottom: 1px dotted #e3d6bd;
+		border-radius: 0;
+		padding: 5px 0;
+	}
+	.form-messbuch .wann {
+		flex-direction: row;
+		gap: 4px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--zweit-text);
+	}
+	.form-messbuch .wann b {
+		font-family: inherit;
+		font-weight: 700;
+		font-size: inherit;
+		color: inherit;
+	}
+	.form-messbuch .was {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 2px var(--abstand-2);
+	}
+	.form-messbuch .titel {
+		font-weight: 400;
+	}
+	.form-messbuch .dienst {
+		grid-template-columns: 112px minmax(0, 1fr) auto;
+	}
+	@media (max-width: 559px) {
+		.form-band .dienst,
+		.form-messbuch .dienst {
+			grid-template-columns: 56px minmax(0, 1fr);
+			grid-template-areas: 'wann was' 'wann knopf';
+		}
+		.form-messbuch .dienst {
+			grid-template-columns: 76px minmax(0, 1fr);
+		}
+		.form-band .dienst .anwesend,
+		.form-messbuch .dienst .anwesend {
 			justify-self: start;
 		}
 	}

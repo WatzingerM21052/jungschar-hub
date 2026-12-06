@@ -70,7 +70,7 @@
 		geaendert = [],
 		wochenAktionen,
 		ausgabeAktionen,
-		darstellung = 'wochenband',
+		darstellung = 'zeile',
 		kopf = 'heft',
 		besetzen = false
 	}: {
@@ -116,10 +116,11 @@
 		/**
 		 * Darstellung der ausführlichen Ansicht (User 5.12., Entwurf-Artifact
 		 * NGg1SZgUUqWHuLPANVHuPg): „zeitleiste“ = B mit Plätzen je Gottesdienst
-		 * (Leitung), „wochenband“ = die bisherige Wochenzeile. Später in
-		 * „Designs selbst gestalten“ wählbar; „Kompakt“ bleibt davon unberührt.
+		 * (Leitung), „wochenband“ = Entwurf A, „messbuch“ = Entwurf C (alle drei
+		 * seit 6.12. unter Einstellungen → Designs wählbar), „zeile“ = die
+		 * bisherige Wochenzeile (ohne Angabe). „Kompakt“ bleibt davon unberührt.
 		 */
-		darstellung?: 'zeitleiste' | 'wochenband';
+		darstellung?: 'zeitleiste' | 'wochenband' | 'messbuch' | 'zeile';
 		/**
 		 * Kopf der ausführlichen Ansicht (User 5.12., gleiches Entwurf-Artifact):
 		 * „band“ = Kopf A mit Planwahl im Band, einer Werkzeugleiste und „Noch zu
@@ -314,7 +315,14 @@
 
 {#snippet wochenListe(e: RegalEintrag, kompakt: boolean)}
 	{@const zeitleiste = !kompakt && darstellung === 'zeitleiste'}
-	<ol class="wochen" class:zeitleiste aria-label="Wochen">
+	{@const form = kompakt
+		? undefined
+		: darstellung === 'wochenband'
+			? ('band' as const)
+			: darstellung === 'messbuch'
+				? ('messbuch' as const)
+				: undefined}
+	<ol class="wochen form-{form ?? 'zeile'}" class:zeitleiste aria-label="Wochen">
 		{#each e.wochen as w (w.id)}
 			<WochenZeile
 				woche={w}
@@ -335,6 +343,7 @@
 				aktionen={!e.entwurf && wochenAktionen ? wochenAktionen(w) : []}
 				gesucht={!e.entwurf && trefferIds.has(w.id) ? gesucht?.name : undefined}
 				{zeitleiste}
+				{form}
 				{vertretungen}
 			/>
 		{/each}
@@ -705,6 +714,32 @@
 		width: 2px;
 		border-radius: 1px;
 		background: var(--farbe-linie);
+	}
+	/* Wochenband (Entwurf A): Karten mit Abstand statt Linien. */
+	.wochen.form-band {
+		padding: var(--abstand-2);
+	}
+	/*
+	 * Messbuch (Entwurf C): cremefarbenes Heft, ab genug Breite zwei Seiten mit
+	 * einem Falz in der Mitte.
+	 */
+	.wochen.form-messbuch {
+		margin: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-5);
+		border: 1px solid #e3d6bd;
+		border-radius: 10px;
+		background: #fdfaf3;
+		columns: 2 340px;
+		column-gap: calc(2 * var(--abstand-5));
+		column-rule: 1px solid #e3d6bd;
+	}
+	@media (max-width: 599px) {
+		.wochen.form-messbuch {
+			margin: 0;
+			padding: var(--abstand-1) var(--abstand-4);
+			border-radius: 0;
+			border-inline: none;
+		}
 	}
 	/* Kopf A „Kopfband“ (5.12.): Band, eine Werkzeugleiste, „Noch zu besetzen“, dann die Wochen in einer Karte. */
 	.kopfband-karte {

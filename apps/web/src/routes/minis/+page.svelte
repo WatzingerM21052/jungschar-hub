@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { urkundenAnlaesse } from '#lib/demo/minisUrkunde.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -1220,7 +1221,7 @@
 		onwahl={(id) => (gewaehlt = id)}
 		ferienwoche={istFerienwocheJetzt}
 		geaendert={demo.minisGeaendert}
-		darstellung="zeitleiste"
+		darstellung={design('minisplan')}
 		kopf="band"
 	/>
 	{#if druckAusgabe}

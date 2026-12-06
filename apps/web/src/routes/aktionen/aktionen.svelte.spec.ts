@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { aktionen } from '#lib/demo/aktionen.ts';
 import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
+
+// Gewählte Kartenform steht im localStorage: nach jedem Test zurück auf Standard.
+afterEach(() => designsZuruecksetzen());
 
 /*
  * Aktionen als Eintrittskarten (User 5.12., Entwurf B) mit Suche, Filter,
@@ -14,6 +18,7 @@ import Seite from './+page.svelte';
 describe('Aktionen-Seite', () => {
 	beforeEach(() => {
 		demoZuruecksetzen();
+		designsZuruecksetzen();
 		anmelden('leitung');
 	});
 
@@ -79,5 +84,43 @@ describe('Aktionen-Seite', () => {
 		expect([...(zeigen.element() as HTMLSelectElement).options].map((o) => o.value)).toContain(
 			'angemeldet'
 		);
+	});
+});
+
+/* Designs (User 6.12.): A „Bühne“ und C „Programmheft“ aus den Einstellungen. */
+describe('Aktionen-Seite: andere Kartenformen', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		designsZuruecksetzen();
+		anmelden('leitung');
+	});
+
+	it('Bühne: Kalenderblatt mit Monat, Tagen und Jahr, Plätze wie bei der Eintrittskarte', async () => {
+		designSetzen('aktionen', 'buehne');
+		const { container } = await render(Seite);
+		expect(container.querySelectorAll('.ticket')).toHaveLength(0);
+		const lager = [...container.querySelectorAll('.karte.buehne')].find((k) =>
+			k.textContent!.includes('Jungscharlager 2027')
+		)!;
+		expect(lager.querySelector('.blatt .monat')!.textContent).toBe('JULI');
+		expect(lager.querySelector('.blatt .tag')!.textContent).toBe('12.–18.');
+		expect(lager.querySelector('.blatt')!.getAttribute('aria-label')).toBe(
+			aktionen.find((a) => a.titel === 'Jungscharlager 2027')!.zeitraum
+		);
+		expect(lager.textContent).toMatch(/Plätze frei/);
+		await expect.element(page.getByRole('link', { name: /Jungscharlager 2027/ })).toBeVisible();
+	});
+
+	it('Programmheft: Datum oben, Status mit Plätzen, „Ansehen“; beendet kurz', async () => {
+		designSetzen('aktionen', 'heft');
+		const { container } = await render(Seite);
+		const karten = [...container.querySelectorAll('.karte.heft')];
+		expect(karten.length).toBe(aktionen.filter((a) => !aktionVorbei(a)).length);
+		const lager = karten.find((k) => k.textContent!.includes('Jungscharlager 2027'))!;
+		expect(lager.querySelector('.datum')!.textContent).toMatch(/JULI 2027/);
+		expect(lager.querySelector('.pille')!.textContent).toMatch(/Anmeldung offen · \d+ Plätze frei/);
+		expect(lager.textContent).toContain('Ansehen');
+		const beendet = karten.find((k) => k.classList.contains('beendet'));
+		if (beendet) expect(beendet.querySelector('.pille')!.textContent).toMatch(/^Beendet · /);
 	});
 });

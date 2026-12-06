@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -808,7 +809,7 @@
 				geaendert={demo.minisGeaendert}
 				{wochenAktionen}
 				{ausgabeAktionen}
-				darstellung="zeitleiste"
+				darstellung={design('minisplan')}
 				kopf="band"
 				besetzen
 			/>
