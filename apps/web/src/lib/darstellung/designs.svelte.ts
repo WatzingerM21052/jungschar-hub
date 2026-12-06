@@ -1,12 +1,35 @@
+import type { IconName } from '#lib/icons.ts';
+
 /**
- * Wählbare Designs (User 6.12., „Designs selbst gestalten“): Für manche
- * Seiten gibt es neben dem Standard die Entwürfe, die nicht gewählt wurden.
- * Die Wahl gilt für dieses Gerät (`localStorage`); ohne Speicher nur für die
- * Sitzung. Weitere Seiten kommen als neuer Eintrag in `DESIGNS` dazu.
+ * Wählbare Designs (User 6.12., „Designs selbst gestalten“): Für jede Seite
+ * mit mehreren Entwürfen gibt es neben dem Standard die Entwürfe, die nicht
+ * gewählt wurden. Gewählt wird in der Design-Werkstatt (Einstellungen →
+ * Designs). Die Wahl gilt für dieses Gerät (`localStorage`); ohne Speicher nur
+ * für die Sitzung. Weitere Seiten kommen als neuer Eintrag in `DESIGNS` dazu,
+ * ihre Skizzen in `components/designs/DesignSkizze.svelte`.
+ *
+ * - `icon`, `pfad`: Kachel in der Werkstatt und „Auf der Seite ansehen“
+ * - `fuer`: wer den Bereich sieht (die Werkstatt zeigt nur passende)
+ * - `schluessel`: eigener Speicher-Schlüssel (Pass: schon vor der Werkstatt)
  */
+export type DesignFuer = 'alle' | 'familie' | 'leitung';
+
+type Eintrag = {
+	titel: string;
+	icon: IconName;
+	pfad: string;
+	fuer: DesignFuer;
+	schluessel?: string;
+	standard: string;
+	varianten: readonly { id: string; name: string; text: string }[];
+};
+
 export const DESIGNS = {
 	neuigkeiten: {
 		titel: 'Neuigkeiten',
+		icon: 'megaphone',
+		pfad: '/mehr/infos',
+		fuer: 'alle',
 		standard: 'zeitleiste',
 		varianten: [
 			{ id: 'zeitleiste', name: 'Zeitleiste', text: 'Alles nach Datum, Neues als Brief obenauf.' },
@@ -20,6 +43,9 @@ export const DESIGNS = {
 	},
 	minisplan: {
 		titel: 'Minis-Plan',
+		icon: 'minisplan',
+		pfad: '/minis',
+		fuer: 'alle',
 		standard: 'zeitleiste',
 		varianten: [
 			{
@@ -39,21 +65,105 @@ export const DESIGNS = {
 			}
 		]
 	},
+	plankopf: {
+		titel: 'Plan-Kopf',
+		icon: 'book-open',
+		pfad: '/minis',
+		fuer: 'alle',
+		standard: 'band',
+		varianten: [
+			{
+				id: 'band',
+				name: 'Kopfband',
+				text: 'Schmales Band in der Farbe der Zeit, darunter eine Werkzeugleiste.'
+			},
+			{
+				id: 'titelblatt',
+				name: 'Titelblatt mit Kennzahlen',
+				text: 'Großes Titelblatt, daneben diese Woche und was noch offen ist.'
+			},
+			{
+				id: 'kalenderblatt',
+				name: 'Kalenderblatt',
+				text: 'Hell und ruhig, die Pläne als Registerkarten, ein Lesebändchen.'
+			},
+			{
+				id: 'heft',
+				name: 'Bücherregal',
+				text: 'Die Pläne als Hefte im Regal, darunter das Titelblatt.'
+			}
+		]
+	},
 	aktionen: {
 		titel: 'Aktionen',
+		icon: 'aktionen',
+		pfad: '/aktionen',
+		fuer: 'alle',
 		standard: 'ticket',
 		varianten: [
 			{ id: 'ticket', name: 'Eintrittskarte', text: 'Bild, Inhalt und ein Abriss mit Datum.' },
 			{ id: 'buehne', name: 'Bühne', text: 'Großes Bild mit Kalenderblatt, Titel groß.' },
 			{ id: 'heft', name: 'Programmheft', text: 'Bild im Rundbogen, mittig wie eine Einladung.' }
 		]
+	},
+	anmeldungen: {
+		titel: 'Anmeldungen & Küche',
+		icon: 'clipboard-list',
+		pfad: '/leitung/aktionen',
+		fuer: 'leitung',
+		standard: 'leitstand',
+		varianten: [
+			{
+				id: 'leitstand',
+				name: 'Leitstand',
+				text: 'Links alle Aktionen, rechts die gewählte mit Liste und Küche.'
+			},
+			{
+				id: 'buehne',
+				name: 'Aktionsbühne',
+				text: 'Das Bild der Aktion als Band, Liste und Küchenzettel nebeneinander.'
+			},
+			{
+				id: 'tagesblatt',
+				name: 'Tagesblatt',
+				text: 'Wie ein ausgedrucktes Blatt für den Ausflugstag, mit Drucken.'
+			}
+		]
+	},
+	pass: {
+		titel: 'Abenteuer-Pass',
+		icon: 'footprints',
+		pfad: '/mehr/pass',
+		fuer: 'familie',
+		schluessel: 'jh.pass.ansicht',
+		standard: 'karte',
+		varianten: [
+			{
+				id: 'karte',
+				name: 'Wanderkarte',
+				text: 'Ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
+			},
+			{ id: 'heft', name: 'Pass-Heft', text: 'Wie ein echter Pass: Seiten mit Stempeln.' }
+		]
 	}
-} as const;
+} as const satisfies Record<string, Eintrag>;
 
 export type DesignSeite = keyof typeof DESIGNS;
 export type DesignVon<S extends DesignSeite> = (typeof DESIGNS)[S]['varianten'][number]['id'];
 
-const schluessel = (seite: DesignSeite) => `jh.design.${seite}`;
+const schluessel = (seite: DesignSeite) =>
+	(DESIGNS[seite] as Eintrag).schluessel ?? `jh.design.${seite}`;
+
+/** Alle Bereiche, in der Reihenfolge von `DESIGNS`. */
+export const DESIGN_SEITEN = Object.keys(DESIGNS) as DesignSeite[];
+
+/** Bereiche, die jemand mit dieser Sicht zu sehen bekommt. */
+export function designSeitenFuer(leitung: boolean): DesignSeite[] {
+	return DESIGN_SEITEN.filter((s) => {
+		const fuer = (DESIGNS[s] as Eintrag).fuer;
+		return fuer === 'alle' || (leitung ? fuer === 'leitung' : fuer === 'familie');
+	});
+}
 
 // Gesetzte Werte (reaktiv); bis dahin gilt der gespeicherte, einmal gelesen.
 const gesetzt = $state<Partial<Record<DesignSeite, string>>>({});
@@ -91,6 +201,16 @@ export function designSetzen<S extends DesignSeite>(seite: S, neu: DesignVon<S>)
 	} catch {
 		/* nur für diese Sitzung */
 	}
+}
+
+/** Ist für diese Seite etwas anderes als der Standard gewählt? */
+export function designAngepasst(seite: DesignSeite): boolean {
+	return design(seite) !== DESIGNS[seite].standard;
+}
+
+/** Alle (oder die genannten) Seiten zurück auf den Standard. */
+export function designsAufStandard(seiten: DesignSeite[] = DESIGN_SEITEN): void {
+	for (const seite of seiten) designSetzen(seite, DESIGNS[seite].standard as never);
 }
 
 /** Nur für Tests. */

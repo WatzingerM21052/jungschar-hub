@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { design, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
+import { design, designSeitenFuer, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { meineMeldungen } from '#lib/demo/meldungenAktionen.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoJetzt, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -87,14 +87,32 @@ describe('App installieren (P9e2)', () => {
 	});
 });
 
-describe('Designs (User 6.12.)', () => {
-	it('Neuigkeiten: Zeitleiste vorgewählt, andere Variante wählbar', async () => {
+describe('Designs (User 6.12.): Werkstatt statt Liste', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
 		designsZuruecksetzen();
+	});
+	afterEach(() => designsZuruecksetzen());
+
+	it('Karte mit Knopf, die Werkstatt öffnet sich als Dialog und wählt sofort', async () => {
+		demo.rolle = 'eltern';
 		render(Einstellungen);
-		const gruppe = page.getByRole('group', { name: 'Neuigkeiten' });
-		await expect.element(gruppe.getByRole('radio', { name: /^Zeitleiste/ })).toBeChecked();
-		await gruppe.getByRole('radio', { name: /^Anschlagbrett/ }).click();
+		await expect
+			.element(page.getByText(`${designSeitenFuer(false).length} Bereiche zum Gestalten`))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Designs gestalten' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Designs gestalten' });
+		await expect.element(dialog).toBeVisible();
+		await dialog
+			.getByRole('navigation', { name: 'Bereiche' })
+			.getByRole('button', { name: /Neuigkeiten/ })
+			.click();
+		const varianten = dialog.getByRole('radiogroup', { name: 'Neuigkeiten' });
+		await expect.element(varianten.getByRole('radio', { name: /^Zeitleiste/ })).toBeChecked();
+		await varianten.getByText('Anschlagbrett', { exact: true }).click();
 		expect(design('neuigkeiten')).toBe('brett');
-		designsZuruecksetzen();
+		await dialog.getByRole('button', { name: 'Fertig' }).click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(page.getByText(/1 davon nach deinem Geschmack/)).toBeVisible();
 	});
 });

@@ -5,12 +5,16 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { minisErinnerung, minisErinnerungSetzen } from '#lib/demo/minisErinnerung.svelte.ts';
+	import DesignSkizze from '#lib/components/designs/DesignSkizze.svelte';
+	import DesignWerkstatt from '#lib/components/designs/DesignWerkstatt.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import {
 		DESIGNS,
 		design,
-		designSetzen,
-		type DesignSeite
+		designAngepasst,
+		designSeitenFuer
 	} from '#lib/darstellung/designs.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
@@ -18,6 +22,10 @@
 	// P9e: Die beiden Minis-Schalter wirken auf die Glocke (je Konto im Demo-Zustand).
 	const hatMinis = $derived(meineMiniIds().length > 0);
 	const minis = $derived(minisErinnerung());
+	// Design-Werkstatt (User 6.12.): Dialog statt langer Liste.
+	let werkstattOffen = $state(false);
+	const designSeiten = $derived(designSeitenFuer(demo.rolle === 'leitung'));
+	const angepasst = $derived(designSeiten.filter((s) => designAngepasst(s)).length);
 	// Struktur-Audit 30.11.: Fotos stehen nur im Stammblatt des Kindes (Nr. 3),
 	// die Ansicht des Abenteuer-Passes wählt man auf dessen Seite (Nr. 4).
 	// Rework P4: „Familie“ steht jetzt auf /profil, „Deine Daten“ auf /konto.
@@ -97,32 +105,26 @@
 			<h2 id="e-designs">Designs</h2>
 			<p>Wie einzelne Seiten aussehen. Gilt für dieses Gerät.</p>
 		</div>
-		<div class="karte">
-			{#each Object.entries(DESIGNS) as [seite, eintrag] (seite)}
-				{@const s = seite as DesignSeite}
-				<fieldset class="design-wahl">
-					<legend>{eintrag.titel}</legend>
-					{#each eintrag.varianten as v (v.id)}
-						<label class:gewaehlt={design(s) === v.id}>
-							<input
-								type="radio"
-								name="design-{seite}"
-								value={v.id}
-								checked={design(s) === v.id}
-								onchange={() => designSetzen(s, v.id as never)}
-							/>
-							<span class="design-text">
-								<strong
-									>{v.name}{#if v.id === eintrag.standard}<small class="standard">Standard</small
-										>{/if}</strong
-								>
-								<span>{v.text}</span>
-							</span>
-						</label>
-					{/each}
-				</fieldset>
-			{/each}
+		<div class="karte designs-karte">
+			<div class="faecher" aria-hidden="true">
+				{#each designSeiten.slice(0, 3) as s, i (s)}
+					<span class="fach" style="--i:{i}"
+						><DesignSkizze schluessel="{s}:{design(s)}" klein /></span
+					>
+				{/each}
+			</div>
+			<div class="designs-text">
+				<strong>{designSeiten.length} Bereiche zum Gestalten</strong>
+				<span
+					>{angepasst === 0 ? 'Alles im Standard.' : `${angepasst} davon nach deinem Geschmack.`}
+					{designSeiten.map((s) => DESIGNS[s].titel).join(', ')}.</span
+				>
+			</div>
+			<button type="button" class="gestalten" onclick={() => (werkstattOffen = true)}>
+				<Icon name="sparkles" groesse={18} />Designs gestalten
+			</button>
 		</div>
+		<DesignWerkstatt bind:offen={werkstattOffen} />
 	</section>
 </div>
 
@@ -200,65 +202,81 @@
 		height: 36px;
 		border-radius: var(--radius-klein);
 	}
-	.design-wahl + .design-wahl {
-		margin-top: var(--abstand-4);
-	}
-	.design-wahl {
-		margin: 0;
-		padding: 0;
-		border: 0;
+	/* Design-Werkstatt: drei Skizzen wie ein aufgefächerter Stapel. */
+	.designs-karte {
 		display: grid;
-		gap: var(--abstand-2);
-	}
-	.design-wahl legend {
-		padding: 0;
-		margin-bottom: var(--abstand-2);
-		font-weight: 700;
-	}
-	.design-wahl label {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-3);
-		padding: var(--abstand-3);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		cursor: pointer;
-	}
-	.design-wahl label.gewaehlt {
-		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
-	}
-	.design-wahl input {
-		margin: 3px 0 0;
-		width: 18px;
-		height: 18px;
-		accent-color: var(--akzent);
-		flex: none;
-	}
-	.design-wahl input:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
-	}
-	.design-text {
-		display: grid;
-		gap: 2px;
-	}
-	.design-text strong {
-		display: flex;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: var(--abstand-2);
+		gap: var(--abstand-3) var(--abstand-4);
 	}
-	.design-text span {
+	.faecher {
+		position: relative;
+		width: 150px;
+		height: 92px;
+	}
+	.fach {
+		position: absolute;
+		top: 8px;
+		left: calc(var(--i) * 30px);
+		width: 96px;
+		height: 60px;
+		border-radius: 10px;
+		overflow: hidden;
+		background: var(--flaeche);
+		box-shadow:
+			0 8px 18px rgba(21, 40, 42, 0.14),
+			0 0 0 1px var(--farbe-linie);
+		rotate: calc((var(--i) - 1) * 6deg);
+		z-index: calc(3 - var(--i));
+	}
+	.designs-text {
+		display: grid;
+		gap: 4px;
+	}
+	.designs-text span {
 		font-size: 14px;
 		color: var(--text-leise);
 	}
-	.standard {
-		margin-left: 0;
-		padding: 1px var(--abstand-2);
+	.gestalten {
+		grid-column: 1 / -1;
+		justify-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 20px;
+		border: none;
 		border-radius: var(--radius-pille);
-		background: var(--akzent-hell);
-		color: var(--akzent-dunkel);
+		background: var(--akzent);
+		color: var(--akzent-text, #fff);
+		font: inherit;
 		font-weight: 700;
+		cursor: pointer;
+	}
+	.gestalten:hover {
+		background: var(--akzent-dunkel, var(--akzent));
+	}
+	.gestalten:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fach {
+			animation: faechern 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+			animation-delay: calc(var(--i) * 0.08s);
+		}
+	}
+	@keyframes faechern {
+		from {
+			opacity: 0;
+			rotate: 0deg;
+			left: 30px;
+		}
+	}
+	@media (max-width: 420px) {
+		.designs-karte {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 	.wald {
 		background: linear-gradient(135deg, #007883 50%, #f1e7d2 50%);

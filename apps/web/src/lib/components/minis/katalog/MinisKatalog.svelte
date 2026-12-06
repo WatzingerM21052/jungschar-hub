@@ -6,6 +6,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import { tagLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
 	import {
+		tagPlus,
 		wochenBeginn,
 		type Ausgabe,
 		gottesdiensteDerWoche,
@@ -22,7 +23,12 @@
 	import KatalogLegende from './KatalogLegende.svelte';
 	import KatalogRegal from './KatalogRegal.svelte';
 	import KatalogWerkzeug from './KatalogWerkzeug.svelte';
+	import { farbStil } from './farben.ts';
 	import KopfBand from './KopfBand.svelte';
+	import KopfKalenderblatt from './KopfKalenderblatt.svelte';
+	import KopfTitelblatt from './KopfTitelblatt.svelte';
+	import type { Kennzahl } from './kennzahl.ts';
+	import { wochenDatum } from '#lib/minis/wochenDatum.ts';
 	import PlanWahl from './PlanWahl.svelte';
 	import { dienstPlaetze } from '#lib/minis/plaetze.ts';
 	import { formatTag } from '#lib/format.ts';
@@ -125,8 +131,10 @@
 		 * Kopf der ausführlichen Ansicht (User 5.12., gleiches Entwurf-Artifact):
 		 * „band“ = Kopf A mit Planwahl im Band, einer Werkzeugleiste und „Noch zu
 		 * besetzen“ (Leitung); „heft“ = Regal + Titelblatt wie bisher.
+		 * Seit 6.12. unter Einstellungen → Designs wählbar, dazu Kopf B
+		 * „titelblatt“ (Kennzahlen) und Kopf C „kalenderblatt“ (Registerkarten).
 		 */
-		kopf?: 'band' | 'heft';
+		kopf?: 'band' | 'heft' | 'titelblatt' | 'kalenderblatt';
 		/**
 		 * Nur Leitung: „Noch zu besetzen“ im Kopfband. Familien und Jugendliche
 		 * sehen denselben Kopf ohne diese Liste; für sie gibt es den Reiter
@@ -279,7 +287,7 @@
 
 	// Kopf A: offene Plätze ab heute in der gewählten Ausgabe, mit Sprung zur Woche.
 	const zuBesetzen = $derived(
-		besetzen && kopf === 'band' && offen && !offen.entwurf
+		besetzen && kopf !== 'heft' && offen && !offen.entwurf
 			? offen.wochen.flatMap((w) =>
 					gottesdiensteDerWoche(gottesdienste, w.beginn)
 						.filter((g) => g.start.slice(0, 10) >= heute)
@@ -291,7 +299,58 @@
 	const ZU_BESETZEN_SICHTBAR = 3;
 	const ZU_BESETZEN_HOECHSTENS = 60;
 	let zbAlle = $state(false);
-	const band = $derived(kopf === 'band' && ansicht === 'ausfuehrlich');
+	const band = $derived(kopf !== 'heft' && ansicht === 'ausfuehrlich');
+
+	/*
+	 * Kopf B und C: Kennzahlen „Diese Woche“, „Noch zu besetzen“ (Leitung) und
+	 * „Wer war da?“ (Leitung, sobald etwas abzuhaken ist).
+	 */
+	const kennzahlen = $derived.by((): Kennzahl[] => {
+		if (!offen || kopf === 'band' || kopf === 'heft') return [];
+		const liste: Kennzahl[] = [];
+		const woche =
+			offen.wochen.find((w) => w.beginn === laufend) ??
+			offen.wochen.find((w) => w.beginn > laufend);
+		if (woche) {
+			const naechster = gottesdiensteDerWoche(gottesdienste, woche.beginn).find(
+				(g) => g.start.slice(0, 10) >= heute
+			);
+			liste.push({
+				id: 'woche',
+				etikett: woche.beginn === laufend ? 'Diese Woche' : 'Als Nächstes',
+				wert: wochenDatum(woche.beginn, tagPlus(woche.beginn, 6)).lang,
+				unter: naechster ? `${formatTag(naechster.start)} · ${naechster.titel}` : undefined,
+				ton: 'still',
+				sprung: { text: 'Zur Woche', aktion: () => zurWoche(woche.beginn) }
+			});
+		}
+		if (besetzen && !offen.entwurf) {
+			const erst = zuBesetzen[0];
+			liste.push(
+				erst
+					? {
+							id: 'besetzen',
+							etikett: 'Noch zu besetzen',
+							wert: `${zuBesetzen.length} ${zuBesetzen.length === 1 ? 'Gottesdienst' : 'Gottesdienste'}`,
+							unter: `${formatTag(erst.g.start)} · ${erst.g.titel}`,
+							ton: 'offen',
+							sprung: { text: 'Zur Woche', aktion: () => zurWoche(erst.w.beginn) }
+						}
+					: { id: 'besetzen', etikett: 'Noch zu besetzen', wert: 'Alles besetzt', ton: 'gut' }
+			);
+			const erfasst = offen.wochen.flatMap((w) => abhaken[w.id] ?? []);
+			if (erfasst.length) {
+				const fertig = erfasst.filter((a) => a.erfasst).length;
+				liste.push({
+					id: 'da',
+					etikett: 'Wer war da?',
+					wert: `${fertig} von ${erfasst.length} erfasst`,
+					ton: fertig === erfasst.length ? 'gut' : 'still'
+				});
+			}
+		}
+		return liste;
+	});
 	const namenSortiert = $derived(
 		[...minis].map((m) => m.name).sort((a, b) => a.localeCompare(b, 'de'))
 	);
@@ -350,6 +409,8 @@
 	</ol>
 {/snippet}
 
+{#snippet sucheKurz()}{@render sucheFeld(true)}{/snippet}
+
 {#snippet sucheFeld(still: boolean)}
 	<label class="suche-titel" class:vorlesen={still} for="{uid}-suche">Wann ist … dran?</label>
 	<div class="suche-zeile">
@@ -400,6 +461,59 @@
 	/>
 {/snippet}
 
+{#snippet planwahlReihe()}
+	<div class="planwahl-reihe">
+		{#if imArchiv}
+			<button type="button" class="band-knopf" onclick={() => waehlen(vorne[0].id)}
+				><Icon name="arrow-left" groesse="1.1em" />Zurück zu aktuell</button
+			>
+		{:else if vorne.length > 1}
+			<PlanWahl
+				eintraege={vorne}
+				gewaehlt={offen!.id}
+				onwaehlen={waehlen}
+				text={offen!.titel}
+				listeName="Aktuelle und kommende Pläne"
+			/>
+		{/if}
+		{#if archiv.length}
+			<PlanWahl
+				eintraege={archiv}
+				gewaehlt={imArchiv ? offen!.id : null}
+				onwaehlen={waehlen}
+				text={imArchiv ? `Archiv: ${offen!.titel}` : 'Archiv'}
+				icon="history"
+				listeName="Archiv: frühere Pläne"
+			/>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet register()}
+	{#each vorne as e (e.id)}
+		<button
+			type="button"
+			class="register-karte"
+			aria-pressed={e.id === offen?.id}
+			style={farbStil(e.zeit)}
+			onclick={() => waehlen(e.id)}>{e.titel}</button
+		>
+	{/each}
+	{#if imArchiv}
+		<span class="register-karte archiv-karte" aria-current="true">{offen?.titel}</span>
+	{/if}
+	{#if archiv.length}
+		<PlanWahl
+			eintraege={archiv}
+			gewaehlt={imArchiv ? offen!.id : null}
+			onwaehlen={waehlen}
+			text="Archiv"
+			icon="history"
+			listeName="Archiv: frühere Pläne"
+		/>
+	{/if}
+{/snippet}
+
 {#snippet reihenEnde()}
 	{#if !imArchiv && archiv.length}
 		<button type="button" class="reihen-knopf" onclick={() => waehlen(archiv[0].id)}
@@ -438,84 +552,96 @@
 		{/if}
 
 		{#if band}
-			<article class="heft kopfband-karte" aria-labelledby={titelId}>
-				<KopfBand
-					titel={offen.titel}
-					beginn={offen.beginn}
-					ende={offen.ende}
-					anzahl={offen.wochen.length}
-					zeit={offen.zeit}
-					gruss={offen.gruss}
-					entwurf={offen.entwurf}
-					{titelId}
-				>
-					{#snippet planwahl()}
-						<div class="planwahl-reihe">
-							{#if imArchiv}
-								<button type="button" class="band-knopf" onclick={() => waehlen(vorne[0].id)}
-									><Icon name="arrow-left" groesse="1.1em" />Zurück zu aktuell</button
-								>
-							{:else if vorne.length > 1}
-								<PlanWahl
-									eintraege={vorne}
-									gewaehlt={offen.id}
-									onwaehlen={waehlen}
-									text={offen.titel}
-									listeName="Aktuelle und kommende Pläne"
-								/>
+			<article class="heft kopfband-karte kopf-{kopf}" aria-labelledby={titelId}>
+				{#if kopf === 'titelblatt'}
+					<div class="leiste leiste-oben">
+						<div class="leiste-planwahl">{@render planwahlReihe()}</div>
+						{#if suche}<div class="leiste-suche">{@render sucheFeld(true)}</div>{/if}
+						<div class="leiste-werkzeug">{@render werkzeug()}</div>
+					</div>
+					<KopfTitelblatt
+						titel={offen.titel}
+						beginn={offen.beginn}
+						ende={offen.ende}
+						anzahl={offen.wochen.length}
+						zeit={offen.zeit}
+						gruss={offen.gruss}
+						entwurf={offen.entwurf}
+						{titelId}
+						{kennzahlen}
+					/>
+				{:else if kopf === 'kalenderblatt'}
+					<KopfKalenderblatt
+						titel={offen.titel}
+						beginn={offen.beginn}
+						ende={offen.ende}
+						anzahl={offen.wochen.length}
+						zeit={offen.zeit}
+						gruss={offen.gruss}
+						entwurf={offen.entwurf}
+						{titelId}
+						kennzahlen={kennzahlen.filter((k) => k.id === 'besetzen')}
+						register={vorne.length > 1 || archiv.length ? register : undefined}
+						{werkzeug}
+						suche={suche ? sucheKurz : undefined}
+					/>
+				{:else}
+					<KopfBand
+						titel={offen.titel}
+						beginn={offen.beginn}
+						ende={offen.ende}
+						anzahl={offen.wochen.length}
+						zeit={offen.zeit}
+						gruss={offen.gruss}
+						entwurf={offen.entwurf}
+						{titelId}
+					>
+						{#snippet planwahl()}{@render planwahlReihe()}{/snippet}
+					</KopfBand>
+					<div class="leiste">
+						{#if suche}<div class="leiste-suche">{@render sucheFeld(true)}</div>{/if}
+						<div class="leiste-werkzeug">{@render werkzeug()}</div>
+					</div>
+					{#if suche && gesucht}<div class="leiste-treffer">{@render trefferZeile()}</div>{/if}
+					{#if zuBesetzen.length}
+						<div class="zu-besetzen" class:auf={zbAlle}>
+							<span class="zb-marke"
+								><Icon name="circle-alert" groesse="1em" />Noch zu besetzen · {zuBesetzen.length}</span
+							>
+							<ul class:zb-liste={zbAlle} id="{uid}-zb">
+								{#each zbAlle ? zuBesetzen.slice(0, ZU_BESETZEN_HOECHSTENS) : zuBesetzen.slice(0, ZU_BESETZEN_SICHTBAR) as z (z.w.id + z.g.id)}
+									<li>
+										<button type="button" class="sprung" onclick={() => zurWoche(z.w.beginn)}
+											>{formatTag(z.g.start)} · {z.g.titel} · {z.p.stand}</button
+										>
+									</li>
+								{/each}
+							</ul>
+							{#if zbAlle && zuBesetzen.length > ZU_BESETZEN_HOECHSTENS}
+								<p class="zb-mehr">
+									Die ersten {ZU_BESETZEN_HOECHSTENS}; die übrigen folgen, sobald diese besetzt
+									sind.
+								</p>
 							{/if}
-							{#if archiv.length}
-								<PlanWahl
-									eintraege={archiv}
-									gewaehlt={imArchiv ? offen.id : null}
-									onwaehlen={waehlen}
-									text={imArchiv ? `Archiv: ${offen.titel}` : 'Archiv'}
-									icon="history"
-									listeName="Archiv: frühere Pläne"
-								/>
+							{#if zuBesetzen.length > ZU_BESETZEN_SICHTBAR}
+								<button
+									type="button"
+									class="zb-umschalten"
+									aria-expanded={zbAlle}
+									aria-controls="{uid}-zb"
+									onclick={() => (zbAlle = !zbAlle)}
+									>{zbAlle ? 'Weniger zeigen' : `Alle ${zuBesetzen.length} zeigen`}<Icon
+										name="chevron-down"
+										groesse="1em"
+									/></button
+								>
 							{/if}
 						</div>
-					{/snippet}
-				</KopfBand>
-				<div class="leiste">
-					{#if suche}<div class="leiste-suche">{@render sucheFeld(true)}</div>{/if}
-					<div class="leiste-werkzeug">{@render werkzeug()}</div>
-				</div>
-				{#if suche && gesucht}<div class="leiste-treffer">{@render trefferZeile()}</div>{/if}
-				{#if zuBesetzen.length}
-					<div class="zu-besetzen" class:auf={zbAlle}>
-						<span class="zb-marke"
-							><Icon name="circle-alert" groesse="1em" />Noch zu besetzen · {zuBesetzen.length}</span
-						>
-						<ul class:zb-liste={zbAlle} id="{uid}-zb">
-							{#each zbAlle ? zuBesetzen.slice(0, ZU_BESETZEN_HOECHSTENS) : zuBesetzen.slice(0, ZU_BESETZEN_SICHTBAR) as z (z.w.id + z.g.id)}
-								<li>
-									<button type="button" class="sprung" onclick={() => zurWoche(z.w.beginn)}
-										>{formatTag(z.g.start)} · {z.g.titel} · {z.p.stand}</button
-									>
-								</li>
-							{/each}
-						</ul>
-						{#if zbAlle && zuBesetzen.length > ZU_BESETZEN_HOECHSTENS}
-							<p class="zb-mehr">
-								Die ersten {ZU_BESETZEN_HOECHSTENS}; die übrigen folgen, sobald diese besetzt sind.
-							</p>
-						{/if}
-						{#if zuBesetzen.length > ZU_BESETZEN_SICHTBAR}
-							<button
-								type="button"
-								class="zb-umschalten"
-								aria-expanded={zbAlle}
-								aria-controls="{uid}-zb"
-								onclick={() => (zbAlle = !zbAlle)}
-								>{zbAlle ? 'Weniger zeigen' : `Alle ${zuBesetzen.length} zeigen`}<Icon
-									name="chevron-down"
-									groesse="1em"
-								/></button
-							>
-						{/if}
-					</div>
+					{/if}
 				{/if}
+				{#if kopf !== 'band' && suche && gesucht}<div class="leiste-treffer">
+						{@render trefferZeile()}
+					</div>{/if}
 				<div class="heft-rahmen" id={panelId}>
 					{#key offen.id}
 						<div class="blatt">{@render wochenListe(offen, false)}</div>
@@ -880,5 +1006,55 @@
 		.planwahl-reihe {
 			justify-content: flex-start;
 		}
+	}
+	/* Kopf B: Planwahl, Suche und Werkzeuge als schlanke Leiste über dem Titelblatt. */
+	.kopf-titelblatt .leiste-oben {
+		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
+		background: color-mix(in srgb, var(--farbe-petrol-50) 50%, var(--flaeche));
+		color: var(--text);
+	}
+	.leiste-planwahl {
+		flex: 0 1 auto;
+	}
+	.leiste-planwahl .planwahl-reihe {
+		justify-content: flex-start;
+	}
+	.kopf-titelblatt .band-knopf {
+		background: var(--flaeche);
+	}
+	/* Kopf C: die Pläne als Registerkarten über dem Blatt. */
+	.register-karte {
+		flex: none;
+		min-height: 40px;
+		padding: 8px 16px;
+		border: 1px solid var(--farbe-linie);
+		border-bottom: none;
+		border-radius: 14px 14px 0 0;
+		background: color-mix(in srgb, var(--farbe-petrol-50) 70%, var(--flaeche));
+		color: var(--text-leise);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: background 0.15s;
+	}
+	.register-karte:hover {
+		background: var(--flaeche);
+	}
+	.register-karte[aria-pressed='true'],
+	.archiv-karte {
+		background: var(--flaeche);
+		color: var(--text);
+		box-shadow: inset 0 3px 0 var(--l-flaeche, var(--akzent));
+		cursor: default;
+	}
+	.register-karte:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: -3px;
+	}
+	.kopf-kalenderblatt :global(.register .planwahl) {
+		align-self: center;
+		margin-left: var(--abstand-2);
 	}
 </style>
