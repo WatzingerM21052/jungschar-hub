@@ -761,7 +761,11 @@ describe('Plan', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
 			.toBeVisible();
-		await expect.element(page.getByRole('tablist')).toBeVisible();
+		// Seit 6.12. wie bei der Leitung: Kopfband und Zeitleiste, ohne „Noch zu besetzen“.
+		await expect.element(page.getByRole('tablist')).not.toBeInTheDocument();
+		expect(document.querySelector('.kopfband-karte .leiste')).not.toBeNull();
+		expect(document.querySelector('.wochen.zeitleiste')).not.toBeNull();
+		expect(document.querySelector('.zu-besetzen')).toBeNull();
 		const zeilen = document.querySelectorAll('.heft .woche');
 		expect(zeilen).toHaveLength(13);
 		const eigene = document.querySelectorAll('.heft .woche.eigene');
@@ -782,8 +786,12 @@ describe('Plan', () => {
 		expect(vorlesen).toContain(' (Obermini)');
 		expect(vorlesen).toContain(' (eure Dienstwoche)');
 		expect(heft).toContain('Elias (Obermini)');
-		// Das Archiv zeigt die vergangenen Ausgaben.
+		// Das Archiv zeigt die vergangenen Ausgaben (eigene Liste neben dem Titel).
 		await page.getByRole('button', { name: /^Archiv/ }).click();
+		await page
+			.getByRole('option', { name: /Zeit im Jahreskreis/ })
+			.first()
+			.click();
 		await expect
 			.element(page.getByRole('heading', { level: 2, name: 'Zeit im Jahreskreis' }))
 			.toBeVisible();
@@ -819,6 +827,10 @@ describe('Plan', () => {
 		expect(druck().textContent).toContain('Minis in Vorbereitung:');
 		// Eine Archiv-Ausgabe gewählt: die wird gedruckt.
 		await page.getByRole('button', { name: /^Archiv/ }).click();
+		await page
+			.getByRole('option', { name: /Zeit im Jahreskreis/ })
+			.first()
+			.click();
 		await expect.poll(() => druck().querySelector('h1')?.textContent).toBe('Zeit im Jahreskreis');
 		expect(druck().querySelectorAll('tbody tr')).toHaveLength(14);
 	});
@@ -831,7 +843,9 @@ describe('Plan', () => {
 			anmelden('eltern');
 			await render(Seite);
 			await reiter('Plan').click();
-			await expect.element(page.getByRole('tablist')).toBeVisible();
+			await expect
+				.element(page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten' }))
+				.toBeVisible();
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 		} finally {
 			await page.viewport(1280, 800);
@@ -858,17 +872,21 @@ describe('Vertretung', () => {
 		expect(v('v-marie')?.uebernimmt).toBeUndefined();
 	});
 
-	it('Karte je Gottesdienst mit Datumsmarke, „… übernimmt“ als Umriss; nichts offen: Kirche (D3)', async () => {
+	it('Karte je Gottesdienst wie die Extra-Karten: Datumsmarke, Glocke, Status, Knopf unten (6.12.)', async () => {
 		anmelden('eltern');
 		await render(Seite);
 		await reiter(/^Gesucht/).click();
-		const karte = page.getByRole('listitem').filter({ hasText: 'Marie kann nicht' }).first();
-		await expect.element(karte).toBeVisible();
-		expect(karte.element().querySelector('.datumsmarke')).not.toBeNull();
+		await expect.element(page.getByText('Marie kann nicht')).toBeVisible();
+		const karte = [...document.querySelectorAll<HTMLElement>('.vertretung-karte')].find((k) =>
+			k.textContent?.includes('Marie kann nicht')
+		)!;
+		expect(karte.querySelector('.datumsmarke')).not.toBeNull();
+		expect(karte.querySelector('img.glocke')).not.toBeNull();
+		expect(karte.querySelector('.stand')?.textContent).toContain('Vertretung gesucht');
+		// Redesign „Gesucht“: derselbe gefüllte Knopf wie bei den Extra-Diensten, unten hinter der Linie.
 		const knopf = page.getByRole('button', { name: /^Jonas übernimmt: / });
-		expect(knopf.element().classList.contains('neben')).toBe(true);
-		// P9f2a: Die Extra-Karten tragen je einen gefüllten Knopf, die Vertretungen keinen.
-		expect(document.querySelectorAll('.vertretung-karte .haupt')).toHaveLength(0);
+		expect(knopf.element().classList.contains('haupt')).toBe(true);
+		expect(knopf.element().closest('.fuss')).not.toBeNull();
 		demo.vertretungen = [];
 		demo.minisExtras = [];
 		await expect.element(page.getByText('Gerade wird niemand gesucht')).toBeVisible();

@@ -9,6 +9,8 @@ import { elternDuerfen, selbstDarf, type MeinKindRechte } from '../verwaltung/ei
 import type { Kind, Konto } from '../verwaltung/modell';
 import { elternKontoVon } from '../verwaltung/doppelrolle';
 import { dientBei, wochenBeginn } from '../minis/dienstwochen';
+import { miniSeit } from '../minis/verlauf';
+import { dabeiSeit } from './gruppen';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
@@ -193,4 +195,21 @@ export function meineMiniIds(): string[] {
 	return eigeneKinder()
 		.filter((k) => k.gruppen.includes('minis'))
 		.map((k) => k.id);
+}
+
+/**
+ * Eingetragener Beitritt eines Kindes für „Dabei seit“ (Ausweis und
+ * Abenteuer-Pass): das frühere Datum von Gruppen-Beitritt und Mini seit.
+ * Nacht-Durchsicht 6.12.: Jonas stand im Ausweis „seit Sep. 2026“, auf der
+ * Minis-Seite aber „seit Apr. 2026“.
+ */
+export function eingetragenSeit(kindId: string): string | undefined {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const mini = kind?.gruppen.includes('minis')
+		? miniSeit(kindId, demo.dienstwochen, demo.minisMerkmalVerlauf)
+		: undefined;
+	return [dabeiSeit[kindId], mini]
+		.filter((d): d is string => !!d)
+		.map((d) => d.slice(0, 10))
+		.sort()[0];
 }

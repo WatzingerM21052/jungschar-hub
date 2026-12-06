@@ -224,6 +224,20 @@ describe('Startseite: Gottesdienste nur in der eigenen Dienstwoche als „Als N�
 		// P9e (E-P9e-7): Die Woche für alle bleibt, aber ohne Jonas' Namen.
 		expect(document.querySelector('.dienstkarte')?.textContent ?? '').not.toContain('Jonas');
 	});
+
+	it('ein Extra-Dienst ohne bestätigtes eigenes Kind steht nicht vorne (Nacht-Durchsicht 6.12.)', async () => {
+		anmelden('eltern');
+		const extra = demo.termine.find(
+			(t) => t.extra && demo.minisExtras.some((x) => x.terminId === t.id && !x.meldungen.length)
+		);
+		expect(extra).toBeDefined();
+		// Der Extra-Dienst liegt morgen früh, vor allen anderen Terminen.
+		extra!.start = `${tagPlus(heute, 1)}T05:00`;
+		render(Seite, {} as never);
+		const naechstes = page.getByRole('region', { name: /^Als Nächstes/ });
+		await expect.element(naechstes).toBeVisible();
+		expect(naechstes.element().textContent).not.toContain(extra!.titel);
+	});
 });
 
 describe('Startseite: Dienst-Karte (P9e)', () => {

@@ -9,13 +9,13 @@
 	import KindAusweis from '#lib/components/meinkind/KindAusweis.svelte';
 	import {
 		eigeneKinder,
+		eingetragenSeit,
 		familie,
 		kinderFuerAnzeige,
 		meineKinder,
 		meineRechteFuer,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
-	import { dabeiSeit } from '#lib/demo/gruppen.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineInfoKinder } from '#lib/demo/infoElternAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -65,7 +65,7 @@
 		return {
 			pass,
 			seit: dabeiSeitVon(
-				dabeiSeit[kind.id],
+				eingetragenSeit(kind.id),
 				pass.map((a) => a.datum),
 				heute
 			),

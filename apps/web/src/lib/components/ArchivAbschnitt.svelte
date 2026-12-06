@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { passtZurSuche } from '#lib/archiv.ts';
 
@@ -9,6 +10,9 @@
 	 * Suche (alle Wörter müssen vorkommen), zuerst `start` Einträge, dann
 	 * „Alle n zeigen“. Die Einträge kommen schon nach Recht gefiltert und
 	 * neueste zuerst.
+	 *
+	 * Jede Größe passt (Nacht-Durchsicht 6.12.): Nach „Alle n zeigen“ und bei
+	 * Suchtreffern höchstens 60 je Seite, darunter Blättern.
 	 */
 	let {
 		titel = 'Archiv',
@@ -34,7 +38,21 @@
 	let suche = $state('');
 	let alle = $state(false);
 	const treffer = $derived(eintraege.filter((e) => passtZurSuche(suche, suchtext(e))));
-	const sichtbar = $derived(alle || suche ? treffer : treffer.slice(0, start));
+	const PRO_SEITE = 60;
+	let seite = $state(0);
+	$effect(() => {
+		void suche;
+		seite = 0;
+	});
+	const geblaettert = $derived(alle || !!suche);
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(treffer.length / PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(
+		geblaettert
+			? treffer.slice(seiteJetzt * PRO_SEITE, (seiteJetzt + 1) * PRO_SEITE)
+			: treffer.slice(0, start)
+	);
 </script>
 
 <section class="archiv" aria-label={titel}>
@@ -58,7 +76,17 @@
 						<li>{@render zeile(e)}</li>
 					{/each}
 				</ul>
-				{#if sichtbar.length < treffer.length}
+				{#if geblaettert && treffer.length > PRO_SEITE}
+					<div class="blaettern">
+						<Blaettern
+							seite={seiteJetzt}
+							proSeite={PRO_SEITE}
+							gesamt={treffer.length}
+							was={titel}
+							onseite={(s) => (seite = s)}
+						/>
+					</div>
+				{:else if !geblaettert && sichtbar.length < treffer.length}
 					<button type="button" class="mehr" onclick={() => (alle = true)}
 						>Alle {treffer.length} zeigen</button
 					>
@@ -81,6 +109,9 @@
 	}
 	.inhalt {
 		padding: var(--abstand-4);
+	}
+	.blaettern {
+		margin-top: var(--abstand-3);
 	}
 	.beschreibung,
 	.leise {

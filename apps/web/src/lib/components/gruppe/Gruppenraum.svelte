@@ -223,7 +223,7 @@
 						<h2 class="ueberzeile" id="held-{uid}">
 							{tageBis(naechste.start) === 0
 								? 'Heute Gruppenstunde'
-								: `Nächste Gruppenstunde · ${wannText(naechste.start)}`}
+								: `Nächste Gruppenstunde · ${wannText(naechste.start)}`}
 						</h2>
 						<button
 							type="button"

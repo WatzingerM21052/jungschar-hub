@@ -41,6 +41,10 @@
 		padding: var(--abstand-3) 0;
 		border-top: 1px solid var(--farbe-linie);
 	}
+	/* Als erste Zeile einer Karte ohne Linie darüber (Nacht-Durchsicht 6.12., Einstellungen). */
+	.schalter-zeile:first-child {
+		border-top: none;
+	}
 	.text {
 		display: flex;
 		flex-direction: column;

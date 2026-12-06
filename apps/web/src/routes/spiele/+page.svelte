@@ -5,6 +5,7 @@
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -60,6 +61,24 @@
 	);
 
 	/*
+	 * Blättern (Regel „jede Größe passt“, Nacht-Durchsicht 6.12.): 24 Spiele je
+	 * Seite statt aller 112 untereinander. Jeder Filter springt auf Seite 1.
+	 */
+	const SPIELE_PRO_SEITE = 24;
+	let seite = $state(0);
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(treffer.length / SPIELE_PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(
+		treffer.slice(seiteJetzt * SPIELE_PRO_SEITE, (seiteJetzt + 1) * SPIELE_PRO_SEITE)
+	);
+	$effect(() => {
+		// Filter, Suche und Sortierung lesen, dann zurück auf Seite 1.
+		void [suche, ort, alter, dauer, nurGemerkt, sortierung, absteigend];
+		seite = 0;
+	});
+
+	/*
 	 * „Überrasch mich“ (User 28.11.): Ein Würfel rollt, dann rückt ein
 	 * zufälliges Spiel aus den aktuellen Treffern ins Bild, leuchtet einmal
 	 * kurz und bekommt den Fokus auf seinen Link (seit Paket 4 öffnet die
@@ -80,6 +99,8 @@
 			rollt = false;
 		}
 		gezogen = null;
+		// Das Spiel kann auf einer anderen Seite liegen.
+		seite = Math.floor(treffer.indexOf(spiel) / SPIELE_PRO_SEITE);
 		await tick();
 		gezogen = spiel.id;
 		vorschlag = `Wie wär’s mit „${spiel.titel}“?`;
@@ -212,7 +233,7 @@
 	{/if}
 {:else}
 	<ul class="spiele">
-		{#each treffer as s (s.id)}
+		{#each sichtbar as s (s.id)}
 			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
 				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
 				<div class="bild">
@@ -230,6 +251,20 @@
 			</li>
 		{/each}
 	</ul>
+	{#if treffer.length > SPIELE_PRO_SEITE}
+		<div class="blaettern">
+			<Blaettern
+				seite={seiteJetzt}
+				proSeite={SPIELE_PRO_SEITE}
+				gesamt={treffer.length}
+				was="Spiele"
+				onseite={(s) => {
+					seite = s;
+					window.scrollTo({ top: 0 });
+				}}
+			/>
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -407,6 +442,10 @@
 		margin: 0;
 		font-size: 14px;
 		color: var(--text-leise);
+	}
+	/* Wie auf /aktionen. */
+	.blaettern {
+		margin-top: var(--abstand-4);
 	}
 	.spiele {
 		list-style: none;
