@@ -7,6 +7,8 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import FamilienStammblatt from '#lib/components/meinkind/FamilienStammblatt.svelte';
 	import KindAusweis from '#lib/components/meinkind/KindAusweis.svelte';
+	import KinderMappe, { type KindBlatt } from '#lib/components/meinkind/KinderMappe.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import {
 		eigeneKinder,
 		familie,
@@ -31,8 +33,9 @@
 	 * „Meine Kinder“ (Paket 4): je Kind ein Jungschar-Ausweis (Entwurf 6.12.,
 	 * „Kombi C4 + C5“, Komponente `KindAusweis`) mit Gruppenszene, Pass-Reihe,
 	 * den nächsten Terminen und den drei Stempeln Stammblatt, Notfallkarte und
-	 * Einwilligungen. Die Richtungen A, B und C1 bleiben für den späteren
-	 * Dialog „Designs selbst gestalten“. Jugendliche und Mitglieder ab 18
+	 * Einwilligungen. Seit 6.12. unter Einstellungen → Designs wählbar: A
+	 * „Familienmappe“, B „Erst das Wichtige“ (`KinderMappe`) und C1 „Ausweis
+	 * klassisch“ (`KindAusweis` mit `form="original"`). Jugendliche und Mitglieder ab 18
 	 * („Meine Daten“) haben nur sich selbst und sehen ihr Stammblatt direkt.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
@@ -59,6 +62,25 @@
 		);
 		return naechsteTermine(eigene, heute);
 	}
+
+	const form = $derived(design('kinder'));
+	const blaetter = $derived<KindBlatt[]>(
+		kinder.map((kind) => {
+			const a = ausweis(kind);
+			return {
+				id: kind.id,
+				vorname: kind.vorname,
+				name: `${kind.vorname} ${kind.nachname}`,
+				initiale: kind.vorname.charAt(0),
+				farbe: famKinder.get(kind.id)?.farbe ?? 'var(--farbe-petrol-500)',
+				gruppe: kind.gruppen.map((g) => gruppenName(g)).join(' · ') || 'Jungschar',
+				alter: kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined,
+				abzeichen: a.pass.length,
+				termine: a.termine,
+				stempel: a.stempel
+			};
+		})
+	);
 
 	function ausweis(kind: Kind) {
 		const pass = passVon(kind.id);
@@ -96,7 +118,9 @@
 			>
 		{/snippet}
 	</SeitenKopf>
-	{#if kinder.length}
+	{#if kinder.length && (form === 'mappe' || form === 'wichtig')}
+		<KinderMappe kinder={blaetter} {form} />
+	{:else if kinder.length}
 		<ul class="ausweise">
 			{#each kinder as kind (kind.id)}
 				{@const a = ausweis(kind)}
@@ -113,6 +137,7 @@
 						abzeichen={a.pass}
 						termine={a.termine}
 						stempel={a.stempel}
+						form={form === 'original' ? 'original' : 'kombi'}
 					/>
 				</li>
 			{/each}

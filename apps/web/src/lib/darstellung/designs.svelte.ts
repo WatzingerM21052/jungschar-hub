@@ -130,6 +130,35 @@ export const DESIGNS = {
 			}
 		]
 	},
+	kinder: {
+		titel: 'Meine Kinder',
+		icon: 'users',
+		pfad: '/mehr/kinder',
+		fuer: 'familie',
+		standard: 'kombi',
+		varianten: [
+			{
+				id: 'kombi',
+				name: 'Jungschar-Ausweis',
+				text: 'Je Kind ein Ausweis mit Szene, Pass, Terminen und Stempeln.'
+			},
+			{
+				id: 'original',
+				name: 'Ausweis klassisch',
+				text: 'Der erste Ausweis: ruhiger, mit dem nächsten Termin als Band.'
+			},
+			{
+				id: 'mappe',
+				name: 'Familienmappe',
+				text: 'Je Kind eine Mappe mit farbigem Kopf, nebeneinander.'
+			},
+			{
+				id: 'wichtig',
+				name: 'Erst das Wichtige',
+				text: 'Oben, was zu tun ist, daneben die Kinder als Liste.'
+			}
+		]
+	},
 	pass: {
 		titel: 'Abenteuer-Pass',
 		icon: 'footprints',

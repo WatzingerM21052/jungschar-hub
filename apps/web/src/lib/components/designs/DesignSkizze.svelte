@@ -517,6 +517,139 @@
 			{@render zeile(200, 142, 96, true, 4)}
 			{@render zeile(200, 152, 80, false, 4)}
 		</g>
+	{:else if schluessel === 'kinder:kombi' || schluessel === 'kinder:original'}
+		{@const kombi = schluessel === 'kinder:kombi'}
+		<rect class="grund" width="320" height="200" />
+		{#each [0, 1] as k (k)}
+			{@const y = 14 + k * 92}
+			<g class="auf" style="--i:{k}">
+				<rect class="papier blatt-schatten" x="14" {y} width="292" height="82" rx="10" />
+				{@render motiv(`ka${k}`, 14, y, 70, 82, 10, k ? 'tag' : 'abend')}
+				<circle class={k ? 'kind-rosa' : 'kind-violett'} cx="49" cy={y + 50} r="13" />
+				<rect class="papier-weiss" x="31" y={y + 67} width="36" height="8" rx="4" />
+				<rect class="titel-serif" x="94" y={y + 10} width="90" height="10" rx="2" />
+				<rect class="titel-serif" x="94" y={y + 24} width="140" height="1.5" />
+				{#each [0, 1, 2] as f (f)}
+					{@render zeile(94 + f * 40, y + 31, 22, false, 3)}
+					{@render zeile(94 + f * 40, y + 37, 30, true, 4)}
+				{/each}
+				{#if kombi}
+					{#each [0, 1, 2, 3, 4] as b (b)}
+						<circle
+							class={b < 3 - k ? 'stern-ocker' : 'stempel-leer'}
+							cx={100 + b * 13}
+							cy={y + 58}
+							r="5"
+						/>
+					{/each}
+					<line class="punktiert" x1="168" y1={y + 50} x2="168" y2={y + 74} />
+					{@render zeile(176, y + 54, 50, true, 4)}
+					{@render zeile(176, y + 64, 40, false, 4)}
+				{:else}
+					<rect class="creme" x="94" y={y + 50} width="140" height="20" rx="5" />
+					<rect class="ocker" x="100" y={y + 58} width="24" height="4" rx="2" />
+					{@render zeile(130, y + 58, 80, true, 4)}
+				{/if}
+				{#each [0, 1, 2] as st (st)}
+					<rect
+						class={k === 1 && st === 1 ? 'fehlt' : 'gut'}
+						x="244"
+						y={y + 10 + st * 21}
+						width="54"
+						height="17"
+						rx="5"
+					/>
+					<circle
+						class={k === 1 && st === 1 ? 'warn-punkt' : 'gut-stark'}
+						cx="253"
+						cy={y + 18.5 + st * 21}
+						r="3.5"
+					/>
+					{@render zeile(260, y + 16.5 + st * 21, 30, true, 4)}
+				{/each}
+			</g>
+		{/each}
+	{:else if schluessel === 'kinder:mappe'}
+		<rect class="grund" width="320" height="200" />
+		<rect class="hinweis-band auf" style="--i:0" x="14" y="12" width="292" height="16" rx="5" />
+		{#each [0, 1] as k (k)}
+			{@const x = 14 + k * 102}
+			<g class="auf" style="--i:{k + 1}">
+				<rect class="karte blatt-schatten" {x} y="36" width="94" height="152" rx="10" />
+				<clipPath id={clip(`mk${k}`)}><rect {x} y="36" width="94" height="40" rx="10" /></clipPath>
+				<g clip-path="url(#{clip(`mk${k}`)})">
+					<rect class={k ? 'kind-rosa' : 'kind-violett'} {x} y="36" width="94" height="40" />
+					<path class="welle-s" d="M{x} 66 C {x + 25} 58 {x + 50} 74 {x + 94} 64 V76 H{x}Z" />
+				</g>
+				<circle class="papier-weiss" cx={x + 18} cy="76" r="11" />
+				<rect class="papier-weiss" x={x + 56} y="42" width="32" height="8" rx="4" />
+				<rect class="titel-serif" x={x + 8} y="92" width="56" height="7" rx="2" />
+				{#each [0, 1, 2] as z (z)}
+					<rect
+						class={k === 1 && z === 1 ? 'fehlt' : 'karte-flach'}
+						x={x + 6}
+						y={106 + z * 15}
+						width="82"
+						height="13"
+						rx="4"
+					/>
+					<circle
+						class={k === 1 && z === 1 ? 'warn-punkt' : 'gut-stark'}
+						cx={x + 13}
+						cy={112.5 + z * 15}
+						r="3"
+					/>
+					{@render zeile(x + 20, 110.5 + z * 15, 40, false, 4)}
+				{/each}
+				<rect class="suchfeld" x={x + 6} y="154" width="82" height="22" rx="5" />
+				<rect class="karte" x={x + 10} y="157" width="14" height="16" rx="3" />
+				{@render zeile(x + 28, 162, 48, true, 4)}
+			</g>
+		{/each}
+		<g class="auf" style="--i:3">
+			<rect class="neu-rand" x="218" y="36" width="88" height="152" rx="10" />
+			<circle class="akzent-hell puls" cx="262" cy="100" r="14" />
+			<path class="strich-akzent" d="M262 93 v14 M255 100 h14" />
+			{@render zeile(236, 124, 52, true, 5)}
+		</g>
+	{:else if schluessel === 'kinder:wichtig'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="titel-serif" x="14" y="14" width="96" height="10" rx="2" />
+			<rect class="fehlt" x="14" y="32" width="172" height="34" rx="8" />
+			<rect class="warn-flaeche" x="20" y="38" width="22" height="22" rx="6" />
+			{@render zeile(48, 42, 80, true, 5)}
+			{@render zeile(48, 52, 60, false, 4)}
+			<rect class="warn-flaeche" x="148" y="42" width="32" height="14" rx="7" />
+			<rect class="karte" x="14" y="72" width="172" height="34" rx="8" />
+			<rect class="hinweis-band" x="20" y="78" width="22" height="22" rx="6" />
+			{@render zeile(48, 82, 90, true, 5)}
+			{@render zeile(48, 92, 70, false, 4)}
+			<rect class="petrol" x="148" y="82" width="32" height="14" rx="7" />
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="petrol" x="14" y="114" width="172" height="74" rx="12" />
+			<path class="welle-s" d="M90 188 C 120 166 150 176 186 160 V188Z" />
+			<path class="zelt-s" d="M150 176 l8 -14 l8 14z" />
+			<circle class="mond-s puls" cx="172" cy="130" r="7" />
+			<rect class="weiss-zeile" x="24" y="124" width="40" height="4" rx="2" />
+			<rect class="creme" x="24" y="136" width="26" height="30" rx="5" />
+			<rect class="weiss-zeile stark" x="58" y="142" width="80" height="8" rx="2" />
+			<rect class="weiss-zeile" x="58" y="156" width="66" height="4" rx="2" />
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="titel-serif" x="198" y="14" width="44" height="10" rx="2" />
+			{#each [0, 1] as k (k)}
+				<rect class="karte" x="198" y={32 + k * 44} width="108" height="38" rx="10" />
+				<circle class={k ? 'kind-rosa' : 'kind-violett'} cx="216" cy={51 + k * 44} r="10" />
+				{@render zeile(232, 42 + k * 44, 50, true, 5)}
+				{@render zeile(232, 51 + k * 44, 40, false, 4)}
+				<circle class={k ? 'warn-punkt' : 'gut-stark'} cx="235" cy={61 + k * 44} r="3" />
+				{@render zeile(241, 59 + k * 44, 34, false, 4)}
+			{/each}
+			{@render zeile(198, 128, 100, false, 4)}
+			{@render zeile(198, 137, 80, false, 4)}
+		</g>
 	{:else if schluessel === 'aktionen:ticket'}
 		<rect class="grund" width="320" height="200" />
 		{#each [18, 108] as y, i (y)}
@@ -818,6 +951,36 @@
 	}
 	.brett {
 		fill: #b98d58;
+	}
+	.kind-violett {
+		fill: #6b3fa0;
+	}
+	.kind-rosa {
+		fill: #a3285e;
+	}
+	.warn-punkt {
+		fill: var(--warnung);
+	}
+	.warn-flaeche {
+		fill: var(--warnung);
+	}
+	.hinweis-band {
+		fill: var(--hinweis-flaeche);
+	}
+	.welle-s {
+		fill: rgba(255, 255, 255, 0.16);
+	}
+	.neu-rand {
+		fill: rgba(255, 255, 255, 0.5);
+		stroke: #c4d6d4;
+		stroke-width: 1.5;
+		stroke-dasharray: 5 4;
+	}
+	.zelt-s {
+		fill: #f6c453;
+	}
+	.mond-s {
+		fill: #f2e6c9;
 	}
 	.petrol {
 		fill: #0e5359;

@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
@@ -125,5 +127,46 @@ describe('Übersicht „Meine Kinder“: Ihr werdet informiert', () => {
 		demo.kontoId = 'k-familie-berger';
 		await render(Seite, {} as never);
 		expect(document.querySelector('section.informiert')).toBeNull();
+	});
+});
+
+describe('Designs für „Meine Kinder“ (User 6.12.)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		designsZuruecksetzen();
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+	});
+	afterEach(() => designsZuruecksetzen());
+
+	it('A „Familienmappe“: je Kind eine Mappe, offene Sache oben, Kachel „Weiteres Kind“', async () => {
+		designSetzen('kinder', 'mappe');
+		await render(Seite, {} as never);
+		await expect.poll(() => document.querySelectorAll('article.mappe').length).toBe(2);
+		expect(document.querySelector('article.ausweis')).toBeNull();
+		expect(document.querySelector('.hinweis')?.textContent).toMatch(
+			/1\s+Sache offen:\s+Notfallkarte für Jonas/
+		);
+		await expect.element(page.getByRole('link', { name: /Weiteres Kind/ })).toBeVisible();
+	});
+
+	it('B „Erst das Wichtige“: Aufgabe mit Link ins Stammblatt, Kinder als Liste', async () => {
+		designSetzen('kinder', 'wichtig');
+		await render(Seite, {} as never);
+		await expect.element(page.getByRole('heading', { name: 'Was gerade ansteht' })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: /^Erledigen.*Notfallkarte für Jonas/ }))
+			.toHaveAttribute('href', expect.stringMatching(/k-jonas#notfall$/));
+		await expect.element(page.getByRole('link', { name: /^Lena Berger/ })).toBeVisible();
+	});
+
+	it('C1 „Ausweis klassisch“: Ausweis ohne Pass-Reihe', async () => {
+		designSetzen('kinder', 'original');
+		await render(Seite, {} as never);
+		await expect.poll(() => document.querySelectorAll('article.ausweis.original').length).toBe(2);
+		expect(document.querySelector('article.ausweis.original .pass')).not.toBeNull();
+		expect(
+			getComputedStyle(document.querySelector('article.ausweis.original .pass')!).display
+		).toBe('none');
 	});
 });
