@@ -47,11 +47,13 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 
 	await ueberAktivitaeten(page, 'Minis');
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
-	// P9c: Die neue Ausgabe steht als künftige im Regal, die aktuelle bleibt offen.
+	// Die neue Ausgabe steht als künftige in der Planwahl, die aktuelle bleibt offen
+	// (seit 6.12. sehen Familien dasselbe Kopfband wie die Leitung).
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Advent & Weihnachten', exact: true })
 	).toBeVisible();
-	await page.getByRole('tab', { name: /Fastenzeit & Ostern/ }).click();
+	await page.getByRole('button', { name: /Aktuelle und kommende Pläne/ }).click();
+	await page.getByRole('option', { name: /Fastenzeit & Ostern/ }).click();
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Fastenzeit & Ostern', exact: true })
 	).toBeVisible();
