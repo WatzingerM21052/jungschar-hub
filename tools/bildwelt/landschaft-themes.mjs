@@ -579,12 +579,8 @@ const alm = {
 				)
 				.join('') +
 			kuh +
-			stehKind(M - 138, 226, 2.6, '#c0392b', '#6b4a2f', HAUT[1], '#2f6a4e') +
 			sitzstamm(FX - 78, FY + 6) +
-			sitzKind(FX - 76, FY - 4, 2.6, 1, '#1d4e89', '#3b2a1e', HAUT[0], true) +
-			sitzKind(FX - 54, FY - 4, 2.6, 1, '#f5c542', '#8a5a2e', HAUT[2]) +
-			schmetterling(M - 300, 214, '#f5c542') +
-			schmetterling(M + 210, 200, '#ffffff') +
+			sitzstamm(FX + 30, FY + 6) +
 			feuer(0.9, ['#8f8a80', '#c9c3b6']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#a6d293', 2, 0.9) +
@@ -876,14 +872,9 @@ const zelt = {
 			fahne +
 			wimpel +
 			// Kanu kieloben im Gras, Paddel daneben
-			`<path d="M${M + 96} 252q48 -16 104 0q-52 8 -104 0z" fill="#c0501a"/><path d="M${M + 96} 252q48 -16 104 0q-52 -6 -104 0z" fill="#e06a2c"/>` +
-			`<path d="M${M + 112} 258l70 -4" stroke="#8a6a44" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="${M + 186}" cy="254" rx="7" ry="3" fill="#8a6a44"/>` +
+			`<path d="M${M + 270} 252q48 -16 104 0q-52 8 -104 0z" fill="#c0501a"/><path d="M${M + 270} 252q48 -16 104 0q-52 -6 -104 0z" fill="#e06a2c"/>` +
+			`<path d="M${M + 286} 258l70 -4" stroke="#8a6a44" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="${M + 360}" cy="254" rx="7" ry="3" fill="#8a6a44"/>` +
 			sitze +
-			sitzKind(FX - 98, FY - 6, 2.7, 1, '#2f5d2a', '#3b2a1e', HAUT[0], true) +
-			sitzKind(FX - 74, FY - 6, 2.7, 1, '#f2c14e', '#8a5a2e', HAUT[1]) +
-			sitzKind(FX + 50, FY - 2, 2.7, -1, '#c0501a', '#2a1d14', HAUT[2], true) +
-			sitzKind(FX + 72, FY - 2, 2.7, -1, '#3f8dbf', '#c9a26a', HAUT[0]) +
-			stehKind(fmx + 18, 230, 2.6, '#fdfdf8', '#5a3b22', HAUT[1]) +
 			// Dreibein mit Hordentopf über dem Feuer
 			`<path d="M${FX - 34} ${FY + 4}L${FX} ${FY - 92}L${FX + 34} ${FY + 4}M${FX} ${FY - 92}l6 96" stroke="#6e5226" stroke-width="3" stroke-linecap="round" fill="none"/>` +
 			`<path d="M${FX} ${FY - 92}v22" stroke="#3a3326" stroke-width="1.4"/>` +
@@ -1205,13 +1196,7 @@ const hofkirchen = {
 			// Fahrrad am Pfarrheim
 			`<g fill="none" stroke="#2f3b45" stroke-width="2"><circle cx="${px - 34}" cy="${ky - 2}" r="9"/><circle cx="${px - 6}" cy="${ky - 2}" r="9"/><path d="M${px - 34} ${ky - 2}l10 -14h14l-4 14zM${px - 24} ${ky - 16}l-2 -5h-5M${px - 10} ${ky - 16}l2 -4h5" stroke="#c8102e"/></g>` +
 			bank(FX + 50, FY - 6) +
-			sitzKind(FX + 62, FY + 4, 3, 1, '#1f4a2a', '#8a8a8a', HAUT[0]) +
-			sitzKind(FX + 104, FY + 4, 3, -1, '#a32a26', '#4a3424', HAUT[1]) +
 			sitzstamm(FX - 84, FY + 6) +
-			sitzKind(FX - 82, FY - 4, 2.6, 1, '#c8102e', '#3b2a1e', HAUT[2], true) +
-			sitzKind(FX - 60, FY - 4, 2.6, 1, '#e8c33a', '#c9a26a', HAUT[0]) +
-			stehKind(M - 190, 240, 2.6, '#1f4a2a', '#6b4a2f', HAUT[1]) +
-			schmetterling(M - 330, 226, '#e8c33a') +
 			feuer(0.85, ['#a39c90', '#d6d0c4']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#a8d398', 2, 0.9) +
@@ -1424,7 +1409,7 @@ const klar = {
 				: fichte(b.x, b.y, b.h * 1.1, '#1f5a55', '#336f68')
 		);
 		// Modernes Jungscharhaus: Holzkubus, Flachdach, Fensterband, Terrasse
-		const hx = M + 70;
+		const hx = M + 40;
 		const hy = 220;
 		const bw = 176;
 		const bh = 66;
@@ -1463,8 +1448,7 @@ const klar = {
 			laubbaum(hm2, 218, 90, '#2f6f68', '#3f857a', '#7fbaa9', z) +
 			`<path d="M${hm1} 214v-40M${hm2} 218v-38" stroke="#6e5232" stroke-width="7" stroke-linecap="round"/>` +
 			`<path d="M${hm1 + 2} 186Q${(hm1 + hm2) / 2} 222 ${hm2 - 2} 188" fill="none" stroke="#e2483a" stroke-width="7" stroke-linecap="round"/>` +
-			`<path d="M${hm1 + 2} 186Q${(hm1 + hm2) / 2} 218 ${hm2 - 2} 188" fill="none" stroke="#f4a03a" stroke-width="2"/>` +
-			`<circle cx="${hm1 + 30}" cy="198" r="6" fill="${HAUT[0]}"/><path d="M${hm1 + 24} 198a6 6 0 0 1 12 0q-6 -3 -12 0z" fill="#8a5a2e"/>`;
+			`<path d="M${hm1 + 2} 186Q${(hm1 + hm2) / 2} 218 ${hm2 - 2} 188" fill="none" stroke="#f4a03a" stroke-width="2"/>`;
 		const kajak =
 			`<path d="M${M + 282} 250q54 -12 108 0q-54 10 -108 0z" fill="#fdc638"/><path d="M${M + 316} 248q20 -4 40 0q-20 4 -40 0z" fill="#2e4446"/>` +
 			`<path d="M${M + 296} 258l84 -14" stroke="#55707a" stroke-width="2.2" stroke-linecap="round"/><path d="M${M + 292} 260l-6 2l2 -6zM${M + 384} 243l6 -2l-2 6z" fill="#007883" stroke="#007883" stroke-width="4" stroke-linejoin="round"/>`;
@@ -1476,12 +1460,8 @@ const klar = {
 			fahne +
 			haus +
 			kajak +
-			stehKind(hx + 120, hy + 8, 2.6, '#007883', '#3b2a1e', HAUT[1]) +
 			sitzstamm(FX - 78, FY + 6) +
-			sitzKind(FX - 76, FY - 4, 2.6, 1, '#fdc638', '#3b2a1e', HAUT[2], true) +
-			sitzKind(FX - 54, FY - 4, 2.6, 1, '#2e4446', '#c9a26a', HAUT[0]) +
-			sitzKind(FX + 40, FY - 4, 2.6, -1, '#e2483a', '#6b4a2f', HAUT[1], true) +
-			`<rect x="${FX + 28}" y="${FY - 4}" width="30" height="8" rx="3" fill="#bf9768"/>` +
+			sitzstamm(FX + 30, FY + 6) +
 			feuer(0.9, ['#a7b0b2', '#d9dfe0']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#ace09c', 2, 0.9) +
@@ -1490,7 +1470,7 @@ const klar = {
 	},
 
 	licht() {
-		const hx = M + 70;
+		const hx = M + 40;
 		const hy = 220;
 		return lichtSvg(
 			schein(hx + 66, hy - 40, 70) +
@@ -1624,7 +1604,7 @@ const bento = {
 			fichte(b.x, b.y, b.h * 1.25, b.t < 0.5 ? '#0f322c' : '#163f38', b.t < 0.5 ? '#1d4a40' : '#24544a')
 		);
 		// Große Eiche mit Baumhaus
-		const ex = M + 150;
+		const ex = M + 110;
 		const ey = 236;
 		const krone = laubbaum(ex, ey - 36, 176, '#1f4a3a', '#2f6048', '#5f9a6a', z);
 		const stamm =
@@ -1664,11 +1644,10 @@ const bento = {
 		const schaukel =
 			`<path d="M${ex + 70} ${ey - 150}h70" stroke="#5e4329" stroke-width="9" stroke-linecap="round"/>` +
 			`<path d="M${ex + 112} ${ey - 150}V${ey - 34}M${ex + 132} ${ey - 150}V${ey - 34}" stroke="#c9b48a" stroke-width="1.6"/>` +
-			`<path d="M${ex + 106} ${ey - 34}h32v5h-32z" fill="#a8814f"/>` +
-			sitzKind(ex + 122, ey - 34, 2.4, 1, '#fdc638', '#3b2a1e', HAUT[1]);
+			`<path d="M${ex + 106} ${ey - 34}h32v5h-32z" fill="#a8814f"/>`;
 		// Laternen an der Plattform
 		const laterne = (x, y) =>
-			`<path d="M${x} ${y - 8}v6" stroke="#3a2a1e" stroke-width="1.2"/><path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#fdc638"/><path d="M${x - 5} ${y - 3}h10v2h-10zM${x - 5} ${y + 8}h10v2h-10z" fill="#3a2a1e"/>`;
+			`<path d="M${x} ${y - 8}v6" stroke="#3a2a1e" stroke-width="1.2"/><path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#7d7356"/><path d="M${x - 5} ${y - 3}h10v2h-10zM${x - 5} ${y + 8}h10v2h-10z" fill="#3a2a1e"/>`;
 		const inhalt =
 			flaeche(wiese, h, 'url(#w)') +
 			rand +
@@ -1682,10 +1661,8 @@ const bento = {
 			laterne(ex - 64, py + 16) +
 			laterne(ex + 64, py + 16) +
 			leiter +
-			stehKind(ex - 89, ey - 40, 2.4, '#e2483a', '#6b4a2f', HAUT[0]) +
 			sitzstamm(FX - 78, FY + 6) +
-			sitzKind(FX - 76, FY - 4, 2.6, 1, '#fdc638', '#3b2a1e', HAUT[2], true) +
-			sitzKind(FX - 54, FY - 4, 2.6, 1, '#15282a', '#c9a26a', HAUT[0]) +
+			sitzstamm(FX + 30, FY + 6) +
 			feuer(0.95, ['#7d7a72', '#b5b0a5']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#8fc07f', 2, 0.85) +
@@ -1694,7 +1671,7 @@ const bento = {
 	},
 
 	licht() {
-		const ex = M + 150;
+		const ex = M + 110;
 		const py = 236 - 122;
 		const laterne = (x, y) => schein(x, y + 3, 26) + `<path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#fff3c4"/>`;
 		return lichtSvg(
@@ -1881,11 +1858,6 @@ const kirchenjahr = {
 			`<circle cx="${fkx - 6}" cy="222" r="3" fill="#c8102e"/><circle cx="${fkx + 4}" cy="220" r="3" fill="#ffffff"/><circle cx="${fkx + 10}" cy="223" r="3" fill="#e8c33a"/>`;
 		// Linde über der Bank
 		const linde = laubbaum(M + 270, 220, 140, '#3f6f3e', '#55894f', '#8fbf73', z) + `<path d="M${M + 270} 222v-60" stroke="#6e5232" stroke-width="9" stroke-linecap="round"/>`;
-		// Kinder mit Laternen
-		const laternenKind = (x, y, jacke, haar, haut, f) =>
-			stehKind(x, y, 2.6, jacke, haar, haut) +
-			`<path d="M${x + 8} ${y - 20}l8 -10" stroke="#6e5232" stroke-width="1.6" stroke-linecap="round"/><path d="M${x + 16} ${y - 30}v6" stroke="#3a3326" stroke-width="1"/>` +
-			`<path d="M${x + 10} ${y - 24}h12v14h-12z" fill="${f}"/><path d="M${x + 10} ${y - 24}h12v3h-12zM${x + 10} ${y - 13}h12v3h-12z" fill="#3a3326" opacity=".5"/>`;
 		const inhalt =
 			flaeche(wiese, h, 'url(#w)') +
 			rand +
@@ -1893,11 +1865,8 @@ const kirchenjahr = {
 			feldkreuz +
 			linde +
 			`<g transform="translate(${kx + kb / 2} ${ky}) scale(1.3) translate(${-(kx + kb / 2)} ${-ky})">${kapelle}</g>` +
-			laternenKind(M - 150, 236, '#5b3a8a', '#3b2a1e', HAUT[0], '#f2c14e') +
-			laternenKind(M - 120, 242, '#a32a26', '#c9a26a', HAUT[2], '#e98aa6') +
+			sitzstamm(FX - 78, FY + 6) +
 			sitzstamm(FX + 30, FY + 6) +
-			sitzKind(FX + 34, FY - 4, 2.6, -1, '#2f6b3a', '#6b4a2f', HAUT[1], true) +
-			sitzKind(FX + 56, FY - 4, 2.6, -1, '#f2c14e', '#3b2a1e', HAUT[0]) +
 			feuer(0.85, ['#a39c90', '#d6d0c4']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#a8d398', 2, 0.9) +
@@ -1909,7 +1878,6 @@ const kirchenjahr = {
 		const kx = M + 90;
 		const ky = 218;
 		const kh = 62;
-		const lat = (x, y) => schein(x + 16, y - 17, 22) + `<path d="M${x + 10} ${y - 24}h12v14h-12z" fill="#fff3c4" opacity=".9"/>`;
 		const gross = (inhalt) =>
 			`<g transform="translate(${kx + 48} ${ky}) scale(1.3) translate(${-(kx + 48)} ${-ky})">${inhalt}</g>`;
 		return lichtSvg(
@@ -1917,9 +1885,7 @@ const kirchenjahr = {
 				.map((x) => schein(x + 5, ky - 30, 20) + `<path d="M${x} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="${LICHT}" opacity=".9"/>`)
 				.join('') +
 				schein(kx + 48, ky - kh - 14, 18) +
-				`<circle cx="${kx + 48}" cy="${ky - kh - 14}" r="6" fill="${LICHT}"/>`) +
-				lat(M - 150, 236) +
-				lat(M - 120, 242)
+				`<circle cx="${kx + 48}" cy="${ky - kh - 14}" r="6" fill="${LICHT}"/>`)
 		);
 	},
 
@@ -2089,7 +2055,7 @@ const abenteuer = {
 			(b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.85, '#3f4f30', '#56683f', '#8f9f62', z) : fichte(b.x, b.y, b.h, '#2b3a2f', '#3f5a3a'))
 		);
 		// Mauerrest der Ruine mit Bogen und Fackeln
-		const mx = M + 110;
+		const mx = M + 50;
 		const my = 222;
 		let steine = '';
 		for (let y = my - 8; y > my - 90; y -= 10)
@@ -2104,11 +2070,11 @@ const abenteuer = {
 			[mx + 30, mx + 102]
 				.map(
 					(x) =>
-						`<path d="M${x} ${my - 44}v-16" stroke="#5a3b20" stroke-width="3" stroke-linecap="round"/><path d="M${x} ${my - 72}c6 4 6 10 0 12c-6 -2 -6 -8 0 -12z" fill="#e9b949"/><path d="M${x} ${my - 66}c3 2 3 5 0 6c-3 -1 -3 -4 0 -6z" fill="#b4521d"/>`
+						`<path d="M${x} ${my - 44}v-16" stroke="#5a3b20" stroke-width="3" stroke-linecap="round"/><path d="M${x - 4} ${my - 62}h8l-1 4h-6z" fill="#3a3326"/><path d="M${x - 3} ${my - 66}h6v4h-6z" fill="#5a3b20"/>`
 				)
 				.join('');
 		// Schatzkiste offen mit Goldmünzen, X auf dem Boden, Spaten und Seil
-		const sx = M - 200;
+		const sx = M - 330;
 		const sy = 240;
 		let muenzen = '';
 		for (let i = 0; i < 9; i++) muenzen += `<circle cx="${r1(sx - 14 + z() * 34)}" cy="${r1(sy - 26 + z() * 8)}" r="3.2" fill="${i % 2 ? '#e9b949' : '#f6d36a'}"/>`;
@@ -2123,13 +2089,10 @@ const abenteuer = {
 			`<ellipse cx="${sx - 50}" cy="${sy + 2}" rx="12" ry="5" fill="none" stroke="#c9a46a" stroke-width="2.4"/><ellipse cx="${sx - 50}" cy="${sy}" rx="8" ry="3" fill="none" stroke="#c9a46a" stroke-width="2"/>`;
 		// Kind mit Fernrohr auf einem Felsen, Kartenschild
 		const fels1 = fels(M + 300, 236, 2, ['#8a8470', '#a39d88', '#cbc5ae']);
-		const fernrohrKind =
-			stehKind(M + 300, 222, 2.6, '#b4521d', '#3b2a1e', HAUT[0]) +
-			`<path d="M${M + 304} 196l20 -6" stroke="#5a503e" stroke-width="3.4" stroke-linecap="round"/><path d="M${M + 318} 191l8 -2" stroke="#e9b949" stroke-width="4.6" stroke-linecap="round"/>`;
 		const karte =
-			`<path d="M${M - 300} 232v-56" stroke="#6e4a2a" stroke-width="4" stroke-linecap="round"/>` +
-			`<path d="M${M - 326} 176h52v34h-52z" fill="#f2ead6"/><path d="M${M - 326} 176h52v34h-52z" fill="none" stroke="#8a6a44" stroke-width="2"/>` +
-			`<path d="M${M - 318} 200c6 -10 12 2 18 -6s10 -4 16 -10" fill="none" stroke="#b4521d" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M${M - 286} 182l6 6M${M - 280} 182l-6 6" stroke="#b4521d" stroke-width="2"/>`;
+			`<path d="M${M - 430} 232v-56" stroke="#6e4a2a" stroke-width="4" stroke-linecap="round"/>` +
+			`<path d="M${M - 456} 176h52v34h-52z" fill="#f2ead6"/><path d="M${M - 456} 176h52v34h-52z" fill="none" stroke="#8a6a44" stroke-width="2"/>` +
+			`<path d="M${M - 448} 200c6 -10 12 2 18 -6s10 -4 16 -10" fill="none" stroke="#b4521d" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M${M - 416} 182l6 6M${M - 410} 182l-6 6" stroke="#b4521d" stroke-width="2"/>`;
 		const inhalt =
 			flaeche(wiese, h, 'url(#w)') +
 			rand +
@@ -2138,11 +2101,8 @@ const abenteuer = {
 			karte +
 			schatz +
 			fels1 +
-			fernrohrKind +
-			stehKind(M - 170, 252, 2.6, '#2e5e4e', '#c9a26a', HAUT[1]) +
 			sitzstamm(FX - 78, FY + 6) +
-			sitzKind(FX - 76, FY - 4, 2.6, 1, '#e9b949', '#3b2a1e', HAUT[2], true) +
-			sitzKind(FX - 54, FY - 4, 2.6, 1, '#2b3a2f', '#6b4a2f', HAUT[0]) +
+			sitzstamm(FX + 30, FY + 6) +
 			feuer(0.95, ['#8a8470', '#cbc5ae']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#b3c290', 2, 0.85) +
@@ -2151,9 +2111,9 @@ const abenteuer = {
 	},
 
 	licht() {
-		const mx = M + 110;
+		const mx = M + 50;
 		const my = 222;
-		const sx = M - 200;
+		const sx = M - 330;
 		const sy = 240;
 		return lichtSvg(
 			[mx + 30, mx + 102]
@@ -2297,7 +2257,7 @@ const wiese = {
 				: laubbaum(b.x, b.y - b.h * 0.04, b.h, '#2f8a4e', '#48a85e', '#8fd47e', z))
 		);
 		// Großer Baum mit Schaukel und Lampionkette
-		const bx = M + 190;
+		const bx = M + 150;
 		const by = 232;
 		const baum =
 			schatten(bx + 40, by + 4, 120, 9, '#7fb860', 0.45) +
@@ -2305,30 +2265,11 @@ const wiese = {
 			laubbaum(bx, by - 70, 170, '#2f8a4e', '#48a85e', '#8fd47e', z) +
 			`<path d="M${bx + 6} ${by - 104}h76" stroke="#7a4a2a" stroke-width="8" stroke-linecap="round"/>` +
 			`<path d="M${bx + 52} ${by - 104}V${by - 30}M${bx + 72} ${by - 104}V${by - 30}" stroke="#f2e6d0" stroke-width="1.6"/>` +
-			`<path d="M${bx + 46} ${by - 30}h32v5h-32z" fill="#d63d72"/>` +
-			sitzKind(bx + 62, by - 30, 2.4, -1, '#ffd23f', '#3b2a1e', HAUT[0]);
+			`<path d="M${bx + 46} ${by - 30}h32v5h-32z" fill="#d63d72"/>`;
 		const lampions = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y, i) =>
 			`<path d="M${r1(x)} ${r1(y)}v4" stroke="#6e5232" stroke-width="1"/><ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="6" ry="7" fill="${['#d63d72', '#ffd23f', '#7a4bc0', '#ff8a3d'][i % 4]}"/><path d="M${r1(x - 6)} ${r1(y + 10)}h12" stroke="#fff" stroke-width=".8" opacity=".6"/>`
 		);
 		const pfosten = `<path d="M${M - 120} 236V146" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>`;
-		// Picknickdecke kariert mit Korb, Ball
-		const dx = M - 300;
-		const dy = 244;
-		let karo = '';
-		for (let i = 0; i < 6; i++) karo += `M${dx + 10 + i * 14} ${dy - 14}l-10 22M${dx - 2 + i * 2} ${dy - 10 + i * 3}h84`;
-		const decke =
-			`<path d="M${dx + 6} ${dy - 16}h84l-8 26h-90z" fill="#fbe0ea"/>` +
-			`<path d="${karo}" stroke="#d63d72" stroke-width="2.4" opacity=".55"/>` +
-			`<path d="M${dx + 54} ${dy - 12}h22l-2 12h-18z" fill="#c9a26a"/><path d="M${dx + 56} ${dy - 12}q9 -12 18 0" fill="none" stroke="#8a6440" stroke-width="2"/>` +
-			`<circle cx="${dx + 30}" cy="${dy - 4}" r="4" fill="#ff8a3d"/><circle cx="${dx + 40}" cy="${dy - 2}" r="4" fill="#e2483a"/>` +
-			`<circle cx="${M - 160}" cy="252" r="9" fill="#ffffff"/><path d="M${M - 169} 252a9 9 0 0 0 18 0" fill="#7a4bc0"/><path d="M${M - 160} 243v18" stroke="#ffd23f" stroke-width="2.4"/>`;
-		// Drachen am Himmel mit Kind
-		const kx = M - 230;
-		const drachen =
-			`<path d="M${kx + 6} 210Q${kx + 60} 140 ${kx + 120} 40" fill="none" stroke="#6e5232" stroke-width="1" opacity=".7"/>` +
-			`<path d="M${kx + 120} 18l16 22l-16 28l-16 -28z" fill="#ffd23f"/><path d="M${kx + 120} 18l16 22h-32z" fill="#d63d72"/><path d="M${kx + 120} 18v50M${kx + 104} 40h32" stroke="#7a4bc0" stroke-width="1.2"/>` +
-			`<path d="M${kx + 120} 68q-6 10 2 18t0 18" fill="none" stroke="#7a4bc0" stroke-width="1.2"/><path d="M${kx + 118} 78l-5 3l5 3zM${kx + 122} 94l5 3l-5 3z" fill="#ff8a3d"/>` +
-			stehKind(kx, 230, 2.6, '#7a4bc0', '#c9a26a', HAUT[1]);
 		// Viele Blumen: Tulpen und Margeriten
 		let tulpen = '';
 		for (let i = 0; i < 46; i++) {
@@ -2342,18 +2283,12 @@ const wiese = {
 			flaeche(wiese, h, 'url(#w)') +
 			rand +
 			blumen(z, 40, 1040, 196, 268, ['#ffffff', '#ffd23f', '#f6b6cf', '#c9a8ef']) +
-			drachen +
-			decke +
 			pfosten +
 			baum +
 			lampions.svg +
 			tulpen +
-			schmetterling(M - 60, 196, '#ff8a3d') +
-			schmetterling(M + 80, 210, '#7a4bc0') +
-			schmetterling(M - 360, 206, '#d63d72') +
+			sitzstamm(FX - 78, FY + 6) +
 			sitzstamm(FX + 30, FY + 6) +
-			sitzKind(FX + 34, FY - 4, 2.6, -1, '#d63d72', '#3b2a1e', HAUT[2], true) +
-			sitzKind(FX + 56, FY - 4, 2.6, -1, '#ff8a3d', '#c9a26a', HAUT[0]) +
 			feuer(0.85, ['#c9b49a', '#efe2cc']) +
 			flaeche(vorn, h, 'url(#v)') +
 			kante(vorn, '#bfe8a6', 2, 0.9) +
@@ -2362,7 +2297,7 @@ const wiese = {
 	},
 
 	licht() {
-		const bx = M + 190;
+		const bx = M + 150;
 		const by = 232;
 		let s = '';
 		const k = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y) => schein(x, y + 10, 18) + `<ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="4" ry="5" fill="#fff3c4" opacity=".85"/>`);
