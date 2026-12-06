@@ -192,7 +192,7 @@ export const DESIGNS = {
 	anwesenheit: {
 		titel: 'Anwesenheit',
 		icon: 'check',
-		pfad: '/leitung',
+		pfad: '/leitung/gruppe',
 		fuer: 'leitung',
 		standard: 'kreis',
 		varianten: [
