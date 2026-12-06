@@ -27,7 +27,7 @@
 </script>
 
 {#if anzahl > 0}
-	<section class="gesucht-hinweis" aria-labelledby="gesucht-{uid}">
+	<section class="gesucht-hinweis theme-karte" aria-labelledby="gesucht-{uid}">
 		<span class="kachel" aria-hidden="true"><Icon name="bell" groesse={20} /></span>
 		<div class="worte">
 			<h2 class="satz" id="gesucht-{uid}">{satz}</h2>

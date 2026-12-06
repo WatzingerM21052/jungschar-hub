@@ -77,7 +77,7 @@
 
 <!-- Klasse gruppe-<id> nur als Kennung (Tests), die Farbe kommt aus gruppenFarbe(). -->
 <li
-	class="zeile gruppe-{termin.gruppe}"
+	class="zeile theme-karte gruppe-{termin.gruppe}"
 	class:abgesagt
 	class:vorbei
 	class:mit-aktionen={!!aktionen}

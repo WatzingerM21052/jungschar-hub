@@ -61,7 +61,7 @@
 	}
 </script>
 
-<ul class="gottesdienste">
+<ul class="gottesdienste theme-karte">
 	{#each gottesdiensteDerWoche(gottesdienste, w.beginn) as g (g.id)}
 		{@const tag = g.start.slice(0, 10)}
 		{@const zeilen = eigene.filter((mini) => meldungVon(w, g, mini) || (mitKnoepfen && kommend(g)))}

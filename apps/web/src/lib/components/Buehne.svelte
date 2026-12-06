@@ -53,7 +53,7 @@
 	const titelId = `buehne-${uid}`;
 </script>
 
-<section class={['buehne', ton === 'hervor' && 'hervor']} aria-labelledby={titelId}>
+<section class={['buehne', 'theme-karte', ton === 'hervor' && 'hervor']} aria-labelledby={titelId}>
 	<div class="kopf">
 		<div class="worte">
 			{#if ueber}<p class="ueber">

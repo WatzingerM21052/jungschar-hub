@@ -326,13 +326,20 @@
  * Karten-Regeln der Komponenten (die tragen eine Klasse mehr, keinen Rang
  * mehr). Der Fokusring einer Karte bleibt unberührt: Der Rahmen in der Karte
  * entfällt, solange sie den Fokus hat.
+ *
+ * `.theme-karte` markiert Kartenflächen, die nicht `.karte` heißen (große
+ * Startkarten, Neuigkeiten, Kalender, Tickets …). Manche haben sonst keinen
+ * Rand, darum hier auch die Randart.
  */
-:root:is([data-theme='bento'], [data-theme='abenteuer'], [data-theme='wiese']) .karte {
+:root:is([data-theme='bento'], [data-theme='abenteuer'], [data-theme='wiese'])
+	:is(.karte, .theme-karte) {
+	border-style: solid;
 	border-color: var(--karte-rand);
 	border-width: var(--karte-randbreite);
 	box-shadow: var(--karte-schatten);
 }
-:root:is([data-theme='zelt'], [data-theme='hofkirchen']) .karte:not(:focus-visible) {
+:root:is([data-theme='zelt'], [data-theme='hofkirchen'])
+	:is(.karte, .theme-karte):not(:focus-visible) {
 	outline: var(--karte-umriss);
 	outline-offset: -6px;
 }

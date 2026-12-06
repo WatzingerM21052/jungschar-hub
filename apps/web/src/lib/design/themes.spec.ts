@@ -161,6 +161,10 @@ describe('Themes: Liste und Dateien passen zusammen', () => {
 			expect(geladen.has(liste), liste).toBe(true);
 	});
 
+	it('Erkennungszeichen gelten für .karte und .theme-karte', () => {
+		expect(themesCss.match(/:is\(\.karte, \.theme-karte\)/g)).toHaveLength(2);
+	});
+
 	it('keine Schrift von fremden Servern', () => {
 		expect(themesCss + tokensCss).not.toMatch(/fonts\.googleapis|fonts\.gstatic|@import/);
 	});

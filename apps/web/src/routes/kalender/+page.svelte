@@ -232,7 +232,7 @@
 {/snippet}
 
 {#snippet monatBlock()}
-	<section class="monat" aria-label="Monatsansicht {monatsTitel}">
+	<section class="monat theme-karte" aria-label="Monatsansicht {monatsTitel}">
 		<div class="monat-kopf">
 			<button type="button" class="pfeil" onclick={() => blaettern(-1)} aria-label="Voriger Monat"
 				><Icon name="chevron-left" groesse={18} /></button
