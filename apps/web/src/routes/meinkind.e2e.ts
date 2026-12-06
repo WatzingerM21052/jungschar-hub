@@ -64,13 +64,14 @@ test('Meine Kinder: Jonas ohne Notfallkarte, einwilligen und Kontakt eintragen',
 }) => {
 	await page.goto('/');
 	await ueberMehr(page, 'Meine Kinder');
-	const lena = page.getByRole('link', { name: /^Lena Berger/ });
-	const jonas = page.getByRole('link', { name: /^Jonas Berger/ });
+	// Ausweis je Kind (6.12.): der fehlende Stempel ist ein roter Link zur Notfallkarte.
+	const lena = page.getByRole('article', { name: 'Lena Berger' });
+	const jonas = page.getByRole('article', { name: 'Jonas Berger' });
 	await expect(lena).toBeVisible();
-	await expect(jonas).toContainText('Notfallkarte nicht ausgefüllt');
-	await expect(lena).not.toContainText('Notfallkarte nicht ausgefüllt');
+	await expect(jonas.getByRole('link', { name: 'Notfallkarte ausfüllen' })).toBeVisible();
+	await expect(lena.getByRole('link', { name: 'Notfallkarte ausfüllen' })).toHaveCount(0);
 
-	await jonas.click();
+	await jonas.getByRole('link', { name: 'Jonas Berger' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 	await aufklappen(page, 'Notfallkarte');
 	const notfall = page.locator('#notfall');

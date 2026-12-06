@@ -6,68 +6,75 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import FamilienStammblatt from '#lib/components/meinkind/FamilienStammblatt.svelte';
-	import { eigeneKinder, familie, meineKinder, meineRechteFuer } from '#lib/demo/familie.svelte.ts';
+	import KindAusweis from '#lib/components/meinkind/KindAusweis.svelte';
+	import {
+		eigeneKinder,
+		familie,
+		kinderFuerAnzeige,
+		meineKinder,
+		meineRechteFuer,
+		termineFuer
+	} from '#lib/demo/familie.svelte.ts';
+	import { dabeiSeit } from '#lib/demo/gruppen.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineInfoKinder } from '#lib/demo/infoElternAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { wortschatz } from '#lib/wortschatz.ts';
 	import { tagPlus } from '#lib/leitung.ts';
-	import {
-		datenAktuellFaellig,
-		gesundheitGueltig,
-		sichtbareVorschlaege,
-		widerrufLaeuftBis
-	} from '#lib/verwaltung/einwilligung.ts';
+	import { dabeiSeitVon, naechsteTermine, stempelFuer } from '#lib/meinkind/ausweis.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { alterAm, datumText } from '#lib/verwaltung/stammblatt.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
-	 * „Meine Kinder“ (Paket 4): je Kind eine Karte mit dem, was gerade zu tun
-	 * ist. Jugendliche und Mitglieder ab 18 („Meine Daten“) haben nur sich
-	 * selbst und sehen ihr Stammblatt direkt.
+	 * „Meine Kinder“ (Paket 4): je Kind ein Jungschar-Ausweis (Entwurf 6.12.,
+	 * „Kombi C4 + C5“, Komponente `KindAusweis`) mit Gruppenszene, Pass-Reihe,
+	 * den nächsten Terminen und den drei Stempeln Stammblatt, Notfallkarte und
+	 * Einwilligungen. Die Richtungen A, B und C1 bleiben für den späteren
+	 * Dialog „Designs selbst gestalten“. Jugendliche und Mitglieder ab 18
+	 * („Meine Daten“) haben nur sich selbst und sehen ihr Stammblatt direkt.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const kinder = $derived(meineKinder());
-	const farben = $derived(new Map(eigeneKinder().map((k) => [k.id, k.farbe])));
+	const famKinder = $derived(new Map(eigeneKinder().map((k) => [k.id, k])));
 	const istEltern = $derived(demo.rolle === 'eltern');
 	// Paket 5d: Volljährige Mitglieder, die dieses Konto freiwillig informiert
-	// halten. Nur ansehen, darum ohne Marken und ohne Eltern-Rechte.
+	// halten. Nur ansehen, darum ohne Stempel und ohne Eltern-Rechte.
 	const infoKinder = $derived(istEltern ? meineInfoKinder(heute) : []);
 
-	type Marke = { text: string; ton?: 'warnung' | 'vorschlag' | 'zweit' };
-	function marken(kind: Kind): Marke[] {
-		const rechte = meineRechteFuer(kind, heute);
-		// Volljähriges Mitglied mit eigenem Konto entscheidet allein: die Eltern
-		// dürfen hier gar nichts mehr (Spez. §4.3, Follow-up G, Task 3 Review).
-		if (!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen)
-			return [{ text: 'Entscheidet selbst' }];
-		const m: Marke[] = [];
-		if (!kind.einwilligung.datenschutz && rechte.einwilligungen)
-			m.push({ text: 'Datenschutzinfo bestätigen', ton: 'zweit' });
-		if (rechte.daten && !gesundheitGueltig(kind.einwilligung, heute))
-			m.push({ text: 'Notfallkarte nicht ausgefüllt', ton: 'warnung' });
-		const n = sichtbareVorschlaege(kind, rechte, heute).length;
-		if (n)
-			m.push({
-				text: `${n} ${n === 1 ? 'Vorschlag' : 'Vorschläge'} zu bestätigen`,
-				ton: 'vorschlag'
-			});
-		const bis = widerrufLaeuftBis(kind.einwilligung, heute);
-		if (bis) m.push({ text: `Widerruf läuft bis ${datumText(tagPlus(bis, -1))}` });
-		if (rechte.daten && datenAktuellFaellig(kind, heute))
-			m.push({ text: 'Daten bestätigen', ton: 'zweit' });
-		return m;
+	/** Abzeichen im Pass, auch aus dem Katalog gelöschte bleiben (wie im Abenteuer-Pass). */
+	function passVon(kindId: string) {
+		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
+			const art = demo.abzeichenKatalog.find((a) => a.id === vergeben.id);
+			return art ? [{ id: art.id, titel: art.titel, motiv: art.motiv, datum: vergeben.datum }] : [];
+		});
 	}
 
-	const zusatz = (kind: Kind) =>
-		[
-			kind.geburtsdatum ? `${alterAm(kind.geburtsdatum, heute)} Jahre` : null,
-			kind.gruppen.map((g) => gruppenName(g)).join(' + ') || null
-		]
-			.filter(Boolean)
-			.join(' · ');
+	/** Die nächsten zwei Termine des Kindes; Gottesdienste nur, wenn es in der Woche dient. */
+	function termineVon(kind: Kind) {
+		const fam = famKinder.get(kind.id);
+		const eigene = termineFuer(demo.termine, 'eltern', kind.id).filter(
+			(t) => !t.gottesdienst || (fam ? kinderFuerAnzeige(t, [fam]).length > 0 : false)
+		);
+		return naechsteTermine(eigene, heute);
+	}
+
+	function ausweis(kind: Kind) {
+		const pass = passVon(kind.id);
+		return {
+			pass,
+			seit: dabeiSeitVon(
+				dabeiSeit[kind.id],
+				pass.map((a) => a.datum),
+				heute
+			),
+			termine: termineVon(kind),
+			stempel: stempelFuer(kind, meineRechteFuer(kind, heute), heute, (bis) =>
+				datumText(tagPlus(bis, -1))
+			)
+		};
+	}
 </script>
 
 <svelte:head>
@@ -90,33 +97,23 @@
 		{/snippet}
 	</SeitenKopf>
 	{#if kinder.length}
-		<ul class="karten">
+		<ul class="ausweise">
 			{#each kinder as kind (kind.id)}
-				{@const liste = marken(kind)}
+				{@const a = ausweis(kind)}
 				<li>
-					<a class="karte" href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}>
-						<span class="initiale" style:background={farben.get(kind.id)} aria-hidden="true"
-							>{kind.vorname.charAt(0)}</span
-						>
-						<span class="text">
-							<strong class="name">{kind.vorname} {kind.nachname}</strong>
-							<span class="zusatz">{zusatz(kind)}</span>
-							{#if liste.length}
-								<span class="marken">
-									{#each liste as m (m.text)}
-										<span class="marke {m.ton ?? ''}">{m.text}</span>
-									{/each}
-								</span>
-							{:else}
-								<span class="marken"
-									><span class="marke gut"><Icon name="check" groesse="1em" /> Alles aktuell</span
-									></span
-								>
-							{/if}
-						</span>
-						<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse="1em" /></span
-						>
-					</a>
+					<KindAusweis
+						id={kind.id}
+						name="{kind.vorname} {kind.nachname}"
+						initiale={kind.vorname.charAt(0)}
+						farbe={famKinder.get(kind.id)?.farbe ?? 'var(--farbe-petrol-500)'}
+						gruppe={kind.gruppen.map((g) => gruppenName(g)).join(' · ') || 'Jungschar'}
+						gruppen={kind.gruppen}
+						alter={kind.geburtsdatum ? alterAm(kind.geburtsdatum, heute) : undefined}
+						seit={a.seit}
+						abzeichen={a.pass}
+						termine={a.termine}
+						stempel={a.stempel}
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -134,7 +131,7 @@
 				{#each infoKinder as { kind } (kind.id)}
 					<li>
 						<a class="karte" href={resolve('/mehr/kinder/info/[kind]', { kind: kind.id })}>
-							<span class="initiale info" aria-hidden="true">{kind.vorname.charAt(0)}</span>
+							<span class="initiale" aria-hidden="true">{kind.vorname.charAt(0)}</span>
 							<span class="text">
 								<strong class="name">{kind.vorname} {kind.nachname}</strong>
 								<span class="zusatz">Hält euch freiwillig informiert · nur ansehen</span>
@@ -157,6 +154,13 @@
 {/if}
 
 <style>
+	.ausweise {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-5);
+	}
 	.karten {
 		list-style: none;
 		margin: 0;
@@ -189,6 +193,7 @@
 		display: grid;
 		place-items: center;
 		border-radius: 50%;
+		background: var(--farbe-petrol-500);
 		color: #ffffff;
 		font-family: var(--schrift-anzeige);
 		font-size: 22px; /* Initiale im Kreis */
@@ -209,42 +214,6 @@
 		font-size: 14px;
 		color: var(--text-leise);
 	}
-	.marken {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1);
-		margin-top: var(--abstand-2);
-	}
-	.marke {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		padding: var(--abstand-1) 11px;
-		border-radius: var(--radius-pille);
-		background: var(--akzent-hell);
-		color: var(--farbe-petrol-900);
-		font-size: var(--text-klein);
-		font-weight: 700;
-	}
-	.marke.warnung {
-		background: var(--warnung-flaeche);
-		color: var(--warnung);
-	}
-	.marke.vorschlag {
-		background: var(--vorschlag-flaeche);
-		color: var(--vorschlag-text);
-		border: 1.5px dashed var(--vorschlag-rand);
-		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
-	}
-	.marke.zweit {
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
-	}
-	.marke.gut {
-		background: transparent;
-		color: var(--erfolg);
-		padding-left: 0;
-	}
 	.informiert {
 		display: grid;
 		gap: var(--abstand-3);
@@ -253,9 +222,6 @@
 	.informiert h2 {
 		margin: 0;
 		font-size: var(--text-h3);
-	}
-	.initiale.info {
-		background: var(--farbe-petrol-500);
 	}
 	.pfeil {
 		align-self: center;

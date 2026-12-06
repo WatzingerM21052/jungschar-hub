@@ -72,7 +72,7 @@ export function naechsterTermin(
  * Design-Runde D1 (Spez. §4): Ganz vorne und dringend steht „Notfallkarte von
  * {Vorname} ausfüllen“ (selbst: „Deine Notfallkarte ausfüllen“), wenn das Konto
  * die Daten pflegen darf und keine gültige Gesundheits-Einwilligung besteht.
- * Dieselbe Bedingung wie die Marke „Notfallkarte nicht ausgefüllt“ unter
+ * Dieselbe Bedingung wie der rote Stempel „Notfallkarte ausfüllen“ im Ausweis unter
  * „Meine Kinder“.
  */
 export function kindAufgaben(kinder: Kind[], istEltern: boolean, stichtag: string): Aufgabe[] {
