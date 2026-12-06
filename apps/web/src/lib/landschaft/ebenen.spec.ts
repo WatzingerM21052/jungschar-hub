@@ -1,0 +1,35 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { THEME_IDS } from '#lib/darstellung/themes.svelte.ts';
+import { EIGENE_WELTEN, ebenen, ebenenFuer, lichtFuer, wieseFuer } from './ebenen.ts';
+
+/*
+ * Welten je Theme (Themes-Hintergründe 6.12.): Wald bleibt unverändert der
+ * Standard, jede eigene Welt hat alle Dateien, Maße und Parallax bleiben gleich.
+ */
+const datei = (bild: string) => join(process.cwd(), 'static', 'landschaft', bild);
+
+describe('Welten je Theme', () => {
+	it('Wald bleibt genau die bisherige Landschaft, ohne Lichtebene', () => {
+		expect(ebenenFuer('wald')).toBe(ebenen);
+		expect(lichtFuer('wald')).toBeNull();
+		expect(wieseFuer('wald').oben).toBe('#b9d6a8');
+	});
+
+	it('jedes Theme außer Wald hat eine eigene Welt', () => {
+		expect([...EIGENE_WELTEN].sort()).toEqual(THEME_IDS.filter((t) => t !== 'wald').sort());
+	});
+
+	it.each([...EIGENE_WELTEN])('%s: alle Dateien da, Wolken geteilt, Maße wie beim Wald', (t) => {
+		const welt = ebenenFuer(t);
+		welt.forEach((e, i) => {
+			const wald = ebenen[i];
+			expect(e.id).toBe(wald.id);
+			expect({ ...e, bild: wald.bild }).toEqual(wald);
+			expect(e.bild).toBe(e.id === 'wolken' ? wald.bild : `${t}/${wald.bild}`);
+			expect(existsSync(datei(e.bild)), e.bild).toBe(true);
+		});
+		expect(existsSync(datei(lichtFuer(t)!))).toBe(true);
+	});
+});

@@ -8,8 +8,10 @@
  * - `nichts`: Der Service Worker greift nicht ein (Netz wie ohne ihn).
  * - `paket`: Datei aus dem App-Paket, kommt aus dem Speicher.
  * - `seite`: Seitenaufruf, kommt als gespeicherte Seite oder App-Hülle.
+ * - `nachladen`: Datei, die nicht jeder braucht (Welten der Themes): kommt
+ *   beim ersten Mal aus dem Netz und wird dann gespeichert.
  */
-export type Strategie = 'nichts' | 'paket' | 'seite';
+export type Strategie = 'nichts' | 'paket' | 'seite' | 'nachladen';
 
 export type Anfrage = {
 	methode: string;
@@ -23,6 +25,8 @@ export type Anfrage = {
 	istNavigation: boolean;
 	/** Pfade aller Dateien des App-Pakets (mit Basis). */
 	paket: ReadonlySet<string>;
+	/** Pfade der Dateien, die erst bei Bedarf gespeichert werden (mit Basis). */
+	nachladen?: ReadonlySet<string>;
 };
 
 export function strategie(a: Anfrage): Strategie {
@@ -37,6 +41,7 @@ export function strategie(a: Anfrage): Strategie {
 	const pfad = adresse.pathname;
 	if (a.basis && pfad !== a.basis && !pfad.startsWith(`${a.basis}/`)) return 'nichts';
 	if (a.paket.has(pfad)) return 'paket';
+	if (a.nachladen?.has(pfad)) return 'nachladen';
 	return a.istNavigation ? 'seite' : 'nichts';
 }
 
@@ -72,3 +77,12 @@ export function installLage(e: {
 		/iPhone|iPad|iPod/.test(e.userAgent) || (/Macintosh/.test(e.userAgent) && e.touchPunkte > 1);
 	return ios ? 'ios' : 'sonst';
 }
+
+/**
+ * Grafiken einer eigenen Theme-Welt (`landschaft/<theme>/ebene-….svg`,
+ * Themes-Hintergründe 6.12.): Jede Welt hat etwa 150 KB, alle zusammen über
+ * 1 MB. Darum nicht im Paket, sondern erst gespeichert, wenn sie gebraucht
+ * werden. Die Wald-Landschaft (`landschaft/ebene-….svg`) bleibt im Paket.
+ */
+export const istThemeWelt = (pfad: string): boolean =>
+	/(^|\/)landschaft\/[a-z]+\/ebene-[a-z]+\.svg$/.test(pfad);

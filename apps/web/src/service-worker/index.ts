@@ -7,7 +7,7 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
-import { basisAus, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
+import { basisAus, istThemeWelt, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
 
 const SPEICHER = `hub-${version}`;
 const basis = basisAus(self.location.pathname);
@@ -31,7 +31,9 @@ const HUELLE = `${basis}/`;
 const dateien = [...immutable, ...assets]
 	.filter((d) => !d.path.endsWith('.woff'))
 	.map((d) => mitBasis(basis, d.path));
-const paket = new Set([...dateien, HUELLE]);
+/* Welten der Themes erst bei Bedarf (siehe `istThemeWelt`). */
+const nachladen = new Set(dateien.filter(istThemeWelt));
+const paket = new Set([...dateien.filter((d) => !nachladen.has(d)), HUELLE]);
 
 self.addEventListener('install', (ereignis) => {
 	ereignis.waitUntil(caches.open(SPEICHER).then((speicher) => speicher.addAll([...paket])));
@@ -57,6 +59,16 @@ async function ausSpeicher(pfad: string, anfrage: Request): Promise<Response> {
 	return (await speicher.match(pfad)) ?? fetch(anfrage);
 }
 
+/** Aus dem Speicher, sonst aus dem Netz und dann speichern. */
+async function nachgeladen(pfad: string, anfrage: Request): Promise<Response> {
+	const speicher = await caches.open(SPEICHER);
+	const da = await speicher.match(pfad);
+	if (da) return da;
+	const antwort = await fetch(anfrage);
+	if (antwort.ok) await speicher.put(pfad, antwort.clone());
+	return antwort;
+}
+
 async function seite(anfrage: Request): Promise<Response> {
 	const speicher = await caches.open(SPEICHER);
 	return (await speicher.match(HUELLE)) ?? fetch(anfrage);
@@ -71,8 +83,10 @@ self.addEventListener('fetch', (ereignis) => {
 		herkunft: self.location.origin,
 		basis,
 		istNavigation: anfrage.mode === 'navigate',
-		paket
+		paket,
+		nachladen
 	});
 	if (was === 'paket') ereignis.respondWith(ausSpeicher(pfad, anfrage));
+	else if (was === 'nachladen') ereignis.respondWith(nachgeladen(pfad, anfrage));
 	else if (was === 'seite') ereignis.respondWith(seite(anfrage));
 });
