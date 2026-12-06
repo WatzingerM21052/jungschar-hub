@@ -164,7 +164,15 @@ describe('Neuigkeiten: Designs (User 6.12.)', () => {
 		render(NeuigkeitenListe);
 		const neu = page.getByRole('region', { name: /Neu für euch/ });
 		await expect.element(neu.getByText('Laternen für das Martinsfest')).toBeVisible();
-		await expect.element(page.getByRole('heading', { name: 'Diese Woche' })).toBeInTheDocument();
+		// Der Rest folgt nach Woche oder Monat; welcher Titel, hängt vom Wochentag ab
+		// (montags ist „Diese Woche“ noch leer).
+		await expect
+			.element(
+				page
+					.getByRole('heading', { name: /^(Diese Woche|Letzte Woche|[A-ZÄÖÜ][a-zäöü]+( \d{4})?)$/ })
+					.first()
+			)
+			.toBeInTheDocument();
 	});
 
 	it('Anschlagbrett: dieselben Einträge als Pinnwand, „Gelesen“ geht auch dort', async () => {
