@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+	alleSachenZeigen,
 	alsAnsicht,
 	alsLeitung,
 	amHandy,
@@ -7,15 +8,15 @@ import {
 	direktAls,
 	expect,
 	hauptnavigation,
+	kindZeile,
 	kontoWechseln,
 	profilMenueOeffnen,
 	profilPunkt,
 	test,
 	ueberMehr,
 	ueberMehrAlsLeitung,
-	kindZeile,
-	zurStartseite,
-	zumStammblatt
+	zumStammblatt,
+	zurStartseite
 } from '../lib/e2e-hilfen';
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
@@ -106,6 +107,7 @@ test('Leitung: Vertretung bestätigen mit Rückfrage, Abbrechen ändert nichts (
 	page
 }) => {
 	await direktAls(page, 'leitungWichtel', '/leitung/minis');
+	await alleSachenZeigen(page);
 	const karte = page.getByRole('listitem').filter({ hasText: /übernimmt für/ });
 	await expect(karte).toHaveCount(1);
 	// P9f1: Dazu zählen offene „Wer war da?“; die Zahl sinkt um eins.

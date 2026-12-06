@@ -1,5 +1,12 @@
 import type { Page } from '@playwright/test';
-import { direktAls, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
+import {
+	alleSachenZeigen,
+	direktAls,
+	expect,
+	kontoWechseln,
+	test,
+	ueberAktivitaeten
+} from '../lib/e2e-hilfen';
 
 /**
  * Rework P9f2a (Spez. §7): Dienst-Börse und Proben mit dem echten Datum. Die
@@ -99,6 +106,7 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 
 	// Markus bestätigt.
 	await alsMarkusZumPlan(page);
+	await alleSachenZeigen(page);
 	const meldung = page.getByRole('listitem').filter({ hasText: 'Elias kann beim Begräbnis' });
 	await meldung.getByRole('button', { name: /^Bestätigen:/ }).click();
 	await expect(meldung).toHaveCount(0);
@@ -126,6 +134,7 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 
 	// Markus sieht „Elias kann doch nicht“ und nimmt es zur Kenntnis.
 	await alsMarkusZumPlan(page);
+	await alleSachenZeigen(page);
 	const sache = page.getByRole('listitem').filter({ hasText: 'Elias kann doch nicht' });
 	await expect(sache.getByText('Platz wieder frei')).toBeVisible();
 	await sache.getByRole('button', { name: /^Verstanden:/ }).click();

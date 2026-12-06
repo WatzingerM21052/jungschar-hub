@@ -1,5 +1,12 @@
 import type { Page } from '@playwright/test';
-import { direktAls, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
+import {
+	alleSachenZeigen,
+	direktAls,
+	expect,
+	kontoWechseln,
+	test,
+	ueberAktivitaeten
+} from '../lib/e2e-hilfen';
 
 /**
  * Rework P9f2b (Spez. §1–§4): Gewand, Ferien, Abschied, Verlauf. Der
@@ -34,6 +41,7 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 
 	// Die Leitung sieht die Meldung unter „Bitte erledigen“ und setzt 145.
 	await alsMarkusZumPlan(page);
+	await alleSachenZeigen(page);
 	const sache = page
 		.getByRole('listitem')
 		.filter({ hasText: 'Elias: Gewand wird zu klein (jetzt 140)' });
@@ -138,8 +146,7 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 
 	// 3. Die Leitung sieht ihn unter „Bitte erledigen“, mit Grund.
 	await alsMarkusZumPlan(page);
-	const weitere = main.getByRole('button', { name: /^\+ \d+ weitere$/ });
-	if (await weitere.isVisible()) await weitere.click();
+	await alleSachenZeigen(page);
 	const sache = main.getByRole('listitem').filter({ hasText: /Elias hört auf \(ab / });
 	await expect(sache.getByText('Grund: Schule')).toBeVisible();
 
