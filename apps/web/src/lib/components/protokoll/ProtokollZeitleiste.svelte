@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import {
@@ -30,7 +31,20 @@
 	} = $props();
 
 	const uid = $props.id();
-	const tage = $derived(nachTag(zeilen));
+	// Jede Größe passt (Nacht-Durchsicht 6.12.): höchstens 100 Zeilen je Seite;
+	// neue Filter liefern neue `zeilen` und beginnen wieder vorne.
+	const PRO_SEITE = 100;
+	let seite = $state(0);
+	$effect(() => {
+		void zeilen;
+		seite = 0;
+	});
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(zeilen.length / PRO_SEITE) - 1))
+	);
+	const tage = $derived(
+		nachTag(zeilen.slice(seiteJetzt * PRO_SEITE, (seiteJetzt + 1) * PRO_SEITE))
+	);
 
 	const tagFormat = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'long',
@@ -142,9 +156,23 @@
 			</section>
 		{/each}
 	</div>
+	{#if zeilen.length > PRO_SEITE}
+		<div class="blaettern">
+			<Blaettern
+				seite={seiteJetzt}
+				proSeite={PRO_SEITE}
+				gesamt={zeilen.length}
+				was="Protokoll"
+				onseite={(s) => (seite = s)}
+			/>
+		</div>
+	{/if}
 {/if}
 
 <style>
+	.blaettern {
+		margin-top: var(--abstand-4);
+	}
 	.zeitleiste {
 		display: flex;
 		flex-direction: column;

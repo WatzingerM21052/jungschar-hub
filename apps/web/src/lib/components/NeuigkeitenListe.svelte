@@ -10,6 +10,8 @@
 
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -101,6 +103,18 @@
 			});
 	});
 
+	// Jede Größe passt (Nacht-Durchsicht 6.12.): 30 je Seite, jeder Filter beginnt vorne.
+	const PRO_SEITE = 30;
+	let seite = $state(0);
+	$effect(() => {
+		void wirksam;
+		seite = 0;
+	});
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(zeilen.length / PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(zeilen.slice(seiteJetzt * PRO_SEITE, (seiteJetzt + 1) * PRO_SEITE));
+
 	const untertitel = $derived(
 		wirksam === 'infos'
 			? leitung
@@ -129,12 +143,19 @@
 
 	// „#<id>“ (aus „Bitte erledigen“, Glocke, Startseite) öffnet die Info direkt.
 	let offen = $state<string | null>(null);
+	let gesprungen: string | null = null;
 	$effect(() => {
 		const id = decodeURIComponent(location.hash.slice(1));
-		if (id && zeilen.some((z) => z.art === 'info' && z.info.id === id)) {
+		const stelle = zeilen.findIndex((z) => z.art === 'info' && z.info.id === id);
+		if (id && stelle >= 0) {
 			offen = id;
+			// Die Info kann auf einer späteren Seite liegen (nur beim ersten Mal hinspringen).
+			if (gesprungen !== id) {
+				gesprungen = id;
+				seite = Math.floor(stelle / PRO_SEITE);
+			}
 			if (eltern) infoGelesen(id);
-			document.getElementById(id)?.scrollIntoView({ block: 'start' });
+			tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
 		}
 	});
 </script>
@@ -154,7 +175,7 @@
 	<Leer bild="lichtung" titel={leer.titel} text={leer.text} />
 {:else}
 	<ul class="liste">
-		{#each zeilen as z (z.art === 'info' ? `info:${z.info.id}` : z.n.id)}
+		{#each sichtbar as z (z.art === 'info' ? `info:${z.info.id}` : z.n.id)}
 			<li>
 				{#if z.art === 'info'}
 					{@const info = z.info}
@@ -199,9 +220,26 @@
 			</li>
 		{/each}
 	</ul>
+	{#if zeilen.length > PRO_SEITE}
+		<div class="blaettern">
+			<Blaettern
+				seite={seiteJetzt}
+				proSeite={PRO_SEITE}
+				gesamt={zeilen.length}
+				was="Neuigkeiten"
+				onseite={(s) => {
+					seite = s;
+					window.scrollTo({ top: 0 });
+				}}
+			/>
+		</div>
+	{/if}
 {/if}
 
 <style>
+	.blaettern {
+		margin-top: var(--abstand-4);
+	}
 	.filter {
 		max-width: 760px;
 		margin-bottom: var(--abstand-3);

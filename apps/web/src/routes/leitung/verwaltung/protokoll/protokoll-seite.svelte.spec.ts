@@ -153,3 +153,33 @@ describe('Protokoll-Seite', () => {
 		expect(angesehen()).toHaveLength(1);
 	});
 });
+
+/*
+ * Nacht-Durchsicht 6.12. (Regel „jede Größe passt“): höchstens 100 Zeilen
+ * je Seite, darunter Blättern.
+ */
+describe('Protokoll-Seite: Blättern', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+	});
+
+	it('300 Einträge an verschiedenen Tagen: Seite 1 zeigt 1–100', async () => {
+		demo.ichId = 'p-theresa';
+		for (let n = 0; n < 300; n++)
+			demo.protokoll.push({
+				id: `pv-${n}`,
+				zeit: Date.now() - (n + 1) * 86_400_000,
+				wer: 'p-katrin',
+				werName: 'Katrin',
+				aktion: 'notfallkarte-geoeffnet',
+				kindId: 'k-lena',
+				kindName: 'Lena Berger',
+				gruppeIds: ['fuechse']
+			});
+		await render(Seite, {} as never);
+		const nav = page.getByRole('navigation', { name: 'Seiten: Protokoll' });
+		await expect.element(nav).toBeVisible();
+		expect(nav.element().textContent).toMatch(/1–100 von/);
+	});
+});

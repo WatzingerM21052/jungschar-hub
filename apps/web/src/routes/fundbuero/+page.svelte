@@ -3,6 +3,7 @@
 	import { fundBild, fundBilder, type FundBild } from '#lib/bilder.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -33,6 +34,15 @@
 	 */
 	const leitung = $derived(demo.rolle === 'leitung');
 	const heute = tagSchluessel(new Date());
+	// Jede Größe passt (Nacht-Durchsicht 6.12.): 24 Fundstücke je Seite an der Wand.
+	const FUND_PRO_SEITE = 24;
+	let seite = $state(0);
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(demo.fundstuecke.length / FUND_PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(
+		demo.fundstuecke.slice(seiteJetzt * FUND_PRO_SEITE, (seiteJetzt + 1) * FUND_PRO_SEITE)
+	);
 	const datum = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
 		month: 'long',
@@ -153,7 +163,7 @@
 	</div>
 {:else}
 	<ul class="wand">
-		{#each demo.fundstuecke as f, i (f.id)}
+		{#each sichtbar as f, i (f.id)}
 			<li class="karte" style:--neigung="{[-3, 2.5, -1.5, 3, -2][i % 5]}deg">
 				<!-- Eine Klammer vorne: hält Seil und Gegenstand zugleich. -->
 				<svg class="klammer" viewBox="0 0 22 58" width="27" height="71" aria-hidden="true">
@@ -200,6 +210,20 @@
 			</li>
 		{/each}
 	</ul>
+	{#if demo.fundstuecke.length > FUND_PRO_SEITE}
+		<div class="blaettern">
+			<Blaettern
+				seite={seiteJetzt}
+				proSeite={FUND_PRO_SEITE}
+				gesamt={demo.fundstuecke.length}
+				was="Fundstücke"
+				onseite={(s) => {
+					seite = s;
+					window.scrollTo({ top: 0 });
+				}}
+			/>
+		</div>
+	{/if}
 {/if}
 
 <!-- Detailansicht: alle Aktionen an einem Ort (User 30.11.). -->
@@ -349,6 +373,9 @@
 </Bestaetigung>
 
 <style>
+	.blaettern {
+		margin-top: var(--abstand-4);
+	}
 	.abstand {
 		margin-top: var(--abstand-4);
 	}
