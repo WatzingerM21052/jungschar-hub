@@ -43,7 +43,11 @@ beforeEach(() => {
 
 describe('Woche ändern', () => {
 	it('tauscht einen Mini, setzt „geändert“ und meldet nur den Betroffenen, ohne Namen', () => {
-		const w = kuenftige()[0];
+		// Eine Woche ohne Vertretungen: sonst kommt zu Recht eine zweite Meldung
+		// („Die Vertretung fällt weg“) dazu, die eigene Tests prüfen. Welche Woche
+		// das ist, hängt vom Datum ab (ab 6.12. hatte die erste eine Vertretung).
+		const w = kuenftige().find((x) => !demo.vertretungen.some((v) => v.dienstwocheId === x.id))!;
+		expect(w).toBeDefined();
 		const raus = w.minis[0];
 		const rein = fremd(w);
 		const teamsVorher = Math.max(...nummern().values());

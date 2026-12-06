@@ -656,9 +656,18 @@ describe('Leitung: Minis-Plan, P9f1 „Wer war da?“', () => {
 async function detailText(karte: HTMLElement, wahl: string): Promise<string> {
 	// Unter Last (CI) schließt der vorige Dialog bzw. öffnet der neue langsamer als in 1 s.
 	await expect.poll(() => document.querySelector('dialog[open]'), { timeout: 5000 }).toBeNull();
-	karte.querySelector<HTMLButtonElement>('button.name')!.click();
+	// Ein Klick während der Schließ-Animation des vorigen Dialogs kann verpuffen
+	// (CI 6.12. rot): so lange erneut klicken, bis ein Dialog offen ist.
+	const knopf = karte.querySelector<HTMLButtonElement>('button.name')!;
+	knopf.click();
 	await expect
-		.poll(() => document.querySelector(`dialog[open] ${wahl}`), { timeout: 5000 })
+		.poll(
+			() => {
+				if (!document.querySelector('dialog[open]')) knopf.click();
+				return document.querySelector(`dialog[open] ${wahl}`);
+			},
+			{ timeout: 8000, interval: 250 }
+		)
 		.not.toBeNull();
 	return document.querySelector(`dialog[open] ${wahl}`)!.textContent ?? '';
 }

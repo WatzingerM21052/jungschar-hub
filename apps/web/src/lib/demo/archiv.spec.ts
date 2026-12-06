@@ -4,8 +4,10 @@ import { aktionArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.sve
 import { kinderDesKontos } from './familie.svelte';
 import { anmelden } from './sitzung.svelte';
 import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
+import { lokalIso } from './minis';
 import {
 	demo,
+	demoJetzt,
 	demoZuruecksetzen,
 	fundAustragen,
 	fundMelden,
@@ -73,7 +75,12 @@ describe('Termine', () => {
 		const titel = terminArchiv().map((z) => z.termin.titel);
 		expect(titel).toContain('Allerseelen');
 		expect(titel).toContain('Abendmesse');
-		expect(titel).not.toContain('Rorate'); // liegt noch in der Zukunft
+		// Nichts Künftiges: alle Zeilen liegen vor heute (Datum der Demo, nicht fest).
+		const heute = lokalIso(demoJetzt()).slice(0, 10);
+		expect(terminArchiv().every((z) => z.termin.start.slice(0, 10) < heute)).toBe(true);
+		const kuenftig = demo.termine.filter((t) => t.start.slice(0, 10) >= heute).map((t) => t.id);
+		expect(kuenftig.length).toBeGreaterThan(0);
+		expect(terminArchiv().some((z) => kuenftig.includes(z.termin.id))).toBe(false);
 	});
 
 	it('mit Quelle: genau die vergangenen Termine, die der Kalender zeigt (auch andere Gruppen)', () => {
