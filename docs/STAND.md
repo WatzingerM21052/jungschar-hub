@@ -12,14 +12,14 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 - **`main` = live** (8a0b41f, #171 Paket 7). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
 - **PR #172** `feat/landschaft-start`: Startseite wieder mit der gezeichneten Landschaft samt Tageszeit (die neueren Varianten wirkten flacher, Vergleichsseite entfernt).
-- **Branch `feat/meine-kinder-ausweis`** (lokal, noch kein PR): Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen im selben Aussehen (Zeitleiste + Kopfband, „Noch zu besetzen“ nur Leitung), Reiter „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt (`docs/archiv/`), Sicherheits-Paket in §5.
+- **Branch `feat/meine-kinder-ausweis`** (lokal, noch kein PR): Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen im selben Aussehen (Zeitleiste + Kopfband, „Noch zu besetzen“ nur Leitung), Reiter „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt (`docs/archiv/`), Sicherheits-Paket in §5, Nacht-Durchsicht 6.12. (Blättern in Spielesammlung, Archiv, Fundbüro, Neuigkeiten und Protokoll; „Als Nächstes“ ohne fremde Extra-Dienste; „Dabei seit“ inkl. Mini seit; Lesbarkeit Bildband Anmeldungen).
 - **Dependabot:** #160 (DOMPurify), #161 (ws, wrangler), #162 (Sammel-Update, CI rot) offen.
 
 **Was zuletzt fertig wurde:** Designplan, Wunschliste 30.11., Struktur-Audit, Paket 7 (professionelleres Design), Paket 8 (Landschaften nach Tageszeit) und der Beginn von Paket 9, Einzelheiten im [Verlauf](archiv/verlauf/designplan-bis-paket-9.md).
 
 **Als Nächstes:**
 
-1. **Familienseiten veredeln (Paket 9)**, begonnen 6.12. „Meine Kinder“ zeigt je Kind einen Jungschar-Ausweis (`components/meinkind/KindAusweis.svelte`, Logik `lib/meinkind/ausweis.ts`) mit Gruppenszene, Alter, „Dabei seit“, fünf Pass-Plätzen (ab dem sechsten Abzeichen „+n“), den nächsten zwei Terminen (am Handy einer) und drei Stempeln (Stammblatt, Notfallkarte, Einwilligungen). Ab 820 px drei Spalten per Container-Abfrage. Offen: Neuigkeiten und die Startseite „Als Nächstes“. Die Richtungen A Familienmappe, B Erst das Wichtige und C1 Original kommen später in „Designs selbst gestalten“.
+1. **Familienseiten veredeln (Paket 9)**, begonnen 6.12. „Meine Kinder“ zeigt je Kind einen Jungschar-Ausweis (`components/meinkind/KindAusweis.svelte`, Logik `lib/meinkind/ausweis.ts`) mit Gruppenszene, Alter, „Dabei seit“, fünf Pass-Plätzen (ab dem sechsten Abzeichen „+n“), den nächsten zwei Terminen (am Handy einer) und drei Stempeln (Stammblatt, Notfallkarte, Einwilligungen). Ab 820 px drei Spalten per Container-Abfrage. Offen: Neuigkeiten veredeln. Die Richtungen A Familienmappe, B Erst das Wichtige und C1 Original kommen später in „Designs selbst gestalten“.
 2. **Designs selbst gestalten** (später): Einstellungs-Dialog mit den nicht gewählten Varianten (Aktionen-Karten A/C, Minis-Plan C „Messbuch“, Kopf B/C, Anmeldungen B/C, Ausweis A/B/C1).
 3. **Backend #38** mit dem Sicherheits-Paket (§5).
 
@@ -39,7 +39,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 **Bekannt unzuverlässig:**
 
 - **Bekannt unzuverlässig:** `protokoll.e2e.ts` „Kind-Protokoll: freigeben…“ (der Klick auf Lena landet manchmal nicht im Stammblatt), auch auf `main`. CI fängt es mit Wiederholungen ab.
-- `leitung-minis.svelte.spec.ts` (Reiter „Minis“, Dialog-Poll mit 5 s) fällt in der CI unter Last gelegentlich, lokal grün.
+- `leitung-minis.svelte.spec.ts` (Reiter „Minis“): seit 6.12. klickt die Hilfsfunktion nach, wenn der Klick während der Schließ-Animation verpufft; in der CI beobachten.
 - `Bestaetigung.svelte.spec.ts` („verschieben …“) fällt unter Last gelegentlich, einzeln grün.
 
 ---
