@@ -15,7 +15,16 @@ import type { ThemeId } from '#lib/darstellung/themes.svelte.ts';
 
 type EbenenDatei = `ebene-${'wolken' | 'huegel' | 'wald' | 'lager' | 'boden'}.svg`;
 /** Welten mit eigenen Ebenen (Themes-Hintergründe 6.12., `tools/bildwelt/landschaft-themes.mjs`). */
-export const EIGENE_WELTEN = ['alm', 'zelt', 'hofkirchen'] as const;
+export const EIGENE_WELTEN = [
+	'klar',
+	'bento',
+	'kirchenjahr',
+	'abenteuer',
+	'zelt',
+	'alm',
+	'hofkirchen',
+	'wiese'
+] as const;
 export type EigeneWelt = (typeof EIGENE_WELTEN)[number];
 /** Die Wolken teilen sich alle Welten, darum gibt es sie nur einmal. */
 export type EbenenBild =
@@ -150,6 +159,26 @@ const WIESEN: Record<EigeneWelt, Wiese> = {
 		mitte: '#b4d59d',
 		unten: '#a8cd92',
 		licht: 'rgba(224, 234, 180, 0.7)'
-	}
+	},
+	klar: { oben: '#c4e3b2', mitte: '#b4d9a3', unten: '#a8d197', licht: 'rgba(222, 240, 205, 0.7)' },
+	bento: {
+		oben: '#9cc489',
+		mitte: '#90bb7e',
+		unten: '#84b274',
+		licht: 'rgba(190, 214, 150, 0.55)'
+	},
+	kirchenjahr: {
+		oben: '#c6e0ac',
+		mitte: '#b6d79f',
+		unten: '#a9ce93',
+		licht: 'rgba(226, 236, 186, 0.7)'
+	},
+	abenteuer: {
+		oben: '#c8d2a2',
+		mitte: '#bbc794',
+		unten: '#aebb88',
+		licht: 'rgba(236, 228, 186, 0.65)'
+	},
+	wiese: { oben: '#d2ecb0', mitte: '#c2e49e', unten: '#b4dc90', licht: 'rgba(255, 240, 190, 0.6)' }
 };
 export const wieseFuer = (t: ThemeId): Wiese => (hatEigeneWelt(t) ? WIESEN[t] : WALD_WIESE);

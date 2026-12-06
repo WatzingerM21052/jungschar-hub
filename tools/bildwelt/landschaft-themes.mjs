@@ -1258,7 +1258,1138 @@ const hofkirchen = {
 	}
 };
 
-const WELTEN = { alm, zelt, hofkirchen };
+/* ── Gemeinsam für die weiteren Welten ── */
+
+/** Seitliche Bäume des Lagerplatzes, außerhalb der Mitte, von hinten nach vorn. */
+function randBaeume(z, wiese, abstand, frei, zeichne) {
+	const liste = [];
+	for (let x = 30; x < B - 30; x += abstand + z() * abstand * 1.4) {
+		if (Math.abs(x - M) < frei || z() < 0.25) continue;
+		liste.push({ x, y: wiese(x) + 16 + z() * 40, h: 70 + z() * 60, t: z() });
+	}
+	liste.sort((a, b) => a.y - b.y);
+	return liste.map((b) => zeichne(b)).join('');
+}
+const schatten = (x, y, rx, ry = rx * 0.16, f = '#000', o = 0.12) =>
+	`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="${f}" opacity="${o}"/>`;
+
+/** Wimpel- oder Lampionkette als durchhängende Kurve von A nach E. */
+function kette(A, E, durchhang, n, zeichne) {
+	const C = [(A[0] + E[0]) / 2, Math.max(A[1], E[1]) + durchhang];
+	const q = (t) => [
+		(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0],
+		(1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]
+	];
+	let s = `<path d="M${A[0]} ${A[1]}Q${r1(C[0])} ${r1(C[1])} ${E[0]} ${E[1]}" fill="none" stroke="#6e5232" stroke-width="1.2"/>`;
+	for (let i = 1; i < n; i++) {
+		const [x, y] = q(i / n);
+		s += zeichne(x, y, i);
+	}
+	return { svg: s, punkt: q };
+}
+
+/* ════════════════════════════ KLAR: am See ════════════════════════════ */
+const klar = {
+	huegel() {
+		const h = 200;
+		const fern = linie(74, [
+			[14, 2, 1.2],
+			[7, 5, 2.9],
+			[3, 11, 0.4]
+		]);
+		const ufer = linie(112, [
+			[7, 2, 0.3],
+			[4, 7, 1.8],
+			[2, 15, 0.6]
+		]);
+		const defs = verlauf('a', '#c6dadd', '#d7e6e7') + verlauf('b', '#9cc1c2', '#8cb6b7');
+		const z = zufall(141);
+		// Häuser und eine weiße Kirche am fernen Ufer
+		let orte = '';
+		for (let i = 0; i < 34; i++) {
+			const x = z() * B;
+			const y = ufer(x) + 3;
+			const b = 7 + z() * 6;
+			orte += `<path d="M${r1(x)} ${r1(y)}v-5h${r1(b)}v5z" fill="#f2f6f6"/><path d="M${r1(x - 1)} ${r1(y - 5)}l${r1(b / 2 + 1)} -3.5l${r1(b / 2 + 1)} 3.5z" fill="#6f8f92"/>`;
+		}
+		for (const kx of [640, 1560]) {
+			const y = ufer(kx) + 3;
+			orte += `<path d="M${kx} ${y}v-9h14v9z" fill="#f7fafa"/><path d="M${kx - 6} ${y}v-18h6v18z" fill="#ffffff"/><path d="M${kx - 7} ${y - 18}l4 -11l4 11z" fill="#4f7f84"/>`;
+		}
+		const inhalt =
+			flaeche(fern, h, 'url(#a)') +
+			kante(fern, '#e4eff0', 1.6, 0.8) +
+			flaeche(ufer, h, 'url(#b)') +
+			kante(ufer, '#c3dcdc', 1.6, 0.8) +
+			orte;
+		return svg(h, inhalt, defs);
+	},
+
+	wald() {
+		const h = 260;
+		const ufer = linie(98, [
+			[10, 2, 2.2],
+			[6, 5, 0.9],
+			[3, 12, 2.0]
+		]);
+		const seeOben = (x) => ufer(x) + 8;
+		const nah = linie(196, [
+			[8, 2, 1.4],
+			[4, 6, 0.4],
+			[2, 13, 2.2]
+		]);
+		const defs =
+			verlauf('k', '#7aa9a3', '#6a9d96') +
+			verlauf('see', '#88bfc8', '#a9d4da', '#c3e2e5') +
+			verlauf('w', '#c4e3b4', '#b6daa6');
+		const z = zufall(151);
+		// Uferwald: runde Laubbäume und einzelne Fichten, ruhig gereiht
+		let saum = '';
+		const baeume = [];
+		for (let x = 8; x < B; x += 20 + z() * 26) baeume.push({ x, h: 26 + z() * 20, t: z() });
+		for (const b of baeume)
+			saum +=
+				b.t < 0.65
+					? laubbaum(b.x, ufer(b.x) + 6, b.h, '#3f7f78', '#559488', '#8cc0b2', z)
+					: fichte(b.x, ufer(b.x) + 6, b.h * 1.2, '#2f6a64', '#468078');
+		// See mit Glitzern, Segelbooten, Badeinsel und Bojen
+		const see = `<path d="${pfadBand(seeOben, nah)}" fill="url(#see)"/>`;
+		let glitzer = '';
+		for (let i = 0; i < 70; i++) {
+			const x = z() * B;
+			const y = seeOben(x) + 10 + z() * (nah(x) - seeOben(x) - 18);
+			glitzer += `M${r1(x)} ${r1(y)}h${r1(5 + z() * 16)}`;
+		}
+		const segel = (x, y, s, tuch) =>
+			`<path d="M${x - 16 * s} ${y}h${32 * s}l${-5 * s} ${6 * s}h${-22 * s}z" fill="#f7fafa"/>` +
+			`<path d="M${x} ${y - 1}v${-38 * s}" stroke="#55707a" stroke-width="${1.4 * s}"/>` +
+			`<path d="M${x + 1} ${y - 36 * s}l${18 * s} ${32 * s}h${-18 * s}z" fill="${tuch}"/>` +
+			`<path d="M${x - 1} ${y - 30 * s}l${-12 * s} ${26 * s}h${12 * s}z" fill="#f7fafa" opacity=".9"/>` +
+			`<path d="M${x - 14 * s} ${y + 8 * s}h${28 * s}" stroke="#ffffff" stroke-width="1.2" opacity=".7"/>`;
+		let boote = '';
+		for (const [x, s, t] of [
+			[380, 1, '#ffffff'],
+			[930, 0.8, '#007883'],
+			[1690, 1.1, '#ffffff'],
+			[2140, 0.75, '#fdc638']
+		])
+			boote += segel(x, seeOben(x) + 30 * s + 8, s, t);
+		const insel = (x) => {
+			const y = seeOben(x) + 40;
+			return `<path d="M${x} ${y}h44v5h-44z" fill="#d9c7a3"/><path d="M${x} ${y + 5}h44v3h-44z" fill="#8f7a58"/><path d="M${x + 36} ${y}v-16M${x + 36} ${y - 16}h-8" stroke="#c9ced3" stroke-width="2" fill="none"/>`;
+		};
+		let bojen = '';
+		for (let x = 120; x < B; x += 190 + z() * 120)
+			bojen += `<circle cx="${r1(x)}" cy="${r1(nah(x) - 12)}" r="2.6" fill="#e2483a"/>`;
+		// Schilf am nahen Ufer
+		let schilf = '';
+		for (let x = 10; x < B; x += 6 + z() * 22) {
+			if (Math.sin((2 * Math.PI * 5 * x) / B + 0.7) < 0.1) continue;
+			const y = nah(x) + 2;
+			const hh = 10 + z() * 14;
+			schilf += `M${r1(x)} ${r1(y)}q${r1(-2)} ${r1(-hh * 0.6)} ${r1(1)} ${r1(-hh)}M${r1(x + 3)} ${r1(y)}q${r1(3)} ${r1(-hh * 0.5)} ${r1(5)} ${r1(-hh * 0.8)}`;
+		}
+		const inhalt =
+			flaeche(ufer, h, 'url(#k)') +
+			saum +
+			see +
+			`<path d="${glitzer}" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>` +
+			insel(1240) +
+			boote +
+			bojen +
+			flaeche(nah, h, 'url(#w)') +
+			kante(nah, '#e4f3d6', 2.2, 0.9) +
+			`<path d="${schilf}" fill="none" stroke="#6f9a5a" stroke-width="1.6" stroke-linecap="round"/>`;
+		return svg(h, inhalt, defs);
+	},
+
+	lager() {
+		const h = 300;
+		const wiese = (x) =>
+			140 + 10 * Math.sin((2 * Math.PI * 2 * x) / B + 1.6) + 5 * Math.sin((2 * Math.PI * 5 * x) / B);
+		const vorn = (x) =>
+			262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 1.0) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.3);
+		const defs =
+			verlauf('w', '#bfe0ac', '#a6d296') +
+			verlauf('v', '#8abd7a', '#77b06a') +
+			verlauf('glas', '#b9dfe3', '#8fc6cc') +
+			verlauf('holz', '#d2ad80', '#bf9768') +
+			GLUT;
+		const z = zufall(161);
+		const rand = randBaeume(z, wiese, 44, 430, (b) =>
+			b.t < 0.6
+				? schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#5f9a5c', 0.4) +
+					`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#6e5232" stroke-width="${r1(b.h * 0.06)}" stroke-linecap="round"/>` +
+					laubbaum(b.x, b.y - b.h * 0.04, b.h, '#2f6f68', '#3f857a', '#7fbaa9', z)
+				: fichte(b.x, b.y, b.h * 1.1, '#1f5a55', '#336f68')
+		);
+		// Modernes Jungscharhaus: Holzkubus, Flachdach, Fensterband, Terrasse
+		const hx = M + 70;
+		const hy = 220;
+		const bw = 176;
+		const bh = 66;
+		let latten = '';
+		for (let x = hx + 6; x < hx + bw; x += 7) latten += `M${x} ${hy - bh}v${bh}`;
+		const haus =
+			schatten(hx + bw / 2 + 14, hy + 5, bw * 0.7, 9, '#4f8a4c', 0.45) +
+			`<path d="M${hx} ${hy}v${-bh}h${bw}v${bh}z" fill="url(#holz)"/>` +
+			`<path d="${latten}" stroke="#a9825a" stroke-width="1" opacity=".55"/>` +
+			`<path d="M${hx + bw - 46} ${hy}v${-bh}h46v${bh}z" fill="#000" opacity=".08"/>` +
+			`<path d="M${hx - 10} ${hy - bh - 9}h${bw + 20}v9h${-bw - 20}z" fill="#2e4446"/><path d="M${hx - 10} ${hy - bh - 9}h${bw + 20}v3h${-bw - 20}z" fill="#4a6466"/>` +
+			// Solarpaneele
+			`<path d="M${hx + 20} ${hy - bh - 9}l6 -8h44l-6 8zM${hx + 80} ${hy - bh - 9}l6 -8h44l-6 8z" fill="#2c4a6a"/><path d="M${hx + 34} ${hy - bh - 13}h30M${hx + 94} ${hy - bh - 13}h30" stroke="#5f86b0" stroke-width=".8"/>` +
+			// Fensterband
+			`<path d="M${hx + 14} ${hy - 22}v-34h104v34z" fill="url(#glas)"/>` +
+			`<path d="M${hx + 40} ${hy - 56}v34M${hx + 66} ${hy - 56}v34M${hx + 92} ${hy - 56}v34" stroke="#2e4446" stroke-width="2"/>` +
+			`<path d="M${hx + 20} ${hy - 26}l18 -26M${hx + 48} ${hy - 26}l14 -22M${hx + 98} ${hy - 30}l12 -18" stroke="#ffffff" stroke-width="2.4" opacity=".55"/>` +
+			// Tür
+			`<path d="M${hx + 136} ${hy}v-46h24v46z" fill="#2e4446"/><path d="M${hx + 140} ${hy - 42}h16v18h-16z" fill="url(#glas)"/>` +
+			// Terrasse
+			`<path d="M${hx - 14} ${hy + 6}h${bw + 28}l-6 6h${-bw - 16}z" fill="#c9a37a"/><path d="M${hx - 14} ${hy + 6}h${bw + 28}" stroke="#a9825a" stroke-width="1.4"/>` +
+			// Pflanzentöpfe
+			`<path d="M${hx + 4} ${hy + 6}l2 -10h10l2 10z" fill="#e9eef0"/>` +
+			laubbaum(hx + 11, hy - 4, 22, '#2f6f68', '#3f857a', '#7fbaa9', z);
+		// Fahnenmast mit Jungscharfahne
+		const fmx = M - 200;
+		const fahne =
+			`<path d="M${fmx} 234V104" stroke="#9aa6a8" stroke-width="3" stroke-linecap="round"/><circle cx="${fmx}" cy="102" r="3" fill="#fdc638"/>` +
+			`<path d="M${fmx + 1} 108c14 -4 24 4 38 0s20 -4 26 0v26c-6 -4 -14 -4 -26 0s-24 -4 -38 0z" fill="#007883"/>` +
+			`<path d="M${fmx + 14} 116h28v4h-28zM${fmx + 14} 124h18v4h-18z" fill="#ffffff" opacity=".9"/>`;
+		// Hängematte zwischen zwei Bäumen (links außen), Kajak rechts
+		const hm1 = M - 470;
+		const hm2 = M - 370;
+		const haengematte =
+			laubbaum(hm1, 214, 96, '#2f6f68', '#3f857a', '#7fbaa9', z) +
+			laubbaum(hm2, 218, 90, '#2f6f68', '#3f857a', '#7fbaa9', z) +
+			`<path d="M${hm1} 214v-40M${hm2} 218v-38" stroke="#6e5232" stroke-width="7" stroke-linecap="round"/>` +
+			`<path d="M${hm1 + 2} 186Q${(hm1 + hm2) / 2} 222 ${hm2 - 2} 188" fill="none" stroke="#e2483a" stroke-width="7" stroke-linecap="round"/>` +
+			`<path d="M${hm1 + 2} 186Q${(hm1 + hm2) / 2} 218 ${hm2 - 2} 188" fill="none" stroke="#f4a03a" stroke-width="2"/>` +
+			`<circle cx="${hm1 + 30}" cy="198" r="6" fill="${HAUT[0]}"/><path d="M${hm1 + 24} 198a6 6 0 0 1 12 0q-6 -3 -12 0z" fill="#8a5a2e"/>`;
+		const kajak =
+			`<path d="M${M + 282} 250q54 -12 108 0q-54 10 -108 0z" fill="#fdc638"/><path d="M${M + 316} 248q20 -4 40 0q-20 4 -40 0z" fill="#2e4446"/>` +
+			`<path d="M${M + 296} 258l84 -14" stroke="#55707a" stroke-width="2.2" stroke-linecap="round"/><path d="M${M + 292} 260l-6 2l2 -6zM${M + 384} 243l6 -2l-2 6z" fill="#007883" stroke="#007883" stroke-width="4" stroke-linejoin="round"/>`;
+		const inhalt =
+			flaeche(wiese, h, 'url(#w)') +
+			rand +
+			blumen(z, 26, 900, 196, 268, ['#ffffff', '#fdc638', '#9fd3d8']) +
+			haengematte +
+			fahne +
+			haus +
+			kajak +
+			stehKind(hx + 120, hy + 8, 2.6, '#007883', '#3b2a1e', HAUT[1]) +
+			sitzstamm(FX - 78, FY + 6) +
+			sitzKind(FX - 76, FY - 4, 2.6, 1, '#fdc638', '#3b2a1e', HAUT[2], true) +
+			sitzKind(FX - 54, FY - 4, 2.6, 1, '#2e4446', '#c9a26a', HAUT[0]) +
+			sitzKind(FX + 40, FY - 4, 2.6, -1, '#e2483a', '#6b4a2f', HAUT[1], true) +
+			`<rect x="${FX + 28}" y="${FY - 4}" width="30" height="8" rx="3" fill="#bf9768"/>` +
+			feuer(0.9, ['#a7b0b2', '#d9dfe0']) +
+			flaeche(vorn, h, 'url(#v)') +
+			kante(vorn, '#ace09c', 2, 0.9) +
+			grasKante(vorn, z, '#5f9a52');
+		return svg(h, inhalt, defs);
+	},
+
+	licht() {
+		const hx = M + 70;
+		const hy = 220;
+		return lichtSvg(
+			schein(hx + 66, hy - 40, 70) +
+				`<path d="M${hx + 14} ${hy - 22}v-34h104v34z" fill="${LICHT}" opacity=".9"/>` +
+				`<path d="M${hx + 40} ${hy - 56}v34M${hx + 66} ${hy - 56}v34M${hx + 92} ${hy - 56}v34" stroke="#2e4446" stroke-width="2"/>` +
+				schein(hx + 148, hy - 34, 24) +
+				`<path d="M${hx + 140} ${hy - 42}h16v18h-16z" fill="${LICHT}"/>`
+		);
+	},
+
+	boden: () =>
+		boden(
+			{
+				erde: ['#4f3f2c', '#6f5a3e', '#927858', '#b29a74'],
+				narbe: '#6aa45e',
+				narbeKante: '#7f6a4a',
+				wurzel: '#d6c09a',
+				stein: [
+					['#e0d6c2', '#f2ece0'],
+					['#c9bea8', '#e0d6c2'],
+					['#9a8f7a', '#b4a990']
+				]
+			},
+			171
+		),
+
+	wiese: { oben: '#c4e3b2', mitte: '#b4d9a3', unten: '#a8d197', licht: 'rgba(222, 240, 205, 0.7)' }
+};
+
+/* ════════════════════════════ WALD-BENTO: Baumhaus ════════════════════════════ */
+const bento = {
+	huegel() {
+		const h = 200;
+		const k1 = linie(64, [
+			[16, 2, 0.7],
+			[8, 5, 2.4],
+			[3, 12, 1.1]
+		]);
+		const k2 = linie(96, [
+			[16, 3, 2.0],
+			[9, 6, 0.3],
+			[3, 14, 1.6]
+		]);
+		const k3 = linie(126, [
+			[12, 2, 1.3],
+			[7, 7, 2.7]
+		]);
+		const defs =
+			verlauf('a', '#7fa3a0', '#6f9692') + verlauf('b', '#4f7b78', '#43706c') + verlauf('c', '#2f5a57', '#284f4c');
+		const z = zufall(181);
+		const zacken = (f, d, hMin, hMax, farbe) => {
+			let p = '';
+			for (let x = 2; x < B; x += d + z() * d) {
+				const hh = hMin + z() * (hMax - hMin);
+				const y = f(x) + 3;
+				p += `M${r1(x - hh * 0.3)} ${r1(y)}L${r1(x)} ${r1(y - hh)}L${r1(x + hh * 0.3)} ${r1(y)}Z`;
+			}
+			return `<path d="${p}" fill="${farbe}"/>`;
+		};
+		const inhalt =
+			zacken(k1, 5, 8, 16, '#6f9692') +
+			flaeche(k1, h, 'url(#a)') +
+			zacken(k2, 5, 12, 24, '#43706c') +
+			flaeche(k2, h, 'url(#b)') +
+			kante(k2, '#8fb5b0', 1.6, 0.6) +
+			zacken(k3, 6, 16, 30, '#284f4c') +
+			flaeche(k3, h, 'url(#c)');
+		return svg(h, inhalt, defs);
+	},
+
+	wald() {
+		const h = 260;
+		const kamm = linie(94, [
+			[14, 2, 2.6],
+			[8, 5, 1.0],
+			[3, 11, 0.2]
+		]);
+		const hang = linie(152, [
+			[13, 3, 0.8],
+			[7, 6, 2.3],
+			[3, 13, 1.5]
+		]);
+		const wiese = linie(206, [
+			[10, 2, 0.9],
+			[5, 5, 2.2],
+			[2, 12, 1.7]
+		]);
+		const defs = verlauf('k', '#2f5a52', '#284f48') + verlauf('h', '#4f8360', '#5c8f68') + verlauf('w', '#9cc489', '#8fbb7e');
+		const z = zufall(191);
+		const reihe = {};
+		for (let x = 4; x < B; x += 9 + z() * 12) fichte(x, kamm(x) + 4, 34 + z() * 30, '#163f38', '#24544a', reihe);
+		const reihe2 = {};
+		for (let x = 8; x < B; x += 14 + z() * 20) fichte(x, hang(x) + 6 + z() * 10, 60 + z() * 40, '#0f322c', '#1d4a40', reihe2);
+		// Pilze und Farne am Waldboden
+		let pilze = '';
+		for (let i = 0; i < 26; i++) {
+			const x = z() * B;
+			const y = wiese(x) + 2;
+			pilze +=
+				z() < 0.5
+					? `<path d="M${r1(x)} ${r1(y)}v-5" stroke="#f3ead6" stroke-width="2"/><path d="M${r1(x - 5)} ${r1(y - 5)}a5 4 0 0 1 10 0z" fill="#c0392b"/><circle cx="${r1(x - 1.5)}" cy="${r1(y - 7)}" r=".9" fill="#fff"/><circle cx="${r1(x + 2)}" cy="${r1(y - 6.5)}" r=".8" fill="#fff"/>`
+					: `<path d="M${r1(x)} ${r1(y)}q-8 -6 -12 -2M${r1(x)} ${r1(y)}q2 -10 -2 -14M${r1(x)} ${r1(y)}q8 -6 12 -2" fill="none" stroke="#3f7a4a" stroke-width="1.8" stroke-linecap="round"/>`;
+		}
+		const inhalt =
+			ausgabe(reihe) +
+			flaeche(kamm, h, 'url(#k)') +
+			flaeche(hang, h, 'url(#h)') +
+			kante(hang, '#7fb08a', 2, 0.7) +
+			ausgabe(reihe2) +
+			flaeche(wiese, h, 'url(#w)') +
+			kante(wiese, '#c3dfae', 2.2, 0.8) +
+			pilze;
+		return svg(h, inhalt, defs);
+	},
+
+	lager() {
+		const h = 300;
+		const wiese = (x) =>
+			132 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 0.2) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.4);
+		const vorn = (x) =>
+			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.7) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.9);
+		const defs =
+			verlauf('w', '#9cc489', '#86b276') +
+			verlauf('v', '#6f9f62', '#5f9256') +
+			verlauf('rinde', '#7a5a3a', '#5e4329') +
+			verlauf('brett', '#c9a26a', '#a8814f') +
+			GLUT;
+		const z = zufall(201);
+		const rand = randBaeume(z, wiese, 30, 470, (b) =>
+			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#3f6f48', 0.45) +
+			fichte(b.x, b.y, b.h * 1.25, b.t < 0.5 ? '#0f322c' : '#163f38', b.t < 0.5 ? '#1d4a40' : '#24544a')
+		);
+		// Große Eiche mit Baumhaus
+		const ex = M + 150;
+		const ey = 236;
+		const krone = laubbaum(ex, ey - 36, 176, '#1f4a3a', '#2f6048', '#5f9a6a', z);
+		const stamm =
+			`<path d="M${ex - 18} ${ey}c4 -40 2 -90 6 -140h24c4 50 2 100 6 140z" fill="url(#rinde)"/>` +
+			`<path d="M${ex - 18} ${ey}c-10 2 -18 4 -24 6M${ex + 18} ${ey}c10 2 18 4 26 7" stroke="#5e4329" stroke-width="6" stroke-linecap="round" fill="none"/>` +
+			`<path d="M${ex - 6} ${ey - 30}c2 -20 0 -40 2 -60M${ex + 6} ${ey - 50}c-2 -16 0 -30 -2 -44" stroke="#4a3420" stroke-width="1.4" fill="none" opacity=".6"/>`;
+		// Plattform und Hütte im Baum
+		const py = ey - 122;
+		let bretter = '';
+		for (let x = ex - 56; x < ex + 50; x += 12) bretter += `M${x} ${py - 44}v40`;
+		const baumhaus =
+			`<path d="M${ex - 72} ${py}h144v8h-144z" fill="#8a6440"/><path d="M${ex - 72} ${py}h144v3h-144z" fill="#b48a58"/>` +
+			`<path d="M${ex - 60} ${py + 8}l20 26M${ex + 60} ${py + 8}l-20 26" stroke="#6e4e30" stroke-width="5" stroke-linecap="round"/>` +
+			`<path d="M${ex - 56} ${py}v-44h106v44z" fill="url(#brett)"/>` +
+			`<path d="${bretter}" stroke="#8a6440" stroke-width="1.2" opacity=".7"/>` +
+			`<path d="M${ex - 66} ${py - 42}l62 -34l62 34l-6 4l-56 -30l-56 30z" fill="#3a2a1e"/><path d="M${ex - 66} ${py - 42}l62 -34l0 6l-56 31z" fill="#5a4230"/>` +
+			`<rect x="${ex - 40}" y="${py - 34}" width="22" height="18" fill="#2a1f16"/><path d="M${ex - 29} ${py - 34}v18M${ex - 40} ${py - 25}h22" stroke="#a8814f" stroke-width="1.6"/>` +
+			`<path d="M${ex + 14} ${py}v-30h22v30z" fill="#2a1f16"/>` +
+			// Geländer
+			`<path d="M${ex - 72} ${py - 12}h16M${ex + 50} ${py - 12}h22M${ex - 68} ${py}v-12M${ex + 68} ${py}v-12" stroke="#6e4e30" stroke-width="2.4" stroke-linecap="round"/>` +
+			// Fähnchen am Dach
+			`<path d="M${ex - 4} ${py - 76}v-20" stroke="#3a2a1e" stroke-width="2"/><path d="M${ex - 3} ${py - 96}l18 5l-18 5z" fill="#fdc638"/>`;
+		// Strickleiter
+		let sprossen = '';
+		for (let y = py + 18; y < ey - 4; y += 12) sprossen += `M${ex - 98} ${y}h18`;
+		const leiter =
+			`<path d="M${ex - 98} ${py + 8}V${ey - 2}M${ex - 80} ${py + 8}V${ey - 2}" stroke="#c9b48a" stroke-width="2"/>` +
+			`<path d="${sprossen}" stroke="#8a6440" stroke-width="3" stroke-linecap="round"/>` +
+			`<path d="M${ex - 98} ${py + 8}l26 -8M${ex - 80} ${py + 8}l8 -8" stroke="#c9b48a" stroke-width="2"/>`;
+		// Hängebrücke zur Fichte links
+		const fx2 = M - 160;
+		const bruecke = kette([ex - 72, py + 2], [fx2 + 20, py + 18], 26, 14, (x, y) =>
+			`<path d="M${r1(x - 4)} ${r1(y)}h8v4h-8z" fill="#b48a58"/>`
+		).svg;
+		const haltFichte = fichte(fx2, ey - 4, 210, '#0f322c', '#1d4a40') + `<path d="M${fx2 + 4} ${py + 18}h40v6h-40z" fill="#8a6440"/>`;
+		// Schaukel am Ast rechts
+		const schaukel =
+			`<path d="M${ex + 70} ${ey - 150}h70" stroke="#5e4329" stroke-width="9" stroke-linecap="round"/>` +
+			`<path d="M${ex + 112} ${ey - 150}V${ey - 34}M${ex + 132} ${ey - 150}V${ey - 34}" stroke="#c9b48a" stroke-width="1.6"/>` +
+			`<path d="M${ex + 106} ${ey - 34}h32v5h-32z" fill="#a8814f"/>` +
+			sitzKind(ex + 122, ey - 34, 2.4, 1, '#fdc638', '#3b2a1e', HAUT[1]);
+		// Laternen an der Plattform
+		const laterne = (x, y) =>
+			`<path d="M${x} ${y - 8}v6" stroke="#3a2a1e" stroke-width="1.2"/><path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#fdc638"/><path d="M${x - 5} ${y - 3}h10v2h-10zM${x - 5} ${y + 8}h10v2h-10z" fill="#3a2a1e"/>`;
+		const inhalt =
+			flaeche(wiese, h, 'url(#w)') +
+			rand +
+			haltFichte +
+			schatten(ex + 40, ey + 4, 130, 10, '#3f6f48', 0.45) +
+			stamm +
+			krone +
+			schaukel +
+			bruecke +
+			baumhaus +
+			laterne(ex - 64, py + 16) +
+			laterne(ex + 64, py + 16) +
+			leiter +
+			stehKind(ex - 89, ey - 40, 2.4, '#e2483a', '#6b4a2f', HAUT[0]) +
+			sitzstamm(FX - 78, FY + 6) +
+			sitzKind(FX - 76, FY - 4, 2.6, 1, '#fdc638', '#3b2a1e', HAUT[2], true) +
+			sitzKind(FX - 54, FY - 4, 2.6, 1, '#15282a', '#c9a26a', HAUT[0]) +
+			feuer(0.95, ['#7d7a72', '#b5b0a5']) +
+			flaeche(vorn, h, 'url(#v)') +
+			kante(vorn, '#8fc07f', 2, 0.85) +
+			grasKante(vorn, z, '#4f8248');
+		return svg(h, inhalt, defs);
+	},
+
+	licht() {
+		const ex = M + 150;
+		const py = 236 - 122;
+		const laterne = (x, y) => schein(x, y + 3, 26) + `<path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#fff3c4"/>`;
+		return lichtSvg(
+			schein(ex - 29, py - 25, 34) +
+				`<rect x="${ex - 40}" y="${py - 34}" width="22" height="18" fill="${LICHT}"/><path d="M${ex - 29} ${py - 34}v18M${ex - 40} ${py - 25}h22" stroke="#6e4e30" stroke-width="1.6"/>` +
+				schein(ex + 25, py - 15, 26) +
+				`<path d="M${ex + 18} ${py}v-26h4v26z" fill="${LICHT}" opacity=".85"/>` +
+				laterne(ex - 64, py + 16) +
+				laterne(ex + 64, py + 16)
+		);
+	},
+
+	boden: () =>
+		boden(
+			{
+				erde: ['#2f2416', '#4a3820', '#644c2c', '#7d6038'],
+				narbe: '#4f8248',
+				narbeKante: '#5e4329',
+				wurzel: '#a8814f',
+				stein: [
+					['#8a7a60', '#a8987c'],
+					['#6e604a', '#8a7a60'],
+					['#4f4434', '#6e604a']
+				]
+			},
+			211
+		),
+
+	wiese: { oben: '#9cc489', mitte: '#90bb7e', unten: '#84b274', licht: 'rgba(190, 214, 150, 0.55)' }
+};
+
+/* ════════════════════════════ KIRCHENJAHR: Kapelle ════════════════════════════ */
+const kirchenjahr = {
+	huegel() {
+		const h = 200;
+		const fern = linie(72, [
+			[14, 2, 0.4],
+			[8, 4, 2.1],
+			[3, 10, 1.3]
+		]);
+		const vorn = linie(110, [
+			[16, 2, 2.4],
+			[8, 5, 0.6],
+			[3, 12, 2.0]
+		]);
+		const defs = verlauf('a', '#d3ddd0', '#c5d4c2') + verlauf('b', '#aac6a0', '#98ba8e');
+		const z = zufall(221);
+		// Wallfahrtskirche mit zwei Türmen auf dem höchsten fernen Hügel nahe der Mitte
+		let wx = M;
+		for (let x = M - 300; x < M + 300; x += 4) if (fern(x) < fern(wx)) wx = x;
+		const wy = fern(wx) + 3;
+		const wallfahrt =
+			`<path d="M${wx - 16} ${wy}v-12h32v12z" fill="#f4f1e8"/><path d="M${wx - 18} ${wy - 12}l18 -8l18 8z" fill="#8f9a8a"/>` +
+			`<path d="M${wx - 24} ${wy}v-26h8v26zM${wx + 16} ${wy}v-26h8v26z" fill="#fbf9f3"/>` +
+			`<path d="M${wx - 25} ${wy - 26}q5 -10 10 0zM${wx + 15} ${wy - 26}q5 -10 10 0z" fill="#6f8a72"/>` +
+			`<path d="M${wx - 20} ${wy - 34}v-4M${wx + 20} ${wy - 34}v-4" stroke="#b49a4a" stroke-width="1.2"/>`;
+		let felder = '';
+		for (let i = 0; i < 34; i++) {
+			const x = z() * B;
+			const y = vorn(x) + 12 + z() * 40;
+			felder += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(8 + z() * 6)}h${r1(-46)}z" fill="${['#bcd3a6', '#d9cf96', '#aecb98'][i % 3]}" opacity=".8"/>`;
+		}
+		// Baumreihen (Alleen) zu den Höfen
+		let allee = '';
+		for (let x = 200; x < B; x += 380 + z() * 200)
+			for (let k = 0; k < 6; k++) {
+				const xx = x + k * 12;
+				const y = vorn(xx) + 4;
+				allee += `M${r1(xx - 4)} ${r1(y)}a4.5 4.5 0 1 1 9 0z`;
+			}
+		const inhalt =
+			flaeche(fern, h, 'url(#a)') +
+			kante(fern, '#e6ede3', 1.6, 0.8) +
+			wallfahrt +
+			flaeche(vorn, h, 'url(#b)') +
+			felder +
+			`<path d="${allee}" fill="#6f9a6a"/>` +
+			kante(vorn, '#cfe2c4', 2, 0.85);
+		return svg(h, inhalt, defs);
+	},
+
+	wald() {
+		const h = 260;
+		const kamm = linie(108, [
+			[12, 2, 1.1],
+			[7, 5, 2.8],
+			[3, 11, 0.5]
+		]);
+		const hang = linie(158, [
+			[12, 3, 2.4],
+			[6, 6, 0.7],
+			[3, 13, 1.6]
+		]);
+		const wiese = linie(208, [
+			[10, 2, 2.0],
+			[5, 5, 0.4],
+			[2, 12, 1.2]
+		]);
+		const defs = verlauf('k', '#8db48a', '#7fa97c') + verlauf('h', '#a9cb98', '#b6d4a4') + verlauf('w', '#c8e0b0', '#bdd9a5');
+		const z = zufall(231);
+		const reihe = {};
+		for (let x = 6; x < B; x += 16 + z() * 26) {
+			if (Math.sin((2 * Math.PI * 3 * x) / B + 2.0) < -0.1) continue;
+			fichte(x, kamm(x) + 4, 22 + z() * 18, '#4f7f5c', '#669474', reihe);
+		}
+		// Kreuzweg: Pfad über den Hang mit Bildstöcken
+		const pfad = (x) => hang(x) + 26 + 10 * Math.sin(x / 140);
+		let weg = `M0 ${r1(pfad(0))}`;
+		for (let x = 16; x <= B; x += 16) weg += `L${x} ${r1(pfad(x))}`;
+		let bildstoecke = '';
+		for (let x = 90; x < B; x += 170) {
+			const y = pfad(x) - 2;
+			bildstoecke +=
+				`<path d="M${x - 2.5} ${y}v-20h5v20z" fill="#efe9dc"/><path d="M${x - 5} ${y - 20}h10v-10h-10z" fill="#f7f3ea"/>` +
+				`<path d="M${x - 6} ${y - 30}l6 -5l6 5z" fill="#7d6a52"/><path d="M${x - 2.5} ${y - 28}h5v6h-5z" fill="#5b6f8a"/>`;
+		}
+		// Linden einzeln
+		let linden = '';
+		for (let x = 160; x < B; x += 300 + z() * 200)
+			linden +=
+				`<path d="M${x} ${hang(x) + 14}v-18" stroke="#6e5232" stroke-width="3.4" stroke-linecap="round"/>` +
+				laubbaum(x, hang(x) + 12, 58, '#4f7f46', '#65964f', '#9fc779', z);
+		const inhalt =
+			ausgabe(reihe) +
+			flaeche(kamm, h, 'url(#k)') +
+			kante(kamm, '#b6d4ae', 2, 0.85) +
+			flaeche(hang, h, 'url(#h)') +
+			kante(hang, '#d2e6c0', 2, 0.9) +
+			`<path d="${weg}" fill="none" stroke="#e6dcc2" stroke-width="5" stroke-linecap="round"/>` +
+			bildstoecke +
+			linden +
+			flaeche(wiese, h, 'url(#w)') +
+			kante(wiese, '#e6f1d6', 2.2, 0.9);
+		return svg(h, inhalt, defs);
+	},
+
+	lager() {
+		const h = 300;
+		const wiese = (x) =>
+			142 + 11 * Math.sin((2 * Math.PI * 2 * x) / B + 0.9) + 5 * Math.sin((2 * Math.PI * 5 * x) / B + 1.9);
+		const vorn = (x) =>
+			262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 2.6) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.5);
+		const defs =
+			verlauf('w', '#c3dea9', '#a9ce93') +
+			verlauf('v', '#86b475', '#73a666') +
+			verlauf('mauer', '#fbf8f1', '#ece6d8') +
+			GLUT;
+		const z = zufall(241);
+		const rand = randBaeume(z, wiese, 50, 440, (b) =>
+			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#6c9f63', 0.4) +
+			`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#6e5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
+			laubbaum(b.x, b.y - b.h * 0.04, b.h, '#3f6f3e', '#55894f', '#8fbf73', z)
+		);
+		// Kapelle mit Dachreiter und sichtbarer Glocke
+		const kx = M + 90;
+		const ky = 218;
+		const kb = 96;
+		const kh = 62;
+		const kapelle =
+			schatten(kx + kb / 2 + 10, ky + 5, 90, 8, '#5f8f50', 0.45) +
+			`<path d="M${kx} ${ky}v${-kh}h${kb}v${kh}z" fill="url(#mauer)"/>` +
+			`<path d="M${kx + kb - 26} ${ky}v${-kh}h26v${kh}z" fill="#e6dfcf"/>` +
+			// Giebel und Dach
+			`<path d="M${kx - 8} ${ky - kh}l${kb / 2 + 8} -40l${kb / 2 + 8} 40z" fill="#7d4a3a"/><path d="M${kx - 8} ${ky - kh}l${kb / 2 + 8} -40v6l${-kb / 2 + 2} 34z" fill="#9a5c48"/>` +
+			// Dachreiter mit Glocke
+			`<path d="M${kx + kb / 2 - 9} ${ky - kh - 36}v-24h18v24z" fill="#fbf8f1"/><path d="M${kx + kb / 2 - 5} ${ky - kh - 40}v-14a5 5 0 0 1 10 0v14z" fill="#3f4a4a"/>` +
+			`<path d="M${kx + kb / 2 - 4} ${ky - kh - 42}q4 -10 8 0z" fill="#c9a23a"/>` +
+			`<path d="M${kx + kb / 2 - 12} ${ky - kh - 60}l12 -22l12 22z" fill="#4f7a5a"/><path d="M${kx + kb / 2} ${ky - kh - 82}v-10M${kx + kb / 2 - 4} ${ky - kh - 88}h8" stroke="#c9a23a" stroke-width="1.8" stroke-linecap="round"/>` +
+			// Rundfenster, Portal mit Vordach
+			`<circle cx="${kx + kb / 2}" cy="${ky - kh - 14}" r="7" fill="#5b6f8a"/><path d="M${kx + kb / 2 - 7} ${ky - kh - 14}h14M${kx + kb / 2} ${ky - kh - 21}v14" stroke="#fbf8f1" stroke-width="1.2"/>` +
+			`<path d="M${kx + 36} ${ky}v-30a12 12 0 0 1 24 0v30z" fill="#6e4a2a"/>` +
+			`<path d="M${kx + 30} ${ky - 40}l18 -10l18 10z" fill="#7d4a3a"/>` +
+			`<path d="M${kx + 10} ${ky - 22}v-18a5 5 0 0 1 10 0v18zM${kx + 76} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="#5b6f8a"/>` +
+			// Bank neben der Kapelle
+			`<path d="M${kx + kb + 12} ${ky - 4}h40M${kx + kb + 16} ${ky - 4}v8M${kx + kb + 48} ${ky - 4}v8M${kx + kb + 12} ${ky - 14}h40" stroke="#7d5330" stroke-width="3" stroke-linecap="round"/>`;
+		// Feldkreuz mit Dach links
+		const fkx = M - 210;
+		const feldkreuz =
+			schatten(fkx + 8, 226, 22, 4, '#5f8f50', 0.45) +
+			`<path d="M${fkx} 226v-96M${fkx - 18} 160h36" stroke="#6e4a2a" stroke-width="5" stroke-linecap="round"/>` +
+			`<path d="M${fkx - 14} 132l14 -12l14 12" fill="none" stroke="#5a3b20" stroke-width="4" stroke-linecap="round"/>` +
+			`<path d="M${fkx} 168v-4M${fkx - 2} 166h4" stroke="#c9a23a" stroke-width="3"/>` +
+			// Blumen am Kreuz
+			`<circle cx="${fkx - 6}" cy="222" r="3" fill="#c8102e"/><circle cx="${fkx + 4}" cy="220" r="3" fill="#ffffff"/><circle cx="${fkx + 10}" cy="223" r="3" fill="#e8c33a"/>`;
+		// Linde über der Bank
+		const linde = laubbaum(M + 270, 220, 140, '#3f6f3e', '#55894f', '#8fbf73', z) + `<path d="M${M + 270} 222v-60" stroke="#6e5232" stroke-width="9" stroke-linecap="round"/>`;
+		// Kinder mit Laternen
+		const laternenKind = (x, y, jacke, haar, haut, f) =>
+			stehKind(x, y, 2.6, jacke, haar, haut) +
+			`<path d="M${x + 8} ${y - 20}l8 -10" stroke="#6e5232" stroke-width="1.6" stroke-linecap="round"/><path d="M${x + 16} ${y - 30}v6" stroke="#3a3326" stroke-width="1"/>` +
+			`<path d="M${x + 10} ${y - 24}h12v14h-12z" fill="${f}"/><path d="M${x + 10} ${y - 24}h12v3h-12zM${x + 10} ${y - 13}h12v3h-12z" fill="#3a3326" opacity=".5"/>`;
+		const inhalt =
+			flaeche(wiese, h, 'url(#w)') +
+			rand +
+			blumen(z, 30, 940, 198, 268, ['#fbf6ea', '#e8c33a', '#b49ad6', '#c8102e']) +
+			feldkreuz +
+			linde +
+			`<g transform="translate(${kx + kb / 2} ${ky}) scale(1.3) translate(${-(kx + kb / 2)} ${-ky})">${kapelle}</g>` +
+			laternenKind(M - 150, 236, '#5b3a8a', '#3b2a1e', HAUT[0], '#f2c14e') +
+			laternenKind(M - 120, 242, '#a32a26', '#c9a26a', HAUT[2], '#e98aa6') +
+			sitzstamm(FX + 30, FY + 6) +
+			sitzKind(FX + 34, FY - 4, 2.6, -1, '#2f6b3a', '#6b4a2f', HAUT[1], true) +
+			sitzKind(FX + 56, FY - 4, 2.6, -1, '#f2c14e', '#3b2a1e', HAUT[0]) +
+			feuer(0.85, ['#a39c90', '#d6d0c4']) +
+			flaeche(vorn, h, 'url(#v)') +
+			kante(vorn, '#a8d398', 2, 0.9) +
+			grasKante(vorn, z, '#5f9458');
+		return svg(h, inhalt, defs);
+	},
+
+	licht() {
+		const kx = M + 90;
+		const ky = 218;
+		const kh = 62;
+		const lat = (x, y) => schein(x + 16, y - 17, 22) + `<path d="M${x + 10} ${y - 24}h12v14h-12z" fill="#fff3c4" opacity=".9"/>`;
+		const gross = (inhalt) =>
+			`<g transform="translate(${kx + 48} ${ky}) scale(1.3) translate(${-(kx + 48)} ${-ky})">${inhalt}</g>`;
+		return lichtSvg(
+			gross([kx + 10, kx + 76]
+				.map((x) => schein(x + 5, ky - 30, 20) + `<path d="M${x} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="${LICHT}" opacity=".9"/>`)
+				.join('') +
+				schein(kx + 48, ky - kh - 14, 18) +
+				`<circle cx="${kx + 48}" cy="${ky - kh - 14}" r="6" fill="${LICHT}"/>`) +
+				lat(M - 150, 236) +
+				lat(M - 120, 242)
+		);
+	},
+
+	boden: () =>
+		boden(
+			{
+				erde: ['#4d3a1c', '#6e5226', '#8a6a3b', '#a17d49'],
+				narbe: '#5f9458',
+				narbeKante: '#7f5f33',
+				wurzel: '#cdb07a',
+				stein: [
+					['#cdb07a', '#e3cc98'],
+					['#b8975c', '#cdb07a'],
+					['#8a6a3b', '#a17d49']
+				]
+			},
+			251
+		),
+
+	wiese: { oben: '#c6e0ac', mitte: '#b6d79f', unten: '#a9ce93', licht: 'rgba(226, 236, 186, 0.7)' }
+};
+
+/* ════════════════════════════ WALD-ABENTEUER: Burgruine und Schatz ════════════════════════════ */
+const abenteuer = {
+	huegel() {
+		const h = 200;
+		const fern = linie(70, [
+			[16, 2, 1.7],
+			[9, 5, 0.5],
+			[3, 11, 2.3]
+		]);
+		const vorn = linie(108, [
+			[18, 2, 0.2],
+			[10, 5, 2.6],
+			[4, 12, 1.0]
+		]);
+		const defs = verlauf('a', '#d6d3b4', '#c9c7a4') + verlauf('b', '#a3ad82', '#939f74');
+		const z = zufall(261);
+		// Burgruine auf dem höchsten vorderen Hügel nahe der Mitte
+		let rx = M;
+		for (let x = M - 320; x < M + 320; x += 4) if (vorn(x) < vorn(rx)) rx = x;
+		const ry = vorn(rx) + 4;
+		const zinnen = (x, y, b) => {
+			let d = '';
+			for (let i = 0; i < b; i += 6) d += `M${x + i} ${y}v-4h3v4z`;
+			return d;
+		};
+		const ruine =
+			`<path d="M${rx - 40} ${ry}v-26h22v26z" fill="#c9bf9e"/>` +
+			`<path d="M${rx - 18} ${ry}v-14l10 -4l8 6l10 -2v14z" fill="#b8ae8c"/>` +
+			`<path d="M${rx + 8} ${ry}v-44h18v20l-4 4l2 6l-6 4v10z" fill="#d3caa9"/>` +
+			`<path d="M${rx + 22} ${ry}v-44h4v44z" fill="#a39978"/>` +
+			`<path d="${zinnen(rx - 40, ry - 26, 22)}${zinnen(rx + 8, ry - 44, 18)}" fill="#c9bf9e"/>` +
+			`<path d="M${rx - 32} ${ry - 16}v-5h4v5zM${rx + 14} ${ry - 34}v-6h4v6z" fill="#5a503e"/>` +
+			`<path d="M${rx + 17} ${ry - 48}v-12" stroke="#5a503e" stroke-width="1.2"/><path d="M${rx + 17} ${ry - 60}l10 3l-10 3z" fill="#b4521d"/>`;
+		// Felder als Karten-Schraffur
+		let schraffur = '';
+		for (let i = 0; i < 40; i++) {
+			const x = z() * B;
+			const y = vorn(x) + 12 + z() * 40;
+			const l = 30 + z() * 40;
+			for (let k = 0; k < 4; k++) schraffur += `M${r1(x + k * 5)} ${r1(y)}l${r1(l * 0.3)} ${r1(-6)}`;
+		}
+		let waelder = '';
+		for (let x = 60; x < B; x += 140 + z() * 200) {
+			const y = vorn(x) + 3;
+			for (let t = 0; t < 40 + z() * 60; t += 7) {
+				const hh = 7 + z() * 7;
+				waelder += `M${r1(x + t - hh * 0.3)} ${r1(y)}L${r1(x + t)} ${r1(y - hh)}L${r1(x + t + hh * 0.3)} ${r1(y)}Z`;
+			}
+		}
+		const inhalt =
+			flaeche(fern, h, 'url(#a)') +
+			kante(fern, '#ece6cc', 1.6, 0.8) +
+			`<path d="${waelder}" fill="#6f7f5c"/>` +
+			flaeche(vorn, h, 'url(#b)') +
+			`<path d="${schraffur}" stroke="#7f8a62" stroke-width="1" opacity=".55"/>` +
+			kante(vorn, '#c9cfa6', 2, 0.85) +
+			ruine;
+		return svg(h, inhalt, defs);
+	},
+
+	wald() {
+		const h = 260;
+		const kamm = linie(96, [
+			[16, 2, 0.5],
+			[9, 5, 1.9],
+			[4, 11, 2.7]
+		]);
+		const hang = linie(150, [
+			[14, 3, 2.1],
+			[7, 6, 0.6],
+			[3, 13, 1.4]
+		]);
+		const wiese = linie(206, [
+			[11, 2, 1.0],
+			[6, 5, 2.5],
+			[2, 12, 0.3]
+		]);
+		const defs =
+			verlauf('k', '#6f8a64', '#627e58') +
+			verlauf('h', '#9aae7c', '#a9b98a') +
+			verlauf('w', '#c9d2a4', '#bfca98') +
+			verlauf('fluss', '#8fbcc0', '#a9cdd0');
+		const z = zufall(271);
+		const reihe = {};
+		for (let x = 6; x < B; x += 13 + z() * 20) {
+			if (Math.sin((2 * Math.PI * 3 * x) / B + 1.2) < -0.3) continue;
+			fichte(x, kamm(x) + 4, 24 + z() * 22, '#3f5a3a', '#55704c', reihe);
+		}
+		// Fluss quer über den Hang mit Holzbrücke
+		const fo = (x) => hang(x) + 22 + 6 * Math.sin(x / 210);
+		const fu = (x) => fo(x) + 12 + 3 * Math.sin(x / 90);
+		const fluss = `<path d="${pfadBand(fo, fu)}" fill="url(#fluss)"/>`;
+		let wellen = '';
+		for (let x = 10; x < B; x += 26 + z() * 30) wellen += `M${r1(x)} ${r1(fo(x) + 6)}q4 -2 8 0`;
+		const bruecke = (x) => {
+			const y = fo(x);
+			return `<path d="M${x - 30} ${y + 4}q30 -14 60 0" fill="none" stroke="#8a5a2e" stroke-width="5"/><path d="M${x - 30} ${y - 4}q30 -14 60 0" fill="none" stroke="#6e4a2a" stroke-width="2"/><path d="M${x - 22} ${y + 1}v-8M${x} ${y - 4}v-8M${x + 22} ${y + 1}v-8" stroke="#6e4a2a" stroke-width="2"/>`;
+		};
+		// Höhle im Fels
+		const hoehle = (x) => {
+			const y = hang(x) + 18;
+			return `<path d="M${x - 40} ${y}q6 -40 40 -42q34 2 40 42z" fill="#8a8470"/><path d="M${x - 40} ${y}q6 -40 40 -42q10 2 16 8q-30 4 -42 34z" fill="#a39d88"/><path d="M${x - 14} ${y}q2 -20 14 -22q12 2 14 22z" fill="#2a2620"/>`;
+		};
+		const vorn = [];
+		for (let x = 20; x < B - 20; x += 34 + z() * 50) {
+			if (Math.sin((2 * Math.PI * 2 * x) / B + 0.8) < 0) continue;
+			vorn.push({ x, y: hang(x) + 4 + z() * 8, h: 44 + z() * 30, t: z() });
+		}
+		vorn.sort((a, b) => a.y - b.y);
+		let baeume = '';
+		for (const b of vorn)
+			baeume += b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.8, '#4f5f3a', '#66784a', '#a3b072', z) : fichte(b.x, b.y, b.h, '#2f4a30', '#46603f');
+		const inhalt =
+			ausgabe(reihe) +
+			flaeche(kamm, h, 'url(#k)') +
+			kante(kamm, '#a3b48c', 2, 0.8) +
+			flaeche(hang, h, 'url(#h)') +
+			kante(hang, '#c9d4a6', 2, 0.85) +
+			baeume +
+			hoehle(820) +
+			hoehle(2010) +
+			fluss +
+			`<path d="${wellen}" fill="none" stroke="#e6f1f1" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>` +
+			bruecke(480) +
+			bruecke(1420) +
+			flaeche(wiese, h, 'url(#w)') +
+			kante(wiese, '#ece9c8', 2.2, 0.85);
+		return svg(h, inhalt, defs);
+	},
+
+	lager() {
+		const h = 300;
+		const wiese = (x) =>
+			138 + 13 * Math.sin((2 * Math.PI * 2 * x) / B + 2.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 0.6);
+		const vorn = (x) =>
+			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.4) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 1.8);
+		const defs =
+			verlauf('w', '#c3cd9c', '#aab887') +
+			verlauf('v', '#8a9c6c', '#7a8e5f') +
+			verlauf('weg', '#e6d6b0', '#d6c294') +
+			GLUT;
+		const z = zufall(281);
+		const rand = randBaeume(z, wiese, 38, 440, (b) =>
+			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#6f7f52', 0.4) +
+			(b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.85, '#3f4f30', '#56683f', '#8f9f62', z) : fichte(b.x, b.y, b.h, '#2b3a2f', '#3f5a3a'))
+		);
+		// Mauerrest der Ruine mit Bogen und Fackeln
+		const mx = M + 110;
+		const my = 222;
+		let steine = '';
+		for (let y = my - 8; y > my - 90; y -= 10)
+			for (let x = mx + ((y / 10) % 2 ? 0 : 9); x < mx + 150; x += 18) steine += `M${x} ${y}h14`;
+		const mauer =
+			schatten(mx + 80, my + 4, 100, 8, '#6f7f52', 0.45) +
+			`<path d="M${mx} ${my}v-80l14 -8v-10h12v10l16 4v-14h12v18l20 -4v-8h12v12l18 4v8l22 -10v20l14 2v60z" fill="#c9bf9e"/>` +
+			`<path d="M${mx + 128} ${my}v-58l22 -10v20l14 2v46z" fill="#ada384"/>` +
+			`<path d="M${mx + 44} ${my}v-36a22 22 0 0 1 44 0v36z" fill="#3f3a2e"/>` +
+			`<path d="${steine}" stroke="#a39978" stroke-width="1.2" opacity=".7"/>` +
+			`<path d="M${mx + 6} ${my - 30}c10 -10 20 -6 26 -16M${mx + 120} ${my - 20}c8 -14 20 -8 24 -24" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/>` +
+			[mx + 30, mx + 102]
+				.map(
+					(x) =>
+						`<path d="M${x} ${my - 44}v-16" stroke="#5a3b20" stroke-width="3" stroke-linecap="round"/><path d="M${x} ${my - 72}c6 4 6 10 0 12c-6 -2 -6 -8 0 -12z" fill="#e9b949"/><path d="M${x} ${my - 66}c3 2 3 5 0 6c-3 -1 -3 -4 0 -6z" fill="#b4521d"/>`
+				)
+				.join('');
+		// Schatzkiste offen mit Goldmünzen, X auf dem Boden, Spaten und Seil
+		const sx = M - 200;
+		const sy = 240;
+		let muenzen = '';
+		for (let i = 0; i < 9; i++) muenzen += `<circle cx="${r1(sx - 14 + z() * 34)}" cy="${r1(sy - 26 + z() * 8)}" r="3.2" fill="${i % 2 ? '#e9b949' : '#f6d36a'}"/>`;
+		const schatz =
+			`<path d="M${sx - 34} ${sy + 12}l20 -8M${sx - 34} ${sy + 4}l20 8" stroke="#b4521d" stroke-width="4" stroke-linecap="round"/>` +
+			schatten(sx + 8, sy + 2, 32, 4, '#6f7f52', 0.5) +
+			`<path d="M${sx - 16} ${sy}v-20h44v20z" fill="#8a4a1e"/><path d="M${sx - 16} ${sy - 20}h44v4h-44zM${sx - 16} ${sy - 6}h44v3h-44z" fill="#e9b949"/>` +
+			`<path d="M${sx - 16} ${sy - 20}l4 -16h36l4 16z" fill="#a85a26"/><path d="M${sx - 12} ${sy - 36}h36v3h-36z" fill="#e9b949"/>` +
+			muenzen +
+			`<rect x="${sx + 3}" y="${sy - 14}" width="6" height="7" fill="#e9b949"/>` +
+			`<path d="M${sx + 40} ${sy}l18 -42" stroke="#7f5f33" stroke-width="3" stroke-linecap="round"/><path d="M${sx + 36} ${sy + 4}l10 -6l-2 10z" fill="#8f969c"/>` +
+			`<ellipse cx="${sx - 50}" cy="${sy + 2}" rx="12" ry="5" fill="none" stroke="#c9a46a" stroke-width="2.4"/><ellipse cx="${sx - 50}" cy="${sy}" rx="8" ry="3" fill="none" stroke="#c9a46a" stroke-width="2"/>`;
+		// Kind mit Fernrohr auf einem Felsen, Kartenschild
+		const fels1 = fels(M + 300, 236, 2, ['#8a8470', '#a39d88', '#cbc5ae']);
+		const fernrohrKind =
+			stehKind(M + 300, 222, 2.6, '#b4521d', '#3b2a1e', HAUT[0]) +
+			`<path d="M${M + 304} 196l20 -6" stroke="#5a503e" stroke-width="3.4" stroke-linecap="round"/><path d="M${M + 318} 191l8 -2" stroke="#e9b949" stroke-width="4.6" stroke-linecap="round"/>`;
+		const karte =
+			`<path d="M${M - 300} 232v-56" stroke="#6e4a2a" stroke-width="4" stroke-linecap="round"/>` +
+			`<path d="M${M - 326} 176h52v34h-52z" fill="#f2ead6"/><path d="M${M - 326} 176h52v34h-52z" fill="none" stroke="#8a6a44" stroke-width="2"/>` +
+			`<path d="M${M - 318} 200c6 -10 12 2 18 -6s10 -4 16 -10" fill="none" stroke="#b4521d" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M${M - 286} 182l6 6M${M - 280} 182l-6 6" stroke="#b4521d" stroke-width="2"/>`;
+		const inhalt =
+			flaeche(wiese, h, 'url(#w)') +
+			rand +
+			blumen(z, 20, 900, 200, 268, ['#f2ead6', '#e9b949', '#d98a5a']) +
+			mauer +
+			karte +
+			schatz +
+			fels1 +
+			fernrohrKind +
+			stehKind(M - 170, 252, 2.6, '#2e5e4e', '#c9a26a', HAUT[1]) +
+			sitzstamm(FX - 78, FY + 6) +
+			sitzKind(FX - 76, FY - 4, 2.6, 1, '#e9b949', '#3b2a1e', HAUT[2], true) +
+			sitzKind(FX - 54, FY - 4, 2.6, 1, '#2b3a2f', '#6b4a2f', HAUT[0]) +
+			feuer(0.95, ['#8a8470', '#cbc5ae']) +
+			flaeche(vorn, h, 'url(#v)') +
+			kante(vorn, '#b3c290', 2, 0.85) +
+			grasKante(vorn, z, '#66784a');
+		return svg(h, inhalt, defs);
+	},
+
+	licht() {
+		const mx = M + 110;
+		const my = 222;
+		const sx = M - 200;
+		const sy = 240;
+		return lichtSvg(
+			[mx + 30, mx + 102]
+				.map((x) => schein(x, my - 66, 40) + `<path d="M${x} ${my - 72}c6 4 6 10 0 12c-6 -2 -6 -8 0 -12z" fill="#fff3c4"/>`)
+				.join('') + schein(sx + 6, sy - 26, 30)
+		);
+	},
+
+	boden: () =>
+		boden(
+			{
+				erde: ['#45351f', '#64502e', '#82693e', '#9e8452'],
+				narbe: '#66784a',
+				narbeKante: '#7f5f33',
+				wurzel: '#d6c294',
+				stein: [
+					['#d6c294', '#ece0bf'],
+					['#b8a274', '#d6c294'],
+					['#8a7450', '#a38c62']
+				]
+			},
+			291
+		),
+
+	wiese: { oben: '#c8d2a2', mitte: '#bbc794', unten: '#aebb88', licht: 'rgba(236, 228, 186, 0.65)' }
+};
+
+/* ════════════════════════════ SONNENWIESE: bunte Blumenwiese ════════════════════════════ */
+const wiese = {
+	huegel() {
+		const h = 200;
+		const fern = linie(76, [
+			[18, 2, 2.0],
+			[10, 4, 0.7],
+			[3, 9, 1.6]
+		]);
+		const vorn = linie(114, [
+			[16, 2, 0.9],
+			[10, 5, 2.4],
+			[3, 11, 0.2]
+		]);
+		const defs = verlauf('a', '#cfe6c4', '#c2dfb6') + verlauf('b', '#a8d68f', '#98cc80');
+		const z = zufall(301);
+		// Heißluftballon (Streifen pink/gelb) über den Hügeln
+		const ballon = (x, y, s, a, b) =>
+			`<path d="M${x} ${y - 30 * s}c${18 * s} 0 ${26 * s} ${12 * s} ${26 * s} ${26 * s}c0 ${14 * s} ${-14 * s} ${24 * s} ${-20 * s} ${32 * s}h${-12 * s}c${-6 * s} ${-8 * s} ${-20 * s} ${-18 * s} ${-20 * s} ${-32 * s}c0 ${-14 * s} ${8 * s} ${-26 * s} ${26 * s} ${-26 * s}z" fill="${a}"/>` +
+			`<path d="M${x} ${y - 30 * s}c${6 * s} 0 ${9 * s} ${12 * s} ${9 * s} ${26 * s}c0 ${14 * s} ${-3 * s} ${24 * s} ${-3 * s} ${32 * s}h${-12 * s}c0 ${-8 * s} ${-3 * s} ${-18 * s} ${-3 * s} ${-32 * s}c0 ${-14 * s} ${3 * s} ${-26 * s} ${9 * s} ${-26 * s}z" fill="${b}"/>` +
+			`<path d="M${x - 6 * s} ${y + 2 * s}l${2 * s} ${8 * s}M${x + 6 * s} ${y + 2 * s}l${-2 * s} ${8 * s}" stroke="#6e5232" stroke-width="1"/>` +
+			`<path d="M${x - 5 * s} ${y + 10 * s}h${10 * s}v${7 * s}h${-10 * s}z" fill="#a8814f"/>`;
+		// Kleine Höfe mit bunten Dächern
+		let hoefe = '';
+		for (let i = 0; i < 22; i++) {
+			const x = z() * B;
+			const y = vorn(x) + 4;
+			hoefe += `<path d="M${r1(x)} ${r1(y)}v-6h11v6z" fill="#fff8ec"/><path d="M${r1(x - 1)} ${r1(y - 6)}l6.5 -4l6.5 4z" fill="${['#d63d72', '#ffb020', '#7a4bc0'][i % 3]}"/>`;
+		}
+		// Bunte Feldstreifen
+		let streifen = '';
+		for (let i = 0; i < 30; i++) {
+			const x = z() * B;
+			const y = vorn(x) + 14 + z() * 36;
+			streifen += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(7 + z() * 5)}h${r1(-46)}z" fill="${['#ffe27a', '#f6b6cf', '#c9a8ef', '#bfe6a8'][i % 4]}" opacity=".85"/>`;
+		}
+		const inhalt =
+			flaeche(fern, h, 'url(#a)') +
+			kante(fern, '#eaf5e2', 1.6, 0.8) +
+			ballon(520, 60, 1.2, '#d63d72', '#ffd23f') +
+			ballon(1780, 40, 0.8, '#7a4bc0', '#ffb020') +
+			flaeche(vorn, h, 'url(#b)') +
+			streifen +
+			hoefe +
+			kante(vorn, '#d6efc6', 2, 0.9);
+		return svg(h, inhalt, defs);
+	},
+
+	wald() {
+		const h = 260;
+		const kamm = linie(104, [
+			[14, 2, 1.8],
+			[8, 5, 0.3],
+			[3, 11, 2.5]
+		]);
+		const hang = linie(156, [
+			[12, 3, 0.6],
+			[7, 6, 2.0],
+			[3, 13, 1.1]
+		]);
+		const wiese = linie(208, [
+			[10, 2, 2.6],
+			[5, 5, 1.2],
+			[2, 12, 0.5]
+		]);
+		const defs = verlauf('k', '#8fca86', '#80c078') + verlauf('h', '#b2dc96', '#bfe2a2') + verlauf('w', '#d2ecb4', '#c6e6a8');
+		const z = zufall(311);
+		// Runde, bunte Bäume (Laubbäume in sattem Grün, einige blühend)
+		let baeume = '';
+		for (let x = 10; x < B; x += 24 + z() * 30) {
+			const bluehend = z() < 0.25;
+			baeume += bluehend
+				? laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#d06a9a', '#e88ab4', '#fbd0e2', z)
+				: laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#3f9a5a', '#5ab26a', '#9ad88a', z);
+		}
+		// Sonnenblumenreihe auf dem Hang
+		let sonnen = '';
+		for (let x = 30; x < B; x += 18 + z() * 26) {
+			if (Math.sin((2 * Math.PI * 4 * x) / B + 0.5) < 0.2) continue;
+			const y = hang(x) + 20 + z() * 8;
+			const hh = 22 + z() * 12;
+			sonnen += `<path d="M${r1(x)} ${r1(y)}v${r1(-hh)}" stroke="#4f8a3a" stroke-width="2"/><path d="M${r1(x)} ${r1(y - hh * 0.5)}q-6 -2 -8 -6q6 0 8 4z" fill="#5a9a42"/>`;
+			for (let k = 0; k < 8; k++) {
+				const w = (k / 8) * Math.PI * 2;
+				sonnen += `<ellipse cx="${r1(x + Math.cos(w) * 5)}" cy="${r1(y - hh + Math.sin(w) * 5)}" rx="3.4" ry="1.8" transform="rotate(${r1((w * 180) / Math.PI)} ${r1(x + Math.cos(w) * 5)} ${r1(y - hh + Math.sin(w) * 5)})" fill="#ffd23f"/>`;
+			}
+			sonnen += `<circle cx="${r1(x)}" cy="${r1(y - hh)}" r="3.6" fill="#7a4a1e"/>`;
+		}
+		const inhalt =
+			baeume +
+			flaeche(kamm, h, 'url(#k)') +
+			kante(kamm, '#c2e6b4', 2, 0.85) +
+			flaeche(hang, h, 'url(#h)') +
+			kante(hang, '#e0f2cc', 2, 0.9) +
+			sonnen +
+			flaeche(wiese, h, 'url(#w)') +
+			kante(wiese, '#eef8de', 2.2, 0.9);
+		return svg(h, inhalt, defs);
+	},
+
+	lager() {
+		const h = 300;
+		const wiese = (x) =>
+			142 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 1.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.8);
+		const vorn = (x) =>
+			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.5) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.7);
+		const defs = verlauf('w', '#cdeaa8', '#b6dd94') + verlauf('v', '#94cc7a', '#80bf6a') + GLUT;
+		const z = zufall(321);
+		const rand = randBaeume(z, wiese, 46, 430, (b) =>
+			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#7fb860', 0.4) +
+			`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#7a5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
+			(b.t < 0.3
+				? laubbaum(b.x, b.y - b.h * 0.04, b.h, '#c0507e', '#e07aa6', '#fbc9dc', z)
+				: laubbaum(b.x, b.y - b.h * 0.04, b.h, '#2f8a4e', '#48a85e', '#8fd47e', z))
+		);
+		// Großer Baum mit Schaukel und Lampionkette
+		const bx = M + 190;
+		const by = 232;
+		const baum =
+			schatten(bx + 40, by + 4, 120, 9, '#7fb860', 0.45) +
+			`<path d="M${bx - 14} ${by}c4 -40 2 -80 6 -120h18c4 40 2 80 6 120z" fill="#8a5a36"/>` +
+			laubbaum(bx, by - 70, 170, '#2f8a4e', '#48a85e', '#8fd47e', z) +
+			`<path d="M${bx + 6} ${by - 104}h76" stroke="#7a4a2a" stroke-width="8" stroke-linecap="round"/>` +
+			`<path d="M${bx + 52} ${by - 104}V${by - 30}M${bx + 72} ${by - 104}V${by - 30}" stroke="#f2e6d0" stroke-width="1.6"/>` +
+			`<path d="M${bx + 46} ${by - 30}h32v5h-32z" fill="#d63d72"/>` +
+			sitzKind(bx + 62, by - 30, 2.4, -1, '#ffd23f', '#3b2a1e', HAUT[0]);
+		const lampions = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y, i) =>
+			`<path d="M${r1(x)} ${r1(y)}v4" stroke="#6e5232" stroke-width="1"/><ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="6" ry="7" fill="${['#d63d72', '#ffd23f', '#7a4bc0', '#ff8a3d'][i % 4]}"/><path d="M${r1(x - 6)} ${r1(y + 10)}h12" stroke="#fff" stroke-width=".8" opacity=".6"/>`
+		);
+		const pfosten = `<path d="M${M - 120} 236V146" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>`;
+		// Picknickdecke kariert mit Korb, Ball
+		const dx = M - 300;
+		const dy = 244;
+		let karo = '';
+		for (let i = 0; i < 6; i++) karo += `M${dx + 10 + i * 14} ${dy - 14}l-10 22M${dx - 2 + i * 2} ${dy - 10 + i * 3}h84`;
+		const decke =
+			`<path d="M${dx + 6} ${dy - 16}h84l-8 26h-90z" fill="#fbe0ea"/>` +
+			`<path d="${karo}" stroke="#d63d72" stroke-width="2.4" opacity=".55"/>` +
+			`<path d="M${dx + 54} ${dy - 12}h22l-2 12h-18z" fill="#c9a26a"/><path d="M${dx + 56} ${dy - 12}q9 -12 18 0" fill="none" stroke="#8a6440" stroke-width="2"/>` +
+			`<circle cx="${dx + 30}" cy="${dy - 4}" r="4" fill="#ff8a3d"/><circle cx="${dx + 40}" cy="${dy - 2}" r="4" fill="#e2483a"/>` +
+			`<circle cx="${M - 160}" cy="252" r="9" fill="#ffffff"/><path d="M${M - 169} 252a9 9 0 0 0 18 0" fill="#7a4bc0"/><path d="M${M - 160} 243v18" stroke="#ffd23f" stroke-width="2.4"/>`;
+		// Drachen am Himmel mit Kind
+		const kx = M - 230;
+		const drachen =
+			`<path d="M${kx + 6} 210Q${kx + 60} 140 ${kx + 120} 40" fill="none" stroke="#6e5232" stroke-width="1" opacity=".7"/>` +
+			`<path d="M${kx + 120} 18l16 22l-16 28l-16 -28z" fill="#ffd23f"/><path d="M${kx + 120} 18l16 22h-32z" fill="#d63d72"/><path d="M${kx + 120} 18v50M${kx + 104} 40h32" stroke="#7a4bc0" stroke-width="1.2"/>` +
+			`<path d="M${kx + 120} 68q-6 10 2 18t0 18" fill="none" stroke="#7a4bc0" stroke-width="1.2"/><path d="M${kx + 118} 78l-5 3l5 3zM${kx + 122} 94l5 3l-5 3z" fill="#ff8a3d"/>` +
+			stehKind(kx, 230, 2.6, '#7a4bc0', '#c9a26a', HAUT[1]);
+		// Viele Blumen: Tulpen und Margeriten
+		let tulpen = '';
+		for (let i = 0; i < 46; i++) {
+			const x = M - 520 + z() * 1040;
+			const y = 206 + z() * 54;
+			if (Math.abs(x - FX) < 50 && Math.abs(y - FY) < 24) continue;
+			const f = ['#d63d72', '#ffd23f', '#ff8a3d', '#7a4bc0', '#ffffff'][i % 5];
+			tulpen += `<path d="M${r1(x)} ${r1(y)}v-8" stroke="#4f9a3a" stroke-width="1.4"/><path d="M${r1(x - 3)} ${r1(y - 8)}v-4l1.5 2l1.5 -3l1.5 3l1.5 -2v4a3 3 0 0 1 -6 0z" fill="${f}"/>`;
+		}
+		const inhalt =
+			flaeche(wiese, h, 'url(#w)') +
+			rand +
+			blumen(z, 40, 1040, 196, 268, ['#ffffff', '#ffd23f', '#f6b6cf', '#c9a8ef']) +
+			drachen +
+			decke +
+			pfosten +
+			baum +
+			lampions.svg +
+			tulpen +
+			schmetterling(M - 60, 196, '#ff8a3d') +
+			schmetterling(M + 80, 210, '#7a4bc0') +
+			schmetterling(M - 360, 206, '#d63d72') +
+			sitzstamm(FX + 30, FY + 6) +
+			sitzKind(FX + 34, FY - 4, 2.6, -1, '#d63d72', '#3b2a1e', HAUT[2], true) +
+			sitzKind(FX + 56, FY - 4, 2.6, -1, '#ff8a3d', '#c9a26a', HAUT[0]) +
+			feuer(0.85, ['#c9b49a', '#efe2cc']) +
+			flaeche(vorn, h, 'url(#v)') +
+			kante(vorn, '#bfe8a6', 2, 0.9) +
+			grasKante(vorn, z, '#5fa04a');
+		return svg(h, inhalt, defs);
+	},
+
+	licht() {
+		const bx = M + 190;
+		const by = 232;
+		let s = '';
+		const k = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y) => schein(x, y + 10, 18) + `<ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="4" ry="5" fill="#fff3c4" opacity=".85"/>`);
+		s += k.svg.replace(/<path d="M[^"]*Q[^"]*" fill="none"[^>]*\/>/, '');
+		return lichtSvg(s);
+	},
+
+	boden: () =>
+		boden(
+			{
+				erde: ['#5a3a24', '#7a5232', '#9a6c44', '#b88a5a'],
+				narbe: '#6aae52',
+				narbeKante: '#8a5a36',
+				wurzel: '#e2c49a',
+				stein: [
+					['#f2d7a8', '#fbe9c8'],
+					['#e0b98a', '#f2d7a8'],
+					['#b88a5a', '#d2a476']
+				]
+			},
+			331
+		),
+
+	wiese: { oben: '#d2ecb0', mitte: '#c2e49e', unten: '#b4dc90', licht: 'rgba(255, 240, 190, 0.6)' }
+};
+
+const WELTEN = { alm, zelt, hofkirchen, klar, bento, kirchenjahr, abenteuer, wiese };
 const liste = gewaehlt.length ? gewaehlt : Object.keys(WELTEN);
 const farben = {};
 for (const id of liste) {
