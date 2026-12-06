@@ -8,6 +8,7 @@ import {
 	naechsteTermine,
 	offeneStempel,
 	passPlaetze,
+	seitAngaben,
 	stempelFuer
 } from './ausweis.ts';
 
@@ -136,5 +137,31 @@ describe('Ausweis: Dabei seit', () => {
 		expect(dabeiSeitVon(undefined, ['2026-10-03', '2026-02-01'], '2026-12-06')).toBe('2026-02-01');
 		expect(dabeiSeitVon(undefined, [], '2026-12-06')).toBe('2026-09-01');
 		expect(dabeiSeitVon(undefined, [], '2027-03-01')).toBe('2026-09-01');
+	});
+});
+
+describe('Ausweis: Jungschar seit und Minis seit getrennt', () => {
+	it('Gruppe und Minis: beide Daten', () => {
+		expect(
+			seitAngaben(['fuechse', 'minis'], '2026-09-26', '2026-04-12T08:00', [], '2026-12-06')
+		).toEqual({ jungschar: '2026-09-26', minis: '2026-04-12' });
+	});
+	it('nur Gruppe: nur Jungschar', () => {
+		expect(seitAngaben(['fuechse'], '2025-09-20', undefined, [], '2026-12-06')).toEqual({
+			jungschar: '2025-09-20',
+			minis: undefined
+		});
+	});
+	it('nur Minis: nur Minis, Rückfall Start des Jungscharjahrs', () => {
+		expect(seitAngaben(['minis'], undefined, undefined, [], '2026-12-06')).toEqual({
+			jungschar: undefined,
+			minis: '2026-09-01'
+		});
+	});
+	it('ohne Gruppe: Jungschar mit Rückfall', () => {
+		expect(seitAngaben([], undefined, undefined, ['2026-02-01'], '2026-12-06')).toEqual({
+			jungschar: '2026-02-01',
+			minis: undefined
+		});
 	});
 });

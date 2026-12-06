@@ -9,11 +9,11 @@
 	import KindAusweis from '#lib/components/meinkind/KindAusweis.svelte';
 	import {
 		eigeneKinder,
-		eingetragenSeit,
 		familie,
 		kinderFuerAnzeige,
 		meineKinder,
 		meineRechteFuer,
+		seitFuer,
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
@@ -22,7 +22,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { tagPlus } from '#lib/leitung.ts';
-	import { dabeiSeitVon, naechsteTermine, stempelFuer } from '#lib/meinkind/ausweis.ts';
+	import { naechsteTermine, stempelFuer } from '#lib/meinkind/ausweis.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { alterAm, datumText } from '#lib/verwaltung/stammblatt.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
@@ -64,8 +64,8 @@
 		const pass = passVon(kind.id);
 		return {
 			pass,
-			seit: dabeiSeitVon(
-				eingetragenSeit(kind.id),
+			seit: seitFuer(
+				kind.id,
 				pass.map((a) => a.datum),
 				heute
 			),

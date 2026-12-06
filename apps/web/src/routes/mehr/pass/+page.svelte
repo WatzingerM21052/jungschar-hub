@@ -3,7 +3,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
-	import { eingetragenSeit, familie } from '#lib/demo/familie.svelte.ts';
+	import { eingetragenSeit, familie, seitFuer } from '#lib/demo/familie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -104,6 +104,11 @@
 					kind={kind.vorname}
 					kindId={kind.id}
 					seit={seit(kind.id, abzeichen)}
+					angaben={seitFuer(
+						kind.id,
+						abzeichen.map((a) => a.datum),
+						tagSchluessel(new Date())
+					)}
 					{abzeichen}
 				/>
 			{:else}

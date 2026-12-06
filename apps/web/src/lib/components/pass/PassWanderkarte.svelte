@@ -6,6 +6,7 @@
 	import PassDeko from '#lib/components/pass/PassDeko.svelte';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import type { SeitAngaben } from '#lib/meinkind/ausweis.ts';
 	import {
 		JAHRESZEITEN,
 		JZ_NAME,
@@ -36,8 +37,26 @@
 		kind,
 		kindId,
 		seit,
+		angaben,
 		abzeichen
-	}: { kind: string; kindId: string; seit: string; abzeichen: PassAbzeichen[] } = $props();
+	}: {
+		kind: string;
+		kindId: string;
+		/** Anfang des Wegs (JJJJ-MM-TT): der frühere Beitritt. */
+		seit: string;
+		/** Jungschar und Minis getrennt für den Satz im Kopf (User 6.12.). */
+		angaben: SeitAngaben;
+		abzeichen: PassAbzeichen[];
+	} = $props();
+	const seitSatz = $derived(
+		[
+			angaben.jungschar && `Bei der Jungschar seit ${monatJahr(angaben.jungschar)}`,
+			angaben.minis && `bei den Minis seit ${monatJahr(angaben.minis)}`
+		]
+			.filter(Boolean)
+			.join(', ')
+			.replace(/^b/, 'B') || `Dabei seit ${monatJahr(seit)}`
+	);
 
 	const uid = $props.id();
 	const titelId = `pass-${uid}`;
@@ -193,7 +212,7 @@
 	<header class="kopf">
 		<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
 		<p>
-			Dabei seit {monatJahr(seit)}.
+			{seitSatz}.
 			{#if abzeichen.length}Tippe auf ein Abzeichen und sieh, woran es erinnert.{:else}Das erste
 				Abzeichen wartet schon auf das nächste Erlebnis.{/if}
 		</p>
