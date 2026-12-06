@@ -10,9 +10,9 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 
 **Branches und PRs:**
 
-- **`main` = live** (8a0b41f, #171 Paket 7). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
-- **PR #172** `feat/landschaft-start`: Startseite wieder mit der gezeichneten Landschaft samt Tageszeit (die neueren Varianten wirkten flacher, Vergleichsseite entfernt).
-- **Branch `feat/meine-kinder-ausweis`** (lokal, noch kein PR): Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen im selben Aussehen (Zeitleiste + Kopfband, „Noch zu besetzen“ nur Leitung), Reiter „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt (`docs/archiv/`), Sicherheits-Paket in §5, Nacht-Durchsicht 6.12. (Blättern in Spielesammlung, Archiv, Fundbüro, Neuigkeiten und Protokoll; „Als Nächstes“ ohne fremde Extra-Dienste; „Dabei seit“ inkl. Mini seit; Lesbarkeit Bildband Anmeldungen).
+- **`main` = live** (9d6c413, #172 Start-Landschaft). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
+- **#172 gemergt 6.12.** (9d6c413): Startseite wieder mit der gezeichneten Landschaft samt Tageszeit.
+- **PR #173** `feat/meine-kinder-ausweis`: Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen im selben Aussehen (Zeitleiste + Kopfband, „Noch zu besetzen“ nur Leitung), Reiter „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt (`docs/archiv/`), Sicherheits-Paket in §5, Nacht-Durchsicht 6.12. (Blättern in Spielesammlung, Archiv, Fundbüro, Neuigkeiten und Protokoll; „Als Nächstes“ ohne fremde Extra-Dienste; „Dabei seit“ inkl. Mini seit; Lesbarkeit Bildband Anmeldungen).
 - **Dependabot:** #160 (DOMPurify), #161 (ws, wrangler), #162 (Sammel-Update, CI rot) offen.
 
 **Was zuletzt fertig wurde:** Designplan, Wunschliste 30.11., Struktur-Audit, Paket 7 (professionelleres Design), Paket 8 (Landschaften nach Tageszeit) und der Beginn von Paket 9, Einzelheiten im [Verlauf](archiv/verlauf/designplan-bis-paket-9.md).
