@@ -64,6 +64,12 @@ describe('Aktionen-Seite', () => {
 				[...container.querySelectorAll('.ticket')].every((k) => k.classList.contains('beendet'))
 			)
 			.toBe(true);
+		// Nach Anmeldeschluss das Ergebnis statt „frei“ (User 6.12.).
+		for (const k of container.querySelectorAll('.ticket.beendet')) {
+			const text = k.querySelector('.plaetze .frei')?.textContent ?? '';
+			expect(text).not.toContain('frei');
+			expect(text).toMatch(/\d+ von \d+/);
+		}
 	});
 
 	it('Familien können nach eigenen Anmeldungen filtern', async () => {

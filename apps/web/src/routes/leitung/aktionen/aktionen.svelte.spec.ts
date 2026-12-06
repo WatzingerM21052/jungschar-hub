@@ -195,6 +195,22 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		await d.getByLabelText('Namen durchsuchen').fill('gibt es nicht');
 		await expect.element(d.getByText('Niemand passt.')).toBeVisible();
 	});
+
+	it('Sortieren: Standard Anmeldung, dann nach Gruppe oder Name (User 6.12.)', async () => {
+		await mitAllen();
+		const gruppenText = () => zeilen().map((z) => z.querySelector('.marke')?.textContent ?? '');
+		const namenText = () => zeilen().map((z) => z.querySelector('.name')?.textContent ?? '');
+		// Standard: Reihenfolge der Anmeldung.
+		expect(namenText()[0]).toContain(liste[0].vorname);
+		const sortierung = page.getByRole('combobox', { name: 'Sortieren' });
+		await sortierung.selectOptions('Nach Gruppe');
+		await expect
+			.poll(gruppenText)
+			.toEqual([...gruppenText()].sort((a, b) => a.localeCompare(b, 'de')));
+		await sortierung.selectOptions('Nach Name');
+		await expect.poll(namenText).toEqual([...namenText()].sort((a, b) => a.localeCompare(b, 'de')));
+		expect(zeilen()).toHaveLength(liste.length);
+	});
 });
 
 describe('Blättern mit Seite eingeben (User 5.12.)', () => {

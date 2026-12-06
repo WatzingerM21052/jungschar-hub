@@ -188,13 +188,21 @@
 						{#if dabei}
 							<span class="dabei"><Icon name="circle-check" groesse={16} />{dabei}</span>
 						{/if}
-						<div class="plaetze" class:knapp={frei > 0 && frei <= 5}>
+						<!--
+							Nach Anmeldeschluss (User 6.12.) das Ergebnis statt „frei“: „frei“
+							klänge, als könnte man sich noch anmelden.
+						-->
+						<div class="plaetze" class:knapp={status !== 'geschlossen' && frei > 0 && frei <= 5}>
 							<span class="frei"
-								>{frei === 0
-									? 'Ausgebucht'
-									: frei <= 5
-										? `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`
-										: `${frei} Plätze frei`}</span
+								>{status === 'geschlossen'
+									? frei === 0
+										? `Ausgebucht · ${aktion.angemeldet} von ${aktion.plaetze}`
+										: `${aktion.angemeldet} von ${aktion.plaetze} dabei`
+									: frei === 0
+										? 'Ausgebucht'
+										: frei <= 5
+											? `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`
+											: `${frei} Plätze frei`}</span
 							>
 							<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
 						</div>

@@ -138,6 +138,30 @@ export function naechsteTermine(
 		.slice(0, anzahl);
 }
 
+/** Beitritt getrennt nach Jungschar-Gruppe und Minis (JJJJ-MM-TT). */
+export type SeitAngaben = { jungschar?: string; minis?: string };
+
+/**
+ * „Jungschar seit“ und „Minis seit“ getrennt (User 6.12.: bei beidem genau
+ * wissen). Jungschar gilt für jede Gruppe außer den Minis (und für Kinder
+ * ohne Gruppe), mit dem Rückfall von {@link dabeiSeitVon}. Minis: erster
+ * Dienst oder Ende der Vorbereitung, sonst Start des Jungscharjahrs.
+ */
+export function seitAngaben(
+	gruppen: readonly string[],
+	eingetragen: string | undefined,
+	miniSeit: string | undefined,
+	abzeichenDaten: readonly string[],
+	stichtag: string
+): SeitAngaben {
+	const istMini = gruppen.includes('minis');
+	const inGruppe = !istMini || gruppen.some((g) => g !== 'minis');
+	return {
+		jungschar: inGruppe ? dabeiSeitVon(eingetragen, abzeichenDaten, stichtag) : undefined,
+		minis: istMini ? (miniSeit?.slice(0, 10) ?? dabeiSeitVon(undefined, [], stichtag)) : undefined
+	};
+}
+
 /** Szene im Ausweis: Minis bei der Kirche, alle anderen Gruppen im Wald mit Zelt. */
 export function ausweisSzene(gruppen: readonly string[]): 'kirche' | 'wald' {
 	return gruppen.includes('minis') ? 'kirche' : 'wald';

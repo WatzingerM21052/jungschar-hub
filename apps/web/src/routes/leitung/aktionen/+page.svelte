@@ -155,10 +155,23 @@
 				(!gruppeFilter || k.gruppe === gruppeFilter)
 		)
 	);
+	/*
+	 * Sortieren (User 6.12.): Standard bleibt die Anmelde-Reihenfolge, weil
+	 * sie zeigt, wer von der Warteliste nachrückt. Nach Gruppe bleibt innerhalb
+	 * der Gruppe die Anmelde-Reihenfolge (stabile Sortierung).
+	 */
+	type Sortierung = 'anmeldung' | 'gruppe' | 'name';
+	let sortierung = $state<Sortierung>('anmeldung');
+	const sortiert = $derived.by(() => {
+		if (sortierung === 'anmeldung') return gefiltert;
+		const nach = (k: (typeof gefiltert)[number]) =>
+			sortierung === 'gruppe' ? gruppenMarke(k.gruppe) : (namen.get(k.id) ?? '');
+		return [...gefiltert].sort((a, b) => nach(a).localeCompare(nach(b), 'de'));
+	});
 	const treffer = $derived.by(() => {
 		const q = klein(suche);
-		if (!q) return gefiltert;
-		return gefiltert.filter((k) =>
+		if (!q) return sortiert;
+		return sortiert.filter((k) =>
 			[k.vorname, k.nachname, `${k.vorname} ${k.nachname}`, gruppenMarke(k.gruppe)].some((t) =>
 				klein(t).includes(q)
 			)
@@ -172,6 +185,7 @@
 		void suche;
 		void platzFilter;
 		void gruppeFilter;
+		void sortierung;
 		return 0;
 	});
 	const zeilen = $derived(
@@ -392,6 +406,16 @@
 							<select bind:value={gruppeFilter}>
 								<option value="">Alle Gruppen</option>
 								{#each gruppen as g (g)}<option value={g}>{gruppenMarke(g)}</option>{/each}
+							</select>
+						</label>
+					{/if}
+					{#if liste.length > 1}
+						<label class="gruppe-wahl">
+							<span class="unsichtbar">Sortieren</span>
+							<select bind:value={sortierung}>
+								<option value="anmeldung">Nach Anmeldung</option>
+								<option value="gruppe">Nach Gruppe</option>
+								<option value="name">Nach Name</option>
 							</select>
 						</label>
 					{/if}
@@ -896,6 +920,15 @@
 		background: var(--navigation);
 		border-color: var(--navigation);
 		color: #fff;
+	}
+	/* Gruppe und Sortieren am Handy nebeneinander statt untereinander. */
+	@media (max-width: 599px) {
+		.gruppe-wahl {
+			flex: 1 1 8em;
+		}
+		.gruppe-wahl select {
+			width: 100%;
+		}
 	}
 	.gruppe-wahl select {
 		min-height: 40px;

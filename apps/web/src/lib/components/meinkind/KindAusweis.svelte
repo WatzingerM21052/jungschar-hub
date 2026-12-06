@@ -4,12 +4,19 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import AusweisSzene from '#lib/components/meinkind/AusweisSzene.svelte';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
-	import { ausweisSzene, offeneStempel, passPlaetze, type Stempel } from '#lib/meinkind/ausweis.ts';
+	import {
+		ausweisSzene,
+		offeneStempel,
+		passPlaetze,
+		type SeitAngaben,
+		type Stempel
+	} from '#lib/meinkind/ausweis.ts';
 
 	/*
 	 * Jungschar-Ausweis eines Kindes auf „Meine Kinder“ (Entwurf 6.12., „Kombi
 	 * C4 + C5“). Links die Gruppenszene, die weich ins Papier ausläuft, mit
-	 * Initiale und Gruppe. In der Mitte Name, Alter, „Dabei seit“, die
+	 * Initiale und Gruppe. In der Mitte Name, Alter, „Jungschar seit“ und
+	 * „Minis seit“ (getrennt, User 6.12.), die
 	 * Pass-Reihe und die nächsten zwei Termine, rechts die drei Stempel. Am
 	 * Handy (schmaler Container) übereinander, die Stempel als drei Kacheln.
 	 *
@@ -40,8 +47,8 @@
 		/** Gruppen-IDs, wählen die Szene. */
 		gruppen: string[];
 		alter?: number;
-		/** JJJJ-MM-TT */
-		seit: string;
+		/** Beitritt Jungschar und Minis, je JJJJ-MM-TT. */
+		seit: SeitAngaben;
 		abzeichen: Abzeichen[];
 		termine: KalenderTermin[];
 		/** `null`: entscheidet selbst (volljährig mit eigenem Konto). */
@@ -69,7 +76,7 @@
 		'Dez.'
 	];
 	const TAGE = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA'];
-	const seitText = $derived(`${MONATE[Number(seit.slice(5, 7)) - 1]} ${seit.slice(0, 4)}`);
+	const monat = (iso: string) => `${MONATE[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 	function tagText(start: string): string {
 		const [j, m, t] = start.slice(0, 10).split('-').map(Number);
 		return `${TAGE[new Date(j, m - 1, t).getDay()]} ${t}.`;
@@ -99,10 +106,18 @@
 						<dd>{alter} Jahre</dd>
 					</div>
 				{/if}
-				<div>
-					<dt class="eti">Dabei seit</dt>
-					<dd>{seitText}</dd>
-				</div>
+				{#if seit.jungschar}
+					<div>
+						<dt class="eti">Jungschar seit</dt>
+						<dd>{monat(seit.jungschar)}</dd>
+					</div>
+				{/if}
+				{#if seit.minis}
+					<div>
+						<dt class="eti">Minis seit</dt>
+						<dd>{monat(seit.minis)}</dd>
+					</div>
+				{/if}
 				<div>
 					<dt class="eti">Abzeichen</dt>
 					<dd>{abzeichen.length} im Pass</dd>
@@ -293,9 +308,10 @@
 		text-decoration: underline;
 		text-underline-offset: 4px;
 	}
+	/* Drei oder vier Angaben (Minis seit nur bei Minis): füllen die Zeile. */
 	.felder {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
 		gap: var(--abstand-3);
 		margin: 0;
 	}

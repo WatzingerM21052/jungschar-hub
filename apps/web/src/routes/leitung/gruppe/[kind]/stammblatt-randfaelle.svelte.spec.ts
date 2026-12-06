@@ -46,8 +46,13 @@ describe('Stammblatt: Kind ohne Gruppe und ohne Geburtsdatum', () => {
 
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Ben Huber');
 		expect(document.querySelector('nav[aria-label^="Kinder der Gruppe"]')).toBeNull();
-		await expect.element(page.getByText('Jungschar-Ausweis · ohne Gruppe')).toBeVisible();
-		// Ben hat keinen Rufname und (hier) kein Alter: die Zusatzzeile fehlt ganz.
-		expect(document.querySelector('.ausweis .zusatz')).toBeNull();
+		const kennung = document.querySelector('.ausweis .kennung');
+		expect(kennung?.textContent).toContain('ohne Gruppe');
+		// Ohne Alter fehlt das Feld ganz; ohne Gruppe zählt „Jungschar seit“.
+		const etiketten = [...document.querySelectorAll('.ausweis .felder dt')].map(
+			(d) => d.textContent
+		);
+		expect(etiketten).not.toContain('Alter');
+		expect(etiketten).toContain('Jungschar seit');
 	});
 });

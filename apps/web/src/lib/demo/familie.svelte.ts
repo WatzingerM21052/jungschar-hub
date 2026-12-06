@@ -11,6 +11,7 @@ import { elternKontoVon } from '../verwaltung/doppelrolle';
 import { dientBei, wochenBeginn } from '../minis/dienstwochen';
 import { miniSeit } from '../minis/verlauf';
 import { dabeiSeit } from './gruppen';
+import { seitAngaben, type SeitAngaben } from '../meinkind/ausweis';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
@@ -212,4 +213,26 @@ export function eingetragenSeit(kindId: string): string | undefined {
 		.filter((d): d is string => !!d)
 		.map((d) => d.slice(0, 10))
 		.sort()[0];
+}
+
+/**
+ * „Jungschar seit“ und „Minis seit“ eines Kindes für Ausweis und
+ * Abenteuer-Pass (User 6.12.: getrennt statt eines gemeinsamen Datums).
+ */
+export function seitFuer(
+	kindId: string,
+	abzeichenDaten: readonly string[],
+	stichtag: string
+): SeitAngaben {
+	const kind = demo.kinder.find((k) => k.id === kindId);
+	const gruppen = kind?.gruppen ?? [];
+	return seitAngaben(
+		gruppen,
+		dabeiSeit[kindId],
+		gruppen.includes('minis')
+			? miniSeit(kindId, demo.dienstwochen, demo.minisMerkmalVerlauf)
+			: undefined,
+		abzeichenDaten,
+		stichtag
+	);
 }

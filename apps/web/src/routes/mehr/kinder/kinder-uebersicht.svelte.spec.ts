@@ -56,6 +56,26 @@ describe('Übersicht „Meine Kinder“', () => {
 		expect(link?.classList.contains('dringend')).toBe(true);
 	});
 
+	it('„Jungschar seit“ und „Minis seit“ getrennt (User 6.12.)', async () => {
+		demo.rolle = 'eltern';
+		demo.kontoId = 'k-familie-berger';
+
+		await render(Seite, {} as never);
+
+		const felder = (name: string) =>
+			[...ausweis(name)!.querySelectorAll('.felder > div')].map((d) =>
+				[d.querySelector('dt')?.textContent, d.querySelector('dd')?.textContent].join(': ')
+			);
+		// Jonas ist bei den Füchsen (seit Sep. 2026) und seit April Mini.
+		expect(felder('Jonas Berger')).toEqual(
+			expect.arrayContaining(['Jungschar seit: Sep. 2026', 'Minis seit: Apr. 2026'])
+		);
+		// Lena ist nur bei den Füchsen: kein „Minis seit“.
+		const lena = felder('Lena Berger');
+		expect(lena).toContain('Jungschar seit: Sep. 2025');
+		expect(lena.some((f) => f.startsWith('Minis seit'))).toBe(false);
+	});
+
 	it('immer fünf Pass-Plätze: ab dem sechsten Abzeichen „+n“ auf dem letzten Platz', async () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-berger';
