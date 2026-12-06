@@ -8,6 +8,8 @@
 		wieseFuer,
 		type EbenenBild
 	} from '#lib/landschaft/ebenen.ts';
+	import { SZENEN, type SzenenBild, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
+	import { browserSpeicher, naechsteSzene } from '#lib/landschaft/szenenwahl.ts';
 	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -26,8 +28,11 @@
 	 * alles still. Der Elternblock braucht `position: relative` und
 	 * `isolation: isolate`.
 	 */
-	/** `theme`: feste Welt (Vergleichsseite), sonst das gewählte Theme. */
-	let { jetzt, theme }: { jetzt?: Date; theme?: ThemeId } = $props();
+	/**
+	 * `theme`: feste Welt (Vergleichsseite), sonst das gewählte Theme.
+	 * `szene`: feste Szene (Vergleichsseite), sonst die nächste aus dem Kartenstapel.
+	 */
+	let { jetzt, theme, szene }: { jetzt?: Date; theme?: ThemeId; szene?: string } = $props();
 	const welt = $derived(theme ?? gewaehltesTheme());
 	const ebenen = $derived(ebenenFuer(welt));
 	const wiese = $derived(wieseFuer(welt));
@@ -42,7 +47,27 @@
 	});
 	const zeit = $derived(tageszeitJetzt(jetzt ?? uhr));
 
-	const bild = (datei: EbenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
+	const bild = (datei: EbenenBild | SzenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
+
+	/*
+	 * Szene je Tageszeit (6.12.): Menschen am Lagerplatz, die zur Tageszeit
+	 * passen, gemischt wie ein Kartenstapel (siehe szenenwahl.ts). Gewählt wird
+	 * erst im Browser: Die Seiten sind vorgerendert, und so bekommt jeder Besuch
+	 * seine eigene Karte. Bis dahin bleibt der Lagerplatz leer.
+	 */
+	const szenenWelt = $derived<SzenenWelt>(welt in SZENEN ? (welt as SzenenWelt) : 'wald');
+	const szenenListe = $derived(SZENEN[szenenWelt][zeit]);
+	let gezogen = $state<{ schluessel: string; id: string } | null>(null);
+	$effect(() => {
+		const schluessel = `jh.szene.${szenenWelt}.${zeit}`;
+		if (szene || gezogen?.schluessel === schluessel) return;
+		const ids = szenenListe.map((s) => s.id);
+		const id = naechsteSzene(ids, schluessel, browserSpeicher);
+		gezogen = id ? { schluessel, id } : null;
+	});
+	const aktuell = $derived(szenenListe.find((s) => s.id === (szene ?? gezogen?.id)) ?? null);
+	const szenenBild = (licht: boolean) =>
+		`${szenenWelt}/szene-${zeit}-${aktuell?.id}${licht ? '-licht' : ''}.svg` as SzenenBild;
 
 	/*
 	 * Himmel: am Vormittag der helle Himmel von P6, sonst die Verläufe der
@@ -112,6 +137,18 @@
 			<div class="bild" style:background-image={bild(e.bild)}></div>
 		</div>
 	{/each}
+	{#if aktuell && lager}
+		{#key `${szenenWelt}/${zeit}/${aktuell.id}`}
+			<div
+				class="ebene unten szene"
+				style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+					?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+					lager.hoehe}px; --tiefe: {lager.tiefe}px"
+			>
+				<div class="bild" style:background-image={bild(szenenBild(false))}></div>
+			</div>
+		{/key}
+	{/if}
 	<div class="ton"></div>
 	{#if dunkel && licht && lager}
 		<div
@@ -121,6 +158,16 @@
 				lager.hoehe}px; --tiefe: {lager.tiefe}px"
 		>
 			<div class="bild" style:background-image={bild(licht)}></div>
+		</div>
+	{/if}
+	{#if dunkel && aktuell?.licht && lager}
+		<div
+			class="ebene unten licht szene"
+			style="--versatz: {lager.versatz}px; --hoehe: {lager.hoehe}px; --versatz-handy: {lager.handy
+				?.versatz ?? lager.versatz}px; --hoehe-handy: {lager.handy?.hoehe ??
+				lager.hoehe}px; --tiefe: {lager.tiefe}px"
+		>
+			<div class="bild" style:background-image={bild(szenenBild(true))}></div>
 		</div>
 	{/if}
 	{#if dunkel}<div class="glut"></div>{/if}
@@ -272,6 +319,10 @@
 		.sterne circle {
 			animation: funkeln 4s ease-in-out infinite alternate;
 		}
+		/* Die Szene blendet sanft ein (nur Deckkraft, das Bild bewegt sich nicht). */
+		.szene .bild {
+			animation: einblenden 0.8s ease-out both;
+		}
 		.glut {
 			--tiefe: 28px;
 		}
@@ -292,6 +343,11 @@
 		}
 		to {
 			translate: 40px 0;
+		}
+	}
+	@keyframes einblenden {
+		from {
+			opacity: 0;
 		}
 	}
 	@keyframes funkeln {

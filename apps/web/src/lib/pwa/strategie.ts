@@ -82,7 +82,9 @@ export function installLage(e: {
  * Grafiken einer eigenen Theme-Welt (`landschaft/<theme>/ebene-….svg`,
  * Themes-Hintergründe 6.12.): Jede Welt hat etwa 150 KB, alle zusammen über
  * 1 MB. Darum nicht im Paket, sondern erst gespeichert, wenn sie gebraucht
- * werden. Die Wald-Landschaft (`landschaft/ebene-….svg`) bleibt im Paket.
+ * werden. Die Wald-Landschaft (`landschaft/ebene-….svg`) bleibt im Paket. Die Szenen je
+ * Tageszeit (`landschaft/<welt>/szene-….svg`, auch die des Waldes) ebenso
+ * erst bei Bedarf: ohne Netz bleibt der Lagerplatz eben leer.
  */
 export const istThemeWelt = (pfad: string): boolean =>
-	/(^|\/)landschaft\/[a-z]+\/ebene-[a-z]+\.svg$/.test(pfad);
+	/(^|\/)landschaft\/[a-z]+\/(ebene|szene)-[a-z-]+\.svg$/.test(pfad);

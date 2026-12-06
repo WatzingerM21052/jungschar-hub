@@ -2,6 +2,7 @@
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import { THEMES, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
 	import { EIGENE_WELTEN } from '#lib/landschaft/ebenen.ts';
+	import { SZENEN, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
 	import { TAGESZEITEN, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -31,6 +32,50 @@
 	let welt = $state<ThemeId>('alm');
 	let zeit = $state<Tageszeit>('vormittag');
 	const jetzt = $derived(new Date(2026, 6, 15, STUNDE[zeit], 0));
+
+	/* Szenen der gewählten Welt und Tageszeit; „Zufall“ zieht wie die Startseite. */
+	const SZENEN_NAME: Record<string, string> = {
+		fruehstueck: 'Frühstück',
+		verschlafen: 'Verschlafen',
+		zaehneputzen: 'Zähneputzen',
+		gymnastik: 'Morgengymnastik',
+		fahne: 'Fahne hissen',
+		aufbruch: 'Wanderung',
+		fangen: 'Fangen',
+		holz: 'Holz sammeln',
+		basteln: 'Basteln',
+		jause: 'Jause',
+		tauziehen: 'Tauziehen',
+		heimkehr: 'Heimkehr',
+		ballspiel: 'Ballspiel',
+		schnitzen: 'Schnitzen',
+		essen: 'Abendessen',
+		stockbrot: 'Stockbrot',
+		gitarre: 'Gitarre',
+		geschichte: 'Geschichte',
+		abwasch: 'Abwasch',
+		schlafen: 'Schlafen',
+		sterne: 'Sterne schauen',
+		nachtwanderung: 'Nachtwanderung',
+		wache: 'Feuerwache',
+		grusel: 'Gruselgeschichte',
+		kajak: 'Kajak',
+		baden: 'Baden',
+		baumhaus: 'Baumhaus',
+		schatzsuche: 'Schatzsuche',
+		kuehe: 'Kühe',
+		almjause: 'Almjause',
+		pfarrfest: 'Pfarrfest',
+		drachen: 'Drachen',
+		schaukel: 'Schaukel',
+		kanu: 'Kanu',
+		laternen: 'Laternen'
+	};
+	const szenen = $derived(SZENEN[welt as SzenenWelt]?.[zeit] ?? []);
+	let szene = $state('');
+	$effect(() => {
+		if (szene && !szenen.some((s) => s.id === szene)) szene = '';
+	});
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
@@ -54,9 +99,21 @@
 				</label>
 			{/each}
 		</div>
+		<div class="reihe" role="radiogroup" aria-label="Szene">
+			<label class="chip" class:an={szene === ''}>
+				<input type="radio" name="szene" value="" bind:group={szene} />
+				Zufall
+			</label>
+			{#each szenen as s (s.id)}
+				<label class="chip" class:an={szene === s.id}>
+					<input type="radio" name="szene" value={s.id} bind:group={szene} />
+					{SZENEN_NAME[s.id] ?? s.id}
+				</label>
+			{/each}
+		</div>
 	</div>
 	{#key welt}
-		<Landschaft theme={welt} {jetzt} />
+		<Landschaft theme={welt} {jetzt} szene={szene || undefined} />
 	{/key}
 </div>
 

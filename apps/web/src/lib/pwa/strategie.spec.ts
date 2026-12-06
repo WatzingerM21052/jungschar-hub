@@ -66,6 +66,9 @@ describe('Welten der Themes (6.12.)', () => {
 		expect(istThemeWelt('landschaft/wiese/ebene-licht.svg')).toBe(true);
 		expect(istThemeWelt('/hub/landschaft/ebene-lager.svg')).toBe(false);
 		expect(istThemeWelt('/hub/landschaft/kulisse/dorf.svg')).toBe(false);
+		// Szenen je Tageszeit (auch die des Waldes) ebenso erst bei Bedarf
+		expect(istThemeWelt('/hub/landschaft/wald/szene-nacht-grusel.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);
 	});
 
 	it('Datei zum Nachladen: aus dem Netz, dann gespeichert', () => {
