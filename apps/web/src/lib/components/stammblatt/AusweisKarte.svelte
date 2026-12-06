@@ -1,15 +1,21 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
+	import { abzeichenBild } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
-	import { abzeichenEntfernen, demo } from '#lib/demo/zustand.svelte.ts';
+	import { seitFuer } from '#lib/demo/familie.svelte.ts';
+	import { abzeichenEntfernen, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
-	 * Abenteuer-Pass als Jungschar-Ausweis (Entwurf E): oben die Karte, darunter
-	 * die Abzeichen mit Datum und Anlass. Entfernen sieht die Familie im
+	 * Abenteuer-Pass im Stammblatt: oben der Kopf im Papier-Stil des neuen
+	 * Jungschar-Ausweises auf „Meine Kinder“ (User 6.12.: soll dazu passen) mit
+	 * Alter, Jungschar seit, Minis seit und Zahl der Abzeichen, darunter die
+	 * Abzeichen als Aufnäher mit Datum und Anlass. Entfernen sieht die Familie im
 	 * Abenteuer-Pass, darum mit Rückfrage (Spez. §4.2). Die Familie sieht die
 	 * Karte ohne Entfernen-Menü (`entfernbar = false`, Paket 4).
 	 */
@@ -22,13 +28,6 @@
 
 	const ohneTrennung = (titel: string) => titel.replace('­', '');
 
-	// Rufname und Alter können beide fehlen; leer bleibt die Zeile ganz weg.
-	const zusatzText = $derived(
-		[kind.rufname ? `„${kind.rufname}“` : null, alter !== undefined ? `${alter} Jahre` : null]
-			.filter((t): t is string => !!t)
-			.join(' · ')
-	);
-
 	const abzeichen = $derived(
 		(demo.abzeichen[kind.id] ?? [])
 			.map((v) => ({ ...v, art: demo.abzeichenKatalog.find((a) => a.id === v.id) }))
@@ -36,20 +35,62 @@
 			.sort((a, b) => b.datum.localeCompare(a.datum))
 	);
 
+	const seit = $derived(
+		seitFuer(
+			kind.id,
+			abzeichen.map((a) => a.datum),
+			tagSchluessel(demoJetzt())
+		)
+	);
+	const MONATE = [
+		'Jän.',
+		'Feb.',
+		'März',
+		'Apr.',
+		'Mai',
+		'Juni',
+		'Juli',
+		'Aug.',
+		'Sep.',
+		'Okt.',
+		'Nov.',
+		'Dez.'
+	];
+	const monat = (iso: string) => `${MONATE[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+
 	let entfernen = $state<AbzeichenArt | null>(null);
 	let entfernenOffen = $state(false);
 </script>
 
 <div class="ausweis">
 	<div class="karte">
-		<p class="kennung">Jungschar-Ausweis · {gruppe}</p>
-		<div class="person">
-			<span class="initiale" aria-hidden="true">{kind.vorname.charAt(0)}</span>
+		<p class="kennung">
+			<span class="eti">Jungschar-Ausweis</span><span class="gruppe">{gruppe}</span>
+		</p>
+		<dl class="felder">
+			{#if alter !== undefined}
+				<div>
+					<dt class="eti">Alter</dt>
+					<dd>{alter} Jahre</dd>
+				</div>
+			{/if}
+			{#if seit.jungschar}
+				<div>
+					<dt class="eti">Jungschar seit</dt>
+					<dd>{monat(seit.jungschar)}</dd>
+				</div>
+			{/if}
+			{#if seit.minis}
+				<div>
+					<dt class="eti">Minis seit</dt>
+					<dd>{monat(seit.minis)}</dd>
+				</div>
+			{/if}
 			<div>
-				<p class="name">{kind.vorname} {kind.nachname}</p>
-				{#if zusatzText}<p class="zusatz">{zusatzText}</p>{/if}
+				<dt class="eti">Abzeichen</dt>
+				<dd>{abzeichen.length} im Pass</dd>
 			</div>
-		</div>
+		</dl>
 	</div>
 
 	{#if abzeichen.length === 0}
@@ -58,7 +99,13 @@
 		<ul class="liste">
 			{#each abzeichen as a (a.id)}
 				<li>
-					<span class="sticker {a.art.farbe}" aria-hidden="true"></span>
+					<img
+						class="aufnaeher"
+						src={asset(abzeichenBild(a.art.motiv ?? a.art.id))}
+						alt=""
+						width="40"
+						height="40"
+					/>
 					<div class="text">
 						<span class="zeile">
 							<strong>{ohneTrennung(a.art.titel)}</strong>
@@ -106,103 +153,58 @@
 {/if}
 
 <style>
+	/* Papier wie der Jungschar-Ausweis auf „Meine Kinder“ (KindAusweis). */
 	.ausweis {
+		--papier: #fffdf8;
+		--papier-rand: #e3d6bd;
+		border: 1px solid var(--papier-rand);
 		border-radius: var(--radius-mittel);
-		border: 1.5px solid var(--akzent-hell);
-		background: var(--flaeche);
-	}
-	.karte {
-		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
-		border-radius: var(--radius-mittel) var(--radius-mittel) 0 0;
-		color: var(--akzent-text);
-		background: linear-gradient(135deg, var(--farbe-petrol-700), var(--farbe-petrol-500));
-		position: relative;
+		background: var(--papier);
 		overflow: hidden;
 	}
-	/*
-	 * Laminat-Glanz (User 28.11.): Ein heller Streifen fährt beim Erscheinen
-	 * einmal über den Ausweis, beim Darüberfahren noch einmal. Nur Licht,
-	 * die Karte bewegt sich nicht.
-	 */
-	.karte::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background: linear-gradient(
-				110deg,
-				transparent 42%,
-				rgb(255 255 255 / 0.22) 50%,
-				transparent 58%
-			)
-			no-repeat;
-		background-size: 300% 100%;
-		background-position: 100% 0;
-		animation: glanz 1.2s ease-in-out 0.3s both;
+	.karte {
+		display: grid;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+		border-bottom: 1px dashed var(--papier-rand);
 	}
-	.karte:hover::after {
-		animation: glanz-wieder 1.2s ease-in-out both;
-	}
-	@keyframes glanz {
-		from {
-			background-position: 100% 0;
-		}
-		to {
-			background-position: 0% 0;
-		}
-	}
-	@keyframes glanz-wieder {
-		from {
-			background-position: 100% 0;
-		}
-		to {
-			background-position: 0% 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.karte::after {
-			display: none;
-		}
+	.eti {
+		margin: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-leise);
 	}
 	.kennung {
-		margin: 0 0 var(--abstand-3);
-		font-size: var(--text-ueberzeile);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-	.person {
 		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-width: 0;
-	}
-	.person > div {
-		min-width: 0;
-	}
-	.initiale {
-		width: 56px;
-		height: 56px;
-		flex-shrink: 0;
-		display: grid;
-		place-items: center;
-		border-radius: 50%;
-		border: 3px solid #ffffff;
-		background: var(--farbe-petrol-900);
-		font-family: var(--schrift-anzeige);
-		font-size: 26px;
-		line-height: 1;
-	}
-	.name {
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--abstand-1) var(--abstand-3);
 		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-size: 26px;
-		line-height: 1.1;
-		overflow-wrap: anywhere;
+		padding-bottom: var(--abstand-2);
+		border-bottom: 1.5px solid var(--text);
 	}
-	.zusatz {
-		margin: 2px 0 0;
-		font-size: 14px;
+	.gruppe {
+		font-family: var(--schrift-anzeige);
+		font-size: 18px;
+		line-height: 1.2;
+	}
+	.felder {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
+		gap: var(--abstand-3);
+		margin: 0;
+	}
+	.felder div {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.felder dd {
+		margin: 0;
+		font-weight: 700;
 	}
 	.leer {
 		margin: 0;
@@ -246,25 +248,9 @@
 		font-size: 14px;
 		color: var(--text-leise);
 	}
-	.sticker {
-		width: 26px;
-		height: 26px;
+	.aufnaeher {
+		width: 40px;
+		height: 40px;
 		flex-shrink: 0;
-		border-radius: 50%;
-		box-shadow:
-			0 0 0 2px var(--flaeche),
-			0 0 0 3.5px var(--rand);
-	}
-	.petrol {
-		background: var(--akzent);
-		--rand: var(--akzent);
-	}
-	.gelb {
-		background: var(--hinweis);
-		--rand: var(--zweit-akzent);
-	}
-	.rot {
-		background: var(--farbe-wappen-rot);
-		--rand: var(--farbe-wappen-rot);
 	}
 </style>

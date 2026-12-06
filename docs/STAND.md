@@ -13,13 +13,14 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **`main` = live** (15af7ae, #173 Ausweis, Minis für alle gleich, Nacht-Durchsicht). Merge-Regeln: nur Squash, Pflicht-Checks Secrets-Scan, Keine Datendateien, Web, API; kein Bypass. Arbeit läuft als Branch → PR → grüne CI → Squash. Push und Merge nur blockweise (Actions-Minuten sparen).
 - **#172 gemergt 6.12.** (9d6c413): Startseite wieder mit der gezeichneten Landschaft samt Tageszeit.
 - **#173 gemergt 6.12.** (15af7ae): Jungschar-Ausweis auf „Meine Kinder“, Minis-Plan für alle Rollen gleich, „Gesucht“ mit einheitlichen Karten, Doku aufgeräumt, Nacht-Durchsicht (Blättern überall, „Als Nächstes“, „Dabei seit“).
-- **Dependabot:** #160 (DOMPurify), #161 (ws, wrangler), #162 (Sammel-Update, CI rot) offen.
+- **Dependabot:** #160 (DOMPurify) und #161 (ws, wrangler) gemergt 6.12.; #162 (Sammel-Update) war nur am Minis-Flake rot, Rebase angestoßen, nach grüner CI mergen.
+- **Antworten 6.12. vormittags umgesetzt:** „Jungschar seit“ und „Minis seit“ getrennt (Ausweis, Abenteuer-Pass, Stammblatt), Abenteuer-Pass im Stammblatt im Papier-Stil des Ausweises (`stammblatt/AusweisKarte.svelte`, echte Aufnäher statt Farbpunkte), Anmeldeliste „Sortieren: Anmeldung · Gruppe · Name“ (Standard Anmeldung wegen Warteliste), beendete Aktionen zeigen „14 von 30 dabei“ bzw. „Ausgebucht · 30 von 30“ statt freier Plätze.
 
 **Was zuletzt fertig wurde:** Designplan, Wunschliste 30.11., Struktur-Audit, Paket 7 (professionelleres Design), Paket 8 (Landschaften nach Tageszeit) und der Beginn von Paket 9, Einzelheiten im [Verlauf](archiv/verlauf/designplan-bis-paket-9.md).
 
 **Als Nächstes:**
 
-1. **Familienseiten veredeln (Paket 9)**, begonnen 6.12. „Meine Kinder“ zeigt je Kind einen Jungschar-Ausweis (`components/meinkind/KindAusweis.svelte`, Logik `lib/meinkind/ausweis.ts`) mit Gruppenszene, Alter, „Dabei seit“, fünf Pass-Plätzen (ab dem sechsten Abzeichen „+n“), den nächsten zwei Terminen (am Handy einer) und drei Stempeln (Stammblatt, Notfallkarte, Einwilligungen). Ab 820 px drei Spalten per Container-Abfrage. Offen: Neuigkeiten veredeln. Die Richtungen A Familienmappe, B Erst das Wichtige und C1 Original kommen später in „Designs selbst gestalten“.
+1. **Familienseiten veredeln (Paket 9)**, begonnen 6.12. „Meine Kinder“ zeigt je Kind einen Jungschar-Ausweis (`components/meinkind/KindAusweis.svelte`, Logik `lib/meinkind/ausweis.ts`) mit Gruppenszene, Alter, „Jungschar seit“ und „Minis seit“, fünf Pass-Plätzen (ab dem sechsten Abzeichen „+n“), den nächsten zwei Terminen (am Handy einer) und drei Stempeln (Stammblatt, Notfallkarte, Einwilligungen). Ab 820 px drei Spalten per Container-Abfrage. Offen: Neuigkeiten veredeln. Die Richtungen A Familienmappe, B Erst das Wichtige und C1 Original kommen später in „Designs selbst gestalten“.
 2. **Designs selbst gestalten** (später): Einstellungs-Dialog mit den nicht gewählten Varianten (Aktionen-Karten A/C, Minis-Plan C „Messbuch“, Kopf B/C, Anmeldungen B/C, Ausweis A/B/C1).
 3. **Backend #38** mit dem Sicherheits-Paket (§5).
 
@@ -34,7 +35,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Private Unterlagen nie einchecken:** `Spielideen/`, `privat/` und `static/_dummy/` stehen in `.gitignore`. Fremde Unterlagen nur in eigenen Worten, keine Namen anderer Schulungsteilnehmer.
 - **Doku:** STAND.md ist die eine Stelle für „aktuell“. Fertige Spezifikationen und Pläne kommen nach `docs/archiv/` (Regeln in [docs/README.md](README.md)).
 
-**Vom Projektinitiator zu bestätigen:** siehe Fragen der Nacht-Durchsicht vom 6.12. (im Chat).
+**Vom Projektinitiator zu bestätigen:** nichts offen (Fragen der Nacht-Durchsicht am 6.12. beantwortet).
 
 **Bekannt unzuverlässig:**
 
