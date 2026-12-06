@@ -1,0 +1,367 @@
+/*
+ * Themes des Jungschar-Hubs (Themes-Editor, Entwurf 6.12.): neun Farbkleider
+ * für die ganze App. „wald“ ist der Standard und steht in `tokens.css`; jedes
+ * weitere Theme überschreibt hier nur Variablen unter [data-theme="…"]. Die
+ * Blöcke gelten am <html> und an jeder Vorschau mit eigenem `data-theme`.
+ *
+ * Gewählt wird im Themes-Editor (Einstellungen → Darstellung), gespeichert in
+ * `lib/darstellung/themes.svelte.ts`. Kontraste prüft `themes.spec.ts`:
+ * Schrift ≥ 4,5:1 auf Fläche und Grund, Gruppen- und Teamfarben ≥ 3:1.
+ *
+ * Die Szenen (Himmel, Landschaft, Dorf) folgen weiter der Tageszeit und
+ * bleiben in allen Themes gleich. Die Schriften liefert die App selbst aus
+ * (`lib/darstellung/schriften.ts`), nur lateinische Zeichen.
+ *
+ * Die Erkennungszeichen (Muster, Kartenrand, Streifen …) stehen ganz unten.
+ */
+
+/* ── Klar: sachlich, helle Navigation, schmale Schrift ─────────────────── */
+[data-theme='klar'] {
+	--leiste: #ffffff;
+	--leiste-text: #2e4446;
+	--leiste-leise: #5a7072;
+	--leiste-stark: #15282a;
+	--leiste-hover: rgba(0, 120, 131, 0.07);
+	--leiste-linie: #e3ecec;
+	--leiste-aktiv: #d3ecee;
+	--leiste-aktiv-text: #0b4a50;
+	--leiste-marke: #007883;
+	--leiste-rand: #d5e3e2;
+
+	--schrift-anzeige: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+	--schrift-text: 'Barlow', system-ui, sans-serif;
+
+	--radius-gross: 14px;
+	--radius-mittel: 10px;
+	--radius-klein: 6px;
+	--radius-knopf: 10px;
+}
+
+/* ── Wald-Bento: dunkle Navigation, Großbuchstaben, Blatt-Kacheln ──────── */
+[data-theme='bento'] {
+	--farbe-grund: #eef3f1;
+
+	--navigation: #15282a;
+	--navigation-text: #e6f0ef;
+	--navigation-leise: #9fb8b9;
+	--leiste-aktiv: #fdc638;
+	--leiste-aktiv-text: #15282a;
+	--leiste-marke: #fdc638;
+
+	--schrift-anzeige: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+
+	--radius-gross: 30px;
+	--radius-blatt-a: 34px 34px 34px 10px;
+	--radius-blatt-b: 10px 34px 34px 34px;
+	--radius-knopf: 999px;
+
+	--karte-rand: transparent;
+	--ueberschrift-form: uppercase;
+}
+
+/*
+ * ── Kirchenjahr: Messbuch-Ruhe, Akzent in der Farbe der Zeit ─────────────
+ * Die Zeit steht als `data-kirchenzeit` am <html> (themes.svelte.ts). Ohne
+ * Angabe gilt der Jahreskreis. Weiß wird zu dunklem Gold, damit weiße
+ * Schrift auf dem Knopf lesbar bleibt.
+ */
+[data-theme='kirchenjahr'] {
+	--farbe-grund: #fbfcfc;
+	--farbe-petrol-900: #1f4a28;
+	--farbe-petrol-700: #2f6b3a;
+	--farbe-petrol-500: #4b8c55;
+	--farbe-petrol-100: #e3efe4;
+	--farbe-petrol-50: #f1f7f1;
+
+	--leiste: #fbfcfc;
+	--leiste-text: #2e4446;
+	--leiste-leise: #556a6c;
+	--leiste-stark: #15282a;
+	--leiste-hover: rgba(21, 40, 42, 0.05);
+	--leiste-linie: #e3ecec;
+	--leiste-aktiv: var(--farbe-petrol-100);
+	--leiste-aktiv-text: var(--farbe-petrol-900);
+	--leiste-marke: var(--farbe-petrol-700);
+	--leiste-rand: #d5e3e2;
+
+	--schrift-anzeige: 'Cormorant Garamond', Georgia, serif;
+	--schrift-text: 'IBM Plex Sans', system-ui, sans-serif;
+
+	--radius-gross: 4px;
+	--radius-mittel: 4px;
+	--radius-klein: 3px;
+	--radius-knopf: 4px;
+
+	--streifen: linear-gradient(
+		90deg,
+		#5b3a8a 0 18%,
+		#e9dfc4 18% 27%,
+		#2f6b3a 27% 42%,
+		#5b3a8a 42% 56%,
+		#e9dfc4 56% 70%,
+		#2f6b3a 70%
+	);
+}
+:is([data-kirchenzeit='advent'], [data-kirchenzeit='fastenzeit'])[data-theme='kirchenjahr'],
+:is([data-kirchenzeit='advent'], [data-kirchenzeit='fastenzeit']) [data-theme='kirchenjahr'] {
+	--farbe-petrol-900: #3f2766;
+	--farbe-petrol-700: #5b3a8a;
+	--farbe-petrol-500: #7d5bb0;
+	--farbe-petrol-100: #ece6f4;
+	--farbe-petrol-50: #f6f2fa;
+}
+:is([data-kirchenzeit='weihnachten'], [data-kirchenzeit='ostern'])[data-theme='kirchenjahr'],
+:is([data-kirchenzeit='weihnachten'], [data-kirchenzeit='ostern']) [data-theme='kirchenjahr'] {
+	--farbe-petrol-900: #4a3500;
+	--farbe-petrol-700: #7a5a0c;
+	--farbe-petrol-500: #a07a14;
+	--farbe-petrol-100: #f5ecd2;
+	--farbe-petrol-50: #fbf7ea;
+}
+[data-kirchenzeit='pfingsten'][data-theme='kirchenjahr'],
+[data-kirchenzeit='pfingsten'] [data-theme='kirchenjahr'] {
+	--farbe-petrol-900: #6e1a17;
+	--farbe-petrol-700: #a32a26;
+	--farbe-petrol-500: #c4473f;
+	--farbe-petrol-100: #f8e4e2;
+	--farbe-petrol-50: #fcf2f1;
+}
+
+/* ── Wald-Abenteuer: Schatzkarte, Waldgrün und Rost, Handschrift ───────── */
+[data-theme='abenteuer'] {
+	--farbe-petrol-900: #2b3a2f;
+	--farbe-petrol-700: #2e5e4e;
+	--farbe-petrol-500: #3f7f69;
+	--farbe-petrol-100: #dcebe3;
+	--farbe-petrol-50: #f4eedf;
+	--farbe-ocker: #b4521d;
+	--farbe-ocker-dunkel: #8a3b12;
+	--farbe-ocker-hell: #f6dfc9;
+	--farbe-gelb: #e9b949;
+	--farbe-grund: #f2ead6;
+	--farbe-flaeche: #fffaf0;
+	--farbe-tinte: #2b2417;
+	--farbe-text-2: #5a503e;
+	--farbe-linie: #e0d2b2;
+	--gruppe-sonst: #6f7e80; /* auf dem Kartenpapier dunkler, 3:1 */
+
+	--navigation: #2b3a2f;
+	--navigation-text: #f4eedf;
+	--navigation-leise: #c9bf9f;
+	--leiste-aktiv: #f2ead6;
+	--leiste-aktiv-text: #2b3a2f;
+	--glas: rgba(255, 250, 240, 0.94);
+	--glas-rand: rgba(224, 210, 178, 0.9);
+
+	--schrift-anzeige: 'Patrick Hand', 'Comic Sans MS', cursive;
+
+	--radius-gross: 22px;
+	--radius-mittel: 14px;
+
+	--muster-bild:
+		linear-gradient(rgb(43 36 23 / 0.045) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(43 36 23 / 0.045) 1px, transparent 1px);
+	--muster-groesse: 24px 24px, 24px 24px;
+	--muster-wiederholung: repeat, repeat;
+	--muster-position: 0 0, 0 0;
+	--karte-rand: #d8c7a0;
+	--karte-randbreite: 1.5px;
+	--karte-schatten: 0 2px 0 #e0d2b2;
+}
+
+/* ── Zeltlager: Waldgrün, Lagerfeuer, Zeltplane und Zeltnaht ───────────── */
+[data-theme='zelt'] {
+	--farbe-petrol-900: #23361f;
+	--farbe-petrol-700: #2f5d2a;
+	--farbe-petrol-500: #4a7f3c;
+	--farbe-petrol-100: #dfe9d3;
+	--farbe-petrol-50: #eef3e6;
+	--farbe-ocker: #c0501a;
+	--farbe-ocker-dunkel: #8a3410;
+	--farbe-ocker-hell: #fbe3d3;
+	--farbe-gelb: #f2c14e;
+	--farbe-grund: #eef1e6;
+	--farbe-flaeche: #fdfdf8;
+	--farbe-tinte: #1d2a17;
+	--farbe-text-2: #4c5a42;
+	--farbe-linie: #d4dbc4;
+
+	--navigation: #23361f;
+	--navigation-text: #eef3e6;
+	--navigation-leise: #b5c7a3;
+	--leiste-aktiv: #f2c14e;
+	--leiste-aktiv-text: #23361f;
+	--glas: rgba(253, 253, 248, 0.94);
+	--glas-rand: rgba(212, 219, 196, 0.9);
+
+	--schrift-anzeige: 'Zilla Slab', Rockwell, Georgia, serif;
+	--schrift-text: 'Nunito Sans', system-ui, sans-serif;
+
+	--radius-gross: 14px;
+	--radius-mittel: 10px;
+	--radius-klein: 6px;
+	--radius-knopf: 10px;
+
+	--muster-bild: repeating-linear-gradient(45deg, rgb(35 54 31 / 0.035) 0 2px, transparent 2px 7px);
+	--karte-umriss: 2px dashed #c9d2b6;
+}
+
+/* ── Alm: Enzianblau, Almgrün, Bergkamm, Wanderweg-Markierung ──────────── */
+[data-theme='alm'] {
+	--farbe-petrol-900: #12304f;
+	--farbe-petrol-700: #1d4e89;
+	--farbe-petrol-500: #3b74b8;
+	--farbe-petrol-100: #dce8f6;
+	--farbe-petrol-50: #e8f0f9;
+	--farbe-ocker: #3d7a3a;
+	--farbe-ocker-dunkel: #2c5a29;
+	--farbe-ocker-hell: #e2efdc;
+	--farbe-gelb: #f5c542;
+	--farbe-grund: #f1f5f9;
+	--farbe-tinte: #132235;
+	--farbe-text-2: #4a5b70;
+	--farbe-linie: #d6dfe9;
+
+	--navigation: #12304f;
+	--navigation-text: #e8f0f9;
+	--navigation-leise: #9fb7d3;
+	--leiste-aktiv: #dce8f6;
+	--leiste-aktiv-text: #12304f;
+
+	--schrift-anzeige: 'Fraunces', Georgia, serif;
+	--schrift-text: 'Source Sans 3', system-ui, sans-serif;
+
+	--radius-gross: 20px;
+	--radius-mittel: 14px;
+	--radius-knopf: 12px;
+
+	/* Bergkamm hinter dem Seitenkopf, darunter die Almwiese */
+	--muster-bild: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120 L90 70 L160 88 L280 22 L380 76 L470 46 L560 84 L690 14 L790 70 L880 50 L990 86 L1090 40 L1200 72 V120Z' fill='%23dce8f6' fill-opacity='.75'/%3E%3Cpath d='M0 120 L140 92 L260 108 L400 84 L540 104 L700 88 L860 106 L1020 90 L1200 102 V120Z' fill='%23e2efdc' fill-opacity='.8'/%3E%3C/svg%3E");
+	--muster-groesse: 100% 120px;
+	--muster-wiederholung: no-repeat;
+	--muster-position: 0 210px;
+}
+
+/* ── Hofkirchen: Wappen-Grün und -Rot, Urkunden-Rahmen ─────────────────── */
+[data-theme='hofkirchen'] {
+	--farbe-petrol-900: #1f4a2a;
+	--farbe-petrol-700: #a32a26;
+	--farbe-petrol-500: #c4473f;
+	--farbe-petrol-100: #f7e3e1;
+	--farbe-petrol-50: #eef5ef;
+	--farbe-ocker: #3b7a3f;
+	--farbe-ocker-dunkel: #255b31;
+	--farbe-ocker-hell: #e5f0e6;
+	--farbe-gelb: #f2c14e;
+	--farbe-grund: #f6f5f2;
+	--farbe-tinte: #1f1d1a;
+	--farbe-text-2: #5a5650;
+	--farbe-linie: #e2ded6;
+
+	--akzent-dunkel: #7d1f1c;
+	--navigation: #1f4a2a;
+	--navigation-text: #eef5ef;
+	--navigation-leise: #a9c8b0;
+	--leiste-aktiv: #ffffff;
+	--leiste-aktiv-text: #1f4a2a;
+
+	--schrift-anzeige: 'Alegreya', Georgia, serif;
+	--schrift-text: 'Mulish', system-ui, sans-serif;
+
+	--radius-gross: 12px;
+	--radius-mittel: 8px;
+	--radius-klein: 6px;
+	--radius-knopf: 8px;
+
+	--karte-umriss: 1px solid #e2ded6;
+	--streifen: linear-gradient(90deg, #b8312f 0 33.3%, #ffffff 33.3% 66.6%, #3b7a3f 66.6%);
+}
+
+/* ── Sonnenwiese: Sticker, Sonne, Blumenwiese ──────────────────────────── */
+[data-theme='wiese'] {
+	--farbe-petrol-900: #3a1f5c;
+	--farbe-petrol-700: #c0265f;
+	--farbe-petrol-500: #d63d72;
+	--farbe-petrol-100: #fde1ec;
+	--farbe-petrol-50: #f6eefe;
+	--farbe-ocker: #b8620a;
+	--farbe-ocker-dunkel: #6b4e00;
+	--farbe-ocker-hell: #fff1b8;
+	--farbe-gelb: #ffd23f;
+	--farbe-grund: #fff8ec;
+	--farbe-tinte: #2a1b3d;
+	--farbe-text-2: #5f4f70;
+	--farbe-linie: #f0e2cc;
+
+	--akzent-dunkel: #8c1a45;
+	--navigation: #3a1f5c;
+	--navigation-text: #f6eefe;
+	--navigation-leise: #c8b3e3;
+	--leiste-aktiv: #ffd23f;
+	--leiste-aktiv-text: #3a1f5c;
+
+	--schrift-anzeige: 'Baloo 2', 'Trebuchet MS', sans-serif;
+	--schrift-text: 'Nunito', system-ui, sans-serif;
+
+	--radius-gross: 24px;
+	--radius-mittel: 18px;
+	--radius-klein: 10px;
+	--radius-knopf: 999px;
+
+	--muster-bild: radial-gradient(
+		circle at calc(100% - 40px) 10px,
+		rgb(255 210 63 / 0.55) 0 70px,
+		rgb(255 210 63 / 0.18) 71px 130px,
+		transparent 131px
+	);
+	--muster-wiederholung: no-repeat;
+	--karte-rand: #2a1b3d;
+	--karte-randbreite: 2px;
+	--karte-schatten: 4px 4px 0 #2a1b3d;
+}
+
+/*
+ * ── Erkennungszeichen am <html> ──────────────────────────────────────────
+ * Nur wenn das gewählte Theme eines hat. `:root` hebt die Regeln über die
+ * Karten-Regeln der Komponenten (die tragen eine Klasse mehr, keinen Rang
+ * mehr). Der Fokusring einer Karte bleibt unberührt: Der Rahmen in der Karte
+ * entfällt, solange sie den Fokus hat.
+ */
+:root:is([data-theme='bento'], [data-theme='abenteuer'], [data-theme='wiese']) .karte {
+	border-color: var(--karte-rand);
+	border-width: var(--karte-randbreite);
+	box-shadow: var(--karte-schatten);
+}
+:root:is([data-theme='zelt'], [data-theme='hofkirchen']) .karte:not(:focus-visible) {
+	outline: var(--karte-umriss);
+	outline-offset: -6px;
+}
+:root[data-theme='bento'] :is(h1, h2) {
+	text-transform: var(--ueberschrift-form);
+	letter-spacing: 0.01em;
+}
+:root:is([data-theme='kirchenjahr'], [data-theme='hofkirchen']) body::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	height: 4px;
+	background: var(--streifen);
+	z-index: 40;
+	pointer-events: none;
+}
+/*
+ * Alm: rot-weiß-rote Wanderweg-Markierung vor den Abschnitten. Nur vor
+ * Abschnittsüberschriften (direkt im Abschnitt), nicht vor Kartentiteln.
+ */
+:root[data-theme='alm'] main :is(section, .worum) > h2::before {
+	content: '';
+	display: inline-block;
+	width: 18px;
+	height: 12px;
+	margin-right: 8px;
+	vertical-align: 0.1em;
+	border-radius: 2px;
+	background: linear-gradient(#c8102e 0 33%, #ffffff 33% 66%, #c8102e 66%);
+	box-shadow: 0 0 0 1px #c8102e;
+	flex: none;
+}

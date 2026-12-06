@@ -174,8 +174,9 @@
 		flex-direction: column;
 		gap: 2px;
 		/* Bündig links über die volle Höhe (Spez. §1.1). */
-		background: var(--navigation);
-		color: var(--navigation-text);
+		background: var(--leiste);
+		color: var(--leiste-text);
+		border-right: 1px solid var(--leiste-rand);
 		padding: var(--abstand-5) var(--abstand-3) var(--abstand-4);
 		/* Nie höher als das Fenster: sonst wäre der Modusknopf unten nicht erreichbar. */
 		height: 100vh;
@@ -183,7 +184,7 @@
 		overflow-y: auto;
 		overflow-x: hidden;
 		scrollbar-width: thin;
-		scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+		scrollbar-color: var(--leiste-linie) transparent;
 		position: sticky;
 		top: 0;
 	}
@@ -223,6 +224,7 @@
 		flex-shrink: 0;
 		border-radius: var(--radius-mittel);
 		background: #ffffff;
+		box-shadow: 0 0 0 1px var(--leiste-rand);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -239,7 +241,7 @@
 		font-family: var(--schrift-anzeige);
 		font-size: 22px; /* Marke, Ausnahme B1 §3 */
 		line-height: 1.1;
-		color: var(--akzent-text);
+		color: var(--leiste-stark);
 	}
 	.ort {
 		font-size: 12px;
@@ -273,7 +275,7 @@
 		border: 0;
 		border-radius: var(--radius-knopf);
 		background: none;
-		color: var(--navigation-text);
+		color: var(--leiste-text);
 		font: inherit;
 		font-weight: 500;
 		text-decoration: none;
@@ -281,16 +283,16 @@
 	}
 	a:hover,
 	button:hover {
-		background: rgba(255, 255, 255, 0.08);
+		background: var(--leiste-hover);
 	}
 	a:focus-visible,
 	button:focus-visible {
-		outline: 2px solid var(--akzent-text);
+		outline: 2px solid var(--leiste-stark);
 		outline-offset: -2px;
 	}
 	a.aktiv {
-		background: var(--akzent-hell);
-		color: var(--navigation);
+		background: var(--leiste-aktiv);
+		color: var(--leiste-aktiv-text);
 		font-weight: 700;
 	}
 	.kompakt a:not(.marke),
@@ -315,7 +317,7 @@
 	}
 	/* Man ist in der Kategorie, aber nicht auf ihrer Übersicht: nur leise markiert. */
 	.kopf.innen {
-		color: var(--akzent-text);
+		color: var(--leiste-stark);
 	}
 	.pfeil {
 		width: 44px;
@@ -323,7 +325,7 @@
 		padding: 0;
 		justify-content: center;
 		flex-shrink: 0;
-		color: var(--navigation-leise);
+		color: var(--leiste-leise);
 	}
 	.eintraege {
 		display: flex;
@@ -356,7 +358,7 @@
 		width: 100%;
 		margin: var(--abstand-2) 0;
 		border: 0;
-		border-top: 1px solid rgba(255, 255, 255, 0.15);
+		border-top: 1px solid var(--leiste-linie);
 	}
 	.fuss {
 		margin-top: auto;
@@ -371,7 +373,7 @@
 	}
 	.modus {
 		margin-top: var(--abstand-2);
-		color: var(--navigation-leise);
+		color: var(--leiste-leise);
 		font-size: var(--text-klein);
 	}
 </style>

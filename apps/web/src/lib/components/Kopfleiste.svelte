@@ -67,7 +67,8 @@
 		gap: var(--abstand-3);
 		min-height: 56px;
 		padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
-		background: var(--navigation);
+		background: var(--leiste);
+		border-bottom: 1px solid var(--leiste-rand);
 	}
 	.kopfleiste.pc {
 		display: none;
@@ -120,12 +121,12 @@
 		font-family: var(--schrift-anzeige);
 		font-size: 20px;
 		line-height: 1.2;
-		color: var(--navigation-text);
+		color: var(--leiste-text);
 		text-decoration: none;
 		border-radius: var(--radius-knopf);
 	}
 	.wortmarke:focus-visible {
-		outline: 2px solid var(--akzent-text);
+		outline: 2px solid var(--leiste-stark);
 		outline-offset: 2px;
 	}
 	.icon-knopf {
@@ -139,15 +140,15 @@
 		border: 0;
 		border-radius: var(--radius-knopf);
 		background: none;
-		color: var(--navigation-text);
+		color: var(--leiste-text);
 		cursor: pointer;
 	}
 	.icon-knopf:hover,
 	.icon-knopf:focus-visible {
-		background: color-mix(in srgb, var(--navigation-text) 15%, transparent);
+		background: color-mix(in srgb, var(--leiste-text) 15%, transparent);
 	}
 	.icon-knopf:focus-visible {
-		outline: 2px solid var(--akzent-text);
+		outline: 2px solid var(--leiste-stark);
 		outline-offset: 2px;
 	}
 </style>
