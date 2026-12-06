@@ -1204,7 +1204,9 @@
 		</div>
 	</div>
 {:else if bereich === 'plan'}
-	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe (P9c2: im „⋯“). -->
+	<!-- P9c: der Plan als Katalog mit Archiv; gedruckt wird die gewählte Ausgabe (P9c2: im „⋯“).
+	     Seit 6.12. dieselbe Zeitleiste und dasselbe Kopfband wie die Leitung (User: kein
+	     Aussehen je Rolle); Werkzeuge der Leitung bleiben dort. -->
 	<MinisKatalog
 		ausgaben={demo.ausgaben}
 		wochen={veroeffentlicht}
@@ -1218,6 +1220,8 @@
 		onwahl={(id) => (gewaehlt = id)}
 		ferienwoche={istFerienwocheJetzt}
 		geaendert={demo.minisGeaendert}
+		darstellung="zeitleiste"
+		kopf="band"
 	/>
 	{#if druckAusgabe}
 		<PlanDruck

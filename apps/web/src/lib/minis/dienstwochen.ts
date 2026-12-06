@@ -4,7 +4,7 @@
  * Dienstwoche (Sonntag bis Samstag) dran ist, nie liturgische Aufgaben.
  *
  * Entscheidungen des Projektinitiators vom 13./14.11.2026
- * (docs/superpowers/specs/2026-11-14-rework-p9-minis-entscheidungen.md):
+ * (docs/archiv/specs/2026-11-14-rework-p9-minis-entscheidungen.md):
  * - Zur Woche gehören ihre Gottesdienste aus dem Kalender (E-P9-1).
  * - „Ich kann nicht“ und Vertretung gelten je Gottesdienst, mit Bestätigung
  *   durch die Minis-Verantwortlichen; die können auch selbst jemanden

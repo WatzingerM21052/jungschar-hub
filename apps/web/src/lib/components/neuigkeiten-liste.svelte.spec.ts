@@ -86,3 +86,25 @@ describe('Neuigkeiten mit Filtern', () => {
 		await expect.element(page.getByText('Laternen für das Martinsfest')).toBeVisible();
 	});
 });
+
+/*
+ * Nacht-Durchsicht 6.12. (Regel „jede Größe passt“): 30 je Seite, ein Link
+ * mit „#<id>“ springt auf die Seite der Info.
+ */
+describe('Neuigkeiten: Blättern', () => {
+	it('500 Infos: 30 je Seite, „#<id>“ öffnet die Info auf ihrer Seite', async () => {
+		for (let n = 0; n < 500; n++) zusatzInfo(`i-viel-${n}`, `Viel ${n}`, 1 + n / 100);
+		const ziel = 'i-viel-400';
+		history.replaceState(null, '', `#${ziel}`);
+		try {
+			render(NeuigkeitenListe, { filter: 'infos' } as never);
+			await expect
+				.element(page.getByRole('navigation', { name: 'Seiten: Neuigkeiten' }))
+				.toBeVisible();
+			expect(document.querySelectorAll('ul.liste > li').length).toBeLessThanOrEqual(30);
+			await expect.poll(() => document.getElementById(ziel)?.hasAttribute('open')).toBe(true);
+		} finally {
+			history.replaceState(null, '', location.pathname);
+		}
+	});
+});

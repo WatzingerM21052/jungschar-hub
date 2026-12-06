@@ -3,8 +3,9 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
-	import { familie } from '#lib/demo/familie.svelte.ts';
-	import { dabeiSeit } from '#lib/demo/gruppen.ts';
+	import { eingetragenSeit, familie } from '#lib/demo/familie.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -42,12 +43,11 @@
 
 	/** Beitritt: eingetragen, sonst erstes Abzeichen, sonst Start des Jungscharjahrs. */
 	function seit(kindId: string, liste: PassAbzeichen[]): string {
-		if (dabeiSeit[kindId]) return dabeiSeit[kindId];
-		const erstes = liste.map((a) => a.datum).sort()[0];
-		if (erstes) return erstes;
-		const jetzt = new Date();
-		const jahr = jetzt.getMonth() >= 8 ? jetzt.getFullYear() : jetzt.getFullYear() - 1;
-		return `${jahr}-09-01`;
+		return dabeiSeitVon(
+			eingetragenSeit(kindId),
+			liste.map((a) => a.datum),
+			tagSchluessel(new Date())
+		);
 	}
 
 	let gewaehltId = $state<string | null>(null);

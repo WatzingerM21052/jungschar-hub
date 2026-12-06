@@ -20,22 +20,21 @@ test('Familie: Katalog mit Archiv, „Gehe zu“ und gemerkter Ansicht (P9c)', a
 	await page.goto('/minis');
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
-	await expect(page.getByRole('tab', { name: /Advent & Weihnachten/ })).toHaveAttribute(
-		'aria-selected',
-		'true'
-	);
+	// Seit 6.12. wie bei der Leitung: Kopfband mit Planwahl statt Reiterleiste.
+	await expect(page.getByRole('tablist')).toHaveCount(0);
+	await expect(page.locator('.kopfband-karte')).toBeVisible();
 
 	// Ins Archiv, eine ältere Ausgabe öffnen, zurück.
 	await page.getByRole('button', { name: /^Archiv/ }).click();
-	await page.getByRole('tab', { name: /Osterzeit/ }).click();
+	await page.getByRole('option', { name: /Osterzeit/ }).click();
 	await expect(titel(page, 'Osterzeit')).toBeVisible();
 	await page.getByRole('button', { name: 'Zurück zu aktuell' }).click();
 	await expect(titel(page, 'Advent & Weihnachten')).toBeVisible();
 
-	// Christwoche 20.–26.12.: geteilter Strich, Zeitname neben der Datumsmarke (P9c2, D4).
+	// Christwoche 20.–26.12.: geteilter Zeitleisten-Punkt, Zeitname neben der Datumsmarke (P9c2, D4).
 	const christwoche = page.locator('.heft .woche').filter({ hasText: '20. bis 26. Dezember' });
 	await expect(christwoche.locator('.zeit')).toContainText('Advent → Weihnachtszeit');
-	await expect(christwoche.locator('.strich .teil')).toHaveCount(2);
+	await expect(christwoche.locator('.punkt .teil')).toHaveCount(2);
 	await expect(christwoche).toContainText('Christmette');
 	// Legende vollständig, mit der eigenen Dienstwoche der Familie (im Dialog hinter „Zeichen ⓘ“).
 	await page.getByRole('button', { name: 'Was heißt „Zeichen im Plan“?' }).click();

@@ -244,7 +244,7 @@
 						icon="search"
 						bind:wert={suchText}
 						vorschlaege={sucheEintraege}
-						placeholder="Abzeichen suchen"
+						placeholder="Suchen"
 						aria-label="Abzeichen suchen (Name oder Datum)"
 						listeName="Abzeichen"
 						listeMinBreite={360}

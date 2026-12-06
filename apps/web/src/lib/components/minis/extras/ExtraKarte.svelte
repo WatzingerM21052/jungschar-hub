@@ -288,7 +288,9 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 		line-height: 1.15;
-		overflow-wrap: anywhere;
+		/* Lange Wörter („Pfarrgottesdienst“) mit Trennstrich, nicht mitten im Wort. */
+		overflow-wrap: break-word;
+		hyphens: auto;
 	}
 	.leise {
 		margin: 0;
@@ -332,7 +334,8 @@
 	}
 	.kinder {
 		list-style: none;
-		margin: 0;
+		/* Unten auf einer Linie mit den Nachbarkarten (Redesign „Gesucht“ 6.12.). */
+		margin: auto 0 0;
 		padding: var(--abstand-3) 0 0;
 		border-top: 1px solid var(--farbe-linie);
 		display: flex;

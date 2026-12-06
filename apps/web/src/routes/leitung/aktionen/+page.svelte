@@ -767,8 +767,17 @@
 		align-items: flex-start;
 		gap: 4px;
 		padding: var(--abstand-6) var(--abstand-5) var(--abstand-4);
-		background: linear-gradient(transparent, rgb(8 40 44 / 0.82));
+		/*
+		 * Nacht-Durchsicht 6.12.: Am Handy bricht der Text auf drei Zeilen um und
+		 * reicht bis in den hellen Himmel (Sternsingen im Schnee). Darum beginnt
+		 * der Verlauf schon leicht dunkel, dazu ein feiner Schatten.
+		 */
+		background: linear-gradient(rgb(8 40 44 / 0.25), rgb(8 40 44 / 0.88) 55%);
 		color: #fff;
+		text-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+	}
+	.banner-status {
+		text-shadow: none;
 	}
 	.banner-text h2 {
 		color: #fff;

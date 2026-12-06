@@ -1,6 +1,6 @@
 /**
  * Wer war da, Gerechtigkeit und Vertretungsvorschläge (Rework P9f1, Spez.
- * docs/superpowers/specs/2026-11-17-rework-p9f1-minis-leitung-design.md):
+ * docs/archiv/specs/2026-11-17-rework-p9f1-minis-leitung-design.md):
  * reine Logik ohne Zustand und ohne Oberfläche. `jetzt` kommt immer von außen
  * als lokale Zeit „JJJJ-MM-TTTHH:MM“ (wie die Startzeiten im Kalender).
  *

@@ -562,7 +562,7 @@ describe('Kopf A „Kopfband“: viele offene Plätze (User 5.12.)', () => {
 						bestaetigt: false
 					}))
 			);
-		const { container } = await zeigen({ kopf: 'band', vertretungen });
+		const { container } = await zeigen({ kopf: 'band', besetzen: true, vertretungen });
 		const zeile = () => container.querySelector('.zu-besetzen')!;
 		await expect.poll(() => zeile()).not.toBeNull();
 		const n = Number(/Noch zu besetzen · (\d+)/.exec(zeile().textContent ?? '')![1]);
@@ -572,6 +572,12 @@ describe('Kopf A „Kopfband“: viele offene Plätze (User 5.12.)', () => {
 		expect(zeile().querySelectorAll('button.sprung')).toHaveLength(Math.min(n, 60));
 		await page.getByRole('button', { name: 'Weniger zeigen' }).click();
 		expect(zeile().querySelectorAll('button.sprung')).toHaveLength(3);
+	});
+
+	it('ohne `besetzen` (Familien und Jugendliche) gibt es „Noch zu besetzen“ nicht (6.12.)', async () => {
+		const { container } = await zeigen({ kopf: 'band' });
+		await expect.poll(() => container.querySelector('.kopfband-karte')).not.toBeNull();
+		expect(container.querySelector('.zu-besetzen')).toBeNull();
 	});
 });
 

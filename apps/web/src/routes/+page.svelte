@@ -74,10 +74,12 @@
 	 * Mitglieder der nächste eigene Dienst, ohne Dienst der nächste eigene Termin.
 	 */
 	// P9a (E-P9a-5): Gottesdienste zählen hier nur, wenn eines der Kinder in dieser Woche dient.
+	// Extra-Dienste (Begräbnis, Hochzeit) nur mit bestätigtem eigenem Kind (Nacht-Durchsicht 6.12.:
+	// sonst stand ein Begräbnis als „Als Nächstes“ da, bei dem niemand aus der Familie dient).
 	const termin = $derived(
 		naechsterTermin(
 			termineFuer(demo.termine, demo.rolle, demo.kind).filter(
-				(t) => !t.gottesdienst || kinderFuerAnzeige(t, kinder).length > 0
+				(t) => (!t.gottesdienst && !t.extra) || kinderFuerAnzeige(t, kinder).length > 0
 			),
 			heute
 		)

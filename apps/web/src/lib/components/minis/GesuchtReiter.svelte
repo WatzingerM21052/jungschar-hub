@@ -4,6 +4,9 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
+	import { asset } from '$app/paths';
+	import { vignetteBild } from '#lib/bilder.ts';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
@@ -30,6 +33,11 @@
 	 * Umriss: Mehrere gefüllte Knöpfe untereinander wären laut (Designbild „Ein
 	 * gefüllter Knopf je Ansicht“). Darunter die eigenen Übernahmen.
 	 * Rückfragen stellt die Seite (`onuebernehmen`, `ongehtnicht`).
+	 *
+	 * Redesign 6.12. (User: „Karten nicht so unterschiedlich groß“): Vertretungs-
+	 * und Extra-Karten haben denselben Aufbau – Kopf mit Datumsmarke, Titel und
+	 * Altarglocke, eine Status-Marke, der Inhalt, unten hinter einer Linie die
+	 * Knöpfe. Karten einer Reihe sind gleich hoch, die Knöpfe sitzen auf einer Linie.
 	 */
 	let {
 		offene,
@@ -186,44 +194,65 @@
 				{:else}
 					{@const gruppe = e.gruppe}
 					{@const tag = gruppe.g.start.slice(0, 10)}
-					<li class="karte vertretung-karte" class:feiertag-karte={gruppe.g.feiertag}>
+					{@const kannIrgendwer = minis.length > 0 && gruppe.liste.some((v) => darfIch(v))}
+					<li
+						class="karte vertretung-karte"
+						class:feiertag-karte={gruppe.g.feiertag}
+						role="group"
+						aria-labelledby="vk-{gruppe.g.id}"
+					>
 						<div class="vk-kopf">
 							<Datumsmarke datum={tag} ton={zeitFarbe[zeitAm(tag)]} />
 							<div class="vk-worte">
-								<h2>{gruppe.g.titel}</h2>
+								<h2 id="vk-{gruppe.g.id}">{gruppe.g.titel}</h2>
 								<span class="leise">{uhrzeit(gruppe.g.start)} · {gruppe.g.ort}</span>
 							</div>
+							<img
+								class="glocke"
+								src={asset(vignetteBild('altarglocke'))}
+								alt=""
+								width="64"
+								height="64"
+							/>
 						</div>
-						<ul class="innen">
+						<div class="stand">
+							<MinisStatus
+								ton="gesucht"
+								text={gruppe.liste.length === 1
+									? 'Vertretung gesucht'
+									: `${gruppe.liste.length} Vertretungen gesucht`}
+							/>
+						</div>
+						<ul class="wer">
 							{#each gruppe.liste as v (v.id)}
-								{@const darf = minis.length > 0 && darfIch(v)}
-								<li class="gd mit-marke">
-									<div class="gd-zeile">
-										<Zeile
-											titel="{name(v.von)} kann nicht"
-											text={minis.length && !darf ? 'Schon eingeteilt oder verhindert' : undefined}
-										>
-											{#snippet vorne()}
-												<span class="marke" aria-hidden="true"
-													><Namensmarke vorname={name(v.von)} mitName={false} /></span
-												>
-											{/snippet}
-										</Zeile>
-									</div>
-									{#if darf}
-										<div class="gd-aktionen">
+								<li>
+									<Namensmarke vorname={name(v.von)} mitName={false} groesse={24} />
+									<span>{name(v.von)} kann nicht</span>
+								</li>
+							{/each}
+						</ul>
+						{#if minis.length}
+							<ul class="fuss">
+								{#if kannIrgendwer}
+									{#each gruppe.liste.filter((v) => darfIch(v)) as v (v.id)}
+										<li>
 											<Knopf
+												variante="haupt"
 												aria-label="{uebernehmenText}: {formatTag(gruppe.g.start)} für {name(
 													v.von
 												)}"
 												onclick={() => onuebernehmen(v, gruppe.g, uebernehmer)}
-												>{uebernehmenText}</Knopf
+												>{uebernehmenText}{gruppe.liste.length > 1
+													? ` für ${name(v.von)}`
+													: ''}</Knopf
 											>
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ul>
+										</li>
+									{/each}
+								{:else}
+									<li><span class="leise">Schon eingeteilt oder verhindert</span></li>
+								{/if}
+							</ul>
+						{/if}
 					</li>
 				{/if}
 			{/each}
@@ -271,11 +300,20 @@
 		padding: 0;
 		display: grid;
 		gap: var(--abstand-3);
-		align-items: start;
+		/* Karten einer Reihe gleich hoch; die Knöpfe sitzen unten auf einer Linie. */
+		align-items: stretch;
+	}
+	.liste > li {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.liste > li > :global(.karte) {
+		flex: 1;
 	}
 	@media (min-width: 760px) {
 		.liste {
-			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
 			gap: var(--abstand-4);
 		}
 	}
@@ -314,17 +352,50 @@
 	.zeilen > li {
 		min-width: 0;
 	}
-	.marke {
-		display: inline-flex;
-	}
-	/* Vorne eine Namensmarke (28 px) statt einer Datumsmarke (48 px). */
-	.mit-marke {
-		--einzug: 28px;
-	}
 	.vertretung-karte {
 		gap: var(--abstand-3);
 		border: 1px solid var(--farbe-linie);
 	}
+	.vk-worte {
+		flex: 1;
+	}
+	/* Die Altarglocke wie in der Extra-Karte (64 px auf Petrol 50). */
+	.glocke {
+		flex: 0 0 64px;
+		width: 64px;
+		height: 64px;
+		object-fit: contain;
+		background: var(--farbe-petrol-50);
+		border-radius: var(--radius-mittel);
+	}
+	.stand {
+		display: flex;
+	}
+	.wer {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.wer li {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	/* Unten hinter einer Linie, wie `.kinder` in der Extra-Karte. */
+	.fuss {
+		list-style: none;
+		margin: auto 0 0;
+		padding: var(--abstand-3) 0 0;
+		border-top: 1px solid var(--farbe-linie);
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+	}
+
 	.vk-kopf {
 		display: flex;
 		align-items: center;
@@ -336,20 +407,15 @@
 		flex-direction: column;
 		min-width: 0;
 	}
-	.innen {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-	}
 	h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
 		line-height: 1.15;
-		overflow-wrap: anywhere;
+		/* Lange Wörter („Pfarrgottesdienst“) mit Trennstrich, nicht mitten im Wort. */
+		overflow-wrap: break-word;
+		hyphens: auto;
 	}
 	.leise {
 		margin: 0;

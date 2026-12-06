@@ -64,3 +64,22 @@ describe('Spielesammlung: Lesezeichen (Entwurfsrunde 30.11.)', () => {
 		await expect.element(page.getByText('Noch nichts gemerkt')).toBeVisible();
 	});
 });
+
+/*
+ * Nacht-Durchsicht 6.12. (Regel „jede Größe passt“): 24 Spiele je Seite,
+ * Blättern darunter, jeder Filter beginnt wieder auf Seite 1.
+ */
+describe('Spielesammlung: Blättern', () => {
+	beforeEach(() => merklisteLeeren());
+
+	it('zeigt 24 Spiele je Seite und springt bei einer Suche auf Seite 1', async () => {
+		await render(Seite);
+		expect(document.querySelectorAll('.spiele > li')).toHaveLength(24);
+		const erste = document.querySelector('.spiele h2')!.textContent;
+		await page.getByRole('button', { name: /nächste Seite/i }).click();
+		await expect.poll(() => document.querySelector('.spiele h2')!.textContent).not.toBe(erste);
+		await page.getByPlaceholder('Spiel suchen …').fill('Obstsalat');
+		await expect.poll(() => document.querySelectorAll('.spiele > li').length).toBe(1);
+		expect(document.querySelector('nav.blaettern')).toBeNull();
+	});
+});

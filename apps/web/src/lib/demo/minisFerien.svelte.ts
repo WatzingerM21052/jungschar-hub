@@ -1,6 +1,6 @@
 /**
  * Ferien im Minis-Plan in der Testversion (Rework P9f2b, Spez.
- * docs/superpowers/specs/2026-11-20-rework-p9f2b-minis-design.md §2):
+ * docs/archiv/specs/2026-11-20-rework-p9f2b-minis-design.md §2):
  * Ferien pflegen und die Ferien-Abfrage an die Familien.
  *
  * Rechte:
