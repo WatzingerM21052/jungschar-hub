@@ -12,7 +12,6 @@
 		designsAufStandard,
 		type DesignSeite
 	} from '#lib/darstellung/designs.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
 	 * Design-Werkstatt (User 6.12.): alle wählbaren Entwürfe in einem Dialog

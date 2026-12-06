@@ -15,7 +15,6 @@
 		designAngepasst,
 		designSeitenFuerMich
 	} from '#lib/darstellung/designs.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	// Testversion: Push und Gruppenstunden werden noch nicht gespeichert.
 	let push = $state(false);
