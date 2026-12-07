@@ -47,7 +47,7 @@
 		padding: 0 var(--abstand-5);
 		border-radius: var(--radius-pille);
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 		font-weight: 700;
 		text-decoration: none;
 	}

@@ -191,7 +191,7 @@
 		border-radius: var(--radius-knopf);
 		background: var(--zweit-flaeche);
 		/* Dunkles Petrol wie beim Link zur Anmeldeliste (Kontrast auf Ocker). */
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-weight: 700;
 		text-decoration: none;
 	}
@@ -336,6 +336,6 @@
 		min-height: 44px;
 		font-weight: 700;
 		/* Dunkles Petrol: --akzent hätte auf der hellen Ockerfläche nur 4,3:1. */
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 </style>

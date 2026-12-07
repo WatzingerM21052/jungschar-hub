@@ -62,7 +62,7 @@
 	let entfernenOffen = $state(false);
 </script>
 
-<div class="ausweis">
+<div class="ausweis hell-bleiben">
 	<div class="karte">
 		<p class="kennung">
 			<span class="eti">Jungschar-Ausweis</span><span class="gruppe">{gruppe}</span>

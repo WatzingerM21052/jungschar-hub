@@ -442,7 +442,7 @@
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
@@ -459,7 +459,7 @@
 		border: none;
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font: inherit;
 		font-size: 14px;
 		font-weight: 700;
@@ -472,7 +472,7 @@
 	.ansehen {
 		white-space: nowrap;
 		/* Dunkles Petrol: --akzent hätte auf der hellen Petrolfläche nur 4,2:1. */
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	/* Am PC zeigt der Umschalter „Aufnehmen (n)“ ohnehin vollständig. */
 	@media (min-width: 960px) {

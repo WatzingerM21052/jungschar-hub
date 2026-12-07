@@ -90,7 +90,7 @@
 	const uhrzeit = (start: string) => (start.length > 10 ? start.slice(11, 16) : '');
 </script>
 
-<article class={['ausweis', form]} aria-labelledby={kopfId}>
+<article class={['ausweis', 'hell-bleiben', form]} aria-labelledby={kopfId}>
 	<div class="innen">
 		<div class="bild">
 			<div class="szene breit"><AusweisSzene art={szene} ausschnitt="0 30 240 240" /></div>

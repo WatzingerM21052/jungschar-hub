@@ -364,7 +364,7 @@
 		flex-shrink: 0;
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
 		font-size: 11px;
 		font-weight: 700;

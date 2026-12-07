@@ -134,7 +134,7 @@
 	.ablage:hover,
 	.ablage[data-ziehen] {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.ablage:has(:focus-visible) {
 		outline: 3px solid var(--farbe-petrol-500);

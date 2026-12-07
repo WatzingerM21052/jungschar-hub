@@ -222,7 +222,7 @@
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;

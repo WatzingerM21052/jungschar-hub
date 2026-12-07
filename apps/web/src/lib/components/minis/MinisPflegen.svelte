@@ -1251,7 +1251,7 @@
 		background: linear-gradient(
 			160deg,
 			var(--glas),
-			color-mix(in srgb, var(--farbe-petrol-50) 94%, transparent)
+			color-mix(in srgb, var(--flaeche-zart) 94%, transparent)
 		);
 	}
 	.gross {
@@ -1468,7 +1468,7 @@
 		color: var(--text-leise);
 	}
 	.vergleich.ist-seltener {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
 	}
 	.vergleich.ist-oefter {
@@ -1675,7 +1675,7 @@
 	}
 	.marke.obermini {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.marke.vorbereitung {
 		background: var(--zweit-flaeche);

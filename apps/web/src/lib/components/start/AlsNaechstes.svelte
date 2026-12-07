@@ -566,7 +566,7 @@
 	}
 	.gross.ruhig {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.gross-ueber {
 		font-size: var(--text-ueberzeile);
@@ -651,7 +651,7 @@
 	.danach-termin:hover,
 	.halt-zeile:hover {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.aufgabe.dringend {
 		border-color: var(--warnung-rand);
@@ -673,7 +673,7 @@
 		place-items: center;
 		border-radius: 50%;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.dringend .aufgabe-zeichen {
 		background: var(--warnung);
@@ -992,7 +992,7 @@
 	.dienst-kopf {
 		padding: 3px 0;
 		background: var(--zweit-akzent);
-		color: #fff;
+		color: var(--akzent-text);
 		font-size: 10.5px;
 		font-weight: 700;
 		letter-spacing: 0.1em;

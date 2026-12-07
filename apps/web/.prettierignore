@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Erzeugt von tools/darstellung/dunkel.mjs
+/src/lib/design/dunkel.css

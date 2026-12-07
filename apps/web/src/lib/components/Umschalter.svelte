@@ -194,7 +194,7 @@
 	}
 	label.aktiv {
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 	}
 	label {
 		transition: color 0.2s;

@@ -332,7 +332,7 @@
 	}
 	.kachel.gewaehlt {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.kachel:has(input:focus-visible) {
 		outline: 3px solid var(--akzent);

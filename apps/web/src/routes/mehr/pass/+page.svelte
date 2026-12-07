@@ -160,7 +160,7 @@
 		padding: 0 var(--abstand-4) 0 var(--abstand-3);
 	}
 	.umschalter button:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.umschalter button[aria-pressed='true'] {
 		background: var(--navigation);

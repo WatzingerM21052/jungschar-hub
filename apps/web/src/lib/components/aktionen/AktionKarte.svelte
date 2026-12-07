@@ -198,7 +198,7 @@
 	.monat {
 		padding: 4px 6px;
 		background: var(--zweit-akzent);
-		color: #fff;
+		color: var(--akzent-text);
 		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.12em;
@@ -347,7 +347,7 @@
 		gap: 6px;
 		padding: 5px 12px 5px 9px;
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		font-size: 12.5px;
 		font-weight: 700;
 	}

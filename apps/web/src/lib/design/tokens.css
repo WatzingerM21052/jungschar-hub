@@ -77,6 +77,16 @@
 	--navigation-text: var(--farbe-petrol-50);
 	--navigation-leise: #8fc3c7; /* Zweitschrift auf --navigation, 5,1:1 */
 	/*
+	 * Kräftige Schrift (Hell/Dunkel 7.12.): Hell ist es die dunkle
+	 * Navigationsfarbe, Dunkel ein heller Ton (`dunkel.css`). Für Schrift, nie
+	 * für Flächen; Flächen bleiben `--navigation`.
+	 */
+	--text-stark: var(--navigation);
+	/* Schrift auf der Fläche --navigation (Meldungen, Hinweise): bleibt hell, auch im Dunkeln. */
+	--auf-navigation: #ffffff;
+	/* Zarte Akzentfläche (Hover, Ablage, Markierung). Dunkel: `dunkel.css`. */
+	--flaeche-zart: var(--farbe-petrol-50);
+	/*
 	 * Leiste (Themes-Editor): Navigation links am PC, Kopf und untere Leiste am
 	 * Handy. Meist ist sie --navigation; helle Themes („Klar“, „Kirchenjahr“)
 	 * machen nur die Leiste hell. --navigation selbst bleibt überall die dunkle

@@ -462,7 +462,7 @@
 	.chip[aria-pressed='true'] {
 		background: var(--akzent-hell);
 		border-color: var(--akzent);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-weight: 700;
 	}
 	.chip:focus-visible {

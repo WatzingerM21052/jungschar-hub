@@ -68,7 +68,7 @@
 	.kachel:hover,
 	.kachel:focus-visible {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.icon {
 		width: 44px;
@@ -80,7 +80,7 @@
 		justify-content: center;
 		border-radius: 50%;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	strong {
 		font-size: 16px;

@@ -192,7 +192,7 @@
 	}
 	.jahr-knopf:hover,
 	.aeltere select:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.jahr-knopf.an,
 	.aeltere select.an {

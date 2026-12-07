@@ -28,7 +28,10 @@
 	const titel = $derived(n.titel.replace(/^Neues Album: /, ''));
 </script>
 
-<a class={['eintrag', form, n.art]} href={resolve(n.pfad as '/')}>
+<a
+	class={['eintrag', form, n.art, { 'hell-bleiben': form === 'ticket' || form === 'foto' }]}
+	href={resolve(n.pfad as '/')}
+>
 	<span class="bild"><img src={bild} alt="" loading="lazy" /></span>
 	<span class="text">
 		{#if form !== 'foto'}
@@ -58,7 +61,7 @@
 	}
 	.bild {
 		display: block;
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		overflow: hidden;
 	}
 	img {
@@ -155,7 +158,7 @@
 		font-size: 15px;
 	}
 	.zeile:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.pfeil {
 		display: flex;

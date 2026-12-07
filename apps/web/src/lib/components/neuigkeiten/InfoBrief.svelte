@@ -62,7 +62,7 @@
 
 <article
 	id={info.id}
-	class={['brief', form, { ungelesen }]}
+	class={['brief', form, { ungelesen, 'hell-bleiben': ungelesen || form === 'zettel' }]}
 	style:--gruppe={gruppenFarbe(info.gruppe)}
 	aria-labelledby="{uid}-titel"
 >

@@ -124,7 +124,7 @@
 		align-items: center;
 		gap: var(--abstand-3);
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 		padding: var(--abstand-1) var(--abstand-2) var(--abstand-1) var(--abstand-4);
 		min-height: 52px;
 		border-radius: var(--radius-mittel);

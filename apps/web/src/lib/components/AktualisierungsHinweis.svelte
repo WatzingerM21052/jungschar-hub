@@ -54,7 +54,7 @@
 		min-height: 52px;
 		padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) var(--abstand-4);
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 		border-radius: var(--radius-mittel);
 		font-weight: 500;
 		box-shadow: var(--schatten-schwebend);

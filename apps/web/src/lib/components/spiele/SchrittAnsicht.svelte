@@ -312,7 +312,7 @@
 		display: grid;
 		place-items: center;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-family: var(--schrift-anzeige);
 		font-size: 52px;
 		line-height: 1;

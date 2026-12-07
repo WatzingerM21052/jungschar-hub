@@ -1108,7 +1108,7 @@
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
@@ -1293,7 +1293,7 @@
 		gap: var(--abstand-1);
 	}
 	.verweise a {
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-weight: 700;
 	}
 	.detail-fuss {
@@ -1311,7 +1311,7 @@
 		padding: 0;
 		border: none;
 		background: none;
-		color: var(--navigation);
+		color: var(--text-stark);
 		font: inherit;
 		font-weight: 700;
 		text-decoration: none;

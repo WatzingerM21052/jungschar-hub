@@ -127,7 +127,7 @@
 		flex-shrink: 0;
 		border-radius: var(--radius-klein);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		display: flex;
 		align-items: center;
 		justify-content: center;

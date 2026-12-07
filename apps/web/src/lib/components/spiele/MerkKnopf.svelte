@@ -47,7 +47,7 @@
 		transition: background-color 0.15s;
 	}
 	.merken:hover .rund {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.an .rund,
 	.an:hover .rund {

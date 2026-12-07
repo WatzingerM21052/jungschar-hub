@@ -66,7 +66,7 @@
 		gap: var(--abstand-1);
 	}
 	.auskunft {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
 	}
 	.fehlt {

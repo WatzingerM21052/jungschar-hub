@@ -638,13 +638,13 @@
 	.pille select {
 		appearance: none;
 		padding-right: 30px;
-		background: var(--farbe-petrol-50)
+		background: var(--flaeche-zart)
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b4a50' stroke-width='2'/%3E%3C/svg%3E")
 			no-repeat right 12px center;
 	}
 	.jz-wahl select {
 		background-color: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.jahr select {
 		background-color: var(--navigation);
@@ -660,15 +660,15 @@
 	}
 	.finden :global(input) {
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		border-color: transparent;
 	}
 	button.pille:hover:not(:disabled) {
-		background-color: var(--farbe-petrol-50);
+		background-color: var(--flaeche-zart);
 	}
 	button.pille[aria-pressed='true'] {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		box-shadow: inset 0 0 0 1.5px var(--akzent);
 	}
 	button.pille:disabled {

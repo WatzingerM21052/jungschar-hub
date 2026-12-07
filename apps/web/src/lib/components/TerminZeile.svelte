@@ -222,7 +222,7 @@
 		cursor: pointer;
 	}
 	.klickbar:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.klickbar:has(.oeffnen:focus-visible) {
 		outline: 3px solid var(--akzent);

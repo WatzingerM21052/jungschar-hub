@@ -82,7 +82,7 @@
 	label.aktiv {
 		background: var(--akzent-hell);
 		border-color: var(--akzent);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-weight: 700;
 	}
 	input {

@@ -608,7 +608,7 @@
 		height: 88px;
 		border-radius: var(--radius-gross);
 		background: var(--hintergrund);
-		color: var(--navigation);
+		color: var(--text-stark);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -709,7 +709,7 @@
 	.held-knopf.haupt {
 		border-color: transparent;
 		background: var(--farbe-ocker-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.held-knopf.haupt:hover {
 		background: #fff;
@@ -806,7 +806,7 @@
 	}
 	.heute .zahl {
 		background: var(--akzent);
-		color: #fff;
+		color: var(--akzent-text);
 		font-weight: 800;
 	}
 	.zahl.mit {
@@ -1021,7 +1021,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--text-leise);
 		font-size: 11px;
 		font-weight: 800;
@@ -1054,7 +1054,7 @@
 	}
 	.marke.petrol {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.k-weiter {
 		margin-top: auto;
