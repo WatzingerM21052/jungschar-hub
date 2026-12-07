@@ -228,7 +228,7 @@ describe('Themes: Liste und Dateien passen zusammen', () => {
 	it('theme-start.js setzt Dunkel wie modus.svelte.ts', () => {
 		expect(startJs).toContain("localStorage.getItem('jh.modus')");
 		expect(startJs).toContain("m === 'dunkel'");
-		expect(startJs).toContain("m === 'geraet'");
+		expect(startJs).toContain("m !== 'hell'");
 		expect(startJs).toContain('(prefers-color-scheme: dark)');
 		expect(startJs).toContain("el.setAttribute('data-modus', 'dunkel')");
 	});
