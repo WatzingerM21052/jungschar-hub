@@ -651,20 +651,20 @@
 		);
 	}
 	/*
-	 * Dunkel (7.12.): Himmel im dunklen Seitengrund, nur am Horizont ein Hauch
-	 * der Tageszeit; das Dorf gedämpft davor, damit Überschriften und Text
-	 * darüber hell lesbar bleiben. Die Zeichnung selbst bleibt gleich.
+	 * Dunkel (Runde 7.12.): Das Dorf hat nachts einen mondhellen Himmel für
+	 * dunkle Schrift. Im dunklen Modus wird daraus echte Nacht: Himmel im
+	 * Nachtton der Seite, das Dorf abgedunkelt (Formen und Farben bleiben).
 	 */
 	:global(:root[data-modus='dunkel']) .himmel {
 		background: linear-gradient(
 			to bottom,
 			var(--hintergrund) 0,
-			var(--hintergrund) 45%,
-			color-mix(in oklab, var(--k-himmel-horizont) 16%, var(--hintergrund)) 100%
+			color-mix(in oklab, var(--szene-ton) 30%, var(--hintergrund)) 60%,
+			color-mix(in oklab, var(--szene-ton) 55%, var(--hintergrund)) 100%
 		);
 	}
 	:global(:root[data-modus='dunkel']) .land {
-		opacity: 0.42;
+		filter: brightness(0.52) saturate(0.85);
 	}
 	.land {
 		position: absolute;

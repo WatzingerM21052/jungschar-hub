@@ -172,7 +172,9 @@ const SCHRIFT_DUNKEL: [schrift: string, flaeche: string][] = [
 	['--text-stark', '--flaeche-zart'],
 	['--text', '--flaeche-zart'],
 	['--text', '--akzent-hell'],
-	['--vorschlag-text', '--vorschlag-flaeche']
+	['--vorschlag-text', '--vorschlag-flaeche'],
+	['--text', '--akzent-tief'],
+	['--akzent-dunkel', '--akzent-tief']
 ];
 
 describe('Themes: Kontraste im Dunkeln', () => {

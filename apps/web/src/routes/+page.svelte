@@ -439,17 +439,6 @@
 	.welt .datum {
 		color: var(--text);
 	}
-	/*
-	 * Dunkel (7.12.): Die Welt bleibt ein Bild mit hellem Taghimmel, darum
-	 * tagsüber weiter dunkle Schrift darauf (die helle Schrift von Dunkel
-	 * wäre dort unlesbar). Abends und nachts gilt die helle Schrift unten.
-	 */
-	:global(:root[data-modus='dunkel']) .welt .kopf {
-		color: #15282a;
-	}
-	:global(:root[data-modus='dunkel']) .welt .datum {
-		color: #15282a;
-	}
 	:global(:root[data-tageszeit='abend']) .welt .kopf,
 	:global(:root[data-tageszeit='nacht']) .welt .kopf {
 		color: #fbf8f1;
@@ -500,6 +489,12 @@
 		background: linear-gradient(160deg, var(--akzent), var(--navigation) 140%);
 		color: var(--akzent-text);
 		box-shadow: var(--schatten-schwebend);
+	}
+	/* Dunkel (Runde 7.12.): tiefe, satte Akzentfläche statt grellem Pastell, helle Schrift. */
+	:global(:root[data-modus='dunkel']) .naechstes {
+		--akzent: var(--akzent-tief);
+		--akzent-text: var(--text);
+		--akzent-hell: var(--akzent-dunkel);
 	}
 	.blatt {
 		flex-shrink: 0;

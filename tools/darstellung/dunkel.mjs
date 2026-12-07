@@ -113,23 +113,26 @@ function palette(e, akzentHex = e.akzent) {
 	const [, gc, gh] = ton(e.grund);
 	const [, ac, ah] = ton(akzentHex);
 	const [, zc, zh] = ton(e.zweit);
-	// Tönung von Grund und Fläche: deutlich, aber ruhig (max. 0,03 Sättigung).
-	const tc = Math.min(0.03, gc * 0.45);
+	// Tönung von Grund und Fläche: Nachtfarben statt Schwarz (Runde 7.12.: „nicht
+	// pechschwarz“), deutlich getönt wie die Nachtlandschaften, aber ruhig.
+	const tc = Math.min(0.045, Math.max(0.025, gc * 0.6));
 	const p = {
-		'--hintergrund': hex(0.17, tc, gh),
-		'--flaeche': hex(0.215, tc * 0.9, gh),
+		'--hintergrund': hex(0.245, tc, gh),
+		'--flaeche': hex(0.295, tc * 0.9, gh),
 		'--text': hex(0.95, Math.min(0.012, tc), gh),
 		'--text-leise': hex(0.78, Math.min(0.025, tc), gh),
-		'--farbe-linie': hex(0.33, tc, gh),
+		'--farbe-linie': hex(0.41, tc, gh),
 		'--akzent': hex(0.8, Math.min(0.13, Math.max(ac, 0.08)), ah),
-		'--akzent-hell': hex(0.31, Math.min(0.06, ac * 0.6), ah),
+		'--akzent-hell': hex(0.37, Math.min(0.06, ac * 0.6), ah),
 		'--akzent-dunkel': hex(0.88, Math.min(0.1, ac), ah),
-		'--zweit-flaeche': hex(0.3, Math.min(0.05, zc * 0.5), zh),
+		'--zweit-flaeche': hex(0.36, Math.min(0.05, zc * 0.5), zh),
 		'--zweit-text': hex(0.85, Math.min(0.09, zc), zh),
 		'--zweit-akzent': hex(0.72, Math.min(0.12, zc), zh),
 		'--farbe-petrol-500': hex(0.72, Math.min(0.12, Math.max(ac, 0.08)), ah)
 	};
 	p['--akzent-text'] = hex(0.2, Math.min(0.03, ac * 0.3), ah);
+	// Große Akzentflächen (z. B. „Als Nächstes“): tief und satt statt grellem Pastell.
+	p['--akzent-tief'] = hex(0.45, Math.min(0.12, Math.max(ac, 0.07)), ah);
 	// Rohfarben, die Komponenten direkt als helle Flächen nutzen, und die Schrift-Rollen.
 	// --farbe-petrol-50 bleibt: daraus entsteht die helle Navigationsschrift.
 	p['--text-stark'] = p['--akzent-dunkel'];
@@ -139,7 +142,7 @@ function palette(e, akzentHex = e.akzent) {
 	p['--farbe-text-2'] = p['--text-leise'];
 	p['--farbe-petrol-100'] = p['--akzent-hell'];
 	p['--farbe-ocker-hell'] = p['--zweit-flaeche'];
-	p['--flaeche-zart'] = hex(0.26, Math.min(0.04, ac * 0.4), ah);
+	p['--flaeche-zart'] = hex(0.335, Math.min(0.045, ac * 0.4), ah);
 	p['--karte-rand'] = p['--farbe-linie'];
 	p['--glas'] = p['--flaeche'] + 'f0';
 	p['--glas-rand'] = p['--farbe-linie'] + 'e6';
@@ -211,6 +214,8 @@ function pruefe(name, p) {
 	paar('--text-stark', '--flaeche-zart', 4.5);
 	paar('--text', '--flaeche-zart', 4.5);
 	paar('--akzent', '--akzent-hell', 3);
+	paar('--text', '--akzent-tief', 4.5);
+	paar('--akzent-dunkel', '--akzent-tief', 4.5);
 	paar('--zweit-text', '--zweit-flaeche', 4.5);
 	paar('--hinweis-text', '--hinweis-flaeche', 4.5);
 	paar('--vorschlag-text', '--vorschlag-flaeche', 4.5);
@@ -271,16 +276,16 @@ for (const [name, k] of Object.entries(KIRCHENZEITEN)) {
 }
 
 /*
- * Seitenhimmel und Kartenschatten im Dunkeln. Der Himmel nimmt nur einen
- * Hauch vom Ton der Tageszeit; die Bilder (Welten, Szenen, Dorf) bleiben,
- * wie sie sind.
+ * Seitenhimmel und Kartenschatten im Dunkeln. Im Dunkeln ist immer Nacht
+ * (`szenenZeit` in tageszeitDokument.ts): Welten, Szenen und Dorf zeigen ihre
+ * Nachtfassung, der Seitenhimmel oben nimmt deutlich den Nachtton auf.
  */
 css += `
 :root[data-modus='dunkel'] {
-	--himmel-ton: color-mix(in oklab, var(--szene-ton) 14%, var(--hintergrund));
+	--himmel-ton: color-mix(in oklab, var(--szene-ton) 40%, var(--hintergrund));
 }
 :root[data-modus='dunkel'][data-tageszeit] {
-	--himmel-ton: color-mix(in oklab, var(--szene-ton) 14%, var(--hintergrund));
+	--himmel-ton: color-mix(in oklab, var(--szene-ton) 40%, var(--hintergrund));
 }
 :root[data-modus='dunkel'][data-theme='abenteuer'],
 [data-modus='dunkel'] [data-theme='abenteuer'] {
@@ -315,7 +320,18 @@ const LICHT_ZEIT = {
 	gold: ['#7a5a0c', '#f5ecd2', '#4a3500', '#fbf7ea'],
 	rot: ['#a32a26', '#f8e4e2', '#6e1a17', '#fcf2f1']
 };
-const licht = ([grund, fl, text, leise, akzent, hellA, dunkelA, stark, linie, zart, zweitF, zweitT]) => ({
+/* Papier im Dunkeln etwas gedämpft (wie im Mondlicht), damit es nicht grell leuchtet. */
+const DAEMPFUNG = 0.95;
+const gedaempft = (c) => {
+	const [L, C, H] = ton(c);
+	return hex(L * DAEMPFUNG, C, H);
+};
+const licht = (w) => {
+	const [grund, fl, text, leise, akzent, hellA, dunkelA, stark, linie, zart, zweitF, zweitT] = w;
+	const [g, f, l, z, zf] = [grund, fl, linie, zart, zweitF].map(gedaempft);
+	return lichtWerte([g, f, text, leise, akzent, hellA, dunkelA, stark, l, z, zf, zweitT]);
+};
+const lichtWerte = ([grund, fl, text, leise, akzent, hellA, dunkelA, stark, linie, zart, zweitF, zweitT]) => ({
 	'--hintergrund': grund,
 	'--flaeche': fl,
 	'--text': text,
@@ -350,8 +366,20 @@ css += `
 	color: var(--text);
 }
 `;
-for (const [id, w] of Object.entries(LICHT))
-	css += `:root[data-modus='dunkel'][data-theme='${id}'] .hell-bleiben {\n${zeilen(licht(w))}\n}\n`;
+for (const [id, w] of Object.entries(LICHT)) {
+	const p = licht(w);
+	for (const [a, b, min] of [
+		['--text', '--flaeche', 7],
+		['--text-leise', '--flaeche', 4.5],
+		['--text-leise', '--hintergrund', 4.5],
+		['--akzent', '--flaeche', 4.5],
+		['--zweit-text', '--zweit-flaeche', 4.5]
+	]) {
+		const k = kontrast(p[a], p[b]);
+		if (k < min) fehler.push(`${id} (Papier): ${a} auf ${b} ${k.toFixed(2)} < ${min}`);
+	}
+	css += `:root[data-modus='dunkel'][data-theme='${id}'] .hell-bleiben {\n${zeilen(p)}\n}\n`;
+}
 for (const [name, [a, h, d, z]] of Object.entries(LICHT_ZEIT)) {
 	const zeiten = KIRCHENZEITEN[name].zeiten.map((x) => `[data-kirchenzeit='${x}']`);
 	const sel = zeiten
