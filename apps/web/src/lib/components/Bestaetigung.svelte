@@ -327,7 +327,7 @@
 		width: 36px;
 		height: 36px;
 		border-radius: var(--radius-mittel);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent);
 	}
 	.kopf-worte {

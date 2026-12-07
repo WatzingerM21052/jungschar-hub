@@ -265,7 +265,7 @@
 		height: 32px;
 		border-radius: var(--radius-mittel);
 		background: color-mix(in srgb, var(--navigation) 12%, var(--flaeche));
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.worte {
 		display: flex;
@@ -289,7 +289,7 @@
 		padding: 0 var(--abstand-1);
 		border: none;
 		background: none;
-		color: var(--navigation);
+		color: var(--text-stark);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;

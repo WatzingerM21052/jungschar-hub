@@ -1416,11 +1416,11 @@
 		stroke: var(--farbe-linie);
 	}
 	.suchfeld {
-		fill: color-mix(in srgb, var(--farbe-petrol-50) 60%, var(--flaeche));
+		fill: color-mix(in srgb, var(--flaeche-zart) 60%, var(--flaeche));
 		stroke: var(--farbe-linie);
 	}
 	.leiste-hell {
-		fill: color-mix(in srgb, var(--farbe-petrol-50) 55%, var(--flaeche));
+		fill: color-mix(in srgb, var(--flaeche-zart) 55%, var(--flaeche));
 	}
 	.karte-flach {
 		fill: var(--flaeche);
@@ -1434,7 +1434,7 @@
 		fill: var(--erfolg);
 	}
 	.reiter {
-		fill: color-mix(in srgb, var(--farbe-petrol-50) 70%, var(--flaeche));
+		fill: color-mix(in srgb, var(--flaeche-zart) 70%, var(--flaeche));
 		stroke: var(--farbe-linie);
 	}
 	.reiter-aktiv {

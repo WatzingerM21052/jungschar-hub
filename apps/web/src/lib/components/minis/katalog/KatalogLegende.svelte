@@ -93,7 +93,7 @@
 	}
 	.eigene {
 		font-weight: 700;
-		color: var(--navigation);
+		color: var(--text-stark);
 		background: var(--hinweis-flaeche);
 		padding: 0 var(--abstand-1);
 		border-radius: var(--radius-klein);

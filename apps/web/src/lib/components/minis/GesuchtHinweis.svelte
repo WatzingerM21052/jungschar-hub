@@ -60,7 +60,7 @@
 		width: 40px;
 		height: 40px;
 		border-radius: var(--radius-mittel);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent);
 	}
 	.worte {

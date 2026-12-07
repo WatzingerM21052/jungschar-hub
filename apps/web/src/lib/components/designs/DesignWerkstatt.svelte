@@ -334,7 +334,7 @@
 		overflow-y: auto;
 		padding: var(--abstand-3);
 		border-right: 1px solid var(--farbe-linie);
-		background: color-mix(in srgb, var(--farbe-petrol-50) 45%, var(--flaeche));
+		background: color-mix(in srgb, var(--flaeche-zart) 45%, var(--flaeche));
 	}
 	.zaehler {
 		margin: var(--abstand-1) var(--abstand-2) var(--abstand-3);
@@ -494,7 +494,7 @@
 			radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
 			linear-gradient(
 				160deg,
-				var(--farbe-petrol-50),
+				var(--flaeche-zart),
 				color-mix(in srgb, var(--farbe-ocker) 14%, var(--flaeche))
 			);
 		box-shadow: inset 0 0 0 1px var(--farbe-linie);
@@ -579,7 +579,7 @@
 	.standard {
 		padding: 1px 8px;
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel, var(--akzent));
 		font-size: 11px;
 		font-weight: 700;

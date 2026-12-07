@@ -215,7 +215,7 @@
 	{#if zeilen.length === 0}
 		<Leer bild="lichtung" titel={leer.titel} text={leer.text} />
 	{:else if ansicht === 'brett'}
-		<ul class="brett" aria-label="Neuigkeiten">
+		<ul class="brett hell-bleiben" aria-label="Neuigkeiten">
 			{#each sichtbar as z (schluessel(z))}
 				<li>{@render eintrag(z, 'ticket')}</li>
 			{/each}
@@ -251,7 +251,7 @@
 					{#each g.eintraege as z (schluessel(z))}
 						{@const st = stempel(zeitVon(z))}
 						<li>
-							<time class="stempel" datetime={zeitVon(z).slice(0, 10)}
+							<time class="stempel hell-bleiben" datetime={zeitVon(z).slice(0, 10)}
 								><span aria-hidden="true"><small>{st.tag}</small><b>{st.zahl}</b></span><span
 									class="unsichtbar">{langesDatum.format(new Date(zeitVon(z)))}</span
 								></time

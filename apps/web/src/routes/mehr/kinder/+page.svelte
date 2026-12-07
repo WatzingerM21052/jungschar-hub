@@ -219,7 +219,7 @@
 		place-items: center;
 		border-radius: 50%;
 		background: var(--farbe-petrol-500);
-		color: #ffffff;
+		color: var(--akzent-text);
 		font-family: var(--schrift-anzeige);
 		font-size: 22px; /* Initiale im Kreis */
 		line-height: 1;

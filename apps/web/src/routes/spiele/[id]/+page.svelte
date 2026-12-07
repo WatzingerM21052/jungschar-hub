@@ -385,7 +385,7 @@
 		height: 2.25rem;
 		border-radius: 50%;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-family: var(--schrift-anzeige);
 		font-size: 1.15rem;
 	}

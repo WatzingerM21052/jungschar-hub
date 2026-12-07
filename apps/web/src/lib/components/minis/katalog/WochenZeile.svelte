@@ -432,7 +432,7 @@
 		gap: 4px;
 		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
 		font-size: var(--text-etikett);
 		font-weight: 700;
@@ -506,7 +506,7 @@
 	}
 	.ich {
 		font-weight: 700;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.alle {
 		font-weight: 700;
@@ -543,7 +543,7 @@
 		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--navigation) 12%, var(--flaeche));
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.feiertag {
 		color: var(--farbe-wappen-rot);
@@ -791,7 +791,7 @@
 	}
 	.platz.neu-platz {
 		background: var(--flaeche);
-		color: var(--navigation);
+		color: var(--text-stark);
 		box-shadow: inset 0 0 0 2px var(--navigation);
 	}
 	.platz.ich {
@@ -953,7 +953,7 @@
 	.form-band .stand {
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		white-space: nowrap;
 	}
 	.form-band .ton-gut .stand {

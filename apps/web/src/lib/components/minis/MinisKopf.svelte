@@ -89,7 +89,7 @@
 		padding: var(--abstand-3) var(--abstand-4);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	/* Glas vor dem Tageshimmel: fast deckend, Kontrast geprüft in tageszeit.spec.ts. */
 	.minis-kopf.glas {
@@ -122,9 +122,9 @@
 		inset: 0;
 		background: linear-gradient(
 			90deg,
-			var(--farbe-petrol-50) 0%,
-			color-mix(in srgb, var(--farbe-petrol-50) 92%, transparent) 38%,
-			color-mix(in srgb, var(--farbe-petrol-50) 30%, transparent) 75%,
+			var(--flaeche-zart) 0%,
+			color-mix(in srgb, var(--flaeche-zart) 92%, transparent) 38%,
+			color-mix(in srgb, var(--flaeche-zart) 30%, transparent) 75%,
 			transparent 100%
 		);
 	}

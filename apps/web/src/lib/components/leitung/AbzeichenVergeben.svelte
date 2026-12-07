@@ -889,7 +889,7 @@
 		cursor: pointer;
 	}
 	.kachel:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.kachel.an {
 		border-color: var(--farbe-ocker-dunkel);
@@ -1166,7 +1166,7 @@
 	}
 	.motiv.gewaehlt {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		font-weight: 700;
 	}
 	.motiv input {

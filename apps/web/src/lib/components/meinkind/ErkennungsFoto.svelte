@@ -258,7 +258,7 @@
 		align-items: center;
 		justify-content: center;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.knoepfe {
 		display: flex;

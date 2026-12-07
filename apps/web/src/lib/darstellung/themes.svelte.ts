@@ -21,6 +21,8 @@ type Eintrag = {
 	gruppe: ThemeGruppe;
 	/** Farbe der Navigation, auch für `theme-color` (Browserleiste am Handy). */
 	leiste: string;
+	/** Wie `leiste`, im Dunkeln (Hell/Dunkel 7.12.): helle Leisten werden dunkel (`design/dunkel.css`). */
+	leisteDunkel: string;
 	/** Vier Farben für das Muster in der Liste: Navigation, Akzent, Zweitfarbe, Grund. */
 	muster: readonly [string, string, string, string];
 };
@@ -29,6 +31,7 @@ export const THEMES = [
 	{
 		id: 'wald',
 		leiste: '#0b4a50',
+		leisteDunkel: '#0b4a50',
 		name: 'Wald',
 		kurz: 'Petrol, weich und ruhig',
 		text: 'Das bekannte Farbkleid: Jungschar-Petrol, Pfarr-Ocker, weiche Ecken und die Serifen-Überschrift.',
@@ -38,6 +41,7 @@ export const THEMES = [
 	{
 		id: 'klar',
 		leiste: '#ffffff',
+		leisteDunkel: '#0b1d1f',
 		name: 'Klar',
 		kurz: 'Sachlich, hell, viel Übersicht',
 		text: 'Helle Navigation, schmale Schrift, kleinere Ecken. Wirkt wie ein gutes Werkzeug, ideal am PC.',
@@ -47,6 +51,7 @@ export const THEMES = [
 	{
 		id: 'bento',
 		leiste: '#15282a',
+		leisteDunkel: '#15282a',
 		name: 'Wald-Bento',
 		kurz: 'Dunkel, kräftig, große Titel',
 		text: 'Schwarzgrüne Navigation mit gelber Markierung, Titel in Großbuchstaben und randlose Kacheln mit Blatt-Ecke.',
@@ -56,6 +61,7 @@ export const THEMES = [
 	{
 		id: 'kirchenjahr',
 		leiste: '#fbfcfc',
+		leisteDunkel: '#111d12',
 		name: 'Kirchenjahr',
 		kurz: 'Farbe der liturgischen Zeit',
 		text: 'Ruhig wie ein Messbuch, mit feinen Linien. Die Akzentfarbe wechselt mit dem Kirchenjahr: violett, grün, gold oder rot.',
@@ -65,6 +71,7 @@ export const THEMES = [
 	{
 		id: 'abenteuer',
 		leiste: '#2b3a2f',
+		leisteDunkel: '#2b3a2f',
 		name: 'Wald-Abenteuer',
 		kurz: 'Schatzkarte und Handschrift',
 		text: 'Kartenpapier mit feinem Raster, Waldgrün und Rost, Überschriften in Handschrift. Gefällt den Kindern.',
@@ -74,6 +81,7 @@ export const THEMES = [
 	{
 		id: 'zelt',
 		leiste: '#23361f',
+		leisteDunkel: '#23361f',
 		name: 'Zeltlager',
 		kurz: 'Waldgrün, Lagerfeuer, Zeltnaht',
 		text: 'Tiefes Waldgrün auf Zeltplanen-Muster, ein Funke Lagerfeuer-Orange und Karten mit gestrichelter Zeltnaht.',
@@ -83,6 +91,7 @@ export const THEMES = [
 	{
 		id: 'alm',
 		leiste: '#12304f',
+		leisteDunkel: '#12304f',
 		name: 'Alm',
 		kurz: 'Enzianblau und Bergkamm',
 		text: 'Enzianblau, Almgrün, ein Bergkamm hinter dem Seitenkopf und die rot-weiß-rote Wanderweg-Markierung vor den Abschnitten.',
@@ -92,6 +101,7 @@ export const THEMES = [
 	{
 		id: 'hofkirchen',
 		leiste: '#1f4a2a',
+		leisteDunkel: '#1f4a2a',
 		name: 'Hofkirchen',
 		kurz: 'Wappen-Rot und -Grün',
 		text: 'Die Farben aus dem Gemeindewappen: Navigation in Grün, Akzent in Rot, oben der Wappen-Streifen, Karten mit Urkunden-Rahmen.',
@@ -101,6 +111,7 @@ export const THEMES = [
 	{
 		id: 'wiese',
 		leiste: '#3a1f5c',
+		leisteDunkel: '#3a1f5c',
 		name: 'Sonnenwiese',
 		kurz: 'Sticker, Sonne, bunt',
 		text: 'Alles wie Sticker im Heft: dicke Kontur, harter Schatten, die Sonne in der Ecke. Für alle, die es lustig mögen.',

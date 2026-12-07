@@ -5,6 +5,7 @@
 	import '@fontsource/dm-serif-display/400.css';
 	import '#lib/design/tokens.css';
 	import '#lib/design/themes.css';
+	import '#lib/design/dunkel.css';
 	import '#lib/darstellung/schriften.ts';
 	import { asset, resolve } from '$app/paths';
 	import { untrack } from 'svelte';
@@ -28,6 +29,7 @@
 		themeAnwenden,
 		themeEintrag
 	} from '#lib/darstellung/themes.svelte.ts';
+	import { dunkel, modus, modusAmDokument } from '#lib/darstellung/modus.svelte.ts';
 
 	let { children }: LayoutProps = $props();
 
@@ -38,6 +40,8 @@
 	// Themes-Editor (6.12.): gewähltes Farbkleid und Zeit des Kirchenjahrs am <html>.
 	$effect(() => themeAnwenden(theme()));
 	$effect(() => themeAmDokument());
+	// Hell/Dunkel (7.12.): eigener Schalter, „Wie das Gerät“ folgt dem Gerät.
+	$effect(() => modusAmDokument(modus()));
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
@@ -105,7 +109,10 @@
 	<link rel="icon" type="image/png" href={asset('icons/favicon.png')} />
 	<link rel="apple-touch-icon" href={asset('icons/apple-touch-icon.png')} />
 	<link rel="manifest" href={asset('manifest.webmanifest')} />
-	<meta name="theme-color" content={themeEintrag(theme()).leiste} />
+	<meta
+		name="theme-color"
+		content={dunkel() ? themeEintrag(theme()).leisteDunkel : themeEintrag(theme()).leiste}
+	/>
 	<title>Jungschar-Hub</title>
 </svelte:head>
 

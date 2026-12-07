@@ -650,6 +650,22 @@
 			var(--k-himmel-horizont) 100%
 		);
 	}
+	/*
+	 * Dunkel (7.12.): Himmel im dunklen Seitengrund, nur am Horizont ein Hauch
+	 * der Tageszeit; das Dorf gedämpft davor, damit Überschriften und Text
+	 * darüber hell lesbar bleiben. Die Zeichnung selbst bleibt gleich.
+	 */
+	:global(:root[data-modus='dunkel']) .himmel {
+		background: linear-gradient(
+			to bottom,
+			var(--hintergrund) 0,
+			var(--hintergrund) 45%,
+			color-mix(in oklab, var(--k-himmel-horizont) 16%, var(--hintergrund)) 100%
+		);
+	}
+	:global(:root[data-modus='dunkel']) .land {
+		opacity: 0.42;
+	}
 	.land {
 		position: absolute;
 		left: 0;

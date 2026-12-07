@@ -475,7 +475,7 @@
 		flex-shrink: 0;
 		border-radius: var(--radius-mittel);
 		background: color-mix(in srgb, var(--ton) 18%, var(--flaeche));
-		color: var(--navigation);
+		color: var(--text-stark);
 		display: flex;
 		align-items: center;
 		justify-content: center;

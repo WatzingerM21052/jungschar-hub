@@ -183,7 +183,7 @@
 		transition: background-color 0.15s;
 	}
 	.zeile:is(:hover, :focus-visible) {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.zeile:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);

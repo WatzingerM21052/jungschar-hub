@@ -1002,7 +1002,7 @@
 	.haken.erledigt {
 		border: 0;
 		background: var(--akzent);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.haken.gestrichelt {
 		border-style: dashed;

@@ -11,6 +11,8 @@
 	import ThemeVorschau from '#lib/components/designs/ThemeVorschau.svelte';
 	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
 	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
+	import { MODI, MODUS_NAME, modus, modusSetzen } from '#lib/darstellung/modus.svelte.ts';
+	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		DESIGNS,
@@ -95,7 +97,7 @@
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
 			<h2 id="e-darstellung">Darstellung</h2>
-			<p>Das Farbkleid der ganzen App. Gilt für dieses Gerät.</p>
+			<p>Das Farbkleid der ganzen App, hell oder dunkel. Gilt für dieses Gerät.</p>
 		</div>
 		<!-- Themes-Editor (User 6.12.): neun Farbkleider in einem Dialog wie die Werkstatt. -->
 		<div class="karte themes-karte">
@@ -107,6 +109,14 @@
 			<button type="button" class="gestalten" onclick={() => (themesOffen = true)}>
 				<Icon name="palette" groesse={18} />Theme wählen
 			</button>
+			<!-- Hell/Dunkel (7.12., #41): eigener Schalter, gilt für jedes Theme. -->
+			<div class="modus">
+				<FilterChips
+					bezeichnung="Hell oder dunkel"
+					optionen={MODI.map((id) => ({ id, label: MODUS_NAME[id] }))}
+					bind:wert={() => modus(), (m) => modusSetzen(m)}
+				/>
+			</div>
 		</div>
 		<ThemeWerkstatt bind:offen={themesOffen} />
 	</section>
@@ -206,6 +216,11 @@
 		box-shadow:
 			0 8px 18px rgba(21, 40, 42, 0.12),
 			0 0 0 1px var(--farbe-linie);
+	}
+	.modus {
+		grid-column: 1 / -1;
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
 	}
 	/* Design-Werkstatt: drei Skizzen wie ein aufgefächerter Stapel. */
 	.designs-karte {

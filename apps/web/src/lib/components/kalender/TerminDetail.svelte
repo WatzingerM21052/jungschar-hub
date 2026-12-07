@@ -237,7 +237,7 @@
 		border-radius: 10px;
 		display: grid;
 		place-items: center;
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
 	}
 	.fakten dd {

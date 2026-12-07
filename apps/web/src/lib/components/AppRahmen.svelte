@@ -143,7 +143,7 @@
 		align-items: center;
 		min-height: 44px;
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 		padding: var(--abstand-2) var(--abstand-4);
 		border-radius: var(--radius-knopf);
 		font-weight: 700;

@@ -222,7 +222,7 @@
 	}
 	.kachel:has(input:checked) {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		box-shadow: inset 0 0 0 1px var(--akzent);
 		font-weight: 700;
 	}

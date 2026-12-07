@@ -439,6 +439,17 @@
 	.welt .datum {
 		color: var(--text);
 	}
+	/*
+	 * Dunkel (7.12.): Die Welt bleibt ein Bild mit hellem Taghimmel, darum
+	 * tagsüber weiter dunkle Schrift darauf (die helle Schrift von Dunkel
+	 * wäre dort unlesbar). Abends und nachts gilt die helle Schrift unten.
+	 */
+	:global(:root[data-modus='dunkel']) .welt .kopf {
+		color: #15282a;
+	}
+	:global(:root[data-modus='dunkel']) .welt .datum {
+		color: #15282a;
+	}
 	:global(:root[data-tageszeit='abend']) .welt .kopf,
 	:global(:root[data-tageszeit='nacht']) .welt .kopf {
 		color: #fbf8f1;
@@ -581,7 +592,7 @@
 		padding: var(--abstand-3) var(--abstand-4);
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		font-size: 15px;
 		line-height: 1.5;
 	}
@@ -599,7 +610,7 @@
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 
 	/* Neuigkeiten: eine Fläche, der neueste Beitrag groß, der zweite schmal. */
@@ -636,7 +647,7 @@
 	}
 	.beitrag:hover,
 	.beitrag:focus-visible {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.beitrag:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
@@ -651,7 +662,7 @@
 		justify-content: center;
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.art.klein {
 		width: 36px;
@@ -738,7 +749,7 @@
 		padding: var(--abstand-4) var(--abstand-5);
 		border-radius: var(--radius-mittel);
 		background: var(--navigation);
-		color: var(--akzent-text);
+		color: var(--auf-navigation);
 		text-decoration: none;
 	}
 	.weiter-text {

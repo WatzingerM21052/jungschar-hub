@@ -232,7 +232,7 @@
 		padding: 0 var(--abstand-1);
 		border: none;
 		background: none;
-		color: var(--navigation);
+		color: var(--text-stark);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
@@ -271,7 +271,7 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-height: 32px;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.wochen li span {
 		color: var(--text);

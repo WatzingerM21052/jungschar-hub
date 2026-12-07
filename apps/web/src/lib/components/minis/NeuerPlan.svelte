@@ -955,7 +955,7 @@
 	}
 	.angepasst {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	/* P9f2b §2.1: Marke „Ferien“ an der Woche. */
 	.ferien-marke {
@@ -967,7 +967,7 @@
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--navigation) 12%, var(--flaeche));
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.ferien-teil {
 		container-type: inline-size;

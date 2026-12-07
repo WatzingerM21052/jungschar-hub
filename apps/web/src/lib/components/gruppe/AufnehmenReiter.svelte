@@ -511,7 +511,7 @@
 	.marke {
 		padding: 2px 8px;
 		border-radius: 6px;
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		color: var(--text-leise);
 		font-size: 12px;
 		font-weight: 700;
@@ -520,7 +520,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
 		font-size: 11px;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.marke.alt {
 		background: var(--warnung-flaeche);
@@ -558,7 +558,7 @@
 		font-size: 12px;
 		font-weight: 700;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.fakt.gut {
 		background: var(--erfolg-flaeche);

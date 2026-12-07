@@ -478,7 +478,7 @@
 		border: 1.5px dashed var(--akzent);
 	}
 	.an-tag:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.abstand {
 		padding-bottom: var(--abstand-4);
@@ -564,7 +564,7 @@
 	}
 	.tage section.angesprungen :global(.tag) {
 		background: transparent;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.mehr-tage {
 		margin-top: var(--abstand-4);

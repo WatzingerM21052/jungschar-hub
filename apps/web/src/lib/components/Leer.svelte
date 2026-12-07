@@ -62,7 +62,7 @@
 		width: 112px;
 		height: 112px;
 		object-fit: contain;
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		border-radius: var(--radius-mittel);
 	}
 	.worte {

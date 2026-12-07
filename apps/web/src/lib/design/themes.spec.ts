@@ -18,6 +18,7 @@ const lesen = (datei: string) =>
 	);
 const tokensCss = lesen('tokens.css');
 const themesCss = lesen('themes.css');
+const dunkelCss = lesen('dunkel.css');
 const startJs = readFileSync(join(process.cwd(), 'static', 'theme-start.js'), 'utf-8');
 
 function block(css: string, kopf: string): Map<string, string> {
@@ -139,6 +140,78 @@ describe('Themes: Kontraste', () => {
 	});
 });
 
+/*
+ * Dunkel (Hell/Dunkel 7.12., #41): `dunkel.css` (erzeugt von
+ * `tools/darstellung/dunkel.mjs`) legt sich über das helle Theme. Werte wie
+ * im Browser: Theme, darüber der gemeinsame Dunkel-Block, dann der Block des
+ * Themes, beim Kirchenjahr zuletzt die Zeit. Teamfarben bleiben (Avatare mit
+ * weißer Initiale) und sind hier ausgenommen.
+ */
+const ZEIT_DUNKEL: Record<string, string> = {
+	advent:
+		":root[data-modus='dunkel']:is([data-kirchenzeit='advent'], [data-kirchenzeit='fastenzeit'])[data-theme='kirchenjahr'],",
+	weihnachten:
+		":root[data-modus='dunkel']:is([data-kirchenzeit='weihnachten'], [data-kirchenzeit='ostern'])[data-theme='kirchenjahr'],",
+	pfingsten: ":root[data-modus='dunkel'][data-kirchenzeit='pfingsten'][data-theme='kirchenjahr'],"
+};
+function werteDunkel(id: string, zeit?: string): Map<string, string> {
+	const werte = werteVon(id, zeit);
+	const dazu = [
+		block(dunkelCss, ":root[data-modus='dunkel'],\n[data-modus='dunkel'] [data-theme] {"),
+		block(dunkelCss, `:root[data-modus='dunkel'][data-theme='${id}'],`),
+		...(zeit ? [block(dunkelCss, ZEIT_DUNKEL[zeit])] : [])
+	];
+	for (const b of dazu) for (const [k, v] of b) werte.set(k, v);
+	return werte;
+}
+
+const SCHRIFT_DUNKEL: [schrift: string, flaeche: string][] = [
+	...SCHRIFT.filter(([s]) => s !== '--farbe-petrol-900'),
+	['--text-stark', '--akzent-hell'],
+	['--text-stark', '--flaeche'],
+	['--text-stark', '--flaeche-zart'],
+	['--text', '--flaeche-zart'],
+	['--text', '--akzent-hell'],
+	['--vorschlag-text', '--vorschlag-flaeche']
+];
+
+describe('Themes: Kontraste im Dunkeln', () => {
+	describe.each(faelle)('%s', (_name, id, zeit) => {
+		const werte = werteDunkel(id, zeit);
+
+		it.each(SCHRIFT_DUNKEL)('%s auf %s mindestens 4,5:1', (schrift, flaeche) => {
+			expect(kontrast(farbe(werte, schrift), farbe(werte, flaeche))).toBeGreaterThanOrEqual(4.5);
+		});
+
+		it.each(MARKEN.filter((m) => m.startsWith('--gruppe')))(
+			'%s mindestens 3:1 gegen Fläche und Grund',
+			(marke) => {
+				expect(kontrast(farbe(werte, marke), farbe(werte, '--flaeche'))).toBeGreaterThanOrEqual(3);
+				expect(kontrast(farbe(werte, marke), farbe(werte, '--hintergrund'))).toBeGreaterThanOrEqual(
+					3
+				);
+			}
+		);
+
+		it('Grund und Fläche sind wirklich dunkel', () => {
+			expect(luminanz(farbe(werte, '--hintergrund'))).toBeLessThan(0.03);
+			expect(luminanz(farbe(werte, '--flaeche'))).toBeLessThan(0.04);
+		});
+	});
+
+	it('jedes Theme hat einen dunklen Block und eine helle Insel', () => {
+		for (const id of THEME_IDS) {
+			expect(dunkelCss).toContain(`:root[data-modus='dunkel'][data-theme='${id}'],`);
+			expect(dunkelCss).toContain(`:root[data-modus='dunkel'][data-theme='${id}'] .hell-bleiben {`);
+		}
+	});
+
+	it('Leistenfarbe im Dunkeln (theme-color) ist die dunkle Leiste', () => {
+		for (const t of THEMES)
+			expect(farbe(werteDunkel(t.id), '--leiste').toLowerCase()).toBe(t.leisteDunkel.toLowerCase());
+	});
+});
+
 describe('Themes: Liste und Dateien passen zusammen', () => {
 	it('jedes Theme außer Wald hat einen Block in themes.css', () => {
 		for (const id of THEME_IDS.filter((t) => t !== 'wald'))
@@ -148,6 +221,14 @@ describe('Themes: Liste und Dateien passen zusammen', () => {
 	it('theme-start.js kennt genau dieselben Themes', () => {
 		const liste = /var THEMES = \[([^\]]+)\]/.exec(startJs)![1];
 		expect(liste.match(/'([a-z]+)'/g)!.map((s) => s.slice(1, -1))).toEqual([...THEME_IDS]);
+	});
+
+	it('theme-start.js setzt Dunkel wie modus.svelte.ts', () => {
+		expect(startJs).toContain("localStorage.getItem('jh.modus')");
+		expect(startJs).toContain("m === 'dunkel'");
+		expect(startJs).toContain("m === 'geraet'");
+		expect(startJs).toContain('(prefers-color-scheme: dark)');
+		expect(startJs).toContain("el.setAttribute('data-modus', 'dunkel')");
 	});
 
 	it('Leistenfarbe der Liste ist die Leiste des Themes', () => {

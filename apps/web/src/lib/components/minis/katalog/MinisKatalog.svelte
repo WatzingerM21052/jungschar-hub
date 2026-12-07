@@ -1010,7 +1010,7 @@
 	/* Kopf B: Planwahl, Suche und Werkzeuge als schlanke Leiste über dem Titelblatt. */
 	.kopf-titelblatt .leiste-oben {
 		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
-		background: color-mix(in srgb, var(--farbe-petrol-50) 50%, var(--flaeche));
+		background: color-mix(in srgb, var(--flaeche-zart) 50%, var(--flaeche));
 		color: var(--text);
 	}
 	.leiste-planwahl {
@@ -1030,7 +1030,7 @@
 		border: 1px solid var(--farbe-linie);
 		border-bottom: none;
 		border-radius: 14px 14px 0 0;
-		background: color-mix(in srgb, var(--farbe-petrol-50) 70%, var(--flaeche));
+		background: color-mix(in srgb, var(--flaeche-zart) 70%, var(--flaeche));
 		color: var(--text-leise);
 		font: inherit;
 		font-size: 14px;

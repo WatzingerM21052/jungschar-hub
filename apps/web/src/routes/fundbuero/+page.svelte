@@ -195,7 +195,7 @@
 				<!-- Die ganze Karte ist ein Knopf: Antippen öffnet die Detailansicht. -->
 				<button type="button" class="oeffnen" onclick={() => oeffnen(f)}>
 					<img class="bild" src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
-					<span class="anhaenger">
+					<span class="anhaenger hell-bleiben">
 						<strong class="name">{f.was}</strong>
 						<span class="seit">{liegtSeit(f.gefunden, heute)}</span>
 						<span class="wo">{f.wo}</span>
@@ -589,7 +589,7 @@
 	}
 	.hinweis {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 		border-radius: var(--radius-mittel);
 		padding: var(--abstand-2) var(--abstand-3);
 		font-size: 14px;
@@ -645,7 +645,7 @@
 	}
 	.bild-wahl.gewaehlt {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 		font-weight: 700;
 	}
 	.bild-wahl input {

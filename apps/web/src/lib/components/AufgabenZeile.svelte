@@ -200,7 +200,7 @@
 	}
 	button.zeile:hover {
 		border-color: var(--akzent);
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.symbol {
 		position: relative;
@@ -212,7 +212,7 @@
 		justify-content: center;
 		border-radius: 50%;
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.symbol.gut {
 		background: var(--erfolg-flaeche);
@@ -324,7 +324,7 @@
 	.zu:hover,
 	.zu:focus-visible {
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.liste {
 		list-style: none;

@@ -146,7 +146,7 @@
 		font-family: var(--schrift-anzeige);
 		font-size: 48px;
 		line-height: 1;
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.zahl-text {
 		font-size: var(--text-klein);

@@ -328,7 +328,7 @@
 		transition: background-color 0.15s;
 	}
 	.ueberraschen:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.ueberraschen:focus-visible {
 		outline: 2px solid var(--akzent-text);
@@ -422,7 +422,7 @@
 		transition: background-color 0.15s;
 	}
 	.gemerkt-filter:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.gemerkt-filter.an {
 		background: var(--navigation);

@@ -171,7 +171,7 @@
 		cursor: pointer;
 	}
 	.termin:hover {
-		background: var(--farbe-petrol-50);
+		background: var(--flaeche-zart);
 	}
 	.heute .termin:hover {
 		background: var(--akzent-dunkel);

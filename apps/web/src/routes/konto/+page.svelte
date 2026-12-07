@@ -260,7 +260,7 @@
 		height: 40px;
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		color: var(--navigation);
+		color: var(--text-stark);
 	}
 	.marke {
 		margin-left: var(--abstand-1);
