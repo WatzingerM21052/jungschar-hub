@@ -15,6 +15,9 @@
 /* Gemeinsam: Status, Liturgie, Gruppen, Schatten, Seitenhimmel. */
 :root[data-modus='dunkel'],
 [data-modus='dunkel'] [data-theme] {
+	--farbe-ocker-dunkel: #e0b878;
+	--farbe-wappen-rot: #ff8a80;
+	--liturgie-rot: #ff8f84;
 	--hinweis-flaeche: #3d3215;
 	--hinweis-text: #f6d98a;
 	--vorschlag-flaeche: #3a3016;
@@ -437,6 +440,11 @@
 	--warnung-flaeche: #fdecea;
 	--erfolg: #2e6b32;
 	--erfolg-flaeche: #e7f3e7;
+	--farbe-ocker-dunkel: #6e5226;
+	--farbe-wappen-rot: #b8312f;
+	--liturgie-rot: #a32a26;
+	/* Papier ist leicht gedämpft: Goldbraun eine Spur dunkler, damit es 4,5:1 hält. */
+	--goldbraun: #77592a;
 	color-scheme: light;
 	color: var(--text);
 }

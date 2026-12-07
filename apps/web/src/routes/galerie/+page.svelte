@@ -503,4 +503,8 @@
 			gap: var(--abstand-5) var(--abstand-3);
 		}
 	}
+	/* Dunkel (Runde 7.12.): dunkler Knopf auf dem Bild, Icon bleibt sichtbar. */
+	:global(:root[data-modus='dunkel']) .sicht {
+		background: color-mix(in srgb, var(--flaeche) 94%, transparent);
+	}
 </style>

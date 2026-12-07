@@ -219,7 +219,7 @@
 	</header>
 
 	{#if karte && aktuell}
-		<nav class="leiste" aria-label="Wegweiser durch {wessen} Jahre">
+		<nav class="leiste hell-bleiben" aria-label="Wegweiser durch {wessen} Jahre">
 			<label class="pille jahr">
 				<span class="unsichtbar">Jahr</span>
 				<select value={aktuell.jahr} onchange={jahrWaehlen}>
@@ -275,7 +275,7 @@
 	{/if}
 
 	<div
-		class="karte"
+		class="karte hell-bleiben"
 		bind:this={kartenEl}
 		bind:clientWidth={breitePx}
 		style:aspect-ratio={karte ? `${karte.breite} / ${karte.hoehe}` : '3 / 4'}

@@ -719,6 +719,13 @@
 	.tagfeld.vorbei:not(.gewaehlt) {
 		opacity: 0.55;
 	}
+	/* Dunkel (Runde 7.12.): weniger blass, sonst gehen die Zahlen im dunklen Grund unter. */
+	:global(:root[data-modus='dunkel']) .tagfeld.fremd {
+		opacity: 0.6;
+	}
+	:global(:root[data-modus='dunkel']) .tagfeld.vorbei:not(.gewaehlt) {
+		opacity: 0.8;
+	}
 	.tagfeld.vorbei .zahl {
 		color: var(--text-leise);
 		font-weight: 400;

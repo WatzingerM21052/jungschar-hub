@@ -297,4 +297,10 @@
 			animation: none;
 		}
 	}
+	/* Dunkel (Runde 7.12.): weiße Initiale auf tiefer Farbe (siehe MarkenKreis). */
+	:global(:root[data-modus='dunkel']) .kreis {
+		--akzent: var(--akzent-tief);
+		--erfolg: #2e6b32;
+		--farbe-ocker-dunkel: #6e5226;
+	}
 </style>

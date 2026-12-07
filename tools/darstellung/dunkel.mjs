@@ -166,6 +166,10 @@ function palette(e, akzentHex = e.akzent) {
 
 /* Status: gleich für alle Themes (dunkle Flächen, helle Schrift). */
 const STATUS = {
+	// Feste Farben, die als Schrift dienen (Kontrast-Scan 7.12.): im Dunkeln hell.
+	'--farbe-ocker-dunkel': '#e0b878',
+	'--farbe-wappen-rot': '#ff8a80',
+	'--liturgie-rot': '#ff8f84',
 	'--hinweis-flaeche': '#3d3215',
 	'--hinweis-text': '#f6d98a',
 	'--vorschlag-flaeche': '#3a3016',
@@ -204,6 +208,7 @@ function pruefe(name, p) {
 		paar('--akzent', f, 4.5);
 		paar('--warnung', f, 4.5);
 		paar('--erfolg', f, 4.5);
+		for (const x of ['--farbe-ocker-dunkel', '--farbe-wappen-rot', '--liturgie-rot']) paar(x, f, 4.5);
 		for (const g of Object.keys(GEMEINSAM)) paar(g, f, 3);
 	}
 	paar('--akzent-text', '--akzent', 4.5);
@@ -362,6 +367,11 @@ css += `
 	--warnung-flaeche: #fdecea;
 	--erfolg: #2e6b32;
 	--erfolg-flaeche: #e7f3e7;
+	--farbe-ocker-dunkel: #6e5226;
+	--farbe-wappen-rot: #b8312f;
+	--liturgie-rot: #a32a26;
+	/* Papier ist leicht gedämpft: Goldbraun eine Spur dunkler, damit es 4,5:1 hält. */
+	--goldbraun: #77592a;
 	color-scheme: light;
 	color: var(--text);
 }

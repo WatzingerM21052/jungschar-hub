@@ -63,4 +63,8 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 1px;
 	}
+	/* Dunkel (Runde 7.12.): dunkler runder Knopf auf dem Bild, Herz bleibt sichtbar. */
+	:global(:root[data-modus='dunkel']) .merken:not(.an) .rund {
+		background: color-mix(in srgb, var(--flaeche) 94%, transparent);
+	}
 </style>

@@ -41,6 +41,10 @@
 		cursor: pointer;
 		white-space: nowrap;
 	}
+	/* Dunkel (Runde 7.12.): Das Gelb bleibt, die Schrift darauf bleibt dunkel. */
+	:global(:root[data-modus='dunkel']) .badge {
+		color: #1f1a0a;
+	}
 	.badge::after {
 		content: 'ⓘ';
 		font-weight: 400;
