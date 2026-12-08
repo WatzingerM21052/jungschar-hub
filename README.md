@@ -60,6 +60,16 @@ Pushes auf `main` deployen das Frontend automatisch auf GitHub Pages, aber nur w
 
 Details: [CONTRIBUTING.md](CONTRIBUTING.md) · Sicherheitsprobleme melden: [SECURITY.md](SECURITY.md)
 
-## Lizenz
+## Lizenz und Urheberrecht
 
-Privates Repository, alle Rechte vorbehalten. Eine Open-Source-Lizenz wird erst entschieden, wenn klar ist, wer das Projekt trägt (Pfarre, KJS OÖ).
+Der Jungschar- & Ministranten-Hub ist freie Open-Source-Software und steht unter der **GNU Affero General Public License v3.0 (AGPL-3.0-only)**.
+
+Copyright © 2026 Matthias Watzinger. Alle Rechte vorbehalten, soweit sie nicht ausdrücklich durch die Lizenz eingeräumt werden.
+
+Die Lizenz erlaubt die Nutzung, Untersuchung, Veränderung und Weitergabe der Software unter ihren jeweiligen Bedingungen. Insbesondere müssen abgeleitete und weitergegebene Versionen die Anforderungen der AGPL-3.0 erfüllen. Dies gilt auch für die Bereitstellung veränderter Versionen als Netzwerkdienst.
+
+**Projektidentität und Markenrechte:** Die Open-Source-Lizenz gewährt keine Rechte an Projektname, Logo, Kennzeichen oder sonstiger Markenidentität des Jungschar-Hubs. Eine Verwendung zur Kennzeichnung eines eigenständigen Angebots oder einer offiziellen Projektfortführung bedarf einer gesonderten Zustimmung.
+
+Details zu Urheberrecht, Markenverwendung und Beiträgen externer Entwickler sind in `COPYRIGHT`, `TRADEMARKS.md` und `CONTRIBUTING.md` geregelt.
+
+Die Lizenz bezieht sich ausschließlich auf die vom Projekt tatsächlich lizenzierten Bestandteile. Fremde Abhängigkeiten, Medien, Schriftarten und sonstige Drittanbieter-Inhalte unterliegen ihren jeweiligen eigenen Lizenzbedingungen.
