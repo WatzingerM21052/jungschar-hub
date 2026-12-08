@@ -154,10 +154,12 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			`hat ${zielPersonTeil(e)} zusätzlich zum Admin gemacht, weil niemand widersprochen hat.`,
 		'uebergabe-verfallen': (e) =>
 			`hat den Antrag, dass ${zielPersonTeil(e)} zusätzlich Admin wird, als verfallen beendet.`,
+		'uebergabe-beendet': (e) =>
+			`hat den Antrag, dass ${zielPersonTeil(e)} zusätzlich Admin wird, beendet, weil sich die Rolle einer beteiligten Person geändert hat.`,
 		'uebergabe-sperre-aufgehoben': (e) =>
 			`hat die Sperre nach dem Widerspruch zum Antrag für ${zielPersonTeil(e)} aufgehoben.`,
 		'admin-herabgestuft': (e) =>
-			`hat ${zielPersonTeil(e)} vom Admin zur Verantwortlichen herabgestuft.`,
+			`hat ${zielPersonTeil(e)} vom Admin auf „Verantwortliche*r“ herabgestuft.`,
 		'ursprung-weitergegeben': (e) =>
 			`hat die Ursprungs-Rolle an ${zielPersonTeil(e)} weitergegeben.`,
 		'ursprung-hinzugefuegt': (e) =>

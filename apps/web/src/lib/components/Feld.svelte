@@ -1,3 +1,16 @@
+<script lang="ts" module>
+	/** Ab hier wird angesagt: die letzten 10 %, mindestens die letzten 20 Zeichen. */
+	export const ansageAb = (max: number) => Math.max(20, Math.ceil(max * 0.1));
+
+	/** Ansage für Screenreader; leer, solange noch genug Platz ist. */
+	export function zaehlerAnsage(laenge: number, max: number): string {
+		const rest = max - laenge;
+		if (rest < 0) return `${-rest} Zeichen zu viel`;
+		if (rest > ansageAb(max)) return '';
+		return `Noch ${rest} Zeichen`;
+	}
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
@@ -5,6 +18,11 @@
 	 * Formularfeld mit Beschriftung, Hilfetext und Fehlermeldung. Das Eingabeelement
 	 * kommt als Snippet und bekommt die passenden ARIA-Attribute mit, damit
 	 * Screenreader Hilfe und Fehler vorlesen.
+	 *
+	 * `zaehler`: Bei Feldern mit Höchstlänge sagt ein Screenreader den Rest an,
+	 * aber erst kurz vor der Grenze und mit kurzer Verzögerung nach dem Tippen,
+	 * nicht bei jedem Tastendruck (wie die GOV.UK-Zeichenzählung). Der sichtbare
+	 * Zähler bleibt im Hilfetext.
 	 */
 	let {
 		id,
@@ -12,6 +30,7 @@
 		hilfe,
 		fehler,
 		pflicht = false,
+		zaehler,
 		children
 	}: {
 		id: string;
@@ -19,6 +38,7 @@
 		hilfe?: string;
 		fehler?: string;
 		pflicht?: boolean;
+		zaehler?: { laenge: number; max: number };
 		children: Snippet<[{ id: string; 'aria-describedby'?: string; 'aria-invalid'?: 'true' }]>;
 	} = $props();
 
@@ -26,6 +46,14 @@
 		[hilfe ? `${id}-hilfe` : '', fehler ? `${id}-fehler` : ''].filter(Boolean).join(' ') ||
 			undefined
 	);
+
+	let ansage = $state('');
+	$effect(() => {
+		if (!zaehler) return;
+		const text = zaehlerAnsage(zaehler.laenge, zaehler.max);
+		const t = setTimeout(() => (ansage = text), 800);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <div class="feld" class:fehlerhaft={!!fehler}>
@@ -39,9 +67,18 @@
 	})}
 	{#if hilfe}<span class="hilfe" id="{id}-hilfe">{hilfe}</span>{/if}
 	{#if fehler}<span class="fehler" id="{id}-fehler">{fehler}</span>{/if}
+	{#if zaehler}<span class="vorlesen" aria-live="polite">{ansage}</span>{/if}
 </div>
 
 <style>
+	.vorlesen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 	.feld {
 		display: flex;
 		flex-direction: column;

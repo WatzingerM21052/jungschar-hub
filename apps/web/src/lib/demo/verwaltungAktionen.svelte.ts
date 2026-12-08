@@ -540,6 +540,22 @@ export function aufloesungZurueckziehen(id: string): boolean {
 }
 
 /**
+ * „Rückgängig“ nach `aufloesungZurueckziehen`: legt genau diese Anfrage
+ * (mit ursprünglicher Antragstellerin und Datum) wieder hin, wenn die Gruppe
+ * noch Kinder hat und keine andere Anfrage offen ist. Protokolliert als neue
+ * Anfrage der handelnden Person.
+ */
+export function aufloesungWiederherstellen(anfrage: Aufloesungsanfrage): boolean {
+	if (!darfAufloesungZurueckziehen(anfrage)) return false;
+	if (!demo.gruppen.some((g) => g.id === anfrage.gruppeId)) return false;
+	if (!demo.kinder.some((k) => k.gruppen.includes(anfrage.gruppeId))) return false;
+	if (demo.aufloesungen.some((a) => a.gruppeId === anfrage.gruppeId)) return false;
+	demo.aufloesungen.push({ ...anfrage });
+	protokollieren('aufloesung-beantragt', { gruppeId: anfrage.gruppeId });
+	return true;
+}
+
+/**
  * Setzt die gewählte Auflösung einer Gruppe mit Kindern um (Spez. §2.3).
  * `verschieben`: Jedes Kind verlässt die Gruppe; ist es noch nicht in der
  * Zielgruppe, entsteht danach eine Wechselanfrage mit der Verwaltung als

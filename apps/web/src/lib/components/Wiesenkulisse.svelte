@@ -178,6 +178,7 @@
 	import { LAGER, lagerStil } from '#lib/landschaft/lager.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 
 	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
@@ -188,7 +189,7 @@
 	class="kulisse"
 	class:leuchten={f.leuchten}
 	data-tageszeit={zeit}
-	style={lagerStil(zeit)}
+	style={lagerStil(zeit, modusDunkel())}
 	aria-hidden="true"
 >
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">

@@ -355,7 +355,8 @@ export type ProtokollFreigabe = {
 	vonName: string;
 };
 
-export type VergebenesAbzeichen = { id: string; datum: string };
+/** `von`: wer vergeben hat (Personen-ID), damit eine eingeteilte GL ihre eigenen Vergaben zurücknehmen kann. */
+export type VergebenesAbzeichen = { id: string; datum: string; von?: string };
 
 /** Einteilung auf Zeit, z. B. fürs Lager (Spez. §1). Tage inklusive. */
 export type Einteilung = {
@@ -451,6 +452,7 @@ export type ProtokollAktion =
 	| 'uebergabe-widersprochen'
 	| 'uebergabe-vollzogen'
 	| 'uebergabe-verfallen'
+	| 'uebergabe-beendet'
 	| 'uebergabe-sperre-aufgehoben'
 	| 'admin-herabgestuft'
 	| 'ursprung-weitergegeben'
@@ -499,6 +501,7 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'uebergabe-widersprochen',
 	'uebergabe-vollzogen',
 	'uebergabe-verfallen',
+	'uebergabe-beendet',
 	'uebergabe-sperre-aufgehoben',
 	'admin-herabgestuft',
 	'ursprung-weitergegeben',

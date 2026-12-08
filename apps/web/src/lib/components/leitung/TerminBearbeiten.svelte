@@ -128,6 +128,7 @@
 			label="Hinweis für die Familien"
 			fehler={fehler.hinweis}
 			hilfe="{eingabe.hinweis.length} von {grenzen.hinweis} Zeichen"
+			zaehler={{ laenge: eingabe.hinweis.length, max: grenzen.hinweis }}
 		>
 			{#snippet children(a)}
 				<textarea {...a} rows="2" maxlength={grenzen.hinweis} bind:value={eingabe.hinweis}

@@ -351,7 +351,7 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
 		if (!liste.some((a) => a.id === abzeichenId)) {
-			liste.push({ id: abzeichenId, datum });
+			liste.push({ id: abzeichenId, datum, von: demo.ichId });
 			neu++;
 			protokollieren('abzeichen-vergeben', { kindId: kind, abzeichenId });
 		}
@@ -1014,15 +1014,27 @@ export function abzeichenArtLoeschen(id: string): (() => void) | null {
 export const abzeichenTraeger = (id: string) =>
 	Object.values(demo.abzeichen).filter((liste) => liste.some((a) => a.id === id)).length;
 
-/** Leitung: Abzeichen wieder entfernen (mit Rückfrage, die Familie sieht es). */
-export function abzeichenEntfernen(kindId: string, abzeichenId: string): void {
-	if (glRechtFehlt('abzeichen')) return;
+/**
+ * Darf die Person dieses vergebene Abzeichen entfernen? Die GL einer Gruppe
+ * des Kindes und die Verwaltung immer; eine eingeteilte GL nur ihre eigenen
+ * Vergaben, wenn ihre Einteilung am Vergabetag galt (Wunsch 25.10.: alles,
+ * was man hinzufügt, muss man auch wieder entfernen können).
+ */
+export function abzeichenEntfernbar(kindId: string, abzeichenId: string): boolean {
+	if (glRechtFehlt('abzeichen')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !leitungDarfKindSchreiben(kind)) return;
-	const liste = demo.abzeichen[kindId];
-	if (!liste?.some((a) => a.id === abzeichenId)) return;
-	demo.abzeichen[kindId] = liste.filter((a) => a.id !== abzeichenId);
+	const eintrag = demo.abzeichen[kindId]?.find((a) => a.id === abzeichenId);
+	if (!kind || !eintrag) return false;
+	if (leitungDarfKindSchreiben(kind)) return true;
+	return eintrag.von === demo.ichId && leitungDarfMithelfen(kind, eintrag.datum);
+}
+
+/** Leitung: Abzeichen wieder entfernen (Rechte siehe `abzeichenEntfernbar`). Gibt zurück, ob es geklappt hat. */
+export function abzeichenEntfernen(kindId: string, abzeichenId: string): boolean {
+	if (!abzeichenEntfernbar(kindId, abzeichenId)) return false;
+	demo.abzeichen[kindId] = demo.abzeichen[kindId].filter((a) => a.id !== abzeichenId);
 	protokollieren('abzeichen-entfernt', { kindId, abzeichenId });
+	return true;
 }
 
 export function absageZuruecknehmen(terminId: string): void {

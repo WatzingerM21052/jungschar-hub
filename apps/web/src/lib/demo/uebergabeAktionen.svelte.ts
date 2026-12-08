@@ -67,7 +67,9 @@ export function offeneUebergabenZurueckziehen(personId: string, stichtag: string
 	for (const a of demo.uebergaben) {
 		if (!istOffen(a)) continue;
 		if (a.zielId !== personId && a.vonId !== personId && a.bestaetigtVonId !== personId) continue;
-		protokollieren('uebergabe-zurueckgezogen', { zielPersonId: a.zielId });
+		// Eigener Satz statt „zurückgezogen“: Die handelnde Person hat den Antrag
+		// nicht selbst gestellt (Review Paket 7).
+		protokollieren('uebergabe-beendet', { zielPersonId: a.zielId });
 		a.status = 'zurueckgezogen';
 		a.erledigt = stichtag;
 		n++;

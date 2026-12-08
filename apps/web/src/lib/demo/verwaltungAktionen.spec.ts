@@ -14,6 +14,7 @@ import {
 import {
 	aufloesungBeantragen,
 	aufloesungBestaetigen,
+	aufloesungWiederherstellen,
 	aufloesungZurueckziehen,
 	glEntfernen,
 	glErnennen,
@@ -151,6 +152,22 @@ describe('Falsche Rolle: keine Änderung, kein Protokoll', () => {
 		expect(aufloesungZurueckziehen(id)).toBe(false);
 		expect(demo.aufloesungen).toHaveLength(1);
 		expect(demo.protokoll).toHaveLength(1); // nur „aufloesung-beantragt“
+	});
+
+	it('aufloesungWiederherstellen: Rückgängig legt dieselbe Anfrage wieder hin, nur einmal', () => {
+		demo.ichId = 'p-katrin';
+		expect(aufloesungBeantragen('fuechse', { art: 'herausnehmen' }, '2026-10-20')).toBe(true);
+		const kopie = { ...demo.aufloesungen[0] };
+		expect(aufloesungZurueckziehen(kopie.id)).toBe(true);
+		expect(demo.aufloesungen).toHaveLength(0);
+		expect(aufloesungWiederherstellen(kopie)).toBe(true);
+		expect(demo.aufloesungen).toEqual([kopie]);
+		expect(aufloesungWiederherstellen(kopie)).toBe(false);
+		// Eine fremde GL darf auch nicht wiederherstellen.
+		demo.aufloesungen = [];
+		demo.ichId = 'p-sarah';
+		expect(aufloesungWiederherstellen(kopie)).toBe(false);
+		expect(demo.aufloesungen).toHaveLength(0);
 	});
 
 	it('aufloesungBestaetigen: eine Verantwortliche darf nicht, auch nicht ohne Leitungsrolle', () => {

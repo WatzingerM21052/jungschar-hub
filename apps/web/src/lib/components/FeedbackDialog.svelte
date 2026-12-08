@@ -89,6 +89,7 @@
 			label="Nachricht"
 			pflicht
 			hilfe="{nachricht.length} / {NACHRICHT_MAX}"
+			zaehler={{ laenge: nachricht.length, max: NACHRICHT_MAX }}
 			fehler={fehler.nachricht}
 		>
 			{#snippet children(a)}

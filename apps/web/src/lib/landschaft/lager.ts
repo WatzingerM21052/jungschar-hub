@@ -90,11 +90,27 @@ export const LAGER: Record<Tageszeit, LagerFarben> = {
 	nacht: { land: NACHT, leuchten: true, nacht: true }
 };
 
+/**
+ * Nacht im dunklen Modus (Sichtung 8.12.): Die mondhelle Nacht ist für den
+ * hellen Seitengrund gemacht und leuchtete auf dem Nachtblau blass-lila.
+ * Hier dieselben Töne tief ins Nachtblau gemischt; Zelttüren bleiben warm.
+ */
+export const NACHT_DUNKEL: LagerLand = {
+	...(Object.fromEntries(
+		Object.entries(NACHT).map(([k, v]) => [k, mische(v, '#13262a', 0.62)])
+	) as LagerLand),
+	zeltTuer: '#f2c46e'
+};
+
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/** Alle Farben als CSS-Eigenschaften (`--l-…`) für das Stil-Attribut des Lagerplatzes. */
-export function lagerStil(zeit: Tageszeit): string {
-	return Object.entries(LAGER[zeit].land)
+/**
+ * Alle Farben als CSS-Eigenschaften (`--l-…`) für das Stil-Attribut des
+ * Lagerplatzes; `dunkel` nimmt nachts die tiefe Palette.
+ */
+export function lagerStil(zeit: Tageszeit, dunkel = false): string {
+	const land = dunkel && zeit === 'nacht' ? NACHT_DUNKEL : LAGER[zeit].land;
+	return Object.entries(land)
 		.map(([k, v]) => `--l-${kebab(k)}: ${v}`)
 		.join('; ');
 }

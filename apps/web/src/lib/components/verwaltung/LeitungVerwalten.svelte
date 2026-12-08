@@ -378,7 +378,10 @@
 			...gruppenVon(p).map((g) => ({
 				text: `Aus ${g.name} nehmen`,
 				aktion: () => {
-					if (glEntfernen(p.id, g.id)) melden(`${p.name} leitet die Gruppe ${g.name} nicht mehr.`);
+					if (glEntfernen(p.id, g.id))
+						melden(`${p.name} leitet die Gruppe ${g.name} nicht mehr.`, {
+							rueckgaengig: () => glErnennen(p.id, g.id)
+						});
 					else melden('Das war nicht möglich.');
 				}
 			})),
