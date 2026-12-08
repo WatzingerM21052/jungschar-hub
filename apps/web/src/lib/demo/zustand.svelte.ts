@@ -822,17 +822,20 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		kurz: daten.kurz.trim(),
 		gruppe: daten.gruppe.trim(),
 		material: daten.material.map((m) => m.trim()).filter(Boolean),
+		varianten: (daten.varianten ?? []).map((v) => v.trim()).filter(Boolean),
 		alterVon,
 		alterBis,
 		dauer: Math.max(1, Math.round(daten.dauer) || 15)
 	};
 	if (!sauber.motiv) delete sauber.motiv;
 	if (!sauber.abends) delete sauber.abends;
+	if (!sauber.varianten?.length) delete sauber.varianten;
 	if (id) {
 		const spiel = demo.spiele.find((x) => x.id === id);
 		if (!spiel) return null;
 		delete spiel.motiv;
 		delete spiel.abends;
+		delete spiel.varianten;
 		Object.assign(spiel, sauber);
 		return id;
 	}

@@ -123,6 +123,16 @@
 				</dl>
 			</section>
 		{/if}
+		{#if spiel.varianten?.length}
+			<section class="teil varianten-teil" aria-labelledby="varianten">
+				<h2 id="varianten">Varianten</h2>
+				<ul class="varianten">
+					{#each spiel.varianten as v (v)}
+						<li>{v}</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 		{#if spiel.quelle}<p class="quelle">Idee aus: {spiel.quelle.replace(/^Idee: /, '')}</p>{/if}
 	</div>
 
@@ -412,5 +422,14 @@
 	.regeln dd {
 		margin: 0 0 var(--abstand-2);
 		color: var(--text-leise);
+	}
+	.varianten {
+		margin: 0;
+		padding-left: 1.2em;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.varianten li::marker {
+		color: var(--akzent);
 	}
 </style>

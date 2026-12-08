@@ -33,6 +33,7 @@
 		ort: Spiel['ort'];
 		gruppe: string;
 		material: string;
+		varianten: string;
 		abends: boolean;
 		motiv: '' | NonNullable<Spiel['motiv']>;
 	};
@@ -46,6 +47,7 @@
 		ort: 'drinnen',
 		gruppe: '',
 		material: '',
+		varianten: '',
 		abends: false,
 		motiv: ''
 	});
@@ -67,6 +69,7 @@
 						ort: spiel.ort,
 						gruppe: spiel.gruppe,
 						material: spiel.material.join('\n'),
+						varianten: (spiel.varianten ?? []).join('\n'),
 						abends: !!spiel.abends,
 						motiv: spiel.motiv ?? ''
 					}
@@ -95,6 +98,7 @@
 				ort: form.ort,
 				gruppe: form.gruppe,
 				material: form.material.split('\n'),
+				varianten: form.varianten.split('\n'),
 				abends: form.abends,
 				motiv: form.motiv || undefined
 			},
@@ -201,6 +205,15 @@
 			<Feld id="sp-material-{uid}" label="Material" hilfe="Eine Sache je Zeile.">
 				{#snippet children(a)}
 					<textarea {...a} rows="4" maxlength="600" bind:value={form.material}></textarea>
+				{/snippet}
+			</Feld>
+			<Feld
+				id="sp-varianten-{uid}"
+				label="Varianten"
+				hilfe="Eine Abwandlung je Zeile, z. B. „Für Kleine: ohne Ausscheiden“."
+			>
+				{#snippet children(a)}
+					<textarea {...a} rows="3" maxlength="800" bind:value={form.varianten}></textarea>
 				{/snippet}
 			</Feld>
 			<Feld id="sp-motiv-{uid}" label="Bild">

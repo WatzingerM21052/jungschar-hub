@@ -239,6 +239,25 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(spielLoeschen(id)).toBeNull();
 	});
 
+	it('Spielesammlung: Varianten werden gesäubert, leere fallen weg', () => {
+		const daten = {
+			titel: 'Testspiel',
+			kurz: '',
+			ablauf: 'Alle laufen.',
+			alterVon: 6,
+			alterBis: 10,
+			dauer: 10,
+			ort: 'beides' as const,
+			gruppe: '',
+			material: [],
+			varianten: [' Mit Ball ', '', '  ']
+		};
+		const id = spielSpeichern(daten)!;
+		expect(demo.spiele[0].varianten).toEqual(['Mit Ball']);
+		spielSpeichern({ ...daten, varianten: ['', ' '] }, id);
+		expect(demo.spiele[0]).not.toHaveProperty('varianten');
+	});
+
 	it('Galerie: Leitung benennt Alben um und löscht sie, mit Rückgängig (User 30.11.)', () => {
 		const umkehr = albumUmbenennen('start', '  Start 2026 ')!;
 		expect(demo.alben.find((a) => a.id === 'start')?.titel).toBe('Start 2026');
