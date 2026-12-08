@@ -63,3 +63,6 @@ test-results/
 playwright-report/
 .wrangler/
 .dev.vars
+
+# Ausgabe von tools/darstellung/kontrast-scan.mjs
+kontrast-scan.json
