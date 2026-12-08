@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
+	import { szenenZeit } from '#lib/tageszeitDokument.ts';
 	import { asset } from '$app/paths';
 	import { theme as gewaehltesTheme, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
 	import {
@@ -45,7 +47,10 @@
 		const takt = setInterval(() => (uhr = new Date()), 60_000);
 		return () => clearInterval(takt);
 	});
-	const zeit = $derived(tageszeitJetzt(jetzt ?? uhr));
+	// Im Dunkeln die Nachtfassung (Runde 7.12.), außer eine Uhrzeit ist fest vorgegeben.
+	const zeit = $derived(
+		jetzt ? tageszeitJetzt(jetzt) : szenenZeit(tageszeitJetzt(uhr), modusDunkel())
+	);
 
 	const bild = (datei: EbenenBild | SzenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
 

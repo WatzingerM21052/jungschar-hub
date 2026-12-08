@@ -21,7 +21,7 @@
 		var m = localStorage.getItem('jh.modus');
 		if (
 			m === 'dunkel' ||
-			(m === 'geraet' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+			(m !== 'hell' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 		)
 			el.setAttribute('data-modus', 'dunkel');
 	} catch {

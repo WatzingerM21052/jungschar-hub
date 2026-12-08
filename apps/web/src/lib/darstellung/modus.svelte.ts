@@ -1,6 +1,7 @@
 /*
  * Hell oder Dunkel (7.12., Issue #41): eigener Schalter neben dem Theme.
- * „Hell“ ist der Standard und lässt alles, wie es war; „Dunkel“ setzt
+ * Standard ist seit der Runde 7.12. „Wie das Gerät“. „Hell“ lässt alles,
+ * wie es war (kein Attribut); „Dunkel“ setzt
  * `data-modus="dunkel"` am <html>, die Farben stehen in `design/dunkel.css`.
  * „Wie das Gerät“ folgt der Einstellung des Geräts und wechselt mit ihr.
  *
@@ -11,7 +12,7 @@
 
 export const MODI = ['hell', 'dunkel', 'geraet'] as const;
 export type Modus = (typeof MODI)[number];
-export const STANDARD_MODUS: Modus = 'hell';
+export const STANDARD_MODUS: Modus = 'geraet';
 export const MODUS_SCHLUESSEL = 'jh.modus';
 
 export const MODUS_NAME: Record<Modus, string> = {
@@ -51,7 +52,7 @@ export function modusSetzen(m: Modus): void {
 	}
 }
 
-/** Für Tests: zurück zu Hell, Speicher leer. */
+/** Für Tests: zurück zum Standard, Speicher leer. */
 export function modusZuruecksetzen(): void {
 	gewaehlt = STANDARD_MODUS;
 	try {

@@ -276,7 +276,7 @@
 	}
 	.kachel[aria-pressed='true'] .kachel-symbol {
 		background: var(--ton);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	@media (max-width: 559px) {
 		.kachel {

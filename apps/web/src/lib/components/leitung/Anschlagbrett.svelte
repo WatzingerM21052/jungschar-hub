@@ -38,7 +38,7 @@
 	</div>
 
 	<div class="rahmen">
-		<div class="kork">
+		<div class="kork hell-bleiben">
 			{#if zettel.length === 0}
 				<p class="leer">Gerade hängt nichts Neues am Brett.</p>
 			{:else}

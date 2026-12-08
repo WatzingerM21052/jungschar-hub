@@ -70,7 +70,7 @@
 	}
 	.karte {
 		--ton-flaeche: var(--akzent-hell);
-		--ton-text: var(--navigation);
+		--ton-text: var(--text-stark);
 		display: flex;
 		align-items: flex-start;
 		gap: var(--abstand-4);

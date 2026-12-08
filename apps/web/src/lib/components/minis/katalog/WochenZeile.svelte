@@ -786,8 +786,9 @@
 		font-size: 12px;
 		font-weight: 700;
 	}
+	/* Ocker eine Spur tiefer (7.12.): weiße Initiale mit 4,7:1 statt 3,8:1. */
 	.platz.obermini-platz {
-		background: var(--farbe-ocker);
+		background: #8f6e3e;
 	}
 	.platz.neu-platz {
 		background: var(--flaeche);

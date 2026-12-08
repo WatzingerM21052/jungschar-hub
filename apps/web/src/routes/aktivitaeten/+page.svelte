@@ -117,7 +117,7 @@
 	/* Gleiche Optik wie `UebersichtKarten` (Durchsicht 15.11.): Farbton je Zugang, Titel in Serif. */
 	.karte {
 		--ton-flaeche: var(--akzent-hell);
-		--ton-text: var(--navigation);
+		--ton-text: var(--text-stark);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);

@@ -9,18 +9,18 @@ import {
 	modusZuruecksetzen
 } from './modus.svelte.ts';
 
-/* Hell/Dunkel (7.12., #41): eigener Schalter, Hell ist Standard. */
+/* Hell/Dunkel (7.12., #41): eigener Schalter, Standard ist „Wie das Gerät“. */
 describe('Hell/Dunkel', () => {
 	afterEach(() => {
 		modusZuruecksetzen();
 		vi.unstubAllGlobals();
 	});
 
-	it('Standard ist Hell, ohne Eintrag im Speicher', () => {
-		expect(modus()).toBe('hell');
-		modusSetzen('dunkel');
-		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBe('dunkel');
+	it('Standard ist „Wie das Gerät“, ohne Eintrag im Speicher', () => {
+		expect(modus()).toBe('geraet');
 		modusSetzen('hell');
+		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBe('hell');
+		modusSetzen('geraet');
 		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBeNull();
 	});
 

@@ -43,6 +43,17 @@
 		font-weight: 700;
 		line-height: 1;
 	}
+	/*
+	 * Dunkel (Runde 7.12.): Weiße Initiale braucht eine tiefe Farbe. Helle
+	 * Farbrollen werden hier auf ihre tiefe Fassung gelegt (`--farbe` wird an
+	 * diesem Element aufgelöst und nimmt sie mit).
+	 */
+	:global(:root[data-modus='dunkel']) .kreis {
+		--akzent: var(--akzent-tief);
+		--erfolg: #2e6b32;
+		--farbe-ocker-dunkel: #6e5226;
+		color: #ffffff;
+	}
 	img {
 		width: 100%;
 		height: 100%;

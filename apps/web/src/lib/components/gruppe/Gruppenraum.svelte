@@ -916,7 +916,7 @@
 		align-items: center;
 		justify-content: center;
 		background: var(--ton);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.wz-text {
 		flex: 1;
@@ -1155,5 +1155,9 @@
 		.legende {
 			display: none;
 		}
+	}
+	/* Dunkel (Runde 7.12.): auf der dunklen Heldenfläche bleibt das helle Ocker. */
+	:global(:root[data-modus='dunkel']) .ueberzeile {
+		color: #f1e7d2;
 	}
 </style>

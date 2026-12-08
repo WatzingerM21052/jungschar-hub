@@ -41,7 +41,7 @@ export const THEMES = [
 	{
 		id: 'klar',
 		leiste: '#ffffff',
-		leisteDunkel: '#0b1d1f',
+		leisteDunkel: '#173134',
 		name: 'Klar',
 		kurz: 'Sachlich, hell, viel Übersicht',
 		text: 'Helle Navigation, schmale Schrift, kleinere Ecken. Wirkt wie ein gutes Werkzeug, ideal am PC.',
@@ -61,7 +61,7 @@ export const THEMES = [
 	{
 		id: 'kirchenjahr',
 		leiste: '#fbfcfc',
-		leisteDunkel: '#111d12',
+		leisteDunkel: '#1e3221',
 		name: 'Kirchenjahr',
 		kurz: 'Farbe der liturgischen Zeit',
 		text: 'Ruhig wie ein Messbuch, mit feinen Linien. Die Akzentfarbe wechselt mit dem Kirchenjahr: violett, grün, gold oder rot.',

@@ -616,7 +616,7 @@
 	}
 	.dringend .symbol {
 		background: var(--warnung);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.aufgabe-text {
 		display: flex;

@@ -878,6 +878,9 @@
 	.titelzeile :global(.info) {
 		color: var(--farbe-ocker-hell);
 	}
+	:global(:root[data-modus='dunkel']) .titelzeile :global(.info) {
+		color: #f1e7d2;
+	}
 	.held h2 {
 		font-size: clamp(28px, 3.4vw, 40px);
 		line-height: 1.08;
@@ -1433,7 +1436,7 @@
 		height: 42px;
 		border-radius: 12px;
 		background: var(--farbe-ocker-dunkel);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.kommen-text {
 		flex: 1;
@@ -1498,5 +1501,9 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+	/* Dunkel (Runde 7.12.): auf der dunklen Heldenfläche bleibt das helle Ocker. */
+	:global(:root[data-modus='dunkel']) .ueberzeile {
+		color: #f1e7d2;
 	}
 </style>

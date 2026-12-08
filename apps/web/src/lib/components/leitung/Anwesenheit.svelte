@@ -973,6 +973,13 @@
 		color: var(--akzent-text);
 		box-shadow: 0 3px 0 color-mix(in srgb, var(--akzent-dunkel) 45%, transparent);
 	}
+	/* Dunkel (Runde 7.12.): „da“ als tiefe Akzentfläche statt grellem Pastell. */
+	:global(:root[data-modus='dunkel']) .kissen.da {
+		border-color: var(--akzent);
+		background: var(--akzent-tief);
+		color: var(--text);
+		box-shadow: none;
+	}
 	.kissen.nur-lesen {
 		cursor: default;
 	}

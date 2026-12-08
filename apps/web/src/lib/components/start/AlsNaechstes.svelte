@@ -677,7 +677,7 @@
 	}
 	.dringend .aufgabe-zeichen {
 		background: var(--warnung);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.woche-zeichen {
 		background: var(--zweit-flaeche);

@@ -420,7 +420,7 @@
 		padding: 1px 10px;
 		border-radius: var(--radius-pille);
 		background: var(--farbe-ocker-dunkel);
-		color: #fff;
+		color: var(--akzent-text);
 		font-weight: 700;
 		font-size: 14px;
 	}

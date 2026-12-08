@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { tageszeitAmDokument } from './tageszeitDokument.ts';
+import { szenenZeit, tageszeitAmDokument } from './tageszeitDokument.ts';
 
 describe('tageszeitAmDokument', () => {
 	it('setzt die Tageszeit sofort und jede Minute neu', () => {
@@ -16,5 +16,22 @@ describe('tageszeitAmDokument', () => {
 		vi.advanceTimersByTime(60_000);
 		expect(el.dataset.tageszeit).toBe('abend');
 		vi.useRealTimers();
+	});
+
+	it('im Dunkeln ist immer Nacht (Runde 7.12.)', () => {
+		vi.useFakeTimers();
+		const el = { dataset: { modus: 'dunkel' } } as unknown as HTMLElement;
+		const stopp = tageszeitAmDokument(el, () => new Date(2026, 11, 7, 10, 30));
+		expect(el.dataset.tageszeit).toBe('nacht');
+		stopp();
+		vi.useRealTimers();
+	});
+});
+
+describe('szenenZeit', () => {
+	it('Hell folgt der Uhr, Dunkel zeigt die Nacht', () => {
+		expect(szenenZeit('vormittag', false)).toBe('vormittag');
+		expect(szenenZeit('vormittag', true)).toBe('nacht');
+		expect(szenenZeit('abend', true)).toBe('nacht');
 	});
 });
