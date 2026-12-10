@@ -38,6 +38,8 @@ Der Hub braucht ein Frontend (PWA), ein Backend (API, Authentifizierung), eine D
 
 ## Nachtrag 11. Dezember 2026: Trennung von Daten und Dateien
 
-Bestätigt: Strukturierte Daten (Konten, Termine, Texte, Einstellungen) liegen in **D1**, große Dateien (Fotos, Videos, Anhänge) in **R2**. Beide getrennt, beide mit EU-Jurisdiktion. Gründe für R2: keine Gebühren für ausgehenden Datenverkehr, S3-kompatible Schnittstelle (ein späterer Umzug zu einem EU-Anbieter wie Hetzner Object Storage bleibt möglich), Zugriff nur über das Backend mit kurzlebigen signierten URLs.
+Bestätigt: Strukturierte Daten (Konten, Termine, Texte, Einstellungen) liegen in **D1**, große Dateien (Fotos, Videos, Anhänge) in **R2**. Beide getrennt, beide mit EU-Jurisdiktion. Gründe für R2: keine Gebühren für ausgehenden Datenverkehr, S3-kompatible Schnittstelle, Zugriff nur über das Backend mit kurzlebigen signierten URLs.
 
 Geprüft und verworfen: Groq ist ein Anbieter für KI-Inferenz (Sprachmodelle), kein Dateispeicher, und zudem ein US-Dienst.
+
+Ausweichlösung für große Mengen: **Backblaze B2** (S3-kompatibel, 10 GB frei, darüber deutlich günstiger pro TB als R2; Region EU Central beim Anlegen prüfen). Wird der Speicher vor allem durch Videos groß, wandern die großen Dateien dorthin, ganz oder zusätzlich zu R2. Dafür kapselt das Backend den Dateizugriff in einer eigenen Schicht und merkt sich je Datei den Speicherort. Fotos werden schon beim Hochladen verkleinert (z. B. WebP, längste Seite 2000 px), Videos bekommen eine Längengrenze.

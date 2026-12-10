@@ -17,7 +17,7 @@ Dieses Dokument beschreibt den aktuellen Projektstand: Was gibt es, wie läuft e
 - **Review-Reste:** Zeichenzähler mit verzögerter Screenreader-Ansage kurz vor der Grenze (`Feld` mit `zaehler`), eigener Protokollsatz `uebergabe-beendet`, „auf Verantwortliche*r herabgestuft“.
 - **Spielesammlung:** Feld `varianten` (Formular, Detailseite), Varianten für 24 Spiele, 12 neue Spiele (124 insgesamt).
 - **Repository-Auftritt (11.12.):** README, SECURITY, CONTRIBUTING (Lizenz von Beiträgen, DCO) neu, dazu CODE_OF_CONDUCT, COPYRIGHT und TRADEMARKS (Entwurf, von der Projektleitung gegenzulesen; das Jungschar-Zeichen ist fremde Marke, E8 offen). Interne Umsetzungspläne und Arbeitsaufträge liegen nicht mehr im Repo, sondern lokal unter `JungscharHub/intern/`.
-- **Speicher fürs Backend (11.12., bestätigt):** strukturierte Daten in D1, Fotos, Videos und Dateien in R2, beide mit EU-Jurisdiktion (Nachtrag in [0001](entscheidungen/0001-hosting.md)). Das Backend selbst bleibt zurückgestellt.
+- **Speicher fürs Backend (11.12., bestätigt):** strukturierte Daten in D1, Fotos, Videos und Dateien in R2, beide mit EU-Jurisdiktion; Backblaze B2 als Ausweichlösung für große Mengen (Nachtrag in [0001](entscheidungen/0001-hosting.md)). Das Backend selbst bleibt zurückgestellt.
 
 **Als Nächstes (die Projektleitung wählt):**
 
