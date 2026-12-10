@@ -1,64 +1,98 @@
 # Jungschar- & Ministranten-Hub Hofkirchen/Tr.
 
-Mobile Web-Plattform (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pfarre Hofkirchen/Tr.: Termine, Anmeldungen, Lager-Logistik, Mini-Dienste und eine Toolbox für Gruppenleiter*innen. Langfristig soll sie ein Vorzeigemodell für die Katholische Jungschar OÖ werden.
+[![CI](https://github.com/WatzingerM21052/jungschar-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/WatzingerM21052/jungschar-hub/actions/workflows/ci.yml)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue.svg)](LICENSE)
 
-> **Status: Phase 1 im Bau, Testversion live** (https://watzingerm21052.github.io/jungschar-hub/). Gebaut und getestet wird ausschließlich mit **Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten holen wir die Freigabe von Pfarre und diözesanem Datenschutzreferat ein (siehe Konzept, Kap. 5.2 und Phase 0).
+Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pfarre Hofkirchen an der Trattnach. Sie bündelt Termine, Anmeldungen, Lager-Logistik, Mini-Dienste und Werkzeuge für Gruppenleiter*innen an einem Ort, entworfen von Anfang an nach den Grundsätzen von Datenschutz und Kinderschutz.
 
-## Dokumente
+**Testversion:** https://watzingerm21052.github.io/jungschar-hub/
 
-| Dokument | Inhalt |
-|---|---|
-| [docs/README.md](docs/README.md) | **Wegweiser** durch alle Dokumente |
-| [docs/STAND.md](docs/STAND.md) | **Projektstand & Übergabe**: was fertig ist, Stolperfallen, nächste Schritte (zuerst lesen) |
-| [docs/datenschutz-pruefliste.md](docs/datenschutz-pruefliste.md) | Fragen an den Datenschutzreferenten, gesammelt bis zur Prüfung vor dem Go-live |
-| [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md) | **Aktuelles Gesamtkonzept**: Module, Rollen, Datenschutz, Kinderschutz, KI, Architektur, Roadmap, offene Entscheidungen, Quellen |
-| [docs/konzept/entwurf-v1.pdf](docs/konzept/entwurf-v1.pdf) | Ursprünglicher Entwurf (v1), zur Nachvollziehbarkeit |
-| [docs/design-rework-2.0/](docs/design-rework-2.0) | **Design Rework 2.0**: verbindlicher Design- und UX-Brief und Arbeitsauftrag (ab 2. November 2026) |
-| [docs/entscheidungen/](docs/entscheidungen) | Entscheidungslog (offene Fragen E1–E11 und getroffene Entscheidungen) |
-| [docs/quellen/](docs/quellen) | Wie wir mit Quellen umgehen (nur Links, keine fremden Dokumente im Repo) |
+> **Projektstatus:** Phase 1 (MVP) in Entwicklung. Die Testversion arbeitet ausschließlich mit erfundenen Daten. Vor dem Betrieb mit echten Daten werden Pfarre und diözesanes Datenschutzreferat eingebunden (Phase 0, siehe Roadmap).
 
-## Roadmap auf einen Blick
+## Funktionen
 
-| Phase | Inhalt | Voraussetzung für den Echtbetrieb |
-|---|---|---|
-| 1 – MVP | Termine, Infos, Fundbüro, Leiter-Toolbox (eigene Spielesammlung + Links), Hilfe- & Kinderschutz-Seite | Freigabe (Phase 0) |
-| 2 – Anmeldung & Lager | Eltern-Center, Familienprofil mit Notfalldaten, Lager-Modus offline, Küche, Galerie | DSFA freigegeben |
-| 3 – Minis & Kids | Eigener Dienstplan mit Tausch, Abenteuer-Pass, QR-Rallye, Glossar | Abstimmung mit den Mini-Verantwortlichen |
-| 4 – KI | Glossar-Erklärer (alle), Kreativ-Assistent (Leiter*innen) | DSFA-Nachtrag |
-| 5 – Vorzeigemodell OÖ | Mehrere Pfarren | Neues Verantwortlichkeitsmodell |
-| **0 – Freigabe vor dem Go-live** | Pfarre, KJS OÖ, Datenschutzreferat, DSFA, AVV, Einwilligungstexte | Tor vor der öffentlichen Nutzung |
+| Bereich        | Inhalt                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------- |
+| Kalender       | Gruppenstunden, Aktionen und Gottesdienste; Filter nach Kind bzw. Gruppe, Kalender-Abo |
+| Aktionen       | Ausschreibung, Anmeldung, Warteliste, Mitbringliste                                    |
+| Minis          | Dienstplan, Zusagen, Tauschbörse, Dienstverlauf                                        |
+| Eltern-Bereich | Stammblatt mit Notfalldaten, Einwilligungen und Widerruf, Löschanträge                 |
+| Leitungsraum   | Gruppenverwaltung, Anwesenheit, Abzeichen, Anmeldelisten, Küchenübersicht              |
+| Verwaltung     | Rollen und Rechte, Einteilung auf Zeit, Protokoll mit Aufbewahrungsfristen, Papierkorb |
+| Spielesammlung | über 120 eigene Spiele mit Suche und Filtern                                           |
+| Hilfe & Schutz | Notrufnummern und Beratungsstellen für Kinder und Erwachsene                           |
+| Darstellung    | neun Themes, Hell/Dunkel, offline nutzbar und installierbar                            |
 
-Der Fortschritt wird über **Milestones** und **Issues** in diesem Repository verfolgt.
+## Grundsätze
+
+- **Datensparsamkeit:** Jede Verarbeitung personenbezogener Daten ist im Konzept mit Zweck, Rechtsgrundlage, Sichtbarkeit und Löschfrist beschrieben.
+- **Kinderschutz:** Erwachsene erhalten keine Wege, Kinder privat zu kontaktieren. Zugriffe auf sensible Daten werden protokolliert.
+- **Keine Drittanbieter im Frontend:** keine CDNs, externen Schriften oder Tracker.
+- **Speicherung in der EU:** Datenbank und Dateispeicher werden mit EU-Jurisdiktion betrieben.
+
+## Technik
+
+| Teil     | Technologie                                                                                                                            |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | SvelteKit 3 mit Svelte 5, TypeScript, statisch ausgeliefert über GitHub Pages, Service Worker für den Offline-Betrieb                  |
+| Backend  | Hono auf Cloudflare Workers                                                                                                            |
+| Daten    | Cloudflare D1 für strukturierte Daten (Konten, Termine, Texte), Cloudflare R2 für Fotos, Videos und Dateien, beide mit EU-Jurisdiktion |
+| Tests    | Vitest (Unit- und Komponententests), Playwright (E2E im Handy- und Desktop-Format)                                                     |
+| CI/CD    | GitHub Actions: Typprüfung, Tests, Secret-Scan und Datenschutz-Prüfung bei jedem Pull Request; Deployment nur nach grünen Tests        |
 
 ## Entwicklung
 
 Voraussetzung: Node.js 24.
 
 ```sh
-npm install                 # alle Abhängigkeiten (Workspaces apps/web und apps/api)
-npm run dev:web             # Frontend: http://localhost:5173
-npm run dev:api             # Backend (Wrangler): http://localhost:8787
-npm run check               # Typprüfung Frontend + Backend
-npm test                    # Unit-Tests Frontend + Backend
-npm run test:e2e -w @jungschar-hub/web   # E2E-Tests im Handy- und PC-Format
+npm install                                # Abhängigkeiten (Workspaces apps/web und apps/api)
+npm run dev:web                            # Frontend unter http://localhost:5173
+npm run dev:api                            # Backend (Wrangler) unter http://localhost:8787
+npm run check                              # Typprüfung
+npm test                                   # Unit-Tests
+npm run test:e2e -w @jungschar-hub/web     # E2E-Tests
 ```
 
-| Ordner | Inhalt |
-|---|---|
-| `apps/web` | SvelteKit-Frontend (statisch, GitHub Pages) |
-| `apps/api` | Hono-Backend (Cloudflare Workers, D1/R2 mit EU-Jurisdiktion) |
-| `docs/` | Stand, Konzept, Entscheidungen, Prüfliste, Spezifikationen, Pläne, Verlauf (siehe `docs/README.md`) |
+| Ordner     | Inhalt                                                  |
+| ---------- | ------------------------------------------------------- |
+| `apps/web` | SvelteKit-Frontend                                      |
+| `apps/api` | Hono-Backend                                            |
+| `tools`    | Hilfsskripte, z. B. Kontrastprüfung für den Dunkelmodus |
+| `docs`     | Konzept, Entscheidungen, Projektstand, Spezifikationen  |
 
-Pushes auf `main` deployen das Frontend automatisch auf GitHub Pages, aber nur wenn alle Tests grün sind.
+## Roadmap
 
-## Grundregeln für dieses Repository
+| Phase                 | Inhalt                                                            | Voraussetzung für den Echtbetrieb        |
+| --------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| 0 – Freigabe          | Pfarre, KJS OÖ, Datenschutzreferat, DSFA, AVV, Einwilligungstexte | gilt vor jeder Nutzung mit echten Daten  |
+| 1 – MVP               | Termine, Infos, Fundbüro, Spielesammlung, Hilfe & Kinderschutz    | Phase 0                                  |
+| 2 – Anmeldung & Lager | Eltern-Bereich, Notfalldaten, Lager-Modus offline, Küche, Galerie | DSFA freigegeben                         |
+| 3 – Minis & Kids      | Dienstplan mit Tausch, Abenteuer-Pass, QR-Rallye, Glossar         | Abstimmung mit den Mini-Verantwortlichen |
+| 4 – KI-Funktionen     | Glossar-Erklärer, Kreativ-Assistent für Leiter*innen              | DSFA-Nachtrag                            |
+| 5 – Mehrere Pfarren   | Betrieb für weitere Pfarren                                       | neues Verantwortlichkeitsmodell          |
 
-1. **Niemals echte personenbezogene Daten committen**: keine Namen, Fotos, Listen oder Exporte von Kindern, Eltern oder Leiter*innen. Test- und Beispieldaten sind immer erfunden.
-2. **Keine Zugangsdaten oder Schlüssel committen.** Secrets gehören in `.env`-Dateien (ignoriert) bzw. in den Secret-Store der Hosting-Plattform.
-3. **Keine fremden Dokumente** (KJS-Behelfe, Diözesan-PDFs) einchecken, nur verlinken. Grund: Urheberrecht.
-4. Änderungen laufen über **Pull Requests**, mit der Datenschutz-Checkliste im PR-Template.
+Der Fortschritt wird über Issues und Milestones verfolgt.
 
-Details: [CONTRIBUTING.md](CONTRIBUTING.md) · Sicherheitsprobleme melden: [SECURITY.md](SECURITY.md)
+## Dokumentation
+
+| Dokument                                                         | Inhalt                                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [docs/README.md](docs/README.md)                                 | Überblick über alle Dokumente                                         |
+| [docs/STAND.md](docs/STAND.md)                                   | Projektstand, Arbeitsweise, nächste Schritte                          |
+| [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md)         | Gesamtkonzept: Module, Rollen, Datenschutz, Kinderschutz, Architektur |
+| [docs/entscheidungen/](docs/entscheidungen)                      | Architektur- und Projektentscheidungen                                |
+| [docs/datenschutz-pruefliste.md](docs/datenschutz-pruefliste.md) | offene Fragen für die Datenschutzprüfung                              |
+
+## Mitwirken
+
+Beiträge sind willkommen. Bitte vorher [CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md) lesen. Die wichtigsten Regeln:
+
+1. Niemals echte personenbezogene Daten committen, auch nicht in Tests, Screenshots oder Issues.
+2. Keine Zugangsdaten oder Schlüssel im Repository.
+3. Keine fremden Dokumente (z. B. KJS-Behelfe) einchecken, nur verlinken.
+4. Änderungen laufen über Pull Requests mit Datenschutz-Checkliste.
+
+Sicherheitslücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
 
 ## Lizenz und Urheberrecht
 
@@ -70,6 +104,6 @@ Die Lizenz erlaubt die Nutzung, Untersuchung, Veränderung und Weitergabe der So
 
 **Projektidentität und Markenrechte:** Die Open-Source-Lizenz gewährt keine Rechte an Projektname, Logo, Kennzeichen oder sonstiger Markenidentität des Jungschar-Hubs. Eine Verwendung zur Kennzeichnung eines eigenständigen Angebots oder einer offiziellen Projektfortführung bedarf einer gesonderten Zustimmung.
 
-Details zu Urheberrecht, Markenverwendung und Beiträgen externer Entwickler sind in `COPYRIGHT`, `TRADEMARKS.md` und `CONTRIBUTING.md` geregelt.
+Details zu Urheberrecht, Markenverwendung und Beiträgen externer Entwickler sind in [COPYRIGHT](COPYRIGHT), [TRADEMARKS.md](TRADEMARKS.md) und [CONTRIBUTING.md](CONTRIBUTING.md) geregelt.
 
 Die Lizenz bezieht sich ausschließlich auf die vom Projekt tatsächlich lizenzierten Bestandteile. Fremde Abhängigkeiten, Medien, Schriftarten und sonstige Drittanbieter-Inhalte unterliegen ihren jeweiligen eigenen Lizenzbedingungen.

@@ -1,32 +1,59 @@
-# Mitarbeiten
+# Mitwirken
 
-Danke, dass du mithilfst! Damit das Projekt sicher und nachvollziehbar bleibt, gelten diese Regeln.
+Danke für dein Interesse am Projekt. Damit der Hub sicher, nachvollziehbar und wartbar bleibt, gelten die folgenden Regeln. Mit deiner Mitarbeit erklärst du dich außerdem mit dem [Verhaltenskodex](CODE_OF_CONDUCT.md) einverstanden.
 
 ## Datenschutz zuerst
 
-- **Keine echten personenbezogenen Daten** im Repository, in Issues, Pull Requests, Screenshots oder Testdaten. Beispielnamen sind erfunden (z. B. „Kind A“, „Leiterin B“).
-- **Keine Fotos von Kindern**, auch nicht in Screenshots. Für UI-Screenshots Fantasiedaten verwenden.
+- **Keine echten personenbezogenen Daten** im Repository, in Issues, Pull Requests, Screenshots oder Testdaten. Beispieldaten sind immer erfunden.
+- **Keine Fotos von Kindern**, auch nicht in Screenshots.
 - **Keine Gesundheitsdaten**, auch keine realistisch wirkenden Kombinationen aus Name und Allergie.
-- Jede neue Funktion, die personenbezogene Daten verarbeitet, braucht einen Eintrag im Entscheidungslog (`docs/entscheidungen/`) und muss zum Konzept passen (Kap. 6, Verarbeitungstätigkeiten). Neue Verarbeitungszwecke müssen vor dem Echtbetrieb vom diözesanen Datenschutzreferat freigegeben werden.
+- Jede neue Funktion, die personenbezogene Daten verarbeitet, braucht einen Eintrag im Entscheidungslog (`docs/entscheidungen/`) und muss zum Konzept passen (Kap. 6, Verarbeitungstätigkeiten). Neue Verarbeitungszwecke werden vor dem Echtbetrieb vom diözesanen Datenschutzreferat freigegeben.
+- Keine neuen Drittanbieter (CDNs, Schriften, Tracking, Dienste außerhalb der EU) ohne Entscheidungseintrag.
 
 ## Ablauf
 
-1. **Issue** anlegen oder ein bestehendes übernehmen.
-2. **Branch** von `main` erstellen: `feat/<kurzbeschreibung>`, `fix/<kurzbeschreibung>` oder `docs/<kurzbeschreibung>`.
-3. **Commits** klein und sprechend halten, im Imperativ:
-   - `docs: Löschfristen für Galerie ergänzen`
-   - `feat: Kalender-Abo mit widerrufbarem Token`
-   - `fix: Lager-Paket löscht sich nach Ablauf`
-4. **Pull Request** mit ausgefülltem Template (inklusive Datenschutz-Checkliste).
-5. Review, danach **Squash-Merge**. Der Branch wird automatisch gelöscht.
+1. **Issue** anlegen oder ein bestehendes übernehmen. Bei größeren Änderungen bitte vorher abstimmen.
+2. **Branch** von `main` erstellen: `feat/<thema>`, `fix/<thema>` oder `docs/<thema>`.
+3. **Commits** klein und aussagekräftig halten, Betreff mit Bereich und kurzer Beschreibung:
+   - `Kalender: Abo mit widerrufbarem Token`
+   - `Galerie: Löschfristen ergänzen`
+   - `Fix: Lager-Paket löscht sich nach Ablauf`
+4. **Pull Request** mit ausgefülltem Template, inklusive Datenschutz-Checkliste.
+5. Nach Review und grüner CI wird per **Squash-Merge** zusammengeführt.
+
+## Qualität vor dem Pull Request
+
+Im Ordner `apps/web`:
+
+```sh
+npm run lint                   # Prettier und ESLint
+npm run check                  # svelte-check
+npm run test:unit -- --run     # Vitest
+npm run build                  # fängt fehlerhaftes CSS ab, das der Dev-Server übergeht
+npm run test:e2e               # Playwright
+```
+
+- Datumsabhängige Tests relativ zur Demo-Uhr schreiben, nie mit festen Kalendertagen.
+- Änderungen für den Dunkelmodus nur über Tokens bzw. Regeln unter `:root[data-modus='dunkel']`. Der helle Modus bleibt unverändert.
+- Neue Seiten und Komponenten mit dem Kontrast-Scan prüfen (`tools/darstellung/kontrast-scan.mjs`).
 
 ## Dokumentation
 
-- Das Konzept (`docs/konzept/konzept-v2.md`) ist die gemeinsame Grundlage. Ändert sich eine Entscheidung, wird das Konzept im selben PR angepasst.
+- Das Konzept (`docs/konzept/konzept-v2.md`) ist die gemeinsame Grundlage. Ändert sich eine Entscheidung, wird das Konzept im selben Pull Request angepasst.
 - Getroffene Entscheidungen kommen als eigene Datei in `docs/entscheidungen/` (Vorlage dort).
-- Den Projektstand hält `docs/STAND.md` aktuell, Fragen an den Datenschutzreferenten sammelt `docs/datenschutz-pruefliste.md`. Einen Überblick gibt `docs/README.md`.
+- Den Projektstand hält `docs/STAND.md` aktuell, offene Datenschutzfragen sammelt `docs/datenschutz-pruefliste.md`.
 - Quellen werden **verlinkt**, nicht als Datei abgelegt (siehe `docs/quellen/README.md`).
+
+## Lizenz von Beiträgen
+
+Das Projekt steht unter der [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Beiträge werden unter derselben Lizenz angenommen („inbound = outbound“).
+
+Mit einem Pull Request bestätigst du, dass du den Beitrag selbst erstellt hast oder berechtigt bist, ihn unter dieser Lizenz einzubringen, im Sinne des [Developer Certificate of Origin 1.1](https://developercertificate.org/). Bitte signiere deine Commits mit `git commit -s`.
+
+Das Urheberrecht an deinem Beitrag bleibt bei dir. Rechte an Projektname und Logo werden durch Beiträge nicht übertragen oder erworben, siehe [TRADEMARKS.md](TRADEMARKS.md).
+
+Fremde Inhalte (Bilder, Schriften, Texte) nur mit geklärter, kompatibler Lizenz und mit Quellenangabe.
 
 ## Sprache
 
-Dokumentation, Issues und Commit-Nachrichten auf **Deutsch**. Code-Bezeichner auf Englisch.
+Dokumentation, Issues und Commit-Nachrichten auf **Deutsch**, Bezeichner im Code nach den bestehenden Konventionen des jeweiligen Moduls.

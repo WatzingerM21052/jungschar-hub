@@ -1,0 +1,48 @@
+Jungschar- & Ministranten-Hub Hofkirchen/Tr.
+Copyright (C) 2026 Matthias Watzinger
+
+Dieses Programm ist freie Software: Sie können es unter den Bedingungen der
+GNU Affero General Public License, wie von der Free Software Foundation
+veröffentlicht, in Version 3 der Lizenz (AGPL-3.0-only) weitergeben und/oder
+verändern.
+
+Dieses Programm wird in der Hoffnung bereitgestellt, dass es nützlich ist,
+jedoch OHNE JEDE GEWÄHRLEISTUNG, sogar ohne die implizite Gewährleistung der
+MARKTFÄHIGKEIT oder EIGNUNG FÜR EINEN BESTIMMTEN ZWECK. Einzelheiten stehen in
+der GNU Affero General Public License in der Datei LICENSE.
+
+Verbindlich ist der englische Lizenztext in LICENSE.
+
+
+Umfang
+------
+
+Die Lizenz gilt für den Quellcode, die Dokumentation und die selbst erstellten
+Grafiken dieses Repositorys, soweit nicht anders angegeben.
+
+Ausgenommen sind:
+
+- Abhängigkeiten aus npm und andere Bibliotheken: jeweils eigene Lizenz, siehe
+  das jeweilige Paket.
+- Das Zeichen der Katholischen Jungschar (apps/web/src/lib/assets/
+  jungschar-zeichen.png) und der Name „Katholische Jungschar“: Diese gehören
+  der Katholischen Jungschar Österreichs bzw. ihren diözesanen Gliederungen und
+  stehen nicht unter der Lizenz dieses Projekts. Siehe TRADEMARKS.md.
+- Verlinkte fremde Dokumente (z. B. Behelfe, Diözesan-Unterlagen): Sie sind
+  nicht Teil dieses Repositorys und werden nur verlinkt.
+
+
+Beiträge
+--------
+
+Beiträge Dritter bleiben urheberrechtlich bei ihren Autor*innen und werden
+unter der AGPL-3.0-only eingebracht (siehe CONTRIBUTING.md). Die Git-Historie
+dokumentiert, wer welchen Beitrag geleistet hat.
+
+
+Netzwerknutzung (AGPL § 13)
+---------------------------
+
+Wer eine veränderte Fassung als Netzwerkdienst anbietet, muss den Nutzer*innen
+dieses Dienstes den vollständigen Quellcode der veränderten Fassung zugänglich
+machen.

@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Sicherheitslücke oder Datenpanne melden
     url: https://github.com/WatzingerM21052/jungschar-hub/blob/main/SECURITY.md
-    about: Bitte nicht als Issue, sondern vertraulich direkt an die Projektverantwortlichen (siehe SECURITY.md).
+    about: Bitte nicht als Issue melden, sondern vertraulich über die GitHub-Meldefunktion (siehe SECURITY.md).
