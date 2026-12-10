@@ -1629,8 +1629,9 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await d.getByRole('checkbox', { name: /^Testferien/ }).click();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(d).not.toBeInTheDocument();
+		// Die Meldung kommt erst nach dem Schließen des Dialogs, auf langsamen Rechnern verzögert.
+		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert. Danke!');
 		const m = meldungen.liste.at(-1)!;
-		expect(m.text).toBe('Gespeichert. Danke!');
 		await expect
 			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
 			.toHaveTextContent('1 Abwesenheit');
