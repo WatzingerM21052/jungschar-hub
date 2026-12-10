@@ -1,29 +1,31 @@
-# Projektstand & Übergabe
+# Projektstand
 
-**Stand:** 8. Dezember 2026 · `main` = live (2fe47f3, #187). Keine offenen PRs.
+**Stand:** 11. Dezember 2026 · `main` = live (0f76901, #189).
 
-Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](archiv/verlauf). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
+Dieses Dokument beschreibt den aktuellen Projektstand: Was gibt es, wie läuft es, worauf muss man achten, was kommt als Nächstes. Was in früheren Paketen im Detail gebaut und entschieden wurde, steht im [Verlauf](archiv/verlauf). Einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ---
 
-## 0. ⚠️ Hier weitermachen (Stand 8. Dezember 2026)
+## 0. Aktueller Stand und nächste Schritte
 
 **Zuletzt fertig (6.–8.12.):** Paket 9 (Familienseiten), Designs-Werkstatt mit 14 Bereichen, Themes-Editor mit neun Themes, eigene Welt und Szenen je Theme, Fußzeilen-Kulisse je Theme, Hell/Dunkel mit Nachtfassung und Kontrast-Scan aller Seiten. PRs #172–#187 mit allen Einzelheiten im [Verlauf](archiv/verlauf/designs-themes-dunkel.md).
 
-**Runde 8.12. (Branch `feat/entfernen-spiele`):**
+**Runde 8.–11.12. (Branch `feat/entfernen-spiele`):**
 
 - **Dunkel-Sichtung am Handy:** Fußzeilen-Lager nachts mit tiefer Palette (`NACHT_DUNKEL` in `lib/landschaft/lager.ts`), Aktions-, Neuigkeiten- und Aktivitäten-Bilder im Dunkeln gedämpft (auf Papier nicht), Gruß auf der Startseite nachts mit leisem Schatten.
 - **Alles entfernbar:** Vergebene Abzeichen merken sich `von`; eine eingeteilte GL nimmt ihre eigenen Vergaben zurück (`abzeichenEntfernbar`). „Aus Gruppe nehmen“ und „Auflösungsanfrage zurückziehen“ mit Rückgängig (`aufloesungWiederherstellen`). Anwesenheit war schon abwählbar.
 - **Review-Reste:** Zeichenzähler mit verzögerter Screenreader-Ansage kurz vor der Grenze (`Feld` mit `zaehler`), eigener Protokollsatz `uebergabe-beendet`, „auf Verantwortliche*r herabgestuft“.
 - **Spielesammlung:** Feld `varianten` (Formular, Detailseite), Varianten für 24 Spiele, 12 neue Spiele (124 insgesamt).
+- **Repository-Auftritt (11.12.):** README, SECURITY, CONTRIBUTING (Lizenz von Beiträgen, DCO) neu, dazu CODE_OF_CONDUCT, COPYRIGHT und TRADEMARKS (Entwurf, von der Projektleitung gegenzulesen; das Jungschar-Zeichen ist fremde Marke, E8 offen). Interne Umsetzungspläne und Arbeitsaufträge liegen nicht mehr im Repo, sondern lokal unter `JungscharHub/intern/`.
+- **Speicher fürs Backend (11.12., bestätigt):** strukturierte Daten in D1, Fotos, Videos und Dateien in R2, beide mit EU-Jurisdiktion (Nachtrag in [0001](entscheidungen/0001-hosting.md)). Das Backend selbst bleibt zurückgestellt.
 
-**Als Nächstes (der Projektinitiator wählt):**
+**Als Nächstes (die Projektleitung wählt):**
 
-1. **Sichtung von Dunkel** auf dem eigenen Handy durch den Projektinitiator (live, „Wie das Gerät“ ist Standard). Auffälliges melden.
+1. **Sichtung von Dunkel** auf dem eigenen Handy durch die Projektleitung (live, „Wie das Gerät“ ist Standard). Auffälliges melden.
 2. **Abenteuer-Pass-Rework:** professioneller, ein Erlebnis statt Mini-Karte auf weißer Seite. Zuerst Entwürfe zeigen, nicht ungefragt umbauen.
 3. **Spielesammlung weiter ausbauen** (mehr Spiele, Anhänge mit Backend, §5).
-4. **Backend #38 mit dem Sicherheits-Paket** (§5): vom Projektinitiator am 7.12. zurückgestellt („Backend sparen wir uns“). Erst wieder ansprechen, wenn das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
-5. **Organisatorisch (Phase 0, #14–#20)** und Rechtstexte (#39): macht der Projektinitiator, die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
+4. **Backend #38 mit dem Sicherheits-Paket** (§5): von der Projektleitung am 7.12. zurückgestellt („Backend sparen wir uns“). Erst wieder ansprechen, wenn das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
+5. **Organisatorisch (Phase 0, #14–#20)** und Rechtstexte (#39): macht die Projektleitung, die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
 
 **Aufräumen auf GitHub (Vorschlag, noch nicht gemacht):** Die Issues #145 und #146 (Minis-Runden) sind bis auf die OÖ-Ferien 2027/28 mit #156 erledigt und könnten geschlossen werden; die Ferien als eigene Notiz behalten.
 
@@ -44,7 +46,7 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Private Unterlagen nie einchecken:** `Spielideen/`, `privat/` und `static/_dummy/` stehen in `.gitignore`. Fremde Unterlagen nur in eigenen Worten, keine Namen anderer Schulungsteilnehmer.
 - **Doku:** STAND.md ist die eine Stelle für „aktuell“. Fertige Spezifikationen und Pläne kommen nach `docs/archiv/` (Regeln in [docs/README.md](README.md)).
 
-**Vom Projektinitiator zu bestätigen:** nichts offen.
+**Von der Projektleitung zu bestätigen:** nichts offen.
 
 **Bekannt unzuverlässig:**
 
@@ -59,8 +61,8 @@ Dieses Dokument ist der Einstieg für jede neue Arbeitssitzung: Was gibt es, wie
 - **Was ist das?** Eine mobile Web-App (PWA) für die Jungschar und die Minis der **Pfarre Hofkirchen an der Trattnach**. Später vielleicht ein Vorzeigemodell für die KJS OÖ.
 - **Phase:** Phase 1 (MVP) wird gebaut, **ausschließlich mit Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten braucht es die Freigabe von Pfarre und diözesanem Datenschutzreferat (Phase 0 als „Tor vor dem Go-live“).
 - **Live (Testversion):** https://watzingerm21052.github.io/jungschar-hub/ (Suchmaschinen sind gesperrt)
-- **Repo:** https://github.com/WatzingerM21052/jungschar-hub (privat)
-- **Design-Leinwand:** https://claude.ai/artifact/B6EEaQAHWNFJB7TRVwYP1N (Runde 1: 15 Richtungen, Runde 2: R1–R5 + Farbtafel)
+- **Repo:** https://github.com/WatzingerM21052/jungschar-hub (öffentlich, vorübergehend)
+- **Design-Leinwand:** interne Entwurfsfläche (Runde 1: 15 Richtungen, Runde 2: R1–R5 + Farbtafel)
 - **Konzept:** [docs/konzept/konzept-v2.md](konzept/konzept-v2.md)
 
 ---
@@ -80,12 +82,12 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 | Leitungsraum               | `/leitung`, `/leitung/gruppe`, `/leitung/gruppe/[kind]`, `/leitung/minis`, `/leitung/aktionen` (die alten Umleitungspfade sind seit 1.12. gelöscht) | „Bitte erledigen“, Bereichskarten, die nächsten 7 Tage, großer Hinweis bei einer laufenden Admin-Übergabe. **Gruppe:** Überblick (Zeitstreifen, nächste Stunde, Kinder mit Anwesenheitspunkten, Gerade wichtig), Anwesenheit, Kinder, Abzeichen, „Aufnehmen“ (Einladung, Gruppen-Code, Anmeldungen, Wechsel). **Stammblatt** je Kind (Notfallkarte und Abholung protokolliert, Vorschläge, Hinweis, Papier-Erklärungen, ⋯-Menü). **Termine** (im Kalender, Info an die Gruppe als Dialog), **Minis-Dienstplan**, **Anmeldungen & Küche** (Anmeldelisten, Küchenübersicht: zuerst nur Zahlen, Namen erst auf Nachfrage, protokolliert). |
 | Verwaltung                 | `/leitung/verwaltung`, `/leitung/verwaltung/protokoll`                                                                                              | Nur Verantwortliche und Admin. Teile Gruppen · Leitung · Anfragen · Papierkorb: Gruppen anlegen, auflösen, löschen; Personen, Rollen, Rechte einschränken, Einteilung auf Zeit, Ursprungs-Admin; Löschanfragen, Hinweise, Admin-Übergabe; Papierkorb 30 Tage. **Protokoll:** Zeitleiste mit Filtern, Kind-Protokoll freigeben und als PDF, Archiv-Fristen.                                                                                                                                                                                                                                                                             |
 | Hilfe & Schutz             | `/hilfe`                                                                                                                                            | 147 und Notrufe **nur zum Lesen, ohne Anruf-Knopf und ohne tel:-Link** (Kinderschutz), Beratungsstellen laut KJS Linz, eigene Abschnitte für Kinder und Erwachsene                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Spielesammlung             | `/spiele`, `/spiele/[id]`                                                                                                                           | 124 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer; Detailseite mit Material, Schritten, Regeln und Varianten; die Leitung legt Spiele an                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Spielesammlung             | `/spiele`, `/spiele/[id]`                                                                                                                           | 124 eigene Spiele, Suche, Filter nach Alter, Ort und Dauer; Detailseite mit Material, Schritten, Regeln und Varianten; die Leitung legt Spiele an                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Archiv                     | `/archiv`                                                                                                                                           |
 | Fundbüro                   | `/fundbuero`                                                                                                                                        | Nur Gegenstände. „Das gehört uns!“ sofort mit Rückgängig. Fundstücke bleiben, bis die Leitung sie über „⋯“ als abgeholt austrägt (sofort, mit Rückgängig).                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Galerie                    | `/galerie`, `/galerie/[id]`                                                                                                                         | Bewusst ohne Fotos (Platzhalter). Die Leitung stellt die Sichtbarkeit direkt in der Albumkarte ein (3 Stufen seit D2: nur wer dabei war, alle Familien der Jungschar, öffentlich), sofort mit Rückgängig, nur „Öffentlich“ mit Rückfrage. Fotos bleiben dauerhaft.                                                                                                                                                                                                                                                                                                                                                                     |
 | Mehr                       | `/mehr`, `/mehr/infos`, `/mehr/pass`                                                                                                                | Kontowechsel, für Eltern Infos (mit „Neu“, öffnen = gelesen) und Abenteuer-Pass je Kind, Werkzeuge, Hilfe, Einstellungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Einstellungen              | `/einstellungen`                                                                                                                                    | Familie, Benachrichtigungen, Darstellung (Themes-Editor mit 9 Themes, Hell/Dunkel/Wie das Gerät), Designs-Werkstatt, Datenexport (deaktiviert). Die Foto-Zustimmungen F1–F7 stehen seit D2 im Stammblatt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Einstellungen              | `/einstellungen`                                                                                                                                    | Familie, Benachrichtigungen, Darstellung (Themes-Editor mit 9 Themes, Hell/Dunkel/Wie das Gerät), Designs-Werkstatt, Datenexport (deaktiviert). Die Foto-Zustimmungen F1–F7 stehen seit D2 im Stammblatt.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Querschnitt:**
 
@@ -120,7 +122,7 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 | Hosting  | GitHub Pages (Frontend), Cloudflare Workers / D1 / R2 mit **EU-Jurisdiktion** (Backend, noch nicht deployt)                                                                                                                                                                                                                                                                                             | Entscheidungen 0001, 0002                   |
 | Design   | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css` (seit B1 verbindlich: Status `--erfolg*`/`--warnung*`/`--hinweis-*`, Gruppenfarben `--gruppe-*` über `lib/gruppenFarben.ts`, Kinderpalette, Radien `--radius-gross/-mittel/-klein/-pille`, Schriftstufen `--text-*`, Abstände `--abstand-1…6`, Knöpfe und Felder 44 px), Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003                           |
 | Tests    | Vitest mit den Projekten **server** (Node) und **client** (Browser-Komponententests), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900)                                                                                                                                                                                                                                            | `*.spec.ts`, `*.svelte.spec.ts`, `*.e2e.ts` |
-| CI       | nur an PRs: `ci.yml` (Typen, Lint, Unit, Client, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien); E2E nur lokal vor jedem Push oder von Hand über `e2e.yml`                                                                                                                                                                                                                                                                        | `.github/workflows`                         |
+| CI       | nur an PRs: `ci.yml` (Typen, Lint, Unit, Client, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien); E2E nur lokal vor jedem Push oder von Hand über `e2e.yml`                                                                                                                                                                                                                                | `.github/workflows`                         |
 | Deploy   | `deploy-pages.yml`: auf `main` Typen und Build, dann veröffentlichen (Tests liefen schon am PR)                                                                                                                                                                                                                                                                                                         |                                             |
 
 ### Wichtige Dateien
@@ -174,7 +176,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 - **Immer auf einem eigenen Branch arbeiten** (`feat/…`, `fix/…`, `docs/…`). `main` ist geschützt und nimmt nur PRs mit grünen Checks an. Vor jedem Commit `git branch --show-current` prüfen.
 - **Nur explizite Pfade stagen**, nie ganze Ordner (`git add -- <dateien>`).
 - **PR → Checks abwarten → Squash-Merge.** Branches werden danach automatisch gelöscht.
-- **Größere Aufgaben:** zuerst Spezifikation (`docs/archiv/specs/`), dann je Paket ein Plan (`docs/archiv/plans/`) mit einer Tabelle „Zustandsketten“ für das Review. Nach dem Merge den Verlauf in `docs/archiv/verlauf/` und §0 hier nachziehen.
+- **Größere Aufgaben:** zuerst Spezifikation (`docs/archiv/specs/`), dann je Paket ein interner Umsetzungsplan (nicht im Repo) mit einer Tabelle „Zustandsketten“ für das Review. Nach dem Merge den Verlauf in `docs/archiv/verlauf/` und §0 hier nachziehen.
 
 **Werkzeuge und Fallen:**
 
@@ -183,7 +185,6 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 - **Playwright lokal:** Er läuft mit `workers: 1`. Mehrere parallele Chromium-Instanzen ließen Seitenaufrufe hängen, wenn wenig Arbeitsspeicher frei war. Der volle Lauf ist vor jedem Push Pflicht (die CI prüft E2E nicht mehr); beim Entwickeln nur die betroffenen Dateien laufen lassen.
 - **Port 4173:** Playwright startet die Vorschau selbst und bricht ab, wenn der Port schon belegt ist. Für eigene Sichtprüfungen deshalb einen anderen Port nehmen oder die Vorschau danach beenden (nur den Prozess mit „vite“ **und** „preview“, sonst trifft man den Playwright-MCP-Server).
 - **Vorschau-Server nach jedem Build neu starten:** `vite preview` kennt sonst die neuen Dateinamen nicht und liefert 404.
-- **Brave-Screenshots** (claude-in-chrome) hängen, wenn das Fenster im Hintergrund ist oder direkt nach einem Resize. Dann den Inhalt per `javascript_tool` prüfen. Die Handy-Breite (390 px) wird mit Playwright geprüft.
 - **Dev-Server:**
   - `npm run dev:web -- --port …` reicht das Argument falsch weiter. Besser in `apps/web` `npx vite dev --host 127.0.0.1 --port 5173 --strictPort`.
   - Nach vielen Hot-Reloads lädt Vite Module doppelt (`?t=…`), die Anzeige wirkt dann inkonsistent, oder der Server hängt. Neu starten.
@@ -311,7 +312,7 @@ E1 (Hofkirchen an der Trattnach) und E5 (Hosting) sind entschieden.
 
 ---
 
-## 6. Wünsche und Vorgaben des Projektinitiators
+## 6. Wünsche und Vorgaben der Projektleitung
 
 - **Design:** Theme „Wald“ als Standard, Abenteuer-Pass aus R5, andere Richtungen später als Themes. Modern, klar und intuitiv für Kinder, Jugendliche und Erwachsene. Am PC und am Handy gleich gut, mit eigenem Layout je Gerät.
 - **Farben:** zuerst Jungschar-Petrol, dann Pfarre und Diözese (Ocker, Gelb), die Gemeindewappenfarben nur für kleine Details.

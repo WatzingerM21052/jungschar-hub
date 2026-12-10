@@ -1,7 +1,7 @@
 # Design Rework 2.0 – Phase 1: Audit
 
 **Stand:** 6. November 2026 · **Code-Basis:** `main` = `f6eede4` (Teil 1 auf `14a096f`; #90 war reine Doku, die Code-Aussagen gelten unverändert) · **Branch:** `docs/rework-phase1-audit-teil2`
-**Zweck:** Bestandsaufnahme vor dem Umbau (Auftrag §9, Phase 1). In Phase 1 wurde **kein Code geändert**. Widersprüche werden hier gesammelt, **nicht** aufgelöst; die Entscheidungen trifft der Projektinitiator.
+**Zweck:** Bestandsaufnahme vor dem Umbau (Auftrag §9, Phase 1). In Phase 1 wurde **kein Code geändert**. Widersprüche werden hier gesammelt, **nicht** aufgelöst; die Entscheidungen trifft die Projektleitung.
 
 Begleitdatei: [matrix.md](matrix.md) (Routen-, Feature- und Rollenmatrix).
 
@@ -14,15 +14,15 @@ Begleitdatei: [matrix.md](matrix.md) (Routen-, Feature- und Rollenmatrix).
 | Quelle                                                                 | Umfang                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/design-rework-2.0/designbrief.md`                                | vollständig (481 Zeilen)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `docs/archiv/design-rework-2.0/claude-auftrag.md`, `README.md`                | vollständig                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Rework-Auftrag, `README.md`                | vollständig                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `docs/STAND.md`                                                        | vollständig (§0–§6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `docs/entscheidungen/0004-anmeldung-und-externe-dienste.md`            | vollständig                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Code auf `main` (maßgeblich)                                           | `apps/web/src/routes/**` (alle Seiten, Layouts, Umleitungen), `lib/navigation.ts`, `lib/demo/konten.ts`, `lib/demo/sitzung.svelte.ts`, `lib/demo/bereich.svelte.ts`, `lib/demo/freieSeiten.ts`, `lib/verwaltung/rechte.ts`, `lib/demo/*Aktionen.svelte.ts` (Rollenprüfungen per Suche), `lib/components/**` (Bestand, Rollenprüfungen per Suche), `lib/design/tokens.css`, `lib/wortschatz.ts`, `lib/demo/passwort.ts`, `lib/verwaltung/papier.ts`, `apps/api/src/index.ts`, Testdateien (`*.e2e.ts`, `*.spec.ts`) per Suche nach Rollen-/Negativfällen |
-| Bestandsdokumente Teil A–C (`.superpowers/brainstorm/design-bericht/`) | nur als Referenz und gezielt (Gliederung, Abschnitte zu Navigation, Icons, Farben)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Bestandsdokumente Teil A–C (lokal, nicht im Repo) | nur als Referenz und gezielt (Gliederung, Abschnitte zu Navigation, Icons, Farben)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ### 1.2 Screenshots
 
-- **Bestand:** `.superpowers/brainstorm/design-bericht/shots/` enthält **76 JPG** (38 Handy, 38 PC) und eine `index.json`. Die Zahl „77“ in `STAND.md` zählt die `index.json` mit; der Brief nennt richtig 76.
+- **Bestand:** lokale Arbeitsunterlagen enthält **76 JPG** (38 Handy, 38 PC) und eine `index.json`. Die Zahl „77“ in `STAND.md` zählt die `index.json` mit; der Brief nennt richtig 76.
 - **Stand 1.11., also vor B1/B2:** veraltet bei Farben/Gruppenfarben, „Anmelden“ (heute `/einloggen`, „Einloggen“/„Ausloggen“), Glossar-/Erklär-Reitern (heute ⓘ über `Erklaerung.svelte`), Galerie-Sichtbarkeit (heute 3 Stufen seit D2) und Foto-Zustimmungen (heute im Stammblatt).
 - **Tatsächlich geöffnet:** siehe §1.3. Über nicht geöffnete Bilder trifft dieses Audit keine Aussage.
 
@@ -35,7 +35,7 @@ Begleitdatei: [matrix.md](matrix.md) (Routen-, Feature- und Rollenmatrix).
 - Es gibt **keinen Backend-Code** außer `GET /api/status` (siehe §2). Server-seitige Prüfungen, die der Auftrag (§3 Regel 2/3, §8) voraussetzt, existieren nicht.
 - Der Brief verweist auf `Jungschar_Hub_Designbrief.md`; im Repo heißt die Datei `designbrief.md` (README nennt das).
 - Teil A–C wurden nicht Zeile für Zeile gegen den Code abgeglichen; wo sie hier zitiert werden, ist die Abweichung genannt.
-- Das Artifact „Design-Bericht“ (claude.ai) wurde nicht geöffnet; die lokalen Dateien sind die Quelle.
+- Die Entwurfsfläche „Design-Bericht“ wurde nicht geöffnet; die lokalen Dateien sind die Quelle.
 
 ---
 
@@ -238,7 +238,7 @@ Gezählt per Suche in `routes/**` und `lib/components/**` (`*.svelte`), Stand 6.
 
 ## 6. Widersprüche und Risiken
 
-Hier wird nur gesammelt. Jeder Punkt wird dem Projektinitiator einzeln vorgelegt. Bis zur Entscheidung gilt die genannte sichere Zwischenlösung.
+Hier wird nur gesammelt. Jeder Punkt wird der Projektleitung einzeln vorgelegt. Bis zur Entscheidung gilt die genannte sichere Zwischenlösung.
 
 ### 6.1 Widersprüche zwischen Brief, Entscheidungen und Code
 
@@ -309,11 +309,11 @@ Jedes Paket bekommt einen eigenen Branch und PR, kurze Fragen vorab, Spezifikati
 
 **Nicht ohne Entscheidung:** W2–W4 (E-Mail-Ablauf, Minis-Modell, Direktbeitritt) und alles, was Rechte verändert. Sie werden zurückgestellt, bis entschieden ist. Der Rest der jeweiligen Phase läuft weiter.
 
-**Entscheidung des Projektinitiators:** Kommt das Rework vor oder nach Backend #38 (§7.2)?
+**Entscheidung der Projektleitung:** Kommt das Rework vor oder nach Backend #38 (§7.2)?
 
 ---
 
-## 9. Entscheidungen des Projektinitiators (6. November 2026)
+## 9. Entscheidungen der Projektleitung (6. November 2026)
 
 | #   | Frage                            | Entscheidung                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

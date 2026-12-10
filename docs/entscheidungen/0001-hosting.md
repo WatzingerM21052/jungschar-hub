@@ -2,22 +2,22 @@
 
 - **Status:** angenommen. Für die Notfalldaten in Phase 2 wird die Wahl dem diözesanen Datenschutzreferat vorgelegt.
 - **Datum:** 2026-10-13
-- **Entschieden von:** Projektinitiator
+- **Entschieden von:** Projektleitung
 - **Bezug:** Issue #7, Konzept Kap. 6.9 und 11.2, offene Entscheidung E5
 
 ## Kontext
 
-Der Hub braucht ein Frontend (PWA), ein Backend (API, Authentifizierung), eine Datenbank und einen Dateispeicher (Fotos). Gewünscht ist ein einfacher, kostengünstiger Betrieb, den der Projektinitiator schon kennt (gleicher Aufbau wie bei Lumina Chronica). Das Konzept empfahl ursprünglich einen EU-Anbieter, weil Gesundheitsdaten von Kindern verarbeitet werden.
+Der Hub braucht ein Frontend (PWA), ein Backend (API, Authentifizierung), eine Datenbank und einen Dateispeicher (Fotos). Gewünscht ist ein einfacher, kostengünstiger Betrieb, den die Projektleitung schon kennt (gleicher Aufbau wie bei Lumina Chronica). Das Konzept empfahl ursprünglich einen EU-Anbieter, weil Gesundheitsdaten von Kindern verarbeitet werden.
 
 ## Entscheidung
 
-| Komponente | Lösung |
-|---|---|
-| Frontend (PWA) | **GitHub Pages**, Deployment per GitHub Actions aus diesem privaten Repo |
-| Backend / API | **Cloudflare Workers** |
-| Datenbank | **Cloudflare D1**, angelegt mit `--jurisdiction=eu` (Daten werden nur in EU-Rechenzentren gespeichert; lässt sich nur beim Anlegen festlegen) |
-| Dateien (Fotos) | **Cloudflare R2** mit EU-Jurisdiktion |
-| Domain | später, z. B. `.at` bei IONOS. Die Nameserver zeigen auf Cloudflare. |
+| Komponente      | Lösung                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend (PWA)  | **GitHub Pages**, Deployment per GitHub Actions aus diesem privaten Repo                                                                      |
+| Backend / API   | **Cloudflare Workers**                                                                                                                        |
+| Datenbank       | **Cloudflare D1**, angelegt mit `--jurisdiction=eu` (Daten werden nur in EU-Rechenzentren gespeichert; lässt sich nur beim Anlegen festlegen) |
+| Dateien (Fotos) | **Cloudflare R2** mit EU-Jurisdiktion                                                                                                         |
+| Domain          | später, z. B. `.at` bei IONOS. Die Nameserver zeigen auf Cloudflare.                                                                          |
 
 ## Begründung und Alternativen
 
@@ -35,3 +35,9 @@ Der Hub braucht ein Frontend (PWA), ein Backend (API, Authentifizierung), eine D
 - **Frontend ohne Drittanbieter:** Keine CDNs, externen Fonts oder Tracker, alles selbst gehostet (Konzept Kap. 6.9).
 - **Pages-Seite ist öffentlich:** Der Code bleibt privat, die ausgelieferte App ist aber öffentlich abrufbar. Bis zur Freigabe zeigt sie nur Fantasiedaten.
 - Die Pflichten zu AVV/DPA mit GitHub und Cloudflare werden in Phase 0 dokumentiert.
+
+## Nachtrag 11. Dezember 2026: Trennung von Daten und Dateien
+
+Bestätigt: Strukturierte Daten (Konten, Termine, Texte, Einstellungen) liegen in **D1**, große Dateien (Fotos, Videos, Anhänge) in **R2**. Beide getrennt, beide mit EU-Jurisdiktion. Gründe für R2: keine Gebühren für ausgehenden Datenverkehr, S3-kompatible Schnittstelle (ein späterer Umzug zu einem EU-Anbieter wie Hetzner Object Storage bleibt möglich), Zugriff nur über das Backend mit kurzlebigen signierten URLs.
+
+Geprüft und verworfen: Groq ist ein Anbieter für KI-Inferenz (Sprachmodelle), kein Dateispeicher, und zudem ein US-Dienst.

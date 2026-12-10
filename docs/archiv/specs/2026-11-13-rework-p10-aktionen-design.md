@@ -1,8 +1,8 @@
 # Rework 2.0, P10: Aktivitäten und Aktionen
 
-**Stand:** 13. November 2026 · **Grundlage:** Brief §9; Gesamt-Review [fable-review.md](../design-rework-2.0/fable-review.md) Paket P10. Spezifikation und Plan stehen in dieser einen Datei (kleines Paket).
+**Stand:** 13. November 2026 · **Grundlage:** Brief §9; Gesamt-Review Gesamt-Review (11.11.) Paket P10. Spezifikation und Plan stehen in dieser einen Datei (kleines Paket).
 
-## 1. Entscheidungen des Projektinitiators (13.11.2026)
+## 1. Entscheidungen der Projektleitung (13.11.2026)
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|

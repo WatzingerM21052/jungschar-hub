@@ -1,8 +1,8 @@
 # Design-Runde, Baustein B1: Grundlagen
 
-**Stand:** 2. November 2026, vom Projektinitiator freigegeben („passt mal so“). Ein detaillierteres **Design Rework 2.0** liefert der Projektinitiator später. B1 ist die Vorarbeit dafür: ein kleines, festes Regelwerk statt vieler Einzelwerte.
+**Stand:** 2. November 2026, von der Projektleitung freigegeben („passt mal so“). Ein detaillierteres **Design Rework 2.0** liefert die Projektleitung später. B1 ist die Vorarbeit dafür: ein kleines, festes Regelwerk statt vieler Einzelwerte.
 
-**Grundlage:** Design-Bericht (Ist-Stand 1.11.), privates Artifact „Design-Bericht Jungschar-Hub“ (https://claude.ai/artifact/MbZc4FPigF5UUSztvjEWvJ), Rohtexte lokal unter `.superpowers/brainstorm/design-bericht/teil-a-system.md` (Kap. 1–3 mit allen Ist-Werten).
+**Grundlage:** Design-Bericht (Ist-Stand 1.11.), interne Entwurfsfläche „Design-Bericht Jungschar-Hub“, Rohtexte lokal (nicht im Repo) (Kap. 1–3 mit allen Ist-Werten).
 
 **Ziel:** Die App sieht danach gleich aus, nur ruhiger und einheitlicher. Inhalte und Abläufe ändern sich nicht.
 

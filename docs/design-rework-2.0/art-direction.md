@@ -1,6 +1,6 @@
 # Art Direction der Bildwelt (Phase 4)
 
-**Stand:** 11. November 2026 · **Grundlage:** Designbrief §4 und §4.1, Tokens in `apps/web/src/lib/design/tokens.css` · **Status:** gilt. Entscheidung des Projektinitiators vom 11.11.2026: Die Bildwelt entsteht zuerst als eigene SVG-Serie (umgesetzt, siehe §9). Higgsfield ist vorgemerkt, sobald es ein Abo gibt; im Free-Plan ließ sich kein Bild erzeugen.
+**Stand:** 11. November 2026 · **Grundlage:** Designbrief §4 und §4.1, Tokens in `apps/web/src/lib/design/tokens.css` · **Status:** gilt. Entscheidung der Projektleitung vom 11.11.2026: Die Bildwelt entsteht zuerst als eigene SVG-Serie (umgesetzt, siehe §9). Higgsfield ist vorgemerkt, sobald es ein Abo gibt; im Free-Plan ließ sich kein Bild erzeugen.
 
 Dieses Dokument legt fest, wie jede Illustration im Jungschar-Hub aussieht. Es gilt für erzeugte Bilder (Higgsfield) genauso wie für die handgebauten SVG-Ebenen der Startseite aus P6. Wer ein Bild erzeugt oder zeichnet, hält sich an §1 bis §6 und beginnt jeden Prompt mit dem Baustein aus §7.
 

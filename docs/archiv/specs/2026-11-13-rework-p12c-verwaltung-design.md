@@ -1,6 +1,6 @@
 # Rework 2.0, P12c: Verwaltung – Leitung mit Suche, Anfragen mit Filterleiste
 
-**Stand:** 13. November 2026 · **Grundlage:** Brief §14.1–§14.4, Maßnahmenplan `design-rework-2.0/fable-review.md` §5 (P12c), Entscheidungen des Projektinitiators vom 13.11.2026. Sichtung vorher: „Gruppen“ (kompakte Liste mit „ohne Leitung“/„Auflösung beantragt“, „Nicht zugeordnet“ darunter) und „Papierkorb“ (Frist „noch n Tage“, Wiederherstellen nur Admin, Leerzustand) entsprechen dem Brief schon und bleiben unverändert. Protokoll ist nicht Teil von P12c.
+**Stand:** 13. November 2026 · **Grundlage:** Brief §14.1–§14.4, Maßnahmenplan Gesamt-Review (11.11.) §5 (P12c), Entscheidungen der Projektleitung vom 13.11.2026. Sichtung vorher: „Gruppen“ (kompakte Liste mit „ohne Leitung“/„Auflösung beantragt“, „Nicht zugeordnet“ darunter) und „Papierkorb“ (Frist „noch n Tage“, Wiederherstellen nur Admin, Leerzustand) entsprechen dem Brief schon und bleiben unverändert. Protokoll ist nicht Teil von P12c.
 
 ## 1. Leitung (`lib/components/verwaltung/LeitungVerwalten.svelte`)
 

@@ -1,6 +1,6 @@
 # Rework 2.0, P12b: Planen – Termin-Menü und „Bearbeiten…“
 
-**Stand:** 13. November 2026 · **Grundlage:** Maßnahmenplan `design-rework-2.0/fable-review.md` §5 (P12b, Befund B9), Entscheidungen des Projektinitiators vom 13.11.2026 (unten).
+**Stand:** 13. November 2026 · **Grundlage:** Maßnahmenplan Gesamt-Review (11.11.) §5 (P12b, Befund B9), Entscheidungen der Projektleitung vom 13.11.2026 (unten).
 
 ## 1. Ziel
 

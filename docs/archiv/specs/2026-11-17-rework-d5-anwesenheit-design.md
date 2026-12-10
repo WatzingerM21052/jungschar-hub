@@ -5,7 +5,7 @@
 **Grundlage:**
 - [Designbild](../../design-rework-2.0/designbild.md) §5.4 und §9.3 (Foto, wenn erlaubt)
 - Bausteine aus D1 (`Namensmarke` mit `foto`, `Zeile`, `Leer`)
-- Entscheidung des Projektinitiators vom 17.11.: **neue, eigene Einwilligung „Foto zum Erkennen“**
+- Entscheidung der Projektleitung vom 17.11.: **neue, eigene Einwilligung „Foto zum Erkennen“**
 
 **Vorlage:** Fläche „Anwesenheit (Handy)“ der Entwurfsfläche (Pfad im Plan)
 

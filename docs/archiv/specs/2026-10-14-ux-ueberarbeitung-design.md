@@ -1,6 +1,6 @@
 # UX-Überarbeitung: übersichtlicher, verständlicher, alles umkehrbar
 
-**Datum:** 14. Oktober 2026 · **Status:** vom Projektinitiator im Gespräch abgestimmt (Entwürfe in der Design-Vorschau). Diese Spezifikation fasst das Ergebnis zusammen.
+**Datum:** 14. Oktober 2026 · **Status:** von der Projektleitung im Gespräch abgestimmt (Entwürfe in der Design-Vorschau). Diese Spezifikation fasst das Ergebnis zusammen.
 
 ## Ziel
 
@@ -13,7 +13,7 @@ Der Jungschar-Hub soll einfacher zu bedienen sein:
 
 Nicht Teil davon:
 - Backend (#38)
-- Datenschutz-Einstellungen der Eltern (#44, nur gemeinsam mit dem Projektinitiator)
+- Datenschutz-Einstellungen der Eltern (#44, nur gemeinsam mit der Projektleitung)
 - dunkles Theme (#41)
 
 ---
@@ -36,7 +36,7 @@ Man sieht immer nur die Navigation der eigenen Rolle.
 | Jugendliche*r ab 14 | Start · Kalender · Aktionen · Minis · Mehr | wie Elternteil |
 | Leiter*in | **Leitungsraum** · Kalender · Aktionen · Minis · Mehr | dieselben Punkte wie Elternteil, nur „Leitungsraum“ statt „Übersicht“ |
 
-> **Geändert am 16. Oktober 2026 (Wunsch des Projektinitiators):** Die Leitung bekommt keine eigene Leiste mehr mit vielen Punkten, sondern nur **einen** zusätzlichen Punkt „Leitungsraum“ an erster Stelle. Die Navigation bleibt sonst für alle gleich.
+> **Geändert am 16. Oktober 2026 (Wunsch der Projektleitung):** Die Leitung bekommt keine eigene Leiste mehr mit vielen Punkten, sondern nur **einen** zusätzlichen Punkt „Leitungsraum“ an erster Stelle. Die Navigation bleibt sonst für alle gleich.
 
 Gemeinsam für alle Kontoarten:
 - „Hilfe & Kinderschutz“ und „Einstellungen“ sind immer erreichbar: am PC unten in der Seitenleiste, am Handy über den Hilfe-Knopf oben bzw. „Mehr“.

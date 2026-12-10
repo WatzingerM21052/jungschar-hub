@@ -1,8 +1,8 @@
 # Rework P9c2: Polish-Runde Minis-Katalog
 
-**Stand:** 16. November 2026 · Vorgänger: P9c (#128) · Mockups: `.superpowers/brainstorm/1906-1794768420/content/zeitname-position.html`, `bedienung-v2.html` (lokal)
+**Stand:** 16. November 2026 · Vorgänger: P9c (#128) · Mockups: lokale Arbeitsunterlagen, `bedienung-v2.html` (lokal)
 
-Der Projektinitiator hat P9c abgenommen mit „da muss man noch mehr Verbesserungen betreiben“ und eine Polish-Runde samt inhaltlicher Korrekturen gewünscht. Grundlage sind die Befunde aus der eigenen Brave-Sichtung, der Fable-Sichtung (16.11.) und dem P9c-Review.
+Die Projektleitung hat P9c abgenommen mit „da muss man noch mehr Verbesserungen betreiben“ und eine Polish-Runde samt inhaltlicher Korrekturen gewünscht. Grundlage sind die Befunde aus der eigenen Brave-Sichtung, der Design-Sichtung (16.11.) und dem P9c-Review.
 
 ## Entscheidungen
 
@@ -18,7 +18,7 @@ Der Projektinitiator hat P9c abgenommen mit „da muss man noch mehr Verbesserun
 
 ## Nicht in P9c2
 
-Bildwelt, Motive, Signet (P9d, Fable); M8 (ABA bei Rückgängig) bleibt geparkt; Toast über dem Titelfeld bleibt (seitenweites Verhalten).
+Bildwelt, Motive, Signet (P9d); M8 (ABA bei Rückgängig) bleibt geparkt; Toast über dem Titelfeld bleibt (seitenweites Verhalten).
 
 ## Tests
 

@@ -1,12 +1,12 @@
 # Rework P9c: Minis-Katalog und Kirchenjahr
 
-**Stand:** 15. November 2026 · Vorgänger: P9a (#125), P9b (#126) · Mockups: `.superpowers/brainstorm/1906-1794768420/content/` (lokal, nicht im Repo)
+**Stand:** 15. November 2026 · Vorgänger: P9a (#125), P9b (#126) · Mockups: lokale Arbeitsunterlagen (lokal, nicht im Repo)
 
 ## 1. Ziel
 
 Der Minis-Plan wird „lebendiger, wie unser Papier-Miniplan“: Jeder veröffentlichte Plan wird eine **Ausgabe** mit Titelblatt in der Farbe ihrer Zeit im Kirchenjahr, und alle Ausgaben stehen in einem **Katalog**, durch den man blättert. Im Fokus steht immer der aktuelle Plan.
 
-P9c liefert die **Grundfunktion** dafür. Bildwelt (Logo, Minis-Figuren, Motive, Plakat) macht später Fable in P9d. P9c baut deshalb feste Plätze mit einfachen Platzhalter-Motiven, die P9d nur austauscht.
+P9c liefert die **Grundfunktion** dafür. Bildwelt (Logo, Minis-Figuren, Motive, Plakat) folgt später in P9d. P9c baut deshalb feste Plätze mit einfachen Platzhalter-Motiven, die P9d nur austauscht.
 
 ## 2. Entscheidungen (15.11.2026)
 

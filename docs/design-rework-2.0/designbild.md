@@ -2,7 +2,7 @@
 
 **Stand:** 16. November 2026 · **Status:** freigegeben am 17.11. (Entscheidungen in §9) · **Anlass:** Rückmeldung vom 16.11. (Karten mit einer spitzen Ecke, Minis-Seiten wirken leblos und vollgepackt, Anwesenheit wird bei vielen Kindern unübersichtlich, Grafiken wirken zufällig).
 
-**Entwurfsfläche (privat):** <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW> mit sechs Flächen: Grundlagen, Grafikserie, Dialoge und Zustände, Minis für Familien (Handy), Minis-Dienstplan (PC), Anwesenheit (Handy, antippbar). Am 18.11. kamen in einer eigenen Reihe neun Flächen für D6 dazu (vom Projektinitiator am 18.11. freigegeben). Die sechs ersten Flächen blieben dabei unverändert. Neu sind: Grafikserie Teil 2 (V9 bis V21), Aktionen (Handy), Aktion im Detail (Handy), Kind hinzufügen in drei Schritten (Handy), Spielesammlung (PC), Verwaltung mit Anfragen (PC), Aktionen der Leitung (PC), Stammblatt eines Kindes (PC) und Minis für Familien zweispaltig (PC, §3).
+**Entwurfsfläche (privat):** (interne Entwurfsfläche) mit sechs Flächen: Grundlagen, Grafikserie, Dialoge und Zustände, Minis für Familien (Handy), Minis-Dienstplan (PC), Anwesenheit (Handy, antippbar). Am 18.11. kamen in einer eigenen Reihe neun Flächen für D6 dazu (von der Projektleitung am 18.11. freigegeben). Die sechs ersten Flächen blieben dabei unverändert. Neu sind: Grafikserie Teil 2 (V9 bis V21), Aktionen (Handy), Aktion im Detail (Handy), Kind hinzufügen in drei Schritten (Handy), Spielesammlung (PC), Verwaltung mit Anfragen (PC), Aktionen der Leitung (PC), Stammblatt eines Kindes (PC) und Minis für Familien zweispaltig (PC, §3).
 
 Dieses Dokument ergänzt den [Designbrief](designbrief.md) und die [Art Direction](art-direction.md). Es ändert weder Farben noch Schrift. Es legt fest, wie jede Seite aufgebaut ist, welche Grafik wohin gehört und in welcher Reihenfolge umgebaut wird.
 
@@ -205,6 +205,6 @@ D1 und D2 zuerst, weil alle anderen sie brauchen. Jedes Paket endet mit der Sich
 ## 9. Entscheidungen (17. November 2026)
 
 1. **Designbild:** freigegeben wie beschrieben (Bühne, eine Kartenform, Vignetten aus einer Serie).
-2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. Bilder tragen nur eine Bedeutung, wenn sie die Lage selbst zeigen (Kalender markiert = du bist dran, Kalender mit Haken = erledigt, leerer Kalender = nichts geplant, läutende Glocke = jemand braucht Hilfe); sonst sind sie Dekoration. Gleiche Lage = gleiches Bild. Status trägt immer Farbe + Icon + Wort. (Projektinitiator 17.11.)
+2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. Bilder tragen nur eine Bedeutung, wenn sie die Lage selbst zeigen (Kalender markiert = du bist dran, Kalender mit Haken = erledigt, leerer Kalender = nichts geplant, läutende Glocke = jemand braucht Hilfe); sonst sind sie Dekoration. Gleiche Lage = gleiches Bild. Status trägt immer Farbe + Icon + Wort. (Projektleitung 17.11.)
 3. **Anwesenheit:** Foto, wenn erlaubt. Die Kachel zeigt das Foto des Kindes nur, wenn die Foto-Einwilligung das intern zulässt; sonst Kreis mit Anfangsbuchstaben. Steht als Punkt in der [Datenschutz-Prüfliste](../datenschutz-pruefliste.md).
 4. **Reihenfolge:** erst D1 bis D5, dann P9f, danach D6.

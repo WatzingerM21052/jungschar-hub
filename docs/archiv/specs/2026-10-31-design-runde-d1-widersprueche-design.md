@@ -2,7 +2,7 @@
 
 **Stand:** 31. Oktober 2026, gemeinsam festgelegt.
 
-**Grundlage:** Bestandsaufnahme der Design-Runde (Artifact „Design-Runde Jungschar-Hub“, Befund-IDs F-… und L-…). Die Reihenfolge ist entschieden:
+**Grundlage:** Bestandsaufnahme der Design-Runde (Entwurfsfläche „Design-Runde Jungschar-Hub“, Befund-IDs F-… und L-…). Die Reihenfolge ist entschieden:
 1. dieses Paket mit den Widersprüchen
 2. die Fotos als eigenes Paket D2
 3. die gemeinsamen Bausteine

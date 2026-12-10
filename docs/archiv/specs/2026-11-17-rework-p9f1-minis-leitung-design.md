@@ -4,7 +4,7 @@
 **Baut auf:** D4 (#139, `/leitung/minis` mit Reiter „Heute“), P9a/P9b (Dienstwochen, Vertretungen, Teams)
 **Vorrat:** Ideen aus dem Minis-Brainstorming vom 15.11. (STAND §0)
 
-Entscheidungen des Projektinitiators vom 17.11.:
+Entscheidungen der Projektleitung vom 17.11.:
 
 | ID | Thema | Entscheidung |
 |---|---|---|

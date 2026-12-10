@@ -3,7 +3,6 @@
 Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert. Hier steht, was in jedem Paket gebaut und entschieden wurde. Den aktuellen Stand und die nächsten Schritte zeigt [STAND.md](../../STAND.md).
 
 - **Spezifikation:** [2026-10-17-gruppen-und-kinder-verwalten-design.md](../specs/2026-10-17-gruppen-und-kinder-verwalten-design.md)
-- **Detailpläne je Paket:** [docs/archiv/plans/](../plans)
 
 - **Paket 1 (Fundament) erledigt:**
   - Kinder, Gruppen und Personen sind eine Quelle im Zustand (`demo.kinder`, `demo.gruppen`, `demo.personen`, `demo.ichId`).
@@ -67,7 +66,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - **Startseite der Familie:** „Daten noch aktuell?“ (im September und Oktober) und „Vorschlag zu bestätigen“.
   - **Datenschutz:** Gesundheitsdaten (Allergien, Ernährung) erscheinen überall nur mit gültiger Einwilligung, auch in der Küche und in den Gruppenlisten.
   - **„Nicht mehr dabei“:** Bei mehreren Gruppen nimmt es das Kind nur aus dieser Gruppe (Entscheidung vom 18.10.). Gesperrt wird es und eine Löschanfrage entsteht erst, wenn keine Gruppe mehr übrig ist.
-- **Paket 5a (Verwaltung: Gruppen, Leitung, Löschen) erledigt** (Plan `docs/archiv/plans/2026-10-19-gruppen-kinder-paket-5a-verwaltung.md`):
+- **Paket 5a (Verwaltung: Gruppen, Leitung, Löschen) erledigt** ():
   - **Rollen als Positivliste:** `istVerwaltung`/`istAdmin` in `lib/verwaltung/rechte.ts`. Eine unbekannte Stufe sieht nur die eigenen Gruppen. Wer keine Leitungsrolle mehr hat, sieht im Leitungsraum nur „Kein Zugriff“ (`routes/leitung/+layout.svelte`).
   - **Aktionen** in `lib/demo/verwaltungAktionen.svelte.ts`, reine Fristen-Regeln in `lib/verwaltung/loeschen.ts`. Jede Aktion prüft die Rolle selbst, die Oberfläche blendet nur zusätzlich aus.
   - **Seite `/leitung/verwaltung`** (Karte „Verwaltung“ im Leitungsraum, nur für Verantwortliche und Admin), Teile Gruppen · Leitung · Anfragen · Papierkorb:
@@ -81,7 +80,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - **Startdaten:** Max Eder (Wichtel, Familie Eder) hat einen Löschantrag der Eltern vom 20.09., für jeden Stichtag überfällig. Der Papierkorb startet leer.
   - **Entschieden am 23.10.:** Einladungen eines Kindes kommen beim Wiederherstellen nur zurück, wenn das Kind noch in einer bestehenden Gruppe ist.
   - Neue Punkte in der Prüfliste: V15–V20.
-- **Paket 5b erledigt** (Plan `docs/archiv/plans/2026-10-23-gruppen-kinder-paket-5b-verwaltung.md`, Entscheidungen vom 23./24.10.):
+- **Paket 5b erledigt** (, Entscheidungen vom 23./24.10.):
   - **Ohne Eltern-Konto und Papier-Erklärungen** (`lib/verwaltung/papier.ts`, `lib/demo/papierAktionen.svelte.ts`):
     - Der Admin schaltet „Ohne Eltern-Konto“ ein. Dann pflegt die GL der Gruppe das Stammblatt.
     - Zustimmungen kommen als Erklärung, die GL und Verwaltung hochladen. Die Zustimmung steht in den normalen Einwilligungsfeldern, mit Quelle in `einwilligung.papier`.
@@ -97,7 +96,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
     - „Seit 3 Monaten ohne Gruppe“ (Feld `ohneGruppeSeit`) und „volljährig ohne eigenes Konto“ erscheinen in „Bitte erledigen“ und unter Anfragen → Hinweise. Sie zählen nicht in „Anfragen ({n})“.
     - „Trennen“ erzeugt einen Link. Die Eltern-Konten werden erst beim Einlösen getrennt, offene Eltern-Links verfallen.
     - Die Eltern sehen ab dem 18. Geburtstag einen Hinweis.
-  - **Sicherere Varianten (Controller-Entscheidung, User bestätigen lassen):** Volljährige mit eigenem Konto bekommen keine neuen Eltern-Links und keine Papier-Erklärungen.
+  - **Sicherere Varianten (Entscheidung bei der Umsetzung, Projektleitung bestätigen lassen):** Volljährige mit eigenem Konto bekommen keine neuen Eltern-Links und keine Papier-Erklärungen.
   - **Startdaten:**
     - Noah Steiner (Wichtel, ohne Eltern-Konto)
     - Paul Wagner (ohne Gruppe seit 15.06., Familie Wagner)
@@ -112,12 +111,12 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
     - ein Satz für eingeteilte GL, warum sie nur ansehen kann
     - deutscher Datei-Auswahl-Knopf statt „Choose File“
     - der Aufnehmen-Teil einer eingeschränkten GL zeigt den Hinweis „nicht freigeschaltet“ teils mehrfach
-- **Paket 5c erledigt** (Plan `docs/archiv/plans/2026-10-24-gruppen-kinder-paket-5c-einteilung-team.md`, Entscheidungen vom 24.10.):
+- **Paket 5c erledigt** (, Entscheidungen vom 24.10.):
   - **Eingeteilte GL arbeiten im Team mit** (Regel `teamDarfKind` in `rechte.ts`): Vorschläge, Hinweis für die Leitung, Abzeichen vergeben und Anwesenheit bei der Aktion. Abzeichen entfernen, Herausnehmen, Wechsel, Einladungen und Papier bleiben bei der eigenen GL.
   - Im Stammblatt steht für sie: „Du bist für {Aktion} eingeteilt und kannst bis {bis} mithelfen.“
   - **Vorlauf** beim Einteilen: 0–30 Tage, Standard 7.
   - **Testdaten:** fünf weitere Eltern-Konten (Huber, Pichler, Moser, Gruber, Lang), ohne Knopf in der Test-Anmeldung.
-- **Paket 5d erledigt** (Plan `docs/archiv/plans/2026-10-24-gruppen-kinder-paket-5d-eltern-info-papier.md`, Entscheidungen vom 24.10.):
+- **Paket 5d erledigt** (, Entscheidungen vom 24.10.):
   - **Eltern informiert halten** (`lib/verwaltung/infoEltern.ts`, `lib/demo/infoElternAktionen.svelte.ts`):
     - Ein volljähriges Mitglied mit eigenem Konto erzeugt unter „Meine Daten“ einen Link für seine Eltern. Es wählt, was sie sehen: Termine und Aktionen immer, Pass und Notfallkarte nur nach Wahl. Es wählt auch, ob sie eine Anmerkung schreiben dürfen.
     - Die Kopplung steht in `kind.infoEltern`, **nicht** in `kind.eltern`. Gekoppelte Eltern haben keine Eltern-Rechte. Sie sehen nur die Seite `/mehr/kinder/info/[kind]`, und auf Startseite und Kalender erscheint das Mitglied bei ihnen nicht.
@@ -127,7 +126,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
     - Für alle gilt: Nach einem Widerruf zählt nur eine Erklärung, die später unterschrieben wurde (`papierVorWiderruf`).
   - **Startdaten:** Elias ist mit Familie Pichler gekoppelt (Pass sichtbar, mit einer Anmerkung).
   - Prüfliste: V9 und V23 aktualisiert, neu V25.
-- **Paket 6 erledigt** (Plan `docs/archiv/plans/2026-10-25-gruppen-kinder-paket-6-protokoll.md`, Entscheidungen vom 25.10.):
+- **Paket 6 erledigt** (, Entscheidungen vom 25.10.):
   - **Bestätigt am 25.10.:** Eine nur eingeteilte GL schlägt bei Kindern ohne Eltern-Konto nur Allergien vor (5c). Bei Erwachsenen zählt eine Papier-Erklärung „Fotos“ als eigene Zustimmung (5d).
   - **Seite `/leitung/verwaltung/protokoll`** (nur Verwaltung, Link im Kopf der Verwaltung und „Protokoll ansehen“ im ⋯-Menü des Stammblatts):
     - Zeitleiste nach Tagen. Routine derselben Person, Aktion und desselben Tages wird gebündelt und lässt sich aufklappen. Heikle Aktionen stehen einzeln mit der Marke „Heikel“.
@@ -144,14 +143,14 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - Prüfliste: V8 aktualisiert, neu V26.
   - **Offen, klein:** „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
   - **Fürs Backend #38:** Beim PDF wird `kind-protokoll-geschickt` vor dem Erzeugen der Datei protokolliert. Scheitert das Erzeugen, steht der Eintrag trotzdem da. Im Backend erst erzeugen bzw. verschicken, dann protokollieren.
-- **Paket 7 erledigt** (Plan `docs/archiv/plans/2026-10-25-gruppen-kinder-paket-7-admin-uebergabe.md`, Spezifikation §1.2):
+- **Paket 7 erledigt** (, Spezifikation §1.2):
   - **Entscheidungen vom 25.10.:** Eine Verantwortliche beantragt, eine **zweite, andere** bestätigt. Erst dann laufen 14 Tage Frist, der Admin wird benachrichtigt. Ohne Bestätigung verfällt der Entwurf nach 7 Tagen. Zielperson ist nur, wer schon Verantwortliche ist (darf eine der beiden sein).
-  - **Controller-Entscheidungen, noch vom Projektinitiator zu bestätigen:** Widersprechen darf jeder Admin. Nach Fristablauf ohne Widerspruch vollzieht das System den Antrag beim nächsten Laden des Leitungsraums (Protokoll: „Jungschar-Hub (Frist abgelaufen)“, im Backend ein zeitgesteuerter Job). Die 90-Tage-Sperre gilt für das Paar, egal in welcher Reihenfolge; der Admin kann sie aufheben und beiden wahlweise die Rolle nehmen (werden GL). Der Ursprungs-Admin kann andere Admins herabstufen und die Ursprungs-Rolle weitergeben (Name abtippen); es gibt immer genau einen.
+  - **Entscheidung bei der Umsetzungen, noch von der Projektleitung zu bestätigen:** Widersprechen darf jeder Admin. Nach Fristablauf ohne Widerspruch vollzieht das System den Antrag beim nächsten Laden des Leitungsraums (Protokoll: „Jungschar-Hub (Frist abgelaufen)“, im Backend ein zeitgesteuerter Job). Die 90-Tage-Sperre gilt für das Paar, egal in welcher Reihenfolge; der Admin kann sie aufheben und beiden wahlweise die Rolle nehmen (werden GL). Der Ursprungs-Admin kann andere Admins herabstufen und die Ursprungs-Rolle weitergeben (Name abtippen); es gibt immer genau einen.
   - **Regeln** in `lib/verwaltung/uebergabe.ts`, Aktionen in `lib/demo/uebergabeAktionen.svelte.ts`, Zustand `demo.uebergaben` (startet leer, erledigte Anträge bleiben als Grundlage der Sperre). `uebergabenPruefen` läuft ohne Rollenprüfung nur im Leitungs-Layout (`untrack`), als Ersatz für den Systemjob. Rolle nehmen oder Herabstufen einer beteiligten Person zieht einen offenen Antrag zurück; der Vollzug prüft zusätzlich Ziel, Antragstellerin und Bestätigerin.
   - **Oberfläche:** Abschnitt „Admin-Übergabe“ unter Verwaltung → Anfragen (Zeitleiste mit Mail-Hinweisen Tag 1/7/13, Testversion verschickt nichts), großer Hinweis oben im Leitungsraum für Admins (`role="alert"` nur beim ersten Erscheinen je Tab), Einträge in „Bitte erledigen“, „Ursprungs-Admin“ mit ⓘ und ⋯-Aktionen im Teil „Leitung“.
   - **Startdaten:** zweite Verantwortliche **Veronika** (`p-veronika`) mit eigenem Konto und Knopf in der Test-Anmeldung. E2E wählen Theresa daher mit `/Theresa/`.
   - Prüfliste: neu V27.
-  - **Offen, klein (aus dem Review):** Stuft ein Admin eine Antragstellerin herab, steht im Protokoll „… hat den Antrag zurückgezogen“, ein eigener Satz wäre klarer. „zur Verantwortlichen“ im Protokoll nicht gegendert. Admins sehen einen Entwurf schon vor der Bestätigung (Zähler, Kachel), **mit dem Projektinitiator klären**. Widersprechen/Zurückziehen prüfen nicht, ob die Frist schon um ist (offener Tab über den Vollzugstag), im Backend serverseitig prüfen.
+  - **Offen, klein (aus dem Review):** Stuft ein Admin eine Antragstellerin herab, steht im Protokoll „… hat den Antrag zurückgezogen“, ein eigener Satz wäre klarer. „zur Verantwortlichen“ im Protokoll nicht gegendert. Admins sehen einen Entwurf schon vor der Bestätigung (Zähler, Kachel), **mit der Projektleitung klären**. Widersprechen/Zurückziehen prüfen nicht, ob die Frist schon um ist (offener Tab über den Vollzugstag), im Backend serverseitig prüfen.
 - **Testtermine (PR #74, 30.10.):** Pfarrgottesdienste und Gruppenstunden der Füchse reichen jetzt bis nach dem 12.12. Vorher scheiterten ab dem 26.10. Kalender-Tests auch auf `main`. Beim Ergänzen von Startdaten immer gegen das Ende des Prüffensters (12.12.) prüfen, nicht nur gegen heute.
 - **Bekannt unzuverlässig:** `protokoll.e2e.ts` „Kind-Protokoll: freigeben…“ (Klick auf Lena landet manchmal nicht im Stammblatt), auch auf `main`; CI fängt es mit Wiederholungen ab.
 - **Paket 7b erledigt** (PR #76, Entscheidungen vom 30.10.):
@@ -164,7 +163,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - **Schneller als 14 Tage:** Ursprungs-Admins können einem offenen Antrag (Entwurf oder laufend) mit „Jetzt zustimmen…“ sofort zustimmen (`uebergabeZustimmen`, Protokoll `uebergabe-zugestimmt`) oder eine Verantwortliche über „Zum Admin machen…“ direkt ernennen (`zumAdminErnennen`, Protokoll `admin-ernannt`; ist sie Ziel eines offenen Antrags, gilt das als Zustimmung). Normale Admins können nur widersprechen.
   - Die Anmeldeseite nennt jetzt „E-Mail und Passwort oder Passkey“.
 - **Bestätigt am 30.10.:** Sperre gilt für das Paar in beiden Reihenfolgen. Admins sehen einen Entwurf schon vor der Bestätigung (offen sichtbar). Die 5b-„sicherere Variante“ ist überholt: Seit 5d dürfen Volljährige Papier-Erklärungen haben und ihre Eltern selbst koppeln; es bleibt nur, dass die **Leitung** für Volljährige mit eigenem Konto keine Eltern-Links erzeugt.
-- **Gruppenleitung zugleich Elternteil erledigt** (Plan `docs/archiv/plans/2026-10-30-gl-zugleich-elternteil.md`, Entscheidungen vom 23. und 30.10.):
+- **Gruppenleitung zugleich Elternteil erledigt** (, Entscheidungen vom 23. und 30.10.):
   - **Testperson:** Katrin (GL Füchse) ist Mutter von Ben Huber (Füchse). Ihr Eltern-Konto `k-familie-huber` trägt `personId: 'p-katrin'`. Die Verbindung hängt am Konto, damit sie „Rolle nehmen“ (löscht die Person) übersteht.
   - **Hauptrolle und wirkende Rolle:** `demo.hauptrolle` kommt aus der Anmeldung, `demo.rolle` setzt `bereichBetreten` (`lib/demo/bereich.svelte.ts`, Regeln in `lib/verwaltung/doppelrolle.ts`). Familienbereich (`/mehr/kinder…`, `/mehr/infos`, `/mehr/pass`) → als Elternteil, überall sonst als Leitung. Die Familien-Layouts und das Leitungs-Layout setzen den Bereich vor dem Rendern, das Root-Layout zusätzlich je Route und nach einem Kontowechsel.
   - **Navigation, Kopfzeile, Kontowechsel** richten sich nach der Hauptrolle (`navRolle()`, `kontoSicht()`): Katrin hat zusätzlich die Gruppe „Familie“.

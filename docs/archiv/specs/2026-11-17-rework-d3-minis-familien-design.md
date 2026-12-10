@@ -7,13 +7,13 @@
 - Bausteine aus D1 (`Buehne`, `Datumsmarke`, `Namensmarke`, `Zeile`, `.stapel-*`)
 - Vignetten und Szene aus D2
 
-**Vorlage:** Fläche „Minis für Familien (Handy)“ der Entwurfsfläche <https://claude.ai/artifact/KSZ6JzshkSYPAZTRBd3vzW>
+**Vorlage:** Fläche „Minis für Familien (Handy)“ der Entwurfsfläche (interne Entwurfsfläche)
 
 **Anlass:** Rückmeldung vom 16.11.: Die Minis-Seiten wirken leblos und vollgepackt.
 
 D3 baut `/minis` für Familien und Kinder um, vor allem den Reiter „Meine Wochen“. Die Logik (`lib/minis/*`, `demo`) bleibt unverändert, ebenso alle Aktionen und ihre Rückfragen. Der Reiter „Plan“ (Katalog) bleibt, wie er ist; er wird in D4 angeglichen.
 
-## 1. Bildeinsatz (Entscheidung §9.2, Projektinitiator 17.11.)
+## 1. Bildeinsatz (Entscheidung §9.2, Projektleitung 17.11.)
 
 Bilder zeigen die Lage selbst; die Aussage steht zusätzlich immer in Farbe + Icon + Wort. Gleiche Lage = gleiches Bild.
 
@@ -34,7 +34,7 @@ Leuchter, Kirche (als Leerbild) und Gewand kommen auf `/minis` und der Startseit
 - `SeitenKopf` wie heute: Titel „Minis“, ein Satz, ⓘ mit Glossar.
 - **Kopfband:** Ab 600 px steht über dem Seitenkopf die Szene Kirchweg (`szeneBild('kirchweg')`, `alt=""`) als Band. Es ist 160 px hoch, nutzt `object-fit: cover`, hat den Radius `--radius-gross` und keinen Text darüber.
   - Unter 600 px entfällt das Band. Am Handy trägt die Vignette der Bühne das Bild, so zählt oben „Eins zuerst“.
-  - Das ist ebenfalls ein Vorschlag, den der Projektinitiator mit den Screenshots bestätigt.
+  - Das ist ebenfalls ein Vorschlag, den die Projektleitung mit den Screenshots bestätigt.
 - Reiter wie heute: Meine Wochen · Plan · Vertretung. Die Zahl offener Vertretungen steht im Reiter-Text.
 
 ## 3. Reiter „Meine Wochen“ (Designbild §6.1)

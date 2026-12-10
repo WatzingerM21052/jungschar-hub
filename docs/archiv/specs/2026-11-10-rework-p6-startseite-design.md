@@ -2,13 +2,13 @@
 
 **Stand:** 10. November 2026 · **Grundlage:** Brief §4, §4.1, §6.1, §6.2, §7; Rework-Audit §9 (Phase 3, erste Seitengruppe); P5-Spezifikation (Glocke, `aufgabenJetzt`). Im Brainstorming vom 10.11. gab es 5 Fragen. Abweichungen von der Empfehlung stehen bei den Entscheidungen.
 
-**Wer setzt um:** Die gestalterischen Teile (Landschaft, Bildwelt, visuelles Erlebnis der Seite) übernimmt Fable in einer eigenen Sitzung, siehe `docs/archiv/design-rework-2.0/fable-auftrag.md`. Diese Spezifikation legt den fachlichen Rahmen fest. Fable darf Gestaltung, Anordnung im Detail, Bewegung und Bildsprache frei verbessern, solange die Punkte in §1 und die Regeln in §7 gelten.
+**Wer setzt um:** Die gestalterischen Teile (Landschaft, Bildwelt, visuelles Erlebnis der Seite) kommen in einer eigenen Design-Runde. Diese Spezifikation legt den fachlichen Rahmen fest. Die Design-Runde darf Gestaltung, Anordnung im Detail, Bewegung und Bildsprache frei verbessern, solange die Punkte in §1 und die Regeln in §7 gelten.
 
 ## 1. Entscheidungen
 
 1. **Zwei Pakete:** P6 ist die Startseite für Familie, Jugend und Mitglied, P7 danach der Leitungsraum.
 2. **Neuigkeiten** sind automatisch die neuesten passenden Inhalte aus drei Quellen: Infos der Leitung an die Gruppe (nur Eltern-Konten), neu ausgeschriebene Aktionen mit offener Anmeldung und neue Galerie-Alben, die das Konto sehen darf.
-3. **Landschaft:** Ebenen jetzt bauen, dazu schon jetzt eine einfache Szene (eigenes SVG oder ein freies Online-Asset mit Lizenz und CREDITS-Eintrag), damit man sich die Seite vorstellen kann (Wunsch des Projektinitiators, zwischen den Optionen „Platz vorbereiten“ und „SVG jetzt“). Phase 4 ersetzt die Bilder.
+3. **Landschaft:** Ebenen jetzt bauen, dazu schon jetzt eine einfache Szene (eigenes SVG oder ein freies Online-Asset mit Lizenz und CREDITS-Eintrag), damit man sich die Seite vorstellen kann (Wunsch der Projektleitung, zwischen den Optionen „Platz vorbereiten“ und „SVG jetzt“). Phase 4 ersetzt die Bilder.
 4. **„Weitere Erlebnisse entdecken“** als 3–4 Karten je Rolle mit Icon und einer Zeile Live-Vorschau.
 5. Der Block **„Freiwillig“** entfällt, offene Anmeldungen erscheinen als Neuigkeit.
 

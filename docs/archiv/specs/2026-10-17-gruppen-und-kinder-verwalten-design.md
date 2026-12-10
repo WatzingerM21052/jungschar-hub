@@ -1,6 +1,6 @@
 # Gruppen und Kinder verwalten
 
-**Datum:** 17. Oktober 2026 · **Status:** vom Projektinitiator im Gespräch abgestimmt (Entwürfe in der Design-Vorschau, `stammblatt.html`). Diese Spezifikation fasst das Ergebnis zusammen.
+**Datum:** 17. Oktober 2026 · **Status:** von der Projektleitung im Gespräch abgestimmt (Entwürfe in der Design-Vorschau, `stammblatt.html`). Diese Spezifikation fasst das Ergebnis zusammen.
 
 ## Ziel
 

@@ -2,12 +2,12 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-10-13
-- **Entschieden von:** Projektinitiator
+- **Entschieden von:** Projektleitung
 - **Bezug:** Design-Leinwand Runde 2 (R1–R5), Konzept Kap. 8, Entscheidung 0002
 
 ## Kontext
 
-Aus 15 Design-Richtungen (Runde 1) und 5 verfeinerten Favoriten (Runde 2) wurde ausgewählt. Vorgaben des Projektinitiators: Die Farben folgen den Logos, und die Navigation ist fest und übersichtlich, ohne eigenen Menüpunkt pro Termin oder Aktion.
+Aus 15 Design-Richtungen (Runde 1) und 5 verfeinerten Favoriten (Runde 2) wurde ausgewählt. Vorgaben der Projektleitung: Die Farben folgen den Logos, und die Navigation ist fest und übersichtlich, ohne eigenen Menüpunkt pro Termin oder Aktion.
 
 ## Entscheidung
 

@@ -719,7 +719,7 @@ Gebaut wird **ab sofort mit Fantasiedaten**. Die Phasen 1–4 beschreiben die Re
 
 | # | Frage | Wer entscheidet | Auswirkung |
 |---|---|---|---|
-| E1 | ~~Welches Hofkirchen?~~ **Geklärt:** Hofkirchen an der Trattnach | Projektinitiator | Offen bleibt der Zeitplan der Strukturreform (mit der Pfarre klären) |
+| E1 | ~~Welches Hofkirchen?~~ **Geklärt:** Hofkirchen an der Trattnach | Projektleitung | Offen bleibt der Zeitplan der Strukturreform (mit der Pfarre klären) |
 | E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | Ohne sie kein Echtbetrieb |
 | E3 | Nutzt die Pfarre die **Mini-App** der KJSÖ bereits? | Mini-Verantwortliche | Umstieg auf den eigenen Dienstplan abstimmen |
 | E4 | Einwilligung (Art. 9 Abs. 2 lit. a) oder Art. 9 Abs. 2 lit. d für die Gruppenzugehörigkeit? | Datenschutzreferent | Formulare, Onboarding-Ablauf |

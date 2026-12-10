@@ -8,10 +8,10 @@ P9f wurde geteilt (E-P9f-1 in der P9f1-Spezifikation). P9f2 wird nochmals geteil
 
 | Nr. | Thema | Entscheidung |
 |---|---|---|
-| E-P9f2-1 | Zuschnitt | Zwei Pakete: P9f2a Dienst-Börse + Proben/Mini-Stunden, P9f2b Ferien, Abschied, Gewand (Projektinitiator 18.11.). |
-| E-P9f2-2 | Texte bei Extra-Diensten | Die Familien sehen Art, Zeit und Ort. Die Leitung kann eine Notiz schreiben (darin darf auch ein Name stehen) und eine Parte (PDF oder Bild) anhängen (Projektinitiator 18.11.). |
+| E-P9f2-1 | Zuschnitt | Zwei Pakete: P9f2a Dienst-Börse + Proben/Mini-Stunden, P9f2b Ferien, Abschied, Gewand (Projektleitung 18.11.). |
+| E-P9f2-2 | Texte bei Extra-Diensten | Die Familien sehen Art, Zeit und Ort. Die Leitung kann eine Notiz schreiben (darin darf auch ein Name stehen) und eine Parte (PDF oder Bild) anhängen (Projektleitung 18.11.). |
 | E-P9f2-3 | Parte und Notiz löschen | Notiz und Anhang werden 3 Tage nach dem Dienst automatisch entfernt. Art, Zeit und Wer-hat-gedient bleiben für die Zählung. |
-| E-P9f2-4 | Proben | Mit Zu- und Absage je Kind („Kommt“ / „Kommt nicht“) (Projektinitiator 18.11.). |
+| E-P9f2-4 | Proben | Mit Zu- und Absage je Kind („Kommt“ / „Kommt nicht“) (Projektleitung 18.11.). |
 | E-P9f2-5 | Ort bei den Familien | Der Reiter „Vertretung“ auf `/minis` heißt jetzt „Gesucht“ und zeigt Vertretungen und Extra-Dienste in einer Liste. Proben stehen in „Meine Wochen“. Kein neuer Reiter (Navigation schlank). |
 | E-P9f2-6 | Ort bei der Leitung | Kein neuer Reiter. Im Reiter „Heute“ kommt ein Abschnitt „Extra-Dienste & Proben“ dazu, „Bitte erledigen“ nimmt die Meldungen zum Bestätigen auf. |
 | E-P9f2-7 | Bestätigung | Die Leitung bestätigt jede Meldung einzeln. Ist die gesuchte Zahl bestätigt, steht der Dienst bei den Familien als „besetzt“ und nimmt keine Meldungen mehr an. |
@@ -111,7 +111,7 @@ Neuer Eintrag **L14** in `docs/datenschutz-pruefliste.md`: Extra-Dienste mit Not
 
 ## 6. Gestaltung
 
-Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben („noch n von m gesucht“ rot wie die Vertretungs-Marke `MinisStatus gesucht`, „wartet auf Bestätigung“ gelb, bestätigt grün, abgesagt rot mit eigenem Ton). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine neue Bildwelt in diesem Paket, nur vorhandene Vignetten nach §9.2. Am Ende dieselbe Sichtung wie bei P9f1: Brave 1440 px, Playwright 390 und 1440 px, Bilder unter `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/`.
+Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, keine `transform`-Effekte, Bausteine `Zeile`, `Datumsmarke`, `Knopf`, `InfoBox`, `Bestaetigung`. Die Statusmarken nutzen die bestehenden Farben („noch n von m gesucht“ rot wie die Vertretungs-Marke `MinisStatus gesucht`, „wartet auf Bestätigung“ gelb, bestätigt grün, abgesagt rot mit eigenem Ton). Kommt/Kommt nicht als Paar von Umschalt-Knöpfen wie die Kacheln in „Wer war da?“. Keine neue Bildwelt in diesem Paket, nur vorhandene Vignetten nach §9.2. Am Ende dieselbe Sichtung wie bei P9f1: Brave 1440 px, Playwright 390 und 1440 px, Bilder lokal (nicht im Repo).
 
 ## 7. Aufbau im Code
 
@@ -120,9 +120,9 @@ Nach dem Designbild: Bühne, eine Kartenform, Farbe + Icon + Wort, 44-px-Ziele, 
 - Komponenten unter `lib/components/minis/extras/`: `ExtraKarte.svelte`, `ProbenTeil.svelte`, `ExtrasLeitung.svelte` (Abschnitt in „Heute“), `ExtraDialog.svelte`, `ProbeDialog.svelte`. Die beiden großen Seiten bekommen nur die Einbindung.
 - Tests: Einheitstests für `extras.ts` und die Aktionen, Komponententests je Komponente, E2E `minis-extras.e2e.ts` (Leitung trägt ein → Familie meldet sich → Leitung bestätigt → Zählung; Probe beantworten).
 
-## 8. Nachtrag 20.11. (User-Antworten F2, F5, F7)
+## 8. Nachtrag 20.11. (Antworten der Projektleitung F2, F5, F7)
 
-Antworten in `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/fragen-morgen.md`, umgesetzt in Task 8.
+Antworten lokal (nicht im Repo), umgesetzt in Task 8.
 
 ### 8.1 Abgelehnt und besetzt (F5)
 
@@ -149,7 +149,7 @@ Antworten in `.superpowers/sdd/2026-11-18-rework-p9f2a-minis-extras/fragen-morge
 - Zeile: Datumsmarke, „Elias kann doch nicht“, „4. Mai · Begräbnis · 14:00 · Pfarrkirche“, Marke „Platz wieder frei“ (gelb), Knopf „Verstanden“: entfernt den Eintrag aus `abgesprungen` (nur Leitung), mit Rückgängig. Mehr Minis suchen geht wie bisher unter „Bearbeiten“.
 - Die Erklärung bei „Bitte erledigen“ nennt jetzt auch die Extra-Dienste (M12): „Dazu kommen Meldungen für Extra-Dienste wie Hochzeiten oder Begräbnisse.“
 
-### 8.5 Rückfragen und Rückmeldung (User-Wünsche 20.11.)
+### 8.5 Rückfragen und Rückmeldung (Wünsche der Projektleitung 20.11.)
 
 - Folgenreiche Schritte mit Rückfrage (vorhandener Dialog `Bestaetigung`, Muster der Vertretungs-Rückfragen, danach zusätzlich Rückgängig):
   - Zeitraum „kann nicht“ mit betroffenem Extra-Dienst: Nach „Eintragen“ fragt „Elias ist eingeteilt“ (im eigenen Konto „Du bist eingeteilt“) mit je Dienst „Sa., 4. Mai · Begräbnis · 14:00“ und „Trägst du trotzdem ein, wird der Platz wieder frei und die Minis-Verantwortlichen bekommen Bescheid.“; „Trotzdem eintragen“ / „Abbrechen“. Ohne betroffenen Dienst keine Rückfrage. Der Hinweis-Kasten im Formular aus §8.3 entfällt dafür.

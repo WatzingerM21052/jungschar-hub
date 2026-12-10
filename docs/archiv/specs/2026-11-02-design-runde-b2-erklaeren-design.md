@@ -1,8 +1,8 @@
 # Design-Runde, Baustein B2: Erklären (Wortschatz und ⓘ)
 
-**Stand:** 2. November 2026, vom Projektinitiator freigegeben. Die Wortliste hat er mit „joa“ bestätigt, den ⓘ-Entwurf mit „so wie du meinst“, also einschließlich der Infokästen in B2. B2 ist ein Paket mit zwei Teilen und einem PR: zuerst der Wortschatz, dann das ⓘ. Die ⓘ-Texte verwenden schon die neuen Begriffe.
+**Stand:** 2. November 2026, von der Projektleitung freigegeben. Die Wortliste hat er mit „joa“ bestätigt, den ⓘ-Entwurf mit „so wie du meinst“, also einschließlich der Infokästen in B2. B2 ist ein Paket mit zwei Teilen und einem PR: zuerst der Wortschatz, dann das ⓘ. Die ⓘ-Texte verwenden schon die neuen Begriffe.
 
-**Grundlage:** Bestandsaufnahme vom 31.10. (Muster M1 und M4 Familie, M1 und M6 Leitung), Rohdaten lokal unter `.superpowers/brainstorm/design-runde/befunde-familie.md` und `befunde-leitung.md`.
+**Grundlage:** Bestandsaufnahme vom 31.10. (Muster M1 und M4 Familie, M1 und M6 Leitung), Rohdaten lokal (nicht im Repo) und `befunde-leitung.md`.
 
 **Ziel:**
 - Jedes Ding hat genau einen Namen, und jeder Name meint genau ein Ding.

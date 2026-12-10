@@ -5,7 +5,7 @@
 **Grundlage:**
 - Bestandsaufnahme der Design-Runde (F-31, F-54, L-17, L-19)
 - Konzept Kap. 6.4 (F1–F6) und 8.8 (Galerie)
-- Issue #44 („Datenschutz-Einstellungen der Eltern ↔ Galerie-Stufen, nur gemeinsam mit dem Projektinitiator“). Mit dieser Spezifikation ist #44 entschieden.
+- Issue #44 („Datenschutz-Einstellungen der Eltern ↔ Galerie-Stufen, nur gemeinsam mit der Projektleitung“). Mit dieser Spezifikation ist #44 entschieden.
 
 **Ziel:** Fotos sind an **einer** Stelle geregelt, fein abgestuft wie im Konzept, und zeigen überall dasselbe.
 
