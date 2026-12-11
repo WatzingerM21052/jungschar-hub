@@ -49,7 +49,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
   - Weitere Stellen, an denen nur Hinzufügen geht, bei neuen Funktionen gleich mitdenken.
   - Entfernen immer protokollieren. Rückgängig ist besser als Rückfrage, wo es nur einen selbst betrifft.
 - **Spielesammlung ausbauen und Bereich für Gruppenstunden** (Wunsch vom 2.11., genauer definieren wir es später gemeinsam):
-  - **Mehr Spiele** (seit 8.12. sind es 124, weitere gern). Dazu Ideen online recherchieren und in eigenen Worten neu beschreiben, nichts 1:1 übernehmen. Fremde Dokumente nur verlinken (Konzept: voll.bunt und KJS-Behelfe werden ohne Vereinbarung nicht übernommen).
+  - **Mehr Spiele** (seit 11.12. sind es 160, weitere gern). Dazu Ideen online recherchieren und in eigenen Worten neu beschreiben, nichts 1:1 übernehmen. Fremde Dokumente nur verlinken (Konzept: voll.bunt und KJS-Behelfe werden ohne Vereinbarung nicht übernommen).
   - **Quellen:**
     - https://www.jungschar.at/ferienlager/spielesammlung
     - https://www.jungschar.it/wordpress-2016/wp-content/uploads/2020/05/P%C3%A4dagogische-und-inhaltliche-Grundlagen.pdf

@@ -2024,6 +2024,578 @@ export const spiele: Spiel[] = [
 		],
 		ablauf:
 			'Ein Kind ist Kaiserin oder Kaiser und steht weit weg mit dem Rücken zur Gruppe. Reihum fragen die Kinder an der Startlinie: „Kaiser, wie weit darf ich reisen?“ Der Kaiser antwortet etwa „drei Riesenschritte“ oder „fünf Mäuseschritte“. Wer zuerst beim Kaiser ankommt, übernimmt seine Rolle.'
+	},
+	// Ausbau 11.12.2026: Lücken bei draußen, Älteren, Kirchenjahr und ruhigen Spielen.
+	// Überlieferte Spiele in eigenen Worten, ohne Markennamen.
+	{
+		id: 'brennball',
+		titel: 'Brennball',
+		kurz: 'Werfen, laufen, Male erreichen, bevor der Ball „brennt“',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '12–30 Kinder',
+		material: ['weicher Ball', 'vier Markierungen als Male', 'ein Reifen als Brennmal'],
+		klassiker: true,
+		varianten: [
+			'Für Jüngere: Wer ein Mal erreicht, darf dort stehen bleiben und beim nächsten Wurf weiterlaufen.',
+			'Mehrere Kinder dürfen gleichzeitig auf einem Mal stehen.'
+		],
+		ablauf:
+			'Zwei Teams: Das eine wirft ab, das andere verteilt sich im Feld. Wer abwirft, schleudert den Ball weit ins Feld und läuft los, von Mal zu Mal. Das Feldteam holt den Ball, bringt ihn so schnell wie möglich in den Reifen und ruft „Brennt!“. Wer in diesem Moment zwischen zwei Malen unterwegs ist, scheidet für diese Runde aus. Wer einmal ganz herumkommt, bringt einen Punkt. Nach fünf Abwürfen oder wenn alle draußen sind, wechseln die Teams.'
+	},
+	{
+		id: 'raeuber-gendarm',
+		titel: 'Räuber und Gendarm',
+		kurz: 'Fangspiel mit Gefängnis und Befreien',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '10–30 Kinder',
+		material: ['Bänder in zwei Farben', 'Markierung für das Gefängnis'],
+		klassiker: true,
+		varianten: [
+			'Mit Schatz: Die Räuber müssen zusätzlich Steine aus einem Versteck holen.',
+			'Im Wald: Grenzen vorher gemeinsam ablaufen.'
+		],
+		ablauf:
+			'Ein Drittel der Kinder sind Gendarmen, die anderen Räuber. Die Räuber bekommen eine Minute Vorsprung. Wer von einem Gendarmen abgeschlagen wird, geht ins Gefängnis. Ein Räuber, der noch frei ist, kann Gefangene durch Abklatschen befreien. Das Spiel endet, wenn alle Räuber im Gefängnis sind oder die Zeit um ist. Danach werden die Rollen getauscht.'
+	},
+	{
+		id: 'tuchklau',
+		titel: 'Tuchklau',
+		kurz: 'Zwei Teams, eine Nummer, ein Tuch in der Mitte',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '10–24 Kinder',
+		material: ['ein Tuch oder Halstuch'],
+		varianten: [
+			'Zwei Nummern auf einmal aufrufen.',
+			'Rechenaufgabe statt Nummer: „Drei plus zwei!“'
+		],
+		ablauf:
+			'Zwei gleich große Teams stellen sich in zwei Reihen gegenüber auf, das Tuch liegt in der Mitte. In jedem Team bekommt jedes Kind eine Nummer, beide Teams haben dieselben Nummern. Die Leitung ruft eine Nummer. Die beiden Kinder mit dieser Nummer laufen zur Mitte und versuchen, das Tuch in ihre Reihe zu bringen, ohne von der anderen Person abgeschlagen zu werden. Gelingt es, bekommt das Team einen Punkt. Wird das Kind mit dem Tuch abgeschlagen, bekommt das andere Team den Punkt.'
+	},
+	{
+		id: 'kettenfangen',
+		titel: 'Kettenfangen',
+		kurz: 'Wer gefangen ist, hängt sich an die Kette an',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['Markierung für das Spielfeld'],
+		klassiker: true,
+		varianten: ['Ab vier Kindern teilt sich die Kette in zwei Ketten.'],
+		ablauf:
+			'Ein Kind beginnt als Fänger. Wen es abschlägt, nimmt es an der Hand, und die beiden fangen gemeinsam weiter. So wächst die Kette mit jedem gefangenen Kind. Nur die beiden Kinder an den Enden dürfen abschlagen, und die Kette darf nicht reißen. Wer als Letztes übrig bleibt, beginnt die nächste Runde.'
+	},
+	{
+		id: 'versteinern',
+		titel: 'Versteinern',
+		kurz: 'Fangspiel, bei dem Gefangene erlöst werden',
+		alterVon: 6,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–25 Kinder',
+		material: [],
+		varianten: [
+			'Erlösen durch Durchkriechen zwischen den Beinen.',
+			'Zwei Fänger mit Bändern, damit alle sie erkennen.'
+		],
+		ablauf:
+			'Ein oder zwei Kinder fangen. Wer abgeschlagen wird, bleibt wie versteinert stehen, die Beine leicht gegrätscht. Die anderen können ein versteinertes Kind erlösen, indem sie es abklatschen. Gelingt es den Fängern, alle zu versteinern, ist die Runde vorbei. Nach ein paar Minuten wechseln die Fänger, damit niemand zu lange fangen muss.'
+	},
+	{
+		id: 'wikingerschach',
+		titel: 'Wikingerschach',
+		kurz: 'Holzklötze umwerfen, zum Schluss den König',
+		alterVon: 8,
+		alterBis: 99,
+		ort: 'draussen',
+		dauer: 40,
+		gruppe: '4–12 Personen',
+		material: ['Wikingerschach-Set (König, zehn Klötze, sechs Wurfhölzer, vier Eckstäbe)'],
+		klassiker: true,
+		varianten: ['Kleineres Feld für Jüngere.', 'Turnier mit mehreren Sets beim Pfarrfest.'],
+		regeln: [
+			{
+				titel: 'Werfen',
+				text: 'Die Wurfhölzer werden von unten und senkrecht geworfen, nie quer oder über die Schulter.'
+			},
+			{
+				titel: 'Umgeworfene Klötze',
+				text: 'Wer Klötze umwirft, wirft sie danach in die Hälfte der Gegner. Dort werden sie aufgestellt und müssen zuerst fallen.'
+			}
+		],
+		ablauf:
+			'Zwei Teams stehen sich an den Grundlinien gegenüber, auf jeder Linie stehen fünf Klötze, der König steht in der Mitte des Feldes. Abwechselnd werfen die Teams mit den Wurfhölzern auf die Klötze der anderen Seite. Erst wenn alle Klötze der Gegner gefallen sind, darf das Team auf den König werfen. Wer den König umwirft, gewinnt. Fällt der König zu früh, hat das werfende Team verloren. Beim Werfen stehen alle anderen hinter der Grundlinie.'
+	},
+	{
+		id: 'kreidepfeile',
+		titel: 'Schnitzeljagd mit Kreidepfeilen',
+		kurz: 'Einer Spur aus Pfeilen und Aufgaben folgen',
+		alterVon: 7,
+		alterBis: 12,
+		ort: 'draussen',
+		dauer: 60,
+		gruppe: '6–30 Kinder',
+		material: ['Straßenkreide', 'kleine Aufgabenzettel', 'Belohnung am Ziel'],
+		varianten: [
+			'Im Wald mit Pfeilen aus Ästen statt Kreide.',
+			'Falsche Fährten: Ein Kreuz heißt „hier nicht weiter“.'
+		],
+		ablauf:
+			'Zwei Leitungspersonen gehen eine Viertelstunde vor und legen die Spur: Pfeile mit Kreide auf den Weg und an Kreuzungen. An einigen Stellen liegt ein Zettel mit einer kleinen Aufgabe, z. B. ein Lied singen oder drei verschiedene Blätter sammeln. Die Gruppe folgt den Pfeilen und erledigt jede Aufgabe, bevor es weitergeht. Am Ziel wartet die Belohnung. Eine Leitungsperson geht immer mit der Gruppe mit, Straßen werden nur gemeinsam überquert.'
+	},
+	{
+		id: 'natur-farbpalette',
+		titel: 'Natur-Farbpalette',
+		kurz: 'Zu jeder Farbkarte etwas Passendes in der Natur finden',
+		alterVon: 5,
+		alterBis: 12,
+		ort: 'draussen',
+		dauer: 20,
+		gruppe: '4–20 Kinder',
+		material: ['Karton mit Farbfeldern (z. B. aus Farbmusterkarten)', 'doppelseitiges Klebeband'],
+		varianten: [
+			'Im Herbst nur mit Blättern: Wer findet die meisten Farbtöne?',
+			'In Paaren: Eine Person sucht, die andere klebt.'
+		],
+		ablauf:
+			'Jedes Kind oder jedes Paar bekommt eine Karte mit mehreren Farbfeldern und Klebeband darauf. Alle suchen draußen Dinge, die genau zu den Farben passen: Blätter, Moos, Blüten, Rinde, kleine Steine. Gepflückt wird nur, was schon am Boden liegt oder reichlich wächst. Gefundenes wird auf das passende Feld geklebt. Zum Schluss legen alle ihre Karten in die Mitte und schauen sie gemeinsam an.'
+	},
+	{
+		id: 'meinen-baum-finden',
+		titel: 'Meinen Baum finden',
+		kurz: 'Blind einen Baum ertasten und danach wiedererkennen',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 20,
+		gruppe: '6–20 Kinder, in Paaren',
+		material: ['Augenbinden'],
+		varianten: ['Statt Bäumen große Steine oder Sträucher.'],
+		ablauf:
+			'Immer zwei Kinder spielen zusammen, eines bekommt die Augen verbunden. Das sehende Kind führt es auf Umwegen langsam zu einem Baum. Dort ertastet das blinde Kind den Baum: Rinde, Äste, Wurzeln, wie dick der Stamm ist. Dann wird es wieder auf Umwegen zum Start geführt und nimmt die Augenbinde ab. Jetzt sucht es seinen Baum. Danach wird getauscht. Das führende Kind passt gut auf Wurzeln und Äste auf.'
+	},
+	{
+		id: 'eierlauf',
+		titel: 'Eierlauf-Staffel',
+		kurz: 'Ein Ei auf dem Löffel ins Ziel balancieren',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–24 Kinder',
+		material: ['Esslöffel', 'hartgekochte Eier oder Tischtennisbälle', 'Wendemarken'],
+		klassiker: true,
+		varianten: ['Mit Hindernissen: Slalom um Kegel oder über eine Bank.'],
+		ablauf:
+			'Die Kinder bilden zwei oder drei Teams und stellen sich in Reihen auf. Das erste Kind jeder Reihe trägt ein Ei auf dem Löffel zur Wendemarke und zurück und übergibt den Löffel. Die freie Hand bleibt hinter dem Rücken. Fällt das Ei herunter, wird es aufgehoben und das Kind läuft von dieser Stelle weiter. Gewonnen hat das Team, das zuerst wieder vollständig in der Reihe steht.'
+	},
+	{
+		id: 'sackhuepfen',
+		titel: 'Sackhüpfen',
+		kurz: 'Im Sack um die Wette hüpfen',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '6–20 Kinder',
+		material: ['feste Säcke (z. B. Jutesäcke)', 'weiche Wiese'],
+		klassiker: true,
+		varianten: ['Als Staffel: Der Sack wird an der Linie übergeben.'],
+		ablauf:
+			'Gespielt wird auf einer weichen Wiese ohne Steine und Löcher. Die Kinder steigen in ihre Säcke und halten den Rand mit beiden Händen fest. Auf ein Zeichen hüpfen alle bis zur Ziellinie. Wer hinfällt, steht auf und hüpft weiter. Damit niemand stürzt, starten immer nur vier oder fünf Kinder mit genug Abstand.'
+	},
+	{
+		id: 'tauziehen',
+		titel: 'Tauziehen, sicher',
+		kurz: 'Zwei Teams ziehen an einem Seil',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 10,
+		gruppe: '10–30 Kinder',
+		material: ['dickes, langes Seil ohne Schlaufen', 'Band als Mittelmarkierung', 'weiche Wiese'],
+		klassiker: true,
+		varianten: ['Gemischte Teams nach Größe, damit es knapp wird.'],
+		ablauf:
+			'Das Band hängt in der Mitte des Seils, am Boden ist eine Linie. Zwei etwa gleich starke Teams fassen das Seil, niemand wickelt es um Hand oder Körper. Auf das Startzeichen ziehen beide Teams. Wer das Band auf die eigene Seite der Linie zieht, gewinnt. Auf „Stopp!“ legen alle das Seil langsam ab, niemand lässt plötzlich los.'
+	},
+	{
+		id: 'lichtkegel-fangen',
+		titel: 'Lichtkegel-Fangen',
+		kurz: 'Im Dunkeln anschleichen, ohne angeleuchtet zu werden',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 20,
+		gruppe: '8–25 Kinder',
+		material: ['Taschenlampen', 'abgegrenztes, bekanntes Gelände'],
+		abends: true,
+		varianten: [
+			'Mit Schatz: Die Kinder müssen leise einen Gegenstand aus der Mitte holen.',
+			'Eine zweite Taschenlampe für größere Gruppen.'
+		],
+		ablauf:
+			'Eine Person steht mit der Taschenlampe in der Mitte eines Platzes, den alle bei Tag schon kennen. Die anderen verteilen sich am Rand und schleichen sich langsam an. Wer vom Lichtkegel getroffen und mit Namen erkannt wird, geht zurück an den Rand. Wer die Person in der Mitte erreicht und berührt, darf als Nächstes leuchten. Gelaufen wird nicht, nur geschlichen.'
+	},
+	{
+		id: 'gluehwuermchen',
+		titel: 'Glühwürmchen suchen',
+		kurz: 'Blinkende Lichter im dunklen Gelände finden',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '8–30 Kinder, in Kleingruppen',
+		material: ['kleine Taschenlampen oder Leuchtstäbe', 'Pfeife', 'Buchstabenkärtchen'],
+		abends: true,
+		varianten: ['Jedes Glühwürmchen nennt ein Wort, alle zusammen ergeben einen Satz.'],
+		ablauf:
+			'Einige Leitungspersonen verstecken sich im Gelände und lassen alle halbe Minute kurz ihr Licht aufblinken. Die Kinder ziehen in Gruppen von drei bis vier los und versuchen, die Glühwürmchen zu finden. Wer eines findet, bekommt einen Buchstaben. Aus allen Buchstaben ergibt sich am Ende ein Lösungswort. Auf einen Pfiff kommen alle zum Treffpunkt zurück. Die Kleingruppen bleiben immer zusammen.'
+	},
+	{
+		id: 'verbotene-woerter',
+		titel: 'Verbotene Wörter',
+		kurz: 'Begriffe erklären, ohne die naheliegenden Wörter zu sagen',
+		alterVon: 10,
+		alterBis: 16,
+		ort: 'drinnen',
+		dauer: 20,
+		gruppe: '6–20 Kinder, zwei Teams',
+		material: ['Karten mit Begriff und drei verbotenen Wörtern', 'Sanduhr oder Stoppuhr'],
+		varianten: [
+			'Die Gruppe schreibt die Karten vorher selbst.',
+			'Mit Begriffen aus der Pfarre: Sakristei, Ministrant, Weihrauch.'
+		],
+		ablauf:
+			'Ein Kind zieht eine Karte und erklärt seinem Team den Begriff, ohne ihn selbst und ohne die drei verbotenen Wörter auf der Karte zu sagen. Ein Kind aus dem anderen Team schaut mit und passt auf. Errät das Team den Begriff, gibt es einen Punkt und die nächste Karte kommt. Wer ein verbotenes Wort sagt, legt die Karte weg. Nach einer Minute ist das andere Team dran.'
+	},
+	{
+		id: 'dorf-und-woelfe',
+		titel: 'Dorf und Wölfe',
+		kurz: 'Rätseln und überzeugen: Wer sind die Wölfe im Dorf?',
+		alterVon: 11,
+		alterBis: 16,
+		ort: 'drinnen',
+		dauer: 30,
+		gruppe: '8–18 Jugendliche',
+		material: ['Kärtchen mit Rollen (Wolf, Dorf, Seherin)'],
+		varianten: [
+			'Für Jüngere ohne Ausscheiden: Wer geholt wird, wird zum Geist und rät leise mit.',
+			'Weitere Rollen wie Heiler oder Jägerin für erfahrene Gruppen.'
+		],
+		regeln: [
+			{
+				titel: 'Nacht',
+				text: 'Alle schließen die Augen. Die Wölfe öffnen sie und zeigen leise auf eine Person. Dann darf die Seherin von einer Person die Rolle erfahren.'
+			},
+			{
+				titel: 'Tag',
+				text: 'Alle öffnen die Augen, die Spielleitung erzählt, wen die Wölfe geholt haben. Das Dorf berät und stimmt ab, wer ein Wolf sein könnte.'
+			}
+		],
+		ablauf:
+			'Eine Leitungsperson ist die Spielleitung und verteilt verdeckt die Rollen: etwa ein Wolf auf fünf Personen, eine Seherin, alle anderen gehören zum Dorf. Danach wechseln Nacht und Tag, wie bei den Regeln beschrieben. Wer geholt oder abgewählt wird, scheidet aus und zeigt seine Karte. Das Dorf gewinnt, wenn alle Wölfe gefunden sind, die Wölfe, wenn sie gleich viele sind wie das Dorf. Die Spielleitung achtet darauf, dass niemand bloßgestellt wird.'
+	},
+	{
+		id: 'spaghetti-turm',
+		titel: 'Spaghetti-Turm',
+		kurz: 'Aus Spaghetti und Klebeband den höchsten Turm bauen',
+		alterVon: 10,
+		alterBis: 16,
+		ort: 'drinnen',
+		dauer: 25,
+		gruppe: '6–30 Kinder, in Teams zu viert',
+		material: ['je Team 20 rohe Spaghetti', '1 m Klebeband', '1 m Schnur', '1 Marshmallow'],
+		varianten: ['Ohne Sprechen bauen.', 'Mit Zeitungspapier statt Spaghetti für Jüngere.'],
+		ablauf:
+			'Jedes Team bekommt dasselbe Material und 15 Minuten Zeit. Gebaut wird ein freistehender Turm, ganz oben muss das Marshmallow sitzen. Der Turm darf nicht an Decke oder Sesseln befestigt werden. Nach Ablauf der Zeit lassen alle los, und die Leitung misst. Danach erzählen die Teams kurz, was gut geklappt hat und was sie beim nächsten Mal anders machen würden.'
+	},
+	{
+		id: 'blindes-quadrat',
+		titel: 'Blindes Quadrat',
+		kurz: 'Mit verbundenen Augen aus einem Seil ein Quadrat legen',
+		alterVon: 10,
+		alterBis: 16,
+		ort: 'beides',
+		dauer: 20,
+		gruppe: '6–15 Kinder',
+		material: ['langes Seil, an den Enden verknotet', 'Augenbinden'],
+		varianten: ['Ein Dreieck oder einen Stern legen.', 'Nur eine Person darf sprechen.'],
+		ablauf:
+			'Alle stehen im Kreis, setzen die Augenbinde auf und halten das Seil mit beiden Händen. Die Aufgabe: gemeinsam ein möglichst genaues Quadrat formen, ohne das Seil loszulassen. Die Gruppe muss sich absprechen, wo die Ecken sind und wer wohin geht. Wenn alle meinen, dass es passt, legen sie das Seil ab und nehmen die Augenbinden ab. Danach reden alle darüber, wie sie sich organisiert haben.'
+	},
+	{
+		id: 'moorpfad',
+		titel: 'Moorpfad',
+		kurz: 'Den einzigen sicheren Weg durchs Feld gemeinsam merken',
+		alterVon: 10,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 25,
+		gruppe: '6–15 Kinder',
+		material: ['Feld aus 5 × 6 Feldern (Kreide, Klebeband oder Zeitungsblätter)', 'geheimer Plan'],
+		varianten: ['Ohne Sprechen: Die Gruppe darf nur zeigen.'],
+		ablauf:
+			'Die Leitung hat einen Plan mit dem einzigen sicheren Weg durch das Feld, von vorne nach hinten. Ein Kind nach dem anderen betritt das Feld und tastet sich von Feld zu Feld weiter. Ist ein Feld sicher, schweigt die Leitung. Ist es Moor, gibt es ein Signal, das Kind geht auf demselben Weg zurück, und das nächste Kind ist dran. Die anderen helfen, sich den Weg zu merken. Geschafft ist es, wenn alle einmal durchgekommen sind.'
+	},
+	{
+		id: 'zahlenfeld',
+		titel: 'Zahlenfeld',
+		kurz: 'Im Team Zahlen in der richtigen Reihenfolge antippen',
+		alterVon: 9,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 20,
+		gruppe: '8–20 Kinder',
+		material: ['30 Zettel mit den Zahlen 1 bis 30', 'Seil für einen Kreis', 'Stoppuhr'],
+		varianten: ['Rückwärts zählen.', 'Zahlen und Buchstaben abwechselnd: 1, A, 2, B …'],
+		ablauf:
+			'In einem Seilkreis liegen die Zahlen ungeordnet verteilt, einige Meter davor ist die Startlinie. Die Gruppe muss alle Zahlen der Reihe nach mit dem Fuß antippen, so schnell wie möglich. Es darf immer nur eine Person im Kreis sein. Nach jedem Durchgang hat die Gruppe zwei Minuten, um ihren Plan zu verbessern. Gemessen wird die Zeit vom Start bis zur letzten Zahl.'
+	},
+	{
+		id: 'gruppenjonglage',
+		titel: 'Gruppenjonglage',
+		kurz: 'Mehrere Bälle in fester Reihenfolge durch den Kreis werfen',
+		alterVon: 9,
+		alterBis: 16,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–20 Kinder',
+		material: ['drei bis sechs weiche Bälle'],
+		varianten: ['Beim Werfen den Namen der Person rufen.', 'Einen Ball rückwärts schicken.'],
+		ablauf:
+			'Alle stehen im Kreis. Ein Ball wird kreuz und quer geworfen, bis jedes Kind ihn einmal hatte, zuletzt geht er zurück an den Anfang. Jedes Kind merkt sich, von wem es den Ball bekommt und an wen es ihn wirft. Diese Reihenfolge bleibt. Nach und nach kommen ein zweiter und ein dritter Ball dazu. Schafft die Gruppe eine ganze Runde mit allen Bällen, kommt noch einer dazu.'
+	},
+	{
+		id: 'schere-stein-papier-fans',
+		titel: 'Schere-Stein-Papier-Fanclub',
+		kurz: 'Wer verliert, wird zum Fan der anderen Person',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–40 Kinder',
+		material: [],
+		varianten: ['Mit Tieren statt Handzeichen: Bär, Jäger, Mücke.'],
+		ablauf:
+			'Alle suchen sich eine Person und spielen Schere-Stein-Papier. Wer verliert, wird Fan der Person, die gewonnen hat, läuft hinter ihr her und feuert sie laut an. Wer gewonnen hat, sucht sich die nächste Person, die noch spielt. Wer dann verliert, wird mit dem ganzen Fanclub zum Fan der neuen Person. Am Ende spielen nur noch zwei gegeneinander, angefeuert von der ganzen Gruppe.'
+	},
+	{
+		id: 'engerl-bengerl',
+		titel: 'Engerl und Bengerl',
+		kurz: 'Im Advent heimlich jemandem Gutes tun',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: ['Zettel mit allen Namen', 'eine Dose zum Ziehen'],
+		varianten: ['Jede Gruppenstunde eine kleine Aufgabe für alle Engerl, z. B. „heute ein Lob“.'],
+		ablauf:
+			'Am Anfang des Advents zieht jedes Kind einen Namen und behält ihn geheim. Bis Weihnachten ist es das Engerl dieser Person: Es tut ihr in jeder Gruppenstunde heimlich etwas Gutes, z. B. ein Bild hinlegen, den Sessel herrichten oder ein nettes Briefchen schreiben. Ein kleines Bengerl darf auch dabei sein, ein harmloser Scherz. In der letzten Stunde vor Weihnachten raten alle, wer ihr Engerl war, und dann wird es verraten.'
+	},
+	{
+		id: 'sternsinger-staffel',
+		titel: 'Sternsinger-Staffel',
+		kurz: 'Stern tragen, Segen schreiben, weitergeben',
+		alterVon: 7,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 20,
+		gruppe: '9–24 Kinder, in Dreierteams',
+		material: ['je Team ein Stern aus Karton', 'Krone', 'Kreide', 'Tafeln oder Kartons als Türen'],
+		varianten: ['Mit einem Lied oder Spruch an jeder Tür.'],
+		ablauf:
+			'Jedes Team ist eine Sternsingergruppe mit drei Kindern. Am anderen Ende des Raums steht für jedes Team eine Tür aus Karton. Das erste Kind trägt den Stern zur Tür, das zweite setzt die Krone auf und läuft hin, das dritte schreibt mit Kreide den Segen mit C+M+B und der Jahreszahl an die Tür. Erst dann laufen alle drei gemeinsam zurück. Danach erzählt die Leitung kurz, wofür die Sternsinger sammeln.'
+	},
+	{
+		id: 'eierpecken',
+		titel: 'Eierpecken',
+		kurz: 'Zu Ostern: Wessen Ei hält am längsten?',
+		alterVon: 5,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–30 Kinder',
+		material: ['hartgekochte, gefärbte Eier', 'Servietten'],
+		klassiker: true,
+		varianten: ['Als Turnier mit Plan an der Tafel.'],
+		ablauf:
+			'Jedes Kind hält sein Ei so in der Faust, dass nur die Spitze herausschaut. Zwei Kinder stoßen ihre Eier Spitze auf Spitze leicht gegeneinander. Wessen Ei dabei einen Sprung bekommt, dreht es auf die stumpfe Seite und versucht es noch einmal. Ist auch die zweite Seite angeschlagen, ist das Ei ausgeschieden und darf gegessen werden. Wer am Ende noch ein ganzes Ei hat, ist Eierpeck-Königin oder Eierpeck-König.'
+	},
+	{
+		id: 'osterei-raetsel',
+		titel: 'Ostereier-Rätselsuche',
+		kurz: 'Versteckte Eier mit Buchstaben zu einem Wort ordnen',
+		alterVon: 6,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 25,
+		gruppe: '6–20 Kinder',
+		material: ['Plastikeier oder Eier aus Karton', 'je Ei ein Buchstabe', 'Körbchen'],
+		varianten: ['Für Ältere: Eier mit Rätselfragen, die Antworten führen zu einem Schatz.'],
+		ablauf:
+			'Die Leitung versteckt Eier im Garten oder im Pfarrheim. In jedem Ei steckt ein Buchstabe. Die Kinder suchen gemeinsam und sammeln alle Eier im Korb. Dann legen sie die Buchstaben so lange um, bis sie ein Lösungswort ergeben, etwa „HALLELUJA“ oder „FRÜHLING“. Fehlen noch Eier, hilft die Leitung mit „warm“ und „kalt“.'
+	},
+	{
+		id: 'licht-weitergeben',
+		titel: 'Licht weitergeben',
+		kurz: 'Ruhiges Kreisspiel mit einem Licht im Advent',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '6–25 Kinder',
+		material: ['LED-Teelicht oder Laterne', 'leise Musik'],
+		varianten: ['Mit einem guten Wunsch für die Person, an die man weitergibt.'],
+		ablauf:
+			'Alle sitzen im Kreis, das Licht im Raum ist gedämpft. Ein Kind hält das Licht und sagt einen Satz, wofür es dankbar ist oder worauf es sich freut. Dann reicht es das Licht langsam an das nächste Kind weiter. Wer nichts sagen möchte, gibt das Licht einfach still weiter. Zum Schluss steht das Licht in der Mitte, und alle sind einen Moment ganz leise.'
+	},
+	{
+		id: 'schneefiguren',
+		titel: 'Schneefiguren-Wettbewerb',
+		kurz: 'In Teams eine Figur aus Schnee bauen',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '6–30 Kinder, in Teams',
+		material: ['Schnee', 'Handschuhe', 'Deko aus der Natur (Zweige, Zapfen, Steine)'],
+		varianten: [
+			'Thema vorgeben: Tiere, Heilige, Fahrzeuge.',
+			'Ohne Wettbewerb: eine gemeinsame große Figur.'
+		],
+		ablauf:
+			'Die Teams bekommen ein Stück Wiese und eine halbe Stunde Zeit. Sie bauen eine Figur aus Schnee und schmücken sie mit Dingen, die sie draußen finden. Danach gehen alle gemeinsam von Figur zu Figur, und jedes Team stellt seine kurz vor. Statt einer Wertung gibt es für jede Figur einen Preis, z. B. für die lustigste oder die größte. Nasse Handschuhe werden danach im Pfarrheim getrocknet.'
+	},
+	{
+		id: 'spuren-im-schnee',
+		titel: 'Spuren im Schnee',
+		kurz: 'Fährten lesen und herausfinden, wer da gegangen ist',
+		alterVon: 7,
+		alterBis: 12,
+		ort: 'draussen',
+		dauer: 30,
+		gruppe: '6–20 Kinder',
+		material: ['frischer Schnee', 'Bilder von Tierspuren'],
+		varianten: ['Ohne Schnee: im feuchten Sand oder auf einem schlammigen Weg.'],
+		ablauf:
+			'Vorher legt die Leitung mit Händen, Stöcken oder Schuhen verschiedene Spuren in den Schnee: hüpfend wie ein Hase, schleichend wie ein Fuchs, im Zickzack. Am Ende jeder Spur liegt ein kleiner Hinweis. Die Kinder folgen den Spuren, vergleichen sie mit den Bildern und raten, welches Tier das sein soll. Danach dürfen sie selbst Spuren legen, die die anderen erraten.'
+	},
+	{
+		id: 'blaetter-memory',
+		titel: 'Blätter-Memory',
+		kurz: 'Paare von Blättern unter Bechern finden',
+		alterVon: 5,
+		alterBis: 9,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '4–15 Kinder',
+		material: ['je zwei gleiche Blätter von acht Baumarten', '16 Becher'],
+		varianten: ['Mit Früchten: Kastanie, Eichel, Bucheckern.', 'Danach die Bäume draußen suchen.'],
+		ablauf:
+			'Die Kinder sammeln vorher draußen von verschiedenen Bäumen je zwei gleiche Blätter. Die Leitung legt die Blätter durcheinander unter die umgedrehten Becher. Wer dran ist, hebt zwei Becher hoch. Sind die Blätter vom selben Baum, darf das Kind sie behalten und sagt, wenn es kann, den Namen des Baums. Sonst kommen die Becher zurück und das nächste Kind ist dran.'
+	},
+	{
+		id: 'erntedank-kim',
+		titel: 'Erntedank-Kim',
+		kurz: 'Früchte und Gemüse mit verbundenen Augen erraten',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '4–20 Kinder',
+		material: ['Obst, Gemüse, Kräuter, Getreide', 'Augenbinden', 'Tuch zum Abdecken'],
+		varianten: [
+			'Riechen statt Tasten: Kräuter in Bechern.',
+			'Merk-Kim: Nach einer Minute Schauen fehlt eine Sache.'
+		],
+		ablauf:
+			'Unter einem Tuch liegen Erntegaben bereit. Ein Kind bekommt die Augen verbunden und eine Sache in die Hand. Es tastet, riecht und rät, was es ist. Die anderen bleiben dabei ganz still. Danach erzählt die Gruppe, woher die Sachen kommen und wofür man zu Erntedank dankt. Vorher nach Allergien fragen, gekostet wird nur nach Absprache.'
+	},
+	{
+		id: 'fuehlsaeckchen',
+		titel: 'Fühlsäckchen',
+		kurz: 'Gegenstände im Stoffsack nur durch Tasten erkennen',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '4–15 Kinder',
+		material: ['Stoffsäckchen', 'Alltagsgegenstände (Löffel, Kastanie, Radiergummi, Schlüssel)'],
+		varianten: ['Paare finden: In zwei Säckchen liegen dieselben Dinge.'],
+		ablauf:
+			'In jedem Säckchen liegt ein Gegenstand. Die Säckchen gehen reihum, jedes Kind fühlt hinein, ohne hineinzuschauen. Wer meint, es zu wissen, sagt es nicht laut, sondern merkt es sich. Wenn alle gefühlt haben, sagen alle ihre Vermutung, und dann wird aufgelöst. Nichts Spitzes oder Zerbrechliches in die Säckchen geben.'
+	},
+	{
+		id: 'geraeusche-raten',
+		titel: 'Geräusche-Rätsel',
+		kurz: 'Mit geschlossenen Augen Alltagsgeräusche erraten',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '4–25 Kinder',
+		material: ['Dinge, die Geräusche machen (Schlüssel, Papier, Wasser, Glocke)'],
+		varianten: ['Die Kinder machen die Geräusche selbst für die anderen.'],
+		ablauf:
+			'Alle schließen die Augen oder drehen sich um. Die Leitung macht ein Geräusch: Papier zerknüllen, Wasser eingießen, mit dem Schlüsselbund klimpern, ein Glöckchen läuten. Die Kinder flüstern ihre Lösung dem Nachbarkind ins Ohr. Nach drei Geräuschen wird aufgelöst. Wer richtig lag, darf das nächste Geräusch machen.'
+	},
+	{
+		id: 'papierflieger',
+		titel: 'Papierflieger-Wettbewerb',
+		kurz: 'Flieger falten und auf Weite, Zeit und Ziel werfen',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 25,
+		gruppe: '4–30 Kinder',
+		material: ['Papier A4', 'Klebeband für Abwurflinie und Ziel', 'Maßband'],
+		varianten: [
+			'Zielfliegen durch einen Reifen.',
+			'Jedes Kind darf nur einen Bogen Papier nehmen.'
+		],
+		ablauf:
+			'Jedes Kind faltet einen oder zwei Flieger, die Leitung zeigt bei Bedarf eine einfache Faltung. Dann gibt es drei Durchgänge: Wer fliegt am weitesten, wer bleibt am längsten in der Luft, wer landet am nächsten am Ziel. Geworfen wird nacheinander von derselben Linie, nie auf Menschen. Zum Schluss werden die besten Flieger gemeinsam angeschaut: Was ist an ihnen anders?'
+	},
+	{
+		id: 'menschen-tic-tac-toe',
+		titel: 'Menschen-Tic-Tac-Toe',
+		kurz: 'Drei in einer Reihe, mit Kindern statt Kreuzen',
+		alterVon: 7,
+		alterBis: 12,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–20 Kinder, zwei Teams',
+		material: ['neun Reifen oder ein Feld aus Klebeband', 'Bänder in zwei Farben'],
+		varianten: ['Mit Sitzkissen statt Kindern, die geworfen werden.'],
+		ablauf:
+			'Neun Reifen liegen als Spielfeld drei mal drei, einige Meter entfernt ist die Startlinie. Jedes Kind trägt ein Band in der Teamfarbe. Abwechselnd läuft ein Kind aus jedem Team los und stellt sich in einen freien Reifen. Wer zuerst drei Kinder in einer Reihe hat, gewinnt die Runde. Stehen von einem Team schon drei Kinder im Feld, darf das nächste Kind eines davon in einen anderen freien Reifen schicken.'
+	},
+	{
+		id: 'pantomime-kette',
+		titel: 'Pantomime-Kette',
+		kurz: 'Eine Szene wird ohne Worte weitergegeben',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '6–15 Kinder',
+		material: ['Zettel mit kurzen Szenen'],
+		varianten: ['Zwei Ketten gleichzeitig, danach vergleichen.'],
+		ablauf:
+			'Bis auf eines verlassen alle Kinder den Raum. Das Kind drinnen bekommt eine Szene, z. B. „einen Hund baden“, und spielt sie dem ersten Kind vor, das hereinkommt. Dieses spielt sie dem nächsten vor, so wie es sie verstanden hat, und so weiter. Das letzte Kind sagt, was es glaubt gesehen zu haben. Dann erzählen alle der Reihe nach, was sie gemeint haben. Oft ist daraus etwas ganz anderes geworden.'
 	}
 ];
 
