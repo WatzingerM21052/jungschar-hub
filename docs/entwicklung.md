@@ -54,7 +54,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --project client <datei>` (Komponenten im Browser), `npx playwright test <datei>` (einzelne E2E-Datei).
 
-**Teststand (8.12.2026):** 3305 Unit-Tests (server), rund 1070 Komponententests (client), API-Tests, 509 E2E-Tests (Handy und PC, lokal), alle grün.
+**Teststand (12.12.2026):** 3317 Unit-Tests (server), rund 1070 Komponententests (client), API-Tests, 509 E2E-Tests (Handy und PC, lokal), alle grün.
 
 ## Arbeitsweise
 
@@ -100,6 +100,8 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
   - Funktionen, die Zustand lesen und schreiben, nie direkt in `$effect` aufrufen, sondern in `untrack(...)` bzw. `onMount`.
 - **Testdaten folgen dem echten Datum:** `demoStichtag()` reicht das echte Datum bis 12.12.2026 durch, danach gilt der 13.10. Startdaten und Tests müssen für **jeden** Stichtag vom 13.10. bis 12.12. stimmen. Beim Ergänzen immer gegen das Ende des Fensters prüfen, nicht nur gegen heute. Tests legen ihre Termine möglichst selbst an und hängen nicht an „vergangen“ oder „kommend“ einzelner Termine (am 16./17.10. und ab 26.10. kippten deshalb schon Tests).
 - **E2E:** Konten über `lib/e2e-hilfen.ts` wechseln (`alsAnsicht`, `kontoWechseln`, `alsLeitung`, `ueberMehr`), nicht mit `goto` neu laden: Neuladen setzt den Demo-Zustand zurück. `test`/`expect` kommen aus `lib/e2e-hilfen.ts` (jede Seite startet als Elternteil).
+- **E2E:** Termine mit `baldIso()` aus `lib/e2e-hilfen.ts` anlegen (rechnet vom Demo-Stichtag, nie vom echten Datum). Einträge in langen Listen (z. B. Archiv, 60 je Seite) über die Suche finden statt über die Position.
+- **Komponententests:** `Bestaetigung` meldet Schließen und Abbrechen erst im `close`-Ereignis, das der Browser asynchron schickt. Rückrufe und Meldungen danach mit `vi.waitFor` bzw. `expect.poll` prüfen, sonst fallen die Tests in der CI gelegentlich.
 - **E2E:** Vor einem Klick nicht `count()` auf noch nicht gerenderte Listen verwenden, sondern auf `toHaveCount(n)` bzw. `toBeVisible()` warten.
 - **Python unter Windows** schreibt Dateien mit CRLF. Mit `newline='\n'` öffnen oder danach Prettier laufen lassen.
 

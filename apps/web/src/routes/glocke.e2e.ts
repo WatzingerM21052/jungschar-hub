@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	amHandy,
+	baldIso,
 	direktAls,
 	expect,
 	glocke,
@@ -20,13 +21,6 @@ import {
 const UNGELESEN = 'Benachrichtigungen, ungelesene vorhanden';
 
 /** Seit 30.11. ein Dialog im Leitungsraum (`/leitung?info`), die Seite /leitung/info gibt es nicht mehr. */
-/** Ein Datum in ein paar Tagen (ISO, Ortszeit): vergangene Termine lässt der Dialog nicht zu. */
-function baldIso(tage = 3) {
-	const d = new Date();
-	d.setDate(d.getDate() + tage);
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 async function infoSchicken(page: Page, betreff: string) {
 	await page.goto('/leitung?info');
 	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });

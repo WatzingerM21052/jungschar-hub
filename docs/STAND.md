@@ -30,6 +30,9 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 - TRADEMARKS.md und COPYRIGHT gegenlesen (Entwurf vom 11.12.).
 - Issues #145 und #146 (Minis-Runden) schließen? Bis auf die OÖ-Ferien 2027/28 erledigt.
+- GitHub Discussions einschalten? Die Vorlagen für Ideen und Fragen liegen bereit (`.github/DISCUSSION_TEMPLATE/`).
+- Die drei Design-Dokumente (Designbrief, Designbild, Art Direction) zu einem zusammenführen oder als Ordner `docs/design/` lassen?
+- Protokoll „Gruppe bearbeitet“: Nach einer Umbenennung steht der neue Name, bei Löschungen der alte. Lieber „Gruppe Füchse in Adler umbenannt“?
 
 ## Weitere Bausteine
 
