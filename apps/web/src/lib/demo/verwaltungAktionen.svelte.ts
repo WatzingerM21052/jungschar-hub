@@ -46,6 +46,7 @@ import type {
 	Papierkorbeintrag,
 	Verwaltungsgruppe
 } from '../verwaltung/modell';
+import { STUFE_TEXT } from '../verwaltung/modell';
 
 /** Verantwortliche oder Admin, nur in der Leitungsansicht (nie als Eltern/Jugend-Rolle). */
 function darfVerwalten(): boolean {
@@ -858,7 +859,10 @@ export function stufeSetzen(
 	if (!person) return false;
 	if (person.stufe === 'admin') return false;
 	if (person.stufe === stufe) return false;
-	protokollieren('stufe-geaendert', { zielPersonId: personId });
+	protokollieren('stufe-geaendert', {
+		zielPersonId: personId,
+		aenderung: `${STUFE_TEXT[person.stufe]} → ${STUFE_TEXT[stufe]}`
+	});
 	if (stufe === 'verantwortlich') {
 		for (const e of demo.einteilungen.filter((x) => x.personId === personId)) {
 			protokollieren('einteilung-entfernt', { zielPersonId: personId });

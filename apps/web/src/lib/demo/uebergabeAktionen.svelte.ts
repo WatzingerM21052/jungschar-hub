@@ -15,7 +15,7 @@ import { demo, neueId, protokollieren } from './zustand.svelte';
 import { passwortStimmt } from './passwort';
 import { demoStichtag } from './termine';
 import { tagSchluessel } from '../kalender';
-import type { Person, Uebergabeantrag } from '../verwaltung/modell';
+import { STUFE_TEXT, type Person, type Uebergabeantrag } from '../verwaltung/modell';
 import {
 	entwurfVerfallen,
 	offenerAntrag,
@@ -166,7 +166,10 @@ export function sperreAufheben(id: string, mitRolleNehmen: boolean, stichtag: st
 		for (const personId of [a.vonId, a.bestaetigtVonId]) {
 			const person = personPerId(personId);
 			if (!person || person.stufe !== 'verantwortlich') continue;
-			protokollieren('stufe-geaendert', { zielPersonId: personId });
+			protokollieren('stufe-geaendert', {
+				zielPersonId: personId,
+				aenderung: `${STUFE_TEXT.verantwortlich} → ${STUFE_TEXT.gl}`
+			});
 			person.stufe = 'gl';
 			offeneUebergabenZurueckziehen(personId, stichtag);
 		}

@@ -36,6 +36,7 @@ import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
+import { aktionen as startAktionen } from './aktionen';
 import {
 	startEinladungen,
 	startGruppenCodes,
@@ -395,6 +396,8 @@ export function protokollieren(
 		abzeichenId?: string;
 		gruppeId?: string;
 		zielPersonId?: string;
+		gruppeNameVorher?: string;
+		aenderung?: string;
 	} = {},
 	optionen: { alsSystem?: boolean } = {}
 ): void {
@@ -411,14 +414,23 @@ export function protokollieren(
 	const zielPerson = ziel.zielPersonId
 		? demo.personen.find((p) => p.id === ziel.zielPersonId)
 		: undefined;
+	// Weiche Trennzeichen (für den Umbruch in Kacheln) gehören nicht ins Protokoll.
+	const abzeichenName = ziel.abzeichenId
+		? demo.abzeichenKatalog.find((a) => a.id === ziel.abzeichenId)?.titel.replaceAll('­', '')
+		: undefined;
+	const aktionName = ziel.aktionId
+		? startAktionen.find((a) => a.id === ziel.aktionId)?.titel
+		: undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
-		zeit: Date.now(),
+		zeit: demoJetzt().getTime(),
 		wer,
 		werName,
 		aktion,
 		...ziel,
 		...(zielPerson ? { zielPersonName: zielPerson.name } : {}),
+		...(abzeichenName ? { abzeichenName } : {}),
+		...(aktionName ? { aktionName } : {}),
 		...(ziel.gruppeId ? { gruppeName: gruppenNameAufloesen(ziel.gruppeId) } : {}),
 		...(kind
 			? {
@@ -686,8 +698,8 @@ export function terminAbsagen(id: string): void {
 	});
 }
 
-/** Zeitstempel als Text. */
-const jetztIso = () => new Date().toISOString();
+/** Zeitstempel als Text, nach der Demo-Uhr (nach den Testdaten nie „in der Zukunft“). */
+const jetztIso = () => demoJetzt().toISOString();
 
 /** Info an alle Eltern einer Gruppe schicken. */
 export function infoSenden(
@@ -1706,11 +1718,15 @@ export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEing
 		gruppe.alterBis === alterBis
 	)
 		return true;
+	const vorher = gruppe.name;
 	gruppe.name = name;
 	gruppe.symbol = symbol;
 	gruppe.alterVon = alterVon;
 	gruppe.alterBis = alterBis;
-	protokollieren('gruppe-bearbeitet', { gruppeId });
+	protokollieren('gruppe-bearbeitet', {
+		gruppeId,
+		...(vorher !== name ? { gruppeNameVorher: vorher } : {})
+	});
 	return true;
 }
 

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	alleSachenZeigen,
+	baldIso,
 	direktAls,
 	expect,
 	kontoWechseln,
@@ -162,14 +163,16 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 	// 5. Reiter „Plan“: Wochen, die nach heute beginnen, nennen Elias nicht mehr.
 	await page.getByRole('radio', { name: 'Plan', exact: true }).check();
 	await expect(page.locator('.heft .woche').first()).toBeVisible();
-	const spaeter = await page.locator('.heft .woche').evaluateAll((zeilen) => {
-		const d = new Date();
-		const zwei = (n: number) => String(n).padStart(2, '0');
-		const heute = `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
-		return zeilen
-			.map((z) => ({ beginn: z.id.slice(-10), text: z.textContent ?? '' }))
-			.filter((z) => z.beginn > heute);
-	});
+	// „Heute“ ist der Demo-Stichtag, nicht das echte Datum.
+	const spaeter = await page
+		.locator('.heft .woche')
+		.evaluateAll(
+			(zeilen, heute) =>
+				zeilen
+					.map((z) => ({ beginn: z.id.slice(-10), text: z.textContent ?? '' }))
+					.filter((z) => z.beginn > heute),
+			baldIso(0)
+		);
 	expect(spaeter.length).toBeGreaterThan(0);
 	for (const z of spaeter) expect(z.text, z.beginn).not.toContain('Elias');
 

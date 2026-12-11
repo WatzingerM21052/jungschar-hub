@@ -76,8 +76,9 @@ describe('Startdaten der Verwaltung', () => {
 
 	/**
 	 * `demoStichtag` liefert zwischen Oktober und Dezember 2026 das echte Datum,
-	 * sonst den Rückfall `'2026-10-13'` (nie davor). Diese Seeds müssen für jeden
-	 * dieser Stichtage stimmen, nicht nur für das heutige Datum der Session.
+	 * danach einen Tag im Kreis ab `'2026-10-13'` (nie davor). Diese Seeds
+	 * müssen für jeden dieser Stichtage stimmen, nicht nur für das heutige
+	 * Datum der Session; der früheste ist der strengste.
 	 */
 	it('die Seeds stimmen auch am Rückfall-Stichtag 2026-10-13', () => {
 		const stichtag = '2026-10-13';

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	alleSachenZeigen,
+	baldIso,
 	direktAls,
 	expect,
 	kontoWechseln,
@@ -15,13 +16,8 @@ import {
  * prüft jeder Test eine Seite für sich.
  */
 
-/** Heute + `tage` als JJJJ-MM-TT in lokaler Zeit (wie die Demo). */
-function tagIn(tage: number): string {
-	const d = new Date();
-	d.setDate(d.getDate() + tage);
-	const zwei = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
-}
+/** Demo-Stichtag + `tage` als JJJJ-MM-TT (die Demo-Uhr, nicht das echte Datum). */
+const tagIn = (tage: number): string => baldIso(tage);
 
 test('Familie meldet sich für das Begräbnis, Rückgängig in der Meldung (P9f2a)', async ({
 	page

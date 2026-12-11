@@ -116,6 +116,56 @@ describe('protokollSatz', () => {
 		expect(satz).toBe('Katrin Huber hat die Notfallkarte von Anna Kartoffel (Füchse) geöffnet.');
 	});
 
+	it('nennt bei Gruppenänderungen die Gruppe und bei einer Umbenennung beide Namen (11.12.)', () => {
+		const satz = (aktion: ProtokollAktion, o: Partial<ProtokollEintrag> = {}) =>
+			protokollSatz(vollerEintrag(aktion, { gruppenNamen: [], ...o }), gruppenName);
+		expect(satz('gruppe-bearbeitet', { gruppeNameVorher: 'Füchse', gruppeName: 'Adler' })).toBe(
+			'Katrin Huber hat die Gruppe Füchse in Adler umbenannt.'
+		);
+		expect(satz('gruppe-bearbeitet')).toBe('Katrin Huber hat die Gruppe Füchse bearbeitet.');
+		expect(satz('aus-gruppe-genommen')).toBe(
+			'Katrin Huber hat Anna Kartoffel aus der Gruppe Füchse genommen.'
+		);
+		expect(satz('kind-zugeordnet')).toBe(
+			'Katrin Huber hat Anna Kartoffel der Gruppe Füchse zugeordnet.'
+		);
+		expect(satz('nicht-mehr-dabei')).toBe(
+			'Katrin Huber hat Anna Kartoffel in der Gruppe Füchse als nicht mehr dabei gemeldet.'
+		);
+		expect(satz('wechsel-angenommen', { gruppeName: 'Adler' })).toBe(
+			'Katrin Huber hat den Gruppenwechsel von Anna Kartoffel in die Gruppe Adler angenommen.'
+		);
+		// Ältere Einträge ohne Gruppe: der Satz wie bisher.
+		const alt = { gruppeId: undefined, gruppeName: undefined };
+		expect(satz('aus-gruppe-genommen', alt)).toBe(
+			'Katrin Huber hat Anna Kartoffel aus der Gruppe genommen.'
+		);
+		expect(satz('kind-zugeordnet', alt)).toBe(
+			'Katrin Huber hat Anna Kartoffel einer Gruppe zugeordnet.'
+		);
+		expect(satz('wechsel-vorgeschlagen', alt)).toBe(
+			'Katrin Huber hat einen Gruppenwechsel für Anna Kartoffel vorgeschlagen.'
+		);
+	});
+
+	it('nennt Abzeichen, Aktion und die Änderung an Stufe und Rechten (11.12.)', () => {
+		const satz = (aktion: ProtokollAktion, o: Partial<ProtokollEintrag> = {}) =>
+			protokollSatz(vollerEintrag(aktion, { gruppenNamen: [], ...o }), gruppenName);
+		expect(satz('abzeichen-vergeben', { abzeichenName: '1. Lager' })).toBe(
+			'Katrin Huber hat Anna Kartoffel das Abzeichen „1. Lager“ vergeben.'
+		);
+		expect(satz('abzeichen-entfernt')).toBe(
+			'Katrin Huber hat Anna Kartoffel ein Abzeichen abgenommen.'
+		);
+		expect(satz('kueche-namen-angesehen', { aktionName: 'Herbstausflug Tierpark' })).toBe(
+			'Katrin Huber hat die Namen zu den Allergien in der Küchenübersicht von „Herbstausflug Tierpark“ angesehen.'
+		);
+		expect(satz('stufe-geaendert', { aenderung: 'GL → Verantwortliche*r' })).toBe(
+			'Katrin Huber hat die Stufe von Sarah Berger geändert (GL → Verantwortliche*r).'
+		);
+		expect(satz('rechte-geaendert')).toBe('Katrin Huber hat die Rechte von Sarah Berger geändert.');
+	});
+
 	it('zeigt „einem Kind“ (Dativ), wenn der Schnappschuss fehlt', () => {
 		const e = vollerEintrag('loeschung-bestaetigt', { kindId: undefined, kindName: undefined });
 		expect(protokollSatz(e, gruppenName)).toBe(

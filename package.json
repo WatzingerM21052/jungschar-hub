@@ -1,6 +1,7 @@
 {
 	"name": "jungschar-hub",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"workspaces": ["apps/*"],
 	"scripts": {
 		"dev:web": "npm run dev -w @jungschar-hub/web",

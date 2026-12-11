@@ -39,6 +39,10 @@ export function rechteSetzen(personId: string, entzogen: GlRecht[]): boolean {
 	if (neu.length === vorher.length && neu.every((r, i) => r === vorher[i])) return false;
 
 	person.eingeschraenkt = neu.length > 0 ? [...neu] : undefined;
-	protokollieren('rechte-geaendert', { zielPersonId: personId });
+	const titel = (r: GlRecht) => GL_RECHTE.find((x) => x.recht === r)?.titel ?? r;
+	protokollieren('rechte-geaendert', {
+		zielPersonId: personId,
+		aenderung: neu.length ? `eingeschränkt: ${neu.map(titel).join(', ')}` : 'alle Rechte'
+	});
 	return true;
 }

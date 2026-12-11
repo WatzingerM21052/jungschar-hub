@@ -13,6 +13,7 @@
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		demo,
 		fundAustragen,
@@ -33,7 +34,7 @@
 	 * hier auch ein.
 	 */
 	const leitung = $derived(demo.rolle === 'leitung');
-	const heute = tagSchluessel(new Date());
+	const heute = demoStichtag(tagSchluessel(new Date()));
 	// Jede Größe passt (Nacht-Durchsicht 6.12.): 24 Fundstücke je Seite an der Wand.
 	const FUND_PRO_SEITE = 24;
 	let seite = $state(0);

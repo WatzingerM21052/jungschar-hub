@@ -28,6 +28,8 @@ Ausgenommen sind:
   jungschar-zeichen.png) und der Name „Katholische Jungschar“: Diese gehören
   der Katholischen Jungschar Österreichs bzw. ihren diözesanen Gliederungen und
   stehen nicht unter der Lizenz dieses Projekts. Siehe TRADEMARKS.md.
+- Schriftarten: Sie kommen als npm-Pakete (@fontsource) in die App und stehen
+  unter ihrer eigenen Lizenz, meist der SIL Open Font License 1.1.
 - Verlinkte fremde Dokumente (z. B. Behelfe, Diözesan-Unterlagen): Sie sind
   nicht Teil dieses Repositorys und werden nur verlinkt.
 
@@ -43,6 +45,6 @@ dokumentiert, wer welchen Beitrag geleistet hat.
 Netzwerknutzung (AGPL § 13)
 ---------------------------
 
-Wer eine veränderte Fassung als Netzwerkdienst anbietet, muss den Nutzer*innen
-dieses Dienstes den vollständigen Quellcode der veränderten Fassung zugänglich
-machen.
+Wer eine veränderte Fassung als Netzwerkdienst anbietet, muss allen
+Nutzer*innen, die über das Netzwerk mit ihr arbeiten, gut sichtbar anbieten,
+den vollständigen Quellcode dieser Fassung kostenlos zu erhalten.
