@@ -148,6 +148,24 @@ describe('protokollSatz', () => {
 		);
 	});
 
+	it('nennt Abzeichen, Aktion und die Änderung an Stufe und Rechten (11.12.)', () => {
+		const satz = (aktion: ProtokollAktion, o: Partial<ProtokollEintrag> = {}) =>
+			protokollSatz(vollerEintrag(aktion, { gruppenNamen: [], ...o }), gruppenName);
+		expect(satz('abzeichen-vergeben', { abzeichenName: '1. Lager' })).toBe(
+			'Katrin Huber hat Anna Kartoffel das Abzeichen „1. Lager“ vergeben.'
+		);
+		expect(satz('abzeichen-entfernt')).toBe(
+			'Katrin Huber hat Anna Kartoffel ein Abzeichen abgenommen.'
+		);
+		expect(satz('kueche-namen-angesehen', { aktionName: 'Herbstausflug Tierpark' })).toBe(
+			'Katrin Huber hat die Namen zu den Allergien in der Küchenübersicht von „Herbstausflug Tierpark“ angesehen.'
+		);
+		expect(satz('stufe-geaendert', { aenderung: 'GL → Verantwortliche*r' })).toBe(
+			'Katrin Huber hat die Stufe von Sarah Berger geändert (GL → Verantwortliche*r).'
+		);
+		expect(satz('rechte-geaendert')).toBe('Katrin Huber hat die Rechte von Sarah Berger geändert.');
+	});
+
 	it('zeigt „einem Kind“ (Dativ), wenn der Schnappschuss fehlt', () => {
 		const e = vollerEintrag('loeschung-bestaetigt', { kindId: undefined, kindName: undefined });
 		expect(protokollSatz(e, gruppenName)).toBe(

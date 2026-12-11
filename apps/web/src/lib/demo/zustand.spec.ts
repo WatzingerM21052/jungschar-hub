@@ -937,6 +937,11 @@ describe('Demo-Zustand: neue Einträge', () => {
 		expect(demo.abzeichen['k-felix']).toEqual([
 			{ id: 'lager-1', datum: '2026-10-18', von: 'p-theresa' }
 		]);
+		// Das Protokoll nennt das Abzeichen beim Namen (Schnappschuss, 11.12.).
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'abzeichen-vergeben',
+			abzeichenName: '1. Lager'
+		});
 	});
 });
 

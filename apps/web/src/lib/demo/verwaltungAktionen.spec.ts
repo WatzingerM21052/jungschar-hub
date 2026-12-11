@@ -1318,7 +1318,8 @@ describe('stufeSetzen', () => {
 		expect(person('p-katrin').stufe).toBe('verantwortlich');
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'stufe-geaendert',
-			zielPersonId: 'p-katrin'
+			zielPersonId: 'p-katrin',
+			aenderung: 'GL → Verantwortliche*r'
 		});
 	});
 });

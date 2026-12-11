@@ -36,6 +36,7 @@ import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
+import { aktionen as startAktionen } from './aktionen';
 import {
 	startEinladungen,
 	startGruppenCodes,
@@ -396,6 +397,7 @@ export function protokollieren(
 		gruppeId?: string;
 		zielPersonId?: string;
 		gruppeNameVorher?: string;
+		aenderung?: string;
 	} = {},
 	optionen: { alsSystem?: boolean } = {}
 ): void {
@@ -412,6 +414,13 @@ export function protokollieren(
 	const zielPerson = ziel.zielPersonId
 		? demo.personen.find((p) => p.id === ziel.zielPersonId)
 		: undefined;
+	// Weiche Trennzeichen (für den Umbruch in Kacheln) gehören nicht ins Protokoll.
+	const abzeichenName = ziel.abzeichenId
+		? demo.abzeichenKatalog.find((a) => a.id === ziel.abzeichenId)?.titel.replaceAll('­', '')
+		: undefined;
+	const aktionName = ziel.aktionId
+		? startAktionen.find((a) => a.id === ziel.aktionId)?.titel
+		: undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
 		zeit: demoJetzt().getTime(),
@@ -420,6 +429,8 @@ export function protokollieren(
 		aktion,
 		...ziel,
 		...(zielPerson ? { zielPersonName: zielPerson.name } : {}),
+		...(abzeichenName ? { abzeichenName } : {}),
+		...(aktionName ? { aktionName } : {}),
 		...(ziel.gruppeId ? { gruppeName: gruppenNameAufloesen(ziel.gruppeId) } : {}),
 		...(kind
 			? {

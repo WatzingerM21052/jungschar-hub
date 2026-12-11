@@ -17,7 +17,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **6.–8.12.:** Familienseiten, Designs-Werkstatt mit 14 Bereichen, Themes-Editor mit neun Themes, eigene Welt und Szenen je Theme, Fußzeilen-Kulisse, Hell/Dunkel mit Nachtfassung und Kontrast-Scan ([Verlauf](archiv/verlauf/designs-themes-dunkel.md)).
 - **8.–11.12. (#191):** Alles entfernbar (Abzeichen, Gruppe, Auflösungsanfrage), Review-Reste, Dunkelmodus am Handy, Spielesammlung mit Varianten und 124 Spielen, Repository-Auftritt (README, Sicherheitsrichtlinie, Mitwirken, Verhaltenskodex, COPYRIGHT, TRADEMARKS), Speicherentscheidung D1/R2 mit Backblaze B2 als Ausweichlösung, datumsunabhängige Tests.
 - **11.12. (#192):** Dokumentation nach Themen geordnet (ein Dokument je Thema), Dienstleister und Datenflüsse in [datenschutz.md](datenschutz.md), Vorlagen für Issues, Pull Requests und Discussions. Discussions sind eingeschaltet, #145 und #146 geschlossen.
-- **11.12.:** Die Demo-Uhr läuft nach dem 12.12. in einem Kreis von 8 Wochen durch die Testdaten weiter, mit dem echten Wochentag (`demoStichtag`). Startseite, Fundbüro und Abenteuer-Pass nutzen sie jetzt auch. Probelauf an einem beliebigen Tag: `E2E_DATUM=2027-03-01 npx playwright test`. Das Protokoll nennt bei Umbenennungen den alten und den neuen Namen und bei Gruppenwechseln, Zuordnen, Herausnehmen und „nicht mehr dabei“ die Gruppe. Lizenzangaben nachgeschärft (AGPL § 7 lit. e in TRADEMARKS, Schriftarten in COPYRIGHT, `license` in allen `package.json`).
+- **11.12.:** Die Demo-Uhr läuft nach dem 12.12. in einem Kreis von 8 Wochen durch die Testdaten weiter, mit dem echten Wochentag (`demoStichtag`). Startseite, Fundbüro und Abenteuer-Pass nutzen sie jetzt auch. Probelauf an einem beliebigen Tag: `E2E_DATUM=2027-03-01 npx playwright test`. Das Protokoll nennt bei Umbenennungen den alten und den neuen Namen, bei Gruppenwechseln, Zuordnen, Herausnehmen und „nicht mehr dabei“ die Gruppe, dazu das Abzeichen, die Aktion der Küchenübersicht und bei Stufe und Rechten, was sich geändert hat. Lizenzangaben nachgeschärft (AGPL § 7 lit. e in TRADEMARKS, Schriftarten in COPYRIGHT, `license` in allen `package.json`).
 
 ## Als Nächstes (die Projektleitung wählt)
 
@@ -29,8 +29,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Offene Fragen an die Projektleitung
 
-- Das Jungschar-Zeichen (`apps/web/src/lib/assets/jungschar-zeichen.png`) liegt im öffentlichen Repository, die Erlaubnis der KJS ist aber noch offen (E8). Bis dahin drinlassen oder durch ein eigenes Zeichen ersetzen?
-- Protokoll, weitere Lücken: Bei „Abzeichen vergeben/abgenommen“ steht nicht, welches Abzeichen, bei „Namen in der Küchenübersicht angesehen“ nicht, für welche Aktion, bei „Stufe/Rechte geändert“ nicht, von was auf was. Ergänzen? (Alles ohne Daten der Kinder.)
+- Keine. (11.12.: Das Jungschar-Zeichen bleibt vorerst im Repository, bis die Abstimmung mit der KJS erfolgt ist, E8.)
 
 ## Jährlich
 

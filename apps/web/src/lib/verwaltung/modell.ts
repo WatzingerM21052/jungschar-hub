@@ -11,6 +11,14 @@ import type { MinisSchnappschuss } from '../minis/schnappschuss';
  */
 export type Stufe = 'gl' | 'verantwortlich' | 'admin' | 'minis';
 
+/** Kurzname der Stufe, wie in der Leitungsverwaltung und im Protokoll. */
+export const STUFE_TEXT: Record<Stufe, string> = {
+	gl: 'GL',
+	verantwortlich: 'Verantwortliche*r',
+	admin: 'Admin',
+	minis: 'Minis-Verantwortliche*r'
+};
+
 export type Person = {
 	id: string;
 	name: string;
@@ -553,6 +561,16 @@ export type ProtokollEintrag = {
 	 * (Schnappschuss). Dann heißt der Satz „… die Gruppe Füchse in Adler umbenannt.“
 	 */
 	gruppeNameVorher?: string;
+	/** Titel des Abzeichens `abzeichenId` zu diesem Zeitpunkt (Schnappschuss). */
+	abzeichenName?: string;
+	/** Titel der Aktion `aktionId` zu diesem Zeitpunkt (Schnappschuss). */
+	aktionName?: string;
+	/**
+	 * Was sich an einer Person der Leitung geändert hat, als kurzer Text, z. B.
+	 * „GL → Verantwortliche*r“ (Stufe) oder „eingeschränkt: Abzeichen“ (Rechte).
+	 * Nie bei Kindern: deren Daten stehen nie im Protokoll.
+	 */
+	aenderung?: string;
 	/** Bei Einträgen zu einer anderen Person (z. B. GL ernannt), Spez. §6. */
 	zielPersonId?: string;
 	/** Name der Zielperson zu diesem Zeitpunkt (Schnappschuss, wenn zielPersonId angegeben). */

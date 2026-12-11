@@ -40,6 +40,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		GL_RECHTE,
+		STUFE_TEXT,
 		type Einteilung,
 		type KontoArt,
 		type Person,
@@ -75,12 +76,7 @@
 	const admin = $derived(istAdmin(ichSelbst));
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
-	const stufeText: Record<Stufe, string> = {
-		gl: 'GL',
-		verantwortlich: 'Verantwortliche*r',
-		admin: 'Admin',
-		minis: 'Minis-Verantwortliche*r'
-	};
+	const stufeText = STUFE_TEXT;
 
 	const rolleText = (p: Person) =>
 		istEingeschraenkt(p) ? 'GL (eingeschränkt)' : stufeText[p.stufe];

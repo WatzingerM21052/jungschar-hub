@@ -56,12 +56,19 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 	/** „ in die Gruppe Adler“ u. ä., wenn der Eintrag eine Gruppe nennt (ältere Einträge: leer). */
 	const inGruppe = (e: ProtokollEintrag, vor: string) =>
 		e.gruppeId || e.gruppeName ? `${vor} ${gruppe(e)}` : '';
+	/** „das Abzeichen „1. Lager““, ältere Einträge ohne Schnappschuss: „ein Abzeichen“. */
+	const abzeichen = (e: ProtokollEintrag) =>
+		e.abzeichenName ? `das Abzeichen „${e.abzeichenName}“` : 'ein Abzeichen';
+	/** „ (GL → Verantwortliche*r)“, ältere Einträge: leer. */
+	const klammer = (e: ProtokollEintrag) => (e.aenderung ? ` (${e.aenderung})` : '');
 	const saetze: Record<ProtokollAktion, (e: ProtokollEintrag) => string> = {
 		'notfallkarte-geoeffnet': (e) => `hat die Notfallkarte von ${kindTeil(e, 'dativ')} geöffnet.`,
-		'abzeichen-vergeben': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen vergeben.`,
-		'abzeichen-entfernt': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen abgenommen.`,
-		'kueche-namen-angesehen': () =>
-			'hat die Namen zu den Allergien in der Küchenübersicht angesehen.',
+		'abzeichen-vergeben': (e) => `hat ${kindTeil(e, 'dativ')} ${abzeichen(e)} vergeben.`,
+		'abzeichen-entfernt': (e) => `hat ${kindTeil(e, 'dativ')} ${abzeichen(e)} abgenommen.`,
+		'kueche-namen-angesehen': (e) =>
+			e.aktionName
+				? `hat die Namen zu den Allergien in der Küchenübersicht von „${e.aktionName}“ angesehen.`
+				: 'hat die Namen zu den Allergien in der Küchenübersicht angesehen.',
 		'abholung-angesehen': (e) => `hat die Abholung von ${kindTeil(e, 'dativ')} angesehen.`,
 		'hinweis-geaendert': (e) =>
 			`hat den Hinweis für die Leitung von ${kindTeil(e, 'dativ')} geändert.`,
@@ -109,7 +116,8 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'gl-entfernt': (e) => `hat ${zielPersonTeil(e)} als GL der Gruppe ${gruppe(e)} entfernt.`,
 		'person-angelegt': (e) => `hat ${zielPersonTeil(e)} als Person angelegt.`,
 		'rolle-genommen': (e) => `hat ${zielPersonTeil(e, 'dativ')} die Leitungsrolle genommen.`,
-		'stufe-geaendert': (e) => `hat die Stufe von ${zielPersonTeil(e, 'dativ')} geändert.`,
+		'stufe-geaendert': (e) =>
+			`hat die Stufe von ${zielPersonTeil(e, 'dativ')} geändert${klammer(e)}.`,
 		'loeschung-bestaetigt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} bestätigt.`,
 		'loeschung-abgelehnt': (e) => `hat die Löschung von ${kindTeil(e, 'dativ')} abgelehnt.`,
 		'kind-geloescht': (e) => `hat ${kindTeil(e)} gelöscht.`,
@@ -131,7 +139,8 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'papier-ersetzt': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} ersetzt.`,
 		'papier-geloescht': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} gelöscht.`,
 		'papier-widerrufen': (e) => `hat eine Papier-Erklärung für ${kindTeil(e)} widerrufen.`,
-		'rechte-geaendert': (e) => `hat die Rechte von ${zielPersonTeil(e, 'dativ')} geändert.`,
+		'rechte-geaendert': (e) =>
+			`hat die Rechte von ${zielPersonTeil(e, 'dativ')} geändert${klammer(e)}.`,
 		'minis-vergeben': (e) => `hat ${zielPersonTeil(e)} die Minis-Verantwortung gegeben.`,
 		'minis-entzogen': (e) => `hat ${zielPersonTeil(e, 'dativ')} die Minis-Verantwortung entzogen.`,
 		'einteilung-angelegt': (e) => `hat eine Einteilung für ${zielPersonTeil(e)} angelegt.`,

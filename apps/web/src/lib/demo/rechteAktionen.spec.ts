@@ -23,8 +23,11 @@ describe('rechteSetzen', () => {
 		expect(person('p-katrin').eingeschraenkt).toEqual(['abzeichen']);
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'rechte-geaendert',
-			zielPersonId: 'p-katrin'
+			zielPersonId: 'p-katrin',
+			aenderung: 'eingeschränkt: Abzeichen'
 		});
+		expect(rechteSetzen('p-katrin', [])).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({ aenderung: 'alle Rechte' });
 	});
 
 	it('fasst doppelte Rechte zusammen und sortiert wie GL_RECHTE', () => {
