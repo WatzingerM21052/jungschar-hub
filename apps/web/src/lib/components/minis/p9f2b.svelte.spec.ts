@@ -863,9 +863,11 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 			.click();
 		await d.getByRole('button', { name: 'Schließen' }).click();
 		await expect.element(d).not.toBeInTheDocument();
-		expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
-			{ miniId: 'k-jonas', wochen: ['2027-02-14'], sonntage: [] }
-		]);
+		await vi.waitFor(() =>
+			expect(aufrufe.fertig).toHaveBeenCalledExactlyOnceWith([
+				{ miniId: 'k-jonas', wochen: ['2027-02-14'], sonntage: [] }
+			])
+		);
 		expect(aufrufe.speichern).not.toHaveBeenCalled();
 	});
 
@@ -1034,7 +1036,7 @@ describe('AbschiedDialog (P9f2b §3.1/§3.2)', () => {
 		});
 		const d = page.getByRole('dialog', { name: 'Ich höre auf' });
 		await d.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(onabbrechen).toHaveBeenCalledOnce();
+		await vi.waitFor(() => expect(onabbrechen).toHaveBeenCalledOnce());
 		expect(onmelden).not.toHaveBeenCalled();
 	});
 

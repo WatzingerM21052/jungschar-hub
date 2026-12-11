@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -134,7 +134,9 @@ describe('Minis pflegen', () => {
 		await expect.element(d.getByText('Wirklich löschen?')).toBeVisible();
 		// Abbrechen lässt den Zeitraum stehen.
 		await d.getByRole('button', { name: 'Abbrechen', exact: true }).first().click();
-		expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(2);
+		await vi.waitFor(() =>
+			expect(demo.zeitraeume.filter((z) => z.miniId === 'k-jonas')).toHaveLength(2)
+		);
 		await d
 			.getByRole('button', { name: /^Abwesenheit .* löschen …$/ })
 			.first()
@@ -181,7 +183,7 @@ describe('P9f2b: Gewand und Einstellung „Vor dem Dienst“', () => {
 		const d = dialog('Gewandgröße von Elias');
 		await d.getByRole('combobox', { name: /^Größe/ }).fill('150');
 		await d.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.minisMerkmale['k-elias'].gewand).toBe('140');
+		await vi.waitFor(() => expect(demo.minisMerkmale['k-elias'].gewand).toBe('140'));
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Gewandgröße ändern' }).click();
 		await d.getByRole('combobox', { name: /^Größe/ }).fill(' 140 ');
@@ -290,7 +292,7 @@ describe('P9f2b §3: Verabschieden und Ehemalige', () => {
 			)
 			.toBeVisible();
 		await d.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeDefined();
+		await vi.waitFor(() => expect(demo.minisMerkmale['k-elias'].ausgeschieden).toBeDefined());
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Kommt zurück …' }).click();
 		await dialog('Elias kommt zurück?').getByRole('button', { name: 'Kommt zurück' }).click();
