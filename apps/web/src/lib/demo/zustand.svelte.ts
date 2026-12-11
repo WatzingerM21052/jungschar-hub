@@ -414,7 +414,7 @@ export function protokollieren(
 		: undefined;
 	demo.protokoll.push({
 		id: `pr-${++protokollNummer}`,
-		zeit: Date.now(),
+		zeit: demoJetzt().getTime(),
 		wer,
 		werName,
 		aktion,
@@ -687,8 +687,8 @@ export function terminAbsagen(id: string): void {
 	});
 }
 
-/** Zeitstempel als Text. */
-const jetztIso = () => new Date().toISOString();
+/** Zeitstempel als Text, nach der Demo-Uhr (nach den Testdaten nie „in der Zukunft“). */
+const jetztIso = () => demoJetzt().toISOString();
 
 /** Info an alle Eltern einer Gruppe schicken. */
 export function infoSenden(
