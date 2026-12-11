@@ -107,7 +107,7 @@ Neue Art `extraMeldung`: „Elias kann bei der Hochzeit“ · Datum · Uhrzeit, 
 
 ## 5. Datenschutz
 
-Neuer Eintrag **L14** in `docs/datenschutz-pruefliste.md`: Extra-Dienste mit Notiz und Parte (Namen Dritter, z. B. Verstorbene), 3 Tage nach dem Dienst nicht mehr lesbar (Backend: geplanter Lösch-Job nötig); Proben-Antworten je Kind, sichtbar für Minis-Verantwortliche. Frage an den Referenten: Reichen 3 Tage, und ist die Parte als ohnehin öffentliches Dokument in Ordnung?
+Neuer Eintrag **L14** in `docs/datenschutz.md`: Extra-Dienste mit Notiz und Parte (Namen Dritter, z. B. Verstorbene), 3 Tage nach dem Dienst nicht mehr lesbar (Backend: geplanter Lösch-Job nötig); Proben-Antworten je Kind, sichtbar für Minis-Verantwortliche. Frage an den Referenten: Reichen 3 Tage, und ist die Parte als ohnehin öffentliches Dokument in Ordnung?
 
 ## 6. Gestaltung
 

@@ -104,7 +104,7 @@ Alle drei folgen dem Muster von `routes/aktivitaeten/+page.svelte`: `SeitenKopf`
 ## 7. Tests
 
 - **Unit (vitest):**
-  - `pcKategorien` für alle 10 Rollen der Matrix (`design-rework-2.0/matrix.md`), inklusive Markus (nur Minis → Organisation nur mit Dienstplan) und Katrin (GL + Mutter → Mein Bereich).
+  - `pcKategorien` für alle 10 Rollen der Matrix (`archiv/design-rework-2.0/matrix.md`), inklusive Markus (nur Minis → Organisation nur mit Dienstplan) und Katrin (GL + Mutter → Mein Bereich).
   - Vollständigkeit der Routen (§2).
   - Aktiv-Logik: Leitungsraum exakt, Unterseiten-Zuordnung, Kategorie aktiv.
   - Store: Standard nach Breite, Merken, Wiedereinblenden im letzten Modus, kaputter bzw. fehlender `localStorage`.

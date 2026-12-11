@@ -1,6 +1,6 @@
 # D2 Vignetten – Spezifikation
 
-**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design-rework-2.0/designbild.md) §4 und §9.2 (freigegeben 17.11.), [Art Direction](../../design-rework-2.0/art-direction.md) · **Vorlage:** Fläche „Grafikserie“ der Entwurfsfläche (interne Entwurfsfläche). Die gezeichneten Motive liegen als HTML mit Inline-SVG im Scratchpad, Pfad steht im Plan.
+**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design/designbild.md) §4 und §9.2 (freigegeben 17.11.), [Art Direction](../../design/art-direction.md) · **Vorlage:** Fläche „Grafikserie“ der Entwurfsfläche (interne Entwurfsfläche). Die gezeichneten Motive liegen als HTML mit Inline-SVG im Scratchpad, Pfad steht im Plan.
 
 D2 bringt die Grafikserie ins Bildskript. **Keine Seite wird umgebaut.** Sichtbar ändern sich nur der Leerzustand (quadratische Vignette, aus D1 aufgeschoben) und die Musterseite `/muster`.
 

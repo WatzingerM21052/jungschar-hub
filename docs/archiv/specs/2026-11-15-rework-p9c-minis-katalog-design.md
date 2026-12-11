@@ -107,7 +107,7 @@ Einbau:
 
 ## 6. Datenschutz
 
-- Archiv 12 Monate: Eintrag in `docs/datenschutz-pruefliste.md` (Zweck: Nachvollziehen der Dienste; Sichtbarkeit Familien + Leitung; Löschung nach 12 Monaten, mit Backend umzusetzen; Zählung je Mini ohne Plan bleibt für die Gerechtigkeit, kommt in P9f).
+- Archiv 12 Monate: Eintrag in `docs/datenschutz.md` (Zweck: Nachvollziehen der Dienste; Sichtbarkeit Familien + Leitung; Löschung nach 12 Monaten, mit Backend umzusetzen; Zählung je Mini ohne Plan bleibt für die Gerechtigkeit, kommt in P9f).
 - Gruß ist freier Text der Leitung: Hinweis im Dialog „Keine Gesundheits- oder Familiendaten“; max. 140 Zeichen.
 - `localStorage` speichert nur die Ansicht, keine Daten.
 

@@ -3,7 +3,7 @@
 **Stand:** 17. November 2026
 
 **Grundlage:**
-- [Designbild](../../design-rework-2.0/designbild.md) §3, §5 und §6.1, Entscheidungen §9
+- [Designbild](../../design/designbild.md) §3, §5 und §6.1, Entscheidungen §9
 - Bausteine aus D1 (`Buehne`, `Datumsmarke`, `Namensmarke`, `Zeile`, `.stapel-*`)
 - Vignetten und Szene aus D2
 

@@ -94,7 +94,7 @@ Der Plan prüft jeden Auslöser gegen den Code und ergänzt die genaue Empfänge
 - Keine Gesundheitsdaten, keine Allergien, keine Notfalldaten in Meldungstexten. Kinder nur mit Vornamen und nur gegenüber der eigenen Familie bzw. der zuständigen Leitung.
 - Meldungen verlinken auf den Inhalt und wiederholen ihn nicht (Brief: Benachrichtigungen verlinken statt einzubetten).
 - „wird protokolliert“ steht nirgends.
-- Neuer Eintrag in `docs/datenschutz-pruefliste.md` (Kommunikation): Glocke, Inhalte, 30 Tage, Gelesen je Konto, keine Push- oder Mail-Benachrichtigung in der Testversion.
+- Neuer Eintrag in `docs/datenschutz.md` (Kommunikation): Glocke, Inhalte, 30 Tage, Gelesen je Konto, keine Push- oder Mail-Benachrichtigung in der Testversion.
 
 ## 5. Nicht in P5
 

@@ -1,6 +1,6 @@
-# Design-Vorgaben (Design Rework 2.0)
+# Design
 
-Das Rework hat die Projektleitung am 2. November 2026 geliefert. Hier liegen nur die Vorgaben, die **heute noch gelten**. Was erledigt ist (Audit, Aufträge, Gesamt-Review, Routenmatrix), steht unter [archiv/design-rework-2.0/](../archiv/design-rework-2.0/).
+Die verbindlichen Design-Vorgaben der App, entstanden mit dem Design Rework 2.0 (ab 2. November 2026). Hier liegen nur die Vorgaben, die **heute noch gelten**; allgemeine Grundsätze stehen in [vorgaben.md](../vorgaben.md). Was erledigt ist (Audit, Aufträge, Gesamt-Review, Routenmatrix), steht unter [archiv/design-rework-2.0/](../archiv/design-rework-2.0/).
 
 | Datei                                | Inhalt                                                                                                                                                                                                   |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -9,5 +9,3 @@ Das Rework hat die Projektleitung am 2. November 2026 geliefert. Hier liegen nur
 | [art-direction.md](art-direction.md) | **Art Direction der Bildwelt:** Stil, Szenen, Landschaften, wie neue Bilder entstehen                                                                                                                    |
 
 Weiter gelten die Bausteine aus der Design-Runde ([Verlauf](../archiv/verlauf/design-runde.md)): B1 (Tokens, Gruppenfarben, Radien, Schriftstufen, Knöpfe mit 44 px) und B2 (`lib/wortschatz.ts`, das ⓘ in `Erklaerung.svelte`).
-
-Die Bestandsdokumente vom 1.11. (Teil A–C mit Screenshots) liegen nur lokal (nicht im Repo).

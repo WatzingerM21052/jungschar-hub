@@ -54,7 +54,7 @@ Einstellungen → „Designs gestalten“ öffnet `components/designs/DesignWerk
 
 - **Themes-Editor** (Entwurf AWyU5kXR1MgNRizYSW1aUz): Einstellungen → Darstellung → „Theme wählen“ öffnet `components/designs/ThemeWerkstatt.svelte` mit Live-Vorschau `ThemeVorschau.svelte` (eigenes `data-theme`). Neun Themes: Wald (Standard), Klar, Wald-Bento, Kirchenjahr (Akzent folgt der liturgischen Zeit über `data-kirchenzeit`), Wald-Abenteuer, Zeltlager, Alm, Hofkirchen, Sonnenwiese.
 - Werte in `lib/design/themes.css` (Wald bleibt in `tokens.css`), Speicher `lib/darstellung/themes.svelte.ts` (`jh.theme`), vor dem ersten Bild gesetzt von `static/theme-start.js` (eigene Datei wegen späterer CSP). Die Leiste hat eigene Werte `--leiste*`, `--navigation` bleibt überall die dunkle Farbe. Erkennungszeichen über `--muster-*`, `--karte-*`, `--streifen`, `--ueberschrift-form`. Schriften selbst ausgeliefert (`lib/darstellung/schriften.ts`, nur latin). Kontraste aller Themes in `themes.spec.ts`.
-- **Welten:** Jedes Theme hat eine eigene Welt auf Startseite und Einloggen, mit Szenen je Tageszeit; Szenen-Übersicht als interne Entwurfsfläche (221 Szenen). Einzelheiten in der [Art Direction §9](../../design-rework-2.0/art-direction.md).
+- **Welten:** Jedes Theme hat eine eigene Welt auf Startseite und Einloggen, mit Szenen je Tageszeit; Szenen-Übersicht als interne Entwurfsfläche (221 Szenen). Einzelheiten in der [Art Direction §9](../../design/art-direction.md).
 
 ## Hell/Dunkel (7.–8.12., #41)
 
