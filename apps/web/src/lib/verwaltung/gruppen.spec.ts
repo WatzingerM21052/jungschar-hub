@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
 import {
+	AUFLOESUNG_ANDERE_GRUPPEN,
+	aufloesungFolgen,
 	codeAusEingabe,
 	gueltigBis,
 	gruppeEingabeFehler,
@@ -203,5 +205,32 @@ describe('gruppeEingabeFehler', () => {
 		expect(gruppeEingabeFehler({ ...gut, alterBis: 19 })).toHaveProperty('alter');
 		expect(gruppeEingabeFehler({ ...gut, alterVon: 14 })).toHaveProperty('alter');
 		expect(gruppeEingabeFehler({ ...gut, alterVon: 0, alterBis: 18 })).toEqual({});
+	});
+});
+
+describe('aufloesungFolgen', () => {
+	it('verschieben mit Ziel nennt die Zielgruppe, Einzahl und Mehrzahl', () => {
+		expect(aufloesungFolgen('verschieben', 1, 'Adler')).toBe(
+			'Das Kind wechselt zu Adler. Die Leitung der neuen Gruppe nimmt es an.'
+		);
+		expect(aufloesungFolgen('verschieben', 3, 'Adler')).toBe(
+			'Die 3 Kinder wechseln zu Adler. Die Leitung der neuen Gruppe nimmt sie an.'
+		);
+	});
+	it('verschieben ohne Ziel (Auswahl im Dialog) nennt nur die Annahme', () => {
+		expect(aufloesungFolgen('verschieben', 2)).toBe('Die Leitung der neuen Gruppe nimmt sie an.');
+	});
+	it('herausnehmen und nicht mehr dabei', () => {
+		expect(aufloesungFolgen('herausnehmen', 2)).toBe(
+			'Die 2 Kinder stehen dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.'
+		);
+		expect(aufloesungFolgen('nicht-mehr-dabei', 1)).toBe(
+			'Das Kind wird gesperrt, und es entsteht je Kind eine Löschanfrage.'
+		);
+	});
+	it('der Satz zu Kindern in mehreren Gruppen ist für beide Dialoge gleich', () => {
+		expect(AUFLOESUNG_ANDERE_GRUPPEN).toBe(
+			'Kinder, die auch in einer anderen Gruppe sind, bleiben dort.'
+		);
 	});
 });

@@ -91,6 +91,7 @@
 		Papierkorbeintrag
 	} from '#lib/verwaltung/modell.ts';
 	import { istAdmin, istVerwaltung } from '#lib/verwaltung/rechte.ts';
+	import { AUFLOESUNG_ANDERE_GRUPPEN, aufloesungFolgen } from '#lib/verwaltung/gruppen.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -243,13 +244,8 @@
 
 	/** Die Folgen wie im Dialog „Gruppe auflösen“ (GruppeAufloesen.svelte). */
 	function folgen(a: Aufloesungsanfrage): string {
-		const n = anzahlKinder(a.gruppeId);
-		const kinder = n === 1 ? 'Das Kind' : `Die ${n} Kinder`;
-		if (a.wahl.art === 'verschieben')
-			return `${kinder} ${n === 1 ? 'wechselt' : 'wechseln'} zu ${gruppeName(a.wahl.zielGruppe)}. Die Leitung der neuen Gruppe nimmt ${n === 1 ? 'es' : 'sie'} an.`;
-		if (a.wahl.art === 'herausnehmen')
-			return `${kinder} ${n === 1 ? 'steht' : 'stehen'} dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.`;
-		return `${kinder} ${n === 1 ? 'wird' : 'werden'} gesperrt, und es entsteht je Kind eine Löschanfrage.`;
+		const ziel = a.wahl.art === 'verschieben' ? gruppeName(a.wahl.zielGruppe) : undefined;
+		return aufloesungFolgen(a.wahl.art, anzahlKinder(a.gruppeId), ziel);
 	}
 
 	function bestaetigen() {
@@ -489,7 +485,7 @@
 			<p class="absatz">
 				Die Gruppe {gruppeName(aufloesung.gruppeId)} wird aufgelöst. {folgen(aufloesung)}
 			</p>
-			<p class="absatz">Kinder, die auch in einer anderen Gruppe sind, bleiben dort.</p>
+			<p class="absatz">{AUFLOESUNG_ANDERE_GRUPPEN}</p>
 		</Bestaetigung>
 	{/key}
 {/if}

@@ -9,6 +9,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { AUFLOESUNG_ANDERE_GRUPPEN, aufloesungFolgen } from '#lib/verwaltung/gruppen.ts';
 	import type { AufloesungsWahl, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
 	import { istAdmin } from '#lib/verwaltung/rechte.ts';
 
@@ -85,19 +86,19 @@
 					{
 						id: 'verschieben' as const,
 						text: 'In eine andere Gruppe verschieben',
-						hilfe: 'Die Leitung der neuen Gruppe nimmt sie an.'
+						hilfe: aufloesungFolgen('verschieben', anzahl)
 					}
 				]
 			: []),
 		{
 			id: 'herausnehmen' as const,
 			text: 'Nur aus der Gruppe nehmen',
-			hilfe: 'Sie stehen dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.'
+			hilfe: aufloesungFolgen('herausnehmen', anzahl)
 		},
 		{
 			id: 'nicht-mehr-dabei' as const,
 			text: 'Als ‚nicht mehr dabei‘ melden',
-			hilfe: 'Sie werden gesperrt, und es entsteht je Kind eine Löschanfrage.'
+			hilfe: aufloesungFolgen('nicht-mehr-dabei', anzahl)
 		}
 	]);
 </script>
@@ -155,7 +156,7 @@
 		{#if artFehler}<span class="fehler" id="wahl-{uid}-fehler">{artFehler}</span>{/if}
 	</fieldset>
 	<p class="satz" id="wahl-{uid}-satz">
-		Kinder, die auch in einer anderen Gruppe sind, bleiben dort.
+		{AUFLOESUNG_ANDERE_GRUPPEN}
 	</p>
 </Bestaetigung>
 

@@ -66,7 +66,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
   - Dazu: die Farbe der Füchse im Kalender, der doppelte Hinweis „Leitungsraum“ über dem Rücklink. (Die Foto-Karte ist mit D2 ins Stammblatt gewandert.)
   - **„wird protokolliert“ soll nirgends in der Oberfläche stehen** (Entscheidung 17.10.). Protokolliert wird trotzdem, das steht einmal in der Datenschutzinformation. Vorschläge, einen solchen Hinweis einzublenden, entfallen.
 - **Offene Kleinigkeiten aus Reviews:**
-  - Aus 5a: doppelte Hilfetexte zwischen `GruppeAufloesen` und `AnfragenBearbeiten`, `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen. (Zeichenzähler, Rückgängig und Reiter „Papierkorb“ erledigt bzw. schon gelöst, 8.12.)
+  - Aus 5a: `verwaltungAktionen.svelte.ts` (über 650 Zeilen) bei weiterem Wachstum aufteilen. (Doppelte Auflösungstexte zusammengeführt 12.12.; Zeichenzähler, Rückgängig und Reiter „Papierkorb“ erledigt bzw. schon gelöst, 8.12.)
   - Aus 6: „Gruppe bearbeitet“ zeigt im Schnappschuss den neuen Namen, Löschfälle den alten. Gesperrte Kinder haben kein ⋯-Menü und damit kein „Protokoll ansehen“, der Weg geht über den Kind-Filter. Die Uhrzeiten der Startdaten hängen von der Zeitzone ab.
 
 ## Phase 0 und offene Entscheidungen
