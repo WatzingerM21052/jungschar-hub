@@ -12,7 +12,7 @@ export type Spiel = {
 	ablauf: string;
 	/** Zusätzliche Regeln für Spiele mit vielen Sonderfällen (z. B. Kartenspiele). */
 	regeln?: { titel: string; text: string }[];
-	/** Abwandlungen, je eine kurze Zeile (STAND §5: fester Aufbau je Spiel). */
+	/** Abwandlungen, je eine kurze Zeile (docs/STAND.md, Spielesammlung: fester Aufbau je Spiel). */
 	varianten?: string[];
 	klassiker?: boolean;
 	/** Wird abends gespielt (Dämmerung): Stimmungsbild mit Mond und Laternen. */

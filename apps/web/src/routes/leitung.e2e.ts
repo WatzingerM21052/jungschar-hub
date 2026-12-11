@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	alleSachenZeigen,
+	baldIso,
 	alsAnsicht,
 	alsLeitung,
 	amHandy,
@@ -69,9 +70,12 @@ test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Ar
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
 	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
 	// Vergangene Gottesdienste stehen unter „Termine“ (Suche, weil die Liste je Seite 60 zeigt).
+	// Der Pfarrgottesdienst am 11.10. liegt an jedem Stichtag der Demo in der Vergangenheit.
 	await page.getByText('Termine', { exact: true }).click();
-	await page.getByRole('searchbox', { name: 'Termine im Archiv durchsuchen' }).fill('Allerseelen');
-	await expect(page.getByText('Allerseelen').first()).toBeVisible();
+	await page
+		.getByRole('searchbox', { name: 'Termine im Archiv durchsuchen' })
+		.fill('Pfarrgottesdienst');
+	await expect(page.getByText('Pfarrgottesdienst').first()).toBeVisible();
 });
 
 test('Minis-Verantwortliche: Aufgabe und Bereich im Leitungsraum (P0b)', async ({ page }) => {
@@ -484,13 +488,6 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	await ueberMehr(page, 'Abenteuer-Pass');
 	await expect(page.getByRole('region', { name: 'Lenas Abenteuer-Pass' })).toContainText('Herbst');
 });
-
-/** Ein Datum in ein paar Tagen (ISO, Ortszeit): vergangene Termine lässt der Dialog nicht zu. */
-function baldIso(tage = 3) {
-	const d = new Date();
-	d.setDate(d.getDate() + tage);
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /** User 30.11.: Termine entstehen im Kalender über „Neuer Termin“. */
 async function terminAnlegen(page: Page, titel: string, datum: string) {

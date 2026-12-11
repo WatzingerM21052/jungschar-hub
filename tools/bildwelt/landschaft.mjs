@@ -1,5 +1,5 @@
 // Erzeugt die SVG-Ebenen der Startseiten-Landschaft (Rework P6) nach
-// docs/design-rework-2.0/art-direction.md, seit P9f2c Teil C im Stil der übrigen
+// docs/design/art-direction.md, seit P9f2c Teil C im Stil der übrigen
 // Landschaften: Alpen im Dunst, Lichtkanten, Bäume mit Licht- und Schattenseite.
 // Aufruf: node landschaft.mjs <zielordner>
 import { writeFileSync, mkdirSync } from 'node:fs';

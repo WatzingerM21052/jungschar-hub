@@ -1,5 +1,5 @@
 // Bildwelt des Jungschar-Hubs als eigene SVG-Serie (Phase 4, Art Direction in
-// docs/design-rework-2.0/art-direction.md). Erzeugt Aktions-Titelbilder,
+// docs/design/art-direction.md). Erzeugt Aktions-Titelbilder,
 // Abzeichen, Album-Cover, Fundstücke, Vignetten (auch für Leerzustände) und
 // die Szene „Kirchweg“ (D2, Designbild §4).
 //

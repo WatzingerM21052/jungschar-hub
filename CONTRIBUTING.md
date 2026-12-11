@@ -36,12 +36,13 @@ npm run test:e2e               # Playwright
 - Datumsabhängige Tests relativ zur Demo-Uhr schreiben, nie mit festen Kalendertagen.
 - Änderungen für den Dunkelmodus nur über Tokens bzw. Regeln unter `:root[data-modus='dunkel']`. Der helle Modus bleibt unverändert.
 - Neue Seiten und Komponenten mit dem Kontrast-Scan prüfen (`tools/darstellung/kontrast-scan.mjs`).
+- Weitere Hinweise und bekannte Stolperfallen: [docs/entwicklung.md](docs/entwicklung.md).
 
 ## Dokumentation
 
 - Das Konzept (`docs/konzept/konzept-v2.md`) ist die gemeinsame Grundlage. Ändert sich eine Entscheidung, wird das Konzept im selben Pull Request angepasst.
 - Getroffene Entscheidungen kommen als eigene Datei in `docs/entscheidungen/` (Vorlage dort).
-- Den Projektstand hält `docs/STAND.md` aktuell, offene Datenschutzfragen sammelt `docs/datenschutz-pruefliste.md`.
+- Jedes Thema hat ein Dokument (Überblick in `docs/README.md`): Projektstand in `docs/STAND.md`, Technik und Arbeitsweise in `docs/entwicklung.md`, Datenschutzfragen in `docs/datenschutz.md`.
 - Quellen werden **verlinkt**, nicht als Datei abgelegt (siehe `docs/quellen/README.md`).
 
 ## Lizenz von Beiträgen

@@ -2,6 +2,7 @@
 import { expect as basisExpect, test as basis, type Page } from '@playwright/test';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import type { Ansicht } from '#lib/demo/konten.ts';
+import { demoStichtag } from '#lib/demo/termine.ts';
 
 /**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
@@ -225,4 +226,17 @@ export async function alleSachenZeigen(page: Page) {
 	await expect(bereich.getByRole('heading', { name: /^Bitte erledigen/ })).toBeVisible();
 	const weitere = bereich.getByRole('button', { name: /^\+ \d+ weitere$/ });
 	if ((await weitere.count()) > 0) await weitere.click();
+}
+
+/**
+ * Ein Datum `tage` Tage nach dem Demo-Stichtag (ISO, Ortszeit). Vergangene
+ * Termine lässt der Dialog nicht zu, und nach dem Ende der Testdaten springt
+ * die Demo-Uhr zurück (`demoStichtag`), darum nie vom echten Datum rechnen.
+ */
+export function baldIso(tage = 3): string {
+	const d = new Date();
+	const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	const [j, m, t] = demoStichtag(heute).split('-').map(Number);
+	const z = new Date(j, m - 1, t + tage);
+	return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`;
 }

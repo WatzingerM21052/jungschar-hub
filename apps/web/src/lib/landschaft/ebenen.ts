@@ -5,7 +5,7 @@
  *
  * **Phase 4 tauscht hier nur die Grafiken:** die Dateien unter
  * `static/landschaft/` ersetzen (SVG oder WebP mit transparentem Hintergrund,
- * Art Direction in `docs/design-rework-2.0/art-direction.md`) und bei Bedarf
+ * Art Direction in `docs/design/art-direction.md`) und bei Bedarf
  * `bild`, `hoehe` und `versatz` anpassen. `Landschaft.svelte` bleibt gleich.
  *
  * Maße in px. Himmel und Wiese sind Farbverläufe in `Landschaft.svelte`, die

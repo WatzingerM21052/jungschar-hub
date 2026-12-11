@@ -134,7 +134,7 @@ Eine neue Komponente `minis/WerWarDa.svelte` in `Dialog`:
 
 ## 5. Datenschutz
 
-Neuer Eintrag in `docs/datenschutz-pruefliste.md` (Abschnitt Minis, nächste freie Nummer):
+Neuer Eintrag in `docs/datenschutz.md` (Abschnitt Minis, nächste freie Nummer):
 
 - **Zweck:** gerechte Verteilung der Dienste
 - **Daten:** je Gottesdienst, wer da war

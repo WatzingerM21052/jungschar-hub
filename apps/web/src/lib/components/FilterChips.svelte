@@ -69,7 +69,7 @@
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
-		/* Trefferfläche mindestens 44 px (STAND §0, Rework P1). */
+		/* Trefferfläche mindestens 44 px (Designbrief, Rework P1). */
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);

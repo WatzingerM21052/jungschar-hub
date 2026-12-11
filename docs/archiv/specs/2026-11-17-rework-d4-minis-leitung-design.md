@@ -1,6 +1,6 @@
 # D4 Minis für die Leitung – Spezifikation
 
-**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design-rework-2.0/designbild.md) §3, §6.2, §9 (Regel: Bilder zeigen die Lage selbst), Bausteine D1, Bilder D2/D3 · **Vorlage:** Fläche „Minis-Dienstplan (PC)“ der Entwurfsfläche (Pfad im Plan)
+**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design/designbild.md) §3, §6.2, §9 (Regel: Bilder zeigen die Lage selbst), Bausteine D1, Bilder D2/D3 · **Vorlage:** Fläche „Minis-Dienstplan (PC)“ der Entwurfsfläche (Pfad im Plan)
 
 D4 baut `/leitung/minis` um, vor allem den ersten Reiter. Er wird zur Übersicht „Heute“, die zuerst sagt, was zu tun ist. Logik, Rückfragen und Aktionen bleiben unverändert. „Neuer Plan“ und „Minis“ behalten ihren Inhalt. Der Katalog bekommt die Datumsmarken.
 

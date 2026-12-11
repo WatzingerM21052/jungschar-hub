@@ -3,7 +3,7 @@
 **Stand:** 17. November 2026
 
 **Grundlage:**
-- [Designbild](../../design-rework-2.0/designbild.md) §5.4 und §9.3 (Foto, wenn erlaubt)
+- [Designbild](../../design/designbild.md) §5.4 und §9.3 (Foto, wenn erlaubt)
 - Bausteine aus D1 (`Namensmarke` mit `foto`, `Zeile`, `Leer`)
 - Entscheidung der Projektleitung vom 17.11.: **neue, eigene Einwilligung „Foto zum Erkennen“**
 
@@ -35,7 +35,7 @@ D5 ersetzt die Kinderliste beim Abhaken der Anwesenheit (`lib/components/leitung
 
   **Nicht** sichtbar ist es in der Galerie, bei den Minis, für andere Familien, in Druckansichten oder in der Verwaltung. Eine reine Funktion `erkennungsFoto(kind, betrachter)` entscheidet das zentral und ist getestet.
 - **Papier-Weg:** Wie bei den anderen Einwilligungen kann die Leitung „liegt auf Papier vor“ vermerken, nur wenn es das Muster bei den Foto-Punkten schon gibt. Hochladen darf die Leitung das Foto **nicht**; das Foto kommt nur von der Familie.
-- **Prüfliste:** Punkt „F5 Foto in der Anwesenheitsliste“ in `docs/datenschutz-pruefliste.md` wird auf den umgesetzten Stand gebracht: eigene Einwilligung, Wer entscheidet, Speicherung verkleinert, Löschen beim Widerruf. Die Frage an den Referenten bleibt stehen, dazu die Speicherdauer (bis Widerruf oder Austritt).
+- **Prüfliste:** Punkt „F5 Foto in der Anwesenheitsliste“ in `docs/datenschutz.md` wird auf den umgesetzten Stand gebracht: eigene Einwilligung, Wer entscheidet, Speicherung verkleinert, Löschen beim Widerruf. Die Frage an den Referenten bleibt stehen, dazu die Speicherdauer (bis Widerruf oder Austritt).
 
 ## 2. Auswahlraster (Designbild §5.4)
 

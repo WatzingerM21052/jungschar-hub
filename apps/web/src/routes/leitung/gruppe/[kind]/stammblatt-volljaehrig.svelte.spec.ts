@@ -68,7 +68,7 @@ describe('Stammblatt: volljähriges Mitglied (Elias) ohne Elternkonto', () => {
 			am: '2026-09-01',
 			widerrufenAm: '2026-10-10',
 			// Nach dem Ende des Prüffensters (12.12.), sonst läuft der Widerruf ab dem
-			// echten 01.11. nicht mehr (STAND §4: Testdaten folgen dem echten Datum).
+			// echten 01.11. nicht mehr (docs/entwicklung.md: Testdaten folgen dem echten Datum).
 			wirksamAb: '2026-12-14'
 		};
 

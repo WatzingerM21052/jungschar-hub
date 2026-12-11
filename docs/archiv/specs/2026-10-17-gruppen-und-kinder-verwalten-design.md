@@ -240,7 +240,7 @@ Alles zu einem Kind, gefiltert aus dem Admin-Protokoll. Admin und Verantwortlich
 
 ## 8. Offene Fragen für den Datenschutzreferenten
 
-Werden in `docs/datenschutz-pruefliste.md` ergänzt (L10 und neue Punkte):
+Werden in `docs/datenschutz.md` ergänzt (L10 und neue Punkte):
 
 1. Admin sieht auch Gesundheitsdaten (Abweichung von Konzept 4.2).
 2. Sichtbarkeit nur eigene Gruppe plus Einteilung auf Zeit; Verantwortliche sehen alles.

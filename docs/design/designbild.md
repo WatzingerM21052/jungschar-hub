@@ -206,5 +206,5 @@ D1 und D2 zuerst, weil alle anderen sie brauchen. Jedes Paket endet mit der Sich
 
 1. **Designbild:** freigegeben wie beschrieben (Bühne, eine Kartenform, Vignetten aus einer Serie).
 2. **Bilder für die Minis:** liturgische Geräte (V4 bis V8) **und** neutrale Motive (Kirche, Kalenderblatt, Wegweiser) gemischt. Bilder tragen nur eine Bedeutung, wenn sie die Lage selbst zeigen (Kalender markiert = du bist dran, Kalender mit Haken = erledigt, leerer Kalender = nichts geplant, läutende Glocke = jemand braucht Hilfe); sonst sind sie Dekoration. Gleiche Lage = gleiches Bild. Status trägt immer Farbe + Icon + Wort. (Projektleitung 17.11.)
-3. **Anwesenheit:** Foto, wenn erlaubt. Die Kachel zeigt das Foto des Kindes nur, wenn die Foto-Einwilligung das intern zulässt; sonst Kreis mit Anfangsbuchstaben. Steht als Punkt in der [Datenschutz-Prüfliste](../datenschutz-pruefliste.md).
+3. **Anwesenheit:** Foto, wenn erlaubt. Die Kachel zeigt das Foto des Kindes nur, wenn die Foto-Einwilligung das intern zulässt; sonst Kreis mit Anfangsbuchstaben. Steht als Punkt in der [Datenschutz-Prüfliste](../datenschutz.md).
 4. **Reihenfolge:** erst D1 bis D5, dann P9f, danach D6.

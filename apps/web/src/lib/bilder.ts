@@ -2,7 +2,7 @@
  * Bildwelt (Phase 4): welche Illustration zu welchem Inhalt gehört. Die
  * Dateien liegen unter `static/bilder/` und entstehen mit
  * `tools/bildwelt/bilder.mjs` (eigene Grafik nach
- * `docs/design-rework-2.0/art-direction.md`). Die Funktionen liefern den Pfad
+ * `docs/design/art-direction.md`). Die Funktionen liefern den Pfad
  * für `asset()`; unbekannte Inhalte bekommen das Ersatzbild ihrer Familie.
  *
  * Später können echte, freigegebene Fotos dieselben Flächen füllen (Brief §4):

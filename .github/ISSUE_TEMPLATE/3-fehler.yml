@@ -2,6 +2,9 @@ name: Fehler
 description: Etwas funktioniert nicht wie erwartet
 labels: ["fehler"]
 body:
+  - type: markdown
+    attributes:
+      value: "Screenshots nur mit Fantasiedaten. Sicherheitslücken oder mögliche Datenpannen bitte nicht hier, sondern vertraulich melden (siehe SECURITY.md)."
   - type: textarea
     id: was
     attributes:
@@ -12,10 +15,42 @@ body:
     id: schritte
     attributes:
       label: Schritte zum Nachstellen
+      placeholder: |
+        1. Als Leitung einloggen
+        2. Kalender öffnen
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      options:
+        - Start
+        - Kalender
+        - Aktionen
+        - Minis
+        - Meine Kinder / Meine Daten
+        - Leitungsraum
+        - Verwaltung / Protokoll
+        - Spielesammlung
+        - Fundbüro / Galerie / Archiv
+        - Einstellungen / Darstellung
+        - Sonstiges
+  - type: dropdown
+    id: ansicht
+    attributes:
+      label: Angemeldet als
+      options:
+        - Elternteil
+        - Jugendliche*r
+        - Mitglied ab 18
+        - Leiter*in
+        - Jungschar-Verantwortliche*r
+        - Admin
+        - nicht angemeldet
   - type: input
     id: geraet
     attributes:
-      label: Gerät / Browser
-  - type: markdown
-    attributes:
-      value: "⚠️ Screenshots nur mit Fantasiedaten. Wenn echte Daten betroffen sein könnten, siehe SECURITY.md (Datenpanne)."
+      label: Gerät, Browser, Hell/Dunkel
+      placeholder: z. B. Android 16, Chrome, Dunkel

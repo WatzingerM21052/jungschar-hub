@@ -75,13 +75,15 @@ Der Fortschritt wird über Issues und Milestones verfolgt.
 
 ## Dokumentation
 
-| Dokument                                                         | Inhalt                                                                |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [docs/README.md](docs/README.md)                                 | Überblick über alle Dokumente                                         |
-| [docs/STAND.md](docs/STAND.md)                                   | Projektstand, Arbeitsweise, nächste Schritte                          |
-| [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md)         | Gesamtkonzept: Module, Rollen, Datenschutz, Kinderschutz, Architektur |
-| [docs/entscheidungen/](docs/entscheidungen)                      | Architektur- und Projektentscheidungen                                |
-| [docs/datenschutz-pruefliste.md](docs/datenschutz-pruefliste.md) | offene Fragen für die Datenschutzprüfung                              |
+| Dokument                                                 | Inhalt                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| [docs/README.md](docs/README.md)                         | Überblick über alle Dokumente                                         |
+| [docs/STAND.md](docs/STAND.md)                           | Projektstand und nächste Schritte                                     |
+| [docs/funktionen.md](docs/funktionen.md)                 | Funktionen und Aufbau der App                                         |
+| [docs/entwicklung.md](docs/entwicklung.md)               | Technik, Befehle, Arbeitsweise                                        |
+| [docs/datenschutz.md](docs/datenschutz.md)               | Dienstleister, Datenflüsse, Prüfliste für die Datenschutzprüfung      |
+| [docs/konzept/konzept-v2.md](docs/konzept/konzept-v2.md) | Gesamtkonzept: Module, Rollen, Datenschutz, Kinderschutz, Architektur |
+| [docs/entscheidungen/](docs/entscheidungen)              | Architektur- und Projektentscheidungen                                |
 
 ## Mitwirken
 

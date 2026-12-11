@@ -1,6 +1,6 @@
 # D1 Bausteine – Spezifikation
 
-**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design-rework-2.0/designbild.md) §2, §3, §5 (freigegeben 17.11.) · **Entwurfsfläche:** (interne Entwurfsfläche) (Flächen „Grundlagen“, „Dialoge und Zustände“, „Minis für Familien“)
+**Stand:** 17. November 2026 · **Grundlage:** [Designbild](../../design/designbild.md) §2, §3, §5 (freigegeben 17.11.) · **Entwurfsfläche:** (interne Entwurfsfläche) (Flächen „Grundlagen“, „Dialoge und Zustände“, „Minis für Familien“)
 
 D1 baut die gemeinsamen Bausteine, die D3 bis D6 brauchen. **Keine Seite wird in D1 umgebaut.** Sichtbar ändern sich nur der Leerzustand, der Bestätigungsdialog und der Hinweis, weil sie schon überall stehen. Alles andere ist auf einer nicht verlinkten Musterseite zu sehen.
 

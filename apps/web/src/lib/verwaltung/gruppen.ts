@@ -5,7 +5,7 @@
  */
 import { tagPlus } from '../leitung';
 import { alterAm } from './stammblatt';
-import type { Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
+import type { AufloesungsWahl, Kind, Verwaltungsgruppe, Wechselanfrage } from './modell';
 
 export const GUELTIG_TAGE = 14;
 export const WECHSEL_ERINNERN_TAGE = 14;
@@ -118,4 +118,30 @@ export function gruppeEingabeFehler(e: GruppeBearbeitenEingabe): {
 		fehler.alter = `Das Alter liegt zwischen 0 und ${ALTER_MAX} Jahren.`;
 	else if (von! > bis!) fehler.alter = '„Von“ darf nicht größer sein als „bis“.';
 	return fehler;
+}
+
+/** Gilt für „Gruppe auflösen“ und die Bestätigung der Auflösungsanfrage. */
+export const AUFLOESUNG_ANDERE_GRUPPEN =
+	'Kinder, die auch in einer anderen Gruppe sind, bleiben dort.';
+
+/**
+ * Was mit den Kindern einer aufgelösten Gruppe passiert, als ein Satz für
+ * beide Dialoge. Beim Verschieben ohne Zielgruppe (die wird im Dialog erst
+ * gewählt) bleibt nur die Annahme durch die neue Leitung.
+ */
+export function aufloesungFolgen(
+	art: AufloesungsWahl['art'],
+	anzahl: number,
+	zielName?: string
+): string {
+	const eins = anzahl === 1;
+	const kinder = eins ? 'Das Kind' : `Die ${anzahl} Kinder`;
+	if (art === 'verschieben') {
+		const annahme = `Die Leitung der neuen Gruppe nimmt ${eins ? 'es' : 'sie'} an.`;
+		if (!zielName) return annahme;
+		return `${kinder} ${eins ? 'wechselt' : 'wechseln'} zu ${zielName}. ${annahme}`;
+	}
+	if (art === 'herausnehmen')
+		return `${kinder} ${eins ? 'steht' : 'stehen'} dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.`;
+	return `${kinder} ${eins ? 'wird' : 'werden'} gesperrt, und es entsteht je Kind eine Löschanfrage.`;
 }
