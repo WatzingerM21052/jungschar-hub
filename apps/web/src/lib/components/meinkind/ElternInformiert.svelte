@@ -361,4 +361,8 @@
 		font-weight: 700;
 		color: var(--warnung);
 	}
+	/* Im Dunkeln wird die Fläche dunkel; die feste Rohfarbe wäre dort unlesbar (Kontrast-Scan 11.12.). */
+	:global(:root[data-modus='dunkel']) .marke {
+		color: var(--text-stark);
+	}
 </style>

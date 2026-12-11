@@ -92,4 +92,8 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 	}
+	/* Im Dunkeln wird die Fläche dunkel; die feste Rohfarbe wäre dort unlesbar (Kontrast-Scan 11.12.). */
+	:global(:root[data-modus='dunkel']) a[aria-current='page'] {
+		color: var(--text-stark);
+	}
 </style>

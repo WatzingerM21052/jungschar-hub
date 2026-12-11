@@ -1045,7 +1045,8 @@
 	.zahl {
 		padding: 1px 10px;
 		border-radius: var(--radius-pille);
-		background: var(--farbe-ocker);
+		/* Etwas dunkler als --farbe-ocker (Pfarrlogo), damit Weiß 4,7:1 erreicht (vorher 3,8:1). */
+		background: #8f6e3d;
 		color: #fff;
 		font-weight: 800;
 		font-size: var(--text-klein);
@@ -1505,5 +1506,11 @@
 	/* Dunkel (Runde 7.12.): auf der dunklen Heldenfläche bleibt das helle Ocker. */
 	:global(:root[data-modus='dunkel']) .ueberzeile {
 		color: #f1e7d2;
+	}
+	/* Im Dunkeln wird die Fläche dunkel; die feste Rohfarbe wäre dort unlesbar (Kontrast-Scan 11.12.). */
+	:global(:root[data-modus='dunkel']) .vorgeschlagen-marke,
+	:global(:root[data-modus='dunkel']) .halt.ziel strong,
+	:global(:root[data-modus='dunkel']) .halt.ziel small {
+		color: var(--text-stark);
 	}
 </style>
