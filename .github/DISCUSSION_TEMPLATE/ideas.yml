@@ -1,0 +1,23 @@
+title: "[Idee] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Ideen werden hier gesammelt und besprochen. Wird eine Idee umgesetzt, entsteht daraus ein Issue."
+  - type: textarea
+    id: idee
+    attributes:
+      label: Idee
+      description: Was soll die App können?
+    validations:
+      required: true
+  - type: textarea
+    id: nutzen
+    attributes:
+      label: Wem hilft das?
+      description: Eltern, Kinder, Jugendliche, Minis, Leiter*innen, Pfarre
+  - type: textarea
+    id: daten
+    attributes:
+      label: Braucht das personenbezogene Daten?
+      description: Wenn ja, welche, und wer soll sie sehen?

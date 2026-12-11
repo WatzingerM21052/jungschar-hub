@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: frage
+    attributes:
+      label: Frage
+    validations:
+      required: true
+  - type: textarea
+    id: kontext
+    attributes:
+      label: Was hast du schon versucht oder gelesen?
+      description: z. B. Anleitung in der App, docs/entwicklung.md
