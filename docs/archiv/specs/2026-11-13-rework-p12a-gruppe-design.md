@@ -1,6 +1,6 @@
 # Rework 2.0, P12a: Gruppe – Anwesenheit nach Brief §11.3
 
-**Stand:** 13. November 2026 · **Grundlage:** Brief §11.1–§11.3, Maßnahmenplan `design-rework-2.0/fable-review.md` §5 (P12a). Sichtung vorher: Gruppenkopf (Name, Symbol, Alter, Leitung), Kinderliste, Abzeichen und Aufnehmen entsprechen dem Brief schon; P12a ändert darum nur die Anwesenheit.
+**Stand:** 13. November 2026 · **Grundlage:** Brief §11.1–§11.3, Maßnahmenplan Gesamt-Review (11.11.) §5 (P12a). Sichtung vorher: Gruppenkopf (Name, Symbol, Alter, Leitung), Kinderliste, Abzeichen und Aufnehmen entsprechen dem Brief schon; P12a ändert darum nur die Anwesenheit.
 
 ## 1. Ziel
 

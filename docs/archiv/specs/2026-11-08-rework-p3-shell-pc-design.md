@@ -1,6 +1,6 @@
 # Rework 2.0, P3: Shell PC
 
-**Stand:** 8. November 2026 · **Grundlage:** Brief §5.2, §5.3, §17; Rework-Audit §4, §8, §9; P2-Spezifikation. Im Brainstorming vom 8.11. gab es 6 Fragen. Alle wurden mit der Empfehlung beantwortet. Bei der ersten wünschte sich der Projektinitiator ausdrücklich die bedienfreundlichste Lösung, auch wenn sie mehr Arbeit macht.
+**Stand:** 8. November 2026 · **Grundlage:** Brief §5.2, §5.3, §17; Rework-Audit §4, §8, §9; P2-Spezifikation. Im Brainstorming vom 8.11. gab es 6 Fragen. Alle wurden mit der Empfehlung beantwortet. Bei der ersten wünschte sich die Projektleitung ausdrücklich die bedienfreundlichste Lösung, auch wenn sie mehr Arbeit macht.
 
 ## 1. Entscheidungen
 

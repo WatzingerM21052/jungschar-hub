@@ -2,7 +2,7 @@
 
 **Entschieden 1.12.:** Nr. 1–8 und 11 umgesetzt (siehe `STAND.md` §0), Nr. 9 und 10 bleiben bewusst so, Nr. 12 wird vor dem Echtbetrieb entschieden.
 
-Nur ein Vorschlag. Umgesetzt wird erst, was der User freigibt. Grundlage: alle
+Nur ein Vorschlag. Umgesetzt wird erst, was die Projektleitung freigibt. Grundlage: alle
 46 Seiten unter `apps/web/src/routes`, `lib/navigation.ts` (Handy-Leiste, Menü
 `/mehr`, PC-Seitenleiste, Profilmenü, Footer), Rundgang als Katrin (GL Füchse
 und Mutter von Ben).

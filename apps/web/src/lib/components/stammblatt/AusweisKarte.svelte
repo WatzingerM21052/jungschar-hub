@@ -5,7 +5,12 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
 	import { seitFuer } from '#lib/demo/familie.svelte.ts';
-	import { abzeichenEntfernen, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import {
+		abzeichenEntfernbar,
+		abzeichenEntfernen,
+		demo,
+		demoJetzt
+	} from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
@@ -113,7 +118,7 @@
 						</span>
 						<span class="anlass">{a.art.wofuer}</span>
 					</div>
-					{#if entfernbar}
+					{#if entfernbar && abzeichenEntfernbar(kind.id, a.art.id)}
 						<MehrMenue
 							bezeichnung={ohneTrennung(a.art.titel)}
 							eintraege={[

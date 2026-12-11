@@ -101,7 +101,9 @@ describe('Abzeichen: vergeben', () => {
 		expect(text(dialogText())).toMatch(/am 11\.11\.2026 für 1 Kind/);
 		await page.getByRole('button', { name: 'Ja, vergeben' }).click();
 		const annaK = demo.kinder.find((k) => k.vorname === 'Anna' && k.nachname.startsWith('K'))!;
-		expect(demo.abzeichen[annaK.id]).toContainEqual({ id: 'martinsfest', datum: '2026-11-11' });
+		expect(demo.abzeichen[annaK.id]).toContainEqual(
+			expect.objectContaining({ id: 'martinsfest', datum: '2026-11-11' })
+		);
 
 		const meldung = meldungen.liste.at(-1)!;
 		expect(meldung.text).toMatch(/an 1 Kind vergeben/);

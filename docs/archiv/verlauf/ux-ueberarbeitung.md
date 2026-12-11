@@ -3,7 +3,6 @@
 Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert.
 
 - **Spezifikation:** [2026-10-14-ux-ueberarbeitung-design.md](../specs/2026-10-14-ux-ueberarbeitung-design.md)
-- **Plan mit allen Paketen:** [2026-10-16-ux-ueberarbeitung.md](../plans/2026-10-16-ux-ueberarbeitung.md)
 
 **Was die UX-Überarbeitung gebracht hat (Kurzfassung):**
 - **Rahmen:**
@@ -29,5 +28,5 @@ Ausgelagert aus `docs/STAND.md` §0 am 30. Oktober 2026, inhaltlich unverändert
   - Höchstens eine Hauptaktion pro Bereich.
   - Bereich heißt hier Seite bzw. Unter-Tab, nicht die einzelne Karte.
 
-**Design-Entwürfe** (nur lokal, in `.gitignore`): `.superpowers/brainstorm/29890-1791987239/content/` (navigation, startseite, konten, rueckgaengig).
+**Design-Entwürfe** (nur lokal, in `.gitignore`): lokale Arbeitsunterlagen (navigation, startseite, konten, rueckgaengig).
 - Zum Ansehen per `python -m http.server` ausliefern, `file://` geht in Brave nicht.

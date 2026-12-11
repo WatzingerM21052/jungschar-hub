@@ -63,4 +63,4 @@ Startseite (Karte „Nächstes Erlebnis“, Kachel Minis), `/aktivitaeten`, Leit
 - Vitest für Daten-Invariante (§2), Aktionen samt Negativtests, Aufrufer.
 - Komponenten-Tests für `/minis` und `/leitung/minis`.
 - Betroffene E2E-Dateien gezielt lokal, Gesamtlauf in der CI.
-- Screenshots bei 390 und 1920 px für den Projektinitiator vor dem Merge.
+- Screenshots bei 390 und 1920 px für die Projektleitung vor dem Merge.

@@ -32,6 +32,14 @@
 		object-position: center 62%;
 		background: var(--akzent-hell);
 	}
+	/* Dunkel (Sichtung 8.12.): Die Bilder sind taghell und wirkten grell auf dem
+	   Nachtblau, darum gedämpft. Auf Papier (Anschlagbrett) bleiben sie wie hell. */
+	:global(:root[data-modus='dunkel']) .aktionsbild {
+		filter: brightness(0.8) saturate(0.9);
+	}
+	:global(:root[data-modus='dunkel'] .hell-bleiben) .aktionsbild {
+		filter: none;
+	}
 	.karte {
 		aspect-ratio: 3 / 2;
 	}

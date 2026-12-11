@@ -59,6 +59,13 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
+	/* Dunkel (Sichtung 8.12.): taghelle Szenen gedämpft, auf Papier wie hell. */
+	:global(:root[data-modus='dunkel']) .bild img {
+		filter: brightness(0.8) saturate(0.9);
+	}
+	:global(:root[data-modus='dunkel'] .hell-bleiben) .bild img {
+		filter: none;
+	}
 	.bild {
 		display: block;
 		background: var(--flaeche-zart);

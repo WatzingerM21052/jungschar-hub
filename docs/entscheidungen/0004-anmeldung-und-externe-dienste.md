@@ -2,7 +2,7 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-10-30
-- **Entschieden von:** Projektinitiator
+- **Entschieden von:** Projektleitung
 - **Bezug:** Konzept Kap. 6.9, 11.2, 11.3; Prüfliste A1–A3; Backend #38
 
 ## Kontext

@@ -5,6 +5,7 @@ import {
 	absageZuruecknehmen,
 	abzeichenArtLoeschen,
 	abzeichenArtSpeichern,
+	abzeichenEntfernbar,
 	abzeichenEntfernen,
 	abzeichenTraeger,
 	anwesenheitUmschalten,
@@ -137,7 +138,9 @@ describe('Demo-Zustand: Leitung', () => {
 
 	it('vergibt Abzeichen nur einmal pro Kind', () => {
 		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
-		expect(demo.abzeichen['k-clara']).toEqual([{ id: 'rallye', datum: '2026-10-18' }]);
+		expect(demo.abzeichen['k-clara']).toEqual([
+			{ id: 'rallye', datum: '2026-10-18', von: demo.ichId }
+		]);
 		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
 	});
 
@@ -234,6 +237,25 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.spiele[0].id).toBe(id);
 		demo.rolle = 'eltern';
 		expect(spielLoeschen(id)).toBeNull();
+	});
+
+	it('Spielesammlung: Varianten werden gesäubert, leere fallen weg', () => {
+		const daten = {
+			titel: 'Testspiel',
+			kurz: '',
+			ablauf: 'Alle laufen.',
+			alterVon: 6,
+			alterBis: 10,
+			dauer: 10,
+			ort: 'beides' as const,
+			gruppe: '',
+			material: [],
+			varianten: [' Mit Ball ', '', '  ']
+		};
+		const id = spielSpeichern(daten)!;
+		expect(demo.spiele[0].varianten).toEqual(['Mit Ball']);
+		spielSpeichern({ ...daten, varianten: ['', ' '] }, id);
+		expect(demo.spiele[0]).not.toHaveProperty('varianten');
 	});
 
 	it('Galerie: Leitung benennt Alben um und löscht sie, mit Rückgängig (User 30.11.)', () => {
@@ -912,7 +934,9 @@ describe('Demo-Zustand: neue Einträge', () => {
 		demo.rolle = 'leitung';
 		demo.ichId = 'p-theresa'; // Verwaltung: Felix ist kein Kind der Füchse.
 		expect(abzeichenVergeben('lager-1', ['k-felix'], '2026-10-18')).toBe(1);
-		expect(demo.abzeichen['k-felix']).toEqual([{ id: 'lager-1', datum: '2026-10-18' }]);
+		expect(demo.abzeichen['k-felix']).toEqual([
+			{ id: 'lager-1', datum: '2026-10-18', von: 'p-theresa' }
+		]);
 	});
 });
 
@@ -2353,6 +2377,32 @@ describe('Paket 5c: eingeteilte GL hilft im Team mit', () => {
 		).toBe(3);
 		expect(demo.abzeichen['k-ben']?.some((a) => a.id === 'ab-test')).toBeFalsy();
 		expect(demo.protokoll.map((e) => e.kindId)).toEqual(['k-lena', 'k-jonas', 'k-ida']);
+	});
+
+	it('abzeichenEntfernen: eigene Vergaben ja, fremde nein (Wunsch 25.10.)', () => {
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-12-12')).toBe(1);
+		expect(demo.abzeichen['k-lena'].find((a) => a.id === 'ab-test')?.von).toBe('p-sarah');
+		expect(abzeichenEntfernbar('k-lena', 'ab-test')).toBe(true);
+		expect(abzeichenEntfernen('k-lena', 'ab-test')).toBe(true);
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === 'ab-test')).toBe(false);
+		expect(demo.protokoll.map((e) => e.aktion)).toEqual([
+			'abzeichen-vergeben',
+			'abzeichen-entfernt'
+		]);
+		// Fremde Vergabe (Katrin, GL der Füchse) bleibt für Sarah unantastbar.
+		demo.abzeichen['k-lena'].push({ id: 'rallye-x', datum: '2026-12-12', von: 'p-katrin' });
+		expect(abzeichenEntfernbar('k-lena', 'rallye-x')).toBe(false);
+		expect(abzeichenEntfernen('k-lena', 'rallye-x')).toBe(false);
+		expect(demo.abzeichen['k-lena'].some((a) => a.id === 'rallye-x')).toBe(true);
+		// Eigene Vergabe außerhalb der Einteilung (z. B. Startdaten ohne `von`) ebenso nicht.
+		demo.abzeichen['k-lena'].push({ id: 'alt', datum: '2026-10-01' });
+		expect(abzeichenEntfernbar('k-lena', 'alt')).toBe(false);
+	});
+
+	it('abzeichenEntfernen: die GL der Gruppe darf jede Vergabe zurücknehmen', () => {
+		expect(abzeichenVergeben('ab-test', ['k-lena'], '2026-12-12')).toBe(1);
+		demo.ichId = 'p-katrin';
+		expect(abzeichenEntfernen('k-lena', 'ab-test')).toBe(true);
 	});
 
 	it('anwesenheitUmschalten bei der Aktion: außerhalb nicht, im Zeitraum ja', () => {

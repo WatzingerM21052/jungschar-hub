@@ -12,6 +12,8 @@ export type Spiel = {
 	ablauf: string;
 	/** Zusätzliche Regeln für Spiele mit vielen Sonderfällen (z. B. Kartenspiele). */
 	regeln?: { titel: string; text: string }[];
+	/** Abwandlungen, je eine kurze Zeile (STAND §5: fester Aufbau je Spiel). */
+	varianten?: string[];
 	klassiker?: boolean;
 	/** Wird abends gespielt (Dämmerung): Stimmungsbild mit Mond und Laternen. */
 	abends?: boolean;
@@ -25,6 +27,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'laternen-staffel',
 		titel: 'Laternen-Staffel',
+		varianten: [
+			'Für Kleine: Laterne nur tragen, nicht laufen; jedes Kind trägt sie ein Stück weit.',
+			'Mit Hindernissen: über eine Bank steigen, unter einem Seil durch.'
+		],
 		kurz: 'Staffellauf mit Laternen in der Dämmerung',
 		alterVon: 8,
 		alterBis: 12,
@@ -40,6 +46,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'obstsalat',
 		titel: 'Obstsalat',
+		varianten: [
+			'Mit Tieren, Farben oder Sachen aus der Geschichte der Gruppenstunde statt Obst.',
+			'Ohne Ausscheiden: Wer keinen Platz hat, ruft einfach als Nächstes.'
+		],
 		kurz: 'Platzwechselspiel im Sesselkreis',
 		alterVon: 6,
 		alterBis: 10,
@@ -54,6 +64,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'wer-fehlt',
 		titel: 'Wer fehlt?',
+		varianten: [
+			'Statt einer Sache wird etwas vertauscht oder dazugelegt.',
+			'Mit Kindern statt Gegenständen: Eines versteckt sich, die anderen raten, wer fehlt.'
+		],
 		kurz: 'Ruhiges Merkspiel zum Ankommen',
 		alterVon: 6,
 		alterBis: 9,
@@ -82,6 +96,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'zeichen-post',
 		titel: 'Zeichen-Post',
+		varianten: [
+			'Nur mit Begriffen aus dem Kirchenjahr oder dem Lager.',
+			'Zwei Gruppen gleichzeitig, wer am Ende näher am Anfang ist, gewinnt.'
+		],
 		kurz: 'Stille Post, aber abwechselnd gezeichnet und geschrieben',
 		alterVon: 8,
 		alterBis: 14,
@@ -96,6 +114,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'fischer',
 		titel: 'Fischer, wie tief ist das Wasser?',
+		varianten: [
+			'Die Fischerin nennt eine Fortbewegung (hüpfen, krabbeln, rückwärts), alle müssen so laufen.',
+			'Wer gefangen ist, fängt mit, bis nur noch ein Fisch übrig ist.'
+		],
 		kurz: 'Laufspiel mit wechselnden Regeln',
 		alterVon: 6,
 		alterBis: 12,
@@ -109,6 +131,7 @@ export const spiele: Spiel[] = [
 	{
 		id: 'montagsmaler',
 		titel: 'Montagsmaler',
+		varianten: ['Pantomime statt Zeichnen.', 'Mit Knetmasse formen statt zeichnen.'],
 		kurz: 'Begriffe zeichnen und erraten',
 		alterVon: 8,
 		alterBis: 14,
@@ -235,6 +258,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'ich-packe-meinen-koffer',
 		titel: 'Ich packe meinen Koffer',
+		varianten: [
+			'Nur Sachen, die man fürs Lager braucht.',
+			'Mit einer Bewegung zu jeder Sache, die alle mitmachen.'
+		],
 		kurz: 'Merkspiel im Sitzkreis, passend zum Thema',
 		alterVon: 6,
 		alterBis: 14,
@@ -281,6 +308,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'heisser-topf',
 		titel: 'Heißer Topf',
+		varianten: [
+			'Mit zwei Bällen gleichzeitig in entgegengesetzter Richtung.',
+			'Wer den Ball beim Ende hat, sagt etwas über sich, statt auszuscheiden.'
+		],
 		kurz: 'Ballweitergabe, während von 30 heruntergezählt wird',
 		alterVon: 7,
 		alterBis: 14,
@@ -296,6 +327,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'reise-nach-jerusalem-gemeinsam',
 		titel: 'Reise nach Jerusalem, gemeinsam',
+		varianten: [
+			'Mit Zeitungsblättern auf dem Boden statt Sesseln.',
+			'Mit leisem Lied statt Musik von der Box: Die Leitung hört mitten im Vers auf.'
+		],
 		kurz: 'Immer weniger Sessel, aber alle bleiben dabei',
 		alterVon: 6,
 		alterBis: 14,
@@ -396,6 +431,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'inselspringen',
 		titel: 'Inselspringen',
+		varianten: [
+			'Inseln aus Reifen statt Papier.',
+			'Zu jeder Insel eine Aufgabe, die erledigt sein muss, bevor man weiterspringt.'
+		],
 		kurz: 'Über Zeitungsinseln sicher ans Ziel',
 		alterVon: 6,
 		alterBis: 12,
@@ -547,6 +586,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'schneesturm-sonne-dornenbusch',
 		titel: 'Schneesturm, Sonne, Dornenbusch',
+		varianten: [
+			'Eigene Kommandos dazu erfinden lassen.',
+			'Wer zuletzt reagiert, darf das nächste Kommando rufen.'
+		],
 		kurz: 'Auf Zuruf blitzschnell reagieren',
 		alterVon: 6,
 		alterBis: 12,
@@ -561,6 +604,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'loewenjagd',
 		titel: 'Löwenjagd',
+		varianten: [
+			'Als Weihnachtsreise: Schneesturm, zugefrorener See, Lebkuchenhaus.',
+			'Die Kinder erfinden selbst ein Stück der Reise.'
+		],
 		kurz: 'Mitmachgeschichte mit Geräuschen und Bewegungen',
 		alterVon: 6,
 		alterBis: 10,
@@ -770,6 +817,7 @@ export const spiele: Spiel[] = [
 	{
 		id: 'kaese-sitter',
 		titel: 'Käse-Sitter',
+		varianten: ['Ohne Ausscheiden: Wer erwischt wird, tauscht mit der Person in der Mitte.'],
 		kurz: 'Zublinzeln, um den Käse zu bewachen',
 		alterVon: 8,
 		alterBis: 15,
@@ -814,6 +862,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'gordischer-knoten',
 		titel: 'Gordischer Knoten',
+		varianten: [
+			'Ohne zu reden lösen.',
+			'Mit geschlossenen Augen, eine Person leitet an (nur ab 12).'
+		],
 		kurz: 'Den Knoten aus Händen lösen, ohne loszulassen',
 		alterVon: 6,
 		alterBis: 15,
@@ -828,6 +880,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'eisscholle',
 		titel: 'Eisscholle',
+		varianten: [
+			'Statt Ausscheiden muss die Gruppe auf immer weniger Fläche zusammenhalten.',
+			'Mit einer Geschichte: Die Scholle schmilzt in der Sonne.'
+		],
 		kurz: 'Alle Pinguine auf einer schmelzenden Scholle',
 		alterVon: 6,
 		alterBis: 15,
@@ -842,6 +898,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'stille-post',
 		titel: 'Stille Post',
+		varianten: [
+			'Mit einer kleinen Bewegung, die auf den Rücken getippt wird.',
+			'Zwei Reihen gegeneinander mit demselben Satz.'
+		],
 		kurz: 'Ein Wort von Ohr zu Ohr weiterflüstern',
 		alterVon: 6,
 		alterBis: 12,
@@ -857,6 +917,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'alle-die',
 		titel: 'Alle, die …',
+		varianten: [
+			'Nur Fragen, die mit „Alle, die schon einmal …“ beginnen.',
+			'Mit Bewegung statt Platzwechsel: aufstehen, hüpfen, winken.'
+		],
 		kurz: 'Platz wechseln, wenn es auf dich zutrifft',
 		alterVon: 6,
 		alterBis: 14,
@@ -899,6 +963,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'der-leere-platz',
 		titel: 'Der leere Platz',
+		varianten: [
+			'Mit einem Wunschwort, das man sagt, wenn man jemanden holt.',
+			'Zwei leere Plätze gleichzeitig.'
+		],
 		kurz: 'Wer angesprochen ist, rutscht auf den freien Sessel',
 		alterVon: 6,
 		alterBis: 14,
@@ -1117,6 +1185,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'stress',
 		titel: 'Stress!',
+		varianten: [
+			'Langsame Runde zum Lernen, dann immer schneller.',
+			'In Paaren spielen statt einzeln.'
+		],
 		kurz: 'Rasantes Kartenspiel zu zweit, beide spielen gleichzeitig',
 		alterVon: 8,
 		alterBis: 99,
@@ -1253,6 +1325,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'zwei-wahrheiten-eine-luege',
 		titel: 'Zwei Wahrheiten, eine Lüge',
+		varianten: [
+			'Zu einem Thema, z. B. „Mein schönster Ferientag“.',
+			'In Kleingruppen, die zusammen eine Lüge erfinden.'
+		],
 		kurz: 'Herausfinden, welcher Satz geflunkert ist',
 		alterVon: 9,
 		alterBis: 14,
@@ -1366,6 +1442,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'chaosspiel',
 		titel: 'Chaosspiel',
+		varianten: [
+			'Zu einem Thema, z. B. Advent oder Lager.',
+			'Mit Würfel, der die Zahl der Felder bestimmt.'
+		],
 		kurz: 'Würfeln, die Zahl im Gelände suchen, Aufgabe lösen',
 		alterVon: 8,
 		alterBis: 14,
@@ -1498,6 +1578,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'zip-zap-boing',
 		titel: 'Zip, Zap, Boing',
+		varianten: [
+			'Mit einem neuen Wort, das die Richtung ändert.',
+			'Ohne Ausscheiden, nur mit Lachen.'
+		],
 		kurz: 'Einen Impuls blitzschnell durch den Kreis schicken',
 		alterVon: 8,
 		alterBis: 14,
@@ -1555,6 +1639,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'flip-flop',
 		titel: 'Flip-Flop',
+		varianten: [
+			'Mit Zahlen statt Wörtern.',
+			'Langsam beginnen, bei jedem Fehler wird es wieder langsamer.'
+		],
 		kurz: 'Laufrichtung oder Blickrichtung wechseln',
 		alterVon: 8,
 		alterBis: 14,
@@ -1627,6 +1715,10 @@ export const spiele: Spiel[] = [
 	{
 		id: 'eisbaer-und-robbe',
 		titel: 'Eisbär und Robbe',
+		varianten: [
+			'Draußen auf großer Fläche mit zwei Eisbären.',
+			'Gefangene Robben werden zu Eisschollen, auf denen andere kurz sicher sind.'
+		],
 		kurz: 'Fangen, bei dem man sich bei Paaren einhängt',
 		alterVon: 8,
 		alterBis: 14,
@@ -1723,6 +1815,215 @@ export const spiele: Spiel[] = [
 		ablauf:
 			'Jedes Kind bekommt ein Kärtchen mit einem Tier und merkt es sich, ohne es zu zeigen. Dann setzen alle eine Augenbinde auf und machen ihr Tiergeräusch. Wer jemanden mit demselben Tier findet, hakt sich ein und sucht gemeinsam weiter. Ist die Herde komplett, dürfen die Augenbinden ab. So entstehen nebenbei Gruppen.',
 		quelle: 'Handout „Spiele & Methoden“ (Diözese Linz)'
+	},
+	{
+		id: 'ochs-am-berg',
+		titel: 'Eins, zwei, drei – Ochs am Berg',
+		kurz: 'Anschleichen, solange niemand schaut',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '6–25 Kinder',
+		material: [],
+		varianten: [
+			'Statt still stehen eine Figur einnehmen, die der Ochse ansagt.',
+			'Für Große: Der Ochse darf jederzeit umdrehen, auch mitten im Ruf.'
+		],
+		ablauf:
+			'Eine Person steht als Ochse mit dem Rücken zur Gruppe an einer Wand. Die anderen starten an einer Linie weit weg. Der Ochse ruft „Eins, zwei, drei – Ochs am Berg“ und dreht sich danach schnell um. Während des Rufens schleichen alle näher, beim Umdrehen müssen alle still stehen. Wer sich noch bewegt, geht zurück zur Startlinie. Wer zuerst den Ochsen abklatscht, ist als Nächstes dran.',
+		klassiker: true
+	},
+	{
+		id: 'sardinen',
+		titel: 'Sardinen',
+		kurz: 'Verstecken umgekehrt: alle suchen eine Person',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 20,
+		gruppe: '6–20 Kinder',
+		material: [],
+		varianten: [
+			'Abends im Pfarrheim mit gedämpftem Licht und Taschenlampen.',
+			'Zwei Sardinen verstecken sich getrennt.'
+		],
+		ablauf:
+			'Eine Person versteckt sich, alle anderen zählen gemeinsam bis 50. Dann suchen alle einzeln. Wer die versteckte Person findet, versteckt sich leise mit ihr am selben Ort. So wird das Versteck immer voller. Wer als Letztes dazukommt, versteckt sich in der nächsten Runde. Vorher klar sagen, welche Räume tabu sind.'
+	},
+	{
+		id: 'voelkerball',
+		titel: 'Völkerball, freundlich',
+		kurz: 'Ballspiel zweier Teams mit Rückkehr ins Feld',
+		alterVon: 8,
+		alterBis: 15,
+		ort: 'beides',
+		dauer: 25,
+		gruppe: '10–30 Kinder',
+		material: ['weicher Schaumstoffball', 'Markierung für zwei Felder'],
+		varianten: [
+			'Mit zwei Bällen gleichzeitig.',
+			'Wer abgeworfen ist, darf nur zurück, wenn ein Teamkind den Ball fängt.'
+		],
+		ablauf:
+			'Zwei Teams stehen in zwei Feldern, hinter dem gegnerischen Feld gibt es einen Streifen für Abgeworfene. Geworfen wird nur unter Schulterhöhe. Wer getroffen wird, geht hinter das gegnerische Feld und wirft von dort weiter. Wer von hinten jemanden trifft, darf zurück ins eigene Feld. So scheidet niemand lange aus. Nach einer festen Zeit zählt, wer mehr Kinder im Feld hat.',
+		regeln: [
+			{ titel: 'Kopf', text: 'Treffer am Kopf zählen nicht, wer so wirft, gibt den Ball ab.' },
+			{ titel: 'Fangen', text: 'Wer einen Ball fängt, ist nicht getroffen.' }
+		]
+	},
+	{
+		id: 'atomspiel',
+		titel: 'Atomspiel',
+		kurz: 'Durcheinanderlaufen und Gruppen bilden',
+		alterVon: 6,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '10–40 Kinder',
+		material: ['Musik (optional)'],
+		varianten: [
+			'Statt Zahlen: „Alle mit derselben Schuhfarbe“, „alle aus dem gleichen Monat“.',
+			'Gut zum Einteilen von Teams: die letzte Zahl ist die Teamgröße.'
+		],
+		ablauf:
+			'Alle laufen kreuz und quer durch den Raum. Die Leitung ruft eine Zahl, und alle bilden so schnell wie möglich Gruppen genau dieser Größe. Wer übrig bleibt, hilft beim nächsten Rufen. Danach laufen alle wieder los. Ohne Ausscheiden spielen, damit sich niemand ausgeschlossen fühlt.'
+	},
+	{
+		id: 'stopptanz',
+		titel: 'Stopptanz',
+		kurz: 'Tanzen und bei Stille zur Figur erstarren',
+		alterVon: 4,
+		alterBis: 10,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '5–30 Kinder',
+		material: ['Musik'],
+		varianten: [
+			'Beim Stopp eine bestimmte Figur: Baum, Stern, Schneemann.',
+			'Zu zweit tanzen und gemeinsam erstarren.'
+		],
+		ablauf:
+			'Die Musik läuft und alle tanzen. Stoppt die Musik, erstarren alle sofort wie eine Statue. Die Leitung schaut, ob sich noch jemand bewegt, und versucht die Statuen zum Lachen zu bringen, ohne sie zu berühren. Dann geht die Musik weiter.',
+		motiv: 'sessel'
+	},
+	{
+		id: 'plumpsack',
+		titel: 'Der Plumpsack geht um',
+		kurz: 'Kreisspiel mit Tuch und Laufen',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '8–25 Kinder',
+		material: ['ein Tuch'],
+		varianten: [
+			'Statt Laufen hüpfen oder rückwärts gehen.',
+			'Mit zwei Tüchern gleichzeitig für große Kreise.'
+		],
+		ablauf:
+			'Alle sitzen im Kreis und schauen zur Mitte. Ein Kind geht mit einem Tuch außen herum, alle singen oder sprechen dazu. Unbemerkt legt es das Tuch hinter jemanden. Merkt das Kind es, läuft es dem Plumpsack hinterher. Schafft der Plumpsack es, sich auf den freien Platz zu setzen, geht das andere Kind weiter. Merkt das Kind es erst, wenn der Plumpsack wieder vorbeikommt, ist es selbst dran.',
+		klassiker: true
+	},
+	{
+		id: 'feuer-wasser-blitz',
+		titel: 'Feuer, Wasser, Blitz',
+		kurz: 'Kommandos, auf die alle schnell reagieren',
+		alterVon: 5,
+		alterBis: 11,
+		ort: 'beides',
+		dauer: 10,
+		gruppe: '6–30 Kinder',
+		material: [],
+		varianten: [
+			'Neue Kommandos dazu: „Wind“ (an der Wand festhalten), „Erdbeben“ (auf den Boden legen).',
+			'Die Kinder erfinden selbst ein Kommando.'
+		],
+		ablauf:
+			'Alle laufen durch den Raum. Bei „Feuer“ laufen alle in eine vorher bestimmte Ecke. Bei „Wasser“ suchen sich alle eine erhöhte Stelle, etwa eine Bank, oder halten die Füße hoch. Bei „Blitz“ werfen sich alle flach auf den Boden. Wer zuletzt reagiert, darf das nächste Kommando rufen.'
+	},
+	{
+		id: 'chinesische-mauer',
+		titel: 'Chinesische Mauer',
+		kurz: 'Durch die Mauer laufen, die immer länger wird',
+		alterVon: 7,
+		alterBis: 14,
+		ort: 'draussen',
+		dauer: 15,
+		gruppe: '10–30 Kinder',
+		material: ['zwei Linien und ein breiter Streifen in der Mitte'],
+		varianten: [
+			'Die Mauer darf sich nur seitlich bewegen, mit Händen an der Hüfte.',
+			'Wer gefangen wird, hält sich bei der Mauer an der Hand fest.'
+		],
+		ablauf:
+			'Eine Person steht als Mauer im Streifen in der Mitte. Alle anderen versuchen auf ihr Zeichen, von einer Seite auf die andere zu laufen. Die Mauer darf den Streifen nicht verlassen und fängt durch Abklatschen. Wer gefangen ist, wird Teil der Mauer. Die Mauer wird so immer länger, bis niemand mehr durchkommt.'
+	},
+	{
+		id: 'zublinzeln',
+		titel: 'Zublinzeln',
+		kurz: 'Paare im Kreis, ein Zwinkern holt zu sich',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'drinnen',
+		dauer: 15,
+		gruppe: '11–25 Kinder (ungerade)',
+		material: ['Sessel für die Hälfte der Gruppe plus einen'],
+		varianten: ['Stehend statt sitzend, die hinteren legen die Hände leicht auf die Schultern.'],
+		ablauf:
+			'Die Hälfte sitzt im Kreis, hinter jedem Sessel steht ein Kind mit den Händen auf dem Rücken. Ein Sessel ist leer, das Kind dahinter zwinkert jemandem Sitzenden zu. Dieses Kind versucht schnell zum leeren Sessel zu kommen. Merkt das Kind dahinter es rechtzeitig, hält es sanft an den Schultern fest. Nach einer Weile tauschen Sitzende und Stehende.',
+		motiv: 'sessel'
+	},
+	{
+		id: 'schuhsalat',
+		titel: 'Schuhsalat',
+		kurz: 'Alle Schuhe auf einen Haufen und schnell wiederfinden',
+		alterVon: 6,
+		alterBis: 12,
+		ort: 'drinnen',
+		dauer: 10,
+		gruppe: '8–30 Kinder',
+		material: ['die eigenen Schuhe'],
+		varianten: [
+			'Als Staffel: Jedes Team holt nacheinander je einen Schuh für ein Teamkind.',
+			'Mit verbundenen Augen nur ertasten (nur ab 10).'
+		],
+		ablauf:
+			'Alle ziehen ihre Schuhe aus und legen sie auf einen Haufen in der Mitte, dann wird gut gemischt. Auf ein Zeichen laufen alle los, suchen ihre Schuhe und ziehen sie an. Wer fertig ist, setzt sich hin. Vorher sagen: nicht werfen, nicht an fremden Schuhen ziehen.'
+	},
+	{
+		id: 'teekesselchen',
+		titel: 'Teekesselchen',
+		kurz: 'Ein Wort mit zwei Bedeutungen erraten',
+		alterVon: 8,
+		alterBis: 14,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '4–20 Kinder',
+		material: ['Liste mit Wörtern (Bank, Schloss, Birne, Maus, Leiter …)'],
+		varianten: [
+			'Für Kleine: eine Person erklärt beide Bedeutungen allein.',
+			'Mit Pantomime statt Worten.'
+		],
+		ablauf:
+			'Zwei Kinder einigen sich leise auf ein Wort mit zwei Bedeutungen, etwa „Bank“. Abwechselnd beschreiben sie „ihr“ Teekesselchen, ohne das Wort zu sagen: „Mein Teekesselchen hat eine Lehne.“ – „Mein Teekesselchen hat viel Geld.“ Wer das Wort zuerst errät, sucht sich ein neues Paar.'
+	},
+	{
+		id: 'kaiser-wie-weit',
+		titel: 'Kaiser, wie weit darf ich reisen?',
+		kurz: 'Fragen, Schritte zählen und als Erstes ankommen',
+		alterVon: 5,
+		alterBis: 10,
+		ort: 'beides',
+		dauer: 15,
+		gruppe: '5–20 Kinder',
+		material: [],
+		varianten: [
+			'Mit Tierschritten: zwei Froschhüpfer, drei Elefantenschritte, ein Ameisenschritt.',
+			'Der Kaiser darf auch Schritte zurück schicken.'
+		],
+		ablauf:
+			'Ein Kind ist Kaiserin oder Kaiser und steht weit weg mit dem Rücken zur Gruppe. Reihum fragen die Kinder an der Startlinie: „Kaiser, wie weit darf ich reisen?“ Der Kaiser antwortet etwa „drei Riesenschritte“ oder „fünf Mäuseschritte“. Wer zuerst beim Kaiser ankommt, übernimmt seine Rolle.'
 	}
 ];
 

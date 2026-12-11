@@ -53,10 +53,6 @@ obj/
 Thumbs.db
 desktop.ini
 
-# --- Werkzeuge ---
-.claude/worktrees/
-.superpowers/
-
 # --- SvelteKit / Playwright / Wrangler ---
 .svelte-kit/
 test-results/

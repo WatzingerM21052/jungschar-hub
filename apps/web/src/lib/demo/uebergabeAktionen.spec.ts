@@ -358,7 +358,7 @@ describe('uebergabenPruefen: Fristen und Vollzug', () => {
 		expect(uebergabenPruefen('2026-10-30')).toBe(0);
 		expect(person('p-veronika').stufe).toBe('verantwortlich');
 		const aktionen = demo.protokoll.map((e) => e.aktion);
-		expect(aktionen).toContain('uebergabe-zurueckgezogen');
+		expect(aktionen).toContain('uebergabe-beendet');
 	});
 
 	it('Kette 6: die Antragstellerin verliert ihre Rolle → Antrag zurückgezogen, protokolliert vor dem Entfernen', () => {
@@ -367,9 +367,7 @@ describe('uebergabenPruefen: Fristen und Vollzug', () => {
 		expect(rolleNehmen('p-theresa', '2026-10-14')).toBe(true);
 		expect(antrag(id)).toMatchObject({ status: 'zurueckgezogen', erledigt: '2026-10-14' });
 		const aktionen = demo.protokoll.map((e) => e.aktion);
-		expect(aktionen.indexOf('uebergabe-zurueckgezogen')).toBeLessThan(
-			aktionen.indexOf('rolle-genommen')
-		);
+		expect(aktionen.indexOf('uebergabe-beendet')).toBeLessThan(aktionen.indexOf('rolle-genommen'));
 		expect(uebergabenPruefen('2026-10-30')).toBe(0);
 		expect(person('p-veronika').stufe).toBe('verantwortlich');
 	});

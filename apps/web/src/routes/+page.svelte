@@ -443,6 +443,12 @@
 	:global(:root[data-tageszeit='nacht']) .welt .kopf {
 		color: #fbf8f1;
 	}
+	/* Nachts steht der Mond manchmal hinter dem Gruß (Sichtung 8.12.): leiser Schatten hält ihn lesbar. */
+	:global(:root[data-tageszeit='nacht']) .welt .kopf {
+		text-shadow:
+			0 1px 2px rgb(8 16 32 / 0.6),
+			0 0 16px rgb(8 16 32 / 0.5);
+	}
 	:global(:root[data-tageszeit='abend']) .welt .datum,
 	:global(:root[data-tageszeit='nacht']) .welt .datum {
 		color: #e7ecf3;

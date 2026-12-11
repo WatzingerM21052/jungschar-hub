@@ -113,6 +113,7 @@
 					label="Nachricht"
 					pflicht
 					fehler={fehler.nachricht}
+					zaehler={{ laenge: eingabe.nachricht.length, max: grenzen.nachricht }}
 					hilfe="{eingabe.nachricht
 						.length} von {grenzen.nachricht} Zeichen. Bitte keine Gesundheitsdaten oder Infos über einzelne Kinder."
 				>

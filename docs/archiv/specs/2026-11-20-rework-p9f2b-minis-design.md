@@ -2,17 +2,17 @@
 
 Stand 20.11.2026. Baut auf P9f2a (#143) auf, Branch `feat/rework-p9f2b-minis`.
 Grundlage: Ideen E (Ferien), K (Abschied), I (Gewand), G („Vor dem Dienst“) aus der zweiten
-Ideensammlung, User-Antworten vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die Design-Abschnitte
+Ideensammlung, Antworten der Projektleitung vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die Design-Abschnitte
 1–5 aus dem Brainstorming vom 20.11.
 
 ## 0. Grundsätze
 
 - Reine Regeln in `apps/web/src/lib/minis/*.ts` (ohne Zustand, `jetzt` von außen), Aktionen der
   Testversion in `apps/web/src/lib/demo/*.svelte.ts` mit `Umkehr` (Rückgängig), wie in P9f1/P9f2a.
-- **Rückmeldung bei jedem Knopf** (User 20.11.): folgenreiche Schritte über einen Rückfrage-Dialog
+- **Rückmeldung bei jedem Knopf** (Projektleitung 20.11.): folgenreiche Schritte über einen Rückfrage-Dialog
   (`Bestaetigung`), alles Leichte über den `ErfolgKnopf` (grüner Haken), dazu die Meldung mit
   „Rückgängig“.
-- **Nichts Wichtiges geht verloren** (User 20.11., Prüfliste L15): Minis-Daten werden nicht gelöscht;
+- **Nichts Wichtiges geht verloren** (Projektleitung 20.11., Prüfliste L15): Minis-Daten werden nicht gelöscht;
   Ausnahme bleiben Notiz und Anhang (Parte) von Extra-Diensten (3-Tage-Regel aus P9f2a).
 - Glocken-Texte ohne Namen (E-P9e-6). Familien du-Form, Leitung ihr-Form. Nur Fantasienamen.
 - **Reihenfolge der Namen** (P9f2c, Issue #145): in allen Minis-Plänen und -Listen (Wochenkarten,
@@ -22,9 +22,9 @@ Ideensammlung, User-Antworten vom 20.11. (P9f2b-1 bis -9, Archiv-Wunsch) und die
 - Seitenweites Archiv (Aktionen, Ausflüge, Anmeldungen, Infos) ist **nicht** Teil von P9f2b, sondern
   ein eigenes Paket danach, das auf dem Muster des Minis-Verlaufs aufbaut.
 
-## 0b. Block 0 – Minis-Seiten neu aufteilen und Dialoge (User 20.11., vor Block 1)
+## 0b. Block 0 – Minis-Seiten neu aufteilen und Dialoge (Projektleitung 20.11., vor Block 1)
 
-User: Die Minis-Seiten sind „sehr verwirrend, wenn alles so untereinander ist“; kompakter, besser
+Projektleitung: Die Minis-Seiten sind „sehr verwirrend, wenn alles so untereinander ist“; kompakter, besser
 aufgeteilt, mehr Dialoge; Dialog-Inhalt muss in die Breite passen (Beispiel „Extra-Dienst eintragen“).
 Freigegebene Entwürfe (Brainstorm 20.11.): `docs/archiv/specs/2026-11-20-p9f2b-entwuerfe/`
 `leitung-heute-v2.html`, `familie-v1.html`, `dialog-v1.html` (Emojis dort sind Platzhalter für die
@@ -195,7 +195,7 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
   „Melden“ / „Abbrechen“. Danach beim Kind „Abschied gemeldet · wartet auf Bestätigung“ +
   „Zurückziehen“ (Erfolgs-Knopf).
 - Meldet das Kind mit eigenem Konto selbst, bekommen die Eltern sofort eine Glocke ohne Namen
-  (Entscheidung Block-3-Review, Frage an den User im Rundgang).
+  (Entscheidung Block-3-Review, Frage an die Projektleitung im Rundgang).
 
 ### 3.2 Leitung
 - „Bitte erledigen“, neue Art `abschied`: „Elias hört auf (ab 1. März)“ + Grund, Knöpfe „Bestätigen“
@@ -261,8 +261,8 @@ eigenen Icons). Die Blöcke 1–4 bauen ihre neuen Teile in diese Struktur ein (
 
 ## 5. Reihenfolge, Tests
 
-- Blöcke: 0 Seiten + Dialoge → 1 Gewand + Karte → 2 Ferien → 3 Abschied → 4 Verlauf; je Block ein Opus-Umsetzer (TDD),
-  Block-Review, Fix-Runde; am Ende Gesamt-Review, Nachkontrolle, Brave-Rundgang mit dem User.
+- Blöcke: 0 Seiten + Dialoge → 1 Gewand + Karte → 2 Ferien → 3 Abschied → 4 Verlauf; je Block ein Umsetzungsschritt (TDD),
+  Block-Review, Fix-Runde; am Ende Gesamt-Review, Nachkontrolle, Brave-Rundgang mit der Projektleitung.
 - Unit: Ferienwochen-Erkennung (Grenzen 3/4 Tage, Jahreswechsel), Reihenfolge (Sommerferien, nur eine
   Ferienwoche, ein Team, Wochen für alle, Gleichstand), Abschied-Folgen, Verlauf-Aufbau und Filter.
 - Komponenten: Karten, Dialoge (Abbrechen ändert nichts), Erfolgs-Knopf-Einsatz, Filter.

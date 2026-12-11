@@ -461,7 +461,7 @@ describe('Bedienzeile mit ⋯ (E-P9c2-3)', () => {
 		await menueOeffnen();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
-		expect(document.activeElement).toBe(menueKnopf().element());
+		await vi.waitFor(() => expect(document.activeElement).toBe(menueKnopf().element()));
 	});
 });
 

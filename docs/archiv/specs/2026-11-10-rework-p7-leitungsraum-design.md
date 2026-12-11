@@ -1,6 +1,6 @@
 # Rework 2.0, P7: Leitungsraum
 
-**Stand:** 10. November 2026 · **Grundlage:** Brief §6.2, §6.3, §7; Audit §9 (Phase 3, erste Seitengruppe); P5 (`aufgabenJetzt`). Brainstorming am 10.11. mit Mockups im Browser (`.superpowers/brainstorm/357-1794336590/`). Gewählt wurden Layout A „Arbeit links, Woche rechts“ und für die Aufgaben-Karte eine Mischung aus „Zahl + Pillen“ und „Als Nächstes daneben“. Der Projektinitiator hat ausdrücklich keine breite, platzraubende Liste gewünscht.
+**Stand:** 10. November 2026 · **Grundlage:** Brief §6.2, §6.3, §7; Audit §9 (Phase 3, erste Seitengruppe); P5 (`aufgabenJetzt`). Brainstorming am 10.11. mit Mockups im Browser (lokal, nicht im Repo). Gewählt wurden Layout A „Arbeit links, Woche rechts“ und für die Aufgaben-Karte eine Mischung aus „Zahl + Pillen“ und „Als Nächstes daneben“. Die Projektleitung hat ausdrücklich keine breite, platzraubende Liste gewünscht.
 
 ## 1. Ziel
 
@@ -36,7 +36,7 @@ Einspaltig in dieser Reihenfolge: Bitte erledigen (Zahl oben, Pillen darunter), 
 
 ## 4. Abgrenzung
 
-- Startseite (`routes/+page.svelte`), `BottomSheet`, `Landschaft` und `neuigkeiten` gehören zu P6 (Fable) und werden nicht angefasst. `aufgabenJetzt.svelte.ts` wird nicht geändert.
+- Startseite (`routes/+page.svelte`), `BottomSheet`, `Landschaft` und `neuigkeiten` gehören zu P6 und werden nicht angefasst. `aufgabenJetzt.svelte.ts` wird nicht geändert.
 - Andere Leitungsseiten (`/leitung/*`) bleiben unverändert.
 
 ## 5. Tests

@@ -5,7 +5,7 @@
 ## 1. Entscheidungen
 
 1. **Ein Paket mit schlanken Seiten.** Profilmenü, Footer und alle Zielseiten kommen in einem Paket. Neue Seiten ohne Backend sind laut E10 ein ehrlicher Aufbau mit Testversions-Hinweis.
-2. **Hilfe & Kinderschutz nur im Profilmenü und im Footer** (Entscheidung des Projektinitiators, abweichend von der Empfehlung). Das Herz in der Kopfleiste und der gelbe Punkt unten in der Seitenleiste entfallen. Begründung: Der Hub hat seinen eigenen Zweck und soll nicht wirken, als wären Hilfsangebote sein Hauptpunkt. Es reicht, wenn man sie findet. Die vorgemerkte Frage aus P2 ist damit erledigt.
+2. **Hilfe & Kinderschutz nur im Profilmenü und im Footer** (Entscheidung der Projektleitung, abweichend von der Empfehlung). Das Herz in der Kopfleiste und der gelbe Punkt unten in der Seitenleiste entfallen. Begründung: Der Hub hat seinen eigenen Zweck und soll nicht wirken, als wären Hilfsangebote sein Hauptpunkt. Es reicht, wenn man sie findet. Die vorgemerkte Frage aus P2 ist damit erledigt.
 3. **Kontowechsel der Testversion im Profilmenü**: Der Punkt „Ansicht wechseln (Testversion)“ öffnet einen Dialog mit der bisherigen Kontoliste (`RollenSchalter`). Im Echtbetrieb fällt der Punkt weg.
 4. **Footer unter jeder Seite**: eine schlanke, elegante und kompakte Zeile ganz unten, am PC wie am Handy, nach heutiger Best Practice.
 5. **Profilmenü am Handy als Bottom Sheet**, am PC als Dropdown unter dem Profilbild. Beides kommt aus einer Komponente.

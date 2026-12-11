@@ -26,3 +26,13 @@ describe('Lagerplatz: Farben je Tageszeit (Paket 3, 5.12.)', () => {
 		expect(lagerStil('nacht')).toContain('--l-zelt-tuer: #ffd98a');
 	});
 });
+
+describe('Lagerplatz im dunklen Modus', () => {
+	it('nimmt nachts die tiefe Palette, Zelttüren bleiben warm', () => {
+		const stil = lagerStil('nacht', true);
+		expect(stil).toContain('--l-zelt-tuer: #f2c46e');
+		expect(stil).not.toContain('--l-fern: #b4bedb');
+		// Tagsüber (nur mit fester Uhr möglich) bleibt alles wie im hellen Modus.
+		expect(lagerStil('vormittag', true)).toBe(lagerStil('vormittag'));
+	});
+});

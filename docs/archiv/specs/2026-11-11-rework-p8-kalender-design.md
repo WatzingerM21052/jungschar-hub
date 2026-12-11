@@ -1,6 +1,6 @@
 # Rework 2.0, P8: Kalender
 
-**Stand:** 11. November 2026 · **Grundlage:** Brief §8 und §7; Gesamt-Review [fable-review.md](../design-rework-2.0/fable-review.md) Befund B6 und Paket P8. Keine neuen fachlichen Entscheidungen, darum ohne Fragerunde.
+**Stand:** 11. November 2026 · **Grundlage:** Brief §8 und §7; Gesamt-Review Gesamt-Review (11.11.) Befund B6 und Paket P8. Keine neuen fachlichen Entscheidungen, darum ohne Fragerunde.
 
 ## 1. Ziel
 

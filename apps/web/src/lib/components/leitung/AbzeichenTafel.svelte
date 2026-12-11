@@ -69,8 +69,12 @@
 		const vorher = vergabe(k, a);
 		if (vorher) {
 			const datum = vorher.datum;
-			abzeichenEntfernen(k.id, a.id);
-			if (vergabe(k, a)) return;
+			if (!abzeichenEntfernen(k.id, a.id)) {
+				melden(
+					`„${titel}“ hat jemand anderes vergeben. Zurücknehmen kann es die Gruppenleitung von ${name(k)}.`
+				);
+				return;
+			}
 			melden(`„${titel}“ bei ${name(k)} zurückgenommen.`, {
 				rueckgaengig: () => abzeichenVergeben(a.id, [k.id], datum)
 			});

@@ -316,7 +316,9 @@ describe('Meine Wochen', () => {
 		// Review Block 0: die Rückfrage ist klein (in der E2E nicht erreichbar, s. minis-dialoge).
 		expect(frage.element().getAttribute('data-groesse')).toBe('klein');
 		await frage.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
+		await vi.waitFor(() =>
+			expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }])
+		);
 		await zeile.getByRole('button', { name: /^Passt: Jonas/ }).click();
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
 		expect(meldungen.liste.at(-1)!.text).toBe('Danke! Jonas ist dabei.');
@@ -436,7 +438,7 @@ describe('Meine Abwesenheiten', () => {
 		};
 		// Abbrechen: kein Zeitraum, Bestätigung bleibt.
 		await (await eintragen()).getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.zeitraeume).toEqual([]);
+		await vi.waitFor(() => expect(demo.zeitraeume).toEqual([]));
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
 		// Trotzdem eintragen.
 		await (await eintragen()).getByRole('button', { name: 'Trotzdem eintragen' }).click();
@@ -531,7 +533,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 		await chip.click();
 		await page.getByRole('button', { name: /^Abwesenheit .* löschen$/ }).click();
 		await dialog('Abwesenheit löschen?').getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.zeitraeume).toHaveLength(1);
+		await vi.waitFor(() => expect(demo.zeitraeume).toHaveLength(1));
 	});
 });
 
@@ -574,7 +576,7 @@ describe('Abschied (P9f2b §3)', () => {
 		await page.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
 		await page.getByRole('button', { name: 'Hört auf' }).click();
 		await dialog('Jonas hört auf').getByRole('button', { name: 'Abbrechen' }).click();
-		expect(demo.minisAbschiede).toEqual([]);
+		await vi.waitFor(() => expect(demo.minisAbschiede).toEqual([]));
 	});
 
 	it('Eigenes Konto: „Ich höre auf“', async () => {
@@ -1055,7 +1057,9 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 			)
 			.toBeVisible();
 		await frage.getByRole('button', { name: 'Abbrechen' }).click();
-		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
+		await vi.waitFor(() =>
+			expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }])
+		);
 		await karte.getByRole('button', { name: /^Geht nicht: Jonas/ }).click();
 		await frage.getByRole('button', { name: 'Absagen' }).click();
 		expect(x.meldungen).toEqual([]);
@@ -1629,8 +1633,9 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await d.getByRole('checkbox', { name: /^Testferien/ }).click();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(d).not.toBeInTheDocument();
+		// Die Meldung kommt erst nach dem Schließen des Dialogs, auf langsamen Rechnern verzögert.
+		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert. Danke!');
 		const m = meldungen.liste.at(-1)!;
-		expect(m.text).toBe('Gespeichert. Danke!');
 		await expect
 			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
 			.toHaveTextContent('1 Abwesenheit');

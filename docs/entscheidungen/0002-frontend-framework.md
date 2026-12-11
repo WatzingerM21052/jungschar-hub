@@ -2,7 +2,7 @@
 
 - **Status:** angenommen
 - **Datum:** 2026-10-13
-- **Entschieden von:** Projektinitiator
+- **Entschieden von:** Projektleitung
 - **Bezug:** Konzept Kap. 11, Entscheidung 0001
 
 ## Kontext

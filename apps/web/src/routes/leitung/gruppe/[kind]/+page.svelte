@@ -606,7 +606,7 @@
 								gruppe={gruppe?.name ??
 									(kind.gruppen.length ? gruppenName(kind.gruppen[0]) : 'ohne Gruppe')}
 								{alter}
-								entfernbar={eigeneGruppe && !ohneAbzeichen}
+								entfernbar={!ohneAbzeichen}
 							/>
 						</Abschnitt>
 

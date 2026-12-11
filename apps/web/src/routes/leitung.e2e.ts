@@ -68,8 +68,9 @@ test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Ar
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
 	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
-	// Vergangene Gottesdienste stehen unter „Termine“.
+	// Vergangene Gottesdienste stehen unter „Termine“ (Suche, weil die Liste je Seite 60 zeigt).
 	await page.getByText('Termine', { exact: true }).click();
+	await page.getByRole('searchbox', { name: 'Termine im Archiv durchsuchen' }).fill('Allerseelen');
 	await expect(page.getByText('Allerseelen').first()).toBeVisible();
 });
 
@@ -555,9 +556,9 @@ test('Termin-Details: nur selbst angelegte Termine lassen sich löschen, mit Rü
 });
 
 test('Termin-Details: Absagen markiert den Termin im Kalender', async ({ page }) => {
-	// Fix L5: selbst angelegter Termin mit festem Datum, bleibt bis 12.12.2026 „kommend“.
+	// Fix L5: selbst angelegter Termin in ein paar Tagen, bleibt damit „kommend“.
 	await direktAls(page, 'leitung', '/kalender');
-	await terminAnlegen(page, 'Laternenbasteln', '2026-12-10');
+	await terminAnlegen(page, 'Laternenbasteln', baldIso());
 	let detail = await terminOeffnen(page, 'Laternenbasteln');
 	await detail.getByRole('button', { name: 'Absagen' }).click();
 	await page
@@ -579,7 +580,7 @@ test('Termin-Details: Absagen markiert den Termin im Kalender', async ({ page })
 
 test('Termin-Details: Bearbeiten ändert den Termin, ohne seitliches Scrollen', async ({ page }) => {
 	await direktAls(page, 'leitung', '/kalender');
-	await terminAnlegen(page, 'Bastelstunde', '2026-12-11');
+	await terminAnlegen(page, 'Bastelstunde', baldIso());
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
 	);

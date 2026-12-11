@@ -20,6 +20,13 @@ import {
 const UNGELESEN = 'Benachrichtigungen, ungelesene vorhanden';
 
 /** Seit 30.11. ein Dialog im Leitungsraum (`/leitung?info`), die Seite /leitung/info gibt es nicht mehr. */
+/** Ein Datum in ein paar Tagen (ISO, Ortszeit): vergangene Termine lässt der Dialog nicht zu. */
+function baldIso(tage = 3) {
+	const d = new Date();
+	d.setDate(d.getDate() + tage);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 async function infoSchicken(page: Page, betreff: string) {
 	await page.goto('/leitung?info');
 	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
@@ -90,7 +97,7 @@ test('Terminabsage: Familie Berger sieht „fällt aus“, Katrin selbst nicht',
 	const neu = page.getByRole('dialog', { name: 'Neuer Termin' });
 	await neu.getByText('Eigener Termin').click();
 	await neu.getByLabel('Titel').fill('Glockenstunde');
-	await neu.getByLabel('Datum').fill('2026-12-11');
+	await neu.getByLabel('Datum').fill(baldIso());
 	await neu.getByLabel('Beginn').fill('16:00');
 	await neu.getByLabel('Ort', { exact: true }).fill('Pfarrheim');
 	await neu.getByRole('button', { name: 'Termin speichern' }).click();

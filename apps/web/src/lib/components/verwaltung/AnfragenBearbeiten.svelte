@@ -67,6 +67,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		aufloesungBestaetigen,
+		aufloesungWiederherstellen,
 		aufloesungZurueckziehen,
 		loeschanfrageAblehnen,
 		loeschanfrageBestaetigen,
@@ -259,7 +260,9 @@
 	}
 
 	function zurueckziehen(a: Aufloesungsanfrage) {
-		if (aufloesungZurueckziehen(a.id)) melden('Anfrage zurückgezogen.');
+		const kopie = $state.snapshot(a);
+		if (aufloesungZurueckziehen(a.id))
+			melden('Anfrage zurückgezogen.', { rueckgaengig: () => aufloesungWiederherstellen(kopie) });
 		else melden('Das war nicht möglich.');
 	}
 

@@ -1,6 +1,6 @@
 /**
  * Veröffentlichten Minis-Plan nachträglich ändern (P9f2c, Issue #145,
- * freigegeben 27.11.2026; Entwurf `.superpowers/sdd/…/plan-aendern.md`).
+ * freigegeben 27.11.2026).
  *
  * - Änderbar sind nur Wochen, die noch nicht begonnen haben. Laufende und
  *   vergangene bleiben für Verlauf und Zählung.

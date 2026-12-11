@@ -1,6 +1,6 @@
 # Rework 2.0, P9: Minis nach Dienstwochen – Entscheidungen der Fragerunde
 
-**Stand:** 14. November 2026 · **Grundlage:** Brief §12, Entscheidung E5 (audit.md §9), Gesamt-Review [fable-review.md](../design-rework-2.0/fable-review.md) Paket P9 und Frage F5. **Stand der Umsetzung:** Die reine Logik steht und ist getestet (`apps/web/src/lib/minis/dienstwochen.ts`, 19 Tests). **Die Oberfläche und der Umbau der Testdaten fehlen noch** (§4). Diese Datei hält die Antworten des Projektinitiators fest.
+**Stand:** 14. November 2026 · **Grundlage:** Brief §12, Entscheidung E5 (audit.md §9), Gesamt-Review Gesamt-Review (11.11.) Paket P9 und Frage F5. **Stand der Umsetzung:** Die reine Logik steht und ist getestet (`apps/web/src/lib/minis/dienstwochen.ts`, 19 Tests). **Die Oberfläche und der Umbau der Testdaten fehlen noch** (§4). Diese Datei hält die Antworten der Projektleitung fest.
 
 ## 1. Entscheidungen (13./14.11.2026)
 
@@ -12,7 +12,7 @@
 | E-P9-4 | Was gilt, wenn sich die Regeln nicht alle erfüllen lassen? | **Hinweis, die Leitung entscheidet:** Der Vorschlag markiert die Woche klar („kein Obermini“, „nur 4 Minis“ …), die Minis-Verantwortlichen stellen von Hand um oder veröffentlichen trotzdem. Geschwister werden nie stillschweigend getrennt. **Zahlen:** je Woche **mindestens 5** Minis, mehr, wenn es die Gesamtzahl zulässt, gleichmäßig verteilt. **Oberminis sind in den 5 enthalten**, je Woche mindestens einer, bestenfalls ein bis zwei; gibt es mehr Oberminis, dürfen es mehr sein, ebenfalls gleichmäßig verteilt. |
 | E-P9-5 | Wie erfährt der Generator von Verhinderungen? | **Familien tragen Zeiträume ein, jederzeit:** Minis bzw. Eltern tragen Zeiträume ein, in denen sie nicht können (von–bis, ohne Grund); die Minis-Verantwortlichen können das für jeden Mini ebenfalls. Der Generator teilt in diesen Wochen nicht ein. **Trifft ein neuer Zeitraum einen schon veröffentlichten Dienst, entsteht automatisch die Meldung „braucht Ersatz“** für die betroffenen Gottesdienste (wie „Ich kann nicht“). |
 
-**Zusatz des Projektinitiators:** Alles soll professionell wirken: gutes Design, klare Struktur, Dialoge und Bestätigungsdialoge an den richtigen Stellen.
+**Zusatz der Projektleitung:** Alles soll professionell wirken: gutes Design, klare Struktur, Dialoge und Bestätigungsdialoge an den richtigen Stellen.
 
 ## 2. Was daraus für die Umsetzung folgt
 
@@ -31,7 +31,7 @@
 | E-P9-8 | Wie verteilt der Vorschlag, wenn die Gesamtzahl nicht aufgeht? | **Wochen zu 5, der Rest der Reihe nach als Sechste.** Geschwister bleiben zusammen, auch wenn eine Woche dadurch größer wird. |
 | E-P9-9 | Zählt eine übernommene Vertretung für den nächsten Vorschlag? | **Nein, es zählen nur Dienstwochen.** Die Verantwortlichen gleichen von Hand aus. |
 
-## 4. Der bisherige Papierplan (Foto des Projektinitiators, 14.11.2026)
+## 4. Der bisherige Papierplan (Foto der Projektleitung, 14.11.2026)
 
 Das Foto „Mini-Plan Oktober bis Dezember 2026“ wurde angesehen, hier beschrieben und danach gelöscht. **Es enthielt echte Namen; sie stehen bewusst nicht in dieser Datei.**
 
