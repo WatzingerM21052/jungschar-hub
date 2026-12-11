@@ -53,6 +53,9 @@ function gruppeTeil(e: ProtokollEintrag, gruppenName: (id: string) => string): s
  */
 export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => string): string {
 	const gruppe = (e: ProtokollEintrag) => gruppeTeil(e, gruppenName);
+	/** „ in die Gruppe Adler“ u. ä., wenn der Eintrag eine Gruppe nennt (ältere Einträge: leer). */
+	const inGruppe = (e: ProtokollEintrag, vor: string) =>
+		e.gruppeId || e.gruppeName ? `${vor} ${gruppe(e)}` : '';
 	const saetze: Record<ProtokollAktion, (e: ProtokollEintrag) => string> = {
 		'notfallkarte-geoeffnet': (e) => `hat die Notfallkarte von ${kindTeil(e, 'dativ')} geöffnet.`,
 		'abzeichen-vergeben': (e) => `hat ${kindTeil(e, 'dativ')} ein Abzeichen vergeben.`,
@@ -68,15 +71,25 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'gruppencode-erstellt': (e) => `hat einen Gruppen-Code für die Gruppe ${gruppe(e)} erstellt.`,
 		'anmeldung-bestaetigt': (e) => `hat die Anmeldung von ${kindTeil(e, 'dativ')} bestätigt.`,
 		'anmeldung-abgelehnt': (e) => `hat eine Anmeldung für die Gruppe ${gruppe(e)} abgelehnt.`,
-		'wechsel-vorgeschlagen': (e) => `hat einen Gruppenwechsel für ${kindTeil(e)} vorgeschlagen.`,
-		'wechsel-angenommen': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} angenommen.`,
-		'wechsel-abgelehnt': (e) => `hat den Gruppenwechsel von ${kindTeil(e, 'dativ')} abgelehnt.`,
+		'wechsel-vorgeschlagen': (e) =>
+			`hat einen Gruppenwechsel für ${kindTeil(e)}${inGruppe(e, ' in die Gruppe')} vorgeschlagen.`,
+		'wechsel-angenommen': (e) =>
+			`hat den Gruppenwechsel von ${kindTeil(e, 'dativ')}${inGruppe(e, ' in die Gruppe')} angenommen.`,
+		'wechsel-abgelehnt': (e) =>
+			`hat den Gruppenwechsel von ${kindTeil(e, 'dativ')}${inGruppe(e, ' in die Gruppe')} abgelehnt.`,
 		'wechsel-zurueckgezogen': (e) =>
-			`hat den vorgeschlagenen Gruppenwechsel von ${kindTeil(e, 'dativ')} zurückgezogen.`,
-		'aus-gruppe-genommen': (e) => `hat ${kindTeil(e)} aus der Gruppe genommen.`,
-		'nicht-mehr-dabei': (e) => `hat ${kindTeil(e)} als nicht mehr dabei gemeldet.`,
-		'gruppe-bearbeitet': (e) => `hat die Gruppe ${gruppe(e)} bearbeitet.`,
-		'kind-zugeordnet': (e) => `hat ${kindTeil(e)} einer Gruppe zugeordnet.`,
+			`hat den vorgeschlagenen Gruppenwechsel von ${kindTeil(e, 'dativ')}${inGruppe(e, ' in die Gruppe')} zurückgezogen.`,
+		'aus-gruppe-genommen': (e) => `hat ${kindTeil(e)} aus der Gruppe${inGruppe(e, '')} genommen.`,
+		'nicht-mehr-dabei': (e) =>
+			`hat ${kindTeil(e)}${inGruppe(e, ' in der Gruppe')} als nicht mehr dabei gemeldet.`,
+		'gruppe-bearbeitet': (e) =>
+			e.gruppeNameVorher
+				? `hat die Gruppe ${e.gruppeNameVorher} in ${gruppe(e)} umbenannt.`
+				: `hat die Gruppe ${gruppe(e)} bearbeitet.`,
+		'kind-zugeordnet': (e) =>
+			e.gruppeId
+				? `hat ${kindTeil(e)} der Gruppe ${gruppe(e)} zugeordnet.`
+				: `hat ${kindTeil(e)} einer Gruppe zugeordnet.`,
 		'kind-bearbeitet': (e) => `hat die Daten von ${kindTeil(e, 'dativ')} bearbeitet.`,
 		'einwilligung-erteilt': (e) => `hat eine Einwilligung für ${kindTeil(e)} erteilt.`,
 		'einwilligung-widerrufen': (e) => `hat eine Einwilligung für ${kindTeil(e)} widerrufen.`,

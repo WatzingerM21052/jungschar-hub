@@ -1406,15 +1406,34 @@ describe('Gruppe verwalten (Paket 3): Gruppe bearbeiten', () => {
 		expect(eintrag).toMatchObject({
 			aktion: 'gruppe-bearbeitet',
 			gruppeId: 'adler',
-			// `gruppeBearbeiten` protokolliert NACH der Umbenennung, der
-			// Gruppennamen-Schnappschuss zeigt daher schon den neuen Namen.
-			gruppeName: 'Falken'
+			// `gruppeBearbeiten` protokolliert NACH der Umbenennung: der
+			// Schnappschuss zeigt den neuen Namen, `gruppeNameVorher` den alten.
+			gruppeName: 'Falken',
+			gruppeNameVorher: 'Adler'
 		});
 		// Nie der Inhalt: ein reiner Gruppen-Eintrag ohne Kind hat keinen Namen/Kind-Schnappschuss,
-		// nur den Gruppennamen-Schnappschuss (Paket 6, Fix-Runde 1).
+		// nur die Gruppennamen (Paket 6, Fix-Runde 1; alter Name seit 11.12.).
 		expect(Object.keys(eintrag).sort()).toEqual(
-			['aktion', 'gruppeId', 'gruppeName', 'id', 'wer', 'werName', 'zeit'].sort()
+			[
+				'aktion',
+				'gruppeId',
+				'gruppeName',
+				'gruppeNameVorher',
+				'id',
+				'wer',
+				'werName',
+				'zeit'
+			].sort()
 		);
+	});
+
+	it('ohne neuen Namen kein alter Name im Protokoll', () => {
+		expect(gruppeBearbeiten('adler', { name: 'Adler', alterVon: 10, alterBis: 14 })).toBe(true);
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'gruppe-bearbeitet',
+			gruppeName: 'Adler'
+		});
+		expect(demo.protokoll.at(-1)!.gruppeNameVorher).toBeUndefined();
 	});
 
 	it('ein leeres Symbol entfernt es', () => {

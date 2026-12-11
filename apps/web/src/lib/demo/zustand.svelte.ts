@@ -395,6 +395,7 @@ export function protokollieren(
 		abzeichenId?: string;
 		gruppeId?: string;
 		zielPersonId?: string;
+		gruppeNameVorher?: string;
 	} = {},
 	optionen: { alsSystem?: boolean } = {}
 ): void {
@@ -1706,11 +1707,15 @@ export function gruppeBearbeiten(gruppeId: string, eingabe: GruppeBearbeitenEing
 		gruppe.alterBis === alterBis
 	)
 		return true;
+	const vorher = gruppe.name;
 	gruppe.name = name;
 	gruppe.symbol = symbol;
 	gruppe.alterVon = alterVon;
 	gruppe.alterBis = alterBis;
-	protokollieren('gruppe-bearbeitet', { gruppeId });
+	protokollieren('gruppe-bearbeitet', {
+		gruppeId,
+		...(vorher !== name ? { gruppeNameVorher: vorher } : {})
+	});
 	return true;
 }
 

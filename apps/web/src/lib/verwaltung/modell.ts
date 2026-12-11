@@ -548,6 +548,11 @@ export type ProtokollEintrag = {
 	 * später gelöscht wird (z. B. `gruppe-geloescht`, `aufloesung-bestaetigt`).
 	 */
 	gruppeName?: string;
+	/**
+	 * Nur bei `gruppe-bearbeitet`, wenn der Name geändert wurde: der Name davor
+	 * (Schnappschuss). Dann heißt der Satz „… die Gruppe Füchse in Adler umbenannt.“
+	 */
+	gruppeNameVorher?: string;
 	/** Bei Einträgen zu einer anderen Person (z. B. GL ernannt), Spez. §6. */
 	zielPersonId?: string;
 	/** Name der Zielperson zu diesem Zeitpunkt (Schnappschuss, wenn zielPersonId angegeben). */
