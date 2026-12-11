@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 12. Dezember 2026 · `main` = live (#191).
+**Stand:** 11. Dezember 2026 · `main` = live (#192).
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -16,7 +16,8 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 - **6.–8.12.:** Familienseiten, Designs-Werkstatt mit 14 Bereichen, Themes-Editor mit neun Themes, eigene Welt und Szenen je Theme, Fußzeilen-Kulisse, Hell/Dunkel mit Nachtfassung und Kontrast-Scan ([Verlauf](archiv/verlauf/designs-themes-dunkel.md)).
 - **8.–11.12. (#191):** Alles entfernbar (Abzeichen, Gruppe, Auflösungsanfrage), Review-Reste, Dunkelmodus am Handy, Spielesammlung mit Varianten und 124 Spielen, Repository-Auftritt (README, Sicherheitsrichtlinie, Mitwirken, Verhaltenskodex, COPYRIGHT, TRADEMARKS), Speicherentscheidung D1/R2 mit Backblaze B2 als Ausweichlösung, datumsunabhängige Tests.
-- **12.12.:** Dokumentation nach Themen geordnet (ein Dokument je Thema), Dienstleister und Datenflüsse in [datenschutz.md](datenschutz.md), Vorlagen für Issues, Pull Requests und Discussions.
+- **11.12. (#192):** Dokumentation nach Themen geordnet (ein Dokument je Thema), Dienstleister und Datenflüsse in [datenschutz.md](datenschutz.md), Vorlagen für Issues, Pull Requests und Discussions. Discussions sind eingeschaltet, #145 und #146 geschlossen.
+- **11.12.:** Die Demo-Uhr läuft nach dem 12.12. in einem Kreis von 8 Wochen durch die Testdaten weiter, mit dem echten Wochentag (`demoStichtag`). Startseite, Fundbüro und Abenteuer-Pass nutzen sie jetzt auch. Probelauf an einem beliebigen Tag: `E2E_DATUM=2027-03-01 npx playwright test`. Das Protokoll nennt bei Umbenennungen den alten und den neuen Namen und bei Gruppenwechseln, Zuordnen, Herausnehmen und „nicht mehr dabei“ die Gruppe. Lizenzangaben nachgeschärft (AGPL § 7 lit. e in TRADEMARKS, Schriftarten in COPYRIGHT, `license` in allen `package.json`).
 
 ## Als Nächstes (die Projektleitung wählt)
 
@@ -28,11 +29,12 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Offene Fragen an die Projektleitung
 
-- TRADEMARKS.md und COPYRIGHT gegenlesen (Entwurf vom 11.12.).
-- Issues #145 und #146 (Minis-Runden) schließen? Bis auf die OÖ-Ferien 2027/28 erledigt.
-- GitHub Discussions einschalten? Die Vorlagen für Ideen und Fragen liegen bereit (`.github/DISCUSSION_TEMPLATE/`).
-- Die drei Design-Dokumente (Designbrief, Designbild, Art Direction) zu einem zusammenführen oder als Ordner `docs/design/` lassen?
-- Protokoll „Gruppe bearbeitet“: Nach einer Umbenennung steht der neue Name, bei Löschungen der alte. Lieber „Gruppe Füchse in Adler umbenannt“?
+- Das Jungschar-Zeichen (`apps/web/src/lib/assets/jungschar-zeichen.png`) liegt im öffentlichen Repository, die Erlaubnis der KJS ist aber noch offen (E8). Bis dahin drinlassen oder durch ein eigenes Zeichen ersetzen?
+- Protokoll, weitere Lücken: Bei „Abzeichen vergeben/abgenommen“ steht nicht, welches Abzeichen, bei „Namen in der Küchenübersicht angesehen“ nicht, für welche Aktion, bei „Stufe/Rechte geändert“ nicht, von was auf was. Ergänzen? (Alles ohne Daten der Kinder.)
+
+## Jährlich
+
+- **OÖ-Ferien:** Die App rechnet sie nach dem Schulzeitgesetz selbst aus. Sobald das BMB das neue Schuljahr veröffentlicht (für 2027/28 noch nicht, Stand 11.12.2026), in `apps/web` `npm run ferien:abgleich` laufen lassen; bei einer Abweichung `ooeFerienImSchuljahr` anpassen.
 
 ## Weitere Bausteine
 
