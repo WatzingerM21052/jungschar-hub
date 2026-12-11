@@ -208,7 +208,7 @@
 
 {#snippet kopf(mitKindern: boolean)}
 	<header class="kopf">
-		<span class="datum">{formatDatumLang(new Date())}</span>
+		<span class="datum">{formatDatumLang(jetzt)}</span>
 		<h1>Hallo, {konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].name}</h1>
 		<!-- Auf eigener Fläche, damit die Beschriftung auch vor den Hügeln lesbar bleibt. -->
 		{#if mitKindern}<div class="kinder"><KindAuswahl /></div>{/if}

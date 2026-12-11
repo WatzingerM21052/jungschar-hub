@@ -5,6 +5,13 @@ import type { Ansicht } from '#lib/demo/konten.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
 
 /**
+ * Probelauf an einem anderen Tag: `E2E_DATUM=2027-03-01 npx playwright test`
+ * stellt die Uhr im Browser (und in `baldIso`) auf diesen Tag, 10 Uhr. So lässt
+ * sich prüfen, ob die Demo nach dem Ende der Testdaten weiterläuft.
+ */
+const E2E_DATUM = process.env.E2E_DATUM;
+
+/**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil
  * angemeldet (wie vor Paket 1b). So setzt `page.goto` die Rolle wie bisher
  * auf Elternteil zurück. Das gilt für jeden Dokument-Laden, auch `page.reload()` —
@@ -14,6 +21,7 @@ import { demoStichtag } from '#lib/demo/termine.ts';
  */
 export const test = basis.extend({
 	page: async ({ page }, nutzen) => {
+		if (E2E_DATUM) await page.clock.setFixedTime(new Date(`${E2E_DATUM}T10:00:00`));
 		await page.addInitScript(
 			([k]) => sessionStorage.setItem(k, JSON.stringify('eltern')),
 			[ANMELDUNG_SCHLUESSEL]
@@ -234,7 +242,7 @@ export async function alleSachenZeigen(page: Page) {
  * die Demo-Uhr zurück (`demoStichtag`), darum nie vom echten Datum rechnen.
  */
 export function baldIso(tage = 3): string {
-	const d = new Date();
+	const d = E2E_DATUM ? new Date(`${E2E_DATUM}T10:00:00`) : new Date();
 	const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	const [j, m, t] = demoStichtag(heute).split('-').map(Number);
 	const z = new Date(j, m - 1, t + tage);

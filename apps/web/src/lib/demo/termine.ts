@@ -286,12 +286,29 @@ export const termine: KalenderTermin[] = [
 	messe('m-0110', '2027-01-10T09:30', 'Pfarrgottesdienst')
 ];
 
+/** Die Testdaten tragen die Stichtage vom 13.10. bis 12.12.2026 (R6). */
+export const DEMO_ERSTER_STICHTAG = '2026-10-13';
+export const DEMO_LETZTER_STICHTAG = '2026-12-12';
+/** Länge des Kreislaufs nach dem Ende der Testdaten: 8 ganze Wochen. */
+const DEMO_KREIS_TAGE = 56;
+
+const utcTag = (tag: string) => {
+	const [j, m, t] = tag.split('-').map(Number);
+	return Date.UTC(j, m - 1, t);
+};
+
 /**
  * Stichtag für die Testversion: Liegt das echte Datum nach den Testdaten,
- * wird der 13. Oktober 2026 verwendet, damit die Demo nie leer ist.
+ * läuft die Demo in einem Kreis von 8 Wochen ab dem 13. Oktober 2026 weiter.
+ * So bleibt der Stichtag immer in den Testdaten (alle Stichtage sind getestet),
+ * der Wochentag stimmt mit dem echten überein, und die Demo wechselt täglich
+ * wie im Echtbetrieb, statt auf einem Tag stehen zu bleiben.
  */
 export function demoStichtag(echt: string): string {
-	return echt > '2026-12-12' ? '2026-10-13' : echt;
+	if (echt <= DEMO_LETZTER_STICHTAG) return echt;
+	const tage = Math.round((utcTag(echt) - utcTag(DEMO_ERSTER_STICHTAG)) / 86_400_000);
+	const z = new Date(utcTag(DEMO_ERSTER_STICHTAG) + (tage % DEMO_KREIS_TAGE) * 86_400_000);
+	return z.toISOString().slice(0, 10);
 }
 
 /**

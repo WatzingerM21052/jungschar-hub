@@ -5,6 +5,7 @@
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
 	import { eingetragenSeit, familie, seitFuer } from '#lib/demo/familie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -46,7 +47,7 @@
 		return dabeiSeitVon(
 			eingetragenSeit(kindId),
 			liste.map((a) => a.datum),
-			tagSchluessel(new Date())
+			demoStichtag(tagSchluessel(new Date()))
 		);
 	}
 
@@ -107,7 +108,7 @@
 					angaben={seitFuer(
 						kind.id,
 						abzeichen.map((a) => a.datum),
-						tagSchluessel(new Date())
+						demoStichtag(tagSchluessel(new Date()))
 					)}
 					{abzeichen}
 				/>
