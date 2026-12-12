@@ -336,6 +336,11 @@ export const DESIGNS = {
 				id: 'sternbild',
 				name: 'Sternenhimmel',
 				text: 'Jedes Abzeichen ein Stern, jedes Jungscharjahr ein Sternbild am Nachthimmel.'
+			},
+			{
+				id: 'rucksack',
+				name: 'Lager-Rucksack',
+				text: 'Ein Rucksack mit Stoffklappe, die Aufnäher vorne aufgenäht, mit Namensband.'
 			}
 		]
 	}

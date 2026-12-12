@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
 import PassAlbum from './PassAlbum.svelte';
 import PassReisepass from './PassReisepass.svelte';
+import PassRucksack from './PassRucksack.svelte';
 import PassSternbild from './PassSternbild.svelte';
 import PassWanderkarte from './PassWanderkarte.svelte';
 import PassHeft from './PassHeft.svelte';
@@ -103,6 +104,14 @@ const ANSICHTEN: Ansicht[] = [
 		plaetze: 'button.stern',
 		proBlatt: 8,
 		antippen: true
+	},
+	{
+		name: 'Lager-Rucksack',
+		komponente: PassRucksack,
+		titel: /Jonas’ Rucksack/,
+		plaetze: 'button.fleck',
+		proBlatt: 8,
+		antippen: true
 	}
 ];
 
@@ -138,9 +147,15 @@ for (const a of ANSICHTEN) {
 		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
 		if (
 			a.antippen &&
-			!['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte', 'Reisepass', 'Sternenhimmel'].includes(
-				a.name
-			)
+			![
+				'Heft',
+				'Aufnähertuch',
+				'Album',
+				'Wanderkarte',
+				'Reisepass',
+				'Sternenhimmel',
+				'Lager-Rucksack'
+			].includes(a.name)
 		) {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
@@ -208,7 +223,15 @@ for (const a of ANSICHTEN) {
 	});
 }
 
-for (const name of ['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte', 'Reisepass', 'Sternenhimmel']) {
+for (const name of [
+	'Heft',
+	'Aufnähertuch',
+	'Album',
+	'Wanderkarte',
+	'Reisepass',
+	'Sternenhimmel',
+	'Lager-Rucksack'
+]) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
 		zeigen(
 			ANSICHTEN.find((x) => x.name === name)!,

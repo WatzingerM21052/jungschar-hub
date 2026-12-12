@@ -1394,6 +1394,31 @@
 			fill="#0d1d36"
 			d="M20 166 C90 150 170 162 240 152 S290 150 300 156 V172 Q300 186 286 186 H34 Q20 186 20 172Z"
 		/>
+	{:else if schluessel === 'pass:rucksack'}
+		<!-- Lager-Rucksack: Stoffklappe, Riemen, Aufnäher vorne -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#8fbf86" d="M0 150 C80 138 160 150 240 142 S300 140 320 144 V200 H0Z" />
+		<rect fill="#44593a" x="76" y="70" width="22" height="100" rx="10" />
+		<rect fill="#44593a" x="222" y="70" width="22" height="100" rx="10" />
+		<path fill="none" stroke="#44593a" stroke-width="7" d="M144 26 q16 -16 32 0" />
+		<path
+			fill="#5e7a4a"
+			d="M92 70 Q92 24 160 24 Q228 24 228 70 V172 Q228 182 218 182 H102 Q92 182 92 172Z"
+		/>
+		<path
+			fill="#3f5634"
+			d="M92 70 Q92 24 160 24 Q228 24 228 70 V78 Q228 90 214 90 H106 Q92 90 92 78Z"
+		/>
+		<rect fill="#f4ead2" x="128" y="44" width="64" height="22" rx="4" />
+		<rect fill="#8a5a2e" x="108" y="56" width="10" height="46" rx="2" />
+		<rect fill="#8a5a2e" x="202" y="56" width="10" height="46" rx="2" />
+		{#each [124, 160, 196] as x, i (x)}
+			<g class="auf" style="--i:{i}">
+				<circle class={['gruen', 'ocker', 'akzent'][i]} cx={x} cy="122" r="12" />
+				<rect fill="#f4ead2" x={x - 13} y="140" width="26" height="8" rx="1" />
+			</g>
+		{/each}
+		<rect fill="#d06c32" x="104" y="176" width="112" height="16" rx="8" />
 	{:else}
 		<rect class="grund ersatz" width="320" height="200" />
 		{@render zeile(40, 60, 240, true, 12)}

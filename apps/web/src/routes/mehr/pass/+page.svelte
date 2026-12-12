@@ -2,6 +2,7 @@
 	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
 	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
+	import PassRucksack from '#lib/components/pass/PassRucksack.svelte';
 	import PassSternbild from '#lib/components/pass/PassSternbild.svelte';
 	import PassTuch from '#lib/components/pass/PassTuch.svelte';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
@@ -131,6 +132,8 @@
 						<PassReisepass {...daten} />
 					{:else if ansicht === 'sternbild'}
 						<PassSternbild {...daten} />
+					{:else if ansicht === 'rucksack'}
+						<PassRucksack {...daten} />
 					{:else if ansicht === 'album'}
 						<PassAlbum {...daten} />
 					{:else}
@@ -173,7 +176,8 @@
 	.welt .buehne.album,
 	.welt .buehne.karte,
 	.welt .buehne.reisepass,
-	.welt .buehne.sternbild {
+	.welt .buehne.sternbild,
+	.welt .buehne.rucksack {
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
 	}
