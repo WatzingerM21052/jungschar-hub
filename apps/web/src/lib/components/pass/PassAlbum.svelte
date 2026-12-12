@@ -132,7 +132,9 @@
 						</span>
 						<span class="text">
 							<strong>noch frei</strong>
-							<span class="satz">Hier kommt die nächste Erinnerung hin.</span>
+							<span class="satz"
+								>Hier kommt die {abzeichen.length ? 'nächste' : 'erste'} Erinnerung hin.</span
+							>
 						</span>
 					</li>
 				{/if}

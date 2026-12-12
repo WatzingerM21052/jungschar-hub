@@ -136,12 +136,12 @@ for (const a of ANSICHTEN) {
 			expect(text()).toContain('Tierpark, neu');
 		});
 
-		it('5 000 Abzeichen: nur ein Blatt im DOM, Wegweiser mit Jahr, Blatt und Suche', async () => {
-			zeigen(a, viele(5000));
+		it('viele Abzeichen (200, die Aufteilung ist bis 100 000 getestet): nur ein Blatt im DOM, Wegweiser mit Jahr, Blatt und Suche', async () => {
+			zeigen(a, viele(200));
 			const wege = page.getByRole('navigation', { name: 'Im Pass von Jonas’ blättern' });
 			await expect.element(wege).toBeVisible();
 			expect(document.querySelectorAll(a.plaetze).length).toBeLessThanOrEqual(a.proBlatt);
-			expect(text()).not.toMatch(/5\.?000/);
+			expect(text()).not.toMatch(/200/);
 			// Jahr wählen springt aufs erste Blatt dieses Jahres.
 			const vorher = namen(a);
 			const jahr = wege.getByRole('combobox', { name: 'Jungscharjahr' });
@@ -149,9 +149,9 @@ for (const a of ANSICHTEN) {
 			await expect.poll(() => namen(a)).not.toEqual(vorher);
 			expect((jahr.element() as HTMLSelectElement).value).toBe('2021');
 			// Suche springt zum Blatt des Abzeichens.
-			await wege.getByRole('combobox', { name: /Abzeichen suchen/ }).fill('Erlebnis 1234 ');
-			await page.getByRole('option', { name: /^Erlebnis 1234 · / }).click();
-			await expect.poll(() => namen(a)).toContain('Erlebnis 1234');
+			await wege.getByRole('combobox', { name: /Abzeichen suchen/ }).fill('Erlebnis 123 ');
+			await page.getByRole('option', { name: /^Erlebnis 123 · / }).click();
+			await expect.poll(() => namen(a)).toContain('Erlebnis 123');
 			expect(document.querySelectorAll(a.plaetze).length).toBeLessThanOrEqual(a.proBlatt);
 		});
 	});
