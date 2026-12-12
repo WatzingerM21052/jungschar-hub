@@ -1,7 +1,8 @@
 /*
  * Lebendiger Abenteuer-Pass (User 12.12.): fallende Jahreszeit und
- * Umblättern mit Eselsohr. Standard aus, weil es auf Dauer nerven kann; in den
- * Einstellungen (Darstellung) einschaltbar. Gilt für dieses Gerät. Bei
+ * Umblättern mit Eselsohr. Standard aus, weil es auf Dauer nerven kann; in der
+ * Design-Werkstatt bei der Variante „Pass-Heft“ einschaltbar. Aus heißt: nichts
+ * fällt und nichts liegt herum. Gilt für dieses Gerät. Bei
  * „Bewegung reduzieren“ im System bleibt es trotzdem still.
  */
 export const BEWEGUNG_SCHLUESSEL = 'jh.pass.bewegung';

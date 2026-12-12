@@ -22,7 +22,7 @@ describe('Einstellungen ohne Fotos (Spez. D2 §3, Struktur-Audit Nr. 3)', () => 
 		render(Einstellungen);
 		await expect.element(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
 		expect(page.getByRole('link', { name: /Fotos von/ }).elements()).toHaveLength(0);
-		expect(page.getByRole('switch').elements()).toHaveLength(5); // Push, Gruppenstunden, zwei für Minis, lebendiger Pass
+		expect(page.getByRole('switch').elements()).toHaveLength(4); // Push, Gruppenstunden, zwei für Minis
 		expect(document.body.textContent).not.toContain('Darf fotografiert werden');
 	});
 });
@@ -72,7 +72,7 @@ describe('Erinnerungen an Mini-Dienste (P9e)', () => {
 		await expect
 			.element(page.getByRole('switch', { name: /Gruppenstunden: am Vortag/ }))
 			.toBeVisible();
-		expect(page.getByRole('switch').elements()).toHaveLength(3); // Push, Gruppenstunden, lebendiger Pass
+		expect(page.getByRole('switch').elements()).toHaveLength(2);
 	});
 });
 

@@ -18,8 +18,8 @@
 	 * einmal und endet in Ruhe (keine Endlos-Animation); bei reduzierter
 	 * Bewegung liegt alles sofort da. Dekorativ, fängt keine Klicks.
 	 */
-	/** `bewegt`: Einstellung „Lebendiger Abenteuer-Pass“; aus heißt, alles liegt schon da. */
-	let { zeit, bewegt = false }: { zeit: Jahreszeit; bewegt?: boolean } = $props();
+	/** Nur angelegt, wenn „Animationen im Pass-Heft“ an ist (Design-Werkstatt). */
+	let { zeit }: { zeit: Jahreszeit } = $props();
 
 	type Teil = { x: number; y: number; groesse: number; dreh: number; farbe: number; z: number };
 
@@ -89,7 +89,7 @@
 		const art = zeit;
 		const el = rahmen;
 		if (!el) return;
-		if (!bewegt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const kasten = el.getBoundingClientRect();
 		const laeufe: Animation[] = [];
 		const r = zufall(SAAT[art] + 101);
@@ -349,7 +349,7 @@
 		top: calc(100% - 104px);
 		width: 78px;
 	}
-	/* Ohne Bewegung liegt im Winter kein Schnee auf dem Papier, nur Schneemann und Iglu. */
+	/* Bei reduzierter Bewegung liegt im Winter kein Schnee auf dem Papier, nur Schneemann und Iglu. */
 	.fallendes.winter .teil {
 		opacity: 0;
 	}

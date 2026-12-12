@@ -199,7 +199,7 @@
 		<!-- Stimmung der Jahreszeit hinter dem Heft: ein Hauch Farbe. -->
 		<div class={['stimmung', blattZeit]} aria-hidden="true"></div>
 		<div class="brett">
-			<PassFallendes zeit={blattZeit} bewegt={passBewegung()} />
+			{#if passBewegung()}<PassFallendes zeit={blattZeit} />{/if}
 			<div class="leiste">
 				<PassWege
 					{blaetter}

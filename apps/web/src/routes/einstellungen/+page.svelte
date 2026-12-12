@@ -12,7 +12,6 @@
 	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
 	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
 	import { MODI, MODUS_NAME, modus, modusSetzen } from '#lib/darstellung/modus.svelte.ts';
-	import { passBewegung, passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -118,14 +117,6 @@
 					bind:wert={() => modus(), (m) => modusSetzen(m)}
 				/>
 			</div>
-		</div>
-		<div class="karte">
-			<Schalter
-				id="pass-bewegung"
-				label="Lebendiger Abenteuer-Pass"
-				beschreibung="Blätter, Blüten oder Schnee wehen herab, Seiten blättern sich um"
-				bind:an={() => passBewegung(), (v) => passBewegungSetzen(v)}
-			/>
 		</div>
 		<ThemeWerkstatt bind:offen={themesOffen} />
 	</section>

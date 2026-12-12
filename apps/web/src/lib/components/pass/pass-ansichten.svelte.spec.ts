@@ -222,11 +222,14 @@ describe('Abenteuer-Pass: Heft', () => {
 			expect(an.effect?.getTiming().iterations).not.toBe(Infinity);
 	});
 
-	it('lebendiger Pass (Einstellung, Standard aus): Blatt wendet sich einmal und räumt sich weg', async () => {
+	it('Animationen (Design-Werkstatt, Standard aus): aus liegt nichts herum, an wendet sich das Blatt einmal', async () => {
 		await page.viewport(1280, 900);
+		zeigen(ANSICHTEN[0], abzeichen);
+		await expect.element(page.getByText('Jungschar seit')).toBeVisible();
+		expect(document.querySelector('.fallendes')).toBeNull();
 		passBewegungSetzen(true);
 		try {
-			zeigen(ANSICHTEN[0], abzeichen);
+			await expect.poll(() => document.querySelector('.fallendes')).not.toBeNull();
 			const zeichen = page.getByRole('group', { name: 'Jungscharjahr aufschlagen' });
 			await zeichen.getByRole('button', { name: /2025\/26/ }).click();
 			await expect.poll(() => document.querySelector('.blattwende')).not.toBeNull();
