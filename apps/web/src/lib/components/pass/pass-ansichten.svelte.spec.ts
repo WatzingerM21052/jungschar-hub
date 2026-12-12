@@ -105,7 +105,8 @@ for (const a of ANSICHTEN) {
 			expect(namen(a)).toEqual(['Sternsingen', '1. Lager']);
 		});
 
-		if (a.antippen && a.name !== 'Heft') {
+		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
+		if (a.antippen && !['Heft', 'Aufnähertuch'].includes(a.name)) {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
 				const rallye = page.getByRole('button', { name: /^Rallye/ });
@@ -172,12 +173,15 @@ for (const a of ANSICHTEN) {
 	});
 }
 
-describe('Abenteuer-Pass: Heft', () => {
-	it('Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen', async () => {
-		zeigen(ANSICHTEN[0], [
-			...abzeichen.slice(1),
-			{ ...abzeichen[0], beschreibung: 'Mit Karte und Kompass quer durchs Dorf.' }
-		]);
+for (const name of ['Heft', 'Aufnähertuch']) {
+	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
+		zeigen(
+			ANSICHTEN.find((x) => x.name === name)!,
+			[
+				...abzeichen.slice(1),
+				{ ...abzeichen[0], beschreibung: 'Mit Karte und Kompass quer durchs Dorf.' }
+			]
+		);
 		await page.getByRole('button', { name: /^Rallye/ }).click();
 		const dialog = page.getByRole('dialog', { name: 'Rallye' });
 		await expect.element(dialog).toBeVisible();
@@ -188,7 +192,9 @@ describe('Abenteuer-Pass: Heft', () => {
 		await page.getByRole('button', { name: 'Schließen' }).click();
 		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 	});
+}
 
+describe('Abenteuer-Pass: Heft', () => {
 	it('Filter bleiben auch ohne Abzeichen da und erklären sich', async () => {
 		await page.viewport(1280, 900);
 		zeigen(ANSICHTEN[0], []);
