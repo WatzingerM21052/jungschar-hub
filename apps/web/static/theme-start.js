@@ -19,9 +19,15 @@
 		var z = localStorage.getItem('jh.kirchenzeit');
 		if (ZEITEN.indexOf(z) >= 0) el.setAttribute('data-kirchenzeit', z);
 		var m = localStorage.getItem('jh.modus');
+		if (localStorage.getItem('jh.entwurf') === 'neu') el.setAttribute('data-entwurf', 'neu');
+		// „Nach Tageszeit“: dunkel ab 21 bis 5 Uhr (wie lib/tageszeit.ts), feste Zeit des Entwurfs gewinnt.
+		var fest = localStorage.getItem('jh.entwurf-zeit');
+		var h = new Date().getHours();
+		var nachts = fest ? fest === 'nacht' : h >= 21 || h < 5;
 		if (
 			m === 'dunkel' ||
-			(m !== 'hell' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+			(m === 'tageszeit' && nachts) ||
+			(m !== 'hell' && m !== 'tageszeit' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 		)
 			el.setAttribute('data-modus', 'dunkel');
 	} catch {

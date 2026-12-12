@@ -328,6 +328,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { DORF, dorfStil } from '#lib/landschaft/dorf.ts';
+	import { entwurfNeu } from '#lib/darstellung/entwurf.svelte.ts';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
@@ -372,7 +374,9 @@
 		};
 	});
 	const f = $derived(DORF[zeit]);
-	const stil = $derived(dorfStil(zeit));
+	const neu = $derived(entwurfNeu());
+	// Entwurf: im dunklen Modus die tiefe Nacht statt Filter (nichts künstlich grauen).
+	const stil = $derived(dorfStil(zeit, neu && dunkel()));
 </script>
 
 <div
@@ -383,7 +387,7 @@
 	style={stil}
 	aria-hidden="true"
 >
-	<div class="himmel"></div>
+	{#if !neu}<div class="himmel"></div>{/if}
 	<svg
 		class="land"
 		style:translate={hub ? `0 ${-hub}px` : undefined}
@@ -443,11 +447,17 @@
 			</mask>
 		</defs>
 
-		<!-- Himmel der Szene: Sterne, Gestirn, Wolken, Vögel -->
-		{#if f.nacht}
-			<path class="sterne" d={STERNE} />
-			<path class="sterne funkeln" d={STERNE_B} />
-			<path class="sterne-hell" d={STERNE_HELL} />
+		<!--
+			Himmel der Szene: Sterne, Gestirn, Wolken, Vögel. Im Entwurf „Tageszeit
+			überall“ (12.12.) übernimmt der Seitenhimmel Sterne und Gestirn über die
+			ganze Höhe, damit der Himmel nicht mitten auf der Seite endet.
+		-->
+		{#if !neu}
+			{#if f.nacht}
+				<path class="sterne" d={STERNE} />
+				<path class="sterne funkeln" d={STERNE_B} />
+				<path class="sterne-hell" d={STERNE_HELL} />
+			{/if}
 			<circle cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r * 6} fill="url(#kulisse-schein)" />
 			{#if f.nacht}
 				<circle
@@ -460,23 +470,23 @@
 			{:else}
 				<circle class="sonne" cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r} />
 			{/if}
-			{#if f.wolken}
-				<g class="wolken">
-					{#each WOLKEN as w, i (i)}
-						<path class="wolke" d={w.koerper} />
-						<path class="wolke-schatten" d={w.schatten} />
-					{/each}
-				</g>
-			{/if}
-			{#if f.voegel}<g class="schwarm"><path class="voegel" d={VOEGEL} /></g>{/if}
-
-			<!-- Hochalpen mit Lichtseite und Schnee, davor Dunst und Glut am Horizont -->
-			<rect y="250" width="1440" height="200" fill="url(#kulisse-glut)" class="glut" />
-			<path class="hochalpen" d={HOCHALPEN} />
-			<path class="hochalpen-licht" d={HOCH_LICHT} />
-			<path class="hochschnee" d={HOCH_SCHNEE} />
-			<rect y="300" width="1440" height="170" fill="url(#kulisse-dunst)" />
 		{/if}
+		{#if f.wolken}
+			<g class="wolken">
+				{#each WOLKEN as w, i (i)}
+					<path class="wolke" d={w.koerper} />
+					<path class="wolke-schatten" d={w.schatten} />
+				{/each}
+			</g>
+		{/if}
+		{#if f.voegel}<g class="schwarm"><path class="voegel" d={VOEGEL} /></g>{/if}
+
+		<!-- Hochalpen mit Lichtseite und Schnee, davor Dunst und Glut am Horizont -->
+		<rect y="250" width="1440" height="200" fill="url(#kulisse-glut)" class="glut" />
+		<path class="hochalpen" d={HOCHALPEN} />
+		<path class="hochalpen-licht" d={HOCH_LICHT} />
+		<path class="hochschnee" d={HOCH_SCHNEE} />
+		<rect y="300" width="1440" height="170" fill="url(#kulisse-dunst)" />
 
 		<g transform="translate(0 {DORF_Y})">
 			<path class="alpen" d={ALPEN} />
@@ -663,7 +673,7 @@
 			color-mix(in oklab, var(--szene-ton) 55%, var(--hintergrund)) 100%
 		);
 	}
-	:global(:root[data-modus='dunkel']) .land {
+	:global(:root[data-modus='dunkel']:not([data-entwurf='neu'])) .land {
 		filter: brightness(0.52) saturate(0.85);
 	}
 	.land {

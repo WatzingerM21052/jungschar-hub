@@ -30,6 +30,7 @@
 		themeEintrag
 	} from '#lib/darstellung/themes.svelte.ts';
 	import { dunkel, modus, modusAmDokument } from '#lib/darstellung/modus.svelte.ts';
+	import { entwurfAmDokument, entwurfNeu } from '#lib/darstellung/entwurf.svelte.ts';
 
 	let { children }: LayoutProps = $props();
 
@@ -42,6 +43,8 @@
 	$effect(() => themeAmDokument());
 	// Hell/Dunkel (7.12.): eigener Schalter, „Wie das Gerät“ folgt dem Gerät.
 	$effect(() => modusAmDokument(modus()));
+	// Entwurf „Tageszeit überall“ (12.12.): Schalter für den Vergleich Alt/Neu.
+	$effect(() => entwurfAmDokument(entwurfNeu()));
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
@@ -88,6 +91,15 @@
 		'/datenschutz',
 		'/nutzungsbedingungen'
 	];
+	/*
+	 * Entwurf „Tageszeit überall“ (12.12.): Seitenhimmel auf allen Seiten außer
+	 * der Familien-Startseite und dem Pass, die ihre eigene Landschaft mit Himmel haben.
+	 */
+	const mitHimmel = $derived(
+		entwurfNeu() &&
+			!(page.route.id === '/' && demo.rolle !== 'leitung') &&
+			page.route.id !== '/mehr/pass'
+	);
 	const mitWiese = $derived(
 		!!page.route.id && !ohneWiese.includes(page.route.id) && !page.route.id.startsWith('/leitung')
 	);
@@ -140,7 +152,7 @@
 		</div>
 	{/if}
 {:else}
-	<AppRahmen wiese={mitWiese}>
+	<AppRahmen wiese={mitWiese} himmel={mitHimmel}>
 		{@render children()}
 	</AppRahmen>
 {/if}

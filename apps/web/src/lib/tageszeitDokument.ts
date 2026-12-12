@@ -1,4 +1,5 @@
 import { TAGESZEITEN, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
+import { festeZeit } from '#lib/darstellung/entwurf.svelte.ts';
 
 /**
  * Dunkel (Runde 7.12.): Im dunklen Modus zeigen alle Landschaften und Szenen
@@ -19,7 +20,7 @@ export function tageszeitAmDokument(
 	uhr: () => Date = () => new Date()
 ): () => void {
 	const setzen = () => {
-		const zeit = szenenZeit(tageszeitJetzt(uhr()), el.dataset.modus === 'dunkel');
+		const zeit = szenenZeit(festeZeit() ?? tageszeitJetzt(uhr()), el.dataset.modus === 'dunkel');
 		if (el.dataset.tageszeit !== zeit) el.dataset.tageszeit = zeit;
 	};
 	setzen();
