@@ -15,38 +15,40 @@
 /* Gemeinsam: Status, Liturgie, Gruppen, Schatten, Seitenhimmel. */
 :root[data-modus='dunkel'],
 [data-modus='dunkel'] [data-theme] {
-	--farbe-ocker-dunkel: #e0b878;
-	--farbe-wappen-rot: #ff8a80;
-	--liturgie-rot: #ff8f84;
-	--hinweis-flaeche: #3d3215;
-	--hinweis-text: #f6d98a;
-	--vorschlag-flaeche: #3a3016;
-	--vorschlag-rand: #c99a1a;
-	--vorschlag-text: #f3d27e;
-	--warnung: #ff8a7a;
-	--warnung-dunkel: #ffb3a8;
-	--warnung-flaeche: #3d1c19;
-	--warnung-rand: #7a2f28;
-	--erfolg: #7fcf86;
-	--erfolg-flaeche: #1b3320;
-	--erfolg-rand: #2f5e36;
-	--liturgie-violett-hell: #33284a;
-	--liturgie-violett-hell-text: #cdb6ef;
-	--liturgie-gruen-hell: #1f3324;
-	--liturgie-gruen-hell-text: #9fd3a7;
-	--liturgie-rot-hell: #3d1f1d;
-	--liturgie-rot-hell-text: #f1a7a1;
-	--liturgie-weiss-hell: #3a3216;
-	--liturgie-weiss-text: #f0d58a;
+	--farbe-ocker-dunkel: #d7ba8e;
+	--farbe-wappen-rot: #eb978e;
+	--liturgie-rot: #ec9b92;
+	--hinweis-flaeche: #3a331f;
+	--hinweis-text: #efdaa3;
+	--vorschlag-flaeche: #38301f;
+	--vorschlag-rand: #be9d54;
+	--vorschlag-text: #ebd399;
+	--warnung: #eb978a;
+	--warnung-dunkel: #f1bab1;
+	--warnung-flaeche: #37201d;
+	--warnung-rand: #6e3933;
+	--erfolg: #92c995;
+	--erfolg-flaeche: #213124;
+	--erfolg-rand: #3b5b3e;
+	--liturgie-violett-hell: #322a43;
+	--liturgie-violett-hell-text: #cabae3;
+	--liturgie-gruen-hell: #243227;
+	--liturgie-gruen-hell-text: #aacfaf;
+	--liturgie-rot-hell: #382220;
+	--liturgie-rot-hell-text: #e4aea9;
+	--liturgie-weiss-hell: #38321f;
+	--liturgie-weiss-text: #e9d6a2;
+	--hinweis: #dbbe70;
+	--auf-hinweis: #1d1808;
 	--schatten-schwebend: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 28px rgb(0 0 0 / 0.4);
 	--schatten-ueberlagerung: 0 6px 16px rgb(0 0 0 / 0.35), 0 24px 60px rgb(0 0 0 / 0.55);
-	--gruppe-fuechse: #e07a35;
-	--gruppe-wichtel: #2fb3c2;
-	--gruppe-adler: #6f9be3;
-	--gruppe-minis: #c49a5e;
-	--gruppe-pfarre: #5fa864;
-	--gruppe-aktion: #a5b332;
-	--gruppe-sonst: #93a3a5;
+	--gruppe-fuechse: #ce8559;
+	--gruppe-wichtel: #5faeb9;
+	--gruppe-adler: #7c9ccf;
+	--gruppe-minis: #bb9d73;
+	--gruppe-pfarre: #71a373;
+	--gruppe-aktion: #a5b15f;
+	--gruppe-sonst: #97a2a3;
 	--muster-bild: none;
 	color-scheme: dark;
 }
@@ -56,32 +58,37 @@
 [data-modus='dunkel'] [data-theme='wald'] {
 	--hintergrund: #072528;
 	--flaeche: #173134;
-	--text: #e6f1f2;
-	--text-leise: #a6bcbf;
+	--text: #d7e4e6;
+	--text-leise: #a0b6b9;
 	--farbe-linie: #325054;
-	--akzent: #72ceda;
+	--akzent: #6fcbd7;
 	--akzent-hell: #14484e;
-	--akzent-dunkel: #8ce9f4;
-	--zweit-flaeche: #4a3a24;
-	--zweit-text: #eec791;
+	--akzent-dunkel: #95e0e9;
+	--zweit-flaeche: #493a25;
+	--zweit-text: #e7c89f;
 	--zweit-akzent: #c39e69;
 	--farbe-petrol-500: #58b5c0;
 	--akzent-text: #05191c;
-	--akzent-tief: #0a6169;
-	--text-stark: #8ce9f4;
+	--akzent-tief: #07616a;
+	--text-stark: #95e0e9;
 	--farbe-grund: #072528;
 	--farbe-flaeche: #173134;
-	--farbe-tinte: #e6f1f2;
-	--farbe-text-2: #a6bcbf;
+	--farbe-tinte: #d7e4e6;
+	--farbe-text-2: #a0b6b9;
 	--farbe-petrol-100: #14484e;
-	--farbe-ocker-hell: #4a3a24;
+	--farbe-ocker-hell: #493a25;
 	--flaeche-zart: #1f3c40;
 	--karte-rand: #325054;
 	--glas: #173134f0;
 	--glas-rand: #325054e6;
-	--leiste-aktiv: #72ceda;
+	--leiste-aktiv: #6fcbd7;
 	--leiste-aktiv-text: #05191c;
-	--leiste-marke: #72ceda;
+	--leiste-marke: #6fcbd7;
+	--papier: #1f3c40;
+	--papier-tief: #173134;
+	--papier-rand: #325054;
+	--papier-text: #d7e4e6;
+	--goldbraun: #d5b993;
 }
 
 /* klar */
@@ -89,39 +96,44 @@
 [data-modus='dunkel'] [data-theme='klar'] {
 	--hintergrund: #072528;
 	--flaeche: #173134;
-	--text: #e6f1f2;
-	--text-leise: #a6bcbf;
+	--text: #d7e4e6;
+	--text-leise: #a0b6b9;
 	--farbe-linie: #325054;
-	--akzent: #72ceda;
+	--akzent: #6fcbd7;
 	--akzent-hell: #14484e;
-	--akzent-dunkel: #8ce9f4;
-	--zweit-flaeche: #4a3a24;
-	--zweit-text: #eec791;
+	--akzent-dunkel: #95e0e9;
+	--zweit-flaeche: #493a25;
+	--zweit-text: #e7c89f;
 	--zweit-akzent: #c39e69;
 	--farbe-petrol-500: #58b5c0;
 	--akzent-text: #05191c;
-	--akzent-tief: #0a6169;
-	--text-stark: #8ce9f4;
+	--akzent-tief: #07616a;
+	--text-stark: #95e0e9;
 	--farbe-grund: #072528;
 	--farbe-flaeche: #173134;
-	--farbe-tinte: #e6f1f2;
-	--farbe-text-2: #a6bcbf;
+	--farbe-tinte: #d7e4e6;
+	--farbe-text-2: #a0b6b9;
 	--farbe-petrol-100: #14484e;
-	--farbe-ocker-hell: #4a3a24;
+	--farbe-ocker-hell: #493a25;
 	--flaeche-zart: #1f3c40;
 	--karte-rand: #325054;
 	--glas: #173134f0;
 	--glas-rand: #325054e6;
-	--leiste-aktiv: #72ceda;
+	--leiste-aktiv: #6fcbd7;
 	--leiste-aktiv-text: #05191c;
-	--leiste-marke: #72ceda;
+	--leiste-marke: #6fcbd7;
 	--leiste: #173134;
 	--leiste-text: #cddbdc;
-	--leiste-leise: #a6bcbf;
-	--leiste-stark: #e6f1f2;
+	--leiste-leise: #a0b6b9;
+	--leiste-stark: #d7e4e6;
 	--leiste-hover: rgba(255, 255, 255, 0.06);
 	--leiste-linie: #325054;
 	--leiste-rand: #325054;
+	--papier: #1f3c40;
+	--papier-tief: #173134;
+	--papier-rand: #325054;
+	--papier-text: #d7e4e6;
+	--goldbraun: #d5b993;
 }
 
 /* bento */
@@ -129,32 +141,37 @@
 [data-modus='dunkel'] [data-theme='bento'] {
 	--hintergrund: #112426;
 	--flaeche: #1f3032;
-	--text: #e6f1f2;
-	--text-leise: #a6bcbf;
+	--text: #d7e4e5;
+	--text-leise: #a0b6b8;
 	--farbe-linie: #3b4f51;
-	--akzent: #72ceda;
+	--akzent: #6fcbd7;
 	--akzent-hell: #14484e;
-	--akzent-dunkel: #8ce9f4;
-	--zweit-flaeche: #4a3a24;
-	--zweit-text: #eec791;
+	--akzent-dunkel: #95e0e9;
+	--zweit-flaeche: #493a25;
+	--zweit-text: #e7c89f;
 	--zweit-akzent: #c39e69;
 	--farbe-petrol-500: #58b5c0;
 	--akzent-text: #05191c;
-	--akzent-tief: #0a6169;
-	--text-stark: #8ce9f4;
+	--akzent-tief: #07616a;
+	--text-stark: #95e0e9;
 	--farbe-grund: #112426;
 	--farbe-flaeche: #1f3032;
-	--farbe-tinte: #e6f1f2;
-	--farbe-text-2: #a6bcbf;
+	--farbe-tinte: #d7e4e5;
+	--farbe-text-2: #a0b6b8;
 	--farbe-petrol-100: #14484e;
-	--farbe-ocker-hell: #4a3a24;
+	--farbe-ocker-hell: #493a25;
 	--flaeche-zart: #1f3c40;
 	--karte-rand: #3b4f51;
 	--glas: #1f3032f0;
 	--glas-rand: #3b4f51e6;
-	--leiste-aktiv: #fdc638;
+	--leiste-aktiv: #edca7d;
 	--leiste-aktiv-text: #07191b;
-	--leiste-marke: #fdc638;
+	--leiste-marke: #edca7d;
+	--papier: #1f3c40;
+	--papier-tief: #1f3032;
+	--papier-rand: #3b4f51;
+	--papier-text: #d7e4e5;
+	--goldbraun: #d5b993;
 }
 
 /* kirchenjahr */
@@ -162,39 +179,44 @@
 [data-modus='dunkel'] [data-theme='kirchenjahr'] {
 	--hintergrund: #102614;
 	--flaeche: #1e3221;
-	--text: #e9f1ea;
-	--text-leise: #adbcae;
+	--text: #dbe4dc;
+	--text-leise: #a7b6a8;
 	--farbe-linie: #3a513c;
-	--akzent: #91d099;
+	--akzent: #91cc98;
 	--akzent-hell: #29482d;
-	--akzent-dunkel: #abeab2;
-	--zweit-flaeche: #4a3a24;
-	--zweit-text: #eec791;
+	--akzent-dunkel: #b1dfb5;
+	--zweit-flaeche: #493a25;
+	--zweit-text: #e7c89f;
 	--zweit-akzent: #c39e69;
-	--farbe-petrol-500: #79b681;
+	--farbe-petrol-500: #7eb484;
 	--akzent-text: #0c1a0e;
-	--akzent-tief: #286433;
-	--text-stark: #abeab2;
+	--akzent-tief: #316239;
+	--text-stark: #b1dfb5;
 	--farbe-grund: #102614;
 	--farbe-flaeche: #1e3221;
-	--farbe-tinte: #e9f1ea;
-	--farbe-text-2: #adbcae;
+	--farbe-tinte: #dbe4dc;
+	--farbe-text-2: #a7b6a8;
 	--farbe-petrol-100: #29482d;
-	--farbe-ocker-hell: #4a3a24;
+	--farbe-ocker-hell: #493a25;
 	--flaeche-zart: #283c2b;
 	--karte-rand: #3a513c;
 	--glas: #1e3221f0;
 	--glas-rand: #3a513ce6;
-	--leiste-aktiv: #91d099;
+	--leiste-aktiv: #91cc98;
 	--leiste-aktiv-text: #0c1a0e;
-	--leiste-marke: #91d099;
+	--leiste-marke: #91cc98;
 	--leiste: #1e3221;
 	--leiste-text: #d1dad2;
-	--leiste-leise: #adbcae;
-	--leiste-stark: #e9f1ea;
+	--leiste-leise: #a7b6a8;
+	--leiste-stark: #dbe4dc;
 	--leiste-hover: rgba(255, 255, 255, 0.06);
 	--leiste-linie: #3a513c;
 	--leiste-rand: #3a513c;
+	--papier: #283c2b;
+	--papier-tief: #1e3221;
+	--papier-rand: #3a513c;
+	--papier-text: #dbe4dc;
+	--goldbraun: #d5b993;
 }
 
 /* abenteuer */
@@ -202,32 +224,37 @@
 [data-modus='dunkel'] [data-theme='abenteuer'] {
 	--hintergrund: #17241b;
 	--flaeche: #243027;
-	--text: #e9f1eb;
-	--text-leise: #acbcb0;
+	--text: #dbe4dd;
+	--text-leise: #a6b6aa;
 	--farbe-linie: #404f44;
-	--akzent: #88cfb5;
+	--akzent: #8dcab3;
 	--akzent-hell: #2c463d;
-	--akzent-dunkel: #b1e5d1;
-	--zweit-flaeche: #533527;
-	--zweit-text: #fdbda0;
-	--zweit-akzent: #e28b63;
-	--farbe-petrol-500: #6fb59d;
+	--akzent-dunkel: #abdecb;
+	--zweit-flaeche: #4f372b;
+	--zweit-text: #f3c1ab;
+	--zweit-akzent: #d29478;
+	--farbe-petrol-500: #77b39e;
 	--akzent-text: #0e1915;
-	--akzent-tief: #26624f;
-	--text-stark: #b1e5d1;
+	--akzent-tief: #2f6050;
+	--text-stark: #abdecb;
 	--farbe-grund: #17241b;
 	--farbe-flaeche: #243027;
-	--farbe-tinte: #e9f1eb;
-	--farbe-text-2: #acbcb0;
+	--farbe-tinte: #dbe4dd;
+	--farbe-text-2: #a6b6aa;
 	--farbe-petrol-100: #2c463d;
-	--farbe-ocker-hell: #533527;
+	--farbe-ocker-hell: #4f372b;
 	--flaeche-zart: #2b3b35;
 	--karte-rand: #404f44;
 	--glas: #243027f0;
 	--glas-rand: #404f44e6;
-	--leiste-aktiv: #88cfb5;
+	--leiste-aktiv: #8dcab3;
 	--leiste-aktiv-text: #0e1915;
-	--leiste-marke: #88cfb5;
+	--leiste-marke: #8dcab3;
+	--papier: #2b3b35;
+	--papier-tief: #243027;
+	--papier-rand: #404f44;
+	--papier-text: #dbe4dd;
+	--goldbraun: #d5b993;
 }
 
 /* zelt */
@@ -235,32 +262,37 @@
 [data-modus='dunkel'] [data-theme='zelt'] {
 	--hintergrund: #192417;
 	--flaeche: #263024;
-	--text: #eaf1e9;
-	--text-leise: #afbcad;
+	--text: #dde4db;
+	--text-leise: #a9b5a6;
 	--farbe-linie: #424e40;
-	--akzent: #9bce95;
+	--akzent: #98ca92;
 	--akzent-hell: #2e472b;
-	--akzent-dunkel: #b4e8ae;
-	--zweit-flaeche: #533428;
-	--zweit-text: #febca2;
-	--zweit-akzent: #e38a66;
-	--farbe-petrol-500: #83b47c;
+	--akzent-dunkel: #b6deb1;
+	--zweit-flaeche: #4f362c;
+	--zweit-text: #f4c1ad;
+	--zweit-akzent: #d3937a;
+	--farbe-petrol-500: #84b37e;
 	--akzent-text: #0e190d;
-	--akzent-tief: #34622f;
-	--text-stark: #b4e8ae;
+	--akzent-tief: #386134;
+	--text-stark: #b6deb1;
 	--farbe-grund: #192417;
 	--farbe-flaeche: #263024;
-	--farbe-tinte: #eaf1e9;
-	--farbe-text-2: #afbcad;
+	--farbe-tinte: #dde4db;
+	--farbe-text-2: #a9b5a6;
 	--farbe-petrol-100: #2e472b;
-	--farbe-ocker-hell: #533428;
+	--farbe-ocker-hell: #4f362c;
 	--flaeche-zart: #2c3c29;
 	--karte-rand: #424e40;
 	--glas: #263024f0;
 	--glas-rand: #424e40e6;
-	--leiste-aktiv: #f2c14e;
+	--leiste-aktiv: #e4c582;
 	--leiste-aktiv-text: #0f190d;
-	--leiste-marke: #f2c14e;
+	--leiste-marke: #e4c582;
+	--papier: #2c3c29;
+	--papier-tief: #263024;
+	--papier-rand: #424e40;
+	--papier-text: #dde4db;
+	--goldbraun: #d5b993;
 }
 
 /* alm */
@@ -268,32 +300,37 @@
 [data-modus='dunkel'] [data-theme='alm'] {
 	--hintergrund: #112133;
 	--flaeche: #1f2e3e;
-	--text: #e9eff7;
-	--text-leise: #acb9c7;
+	--text: #dbe2eb;
+	--text-leise: #a6b3c1;
 	--farbe-linie: #3a4c60;
-	--akzent: #93c1fc;
+	--akzent: #91bef7;
 	--akzent-hell: #29415f;
-	--akzent-dunkel: #bfdafe;
-	--zweit-flaeche: #2d442c;
-	--zweit-text: #acdda8;
-	--zweit-akzent: #78b774;
-	--farbe-petrol-500: #74a7e9;
+	--akzent-dunkel: #b4d4fd;
+	--zweit-flaeche: #31432f;
+	--zweit-text: #b6d9b3;
+	--zweit-akzent: #85b382;
+	--farbe-petrol-500: #7ea7dc;
 	--akzent-text: #0d1723;
-	--akzent-tief: #255691;
-	--text-stark: #bfdafe;
+	--akzent-tief: #335784;
+	--text-stark: #b4d4fd;
 	--farbe-grund: #112133;
 	--farbe-flaeche: #1f2e3e;
-	--farbe-tinte: #e9eff7;
-	--farbe-text-2: #acb9c7;
+	--farbe-tinte: #dbe2eb;
+	--farbe-text-2: #a6b3c1;
 	--farbe-petrol-100: #29415f;
-	--farbe-ocker-hell: #2d442c;
+	--farbe-ocker-hell: #31432f;
 	--flaeche-zart: #27384d;
 	--karte-rand: #3a4c60;
 	--glas: #1f2e3ef0;
 	--glas-rand: #3a4c60e6;
-	--leiste-aktiv: #93c1fc;
+	--leiste-aktiv: #91bef7;
 	--leiste-aktiv-text: #0d1723;
-	--leiste-marke: #93c1fc;
+	--leiste-marke: #91bef7;
+	--papier: #27384d;
+	--papier-tief: #1f2e3e;
+	--papier-rand: #3a4c60;
+	--papier-text: #dbe2eb;
+	--goldbraun: #d5b993;
 }
 
 /* hofkirchen */
@@ -301,32 +338,37 @@
 [data-modus='dunkel'] [data-theme='hofkirchen'] {
 	--hintergrund: #102615;
 	--flaeche: #1e3222;
-	--text: #e9f1ea;
-	--text-leise: #adbcaf;
+	--text: #dbe4dc;
+	--text-leise: #a6b6a9;
 	--farbe-linie: #39513e;
-	--akzent: #fca298;
+	--akzent: #f2a39a;
 	--akzent-hell: #5b332e;
-	--akzent-dunkel: #fdc9c2;
-	--zweit-flaeche: #2c442d;
-	--zweit-text: #a9deaa;
-	--zweit-akzent: #77b779;
-	--farbe-petrol-500: #e6867b;
+	--akzent-dunkel: #ffbfb7;
+	--zweit-flaeche: #304330;
+	--zweit-text: #b4dab4;
+	--zweit-akzent: #83b384;
+	--farbe-petrol-500: #d78f86;
 	--akzent-text: #22110f;
-	--akzent-tief: #8c352f;
-	--text-stark: #fdc9c2;
+	--akzent-tief: #7e413b;
+	--text-stark: #ffbfb7;
 	--farbe-grund: #102615;
 	--farbe-flaeche: #1e3222;
-	--farbe-tinte: #e9f1ea;
-	--farbe-text-2: #adbcaf;
+	--farbe-tinte: #dbe4dc;
+	--farbe-text-2: #a6b6a9;
 	--farbe-petrol-100: #5b332e;
-	--farbe-ocker-hell: #2c442d;
+	--farbe-ocker-hell: #304330;
 	--flaeche-zart: #4b2d2a;
 	--karte-rand: #39513e;
 	--glas: #1e3222f0;
 	--glas-rand: #39513ee6;
-	--leiste-aktiv: #fca298;
+	--leiste-aktiv: #f2a39a;
 	--leiste-aktiv-text: #22110f;
-	--leiste-marke: #fca298;
+	--leiste-marke: #f2a39a;
+	--papier: #4b2d2a;
+	--papier-tief: #1e3222;
+	--papier-rand: #39513e;
+	--papier-text: #dbe4dc;
+	--goldbraun: #d5b993;
 }
 
 /* wiese */
@@ -334,86 +376,91 @@
 [data-modus='dunkel'] [data-theme='wiese'] {
 	--hintergrund: #241b32;
 	--flaeche: #30283e;
-	--text: #f0edf5;
-	--text-leise: #bab4c5;
+	--text: #e3dfe9;
+	--text-leise: #b3aebf;
 	--farbe-linie: #4e455f;
-	--akzent: #fc9eb4;
+	--akzent: #efa1b2;
 	--akzent-hell: #5a323b;
-	--akzent-dunkel: #fec6d2;
-	--zweit-flaeche: #513622;
-	--zweit-text: #fcbf94;
-	--zweit-akzent: #dd9055;
-	--farbe-petrol-500: #e3839b;
+	--akzent-dunkel: #fdbdca;
+	--zweit-flaeche: #4d3828;
+	--zweit-text: #f0c4a5;
+	--zweit-akzent: #ce9770;
+	--farbe-petrol-500: #d58d9d;
 	--akzent-text: #211014;
-	--akzent-tief: #89334c;
-	--text-stark: #fec6d2;
+	--akzent-tief: #7c404f;
+	--text-stark: #fdbdca;
 	--farbe-grund: #241b32;
 	--farbe-flaeche: #30283e;
-	--farbe-tinte: #f0edf5;
-	--farbe-text-2: #bab4c5;
+	--farbe-tinte: #e3dfe9;
+	--farbe-text-2: #b3aebf;
 	--farbe-petrol-100: #5a323b;
-	--farbe-ocker-hell: #513622;
+	--farbe-ocker-hell: #4d3828;
 	--flaeche-zart: #4a2d33;
 	--karte-rand: #4e455f;
 	--glas: #30283ef0;
 	--glas-rand: #4e455fe6;
-	--leiste-aktiv: #ffd23f;
+	--leiste-aktiv: #f1d584;
 	--leiste-aktiv-text: #1a1127;
-	--leiste-marke: #ffd23f;
+	--leiste-marke: #f1d584;
+	--papier: #4a2d33;
+	--papier-tief: #30283e;
+	--papier-rand: #4e455f;
+	--papier-text: #e3dfe9;
+	--goldbraun: #d5b993;
 }
 
 /* kirchenjahr, violett */
 :root[data-modus='dunkel']:is([data-kirchenzeit='advent'], [data-kirchenzeit='fastenzeit'])[data-theme='kirchenjahr'],
 [data-modus='dunkel']:is([data-kirchenzeit='advent'], [data-kirchenzeit='fastenzeit']) [data-theme='kirchenjahr'] {
-	--akzent: #c9adfc;
+	--akzent: #c4adef;
 	--akzent-hell: #45385b;
-	--akzent-dunkel: #deceff;
+	--akzent-dunkel: #d8c6fc;
 	--zweit-akzent: #c39e69;
-	--farbe-petrol-500: #b093e5;
+	--farbe-petrol-500: #ad98d5;
 	--akzent-text: #181322;
-	--akzent-tief: #60438d;
-	--text-stark: #deceff;
+	--akzent-tief: #5d4a7d;
+	--text-stark: #d8c6fc;
 	--farbe-petrol-100: #45385b;
 	--flaeche-zart: #3a314b;
-	--leiste-aktiv: #c9adfc;
+	--leiste-aktiv: #c4adef;
 	--leiste-aktiv-text: #181322;
-	--leiste-marke: #c9adfc;
+	--leiste-marke: #c4adef;
 }
 
 /* kirchenjahr, gold */
 :root[data-modus='dunkel']:is([data-kirchenzeit='weihnachten'], [data-kirchenzeit='ostern'])[data-theme='kirchenjahr'],
 [data-modus='dunkel']:is([data-kirchenzeit='weihnachten'], [data-kirchenzeit='ostern']) [data-theme='kirchenjahr'] {
-	--akzent: #e0b85f;
+	--akzent: #d6b671;
 	--akzent-hell: #4e3d16;
-	--akzent-dunkel: #f5d389;
+	--akzent-dunkel: #e7ce99;
 	--zweit-akzent: #c39e69;
-	--farbe-petrol-500: #c69f44;
+	--farbe-petrol-500: #bea160;
 	--akzent-text: #1c1505;
-	--akzent-tief: #6c5001;
-	--text-stark: #f5d389;
+	--akzent-tief: #6b5110;
+	--text-stark: #e7ce99;
 	--farbe-petrol-100: #4e3d16;
 	--flaeche-zart: #41351a;
-	--leiste-aktiv: #e0b85f;
+	--leiste-aktiv: #d6b671;
 	--leiste-aktiv-text: #1c1505;
-	--leiste-marke: #e0b85f;
+	--leiste-marke: #d6b671;
 }
 
 /* kirchenjahr, rot */
 :root[data-modus='dunkel'][data-kirchenzeit='pfingsten'][data-theme='kirchenjahr'],
 [data-modus='dunkel'][data-kirchenzeit='pfingsten'] [data-theme='kirchenjahr'] {
-	--akzent: #fca298;
+	--akzent: #f2a39a;
 	--akzent-hell: #5b332e;
-	--akzent-dunkel: #fdc9c2;
+	--akzent-dunkel: #ffbfb7;
 	--zweit-akzent: #c39e69;
-	--farbe-petrol-500: #e6867b;
+	--farbe-petrol-500: #d78f86;
 	--akzent-text: #22110f;
-	--akzent-tief: #8c352f;
-	--text-stark: #fdc9c2;
+	--akzent-tief: #7e413b;
+	--text-stark: #ffbfb7;
 	--farbe-petrol-100: #5b332e;
 	--flaeche-zart: #4b2d2a;
-	--leiste-aktiv: #fca298;
+	--leiste-aktiv: #f2a39a;
 	--leiste-aktiv-text: #22110f;
-	--leiste-marke: #fca298;
+	--leiste-marke: #f2a39a;
 }
 
 :root[data-modus='dunkel'] {
@@ -432,8 +479,138 @@
 	--karte-schatten: 4px 4px 0 #6b4d8f;
 }
 
-/* Helle Inseln (.hell-bleiben): Papier bleibt Papier. */
 :root[data-modus='dunkel'] .hell-bleiben {
+	color: var(--text);
+}
+:root[data-modus='dunkel'][data-theme='wald'] .hell-bleiben {
+	--hintergrund: #173134;
+	--flaeche: #1f3c40;
+	--flaeche-zart: #14484e;
+	--farbe-linie: #325054;
+	--karte-rand: #325054;
+	--farbe-grund: #173134;
+	--farbe-flaeche: #1f3c40;
+	--papier: #1f3c40;
+	--papier-tief: #173134;
+	--papier-rand: #325054;
+	--papier-text: #d7e4e6;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='klar'] .hell-bleiben {
+	--hintergrund: #173134;
+	--flaeche: #1f3c40;
+	--flaeche-zart: #14484e;
+	--farbe-linie: #325054;
+	--karte-rand: #325054;
+	--farbe-grund: #173134;
+	--farbe-flaeche: #1f3c40;
+	--papier: #1f3c40;
+	--papier-tief: #173134;
+	--papier-rand: #325054;
+	--papier-text: #d7e4e6;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='bento'] .hell-bleiben {
+	--hintergrund: #1f3032;
+	--flaeche: #1f3c40;
+	--flaeche-zart: #14484e;
+	--farbe-linie: #3b4f51;
+	--karte-rand: #3b4f51;
+	--farbe-grund: #1f3032;
+	--farbe-flaeche: #1f3c40;
+	--papier: #1f3c40;
+	--papier-tief: #1f3032;
+	--papier-rand: #3b4f51;
+	--papier-text: #d7e4e5;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='kirchenjahr'] .hell-bleiben {
+	--hintergrund: #1e3221;
+	--flaeche: #283c2b;
+	--flaeche-zart: #29482d;
+	--farbe-linie: #3a513c;
+	--karte-rand: #3a513c;
+	--farbe-grund: #1e3221;
+	--farbe-flaeche: #283c2b;
+	--papier: #283c2b;
+	--papier-tief: #1e3221;
+	--papier-rand: #3a513c;
+	--papier-text: #dbe4dc;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='abenteuer'] .hell-bleiben {
+	--hintergrund: #243027;
+	--flaeche: #2b3b35;
+	--flaeche-zart: #2c463d;
+	--farbe-linie: #404f44;
+	--karte-rand: #404f44;
+	--farbe-grund: #243027;
+	--farbe-flaeche: #2b3b35;
+	--papier: #2b3b35;
+	--papier-tief: #243027;
+	--papier-rand: #404f44;
+	--papier-text: #dbe4dd;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='zelt'] .hell-bleiben {
+	--hintergrund: #263024;
+	--flaeche: #2c3c29;
+	--flaeche-zart: #2e472b;
+	--farbe-linie: #424e40;
+	--karte-rand: #424e40;
+	--farbe-grund: #263024;
+	--farbe-flaeche: #2c3c29;
+	--papier: #2c3c29;
+	--papier-tief: #263024;
+	--papier-rand: #424e40;
+	--papier-text: #dde4db;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='alm'] .hell-bleiben {
+	--hintergrund: #1f2e3e;
+	--flaeche: #27384d;
+	--flaeche-zart: #29415f;
+	--farbe-linie: #3a4c60;
+	--karte-rand: #3a4c60;
+	--farbe-grund: #1f2e3e;
+	--farbe-flaeche: #27384d;
+	--papier: #27384d;
+	--papier-tief: #1f2e3e;
+	--papier-rand: #3a4c60;
+	--papier-text: #dbe2eb;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='hofkirchen'] .hell-bleiben {
+	--hintergrund: #1e3222;
+	--flaeche: #4b2d2a;
+	--flaeche-zart: #5b332e;
+	--farbe-linie: #39513e;
+	--karte-rand: #39513e;
+	--farbe-grund: #1e3222;
+	--farbe-flaeche: #4b2d2a;
+	--papier: #4b2d2a;
+	--papier-tief: #1e3222;
+	--papier-rand: #39513e;
+	--papier-text: #dbe4dc;
+	--goldbraun: #d5b993;
+}
+:root[data-modus='dunkel'][data-theme='wiese'] .hell-bleiben {
+	--hintergrund: #30283e;
+	--flaeche: #4a2d33;
+	--flaeche-zart: #5a323b;
+	--farbe-linie: #4e455f;
+	--karte-rand: #4e455f;
+	--farbe-grund: #30283e;
+	--farbe-flaeche: #4a2d33;
+	--papier: #4a2d33;
+	--papier-tief: #30283e;
+	--papier-rand: #4e455f;
+	--papier-text: #e3dfe9;
+	--goldbraun: #d5b993;
+}
+
+/* Helle Inseln (.papier-hell): der Pass bis zu seiner Nachtfassung. */
+:root[data-modus='dunkel'] .papier-hell {
 	--hinweis-flaeche: #fcefc7;
 	--hinweis-text: #6e4a00;
 	--warnung: #b42318;
@@ -448,7 +625,7 @@
 	color-scheme: light;
 	color: var(--text);
 }
-:root[data-modus='dunkel'][data-theme='wald'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='wald'] .papier-hell {
 	--hintergrund: #e3e7e6;
 	--flaeche: #eeeeee;
 	--text: #15282a;
@@ -470,7 +647,7 @@
 	--farbe-petrol-100: #d3ecee;
 	--farbe-ocker-hell: #e2d8c3;
 }
-:root[data-modus='dunkel'][data-theme='klar'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='klar'] .papier-hell {
 	--hintergrund: #e3e7e6;
 	--flaeche: #eeeeee;
 	--text: #15282a;
@@ -492,7 +669,7 @@
 	--farbe-petrol-100: #d3ecee;
 	--farbe-ocker-hell: #e2d8c3;
 }
-:root[data-modus='dunkel'][data-theme='bento'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='bento'] .papier-hell {
 	--hintergrund: #dee3e1;
 	--flaeche: #eeeeee;
 	--text: #15282a;
@@ -514,7 +691,7 @@
 	--farbe-petrol-100: #d3ecee;
 	--farbe-ocker-hell: #e2d8c3;
 }
-:root[data-modus='dunkel'][data-theme='kirchenjahr'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='kirchenjahr'] .papier-hell {
 	--hintergrund: #ebebeb;
 	--flaeche: #eeeeee;
 	--text: #15282a;
@@ -536,7 +713,7 @@
 	--farbe-petrol-100: #e3efe4;
 	--farbe-ocker-hell: #e2d8c3;
 }
-:root[data-modus='dunkel'][data-theme='abenteuer'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='abenteuer'] .papier-hell {
 	--hintergrund: #e2dbc7;
 	--flaeche: #efeae0;
 	--text: #2b2417;
@@ -558,7 +735,7 @@
 	--farbe-petrol-100: #dcebe3;
 	--farbe-ocker-hell: #e7d0ba;
 }
-:root[data-modus='dunkel'][data-theme='zelt'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='zelt'] .papier-hell {
 	--hintergrund: #dee1d6;
 	--flaeche: #ecece8;
 	--text: #1d2a17;
@@ -580,7 +757,7 @@
 	--farbe-petrol-100: #dfe9d3;
 	--farbe-ocker-hell: #ebd4c4;
 }
-:root[data-modus='dunkel'][data-theme='alm'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='alm'] .papier-hell {
 	--hintergrund: #e1e5e9;
 	--flaeche: #eeeeee;
 	--text: #132235;
@@ -602,7 +779,7 @@
 	--farbe-petrol-100: #dce8f6;
 	--farbe-ocker-hell: #d3e0cd;
 }
-:root[data-modus='dunkel'][data-theme='hofkirchen'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='hofkirchen'] .papier-hell {
 	--hintergrund: #e6e5e2;
 	--flaeche: #eeeeee;
 	--text: #1f1d1a;
@@ -624,7 +801,7 @@
 	--farbe-petrol-100: #f7e3e1;
 	--farbe-ocker-hell: #d6e0d7;
 }
-:root[data-modus='dunkel'][data-theme='wiese'] .hell-bleiben {
+:root[data-modus='dunkel'][data-theme='wiese'] .papier-hell {
 	--hintergrund: #efe8dc;
 	--flaeche: #eeeeee;
 	--text: #2a1b3d;
@@ -646,8 +823,8 @@
 	--farbe-petrol-100: #fde1ec;
 	--farbe-ocker-hell: #efe1a9;
 }
-:root[data-modus='dunkel'][data-kirchenzeit='advent'][data-theme='kirchenjahr'] .hell-bleiben,
-:root[data-modus='dunkel'][data-kirchenzeit='fastenzeit'][data-theme='kirchenjahr'] .hell-bleiben {
+:root[data-modus='dunkel'][data-kirchenzeit='advent'][data-theme='kirchenjahr'] .papier-hell,
+:root[data-modus='dunkel'][data-kirchenzeit='fastenzeit'][data-theme='kirchenjahr'] .papier-hell {
 	--akzent: #5b3a8a;
 	--akzent-hell: #ece6f4;
 	--akzent-dunkel: #3f2766;
@@ -655,8 +832,8 @@
 	--flaeche-zart: #f6f2fa;
 	--farbe-petrol-100: #ece6f4;
 }
-:root[data-modus='dunkel'][data-kirchenzeit='weihnachten'][data-theme='kirchenjahr'] .hell-bleiben,
-:root[data-modus='dunkel'][data-kirchenzeit='ostern'][data-theme='kirchenjahr'] .hell-bleiben {
+:root[data-modus='dunkel'][data-kirchenzeit='weihnachten'][data-theme='kirchenjahr'] .papier-hell,
+:root[data-modus='dunkel'][data-kirchenzeit='ostern'][data-theme='kirchenjahr'] .papier-hell {
 	--akzent: #7a5a0c;
 	--akzent-hell: #f5ecd2;
 	--akzent-dunkel: #4a3500;
@@ -664,7 +841,7 @@
 	--flaeche-zart: #fbf7ea;
 	--farbe-petrol-100: #f5ecd2;
 }
-:root[data-modus='dunkel'][data-kirchenzeit='pfingsten'][data-theme='kirchenjahr'] .hell-bleiben {
+:root[data-modus='dunkel'][data-kirchenzeit='pfingsten'][data-theme='kirchenjahr'] .papier-hell {
 	--akzent: #a32a26;
 	--akzent-hell: #f8e4e2;
 	--akzent-dunkel: #6e1a17;

@@ -106,7 +106,15 @@
 	--zweit-text: var(--farbe-ocker-dunkel);
 	--zweit-akzent: var(--farbe-ocker);
 	--hinweis: var(--farbe-gelb);
+	/* Schrift auf --hinweis: immer dunkle Tinte, auch im Dunkeln (dort ist das Gelb gedämpft). */
+	--auf-hinweis: #15282a;
 	/* Gelber Hinweis als Etikett (z. B. StatusChip „fast voll“): Schrift 6,9:1 auf der Fläche */
+	/* Papier (Brief, Stempel, Pass, Ausweis); im Dunkeln Nachtpapier aus dunkel.css. */
+	--papier: #fffdf8;
+	--papier-tief: #f3efe4;
+	--papier-rand: #e3d6bd;
+	--papier-text: #15282a;
+	--goldbraun: #8a6a2f;
 	--hinweis-flaeche: #fcefc7;
 	--hinweis-text: #6e4a00;
 

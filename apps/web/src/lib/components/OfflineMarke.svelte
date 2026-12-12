@@ -55,6 +55,7 @@
 	}
 	.marke:is(:hover, :active) {
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	.marke:focus-visible {
 		outline: 2px solid var(--akzent-text);

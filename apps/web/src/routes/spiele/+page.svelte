@@ -538,7 +538,9 @@
 		right: 52px;
 	}
 	.menueplatz :global(.ausloeser) {
-		background: rgb(255 255 255 / 0.92);
+		/* Im Dunkeln dunkles Glas statt weißem Kreis (12.12.). */
+		background: color-mix(in srgb, var(--flaeche) 92%, transparent);
+		color: var(--text);
 		border-radius: 50%;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 	}
@@ -629,6 +631,7 @@
 		padding: 3px var(--abstand-3);
 		border-radius: 0 var(--radius-pille) var(--radius-pille) 0;
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	h2 {
 		margin: 0;

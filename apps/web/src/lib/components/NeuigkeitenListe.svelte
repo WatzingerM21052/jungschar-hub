@@ -281,7 +281,6 @@
 
 <style>
 	.neuigkeiten {
-		--papier-rand: #e3d6bd;
 		container: neuigkeiten / inline-size;
 		max-width: 820px;
 	}
@@ -323,7 +322,7 @@
 		padding: 0 6px;
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
-		color: var(--farbe-tinte);
+		color: var(--auf-hinweis);
 		font-size: 13px;
 	}
 	.unsichtbar {
@@ -364,7 +363,7 @@
 		padding: 6px 0 7px;
 		border: 1px solid var(--papier-rand);
 		border-radius: 10px;
-		background: #fffdf8;
+		background: var(--papier);
 		text-align: center;
 	}
 	.stempel small {
@@ -428,6 +427,12 @@
 		background-color: #e9dcc3;
 		background-image: radial-gradient(rgba(110, 82, 38, 0.12) 1px, transparent 1.4px);
 		background-size: 9px 9px;
+	}
+	/* Nacht (12.12.): Kork im Mondlicht statt hellem Beige. */
+	:global([data-modus='dunkel']) .brett {
+		border-color: #4a3e2c;
+		background-color: #3b3326;
+		background-image: radial-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1.4px);
 	}
 	.brett > li {
 		break-inside: avoid;

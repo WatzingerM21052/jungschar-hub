@@ -775,6 +775,7 @@
 	}
 	.termin .p {
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	.p.gd {
 		background: var(--zweit-akzent);
@@ -927,7 +928,7 @@
 		padding: 3px 12px;
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
-		color: var(--farbe-tinte);
+		color: var(--auf-hinweis);
 		font-size: var(--text-klein);
 		font-weight: 700;
 	}

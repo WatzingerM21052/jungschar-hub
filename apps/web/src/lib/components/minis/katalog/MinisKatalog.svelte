@@ -852,12 +852,12 @@
 	.wochen.form-messbuch {
 		margin: var(--abstand-2);
 		padding: var(--abstand-2) var(--abstand-5);
-		border: 1px solid #e3d6bd;
+		border: 1px solid var(--papier-rand);
 		border-radius: 10px;
-		background: #fdfaf3;
+		background: var(--papier);
 		columns: 2 340px;
 		column-gap: calc(2 * var(--abstand-5));
-		column-rule: 1px solid #e3d6bd;
+		column-rule: 1px solid var(--papier-rand);
 	}
 	@media (max-width: 599px) {
 		.wochen.form-messbuch {

@@ -348,7 +348,7 @@
 					{/key}
 				{/if}
 				<!-- Linke Seite: Steckbrief -->
-				<div class="seite links hell-bleiben">
+				<div class="seite links papier-hell">
 					<header class="kopf">
 						<svg class="kompass" viewBox="0 0 48 48" aria-hidden="true">
 							<circle cx="24" cy="24" r="21" />
@@ -468,7 +468,7 @@
 				</div>
 
 				<!-- Rechte Seite: ein Blatt Aufnäher -->
-				<div class="seite rechts hell-bleiben" bind:this={rechtsSeite}>
+				<div class="seite rechts papier-hell" bind:this={rechtsSeite}>
 					<div class="blatt-kopf">
 						<h3>Jungscharjahr {jahrText(blatt.jahr)}</h3>
 						<span class="seitenzahl"

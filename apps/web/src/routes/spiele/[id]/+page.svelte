@@ -279,6 +279,7 @@
 		padding: 3px var(--abstand-3);
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	@media (max-width: 559px) {
 		.held {

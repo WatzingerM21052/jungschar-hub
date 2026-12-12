@@ -64,7 +64,7 @@
 	];
 </script>
 
-<section class="rucksack-szene hell-bleiben" aria-labelledby={titelId}>
+<section class="rucksack-szene papier-hell" aria-labelledby={titelId}>
 	<div class="lager">
 		<div class="brett">
 			<div class="leiste">

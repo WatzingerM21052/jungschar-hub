@@ -190,7 +190,7 @@
 				/>
 			</div>
 
-			<div class="papier hell-bleiben">
+			<div class="papier papier-hell">
 				<header class="kopf">
 					<div>
 						<h2 id={titelId}>{wessen} Wanderkarte</h2>
@@ -204,7 +204,7 @@
 					</p>
 				</header>
 				<div
-					class="karte hell-bleiben"
+					class="karte papier-hell"
 					bind:clientWidth={breitePx}
 					style:aspect-ratio={karte ? `${karte.breite} / ${karte.hoehe}` : '3 / 4'}
 				>

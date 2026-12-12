@@ -131,7 +131,7 @@
 	];
 </script>
 
-<section class="album hell-bleiben" aria-labelledby={titelId}>
+<section class="album papier-hell" aria-labelledby={titelId}>
 	<div class="lager">
 		<div class="brett">
 			<div class="leiste">

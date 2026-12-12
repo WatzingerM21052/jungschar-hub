@@ -51,7 +51,8 @@
 	}
 	.an .rund,
 	.an:hover .rund {
-		background: var(--farbe-gelb);
+		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	.an .rund :global(svg) {
 		fill: currentColor;

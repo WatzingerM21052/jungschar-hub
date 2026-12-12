@@ -11,6 +11,10 @@
  * die Helligkeit über alle Farbtöne gleich wirkt. Ausgegeben werden feste
  * Hex-Werte, damit `themes.spec.ts` die Kontraste prüfen kann.
  *
+ * Ruhig (12.12., User: „nicht so kontrastintensiv … angenehm fürs Auge“):
+ * Schrift nicht reinweiß, Akzente, Status- und Gruppenfarben in der
+ * Sättigung gedämpft (`ruhig`), grelle Gelbtöne der Leiste abgemildert.
+ *
  * Der Generator bricht ab, wenn eine Paarung die Kontrastregeln verfehlt:
  * Schrift ≥ 4,5:1, Gruppenfarben und Ränder von Bedienelementen ≥ 3:1.
  */
@@ -72,6 +76,14 @@ const kontrast = (a, b) => {
 	return (x + 0.05) / (y + 0.05);
 };
 const ton = (h) => rgbZuOklch(hexZuRgb(h));
+/** Ruhig: gleiche Helligkeit und Farbton, weniger Sättigung. */
+const RUHE = 0.72;
+const ruhig = (h, f = RUHE) => {
+	const [L, C, H] = ton(h);
+	return hex(L, C * f, H);
+};
+const ruhigAlle = (o) =>
+	Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^#[0-9a-f]{6}$/i.test(v) ? ruhig(v) : v]));
 
 /* ── Eingaben je Theme (helle Werte aus tokens.css/themes.css) ───────── */
 /*
@@ -98,7 +110,7 @@ const KIRCHENZEITEN = {
 };
 
 /* Gruppen- und Statusfarben im Dunkeln: gleiche Farbtöne, heller (≥ 3:1 als Punkt). */
-const GEMEINSAM = {
+const GEMEINSAM = ruhigAlle({
 	'--gruppe-fuechse': '#e07a35',
 	'--gruppe-wichtel': '#2fb3c2',
 	'--gruppe-adler': '#6f9be3',
@@ -106,7 +118,7 @@ const GEMEINSAM = {
 	'--gruppe-pfarre': '#5fa864',
 	'--gruppe-aktion': '#a5b332',
 	'--gruppe-sonst': '#93a3a5'
-};
+});
 
 /* ── Palette aus den Eingaben ───────────────────────────────────────── */
 function palette(e, akzentHex = e.akzent) {
@@ -119,20 +131,20 @@ function palette(e, akzentHex = e.akzent) {
 	const p = {
 		'--hintergrund': hex(0.245, tc, gh),
 		'--flaeche': hex(0.295, tc * 0.9, gh),
-		'--text': hex(0.95, Math.min(0.012, tc), gh),
-		'--text-leise': hex(0.78, Math.min(0.025, tc), gh),
+		'--text': hex(0.91, Math.min(0.014, tc), gh),
+		'--text-leise': hex(0.76, Math.min(0.025, tc), gh),
 		'--farbe-linie': hex(0.41, tc, gh),
-		'--akzent': hex(0.8, Math.min(0.13, Math.max(ac, 0.08)), ah),
+		'--akzent': hex(0.79, Math.min(0.095, Math.max(ac, 0.07)), ah),
 		'--akzent-hell': hex(0.37, Math.min(0.06, ac * 0.6), ah),
-		'--akzent-dunkel': hex(0.88, Math.min(0.1, ac), ah),
-		'--zweit-flaeche': hex(0.36, Math.min(0.05, zc * 0.5), zh),
-		'--zweit-text': hex(0.85, Math.min(0.09, zc), zh),
-		'--zweit-akzent': hex(0.72, Math.min(0.12, zc), zh),
-		'--farbe-petrol-500': hex(0.72, Math.min(0.12, Math.max(ac, 0.08)), ah)
+		'--akzent-dunkel': hex(0.86, Math.min(0.075, ac), ah),
+		'--zweit-flaeche': hex(0.36, Math.min(0.04, zc * 0.5), zh),
+		'--zweit-text': hex(0.85, Math.min(0.065, zc), zh),
+		'--zweit-akzent': hex(0.72, Math.min(0.085, zc), zh),
+		'--farbe-petrol-500': hex(0.72, Math.min(0.09, Math.max(ac, 0.07)), ah)
 	};
 	p['--akzent-text'] = hex(0.2, Math.min(0.03, ac * 0.3), ah);
 	// Große Akzentflächen (z. B. „Als Nächstes“): tief und satt statt grellem Pastell.
-	p['--akzent-tief'] = hex(0.45, Math.min(0.12, Math.max(ac, 0.07)), ah);
+	p['--akzent-tief'] = hex(0.45, Math.min(0.085, Math.max(ac, 0.06)), ah);
 	// Rohfarben, die Komponenten direkt als helle Flächen nutzen, und die Schrift-Rollen.
 	// --farbe-petrol-50 bleibt: daraus entsteht die helle Navigationsschrift.
 	p['--text-stark'] = p['--akzent-dunkel'];
@@ -146,9 +158,10 @@ function palette(e, akzentHex = e.akzent) {
 	p['--karte-rand'] = p['--farbe-linie'];
 	p['--glas'] = p['--flaeche'] + 'f0';
 	p['--glas-rand'] = p['--farbe-linie'] + 'e6';
-	p['--leiste-aktiv'] = e.leisteAktiv ?? p['--akzent'];
-	p['--leiste-aktiv-text'] = e.leisteAktiv ? hex(0.2, tc, gh) : p['--akzent-text'];
-	p['--leiste-marke'] = e.leisteAktiv ?? p['--akzent'];
+	const aktiv = e.leisteAktiv ? ruhig(e.leisteAktiv, 0.65) : undefined;
+	p['--leiste-aktiv'] = aktiv ?? p['--akzent'];
+	p['--leiste-aktiv-text'] = aktiv ? hex(0.2, tc, gh) : p['--akzent-text'];
+	p['--leiste-marke'] = aktiv ?? p['--akzent'];
 	if (e.leisteHell) {
 		Object.assign(p, {
 			'--leiste': p['--flaeche'],
@@ -160,12 +173,18 @@ function palette(e, akzentHex = e.akzent) {
 			'--leiste-rand': p['--farbe-linie']
 		});
 	}
-	// Seitenhimmel je Tageszeit: ein Hauch vom Ton, sonst Grund.
+	// Papier (Stempel, Brief, Ausweis) außerhalb von .hell-bleiben: wie Nachtpapier.
+	p['--papier'] = p['--flaeche-zart'];
+	p['--papier-tief'] = p['--flaeche'];
+	p['--papier-rand'] = p['--farbe-linie'];
+	p['--papier-text'] = p['--text'];
+	p['--goldbraun'] = hex(0.8, 0.06, 75);
 	return p;
 }
 
 /* Status: gleich für alle Themes (dunkle Flächen, helle Schrift). */
 const STATUS = {
+	...ruhigAlle({
 	// Feste Farben, die als Schrift dienen (Kontrast-Scan 7.12.): im Dunkeln hell.
 	'--farbe-ocker-dunkel': '#e0b878',
 	'--farbe-wappen-rot': '#ff8a80',
@@ -189,7 +208,11 @@ const STATUS = {
 	'--liturgie-rot-hell': '#3d1f1d',
 	'--liturgie-rot-hell-text': '#f1a7a1',
 	'--liturgie-weiss-hell': '#3a3216',
-	'--liturgie-weiss-text': '#f0d58a',
+	'--liturgie-weiss-text': '#f0d58a'
+	}),
+	// Hinweis-Gelb (Bänder, Marken): gedämpftes Gold, darauf dunkle Tinte.
+	'--hinweis': ruhig('#e2bd55', 0.8),
+	'--auf-hinweis': '#1d1808',
 	'--schatten-schwebend': '0 2px 6px rgb(0 0 0 / 0.3), 0 12px 28px rgb(0 0 0 / 0.4)',
 	'--schatten-ueberlagerung': '0 6px 16px rgb(0 0 0 / 0.35), 0 24px 60px rgb(0 0 0 / 0.55)'
 };
@@ -223,6 +246,7 @@ function pruefe(name, p) {
 	paar('--akzent-dunkel', '--akzent-tief', 4.5);
 	paar('--zweit-text', '--zweit-flaeche', 4.5);
 	paar('--hinweis-text', '--hinweis-flaeche', 4.5);
+	paar('--auf-hinweis', '--hinweis', 7);
 	paar('--vorschlag-text', '--vorschlag-flaeche', 4.5);
 	paar('--warnung', '--warnung-flaeche', 4.5);
 	paar('--erfolg', '--erfolg-flaeche', 4.5);
@@ -304,9 +328,67 @@ css += `
 `;
 
 /*
- * Helle Inseln: Papier (Info-Brief, Datumsstempel, Zettel …) bleibt auch im
- * Dunkeln Papier. `.hell-bleiben` holt dort die hellen Werte des Themes
- * zurück, damit die Schrift darauf dunkel bleibt. Werte wie in tokens.css
+ * Nachtpapier (.hell-bleiben, 12.12.): Bis dahin blieb Papier (Info-Brief,
+ * Datumsstempel, Zettel, Pass, Ausweis) auch im Dunkeln hell und leuchtete
+ * nachts grell (User 12.12.). Jetzt ist es warmes, gedämpftes Papier im
+ * Mondlicht: etwas heller und wärmer als die Karten, mit heller Schrift. Die
+ * Akzente erbt es vom dunklen Theme (auch die Farbe der Kirchenzeit). Für Papier-Deko in Komponenten gibt
+ * es `--papier`, `--papier-tief`, `--papier-rand`, `--papier-text` und
+ * `--goldbraun`
+ * (hell in tokens.css).
+ */
+const PAPIER_TON = 75;
+/* Goldbraune Schrift auf Papier (Ausweis, Stempel): im Dunkeln hell. */
+const GOLDBRAUN = hex(0.8, 0.06, PAPIER_TON);
+/*
+ * Nachtpapier im Farbton des Themes (User 12.12.: ein warmes Braun passte
+ * nicht zu den petrolblauen Karten): eine Stufe heller als die Karte, damit
+ * es als Papier erkennbar bleibt, sonst dieselbe Familie.
+ */
+const papier = (p) => ({
+	'--hintergrund': p['--flaeche'],
+	'--flaeche': p['--flaeche-zart'],
+	'--flaeche-zart': p['--akzent-hell'],
+	'--farbe-linie': p['--farbe-linie'],
+	'--karte-rand': p['--farbe-linie'],
+	'--farbe-grund': p['--flaeche'],
+	'--farbe-flaeche': p['--flaeche-zart'],
+	'--papier': p['--flaeche-zart'],
+	'--papier-tief': p['--flaeche'],
+	'--papier-rand': p['--farbe-linie'],
+	'--papier-text': p['--text'],
+	'--goldbraun': GOLDBRAUN
+});
+css += `
+:root[data-modus='dunkel'] .hell-bleiben {
+	color: var(--text);
+}
+`;
+for (const [id, e] of Object.entries(THEMES)) {
+	const dunkel = palette(e);
+	const p = papier(dunkel);
+	const pruef = { ...dunkel, ...p };
+	for (const [a, b, min] of [
+		['--text', '--flaeche', 7],
+		['--text', '--flaeche-zart', 4.5],
+		['--text-leise', '--flaeche', 4.5],
+		['--text-leise', '--hintergrund', 4.5],
+		['--akzent', '--flaeche', 4.5],
+		['--text-stark', '--flaeche', 4.5],
+		['--goldbraun', '--flaeche', 4.5],
+		['--goldbraun', '--hintergrund', 4.5]
+	]) {
+		const k = kontrast(pruef[a], pruef[b]);
+		if (k < min) fehler.push(`${id} (Nachtpapier): ${a} auf ${b} ${k.toFixed(2)} < ${min}`);
+	}
+	css += `:root[data-modus='dunkel'][data-theme='${id}'] .hell-bleiben {\n${zeilen(p)}\n}\n`;
+}
+
+/*
+ * Helle Inseln (`.papier-hell`, bis 12.12. `.papier-hell`): nur noch der
+ * Abenteuer-Pass, der seine Stile mit eigenen Papier- und Tintenfarben malt;
+ * bis er eigene Nachtfassungen hat, bleibt sein Papier hell. Holt dort die
+ * hellen Werte des Themes zurück, damit die Schrift darauf dunkel bleibt. Werte wie in tokens.css
  * und themes.css (am Browser abgelesen, 7.12.).
  */
 const LICHT = {
@@ -359,8 +441,8 @@ const lichtWerte = ([grund, fl, text, leise, akzent, hellA, dunkelA, stark, lini
 	'--farbe-ocker-hell': zweitF
 });
 css += `
-/* Helle Inseln (.hell-bleiben): Papier bleibt Papier. */
-:root[data-modus='dunkel'] .hell-bleiben {
+/* Helle Inseln (.papier-hell): der Pass bis zu seiner Nachtfassung. */
+:root[data-modus='dunkel'] .papier-hell {
 	--hinweis-flaeche: #fcefc7;
 	--hinweis-text: #6e4a00;
 	--warnung: #b42318;
@@ -388,12 +470,12 @@ for (const [id, w] of Object.entries(LICHT)) {
 		const k = kontrast(p[a], p[b]);
 		if (k < min) fehler.push(`${id} (Papier): ${a} auf ${b} ${k.toFixed(2)} < ${min}`);
 	}
-	css += `:root[data-modus='dunkel'][data-theme='${id}'] .hell-bleiben {\n${zeilen(p)}\n}\n`;
+	css += `:root[data-modus='dunkel'][data-theme='${id}'] .papier-hell {\n${zeilen(p)}\n}\n`;
 }
 for (const [name, [a, h, d, z]] of Object.entries(LICHT_ZEIT)) {
 	const zeiten = KIRCHENZEITEN[name].zeiten.map((x) => `[data-kirchenzeit='${x}']`);
 	const sel = zeiten
-		.map((x) => `:root[data-modus='dunkel']${x}[data-theme='kirchenjahr'] .hell-bleiben`)
+		.map((x) => `:root[data-modus='dunkel']${x}[data-theme='kirchenjahr'] .papier-hell`)
 		.join(',\n');
 	css += `${sel} {\n${zeilen({ '--akzent': a, '--akzent-hell': h, '--akzent-dunkel': d, '--text-stark': d, '--flaeche-zart': z, '--farbe-petrol-100': h })}\n}\n`;
 }

@@ -47,8 +47,6 @@
 
 <style>
 	.eintrag {
-		--papier: #fffdf8;
-		--papier-rand: #e3d6bd;
 		display: grid;
 		color: var(--text);
 		text-decoration: none;

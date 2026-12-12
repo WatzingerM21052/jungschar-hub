@@ -459,7 +459,7 @@
 		flex-direction: column;
 		gap: var(--abstand-1);
 		border-radius: 18px 18px var(--radius-mittel) var(--radius-mittel);
-		background: linear-gradient(to bottom, rgb(0 0 0 / 0.03), transparent 30px), #fbf5e6;
+		background: linear-gradient(to bottom, rgb(0 0 0 / 0.03), transparent 30px), var(--papier);
 		box-shadow:
 			0 0 0 1px rgb(150 120 60 / 0.25),
 			0 6px 14px rgb(40 22 6 / 0.22);
@@ -499,7 +499,7 @@
 		color: var(--text);
 	}
 	.karte:hover .anhaenger {
-		background: #fffaf0;
+		background: var(--flaeche-zart);
 		box-shadow:
 			0 0 0 2px var(--akzent),
 			0 6px 14px rgb(40 22 6 / 0.22);
@@ -520,9 +520,9 @@
 	.seit {
 		align-self: flex-start;
 		padding: 1px var(--abstand-2);
-		border: 1.5px solid #b8312f;
+		border: 1.5px solid var(--farbe-wappen-rot);
 		border-radius: 4px;
-		color: #b8312f;
+		color: var(--farbe-wappen-rot);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-transform: uppercase;
@@ -540,12 +540,28 @@
 		align-self: flex-start;
 		padding: 2px var(--abstand-2);
 		border-radius: var(--radius-pille);
-		background: var(--farbe-gruen-100, #dcefd9);
-		color: var(--farbe-gruen-700, #2f6e35);
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	/* Detailansicht */
+	/*
+	 * Nacht (12.12.): Die Holzwand liegt im Mondlicht, ein tiefblauer Schleier
+	 * über dem Holz statt grellem Hellbraun; die Anhänger sind Nachtpapier.
+	 */
+	:global([data-modus='dunkel']) .wand {
+		background:
+			linear-gradient(rgb(10 18 38 / 0.58), rgb(10 18 38 / 0.5)),
+			url('/bilder/fundstuecke/holzwand.svg') 0 0 / 720px 960px repeat,
+			#cfa772;
+	}
+	:global([data-modus='dunkel']) .detail-bild {
+		background:
+			linear-gradient(rgb(10 18 38 / 0.5), rgb(10 18 38 / 0.5)),
+			url('/bilder/fundstuecke/holzwand.svg') -20px -200px / 720px 960px,
+			#cfa772;
+	}
 	.detail {
 		display: grid;
 		grid-template-columns: 150px 1fr;

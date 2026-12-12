@@ -330,7 +330,7 @@
 	.zier i {
 		flex: 1;
 		height: 1px;
-		background: #e3d6bd;
+		background: var(--papier-rand);
 	}
 	.heft .kurz {
 		max-width: 300px;

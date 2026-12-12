@@ -34,7 +34,7 @@
 		font: inherit;
 		font-size: var(--text-etikett);
 		font-weight: 700;
-		color: var(--text);
+		color: var(--auf-hinweis);
 		background: var(--hinweis);
 		padding: 3px var(--abstand-2);
 		border-radius: var(--radius-pille);

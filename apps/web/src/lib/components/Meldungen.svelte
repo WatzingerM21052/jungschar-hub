@@ -158,6 +158,7 @@
 		height: 3px;
 		width: 100%;
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 		transform-origin: left;
 		animation: ablauf var(--dauer) linear forwards;
 	}

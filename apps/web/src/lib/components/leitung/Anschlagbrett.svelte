@@ -154,6 +154,16 @@
 			inset 0 2px 6px rgb(40 20 5 / 0.45),
 			inset 0 0 0 1px rgb(60 30 10 / 0.25);
 	}
+	/* Nacht (12.12.): Kork im Mondlicht, die Zettel sind Nachtpapier. */
+	:global([data-modus='dunkel']) .kork {
+		background-color: #4a3826;
+		background-image:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .02 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+			linear-gradient(rgb(10 18 38 / 0.35), rgb(10 18 38 / 0.35));
+	}
+	:global([data-modus='dunkel']) .leer {
+		color: var(--text);
+	}
 	.leer {
 		margin: 0;
 		padding: var(--abstand-4);
@@ -183,7 +193,7 @@
 		width: 100%;
 		max-width: 180px;
 		padding: 18px 12px 12px;
-		color: var(--farbe-tinte, #1d2b2e);
+		color: var(--papier-text);
 		text-decoration: none;
 		transform: rotate(var(--dreh));
 		box-shadow: var(--schatten);
@@ -209,18 +219,22 @@
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: #6e5226;
+		color: var(--goldbraun);
 	}
 	.fuss {
 		font-size: 12px;
-		color: #5b4a36;
+		color: var(--text-leise);
 	}
 	/* Info: Notizzettel mit leicht vergilbtem Papier und feinen Linien. */
 	.zettel.info {
 		background:
 			repeating-linear-gradient(to bottom, transparent 0 21px, rgb(80 120 140 / 0.12) 21px 22px) 0
 				30px / 100% calc(100% - 30px) no-repeat,
-			linear-gradient(to bottom, #fffdf4, #fbf3dc);
+			linear-gradient(
+				to bottom,
+				var(--papier),
+				color-mix(in srgb, var(--hinweis) 10%, var(--papier))
+			);
 	}
 	/* Reißnagel: Kopf in der Gruppenfarbe mit Glanzpunkt und Schatten auf dem Papier. */
 	.reissnagel {
@@ -245,7 +259,7 @@
 	/* Aktion: Plakat mit Bild oben, an zwei Ecken angeklebt. */
 	.zettel.aktion {
 		padding: 8px 8px 10px;
-		background: #fff;
+		background: var(--papier);
 	}
 	.plakat-bild {
 		display: block;
@@ -280,14 +294,14 @@
 	/* Album: Sofortbild mit breitem Rand unten. */
 	.zettel.album {
 		padding: 9px 9px 12px;
-		background: #fdfdfb;
+		background: var(--papier);
 	}
 	.foto {
 		display: block;
 		aspect-ratio: 1;
 		overflow: hidden;
 		margin-bottom: 6px;
-		background: #e4e0d6;
+		background: var(--papier-tief);
 		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
 	}
 	.foto img {

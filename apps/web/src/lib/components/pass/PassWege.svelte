@@ -174,7 +174,7 @@
 <nav
 	bind:this={nav}
 	bind:clientWidth={breite}
-	class={['wege', 'hell-bleiben', ton, { offen }]}
+	class={['wege', 'papier-hell', ton, { offen }]}
 	aria-label="Im Pass von {wessen} blättern"
 >
 	<div class="finden">
@@ -299,7 +299,7 @@
 
 <style>
 	/*
-	 * Feste Farben je Grund, im Dunkelmodus gleich (hell-bleiben): die Leiste
+	 * Feste Farben je Grund, im Dunkelmodus gleich (papier-hell): die Leiste
 	 * gehört zur Szene der Ansicht, nicht zur App-Oberfläche.
 	 */
 	.wege {

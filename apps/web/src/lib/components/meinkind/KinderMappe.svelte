@@ -313,7 +313,7 @@
 	.blatt.gross {
 		width: 54px;
 		border: 0;
-		background: #f2e6c9;
+		background: var(--zweit-flaeche);
 	}
 	.blatt-tag {
 		font-size: 10px;

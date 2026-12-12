@@ -85,7 +85,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="abz-dialog hell-bleiben"
+	class="abz-dialog papier-hell"
 	aria-labelledby="abz-titel-{uid}"
 	onclose={onschliessen}
 	onclick={(e) => {
