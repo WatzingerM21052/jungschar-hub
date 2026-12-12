@@ -1,13 +1,19 @@
-import { design, designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
+import {
+	design,
+	designSetzen,
+	designsZuruecksetzen,
+	type DesignVon
+} from '#lib/darstellung/designs.svelte.ts';
 
 /**
- * Ansicht des Abenteuer-Passes (Entwurfsrunde 30.11.): „karte“ (Wanderkarte
- * durch die Jahreszeiten, Standard) oder „heft“ (Pass-Heft mit Stempeln).
+ * Ansicht des Abenteuer-Passes: „heft“ (aufgeklapptes Heft, Standard seit dem
+ * Pass-Rework 12.12.), „karte“ (Wanderkarte durch die Jahreszeiten), „tuch“
+ * (Aufnähertuch am Lagerfeuer) oder „album“ (Erinnerungsalbum).
  * Seit 6.12. ein Bereich der Design-Werkstatt (`DESIGNS.pass`), Schlüssel
  * unverändert, damit gewählte Ansichten bleiben. Der Umschalter auf der
  * Pass-Seite bleibt.
  */
-export type PassAnsicht = 'karte' | 'heft';
+export type PassAnsicht = DesignVon<'pass'>;
 export const PASS_SCHLUESSEL = 'jh.pass.ansicht';
 
 export function passAnsicht(): PassAnsicht {

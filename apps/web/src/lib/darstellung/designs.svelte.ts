@@ -303,14 +303,30 @@ export const DESIGNS = {
 		pfad: '/mehr/pass',
 		fuer: 'familie',
 		schluessel: 'jh.pass.ansicht',
-		standard: 'karte',
+		// Pass-Rework 12.12.: das aufgeklappte Heft ist der Standard; die ID „heft“
+		// bleibt, damit eine gewählte Heft-Ansicht die neue Fassung zeigt.
+		standard: 'heft',
 		varianten: [
+			{
+				id: 'heft',
+				name: 'Pass-Heft',
+				text: 'Ein aufgeklapptes Heft: Steckbrief links, Aufnäher mit Datumsstempel rechts.'
+			},
 			{
 				id: 'karte',
 				name: 'Wanderkarte',
 				text: 'Ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
 			},
-			{ id: 'heft', name: 'Pass-Heft', text: 'Wie ein echter Pass: Seiten mit Stempeln.' }
+			{
+				id: 'tuch',
+				name: 'Aufnähertuch',
+				text: 'Ein Filztuch am Lagerfeuer, die Aufnäher mit Anhängern daran.'
+			},
+			{
+				id: 'album',
+				name: 'Erinnerungsalbum',
+				text: 'Jedes Abzeichen als Karte mit Bild, Tag und Erinnerung.'
+			}
 		]
 	}
 } as const satisfies Record<string, Eintrag>;

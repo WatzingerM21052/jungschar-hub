@@ -1,9 +1,13 @@
 <script lang="ts">
-	import AbenteuerPass, { type PassAbzeichen } from '#lib/components/AbenteuerPass.svelte';
+	import { DESIGNS } from '#lib/darstellung/designs.svelte.ts';
+	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
+	import PassHeft from '#lib/components/pass/PassHeft.svelte';
+	import PassTuch from '#lib/components/pass/PassTuch.svelte';
+	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
-	import { eingetragenSeit, familie, seitFuer } from '#lib/demo/familie.svelte.ts';
+	import { eingetragenSeit, familie, gruppenText, seitFuer } from '#lib/demo/familie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
@@ -12,15 +16,32 @@
 	import type { IconName } from '#lib/icons.ts';
 	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
-	const ANSICHTEN: { id: PassAnsicht; titel: string; icon: IconName }[] = [
-		{ id: 'karte', titel: 'Wanderkarte', icon: 'map-pin' },
-		{ id: 'heft', titel: 'Pass-Heft', icon: 'book-open' }
-	];
+	// Reihenfolge und Namen wie in der Design-Werkstatt (Pass-Rework 12.12.).
+	const ICON: Record<PassAnsicht, IconName> = {
+		heft: 'book-open',
+		karte: 'map-pin',
+		tuch: 'flame',
+		album: 'bookmark'
+	};
+	// Am Handy stehen die vier Ansichten nebeneinander, mit Kurzwort unter dem Symbol.
+	const KURZ: Record<PassAnsicht, string> = {
+		heft: 'Heft',
+		karte: 'Karte',
+		tuch: 'Tuch',
+		album: 'Album'
+	};
+	const ANSICHTEN = DESIGNS.pass.varianten.map((v) => ({
+		id: v.id as PassAnsicht,
+		titel: v.name,
+		kurz: KURZ[v.id],
+		icon: ICON[v.id]
+	}));
 
 	/*
 	 * Abenteuer-Pass je Kind (Spez. §3.4). Entwurfsrunde 30.11.: Geschwister
 	 * über einen Umschalter statt nebeneinander (kein Vergleich auf einen
-	 * Blick), Standard ist die Wanderkarte, das Pass-Heft ist die Alternative.
+	 * Blick). Seit dem Pass-Rework 12.12. vier Ansichten, Standard ist das
+	 * aufgeklappte Heft.
 	 * Die Ansicht wählt man seit dem Struktur-Audit 30.11. (Nr. 4) direkt hier,
 	 * nicht mehr in den Einstellungen; sie gilt für dieses Gerät.
 	 */
@@ -57,6 +78,7 @@
 	);
 	const abzeichen = $derived(kind ? pass(kind.id) : []);
 	const ansicht = $derived(passAnsicht());
+	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
 </script>
 
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
@@ -88,11 +110,13 @@
 			{#each ANSICHTEN as a (a.id)}
 				<button
 					type="button"
+					aria-label={a.titel}
+					data-kurz={a.kurz}
 					aria-pressed={ansicht === a.id}
 					onclick={() => passAnsichtSetzen(a.id)}
 				>
 					<Icon name={a.icon} groesse={18} />
-					{a.titel}
+					<span class="lang">{a.titel}</span>
 				</button>
 			{/each}
 		</div>
@@ -108,12 +132,28 @@
 					angaben={seitFuer(
 						kind.id,
 						abzeichen.map((a) => a.datum),
-						demoStichtag(tagSchluessel(new Date()))
+						stichtag
 					)}
 					{abzeichen}
 				/>
 			{:else}
-				<AbenteuerPass kind={kind.vorname} {abzeichen} />
+				{@const daten = {
+					kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: gruppenText(kind) },
+					angaben: seitFuer(
+						kind.id,
+						abzeichen.map((a) => a.datum),
+						stichtag
+					),
+					seit: seit(kind.id, abzeichen),
+					abzeichen
+				}}
+				{#if ansicht === 'tuch'}
+					<PassTuch {...daten} />
+				{:else if ansicht === 'album'}
+					<PassAlbum {...daten} />
+				{:else}
+					<PassHeft {...daten} />
+				{/if}
 			{/if}
 		{/key}
 	</div>
@@ -160,6 +200,31 @@
 	.ansicht button {
 		padding: 0 var(--abstand-4) 0 var(--abstand-3);
 	}
+	/* Handy: vier gleich breite Felder, Symbol über dem Kurzwort. */
+	@media (max-width: 639px) {
+		.ansicht {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			width: 100%;
+			margin-left: 0;
+			border-radius: var(--radius-gross);
+		}
+		.ansicht button {
+			flex-direction: column;
+			justify-content: center;
+			gap: 2px;
+			min-height: 56px;
+			padding: 6px 2px;
+			border-radius: calc(var(--radius-gross) - 4px);
+			font-size: 13px;
+		}
+		.ansicht .lang {
+			display: none;
+		}
+		.ansicht button::after {
+			content: attr(data-kurz);
+		}
+	}
 	.umschalter button:hover {
 		background: var(--flaeche-zart);
 	}
@@ -190,8 +255,9 @@
 	.buehne.karte {
 		margin-inline: calc(-1 * var(--inhalt-rand, 16px));
 	}
-	.buehne.heft {
-		max-width: 620px;
-		margin: 0 auto;
+	.buehne:not(.karte) {
+		box-sizing: border-box;
+		width: min(100%, 1360px);
+		margin-inline: auto;
 	}
 </style>

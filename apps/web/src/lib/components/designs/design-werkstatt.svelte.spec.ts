@@ -116,12 +116,12 @@ describe('Design-Werkstatt', () => {
 	it('„Alles auf Standard“ setzt alles zurück, Escape schließt', async () => {
 		demo.rolle = 'eltern';
 		designSetzen('neuigkeiten', 'brett');
-		designSetzen('pass', 'heft');
+		designSetzen('pass', 'karte');
 		render(DesignWerkstatt, { offen: true });
 		await expect.element(dialog().getByText(`2 von ${familie()} angepasst`)).toBeVisible();
 		await dialog().getByRole('button', { name: 'Alles auf Standard' }).click();
 		expect(design('neuigkeiten')).toBe('zeitleiste');
-		expect(design('pass')).toBe('karte');
+		expect(design('pass')).toBe('heft');
 		await expect.element(dialog().getByText('Alles im Standard')).toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(dialog()).not.toBeInTheDocument();

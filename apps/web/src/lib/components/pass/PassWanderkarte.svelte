@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
-	import type { PassAbzeichen } from '#lib/components/AbenteuerPass.svelte';
+	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import PassDeko from '#lib/components/pass/PassDeko.svelte';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';

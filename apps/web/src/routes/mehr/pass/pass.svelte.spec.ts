@@ -11,8 +11,9 @@ import {
 import Seite from './+page.svelte';
 
 /*
- * Abenteuer-Pass (Entwurfsrunde 30.11.): Geschwister über einen Umschalter,
- * Wanderkarte als Standard, Pass-Heft als Alternative.
+ * Abenteuer-Pass (Entwurfsrunde 30.11., Pass-Rework 12.12.): Geschwister über
+ * einen Umschalter, das aufgeklappte Heft als Standard, dazu Wanderkarte,
+ * Aufnähertuch und Album.
  */
 async function zeigen() {
 	anmelden('eltern');
@@ -40,7 +41,25 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(page.getByRole('heading', { name: /Lenas/ }).elements()).toHaveLength(0);
 	});
 
+	it('Standard ist das Heft, vier Ansichten in der Reihenfolge der Werkstatt', async () => {
+		await zeigen();
+		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
+		const knoepfe = [...ansicht.element().querySelectorAll('button')];
+		expect(knoepfe.map((b) => b.textContent?.trim())).toEqual([
+			'Pass-Heft',
+			'Wanderkarte',
+			'Aufnähertuch',
+			'Erinnerungsalbum'
+		]);
+		await expect
+			.element(ansicht.getByRole('button', { name: 'Pass-Heft' }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByText('noch frei')).toBeVisible();
+		expect(document.querySelector('.wanderkarte')).toBeNull();
+	});
+
 	it('Wanderkarte: Wegweiser mit Jahr, Jahreszeiten Frühling bis Winter und Abzeichen-Suche', async () => {
+		passAnsichtSetzen('karte');
 		await zeigen();
 		const wegweiser = page.getByRole('navigation', { name: /Wegweiser/ });
 		await expect.element(wegweiser.getByRole('combobox', { name: 'Jahr' })).toBeVisible();
@@ -75,6 +94,7 @@ describe('Abenteuer-Pass-Seite', () => {
 	});
 
 	it('das Neueste steht oben, der Beitritt unten', async () => {
+		passAnsichtSetzen('karte');
 		await zeigen();
 		const namen = [...document.querySelectorAll('.stationen .aufnaeher .name')].map((n) =>
 			n.textContent?.replace(/­/g, '').trim()
@@ -85,6 +105,7 @@ describe('Abenteuer-Pass-Seite', () => {
 	});
 
 	it('Antippen eines Abzeichens öffnet die Sprechblase', async () => {
+		passAnsichtSetzen('karte');
 		await zeigen();
 		const lager = page.getByRole('button', { name: '1. Lager' });
 		await lager.click();
@@ -92,20 +113,26 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(lager.element().getAttribute('aria-expanded')).toBe('true');
 	});
 
-	it('Pass-Heft, wenn es gespeichert ist', async () => {
-		passAnsichtSetzen('heft');
+	it('Wanderkarte, wenn sie gespeichert ist', async () => {
+		passAnsichtSetzen('karte');
 		await zeigen();
-		await expect.element(page.getByText('noch frei')).toBeVisible();
-		expect(document.querySelector('.wanderkarte')).toBeNull();
-		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('heft');
+		await expect.element(page.getByRole('navigation', { name: /Wegweiser/ })).toBeVisible();
+		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
 	});
 
-	it('Umschalter wechselt zwischen Wanderkarte und Pass-Heft und merkt sich die Wahl', async () => {
+	it('Umschalter wechselt durch alle Ansichten und merkt sich die Wahl', async () => {
 		await zeigen();
 		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
-		await ansicht.getByRole('button', { name: 'Pass-Heft' }).click();
-		await expect.element(page.getByText('noch frei')).toBeVisible();
-		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('heft');
+		const faelle: [string, string, RegExp][] = [
+			['Aufnähertuch', 'tuch', /Lenas Aufnähertuch/],
+			['Erinnerungsalbum', 'album', /Lenas Erinnerungen/],
+			['Pass-Heft', 'heft', /Lenas Abenteuer-Pass/]
+		];
+		for (const [knopf, schluessel, titel] of faelle) {
+			await ansicht.getByRole('button', { name: knopf }).click();
+			await expect.element(page.getByRole('heading', { name: titel })).toBeVisible();
+			expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe(schluessel);
+		}
 		await ansicht.getByRole('button', { name: 'Wanderkarte' }).click();
 		await expect
 			.element(ansicht.getByRole('button', { name: 'Wanderkarte' }))

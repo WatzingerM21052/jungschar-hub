@@ -1237,31 +1237,118 @@
 		<path class="blatt-herbst b2" d="M214 70 q6 -6 12 0 q-6 6 -12 0 z" />
 		<circle class="sonne" cx="122" cy="26" r="9" />
 	{:else if schluessel === 'pass:heft'}
-		<rect class="grund" width="320" height="200" />
+		<!-- Pass-Rework 12.12.: aufgeklapptes Heft unter der Lampe, Steckbrief links. -->
+		<rect fill="#3a2717" width="320" height="200" />
+		<ellipse fill="#ffc778" opacity="0.32" cx="70" cy="0" rx="190" ry="120" />
 		<g class="auf" style="--i:0">
-			<rect class="umschlag" x="20" y="14" width="280" height="174" rx="12" />
-			<rect class="creme" x="28" y="20" width="130" height="162" rx="6" />
-			<rect class="creme" x="162" y="20" width="130" height="162" rx="6" />
-			<rect class="falz" x="159" y="20" width="2" height="162" />
-			{@render motiv('p1', 42, 34, 46, 56, 4)}
-			{@render zeile(98, 40, 46, true, 6)}
-			{@render zeile(98, 54, 40)}
-			{@render zeile(98, 64, 34)}
-			{#each [104, 118, 132, 146, 160] as y (y)}
-				<line class="punktiert" x1="42" y1={y} x2="144" y2={y} />
-			{/each}
+			<rect fill="#0b4a50" x="22" y="18" width="276" height="168" rx="8" />
+			<rect fill="#f6efdf" x="28" y="18" width="130" height="168" rx="4" />
+			<rect fill="#fbf6ea" x="160" y="18" width="134" height="168" rx="4" />
+			<rect fill="#e2d4b4" x="158" y="18" width="2" height="168" />
+			{@render zeile(40, 30, 70, true, 7)}
+			<rect fill="#fffaf0" stroke="#e2d4b4" x="40" y="48" width="106" height="44" rx="5" />
+			<rect fill="#fff" x="46" y="53" width="26" height="32" transform="rotate(-4 59 69)" />
+			<rect fill="#6a3d9a" x="49" y="56" width="20" height="21" transform="rotate(-4 59 69)" />
+			{@render zeile(80, 58, 52)}
+			{@render zeile(80, 68, 40)}
+			{@render zeile(80, 78, 46)}
+			{@render zeile(40, 104, 96)}
+			{@render zeile(40, 114, 80)}
+			<circle
+				fill="none"
+				stroke="#2f4f8f"
+				stroke-width="2"
+				opacity="0.7"
+				cx="128"
+				cy="160"
+				r="15"
+			/>
 		</g>
-		{#each [{ x: 194, y: 54, t: 'gruen', r: -10 }, { x: 258, y: 58, t: 'ocker', r: 8 }, { x: 196, y: 120, t: 'akzent', r: 4 }, { x: 258, y: 124, t: 'leer', r: 0 }, { x: 226, y: 160, t: 'leer', r: 0 }] as st, i (i)}
-			<g class="auf stempel" style="--i:{i + 1}" transform="rotate({st.r} {st.x} {st.y})">
-				<circle class="stempel-{st.t}" cx={st.x} cy={st.y} r="22" />
-				{#if st.t !== 'leer'}
-					<circle class="stempel-innen-{st.t}" cx={st.x} cy={st.y} r="15" />
-					<path
-						class="stern-{st.t}"
-						d="M{st.x} {st.y -
-							7} l2 4.4 4.8 .7 -3.5 3.3 .8 4.8 -4.1 -2.3 -4.1 2.3 .8 -4.8 -3.5 -3.3 4.8 -.7 z"
-					/>
-				{/if}
+		{#each [{ x: 190, y: 56, t: 'gruen' }, { x: 228, y: 56, t: 'ocker' }, { x: 266, y: 56, t: 'akzent' }, { x: 190, y: 116, t: 'akzent' }, { x: 228, y: 116, t: 'gruen' }, { x: 266, y: 116, t: 'leer' }] as st, i (i)}
+			<g class="auf stempel" style="--i:{i + 1}">
+				<circle class="stempel-{st.t}" cx={st.x} cy={st.y} r="14" />
+				{#if st.t !== 'leer'}<circle class="stern-{st.t}" cx={st.x} cy={st.y} r="9" />{/if}
+				<rect
+					fill="none"
+					stroke="#2f4f8f"
+					stroke-width="1.2"
+					x={st.x - 11}
+					y={st.y + 22}
+					width="22"
+					height="7"
+					rx="1.5"
+					opacity={st.t === 'leer' ? 0.3 : 0.8}
+				/>
+			</g>
+		{/each}
+		<rect fill="#d35400" x="294" y="36" width="12" height="16" rx="2" />
+		<rect fill="#2f7d4f" x="294" y="56" width="10" height="16" rx="2" />
+	{:else if schluessel === 'pass:tuch'}
+		<!-- Aufnähertuch am Lagerfeuer -->
+		<rect fill="#0b2f36" width="320" height="200" />
+		{#each [[30, 20], [90, 12], [150, 26], [210, 10], [250, 34], [300, 18]] as [x, y] (x)}
+			<circle fill="#e6f1f2" cx={x} cy={y} r="1.3" />
+		{/each}
+		<circle fill="#f1e7d2" cx="282" cy="30" r="9" /><circle fill="#0b2f36" cx="286" cy="27" r="8" />
+		<path fill="#0d3a3f" d="M0 150 C60 135 120 145 180 136 S280 128 320 140 V200 H0Z" />
+		<rect fill="#5a3a1c" x="30" y="30" width="5" height="150" rx="2" />
+		<rect fill="#5a3a1c" x="225" y="30" width="5" height="150" rx="2" />
+		<g class="auf" style="--i:0">
+			<path
+				fill="#7f2a28"
+				d="M38 38 H222 V150 L199 160 176 150 153 160 130 150 107 160 84 150 61 160 38 150Z"
+			/>
+			<rect
+				fill="none"
+				stroke="#f1e7d2"
+				stroke-opacity="0.45"
+				stroke-dasharray="3 2"
+				x="44"
+				y="44"
+				width="172"
+				height="100"
+			/>
+			{@render zeile(92, 52, 76, true, 6)}
+		</g>
+		{#each [{ x: 72, t: 'gruen' }, { x: 112, t: 'ocker' }, { x: 152, t: 'akzent' }, { x: 192, t: 'leer' }] as st, i (i)}
+			<g class="auf" style="--i:{i + 1}">
+				<circle class={st.t === 'leer' ? 'stempel-leer' : st.t} cx={st.x} cy="88" r="13" />
+				<rect
+					fill={st.t === 'leer' ? 'none' : '#f1e7d2'}
+					stroke="#f1e7d2"
+					stroke-opacity="0.5"
+					x={st.x - 15}
+					y="108"
+					width="30"
+					height="12"
+					rx="2"
+				/>
+			</g>
+		{/each}
+		<path
+			fill="#f08a24"
+			class="puls"
+			d="M282 150 c8 12 10 20 8 28 c-2 6 -14 6 -16 0 c-2 -8 2 -16 8 -28z"
+		/>
+		<rect fill="#fffaf0" x="246" y="70" width="60" height="44" rx="6" />
+		{@render zeile(254, 80, 34, true, 5)}
+		{@render zeile(254, 92, 44)}
+		{@render zeile(254, 102, 36)}
+	{:else if schluessel === 'pass:album'}
+		<!-- Erinnerungsalbum: Fotokarten mit Jahreszeit-Bild -->
+		<rect fill="#f3f7f6" width="320" height="200" />
+		{@render zeile(24, 22, 110, true, 9)}
+		{@render zeile(24, 38, 70)}
+		{#each [{ x: 24, g: '#f6e6c8', h: '#e0b878', r: -2 }, { x: 98, g: '#dcecf0', h: '#ffffff', r: 1.5 }, { x: 172, g: '#f8e3ec', h: '#9fcf8f', r: -1 }, { x: 246, g: '#def0d6', h: '#7fb86a', r: 2 }] as k, i (i)}
+			<g class="auf" style="--i:{i}" transform="rotate({k.r} {k.x + 25} 110)">
+				<rect fill="#fff" stroke="#d5e3e2" x={k.x} y="56" width="50" height="112" rx="4" />
+				<rect fill={k.g} x={k.x + 4} y="60" width="42" height="44" rx="2" />
+				<path fill={k.h} d="M{k.x + 4} 96 q10 -8 21 -2 t21 -2 V104 H{k.x + 4}Z" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i]} cx={k.x + 25} cy="80" r="11" />
+				{@render zeile(k.x + 6, 112, 34, true, 5)}
+				{@render zeile(k.x + 6, 122, 24)}
+				{@render zeile(k.x + 6, 134, 36)}
+				{@render zeile(k.x + 6, 142, 30)}
 			</g>
 		{/each}
 	{:else}
