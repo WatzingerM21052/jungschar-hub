@@ -1,4 +1,5 @@
 import { createRawSnippet } from 'svelte';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -1210,11 +1211,12 @@ describe('MiniVerlauf (Task 14, §4.2)', () => {
 		expect(zeilen(container)).toHaveLength(3);
 		await page.getByRole('radio', { name: 'Alle' }).click();
 		const auswahl = page.getByRole('combobox', { name: 'Schuljahr' });
-		const optionen = [...auswahl.element().querySelectorAll('option')].map((o) => o.textContent);
+		const liste = document.getElementById(auswahl.element().getAttribute('aria-controls')!)!;
+		const optionen = [...liste.querySelectorAll('[role=option]')].map((o) => o.textContent?.trim());
 		expect(optionen).toEqual(['Alle Schuljahre', '2025/26', '2024/25', '2023/24']);
-		await auswahl.selectOptions('2024/25');
+		await waehle(auswahl, '2024/25');
 		expect(zeilen(container)).toHaveLength(1);
-		await auswahl.selectOptions('');
+		await waehle(auswahl, 'Alle Schuljahre');
 		const suche = page.getByRole('searchbox', { name: 'Suchen (Titel oder Ort)' });
 		await suche.fill('pfarrsaal');
 		expect(zeilen(container)).toHaveLength(1);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -97,14 +98,14 @@ describe('Protokoll-Seite', () => {
 		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
 		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
 		await auswahlOeffnen();
-		await page.getByRole('combobox', { name: 'Person' }).selectOptions('Johanna');
-		await page.getByRole('combobox', { name: 'Gruppe' }).selectOptions('Füchse');
-		await page.getByRole('combobox', { name: 'Person' }).selectOptions('Alle Personen');
-		await page.getByRole('combobox', { name: 'Gruppe' }).selectOptions('Alle Gruppen');
+		await waehle(page.getByRole('combobox', { name: 'Person' }), 'Johanna');
+		await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Füchse');
+		await waehle(page.getByRole('combobox', { name: 'Person' }), 'Alle Personen');
+		await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Alle Gruppen');
 		expect(angesehen()).toHaveLength(1);
 
 		// Ein Kind gewählt: ein Eintrag mit kindId, das Kind-Protokoll erscheint.
-		await page.getByRole('combobox', { name: 'Kind' }).selectOptions('Lena Berger');
+		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Lena Berger');
 		await expect
 			.element(page.getByText('Alle gespeicherten Einträge zu Lena, auch aus dem Archiv.'))
 			.toBeVisible();
@@ -123,13 +124,13 @@ describe('Protokoll-Seite', () => {
 		expect(angesehen()).toHaveLength(2);
 
 		// Ein anderes Kind ist ein neuer Besuch, „Alle Kinder“ nicht.
-		await page.getByRole('combobox', { name: 'Kind' }).selectOptions('Ben Huber');
+		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Ben Huber');
 		await expect
 			.element(page.getByText('Alle gespeicherten Einträge zu Ben, auch aus dem Archiv.'))
 			.toBeVisible();
 		expect(angesehen()).toHaveLength(3);
 		expect(angesehen()[2].kindId).toBe('k-ben');
-		await page.getByRole('combobox', { name: 'Kind' }).selectOptions('Alle Kinder');
+		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Alle Kinder');
 		await expect.element(page.getByRole('radio', { name: '1 Jahr' })).toBeChecked();
 		expect(angesehen()).toHaveLength(3);
 	});

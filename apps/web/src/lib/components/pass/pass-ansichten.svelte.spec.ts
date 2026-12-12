@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
 import PassAlbum from './PassAlbum.svelte';
@@ -312,7 +312,11 @@ describe('Abenteuer-Pass: Heft', () => {
 		expect(Math.round(nachher.width)).toBe(Math.round(vorher.width));
 		expect(Math.round(nachher.height)).toBe(Math.round(vorher.height));
 		// Ein Jahr aus der Liste schlägt es auf.
+		// Lange Liste: oben ein Suchfeld, höchstens 60 Einträge, der Rest über die Suche.
 		await mehr.click();
+		expect(document.querySelectorAll('.liste.sichtbar [role=option]').length).toBe(60);
+		await expect.element(page.getByText(/Noch 37 weitere/)).toBeVisible();
+		await userEvent.keyboard('1930');
 		await page.getByRole('option', { name: '1930/31' }).click();
 		await expect.poll(() => heft.querySelector('.blatt-kopf h3')?.textContent).toContain('1930/31');
 	});

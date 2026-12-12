@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
@@ -87,7 +88,7 @@ describe('Kinder: Liste', () => {
 
 	it('Sortierung nach Alter: die Ältesten zuerst', async () => {
 		zeigen();
-		await page.getByRole('combobox', { name: 'Sortieren' }).selectOptions('alter');
+		await waehle(page.getByRole('combobox', { name: 'Sortieren' }), 'Alter');
 		const ids = [...zeilen()].map((z) => z.querySelector('.name')!.textContent!);
 		const geb = ids.map(
 			(n) =>

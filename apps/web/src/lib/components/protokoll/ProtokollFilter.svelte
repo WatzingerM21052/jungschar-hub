@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Feld from '#lib/components/Feld.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -67,26 +68,44 @@
 		<div class="auswahl" id="{uid}-auswahl">
 			<Feld id="{uid}-person" label="Person" pflicht>
 				{#snippet children(a)}
-					<select {...a} bind:value={personId}>
-						<option value="">Alle Personen</option>
-						{#each personen as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={personId}
+						optionen={[
+							{ wert: '', text: 'Alle Personen' },
+							...personen.map((p) => ({ wert: p.id, text: p.name }))
+						]}
+						onwahl={(w) => (personId = w)}
+					/>
 				{/snippet}
 			</Feld>
 			<Feld id="{uid}-kind" label="Kind" pflicht>
 				{#snippet children(a)}
-					<select {...a} bind:value={kindId}>
-						<option value="">Alle Kinder</option>
-						{#each kinder as k (k.id)}<option value={k.id}>{k.name}</option>{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={kindId}
+						optionen={[
+							{ wert: '', text: 'Alle Kinder' },
+							...kinder.map((k) => ({ wert: k.id, text: k.name }))
+						]}
+						onwahl={(w) => (kindId = w)}
+					/>
 				{/snippet}
 			</Feld>
 			<Feld id="{uid}-gruppe" label="Gruppe" pflicht>
 				{#snippet children(a)}
-					<select {...a} bind:value={gruppeId}>
-						<option value="">Alle Gruppen</option>
-						{#each gruppen as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={gruppeId}
+						optionen={[
+							{ wert: '', text: 'Alle Gruppen' },
+							...gruppen.map((g) => ({ wert: g.id, text: g.name }))
+						]}
+						onwahl={(w) => (gruppeId = w)}
+					/>
 				{/snippet}
 			</Feld>
 		</div>

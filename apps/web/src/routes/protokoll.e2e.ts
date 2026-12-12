@@ -8,7 +8,8 @@ import {
 	kontoWechseln,
 	test,
 	ueberMehr,
-	zumStammblatt
+	zumStammblatt,
+	waehle
 } from '../lib/e2e-hilfen';
 
 /*
@@ -208,7 +209,7 @@ test('390 px: Protokoll ohne seitliches Scrollen', async ({ page }) => {
 
 	// Mit Kind-Filter (Kopf mit Freigabe und PDF).
 	if (amHandy(page)) await page.getByRole('button', { name: /^Filter/ }).click();
-	await page.getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Lena Berger' });
+	await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Lena Berger');
 	await expect(
 		page.getByText('Alle gespeicherten Einträge zu Lena, auch aus dem Archiv.')
 	).toBeVisible();

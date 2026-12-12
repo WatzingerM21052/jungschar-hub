@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -337,22 +338,19 @@
 					bind:wert={() => terminId, stundeWaehlen}
 				/>
 				{#if aeltere.length > 0}
-					<label class="aeltere">
-						<span class="unsichtbar">Ältere Gruppenstunde</span>
-						<select
-							value={aeltere.some((t) => t.id === terminId) ? terminId : ''}
-							onchange={(e) => stundeWaehlen(e.currentTarget.value)}
-						>
-							<option value="">Ältere …</option>
-							{#each aeltere as t (t.id)}
-								<option value={t.id}
-									>{formatTag(t.start)}, {formatUhrzeit(t.start)}{t.id in demo.anwesenheit
-										? ''
-										: ' (offen)'}</option
-								>
-							{/each}
-						</select>
-					</label>
+					<div class="aeltere">
+						<Klappwahl
+							aria-label="Ältere Gruppenstunde"
+							wert={aeltere.some((t) => t.id === terminId) ? terminId : ''}
+							an={aeltere.some((t) => t.id === terminId)}
+							platzhalter="Ältere …"
+							optionen={aeltere.map((t) => ({
+								wert: t.id,
+								text: `${formatTag(t.start)}, ${formatUhrzeit(t.start)}${t.id in demo.anwesenheit ? '' : ' (offen)'}`
+							}))}
+							onwahl={stundeWaehlen}
+						/>
+					</div>
 				{/if}
 			</div>
 		{/if}
@@ -665,17 +663,6 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-width: 0;
-	}
-	.aeltere select {
-		font: inherit;
-		font-size: 14px;
-		min-height: 40px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		max-width: 100%;
 	}
 	.buehne {
 		display: grid;

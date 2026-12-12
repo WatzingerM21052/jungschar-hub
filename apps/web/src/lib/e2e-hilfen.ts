@@ -251,10 +251,13 @@ export function baldIso(tage = 3): string {
 
 /**
  * In einer Klappwahl (eigene Liste statt `<select>`) eine Option wählen:
- * Knopf antippen, dann die Option über ihren sichtbaren Text (genau).
+ * Knopf antippen, bei langen Listen ins Suchfeld tippen, dann die Option
+ * über ihren sichtbaren Text (genau).
  */
 export async function waehle(knopf: Locator, text: string | RegExp) {
 	await knopf.click();
+	const suchfeld = knopf.page().locator('.liste.sichtbar .suche input');
+	if (typeof text === 'string' && (await suchfeld.count())) await suchfeld.fill(text);
 	await knopf
 		.page()
 		.getByRole('option', { name: text, exact: typeof text === 'string' })
