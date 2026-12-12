@@ -421,7 +421,8 @@
 		gap: 5px;
 		padding: 4px 10px;
 		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.94);
+		background: color-mix(in srgb, var(--flaeche) 94%, transparent);
+		color: var(--text);
 		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
@@ -526,9 +527,9 @@
 		justify-content: center;
 		gap: 10px;
 		padding: var(--abstand-5);
-		border: 2px dashed #c4d6d4;
+		border: 2px dashed var(--farbe-linie);
 		border-radius: var(--radius-gross);
-		background: rgb(255 255 255 / 0.45);
+		background: color-mix(in srgb, var(--flaeche) 45%, transparent);
 		color: var(--text-leise);
 		text-align: center;
 		text-decoration: none;

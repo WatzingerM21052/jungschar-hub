@@ -430,7 +430,7 @@
 	.pinnwand .album {
 		gap: 0;
 		padding: 8px 8px 12px;
-		background: #fff;
+		background: var(--papier);
 		box-shadow: 0 6px 12px rgb(0 0 0 / 0.22);
 		rotate: -2.5deg;
 	}

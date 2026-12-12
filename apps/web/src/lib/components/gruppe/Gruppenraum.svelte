@@ -712,7 +712,7 @@
 		color: var(--text-stark);
 	}
 	.held-knopf.haupt:hover {
-		background: #fff;
+		background: color-mix(in srgb, var(--farbe-ocker-hell) 60%, var(--papier));
 	}
 
 	/* Tagesleiste: zwei Wochen, am Handy seitlich wischbar (nie die Seite). */

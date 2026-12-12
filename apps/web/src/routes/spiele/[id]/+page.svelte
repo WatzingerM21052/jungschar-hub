@@ -218,7 +218,7 @@
 		display: inline-flex;
 		padding: 0 var(--abstand-3);
 		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.82);
+		background: color-mix(in srgb, var(--flaeche) 82%, transparent);
 		backdrop-filter: blur(10px);
 		box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
 	}
@@ -239,8 +239,8 @@
 		justify-items: start;
 		padding: var(--abstand-4) var(--abstand-5) var(--abstand-5);
 		border-radius: var(--radius-gross);
-		border: 1px solid rgb(255 255 255 / 0.55);
-		background: rgb(255 255 255 / 0.74);
+		border: 1px solid color-mix(in srgb, var(--flaeche) 55%, transparent);
+		background: color-mix(in srgb, var(--flaeche) 74%, transparent);
 		backdrop-filter: blur(16px) saturate(1.3);
 		box-shadow: 0 12px 32px rgb(11 74 80 / 0.16);
 	}
