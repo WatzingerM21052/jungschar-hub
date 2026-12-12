@@ -66,7 +66,7 @@ test('Als Sarah einloggen zeigt die Gruppe Wichtel', async ({ page }) => {
 
 test('Als Elternteil einloggen führt zur Startseite der Familie', async ({ page }) => {
 	await page.goto('/einloggen');
-	await loginKnopf(page, /Als Elternteil einloggen/).click();
+	await loginKnopf(page, /Als Elternteil einloggen.*Berger/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 });
 
@@ -148,7 +148,7 @@ test('Alte Adresse /anmelden leitet auf /einloggen um, Einloggen als Elternteil 
 	await page.goto('/anmelden');
 	await expect(page).toHaveURL(/\/einloggen$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einloggen');
-	await loginKnopf(page, /Als Elternteil einloggen/).click();
+	await loginKnopf(page, /Als Elternteil einloggen.*Berger/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 
 	// Eingeloggt führt die alte Adresse ebenfalls zur Login-Seite (Lesezeichen).

@@ -82,7 +82,7 @@ test('Foto zum Erkennen: Eltern laden hoch, Leitung sieht es, Widerruf löscht e
 	);
 
 	// Die Eltern ziehen die Einwilligung zurück: nur nach Rückfrage, das Foto ist weg.
-	await kontoWechseln(page, /Elternteil/);
+	await kontoWechseln(page, /Elternteil.*Berger/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 	await lenasEinwilligungen(page);
 	await schalter(page).click();

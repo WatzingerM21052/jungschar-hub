@@ -558,7 +558,7 @@ test('Ferien (P9f2b Block 2): Dialoge der Leitung und der Familie', async ({ pag
 	await expect(zeile).toBeVisible();
 
 	// Eltern (ihr-Form mit Name je Kind und „Speichern für …“): breiter als die du-Form.
-	await kontoWechseln(page, /Elternteil/);
+	await kontoWechseln(page, /Elternteil.*Berger/);
 	await expect(page).toHaveURL(/\/$/);
 	await ueberAktivitaeten(page, 'Minis');
 	const zeileEltern = page
