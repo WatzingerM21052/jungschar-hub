@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -9,7 +9,19 @@ import Seite from './+page.svelte';
 const zeigen = (id: string) => render(Seite, { data: { id }, params: { id } } as never);
 
 describe('Album und Bildbetrachter', () => {
-	beforeEach(() => demoZuruecksetzen());
+	beforeEach(() => {
+		demoZuruecksetzen();
+		// Ohne View Transition: Chromium bringt die Testseite zum Absturz, wenn sie im
+		// Test-iframe parallel zu anderen Testdateien mit showModal zusammentrifft
+		// (CI #194). Die App selbst läuft nie in so einem iframe.
+		Object.defineProperty(document, 'startViewTransition', {
+			value: undefined,
+			configurable: true
+		});
+	});
+	afterEach(() => {
+		delete (document as { startViewTransition?: unknown }).startViewTransition;
+	});
 
 	it('zeigt so viele Kacheln wie das Album Fotos hat', async () => {
 		anmelden('leitung');
