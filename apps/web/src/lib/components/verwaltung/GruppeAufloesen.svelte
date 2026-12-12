@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -138,17 +139,19 @@
 			{#if o.id === 'verschieben' && art === 'verschieben'}
 				<div class="ziel">
 					<label for="ziel-{uid}">Zielgruppe</label>
-					<select
+					<Klappwahl
 						id="ziel-{uid}"
-						bind:value={ziel}
+						art="feld"
+						wert={ziel}
+						platzhalter="Bitte wählen"
 						aria-invalid={zielFehler ? 'true' : undefined}
 						aria-describedby={zielFehler ? `ziel-${uid}-fehler` : undefined}
-					>
-						<option value="" disabled>Bitte wählen</option>
-						{#each ziele as g (g.id)}
-							<option value={g.id}>{g.symbol ? `${g.symbol} ` : ''}{g.name}</option>
-						{/each}
-					</select>
+						optionen={ziele.map((g) => ({
+							wert: g.id,
+							text: `${g.symbol ? `${g.symbol} ` : ''}${g.name}`
+						}))}
+						onwahl={(w) => (ziel = w)}
+					/>
 					{#if zielFehler}<span class="fehler" id="ziel-{uid}-fehler">{zielFehler}</span>{/if}
 				</div>
 			{/if}
@@ -217,24 +220,6 @@
 		font-weight: 700;
 		font-size: 14px;
 		color: var(--text);
-	}
-	select {
-		font: inherit;
-		width: 100%;
-		min-width: 0;
-		min-height: 44px;
-		padding: var(--abstand-2) var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-	}
-	select:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 1px;
-	}
-	select[aria-invalid='true'] {
-		border-color: var(--warnung);
 	}
 	.satz {
 		margin: var(--abstand-3) 0 0;

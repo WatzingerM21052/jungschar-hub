@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { klappOptionen, waehle } from '#lib/klappwahl-test.ts';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -78,7 +79,7 @@ describe('Minis pflegen', () => {
 		await menue('Elias').click();
 		await page.getByRole('button', { name: 'Geschwister verbinden …' }).click();
 		const d = dialog('Geschwister von Elias verbinden');
-		await d.getByRole('combobox').selectOptions('Theo');
+		await waehle(d.getByRole('combobox'), /^Theo/);
 		await d.getByRole('button', { name: 'Verbinden' }).click();
 		expect(demo.minisFamilien['k-elias']).toBeDefined();
 		expect(demo.minisFamilien['k-elias']).toBe(demo.minisFamilien['k-theo']);
@@ -420,13 +421,13 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 		const bereich = d.getByRole('region', { name: 'In ein anderes Team' });
 		await expect.element(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
 		const mini = d.getByRole('combobox', { name: 'Mini' });
-		const optionen = [...(mini.element() as HTMLSelectElement).options].filter((o) => o.value);
+		const optionen = klappOptionen(mini).filter((o) => o.wert);
 		// Ein Mini ohne Geschwister im Team.
-		const wahl = optionen.find((o) => geschwisterVon(o.value).length === 1)!;
-		await mini.selectOptions(wahl.value);
+		const wahl = optionen.find((o) => geschwisterVon(o.wert).length === 1)!;
+		await waehle(mini, wahl.text);
 		const ziel = d.getByRole('combobox', { name: 'Neues Team' });
-		const zielNr = [...(ziel.element() as HTMLSelectElement).options].find((o) => o.value)!.value;
-		await ziel.selectOptions(zielNr);
+		const zielNr = klappOptionen(ziel).find((o) => o.wert)!.wert;
+		await waehle(ziel, `Team ${zielNr}`);
 		const vorher = JSON.stringify(demo.dienstwochen.map((w) => w.minis));
 		await d.getByRole('button', { name: 'Verschieben' }).click();
 		await expect.element(d.getByRole('status')).toBeVisible();
@@ -452,20 +453,18 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 			await expect.element(d.getByRole('heading', { level: 2 })).toBeVisible();
 			const mini = d.getByRole('combobox', { name: 'Mini' });
 			if (!mini.elements().length) continue;
-			const optionen = [...(mini.element() as HTMLSelectElement).options].filter((o) => o.value);
-			const ids = optionen.map((o) => o.value);
+			const optionen = klappOptionen(mini).filter((o) => o.wert);
+			const ids = optionen.map((o) => o.wert);
 			const wahl = optionen.find((o) =>
-				geschwisterVon(o.value).some((g) => g !== o.value && ids.includes(g))
+				geschwisterVon(o.wert).some((g) => g !== o.wert && ids.includes(g))
 			);
 			if (!wahl) {
 				await d.getByRole('button', { name: 'Fertig' }).click();
 				continue;
 			}
-			await mini.selectOptions(wahl.value);
+			await waehle(mini, wahl.text);
 			const ziel = d.getByRole('combobox', { name: 'Neues Team' });
-			await ziel.selectOptions(
-				[...(ziel.element() as HTMLSelectElement).options].find((o) => o.value)!.value
-			);
+			await waehle(ziel, `Team ${klappOptionen(ziel).find((o) => o.wert)!.wert}`);
 			await d.getByRole('button', { name: 'Verschieben' }).click();
 			await expect.element(d.getByRole('status')).toBeVisible();
 			expect(d.getByRole('status').element().textContent).toMatch(

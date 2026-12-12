@@ -67,7 +67,7 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 	// Ein Knopf, das Kind wählt man im Auswahlfeld.
 	await expect(page.getByRole('button', { name: /anmelden/ })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Lena anmelden' })).toBeVisible();
-	await page.getByLabel('Wen anmelden?').selectOption({ label: 'Jonas' });
+	await waehle(page.getByLabel('Wen anmelden?'), 'Jonas');
 	await expect(page.getByRole('button', { name: 'Jonas anmelden' })).toBeVisible();
 });
 

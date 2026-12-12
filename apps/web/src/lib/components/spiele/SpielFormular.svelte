@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import type { Spiel } from '#lib/demo/spiele.ts';
@@ -189,11 +190,17 @@
 				</Feld>
 				<Feld id="sp-ort-{uid}" label="Wo?" pflicht>
 					{#snippet children(a)}
-						<select {...a} bind:value={form.ort}>
-							<option value="drinnen">drinnen</option>
-							<option value="draussen">draußen</option>
-							<option value="beides">drinnen & draußen</option>
-						</select>
+						<Klappwahl
+							{...a}
+							art="feld"
+							wert={form.ort}
+							optionen={[
+								{ wert: 'drinnen', text: 'drinnen' },
+								{ wert: 'draussen', text: 'draußen' },
+								{ wert: 'beides', text: 'drinnen & draußen' }
+							]}
+							onwahl={(w) => (form.ort = w as typeof form.ort)}
+						/>
 					{/snippet}
 				</Feld>
 			</div>
@@ -218,13 +225,19 @@
 			</Feld>
 			<Feld id="sp-motiv-{uid}" label="Bild">
 				{#snippet children(a)}
-					<select {...a} bind:value={form.motiv}>
-						<option value="">Passend zum Spiel</option>
-						<option value="ball">Ball</option>
-						<option value="zeichnen">Zeichnen</option>
-						<option value="karten">Karten</option>
-						<option value="sessel">Sesselkreis</option>
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={form.motiv}
+						optionen={[
+							{ wert: '', text: 'Passend zum Spiel' },
+							{ wert: 'ball', text: 'Ball' },
+							{ wert: 'zeichnen', text: 'Zeichnen' },
+							{ wert: 'karten', text: 'Karten' },
+							{ wert: 'sessel', text: 'Sesselkreis' }
+						]}
+						onwahl={(w) => (form.motiv = w as typeof form.motiv)}
+					/>
 				{/snippet}
 			</Feld>
 			<label class="haken">

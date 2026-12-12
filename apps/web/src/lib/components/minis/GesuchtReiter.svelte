@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
@@ -156,11 +157,13 @@
 		{#if mehrereMinis && offene.length}
 			<div class="wer-wahl">
 				<label for="wer-{uid}">Wer übernimmt?</label>
-				<select id="wer-{uid}" bind:value={uebernehmerWahl}>
-					{#each minis as mini (mini)}
-						<option value={mini}>{name(mini)}</option>
-					{/each}
-				</select>
+				<Klappwahl
+					id="wer-{uid}"
+					art="feld"
+					wert={uebernehmerWahl}
+					optionen={minis.map((mini) => ({ wert: mini, text: name(mini) }))}
+					onwahl={(w) => (uebernehmerWahl = w)}
+				/>
 			</div>
 		{/if}
 	</div>
@@ -480,15 +483,5 @@
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--text-leise);
-	}
-	select {
-		font: inherit;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-		max-width: 100%;
 	}
 </style>

@@ -94,7 +94,6 @@
 		color: var(--text-leise);
 	}
 	.feld :global(input),
-	.feld :global(select),
 	.feld :global(textarea) {
 		font: inherit;
 		width: 100%;
@@ -113,11 +112,11 @@
 		resize: vertical;
 		line-height: 1.5;
 	}
-	.feld :global(:is(input, select, textarea):focus-visible) {
+	.feld :global(:is(input, textarea):focus-visible) {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 1px;
 	}
-	.fehlerhaft :global(:is(input, select, textarea)) {
+	.fehlerhaft :global(:is(input, textarea)) {
 		border-color: var(--warnung);
 	}
 	.hilfe {

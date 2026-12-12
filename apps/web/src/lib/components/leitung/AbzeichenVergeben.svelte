@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { asset } from '$app/paths';
 	import { abzeichenBild, abzeichenMotive } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -407,21 +408,17 @@
 				onclick={() => (auswahl = ohne.map((k) => k.id))}>Alle, die es noch nicht haben</button
 			>
 			{#if stunden.length > 1}
-				<label class="aeltere">
-					<span class="unsichtbar">Aus einer älteren Gruppenstunde</span>
-					<select
-						onchange={(e) => {
-							const wert = e.currentTarget.value;
-							if (wert) ausStunde(wert);
-							e.currentTarget.value = '';
-						}}
-					>
-						<option value="">Ältere Stunde …</option>
-						{#each stunden.slice(1) as t (t.id)}
-							<option value={t.id}>Wer am {kurzDatum(t.start)} da war</option>
-						{/each}
-					</select>
-				</label>
+				<div class="aeltere">
+					<Klappwahl
+						aria-label="Aus einer älteren Gruppenstunde"
+						wert=""
+						platzhalter="Ältere Stunde …"
+						optionen={stunden
+							.slice(1)
+							.map((t) => ({ wert: t.id, text: `Wer am ${kurzDatum(t.start)} da war` }))}
+						onwahl={ausStunde}
+					/>
+				</div>
 			{/if}
 		</div>
 
@@ -982,8 +979,7 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
-	.schnellwahl,
-	.aeltere select {
+	.schnellwahl {
 		min-height: 44px;
 		padding: 0 var(--abstand-3);
 		border: 1.5px solid var(--farbe-linie);
@@ -995,11 +991,6 @@
 		font-weight: 700;
 		cursor: pointer;
 	}
-	.aeltere select {
-		max-width: 100%;
-		color: var(--text);
-		font-weight: 400;
-	}
 	.schnellwahl:hover:not(:disabled) {
 		background: var(--akzent-hell);
 	}
@@ -1007,8 +998,7 @@
 		opacity: 0.5;
 		cursor: default;
 	}
-	.schnellwahl:focus-visible,
-	.aeltere select:focus-visible {
+	.schnellwahl:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}

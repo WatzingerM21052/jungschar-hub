@@ -263,3 +263,12 @@ export async function waehle(knopf: Locator, text: string | RegExp) {
 		.getByRole('option', { name: text, exact: typeof text === 'string' })
 		.click();
 }
+
+/** Die Werte der Optionen einer Klappwahl, ohne sie zu öffnen. */
+export async function klappWerte(knopf: Locator): Promise<string[]> {
+	const id = await knopf.getAttribute('aria-controls');
+	return knopf
+		.page()
+		.locator(`[id="${id}"] [role=option]`)
+		.evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.wert ?? ''));
+}

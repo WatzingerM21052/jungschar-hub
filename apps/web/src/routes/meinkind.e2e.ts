@@ -6,7 +6,8 @@ import {
 	test,
 	ueberMehr,
 	zurStartseite,
-	zumStammblatt
+	zumStammblatt,
+	waehle
 } from '../lib/e2e-hilfen';
 
 /*
@@ -127,7 +128,7 @@ test('Vorschlag der Leitung: „Stimmt nicht“ stellt den alten Wert wieder her
 	await aufklappen(page, 'Notfallkarte');
 	await page.locator('#notfall').getByRole('button', { name: 'Vorschlag machen' }).click();
 	const vorschlag = page.getByRole('dialog', { name: 'Allergie ändern' });
-	await vorschlag.getByLabel('Allergen', { exact: true }).selectOption({ label: 'Eier' });
+	await waehle(vorschlag.getByLabel('Allergen', { exact: true }), 'Eier');
 	await vorschlag.getByRole('button', { name: 'Vorschlag eintragen' }).click();
 	await expect(page.locator('#notfall').getByText('Eier', { exact: true })).toBeVisible();
 

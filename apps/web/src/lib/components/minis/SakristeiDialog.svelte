@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -267,17 +268,27 @@
 		</Feld>
 		<Feld id="sk-{uid}-zu" label="Zustand" pflicht>
 			{#snippet children(a)}
-				<select {...a} bind:value={zustand}>
-					{#each GEWAND_ZUSTAENDE as z (z.wert)}<option value={z.wert}>{z.text}</option>{/each}
-				</select>
+				<Klappwahl
+					{...a}
+					art="feld"
+					wert={zustand}
+					optionen={GEWAND_ZUSTAENDE.map((z) => ({ wert: z.wert, text: z.text }))}
+					onwahl={(w) => (zustand = w as typeof zustand)}
+				/>
 			{/snippet}
 		</Feld>
 		<Feld id="sk-{uid}-mi" label="Trägt" pflicht>
 			{#snippet children(a)}
-				<select {...a} bind:value={traeger}>
-					<option value="">niemand (frei)</option>
-					{#each minis as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
-				</select>
+				<Klappwahl
+					{...a}
+					art="feld"
+					wert={traeger}
+					optionen={[
+						{ wert: '', text: 'niemand (frei)' },
+						...minis.map((m) => ({ wert: m.id, text: m.name }))
+					]}
+					onwahl={(w) => (traeger = w)}
+				/>
 			{/snippet}
 		</Feld>
 	</div>

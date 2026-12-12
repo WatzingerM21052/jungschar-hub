@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -109,22 +110,32 @@
 			{/if}
 			<Feld id="vorschlag-allergen-{kind.id}" label="Allergen" pflicht {fehler}>
 				{#snippet children(a)}
-					<select {...a} bind:value={allergen}>
-						<option value="" disabled>Bitte wählen</option>
-						{#each auswahlAllergene as al (al.id)}
-							<option value={al.id}>{al.name}</option>
-						{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={allergen}
+						platzhalter="Bitte wählen"
+						optionen={auswahlAllergene.map((al) => ({ wert: al.id, text: al.name }))}
+						onwahl={(w) => (allergen = w as typeof allergen)}
+					/>
 				{/snippet}
 			</Feld>
 		{:else}
 			<Feld id="vorschlag-erlaubnis-{kind.id}" label="Erlaubnis" pflicht>
 				{#snippet children(a)}
-					<select {...a} bind:value={erlaubnis} onchange={erlaubnisGewaehlt}>
-						{#each erlaubnisKatalog as e (e.id)}
-							<option value={e.id}>{e.label} (jetzt: {jetzt(e.id)})</option>
-						{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={erlaubnis}
+						optionen={erlaubnisKatalog.map((e) => ({
+							wert: e.id,
+							text: `${e.label} (jetzt: ${jetzt(e.id)})`
+						}))}
+						onwahl={(w) => {
+							erlaubnis = w as typeof erlaubnis;
+							erlaubnisGewaehlt();
+						}}
+					/>
 				{/snippet}
 			</Feld>
 			<div class="neu">

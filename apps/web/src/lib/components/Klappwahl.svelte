@@ -295,6 +295,7 @@
 		{#each treffer as t, stelle (t.o.wert)}
 			<div
 				id={optionId(stelle)}
+				data-wert={t.o.wert}
 				class="option"
 				class:aktiv={stelle === aktiv}
 				class:gewaehlt={t.o.wert === wert}

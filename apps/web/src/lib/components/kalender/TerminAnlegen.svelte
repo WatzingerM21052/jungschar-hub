@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { tick, untrack } from 'svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -223,11 +224,16 @@
 		{#if !istGottesdienst && gruppen.length > 1}
 			<Feld id="a-gruppe-{uid}" label="Für welche Gruppe?" pflicht>
 				{#snippet children(a)}
-					<select {...a} bind:value={gruppeId} onchange={gruppeGewechselt}>
-						{#each gruppen as g (g.id)}
-							<option value={g.id}>Gruppe {g.name}</option>
-						{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={gruppeId}
+						optionen={gruppen.map((g) => ({ wert: g.id, text: `Gruppe ${g.name}` }))}
+						onwahl={(w) => {
+							gruppeId = w;
+							gruppeGewechselt();
+						}}
+					/>
 				{/snippet}
 			</Feld>
 		{:else if !istGottesdienst && gruppen.length === 1}

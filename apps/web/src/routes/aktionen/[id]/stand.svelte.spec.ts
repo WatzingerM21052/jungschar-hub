@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { klappOptionen } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { aktionen, type AktionDetail } from '#lib/demo/aktionen.ts';
@@ -78,11 +79,9 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 	it('Eltern, offen, keiner angemeldet: Auswahl mit beiden, wie bisher', async () => {
 		anmelden('eltern');
 		await render(Detail, { data: { aktion: aktion(0) } } as never);
-		await expect.element(page.getByLabelText('Wen anmelden?')).toBeVisible();
-		expect([...document.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
-			'Lena',
-			'Jonas'
-		]);
+		const wen = page.getByLabelText('Wen anmelden?');
+		await expect.element(wen).toBeVisible();
+		expect(klappOptionen(wen).map((o) => o.text)).toEqual(['Lena', 'Jonas']);
 	});
 
 	it('Kette 4: Jugend, beendet, nicht angemeldet: „Du bist nicht angemeldet“, kein Knopf', async () => {
