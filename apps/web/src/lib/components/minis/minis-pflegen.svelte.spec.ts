@@ -421,12 +421,12 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 		const bereich = d.getByRole('region', { name: 'In ein anderes Team' });
 		await expect.element(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
 		const mini = d.getByRole('combobox', { name: 'Mini' });
-		const optionen = klappOptionen(mini).filter((o) => o.wert);
+		const optionen = (await klappOptionen(mini)).filter((o) => o.wert);
 		// Ein Mini ohne Geschwister im Team.
 		const wahl = optionen.find((o) => geschwisterVon(o.wert).length === 1)!;
 		await waehle(mini, wahl.text);
 		const ziel = d.getByRole('combobox', { name: 'Neues Team' });
-		const zielNr = klappOptionen(ziel).find((o) => o.wert)!.wert;
+		const zielNr = (await klappOptionen(ziel)).find((o) => o.wert)!.wert;
 		await waehle(ziel, `Team ${zielNr}`);
 		const vorher = JSON.stringify(demo.dienstwochen.map((w) => w.minis));
 		await d.getByRole('button', { name: 'Verschieben' }).click();
@@ -453,7 +453,7 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 			await expect.element(d.getByRole('heading', { level: 2 })).toBeVisible();
 			const mini = d.getByRole('combobox', { name: 'Mini' });
 			if (!mini.elements().length) continue;
-			const optionen = klappOptionen(mini).filter((o) => o.wert);
+			const optionen = (await klappOptionen(mini)).filter((o) => o.wert);
 			const ids = optionen.map((o) => o.wert);
 			const wahl = optionen.find((o) =>
 				geschwisterVon(o.wert).some((g) => g !== o.wert && ids.includes(g))
@@ -464,7 +464,7 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 			}
 			await waehle(mini, wahl.text);
 			const ziel = d.getByRole('combobox', { name: 'Neues Team' });
-			await waehle(ziel, `Team ${klappOptionen(ziel).find((o) => o.wert)!.wert}`);
+			await waehle(ziel, `Team ${(await klappOptionen(ziel)).find((o) => o.wert)!.wert}`);
 			await d.getByRole('button', { name: 'Verschieben' }).click();
 			await expect.element(d.getByRole('status')).toBeVisible();
 			expect(d.getByRole('status').element().textContent).toMatch(

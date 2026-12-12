@@ -606,7 +606,7 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 		.getByRole('button', { name: 'Info an die Gruppe' })
 		.click();
 	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
-	await expect(info.getByLabel('An', { exact: true })).toHaveValue('fuechse');
+	await expect(info.getByLabel('An', { exact: true })).toContainText('Füchse');
 	await expect(info.getByRole('checkbox')).toHaveCount(0);
 	await info.getByLabel('Betreff').fill('Ausflug am Samstag');
 	await info.getByLabel('Nachricht', { exact: true }).fill('Bitte Regenjacke mitnehmen.');

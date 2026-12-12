@@ -268,7 +268,7 @@
 	style:bottom={oben ? `${lage.unten}px` : 'auto'}
 	style:max-height="{lage.hoehe}px"
 >
-	{#if mitSuche}
+	{#if offen && mitSuche}
 		<label class="suche">
 			<Icon name="search" groesse={16} />
 			<span class="unsichtbar">{ariaLabel || labelText || 'Auswahl'} durchsuchen</span>
@@ -290,41 +290,44 @@
 		id={listeId}
 		class="optionen"
 		role="listbox"
-		aria-label={ariaLabel || (offen && labelText) || undefined}
+		aria-label={offen ? ariaLabel || labelText || undefined : undefined}
 	>
-		{#each treffer as t, stelle (t.o.wert)}
-			<div
-				id={optionId(stelle)}
-				data-wert={t.o.wert}
-				class="option"
-				class:aktiv={stelle === aktiv}
-				class:gewaehlt={t.o.wert === wert}
-				class:aus={t.o.aus}
-				role="option"
-				tabindex="-1"
-				aria-selected={t.o.wert === wert}
-				aria-disabled={t.o.aus || undefined}
-				onpointerdown={(e) => e.preventDefault()}
-				onpointermove={() => (aktiv = stelle)}
-				onclick={(e) => {
-					// Steht die Klappwahl in einem <label>, würde der Klick sonst den Knopf erneut auslösen.
-					e.preventDefault();
-					waehlen(stelle);
-				}}
-				onkeydown={() => {}}
-			>
-				<span>{t.o.text}</span>
-				{#if t.o.wert === wert}
-					<Icon name="check" groesse={16} />
-				{:else if t.o.aus && t.o.grund}
-					<small>{t.o.grund}</small>
-				{/if}
-			</div>
-		{:else}
-			<p class="hinweis">Nichts gefunden.</p>
-		{/each}
+		<!-- Optionen nur, solange die Liste offen ist: schlank bei langen Listen, keine versteckten Doppel. -->
+		{#if offen}
+			{#each treffer as t, stelle (t.o.wert)}
+				<div
+					id={optionId(stelle)}
+					data-wert={t.o.wert}
+					class="option"
+					class:aktiv={stelle === aktiv}
+					class:gewaehlt={t.o.wert === wert}
+					class:aus={t.o.aus}
+					role="option"
+					tabindex="-1"
+					aria-selected={t.o.wert === wert}
+					aria-disabled={t.o.aus || undefined}
+					onpointerdown={(e) => e.preventDefault()}
+					onpointermove={() => (aktiv = stelle)}
+					onclick={(e) => {
+						// Steht die Klappwahl in einem <label>, würde der Klick sonst den Knopf erneut auslösen.
+						e.preventDefault();
+						waehlen(stelle);
+					}}
+					onkeydown={() => {}}
+				>
+					<span>{t.o.text}</span>
+					{#if t.o.wert === wert}
+						<Icon name="check" groesse={16} />
+					{:else if t.o.aus && t.o.grund}
+						<small>{t.o.grund}</small>
+					{/if}
+				</div>
+			{:else}
+				<p class="hinweis">Nichts gefunden.</p>
+			{/each}
+		{/if}
 	</div>
-	{#if weitere > 0}
+	{#if offen && weitere > 0}
 		<p class="hinweis">Noch {weitere} weitere – bitte genauer suchen.</p>
 	{/if}
 </div>

@@ -81,7 +81,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 		await render(Detail, { data: { aktion: aktion(0) } } as never);
 		const wen = page.getByLabelText('Wen anmelden?');
 		await expect.element(wen).toBeVisible();
-		expect(klappOptionen(wen).map((o) => o.text)).toEqual(['Lena', 'Jonas']);
+		expect((await klappOptionen(wen)).map((o) => o.text)).toEqual(['Lena', 'Jonas']);
 	});
 
 	it('Kette 4: Jugend, beendet, nicht angemeldet: „Du bist nicht angemeldet“, kein Knopf', async () => {

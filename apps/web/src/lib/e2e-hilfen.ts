@@ -264,11 +264,14 @@ export async function waehle(knopf: Locator, text: string | RegExp) {
 		.click();
 }
 
-/** Die Werte der Optionen einer Klappwahl, ohne sie zu öffnen. */
+/** Die Werte der Optionen einer Klappwahl: kurz öffnen, lesen, wieder schließen. */
 export async function klappWerte(knopf: Locator): Promise<string[]> {
 	const id = await knopf.getAttribute('aria-controls');
-	return knopf
+	await knopf.click();
+	const werte = await knopf
 		.page()
 		.locator(`[id="${id}"] [role=option]`)
 		.evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.wert ?? ''));
+	await knopf.page().keyboard.press('Escape');
+	return werte;
 }
