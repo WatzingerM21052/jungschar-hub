@@ -2,6 +2,7 @@
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import PassBlattwende from '#lib/components/pass/PassBlattwende.svelte';
 	import PassFallendes from '#lib/components/pass/PassFallendes.svelte';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -186,19 +187,91 @@
 				<rect x="196" y="4" width="16" height="16" rx="2" fill="#b9b9b9" />
 				<rect x="212" y="4" width="8" height="16" rx="3" fill="#e58e9a" />
 			</svg>
-			<svg class="deko blatt1" viewBox="0 0 40 40" aria-hidden="true">
-				<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#c8641f" />
-				<path
-					d="M6 34L26 14M14 26l-3-7M20 20l-1-8M14 26l7 1M20 20l7 0"
-					stroke="#8a3c10"
-					stroke-width="1.4"
-					fill="none"
-				/>
-			</svg>
-			<svg class="deko blatt2" viewBox="0 0 40 40" aria-hidden="true">
-				<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#e0a92a" />
-				<path d="M6 34L26 14" stroke="#9a6a10" stroke-width="1.4" fill="none" />
-			</svg>
+			{#key blattZeit}
+				<!-- Oben links am Heft steckt etwas zur Jahreszeit des Blatts. -->
+				<svg class="deko deko-zeit" viewBox="0 0 80 90" aria-hidden="true">
+					{#if blattZeit === 'herbst'}
+						<path d="M14 50C14 30 26 16 46 13c-1 21-13 36-32 37z" fill="#c8641f" />
+						<path
+							d="M14 50L36 28M22 42l-3-8M28 36l-1-9M22 42l8 1M28 36l8 0"
+							stroke="#8a3c10"
+							stroke-width="1.4"
+							fill="none"
+						/>
+						<path d="M30 78C30 64 40 55 54 54c-1 14-11 24-24 24z" fill="#e0a92a" />
+						<path d="M30 78L46 62" stroke="#9a6a10" stroke-width="1.4" fill="none" />
+					{:else if blattZeit === 'winter'}
+						<path d="M20 84L44 10" stroke="#5a3a1c" stroke-width="2.4" stroke-linecap="round" />
+						{#each [18, 30, 42, 54, 66] as y, i (y)}
+							<path
+								d="M{44 - (y - 10) / 3.1} {y}l-14 6M{44 - (y - 10) / 3.1} {y}l12 8"
+								stroke="#2f5d3a"
+								stroke-width="3.2"
+								stroke-linecap="round"
+							/>
+							{#if i % 2 === 0}<circle
+									cx={44 - (y - 10) / 3.1 - 12}
+									cy={y + 4}
+									r="2.4"
+									fill="#fff"
+								/>{/if}
+						{/each}
+						<circle cx="54" cy="70" r="5" fill="#b8302a" /><circle
+							cx="60"
+							cy="76"
+							r="4"
+							fill="#d04236"
+						/>
+					{:else if blattZeit === 'fruehling'}
+						<path
+							d="M16 86C26 60 34 40 50 14"
+							stroke="#4f7d3a"
+							stroke-width="2.2"
+							fill="none"
+							stroke-linecap="round"
+						/>
+						<path d="M30 56c-10-2-14-10-12-16 8 1 13 8 12 16z" fill="#6aa04a" />
+						{#each [[50, 16], [40, 34], [33, 50]] as [x, y] (x)}
+							<g transform="translate({x} {y})">
+								{#each [0, 72, 144, 216, 288] as w (w)}
+									<path
+										d="M0 0c-4-3-5-9 0-13 5 4 4 10 0 13z"
+										transform="rotate({w})"
+										fill="#f7cfdb"
+										stroke="#e7a6b9"
+										stroke-width="0.7"
+									/>
+								{/each}
+								<circle r="2.6" fill="#f2c94c" />
+							</g>
+						{/each}
+					{:else}
+						<path
+							d="M30 88C32 60 34 40 40 22"
+							stroke="#4f7d3a"
+							stroke-width="2.2"
+							fill="none"
+							stroke-linecap="round"
+						/>
+						<path d="M34 60c-10-6-12-14-8-20 7 4 10 12 8 20z" fill="#6aa04a" />
+						<g transform="translate(40 20)">
+							{#each Array.from({ length: 14 }, (_, k) => k * (360 / 14)) as w (w)}
+								<ellipse
+									cx="0"
+									cy="-10"
+									rx="3"
+									ry="8"
+									transform="rotate({w})"
+									fill="#fffdf6"
+									stroke="#e8dfc8"
+									stroke-width="0.6"
+								/>
+							{/each}
+							<circle r="5.5" fill="#f2b632" />
+						</g>
+					{/if}
+				</svg>
+			{/key}
 			<svg class="deko kompass-deko" viewBox="0 0 80 80" aria-hidden="true">
 				<circle cx="40" cy="40" r="36" fill="#b88a3e" />
 				<circle cx="40" cy="40" r="31" fill="#f6efdf" stroke="#7a5a24" stroke-width="2" />
@@ -216,13 +289,7 @@
 			<div class="buch">
 				<span class="baendchen" aria-hidden="true"></span>
 				{#key gewendet}
-					{#if gewendet}
-						<span class={['wende', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true">
-							<span class="blatt-vorne"></span><span class="blatt-hinten"></span>
-						</span>
-						<span class={['wende-schatten', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true"
-						></span>
-					{/if}
+					{#if gewendet}<PassBlattwende richtung={richtung > 0 ? 1 : -1} />{/if}
 				{/key}
 				<!-- Linke Seite: Steckbrief -->
 				<div class="seite links hell-bleiben">
@@ -533,18 +600,19 @@
 	.deko {
 		filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.35));
 	}
-	/* Herbstblätter stecken oben links zwischen Einband und Seite. */
-	.deko.blatt1 {
-		left: -22px;
-		top: 92px;
-		width: 48px;
-		rotate: -28deg;
+	/* Jahreszeiten-Zweig steckt oben links zwischen Einband und Seite. */
+	.deko.deko-zeit {
+		left: -30px;
+		top: 70px;
+		width: 66px;
+		rotate: -14deg;
+		animation: zweig-rein 0.7s ease-out both;
 	}
-	.deko.blatt2 {
-		left: -12px;
-		top: 132px;
-		width: 34px;
-		rotate: 26deg;
+	@keyframes zweig-rein {
+		from {
+			opacity: 0;
+			translate: -10px -6px;
+		}
 	}
 	/* Kompass liegt halb auf der unteren linken Ecke. */
 	.deko.kompass-deko {
@@ -1277,147 +1345,8 @@
 		margin-top: 6px;
 	}
 
-	/*
-	 * Umblättern wie bei einem echten Heft: Das Blatt hebt sich am Außenrand,
-	 * dreht sich in gut einer Sekunde über den Falz und legt sich auf die andere
-	 * Seite. Vorder- und Rückseite sind Papier; Licht wandert über das Blatt,
-	 * darunter zieht ein Schatten mit. Nur auf der Doppelseite.
-	 */
 	.buch {
 		perspective: 2400px;
-	}
-	.wende {
-		position: absolute;
-		z-index: 4;
-		top: 12px;
-		bottom: 16px;
-		width: calc(50% - 16px);
-		pointer-events: none;
-		transform-style: preserve-3d;
-	}
-	.wende.vor {
-		left: 50%;
-		transform-origin: left center;
-		animation: wenden-vor 1.15s cubic-bezier(0.55, 0.06, 0.25, 1) forwards;
-	}
-	.wende.zurueck {
-		right: 50%;
-		transform-origin: right center;
-		animation: wenden-zurueck 1.15s cubic-bezier(0.55, 0.06, 0.25, 1) forwards;
-	}
-	.blatt-vorne,
-	.blatt-hinten {
-		position: absolute;
-		inset: 0;
-		backface-visibility: hidden;
-		background:
-			linear-gradient(var(--licht-winkel, 90deg), rgb(0 0 0 / 0.14), transparent 22%),
-			var(--papier-r);
-		animation: blatt-licht 1.15s ease-in-out forwards;
-	}
-	.vor .blatt-vorne {
-		--licht-winkel: 90deg;
-		border-radius: 0 6px 6px 0;
-	}
-	.vor .blatt-hinten {
-		--licht-winkel: 270deg;
-		transform: rotateY(180deg);
-		border-radius: 6px 0 0 6px;
-		background-color: var(--papier-l);
-	}
-	.zurueck .blatt-vorne {
-		--licht-winkel: 270deg;
-		border-radius: 6px 0 0 6px;
-		background-color: var(--papier-l);
-	}
-	.zurueck .blatt-hinten {
-		--licht-winkel: 90deg;
-		transform: rotateY(180deg);
-		border-radius: 0 6px 6px 0;
-	}
-	@keyframes wenden-vor {
-		0% {
-			transform: rotateY(0deg);
-			opacity: 1;
-		}
-		12% {
-			transform: rotateY(-8deg);
-		}
-		88% {
-			opacity: 1;
-		}
-		100% {
-			transform: rotateY(-180deg);
-			opacity: 0;
-		}
-	}
-	@keyframes wenden-zurueck {
-		0% {
-			transform: rotateY(0deg);
-			opacity: 1;
-		}
-		12% {
-			transform: rotateY(8deg);
-		}
-		88% {
-			opacity: 1;
-		}
-		100% {
-			transform: rotateY(180deg);
-			opacity: 0;
-		}
-	}
-	/* Mitte der Drehung: das Blatt steht hoch und fängt Licht. */
-	@keyframes blatt-licht {
-		0%,
-		100% {
-			filter: brightness(1);
-		}
-		45% {
-			filter: brightness(0.86);
-		}
-		60% {
-			filter: brightness(1.06);
-		}
-	}
-	.wende-schatten {
-		position: absolute;
-		z-index: 3;
-		top: 12px;
-		bottom: 16px;
-		width: calc(50% - 16px);
-		pointer-events: none;
-		opacity: 0;
-	}
-	.wende-schatten.vor {
-		left: 50%;
-		background: linear-gradient(90deg, rgb(40 25 5 / 0.35), transparent 70%);
-		transform-origin: left center;
-		animation: schatten 1.15s ease-in-out forwards;
-	}
-	.wende-schatten.zurueck {
-		right: 50%;
-		background: linear-gradient(270deg, rgb(40 25 5 / 0.35), transparent 70%);
-		transform-origin: right center;
-		animation: schatten 1.15s ease-in-out forwards;
-	}
-	@keyframes schatten {
-		0% {
-			opacity: 0;
-			scale: 1 1;
-		}
-		35% {
-			opacity: 1;
-			scale: 0.6 1;
-		}
-		70% {
-			opacity: 0.5;
-			scale: 0.2 1;
-		}
-		100% {
-			opacity: 0;
-			scale: 0 1;
-		}
 	}
 
 	/* Stimmung der Jahreszeit hinter dem Heft. */
@@ -1448,8 +1377,7 @@
 	/* Schmale Doppelseite (PC mit Seitenleiste, Tablet): enger gesetzt. */
 	/* Schmal: nur der Kompass bleibt am Rand. */
 	@container heft (max-width: 999px) {
-		.blatt1,
-		.blatt2 {
+		.deko-zeit {
 			display: none;
 		}
 	}
@@ -1538,8 +1466,8 @@
 		.stift,
 		.deko,
 		.baendchen,
-		.wende,
-		.wende-schatten {
+		.buch > :global(.blattwende),
+		.buch > :global(.schatten) {
 			display: none;
 		}
 		.erinnerungen ul {
@@ -1574,7 +1502,13 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.wende {
+		.buch > :global(.blattwende),
+		.buch > :global(.schatten),
+		.deko-zeit {
+			animation: none;
+		}
+		.buch > :global(.blattwende),
+		.buch > :global(.schatten) {
 			display: none;
 		}
 		.plaetze,
