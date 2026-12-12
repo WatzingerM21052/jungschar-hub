@@ -75,7 +75,7 @@ const ANSICHTEN: Ansicht[] = [
 		titel: /Jonas’ Erinnerungen/,
 		plaetze: 'li.karte:not(.frei)',
 		proBlatt: 8,
-		antippen: false
+		antippen: true
 	}
 ];
 
@@ -106,7 +106,7 @@ for (const a of ANSICHTEN) {
 		});
 
 		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
-		if (a.antippen && !['Heft', 'Aufnähertuch'].includes(a.name)) {
+		if (a.antippen && !['Heft', 'Aufnähertuch', 'Album'].includes(a.name)) {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
 				const rallye = page.getByRole('button', { name: /^Rallye/ });
@@ -173,7 +173,7 @@ for (const a of ANSICHTEN) {
 	});
 }
 
-for (const name of ['Heft', 'Aufnähertuch']) {
+for (const name of ['Heft', 'Aufnähertuch', 'Album']) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
 		zeigen(
 			ANSICHTEN.find((x) => x.name === name)!,

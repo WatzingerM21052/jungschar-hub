@@ -180,7 +180,8 @@
 	}
 	/* Der Picknicktisch steht auf der Wiese und reicht bis unter die Fußzeile. */
 	.welt .buehne.heft,
-	.welt .buehne.tuch {
+	.welt .buehne.tuch,
+	.welt .buehne.album {
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
 	}
