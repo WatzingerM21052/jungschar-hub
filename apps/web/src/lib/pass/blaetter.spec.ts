@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import {
+	blattMit,
+	erstesBlatt,
+	jahrText,
+	jungscharjahr,
+	neuAb,
+	passBlaetter,
+	passJahre,
+	stempelDatum,
+	suchEintraege,
+	type PassAbzeichen
+} from './blaetter';
+
+/** n Abzeichen, gleichmäßig über die Jahre ab September 2020 verteilt. */
+function viele(n: number): PassAbzeichen[] {
+	const start = Date.UTC(2020, 8, 1);
+	const spanne = Date.UTC(2026, 11, 1) - start;
+	return Array.from({ length: n }, (_, i) => {
+		const datum = new Date(start + Math.floor((spanne * i) / Math.max(1, n))).toISOString();
+		return { id: `a-${i}`, titel: `Abzeichen ${i}`, datum: datum.slice(0, 10), wofuer: 'x' };
+	});
+}
+
+const HEUTE = '2026-12-12';
+
+describe('Abenteuer-Pass in Blättern', () => {
+	it('Jungscharjahr beginnt im September', () => {
+		expect(jungscharjahr('2026-08-31')).toBe(2025);
+		expect(jungscharjahr('2026-09-01')).toBe(2026);
+		expect(jahrText(2025)).toBe('2025/26');
+		expect(jahrText(2099)).toBe('2099/00');
+		expect(stempelDatum('2026-03-07')).toBe('07 MÄR 2026');
+	});
+
+	it('ohne Abzeichen: ein leeres Blatt des aktuellen Jahres mit freiem Platz', () => {
+		expect(passBlaetter([], 6, HEUTE)).toEqual([
+			{ jahr: 2026, nr: 0, imJahr: 1, abzeichen: [], frei: true }
+		]);
+	});
+
+	it('ältestes zuerst, je Jahr eigene Blätter, freier Platz nur am Ende', () => {
+		const liste: PassAbzeichen[] = [
+			{ id: 'r', titel: 'Rallye', datum: '2026-09-26', wofuer: '' },
+			{ id: 's', titel: 'Sternsingen', datum: '2026-01-05', wofuer: '' },
+			{ id: 'l', titel: 'Lager', datum: '2026-07-18', wofuer: '' }
+		];
+		const b = passBlaetter(liste, 6, HEUTE);
+		expect(b.map((x) => [x.jahr, x.abzeichen.map((a) => a.id), x.frei])).toEqual([
+			[2025, ['s', 'l'], false],
+			[2026, ['r'], true]
+		]);
+	});
+
+	it('liegt das aktuelle Jahr danach, folgt ein leeres Blatt für dieses Jahr', () => {
+		const b = passBlaetter([{ id: 's', titel: 'S', datum: '2024-01-05', wofuer: '' }], 6, HEUTE);
+		expect(b.map((x) => [x.jahr, x.abzeichen.length, x.frei])).toEqual([
+			[2023, 1, false],
+			[2026, 0, true]
+		]);
+	});
+
+	it('volles letztes Blatt: kein freier Platz, kein leeres Extrablatt', () => {
+		const liste = Array.from({ length: 6 }, (_, i) => ({
+			id: `x${i}`,
+			titel: `X${i}`,
+			datum: `2026-10-0${i + 1}`,
+			wofuer: ''
+		}));
+		const b = passBlaetter(liste, 6, HEUTE);
+		expect(b).toHaveLength(1);
+		expect(b[0].frei).toBe(false);
+	});
+
+	for (const n of [1, 5, 10, 50, 100, 5000, 100_000]) {
+		it(`${n} Abzeichen: jedes genau einmal, kein Blatt zu voll, Jahre aufsteigend`, () => {
+			const liste = viele(n);
+			const b = passBlaetter(liste, 6, HEUTE);
+			const ids = b.flatMap((x) => x.abzeichen.map((a) => a.id));
+			expect(ids).toHaveLength(n);
+			expect(new Set(ids).size).toBe(n);
+			expect(b.every((x) => x.abzeichen.length <= 6)).toBe(true);
+			expect(b.filter((x) => x.frei).length).toBeLessThanOrEqual(1);
+			const jahre = passJahre(b);
+			expect(jahre).toEqual([...jahre].sort((x, y) => x - y));
+			for (const x of b) expect(x.nr).toBeLessThan(x.imJahr);
+			// Suche und Sprung finden auch das letzte Abzeichen.
+			const letztes = liste[n - 1];
+			expect(b[blattMit(b, letztes.id)].abzeichen.some((a) => a.id === letztes.id)).toBe(true);
+			expect(b[erstesBlatt(b, jahre[0])].nr).toBe(0);
+		});
+	}
+
+	it('Suche: neueste zuerst, nach Jungscharjahr gruppiert, ohne Trennzeichen', () => {
+		const e = suchEintraege([
+			{ id: 'a', titel: 'Stern­singen', datum: '2026-01-05', wofuer: '' },
+			{ id: 'b', titel: 'Rallye', datum: '2026-09-26', wofuer: '' }
+		]);
+		expect(e.map((x) => x.id)).toEqual(['b', 'a']);
+		expect(e[1]).toEqual({
+			id: 'a',
+			wert: 'Sternsingen · 5. Jänner 2026',
+			gruppe: 'Jungscharjahr 2025/26'
+		});
+	});
+
+	it('neu sind die letzten 30 Tage', () => {
+		expect(neuAb(new Date('2026-12-12T12:00'))).toBe('2026-11-12');
+	});
+});
