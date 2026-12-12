@@ -146,7 +146,8 @@ for (const a of ANSICHTEN) {
 			// Jahr filtern: nur noch Blätter dieses Jahres, ohne freien Platz.
 			const vorher = namen(a);
 			const jahr = wege.getByRole('combobox', { name: 'Jungscharjahr' });
-			await jahr.selectOptions('2021');
+			await jahr.click();
+			await page.getByRole('option', { name: '2021/22' }).click();
 			await expect.poll(() => namen(a)).not.toEqual(vorher);
 			expect(text()).not.toContain('noch frei');
 			expect(text()).toContain('Filter löschen');
@@ -195,8 +196,8 @@ describe('Abenteuer-Pass: Heft', () => {
 		// aria-disabled zählt für den Klick-Test als gesperrt, deshalb force.
 		await wege.getByRole('button', { name: 'Sommer' }).click({ force: true });
 		await expect
-			.poll(() => document.querySelector('.wege .hinweis')?.textContent)
-			.toMatch(/erste Abzeichen/);
+			.poll(() => document.querySelector('.wege [role="status"]')?.textContent)
+			.toMatch(/Noch keine Abzeichen/);
 	});
 
 	it('Steckbrief mit echten Angaben und Sprung zum ersten Abenteuer', async () => {

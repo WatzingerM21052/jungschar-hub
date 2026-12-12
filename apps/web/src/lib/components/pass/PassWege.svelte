@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import Klappwahl, { type KlappOption } from '#lib/components/Klappwahl.svelte';
 	import {
 		filterMoeglich,
 		istGefiltert,
@@ -67,21 +68,44 @@
 	}
 	const setzen = (teil: Partial<PassFilter>) => onfilter({ ...filter, ...teil });
 
-	/* Gesperrtes erklärt sich beim Antippen, statt still nichts zu tun (User 12.12.). */
-	let hinweis = $state('');
+	/*
+	 * Gesperrtes erklärt sich beim Antippen (User 12.12.): ein kurzer Satz
+	 * schwebt am Knopf nach oben und blendet aus. Für Screenreader steht er
+	 * zugleich in einer Statuszeile.
+	 */
+	let nav = $state<HTMLElement>();
+	let hinweis = $state<{ text: string; x: number; y: number; n: number } | null>(null);
 	let hinweisUhr: ReturnType<typeof setTimeout> | undefined;
-	function erklaeren(text: string) {
-		hinweis = text;
+	function erklaeren(text: string, wo: HTMLElement) {
+		const n = nav?.getBoundingClientRect();
+		const r = wo.getBoundingClientRect();
+		if (!n) return;
+		hinweis = {
+			text,
+			x: r.left + r.width / 2 - n.left,
+			y: r.top - n.top,
+			n: (hinweis?.n ?? 0) + 1
+		};
 		clearTimeout(hinweisUhr);
-		hinweisUhr = setTimeout(() => (hinweis = ''), 4000);
+		hinweisUhr = setTimeout(() => (hinweis = null), 1900);
 	}
 	const leer = $derived(abzeichen.length === 0);
-	const LEER_TEXT = 'Sobald das erste Abzeichen da ist, kannst du hier suchen und filtern.';
-	function zeitGrund(z: Jahreszeit) {
-		if (leer) return LEER_TEXT;
-		const wann = filter.jahr !== null ? ` im Jungscharjahr ${jahrText(filter.jahr)}` : '';
-		return `Im ${JZ_NAME[z]}${wann} gibt es noch kein Abenteuer.`;
-	}
+	const LEER_TEXT = 'Noch keine Abzeichen';
+	const zeitGrund = (z: Jahreszeit) => (leer ? LEER_TEXT : `${JZ_NAME[z]}: noch nichts`);
+
+	const jahrOptionen = $derived<KlappOption[]>([
+		{ wert: '', text: 'Alle Jahre' },
+		...moeglich.jahre.map((j) => ({ wert: String(j), text: jahrText(j) }))
+	]);
+	const monatOptionen = $derived<KlappOption[]>([
+		{ wert: '', text: 'Alle Monate' },
+		...MONATE_JAHR.map((m) => ({
+			wert: String(m),
+			text: MONAT[m],
+			aus: filter.monat !== m && !moeglich.monate.has(m),
+			grund: 'noch nichts'
+		}))
+	]);
 
 	/* Seite zum Eintippen: Nummer im Jahr, Enter oder Verlassen springt. */
 	// Überschreibbar beim Tippen, springt mit dem Blatt zurück auf dessen Nummer.
@@ -144,7 +168,11 @@
 	</svg>
 {/snippet}
 
-<nav class={['wege', 'hell-bleiben', ton, { offen }]} aria-label="Im Pass von {wessen} blättern">
+<nav
+	bind:this={nav}
+	class={['wege', 'hell-bleiben', ton, { offen }]}
+	aria-label="Im Pass von {wessen} blättern"
+>
 	<div class="finden">
 		<Auswahlfeld
 			typ="search"
@@ -183,9 +211,9 @@
 					aria-label={JZ_NAME[z]}
 					title={JZ_NAME[z]}
 					aria-disabled={leer || (filter.zeit !== z && !moeglich.zeiten.has(z))}
-					onclick={() =>
+					onclick={(e) =>
 						leer || (filter.zeit !== z && !moeglich.zeiten.has(z))
-							? erklaeren(zeitGrund(z))
+							? erklaeren(zeitGrund(z), e.currentTarget)
 							: setzen({ zeit: filter.zeit === z ? null : z, monat: null })}
 				>
 					{@render zeitBild(z)}
@@ -193,53 +221,26 @@
 			{/each}
 		</div>
 
-		<label
-			class="wahl"
-			class:an={filter.jahr !== null}
-			class:aus={leer}
-			onpointerdown={() => leer && erklaeren(LEER_TEXT)}
-		>
-			<Icon name="calendar" groesse={16} />
-			<select
-				aria-label="Jungscharjahr"
-				disabled={leer}
-				value={filter.jahr ?? ''}
-				onchange={(e) => {
-					const v = e.currentTarget.value;
-					setzen({ jahr: v === '' ? null : Number(v) });
-				}}
-			>
-				<option value="">Alle Jahre</option>
-				{#each moeglich.jahre as j (j)}<option value={j}>{jahrText(j)}</option>{/each}
-			</select>
-		</label>
-
-		<label
-			class="wahl"
-			class:an={filter.monat !== null}
-			class:aus={leer}
-			onpointerdown={() => leer && erklaeren(LEER_TEXT)}
-		>
-			<Icon name="calendar-days" groesse={16} />
-			<select
-				aria-label="Monat"
-				disabled={leer}
-				value={filter.monat ?? ''}
-				onchange={(e) => {
-					const v = e.currentTarget.value;
-					setzen({ monat: v === '' ? null : Number(v) });
-				}}
-			>
-				<option value="">Alle Monate</option>
-				{#each MONATE_JAHR as m (m)}
-					<option value={m} disabled={filter.monat !== m && !moeglich.monate.has(m)}
-						>{MONAT[m]}{filter.monat !== m && !moeglich.monate.has(m)
-							? ' · noch nichts'
-							: ''}</option
-					>
-				{/each}
-			</select>
-		</label>
+		<Klappwahl
+			aria-label="Jungscharjahr"
+			icon="calendar"
+			wert={filter.jahr === null ? '' : String(filter.jahr)}
+			optionen={jahrOptionen}
+			an={filter.jahr !== null}
+			gesperrt={leer}
+			onwahl={(v) => setzen({ jahr: v === '' ? null : Number(v) })}
+			onaus={(_, wo) => erklaeren(LEER_TEXT, wo)}
+		/>
+		<Klappwahl
+			aria-label="Monat"
+			icon="calendar-days"
+			wert={filter.monat === null ? '' : String(filter.monat)}
+			optionen={monatOptionen}
+			an={filter.monat !== null}
+			gesperrt={leer}
+			onwahl={(v) => setzen({ monat: v === '' ? null : Number(v) })}
+			onaus={(o, wo) => erklaeren(o ? `${o.text}: noch nichts` : LEER_TEXT, wo)}
+		/>
 
 		{#if gefiltert}
 			<button
@@ -276,9 +277,14 @@
 			<span aria-hidden="true">/ {blatt.imJahr}</span>
 		</label>
 	{/if}
-	<p class="hinweis" role="status">
-		{#if hinweis}<Icon name="circle-info" groesse={16} />{hinweis}{/if}
-	</p>
+	<p class="unsichtbar" role="status">{hinweis?.text ?? ''}</p>
+	{#key hinweis?.n}
+		{#if hinweis}
+			<span class="schwebe" aria-hidden="true" style:left="{hinweis.x}px" style:top="{hinweis.y}px"
+				>{hinweis.text}</span
+			>
+		{/if}
+	{/key}
 </nav>
 
 <style>
@@ -288,6 +294,14 @@
 	 */
 	.wege {
 		container: wege / inline-size;
+		--klapp-feld: var(--feld);
+		--klapp-tinte: var(--tinte);
+		--klapp-leise: var(--leise);
+		--klapp-rand: var(--rand);
+		--klapp-an: var(--an);
+		--klapp-an-text: var(--an-text);
+		--klapp-hover: rgb(110 82 38 / 0.12);
+		--klapp-liste: #fcf6e8;
 		--glas: rgb(255 255 255 / 0.72);
 		--feld: rgb(255 255 255 / 0.85);
 		--tinte: #15282a;
@@ -335,7 +349,6 @@
 		--an-text: #1b1608;
 	}
 	button,
-	select,
 	input {
 		font: inherit;
 		color: inherit;
@@ -409,72 +422,60 @@
 	/* Gesperrt: grau und gestrichelt, bleibt aber antippbar und erklärt sich. */
 	.zeit[aria-disabled='true'] {
 		cursor: help;
-		box-shadow: inset 0 0 0 1.5px var(--rand);
+		opacity: 0.45;
 	}
 	.zeit[aria-disabled='true'] svg {
 		stroke: var(--leise);
 		opacity: 0.55;
 	}
-	.wahl.aus {
-		opacity: 0.6;
-		cursor: help;
-	}
-	.wahl select:disabled {
-		cursor: help;
-		pointer-events: none;
-	}
-	.hinweis {
-		flex: 1 1 100%;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin: 0;
-		padding: 0 12px;
-		font-size: 13.5px;
-		font-weight: 600;
-		color: var(--tinte);
-	}
-	.hinweis:empty {
-		display: none;
-	}
-	.hinweis :global(svg) {
-		flex: none;
-		color: var(--an);
-	}
-	.wahl {
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		min-height: 40px;
-		padding-left: 12px;
+	/* Kurzer Hinweis schwebt vom Knopf nach oben und verblasst. */
+	.schwebe {
+		position: absolute;
+		z-index: 5;
+		translate: -50% -100%;
+		padding: 5px 12px;
 		border-radius: var(--radius-pille);
-		background: var(--feld);
-		color: var(--leise);
-	}
-	.wahl.an {
 		background: var(--an);
 		color: var(--an-text);
-	}
-	.wahl select {
-		appearance: none;
-		min-height: 40px;
-		padding: 0 30px 0 6px;
-		border: 0;
-		border-radius: var(--radius-pille);
-		background: transparent
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3C/svg%3E")
-			no-repeat right 12px center;
-		color: var(--tinte);
-		font-size: 14px;
+		font-size: 13px;
 		font-weight: 700;
-		cursor: pointer;
+		white-space: nowrap;
+		pointer-events: none;
+		box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.4);
+		animation: schweben 1.8s ease-out forwards;
 	}
-	.wahl.an select {
-		color: var(--an-text);
+	@keyframes schweben {
+		0% {
+			opacity: 0;
+			margin-top: 0;
+		}
+		12% {
+			opacity: 1;
+			margin-top: -8px;
+		}
+		60% {
+			opacity: 0.9;
+		}
+		100% {
+			opacity: 0;
+			margin-top: -34px;
+		}
 	}
-	.wahl option {
-		background: #fff;
-		color: #15282a;
+	@media (prefers-reduced-motion: reduce) {
+		.schwebe {
+			animation-name: verblassen;
+		}
+		@keyframes verblassen {
+			0%,
+			60% {
+				opacity: 1;
+				margin-top: -8px;
+			}
+			100% {
+				opacity: 0;
+				margin-top: -8px;
+			}
+		}
 	}
 	.loeschen {
 		background: var(--feld);
@@ -537,11 +538,11 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	:is(button, select, input):focus-visible {
+	:is(button, input):focus-visible {
 		outline: 3px solid var(--an);
 		outline-offset: 2px;
 	}
-	.hell :is(button, select, input):focus-visible {
+	.hell :is(button, input):focus-visible {
 		outline-color: var(--farbe-petrol-500);
 	}
 

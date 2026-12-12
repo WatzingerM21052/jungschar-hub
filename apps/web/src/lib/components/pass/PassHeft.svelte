@@ -442,7 +442,8 @@
 		display: flex;
 		justify-content: center;
 		align-items: flex-start;
-		padding: 4px clamp(8px, 2vw, 32px) clamp(80px, 7vw, 120px);
+		/* Unten bleibt der Lagerplatz der Landschaft frei, wie auf der Startseite. */
+		padding: 4px clamp(8px, 2vw, 32px) 300px;
 	}
 	.brett {
 		position: relative;

@@ -194,10 +194,10 @@ export function filtern(abzeichen: readonly PassAbzeichen[], f: PassFilter): Pas
 	return istGefiltert(f) ? abzeichen.filter((a) => passtZu(a, f)) : [...abzeichen];
 }
 
-/** Jahreszeiten im Lauf des Jungscharjahrs. */
-export const ZEITEN_JAHR: Jahreszeit[] = ['herbst', 'winter', 'fruehling', 'sommer'];
-/** Monate im Lauf des Jungscharjahrs: September bis August. */
-export const MONATE_JAHR = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7];
+/** Jahreszeiten in der gewohnten Reihenfolge (User 12.12., nicht nach Jungscharjahr). */
+export const ZEITEN_JAHR: Jahreszeit[] = ['fruehling', 'sommer', 'herbst', 'winter'];
+/** Monate in Kalenderfolge, Jänner bis Dezember (wie die Jahreszeiten). */
+export const MONATE_JAHR = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 /**
  * Was sich noch wählen lässt: je Filter die Werte, die zusammen mit den

@@ -80,6 +80,8 @@
 	 */
 	const ohneWiese = [
 		'/',
+		// Der Pass liegt selbst in der Landschaft samt Lagerplatz (User 12.12.).
+		'/mehr/pass',
 		'/organisation',
 		'/hilfe',
 		'/impressum',
