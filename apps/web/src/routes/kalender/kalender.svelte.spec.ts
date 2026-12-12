@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { klappOptionen, waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -175,12 +176,13 @@ describe('Kalender: Termine von und gekappte Liste', () => {
 		await render(Seite);
 		const feld = page.getByLabelText('Termine von');
 		await expect.element(feld).toBeVisible();
-		const optionen = [...document.querySelectorAll('#k-von option')].map((o) => o.textContent);
+		const liste = (await klappOptionen(feld)).map((o) => o.text);
+		const optionen = liste;
 		expect(optionen[0]).toBe('Alle');
 		expect(optionen).toContain('Minis: Dienste und Proben');
 		expect(optionen).not.toContain('Gruppe Adler');
 
-		await feld.selectOptions('Minis: Dienste und Proben');
+		await waehle(feld, 'Minis: Dienste und Proben');
 		await expect.poll(() => zeilen().length).toBeGreaterThan(0);
 		expect(zeilen().every((z) => z.classList.contains('gruppe-minis'))).toBe(true);
 	});

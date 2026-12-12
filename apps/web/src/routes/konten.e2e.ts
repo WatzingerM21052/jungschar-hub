@@ -1,10 +1,17 @@
-import { alsLeitung, expect, kontoWechseln, test, ueberAktivitaeten } from '../lib/e2e-hilfen';
+import {
+	alsLeitung,
+	expect,
+	kontoWechseln,
+	test,
+	ueberAktivitaeten,
+	waehle
+} from '../lib/e2e-hilfen';
 
 test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Startseite', async ({
 	page
 }) => {
 	await page.goto('/kalender');
-	await page.getByLabel('Ansicht für').selectOption({ label: 'Jonas · Füchse + Minis' });
+	await waehle(page.getByLabel('Ansicht für'), 'Jonas · Füchse + Minis');
 	const liste = page.getByRole('main');
 	await expect(liste.getByText('Pfarrgottesdienst').first()).toBeVisible();
 	await expect(liste.getByText('Gruppenstunde Füchse').first()).toBeVisible();
@@ -24,7 +31,7 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 		.locator('visible=true')
 		.getByRole('link', { name: 'Start', exact: true })
 		.click();
-	await expect(page.getByLabel('Ansicht für')).toHaveValue('k-jonas');
+	await expect(page.getByLabel('Ansicht für')).toContainText('Jonas · Füchse + Minis');
 });
 
 test('Jugendliche: Sophie sieht nur Eigenes, ohne Kinder-Leiste', async ({ page }) => {

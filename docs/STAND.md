@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 12. Dezember 2026 · `main` = live (#193).
+**Stand:** 12. Dezember 2026 · `main` = live (#194).
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -19,13 +19,15 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **11.12. (#192):** Dokumentation nach Themen geordnet (ein Dokument je Thema), Dienstleister und Datenflüsse in [datenschutz.md](datenschutz.md), Vorlagen für Issues, Pull Requests und Discussions. Discussions sind eingeschaltet, #145 und #146 geschlossen.
 - **11.12.:** Die Demo-Uhr läuft nach dem 12.12. in einem Kreis von 8 Wochen durch die Testdaten weiter, mit dem echten Wochentag (`demoStichtag`). Startseite, Fundbüro und Abenteuer-Pass nutzen sie jetzt auch. Probelauf an einem beliebigen Tag: `E2E_DATUM=2027-03-01 npx playwright test`. Das Protokoll nennt bei Umbenennungen den alten und den neuen Namen, bei Gruppenwechseln, Zuordnen, Herausnehmen und „nicht mehr dabei“ die Gruppe, dazu das Abzeichen, die Aktion der Küchenübersicht und bei Stufe und Rechten, was sich geändert hat. Lizenzangaben nachgeschärft (AGPL § 7 lit. e in TRADEMARKS, Schriftarten in COPYRIGHT, `license` in allen `package.json`).
 - **12.12.:** Abenteuer-Pass neu: Das aufgeklappte Heft ist der Standard (Steckbrief mit Foto, erstem und letztem Abenteuer, Aufnäher mit Datumsstempel, Abendlicht unter der Lampe, Lesezeichen je Jungscharjahr). Dazu kommen das Aufnähertuch am Lagerfeuer und das Erinnerungsalbum, die Wanderkarte bleibt. Alle drei neuen Ansichten zeigen je Jungscharjahr Blätter mit wenigen Plätzen und gehen mit jeder Menge Abzeichen um: Ab vier Blättern gibt es Jahr, Blatt und Suche, gezeichnet wird immer nur ein Blatt (getestet bis 5 000, Aufteilung bis 100 000). Neu dazu die Stile Reisepass (Stempel in Tinte), Sternenhimmel (bewegliche Sternkarte über der nächtlichen Landschaft, rund 180 Sternbilder aus Tierkreis, echtem Himmel, Abenteuer und Jungschar, je Jahr jedes einmal; dazu eine schlichte Fassung für ältere Geräte) und Lager-Rucksack (Aufnäher mit Namensband); die Wanderkarte zeigt jetzt je Jahr Karten zu acht Stationen statt einer endlosen Karte. Jahre stehen überall absteigend, das aktuelle zuerst. Testfamilie Steinbauer mit neun Kindern von keinem bis zu 10 000 Abzeichen; Kinderwahl ab fünf Kindern als Klappwahl mit Suche. Weiterhin ohne Zähler. Dunkelmodus: Kontrastfehler behoben, der Scan findet nichts mehr. Spielesammlung: 160 Spiele.
+- **12.12. (Roter Faden):** Kein natives Auswahlfeld mehr: Alle Filter und Formular-Auswahlen nutzen die eigene Klappliste (Klappwahl) im Design der Seite, als Pille in Filterleisten oder im Feld-Look in Formularen. Ab mehr als zehn Einträgen hat sie ein Suchfeld und zeigt höchstens 60 Treffer (hält 100 Jahre und tausende Personen aus). Sortieren in der Spielesammlung im selben Look, gesperrte Knöpfe sagen, was fehlt. Das Dorf hinter den Leitungsseiten ist jetzt satt grün und farbig wie die Landschaft der Familien, auch nachts (bisher blass und blausilbern). Geprüft und ohne Änderungsbedarf: `title`-Hinweise (alle haben einen zugänglichen Ersatz), Schriftangaben (nur Tokens, Monospace im Reisepass bewusst).
 
 ## Als Nächstes (die Projektleitung wählt)
 
-1. **Sichtung** des neuen Abenteuer-Passes und von Dunkel auf dem eigenen Handy.
-2. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
-3. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
-4. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
+1. **Sichtung** des neuen Abenteuer-Passes, der Klapplisten und von Dunkel auf dem eigenen Handy.
+2. **Design-Runde** Fundbüro und Archiv (mit Alternativen), dazu Profil, Feedback, Kontakt, Impressum aufwerten.
+3. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
+4. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
+5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
 
 ## Offene Fragen an die Projektleitung
 

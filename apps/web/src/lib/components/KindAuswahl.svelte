@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from './Klappwahl.svelte';
 	import KindMarke from './KindMarke.svelte';
 	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -17,16 +18,18 @@
 	<label for="kind-{uid}">Ansicht für</label>
 	<div class="feld">
 		{#if gewaehlt}<KindMarke kind={gewaehlt} groesse={26} />{/if}
-		<select
+		<Klappwahl
 			id="kind-{uid}"
-			value={demo.kind ?? ''}
-			onchange={(e) => (demo.kind = e.currentTarget.value || null)}
-		>
-			<option value="">Alle Kinder</option>
-			{#each familie.kinder as kind (kind.id)}
-				<option value={kind.id}>{kind.vorname} · {gruppenText(kind)}</option>
-			{/each}
-		</select>
+			wert={demo.kind ?? ''}
+			optionen={[
+				{ wert: '', text: 'Alle Kinder' },
+				...familie.kinder.map((kind) => ({
+					wert: kind.id,
+					text: `${kind.vorname} · ${gruppenText(kind)}`
+				}))
+			]}
+			onwahl={(w) => (demo.kind = w || null)}
+		/>
 	</div>
 </div>
 
@@ -46,16 +49,5 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-	}
-	select {
-		font: inherit;
-		font-weight: 700;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		max-width: 100%;
 	}
 </style>

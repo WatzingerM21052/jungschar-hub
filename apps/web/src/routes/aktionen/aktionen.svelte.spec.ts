@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { klappOptionen, waehle } from '#lib/klappwahl-test.ts';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { aktionen } from '#lib/demo/aktionen.ts';
@@ -60,10 +61,9 @@ describe('Aktionen-Seite', () => {
 	it('Filter „Anmeldung beendet“ und kein „Angemeldet“ für die Leitung', async () => {
 		const { container } = await render(Seite);
 		const zeigen = page.getByRole('combobox', { name: 'Zeigen' });
-		expect([...(zeigen.element() as HTMLSelectElement).options].map((o) => o.value)).not.toContain(
-			'angemeldet'
-		);
-		await zeigen.selectOptions('beendet');
+		const liste = (await klappOptionen(zeigen)).map((o) => o.text);
+		expect(liste).not.toContain('Angemeldet');
+		await waehle(zeigen, 'Anmeldung beendet');
 		await expect
 			.poll(() =>
 				[...container.querySelectorAll('.ticket')].every((k) => k.classList.contains('beendet'))
@@ -81,9 +81,8 @@ describe('Aktionen-Seite', () => {
 		anmelden('eltern');
 		await render(Seite);
 		const zeigen = page.getByRole('combobox', { name: 'Zeigen' });
-		expect([...(zeigen.element() as HTMLSelectElement).options].map((o) => o.value)).toContain(
-			'angemeldet'
-		);
+		const liste = (await klappOptionen(zeigen)).map((o) => o.text);
+		expect(liste).toContain('Angemeldet');
 	});
 });
 

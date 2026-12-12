@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { asset, resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
@@ -438,15 +439,23 @@
 							/>
 						</div>
 					{/if}
-					<label class="sortieren">
-						<span class="unsichtbar">Sortieren</span>
-						<select bind:value={sortierung} onchange={zuruecksetzenSeite}>
-							<option value="name">A–Z</option>
-							<option value="alter">Alter</option>
-							<option value="geburtstag">Nächster Geburtstag</option>
-							<option value="da">Wie oft da</option>
-						</select>
-					</label>
+					<div class="sortieren">
+						<Klappwahl
+							aria-label="Sortieren"
+							icon="arrow-up-down"
+							wert={sortierung}
+							optionen={[
+								{ wert: 'name', text: 'A–Z' },
+								{ wert: 'alter', text: 'Alter' },
+								{ wert: 'geburtstag', text: 'Nächster Geburtstag' },
+								{ wert: 'da', text: 'Wie oft da' }
+							]}
+							onwahl={(w) => {
+								sortierung = w as typeof sortierung;
+								zuruecksetzenSeite();
+							}}
+						/>
+					</div>
 				</div>
 			{/if}
 
@@ -628,21 +637,6 @@
 	}
 	.sortieren {
 		margin-left: auto;
-	}
-	.sortieren select {
-		max-width: 8.5rem;
-		min-height: 44px;
-		padding: 0 var(--abstand-2);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-size: 14px;
-	}
-	.sortieren select:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
 	}
 	.filter {
 		flex: 1 1 0;

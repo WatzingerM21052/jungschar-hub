@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
@@ -126,25 +127,34 @@
 					{tag(verschieben.ab)} bis {tag(verschieben.bis)}
 				</p>
 				<div class="zeile">
-					<label class="feld">
-						<span>Mini</span>
-						<select bind:value={wer}>
-							<option value="" disabled>Bitte wählen</option>
-							{#each mitglieder as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
-						</select>
-					</label>
-					<label class="feld">
-						<span>Neues Team</span>
-						<select bind:value={ziel}>
-							<option value="" disabled>Bitte wählen</option>
-							{#each verschieben.andere as t (t)}<option value={String(t)}>Team {t}</option>{/each}
-						</select>
-					</label>
+					<div class="feld">
+						<span aria-hidden="true">Mini</span>
+						<Klappwahl
+							aria-label="Mini"
+							art="feld"
+							wert={wer}
+							platzhalter="Bitte wählen"
+							optionen={mitglieder.map((m) => ({ wert: m.id, text: m.name }))}
+							onwahl={(w) => (wer = w)}
+						/>
+					</div>
+					<div class="feld">
+						<span aria-hidden="true">Neues Team</span>
+						<Klappwahl
+							aria-label="Neues Team"
+							art="feld"
+							wert={ziel}
+							platzhalter="Bitte wählen"
+							optionen={verschieben.andere.map((t) => ({ wert: String(t), text: `Team ${t}` }))}
+							onwahl={(w) => (ziel = w)}
+						/>
+					</div>
 					<ErfolgKnopf
 						art="verschieben"
 						ansage="Verschoben"
 						disabled={!wer || !ziel}
-						onaktion={ausfuehren}>Verschieben</ErfolgKnopf
+						onaktion={ausfuehren}
+						>{!wer ? 'Erst Mini wählen' : !ziel ? 'Erst Team wählen' : 'Verschieben'}</ErfolgKnopf
 					>
 				</div>
 			</section>
@@ -231,16 +241,6 @@
 		flex: 1 1 9em;
 		font-weight: 700;
 		font-size: var(--text-klein);
-	}
-	.feld select {
-		min-height: 44px;
-		padding: 0 var(--abstand-2);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-klein);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-weight: 400;
 	}
 	.ergebnis {
 		display: flex;

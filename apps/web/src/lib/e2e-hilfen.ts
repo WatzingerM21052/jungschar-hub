@@ -1,5 +1,5 @@
 /** Gemeinsame Schritte für die Playwright-Tests (nur Tests, nie von der App importiert). */
-import { expect as basisExpect, test as basis, type Page } from '@playwright/test';
+import { expect as basisExpect, test as basis, type Locator, type Page } from '@playwright/test';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import type { Ansicht } from '#lib/demo/konten.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
@@ -247,4 +247,31 @@ export function baldIso(tage = 3): string {
 	const [j, m, t] = demoStichtag(heute).split('-').map(Number);
 	const z = new Date(j, m - 1, t + tage);
 	return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * In einer Klappwahl (eigene Liste statt `<select>`) eine Option wählen:
+ * Knopf antippen, bei langen Listen ins Suchfeld tippen, dann die Option
+ * über ihren sichtbaren Text (genau).
+ */
+export async function waehle(knopf: Locator, text: string | RegExp) {
+	await knopf.click();
+	const suchfeld = knopf.page().locator('.liste.sichtbar .suche input');
+	if (typeof text === 'string' && (await suchfeld.count())) await suchfeld.fill(text);
+	await knopf
+		.page()
+		.getByRole('option', { name: text, exact: typeof text === 'string' })
+		.click();
+}
+
+/** Die Werte der Optionen einer Klappwahl: kurz öffnen, lesen, wieder schließen. */
+export async function klappWerte(knopf: Locator): Promise<string[]> {
+	const id = await knopf.getAttribute('aria-controls');
+	await knopf.click();
+	const werte = await knopf
+		.page()
+		.locator(`[id="${id}"] [role=option]`)
+		.evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.wert ?? ''));
+	await knopf.page().keyboard.press('Escape');
+	return werte;
 }

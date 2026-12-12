@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
@@ -146,11 +147,13 @@
 				<div class="knoepfe">
 					{#if demo.rolle !== 'jugend' && offen.length > 1}
 						<label class="wen" for="wen-{uid}">Wen anmelden?</label>
-						<select id="wen-{uid}" bind:value={kindId}>
-							{#each offen as kind (kind.id)}
-								<option value={kind.id}>{kind.vorname}</option>
-							{/each}
-						</select>
+						<Klappwahl
+							id="wen-{uid}"
+							art="feld"
+							wert={kindId}
+							optionen={offen.map((kind) => ({ wert: kind.id, text: kind.vorname }))}
+							onwahl={(w) => (kindId = w)}
+						/>
 					{/if}
 					<Knopf variante="haupt" onclick={() => (anmeldeHinweis = true)}>
 						{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
@@ -319,15 +322,6 @@
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--text-leise);
-	}
-	select {
-		font: inherit;
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
 	}
 	.liste {
 		display: inline-flex;

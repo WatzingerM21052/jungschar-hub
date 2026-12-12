@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { tick } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -85,11 +86,16 @@
 			<form class="karte" novalidate onsubmit={absenden}>
 				<Feld id="i-gruppe" label="An" pflicht>
 					{#snippet children(a)}
-						<select {...a} bind:value={gruppeId}>
-							{#each meineGruppen as g (g.id)}
-								<option value={g.id}>Alle Eltern der Gruppe {g.name}</option>
-							{/each}
-						</select>
+						<Klappwahl
+							{...a}
+							art="feld"
+							wert={gruppeId}
+							optionen={meineGruppen.map((g) => ({
+								wert: g.id,
+								text: `Alle Eltern der Gruppe ${g.name}`
+							}))}
+							onwahl={(w) => (gruppeId = w)}
+						/>
 					{/snippet}
 				</Feld>
 				<p class="empfaenger">

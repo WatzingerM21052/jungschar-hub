@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Ansicht } from '#lib/demo/konten.ts';
@@ -87,7 +88,7 @@ describe('Galerie: Jahresleiste (User 30.11.)', () => {
 		const knoepfe = page.getByRole('group', { name: 'Jahr' }).getByRole('button');
 		expect(knoepfe.elements().map((k) => k.textContent?.trim())).toEqual(['2026', '2025', '2024']);
 		const auswahl = page.getByRole('combobox', { name: 'Älteres Jahr wählen' });
-		await auswahl.selectOptions('2022');
+		await waehle(auswahl, '2022');
 		await expect.poll(titel).toEqual(['Album 2022']);
 		await page.getByRole('button', { name: '2025' }).click();
 		await expect.poll(titel).toEqual(['Album 2025']);

@@ -251,6 +251,8 @@
 		gap: 4px;
 		padding: 5px 5px 5px 6px;
 		--klapp-feld: transparent;
+		--klapp-rahmen: transparent;
+		--klapp-hoehe: 40px;
 		--klapp-rand: transparent;
 		--klapp-tinte: #15282a;
 		--klapp-hover: rgb(255 255 255 / 0.6);

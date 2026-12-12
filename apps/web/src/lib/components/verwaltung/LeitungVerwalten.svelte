@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -969,21 +970,31 @@
 		</Feld>
 		<Feld id="neu-stufe-{uid}" label="Rolle">
 			{#snippet children(a)}
-				<select {...a} bind:value={neuStufe}>
-					<option value="gl">{stufeText.gl}</option>
-					<option value="minis">Nur {stufeText.minis}</option>
-				</select>
+				<Klappwahl
+					{...a}
+					art="feld"
+					wert={neuStufe}
+					optionen={[
+						{ wert: 'gl', text: stufeText.gl },
+						{ wert: 'minis', text: `Nur ${stufeText.minis}` }
+					]}
+					onwahl={(w) => (neuStufe = w as typeof neuStufe)}
+				/>
 			{/snippet}
 		</Feld>
 		{#if neuStufe === 'gl'}
 			<Feld id="neu-gruppe-{uid}" label="Gleich eine Gruppe leiten">
 				{#snippet children(a)}
-					<select {...a} bind:value={neuGruppe}>
-						<option value="">Noch keine Gruppe</option>
-						{#each demo.gruppen as g (g.id)}
-							<option value={g.id}>{gruppeText(g)}</option>
-						{/each}
-					</select>
+					<Klappwahl
+						{...a}
+						art="feld"
+						wert={neuGruppe}
+						optionen={[
+							{ wert: '', text: 'Noch keine Gruppe' },
+							...demo.gruppen.map((g) => ({ wert: g.id, text: gruppeText(g) }))
+						]}
+						onwahl={(w) => (neuGruppe = w)}
+					/>
 				{/snippet}
 			</Feld>
 		{/if}

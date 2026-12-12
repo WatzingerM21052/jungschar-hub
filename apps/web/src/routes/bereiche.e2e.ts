@@ -1,13 +1,13 @@
-import { expect, test, ueberProfilMenue } from '../lib/e2e-hilfen';
+import { expect, test, ueberProfilMenue, waehle } from '../lib/e2e-hilfen';
 
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
 	// Eltern filtern nach Kind: Lena ist nur bei den Füchsen, also kein Gottesdienst.
-	await page.getByLabel('Ansicht für').selectOption({ label: 'Lena · Füchse' });
+	await waehle(page.getByLabel('Ansicht für'), 'Lena · Füchse');
 	await expect(page.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);
-	await page.getByLabel('Ansicht für').selectOption({ label: 'Alle Kinder' });
+	await waehle(page.getByLabel('Ansicht für'), 'Alle Kinder');
 	await page.getByRole('radio', { name: 'Monat' }).check();
 	// Rework P8: Die Monatsansicht beginnt im aktuellen Monat, heute ist gewählt.
 	await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(1);
@@ -67,7 +67,7 @@ test('Aktionen: Anmelde-Knöpfe passen zum Konto', async ({ page }) => {
 	// Ein Knopf, das Kind wählt man im Auswahlfeld.
 	await expect(page.getByRole('button', { name: /anmelden/ })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Lena anmelden' })).toBeVisible();
-	await page.getByLabel('Wen anmelden?').selectOption({ label: 'Jonas' });
+	await waehle(page.getByLabel('Wen anmelden?'), 'Jonas');
 	await expect(page.getByRole('button', { name: 'Jonas anmelden' })).toBeVisible();
 });
 

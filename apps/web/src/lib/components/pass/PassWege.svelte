@@ -305,6 +305,8 @@
 	.wege {
 		container: wege / inline-size;
 		--klapp-feld: var(--feld);
+		--klapp-rahmen: transparent;
+		--klapp-hoehe: 40px;
 		--klapp-tinte: var(--tinte);
 		--klapp-leise: var(--leise);
 		--klapp-rand: var(--rand);

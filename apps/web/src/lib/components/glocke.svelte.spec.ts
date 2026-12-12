@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Glocke from './Glocke.svelte';
@@ -155,7 +156,7 @@ describe('Glocke (Rework P5)', () => {
 		demo.meldungen.push(meldung('b', 'minis', 'Zweite Meldung'));
 		const art = page.getByRole('combobox', { name: 'Art' });
 		await expect.element(art).toBeVisible();
-		await art.selectOptions('Minis');
+		await waehle(art, 'Minis');
 		await expect.element(page.getByRole('link', { name: /Erste Meldung/ })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('link', { name: /Zweite Meldung/ })).toBeVisible();
 	});

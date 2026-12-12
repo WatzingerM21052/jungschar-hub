@@ -1,4 +1,4 @@
-import { direktAls, expect, test } from '../lib/e2e-hilfen';
+import { direktAls, expect, test, klappWerte, waehle } from '../lib/e2e-hilfen';
 
 /**
  * P9f2c (#145) in der echten App: Plan nachträglich ändern, Überblick
@@ -55,15 +55,12 @@ test('Minis: Überblick klickbar, Mini in ein anderes Team und zurück', async (
 	await expect(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
 
 	const mini = d.getByRole('combobox', { name: 'Mini' });
-	const wahl = await mini
-		.locator('option')
-		.evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
-	await mini.selectOption(wahl[0]);
+	const wahl = (await klappWerte(mini)).filter(Boolean);
+	await mini.click();
+	await page.locator(`[role=option][data-wert="${wahl[0]}"]`).click();
 	const ziel = d.getByRole('combobox', { name: 'Neues Team' });
-	const ziele = await ziel
-		.locator('option')
-		.evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
-	await ziel.selectOption(ziele[0]);
+	const ziele = (await klappWerte(ziel)).filter(Boolean);
+	await waehle(ziel, `Team ${ziele[0]}`);
 	await d.getByRole('button', { name: 'Verschieben' }).click();
 	await expect(d.getByRole('status')).toContainText(`jetzt in Team ${ziele[0]}.`);
 	await d.getByRole('button', { name: 'Rückgängig' }).click();

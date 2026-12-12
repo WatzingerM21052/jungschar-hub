@@ -1,5 +1,12 @@
 import type { Page } from '@playwright/test';
-import { alleSachenZeigen, direktAls, expect, kontoWechseln, test } from '../lib/e2e-hilfen';
+import {
+	alleSachenZeigen,
+	direktAls,
+	expect,
+	kontoWechseln,
+	test,
+	waehle
+} from '../lib/e2e-hilfen';
 
 /**
  * Sakristei-Bestand (Entscheidung 28.11., Issue #146): Überblick je Größe im
@@ -72,7 +79,7 @@ test('Sakristei: Gewand anlegen, zuordnen, ausmustern und zurückholen', async (
 	await f.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(f.getByRole('alert')).toHaveText('Nr. 7 gibt es schon.');
 	await f.getByRole('spinbutton', { name: 'Nummer' }).fill('16');
-	await f.getByRole('combobox', { name: 'Trägt' }).selectOption({ label: 'Julia' });
+	await waehle(f.getByRole('combobox', { name: 'Trägt' }), 'Julia');
 	await f.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(f).toHaveCount(0);
 	const neu = liste.getByRole('listitem').filter({ hasText: 'Nr. 16' });

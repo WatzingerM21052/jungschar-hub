@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -90,12 +91,16 @@
 		</Feld>
 		<Feld id="tshirt-{kind.id}" label="T-Shirt-Größe">
 			{#snippet children(a)}
-				<select {...a} bind:value={tshirt}>
-					<option value="">Keine Angabe</option>
-					{#each auswahl as g (g)}
-						<option value={g}>{g}</option>
-					{/each}
-				</select>
+				<Klappwahl
+					{...a}
+					art="feld"
+					wert={tshirt}
+					optionen={[
+						{ wert: '', text: 'Keine Angabe' },
+						...auswahl.map((g) => ({ wert: g, text: g }))
+					]}
+					onwahl={(w) => (tshirt = w as typeof tshirt)}
+				/>
 			{/snippet}
 		</Feld>
 	</div>

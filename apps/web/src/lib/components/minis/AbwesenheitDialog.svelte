@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import type { PlanGottesdienst } from '#lib/demo/minis.ts';
@@ -89,14 +90,16 @@
 >
 	<div class="felder">
 		{#if mehrereMinis}
-			<label class="feld">
-				<span>Für wen?</span>
-				<select bind:value={zeitraumMini}>
-					{#each minis as mini (mini)}
-						<option value={mini}>{name(mini)}</option>
-					{/each}
-				</select>
-			</label>
+			<div class="feld">
+				<span aria-hidden="true">Für wen?</span>
+				<Klappwahl
+					aria-label="Für wen?"
+					art="feld"
+					wert={zeitraumMini}
+					optionen={minis.map((mini) => ({ wert: mini, text: name(mini) }))}
+					onwahl={(w) => (zeitraumMini = w)}
+				/>
+			</div>
 		{:else if fuerKind}
 			<p class="dialog-text">Für {name(minis[0])}</p>
 		{/if}
@@ -125,7 +128,6 @@
 </Bestaetigung>
 
 <style>
-	select,
 	input[type='date'] {
 		font: inherit;
 		min-height: 44px;

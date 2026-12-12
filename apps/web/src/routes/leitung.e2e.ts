@@ -17,7 +17,8 @@ import {
 	ueberMehr,
 	ueberMehrAlsLeitung,
 	zumStammblatt,
-	zurStartseite
+	zurStartseite,
+	waehle
 } from '../lib/e2e-hilfen';
 test('Leitungsraum: Bitte erledigen, Bereiche mit Stand, keine zweite Leiste', async ({ page }) => {
 	await alsLeitung(page);
@@ -417,7 +418,7 @@ test('Stammblatt: Hinweis bearbeiten und Vorschlag machen', async ({ page }) => 
 	await expect(
 		vorschlag.getByText('Gilt sofort. Die Eltern bekommen den Vorschlag zum Bestätigen.')
 	).toBeVisible();
-	await vorschlag.getByLabel('Allergen', { exact: true }).selectOption({ label: 'Eier' });
+	await waehle(vorschlag.getByLabel('Allergen', { exact: true }), 'Eier');
 	await vorschlag.getByRole('button', { name: 'Vorschlag eintragen' }).click();
 	await expect(page.getByText(/Allergie ergänzt: Eier/)).toBeVisible();
 	// Gilt sofort: steht in der Notfallkarte, gelb markiert.
@@ -428,7 +429,7 @@ test('Stammblatt: Hinweis bearbeiten und Vorschlag machen', async ({ page }) => 
 	await aufklappen(page, 'Erlaubnisse');
 	await page.locator('#erlaubnisse').getByRole('button', { name: 'Vorschlag machen' }).click();
 	const erlaubnis = page.getByRole('dialog', { name: 'Erlaubnis ändern' });
-	await erlaubnis.getByLabel('Erlaubnis', { exact: true }).selectOption('rad');
+	await waehle(erlaubnis.getByLabel('Erlaubnis', { exact: true }), /^Mit dem Rad/);
 	await erlaubnis.getByRole('radio', { name: 'Nein' }).check();
 	await erlaubnis.getByRole('button', { name: 'Vorschlag eintragen' }).click();
 	await expect(page.getByText('Mit dem Rad: nein')).toBeVisible();
@@ -605,7 +606,7 @@ test('Info an die Gruppe: nur an alle Eltern, erscheint bei der Familie', async 
 		.getByRole('button', { name: 'Info an die Gruppe' })
 		.click();
 	const info = page.getByRole('dialog', { name: 'Info an die Gruppe' });
-	await expect(info.getByLabel('An', { exact: true })).toHaveValue('fuechse');
+	await expect(info.getByLabel('An', { exact: true })).toContainText('Füchse');
 	await expect(info.getByRole('checkbox')).toHaveCount(0);
 	await info.getByLabel('Betreff').fill('Ausflug am Samstag');
 	await info.getByLabel('Nachricht', { exact: true }).fill('Bitte Regenjacke mitnehmen.');

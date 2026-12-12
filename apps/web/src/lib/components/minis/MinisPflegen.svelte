@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { idsSortiert, nachRolleUndName } from '#lib/minis/sortierung.ts';
 	import { tick } from 'svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
@@ -1041,15 +1042,17 @@
 			Geschwister dienen immer im selben Team. Für Geschwister mit gemeinsamem Eltern-Konto passiert
 			das von selbst.
 		</p>
-		<label class="feld">
-			<span>Geschwister</span>
-			<select bind:value={partner}>
-				<option value="" disabled>Bitte wählen</option>
-				{#each partnerAuswahl as p (p.id)}
-					<option value={p.id}>{p.name}</option>
-				{/each}
-			</select>
-		</label>
+		<div class="feld">
+			<span aria-hidden="true">Geschwister</span>
+			<Klappwahl
+				aria-label="Geschwister"
+				art="feld"
+				wert={partner}
+				platzhalter="Bitte wählen"
+				optionen={partnerAuswahl.map((p) => ({ wert: p.id, text: p.name }))}
+				onwahl={(w) => (partner = w)}
+			/>
+		</div>
 		{#if kontoGeschwister(verbindenMini).length}
 			<InfoBox>
 				Mit {liste(kontoGeschwister(verbindenMini).map(name))} über das Eltern-Konto verbunden. Das lässt
@@ -1753,7 +1756,6 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-3);
 	}
-	select,
 	input[type='date'] {
 		font: inherit;
 		min-height: 44px;

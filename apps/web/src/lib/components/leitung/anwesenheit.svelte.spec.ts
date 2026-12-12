@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
@@ -356,7 +357,7 @@ describe('Anwesenheit: Gruppenstunden und Arbeitsjahr', () => {
 		render(Anwesenheit, { gruppe: fuechse() });
 		await expect.element(page.getByRole('radio', { name: /4\. Dez.* offen/ })).toBeChecked();
 		const aeltere = page.getByRole('combobox', { name: 'Ältere Gruppenstunde' });
-		await aeltere.selectOptions('f-1023');
+		await waehle(aeltere, /23\. Okt/);
 		await expect.element(page.getByText('7 von 9 da')).toBeVisible();
 	});
 

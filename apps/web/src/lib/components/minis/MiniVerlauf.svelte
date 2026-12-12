@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -177,13 +178,19 @@
 				<div class="filter nur-bildschirm">
 					<FilterChips {optionen} bind:wert={art} bezeichnung="Art" />
 					<div class="felder">
-						<label class="feld">
-							<span>Schuljahr</span>
-							<select bind:value={schuljahr}>
-								<option value="">Alle Schuljahre</option>
-								{#each jahre as j (j)}<option value={j}>{j}</option>{/each}
-							</select>
-						</label>
+						<div class="feld">
+							<span aria-hidden="true">Schuljahr</span>
+							<Klappwahl
+								aria-label="Schuljahr"
+								art="feld"
+								wert={schuljahr}
+								optionen={[
+									{ wert: '', text: 'Alle Schuljahre' },
+									...jahre.map((j) => ({ wert: j, text: j }))
+								]}
+								onwahl={(w) => (schuljahr = w)}
+							/>
+						</div>
 						<label class="feld suche">
 							<span>Suchen (Titel oder Ort)</span>
 							<input type="search" bind:value={suche} autocomplete="off" />
@@ -401,7 +408,7 @@
 		font-weight: 700;
 		color: var(--text-leise);
 	}
-	.feld select,
+
 	.feld input {
 		box-sizing: border-box;
 		width: 100%;

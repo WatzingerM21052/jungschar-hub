@@ -43,7 +43,7 @@ describe('Leitungs-Kulisse: Farben je Tageszeit (Paket 2, 5.12.)', () => {
 	});
 	it('Stil-Attribut enthält alle Farben als --k-Eigenschaften mit Hex-Werten', () => {
 		const stil = dorfStil('nacht');
-		expect(stil).toContain('--k-himmel-oben: #e6e9f3');
+		expect(stil).toContain('--k-himmel-oben: #e8eaf3');
 		expect(stil).toContain('--k-bau-licht: ');
 		for (const teil of stil.split('; ')) expect(teil).toMatch(/^--k-[a-z-]+: #[0-9a-f]{6}$/);
 	});

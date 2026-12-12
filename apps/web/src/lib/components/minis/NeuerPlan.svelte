@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { idsSortiert, minisSortiert } from '#lib/minis/sortierung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -642,14 +643,18 @@
 			<span>Erste Woche (Sonntag)</span>
 			<input type="date" bind:value={startEingabe} min={minimum} />
 		</label>
-		<label class="feld">
-			<span>Anzahl Wochen</span>
-			<select bind:value={anzahlEingabe}>
-				{#each Array.from({ length: WOCHEN_MAX - WOCHEN_MIN + 1 }, (_, i) => WOCHEN_MIN + i) as n (n)}
-					<option value={n}>{n} Wochen</option>
-				{/each}
-			</select>
-		</label>
+		<div class="feld">
+			<span aria-hidden="true">Anzahl Wochen</span>
+			<Klappwahl
+				aria-label="Anzahl Wochen"
+				art="feld"
+				wert={String(anzahlEingabe)}
+				optionen={Array.from({ length: WOCHEN_MAX - WOCHEN_MIN + 1 }, (_, i) => WOCHEN_MIN + i).map(
+					(n) => ({ wert: String(n), text: `${n} Wochen` })
+				)}
+				onwahl={(w) => (anzahlEingabe = Number(w))}
+			/>
+		</div>
 		{#if aendernFehler}<p class="fehler" role="alert">{aendernFehler}</p>{/if}
 		{#if entwurf}
 			<InfoBox art="achtung"
@@ -1059,7 +1064,6 @@
 		color: var(--text);
 		max-width: 100%;
 	}
-	select,
 	input[type='date'] {
 		font: inherit;
 		min-height: 44px;

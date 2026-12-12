@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { waehle } from '#lib/klappwahl-test.ts';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { zeitraumEintragen } from '#lib/demo/minisAktionen.svelte.ts';
 import { wocheAnpassen } from '#lib/demo/minisPlanAktionen.svelte.ts';
@@ -39,12 +40,25 @@ describe('Neuer Plan', () => {
 		expect(page.getByRole('button', { name: /anpassen$/ }).elements()).toHaveLength(0);
 	});
 
+	it('Klappwahl im Dialog: Escape schließt nur die Liste, der Dialog bleibt offen', async () => {
+		await render(NeuerPlan);
+		await page.getByRole('button', { name: /^Startwoche und Anzahl/ }).click();
+		const d = dialog('Zeitraum ändern');
+		const anzahl = d.getByRole('combobox', { name: 'Anzahl Wochen' });
+		await anzahl.click();
+		await expect.element(page.getByRole('listbox', { name: 'Anzahl Wochen' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
+		await expect.element(d).toBeVisible();
+		await expect.element(anzahl).toHaveFocus();
+	});
+
 	it('Ändern: Startwoche zu früh wird abgelehnt, die Anzahl übernommen', async () => {
 		await render(NeuerPlan);
 		await page.getByRole('button', { name: /^Startwoche und Anzahl/ }).click();
 		const d = dialog('Zeitraum ändern');
 		await d.getByLabelText('Erste Woche (Sonntag)').fill('2027-01-03');
-		await d.getByRole('combobox').selectOptions('6 Wochen');
+		await waehle(d.getByRole('combobox'), '6 Wochen');
 		await d.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect.element(d.getByRole('alert')).toBeVisible();
 		// Text direkt lesen: `toHaveTextContent` verglich Umlaute hier nicht zuverlässig.

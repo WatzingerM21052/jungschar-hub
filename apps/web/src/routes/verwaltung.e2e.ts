@@ -6,7 +6,8 @@ import {
 	hauptnavigation,
 	kontoWechseln,
 	test,
-	zumStammblatt
+	zumStammblatt,
+	waehle
 } from '../lib/e2e-hilfen';
 
 /*
@@ -116,7 +117,7 @@ test('Theresa beantragt die Auflösung der Füchse, Johanna sieht die Marke', as
 	await dialog.getByRole('button', { name: 'Anfrage an den Admin' }).click();
 	await expect(dialog).toContainText('Bitte wähle, was mit den Kindern passiert.');
 	await dialog.getByRole('radio', { name: 'In eine andere Gruppe verschieben' }).check();
-	await dialog.getByLabel('Zielgruppe').selectOption({ label: '🦅 Adler' });
+	await waehle(dialog.getByLabel('Zielgruppe'), '🦅 Adler');
 	await dialog.getByRole('button', { name: 'Anfrage an den Admin' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(
@@ -378,7 +379,7 @@ test('Auflösung zu Ende: Johanna bestätigt, Adler bekommt die Wechsel-Anfragen
 	await menue(page, 'Gruppe Füchse', 'Auflösen…');
 	const antrag = page.getByRole('dialog');
 	await antrag.getByRole('radio', { name: 'In eine andere Gruppe verschieben' }).check();
-	await antrag.getByLabel('Zielgruppe').selectOption({ label: '🦅 Adler' });
+	await waehle(antrag.getByLabel('Zielgruppe'), '🦅 Adler');
 	await antrag.getByRole('button', { name: 'Anfrage an den Admin' }).click();
 	await zumTeil(page, /^Anfragen/);
 	const anfrage = zeile(page, 'Theresa möchte Füchse auflösen');
