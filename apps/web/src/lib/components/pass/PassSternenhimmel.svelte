@@ -119,29 +119,72 @@
 		};
 	}
 
-	// --- Flug zu einem Ziel (nur auf Wunsch, sanft; bei reduzierter Bewegung sofort) ---
+	// --- Flug zu einem Ziel ---
+	/*
+	 * Wie bei guten Kartenprogrammen (van Wijk und Nuij, „Smooth and efficient
+	 * zooming and panning“): bei weiten Sprüngen erst sanft hinaus, hinübergleiten
+	 * und am Ziel wieder hinein, bei kurzen einfach gleiten. Die Dauer richtet
+	 * sich nach dem Weg. Während des Flugs blendet das alte Sternbild aus, das
+	 * neue ein, Namen erscheinen erst bei der Ankunft. Bei reduzierter Bewegung
+	 * sofort. Jede Berührung, jedes Rad und jede Taste bricht den Flug ab.
+	 */
 	let flug = 0;
+	let fliegt = $state(false);
+	let hervor = $state({ von: -1, p: 1 });
+	function flugEnde() {
+		cancelAnimationFrame(flug);
+		fliegt = false;
+		if (hervor.p !== 1) hervor = { ...hervor, p: 1 };
+	}
 	function fliege(ziel: { x: number; y: number; k: number }, sanft = true) {
 		cancelAnimationFrame(flug);
 		const ende = begrenzt(ziel);
 		const ruhig =
 			typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (!sanft || ruhig) {
+		if (!sanft || ruhig || !breite) {
 			ansicht = ende;
+			flugEnde();
 			return;
 		}
-		const start = { ...ansicht };
+		const rho = 1.35;
+		const r2 = rho * rho;
+		const w0 = breite / ansicht.k;
+		const w1 = breite / ende.k;
+		const x0 = ansicht.x;
+		const y0 = ansicht.y;
+		const dx = ende.x - x0;
+		const dy = ende.y - y0;
+		const d2 = dx * dx + dy * dy;
+		let weg: number;
+		let punkt: (s: number) => { x: number; y: number; k: number };
+		if (d2 < 1e-6) {
+			weg = Math.abs(Math.log(w1 / w0)) / rho;
+			punkt = (t) => ({ x: x0, y: y0, k: breite / (w0 * Math.pow(w1 / w0, t)) });
+		} else {
+			const d1 = Math.sqrt(d2);
+			const b0 = (w1 * w1 - w0 * w0 + r2 * r2 * d2) / (2 * w0 * r2 * d1);
+			const b1 = (w1 * w1 - w0 * w0 - r2 * r2 * d2) / (2 * w1 * r2 * d1);
+			const q0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0);
+			const q1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1);
+			weg = (q1 - q0) / rho;
+			const c0 = Math.cosh(q0);
+			punkt = (t) => {
+				const sr = t * weg * rho + q0;
+				const u = (w0 / (r2 * d1)) * (c0 * Math.tanh(sr) - Math.sinh(q0));
+				return { x: x0 + u * dx, y: y0 + u * dy, k: breite / ((w0 * c0) / Math.cosh(sr)) };
+			};
+		}
+		const dauer = Math.min(1500, Math.max(480, weg * 620));
 		const t0 = performance.now();
-		const dauer = 650;
+		fliegt = true;
 		const schritt = (t: number) => {
 			const p = Math.min(1, (t - t0) / dauer);
+			// Sanft an- und auslaufen (wie ein Kameraschwenk).
 			const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
-			ansicht = {
-				x: start.x + (ende.x - start.x) * e,
-				y: start.y + (ende.y - start.y) * e,
-				k: Math.exp(Math.log(start.k) + (Math.log(ende.k) - Math.log(start.k)) * e)
-			};
+			ansicht = p < 1 ? punkt(e) : ende;
+			hervor = { ...hervor, p: Math.min(1, e * 1.25) };
 			if (p < 1) flug = requestAnimationFrame(schritt);
+			else flugEnde();
 		};
 		flug = requestAnimationFrame(schritt);
 	}
@@ -158,18 +201,21 @@
 	 */
 	const bereit = $derived(breite > 0 && hoehe > 0);
 	let ersterFlug = true;
+	let letztes = -1;
 	$effect(() => {
 		void w.index;
 		void himmel;
 		if (!bereit) return;
 		untrack(() => {
+			hervor = { von: letztes, p: ersterFlug ? 1 : 0 };
+			letztes = w.index;
 			zumBild(!ersterFlug);
 			ersterFlug = false;
 		});
 	});
 
 	function zoomUm(sx: number, sy: number, faktor: number) {
-		cancelAnimationFrame(flug);
+		flugEnde();
 		bewegt = true;
 		const vorher = zuWelt(sx, sy);
 		const k = Math.min(K_MAX, Math.max(kMin, ansicht.k * faktor));
@@ -180,7 +226,7 @@
 		});
 	}
 	function schiebe(dx: number, dy: number) {
-		cancelAnimationFrame(flug);
+		flugEnde();
 		ansicht = begrenzt({
 			...ansicht,
 			x: ansicht.x - dx / ansicht.k,
@@ -203,7 +249,7 @@
 	}
 	function runter(e: PointerEvent) {
 		if (e.button !== 0 && e.pointerType === 'mouse') return;
-		cancelAnimationFrame(flug);
+		flugEnde();
 		zeiger.set(e.pointerId, lage(e));
 		greift = true;
 		if (zeiger.size === 1) {
@@ -333,10 +379,11 @@
 		void himmel;
 		void bilder;
 		void w.index;
+		void hervor;
+		void fliegt;
 		neuMalen();
 	});
 
-	const FARBE_LINIE = 'rgba(244, 207, 106, 0.5)';
 	const FARBE_LINIE_LEER = 'rgba(185, 198, 230, 0.16)';
 
 	function zeichnen() {
@@ -433,20 +480,18 @@
 			const blatt = w.blaetter[z.index];
 			const sb = bilder[z.index];
 			const gewaehlt = z.index === w.index;
+			// Hervorhebung blendet beim Wechsel vom alten zum neuen Sternbild über.
+			const glanz = gewaehlt ? hervor.p : z.index === hervor.von ? 1 - hervor.p : 0;
 			const n = blatt.abzeichen.length;
 			const punkte = sb.punkte.map((p) => {
 				const l = sternLage(z, p);
 				return zuBild(l.x, l.y);
 			});
 			// Linien: zwischen gefüllten Sternen golden, sonst zart gestrichelt.
-			g.lineWidth = gewaehlt ? 1.6 : 1.1;
+			g.lineWidth = 1.1 + 0.5 * glanz;
 			for (const [a, b] of sb.linien) {
 				const voll = a < n && b < n;
-				g.strokeStyle = voll
-					? gewaehlt
-						? 'rgba(244, 207, 106, 0.7)'
-						: FARBE_LINIE
-					: FARBE_LINIE_LEER;
+				g.strokeStyle = voll ? `rgba(244, 207, 106, ${0.5 + 0.22 * glanz})` : FARBE_LINIE_LEER;
 				g.setLineDash(voll ? [] : [3, 5]);
 				g.beginPath();
 				g.moveTo(punkte[a].x, punkte[a].y);
@@ -483,7 +528,8 @@
 				g.fillStyle = glanz;
 				g.fillRect(p.x - r * 1.6, p.y - r * 1.6, r * 3.2, r * 3.2);
 				const a = blatt.abzeichen[i];
-				const img = mitBildern && !gewaehlt ? bildVon(a.motiv ?? a.id) : null;
+				// Im Flug malt die Leinwand auch das neue Sternbild, die Knöpfe blenden erst bei der Ankunft ein.
+				const img = mitBildern && (!gewaehlt || fliegt) ? bildVon(a.motiv ?? a.id) : null;
 				if (img) {
 					const d = 30;
 					g.save();
@@ -493,7 +539,7 @@
 					g.clip();
 					g.drawImage(img, p.x - d / 2, p.y - d / 2, d, d);
 					g.restore();
-				} else if (!gewaehlt || !mitBildern) {
+				} else if (!gewaehlt || !mitBildern || fliegt) {
 					g.fillStyle = '#fff8e0';
 					g.beginPath();
 					g.arc(p.x, p.y, zellPixel > 120 ? 2.4 : 1.6, 0, Math.PI * 2);
@@ -501,7 +547,7 @@
 				}
 			});
 			// Name unter dem Sternbild, wie auf einer Sternkarte
-			if (mitNamen && !gewaehlt) {
+			if (mitNamen && (!gewaehlt || fliegt)) {
 				const fuss = zuBild(z.x + ZELLE.breite / 2, z.y + ZELLE.hoehe - 34);
 				g.font = '600 11px system-ui, sans-serif';
 				g.textAlign = 'center';
@@ -587,6 +633,7 @@
 					{#if bild && zelle}
 						<p
 							class="bildname"
+							class:fliegt
 							class:klein={knopfModus === 'punkt'}
 							style:left="{namensLage.x}px"
 							style:top="{namensLage.y}px"
@@ -599,7 +646,7 @@
 						</p>
 					{/if}
 
-					<ol class="sterne {knopfModus}">
+					<ol class="sterne {knopfModus}" class:fliegt>
 						{#each sterne as s (s.a.id)}
 							<li style:left="{s.x}px" style:top="{s.y}px" style:--i={s.i}>
 								<button type="button" class="stern" onclick={() => w.waehle(s.a.id)}>
@@ -816,6 +863,20 @@
 		margin: 0;
 		translate: -50% 0;
 		white-space: nowrap;
+		pointer-events: none;
+	}
+	/* Knöpfe und Name erscheinen erst bei der Ankunft, weich eingeblendet. */
+	.sterne,
+	.bildname {
+		transition: opacity 0.38s ease-out;
+	}
+	.sterne.fliegt,
+	.bildname.fliegt {
+		opacity: 0;
+		transition: opacity 0.12s;
+		pointer-events: none;
+	}
+	.sterne.fliegt li {
 		pointer-events: none;
 	}
 	.bildname .name {

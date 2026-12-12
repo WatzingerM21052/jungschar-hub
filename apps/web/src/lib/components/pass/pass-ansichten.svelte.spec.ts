@@ -381,7 +381,8 @@ describe('Abenteuer-Pass: Sternenhimmel als Karte', () => {
 			.getByRole('button', { name: /^Voriges Sternbild|Sternbild \d|\d{4}\/\d{2}/ })
 			.first()
 			.click();
-		await new Promise((r) => setTimeout(r, 900));
+		// Flug abwarten (höchstens 1,5 s).
+		await new Promise((r) => setTimeout(r, 1700));
 		const name = sauber(document.querySelector('button.stern strong')?.textContent ?? '');
 		const vorher = lageVon(name);
 		const karte = document.querySelector<HTMLElement>('.karte')!.getBoundingClientRect();
