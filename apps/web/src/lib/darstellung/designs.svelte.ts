@@ -331,6 +331,11 @@ export const DESIGNS = {
 				id: 'reisepass',
 				name: 'Reisepass',
 				text: 'Ein aufgeschlagener Pass: Personalseite links, Stempel in Tinte statt Aufnähern.'
+			},
+			{
+				id: 'sternbild',
+				name: 'Sternenhimmel',
+				text: 'Jedes Abzeichen ein Stern, jedes Jungscharjahr ein Sternbild am Nachthimmel.'
 			}
 		]
 	}

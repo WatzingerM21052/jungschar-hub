@@ -1368,6 +1368,32 @@
 				<rect fill={st.c} x={st.x - 12} y={st.y + 8} width="24" height="3" rx="1.5" />
 			</g>
 		{/each}
+	{:else if schluessel === 'pass:sternbild'}
+		<!-- Sternenhimmel: Sterne zu einem Sternbild verbunden -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<rect fill="#14254d" x="20" y="16" width="280" height="170" rx="14" />
+		{#each [[40, 30], [70, 50], [110, 26], [150, 40], [196, 22], [236, 46], [270, 30], [60, 90], [250, 96], [130, 110]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#eaf0ff" opacity="0.6" cx={x} cy={y} r="1.2" />
+		{/each}
+		<circle fill="#f1e2b0" cx="270" cy="38" r="10" />
+		<rect fill="#ffffff" x="34" y="30" width="96" height="8" rx="3" />
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.7"
+			stroke-width="1.5"
+			points="62,80 122,70 182,86 242,74 222,128 160,136 96,124"
+		/>
+		{#each [[62, 80], [122, 70], [182, 86], [242, 74], [222, 128], [160, 136], [96, 124]] as [x, y], i (i)}
+			<g class="auf" style="--i:{i}">
+				<circle fill="#fff3c4" opacity="0.25" cx={x} cy={y} r="11" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i % 4]} cx={x} cy={y} r="6" />
+			</g>
+		{/each}
+		<path
+			fill="#0d1d36"
+			d="M20 166 C90 150 170 162 240 152 S290 150 300 156 V172 Q300 186 286 186 H34 Q20 186 20 172Z"
+		/>
 	{:else}
 		<rect class="grund ersatz" width="320" height="200" />
 		{@render zeile(40, 60, 240, true, 12)}

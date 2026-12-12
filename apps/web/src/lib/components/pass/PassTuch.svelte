@@ -109,6 +109,7 @@
 		]
 			.filter(Boolean)
 			.join(' · ')
+			.replace(/^b/, 'B')
 	);
 	// Anhänger in warmen Kartonfarben, abwechselnd.
 	const KARTON = ['#f3e6c8', '#efd9a8', '#ecdcbc', '#f4e2b4'];
