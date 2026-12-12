@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	jahresFenster,
 	filtern,
 	filterMoeglich,
 	istGefiltert,
@@ -148,5 +149,15 @@ describe('Abenteuer-Pass in Blättern', () => {
 			expect(b).toHaveLength(1);
 			expect(b[0].frei).toBe(false);
 		});
+	});
+});
+
+describe('jahresFenster (100 Jahre)', () => {
+	const jahre = Array.from({ length: 100 }, (_, i) => 2000 + i);
+	it('zeigt höchstens n Jahre rund um das offene, am Rand bündig', () => {
+		expect(jahresFenster(jahre, 2050, 5)).toEqual([2048, 2049, 2050, 2051, 2052]);
+		expect(jahresFenster(jahre, 2000, 5)).toEqual([2000, 2001, 2002, 2003, 2004]);
+		expect(jahresFenster(jahre, 2099, 5)).toEqual([2095, 2096, 2097, 2098, 2099]);
+		expect(jahresFenster([2024, 2025], 2024, 5)).toEqual([2024, 2025]);
 	});
 });

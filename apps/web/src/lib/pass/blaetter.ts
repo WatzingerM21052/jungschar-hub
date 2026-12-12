@@ -119,6 +119,22 @@ export function passJahre(blaetter: readonly PassBlatt[]): number[] {
 	return [...new Set(blaetter.map((b) => b.jahr))];
 }
 
+/**
+ * Höchstens `n` Jahre rund um das offene (jede Größe passt, auch nach 100
+ * Jahren): Lesezeichen und Jahresbänder zeigen nur dieses Fenster, alle Jahre
+ * bleiben über die Jahr-Auswahl der Leiste erreichbar.
+ */
+export function jahresFenster(
+	jahre: readonly number[],
+	offen: number | undefined,
+	n: number
+): number[] {
+	if (jahre.length <= n) return [...jahre];
+	const pos = Math.max(0, offen === undefined ? jahre.length - 1 : jahre.indexOf(offen));
+	const start = Math.min(Math.max(0, pos - Math.floor(n / 2)), jahre.length - n);
+	return jahre.slice(start, start + n);
+}
+
 const datumLang = new Intl.DateTimeFormat('de-AT', {
 	day: 'numeric',
 	month: 'long',

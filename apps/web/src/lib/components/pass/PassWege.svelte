@@ -74,6 +74,9 @@
 	 * zugleich in einer Statuszeile.
 	 */
 	let nav = $state<HTMLElement>();
+	// Schmale Leiste (Handy): kürzerer Platzhalter, damit nichts abgeschnitten wird.
+	let breite = $state(1000);
+	const schmal = $derived(breite < 560);
 	let hinweis = $state<{ text: string; x: number; y: number; n: number } | null>(null);
 	let hinweisUhr: ReturnType<typeof setTimeout> | undefined;
 	function erklaeren(text: string, wo: HTMLElement) {
@@ -170,6 +173,7 @@
 
 <nav
 	bind:this={nav}
+	bind:clientWidth={breite}
 	class={['wege', 'hell-bleiben', ton, { offen }]}
 	aria-label="Im Pass von {wessen} blättern"
 >
@@ -179,7 +183,13 @@
 			icon="search"
 			bind:wert={suchText}
 			vorschlaege={eintraege}
-			placeholder={leer ? 'Noch keine Abenteuer' : 'Abenteuer suchen'}
+			placeholder={leer
+				? schmal
+					? 'Noch leer'
+					: 'Noch keine Abenteuer'
+				: schmal
+					? 'Suchen'
+					: 'Abenteuer suchen'}
 			aria-label="Abzeichen suchen (Name oder Datum)"
 			listeName="Abzeichen"
 			listeMinBreite={320}

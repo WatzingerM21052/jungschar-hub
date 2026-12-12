@@ -30,7 +30,8 @@
 		zeitVon,
 		type PassAbzeichen,
 		type PassFilter,
-		type PassKind
+		type PassKind,
+		jahresFenster
 	} from '#lib/pass/blaetter.ts';
 	import { monatJahr, type Jahreszeit } from '#lib/pass/wanderkarte.ts';
 
@@ -81,6 +82,9 @@
 	let gewuenscht = $state<number | null>(null);
 	const index = $derived(Math.min(gewuenscht ?? blaetter.length - 1, blaetter.length - 1));
 	const blatt = $derived(blaetter[index]);
+	// Nie mehr als fünf Bänder, auch nach Jahrzehnten (User 12.12.).
+	const fensterJahre = $derived(jahresFenster(jahre, blatt?.jahr, 5));
+	const bandFarbe = (j: number) => LESEZEICHEN[jahre.indexOf(j) % LESEZEICHEN.length];
 	let richtung = $state(1);
 	/*
 	 * Umblättern mit Eselsohr (PassBlattwende): Vor dem Wechsel wird die rechte
@@ -374,7 +378,7 @@
 						<section class="erinnerungen" aria-label="Erinnerungen">
 							<p class="abschnitt"><span>Erinnerungen</span></p>
 							<ul>
-								{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Das erste Abenteuer' }].filter((x) => !!x) as e (e.was)}
+								{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Erstes Abenteuer' }].filter((x) => !!x) as e (e.was)}
 									<li>
 										<button type="button" onclick={() => finden(e.a.id)}>
 											<img
@@ -396,13 +400,33 @@
 						</section>
 					{/if}
 
+					{#if jahre.length > 1}
+						<!-- Jahre wie Lesezeichen, auch am Handy (dort fehlen die Bänder am Rand). -->
+						<section class="jahre" aria-label="Jungscharjahre im Pass">
+							<p class="abschnitt"><span>Jungscharjahre</span></p>
+							<ul>
+								{#each fensterJahre as j (j)}
+									<li>
+										<button
+											type="button"
+											style:--band={bandFarbe(j)}
+											aria-pressed={blatt.jahr === j}
+											onclick={() => gehe(erstesBlatt(blaetter, j))}
+											><span class="band" aria-hidden="true"></span>{jahrText(j)}</button
+										>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
+
 					<blockquote class="motto">
 						<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
 						<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
 					</blockquote>
 
 					<div class="fuss">
-						<span class="seitenzahl">— 1 —</span>
+						<span class="seitenzahl">Seite 1</span>
 						<svg class="stempel" viewBox="0 0 120 120" aria-hidden="true">
 							<defs>
 								<path id="rund-{uid}" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
@@ -560,10 +584,10 @@
 
 				{#if jahre.length > 1 && jahre.length <= 8}
 					<div class="lesezeichen" role="group" aria-label="Jungscharjahr aufschlagen">
-						{#each jahre as j, i (j)}
+						{#each fensterJahre as j (j)}
 							<button
 								type="button"
-								style:--band={LESEZEICHEN[i % LESEZEICHEN.length]}
+								style:--band={bandFarbe(j)}
 								aria-pressed={blatt.jahr === j}
 								aria-label="Jungscharjahr {jahrText(j)} aufschlagen"
 								onclick={() => gehe(erstesBlatt(blaetter, j))}>{jahrText(j).slice(2)}</button
@@ -1011,6 +1035,52 @@
 	}
 
 	/* Leitsatz in Handschrift. */
+	.jahre ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.jahre button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 36px;
+		padding: 0 12px 0 0;
+		overflow: hidden;
+		border: 1px solid rgb(120 90 40 / 0.18);
+		border-radius: 8px;
+		background: rgb(255 252 244 / 0.7);
+		color: var(--tinte);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+	/* Kleines Band in der Jahresfarbe, wie das Lesezeichen am Rand. */
+	.jahre .band {
+		align-self: stretch;
+		width: 10px;
+		background: var(--band);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+	}
+	.jahre button:hover {
+		background: #fffdf6;
+	}
+	.jahre button[aria-pressed='true'] {
+		border-color: var(--band);
+		background: #fffdf6;
+		box-shadow: inset 0 0 0 1px var(--band);
+	}
+	.jahre button:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
 	.motto {
 		margin: 0;
 		padding: 2px 0 2px 16px;
@@ -1539,7 +1609,20 @@
 			font-size: 23px;
 		}
 		.ausweis {
-			grid-template-columns: 1fr;
+			grid-template-columns: 58px 1fr;
+			align-items: start;
+		}
+		.foto {
+			width: 58px;
+			height: 68px;
+		}
+		.foto .initiale {
+			font-size: 30px;
+		}
+		.klebeband {
+			top: -7px;
+			width: 36px;
+			height: 12px;
 		}
 		.zeilen div {
 			grid-template-columns: 1fr;

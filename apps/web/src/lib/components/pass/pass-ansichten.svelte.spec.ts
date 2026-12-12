@@ -206,7 +206,7 @@ describe('Abenteuer-Pass: Heft', () => {
 		await expect.element(page.getByText('Jungschar seit')).toBeVisible();
 		expect(text()).toContain('September 2025');
 		expect(text()).toContain('Füchse');
-		await page.getByRole('button', { name: /Das erste Abenteuer/ }).click();
+		await page.getByRole('button', { name: /Erstes Abenteuer/ }).click();
 		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', '1. Lager']);
 		await expect.element(page.getByRole('dialog', { name: 'Sternsingen' })).toBeVisible();
 	});
