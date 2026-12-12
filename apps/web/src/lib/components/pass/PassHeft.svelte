@@ -1098,12 +1098,10 @@
 		font-size: 13px;
 		color: var(--tinte-leise);
 	}
-	/* Seitenzahl und Stempel liegen in der unteren Ecke, kosten keine Zeile. */
+	/* Unten im Fluss: rutscht mit, wenn die Seite voll wird, überlappt nie. */
 	.fuss {
-		position: absolute;
-		left: 44px;
-		right: 22px;
-		bottom: 16px;
+		margin-top: auto;
+		margin-bottom: -8px;
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
@@ -1494,6 +1492,23 @@
 	@container heft (max-width: 999px) {
 		.deko-zeit {
 			display: none;
+		}
+	}
+	/* Schmale Doppelseite: Erinnerungen untereinander; die Jahresbänder links
+	   ersetzen die Lesezeichen, die sonst über den Bildschirmrand ragen. */
+	@container heft (max-width: 1099px) {
+		.erinnerungen ul {
+			grid-template-columns: 1fr;
+		}
+		.lesezeichen {
+			display: none;
+		}
+	}
+	/* Breit genug für Lesezeichen: rechts und links gleich viel Platz dafür lassen. */
+	@container heft (min-width: 1100px) {
+		.brett {
+			box-sizing: border-box;
+			padding-inline: 50px;
 		}
 	}
 	/* Breite Doppelseite: größere Aufnäher, mehr Luft. */
