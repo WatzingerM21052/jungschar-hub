@@ -24,12 +24,16 @@ test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page
 	);
 });
 
-test('Aktionen: Übersicht und Detailseite mit Hinweis zur Anmeldung', async ({ page }) => {
+test('Aktionen: Übersicht, Detailseite und echte Anmeldung mit Rückfrage', async ({ page }) => {
 	await page.goto('/aktionen');
 	await page.getByRole('link', { name: /Jungscharlager 2027/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jungscharlager 2027');
 	await page.getByRole('button', { name: 'Lena anmelden' }).click();
-	await expect(page.getByText('Noch nicht verfügbar')).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'Lena anmelden?' });
+	await dialog.getByRole('button', { name: 'Verbindlich anmelden' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+	await expect(page.getByText('24 von 40 Plätzen vergeben')).toBeVisible();
 });
 
 test('Aktionen: direkter Link auf eine Detailseite funktioniert', async ({ page }) => {

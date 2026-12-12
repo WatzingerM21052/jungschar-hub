@@ -4,13 +4,21 @@
 	import { resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
-	import { angemeldeteKinder, anmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		aktionAbmelden,
+		aktionAnmelden,
+		angemeldetIn,
+		angemeldetZahl,
+		demo,
+		demoJetzt
+	} from '#lib/demo/zustand.svelte.ts';
+	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
@@ -20,7 +28,11 @@
 	const aktion = $derived(data.aktion);
 	const status = $derived(anmeldeStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	const beendet = $derived(status === 'geschlossen');
-	let anmeldeHinweis = $state(false);
+	// 13.12.: Anmelden wirkt wirklich (Demo wie Echtbetrieb), mit Rückfrage.
+	let anmeldenOffen = $state(false);
+	let abmeldenKind = $state<{ id: string; vorname: string } | null>(null);
+	let abmeldenOffen = $state(false);
+	const zahl = $derived(angemeldetZahl(aktion));
 	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
 	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
 	// Eine Leitung mit Eltern-Konto (GL zugleich Elternteil) meldet ihre Kinder
@@ -29,10 +41,9 @@
 	// Design-Runde D1 (Spez. §2): angemeldet ist, wer in einem Termin der Aktion
 	// steht. Auswahl und Knopf gibt es nur für die noch nicht angemeldeten Kinder.
 	const angemeldet = $derived(
-		angemeldeteKinder(
+		angemeldetIn(
 			aktion.id,
-			kinder.map((k) => k.id),
-			demo.termine
+			kinder.map((k) => k.id)
 		)
 	);
 	const offen = $derived(kinder.filter((k) => !angemeldet.includes(k.id)));
@@ -44,10 +55,9 @@
 		const eigene = kinderDesKontos();
 		const frei = eigene.filter(
 			(k) =>
-				!angemeldeteKinder(
+				!angemeldetIn(
 					data.aktion.id,
-					eigene.map((e) => e.id),
-					demo.termine
+					eigene.map((e) => e.id)
 				).includes(k.id)
 		);
 		return frei.find((k) => k.id === demo.kind)?.id ?? frei[0]?.id ?? '';
@@ -56,6 +66,13 @@
 	// angemeldeten Namen trägt.
 	const gewaehlt = $derived(offen.find((k) => k.id === kindId) ?? offen[0]);
 	const name = $derived(demo.rolle === 'jugend' ? 'Mich' : (gewaehlt?.vorname ?? ''));
+	// Gesundheitsdaten fürs Küchenteam nur mit gültiger Einwilligung (Spez. §4.5).
+	const gewaehltKind = $derived(demo.kinder.find((k) => k.id === gewaehlt?.id));
+	const gesundheitDa = $derived(
+		!!gewaehltKind &&
+			gesundheitGueltig(gewaehltKind.einwilligung, demoStichtag(tagSchluessel(demoJetzt())))
+	);
+	const wer = $derived(demo.rolle === 'jugend' ? 'dich' : (gewaehlt?.vorname ?? ''));
 	// P0b: Die Anmeldeliste sieht nur die Jungschar-Leitung, nicht „nur Minis“.
 	const ichPerson = $derived(demo.personen.find((p) => p.id === demo.ichId));
 	const jungscharLeitung = $derived(!!ichPerson && istJungscharLeitung(ichPerson));
@@ -119,7 +136,7 @@
 	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">
 		<h2 id="anmeldung-titel">Anmeldung</h2>
 		<StatusChip {status} />
-		<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+		<Fortschritt angemeldet={zahl} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{aktion.anmeldeschlussText}</strong></p>
 		{#if demo.rolle === 'leitung' && jungscharLeitung}
 			<a class="liste" href={resolve('/leitung/aktionen')}
@@ -131,12 +148,24 @@
 				{#each kinder as kind (kind.id)}
 					{@const drin = angemeldet.includes(kind.id)}
 					<li class:drin>
-						{#if demo.rolle === 'jugend'}
-							{#if drin}Du bist angemeldet <Icon name="check" groesse="1em" />{:else}Du bist nicht
-								angemeldet{/if}
-						{:else}
-							{kind.vorname}
-							{#if drin}<Icon name="check" groesse="1em" /> angemeldet{:else}– nicht angemeldet{/if}
+						<span>
+							{#if demo.rolle === 'jugend'}
+								{#if drin}Du bist angemeldet <Icon name="check" groesse="1em" />{:else}Du bist nicht
+									angemeldet{/if}
+							{:else}
+								{kind.vorname}
+								{#if drin}<Icon name="check" groesse="1em" /> angemeldet{:else}– nicht angemeldet{/if}
+							{/if}
+						</span>
+						{#if drin && !beendet}
+							<button
+								type="button"
+								class="abmelden"
+								onclick={() => {
+									abmeldenKind = { id: kind.id, vorname: kind.vorname };
+									abmeldenOffen = true;
+								}}>Abmelden</button
+							>
 						{/if}
 					</li>
 				{/each}
@@ -155,22 +184,127 @@
 							onwahl={(w) => (kindId = w)}
 						/>
 					{/if}
-					<Knopf variante="haupt" onclick={() => (anmeldeHinweis = true)}>
+					<Knopf variante="haupt" onclick={() => (anmeldenOffen = true)}>
 						{status === 'warteliste' ? `${name} auf die Warteliste` : `${name} anmelden`}
 					</Knopf>
 				</div>
 			{/if}
 		{/if}
-		{#if anmeldeHinweis}
-			<InfoBox titel="Noch nicht verfügbar">
-				Die Anmeldung mit Notfall- und Allergiedaten wird erst freigeschaltet, wenn Pfarre und
-				Datenschutzreferat der Diözese zugestimmt haben.
-			</InfoBox>
-		{/if}
 	</aside>
 </div>
 
+<Bestaetigung
+	bind:offen={anmeldenOffen}
+	groesse="mittel"
+	icon="calendar"
+	titel={status === 'warteliste'
+		? `${demo.rolle === 'jugend' ? 'Dich' : name} auf die Warteliste?`
+		: `${demo.rolle === 'jugend' ? 'Dich' : name} anmelden?`}
+	bestaetigenText={status === 'warteliste' ? 'Auf die Warteliste' : 'Verbindlich anmelden'}
+	rueckmeldung="zusagen"
+	ansage={status === 'warteliste'
+		? `${name} steht auf der Warteliste`
+		: `${demo.rolle === 'jugend' ? 'Du bist' : `${name} ist`} angemeldet`}
+	onbestaetigen={() => gewaehlt && aktionAnmelden(aktion.id, gewaehlt.id)}
+>
+	<dl class="zusammen">
+		<div>
+			<dt>Aktion</dt>
+			<dd>{aktion.titel}</dd>
+		</div>
+		<div>
+			<dt>Wann</dt>
+			<dd>{aktion.zeitraum}</dd>
+		</div>
+		<div>
+			<dt>Kosten</dt>
+			<dd>{aktion.kosten}</dd>
+		</div>
+	</dl>
+	<p class="gesundheit">
+		<Icon name={gesundheitDa ? 'check' : 'info'} groesse={18} />
+		{#if gesundheitDa}
+			Allergien und Ernährung nimmt das Küchenteam von der Notfallkarte{demo.rolle === 'jugend'
+				? ''
+				: ` von ${wer}`}.
+		{:else}
+			Ohne Einwilligung in Gesundheitsdaten sieht das Küchenteam keine Allergien. Ihr könnt sie
+			jederzeit auf der Notfallkarte nachtragen.
+		{/if}
+	</p>
+	{#if gewaehlt && demo.rolle !== 'jugend'}
+		<a class="notfall" href={resolve('/mehr/kinder/[kind]', { kind: gewaehlt.id })}
+			>Notfallkarte ansehen <Icon name="chevron-right" groesse="1em" /></a
+		>
+	{/if}
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={abmeldenOffen}
+	gefaehrlich
+	titel={demo.rolle === 'jugend' ? 'Dich abmelden?' : `${abmeldenKind?.vorname ?? ''} abmelden?`}
+	erklaerung="Der Platz wird frei. Anmelden geht danach wieder, solange Plätze frei sind."
+	bestaetigenText="Abmelden"
+	rueckmeldung="absagen"
+	onbestaetigen={() => abmeldenKind && aktionAbmelden(aktion.id, abmeldenKind.id)}
+/>
+
 <style>
+	.zusammen {
+		display: grid;
+		gap: var(--abstand-2);
+		margin: 0 0 var(--abstand-3);
+	}
+	.zusammen div {
+		display: grid;
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		gap: var(--abstand-2);
+	}
+	.zusammen dt {
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	.zusammen dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.gesundheit {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+		margin: 0;
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-klein);
+		background: var(--flaeche-zart);
+	}
+	.gesundheit :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--akzent);
+	}
+	.notfall {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-1);
+		min-height: 44px;
+		font-weight: 700;
+	}
+	.abmelden {
+		margin-left: auto;
+		min-height: 32px;
+		padding: 0 var(--abstand-2);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--text-leise);
+		font: inherit;
+		font-size: var(--text-klein);
+		cursor: pointer;
+	}
+	.abmelden:hover {
+		color: var(--text);
+		border-color: var(--text-leise);
+	}
 	.zurueck {
 		display: inline-flex;
 		align-items: center;
@@ -311,6 +445,12 @@
 		display: grid;
 		gap: var(--abstand-1);
 		font-size: 15px;
+	}
+	.stand li {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 32px;
 	}
 	.stand li.drin {
 		font-weight: 700;
