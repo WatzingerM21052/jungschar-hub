@@ -33,7 +33,8 @@
 		gesperrt = false,
 		'aria-label': ariaLabel,
 		onwahl,
-		onaus
+		onaus,
+		platzhalter = ''
 	}: {
 		wert: string;
 		optionen: readonly KlappOption[];
@@ -45,6 +46,8 @@
 		'aria-label': string;
 		onwahl: (wert: string) => void;
 		onaus?: (option: KlappOption | null, wo: HTMLElement) => void;
+		/** Steht im Knopf, solange keine Option gewählt ist (z. B. „+12 Jahre“). */
+		platzhalter?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -58,7 +61,9 @@
 	let oben = $state(false);
 	let lage = $state({ links: 0, breite: 0, oben: 0, unten: 0, hoehe: 300 });
 
-	const gewaehlt = $derived(optionen.find((o) => o.wert === wert) ?? optionen[0]);
+	const gewaehlt = $derived(
+		optionen.find((o) => o.wert === wert) ?? (platzhalter ? undefined : optionen[0])
+	);
 
 	function lageBerechnen() {
 		if (!knopf) return;
@@ -189,7 +194,7 @@
 	onkeydown={taste}
 >
 	{#if icon}<Icon name={icon} groesse={16} />{/if}
-	<span class="wert">{gewaehlt?.text}</span>
+	<span class="wert">{gewaehlt?.text ?? platzhalter}</span>
 	<span class="pfeil" class:auf={offen} aria-hidden="true"
 		><Icon name="chevron-down" groesse={16} /></span
 	>

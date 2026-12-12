@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { tick } from 'svelte';
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
@@ -84,6 +85,12 @@
 	const blatt = $derived(blaetter[index]);
 	// Nie mehr als fünf Bänder, auch nach Jahrzehnten (User 12.12.).
 	const fensterJahre = $derived(jahresFenster(jahre, blatt?.jahr, 5));
+	// Auf dem Steckbrief eine Zeile: bis fünf Jahre als Bänder, sonst drei plus „+N Jahre“.
+	const steckbriefJahre = $derived(
+		jahre.length > 5 ? jahresFenster(jahre, blatt?.jahr, 3) : fensterJahre
+	);
+	// Alle übrigen Jahre (neueste zuerst) in der Klappliste „+N Jahre“.
+	const restJahre = $derived(jahre.filter((j) => !steckbriefJahre.includes(j)).reverse());
 	const bandFarbe = (j: number) => LESEZEICHEN[jahre.indexOf(j) % LESEZEICHEN.length];
 	let richtung = $state(1);
 	/*
@@ -405,7 +412,7 @@
 						<section class="jahre" aria-label="Jungscharjahre im Pass">
 							<p class="abschnitt"><span>Jungscharjahre</span></p>
 							<ul>
-								{#each fensterJahre as j (j)}
+								{#each steckbriefJahre as j (j)}
 									<li>
 										<button
 											type="button"
@@ -416,17 +423,26 @@
 										>
 									</li>
 								{/each}
+								{#if restJahre.length}
+									<li class="mehr-jahre">
+										<Klappwahl
+											wert=""
+											optionen={restJahre.map((j) => ({ wert: String(j), text: jahrText(j) }))}
+											platzhalter="+{restJahre.length} Jahre"
+											aria-label="Weitere Jungscharjahre"
+											onwahl={(w) => gehe(erstesBlatt(blaetter, Number(w)))}
+										/>
+									</li>
+								{/if}
 							</ul>
 						</section>
 					{/if}
 
-					<blockquote class="motto">
-						<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
-						<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
-					</blockquote>
-
-					<div class="fuss">
-						<span class="seitenzahl">Seite 1</span>
+					<div class="unterschrift">
+						<blockquote class="motto">
+							<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
+							<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
+						</blockquote>
 						<svg class="stempel" viewBox="0 0 120 120" aria-hidden="true">
 							<defs>
 								<path id="rund-{uid}" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
@@ -444,6 +460,10 @@
 								stroke-width="2"
 							/>
 						</svg>
+					</div>
+
+					<div class="fuss">
+						<span class="seitenzahl">Seite 1</span>
 					</div>
 				</div>
 
@@ -765,7 +785,7 @@
 		border-radius: inherit;
 	}
 	.links {
-		padding: 34px 40px 72px 44px;
+		padding: 34px 40px 24px 44px;
 		background:
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.35  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
 			var(--papier-l);
@@ -1047,7 +1067,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		min-height: 36px;
+		box-sizing: border-box;
+		height: 100%;
 		padding: 0 12px 0 0;
 		overflow: hidden;
 		border: 1px solid rgb(120 90 40 / 0.18);
@@ -1063,6 +1084,24 @@
 			border-color 0.15s;
 	}
 	/* Kleines Band in der Jahresfarbe, wie das Lesezeichen am Rand. */
+	.mehr-jahre {
+		--klapp-feld: rgb(255 252 244 / 0.7);
+		--klapp-rand: rgb(120 90 40 / 0.18);
+		--klapp-tinte: var(--tinte);
+		--klapp-liste: #fffdf6;
+		font-size: 13px;
+	}
+	/* Gleich hoch wie die Jahresbänder, damit die Seite nie wächst. */
+	.jahre li {
+		display: flex;
+		height: 38px;
+	}
+	.mehr-jahre :global(.klapp) {
+		box-sizing: border-box;
+		min-height: 0;
+		height: 100%;
+		border-radius: 8px;
+	}
 	.jahre .band {
 		align-self: stretch;
 		width: 10px;
@@ -1099,9 +1138,18 @@
 		color: var(--tinte-leise);
 	}
 	/* Unten im Fluss: rutscht mit, wenn die Seite voll wird, überlappt nie. */
+	/* Stempel neben dem Motto wie neben einer Unterschrift: kostet keine eigene Zeile. */
+	.unterschrift {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+	}
+	.unterschrift .stempel {
+		flex: none;
+	}
 	.fuss {
 		margin-top: auto;
-		margin-bottom: -8px;
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
@@ -1507,8 +1555,7 @@
 	/* Breit genug für Lesezeichen: rechts und links gleich viel Platz dafür lassen. */
 	@container heft (min-width: 1100px) {
 		.brett {
-			box-sizing: border-box;
-			padding-inline: 50px;
+			width: min(calc(100% - 100px), 1200px);
 		}
 	}
 	/* Breite Doppelseite: größere Aufnäher, mehr Luft. */

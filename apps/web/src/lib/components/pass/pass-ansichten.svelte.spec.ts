@@ -211,6 +211,33 @@ describe('Abenteuer-Pass: Heft', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Sternsingen' })).toBeVisible();
 	});
 
+	it('100 Jungscharjahre: höchstens fünf Lesezeichen, drei Bänder plus „+N Jahre“ in einer Zeile, Heft bleibt gleich groß', async () => {
+		await page.viewport(1600, 900);
+		const hundert: PassAbzeichen[] = Array.from({ length: 100 }, (_, i) => ({
+			id: `j-${i}`,
+			titel: `Lager ${i}`,
+			datum: `${1927 + i}-10-15`,
+			wofuer: 'Dabei'
+		}));
+		zeigen(ANSICHTEN[0], abzeichen);
+		await expect.element(page.getByText('Jungschar seit')).toBeVisible();
+		const vorher = document.querySelector('.seite.links')!.getBoundingClientRect();
+		zeigen(ANSICHTEN[0], hundert);
+		await expect.poll(() => document.querySelectorAll('.jahre li').length).toBeGreaterThan(0);
+		const heft = document.querySelectorAll('.heft')[1];
+		expect(heft.querySelectorAll('.lesezeichen button').length).toBeLessThanOrEqual(5);
+		expect(heft.querySelectorAll('.jahre button[aria-pressed]').length).toBeLessThanOrEqual(5);
+		const mehr = page.getByRole('combobox', { name: 'Weitere Jungscharjahre' }).last();
+		await expect.element(mehr).toHaveTextContent('+97 Jahre');
+		const nachher = heft.querySelector('.seite.links')!.getBoundingClientRect();
+		expect(Math.round(nachher.width)).toBe(Math.round(vorher.width));
+		expect(Math.round(nachher.height)).toBe(Math.round(vorher.height));
+		// Ein Jahr aus der Liste schlägt es auf.
+		await mehr.click();
+		await page.getByRole('option', { name: '1930/31' }).click();
+		await expect.poll(() => heft.querySelector('.blatt-kopf h3')?.textContent).toContain('1930/31');
+	});
+
 	it('Lesezeichen je Jahr am PC, keine Endlos-Animation', async () => {
 		await page.viewport(1280, 900);
 		zeigen(ANSICHTEN[0], abzeichen);
