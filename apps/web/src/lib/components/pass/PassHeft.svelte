@@ -126,7 +126,6 @@
 		if (angaben.minis) z.push({ was: 'Minis seit', wert: monatJahr(angaben.minis), icon: 'minis' });
 		if (!z.length) z.push({ was: 'Dabei seit', wert: monatJahr(seit), icon: 'calendar' });
 		if (kind.gruppen) z.push({ was: 'Gruppe', wert: kind.gruppen, icon: 'users' });
-		z.push({ was: 'Pfarre', wert: 'Hofkirchen a. d. Trattnach', icon: 'church' });
 		return z;
 	});
 
@@ -141,259 +140,264 @@
 </script>
 
 <section class="heft" aria-labelledby={titelId}>
-	<div class="tisch">
-		<!-- Bleistift auf dem Tisch, nur Stimmung. -->
-		<svg class="stift" viewBox="0 0 220 24" aria-hidden="true">
-			<path d="M8 12 L30 4 H196 V20 H30 Z" fill="#e8b23a" />
-			<path d="M30 4 H196 V9 H30 Z" fill="#f3c95a" />
-			<path d="M8 12 L30 4 V20 Z" fill="#f1d7a8" />
-			<path d="M8 12 L15 9.4 V14.6 Z" fill="#3b3b3b" />
-			<rect x="196" y="4" width="16" height="16" rx="2" fill="#b9b9b9" />
-			<rect x="212" y="4" width="8" height="16" rx="3" fill="#e58e9a" />
-		</svg>
-		<svg class="deko blatt1" viewBox="0 0 40 40" aria-hidden="true">
-			<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#c8641f" />
-			<path
-				d="M6 34L26 14M14 26l-3-7M20 20l-1-8M14 26l7 1M20 20l7 0"
-				stroke="#8a3c10"
-				stroke-width="1.4"
-				fill="none"
-			/>
-		</svg>
-		<svg class="deko blatt2" viewBox="0 0 40 40" aria-hidden="true">
-			<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#e0a92a" />
-			<path d="M6 34L26 14" stroke="#9a6a10" stroke-width="1.4" fill="none" />
-		</svg>
-		<svg class="deko kompass-deko" viewBox="0 0 80 80" aria-hidden="true">
-			<circle cx="40" cy="40" r="36" fill="#b88a3e" />
-			<circle cx="40" cy="40" r="31" fill="#f6efdf" stroke="#7a5a24" stroke-width="2" />
-			<path
-				d="M40 14v6M40 60v6M14 40h6M60 40h6"
-				stroke="#7a5a24"
-				stroke-width="2"
-				stroke-linecap="round"
-			/>
-			<path d="M40 20L46 40L40 60L34 40Z" fill="#2f3f40" />
-			<path d="M40 20L46 40H34Z" fill="#c0392b" />
-			<circle cx="40" cy="40" r="3" fill="#b88a3e" />
-		</svg>
+	<div class="lager">
+		<div class="brett">
+			<div class="leiste">
+				<PassWege
+					{blaetter}
+					{index}
+					{abzeichen}
+					{filter}
+					{wessen}
+					wort="Blatt"
+					ton="holz"
+					onfilter={filterSetzen}
+					ongehe={gehe}
+					onfinden={finden}
+				/>
+			</div>
 
-		<div class="leiste">
-			<PassWege
-				{blaetter}
-				{index}
-				{abzeichen}
-				{filter}
-				{wessen}
-				wort="Blatt"
-				ton="holz"
-				onfilter={filterSetzen}
-				ongehe={gehe}
-				onfinden={finden}
-			/>
-		</div>
+			<!-- Bleistift auf dem Tisch, nur Stimmung. -->
+			<svg class="stift" viewBox="0 0 220 24" aria-hidden="true">
+				<path d="M8 12 L30 4 H196 V20 H30 Z" fill="#e8b23a" />
+				<path d="M30 4 H196 V9 H30 Z" fill="#f3c95a" />
+				<path d="M8 12 L30 4 V20 Z" fill="#f1d7a8" />
+				<path d="M8 12 L15 9.4 V14.6 Z" fill="#3b3b3b" />
+				<rect x="196" y="4" width="16" height="16" rx="2" fill="#b9b9b9" />
+				<rect x="212" y="4" width="8" height="16" rx="3" fill="#e58e9a" />
+			</svg>
+			<svg class="deko blatt1" viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#c8641f" />
+				<path
+					d="M6 34L26 14M14 26l-3-7M20 20l-1-8M14 26l7 1M20 20l7 0"
+					stroke="#8a3c10"
+					stroke-width="1.4"
+					fill="none"
+				/>
+			</svg>
+			<svg class="deko blatt2" viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#e0a92a" />
+				<path d="M6 34L26 14" stroke="#9a6a10" stroke-width="1.4" fill="none" />
+			</svg>
+			<svg class="deko kompass-deko" viewBox="0 0 80 80" aria-hidden="true">
+				<circle cx="40" cy="40" r="36" fill="#b88a3e" />
+				<circle cx="40" cy="40" r="31" fill="#f6efdf" stroke="#7a5a24" stroke-width="2" />
+				<path
+					d="M40 14v6M40 60v6M14 40h6M60 40h6"
+					stroke="#7a5a24"
+					stroke-width="2"
+					stroke-linecap="round"
+				/>
+				<path d="M40 20L46 40L40 60L34 40Z" fill="#2f3f40" />
+				<path d="M40 20L46 40H34Z" fill="#c0392b" />
+				<circle cx="40" cy="40" r="3" fill="#b88a3e" />
+			</svg>
 
-		<div class="buch">
-			<!-- Linke Seite: Steckbrief -->
-			<div class="seite links hell-bleiben">
-				<header class="kopf">
-					<svg class="kompass" viewBox="0 0 48 48" aria-hidden="true">
-						<circle cx="24" cy="24" r="21" />
-						<circle cx="24" cy="24" r="16" class="fein" />
-						<path d="M24 9 L28 24 L24 39 L20 24 Z" class="nadel" />
-						<path d="M24 9 L28 24 H20 Z" class="nord" />
-					</svg>
-					<div>
-						<p class="marke">Jungschar Hofkirchen</p>
-						<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
+			<div class="buch">
+				<span class="baendchen" aria-hidden="true"></span>
+				<!-- Linke Seite: Steckbrief -->
+				<div class="seite links hell-bleiben">
+					<header class="kopf">
+						<svg class="kompass" viewBox="0 0 48 48" aria-hidden="true">
+							<circle cx="24" cy="24" r="21" />
+							<circle cx="24" cy="24" r="16" class="fein" />
+							<path d="M24 9 L28 24 L24 39 L20 24 Z" class="nadel" />
+							<path d="M24 9 L28 24 H20 Z" class="nord" />
+						</svg>
+						<div>
+							<p class="marke">Jungschar Hofkirchen</p>
+							<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
+						</div>
+					</header>
+
+					<div class="ausweis">
+						<div class="foto" style:--kind={kind.farbe} aria-hidden="true">
+							<span class="klebeband"></span>
+							<span class="initiale">{kind.vorname[0]}</span>
+						</div>
+						<div class="angaben">
+							<p class="gehoert">Dieser Pass gehört</p>
+							<p class="name">{kind.vorname}</p>
+							<dl class="zeilen">
+								{#each zeilen as z (z.was)}
+									<div>
+										<dt><Icon name={z.icon} groesse={15} />{z.was}</dt>
+										<dd>{z.wert}</dd>
+									</div>
+								{/each}
+							</dl>
+						</div>
 					</div>
-				</header>
 
-				<div class="ausweis">
-					<div class="foto" style:--kind={kind.farbe} aria-hidden="true">
-						<span class="klebeband"></span>
-						<span class="initiale">{kind.vorname[0]}</span>
-					</div>
-					<div class="angaben">
-						<p class="gehoert">Dieser Pass gehört</p>
-						<p class="name">{kind.vorname}</p>
-						<dl class="zeilen">
-							{#each zeilen as z (z.was)}
-								<div>
-									<dt><Icon name={z.icon} groesse={15} />{z.was}</dt>
-									<dd>{z.wert}</dd>
-								</div>
-							{/each}
-						</dl>
+					{#if erstes}
+						<section class="erinnerungen" aria-label="Erinnerungen">
+							<p class="abschnitt"><span>Erinnerungen</span></p>
+							<ul>
+								{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Das erste Abenteuer' }].filter((x) => !!x) as e (e.was)}
+									<li>
+										<button type="button" onclick={() => finden(e.a.id)}>
+											<img
+												src={asset(abzeichenBild(e.a.motiv ?? e.a.id))}
+												alt=""
+												width="52"
+												height="52"
+											/>
+											<span class="text">
+												<span class="was">{e.was}</span>
+												<strong>{ohneTrenner(e.a.titel)}</strong>
+												<span class="wann">{tagLang(e.a.datum)}</span>
+											</span>
+											<Icon name="chevron-right" groesse={18} />
+										</button>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
+
+					<blockquote class="motto">
+						<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
+						<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
+					</blockquote>
+
+					<div class="fuss">
+						<span class="seitenzahl">— 1 —</span>
+						<svg class="stempel" viewBox="0 0 120 120" aria-hidden="true">
+							<defs>
+								<path id="rund-{uid}" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
+							</defs>
+							<circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3" />
+							<circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="1.5" />
+							<text font-size="10.5" font-weight="700" letter-spacing="2.2" fill="currentColor"
+								><textPath href="#rund-{uid}">JUNGSCHAR ✦ HOFKIRCHEN ✦ ABENTEUER ✦</textPath></text
+							>
+							<path d="M60 36 L65 60 L60 84 L55 60 Z" fill="currentColor" />
+							<path
+								d="M36 60 L60 55 L84 60 L60 65 Z"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+							/>
+						</svg>
 					</div>
 				</div>
 
-				{#if erstes}
-					<section class="erinnerungen" aria-label="Erinnerungen">
-						<p class="abschnitt"><span>Erinnerungen</span></p>
-						<ul>
-							{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Das erste Abenteuer' }].filter((x) => !!x) as e (e.was)}
+				<!-- Rechte Seite: ein Blatt Aufnäher -->
+				<div class="seite rechts hell-bleiben">
+					<div class="blatt-kopf">
+						<h3>Jungscharjahr {jahrText(blatt.jahr)}</h3>
+						<span class="seitenzahl"
+							>{#if blatt.imJahr > 1}Blatt {blatt.nr + 1} von {blatt.imJahr}{:else}Seite {index +
+									2}{/if}</span
+						>
+					</div>
+
+					{#key index}
+						<ul class="plaetze" style:--richtung={richtung}>
+							{#each blatt.abzeichen as a, i (a.id)}
 								<li>
-									<button type="button" onclick={() => finden(e.a.id)}>
-										<img
-											src={asset(abzeichenBild(e.a.motiv ?? e.a.id))}
-											alt=""
-											width="52"
-											height="52"
-										/>
-										<span class="text">
-											<span class="was">{e.was}</span>
-											<strong>{ohneTrenner(e.a.titel)}</strong>
-											<span class="wann">{tagLang(e.a.datum)}</span>
+									<button
+										type="button"
+										class="platz"
+										class:gewaehlt={gewaehltId === a.id}
+										aria-haspopup="dialog"
+										onclick={() => (gewaehltId = a.id)}
+									>
+										<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
+											<span class="naht" aria-hidden="true"></span>
+											<img
+												src={asset(abzeichenBild(a.motiv ?? a.id))}
+												alt=""
+												width="96"
+												height="96"
+											/>
+											{#if istNeu(a)}
+												<span
+													class="glanz"
+													aria-hidden="true"
+													style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
+												></span>
+											{/if}
 										</span>
-										<Icon name="chevron-right" groesse={18} />
+										{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
+										<span class="titel"
+											>{a.titel}{#if istNeu(a)}<span class="unsichtbar">, neu</span>{/if}</span
+										>
+										<span class="datum" style:--drehung="{-neigung(i + 3)}deg"
+											>{stempelDatum(a.datum)}</span
+										>
 									</button>
 								</li>
 							{/each}
+							{#if blatt.frei}
+								<li class="platz frei">
+									<span class="bild"
+										><img src={asset(abzeichenBild('frei'))} alt="" width="96" height="96" /></span
+									>
+									<span class="titel">noch frei</span>
+									<span class="datum">BALD</span>
+								</li>
+							{/if}
 						</ul>
-					</section>
-				{/if}
+					{/key}
 
-				<blockquote class="motto">
-					<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
-					<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
-				</blockquote>
-
-				<div class="fuss">
-					<span class="seitenzahl">— 1 —</span>
-					<svg class="stempel" viewBox="0 0 120 120" aria-hidden="true">
-						<defs>
-							<path id="rund-{uid}" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
-						</defs>
-						<circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3" />
-						<circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="1.5" />
-						<text font-size="10.5" font-weight="700" letter-spacing="2.2" fill="currentColor"
-							><textPath href="#rund-{uid}">JUNGSCHAR ✦ HOFKIRCHEN ✦ ABENTEUER ✦</textPath></text
-						>
-						<path d="M60 36 L65 60 L60 84 L55 60 Z" fill="currentColor" />
-						<path
-							d="M36 60 L60 55 L84 60 L60 65 Z"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-						/>
-					</svg>
-				</div>
-			</div>
-
-			<!-- Rechte Seite: ein Blatt Aufnäher -->
-			<div class="seite rechts hell-bleiben">
-				<div class="blatt-kopf">
-					<h3>Jungscharjahr {jahrText(blatt.jahr)}</h3>
-					<span class="seitenzahl"
-						>{#if blatt.imJahr > 1}Blatt {blatt.nr + 1} von {blatt.imJahr}{:else}Seite {index +
-								2}{/if}</span
-					>
-				</div>
-
-				{#key index}
-					<ul class="plaetze" style:--richtung={richtung}>
-						{#each blatt.abzeichen as a, i (a.id)}
-							<li>
-								<button
-									type="button"
-									class="platz"
-									class:gewaehlt={gewaehltId === a.id}
-									aria-haspopup="dialog"
-									onclick={() => (gewaehltId = a.id)}
-								>
-									<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
-										<span class="naht" aria-hidden="true"></span>
-										<img
-											src={asset(abzeichenBild(a.motiv ?? a.id))}
-											alt=""
-											width="96"
-											height="96"
-										/>
-										{#if istNeu(a)}
-											<span
-												class="glanz"
-												aria-hidden="true"
-												style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
-											></span>
-										{/if}
-									</span>
-									{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
-									<span class="titel"
-										>{a.titel}{#if istNeu(a)}<span class="unsichtbar">, neu</span>{/if}</span
-									>
-									<span class="datum" style:--drehung="{-neigung(i + 3)}deg"
-										>{stempelDatum(a.datum)}</span
-									>
-								</button>
-							</li>
-						{/each}
-						{#if blatt.frei}
-							<li class="platz frei">
-								<span class="bild"
-									><img src={asset(abzeichenBild('frei'))} alt="" width="96" height="96" /></span
-								>
-								<span class="titel">noch frei</span>
-								<span class="datum">BALD</span>
-							</li>
+					<p class="zettel">
+						{#if blatt.abzeichen.length}
+							<Icon name="sparkles" groesse={16} /> Tippe auf ein Abzeichen und erlebe es noch einmal.
+						{:else if abzeichen.length}
+							In diesem Jungscharjahr wartet das erste Abzeichen noch.
+						{:else}
+							Das erste Abzeichen wartet schon auf das erste Erlebnis.
 						{/if}
-					</ul>
-				{/key}
+					</p>
 
-				<p class="zettel">
-					{#if blatt.abzeichen.length}
-						<Icon name="sparkles" groesse={16} /> Tippe auf ein Abzeichen und erlebe es noch einmal.
-					{:else if abzeichen.length}
-						In diesem Jungscharjahr wartet das erste Abzeichen noch.
-					{:else}
-						Das erste Abzeichen wartet schon auf das erste Erlebnis.
+					{#if blaetter.length > 1}
+						<nav class="umblaettern" aria-label="Im Heft blättern">
+							<button
+								type="button"
+								disabled={index === 0}
+								aria-label={index > 0
+									? `Zurückblättern zu ${nachbar(index - 1)}`
+									: 'Zurückblättern'}
+								onclick={() => gehe(index - 1)}
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+								<span>{nachbar(index - 1)}</span>
+							</button>
+							{#if blaetter.length <= 7}
+								<span class="punkte" aria-hidden="true">
+									{#each blaetter, i (i)}<span class:an={i === index}></span>{/each}
+								</span>
+							{/if}
+							<button
+								type="button"
+								disabled={index === blaetter.length - 1}
+								aria-label={index < blaetter.length - 1
+									? `Weiterblättern zu ${nachbar(index + 1)}`
+									: 'Weiterblättern'}
+								onclick={() => gehe(index + 1)}
+							>
+								<span>{nachbar(index + 1)}</span>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+							</button>
+						</nav>
 					{/if}
-				</p>
+				</div>
 
-				{#if blaetter.length > 1}
-					<nav class="umblaettern" aria-label="Im Heft blättern">
-						<button
-							type="button"
-							disabled={index === 0}
-							aria-label={index > 0 ? `Zurückblättern zu ${nachbar(index - 1)}` : 'Zurückblättern'}
-							onclick={() => gehe(index - 1)}
-						>
-							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-							<span>{nachbar(index - 1)}</span>
-						</button>
-						{#if blaetter.length <= 7}
-							<span class="punkte" aria-hidden="true">
-								{#each blaetter, i (i)}<span class:an={i === index}></span>{/each}
-							</span>
-						{/if}
-						<button
-							type="button"
-							disabled={index === blaetter.length - 1}
-							aria-label={index < blaetter.length - 1
-								? `Weiterblättern zu ${nachbar(index + 1)}`
-								: 'Weiterblättern'}
-							onclick={() => gehe(index + 1)}
-						>
-							<span>{nachbar(index + 1)}</span>
-							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-						</button>
-					</nav>
+				{#if jahre.length > 1 && jahre.length <= 8}
+					<div class="lesezeichen" role="group" aria-label="Jungscharjahr aufschlagen">
+						{#each jahre as j, i (j)}
+							<button
+								type="button"
+								style:--band={LESEZEICHEN[i % LESEZEICHEN.length]}
+								aria-pressed={blatt.jahr === j}
+								aria-label="Jungscharjahr {jahrText(j)} aufschlagen"
+								onclick={() => gehe(erstesBlatt(blaetter, j))}>{jahrText(j).slice(2)}</button
+							>
+						{/each}
+					</div>
 				{/if}
 			</div>
-
-			{#if jahre.length > 1 && jahre.length <= 8}
-				<div class="lesezeichen" role="group" aria-label="Jungscharjahr aufschlagen">
-					{#each jahre as j, i (j)}
-						<button
-							type="button"
-							style:--band={LESEZEICHEN[i % LESEZEICHEN.length]}
-							aria-pressed={blatt.jahr === j}
-							aria-label="Jungscharjahr {jahrText(j)} aufschlagen"
-							onclick={() => gehe(erstesBlatt(blaetter, j))}>{jahrText(j).slice(2)}</button
-						>
-					{/each}
-				</div>
-			{/if}
 		</div>
 	</div>
 
@@ -428,137 +432,128 @@
 	}
 
 	/*
-	 * Der Tisch liegt auf der Landschaft der Seite (User 12.12.): eine
-	 * Tischplatte aus Dielen mit Maserung, Astlöchern und warmer Kante, die auf
-	 * die Wiese einen Schatten wirft. Tagsüber Sonnenlicht von oben, abends und
-	 * nachts der Lichtkegel einer Lampe.
+	 * Das Heft liegt direkt in der Landschaft der Seite (User 12.12.: kein
+	 * Holztisch). Kompass, Blätter und Bleistift liegen am Heftrand und hängen
+	 * fest am Heft, damit beim Kindwechsel nichts verrutscht.
 	 */
-	.tisch {
+	.lager {
+		position: relative;
+		flex: 1;
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+		padding: 4px clamp(8px, 2vw, 32px) clamp(80px, 7vw, 120px);
+	}
+	.brett {
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		flex: 1;
-		gap: clamp(18px, 2.4vw, 32px);
-		padding: clamp(18px, 2.6vw, 36px) clamp(12px, 4vw, 64px) clamp(96px, 9vw, 140px);
-		border-radius: 36px 36px 0 0;
-		--licht: rgb(255 236 190 / 0.5);
-		--holz-a: #9a6a3f;
-		--holz-b: #7c5230;
-		--holz-c: #5e3b20;
-		background:
-			radial-gradient(ellipse 70% 60% at 26% -4%, var(--licht), transparent 70%),
-			/* Maserung: gestrecktes Rauschen entlang der Dielen. */
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09 0.004' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.16  0 0 0 0 0.08  0 0 0 0 0.02  0 0 0 1.1 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
-			radial-gradient(ellipse 130% 100% at 50% 40%, transparent 55%, rgb(20 10 2 / 0.5)),
-			radial-gradient(ellipse 34px 16px at 14% 78%, rgb(50 28 10 / 0.45), transparent 70%),
-			radial-gradient(ellipse 26px 12px at 83% 22%, rgb(50 28 10 / 0.4), transparent 70%),
-			radial-gradient(ellipse 22px 10px at 61% 91%, rgb(50 28 10 / 0.35), transparent 70%),
-			repeating-linear-gradient(
-				90deg,
-				transparent 0 calc(16.66% - 2px),
-				rgb(30 16 4 / 0.55) calc(16.66% - 2px) calc(16.66% - 1px),
-				rgb(255 220 170 / 0.12) calc(16.66% - 1px) 16.66%
-			),
-			repeating-linear-gradient(
-				91deg,
-				rgb(255 225 180 / 0.05) 0 2px,
-				transparent 2px 9px,
-				rgb(40 20 4 / 0.07) 9px 10px,
-				transparent 10px 17px
-			),
-			repeating-linear-gradient(
-				89.3deg,
-				transparent 0 31px,
-				rgb(40 20 4 / 0.09) 31px 33px,
-				transparent 33px 57px
-			),
-			linear-gradient(
-				90deg,
-				var(--holz-a),
-				var(--holz-b) 16.6%,
-				var(--holz-a) 16.7%,
-				#8c5e36 33.3%,
-				var(--holz-b) 33.4%,
-				var(--holz-a) 50%,
-				#8f6139 50.1%,
-				var(--holz-b) 66.6%,
-				var(--holz-a) 66.7%,
-				#865a33 83.3%,
-				var(--holz-b) 83.4%,
-				var(--holz-c)
-			);
-		/* Oberkante der Platte: helle Kante, darunter die Stirnseite, Schatten auf die Wiese. */
-		border-top: 2px solid rgb(255 226 180 / 0.35);
-		box-shadow:
-			inset 0 10px 0 -6px rgb(255 230 190 / 0.12),
-			inset 0 26px 30px -20px rgb(0 0 0 / 0.25),
-			0 -4px 0 #4a2e17,
-			0 -24px 40px -18px rgb(10 20 5 / 0.55);
-		overflow: visible;
-	}
-	:global(:root[data-tageszeit='abend']) .tisch,
-	:global(:root[data-tageszeit='nacht']) .tisch {
-		--licht: rgb(255 196 110 / 0.62);
-		--holz-a: #6e4a2c;
-		--holz-b: #563620;
-		--holz-c: #3a2414;
+		gap: clamp(14px, 1.6vw, 20px);
+		width: min(100%, 1200px);
 	}
 	.leiste {
 		width: 100%;
-		max-width: 1180px;
-		margin: 0 auto;
 	}
-	.stift {
-		position: absolute;
-		right: 6%;
-		bottom: clamp(60px, 6vw, 96px);
-		width: 190px;
-		rotate: -8deg;
-		filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.45));
-		opacity: 0.95;
-	}
+	.stift,
 	.deko {
 		position: absolute;
+		z-index: 2;
 		pointer-events: none;
-		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.4));
 	}
+	.stift {
+		right: 7%;
+		bottom: -16px;
+		width: 168px;
+		rotate: -4deg;
+		filter: drop-shadow(0 5px 3px rgb(0 0 0 / 0.4));
+	}
+	.deko {
+		filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.35));
+	}
+	/* Herbstblätter stecken oben links zwischen Einband und Seite. */
 	.deko.blatt1 {
-		left: 1.6%;
-		top: 38%;
-		width: 54px;
-		rotate: -24deg;
+		left: -22px;
+		top: 92px;
+		width: 48px;
+		rotate: -28deg;
 	}
 	.deko.blatt2 {
-		left: 3.2%;
-		top: 46%;
-		width: 40px;
-		rotate: 32deg;
+		left: -12px;
+		top: 132px;
+		width: 34px;
+		rotate: 26deg;
 	}
+	/* Kompass liegt halb auf der unteren linken Ecke. */
 	.deko.kompass-deko {
-		left: 2.4%;
-		bottom: clamp(70px, 7vw, 110px);
-		width: 74px;
+		left: -30px;
+		bottom: -26px;
+		width: 76px;
+		rotate: -12deg;
 	}
 
 	.buch {
 		position: relative;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		max-width: 1180px;
+		width: 100%;
 		margin: 0 auto;
-		border-radius: 10px;
+		/* Fester Einband aus Leinen, an den Rändern etwas größer als die Seiten. */
+		padding: 12px 16px 16px;
+		box-sizing: border-box;
+		border-radius: 14px 14px 18px 18px;
+		background:
+			linear-gradient(
+				90deg,
+				transparent calc(50% - 22px),
+				rgb(0 0 0 / 0.35) 50%,
+				transparent calc(50% + 22px)
+			),
+			repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+			repeating-linear-gradient(90deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 3px),
+			linear-gradient(160deg, #13606a, #0b4a50 45%, #083a3f);
 		box-shadow:
-			0 34px 60px -22px rgb(0 0 0 / 0.75),
-			0 6px 14px rgb(0 0 0 / 0.3);
+			inset 0 1px 0 rgb(255 255 255 / 0.18),
+			inset 0 -3px 6px rgb(0 0 0 / 0.3),
+			0 2px 0 #062d31,
+			0 30px 50px -20px rgb(5 15 10 / 0.7),
+			0 10px 18px -6px rgb(5 15 10 / 0.35);
+	}
+	/* Ziernaht rund um den Einband. */
+	.buch::before {
+		content: '';
+		position: absolute;
+		inset: 5px;
+		border: 1.5px dashed rgb(240 220 170 / 0.35);
+		border-radius: 10px 10px 13px 13px;
+		pointer-events: none;
+	}
+	/* Lesebändchen schaut unten aus der Heftmitte heraus. */
+	.baendchen {
+		position: absolute;
+		z-index: 0;
+		top: calc(100% - 70px);
+		left: calc(50% + 10px);
+		width: 10px;
+		height: 104px;
+		background:
+			repeating-linear-gradient(90deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 3px),
+			linear-gradient(90deg, #7d1f17, #b23a2c 45%, #8e271d);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+		filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.3));
+		opacity: 0.92;
+		pointer-events: none;
 	}
 	.seite {
 		position: relative;
 		box-sizing: border-box;
-		/* Feste Heftgröße, egal wie viel drinsteht (User 12.12.). */
-		min-height: 720px;
+		/*
+		 * Feste Heftgröße, egal wie viel drinsteht (User 12.12.), und so hoch,
+		 * dass Leiste und Heft auf einen Blick in den Bildschirm passen.
+		 */
+		min-height: clamp(560px, calc(100svh - 190px), 680px);
 		display: flex;
 		flex-direction: column;
-		gap: 18px;
+		gap: 16px;
 		color: var(--tinte);
 	}
 	/* Warmes Lampenlicht fällt über beide Seiten, zur Mitte hin dunkler (Falz). */
@@ -570,10 +565,19 @@
 		border-radius: inherit;
 	}
 	.links {
-		padding: 40px 44px 32px 50px;
-		background: var(--papier-l);
-		border-left: 10px solid var(--petrol);
-		border-radius: 10px 0 0 10px;
+		padding: 34px 40px 72px 44px;
+		background:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.35  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+			var(--papier-l);
+		border-radius: 6px 0 0 6px;
+		/* Seitenkanten: gestapelte Blätter am Außenrand. */
+		box-shadow:
+			-1px 1px 0 #efe6d1,
+			-2px 2px 0 #d6c8a9,
+			-3px 3px 0 #f1e8d4,
+			-4px 4px 0 #cfc09f,
+			-5px 5px 0 #ebe0c9,
+			-6px 6px 4px rgb(0 0 0 / 0.25);
 	}
 	.links::after {
 		background:
@@ -582,8 +586,17 @@
 	}
 	.rechts {
 		padding: 36px 40px 22px 46px;
-		background: var(--papier-r);
-		border-radius: 0 10px 10px 0;
+		background:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.35  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+			var(--papier-r);
+		border-radius: 0 6px 6px 0;
+		box-shadow:
+			1px 1px 0 #f3ebd8,
+			2px 2px 0 #d9cbad,
+			3px 3px 0 #f4ecda,
+			4px 4px 0 #d2c3a3,
+			5px 5px 0 #eee4ce,
+			6px 6px 4px rgb(0 0 0 / 0.25);
 	}
 	.rechts::after {
 		background:
@@ -629,8 +642,8 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: clamp(30px, 3.4cqi, 46px);
-		line-height: 1.05;
+		font-size: clamp(26px, 2.5cqi, 36px);
+		line-height: 1.1;
 		color: var(--petrol);
 		text-wrap: balance;
 	}
@@ -839,11 +852,16 @@
 		font-size: 13px;
 		color: var(--tinte-leise);
 	}
+	/* Seitenzahl und Stempel liegen in der unteren Ecke, kosten keine Zeile. */
 	.fuss {
-		margin-top: auto;
+		position: absolute;
+		left: 44px;
+		right: 22px;
+		bottom: 16px;
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
+		pointer-events: none;
 	}
 	.seitenzahl {
 		font-size: 12px;
@@ -851,8 +869,8 @@
 		color: var(--tinte-braun);
 	}
 	.stempel {
-		width: 112px;
-		height: 112px;
+		width: 96px;
+		height: 96px;
 		color: var(--stempel);
 		rotate: -12deg;
 		opacity: 0.72;
@@ -1159,8 +1177,10 @@
 
 	/* Am Handy: Steckbrief über dem Blatt, zwei Aufnäher je Reihe. */
 	/* Schmale Doppelseite (PC mit Seitenleiste, Tablet): enger gesetzt. */
-	@container heft (max-width: 1299px) {
-		.deko {
+	/* Schmal: nur der Kompass bleibt am Rand. */
+	@container heft (max-width: 999px) {
+		.blatt1,
+		.blatt2 {
 			display: none;
 		}
 	}
@@ -1217,7 +1237,12 @@
 		.buch {
 			grid-template-columns: 1fr;
 			gap: 14px;
+			padding: 0;
+			background: none;
 			box-shadow: none;
+		}
+		.buch::before {
+			display: none;
 		}
 		.seite {
 			min-height: 0;
@@ -1242,7 +1267,8 @@
 		}
 		.lesezeichen,
 		.stift,
-		.deko {
+		.deko,
+		.baendchen {
 			display: none;
 		}
 		.erinnerungen ul {
@@ -1251,6 +1277,9 @@
 		.stempel {
 			width: 84px;
 			height: 84px;
+		}
+		.fuss {
+			position: static;
 		}
 	}
 	@container heft (max-width: 420px) {

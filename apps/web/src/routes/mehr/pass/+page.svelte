@@ -160,9 +160,10 @@
 		flex-direction: column;
 		margin-top: var(--abstand-4);
 	}
-	/* Tisch reicht im Heft bis an die Ränder und unter die Fußzeile. */
+	/* Der Picknicktisch steht auf der Wiese und reicht bis unter die Fußzeile. */
 	.welt .buehne.heft {
 		margin-inline: calc(-1 * var(--rand));
+		margin-top: var(--abstand-2);
 	}
 	.buehne.karte {
 		margin-inline: calc(-1 * var(--inhalt-rand, 16px));
@@ -174,6 +175,11 @@
 		--text: #fff;
 		--text-leise: #e4ecef;
 		text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+	}
+
+	/* Der Mond rückt aus dem Weg der Kinderwahl. */
+	.welt :global(.landschaft .mond) {
+		right: 30%;
 	}
 
 	/* Kinderwahl: Namensschilder aus Glas auf dem Himmel. */
