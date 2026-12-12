@@ -8,7 +8,7 @@ import {
 /**
  * Ansicht des Abenteuer-Passes: „heft“ (aufgeklapptes Heft, Standard seit dem
  * Pass-Rework 12.12.), „karte“ (Wanderkarte durch die Jahreszeiten), „tuch“
- * (Aufnähertuch am Lagerfeuer) oder „album“ (Erinnerungsalbum).
+ * (Aufnähertuch zwischen zwei Stangen) oder „album“ (Fotoalbum).
  * Seit 6.12. ein Bereich der Design-Werkstatt (`DESIGNS.pass`), Schlüssel
  * unverändert, damit gewählte Ansichten bleiben. Der Umschalter auf der
  * Pass-Seite bleibt.

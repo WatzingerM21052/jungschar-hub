@@ -1284,71 +1284,66 @@
 		<rect fill="#d35400" x="294" y="36" width="12" height="16" rx="2" />
 		<rect fill="#2f7d4f" x="294" y="56" width="10" height="16" rx="2" />
 	{:else if schluessel === 'pass:tuch'}
-		<!-- Aufnähertuch am Lagerfeuer -->
-		<rect fill="#0b2f36" width="320" height="200" />
-		{#each [[30, 20], [90, 12], [150, 26], [210, 10], [250, 34], [300, 18]] as [x, y] (x)}
-			<circle fill="#e6f1f2" cx={x} cy={y} r="1.3" />
-		{/each}
-		<circle fill="#f1e7d2" cx="282" cy="30" r="9" /><circle fill="#0b2f36" cx="286" cy="27" r="8" />
-		<path fill="#0d3a3f" d="M0 150 C60 135 120 145 180 136 S280 128 320 140 V200 H0Z" />
-		<rect fill="#5a3a1c" x="30" y="30" width="5" height="150" rx="2" />
-		<rect fill="#5a3a1c" x="225" y="30" width="5" height="150" rx="2" />
+		<!-- Aufnähertuch: Filzbanner an zwei Stangen in der Landschaft -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#a9cdb8" d="M0 120 C60 100 120 116 180 104 S280 96 320 108 V200 H0Z" />
+		<path fill="#8fbf86" d="M0 160 C70 146 150 162 220 150 S300 146 320 152 V200 H0Z" />
+		<rect fill="#6b4724" x="52" y="26" width="6" height="160" rx="2" />
+		<rect fill="#6b4724" x="262" y="26" width="6" height="160" rx="2" />
+		<circle fill="#8c6034" cx="55" cy="25" r="5" /><circle fill="#8c6034" cx="265" cy="25" r="5" />
+		<path fill="none" stroke="#c9ad7c" stroke-width="2" d="M58 32 Q160 44 262 32" />
 		<g class="auf" style="--i:0">
 			<path
-				fill="#7f2a28"
-				d="M38 38 H222 V150 L199 160 176 150 153 160 130 150 107 160 84 150 61 160 38 150Z"
+				fill="#8a2c27"
+				d="M66 38 H254 V146 L242 158 230 146 218 158 206 146 194 158 182 146 170 158 158 146 146 158 134 146 122 158 110 146 98 158 86 146 74 158 66 146Z"
 			/>
 			<rect
 				fill="none"
-				stroke="#f1e7d2"
-				stroke-opacity="0.45"
+				stroke="#f1e2bf"
+				stroke-opacity="0.55"
 				stroke-dasharray="3 2"
-				x="44"
+				x="72"
 				y="44"
-				width="172"
-				height="100"
+				width="176"
+				height="96"
 			/>
-			{@render zeile(92, 52, 76, true, 6)}
+			<rect fill="#f1e2bf" x="132" y="50" width="56" height="7" rx="2" />
 		</g>
-		{#each [{ x: 72, t: 'gruen' }, { x: 112, t: 'ocker' }, { x: 152, t: 'akzent' }, { x: 192, t: 'leer' }] as st, i (i)}
+		{#each [92, 132, 172, 212] as x, i (x)}
 			<g class="auf" style="--i:{i + 1}">
-				<circle class={st.t === 'leer' ? 'stempel-leer' : st.t} cx={st.x} cy="88" r="13" />
+				<circle class={['gruen', 'ocker', 'akzent', 'stempel-leer'][i]} cx={x} cy="88" r="12" />
+				<circle fill="none" stroke="#f1e2bf" stroke-dasharray="2 2" cx={x} cy="88" r="15" />
 				<rect
-					fill={st.t === 'leer' ? 'none' : '#f1e7d2'}
-					stroke="#f1e7d2"
-					stroke-opacity="0.5"
-					x={st.x - 15}
-					y="108"
-					width="30"
+					fill={i === 3 ? 'none' : '#f3e6c8'}
+					stroke="#f1e2bf"
+					stroke-opacity="0.6"
+					x={x - 14}
+					y="112"
+					width="28"
 					height="12"
 					rx="2"
 				/>
 			</g>
 		{/each}
-		<path
-			fill="#f08a24"
-			class="puls"
-			d="M282 150 c8 12 10 20 8 28 c-2 6 -14 6 -16 0 c-2 -8 2 -16 8 -28z"
-		/>
-		<rect fill="#fffaf0" x="246" y="70" width="60" height="44" rx="6" />
-		{@render zeile(254, 80, 34, true, 5)}
-		{@render zeile(254, 92, 44)}
-		{@render zeile(254, 102, 36)}
 	{:else if schluessel === 'pass:album'}
-		<!-- Erinnerungsalbum: Fotokarten mit Jahreszeit-Bild -->
-		<rect fill="#f3f7f6" width="320" height="200" />
-		{@render zeile(24, 22, 110, true, 9)}
-		{@render zeile(24, 38, 70)}
-		{#each [{ x: 24, g: '#f6e6c8', h: '#e0b878', r: -2 }, { x: 98, g: '#dcecf0', h: '#ffffff', r: 1.5 }, { x: 172, g: '#f8e3ec', h: '#9fcf8f', r: -1 }, { x: 246, g: '#def0d6', h: '#7fb86a', r: 2 }] as k, i (i)}
-			<g class="auf" style="--i:{i}" transform="rotate({k.r} {k.x + 25} 110)">
-				<rect fill="#fff" stroke="#d5e3e2" x={k.x} y="56" width="50" height="112" rx="4" />
-				<rect fill={k.g} x={k.x + 4} y="60" width="42" height="44" rx="2" />
-				<path fill={k.h} d="M{k.x + 4} 96 q10 -8 21 -2 t21 -2 V104 H{k.x + 4}Z" />
-				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i]} cx={k.x + 25} cy="80" r="11" />
-				{@render zeile(k.x + 6, 112, 34, true, 5)}
-				{@render zeile(k.x + 6, 122, 24)}
-				{@render zeile(k.x + 6, 134, 36)}
-				{@render zeile(k.x + 6, 142, 30)}
+		<!-- Fotoalbum: Leinendeckel, dunkle Seite, Fotos mit Fotoecken -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#a9cdb8" d="M0 150 C80 136 160 150 240 140 S300 138 320 142 V200 H0Z" />
+		<rect fill="#20474b" x="20" y="18" width="280" height="166" rx="8" />
+		<rect fill="#2a2926" x="40" y="26" width="252" height="150" rx="4" />
+		{#each [44, 74, 104, 134, 164] as y (y)}
+			<rect fill="#bdbdbd" x="24" {y} width="22" height="5" rx="2.5" />
+		{/each}
+		<rect fill="#f1e2bf" opacity="0.8" x="190" y="22" width="34" height="9" />
+		<rect fill="#f4efe4" x="54" y="40" width="80" height="7" rx="3" />
+		{#each [{ x: 56, g: ['#fde3b8', '#d9823b'], r: -2 }, { x: 116, g: ['#e6f0f7', '#f4f8fb'], r: 1.5 }, { x: 176, g: ['#eef8e9', '#9ad18a'], r: -1 }, { x: 236, g: ['#d7f0fb', '#8cc874'], r: 2 }] as k, i (i)}
+			<g class="auf" style="--i:{i}" transform="rotate({k.r} {k.x + 22} 100)">
+				<rect fill="#fbfaf6" x={k.x} y="64" width="46" height="38" />
+				<rect fill={k.g[0]} x={k.x + 3} y="67" width="40" height="32" />
+				<path fill={k.g[1]} d="M{k.x + 3} 90 q10 -8 20 -2 t20 -2 V99 H{k.x + 3}Z" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i]} cx={k.x + 42} cy="100" r="8" />
+				<rect fill="#f4efe4" x={k.x + 2} y="112" width="30" height="5" rx="2" />
+				<rect fill="#c9c1b0" opacity="0.7" x={k.x + 2} y="121" width="22" height="3" rx="1.5" />
 			</g>
 		{/each}
 	{:else}

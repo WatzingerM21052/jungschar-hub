@@ -315,17 +315,17 @@ export const DESIGNS = {
 			{
 				id: 'karte',
 				name: 'Wanderkarte',
-				text: 'Ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
+				text: 'Je Jungscharjahr ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
 			},
 			{
 				id: 'tuch',
 				name: 'Aufnähertuch',
-				text: 'Ein Filztuch am Lagerfeuer, die Aufnäher mit Anhängern daran.'
+				text: 'Ein Filzbanner zwischen zwei Stangen, die Aufnäher mit Anhängern daran.'
 			},
 			{
 				id: 'album',
 				name: 'Erinnerungsalbum',
-				text: 'Jedes Abzeichen als Karte mit Bild, Tag und Erinnerung.'
+				text: 'Ein Fotoalbum: jedes Abzeichen ein Foto mit Fotoecken und Handschrift.'
 			}
 		]
 	}
