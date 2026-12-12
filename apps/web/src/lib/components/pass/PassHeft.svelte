@@ -23,11 +23,12 @@
 		stempelDatum,
 		tagLang,
 		wessenVon,
+		zeitVon,
 		type PassAbzeichen,
 		type PassFilter,
 		type PassKind
 	} from '#lib/pass/blaetter.ts';
-	import { monatJahr } from '#lib/pass/wanderkarte.ts';
+	import { monatJahr, type Jahreszeit } from '#lib/pass/wanderkarte.ts';
 
 	/*
 	 * Abenteuer-Pass als aufgeklapptes Heft (Pass-Rework 12.12., Entwurf A,
@@ -77,6 +78,19 @@
 	const index = $derived(Math.min(gewuenscht ?? blaetter.length - 1, blaetter.length - 1));
 	const blatt = $derived(blaetter[index]);
 	let richtung = $state(1);
+	// Zählt echtes Umblättern; erst dann läuft die Blatt-Animation (nicht beim Öffnen).
+	let gewendet = $state(0);
+
+	/*
+	 * Jahreszeit des aufgeschlagenen Blatts: die des neuesten Abzeichens darauf,
+	 * sonst die von heute. Sie färbt die Stimmung hinter dem Heft und die
+	 * Bleistiftskizze unten auf der Seite.
+	 */
+	const blattZeit = $derived<Jahreszeit>(zeitVon(blatt?.abzeichen.at(-1)?.datum ?? heute));
+	// Restliche Plätze des Blatts in Bleistift vorgezeichnet, wie in einem echten Pass.
+	const vorgezeichnet = $derived(
+		blatt ? Math.max(0, PRO_BLATT - blatt.abzeichen.length - (blatt.frei ? 1 : 0)) : 0
+	);
 
 	let gewaehltId = $state<string | null>(null);
 	// Antippen öffnet den Dialog zum Abzeichen (User 12.12.); er blättert durch alle sichtbaren.
@@ -90,6 +104,7 @@
 		if (i !== index) {
 			richtung = i > index ? 1 : -1;
 			gewuenscht = i;
+			gewendet++;
 		}
 		gewaehltId = a.id;
 	}
@@ -99,6 +114,7 @@
 		if (ziel === index) return;
 		richtung = ziel > index ? 1 : -1;
 		gewuenscht = ziel;
+		gewendet++;
 		gewaehltId = null;
 	}
 	function filterSetzen(f: PassFilter) {
@@ -141,6 +157,18 @@
 
 <section class="heft" aria-labelledby={titelId}>
 	<div class="lager">
+		<!-- Stimmung der Jahreszeit hinter dem Heft: ein Hauch Farbe, beim Wechsel treiben ein paar Flocken oder Blätter herab. -->
+		<div class={['stimmung', blattZeit]} aria-hidden="true">
+			{#key blattZeit}
+				{#each { length: 12 }, i (i)}
+					<span
+						style:--x="{(i * 37) % 100}%"
+						style:--d="{9 + (i % 5) * 2.3}s"
+						style:--v="{(i * 0.55).toFixed(2)}s"
+					></span>
+				{/each}
+			{/key}
+		</div>
 		<div class="brett">
 			<div class="leiste">
 				<PassWege
@@ -195,6 +223,11 @@
 
 			<div class="buch">
 				<span class="baendchen" aria-hidden="true"></span>
+				{#key gewendet}
+					{#if gewendet}
+						<span class={['wende', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true"></span>
+					{/if}
+				{/key}
 				<!-- Linke Seite: Steckbrief -->
 				<div class="seite links hell-bleiben">
 					<header class="kopf">
@@ -338,6 +371,16 @@
 									<span class="datum">BALD</span>
 								</li>
 							{/if}
+							{#each { length: vorgezeichnet }, i (i)}
+								<li class="vorgezeichnet" aria-hidden="true">
+									<svg viewBox="0 0 100 100">
+										<path
+											d="M50 9c23 1 41 18 41 41 0 24-19 42-42 41C26 90 9 72 10 49 11 27 28 9 52 10"
+										/>
+										<path class="zart" d="M50 15c19 0 35 15 35 35s-16 35-36 35" />
+									</svg>
+								</li>
+							{/each}
 						</ul>
 					{/key}
 
@@ -351,6 +394,29 @@
 						{/if}
 					</p>
 
+					<!-- Bleistiftskizze zur Jahreszeit des Blatts, nur Stimmung. -->
+					<svg class="skizze" viewBox="0 0 400 70" aria-hidden="true">
+						<path d="M0 58 C60 40 110 44 160 54 S270 66 330 48 S390 40 400 44" />
+						<path class="zart" d="M0 64 C80 56 150 60 220 64 S340 60 400 58" />
+						<path d="M250 56 l18-28 l18 28 M268 28 v28 M262 56 l6-10 l6 10" />
+						<path d="M70 50 v-16 M62 40 l8-10 l8 10 M64 34 l6-8 l6 8" />
+						{#if blattZeit === 'winter'}
+							<path d="M340 10 v20 M331 15 l18 10 M331 25 l18-10" />
+							<path class="zart" d="M120 20 v8 M116 24 h8 M190 12 v8 M186 16 h8" />
+						{:else if blattZeit === 'fruehling'}
+							<circle cx="340" cy="20" r="4" />
+							<path d="M340 14 c0-6 7-6 6 0 c6-1 6 6 0 6 c1 6-6 6-6 0 c-6 1-6-6 0-6 M340 26 v24" />
+							<path class="zart" d="M150 48 c4-8 10-8 12 0 M180 52 c3-6 8-6 10 0" />
+						{:else if blattZeit === 'herbst'}
+							<path d="M330 30 c0-14 10-22 24-24 c-1 14-10 24-24 24z M330 30 l14-14" />
+							<path class="zart" d="M150 22 c4 2 6 6 4 10 M200 30 c4 1 6 5 5 9" />
+						{:else}
+							<circle cx="340" cy="22" r="9" />
+							<path
+								d="M340 5 v5 M340 34 v5 M323 22 h5 M352 22 h5 M328 10 l4 4 M348 30 l4 4 M352 10 l-4 4 M332 30 l-4 4"
+							/>
+						{/if}
+					</svg>
 					{#if blaetter.length > 1}
 						<nav class="umblaettern" aria-label="Im Heft blättern">
 							<button
@@ -1176,6 +1242,172 @@
 		white-space: nowrap;
 	}
 
+	/* Vorgezeichnete Plätze: Bleistiftkreise, die auf ihr Abzeichen warten. */
+	.vorgezeichnet {
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		padding-top: 4px;
+	}
+	.vorgezeichnet svg {
+		width: 78%;
+		max-width: 96px;
+		aspect-ratio: 1;
+		fill: none;
+		stroke: #8f846f;
+		stroke-width: 1.4;
+		stroke-linecap: round;
+		opacity: 0.45;
+	}
+	.vorgezeichnet .zart,
+	.skizze .zart {
+		stroke-width: 0.8;
+		opacity: 0.6;
+	}
+	/* Bleistiftskizze unten auf der Seite. */
+	.skizze {
+		margin-top: auto;
+		width: 100%;
+		height: auto;
+		max-height: 70px;
+		fill: none;
+		stroke: #8f846f;
+		stroke-width: 1.3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		opacity: 0.5;
+	}
+	.skizze + .umblaettern {
+		margin-top: 6px;
+	}
+
+	/*
+	 * Umblättern: ein Blatt dreht sich über den Falz (nur Doppelseite). Es
+	 * liegt über der Seite, auf der umgeblättert wird, und zeigt Papier.
+	 */
+	.buch {
+		perspective: 2200px;
+	}
+	.wende {
+		position: absolute;
+		z-index: 4;
+		top: 12px;
+		bottom: 16px;
+		width: calc(50% - 16px);
+		pointer-events: none;
+		background: linear-gradient(90deg, #efe6d1, var(--papier-r) 30%, #f3ead6);
+		backface-visibility: hidden;
+		box-shadow: 0 0 30px rgb(0 0 0 / 0.18);
+	}
+	.wende.vor {
+		left: 50%;
+		transform-origin: left center;
+		border-radius: 0 6px 6px 0;
+		animation: wenden-vor 0.6s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+	}
+	.wende.zurueck {
+		right: 50%;
+		transform-origin: right center;
+		border-radius: 6px 0 0 6px;
+		animation: wenden-zurueck 0.6s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+	}
+	@keyframes wenden-vor {
+		from {
+			transform: rotateY(0deg);
+		}
+		to {
+			transform: rotateY(-180deg);
+		}
+	}
+	@keyframes wenden-zurueck {
+		from {
+			transform: rotateY(0deg);
+		}
+		to {
+			transform: rotateY(180deg);
+		}
+	}
+
+	/* Stimmung der Jahreszeit hinter dem Heft. */
+	.stimmung {
+		position: absolute;
+		inset: -260px 0 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+		--hauch: transparent;
+		background: radial-gradient(ellipse 70% 50% at 50% 20%, var(--hauch), transparent 70%);
+		transition: background 0.8s;
+	}
+	.stimmung.herbst {
+		--hauch: rgb(230 140 60 / 0.16);
+	}
+	.stimmung.winter {
+		--hauch: rgb(220 236 255 / 0.18);
+	}
+	.stimmung.fruehling {
+		--hauch: rgb(170 220 140 / 0.14);
+	}
+	.stimmung.sommer {
+		--hauch: rgb(255 214 110 / 0.16);
+	}
+	.stimmung span {
+		position: absolute;
+		top: -20px;
+		left: var(--x);
+		width: 12px;
+		height: 12px;
+		opacity: 0;
+		/* Einmal herab beim Öffnen oder Wechsel der Jahreszeit, dann Ruhe (keine Endlos-Animation). */
+		animation: treiben var(--d) linear var(--v) 1 both;
+	}
+	.herbst span {
+		border-radius: 0 70% 0 70%;
+		background: #d0752b;
+	}
+	.herbst span:nth-child(3n) {
+		background: #e3a83a;
+	}
+	.winter span {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 6px rgb(255 255 255 / 0.8);
+	}
+	.fruehling span {
+		width: 9px;
+		height: 9px;
+		border-radius: 60% 0 60% 0;
+		background: #f6c9d6;
+	}
+	.sommer span {
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: #fff3b0;
+		box-shadow: 0 0 8px 2px rgb(255 236 150 / 0.7);
+	}
+	@keyframes treiben {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) rotate(0deg);
+		}
+		10% {
+			opacity: 0.85;
+		}
+		50% {
+			transform: translate(40px, 50vh) rotate(180deg);
+		}
+		90% {
+			opacity: 0.7;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(-10px, 100vh) rotate(360deg);
+		}
+	}
+
 	/* Am Handy: Steckbrief über dem Blatt, zwei Aufnäher je Reihe. */
 	/* Schmale Doppelseite (PC mit Seitenleiste, Tablet): enger gesetzt. */
 	/* Schmal: nur der Kompass bleibt am Rand. */
@@ -1269,7 +1501,8 @@
 		.lesezeichen,
 		.stift,
 		.deko,
-		.baendchen {
+		.baendchen,
+		.wende {
 			display: none;
 		}
 		.erinnerungen ul {
@@ -1304,6 +1537,10 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.wende,
+		.stimmung span {
+			display: none;
+		}
 		.plaetze,
 		.bild,
 		.glanz,
