@@ -1,41 +1,50 @@
 <script lang="ts">
-	import AbenteuerPass, { type PassAbzeichen } from '#lib/components/AbenteuerPass.svelte';
+	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
+	import PassHeft from '#lib/components/pass/PassHeft.svelte';
+	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
+	import PassRucksack from '#lib/components/pass/PassRucksack.svelte';
+	import PassSternbildSchlicht from '#lib/components/pass/PassSternbildSchlicht.svelte';
+	import PassSternenhimmel from '#lib/components/pass/PassSternenhimmel.svelte';
+	import PassTuch from '#lib/components/pass/PassTuch.svelte';
+	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
-	import { eingetragenSeit, familie, seitFuer } from '#lib/demo/familie.svelte.ts';
+	import { eingetragenSeit, familie, gruppenText, seitFuer } from '#lib/demo/familie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import Icon from '#lib/components/Icon.svelte';
-	import type { IconName } from '#lib/icons.ts';
-	import { passAnsicht, passAnsichtSetzen, type PassAnsicht } from '#lib/pass/ansicht.svelte.ts';
-
-	const ANSICHTEN: { id: PassAnsicht; titel: string; icon: IconName }[] = [
-		{ id: 'karte', titel: 'Wanderkarte', icon: 'map-pin' },
-		{ id: 'heft', titel: 'Pass-Heft', icon: 'book-open' }
-	];
+	import { passAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
 	/*
 	 * Abenteuer-Pass je Kind (Spez. §3.4). Entwurfsrunde 30.11.: Geschwister
 	 * über einen Umschalter statt nebeneinander (kein Vergleich auf einen
-	 * Blick), Standard ist die Wanderkarte, das Pass-Heft ist die Alternative.
-	 * Die Ansicht wählt man seit dem Struktur-Audit 30.11. (Nr. 4) direkt hier,
-	 * nicht mehr in den Einstellungen; sie gilt für dieses Gerät.
+	 * Blick). Seit dem Pass-Rework 12.12. vier Ansichten, Standard ist das
+	 * aufgeklappte Heft.
+	 * Die Ansicht wählt man nur in den Einstellungen (Design-Werkstatt, User
+	 * 12.12.; hebt Struktur-Audit 30.11. Nr. 4 auf). Der Pass nutzt die ganze
+	 * Breite der Seite.
 	 */
 	function pass(kindId: string): PassAbzeichen[] {
+		// Dasselbe Abzeichen kann jedes Jahr wiederkommen: eigene ID je Vergabe.
+		const schon: Record<string, number> = {};
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
 			// Auch aus dem Katalog gelöschte Abzeichen bleiben im Pass (User 30.11.).
 			const art = demo.abzeichenKatalog.find((a) => a.id === vergeben.id);
+			const n = art ? (schon[art.id] ?? 0) : 0;
+			if (art) schon[art.id] = n + 1;
 			return art
 				? [
 						{
-							id: art.id,
+							id: n ? `${art.id}~${n}` : art.id,
 							titel: art.titel,
 							datum: vergeben.datum,
 							wofuer: art.wofuer,
-							motiv: art.motiv
+							beschreibung: art.beschreibung,
+							motiv: art.motiv ?? art.id
 						}
 					]
 				: [];
@@ -57,141 +66,211 @@
 	);
 	const abzeichen = $derived(kind ? pass(kind.id) : []);
 	const ansicht = $derived(passAnsicht());
+	// Beim Sternenhimmel ist auch die Landschaft dahinter Nacht (User 12.12.).
+	const NACHT = new Date(2026, 11, 12, 22, 30);
+	const nachts = $derived(ansicht === 'sternbild' || ansicht === 'sternbild-schlicht');
+	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
 </script>
 
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
 
-<div class="spalte">
-	<SeitenKopf
-		titel="Abenteuer-Pass"
-		untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
-	/>
-</div>
-
-{#if demo.rolle !== 'eltern' || !kind}
-	<Leer titel="Kein Abenteuer-Pass" text="Den Pass gibt es für Kinder der Jungschar." />
-{:else}
-	<div class="leiste spalte">
-		{#if familie.kinder.length > 1}
-			<div class="umschalter" role="group" aria-label="Pass von">
-				{#each familie.kinder as k (k.id)}
-					<button type="button" aria-pressed={k.id === kind.id} onclick={() => (gewaehltId = k.id)}>
-						<span class="initiale" style:background={k.farbe} aria-hidden="true"
-							>{k.vorname[0]}</span
-						>
-						{k.vorname}
-					</button>
-				{/each}
-			</div>
-		{/if}
-		<div class="umschalter ansicht" role="group" aria-label="Ansicht des Passes">
-			{#each ANSICHTEN as a (a.id)}
+{#snippet kinderwahl()}
+	<!-- Ab fünf Kindern eine Klappliste, damit die Schilder nie überlaufen (User 12.12.). -->
+	{#if kind && familie.kinder.length > 4}
+		<div class="kinder viele" style:--kind={kind.farbe}>
+			<span class="initiale" aria-hidden="true">{kind.vorname[0]}</span>
+			<Klappwahl
+				wert={kind.id}
+				optionen={familie.kinder.map((k) => ({ wert: k.id, text: k.vorname }))}
+				aria-label="Pass von"
+				onwahl={(id) => (gewaehltId = id)}
+			/>
+		</div>
+	{:else if kind && familie.kinder.length > 1}
+		<div class="kinder" role="group" aria-label="Pass von">
+			{#each familie.kinder as k (k.id)}
 				<button
 					type="button"
-					aria-pressed={ansicht === a.id}
-					onclick={() => passAnsichtSetzen(a.id)}
+					aria-pressed={k.id === kind.id}
+					style:--kind={k.farbe}
+					onclick={() => (gewaehltId = k.id)}
 				>
-					<Icon name={a.icon} groesse={18} />
-					{a.titel}
+					<span class="initiale" aria-hidden="true">{k.vorname[0]}</span>
+					{k.vorname}
 				</button>
 			{/each}
 		</div>
-	</div>
+	{/if}
+{/snippet}
 
-	<div class={['buehne', ansicht, { 'volle-breite': ansicht === 'karte' }]}>
-		{#key kind.id}
-			{#if ansicht === 'karte'}
-				<PassWanderkarte
-					kind={kind.vorname}
-					kindId={kind.id}
-					seit={seit(kind.id, abzeichen)}
-					angaben={seitFuer(
-						kind.id,
-						abzeichen.map((a) => a.datum),
-						demoStichtag(tagSchluessel(new Date()))
-					)}
-					{abzeichen}
-				/>
-			{:else}
-				<AbenteuerPass kind={kind.vorname} {abzeichen} />
-			{/if}
-		{/key}
+<!-- Alle Ansichten liegen auf der Landschaft der Startseite (User 12.12.). -->
+<div class="pass-welt welt">
+	<Landschaft
+		jetzt={nachts ? NACHT : undefined}
+		horizont={ansicht === 'sternbild' ? 'var(--pass-horizont)' : undefined}
+	/>
+	<div class="vorne">
+		<SeitenKopf
+			titel="Abenteuer-Pass"
+			untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
+			aktionen={demo.rolle === 'eltern' ? kinderwahl : undefined}
+		/>
+
+		{#if demo.rolle !== 'eltern' || !kind}
+			<Leer titel="Kein Abenteuer-Pass" text="Den Pass gibt es für Kinder der Jungschar." />
+		{:else}
+			<div class={['buehne', 'volle-breite', ansicht]}>
+				{#key kind.id}
+					{@const daten = {
+						kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: gruppenText(kind) },
+						angaben: seitFuer(
+							kind.id,
+							abzeichen.map((a) => a.datum),
+							stichtag
+						),
+						seit: seit(kind.id, abzeichen),
+						abzeichen
+					}}
+					{#if ansicht === 'tuch'}
+						<PassTuch {...daten} />
+					{:else if ansicht === 'karte'}
+						<PassWanderkarte {...daten} />
+					{:else if ansicht === 'reisepass'}
+						<PassReisepass {...daten} />
+					{:else if ansicht === 'sternbild'}
+						<PassSternenhimmel {...daten} />
+					{:else if ansicht === 'sternbild-schlicht'}
+						<PassSternbildSchlicht {...daten} />
+					{:else if ansicht === 'rucksack'}
+						<PassRucksack {...daten} />
+					{:else if ansicht === 'album'}
+						<PassAlbum {...daten} />
+					{:else}
+						<PassHeft {...daten} />
+					{/if}
+				{/key}
+			</div>
+		{/if}
 	</div>
-{/if}
+</div>
 
 <style>
-	.leiste {
+	/* Die Seite ist eine Szene: Landschaft hinten, davor Kopf, Kinder und der Pass. */
+	.pass-welt {
+		/* Sternkarte: so viel Himmel, dass die Hügel erst unter der Karte beginnen. */
+		--pass-horizont: calc(clamp(520px, 74vh, 760px) + 190px);
+		--rand: clamp(16px, 3vw, 40px);
+		position: relative;
+		isolation: isolate;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2) var(--abstand-4);
-		margin: var(--abstand-4) 0;
+		flex-direction: column;
+		/* Hereinwehendes startet auch neben dem Fenster: nie seitlich scrollen. */
+		overflow-x: clip;
 	}
-	.umschalter {
+	.vorne {
+		position: relative;
+		z-index: 1;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		padding: var(--abstand-4) var(--rand) 0;
+	}
+	.buehne {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		margin-top: var(--abstand-4);
+	}
+	/* Der Picknicktisch steht auf der Wiese und reicht bis unter die Fußzeile. */
+	.welt .buehne.heft,
+	.welt .buehne.tuch,
+	.welt .buehne.album,
+	.welt .buehne.karte,
+	.welt .buehne.reisepass,
+	.welt .buehne.sternbild,
+	.welt .buehne.sternbild-schlicht,
+	.welt .buehne.rucksack {
+		margin-inline: calc(-1 * var(--rand));
+		margin-top: var(--abstand-2);
+	}
+	/* Abends und nachts steht der Kopf auf dunklem Himmel. */
+	:global(:root[data-tageszeit='abend']) .welt .vorne > :global(.seitenkopf),
+	:global(:root[data-tageszeit='nacht']) .welt .vorne > :global(.seitenkopf) {
+		color: #fff;
+		--text: #fff;
+		--text-leise: #e4ecef;
+		text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+	}
+
+	/* Der Mond rückt aus dem Weg der Kinderwahl. */
+	.welt :global(.landschaft .mond) {
+		right: 30%;
+	}
+
+	/* Kinderwahl: Namensschilder aus Glas auf dem Himmel. */
+	.kinder {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 4px;
-		padding: 4px;
+		gap: 6px;
+		padding: 5px;
 		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		box-shadow: inset 0 0 0 1px var(--farbe-linie);
+		background: rgb(255 255 255 / 0.55);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.6),
+			0 8px 24px -12px rgb(0 0 0 / 0.35);
+		backdrop-filter: blur(10px) saturate(1.3);
 	}
-	.umschalter button {
+	.kinder button {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		padding: 0 var(--abstand-4) 0 var(--abstand-2);
+		gap: 10px;
+		min-height: 46px;
+		padding: 0 18px 0 6px;
 		border: 0;
 		border-radius: var(--radius-pille);
-		background: none;
-		color: var(--text-leise);
+		background: transparent;
+		color: #15282a;
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
 		transition:
 			background-color 0.15s,
-			color 0.15s;
+			box-shadow 0.15s;
 	}
-	.ansicht {
-		margin-left: auto;
+	.kinder button:hover {
+		background: rgb(255 255 255 / 0.6);
 	}
-	.ansicht button {
-		padding: 0 var(--abstand-4) 0 var(--abstand-3);
+	.kinder button[aria-pressed='true'] {
+		background: #fff;
+		box-shadow:
+			0 0 0 2px var(--kind),
+			0 4px 12px -4px rgb(0 0 0 / 0.3);
 	}
-	.umschalter button:hover {
-		background: var(--flaeche-zart);
+	.kinder.viele {
+		align-items: center;
+		gap: 4px;
+		padding: 5px 5px 5px 6px;
+		--klapp-feld: transparent;
+		--klapp-rand: transparent;
+		--klapp-tinte: #15282a;
+		--klapp-hover: rgb(255 255 255 / 0.6);
+		--klapp-liste: #fffdf6;
+		font-weight: 700;
 	}
-	.umschalter button[aria-pressed='true'] {
-		background: var(--navigation);
-		color: #fff;
-	}
-	.umschalter button:focus-visible {
+	.kinder button:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
 	.initiale {
-		width: 30px;
-		height: 30px;
-		border-radius: 50%;
 		display: grid;
 		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.35), transparent 60%), var(--kind);
 		color: #fff;
-		font-size: 14px;
+		font-size: 15px;
 		box-shadow: 0 0 0 2px #fff;
-	}
-	/* Die Wanderkarte reicht über die ganze Fläche, der Rest bleibt in der Spalte. */
-	.spalte {
-		box-sizing: border-box;
-		width: min(100%, 1360px);
-		margin-inline: auto;
-	}
-	.buehne.karte {
-		margin-inline: calc(-1 * var(--inhalt-rand, 16px));
-	}
-	.buehne.heft {
-		max-width: 620px;
-		margin: 0 auto;
 	}
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -39,6 +39,14 @@
 			.filter((v): v is { id: string; datum: string; art: AbzeichenArt } => !!v.art)
 			.sort((a, b) => b.datum.localeCompare(a.datum))
 	);
+
+	/*
+	 * Jede Größe passt (User 12.12.): erst die neuesten sechs, „Mehr zeigen“
+	 * holt jeweils 24 dazu; alles auf einmal gibt es im Abenteuer-Pass.
+	 */
+	const ZUERST = 6;
+	let zeigen = $state(ZUERST);
+	const sichtbar = $derived(abzeichen.slice(0, zeigen));
 
 	const seit = $derived(
 		seitFuer(
@@ -93,7 +101,7 @@
 			{/if}
 			<div>
 				<dt class="eti">Abzeichen</dt>
-				<dd>{abzeichen.length} im Pass</dd>
+				<dd>{abzeichen.length.toLocaleString('de-AT')} im Pass</dd>
 			</div>
 		</dl>
 	</div>
@@ -102,7 +110,8 @@
 		<p class="leer">Noch keine Abzeichen.</p>
 	{:else}
 		<ul class="liste">
-			{#each abzeichen as a (a.id)}
+			<!-- Dasselbe Abzeichen kann öfter vergeben sein: Schlüssel ist die Stelle. -->
+			{#each sichtbar as a, i (i)}
 				<li>
 					<img
 						class="aufnaeher"
@@ -136,6 +145,12 @@
 				</li>
 			{/each}
 		</ul>
+		{#if abzeichen.length > zeigen}
+			<p class="weiter">
+				<button type="button" class="mehr" onclick={() => (zeigen += 24)}>Mehr zeigen</button>
+				{#if !entfernbar}<a href={resolve('/mehr/pass')}>Alle im Abenteuer-Pass</a>{/if}
+			</p>
+		{/if}
 	{/if}
 </div>
 
@@ -210,6 +225,35 @@
 	.felder dd {
 		margin: 0;
 		font-weight: 700;
+	}
+	.weiter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-3);
+		margin: var(--abstand-2) 0 0;
+	}
+	.mehr {
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text-stark);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.mehr:hover {
+		background: var(--flaeche-zart);
+	}
+	.mehr:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.weiter a {
+		font-weight: 700;
+		color: var(--text-stark);
 	}
 	.leer {
 		margin: 0;

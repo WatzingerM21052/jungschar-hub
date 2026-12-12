@@ -980,17 +980,20 @@ export function abzeichenArtSpeichern(art: {
 	id?: string;
 	titel: string;
 	wofuer: string;
+	beschreibung?: string;
 	motiv: string;
 }): string | null {
 	if (!abzeichenKatalogPflegbar()) return null;
 	const titel = art.titel.trim();
 	const wofuer = art.wofuer.trim();
+	const beschreibung = art.beschreibung?.trim() || undefined;
 	if (!titel) return null;
 	if (art.id) {
 		const vorhanden = demo.abzeichenKatalog.find((a) => a.id === art.id && !a.geloescht);
 		if (!vorhanden) return null;
 		if (titel !== ohneTrennung(vorhanden.titel)) vorhanden.titel = titel;
 		vorhanden.wofuer = wofuer;
+		vorhanden.beschreibung = beschreibung;
 		vorhanden.motiv = art.motiv;
 		return vorhanden.id;
 	}
@@ -1006,7 +1009,14 @@ export function abzeichenArtSpeichern(art: {
 			.replace(/^-|-$/g, '') || 'abzeichen');
 	let id = basis;
 	for (let n = 2; demo.abzeichenKatalog.some((a) => a.id === id); n++) id = `${basis}-${n}`;
-	demo.abzeichenKatalog.push({ id, titel, wofuer, motiv: art.motiv, farbe: 'petrol' });
+	demo.abzeichenKatalog.push({
+		id,
+		titel,
+		wofuer,
+		beschreibung,
+		motiv: art.motiv,
+		farbe: 'petrol'
+	});
 	return id;
 }
 

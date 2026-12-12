@@ -1237,33 +1237,237 @@
 		<path class="blatt-herbst b2" d="M214 70 q6 -6 12 0 q-6 6 -12 0 z" />
 		<circle class="sonne" cx="122" cy="26" r="9" />
 	{:else if schluessel === 'pass:heft'}
-		<rect class="grund" width="320" height="200" />
+		<!-- Pass-Rework 12.12.: aufgeklapptes Heft unter der Lampe, Steckbrief links. -->
+		<rect fill="#3a2717" width="320" height="200" />
+		<ellipse fill="#ffc778" opacity="0.32" cx="70" cy="0" rx="190" ry="120" />
 		<g class="auf" style="--i:0">
-			<rect class="umschlag" x="20" y="14" width="280" height="174" rx="12" />
-			<rect class="creme" x="28" y="20" width="130" height="162" rx="6" />
-			<rect class="creme" x="162" y="20" width="130" height="162" rx="6" />
-			<rect class="falz" x="159" y="20" width="2" height="162" />
-			{@render motiv('p1', 42, 34, 46, 56, 4)}
-			{@render zeile(98, 40, 46, true, 6)}
-			{@render zeile(98, 54, 40)}
-			{@render zeile(98, 64, 34)}
-			{#each [104, 118, 132, 146, 160] as y (y)}
-				<line class="punktiert" x1="42" y1={y} x2="144" y2={y} />
-			{/each}
+			<rect fill="#0b4a50" x="22" y="18" width="276" height="168" rx="8" />
+			<rect fill="#f6efdf" x="28" y="18" width="130" height="168" rx="4" />
+			<rect fill="#fbf6ea" x="160" y="18" width="134" height="168" rx="4" />
+			<rect fill="#e2d4b4" x="158" y="18" width="2" height="168" />
+			{@render zeile(40, 30, 70, true, 7)}
+			<rect fill="#fffaf0" stroke="#e2d4b4" x="40" y="48" width="106" height="44" rx="5" />
+			<rect fill="#fff" x="46" y="53" width="26" height="32" transform="rotate(-4 59 69)" />
+			<rect fill="#6a3d9a" x="49" y="56" width="20" height="21" transform="rotate(-4 59 69)" />
+			{@render zeile(80, 58, 52)}
+			{@render zeile(80, 68, 40)}
+			{@render zeile(80, 78, 46)}
+			{@render zeile(40, 104, 96)}
+			{@render zeile(40, 114, 80)}
+			<circle
+				fill="none"
+				stroke="#2f4f8f"
+				stroke-width="2"
+				opacity="0.7"
+				cx="128"
+				cy="160"
+				r="15"
+			/>
 		</g>
-		{#each [{ x: 194, y: 54, t: 'gruen', r: -10 }, { x: 258, y: 58, t: 'ocker', r: 8 }, { x: 196, y: 120, t: 'akzent', r: 4 }, { x: 258, y: 124, t: 'leer', r: 0 }, { x: 226, y: 160, t: 'leer', r: 0 }] as st, i (i)}
-			<g class="auf stempel" style="--i:{i + 1}" transform="rotate({st.r} {st.x} {st.y})">
-				<circle class="stempel-{st.t}" cx={st.x} cy={st.y} r="22" />
-				{#if st.t !== 'leer'}
-					<circle class="stempel-innen-{st.t}" cx={st.x} cy={st.y} r="15" />
-					<path
-						class="stern-{st.t}"
-						d="M{st.x} {st.y -
-							7} l2 4.4 4.8 .7 -3.5 3.3 .8 4.8 -4.1 -2.3 -4.1 2.3 .8 -4.8 -3.5 -3.3 4.8 -.7 z"
-					/>
-				{/if}
+		{#each [{ x: 190, y: 56, t: 'gruen' }, { x: 228, y: 56, t: 'ocker' }, { x: 266, y: 56, t: 'akzent' }, { x: 190, y: 116, t: 'akzent' }, { x: 228, y: 116, t: 'gruen' }, { x: 266, y: 116, t: 'leer' }] as st, i (i)}
+			<g class="auf stempel" style="--i:{i + 1}">
+				<circle class="stempel-{st.t}" cx={st.x} cy={st.y} r="14" />
+				{#if st.t !== 'leer'}<circle class="stern-{st.t}" cx={st.x} cy={st.y} r="9" />{/if}
+				<rect
+					fill="none"
+					stroke="#2f4f8f"
+					stroke-width="1.2"
+					x={st.x - 11}
+					y={st.y + 22}
+					width="22"
+					height="7"
+					rx="1.5"
+					opacity={st.t === 'leer' ? 0.3 : 0.8}
+				/>
 			</g>
 		{/each}
+		<rect fill="#d35400" x="294" y="36" width="12" height="16" rx="2" />
+		<rect fill="#2f7d4f" x="294" y="56" width="10" height="16" rx="2" />
+	{:else if schluessel === 'pass:tuch'}
+		<!-- Aufnähertuch: Filzbanner an zwei Stangen in der Landschaft -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#a9cdb8" d="M0 120 C60 100 120 116 180 104 S280 96 320 108 V200 H0Z" />
+		<path fill="#8fbf86" d="M0 160 C70 146 150 162 220 150 S300 146 320 152 V200 H0Z" />
+		<rect fill="#6b4724" x="52" y="26" width="6" height="160" rx="2" />
+		<rect fill="#6b4724" x="262" y="26" width="6" height="160" rx="2" />
+		<circle fill="#8c6034" cx="55" cy="25" r="5" /><circle fill="#8c6034" cx="265" cy="25" r="5" />
+		<path fill="none" stroke="#c9ad7c" stroke-width="2" d="M58 32 Q160 44 262 32" />
+		<g class="auf" style="--i:0">
+			<path
+				fill="#8a2c27"
+				d="M66 38 H254 V146 L242 158 230 146 218 158 206 146 194 158 182 146 170 158 158 146 146 158 134 146 122 158 110 146 98 158 86 146 74 158 66 146Z"
+			/>
+			<rect
+				fill="none"
+				stroke="#f1e2bf"
+				stroke-opacity="0.55"
+				stroke-dasharray="3 2"
+				x="72"
+				y="44"
+				width="176"
+				height="96"
+			/>
+			<rect fill="#f1e2bf" x="132" y="50" width="56" height="7" rx="2" />
+		</g>
+		{#each [92, 132, 172, 212] as x, i (x)}
+			<g class="auf" style="--i:{i + 1}">
+				<circle class={['gruen', 'ocker', 'akzent', 'stempel-leer'][i]} cx={x} cy="88" r="12" />
+				<circle fill="none" stroke="#f1e2bf" stroke-dasharray="2 2" cx={x} cy="88" r="15" />
+				<rect
+					fill={i === 3 ? 'none' : '#f3e6c8'}
+					stroke="#f1e2bf"
+					stroke-opacity="0.6"
+					x={x - 14}
+					y="112"
+					width="28"
+					height="12"
+					rx="2"
+				/>
+			</g>
+		{/each}
+	{:else if schluessel === 'pass:album'}
+		<!-- Fotoalbum: Leinendeckel, dunkle Seite, Fotos mit Fotoecken -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#a9cdb8" d="M0 150 C80 136 160 150 240 140 S300 138 320 142 V200 H0Z" />
+		<rect fill="#20474b" x="20" y="18" width="280" height="166" rx="8" />
+		<rect fill="#2a2926" x="40" y="26" width="252" height="150" rx="4" />
+		{#each [44, 74, 104, 134, 164] as y (y)}
+			<rect fill="#bdbdbd" x="24" {y} width="22" height="5" rx="2.5" />
+		{/each}
+		<rect fill="#f1e2bf" opacity="0.8" x="190" y="22" width="34" height="9" />
+		<rect fill="#f4efe4" x="54" y="40" width="80" height="7" rx="3" />
+		{#each [{ x: 56, g: ['#fde3b8', '#d9823b'], r: -2 }, { x: 116, g: ['#e6f0f7', '#f4f8fb'], r: 1.5 }, { x: 176, g: ['#eef8e9', '#9ad18a'], r: -1 }, { x: 236, g: ['#d7f0fb', '#8cc874'], r: 2 }] as k, i (i)}
+			<g class="auf" style="--i:{i}" transform="rotate({k.r} {k.x + 22} 100)">
+				<rect fill="#fbfaf6" x={k.x} y="64" width="46" height="38" />
+				<rect fill={k.g[0]} x={k.x + 3} y="67" width="40" height="32" />
+				<path fill={k.g[1]} d="M{k.x + 3} 90 q10 -8 20 -2 t20 -2 V99 H{k.x + 3}Z" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i]} cx={k.x + 42} cy="100" r="8" />
+				<rect fill="#f4efe4" x={k.x + 2} y="112" width="30" height="5" rx="2" />
+				<rect fill="#c9c1b0" opacity="0.7" x={k.x + 2} y="121" width="22" height="3" rx="1.5" />
+			</g>
+		{/each}
+	{:else if schluessel === 'pass:reisepass'}
+		<!-- Reisepass: Personalseite links, Stempel rechts -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<rect fill="#6e1f2a" x="22" y="20" width="276" height="164" rx="10" />
+		<rect fill="#f3efe3" x="28" y="26" width="116" height="152" rx="5" />
+		<rect fill="#f3efe3" x="146" y="26" width="146" height="152" rx="5" />
+		<rect fill="#d5dde2" x="38" y="56" width="36" height="44" rx="3" />
+		<circle fill="#c58f0f" cx="56" cy="92" r="14" />
+		<rect fill="#6e1f2a" x="38" y="38" width="78" height="8" rx="3" />
+		{@render zeile(82, 60, 46, true, 5)}
+		{@render zeile(82, 72, 38)}
+		{@render zeile(82, 82, 42)}
+		<rect fill="#3a4452" opacity="0.5" x="38" y="160" width="96" height="3" rx="1.5" />
+		<rect fill="#3a4452" opacity="0.5" x="38" y="167" width="96" height="3" rx="1.5" />
+		{#each [{ x: 180, y: 70, c: '#1f4e9c', r: -10 }, { x: 240, y: 66, c: '#b0302b', r: 8 }, { x: 186, y: 132, c: '#2f6b3a', r: 6 }, { x: 250, y: 134, c: '#5b3a8e', r: -6 }] as st, i (i)}
+			<g class="auf" style="--i:{i}" transform="rotate({st.r} {st.x} {st.y})">
+				<circle fill="none" stroke={st.c} stroke-width="2.5" cx={st.x} cy={st.y} r="22" />
+				<circle fill="none" stroke={st.c} stroke-width="1" cx={st.x} cy={st.y} r="18" />
+				<circle fill={st.c} opacity="0.75" cx={st.x} cy={st.y - 3} r="7" />
+				<rect fill={st.c} x={st.x - 12} y={st.y + 8} width="24" height="3" rx="1.5" />
+			</g>
+		{/each}
+	{:else if schluessel === 'pass:sternbild'}
+		<!-- Sternenhimmel: Sternkarte über der nächtlichen Landschaft, verschiebbar -->
+		<rect fill="#0d1a3a" width="320" height="200" />
+		<radialGradient id="skizze-nebel" cx="0.4" cy="0.4" r="0.6">
+			<stop offset="0" stop-color="#3b5aa8" stop-opacity="0.35" />
+			<stop offset="1" stop-color="#3b5aa8" stop-opacity="0" />
+		</radialGradient>
+		<rect fill="url(#skizze-nebel)" width="320" height="200" />
+		{#each [[18, 20], [60, 14], [104, 30], [150, 12], [204, 24], [262, 16], [298, 40], [36, 70], [286, 92], [120, 96], [178, 104], [12, 120]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#eaf0ff" opacity="0.55" cx={x} cy={y} r="1" />
+		{/each}
+		<circle fill="#f1e2b0" cx="292" cy="22" r="8" />
+		<!-- zwei Sternbilder: Zelt und Laterne, eines gewählt -->
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.75"
+			stroke-width="1.4"
+			points="44,120 64,88 84,56 104,88 124,120 104,120 84,92 64,120 44,120"
+		/>
+		{#each [[44, 120], [64, 88], [84, 56], [104, 88], [124, 120], [104, 120]] as [x, y], i (i)}
+			<g class="auf" style="--i:{i}">
+				<circle fill="#fff3c4" opacity="0.28" cx={x} cy={y} r="9" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i % 4]} cx={x} cy={y} r="5" />
+			</g>
+		{/each}
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.4"
+			stroke-width="1"
+			points="172,46 196,48 196,62 182,74 186,100 210,100 214,74 196,62"
+		/>
+		{#each [[172, 46], [196, 48], [196, 62], [182, 74], [186, 100], [210, 100]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#fff8e0" cx={x} cy={y} r="2" />
+		{/each}
+		<rect fill="#f4cf6a" opacity="0.8" x="62" y="132" width="44" height="5" rx="2.5" />
+		<!-- Zoomknöpfe -->
+		<rect fill="#091228" opacity="0.8" x="282" y="96" width="24" height="54" rx="7" />
+		<path
+			stroke="#eef2ff"
+			stroke-width="2"
+			stroke-linecap="round"
+			d="M289 110h10M294 105v10M289 136h10"
+		/>
+		<!-- Landschaft bei Nacht -->
+		<path fill="#162a4a" d="M0 162 C70 146 140 158 210 148 S290 146 320 152 V200 H0Z" />
+		<path fill="#0f1f3a" d="M0 178 C90 168 170 180 250 172 S300 170 320 174 V200 H0Z" />
+		<circle fill="#f4b860" opacity="0.8" cx="232" cy="176" r="3" />
+	{:else if schluessel === 'pass:sternbild-schlicht'}
+		<!-- Sternenhimmel schlicht: ein Sternbild im Fenster -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<rect fill="#14254d" x="20" y="16" width="280" height="170" rx="14" />
+		{#each [[40, 30], [70, 50], [110, 26], [150, 40], [196, 22], [236, 46], [270, 30], [60, 90], [250, 96], [130, 110]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#eaf0ff" opacity="0.6" cx={x} cy={y} r="1.2" />
+		{/each}
+		<circle fill="#f1e2b0" cx="270" cy="38" r="10" />
+		<rect fill="#ffffff" x="34" y="30" width="96" height="8" rx="3" />
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.7"
+			stroke-width="1.5"
+			points="62,80 122,70 182,86 242,74 222,128 160,136 96,124"
+		/>
+		{#each [[62, 80], [122, 70], [182, 86], [242, 74], [222, 128], [160, 136], [96, 124]] as [x, y], i (i)}
+			<g class="auf" style="--i:{i}">
+				<circle fill="#fff3c4" opacity="0.25" cx={x} cy={y} r="11" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i % 4]} cx={x} cy={y} r="6" />
+			</g>
+		{/each}
+		<path
+			fill="#0d1d36"
+			d="M20 166 C90 150 170 162 240 152 S290 150 300 156 V172 Q300 186 286 186 H34 Q20 186 20 172Z"
+		/>
+	{:else if schluessel === 'pass:rucksack'}
+		<!-- Lager-Rucksack: Stoffklappe, Riemen, Aufnäher vorne -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<path fill="#8fbf86" d="M0 150 C80 138 160 150 240 142 S300 140 320 144 V200 H0Z" />
+		<rect fill="#44593a" x="76" y="70" width="22" height="100" rx="10" />
+		<rect fill="#44593a" x="222" y="70" width="22" height="100" rx="10" />
+		<path fill="none" stroke="#44593a" stroke-width="7" d="M144 26 q16 -16 32 0" />
+		<path
+			fill="#5e7a4a"
+			d="M92 70 Q92 24 160 24 Q228 24 228 70 V172 Q228 182 218 182 H102 Q92 182 92 172Z"
+		/>
+		<path
+			fill="#3f5634"
+			d="M92 70 Q92 24 160 24 Q228 24 228 70 V78 Q228 90 214 90 H106 Q92 90 92 78Z"
+		/>
+		<rect fill="#f4ead2" x="128" y="44" width="64" height="22" rx="4" />
+		<rect fill="#8a5a2e" x="108" y="56" width="10" height="46" rx="2" />
+		<rect fill="#8a5a2e" x="202" y="56" width="10" height="46" rx="2" />
+		{#each [124, 160, 196] as x, i (x)}
+			<g class="auf" style="--i:{i}">
+				<circle class={['gruen', 'ocker', 'akzent'][i]} cx={x} cy="122" r="12" />
+				<rect fill="#f4ead2" x={x - 13} y="140" width="26" height="8" rx="1" />
+			</g>
+		{/each}
+		<rect fill="#d06c32" x="104" y="176" width="112" height="16" rx="8" />
 	{:else}
 		<rect class="grund ersatz" width="320" height="200" />
 		{@render zeile(40, 60, 240, true, 12)}

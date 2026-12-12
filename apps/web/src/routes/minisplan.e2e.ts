@@ -39,7 +39,7 @@ test('Neuer Plan: erstellen, Mini verschieben, veröffentlichen; Familie sieht i
 	await expect(page.getByRole('button', { name: 'Vorschlag erstellen' })).toBeVisible();
 
 	// Ohne Neuladen zu Familie Berger.
-	await kontoWechseln(page, /Elternteil/);
+	await kontoWechseln(page, /Elternteil.*Berger/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 	const glocke = await glockeOeffnen(page);
 	await expect(glocke.getByText('Neuer Minis-Plan ab 10. Jänner')).toBeVisible();

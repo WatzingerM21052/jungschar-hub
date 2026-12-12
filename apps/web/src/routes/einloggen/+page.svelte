@@ -18,7 +18,7 @@
 	 * die Karte vor derselben Landschaft wie die Startseite (`Landschaft.svelte`),
 	 * unten bleibt der Lagerplatz frei, die Fußzeile ist die helle mit Hügelkante.
 	 */
-	const familien: Ansicht[] = ['eltern', 'jugend', 'mitglied'];
+	const familien: Ansicht[] = ['eltern', 'grossfamilie', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
 		'leitung',
 		'leitungWichtel',

@@ -303,14 +303,50 @@ export const DESIGNS = {
 		pfad: '/mehr/pass',
 		fuer: 'familie',
 		schluessel: 'jh.pass.ansicht',
-		standard: 'karte',
+		// Pass-Rework 12.12.: das aufgeklappte Heft ist der Standard; die ID „heft“
+		// bleibt, damit eine gewählte Heft-Ansicht die neue Fassung zeigt.
+		standard: 'heft',
 		varianten: [
+			{
+				id: 'heft',
+				name: 'Pass-Heft',
+				text: 'Ein aufgeklapptes Heft: Steckbrief links, Aufnäher mit Datumsstempel rechts.'
+			},
 			{
 				id: 'karte',
 				name: 'Wanderkarte',
-				text: 'Ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
+				text: 'Je Jungscharjahr ein Weg durch die Jahreszeiten, jedes Abzeichen eine Station.'
 			},
-			{ id: 'heft', name: 'Pass-Heft', text: 'Wie ein echter Pass: Seiten mit Stempeln.' }
+			{
+				id: 'tuch',
+				name: 'Aufnähertuch',
+				text: 'Ein Filzbanner zwischen zwei Stangen, die Aufnäher mit Anhängern daran.'
+			},
+			{
+				id: 'album',
+				name: 'Erinnerungsalbum',
+				text: 'Ein Fotoalbum: jedes Abzeichen ein Foto mit Fotoecken und Handschrift.'
+			},
+			{
+				id: 'reisepass',
+				name: 'Reisepass',
+				text: 'Ein aufgeschlagener Pass: Personalseite links, Stempel in Tinte statt Aufnähern.'
+			},
+			{
+				id: 'sternbild',
+				name: 'Sternenhimmel',
+				text: 'Eine Sternkarte über der nächtlichen Landschaft zum Verschieben und Zoomen: jedes Abzeichen ein Stern, acht ergeben ein Sternbild.'
+			},
+			{
+				id: 'sternbild-schlicht',
+				name: 'Sternenhimmel (schlicht)',
+				text: 'Ein Sternbild nach dem anderen im Fenster, ohne bewegliche Karte. Läuft auch auf älteren Geräten flüssig.'
+			},
+			{
+				id: 'rucksack',
+				name: 'Lager-Rucksack',
+				text: 'Ein Rucksack mit Stoffklappe, die Aufnäher vorne aufgenäht, mit Namensband.'
+			}
 		]
 	}
 } as const satisfies Record<string, Eintrag>;
