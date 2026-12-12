@@ -2,6 +2,7 @@
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import PassFallendes from '#lib/components/pass/PassFallendes.svelte';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -157,19 +158,10 @@
 
 <section class="heft" aria-labelledby={titelId}>
 	<div class="lager">
-		<!-- Stimmung der Jahreszeit hinter dem Heft: ein Hauch Farbe, beim Wechsel treiben ein paar Flocken oder Blätter herab. -->
-		<div class={['stimmung', blattZeit]} aria-hidden="true">
-			{#key blattZeit}
-				{#each { length: 12 }, i (i)}
-					<span
-						style:--x="{(i * 37) % 100}%"
-						style:--d="{9 + (i % 5) * 2.3}s"
-						style:--v="{(i * 0.55).toFixed(2)}s"
-					></span>
-				{/each}
-			{/key}
-		</div>
+		<!-- Stimmung der Jahreszeit hinter dem Heft: ein Hauch Farbe. -->
+		<div class={['stimmung', blattZeit]} aria-hidden="true"></div>
 		<div class="brett">
+			<PassFallendes zeit={blattZeit} />
 			<div class="leiste">
 				<PassWege
 					{blaetter}
@@ -225,7 +217,11 @@
 				<span class="baendchen" aria-hidden="true"></span>
 				{#key gewendet}
 					{#if gewendet}
-						<span class={['wende', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true"></span>
+						<span class={['wende', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true">
+							<span class="blatt-vorne"></span><span class="blatt-hinten"></span>
+						</span>
+						<span class={['wende-schatten', richtung > 0 ? 'vor' : 'zurueck']} aria-hidden="true"
+						></span>
 					{/if}
 				{/key}
 				<!-- Linke Seite: Steckbrief -->
@@ -1282,11 +1278,13 @@
 	}
 
 	/*
-	 * Umblättern: ein Blatt dreht sich über den Falz (nur Doppelseite). Es
-	 * liegt über der Seite, auf der umgeblättert wird, und zeigt Papier.
+	 * Umblättern wie bei einem echten Heft: Das Blatt hebt sich am Außenrand,
+	 * dreht sich in gut einer Sekunde über den Falz und legt sich auf die andere
+	 * Seite. Vorder- und Rückseite sind Papier; Licht wandert über das Blatt,
+	 * darunter zieht ein Schatten mit. Nur auf der Doppelseite.
 	 */
 	.buch {
-		perspective: 2200px;
+		perspective: 2400px;
 	}
 	.wende {
 		position: absolute;
@@ -1295,36 +1293,130 @@
 		bottom: 16px;
 		width: calc(50% - 16px);
 		pointer-events: none;
-		background: linear-gradient(90deg, #efe6d1, var(--papier-r) 30%, #f3ead6);
-		backface-visibility: hidden;
-		box-shadow: 0 0 30px rgb(0 0 0 / 0.18);
+		transform-style: preserve-3d;
 	}
 	.wende.vor {
 		left: 50%;
 		transform-origin: left center;
-		border-radius: 0 6px 6px 0;
-		animation: wenden-vor 0.6s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+		animation: wenden-vor 1.15s cubic-bezier(0.55, 0.06, 0.25, 1) forwards;
 	}
 	.wende.zurueck {
 		right: 50%;
 		transform-origin: right center;
+		animation: wenden-zurueck 1.15s cubic-bezier(0.55, 0.06, 0.25, 1) forwards;
+	}
+	.blatt-vorne,
+	.blatt-hinten {
+		position: absolute;
+		inset: 0;
+		backface-visibility: hidden;
+		background:
+			linear-gradient(var(--licht-winkel, 90deg), rgb(0 0 0 / 0.14), transparent 22%),
+			var(--papier-r);
+		animation: blatt-licht 1.15s ease-in-out forwards;
+	}
+	.vor .blatt-vorne {
+		--licht-winkel: 90deg;
+		border-radius: 0 6px 6px 0;
+	}
+	.vor .blatt-hinten {
+		--licht-winkel: 270deg;
+		transform: rotateY(180deg);
 		border-radius: 6px 0 0 6px;
-		animation: wenden-zurueck 0.6s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+		background-color: var(--papier-l);
+	}
+	.zurueck .blatt-vorne {
+		--licht-winkel: 270deg;
+		border-radius: 6px 0 0 6px;
+		background-color: var(--papier-l);
+	}
+	.zurueck .blatt-hinten {
+		--licht-winkel: 90deg;
+		transform: rotateY(180deg);
+		border-radius: 0 6px 6px 0;
 	}
 	@keyframes wenden-vor {
-		from {
+		0% {
 			transform: rotateY(0deg);
+			opacity: 1;
 		}
-		to {
+		12% {
+			transform: rotateY(-8deg);
+		}
+		88% {
+			opacity: 1;
+		}
+		100% {
 			transform: rotateY(-180deg);
+			opacity: 0;
 		}
 	}
 	@keyframes wenden-zurueck {
-		from {
+		0% {
 			transform: rotateY(0deg);
+			opacity: 1;
 		}
-		to {
+		12% {
+			transform: rotateY(8deg);
+		}
+		88% {
+			opacity: 1;
+		}
+		100% {
 			transform: rotateY(180deg);
+			opacity: 0;
+		}
+	}
+	/* Mitte der Drehung: das Blatt steht hoch und fängt Licht. */
+	@keyframes blatt-licht {
+		0%,
+		100% {
+			filter: brightness(1);
+		}
+		45% {
+			filter: brightness(0.86);
+		}
+		60% {
+			filter: brightness(1.06);
+		}
+	}
+	.wende-schatten {
+		position: absolute;
+		z-index: 3;
+		top: 12px;
+		bottom: 16px;
+		width: calc(50% - 16px);
+		pointer-events: none;
+		opacity: 0;
+	}
+	.wende-schatten.vor {
+		left: 50%;
+		background: linear-gradient(90deg, rgb(40 25 5 / 0.35), transparent 70%);
+		transform-origin: left center;
+		animation: schatten 1.15s ease-in-out forwards;
+	}
+	.wende-schatten.zurueck {
+		right: 50%;
+		background: linear-gradient(270deg, rgb(40 25 5 / 0.35), transparent 70%);
+		transform-origin: right center;
+		animation: schatten 1.15s ease-in-out forwards;
+	}
+	@keyframes schatten {
+		0% {
+			opacity: 0;
+			scale: 1 1;
+		}
+		35% {
+			opacity: 1;
+			scale: 0.6 1;
+		}
+		70% {
+			opacity: 0.5;
+			scale: 0.2 1;
+		}
+		100% {
+			opacity: 0;
+			scale: 0 1;
 		}
 	}
 
@@ -1350,62 +1442,6 @@
 	}
 	.stimmung.sommer {
 		--hauch: rgb(255 214 110 / 0.16);
-	}
-	.stimmung span {
-		position: absolute;
-		top: -20px;
-		left: var(--x);
-		width: 12px;
-		height: 12px;
-		opacity: 0;
-		/* Einmal herab beim Öffnen oder Wechsel der Jahreszeit, dann Ruhe (keine Endlos-Animation). */
-		animation: treiben var(--d) linear var(--v) 1 both;
-	}
-	.herbst span {
-		border-radius: 0 70% 0 70%;
-		background: #d0752b;
-	}
-	.herbst span:nth-child(3n) {
-		background: #e3a83a;
-	}
-	.winter span {
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: #fff;
-		box-shadow: 0 0 6px rgb(255 255 255 / 0.8);
-	}
-	.fruehling span {
-		width: 9px;
-		height: 9px;
-		border-radius: 60% 0 60% 0;
-		background: #f6c9d6;
-	}
-	.sommer span {
-		width: 5px;
-		height: 5px;
-		border-radius: 50%;
-		background: #fff3b0;
-		box-shadow: 0 0 8px 2px rgb(255 236 150 / 0.7);
-	}
-	@keyframes treiben {
-		0% {
-			opacity: 0;
-			transform: translate(0, 0) rotate(0deg);
-		}
-		10% {
-			opacity: 0.85;
-		}
-		50% {
-			transform: translate(40px, 50vh) rotate(180deg);
-		}
-		90% {
-			opacity: 0.7;
-		}
-		100% {
-			opacity: 0;
-			transform: translate(-10px, 100vh) rotate(360deg);
-		}
 	}
 
 	/* Am Handy: Steckbrief über dem Blatt, zwei Aufnäher je Reihe. */
@@ -1502,7 +1538,8 @@
 		.stift,
 		.deko,
 		.baendchen,
-		.wende {
+		.wende,
+		.wende-schatten {
 			display: none;
 		}
 		.erinnerungen ul {
@@ -1537,8 +1574,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.wende,
-		.stimmung span {
+		.wende {
 			display: none;
 		}
 		.plaetze,
