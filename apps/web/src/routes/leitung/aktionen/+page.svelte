@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
@@ -426,23 +427,34 @@
 							{/each}
 						</div>
 						{#if gruppen.length > 1}
-							<label class="gruppe-wahl">
-								<span class="unsichtbar">Gruppe</span>
-								<select bind:value={gruppeFilter}>
-									<option value="">Alle Gruppen</option>
-									{#each gruppen as g (g)}<option value={g}>{gruppenMarke(g)}</option>{/each}
-								</select>
-							</label>
+							<div class="gruppe-wahl">
+								<Klappwahl
+									aria-label="Gruppe"
+									wert={gruppeFilter}
+									icon="users"
+									an={gruppeFilter !== ''}
+									optionen={[
+										{ wert: '', text: 'Alle Gruppen' },
+										...gruppen.map((g) => ({ wert: g as string, text: gruppenMarke(g) }))
+									]}
+									onwahl={(w) => (gruppeFilter = w as typeof gruppeFilter)}
+								/>
+							</div>
 						{/if}
 						{#if liste.length > 1}
-							<label class="gruppe-wahl">
-								<span class="unsichtbar">Sortieren</span>
-								<select bind:value={sortierung}>
-									<option value="anmeldung">Nach Anmeldung</option>
-									<option value="gruppe">Nach Gruppe</option>
-									<option value="name">Nach Name</option>
-								</select>
-							</label>
+							<div class="gruppe-wahl">
+								<Klappwahl
+									aria-label="Sortieren"
+									wert={sortierung}
+									icon="arrow-up-down"
+									optionen={[
+										{ wert: 'anmeldung', text: 'Nach Anmeldung' },
+										{ wert: 'gruppe', text: 'Nach Gruppe' },
+										{ wert: 'name', text: 'Nach Name' }
+									]}
+									onwahl={(w) => (sortierung = w as typeof sortierung)}
+								/>
+							</div>
 						{/if}
 					</div>
 					<p class="unsichtbar" aria-live="polite">
@@ -610,13 +622,21 @@
 					oninput={() => (namenSeite = 0)}
 				/>
 			</div>
-			<label class="gruppe-wahl">
-				<span class="unsichtbar">Allergen</span>
-				<select bind:value={namenAllergen} onchange={() => (namenSeite = 0)}>
-					<option value="">Alle Allergene</option>
-					{#each allergieZeilen as z (z.id)}<option value={z.id}>{z.id} · {z.name}</option>{/each}
-				</select>
-			</label>
+			<div class="gruppe-wahl">
+				<Klappwahl
+					aria-label="Allergen"
+					wert={namenAllergen}
+					an={namenAllergen !== ''}
+					optionen={[
+						{ wert: '', text: 'Alle Allergene' },
+						...allergieZeilen.map((z) => ({ wert: z.id, text: `${z.id} · ${z.name}` }))
+					]}
+					onwahl={(w) => {
+						namenAllergen = w;
+						namenSeite = 0;
+					}}
+				/>
+			</div>
 		</div>
 		{#if namenGruppen.length === 0}
 			<p class="leise keine">Niemand passt.</p>
@@ -981,20 +1001,9 @@
 		.gruppe-wahl {
 			flex: 1 1 8em;
 		}
-		.gruppe-wahl select {
+		.gruppe-wahl :global(.klapp) {
 			width: 100%;
 		}
-	}
-	.gruppe-wahl select {
-		min-height: 40px;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-size: var(--text-klein);
-		font-weight: 700;
 	}
 	.suche {
 		display: flex;

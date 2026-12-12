@@ -9,6 +9,7 @@
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
@@ -353,18 +354,16 @@
 	{#if filterOptionen.length > 2}
 		<div class="von">
 			<label for="k-von">Termine von</label>
-			<select
+			<Klappwahl
 				id="k-von"
-				value={wirksam}
-				onchange={(e) => {
-					filter = e.currentTarget.value as Filter;
+				wert={wirksam}
+				icon="calendar-days"
+				optionen={filterOptionen.map((o) => ({ wert: o.id, text: o.label }))}
+				onwahl={(w) => {
+					filter = w as Filter;
 					gezeigt = TAGE_SCHRITT;
 				}}
-			>
-				{#each filterOptionen as o (o.id)}
-					<option value={o.id}>{o.label}</option>
-				{/each}
-			</select>
+			/>
 		</div>
 	{/if}
 </div>
@@ -512,17 +511,6 @@
 		font-size: 14px;
 		font-weight: 700;
 		color: var(--text-leise);
-	}
-	.von select {
-		font: inherit;
-		font-weight: 700;
-		min-height: 44px;
-		max-width: 100%;
-		padding: 0 var(--abstand-3);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
 	}
 	.listen-spalte {
 		min-width: 0;

@@ -8,7 +8,8 @@ import {
 	glockeOeffnen,
 	kontoWechseln,
 	test,
-	zurStartseite
+	zurStartseite,
+	waehle
 } from '../lib/e2e-hilfen';
 
 /*
@@ -131,10 +132,10 @@ test('Filter: „Ungelesen“ und die Art schränken ein', async ({ page }) => {
 	await expect(lager).toBeVisible();
 	await expect(minisplan).toBeVisible();
 
-	await panel.getByLabel('Art').selectOption({ label: 'Termine & Aktionen' });
+	await waehle(panel.getByLabel('Art'), 'Termine & Aktionen');
 	await expect(lager).toBeVisible();
 	await expect(minisplan).toHaveCount(0);
-	await panel.getByLabel('Art').selectOption({ label: 'Alle Arten' });
+	await waehle(panel.getByLabel('Art'), 'Alle Arten');
 	await expect(minisplan).toBeVisible();
 
 	// Den Lager-Eintrag lesen (öffnet die Aktivitäten), dann nur Ungelesene.

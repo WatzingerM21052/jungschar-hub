@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -137,19 +138,32 @@
 			oninput={() => (seite = 0)}
 		/>
 	</label>
-	<label class="auswahl">
-		<span>Zeigen</span>
-		<select bind:value={filter} onchange={() => (seite = 0)}>
-			{#each filterOptionen as f (f)}<option value={f}>{FILTER_TEXT[f]}</option>{/each}
-		</select>
-	</label>
-	<label class="auswahl">
-		<span>Sortieren</span>
-		<select bind:value={sortierung} onchange={() => (seite = 0)}>
-			{#each Object.entries(SORTIERUNG_TEXT) as [id, text] (id)}<option value={id}>{text}</option
-				>{/each}
-		</select>
-	</label>
+	<div class="auswahl">
+		<span aria-hidden="true">Zeigen</span>
+		<Klappwahl
+			aria-label="Zeigen"
+			wert={filter}
+			an={filter !== filterOptionen[0]}
+			optionen={filterOptionen.map((f) => ({ wert: f, text: FILTER_TEXT[f] }))}
+			onwahl={(w) => {
+				filter = w as typeof filter;
+				seite = 0;
+			}}
+		/>
+	</div>
+	<div class="auswahl">
+		<span aria-hidden="true">Sortieren</span>
+		<Klappwahl
+			aria-label="Sortieren"
+			wert={sortierung}
+			icon="arrow-up-down"
+			optionen={Object.entries(SORTIERUNG_TEXT).map(([id, text]) => ({ wert: id, text }))}
+			onwahl={(w) => {
+				sortierung = w as typeof sortierung;
+				seite = 0;
+			}}
+		/>
+	</div>
 </div>
 {#if gefiltert && treffer.length}
 	<p class="anzahl" role="status">
@@ -315,17 +329,6 @@
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
-	}
-	.auswahl select {
-		min-height: 44px;
-		padding: 0 var(--abstand-3);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-size: var(--text-klein);
-		font-weight: 500;
 	}
 	@media (max-width: 559px) {
 		.auswahl {

@@ -9,7 +9,8 @@ import {
 	kontoWechseln,
 	test,
 	ueberMehr,
-	zumStammblatt
+	zumStammblatt,
+	waehle
 } from '../lib/e2e-hilfen';
 
 /*
@@ -126,12 +127,12 @@ test('Kalender: „Meine Kinder“ zeigt nur Termine der Füchse (Kette 5)', asy
 	// „Alle“: auch Minis (bis 13.12. für jeden Stichtag vorhanden).
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();
 
-	await von.selectOption({ label: 'Meine Kinder' });
+	await waehle(von, 'Meine Kinder');
 	await expect(page.locator('.tage li.zeile.gruppe-minis')).toHaveCount(0);
 	await expect(page.locator('.tage li.zeile.gruppe-fuechse').first()).toBeVisible();
 	expect(new Set(await gruppen())).toEqual(new Set(['gruppe-fuechse']));
 
-	await von.selectOption({ label: 'Alle' });
+	await waehle(von, 'Alle');
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();
 });
 

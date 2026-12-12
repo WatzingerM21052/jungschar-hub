@@ -1086,6 +1086,8 @@
 	/* Kleines Band in der Jahresfarbe, wie das Lesezeichen am Rand. */
 	.mehr-jahre {
 		--klapp-feld: rgb(255 252 244 / 0.7);
+		--klapp-rahmen: transparent;
+		--klapp-hoehe: 40px;
 		--klapp-rand: rgb(120 90 40 / 0.18);
 		--klapp-tinte: var(--tinte);
 		--klapp-liste: #fffdf6;

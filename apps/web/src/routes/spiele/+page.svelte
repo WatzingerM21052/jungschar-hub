@@ -13,6 +13,7 @@
 	import SpielFormular from '#lib/components/spiele/SpielFormular.svelte';
 	import SpielMenue from '#lib/components/spiele/SpielMenue.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { filterSpiele, sortiereSpiele, type SpielSortierung } from '#lib/demo/spiele.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
@@ -142,14 +143,21 @@
 	</label>
 	<!-- Rework P11 (Review B2): kompakte Felder in einer Zeile, die umbricht. Alter und Dauer frei (User 30.11.), dazu das Sortier-Menü. -->
 	<div class="auswahl">
-		<label>
-			<span>Ort</span>
-			<select bind:value={ort}>
-				<option value="alle">Überall</option>
-				<option value="drinnen">Drinnen</option>
-				<option value="draussen">Draußen</option>
-			</select>
-		</label>
+		<div class="wahl">
+			<span aria-hidden="true">Ort</span>
+			<Klappwahl
+				aria-label="Ort"
+				wert={ort}
+				icon="map-pin"
+				an={ort !== 'alle'}
+				optionen={[
+					{ wert: 'alle', text: 'Überall' },
+					{ wert: 'drinnen', text: 'Drinnen' },
+					{ wert: 'draussen', text: 'Draußen' }
+				]}
+				onwahl={(w) => (ort = w as typeof ort)}
+			/>
+		</div>
 		<label class="zahl">
 			<span>Alter</span>
 			<input
@@ -545,7 +553,8 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2) var(--abstand-4);
 	}
-	.auswahl label {
+	.auswahl label,
+	.auswahl .wahl {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
@@ -553,7 +562,6 @@
 		font-weight: 700;
 		color: var(--text-leise);
 	}
-	.auswahl select,
 	.auswahl input {
 		font: inherit;
 		font-weight: 700;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from './Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
@@ -212,15 +213,18 @@
 			>
 		</div>
 		{#if arten.length > 1}
-			<label class="art">
-				<span class="vorlesen">Art</span>
-				<select bind:value={artWahl}>
-					<option value="">Alle Arten</option>
-					{#each arten as a (a)}
-						<option value={a}>{artText[a]}</option>
-					{/each}
-				</select>
-			</label>
+			<div class="art">
+				<Klappwahl
+					aria-label="Art"
+					wert={artWahl}
+					an={artWahl !== ''}
+					optionen={[
+						{ wert: '', text: 'Alle Arten' },
+						...arten.map((a) => ({ wert: a as string, text: artText[a] }))
+					]}
+					onwahl={(w) => (artWahl = w as typeof artWahl)}
+				/>
+			</div>
 		{/if}
 	</div>
 	{#if sichtbar.length === 0}
@@ -471,21 +475,6 @@
 	}
 	.art {
 		margin-left: auto;
-	}
-	select {
-		min-height: 44px;
-		max-width: 100%;
-		padding: 0 var(--abstand-2);
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-size: 14px;
-	}
-	select:focus-visible {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
 	}
 
 	.leer {

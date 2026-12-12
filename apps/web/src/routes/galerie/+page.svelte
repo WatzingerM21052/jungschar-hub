@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { asset, resolve } from '$app/paths';
@@ -98,17 +99,16 @@
 			>
 		{/each}
 		{#if aeltere.length > 0}
-			<label class="aeltere">
-				<span class="unsichtbar">Älteres Jahr wählen</span>
-				<select
-					class={{ an: aeltere.some((j) => j.jahr === jahr) }}
-					value={aeltere.some((j) => j.jahr === jahr) ? jahr : ''}
-					onchange={(e) => (gewaehlt = e.currentTarget.value || gewaehlt)}
-				>
-					<option value="">Älter …</option>
-					{#each aeltere as j (j.jahr)}<option value={j.jahr}>{j.jahr}</option>{/each}
-				</select>
-			</label>
+			<div class="aeltere">
+				<Klappwahl
+					aria-label="Älteres Jahr wählen"
+					wert={aeltere.some((j) => j.jahr === jahr) ? jahr : ''}
+					an={aeltere.some((j) => j.jahr === jahr)}
+					platzhalter="Älter …"
+					optionen={aeltere.map((j) => ({ wert: j.jahr, text: j.jahr }))}
+					onwahl={(w) => (gewaehlt = w)}
+				/>
+			</div>
 		{/if}
 		<span class="zaehlung">{imJahr.length} {imJahr.length === 1 ? 'Album' : 'Alben'} in {jahr}</span
 		>
@@ -175,8 +175,7 @@
 		padding-bottom: var(--abstand-3);
 		border-bottom: 1px solid var(--farbe-linie);
 	}
-	.jahr-knopf,
-	.aeltere select {
+	.jahr-knopf {
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border: 1px solid transparent;
@@ -190,21 +189,18 @@
 			background-color 0.15s,
 			color 0.15s;
 	}
-	.jahr-knopf:hover,
-	.aeltere select:hover {
+	.jahr-knopf:hover {
 		background: var(--flaeche-zart);
 	}
-	.jahr-knopf.an,
-	.aeltere select.an {
+	.jahr-knopf.an {
 		background: var(--navigation);
 		color: #fff;
 	}
-	.aeltere select {
-		border-color: var(--farbe-linie);
-		background: var(--flaeche);
+	/* „Älter …“ als Klappwahl; gewählt wie ein aktiver Jahresknopf. */
+	.aeltere {
+		--klapp-an: var(--navigation);
 	}
-	.jahr-knopf:focus-visible,
-	.aeltere select:focus-visible {
+	.jahr-knopf:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}

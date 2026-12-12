@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { allergene } from '#lib/allergene.ts';
@@ -176,7 +177,7 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		const protokollVorher = demo.protokoll.length;
 		await herbstausflug();
 		const wichtel = liste.filter((k) => k.gruppe === 'Wichtel').length;
-		await page.getByRole('combobox', { name: 'Gruppe' }).selectOptions('Wichtel');
+		await waehle(page.getByRole('combobox', { name: 'Gruppe' }), /Wichtel/);
 		await expect.poll(() => zeilen().length).toBe(Math.min(wichtel, 20));
 		await page.getByRole('button', { name: /^Warteliste / }).click();
 		await expect
@@ -191,7 +192,7 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		const d = page.getByRole('dialog', { name: 'Namen für die Küche' });
 		await expect.element(d).toBeVisible();
 		expect(demo.protokoll.length).toBe(protokollVorher + 1);
-		await d.getByRole('combobox', { name: 'Allergen' }).selectOptions('A');
+		await waehle(d.getByRole('combobox', { name: 'Allergen' }), /^A · /);
 		expect(document.querySelectorAll('dialog[open] .namen-gruppen > li')).toHaveLength(1);
 		await d.getByLabelText('Namen durchsuchen').fill('gibt es nicht');
 		await expect.element(d.getByText('Niemand passt.')).toBeVisible();
@@ -204,11 +205,11 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		// Standard: Reihenfolge der Anmeldung.
 		expect(namenText()[0]).toContain(liste[0].vorname);
 		const sortierung = page.getByRole('combobox', { name: 'Sortieren' });
-		await sortierung.selectOptions('Nach Gruppe');
+		await waehle(sortierung, 'Nach Gruppe');
 		await expect
 			.poll(gruppenText)
 			.toEqual([...gruppenText()].sort((a, b) => a.localeCompare(b, 'de')));
-		await sortierung.selectOptions('Nach Name');
+		await waehle(sortierung, 'Nach Name');
 		await expect.poll(namenText).toEqual([...namenText()].sort((a, b) => a.localeCompare(b, 'de')));
 		expect(zeilen()).toHaveLength(liste.length);
 	});

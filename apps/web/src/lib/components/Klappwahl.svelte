@@ -20,6 +20,11 @@
 	 * Gesperrte Einträge sind grau und nennen kurz den Grund; wer sie trotzdem
 	 * wählt, bekommt `onaus` statt einer Wahl.
 	 *
+	 * Zwei Arten: `filter` (Pille in Filterleisten, Standard) und `feld`
+	 * (volle Breite wie ein Eingabefeld, für Formulare). Weitere Attribute wie
+	 * `id` (für `<label for>`), `aria-describedby` oder `aria-invalid` gehen an
+	 * den Knopf; mit sichtbarem Label ist `aria-label` nicht nötig.
+	 *
 	 * Die Liste liegt als `popover="manual"` in der obersten Ebene, so schneidet
 	 * sie kein Rahmen ab; sie wandert beim Scrollen mit und klappt nach oben,
 	 * wenn unten kein Platz ist. Farben über Variablen des Elternblocks
@@ -34,7 +39,9 @@
 		'aria-label': ariaLabel,
 		onwahl,
 		onaus,
-		platzhalter = ''
+		platzhalter = '',
+		art = 'filter',
+		...rest
 	}: {
 		wert: string;
 		optionen: readonly KlappOption[];
@@ -43,7 +50,12 @@
 		an?: boolean;
 		/** Ganz gesperrt: grau, ein Tipp ruft `onaus` ohne Option. */
 		gesperrt?: boolean;
-		'aria-label': string;
+		'aria-label'?: string;
+		/** `filter`: Pille in Filterleisten; `feld`: volle Breite wie ein Eingabefeld. */
+		art?: 'filter' | 'feld';
+		id?: string;
+		'aria-describedby'?: string;
+		'aria-invalid'?: boolean | 'true' | 'false';
 		onwahl: (wert: string) => void;
 		onaus?: (option: KlappOption | null, wo: HTMLElement) => void;
 		/** Steht im Knopf, solange keine Option gewählt ist (z. B. „+12 Jahre“). */
@@ -51,6 +63,12 @@
 	} = $props();
 
 	const uid = $props.id();
+	const knopfId = $derived(rest.id ?? `${uid}-knopf`);
+	// Name der Liste: eigenes aria-label, sonst der Text des sichtbaren Labels.
+	let labelText = $state('');
+	$effect(() => {
+		if (!ariaLabel && knopf) labelText = knopf.labels?.[0]?.textContent?.trim() ?? '';
+	});
 	const listeId = `klapp-${uid}`;
 	const optionId = (i: number) => `${listeId}-${i}`;
 
@@ -180,7 +198,10 @@
 <button
 	bind:this={knopf}
 	type="button"
+	{...rest}
+	id={knopfId}
 	class="klapp"
+	class:feld={art === 'feld'}
 	class:an
 	class:gesperrt
 	role="combobox"
@@ -208,7 +229,7 @@
 	class:sichtbar={offen}
 	popover="manual"
 	role="listbox"
-	aria-label={ariaLabel}
+	aria-label={ariaLabel || (offen && labelText) || undefined}
 	style:left="{lage.links}px"
 	style:width="{lage.breite}px"
 	style:top={oben ? 'auto' : `${lage.oben}px`}
@@ -228,7 +249,11 @@
 			aria-disabled={o.aus || undefined}
 			onpointerdown={(e) => e.preventDefault()}
 			onpointermove={() => (aktiv = i)}
-			onclick={() => waehlen(i)}
+			onclick={(e) => {
+				// Steht die Klappwahl in einem <label>, würde der Klick sonst den Knopf erneut auslösen.
+				e.preventDefault();
+				waehlen(i);
+			}}
 			onkeydown={() => {}}
 		>
 			<span>{o.text}</span>
@@ -246,9 +271,11 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		min-height: 40px;
+		min-height: var(--klapp-hoehe, 44px);
 		padding: 0 12px;
 		border: 0;
+		/* Feiner Rahmen wie bei den Feldern daneben; der Pass schaltet ihn ab. */
+		box-shadow: inset 0 0 0 1.5px var(--klapp-rahmen, var(--farbe-linie));
 		border-radius: var(--radius-pille);
 		background: var(--klapp-feld, var(--flaeche));
 		color: var(--klapp-tinte, var(--text));
@@ -259,6 +286,38 @@
 		cursor: pointer;
 		transition: background-color 0.15s;
 	}
+	/* Formularfeld: volle Breite, Rahmen und Schrift wie die Eingabefelder. */
+	.klapp.feld {
+		box-shadow: none;
+		display: flex;
+		width: 100%;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font-size: inherit;
+		font-weight: 400;
+		text-align: left;
+		white-space: normal;
+		transition: border-color 0.2s ease;
+	}
+	.klapp.feld .wert {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.klapp.feld:hover {
+		background: var(--flaeche);
+		border-color: var(--text-leise);
+	}
+	.klapp.feld[aria-invalid='true'] {
+		border-color: var(--warnung);
+	}
+	.klapp.feld:focus-visible {
+		outline-offset: 1px;
+	}
 	.klapp > :global(svg:first-child) {
 		color: var(--klapp-leise, var(--text-leise));
 	}
@@ -266,6 +325,7 @@
 		background: var(--klapp-hover, var(--akzent-hell));
 	}
 	.klapp.an {
+		box-shadow: none;
 		background: var(--klapp-an, var(--akzent));
 		color: var(--klapp-an-text, #fff);
 	}
