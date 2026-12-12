@@ -232,7 +232,7 @@ describe('Themes: Liste und Dateien passen zusammen', () => {
 		expect(startJs).toContain("m = 'tageszeit'");
 		expect(startJs).toContain("(m === 'tageszeit' && nachts)");
 		expect(startJs).toContain('h >= 21 || h < 5');
-		expect(startJs).toContain("localStorage.getItem('jh.feste-zeit')");
+		expect(startJs).toContain("sessionStorage.getItem('jh.feste-zeit')");
 		expect(startJs).toContain('(prefers-color-scheme: dark)');
 		expect(startJs).toContain("el.setAttribute('data-modus', 'dunkel')");
 	});

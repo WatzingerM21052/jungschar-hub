@@ -81,7 +81,11 @@ let geraetDunkel = $state(false);
 export function dunkel(): boolean {
 	return istDunkel(gewaehlt, geraetDunkel, jetztNacht);
 }
-let jetztNacht = $state(false);
+/*
+ * Gleich beim Laden aus der Uhr, nicht erst über `modusAmDokument`: Sonst ist
+ * `dunkel()` bis dahin falsch und der Himmel zeigt nachts die helle Fassung.
+ */
+let jetztNacht = $state(uhrTageszeit() === 'nacht');
 
 /**
  * Schreibt die Wahl an das <html> (nur bei Dunkel ein Attribut, Hell bleibt

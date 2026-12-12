@@ -17,7 +17,7 @@
 	/*
 	 * Tageszeit überall (12.12.): Himmel, Kulissen und Darstellung zu jeder
 	 * Tageszeit auf den echten Seiten prüfen. Die Wahl gilt für die ganze App
-	 * auf diesem Gerät, bis sie hier zurückgestellt wird. Nur im Testbetrieb.
+	 * nur in diesem Tab, bis er geschlossen oder hier zurückgestellt wird. Nur im Testbetrieb.
 	 */
 	const ZEIT_NAME: Record<Tageszeit, string> = {
 		morgen: 'Morgen (5–9 Uhr)',
@@ -43,7 +43,7 @@
 <SeitenKopf
 	titel="Tageszeit durchschauen"
 	ueber="Vergleich"
-	untertitel="Tageszeit und Darstellung festhalten, dann durch die Seiten klicken. Gilt auf diesem Gerät, bis hier wieder „Echte Uhr“ steht."
+	untertitel="Tageszeit und Darstellung festhalten, dann durch die Seiten klicken. Gilt nur in diesem Tab, bis er geschlossen wird oder hier wieder „Echte Uhr“ steht."
 />
 
 <section class="karte">
