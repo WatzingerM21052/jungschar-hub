@@ -13,6 +13,15 @@ import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
 import { page as appSeite } from '$app/state';
 
 /*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
+
+/*
  * Glocke (Rework P5, Spez. §2–§3): Knopf mit Punkt, am PC ein nicht-modales
  * Panel (`role="dialog"`), am Handy ein Bottom Sheet (`<dialog>`). Mechanik
  * wie das Profilmenü (P4) samt Review-Lehren.

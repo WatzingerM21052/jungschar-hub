@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -11,6 +11,15 @@ import { demoStichtag } from '#lib/demo/termine.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
 import Seite from './+page.svelte';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 /*
  * Rework P10 (Brief §9.3): kompakte Anmeldeliste mit Suche und Personendetails.

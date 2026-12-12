@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { wochenEnde } from '../minis/dienstwochen';
 import { alleGottesdienste, jetztLokal } from './minisAktionen.svelte';
 import { gewandSetzen } from './minisGewand.svelte';
@@ -11,6 +11,15 @@ import {
 	wiederherstellen
 } from './verwaltungAktionen.svelte';
 import { demo, demoZuruecksetzen, kennungenFuerKind } from './zustand.svelte';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 /*
  * Review Block 4 W1: Löschrecht geht vor Archiv. „Kind löschen“ (auch eine

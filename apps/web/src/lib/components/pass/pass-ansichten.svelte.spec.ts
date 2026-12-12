@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
@@ -13,6 +13,15 @@ import PassTuch from './PassTuch.svelte';
 import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 import { passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 /*
  * Pass-Rework 12.12.: Heft (Standard), Aufnähertuch und Album. Ältestes

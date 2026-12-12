@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
@@ -6,6 +6,15 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { demo, demoZuruecksetzen, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
 import NeuigkeitenListe from './NeuigkeitenListe.svelte';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 // Gewählte Kartenform steht im localStorage: nach jedem Test zurück auf Standard.
 afterEach(() => designsZuruecksetzen());
