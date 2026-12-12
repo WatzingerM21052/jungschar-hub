@@ -52,7 +52,19 @@
 	const WOLKEN = [wolke(140, 210, 260), wolke(980, 120, 320), wolke(1160, 330, 200)].join('');
 </script>
 
-<div class="seitenhimmel" aria-hidden="true">
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
+	import { seitenhimmelStil } from '#lib/landschaft/seitenhimmel.ts';
+	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
+	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+
+	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
+	const stil = $derived(seitenhimmelStil(zeit, dunkel()));
+</script>
+
+<div class="seitenhimmel" style={stil} aria-hidden="true">
 	<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice">
 		<defs>
 			<radialGradient id="sh-schein">
@@ -96,13 +108,6 @@
 			var(--sh-unten) 100%
 		);
 		transition: background 2s ease;
-		/* Tag (Vormittag) als Grundlage. */
-		--sh-oben: #a9d4ee;
-		--sh-mitte: #d2e9f5;
-		--sh-unten: #eef7fa;
-		--sh-gestirn: #fff2c4;
-		--sh-x: 220px;
-		--sh-y: 120px;
 	}
 	/* Muster des Themes (z. B. Kartenraster) liegt weiter über dem Himmel. */
 	.seitenhimmel::after {
@@ -114,49 +119,6 @@
 		background-repeat: var(--muster-wiederholung);
 		background-position: var(--muster-position);
 	}
-	:global(:root[data-tageszeit='morgen']) .seitenhimmel {
-		--sh-oben: #f2c2ab;
-		--sh-mitte: #fadccd;
-		--sh-unten: #fdf2ea;
-		--sh-gestirn: #ffd7b0;
-		--sh-x: 160px;
-		--sh-y: 330px;
-	}
-	:global(:root[data-tageszeit='nachmittag']) .seitenhimmel {
-		--sh-oben: #b3d6ec;
-		--sh-mitte: #e8ebd8;
-		--sh-unten: #fbf3e0;
-		--sh-gestirn: #ffe6a6;
-		--sh-x: 1260px;
-		--sh-y: 150px;
-	}
-	:global(:root[data-tageszeit='abend']) .seitenhimmel {
-		--sh-oben: #e5a389;
-		--sh-mitte: #f2c8b2;
-		--sh-unten: #fbe7dc;
-		--sh-gestirn: #ffc48e;
-		--sh-x: 1290px;
-		--sh-y: 330px;
-	}
-	/* Nacht im hellen Modus: mondheller Himmel, dunkle Schrift bleibt lesbar. */
-	:global(:root[data-tageszeit='nacht']) .seitenhimmel {
-		--sh-oben: #9fb2dc;
-		--sh-mitte: #c6d1ec;
-		--sh-unten: #e7ebf6;
-		--sh-gestirn: #fbf6e6;
-		--sh-x: 1250px;
-		--sh-y: 120px;
-	}
-	/* Dunkel: echte Nacht, die unten in den Seitengrund übergeht. */
-	:global(:root[data-modus='dunkel']) .seitenhimmel {
-		--sh-oben: #0a1530;
-		--sh-mitte: color-mix(in oklab, #152a4e 70%, var(--hintergrund));
-		--sh-unten: var(--hintergrund);
-		--sh-gestirn: #fbf3d8;
-		--sh-x: 1250px;
-		--sh-y: 120px;
-	}
-
 	svg {
 		position: absolute;
 		inset: 0;
@@ -169,8 +131,8 @@
 		transition: opacity 2s ease;
 	}
 	:global(:root[data-tageszeit='abend']) .wolken {
-		fill: #fde3d3;
-		opacity: 0.6;
+		fill: #fff6ef;
+		opacity: 0.85;
 	}
 	.nacht {
 		opacity: 0;
@@ -205,6 +167,12 @@
 	.gestirn {
 		transform: translate(var(--sh-x), var(--sh-y));
 		transition: transform 2s ease;
+	}
+	/* Am Handy zeigt der Ausschnitt nur die Mitte der Szene. */
+	@media (max-width: 700px) {
+		.gestirn {
+			transform: translate(var(--sh-x-handy), var(--sh-y));
+		}
 	}
 	.scheibe {
 		fill: var(--sh-gestirn);

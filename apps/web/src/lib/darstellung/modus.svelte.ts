@@ -12,7 +12,7 @@
 
 export const MODI = ['tageszeit', 'hell', 'dunkel', 'geraet'] as const;
 export type Modus = (typeof MODI)[number];
-export const STANDARD_MODUS: Modus = 'geraet';
+export const STANDARD_MODUS: Modus = 'tageszeit';
 export const MODUS_SCHLUESSEL = 'jh.modus';
 
 export const MODUS_NAME: Record<Modus, string> = {
@@ -63,7 +63,7 @@ export function modusZuruecksetzen(): void {
 	}
 }
 
-import { uhrTageszeit } from './entwurf.svelte.ts';
+import { uhrTageszeit } from './uhr.svelte.ts';
 
 const DUNKLES_GERAET = '(prefers-color-scheme: dark)';
 

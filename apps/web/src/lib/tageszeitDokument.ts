@@ -1,5 +1,5 @@
 import { TAGESZEITEN, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
-import { festeZeit } from '#lib/darstellung/entwurf.svelte.ts';
+import { festeZeit } from '#lib/darstellung/uhr.svelte.ts';
 
 /**
  * Dunkel (Runde 7.12.): Im dunklen Modus zeigen alle Landschaften und Szenen

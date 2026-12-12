@@ -8,20 +8,37 @@ import {
 	modusSetzen,
 	modusZuruecksetzen
 } from './modus.svelte.ts';
+import { festeZeitSetzen } from './uhr.svelte.ts';
 
-/* Hell/Dunkel (7.12., #41): eigener Schalter, Standard ist „Wie das Gerät“. */
+/* Hell/Dunkel (7.12., #41): eigener Schalter, Standard seit 12.12. „Nach Tageszeit“. */
 describe('Hell/Dunkel', () => {
 	afterEach(() => {
 		modusZuruecksetzen();
 		vi.unstubAllGlobals();
 	});
 
-	it('Standard ist „Wie das Gerät“, ohne Eintrag im Speicher', () => {
-		expect(modus()).toBe('geraet');
-		modusSetzen('hell');
-		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBe('hell');
+	it('Standard ist „Nach Tageszeit“, ohne Eintrag im Speicher', () => {
+		expect(modus()).toBe('tageszeit');
 		modusSetzen('geraet');
+		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBe('geraet');
+		modusSetzen('tageszeit');
 		expect(localStorage.getItem(MODUS_SCHLUESSEL)).toBeNull();
+	});
+
+	it('„Nach Tageszeit“ ist nur nachts dunkel, egal was das Gerät sagt', () => {
+		expect(istDunkel('tageszeit', true, false)).toBe(false);
+		expect(istDunkel('tageszeit', false, true)).toBe(true);
+	});
+
+	it('„Nach Tageszeit“ mit fester Nacht setzt data-modus', () => {
+		festeZeitSetzen('nacht');
+		const el = document.createElement('div');
+		modusAmDokument('tageszeit', el)();
+		expect(el.dataset.modus).toBe('dunkel');
+		festeZeitSetzen('vormittag');
+		modusAmDokument('tageszeit', el)();
+		expect(el.hasAttribute('data-modus')).toBe(false);
+		festeZeitSetzen(null);
 	});
 
 	it('„Wie das Gerät“ folgt dem Gerät', () => {

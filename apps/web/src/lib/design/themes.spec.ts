@@ -228,7 +228,11 @@ describe('Themes: Liste und Dateien passen zusammen', () => {
 	it('theme-start.js setzt Dunkel wie modus.svelte.ts', () => {
 		expect(startJs).toContain("localStorage.getItem('jh.modus')");
 		expect(startJs).toContain("m === 'dunkel'");
-		expect(startJs).toContain("m !== 'hell'");
+		// Standard „Nach Tageszeit“ (12.12.): unbekannt → tageszeit, nachts 21–5 Uhr dunkel.
+		expect(startJs).toContain("m = 'tageszeit'");
+		expect(startJs).toContain("(m === 'tageszeit' && nachts)");
+		expect(startJs).toContain('h >= 21 || h < 5');
+		expect(startJs).toContain("localStorage.getItem('jh.feste-zeit')");
 		expect(startJs).toContain('(prefers-color-scheme: dark)');
 		expect(startJs).toContain("el.setAttribute('data-modus', 'dunkel')");
 	});

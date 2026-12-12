@@ -2,13 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import Schalter from '#lib/components/Schalter.svelte';
-	import {
-		entwurfNeu,
-		entwurfSetzen,
-		festeZeit,
-		festeZeitSetzen
-	} from '#lib/darstellung/entwurf.svelte.ts';
+	import { festeZeit, festeZeitSetzen } from '#lib/darstellung/uhr.svelte.ts';
 	import {
 		MODI,
 		MODUS_NAME,
@@ -21,9 +15,9 @@
 	import { TAGESZEITEN, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
-	 * Entwurf „Tageszeit überall“ (12.12.): Alt und Neu auf den echten Seiten
-	 * vergleichen. Die Wahl gilt für die ganze App auf diesem Gerät, bis sie
-	 * hier zurückgestellt wird. Nur im Testbetrieb.
+	 * Tageszeit überall (12.12.): Himmel, Kulissen und Darstellung zu jeder
+	 * Tageszeit auf den echten Seiten prüfen. Die Wahl gilt für die ganze App
+	 * auf diesem Gerät, bis sie hier zurückgestellt wird. Nur im Testbetrieb.
 	 */
 	const ZEIT_NAME: Record<Tageszeit, string> = {
 		morgen: 'Morgen (5–9 Uhr)',
@@ -34,9 +28,6 @@
 	};
 	// Feste Zeit und Modus wirken schon vor dem ersten Bild (theme-start.js): neu laden.
 	const neuLaden = () => location.reload();
-
-	let neu = $state(entwurfNeu());
-	$effect(() => entwurfSetzen(neu));
 
 	const SEITEN = [
 		{ pfad: '/', text: 'Startseite' },
@@ -50,18 +41,12 @@
 </script>
 
 <SeitenKopf
-	titel="Entwurf: Tageszeit überall"
+	titel="Tageszeit durchschauen"
 	ueber="Vergleich"
-	untertitel="Himmel über die ganze Seite, echte Nacht, Dorf ohne Graufilter. Einstellen, dann durch die Seiten klicken."
+	untertitel="Tageszeit und Darstellung festhalten, dann durch die Seiten klicken. Gilt auf diesem Gerät, bis hier wieder „Echte Uhr“ steht."
 />
 
 <section class="karte">
-	<Schalter
-		id="entwurf-an"
-		label="Neuer Entwurf"
-		beschreibung="Aus = so wie jetzt live"
-		bind:an={neu}
-	/>
 	<div class="zeile">
 		<span aria-hidden="true">Tageszeit</span>
 		<Klappwahl
