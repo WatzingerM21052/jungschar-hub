@@ -13,10 +13,11 @@
 		type PassKind
 	} from '#lib/pass/blaetter.ts';
 	import { blattwahl } from '#lib/pass/blattwahl.svelte.ts';
+	import { STERNBILDER, STERNE_PRO_BILD, sternbilderFuer } from '#lib/pass/sternbilder.ts';
 	import { monatJahr } from '#lib/pass/wanderkarte.ts';
 
 	/*
-	 * Abenteuer-Pass als Sternenhimmel (Entwurf F, umgesetzt 12.12.): ein
+	 * Abenteuer-Pass als Sternenhimmel, schlichte Fassung für ältere Geräte (12.12.): ein
 	 * Fenster in den Nachthimmel über der Landschaft der Startseite. Jedes
 	 * Abzeichen ist ein Stern, die Sterne eines Jungscharjahrs sind in zeitlicher
 	 * Folge zu einem Sternbild verbunden. Viele Abzeichen teilen sich auf mehrere
@@ -61,24 +62,14 @@
 		return h >>> 0;
 	}
 	/*
-	 * Lage der Sterne: vier Spalten, zwei Reihen, in Schlangenlinie (oben von
-	 * links nach rechts, unten zurück), damit die Linie ein ruhiges Bild ergibt.
-	 * In jeder Zelle ein fester Versatz je Sternbild, also immer dasselbe Bild.
+	 * Dieselben Sternbilder wie auf der Sternkarte (Tierkreis, Himmel,
+	 * Abenteuer, Jungschar), die Sterne füllen die Punkte in zeitlicher Folge.
 	 */
-	const lagen = $derived.by(() => {
-		const n = w.blatt.abzeichen.length + (w.blatt.frei ? 1 : 0);
-		const saat = `${kind.vorname}-${w.blatt.jahr}-${w.blatt.nr}`;
-		return Array.from({ length: n }, (_, i) => {
-			const reihe = Math.floor(i / 4);
-			const spalte = reihe % 2 === 0 ? i % 4 : 3 - (i % 4);
-			const h = zahl(`${saat}-${i}`);
-			return {
-				x: 14 + spalte * 24 + ((h % 9) - 4),
-				y: 26 + reihe * 38 + (((h >>> 5) % 13) - 6)
-			};
-		});
-	});
-	const linie = $derived(lagen.slice(0, w.blatt.abzeichen.length));
+	const bilder = $derived(sternbilderFuer(w.blaetter, kind.vorname));
+	const bild = $derived(bilder[w.index] ?? STERNBILDER[0]);
+	const lagen = $derived(bild.punkte.map(([x, y]) => ({ x: 9 + x * 0.82, y: 4 + y * 0.84 })));
+	const gefuellt = $derived(w.blatt.abzeichen.length);
+	const freiLage = $derived(lagen[Math.min(gefuellt, STERNE_PRO_BILD - 1)]);
 
 	// Hintergrundsterne: fest verteilt, damit nichts springt.
 	const HIMMEL = Array.from({ length: 90 }, (_, i) => {
@@ -134,7 +125,7 @@
 					<h2 id={titelId}>{wessen} Sternenhimmel</h2>
 					<p>{unterzeile}</p>
 					<p class="jahr">
-						<span class="name">Sternbild {jahrText(w.blatt.jahr)}</span>
+						<span class="name">{bild.name} · {jahrText(w.blatt.jahr)}</span>
 						{#if w.blatt.imJahr > 1}<span class="nr">{w.blatt.nr + 1} von {w.blatt.imJahr}</span
 							>{/if}
 					</p>
@@ -143,14 +134,19 @@
 				{#key w.index}
 					<div class="bild">
 						<svg class="linien" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-							{#if linie.length > 1}
-								<polyline points={linie.map((p) => `${p.x},${p.y}`).join(' ')} pathLength="1" />
-							{/if}
-							{#if w.blatt.frei && linie.length}
-								{@const ende = lagen.at(-1)!}
-								{@const letzt = linie.at(-1)!}
-								<line class="weiter" x1={letzt.x} y1={letzt.y} x2={ende.x} y2={ende.y} />
-							{/if}
+							{#each bild.linien as [a, b], i (i)}
+								<line
+									class={a < gefuellt && b < gefuellt ? 'voll' : 'weiter'}
+									x1={lagen[a].x}
+									y1={lagen[a].y}
+									x2={lagen[b].x}
+									y2={lagen[b].y}
+									pathLength="1"
+								/>
+							{/each}
+							{#each lagen as p, i (i)}
+								{#if i >= gefuellt}<circle class="leer-punkt" cx={p.x} cy={p.y} r="0.5" />{/if}
+							{/each}
 						</svg>
 
 						<ol class="sterne">
@@ -177,7 +173,7 @@
 								</li>
 							{/each}
 							{#if w.blatt.frei}
-								{@const p = lagen.at(-1)!}
+								{@const p = freiLage}
 								<li class="frei" style:left="{p.x}%" style:top="{p.y}%">
 									<span class="leer" aria-hidden="true">
 										<svg viewBox="0 0 24 24"
@@ -361,7 +357,6 @@
 		height: 100%;
 		overflow: visible;
 	}
-	.linien polyline,
 	.linien line {
 		fill: none;
 		stroke: rgb(244 207 106 / 0.55);
@@ -369,6 +364,9 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		vector-effect: non-scaling-stroke;
+	}
+	.linien .leer-punkt {
+		fill: rgb(185 198 230 / 0.45);
 	}
 	.linien .weiter {
 		stroke: rgb(185 198 230 / 0.35);
@@ -524,7 +522,7 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.linien polyline {
+		.linien .voll {
 			stroke-dasharray: 1;
 			animation: ziehen 1.6s ease-out 0.3s backwards;
 		}

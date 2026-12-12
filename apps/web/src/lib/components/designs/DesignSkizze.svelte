@@ -1369,7 +1369,56 @@
 			</g>
 		{/each}
 	{:else if schluessel === 'pass:sternbild'}
-		<!-- Sternenhimmel: Sterne zu einem Sternbild verbunden -->
+		<!-- Sternenhimmel: Sternkarte über der nächtlichen Landschaft, verschiebbar -->
+		<rect fill="#0d1a3a" width="320" height="200" />
+		<radialGradient id="skizze-nebel" cx="0.4" cy="0.4" r="0.6">
+			<stop offset="0" stop-color="#3b5aa8" stop-opacity="0.35" />
+			<stop offset="1" stop-color="#3b5aa8" stop-opacity="0" />
+		</radialGradient>
+		<rect fill="url(#skizze-nebel)" width="320" height="200" />
+		{#each [[18, 20], [60, 14], [104, 30], [150, 12], [204, 24], [262, 16], [298, 40], [36, 70], [286, 92], [120, 96], [178, 104], [12, 120]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#eaf0ff" opacity="0.55" cx={x} cy={y} r="1" />
+		{/each}
+		<circle fill="#f1e2b0" cx="292" cy="22" r="8" />
+		<!-- zwei Sternbilder: Zelt und Laterne, eines gewählt -->
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.75"
+			stroke-width="1.4"
+			points="44,120 64,88 84,56 104,88 124,120 104,120 84,92 64,120 44,120"
+		/>
+		{#each [[44, 120], [64, 88], [84, 56], [104, 88], [124, 120], [104, 120]] as [x, y], i (i)}
+			<g class="auf" style="--i:{i}">
+				<circle fill="#fff3c4" opacity="0.28" cx={x} cy={y} r="9" />
+				<circle class={['gruen', 'ocker', 'akzent', 'zweit'][i % 4]} cx={x} cy={y} r="5" />
+			</g>
+		{/each}
+		<polyline
+			fill="none"
+			stroke="#f4cf6a"
+			stroke-opacity="0.4"
+			stroke-width="1"
+			points="172,46 196,48 196,62 182,74 186,100 210,100 214,74 196,62"
+		/>
+		{#each [[172, 46], [196, 48], [196, 62], [182, 74], [186, 100], [210, 100]] as [x, y] (`${x}-${y}`)}
+			<circle fill="#fff8e0" cx={x} cy={y} r="2" />
+		{/each}
+		<rect fill="#f4cf6a" opacity="0.8" x="62" y="132" width="44" height="5" rx="2.5" />
+		<!-- Zoomknöpfe -->
+		<rect fill="#091228" opacity="0.8" x="282" y="96" width="24" height="54" rx="7" />
+		<path
+			stroke="#eef2ff"
+			stroke-width="2"
+			stroke-linecap="round"
+			d="M289 110h10M294 105v10M289 136h10"
+		/>
+		<!-- Landschaft bei Nacht -->
+		<path fill="#162a4a" d="M0 162 C70 146 140 158 210 148 S290 146 320 152 V200 H0Z" />
+		<path fill="#0f1f3a" d="M0 178 C90 168 170 180 250 172 S300 170 320 174 V200 H0Z" />
+		<circle fill="#f4b860" opacity="0.8" cx="232" cy="176" r="3" />
+	{:else if schluessel === 'pass:sternbild-schlicht'}
+		<!-- Sternenhimmel schlicht: ein Sternbild im Fenster -->
 		<rect fill="#cfe6ee" width="320" height="200" />
 		<rect fill="#14254d" x="20" y="16" width="280" height="170" rx="14" />
 		{#each [[40, 30], [70, 50], [110, 26], [150, 40], [196, 22], [236, 46], [270, 30], [60, 90], [250, 96], [130, 110]] as [x, y] (`${x}-${y}`)}

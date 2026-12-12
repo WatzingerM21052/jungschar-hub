@@ -335,7 +335,12 @@ export const DESIGNS = {
 			{
 				id: 'sternbild',
 				name: 'Sternenhimmel',
-				text: 'Jedes Abzeichen ein Stern, jedes Jungscharjahr ein Sternbild am Nachthimmel.'
+				text: 'Eine Sternkarte über der nächtlichen Landschaft zum Verschieben und Zoomen: jedes Abzeichen ein Stern, acht ergeben ein Sternbild.'
+			},
+			{
+				id: 'sternbild-schlicht',
+				name: 'Sternenhimmel (schlicht)',
+				text: 'Ein Sternbild nach dem anderen im Fenster, ohne bewegliche Karte. Läuft auch auf älteren Geräten flüssig.'
 			},
 			{
 				id: 'rucksack',

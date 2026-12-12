@@ -80,6 +80,7 @@ describe('Abenteuer-Pass-Seite', () => {
 			['karte', /Lenas Wanderkarte/],
 			['reisepass', /Lenas Reisepass/],
 			['sternbild', /Lenas Sternenhimmel/],
+			['sternbild-schlicht', /Lenas Sternenhimmel/],
 			['rucksack', /Lenas Rucksack/],
 			['heft', /Lenas Abenteuer-Pass/]
 		];

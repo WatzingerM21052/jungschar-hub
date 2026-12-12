@@ -3,7 +3,8 @@
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
 	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
 	import PassRucksack from '#lib/components/pass/PassRucksack.svelte';
-	import PassSternbild from '#lib/components/pass/PassSternbild.svelte';
+	import PassSternbildSchlicht from '#lib/components/pass/PassSternbildSchlicht.svelte';
+	import PassSternenhimmel from '#lib/components/pass/PassSternenhimmel.svelte';
 	import PassTuch from '#lib/components/pass/PassTuch.svelte';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -65,6 +66,9 @@
 	);
 	const abzeichen = $derived(kind ? pass(kind.id) : []);
 	const ansicht = $derived(passAnsicht());
+	// Beim Sternenhimmel ist auch die Landschaft dahinter Nacht (User 12.12.).
+	const NACHT = new Date(2026, 11, 12, 22, 30);
+	const nachts = $derived(ansicht === 'sternbild' || ansicht === 'sternbild-schlicht');
 	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
 </script>
 
@@ -101,7 +105,10 @@
 
 <!-- Alle Ansichten liegen auf der Landschaft der Startseite (User 12.12.). -->
 <div class="pass-welt welt">
-	<Landschaft />
+	<Landschaft
+		jetzt={nachts ? NACHT : undefined}
+		horizont={ansicht === 'sternbild' ? 'var(--pass-horizont)' : undefined}
+	/>
 	<div class="vorne">
 		<SeitenKopf
 			titel="Abenteuer-Pass"
@@ -131,7 +138,9 @@
 					{:else if ansicht === 'reisepass'}
 						<PassReisepass {...daten} />
 					{:else if ansicht === 'sternbild'}
-						<PassSternbild {...daten} />
+						<PassSternenhimmel {...daten} />
+					{:else if ansicht === 'sternbild-schlicht'}
+						<PassSternbildSchlicht {...daten} />
 					{:else if ansicht === 'rucksack'}
 						<PassRucksack {...daten} />
 					{:else if ansicht === 'album'}
@@ -148,6 +157,8 @@
 <style>
 	/* Die Seite ist eine Szene: Landschaft hinten, davor Kopf, Kinder und der Pass. */
 	.pass-welt {
+		/* Sternkarte: so viel Himmel, dass die Hügel erst unter der Karte beginnen. */
+		--pass-horizont: calc(clamp(520px, 74vh, 760px) + 190px);
 		--rand: clamp(16px, 3vw, 40px);
 		position: relative;
 		isolation: isolate;
@@ -177,6 +188,7 @@
 	.welt .buehne.karte,
 	.welt .buehne.reisepass,
 	.welt .buehne.sternbild,
+	.welt .buehne.sternbild-schlicht,
 	.welt .buehne.rucksack {
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);

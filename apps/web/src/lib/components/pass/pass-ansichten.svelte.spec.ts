@@ -5,7 +5,8 @@ import type { Component } from 'svelte';
 import PassAlbum from './PassAlbum.svelte';
 import PassReisepass from './PassReisepass.svelte';
 import PassRucksack from './PassRucksack.svelte';
-import PassSternbild from './PassSternbild.svelte';
+import PassSternbildSchlicht from './PassSternbildSchlicht.svelte';
+import PassSternenhimmel from './PassSternenhimmel.svelte';
 import PassWanderkarte from './PassWanderkarte.svelte';
 import PassHeft from './PassHeft.svelte';
 import PassTuch from './PassTuch.svelte';
@@ -99,7 +100,15 @@ const ANSICHTEN: Ansicht[] = [
 	},
 	{
 		name: 'Sternenhimmel',
-		komponente: PassSternbild,
+		komponente: PassSternenhimmel,
+		titel: /Jonas’ Sternenhimmel/,
+		plaetze: 'button.stern',
+		proBlatt: 8,
+		antippen: true
+	},
+	{
+		name: 'Sternenhimmel (schlicht)',
+		komponente: PassSternbildSchlicht,
 		titel: /Jonas’ Sternenhimmel/,
 		plaetze: 'button.stern',
 		proBlatt: 8,
@@ -154,6 +163,7 @@ for (const a of ANSICHTEN) {
 				'Wanderkarte',
 				'Reisepass',
 				'Sternenhimmel',
+				'Sternenhimmel (schlicht)',
 				'Lager-Rucksack'
 			].includes(a.name)
 		) {
@@ -230,6 +240,7 @@ for (const name of [
 	'Wanderkarte',
 	'Reisepass',
 	'Sternenhimmel',
+	'Sternenhimmel (schlicht)',
 	'Lager-Rucksack'
 ]) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
@@ -335,5 +346,86 @@ describe('Abenteuer-Pass: Heft', () => {
 		} finally {
 			passBewegungSetzen(false);
 		}
+	});
+});
+
+describe('Abenteuer-Pass: Sternenhimmel als Karte', () => {
+	const himmel = () => ANSICHTEN.find((x) => x.name === 'Sternenhimmel')!;
+	const lageVon = (name: string) => {
+		const b = [...document.querySelectorAll<HTMLElement>('button.stern')].find((x) =>
+			sauber(x.textContent).startsWith(name)
+		)!;
+		const r = b.getBoundingClientRect();
+		return { x: r.left, y: r.top };
+	};
+	function zeiger(typ: string, x: number, y: number) {
+		const karte = document.querySelector<HTMLElement>('.karte')!;
+		karte.dispatchEvent(
+			new PointerEvent(typ, {
+				bubbles: true,
+				pointerId: 1,
+				pointerType: 'mouse',
+				button: 0,
+				clientX: x,
+				clientY: y
+			})
+		);
+	}
+
+	it('Sternbild antippen, dann verschieben: die Karte bleibt, wo man sie hinzieht, kein Dialog', async () => {
+		await page.viewport(1280, 900);
+		zeigen(himmel(), viele(40));
+		await expect.element(page.getByRole('heading', { name: /Sternenhimmel/ })).toBeVisible();
+		// Älteres Sternbild wählen (Blättern) und den Flug abwarten.
+		await page
+			.getByRole('button', { name: /^Voriges Sternbild|Sternbild \d|\d{4}\/\d{2}/ })
+			.first()
+			.click();
+		await new Promise((r) => setTimeout(r, 900));
+		const name = sauber(document.querySelector('button.stern strong')?.textContent ?? '');
+		const vorher = lageVon(name);
+		const karte = document.querySelector<HTMLElement>('.karte')!.getBoundingClientRect();
+		const x0 = karte.left + 40;
+		const y0 = karte.top + karte.height / 2;
+		zeiger('pointerdown', x0, y0);
+		for (let i = 1; i <= 10; i++) zeiger('pointermove', x0 + i * 20, y0 + i * 5);
+		zeiger('pointerup', x0 + 200, y0 + 50);
+		document.querySelector<HTMLElement>('.karte')!.click();
+		await new Promise((r) => setTimeout(r, 900));
+		const nachher = lageVon(name);
+		expect(Math.round(nachher.x - vorher.x)).toBe(200);
+		expect(Math.round(nachher.y - vorher.y)).toBe(50);
+		expect(document.querySelector('dialog[open]')).toBeNull();
+	});
+
+	it('Mausrad und Knöpfe zoomen, „Zum gewählten Sternbild“ holt es zurück', async () => {
+		await page.viewport(1280, 900);
+		zeigen(himmel(), viele(40));
+		await expect.element(page.getByRole('heading', { name: /Sternenhimmel/ })).toBeVisible();
+		await new Promise((r) => setTimeout(r, 300));
+		const abstand = () => {
+			const s = [...document.querySelectorAll<HTMLElement>('.sterne li')].map((l) =>
+				parseFloat(l.style.left)
+			);
+			return Math.max(...s) - Math.min(...s);
+		};
+		const start = abstand();
+		await page.getByRole('button', { name: 'Weiter weg' }).click();
+		expect(abstand()).toBeLessThan(start);
+		const karte = document.querySelector<HTMLElement>('.karte')!;
+		const r = karte.getBoundingClientRect();
+		karte.dispatchEvent(
+			new WheelEvent('wheel', {
+				bubbles: true,
+				cancelable: true,
+				deltaY: -400,
+				clientX: r.left + r.width / 2,
+				clientY: r.top + r.height / 2
+			})
+		);
+		await expect.poll(abstand).toBeGreaterThan(start * 0.9);
+		await page.getByRole('button', { name: 'Ganzen Himmel zeigen' }).click();
+		await page.getByRole('button', { name: 'Zum gewählten Sternbild' }).click();
+		await expect.poll(() => Math.round(abstand())).toBe(Math.round(start));
 	});
 });
