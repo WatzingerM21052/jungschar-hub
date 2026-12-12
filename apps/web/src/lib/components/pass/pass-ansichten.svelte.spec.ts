@@ -7,6 +7,7 @@ import PassHeft from './PassHeft.svelte';
 import PassTuch from './PassTuch.svelte';
 import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
+import { passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
 
 /*
  * Pass-Rework 12.12.: Heft (Standard), Aufnähertuch und Album. Ältestes
@@ -219,5 +220,22 @@ describe('Abenteuer-Pass: Heft', () => {
 		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', '1. Lager']);
 		for (const an of document.querySelector('.heft')!.getAnimations({ subtree: true }))
 			expect(an.effect?.getTiming().iterations).not.toBe(Infinity);
+	});
+
+	it('lebendiger Pass (Einstellung, Standard aus): Blatt wendet sich einmal und räumt sich weg', async () => {
+		await page.viewport(1280, 900);
+		passBewegungSetzen(true);
+		try {
+			zeigen(ANSICHTEN[0], abzeichen);
+			const zeichen = page.getByRole('group', { name: 'Jungscharjahr aufschlagen' });
+			await zeichen.getByRole('button', { name: /2025\/26/ }).click();
+			await expect.poll(() => document.querySelector('.blattwende')).not.toBeNull();
+			expect(document.querySelector('.blattwende')?.getAttribute('aria-hidden')).toBe('true');
+			for (const an of document.querySelector('.heft')!.getAnimations({ subtree: true }))
+				expect(an.effect?.getTiming().iterations).not.toBe(Infinity);
+			await expect.poll(() => document.querySelector('.blattwende'), { timeout: 4000 }).toBeNull();
+		} finally {
+			passBewegungSetzen(false);
+		}
 	});
 });

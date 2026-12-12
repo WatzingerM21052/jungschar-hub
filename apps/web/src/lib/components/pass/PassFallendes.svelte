@@ -18,7 +18,8 @@
 	 * einmal und endet in Ruhe (keine Endlos-Animation); bei reduzierter
 	 * Bewegung liegt alles sofort da. Dekorativ, fängt keine Klicks.
 	 */
-	let { zeit }: { zeit: Jahreszeit } = $props();
+	/** `bewegt`: Einstellung „Lebendiger Abenteuer-Pass“; aus heißt, alles liegt schon da. */
+	let { zeit, bewegt = false }: { zeit: Jahreszeit; bewegt?: boolean } = $props();
 
 	type Teil = { x: number; y: number; groesse: number; dreh: number; farbe: number; z: number };
 
@@ -88,7 +89,7 @@
 		const art = zeit;
 		const el = rahmen;
 		if (!el) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (!bewegt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const kasten = el.getBoundingClientRect();
 		const laeufe: Animation[] = [];
 		const r = zufall(SAAT[art] + 101);
@@ -144,22 +145,29 @@
 				opacity: 1,
 				offset: 1
 			};
+			const verzug = ziel.z * 40 + r() * 650;
 			laeufe.push(
-				t.animate(bilder, {
-					duration: dauer,
-					delay: ziel.z * 40 + r() * 650,
-					easing: 'linear',
-					fill: 'both'
-				})
+				t.animate(bilder, { duration: dauer, delay: verzug, easing: 'linear', fill: 'both' })
 			);
+			// Schnee bleibt nicht als Haufen liegen: kurz glitzern, dann wegschmelzen.
+			if (art === 'winter')
+				laeufe.push(
+					t.animate([{ opacity: 1 }, { opacity: 0 }], {
+						duration: 900,
+						delay: verzug + dauer + 300 + r() * 900,
+						easing: 'ease-in',
+						fill: 'forwards'
+					})
+				);
 		});
-		// Schneewehen wachsen mit dem fallenden Schnee.
-		el.querySelectorAll<HTMLElement>('.wehe').forEach((w) =>
+		// Schneemann und Iglu entstehen, während der Schnee fällt.
+		el.querySelectorAll<HTMLElement>('.winterbau').forEach((w) =>
 			laeufe.push(
 				w.animate(
 					[
-						{ transform: 'scaleY(0)', opacity: 0 },
-						{ transform: 'scaleY(1)', opacity: 1 }
+						{ transform: 'scale(0.4, 0.2)', opacity: 0 },
+						{ transform: 'scale(1.04, 1.06)', opacity: 1, offset: 0.75 },
+						{ transform: 'scale(1)', opacity: 1 }
 					],
 					{ duration: 4000, delay: 1000, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'both' }
 				)
@@ -169,14 +177,40 @@
 	});
 </script>
 
-<div class="fallendes" bind:this={rahmen} aria-hidden="true">
+<div class={['fallendes', zeit]} bind:this={rahmen} aria-hidden="true">
 	{#key zeit}
 		{#if zeit === 'winter'}
-			<svg class="wehe links" viewBox="0 0 200 40" preserveAspectRatio="none">
-				<path d="M0 40 C10 18 40 6 80 10 C120 14 150 26 200 40Z" />
+			<!-- Schneemann an der linken, Iglu an der rechten Ecke. -->
+			<svg class="winterbau schneemann" viewBox="0 0 80 110">
+				<ellipse class="schnee" cx="40" cy="104" rx="38" ry="6" />
+				<circle class="schnee" cx="40" cy="80" r="24" />
+				<circle class="schnee" cx="40" cy="45" r="17" />
+				<circle class="schnee" cx="40" cy="20" r="13" />
+				<path class="schal" d="M27 31c8 5 18 5 26 0l1 6c-9 5-19 5-28 0z M45 34l4 14 5-2-4-12z" />
+				<path class="hut" d="M28 10h24v-11h-24z M23 10h34v4H23z" />
+				<circle class="kohle" cx="35" cy="17" r="1.8" /><circle
+					class="kohle"
+					cx="45"
+					cy="17"
+					r="1.8"
+				/>
+				<path class="karotte" d="M40 21l10 3-10 2z" />
+				<circle class="kohle" cx="40" cy="44" r="1.8" /><circle
+					class="kohle"
+					cx="40"
+					cy="52"
+					r="1.8"
+				/>
+				<path class="ast" d="M24 44L6 32M10 35l-4-6M57 44l17-14M70 33l4-6" />
 			</svg>
-			<svg class="wehe rechts" viewBox="0 0 200 40" preserveAspectRatio="none">
-				<path d="M200 40 C190 18 160 6 120 10 C80 14 50 26 0 40Z" />
+			<svg class="winterbau iglu" viewBox="0 0 120 70">
+				<ellipse class="schnee" cx="60" cy="66" rx="58" ry="5" />
+				<path class="schnee" d="M8 66C8 30 30 12 60 12s52 18 52 54z" />
+				<path
+					class="fuge"
+					d="M14 50h92M10 34c14-1 86-1 100 0M22 20c20-2 56-2 76 0M40 66V50M74 66V50M30 50V34M60 50V34M90 50V34M46 34V20M76 34V20"
+				/>
+				<path class="eingang" d="M44 66V52c0-10 32-10 32 0v14z" />
 			</svg>
 		{/if}
 		{#each teile as t, i (i)}
@@ -303,20 +337,56 @@
 	.teil.sommer {
 		filter: drop-shadow(0 0 2px rgb(255 240 200 / 0.8)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
 	}
-	/* Schneewehen an den unteren Ecken, wachsen von unten. */
-	.wehe {
+	/* Schneemann und Iglu an den unteren Ecken, wachsen von unten. */
+	.winterbau {
 		position: absolute;
-		top: calc(100% - 14px);
-		width: 22%;
-		height: 38px;
-		transform-origin: bottom;
-		fill: #f4f8fc;
-		filter: drop-shadow(0 -1px 2px rgb(150 190 230 / 0.6));
+		transform-origin: 50% 100%;
+		filter: drop-shadow(0 3px 3px rgb(20 40 70 / 0.35));
 	}
-	.wehe.links {
-		left: -3%;
+	/* Links neben dem Kompass, damit er ihn nicht verdeckt. */
+	.schneemann {
+		left: -9.5%;
+		top: calc(100% - 104px);
+		width: 78px;
 	}
-	.wehe.rechts {
-		right: -3%;
+	/* Ohne Bewegung liegt im Winter kein Schnee auf dem Papier, nur Schneemann und Iglu. */
+	.fallendes.winter .teil {
+		opacity: 0;
+	}
+	.iglu {
+		right: -5.5%;
+		top: calc(100% - 52px);
+		width: 104px;
+	}
+	.winterbau .schnee {
+		fill: #f6f9fd;
+		stroke: #c9daea;
+		stroke-width: 1;
+	}
+	.winterbau .fuge {
+		fill: none;
+		stroke: #c3d4e6;
+		stroke-width: 1.4;
+	}
+	.winterbau .eingang {
+		fill: #3c5268;
+	}
+	.winterbau .kohle {
+		fill: #2a2a2a;
+	}
+	.winterbau .karotte {
+		fill: #e8782c;
+	}
+	.winterbau .hut {
+		fill: #2b2b33;
+	}
+	.winterbau .schal {
+		fill: #b8302a;
+	}
+	.winterbau .ast {
+		fill: none;
+		stroke: #6b4a2a;
+		stroke-width: 2.4;
+		stroke-linecap: round;
 	}
 </style>

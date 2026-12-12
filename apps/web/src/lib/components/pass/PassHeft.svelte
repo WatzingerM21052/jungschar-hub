@@ -4,6 +4,7 @@
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PassBlattwende from '#lib/components/pass/PassBlattwende.svelte';
+	import { passBewegung } from '#lib/pass/bewegung.svelte.ts';
 	import PassFallendes from '#lib/components/pass/PassFallendes.svelte';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -98,7 +99,10 @@
 	function wendeStarten(r: 1 | -1, wechseln: () => void) {
 		const el = rechtsSeite;
 		const geht =
-			el && el.offsetLeft > 80 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+			el &&
+			passBewegung() &&
+			el.offsetLeft > 80 &&
+			!matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (!geht) {
 			wechseln();
 			return;
@@ -195,7 +199,7 @@
 		<!-- Stimmung der Jahreszeit hinter dem Heft: ein Hauch Farbe. -->
 		<div class={['stimmung', blattZeit]} aria-hidden="true"></div>
 		<div class="brett">
-			<PassFallendes zeit={blattZeit} />
+			<PassFallendes zeit={blattZeit} bewegt={passBewegung()} />
 			<div class="leiste">
 				<PassWege
 					{blaetter}
