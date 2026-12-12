@@ -62,9 +62,6 @@
 	);
 	const abzeichen = $derived(kind ? pass(kind.id) : []);
 	const ansicht = $derived(passAnsicht());
-	// Heft, Tuch und Album liegen auf der Landschaft der Startseite (User 12.12.);
-	// die Wanderkarte bringt ihre eigene Landschaft mit.
-	const mitWelt = $derived(ansicht !== 'karte');
 	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
 </script>
 
@@ -99,8 +96,9 @@
 	{/if}
 {/snippet}
 
-<div class={['pass-welt', { welt: mitWelt }]}>
-	{#if mitWelt}<Landschaft />{/if}
+<!-- Alle Ansichten liegen auf der Landschaft der Startseite (User 12.12.). -->
+<div class="pass-welt welt">
+	<Landschaft />
 	<div class="vorne">
 		<SeitenKopf
 			titel="Abenteuer-Pass"
@@ -113,36 +111,24 @@
 		{:else}
 			<div class={['buehne', 'volle-breite', ansicht]}>
 				{#key kind.id}
-					{#if ansicht === 'karte'}
-						<PassWanderkarte
-							kind={kind.vorname}
-							kindId={kind.id}
-							seit={seit(kind.id, abzeichen)}
-							angaben={seitFuer(
-								kind.id,
-								abzeichen.map((a) => a.datum),
-								stichtag
-							)}
-							{abzeichen}
-						/>
+					{@const daten = {
+						kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: gruppenText(kind) },
+						angaben: seitFuer(
+							kind.id,
+							abzeichen.map((a) => a.datum),
+							stichtag
+						),
+						seit: seit(kind.id, abzeichen),
+						abzeichen
+					}}
+					{#if ansicht === 'tuch'}
+						<PassTuch {...daten} />
+					{:else if ansicht === 'karte'}
+						<PassWanderkarte {...daten} />
+					{:else if ansicht === 'album'}
+						<PassAlbum {...daten} />
 					{:else}
-						{@const daten = {
-							kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: gruppenText(kind) },
-							angaben: seitFuer(
-								kind.id,
-								abzeichen.map((a) => a.datum),
-								stichtag
-							),
-							seit: seit(kind.id, abzeichen),
-							abzeichen
-						}}
-						{#if ansicht === 'tuch'}
-							<PassTuch {...daten} />
-						{:else if ansicht === 'album'}
-							<PassAlbum {...daten} />
-						{:else}
-							<PassHeft {...daten} />
-						{/if}
+						<PassHeft {...daten} />
 					{/if}
 				{/key}
 			</div>
@@ -169,9 +155,6 @@
 		flex-direction: column;
 		padding: var(--abstand-4) var(--rand) 0;
 	}
-	.pass-welt:not(.welt) .vorne {
-		padding: 0;
-	}
 	.buehne {
 		flex: 1;
 		display: flex;
@@ -181,12 +164,10 @@
 	/* Der Picknicktisch steht auf der Wiese und reicht bis unter die Fußzeile. */
 	.welt .buehne.heft,
 	.welt .buehne.tuch,
-	.welt .buehne.album {
+	.welt .buehne.album,
+	.welt .buehne.karte {
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
-	}
-	.buehne.karte {
-		margin-inline: calc(-1 * var(--inhalt-rand, 16px));
 	}
 	/* Abends und nachts steht der Kopf auf dunklem Himmel. */
 	:global(:root[data-tageszeit='abend']) .welt .vorne > :global(.seitenkopf),

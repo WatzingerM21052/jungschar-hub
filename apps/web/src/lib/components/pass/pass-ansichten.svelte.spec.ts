@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
 import PassAlbum from './PassAlbum.svelte';
+import PassWanderkarte from './PassWanderkarte.svelte';
 import PassHeft from './PassHeft.svelte';
 import PassTuch from './PassTuch.svelte';
 import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
@@ -76,15 +77,26 @@ const ANSICHTEN: Ansicht[] = [
 		plaetze: 'li.karte:not(.frei)',
 		proBlatt: 8,
 		antippen: true
+	},
+	{
+		name: 'Wanderkarte',
+		komponente: PassWanderkarte,
+		titel: /Jonas’ Wanderkarte/,
+		plaetze: 'button.aufnaeher',
+		proBlatt: 8,
+		antippen: true
 	}
 ];
 
 const zeigen = (a: Ansicht, liste: PassAbzeichen[]) =>
 	render(a.komponente, { kind, angaben, seit: '2025-09-20', abzeichen: liste } as never);
-const namen = (a: Ansicht) =>
-	[...document.querySelectorAll(a.plaetze)].map((b) =>
-		sauber(b.querySelector('.titel, strong')?.textContent ?? '').replace(', neu', '')
+/** Namen in zeitlicher Reihenfolge (die Wanderkarte zeigt das Neueste oben). */
+const namen = (a: Ansicht) => {
+	const liste = [...document.querySelectorAll(a.plaetze)].map((b) =>
+		sauber(b.querySelector('.titel, strong, .name')?.textContent ?? '').replace(', neu', '')
 	);
+	return a.name === 'Wanderkarte' ? liste.reverse() : liste;
+};
 
 for (const a of ANSICHTEN) {
 	describe(`Abenteuer-Pass: ${a.name}`, () => {
@@ -106,7 +118,7 @@ for (const a of ANSICHTEN) {
 		});
 
 		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
-		if (a.antippen && !['Heft', 'Aufnähertuch', 'Album'].includes(a.name)) {
+		if (a.antippen && !['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte'].includes(a.name)) {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
 				const rallye = page.getByRole('button', { name: /^Rallye/ });
@@ -173,7 +185,7 @@ for (const a of ANSICHTEN) {
 	});
 }
 
-for (const name of ['Heft', 'Aufnähertuch', 'Album']) {
+for (const name of ['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte']) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
 		zeigen(
 			ANSICHTEN.find((x) => x.name === name)!,

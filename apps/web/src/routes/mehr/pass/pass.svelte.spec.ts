@@ -53,67 +53,31 @@ describe('Abenteuer-Pass-Seite', () => {
 		await expect.element(wege.getByRole('combobox', { name: /Abzeichen suchen/ })).toBeVisible();
 	});
 
-	it('Wanderkarte: Wegweiser mit Jahr, Jahreszeiten Frühling bis Winter und Abzeichen-Suche', async () => {
+	it('Wanderkarte: Suche und Filter wie bei den anderen Ansichten, je Jahr eine Karte', async () => {
 		passAnsichtSetzen('karte');
 		await zeigen();
-		const wegweiser = page.getByRole('navigation', { name: /Wegweiser/ });
-		await expect.element(wegweiser.getByRole('combobox', { name: 'Jahr' })).toBeVisible();
-		// Am PC Knöpfe, am Handy eine Auswahl (User 30.11.); beide in derselben Reihenfolge.
-		const knoepfe = [...document.querySelectorAll('.leiste .jahreszeiten button')];
-		expect(knoepfe.map((b) => b.textContent?.trim())).toEqual([
-			'Frühling',
-			'Sommer',
-			'Herbst',
-			'Winter'
-		]);
-		const wahl = [...document.querySelectorAll('.leiste .jz-wahl option')];
-		expect(wahl.map((o) => o.textContent?.trim())).toEqual([
-			'Frühling',
-			'Sommer',
-			'Herbst',
-			'Winter'
-		]);
-		// Kein „Heute“ mehr: das Neueste steht ohnehin oben.
-		expect(document.querySelector('.leiste')?.textContent).not.toContain('Heute');
-		// Suche nach Name oder Datum.
-		const suche = wegweiser.getByRole('combobox', { name: /Abzeichen suchen/ });
-		await suche.fill('juli');
-		await page.getByRole('option', { name: /1\. Lager · 18\. Juli 2026/ }).click();
-		await expect.element(page.getByText('Zum ersten Mal auf Lager')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Lenas Wanderkarte' })).toBeVisible();
+		const wege = page.getByRole('navigation', { name: /Im Pass von Lenas/ });
+		await expect.element(wege.getByRole('combobox', { name: /Abzeichen suchen/ })).toBeVisible();
+		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
+		// Das Neueste steht oben, der Anfang unten.
+		const oben = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
+		expect(oben('.frei')).toBeLessThan(oben('.start-schild'));
 		expect(document.body.textContent).not.toMatch(/\d+ Abzeichen/);
 	});
 
-	it('das Neueste steht oben, der Beitritt unten', async () => {
+	it('Wanderkarte: Antippen eines Abzeichens öffnet den Dialog', async () => {
 		passAnsichtSetzen('karte');
 		await zeigen();
-		const namen = [...document.querySelectorAll('.stationen .aufnaeher .name')].map((n) =>
-			n.textContent?.replace(/­/g, '').trim()
-		);
-		expect(namen).toEqual(['Rallye', '1. Lager', 'Sternsingen']);
-		const oben = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
-		expect(oben('.frei')).toBeLessThan(oben('.start-schild'));
-	});
-
-	it('Antippen eines Abzeichens öffnet die Sprechblase', async () => {
-		passAnsichtSetzen('karte');
-		await zeigen();
-		const lager = page.getByRole('button', { name: '1. Lager' });
-		await lager.click();
-		await expect.element(page.getByText('Zum ersten Mal auf Lager')).toBeVisible();
-		expect(lager.element().getAttribute('aria-expanded')).toBe('true');
-	});
-
-	it('Wanderkarte, wenn sie gespeichert ist', async () => {
-		passAnsichtSetzen('karte');
-		await zeigen();
-		await expect.element(page.getByRole('navigation', { name: /Wegweiser/ })).toBeVisible();
-		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
+		await page.getByRole('button', { name: /^Rallye/ }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Rallye' })).toBeVisible();
 	});
 
 	it('zeigt die in den Einstellungen gewählte Ansicht', async () => {
 		const faelle: [Parameters<typeof passAnsichtSetzen>[0], RegExp][] = [
 			['tuch', /Lenas Aufnähertuch/],
 			['album', /Lenas Erinnerungen/],
+			['karte', /Lenas Wanderkarte/],
 			['heft', /Lenas Abenteuer-Pass/]
 		];
 		for (const [schluessel, titel] of faelle) {
