@@ -71,7 +71,6 @@ function getoent(ton: string, anteil: number): DorfLand {
 	) as DorfLand;
 }
 
-
 export const DORF: Record<Tageszeit, DorfFarben> = {
 	morgen: {
 		himmel: ['#f6f2ee', '#f9e6dc', '#f6d6c8'],
