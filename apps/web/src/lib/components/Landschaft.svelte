@@ -34,7 +34,17 @@
 	 * `theme`: feste Welt (Vergleichsseite), sonst das gewählte Theme.
 	 * `szene`: feste Szene (Vergleichsseite), sonst die nächste aus dem Kartenstapel.
 	 */
-	let { jetzt, theme, szene }: { jetzt?: Date; theme?: ThemeId; szene?: string } = $props();
+	/*
+	 * `horizont`: zusätzlicher Himmel über den Hügeln (CSS-Länge), z. B. für die
+	 * Sternkarte im Abenteuer-Pass (12.12.). Hügel, Wald und Wiese rutschen um
+	 * so viel tiefer; ohne Angabe bleibt alles wie auf der Startseite.
+	 */
+	let {
+		jetzt,
+		theme,
+		szene,
+		horizont
+	}: { jetzt?: Date; theme?: ThemeId; szene?: string; horizont?: string } = $props();
 	const welt = $derived(theme ?? gewaehltesTheme());
 	const ebenen = $derived(ebenenFuer(welt));
 	const wiese = $derived(wieseFuer(welt));
@@ -122,6 +132,7 @@
 		true
 	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%; --wiese-oben: {wiese.oben}; --wiese-mitte: {wiese.mitte}; --wiese-unten: {wiese.unten}; --wiese-licht: {wiese.licht}"
 	style:background={himmel}
+	style:--horizont={horizont}
 >
 	{#if zeit === 'nacht'}
 		<svg class="sterne" width="100%" height="260">
@@ -189,7 +200,7 @@
 	/* Wiese ab der Unterkante des Waldrands bis zum Boden, mit zwei Lichtflecken. */
 	.wiese {
 		position: absolute;
-		inset: calc(var(--wiese-ab-handy) - 2px) 0 0;
+		inset: calc(var(--wiese-ab-handy) + var(--horizont, 0px) - 2px) 0 0;
 		background:
 			radial-gradient(70% 220px at 12% 22%, var(--wiese-licht), transparent 70%),
 			radial-gradient(60% 260px at 92% 62%, var(--wiese-licht), transparent 70%),
@@ -198,7 +209,7 @@
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {
 		position: absolute;
-		inset: 90px 0 0;
+		inset: calc(90px + var(--horizont, 0px)) 0 0;
 		z-index: 5;
 		background: color-mix(in oklab, var(--ton) var(--ton-anteil), transparent);
 		mix-blend-mode: multiply;
@@ -259,7 +270,7 @@
 		height: var(--hoehe-handy);
 	}
 	.ebene.oben {
-		top: var(--versatz-handy);
+		top: calc(var(--versatz-handy) + var(--horizont, 0px));
 	}
 	.ebene.unten {
 		bottom: var(--versatz-handy);
@@ -280,13 +291,13 @@
 	}
 	@media (min-width: 960px) {
 		.wiese {
-			inset: calc(var(--wiese-ab) - 2px) 0 0;
+			inset: calc(var(--wiese-ab) + var(--horizont, 0px) - 2px) 0 0;
 		}
 		.ebene {
 			height: var(--hoehe);
 		}
 		.ebene.oben {
-			top: var(--versatz);
+			top: calc(var(--versatz) + var(--horizont, 0px));
 		}
 		.ebene.unten {
 			bottom: var(--versatz);

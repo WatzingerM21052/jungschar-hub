@@ -12,6 +12,7 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import DesignWerkstatt from './DesignWerkstatt.svelte';
+import { passBewegung, passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
 
 /*
  * Design-Werkstatt (User 6.12.): alle wählbaren Entwürfe in einem Dialog.
@@ -50,6 +51,22 @@ describe('Design-Werkstatt', () => {
 			await expect
 				.element(bereiche().getByRole('button', { name: new RegExp(titel) }))
 				.toBeVisible();
+	});
+
+	it('Pass-Heft hat den Schalter für Animationen (Standard aus), andere Varianten nicht', async () => {
+		demo.rolle = 'eltern';
+		render(DesignWerkstatt, { offen: true });
+		await bereichOeffnen('Abenteuer-Pass');
+		const schalter = dialog().getByRole('switch', { name: /Animationen im Pass-Heft/ });
+		try {
+			await expect.element(schalter).not.toBeChecked();
+			await schalter.click();
+			expect(passBewegung()).toBe(true);
+			designSetzen('pass', 'album');
+			await expect.poll(() => schalter.elements().length).toBe(0);
+		} finally {
+			passBewegungSetzen(false);
+		}
 	});
 
 	it('Leitung ohne eigene Kinder sieht den Abenteuer-Pass nicht', async () => {
@@ -116,12 +133,12 @@ describe('Design-Werkstatt', () => {
 	it('„Alles auf Standard“ setzt alles zurück, Escape schließt', async () => {
 		demo.rolle = 'eltern';
 		designSetzen('neuigkeiten', 'brett');
-		designSetzen('pass', 'heft');
+		designSetzen('pass', 'karte');
 		render(DesignWerkstatt, { offen: true });
 		await expect.element(dialog().getByText(`2 von ${familie()} angepasst`)).toBeVisible();
 		await dialog().getByRole('button', { name: 'Alles auf Standard' }).click();
 		expect(design('neuigkeiten')).toBe('zeitleiste');
-		expect(design('pass')).toBe('karte');
+		expect(design('pass')).toBe('heft');
 		await expect.element(dialog().getByText('Alles im Standard')).toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(dialog()).not.toBeInTheDocument();

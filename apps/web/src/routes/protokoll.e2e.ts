@@ -58,7 +58,7 @@ async function lenasProtokoll(page: Page) {
 
 /** Als Familie Berger zu „Meine Kinder“ → Lena, ohne Neuladen. */
 async function alsElternZuLena(page: Page) {
-	await kontoWechseln(page, /Elternteil/);
+	await kontoWechseln(page, /Elternteil.*Berger/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 	await ueberMehr(page, 'Meine Kinder');
 	await page

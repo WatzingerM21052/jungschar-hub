@@ -126,7 +126,7 @@
 				{/if}
 				<div>
 					<dt class="eti">Abzeichen</dt>
-					<dd>{abzeichen.length} im Pass</dd>
+					<dd>{abzeichen.length.toLocaleString('de-AT')} im Pass</dd>
 				</div>
 			</dl>
 			<div class="unten">
@@ -148,8 +148,11 @@
 								<a
 									class="mehr"
 									href={resolve('/mehr/pass')}
-									aria-label="{pass.mehr} weitere Abzeichen im Abenteuer-Pass"
-									title="{pass.mehr} weitere Abzeichen">+{pass.mehr}</a
+									aria-label="{pass.mehr.toLocaleString(
+										'de-AT'
+									)} weitere Abzeichen im Abenteuer-Pass"
+									title="{pass.mehr.toLocaleString('de-AT')} weitere Abzeichen"
+									>{pass.mehr > 99 ? '99+' : `+${pass.mehr}`}</a
 								>
 							</li>
 						{/if}

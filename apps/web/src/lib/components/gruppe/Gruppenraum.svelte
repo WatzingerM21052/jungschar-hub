@@ -817,7 +817,8 @@
 		cursor: pointer;
 	}
 	.zahl.mit:hover {
-		background: var(--farbe-ocker);
+		/* Etwas dunkler als --farbe-ocker (Pfarrlogo), damit Weiß 4,7:1 erreicht (vorher 3,8:1). */
+		background: #8f6e3d;
 		color: #fff;
 	}
 	.zahl.mit.naechste {

@@ -178,4 +178,19 @@ describe('wanderkarte', () => {
 			expect(pc.stationen.some((s) => s.abzweig)).toBe(true);
 		});
 	});
+
+	/*
+	 * Jede Größe passt (User 12.12.): Die Ansicht zeigt eine Karte je
+	 * Jungscharjahr mit höchstens acht Abzeichen, die Karte bleibt kurz, auch
+	 * wenn alle acht am selben Tag vergeben wurden.
+	 */
+	it('ein Jungscharjahr mit acht Abzeichen bleibt eine kurze Karte', () => {
+		const acht = Array.from({ length: 8 }, (_, i) => ({ id: `a${i}`, datum: '2125-10-10' }));
+		for (const breite of [390, 1080]) {
+			const k = wanderkarte('2125-09-01', '2126-08-31', acht, 'k-weit', breite);
+			expect(k.hoehe).toBeLessThan(3000);
+			expect(k.weg.length).toBeLessThan(20_000);
+			expect(k.stationen).toHaveLength(8);
+		}
+	});
 });

@@ -129,4 +129,8 @@
 		border: 1.5px dashed var(--vorschlag-rand);
 		padding: 2.5px 9.5px; /* 1,5-px-Strichelrand ausgeglichen, gleich groß wie die anderen Marken */
 	}
+	/* Im Dunkeln wird die Fläche dunkel; die feste Rohfarbe wäre dort unlesbar (Kontrast-Scan 11.12.). */
+	:global(:root[data-modus='dunkel']) .marke:not(.warnung, .vorschlag) {
+		color: var(--text-stark);
+	}
 </style>

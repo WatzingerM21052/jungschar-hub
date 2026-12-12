@@ -93,7 +93,12 @@
 		}[]
 	);
 	const suche = $derived(gefiltert ? klein(wert) : '');
-	const sichtbar = $derived.by(() => {
+	/*
+	 * Jede Größe passt (User 12.12.: auch 10 000 Einträge): höchstens 60
+	 * Vorschläge in der Liste, der Rest durch Weitertippen.
+	 */
+	const GRENZE = 60;
+	const passend = $derived.by(() => {
 		if (!suche) return alle;
 		const vorne = alle.filter((v) => klein(v.wert).startsWith(suche));
 		const drin = alle.filter((v) => !vorne.includes(v) && klein(v.wert).includes(suche));
@@ -101,6 +106,8 @@
 		const gruppen = [...new Set(alle.map((v) => v.gruppe ?? ''))];
 		return gruppen.flatMap((g) => [...vorne, ...drin].filter((v) => (v.gruppe ?? '') === g));
 	});
+	const sichtbar = $derived(passend.length > GRENZE ? passend.slice(0, GRENZE) : passend);
+	const mehrDa = $derived(passend.length > GRENZE);
 	/** Für die Anzeige: aufeinanderfolgende Einträge derselben Gruppe. */
 	const bloecke = $derived.by(() => {
 		const b: { gruppe: string; eintraege: { wert: string; i: number }[] }[] = [];
@@ -315,7 +322,8 @@
 		style:bottom={oben ? `${lage.unten}px` : 'auto'}
 		style:max-height="{lage.hoehe}px"
 	>
-		{#each bloecke as b (b.gruppe + b.eintraege[0]?.i)}
+		<!-- Erst geöffnet im DOM: bei vielen Einträgen sonst tausende versteckte Zeilen. -->
+		{#each zeigen ? bloecke : [] as b (b.gruppe + b.eintraege[0]?.i)}
 			<div
 				class="gruppe"
 				role="group"
@@ -351,6 +359,9 @@
 				{/each}
 			</div>
 		{/each}
+		{#if zeigen && mehrDa}<p class="mehr" role="presentation">
+				Weiter tippen für mehr Treffer
+			</p>{/if}
 	</div>
 </div>
 
@@ -505,5 +516,12 @@
 		display: grid;
 		place-items: center;
 		color: var(--akzent);
+	}
+	.mehr {
+		margin: 0;
+		padding: 8px 12px 10px;
+		font-size: 13px;
+		font-style: italic;
+		color: var(--text-leise, #5b6b6c);
 	}
 </style>

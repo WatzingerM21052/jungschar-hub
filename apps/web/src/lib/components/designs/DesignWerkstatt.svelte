@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import DesignSkizze from '#lib/components/designs/DesignSkizze.svelte';
+	import Schalter from '#lib/components/Schalter.svelte';
+	import { passBewegung, passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
 	import {
 		DESIGNS,
 		design,
@@ -196,6 +198,17 @@
 						</label>
 					{/each}
 				</div>
+				<!-- Zusatz zur Variante (User 12.12.): Bewegung im Pass-Heft, Standard aus. -->
+				{#if seite === 'pass' && gewaehlt === 'heft'}
+					<div class="zusatz">
+						<Schalter
+							id="{uid}-pass-bewegung"
+							label="Animationen im Pass-Heft"
+							beschreibung="Blätter, Blüten oder Schnee wehen herab und bleiben am Heft liegen, Seiten blättern sich um"
+							bind:an={() => passBewegung(), (v) => passBewegungSetzen(v)}
+						/>
+					</div>
+				{/if}
 			</section>
 		</div>
 
@@ -840,5 +853,12 @@
 		50% {
 			opacity: 0.8;
 		}
+	}
+	.zusatz {
+		margin-top: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
+		border: 1px solid var(--farbe-rand, rgb(0 0 0 / 0.1));
+		border-radius: var(--radius-karte, 14px);
+		background: var(--farbe-flaeche, #fff);
 	}
 </style>

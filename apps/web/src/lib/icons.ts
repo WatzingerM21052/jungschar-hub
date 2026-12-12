@@ -392,6 +392,17 @@ export const icons = {
 		{ linie: { x1: 12, y1: 8, x2: 12, y2: 12 } },
 		{ linie: { x1: 12, y1: 16, x2: 12.01, y2: 16 } }
 	],
+	'sliders-horizontal': [
+		'M21 4h-7',
+		'M10 4H3',
+		'M21 12h-9',
+		'M8 12H3',
+		'M21 20h-5',
+		'M12 20H3',
+		'M14 2v4',
+		'M8 10v4',
+		'M16 18v4'
+	],
 	search: [
 		// Lucide „search“: Suche in der Anmeldeliste (Rework P10)
 		'm21 21-4.34-4.34',

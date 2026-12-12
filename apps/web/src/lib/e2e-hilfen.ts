@@ -152,7 +152,7 @@ export async function alsAnsicht(page: Page, konto: RegExp) {
 
 /** Zurück zum Elternkonto: Der Wechsel führt zur Startseite der Familie. */
 export async function zurStartseite(page: Page) {
-	await kontoWechseln(page, /Elternteil/);
+	await kontoWechseln(page, /Elternteil.*Berger/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 }
 
