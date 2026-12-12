@@ -129,6 +129,7 @@ import {
 } from '../eingaben';
 import { formatTag, formatUhrzeit } from '../format';
 import { tagSchluessel } from '../kalender';
+import { ordneOrte } from './orte';
 import type { GespeicherteMeldung } from '../meldungen';
 import { meldungenStart } from './meldungenStart';
 
@@ -816,8 +817,22 @@ export function fundLoeschen(id: string): Umkehr | null {
 	};
 }
 
-/** Was die Leitung an einem Spiel einträgt; Regeln und Klassiker bleiben beim Ändern. */
-export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'>;
+/**
+ * Was die Leitung an einem Spiel einträgt; Regeln bleiben beim Ändern.
+ * Klassiker als Liste von Orten (12.12.): jede Leitung darf für jeden Ort
+ * setzen und entfernen; neue Einträge merken sich wer und wann.
+ */
+export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'> & { klassikerOrte?: string[] };
+
+/** Klassiker-Einträge nach der Wahl: Bestehende behalten Herkunft, neue bekommen wer und wann. */
+function klassikerNach(alt: Spiel['klassiker'], orte: readonly string[]): Spiel['klassiker'] {
+	const bisher = Array.isArray(alt) ? alt : [];
+	const tag = demoStichtag(tagSchluessel(new Date()));
+	const liste = ordneOrte(orte).map(
+		(ort) => bisher.find((k) => k.ort === ort) ?? { ort, von: demo.ichId, am: tag }
+	);
+	return liste.length ? liste : undefined;
+}
 
 /** Leitung: Spiel anlegen (ohne `id`) oder ändern. Gibt die id zurück, sonst null. */
 export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
@@ -827,8 +842,9 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 	if (!titel || !ablauf) return null;
 	const alterVon = Math.max(3, Math.min(daten.alterVon, daten.alterBis));
 	const alterBis = Math.min(99, Math.max(daten.alterVon, daten.alterBis));
-	const sauber: SpielDaten = {
-		...daten,
+	const { klassikerOrte: orte, ...rest } = daten;
+	const sauber: Omit<SpielDaten, 'klassikerOrte'> = {
+		...rest,
 		titel,
 		ablauf,
 		kurz: daten.kurz.trim(),
@@ -849,10 +865,16 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		delete spiel.abends;
 		delete spiel.varianten;
 		Object.assign(spiel, sauber);
+		if (orte) {
+			const k = klassikerNach(spiel.klassiker, orte);
+			if (k) spiel.klassiker = k;
+			else delete spiel.klassiker;
+		}
 		return id;
 	}
 	const neu = neueId('spiel');
-	demo.spiele.unshift({ id: neu, ...sauber });
+	const k = klassikerNach(undefined, orte ?? []);
+	demo.spiele.unshift({ id: neu, ...sauber, ...(k ? { klassiker: k } : {}) });
 	return neu;
 }
 

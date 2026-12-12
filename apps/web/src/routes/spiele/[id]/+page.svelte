@@ -12,6 +12,8 @@
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { schritte } from '#lib/demo/spiele.ts';
+	import { klassikerOrte, klassikerText } from '#lib/demo/orte.ts';
+	import { formatTag } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	/*
@@ -23,6 +25,25 @@
 	let { data }: PageProps = $props();
 	const spiel = $derived(demo.spiele.find((s) => s.id === data.id));
 	const ablauf = $derived(spiel ? schritte(spiel) : []);
+	/* Klassiker je Ort (12.12.), eigener Ort zuerst; Herkunft (wer, wann) unten beim Ablauf. */
+	const klassikerListe = $derived(
+		spiel
+			? klassikerOrte(spiel.klassiker).map(
+					(ort) =>
+						(Array.isArray(spiel.klassiker) ? spiel.klassiker : []).find((k) => k.ort === ort) ?? {
+							ort
+						}
+				)
+			: []
+	);
+	const herkunft = $derived(
+		klassikerListe
+			.filter((k) => k.von)
+			.map(
+				(k) =>
+					`${klassikerText(k.ort)}: gekennzeichnet von ${demo.personen.find((p) => p.id === k.von)?.name ?? 'der Leitung'}${k.am ? ` am ${formatTag(k.am)}` : ''}`
+			)
+	);
 	let abgehakt = $state<string[]>([]);
 	const alles = $derived(
 		!!spiel && spiel.material.length > 0 && spiel.material.every((m) => abgehakt.includes(m))
@@ -70,7 +91,13 @@
 		</div>
 		<div class="held-innen">
 			<div class="held-glas">
-				{#if spiel.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
+				{#if klassikerListe.length}
+					<ul class="klassiker-liste" aria-label="Klassiker">
+						{#each klassikerListe as k (k.ort)}
+							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k.ort)}</li>
+						{/each}
+					</ul>
+				{/if}
 				<h1>{spiel.titel}</h1>
 				<p class="kurz">{spiel.kurz}</p>
 				<SpielEckdaten {spiel} />
@@ -134,6 +161,7 @@
 			</section>
 		{/if}
 		{#if spiel.quelle}<p class="quelle">Idee aus: {spiel.quelle.replace(/^Idee: /, '')}</p>{/if}
+		{#each herkunft as h (h)}<p class="quelle">{h}</p>{/each}
 	</div>
 
 	<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
@@ -236,7 +264,18 @@
 		font-size: 15px;
 		margin-top: var(--abstand-1);
 	}
+	.klassiker-liste {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 	.klassiker {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
 		font-size: var(--text-etikett);
 		font-weight: 700;
 		padding: 3px var(--abstand-3);
