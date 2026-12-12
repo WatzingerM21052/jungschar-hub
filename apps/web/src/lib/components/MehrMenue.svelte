@@ -15,7 +15,8 @@
 		text,
 		icon,
 		ausloeserInhalt,
-		links = false
+		links = false,
+		filter = false
 	}: {
 		bezeichnung: string;
 		eintraege: Eintrag[];
@@ -37,6 +38,8 @@
 		 * Namensmarke. Er gibt dem Knopf dann auch den Namen.
 		 */
 		ausloeserInhalt?: Snippet;
+		/** Roter Faden: als Filter (z. B. Sortieren) im Look der Klappwahl statt als Aktions-Pille. */
+		filter?: boolean;
 		/** Liste links am Auslöser ausrichten (Auslöser am linken Rand). */
 		links?: boolean;
 	} = $props();
@@ -121,6 +124,7 @@
 		aria-haspopup={menue ? 'menu' : undefined}
 		aria-label={text || ausloeserInhalt ? undefined : `Weitere Aktionen: ${bezeichnung}`}
 		class:mit-text={!!text}
+		class:filter
 		class:eigen={!!ausloeserInhalt}
 		onclick={umschalten}
 		>{#if ausloeserInhalt}{@render ausloeserInhalt()}{:else if text}<span class="pille"
@@ -220,6 +224,20 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 		transition: background-color 0.15s;
+	}
+	/* Als Filter wie die Klappwahl daneben: neutraler Rand, 44 px, fett. */
+	.ausloeser.filter .pille {
+		gap: 8px;
+		min-height: 44px;
+		box-sizing: border-box;
+		padding: 0 12px;
+		border: 0;
+		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
+		color: var(--text);
+		font-size: 14px;
+	}
+	.ausloeser.filter .pille > :global(svg) {
+		color: var(--text-leise);
 	}
 	.ausloeser.mit-text[aria-expanded='true'],
 	.ausloeser.mit-text:hover {

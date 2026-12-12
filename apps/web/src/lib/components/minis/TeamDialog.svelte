@@ -153,7 +153,8 @@
 						art="verschieben"
 						ansage="Verschoben"
 						disabled={!wer || !ziel}
-						onaktion={ausfuehren}>Verschieben</ErfolgKnopf
+						onaktion={ausfuehren}
+						>{!wer ? 'Erst Mini wählen' : !ziel ? 'Erst Team wählen' : 'Verschieben'}</ErfolgKnopf
 					>
 				</div>
 			</section>

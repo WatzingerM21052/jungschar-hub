@@ -183,6 +183,7 @@
 			<span class="einheit">Min</span>
 		</label>
 		<MehrMenue
+			filter
 			bezeichnung="Sortieren"
 			text={sortText}
 			icon="arrow-up-down"
