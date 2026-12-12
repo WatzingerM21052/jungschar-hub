@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
 import PassAlbum from './PassAlbum.svelte';
+import PassReisepass from './PassReisepass.svelte';
 import PassWanderkarte from './PassWanderkarte.svelte';
 import PassHeft from './PassHeft.svelte';
 import PassTuch from './PassTuch.svelte';
@@ -85,6 +86,14 @@ const ANSICHTEN: Ansicht[] = [
 		plaetze: 'button.aufnaeher',
 		proBlatt: 8,
 		antippen: true
+	},
+	{
+		name: 'Reisepass',
+		komponente: PassReisepass,
+		titel: /Jonas’ Reisepass/,
+		plaetze: 'button.abdruck',
+		proBlatt: 8,
+		antippen: true
 	}
 ];
 
@@ -118,7 +127,10 @@ for (const a of ANSICHTEN) {
 		});
 
 		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
-		if (a.antippen && !['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte'].includes(a.name)) {
+		if (
+			a.antippen &&
+			!['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte', 'Reisepass'].includes(a.name)
+		) {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
 				const rallye = page.getByRole('button', { name: /^Rallye/ });
@@ -185,7 +197,7 @@ for (const a of ANSICHTEN) {
 	});
 }
 
-for (const name of ['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte']) {
+for (const name of ['Heft', 'Aufnähertuch', 'Album', 'Wanderkarte', 'Reisepass']) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
 		zeigen(
 			ANSICHTEN.find((x) => x.name === name)!,

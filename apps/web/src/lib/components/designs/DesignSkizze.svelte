@@ -1346,6 +1346,28 @@
 				<rect fill="#c9c1b0" opacity="0.7" x={k.x + 2} y="121" width="22" height="3" rx="1.5" />
 			</g>
 		{/each}
+	{:else if schluessel === 'pass:reisepass'}
+		<!-- Reisepass: Personalseite links, Stempel rechts -->
+		<rect fill="#cfe6ee" width="320" height="200" />
+		<rect fill="#6e1f2a" x="22" y="20" width="276" height="164" rx="10" />
+		<rect fill="#f3efe3" x="28" y="26" width="116" height="152" rx="5" />
+		<rect fill="#f3efe3" x="146" y="26" width="146" height="152" rx="5" />
+		<rect fill="#d5dde2" x="38" y="56" width="36" height="44" rx="3" />
+		<circle fill="#c58f0f" cx="56" cy="92" r="14" />
+		<rect fill="#6e1f2a" x="38" y="38" width="78" height="8" rx="3" />
+		{@render zeile(82, 60, 46, true, 5)}
+		{@render zeile(82, 72, 38)}
+		{@render zeile(82, 82, 42)}
+		<rect fill="#3a4452" opacity="0.5" x="38" y="160" width="96" height="3" rx="1.5" />
+		<rect fill="#3a4452" opacity="0.5" x="38" y="167" width="96" height="3" rx="1.5" />
+		{#each [{ x: 180, y: 70, c: '#1f4e9c', r: -10 }, { x: 240, y: 66, c: '#b0302b', r: 8 }, { x: 186, y: 132, c: '#2f6b3a', r: 6 }, { x: 250, y: 134, c: '#5b3a8e', r: -6 }] as st, i (i)}
+			<g class="auf" style="--i:{i}" transform="rotate({st.r} {st.x} {st.y})">
+				<circle fill="none" stroke={st.c} stroke-width="2.5" cx={st.x} cy={st.y} r="22" />
+				<circle fill="none" stroke={st.c} stroke-width="1" cx={st.x} cy={st.y} r="18" />
+				<circle fill={st.c} opacity="0.75" cx={st.x} cy={st.y - 3} r="7" />
+				<rect fill={st.c} x={st.x - 12} y={st.y + 8} width="24" height="3" rx="1.5" />
+			</g>
+		{/each}
 	{:else}
 		<rect class="grund ersatz" width="320" height="200" />
 		{@render zeile(40, 60, 240, true, 12)}

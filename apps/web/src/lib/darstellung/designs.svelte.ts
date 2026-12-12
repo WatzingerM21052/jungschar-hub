@@ -326,6 +326,11 @@ export const DESIGNS = {
 				id: 'album',
 				name: 'Erinnerungsalbum',
 				text: 'Ein Fotoalbum: jedes Abzeichen ein Foto mit Fotoecken und Handschrift.'
+			},
+			{
+				id: 'reisepass',
+				name: 'Reisepass',
+				text: 'Ein aufgeschlagener Pass: Personalseite links, Stempel in Tinte statt Aufnähern.'
 			}
 		]
 	}

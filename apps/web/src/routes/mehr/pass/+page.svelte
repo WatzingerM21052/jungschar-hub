@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
+	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
 	import PassTuch from '#lib/components/pass/PassTuch.svelte';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -125,6 +126,8 @@
 						<PassTuch {...daten} />
 					{:else if ansicht === 'karte'}
 						<PassWanderkarte {...daten} />
+					{:else if ansicht === 'reisepass'}
+						<PassReisepass {...daten} />
 					{:else if ansicht === 'album'}
 						<PassAlbum {...daten} />
 					{:else}
@@ -165,7 +168,8 @@
 	.welt .buehne.heft,
 	.welt .buehne.tuch,
 	.welt .buehne.album,
-	.welt .buehne.karte {
+	.welt .buehne.karte,
+	.welt .buehne.reisepass {
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
 	}

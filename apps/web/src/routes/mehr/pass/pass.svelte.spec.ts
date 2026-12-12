@@ -78,6 +78,7 @@ describe('Abenteuer-Pass-Seite', () => {
 			['tuch', /Lenas Aufnähertuch/],
 			['album', /Lenas Erinnerungen/],
 			['karte', /Lenas Wanderkarte/],
+			['reisepass', /Lenas Reisepass/],
 			['heft', /Lenas Abenteuer-Pass/]
 		];
 		for (const [schluessel, titel] of faelle) {
