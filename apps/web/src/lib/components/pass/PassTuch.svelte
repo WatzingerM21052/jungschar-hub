@@ -8,6 +8,9 @@
 	import type { SeitAngaben } from '#lib/meinkind/ausweis.ts';
 	import {
 		blattMit,
+		filtern,
+		istGefiltert,
+		OHNE_FILTER,
 		jahrText,
 		neigung,
 		neuAb,
@@ -16,6 +19,7 @@
 		tagLang,
 		wessenVon,
 		type PassAbzeichen,
+		type PassFilter,
 		type PassKind
 	} from '#lib/pass/blaetter.ts';
 	import { monatJahr } from '#lib/pass/wanderkarte.ts';
@@ -49,7 +53,15 @@
 	const neuSeit = neuAb(demoJetzt());
 	const istNeu = (a: PassAbzeichen) => a.datum >= neuSeit;
 
-	const blaetter = $derived(passBlaetter(abzeichen, PRO_BLATT, heute));
+	// Filter (Jahr, Jahreszeit, Monat) wirken vor der Aufteilung; gefiltert ohne freien Platz.
+	let filter = $state<PassFilter>(OHNE_FILTER);
+	const sichtbar = $derived(filtern(abzeichen, filter));
+	const gefiltert = $derived(istGefiltert(filter) && sichtbar.length > 0);
+	const blaetter = $derived(
+		gefiltert
+			? passBlaetter(sichtbar, PRO_BLATT, heute, { frei: false })
+			: passBlaetter(abzeichen, PRO_BLATT, heute)
+	);
 	let gewuenscht = $state<number | null>(null);
 	const index = $derived(Math.min(gewuenscht ?? blaetter.length - 1, blaetter.length - 1));
 	const blatt = $derived(blaetter[index]);
@@ -62,7 +74,13 @@
 		gewuenscht = ziel;
 		gewaehltId = null;
 	}
+	function filterSetzen(f: PassFilter) {
+		filter = f;
+		gewuenscht = null;
+		gewaehltId = null;
+	}
 	function finden(id: string) {
+		if (gefiltert && !sichtbar.some((a) => a.id === id)) filter = OHNE_FILTER;
 		const i = blattMit(blaetter, id);
 		if (i < 0) return;
 		gehe(i);
@@ -99,7 +117,17 @@
 </script>
 
 <section class="tuch-szene" aria-labelledby={titelId}>
-	<PassWege {blaetter} {index} {abzeichen} {wessen} wort="Tuch" ongehe={gehe} onfinden={finden} />
+	<PassWege
+		{blaetter}
+		{index}
+		{abzeichen}
+		{filter}
+		{wessen}
+		wort="Tuch"
+		onfilter={filterSetzen}
+		ongehe={gehe}
+		onfinden={finden}
+	/>
 
 	<div class="nacht">
 		<svg

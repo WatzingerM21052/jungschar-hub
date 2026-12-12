@@ -312,12 +312,14 @@
 	let formId = $state<string | undefined>();
 	let formTitel = $state('');
 	let formWofuer = $state('');
+	let formBeschreibung = $state('');
 	let formMotiv = $state<string>(abzeichenMotive[0].id);
 	let formFehler = $state('');
 	function neuesAbzeichen() {
 		formId = undefined;
 		formTitel = '';
 		formWofuer = '';
+		formBeschreibung = '';
 		formMotiv = abzeichenMotive[0].id;
 		formFehler = '';
 		formOffen = true;
@@ -326,6 +328,7 @@
 		formId = a.id;
 		formTitel = ohneTrennung(a.titel);
 		formWofuer = a.wofuer;
+		formBeschreibung = a.beschreibung ?? '';
 		formMotiv = a.motiv ?? a.id;
 		formFehler = '';
 		formOffen = true;
@@ -339,6 +342,7 @@
 			id: formId,
 			titel: formTitel,
 			wofuer: formWofuer,
+			beschreibung: formBeschreibung,
 			motiv: formMotiv
 		});
 		if (!id) return;
@@ -694,6 +698,15 @@
 		>
 			{#snippet children(a)}
 				<input {...a} type="text" maxlength="60" bind:value={formWofuer} autocomplete="off" />
+			{/snippet}
+		</Feld>
+		<Feld
+			id="abz-beschreibung-{uid}"
+			label="Beschreibung"
+			hilfe="Was bei dem Erlebnis passiert. Steht im Abenteuer-Pass, wenn man das Abzeichen antippt."
+		>
+			{#snippet children(a)}
+				<textarea {...a} rows="3" maxlength="400" bind:value={formBeschreibung}></textarea>
 			{/snippet}
 		</Feld>
 		<fieldset class="motive">

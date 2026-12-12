@@ -1,12 +1,18 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
+	import type { IconName } from '#lib/icons.ts';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import type { SeitAngaben } from '#lib/meinkind/ausweis.ts';
 	import {
 		blattMit,
+		filtern,
+		istGefiltert,
+		OHNE_FILTER,
 		erstesBlatt,
 		jahrText,
 		neigung,
@@ -18,6 +24,7 @@
 		tagLang,
 		wessenVon,
 		type PassAbzeichen,
+		type PassFilter,
 		type PassKind
 	} from '#lib/pass/blaetter.ts';
 	import { monatJahr } from '#lib/pass/wanderkarte.ts';
@@ -49,14 +56,21 @@
 	const PRO_BLATT = 6;
 	const uid = $props.id();
 	const titelId = `heft-${uid}`;
-	const detailId = `heft-detail-${uid}`;
 	const wessen = $derived(wessenVon(kind.vorname));
 
 	const heute = tagSchluessel(demoJetzt());
 	const neuSeit = neuAb(demoJetzt());
 	const istNeu = (a: PassAbzeichen) => a.datum >= neuSeit;
 
-	const blaetter = $derived(passBlaetter(abzeichen, PRO_BLATT, heute));
+	// Filter (Jahr, Jahreszeit, Monat) wirken vor der Aufteilung; gefiltert ohne freien Platz.
+	let filter = $state<PassFilter>(OHNE_FILTER);
+	const sichtbar = $derived(filtern(abzeichen, filter));
+	const gefiltert = $derived(istGefiltert(filter) && sichtbar.length > 0);
+	const blaetter = $derived(
+		gefiltert
+			? passBlaetter(sichtbar, PRO_BLATT, heute, { frei: false })
+			: passBlaetter(abzeichen, PRO_BLATT, heute)
+	);
 	const jahre = $derived(passJahre(blaetter));
 	// Geöffnet beim neuesten Blatt; gewählt bleibt gewählt, solange es das Blatt gibt.
 	let gewuenscht = $state<number | null>(null);
@@ -65,7 +79,20 @@
 	let richtung = $state(1);
 
 	let gewaehltId = $state<string | null>(null);
-	const gewaehlt = $derived(blatt.abzeichen.find((a) => a.id === gewaehltId));
+	// Antippen öffnet den Dialog zum Abzeichen (User 12.12.); er blättert durch alle sichtbaren.
+	const reihe = $derived(blaetter.flatMap((b) => b.abzeichen));
+	const gewaehltPos = $derived(reihe.findIndex((a) => a.id === gewaehltId));
+	const gewaehlt = $derived(gewaehltPos >= 0 ? reihe[gewaehltPos] : undefined);
+	function zeige(pos: number) {
+		const a = reihe[pos];
+		if (!a) return;
+		const i = blattMit(blaetter, a.id);
+		if (i !== index) {
+			richtung = i > index ? 1 : -1;
+			gewuenscht = i;
+		}
+		gewaehltId = a.id;
+	}
 
 	function gehe(i: number) {
 		const ziel = Math.max(0, Math.min(blaetter.length - 1, i));
@@ -74,7 +101,13 @@
 		gewuenscht = ziel;
 		gewaehltId = null;
 	}
+	function filterSetzen(f: PassFilter) {
+		filter = f;
+		gewuenscht = null;
+		gewaehltId = null;
+	}
 	function finden(id: string) {
+		if (gefiltert && !sichtbar.some((a) => a.id === id)) filter = OHNE_FILTER;
 		const i = blattMit(blaetter, id);
 		if (i < 0) return;
 		gehe(i);
@@ -85,12 +118,17 @@
 	const sortiert = $derived([...abzeichen].sort((a, b) => a.datum.localeCompare(b.datum)));
 	const erstes = $derived(sortiert[0]);
 	const letztes = $derived(sortiert.length > 1 ? sortiert.at(-1) : undefined);
-	const seitZeilen = $derived(
-		[
-			angaben.jungschar && { was: 'Jungschar seit', wert: monatJahr(angaben.jungschar) },
-			angaben.minis && { was: 'Minis seit', wert: monatJahr(angaben.minis) }
-		].filter((z): z is { was: string; wert: string } => !!z)
-	);
+	type Zeile = { was: string; wert: string; icon: IconName };
+	const zeilen = $derived.by(() => {
+		const z: Zeile[] = [];
+		if (angaben.jungschar)
+			z.push({ was: 'Jungschar seit', wert: monatJahr(angaben.jungschar), icon: 'calendar' });
+		if (angaben.minis) z.push({ was: 'Minis seit', wert: monatJahr(angaben.minis), icon: 'minis' });
+		if (!z.length) z.push({ was: 'Dabei seit', wert: monatJahr(seit), icon: 'calendar' });
+		if (kind.gruppen) z.push({ was: 'Gruppe', wert: kind.gruppen, icon: 'users' });
+		z.push({ was: 'Pfarre', wert: 'Hofkirchen a. d. Trattnach', icon: 'church' });
+		return z;
+	});
 
 	const nachbar = (i: number) => {
 		const b = blaetter[i];
@@ -103,8 +141,6 @@
 </script>
 
 <section class="heft" aria-labelledby={titelId}>
-	<PassWege {blaetter} {index} {abzeichen} {wessen} ongehe={gehe} onfinden={finden} />
-
 	<div class="tisch">
 		<!-- Bleistift auf dem Tisch, nur Stimmung. -->
 		<svg class="stift" viewBox="0 0 220 24" aria-hidden="true">
@@ -115,12 +151,63 @@
 			<rect x="196" y="4" width="16" height="16" rx="2" fill="#b9b9b9" />
 			<rect x="212" y="4" width="8" height="16" rx="3" fill="#e58e9a" />
 		</svg>
+		<svg class="deko blatt1" viewBox="0 0 40 40" aria-hidden="true">
+			<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#c8641f" />
+			<path
+				d="M6 34L26 14M14 26l-3-7M20 20l-1-8M14 26l7 1M20 20l7 0"
+				stroke="#8a3c10"
+				stroke-width="1.4"
+				fill="none"
+			/>
+		</svg>
+		<svg class="deko blatt2" viewBox="0 0 40 40" aria-hidden="true">
+			<path d="M6 34C6 18 16 7 34 5c-1 17-11 29-28 29z" fill="#e0a92a" />
+			<path d="M6 34L26 14" stroke="#9a6a10" stroke-width="1.4" fill="none" />
+		</svg>
+		<svg class="deko kompass-deko" viewBox="0 0 80 80" aria-hidden="true">
+			<circle cx="40" cy="40" r="36" fill="#b88a3e" />
+			<circle cx="40" cy="40" r="31" fill="#f6efdf" stroke="#7a5a24" stroke-width="2" />
+			<path
+				d="M40 14v6M40 60v6M14 40h6M60 40h6"
+				stroke="#7a5a24"
+				stroke-width="2"
+				stroke-linecap="round"
+			/>
+			<path d="M40 20L46 40L40 60L34 40Z" fill="#2f3f40" />
+			<path d="M40 20L46 40H34Z" fill="#c0392b" />
+			<circle cx="40" cy="40" r="3" fill="#b88a3e" />
+		</svg>
+
+		<div class="leiste">
+			<PassWege
+				{blaetter}
+				{index}
+				{abzeichen}
+				{filter}
+				{wessen}
+				wort="Blatt"
+				ton="holz"
+				onfilter={filterSetzen}
+				ongehe={gehe}
+				onfinden={finden}
+			/>
+		</div>
 
 		<div class="buch">
 			<!-- Linke Seite: Steckbrief -->
 			<div class="seite links hell-bleiben">
-				<p class="marke">Jungschar Hofkirchen · Abenteuer-Pass</p>
-				<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
+				<header class="kopf">
+					<svg class="kompass" viewBox="0 0 48 48" aria-hidden="true">
+						<circle cx="24" cy="24" r="21" />
+						<circle cx="24" cy="24" r="16" class="fein" />
+						<path d="M24 9 L28 24 L24 39 L20 24 Z" class="nadel" />
+						<path d="M24 9 L28 24 H20 Z" class="nord" />
+					</svg>
+					<div>
+						<p class="marke">Jungschar Hofkirchen</p>
+						<h2 id={titelId}>{wessen} Abenteuer-Pass</h2>
+					</div>
+				</header>
 
 				<div class="ausweis">
 					<div class="foto" style:--kind={kind.farbe} aria-hidden="true">
@@ -128,65 +215,68 @@
 						<span class="initiale">{kind.vorname[0]}</span>
 					</div>
 					<div class="angaben">
+						<p class="gehoert">Dieser Pass gehört</p>
 						<p class="name">{kind.vorname}</p>
-						<dl>
-							{#each seitZeilen as z (z.was)}
-								<dt>{z.was}</dt>
-								<dd>{z.wert}</dd>
-							{:else}
-								<dt>Dabei seit</dt>
-								<dd>{monatJahr(seit)}</dd>
+						<dl class="zeilen">
+							{#each zeilen as z (z.was)}
+								<div>
+									<dt><Icon name={z.icon} groesse={15} />{z.was}</dt>
+									<dd>{z.wert}</dd>
+								</div>
 							{/each}
-							{#if kind.gruppen}
-								<dt>Gruppe</dt>
-								<dd>{kind.gruppen}</dd>
-							{/if}
-							<dt>Pfarre</dt>
-							<dd>Hofkirchen a. d. Trattnach</dd>
 						</dl>
 					</div>
 				</div>
 
 				{#if erstes}
-					<ul class="erinnerungen" aria-label="Erinnerungen">
-						{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Das erste Abenteuer' }].filter((x) => !!x) as e (e.was)}
-							<li>
-								<button type="button" onclick={() => finden(e.a.id)}>
-									<img
-										src={asset(abzeichenBild(e.a.motiv ?? e.a.id))}
-										alt=""
-										width="44"
-										height="44"
-									/>
-									<span>
-										<span class="was">{e.was}</span>
-										<strong>{ohneTrenner(e.a.titel)}</strong>
-										<span class="wann">{tagLang(e.a.datum)}</span>
-									</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
+					<section class="erinnerungen" aria-label="Erinnerungen">
+						<p class="abschnitt"><span>Erinnerungen</span></p>
+						<ul>
+							{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Das erste Abenteuer' }].filter((x) => !!x) as e (e.was)}
+								<li>
+									<button type="button" onclick={() => finden(e.a.id)}>
+										<img
+											src={asset(abzeichenBild(e.a.motiv ?? e.a.id))}
+											alt=""
+											width="52"
+											height="52"
+										/>
+										<span class="text">
+											<span class="was">{e.was}</span>
+											<strong>{ohneTrenner(e.a.titel)}</strong>
+											<span class="wann">{tagLang(e.a.datum)}</span>
+										</span>
+										<Icon name="chevron-right" groesse={18} />
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
 				{/if}
 
-				<p class="satz">
-					In diesem Heft steht, was {kind.vorname} bei der Jungschar erlebt hat. Jedes Abzeichen steht
-					für ein Erlebnis, nicht für Fleißpunkte.
-				</p>
+				<blockquote class="motto">
+					<p>Hier steht, was {kind.vorname} bei der Jungschar erlebt hat.</p>
+					<footer>Jedes Abzeichen ist ein Erlebnis, kein Fleißpunkt.</footer>
+				</blockquote>
 
 				<div class="fuss">
-					<span class="seitenzahl">Seite 1</span>
+					<span class="seitenzahl">— 1 —</span>
 					<svg class="stempel" viewBox="0 0 120 120" aria-hidden="true">
+						<defs>
+							<path id="rund-{uid}" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
+						</defs>
 						<circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3" />
-						<circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="1.5" />
-						<path d="M60 30 L66 60 L60 90 L54 60 Z" fill="currentColor" />
+						<circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="1.5" />
+						<text font-size="10.5" font-weight="700" letter-spacing="2.2" fill="currentColor"
+							><textPath href="#rund-{uid}">JUNGSCHAR ✦ HOFKIRCHEN ✦ ABENTEUER ✦</textPath></text
+						>
+						<path d="M60 36 L65 60 L60 84 L55 60 Z" fill="currentColor" />
 						<path
-							d="M30 60 L60 54 L90 60 L60 66 Z"
+							d="M36 60 L60 55 L84 60 L60 65 Z"
 							fill="none"
 							stroke="currentColor"
 							stroke-width="2"
 						/>
-						<circle cx="60" cy="60" r="4" fill="#f6efdf" />
 					</svg>
 				</div>
 			</div>
@@ -209,9 +299,8 @@
 									type="button"
 									class="platz"
 									class:gewaehlt={gewaehltId === a.id}
-									aria-expanded={gewaehltId === a.id}
-									aria-controls={detailId}
-									onclick={() => (gewaehltId = gewaehltId === a.id ? null : a.id)}
+									aria-haspopup="dialog"
+									onclick={() => (gewaehltId = a.id)}
 								>
 									<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
 										<span class="naht" aria-hidden="true"></span>
@@ -251,22 +340,15 @@
 					</ul>
 				{/key}
 
-				<div class="zettel" id={detailId} aria-live="polite">
-					{#if gewaehlt}
-						<p>
-							{#if istNeu(gewaehlt)}<span class="neu-klein">Neu</span>{/if}
-							<strong>{ohneTrenner(gewaehlt.titel)}</strong>
-							<span class="wann">{tagLang(gewaehlt.datum)}</span>
-						</p>
-						<p class="satz">{gewaehlt.wofuer}</p>
-					{:else if blatt.abzeichen.length}
-						<p class="tipp">Tippe auf ein Abzeichen und sieh, woran es erinnert.</p>
+				<p class="zettel">
+					{#if blatt.abzeichen.length}
+						<Icon name="sparkles" groesse={16} /> Tippe auf ein Abzeichen und erlebe es noch einmal.
 					{:else if abzeichen.length}
-						<p class="tipp">In diesem Jungscharjahr wartet das erste Abzeichen noch.</p>
+						In diesem Jungscharjahr wartet das erste Abzeichen noch.
 					{:else}
-						<p class="tipp">Das erste Abzeichen wartet schon auf das erste Erlebnis.</p>
+						Das erste Abzeichen wartet schon auf das erste Erlebnis.
 					{/if}
-				</div>
+				</p>
 
 				{#if blaetter.length > 1}
 					<nav class="umblaettern" aria-label="Im Heft blättern">
@@ -314,6 +396,16 @@
 			{/if}
 		</div>
 	</div>
+
+	<PassAbzeichenDialog
+		abzeichen={gewaehlt}
+		neu={!!gewaehlt && istNeu(gewaehlt)}
+		onschliessen={() => (gewaehltId = null)}
+		onvorher={gewaehltPos > 0 ? () => zeige(gewaehltPos - 1) : undefined}
+		onnachher={gewaehltPos >= 0 && gewaehltPos < reihe.length - 1
+			? () => zeige(gewaehltPos + 1)
+			: undefined}
+	/>
 </section>
 
 <style>
@@ -323,6 +415,9 @@
 	 */
 	.heft {
 		container: heft / inline-size;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
 		--tinte: #15282a;
 		--tinte-leise: #4e6567;
 		--tinte-braun: #6e5226;
@@ -332,45 +427,124 @@
 		--papier-r: #fbf6ea;
 	}
 
-	/* Tisch am Abend: dunkles Holz, warmer Lichtkegel der Lampe von links oben. */
+	/*
+	 * Der Tisch liegt auf der Landschaft der Seite (User 12.12.): eine
+	 * Tischplatte aus Dielen mit Maserung, Astlöchern und warmer Kante, die auf
+	 * die Wiese einen Schatten wirft. Tagsüber Sonnenlicht von oben, abends und
+	 * nachts der Lichtkegel einer Lampe.
+	 */
 	.tisch {
 		position: relative;
-		padding: clamp(20px, 4vw, 56px) clamp(12px, 5vw, 72px) clamp(28px, 5vw, 64px);
-		border-radius: var(--radius-gross);
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: clamp(18px, 2.4vw, 32px);
+		padding: clamp(18px, 2.6vw, 36px) clamp(12px, 4vw, 64px) clamp(96px, 9vw, 140px);
+		border-radius: 36px 36px 0 0;
+		--licht: rgb(255 236 190 / 0.5);
+		--holz-a: #9a6a3f;
+		--holz-b: #7c5230;
+		--holz-c: #5e3b20;
 		background:
-			radial-gradient(
-				ellipse 75% 70% at 22% -6%,
-				rgb(255 206 130 / 0.62),
-				rgb(255 170 80 / 0.2) 42%,
-				transparent 72%
-			),
-			radial-gradient(ellipse 120% 95% at 40% 35%, transparent 50%, rgb(8 4 0 / 0.55)),
+			radial-gradient(ellipse 70% 60% at 26% -4%, var(--licht), transparent 70%),
+			/* Maserung: gestrecktes Rauschen entlang der Dielen. */
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09 0.004' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.16  0 0 0 0 0.08  0 0 0 0 0.02  0 0 0 1.1 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E"),
+			radial-gradient(ellipse 130% 100% at 50% 40%, transparent 55%, rgb(20 10 2 / 0.5)),
+			radial-gradient(ellipse 34px 16px at 14% 78%, rgb(50 28 10 / 0.45), transparent 70%),
+			radial-gradient(ellipse 26px 12px at 83% 22%, rgb(50 28 10 / 0.4), transparent 70%),
+			radial-gradient(ellipse 22px 10px at 61% 91%, rgb(50 28 10 / 0.35), transparent 70%),
 			repeating-linear-gradient(
-				93deg,
-				rgb(255 230 200 / 0.025) 0 3px,
-				transparent 3px 11px,
-				rgb(0 0 0 / 0.04) 11px 13px,
-				transparent 13px 23px
+				90deg,
+				transparent 0 calc(16.66% - 2px),
+				rgb(30 16 4 / 0.55) calc(16.66% - 2px) calc(16.66% - 1px),
+				rgb(255 220 170 / 0.12) calc(16.66% - 1px) 16.66%
 			),
-			linear-gradient(160deg, #5a3f29, #3a2717 60%, #2a1c10);
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
-		overflow: hidden;
+			repeating-linear-gradient(
+				91deg,
+				rgb(255 225 180 / 0.05) 0 2px,
+				transparent 2px 9px,
+				rgb(40 20 4 / 0.07) 9px 10px,
+				transparent 10px 17px
+			),
+			repeating-linear-gradient(
+				89.3deg,
+				transparent 0 31px,
+				rgb(40 20 4 / 0.09) 31px 33px,
+				transparent 33px 57px
+			),
+			linear-gradient(
+				90deg,
+				var(--holz-a),
+				var(--holz-b) 16.6%,
+				var(--holz-a) 16.7%,
+				#8c5e36 33.3%,
+				var(--holz-b) 33.4%,
+				var(--holz-a) 50%,
+				#8f6139 50.1%,
+				var(--holz-b) 66.6%,
+				var(--holz-a) 66.7%,
+				#865a33 83.3%,
+				var(--holz-b) 83.4%,
+				var(--holz-c)
+			);
+		/* Oberkante der Platte: helle Kante, darunter die Stirnseite, Schatten auf die Wiese. */
+		border-top: 2px solid rgb(255 226 180 / 0.35);
+		box-shadow:
+			inset 0 10px 0 -6px rgb(255 230 190 / 0.12),
+			inset 0 26px 30px -20px rgb(0 0 0 / 0.25),
+			0 -4px 0 #4a2e17,
+			0 -24px 40px -18px rgb(10 20 5 / 0.55);
+		overflow: visible;
+	}
+	:global(:root[data-tageszeit='abend']) .tisch,
+	:global(:root[data-tageszeit='nacht']) .tisch {
+		--licht: rgb(255 196 110 / 0.62);
+		--holz-a: #6e4a2c;
+		--holz-b: #563620;
+		--holz-c: #3a2414;
+	}
+	.leiste {
+		width: 100%;
+		max-width: 1180px;
+		margin: 0 auto;
 	}
 	.stift {
 		position: absolute;
 		right: 6%;
-		bottom: 14px;
+		bottom: clamp(60px, 6vw, 96px);
 		width: 190px;
 		rotate: -8deg;
 		filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.45));
 		opacity: 0.95;
+	}
+	.deko {
+		position: absolute;
+		pointer-events: none;
+		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.4));
+	}
+	.deko.blatt1 {
+		left: 1.6%;
+		top: 38%;
+		width: 54px;
+		rotate: -24deg;
+	}
+	.deko.blatt2 {
+		left: 3.2%;
+		top: 46%;
+		width: 40px;
+		rotate: 32deg;
+	}
+	.deko.kompass-deko {
+		left: 2.4%;
+		bottom: clamp(70px, 7vw, 110px);
+		width: 74px;
 	}
 
 	.buch {
 		position: relative;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		max-width: 1040px;
+		max-width: 1180px;
 		margin: 0 auto;
 		border-radius: 10px;
 		box-shadow:
@@ -380,7 +554,8 @@
 	.seite {
 		position: relative;
 		box-sizing: border-box;
-		min-height: 580px;
+		/* Feste Heftgröße, egal wie viel drinsteht (User 12.12.). */
+		min-height: 720px;
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
@@ -416,45 +591,78 @@
 			linear-gradient(to right, rgb(60 40 10 / 0.22), transparent 9%);
 	}
 
+	/* Kopf der linken Seite: Kompass-Siegel, Marke, Titel. */
+	.kopf {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+	.kompass {
+		flex: none;
+		width: 52px;
+		height: 52px;
+		fill: none;
+		stroke: var(--petrol);
+		stroke-width: 2;
+	}
+	.kompass .fein {
+		stroke-width: 1;
+		stroke-dasharray: 2 3;
+	}
+	.kompass .nadel {
+		fill: var(--petrol);
+		stroke: none;
+	}
+	.kompass .nord {
+		fill: #c0392b;
+		stroke: none;
+	}
 	.marke {
-		margin: 0;
-		font-size: 12px;
+		margin: 0 0 2px;
+		font-size: 11.5px;
 		font-weight: 700;
-		letter-spacing: 0.14em;
+		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--tinte-braun);
 	}
 	h2 {
-		margin: -8px 0 0;
+		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: clamp(32px, 4vw, 44px);
+		font-size: clamp(30px, 3.4cqi, 46px);
 		line-height: 1.05;
 		color: var(--petrol);
+		text-wrap: balance;
 	}
 
-	/* Ausweis: Foto mit Klebeband, daneben die Angaben. */
+	/* Ausweis: Foto mit Klebeband, daneben die Angaben wie in einem Pass. */
 	.ausweis {
-		display: flex;
-		gap: 20px;
-		align-items: center;
-		padding: 18px 20px;
-		background: #fffaf0;
-		border: 1px solid #e2d4b4;
-		border-radius: 12px;
-		box-shadow: 0 2px 0 rgb(161 125 73 / 0.12);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 24px;
+		align-items: start;
+		padding: 22px 24px 20px;
+		background:
+			linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25)),
+			repeating-linear-gradient(-45deg, transparent 0 9px, rgb(161 125 73 / 0.05) 9px 10px), #fffaf0;
+		border: 1px solid #e4d6b6;
+		border-radius: 14px;
+		box-shadow:
+			0 1px 0 #fff inset,
+			0 10px 22px -16px rgb(60 40 10 / 0.5);
 	}
 	.foto {
 		position: relative;
 		flex: none;
-		width: 84px;
-		height: 96px;
-		padding: 6px 6px 18px;
+		width: 100px;
+		height: 120px;
+		margin-top: 4px;
+		padding: 7px 7px 22px;
 		box-sizing: border-box;
 		background: #fff;
 		rotate: -3deg;
 		box-shadow:
-			0 6px 10px -4px rgb(60 40 10 / 0.35),
+			0 10px 16px -8px rgb(60 40 10 / 0.45),
 			0 0 0 1px rgb(60 40 10 / 0.08);
 	}
 	.foto .initiale {
@@ -463,105 +671,173 @@
 		width: 100%;
 		height: 100%;
 		background:
-			radial-gradient(circle at 50% 120%, rgb(255 255 255 / 0.25), transparent 60%), var(--kind);
+			radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.35), transparent 55%),
+			radial-gradient(circle at 50% 120%, rgb(0 0 0 / 0.25), transparent 60%), var(--kind);
 		color: #fff;
 		font-family: var(--schrift-anzeige);
-		font-size: 38px;
+		font-size: 44px;
+		text-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
 	}
 	.klebeband {
 		position: absolute;
-		top: -9px;
+		top: -10px;
 		left: 50%;
-		width: 46px;
-		height: 16px;
+		width: 54px;
+		height: 18px;
 		translate: -50% 0;
-		rotate: 4deg;
-		background: rgb(240 220 160 / 0.8);
-		box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+		rotate: 5deg;
+		background: rgb(240 220 160 / 0.82);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+		clip-path: polygon(3% 0, 97% 6%, 100% 92%, 0 100%);
 	}
 	.angaben {
 		min-width: 0;
 	}
+	.gehoert {
+		margin: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--tinte-braun);
+	}
 	.name {
-		margin: 0 0 6px;
-		font-family: var(--schrift-anzeige);
-		font-size: 24px;
-		line-height: 1.1;
+		margin: 0 0 12px;
+		font-family: 'Patrick Hand', var(--schrift-anzeige);
+		font-size: 38px;
+		line-height: 1;
 		color: var(--petrol);
 	}
-	dl {
+	.zeilen {
 		margin: 0;
 		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 4px 14px;
-		font-size: 14px;
+		gap: 0;
 	}
-	dt {
+	.zeilen div {
+		display: grid;
+		grid-template-columns: minmax(118px, auto) minmax(0, 1fr);
+		gap: 12px;
+		align-items: baseline;
+		padding: 7px 0;
+		border-top: 1px dashed #e0cfa8;
+	}
+	.zeilen dt {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12.5px;
 		color: var(--tinte-leise);
 	}
-	dd {
+	.zeilen dt :global(svg) {
+		flex: none;
+		color: var(--tinte-braun);
+		translate: 0 1px;
+	}
+	.zeilen dd {
 		margin: 0;
+		font-size: 15px;
 		font-weight: 700;
+		line-height: 1.3;
 	}
 
-	.erinnerungen {
+	/* Erinnerungen: zwei Karten mit Aufnäher, Pfeil zeigt den Sprung. */
+	.abschnitt {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 0 0 10px;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--tinte-braun);
+	}
+	.abschnitt::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid #e0cfa8;
+	}
+	.erinnerungen ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 10px;
+		gap: 12px;
 	}
 	.erinnerungen button {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		width: 100%;
-		min-height: 64px;
-		padding: 8px 10px;
-		border: 1px dashed #d8c7a2;
-		border-radius: 10px;
-		background: rgb(255 250 240 / 0.6);
+		min-height: 76px;
+		padding: 10px 12px 10px 10px;
+		border: 1px solid #e6d8b8;
+		border-radius: 14px;
+		background: rgb(255 252 244 / 0.85);
 		color: var(--tinte);
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
-		transition: background-color 0.15s;
+		box-shadow: 0 6px 14px -12px rgb(60 40 10 / 0.6);
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
 	}
 	.erinnerungen button:hover {
-		background: #fffaf0;
+		background: #fff;
+		border-color: #cdb582;
+	}
+	.erinnerungen button > :global(svg) {
+		flex: none;
+		margin-left: auto;
+		color: #b39a68;
 	}
 	.erinnerungen img {
 		flex: none;
-		width: 44px;
-		height: 44px;
+		width: 52px;
+		height: 52px;
+		filter: drop-shadow(0 2px 2px rgb(60 40 10 / 0.25));
 	}
-	.erinnerungen span {
-		display: block;
+	.erinnerungen .text {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
 		min-width: 0;
 	}
 	.erinnerungen .was {
-		font-size: 11px;
+		font-size: 10.5px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--tinte-braun);
 	}
 	.erinnerungen strong {
-		display: block;
-		font-size: 15px;
+		font-size: 15.5px;
 		line-height: 1.2;
 	}
 	.erinnerungen .wann {
-		font-size: 12px;
+		font-size: 12.5px;
 		color: var(--tinte-leise);
 	}
-	.satz {
+
+	/* Leitsatz in Handschrift. */
+	.motto {
 		margin: 0;
-		font-size: 15px;
-		line-height: 1.55;
+		padding: 2px 0 2px 16px;
+		border-left: 3px solid #e0b860;
+	}
+	.motto p {
+		margin: 0;
+		font-family: 'Patrick Hand', var(--schrift-anzeige);
+		font-size: 21px;
+		line-height: 1.25;
+		color: #2f3f40;
+	}
+	.motto footer {
+		margin-top: 4px;
+		font-size: 13px;
 		color: var(--tinte-leise);
-		max-width: 400px;
 	}
 	.fuss {
 		margin-top: auto;
@@ -571,14 +847,15 @@
 	}
 	.seitenzahl {
 		font-size: 12px;
+		letter-spacing: 0.1em;
 		color: var(--tinte-braun);
 	}
 	.stempel {
-		width: 108px;
-		height: 108px;
+		width: 112px;
+		height: 112px;
 		color: var(--stempel);
 		rotate: -12deg;
-		opacity: 0.78;
+		opacity: 0.72;
 		mix-blend-mode: multiply;
 	}
 
@@ -760,37 +1037,19 @@
 	}
 
 	.zettel {
-		min-height: 56px;
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 2px;
-		padding: 8px 14px;
-		border-radius: 8px;
-		background: rgb(255 255 255 / 0.5);
-	}
-	.zettel p {
+		align-items: center;
+		gap: 8px;
 		margin: 0;
-	}
-	.zettel .wann {
-		margin-left: 8px;
-		font-size: 13px;
-		color: var(--tinte-leise);
-	}
-	.zettel .satz {
-		font-size: 14px;
-	}
-	.tipp {
+		padding: 10px 14px;
+		border-radius: 10px;
+		background: rgb(255 255 255 / 0.5);
 		font-size: 14px;
 		color: var(--tinte-leise);
 	}
-	.neu-klein {
-		margin-right: 6px;
-		padding: 1px 8px;
-		border-radius: var(--radius-pille);
-		background: #fdc638;
-		font-size: 11px;
-		font-weight: 700;
+	.zettel :global(svg) {
+		flex: none;
+		color: #c58f0f;
 	}
 
 	.umblaettern {
@@ -900,6 +1159,19 @@
 
 	/* Am Handy: Steckbrief über dem Blatt, zwei Aufnäher je Reihe. */
 	/* Schmale Doppelseite (PC mit Seitenleiste, Tablet): enger gesetzt. */
+	@container heft (max-width: 1299px) {
+		.deko {
+			display: none;
+		}
+	}
+	/* Breite Doppelseite: größere Aufnäher, mehr Luft. */
+	@container heft (min-width: 1300px) {
+		.bild,
+		.bild img {
+			width: 104px;
+			height: 104px;
+		}
+	}
 	@container heft (max-width: 999px) {
 		.links {
 			padding: 32px 28px 26px 34px;
@@ -925,11 +1197,8 @@
 			width: 70px;
 			height: 82px;
 		}
-		.erinnerungen {
+		.erinnerungen ul {
 			grid-template-columns: 1fr;
-		}
-		.erinnerungen button {
-			min-height: 56px;
 		}
 		.bild,
 		.bild img {
@@ -972,10 +1241,11 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.lesezeichen,
-		.stift {
+		.stift,
+		.deko {
 			display: none;
 		}
-		.erinnerungen {
+		.erinnerungen ul {
 			grid-template-columns: 1fr;
 		}
 		.stempel {
@@ -995,12 +1265,12 @@
 		h3 {
 			font-size: 23px;
 		}
-		dl {
+		.ausweis {
 			grid-template-columns: 1fr;
-			gap: 0;
 		}
-		dd {
-			margin-bottom: 4px;
+		.zeilen div {
+			grid-template-columns: 1fr;
+			gap: 2px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

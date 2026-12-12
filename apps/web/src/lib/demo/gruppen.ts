@@ -133,6 +133,11 @@ export type AbzeichenArt = {
 	titel: string;
 	farbe: 'petrol' | 'gelb' | 'rot';
 	wofuer: string;
+	/**
+	 * Beschreibung beim Anlegen (User 12.12.): was bei dem Erlebnis passiert,
+	 * steht im Pass im Dialog zum Abzeichen.
+	 */
+	beschreibung?: string;
 	/** Bild auf dem Aufnäher (Datei in bilder/abzeichen); fehlt es, gilt die id. */
 	motiv?: string;
 	/**
@@ -143,17 +148,54 @@ export type AbzeichenArt = {
 };
 
 export const abzeichenKatalog: AbzeichenArt[] = [
-	{ id: 'lager-1', titel: '1. Lager', farbe: 'petrol', wofuer: 'Zum ersten Mal auf Lager' },
-	{ id: 'sternsingen', titel: 'Stern­singen', farbe: 'gelb', wofuer: 'Beim Sternsingen dabei' },
-	{ id: 'rallye', titel: 'Rallye', farbe: 'rot', wofuer: 'Bei einer Rätselrallye dabei' },
+	{
+		id: 'lager-1',
+		titel: '1. Lager',
+		farbe: 'petrol',
+		wofuer: 'Zum ersten Mal auf Lager',
+		beschreibung:
+			'Eine ganze Woche mit der Gruppe unterwegs: Zelte aufbauen, am Lagerfeuer singen, Nachtwanderung mit Taschenlampen und am Ende ein bisschen Heimweh, das schnell vergeht.'
+	},
+	{
+		id: 'sternsingen',
+		titel: 'Stern­singen',
+		farbe: 'gelb',
+		wofuer: 'Beim Sternsingen dabei',
+		beschreibung:
+			'Als Sternsingerin oder Sternsinger von Haus zu Haus gezogen, den Segen an die Türen geschrieben und Spenden für Kinder in aller Welt gesammelt.'
+	},
+	{
+		id: 'rallye',
+		titel: 'Rallye',
+		farbe: 'rot',
+		wofuer: 'Bei einer Rätselrallye dabei',
+		beschreibung:
+			'Mit Karte, Kompass und kniffligen Rätseln quer durchs Dorf. Wer alle Hinweise findet, entdeckt am Ende den Schatz.'
+	},
 	{
 		id: 'herbstwerkstatt',
 		titel: 'Herbst­werkstatt',
 		farbe: 'petrol',
-		wofuer: 'Laternen gebastelt in der Herbstwerkstatt'
+		wofuer: 'Laternen gebastelt in der Herbstwerkstatt',
+		beschreibung:
+			'Im Pfarrheim wird geschnitten, geklebt und bemalt, bis die eigene Laterne fertig ist und für das Martinsfest bereitsteht.'
 	},
-	{ id: 'martinsfest', titel: 'Martins­fest', farbe: 'gelb', wofuer: 'Beim Laternenumzug dabei' },
-	{ id: 'tierpark', titel: 'Tierpark', farbe: 'rot', wofuer: 'Beim Herbstausflug dabei' }
+	{
+		id: 'martinsfest',
+		titel: 'Martins­fest',
+		farbe: 'gelb',
+		wofuer: 'Beim Laternenumzug dabei',
+		beschreibung:
+			'Mit der selbst gebastelten Laterne durch den dunklen Ort gezogen, Martinslieder gesungen und zum Schluss das Martinskipferl geteilt.'
+	},
+	{
+		id: 'tierpark',
+		titel: 'Tierpark',
+		farbe: 'rot',
+		wofuer: 'Beim Herbstausflug dabei',
+		beschreibung:
+			'Ein Ausflugstag in den Tierpark: Luchse, Ziegen und Wildschweine aus der Nähe beobachtet und mittags zusammen gepicknickt.'
+	}
 ];
 
 /** Bereits vergebene Abzeichen (Kind → Abzeichen mit Datum). */

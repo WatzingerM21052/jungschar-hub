@@ -9,6 +9,8 @@
  * Blätter innerhalb eines Jahres.
  */
 
+import { jahreszeit, type Jahreszeit } from '#lib/pass/wanderkarte.ts';
+
 export type PassAbzeichen = {
 	id: string;
 	titel: string;
@@ -16,6 +18,8 @@ export type PassAbzeichen = {
 	datum: string;
 	/** Kurzer Erinnerungssatz, z. B. „Beim Sternsingen dabei“. */
 	wofuer: string;
+	/** Längere Beschreibung aus dem Katalog (für den Dialog). */
+	beschreibung?: string;
 	/** Bild des Aufnähers, sonst nach id. */
 	motiv?: string;
 };
@@ -64,7 +68,8 @@ const aelterZuerst = (a: PassAbzeichen, b: PassAbzeichen) =>
 export function passBlaetter(
 	abzeichen: readonly PassAbzeichen[],
 	proBlatt: number,
-	heute: string
+	heute: string,
+	{ frei = true }: { frei?: boolean } = {}
 ): PassBlatt[] {
 	const plaetze = Math.max(1, Math.floor(proBlatt));
 	const nachJahr = new Map<number, PassAbzeichen[]>();
@@ -87,6 +92,8 @@ export function passBlaetter(
 			});
 		}
 	}
+	// Gefiltert gibt es keinen freien Platz: er gehört zum ganzen Pass.
+	if (!frei) return blaetter;
 	const jetzt = jungscharjahr(heute);
 	const letztes = blaetter.at(-1);
 	if (!letztes || letztes.jahr < jetzt) {
@@ -153,4 +160,60 @@ export function neuAb(jetzt: Date): string {
 /** Leicht unterschiedliche Neigung je Platz, damit es wie aufgenäht wirkt. */
 export function neigung(i: number): number {
 	return [-4, 3, -2, 5, -3, 2, -5, 4][i % 8];
+}
+
+/*
+ * Filter (User 8.12. und 12.12.): Jungscharjahr, Jahreszeit und Monat, in allen
+ * Pass-Ansichten gleich. Wahlmöglichkeiten, bei denen nichts herauskäme, sind
+ * gesperrt; so führt ein Filter nie ins Leere.
+ */
+export type PassFilter = {
+	jahr: number | null;
+	zeit: Jahreszeit | null;
+	/** Monat, 0 = Jänner. */
+	monat: number | null;
+};
+export const OHNE_FILTER: PassFilter = { jahr: null, zeit: null, monat: null };
+export const istGefiltert = (f: PassFilter) =>
+	f.jahr !== null || f.zeit !== null || f.monat !== null;
+
+/** Monat (0 = Jänner) eines ISO-Tags. */
+export const monatVon = (iso: string) => Number(iso.slice(5, 7)) - 1;
+/** Jahreszeit eines ISO-Tags. */
+export const zeitVon = (iso: string) => jahreszeit(monatVon(iso));
+
+export function passtZu(a: PassAbzeichen, f: PassFilter): boolean {
+	return (
+		(f.jahr === null || jungscharjahr(a.datum) === f.jahr) &&
+		(f.zeit === null || zeitVon(a.datum) === f.zeit) &&
+		(f.monat === null || monatVon(a.datum) === f.monat)
+	);
+}
+
+export function filtern(abzeichen: readonly PassAbzeichen[], f: PassFilter): PassAbzeichen[] {
+	return istGefiltert(f) ? abzeichen.filter((a) => passtZu(a, f)) : [...abzeichen];
+}
+
+/** Jahreszeiten im Lauf des Jungscharjahrs. */
+export const ZEITEN_JAHR: Jahreszeit[] = ['herbst', 'winter', 'fruehling', 'sommer'];
+/** Monate im Lauf des Jungscharjahrs: September bis August. */
+export const MONATE_JAHR = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7];
+
+/**
+ * Was sich noch wählen lässt: je Filter die Werte, die zusammen mit den
+ * anderen gesetzten Filtern mindestens ein Abzeichen ergeben.
+ */
+export function filterMoeglich(
+	abzeichen: readonly PassAbzeichen[],
+	f: PassFilter
+): { jahre: number[]; zeiten: Set<Jahreszeit>; monate: Set<number> } {
+	const jahre = new Set<number>();
+	const zeiten = new Set<Jahreszeit>();
+	const monate = new Set<number>();
+	for (const a of abzeichen) {
+		if (passtZu(a, { ...f, jahr: null })) jahre.add(jungscharjahr(a.datum));
+		if (passtZu(a, { ...f, zeit: null })) zeiten.add(zeitVon(a.datum));
+		if (passtZu(a, { ...f, monat: null })) monate.add(monatVon(a.datum));
+	}
+	return { jahre: [...jahre].sort((x, y) => y - x), zeiten, monate };
 }

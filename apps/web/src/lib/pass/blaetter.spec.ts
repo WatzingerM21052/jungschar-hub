@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+	filtern,
+	filterMoeglich,
+	istGefiltert,
+	OHNE_FILTER,
 	blattMit,
 	erstesBlatt,
 	jahrText,
@@ -106,5 +110,43 @@ describe('Abenteuer-Pass in Blättern', () => {
 
 	it('neu sind die letzten 30 Tage', () => {
 		expect(neuAb(new Date('2026-12-12T12:00'))).toBe('2026-11-12');
+	});
+
+	describe('Filter', () => {
+		const liste = [
+			{ id: 'h', titel: 'Rallye', datum: '2025-10-04', wofuer: '' },
+			{ id: 'w', titel: 'Sternsingen', datum: '2026-01-05', wofuer: '' },
+			{ id: 's', titel: 'Lager', datum: '2026-07-18', wofuer: '' },
+			{ id: 'h2', titel: 'Martinsfest', datum: '2026-11-11', wofuer: '' }
+		];
+		it('Jahr, Jahreszeit und Monat greifen zusammen', () => {
+			expect(filtern(liste, { ...OHNE_FILTER, jahr: 2025 }).map((a) => a.id)).toEqual([
+				'h',
+				'w',
+				's'
+			]);
+			expect(filtern(liste, { ...OHNE_FILTER, zeit: 'herbst' }).map((a) => a.id)).toEqual([
+				'h',
+				'h2'
+			]);
+			expect(filtern(liste, { jahr: 2026, zeit: 'herbst', monat: 10 }).map((a) => a.id)).toEqual([
+				'h2'
+			]);
+			expect(istGefiltert(OHNE_FILTER)).toBe(false);
+		});
+		it('sperrt Wahlmöglichkeiten, die nichts ergeben', () => {
+			const m = filterMoeglich(liste, { ...OHNE_FILTER, zeit: 'herbst' });
+			expect(m.jahre).toEqual([2026, 2025]);
+			expect([...m.monate].sort((a, b) => a - b)).toEqual([9, 10]);
+			// Die Jahreszeit selbst bleibt frei wählbar (ihr eigener Filter zählt nicht).
+			expect(m.zeiten.size).toBe(3);
+		});
+		it('gefiltert ohne freien Platz und ohne leeres Blatt', () => {
+			const b = passBlaetter(filtern(liste, { ...OHNE_FILTER, jahr: 2025 }), 6, '2026-12-12', {
+				frei: false
+			});
+			expect(b).toHaveLength(1);
+			expect(b[0].frei).toBe(false);
+		});
 	});
 });

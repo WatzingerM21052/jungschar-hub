@@ -95,8 +95,8 @@ for (const a of ANSICHTEN) {
 			expect(text()).toContain('2026/27');
 			expect(text()).toContain('noch frei');
 			expect(text()).not.toMatch(/\d+ Abzeichen/);
-			// Wenige Blätter: kein Wegweiser, die Pfeile reichen.
-			expect(page.getByRole('navigation', { name: /Im Pass von/ }).elements()).toHaveLength(0);
+			// Wegweiser mit Suche und Filtern ist immer da (User 12.12.).
+			await expect.element(page.getByRole('navigation', { name: /Im Pass von/ })).toBeVisible();
 			await page
 				.getByRole('button', { name: /2025\/26/ })
 				.first()
@@ -104,7 +104,7 @@ for (const a of ANSICHTEN) {
 			expect(namen(a)).toEqual(['Sternsingen', '1. Lager']);
 		});
 
-		if (a.antippen) {
+		if (a.antippen && a.name !== 'Heft') {
 			it('Antippen zeigt Datum und Erinnerung, erneutes Antippen schließt', async () => {
 				zeigen(a, abzeichen);
 				const rallye = page.getByRole('button', { name: /^Rallye/ });
@@ -136,28 +136,69 @@ for (const a of ANSICHTEN) {
 			expect(text()).toContain('Tierpark, neu');
 		});
 
-		it('viele Abzeichen (200, die Aufteilung ist bis 100 000 getestet): nur ein Blatt im DOM, Wegweiser mit Jahr, Blatt und Suche', async () => {
+		it('viele Abzeichen (200, die Aufteilung ist bis 100 000 getestet): nur ein Blatt im DOM, Filter, Seite zum Eintippen und Suche', async () => {
+			await page.viewport(1280, 900);
 			zeigen(a, viele(200));
 			const wege = page.getByRole('navigation', { name: 'Im Pass von Jonas’ blättern' });
 			await expect.element(wege).toBeVisible();
 			expect(document.querySelectorAll(a.plaetze).length).toBeLessThanOrEqual(a.proBlatt);
-			expect(text()).not.toMatch(/200/);
-			// Jahr wählen springt aufs erste Blatt dieses Jahres.
+			expect(text()).not.toMatch(/200/);
+			// Jahr filtern: nur noch Blätter dieses Jahres, ohne freien Platz.
 			const vorher = namen(a);
 			const jahr = wege.getByRole('combobox', { name: 'Jungscharjahr' });
 			await jahr.selectOptions('2021');
 			await expect.poll(() => namen(a)).not.toEqual(vorher);
-			expect((jahr.element() as HTMLSelectElement).value).toBe('2021');
-			// Suche springt zum Blatt des Abzeichens.
-			await wege.getByRole('combobox', { name: /Abzeichen suchen/ }).fill('Erlebnis 123 ');
-			await page.getByRole('option', { name: /^Erlebnis 123 · / }).click();
-			await expect.poll(() => namen(a)).toContain('Erlebnis 123');
+			expect(text()).not.toContain('noch frei');
+			expect(text()).toContain('Filter löschen');
+			// Seite eintippen springt im Jahr.
+			const seite = wege.getByRole('textbox', { name: /im Jungscharjahr 2021\/22/ });
+			const erste = namen(a);
+			await seite.fill('2');
+			await seite
+				.element()
+				.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+			await expect.poll(() => namen(a)).not.toEqual(erste);
+			// Jahreszeit: was nichts ergäbe, ist gesperrt; Winter gibt es.
+			await wege.getByRole('button', { name: 'Winter' }).click();
+			expect(namen(a).length).toBeGreaterThan(0);
+			// Suche springt auch aus einem Filter heraus zum Abzeichen.
+			await wege.getByRole('combobox', { name: /Abzeichen suchen/ }).fill('Erlebnis 199');
+			await page.getByRole('option', { name: /^Erlebnis 199 · / }).click();
+			await expect.poll(() => namen(a)).toContain('Erlebnis 199');
 			expect(document.querySelectorAll(a.plaetze).length).toBeLessThanOrEqual(a.proBlatt);
 		});
 	});
 }
 
 describe('Abenteuer-Pass: Heft', () => {
+	it('Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen', async () => {
+		zeigen(ANSICHTEN[0], [
+			...abzeichen.slice(1),
+			{ ...abzeichen[0], beschreibung: 'Mit Karte und Kompass quer durchs Dorf.' }
+		]);
+		await page.getByRole('button', { name: /^Rallye/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Rallye' });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog.getByText('Bei einer Rätselrallye dabei')).toBeVisible();
+		await expect.element(dialog.getByText('Mit Karte und Kompass quer durchs Dorf.')).toBeVisible();
+		await dialog.getByRole('button', { name: /Voriges/ }).click();
+		await expect.element(page.getByRole('dialog', { name: '1. Lager' })).toBeVisible();
+		await page.getByRole('button', { name: 'Schließen' }).click();
+		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
+	});
+
+	it('Filter bleiben auch ohne Abzeichen da und erklären sich', async () => {
+		await page.viewport(1280, 900);
+		zeigen(ANSICHTEN[0], []);
+		const wege = page.getByRole('navigation', { name: /Im Pass von/ });
+		await expect.element(wege).toBeVisible();
+		// aria-disabled zählt für den Klick-Test als gesperrt, deshalb force.
+		await wege.getByRole('button', { name: 'Sommer' }).click({ force: true });
+		await expect
+			.poll(() => document.querySelector('.wege .hinweis')?.textContent)
+			.toMatch(/erste Abzeichen/);
+	});
+
 	it('Steckbrief mit echten Angaben und Sprung zum ersten Abenteuer', async () => {
 		zeigen(ANSICHTEN[0], abzeichen);
 		await expect.element(page.getByText('Jungschar seit')).toBeVisible();
@@ -165,7 +206,7 @@ describe('Abenteuer-Pass: Heft', () => {
 		expect(text()).toContain('Füchse');
 		await page.getByRole('button', { name: /Das erste Abenteuer/ }).click();
 		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', '1. Lager']);
-		expect(text()).toContain('Beim Sternsingen dabei');
+		await expect.element(page.getByRole('dialog', { name: 'Sternsingen' })).toBeVisible();
 	});
 
 	it('Lesezeichen je Jahr am PC, keine Endlos-Animation', async () => {

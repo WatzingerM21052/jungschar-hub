@@ -17,8 +17,9 @@ import Seite from './+page.svelte';
  */
 async function zeigen() {
 	anmelden('eltern');
-	render(Seite, {} as never);
+	const r = render(Seite, {} as never);
 	await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+	return r;
 }
 
 describe('Abenteuer-Pass-Seite', () => {
@@ -41,21 +42,15 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(page.getByRole('heading', { name: /Lenas/ }).elements()).toHaveLength(0);
 	});
 
-	it('Standard ist das Heft, vier Ansichten in der Reihenfolge der Werkstatt', async () => {
+	it('Standard ist das Heft; die Ansicht wählt man nur in den Einstellungen', async () => {
 		await zeigen();
-		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
-		const knoepfe = [...ansicht.element().querySelectorAll('button')];
-		expect(knoepfe.map((b) => b.textContent?.trim())).toEqual([
-			'Pass-Heft',
-			'Wanderkarte',
-			'Aufnähertuch',
-			'Erinnerungsalbum'
-		]);
-		await expect
-			.element(ansicht.getByRole('button', { name: 'Pass-Heft' }))
-			.toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByRole('heading', { name: 'Lenas Abenteuer-Pass' })).toBeVisible();
+		expect(page.getByRole('group', { name: 'Ansicht des Passes' }).elements()).toHaveLength(0);
 		await expect.element(page.getByText('noch frei')).toBeVisible();
 		expect(document.querySelector('.wanderkarte')).toBeNull();
+		// Filter und Suche sind immer da, auch mit wenigen Abzeichen (User 12.12.).
+		const wege = page.getByRole('navigation', { name: /Im Pass von Lenas/ });
+		await expect.element(wege.getByRole('combobox', { name: /Abzeichen suchen/ })).toBeVisible();
 	});
 
 	it('Wanderkarte: Wegweiser mit Jahr, Jahreszeiten Frühling bis Winter und Abzeichen-Suche', async () => {
@@ -80,11 +75,6 @@ describe('Abenteuer-Pass-Seite', () => {
 		]);
 		// Kein „Heute“ mehr: das Neueste steht ohnehin oben.
 		expect(document.querySelector('.leiste')?.textContent).not.toContain('Heute');
-		// Struktur-Audit 30.11. (Nr. 4): Die Ansicht wählt man hier, nicht in den Einstellungen.
-		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
-		await expect
-			.element(ansicht.getByRole('button', { name: 'Wanderkarte' }))
-			.toHaveAttribute('aria-pressed', 'true');
 		// Suche nach Name oder Datum.
 		const suche = wegweiser.getByRole('combobox', { name: /Abzeichen suchen/ });
 		await suche.fill('juli');
@@ -120,23 +110,17 @@ describe('Abenteuer-Pass-Seite', () => {
 		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
 	});
 
-	it('Umschalter wechselt durch alle Ansichten und merkt sich die Wahl', async () => {
-		await zeigen();
-		const ansicht = page.getByRole('group', { name: 'Ansicht des Passes' });
-		const faelle: [string, string, RegExp][] = [
-			['Aufnähertuch', 'tuch', /Lenas Aufnähertuch/],
-			['Erinnerungsalbum', 'album', /Lenas Erinnerungen/],
-			['Pass-Heft', 'heft', /Lenas Abenteuer-Pass/]
+	it('zeigt die in den Einstellungen gewählte Ansicht', async () => {
+		const faelle: [Parameters<typeof passAnsichtSetzen>[0], RegExp][] = [
+			['tuch', /Lenas Aufnähertuch/],
+			['album', /Lenas Erinnerungen/],
+			['heft', /Lenas Abenteuer-Pass/]
 		];
-		for (const [knopf, schluessel, titel] of faelle) {
-			await ansicht.getByRole('button', { name: knopf }).click();
+		for (const [schluessel, titel] of faelle) {
+			passAnsichtSetzen(schluessel);
+			const r = await zeigen();
 			await expect.element(page.getByRole('heading', { name: titel })).toBeVisible();
-			expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe(schluessel);
+			r.unmount();
 		}
-		await ansicht.getByRole('button', { name: 'Wanderkarte' }).click();
-		await expect
-			.element(ansicht.getByRole('button', { name: 'Wanderkarte' }))
-			.toHaveAttribute('aria-pressed', 'true');
-		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
 	});
 });
