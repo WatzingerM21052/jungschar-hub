@@ -49,7 +49,10 @@ export function festeZeitSetzen(z: Tageszeit | null): void {
 }
 
 /** Tageszeit der Uhr, außer eine feste ist gewählt. */
-export const uhrTageszeit = (jetzt: Date = new Date()): Tageszeit => fest ?? tageszeitJetzt(jetzt);
+export const uhrTageszeit = (jetzt?: Date): Tageszeit =>
+	// Einmaliger Blick auf die Uhr, kein reaktiver Zustand.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	fest ?? tageszeitJetzt(jetzt ?? new Date());
 
 /** `data-entwurf="neu"` am <html>, damit CSS das Neue zeigen kann. */
 export function entwurfAmDokument(an: boolean, el: HTMLElement = document.documentElement): void {
