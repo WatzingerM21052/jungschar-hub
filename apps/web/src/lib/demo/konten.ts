@@ -6,7 +6,14 @@ export type Rolle = 'eltern' | 'jugend' | 'leitung';
 
 /** Was man im Schalter wählt: Rolle plus, bei der Leitung, die Stufe. */
 export type Ansicht =
-	Rolle | 'mitglied' | 'leitungWichtel' | 'minis' | 'verantwortlich' | 'verantwortlich2' | 'admin';
+	| Rolle
+	| 'grossfamilie'
+	| 'mitglied'
+	| 'leitungWichtel'
+	| 'minis'
+	| 'verantwortlich'
+	| 'verantwortlich2'
+	| 'admin';
 
 export type Konto = {
 	rolle: Rolle;
@@ -44,6 +51,18 @@ export const konten: Record<Ansicht, Konto> = {
 		name: 'Familie Berger',
 		email: 'familie.berger@example.org',
 		initialen: 'SB',
+		farbe: 'var(--akzent)',
+		start: '/'
+	},
+	// User 12.12.: Testfamilie mit neun Kindern, von keinem bis 10 000 Abzeichen.
+	grossfamilie: {
+		rolle: 'eltern',
+		konto: 'k-familie-steinbauer',
+		titel: 'Elternteil',
+		name: 'Familie Steinbauer',
+		email: 'familie.steinbauer@example.org',
+		zusatz: 'neun Kinder zum Testen',
+		initialen: 'ST',
 		farbe: 'var(--akzent)',
 		start: '/'
 	},
@@ -149,6 +168,7 @@ export const rollen: Rolle[] = ['eltern', 'jugend', 'leitung'];
 /** Reihenfolge im Schalter „Du siehst die App als“. */
 export const ansichten: Ansicht[] = [
 	'eltern',
+	'grossfamilie',
 	'jugend',
 	'mitglied',
 	'leitung',

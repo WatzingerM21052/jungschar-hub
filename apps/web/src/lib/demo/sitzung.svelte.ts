@@ -7,6 +7,8 @@ import { bereichBetreten } from './bereich.svelte';
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
 import { konten, type Ansicht } from './konten';
 import { demo } from './zustand.svelte';
+import { dabeiSeit } from './gruppen';
+import { testfamilieEinsetzen } from './testfamilie';
 
 export const sitzung = $state({ angemeldet: false });
 
@@ -29,6 +31,13 @@ function speicher(): Speicher | null {
  */
 function uebernehmen(ansicht: Ansicht): void {
 	const konto = konten[ansicht];
+	if (ansicht === 'grossfamilie')
+		testfamilieEinsetzen({
+			konten: demo.konten,
+			kinder: demo.kinder,
+			abzeichen: demo.abzeichen,
+			seit: dabeiSeit
+		});
 	demo.hauptrolle = konto.rolle;
 	if (konto.person) demo.ichId = konto.person;
 	if (konto.rolle !== 'leitung') demo.kontoId = konto.konto ?? null;

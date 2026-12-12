@@ -229,6 +229,10 @@ describe('Abenteuer-Pass: Heft', () => {
 		expect(heft.querySelectorAll('.jahre button[aria-pressed]').length).toBeLessThanOrEqual(5);
 		const mehr = page.getByRole('combobox', { name: 'Weitere Jungscharjahre' }).last();
 		await expect.element(mehr).toHaveTextContent('+97 Jahre');
+		// Aktuelles Jahr zuerst, dann absteigend.
+		expect(
+			[...heft.querySelectorAll('.jahre button[aria-pressed]')].map((b) => b.textContent?.trim())
+		).toEqual(['2026/27', '2025/26', '2024/25']);
 		const nachher = heft.querySelector('.seite.links')!.getBoundingClientRect();
 		expect(Math.round(nachher.width)).toBe(Math.round(vorher.width));
 		expect(Math.round(nachher.height)).toBe(Math.round(vorher.height));

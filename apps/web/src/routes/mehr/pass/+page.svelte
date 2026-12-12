@@ -3,6 +3,7 @@
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
 	import PassTuch from '#lib/components/pass/PassTuch.svelte';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -24,18 +25,22 @@
 	 * Breite der Seite.
 	 */
 	function pass(kindId: string): PassAbzeichen[] {
+		// Dasselbe Abzeichen kann jedes Jahr wiederkommen: eigene ID je Vergabe.
+		const schon: Record<string, number> = {};
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
 			// Auch aus dem Katalog gelöschte Abzeichen bleiben im Pass (User 30.11.).
 			const art = demo.abzeichenKatalog.find((a) => a.id === vergeben.id);
+			const n = art ? (schon[art.id] ?? 0) : 0;
+			if (art) schon[art.id] = n + 1;
 			return art
 				? [
 						{
-							id: art.id,
+							id: n ? `${art.id}~${n}` : art.id,
 							titel: art.titel,
 							datum: vergeben.datum,
 							wofuer: art.wofuer,
 							beschreibung: art.beschreibung,
-							motiv: art.motiv
+							motiv: art.motiv ?? art.id
 						}
 					]
 				: [];
@@ -66,7 +71,18 @@
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
 
 {#snippet kinderwahl()}
-	{#if kind && familie.kinder.length > 1}
+	<!-- Ab fünf Kindern eine Klappliste, damit die Schilder nie überlaufen (User 12.12.). -->
+	{#if kind && familie.kinder.length > 4}
+		<div class="kinder viele" style:--kind={kind.farbe}>
+			<span class="initiale" aria-hidden="true">{kind.vorname[0]}</span>
+			<Klappwahl
+				wert={kind.id}
+				optionen={familie.kinder.map((k) => ({ wert: k.id, text: k.vorname }))}
+				aria-label="Pass von"
+				onwahl={(id) => (gewaehltId = id)}
+			/>
+		</div>
+	{:else if kind && familie.kinder.length > 1}
 		<div class="kinder" role="group" aria-label="Pass von">
 			{#each familie.kinder as k (k.id)}
 				<button
@@ -222,6 +238,17 @@
 		box-shadow:
 			0 0 0 2px var(--kind),
 			0 4px 12px -4px rgb(0 0 0 / 0.3);
+	}
+	.kinder.viele {
+		align-items: center;
+		gap: 4px;
+		padding: 5px 5px 5px 6px;
+		--klapp-feld: transparent;
+		--klapp-rand: transparent;
+		--klapp-tinte: #15282a;
+		--klapp-hover: rgb(255 255 255 / 0.6);
+		--klapp-liste: #fffdf6;
+		font-weight: 700;
 	}
 	.kinder button:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);

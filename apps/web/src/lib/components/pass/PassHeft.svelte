@@ -86,11 +86,11 @@
 	// Nie mehr als fünf Bänder, auch nach Jahrzehnten (User 12.12.).
 	const fensterJahre = $derived(jahresFenster(jahre, blatt?.jahr, 5));
 	// Auf dem Steckbrief eine Zeile: bis fünf Jahre als Bänder, sonst drei plus „+N Jahre“.
-	const steckbriefJahre = $derived(
-		jahre.length > 5 ? jahresFenster(jahre, blatt?.jahr, 3) : fensterJahre
-	);
+	// Aktuelles Jahr zuerst, dann absteigend (User 12.12.).
+	const absteigend = $derived([...jahre].reverse());
+	const steckbriefJahre = $derived(jahre.length > 5 ? absteigend.slice(0, 3) : absteigend);
 	// Alle übrigen Jahre (neueste zuerst) in der Klappliste „+N Jahre“.
-	const restJahre = $derived(jahre.filter((j) => !steckbriefJahre.includes(j)).reverse());
+	const restJahre = $derived(absteigend.filter((j) => !steckbriefJahre.includes(j)));
 	const bandFarbe = (j: number) => LESEZEICHEN[jahre.indexOf(j) % LESEZEICHEN.length];
 	let richtung = $state(1);
 	/*
@@ -426,7 +426,7 @@
 								{#if restJahre.length}
 									<li class="mehr-jahre">
 										<Klappwahl
-											wert=""
+											wert={blatt && restJahre.includes(blatt.jahr) ? String(blatt.jahr) : ''}
 											optionen={restJahre.map((j) => ({ wert: String(j), text: jahrText(j) }))}
 											platzhalter="+{restJahre.length} Jahre"
 											aria-label="Weitere Jungscharjahre"
@@ -604,7 +604,7 @@
 
 				{#if jahre.length > 1 && jahre.length <= 8}
 					<div class="lesezeichen" role="group" aria-label="Jungscharjahr aufschlagen">
-						{#each fensterJahre as j (j)}
+						{#each [...fensterJahre].reverse() as j (j)}
 							<button
 								type="button"
 								style:--band={bandFarbe(j)}
