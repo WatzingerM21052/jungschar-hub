@@ -142,6 +142,8 @@
 		isolation: isolate;
 		display: flex;
 		flex-direction: column;
+		/* Hereinwehendes startet auch neben dem Fenster: nie seitlich scrollen. */
+		overflow-x: clip;
 	}
 	.vorne {
 		position: relative;

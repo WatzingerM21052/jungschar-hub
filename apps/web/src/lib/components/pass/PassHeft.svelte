@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -80,8 +81,42 @@
 	const index = $derived(Math.min(gewuenscht ?? blaetter.length - 1, blaetter.length - 1));
 	const blatt = $derived(blaetter[index]);
 	let richtung = $state(1);
-	// Zählt echtes Umblättern; erst dann läuft die Blatt-Animation (nicht beim Öffnen).
-	let gewendet = $state(0);
+	/*
+	 * Umblättern mit Eselsohr (PassBlattwende): Vor dem Wechsel wird die rechte
+	 * Seite kopiert; rückwärts nach dem Wechsel auch die neue. Nur auf der
+	 * Doppelseite und ohne reduzierte Bewegung.
+	 */
+	let rechtsSeite = $state<HTMLDivElement>();
+	let wende = $state<{
+		n: number;
+		richtung: 1 | -1;
+		alt: HTMLElement;
+		neu: HTMLElement | null;
+		lage: { links: number; oben: number; breite: number; hoehe: number };
+	} | null>(null);
+	let wendeNr = 0;
+	function wendeStarten(r: 1 | -1, wechseln: () => void) {
+		const el = rechtsSeite;
+		const geht =
+			el && el.offsetLeft > 80 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!geht) {
+			wechseln();
+			return;
+		}
+		const alt = el.cloneNode(true) as HTMLElement;
+		const lage = {
+			links: el.offsetLeft,
+			oben: el.offsetTop,
+			breite: el.offsetWidth,
+			hoehe: el.offsetHeight
+		};
+		wechseln();
+		const n = ++wendeNr;
+		void tick().then(() => {
+			const neu = r < 0 && rechtsSeite ? (rechtsSeite.cloneNode(true) as HTMLElement) : null;
+			wende = { n, richtung: r, alt, neu, lage };
+		});
+	}
 
 	/*
 	 * Jahreszeit des aufgeschlagenen Blatts: die des neuesten Abzeichens darauf,
@@ -105,8 +140,7 @@
 		const i = blattMit(blaetter, a.id);
 		if (i !== index) {
 			richtung = i > index ? 1 : -1;
-			gewuenscht = i;
-			gewendet++;
+			wendeStarten(richtung > 0 ? 1 : -1, () => (gewuenscht = i));
 		}
 		gewaehltId = a.id;
 	}
@@ -115,8 +149,7 @@
 		const ziel = Math.max(0, Math.min(blaetter.length - 1, i));
 		if (ziel === index) return;
 		richtung = ziel > index ? 1 : -1;
-		gewuenscht = ziel;
-		gewendet++;
+		wendeStarten(richtung > 0 ? 1 : -1, () => (gewuenscht = ziel));
 		gewaehltId = null;
 	}
 	function filterSetzen(f: PassFilter) {
@@ -288,9 +321,17 @@
 
 			<div class="buch">
 				<span class="baendchen" aria-hidden="true"></span>
-				{#key gewendet}
-					{#if gewendet}<PassBlattwende richtung={richtung > 0 ? 1 : -1} />{/if}
-				{/key}
+				{#if wende}
+					{#key wende.n}
+						<PassBlattwende
+							richtung={wende.richtung}
+							alt={wende.alt}
+							neu={wende.neu}
+							lage={wende.lage}
+							onfertig={() => (wende = null)}
+						/>
+					{/key}
+				{/if}
 				<!-- Linke Seite: Steckbrief -->
 				<div class="seite links hell-bleiben">
 					<header class="kopf">
@@ -379,7 +420,7 @@
 				</div>
 
 				<!-- Rechte Seite: ein Blatt Aufnäher -->
-				<div class="seite rechts hell-bleiben">
+				<div class="seite rechts hell-bleiben" bind:this={rechtsSeite}>
 					<div class="blatt-kopf">
 						<h3>Jungscharjahr {jahrText(blatt.jahr)}</h3>
 						<span class="seitenzahl"
@@ -1467,7 +1508,7 @@
 		.deko,
 		.baendchen,
 		.buch > :global(.blattwende),
-		.buch > :global(.schatten) {
+		.buch > :global(.blattwende) {
 			display: none;
 		}
 		.erinnerungen ul {
@@ -1503,12 +1544,12 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.buch > :global(.blattwende),
-		.buch > :global(.schatten),
+		.buch > :global(.blattwende),
 		.deko-zeit {
 			animation: none;
 		}
 		.buch > :global(.blattwende),
-		.buch > :global(.schatten) {
+		.buch > :global(.blattwende) {
 			display: none;
 		}
 		.plaetze,

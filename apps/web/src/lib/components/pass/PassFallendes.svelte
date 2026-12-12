@@ -31,8 +31,7 @@
 	}
 	const SAAT: Record<Jahreszeit, number> = { herbst: 11, winter: 23, fruehling: 37, sommer: 53 };
 	const GROESSE: Record<Jahreszeit, number> = { herbst: 30, winter: 17, fruehling: 19, sommer: 24 };
-	const HAUFEN = 22; // je Ecke
-	const KANTE = 10;
+	const KANTE = 18;
 	const SEITE = 6;
 
 	/*
@@ -52,20 +51,27 @@
 			dreh: Math.round(r() * 360),
 			farbe: Math.floor(r() * 3)
 		});
-		for (const ecke of [0, 1]) {
-			for (let i = 0; i < HAUFEN; i++) {
-				const p = i / HAUFEN;
-				// Normalverteilt um die Ecke, nach außen flacher.
-				const dx = (r() + r() + r() - 1.5) * 5.5;
-				const hoehe = Math.max(0, 1 - (dx / 7) ** 2) * (6 + p * 30);
-				const x = ecke
-					? 99 - Math.abs(dx) * 0.9 + (r() - 0.5) * 3
-					: 1 + Math.abs(dx) * 0.9 + (r() - 0.5) * 3;
-				liste.push(teil(x, 6 - hoehe + r() * 4, 10 + i));
+		// Haufen: groß an den Ecken, kleiner an zwei Stellen dazwischen.
+		const HAUFEN_LAGE: [number, number, number][] = [
+			[1, 18, 1],
+			[99, 18, -1],
+			[34, 8, 0],
+			[71, 7, 0]
+		];
+		HAUFEN_LAGE.forEach(([mitte, anzahl, nachInnen], h) => {
+			for (let i = 0; i < anzahl; i++) {
+				const p = i / anzahl;
+				const breite = anzahl > 10 ? 5.5 : 3.2;
+				const streu = (r() + r() + r() - 1.5) * breite;
+				const dx = nachInnen ? Math.abs(streu) * nachInnen : streu;
+				const hoehe =
+					Math.max(0, 1 - (streu / (breite * 1.3)) ** 2) * (5 + p * (anzahl > 10 ? 28 : 14));
+				liste.push(teil(mitte + dx + (r() - 0.5) * 1.5, 6 - hoehe + r() * 4, 10 + h * 2 + i));
 			}
-		}
+		});
+		// Streu über die ganze Unterkante, teils auf der Wiese davor.
 		for (let i = 0; i < KANTE; i++)
-			liste.push(teil(14 + ((i + r()) / KANTE) * 72, 4 + r() * 10, 5));
+			liste.push(teil(3 + ((i + r() * 0.9) / KANTE) * 94, 2 + r() * 26, 5));
 		for (let i = 0; i < SEITE; i++) {
 			const links = i % 2 === 0;
 			liste.push({
@@ -93,11 +99,12 @@
 			if (!ziel) return;
 			const zielY = t.getBoundingClientRect().top - kasten.top;
 			// Start knapp über dem oberen Fensterrand, gegen den Wind versetzt.
-			const startY = -kasten.top - zielY - 60 - r() * 220;
+			const startY = -kasten.top - zielY - 30 - r() * 110;
 			const strecke = Math.abs(startY);
-			const tempo = { herbst: 120, winter: 70, fruehling: 105, sommer: 60 }[art];
-			const dauer = Math.min(11000, Math.max(4200, (strecke / tempo) * 1000 * (0.85 + r() * 0.3)));
-			const drift = -wind * (90 + r() * 200);
+			const tempo = { herbst: 175, winter: 115, fruehling: 150, sommer: 100 }[art];
+			const dauer = Math.min(6500, Math.max(2600, (strecke / tempo) * 1000 * (0.85 + r() * 0.3)));
+			// Von weit her geweht: Start bis zu einem Drittel der Fensterbreite gegen den Wind.
+			const drift = -wind * (0.08 + r() * 0.28) * innerWidth;
 			const schwung =
 				{ herbst: 55, winter: 16, fruehling: 30, sommer: 45 }[art] * (0.7 + r() * 0.6);
 			const takt =
@@ -126,6 +133,12 @@
 					offset: p
 				});
 			}
+			// Kurz vor dem Liegen: flach kippen und ein Stück nachrutschen.
+			bilder[schritte - 1] = {
+				transform: `translate(${(wind * 6).toFixed(1)}px, -5px) rotate(${ziel.dreh - wind * 8}deg) rotateX(35deg) rotateY(0deg)`,
+				opacity: 1,
+				offset: (schritte - 1) / schritte
+			};
 			bilder[schritte] = {
 				transform: `translate(0px, 0px) rotate(${ziel.dreh}deg) rotateX(0deg) rotateY(0deg)`,
 				opacity: 1,
@@ -134,7 +147,7 @@
 			laeufe.push(
 				t.animate(bilder, {
 					duration: dauer,
-					delay: ziel.z * 160 + r() * 900,
+					delay: ziel.z * 40 + r() * 650,
 					easing: 'linear',
 					fill: 'both'
 				})
@@ -148,7 +161,7 @@
 						{ transform: 'scaleY(0)', opacity: 0 },
 						{ transform: 'scaleY(1)', opacity: 1 }
 					],
-					{ duration: 6000, delay: 2500, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'both' }
+					{ duration: 4000, delay: 1000, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'both' }
 				)
 			)
 		);
