@@ -14,13 +14,26 @@ export type Spiel = {
 	regeln?: { titel: string; text: string }[];
 	/** Abwandlungen, je eine kurze Zeile (docs/STAND.md, Spielesammlung: fester Aufbau je Spiel). */
 	varianten?: string[];
-	klassiker?: boolean;
+	/**
+	 * Klassiker je Ort (12.12.): von welchen Jungschar-Orten (`orte.ts`) das
+	 * Spiel als Klassiker gekennzeichnet ist, mit wer und wann (Herkunft am
+	 * Spiel statt im Datenschutz-Protokoll, das nur Personen betrifft).
+	 */
+	klassiker?: KlassikerEintrag[];
 	/** Wird abends gespielt (Dämmerung): Stimmungsbild mit Mond und Laternen. */
 	abends?: boolean;
 	/** Gegenstand im Stimmungsbild (drinnen); ohne Angabe wählt die ID einen. */
 	motiv?: 'ball' | 'zeichnen' | 'karten' | 'sessel';
 	/** Woher die Idee stammt (User 30.11.); Beschreibungen immer in eigenen Worten. */
 	quelle?: string;
+};
+
+export type KlassikerEintrag = {
+	ort: string;
+	/** Person (Leitung), die es gekennzeichnet hat; fehlt bei den Startdaten. */
+	von?: string;
+	/** Tag (JJJJ-MM-TT). */
+	am?: string;
 };
 
 export const spiele: Spiel[] = [
@@ -41,7 +54,7 @@ export const spiele: Spiel[] = [
 		abends: true,
 		ablauf:
 			'Zwei Teams laufen abwechselnd mit der Laterne zur Wendemarke und zurück. Die Laterne darf nicht ausgehen oder herunterfallen, sonst geht es noch einmal von vorne los.',
-		klassiker: true
+		klassiker: [{ ort: 'hofkirchen' }]
 	},
 	{
 		id: 'obstsalat',
@@ -91,7 +104,7 @@ export const spiele: Spiel[] = [
 		material: ['Rätselkarten', 'Kleiner Schatz (z. B. Obst, Sticker)'],
 		ablauf:
 			'Jedes Team bekommt die erste Rätselkarte. Die Lösung führt zur nächsten Station. An der letzten Station wartet der Schatz für alle.',
-		klassiker: true
+		klassiker: [{ ort: 'hofkirchen' }]
 	},
 	{
 		id: 'zeichen-post',
@@ -1832,7 +1845,7 @@ export const spiele: Spiel[] = [
 		],
 		ablauf:
 			'Eine Person steht als Ochse mit dem Rücken zur Gruppe an einer Wand. Die anderen starten an einer Linie weit weg. Der Ochse ruft „Eins, zwei, drei – Ochs am Berg“ und dreht sich danach schnell um. Während des Rufens schleichen alle näher, beim Umdrehen müssen alle still stehen. Wer sich noch bewegt, geht zurück zur Startlinie. Wer zuerst den Ochsen abklatscht, ist als Nächstes dran.',
-		klassiker: true
+		klassiker: [{ ort: 'hofkirchen' }]
 	},
 	{
 		id: 'sardinen',
@@ -1923,7 +1936,7 @@ export const spiele: Spiel[] = [
 		],
 		ablauf:
 			'Alle sitzen im Kreis und schauen zur Mitte. Ein Kind geht mit einem Tuch außen herum, alle singen oder sprechen dazu. Unbemerkt legt es das Tuch hinter jemanden. Merkt das Kind es, läuft es dem Plumpsack hinterher. Schafft der Plumpsack es, sich auf den freien Platz zu setzen, geht das andere Kind weiter. Merkt das Kind es erst, wenn der Plumpsack wieder vorbeikommt, ist es selbst dran.',
-		klassiker: true
+		klassiker: [{ ort: 'hofkirchen' }]
 	},
 	{
 		id: 'feuer-wasser-blitz',
@@ -2037,7 +2050,7 @@ export const spiele: Spiel[] = [
 		dauer: 30,
 		gruppe: '12–30 Kinder',
 		material: ['weicher Ball', 'vier Markierungen als Male', 'ein Reifen als Brennmal'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: [
 			'Für Jüngere: Wer ein Mal erreicht, darf dort stehen bleiben und beim nächsten Wurf weiterlaufen.',
 			'Mehrere Kinder dürfen gleichzeitig auf einem Mal stehen.'
@@ -2055,7 +2068,7 @@ export const spiele: Spiel[] = [
 		dauer: 30,
 		gruppe: '10–30 Kinder',
 		material: ['Bänder in zwei Farben', 'Markierung für das Gefängnis'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: [
 			'Mit Schatz: Die Räuber müssen zusätzlich Steine aus einem Versteck holen.',
 			'Im Wald: Grenzen vorher gemeinsam ablaufen.'
@@ -2090,7 +2103,7 @@ export const spiele: Spiel[] = [
 		dauer: 15,
 		gruppe: '10–30 Kinder',
 		material: ['Markierung für das Spielfeld'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Ab vier Kindern teilt sich die Kette in zwei Ketten.'],
 		ablauf:
 			'Ein Kind beginnt als Fänger. Wen es abschlägt, nimmt es an der Hand, und die beiden fangen gemeinsam weiter. So wächst die Kette mit jedem gefangenen Kind. Nur die beiden Kinder an den Enden dürfen abschlagen, und die Kette darf nicht reißen. Wer als Letztes übrig bleibt, beginnt die nächste Runde.'
@@ -2122,7 +2135,7 @@ export const spiele: Spiel[] = [
 		dauer: 40,
 		gruppe: '4–12 Personen',
 		material: ['Wikingerschach-Set (König, zehn Klötze, sechs Wurfhölzer, vier Eckstäbe)'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Kleineres Feld für Jüngere.', 'Turnier mit mehreren Sets beim Pfarrfest.'],
 		regeln: [
 			{
@@ -2195,7 +2208,7 @@ export const spiele: Spiel[] = [
 		dauer: 15,
 		gruppe: '8–24 Kinder',
 		material: ['Esslöffel', 'hartgekochte Eier oder Tischtennisbälle', 'Wendemarken'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Mit Hindernissen: Slalom um Kegel oder über eine Bank.'],
 		ablauf:
 			'Die Kinder bilden zwei oder drei Teams und stellen sich in Reihen auf. Das erste Kind jeder Reihe trägt ein Ei auf dem Löffel zur Wendemarke und zurück und übergibt den Löffel. Die freie Hand bleibt hinter dem Rücken. Fällt das Ei herunter, wird es aufgehoben und das Kind läuft von dieser Stelle weiter. Gewonnen hat das Team, das zuerst wieder vollständig in der Reihe steht.'
@@ -2210,7 +2223,7 @@ export const spiele: Spiel[] = [
 		dauer: 15,
 		gruppe: '6–20 Kinder',
 		material: ['feste Säcke (z. B. Jutesäcke)', 'weiche Wiese'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Als Staffel: Der Sack wird an der Linie übergeben.'],
 		ablauf:
 			'Gespielt wird auf einer weichen Wiese ohne Steine und Löcher. Die Kinder steigen in ihre Säcke und halten den Rand mit beiden Händen fest. Auf ein Zeichen hüpfen alle bis zur Ziellinie. Wer hinfällt, steht auf und hüpft weiter. Damit niemand stürzt, starten immer nur vier oder fünf Kinder mit genug Abstand.'
@@ -2225,7 +2238,7 @@ export const spiele: Spiel[] = [
 		dauer: 10,
 		gruppe: '10–30 Kinder',
 		material: ['dickes, langes Seil ohne Schlaufen', 'Band als Mittelmarkierung', 'weiche Wiese'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Gemischte Teams nach Größe, damit es knapp wird.'],
 		ablauf:
 			'Das Band hängt in der Mitte des Seils, am Boden ist eine Linie. Zwei etwa gleich starke Teams fassen das Seil, niemand wickelt es um Hand oder Körper. Auf das Startzeichen ziehen beide Teams. Wer das Band auf die eigene Seite der Linie zieht, gewinnt. Auf „Stopp!“ legen alle das Seil langsam ab, niemand lässt plötzlich los.'
@@ -2429,7 +2442,7 @@ export const spiele: Spiel[] = [
 		dauer: 10,
 		gruppe: '4–30 Kinder',
 		material: ['hartgekochte, gefärbte Eier', 'Servietten'],
-		klassiker: true,
+		klassiker: [{ ort: 'hofkirchen' }],
 		varianten: ['Als Turnier mit Plan an der Tafel.'],
 		ablauf:
 			'Jedes Kind hält sein Ei so in der Faust, dass nur die Spitze herausschaut. Zwei Kinder stoßen ihre Eier Spitze auf Spitze leicht gegeneinander. Wessen Ei dabei einen Sprung bekommt, dreht es auf die stumpfe Seite und versucht es noch einmal. Ist auch die zweite Seite angeschlagen, ist das Ei ausgeschieden und darf gegessen werden. Wer am Ende noch ein ganzes Ei hat, ist Eierpeck-Königin oder Eierpeck-König.'

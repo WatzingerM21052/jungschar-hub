@@ -5,12 +5,15 @@
 	import type { Spiel } from '#lib/demo/spiele.ts';
 	import { spielSpeichern } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import { ORTE, klassikerOrte, klassikerText, ordneOrte } from '#lib/demo/orte.ts';
 
 	/*
 	 * Spiel anlegen oder bearbeiten (User 30.11.). Ein großer Dialog in zwei
 	 * Spalten: links, worum es geht (Name, Satz, Ablauf), rechts die Eckdaten
 	 * (Alter, Dauer, Ort, Gruppe, Material). Material eine Zeile je Sache.
-	 * Regeln und „Klassiker“ bleiben beim Bearbeiten, wie sie sind.
+	 * Regeln bleiben beim Bearbeiten, wie sie sind. Klassiker je Ort (12.12.):
+	 * ausgewählte Orte als Chips, weitere über „Ort hinzufügen …“.
 	 */
 	let {
 		offen = $bindable(false),
@@ -37,6 +40,7 @@
 		varianten: string;
 		abends: boolean;
 		motiv: '' | NonNullable<Spiel['motiv']>;
+		klassiker: string[];
 	};
 	const leer = (): Form => ({
 		titel: '',
@@ -50,7 +54,8 @@
 		material: '',
 		varianten: '',
 		abends: false,
-		motiv: ''
+		motiv: '',
+		klassiker: []
 	});
 	let form = $state<Form>(leer());
 	let fehler = $state<{ titel?: string; ablauf?: string }>({});
@@ -72,7 +77,8 @@
 						material: spiel.material.join('\n'),
 						varianten: (spiel.varianten ?? []).join('\n'),
 						abends: !!spiel.abends,
-						motiv: spiel.motiv ?? ''
+						motiv: spiel.motiv ?? '',
+						klassiker: klassikerOrte(spiel.klassiker)
 					}
 				: leer();
 			fehler = {};
@@ -101,7 +107,8 @@
 				material: form.material.split('\n'),
 				varianten: form.varianten.split('\n'),
 				abends: form.abends,
-				motiv: form.motiv || undefined
+				motiv: form.motiv || undefined,
+				klassikerOrte: form.klassiker
 			},
 			spiel?.id
 		);
@@ -244,6 +251,38 @@
 				<input type="checkbox" bind:checked={form.abends} />
 				Wird abends gespielt (Bild in der Dämmerung)
 			</label>
+			<div class="klassiker" role="group" aria-labelledby="sp-klassiker-{uid}">
+				<span class="titel" id="sp-klassiker-{uid}"
+					>Klassiker <span class="freiwillig">(freiwillig)</span></span
+				>
+				{#if form.klassiker.length}
+					<ul class="chips">
+						{#each form.klassiker as ort (ort)}
+							<li>
+								<Icon name="star" groesse={14} />{klassikerText(ort)}<button
+									type="button"
+									aria-label="{klassikerText(ort)} entfernen"
+									onclick={() => (form.klassiker = form.klassiker.filter((o) => o !== ort))}
+									><Icon name="x" groesse={14} /></button
+								>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if ORTE.some((o) => !form.klassiker.includes(o.id))}
+					<Klappwahl
+						art="feld"
+						aria-label="Klassiker eines Ortes hinzufügen"
+						wert=""
+						platzhalter="Ort hinzufügen …"
+						optionen={ORTE.filter((o) => !form.klassiker.includes(o.id)).map((o) => ({
+							wert: o.id,
+							text: `${o.wort} Klassiker`
+						}))}
+						onwahl={(w) => (form.klassiker = ordneOrte([...form.klassiker, w]))}
+					/>
+				{/if}
+			</div>
 		</div>
 	</div>
 </Bestaetigung>
@@ -274,5 +313,51 @@
 	}
 	textarea {
 		resize: vertical;
+	}
+	.klassiker {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.klassiker .titel {
+		font-size: var(--text-klein);
+		font-weight: 700;
+	}
+	.freiwillig {
+		font-weight: 400;
+		color: var(--text-leise);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chips li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding-left: 12px;
+		border-radius: var(--radius-pille);
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+		font-size: var(--text-klein);
+		font-weight: 700;
+	}
+	.chips button {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border: 0;
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+	}
+	.chips button:hover {
+		background: color-mix(in oklab, currentColor 14%, transparent);
 	}
 </style>

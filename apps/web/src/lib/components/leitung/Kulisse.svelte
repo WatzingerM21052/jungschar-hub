@@ -7,8 +7,10 @@
 	und Giebelhäuser mit Licht- und Schattenseite, Laternen am Weg. Die Fenster
 	leuchten warm.
 
-	Reine Dekoration hinter dem Inhalt: blass genug, dass Text darüber lesbar
-	bleibt, fest am Fenster, ohne Bewegung, ohne Filter. Am Handy zeigt der
+	Reine Dekoration hinter dem Inhalt, fest am Fenster, ohne Filter. Seit
+	12.12. (Tageszeit überall): Himmel, Sonne, Mond und Sterne kommen vom
+	Seitenhimmel über die ganze Höhe; im dunklen Modus die tiefe, farbige Nacht
+	(`NACHT_TIEF` in `dorf.ts`) statt eines Graufilters. Am Handy zeigt der
 	Ausschnitt etwa x 380 bis 1060: Pfarrheim und Kirche stehen dort.
 -->
 <script module lang="ts">
@@ -183,30 +185,6 @@
 		})
 		.join('');
 
-	/* Sterne: viele feine, wenige helle mit Glanzkreuz – nur im Himmel über den Bergen. */
-	const punkt = (x: number, y: number, r: number) =>
-		`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-	const STERN_LISTE = Array.from({ length: 90 }, (_, i) => {
-		const x = (i * 211 + 37) % 1440;
-		const y = 14 + ((i * 53 + (i % 7) * 17) % 230);
-		return punkt(x, y, i % 3 === 0 ? 1.1 : 0.7);
-	});
-	/* Zwei Gruppen, die versetzt funkeln. */
-	const STERNE = STERN_LISTE.filter((_, i) => i % 2 === 0).join('');
-	const STERNE_B = STERN_LISTE.filter((_, i) => i % 2 === 1).join('');
-	const STERNE_HELL = (
-		[
-			[230, 70],
-			[420, 40],
-			[690, 96],
-			[930, 34],
-			[1180, 120],
-			[1380, 64]
-		] as const
-	)
-		.map(([x, y]) => `${punkt(x, y, 1.5)}M${x - 5} ${y}h10M${x} ${y - 5}v10`)
-		.join('');
-
 	/* Wolken am Tag: weiche Haufen mit flacher Unterkante, darunter ein Schattenstreif. */
 	function wolke(x: number, y: number, b: number) {
 		const h = b * 0.32;
@@ -328,6 +306,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { DORF, dorfStil } from '#lib/landschaft/dorf.ts';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
@@ -372,7 +351,8 @@
 		};
 	});
 	const f = $derived(DORF[zeit]);
-	const stil = $derived(dorfStil(zeit));
+	// Dunkel: die tiefe, farbige Nacht statt eines Filters (12.12., nichts künstlich grauen).
+	const stil = $derived(dorfStil(zeit, dunkel()));
 </script>
 
 <div
@@ -383,7 +363,6 @@
 	style={stil}
 	aria-hidden="true"
 >
-	<div class="himmel"></div>
 	<svg
 		class="land"
 		style:translate={hub ? `0 ${-hub}px` : undefined}
@@ -391,11 +370,6 @@
 		preserveAspectRatio="xMidYMax slice"
 	>
 		<defs>
-			<radialGradient id="kulisse-schein" cx="0.5" cy="0.5" r="0.5">
-				<stop offset="0" style="stop-color: var(--k-gestirn)" stop-opacity="0.6" />
-				<stop offset="0.4" style="stop-color: var(--k-gestirn)" stop-opacity="0.22" />
-				<stop offset="1" style="stop-color: var(--k-gestirn)" stop-opacity="0" />
-			</radialGradient>
 			<radialGradient id="kulisse-licht" cx="0.5" cy="0.5" r="0.5">
 				<stop offset="0" stop-color="#f8e2a4" stop-opacity="0.6" />
 				<stop offset="1" stop-color="#f8e2a4" stop-opacity="0" />
@@ -424,59 +398,25 @@
 				<stop class="fern-oben" offset="0" />
 				<stop class="fern-unten" offset="1" />
 			</linearGradient>
-			<!-- Sichel: Mondscheibe minus versetzte Scheibe -->
-			<mask
-				id="kulisse-sichel"
-				maskUnits="userSpaceOnUse"
-				x={f.sonne.x - 40}
-				y={f.sonne.y - 40}
-				width="80"
-				height="80"
-			>
-				<circle cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r} fill="#fff" />
-				<circle
-					cx={f.sonne.x + f.sonne.r * 0.4}
-					cy={f.sonne.y - f.sonne.r * 0.32}
-					r={f.sonne.r * 0.8}
-					fill="#000"
-				/>
-			</mask>
 		</defs>
 
-		<!-- Himmel der Szene: Sterne, Gestirn, Wolken, Vögel -->
-		{#if f.nacht}
-			<path class="sterne" d={STERNE} />
-			<path class="sterne funkeln" d={STERNE_B} />
-			<path class="sterne-hell" d={STERNE_HELL} />
-			<circle cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r * 6} fill="url(#kulisse-schein)" />
-			{#if f.nacht}
-				<circle
-					class="mond"
-					cx={f.sonne.x}
-					cy={f.sonne.y}
-					r={f.sonne.r}
-					mask="url(#kulisse-sichel)"
-				/>
-			{:else}
-				<circle class="sonne" cx={f.sonne.x} cy={f.sonne.y} r={f.sonne.r} />
-			{/if}
-			{#if f.wolken}
-				<g class="wolken">
-					{#each WOLKEN as w, i (i)}
-						<path class="wolke" d={w.koerper} />
-						<path class="wolke-schatten" d={w.schatten} />
-					{/each}
-				</g>
-			{/if}
-			{#if f.voegel}<g class="schwarm"><path class="voegel" d={VOEGEL} /></g>{/if}
-
-			<!-- Hochalpen mit Lichtseite und Schnee, davor Dunst und Glut am Horizont -->
-			<rect y="250" width="1440" height="200" fill="url(#kulisse-glut)" class="glut" />
-			<path class="hochalpen" d={HOCHALPEN} />
-			<path class="hochalpen-licht" d={HOCH_LICHT} />
-			<path class="hochschnee" d={HOCH_SCHNEE} />
-			<rect y="300" width="1440" height="170" fill="url(#kulisse-dunst)" />
+		<!-- Sterne, Mond und Sonne stehen im Seitenhimmel über die ganze Höhe (12.12.). -->
+		{#if f.wolken}
+			<g class="wolken">
+				{#each WOLKEN as w, i (i)}
+					<path class="wolke" d={w.koerper} />
+					<path class="wolke-schatten" d={w.schatten} />
+				{/each}
+			</g>
 		{/if}
+		{#if f.voegel}<g class="schwarm"><path class="voegel" d={VOEGEL} /></g>{/if}
+
+		<!-- Hochalpen mit Lichtseite und Schnee, davor Dunst und Glut am Horizont -->
+		<rect y="250" width="1440" height="200" fill="url(#kulisse-glut)" class="glut" />
+		<path class="hochalpen" d={HOCHALPEN} />
+		<path class="hochalpen-licht" d={HOCH_LICHT} />
+		<path class="hochschnee" d={HOCH_SCHNEE} />
+		<rect y="300" width="1440" height="170" fill="url(#kulisse-dunst)" />
 
 		<g transform="translate(0 {DORF_Y})">
 			<path class="alpen" d={ALPEN} />
@@ -638,34 +578,6 @@
 		bottom: calc(56px + env(safe-area-inset-bottom, 0px));
 		pointer-events: none;
 	}
-	.himmel {
-		position: absolute;
-		/* Bis unter die Leiste, damit am Handy kein Streifen Seitengrund bleibt. */
-		inset: 0 0 calc(-56px - env(safe-area-inset-bottom, 0px));
-		background: linear-gradient(
-			to bottom,
-			var(--k-himmel-oben) 0,
-			var(--k-himmel-oben) 20%,
-			var(--k-himmel-mitte) 58%,
-			var(--k-himmel-horizont) 100%
-		);
-	}
-	/*
-	 * Dunkel (Runde 7.12.): Das Dorf hat nachts einen mondhellen Himmel für
-	 * dunkle Schrift. Im dunklen Modus wird daraus echte Nacht: Himmel im
-	 * Nachtton der Seite, das Dorf abgedunkelt (Formen und Farben bleiben).
-	 */
-	:global(:root[data-modus='dunkel']) .himmel {
-		background: linear-gradient(
-			to bottom,
-			var(--hintergrund) 0,
-			color-mix(in oklab, var(--szene-ton) 30%, var(--hintergrund)) 60%,
-			color-mix(in oklab, var(--szene-ton) 55%, var(--hintergrund)) 100%
-		);
-	}
-	:global(:root[data-modus='dunkel']) .land {
-		filter: brightness(0.52) saturate(0.85);
-	}
 	.land {
 		position: absolute;
 		left: 0;
@@ -677,9 +589,6 @@
 	@media (min-width: 960px) {
 		.kulisse {
 			bottom: 0;
-		}
-		.himmel {
-			inset: 0;
 		}
 		/* Dorf in Originalgröße; wird das Fenster niedrig, fällt oben Himmel weg. */
 		.land {
@@ -696,24 +605,6 @@
 			fill 2s ease,
 			stroke 2s ease,
 			stop-color 2s ease;
-	}
-	.sonne {
-		fill: var(--k-gestirn);
-	}
-	.mond {
-		fill: var(--k-gestirn);
-	}
-	/* Auf dem mondhellen Himmel: weiße Punkte mit feinem blauen Rand, helle Sterne als Glanzkreuz. */
-	.sterne {
-		fill: #ffffff;
-		stroke: #a9b5d8;
-		stroke-width: 0.6;
-	}
-	.sterne-hell {
-		fill: #ffffff;
-		stroke: #93a2cc;
-		stroke-width: 1;
-		stroke-linecap: round;
 	}
 	.wolke {
 		fill: var(--k-wolke);
@@ -924,12 +815,6 @@
 		.wolken {
 			animation: treiben 120s ease-in-out infinite alternate;
 		}
-		.funkeln {
-			animation: funkeln 3.6s ease-in-out infinite alternate;
-		}
-		.sterne-hell {
-			animation: funkeln 5s ease-in-out infinite alternate;
-		}
 		.rauch {
 			animation: rauch 7.8s linear infinite;
 		}
@@ -950,14 +835,6 @@
 		}
 		.laternenschein {
 			animation: glimmen 3s ease-in-out infinite alternate;
-		}
-	}
-	@keyframes funkeln {
-		from {
-			opacity: 0.35;
-		}
-		to {
-			opacity: 1;
 		}
 	}
 	@keyframes rauch {

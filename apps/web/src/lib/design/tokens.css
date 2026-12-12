@@ -306,10 +306,14 @@
  * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
  * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
  * Farbtabelle: oben ein heller Seitenhimmel, dazu ein Ton, den die Szenen
- * (Dorf, Lagerwiese, Startlandschaft) per color-mix übernehmen. Bewusst hell
- * auch nachts: Überschriften stehen oft direkt auf dem Seitengrund. Den
- * dunklen Himmel gibt es nur bei den Minis (Inhalt auf Glas) und später im
- * Theme „Dunkel“. Registrierte Properties, damit der Wechsel weich überblendet.
+ * (Dorf, Lagerwiese, Startlandschaft) per color-mix übernehmen. Registrierte
+ * Properties, damit der Wechsel weich überblendet.
+ *
+ * Seit 12.12. (Tageszeit überall) liegt hinter allen Seiten zusätzlich der
+ * Seitenhimmel (`Seitenhimmel.svelte`, Farben in `lib/landschaft/seitenhimmel.ts`)
+ * über die ganze Höhe; der Verlauf unten bleibt nur als Rückfall. Echte Nacht
+ * gibt es über den Modus „Nach Tageszeit“ (Standard): nachts dunkel, dann
+ * passen Schrift und Himmel zusammen, statt alles auszubleichen.
  */
 @property --himmel-ton {
 	syntax: '<color>';

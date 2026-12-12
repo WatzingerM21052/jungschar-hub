@@ -10,15 +10,16 @@
  * `themes.spec.ts`). Gespeichert wird nur auf diesem Gerät.
  */
 
-export const MODI = ['hell', 'dunkel', 'geraet'] as const;
+export const MODI = ['tageszeit', 'hell', 'dunkel', 'geraet'] as const;
 export type Modus = (typeof MODI)[number];
-export const STANDARD_MODUS: Modus = 'geraet';
+export const STANDARD_MODUS: Modus = 'tageszeit';
 export const MODUS_SCHLUESSEL = 'jh.modus';
 
 export const MODUS_NAME: Record<Modus, string> = {
 	hell: 'Hell',
 	dunkel: 'Dunkel',
-	geraet: 'Wie das Gerät'
+	geraet: 'Wie das Gerät',
+	tageszeit: 'Nach Tageszeit'
 };
 
 const istModus = (wert: unknown): wert is Modus =>
@@ -62,19 +63,25 @@ export function modusZuruecksetzen(): void {
 	}
 }
 
+import { uhrTageszeit } from './uhr.svelte.ts';
+
 const DUNKLES_GERAET = '(prefers-color-scheme: dark)';
 
-/** Ist es mit dieser Wahl gerade dunkel? */
-export function istDunkel(m: Modus, geraetDunkel: boolean): boolean {
-	return m === 'dunkel' || (m === 'geraet' && geraetDunkel);
+/**
+ * Ist es mit dieser Wahl gerade dunkel? „Nach Tageszeit“ (Entwurf 12.12.):
+ * dunkel, solange Nacht ist, sonst hell – passend zum Himmel.
+ */
+export function istDunkel(m: Modus, geraetDunkel: boolean, nachts = false): boolean {
+	return m === 'dunkel' || (m === 'geraet' && geraetDunkel) || (m === 'tageszeit' && nachts);
 }
 
 let geraetDunkel = $state(false);
 
 /** Aufgelöst: Ist die App gerade dunkel (für `theme-color` u. Ä.)? */
 export function dunkel(): boolean {
-	return istDunkel(gewaehlt, geraetDunkel);
+	return istDunkel(gewaehlt, geraetDunkel, jetztNacht);
 }
+let jetztNacht = $state(false);
 
 /**
  * Schreibt die Wahl an das <html> (nur bei Dunkel ein Attribut, Hell bleibt
@@ -85,10 +92,16 @@ export function modusAmDokument(m: Modus, el: HTMLElement = document.documentEle
 	const abfrage = typeof matchMedia === 'function' ? matchMedia(DUNKLES_GERAET) : undefined;
 	const anwenden = () => {
 		geraetDunkel = abfrage?.matches ?? false;
-		if (istDunkel(m, geraetDunkel)) el.dataset.modus = 'dunkel';
+		jetztNacht = uhrTageszeit() === 'nacht';
+		if (istDunkel(m, geraetDunkel, jetztNacht)) el.dataset.modus = 'dunkel';
 		else delete el.dataset.modus;
 	};
 	anwenden();
+	if (m === 'tageszeit') {
+		// Die Uhr schaut jede Minute nach, wie die Tageszeit am Dokument.
+		const takt = setInterval(anwenden, 60_000);
+		return () => clearInterval(takt);
+	}
 	if (m !== 'geraet' || !abfrage) return () => {};
 	abfrage.addEventListener('change', anwenden);
 	return () => abfrage.removeEventListener('change', anwenden);

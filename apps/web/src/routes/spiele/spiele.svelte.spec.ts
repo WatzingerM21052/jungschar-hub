@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { MERK_SCHLUESSEL, merklisteLeeren } from '#lib/spiele/merkliste.svelte.ts';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
+import { waehle } from '#lib/klappwahl-test.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -99,5 +100,18 @@ describe('Design „Karteikarten“ (User 6.12.)', () => {
 		expect(reiter.length).toBeGreaterThan(0);
 		expect(reiter.every((t) => /^(Drinnen|Draußen|Überall|Abends)/.test(t))).toBe(true);
 		expect(getComputedStyle(document.querySelector('.kartei .bild')!).display).toBe('none');
+	});
+});
+
+describe('Spielesammlung: Klassiker je Ort (12.12.)', () => {
+	it('Filter „Hofkirchner Klassiker“ zeigt nur Klassiker, mit Band', async () => {
+		await render(Seite);
+		await waehle(page.getByRole('combobox', { name: 'Klassiker' }), 'Hofkirchner Klassiker');
+		await expect
+			.poll(() => document.querySelector('.anzahl')?.textContent?.trim())
+			.toBe('12 Spiele');
+		const karten = [...document.querySelectorAll('.karte')];
+		expect(karten.length).toBeGreaterThan(0);
+		for (const k of karten) expect(k.textContent).toContain('Hofkirchner Klassiker');
 	});
 });

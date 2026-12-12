@@ -15,6 +15,7 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { filterSpiele, sortiereSpiele, type SpielSortierung } from '#lib/demo/spiele.ts';
+	import { ORTE, klassikerKurz, klassikerOrte } from '#lib/demo/orte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { tick } from 'svelte';
@@ -31,6 +32,15 @@
 	const zahl = (z: number | null | undefined) => (typeof z === 'number' && z > 0 ? z : null);
 	/* Entwurfsrunde 30.11.: nur die gemerkten Spiele zeigen (Lesezeichen am Gerät). */
 	let nurGemerkt = $state(false);
+	/* Klassiker je Ort (12.12.): '' = alle Spiele, '*' = irgendein Klassiker, sonst ein Ort. */
+	let klassiker = $state('');
+	const klassikerWahl = $derived([
+		{ wert: '', text: 'Alle Spiele' },
+		{ wert: '*', text: 'Alle Klassiker' },
+		...ORTE.filter((o) => demo.spiele.some((s) => klassikerOrte(s.klassiker).includes(o.id))).map(
+			(o) => ({ wert: o.id, text: `${o.wort} Klassiker` })
+		)
+	]);
 	const gemerktZahl = $derived(anzahlGemerkt());
 
 	/* Sortierung (User 30.11.): kompaktes Menü statt eines weiteren Auswahlfelds. */
@@ -56,7 +66,13 @@
 				ort: ort === 'alle' ? null : ort,
 				alter: zahl(alter),
 				maxDauer: zahl(dauer)
-			}).filter((s) => !nurGemerkt || istGemerkt(s.id)),
+			})
+				.filter((s) => !nurGemerkt || istGemerkt(s.id))
+				.filter((s) => {
+					if (!klassiker) return true;
+					const orte = klassikerOrte(s.klassiker);
+					return klassiker === '*' ? orte.length > 0 : orte.includes(klassiker);
+				}),
 			sortierung,
 			absteigend
 		)
@@ -76,7 +92,7 @@
 	);
 	$effect(() => {
 		// Filter, Suche und Sortierung lesen, dann zurück auf Seite 1.
-		void [suche, ort, alter, dauer, nurGemerkt, sortierung, absteigend];
+		void [suche, ort, alter, dauer, nurGemerkt, klassiker, sortierung, absteigend];
 		seite = 0;
 	});
 
@@ -156,6 +172,17 @@
 					{ wert: 'draussen', text: 'Draußen' }
 				]}
 				onwahl={(w) => (ort = w as typeof ort)}
+			/>
+		</div>
+		<div class="wahl">
+			<span aria-hidden="true">Klassiker</span>
+			<Klappwahl
+				aria-label="Klassiker"
+				wert={klassiker}
+				icon="star"
+				an={klassiker !== ''}
+				optionen={klassikerWahl}
+				onwahl={(w) => (klassiker = w)}
 			/>
 		</div>
 		<label class="zahl">
@@ -255,12 +282,15 @@
 				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
 				{#if kartei}
 					<span class={['reiter', s.abends ? 'abend' : s.ort]}
-						>{s.abends ? 'Abends' : REITER[s.ort]}{#if s.klassiker}&nbsp;· Klassiker{/if}</span
+						>{s.abends ? 'Abends' : REITER[s.ort]}{#if klassikerOrte(s.klassiker).length}&nbsp;·
+							Klassiker{/if}</span
 					>
 				{/if}
 				<div class="bild">
 					<SpielBild spiel={s} />
-					{#if s.klassiker}<span class="klassiker">Hofkirchner Klassiker</span>{/if}
+					{#if klassikerOrte(s.klassiker).length}<span class="klassiker"
+							>{klassikerKurz(klassikerOrte(s.klassiker))}</span
+						>{/if}
 				</div>
 				<div class="merkplatz"><MerkKnopf id={s.id} titel={s.titel} /></div>
 				{#if leitung}<div class="menueplatz"><SpielMenue spiel={s} /></div>{/if}

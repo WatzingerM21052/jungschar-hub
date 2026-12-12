@@ -88,6 +88,13 @@
 		'/datenschutz',
 		'/nutzungsbedingungen'
 	];
+	/*
+	 * Tageszeit überall (12.12.): Seitenhimmel auf allen Seiten außer
+	 * der Familien-Startseite und dem Pass, die ihre eigene Landschaft mit Himmel haben.
+	 */
+	const mitHimmel = $derived(
+		!(page.route.id === '/' && demo.rolle !== 'leitung') && page.route.id !== '/mehr/pass'
+	);
 	const mitWiese = $derived(
 		!!page.route.id && !ohneWiese.includes(page.route.id) && !page.route.id.startsWith('/leitung')
 	);
@@ -140,7 +147,7 @@
 		</div>
 	{/if}
 {:else}
-	<AppRahmen wiese={mitWiese}>
+	<AppRahmen wiese={mitWiese} himmel={mitHimmel}>
 		{@render children()}
 	</AppRahmen>
 {/if}

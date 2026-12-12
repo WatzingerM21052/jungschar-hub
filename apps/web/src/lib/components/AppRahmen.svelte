@@ -3,12 +3,20 @@
 	import Fusszeile from './Fusszeile.svelte';
 	import Kopfleiste from './Kopfleiste.svelte';
 	import Meldungen from './Meldungen.svelte';
+	import Seitenhimmel from './Seitenhimmel.svelte';
 	import Seitenleiste from './Seitenleiste.svelte';
 	import UntereNavigation from './UntereNavigation.svelte';
 	import { breiteGeaendert, leiste, leisteLaden } from '#lib/shell/leiste.svelte.ts';
 
-	/** `wiese`: Die Fußzeile trägt die Szene der Familienseiten (`Wiesenkulisse`). */
-	let { children, wiese = false }: { children: Snippet; wiese?: boolean } = $props();
+	/**
+	 * `wiese`: Die Fußzeile trägt die Szene der Familienseiten (`Wiesenkulisse`).
+	 * `himmel`: Seitenhimmel über die ganze Höhe (Entwurf „Tageszeit überall“, 12.12.).
+	 */
+	let {
+		children,
+		wiese = false,
+		himmel = false
+	}: { children: Snippet; wiese?: boolean; himmel?: boolean } = $props();
 
 	/*
 	 * Leistenzustand laden, bevor die Seitenleiste rendert (Rework P3): Sonst
@@ -49,6 +57,7 @@
 	Inhalt. Optisch steht die Kopfleiste rechts neben der Leiste (Grid-Platzierung).
 -->
 <div class="rahmen" class:kompakt={leiste.modus === 'kompakt'} class:aus={leiste.modus === 'aus'}>
+	{#if himmel}<Seitenhimmel />{/if}
 	<Kopfleiste pc />
 	{#if pc && leiste.modus !== 'aus'}
 		<div class="nur-pc"><Seitenleiste /></div>

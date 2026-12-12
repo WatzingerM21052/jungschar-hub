@@ -129,13 +129,53 @@ export const DORF: Record<Tageszeit, DorfFarben> = {
 	}
 };
 
+/**
+ * Tiefe Nacht für den dunklen Modus (Entwurf 12.12.): dunkle, aber farbige
+ * Wiesen und Wälder unter dem Nachthimmel, warme Häuser, keine Graufilter.
+ * Freie Schrift ist hier hell (Test `dorf.spec.ts`).
+ */
+export const NACHT_TIEF: DorfLand = {
+	hochalpen: '#26385e',
+	hochalpenLicht: '#34497a',
+	hochschnee: '#b8c6e2',
+	alpen: '#22384f',
+	alpenLicht: '#2f4a63',
+	schnee: '#a7b7d0',
+	fernOben: '#1d3b3c',
+	fernUnten: '#1a3834',
+	waldFern: '#14302a',
+	gehoelz: '#1a3830',
+	mitte: '#1f4232',
+	vorne: '#1c3c2c',
+	weg: '#4f4a3e',
+	kante: '#36584a',
+	bauFern: '#444a5c',
+	dachFern: '#5b3d38',
+	bau: '#535a6a',
+	bauLicht: '#636a7a',
+	dach: '#6a3d34',
+	dachLicht: '#7d4a3e',
+	tanne: '#132c27',
+	tanneLicht: '#1c3a31',
+	baum: '#1b3b2b',
+	baumLicht: '#265036',
+	baumSchatten: '#122a20',
+	stamm: '#3a2f27',
+	uhr: '#e2dcc6',
+	tuer: '#36271f',
+	linie: '#4a4036',
+	zaun: '#504537',
+	gras: '#27503a',
+	wolke: '#34446a'
+};
+
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** Alle Farben als CSS-Eigenschaften (`--k-…`) für das Stil-Attribut der Kulisse. */
-export function dorfStil(zeit: Tageszeit): string {
+export function dorfStil(zeit: Tageszeit, tief = false): string {
 	const f = DORF[zeit];
 	const werte: Record<string, string> = {
-		...f.land,
+		...(tief ? NACHT_TIEF : f.land),
 		himmelOben: f.himmel[0],
 		himmelMitte: f.himmel[1],
 		himmelHorizont: f.himmel[2],
