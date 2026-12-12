@@ -28,12 +28,10 @@
 	/* Klassiker je Ort (12.12.), eigener Ort zuerst; Herkunft (wer, wann) unten beim Ablauf. */
 	const klassikerListe = $derived(
 		spiel
-			? klassikerOrte(spiel.klassiker).map(
-					(ort) =>
-						(Array.isArray(spiel.klassiker) ? spiel.klassiker : []).find((k) => k.ort === ort) ?? {
-							ort
-						}
-				)
+			? klassikerOrte(spiel.klassiker).map((o) => ({
+					...o,
+					...(Array.isArray(spiel.klassiker) ? spiel.klassiker : []).find((k) => k.ort === o.ort)
+				}))
 			: []
 	);
 	const herkunft = $derived(
@@ -41,7 +39,7 @@
 			.filter((k) => k.von)
 			.map(
 				(k) =>
-					`${klassikerText(k.ort)}: gekennzeichnet von ${demo.personen.find((p) => p.id === k.von)?.name ?? 'der Leitung'}${k.am ? ` am ${formatTag(k.am)}` : ''}`
+					`${klassikerText(k)}: gekennzeichnet von ${demo.personen.find((p) => p.id === k.von)?.name ?? 'der Leitung'}${k.am ? ` am ${formatTag(k.am)}` : ''}`
 			)
 	);
 	let abgehakt = $state<string[]>([]);
@@ -94,7 +92,7 @@
 				{#if klassikerListe.length}
 					<ul class="klassiker-liste" aria-label="Klassiker">
 						{#each klassikerListe as k (k.ort)}
-							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k.ort)}</li>
+							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k)}</li>
 						{/each}
 					</ul>
 				{/if}

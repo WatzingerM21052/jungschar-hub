@@ -46,10 +46,13 @@ describe('Hell/Dunkel', () => {
 		try {
 			// Eigene URL = frisch ausgewertetes Modul (resetModules wirkt im Browser nicht).
 			vi.setSystemTime(new Date(2026, 11, 12, 23, 30));
-			const nachts = await import(/* @vite-ignore */ './modus.svelte.ts?frisch=nacht');
+			type M = typeof import('./modus.svelte.ts');
+			const frisch = (q: string): Promise<M> =>
+				import(/* @vite-ignore */ `./modus.svelte.ts?frisch=${q}`);
+			const nachts = await frisch('nacht');
 			expect(nachts.dunkel()).toBe(true);
 			vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
-			const tags = await import(/* @vite-ignore */ './modus.svelte.ts?frisch=tag');
+			const tags = await frisch('tag');
 			expect(tags.dunkel()).toBe(false);
 		} finally {
 			vi.useRealTimers();

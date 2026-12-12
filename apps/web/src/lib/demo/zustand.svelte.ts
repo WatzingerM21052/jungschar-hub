@@ -129,7 +129,7 @@ import {
 } from '../eingaben';
 import { formatTag, formatUhrzeit } from '../format';
 import { tagSchluessel } from '../kalender';
-import { ordneOrte } from './orte';
+import { ordneOrte, ortAus, type KlassikerOrt } from './orte';
 import type { GespeicherteMeldung } from '../meldungen';
 import { meldungenStart } from './meldungenStart';
 
@@ -822,14 +822,17 @@ export function fundLoeschen(id: string): Umkehr | null {
  * Klassiker als Liste von Orten (12.12.): jede Leitung darf für jeden Ort
  * setzen und entfernen; neue Einträge merken sich wer und wann.
  */
-export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'> & { klassikerOrte?: string[] };
+export type SpielDaten = Omit<Spiel, 'id' | 'regeln' | 'klassiker'> & {
+	klassikerOrte?: KlassikerOrt[];
+};
 
 /** Klassiker-Einträge nach der Wahl: Bestehende behalten Herkunft, neue bekommen wer und wann. */
-function klassikerNach(alt: Spiel['klassiker'], orte: readonly string[]): Spiel['klassiker'] {
+function klassikerNach(alt: Spiel['klassiker'], orte: readonly KlassikerOrt[]): Spiel['klassiker'] {
 	const bisher = Array.isArray(alt) ? alt : [];
 	const tag = demoStichtag(tagSchluessel(new Date()));
-	const liste = ordneOrte(orte).map(
-		(ort) => bisher.find((k) => k.ort === ort) ?? { ort, von: demo.ichId, am: tag }
+	const sauber = orte.flatMap((o) => ortAus(o.wort) ?? []);
+	const liste = ordneOrte(sauber).map(
+		({ ort, wort }) => bisher.find((k) => k.ort === ort) ?? { ort, wort, von: demo.ichId, am: tag }
 	);
 	return liste.length ? liste : undefined;
 }

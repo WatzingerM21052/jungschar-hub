@@ -29,7 +29,10 @@ export type Spiel = {
 };
 
 export type KlassikerEintrag = {
+	/** Schlüssel (`ortSchluessel` in orte.ts), z. B. „hofkirchen“ oder „st-georgener“. */
 	ort: string;
+	/** Wort vor „Klassiker“; fehlt bei bekannten Orten der Startdaten. */
+	wort?: string;
 	/** Person (Leitung), die es gekennzeichnet hat; fehlt bei den Startdaten. */
 	von?: string;
 	/** Tag (JJJJ-MM-TT). */

@@ -6,14 +6,25 @@
 	import { spielSpeichern } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
-	import { ORTE, klassikerOrte, klassikerText, ordneOrte } from '#lib/demo/orte.ts';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
+	import {
+		WORT_MAX,
+		alleOrte,
+		klassikerOrte,
+		klassikerText,
+		ordneOrte,
+		ortAus,
+		type KlassikerOrt
+	} from '#lib/demo/orte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
 	 * Spiel anlegen oder bearbeiten (User 30.11.). Ein großer Dialog in zwei
 	 * Spalten: links, worum es geht (Name, Satz, Ablauf), rechts die Eckdaten
 	 * (Alter, Dauer, Ort, Gruppe, Material). Material eine Zeile je Sache.
 	 * Regeln bleiben beim Bearbeiten, wie sie sind. Klassiker je Ort (12.12.):
-	 * ausgewählte Orte als Chips, weitere über „Ort hinzufügen …“.
+	 * ausgewählte Orte als Chips; jeder Ort lässt sich frei eintippen
+	 * (das Wort vor „Klassiker“), bekannte Orte stehen als Vorschläge da.
 	 */
 	let {
 		offen = $bindable(false),
@@ -40,7 +51,7 @@
 		varianten: string;
 		abends: boolean;
 		motiv: '' | NonNullable<Spiel['motiv']>;
-		klassiker: string[];
+		klassiker: KlassikerOrt[];
 	};
 	const leer = (): Form => ({
 		titel: '',
@@ -82,9 +93,23 @@
 					}
 				: leer();
 			fehler = {};
+			neuerOrt = '';
 		}
 		warOffen = offen;
 	});
+
+	/* Neuer Ort: freies Feld, Vorschläge ohne die schon gewählten. */
+	let neuerOrt = $state('');
+	const ortVorschlaege = $derived(
+		alleOrte(demo.spiele)
+			.filter((o) => !form.klassiker.some((k) => k.ort === o.ort))
+			.map((o) => o.wort)
+	);
+	function ortHinzufuegen(eingabe = neuerOrt) {
+		const o = ortAus(eingabe);
+		if (o) form.klassiker = ordneOrte([...form.klassiker, o]);
+		neuerOrt = '';
+	}
 
 	function pruefen() {
 		fehler = {
@@ -257,31 +282,46 @@
 				>
 				{#if form.klassiker.length}
 					<ul class="chips">
-						{#each form.klassiker as ort (ort)}
+						{#each form.klassiker as k (k.ort)}
 							<li>
-								<Icon name="star" groesse={14} />{klassikerText(ort)}<button
+								<Icon name="star" groesse={14} />{klassikerText(k)}<button
 									type="button"
-									aria-label="{klassikerText(ort)} entfernen"
-									onclick={() => (form.klassiker = form.klassiker.filter((o) => o !== ort))}
+									aria-label="{klassikerText(k)} entfernen"
+									onclick={() => (form.klassiker = form.klassiker.filter((o) => o.ort !== k.ort))}
 									><Icon name="x" groesse={14} /></button
 								>
 							</li>
 						{/each}
 					</ul>
 				{/if}
-				{#if ORTE.some((o) => !form.klassiker.includes(o.id))}
-					<Klappwahl
-						art="feld"
-						aria-label="Klassiker eines Ortes hinzufügen"
-						wert=""
-						platzhalter="Ort hinzufügen …"
-						optionen={ORTE.filter((o) => !form.klassiker.includes(o.id)).map((o) => ({
-							wert: o.id,
-							text: `${o.wort} Klassiker`
-						}))}
-						onwahl={(w) => (form.klassiker = ordneOrte([...form.klassiker, w]))}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="ort-neu"
+					onkeydown={(e) => {
+						// Enter mit Text fügt hinzu, statt den Dialog abzuschicken.
+						if (e.key === 'Enter' && neuerOrt.trim() && !e.defaultPrevented) {
+							e.preventDefault();
+							ortHinzufuegen();
+						}
+					}}
+				>
+					<Auswahlfeld
+						bind:wert={neuerOrt}
+						vorschlaege={ortVorschlaege}
+						aria-label="Klassiker welches Ortes? Wort vor „Klassiker“"
+						placeholder="z. B. Kallhamer"
+						maxlength={WORT_MAX}
+						listeName="Bekannte Orte"
+						onwahl={(w) => ortHinzufuegen(w)}
 					/>
-				{/if}
+					<button
+						type="button"
+						class="hinzu"
+						disabled={!ortAus(neuerOrt)}
+						onclick={() => ortHinzufuegen()}><Icon name="plus" groesse={18} />Hinzufügen</button
+					>
+				</div>
+				<p class="hilfe">Das Wort vor „Klassiker“, z. B. „Kallhamer“ für Kallham.</p>
 			</div>
 		</div>
 	</div>
@@ -326,6 +366,42 @@
 	.freiwillig {
 		font-weight: 400;
 		color: var(--text-leise);
+	}
+	.ort-neu {
+		display: flex;
+		gap: var(--abstand-2);
+		align-items: stretch;
+	}
+	.ort-neu > :global(:first-child) {
+		flex: 1;
+		min-width: 0;
+	}
+	.hinzu {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.hinzu:hover:not(:disabled) {
+		background: var(--flaeche-zart);
+	}
+	.hinzu:disabled {
+		color: var(--text-leise);
+		cursor: default;
+	}
+	.hilfe {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
 	}
 	.chips {
 		display: flex;
