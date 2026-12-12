@@ -8,13 +8,13 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
-	import { anmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import {
 		aktionAbmelden,
 		aktionAnmelden,
 		angemeldetIn,
 		angemeldetZahl,
+		aktionStatus,
 		demo,
 		demoJetzt
 	} from '#lib/demo/zustand.svelte.ts';
@@ -26,7 +26,7 @@
 
 	let { data }: PageProps = $props();
 	const aktion = $derived(data.aktion);
-	const status = $derived(anmeldeStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
+	const status = $derived(aktionStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	const beendet = $derived(status === 'geschlossen');
 	// 13.12.: Anmelden wirkt wirklich (Demo wie Echtbetrieb), mit Rückfrage.
 	let anmeldenOffen = $state(false);
@@ -202,9 +202,13 @@
 		: `${demo.rolle === 'jugend' ? 'Dich' : name} anmelden?`}
 	bestaetigenText={status === 'warteliste' ? 'Auf die Warteliste' : 'Verbindlich anmelden'}
 	rueckmeldung="zusagen"
-	ansage={status === 'warteliste'
-		? `${name} steht auf der Warteliste`
-		: `${demo.rolle === 'jugend' ? 'Du bist' : `${name} ist`} angemeldet`}
+	ansage={demo.rolle === 'jugend'
+		? status === 'warteliste'
+			? 'Du stehst auf der Warteliste'
+			: 'Du bist angemeldet'
+		: status === 'warteliste'
+			? `${name} steht auf der Warteliste`
+			: `${name} ist angemeldet`}
 	onbestaetigen={() => gewaehlt && aktionAnmelden(aktion.id, gewaehlt.id)}
 >
 	<dl class="zusammen">
@@ -228,8 +232,10 @@
 				? ''
 				: ` von ${wer}`}.
 		{:else}
-			Ohne Einwilligung in Gesundheitsdaten sieht das Küchenteam keine Allergien. Ihr könnt sie
-			jederzeit auf der Notfallkarte nachtragen.
+			Ohne Einwilligung in Gesundheitsdaten sieht das Küchenteam keine Allergien. {demo.rolle ===
+			'jugend'
+				? 'Du kannst sie'
+				: 'Ihr könnt sie'} jederzeit auf der Notfallkarte nachtragen.
 		{/if}
 	</p>
 	{#if gewaehlt && demo.rolle !== 'jugend'}

@@ -15,7 +15,6 @@
 	import { allergene } from '#lib/allergene.ts';
 	import {
 		aktionen,
-		anmeldeStatus,
 		statusText,
 		type AktionDetail,
 		type AnmeldeStatus
@@ -25,6 +24,7 @@
 	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
+		aktionStatus,
 		anmeldelisteMitApp,
 		angemeldetZahl,
 		kuecheNamenAnsehen
@@ -296,7 +296,7 @@
 			{:else}
 				<ul class="aktionsliste">
 					{#each aktionSichtbar as a (a.id)}
-						{@const st = anmeldeStatus(a, heute)}
+						{@const st = aktionStatus(a, heute)}
 						<li>
 							<button
 								type="button"
@@ -340,9 +340,9 @@
 			<div class="banner">
 				<AktionsBild id={aktion.id} form="karte" />
 				<div class="banner-text">
-					<span class={['banner-status', anmeldeStatus(aktion, heute)]}
-						><Icon name={STATUS_ICON[anmeldeStatus(aktion, heute)]} groesse={15} />{statusText[
-							anmeldeStatus(aktion, heute)
+					<span class={['banner-status', aktionStatus(aktion, heute)]}
+						><Icon name={STATUS_ICON[aktionStatus(aktion, heute)]} groesse={15} />{statusText[
+							aktionStatus(aktion, heute)
 						]}</span
 					>
 					<h2 id="aktion-titel">{aktion.titel}</h2>

@@ -36,7 +36,7 @@ import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
-import { aktionen as startAktionen } from './aktionen';
+import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
 import {
 	startEinladungen,
@@ -834,6 +834,23 @@ export function angemeldetZahl(aktion: { id: string; angemeldet: number }): numb
 	return Math.max(0, aktion.angemeldet + an - ab);
 }
 
+/**
+ * Anmeldestand einer Aktion mit den Anmeldungen aus der App: offen, fast
+ * voll, Warteliste oder beendet zählen mit (Echtbetrieb wie Demo).
+ */
+export function aktionStatus(
+	aktion: { id: string; angemeldet: number; plaetze: number; anmeldeschluss: string },
+	heute: string
+): AnmeldeStatus {
+	return anmeldeStatus({ ...aktion, angemeldet: angemeldetZahl(aktion) }, heute);
+}
+
+/** Anmeldung zu: nach dem Anmeldeschluss nimmt das Backend nichts mehr an. */
+function aktionGeschlossen(aktionId: string): boolean {
+	const a = startAktionen.find((x) => x.id === aktionId);
+	return !a || anmeldeStatus(a, tagSchluessel(demoJetzt())) === 'geschlossen';
+}
+
 /** Eigenes Kind fürs An- und Abmelden: wie `kinderDesKontos` (auch GL zugleich Elternteil). */
 function eigenesKindFuerAktion(kind: Kind): boolean {
 	if (demo.hauptrolle === 'leitung') {
@@ -853,7 +870,7 @@ function eigenesKindFuerAktion(kind: Kind): boolean {
  */
 export function aktionAnmelden(aktionId: string, kindId: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !eigenesKindFuerAktion(kind)) return false;
+	if (!kind || !eigenesKindFuerAktion(kind) || aktionGeschlossen(aktionId)) return false;
 	if (angemeldetIn(aktionId, [kindId]).length) return false;
 	// Termine der Aktion (Kalender, „Wer ist dabei?“) tragen das Kind mit;
 	// Aktionen ohne Termin (z. B. Lager im Sommer) zählen über die Liste.
@@ -864,6 +881,8 @@ export function aktionAnmelden(aktionId: string, kindId: string): boolean {
 	);
 	if (war >= 0) demo.aktionAbmeldungen.splice(war, 1);
 	else demo.aktionAnmeldungen.push({ aktionId, kindId, am: tagSchluessel(demoJetzt()) });
+	// Mit der Anmeldung sieht das Küchenteam Allergien/Ernährung: nachvollziehbar.
+	protokollieren('aktion-angemeldet', { kindId, aktionId });
 	return true;
 }
 
@@ -915,7 +934,7 @@ export function angemeldetIn(aktionId: string, kindIds: readonly string[]): stri
 /** Ein Kind wieder abmelden (Gegenstück zu `aktionAnmelden`). */
 export function aktionAbmelden(aktionId: string, kindId: string): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	if (!kind || !eigenesKindFuerAktion(kind)) return false;
+	if (!kind || !eigenesKindFuerAktion(kind) || aktionGeschlossen(aktionId)) return false;
 	if (!angemeldetIn(aktionId, [kindId]).length) return false;
 	for (const t of demo.termine)
 		if (t.aktionId === aktionId && t.fuer?.includes(kindId))
@@ -925,6 +944,7 @@ export function aktionAbmelden(aktionId: string, kindId: string): boolean {
 	);
 	if (neu >= 0) demo.aktionAnmeldungen.splice(neu, 1);
 	else demo.aktionAbmeldungen.push({ aktionId, kindId, am: tagSchluessel(demoJetzt()) });
+	protokollieren('aktion-abgemeldet', { kindId, aktionId });
 	return true;
 }
 

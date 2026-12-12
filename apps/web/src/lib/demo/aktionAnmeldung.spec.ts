@@ -5,6 +5,7 @@ import { anmelden } from './sitzung.svelte';
 import {
 	aktionAbmelden,
 	aktionAnmelden,
+	aktionStatus,
 	anmeldelisteMitApp,
 	angemeldetIn,
 	angemeldetZahl,
@@ -25,6 +26,7 @@ const lager = aktionen.find((a) => a.id === 'lager-2027')!;
 const ausflug = aktionen.find((a) => a.id === 'herbstausflug')!;
 
 beforeEach(() => {
+	vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
 	demoZuruecksetzen();
 	anmelden('eltern');
 });
@@ -42,6 +44,7 @@ describe('Anmeldung zu Aktionen', () => {
 	});
 
 	it('trägt das Kind in die Termine der Aktion ein und beim Abmelden wieder aus', () => {
+		vi.setSystemTime(new Date(2026, 9, 20, 10, 0)); // Herbstausflug: Anmeldung noch offen
 		const jonas = demo.kinder.find((k) => k.vorname === 'Jonas' && k.eltern.length)!;
 		expect(angemeldetIn(ausflug.id, [jonas.id])).toEqual([]);
 		expect(aktionAnmelden(ausflug.id, jonas.id)).toBe(true);
@@ -53,6 +56,7 @@ describe('Anmeldung zu Aktionen', () => {
 	});
 
 	it('Abmelden eines Kindes aus den Startdaten gibt den Platz frei', () => {
+		vi.setSystemTime(new Date(2026, 9, 20, 10, 0)); // Herbstausflug: Anmeldung noch offen
 		// Lena ist laut Startdaten beim Herbstausflug dabei.
 		expect(angemeldetIn(ausflug.id, ['k-lena'])).toEqual(['k-lena']);
 		expect(aktionAbmelden(ausflug.id, 'k-lena')).toBe(true);
@@ -65,5 +69,32 @@ describe('Anmeldung zu Aktionen', () => {
 		expect(aktionAnmelden(lager.id, 'k-anna')).toBe(false);
 		expect(aktionAbmelden(ausflug.id, 'k-anna')).toBe(false);
 		expect(angemeldetZahl(lager)).toBe(lager.angemeldet);
+	});
+});
+
+describe('Anmeldung: Stand, Schluss und Protokoll', () => {
+	it('der Anmeldestand zählt mit: volle Aktion kommt auf die Warteliste', () => {
+		const voll = { ...lager, angemeldet: lager.plaetze - 1 };
+		expect(aktionStatus(voll, '2026-12-12')).toBe('fast-voll');
+		aktionAnmelden(lager.id, 'k-lena');
+		expect(aktionStatus(voll, '2026-12-12')).toBe('warteliste');
+	});
+
+	it('nach dem Anmeldeschluss geht weder An- noch Abmelden', () => {
+		// Herbstausflug: Anmeldeschluss liegt vor dem 12.12.
+		const jonas = demo.kinder.find((k) => k.vorname === 'Jonas' && k.eltern.length)!;
+		expect(aktionStatus(ausflug, '2026-12-12')).toBe('geschlossen');
+		expect(aktionAnmelden(ausflug.id, jonas.id)).toBe(false);
+		expect(aktionAbmelden(ausflug.id, 'k-lena')).toBe(false);
+	});
+
+	it('An- und Abmelden steht im Protokoll', () => {
+		aktionAnmelden(lager.id, 'k-lena');
+		expect(demo.protokoll.at(-1)).toMatchObject({
+			aktion: 'aktion-angemeldet',
+			kindId: 'k-lena'
+		});
+		aktionAbmelden(lager.id, 'k-lena');
+		expect(demo.protokoll.at(-1)).toMatchObject({ aktion: 'aktion-abgemeldet' });
 	});
 });
