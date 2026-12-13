@@ -48,6 +48,15 @@
 	);
 	let schrittweise = $state(false);
 	const aehnlich = $derived(spiel ? aehnlicheSpiele(spiel, demo.spiele) : []);
+	/*
+	 * „Passt auch“ führt auf dieselbe Seite mit anderer ID: SvelteKit behält die
+	 * Seite, darum Häkchen und Schritt-Ansicht beim Wechsel zurücksetzen.
+	 */
+	$effect.pre(() => {
+		void data.id;
+		abgehakt = [];
+		schrittweise = false;
+	});
 </script>
 
 <svelte:head><title>{spiel?.titel ?? 'Spiel'} · Spielesammlung · Jungschar-Hub</title></svelte:head>
@@ -202,7 +211,9 @@
 		</section>
 	{/if}
 
-	<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
+	{#key spiel.id}
+		<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
+	{/key}
 {/if}
 
 <style>
@@ -503,6 +514,24 @@
 			margin: 0 !important;
 			display: flex !important;
 			flex-direction: column;
+			align-items: stretch !important;
+		}
+		/* Auch im Dunkelmodus schwarz auf weiß drucken, leere Kästchen zum Abhaken. */
+		.druck,
+		.druck :global(*) {
+			color-scheme: light;
+			color: #000 !important;
+			background: #fff !important;
+		}
+		.held-glas {
+			border: 0 !important;
+		}
+		.material input {
+			appearance: none;
+			width: 14px;
+			height: 14px;
+			border: 1.5px solid #000;
+			border-radius: 3px;
 		}
 		/* Wie am Handy: Ablauf gleich nach dem Material (Reihenfolge über `order`). */
 		.spalte {

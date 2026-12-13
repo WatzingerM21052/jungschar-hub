@@ -2,8 +2,8 @@ import type { Spiel } from './spiele';
 
 /*
  * Ausbau der Spielesammlung (13.12.2026): bewährte Gruppenspiele, die in der
- * Sammlung noch fehlten. Abgeglichen mit den Spielesammlungen der Jungschar
- * (Wien, Linz) und den Unterlagen der Grundschulung; alle Beschreibungen sind
+ * Sammlung noch fehlten. Abgeglichen mit der Spielesammlung der Jungschar
+ * Wien (nur Titel) und den Unterlagen der Grundschulung; alle Beschreibungen sind
  * in eigenen Worten geschrieben, im festen Aufbau: Kurzsatz, Ablauf in
  * Schritten, Material, Varianten.
  */

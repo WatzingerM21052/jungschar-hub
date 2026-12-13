@@ -83,3 +83,15 @@ describe('Spiel-Detailseite: Ausbau 13.12.', () => {
 		expect(page.getByRole('region', { name: 'Darauf achten' }).elements()).toHaveLength(0);
 	});
 });
+
+describe('Spiel-Detailseite: Wechsel über „Passt auch“', () => {
+	it('Häkchen vom vorigen Spiel bleiben nicht stehen', async () => {
+		const [a, b] = spiele.filter((s) => s.material.includes('Augenbinden'));
+		const ansicht = await render(Seite, { data: { id: a.id }, params: { id: a.id } } as never);
+		await page.getByRole('checkbox', { name: 'Augenbinden' }).click();
+		await expect.element(page.getByRole('checkbox', { name: 'Augenbinden' })).toBeChecked();
+		await ansicht.rerender({ data: { id: b.id }, params: { id: b.id } } as never);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(b.titel);
+		await expect.element(page.getByRole('checkbox', { name: 'Augenbinden' })).not.toBeChecked();
+	});
+});
