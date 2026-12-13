@@ -346,8 +346,13 @@ export const DESIGNS = {
 		icon: 'file-text',
 		pfad: '/datenschutz',
 		fuer: 'alle',
-		standard: 'aktenblatt',
+		standard: 'dokument',
 		varianten: [
+			{
+				id: 'dokument',
+				name: 'Dokument',
+				text: 'Sachlich wie gute Rechtstexte: mitlaufendes Inhaltsverzeichnis, Stand und Drucken.'
+			},
 			{
 				id: 'aktenblatt',
 				name: 'Aktenblatt',

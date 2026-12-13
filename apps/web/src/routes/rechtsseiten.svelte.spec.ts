@@ -70,11 +70,16 @@ describe('Rechtsseiten', () => {
 					.toBeInTheDocument();
 		});
 
-	it('Standard „Aktenblatt“: Inhaltsverzeichnis und Vermerk „Mustertext“', async () => {
+	it('Standard „Dokument“: mitlaufendes Inhaltsverzeichnis, Klappwahl am Handy, Stand und Drucken', async () => {
 		zeigen(Datenschutz);
-		// Am Handy ausgeblendet, darum nur im DOM prüfen.
-		expect(document.querySelector('main nav[aria-label="Inhalt"]')).not.toBeNull();
-		await expect.element(page.getByText('Mustertext', { exact: true })).toBeVisible();
+		// Je nach Breite ist nur eins von beiden sichtbar, darum im DOM prüfen.
+		const nav = document.querySelector('main nav[aria-label="Inhalt"]');
+		expect(nav?.querySelectorAll('a')).toHaveLength(RECHT.datenschutz.abschnitte.length);
+		const klapp = document.querySelector('main details.klapp') as HTMLDetailsElement;
+		expect(klapp.querySelectorAll('a')).toHaveLength(RECHT.datenschutz.abschnitte.length);
+		expect(klapp.open).toBe(false);
+		await expect.element(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
+		await expect.element(page.getByText(/^Stand:/)).toBeVisible();
 	});
 
 	it('„Kurz & ausführlich“: eine Liste, kein zweites Inhaltsverzeichnis, Sprung klappt auf', async () => {
@@ -90,7 +95,7 @@ describe('Rechtsseiten', () => {
 		history.replaceState(null, '', location.pathname);
 	});
 
-	for (const form of ['schaukasten', 'schlicht'] as const)
+	for (const form of ['aktenblatt', 'schaukasten', 'schlicht'] as const)
 		it(`Form „${form}“ zeigt alle Abschnitte und den Hinweis`, async () => {
 			designSetzen('recht', form);
 			zeigen(Nutzungsbedingungen);

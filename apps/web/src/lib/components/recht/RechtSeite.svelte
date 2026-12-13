@@ -3,6 +3,7 @@
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { RECHT, type RechtSeite } from '#lib/recht.ts';
 	import RechtAktenblatt from './RechtAktenblatt.svelte';
+	import RechtDokument from './RechtDokument.svelte';
 	import RechtKurz from './RechtKurz.svelte';
 	import RechtReiter from './RechtReiter.svelte';
 	import RechtSchaukasten from './RechtSchaukasten.svelte';
@@ -17,12 +18,13 @@
 	const e = $derived(RECHT[seite]);
 	const form = $derived(design('recht'));
 	const FORMEN = {
+		dokument: RechtDokument,
 		aktenblatt: RechtAktenblatt,
 		schaukasten: RechtSchaukasten,
 		kurz: RechtKurz,
 		schlicht: RechtSchlicht
 	} as const;
-	const Form = $derived(FORMEN[form as keyof typeof FORMEN] ?? RechtAktenblatt);
+	const Form = $derived(FORMEN[form as keyof typeof FORMEN] ?? RechtDokument);
 </script>
 
 <svelte:head><title>{e.titel} · Jungschar-Hub</title></svelte:head>

@@ -1683,6 +1683,32 @@
 			</g>
 		{/each}
 		<rect fill="#d06c32" x="104" y="176" width="112" height="16" rx="8" />
+	{:else if schluessel === 'recht:dokument'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="akzent" x="24" y="40" width="3" height="16" rx="1.5" />
+			{#each [0, 1, 2, 3, 4, 5, 6] as k (k)}{@render zeile(
+					32,
+					44 + k * 18,
+					50 - (k % 3) * 9,
+					k === 0
+				)}{/each}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="papier" x="100" y="22" width="196" height="164" rx="6" />
+			<rect class="akzent" x="100" y="22" width="196" height="4" rx="2" />
+			{@render zeile(114, 38, 60)}
+			<rect class="karte" x="246" y="33" width="36" height="12" rx="6" />
+			<rect class="hinweis-band" x="114" y="54" width="168" height="14" rx="4" />
+		</g>
+		<g class="auf" style="--i:2">
+			{#each [0, 1, 2] as k (k)}
+				<rect class="akzent" x="114" y={82 + k * 34} width="7" height="7" rx="2" />
+				{@render zeile(128, 82 + k * 34, 100, true)}
+				{@render zeile(128, 93 + k * 34, 150)}
+				{@render zeile(128, 102 + k * 34, 120)}
+			{/each}
+		</g>
 	{:else if schluessel === 'recht:aktenblatt'}
 		<rect class="grund" width="320" height="200" />
 		<g class="auf" style="--i:0">
