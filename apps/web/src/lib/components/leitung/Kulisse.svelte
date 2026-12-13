@@ -85,7 +85,7 @@
 	const vorne = { flaeche: kammFlaeche(VORNE, 360), kante: kammLinie(VORNE) };
 
 	/* Hintere Häuserreihe: klein, auf dem Kamm des Ortes. */
-	const hinten = [90, 330, 430, 1000, 1290, 1380].map((x, i) =>
+	const hinten = [90, 240, 330, 430, 1000, 1220, 1290, 1380].map((x, i) =>
 		giebelhaus(x, hoeheBei(MITTE, x + 10) + 3, 18 + (i % 2) * 4, 10 + (i % 3) * 2)
 	);
 
@@ -301,6 +301,162 @@
 	)
 		.map(([x, y, h]) => buschel(x, y, h))
 		.join('');
+
+	/*
+	 * Mehr Detail (Block 2, 13.12.): Dachziegel, Fensterkreuze, Türen, Gärten,
+	 * Felder, Zifferblatt, Pflaster und Bank. Alles aus den Dorffarben oder als
+	 * halbdurchsichtiger Schatten bzw. Lichtschimmer, damit jede Tageszeit und
+	 * die Nacht ohne eigene Farben passen.
+	 */
+	const r1 = (n: number) => Math.round(n * 10) / 10;
+	/* Ziegelreihen: waagrechte Linien quer über das Giebeldach. */
+	function ziegel(x: number, y: number, b: number, h: number, reihen = 3) {
+		const first = y - h - b * 0.46;
+		const fuss = y - h + 1;
+		let d = '';
+		for (let k = 1; k <= reihen; k++) {
+			const t = k / (reihen + 1);
+			const yy = first + (fuss - first) * t;
+			const halb = (b / 2 + 3) * t;
+			d += `M${r1(x + b / 2 - halb + 1)} ${r1(yy)}H${r1(x + b / 2 + halb - 1)}`;
+		}
+		return d;
+	}
+	/* Fensterkreuz über den beiden Wandfenstern eines Giebelhauses, dazu die Haustür. */
+	function giebelDetail(x: number, y: number, b: number, h: number) {
+		const fw = b * 0.16;
+		const fh = h * 0.3;
+		const oben = y - h * 0.68;
+		const kreuz = [0.18, 0.66]
+			.map(
+				(a) =>
+					`M${r1(x + b * a + fw / 2)} ${r1(oben)}v${r1(fh)}M${r1(x + b * a)} ${r1(oben + fh / 2)}h${r1(fw)}`
+			)
+			.join('');
+		const tw = b * 0.14;
+		const th = h * 0.44;
+		const tx = x + b * 0.43;
+		return {
+			kreuz,
+			tuer: `M${r1(tx)} ${r1(y)}v${r1(-th)}h${r1(tw)}v${r1(th)}Z`,
+			ziegel: ziegel(x, y, b, h, b > 36 ? 3 : 2)
+		};
+	}
+	const HAUS_MASSE = [
+		[196, 244, 44, 22],
+		[262, 246, 34, 18],
+		[1120, 240, 42, 22],
+		[1186, 244, 32, 17],
+		[470, 246, 30, 16]
+	] as const;
+	const HAUS_DETAIL = HAUS_MASSE.map(([x, y, b, h]) => giebelDetail(x, y, b, h));
+	const HAUS_KREUZ = HAUS_DETAIL.map((d) => d.kreuz).join('');
+	const HAUS_TUER = HAUS_DETAIL.map((d) => d.tuer).join('');
+	const HAUS_ZIEGEL = HAUS_DETAIL.map((d) => d.ziegel).join('');
+
+	/* Pfarrheim und Kirchenschiff: Ziegelreihen auf dem Walmdach, Kreuze in den Fenstern. */
+	function walmZiegel(x: number, y: number, b: number, h: number, dachH: number) {
+		let d = '';
+		for (const t of [0.3, 0.55, 0.8]) {
+			const yy = y - h - dachH + dachH * t;
+			const ein = dachH * 0.9 * (1 - t);
+			d += `M${r1(x + ein)} ${r1(yy)}H${r1(x + b - ein)}`;
+		}
+		return d;
+	}
+	const PFARRHEIM_ZIEGEL = walmZiegel(580, 240, 160, 32, 22);
+	const PFARRHEIM_KREUZ = Array.from({ length: 6 }, (_, i) => {
+		const abstand = 160 / 6;
+		const fw = Math.min(160 / (6 * 2.2), 32 * 0.36);
+		const fx = 580 + abstand * i + abstand / 2;
+		const fy = 240 - 32 * 0.72;
+		return `M${r1(fx)} ${r1(fy)}v${r1(32 * 0.36)}M${r1(fx - fw / 2)} ${r1(fy + 32 * 0.18)}h${r1(fw)}`;
+	}).join('');
+	const KIRCHE_ZIEGEL = walmZiegel(880, 236, 132, 56, 30);
+	const ZEIGER = 'M861 130V124.5M861 130l3.6 2.2';
+
+	/* Felder im Mittelgrund: Streifen zwischen Ort und Vorwiese, abwechselnd hell und satt. */
+	const FELDER = (
+		[
+			[14, 168, 4],
+			[300, 456, 3],
+			[1010, 1104, 2],
+			[1232, 1430, 4]
+		] as const
+	).flatMap(([von, bis, n]) =>
+		Array.from({ length: n }, (_, i) => {
+			const a = von + ((bis - von) * i) / n;
+			const b = von + ((bis - von) * (i + 1)) / n;
+			const o = (x: number) => hoeheBei(MITTE, x) + 8;
+			const u = (x: number) => hoeheBei(VORNE, x) - 3;
+			// Schräg geschnitten, wie Äcker am Hang.
+			return {
+				d: `M${r1(a)} ${r1(o(a))}L${r1(b)} ${r1(o(b))}L${r1(b - 10)} ${r1(u(b - 10))}L${r1(a - 10)} ${r1(u(a - 10))}Z`,
+				hell: (i + Math.round(von)) % 2 === 0,
+				furchen: [0.33, 0.66]
+					.map((t) => {
+						const x0 = a + (b - a) * t;
+						return `M${r1(x0)} ${r1(o(x0))}L${r1(x0 - 10)} ${r1(u(x0 - 10))}`;
+					})
+					.join('')
+			};
+		})
+	);
+
+	/* Gärten vor den Giebelhäusern: Hecke, Beetreihen, Staketenzaun. */
+	const HECKEN = (
+		[
+			[188, 252, 7],
+			[202, 253, 6],
+			[248, 253, 6],
+			[302, 254, 6],
+			[1112, 249, 7],
+			[1168, 251, 6],
+			[1222, 251, 6]
+		] as const
+	)
+		.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r * 0.62} 0 1 1 ${2 * r} 0Z`)
+		.join('');
+	const BEETE = ['M214 256h22M215 259h22M216 262h22', 'M1136 253h24M1137 256h24M1138 259h24'].join(
+		''
+	);
+	const STAKETE = [
+		...Array.from({ length: 9 }, (_, i) => `M${180 + i * 6} 263v-6`),
+		'M178 260h52',
+		...Array.from({ length: 9 }, (_, i) => `M${1104 + i * 6} 260v-6`),
+		'M1102 257h52'
+	].join('');
+
+	/* Pflaster auf dem Weg zum Pfarrheim: Steine, unten größer (Tiefe). */
+	const PFLASTER = Array.from({ length: 22 }, (_, i) => {
+		const t = (i + 0.5) / 22;
+		const y = 266 + t * 90;
+		const breite = 12 + t * 80;
+		const x = 664 + (((i * 37) % 10) / 10) * breite - breite / 2;
+		const r = 1.2 + t * 2.4;
+		return `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r * 0.55)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r * 0.55)} 0 1 0 ${r1(-2 * r)} 0Z`;
+	}).join('');
+
+	/* Bank am Weg, links vor dem Pfarrheim, gleich neben der Laterne. */
+	const BANK = {
+		sitz: 'M618 276h24v2.4h-24Z',
+		lehne: 'M619 270h22v2h-22Z',
+		beine: 'M621 278.4v5M639 278.4v5M620 272v4M640 272v4'
+	};
+
+	/* Büsche in den Ecken der Vorwiese: geben dem Vordergrund Tiefe. */
+	function busch(x: number, y: number, s: number) {
+		return {
+			dunkel: `M${x - 16 * s} ${y}c${-2 * s} ${-10 * s} ${6 * s} ${-16 * s} ${13 * s} ${-13 * s}c${3 * s} ${-8 * s} ${15 * s} ${-8 * s} ${17 * s} ${s}c${8 * s} ${-2 * s} ${12 * s} ${6 * s} ${8 * s} ${12 * s}Z`,
+			licht: `M${x - 7 * s} ${y - 9 * s}c${2 * s} ${-5 * s} ${9 * s} ${-6 * s} ${11 * s} ${-1 * s}c${-4 * s} ${-1 * s} ${-8 * s} ${0} ${-11 * s} ${s}Z`
+		};
+	}
+	const BUESCHE = [
+		busch(46, 312, 1.4),
+		busch(96, 322, 1),
+		busch(1196, 318, 1.2),
+		busch(1240, 326, 0.9)
+	];
 </script>
 
 <script lang="ts">
@@ -432,6 +588,10 @@
 			<!-- hintere Häuserreihe -->
 			<path class="mitte" d={mitte.flaeche} />
 			<path class="kante" d={mitte.kante} />
+			{#each FELDER as feld, i (i)}
+				<path class={feld.hell ? 'feld-hell' : 'feld-satt'} d={feld.d} />
+				<path class="furche" d={feld.furchen} />
+			{/each}
 			{#each hinten as h, i (i)}
 				<path class="bau-fern" d={h.wand} />
 				<path class="dach-fern" d={h.dach} />
@@ -450,7 +610,9 @@
 			<path class="bau" d={pfarrheim.wand} />
 			<path class="dach" d={pfarrheim.dach} />
 			<path class="dach-licht" d={pfarrheim.dachLicht} />
+			<path class="ziegel" d={PFARRHEIM_ZIEGEL} />
 			<path class="fenster" d={pfarrheim.fenster} />
+			<path class="sprosse" d={PFARRHEIM_KREUZ} />
 			<path class="tuer" d={PFARRHEIM_TUER} />
 			<!-- Wimpelkette unter der Traufe und Jungschar-Fahne -->
 			<path class="schnur" d={WIMPEL_SCHNUR} />
@@ -467,6 +629,7 @@
 			<path class="bau" d={kirchenschiff.wand} />
 			<path class="dach" d={kirchenschiff.dach} />
 			<path class="dach-licht" d={kirchenschiff.dachLicht} />
+			<path class="ziegel" d={KIRCHE_ZIEGEL} />
 			<path class="bau" d={KIRCHE.apsis} />
 			<path class="fenster" d={KIRCHE.bogenfenster} />
 			<path class="bau" d={KIRCHE.turm} />
@@ -476,6 +639,7 @@
 			<path class="bau" d={KIRCHE.laterne} />
 			<path class="kreuz" d={KIRCHE.kreuz} />
 			<path class="uhr" d={KIRCHE.uhr} />
+			<path class="zeiger" d={ZEIGER} />
 			<path class="fenster" d={KIRCHE.schall} />
 			<path class="tuer" d={KIRCHE.tuer} />
 
@@ -487,6 +651,13 @@
 				<path class="dach-licht" d={h.dachLicht} />
 				<path class="fenster" d={h.fenster} />
 			{/each}
+			<path class="ziegel" d={HAUS_ZIEGEL} />
+			<path class="sprosse" d={HAUS_KREUZ} />
+			<path class="tuer" d={HAUS_TUER} />
+			<!-- Gärten: Hecke, Beete, Staketenzaun -->
+			<path class="baum-schatten" d={HECKEN} />
+			<path class="beet" d={BEETE} />
+			<path class="zaun stakete" d={STAKETE} />
 			<path class="dach" d={KAMIN} />
 			{#if zeit === 'morgen' || zeit === 'abend' || zeit === 'nacht'}
 				{#each KAMINE as [kx, ky], i (i)}
@@ -513,6 +684,14 @@
 			{/if}
 
 			<path class="weg" d={WEG} />
+			<path class="pflaster" d={PFLASTER} />
+			<path class="tuer" d={BANK.sitz} />
+			<path class="tuer" d={BANK.lehne} />
+			<path class="bank-beine" d={BANK.beine} />
+			{#each BUESCHE as b, i (i)}
+				<path class="baum-schatten" d={b.dunkel} />
+				<path class="baum-licht" d={b.licht} />
+			{/each}
 			{#each LATERNEN as l (l.x)}
 				<ellipse class="warm" cx={l.x} cy={l.y + 32} rx="26" ry="6" fill="url(#kulisse-warm)" />
 				<circle class="laternenschein" cx={l.x} cy={l.y} r="16" fill="url(#kulisse-licht)" />
@@ -903,5 +1082,55 @@
 		.kulisse {
 			display: none;
 		}
+	}
+
+	/* Mehr Detail (13.12.): Linien und Flächen aus den Dorffarben bzw. als Schatten/Schimmer. */
+	.ziegel,
+	.furche,
+	.beet {
+		fill: none;
+		stroke: rgb(40 20 10 / 0.16);
+		stroke-width: 0.8;
+		stroke-linecap: round;
+	}
+	.beet {
+		stroke: var(--k-stamm);
+		stroke-width: 1.4;
+		opacity: 0.55;
+	}
+	.furche {
+		stroke: rgb(40 50 20 / 0.12);
+	}
+	.sprosse,
+	.zeiger {
+		fill: none;
+		stroke: var(--k-bau);
+		stroke-width: 0.8;
+	}
+	.zeiger {
+		stroke: var(--k-linie);
+		stroke-width: 1.1;
+		stroke-linecap: round;
+	}
+	.feld-hell {
+		fill: rgb(255 255 230 / 0.16);
+	}
+	.feld-satt {
+		fill: rgb(40 80 20 / 0.1);
+	}
+	.stakete {
+		stroke-width: 1;
+	}
+	.pflaster {
+		fill: rgb(80 60 30 / 0.13);
+	}
+	.bank-beine {
+		fill: none;
+		stroke: var(--k-tuer);
+		stroke-width: 1.4;
+	}
+	.kulisse[data-tageszeit='nacht'] .feld-hell,
+	.kulisse[data-tageszeit='abend'] .feld-hell {
+		fill: rgb(255 255 230 / 0.06);
 	}
 </style>
