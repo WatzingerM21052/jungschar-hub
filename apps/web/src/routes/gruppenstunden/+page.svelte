@@ -5,6 +5,7 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
@@ -16,6 +17,8 @@
 		ZEITRAUM_TEXT,
 		anlassText,
 		filterGruppenstunden,
+		sortiereGruppenstunden,
+		type GruppenstundenSortierung,
 		zeitraumVon,
 		type GruppenstundeArt,
 		type Ort,
@@ -41,7 +44,24 @@
 	let ort = $state<Ort | 'alle'>('alle');
 	let alter = $state<number | null>(null);
 
-	const treffer = $derived(
+	/* Sortierung (User 13.12.), gleich bedient wie in der Spielesammlung. */
+	let sortierung = $state<GruppenstundenSortierung>('jahr');
+	let absteigend = $state(false);
+	const SORTIERUNG: { wert: GruppenstundenSortierung; text: string; auf: string; ab: string }[] = [
+		{ wert: 'jahr', text: 'Im Jahreslauf', auf: 'Herbst bis Sommer', ab: 'Sommer bis Herbst' },
+		{ wert: 'neu', text: 'Hinzugefügt', auf: 'Neueste zuerst', ab: 'Älteste zuerst' },
+		{ wert: 'name', text: 'Name', auf: 'A bis Z', ab: 'Z bis A' },
+		{ wert: 'dauer', text: 'Dauer', auf: 'Kürzeste zuerst', ab: 'Längste zuerst' },
+		{ wert: 'alter', text: 'Alter', auf: 'Jüngste zuerst', ab: 'Älteste zuerst' }
+	];
+	const sortAktiv = $derived(SORTIERUNG.find((x) => x.wert === sortierung) ?? SORTIERUNG[0]);
+	const sortText = $derived(
+		sortierung === 'jahr' && !absteigend
+			? 'Sortieren'
+			: `${sortAktiv.text}: ${absteigend ? sortAktiv.ab : sortAktiv.auf}`
+	);
+
+	const gefiltertListe = $derived(
 		filterGruppenstunden(demo.gruppenstunden, {
 			suche,
 			art,
@@ -50,6 +70,7 @@
 			alter: typeof alter === 'number' && alter > 0 ? alter : null
 		})
 	);
+	const treffer = $derived(sortiereGruppenstunden(gefiltertListe, sortierung, absteigend));
 	const gefiltert = $derived(
 		suche.trim() !== '' || art !== 'alle' || wann !== 'alle' || ort !== 'alle' || !!alter
 	);
@@ -106,6 +127,8 @@
 		void wann;
 		void ort;
 		void alter;
+		void sortierung;
+		void absteigend;
 		seite = 0;
 	});
 </script>
@@ -182,6 +205,30 @@
 				bind:value={alter}
 			/>
 		</label>
+		<MehrMenue
+			filter
+			bezeichnung="Sortieren"
+			text={sortText}
+			icon="arrow-up-down"
+			eintraege={[]}
+			abschnitte={[
+				{
+					abschnitt: 'Sortieren nach',
+					wahl: SORTIERUNG.map((x) => ({
+						text: x.text,
+						gewaehlt: x.wert === sortierung,
+						aktion: () => (sortierung = x.wert)
+					}))
+				},
+				{
+					abschnitt: 'Reihenfolge',
+					wahl: [
+						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+					]
+				}
+			]}
+		/>
 	</div>
 </div>
 

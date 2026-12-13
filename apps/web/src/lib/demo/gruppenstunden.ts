@@ -129,6 +129,8 @@ export type Gruppenstunde = {
 	/** Nur eigene Hinweise; die der Spiele kommen automatisch dazu. */
 	achtung?: string[];
 	varianten?: string[];
+	/** Wann die Leitung die Idee angelegt hat (JJJJ-MM-TT); mitgelieferte haben keins. */
+	angelegt?: string;
 };
 
 /** Summe der Phasen in Minuten. */
@@ -304,6 +306,42 @@ export function filterGruppenstunden(
 			(!f.ort || f.ort === 'alle' || g.ort === f.ort || g.ort === 'beides') &&
 			(!f.alter || (g.alterVon <= f.alter && g.alterBis >= f.alter))
 	);
+}
+
+/* ---------- Sortieren (User 13.12.: „asc, desc nach Name, Datum …“) ---------- */
+
+export type GruppenstundenSortierung = 'jahr' | 'neu' | 'name' | 'dauer' | 'alter';
+
+const ANLASS_STELLE = new Map<string, number>(ANLAESSE.map((a, i) => [a.id, i]));
+
+/**
+ * Sortiert eine Kopie. `jahr`: nach Anlass von Herbst bis Sommer, „Jederzeit“
+ * am Ende. `neu`: selbst angelegte nach Datum (neueste zuerst), danach die
+ * mitgelieferten in ihrer Reihenfolge. Gleichstand immer nach Name.
+ * `absteigend` dreht die ganze Liste um.
+ */
+export function sortiereGruppenstunden(
+	liste: readonly Gruppenstunde[],
+	nach: GruppenstundenSortierung,
+	absteigend = false
+): Gruppenstunde[] {
+	const name = (a: Gruppenstunde, b: Gruppenstunde) => a.titel.localeCompare(b.titel, 'de');
+	const stelle = new Map(liste.map((g, i) => [g.id, i]));
+	const vergleich: Record<
+		GruppenstundenSortierung,
+		(a: Gruppenstunde, b: Gruppenstunde) => number
+	> = {
+		jahr: (a, b) =>
+			(ANLASS_STELLE.get(a.anlass) ?? 0) - (ANLASS_STELLE.get(b.anlass) ?? 0) || name(a, b),
+		neu: (a, b) =>
+			(b.angelegt ?? '').localeCompare(a.angelegt ?? '') ||
+			(stelle.get(a.id) ?? 0) - (stelle.get(b.id) ?? 0),
+		name,
+		dauer: (a, b) => a.dauer - b.dauer || name(a, b),
+		alter: (a, b) => a.alterVon - b.alterVon || a.alterBis - b.alterBis || name(a, b)
+	};
+	const sortiert = [...liste].sort(vergleich[nach]);
+	return absteigend ? sortiert.reverse() : sortiert;
 }
 
 /** In welchen Gruppenstunden ein Spiel vorkommt (für „Kommt vor in“ auf der Spielseite). */

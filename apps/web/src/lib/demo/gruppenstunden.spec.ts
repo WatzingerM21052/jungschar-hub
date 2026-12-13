@@ -8,6 +8,7 @@ import {
 	phasenMinuten,
 	spielePruefen,
 	spielPasst,
+	sortiereGruppenstunden,
 	startGruppenstunden as alle,
 	zeitraumVon
 } from './gruppenstunden';
@@ -93,6 +94,34 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 			expect.arrayContaining(['gs-advent-warten', 'gs-ostern'])
 		);
 		expect(gruppenstundenMitSpiel(alle, 'gibt-es-nicht')).toEqual([]);
+	});
+});
+
+describe('Sortieren (User 13.12.)', () => {
+	const titel = (l: { titel: string }[]) => l.map((g) => g.titel);
+	it('Name auf und ab, Dauer und Alter mit Name bei Gleichstand', () => {
+		const az = titel(sortiereGruppenstunden(alle, 'name'));
+		expect(az).toEqual([...az].sort((a, b) => a.localeCompare(b, 'de')));
+		expect(titel(sortiereGruppenstunden(alle, 'name', true))).toEqual([...az].reverse());
+		const d = sortiereGruppenstunden(alle, 'dauer').map((g) => g.dauer);
+		expect(d).toEqual([...d].sort((a, b) => a - b));
+		const a = sortiereGruppenstunden(alle, 'alter').map((g) => g.alterVon);
+		expect(a).toEqual([...a].sort((x, y) => x - y));
+	});
+	it('im Jahreslauf: Anlässe von Herbst bis Sommer, Jederzeit am Ende', () => {
+		const stelle = (id: string) => ANLAESSE.findIndex((x) => x.id === id);
+		const s = sortiereGruppenstunden(alle, 'jahr').map((g) => stelle(g.anlass));
+		expect(s).toEqual([...s].sort((x, y) => x - y));
+		expect(sortiereGruppenstunden(alle, 'jahr').at(-1)!.anlass).toBe('ganzjaehrig');
+	});
+	it('zuletzt hinzugefügt: selbst angelegte nach Datum zuerst, sonst Reihenfolge', () => {
+		const neu = [
+			{ ...alle[3], id: 'a', angelegt: '2026-12-01' },
+			{ ...alle[4], id: 'b', angelegt: '2026-12-10' }
+		];
+		const l = sortiereGruppenstunden([...alle.slice(0, 3), ...neu], 'neu');
+		expect(l.map((g) => g.id)).toEqual(['b', 'a', alle[0].id, alle[1].id, alle[2].id]);
+		expect(sortiereGruppenstunden(alle, 'neu', true).at(-1)!.id).toBe(alle[0].id);
 	});
 });
 

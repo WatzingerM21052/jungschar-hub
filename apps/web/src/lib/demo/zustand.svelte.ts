@@ -1029,7 +1029,7 @@ export function spielLoeschen(id: string): Umkehr | null {
 	};
 }
 
-export type GruppenstundeDaten = Omit<Gruppenstunde, 'id'>;
+export type GruppenstundeDaten = Omit<Gruppenstunde, 'id' | 'angelegt'>;
 
 /**
  * Leitung: Gruppenstunde oder Bastelidee anlegen oder ändern (Ausbau 13.12.).
@@ -1080,7 +1080,7 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		return id;
 	}
 	const neu = neueId('gs');
-	demo.gruppenstunden.unshift({ id: neu, ...sauber });
+	demo.gruppenstunden.unshift({ id: neu, ...sauber, angelegt: tagSchluessel(demoJetzt()) });
 	return neu;
 }
 
@@ -1101,7 +1101,12 @@ export function gruppenstundeKopieren(id: string): string | null {
 		titel = `${kopie.titel.slice(0, 40 - z.length).trimEnd()}${z}`;
 	}
 	const neu = neueId('gs');
-	demo.gruppenstunden.splice(index + 1, 0, { ...kopie, id: neu, titel });
+	demo.gruppenstunden.splice(index + 1, 0, {
+		...kopie,
+		id: neu,
+		titel,
+		angelegt: tagSchluessel(demoJetzt())
+	});
 	return neu;
 }
 

@@ -73,7 +73,9 @@
 		if (!menue) return;
 		// Menü: Fokus auf die gewählte Auswahl, sonst auf den ersten Punkt.
 		const alle = punkte();
-		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus();
+		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus({
+			preventScroll: true
+		});
 	}
 	/**
 	 * Menü: Verlässt der Fokus das Menü (Tab, Umschalt+Tab über ⋯ hinaus), geht
