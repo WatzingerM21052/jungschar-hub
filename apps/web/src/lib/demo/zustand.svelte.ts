@@ -984,9 +984,10 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		ablauf,
 		kurz: daten.kurz.trim(),
 		gruppe: daten.gruppe.trim(),
-		material: daten.material.map((m) => m.trim()).filter(Boolean),
-		varianten: (daten.varianten ?? []).map((v) => v.trim()).filter(Boolean),
-		achtung: (daten.achtung ?? []).map((v) => v.trim()).filter(Boolean),
+		// Ohne Doppelte: die Detailseite nutzt den Text als Schlüssel.
+		material: ohneDoppelte(daten.material.map((m) => m.trim()).filter(Boolean)),
+		varianten: ohneDoppelte((daten.varianten ?? []).map((v) => v.trim()).filter(Boolean)),
+		achtung: ohneDoppelte((daten.achtung ?? []).map((v) => v.trim()).filter(Boolean)),
 		alterVon,
 		alterBis,
 		dauer: Math.max(1, Math.round(daten.dauer) || 15)
@@ -1046,7 +1047,8 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		}))
 		.filter((p) => p.titel || p.text);
 	if (!titel || phasen.length === 0) return null;
-	const liste = (l?: string[]) => (l ?? []).map((x) => x.trim()).filter(Boolean);
+	// Ohne Doppelte: die Detailseite nutzt den Text als Schlüssel.
+	const liste = (l?: string[]) => ohneDoppelte((l ?? []).map((x) => x.trim()).filter(Boolean));
 	const sauber: GruppenstundeDaten = {
 		...daten,
 		titel,

@@ -53,3 +53,31 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 		expect(gruppenstundenMitSpiel(alle, 'gibt-es-nicht')).toEqual([]);
 	});
 });
+
+describe('Gruppenstunde speichern (Ausbau 13.12.)', () => {
+	it('doppelte Materialzeilen fallen weg, Dauer ist die Summe der Phasen', async () => {
+		const { demo, demoZuruecksetzen, gruppenstundeSpeichern } = await import('./zustand.svelte');
+		demoZuruecksetzen();
+		demo.rolle = 'leitung';
+		const id = gruppenstundeSpeichern({
+			titel: ' Test ',
+			kurz: '',
+			art: 'basteln',
+			zeit: 'ganzjaehrig',
+			alterVon: 9,
+			alterBis: 6,
+			ziel: '',
+			material: ['Schere', ' Schere', ''],
+			phasen: [
+				{ titel: 'A', minuten: 10, text: '' },
+				{ titel: '', minuten: 5, text: '' }
+			],
+			dauer: 0
+		})!;
+		const g = demo.gruppenstunden.find((x) => x.id === id)!;
+		expect(g.material).toEqual(['Schere']);
+		expect(g.phasen).toHaveLength(1);
+		expect(g.dauer).toBe(10);
+		expect([g.alterVon, g.alterBis]).toEqual([6, 9]);
+	});
+});
