@@ -23,11 +23,13 @@ describe('Gruppenstunden: Liste', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Gruppenstunden');
-		expect(karten().length).toBe(startGruppenstunden.length);
-		await page.getByRole('searchbox').fill('krippe');
-		await expect.poll(karten).toEqual(['Rund um die Krippe']);
+		// Mehr als eine Seite: 24 Karten, dann Blättern („jede Größe“).
+		expect(startGruppenstunden.length).toBeGreaterThan(24);
+		expect(karten().length).toBe(24);
+		await page.getByRole('searchbox').fill('barbarazweige');
+		await expect.poll(karten).toEqual(['Den Weg bereiten']);
 		await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
-		await expect.poll(() => karten().length).toBe(startGruppenstunden.length);
+		await expect.poll(() => karten().length).toBe(24);
 	});
 
 	it('nur die Leitung sieht „Idee anlegen“', async () => {
@@ -164,6 +166,7 @@ describe('Gruppenstunde bearbeiten: Spiele je Phase (User 13.12.)', () => {
 	it('„Als Kopie anlegen“ legt die Idee daneben noch einmal an', async () => {
 		anmelden('leitung');
 		await render(Liste);
+		await page.getByRole('searchbox').fill(g.titel);
 		await page.getByRole('button', { name: `Weitere Aktionen: ${g.titel}` }).click();
 		await page.getByRole('button', { name: 'Als Kopie anlegen' }).click();
 		await expect

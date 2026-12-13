@@ -13,9 +13,11 @@
  * Hinweise.
  */
 import type { Spiel } from './spiele';
-import { startGruppenstunden } from './gruppenstundenDaten';
+import { startGruppenstunden as ersteIdeen } from './gruppenstundenDaten';
+import { jahrGruppenstunden } from './gruppenstundenJahr';
 
-export { startGruppenstunden };
+/** Alle mitgelieferten Ideen: die ersten 24 und der Jahreskreis-Ausbau (13.12.). */
+export const startGruppenstunden: Gruppenstunde[] = [...ersteIdeen, ...jahrGruppenstunden];
 
 export type GruppenstundeArt = 'gruppenstunde' | 'spielestunde' | 'basteln';
 
@@ -73,7 +75,7 @@ export const ANLAESSE = [
 	{ id: 'allerheiligen', text: 'Allerheiligen & Allerseelen', zeitraum: 'herbst' },
 	{ id: 'martin', text: 'Martin', zeitraum: 'herbst' },
 	{ id: 'kinderrechte', text: 'Tag der Kinderrechte', zeitraum: 'herbst' },
-	{ id: 'advent', text: 'Advent', zeitraum: 'advent' },
+	{ id: 'advent', text: 'Advent allgemein', zeitraum: 'advent' },
 	{ id: 'advent-1', text: '1. Adventwoche', zeitraum: 'advent' },
 	{ id: 'advent-2', text: '2. Adventwoche', zeitraum: 'advent' },
 	{ id: 'advent-3', text: '3. Adventwoche', zeitraum: 'advent' },

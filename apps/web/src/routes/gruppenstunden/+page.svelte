@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -146,7 +147,14 @@
 		{/if}
 	{/snippet}
 </SeitenKopf>
-{#if leitung}<GruppenstundeFormular bind:offen={neuOffen} />{/if}
+{#if leitung}
+	<!-- Nach dem Anlegen gleich zur neuen Idee: in der sortierten Liste
+	     könnte sie sonst auf einer späteren Seite stehen. -->
+	<GruppenstundeFormular
+		bind:offen={neuOffen}
+		ongespeichert={(id) => goto(resolve('/gruppenstunden/[id]', { id }))}
+	/>
+{/if}
 
 <div class="filter">
 	<label class="suche">

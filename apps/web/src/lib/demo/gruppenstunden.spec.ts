@@ -20,8 +20,9 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 	it('eindeutige IDs und Titel, kurze Sätze, beide Arten vorhanden', () => {
 		expect(new Set(ids(alle)).size).toBe(alle.length);
 		expect(new Set(alle.map((g) => g.titel)).size).toBe(alle.length);
-		expect(alle.filter((g) => g.art === 'gruppenstunde').length).toBeGreaterThanOrEqual(12);
-		expect(alle.filter((g) => g.art === 'basteln').length).toBeGreaterThanOrEqual(6);
+		expect(alle.filter((g) => g.art === 'gruppenstunde').length).toBeGreaterThanOrEqual(30);
+		expect(alle.filter((g) => g.art === 'basteln').length).toBeGreaterThanOrEqual(10);
+		expect(alle.filter((g) => g.art === 'spielestunde').length).toBeGreaterThanOrEqual(12);
 		for (const g of alle) {
 			expect(g.kurz.length).toBeLessThanOrEqual(70);
 			expect(g.titel.length).toBeLessThanOrEqual(40);
@@ -69,6 +70,23 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 		const anlaesse = new Set<string>(ANLAESSE.map((a) => a.id));
 		expect(anlaesse.size).toBe(ANLAESSE.length);
 		for (const g of alle) expect(anlaesse.has(g.anlass), g.id).toBe(true);
+	});
+
+	it('jeder Anlass im Jahr hat mindestens eine Gruppenstunde, die vier Adventwochen eine eigene (User 13.12.)', () => {
+		for (const a of ANLAESSE) {
+			expect(
+				alle.some((g) => g.anlass === a.id && g.art === 'gruppenstunde'),
+				a.id
+			).toBe(true);
+		}
+	});
+
+	it('Spielestunden für drinnen, draußen und den Lagerabend', () => {
+		const sp = alle.filter((g) => g.art === 'spielestunde');
+		expect(sp.some((g) => g.ort === 'drinnen')).toBe(true);
+		expect(sp.some((g) => g.ort === 'draussen')).toBe(true);
+		expect(sp.some((g) => g.abends)).toBe(true);
+		expect(sp.some((g) => g.anlass === 'jungscharstart')).toBe(true);
 	});
 
 	it('filtert nach Suche, Art, Zeitraum, Anlass, Ort und Alter', () => {
