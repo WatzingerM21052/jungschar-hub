@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Meldungen from '#lib/components/Meldungen.svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { geraetKurz } from '#lib/feedback.ts';
@@ -18,6 +19,8 @@ import Seite from './+page.svelte';
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 
 const MELDUNG = 'In der Testversion wird nichts verschickt.';
+
+afterEach(() => designsZuruecksetzen());
 
 describe('Feedback & Kontakt (Rework P4)', () => {
 	beforeEach(() => {
@@ -108,4 +111,21 @@ describe('Feedback & Kontakt (Rework P4)', () => {
 			.element(dialog.getByLabelText('Betreff'))
 			.toHaveValue('Feedback zum Jungschar-Hub');
 	});
+
+	// Design-Runde 13.12.: vier Formen, jede mit denselben drei Knöpfen und Dialogen.
+	for (const form of ['briefkasten', 'schreibtisch', 'gespraech', 'karten'] as const)
+		it(`Form „${form}“: drei Knöpfe, „Kontaktanfrage“ öffnet den Dialog`, async () => {
+			designSetzen('feedback', form);
+			render(Seite);
+			for (const name of [/^Feedback geben/, /^Fehler melden/, /^Kontaktanfrage/]) {
+				const knopf = page.getByRole('button', { name });
+				await expect.element(knopf).toBeVisible();
+				await expect.element(knopf).toHaveAttribute('aria-haspopup', 'dialog');
+			}
+			await page.getByRole('button', { name: /^Kontaktanfrage/ }).click();
+			await expect.element(page.getByRole('dialog', { name: 'Kontaktanfrage' })).toBeVisible();
+			await expect
+				.element(page.getByText(/In der Testversion wird nichts verschickt und nichts gespeichert/))
+				.toBeVisible();
+		});
 });

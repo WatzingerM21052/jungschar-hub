@@ -1,7 +1,8 @@
 import type { Component } from 'svelte';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Anleitung from './anleitung/+page.svelte';
@@ -21,6 +22,8 @@ function zeigen(Seite: Component) {
 	render(Seite, { target: document.body.appendChild(document.createElement('main')) });
 }
 const haupt = () => page.getByRole('main');
+
+afterEach(() => designsZuruecksetzen());
 
 describe('Profilseiten (Rework P4)', () => {
 	beforeEach(() => demoZuruecksetzen());
@@ -118,24 +121,27 @@ describe('Profilseiten (Rework P4)', () => {
 		expect(page.getByText(/Pflicht für die Leitung/).elements()).toHaveLength(0);
 	});
 
-	it('/anleitung als Eltern: „Für Eltern“ zuerst und offen, alle Kontoarten vorhanden', async () => {
+	it('/anleitung als Eltern: Reiter je Kontoart, „Eltern (du)“ gewählt, Schritte mit Lageplan und Link', async () => {
 		anmelden('eltern');
 		zeigen(Anleitung);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Anleitung');
-		const abschnitte = [...document.querySelectorAll('main details')] as HTMLDetailsElement[];
-		expect(abschnitte.map((d) => d.querySelector('summary')?.textContent?.trim())).toEqual([
-			'Für Eltern',
-			'Für Jugendliche',
-			'Für Mitglieder ab 18',
-			'Für die Leitung',
-			'Offizielle Angebote'
-		]);
-		expect(abschnitte.map((d) => d.open)).toEqual([true, false, false, false, false]);
-		for (const d of abschnitte.slice(0, 4)) {
-			const schritte = d.querySelectorAll('ol > li').length;
-			expect(schritte).toBeGreaterThanOrEqual(3);
-			expect(schritte).toBeLessThanOrEqual(6);
-		}
+		const wahl = page.getByRole('radiogroup', { name: 'Anleitung für' });
+		expect(wahl.getByRole('radio').elements()).toHaveLength(4);
+		await expect.element(wahl.getByRole('radio', { name: 'Eltern (du)' })).toBeChecked();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Für Eltern' })).toBeVisible();
+		const schritte = document.querySelectorAll('main .schritte > li');
+		expect(schritte.length).toBeGreaterThanOrEqual(3);
+		expect(schritte.length).toBeLessThanOrEqual(6);
+		for (const s of schritte) expect(s.querySelectorAll('svg.plan')).toHaveLength(2);
+		await expect
+			.element(page.getByRole('link', { name: 'Zur Seite „Kalender“' }))
+			.toHaveAttribute('href', '/kalender');
+		// Fremde Kontoart: nur lesen, keine Links.
+		await wahl.getByRole('radio', { name: 'Leitung' }).click();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Für die Leitung' }))
+			.toBeVisible();
+		expect(document.querySelectorAll('main a.hin')).toHaveLength(0);
 	});
 
 	/** Text des Testversions-Hinweises oben auf /anleitung, Leerraum zusammengefasst. */
@@ -160,12 +166,13 @@ describe('Profilseiten (Rework P4)', () => {
 		expect(await anleitungsHinweis()).toContain('Über dein Profilbild und „Ansicht wechseln“');
 	});
 
-	it('/anleitung als Leitung: der eigene Abschnitt steht oben und ist offen', async () => {
+	it('/anleitung als Leitung: „Leitung (du)“ ist gewählt', async () => {
 		anmelden('leitung');
 		zeigen(Anleitung);
-		const erster = document.querySelector('main details') as HTMLDetailsElement;
-		expect(erster.querySelector('summary')?.textContent?.trim()).toBe('Für die Leitung');
-		expect(erster.open).toBe(true);
+		await expect.element(page.getByRole('radio', { name: 'Leitung (du)' })).toBeChecked();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Für die Leitung' }))
+			.toBeVisible();
 	});
 
 	for (const [titel, Seite] of [
@@ -173,11 +180,30 @@ describe('Profilseiten (Rework P4)', () => {
 		['Datenschutz', Datenschutz],
 		['Nutzungsbedingungen', Nutzungsbedingungen]
 	] as const)
-		it(`/${titel.toLowerCase()}: Platzhalter ohne erfundene Angaben`, async () => {
+		it(`/${titel.toLowerCase()}: Mustertext, offene Stellen markiert, Platzhalter statt echter Angaben`, async () => {
 			anmelden('eltern');
 			zeigen(Seite);
 			await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(titel);
-			await expect.element(page.getByText(/Folgt mit dem Echtbetrieb/)).toBeVisible();
+			await expect
+				.element(page.getByText(/Mustertext: So sieht die Seite im Echtbetrieb aus/))
+				.toBeVisible();
+			expect(document.querySelectorAll('main mark').length).toBeGreaterThan(0);
+			// Echte Angaben liegen nur privat, im Repo stehen Platzhalter (13.12.).
 			expect(document.querySelector('main')?.textContent).not.toContain('@');
+		});
+
+	// Design-Runde 13.12.: vier Formen, Angaben bleiben Text, Kinder bleiben Links.
+	for (const form of ['ausweis', 'tuerschild', 'steckbrief', 'karten'] as const)
+		it(`/profil Form „${form}“: Angaben in einer Liste, Kinder als Links`, async () => {
+			designSetzen('profil', form);
+			anmelden('eltern');
+			zeigen(Profil);
+			await expect.element(haupt().getByText('Elternteil', { exact: true }).first()).toBeVisible();
+			await expect.element(haupt().getByText('familie.berger@example.org')).toBeVisible();
+			expect(document.querySelectorAll('main dl dt').length).toBeGreaterThanOrEqual(2);
+			const familie = page.getByRole('region', { name: 'Familie' });
+			await expect
+				.element(familie.getByRole('link', { name: /^Lena · / }))
+				.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder\/k-lena$/));
 		});
 });

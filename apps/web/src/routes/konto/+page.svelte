@@ -36,6 +36,7 @@
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="konto-daten">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={22} /></span>
 			<h2 id="konto-daten">Kontodaten</h2>
 			<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
 		</div>
@@ -69,6 +70,7 @@
 
 	<section class="abschnitt" aria-labelledby="konto-passwort">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="lock" groesse={22} /></span>
 			<h2 id="konto-passwort">Passwort</h2>
 			<p>Jedes Konto hat ein Passwort. Vor heiklen Aktionen fragt die App danach.</p>
 		</div>
@@ -95,6 +97,7 @@
 
 	<section class="abschnitt" aria-labelledby="konto-anmeldung">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="shield-check" groesse={22} /></span>
 			<h2 id="konto-anmeldung">Anmeldemethoden</h2>
 			<p>Wie du dich einloggst und auf welchen Geräten du gerade eingeloggt bist.</p>
 		</div>
@@ -139,6 +142,7 @@
 
 	<section class="abschnitt gefahr" aria-labelledby="konto-gefahr">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="file-text" groesse={22} /></span>
 			<h2 id="konto-gefahr">Deine Daten und dein Konto</h2>
 			<p>Alles mitnehmen oder das Konto schließen.</p>
 		</div>
@@ -288,5 +292,44 @@
 		--akzent: var(--akzent-tief);
 		--erfolg: #2e6b32;
 		--farbe-ocker-dunkel: #6e5226;
+	}
+	/* Design-Runde 13.12.: Medaillon je Abschnitt, Karten als Papierbogen mit
+	   farbiger Oberkante, verbunden durch eine feine Linie links. */
+	.worum {
+		display: grid;
+		grid-template-columns: 46px minmax(0, 1fr);
+		column-gap: 14px;
+		align-items: start;
+	}
+	.worum > :global(:not(.medaillon)) {
+		grid-column: 2;
+	}
+	.medaillon {
+		grid-row: 1 / span 3;
+		width: 46px;
+		height: 46px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 60%),
+			color-mix(in srgb, var(--ton, var(--akzent)) 14%, var(--flaeche));
+		color: var(--ton, var(--akzent));
+		box-shadow:
+			inset 0 0 0 1.5px color-mix(in srgb, var(--ton, var(--akzent)) 35%, transparent),
+			0 0 0 4px color-mix(in srgb, var(--ton, var(--akzent)) 6%, transparent);
+	}
+	.abschnitt > .karte {
+		position: relative;
+		background:
+			linear-gradient(var(--ton, var(--akzent)), var(--ton, var(--akzent))) top / 100% 3px no-repeat,
+			var(--papier);
+		color: var(--papier-text);
+		box-shadow:
+			0 0 0 1px var(--farbe-linie),
+			0 12px 26px -20px rgb(0 0 0 / 0.4);
+	}
+	.gefahr {
+		--ton: var(--farbe-wappen-rot);
 	}
 </style>

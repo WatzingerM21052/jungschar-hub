@@ -48,6 +48,7 @@
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="bell" groesse={22} /></span>
 			<h2 id="e-benachrichtigungen">Benachrichtigungen</h2>
 			<p>Woran dich der Jungschar-Hub erinnern darf.</p>
 		</div>
@@ -86,6 +87,7 @@
 
 	<section class="abschnitt" aria-labelledby="e-app">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="download" groesse={22} /></span>
 			<h2 id="e-app">App installieren</h2>
 			<p>Den Jungschar-Hub auf den Startbildschirm legen.</p>
 		</div>
@@ -96,6 +98,7 @@
 
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="palette" groesse={22} /></span>
 			<h2 id="e-darstellung">Darstellung</h2>
 			<p>Das Farbkleid der ganzen App, hell oder dunkel. Gilt für dieses Gerät.</p>
 		</div>
@@ -124,6 +127,7 @@
 	<!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
 	<section class="abschnitt" aria-labelledby="e-designs">
 		<div class="worum">
+			<span class="medaillon" aria-hidden="true"><Icon name="sparkles" groesse={22} /></span>
 			<h2 id="e-designs">Designs</h2>
 			<p>Wie einzelne Seiten aussehen. Gilt für dieses Gerät.</p>
 		</div>
@@ -298,5 +302,41 @@
 		.designs-karte {
 			grid-template-columns: minmax(0, 1fr);
 		}
+	}
+	/* Design-Runde 13.12.: Medaillon je Abschnitt, Karten als Papierbogen mit
+	   farbiger Oberkante, verbunden durch eine feine Linie links. */
+	.worum {
+		display: grid;
+		grid-template-columns: 46px minmax(0, 1fr);
+		column-gap: 14px;
+		align-items: start;
+	}
+	.worum > :global(:not(.medaillon)) {
+		grid-column: 2;
+	}
+	.medaillon {
+		grid-row: 1 / span 3;
+		width: 46px;
+		height: 46px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 60%),
+			color-mix(in srgb, var(--ton, var(--akzent)) 14%, var(--flaeche));
+		color: var(--ton, var(--akzent));
+		box-shadow:
+			inset 0 0 0 1.5px color-mix(in srgb, var(--ton, var(--akzent)) 35%, transparent),
+			0 0 0 4px color-mix(in srgb, var(--ton, var(--akzent)) 6%, transparent);
+	}
+	.abschnitt > .karte {
+		position: relative;
+		background:
+			linear-gradient(var(--ton, var(--akzent)), var(--ton, var(--akzent))) top / 100% 3px no-repeat,
+			var(--papier);
+		color: var(--papier-text);
+		box-shadow:
+			0 0 0 1px var(--farbe-linie),
+			0 12px 26px -20px rgb(0 0 0 / 0.4);
 	}
 </style>

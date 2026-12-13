@@ -341,6 +341,86 @@ export const DESIGNS = {
 			}
 		]
 	},
+	recht: {
+		titel: 'Rechtsseiten',
+		icon: 'file-text',
+		pfad: '/datenschutz',
+		fuer: 'alle',
+		standard: 'dokument',
+		varianten: [
+			{
+				id: 'dokument',
+				name: 'Dokument',
+				text: 'Sachlich wie gute Rechtstexte: mitlaufendes Inhaltsverzeichnis, Stand und Drucken.'
+			},
+			{
+				id: 'aktenblatt',
+				name: 'Aktenblatt',
+				text: 'Ein Blatt mit Briefkopf, Vermerk und mitlaufendem Inhaltsverzeichnis.'
+			},
+			{
+				id: 'schaukasten',
+				name: 'Schaukasten',
+				text: 'Die drei Aushänge hinter Glas, darunter der Text als Lesebogen.'
+			},
+			{
+				id: 'kurz',
+				name: 'Kurz & ausführlich',
+				text: 'Eine Liste: je Abschnitt ein Satz, der volle Text zum Aufklappen.'
+			},
+			{ id: 'schlicht', name: 'Schlicht', text: 'Überschriften und Text, ohne Rahmen.' }
+		]
+	},
+	profil: {
+		titel: 'Profil',
+		icon: 'id-card',
+		pfad: '/profil',
+		fuer: 'alle',
+		standard: 'ausweis',
+		varianten: [
+			{
+				id: 'ausweis',
+				name: 'Ausweis',
+				text: 'Das Konto als Karte mit Fotofeld, daneben das Beiblatt der Familie.'
+			},
+			{
+				id: 'tuerschild',
+				name: 'Türschild & Schlüsselbrett',
+				text: 'Messingschild an der Tür, die Kinder als Anhänger am Schlüsselbrett.'
+			},
+			{
+				id: 'steckbrief',
+				name: 'Steckbrief',
+				text: 'Eine karierte Heftseite mit Sofortbild, die Kinder als Sticker.'
+			},
+			{ id: 'karten', name: 'Karten', text: 'Zwei schlichte Karten nebeneinander.' }
+		]
+	},
+	feedback: {
+		titel: 'Feedback & Kontakt',
+		icon: 'message-square',
+		pfad: '/feedback',
+		fuer: 'alle',
+		standard: 'briefkasten',
+		varianten: [
+			{
+				id: 'briefkasten',
+				name: 'Briefkasten',
+				text: 'Ein Briefkasten an der Wand, daneben Postkarte, Eilbrief und Brief.'
+			},
+			{
+				id: 'schreibtisch',
+				name: 'Schreibtisch',
+				text: 'Drei Vordrucke auf dem Holztisch, mit Stift.'
+			},
+			{
+				id: 'gespraech',
+				name: 'Gespräch',
+				text: 'Wie ein Messenger: das Team grüßt, du wählst eine Antwort.'
+			},
+			{ id: 'karten', name: 'Karten', text: 'Drei schlichte Karten nebeneinander.' }
+		]
+	},
 	pass: {
 		titel: 'Abenteuer-Pass',
 		icon: 'footprints',

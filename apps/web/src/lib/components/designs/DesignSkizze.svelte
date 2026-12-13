@@ -1683,6 +1683,332 @@
 			</g>
 		{/each}
 		<rect fill="#d06c32" x="104" y="176" width="112" height="16" rx="8" />
+	{:else if schluessel === 'recht:dokument'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="akzent" x="24" y="40" width="3" height="16" rx="1.5" />
+			{#each [0, 1, 2, 3, 4, 5, 6] as k (k)}{@render zeile(
+					32,
+					44 + k * 18,
+					50 - (k % 3) * 9,
+					k === 0
+				)}{/each}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="papier" x="100" y="22" width="196" height="164" rx="6" />
+			<rect class="akzent" x="100" y="22" width="196" height="4" rx="2" />
+			{@render zeile(114, 38, 60)}
+			<rect class="karte" x="246" y="33" width="36" height="12" rx="6" />
+			<rect class="hinweis-band" x="114" y="54" width="168" height="14" rx="4" />
+		</g>
+		<g class="auf" style="--i:2">
+			{#each [0, 1, 2] as k (k)}
+				<rect class="akzent" x="114" y={82 + k * 34} width="7" height="7" rx="2" />
+				{@render zeile(128, 82 + k * 34, 100, true)}
+				{@render zeile(128, 93 + k * 34, 150)}
+				{@render zeile(128, 102 + k * 34, 120)}
+			{/each}
+		</g>
+	{:else if schluessel === 'recht:aktenblatt'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="22" y="34" width="66" height="140" rx="6" />
+			{#each [0, 1, 2, 3, 4, 5] as k (k)}{@render zeile(32, 48 + k * 18, 44 - (k % 3) * 8)}{/each}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="papier-weiss" x="112" y="30" width="180" height="156" />
+			<rect class="gut-stark" x="106" y="22" width="180" height="156" rx="2" opacity="0.12" />
+			<rect class="papier" x="104" y="20" width="180" height="156" />
+			<rect class="akzent" x="104" y="20" width="5" height="156" />
+			<circle class="stempel-leer" cx="128" cy="40" r="10" />
+			<rect class="titel-serif" x="146" y="36" width="80" height="7" rx="3.5" />
+			<rect class="warn-flaeche" x="236" y="33" width="36" height="12" rx="3" />
+			<rect class="hinweis-band" x="120" y="58" width="150" height="16" rx="4" />
+		</g>
+		<g class="auf" style="--i:2">
+			{#each [0, 1, 2] as k (k)}
+				<rect class="akzent" x="120" y={86 + k * 28} width="6" height="8" rx="2" />
+				{@render zeile(134, 86 + k * 28, 90, true)}
+				{@render zeile(134, 96 + k * 28, 130)}
+			{/each}
+		</g>
+	{:else if schluessel === 'recht:schaukasten'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<path class="holz-dunkel" d="M40 34 L160 14 L280 34 Z" />
+			<rect class="holz" x="40" y="34" width="240" height="78" rx="4" />
+			<rect class="kork" x="48" y="42" width="224" height="62" />
+		</g>
+		{#each [0, 1, 2] as k (k)}
+			{@const x = 60 + k * 70}
+			<g class="auf" style="--i:{k + 1}">
+				<rect class="papier" {x} y="50" width="60" height="46" />
+				<rect class={['akzent', 'gut-stark', 'ocker'][k]} {x} y="50" width="60" height="9" />
+				<circle class="pin" cx={x + 30} cy="50" r="3" />
+				{@render zeile(x + 8, 68, 40, k === 1)}
+				{@render zeile(x + 8, 78, 30)}
+			</g>
+		{/each}
+		<g class="auf" style="--i:4">
+			<rect class="papier" x="40" y="124" width="240" height="62" rx="4" />
+			<rect class="gut-stark" x="40" y="124" width="240" height="8" rx="4" />
+			{@render zeile(56, 142, 120, true)}
+			{@render zeile(56, 154, 200)}
+			{@render zeile(56, 166, 170)}
+		</g>
+	{:else if schluessel === 'recht:kurz'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="warn-flaeche" x="50" y="20" width="220" height="22" rx="5" />
+			{@render zeile(62, 28, 120)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="papier" x="50" y="52" width="220" height="134" rx="8" />
+			<rect class="akzent" x="50" y="52" width="220" height="4" rx="2" />
+		</g>
+		{#each [0, 1, 2, 3] as k (k)}
+			<g class="auf" style="--i:{k + 2}">
+				{#if k > 0}<rect class="linie" x="50" y={60 + k * 31} width="220" height="1" />{/if}
+				<rect class="akzent-hell" x="62" y={68 + k * 31} width="16" height="16" rx="4" />
+				{@render zeile(88, 70 + k * 31, 90, true)}
+				{@render zeile(88, 80 + k * 31, 130)}
+				<path class="strich" d="M250 {74 + k * 31} l5 5 l5 -5" fill="none" />
+			</g>
+		{/each}
+	{:else if schluessel === 'recht:schlicht'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="akzent" x="60" y="24" width="200" height="4" rx="2" />
+			<rect class="hinweis-band" x="60" y="38" width="200" height="18" rx="4" />
+		</g>
+		{#each [0, 1, 2] as k (k)}
+			<g class="auf" style="--i:{k + 1}">
+				{@render zeile(60, 70 + k * 42, 110, true, 7)}
+				{@render zeile(60, 84 + k * 42, 200)}
+				{@render zeile(60, 94 + k * 42, 170)}
+			</g>
+		{/each}
+	{:else if schluessel === 'feedback:briefkasten'}
+		<rect class="creme" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<path
+				class="petrol"
+				d="M34 70 Q34 26 80 24 Q126 26 126 70 V170 a8 8 0 0 1 -8 8 H42 a8 8 0 0 1 -8 -8 Z"
+			/>
+			<rect class="gelb" x="46" y="62" width="68" height="12" rx="3" />
+			<rect class="papier-weiss" x="52" y="96" width="56" height="22" rx="2" />
+			<circle class="gelb" cx="80" cy="160" r="5" />
+		</g>
+		{#each [0, 1, 2] as k (k)}
+			<g class="auf" style="--i:{k + 1}" transform="rotate({[-1, 0, 0.8][k]} 220 {56 + k * 48})">
+				<rect class="papier" x="146" y={34 + k * 48} width="150" height="40" />
+				{#if k === 1}<rect
+						class="rand-rot"
+						x="146"
+						y={34 + k * 48}
+						width="150"
+						height="40"
+						fill="none"
+						stroke-width="3"
+					/>{/if}
+				{@render zeile(158, 46 + k * 48, 70, true, 6)}
+				{@render zeile(158, 58 + k * 48, 90)}
+				<rect
+					class={['akzent', 'rand-rot', 'ocker'][k]}
+					x="270"
+					y={40 + k * 48}
+					width="18"
+					height="22"
+				/>
+				<circle class="stempel-leer" cx="258" cy={58 + k * 48} r="9" />
+			</g>
+		{/each}
+	{:else if schluessel === 'feedback:schreibtisch'}
+		<rect class="holz" width="320" height="200" />
+		{#each [0, 1, 2] as k (k)}
+			{@const x = 24 + k * 96}
+			<g class="auf" style="--i:{k}" transform="rotate({[-2, 1, -0.6][k]} {x + 40} 100)">
+				<rect class="papier" {x} y="34" width="84" height="120" />
+				{#if k === 1}<rect class="rand-rot" {x} y="34" width="84" height="5" />{/if}
+				{@render zeile(x + 10, 50, 50, true, 6)}
+				{#each [0, 1, 2] as l (l)}<rect
+						class="linie-blau"
+						x={x + 10}
+						y={72 + l * 16}
+						width="64"
+						height="1"
+					/>{/each}
+				<rect
+					class={k === 1 ? 'rand-rot' : 'petrol'}
+					x={x + 10}
+					y="132"
+					width="44"
+					height="12"
+					rx="6"
+				/>
+			</g>
+		{/each}
+		<g class="auf" style="--i:3" transform="rotate(-7 250 178)">
+			<rect class="gelb" x="196" y="174" width="96" height="8" />
+			<polygon class="creme" points="186,178 196,174 196,182" />
+		</g>
+	{:else if schluessel === 'feedback:gespraech'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="60" y="16" width="200" height="172" rx="10" />
+			<rect class="petrol" x="60" y="16" width="200" height="22" rx="10" />
+			<circle class="akzent" cx="80" cy="60" r="8" />
+			<rect class="papier-weiss" x="94" y="50" width="110" height="22" rx="10" />
+		</g>
+		{#each [0, 1, 2] as k (k)}
+			<g class="auf" style="--i:{k + 1}">
+				<rect
+					class={k === 1 ? 'rand-rot' : 'akzent'}
+					x={150 - k * 10}
+					y={82 + k * 26}
+					width={100 + k * 10}
+					height="20"
+					rx="10"
+				/>
+				{@render zeile(162 - k * 10, 89 + k * 26, 50)}
+			</g>
+		{/each}
+		<g class="auf" style="--i:4">
+			<circle class="akzent" cx="80" cy="170" r="8" />
+			<rect class="papier-weiss" x="94" y="160" width="130" height="20" rx="10" />
+		</g>
+	{:else if schluessel === 'feedback:karten'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0"
+			><rect class="hinweis-band" x="24" y="40" width="200" height="18" rx="4" /></g
+		>
+		{#each [0, 1, 2] as k (k)}
+			{@const x = 24 + k * 94}
+			<g class="auf" style="--i:{k + 1}">
+				<rect class="karte" {x} y="72" width="84" height="60" rx="8" />
+				<rect class="akzent-hell" x={x + 10} y="82" width="20" height="20" rx="5" />
+				{@render zeile(x + 10, 110, 56, true)}
+				{@render zeile(x + 10, 120, 40)}
+			</g>
+		{/each}
+	{:else if schluessel === 'profil:ausweis'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="papier" x="20" y="40" width="160" height="104" rx="10" />
+			<rect class="petrol" x="20" y="40" width="160" height="22" rx="10" />
+			<rect class="petrol" x="20" y="52" width="160" height="10" />
+			<rect class="gelb" x="152" y="45" width="18" height="13" rx="3" />
+			<rect class="akzent" x="32" y="72" width="34" height="46" rx="4" />
+			{@render zeile(76, 74, 80, true, 8)}
+			{@render zeile(76, 92, 50)}
+			{@render zeile(76, 104, 90)}
+			<rect class="linie" x="20" y="128" width="160" height="1" />
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="196" y="40" width="108" height="120" rx="10" />
+			{#each [0, 1, 2] as k (k)}
+				<rect class="papier-weiss" x="206" y={60 + k * 30} width="88" height="24" rx="6" />
+				<rect
+					class={['kind-violett', 'kind-rosa', 'gut-stark'][k]}
+					x="206"
+					y={60 + k * 30}
+					width="3"
+					height="24"
+				/>
+				<circle
+					class={['kind-violett', 'kind-rosa', 'gut-stark'][k]}
+					cx="222"
+					cy={72 + k * 30}
+					r="6"
+				/>
+				{@render zeile(234, 70 + k * 30, 44)}
+			{/each}
+		</g>
+	{:else if schluessel === 'profil:tuerschild'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="holz-dunkel" x="24" y="24" width="112" height="160" rx="6" />
+			<rect class="gelb" x="38" y="44" width="84" height="22" rx="3" />
+			<rect class="papier" x="38" y="76" width="84" height="46" rx="5" />
+			{@render zeile(46, 86, 50)}
+			{@render zeile(46, 100, 64)}
+			<rect class="gelb" x="104" y="150" width="22" height="6" rx="3" />
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="holz" x="152" y="40" width="152" height="120" rx="6" />
+			{#each [0, 1, 2] as k (k)}
+				{@const x = 164 + k * 46}
+				<circle class="gelb" cx={x + 18} cy="66" r="4" />
+				<rect class="papier" {x} y="76" width="36" height="44" rx="6" />
+				<rect
+					class={['kind-violett', 'kind-rosa', 'gut-stark'][k]}
+					{x}
+					y="76"
+					width="36"
+					height="5"
+					rx="2"
+				/>
+				<circle class={['kind-violett', 'kind-rosa', 'gut-stark'][k]} cx={x + 18} cy="98" r="7" />
+			{/each}
+		</g>
+	{:else if schluessel === 'profil:steckbrief'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="papier" x="24" y="24" width="272" height="156" rx="4" />
+			{#each Array.from({ length: 13 }, (_, i) => i) as i (i)}<rect
+					class="linie-blau"
+					x="24"
+					y={30 + i * 12}
+					width="272"
+					height="0.6"
+					opacity="0.5"
+				/>{/each}
+			<rect class="perfo" x="157" y="24" width="6" height="156" />
+		</g>
+		<g class="auf" style="--i:1" transform="rotate(3 124 60)">
+			<rect class="papier-weiss" x="102" y="36" width="44" height="52" />
+			<rect class="akzent" x="106" y="40" width="36" height="36" />
+			<rect class="klebe" x="112" y="30" width="24" height="8" />
+		</g>
+		<g class="auf" style="--i:2">
+			{@render zeile(38, 44, 50, true, 8)}
+			{#each [0, 1, 2] as k (k)}<rect
+					class="punktiert"
+					x="38"
+					y={112 + k * 20}
+					width="110"
+					height="1"
+				/>{@render zeile(38, 104 + k * 20, 70)}{/each}
+		</g>
+		{#each [0, 1, 2] as k (k)}
+			<g class="auf" style="--i:{k + 3}">
+				<rect class="papier-weiss" x="176" y={56 + k * 34} width="104" height="26" rx="10" />
+				<circle
+					class={['kind-violett', 'kind-rosa', 'gut-stark'][k]}
+					cx="192"
+					cy={69 + k * 34}
+					r="7"
+				/>
+				{@render zeile(206, 67 + k * 34, 52)}
+			</g>
+		{/each}
+	{:else if schluessel === 'profil:karten'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="22" y="50" width="134" height="96" rx="10" />
+			<circle class="akzent" cx="50" cy="80" r="16" />
+			{@render zeile(76, 72, 64, true, 7)}
+			{@render zeile(76, 90, 50)}
+			{@render zeile(76, 104, 60)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="166" y="50" width="134" height="96" rx="10" />
+			{@render zeile(180, 64, 50, true, 7)}
+			{#each [0, 1] as k (k)}
+				<circle class={['kind-violett', 'kind-rosa'][k]} cx="188" cy={92 + k * 24} r="7" />
+				{@render zeile(202, 90 + k * 24, 70)}
+			{/each}
+		</g>
 	{:else}
 		<rect class="grund ersatz" width="320" height="200" />
 		{@render zeile(40, 60, 240, true, 12)}
