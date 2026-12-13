@@ -341,6 +341,31 @@ export const DESIGNS = {
 			}
 		]
 	},
+	recht: {
+		titel: 'Rechtsseiten',
+		icon: 'file-text',
+		pfad: '/datenschutz',
+		fuer: 'alle',
+		standard: 'aktenblatt',
+		varianten: [
+			{
+				id: 'aktenblatt',
+				name: 'Aktenblatt',
+				text: 'Ein Blatt mit Briefkopf, Stempel und mitlaufendem Inhaltsverzeichnis.'
+			},
+			{
+				id: 'schaukasten',
+				name: 'Schaukasten',
+				text: 'Die drei Aushänge hinter Glas, darunter der Text als Lesebogen.'
+			},
+			{
+				id: 'kurz',
+				name: 'Kurz & ausführlich',
+				text: 'Jeder Abschnitt als Bildkarte, darunter der Text zum Aufklappen.'
+			},
+			{ id: 'schlicht', name: 'Schlicht', text: 'Hinweis und Text, ohne Rahmen.' }
+		]
+	},
 	pass: {
 		titel: 'Abenteuer-Pass',
 		icon: 'footprints',
