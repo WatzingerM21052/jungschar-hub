@@ -116,7 +116,7 @@ test('Footer: fünf Links, führt zu den Seiten, Trefferfläche 44 px', async ({
 		expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await footer(page).getByRole('link', { name: 'Impressum' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Impressum');
-	await expect(page.getByText('Folgt mit dem Echtbetrieb')).toBeVisible();
+	await expect(page.getByText(/Mustertext: So sieht die Seite im Echtbetrieb aus/)).toBeVisible();
 	await expect(footer(page).getByRole('link', { name: 'Impressum' })).toHaveAttribute(
 		'aria-current',
 		'page'
