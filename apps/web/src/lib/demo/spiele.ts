@@ -1,3 +1,5 @@
+import { spieleMehr } from './spieleMehr';
+
 /** Eigene Spielesammlung (selbst geschriebene Beschreibungen, Testversion). */
 export type Spiel = {
 	id: string;
@@ -2612,7 +2614,9 @@ export const spiele: Spiel[] = [
 		varianten: ['Zwei Ketten gleichzeitig, danach vergleichen.'],
 		ablauf:
 			'Bis auf eines verlassen alle Kinder den Raum. Das Kind drinnen bekommt eine Szene, z. B. „einen Hund baden“, und spielt sie dem ersten Kind vor, das hereinkommt. Dieses spielt sie dem nächsten vor, so wie es sie verstanden hat, und so weiter. Das letzte Kind sagt, was es glaubt gesehen zu haben. Dann erzählen alle der Reihe nach, was sie gemeint haben. Oft ist daraus etwas ganz anderes geworden.'
-	}
+	},
+	// Ausbau 13.12.2026: weitere bewährte Spiele, siehe spieleMehr.ts.
+	...spieleMehr
 ];
 
 export type SpieleFilter = {
