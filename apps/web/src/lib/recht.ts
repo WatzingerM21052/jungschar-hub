@@ -281,7 +281,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Fundstücke: bis die Leitung sie austrägt',
-					'Konto und Stammblatt: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]'
+					'Konto: nach dem Löschen 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht',
+					'Stammblatt eines Kindes: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]'
 				]
 			},
 			{
