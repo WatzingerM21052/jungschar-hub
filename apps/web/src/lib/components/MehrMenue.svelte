@@ -64,11 +64,18 @@
 	const punkte = () => Array.from(liste?.querySelectorAll<HTMLElement>('[data-punkt]') ?? []);
 	async function umschalten() {
 		offen = !offen;
-		if (!offen || !menue) return;
-		// Menü: Fokus auf die gewählte Auswahl, sonst auf den ersten Punkt.
+		if (!offen) return;
 		await tick();
+		// User 13.12.: Weit unten am Handy lag die Liste unter der unteren
+		// Leiste. Sie rückt beim Öffnen ins Bild (Abstand über `scroll-margin`).
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		liste?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+		if (!menue) return;
+		// Menü: Fokus auf die gewählte Auswahl, sonst auf den ersten Punkt.
 		const alle = punkte();
-		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus();
+		(alle.find((p) => p.getAttribute('aria-checked') === 'true') ?? alle[0])?.focus({
+			preventScroll: true
+		});
 	}
 	/**
 	 * Menü: Verlässt der Fokus das Menü (Tab, Umschalt+Tab über ⋯ hinaus), geht
@@ -180,7 +187,7 @@
 			{/each}
 		</ul>
 	{:else if offen}
-		<ul id={listeId} class="liste" class:links>
+		<ul id={listeId} class="liste" class:links bind:this={liste}>
 			{#each eintraege as e (e.text)}
 				<li>
 					<button type="button" class:gefahr={e.gefahr} onclick={() => waehlen(e)}>{e.text}</button>
@@ -268,6 +275,8 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		box-shadow: var(--schatten-schwebend);
+		/* Platz für Kopfleiste und untere Leiste beim Hineinscrollen. */
+		scroll-margin: 72px 0 calc(88px + env(safe-area-inset-bottom, 0px));
 	}
 	.liste.links {
 		right: auto;

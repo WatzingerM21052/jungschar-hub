@@ -1,19 +1,29 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
 	import {
+		ANLAESSE,
+		ART_ICON,
 		ART_TEXT,
-		ZEIT_TEXT,
+		ORT_TEXT,
+		ZEITRAUM_TEXT,
+		anlassText,
 		filterGruppenstunden,
+		sortiereGruppenstunden,
+		type GruppenstundenSortierung,
+		zeitraumVon,
 		type GruppenstundeArt,
-		type Jahreszeit
+		type Ort,
+		type Zeitraum
 	} from '#lib/demo/gruppenstunden.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
@@ -21,30 +31,90 @@
 	 * Gruppenstunden und Basteln (Ausbau 13.12.): fertige Stunden in Phasen
 	 * und Bastelideen, gleiche Bedienung wie die Spielesammlung (Suche mit
 	 * Lupe, Klappwahl, Blättern). Alle lesen, die Leitung pflegt.
+	 *
+	 * „Wann“ kennt Zeiträume (Advent & Weihnachten …) und darunter die
+	 * einzelnen Anlässe (1. Adventwoche, Nikolaus …); „Wo“ zeigt bei
+	 * „Draußen“ auch alles, was drinnen wie draußen geht.
 	 */
 	const leitung = $derived(demo.rolle === 'leitung');
 	let neuOffen = $state(false);
 
 	let suche = $state('');
 	let art = $state<GruppenstundeArt | 'alle'>('alle');
-	let zeit = $state<Jahreszeit | 'alle'>('alle');
+	let wann = $state('alle');
+	let ort = $state<Ort | 'alle'>('alle');
 	let alter = $state<number | null>(null);
 
-	const treffer = $derived(
+	/* Sortierung (User 13.12.), gleich bedient wie in der Spielesammlung. */
+	let sortierung = $state<GruppenstundenSortierung>('jahr');
+	let absteigend = $state(false);
+	const SORTIERUNG: { wert: GruppenstundenSortierung; text: string; auf: string; ab: string }[] = [
+		{ wert: 'jahr', text: 'Im Jahreslauf', auf: 'Herbst bis Sommer', ab: 'Sommer bis Herbst' },
+		{ wert: 'neu', text: 'Hinzugefügt', auf: 'Neueste zuerst', ab: 'Älteste zuerst' },
+		{ wert: 'name', text: 'Name', auf: 'A bis Z', ab: 'Z bis A' },
+		{ wert: 'dauer', text: 'Dauer', auf: 'Kürzeste zuerst', ab: 'Längste zuerst' },
+		{ wert: 'alter', text: 'Alter', auf: 'Jüngste zuerst', ab: 'Älteste zuerst' }
+	];
+	const sortAktiv = $derived(SORTIERUNG.find((x) => x.wert === sortierung) ?? SORTIERUNG[0]);
+	const sortText = $derived(
+		sortierung === 'jahr' && !absteigend
+			? 'Sortieren'
+			: `${sortAktiv.text}: ${absteigend ? sortAktiv.ab : sortAktiv.auf}`
+	);
+
+	const gefiltertListe = $derived(
 		filterGruppenstunden(demo.gruppenstunden, {
 			suche,
 			art,
-			zeit,
+			wann,
+			ort,
 			alter: typeof alter === 'number' && alter > 0 ? alter : null
 		})
 	);
-	const gefiltert = $derived(suche.trim() !== '' || art !== 'alle' || zeit !== 'alle' || !!alter);
+	const treffer = $derived(sortiereGruppenstunden(gefiltertListe, sortierung, absteigend));
+	const gefiltert = $derived(
+		suche.trim() !== '' || art !== 'alle' || wann !== 'alle' || ort !== 'alle' || !!alter
+	);
 	function zuruecksetzen() {
 		suche = '';
 		art = 'alle';
-		zeit = 'alle';
+		wann = 'alle';
+		ort = 'alle';
 		alter = null;
 	}
+
+	/* Wann: je Zeitraum zuerst „Alles in …“, darunter seine Anlässe; leere sind gesperrt. */
+	const wannOptionen = $derived.by(() => {
+		const da = new Set<string>(demo.gruppenstunden.map((g) => g.anlass));
+		const raeume = Object.keys(ZEITRAUM_TEXT) as Zeitraum[];
+		const gesperrt = (w: string, leer: boolean) => ({
+			aus: w !== wann && leer,
+			grund: 'noch nichts'
+		});
+		return [
+			{ wert: 'alle', text: 'Ganzes Jahr' },
+			...raeume.flatMap((z) => {
+				const gruppe = ZEITRAUM_TEXT[z];
+				const leer = !demo.gruppenstunden.some((g) => zeitraumVon(g.anlass) === z);
+				const zeitraum = {
+					wert: `zeit:${z}`,
+					text: z === 'ganzjaehrig' ? 'Jederzeit' : `Alles in ${gruppe}`,
+					gruppe,
+					...gesperrt(`zeit:${z}`, leer)
+				};
+				if (z === 'ganzjaehrig') return [zeitraum];
+				return [
+					zeitraum,
+					...ANLAESSE.filter((a) => a.zeitraum === z).map((a) => ({
+						wert: `anlass:${a.id}`,
+						text: a.text,
+						gruppe,
+						...gesperrt(`anlass:${a.id}`, !da.has(a.id))
+					}))
+				];
+			})
+		];
+	});
 
 	const PRO_SEITE = 24;
 	let seite = $state(0);
@@ -55,8 +125,11 @@
 	$effect(() => {
 		void suche;
 		void art;
-		void zeit;
+		void wann;
+		void ort;
 		void alter;
+		void sortierung;
+		void absteigend;
 		seite = 0;
 	});
 </script>
@@ -65,7 +138,7 @@
 
 <SeitenKopf
 	titel="Gruppenstunden"
-	untertitel="Fertige Stunden mit Ablauf und Bastelideen fürs ganze Jahr."
+	untertitel="Fertige Stunden mit Ablauf, Spielestunden und Bastelideen fürs ganze Jahr."
 >
 	{#snippet aktionen()}
 		{#if leitung}
@@ -74,7 +147,14 @@
 		{/if}
 	{/snippet}
 </SeitenKopf>
-{#if leitung}<GruppenstundeFormular bind:offen={neuOffen} />{/if}
+{#if leitung}
+	<!-- Nach dem Anlegen gleich zur neuen Idee: in der sortierten Liste
+	     könnte sie sonst auf einer späteren Seite stehen. -->
+	<GruppenstundeFormular
+		bind:offen={neuOffen}
+		ongespeichert={(id) => goto(resolve('/gruppenstunden/[id]', { id }))}
+	/>
+{/if}
 
 <div class="filter">
 	<label class="suche">
@@ -100,19 +180,26 @@
 			<span aria-hidden="true">Wann</span>
 			<Klappwahl
 				aria-label="Wann im Jahr"
-				wert={zeit}
+				wert={wann}
 				icon="calendar-days"
-				an={zeit !== 'alle'}
+				an={wann !== 'alle'}
+				optionen={wannOptionen}
+				listeMinBreite={280}
+				onwahl={(w) => (wann = w)}
+			/>
+		</div>
+		<div class="wahl">
+			<span aria-hidden="true">Wo</span>
+			<Klappwahl
+				aria-label="Wo"
+				wert={ort}
+				an={ort !== 'alle'}
 				optionen={[
-					{ wert: 'alle', text: 'Ganzes Jahr' },
-					...Object.entries(ZEIT_TEXT).map(([wert, text]) => ({
-						wert,
-						text,
-						aus: wert !== zeit && !demo.gruppenstunden.some((g) => g.zeit === wert),
-						grund: 'noch nichts'
-					}))
+					{ wert: 'alle', text: 'Egal' },
+					{ wert: 'drinnen', text: ORT_TEXT.drinnen },
+					{ wert: 'draussen', text: ORT_TEXT.draussen }
 				]}
-				onwahl={(w) => (zeit = w as typeof zeit)}
+				onwahl={(w) => (ort = w as typeof ort)}
 			/>
 		</div>
 		<label class="zahl">
@@ -126,6 +213,30 @@
 				bind:value={alter}
 			/>
 		</label>
+		<MehrMenue
+			filter
+			bezeichnung="Sortieren"
+			text={sortText}
+			icon="arrow-up-down"
+			eintraege={[]}
+			abschnitte={[
+				{
+					abschnitt: 'Sortieren nach',
+					wahl: SORTIERUNG.map((x) => ({
+						text: x.text,
+						gewaehlt: x.wert === sortierung,
+						aktion: () => (sortierung = x.wert)
+					}))
+				},
+				{
+					abschnitt: 'Reihenfolge',
+					wahl: [
+						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+					]
+				}
+			]}
+		/>
 	</div>
 </div>
 
@@ -148,8 +259,8 @@
 		{#each sichtbar as g (g.id)}
 			<li class="karte" data-art={g.art}>
 				<span class="band" aria-hidden="true">
-					<Icon name={g.art === 'basteln' ? 'palette' : 'notebook-pen'} groesse={18} />
-					{ART_TEXT[g.art]} · {ZEIT_TEXT[g.zeit]}
+					<Icon name={ART_ICON[g.art]} groesse={18} />
+					{ART_TEXT[g.art]} · {anlassText(g.anlass)}
 				</span>
 				<div class="kopf">
 					<h2><a href={resolve('/gruppenstunden/[id]', { id: g.id })}>{g.titel}</a></h2>
@@ -159,6 +270,7 @@
 				<ul class="eckdaten" aria-label="Eckdaten">
 					<li><Icon name="smile" groesse={15} />{g.alterVon}–{g.alterBis} J.</li>
 					<li><Icon name="clock" groesse={15} />{g.dauer} Min</li>
+					<li><Icon name="map-pin" groesse={15} />{ORT_TEXT[g.ort]}</li>
 					<li>
 						<Icon name="list-checks" groesse={15} />{g.phasen.length}
 						{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
@@ -275,11 +387,19 @@
 		border-radius: var(--radius-gross);
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		overflow: hidden;
+	}
+	/* Kein overflow: hidden (User 13.12.): sonst schneidet die Karte das ⋯-Menü ab.
+	   Die offene Karte liegt über den Nachbarn, damit das Menü darüber aufklappt. */
+	.karte:focus-within {
+		z-index: 2;
 	}
 	.karte[data-art='basteln'] {
 		--ton: var(--zweit-text);
 		--ton-flaeche: var(--zweit-flaeche);
+	}
+	.karte[data-art='spielestunde'] {
+		--ton: var(--erfolg);
+		--ton-flaeche: color-mix(in srgb, var(--erfolg) 14%, var(--flaeche));
 	}
 	.karte:hover,
 	.karte:focus-within {
@@ -291,6 +411,7 @@
 		gap: var(--abstand-2);
 		margin: 0 calc(-1 * var(--abstand-4));
 		padding: var(--abstand-2) var(--abstand-4);
+		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		background: var(--ton-flaeche);
 		color: var(--ton);
 		font-size: var(--text-etikett);

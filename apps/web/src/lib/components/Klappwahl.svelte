@@ -1,6 +1,13 @@
 <script lang="ts" module>
 	/** Eine Wahl: `aus` heißt gesperrt (grau, mit kurzem Grund), bleibt aber antippbar. */
-	export type KlappOption = { wert: string; text: string; aus?: boolean; grund?: string };
+	export type KlappOption = {
+		wert: string;
+		text: string;
+		aus?: boolean;
+		grund?: string;
+		/** Überschrift, unter der die Option steht (z. B. „Advent“); gleiche Gruppen nacheinander. */
+		gruppe?: string;
+	};
 </script>
 
 <script lang="ts">
@@ -45,6 +52,7 @@
 		onaus,
 		platzhalter = '',
 		art = 'filter',
+		listeMinBreite = 200,
 		...rest
 	}: {
 		wert: string;
@@ -57,6 +65,8 @@
 		'aria-label'?: string;
 		/** `filter`: Pille in Filterleisten; `feld`: volle Breite wie ein Eingabefeld. */
 		art?: 'filter' | 'feld';
+		/** Liste mindestens so breit (px), z. B. bei langen Einträgen an einer schmalen Pille; bleibt im Fenster. */
+		listeMinBreite?: number;
 		id?: string;
 		'aria-describedby'?: string;
 		'aria-invalid'?: boolean | 'true' | 'false';
@@ -117,7 +127,7 @@
 		const platzOben = r.top - 12;
 		const wunsch = 8 * 42 + 12;
 		oben = platzUnten < Math.min(wunsch, 220) && platzOben > platzUnten;
-		const breite = Math.min(Math.max(r.width, 200), innerWidth - 16);
+		const breite = Math.min(Math.max(r.width, listeMinBreite), innerWidth - 16);
 		lage = {
 			links: Math.max(8, Math.min(r.left, innerWidth - breite - 8)),
 			breite,
@@ -295,6 +305,10 @@
 		<!-- Optionen nur, solange die Liste offen ist: schlank bei langen Listen, keine versteckten Doppel. -->
 		{#if offen}
 			{#each treffer as t, stelle (t.o.wert)}
+				{#if t.o.gruppe && t.o.gruppe !== treffer[stelle - 1]?.o.gruppe}
+					<!-- Nur zum Lesen: Screenreader hören die Optionen selbst, die Überschrift ist Gliederung. -->
+					<div class="gruppe" aria-hidden="true">{t.o.gruppe}</div>
+				{/if}
 				<div
 					id={optionId(stelle)}
 					data-wert={t.o.wert}
@@ -418,6 +432,18 @@
 		rotate: 180deg;
 	}
 
+	.gruppe {
+		padding: 8px 10px 2px;
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		color: var(--klapp-leise, var(--text-leise));
+	}
+	.gruppe:not(:first-child) {
+		margin-top: 4px;
+		border-top: 1px solid var(--klapp-rand, var(--farbe-linie));
+		padding-top: 10px;
+	}
 	/* Liste wie ein Zettel aus derselben Papiersorte. */
 	.liste {
 		position: fixed;

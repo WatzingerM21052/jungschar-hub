@@ -16,6 +16,7 @@
 		max,
 		bezeichnung,
 		id,
+		schrittweite = 1,
 		...rest
 	}: {
 		wert: number | null;
@@ -23,6 +24,8 @@
 		max: number;
 		bezeichnung: string;
 		id?: string;
+		/** −/+ springen auf das nächste Vielfache (z. B. 5 bei Minuten); Eintippen bleibt frei. */
+		schrittweite?: number;
 	} & Pick<HTMLInputAttributes, 'aria-describedby' | 'aria-invalid'> = $props();
 
 	const uid = $props.id();
@@ -31,7 +34,11 @@
 	const zahl = $derived(typeof wert === 'number' && Number.isFinite(wert) ? wert : null);
 
 	function schritt(d: number) {
-		wert = begrenzt((zahl ?? min) + d);
+		const jetzt = zahl ?? min;
+		const n = schrittweite;
+		// 12 → + → 15, 12 → − → 10: auf das Raster, dann im Raster weiter.
+		const ziel = d > 0 ? Math.floor(jetzt / n) * n + n : Math.ceil(jetzt / n) * n - n;
+		wert = begrenzt(ziel);
 	}
 	function verlassen() {
 		if (zahl !== null) wert = begrenzt(zahl);
