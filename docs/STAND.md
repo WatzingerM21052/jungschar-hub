@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 13. Dezember 2026 · `main` = live (#198).
+**Stand:** 13. Dezember 2026 · `main` = live (#199).
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -23,11 +23,12 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **12.12. (Tageszeit überall):** Hinter allen Seiten liegt ein Himmel über die ganze Höhe, der sich mit der Tageszeit ändert (Morgenrot, Vormittag, Nachmittag, Abendrot, Nacht mit Mond und Sternen). Neuer Standard für die Darstellung ist „Nach Tageszeit“: tagsüber hell, nachts dunkel, damit Himmel und Schrift immer zusammenpassen. Das Dorf der Leitung und der Lagerplatz in der Fußzeile haben nachts eine tiefe, farbige Nacht statt Graufilter. Im Dorf fehlten tagsüber Sonne, Wolken und die großen Alpen, das ist behoben. Zum Durchschauen: `/muster/tageszeit` (feste Tageszeit und Darstellung). Spiele können Klassiker mehrerer Orte sein („Hofkirchner Klassiker“, „Linzer Klassiker“ …): jede Leitung kennzeichnet im Formular, die Sammlung filtert danach, die Detailseite zeigt, wer es wann gekennzeichnet hat.
 - **13.12. (Dunkel ruhig, Demo wie Echtbetrieb):** Dunkelmodus passt jetzt überall, auch auf Detailseiten (Spiel, Aktion, Kindermappe, Galerie) und im Abenteuer-Pass in allen acht Stilen samt Abzeichen-Dialog und leerem Platz „noch frei“; die alten hellen Papier-Inseln sind weg. Die Wanderkarte ist wieder ein langer, durchgehender Weg über die ganze Breite (eine Spur breiter, feinere Ränder): Sie zeigt zuerst zwei Jungscharjahre bzw. 40 Abzeichen, „Mehr laden“ und „Alles laden“ holen den Rest (sonst 300 auf einmal), die Suche findet auch Älteres. Gezeichnet wird nur, was im Blick ist, auch mit 10 000 Abzeichen flüssig. Aktionen: echte Anmeldung und Abmeldung mit Rückfrage statt „Noch nicht verfügbar“ (Demo wie Echtbetrieb), Plätze zählen mit, nach Anmeldeschluss geschlossen, beides steht im Protokoll. Startseite ohne Umklappen des Kalenderblatts, Minis-Plan mit Innenabstand in der eigenen Woche. Tests mit fester Uhr (12.12.2026), auch die Playwright-Tests; `E2E_DATUM` wählt weiterhin einen anderen Tag.
 - **13.12. (Dorf mit mehr Detail):** Das Dorf hinter den Leitungsseiten hat Dachziegel, Fensterkreuze und Haustüren, Gärten mit Hecke, Beeten und Staketenzaun, Felder im Mittelgrund, ein Zifferblatt an der Kirchturmuhr, Pflaster auf dem Weg, eine Bank und Büsche im Vordergrund; zwei Häuser mehr in der hinteren Reihe. Alles aus den Dorffarben, passt zu jeder Tageszeit und nachts.
+- **13.12. (#199, Design-Runde Fundbüro und Archiv):** Fundbüro als Korkwand mit Fundzetteln (Standard): Reißnagel oder Klebestreifen, Bild wie ein Foto, „seit …“, Fundort und Abreißstreifen „Gehört uns!“; hat sich eine Familie gemeldet, fehlt ein Streifen. Dazu Fundregal und Schaufenster, die Wäscheleine bleibt wählbar. Archiv als Zeitstrahl über alle Bereiche (Standard): nach Monaten, Bereiche ein- und ausblendbar, gemeinsame Suche, vom Uhr-Symbol einer Seite kommend nur deren Bereich. Dazu Jahrbuch und Karteikasten; Reiter, Aktenschrank und Kacheln bleiben, alle mit denselben Bereichsfarben. Alle Ansichten mit Skizze in der Design-Werkstatt, Dunkelmodus und Handy geprüft, höchstens 60 (Fundbüro 24) je Seite.
 
 ## Als Nächstes (die Projektleitung wählt)
 
 1. **Sichtung** des neuen Abenteuer-Passes, der Klapplisten und von Dunkel auf dem eigenen Handy.
-2. **Design-Runde** Fundbüro und Archiv, dazu Profil, Feedback, Kontakt, Impressum aufwerten.
+2. **Design-Runde** Profil, Feedback, Kontakt, Impressum aufwerten (Fundbüro und Archiv erledigt, #199).
 3. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
 4. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
