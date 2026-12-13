@@ -229,6 +229,36 @@ test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', as
 	await expect(page.getByRole('link', { name: 'Zwinkern' })).toBeVisible();
 });
 
+test('Gruppenstunden: Leitung legt an, bearbeitet und löscht (Ausbau 13.12.)', async ({ page }) => {
+	await ueberMehrAlsLeitung(page, 'Gruppenstunden');
+	await page.getByRole('button', { name: 'Idee anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Kastanienmännchen');
+	await dialog.getByLabel('Was passiert').first().fill('Kastanien sammeln und Figuren stecken.');
+	await dialog.getByRole('button', { name: 'Phase hinzufügen' }).click();
+	await expect(dialog.getByRole('textbox', { name: /^Phase 4/ })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Phase 4 entfernen' }).click();
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('link', { name: 'Kastanienmännchen' })).toBeVisible();
+
+	await page.getByRole('link', { name: 'Kastanienmännchen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kastanienmännchen');
+	await expect(page.getByText('Kastanien sammeln und Figuren stecken.')).toBeVisible();
+	await page.getByRole('button', { name: 'Weitere Aktionen: Kastanienmännchen' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill('Kastanienfiguren');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kastanienfiguren');
+
+	await page.getByRole('button', { name: 'Weitere Aktionen: Kastanienfiguren' }).click();
+	await page.getByRole('button', { name: 'Idee löschen' }).click();
+	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page).toHaveURL(/\/gruppenstunden$/);
+	await expect(page.getByRole('link', { name: 'Kastanienfiguren' })).toHaveCount(0);
+	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect(page.getByRole('link', { name: 'Kastanienfiguren' })).toBeVisible();
+});
+
 test('Galerie: Album umbenennen und löschen mit Rückgängig (User 30.11.)', async ({ page }) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	await page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' }).click();

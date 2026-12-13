@@ -40,7 +40,7 @@ describe('Menüseite (Rework P2)', () => {
 		anmelden('minis');
 		await render(Seite);
 		await expect.element(page.getByRole('link', { name: /Minis-Dienstplan/ })).toBeVisible();
-		expect(page.getByRole('link', { name: /^Gruppe/ }).elements()).toHaveLength(0);
+		expect(page.getByRole('link', { name: /^Gruppe(?!n)/ }).elements()).toHaveLength(0);
 	});
 
 	it('Jugend: keine Organisation, auch wenn intern noch p-katrin als Person steht', async () => {

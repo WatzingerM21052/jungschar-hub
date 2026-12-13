@@ -11,7 +11,9 @@
 	import SchrittAnsicht from '#lib/components/spiele/SchrittAnsicht.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
+	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
 	import { aehnlicheSpiele, schritte } from '#lib/demo/spiele.ts';
+	import { gruppenstundenMitSpiel } from '#lib/demo/gruppenstunden.ts';
 	import { klassikerOrte, klassikerText } from '#lib/demo/orte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import type { PageProps } from './$types';
@@ -48,6 +50,8 @@
 	);
 	let schrittweise = $state(false);
 	const aehnlich = $derived(spiel ? aehnlicheSpiele(spiel, demo.spiele) : []);
+	/* Ausbau 13.12.: Gruppenstunden, in denen das Spiel vorkommt. */
+	const kommtVor = $derived(spiel ? gruppenstundenMitSpiel(demo.gruppenstunden, spiel.id) : []);
 	/*
 	 * „Passt auch“ führt auf dieselbe Seite mit anderer ID: SvelteKit behält die
 	 * Seite, darum Häkchen und Schritt-Ansicht beim Wechsel zurücksetzen.
@@ -199,11 +203,21 @@
 			<h2 id="aehnlich">Passt auch</h2>
 			<ul>
 				{#each aehnlich as a (a.id)}
+					<li><SpielVerweis spiel={a} /></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if kommtVor.length}
+		<section class="aehnlich kommt-vor" aria-labelledby="kommt-vor">
+			<h2 id="kommt-vor">Kommt vor in</h2>
+			<ul>
+				{#each kommtVor as g (g.id)}
 					<li>
-						<a href={resolve('/spiele/[id]', { id: a.id })}>
-							<strong>{a.titel}</strong>
-							<span class="kurz">{a.kurz}</span>
-							<SpielEckdaten spiel={a} />
+						<a class="stunde" href={resolve('/gruppenstunden/[id]', { id: g.id })}>
+							<Icon name="notebook-pen" groesse={18} />
+							<span><strong>{g.titel}</strong><small>{g.kurz}</small></span>
 						</a>
 					</li>
 				{/each}
@@ -459,28 +473,34 @@
 		gap: var(--abstand-3);
 		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 	}
-	.aehnlich a {
-		display: grid;
-		gap: var(--abstand-1);
-		height: 100%;
-		box-sizing: border-box;
-		padding: var(--abstand-4);
+	.kommt-vor {
+		margin-top: var(--abstand-5);
+	}
+	.stunde {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3) var(--abstand-4);
 		border-radius: var(--radius-gross);
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
 		color: var(--text);
 		text-decoration: none;
 	}
-	.aehnlich a:hover,
-	.aehnlich a:focus-visible {
+	.stunde:hover,
+	.stunde:focus-visible {
 		border-color: var(--akzent);
 	}
-	.aehnlich strong {
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 20px;
+	.stunde :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--akzent);
 	}
-	.aehnlich .kurz {
+	.stunde span {
+		display: grid;
+		gap: 2px;
+	}
+	.stunde small {
 		color: var(--text-leise);
 		font-size: var(--text-klein);
 	}

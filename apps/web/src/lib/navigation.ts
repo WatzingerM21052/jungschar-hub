@@ -39,6 +39,7 @@ export const handyNavigation: NavEintrag[] = [
 		icon: 'mehr',
 		auch: [
 			'/spiele',
+			'/gruppenstunden',
 			'/fundbuero',
 			'/galerie',
 			'/archiv',
@@ -146,6 +147,7 @@ const hinweise: Record<string, string> = {
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
 	spiele: 'Spiele für Gruppenstunde und Lager',
+	gruppenstunden: 'Fertige Stunden und Bastelideen',
 	fundbuero: 'Liegen gebliebene Sachen'
 };
 
@@ -188,6 +190,8 @@ const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen'
 const entdeckenEintraege: NavEintrag[] = [
 	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
 	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
+	// Ausbau 13.12.: Gruppenstunden und Basteln, gleich neben den Spielen.
+	{ id: 'gruppenstunden', label: 'Gruppenstunden', pfad: '/gruppenstunden', icon: 'notebook-pen' },
 	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
 	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.
 	{ id: 'archiv', label: 'Archiv', pfad: '/archiv', icon: 'history' }

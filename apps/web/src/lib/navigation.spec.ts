@@ -168,7 +168,13 @@ describe('menueNavigation (Rework P2)', () => {
 		const k = menueNavigation('eltern', false, []);
 		expect(titel(k)).toEqual(['Mein Bereich', 'Entdecken']);
 		expect(labels(k, 'bereich')).toEqual(familie);
-		expect(labels(k, 'entdecken')).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro', 'Archiv']);
+		expect(labels(k, 'entdecken')).toEqual([
+			'Galerie',
+			'Spielesammlung',
+			'Gruppenstunden',
+			'Fundbüro',
+			'Archiv'
+		]);
 		// Konto & Hilfe ist seit Rework P4 das Profilmenü.
 		expect(labels(k, 'konto')).toBeUndefined();
 	});
@@ -253,7 +259,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			`Mein Bereich:${familie.join(',')}`,
-			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
+			'Entdecken:Galerie,Spielesammlung,Gruppenstunden,Fundbüro,Archiv'
 		]);
 	});
 
@@ -433,7 +439,7 @@ describe('pcKategorien (Rework P3)', () => {
 			'Kalender',
 			`Aktivitäten:${wortschatz.aktionen.name},Minis`,
 			'Mein Bereich:Meine Daten',
-			'Entdecken:Galerie,Spielesammlung,Fundbüro,Archiv'
+			'Entdecken:Galerie,Spielesammlung,Gruppenstunden,Fundbüro,Archiv'
 		]);
 	});
 

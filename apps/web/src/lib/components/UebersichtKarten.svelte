@@ -25,6 +25,7 @@
 		pass: 'ocker',
 		galerie: 'gelb',
 		spiele: 'gruen',
+		gruppenstunden: 'ocker',
 		fundbuero: 'ocker',
 		planen: 'ocker',
 		minisplan: 'gelb',

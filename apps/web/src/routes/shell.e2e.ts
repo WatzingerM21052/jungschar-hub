@@ -182,7 +182,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await alsLeitung(page);
 		await hauptnavigation(page).getByRole('link', { name: 'Organisation', exact: true }).click();
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organisation');
-		await expect(page.getByRole('main').getByRole('link', { name: /^Gruppe/ })).toBeVisible();
+		await expect(page.getByRole('main').getByRole('link', { name: /^Gruppe(?!n)/ })).toBeVisible();
 		// Leitungsraum leuchtet hier nicht mit, nur die Kategorie-Übersicht.
 		await expect(
 			hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })
