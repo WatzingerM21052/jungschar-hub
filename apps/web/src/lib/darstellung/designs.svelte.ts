@@ -366,6 +366,31 @@ export const DESIGNS = {
 			{ id: 'schlicht', name: 'Schlicht', text: 'Überschriften und Text, ohne Rahmen.' }
 		]
 	},
+	profil: {
+		titel: 'Profil',
+		icon: 'id-card',
+		pfad: '/profil',
+		fuer: 'alle',
+		standard: 'ausweis',
+		varianten: [
+			{
+				id: 'ausweis',
+				name: 'Ausweis',
+				text: 'Das Konto als Karte mit Fotofeld, daneben das Beiblatt der Familie.'
+			},
+			{
+				id: 'tuerschild',
+				name: 'Türschild & Schlüsselbrett',
+				text: 'Messingschild an der Tür, die Kinder als Anhänger am Schlüsselbrett.'
+			},
+			{
+				id: 'steckbrief',
+				name: 'Steckbrief',
+				text: 'Eine karierte Heftseite mit Sofortbild, die Kinder als Sticker.'
+			},
+			{ id: 'karten', name: 'Karten', text: 'Zwei schlichte Karten nebeneinander.' }
+		]
+	},
 	feedback: {
 		titel: 'Feedback & Kontakt',
 		icon: 'message-square',

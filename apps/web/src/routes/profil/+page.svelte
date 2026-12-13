@@ -1,19 +1,24 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import KindMarke from '#lib/components/KindMarke.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
+	import ProfilAusweis from '#lib/components/profil/ProfilAusweis.svelte';
+	import ProfilKarten from '#lib/components/profil/ProfilKarten.svelte';
+	import ProfilSteckbrief from '#lib/components/profil/ProfilSteckbrief.svelte';
+	import ProfilTuerschild from '#lib/components/profil/ProfilTuerschild.svelte';
+	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { eigeneGruppen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import type { ProfilDaten, ProfilZeile } from '#lib/profil.ts';
 
 	/*
 	 * Profil (Rework P4, Spez. §5): wer man ist, in welchen Gruppen, und die
 	 * Familie. Keine doppelte Datenanzeige: Nur Namen und Gruppen, die
 	 * Stammblätter werden verlinkt. „Deine Bereiche“ ist seit dem Struktur-Audit
-	 * 30.11. (Nr. 7) weg: Dieselben Ziele stehen schon im Menü.
+	 * 30.11. (Nr. 7) weg: Dieselben Ziele stehen schon im Menü. Die Form wählt
+	 * das Design `profil` (13.12.); berechnet wird hier, angezeigt in der Form.
 	 */
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79), wie die Navigation.
@@ -21,17 +26,40 @@
 	const sicht = $derived(kontoSicht());
 	const leitung = $derived(rolle === 'leitung' && sicht.leitung);
 	// Leitung: die eigenen Gruppen; Verantwortliche ohne eigene Gruppe sehen alle.
-	const gruppen = $derived.by(() => {
-		if (!leitung) return '';
-		const eigene = eigeneGruppen();
-		if (eigene.length) return eigene.map((g) => g.name).join(', ');
-		const alle = sichtbareGruppen();
-		return alle.length ? `alle: ${alle.map((g) => g.name).join(', ')}` : 'keine eigene Gruppe';
+	const gruppen = $derived.by((): ProfilZeile => {
+		const eigene = eigeneGruppen().map((g) => g.name);
+		if (eigene.length) return { titel: 'Gruppen', wert: eigene.join(', '), liste: eigene };
+		const alle = sichtbareGruppen().map((g) => g.name);
+		return alle.length
+			? { titel: 'Gruppen', wert: `alle: ${alle.join(', ')}`, liste: alle }
+			: { titel: 'Gruppen', wert: 'keine eigene Gruppe' };
 	});
 	// Jugendliche und Mitglieder ab 18 sind selbst das „Kind“ ihres Kontos.
 	const selbst = $derived(rolle === 'jugend' ? familie.kinder[0] : undefined);
 	const familienName = $derived(sicht.elternKonto?.name ?? familie.name);
 	const mitFamilie = $derived(rolle !== 'jugend' && familie.kinder.length > 0);
+
+	const daten = $derived<ProfilDaten>({
+		name: konto.name,
+		initialen: konto.initialen,
+		farbe: konto.farbe,
+		kontoart: konto.titel,
+		zeilen: [
+			{ titel: 'Kontoart', wert: konto.titel },
+			...(leitung ? [gruppen] : selbst ? [{ titel: 'Gruppe', wert: gruppenText(selbst) }] : []),
+			{ titel: 'E-Mail', wert: konto.email }
+		],
+		familienName: mitFamilie ? familienName : undefined,
+		kinder: mitFamilie ? familie.kinder : []
+	});
+
+	const FORMEN = {
+		ausweis: ProfilAusweis,
+		tuerschild: ProfilTuerschild,
+		steckbrief: ProfilSteckbrief,
+		karten: ProfilKarten
+	};
+	const Form = $derived(FORMEN[design('profil') as keyof typeof FORMEN] ?? ProfilAusweis);
 </script>
 
 <svelte:head><title>Profil · Jungschar-Hub</title></svelte:head>
@@ -42,143 +70,4 @@
 />
 <ProfilSeitenWege aktuell="profil" />
 
-<div class="raster">
-	<section class="karte person" aria-labelledby="profil-person">
-		<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true">{konto.initialen}</span>
-		<div class="wer">
-			<h2 id="profil-person">{konto.name}</h2>
-			<dl>
-				<div>
-					<dt>Kontoart</dt>
-					<dd>{konto.titel}</dd>
-				</div>
-				{#if leitung}
-					<div>
-						<dt>Gruppen</dt>
-						<dd>{gruppen}</dd>
-					</div>
-				{:else if selbst}
-					<div>
-						<dt>Gruppe</dt>
-						<dd>{gruppenText(selbst)}</dd>
-					</div>
-				{/if}
-				<div>
-					<dt>E-Mail</dt>
-					<dd>{konto.email}</dd>
-				</div>
-			</dl>
-		</div>
-	</section>
-
-	{#if mitFamilie}
-		<section class="karte" aria-labelledby="profil-familie">
-			<h2 id="profil-familie">Familie</h2>
-			<p><strong>{familienName}</strong></p>
-			<ul class="kinder">
-				{#each familie.kinder as kind (kind.id)}
-					<li>
-						<a href={resolve('/mehr/kinder/[kind]', { kind: kind.id })}
-							><KindMarke {kind} groesse={30} /> {kind.vorname} · {gruppenText(kind)}</a
-						>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-</div>
-
-<style>
-	.raster {
-		display: grid;
-		gap: var(--abstand-3);
-	}
-	@media (min-width: 960px) {
-		.raster {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--abstand-4);
-			align-items: start;
-		}
-	}
-	.karte {
-		background: var(--flaeche);
-		border-radius: var(--radius-gross);
-		padding: var(--abstand-4);
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-	}
-	.person {
-		flex-direction: row;
-		align-items: flex-start;
-		gap: var(--abstand-4);
-	}
-	.kreis {
-		width: 64px;
-		height: 64px;
-		flex-shrink: 0;
-		border-radius: 50%;
-		background: var(--farbe);
-		color: #ffffff;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 22px;
-		font-weight: 700;
-	}
-	.wer {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-	}
-	h2 {
-		margin: 0;
-		font-size: var(--text-h3);
-	}
-	dl {
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-1);
-	}
-	dt {
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		color: var(--text-leise);
-	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	p {
-		margin: 0;
-	}
-	.kinder {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-	}
-	.kinder a {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		color: var(--text);
-		text-decoration: underline;
-		text-decoration-color: var(--farbe-linie);
-		text-underline-offset: 4px;
-	}
-	.kinder a:hover {
-		text-decoration-color: var(--akzent);
-	}
-	/* Dunkel (Runde 7.12.): weiße Initiale auf tiefer Farbe (siehe MarkenKreis). */
-	:global(:root[data-modus='dunkel']) .kreis {
-		--akzent: var(--akzent-tief);
-		--erfolg: #2e6b32;
-		--farbe-ocker-dunkel: #6e5226;
-	}
-</style>
+<Form {daten} />
