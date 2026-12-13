@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -166,7 +167,7 @@
 	<p class="anzahl" role="status">
 		{treffer.length} von {aktuelle.length}
 		{aktuelle.length === 1 ? 'Aktion' : 'Aktionen'}
-		<button type="button" class="leise-knopf" onclick={zuruecksetzen}>Filter zurücksetzen</button>
+		<FilterZuruecksetzen onclick={zuruecksetzen} />
 	</p>
 {/if}
 

@@ -9,12 +9,15 @@
 // Beispiel:
 //   MSYS_NO_PATHCONV=1 node tools/darstellung/kontrast-scan.mjs Elternteil /,/kalender wald,alm 390
 // Rolle wie auf /einloggen („Elternteil“, „Admin“ …). Andere Adresse: JH_URL=…
+// Modus: JH_MODUS=hell prüft den hellen Modus (Standard dunkel, 14.12.2026).
+// JH_SITZUNG=leitung meldet direkt über die Sitzung an (Build-Vorschau ohne /einloggen).
 // Ausgabe: Liste der Stellen unter dem Mindestwert, gleiche Stelle über Themes zusammengefasst.
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 const [rolle, seitenArg, themenArg, breite = '1440', aus = 'kontrast-scan.json'] =
 	process.argv.slice(2);
 const B = process.env.JH_URL ?? 'http://localhost:5180';
+const MODUS = process.env.JH_MODUS ?? 'dunkel';
 const br = await chromium.launch();
 const ctx = await br.newContext({
 	serviceWorkers: 'block',
@@ -22,16 +25,27 @@ const ctx = await br.newContext({
 	reducedMotion: 'reduce'
 });
 const p = await ctx.newPage();
-await p.goto(B + '/einloggen');
-await p.waitForTimeout(1500);
-await p.getByText(`Als ${rolle} einloggen`).first().click();
-await p.waitForTimeout(2000);
+if (process.env.JH_SITZUNG) {
+	await p.goto(B + '/');
+	await p.evaluate(
+		(r) => sessionStorage.setItem('jungschar-hub:anmeldung', JSON.stringify(r)),
+		process.env.JH_SITZUNG
+	);
+} else {
+	await p.goto(B + '/einloggen');
+	await p.waitForTimeout(1500);
+	await p.getByText(`Als ${rolle} einloggen`).first().click();
+	await p.waitForTimeout(2000);
+}
 const funde = [];
 for (const theme of themenArg.split(',')) {
-	await p.evaluate((t) => {
-		localStorage.setItem('jh.theme', t);
-		localStorage.setItem('jh.modus', 'dunkel');
-	}, theme);
+	await p.evaluate(
+		([t, m]) => {
+			localStorage.setItem('jh.theme', t);
+			localStorage.setItem('jh.modus', m);
+		},
+		[theme, MODUS]
+	);
 	for (const s of seitenArg.split(',')) {
 		try {
 			await p.goto(B + s, { waitUntil: 'networkidle', timeout: 20000 });
@@ -39,6 +53,8 @@ for (const theme of themenArg.split(',')) {
 			/* weiter */
 		}
 		await p.waitForTimeout(700);
+		// Leere Seite (z. B. veraltete Vorschau) nicht als „0 Funde“ durchgehen lassen.
+		if ((await p.locator('h1').count()) === 0) console.warn(`LEER: ${s} (${theme})`);
 		const r = await p.evaluate(() => {
 			const parse = (c) => {
 				const m = c.match(/rgba?\(([^)]+)\)/);

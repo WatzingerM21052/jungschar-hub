@@ -205,7 +205,7 @@ test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts',
 });
 
 test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
-	await ueberMehrAlsLeitung(page, 'Spielesammlung');
+	await ueberMehrAlsLeitung(page, 'Ideenkiste');
 	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Name').fill('Zublinzeln');
@@ -232,7 +232,18 @@ test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', as
 test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht (13.12.)', async ({
 	page
 }) => {
-	await ueberMehrAlsLeitung(page, 'Gruppenstunden');
+	// Seit 13.12. ein Punkt „Ideenkiste“, die Gruppenstunden sind ein Reiter darin.
+	await ueberMehrAlsLeitung(page, 'Ideenkiste');
+	const reiter = page.getByRole('navigation', { name: 'Ideenkiste' });
+	await expect(reiter.getByRole('link', { name: /^Spiele/ })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await reiter.getByRole('link', { name: /^Gruppenstunden/ }).click();
+	await expect(reiter.getByRole('link', { name: /^Gruppenstunden/ })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 	await page.getByRole('button', { name: 'Idee anlegen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Neue Idee' });
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Kastanienmännchen');

@@ -38,7 +38,7 @@ test('Handy: Menü zeigt Entdecken, für die Leitung auch Organisation', async (
 	await expect(page.getByRole('heading', { level: 2, name: 'Organisation' })).toHaveCount(0);
 	await page
 		.getByRole('region', { name: 'Entdecken' })
-		.getByRole('link', { name: /^Spielesammlung/ })
+		.getByRole('link', { name: /^Ideenkiste/ })
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Spielesammlung');
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Menü' })).toHaveAttribute(

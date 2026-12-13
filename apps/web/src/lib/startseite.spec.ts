@@ -22,7 +22,7 @@ describe('aufgabenKurz (Rework P6, Spez. §2 Nr. 3)', () => {
 describe('erlebnisKarten (Rework P6, Spez. §2 Nr. 5)', () => {
 	const ids = (...a: Parameters<typeof erlebnisKarten>) => erlebnisKarten(...a).map((k) => k.id);
 
-	it('Eltern: Aktivitäten, Galerie, Abenteuer-Pass, Spielesammlung', () => {
+	it('Eltern: Aktivitäten, Galerie, Abenteuer-Pass, Ideenkiste', () => {
 		expect(ids('eltern', true)).toEqual(['aktivitaeten', 'galerie', 'pass', 'spiele']);
 		expect(ids('eltern', false)).toEqual(['aktivitaeten', 'galerie', 'pass', 'spiele']);
 	});

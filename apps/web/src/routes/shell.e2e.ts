@@ -151,7 +151,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await page.goto('/');
 		await hauptnavigation(page).getByRole('button', { name: 'Als Icon-Leiste zeigen' }).click();
 		const nav = hauptnavigation(page);
-		for (const name of ['Start', 'Kalender', 'Meine Kinder', 'Spielesammlung'])
+		for (const name of ['Start', 'Kalender', 'Meine Kinder', 'Ideenkiste'])
 			await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 		await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThanOrEqual(72);
 		// Rework P4: kein Konto-Icon, keine Hilfe und keine Einstellungen mehr in der Leiste.

@@ -52,7 +52,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 		expect(document.querySelector('h1')!.textContent).toMatch(/^Hallo, /);
 		// P9e: Die Dienst-Karte ist eine eigene Region, ihr Name hängt vom Stichtag ab (`regionen` lässt sie aus).
 		expect(regionen()).toEqual(['Als Nächstes', 'Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
-		expect(karten()).toEqual(['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung']);
+		expect(karten()).toEqual(['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Ideenkiste']);
 		const landschaft = document.querySelector('.landschaft')!;
 		expect(landschaft.getAttribute('aria-hidden')).toBe('true');
 		expect(landschaft.querySelectorAll('.ebene:not(.szene)')).toHaveLength(5);
@@ -73,7 +73,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 			'Neuigkeiten',
 			'Weitere Erlebnisse'
 		]);
-		expect(karten()).toEqual(['Minis', 'Aktivitäten', 'Galerie', 'Spielesammlung']);
+		expect(karten()).toEqual(['Minis', 'Aktivitäten', 'Galerie', 'Ideenkiste']);
 		// Im Bereich „Dein nächster Dienst“: Ist die Woche geschafft, führt auch
 		// die Aufgaben-Karte mit demselben Namen zu den Wochen (datumsabhängig).
 		const wochen = page
@@ -88,7 +88,7 @@ describe('Startseite: Aufbau je Rolle', () => {
 		zeigen('mitglied');
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Hallo, Elias');
 		expect(regionen().slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
-		const erwartet = ['Aktivitäten', 'Galerie', 'Spielesammlung'];
+		const erwartet = ['Aktivitäten', 'Galerie', 'Ideenkiste'];
 		expect(karten()).toEqual(meineMiniIds().length > 0 ? ['Minis', ...erwartet] : erwartet);
 		expect(document.querySelector('.landschaft')).not.toBeNull();
 	});

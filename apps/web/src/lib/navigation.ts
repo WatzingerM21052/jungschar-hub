@@ -40,6 +40,7 @@ export const handyNavigation: NavEintrag[] = [
 		auch: [
 			'/spiele',
 			'/gruppenstunden',
+			'/spielgeschichten',
 			'/fundbuero',
 			'/galerie',
 			'/archiv',
@@ -146,8 +147,7 @@ const hinweise: Record<string, string> = {
 	archiv: 'Vergangenes und Erledigtes, mit Suche',
 	pass: 'Abzeichen eurer Kinder',
 	galerie: 'Fotos von Aktionen',
-	spiele: 'Spiele für Gruppenstunde und Lager',
-	gruppenstunden: 'Fertige Stunden und Bastelideen',
+	ideen: 'Spiele, Gruppenstunden und Spielgeschichten',
 	fundbuero: 'Liegen gebliebene Sachen'
 };
 
@@ -189,9 +189,15 @@ const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen'
 /** Entdecken in Menü und PC-Seitenleiste in dieser Reihenfolge (Brief §5.2). */
 const entdeckenEintraege: NavEintrag[] = [
 	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
-	{ id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' },
-	// Ausbau 13.12.: Gruppenstunden und Basteln, gleich neben den Spielen.
-	{ id: 'gruppenstunden', label: 'Gruppenstunden', pfad: '/gruppenstunden', icon: 'notebook-pen' },
+	// User 13.12.: Spiele, Gruppenstunden und Spielgeschichten unter EINEM Punkt;
+	// auf den drei Seiten wechseln Reiter (`IdeenReiter`) zwischen ihnen.
+	{
+		id: 'ideen',
+		label: 'Ideenkiste',
+		pfad: '/spiele',
+		icon: 'spiele',
+		auch: ['/gruppenstunden', '/spielgeschichten']
+	},
 	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
 	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.
 	{ id: 'archiv', label: 'Archiv', pfad: '/archiv', icon: 'history' }

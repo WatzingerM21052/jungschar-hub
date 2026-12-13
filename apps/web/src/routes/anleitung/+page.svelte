@@ -212,6 +212,17 @@
 			was: 'Spielesammlung',
 			name: 'Spieledatenbank der Jungschar',
 			url: 'https://spiele.wien.jungschar.at/'
+		},
+		// User 14.12.: fertige Ideen hier statt als Kasten auf den Seiten.
+		{
+			was: 'Gruppenstunden & Spielgeschichten',
+			name: 'vollbunt der Jungschar Linz',
+			url: 'https://vollbunt.jungschar.at'
+		},
+		{
+			was: 'Nachtaktionen',
+			name: 'Mappe der Jungschar Linz (PDF)',
+			url: 'https://www.dioezese-linz.at/dl/slpsJKJkkNkOJqx4NJK/13_02_Nachtaktionen.pdf'
 		}
 	];
 </script>

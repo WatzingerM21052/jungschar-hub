@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -7,6 +8,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import IdeenReiter from '#lib/components/IdeenReiter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
@@ -136,6 +138,7 @@
 
 <svelte:head><title>Gruppenstunden · Jungschar-Hub</title></svelte:head>
 
+<IdeenReiter aktuell="gruppenstunden" />
 <SeitenKopf
 	titel="Gruppenstunden"
 	untertitel="Fertige Stunden mit Ablauf, Spielestunden und Bastelideen fürs ganze Jahr."
@@ -243,9 +246,7 @@
 <p class="anzahl" role="status">
 	{treffer.length}
 	{treffer.length === 1 ? 'Idee' : 'Ideen'}
-	{#if gefiltert}<button type="button" class="leise-knopf" onclick={zuruecksetzen}
-			>Filter zurücksetzen</button
-		>{/if}
+	{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
 </p>
 
 {#if treffer.length === 0}
@@ -413,7 +414,8 @@
 		padding: var(--abstand-2) var(--abstand-4);
 		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		background: var(--ton-flaeche);
-		color: var(--ton);
+		/* Kontrast-Scan 14.12.: reiner Ton war hell bei Bento/Klar zu schwach (4,2:1). */
+		color: color-mix(in srgb, var(--ton) 78%, var(--text));
 		font-size: var(--text-etikett);
 		font-weight: 700;
 	}

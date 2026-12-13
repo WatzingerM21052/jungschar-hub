@@ -210,7 +210,8 @@
 		padding: 4px 12px;
 		border-radius: var(--radius-pille);
 		background: var(--ton-flaeche);
-		color: var(--ton);
+		/* Kontrast-Scan 14.12.: reiner Ton war hell bei Bento/Klar zu schwach (4,2:1). */
+		color: color-mix(in srgb, var(--ton) 78%, var(--text));
 		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
