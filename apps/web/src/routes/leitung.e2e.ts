@@ -670,7 +670,7 @@ test('PC: Hilfe ist auch in der Leitungsansicht ohne Seitenscrollen erreichbar',
 	await expect(hilfe).toBeInViewport();
 	expect(await page.evaluate(() => window.scrollY)).toBe(0);
 	await hilfe.click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
 });
 
 test('Anmeldungen: Liste passt zur Aktion, Küche zeigt Namen erst auf Nachfrage', async ({

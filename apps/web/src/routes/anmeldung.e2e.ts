@@ -10,7 +10,7 @@ test('Ohne Login geht es zur Login-Seite, Hilfe bleibt offen', async ({ page }) 
 	await expect(loginKnopf(page, /Als Mitglied ab 18 einloggen/)).toBeEnabled();
 
 	await page.goto('/hilfe');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Schutz');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hilfe & Kinderschutz');
 
 	// Ohne Login kein voller Rahmen mit (veralteter) Identität (K-2, Review Task 2).
 	await expect(page.getByRole('button', { name: 'Ausloggen' })).toHaveCount(0);

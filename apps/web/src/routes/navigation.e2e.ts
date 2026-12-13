@@ -68,7 +68,7 @@ test('Handy: Kopfleiste ohne Kontonamen und Hilfe-Knopf, Hilfe über das Profilm
 	await expect(kopf).toContainText('Jungschar-Hub');
 	await expect(kopf).not.toContainText('Familie Berger');
 	await expect(kopf.getByRole('link', { name: /Hilfe/ })).toHaveCount(0);
-	await ueberProfilMenue(page, 'Hilfe & Kinderschutz', 'Hilfe & Schutz');
+	await ueberProfilMenue(page, 'Hilfe & Kinderschutz');
 });
 
 test('PC: /aktivitaeten ist erreichbar', async ({ page }) => {

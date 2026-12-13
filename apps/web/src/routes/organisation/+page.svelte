@@ -57,7 +57,7 @@
 
 <svelte:head><title>Organisation · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Organisation" />
+<SeitenKopf titel="Organisation" untertitel="Werkzeuge für die Leitung." />
 
 {#if kategorie?.art === 'kategorie'}
 	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />

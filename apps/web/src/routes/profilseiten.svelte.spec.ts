@@ -100,12 +100,20 @@ describe('Profilseiten (Rework P4)', () => {
 			.toBeVisible();
 		await expect.element(haupt().getByText('theresa.verantwortlich@example.org')).toBeVisible();
 		for (const name of ['Passwort ändern', 'Daten herunterladen', 'Konto löschen'])
-			await expect.element(page.getByRole('button', { name })).toBeDisabled();
+			await expect
+				.element(page.getByRole('button', { name }))
+				.toHaveAttribute('aria-disabled', 'true');
 		// Rework P13: Nur die Attrappe „E-Mail ändern“ ist bedienbar (E4).
 		for (const knopf of page.getByRole('main').getByRole('button').elements())
-			expect((knopf as HTMLButtonElement).disabled).toBe(
+			expect(knopf.getAttribute('aria-disabled') === 'true').toBe(
 				knopf.textContent?.trim() !== 'E-Mail ändern'
 			);
+		// Roter-Faden-Audit: Gesperrtes erklärt sich beim Antippen.
+		// `aria-disabled` hält Playwrights click() auf, der echte Tipp kommt trotzdem an.
+		(page.getByRole('button', { name: 'Passwort ändern' }).element() as HTMLElement).click();
+		await expect
+			.element(page.getByRole('status').filter({ hasText: 'Kommt mit dem Echtbetrieb' }))
+			.toBeInTheDocument();
 		await expect.element(page.getByText('Pflicht für die Leitung')).toBeVisible();
 		await expect
 			.element(
