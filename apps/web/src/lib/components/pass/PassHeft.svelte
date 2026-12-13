@@ -348,7 +348,7 @@
 					{/key}
 				{/if}
 				<!-- Linke Seite: Steckbrief -->
-				<div class="seite links papier-hell">
+				<div class="seite links">
 					<header class="kopf">
 						<svg class="kompass" viewBox="0 0 48 48" aria-hidden="true">
 							<circle cx="24" cy="24" r="21" />
@@ -468,7 +468,7 @@
 				</div>
 
 				<!-- Rechte Seite: ein Blatt Aufnäher -->
-				<div class="seite rechts papier-hell" bind:this={rechtsSeite}>
+				<div class="seite rechts" bind:this={rechtsSeite}>
 					<div class="blatt-kopf">
 						<h3>Jungscharjahr {jahrText(blatt.jahr)}</h3>
 						<span class="seitenzahl"
@@ -1709,5 +1709,137 @@
 		.neu-marke {
 			animation: none;
 		}
+	}
+
+	/*
+	 * Nachtfassung (13.12., User: Dunkelmodus überall): dunkles Papier im Ton
+	 * des Petrol-Einbands, helle Tinte; Einband, Aufnäher und Stempel bleiben.
+	 */
+	:global(:root[data-modus='dunkel']) .heft {
+		--tinte: #e6eeed;
+		--tinte-leise: #a8babb;
+		--tinte-braun: #d6b985;
+		--stempel: #a9bdf0;
+		--petrol: #8fd0d3;
+		--papier-l: #1c2b2d;
+		--papier-r: #203133;
+	}
+	:global(:root[data-modus='dunkel']) .links {
+		box-shadow:
+			-1px 1px 0 #172426,
+			-2px 2px 0 #0f1a1b,
+			-3px 3px 0 #1a2829,
+			-4px 4px 0 #0d1617,
+			-5px 5px 0 #182526,
+			-6px 6px 4px rgb(0 0 0 / 0.4);
+	}
+	:global(:root[data-modus='dunkel']) .rechts {
+		box-shadow:
+			1px 1px 0 #172426,
+			2px 2px 0 #0f1a1b,
+			3px 3px 0 #1a2829,
+			4px 4px 0 #0d1617,
+			5px 5px 0 #182526,
+			6px 6px 4px rgb(0 0 0 / 0.4);
+	}
+	:global(:root[data-modus='dunkel']) .links::after {
+		background:
+			radial-gradient(ellipse 90% 70% at 10% 0%, rgb(255 214 150 / 0.06), transparent 70%),
+			linear-gradient(to left, rgb(0 0 0 / 0.35), transparent 9%);
+	}
+	:global(:root[data-modus='dunkel']) .rechts::after {
+		background:
+			linear-gradient(115deg, rgb(255 214 150 / 0.04), transparent 45%, rgb(0 0 0 / 0.15)),
+			linear-gradient(to right, rgb(0 0 0 / 0.32), transparent 9%);
+	}
+	:global(:root[data-modus='dunkel']) .ausweis {
+		background: linear-gradient(rgb(255 255 255 / 0.04), transparent), #24373a;
+		border-color: #34494b;
+		box-shadow: 0 10px 22px -16px rgb(0 0 0 / 0.7);
+	}
+	:global(:root[data-modus='dunkel']) .foto {
+		background: #3a4c4e;
+		box-shadow:
+			0 10px 16px -8px rgb(0 0 0 / 0.6),
+			0 0 0 1px rgb(0 0 0 / 0.2);
+	}
+	:global(:root[data-modus='dunkel']) .klebeband {
+		background: rgb(214 190 130 / 0.55);
+	}
+	:global(:root[data-modus='dunkel']) .zeilen div {
+		border-top-color: #3c5254;
+	}
+	:global(:root[data-modus='dunkel']) .abschnitt::after {
+		border-top-color: #3c5254;
+	}
+	:global(:root[data-modus='dunkel']) .erinnerungen button {
+		border-color: #34494b;
+		background: rgb(255 255 255 / 0.04);
+		box-shadow: none;
+	}
+	:global(:root[data-modus='dunkel']) .erinnerungen button:hover {
+		background: rgb(255 255 255 / 0.08);
+		border-color: #5a7375;
+	}
+	:global(:root[data-modus='dunkel']) .erinnerungen button > :global(svg) {
+		color: #c9a96a;
+	}
+	:global(:root[data-modus='dunkel']) .jahre button {
+		border-color: rgb(255 255 255 / 0.12);
+		background: rgb(255 255 255 / 0.05);
+	}
+	:global(:root[data-modus='dunkel']) .jahre button:hover,
+	:global(:root[data-modus='dunkel']) .jahre button[aria-pressed='true'] {
+		background: #2b3f42;
+	}
+	:global(:root[data-modus='dunkel']) .mehr-jahre {
+		--klapp-feld: rgb(255 255 255 / 0.05);
+		--klapp-rand: rgb(255 255 255 / 0.12);
+		--klapp-liste: #24373a;
+	}
+	:global(:root[data-modus='dunkel']) .motto {
+		border-left-color: #b8963f;
+	}
+	:global(:root[data-modus='dunkel']) .motto p {
+		color: #d5dfde;
+	}
+	:global(:root[data-modus='dunkel']) button.platz:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+	:global(:root[data-modus='dunkel']) .platz.gewaehlt {
+		background: rgb(255 255 255 / 0.1);
+		border-color: #5fc4cb;
+	}
+	:global(:root[data-modus='dunkel']) .naht {
+		border-color: #8a6e45;
+	}
+	:global(:root[data-modus='dunkel']) .frei {
+		color: #93a5a6;
+	}
+	:global(:root[data-modus='dunkel']) .frei .datum {
+		border-color: #4d6163;
+		color: #a8babb;
+	}
+	:global(:root[data-modus='dunkel']) .zettel {
+		background: rgb(255 255 255 / 0.05);
+	}
+	:global(:root[data-modus='dunkel']) .zettel :global(svg) {
+		color: #e0b860;
+	}
+	:global(:root[data-modus='dunkel']) .umblaettern {
+		border-top-color: #3c5254;
+	}
+	:global(:root[data-modus='dunkel']) .umblaettern button:hover:not(:disabled) {
+		background: rgb(95 196 203 / 0.12);
+	}
+	:global(:root[data-modus='dunkel']) .punkte span {
+		background: #3c5254;
+	}
+	:global(:root[data-modus='dunkel']) .punkte span.an {
+		background: #5fc4cb;
+	}
+	:global(:root[data-modus='dunkel']) .vorgezeichnet svg,
+	:global(:root[data-modus='dunkel']) .skizze {
+		stroke: #8ea3a4;
 	}
 </style>

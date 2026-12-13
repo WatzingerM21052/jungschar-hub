@@ -385,100 +385,17 @@ for (const [id, e] of Object.entries(THEMES)) {
 }
 
 /*
- * Helle Inseln (`.papier-hell`, bis 12.12. `.papier-hell`): nur noch der
- * Abenteuer-Pass, der seine Stile mit eigenen Papier- und Tintenfarben malt;
- * bis er eigene Nachtfassungen hat, bleibt sein Papier hell. Holt dort die
- * hellen Werte des Themes zurück, damit die Schrift darauf dunkel bleibt. Werte wie in tokens.css
- * und themes.css (am Browser abgelesen, 7.12.).
+ * Leerer Abzeichen-Platz („noch frei“, 13.12.): Das Bild ist eine helle
+ * Scheibe; nachts wird es zur dunklen Scheibe mit hellem Strichrand, in
+ * allen Pass-Stilen und auch dort, wo ein unbekanntes Motiv darauf zurückfällt.
+ * (Ersetzt die hellen Papier-Inseln `.papier-hell`, seit der Pass eigene
+ * Nachtfassungen hat.)
  */
-const LICHT = {
-	wald: ['#f3f7f6', '#ffffff', '#15282a', '#4e6567', '#007883', '#d3ecee', '#0b4a50', '#0b4a50', '#d5e3e2', '#e6f4f5', '#f1e7d2', '#6e5226'],
-	klar: ['#f3f7f6', '#ffffff', '#15282a', '#4e6567', '#007883', '#d3ecee', '#0b4a50', '#0b4a50', '#d5e3e2', '#e6f4f5', '#f1e7d2', '#6e5226'],
-	bento: ['#eef3f1', '#ffffff', '#15282a', '#4e6567', '#007883', '#d3ecee', '#0b4a50', '#15282a', '#d5e3e2', '#e6f4f5', '#f1e7d2', '#6e5226'],
-	kirchenjahr: ['#fbfcfc', '#ffffff', '#15282a', '#4e6567', '#2f6b3a', '#e3efe4', '#1f4a28', '#1f4a28', '#d5e3e2', '#f1f7f1', '#f1e7d2', '#6e5226'],
-	abenteuer: ['#f2ead6', '#fffaf0', '#2b2417', '#5a503e', '#2e5e4e', '#dcebe3', '#2b3a2f', '#2b3a2f', '#e0d2b2', '#f4eedf', '#f6dfc9', '#8a3b12'],
-	zelt: ['#eef1e6', '#fdfdf8', '#1d2a17', '#4c5a42', '#2f5d2a', '#dfe9d3', '#23361f', '#23361f', '#d4dbc4', '#eef3e6', '#fbe3d3', '#8a3410'],
-	alm: ['#f1f5f9', '#ffffff', '#132235', '#4a5b70', '#1d4e89', '#dce8f6', '#12304f', '#12304f', '#d6dfe9', '#e8f0f9', '#e2efdc', '#2c5a29'],
-	hofkirchen: ['#f6f5f2', '#ffffff', '#1f1d1a', '#5a5650', '#a32a26', '#f7e3e1', '#7d1f1c', '#1f4a2a', '#e2ded6', '#eef5ef', '#e5f0e6', '#255b31'],
-	wiese: ['#fff8ec', '#ffffff', '#2a1b3d', '#5f4f70', '#c0265f', '#fde1ec', '#8c1a45', '#3a1f5c', '#f0e2cc', '#f6eefe', '#fff1b8', '#6b4e00']
-};
-const LICHT_ZEIT = {
-	violett: ['#5b3a8a', '#ece6f4', '#3f2766', '#f6f2fa'],
-	gold: ['#7a5a0c', '#f5ecd2', '#4a3500', '#fbf7ea'],
-	rot: ['#a32a26', '#f8e4e2', '#6e1a17', '#fcf2f1']
-};
-/* Papier im Dunkeln etwas gedämpft (wie im Mondlicht), damit es nicht grell leuchtet. */
-const DAEMPFUNG = 0.95;
-const gedaempft = (c) => {
-	const [L, C, H] = ton(c);
-	return hex(L * DAEMPFUNG, C, H);
-};
-const licht = (w) => {
-	const [grund, fl, text, leise, akzent, hellA, dunkelA, stark, linie, zart, zweitF, zweitT] = w;
-	const [g, f, l, z, zf] = [grund, fl, linie, zart, zweitF].map(gedaempft);
-	return lichtWerte([g, f, text, leise, akzent, hellA, dunkelA, stark, l, z, zf, zweitT]);
-};
-const lichtWerte = ([grund, fl, text, leise, akzent, hellA, dunkelA, stark, linie, zart, zweitF, zweitT]) => ({
-	'--hintergrund': grund,
-	'--flaeche': fl,
-	'--text': text,
-	'--text-leise': leise,
-	'--text-stark': stark,
-	'--akzent': akzent,
-	'--akzent-hell': hellA,
-	'--akzent-dunkel': dunkelA,
-	'--akzent-text': '#ffffff',
-	'--farbe-linie': linie,
-	'--karte-rand': linie,
-	'--flaeche-zart': zart,
-	'--zweit-flaeche': zweitF,
-	'--zweit-text': zweitT,
-	'--farbe-grund': grund,
-	'--farbe-flaeche': fl,
-	'--farbe-tinte': text,
-	'--farbe-text-2': leise,
-	'--farbe-petrol-100': hellA,
-	'--farbe-ocker-hell': zweitF
-});
 css += `
-/* Helle Inseln (.papier-hell): der Pass bis zu seiner Nachtfassung. */
-:root[data-modus='dunkel'] .papier-hell {
-	--hinweis-flaeche: #fcefc7;
-	--hinweis-text: #6e4a00;
-	--warnung: #b42318;
-	--warnung-flaeche: #fdecea;
-	--erfolg: #2e6b32;
-	--erfolg-flaeche: #e7f3e7;
-	--farbe-ocker-dunkel: #6e5226;
-	--farbe-wappen-rot: #b8312f;
-	--liturgie-rot: #a32a26;
-	/* Papier ist leicht gedämpft: Goldbraun eine Spur dunkler, damit es 4,5:1 hält. */
-	--goldbraun: #77592a;
-	color-scheme: light;
-	color: var(--text);
+:root[data-modus='dunkel'] img[src$='abzeichen/frei.svg'] {
+	filter: invert(0.86) hue-rotate(180deg) saturate(0.7) !important;
 }
 `;
-for (const [id, w] of Object.entries(LICHT)) {
-	const p = licht(w);
-	for (const [a, b, min] of [
-		['--text', '--flaeche', 7],
-		['--text-leise', '--flaeche', 4.5],
-		['--text-leise', '--hintergrund', 4.5],
-		['--akzent', '--flaeche', 4.5],
-		['--zweit-text', '--zweit-flaeche', 4.5]
-	]) {
-		const k = kontrast(p[a], p[b]);
-		if (k < min) fehler.push(`${id} (Papier): ${a} auf ${b} ${k.toFixed(2)} < ${min}`);
-	}
-	css += `:root[data-modus='dunkel'][data-theme='${id}'] .papier-hell {\n${zeilen(p)}\n}\n`;
-}
-for (const [name, [a, h, d, z]] of Object.entries(LICHT_ZEIT)) {
-	const zeiten = KIRCHENZEITEN[name].zeiten.map((x) => `[data-kirchenzeit='${x}']`);
-	const sel = zeiten
-		.map((x) => `:root[data-modus='dunkel']${x}[data-theme='kirchenjahr'] .papier-hell`)
-		.join(',\n');
-	css += `${sel} {\n${zeilen({ '--akzent': a, '--akzent-hell': h, '--akzent-dunkel': d, '--text-stark': d, '--flaeche-zart': z, '--farbe-petrol-100': h })}\n}\n`;
-}
 
 if (fehler.length) {
 	console.error(fehler.join('\n'));

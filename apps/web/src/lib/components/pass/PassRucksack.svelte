@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
@@ -62,9 +63,16 @@
 		{ grund: '#f6e2b8', tinte: '#5a3a10' },
 		{ grund: '#e9efdc', tinte: '#2f5a2a' }
 	];
+	/* Nachts dieselben Bänder dunkel gewebt mit heller Schrift (13.12.). */
+	const BAND_NACHT = [
+		{ grund: '#3a3026', tinte: '#f0b8ae' },
+		{ grund: '#24373a', tinte: '#9fdadd' },
+		{ grund: '#3b3221', tinte: '#ecd29a' },
+		{ grund: '#2b3826', tinte: '#b9dca8' }
+	];
 </script>
 
-<section class="rucksack-szene papier-hell" aria-labelledby={titelId}>
+<section class="rucksack-szene" aria-labelledby={titelId}>
 	<div class="lager">
 		<div class="brett">
 			<div class="leiste">
@@ -111,7 +119,7 @@
 						{#key w.index}
 							<ul class="flecken">
 								{#each w.blatt.abzeichen as a, i (a.id)}
-									{@const b = BAND[i % BAND.length]}
+									{@const b = (dunkel() ? BAND_NACHT : BAND)[i % BAND.length]}
 									<li>
 										<button type="button" class="fleck" onclick={() => w.waehle(a.id)}>
 											<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
@@ -754,5 +762,56 @@
 		.bild {
 			animation: none;
 		}
+	}
+
+	/* Nachtfassung (13.12.): Stoff und Leder im Mondlicht, Schild dunkel mit heller Schrift. */
+	:global(:root[data-modus='dunkel']) .rucksack-szene {
+		--stoff: #3d5233;
+		--stoff-dunkel: #2e3e27;
+		--klappe: #2a3a23;
+		--leder: #6a4524;
+		--leder-dunkel: #47290f;
+		--garn: #c9bd98;
+		--metall: #8f9399;
+	}
+	:global(:root[data-modus='dunkel']) .traeger {
+		background: linear-gradient(90deg, #212d1b, #304026 50%, #212d1b);
+	}
+	:global(:root[data-modus='dunkel']) .flasche {
+		background: linear-gradient(90deg, #3f6474, #5f8796 40%, #355866);
+	}
+	:global(:root[data-modus='dunkel']) .schild {
+		background: #2a3229;
+		color: #efe3c6;
+		outline-color: rgb(232 160 150 / 0.4);
+	}
+	:global(:root[data-modus='dunkel']) h2 {
+		color: #e8a39a;
+	}
+	:global(:root[data-modus='dunkel']) .unter {
+		color: #d6b985;
+	}
+	:global(:root[data-modus='dunkel']) .anhaenger {
+		color: #fbefd8;
+	}
+	:global(:root[data-modus='dunkel']) .matte {
+		background:
+			radial-gradient(
+				ellipse 14px 26px at 12px 50%,
+				#7d3c1f 0 60%,
+				#632c15 61% 70%,
+				transparent 71%
+			),
+			repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 14px),
+			linear-gradient(#8a5030, #7a3f20 60%, #683518);
+	}
+
+	/* Nachts: Blätterleiste dunkel wie die Filterleiste (13.12.). */
+	:global(:root[data-modus='dunkel']) .fuss {
+		background: rgb(8 24 34 / 0.72);
+		color: #eef4f3;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.12),
+			0 8px 24px -12px rgb(0 0 0 / 0.5);
 	}
 </style>

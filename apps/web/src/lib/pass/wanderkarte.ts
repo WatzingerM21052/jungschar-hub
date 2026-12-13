@@ -187,9 +187,10 @@ export function wegX(y: number, breite: number): number {
 		const w = (t / 3) * 2 * Math.PI + 0.5;
 		return breite / 2 + amp * (Math.sin(w) + 0.14 * Math.sin(2.3 * w + 1.3));
 	}
-	const amp = Math.min(220, breite * 0.15);
+	// User 13.12.: „eine Spur breiter“, mehr Schwung, aber nicht über die ganze Fläche.
+	const amp = Math.min(280, breite * 0.19);
 	const w = (t / 3.4) * 2 * Math.PI + 0.5;
-	const mitte = breite / 2 + Math.min(120, breite * 0.07) * Math.sin(t / 7 + 1);
+	const mitte = breite / 2 + Math.min(140, breite * 0.08) * Math.sin(t / 7 + 1);
 	return mitte + amp * (Math.sin(w) + 0.22 * Math.sin(2.6 * w + 2));
 }
 
@@ -246,7 +247,7 @@ export function wanderkarte(
 	const X = (y: number) => wegX(y, B);
 	const steigung = (y: number) => (X(y + 1) - X(y - 1)) / 2;
 	const [sj, sm] = teile(seit);
-	const [hj, hm] = teile(heute);
+	const [hj, hm] = teile(heute < seit ? seit : heute);
 	const monate = Math.max(1, (hj - sj) * 12 + (hm - sm) + 1);
 	const schmal = B < SCHMAL;
 	const monatIndex = (iso: string) => {
@@ -319,8 +320,15 @@ export function wanderkarte(
 	}
 	function stationenLegen() {
 		stationen.length = 0;
-		const kollidiert = (x: number, y: number) =>
-			stationen.some((st) => Math.abs(st.x - x) < 116 && Math.abs(st.y - y) < ABSTAND);
+		// Stationen liegen von oben nach unten: nur die letzten in Reichweite prüfen (auch bei Tausenden schnell).
+		const kollidiert = (x: number, y: number) => {
+			for (let k = stationen.length - 1; k >= 0; k--) {
+				const st = stationen[k];
+				if (y - st.y >= ABSTAND) return false;
+				if (Math.abs(st.x - x) < 116 && Math.abs(st.y - y) < ABSTAND) return true;
+			}
+			return false;
+		};
 		let letztes = OBEN - ABSTAND;
 		for (const a of sortiert) {
 			let y = Math.max(yVon(a.datum), letztes + (schmal ? ABSTAND : ABSTAND * 0.45));
@@ -402,8 +410,22 @@ export function wanderkarte(
 	boden.push({ anteil: 1, jahreszeit: jzVonMonat(monate - 1) });
 
 	const r = zufall(saat);
+	/* Stationen in der Nähe von y (sortiert nach Höhe, binäre Suche): Deko-Prüfungen bleiben schnell. */
+	const nahe = (y: number, r: number): Station[] => {
+		let lo = 0;
+		let hi = stationen.length;
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1;
+			if (stationen[mid].y < y - r) lo = mid + 1;
+			else hi = mid;
+		}
+		const treffer: Station[] = [];
+		for (let k = lo; k < stationen.length && stationen[k].y <= y + r; k++)
+			treffer.push(stationen[k]);
+		return treffer;
+	};
 	const nahStation = (y: number, abstand: number) =>
-		stationen.some((s) => Math.abs(s.y - y) < abstand);
+		nahe(y, abstand).some((s) => Math.abs(s.y - y) < abstand);
 
 	// Bäche im April und Oktober, mit Holzbrücke dort, wo der Weg sie quert.
 	const baeche: Bach[] = [];
@@ -466,11 +488,11 @@ export function wanderkarte(
 				x - breit / 2 > 6 &&
 				x + breit / 2 < B - 6 &&
 				!amBach(x, yy, 24) &&
-				stationen.every(
+				nahe(yy, 90).every(
 					(st) => Math.abs(st.x - x) > 58 + breit / 2 || st.y - yy > 50 || yy - st.y > 86
 				) &&
 				// Auch nicht auf dem Trampelpfad zu einem Abzeichen neben dem Weg.
-				stationen.every(
+				nahe(yy, 45).every(
 					(st) =>
 						!st.abzweig ||
 						Math.abs(st.y - yy) > 40 ||
@@ -526,9 +548,9 @@ export function wanderkarte(
 	const frei = (x: number, y: number, abstand: number) =>
 		Math.abs(x - X(y)) > abstand &&
 		!amBach(x, y, 20) &&
-		stationen.every((s) => Math.hypot(s.x - x, s.y - y) > 66) &&
+		nahe(y, 70).every((s) => Math.hypot(s.x - x, s.y - y) > 66) &&
 		monatssteine.every((m) => Math.abs(m.x - x) > m.breit / 2 + 14 || Math.abs(m.y - y) > 34) &&
-		stationen.every(
+		nahe(y, 30).every(
 			(st) =>
 				!st.abzweig ||
 				Math.abs(st.y - y) > 26 ||

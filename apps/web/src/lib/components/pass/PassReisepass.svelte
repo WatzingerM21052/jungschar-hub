@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
@@ -67,6 +68,8 @@
 
 	/* Stempel: Form, Tinte und Lage hängen fest am Abzeichen (gleiche Seite, gleiches Bild). */
 	const TINTEN = ['#1f4e9c', '#b0302b', '#2f6b3a', '#5b3a8e', '#0b6a72'];
+	/* Nachts dieselben Tinten hell auf dunklem Papier (gleiche Reihenfolge). */
+	const TINTEN_NACHT = ['#9db8f0', '#ee9590', '#8fc79a', '#bba3e6', '#79ccd3'];
 	const FORMEN = ['rund', 'eckig', 'oval', 'achteck'] as const;
 	function zahl(text: string) {
 		let h = 2166136261;
@@ -76,7 +79,7 @@
 	function stempel(a: PassAbzeichen, i: number) {
 		const h = zahl(a.id + a.datum);
 		return {
-			tinte: TINTEN[h % TINTEN.length],
+			tinte: (dunkel() ? TINTEN_NACHT : TINTEN)[h % TINTEN.length],
 			form: FORMEN[(h >>> 3) % FORMEN.length],
 			drehung: ((h >>> 6) % 23) - 11,
 			x: ((h >>> 11) % 17) - 8,
@@ -86,7 +89,7 @@
 	}
 </script>
 
-<section class="reisepass papier-hell" aria-labelledby={titelId}>
+<section class="reisepass" aria-labelledby={titelId}>
 	<div class="lager">
 		<div class="brett">
 			<div class="leiste">
@@ -665,5 +668,48 @@
 		.lager {
 			padding-bottom: 200px;
 		}
+	}
+
+	/* Nachtfassung (13.12.): dunkles Papier, helle Schrift; Deckel bleibt weinrot. */
+	:global(:root[data-modus='dunkel']) .reisepass {
+		--tinte-text: #e4e9ef;
+		--leise: #a7b1bd;
+		--papier: #1f2833;
+	}
+	:global(:root[data-modus='dunkel']) h2 {
+		color: #e8a3ab;
+	}
+	:global(:root[data-modus='dunkel']) .land {
+		color: #79ccd3;
+	}
+	:global(:root[data-modus='dunkel']) .bild {
+		background:
+			radial-gradient(
+				circle at 50% 36%,
+				color-mix(in srgb, var(--kind) 35%, #1f2833) 0 20%,
+				transparent 21%
+			),
+			linear-gradient(#2b3642, #232c37);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+	}
+	:global(:root[data-modus='dunkel']) .unterschrift {
+		color: #9db8f0;
+		border-bottom-color: rgb(228 233 239 / 0.25);
+	}
+	:global(:root[data-modus='dunkel']) .mrz {
+		color: #b9c2cd;
+	}
+	:global(:root[data-modus='dunkel']) header {
+		border-bottom-color: rgb(228 233 239 / 0.14);
+	}
+	:global(:root[data-modus='dunkel']) .platz {
+		border-color: rgb(228 233 239 / 0.25);
+	}
+	:global(:root[data-modus='dunkel']) .fuss {
+		background: rgb(8 24 34 / 0.72);
+		color: #eef4f3;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.12),
+			0 8px 24px -12px rgb(0 0 0 / 0.5);
 	}
 </style>

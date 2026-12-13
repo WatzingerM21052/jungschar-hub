@@ -157,4 +157,22 @@
 	.dunkel .wo {
 		color: #f1e7d2;
 	}
+
+	/* Nachts auch auf hellem Grund die helle Schrift (Leiste ist dann dunkel). */
+	:global(:root[data-modus='dunkel']) .hell button {
+		color: #c9d6d5;
+	}
+	:global(:root[data-modus='dunkel']) .hell button:hover:not(:disabled) {
+		background: rgb(95 196 203 / 0.14);
+		color: #eef4f3;
+	}
+	:global(:root[data-modus='dunkel']) .hell .punkte span {
+		background: #3c5254;
+	}
+	:global(:root[data-modus='dunkel']) .hell .punkte span.an {
+		background: #5fc4cb;
+	}
+	:global(:root[data-modus='dunkel']) .hell .wo {
+		color: #c9d6d5;
+	}
 </style>

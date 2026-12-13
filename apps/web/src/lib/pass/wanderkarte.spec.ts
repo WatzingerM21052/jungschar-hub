@@ -92,14 +92,14 @@ describe('wanderkarte', () => {
 		expect(zeitmarkeBei(karte, 0).titel).toBe('Herbst 2026');
 	});
 
-	it('am PC flacher, der Weg schwingt mäßig um die Mitte (User 30.11.)', () => {
+	it('am PC flacher, der Weg schwingt um die Mitte, eine Spur breiter (User 30.11./13.12.)', () => {
 		const breit = wanderkarte('2025-09-20', '2026-11-29', abzeichen, 'k-lena', 1600);
 		const xs = Array.from({ length: 120 }, (_, i) => wegX(150 + i * 20, 1600));
 		expect(breit.monat).toBeLessThan(karte.monat);
-		// Nicht mehr über die ganze Breite: höchstens etwa 2 × 270 px Ausschlag um die Mitte.
-		expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(760);
+		// Nicht über die ganze Breite: höchstens etwa 2 × 340 px Ausschlag um die Mitte.
+		expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(960);
 		expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(300);
-		expect(xs.every((x) => x > 300 && x < 1300)).toBe(true);
+		expect(xs.every((x) => x > 250 && x < 1350)).toBe(true);
 	});
 
 	it('legt Brücken dorthin, wo der Weg einen Bach quert', () => {
@@ -192,5 +192,19 @@ describe('wanderkarte', () => {
 			expect(k.weg.length).toBeLessThan(20_000);
 			expect(k.stationen).toHaveLength(8);
 		}
+	});
+
+	/* User 13.12.: mit Tausenden Abzeichen ruckelte es (Prüfungen liefen über alle Stationen). */
+	it('bleibt auch mit vielen Abzeichen schnell und legt jedes einzeln', () => {
+		const viele = Array.from({ length: 400 }, (_, i) => {
+			const d = new Date(Date.UTC(2025, 8, 1 + i));
+			return { id: `v${i}`, datum: d.toISOString().slice(0, 10) };
+		});
+		const t = performance.now();
+		const k = wanderkarte('2025-09-01', '2026-10-05', viele, 'k-viel', 1400);
+		expect(performance.now() - t).toBeLessThan(1500);
+		expect(k.stationen).toHaveLength(400);
+		const ys = k.stationen.map((s) => s.y);
+		expect(ys).toEqual([...ys].sort((a, b) => a - b));
 	});
 });

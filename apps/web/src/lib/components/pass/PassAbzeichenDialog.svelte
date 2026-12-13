@@ -85,7 +85,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="abz-dialog papier-hell"
+	class="abz-dialog"
 	aria-labelledby="abz-titel-{uid}"
 	onclose={onschliessen}
 	onclick={(e) => {
@@ -529,5 +529,65 @@
 		.strahlen {
 			animation: none;
 		}
+	}
+
+	/*
+	 * Nachtfassung (13.12.): Erinnerungskarte als Nachtpapier, die Szene oben
+	 * im Mondlicht, das Abzeichen selbst bleibt in seinen Farben.
+	 */
+	:global(:root[data-modus='dunkel']) .abz-dialog {
+		color: #e6eeed;
+	}
+	:global(:root[data-modus='dunkel']) .karte,
+	:global(:root[data-modus='dunkel']) .inhalt,
+	:global(:root[data-modus='dunkel']) footer {
+		background: #1d2829;
+	}
+	:global(:root[data-modus='dunkel']) .inhalt {
+		background:
+			radial-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 6px 6px,
+			#1d2829;
+	}
+	:global(:root[data-modus='dunkel']) .szene {
+		filter: brightness(0.62) saturate(0.8);
+	}
+	:global(:root[data-modus='dunkel']) .marke,
+	:global(:root[data-modus='dunkel']) .fakten dt {
+		color: #d8c39a;
+	}
+	:global(:root[data-modus='dunkel']) h2 {
+		color: #bfe6e8;
+	}
+	:global(:root[data-modus='dunkel']) .stempel {
+		border-color: #9db4e8;
+		color: #9db4e8;
+	}
+	:global(:root[data-modus='dunkel']) .erinnerung {
+		background: color-mix(in srgb, var(--akzent) 16%, #1d2829);
+		color: #e6eeed;
+	}
+	:global(:root[data-modus='dunkel']) .beschreibung {
+		color: #c9d6d6;
+	}
+	:global(:root[data-modus='dunkel']) .fakten div {
+		border-color: #34433f;
+		background: #243031;
+	}
+	:global(:root[data-modus='dunkel']) footer {
+		border-top-color: #3a4a47;
+	}
+	:global(:root[data-modus='dunkel']) footer button {
+		color: #9fdde2;
+	}
+	:global(:root[data-modus='dunkel']) footer button:hover:not(:disabled) {
+		background: rgb(159 221 226 / 0.1);
+	}
+	:global(:root[data-modus='dunkel']) .zu,
+	:global(:root[data-modus='dunkel']) .zeit-chip {
+		background: rgb(20 30 32 / 0.82);
+		color: #e6eeed;
+	}
+	:global(:root[data-modus='dunkel']) .zu:hover {
+		background: #142022;
 	}
 </style>
