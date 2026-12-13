@@ -895,10 +895,8 @@ export function anmeldelisteMitApp(
 	aktion: { id: string; plaetze: number },
 	start: readonly Anmeldung[]
 ): Anmeldung[] {
-	const ab = new Set(
-		demo.aktionAbmeldungen.filter((a) => a.aktionId === aktion.id).map((a) => a.kindId)
-	);
-	const liste = start.filter((a) => !a.kindId || !ab.has(a.kindId));
+	const ab = demo.aktionAbmeldungen.filter((a) => a.aktionId === aktion.id).map((a) => a.kindId);
+	const liste = start.filter((a) => !a.kindId || !ab.includes(a.kindId));
 	for (const a of demo.aktionAnmeldungen.filter((x) => x.aktionId === aktion.id)) {
 		const kind = demo.kinder.find((k) => k.id === a.kindId);
 		if (!kind || liste.some((l) => l.kindId === kind.id)) continue;
