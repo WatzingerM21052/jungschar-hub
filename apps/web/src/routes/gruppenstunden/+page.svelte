@@ -275,7 +275,11 @@
 		border-radius: var(--radius-gross);
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		overflow: hidden;
+	}
+	/* Kein overflow: hidden (User 13.12.): sonst schneidet die Karte das ⋯-Menü ab.
+	   Die offene Karte liegt über den Nachbarn, damit das Menü darüber aufklappt. */
+	.karte:focus-within {
+		z-index: 2;
 	}
 	.karte[data-art='basteln'] {
 		--ton: var(--zweit-text);
@@ -291,6 +295,7 @@
 		gap: var(--abstand-2);
 		margin: 0 calc(-1 * var(--abstand-4));
 		padding: var(--abstand-2) var(--abstand-4);
+		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		background: var(--ton-flaeche);
 		color: var(--ton);
 		font-size: var(--text-etikett);
