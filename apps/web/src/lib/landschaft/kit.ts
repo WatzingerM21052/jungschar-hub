@@ -24,8 +24,58 @@ export function mische(a: string, b: string, t: number): string {
 		.join('')}`;
 }
 function kanaele(hex: string): [number, number, number] {
-	const h = hex.replace('#', '');
+	let h = hex.replace('#', '');
+	if (h.length === 3) h = [...h].map((z) => z + z).join('');
 	return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+/** Tiefes Nachtblau, das jede Nachtfarbe leicht tönt. */
+export const NACHTBLAU = '#0e1c33';
+
+/**
+ * Nachtfassung einer Tagfarbe (12.12.): dunkler bei gleichem Farbton und
+ * gedämpfter Sättigung (HSL, `satt`), dazu ein Hauch Nachtblau. Grün bleibt also tiefes
+ * Grün, Creme wird warmes Dunkelbraun, nichts wird grau (anders als reines
+ * Mischen mit Blau, das helle Farben vergraut).
+ */
+export function nachtTon(hex: string, hell = 0.42, blau = 0.18, satt = 0.85): string {
+	const [r, g, b] = kanaele(hex).map((k) => k / 255);
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	const d = max - min;
+	const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+	let h = 0;
+	if (d) {
+		if (max === r) h = ((g - b) / d) % 6;
+		else if (max === g) h = (b - r) / d + 2;
+		else h = (r - g) / d + 4;
+	}
+	h *= 60;
+	const l2 = l * hell;
+	const c = (1 - Math.abs(2 * l2 - 1)) * Math.min(1, s * satt);
+	const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+	const m = l2 - c / 2;
+	const [r1, g1, b1] =
+		h < 60
+			? [c, x, 0]
+			: h < 120
+				? [x, c, 0]
+				: h < 180
+					? [0, c, x]
+					: h < 240
+						? [0, x, c]
+						: h < 300
+							? [x, 0, c]
+							: [c, 0, x];
+	const dunkel = `#${[r1, g1, b1]
+		.map((k) =>
+			Math.round(Math.min(1, Math.max(0, k + m)) * 255)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
+	return mische(dunkel, NACHTBLAU, blau);
 }
 
 /** Fester Zufall (Mulberry32): gleiche Saat, gleiche Folge. */

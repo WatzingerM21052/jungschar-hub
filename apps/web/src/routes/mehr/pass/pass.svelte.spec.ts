@@ -53,11 +53,11 @@ describe('Abenteuer-Pass-Seite', () => {
 		await expect.element(wege.getByRole('combobox', { name: /Abzeichen suchen/ })).toBeVisible();
 	});
 
-	it('Wanderkarte: Suche und Filter wie bei den anderen Ansichten, je Jahr eine Karte', async () => {
+	it('Wanderkarte: ein langer Weg mit Wegweiser und Suche (User 13.12.)', async () => {
 		passAnsichtSetzen('karte');
 		await zeigen();
 		await expect.element(page.getByRole('heading', { name: 'Lenas Wanderkarte' })).toBeVisible();
-		const wege = page.getByRole('navigation', { name: /Im Pass von Lenas/ });
+		const wege = page.getByRole('navigation', { name: /Wegweiser durch Lenas Jahre/ });
 		await expect.element(wege.getByRole('combobox', { name: /Abzeichen suchen/ })).toBeVisible();
 		expect(localStorage.getItem(PASS_SCHLUESSEL)).toBe('karte');
 		// Das Neueste steht oben, der Anfang unten.

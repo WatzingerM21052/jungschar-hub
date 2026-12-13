@@ -754,4 +754,13 @@
 			animation: none;
 		}
 	}
+
+	/* Nachts: Blätterleiste dunkel wie die Filterleiste (13.12.). */
+	:global(:root[data-modus='dunkel']) .fuss {
+		background: rgb(8 24 34 / 0.72);
+		color: #eef4f3;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.12),
+			0 8px 24px -12px rgb(0 0 0 / 0.5);
+	}
 </style>

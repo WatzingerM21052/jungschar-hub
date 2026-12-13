@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Spiel } from '#lib/demo/spiele.ts';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
+	import { nachtTon } from '#lib/landschaft/kit.ts';
 
 	/*
 	 * Stimmungsbild je Spiel (Entwurfsrunde 30.11., Variante A): aus den Daten
@@ -13,6 +15,10 @@
 	 * `breit` (Kopf der Detailseite, randlos): größerer Ausschnitt, damit die
 	 * Dinge in natürlicher Größe bleiben. Hügel, Wimpel und Himmel laufen
 	 * seitlich weiter, Sterne, Laternen und Bäume verteilen sich auf die Breite.
+	 *
+	 * Nacht (12.12., im Dunkeln): draußen Nachthimmel mit Sternen und Mond,
+	 * drinnen ein abendlicher Raum mit Nacht im Fenster; jede Farbe mit tiefem
+	 * dunkler bei gleichem Farbton (`nachtTon`, farbig, nicht grau). „Abends“ ist schon Nacht.
 	 */
 	let {
 		spiel,
@@ -27,6 +33,10 @@
 		x = Math.imul(x ^ (x >>> 13), 3266489909);
 		return (x ^ (x >>> 16)) >>> 0;
 	}
+	const nacht = $derived(dunkel());
+	/** Tagfarbe oder ihre Nachtfassung (drinnen heller, dort brennt Licht). */
+	const f = (farbe: string, drinnen?: number) =>
+		nacht ? (drinnen ? nachtTon(farbe, 0.5, 0.15, 0.5) : nachtTon(farbe)) : farbe;
 	const v = (n: number, m: number) => wert(`${spiel.id}:${n}`) % m;
 	const art = $derived(spiel.abends ? 'abends' : spiel.ort === 'drinnen' ? 'drinnen' : 'draussen');
 
@@ -78,68 +88,95 @@
 
 <svg class="spielbild" viewBox={ansicht} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 	{#if art === 'drinnen'}
-		<rect x="-480" y="-100" width="1300" height="500" fill={wand} />
-		<rect x="-480" y="106" width="1300" height="300" fill="#d2b27b" />
-		<path d="M-480 116h1300M-480 128h1300M-480 142h1300M-480 158h1300" stroke="#c19f68" />
-		<rect x={fensterX} y="36" width="64" height="52" rx="4" fill="#fff" />
-		<rect x={fensterX + 5} y="41" width="54" height="42" fill="#cfe6ee" />
-		<path d="M{fensterX + 5} 70 q14 -12 27 -2 t27 -4 V83 H{fensterX + 5}z" fill="#a9cfb1" />
-		<path d="M{fensterX + 32} 41 v42 M{fensterX + 5} 62 h54" stroke="#fff" stroke-width="3" />
+		<rect x="-480" y="-100" width="1300" height="500" fill={f(wand, 1)} />
+		<rect x="-480" y="106" width="1300" height="300" fill={f('#d2b27b', 1)} />
+		<path d="M-480 116h1300M-480 128h1300M-480 142h1300M-480 158h1300" stroke={f('#c19f68', 1)} />
+		<rect x={fensterX} y="36" width="64" height="52" rx="4" fill={f('#fff', 1)} />
+		<rect x={fensterX + 5} y="41" width="54" height="42" fill={nacht ? '#1f3152' : '#cfe6ee'} />
+		<path d="M{fensterX + 5} 70 q14 -12 27 -2 t27 -4 V83 H{fensterX + 5}z" fill={f('#a9cfb1', 1)} />
+		<path
+			d="M{fensterX + 32} 41 v42 M{fensterX + 5} 62 h54"
+			stroke={f('#fff', 1)}
+			stroke-width="3"
+		/>
 		{#if breit}
 			<!-- Zweites Fenster und eine Pinnwand, damit der breite Raum nicht leer wirkt. -->
-			<rect x={fensterX + 260} y="36" width="64" height="52" rx="4" fill="#fff" />
-			<rect x={fensterX + 265} y="41" width="54" height="42" fill="#cfe6ee" />
-			<path d="M{fensterX + 292} 41 v42 M{fensterX + 265} 62 h54" stroke="#fff" stroke-width="3" />
-			<rect x="-150" y="44" width="70" height="46" rx="3" fill="#c99d64" />
-			<rect x="-142" y="50" width="20" height="16" fill="#fff" />
-			<rect x="-116" y="54" width="18" height="22" fill="#fdc638" />
-			<rect x="-94" y="50" width="8" height="8" fill="#b8312f" />
+			<rect x={fensterX + 260} y="36" width="64" height="52" rx="4" fill={f('#fff', 1)} />
+			<rect x={fensterX + 265} y="41" width="54" height="42" fill={nacht ? '#1f3152' : '#cfe6ee'} />
+			<path
+				d="M{fensterX + 292} 41 v42 M{fensterX + 265} 62 h54"
+				stroke={f('#fff', 1)}
+				stroke-width="3"
+			/>
+			<rect x="-150" y="44" width="70" height="46" rx="3" fill={f('#c99d64', 1)} />
+			<rect x="-142" y="50" width="20" height="16" fill={f('#fff', 1)} />
+			<rect x="-116" y="54" width="18" height="22" fill={f('#fdc638', 1)} />
+			<rect x="-94" y="50" width="8" height="8" fill={f('#b8312f', 1)} />
 		{/if}
-		<path d="M{L} 14 Q{(L + R) / 2} 30 {R} 14" stroke="#8a6a3c" fill="none" />
+		<path d="M{L} 14 Q{(L + R) / 2} 30 {R} 14" stroke={f('#8a6a3c', 1)} fill="none" />
 		{#each { length: wimpelZahl }, i (i)}
-			<path d="M{L + i * 28} {14 + (i % 2) * 2} l14 0 l-7 13z" fill={WIMPEL[(i + v(2, 4)) % 4]} />
+			<path
+				d="M{L + i * 28} {14 + (i % 2) * 2} l14 0 l-7 13z"
+				fill={f(WIMPEL[(i + v(2, 4)) % 4], 1)}
+			/>
 		{/each}
 		{#if ding === 0}
-			<circle cx={230 - v(4, 4) * 20} cy="98" r="11" fill="#b8312f" />
-			<path d="M{219 - v(4, 4) * 20} 98 h22" stroke="#fff" stroke-width="3" />
+			<circle cx={230 - v(4, 4) * 20} cy="98" r="11" fill={f('#b8312f', 1)} />
+			<path d="M{219 - v(4, 4) * 20} 98 h22" stroke={f('#fff', 1)} stroke-width="3" />
 		{:else if ding === 1}
-			<rect x="200" y="74" width="54" height="34" rx="3" fill="#fff" stroke="#d9cdb1" />
+			<rect
+				x="200"
+				y="74"
+				width="54"
+				height="34"
+				rx="3"
+				fill={f('#fff', 1)}
+				stroke={f('#d9cdb1', 1)}
+			/>
 			<path
 				d="M208 84 q10 -8 20 0 t18 0 M208 96 h30"
-				stroke="#019aaa"
+				stroke={f('#019aaa', 1)}
 				stroke-width="2"
 				fill="none"
 			/>
 		{:else if ding === 2}
 			<!-- Tisch mit Spielkarten -->
-			<rect x="190" y="84" width="74" height="6" rx="2" fill="#a17d49" />
-			<rect x="196" y="90" width="4" height="16" fill="#8a6a3c" />
-			<rect x="254" y="90" width="4" height="16" fill="#8a6a3c" />
+			<rect x="190" y="84" width="74" height="6" rx="2" fill={f('#a17d49', 1)} />
+			<rect x="196" y="90" width="4" height="16" fill={f('#8a6a3c', 1)} />
+			<rect x="254" y="90" width="4" height="16" fill={f('#8a6a3c', 1)} />
 			<rect
 				x="206"
 				y="70"
 				width="14"
 				height="20"
 				rx="2"
-				fill="#fff"
-				stroke="#d9cdb1"
+				fill={f('#fff', 1)}
+				stroke={f('#d9cdb1', 1)}
 				transform="rotate(-12 213 80)"
 			/>
-			<rect x="222" y="69" width="14" height="20" rx="2" fill="#fff" stroke="#d9cdb1" />
+			<rect
+				x="222"
+				y="69"
+				width="14"
+				height="20"
+				rx="2"
+				fill={f('#fff', 1)}
+				stroke={f('#d9cdb1', 1)}
+			/>
 			<rect
 				x="238"
 				y="70"
 				width="14"
 				height="20"
 				rx="2"
-				fill="#fff"
-				stroke="#d9cdb1"
+				fill={f('#fff', 1)}
+				stroke={f('#d9cdb1', 1)}
 				transform="rotate(12 245 80)"
 			/>
-			<circle cx="229" cy="79" r="3" fill="#b8312f" />
+			<circle cx="229" cy="79" r="3" fill={f('#b8312f', 1)} />
 		{:else}
 			<!-- Sesselkreis -->
-			<g fill="#a17d49">
+			<g fill={f('#a17d49', 1)}>
 				{#each breit ? [120, 166, 226, 272, 318] : [180, 226] as x (x)}
 					<rect {x} y="86" width="16" height="4" rx="2" />
 					<rect x={x + 2} y="90" width="2" height="16" />
@@ -163,33 +200,44 @@
 			<line x1={l.x} y1={l.y - 5} x2={l.x} y2={l.y - 13} stroke="#2b3550" />
 		{/each}
 	{:else}
-		<rect x="-480" y="-100" width="1300" height="500" fill="#dcecf1" />
-		<circle cx={sonneX} cy="34" r="22" fill="#f8dc8a" opacity="0.3" />
-		<circle cx={sonneX} cy="34" r="14" fill="#f8dc8a" />
-		<path d={kette(82, 14, 0)} fill="#b9d6bf" />
+		<rect x="-480" y="-100" width="1300" height="500" fill={nacht ? '#17264a' : '#dcecf1'} />
+		{#if nacht}
+			{#each sterne as s, i (i)}
+				<circle cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity="0.75" />
+			{/each}
+		{/if}
+		<circle
+			cx={sonneX}
+			cy="34"
+			r="22"
+			fill={nacht ? '#f3efe0' : '#f8dc8a'}
+			opacity={nacht ? 0.12 : 0.3}
+		/>
+		<circle cx={sonneX} cy="34" r={nacht ? 10 : 14} fill={nacht ? '#f3efe0' : '#f8dc8a'} />
+		<path d={kette(82, 14, 0)} fill={f('#b9d6bf')} />
 		{#each baeume as b, i (i)}
 			{#if b.laub}
-				<rect x={b.x - 2} y="86" width="4" height={b.r + 6} fill="#6b5226" />
-				<circle cx={b.x} cy={86 - b.r * 0.3} r={b.r} fill="#5f9a6a" />
+				<rect x={b.x - 2} y="86" width="4" height={b.r + 6} fill={f('#6b5226')} />
+				<circle cx={b.x} cy={86 - b.r * 0.3} r={b.r} fill={f('#5f9a6a')} />
 			{:else}
-				<path d="M{b.x} 72l8 13h-3.5l6 8.5h-21l6 -8.5h-3.5z" fill="#3f6f63" />
-				<rect x={b.x - 1.2} y="93" width="2.4" height="4" fill="#6b5226" />
+				<path d="M{b.x} 72l8 13h-3.5l6 8.5h-21l6 -8.5h-3.5z" fill={f('#3f6f63')} />
+				<rect x={b.x - 1.2} y="93" width="2.4" height="4" fill={f('#6b5226')} />
 			{/if}
 		{/each}
-		<path d={kette(104, 9, 80)} fill="#8fbf98" />
+		<path d={kette(104, 9, 80)} fill={f('#8fbf98')} />
 		{#if spiel.ort === 'beides'}
 			<!-- Drinnen und draußen: rechts die Hauswand mit offener Tür. -->
-			<rect x="250" y="20" width="400" height="300" fill="#f1e7d2" />
-			<rect x="268" y="62" width="34" height="58" rx="3" fill="#d2b27b" />
-			<rect x="272" y="66" width="26" height="54" fill="#fbf5e6" />
+			<rect x="250" y="20" width="400" height="300" fill={f('#f1e7d2')} />
+			<rect x="268" y="62" width="34" height="58" rx="3" fill={f('#d2b27b')} />
+			<rect x="272" y="66" width="26" height="54" fill={f('#fbf5e6')} />
 		{:else if v(5, 2)}
 			<g transform="translate(40 96)">
-				<rect width="22" height="14" rx="2" fill="#a17d49" />
-				<rect width="22" height="4" fill="#fdc638" />
+				<rect width="22" height="14" rx="2" fill={f('#a17d49')} />
+				<rect width="22" height="4" fill={f('#fdc638')} />
 			</g>
 		{:else}
-			<path d="M60 112 l6 -14 l6 14" stroke="#8a6a3c" stroke-width="2" fill="none" />
-			<path d="M66 98 l10 3 l-10 3z" fill="#b8312f" />
+			<path d="M60 112 l6 -14 l6 14" stroke={f('#8a6a3c')} stroke-width="2" fill="none" />
+			<path d="M66 98 l10 3 l-10 3z" fill={f('#b8312f')} />
 		{/if}
 	{/if}
 	<!-- Tageszeit-Ebene (Paket 2): leichter Farbton je nach Uhrzeit. -->
@@ -206,6 +254,10 @@
 		fill: var(--szene-ton);
 		opacity: var(--szene-anteil);
 		mix-blend-mode: multiply;
+	}
+	/* Im Dunkeln malt das Bild seine Nacht selbst, kein Schleier darüber. */
+	:global([data-modus='dunkel']) .ton {
+		opacity: 0;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.schein {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
@@ -13,6 +13,15 @@ import PassTuch from './PassTuch.svelte';
 import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 import { passBewegungSetzen } from '#lib/pass/bewegung.svelte.ts';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 /*
  * Pass-Rework 12.12.: Heft (Standard), Aufnähertuch und Album. Ältestes
@@ -83,14 +92,6 @@ const ANSICHTEN: Ansicht[] = [
 		antippen: true
 	},
 	{
-		name: 'Wanderkarte',
-		komponente: PassWanderkarte,
-		titel: /Jonas’ Wanderkarte/,
-		plaetze: 'button.aufnaeher',
-		proBlatt: 8,
-		antippen: true
-	},
-	{
 		name: 'Reisepass',
 		komponente: PassReisepass,
 		titel: /Jonas’ Reisepass/,
@@ -124,6 +125,16 @@ const ANSICHTEN: Ansicht[] = [
 	}
 ];
 
+/* Die Wanderkarte blättert nicht, sie ist ein langer Weg (User 13.12.): eigene Tests unten. */
+const WANDERKARTE: Ansicht = {
+	name: 'Wanderkarte',
+	komponente: PassWanderkarte,
+	titel: /Jonas’ Wanderkarte/,
+	plaetze: 'button.aufnaeher',
+	proBlatt: 40,
+	antippen: true
+};
+
 const zeigen = (a: Ansicht, liste: PassAbzeichen[]) =>
 	render(a.komponente, { kind, angaben, seit: '2025-09-20', abzeichen: liste } as never);
 /** Namen in zeitlicher Reihenfolge (die Wanderkarte zeigt das Neueste oben). */
@@ -131,7 +142,7 @@ const namen = (a: Ansicht) => {
 	const liste = [...document.querySelectorAll(a.plaetze)].map((b) =>
 		sauber(b.querySelector('.titel, strong, .name')?.textContent ?? '').replace(', neu', '')
 	);
-	return a.name === 'Wanderkarte' ? liste.reverse() : liste;
+	return a === WANDERKARTE ? liste.reverse() : liste;
 };
 
 for (const a of ANSICHTEN) {
@@ -245,7 +256,7 @@ for (const name of [
 ]) {
 	it(`${name}: Antippen öffnet den Dialog zum Abzeichen mit Beschreibung, Blättern und Schließen`, async () => {
 		zeigen(
-			ANSICHTEN.find((x) => x.name === name)!,
+			[...ANSICHTEN, WANDERKARTE].find((x) => x.name === name)!,
 			[
 				...abzeichen.slice(1),
 				{ ...abzeichen[0], beschreibung: 'Mit Karte und Kompass quer durchs Dorf.' }
@@ -262,6 +273,74 @@ for (const name of [
 		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 	});
 }
+
+describe('Abenteuer-Pass: Wanderkarte', () => {
+	it('ein langer Weg: Neuestes oben, Anfang unten, Wegweiser, ohne Zähler', async () => {
+		await page.viewport(1280, 900);
+		zeigen(WANDERKARTE, abzeichen);
+		await expect.element(page.getByRole('heading', { name: WANDERKARTE.titel })).toBeVisible();
+		expect(namen(WANDERKARTE)).toEqual(['Sternsingen', '1. Lager', 'Rallye']);
+		const oben = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
+		expect(oben('.frei')).toBeLessThan(oben('.start-schild'));
+		expect(text()).toContain('Hier ging’s los');
+		expect(text()).not.toMatch(/\d+ Abzeichen/);
+		await expect
+			.element(page.getByRole('navigation', { name: /Wegweiser durch Jonas’ Jahre/ }))
+			.toBeVisible();
+		// Wenige Abzeichen: alles auf einmal, nichts nachzuladen.
+		expect(text()).not.toContain('Mehr laden');
+	});
+
+	it('ohne Abzeichen: nur der freie Platz', async () => {
+		zeigen(WANDERKARTE, []);
+		await expect.element(page.getByRole('heading', { name: WANDERKARTE.titel })).toBeVisible();
+		expect(document.querySelectorAll(WANDERKARTE.plaetze)).toHaveLength(0);
+		expect(text()).toContain('noch frei');
+	});
+
+	it('frisch vergebene Abzeichen tragen „Neu“', async () => {
+		const d = demoJetzt();
+		const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+		zeigen(WANDERKARTE, [
+			...abzeichen,
+			{ id: 'neu', titel: 'Tierpark', datum: heute, wofuer: 'Im Tierpark' }
+		]);
+		await expect.element(page.getByRole('heading', { name: WANDERKARTE.titel })).toBeVisible();
+		expect(document.querySelectorAll('.neu-marke')).toHaveLength(1);
+		expect(text()).toContain('Tierpark, neu');
+	});
+
+	it('viele Abzeichen: Stück für Stück („Mehr laden“, „Alles laden“), Suche findet auch Älteres', async () => {
+		await page.viewport(1280, 900);
+		// Dabei seit Herbst 2020, wie die Abzeichen.
+		render(PassWanderkarte, { kind, angaben, seit: '2020-09-01', abzeichen: viele(200) } as never);
+		await expect.element(page.getByRole('heading', { name: WANDERKARTE.titel })).toBeVisible();
+		// Zuerst höchstens ein Stück (40), gezeichnet wird nur, was nahe am Blick liegt.
+		expect(document.querySelectorAll(WANDERKARTE.plaetze).length).toBeLessThanOrEqual(40);
+		expect(text()).not.toContain('Hier ging’s los');
+		const hoehe = () => document.querySelector<HTMLElement>('.wanderkarte .karte')!.offsetHeight;
+		const vorher = hoehe();
+		await page.getByRole('button', { name: 'Mehr laden' }).click();
+		await expect.poll(hoehe).toBeGreaterThan(vorher);
+		// Ältere Abzeichen über die Suche: der Weg wächst bis dorthin, der Dialog öffnet.
+		await page.getByRole('combobox', { name: /Abzeichen suchen/ }).fill('Erlebnis 3 ');
+		await page.getByRole('option', { name: /^Erlebnis 3 · / }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Erlebnis 3' })).toBeVisible();
+		await page.getByRole('button', { name: 'Schließen' }).click();
+		// Der Weg reicht jetzt bis kurz vor den Anfang: drei ältere fehlen noch.
+		await expect.poll(() => document.querySelector('.start-schild')?.textContent).toMatch(/2020/);
+		expect(text()).toContain('Alles laden');
+	});
+
+	it('Alles laden holt den Rest, wenn er überschaubar ist', async () => {
+		await page.viewport(1280, 900);
+		// Dabei seit Herbst 2020, wie die Abzeichen.
+		render(PassWanderkarte, { kind, angaben, seit: '2020-09-01', abzeichen: viele(120) } as never);
+		await page.getByRole('button', { name: 'Alles laden' }).click();
+		await expect.poll(() => text()).toContain('Hier ging’s los');
+		expect(text()).not.toContain('Mehr laden');
+	});
+});
 
 describe('Abenteuer-Pass: Heft', () => {
 	it('Filter bleiben auch ohne Abzeichen da und erklären sich', async () => {

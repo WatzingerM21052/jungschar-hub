@@ -179,7 +179,8 @@
 		gap: 6px;
 		padding: 5px 10px 5px 7px;
 		border-radius: var(--radius-pille);
-		background: rgba(255, 255, 255, 0.9);
+		background: color-mix(in srgb, var(--flaeche) 90%, transparent);
+		color: var(--text);
 		font-size: 12px;
 		font-weight: 700;
 	}
@@ -330,7 +331,7 @@
 	.zier i {
 		flex: 1;
 		height: 1px;
-		background: #e3d6bd;
+		background: var(--papier-rand);
 	}
 	.heft .kurz {
 		max-width: 300px;

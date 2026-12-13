@@ -668,6 +668,19 @@
 	.woche.zeitleiste.mit-aktionen {
 		padding-right: var(--abstand-2);
 	}
+	/*
+	 * Eigene Woche (User 13.12.): Die Fläche ragt links um --abstand-3 hinaus,
+	 * der Text bekommt dafür Innenabstand. So bleibt er bündig mit den anderen
+	 * Wochen und klebt nicht an der Kante der Markierung; der Punkt bleibt auf
+	 * der Linie.
+	 */
+	.woche.zeitleiste.eigene {
+		margin-left: calc(-1 * var(--abstand-3));
+		padding-left: var(--abstand-3);
+	}
+	.woche.zeitleiste.eigene .punkt {
+		left: calc(-27px + var(--abstand-3));
+	}
 	.zeitleiste .kopf {
 		padding-right: 48px;
 	}

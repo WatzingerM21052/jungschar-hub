@@ -77,6 +77,10 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'einladung-erstellt': (e) => `hat eine Einladung für ${kindTeil(e)} erstellt.`,
 		'gruppencode-erstellt': (e) => `hat einen Gruppen-Code für die Gruppe ${gruppe(e)} erstellt.`,
 		'anmeldung-bestaetigt': (e) => `hat die Anmeldung von ${kindTeil(e, 'dativ')} bestätigt.`,
+		'aktion-angemeldet': (e) =>
+			`hat ${kindTeil(e)}${e.aktionName ? ` zu „${e.aktionName}“` : ''} angemeldet.`,
+		'aktion-abgemeldet': (e) =>
+			`hat ${kindTeil(e)}${e.aktionName ? ` von „${e.aktionName}“` : ''} abgemeldet.`,
 		'anmeldung-abgelehnt': (e) => `hat eine Anmeldung für die Gruppe ${gruppe(e)} abgelehnt.`,
 		'wechsel-vorgeschlagen': (e) =>
 			`hat einen Gruppenwechsel für ${kindTeil(e)}${inGruppe(e, ' in die Gruppe')} vorgeschlagen.`,
@@ -212,6 +216,8 @@ const BUENDEL_PHRASEN: Partial<Record<ProtokollAktion, string>> = {
 	'einladung-erstellt': 'eine Einladung erstellt',
 	'gruppencode-erstellt': 'einen Gruppen-Code erstellt',
 	'anmeldung-bestaetigt': 'eine Anmeldung bestätigt',
+	'aktion-angemeldet': 'zu einer Aktion angemeldet',
+	'aktion-abgemeldet': 'von einer Aktion abgemeldet',
 	'anmeldung-abgelehnt': 'eine Anmeldung abgelehnt',
 	'wechsel-vorgeschlagen': 'einen Gruppenwechsel vorgeschlagen',
 	'wechsel-angenommen': 'einen Gruppenwechsel angenommen',

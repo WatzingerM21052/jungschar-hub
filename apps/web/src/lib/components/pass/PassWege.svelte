@@ -174,7 +174,7 @@
 <nav
 	bind:this={nav}
 	bind:clientWidth={breite}
-	class={['wege', 'hell-bleiben', ton, { offen }]}
+	class={['wege', ton, { offen }]}
 	aria-label="Im Pass von {wessen} blättern"
 >
 	<div class="finden">
@@ -299,8 +299,9 @@
 
 <style>
 	/*
-	 * Feste Farben je Grund, im Dunkelmodus gleich (hell-bleiben): die Leiste
-	 * gehört zur Szene der Ansicht, nicht zur App-Oberfläche.
+	 * Feste Farben je Grund: die Leiste gehört zur Szene der Ansicht, nicht zur
+	 * App-Oberfläche. Im Dunkelmodus (13.12.) überall die Nachtfassung wie am
+	 * Sternenhimmel, damit nachts keine helle Leiste über der Szene liegt.
 	 */
 	.wege {
 		container: wege / inline-size;
@@ -359,6 +360,20 @@
 		--rand: rgb(255 255 255 / 0.14);
 		--an: #f2d48a;
 		--an-text: #1b1608;
+	}
+	:global(:root[data-modus='dunkel']) .wege {
+		--glas: rgb(8 24 34 / 0.72);
+		--feld: rgb(255 255 255 / 0.1);
+		--tinte: #eef4f3;
+		--leise: #b8cacd;
+		--rand: rgb(255 255 255 / 0.14);
+		--an: #f2d48a;
+		--an-text: #1b1608;
+		--klapp-hover: rgb(255 255 255 / 0.08);
+		--klapp-liste: var(--flaeche);
+		box-shadow:
+			inset 0 0 0 1px var(--rand),
+			0 8px 24px -12px rgb(0 0 0 / 0.5);
 	}
 	button,
 	input {

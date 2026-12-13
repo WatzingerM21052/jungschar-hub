@@ -212,6 +212,7 @@
 		flex-shrink: 0;
 		border-radius: 50%;
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 		box-shadow: 0 0 0 2px var(--hinweis-text);
 	}
 	.mehr {

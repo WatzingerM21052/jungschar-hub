@@ -28,12 +28,10 @@
 	/* Klassiker je Ort (12.12.), eigener Ort zuerst; Herkunft (wer, wann) unten beim Ablauf. */
 	const klassikerListe = $derived(
 		spiel
-			? klassikerOrte(spiel.klassiker).map(
-					(ort) =>
-						(Array.isArray(spiel.klassiker) ? spiel.klassiker : []).find((k) => k.ort === ort) ?? {
-							ort
-						}
-				)
+			? klassikerOrte(spiel.klassiker).map((o) => ({
+					...o,
+					...(Array.isArray(spiel.klassiker) ? spiel.klassiker : []).find((k) => k.ort === o.ort)
+				}))
 			: []
 	);
 	const herkunft = $derived(
@@ -41,7 +39,7 @@
 			.filter((k) => k.von)
 			.map(
 				(k) =>
-					`${klassikerText(k.ort)}: gekennzeichnet von ${demo.personen.find((p) => p.id === k.von)?.name ?? 'der Leitung'}${k.am ? ` am ${formatTag(k.am)}` : ''}`
+					`${klassikerText(k)}: gekennzeichnet von ${demo.personen.find((p) => p.id === k.von)?.name ?? 'der Leitung'}${k.am ? ` am ${formatTag(k.am)}` : ''}`
 			)
 	);
 	let abgehakt = $state<string[]>([]);
@@ -94,7 +92,7 @@
 				{#if klassikerListe.length}
 					<ul class="klassiker-liste" aria-label="Klassiker">
 						{#each klassikerListe as k (k.ort)}
-							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k.ort)}</li>
+							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k)}</li>
 						{/each}
 					</ul>
 				{/if}
@@ -220,7 +218,7 @@
 		display: inline-flex;
 		padding: 0 var(--abstand-3);
 		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.82);
+		background: color-mix(in srgb, var(--flaeche) 82%, transparent);
 		backdrop-filter: blur(10px);
 		box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
 	}
@@ -241,8 +239,8 @@
 		justify-items: start;
 		padding: var(--abstand-4) var(--abstand-5) var(--abstand-5);
 		border-radius: var(--radius-gross);
-		border: 1px solid rgb(255 255 255 / 0.55);
-		background: rgb(255 255 255 / 0.74);
+		border: 1px solid color-mix(in srgb, var(--flaeche) 55%, transparent);
+		background: color-mix(in srgb, var(--flaeche) 74%, transparent);
 		backdrop-filter: blur(16px) saturate(1.3);
 		box-shadow: 0 12px 32px rgb(11 74 80 / 0.16);
 	}
@@ -281,6 +279,7 @@
 		padding: 3px var(--abstand-3);
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	@media (max-width: 559px) {
 		.held {

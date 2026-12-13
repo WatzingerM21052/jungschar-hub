@@ -31,9 +31,11 @@
 	function pass(kindId: string): PassAbzeichen[] {
 		// Dasselbe Abzeichen kann jedes Jahr wiederkommen: eigene ID je Vergabe.
 		const schon: Record<string, number> = {};
+		// Katalog einmal nachschlagbar machen: bei Tausenden Abzeichen spürbar schneller.
+		const katalog = new Map(demo.abzeichenKatalog.map((a) => [a.id, a]));
 		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
 			// Auch aus dem Katalog gelöschte Abzeichen bleiben im Pass (User 30.11.).
-			const art = demo.abzeichenKatalog.find((a) => a.id === vergeben.id);
+			const art = katalog.get(vergeben.id);
 			const n = art ? (schon[art.id] ?? 0) : 0;
 			if (art) schon[art.id] = n + 1;
 			return art

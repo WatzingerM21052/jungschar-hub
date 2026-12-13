@@ -175,8 +175,6 @@
 <style>
 	/* Papier wie der Jungschar-Ausweis auf „Meine Kinder“ (KindAusweis). */
 	.ausweis {
-		--papier: #fffdf8;
-		--papier-rand: #e3d6bd;
 		border: 1px solid var(--papier-rand);
 		border-radius: var(--radius-mittel);
 		background: var(--papier);

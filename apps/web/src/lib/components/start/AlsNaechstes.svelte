@@ -775,6 +775,7 @@
 	}
 	.termin .p {
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	.p.gd {
 		background: var(--zweit-akzent);
@@ -871,8 +872,8 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		background: #fff;
-		color: var(--farbe-tinte);
+		background: var(--papier);
+		color: var(--papier-text);
 		box-shadow: 0 8px 18px rgb(21 40 42 / 0.16);
 	}
 	.abreiss-monat {
@@ -892,14 +893,14 @@
 		font-family: var(--schrift-anzeige);
 		font-size: 54px;
 		line-height: 1;
-		color: var(--farbe-petrol-900);
+		color: var(--papier-text);
 	}
 	.abreiss-wt {
 		padding-bottom: 8px;
 		font-size: 12px;
 		font-weight: 700;
 		text-align: center;
-		color: var(--farbe-text-2);
+		color: var(--text-leise);
 	}
 	.ringe {
 		position: absolute;
@@ -927,7 +928,7 @@
 		padding: 3px 12px;
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
-		color: var(--farbe-tinte);
+		color: var(--auf-hinweis);
 		font-size: var(--text-klein);
 		font-weight: 700;
 	}
@@ -1034,7 +1035,7 @@
 	}
 	.auf-zettel .aufgabe {
 		border-color: rgb(110 74 0 / 0.18);
-		background: rgb(255 255 255 / 0.65);
+		background: color-mix(in srgb, var(--papier) 65%, transparent);
 	}
 	.auf-zettel .aufgabe.dringend {
 		border-color: var(--warnung-rand);

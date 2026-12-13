@@ -41,6 +41,24 @@ describe('Hell/Dunkel', () => {
 		festeZeitSetzen(null);
 	});
 
+	it('nachts ist dunkel() gleich beim Laden wahr, bevor das Layout die Darstellung anwendet', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			// Eigene URL = frisch ausgewertetes Modul (resetModules wirkt im Browser nicht).
+			vi.setSystemTime(new Date(2026, 11, 12, 23, 30));
+			type M = typeof import('./modus.svelte.ts');
+			const frisch = (q: string): Promise<M> =>
+				import(/* @vite-ignore */ `./modus.svelte.ts?frisch=${q}`);
+			const nachts = await frisch('nacht');
+			expect(nachts.dunkel()).toBe(true);
+			vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
+			const tags = await frisch('tag');
+			expect(tags.dunkel()).toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('„Wie das Gerät“ folgt dem Gerät', () => {
 		expect(istDunkel('hell', true)).toBe(false);
 		expect(istDunkel('dunkel', false)).toBe(true);

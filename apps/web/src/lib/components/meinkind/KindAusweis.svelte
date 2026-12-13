@@ -220,9 +220,6 @@
 
 <style>
 	.ausweis {
-		--papier: #fffdf8;
-		--papier-rand: #e3d6bd;
-		--goldbraun: #8a6a2f;
 		container-type: inline-size;
 		position: relative;
 		overflow: hidden;
@@ -260,7 +257,10 @@
 	.schleier {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(rgba(255, 253, 248, 0) 55%, var(--papier));
+		background: linear-gradient(
+			color-mix(in srgb, var(--papier) 0%, transparent) 55%,
+			var(--papier)
+		);
 	}
 	.initiale {
 		position: absolute;
@@ -375,7 +375,7 @@
 		height: 100%;
 	}
 	.pass .frei {
-		border: 2px dashed #d8ccb3;
+		border: 2px dashed var(--papier-rand);
 		border-radius: 50%;
 		box-sizing: border-box;
 	}
@@ -405,7 +405,7 @@
 	.termine {
 		padding: var(--abstand-2) 10px;
 		border-radius: var(--radius-klein);
-		background: #f3efe4;
+		background: var(--papier-tief);
 	}
 	.nur-schmal-versteckt,
 	.lang {
@@ -560,8 +560,8 @@
 			width: 380px;
 			background: linear-gradient(
 				90deg,
-				rgba(255, 253, 248, 0) 0,
-				rgba(255, 253, 248, 0) 210px,
+				color-mix(in srgb, var(--papier) 0%, transparent) 0,
+				color-mix(in srgb, var(--papier) 0%, transparent) 210px,
 				var(--papier) 330px
 			);
 		}
@@ -657,7 +657,7 @@
 		padding: var(--abstand-3);
 		border: 0;
 		border-radius: var(--radius-klein);
-		background: #f3efe4;
+		background: var(--papier-tief);
 	}
 	.original .termine h3 {
 		position: static;

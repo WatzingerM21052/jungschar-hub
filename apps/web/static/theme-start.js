@@ -21,7 +21,7 @@
 		var m = localStorage.getItem('jh.modus');
 		// „Nach Tageszeit“ (Standard seit 12.12.): dunkel von 21 bis 5 Uhr wie lib/tageszeit.ts;
 		// eine feste Zeit von /muster/tageszeit gewinnt (lib/darstellung/uhr.svelte.ts).
-		var fest = localStorage.getItem('jh.feste-zeit');
+		var fest = sessionStorage.getItem('jh.feste-zeit');
 		var h = new Date().getHours();
 		var nachts = fest ? fest === 'nacht' : h >= 21 || h < 5;
 		if (['hell', 'dunkel', 'geraet', 'tageszeit'].indexOf(m) < 0) m = 'tageszeit';

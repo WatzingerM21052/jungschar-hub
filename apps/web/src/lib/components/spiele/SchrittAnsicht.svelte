@@ -207,7 +207,8 @@
 		border: 0;
 		display: grid;
 		place-items: center;
-		background: rgb(255 255 255 / 0.92);
+		/* Im Dunkeln dunkles Glas statt weißem Kreis (12.12.). */
+		background: color-mix(in srgb, var(--flaeche) 92%, transparent);
 		color: var(--text);
 		cursor: pointer;
 	}

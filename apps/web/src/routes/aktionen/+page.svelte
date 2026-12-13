@@ -24,13 +24,11 @@
 		statusText,
 		type AnmeldeStatus,
 		aktionen,
-		angemeldeteKinder,
-		anmeldeStatus,
 		type AktionDetail
 	} from '#lib/demo/aktionen.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { aktionStatus, angemeldetIn, angemeldetZahl, demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
@@ -41,10 +39,9 @@
 	/** Haken-Zeile für Familie und Jugend, wenn eigene Kinder angemeldet sind (Rework P1). */
 	function angemeldetText(aktion: AktionDetail): string {
 		if (demo.rolle === 'leitung') return '';
-		const ids = angemeldeteKinder(
+		const ids = angemeldetIn(
 			aktion.id,
-			kinder.map((k) => k.id),
-			demo.termine
+			kinder.map((k) => k.id)
 		);
 		if (!ids.length) return '';
 		if (demo.rolle === 'jugend') return 'Du bist angemeldet';
@@ -80,7 +77,7 @@
 			aktuelle,
 			{ suche, filter, sortierung },
 			{
-				status: (a) => anmeldeStatus(a, heute),
+				status: (a) => aktionStatus(a, heute),
 				beginn: (a) => aktionBeginn(a.id),
 				dabei: (a) => angemeldetText(a) !== ''
 			}
@@ -100,11 +97,11 @@
 	 * sich noch anmelden.
 	 */
 	function plaetzeText(aktion: AktionDetail, status: AnmeldeStatus): string {
-		const frei = Math.max(0, aktion.plaetze - aktion.angemeldet);
+		const frei = Math.max(0, aktion.plaetze - angemeldetZahl(aktion));
 		if (status === 'geschlossen')
 			return frei === 0
-				? `Ausgebucht · ${aktion.angemeldet} von ${aktion.plaetze}`
-				: `${aktion.angemeldet} von ${aktion.plaetze} dabei`;
+				? `Ausgebucht · ${angemeldetZahl(aktion)} von ${aktion.plaetze}`
+				: `${angemeldetZahl(aktion)} von ${aktion.plaetze} dabei`;
 		if (frei === 0) return 'Ausgebucht';
 		if (frei <= 5) return `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`;
 		return `${frei} Plätze frei`;
@@ -192,8 +189,8 @@
 <ul class="liste" class:hoch={form !== 'ticket'}>
 	<!-- Archiv (28.11.): Vorbei steht unten im Archiv, nicht mehr in der Liste. -->
 	{#each sichtbar as aktion (aktion.id)}
-		{@const status = anmeldeStatus(aktion, heute)}
-		{@const frei = Math.max(0, aktion.plaetze - aktion.angemeldet)}
+		{@const status = aktionStatus(aktion, heute)}
+		{@const frei = Math.max(0, aktion.plaetze - angemeldetZahl(aktion))}
 		{@const datum = datumsAbriss(aktion.zeitraum)}
 		{@const dabei = angemeldetText(aktion)}
 		<li class="platz">
@@ -239,7 +236,7 @@
 						-->
 							<div class="plaetze" class:knapp={status !== 'geschlossen' && frei > 0 && frei <= 5}>
 								<span class="frei">{plaetzeText(aktion, status)}</span>
-								<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+								<Fortschritt angemeldet={angemeldetZahl(aktion)} plaetze={aktion.plaetze} />
 							</div>
 						</div>
 					</div>

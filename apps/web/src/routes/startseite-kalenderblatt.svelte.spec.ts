@@ -5,21 +5,16 @@ import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
- * Abreißkalender (User 28.11.): Das Blatt klappt nur beim ersten Öffnen der
- * Startseite in der Sitzung um, bei jedem weiteren Besuch steht es ruhig.
- * Eigene Datei, damit der Merker im Modul frisch ist.
+ * Abreißkalender: Das Blatt steht ruhig da (User 13.12.: das Umklappen beim
+ * Öffnen wirkte komisch und ist weg), reine Deko für Vorleseprogramme.
  */
 describe('Startseite: Kalenderblatt', () => {
-	it('klappt beim ersten Besuch um, beim zweiten nicht', async () => {
+	it('steht ohne Umklappen und ist vor Vorleseprogrammen versteckt', async () => {
 		demoZuruecksetzen();
 		anmelden('eltern');
-		const erst = await render(Seite, {} as never);
-		await expect.poll(() => document.querySelector('.blatt')).not.toBeNull();
-		expect(document.querySelector('.blatt.umblaettern')).not.toBeNull();
-		expect(document.querySelector('.blatt')?.getAttribute('aria-hidden')).toBe('true');
-		erst.unmount();
 		await render(Seite, {} as never);
 		await expect.poll(() => document.querySelector('.blatt')).not.toBeNull();
 		expect(document.querySelector('.blatt.umblaettern')).toBeNull();
+		expect(document.querySelector('.blatt')?.getAttribute('aria-hidden')).toBe('true');
 	});
 });

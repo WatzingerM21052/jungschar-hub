@@ -422,18 +422,12 @@
 	/*
 	 * Ab rund 880 px Inhaltsbreite (Fenster ab etwa 1200 px) steht die Woche
 	 * rechts; darunter rutscht sie unter die Arbeit (Spez. §2.1). Sie klebt
-	 * unter der Kopfleiste am PC (56 px hoch, `Kopfleiste.svelte`).
+	 * nicht mehr (User 12.12.): Links rutschte beim Scrollen allein weg, obwohl
+	 * die rechte Spalte meist die längere ist. Jetzt scrollt die Seite als Ganzes.
 	 */
 	@container (min-width: 880px) {
 		.raum {
 			grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
-		}
-		.rechts {
-			position: sticky;
-			top: calc(56px + var(--abstand-4));
-			align-self: start;
-			max-height: calc(100vh - 56px - 2 * var(--abstand-4));
-			overflow-y: auto;
 		}
 	}
 	/* Die Kacheln einer Reihe sind gleich hoch (Sichtung 16.11.). */

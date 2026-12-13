@@ -1,39 +1,42 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { asset } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassDeko from '#lib/components/pass/PassDeko.svelte';
-	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
-	import PassWege from '#lib/components/pass/PassWege.svelte';
+	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { nachtTon } from '#lib/landschaft/kit.ts';
 	import type { SeitAngaben } from '#lib/meinkind/ausweis.ts';
+	import { neuAb, wessenVon, type PassAbzeichen, type PassKind } from '#lib/pass/blaetter.ts';
 	import {
-		blattMit,
-		filtern,
-		istGefiltert,
-		OHNE_FILTER,
-		jahrText,
-		neuAb,
-		ohneTrenner,
-		passBlaetter,
-		tagLang,
-		wessenVon,
-		type PassAbzeichen,
-		type PassFilter,
-		type PassKind
-	} from '#lib/pass/blaetter.ts';
-	import { monatJahr, wanderkarte, type Jahreszeit } from '#lib/pass/wanderkarte.ts';
+		JAHRESZEITEN,
+		JZ_NAME,
+		monatJahr,
+		wanderkarte,
+		zeitmarkeBei,
+		type Jahreszeit
+	} from '#lib/pass/wanderkarte.ts';
+	import { ruhig } from '#lib/rueckmeldung.ts';
 
 	/*
-	 * Abenteuer-Pass als Wanderkarte (Entwurfsrunde 30.11., Umbau 12.12.):
-	 * Je Jungscharjahr eine Wegkarte vom Herbst bis zum Sommer, die Abzeichen
-	 * sind dort aufgenäht, wo sie vergeben wurden. Viele Abzeichen im Jahr
-	 * teilen sich auf mehrere Karten zu höchstens acht, so bleibt jede Karte
-	 * kurz, auch nach 100 Jahren oder mit 100 000 Abzeichen (User 12.12.;
-	 * vorher wuchs eine einzige Karte endlos und brach ab). Suche, Filter und
-	 * Blättern wie bei Heft, Tuch und Album; Antippen öffnet denselben Dialog.
-	 * Die Karte liegt auf der Landschaft der Startseite. Ohne Zähler (Brief §11.4).
+	 * Abenteuer-Pass als Wanderkarte (Entwurfsrunde 30.11., zurück 13.12.):
+	 * Ein Feldweg beginnt am Tag des Beitritts und führt über die ganze Breite
+	 * durch die Jahreszeiten bis heute, das Neueste steht oben. Die Abzeichen
+	 * sind dort aufgenäht, wo sie vergeben wurden; Antippen öffnet denselben
+	 * Dialog wie in den anderen Ansichten. Ohne Zähler (Brief §11.4).
+	 *
+	 * User 13.12.: wieder der lange, durchgehende Weg statt Karten zum
+	 * Umblättern. Damit er nicht endlos wächst (so brach er vor dem 12.12.
+	 * nach vielen Jahren ab), zeigt er zuerst die letzten zwei Jungscharjahre;
+	 * „Ein Jahr mehr“ und „Alle Jahre“ (bei sehr vielen Jahren je zehn) holen
+	 * den Rest. Landschaft wird nur um die sichtbare Stelle gezeichnet.
+	 *
+	 * Wegweiser: Jahr und Jahreszeit springen an die Stelle, die Suche findet
+	 * jedes Abzeichen (auch ältere, die Karte wächst dann bis dorthin).
 	 */
 	let {
 		kind,
@@ -43,108 +46,209 @@
 	}: {
 		kind: PassKind;
 		angaben: SeitAngaben;
+		/** Anfang des Wegs (JJJJ-MM-TT): der frühere Beitritt. */
 		seit: string;
 		abzeichen: PassAbzeichen[];
 	} = $props();
+	const seitSatz = $derived(
+		[
+			angaben.jungschar && `Bei der Jungschar seit ${monatJahr(angaben.jungschar)}`,
+			angaben.minis && `bei den Minis seit ${monatJahr(angaben.minis)}`
+		]
+			.filter(Boolean)
+			.join(', ')
+			.replace(/^b/, 'B') || `Dabei seit ${monatJahr(seit)}`
+	);
 
-	const PRO_BLATT = 8;
 	const uid = $props.id();
 	const titelId = `pass-${uid}`;
 	const wessen = $derived(wessenVon(kind.vorname));
 
 	const heute = tagSchluessel(demoJetzt());
-	const neuSeit = neuAb(demoJetzt());
-	const istNeu = (a: PassAbzeichen | undefined) => !!a && a.datum >= neuSeit;
-
-	// Filter (Jahr, Jahreszeit, Monat) wirken vor der Aufteilung; gefiltert ohne freien Platz.
-	let filter = $state<PassFilter>(OHNE_FILTER);
-	const sichtbar = $derived(filtern(abzeichen, filter));
-	const gefiltert = $derived(istGefiltert(filter) && sichtbar.length > 0);
-	const blaetter = $derived(
-		gefiltert
-			? passBlaetter(sichtbar, PRO_BLATT, heute, { frei: false })
-			: passBlaetter(abzeichen, PRO_BLATT, heute)
-	);
-	let gewuenscht = $state<number | null>(null);
-	const index = $derived(Math.min(gewuenscht ?? blaetter.length - 1, blaetter.length - 1));
-	const blatt = $derived(blaetter[index]);
-
 	/*
-	 * Zeitraum der Karte: ein ganzes Jungscharjahr (ab Beitritt, bis heute),
-	 * bei geteilten Jahren vom ersten bis zum letzten Abzeichen der Karte.
+	 * Der Weg reicht bis heute, oder bis zum neuesten Abzeichen, falls eines
+	 * später liegt (die Testversion läuft in einer Datumsschleife): sonst
+	 * stapeln sich diese am Wegende.
 	 */
-	const kleiner = (a: string, b: string) => (a < b ? a : b);
-	const groesser = (a: string, b: string) => (a > b ? a : b);
-	const zeitraum = $derived.by(() => {
-		const jahrAnfang = groesser(`${blatt.jahr}-09-01`, seit);
-		const jahrEnde = kleiner(`${blatt.jahr + 1}-08-31`, heute);
-		const erstes = blatt.abzeichen[0]?.datum;
-		const letztes = blatt.abzeichen.at(-1)?.datum;
-		const von = blatt.nr === 0 || !erstes ? kleiner(jahrAnfang, erstes ?? jahrAnfang) : erstes;
-		const letzteKarte = blatt.nr === blatt.imJahr - 1;
-		const bis = letzteKarte ? groesser(jahrEnde, letztes ?? jahrEnde) : (letztes ?? jahrEnde);
-		return { von, bis: groesser(bis, von) };
+	const bis = $derived(abzeichen.reduce((m, a) => (a.datum > m ? a.datum : m), heute));
+
+	/* Zeitfenster: Jungscharjahre beginnen im September. */
+	const jungscharjahr = (iso: string) => {
+		const [j, m] = iso.split('-').map(Number);
+		return m >= 9 ? j : j - 1;
+	};
+	/*
+	 * Ein Stück Weg: höchstens zwei Jungscharjahre und höchstens 40 Abzeichen,
+	 * was zuerst erreicht ist (User 13.12.: mit 10 000 Abzeichen ruckelte es).
+	 * „Mehr laden“ holt ein Stück dazu, „Alles laden“ den Rest, solange es
+	 * überschaubar bleibt, sonst 300 auf einmal.
+	 */
+	const STUECK = 40;
+	const VIEL = 300;
+	let jahreZeigen = $state(2);
+	let anzahl = $state(STUECK);
+	const neueste = $derived([...abzeichen].sort((x, y) => y.datum.localeCompare(x.datum)));
+	const ab = $derived.by(() => {
+		const nachJahren = `${jungscharjahr(bis) - jahreZeigen + 1}-09-01`;
+		const nachAnzahl =
+			anzahl < neueste.length ? `${neueste[anzahl - 1].datum.slice(0, 7)}-01` : seit;
+		return [seit, nachJahren, nachAnzahl].reduce((m, d) => (d > m ? d : m));
 	});
+	const alles = $derived(ab <= seit);
+	const imFensterAbzeichen = $derived(alles ? neueste : neueste.filter((a) => a.datum >= ab));
+	const rest = $derived(neueste.length - imFensterAbzeichen.length);
+	function mehrLaden(viel: boolean) {
+		if (viel && rest <= VIEL) {
+			jahreZeigen = Infinity;
+			anzahl = Infinity;
+			return;
+		}
+		jahreZeigen += viel ? 10 : 1;
+		anzahl += viel ? VIEL : STUECK;
+	}
 
 	// Die Karte rechnet in Bildschirm-Pixeln, gerundet, damit kleine Änderungen nicht neu zeichnen.
 	let breitePx = $state(0);
 	const breite = $derived(breitePx ? Math.round(breitePx / 20) * 20 : 0);
 	const karte = $derived(
-		breite
-			? wanderkarte(
-					zeitraum.von,
-					zeitraum.bis,
-					blatt.abzeichen,
-					`${kind.vorname}-${blatt.jahr}-${blatt.nr}`,
-					breite
-				)
-			: null
+		breite ? wanderkarte(ab, bis, imFensterAbzeichen, kind.vorname + seit, breite) : null
 	);
-	const nachId = $derived(new Map(blatt.abzeichen.map((a) => [a.id, a])));
+	const nachId = $derived(new Map(abzeichen.map((a) => [a.id, a])));
 	const prozentX = (x: number) => (karte ? `${(x / karte.breite) * 100}%` : '0');
 	const prozentY = (y: number) => (karte ? `${(y / karte.hoehe) * 100}%` : '0');
 
-	// Dialog: blättert durch alle Abzeichen in Karten-Reihenfolge.
+	/* Dialog wie in den anderen Ansichten. */
+	// Wie in den anderen Ansichten: „Voriges“ ist das ältere, „Nächstes“ das neuere.
+	const reihe = $derived([...imFensterAbzeichen].reverse());
 	let gewaehltId = $state<string | null>(null);
-	const reihe = $derived(blaetter.flatMap((b) => b.abzeichen));
 	const gewaehltPos = $derived(reihe.findIndex((a) => a.id === gewaehltId));
-	const gewaehlt = $derived(gewaehltPos >= 0 ? reihe[gewaehltPos] : undefined);
-
-	function gehe(i: number) {
-		const ziel = Math.max(0, Math.min(blaetter.length - 1, i));
-		if (ziel !== index) gewuenscht = ziel;
-	}
+	// Sehr alte Treffer der Suche liegen außerhalb des Wegs: dann nur der Dialog.
+	const gewaehlt = $derived(
+		gewaehltPos >= 0 ? reihe[gewaehltPos] : gewaehltId ? nachId.get(gewaehltId) : undefined
+	);
 	function zeige(pos: number) {
 		const a = reihe[pos];
 		if (!a) return;
-		gehe(blattMit(blaetter, a.id));
 		gewaehltId = a.id;
-	}
-	function filterSetzen(f: PassFilter) {
-		filter = f;
-		gewuenscht = null;
-		gewaehltId = null;
-	}
-	function finden(id: string) {
-		if (gefiltert && !sichtbar.some((a) => a.id === id)) filter = OHNE_FILTER;
-		const i = blattMit(blaetter, id);
-		if (i < 0) return;
-		gehe(i);
-		gewaehltId = id;
+		const ort = karte?.stationen.find((s) => s.id === a.id);
+		if (ort) springen(ort.y);
 	}
 
-	const seitSatz = $derived(
-		[
-			angaben.jungschar && `Bei der Jungschar seit ${monatJahr(angaben.jungschar)}`,
-			angaben.minis && `bei den Minis seit ${monatJahr(angaben.minis)}`,
-			kind.gruppen
-		]
-			.filter(Boolean)
-			.join(' · ')
-			.replace(/^b/, 'B') || `Dabei seit ${monatJahr(seit)}`
-	);
-	const ersteKarte = $derived(index === 0 && !gefiltert);
+	const datumLang = new Intl.DateTimeFormat('de-AT', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
+	const tag = (iso: string) => datumLang.format(new Date(iso + 'T12:00'));
+	/* Dasselbe ohne Intl, für die Suchliste mit bis zu Tausenden Einträgen. */
+	const MONATE =
+		'Jänner Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ');
+	const tagKurz = (iso: string) => {
+		const [j, m, t] = iso.split('-').map(Number);
+		return `${t}. ${MONATE[m - 1]} ${j}`;
+	};
 	const neigung = [-8, 6, -3, 4];
+	const neuSeit = neuAb(demoJetzt());
+	const istNeu = (a: PassAbzeichen | undefined) => !!a && a.datum >= neuSeit;
+
+	/* Wo man gerade ist: Höhe auf der Karte bei 40 % der Fensterhöhe. */
+	let kartenEl = $state<HTMLDivElement>();
+	let blickY = $state(0);
+	$effect(() => {
+		const el = kartenEl;
+		if (!el) return;
+		let rahmen = 0;
+		const messen = () => {
+			rahmen = 0;
+			const r = el.getBoundingClientRect();
+			if (!r.height || !karte) return;
+			blickY = ((innerHeight * 0.4 - r.top) / r.height) * karte.hoehe;
+		};
+		const planen = () => {
+			if (!rahmen) rahmen = requestAnimationFrame(messen);
+		};
+		// Scrollt man selbst, gilt wieder die Stelle im Blick statt des Sprungziels.
+		const selbst = () => (sprungZiel = null);
+		messen();
+		addEventListener('scroll', planen, { passive: true });
+		addEventListener('resize', planen);
+		for (const art of ['wheel', 'touchstart', 'keydown'] as const)
+			addEventListener(art, selbst, { passive: true });
+		return () => {
+			removeEventListener('scroll', planen);
+			removeEventListener('resize', planen);
+			for (const art of ['wheel', 'touchstart', 'keydown'] as const)
+				removeEventListener(art, selbst);
+			cancelAnimationFrame(rahmen);
+		};
+	});
+	/*
+	 * Während eines Sprungs zeigt die Leiste schon das Ziel, nicht die Jahre,
+	 * durch die gerade gescrollt wird.
+	 */
+	let sprungZiel = $state<number | null>(null);
+	const aktuell = $derived(karte ? zeitmarkeBei(karte, sprungZiel ?? blickY) : undefined);
+	const jahre = $derived([...new Set(karte?.zeitmarken.map((z) => z.jahr) ?? [])]);
+	const marke = (jahr: number, jz: Jahreszeit) =>
+		karte?.zeitmarken.find((z) => z.jahr === jahr && z.jahreszeit === jz);
+
+	function springen(y: number) {
+		if (!kartenEl || !karte) return;
+		const r = kartenEl.getBoundingClientRect();
+		const ziel = scrollY + r.top + (y / karte.hoehe) * r.height - innerHeight * 0.38;
+		sprungZiel = y;
+		scrollTo({ top: Math.max(0, ziel), behavior: ruhig() ? 'auto' : 'smooth' });
+	}
+	function jahrWaehlen(wert: string) {
+		const erste = karte?.zeitmarken.find((z) => z.jahr === Number(wert));
+		if (erste) springen(erste.y + 20);
+	}
+	/* Abzeichen-Suche: ein Eintrag je Abzeichen, nach Jahren gruppiert, neueste zuerst. */
+	const sucheEintraege = $derived(
+		neueste.map((a) => ({
+			id: a.id,
+			wert: `${a.titel.replaceAll('\u00ad', '')} · ${tagKurz(a.datum)}`,
+			gruppe: a.datum.slice(0, 4)
+		}))
+	);
+	let suchText = $state('');
+	async function abzeichenFinden(wert: string) {
+		const a = nachId.get(sucheEintraege.find((e) => e.wert === wert)?.id ?? '');
+		suchText = '';
+		if (!a) return;
+		gewaehltId = a.id;
+		// Älteres Abzeichen: der Weg wächst bis dorthin, wenn es nicht zu weit zurück liegt.
+		if (!alles && a.datum < ab) {
+			const pos = neueste.indexOf(a);
+			if (pos - imFensterAbzeichen.length > VIEL) return;
+			anzahl = Math.max(anzahl, pos + 1);
+			jahreZeigen = Math.max(jahreZeigen, jungscharjahr(bis) - jungscharjahr(a.datum) + 1);
+			await tick();
+		}
+		const ort = karte?.stationen.find((s) => s.id === a.id);
+		if (ort) springen(ort.y);
+	}
+
+	/*
+	 * Nur in der Nähe der sichtbaren Stelle zeichnen (Abschnitte zu 800 px, zwei
+	 * darüber und drei darunter), auch die Abzeichen: So bleibt es bei Hunderten
+	 * flüssig; die Suche findet trotzdem jedes.
+	 */
+	const ABSCHNITT = 800;
+	const abschnitt = $derived(Math.floor((sprungZiel ?? blickY) / ABSCHNITT));
+	const imFenster = (y: number) =>
+		y > (abschnitt - 2) * ABSCHNITT && y < (abschnitt + 3) * ABSCHNITT;
+	const dekoSichtbar = $derived(karte ? karte.deko.filter((d) => imFenster(d.y)) : []);
+	const fleckenSichtbar = $derived(karte ? karte.flecken.filter((f) => imFenster(f.y)) : []);
+	const wegrandSichtbar = $derived(karte ? karte.wegrand.filter((w) => imFenster(w.y)) : []);
+	const stationenSichtbar = $derived(
+		karte ? karte.stationen.map((s, i) => ({ s, i })).filter(({ s }) => imFenster(s.y)) : []
+	);
+
+	/* Nachts dieselbe Karte im Mondlicht (13.12., wie die Spielbilder). */
+	const nf = (c: string) => (dunkel() && c.startsWith('#') ? nachtTon(c) : c);
+	/* Boden und Weg ruhiger: helle Sandtöne würden nachts sonst olivgelb. */
+	const nb = (c: string) => (dunkel() ? nachtTon(c, 0.4, 0.32, 0.4) : c);
 
 	const BODEN: Record<Jahreszeit, string> = {
 		winter: '#e6eef1',
@@ -173,296 +277,342 @@
 </script>
 
 <section class="wanderkarte" aria-labelledby={titelId}>
-	<div class="lager">
-		<div class="brett">
-			<div class="leiste">
-				<PassWege
-					{blaetter}
-					{index}
-					{abzeichen}
-					{filter}
-					{wessen}
-					wort="Karte"
-					ton="holz"
-					onfilter={filterSetzen}
-					ongehe={gehe}
-					onfinden={finden}
+	<header class="kopf">
+		<h2 id={titelId}>{wessen} Wanderkarte</h2>
+		<p>
+			{seitSatz}.
+			{#if abzeichen.length}Tippe auf ein Abzeichen und erlebe es noch einmal.{:else}Das erste
+				Abzeichen wartet schon auf das nächste Erlebnis.{/if}
+		</p>
+	</header>
+
+	{#if karte && aktuell}
+		<nav class="leiste" aria-label="Wegweiser durch {wessen} Jahre">
+			<div class="jahr">
+				<Klappwahl
+					icon="calendar"
+					aria-label="Jahr"
+					wert={String(aktuell.jahr)}
+					optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))}
+					onwahl={jahrWaehlen}
 				/>
 			</div>
-
-			<div class="papier hell-bleiben">
-				<header class="kopf">
-					<div>
-						<h2 id={titelId}>{wessen} Wanderkarte</h2>
-						<p>{seitSatz}</p>
-					</div>
-					<p class="jahr">
-						<span class="schild">Jungscharjahr {jahrText(blatt.jahr)}</span>
-						{#if blatt.imJahr > 1}<span class="kartennr"
-								>Karte {blatt.nr + 1} von {blatt.imJahr}</span
-							>{/if}
-					</p>
-				</header>
-				<div
-					class="karte hell-bleiben"
-					bind:clientWidth={breitePx}
-					style:aspect-ratio={karte ? `${karte.breite} / ${karte.hoehe}` : '3 / 4'}
-				>
-					{#if karte}
-						<svg viewBox="0 0 {karte.breite} {karte.hoehe}" aria-hidden="true" class="landschaft">
-							<defs>
-								<linearGradient
-									id="boden-{uid}"
-									gradientUnits="userSpaceOnUse"
-									x1="0"
-									y1="0"
-									x2="0"
-									y2={karte.hoehe}
-								>
-									{#each karte.boden as b, i (i)}
-										<stop offset={b.anteil} stop-color={BODEN[b.jahreszeit]} />
-									{/each}
-								</linearGradient>
-								<linearGradient
-									id="wegfarbe-{uid}"
-									gradientUnits="userSpaceOnUse"
-									x1="0"
-									y1="0"
-									x2="0"
-									y2={karte.hoehe}
-								>
-									{#each karte.boden as b, i (i)}
-										<stop offset={b.anteil} stop-color={WEG[b.jahreszeit]} />
-									{/each}
-								</linearGradient>
-								<!-- Raue Wegränder: Rauschen verschiebt die Kanten ein wenig. -->
-								<filter
-									id="rau-{uid}"
-									filterUnits="userSpaceOnUse"
-									x="0"
-									y="0"
-									width={karte.breite}
-									height={karte.hoehe}
-								>
-									<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" />
-									<feDisplacementMap
-										in="SourceGraphic"
-										scale="9"
-										xChannelSelector="R"
-										yChannelSelector="G"
-									/>
-								</filter>
-								<!-- Der Weg wird beim Öffnen gezeichnet (Maske), danach bleibt er. -->
-								<mask id="zeichnen-{uid}" maskUnits="userSpaceOnUse">
-									<path d={karte.weg} class="zeichnen" pathLength="1" />
-								</mask>
-							</defs>
-
-							<rect width={karte.breite} height={karte.hoehe} fill="url(#boden-{uid})" />
-							{#each karte.flecken as f (f)}
-								<ellipse
-									cx={f.x}
-									cy={f.y}
-									rx={f.rx}
-									ry={f.ry}
-									fill={f.hell ? '#ffffff' : '#2f5a3a'}
-									opacity={f.hell ? 0.16 : 0.05}
-								/>
-							{/each}
-
-							{#each karte.baeche as b, i (i)}
-								<path d={b.d} class="ufer" />
-								<path d={b.d} class="wasser" stroke={BACH[b.jahreszeit]} />
-								<path d={b.d} class="wasser-glanz" />
-							{/each}
-
-							<path d={karte.weiter} class="weg-weiter" />
-							<g filter="url(#rau-{uid})" mask="url(#zeichnen-{uid})">
-								<path d={karte.weg} class="weg-rand" />
-								<path d={karte.weg} class="weg-sand" stroke="url(#wegfarbe-{uid})" />
-								<path d={karte.weg} class="weg-mitte" />
-							</g>
-
-							{#each karte.stationen as s (s.id)}
-								{#if s.abzweig}
-									<g filter="url(#rau-{uid})">
-										<path d={s.abzweig} class="abzweig-rand" />
-										<path d={s.abzweig} class="abzweig" stroke="url(#wegfarbe-{uid})" />
-									</g>
-								{/if}
-							{/each}
-
-							{#each karte.wegrand as w (w)}
-								{#if w.art === 'kiesel'}
-									<ellipse
-										cx={w.x.toFixed(1)}
-										cy={w.y.toFixed(1)}
-										rx="2.3"
-										ry="1.6"
-										transform="rotate({w.r.toFixed(0)} {w.x.toFixed(1)} {w.y.toFixed(1)})"
-										class="kiesel"
-									/>
-								{:else}
-									<path
-										d="M{w.x.toFixed(1)} {w.y.toFixed(1)} l{(w.r / 8).toFixed(1)} -7 M{(
-											w.x + 2
-										).toFixed(1)} {w.y.toFixed(1)} l{(w.r / 6 + 1).toFixed(1)} -5"
-										class="halm"
-									/>
-								{/if}
-							{/each}
-
-							{#each karte.baeche as b, i (i)}
-								<!-- Holzbrücke, ausgerichtet am Weg. -->
-								<g
-									transform="translate({b.bruecke.x.toFixed(1)} {b.bruecke.y.toFixed(
-										1
-									)}) rotate({b.bruecke.winkel.toFixed(1)})"
-								>
-									<rect
-										x="-24"
-										y="-15"
-										width="48"
-										height="30"
-										rx="2"
-										fill="#173b2f"
-										opacity="0.12"
-										transform="translate(3 3)"
-									/>
-									<rect x="-24" y="-13" width="48" height="26" rx="2" fill="#b48a52" />
-									{#each [-18, -12, -6, 0, 6, 12, 18] as px (px)}
-										<path d="M{px} -13 v26" stroke="#8f6a38" stroke-width="1.2" />
-									{/each}
-									<rect x="-26" y="-16" width="52" height="3.5" rx="1.5" fill="#6b5226" />
-									<rect x="-26" y="12.5" width="52" height="3.5" rx="1.5" fill="#6b5226" />
-									{#each [-24, 24] as px (px)}
-										<rect x={px - 2} y="-18" width="4" height="7" rx="1" fill="#5a4320" />
-										<rect x={px - 2} y="11" width="4" height="7" rx="1" fill="#5a4320" />
-									{/each}
-								</g>
-							{/each}
-
-							{#each karte.deko as d (d)}
-								<PassDeko {d} />
-							{/each}
-
-							{#each karte.monatssteine as m, i (i)}
-								<g transform="translate({m.x.toFixed(1)} {m.y.toFixed(1)})" class="monatsstein">
-									<ellipse cx="3" cy="1" rx={m.breit / 2} ry="3" fill="#173b2f" opacity="0.13" />
-									<rect x="-1.6" y="-14" width="3.2" height="15" rx="1" fill="#6b5226" />
-									<rect
-										x={-m.breit / 2}
-										y="-32"
-										width={m.breit}
-										height="20"
-										rx="3"
-										fill="#c99a5b"
-									/>
-									<rect
-										x={-m.breit / 2}
-										y="-15"
-										width={m.breit}
-										height="3"
-										rx="1.5"
-										fill="#a8783d"
-									/>
-									<path
-										d="M{-m.breit / 2 + 4} -26 h{m.breit * 0.35} M{m.breit / 2 - 4} -19 h{-m.breit *
-											0.25}"
-										stroke="#b38548"
-										stroke-width="0.8"
-									/>
-									<circle cx={-m.breit / 2 + 3.5} cy="-28.5" r="1" fill="#6b5226" />
-									<circle cx={m.breit / 2 - 3.5} cy="-28.5" r="1" fill="#6b5226" />
-									<text y="-18" text-anchor="middle">{m.text}</text>
-								</g>
-							{/each}
-
-							<!-- Start: Wegweiser mit Fahne. -->
-							<g transform="translate({karte.start.x} {karte.start.y})">
-								<ellipse cx="4" cy="3" rx="22" ry="5" fill="#173b2f" opacity="0.12" />
-								<path d="M0 4 V-42" stroke="#8a6a3c" stroke-width="3" />
-								<path d="M2 -42 h24 l-5 7 l5 7 h-24z" fill="#b8312f" />
-							</g>
-							<!-- Tageszeit-Ebene (Paket 2). -->
-							<rect class="ton" width={karte.breite} height={karte.hoehe} />
-						</svg>
-
-						<p
-							class="start-schild"
-							style:left={prozentX(karte.start.x)}
-							style:top={prozentY(karte.start.y)}
-						>
-							<strong>{ersteKarte ? 'Hier ging’s los' : 'Weiter ab'}</strong>
-							<span>{tagLang(zeitraum.von)}</span>
-						</p>
-
-						{#each karte.zeitmarken as z (z.y)}
-							<p class={['zeit', z.jahreszeit, z.seite]} style:top={prozentY(z.y)}>
-								<span class="punkt" style:background={PUNKT[z.jahreszeit]} aria-hidden="true"
-								></span>{z.titel}
-							</p>
-						{/each}
-
-						<ol class="stationen">
-							{#each karte.stationen as s, i (s.id)}
-								{@const a = nachId.get(s.id)}
-								{#if a}
-									<li class="station" style:left={prozentX(s.x)} style:top={prozentY(s.y)}>
-										<button type="button" class="aufnaeher" onclick={() => (gewaehltId = a.id)}>
-											<span
-												class="bild"
-												style:--neigung="{neigung[i % neigung.length]}deg"
-												style:--i={i}
-											>
-												<img
-													src={asset(abzeichenBild(a.motiv ?? a.id))}
-													alt=""
-													width="76"
-													height="76"
-												/>
-												{#if istNeu(a)}
-													<span
-														class="glanz"
-														aria-hidden="true"
-														style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
-													></span>
-												{/if}
-											</span>
-											{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
-											<span class="name"
-												>{ohneTrenner(a.titel)}{#if istNeu(a)}<span class="unsichtbar">, neu</span
-													>{/if}</span
-											>
-										</button>
-									</li>
-								{/if}
-							{/each}
-							{#if blatt.frei}<li
-									class="station frei"
-									style:left={prozentX(karte.ende.x)}
-									style:top={prozentY(karte.ende.y)}
-								>
-									<img src={asset(abzeichenBild('frei'))} alt="" width="76" height="76" />
-									<span class="name">noch frei</span>
-								</li>{/if}
-						</ol>
-					{/if}
+			<!-- Am Handy: Jahreszeit als Auswahl, sonst wird die Leiste zu lang. -->
+			<div class="jz-wahl nur-schmal">
+				<Klappwahl
+					aria-label="Jahreszeit"
+					wert={aktuell.jahreszeit}
+					optionen={JAHRESZEITEN.filter((jz) => marke(aktuell.jahr, jz)).map((jz) => ({
+						wert: jz,
+						text: JZ_NAME[jz]
+					}))}
+					onwahl={(w) => {
+						const ziel = marke(aktuell.jahr, w as Jahreszeit);
+						if (ziel) springen(ziel.y + 20);
+					}}
+				/>
+			</div>
+			<div class="jahreszeiten nur-breit" role="group" aria-label="Jahreszeit {aktuell.jahr}">
+				{#each JAHRESZEITEN as jz (jz)}
+					{@const ziel = marke(aktuell.jahr, jz)}
+					<button
+						type="button"
+						class="pille"
+						disabled={!ziel}
+						aria-pressed={ziel === aktuell}
+						onclick={() => ziel && springen(ziel.y + 20)}
+						><span class="punkt" style:background={PUNKT[jz]} aria-hidden="true"></span>{JZ_NAME[
+							jz
+						]}</button
+					>
+				{/each}
+			</div>
+			{#if abzeichen.length}
+				<div class="finden">
+					<Auswahlfeld
+						typ="search"
+						icon="search"
+						bind:wert={suchText}
+						vorschlaege={sucheEintraege}
+						placeholder="Suchen"
+						aria-label="Abzeichen suchen (Name oder Datum)"
+						listeName="Abzeichen"
+						listeMinBreite={360}
+						onwahl={abzeichenFinden}
+					/>
 				</div>
-			</div>
+			{/if}
+		</nav>
+	{/if}
 
-			<div class="fuss">
-				<PassUmblaettern
-					{blaetter}
-					{index}
-					was="Durch die Karten blättern"
-					ton="hell"
-					wort="Karte"
-					ongehe={gehe}
-				/>
+	<div
+		class="karte"
+		bind:this={kartenEl}
+		bind:clientWidth={breitePx}
+		style:aspect-ratio={karte ? `${karte.breite} / ${karte.hoehe}` : '3 / 4'}
+	>
+		{#if karte}
+			<svg viewBox="0 0 {karte.breite} {karte.hoehe}" aria-hidden="true" class="landschaft">
+				<defs>
+					<linearGradient
+						id="boden-{uid}"
+						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1="0"
+						x2="0"
+						y2={karte.hoehe}
+					>
+						{#each karte.boden as b, i (i)}
+							<stop offset={b.anteil} stop-color={nb(BODEN[b.jahreszeit])} />
+						{/each}
+					</linearGradient>
+					<linearGradient
+						id="wegfarbe-{uid}"
+						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1="0"
+						x2="0"
+						y2={karte.hoehe}
+					>
+						{#each karte.boden as b, i (i)}
+							<stop
+								offset={b.anteil}
+								stop-color={dunkel()
+									? nachtTon(WEG[b.jahreszeit], 0.56, 0.2, 0.3)
+									: WEG[b.jahreszeit]}
+							/>
+						{/each}
+					</linearGradient>
+					<!-- Raue Wegränder: Rauschen verschiebt die Kanten ein wenig. -->
+					<filter
+						id="rau-{uid}"
+						filterUnits="userSpaceOnUse"
+						x="0"
+						y="0"
+						width={karte.breite}
+						height={karte.hoehe}
+					>
+						<feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" />
+						<feDisplacementMap
+							in="SourceGraphic"
+							scale="5"
+							xChannelSelector="R"
+							yChannelSelector="G"
+						/>
+					</filter>
+					<!-- Der Weg wird beim Öffnen gezeichnet (Maske), danach bleibt er. -->
+					<mask id="zeichnen-{uid}" maskUnits="userSpaceOnUse">
+						<path d={karte.weg} class="zeichnen" pathLength="1" />
+					</mask>
+				</defs>
+
+				<rect width={karte.breite} height={karte.hoehe} fill="url(#boden-{uid})" />
+				{#each fleckenSichtbar as f (f)}
+					<ellipse
+						cx={f.x}
+						cy={f.y}
+						rx={f.rx}
+						ry={f.ry}
+						fill={nf(f.hell ? '#ffffff' : '#2f5a3a')}
+						opacity={f.hell ? 0.16 : 0.05}
+					/>
+				{/each}
+
+				{#each karte.baeche as b, i (i)}
+					<path d={b.d} class="ufer" />
+					<path d={b.d} class="wasser" stroke={nf(BACH[b.jahreszeit])} />
+					<path d={b.d} class="wasser-glanz" />
+				{/each}
+
+				<path d={karte.weiter} class="weg-weiter" />
+				<g filter="url(#rau-{uid})" mask="url(#zeichnen-{uid})">
+					<path d={karte.weg} class="weg-rand" />
+					<path d={karte.weg} class="weg-sand" stroke="url(#wegfarbe-{uid})" />
+					<path d={karte.weg} class="weg-mitte" />
+				</g>
+
+				{#each stationenSichtbar as { s } (s.id)}
+					{#if s.abzweig}
+						<g filter="url(#rau-{uid})">
+							<path d={s.abzweig} class="abzweig-rand" />
+							<path d={s.abzweig} class="abzweig" stroke="url(#wegfarbe-{uid})" />
+						</g>
+					{/if}
+				{/each}
+
+				{#each wegrandSichtbar as w (w)}
+					{#if w.art === 'kiesel'}
+						<ellipse
+							cx={w.x.toFixed(1)}
+							cy={w.y.toFixed(1)}
+							rx="2.3"
+							ry="1.6"
+							transform="rotate({w.r.toFixed(0)} {w.x.toFixed(1)} {w.y.toFixed(1)})"
+							class="kiesel"
+						/>
+					{:else}
+						<path
+							d="M{w.x.toFixed(1)} {w.y.toFixed(1)} l{(w.r / 8).toFixed(1)} -7 M{(w.x + 2).toFixed(
+								1
+							)} {w.y.toFixed(1)} l{(w.r / 6 + 1).toFixed(1)} -5"
+							class="halm"
+						/>
+					{/if}
+				{/each}
+
+				{#each karte.baeche as b, i (i)}
+					<!-- Holzbrücke, ausgerichtet am Weg. -->
+					<g
+						transform="translate({b.bruecke.x.toFixed(1)} {b.bruecke.y.toFixed(
+							1
+						)}) rotate({b.bruecke.winkel.toFixed(1)})"
+					>
+						<rect
+							x="-24"
+							y="-15"
+							width="48"
+							height="30"
+							rx="2"
+							fill={nf('#173b2f')}
+							opacity="0.12"
+							transform="translate(3 3)"
+						/>
+						<rect x="-24" y="-13" width="48" height="26" rx="2" fill={nf('#b48a52')} />
+						{#each [-18, -12, -6, 0, 6, 12, 18] as px (px)}
+							<path d="M{px} -13 v26" stroke={nf('#8f6a38')} stroke-width="1.2" />
+						{/each}
+						<rect x="-26" y="-16" width="52" height="3.5" rx="1.5" fill={nf('#6b5226')} />
+						<rect x="-26" y="12.5" width="52" height="3.5" rx="1.5" fill={nf('#6b5226')} />
+						{#each [-24, 24] as px (px)}
+							<rect x={px - 2} y="-18" width="4" height="7" rx="1" fill={nf('#5a4320')} />
+							<rect x={px - 2} y="11" width="4" height="7" rx="1" fill={nf('#5a4320')} />
+						{/each}
+					</g>
+				{/each}
+
+				{#each dekoSichtbar as d (d)}
+					<PassDeko {d} />
+				{/each}
+
+				{#each karte.monatssteine as m, i (i)}
+					<g transform="translate({m.x.toFixed(1)} {m.y.toFixed(1)})" class="monatsstein">
+						<ellipse cx="3" cy="1" rx={m.breit / 2} ry="3" fill={nf('#173b2f')} opacity="0.13" />
+						<rect x="-1.6" y="-14" width="3.2" height="15" rx="1" fill={nf('#6b5226')} />
+						<rect
+							x={-m.breit / 2}
+							y="-32"
+							width={m.breit}
+							height="20"
+							rx="3"
+							fill={nf('#c99a5b')}
+						/>
+						<rect
+							x={-m.breit / 2}
+							y="-15"
+							width={m.breit}
+							height="3"
+							rx="1.5"
+							fill={nf('#a8783d')}
+						/>
+						<path
+							d="M{-m.breit / 2 + 4} -26 h{m.breit * 0.35} M{m.breit / 2 - 4} -19 h{-m.breit *
+								0.25}"
+							stroke={nf('#b38548')}
+							stroke-width="0.8"
+						/>
+						<circle cx={-m.breit / 2 + 3.5} cy="-28.5" r="1" fill={nf('#6b5226')} />
+						<circle cx={m.breit / 2 - 3.5} cy="-28.5" r="1" fill={nf('#6b5226')} />
+						<text y="-18" text-anchor="middle">{m.text}</text>
+					</g>
+				{/each}
+
+				<!-- Start: Wegweiser mit Fahne. -->
+				<g transform="translate({karte.start.x} {karte.start.y})">
+					<ellipse cx="4" cy="3" rx="22" ry="5" fill={nf('#173b2f')} opacity="0.12" />
+					<path d="M0 4 V-42" stroke={nf('#8a6a3c')} stroke-width="3" />
+					<path d="M2 -42 h24 l-5 7 l5 7 h-24z" fill={nf('#b8312f')} />
+				</g>
+				<!-- Tageszeit-Ebene (Paket 2). -->
+				<rect class="ton" width={karte.breite} height={karte.hoehe} />
+			</svg>
+
+			<p
+				class="start-schild"
+				style:left={prozentX(karte.start.x)}
+				style:top={prozentY(karte.start.y)}
+			>
+				{#if alles}
+					<strong>Hier ging’s los</strong>
+					<span>{tag(seit)}</span>
+				{:else}
+					<strong>Weiter zurück</strong>
+					<span>ab {tag(ab)}</span>
+				{/if}
+			</p>
+
+			{#each karte.zeitmarken as z (z.y)}
+				<p class={['zeit', z.jahreszeit, z.seite]} style:top={prozentY(z.y)}>
+					<span class="punkt" style:background={PUNKT[z.jahreszeit]} aria-hidden="true"
+					></span>{z.titel}
+				</p>
+			{/each}
+
+			<ol class="stationen">
+				{#each stationenSichtbar as { s, i } (s.id)}
+					{@const a = nachId.get(s.id)}
+					{#if a}
+						<li class="station" style:left={prozentX(s.x)} style:top={prozentY(s.y)}>
+							<button
+								type="button"
+								class={['aufnaeher', { gewaehlt: gewaehltId === a.id }]}
+								aria-haspopup="dialog"
+								onclick={() => (gewaehltId = a.id)}
+							>
+								<span
+									class="bild"
+									style:--neigung="{neigung[i % neigung.length]}deg"
+									style:--i={Math.min(i, 8)}
+								>
+									<img src={asset(abzeichenBild(a.motiv ?? a.id))} alt="" width="76" height="76" />
+									{#if istNeu(a)}
+										<span
+											class="glanz"
+											aria-hidden="true"
+											style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
+										></span>
+									{/if}
+								</span>
+								{#if istNeu(a)}<span class="neu-marke" aria-hidden="true">Neu</span>{/if}
+								<span class="name"
+									>{a.titel}{#if istNeu(a)}<span class="unsichtbar">, neu</span>{/if}</span
+								>
+							</button>
+						</li>
+					{/if}
+				{/each}
+				<li
+					class="station frei"
+					style:left={prozentX(karte.ende.x)}
+					style:top={prozentY(karte.ende.y)}
+				>
+					<img src={asset(abzeichenBild('frei'))} alt="" width="76" height="76" />
+					<span class="name">noch frei</span>
+				</li>
+			</ol>
+		{/if}
+	</div>
+	{#if karte && !alles}
+		<div class="mehr">
+			<p>Weiter zurück geht der Weg bis {monatJahr(seit)}.</p>
+			<div class="mehr-knoepfe">
+				<button type="button" class="mehr-knopf" onclick={() => mehrLaden(false)}>Mehr laden</button
+				>
+				<button type="button" class="mehr-knopf haupt" onclick={() => mehrLaden(true)}
+					>{rest > VIEL ? `${VIEL} weitere laden` : 'Alles laden'}</button
+				>
 			</div>
 		</div>
-	</div>
+	{/if}
 
 	<PassAbzeichenDialog
 		abzeichen={gewaehlt}
@@ -477,127 +627,30 @@
 
 <style>
 	.wanderkarte {
-		container: wanderkarte / inline-size;
-		flex: 1;
 		display: flex;
 		flex-direction: column;
+		gap: var(--abstand-3);
 	}
-	.lager {
-		position: relative;
-		flex: 1;
-		display: flex;
-		justify-content: center;
-		align-items: flex-start;
-		/* Unten bleibt der Lagerplatz der Landschaft frei, wie beim Heft. */
-		padding: 4px clamp(8px, 2vw, 32px) 300px;
-	}
-	.brett {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: clamp(14px, 1.6vw, 20px);
-		width: min(100%, 1200px);
-	}
+	/*
+	 * Die Karte reicht über die ganze Fläche (User 30.11.: „wirklich die GANZE
+	 * Breite“); Kopf und Leiste bleiben in der gewohnten Inhaltsspalte.
+	 */
+	.kopf,
 	.leiste {
-		width: 100%;
-	}
-	/* Gefaltete Wanderkarte aus Papier: Faltkanten, Rand, Schatten. */
-	.papier {
-		position: relative;
 		box-sizing: border-box;
-		width: min(100%, 1080px);
-		padding: 22px 22px 18px;
-		border-radius: 6px;
-		background: #f8f1e1;
-		box-shadow:
-			0 30px 40px -24px rgb(0 0 0 / 0.55),
-			0 3px 8px rgb(0 0 0 / 0.18),
-			inset 0 0 0 1px rgb(138 106 60 / 0.25);
-	}
-	.papier::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		background:
-			linear-gradient(
-				90deg,
-				transparent calc(33.3% - 1px),
-				rgb(0 0 0 / 0.06) 33.3%,
-				rgb(255 255 255 / 0.35) calc(33.3% + 1px),
-				transparent calc(33.3% + 8px)
-			),
-			linear-gradient(
-				90deg,
-				transparent calc(66.6% - 1px),
-				rgb(0 0 0 / 0.06) 66.6%,
-				rgb(255 255 255 / 0.35) calc(66.6% + 1px),
-				transparent calc(66.6% + 8px)
-			),
-			linear-gradient(
-				transparent calc(50% - 1px),
-				rgb(0 0 0 / 0.05) 50%,
-				transparent calc(50% + 6px)
-			);
-		pointer-events: none;
-		z-index: 3;
-	}
-	.kopf {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 8px 20px;
-		margin: 0 4px 14px;
-		color: var(--tinte, #15282a);
+		width: min(100% - 2 * var(--inhalt-rand, 16px), 1360px);
+		margin-inline: auto;
 	}
 	.kopf h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: clamp(26px, 3cqi, 36px);
-		color: #0b4a50;
+		font-size: var(--text-h2);
 	}
 	.kopf p {
-		margin: 4px 0 0;
-		color: #4e6567;
-		font-size: 14px;
-	}
-	.kopf .jahr {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px;
-		margin: 0;
-	}
-	.schild {
-		white-space: nowrap;
-		padding: 4px 14px;
-		border-radius: 4px;
-		background: #c99a5b;
-		color: #2f1f08;
-		font-size: 13px;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		box-shadow: inset 0 -3px 0 #a8783d;
-	}
-	.kartennr {
-		white-space: nowrap;
-		font-size: 13px;
-		font-weight: 700;
-		color: #6e5226;
-	}
-	.fuss {
-		box-sizing: border-box;
-		width: min(100%, 560px);
-		margin-top: 18px;
-		padding: 4px 8px;
-		border-radius: var(--radius-pille);
-		background: rgb(255 250 238 / 0.82);
-		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.6),
-			0 8px 24px -12px rgb(0 0 0 / 0.35);
-		backdrop-filter: blur(8px);
+		margin: var(--abstand-1) 0 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
 	}
 	.unsichtbar {
 		position: absolute;
@@ -606,6 +659,103 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* Wegweiser-Leiste: bleibt beim Scrollen unter der Kopfleiste stehen. */
+	.leiste {
+		position: sticky;
+		top: calc(56px + var(--abstand-2));
+		z-index: 5;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: 6px;
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--flaeche) 86%, transparent);
+		backdrop-filter: blur(12px);
+		box-shadow:
+			0 0 0 1px var(--farbe-linie),
+			0 6px 18px rgb(11 74 80 / 0.1);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.jahreszeiten {
+		display: flex;
+		gap: 4px;
+	}
+	.nur-schmal {
+		display: none !important;
+	}
+	@media (max-width: 639px) {
+		.nur-schmal {
+			display: inline-flex !important;
+		}
+		.nur-breit {
+			display: none !important;
+		}
+		/* Drei Auswahllisten teilen sich die Breite, nichts muss seitlich wischen. */
+		.leiste {
+			gap: 4px;
+			overflow: visible;
+		}
+		.leiste > .jahr,
+		.leiste > .jz-wahl {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		.leiste > .finden {
+			flex: 1.4 1 0;
+			width: auto;
+			min-width: 0;
+			margin-left: 0;
+		}
+	}
+	.pille {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 0;
+		border-radius: var(--radius-pille);
+		background: none;
+		color: var(--text);
+		font: inherit;
+		font-size: var(--text-klein);
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
+	}
+	/* Suche als Pille: das Auswahlfeld mit runden Ecken, rechts in der Leiste. */
+	.finden {
+		margin-left: auto;
+		width: 360px;
+		flex: none;
+	}
+	.finden :global(input) {
+		border-radius: var(--radius-pille);
+		background: var(--flaeche-zart);
+		border-color: transparent;
+	}
+	button.pille:hover:not(:disabled) {
+		background-color: var(--flaeche-zart);
+	}
+	button.pille[aria-pressed='true'] {
+		background: var(--akzent-hell);
+		color: var(--text-stark);
+		box-shadow: inset 0 0 0 1.5px var(--akzent);
+	}
+	button.pille:disabled {
+		opacity: 0.38;
+		cursor: default;
+	}
+	.pille:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
 	}
 	.punkt {
 		flex: none;
@@ -621,8 +771,8 @@
 		mask-image: linear-gradient(
 			to bottom,
 			transparent,
-			#000 18px,
-			#000 calc(100% - 18px),
+			#000 56px,
+			#000 calc(100% - 56px),
 			transparent
 		);
 	}
@@ -671,8 +821,8 @@
 	}
 	.weg-rand {
 		fill: none;
-		stroke: rgb(110 90 50 / 0.2);
-		stroke-width: 36;
+		stroke: rgb(110 85 45 / 0.3);
+		stroke-width: 34;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
@@ -684,9 +834,9 @@
 	}
 	.weg-mitte {
 		fill: none;
-		stroke: rgb(255 255 255 / 0.32);
+		stroke: rgb(255 255 255 / 0.22);
 		stroke-width: 7;
-		stroke-dasharray: 46 16 24 12;
+		stroke-dasharray: 60 30 34 22;
 		stroke-linecap: round;
 	}
 	.abzweig-rand {
@@ -878,10 +1028,7 @@
 		box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 	}
 
-	/*
-	 * Sprechblase: schmal unter dem Abzeichen (an den Rändern begrenzt), ab
-	 * 520 px Kartenbreite daneben, auf der Seite mit mehr Platz.
-	 */
+	/* Bewegung: Weg wird gezeichnet, Aufnäher werden aufgenäht, Neues glänzt einmal. */
 	.zeichnen {
 		stroke-dasharray: 1;
 		stroke-dashoffset: 0;
@@ -929,12 +1076,117 @@
 			scale: 0.4;
 		}
 	}
-	@container wanderkarte (max-width: 599px) {
-		.papier {
-			padding: 14px 8px 10px;
-		}
-		.lager {
-			padding-bottom: 200px;
-		}
+
+	/* Mehr vom Weg (User 13.12.): ältere Jahre auf Wunsch. */
+	.mehr {
+		box-sizing: border-box;
+		width: min(100% - 2 * var(--inhalt-rand, 16px), 1360px);
+		margin: 0 auto var(--abstand-5);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--abstand-2) var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: color-mix(in srgb, var(--flaeche) 88%, transparent);
+		backdrop-filter: blur(10px);
+		box-shadow: 0 0 0 1px var(--farbe-linie);
+		text-align: center;
+	}
+	.mehr p {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	.mehr-knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		justify-content: center;
+	}
+	.mehr-knopf {
+		min-height: 44px;
+		padding: 0 var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.mehr-knopf:hover {
+		background: var(--flaeche-zart);
+	}
+	.mehr-knopf.haupt {
+		border-color: transparent;
+		background: var(--navigation);
+		color: #fff;
+	}
+	.mehr-knopf:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.jahr,
+	.jz-wahl {
+		flex: none;
+	}
+
+	/*
+	 * Nachtfassung (13.12.): Karte im Mondlicht (Farben über `nachtTon` im
+	 * Markup), Schilder und Leiste dunkel mit heller Schrift.
+	 */
+	:global(:root[data-modus='dunkel']) .ufer {
+		stroke: rgb(0 0 0 / 0.25);
+	}
+	:global(:root[data-modus='dunkel']) .wasser-glanz,
+	:global(:root[data-modus='dunkel']) .weg-mitte {
+		opacity: 0.35;
+	}
+	:global(:root[data-modus='dunkel']) .weg-weiter {
+		stroke: #6b6046;
+	}
+	:global(:root[data-modus='dunkel']) .weg-rand,
+	:global(:root[data-modus='dunkel']) .abzweig-rand {
+		stroke: rgb(0 0 0 / 0.3);
+	}
+	:global(:root[data-modus='dunkel']) .kiesel {
+		fill: #5d5a52;
+	}
+	:global(:root[data-modus='dunkel']) .halm {
+		stroke: #4a5e3a;
+	}
+	:global(:root[data-modus='dunkel']) .monatsstein text {
+		fill: #e9d9b8;
+	}
+	:global(:root[data-modus='dunkel']) .ton {
+		opacity: 0;
+	}
+	:global(:root[data-modus='dunkel']) .zeit {
+		background: #24373a;
+		color: #e6eeed;
+		box-shadow:
+			0 0 0 1px rgb(255 255 255 / 0.1),
+			0 3px 8px rgb(0 0 0 / 0.3);
+	}
+	:global(:root[data-modus='dunkel']) .name,
+	:global(:root[data-modus='dunkel']) .start-schild {
+		background: rgb(28 43 45 / 0.94);
+		color: #e6eeed;
+	}
+	:global(:root[data-modus='dunkel']) .frei .name,
+	:global(:root[data-modus='dunkel']) .start-schild span {
+		color: #a8babb;
+	}
+	:global(:root[data-modus='dunkel']) .aufnaeher:hover {
+		background: rgb(255 255 255 / 0.08);
+	}
+	:global(:root[data-modus='dunkel']) .aufnaeher.gewaehlt {
+		background: rgb(255 255 255 / 0.14);
+	}
+	:global(:root[data-modus='dunkel']) .frei img {
+		background: rgb(255 255 255 / 0.1);
 	}
 </style>

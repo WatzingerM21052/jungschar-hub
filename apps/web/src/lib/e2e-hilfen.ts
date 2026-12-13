@@ -5,11 +5,16 @@ import type { Ansicht } from '#lib/demo/konten.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
 
 /**
+ * Feste Uhr: Ohne Angabe läuft jeder Test am letzten Testtag (12.12.2026,
+ * 10 Uhr), wie die Unit-Tests. Danach dreht die Demo ihre Daten im
+ * 8-Wochen-Kreis, und Erwartungen wie „Herbstausflug steht im Archiv“ hingen
+ * sonst vom echten Kalender ab (13.12.: drei Tests rot, nur wegen des Datums).
+ *
  * Probelauf an einem anderen Tag: `E2E_DATUM=2027-03-01 npx playwright test`
- * stellt die Uhr im Browser (und in `baldIso`) auf diesen Tag, 10 Uhr. So lässt
- * sich prüfen, ob die Demo nach dem Ende der Testdaten weiterläuft.
+ * stellt die Uhr im Browser (und in `baldIso`) auf diesen Tag. So lässt sich
+ * prüfen, ob die Demo nach dem Ende der Testdaten weiterläuft.
  */
-const E2E_DATUM = process.env.E2E_DATUM;
+const E2E_DATUM = process.env.E2E_DATUM || '2026-12-12';
 
 /**
  * Wie `test` aus Playwright, aber bei jedem Seitenaufruf als Elternteil

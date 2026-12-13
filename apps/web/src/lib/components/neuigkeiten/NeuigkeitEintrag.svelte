@@ -47,8 +47,6 @@
 
 <style>
 	.eintrag {
-		--papier: #fffdf8;
-		--papier-rand: #e3d6bd;
 		display: grid;
 		color: var(--text);
 		text-decoration: none;
@@ -202,7 +200,7 @@
 		overflow: visible;
 		padding: 10px 10px 14px;
 		border-radius: 3px;
-		background: #fff;
+		background: var(--papier);
 		box-shadow: 0 10px 18px rgba(21, 40, 42, 0.14);
 	}
 	.foto::before {

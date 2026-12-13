@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { passtZurSuche } from '../archiv';
 import { aktionArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.svelte';
 import { kinderDesKontos } from './familie.svelte';
@@ -16,6 +16,15 @@ import {
 	terminAnlegen,
 	terminLoeschen
 } from './zustand.svelte';
+
+/*
+ * Feste Testuhr: Die Startdaten hängen am Stichtag (`demoStichtag`), und nach
+ * dem letzten Testtag läuft die Demo im 8-Wochen-Kreis. Ohne feste Uhr wären
+ * die Erwartungen dieser Datei vom echten Kalender abhängig.
+ */
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 12, 10, 0) });
+});
 
 /*
  * Seitenweites Archiv (Entscheidung 28.11., Issue #146): Gelöschtes und

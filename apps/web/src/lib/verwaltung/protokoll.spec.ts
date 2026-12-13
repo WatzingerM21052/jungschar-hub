@@ -27,6 +27,8 @@ const ROUTINE_AKTIONEN: ProtokollAktion[] = [
 	'einladung-erstellt',
 	'gruppencode-erstellt',
 	'anmeldung-bestaetigt',
+	'aktion-angemeldet',
+	'aktion-abgemeldet',
 	'anmeldung-abgelehnt',
 	'wechsel-vorgeschlagen',
 	'wechsel-angenommen',

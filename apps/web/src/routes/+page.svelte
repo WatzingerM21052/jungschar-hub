@@ -1,13 +1,3 @@
-<script module lang="ts">
-	/** Das Kalenderblatt klappt nur beim ersten Öffnen der Sitzung um. */
-	let blattGezeigt = false;
-	function erstesMalBlatt(): boolean {
-		const erstes = !blattGezeigt;
-		blattGezeigt = true;
-		return erstes;
-	}
-</script>
-
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import AufgabenZeile from '#lib/components/AufgabenZeile.svelte';
@@ -21,7 +11,7 @@
 	import AlsNaechstes from '#lib/components/start/AlsNaechstes.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
-	import { aktionen, anmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { aktionen } from '#lib/demo/aktionen.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
 	import {
 		eigeneKinder,
@@ -38,7 +28,7 @@
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import { aktionStatus, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneVertretungen } from '#lib/leitung.ts';
@@ -47,13 +37,6 @@
 	import { albumAlsNeuigkeitErlaubt, neuigkeitArtText, neuigkeitIcon } from '#lib/neuigkeiten.ts';
 	import { erlebnisKarten, type ErlebnisId } from '#lib/startseite.ts';
 	import { volljaehrigFuerEltern } from '#lib/verwaltung/hinweise.ts';
-
-	/*
-	 * Abreißkalender (User 28.11.): Beim ersten Öffnen in der Sitzung klappt
-	 * das vorige Blatt einmal nach oben weg und gibt den Tag frei. Danach
-	 * steht das Blatt ruhig da.
-	 */
-	const umblaettern = erstesMalBlatt();
 
 	/*
 	 * Startseite für Eltern, Jugendliche und Mitglieder (Rework P6, Brief §6.1,
@@ -162,7 +145,7 @@
 	// Weitere Erlebnisse: Karten je Rolle, jede mit einer Zeile Live-Vorschau.
 	const karten = $derived(erlebnisKarten(demo.rolle, minis.length > 0));
 	const offeneAktionen = $derived(
-		aktionen.filter((a) => anmeldeStatus(a, heute) !== 'geschlossen').length
+		aktionen.filter((a) => aktionStatus(a, heute) !== 'geschlossen').length
 	);
 	// Wie auf der Minis-Seite: offene Vertretungen fremder Minis zu kommenden Gottesdiensten.
 	const gesuche = $derived(
@@ -228,7 +211,7 @@
 
 {#snippet kalenderblatt(start: string)}
 	{@const d = new Date(start)}
-	<span class={['blatt', { umblaettern }]} aria-hidden="true">
+	<span class="blatt" aria-hidden="true">
 		<span class="blatt-monat">{monat.format(d).replace('.', '')}</span>
 		<span class="blatt-tag">{d.getDate()}</span>
 		<span class="blatt-wochentag">{wochentag.format(d).replace('.', '')}</span>
@@ -835,48 +818,8 @@
 			font-size: 40px;
 		}
 	}
-	/* Das vorige Blatt (gleiche Form, hell) klappt an der Bindung nach oben weg. */
+	/* Abreißkalender: steht ruhig da (User 13.12.: das Umklappen wirkte komisch). */
 	.blatt {
 		position: relative;
-		perspective: 300px;
-	}
-	.blatt.umblaettern::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		background: linear-gradient(to bottom, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.32));
-		box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
-		transform-origin: 50% 0;
-		animation: blatt-weg 0.75s cubic-bezier(0.5, 0, 0.7, 0.4) 0.45s both;
-	}
-	@keyframes blatt-weg {
-		0% {
-			opacity: 1;
-			transform: rotateX(0deg);
-		}
-		70% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0;
-			transform: rotateX(-110deg);
-		}
-	}
-	.blatt.umblaettern > * {
-		animation: blatt-frei 0.4s ease-out 0.8s backwards;
-	}
-	@keyframes blatt-frei {
-		from {
-			opacity: 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.blatt.umblaettern::before {
-			display: none;
-		}
-		.blatt.umblaettern > * {
-			animation: none;
-		}
 	}
 </style>

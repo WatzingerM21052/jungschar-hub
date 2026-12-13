@@ -15,7 +15,7 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { filterSpiele, sortiereSpiele, type SpielSortierung } from '#lib/demo/spiele.ts';
-	import { ORTE, klassikerKurz, klassikerOrte } from '#lib/demo/orte.ts';
+	import { alleOrte, klassikerKurz, klassikerOrte, klassikerText } from '#lib/demo/orte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { tick } from 'svelte';
@@ -37,9 +37,11 @@
 	const klassikerWahl = $derived([
 		{ wert: '', text: 'Alle Spiele' },
 		{ wert: '*', text: 'Alle Klassiker' },
-		...ORTE.filter((o) => demo.spiele.some((s) => klassikerOrte(s.klassiker).includes(o.id))).map(
-			(o) => ({ wert: o.id, text: `${o.wort} Klassiker` })
-		)
+		...alleOrte(demo.spiele)
+			.filter((o) =>
+				demo.spiele.some((s) => klassikerOrte(s.klassiker).some((k) => k.ort === o.ort))
+			)
+			.map((o) => ({ wert: o.ort, text: klassikerText(o) }))
 	]);
 	const gemerktZahl = $derived(anzahlGemerkt());
 
@@ -71,7 +73,7 @@
 				.filter((s) => {
 					if (!klassiker) return true;
 					const orte = klassikerOrte(s.klassiker);
-					return klassiker === '*' ? orte.length > 0 : orte.includes(klassiker);
+					return klassiker === '*' ? orte.length > 0 : orte.some((o) => o.ort === klassiker);
 				}),
 			sortierung,
 			absteigend
@@ -536,7 +538,9 @@
 		right: 52px;
 	}
 	.menueplatz :global(.ausloeser) {
-		background: rgb(255 255 255 / 0.92);
+		/* Im Dunkeln dunkles Glas statt weißem Kreis (12.12.). */
+		background: color-mix(in srgb, var(--flaeche) 92%, transparent);
+		color: var(--text);
 		border-radius: 50%;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 	}
@@ -627,6 +631,7 @@
 		padding: 3px var(--abstand-3);
 		border-radius: 0 var(--radius-pille) var(--radius-pille) 0;
 		background: var(--hinweis);
+		color: var(--auf-hinweis);
 	}
 	h2 {
 		margin: 0;

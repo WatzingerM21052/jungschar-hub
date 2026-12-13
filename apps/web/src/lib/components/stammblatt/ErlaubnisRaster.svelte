@@ -155,7 +155,7 @@
 	}
 	.vorschlag .punkt {
 		background: var(--hinweis);
-		color: var(--text);
+		color: var(--auf-hinweis);
 		border: none;
 	}
 	.unsichtbar {

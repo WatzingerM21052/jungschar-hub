@@ -15,7 +15,6 @@
 	import { allergene } from '#lib/allergene.ts';
 	import {
 		aktionen,
-		anmeldeStatus,
 		statusText,
 		type AktionDetail,
 		type AnmeldeStatus
@@ -24,7 +23,12 @@
 	import { anmeldungen, platzText, type PlatzStatus } from '#lib/demo/anmeldungen.ts';
 	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
+	import {
+		aktionStatus,
+		anmeldelisteMitApp,
+		angemeldetZahl,
+		kuecheNamenAnsehen
+	} from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -88,7 +92,7 @@
 	};
 	let reiter = $state<'liste' | 'kueche'>('liste');
 	const aktion = $derived(aktionen.find((a) => a.id === aktionId)!);
-	const liste = $derived(anmeldungen[aktionId] ?? []);
+	const liste = $derived(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(liste));
 	// Namen in der Küchenübersicht ebenso eindeutig wie in der Liste.
@@ -292,7 +296,7 @@
 			{:else}
 				<ul class="aktionsliste">
 					{#each aktionSichtbar as a (a.id)}
-						{@const st = anmeldeStatus(a, heute)}
+						{@const st = aktionStatus(a, heute)}
 						<li>
 							<button
 								type="button"
@@ -306,11 +310,12 @@
 									<strong>{a.titel}</strong>
 									<span class="wahl-zeit">{a.zeitraum}</span>
 									<span class={['wahl-status', st]}
-										><Icon name={STATUS_ICON[st]} groesse={14} />{a.angemeldet} von {a.plaetze}
+										><Icon name={STATUS_ICON[st]} groesse={14} />{angemeldetZahl(a)} von {a.plaetze}
 										· {statusText[st]}</span
 									>
 									<span class="balken" aria-hidden="true"
-										><i style="width: {Math.min(100, (a.angemeldet / a.plaetze) * 100)}%"></i></span
+										><i style="width: {Math.min(100, (angemeldetZahl(a) / a.plaetze) * 100)}%"
+										></i></span
 									>
 								</span>
 							</button>
@@ -335,9 +340,9 @@
 			<div class="banner">
 				<AktionsBild id={aktion.id} form="karte" />
 				<div class="banner-text">
-					<span class={['banner-status', anmeldeStatus(aktion, heute)]}
-						><Icon name={STATUS_ICON[anmeldeStatus(aktion, heute)]} groesse={15} />{statusText[
-							anmeldeStatus(aktion, heute)
+					<span class={['banner-status', aktionStatus(aktion, heute)]}
+						><Icon name={STATUS_ICON[aktionStatus(aktion, heute)]} groesse={15} />{statusText[
+							aktionStatus(aktion, heute)
 						]}</span
 					>
 					<h2 id="aktion-titel">{aktion.titel}</h2>
@@ -346,7 +351,7 @@
 			</div>
 			<div class="kopf-zahlen">
 				{#if form === 'buehne'}
-					{@const anteil = Math.min(1, aktion.angemeldet / Math.max(1, aktion.plaetze))}
+					{@const anteil = Math.min(1, angemeldetZahl(aktion) / Math.max(1, aktion.plaetze))}
 					<svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
 						<circle class="ring-grund" cx="32" cy="32" r="26" />
 						<circle
@@ -360,15 +365,16 @@
 					</svg>
 				{/if}
 				<div class="plaetze">
-					<span class="gross">{aktion.angemeldet}</span><span class="leise">
+					<span class="gross">{angemeldetZahl(aktion)}</span><span class="leise">
 						von {aktion.plaetze} Plätzen</span
 					>
 				</div>
 				<span
 					class="balken kopf-balken"
 					role="img"
-					aria-label="{aktion.angemeldet} von {aktion.plaetze} Plätzen vergeben"
-					><i style="width: {Math.min(100, (aktion.angemeldet / aktion.plaetze) * 100)}%"></i></span
+					aria-label="{angemeldetZahl(aktion)} von {aktion.plaetze} Plätzen vergeben"
+					><i style="width: {Math.min(100, (angemeldetZahl(aktion) / aktion.plaetze) * 100)}%"
+					></i></span
 				>
 				<p class="leise frist">
 					<Icon name="clock" groesse={15} />{heute > aktion.anmeldeschluss

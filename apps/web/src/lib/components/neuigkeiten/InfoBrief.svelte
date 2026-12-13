@@ -132,8 +132,6 @@
 
 <style>
 	.brief {
-		--papier: #fffdf8;
-		--papier-rand: #e3d6bd;
 		scroll-margin-top: 80px;
 		position: relative;
 		border: 1px solid var(--farbe-linie);
@@ -158,8 +156,8 @@
 			0 10px 18px rgba(21, 40, 42, 0.1);
 	}
 	.zettel.ungelesen {
-		background: #fffbe8;
-		border-color: #ecd890;
+		background: color-mix(in srgb, var(--hinweis) 12%, var(--papier));
+		border-color: color-mix(in srgb, var(--hinweis) 55%, var(--papier));
 		box-shadow:
 			0 2px 0 rgba(110, 82, 38, 0.12),
 			0 10px 18px rgba(21, 40, 42, 0.1);
@@ -217,7 +215,7 @@
 		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
-		color: var(--farbe-tinte);
+		color: var(--auf-hinweis);
 	}
 	.gelesen {
 		display: inline-flex;
