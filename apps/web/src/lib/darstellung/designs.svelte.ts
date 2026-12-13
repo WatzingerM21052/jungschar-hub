@@ -351,7 +351,7 @@ export const DESIGNS = {
 			{
 				id: 'aktenblatt',
 				name: 'Aktenblatt',
-				text: 'Ein Blatt mit Briefkopf, Stempel und mitlaufendem Inhaltsverzeichnis.'
+				text: 'Ein Blatt mit Briefkopf, Vermerk und mitlaufendem Inhaltsverzeichnis.'
 			},
 			{
 				id: 'schaukasten',
@@ -361,9 +361,34 @@ export const DESIGNS = {
 			{
 				id: 'kurz',
 				name: 'Kurz & ausführlich',
-				text: 'Jeder Abschnitt als Bildkarte, darunter der Text zum Aufklappen.'
+				text: 'Eine Liste: je Abschnitt ein Satz, der volle Text zum Aufklappen.'
 			},
-			{ id: 'schlicht', name: 'Schlicht', text: 'Hinweis und Text, ohne Rahmen.' }
+			{ id: 'schlicht', name: 'Schlicht', text: 'Überschriften und Text, ohne Rahmen.' }
+		]
+	},
+	feedback: {
+		titel: 'Feedback & Kontakt',
+		icon: 'message-square',
+		pfad: '/feedback',
+		fuer: 'alle',
+		standard: 'briefkasten',
+		varianten: [
+			{
+				id: 'briefkasten',
+				name: 'Briefkasten',
+				text: 'Ein Briefkasten an der Wand, daneben Postkarte, Eilbrief und Brief.'
+			},
+			{
+				id: 'schreibtisch',
+				name: 'Schreibtisch',
+				text: 'Drei Vordrucke auf dem Holztisch, mit Stift.'
+			},
+			{
+				id: 'gespraech',
+				name: 'Gespräch',
+				text: 'Wie ein Messenger: das Team grüßt, du wählst eine Antwort.'
+			},
+			{ id: 'karten', name: 'Karten', text: 'Drei schlichte Karten nebeneinander.' }
 		]
 	},
 	pass: {
