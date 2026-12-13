@@ -1,3 +1,5 @@
+import { spieleMehr } from './spieleMehr';
+
 /** Eigene Spielesammlung (selbst geschriebene Beschreibungen, Testversion). */
 export type Spiel = {
 	id: string;
@@ -14,6 +16,11 @@ export type Spiel = {
 	regeln?: { titel: string; text: string }[];
 	/** Abwandlungen, je eine kurze Zeile (docs/STAND.md, Spielesammlung: fester Aufbau je Spiel). */
 	varianten?: string[];
+	/**
+	 * Darauf achten (Ausbau 13.12.): Sicherheit, Allergien, Absprachen mit
+	 * Eltern oder Pfarre. Je ein kurzer Satz, steht auf der Detailseite oben.
+	 */
+	achtung?: string[];
 	/**
 	 * Klassiker je Ort (12.12.): von welchen Jungschar-Orten (`orte.ts`) das
 	 * Spiel als Klassiker gekennzeichnet ist, mit wer und wann (Herkunft am
@@ -97,6 +104,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'schatzsuche-pfarrgarten',
+		achtung: ['Mit der Pfarre absprechen, wann der Garten frei ist.'],
 		titel: 'Schatzsuche im Pfarrgarten',
 		kurz: 'Rätselstationen bis zum versteckten Schatz',
 		alterVon: 7,
@@ -464,6 +472,10 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'apfeltauchen',
+		achtung: [
+			'Für jedes Kind frisches Wasser oder eigene Schüssel, wegen Hygiene.',
+			'Haare zusammenbinden, Handtücher bereitlegen.'
+		],
 		titel: 'Apfeltauchen',
 		kurz: 'Äpfel nur mit dem Mund aus dem Wasser fischen',
 		alterVon: 6,
@@ -540,6 +552,10 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'vertrauens-parcours',
+		achtung: [
+			'Die führende Person bleibt immer in Griffweite.',
+			'Niemand muss die Augen verbinden, Zukneifen reicht.'
+		],
 		titel: 'Vertrauens-Parcours',
 		kurz: 'Blind und gut geführt über einen Parcours',
 		alterVon: 8,
@@ -587,6 +603,10 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'wasserbomben-ueber-die-decke',
+		achtung: [
+			'Nur an warmen Tagen, Wechselkleidung bei den Eltern ankündigen.',
+			'Alle Ballonreste danach einsammeln.'
+		],
 		titel: 'Wasserbomben über die Decke',
 		kurz: 'Blind über eine Decke werfen, bis alle nass sind',
 		alterVon: 8,
@@ -702,6 +722,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'blindes-fangen',
+		achtung: ['Freie, ebene Fläche ohne Kanten; die Leitung stoppt mit lautem „Stopp“.'],
 		titel: 'Blindes Fangen in Paaren',
 		kurz: 'Fangen, bei dem eine Person nichts sieht',
 		alterVon: 9,
@@ -1852,6 +1873,9 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'sardinen',
+		achtung: [
+			'Grenzen des Spielbereichs vorher klar zeigen; keine Räume, die sich absperren lassen.'
+		],
 		titel: 'Sardinen',
 		kurz: 'Verstecken umgekehrt: alle suchen eine Person',
 		alterVon: 7,
@@ -2063,6 +2087,10 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'raeuber-gendarm',
+		achtung: [
+			'Spielgrenzen und ein Signal zum Sammeln vorher ausmachen.',
+			'Nicht an Straßen spielen.'
+		],
 		titel: 'Räuber und Gendarm',
 		kurz: 'Fangspiel mit Gefängnis und Befreien',
 		alterVon: 8,
@@ -2233,6 +2261,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'tauziehen',
+		achtung: ['Seil nie um Hand oder Körper wickeln.', 'Auf weichem Boden, ohne Ruck loslassen.'],
 		titel: 'Tauziehen, sicher',
 		kurz: 'Zwei Teams ziehen an einem Seil',
 		alterVon: 8,
@@ -2248,6 +2277,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'lichtkegel-fangen',
+		achtung: ['Gelände vorher bei Tag ablaufen; nicht in die Augen leuchten.'],
 		titel: 'Lichtkegel-Fangen',
 		kurz: 'Im Dunkeln anschleichen, ohne angeleuchtet zu werden',
 		alterVon: 9,
@@ -2266,6 +2296,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'gluehwuermchen',
+		achtung: ['Gelände bei Tag ablaufen, Gruppen nie allein ins Dunkle schicken.'],
 		titel: 'Glühwürmchen suchen',
 		kurz: 'Blinkende Lichter im dunklen Gelände finden',
 		alterVon: 8,
@@ -2437,6 +2468,7 @@ export const spiele: Spiel[] = [
 	},
 	{
 		id: 'eierpecken',
+		achtung: ['Vorher nach Ei-Allergien fragen.'],
 		titel: 'Eierpecken',
 		kurz: 'Zu Ostern: Wessen Ei hält am längsten?',
 		alterVon: 5,
@@ -2612,7 +2644,9 @@ export const spiele: Spiel[] = [
 		varianten: ['Zwei Ketten gleichzeitig, danach vergleichen.'],
 		ablauf:
 			'Bis auf eines verlassen alle Kinder den Raum. Das Kind drinnen bekommt eine Szene, z. B. „einen Hund baden“, und spielt sie dem ersten Kind vor, das hereinkommt. Dieses spielt sie dem nächsten vor, so wie es sie verstanden hat, und so weiter. Das letzte Kind sagt, was es glaubt gesehen zu haben. Dann erzählen alle der Reihe nach, was sie gemeint haben. Oft ist daraus etwas ganz anderes geworden.'
-	}
+	},
+	// Ausbau 13.12.2026: weitere bewährte Spiele, siehe spieleMehr.ts.
+	...spieleMehr
 ];
 
 export type SpieleFilter = {
@@ -2672,4 +2706,31 @@ export function schritte(s: Pick<Spiel, 'ablauf'>): string[] {
 		else ergebnis.push(teil);
 	}
 	return ergebnis.map((t) => t.trim()).filter(Boolean);
+}
+
+/**
+ * „Passt auch“ auf der Detailseite (Ausbau 13.12.): Spiele, die sich in der
+ * gleichen Gruppenstunde anbieten. Punkte für passenden Ort, gemeinsames
+ * Alter, ähnliche Dauer und die Tageszeit. Bei Gleichstand eine feste,
+ * je Spiel andere Reihenfolge, damit nicht überall dieselben drei stehen.
+ */
+export function aehnlicheSpiele(spiel: Spiel, liste: readonly Spiel[], anzahl = 3): Spiel[] {
+	const punkte = (s: Spiel) =>
+		(s.ort === spiel.ort ? 2 : s.ort === 'beides' || spiel.ort === 'beides' ? 1 : 0) +
+		(s.alterVon <= spiel.alterBis && s.alterBis >= spiel.alterVon ? 3 : 0) +
+		(Math.abs(s.dauer - spiel.dauer) <= 10 ? 1 : 0) +
+		(!!s.abends === !!spiel.abends ? 1 : 0);
+	return liste
+		.filter((s) => s.id !== spiel.id)
+		.map((s) => ({ s, p: punkte(s) }))
+		.sort((a, b) => b.p - a.p || streu(spiel.id + a.s.id) - streu(spiel.id + b.s.id))
+		.slice(0, anzahl)
+		.map((x) => x.s);
+}
+
+/** Kleiner, fester Streuwert für eine Zeichenkette (keine Zufallszahl, also stabil). */
+function streu(text: string): number {
+	let h = 2166136261;
+	for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+	return h >>> 0;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterSpiele, schritte, sortiereSpiele, spiele } from './spiele';
+import { aehnlicheSpiele, filterSpiele, schritte, sortiereSpiele, spiele } from './spiele';
 
 const ids = (liste: { id: string }[]) => liste.map((s) => s.id);
 
@@ -94,5 +94,28 @@ describe('Eigene Spielideen (User 30.11.)', () => {
 			const s = spiele.find((x) => x.id === id);
 			expect(s?.regeln?.length).toBeGreaterThan(2);
 		}
+	});
+});
+
+describe('aehnlicheSpiele (Ausbau 13.12.)', () => {
+	it('drei andere Spiele mit gemeinsamem Alter, stabil und je Spiel verschieden', () => {
+		const kim = spiele.find((s) => s.id === 'schmeck-kim')!;
+		const passt = aehnlicheSpiele(kim, spiele);
+		expect(passt).toHaveLength(3);
+		expect(ids(passt)).not.toContain(kim.id);
+		for (const s of passt)
+			expect(s.alterVon <= kim.alterBis && s.alterBis >= kim.alterVon).toBe(true);
+		expect(ids(aehnlicheSpiele(kim, spiele))).toEqual(ids(passt));
+		const andere = aehnlicheSpiele(
+			spiele.find((s) => s.id === 'namensball')!,
+			spiele
+		);
+		expect(ids(andere)).not.toEqual(ids(passt));
+	});
+
+	it('Hinweise „Darauf achten“ sind kurze Sätze', () => {
+		const mit = spiele.filter((s) => s.achtung?.length);
+		expect(mit.length).toBeGreaterThanOrEqual(20);
+		for (const s of mit) for (const a of s.achtung!) expect(a.length).toBeLessThanOrEqual(110);
 	});
 });

@@ -49,6 +49,7 @@
 		gruppe: string;
 		material: string;
 		varianten: string;
+		achtung: string;
 		abends: boolean;
 		motiv: '' | NonNullable<Spiel['motiv']>;
 		klassiker: KlassikerOrt[];
@@ -64,6 +65,7 @@
 		gruppe: '',
 		material: '',
 		varianten: '',
+		achtung: '',
 		abends: false,
 		motiv: '',
 		klassiker: []
@@ -87,6 +89,7 @@
 						gruppe: spiel.gruppe,
 						material: spiel.material.join('\n'),
 						varianten: (spiel.varianten ?? []).join('\n'),
+						achtung: (spiel.achtung ?? []).join('\n'),
 						abends: !!spiel.abends,
 						motiv: spiel.motiv ?? '',
 						klassiker: klassikerOrte(spiel.klassiker)
@@ -131,6 +134,7 @@
 				gruppe: form.gruppe,
 				material: form.material.split('\n'),
 				varianten: form.varianten.split('\n'),
+				achtung: form.achtung.split('\n'),
 				abends: form.abends,
 				motiv: form.motiv || undefined,
 				klassikerOrte: form.klassiker
@@ -253,6 +257,15 @@
 			>
 				{#snippet children(a)}
 					<textarea {...a} rows="3" maxlength="800" bind:value={form.varianten}></textarea>
+				{/snippet}
+			</Feld>
+			<Feld
+				id="sp-achtung-{uid}"
+				label="Darauf achten"
+				hilfe="Sicherheit, Allergien, Absprachen; ein Hinweis je Zeile."
+			>
+				{#snippet children(a)}
+					<textarea {...a} rows="2" maxlength="600" bind:value={form.achtung}></textarea>
 				{/snippet}
 			</Feld>
 			<Feld id="sp-motiv-{uid}" label="Bild">

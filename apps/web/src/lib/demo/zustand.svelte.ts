@@ -35,6 +35,7 @@ import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
+import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
@@ -235,6 +236,8 @@ function startzustand() {
 		alben: structuredClone(startalben) as Album[],
 		/** Spielesammlung (User 30.11.: die Leitung legt an, bearbeitet, löscht). */
 		spiele: structuredClone(startspiele) as Spiel[],
+		/** Gruppenstunden und Basteln (Ausbau 13.12.), von der Leitung pflegbar wie die Spiele. */
+		gruppenstunden: structuredClone(startGruppenstunden) as Gruppenstunde[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
@@ -981,8 +984,10 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		ablauf,
 		kurz: daten.kurz.trim(),
 		gruppe: daten.gruppe.trim(),
-		material: daten.material.map((m) => m.trim()).filter(Boolean),
-		varianten: (daten.varianten ?? []).map((v) => v.trim()).filter(Boolean),
+		// Ohne Doppelte: die Detailseite nutzt den Text als Schlüssel.
+		material: ohneDoppelte(daten.material.map((m) => m.trim()).filter(Boolean)),
+		varianten: ohneDoppelte((daten.varianten ?? []).map((v) => v.trim()).filter(Boolean)),
+		achtung: ohneDoppelte((daten.achtung ?? []).map((v) => v.trim()).filter(Boolean)),
 		alterVon,
 		alterBis,
 		dauer: Math.max(1, Math.round(daten.dauer) || 15)
@@ -990,12 +995,14 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 	if (!sauber.motiv) delete sauber.motiv;
 	if (!sauber.abends) delete sauber.abends;
 	if (!sauber.varianten?.length) delete sauber.varianten;
+	if (!sauber.achtung?.length) delete sauber.achtung;
 	if (id) {
 		const spiel = demo.spiele.find((x) => x.id === id);
 		if (!spiel) return null;
 		delete spiel.motiv;
 		delete spiel.abends;
 		delete spiel.varianten;
+		delete spiel.achtung;
 		Object.assign(spiel, sauber);
 		if (orte) {
 			const k = klassikerNach(spiel.klassiker, orte);
@@ -1019,6 +1026,66 @@ export function spielLoeschen(id: string): Umkehr | null {
 	demo.spiele = demo.spiele.filter((x) => x.id !== id);
 	return () => {
 		demo.spiele.splice(index, 0, spiel);
+	};
+}
+
+export type GruppenstundeDaten = Omit<Gruppenstunde, 'id'>;
+
+/**
+ * Leitung: Gruppenstunde oder Bastelidee anlegen oder ändern (Ausbau 13.12.).
+ * Leere Phasen fallen weg, die Dauer ist die Summe der Phasen.
+ */
+export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const titel = daten.titel.trim();
+	const phasen = daten.phasen
+		.map((p) => ({
+			...p,
+			titel: p.titel.trim(),
+			text: p.text.trim(),
+			minuten: Math.max(0, Math.round(p.minuten) || 0)
+		}))
+		.filter((p) => p.titel || p.text);
+	if (!titel || phasen.length === 0) return null;
+	// Ohne Doppelte: die Detailseite nutzt den Text als Schlüssel.
+	const liste = (l?: string[]) => ohneDoppelte((l ?? []).map((x) => x.trim()).filter(Boolean));
+	const sauber: GruppenstundeDaten = {
+		...daten,
+		titel,
+		kurz: daten.kurz.trim(),
+		ziel: daten.ziel.trim(),
+		material: liste(daten.material),
+		achtung: liste(daten.achtung),
+		varianten: liste(daten.varianten),
+		alterVon: Math.max(3, Math.min(daten.alterVon, daten.alterBis)),
+		alterBis: Math.min(99, Math.max(daten.alterVon, daten.alterBis)),
+		phasen,
+		dauer: phasen.reduce((summe, p) => summe + p.minuten, 0)
+	};
+	if (!sauber.achtung?.length) delete sauber.achtung;
+	if (!sauber.varianten?.length) delete sauber.varianten;
+	if (id) {
+		const g = demo.gruppenstunden.find((x) => x.id === id);
+		if (!g) return null;
+		delete g.achtung;
+		delete g.varianten;
+		Object.assign(g, sauber);
+		return id;
+	}
+	const neu = neueId('gs');
+	demo.gruppenstunden.unshift({ id: neu, ...sauber });
+	return neu;
+}
+
+/** Leitung: Gruppenstunde löschen (nach Rückfrage), mit Rückgängig. */
+export function gruppenstundeLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.gruppenstunden.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const g = $state.snapshot(demo.gruppenstunden[index]) as Gruppenstunde;
+	demo.gruppenstunden = demo.gruppenstunden.filter((x) => x.id !== id);
+	return () => {
+		demo.gruppenstunden.splice(index, 0, g);
 	};
 }
 

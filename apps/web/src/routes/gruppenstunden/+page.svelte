@@ -1,0 +1,349 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import Blaettern from '#lib/components/Blaettern.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
+	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
+	import {
+		ART_TEXT,
+		ZEIT_TEXT,
+		filterGruppenstunden,
+		type GruppenstundeArt,
+		type Jahreszeit
+	} from '#lib/demo/gruppenstunden.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+
+	/*
+	 * Gruppenstunden und Basteln (Ausbau 13.12.): fertige Stunden in Phasen
+	 * und Bastelideen, gleiche Bedienung wie die Spielesammlung (Suche mit
+	 * Lupe, Klappwahl, Blättern). Alle lesen, die Leitung pflegt.
+	 */
+	const leitung = $derived(demo.rolle === 'leitung');
+	let neuOffen = $state(false);
+
+	let suche = $state('');
+	let art = $state<GruppenstundeArt | 'alle'>('alle');
+	let zeit = $state<Jahreszeit | 'alle'>('alle');
+	let alter = $state<number | null>(null);
+
+	const treffer = $derived(
+		filterGruppenstunden(demo.gruppenstunden, {
+			suche,
+			art,
+			zeit,
+			alter: typeof alter === 'number' && alter > 0 ? alter : null
+		})
+	);
+	const gefiltert = $derived(suche.trim() !== '' || art !== 'alle' || zeit !== 'alle' || !!alter);
+	function zuruecksetzen() {
+		suche = '';
+		art = 'alle';
+		zeit = 'alle';
+		alter = null;
+	}
+
+	const PRO_SEITE = 24;
+	let seite = $state(0);
+	const seiteJetzt = $derived(
+		Math.min(seite, Math.max(0, Math.ceil(treffer.length / PRO_SEITE) - 1))
+	);
+	const sichtbar = $derived(treffer.slice(seiteJetzt * PRO_SEITE, (seiteJetzt + 1) * PRO_SEITE));
+	$effect(() => {
+		void suche;
+		void art;
+		void zeit;
+		void alter;
+		seite = 0;
+	});
+</script>
+
+<svelte:head><title>Gruppenstunden · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf
+	titel="Gruppenstunden"
+	untertitel="Fertige Stunden mit Ablauf und Bastelideen fürs ganze Jahr."
+>
+	{#snippet aktionen()}
+		{#if leitung}
+			<Knopf onclick={() => (neuOffen = true)}><Icon name="plus" groesse={18} /> Idee anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
+</SeitenKopf>
+{#if leitung}<GruppenstundeFormular bind:offen={neuOffen} />{/if}
+
+<div class="filter">
+	<label class="suche">
+		<Icon name="search" groesse={18} />
+		<span class="unsichtbar">Gruppenstunden durchsuchen</span>
+		<input type="search" placeholder="Idee suchen …" bind:value={suche} />
+	</label>
+	<div class="auswahl">
+		<div class="wahl">
+			<span aria-hidden="true">Art</span>
+			<Klappwahl
+				aria-label="Art"
+				wert={art}
+				an={art !== 'alle'}
+				optionen={[
+					{ wert: 'alle', text: 'Alles' },
+					...Object.entries(ART_TEXT).map(([wert, text]) => ({ wert, text }))
+				]}
+				onwahl={(w) => (art = w as typeof art)}
+			/>
+		</div>
+		<div class="wahl">
+			<span aria-hidden="true">Wann</span>
+			<Klappwahl
+				aria-label="Wann im Jahr"
+				wert={zeit}
+				icon="calendar-days"
+				an={zeit !== 'alle'}
+				optionen={[
+					{ wert: 'alle', text: 'Ganzes Jahr' },
+					...Object.entries(ZEIT_TEXT).map(([wert, text]) => ({
+						wert,
+						text,
+						aus: wert !== zeit && !demo.gruppenstunden.some((g) => g.zeit === wert),
+						grund: 'noch nichts'
+					}))
+				]}
+				onwahl={(w) => (zeit = w as typeof zeit)}
+			/>
+		</div>
+		<label class="zahl">
+			<span>Alter</span>
+			<input
+				type="number"
+				inputmode="numeric"
+				min="3"
+				max="99"
+				placeholder="egal"
+				bind:value={alter}
+			/>
+		</label>
+	</div>
+</div>
+
+<p class="anzahl" role="status">
+	{treffer.length}
+	{treffer.length === 1 ? 'Idee' : 'Ideen'}
+	{#if gefiltert}<button type="button" class="leise-knopf" onclick={zuruecksetzen}
+			>Filter zurücksetzen</button
+		>{/if}
+</p>
+
+{#if treffer.length === 0}
+	<Leer
+		bild="lichtung"
+		titel="Nichts gefunden"
+		text="Probier einen anderen Suchbegriff oder setz die Filter zurück."
+	/>
+{:else}
+	<ul class="karten">
+		{#each sichtbar as g (g.id)}
+			<li class="karte" data-art={g.art}>
+				<span class="band" aria-hidden="true">
+					<Icon name={g.art === 'basteln' ? 'palette' : 'notebook-pen'} groesse={18} />
+					{ART_TEXT[g.art]} · {ZEIT_TEXT[g.zeit]}
+				</span>
+				<div class="kopf">
+					<h2><a href={resolve('/gruppenstunden/[id]', { id: g.id })}>{g.titel}</a></h2>
+					{#if leitung}<GruppenstundeMenue gruppenstunde={g} />{/if}
+				</div>
+				<p class="kurz">{g.kurz}</p>
+				<ul class="eckdaten" aria-label="Eckdaten">
+					<li><Icon name="smile" groesse={15} />{g.alterVon}–{g.alterBis} J.</li>
+					<li><Icon name="clock" groesse={15} />{g.dauer} Min</li>
+					<li>
+						<Icon name="list-checks" groesse={15} />{g.phasen.length}
+						{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
+					</li>
+				</ul>
+			</li>
+		{/each}
+	</ul>
+	{#if treffer.length > PRO_SEITE}
+		<Blaettern
+			seite={seiteJetzt}
+			proSeite={PRO_SEITE}
+			gesamt={treffer.length}
+			was="Gruppenstunden"
+			onseite={(s) => (seite = s)}
+		/>
+	{/if}
+{/if}
+
+<style>
+	.filter {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding-bottom: var(--abstand-2);
+		max-width: 1180px;
+	}
+	.suche {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 48px;
+		padding: 0 var(--abstand-4);
+		border-radius: var(--radius-pille);
+		border: 1px solid var(--farbe-linie);
+		background: var(--flaeche);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+		outline: 2px solid color-mix(in srgb, var(--akzent) 25%, transparent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 46px;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		color: var(--text);
+	}
+	.suche input:focus {
+		outline: none;
+	}
+	.auswahl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-4);
+	}
+	.wahl,
+	.zahl {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text-leise);
+	}
+	.zahl input {
+		width: 5.5em;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		font-weight: 700;
+		text-align: center;
+	}
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.anzahl {
+		margin: var(--abstand-2) 0 var(--abstand-3);
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+	}
+	.karten {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-3);
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		max-width: 1180px;
+	}
+	.karte {
+		--ton: var(--akzent);
+		--ton-flaeche: var(--akzent-hell);
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding: 0 var(--abstand-4) var(--abstand-4);
+		border-radius: var(--radius-gross);
+		border: 1px solid var(--farbe-linie);
+		background: var(--flaeche);
+		overflow: hidden;
+	}
+	.karte[data-art='basteln'] {
+		--ton: var(--zweit-text);
+		--ton-flaeche: var(--zweit-flaeche);
+	}
+	.karte:hover,
+	.karte:focus-within {
+		border-color: var(--ton);
+	}
+	.band {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin: 0 calc(-1 * var(--abstand-4));
+		padding: var(--abstand-2) var(--abstand-4);
+		background: var(--ton-flaeche);
+		color: var(--ton);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+	}
+	.kopf {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--abstand-2);
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 22px;
+		line-height: 1.2;
+	}
+	/* Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). */
+	h2 a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	h2 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.kopf :global(.mehr-menue),
+	.kopf :global(button) {
+		position: relative;
+		z-index: 1;
+	}
+	.kurz {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	.eckdaten {
+		list-style: none;
+		margin: auto 0 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1) var(--abstand-3);
+		font-size: var(--text-klein);
+	}
+	.eckdaten li {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.eckdaten :global(svg) {
+		color: var(--ton);
+	}
+</style>

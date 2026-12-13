@@ -31,12 +31,18 @@ function zeigen(Seite: Component) {
 describe('Kategorieübersichten (Rework P3)', () => {
 	beforeEach(() => demoZuruecksetzen());
 
-	it('/entdecken als Eltern: Galerie, Spielesammlung, Fundbüro mit Zahl, dazu das Archiv', async () => {
+	it('/entdecken als Eltern: Galerie, Spielesammlung, Gruppenstunden, Fundbüro mit Zahl, dazu das Archiv', async () => {
 		anmelden('eltern');
 		zeigen(Entdecken);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Entdecken');
-		expect(kartenNamen()).toEqual(['Galerie', 'Spielesammlung', 'Fundbüro', 'Archiv']);
-		for (const name of ['Galerie', 'Spielesammlung', 'Fundbüro'])
+		expect(kartenNamen()).toEqual([
+			'Galerie',
+			'Spielesammlung',
+			'Gruppenstunden',
+			'Fundbüro',
+			'Archiv'
+		]);
+		for (const name of ['Galerie', 'Spielesammlung', 'Gruppenstunden', 'Fundbüro'])
 			expect(
 				page.getByRole('link', { name: new RegExp(`^${name}`) }).element().textContent
 			).toMatch(/\d/);
@@ -83,7 +89,7 @@ describe('Kategorieübersichten (Rework P3)', () => {
 		expect(
 			page
 				.getByRole('main')
-				.getByRole('link', { name: /^Gruppe/ })
+				.getByRole('link', { name: /^Gruppe(?!n)/ })
 				.elements()
 		).toHaveLength(0);
 	});
