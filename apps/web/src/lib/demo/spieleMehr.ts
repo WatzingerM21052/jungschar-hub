@@ -194,6 +194,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'zeitungsklatschen',
+		achtung: ['Nur aufs Knie tippen, nie auf Kopf oder Arme.'],
 		titel: 'Zeitungsklatschen',
 		kurz: 'Name rufen, bevor die Zeitungsrolle trifft',
 		alterVon: 8,
@@ -204,7 +205,7 @@ export const spieleMehr: Spiel[] = [
 		material: ['Eine Zeitung, fest gerollt', 'Ein Hocker in der Mitte', 'Sesselkreis'],
 		ablauf:
 			'Ein Kind steht mit der Zeitungsrolle in der Mitte. Eine Person im Kreis ruft einen Namen. Das Kind in der Mitte versucht, dieser Person sanft aufs Knie zu tippen, bevor sie selbst einen anderen Namen ruft. Wer getroffen wird, geht in die Mitte.',
-		varianten: ['Nur auf die Knie tippen, nie auf Kopf oder Arme.'],
+		varianten: ['Mit zwei Zeitungsrollen und zwei Kindern in der Mitte.'],
 		motiv: 'sessel'
 	},
 	{
@@ -305,6 +306,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'zombieball',
+		achtung: ['Nur weiche Bälle, nur unter die Hüfte werfen.'],
 		titel: 'Zombieball',
 		kurz: 'Abgeworfene kommen zurück, wenn der Werfer fällt',
 		alterVon: 9,
@@ -353,6 +355,10 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'eierfall',
+		achtung: [
+			'Bei Ei-Allergien hartgekochte Eier oder Wasserballons nehmen.',
+			'Die Abwurfstelle sichert die Leitung, Kinder steigen nicht auf Leitern.'
+		],
 		titel: 'Eierfall',
 		kurz: 'Eine Hülle bauen, die ein Ei beim Sturz schützt',
 		alterVon: 9,
@@ -525,6 +531,10 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'schmeck-kim',
+		achtung: [
+			'Allergien und Unverträglichkeiten vorher bei den Eltern erfragen.',
+			'Niemand muss kosten; jedes Kind bekommt einen eigenen Löffel.'
+		],
 		titel: 'Schmeck-Kim',
 		kurz: 'Mit geschlossenen Augen Geschmäcker erraten',
 		alterVon: 6,
@@ -538,7 +548,7 @@ export const spieleMehr: Spiel[] = [
 			'Augenbinden'
 		],
 		ablauf:
-			'Vorher bei den Eltern Allergien und Unverträglichkeiten erfragen. Die Kinder schließen die Augen oder tragen eine Augenbinde. Sie bekommen nacheinander kleine Kostproben auf einem Löffel und raten, was es ist. Alle schreiben ihre Tipps auf, am Ende wird aufgelöst.',
+			'Die Kinder schließen die Augen oder tragen eine Augenbinde. Sie bekommen nacheinander kleine Kostproben auf einem Löffel und raten, was es ist. Alle schreiben ihre Tipps auf, am Ende wird aufgelöst.',
 		varianten: ['Riech-Kim mit Gewürzen in Filmdosen.', 'Hör-Kim mit Geräuschen vom Handy.']
 	},
 	{
@@ -622,6 +632,10 @@ export const spieleMehr: Spiel[] = [
 	// Draußen, Gelände und Natur
 	{
 		id: 'fahnenraub',
+		achtung: [
+			'Gelände abgrenzen und ein Signal zum Sammeln ausmachen.',
+			'Festhalten und Reißen an der Kleidung sind nicht erlaubt.'
+		],
 		titel: 'Fahnenraub',
 		kurz: 'Die Fahne der anderen holen, die eigene schützen',
 		alterVon: 9,
@@ -643,6 +657,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'anschleichen',
+		achtung: ['Kein Gelände mit Steilhängen oder Wasser.'],
 		titel: 'Anschleichen',
 		kurz: 'Ungesehen bis zur Wache im Wald kommen',
 		alterVon: 8,
@@ -737,6 +752,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'wasserstaffel-schwamm',
+		achtung: ['Rutschfeste Schuhe oder barfuß auf Wiese, nicht auf Fliesen.'],
 		titel: 'Wasserstaffel mit Schwamm',
 		kurz: 'Wasser im Schwamm von Kübel zu Kübel tragen',
 		alterVon: 6,
@@ -751,6 +767,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'riesen-seifenblasen',
+		achtung: ['Lauge nicht in die Augen bringen; der Boden um die Wanne wird rutschig.'],
 		titel: 'Riesen-Seifenblasen',
 		kurz: 'Mit Schnüren und Stäben große Blasen machen',
 		alterVon: 4,
@@ -881,6 +898,7 @@ export const spieleMehr: Spiel[] = [
 	// Abends und im Lager
 	{
 		id: 'taschenlampen-morsen',
+		achtung: ['Zwei Leitungen, eine bei jeder Gruppe; nicht in die Augen leuchten.'],
 		titel: 'Taschenlampen-Morsen',
 		kurz: 'Botschaften im Dunkeln mit Lichtzeichen schicken',
 		alterVon: 9,
@@ -896,6 +914,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'leuchtstab-suche',
+		achtung: ['Leuchtstäbe nicht aufbeißen; danach alle wieder einsammeln.'],
 		titel: 'Leuchtstab-Suche',
 		kurz: 'Im dunklen Gelände leuchtende Stäbe finden',
 		alterVon: 6,
@@ -911,6 +930,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'sternbilder-raten',
+		achtung: ['Warme Kleidung und Decken, auf trockener Wiese liegen.'],
 		titel: 'Sternbilder raten',
 		kurz: 'Liegend in den Himmel schauen und Bilder finden',
 		alterVon: 8,
@@ -926,6 +946,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'lagerfeuer-geschichte',
+		achtung: ['Abstand zum Feuer, Löschwasser bereitstellen.'],
 		titel: 'Lagerfeuer-Geschichte',
 		kurz: 'Reihum erzählen, ein Gegenstand gibt das Wort',
 		alterVon: 7,
@@ -941,6 +962,10 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'nachtwanderung-sinne',
+		achtung: [
+			'Weg bei Tag ablaufen, Erste-Hilfe-Tasche und Handy mitnehmen.',
+			'Kein Kind geht allein; am Ende wird gezählt.'
+		],
 		titel: 'Nachtwanderung mit allen Sinnen',
 		kurz: 'Ein ruhiger Weg im Dunkeln mit kleinen Aufgaben',
 		alterVon: 8,
@@ -992,6 +1017,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'kirchen-detektive',
+		achtung: ['Vorher mit der Pfarre absprechen; in der Kirche leise sein und nichts verrücken.'],
 		titel: 'Kirchen-Detektive',
 		kurz: 'In der Kirche Dinge suchen und Fragen beantworten',
 		alterVon: 7,
@@ -1005,7 +1031,7 @@ export const spieleMehr: Spiel[] = [
 			'Absprache mit der Mesnerin oder dem Mesner'
 		],
 		ablauf:
-			'Vorher mit der Pfarre absprechen, wann die Kirche frei ist. Jede Gruppe bekommt einen Bogen: Wie viele Kerzen stehen am Altar? Welches Tier ist auf einem Fenster? Wo steht das Taufbecken? Leise suchen alle die Antworten. Danach erklärt die Leitung zwei oder drei Dinge genauer.',
+			'Jede Gruppe bekommt einen Bogen: Wie viele Kerzen stehen am Altar? Welches Tier ist auf einem Fenster? Wo steht das Taufbecken? Leise suchen alle die Antworten. Danach erklärt die Leitung zwei oder drei Dinge genauer.',
 		varianten: ['Im Advent mit Fragen zur Krippe.', 'Mit dem Pfarrer als Rätselgast.']
 	},
 	{
@@ -1136,6 +1162,7 @@ export const spieleMehr: Spiel[] = [
 	},
 	{
 		id: 'licht-im-kreis',
+		achtung: ['Echte Kerzen nur auf feuerfester Unterlage, sonst LED-Kerze.'],
 		titel: 'Licht im Kreis',
 		kurz: 'Ein ruhiger Abschluss mit Kerze und einem Wort',
 		alterVon: 6,

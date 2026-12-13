@@ -11,7 +11,7 @@
 	import SchrittAnsicht from '#lib/components/spiele/SchrittAnsicht.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
-	import { schritte } from '#lib/demo/spiele.ts';
+	import { aehnlicheSpiele, schritte } from '#lib/demo/spiele.ts';
 	import { klassikerOrte, klassikerText } from '#lib/demo/orte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import type { PageProps } from './$types';
@@ -47,6 +47,7 @@
 		!!spiel && spiel.material.length > 0 && spiel.material.every((m) => abgehakt.includes(m))
 	);
 	let schrittweise = $state(false);
+	const aehnlich = $derived(spiel ? aehnlicheSpiele(spiel, demo.spiele) : []);
 </script>
 
 <svelte:head><title>{spiel?.titel ?? 'Spiel'} · Spielesammlung · Jungschar-Hub</title></svelte:head>
@@ -84,11 +85,20 @@
 						<SpielMenue {spiel} ongeloescht={() => goto(resolve('/spiele'))} />
 					</span>
 				{/if}
+				<span class="glas-pille drucken">
+					<button
+						type="button"
+						class="druck-knopf"
+						aria-label="Spiel drucken"
+						title="Drucken"
+						onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
+					>
+				</span>
 				<MerkKnopf id={spiel.id} titel={spiel.titel} />
 			</span>
 		</div>
 		<div class="held-innen">
-			<div class="held-glas">
+			<div class="held-glas druck">
 				{#if klassikerListe.length}
 					<ul class="klassiker-liste" aria-label="Klassiker">
 						{#each klassikerListe as k (k.ort)}
@@ -104,63 +114,93 @@
 	</header>
 
 	<!-- Kompakt nebeneinander (User 30.11.): links Material und Regeln, rechts der Ablauf. -->
-	<div class="teile">
-		<section class="teil material-teil" aria-labelledby="material">
-			<h2 id="material">Material</h2>
-			{#if spiel.material.length === 0}<p class="ohne">Kein Material nötig.</p>{/if}
-			<ul class="material">
-				{#each spiel.material as m (m)}
-					<li>
-						<label>
-							<input type="checkbox" bind:group={abgehakt} value={m} />
-							<span>{m}</span>
-						</label>
-					</li>
-				{/each}
-			</ul>
-			{#if alles}<p class="bereit" role="status">
-					<Icon name="check" groesse={16} /> Alles da.
-				</p>{/if}
-		</section>
-
-		<section class="teil ablauf-teil" aria-labelledby="ablauf">
-			<h2 id="ablauf">So geht’s</h2>
-			<ol class="schritte">
-				{#each ablauf as schritt, i (i)}
-					<li style:--i={i}>{schritt}</li>
-				{/each}
-			</ol>
-			{#if ablauf.length > 1}
-				<button type="button" class="schrittweise" onclick={() => (schrittweise = true)}>
-					<Icon name="footprints" groesse={18} /> Schritt für Schritt
-				</button>
+	<div class="teile druck">
+		<div class="spalte links">
+			{#if spiel.achtung?.length}
+				<section class="teil achtung-teil" aria-labelledby="achtung">
+					<h2 id="achtung"><Icon name="triangle-alert" groesse={20} /> Darauf achten</h2>
+					<ul class="achtung">
+						{#each spiel.achtung as a (a)}
+							<li>{a}</li>
+						{/each}
+					</ul>
+				</section>
 			{/if}
-		</section>
-
-		{#if spiel.regeln?.length}
-			<section class="teil regeln-teil" aria-labelledby="regeln">
-				<h2 id="regeln">Regeln</h2>
-				<dl class="regeln">
-					{#each spiel.regeln as r (r.titel)}
-						<dt>{r.titel}</dt>
-						<dd>{r.text}</dd>
-					{/each}
-				</dl>
-			</section>
-		{/if}
-		{#if spiel.varianten?.length}
-			<section class="teil varianten-teil" aria-labelledby="varianten">
-				<h2 id="varianten">Varianten</h2>
-				<ul class="varianten">
-					{#each spiel.varianten as v (v)}
-						<li>{v}</li>
+			<section class="teil material-teil" aria-labelledby="material">
+				<h2 id="material">Material</h2>
+				{#if spiel.material.length === 0}<p class="ohne">Kein Material nötig.</p>{/if}
+				<ul class="material">
+					{#each spiel.material as m (m)}
+						<li>
+							<label>
+								<input type="checkbox" bind:group={abgehakt} value={m} />
+								<span>{m}</span>
+							</label>
+						</li>
 					{/each}
 				</ul>
+				{#if alles}<p class="bereit" role="status">
+						<Icon name="check" groesse={16} /> Alles da.
+					</p>{/if}
 			</section>
-		{/if}
+			{#if spiel.regeln?.length}
+				<section class="teil regeln-teil" aria-labelledby="regeln">
+					<h2 id="regeln">Regeln</h2>
+					<dl class="regeln">
+						{#each spiel.regeln as r (r.titel)}
+							<dt>{r.titel}</dt>
+							<dd>{r.text}</dd>
+						{/each}
+					</dl>
+				</section>
+			{/if}
+			{#if spiel.varianten?.length}
+				<section class="teil varianten-teil" aria-labelledby="varianten">
+					<h2 id="varianten">Varianten</h2>
+					<ul class="varianten">
+						{#each spiel.varianten as v (v)}
+							<li>{v}</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+		</div>
+
+		<div class="spalte rechts">
+			<section class="teil ablauf-teil" aria-labelledby="ablauf">
+				<h2 id="ablauf">So geht’s</h2>
+				<ol class="schritte">
+					{#each ablauf as schritt, i (i)}
+						<li style:--i={i}>{schritt}</li>
+					{/each}
+				</ol>
+				{#if ablauf.length > 1}
+					<button type="button" class="schrittweise" onclick={() => (schrittweise = true)}>
+						<Icon name="footprints" groesse={18} /> Schritt für Schritt
+					</button>
+				{/if}
+			</section>
+		</div>
 		{#if spiel.quelle}<p class="quelle">Idee aus: {spiel.quelle.replace(/^Idee: /, '')}</p>{/if}
 		{#each herkunft as h (h)}<p class="quelle">{h}</p>{/each}
 	</div>
+
+	{#if aehnlich.length}
+		<section class="aehnlich" aria-labelledby="aehnlich">
+			<h2 id="aehnlich">Passt auch</h2>
+			<ul>
+				{#each aehnlich as a (a.id)}
+					<li>
+						<a href={resolve('/spiele/[id]', { id: a.id })}>
+							<strong>{a.titel}</strong>
+							<span class="kurz">{a.kurz}</span>
+							<SpielEckdaten spiel={a} />
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
 {/if}
@@ -336,24 +376,146 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
+	/*
+	 * Handy: eine Spalte, Reihenfolge Achtung, Material, Ablauf, Regeln,
+	 * Varianten (die Spalten lösen sich auf). PC: links Achtung, Material,
+	 * Regeln und Varianten, rechts der Ablauf.
+	 */
+	.spalte {
+		display: contents;
+	}
+	.ablauf-teil {
+		order: 1;
+	}
+	.regeln-teil,
+	.varianten-teil {
+		order: 2;
+	}
+	.quelle {
+		order: 3;
+	}
 	@media (min-width: 900px) {
 		.teile {
 			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
 			align-items: start;
 		}
-		.material-teil {
-			grid-column: 1;
-			grid-row: 1;
-		}
-		.ablauf-teil {
-			grid-column: 2;
-			grid-row: 1 / span 2;
+		.spalte {
 			display: flex;
 			flex-direction: column;
+			gap: var(--abstand-4);
 		}
-		.regeln-teil {
-			grid-column: 1;
-			grid-row: 2;
+	}
+	.achtung-teil {
+		background: color-mix(in srgb, var(--hinweis-flaeche) 70%, var(--flaeche));
+		border: 1px solid color-mix(in srgb, var(--hinweis-text) 30%, transparent);
+	}
+	.achtung-teil h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		color: var(--hinweis-text);
+	}
+	.achtung {
+		margin: 0;
+		padding-left: 1.2em;
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.druck-knopf {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		cursor: pointer;
+	}
+	.glas-pille.drucken {
+		padding: 0;
+	}
+	/* Passt auch: drei ruhige Karten unter dem Spiel. */
+	.aehnlich {
+		max-width: 1360px;
+		margin: var(--abstand-6) auto 0;
+	}
+	.aehnlich ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-3);
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	}
+	.aehnlich a {
+		display: grid;
+		gap: var(--abstand-1);
+		height: 100%;
+		box-sizing: border-box;
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		border: 1px solid var(--farbe-linie);
+		background: var(--flaeche);
+		color: var(--text);
+		text-decoration: none;
+	}
+	.aehnlich a:hover,
+	.aehnlich a:focus-visible {
+		border-color: var(--akzent);
+	}
+	.aehnlich strong {
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: 20px;
+	}
+	.aehnlich .kurz {
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+	}
+	/* Drucken: nur Titel, Eckdaten und die Karten, schwarz auf weiß. */
+	@media print {
+		@page {
+			size: A4 portrait;
+			margin: 16mm;
+		}
+		:global(body:has(.teile.druck) *:not(:has(.druck)):not(.druck):not(.druck *)) {
+			display: none !important;
+		}
+		:global(body:has(.teile.druck) *:has(.druck)) {
+			display: block !important;
+			position: static !important;
+			margin: 0 !important;
+			padding: 0 !important;
+			min-height: 0 !important;
+			max-width: none !important;
+			background: none !important;
+			box-shadow: none !important;
+		}
+		.held-glas {
+			background: none;
+			backdrop-filter: none;
+			box-shadow: none;
+			padding: 0 0 8mm;
+		}
+		/* Die Bildschirm-Regeln stehen weiter unten, darum hier mit Vorrang. */
+		.teile {
+			margin: 0 !important;
+			display: flex !important;
+			flex-direction: column;
+		}
+		/* Wie am Handy: Ablauf gleich nach dem Material (Reihenfolge über `order`). */
+		.spalte {
+			display: contents !important;
+		}
+		.teil {
+			box-shadow: none;
+			border: 1px solid #999;
+			margin: 0 0 4mm;
+			break-inside: avoid;
+		}
+		.schrittweise {
+			display: none;
 		}
 	}
 	/* Die Karten ragen ins Bild hinein. */

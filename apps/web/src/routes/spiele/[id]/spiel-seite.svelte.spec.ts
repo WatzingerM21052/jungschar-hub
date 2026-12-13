@@ -15,7 +15,7 @@ describe('Spiel-Detailseite', () => {
 	it('zeigt Titel, Eckdaten und den Ablauf als nummerierte Schritte', async () => {
 		await render(Seite, props);
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(spiel.titel);
-		await expect.element(page.getByRole('list', { name: 'Eckdaten' })).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Eckdaten' }).first()).toBeVisible();
 		expect(document.querySelector('.eckdaten')!.textContent).toMatch(/45\s+Min/);
 		const ablauf = [...document.querySelectorAll('ol.schritte li')].map((l) =>
 			l.textContent?.trim()
@@ -61,5 +61,25 @@ describe('Spiel-Detailseite: Sprung über die Stationen (User 30.11.)', () => {
 		await expect
 			.element(dialog.getByRole('button', { name: `Zu Schritt ${ablauf.length}` }))
 			.toHaveAttribute('aria-current', 'step');
+	});
+});
+
+describe('Spiel-Detailseite: Ausbau 13.12.', () => {
+	it('„Darauf achten“, „Passt auch“ mit drei anderen Spielen und Drucken', async () => {
+		await render(Seite, props);
+		const achtung = page.getByRole('region', { name: 'Darauf achten' });
+		for (const a of spiel.achtung ?? []) await expect.element(achtung.getByText(a)).toBeVisible();
+		const passt = page.getByRole('region', { name: 'Passt auch' });
+		const links = passt.getByRole('link').elements() as HTMLAnchorElement[];
+		expect(links).toHaveLength(3);
+		expect(links.some((l) => l.href.endsWith(`/spiele/${spiel.id}`))).toBe(false);
+		await expect.element(page.getByRole('button', { name: 'Spiel drucken' })).toBeVisible();
+	});
+
+	it('ohne Hinweise gibt es keinen Kasten „Darauf achten“', async () => {
+		const ohne = spiele.find((s) => !s.achtung)!;
+		await render(Seite, { data: { id: ohne.id }, params: { id: ohne.id } } as never);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(ohne.titel);
+		expect(page.getByRole('region', { name: 'Darauf achten' }).elements()).toHaveLength(0);
 	});
 });
