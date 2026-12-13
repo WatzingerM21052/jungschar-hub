@@ -42,7 +42,7 @@
 
 <svelte:head><title>Aktivitäten · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Aktivitäten" />
+<SeitenKopf titel="Aktivitäten" untertitel="Ausflüge, Lager und Minis auf einen Blick." />
 
 <div class="karten">
 	<section class="karte" data-ton="gruen">

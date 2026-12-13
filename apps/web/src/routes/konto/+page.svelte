@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import GesperrtKnopf from '#lib/components/GesperrtKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -49,14 +50,14 @@
 					<span class="etikett">Profilbild</span>
 					<span class="leise">Im Moment deine Initialen.</span>
 				</div>
-				<Knopf disabled>Bild ändern</Knopf>
+				<GesperrtKnopf>Bild ändern</GesperrtKnopf>
 			</div>
 			<div class="zeile">
 				<div class="inhalt">
 					<span class="etikett">Name</span>
 					<span class="wert">{konto.name}</span>
 				</div>
-				<Knopf disabled>Name ändern</Knopf>
+				<GesperrtKnopf>Name ändern</GesperrtKnopf>
 			</div>
 			<div class="zeile">
 				<div class="inhalt">
@@ -83,14 +84,14 @@
 						Nachricht, dass es geändert wurde.</span
 					>
 				</div>
-				<Knopf disabled>Passwort ändern</Knopf>
+				<GesperrtKnopf>Passwort ändern</GesperrtKnopf>
 			</div>
 			<div class="zeile">
 				<div class="inhalt">
 					<span class="etikett">Passwort vergessen?</span>
 					<span class="leise">Du bekommst einen Link per E-Mail und vergibst ein neues.</span>
 				</div>
-				<Knopf disabled>Link schicken</Knopf>
+				<GesperrtKnopf>Link schicken</GesperrtKnopf>
 			</div>
 		</div>
 	</section>
@@ -110,7 +111,7 @@
 						eingerichtet.</span
 					>
 				</div>
-				<Knopf disabled>Passkey einrichten</Knopf>
+				<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
 			</div>
 			<div class="zeile">
 				<div class="inhalt">
@@ -124,7 +125,7 @@
 							: ''}</span
 					>
 				</div>
-				<Knopf disabled>Zweiten Faktor einrichten</Knopf>
+				<GesperrtKnopf>Zweiten Faktor einrichten</GesperrtKnopf>
 			</div>
 			<div class="zeile">
 				<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
@@ -135,7 +136,7 @@
 						du dann abmelden.</span
 					>
 				</div>
-				<Knopf disabled>Andere Geräte abmelden</Knopf>
+				<GesperrtKnopf>Andere Geräte abmelden</GesperrtKnopf>
 			</div>
 		</div>
 	</section>
@@ -152,7 +153,7 @@
 					<span class="etikett">Daten herunterladen</span>
 					<span class="leise">Alle zu deinem Konto gespeicherten Daten in einer Datei.</span>
 				</div>
-				<Knopf disabled>Daten herunterladen</Knopf>
+				<GesperrtKnopf>Daten herunterladen</GesperrtKnopf>
 			</div>
 			<div class="zeile gefahrenzeile">
 				<div class="inhalt">
@@ -162,7 +163,7 @@
 						werden die Daten endgültig gelöscht.</span
 					>
 				</div>
-				<Knopf variante="gefahr" disabled>Konto löschen</Knopf>
+				<GesperrtKnopf variante="gefahr">Konto löschen</GesperrtKnopf>
 			</div>
 		</div>
 	</section>

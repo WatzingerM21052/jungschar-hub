@@ -33,7 +33,7 @@ describe('Konto & Sicherheit', () => {
 		]);
 		// Nichts lässt sich ändern, nur die Attrappe „E-Mail ändern“ ist bedienbar.
 		const aktiv = [...document.querySelectorAll<HTMLButtonElement>('section.abschnitt button')]
-			.filter((b) => !b.disabled)
+			.filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true')
 			.map((b) => b.textContent?.trim());
 		expect(aktiv).toEqual(['E-Mail ändern']);
 		expect(document.body.textContent).not.toContain('Pflicht für die Leitung');

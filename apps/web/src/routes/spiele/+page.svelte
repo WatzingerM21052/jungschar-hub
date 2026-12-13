@@ -156,6 +156,7 @@
 
 <div class="filter">
 	<label class="suche">
+		<Icon name="search" groesse={18} />
 		<span class="unsichtbar">Spiele durchsuchen</span>
 		<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
 	</label>
@@ -328,15 +329,33 @@
 		gap: var(--abstand-2);
 		padding-bottom: var(--abstand-2);
 	}
-	.suche input {
-		width: 100%;
+	/* Wie die anderen Suchfelder (Aktionen, Archiv): Lupe in der Pille. */
+	.suche {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		min-height: 48px;
+		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		padding: 0 var(--abstand-5);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+		outline: 2px solid color-mix(in srgb, var(--akzent) 25%, transparent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 46px;
+		border: 0;
+		background: transparent;
 		font: inherit;
 		color: var(--text);
+	}
+	.suche input:focus {
+		outline: none;
 	}
 	.unsichtbar {
 		position: absolute;

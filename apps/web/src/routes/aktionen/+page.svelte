@@ -319,18 +319,15 @@
 	.suche input:focus {
 		outline: none;
 	}
+	/* Beschriftung links neben dem Feld, wie bei Kalender und Spielesammlung. */
 	.auswahl {
 		flex: 0 1 auto;
-		display: grid;
-		gap: 2px;
-		font-size: var(--text-etikett);
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		font-size: 14px;
 		font-weight: 700;
 		color: var(--text-leise);
-	}
-	@media (max-width: 559px) {
-		.auswahl {
-			flex: 1 1 140px;
-		}
 	}
 	.unsichtbar {
 		position: absolute;

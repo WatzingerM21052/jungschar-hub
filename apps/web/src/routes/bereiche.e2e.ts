@@ -146,7 +146,7 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 test('Hilfe ist von jeder Seite erreichbar und nennt Rat auf Draht', async ({ page }) => {
 	await page.goto('/fundbuero');
 	// Seit Rework P4 über das Profilmenü (am PC wie am Handy) und den Footer.
-	await ueberProfilMenue(page, 'Hilfe & Kinderschutz', 'Hilfe & Schutz');
+	await ueberProfilMenue(page, 'Hilfe & Kinderschutz');
 	// Nummern nur zum Lesen: kein tel:-Link und kein Knopf, damit Kinder nicht aus Versehen anrufen.
 	await expect(page.getByText('147', { exact: true }).first()).toBeVisible();
 	await expect(page.getByText('112', { exact: true })).toBeVisible();

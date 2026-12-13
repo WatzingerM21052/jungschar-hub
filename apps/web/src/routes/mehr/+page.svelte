@@ -31,7 +31,7 @@
 
 <svelte:head><title>Menü · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Menü" />
+<SeitenKopf titel="Menü" untertitel="Alles, was nicht in der Leiste unten steht." />
 
 {#each kategorien as k (k.id)}
 	{@const ziel = uebersicht(k)}

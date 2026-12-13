@@ -2,7 +2,7 @@ import { echtbetrieb } from '#lib/betrieb.ts';
 
 /**
  * Ohne Einloggen erreichbar sind nur die Login-Seite `/einloggen`, ihre alte
- * Adresse `/anmelden` (leitet um, Design-Runde B2), Hilfe & Schutz (muss
+ * Adresse `/anmelden` (leitet um, Design-Runde B2), Hilfe & Kinderschutz (muss
  * immer offen sein) und seit Rework P4 die übrigen Ziele des Footers:
  * Anleitung und die Rechtstexte (Impressum, Datenschutz, Nutzungsbedingungen
  * müssen vor dem Einloggen lesbar sein, E8). Seit D1 auch die nicht verlinkte

@@ -291,7 +291,7 @@ describe('Kopfleiste (Rework P4)', () => {
 			await render(Kopfleiste, { pc });
 			const kopf = page.getByRole('banner');
 			await expect.element(kopf.getByRole('button', { name: 'Profilmenü öffnen' })).toBeVisible();
-			for (const name of [wortschatz.hilfe.name, 'Hilfe & Kinderschutz'])
+			for (const name of [wortschatz.hilfe.name, 'Hilfe & Schutz'])
 				expect(kopf.getByRole('link', { name }).elements()).toHaveLength(0);
 			expect(kopf.getByText('Familie Berger').elements()).toHaveLength(0);
 			await expect

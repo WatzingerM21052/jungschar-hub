@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import GesperrtKnopf from '#lib/components/GesperrtKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PersonenDetails from '#lib/components/leitung/PersonenDetails.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -517,8 +518,9 @@
 						{/if}
 					{/if}
 					<div class="fuss">
-						<button type="button" class="zweit" disabled>Als PDF exportieren</button>
-						<p class="leise klein">Der PDF-Export kommt mit dem Echtbetrieb.</p>
+						<GesperrtKnopf grund="PDF-Export kommt mit dem Echtbetrieb"
+							>Als PDF exportieren</GesperrtKnopf
+						>
 					</div>
 				</section>
 			{/if}
@@ -1223,10 +1225,6 @@
 	.alle {
 		display: block;
 		margin-bottom: var(--abstand-3);
-	}
-	.zweit:disabled {
-		cursor: not-allowed;
-		opacity: 0.55;
 	}
 	.titelzeile {
 		display: flex;
