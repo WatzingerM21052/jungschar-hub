@@ -1039,13 +1039,18 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 	if (demo.rolle !== 'leitung') return null;
 	const titel = daten.titel.trim();
 	const phasen = daten.phasen
-		.map((p) => ({
-			...p,
-			titel: p.titel.trim(),
-			text: p.text.trim(),
-			minuten: Math.max(0, Math.round(p.minuten) || 0)
-		}))
-		.filter((p) => p.titel || p.text);
+		.map((p) => {
+			// Jedes Spiel höchstens einmal je Phase (die Ansichten nutzen die ID als Schlüssel).
+			const spiele = ohneDoppelte((p.spiele ?? []).filter(Boolean));
+			const phase = {
+				titel: p.titel.trim(),
+				text: p.text.trim(),
+				minuten: Math.max(0, Math.round(p.minuten) || 0),
+				...(spiele.length ? { spiele } : {})
+			};
+			return phase;
+		})
+		.filter((p) => p.titel || p.text || p.spiele?.length);
 	if (!titel || phasen.length === 0) return null;
 	// Ohne Doppelte: die Detailseite nutzt den Text als Schlüssel.
 	const liste = (l?: string[]) => ohneDoppelte((l ?? []).map((x) => x.trim()).filter(Boolean));
@@ -1062,11 +1067,13 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		phasen,
 		dauer: phasen.reduce((summe, p) => summe + p.minuten, 0)
 	};
+	if (!sauber.abends) delete sauber.abends;
 	if (!sauber.achtung?.length) delete sauber.achtung;
 	if (!sauber.varianten?.length) delete sauber.varianten;
 	if (id) {
 		const g = demo.gruppenstunden.find((x) => x.id === id);
 		if (!g) return null;
+		delete g.abends;
 		delete g.achtung;
 		delete g.varianten;
 		Object.assign(g, sauber);
@@ -1074,6 +1081,27 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 	}
 	const neu = neueId('gs');
 	demo.gruppenstunden.unshift({ id: neu, ...sauber });
+	return neu;
+}
+
+/**
+ * Leitung: Gruppenstunde als Kopie anlegen (User 13.12.), z. B. als Vorlage
+ * für eine eigene Fassung. Steht gleich hinter dem Original.
+ */
+export function gruppenstundeKopieren(id: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.gruppenstunden.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const kopie = $state.snapshot(demo.gruppenstunden[index]) as Gruppenstunde;
+	const zusatz = ' (Kopie)';
+	const vergeben = demo.gruppenstunden.map((x) => x.titel);
+	let titel = `${kopie.titel.slice(0, 40 - zusatz.length).trimEnd()}${zusatz}`;
+	for (let n = 2; vergeben.includes(titel); n++) {
+		const z = ` (Kopie ${n})`;
+		titel = `${kopie.titel.slice(0, 40 - z.length).trimEnd()}${z}`;
+	}
+	const neu = neueId('gs');
+	demo.gruppenstunden.splice(index + 1, 0, { ...kopie, id: neu, titel });
 	return neu;
 }
 

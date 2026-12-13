@@ -7,7 +7,15 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
-	import { ART_TEXT, ZEIT_TEXT } from '#lib/demo/gruppenstunden.ts';
+	import {
+		ART_ICON,
+		ART_TEXT,
+		ORT_ICON,
+		ORT_TEXT,
+		achtungListe,
+		anlassText,
+		materialListe
+	} from '#lib/demo/gruppenstunden.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -16,11 +24,17 @@
 	 * Material zum Abhaken und der Ablauf als Zeitleiste mit Minuten. Spiele
 	 * einer Phase stehen als kleine Karten dabei und führen zur Spielseite.
 	 * Drucken ergibt einen Stundenplan auf Papier.
+	 *
+	 * User 13.12.: Material und „Darauf achten“ kommen auch aus den
+	 * verknüpften Spielen, jeweils mit dem Spielnamen dazu. Die Leitung hat
+	 * oben einen sichtbaren „Bearbeiten“-Knopf.
 	 */
 	let { data }: PageProps = $props();
 	const g = $derived(demo.gruppenstunden.find((x) => x.id === data.id));
 	const leitung = $derived(demo.rolle === 'leitung');
 	const spielVon = (id: string) => demo.spiele.find((s) => s.id === id);
+	const material = $derived(g ? materialListe(g, demo.spiele) : []);
+	const achtung = $derived(g ? achtungListe(g, demo.spiele) : []);
 	/* Startminute jeder Phase, z. B. 0, 15, 40. */
 	const start = $derived(
 		g ? g.phasen.map((_, i) => g.phasen.slice(0, i).reduce((s, p) => s + p.minuten, 0)) : []
@@ -51,8 +65,8 @@
 	<header class="kopf druck" data-art={g.art}>
 		<div class="kopf-zeile">
 			<span class="band">
-				<Icon name={g.art === 'basteln' ? 'palette' : 'notebook-pen'} groesse={16} />
-				{ART_TEXT[g.art]} · {ZEIT_TEXT[g.zeit]}
+				<Icon name={ART_ICON[g.art]} groesse={16} />
+				{ART_TEXT[g.art]} · {anlassText(g.anlass)}
 			</span>
 			<span class="werkzeuge">
 				<button
@@ -65,6 +79,7 @@
 				{#if leitung}
 					<GruppenstundeMenue
 						gruppenstunde={g}
+						knopf
 						ongeloescht={() => goto(resolve('/gruppenstunden'))}
 					/>
 				{/if}
@@ -79,6 +94,12 @@
 			</li>
 			<li><Icon name="clock" groesse={17} /><span class="unsichtbar">Dauer:</span>{g.dauer} Min</li>
 			<li>
+				<Icon name={ORT_ICON[g.ort]} groesse={17} /><span class="unsichtbar">Wo:</span>{ORT_TEXT[
+					g.ort
+				]}
+			</li>
+			{#if g.abends}<li><Icon name="moon" groesse={17} />Braucht Dunkelheit</li>{/if}
+			<li>
 				<Icon name="list-checks" groesse={17} />{g.phasen.length}
 				{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
 			</li>
@@ -88,27 +109,33 @@
 
 	<div class="teile druck">
 		<div class="spalte links">
-			{#if g.achtung?.length}
+			{#if achtung.length}
 				<section class="teil achtung-teil" aria-labelledby="gs-achtung">
 					<h2 id="gs-achtung"><Icon name="triangle-alert" groesse={20} /> Darauf achten</h2>
 					<ul class="liste">
-						{#each g.achtung as a (a)}<li>{a}</li>{/each}
+						{#each achtung as a (a.text)}<li>
+								{a.text}{#if a.spiele.length}<small class="herkunft">{a.spiele.join(', ')}</small
+									>{/if}
+							</li>{/each}
 					</ul>
 				</section>
 			{/if}
 			<section class="teil material-teil" aria-labelledby="gs-material">
 				<h2 id="gs-material">Material</h2>
-				{#if g.material.length === 0}<p class="leise">Kein Material nötig.</p>{/if}
+				{#if material.length === 0}<p class="leise">Kein Material nötig.</p>{/if}
 				<ul class="material">
-					{#each g.material as m (m)}
+					{#each material as m (m.text)}
 						<li>
 							<label
-								><input type="checkbox" bind:group={abgehakt} value={m} /><span>{m}</span></label
+								><input type="checkbox" bind:group={abgehakt} value={m.text} /><span
+									>{m.text}{#if m.spiele.length}<small class="herkunft">{m.spiele.join(', ')}</small
+										>{/if}</span
+								></label
 							>
 						</li>
 					{/each}
 				</ul>
-				{#if g.material.length > 0 && g.material.every((m) => abgehakt.includes(m))}
+				{#if material.length > 0 && material.every((m) => abgehakt.includes(m.text))}
 					<p class="bereit" role="status"><Icon name="check" groesse={16} /> Alles da.</p>
 				{/if}
 			</section>
@@ -165,6 +192,10 @@
 	.kopf[data-art='basteln'] {
 		--ton: var(--zweit-text);
 		--ton-flaeche: var(--zweit-flaeche);
+	}
+	.kopf[data-art='spielestunde'] {
+		--ton: var(--erfolg);
+		--ton-flaeche: color-mix(in srgb, var(--erfolg) 14%, var(--flaeche));
 	}
 	.kopf-zeile {
 		display: flex;
@@ -303,6 +334,15 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
+	}
+	/* Aus welchem Spiel ein Punkt kommt (User 13.12.). */
+	.herkunft {
+		display: block;
+		font-size: 12px;
+		color: var(--text-leise);
+	}
+	.herkunft::before {
+		content: 'aus ';
 	}
 	.material {
 		list-style: none;
