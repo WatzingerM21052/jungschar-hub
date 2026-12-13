@@ -44,12 +44,9 @@
 						<div class:breit={z.titel === 'E-Mail' || z.liste}>
 							<dt>{z.titel}</dt>
 							<dd>
-								{#if z.liste}
-									<span class="sr-only">{z.wert}</span>
-									<span class="marken" aria-hidden="true"
+								{#if z.liste}<span class="marken"
 										>{#each z.liste as g (g)}<span class="marke">{g}</span>{/each}</span
-									>
-								{:else}{z.wert}{/if}
+									>{:else}{z.wert}{/if}
 							</dd>
 						</div>
 					{/each}
@@ -313,14 +310,6 @@
 	:global(:root[data-modus='dunkel']) .schimmer {
 		mix-blend-mode: screen;
 		opacity: 0.5;
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* Beiblatt Familie: Papier, Lasche links oben, Kärtchen je Kind. */

@@ -1,7 +1,8 @@
 import type { Component } from 'svelte';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { abmelden, anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Anleitung from './anleitung/+page.svelte';
@@ -21,6 +22,8 @@ function zeigen(Seite: Component) {
 	render(Seite, { target: document.body.appendChild(document.createElement('main')) });
 }
 const haupt = () => page.getByRole('main');
+
+afterEach(() => designsZuruecksetzen());
 
 describe('Profilseiten (Rework P4)', () => {
 	beforeEach(() => demoZuruecksetzen());
@@ -173,11 +176,29 @@ describe('Profilseiten (Rework P4)', () => {
 		['Datenschutz', Datenschutz],
 		['Nutzungsbedingungen', Nutzungsbedingungen]
 	] as const)
-		it(`/${titel.toLowerCase()}: Platzhalter ohne erfundene Angaben`, async () => {
+		it(`/${titel.toLowerCase()}: Mustertext, offene Stellen markiert, keine erfundene Adresse`, async () => {
 			anmelden('eltern');
 			zeigen(Seite);
 			await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(titel);
-			await expect.element(page.getByText(/Folgt mit dem Echtbetrieb/)).toBeVisible();
+			await expect
+				.element(page.getByText(/Mustertext: So sieht die Seite im Echtbetrieb aus/))
+				.toBeVisible();
+			expect(document.querySelectorAll('main mark').length).toBeGreaterThan(0);
 			expect(document.querySelector('main')?.textContent).not.toContain('@');
+		});
+
+	// Design-Runde 13.12.: vier Formen, Angaben bleiben Text, Kinder bleiben Links.
+	for (const form of ['ausweis', 'tuerschild', 'steckbrief', 'karten'] as const)
+		it(`/profil Form „${form}“: Angaben in einer Liste, Kinder als Links`, async () => {
+			designSetzen('profil', form);
+			anmelden('eltern');
+			zeigen(Profil);
+			await expect.element(haupt().getByText('Elternteil', { exact: true }).first()).toBeVisible();
+			await expect.element(haupt().getByText('familie.berger@example.org')).toBeVisible();
+			expect(document.querySelectorAll('main dl dt').length).toBeGreaterThanOrEqual(2);
+			const familie = page.getByRole('region', { name: 'Familie' });
+			await expect
+				.element(familie.getByRole('link', { name: /^Lena · / }))
+				.toHaveAttribute('href', expect.stringMatching(/\/mehr\/kinder\/k-lena$/));
 		});
 });
