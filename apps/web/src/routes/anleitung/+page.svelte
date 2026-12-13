@@ -5,6 +5,7 @@
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import type { IconName } from '#lib/icons.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -25,6 +26,32 @@
 		mitglied: 'user',
 		leitung: 'leitung'
 	} as const;
+	// Farbe je Kapitel, damit die vier Teile des Handbuchs auseinanderzuhalten sind.
+	const TON: Record<Art, string> = {
+		eltern: 'var(--akzent)',
+		jugend: 'var(--farbe-kind-1)',
+		mitglied: 'var(--farbe-ocker-dunkel)',
+		leitung: 'var(--akzent-tief)'
+	};
+	// „Wo?“ je Schritt: so sieht der Knopf in der App aus (Icon und Name aus der Navigation).
+	type Wo = { icon: IconName; label: string };
+	const START: Wo = { icon: 'start', label: wortschatz.start.name };
+	const KALENDER: Wo = { icon: 'kalender', label: 'Kalender' };
+	const AKTIV: Wo = { icon: 'aktivitaeten', label: 'Aktivitäten' };
+	const BEREICH: Wo = { icon: 'person', label: 'Mein Bereich' };
+	const PROFIL: Wo = { icon: 'circle-user', label: 'Profilbild' };
+	const WO: Record<Art, Wo[]> = {
+		eltern: [START, KALENDER, AKTIV, BEREICH, PROFIL],
+		jugend: [START, KALENDER, AKTIV, BEREICH, PROFIL],
+		mitglied: [START, AKTIV, BEREICH, PROFIL],
+		leitung: [
+			{ icon: 'leitung', label: 'Leitungsraum' },
+			{ icon: 'organisation', label: 'Organisation' },
+			KALENDER,
+			BEREICH,
+			PROFIL
+		]
+	};
 
 	const abschnitte: { art: Art; titel: string; schritte: string[] }[] = [
 		{
@@ -111,7 +138,7 @@
 
 <div class="abschnitte">
 	{#each sortiert as a (a.art)}
-		<details open={a.art === eigene} class:eigene={a.art === eigene}>
+		<details open={a.art === eigene} class:eigene={a.art === eigene} style:--ton={TON[a.art]}>
 			<summary data-anzahl="{a.schritte.length} Schritte"
 				><span class="zeichen" aria-hidden="true"><Icon name={ZEICHEN[a.art]} groesse={20} /></span
 				>{a.titel}<span class="pfeil" aria-hidden="true"
@@ -119,8 +146,14 @@
 				></summary
 			>
 			<ol>
-				{#each a.schritte as schritt (schritt)}
-					<li>{schritt}</li>
+				{#each a.schritte as schritt, i (schritt)}
+					{@const wo = WO[a.art][i]}
+					<li>
+						<span class="schritt">{schritt}</span>
+						{#if wo}<span class="wo" aria-hidden="true"
+								><Icon name={wo.icon} groesse={15} /><span>{wo.label}</span></span
+							>{/if}
+					</li>
 				{/each}
 			</ol>
 		</details>
@@ -156,6 +189,7 @@
 		max-width: 760px;
 	}
 	details {
+		--ton-flaeche: color-mix(in srgb, var(--ton, var(--akzent)) 7%, var(--papier));
 		border-radius: var(--radius-gross);
 		background: var(--papier);
 		color: var(--papier-text);
@@ -165,8 +199,11 @@
 		overflow: hidden;
 	}
 	details[open] {
+		background:
+			linear-gradient(var(--ton-flaeche), var(--ton-flaeche)) top / 100% 64px no-repeat,
+			var(--papier);
 		box-shadow:
-			inset 4px 0 0 var(--akzent),
+			inset 4px 0 0 var(--ton, var(--akzent)),
 			0 0 0 1px var(--farbe-linie),
 			0 14px 28px -18px rgb(0 0 0 / 0.45);
 	}
@@ -192,13 +229,13 @@
 		grid-row: 1;
 		padding: 2px 10px;
 		border-radius: var(--radius-pille);
-		background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche));
+		background: color-mix(in srgb, var(--ton, var(--akzent)) 10%, var(--flaeche));
 		color: var(--text-leise);
 		font-size: 12px;
 		font-weight: 600;
 	}
 	summary:focus-visible {
-		outline: 3px solid var(--akzent);
+		outline: 3px solid var(--ton, var(--akzent));
 		outline-offset: -3px;
 	}
 	.zeichen {
@@ -207,11 +244,11 @@
 		display: grid;
 		place-items: center;
 		border-radius: 12px;
-		background: color-mix(in srgb, var(--akzent) 12%, var(--flaeche));
-		color: var(--akzent);
+		background: color-mix(in srgb, var(--ton, var(--akzent)) 12%, var(--flaeche));
+		color: var(--ton, var(--akzent));
 	}
 	details[open] .zeichen {
-		background: var(--akzent);
+		background: var(--ton, var(--akzent));
 		color: var(--flaeche);
 	}
 	.pfeil {
@@ -231,7 +268,7 @@
 		rotate: 180deg;
 	}
 	summary:hover .pfeil {
-		background: color-mix(in srgb, var(--akzent) 12%, transparent);
+		background: color-mix(in srgb, var(--ton, var(--akzent)) 12%, transparent);
 	}
 	ol {
 		position: relative;
@@ -252,11 +289,29 @@
 		top: 14px;
 		bottom: calc(var(--abstand-5) + 14px);
 		width: 2px;
-		background: color-mix(in srgb, var(--akzent) 22%, transparent);
+		background: color-mix(in srgb, var(--ton, var(--akzent)) 22%, transparent);
 	}
 	ol > li {
 		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--abstand-3);
 		counter-increment: schritt;
+	}
+	/* „Wo?“: sieht aus wie der Knopf in der Navigation. */
+	.wo {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 10px 3px 8px;
+		border-radius: var(--radius-pille);
+		background: #0d4a50;
+		color: #f4f1e8;
+		font-size: 12px;
+		font-weight: 600;
+		white-space: nowrap;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 	}
 	ol > li::before {
 		content: counter(schritt);
@@ -270,8 +325,8 @@
 		place-items: center;
 		border-radius: 50%;
 		background: var(--papier);
-		box-shadow: inset 0 0 0 2px var(--akzent);
-		color: var(--akzent);
+		box-shadow: inset 0 0 0 2px var(--ton, var(--akzent));
+		color: var(--ton, var(--akzent));
 		font-size: 14px;
 		font-weight: 700;
 	}
@@ -316,6 +371,13 @@
 		}
 		ul {
 			padding-left: calc(var(--abstand-3) + 18px);
+		}
+		ol > li {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 6px;
+		}
+		.wo {
+			justify-self: start;
 		}
 	}
 </style>

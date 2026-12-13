@@ -121,7 +121,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'book-open',
 				kurz: 'Fotos, Zeichen und Programmcode.',
 				absaetze: [
-					'Fotos in der Galerie gehören den Personen, die sie aufgenommen haben, und werden nur mit Einwilligung gezeigt. Herunterladen und Weitergeben ist nur für den privaten Gebrauch der Familie erlaubt.',
+					'Fotos in der Galerie gehören den Personen, die sie aufgenommen haben, und werden nur mit Einwilligung gezeigt. Herunterladen und Weitergeben ist nur für den privaten Gebrauch der Familie erlaubt. [[prüfen]]',
 					'Das Zeichen der Katholischen Jungschar wird mit Zustimmung der Katholischen Jungschar verwendet [[prüfen: Abstimmung mit der KJS (E8)]].',
 					'Der Programmcode ist freie Software unter der GNU Affero General Public License (AGPL). Den Quellcode gibt es unter [[fehlt: Link zum Quellcode, die AGPL verlangt einen Hinweis]].'
 				]
@@ -315,7 +315,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'history',
 				kurz: 'Wie wir über Änderungen informieren.',
 				absaetze: [
-					'Ändert sich etwas Wesentliches, steht es vorher in der App. Es gilt die Fassung mit dem Stand unten.'
+					'Ändert sich etwas Wesentliches, steht es vorher in der App. Es gilt die Fassung mit dem Stand unten. [[prüfen: wie und wie lange vorher informieren?]]'
 				]
 			}
 		]
@@ -366,7 +366,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				liste: [
 					'Wir gehen freundlich und respektvoll miteinander um.',
 					'In freie Texte wie Grüße oder Hinweise kommen keine Gesundheits- oder Familiendaten.',
-					'Inhalte, die verletzen, ausgrenzen oder Werbung machen, entfernt die Leitung.'
+					'Inhalte, die verletzen, ausgrenzen oder Werbung machen, entfernt die Leitung. [[prüfen: gibt es dafür einen Weg in der App?]]'
 				]
 			},
 			{
@@ -403,7 +403,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'log-out',
 				kurz: 'Du kannst dein Konto jederzeit löschen.',
 				absaetze: [
-					'Du kannst dein Konto jederzeit unter „Konto & Sicherheit“ löschen. Wer nicht mehr in der Jungschar ist, wird von der Leitung aus der Gruppe genommen. Verstößt jemand wiederholt gegen diese Regeln, können die Verantwortlichen das Konto sperren.'
+					'Du kannst dein Konto jederzeit unter „Konto & Sicherheit“ löschen. Wer nicht mehr in der Jungschar ist, wird von der Leitung aus der Gruppe genommen. Verstößt jemand wiederholt gegen diese Regeln, können die Verantwortlichen das Konto sperren. [[prüfen: Sperren gibt es in der App noch nicht]]'
 				]
 			},
 			{
@@ -412,7 +412,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'history',
 				kurz: 'Wie Änderungen bekannt werden, welches Recht gilt.',
 				absaetze: [
-					'Ändern sich die Regeln, steht es vorher in der App. Es gilt österreichisches Recht.'
+					'Ändern sich die Regeln, steht es vorher in der App [[prüfen: wie und wie lange vorher]]. Es gilt österreichisches Recht. [[prüfen]]'
 				]
 			}
 		]

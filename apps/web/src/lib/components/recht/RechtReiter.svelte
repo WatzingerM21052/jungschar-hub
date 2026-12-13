@@ -21,7 +21,11 @@
 			aria-current={s === aktuell ? 'page' : undefined}
 		>
 			<span class="zeichen" aria-hidden="true"><Icon name={e.icon} groesse={17} /></span>
-			<span class="text"><strong>{e.titel}</strong><span>{e.kurz}</span></span>
+			<span class="text"
+				><strong>{e.titel.replace('Nutzungsbedingungen', 'Nutzungs­bedingungen')}</strong><span
+					>{e.kurz}</span
+				></span
+			>
 		</a>
 	{/each}
 </nav>
@@ -117,9 +121,15 @@
 		.text span {
 			display: none;
 		}
+		.text {
+			min-width: 0;
+			max-width: 100%;
+		}
 		.text strong {
+			display: block;
 			font-size: 0.78rem;
-			hyphens: auto;
+			hyphens: manual;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

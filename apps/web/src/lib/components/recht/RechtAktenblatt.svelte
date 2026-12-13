@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { RECHT, RECHT_SEITEN, RECHT_STAND, rechtOffen, type RechtSeite } from '#lib/recht.ts';
 	import RechtInhalt from './RechtInhalt.svelte';
+	import RechtOffenZahl from './RechtOffenZahl.svelte';
 	import RechtOffen from './RechtOffen.svelte';
 
 	/*
@@ -62,7 +63,7 @@
 			<section class="abschnitt" id={a.id} aria-labelledby="{a.id}-titel">
 				<span class="nr" aria-hidden="true">{i + 1}</span>
 				<div class="inhalt-abschnitt">
-					<h2 id="{a.id}-titel">{a.titel}</h2>
+					<h2 id="{a.id}-titel">{a.titel}<RechtOffenZahl {seite} id={a.id} /></h2>
 					<RechtInhalt abschnitt={a} />
 				</div>
 			</section>

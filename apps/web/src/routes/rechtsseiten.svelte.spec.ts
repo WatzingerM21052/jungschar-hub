@@ -64,11 +64,10 @@ describe('Rechtsseiten', () => {
 				.element(nav.getByRole('link', { name: new RegExp(`^${titel}`) }))
 				.toHaveAttribute('aria-current', 'page');
 			expect(nav.getByRole('link').elements()).toHaveLength(3);
-			const h2 = page
-				.getByRole('heading', { level: 2 })
-				.elements()
-				.map((e) => e.textContent?.trim());
-			for (const a of RECHT[seite].abschnitte) expect(h2).toContain(a.titel);
+			for (const a of RECHT[seite].abschnitte)
+				await expect
+					.element(page.getByRole('heading', { level: 2, name: a.titel, exact: true }))
+					.toBeInTheDocument();
 		});
 
 	it('Standard „Aktenblatt“: Inhaltsverzeichnis und Vermerk „Mustertext“', async () => {

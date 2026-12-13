@@ -45,7 +45,10 @@
 							<dt>{z.titel}</dt>
 							<dd>
 								{#if z.liste}<span class="marken"
-										>{#each z.liste as g (g)}<span class="marke">{g}</span>{/each}</span
+										>{#if z.wert.startsWith('alle:')}<span class="vor">alle:</span
+											>{/if}{#each z.liste as g, i (g)}{#if i}<span class="trenn"
+													>,
+												</span>{/if}<span class="marke">{g}</span>{/each}</span
 									>{:else}{z.wert}{/if}
 							</dd>
 						</div>
@@ -262,6 +265,18 @@
 		flex-wrap: wrap;
 		gap: 4px;
 		margin-top: 2px;
+	}
+	.vor {
+		font-size: 13px;
+		opacity: 0.75;
+	}
+	.trenn {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.marke {
 		padding: 1px 9px;

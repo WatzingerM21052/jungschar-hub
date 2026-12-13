@@ -124,8 +124,10 @@ test('Footer: fünf Links, führt zu den Seiten, Trefferfläche 44 px', async ({
 });
 
 test('Footer sitzt auf einer kurzen Seite am unteren Rand', async ({ page }) => {
-	await page.goto('/impressum');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Impressum');
+	// Seit dem Mustertext (13.12.) ist das Impressum lang; die Fehlerseite ist kurz.
+	await page.goto('/gibt-es-nicht');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(footer(page)).toBeVisible();
 	const f = (await footer(page).boundingBox())!;
 	const hoehe = page.viewportSize()!.height;
 	if (amHandy(page)) {

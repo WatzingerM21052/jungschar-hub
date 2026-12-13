@@ -4,16 +4,13 @@
 
 	/*
 	 * Kasten „Mustertext“ oben auf jeder Rechtsseite: sagt, dass der Text ein
-	 * Muster ist, und zählt die offenen Stellen (fehlt / prüfen), jede mit
-	 * Sprung zum Abschnitt. Fällt mit dem geprüften Text weg.
+	 * Muster ist, und zählt die offenen Stellen (fehlt / prüfen). Wo sie
+	 * stehen, zeigt die Marke am Abschnitt. Fällt mit dem geprüften Text weg.
 	 */
 	let { seite }: { seite: RechtSeite } = $props();
 	const offen = $derived(rechtOffen(seite));
 	const fehlt = $derived(offen.filter((o) => o.art === 'fehlt').length);
 	const pruefen = $derived(offen.length - fehlt);
-	const abschnitte = $derived([
-		...new Map(offen.map((o) => [o.abschnitt.id, o.abschnitt])).values()
-	]);
 </script>
 
 <aside class="offen" aria-label="Mustertext">
@@ -25,9 +22,7 @@
 		<p class="zahlen">
 			<span class="marke fehlt">{fehlt} fehlt</span>
 			<span class="marke pruefen">{pruefen} prüfen</span>
-			<span class="in">in</span>
-			{#each abschnitte as a, i (a.id)}<a href="#{a.id}">{a.titel}</a
-				>{#if i < abschnitte.length - 1}<span class="trenn" aria-hidden="true">·</span>{/if}{/each}
+			<span class="in">offene Stellen, am Abschnitt markiert</span>
 		</p>
 	{/if}
 </aside>
@@ -78,11 +73,7 @@
 	.marke.pruefen {
 		background: #9a6a0a;
 	}
-	.in,
-	.trenn {
+	.in {
 		color: var(--text-leise);
-	}
-	a {
-		color: inherit;
 	}
 </style>

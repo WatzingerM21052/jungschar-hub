@@ -2,6 +2,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { RECHT, type RechtSeite } from '#lib/recht.ts';
 	import RechtInhalt from './RechtInhalt.svelte';
+	import RechtOffenZahl from './RechtOffenZahl.svelte';
 	import RechtOffen from './RechtOffen.svelte';
 
 	/*
@@ -33,7 +34,10 @@
 				<summary>
 					<span class="nr" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
 					<span class="sym" aria-hidden="true"><Icon name={a.icon} groesse={18} /></span>
-					<span class="was"><strong>{a.titel}</strong><span>{a.kurz}</span></span>
+					<span class="was"
+						><strong>{a.titel}<RechtOffenZahl {seite} id={a.id} /></strong><span>{a.kurz}</span
+						></span
+					>
 					<span class="pfeil" aria-hidden="true"><Icon name="chevron-down" groesse={18} /></span>
 				</summary>
 				<div class="koerper"><RechtInhalt abschnitt={a} /></div>
