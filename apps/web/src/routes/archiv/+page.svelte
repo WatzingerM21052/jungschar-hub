@@ -5,13 +5,20 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
-	import type { IconName } from '#lib/icons.ts';
 	import AktionArchiv from '#lib/components/archiv/AktionArchiv.svelte';
 	import FundArchiv from '#lib/components/archiv/FundArchiv.svelte';
 	import GalerieArchiv from '#lib/components/archiv/GalerieArchiv.svelte';
 	import InfoArchiv from '#lib/components/archiv/InfoArchiv.svelte';
 	import TerminArchiv from '#lib/components/archiv/TerminArchiv.svelte';
-	import { ARCHIV_BEREICHE, archivBereichAus, type ArchivBereich } from '#lib/archiv.ts';
+	import ArchivZeitstrahl from '#lib/components/archiv/ArchivZeitstrahl.svelte';
+	import ArchivJahrbuch from '#lib/components/archiv/ArchivJahrbuch.svelte';
+	import ArchivKartei from '#lib/components/archiv/ArchivKartei.svelte';
+	import {
+		ARCHIV_BEREICHE,
+		ARCHIV_ZUSATZ,
+		archivBereichAus,
+		type ArchivBereich
+	} from '#lib/archiv.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -26,20 +33,18 @@
 		)
 	);
 	let bereich = $state<ArchivBereich>('termine');
+	/* Zeitstrahl: eingeblendete Bereiche (`null` = alle); Jahrbuch und Karteikasten: Register (`null` = alles). */
+	let auswahl = $state<ArchivBereich[] | null>(null);
+	let register = $state<ArchivBereich | null>(null);
 
 	/*
-	 * Designs (User 6.12.): „Reiter“ (Standard, Umschalter oben), „Aktenschrank“
-	 * (Schubladen links, Inhalt rechts; am Handy die Schubladen als Reihe) und
-	 * „Kacheln“ (je Bereich eine Kachel mit Symbol und kurzem Satz).
+	 * Designs: „Zeitstrahl“ (Standard seit 13.12., alles auf einer Linie),
+	 * „Jahrbuch“ (Buch mit Registerlaschen), „Karteikasten“ (Trennkarten,
+	 * liniertes Papier) und die drei von 6.12.: „Reiter“ (Umschalter oben),
+	 * „Aktenschrank“ (Schubladen links) und „Kacheln“.
 	 */
 	const form = $derived(design('archiv'));
-	const ZUSATZ: Record<ArchivBereich, { icon: IconName; text: string }> = {
-		termine: { icon: 'calendar', text: 'Vergangene Gruppenstunden und Termine' },
-		aktionen: { icon: 'aktionen', text: 'Ausflüge, Lager und Feste von früher' },
-		infos: { icon: 'megaphone', text: 'Ältere Neuigkeiten und Infos' },
-		galerie: { icon: 'galerie', text: 'Alben der vergangenen Jahre' },
-		fundbuero: { icon: 'fundbuero', text: 'Abgeholt oder weitergegeben' }
-	};
+	const ZUSATZ = ARCHIV_ZUSATZ;
 
 	// `?bereich=` vom Uhr-Symbol wählt den Reiter, danach verschwindet der
 	// Parameter wieder aus der Adresse (wie auf /minis und /leitung/minis).
@@ -47,6 +52,8 @@
 		const wahl = to?.url.searchParams.get('bereich');
 		if (!wahl) return;
 		bereich = archivBereichAus(wahl);
+		auswahl = [bereich];
+		register = bereich;
 		try {
 			replaceState(resolve('/archiv'), {});
 		} catch {
@@ -63,72 +70,98 @@
 	schmal
 />
 
-{#if form === 'reiter'}
-	<div class="werkzeug">
-		<Umschalter
-			bezeichnung="Bereich des Archivs"
-			optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
-			bind:wert={bereich}
-		/>
-	</div>
-{/if}
+<div class="archiv-seite">
+	{#if form === 'reiter'}
+		<div class="werkzeug">
+			<Umschalter
+				bezeichnung="Bereich des Archivs"
+				optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
+				bind:wert={bereich}
+			/>
+		</div>
+	{/if}
 
-{#snippet inhalt()}
-	{#key bereich}
-		{#if bereich === 'termine'}
-			<TerminArchiv />
-		{:else if bereich === 'aktionen'}
-			<AktionArchiv />
-		{:else if bereich === 'infos'}
-			<InfoArchiv />
-		{:else if bereich === 'galerie'}
-			<GalerieArchiv />
-		{:else}
-			<FundArchiv />
-		{/if}
-	{/key}
-{/snippet}
+	{#snippet inhalt()}
+		{#key bereich}
+			{#if bereich === 'termine'}
+				<TerminArchiv />
+			{:else if bereich === 'aktionen'}
+				<AktionArchiv />
+			{:else if bereich === 'infos'}
+				<InfoArchiv />
+			{:else if bereich === 'galerie'}
+				<GalerieArchiv />
+			{:else}
+				<FundArchiv />
+			{/if}
+		{/key}
+	{/snippet}
 
-{#if form === 'schrank'}
-	<div class="schrank">
-		<div class="schubladen" role="group" aria-label="Bereich des Archivs">
+	{#if form === 'zeitstrahl'}
+		<ArchivZeitstrahl {bereiche} bind:auswahl />
+	{:else if form === 'jahrbuch'}
+		<ArchivJahrbuch {bereiche} bind:register />
+	{:else if form === 'kartei'}
+		<ArchivKartei {bereiche} bind:register />
+	{:else if form === 'schrank'}
+		<div class="schrank">
+			<div class="schubladen" role="group" aria-label="Bereich des Archivs">
+				{#each bereiche as b (b.id)}
+					<button
+						type="button"
+						class="schublade"
+						aria-pressed={bereich === b.id}
+						onclick={() => (bereich = b.id)}
+					>
+						<span class="schild"><Icon name={ZUSATZ[b.id].icon} groesse={16} />{b.label}</span>
+						<span class="griff" aria-hidden="true"></span>
+					</button>
+				{/each}
+			</div>
+			<div class="schrank-inhalt">{@render inhalt()}</div>
+		</div>
+	{:else if form === 'kacheln'}
+		<div class="kacheln" role="group" aria-label="Bereich des Archivs">
 			{#each bereiche as b (b.id)}
 				<button
 					type="button"
-					class="schublade"
+					class={['kachel', `k-${b.id}`]}
 					aria-pressed={bereich === b.id}
 					onclick={() => (bereich = b.id)}
 				>
-					<span class="schild"><Icon name={ZUSATZ[b.id].icon} groesse={16} />{b.label}</span>
-					<span class="griff" aria-hidden="true"></span>
+					<span class="kachel-symbol" aria-hidden="true"
+						><Icon name={ZUSATZ[b.id].icon} groesse={22} /></span
+					>
+					<strong>{b.label}</strong>
+					<span class="kachel-text">{ZUSATZ[b.id].text}</span>
 				</button>
 			{/each}
 		</div>
-		<div class="schrank-inhalt">{@render inhalt()}</div>
-	</div>
-{:else if form === 'kacheln'}
-	<div class="kacheln" role="group" aria-label="Bereich des Archivs">
-		{#each bereiche as b (b.id)}
-			<button
-				type="button"
-				class={['kachel', `k-${b.id}`]}
-				aria-pressed={bereich === b.id}
-				onclick={() => (bereich = b.id)}
-			>
-				<span class="kachel-symbol" aria-hidden="true"
-					><Icon name={ZUSATZ[b.id].icon} groesse={22} /></span
-				>
-				<strong>{b.label}</strong>
-				<span class="kachel-text">{ZUSATZ[b.id].text}</span>
-			</button>
-		{/each}
-	</div>
-	{@render inhalt()}
-{:else}
-	{@render inhalt()}
-{/if}
+		{@render inhalt()}
+	{:else}
+		{@render inhalt()}
+	{/if}
+</div>
 
 <style>
+	/*
+	 * Farbe je Bereich, für alle Designs gleich (roter Faden): Termine Petrol,
+	 * Aktionen Beere, Infos Goldbraun, Galerie Grün, Fundbüro Violett. Nachts
+	 * hellere Töne mit genug Kontrast auf dunklem Grund.
+	 */
+	.archiv-seite {
+		--ton-termine: var(--akzent);
+		--ton-aktionen: #a3285e;
+		--ton-infos: #8a6a2f;
+		--ton-galerie: #3b7a3f;
+		--ton-fundbuero: #6b3fa0;
+	}
+	:global(:root[data-modus='dunkel']) .archiv-seite {
+		--ton-aktionen: #e889b4;
+		--ton-infos: #dcbb7c;
+		--ton-galerie: #92c995;
+		--ton-fundbuero: #c3a5ea;
+	}
 	.werkzeug {
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -228,7 +261,7 @@
 		margin-bottom: var(--abstand-5);
 	}
 	.kachel {
-		--ton: var(--akzent);
+		--ton: var(--ton-termine);
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -246,16 +279,16 @@
 			background-color 0.15s;
 	}
 	.k-aktionen {
-		--ton: #a3285e;
+		--ton: var(--ton-aktionen);
 	}
 	.k-infos {
-		--ton: #8a6a2f;
+		--ton: var(--ton-infos);
 	}
 	.k-galerie {
-		--ton: #3b7a3f;
+		--ton: var(--ton-galerie);
 	}
 	.k-fundbuero {
-		--ton: #6b3fa0;
+		--ton: var(--ton-fundbuero);
 	}
 	.kachel:hover {
 		border-color: var(--ton);
@@ -300,5 +333,26 @@
 		font-size: 13px;
 		line-height: 1.35;
 		color: var(--text-leise);
+	}
+	/* Aktenschrank nachts: dunkles Holz, das offene Fach als Nachtpapier, Schild gedämpft. */
+	:global(:root[data-modus='dunkel']) .schubladen {
+		background: linear-gradient(#4a3720, #33250f);
+	}
+	:global(:root[data-modus='dunkel']) .schublade {
+		background: linear-gradient(#6d5032, #5a4027);
+		color: #f1e7d2;
+	}
+	:global(:root[data-modus='dunkel']) .schublade:hover {
+		background: linear-gradient(#7a5a39, #65482c);
+	}
+	:global(:root[data-modus='dunkel']) .schublade[aria-pressed='true'] {
+		background: var(--papier);
+		box-shadow:
+			inset 0 0 0 2px var(--hinweis),
+			0 4px 10px rgb(0 0 0 / 0.4);
+	}
+	:global(:root[data-modus='dunkel']) .schild {
+		background: #e2d8bf;
+		color: #3b2a12;
 	}
 </style>

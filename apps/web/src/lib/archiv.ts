@@ -7,6 +7,7 @@
  * wird es auch hier entfernt (`kindAusArchiv`).
  */
 import type { Fundstueck } from './demo/fundbuero';
+import type { IconName } from './icons';
 import type { GruppenInfo } from './demo/infos';
 import type { KalenderTermin } from './demo/termine';
 
@@ -60,3 +61,19 @@ export const ARCHIV_BEREICHE: readonly { id: ArchivBereich; label: string }[] = 
 /** `?bereich=` aus der Adresse, sonst Termine. */
 export const archivBereichAus = (wert: string | null): ArchivBereich =>
 	ARCHIV_BEREICHE.find((b) => b.id === wert)?.id ?? 'termine';
+
+/**
+ * Symbol, kurzer Satz und Einzahl je Bereich (Kacheln, Zeitstrahl, Jahrbuch,
+ * Karteikasten). Die Farbe je Bereich steht als `--ton-<bereich>` auf der
+ * Archivseite, damit alle Designs dieselbe Farbe nutzen.
+ */
+export const ARCHIV_ZUSATZ: Record<
+	ArchivBereich,
+	{ icon: IconName; text: string; einzahl: string }
+> = {
+	termine: { icon: 'calendar', text: 'Vergangene Gruppenstunden und Termine', einzahl: 'Termin' },
+	aktionen: { icon: 'aktionen', text: 'Ausflüge, Lager und Feste von früher', einzahl: 'Aktion' },
+	infos: { icon: 'megaphone', text: 'Ältere Neuigkeiten und Infos', einzahl: 'Info' },
+	galerie: { icon: 'galerie', text: 'Alben der vergangenen Jahre', einzahl: 'Album' },
+	fundbuero: { icon: 'fundbuero', text: 'Abgeholt oder weitergegeben', einzahl: 'Fundstück' }
+};
