@@ -955,6 +955,221 @@
 				{/each}
 			</g>
 		{/each}
+	{:else if schluessel === 'fundbuero:zettel'}
+		<rect class="holz" width="320" height="200" />
+		<rect class="kork" x="10" y="10" width="300" height="180" rx="3" />
+		<g class="auf" style="--i:0">
+			<rect class="papier" x="110" y="18" width="100" height="24" />
+			<rect class="titel-serif" x="124" y="25" width="72" height="6" rx="3" />
+			<circle class="pin" cx="116" cy="23" r="3" />
+		</g>
+		{#each [0, 1, 2, 3] as k (k)}
+			{@const x = 22 + k * 72}
+			<g class="auf" style="--i:{k + 1}" transform="rotate({[-3, 2, -1.5, 2.5][k]} {x + 30} 60)">
+				<rect class="papier" {x} y="52" width="60" height="118" />
+				<rect class="titel-serif" x={x + 12} y="62" width="36" height="5" rx="2.5" />
+				<rect class="creme" x={x + 8} y="72" width="44" height="40" />
+				<rect
+					class={['akzent', 'gut-stark', 'kind-rosa', 'gelb'][k]}
+					x={x + 22}
+					y="78"
+					width="16"
+					height="28"
+					rx="4"
+				/>
+				<rect class="rand-rot" x={x + 14} y="118" width="32" height="4" rx="2" />
+				{#each [0, 1, 2, 3] as st (st)}
+					{#if !(k === 1 && st === 1)}
+						<rect class="buch-linie" x={x + 4 + st * 13} y="136" width="1" height="30" />
+					{/if}
+				{/each}
+				{#if k === 3}<rect class="klebe" x={x + 16} y="46" width="28" height="9" />{:else}<circle
+						class="pin"
+						cx={x + 30}
+						cy="54"
+						r="4"
+					/>{/if}
+			</g>
+		{/each}
+	{:else if schluessel === 'fundbuero:regal'}
+		<rect class="grund" width="320" height="200" />
+		<rect class="holz-dunkel" x="14" y="12" width="292" height="176" rx="4" />
+		<rect class="holz" x="10" y="10" width="300" height="10" rx="3" />
+		{#each [0, 1] as r (r)}
+			<rect class="holz" x="20" y={92 + r * 80} width="280" height="8" />
+			{#each [0, 1, 2, 3] as k (k)}
+				{@const x = 34 + k * 68}
+				<g class="auf" style="--i:{r * 4 + k}">
+					<rect class="titel-serif" x={x + 6} y={28 + r * 80} width="30" height="8" rx="1" />
+					<rect
+						class={[
+							'akzent',
+							'gut-stark',
+							'kind-rosa',
+							'gelb',
+							'ocker',
+							'kind-violett',
+							'akzent',
+							'gut-stark'
+						][r * 4 + k]}
+						x={x + 12}
+						y={50 + r * 80}
+						width="18"
+						height="42"
+						rx="5"
+					/>
+					<rect class="papier" x={x + 2} y={96 + r * 80} width="38" height="12" rx="1" />
+				</g>
+			{/each}
+		{/each}
+	{:else if schluessel === 'fundbuero:schaufenster'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			<rect class="petrol" x="120" y="8" width="80" height="22" rx="4" />
+			<rect class="ocker" x="134" y="15" width="52" height="7" rx="3.5" />
+			{#each Array.from({ length: 10 }, (_, i) => i) as m (m)}
+				<rect class={m % 2 ? 'creme' : 'pin'} x={10 + m * 30} y="30" width="30" height="18" />
+				<circle class={m % 2 ? 'creme' : 'pin'} cx={25 + m * 30} cy="48" r="15" />
+			{/each}
+		</g>
+		<rect class="petrol" x="14" y="56" width="292" height="130" />
+		<rect class="linie-blau" x="22" y="64" width="276" height="114" />
+		{#each [0, 1, 2, 3] as k (k)}
+			{@const x = 40 + k * 66}
+			<g class="auf" style="--i:{k + 1}">
+				<rect
+					class={['akzent', 'gut-stark', 'kind-rosa', 'gelb'][k]}
+					x={x + 10}
+					y="86"
+					width="20"
+					height="40"
+					rx="5"
+				/>
+				<ellipse class="gut" cx={x + 20} cy="130" rx="24" ry="7" />
+				<rect class="papier" {x} y="140" width="40" height="18" rx="2" />
+				<rect
+					class="papier"
+					x={x + 26}
+					y="92"
+					width="22"
+					height="9"
+					rx="2"
+					transform="rotate(8 {x + 26} 92)"
+				/>
+			</g>
+		{/each}
+		<rect class="brett" x="8" y="186" width="304" height="8" rx="2" />
+	{:else if schluessel === 'fundbuero:leine'}
+		<rect class="holz" width="320" height="200" />
+		<path d="M10 40 Q85 66 160 40 T310 40" stroke-width="3" fill="none" stroke="#866235" />
+		{#each [0, 1, 2, 3] as k (k)}
+			{@const x = 30 + k * 72}
+			<g class="auf" style="--i:{k}">
+				<rect class="holz-dunkel" x={x + 22} y="38" width="6" height="18" rx="2" />
+				<rect
+					class={['akzent', 'gut-stark', 'kind-rosa', 'gelb'][k]}
+					x={x + 13}
+					y="56"
+					width="24"
+					height="50"
+					rx="6"
+				/>
+				<rect class="papier" {x} y="118" width="50" height="58" rx="10" />
+				<rect class="titel-serif" x={x + 8} y="134" width="34" height="5" rx="2.5" />
+				<rect class="rand-rot" x={x + 8} y="146" width="22" height="5" rx="1" />
+			</g>
+		{/each}
+	{:else if schluessel === 'archiv:zeitstrahl'}
+		<rect class="grund" width="320" height="200" />
+		<g class="auf" style="--i:0">
+			{#each ['akzent', 'kind-rosa', 'ocker', 'gut-stark', 'kind-violett'] as ton, k (ton)}
+				<rect class="karte" x={14 + k * 60} y="12" width="54" height="16" rx="8" />
+				<circle class={ton} cx={23 + k * 60} cy="20" r="5" />
+			{/each}
+		</g>
+		<rect class="linie" x="58" y="36" width="3" height="158" />
+		<rect class="karte" x="40" y="40" width="70" height="16" rx="8" />
+		{@render zeile(48, 45, 54, true, 6)}
+		{#each [0, 1, 2, 3] as z (z)}
+			{@const y = 64 + z * 33}
+			<g class="auf" style="--i:{z + 1}">
+				<rect class="zeile-stark" x="22" y={y + 6} width="18" height="9" rx="2" />
+				<circle
+					class={['akzent', 'kind-violett', 'gut-stark', 'kind-rosa'][z]}
+					cx="59.5"
+					cy={y + 12}
+					r="9"
+				/>
+				<rect class="karte" x="78" {y} width="226" height="26" rx="7" />
+				{@render zeile(88, y + 6, 30, false, 4)}
+				{@render zeile(88, y + 14, 110, true, 5)}
+			</g>
+		{/each}
+	{:else if schluessel === 'archiv:jahrbuch'}
+		<rect class="grund" width="320" height="200" />
+		<rect class="petrol" x="16" y="14" width="262" height="176" rx="8" />
+		<g class="auf" style="--i:0">
+			<rect class="papier" x="24" y="22" width="123" height="156" />
+			<rect class="papier" x="147" y="22" width="123" height="156" />
+			<rect class="falz" x="145" y="22" width="4" height="156" />
+			<rect class="pin" x="232" y="18" width="7" height="176" />
+		</g>
+		{#each ['akzent', 'kind-rosa', 'ocker', 'gut-stark', 'kind-violett'] as ton, k (ton)}
+			<rect class={ton} x="278" y={28 + k * 22} width={k === 0 ? 28 : 22} height="18" rx="4" />
+		{/each}
+		{#each [0, 1] as s (s)}
+			<g class="auf" style="--i:{s + 1}">
+				<rect class="titel-serif" x={34 + s * 123} y="32" width="60" height="7" rx="2" />
+				{#each [0, 1, 2] as z (z)}
+					<rect
+						class="titel-serif"
+						x={34 + s * 123}
+						y={52 + z * 24}
+						width="10"
+						height="10"
+						rx="1"
+					/>
+					{@render zeile(50 + s * 123, 52 + z * 24, 70, true, 4)}
+					{@render zeile(50 + s * 123, 60 + z * 24, 46, false, 3)}
+				{/each}
+				{#if s === 0}<rect
+						class="foto"
+						x="40"
+						y="128"
+						width="56"
+						height="40"
+						transform="rotate(-3 68 148)"
+					/>{/if}
+			</g>
+		{/each}
+	{:else if schluessel === 'archiv:kartei'}
+		<rect class="grund" width="320" height="200" />
+		<rect class="holz-dunkel" x="14" y="14" width="292" height="176" rx="8" />
+		<g class="auf" style="--i:0">
+			{#each ['akzent', 'kind-rosa', 'ocker', 'gut-stark', 'kind-violett'] as ton, k (ton)}
+				<rect
+					class={k === 0 ? 'papier' : 'reiter'}
+					x={26 + k * 48}
+					y={22 + k * 1.5}
+					width="44"
+					height="16"
+					rx="4"
+				/>
+				<rect class={ton} x={26 + k * 48} y={22 + k * 1.5} width="44" height="3" />
+			{/each}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="papier" x="22" y="36" width="276" height="112" rx="3" />
+			<rect class="rand-rot" x="70" y="36" width="1.5" height="112" />
+			{#each [0, 1, 2, 3, 4, 5] as z (z)}
+				<rect class="linie-blau" x="22" y={56 + z * 15} width="276" height="1.5" />
+				{@render zeile(30, 47 + z * 15, 30, false, 4)}
+				{@render zeile(78, 46 + z * 15, 90 + (z % 3) * 30, true, 5)}
+			{/each}
+		</g>
+		<rect class="holz" x="10" y="152" width="300" height="38" rx="4" />
+		<rect class="ocker" x="138" y="160" width="44" height="12" rx="2" />
+		<rect class="holz-dunkel" x="146" y="178" width="28" height="7" rx="3.5" />
 	{:else if schluessel === 'archiv:reiter'}
 		<rect class="grund" width="320" height="200" />
 		<g class="auf" style="--i:0">

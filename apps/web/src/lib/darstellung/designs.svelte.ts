@@ -282,8 +282,23 @@ export const DESIGNS = {
 		icon: 'history',
 		pfad: '/archiv',
 		fuer: 'alle',
-		standard: 'reiter',
+		standard: 'zeitstrahl',
 		varianten: [
+			{
+				id: 'zeitstrahl',
+				name: 'Zeitstrahl',
+				text: 'Alles auf einer Linie nach Monaten, Bereiche ein- und ausblenden.'
+			},
+			{
+				id: 'jahrbuch',
+				name: 'Jahrbuch',
+				text: 'Ein aufgeschlagenes Buch mit Registerlaschen, Alben als eingeklebte Fotos.'
+			},
+			{
+				id: 'kartei',
+				name: 'Karteikasten',
+				text: 'Holzkasten mit Trennkarten, die Einträge auf liniertem Papier.'
+			},
 			{ id: 'reiter', name: 'Reiter', text: 'Oben ein Umschalter, darunter der Bereich.' },
 			{
 				id: 'schrank',
@@ -294,6 +309,35 @@ export const DESIGNS = {
 				id: 'kacheln',
 				name: 'Kacheln',
 				text: 'Je Bereich eine Kachel mit Symbol und kurzem Satz.'
+			}
+		]
+	},
+	fundbuero: {
+		titel: 'Fundbüro',
+		icon: 'fundbuero',
+		pfad: '/fundbuero',
+		fuer: 'alle',
+		standard: 'zettel',
+		varianten: [
+			{
+				id: 'zettel',
+				name: 'Fundzettel',
+				text: 'Korkwand mit „Wem gehört das?“-Zetteln und Abreißstreifen.'
+			},
+			{
+				id: 'regal',
+				name: 'Fundregal',
+				text: 'Holzregal mit Fächern, vorne je ein Etikett.'
+			},
+			{
+				id: 'schaufenster',
+				name: 'Schaufenster',
+				text: 'Ein kleiner Laden mit Markise, die Dinge auf Podesten.'
+			},
+			{
+				id: 'leine',
+				name: 'Wäscheleine',
+				text: 'Holzwand mit Wäscheleine und Kofferanhängern.'
 			}
 		]
 	},

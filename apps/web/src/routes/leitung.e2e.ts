@@ -69,13 +69,20 @@ test('Paket 4: Anschlagbrett im Leitungsraum führt zu Neuigkeiten, Infos und Ar
 		.getByRole('link', { name: /^Archiv/ })
 		.click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiv');
-	await expect(page.getByRole('radio', { name: 'Infos' })).toBeChecked();
+	// Zeitstrahl (Standard seit 13.12.): vom Link kommend nur „Infos“ eingeblendet.
+	const filter = page.getByRole('group', { name: 'Bereiche zeigen' });
+	await expect(filter.getByRole('button', { name: /^Infos/ })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(filter.getByRole('button', { name: /^Termine/ })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 	// Vergangene Gottesdienste stehen unter „Termine“ (Suche, weil die Liste je Seite 60 zeigt).
 	// Der Pfarrgottesdienst am 11.10. liegt an jedem Stichtag der Demo in der Vergangenheit.
-	await page.getByText('Termine', { exact: true }).click();
-	await page
-		.getByRole('searchbox', { name: 'Termine im Archiv durchsuchen' })
-		.fill('Pfarrgottesdienst');
+	await filter.getByRole('button', { name: /^Termine/ }).click();
+	await page.getByRole('searchbox', { name: 'Archiv durchsuchen' }).fill('Pfarrgottesdienst');
 	await expect(page.getByText('Pfarrgottesdienst').first()).toBeVisible();
 });
 
