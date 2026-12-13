@@ -180,7 +180,7 @@ describe('Profilseiten (Rework P4)', () => {
 		['Datenschutz', Datenschutz],
 		['Nutzungsbedingungen', Nutzungsbedingungen]
 	] as const)
-		it(`/${titel.toLowerCase()}: Mustertext, offene Stellen markiert, keine erfundene Adresse`, async () => {
+		it(`/${titel.toLowerCase()}: Mustertext, offene Stellen markiert, Platzhalter statt echter Angaben`, async () => {
 			anmelden('eltern');
 			zeigen(Seite);
 			await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(titel);
@@ -188,6 +188,7 @@ describe('Profilseiten (Rework P4)', () => {
 				.element(page.getByText(/Mustertext: So sieht die Seite im Echtbetrieb aus/))
 				.toBeVisible();
 			expect(document.querySelectorAll('main mark').length).toBeGreaterThan(0);
+			// Echte Angaben liegen nur privat, im Repo stehen Platzhalter (13.12.).
 			expect(document.querySelector('main')?.textContent).not.toContain('@');
 		});
 

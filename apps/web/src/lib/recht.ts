@@ -52,6 +52,15 @@ export const RECHT_SEITEN: readonly RechtSeite[] = [
 
 const PFARRE = 'Röm.-kath. Pfarre Hofkirchen an der Trattnach';
 
+/*
+ * Platzhalter: Die echten Angaben (Pfarre, Diözese, Datenschutzstellen) liegen
+ * nur privat, außerhalb des Repositorys, und kommen erst zum Go-live hinein.
+ */
+const ANSCHRIFT = '[[fehlt: hier kommt die Anschrift der Pfarre]]';
+const PFARR_MAIL = '[[fehlt: hier kommt die E-Mail-Adresse des Pfarrbüros]]';
+const PFARR_TEL = '[[fehlt: hier kommt die Telefonnummer des Pfarrbüros]]';
+const QUELLCODE = 'github.com/WatzingerM21052/jungschar-hub';
+
 export const RECHT: Record<RechtSeite, RechtEintrag> = {
 	impressum: {
 		titel: 'Impressum',
@@ -59,50 +68,84 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 		icon: 'church',
 		kurz: 'Wer dahinter steht',
 		zweck:
-			'Angaben zum Betreiber nach dem E-Commerce-Gesetz (§ 5 ECG) und Offenlegung nach dem Mediengesetz (§ 25 MedienG).',
+			'Angaben zum Betreiber nach § 5 E-Commerce-Gesetz (ECG) und Offenlegung nach § 25 Mediengesetz (MedienG).',
 		abschnitte: [
 			{
 				id: 'medieninhaber',
-				titel: 'Medieninhaber und Herausgeber',
+				titel: 'Medieninhaber und Betreiber',
 				icon: 'church',
-				kurz: 'Die Pfarre ist Medieninhaberin des Jungschar-Hub.',
-				absaetze: [
-					`${PFARRE} [[prüfen: genaue Bezeichnung der Pfarre nach der Pfarrstrukturreform der Diözese Linz]]`,
-					'Anschrift: [[fehlt: Straße, Hausnummer, Postleitzahl und Ort der Pfarre]]',
-					'Vertreten durch: [[fehlt: vertretungsbefugte Person, z. B. Pfarrer oder Pfarrvorstand]]'
+				kurz: 'Die Pfarre ist Medieninhaberin und betreibt den Jungschar-Hub.',
+				punkte: [
+					{
+						titel: 'Medieninhaber',
+						text: `${PFARRE} [[prüfen: Bezeichnung nach der Pfarrstrukturreform der Diözese Linz]]`
+					},
+					{ titel: 'Anschrift', text: ANSCHRIFT },
+					{
+						titel: 'Vertreten durch',
+						text: '[[fehlt: hier kommt die vertretungsbefugte Person, z. B. Pfarrer oder Pfarrprovisor]]'
+					},
+					{ titel: 'Unternehmensgegenstand', text: 'Römisch-katholische Pfarre' }
 				]
 			},
 			{
 				id: 'kontakt',
 				titel: 'Kontakt',
 				icon: 'mail',
-				kurz: 'So erreichst du das Team hinter dem Jungschar-Hub.',
-				liste: [
-					'E-Mail: [[fehlt: eigene Adresse für den Jungschar-Hub]]',
-					'Telefon: [[fehlt: Pfarrkanzlei, optional]]',
-					'Ansprechperson für den Jungschar-Hub: [[fehlt: Name der Projektleitung oder einer Funktion]]'
+				kurz: 'Pfarrbüro und Ansprechperson für den Jungschar-Hub.',
+				punkte: [
+					{ titel: 'Pfarrbüro', text: `Telefon ${PFARR_TEL}` },
+					{ titel: 'E-Mail', text: PFARR_MAIL },
+					{
+						titel: 'Öffnungszeiten',
+						text: '[[fehlt: hier kommen die Öffnungszeiten des Pfarrbüros]]'
+					},
+					{
+						titel: 'Jungschar-Hub',
+						text: '[[fehlt: eigene E-Mail-Adresse oder Ansprechperson der Jungschar, sonst gilt das Pfarrbüro]]'
+					}
 				],
 				danach: ['Fragen und Rückmeldungen gehen auch direkt in der App über „Feedback & Kontakt“.']
 			},
 			{
 				id: 'ecg',
-				titel: 'Angaben nach dem E-Commerce-Gesetz',
+				titel: 'Angaben nach § 5 ECG',
 				icon: 'file-text',
-				kurz: 'Rechtsform, Aufsicht und Steuernummer.',
-				liste: [
-					'Rechtsform: Körperschaft öffentlichen Rechts [[prüfen: trifft das auf die Pfarre zu?]]',
-					'Kirchliche Aufsicht: Diözese Linz [[prüfen: Angabe nötig?]]',
-					'UID-Nummer: keine [[prüfen]]'
+				kurz: 'Rechtsform, Aufsicht, Register und Steuernummer.',
+				punkte: [
+					{
+						titel: 'Rechtsform',
+						text: 'Pfarre der römisch-katholischen Kirche, Körperschaft öffentlichen Rechts (Konkordat, BGBl. II Nr. 2/1934) [[prüfen]]'
+					},
+					{
+						titel: 'Kirchliche Aufsicht',
+						text: 'Diözese Linz [[prüfen: Angabe nötig?]]'
+					},
+					{
+						titel: 'Firmenbuch und UID-Nummer',
+						text: 'keine, der Jungschar-Hub ist unentgeltlich und nicht gewerblich [[prüfen]]'
+					},
+					{ titel: 'Kammer und Berufsrecht', text: 'keine' }
 				]
 			},
 			{
 				id: 'blattlinie',
-				titel: 'Grundlegende Richtung (Offenlegung nach § 25 MedienG)',
+				titel: 'Offenlegung nach § 25 MedienG',
 				icon: 'megaphone',
-				kurz: 'Wofür der Jungschar-Hub da ist.',
-				absaetze: [
-					'Der Jungschar-Hub informiert Kinder, Jugendliche, Familien und Leiter*innen der Jungschar und der Minis der Pfarre über Termine, Aktionen und das Gruppenleben und unterstützt die ehrenamtliche Organisation.',
-					'Betrieben wird er ehrenamtlich von Mitgliedern der Jungschar der Pfarre.'
+				kurz: 'Wofür der Jungschar-Hub da ist und wem er gehört.',
+				punkte: [
+					{
+						titel: 'Grundlegende Richtung',
+						text: 'Der Jungschar-Hub informiert Kinder, Jugendliche, Familien und Leiter*innen der Jungschar und der Minis der Pfarre über Termine, Aktionen und das Gruppenleben und unterstützt die ehrenamtliche Organisation.'
+					},
+					{
+						titel: 'Beteiligungen',
+						text: 'Die Pfarre hält keine Beteiligungen an Medienunternehmen oder Mediendiensten [[prüfen]].'
+					},
+					{
+						titel: 'Betrieb',
+						text: 'ehrenamtlich durch Mitglieder der Jungschar der Pfarre'
+					}
 				]
 			},
 			{
@@ -121,9 +164,19 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'book-open',
 				kurz: 'Fotos, Zeichen und Programmcode.',
 				absaetze: [
-					'Fotos in der Galerie gehören den Personen, die sie aufgenommen haben, und werden nur mit Einwilligung gezeigt. Herunterladen und Weitergeben ist nur für den privaten Gebrauch der Familie erlaubt. [[prüfen]]',
+					'Fotos in der Galerie bleiben Eigentum der Personen, die sie aufgenommen haben, und werden nur mit Einwilligung der Abgebildeten gezeigt (Recht am eigenen Bild, § 78 Urheberrechtsgesetz).',
 					'Das Zeichen der Katholischen Jungschar wird mit Zustimmung der Katholischen Jungschar verwendet [[prüfen: Abstimmung mit der KJS (E8)]].',
-					'Der Programmcode ist freie Software unter der GNU Affero General Public License (AGPL). Den Quellcode gibt es unter [[fehlt: Link zum Quellcode, die AGPL verlangt einen Hinweis]].'
+					`Der Programmcode ist freie Software unter der GNU Affero General Public License (AGPL), Version 3. Den vollständigen Quellcode gibt es unter ${QUELLCODE}.`
+				]
+			},
+			{
+				id: 'barrierefreiheit',
+				titel: 'Barrierefreiheit',
+				icon: 'circle-check',
+				kurz: 'Für alle gut nutzbar, Barrieren bitte melden.',
+				absaetze: [
+					'Der Jungschar-Hub soll für alle gut nutzbar sein: große Tippflächen, ausreichende Kontraste in hell und dunkel, Bedienung mit Tastatur und Bildschirmleser. Ziel ist die Richtlinie WCAG 2.2 in Stufe AA [[prüfen: Prüfung durch Fachleute steht aus; gesetzliche Pflicht (Barrierefreiheitsgesetz, Web-Zugänglichkeits-Gesetz) besteht für die Pfarre voraussichtlich nicht]].',
+					'Stößt du auf eine Barriere, melde sie bitte über „Feedback & Kontakt“.'
 				]
 			}
 		]
@@ -140,11 +193,24 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				id: 'verantwortlich',
 				titel: 'Wer verantwortlich ist',
 				icon: 'church',
-				kurz: 'Die Pfarre ist verantwortlich, mit einer Ansprechperson für den Datenschutz.',
-				absaetze: [
-					`Verantwortlich ist die ${PFARRE}, [[fehlt: Anschrift der Pfarre]].`,
-					'Ansprechperson für den Datenschutz: [[fehlt: Name oder Funktion und E-Mail-Adresse]]',
-					'Datenschutzbeauftragte*r: [[prüfen: zuständige Stelle der Diözese Linz und Kontakt]]'
+				kurz: 'Die Pfarre, unterstützt vom Datenschutz der Diözese Linz.',
+				punkte: [
+					{
+						titel: 'Verantwortlich',
+						text: `${PFARRE}, ${ANSCHRIFT}, ${PFARR_MAIL} [[prüfen: oder die Katholische Kirche in Österreich, wie in der Datenschutzerklärung der Diözese Linz]]`
+					},
+					{
+						titel: 'Ansprechperson in der Pfarre',
+						text: '[[fehlt: Name oder Funktion, z. B. Projektleitung des Jungschar-Hub]]'
+					},
+					{
+						titel: 'Datenschutzstelle der Diözese Linz',
+						text: '[[fehlt: hier kommen Name, Anschrift und E-Mail der Datenschutzstelle der Diözese Linz]] [[prüfen: auch für Anwendungen der Pfarre zuständig?]]'
+					},
+					{
+						titel: 'Datenschutzbeauftragter',
+						text: 'Datenschutzbeauftragter der Katholischen Kirche in Österreich [[fehlt: hier kommt die Anschrift]]'
+					}
 				]
 			},
 			{
@@ -181,6 +247,18 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 						titel: 'Technische Zugriffsdaten',
 						text: 'Beim Abruf der App die IP-Adresse und technische Angaben des Geräts, beim Anbieter, der die App ausliefert.'
 					}
+				]
+			},
+			{
+				id: 'herkunft',
+				titel: 'Woher die Daten kommen, was freiwillig ist',
+				icon: 'inbox',
+				kurz: 'Von dir, den Eltern oder der Leitung; vieles ist freiwillig.',
+				liste: [
+					'Die meisten Angaben trägst du selbst ein. Angaben zu Kindern tragen die Eltern ein, Gruppen, Anwesenheit und Abzeichen die Leitung.',
+					'Bei der Anmeldung mit Google oder GitHub übernimmt die App nur Name und E-Mail-Adresse [[prüfen: mit dem Backend bestätigen]].',
+					'Name und E-Mail-Adresse braucht es für das Konto, ohne sie geht es nicht.',
+					'Notfall- und Gesundheitsdaten, Fotos und Erlaubnisse sind freiwillig. Fehlen Notfalldaten, kann die Leitung bei Aktionen im Ernstfall schlechter helfen [[prüfen: Teilnahme an Lagern ohne Notfalldaten?]].'
 				]
 			},
 			{
@@ -224,16 +302,19 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Protokoll und Sicherheit: berechtigtes Interesse am Schutz der Kinder und der Daten (Art. 6 Abs. 1 lit. f DSGVO)'
 				],
 				danach: [
-					'Ein eigenes Konto ist ab 14 Jahren möglich (§ 4 Abs. 4 DSG). Einwilligungen zu Gesundheitsdaten und Fotos geben bis 18 weiterhin die Eltern.'
+					'Ein eigenes Konto ist ab 14 Jahren möglich (§ 4 Abs. 4 DSG). Einwilligungen zu Gesundheitsdaten und Fotos geben bis 18 weiterhin die Eltern.',
+					'Neben der DSGVO und dem österreichischen Datenschutzgesetz gelten die kirchlichen Regeln: das Decretum Generale der Österreichischen Bischofskonferenz über den Datenschutz in der Katholischen Kirche und die Kirchliche Datenschutzverordnung [[prüfen: aktuelle Fassung]].',
+					'Es gibt keine automatisierten Entscheidungen und kein Profiling (Art. 22 DSGVO), keine Werbung und keine Weitergabe zu Werbezwecken.'
 				]
 			},
 			{
 				id: 'browser',
 				titel: 'Speicherung im Browser',
 				icon: 'sliders-horizontal',
-				kurz: 'Keine Cookies, nur deine eigenen Einstellungen.',
+				kurz: 'Keine Cookies, keine Analyse, nur deine eigenen Einstellungen.',
 				absaetze: [
-					'Die App setzt keine Cookies. Im Speicher des Browsers liegen nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel und die Designs der Seiten. Deshalb gibt es keinen Cookie-Hinweis.',
+					'Die App setzt keine Cookies. Im Speicher des Browsers liegen nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel und die Designs der Seiten. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
+					'Es gibt keine Analyse- oder Werbewerkzeuge. Schriften und Bilder liefert die App selbst aus, ohne Verbindung zu Google Fonts oder anderen fremden Diensten.',
 					'Die Anmeldung bleibt nur, solange der Tab offen ist. [[prüfen: mit dem Backend kommen Anmelde-Token und Offline-Speicher fürs Lager dazu]]'
 				]
 			},
@@ -253,7 +334,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Backblaze B2 (Backblaze, Inc., USA)',
-						text: 'Nur als Ausweichlösung für große Dateien, Speicherort EU. [[prüfen: wird B2 wirklich genutzt?]]'
+						text: 'Nur als Ausweichlösung für große Dateien, Speicherort EU (Region eu-central). [[prüfen: wird B2 wirklich genutzt?]]'
 					},
 					{
 						titel: 'E-Mail-Versand',
@@ -265,7 +346,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					}
 				],
 				danach: [
-					'Für Anbieter in den USA gilt das EU-US Data Privacy Framework bzw. es gelten Standardvertragsklauseln. Mit jedem Anbieter besteht ein Vertrag zur Auftragsverarbeitung [[prüfen]].'
+					'Für Anbieter in den USA gilt das EU-US Data Privacy Framework bzw. es gelten Standardvertragsklauseln. Mit jedem Anbieter besteht ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) [[prüfen]].',
+					'An andere Stellen geben wir Daten nur weiter, wenn ein Gesetz uns dazu verpflichtet, etwa an Behörden.'
 				]
 			},
 			{
@@ -282,7 +364,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Fundstücke: bis die Leitung sie austrägt',
 					'Konto: nach dem Löschen 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht',
-					'Stammblatt eines Kindes: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]'
+					'Stammblatt eines Kindes: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]',
+					'Technische Zugriffsdaten beim Anbieter: [[fehlt: Frist laut GitHub und Cloudflare]]'
 				]
 			},
 			{
@@ -291,9 +374,9 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'hand-heart',
 				kurz: 'Auskunft, Berichtigung, Löschung, Widerruf und Beschwerde.',
 				absaetze: [
-					'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kannst du jederzeit für die Zukunft widerrufen.',
-					'Vieles geht direkt in der App: unter „Konto & Sicherheit“ die eigenen Daten herunterladen oder das Konto löschen, im Stammblatt Einwilligungen ändern oder eine Löschung beantragen. Sonst genügt eine Nachricht an [[fehlt: Kontakt für Datenschutzanfragen]].',
-					'Wenn du meinst, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der Österreichischen Datenschutzbehörde beschweren. [[prüfen: zusätzlich kirchliche Stelle nennen?]]'
+					'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Eine Einwilligung kannst du jederzeit für die Zukunft widerrufen; was bis dahin geschehen ist, bleibt rechtmäßig.',
+					`Vieles geht direkt in der App: unter „Konto & Sicherheit“ die eigenen Daten herunterladen oder das Konto löschen, im Stammblatt Einwilligungen ändern oder eine Löschung beantragen. Sonst genügt eine Nachricht an die Pfarre oder an die Datenschutzstelle der Diözese (siehe „Wer verantwortlich ist“). Wir antworten innerhalb eines Monats.`,
+					`Wenn du meinst, dass wir deine Daten nicht richtig verarbeiten, kannst du dich bei der Österreichischen Datenschutzbehörde beschweren [[fehlt: hier kommen Anschrift und E-Mail der Datenschutzbehörde]].`
 				]
 			},
 			{
@@ -306,7 +389,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Passwörter nur als Prüfwert, Notfall- und Gesundheitsdaten zusätzlich verschlüsselt',
 					'Rechte nur für ausdrücklich genannte Rollen, alle anderen sehen am wenigsten',
 					'Zweiter Faktor beim Login für die Leitung Pflicht',
-					'Jede heikle Ansicht und Änderung im Protokoll'
+					'Jede heikle Ansicht und Änderung im Protokoll',
+					'Bei einer Datenpanne informieren wir die Datenschutzbehörde und, wenn ein hohes Risiko besteht, die Betroffenen (Art. 33 und 34 DSGVO)'
 				]
 			},
 			{
@@ -315,7 +399,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'history',
 				kurz: 'Wie wir über Änderungen informieren.',
 				absaetze: [
-					'Ändert sich etwas Wesentliches, steht es vorher in der App. Es gilt die Fassung mit dem Stand unten. [[prüfen: wie und wie lange vorher informieren?]]'
+					'Ändert sich etwas Wesentliches, steht es vorher in der App. Es gilt die Fassung mit dem angegebenen Stand. [[prüfen: wie und wie lange vorher informieren?]]'
 				]
 			}
 		]
@@ -331,9 +415,9 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				id: 'geltung',
 				titel: 'Worum es geht',
 				icon: 'book-open',
-				kurz: 'Der Jungschar-Hub ist ein Angebot der Pfarre für ihre Jungschar und Minis.',
+				kurz: 'Ein kostenloses Angebot der Pfarre für ihre Jungschar und Minis.',
 				absaetze: [
-					`Der Jungschar-Hub ist ein kostenloses Angebot der ${PFARRE} für Kinder, Jugendliche, Familien und Leiter*innen der Jungschar und der Minis. Mit dem Konto akzeptierst du diese Regeln.`
+					`Der Jungschar-Hub ist ein kostenloses Angebot der ${PFARRE} für Kinder, Jugendliche, Familien und Leiter*innen der Jungschar und der Minis. Es gibt keine Werbung und nichts zu kaufen. Mit dem Konto akzeptierst du diese Regeln.`
 				]
 			},
 			{
@@ -345,7 +429,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Familien mit Kindern in der Jungschar oder bei den Minis, über einen Gruppen-Code oder eine Einladung der Leitung',
 					'Jugendliche ab 14 mit eigenem Konto, verbunden mit dem Konto der Eltern',
 					'Mitglieder ab 18 und Leiter*innen, eingeladen von den Verantwortlichen'
-				]
+				],
+				danach: ['Kinder unter 14 haben kein eigenes Konto, für sie nutzen die Eltern den Hub.']
 			},
 			{
 				id: 'konto',
@@ -366,7 +451,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				liste: [
 					'Wir gehen freundlich und respektvoll miteinander um.',
 					'In freie Texte wie Grüße oder Hinweise kommen keine Gesundheits- oder Familiendaten.',
-					'Inhalte, die verletzen, ausgrenzen oder Werbung machen, entfernt die Leitung. [[prüfen: gibt es dafür einen Weg in der App?]]'
+					'Inhalte, die verletzen, ausgrenzen oder Werbung machen, entfernt die Leitung. [[prüfen: gibt es dafür einen Weg in der App?]]',
+					'Rechtswidrige Inhalte meldest du über „Feedback & Kontakt“. Die Verantwortlichen prüfen die Meldung, entfernen den Inhalt wenn nötig und sagen dir, was sie getan haben [[prüfen: Pflichten nach dem Digital Services Act für ein unentgeltliches Pfarr-Angebot]].'
 				]
 			},
 			{
@@ -374,8 +460,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				titel: 'Fotos und Inhalte',
 				icon: 'galerie',
 				kurz: 'Fotos von Kindern bleiben in der Jungschar.',
-				absaetze: [
-					'Fotos werden nur mit Einwilligung gezeigt. Lade sie nur für dich und deine Familie herunter und teile keine Fotos anderer Kinder, auch nicht als Bildschirmfoto [[prüfen: Formulierung mit dem Kinderschutzkonzept abstimmen]].'
+				liste: [
+					'Fotos werden nur mit Einwilligung gezeigt. Lade sie nur für dich und deine Familie herunter und teile keine Fotos anderer Kinder, auch nicht als Bildschirmfoto [[prüfen: Formulierung mit dem Kinderschutzkonzept abstimmen]].',
+					'Lade nur Fotos hoch, die du selbst gemacht hast oder verwenden darfst. Das Recht am eigenen Bild (§ 78 Urheberrechtsgesetz) gilt auch in der Jungschar.',
+					'Mit dem Hochladen erlaubst du der Pfarre, das Foto im Jungschar-Hub zu zeigen. Die Rechte daran bleiben bei dir [[prüfen]].'
 				]
 			},
 			{
@@ -384,7 +472,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'hilfe',
 				kurz: 'Wer sich Sorgen macht, findet Hilfe.',
 				absaetze: [
-					'Für alle in der Jungschar gilt das Kinderschutzkonzept [[fehlt: Verweis auf das Kinderschutzkonzept der Pfarre bzw. der Katholischen Jungschar]]. Unter „Hilfe & Schutz“ stehen Notrufe und Beratungsstellen.'
+					'Für alle in der Jungschar gilt die Rahmenordnung der Österreichischen Bischofskonferenz gegen Missbrauch und Gewalt „Die Wahrheit wird euch frei machen“ [[prüfen: aktuelle Fassung]] und das Kinderschutzkonzept der Pfarre [[fehlt: gibt es ein eigenes, und wo steht es?]].',
+					'Unter „Hilfe & Kinderschutz“ stehen Notrufe und Beratungsstellen, darunter die Stabsstelle für Gewaltprävention der Diözese Linz.'
 				]
 			},
 			{
@@ -394,7 +483,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				kurz: 'Ehrenamtlich betrieben, ohne Garantie.',
 				absaetze: [
 					'Der Jungschar-Hub wird ehrenamtlich betrieben. Wir bemühen uns, dass er immer erreichbar ist, können das aber nicht garantieren. Wichtige Informationen gibt die Leitung im Zweifel auch auf anderem Weg weiter.',
-					'Wir haften nur für Vorsatz und grobe Fahrlässigkeit [[prüfen]].'
+					'Wir haften nur für Vorsatz und grobe Fahrlässigkeit. Für Personenschäden gilt diese Grenze nicht [[prüfen]].'
 				]
 			},
 			{
@@ -412,7 +501,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'history',
 				kurz: 'Wie Änderungen bekannt werden, welches Recht gilt.',
 				absaetze: [
-					'Ändern sich die Regeln, steht es vorher in der App [[prüfen: wie und wie lange vorher]]. Es gilt österreichisches Recht. [[prüfen]]'
+					'Ändern sich die Regeln, steht es vorher in der App [[prüfen: wie und wie lange vorher]].',
+					'Es gilt österreichisches Recht. Zwingende Bestimmungen zum Schutz von Verbraucher*innen bleiben davon unberührt [[prüfen]].'
 				]
 			}
 		]
