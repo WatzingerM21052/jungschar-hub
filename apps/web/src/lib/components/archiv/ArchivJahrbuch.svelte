@@ -459,6 +459,17 @@
 	}
 	/* Am Handy: die Seiten liegen untereinander, ohne Wölbung in der Mitte. */
 	@media (max-width: 719px) {
+		/* Alle Laschen sichtbar: umbrechen statt versteckt wischen. */
+		.laschen {
+			flex-wrap: wrap;
+			row-gap: 4px;
+			overflow: visible;
+		}
+		.lasche {
+			flex: 1 1 auto;
+			justify-content: center;
+			padding-inline: 10px;
+		}
 		.doppelseite {
 			grid-template-columns: minmax(0, 1fr);
 		}

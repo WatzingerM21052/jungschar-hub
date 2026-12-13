@@ -446,6 +446,18 @@
 		.kasten {
 			padding: var(--abstand-2) var(--abstand-2) 0;
 		}
+		/* Alle Trennkarten sichtbar: zwei Reihen statt versteckt wischen. */
+		.reiter {
+			flex-wrap: wrap;
+			row-gap: 4px;
+			overflow: visible;
+		}
+		.reiter-knopf {
+			flex: 1 1 auto;
+			margin-top: 0;
+			min-height: 36px;
+			padding: 6px 10px 8px;
+		}
 		.karte::before {
 			left: 62px;
 		}
