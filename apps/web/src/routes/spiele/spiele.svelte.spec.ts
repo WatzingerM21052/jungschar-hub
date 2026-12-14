@@ -4,6 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import { MERK_SCHLUESSEL, merklisteLeeren } from '#lib/spiele/merkliste.svelte.ts';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { waehle } from '#lib/klappwahl-test.ts';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -113,5 +115,42 @@ describe('Spielesammlung: Klassiker je Ort (12.12.)', () => {
 		const karten = [...document.querySelectorAll('.karte')];
 		expect(karten.length).toBeGreaterThan(0);
 		for (const k of karten) expect(k.textContent).toContain('Hofkirchner Klassiker');
+	});
+});
+
+describe('Spiel anlegen im neuen Dialogstil (14.12.)', () => {
+	beforeEach(() => {
+		demoZuruecksetzen();
+		anmelden('leitung');
+	});
+
+	it('Ort als Kachel, Dauer mit −/+, Hinweise zugeklappt; leere Zahl fällt zurück', async () => {
+		await render(Seite);
+		await page.getByRole('button', { name: 'Spiel anlegen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Neues Spiel' });
+		await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Zublinzeln');
+		await dialog.getByRole('textbox', { name: 'So geht’s' }).fill('Paare hinter Sesseln.');
+		await dialog.getByRole('radio', { name: 'Draußen' }).click();
+		await dialog.getByRole('button', { name: 'Mehr: Dauer in Minuten' }).click();
+		await dialog.getByRole('spinbutton', { name: 'Alter bis' }).fill('');
+		// Hinweise und Varianten sind bei einem neuen Spiel zugeklappt.
+		expect(document.querySelector('dialog[open] details.weitere')).toHaveProperty('open', false);
+		await dialog.getByRole('button', { name: 'Anlegen' }).click();
+		await expect.poll(() => demo.spiele[0]?.titel).toBe('Zublinzeln');
+		const neu = demo.spiele[0];
+		expect(neu.ort).toBe('draussen');
+		expect(neu.dauer).toBe(20);
+		expect(neu.alterBis).toBe(12);
+	});
+
+	it('Bearbeiten klappt Hinweise auf, wenn das Spiel welche hat', async () => {
+		const spiel = demo.spiele.find((s) => s.achtung?.length)!;
+		await render(Seite);
+		await page.getByRole('button', { name: `Weitere Aktionen: ${spiel.titel}` }).click();
+		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'Spiel bearbeiten' });
+		await expect
+			.element(dialog.getByRole('textbox', { name: /^Darauf achten/ }))
+			.toHaveValue(spiel.achtung!.join('\n'));
 	});
 });

@@ -10,6 +10,7 @@
 	import PhaseBearbeiten, {
 		type FormPhase
 	} from '#lib/components/gruppenstunden/PhaseBearbeiten.svelte';
+	import SpieleWahl from '#lib/components/gruppenstunden/SpieleWahl.svelte';
 	import {
 		ANLAESSE,
 		ORT_TEXT,
@@ -42,7 +43,7 @@
 	 * Oben worum es geht und die Eckdaten, dann die Rollen, dann der Ablauf:
 	 * Reise mit Einstieg, Kapiteln (Spiele und Stichworte je Rolle) und
 	 * Abschluss; Geländespiel mit Zentrale und Postenkarten (Rolle, Bringen,
-	 * Aufgabe, Bekommt). Nachts kommen Alternative, Lichtstation und gutes
+	 * Aufgabe, Bekommt, Spiele). Nachts kommen Alternative, Lichtstation und gutes
 	 * Ende dazu. Unten prüft „Passt alles?“ den Aufbau live (Dauer, Leitende,
 	 * ob man alles, was ein Posten verlangt, irgendwo bekommt).
 	 */
@@ -952,16 +953,16 @@
 										bind:value={p.gibt}></textarea>
 								</label>
 							</div>
-							{#if p.spiele.length}
-								<p class="posten-spiele">
-									<Icon name="spiele" groesse={16} />
-									<span
-										>Spiele an diesem Posten: {p.spiele
-											.map((id) => demo.spiele.find((x) => x.id === id)?.titel ?? id)
-											.join(', ')}</span
-									>
-								</p>
-							{/if}
+							<SpieleWahl
+								bind:ids={p.spiele}
+								name="Posten {i + 1}"
+								wer="der Posten"
+								{stunde}
+								spiele={demo.spiele}
+								minuten={zahl(p.minuten, 0)}
+								maxMinuten={60}
+								onminuten={(n) => (p.minuten = n)}
+							/>
 							<Schalter
 								id="sg-letzter-{uid}-{p.schluessel}"
 								label="Kommt zuletzt"
@@ -1354,18 +1355,6 @@
 	/* Eingaben stehen im fett beschrifteten label, ihr Text bleibt normal. */
 	.posten-felder .eingabe {
 		font-weight: 400;
-	}
-	.posten-spiele {
-		display: flex;
-		align-items: flex-start;
-		gap: 6px;
-		margin: 0;
-		font-size: 13px;
-		color: var(--text-leise);
-	}
-	.posten-spiele :global(svg) {
-		flex: none;
-		color: var(--erfolg);
 	}
 	.reihe .reihe-felder + .reihe-felder {
 		margin-top: var(--abstand-2);
