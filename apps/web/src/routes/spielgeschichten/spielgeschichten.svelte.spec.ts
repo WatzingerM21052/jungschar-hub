@@ -185,6 +185,32 @@ describe('Spielgeschichte bearbeiten (Block B)', () => {
 		await expect.element(dialog.getByText(/Fitnessstudio: Rolle „Sportler“ fehlt/)).toBeVisible();
 	});
 
+	it('Spiele an einem Posten: hinzufügen, Zeit höchstens 60 Min, gespeichert (14.12.)', async () => {
+		anmelden('leitung');
+		await render(Detail, props('sg-unterschriften'));
+		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Spielgeschichte bearbeiten' });
+		const posten = dialog.getByRole('group', { name: 'Spiel für Posten 1 suchen' });
+		await dialog
+			.getByRole('listitem')
+			.filter({ has: page.getByRole('textbox', { name: 'Posten 1: Titel' }) })
+			.getByRole('button', { name: 'Spiel hinzufügen' })
+			.click();
+		await expect.element(posten).toBeVisible();
+		await page.getByRole('combobox', { name: 'Spiel suchen (Posten 1)' }).fill('Tierstaffel');
+		await page.getByRole('option', { name: 'Tierstaffel', exact: true }).click();
+		await expect
+			.element(dialog.getByRole('list', { name: 'Spiele in Posten 1' }).getByRole('listitem'))
+			.toBeVisible();
+		// Der Posten hat 8 Min, das Spiel braucht mehr: Knopf stellt hoch.
+		await expect.element(dialog.getByText(/der Posten hat 8/)).toBeVisible();
+		await dialog.getByRole('button', { name: /^Auf \d+ Min stellen$/ }).click();
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		const g = demo.spielgeschichten.find((x) => x.id === 'sg-unterschriften')!;
+		await expect.poll(() => g.art === 'posten' && g.posten[0].spiele).toEqual(['tierstaffel']);
+		if (g.art === 'posten') expect(g.posten[0].minuten).toBeLessThanOrEqual(60);
+	});
+
 	it('neue Reise anlegen: gespeichert mit gerechneter Dauer', async () => {
 		anmelden('leitung');
 		await render(Liste);
