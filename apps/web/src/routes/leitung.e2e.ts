@@ -205,7 +205,7 @@ test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts',
 });
 
 test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
-	await ueberMehrAlsLeitung(page, 'Ideenkiste');
+	await ueberMehrAlsLeitung(page, 'Ideenkiste', 'Spielesammlung');
 	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Name').fill('Zublinzeln');
@@ -233,7 +233,7 @@ test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht
 	page
 }) => {
 	// Seit 13.12. ein Punkt „Ideenkiste“, die Gruppenstunden sind ein Reiter darin.
-	await ueberMehrAlsLeitung(page, 'Ideenkiste');
+	await ueberMehrAlsLeitung(page, 'Ideenkiste', 'Spielesammlung');
 	const reiter = page.getByRole('navigation', { name: 'Ideenkiste' });
 	await expect(reiter.getByRole('link', { name: /^Spiele/ })).toHaveAttribute(
 		'aria-current',

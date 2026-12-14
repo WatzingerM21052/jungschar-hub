@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 13. Dezember 2026 · `main` = live (#203).
+**Stand:** 14. Dezember 2026 · `main` = live (#204).
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -32,11 +32,13 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes (die Projektleitung wählt)
 
-1. **Sichtung** des neuen Abenteuer-Passes, der Klapplisten und von Dunkel auf dem eigenen Handy.
-2. **Design-Runde** Profil, Feedback, Kontakt, Impressum aufwerten (Fundbüro und Archiv erledigt, #199).
-3. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
-4. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
-5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
+1. **Rest von Block B:** Spiel-Formular („Spiel anlegen“) im neuen Dialogstil wie Gruppenstunden und Spielgeschichten; Spiele an Posten im Spielgeschichten-Dialog bearbeitbar machen (bisher nur als Hinweis). Weitere fertige Geschichten von vollbunt oder aus der Linzer Nachtaktionen-Mappe nur, wenn der User den Text liefert (vollständig mit Quelle, wie `spielgeschichtenVollbunt.ts`).
+2. **Blöcke C–F** laut Plan in `JungscharHub/intern/plan-2026-12-13-spielgeschichten-und-vorschlaege.md` (freigegeben): C Merken/Wochenplan + Last-Minute-Vorschlag, D Rituale + Materialkiste, E Lagerplaner, F Elternbriefe. Je Block ein PR.
+3. **Sichtung** des neuen Abenteuer-Passes, der Klapplisten und von Dunkel auf dem eigenen Handy.
+4. **Design-Runde** Profil, Feedback, Kontakt, Impressum aufwerten (Fundbüro und Archiv erledigt, #199).
+5. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
+6. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
+7. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
 
 ## Offene Fragen an die Projektleitung
 
