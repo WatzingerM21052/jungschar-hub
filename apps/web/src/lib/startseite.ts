@@ -38,14 +38,14 @@ const karten: Record<ErlebnisId, ErlebnisKarte> = {
 	minis: { id: 'minis', label: 'Minis', pfad: '/minis', icon: 'minis' },
 	galerie: { id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
 	pass: { id: 'pass', label: wortschatz.abenteuerPass.name, pfad: '/mehr/pass', icon: 'abzeichen' },
-	spiele: { id: 'spiele', label: 'Spielesammlung', pfad: '/spiele', icon: 'spiele' }
+	spiele: { id: 'spiele', label: 'Ideenkiste', pfad: '/spiele', icon: 'spiele' }
 };
 
 /**
  * Die Karten unter „Weitere Erlebnisse“ (Spez. §2, Nr. 5):
- * - Eltern: Aktivitäten, Galerie, Abenteuer-Pass, Spielesammlung.
+ * - Eltern: Aktivitäten, Galerie, Abenteuer-Pass, Ideenkiste.
  * - Jugendliche und Mitglieder: Minis (nur mit Minis-Bezug), Aktivitäten,
- *   Galerie, Spielesammlung. Der Abenteuer-Pass ist eine Eltern-Seite.
+ *   Galerie, Ideenkiste. Der Abenteuer-Pass ist eine Eltern-Seite.
  * - Die Leitung hat den Leitungsraum, hier nichts.
  */
 export function erlebnisKarten(rolle: Rolle, hatMinis: boolean): ErlebnisKarte[] {

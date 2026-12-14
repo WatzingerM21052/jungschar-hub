@@ -14,6 +14,7 @@
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
 	import { aehnlicheSpiele, schritte } from '#lib/demo/spiele.ts';
 	import { gruppenstundenMitSpiel } from '#lib/demo/gruppenstunden.ts';
+	import { spielgeschichtenMitSpiel } from '#lib/demo/spielgeschichten.ts';
 	import { klassikerOrte, klassikerText } from '#lib/demo/orte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import type { PageProps } from './$types';
@@ -52,6 +53,10 @@
 	const aehnlich = $derived(spiel ? aehnlicheSpiele(spiel, demo.spiele) : []);
 	/* Ausbau 13.12.: Gruppenstunden, in denen das Spiel vorkommt. */
 	const kommtVor = $derived(spiel ? gruppenstundenMitSpiel(demo.gruppenstunden, spiel.id) : []);
+	// Block B 13.12.: auch Spielgeschichten und Geländespiele, die das Spiel verwenden.
+	const inGeschichten = $derived(
+		spiel ? spielgeschichtenMitSpiel(demo.spielgeschichten, spiel.id) : []
+	);
 	/*
 	 * „Passt auch“ führt auf dieselbe Seite mit anderer ID: SvelteKit behält die
 	 * Seite, darum Häkchen und Schritt-Ansicht beim Wechsel zurücksetzen.
@@ -209,7 +214,7 @@
 		</section>
 	{/if}
 
-	{#if kommtVor.length}
+	{#if kommtVor.length || inGeschichten.length}
 		<section class="aehnlich kommt-vor" aria-labelledby="kommt-vor">
 			<h2 id="kommt-vor">Kommt vor in</h2>
 			<ul>
@@ -217,6 +222,14 @@
 					<li>
 						<a class="stunde" href={resolve('/gruppenstunden/[id]', { id: g.id })}>
 							<Icon name="notebook-pen" groesse={18} />
+							<span><strong>{g.titel}</strong><small>{g.kurz}</small></span>
+						</a>
+					</li>
+				{/each}
+				{#each inGeschichten as g (g.id)}
+					<li>
+						<a class="stunde" href={resolve('/spielgeschichten/[id]', { id: g.id })}>
+							<Icon name={g.art === 'posten' ? 'map-pin' : 'book-open'} groesse={18} />
 							<span><strong>{g.titel}</strong><small>{g.kurz}</small></span>
 						</a>
 					</li>

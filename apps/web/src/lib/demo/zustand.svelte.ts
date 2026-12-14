@@ -36,6 +36,7 @@ import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
 import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
+import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
@@ -238,6 +239,8 @@ function startzustand() {
 		spiele: structuredClone(startspiele) as Spiel[],
 		/** Gruppenstunden und Basteln (Ausbau 13.12.), von der Leitung pflegbar wie die Spiele. */
 		gruppenstunden: structuredClone(startGruppenstunden) as Gruppenstunde[],
+		/** Spielgeschichten und Geländespiele (Block B, 13.12.), von der Leitung pflegbar. */
+		spielgeschichten: structuredClone(startSpielgeschichten) as Spielgeschichte[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
@@ -1119,6 +1122,93 @@ export function gruppenstundeLoeschen(id: string): Umkehr | null {
 	demo.gruppenstunden = demo.gruppenstunden.filter((x) => x.id !== id);
 	return () => {
 		demo.gruppenstunden.splice(index, 0, g);
+	};
+}
+
+/** Verteilt `Omit` über die beiden Formen (Reise, Posten). */
+export type SpielgeschichteDaten = Spielgeschichte extends infer T
+	? T extends Spielgeschichte
+		? Omit<T, 'id' | 'angelegt'>
+		: never
+	: never;
+
+/**
+ * Leitung: Spielgeschichte oder Geländespiel anlegen oder ändern (Block B).
+ * Leere Zeilen fallen weg, die Dauer wird gerechnet (Reise: Summe der
+ * Kapitel, Posten: Einstieg + Spielzeit + Abschluss).
+ */
+export function spielgeschichteSpeichern(daten: SpielgeschichteDaten, id?: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const titel = daten.titel.trim();
+	if (!titel) return null;
+	const liste = (l?: string[]) => ohneDoppelte((l ?? []).map((x) => x.trim()).filter(Boolean));
+	const sauber = $state.snapshot(daten) as SpielgeschichteDaten;
+	Object.assign(sauber, {
+		titel,
+		kurz: sauber.kurz.trim(),
+		geschichte: sauber.geschichte.trim(),
+		vorbereitung: liste(sauber.vorbereitung),
+		material: liste(sauber.material),
+		alterVon: Math.max(3, Math.min(sauber.alterVon, sauber.alterBis)),
+		alterBis: Math.min(99, Math.max(sauber.alterVon, sauber.alterBis)),
+		rollen: sauber.rollen.filter((r) => r.name.trim())
+	});
+	for (const k of ['achtung', 'varianten', 'alternative'] as const) {
+		const l = liste(sauber[k]);
+		if (l.length) sauber[k] = l;
+		else delete sauber[k];
+	}
+	if (!sauber.abends) delete sauber.abends;
+	sauber.dauer = sollDauer({ ...sauber, id: '' } as Spielgeschichte);
+	if (id) {
+		const index = demo.spielgeschichten.findIndex((x) => x.id === id);
+		if (index < 0) return null;
+		const alt = demo.spielgeschichten[index];
+		demo.spielgeschichten[index] = {
+			...sauber,
+			id,
+			...(alt.angelegt ? { angelegt: alt.angelegt } : {})
+		} as Spielgeschichte;
+		return id;
+	}
+	const neu = neueId('sg');
+	demo.spielgeschichten.unshift({
+		...sauber,
+		id: neu,
+		angelegt: tagSchluessel(demoJetzt())
+	} as Spielgeschichte);
+	return neu;
+}
+
+/** Leitung: Spielgeschichte als Kopie anlegen, gleich hinter dem Original. */
+export function spielgeschichteKopieren(id: string): string | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.spielgeschichten.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const kopie = $state.snapshot(demo.spielgeschichten[index]) as Spielgeschichte;
+	const vergeben = demo.spielgeschichten.map((x) => x.titel);
+	let titel = `${kopie.titel.slice(0, 32).trimEnd()} (Kopie)`;
+	for (let n = 2; vergeben.includes(titel); n++)
+		titel = `${kopie.titel.slice(0, 30).trimEnd()} (Kopie ${n})`;
+	const neu = neueId('sg');
+	demo.spielgeschichten.splice(index + 1, 0, {
+		...kopie,
+		id: neu,
+		titel,
+		angelegt: tagSchluessel(demoJetzt())
+	});
+	return neu;
+}
+
+/** Leitung: Spielgeschichte löschen (nach Rückfrage), mit Rückgängig. */
+export function spielgeschichteLoeschen(id: string): Umkehr | null {
+	if (demo.rolle !== 'leitung') return null;
+	const index = demo.spielgeschichten.findIndex((x) => x.id === id);
+	if (index < 0) return null;
+	const g = $state.snapshot(demo.spielgeschichten[index]) as Spielgeschichte;
+	demo.spielgeschichten = demo.spielgeschichten.filter((x) => x.id !== id);
+	return () => {
+		demo.spielgeschichten.splice(index, 0, g);
 	};
 }
 

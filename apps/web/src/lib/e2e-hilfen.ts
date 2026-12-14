@@ -174,7 +174,8 @@ const einzelnAmPc: Record<string, string> = { 'Meine Daten': 'Mein Bereich' };
  * In der App zu einem Punkt im Menü (Name bleibt aus der Zeit von „Mehr“).
  * Am Handy über „Menü“ und die Zeile in `main`, am PC direkt in der Seitenleiste.
  */
-export async function ueberMehr(page: Page, ziel: string) {
+/** `ueberschrift`, wenn die Seite anders heißt als der Punkt (Ideenkiste → Spielesammlung). */
+export async function ueberMehr(page: Page, ziel: string, ueberschrift = ziel) {
 	if (amHandy(page)) {
 		await hauptnavigation(page).getByRole('link', { name: 'Menü' }).click();
 		await page
@@ -186,13 +187,13 @@ export async function ueberMehr(page: Page, ziel: string) {
 			.getByRole('link', { name: einzelnAmPc[ziel] ?? ziel, exact: true })
 			.click();
 	}
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ziel);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(ueberschrift);
 }
 
 /** Als Leitung zu einem Werkzeug (am Handy über „Menü“). */
-export async function ueberMehrAlsLeitung(page: Page, ziel: string) {
+export async function ueberMehrAlsLeitung(page: Page, ziel: string, ueberschrift = ziel) {
 	await alsLeitung(page);
-	await ueberMehr(page, ziel);
+	await ueberMehr(page, ziel, ueberschrift);
 }
 
 /**

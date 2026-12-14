@@ -63,7 +63,7 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 
 	const erlebnisse = page.getByRole('region', { name: 'Weitere Erlebnisse' });
 	await expect(erlebnisse.getByRole('link')).toHaveCount(4);
-	for (const name of ['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Spielesammlung'])
+	for (const name of ['Aktivitäten', 'Galerie', 'Abenteuer-Pass', 'Ideenkiste'])
 		await expect(erlebnisse.getByRole('link', { name: new RegExp('^' + name) })).toBeVisible();
 	await expect(erlebnisse.getByRole('link', { name: /^Galerie/ })).toContainText(
 		'Neues Album: Erntedank'

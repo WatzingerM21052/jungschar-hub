@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Stepper from '#lib/components/Stepper.svelte';
@@ -35,7 +35,11 @@
 		stunde,
 		spiele,
 		onbewegen,
-		onentfernen
+		onentfernen,
+		name = `Phase ${nummer}`,
+		marke = String(nummer),
+		fest = false,
+		extra
 	}: {
 		phase: FormPhase;
 		nummer: number;
@@ -44,6 +48,14 @@
 		spiele: readonly Spiel[];
 		onbewegen: (richtung: -1 | 1) => void;
 		onentfernen: () => void;
+		/** Wie die Station heißt, auch in den Bezeichnungen (Spielgeschichten: „Kapitel 2“, „Einstieg“). */
+		name?: string;
+		/** Was im runden Kästchen steht. */
+		marke?: string;
+		/** Ohne Verschieben und Entfernen (Ein- und Ausstieg einer Spielgeschichte). */
+		fest?: boolean;
+		/** Weitere Felder unter „Was passiert“ (z. B. Stichworte je Rolle). */
+		extra?: Snippet;
 	} = $props();
 
 	const uid = $props.id();
@@ -100,21 +112,21 @@
 
 <li class="phase" data-phase={uid}>
 	<div class="kopf">
-		<span class="nr" aria-hidden="true">{nummer}</span>
+		<span class="nr" aria-hidden="true">{marke}</span>
 		<input
 			class="titel"
 			type="text"
 			maxlength="40"
 			autocomplete="off"
 			placeholder="Titel, z. B. Ankommen"
-			aria-label="Phase {nummer}: Titel"
+			aria-label="{name}: Titel"
 			bind:value={phase.titel}
 		/>
 		<div class="minuten">
-			<label class="unsichtbar" for="ph-min-{uid}">Phase {nummer}: Minuten</label>
+			<label class="unsichtbar" for="ph-min-{uid}">{name}: Minuten</label>
 			<Stepper
 				id="ph-min-{uid}"
-				bezeichnung="Minuten Phase {nummer}"
+				bezeichnung="Minuten {name}"
 				min={0}
 				max={300}
 				schrittweite={5}
@@ -122,46 +134,50 @@
 			/>
 			<span class="einheit" aria-hidden="true">Min</span>
 		</div>
-		<div class="werkzeug">
-			<button
-				type="button"
-				class="werkzeug-knopf"
-				data-bewegen="hoch"
-				aria-label="Phase {nummer} nach oben"
-				title="Nach oben"
-				disabled={nummer === 1}
-				onclick={() => onbewegen(-1)}><Icon name="arrow-up" groesse={18} /></button
-			>
-			<button
-				type="button"
-				class="werkzeug-knopf"
-				data-bewegen="runter"
-				aria-label="Phase {nummer} nach unten"
-				title="Nach unten"
-				disabled={nummer === anzahl}
-				onclick={() => onbewegen(1)}><Icon name="arrow-down" groesse={18} /></button
-			>
-			<button
-				type="button"
-				class="werkzeug-knopf weg"
-				aria-label="Phase {nummer} entfernen"
-				title="Phase entfernen"
-				disabled={anzahl === 1}
-				onclick={onentfernen}><Icon name="trash" groesse={18} /></button
-			>
-		</div>
+		{#if !fest}
+			<div class="werkzeug">
+				<button
+					type="button"
+					class="werkzeug-knopf"
+					data-bewegen="hoch"
+					aria-label="{name} nach oben"
+					title="Nach oben"
+					disabled={nummer === 1}
+					onclick={() => onbewegen(-1)}><Icon name="arrow-up" groesse={18} /></button
+				>
+				<button
+					type="button"
+					class="werkzeug-knopf"
+					data-bewegen="runter"
+					aria-label="{name} nach unten"
+					title="Nach unten"
+					disabled={nummer === anzahl}
+					onclick={() => onbewegen(1)}><Icon name="arrow-down" groesse={18} /></button
+				>
+				<button
+					type="button"
+					class="werkzeug-knopf weg"
+					aria-label="{name} entfernen"
+					title="Entfernen"
+					disabled={anzahl === 1}
+					onclick={onentfernen}><Icon name="trash" groesse={18} /></button
+				>
+			</div>
+		{/if}
 	</div>
 
 	<textarea
 		rows="2"
 		maxlength="600"
 		placeholder="Was passiert? Kurz für die Leitung beschreiben."
-		aria-label="Phase {nummer}: Was passiert"
+		aria-label="{name}: Was passiert"
 		bind:value={phase.text}></textarea>
+
+	{@render extra?.()}
 
 	<div class="spiele">
 		{#if verknuepft.length}
-			<ul class="spiel-liste" aria-label="Spiele in Phase {nummer}">
+			<ul class="spiel-liste" aria-label="Spiele in {name}">
 				{#each verknuepft as v, i (v.id)}
 					{@const probleme = v.spiel ? spielPasst(v.spiel, stunde) : []}
 					<li class="spiel" class:warnt={!v.spiel || probleme.length > 0}>
@@ -189,7 +205,7 @@
 						<button
 							type="button"
 							class="spiel-weg"
-							aria-label="{v.spiel?.titel ?? 'Spiel'} aus Phase {nummer} entfernen"
+							aria-label="{v.spiel?.titel ?? 'Spiel'} aus {name} entfernen"
 							title="Entfernen"
 							onclick={() => entfernen(i)}><Icon name="x" groesse={18} /></button
 						>
@@ -216,7 +232,7 @@
 				class="spiel-suche"
 				bind:this={sucheWurzel}
 				role="group"
-				aria-label="Spiel für Phase {nummer} suchen"
+				aria-label="Spiel für {name} suchen"
 				onkeydown={(e) => {
 					if (e.key === 'Escape' && !e.defaultPrevented) {
 						e.preventDefault();
@@ -227,7 +243,7 @@
 			>
 				<Auswahlfeld
 					icon="search"
-					aria-label="Spiel suchen (Phase {nummer})"
+					aria-label="Spiel suchen ({name})"
 					listeName="Spiele aus der Sammlung"
 					placeholder="Spiel suchen …"
 					{vorschlaege}

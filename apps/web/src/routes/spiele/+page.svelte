@@ -9,6 +9,7 @@
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import IdeenReiter from '#lib/components/IdeenReiter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import SpielFormular from '#lib/components/spiele/SpielFormular.svelte';
 	import SpielMenue from '#lib/components/spiele/SpielMenue.svelte';
@@ -140,6 +141,7 @@
 
 <svelte:head><title>Spielesammlung · Jungschar-Hub</title></svelte:head>
 
+<IdeenReiter aktuell="spiele" />
 <SeitenKopf
 	titel="Spielesammlung"
 	untertitel="Unsere eigenen Spiele für Gruppenstunde, Lager und Pfarrfest."

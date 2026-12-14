@@ -31,18 +31,18 @@
 			'Album',
 			'Alben'
 		),
-		spiele: mehrzahl(demo.spiele.length, 'Spiel', 'Spiele'),
-		gruppenstunden: mehrzahl(demo.gruppenstunden.length, 'Idee', 'Ideen'),
+		ideen: [
+			mehrzahl(demo.spiele.length, 'Spiel', 'Spiele'),
+			mehrzahl(demo.gruppenstunden.length, 'Stunde', 'Stunden'),
+			mehrzahl(demo.spielgeschichten.length, 'Geschichte', 'Geschichten')
+		].join(' · '),
 		fundbuero: mehrzahl(demo.fundstuecke.length, 'Fundstück', 'Fundstücke')
 	});
 </script>
 
 <svelte:head><title>Entdecken · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Entdecken"
-	untertitel="Fotos, Spiele, Gruppenstunden, Fundsachen und Vergangenes."
-/>
+<SeitenKopf titel="Entdecken" untertitel="Fotos, die Ideenkiste, Fundsachen und Vergangenes." />
 
 {#if kategorie?.art === 'kategorie'}
 	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />
