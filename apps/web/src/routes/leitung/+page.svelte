@@ -15,6 +15,7 @@
 	import AufgabenKarte from '#lib/components/leitung/AufgabenKarte.svelte';
 	import AlsNaechstes from '#lib/components/leitung/AlsNaechstes.svelte';
 	import Anschlagbrett from '#lib/components/leitung/Anschlagbrett.svelte';
+	import Wochenplan from '#lib/components/leitung/Wochenplan.svelte';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { naechsterTermin } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
@@ -355,6 +356,13 @@
 					</div>
 				{/if}
 			</section>
+			<Wochenplan
+				onoeffnen={(t) => {
+					detail = t;
+					gemerktAusDemo = true;
+					detailOffen = true;
+				}}
+			/>
 			<Anschlagbrett {heute} />
 		</div>
 	</div>

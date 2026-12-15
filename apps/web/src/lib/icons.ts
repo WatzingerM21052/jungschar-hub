@@ -515,6 +515,27 @@ export const icons = {
 	// Lucide „moon“: abends draußen.
 	moon: [
 		'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
+	],
+	// Lucide „zap“: Last-Minute-Vorschlag (Block C).
+	zap: [
+		'M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'
+	],
+	// Lucide „shuffle“: neu würfeln (Block C).
+	shuffle: [
+		'm18 14 4 4-4 4',
+		'm18 2 4 4-4 4',
+		'M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-7.6a4 4 0 0 1 3.3-1.7H22',
+		'M2 6h1.972a4 4 0 0 1 3.6 2.2',
+		'M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45'
+	],
+	// Lucide „calendar-plus“: Idee auf einen Termin legen (Block C).
+	'calendar-plus': [
+		'M8 2v4',
+		'M16 2v4',
+		'M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8',
+		'M3 10h18',
+		'M16 19h6',
+		'M19 16v6'
 	]
 } satisfies Record<string, IconTeil[]>;
 

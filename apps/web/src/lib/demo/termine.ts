@@ -40,7 +40,14 @@ export type KalenderTermin = {
 	extra?: true;
 	/** P9f2a: Probe oder Mini-Stunde der Minis; Antworten in `demo.minisProbenAntworten`. */
 	probe?: 'probe' | 'ministunde';
+	/**
+	 * Wochenplan (Block C, 14.12.): welche Idee aus der Ideenkiste an diesem
+	 * Termin dran ist. Nur für die Leitung sichtbar (`wochenplan.svelte.ts`).
+	 */
+	programm?: TerminProgramm;
 };
+
+export type TerminProgramm = { art: 'gruppenstunde' | 'spielgeschichte'; id: string };
 
 /** Ein Gottesdienst der Pfarrkirche, zu dem die Minis kommen (P9a). */
 const messe = (

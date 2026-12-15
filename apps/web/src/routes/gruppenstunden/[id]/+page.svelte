@@ -6,6 +6,11 @@
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
+	import Einplanen from '#lib/components/gruppenstunden/Einplanen.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import { geplantAn } from '#lib/demo/wochenplan.svelte.ts';
+	import { formatTag } from '#lib/format.ts';
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
 	import {
 		ART_ICON,
@@ -39,6 +44,9 @@
 	const start = $derived(
 		g ? g.phasen.map((_, i) => g.phasen.slice(0, i).reduce((s, p) => s + p.minuten, 0)) : []
 	);
+	/* Block C: Einplanen auf einen Termin, sichtbar nur für die Leitung. */
+	let einplanenOffen = $state(false);
+	const geplant = $derived(leitung && g ? geplantAn('gruppenstunde', g.id) : []);
 	let abgehakt = $state<string[]>([]);
 	$effect.pre(() => {
 		void data.id;
@@ -69,6 +77,7 @@
 				{ART_TEXT[g.art]} · {anlassText(g.anlass)}
 			</span>
 			<span class="werkzeuge">
+				<MerkKnopf id={g.id} titel={g.titel} art="gruppenstunde" />
 				<button
 					type="button"
 					class="rund"
@@ -77,6 +86,14 @@
 					onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
 				>
 				{#if leitung}
+					<Knopf
+						class="einplanen"
+						aria-label="Einplanen"
+						title="Einplanen"
+						onclick={() => (einplanenOffen = true)}
+						><Icon name="calendar-plus" groesse={18} /><span class="knopf-text">Einplanen</span
+						></Knopf
+					>
 					<GruppenstundeMenue
 						gruppenstunde={g}
 						knopf
@@ -105,7 +122,18 @@
 			</li>
 		</ul>
 		{#if g.ziel}<p class="ziel"><strong>Worum es geht:</strong> {g.ziel}</p>{/if}
+		{#if geplant.length}
+			<p class="geplant">
+				<Icon name="calendar-days" groesse={17} />
+				<span
+					>Geplant für {geplant.map((t) => `${t.titel} am ${formatTag(t.start)}`).join(', ')}</span
+				>
+			</p>
+		{/if}
 	</header>
+	{#if leitung}
+		<Einplanen bind:offen={einplanenOffen} art="gruppenstunde" id={g.id} titel={g.titel} />
+	{/if}
 
 	<div class="teile druck">
 		<div class="spalte links">
@@ -177,6 +205,17 @@
 {/if}
 
 <style>
+	/* Block C: am Handy ist „Einplanen“ nur ein Symbol, damit die Knöpfe in eine Zeile passen. */
+	@media (max-width: 600px) {
+		.kopf-zeile :global(.einplanen) {
+			width: 44px;
+			padding: 0;
+			justify-content: center;
+		}
+		.kopf-zeile :global(.einplanen .knopf-text) {
+			display: none;
+		}
+	}
 	.kopf {
 		--ton: var(--akzent);
 		--ton-flaeche: var(--akzent-hell);
@@ -201,6 +240,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
 	.band {
@@ -265,6 +305,26 @@
 	.ziel {
 		margin: var(--abstand-3) 0 0;
 		max-width: 70ch;
+	}
+	.geplant {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin: var(--abstand-3) 0 0;
+		padding: 4px var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: var(--erfolg-flaeche);
+		color: var(--text);
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.geplant :global(svg) {
+		flex: none;
+		color: var(--erfolg);
+	}
+	.werkzeuge {
+		flex-wrap: wrap;
+		justify-content: flex-end;
 	}
 	.unsichtbar {
 		position: absolute;
