@@ -16,6 +16,8 @@
 	import AlsNaechstes from '#lib/components/leitung/AlsNaechstes.svelte';
 	import Anschlagbrett from '#lib/components/leitung/Anschlagbrett.svelte';
 	import Wochenplan from '#lib/components/leitung/Wochenplan.svelte';
+	import Materialkiste from '#lib/components/material/Materialkiste.svelte';
+	import { kistenGruppe } from '#lib/demo/materialkiste.svelte.ts';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { naechsterTermin } from '#lib/aufgaben.ts';
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
@@ -147,6 +149,7 @@
 
 	// Die Bereiche des Leitungsraums: je eine Karte mit dem aktuellen Stand und
 	// Schnellwegen. Keine zweite Navigationsleiste (Wunsch vom 16.10.2026).
+	let kisteOffen = $state(false);
 	type Bereich = {
 		id: string;
 		titel: string;
@@ -190,10 +193,13 @@
 						: offenSichtbar > 0
 							? `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · Anwesenheit offen`
 							: `${mehrzahl(anzahlKinder, 'Kind', 'Kinder')} · alles eingetragen`,
-				schnell:
-					gruppenListe.length && !glRechtFehlt('abzeichen')
+				// Block D: die Materialkiste der Gruppe als Dialog.
+				schnell: [
+					...(gruppenListe.length && !glRechtFehlt('abzeichen')
 						? [{ text: 'Abzeichen vergeben', pfad: '/leitung/gruppe#abzeichen' }]
-						: undefined
+						: []),
+					...(kistenGruppe() ? [{ text: 'Materialkiste', aktion: () => (kisteOffen = true) }] : [])
+				]
 			},
 			// User 30.11.: „Planen“ ist aufgelöst. Termine entstehen im Kalender,
 			// die Info an die Gruppe geht über einen Dialog hier im Leitungsraum.
@@ -308,7 +314,7 @@
 									><Icon name="chevron-right" groesse="1em" /></span
 								>
 							</a>
-							{#if b.schnell}
+							{#if b.schnell?.length}
 								<div class="schnell">
 									{#each b.schnell as s (s.text)}
 										{#if s.aktion}
@@ -367,6 +373,8 @@
 		</div>
 	</div>
 </div>
+
+<Materialkiste bind:offen={kisteOffen} />
 
 {#if detailAktuell}
 	{#key detailAktuell.id}

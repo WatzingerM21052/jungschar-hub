@@ -135,6 +135,7 @@
 		minuten: k?.minuten ?? 15,
 		text: k?.text ?? '',
 		spiele: [...(k?.spiele ?? [])],
+		ritual: k?.ritual,
 		stichworte: (k?.ueberleitung ?? []).map((u) => `${u.rolle}: ${u.stichworte}`).join('\n')
 	});
 	const rolle = (r?: Partial<FormRolle>): FormRolle => ({
@@ -292,6 +293,7 @@
 			minuten: Math.max(0, Math.round(Number(k.minuten) || 0)),
 			text: k.text.trim(),
 			...(k.spiele.length ? { spiele: [...new Set(k.spiele)] } : {}),
+			...(k.ritual ? { ritual: k.ritual } : {}),
 			...(u.length ? { ueberleitung: u } : {})
 		};
 	}
@@ -721,6 +723,7 @@
 					name="Einstieg"
 					marke="▶"
 					fest
+					stelle="einstieg"
 					{stunde}
 					spiele={demo.spiele}
 					onbewegen={() => {}}
@@ -984,6 +987,7 @@
 					name="Abschluss"
 					marke="■"
 					fest
+					stelle="abschluss"
 					{stunde}
 					spiele={demo.spiele}
 					onbewegen={() => {}}

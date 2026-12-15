@@ -460,7 +460,6 @@
 		box-shadow:
 			0 18px 40px -14px rgb(20 10 0 / 0.45),
 			0 2px 6px rgb(20 10 0 / 0.15);
-		scrollbar-width: thin;
 	}
 	.liste.sichtbar {
 		display: flex;
@@ -472,7 +471,6 @@
 		min-height: 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		scrollbar-width: thin;
 	}
 	.suche {
 		display: flex;

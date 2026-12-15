@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { IconName } from '#lib/icons.ts';
 
-	/** Die drei Sammlungen der Ideenkiste, in dieser Reihenfolge. */
+	/** Die vier Sammlungen der Ideenkiste, in dieser Reihenfolge (Rituale seit Block D). */
 	export const IDEEN_SEITEN = [
 		{
 			id: 'spiele',
@@ -26,6 +26,14 @@
 			pfad: '/spielgeschichten',
 			icon: 'book-open',
 			ton: 'var(--akzent)'
+		},
+		{
+			id: 'rituale',
+			titel: 'Rituale',
+			kurz: 'Einstieg, Abschluss, Impulse',
+			pfad: '/rituale',
+			icon: 'flame',
+			ton: 'var(--warnung-dunkel)'
 		}
 	] as const satisfies readonly {
 		id: string;
@@ -69,7 +77,7 @@
 <style>
 	.reiter {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: var(--abstand-2);
 		max-width: 1360px;
 		margin: var(--abstand-2) auto var(--abstand-4);
@@ -142,24 +150,31 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
-	@media (max-width: 639px) {
-		.reiter {
-			gap: 6px;
-		}
-		.reiter-link {
-			flex-direction: column;
-			justify-content: center;
-			gap: 4px;
-			padding: 8px 4px;
-			text-align: center;
-		}
+	/* Block D: vier Reiter; am Handy 2 × 2, sonst wird „Spielgeschichten“ zerhackt. */
+	@media (max-width: 900px) {
 		.text span {
 			display: none;
 		}
+	}
+	@media (max-width: 639px) {
+		.reiter {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
+		}
+		.reiter-link {
+			min-height: 48px;
+			padding: 6px 10px;
+		}
+		.zeichen {
+			width: 28px;
+			height: 28px;
+		}
 		.text strong {
-			display: block;
-			font-size: 0.78rem;
-			overflow-wrap: anywhere;
+			font-size: 0.85rem;
+		}
+		/* Der Pfeil würde in der oberen Reihe in den Reiter darunter zeigen. */
+		.reiter-link[aria-current='page']::after {
+			display: none;
 		}
 	}
 	@media print {

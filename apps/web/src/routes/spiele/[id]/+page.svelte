@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Leer from '#lib/components/Leer.svelte';
@@ -154,6 +155,7 @@
 								<input type="checkbox" bind:group={abgehakt} value={m} />
 								<span>{m}</span>
 							</label>
+							<MaterialMarke zeile={m} />
 						</li>
 					{/each}
 				</ul>
@@ -244,6 +246,10 @@
 {/if}
 
 <style>
+	/* Block D: „haben wir / fehlt“ unter dem Text, bündig mit ihm. */
+	.material li > :global(.marke) {
+		margin: -4px 0 4px calc(20px + var(--abstand-3));
+	}
 	/* Herkunft der Idee (User 30.11.): klein und ruhig unter den Karten. */
 	.quelle {
 		grid-column: 1 / -1;

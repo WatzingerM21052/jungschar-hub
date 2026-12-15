@@ -769,7 +769,6 @@
 		grid-template-columns: repeat(14, minmax(36px, 1fr));
 		gap: 2px;
 		overflow-x: auto;
-		scrollbar-width: thin;
 	}
 	.tag {
 		position: relative;

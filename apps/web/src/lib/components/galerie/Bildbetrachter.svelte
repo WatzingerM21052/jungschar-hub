@@ -243,7 +243,6 @@
 		gap: 6px;
 		overflow-x: auto;
 		padding: 4px 2px;
-		scrollbar-width: thin;
 		justify-content: safe center;
 	}
 	.mini {

@@ -1,0 +1,130 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import Materialkiste from '#lib/components/material/Materialkiste.svelte';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import {
+	darfKistePflegen,
+	demo,
+	demoZuruecksetzen,
+	kisteEntfernen,
+	kisteHinzufuegen
+} from '#lib/demo/zustand.svelte.ts';
+import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
+import Liste from './+page.svelte';
+import Detail from './[id]/+page.svelte';
+import GsDetail from '../gruppenstunden/[id]/+page.svelte';
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+
+/* Block D (15.12.): Rituale und Impulse, Materialkiste. */
+const karten = () => [...document.querySelectorAll('.karte h2')].map((h) => h.textContent?.trim());
+
+beforeEach(() => demoZuruecksetzen());
+
+describe('Block D: Materialkiste im Zustand', () => {
+	it('nur die Leitung pflegt, ohne Doppelte, Entfernen mit Umkehr', () => {
+		anmelden('eltern');
+		expect(darfKistePflegen('fuechse')).toBe(false);
+		expect(kisteHinzufuegen('fuechse', 'luftballon')).toBe(false);
+		anmelden('leitung');
+		expect(darfKistePflegen('fuechse')).toBe(true);
+		expect(kisteHinzufuegen('fuechse', 'luftballon')).toBe(true);
+		expect(kisteHinzufuegen('fuechse', 'luftballon')).toBe(false);
+		const vorher = [...demo.materialkiste.fuechse];
+		const i = vorher.indexOf('ball');
+		const umkehr = kisteEntfernen('fuechse', 'ball')!;
+		expect(demo.materialkiste.fuechse).not.toContain('ball');
+		umkehr();
+		expect(demo.materialkiste.fuechse.indexOf('ball')).toBe(i);
+	});
+});
+
+describe('Block D: Materialkiste-Dialog', () => {
+	it('legt aus dem Katalog hinein und nimmt mit Rückgängig heraus', async () => {
+		anmelden('leitung');
+		await render(Materialkiste, { offen: true });
+		const dialog = page.getByRole('dialog');
+		const feld = dialog.getByRole('combobox', { name: 'Material hinzufügen' });
+		await feld.fill('Luftb');
+		await page.getByRole('option', { name: 'Luftballons' }).click();
+		await expect.poll(() => demo.materialkiste.fuechse).toContain('luftballon');
+		await dialog.getByRole('button', { name: 'Bälle aus der Kiste nehmen' }).click();
+		await expect.poll(() => demo.materialkiste.fuechse).not.toContain('ball');
+		meldungRueckgaengig(meldungen.liste.at(-1)!.id);
+		await expect.poll(() => demo.materialkiste.fuechse).toContain('ball');
+	});
+
+	it('eigenes Ding geht auch', async () => {
+		anmelden('leitung');
+		await render(Materialkiste, { offen: true });
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('combobox', { name: 'Material hinzufügen' }).fill('Schatzkarte');
+		await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
+		await expect
+			.element(dialog.getByRole('button', { name: 'Schatzkarte aus der Kiste nehmen' }))
+			.toBeVisible();
+	});
+});
+
+describe('Block D: Kennzeichen am Material', () => {
+	it('Leitung sieht „haben wir“ und „fehlt“, Familien nichts', async () => {
+		anmelden('leitung');
+		kisteEntfernen('fuechse', 'kleber');
+		const { unmount } = await render(GsDetail, {
+			data: { id: 'gs-advent-1' },
+			params: { id: 'gs-advent-1' }
+		} as never);
+		await expect.element(page.getByText('haben wir').first()).toBeVisible();
+		await expect.element(page.getByText(/fehlt: Kleber/).first()).toBeVisible();
+		unmount();
+		anmelden('eltern');
+		await render(GsDetail, { data: { id: 'gs-advent-1' }, params: { id: 'gs-advent-1' } } as never);
+		await expect.element(page.getByRole('heading', { name: 'Material' })).toBeVisible();
+		expect(document.querySelectorAll('.marke').length).toBe(0);
+	});
+});
+
+describe('Block D: Rituale', () => {
+	it('Ritual im Ablauf, Material mit Herkunft', async () => {
+		anmelden('eltern');
+		await render(GsDetail, { data: { id: 'gs-advent-1' }, params: { id: 'gs-advent-1' } } as never);
+		await expect.element(page.getByRole('link', { name: /Kerze in der Mitte/ })).toBeVisible();
+		await expect
+			.element(page.getByText(/Kerze in der Mitte, Kerze ausblasen/).first())
+			.toBeVisible();
+	});
+
+	it('Bibliothek filtert nach Stelle und Art', async () => {
+		await render(Liste);
+		const alle = karten().length;
+		expect(alle).toBeGreaterThan(20);
+		await page.getByRole('combobox', { name: 'Art' }).click();
+		await page.getByRole('option', { name: 'Impulse' }).click();
+		await expect.poll(() => karten().length).toBeLessThan(alle);
+		await expect.poll(karten).toContain('Teilen wie Martin');
+	});
+
+	it('Detail zeigt Text zum Vorlesen und wo es vorkommt', async () => {
+		await render(Detail, { data: { id: 'im-martin' }, params: { id: 'im-martin' } } as never);
+		await expect.element(page.getByText('Zum Vorlesen')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Teilen wie Martin' })).toBeVisible();
+	});
+
+	it('im Formular wählen und speichern', async () => {
+		anmelden('leitung');
+		await render(GsDetail, { data: { id: 'gs-noah' }, params: { id: 'gs-noah' } } as never);
+		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Idee bearbeiten' });
+		await dialog.getByRole('button', { name: 'Ritual hinzufügen' }).first().click();
+		await page.getByRole('combobox', { name: /Ritual suchen/ }).fill('Wetter');
+		await page.getByRole('option', { name: 'Wetterbericht' }).click();
+		await expect
+			.element(dialog.getByRole('button', { name: /Ritual „Wetterbericht“ aus/ }))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect
+			.poll(() => demo.gruppenstunden.find((g) => g.id === 'gs-noah')?.phasen[0].ritual)
+			.toBe('ri-wetterbericht');
+	});
+});

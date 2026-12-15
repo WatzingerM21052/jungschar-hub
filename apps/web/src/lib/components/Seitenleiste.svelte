@@ -183,8 +183,7 @@
 		height: 100dvh;
 		overflow-y: auto;
 		overflow-x: hidden;
-		scrollbar-width: thin;
-		scrollbar-color: var(--leiste-linie) transparent;
+		--scroll-daumen: var(--leiste-linie);
 		position: sticky;
 		top: 0;
 	}
