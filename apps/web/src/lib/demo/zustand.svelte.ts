@@ -37,7 +37,7 @@ import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
-import { START_KISTE } from './materialkiste';
+import { PFARR_KISTE, START_KISTE } from './materialkiste';
 import { startRituale } from './rituale';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
@@ -247,9 +247,11 @@ function startzustand() {
 		 * Materialkiste je Gruppe (Block D, 15.12.): Katalog-IDs aus
 		 * `materialkiste.ts` oder eigene Dinge (`eigen:Name`).
 		 */
-		materialkiste: Object.fromEntries(
-			startVerwaltungsgruppen.map((g) => [g.id, [...START_KISTE]])
-		) as Record<string, string[]>,
+		// User 15.12.: je Gruppe ODER eine gemeinsame Kiste der ganzen Pfarre (`pfarre`).
+		materialkiste: Object.fromEntries([
+			...startVerwaltungsgruppen.map((g) => [g.id, [...START_KISTE]]),
+			[PFARR_KISTE, [...START_KISTE]]
+		]) as Record<string, string[]>,
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
@@ -1145,7 +1147,7 @@ export function darfKistePflegen(gruppeId: string): boolean {
 		demo.rolle === 'leitung' &&
 		gruppeId in demo.materialkiste &&
 		!glRechtFehlt('planen') &&
-		leitungDarfGruppe(gruppeId)
+		(gruppeId === PFARR_KISTE || leitungDarfGruppe(gruppeId))
 	);
 }
 

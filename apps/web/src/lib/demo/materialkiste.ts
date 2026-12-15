@@ -133,6 +133,9 @@ export const MATERIAL_KATALOG: readonly MaterialBegriff[] = [
 ];
 
 /** Was eine Gruppe zu Beginn der Demo im Schrank hat. */
+/** Schlüssel der gemeinsamen Kiste der ganzen Pfarre (User 15.12.). */
+export const PFARR_KISTE = 'pfarre';
+
 export const START_KISTE: readonly string[] = [
 	'ball',
 	'seil',

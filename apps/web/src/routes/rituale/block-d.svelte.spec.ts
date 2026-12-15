@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Materialkiste from '#lib/components/material/Materialkiste.svelte';
+import { kistenGruppeWaehlen } from '#lib/demo/materialkiste.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import {
 	darfKistePflegen,
@@ -20,7 +21,10 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
 /* Block D (15.12.): Rituale und Impulse, Materialkiste. */
 const karten = () => [...document.querySelectorAll('.karte h2')].map((h) => h.textContent?.trim());
 
-beforeEach(() => demoZuruecksetzen());
+beforeEach(() => {
+	demoZuruecksetzen();
+	kistenGruppeWaehlen('fuechse');
+});
 
 describe('Block D: Materialkiste im Zustand', () => {
 	it('nur die Leitung pflegt, ohne Doppelte, Entfernen mit Umkehr', () => {
@@ -41,6 +45,18 @@ describe('Block D: Materialkiste im Zustand', () => {
 });
 
 describe('Block D: Materialkiste-Dialog', () => {
+	it('gemeinsame Kiste der Pfarre wählbar und pflegbar (User 15.12.)', async () => {
+		anmelden('leitung');
+		expect(darfKistePflegen('pfarre')).toBe(true);
+		await render(Materialkiste, { offen: true });
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('combobox', { name: 'Welche Kiste' }).click();
+		await page.getByRole('option', { name: 'Ganze Pfarre' }).click();
+		await dialog.getByRole('button', { name: 'Bälle aus der Kiste nehmen' }).click();
+		await expect.poll(() => demo.materialkiste.pfarre).not.toContain('ball');
+		expect(demo.materialkiste.fuechse).toContain('ball');
+	});
+
 	it('legt aus dem Katalog hinein und nimmt mit Rückgängig heraus', async () => {
 		anmelden('leitung');
 		await render(Materialkiste, { offen: true });
