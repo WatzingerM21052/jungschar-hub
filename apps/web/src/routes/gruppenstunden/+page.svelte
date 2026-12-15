@@ -12,6 +12,10 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
+	import LastMinute from '#lib/components/gruppenstunden/LastMinute.svelte';
+	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import { ideeGemerkt, ideenGemerktAnzahl } from '#lib/spiele/merkliste.svelte.ts';
 	import {
 		ANLAESSE,
 		ART_ICON,
@@ -40,6 +44,10 @@
 	 */
 	const leitung = $derived(demo.rolle === 'leitung');
 	let neuOffen = $state(false);
+	let lastMinuteOffen = $state(false);
+	/* Block C: Gemerktes am Gerät, wie in der Spielesammlung. */
+	let nurGemerkt = $state(false);
+	const gemerktZahl = $derived(ideenGemerktAnzahl('gruppenstunde'));
 
 	let suche = $state('');
 	let art = $state<GruppenstundeArt | 'alle'>('alle');
@@ -73,7 +81,13 @@
 			alter: typeof alter === 'number' && alter > 0 ? alter : null
 		})
 	);
-	const treffer = $derived(sortiereGruppenstunden(gefiltertListe, sortierung, absteigend));
+	const treffer = $derived(
+		sortiereGruppenstunden(
+			gefiltertListe.filter((g) => !nurGemerkt || ideeGemerkt('gruppenstunde', g.id)),
+			sortierung,
+			absteigend
+		)
+	);
 	const gefiltert = $derived(
 		suche.trim() !== '' || art !== 'alle' || wann !== 'alle' || ort !== 'alle' || !!alter
 	);
@@ -130,6 +144,7 @@
 		void wann;
 		void ort;
 		void alter;
+		void nurGemerkt;
 		void sortierung;
 		void absteigend;
 		seite = 0;
@@ -145,6 +160,9 @@
 >
 	{#snippet aktionen()}
 		{#if leitung}
+			<Knopf onclick={() => (lastMinuteOffen = true)}
+				><Icon name="zap" groesse={18} /> Last-Minute</Knopf
+			>
 			<Knopf onclick={() => (neuOffen = true)}><Icon name="plus" groesse={18} /> Idee anlegen</Knopf
 			>
 		{/if}
@@ -157,6 +175,7 @@
 		bind:offen={neuOffen}
 		ongespeichert={(id) => goto(resolve('/gruppenstunden/[id]', { id }))}
 	/>
+	<LastMinute bind:offen={lastMinuteOffen} />
 {/if}
 
 <div class="filter">
@@ -243,13 +262,21 @@
 	</div>
 </div>
 
-<p class="anzahl" role="status">
-	{treffer.length}
-	{treffer.length === 1 ? 'Idee' : 'Ideen'}
-	{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
-</p>
+<div class="anzahl-zeile">
+	<p class="anzahl" role="status">
+		{treffer.length}
+		{treffer.length === 1 ? 'Idee' : 'Ideen'}
+		{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+	</p>
+	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
+</div>
 
-{#if treffer.length === 0}
+{#if treffer.length === 0 && nurGemerkt && gemerktZahl === 0}
+	<Leer
+		titel="Noch nichts gemerkt"
+		text="Tipp bei einer Idee auf das Lesezeichen, dann findest du sie hier wieder."
+	/>
+{:else if treffer.length === 0}
 	<Leer
 		bild="lichtung"
 		titel="Nichts gefunden"
@@ -265,6 +292,7 @@
 				</span>
 				<div class="kopf">
 					<h2><a href={resolve('/gruppenstunden/[id]', { id: g.id })}>{g.titel}</a></h2>
+					<MerkKnopf id={g.id} titel={g.titel} art="gruppenstunde" />
 					{#if leitung}<GruppenstundeMenue gruppenstunde={g} />{/if}
 				</div>
 				<p class="kurz">{g.kurz}</p>
@@ -360,6 +388,12 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+	.anzahl-zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
 	.anzahl {
 		margin: var(--abstand-2) 0 var(--abstand-3);
 		color: var(--text-leise);
@@ -424,6 +458,11 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--abstand-2);
+	}
+	/* Block C: Titel nimmt den Platz, Lesezeichen und ⋯ rücken zusammen nach rechts. */
+	.kopf h2 {
+		flex: 1;
+		min-width: 0;
 	}
 	h2 {
 		margin: 0;

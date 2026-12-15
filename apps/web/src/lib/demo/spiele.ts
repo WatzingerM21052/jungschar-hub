@@ -1,4 +1,5 @@
 import { spieleMehr } from './spieleMehr';
+import { startTempo, type Tempo } from './spielTempo';
 
 /** Eigene Spielesammlung (selbst geschriebene Beschreibungen, Testversion). */
 export type Spiel = {
@@ -33,7 +34,36 @@ export type Spiel = {
 	motiv?: 'ball' | 'zeichnen' | 'karten' | 'sessel';
 	/** Woher die Idee stammt (User 30.11.); Beschreibungen immer in eigenen Worten. */
 	quelle?: string;
+	/**
+	 * Wie bewegt (Block C, 14.12.): steuert den Last-Minute-Vorschlag
+	 * (Aufwärmen, Hauptteil, ruhiger Abschluss) und den Hinweis auf zwei
+	 * bewegte Spiele hintereinander. Startspiele siehe `spielTempo.ts`.
+	 */
+	tempo?: Tempo;
 };
+
+/**
+ * Kinderzahl aus dem freien Feld „Wie viele?“ (Block C): „8–30 Kinder“,
+ * „Ab 8 Kinder“, „ca. 10–20“, „2–30 Kinder in Paaren“. Ohne erkennbare Zahl
+ * `null`, dann schließt der Last-Minute-Vorschlag das Spiel nicht aus.
+ */
+export function kinderSpanne(gruppe: string): { von: number; bis: number } | null {
+	const t = gruppe.replace(/\s+/g, ' ');
+	const bereich = /(\d+)\s*[–-]\s*(\d+)/.exec(t);
+	if (bereich) {
+		const a = Number(bereich[1]);
+		const b = Number(bereich[2]);
+		return { von: Math.min(a, b), bis: Math.max(a, b) };
+	}
+	const ab = /\bab\s+(\d+)/i.exec(t);
+	if (ab) return { von: Number(ab[1]), bis: Infinity };
+	const bis = /\bbis\s+(\d+)/i.exec(t);
+	if (bis) return { von: 1, bis: Number(bis[1]) };
+	return null;
+}
+
+/** Tempo eines Spiels; ohne Angabe „mittel“. */
+export const tempoVon = (s: Pick<Spiel, 'tempo'>): Tempo => s.tempo ?? 'mittel';
 
 export type KlassikerEintrag = {
 	/** Schlüssel (`ortSchluessel` in orte.ts), z. B. „hofkirchen“ oder „st-georgener“. */
@@ -46,7 +76,7 @@ export type KlassikerEintrag = {
 	am?: string;
 };
 
-export const spiele: Spiel[] = [
+const rohSpiele: Spiel[] = [
 	{
 		id: 'laternen-staffel',
 		titel: 'Laternen-Staffel',
@@ -2648,6 +2678,9 @@ export const spiele: Spiel[] = [
 	// Ausbau 13.12.2026: weitere bewährte Spiele, siehe spieleMehr.ts.
 	...spieleMehr
 ];
+
+/** Alle Startspiele, jedes mit Tempo (`spielTempo.ts`). */
+export const spiele: Spiel[] = rohSpiele.map((s) => ({ ...s, tempo: s.tempo ?? startTempo(s.id) }));
 
 export type SpieleFilter = {
 	suche?: string;

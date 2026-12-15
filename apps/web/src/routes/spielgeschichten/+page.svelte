@@ -12,6 +12,9 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import SpielgeschichteFormular from '#lib/components/spielgeschichten/SpielgeschichteFormular.svelte';
 	import SpielgeschichteMenue from '#lib/components/spielgeschichten/SpielgeschichteMenue.svelte';
+	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import { ideeGemerkt, ideenGemerktAnzahl } from '#lib/spiele/merkliste.svelte.ts';
 	import {
 		ANLAESSE,
 		ORT_TEXT,
@@ -45,6 +48,9 @@
 	let ort = $state<Ort | 'alle'>('alle');
 	let alter = $state<number | null>(null);
 	let leitende = $state<number | null>(null);
+	/* Block C: Gemerktes am Gerät, wie in der Spielesammlung. */
+	let nurGemerkt = $state(false);
+	const gemerktZahl = $derived(ideenGemerktAnzahl('spielgeschichte'));
 
 	type Sortierung = 'jahr' | 'name' | 'dauer' | 'leitung';
 	let sortierung = $state<Sortierung>('jahr');
@@ -87,7 +93,7 @@
 				ort,
 				alter: zahl(alter),
 				leitung: zahl(leitende)
-			})
+			}).filter((g) => !nurGemerkt || ideeGemerkt('spielgeschichte', g.id))
 		)
 	);
 	const gefiltert = $derived(
@@ -153,6 +159,7 @@
 		void ort;
 		void alter;
 		void leitende;
+		void nurGemerkt;
 		void sortierung;
 		void absteigend;
 		seite = 0;
@@ -279,13 +286,21 @@
 	</div>
 </div>
 
-<p class="anzahl" role="status">
-	{treffer.length}
-	{treffer.length === 1 ? 'Geschichte' : 'Geschichten'}
-	{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
-</p>
+<div class="anzahl-zeile">
+	<p class="anzahl" role="status">
+		{treffer.length}
+		{treffer.length === 1 ? 'Geschichte' : 'Geschichten'}
+		{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+	</p>
+	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
+</div>
 
-{#if treffer.length === 0}
+{#if treffer.length === 0 && nurGemerkt && gemerktZahl === 0}
+	<Leer
+		titel="Noch nichts gemerkt"
+		text="Tipp bei einer Geschichte auf das Lesezeichen, dann findest du sie hier wieder."
+	/>
+{:else if treffer.length === 0}
 	<Leer
 		bild="lichtung"
 		titel="Nichts gefunden"
@@ -301,6 +316,7 @@
 				</span>
 				<div class="kopf">
 					<h2><a href={resolve('/spielgeschichten/[id]', { id: g.id })}>{g.titel}</a></h2>
+					<MerkKnopf id={g.id} titel={g.titel} art="spielgeschichte" />
 					{#if leitung}<SpielgeschichteMenue spielgeschichte={g} />{/if}
 				</div>
 				<p class="kurz">{g.kurz}</p>
@@ -394,6 +410,12 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+	.anzahl-zeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
 	.anzahl {
 		margin: var(--abstand-2) 0 var(--abstand-3);
 		color: var(--text-leise);
@@ -454,6 +476,11 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--abstand-2);
+	}
+	/* Block C: Titel nimmt den Platz, Lesezeichen und ⋯ rücken zusammen nach rechts. */
+	.kopf h2 {
+		flex: 1;
+		min-width: 0;
 	}
 	h2 {
 		margin: 0;

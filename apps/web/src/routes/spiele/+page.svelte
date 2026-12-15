@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
@@ -243,15 +244,7 @@
 
 <div class="anzahl-zeile">
 	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
-	<button
-		type="button"
-		class={['gemerkt-filter', { an: nurGemerkt }]}
-		aria-pressed={nurGemerkt}
-		onclick={() => (nurGemerkt = !nurGemerkt)}
-	>
-		<Icon name="bookmark" groesse={18} />
-		Gemerkt{#if gemerktZahl > 0}<span class="zahl">{gemerktZahl}</span>{/if}
-	</button>
+	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
 	{#if treffer.length > 1}
 		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
 			<svg class={['wuerfel', { rollt }]} viewBox="0 0 24 24" aria-hidden="true">
@@ -465,47 +458,6 @@
 	}
 	h2 a:focus-visible {
 		outline: none;
-	}
-	.gemerkt-filter {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		margin-left: auto;
-		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-size: var(--text-klein);
-		font-weight: 600;
-		cursor: pointer;
-		transition: background-color 0.15s;
-	}
-	.gemerkt-filter:hover {
-		background: var(--flaeche-zart);
-	}
-	.gemerkt-filter.an {
-		background: var(--navigation);
-		border-color: var(--navigation);
-		color: #fff;
-	}
-	.gemerkt-filter.an :global(svg) {
-		fill: currentColor;
-	}
-	.gemerkt-filter:focus-visible {
-		outline: 2px solid var(--akzent-text);
-		outline-offset: 2px;
-	}
-	.gemerkt-filter .zahl {
-		min-width: 20px;
-		padding: 0 6px;
-		border-radius: var(--radius-pille);
-		background: var(--farbe-gelb);
-		color: #3b2a00;
-		font-size: 12px;
-		text-align: center;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.wuerfel.rollt,

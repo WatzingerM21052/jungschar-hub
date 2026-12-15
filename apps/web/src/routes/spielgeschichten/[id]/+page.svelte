@@ -10,6 +10,11 @@
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
 	import SpielgeschichteDruck from '#lib/components/spielgeschichten/SpielgeschichteDruck.svelte';
 	import SpielgeschichteMenue from '#lib/components/spielgeschichten/SpielgeschichteMenue.svelte';
+	import Einplanen from '#lib/components/gruppenstunden/Einplanen.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import { geplantAn } from '#lib/demo/wochenplan.svelte.ts';
+	import { formatTag } from '#lib/format.ts';
 	import { ORT_ICON, ORT_TEXT, anlassText } from '#lib/demo/gruppenstunden.ts';
 	import {
 		NACHT_CHECKLISTE,
@@ -55,6 +60,9 @@
 	);
 	const abschlussStart = $derived(g ? g.dauer - g.abschluss.minuten : 0);
 
+	/* Block C: Einplanen auf einen Termin, sichtbar nur für die Leitung. */
+	let einplanenOffen = $state(false);
+	const geplant = $derived(leitung && g ? geplantAn('spielgeschichte', g.id) : []);
 	let abgehakt = $state<string[]>([]);
 	$effect.pre(() => {
 		void data.id;
@@ -119,6 +127,7 @@
 				{SG_ART_TEXT[g.art]} · {anlassText(g.anlass)}
 			</span>
 			<span class="werkzeuge">
+				<MerkKnopf id={g.id} titel={g.titel} art="spielgeschichte" />
 				<MehrMenue
 					bezeichnung="Drucken"
 					text="Drucken"
@@ -136,6 +145,14 @@
 					]}
 				/>
 				{#if leitung}
+					<Knopf
+						class="einplanen"
+						aria-label="Einplanen"
+						title="Einplanen"
+						onclick={() => (einplanenOffen = true)}
+						><Icon name="calendar-plus" groesse={18} /><span class="knopf-text">Einplanen</span
+						></Knopf
+					>
 					<SpielgeschichteMenue
 						spielgeschichte={g}
 						knopf
@@ -166,7 +183,18 @@
 		{#if g.art === 'posten'}
 			<p class="ziel"><strong>Geschafft, wenn:</strong> {g.ziel}</p>
 		{/if}
+		{#if geplant.length}
+			<p class="geplant">
+				<Icon name="calendar-days" groesse={17} />
+				<span
+					>Geplant für {geplant.map((t) => `${t.titel} am ${formatTag(t.start)}`).join(', ')}</span
+				>
+			</p>
+		{/if}
 	</header>
+	{#if leitung}
+		<Einplanen bind:offen={einplanenOffen} art="spielgeschichte" id={g.id} titel={g.titel} />
+	{/if}
 
 	<div class="teile" class:druck={druck === 'regie'}>
 		<div class="spalte links">
@@ -397,6 +425,17 @@
 {/if}
 
 <style>
+	/* Block C: am Handy ist „Einplanen“ nur ein Symbol, damit die Knöpfe in eine Zeile passen. */
+	@media (max-width: 600px) {
+		.kopf-zeile :global(.einplanen) {
+			width: 44px;
+			padding: 0;
+			justify-content: center;
+		}
+		.kopf-zeile :global(.einplanen .knopf-text) {
+			display: none;
+		}
+	}
 	.kopf {
 		--ton: var(--akzent);
 		--ton-flaeche: var(--akzent-hell);
@@ -434,8 +473,26 @@
 	}
 	.werkzeuge {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		align-items: center;
 		gap: var(--abstand-2);
+	}
+	.geplant {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin: var(--abstand-3) 0 0;
+		padding: 4px var(--abstand-3);
+		border-radius: var(--radius-pille);
+		background: var(--erfolg-flaeche);
+		color: var(--text);
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.geplant :global(svg) {
+		flex: none;
+		color: var(--erfolg);
 	}
 	h1 {
 		margin: var(--abstand-3) 0 var(--abstand-1);

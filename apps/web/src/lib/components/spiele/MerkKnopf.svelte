@@ -1,14 +1,22 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { istGemerkt, merkenUmschalten } from '#lib/spiele/merkliste.svelte.ts';
+	import {
+		ideeGemerkt,
+		ideeMerkenUmschalten,
+		istGemerkt,
+		merkenUmschalten,
+		type IdeenArt
+	} from '#lib/spiele/merkliste.svelte.ts';
 
 	/*
-	 * Lesezeichen für ein Spiel (Entwurfsrunde 30.11.): 44 px Klickfläche,
+	 * Lesezeichen für ein Spiel (Entwurfsrunde 30.11.), seit Block C auch für
+	 * Gruppenstunden und Spielgeschichten (`art`): 44 px Klickfläche,
 	 * sichtbar ein runder Knopf. Gemerkt = gelb gefüllt. Liegt über der
 	 * Karten-Klickfläche, darum eigene Ebene.
 	 */
-	let { id, titel }: { id: string; titel: string } = $props();
-	const an = $derived(istGemerkt(id));
+	let { id, titel, art }: { id: string; titel: string; art?: IdeenArt } = $props();
+	const an = $derived(art ? ideeGemerkt(art, id) : istGemerkt(id));
+	const umschalten = () => (art ? ideeMerkenUmschalten(art, id) : merkenUmschalten(id));
 </script>
 
 <button
@@ -17,7 +25,7 @@
 	aria-pressed={an}
 	aria-label="{titel} merken"
 	title={an ? 'Gemerkt' : 'Merken'}
-	onclick={() => merkenUmschalten(id)}
+	onclick={umschalten}
 >
 	<span class="rund"><Icon name="bookmark" groesse={17} /></span>
 </button>

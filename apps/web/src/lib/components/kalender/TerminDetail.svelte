@@ -5,6 +5,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import TerminBearbeiten from '#lib/components/leitung/TerminBearbeiten.svelte';
+	import LastMinute from '#lib/components/gruppenstunden/LastMinute.svelte';
+	import { planbar, programmSetzen, programmVon } from '#lib/demo/wochenplan.svelte.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
@@ -61,6 +63,23 @@
 	const zeitText = $derived(
 		formatUhrzeit(termin.start) + (termin.ende ? `–${formatUhrzeit(termin.ende)}` : '') + ' Uhr'
 	);
+
+	/*
+	 * Block C: Programm aus der Ideenkiste, nur für die Leitung. Offen
+	 * geblieben: Last-Minute-Vorschlag direkt für diesen Termin.
+	 */
+	const programm = $derived(programmVon(termin));
+	const planen = $derived(!vergangen && !abgesagt && planbar(termin));
+	let lastMinuteOffen = $state(false);
+	function programmAbnehmen() {
+		const titel = programm?.titel ?? 'Die Idee';
+		const umkehr = programmSetzen(termin.id, null);
+		if (umkehr) melden(`„${titel}“ ist nicht mehr eingeplant.`, { rueckgaengig: umkehr });
+	}
+	function lastMinute() {
+		offen = false;
+		lastMinuteOffen = true;
+	}
 
 	let bearbeitenOffen = $state(false);
 	function bearbeiten() {
@@ -148,6 +167,35 @@
 				</div>
 			{/if}
 		</dl>
+		{#if programm || planen}
+			<div class="programm" class:offen-noch={!programm}>
+				<Icon name={programm ? 'notebook-pen' : 'circle-alert'} groesse={18} />
+				<div class="programm-text">
+					<span class="programm-titel">Programm</span>
+					{#if programm?.titel}
+						<a
+							href={programm.art === 'gruppenstunde'
+								? resolve('/gruppenstunden/[id]', { id: programm.id })
+								: resolve('/spielgeschichten/[id]', { id: programm.id })}>{programm.titel}</a
+						>
+					{:else if programm}
+						<span>Die Idee ist nicht mehr in der Sammlung.</span>
+					{:else}
+						<span>Noch offen</span>
+					{/if}
+				</div>
+				{#if programm && planen}
+					<button type="button" class="programm-knopf" onclick={programmAbnehmen}>Abnehmen</button>
+				{:else if planen}
+					<span class="programm-wege">
+						<button type="button" class="programm-knopf" onclick={lastMinute}
+							><Icon name="zap" groesse={16} /> Last-Minute</button
+						>
+						<a class="programm-knopf" href={resolve('/gruppenstunden')}>Aus der Sammlung</a>
+					</span>
+				{/if}
+			</div>
+		{/if}
 		{#if termin.aktionId}
 			<a class="aktion-link" href={resolve('/aktionen/[id]', { id: termin.aktionId })}
 				>Zur Aktion mit Anmeldung</a
@@ -180,6 +228,10 @@
 	</div>
 </Bestaetigung>
 
+{#if lastMinuteOffen}
+	<LastMinute bind:offen={lastMinuteOffen} {termin} />
+{/if}
+
 {#if bearbeitenOffen}
 	<TerminBearbeiten
 		bind:offen={bearbeitenOffen}
@@ -204,6 +256,73 @@
 {/if}
 
 <style>
+	.programm {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+		padding: var(--abstand-3);
+		border-radius: var(--radius-mittel);
+		background: var(--erfolg-flaeche);
+		border-left: 4px solid var(--erfolg);
+	}
+	.programm > :global(svg) {
+		color: var(--erfolg);
+		flex: none;
+	}
+	.programm.offen-noch {
+		background: var(--hinweis-flaeche);
+		border-left-color: var(--hinweis);
+	}
+	.programm.offen-noch > :global(svg) {
+		color: var(--hinweis-text);
+	}
+	.programm-text {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 10em;
+	}
+	.programm-titel {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.programm-text a {
+		color: var(--text);
+		font-weight: 700;
+	}
+	.programm-wege {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+	}
+	.programm-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 40px;
+		padding: 0 var(--abstand-3);
+		border: 1.5px solid var(--akzent);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--akzent);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.programm-knopf:hover {
+		background: var(--flaeche-zart);
+	}
+	.programm-knopf:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
 	.detail {
 		display: flex;
 		flex-direction: column;
