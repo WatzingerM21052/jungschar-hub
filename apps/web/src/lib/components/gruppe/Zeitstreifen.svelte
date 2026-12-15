@@ -84,7 +84,6 @@
 		border: 1px solid var(--farbe-linie);
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
-		scrollbar-width: thin;
 		overscroll-behavior-x: contain;
 	}
 	.tage {

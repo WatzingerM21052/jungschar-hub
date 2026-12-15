@@ -311,6 +311,47 @@
 }
 
 /*
+ * Scrollbalken (User 15.12.): überall nur ein schmaler Strich an der Stelle,
+ * wo man gerade ist, ohne Pfeile und ohne Spur. Chrome, Edge, Brave und
+ * Safari über ::-webkit-scrollbar, Firefox über die Standard-Eigenschaften
+ * (nur dort gesetzt: Chrome ignoriert sonst die ::-webkit-Regeln). Einzelne
+ * Flächen färben den Strich über --scroll-daumen (z. B. die Seitenleiste).
+ */
+:root {
+	--scroll-daumen: color-mix(in srgb, var(--text) 24%, transparent);
+	--scroll-daumen-aktiv: color-mix(in srgb, var(--text) 45%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--scroll-daumen) transparent;
+	}
+}
+::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+	background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var(--scroll-daumen) padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+	background-color: var(--scroll-daumen-aktiv);
+}
+::-webkit-scrollbar-button {
+	display: none;
+	width: 0;
+	height: 0;
+}
+
+/*
  * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
  * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
  * Farbtabelle: oben ein heller Seitenhimmel, dazu ein Ton, den die Szenen

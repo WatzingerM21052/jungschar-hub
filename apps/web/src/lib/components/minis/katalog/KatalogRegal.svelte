@@ -105,7 +105,6 @@
 		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-Bereich ihn ab. */
 		padding: 6px 6px var(--abstand-2);
 		max-width: 100%;
-		scrollbar-width: thin;
 	}
 	.reihe {
 		display: flex;

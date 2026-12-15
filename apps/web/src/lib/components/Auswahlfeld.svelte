@@ -455,7 +455,6 @@
 		background: var(--flaeche);
 		color: var(--text);
 		box-shadow: var(--schatten-schwebend);
-		scrollbar-width: thin;
 	}
 	.liste:not(.sichtbar) {
 		display: none;

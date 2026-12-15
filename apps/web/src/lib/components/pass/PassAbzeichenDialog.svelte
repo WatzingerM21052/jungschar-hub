@@ -212,7 +212,6 @@
 			0 30px 80px -20px rgb(0 0 0 / 0.6),
 			0 0 0 1px rgb(255 255 255 / 0.4) inset;
 		animation: auf 0.42s cubic-bezier(0.2, 1.2, 0.4, 1);
-		scrollbar-width: thin;
 	}
 	@keyframes auf {
 		from {
