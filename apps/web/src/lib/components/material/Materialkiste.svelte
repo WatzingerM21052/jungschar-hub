@@ -66,7 +66,7 @@
 	groesse="mittel"
 	icon="inbox"
 	titel="Materialkiste"
-	erklaerung="Was eure Gruppe im Schrank hat. Materiallisten zeigen dann, was da ist und was fehlt."
+	erklaerung="Was ihr im Schrank habt, für eure Gruppe oder gemeinsam für die ganze Pfarre. Materiallisten zeigen dann, was da ist und was fehlt."
 	abbrechen={false}
 	bestaetigenText="Fertig"
 	onbestaetigen={() => {}}
@@ -77,9 +77,9 @@
 		<div class="kiste">
 			{#if gruppen.length > 1}
 				<div class="wahl">
-					<span aria-hidden="true">Gruppe</span>
+					<span aria-hidden="true">Kiste</span>
 					<Klappwahl
-						aria-label="Kiste der Gruppe"
+						aria-label="Welche Kiste"
 						wert={gruppe}
 						optionen={gruppen.map((g) => ({ wert: g.id, text: g.name }))}
 						onwahl={kistenGruppeWaehlen}

@@ -4,6 +4,7 @@
  * keine Kiste und darum auch keine Kennzeichen.
  */
 import { eigeneGruppen } from './auswahl.svelte';
+import { PFARR_KISTE } from './materialkiste';
 import { demo } from './zustand.svelte';
 
 const wahl = $state({ gruppe: null as string | null });
@@ -11,9 +12,13 @@ const wahl = $state({ gruppe: null as string | null });
 /** Gruppen, deren Kiste die angemeldete Leitung sehen kann. */
 export function kistenGruppen(): { id: string; name: string }[] {
 	if (demo.rolle !== 'leitung') return [];
-	return eigeneGruppen()
-		.filter((g) => g.id in demo.materialkiste)
-		.map((g) => ({ id: g.id, name: g.name }));
+	// Eigene Gruppen zuerst, dazu immer die gemeinsame Kiste der Pfarre.
+	return [
+		...eigeneGruppen()
+			.filter((g) => g.id in demo.materialkiste)
+			.map((g) => ({ id: g.id, name: `Gruppe ${g.name}` })),
+		{ id: PFARR_KISTE, name: 'Ganze Pfarre' }
+	];
 }
 
 /** Die Gruppe der gerade geltenden Kiste, `null` für Familien oder ohne Gruppe. */
