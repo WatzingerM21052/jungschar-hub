@@ -364,8 +364,24 @@ const ersteSpielgeschichten: Spielgeschichte[] = [
 	}
 ];
 
+/** Block D: Rituale für Ein- und Ausstieg einiger Geschichten. */
+const RITUALE_START: Record<string, { einstieg?: string; abschluss?: string }> = {
+	'sg-betlehem': { einstieg: 'ri-kerze-an', abschluss: 'ri-segenskreis' },
+	'sg-ostergarten': { abschluss: 'im-ostern' },
+	'sg-ritterburg': { abschluss: 'ri-gruppenruf' },
+	'sg-dschungel': { abschluss: 'ri-blitzlicht' }
+};
+
 export const startSpielgeschichten: Spielgeschichte[] = [
 	...ersteSpielgeschichten,
 	...mehrSpielgeschichten,
 	...vollbuntSpielgeschichten
-];
+].map((g) => {
+	const r = RITUALE_START[g.id];
+	if (!r) return g;
+	return {
+		...g,
+		einstieg: r.einstieg ? { ...g.einstieg, ritual: r.einstieg } : g.einstieg,
+		abschluss: r.abschluss ? { ...g.abschluss, ritual: r.abschluss } : g.abschluss
+	};
+});

@@ -9,6 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Stepper from '#lib/components/Stepper.svelte';
 	import SpieleWahl from './SpieleWahl.svelte';
+	import RitualWahl from '#lib/components/rituale/RitualWahl.svelte';
 	import type { Gruppenstunde } from '#lib/demo/gruppenstunden.ts';
 	import type { Spiel } from '#lib/demo/spiele.ts';
 
@@ -32,6 +33,7 @@
 		name = `Phase ${nummer}`,
 		marke = String(nummer),
 		fest = false,
+		stelle = 'mitte',
 		extra
 	}: {
 		/** Der Schlüssel bleibt beim Aufrufer (Reihenfolge), hier zählt nur der Inhalt. */
@@ -48,6 +50,8 @@
 		marke?: string;
 		/** Ohne Verschieben und Entfernen (Ein- und Ausstieg einer Spielgeschichte). */
 		fest?: boolean;
+		/** Block D: wo die Phase steht, danach richtet sich die Ritual-Auswahl. */
+		stelle?: 'einstieg' | 'abschluss' | 'mitte';
 		/** Weitere Felder unter „Was passiert“ (z. B. Stichworte je Rolle). */
 		extra?: Snippet;
 	} = $props();
@@ -127,6 +131,13 @@
 		{spiele}
 		minuten={Number(phase.minuten) || 0}
 		onminuten={(n) => (phase.minuten = n)}
+	/>
+	<RitualWahl
+		bind:ritual={phase.ritual}
+		{name}
+		{stelle}
+		alterVon={stunde.alterVon}
+		alterBis={stunde.alterBis}
 	/>
 </li>
 

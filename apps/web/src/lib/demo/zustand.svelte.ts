@@ -37,6 +37,8 @@ import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
+import { START_KISTE } from './materialkiste';
+import { startRituale } from './rituale';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
 import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
@@ -241,6 +243,13 @@ function startzustand() {
 		gruppenstunden: structuredClone(startGruppenstunden) as Gruppenstunde[],
 		/** Spielgeschichten und Geländespiele (Block B, 13.12.), von der Leitung pflegbar. */
 		spielgeschichten: structuredClone(startSpielgeschichten) as Spielgeschichte[],
+		/**
+		 * Materialkiste je Gruppe (Block D, 15.12.): Katalog-IDs aus
+		 * `materialkiste.ts` oder eigene Dinge (`eigen:Name`).
+		 */
+		materialkiste: Object.fromEntries(
+			startVerwaltungsgruppen.map((g) => [g.id, [...START_KISTE]])
+		) as Record<string, string[]>,
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */
@@ -1049,7 +1058,9 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 				titel: p.titel.trim(),
 				text: p.text.trim(),
 				minuten: Math.max(0, Math.round(p.minuten) || 0),
-				...(spiele.length ? { spiele } : {})
+				...(spiele.length ? { spiele } : {}),
+				// Block D: nur Rituale, die es in der Bibliothek gibt.
+				...(p.ritual && startRituale.some((r) => r.id === p.ritual) ? { ritual: p.ritual } : {})
 			};
 			return phase;
 		})
@@ -1122,6 +1133,41 @@ export function gruppenstundeLoeschen(id: string): Umkehr | null {
 	demo.gruppenstunden = demo.gruppenstunden.filter((x) => x.id !== id);
 	return () => {
 		demo.gruppenstunden.splice(index, 0, g);
+	};
+}
+
+/**
+ * Materialkiste (Block D): pflegen darf die Leitung der Gruppe mit Recht
+ * „planen“, die Verwaltung jede Gruppe. Familien sehen sie nicht.
+ */
+export function darfKistePflegen(gruppeId: string): boolean {
+	return (
+		demo.rolle === 'leitung' &&
+		gruppeId in demo.materialkiste &&
+		!glRechtFehlt('planen') &&
+		leitungDarfGruppe(gruppeId)
+	);
+}
+
+/** Ding in die Kiste legen (Katalog-ID oder `eigen:Name`). */
+export function kisteHinzufuegen(gruppeId: string, ding: string): boolean {
+	if (!darfKistePflegen(gruppeId) || !ding.trim()) return false;
+	const kiste = demo.materialkiste[gruppeId];
+	const da = kiste.some((d) => d.toLocaleLowerCase('de') === ding.toLocaleLowerCase('de'));
+	if (!da) kiste.push(ding);
+	return !da;
+}
+
+/** Ding aus der Kiste nehmen; die Umkehr legt es an dieselbe Stelle zurück. */
+export function kisteEntfernen(gruppeId: string, ding: string): Umkehr | null {
+	if (!darfKistePflegen(gruppeId)) return null;
+	const kiste = demo.materialkiste[gruppeId];
+	const index = kiste.indexOf(ding);
+	if (index < 0) return null;
+	kiste.splice(index, 1);
+	return () => {
+		const jetzt = demo.materialkiste[gruppeId];
+		if (jetzt && !jetzt.includes(ding)) jetzt.splice(Math.min(index, jetzt.length), 0, ding);
 	};
 }
 

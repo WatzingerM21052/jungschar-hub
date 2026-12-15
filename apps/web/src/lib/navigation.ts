@@ -41,6 +41,7 @@ export const handyNavigation: NavEintrag[] = [
 			'/spiele',
 			'/gruppenstunden',
 			'/spielgeschichten',
+			'/rituale',
 			'/fundbuero',
 			'/galerie',
 			'/archiv',
@@ -189,14 +190,14 @@ const reihenfolge: LeitungsWerkzeug[] = ['gruppe', 'planen', 'minis', 'aktionen'
 /** Entdecken in Menü und PC-Seitenleiste in dieser Reihenfolge (Brief §5.2). */
 const entdeckenEintraege: NavEintrag[] = [
 	{ id: 'galerie', label: 'Galerie', pfad: '/galerie', icon: 'galerie' },
-	// User 13.12.: Spiele, Gruppenstunden und Spielgeschichten unter EINEM Punkt;
+	// User 13.12.: Spiele, Gruppenstunden und Spielgeschichten (seit Block D auch Rituale) unter EINEM Punkt;
 	// auf den drei Seiten wechseln Reiter (`IdeenReiter`) zwischen ihnen.
 	{
 		id: 'ideen',
 		label: 'Ideenkiste',
 		pfad: '/spiele',
 		icon: 'spiele',
-		auch: ['/gruppenstunden', '/spielgeschichten']
+		auch: ['/gruppenstunden', '/spielgeschichten', '/rituale']
 	},
 	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
 	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.

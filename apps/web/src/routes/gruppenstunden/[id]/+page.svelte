@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
@@ -12,6 +13,7 @@
 	import { geplantAn } from '#lib/demo/wochenplan.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
+	import RitualVerweis from '#lib/components/rituale/RitualVerweis.svelte';
 	import {
 		ART_ICON,
 		ART_TEXT,
@@ -160,6 +162,7 @@
 										>{/if}</span
 								></label
 							>
+							<MaterialMarke zeile={m.text} />
 						</li>
 					{/each}
 				</ul>
@@ -187,6 +190,7 @@
 							<div class="phase">
 								<h3>{p.titel || `Phase ${i + 1}`}</h3>
 								{#if p.text}<p>{p.text}</p>{/if}
+								{#if p.ritual}<div class="ritual-platz"><RitualVerweis id={p.ritual} /></div>{/if}
 								{#if p.spiele?.length}
 									<ul class="spiele" aria-label="Spiele für „{p.titel}“">
 										{#each p.spiele as id (id)}
@@ -205,6 +209,14 @@
 {/if}
 
 <style>
+	/* Block D: „haben wir / fehlt“ unter dem Text, bündig mit ihm. */
+	.material li > :global(.marke) {
+		margin: -4px 0 4px calc(20px + var(--abstand-3));
+	}
+	.ritual-platz {
+		margin-top: var(--abstand-2);
+		max-width: 26rem;
+	}
 	/* Block C: am Handy ist „Einplanen“ nur ein Symbol, damit die Knöpfe in eine Zeile passen. */
 	@media (max-width: 600px) {
 		.kopf-zeile :global(.einplanen) {

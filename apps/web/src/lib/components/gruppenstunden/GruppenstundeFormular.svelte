@@ -63,12 +63,19 @@
 	};
 
 	let naechster = 0;
-	const phase = (titel = '', minuten = 15, text = '', spiele: string[] = []): FormPhase => ({
+	const phase = (
+		titel = '',
+		minuten = 15,
+		text = '',
+		spiele: string[] = [],
+		ritual?: string
+	): FormPhase => ({
 		schluessel: naechster++,
 		titel,
 		minuten,
 		text,
-		spiele
+		spiele,
+		ritual
 	});
 	const leer = (): Form => ({
 		titel: '',
@@ -107,7 +114,9 @@
 						material: g.material.join('\n'),
 						achtung: (g.achtung ?? []).join('\n'),
 						varianten: (g.varianten ?? []).join('\n'),
-						phasen: g.phasen.map((p) => phase(p.titel, p.minuten, p.text, [...(p.spiele ?? [])]))
+						phasen: g.phasen.map((p) =>
+							phase(p.titel, p.minuten, p.text, [...(p.spiele ?? [])], p.ritual)
+						)
 					}
 				: leer();
 			weitereOffen = !!(g?.achtung?.length || g?.varianten?.length);
@@ -193,7 +202,8 @@
 					titel: p.titel,
 					minuten: Number(p.minuten) || 0,
 					text: p.text,
-					spiele: [...p.spiele]
+					spiele: [...p.spiele],
+					...(p.ritual ? { ritual: p.ritual } : {})
 				})),
 				dauer: summe
 			},
@@ -352,6 +362,7 @@
 						spiele={demo.spiele}
 						onbewegen={(r) => bewegen(i, r)}
 						onentfernen={() => entfernen(i)}
+						stelle={i === 0 ? 'einstieg' : i === form.phasen.length - 1 ? 'abschluss' : 'mitte'}
 					/>
 				{/each}
 			</ol>

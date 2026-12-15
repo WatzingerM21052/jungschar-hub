@@ -12,12 +12,55 @@
  * beim Bearbeiten, der Datentest verlangt für alle mitgelieferten Ideen null
  * Hinweise.
  */
+import { startRituale, type Ritual } from './rituale';
 import type { Spiel } from './spiele';
 import { startGruppenstunden as ersteIdeen } from './gruppenstundenDaten';
 import { jahrGruppenstunden } from './gruppenstundenJahr';
 
 /** Alle mitgelieferten Ideen: die ersten 24 und der Jahreskreis-Ausbau (13.12.). */
-export const startGruppenstunden: Gruppenstunde[] = [...ersteIdeen, ...jahrGruppenstunden];
+/**
+ * Block D: Rituale für Einstieg (erste Phase) und Abschluss (letzte Phase)
+ * der Startideen. Steht hier gesammelt statt in jeder Datendatei.
+ */
+const RITUALE_START: Record<string, { einstieg?: string; abschluss?: string }> = {
+	'gs-wir-sind-neu': { einstieg: 'ri-namenswelle', abschluss: 'im-start' },
+	'gs-erntedank': { abschluss: 'im-erntedank' },
+	'gs-martin': { abschluss: 'im-martin' },
+	'gs-advent-warten': { abschluss: 'ri-segenskreis' },
+	'gs-advent-1': { einstieg: 'ri-kerze-an', abschluss: 'ri-kerze-aus' },
+	'gs-nikolaus': { abschluss: 'im-nikolaus' },
+	'gs-fasching': { einstieg: 'ri-gruppenruf', abschluss: 'im-fasching' },
+	'gs-fastenzeit': { abschluss: 'im-fastenzeit' },
+	'gs-ostern': { abschluss: 'im-ostern' },
+	'gs-zusammenhalt': { abschluss: 'ri-wollnetz' },
+	'gs-freundschaft': { einstieg: 'ri-wetterbericht' },
+	'gs-kinderrechte': { abschluss: 'ri-blitzlicht' },
+	'gs-ferienbeginn': { abschluss: 'im-schulschluss' },
+	'sp-ruhig': { einstieg: 'ri-stille-minute', abschluss: 'ri-blitzlicht' },
+	'sp-kooperation': { abschluss: 'ri-haendedruck' }
+};
+
+/** Setzt Einstiegs- und Abschlussritual in die erste und letzte Phase. */
+export function mitRitualen<T extends { id: string; phasen: Phase[] }>(
+	ideen: T[],
+	zuordnung: Record<string, { einstieg?: string; abschluss?: string }>
+): T[] {
+	return ideen.map((g) => {
+		const r = zuordnung[g.id];
+		if (!r) return g;
+		const phasen = g.phasen.map((p, i) => {
+			const ritual =
+				i === 0 && r.einstieg ? r.einstieg : i === g.phasen.length - 1 ? r.abschluss : undefined;
+			return ritual ? { ...p, ritual } : p;
+		});
+		return { ...g, phasen };
+	});
+}
+
+export const startGruppenstunden: Gruppenstunde[] = mitRitualen(
+	[...ersteIdeen, ...jahrGruppenstunden],
+	RITUALE_START
+);
 
 export type GruppenstundeArt = 'gruppenstunde' | 'spielestunde' | 'basteln';
 
@@ -108,6 +151,8 @@ export type Phase = {
 	text: string;
 	/** Spiele aus der Spielesammlung für diese Phase, in dieser Reihenfolge. */
 	spiele?: string[];
+	/** Ritual oder Impuls aus `rituale.ts` (Block D), meist im Einstieg oder Abschluss. */
+	ritual?: string;
 };
 
 export type Gruppenstunde = {
@@ -219,7 +264,7 @@ export function spielMinuten(p: Phase, spiele: readonly Spiel[]): number {
 
 export type ListenPunkt = {
 	text: string;
-	/** Titel der Spiele, aus denen der Punkt kommt; leer = von der Stunde selbst. */
+	/** Titel der Spiele (und Rituale), aus denen der Punkt kommt; leer = von der Stunde selbst. */
 	spiele: string[];
 	/** Auch von der Stunde selbst genannt. */
 	eigen: boolean;
@@ -237,9 +282,15 @@ export function verknuepfteSpiele(
 	return ids.map((id) => spiele.find((s) => s.id === id)).filter((s): s is Spiel => !!s);
 }
 
+/** Rituale der Phasen, jedes einmal, in der Reihenfolge des Ablaufs (Block D). */
+export function verknuepfteRituale(g: Pick<Gruppenstunde, 'phasen'>): Ritual[] {
+	const ids = [...new Set(g.phasen.map((p) => p.ritual).filter((id): id is string => !!id))];
+	return ids.map((id) => startRituale.find((r) => r.id === id)).filter((r): r is Ritual => !!r);
+}
+
 function zusammenfuehren(
 	eigene: readonly string[],
-	ausSpielen: { spiel: Spiel; punkte: readonly string[] }[]
+	ausSpielen: { spiel: { titel: string }; punkte: readonly string[] }[]
 ): ListenPunkt[] {
 	const liste: ListenPunkt[] = [];
 	const finde = (t: string) => liste.find((p) => schluessel(p.text) === schluessel(t));
@@ -263,10 +314,10 @@ export function materialListe(
 	g: Pick<Gruppenstunde, 'phasen' | 'material'>,
 	spiele: readonly Spiel[]
 ): ListenPunkt[] {
-	return zusammenfuehren(
-		g.material,
-		verknuepfteSpiele(g, spiele).map((spiel) => ({ spiel, punkte: spiel.material }))
-	);
+	return zusammenfuehren(g.material, [
+		...verknuepfteRituale(g).map((spiel) => ({ spiel, punkte: spiel.material })),
+		...verknuepfteSpiele(g, spiele).map((spiel) => ({ spiel, punkte: spiel.material }))
+	]);
 }
 
 /** „Darauf achten“ der Stunde samt den Hinweisen der Spiele. */

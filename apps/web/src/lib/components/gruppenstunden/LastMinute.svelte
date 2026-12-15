@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -273,7 +274,10 @@
 							><Icon name="list-checks" groesse={16} /> Das braucht ihr</span
 						>
 						<ul aria-labelledby="lm-mat-{uid}">
-							{#each material as m (m.text)}<li>{m.text}</li>{/each}
+							{#each material as m (m.text)}<li>
+									{m.text}
+									<MaterialMarke zeile={m.text} />
+								</li>{/each}
 						</ul>
 					</div>
 				{/if}
