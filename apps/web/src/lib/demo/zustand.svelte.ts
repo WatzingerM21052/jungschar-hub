@@ -1205,6 +1205,13 @@ export function spielgeschichteSpeichern(daten: SpielgeschichteDaten, id?: strin
 		else delete sauber[k];
 	}
 	if (!sauber.abends) delete sauber.abends;
+	// Block D: Rituale nur, wenn es sie in der Bibliothek gibt.
+	for (const k of [
+		sauber.einstieg,
+		sauber.abschluss,
+		...(sauber.art === 'reise' ? sauber.kapitel : [])
+	])
+		if (k.ritual && !startRituale.some((r) => r.id === k.ritual)) delete k.ritual;
 	sauber.dauer = sollDauer({ ...sauber, id: '' } as Spielgeschichte);
 	if (id) {
 		const index = demo.spielgeschichten.findIndex((x) => x.id === id);

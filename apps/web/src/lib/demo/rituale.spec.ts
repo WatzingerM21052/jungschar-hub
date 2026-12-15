@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANLAESSE, materialListe, startGruppenstunden } from './gruppenstunden';
 import { filterRituale, passtAn, ritualePruefen, startRituale } from './rituale';
 import { spiele } from './spiele';
-import { startSpielgeschichten, stationen } from './spielgeschichten';
+import { alsStunde, startSpielgeschichten, stationen } from './spielgeschichten';
 
 /* Rituale und Impulse (Block D, 15.12.). */
 describe('Rituale', () => {
@@ -41,6 +41,13 @@ describe('Rituale', () => {
 		expect(materialListe(g, spiele)).toEqual([
 			{ text: 'Ein Wollknäuel', spiele: ['Wollnetz'], eigen: false }
 		]);
+	});
+
+	it('auch Spielgeschichten bringen das Material ihrer Rituale mit', () => {
+		const g = startSpielgeschichten.find((x) => x.id === 'sg-betlehem')!;
+		expect(materialListe(alsStunde(g), spiele)).toContainEqual(
+			expect.objectContaining({ text: 'Ein Tuch für die Mitte', spiele: ['Kerze in der Mitte'] })
+		);
 	});
 
 	it('filtert nach Suche, Stelle, Art und Alter', () => {
