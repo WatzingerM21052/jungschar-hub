@@ -43,8 +43,27 @@ const dateien = [...immutable, ...assets]
 const nachladen = new Set(dateien.filter(istThemeWelt));
 const paket = new Set([...dateien.filter((d) => !nachladen.has(d)), HUELLE]);
 
+/*
+ * Einmaliger Umstieg (E2b, 19.12.): Service Worker vor E2b lieferten Seiten
+ * aus dem Speicher und hielten so die alte App fest (Neulade-Schleife auf
+ * neuen Seiten). Ist noch keiner mit „Netz zuerst“ da (Marke fehlt), übernimmt
+ * dieser sofort statt auf „Aktualisieren“ zu warten. Danach gilt wieder der
+ * gewohnte Ablauf (E-P9e2-3). Die Marke heißt nicht „hub-…“, damit `activate`
+ * sie nicht mit den alten Speichern löscht.
+ */
+const MARKE_NETZ_ZUERST = 'jh-netz-zuerst';
+
 self.addEventListener('install', (ereignis) => {
-	ereignis.waitUntil(caches.open(SPEICHER).then((speicher) => speicher.addAll([...paket])));
+	ereignis.waitUntil(
+		(async () => {
+			const speicher = await caches.open(SPEICHER);
+			await speicher.addAll([...paket]);
+			if (!(await caches.has(MARKE_NETZ_ZUERST))) {
+				await caches.open(MARKE_NETZ_ZUERST);
+				await self.skipWaiting();
+			}
+		})()
+	);
 });
 
 self.addEventListener('activate', (ereignis) => {

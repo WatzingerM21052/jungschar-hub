@@ -23,7 +23,7 @@ async function pdfjsLaden(): Promise<{ pdfjs: PdfJs; worker: string }> {
 		return { pdfjs, worker: worker.default };
 	}
 	// `asset` setzt die Basis davor (GitHub Pages: /jungschar-hub).
-	const ordner = asset(`/_app/pdfjs/${__PDFJS_VERSION__}` as '/');
+	const ordner = asset(`/_app/pdfjs/${__PDFJS_VERSION__}` as Parameters<typeof asset>[0]);
 	const pdfjs = (await import(/* @vite-ignore */ `${ordner}/pdf.min.mjs`)) as PdfJs;
 	return { pdfjs, worker: `${ordner}/pdf.worker.min.mjs` };
 }

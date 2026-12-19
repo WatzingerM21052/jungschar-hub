@@ -53,7 +53,10 @@ describe('Block E2b: Rezeptsammlung', () => {
 
 	it('Archiv: Rezept verschwindet aus der Liste, Rückgängig holt es zurück', async () => {
 		render(Seite);
-		await page.getByRole('button', { name: /Würstel/ }).first().click();
+		await page
+			.getByRole('button', { name: /Würstel/ })
+			.first()
+			.click();
 		await page.getByRole('button', { name: 'Ins Archiv' }).click();
 		await expect.poll(() => r('wuerstel')?.archiviert).toBe(true);
 		await expect.poll(() => namen().some((n) => /Würstel/.test(n!))).toBe(false);

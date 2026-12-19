@@ -184,12 +184,8 @@
 				hilfe="Titel, Zutaten mit Mengen und die Zubereitung. Der Quelltext einer Rezeptseite geht auch."
 			>
 				{#snippet children(a)}
-					<textarea
-						{...a}
-						rows="10"
-						maxlength={TEXT_MAX}
-						placeholder={BEISPIEL}
-						bind:value={text}></textarea>
+					<textarea {...a} rows="10" maxlength={TEXT_MAX} placeholder={BEISPIEL} bind:value={text}
+					></textarea>
 				{/snippet}
 			</Feld>
 		{/if}
