@@ -94,9 +94,9 @@ export const BAUSTEIN_ARTEN: Record<BausteinArt, BausteinInfo> = {
 		nurMitAktion: true
 	},
 	foto: {
-		name: 'Foto-Einwilligung',
+		name: 'Foto-Zustimmung',
 		icon: 'camera',
-		hilfe: 'In der App ein Link zu den Einwilligungen, auf Papier zum Ankreuzen'
+		hilfe: 'Eine Zustimmung mit Unterschrift, auf Papier zum Ankreuzen'
 	},
 	gruss: { name: 'Gruß', icon: 'pen-line', hilfe: 'Schlusssatz und Unterschrift der Leitung' }
 };
@@ -170,7 +170,7 @@ export const VORLAGEN: Record<BriefVorlageId, VorlageInfo> = {
 		bezug: 'aktion'
 	},
 	foto: {
-		name: 'Foto-Einwilligung',
+		name: 'Foto-Zustimmung',
 		zweck: 'Erklären, wofür ihr Fotos verwendet, und um Zustimmung bitten',
 		icon: 'camera',
 		bezug: 'keiner'

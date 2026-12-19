@@ -83,7 +83,7 @@
 			case 'rueckmeldung':
 				return ohneZeichen(b.frage) || 'Noch kein Satz';
 			case 'foto':
-				return 'Alle Punkte der Foto-Einwilligung zum Ankreuzen';
+				return 'Eine Zustimmung mit Unterschrift, Anmerkung möglich';
 		}
 	});
 
@@ -306,8 +306,8 @@
 				<p class="quelle">
 					<Icon name="camera" groesse={16} />
 					<span
-						>Auf Papier alle Punkte zum Ankreuzen mit Unterschrift; in der App ein Link zu den
-						Foto-Einwilligungen im Hub.</span
+						>Auf Papier: eine Zustimmung zum Ankreuzen, Platz für eine Anmerkung und die
+						Unterschrift. In der App: ein Link zur Foto-Zustimmung im Hub.</span
 					>
 				</p>
 			{/if}

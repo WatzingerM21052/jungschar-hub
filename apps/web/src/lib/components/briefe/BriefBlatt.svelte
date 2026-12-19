@@ -4,7 +4,7 @@
 
 	- `vorschau`: offene Platzhalter gelb markiert, Bausteine anklickbar
 	  (`onwahl`), dezente Linie dort, wo im Druck eine neue Seite beginnt.
-	- `lesen`: Eltern in der App; Anmeldung und Foto-Einwilligung kommen als
+	- `lesen`: Eltern in der App; Anmeldung und Foto-Zustimmung kommen als
 	  Snippets (Knopf bzw. Link) statt als Abschnitt zum Ausfüllen.
 	- `druck`: schwarz auf weiß, Abschnitte zum Abtrennen und Ankreuzen.
 
@@ -32,7 +32,7 @@
 	} from '../../elternbriefe/platzhalter';
 	import { satz, zeile, type Zeile } from '../../elternbriefe/satz';
 	import { termineImZeitraum } from '../../elternbriefe/termine';
-	import { FOTO_HINWEIS_GALERIE, FOTO_PUNKTE } from '../../verwaltung/fotos';
+	import { FOTO_ZUSTIMMUNG as FZ } from '../../verwaltung/fotoZustimmung';
 
 	let {
 		brief,
@@ -51,7 +51,7 @@
 		onwahl?: (k: string) => void;
 		/** Nur `lesen`: Knopf zur Anmeldung; bekommt die gefüllte Frage. */
 		rueckmeldung?: Snippet<[string]>;
-		/** Nur `lesen`: Link zu den Foto-Einwilligungen. */
+		/** Nur `lesen`: Link zur Foto-Zustimmung. */
 		foto?: Snippet;
 	} = $props();
 
@@ -278,23 +278,27 @@
 		{:else}
 			<div class="abschnitt">
 				{@render schnitt()}
-				<h3>Einwilligung für Fotos</h3>
-				<p class="klein">
-					Bitte kreuzt an, was für euer Kind passt. Ihr könnt jede Zustimmung jederzeit im
-					Jungschar-Hub ändern oder widerrufen.
-				</p>
-				<ul class="wahl">
-					{#each FOTO_PUNKTE as p (p.punkt)}
-						<li><span class="kaestchen" aria-hidden="true"></span>{p.text}</li>
-					{/each}
+				<h3>Zustimmung: {FZ.titel}</h3>
+				<p class="klein">{FZ.einleitung}</p>
+				<ul class="punkte klein">
+					{#each FZ.umfang as u (u)}<li>{u}</li>{/each}
 				</ul>
-				<p class="klein leise">{FOTO_HINWEIS_GALERIE}</p>
+				<p class="klein leise">{FZ.versprechen.join(' ')}</p>
+				<ul class="wahl">
+					<li>
+						<span class="kaestchen" aria-hidden="true"></span><strong>{FZ.zustimmung}</strong>
+					</li>
+				</ul>
+				<div class="felder">
+					{@render feld(FZ.anmerkung, true)}
+				</div>
 				<div class="felder">
 					{@render feld('Name des Kindes', true)}
 					{@render feld('Datum')}
 				</div>
 				<div class="felder">
 					{@render feld('Unterschrift eines Elternteils', true)}
+					{@render feld('Unterschrift des Kindes (ab 14)', true)}
 				</div>
 			</div>
 		{/if}

@@ -7,7 +7,7 @@ import { aktionen } from '../../demo/aktionen';
 import { briefAusVorlage } from '../../elternbriefe/vorlagen';
 import type { BriefKontext } from '../../elternbriefe/platzhalter';
 import type { Bezug, BriefVorlageId } from '../../elternbriefe/modell';
-import { FOTO_PUNKTE } from '../../verwaltung/fotos';
+import { FOTO_ZUSTIMMUNG } from '../../verwaltung/fotoZustimmung';
 
 /* Block F1: ein Blatt für Vorschau, Lesen und Druck. */
 const lager = aktionen.find((a) => a.id === 'lager-2027')!;
@@ -90,15 +90,19 @@ describe('BriefBlatt', () => {
 		expect(container.querySelector('.waehlen')).toBeNull();
 	});
 
-	it('Foto-Einwilligung im Druck: alle Punkte zum Ankreuzen', async () => {
+	it('Foto-Zustimmung im Druck: ein Kästchen, Anmerkung, zwei Unterschriften', async () => {
 		const { container } = await render(BriefBlatt, {
 			brief: brief('foto', { art: 'keiner' }),
 			kontext,
 			modus: 'druck'
 		});
 		const foto = container.querySelector('.art-foto')!;
-		for (const p of FOTO_PUNKTE) expect(foto.textContent).toContain(p.text);
-		expect(foto.querySelectorAll('.kaestchen').length).toBe(FOTO_PUNKTE.length);
+		expect(foto.querySelectorAll('.kaestchen').length).toBe(1);
+		expect(foto.textContent).toContain(FOTO_ZUSTIMMUNG.zustimmung);
+		for (const u of FOTO_ZUSTIMMUNG.umfang) expect(foto.textContent).toContain(u);
+		expect(foto.textContent).toContain('Anmerkung');
+		expect(foto.textContent).toContain('Unterschrift des Kindes');
+		expect(foto.textContent).not.toMatch(/verzicht/i);
 	});
 
 	it('Jahresbrief: Team und Termine aus dem Zeitraum', async () => {

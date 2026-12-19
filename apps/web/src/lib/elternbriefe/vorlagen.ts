@@ -184,11 +184,11 @@ function entwurf(v: BriefVorlageId, mitAktion: boolean, heute: string): Entwurf 
 				bausteine: [
 					text(
 						anrede(
-							'bei unseren Gruppenstunden, Aktionen und im Lager entstehen viele schöne Fotos. Damit wir sie verantwortungsvoll verwenden, fragen wir euch vorher um eure Zustimmung.'
+							'bei unseren Gruppenstunden, Aktionen und im Lager entstehen viele schöne Fotos. Damit wir sie verantwortungsvoll verwenden, fragen wir euch einmal um eure Zustimmung: ein Kreuz, eine Unterschrift, fertig.'
 						)
 					),
 					text(
-						'**Was wir mit Fotos machen**\n- Wir zeigen Fotos nur dort, wo ihr zugestimmt habt.\n- Jede Zustimmung könnt ihr jederzeit im Hub ändern oder widerrufen.\n- Auf Wunsch löschen wir Fotos eures Kindes.'
+						'**Gut zu wissen**\n- Möchtet ihr etwas nicht, schreibt es einfach dazu. Wir halten uns daran.\n- Ihr könnt die Zustimmung jederzeit im Hub oder bei uns widerrufen.\n- Auf Wunsch löschen wir Fotos eures Kindes.'
 					),
 					{ art: 'foto' },
 					gruss('Danke für euer Vertrauen!')
