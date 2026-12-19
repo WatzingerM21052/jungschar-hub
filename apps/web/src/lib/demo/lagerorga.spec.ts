@@ -95,8 +95,8 @@ describe('Hinweise und Alternativen', () => {
 		const h = essensHinweise(o, p, k).map((x) => `${x.schluessel.split('|')[1]}: ${x.text}`);
 		// Bolognese: Gluten auch in der Alternative; Milch nicht. Grillabend: nicht vegetarisch.
 		expect(h).toEqual([
-			'mittag: „Spaghetti Bolognese“ enthält Gluten: 2 Kinder brauchen eine Alternative ohne.',
-			'abendessen: „Grillabend mit Kartoffelsalat“ ist nicht vegetarisch: 4 Kinder essen vegetarisch, Alternative einplanen.'
+			'mittag: „Spaghetti Bolognese“ braucht eine Alternative: ohne Gluten (2).',
+			'abendessen: „Grillabend mit Kartoffelsalat“ braucht eine Alternative: vegetarisch (4).'
 		]);
 		expect(essensHinweise(o, p, keine)).toEqual([]);
 	});

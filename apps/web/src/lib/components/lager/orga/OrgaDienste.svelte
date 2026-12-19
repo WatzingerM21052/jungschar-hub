@@ -107,28 +107,41 @@
 				<span class="chip akzent">{g.name} {zaehlung[g.id] ?? 0}×</span>
 			{/each}
 		</div>
-		<ol class="tage">
+		<div class="tag-zeile kopf" aria-hidden="true">
+			<span></span>
+			<div class="zellen" style:--spalten={orga.kinderdienste.length}>
+				{#each orga.kinderdienste as d (d.id)}
+					<span class="dienst"><Icon name={d.icon} groesse={14} /> {d.name}</span>
+				{/each}
+			</div>
+		</div>
+		<ol class="tage kinder mit-kopf">
 			{#each tage as t, ti (t.datum)}
 				<li class="tag-zeile">
 					<span class="tag-name">{tagKurz(t.datum)}</span>
-					<div class="zellen">
+					<div class="zellen" style:--spalten={orga.kinderdienste.length}>
 						{#each orga.kinderdienste as d (d.id)}
 							{@const s = dienstSchluessel(ti, d.id)}
 							{@const getauscht = s in orga.kinderTausch}
 							<div class={['zelle', { getauscht }]}>
-								<span class="dienst"><Icon name={d.icon} groesse={14} /> {d.name}</span>
+								<span class="dienst"
+									><Icon name={d.icon} groesse={14} />
+									{d.name}{#if getauscht}<span class="getauscht-marke" title="Von Hand getauscht"
+											><Icon name="arrow-left-right" groesse={12} /></span
+										>{/if}</span
+								>
 								{#if darf}
 									<Klappwahl
-										aria-label="{tagKurz(t.datum)}, {d.name}: {gruppeName(kinderPlan[s])}"
-										wert={getauscht ? kinderPlan[s] : ''}
+										art="feld"
+										aria-label="{tagKurz(t.datum)}, {d.name}: {gruppeName(kinderPlan[s])}{getauscht
+											? ' (getauscht)'
+											: ''}"
+										wert={getauscht ? kinderPlan[s] : 'reihum'}
+										platzhalter={gruppeName(kinderPlan[s])}
 										optionen={[
-											{
-												wert: '',
-												text: getauscht ? 'Wieder reihum' : `${gruppeName(kinderPlan[s])} (reihum)`
-											},
-											...orga.kleingruppen.map((g) => ({ wert: g.id, text: g.name }))
+											...orga.kleingruppen.map((g) => ({ wert: g.id, text: g.name })),
+											...(getauscht ? [{ wert: '', text: 'Wieder reihum' }] : [])
 										]}
-										an={getauscht}
 										onwahl={(w) => tauschen(s, w)}
 									/>
 								{:else}
@@ -231,11 +244,19 @@
 			{/each}
 		</ul>
 	{/if}
-	<ol class="tage">
+	<div class="tag-zeile kopf" aria-hidden="true">
+		<span></span>
+		<div class="zellen" style:--spalten={orga.leitungsdienste.length}>
+			{#each orga.leitungsdienste as d (d.id)}
+				<span class="dienst"><Icon name={d.icon} groesse={14} /> {d.name}</span>
+			{/each}
+		</div>
+	</div>
+	<ol class="tage mit-kopf">
 		{#each tage as t, ti (t.datum)}
 			<li class="tag-zeile">
 				<span class="tag-name">{tagKurz(t.datum)}</span>
-				<div class="zellen">
+				<div class="zellen" style:--spalten={orga.leitungsdienste.length}>
 					{#each orga.leitungsdienste as d (d.id)}
 						{@const leute = orga.leitungEinteilung[dienstSchluessel(ti, d.id)] ?? []}
 						{@const warnt = hinweise.some((h) => h.tag === ti && h.dienst === d.id)}
@@ -274,7 +295,9 @@
 					<span class="d" style:width="{(b.dienste / lastMax) * 100}%"></span>
 					<span class="p" style:width="{(b.bloecke / lastMax) * 100}%"></span>
 				</span>
-				<span class="leise">{b.dienste} Dienste · {b.bloecke} Programm</span>
+				<span class="leise"
+					>{b.dienste} {b.dienste === 1 ? 'Dienst' : 'Dienste'} · {b.bloecke} Programm</span
+				>
 			</li>
 		{/each}
 	</ul>
@@ -342,8 +365,17 @@
 	}
 	.zellen {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		grid-template-columns: repeat(var(--spalten, 4), minmax(0, 1fr));
 		gap: 6px;
+	}
+	.getauscht-marke {
+		display: inline-grid;
+		margin-left: 2px;
+		color: var(--akzent);
+	}
+	.zelle :global(.klapp.feld) {
+		width: 100%;
+		min-height: 36px;
 	}
 	.zelle {
 		display: flex;
@@ -360,6 +392,7 @@
 	}
 	.zelle.getauscht {
 		border-color: var(--akzent);
+		background: color-mix(in srgb, var(--akzent) 6%, var(--flaeche));
 	}
 	button.zelle {
 		cursor: pointer;
@@ -449,6 +482,42 @@
 	}
 	.last-balken .p {
 		background: color-mix(in srgb, var(--akzent) 45%, var(--flaeche));
+	}
+	.kopf {
+		padding: 0 0 2px;
+	}
+	.kinder .zelle {
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+	.kinder .zelle.getauscht :global(.klapp.feld) {
+		border-color: var(--akzent);
+		background: color-mix(in srgb, var(--akzent) 8%, var(--flaeche));
+	}
+	.mit-kopf .tag-zeile {
+		padding: 4px 0;
+		align-items: center;
+	}
+	.mit-kopf .tag-name {
+		padding-top: 0;
+	}
+	@media (min-width: 600px) {
+		.mit-kopf .zelle > .dienst {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	@media (max-width: 599px) {
+		.kopf {
+			display: none;
+		}
+		.kinder .getauscht-marke {
+			display: inline-grid;
+		}
 	}
 	@media (max-width: 599px) {
 		.tag-zeile {

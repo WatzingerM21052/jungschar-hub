@@ -41,7 +41,7 @@ describe('Block E2: Lager-Organisation', () => {
 		await zeigen();
 		await expect.element(page.getByText(/Portionen je Mahlzeit/)).toBeVisible();
 		await expect.element(page.getByText(/\d+ vegetarisch/).first()).toBeVisible();
-		await expect.element(page.getByRole('list', { name: 'Hinweise zum Essen' })).toBeVisible();
+		await expect.element(page.getByText(/Gerichte brauchen eine Alternative/)).toBeVisible();
 		const offen = page.getByRole('button', { name: /Mittagessen: noch offen/ }).first();
 		await offen.click();
 		await page.getByRole('combobox', { name: 'Gericht' }).click();

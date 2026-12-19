@@ -7,6 +7,7 @@
 		allergenText,
 		alternativBedarf,
 		essensHinweise,
+		essensHinweiseJeGericht,
 		gerichtVon,
 		mahlzeiten,
 		verwaistesEssen,
@@ -45,6 +46,7 @@
 	const personen = $derived(kinder + orga.leitung);
 	const liste = $derived(plan ? mahlzeiten(plan) : []);
 	const hinweise = $derived(plan ? essensHinweise(orga, plan, kueche) : []);
+	const jeGericht = $derived(essensHinweiseJeGericht(orga, hinweise));
 	const verwaist = $derived(plan ? verwaistesEssen(orga, plan) : []);
 	const tage = $derived(
 		(plan?.tage ?? []).map((t, i) => ({ t, i, essen: liste.filter((m) => m.tag === i) }))
@@ -140,15 +142,26 @@
 	titel="Essensplan"
 	icon="utensils"
 	info={plan
-		? `${geplant} von ${liste.length} Mahlzeiten geplant. Die Mahlzeiten kommen aus dem Tagesablauf im Lagerprogramm.`
+		? `${geplant} von ${liste.length} Mahlzeiten geplant, aus dem Tagesablauf des Lagerprogramms.`
 		: 'Zuerst im Lagerprogramm den Tagesablauf anlegen: Daraus kommen die Mahlzeiten.'}
 >
 	{#if hinweise.length}
-		<ul class="hinweise" aria-label="Hinweise zum Essen">
-			{#each hinweise as h, i (i)}
-				<li><Icon name="triangle-alert" groesse={16} /><span>{h.text}</span></li>
-			{/each}
-		</ul>
+		<details class="essen-hinweise">
+			<summary>
+				<Icon name="triangle-alert" groesse={18} />
+				{jeGericht.length}
+				{jeGericht.length === 1 ? 'Gericht braucht' : 'Gerichte brauchen'} eine Alternative
+				<Icon name="chevron-down" groesse={16} />
+			</summary>
+			<ul class="hinweise" aria-label="Hinweise zum Essen">
+				{#each jeGericht as h, i (i)}
+					<li>
+						<Icon name="triangle-alert" groesse={16} />
+						<span><b>{h.name}</b>{h.mal > 1 ? ` (${h.mal}×)` : ''}: {h.bedarf.join(', ')}</span>
+					</li>
+				{/each}
+			</ul>
+		</details>
 	{/if}
 	{#each tage as { t, i, essen } (t.datum)}
 		<h3 class="tag">
@@ -463,5 +476,34 @@
 	.etikett {
 		font-size: 14px;
 		font-weight: 700;
+	}
+	.essen-hinweise {
+		margin-bottom: var(--abstand-3);
+		border: 1.5px solid var(--warnung-rand);
+		border-radius: var(--radius-mittel);
+		background: var(--warnung-flaeche);
+	}
+	.essen-hinweise summary {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		color: var(--warnung-dunkel);
+		font-weight: 700;
+		cursor: pointer;
+		list-style: none;
+	}
+	.essen-hinweise summary::-webkit-details-marker {
+		display: none;
+	}
+	.essen-hinweise[open] summary :global(svg:last-child) {
+		rotate: 180deg;
+	}
+	.essen-hinweise :global(.hinweise) {
+		margin: 0;
+		border: 0;
+		border-top: 1px solid var(--warnung-rand);
+		border-radius: 0 0 var(--radius-mittel) var(--radius-mittel);
 	}
 </style>

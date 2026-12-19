@@ -235,6 +235,7 @@
 						type="button"
 						class="icon-knopf"
 						aria-label="Stornieren: Beleg {b.nr}"
+						title="Stornieren"
 						onclick={() => {
 							storno = b;
 							stornoOffen = true;
@@ -419,6 +420,9 @@
 	}
 	.b-balken.drueber span {
 		background: var(--warnung-dunkel);
+	}
+	.b-zahl .leise {
+		margin-left: 4px;
 	}
 	.b-zahl {
 		font-variant-numeric: tabular-nums;

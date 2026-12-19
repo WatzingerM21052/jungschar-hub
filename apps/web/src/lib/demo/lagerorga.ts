@@ -98,7 +98,14 @@ export function alternativBedarf(haupt: Gericht, k: KuecheZahlen, personen: numb
 	return Math.min(personen, veg + allergie);
 }
 
-export type EssensHinweis = { schluessel: string; text: string };
+/** Eine geplante Mahlzeit, für die laut Küchenübersicht eine passende Alternative fehlt. */
+export type EssensHinweis = {
+	schluessel: string;
+	gericht: string;
+	/** Was die Alternative braucht, z. B. „ohne Gluten (2)“, „vegetarisch (4)“. */
+	bedarf: string[];
+	text: string;
+};
 
 export function essensHinweise(orga: Lagerorga, plan: Lagerplan, k: KuecheZahlen): EssensHinweis[] {
 	const liste: EssensHinweis[] = [];
@@ -107,23 +114,40 @@ export function essensHinweise(orga: Lagerorga, plan: Lagerplan, k: KuecheZahlen
 		const haupt = gerichtVon(orga, e?.gericht);
 		if (!haupt) continue;
 		const alt = gerichtVon(orga, e?.alternative);
-		for (const a of haupt.allergene) {
-			const n = k.allergene[a] ?? 0;
-			if (n > 0 && (!alt || alt.allergene.includes(a)))
-				liste.push({
-					schluessel: m.schluessel,
-					text: `„${haupt.name}“ enthält ${allergenText(a)}: ${n} ${n === 1 ? 'Kind braucht' : 'Kinder brauchen'} eine Alternative ohne.`
-				});
-		}
+		const bedarf: string[] = [];
 		const veg = haupt.vegan ? 0 : haupt.vegetarisch ? k.vegan : k.vegetarisch + k.vegan;
 		const altPasst = alt && (haupt.vegetarisch && !haupt.vegan ? alt.vegan : alt.vegetarisch);
 		if (veg > 0 && !altPasst)
+			bedarf.push(`${haupt.vegetarisch ? 'vegan' : 'vegetarisch'} (${veg})`);
+		for (const a of haupt.allergene) {
+			const n = k.allergene[a] ?? 0;
+			if (n > 0 && (!alt || alt.allergene.includes(a)))
+				bedarf.push(`ohne ${allergenText(a)} (${n})`);
+		}
+		if (bedarf.length)
 			liste.push({
 				schluessel: m.schluessel,
-				text: `„${haupt.name}“ ist nicht ${haupt.vegetarisch ? 'vegan' : 'vegetarisch'}: ${veg} ${veg === 1 ? 'Kind isst' : 'Kinder essen'} ${haupt.vegetarisch ? 'vegan' : 'vegetarisch'}, Alternative einplanen.`
+				gericht: haupt.id,
+				bedarf,
+				text: `„${haupt.name}“ braucht eine Alternative: ${bedarf.join(', ')}.`
 			});
 	}
 	return liste;
+}
+
+/** Hinweise je Gericht zusammengefasst (gleicher Bedarf), für eine kurze Liste. */
+export function essensHinweiseJeGericht(
+	orga: Lagerorga,
+	hinweise: EssensHinweis[]
+): { name: string; mal: number; bedarf: string[] }[] {
+	const m = new Map<string, { name: string; mal: number; bedarf: string[] }>();
+	for (const h of hinweise) {
+		const key = `${h.gericht}|${h.bedarf.join(',')}`;
+		const g = m.get(key);
+		if (g) g.mal++;
+		else m.set(key, { name: gerichtVon(orga, h.gericht)?.name ?? '', mal: 1, bedarf: h.bedarf });
+	}
+	return [...m.values()];
 }
 
 const ALLERGEN_KURZ: Partial<Record<AllergenId, string>> = {
