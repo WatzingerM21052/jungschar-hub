@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ABTEILUNGEN,
-	START_GERICHTE,
 	alternativBedarf,
 	belastung,
 	centAus,
@@ -24,13 +23,15 @@ import {
 	type KuecheZahlen,
 	type Lagerorga
 } from './lagerorga';
+import { START_REZEPTE } from './rezepte';
 import { STANDARD_ABLAUF, leererTag, startLagerplaene, type Lagerplan } from './lagerplan';
 
 /* Lager-Organisation (Block E2, 19.12.): Essen, Einkauf, To-dos, Dienste, Kassa. */
 const orga = (): Lagerorga => structuredClone(startLagerorga['lager-2027']);
 const plan = (): Lagerplan => structuredClone(startLagerplaene['lager-2027']);
 const keine: KuecheZahlen = { allergene: {}, vegetarisch: 0, vegan: 0 };
-const gericht = (id: string) => START_GERICHTE.find((g) => g.id === id)!;
+const R = START_REZEPTE;
+const gericht = (id: string) => R.find((g) => g.id === id)!;
 
 function einTag(): Lagerplan {
 	return {
@@ -92,13 +93,13 @@ describe('Hinweise und Alternativen', () => {
 			'2027-07-12|mittag': { gericht: 'bolognese', alternative: 'tomatensosse' },
 			'2027-07-12|abendessen': { gericht: 'grillabend' }
 		};
-		const h = essensHinweise(o, p, k).map((x) => `${x.schluessel.split('|')[1]}: ${x.text}`);
+		const h = essensHinweise(o, R, p, k).map((x) => `${x.schluessel.split('|')[1]}: ${x.text}`);
 		// Bolognese: Gluten auch in der Alternative; Milch nicht. Grillabend: nicht vegetarisch.
 		expect(h).toEqual([
 			'mittag: „Spaghetti Bolognese“ braucht eine Alternative: ohne Gluten (2).',
 			'abendessen: „Grillabend mit Kartoffelsalat“ braucht eine Alternative: vegetarisch (4).'
 		]);
-		expect(essensHinweise(o, p, keine)).toEqual([]);
+		expect(essensHinweise(o, R, p, keine)).toEqual([]);
 	});
 });
 
@@ -112,7 +113,7 @@ describe('Einkaufsliste', () => {
 			'2027-07-13|abendessen': { gericht: 'tomatensosse' }
 		};
 		const k: KuecheZahlen = { allergene: {}, vegetarisch: 2, vegan: 0 };
-		const liste = einkaufsliste(o, p, k, 20);
+		const liste = einkaufsliste(o, R, p, k, 20);
 		const spaghetti = liste.find((z) => z.name === 'Spaghetti')!;
 		// 18 × 100 + 2 × 100 + 20 × 100
 		expect(spaghetti.menge).toBe(4000);
@@ -123,7 +124,9 @@ describe('Einkaufsliste', () => {
 		const rang = liste.map((z) => (ABTEILUNGEN as readonly string[]).indexOf(z.abteilung));
 		expect(rang).toEqual([...rang].sort((x, y) => x - y));
 		// Nur der zweite Tag.
-		expect(einkaufsliste(o, p, k, 20, 1, 1).find((z) => z.name === 'Spaghetti')!.menge).toBe(2000);
+		expect(einkaufsliste(o, R, p, k, 20, 1, 1).find((z) => z.name === 'Spaghetti')!.menge).toBe(
+			2000
+		);
 	});
 
 	it('gleicher Name in anderer Schreibweise wird zusammengefasst, andere Einheit nicht', () => {
@@ -139,12 +142,14 @@ describe('Einkaufsliste', () => {
 				{ name: 'Spaghetti', menge: 1, einheit: 'Stk', abteilung: 'Trockenware' }
 			]
 		};
-		o.gerichte.push(eigen);
+		const rezepte = [...R, eigen];
 		o.essen = {
 			'2027-07-12|mittag': { gericht: 'tomatensosse' },
 			'2027-07-12|abendessen': { gericht: 'x' }
 		};
-		const s = einkaufsliste(o, einTag(), keine, 10).filter((z) => /spaghetti/i.test(z.name));
+		const s = einkaufsliste(o, rezepte, einTag(), keine, 10).filter((z) =>
+			/spaghetti/i.test(z.name)
+		);
 		expect(s.map((z) => [z.menge, z.einheit])).toEqual([
 			[1500, 'g'],
 			[10, 'Stk']

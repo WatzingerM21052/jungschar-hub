@@ -11,13 +11,13 @@
 		gerichtVon,
 		mahlzeiten,
 		verwaistesEssen,
-		type Gericht,
 		type Lagerorga
 	} from '#lib/demo/lagerorga.ts';
+	import { resolve } from '$app/paths';
+	import RezeptBearbeiten from '#lib/components/rezepte/RezeptBearbeiten.svelte';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		essenSetzen,
-		gerichtLoeschen,
-		gerichtVerwendet,
 		kinderZahl,
 		kuecheZahlen,
 		leitungSetzen
@@ -25,13 +25,13 @@
 	import type { Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { formatDatumLang } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import GerichtBearbeiten from './GerichtBearbeiten.svelte';
 	import OrgaKarte from './OrgaKarte.svelte';
 
 	/*
 	 * Essensplan (Block E2): die Mahlzeiten kommen aus dem Tagesablauf des
 	 * Lagerprogramms. Je Mahlzeit ein Gericht und bei Bedarf eine Alternative
 	 * (vegetarisch, ohne Allergen). Die Küche sieht nur Zahlen, keine Namen.
+	 * Seit E2b kommen die Gerichte aus der Rezeptsammlung (`demo.rezepte`).
 	 */
 	let {
 		aktionId,
@@ -45,8 +45,8 @@
 	const kinder = $derived(kinderZahl(aktionId));
 	const personen = $derived(kinder + orga.leitung);
 	const liste = $derived(plan ? mahlzeiten(plan) : []);
-	const hinweise = $derived(plan ? essensHinweise(orga, plan, kueche) : []);
-	const jeGericht = $derived(essensHinweiseJeGericht(orga, hinweise));
+	const hinweise = $derived(plan ? essensHinweise(orga, demo.rezepte, plan, kueche) : []);
+	const jeGericht = $derived(essensHinweiseJeGericht(demo.rezepte, hinweise));
 	const verwaist = $derived(plan ? verwaistesEssen(orga, plan) : []);
 	const tage = $derived(
 		(plan?.tage ?? []).map((t, i) => ({ t, i, essen: liste.filter((m) => m.tag === i) }))
@@ -74,39 +74,23 @@
 		});
 		if (u) melden(wahl.gericht ? 'Essen geplant.' : 'Mahlzeit wieder offen.', { rueckgaengig: u });
 	}
+	// Archivierte Rezepte nur, wenn sie hier schon gewählt sind (geplant bleibt geplant).
 	const gerichtOptionen = $derived([
 		{ wert: '', text: 'Noch offen' },
-		...[...orga.gerichte]
+		...demo.rezepte
+			.filter((r) => !r.archiviert || r.id === wahl.gericht || r.id === wahl.alternative)
 			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
 			.map((g) => ({
 				wert: g.id,
 				text: `${g.name}${g.vegan ? ' (vegan)' : g.vegetarisch ? ' (vegetarisch)' : ''}`
 			}))
 	]);
-	const wahlHaupt = $derived(gerichtVon(orga, wahl.gericht));
+	const wahlHaupt = $derived(gerichtVon(demo.rezepte, wahl.gericht));
 	const wahlBedarf = $derived(wahlHaupt ? alternativBedarf(wahlHaupt, kueche, personen) : 0);
 
-	// Gerichte
-	let bearbeitenOffen = $state(false);
-	let bearbeiten = $state<Gericht | null>(null);
-	function neuesGericht() {
-		bearbeiten = null;
-		bearbeitenOffen = true;
-	}
-	let loeschenOffen = $state(false);
-	let loeschen = $state<Gericht | null>(null);
-	function loeschenFragen(g: Gericht) {
-		loeschen = g;
-		loeschenOffen = true;
-	}
-	function loeschenJa() {
-		if (!loeschen) return;
-		const u = gerichtLoeschen(aktionId, loeschen.id);
-		if (u) melden(`„${loeschen.name}“ gelöscht.`, { rueckgaengig: u });
-	}
-	const sortiert = $derived([...orga.gerichte].sort((a, b) => a.name.localeCompare(b.name, 'de')));
-
-	const vegText = (g: Gericht) => (g.vegan ? 'vegan' : g.vegetarisch ? 'vegetarisch' : '');
+	// Neues Rezept direkt von hier; danach gleich in der Wahl, wenn der Dialog offen ist.
+	let neuOffen = $state(false);
+	const aktiv = $derived(demo.rezepte.filter((r) => !r.archiviert).length);
 </script>
 
 <OrgaKarte titel="Wer isst mit" icon="users">
@@ -174,8 +158,8 @@
 		<ul class="liste">
 			{#each essen as m (m.schluessel)}
 				{@const e = orga.essen[m.schluessel]}
-				{@const g = gerichtVon(orga, e?.gericht)}
-				{@const alt = gerichtVon(orga, e?.alternative)}
+				{@const g = gerichtVon(demo.rezepte, e?.gericht)}
+				{@const alt = gerichtVon(demo.rezepte, e?.alternative)}
 				{@const warnt = hinweise.some((h) => h.schluessel === m.schluessel)}
 				<li class="mahlzeit">
 					<button
@@ -214,7 +198,7 @@
 		</h3>
 		<ul class="liste">
 			{#each verwaist as k (k)}
-				{@const g = gerichtVon(orga, orga.essen[k].gericht)}
+				{@const g = gerichtVon(demo.rezepte, orga.essen[k].gericht)}
 				<li class="verwaist">
 					<span>{g?.name} <span class="leise">({k.split('|')[0]})</span></span>
 					{#if darf}
@@ -235,52 +219,23 @@
 </OrgaKarte>
 
 <OrgaKarte
-	titel="Gerichte"
+	titel="Rezepte"
 	icon="chef-hat"
-	info="Zutaten je Kinderportion; die Einkaufsliste rechnet hoch."
+	info="Die Gerichte kommen aus der Rezeptsammlung, die für alle Lager und Feste gilt."
 >
 	{#snippet aktion()}
 		{#if darf}
-			<button type="button" class="knopf-klein" onclick={neuesGericht}
-				><Icon name="plus" groesse={16} /> Neues Gericht</button
+			<button type="button" class="knopf-klein" onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={16} /> Neues Rezept</button
 			>
 		{/if}
 	{/snippet}
-	<ul class="liste">
-		{#each sortiert as g (g.id)}
-			{@const n = gerichtVerwendet(aktionId, g.id)}
-			<li class="gericht">
-				<span class="g-name">
-					<b>{g.name}</b>
-					<span class="marken">
-						{#if vegText(g)}<span class="chip gut">{vegText(g)}</span>{/if}
-						{#if g.allergene.length}<span class="chip" title="Allergene"
-								>{g.allergene.join(' ')}</span
-							>{/if}
-						<span class="chip">{n}-mal geplant</span>
-						<span class="leise">{g.zutaten.length} Zutaten</span>
-					</span>
-				</span>
-				{#if darf}
-					<button
-						type="button"
-						class="icon-knopf"
-						aria-label="Bearbeiten: {g.name}"
-						onclick={() => {
-							bearbeiten = g;
-							bearbeitenOffen = true;
-						}}><Icon name="pencil" groesse={16} /></button
-					>
-					<button
-						type="button"
-						class="icon-knopf"
-						aria-label="Löschen: {g.name}"
-						onclick={() => loeschenFragen(g)}><Icon name="trash" groesse={16} /></button
-					>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+	<p class="rezepte-link">
+		<span><b>{aktiv}</b> {aktiv === 1 ? 'Rezept' : 'Rezepte'} in der Sammlung</span>
+		<a class="knopf-klein" href={resolve('/leitung/rezepte')}
+			><Icon name="notebook-pen" groesse={16} /> Rezepte verwalten</a
+		>
+	</p>
 </OrgaKarte>
 
 {#if darf}
@@ -330,24 +285,7 @@
 		</div>
 	</Bestaetigung>
 
-	<GerichtBearbeiten bind:offen={bearbeitenOffen} {aktionId} gericht={bearbeiten} />
-
-	<Bestaetigung
-		bind:offen={loeschenOffen}
-		titel="Gericht löschen?"
-		gefaehrlich
-		bestaetigenText="Löschen"
-		onbestaetigen={loeschenJa}
-	>
-		{#if loeschen}
-			{@const n = gerichtVerwendet(aktionId, loeschen.id)}
-			<p>
-				„{loeschen.name}“ verschwindet aus der Sammlung.{n
-					? ` Es ist ${n}-mal geplant; diese Mahlzeiten sind danach wieder offen.`
-					: ''}
-			</p>
-		{/if}
-	</Bestaetigung>
+	<RezeptBearbeiten bind:offen={neuOffen} rezept={null} />
 {/if}
 
 <style>
@@ -436,29 +374,27 @@
 		gap: 4px;
 		color: var(--text-leise);
 	}
-	.verwaist,
-	.gericht {
+	.rezepte-link {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-3);
+		margin: 0;
+	}
+	.rezepte-link a {
+		text-decoration: none;
+	}
+	.verwaist {
 		display: flex;
 		align-items: center;
 		gap: 6px;
 		min-height: 52px;
 		padding: 4px 4px 4px 10px;
 	}
-	.verwaist > span:first-child,
-	.g-name {
+	.verwaist > span:first-child {
 		flex: 1;
 		min-width: 0;
-	}
-	.g-name {
-		display: flex;
-		flex-direction: column;
-		gap: 3px;
-	}
-	.marken {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px;
 	}
 	.wahl {
 		display: grid;

@@ -11,7 +11,6 @@ import { aktionen } from './aktionen';
 import { anmeldungen } from './anmeldungen';
 import {
 	ABTEILUNGEN,
-	EINHEITEN,
 	KASSA_KATEGORIEN,
 	PROGRAMM_ABTEILUNG,
 	TODO_VORLAGE,
@@ -23,7 +22,6 @@ import {
 	type Buchung,
 	type Dienst,
 	type Essen,
-	type Gericht,
 	type KassaKategorie,
 	type KuecheZahlen,
 	type Kleingruppe,
@@ -43,8 +41,6 @@ const kurz = (t: string, max: number) => t.replace(/\s+/g, ' ').trim().slice(0, 
 const istDatum = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
 
 export const MAX = {
-	gerichte: 200,
-	zutaten: 30,
 	posten: 200,
 	todos: 300,
 	gruppen: 12,
@@ -124,13 +120,15 @@ export function einkaufPosten(
 	const letzter = Math.min(bis, Math.max(0, (plan?.tage.length ?? 1) - 1));
 	const personen = kinderZahl(aktionId) + orga.leitung;
 	const essen: EinkaufsPosten[] = plan
-		? einkaufsliste(orga, plan, kuecheZahlen(aktionId), personen, von, letzter).map((z) => ({
-				schluessel: z.schluessel,
-				name: z.name,
-				menge: mengeText(z.menge, z.einheit),
-				fuer: z.gerichte.join(', '),
-				abteilung: z.abteilung
-			}))
+		? einkaufsliste(orga, demo.rezepte, plan, kuecheZahlen(aktionId), personen, von, letzter).map(
+				(z) => ({
+					schluessel: z.schluessel,
+					name: z.name,
+					menge: mengeText(z.menge, z.einheit),
+					fuer: z.gerichte.join(', '),
+					abteilung: z.abteilung
+				})
+			)
 		: [];
 	const extra = orga.einkaufExtra.map((x) => ({
 		schluessel: `extra:${x.id}`,
@@ -176,7 +174,14 @@ export function leitungSetzen(aktionId: string, n: number): Umkehr | null {
 
 export function essenSetzen(aktionId: string, schluessel: string, essen: Essen): Umkehr | null {
 	return aendern(aktionId, (o) => {
-		const da = (id?: string) => !!id && o.gerichte.some((g) => g.id === id);
+		// Wählbar: Rezepte der Sammlung, archivierte nur, wenn sie dort schon stehen.
+		const vorher = o.essen[schluessel];
+		const da = (id?: string) =>
+			!!id &&
+			demo.rezepte.some(
+				(r) =>
+					r.id === id && (!r.archiviert || id === vorher?.gericht || id === vorher?.alternative)
+			);
 		const gericht = da(essen.gericht) ? essen.gericht : undefined;
 		const alternative =
 			gericht && da(essen.alternative) && essen.alternative !== gericht
@@ -185,62 +190,6 @@ export function essenSetzen(aktionId: string, schluessel: string, essen: Essen):
 		if (!gericht) delete o.essen[schluessel];
 		else o.essen[schluessel] = { gericht, ...(alternative ? { alternative } : {}) };
 	});
-}
-
-/** Gericht anlegen oder ändern; gibt die ID mit zurück. */
-export function gerichtSpeichern(
-	aktionId: string,
-	g: Omit<Gericht, 'id'> & { id?: string }
-): { id: string; umkehr: Umkehr } | null {
-	const name = kurz(g.name, MAX.text);
-	if (!name) return null;
-	let id = g.id ?? '';
-	const umkehr = aendern(aktionId, (o) => {
-		const alt = o.gerichte.find((x) => x.id === g.id);
-		if (!alt && o.gerichte.length >= MAX.gerichte) return false;
-		id = alt?.id ?? neueId('g', o.gerichte);
-		const sauber: Gericht = {
-			id,
-			name,
-			vegan: !!g.vegan,
-			vegetarisch: !!g.vegetarisch || !!g.vegan,
-			allergene: g.allergene.filter((a, i, l) => l.indexOf(a) === i),
-			zutaten: g.zutaten
-				.map((z) => ({
-					name: kurz(z.name, MAX.text),
-					menge: Math.max(0, Math.min(10_000, Number(z.menge) || 0)),
-					einheit: EINHEITEN.includes(z.einheit) ? z.einheit : 'g',
-					abteilung: (ABTEILUNGEN as readonly string[]).includes(z.abteilung)
-						? z.abteilung
-						: ('Sonstiges' as Abteilung)
-				}))
-				.filter((z) => z.name && z.menge > 0)
-				.slice(0, MAX.zutaten)
-		};
-		if (alt) Object.assign(alt, sauber);
-		else o.gerichte.push(sauber);
-	});
-	return umkehr ? { id, umkehr } : null;
-}
-
-/** Gericht löschen; wo es geplant war, wird die Mahlzeit wieder offen. */
-export function gerichtLoeschen(aktionId: string, id: string): Umkehr | null {
-	return aendern(aktionId, (o) => {
-		if (!o.gerichte.some((g) => g.id === id)) return false;
-		o.gerichte = o.gerichte.filter((g) => g.id !== id);
-		for (const [k, e] of Object.entries(o.essen)) {
-			if (e.gericht === id) delete o.essen[k];
-			else if (e.alternative === id) delete e.alternative;
-		}
-	});
-}
-
-/** Wo ein Gericht geplant ist (für den Löschen-Dialog). */
-export function gerichtVerwendet(aktionId: string, id: string): number {
-	const o = demo.lagerorga[aktionId];
-	return o
-		? Object.values(o.essen).filter((e) => e.gericht === id || e.alternative === id).length
-		: 0;
 }
 
 // ---------- Einkauf ----------

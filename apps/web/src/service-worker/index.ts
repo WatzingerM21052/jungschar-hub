@@ -7,7 +7,7 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
-import { basisAus, istThemeWelt, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
+import { basisAus, istNachladen, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
 
 const SPEICHER = `hub-${version}`;
 const basis = basisAus(self.location.pathname);
@@ -31,8 +31,8 @@ const HUELLE = `${basis}/`;
 const dateien = [...immutable, ...assets]
 	.filter((d) => !d.path.endsWith('.woff'))
 	.map((d) => mitBasis(basis, d.path));
-/* Welten der Themes erst bei Bedarf (siehe `istThemeWelt`). */
-const nachladen = new Set(dateien.filter(istThemeWelt));
+/* Welten der Themes und der PDF-Leser erst bei Bedarf (siehe `istNachladen`). */
+const nachladen = new Set(dateien.filter(istNachladen));
 const paket = new Set([...dateien.filter((d) => !nachladen.has(d)), HUELLE]);
 
 self.addEventListener('install', (ereignis) => {

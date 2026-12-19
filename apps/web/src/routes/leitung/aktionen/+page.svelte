@@ -8,6 +8,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PersonenDetails from '#lib/components/leitung/PersonenDetails.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import KuecheReiter from '#lib/components/KuecheReiter.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -249,6 +250,7 @@
 	titel={wortschatz.anmeldungenKueche.name}
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
+<KuecheReiter aktuell="anmeldungen" />
 
 <div class="leitstand form-{form}">
 	<aside class="aktionen" class:offen={auswahlOffen} aria-labelledby="aktionen-titel">

@@ -5,9 +5,6 @@ import {
 	einkaufExtraDazu,
 	einkaufHaken,
 	essenSetzen,
-	gerichtLoeschen,
-	gerichtSpeichern,
-	gerichtVerwendet,
 	kinderZahl,
 	kinderdienstTauschen,
 	kleingruppenSetzen,
@@ -70,46 +67,25 @@ describe('Küche und Essen', () => {
 		expect(o().essen['2027-07-15|mittag']).toBeUndefined();
 	});
 
-	it('Gericht anlegen säubert, löschen öffnet die Mahlzeiten, Rückgängig bringt alles zurück', () => {
-		const r = gerichtSpeichern(LAGER, {
-			name: '  Linsen-Dal ',
-			vegetarisch: false,
-			vegan: true,
-			allergene: ['L', 'L'],
-			zutaten: [
-				{ name: ' Linsen ', menge: 70, einheit: 'g', abteilung: 'Trockenware' },
-				{ name: '', menge: 5, einheit: 'g', abteilung: 'Trockenware' },
-				{ name: 'Wasser', menge: 0, einheit: 'ml', abteilung: 'Getränke' }
-			]
-		})!;
-		const g = o().gerichte.find((x) => x.id === r.id)!;
-		expect(g).toMatchObject({
-			name: 'Linsen-Dal',
-			vegetarisch: true,
-			vegan: true,
-			allergene: ['L']
-		});
-		expect(g.zutaten).toEqual([
-			{ name: 'Linsen', menge: 70, einheit: 'g', abteilung: 'Trockenware' }
-		]);
-
-		expect(gerichtVerwendet(LAGER, 'fruehstueck')).toBe(2);
-		const u = gerichtLoeschen(LAGER, 'fruehstueck')!;
-		expect(o().essen['2027-07-13|fruehstueck']).toBeUndefined();
-		expect(gerichtLoeschen(LAGER, 'tomatensosse')).not.toBeNull();
-		expect(o().essen['2027-07-12|abendessen']).toEqual({ gericht: 'bolognese' });
-		u();
-		expect(o().essen['2027-07-13|fruehstueck']).toEqual({ gericht: 'fruehstueck' });
+	it('nur Rezepte der Sammlung sind wählbar, archivierte nur, wenn schon gewählt', () => {
+		demo.rezepte.find((r) => r.id === 'curry')!.archiviert = true;
+		essenSetzen(LAGER, '2027-07-15|mittag', { gericht: 'curry' });
+		expect(o().essen['2027-07-15|mittag']).toBeUndefined();
+		essenSetzen(LAGER, '2027-07-15|mittag', { gericht: 'gibt-es-nicht' });
+		expect(o().essen['2027-07-15|mittag']).toBeUndefined();
+		const k = Object.keys(o().essen).find((x) => o().essen[x].gericht === 'curry')!;
+		essenSetzen(LAGER, k, { gericht: 'curry', alternative: 'laibchen' });
+		expect(o().essen[k]).toEqual({ gericht: 'curry', alternative: 'laibchen' });
 	});
 
 	it('mehr Leitung heißt mehr Einkauf', () => {
 		const plan = demo.lagerplaene[LAGER];
 		const k = kuecheZahlen(LAGER);
-		const vorher = einkaufsliste(o(), plan, k, kinderZahl(LAGER) + o().leitung).find(
+		const vorher = einkaufsliste(o(), demo.rezepte, plan, k, kinderZahl(LAGER) + o().leitung).find(
 			(z) => z.name === 'Brot'
 		)!.menge;
 		leitungSetzen(LAGER, o().leitung + 4);
-		const nachher = einkaufsliste(o(), plan, k, kinderZahl(LAGER) + o().leitung).find(
+		const nachher = einkaufsliste(o(), demo.rezepte, plan, k, kinderZahl(LAGER) + o().leitung).find(
 			(z) => z.name === 'Brot'
 		)!.menge;
 		expect(nachher).toBeGreaterThan(vorher);

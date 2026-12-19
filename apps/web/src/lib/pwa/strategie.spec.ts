@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	basisAus,
 	installLage,
+	istNachladen,
 	istThemeWelt,
 	mitBasis,
 	seitenPfad,
@@ -69,6 +70,15 @@ describe('Welten der Themes (6.12.)', () => {
 		// Szenen je Tageszeit (auch die des Waldes) ebenso erst bei Bedarf
 		expect(istThemeWelt('/hub/landschaft/wald/szene-nacht-grusel.svg')).toBe(true);
 		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);
+	});
+
+	it('PDF-Leser (Block E2b) erst bei Bedarf, andere Pakete nicht', () => {
+		expect(istNachladen('/hub/_app/immutable/chunks/pdf.BxY12.js')).toBe(true);
+		expect(istNachladen('/hub/_app/immutable/assets/pdf.worker.min.Ab3-x.mjs')).toBe(true);
+		expect(istNachladen('/hub/_app/immutable/chunks/jspdf.es.min.Cq1.js')).toBe(false);
+		expect(istNachladen('/hub/_app/immutable/chunks/pdfExport.Dd.js')).toBe(false);
+		expect(istNachladen('/hub/landschaft/alm/ebene-lager.svg')).toBe(true);
+		expect(istNachladen('/hub/_app/immutable/a.js')).toBe(false);
 	});
 
 	it('Datei zum Nachladen: aus dem Netz, dann gespeichert', () => {
