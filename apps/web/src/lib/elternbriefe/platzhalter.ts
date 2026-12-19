@@ -133,6 +133,16 @@ export function platzhalterWerte(k: BriefKontext): PlatzhalterWerte {
 	};
 }
 
+/** Werte eines Briefs: aus den Daten, überschrieben von den selbst eingetragenen. */
+export function briefWerte(brief: Pick<Elternbrief, 'werte'>, k: BriefKontext): PlatzhalterWerte {
+	const werte = platzhalterWerte(k);
+	for (const [id, wert] of Object.entries(brief.werte ?? {})) {
+		const t = leer(wert);
+		if (t && IDS.has(id)) werte[id as PlatzhalterId] = t;
+	}
+	return werte;
+}
+
 export type Teil = { text: string } | { platzhalter: PlatzhalterId; wert: string | undefined };
 
 const MUSTER = /\{([A-Za-zÄÖÜäöüß]+)\}/g;

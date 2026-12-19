@@ -7,6 +7,7 @@
  * Kinder (Konzept Kap. 7.1). Reines Modul ohne Zustand.
  */
 import type { IconName } from '../icons';
+import type { PlatzhalterId } from './platzhalter';
 
 export type BriefVorlageId =
 	'lager' | 'aktion' | 'elternabend' | 'jahr' | 'erinnerung' | 'dank' | 'zahlung' | 'foto';
@@ -38,6 +39,11 @@ export type Elternbrief = {
 	/** Gruppen-IDs der Empfänger oder alle Gruppen der Jungschar. */
 	gruppen: string[] | 'alle';
 	bausteine: Baustein[];
+	/**
+	 * Von der Leitung eingetragene Werte für Platzhalter, z. B. das Telefon im
+	 * Lager. Gehen vor den Werten aus den Daten.
+	 */
+	werte?: Partial<Record<PlatzhalterId, string>>;
 	/** ISO, lokale Zeit. */
 	erstellt: string;
 	von: string;

@@ -475,6 +475,8 @@ export type ProtokollAktion =
 	/** Archiv (28.11.) */
 	| 'termin-geloescht'
 	| 'gruppeninfo-zurueckgezogen'
+	/** Block F1 */
+	| 'elternbrief-zurueckgezogen'
 	| 'fundstueck-ausgetragen';
 
 /**

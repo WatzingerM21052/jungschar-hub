@@ -3,6 +3,7 @@ import { aktionen } from '../demo/aktionen';
 import type { Elternbrief } from './modell';
 import {
 	PLATZHALTER,
+	briefWerte,
 	eckWert,
 	fuellen,
 	jungscharjahr,
@@ -133,5 +134,17 @@ describe('Hilfen', () => {
 	it('langes Datum, mit und ohne Wochentag', () => {
 		expect(langesDatum('2027-07-12')).toBe('Montag, 12. Juli 2027');
 		expect(langesDatum('2027-07-12', false)).toBe('12. Juli 2027');
+	});
+});
+
+describe('Eigene Werte', () => {
+	it('gehen vor den Daten, leere und unbekannte zählen nicht', () => {
+		const w = briefWerte(
+			{ werte: { Lagertelefon: ' 0000 ', Ort: '  ', ['Quatsch' as never]: 'x' } },
+			kontext
+		);
+		expect(w.Lagertelefon).toBe('0000');
+		expect(w.Ort).toBe('Jungscharhaus im Mühlviertel');
+		expect(Object.keys(w)).not.toContain('Quatsch');
 	});
 });
