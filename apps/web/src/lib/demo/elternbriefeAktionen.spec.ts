@@ -132,6 +132,14 @@ describe('Verschicken, Kopieren, Löschen, Zurückziehen', () => {
 		expect(briefPerId(neu)!.gruppen).toEqual(['fuechse']);
 	});
 
+	it('ein zurückgezogener Brief lässt sich als neuer Entwurf übernehmen', () => {
+		anmelden('verantwortlich');
+		briefZurueckziehen(START_BRIEF_JAHR);
+		const neu = briefKopieren(START_BRIEF_JAHR)!;
+		expect(briefPerId(neu)).toMatchObject({ gruppen: 'alle', vorlage: 'jahr' });
+		expect(briefPerId(neu)!.verschickt).toBeUndefined();
+	});
+
 	it('Löschen nur Entwurf, mit Stand fürs Rückgängig', () => {
 		const stand = briefLoeschen(START_BRIEF_LAGER);
 		expect(stand?.id).toBe(START_BRIEF_LAGER);

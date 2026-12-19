@@ -213,9 +213,12 @@ export function briefZurueckziehen(id: string): boolean {
 	return true;
 }
 
-/** Als neuen Entwurf kopieren (auch von verschickten), mit neuen Schlüsseln. */
+/**
+ * Als neuen Entwurf kopieren (auch von verschickten und zurückgezogenen), mit
+ * neuen Schlüsseln.
+ */
 export function briefKopieren(id: string): string | null {
-	const b = briefPerId(id);
+	const b = briefPerId(id) ?? demo.briefeZurueckgezogen.find((z) => z.brief.id === id)?.brief;
 	const p = ichPerson();
 	if (!b || !p) return null;
 	const gruppen = briefDarfSchreiben(b) ? b.gruppen : briefGruppenErlaubt().slice(0, 1);
