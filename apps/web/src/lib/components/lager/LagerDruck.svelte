@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { ListenPunkt } from '#lib/demo/gruppenstunden.ts';
 	import {
-		BLOECKE,
-		GERUEST,
+		ablaufAm,
+		blockAm,
 		punktInfo,
-		zeitenAm,
 		zeitfenster,
 		type LagerHinweis,
 		type Lagerplan,
@@ -15,7 +14,8 @@
 
 	/*
 	 * Druckvorlagen des Lagerprogramms (Block E1), am Bildschirm unsichtbar:
-	 * Wochenübersicht (A4 quer), Tagespläne fürs Team (je Tag eine Seite mit
+	 * Wochenübersicht (A4 quer, je Tag eine Spalte mit seinem Ablauf, denn
+	 * Tage dürfen einen eigenen haben), Tagespläne fürs Team (je Tag eine Seite mit
 	 * Zeiten, wer, Material und Plan B) und die Materialliste zum Abhaken.
 	 */
 	let {
@@ -35,18 +35,6 @@
 	} = $props();
 
 	const tagText = (datum: string) => formatTag(`${datum}T12:00`);
-	const ZEILEN = [
-		{ zeit: 'wecken' },
-		{ zeit: 'fruehstueck' },
-		{ block: 'vormittag' },
-		{ zeit: 'mittag' },
-		{ block: 'nachmittag' },
-		{ zeit: 'abendessen' },
-		{ block: 'abend' },
-		{ zeit: 'nachtruhe' }
-	] as const;
-	const zeitText = (id: string) => GERUEST.find((g) => g.id === id)!.text;
-	const blockText = (id: string) => BLOECKE.find((b) => b.id === id)!.text;
 </script>
 
 {#if was === 'woche'}
@@ -55,57 +43,57 @@
 		<table>
 			<thead>
 				<tr>
-					<th scope="col"></th>
 					{#each plan.tage as t (t.datum)}
 						<th scope="col">{tagText(t.datum)}<br /><small>{t.titel ?? ''}</small></th>
 					{/each}
 				</tr>
 			</thead>
 			<tbody>
-				{#each ZEILEN as z, n (n)}
-					<tr class={'zeit' in z ? 'fix' : 'block'}>
-						<th scope="row">{'zeit' in z ? zeitText(z.zeit) : blockText(z.block)}</th>
-						{#each plan.tage as t (t.datum)}
-							{@const zt = zeitenAm(plan, t)}
-							<td>
-								{#if 'zeit' in z}
-									{zt[z.zeit]}
+				<tr>
+					{#each plan.tage as t (t.datum)}
+						<td>
+							{#each ablaufAm(plan, t) as e (e.id)}
+								{#if e.art === 'fix'}
+									<p class="fix"><b>{e.zeit}</b> {e.text}</p>
 								{:else}
-									{@const b = t.bloecke[z.block]}
-									{#if b.punkt}
-										<b>{punktInfo(b.punkt, sammlung).titel}</b>
-										{#if b.planB}<br /><small>Regen: {punktInfo(b.planB, sammlung).titel}</small
-											>{/if}
-										{#if b.wer.length}<br /><small>{b.wer.map(werName).join(', ')}</small>{/if}
-									{:else}
-										<span class="offen">offen</span>
-									{/if}
+									{@const b = blockAm(t, e.id)}
+									<div class="feld">
+										<small class="name">{e.text}</small>
+										{#if b.punkt}
+											<b>{punktInfo(b.punkt, sammlung).titel}</b>
+											{#if b.planB}<br /><small>Regen: {punktInfo(b.planB, sammlung).titel}</small
+												>{/if}
+											{#if b.wer.length}<br /><small>{b.wer.map(werName).join(', ')}</small>{/if}
+										{:else}
+											<span class="offen">offen</span>
+										{/if}
+									</div>
 								{/if}
-							</td>
-						{/each}
-					</tr>
-				{/each}
+							{/each}
+						</td>
+					{/each}
+				</tr>
 			</tbody>
 		</table>
 	</div>
 {:else if was === 'tage'}
 	<div class="druck bogen tage" data-was="tage">
 		{#each plan.tage as t, i (t.datum)}
-			{@const zt = zeitenAm(plan, t)}
+			{@const ablauf = ablaufAm(plan, t)}
 			<section class="tagesplan">
 				<h1>{tagText(t.datum)}{t.titel ? `: ${t.titel}` : ''}</h1>
 				<p class="leise">{titel}, Tagesplan für das Team</p>
 				<ol>
-					{#each ZEILEN as z, n (n)}
-						{#if 'zeit' in z}
-							<li class="fix"><span class="uhr">{zt[z.zeit]}</span> {zeitText(z.zeit)}</li>
+					{#each ablauf as z (z.id)}
+						{#if z.art === 'fix'}
+							<li class="fix"><span class="uhr">{z.zeit}</span> {z.text}</li>
 						{:else}
-							{@const b = t.bloecke[z.block]}
-							{@const f = zeitfenster(zt, z.block)}
+							{@const b = blockAm(t, z.id)}
+							{@const f = zeitfenster(ablauf, z.id)}
 							<li class="block">
 								<span class="uhr">{f.von}</span>
 								<div>
-									<strong>{blockText(z.block)}:</strong>
+									<strong>{z.text}:</strong>
 									{#if b.punkt}
 										{@const info = punktInfo(b.punkt, sammlung)}
 										{info.titel} ({info.minuten} Min)
@@ -126,7 +114,7 @@
 														.join(', ')}{/if}
 											</p>
 										{/if}
-										{#each hinweise.filter((h) => h.tag === i && h.block === z.block) as h, k (k)}
+										{#each hinweise.filter((h) => h.tag === i && h.block === z.id) as h, k (k)}
 											<p class="hinweis">Achtung: {h.text}</p>
 										{/each}
 									{:else}
@@ -196,14 +184,20 @@
 			font-size: 8.5pt;
 			overflow-wrap: anywhere;
 		}
-		tr.fix td,
-		tr.fix th {
-			font-size: 8pt;
-			padding: 0.8mm 1.5mm;
+		td .fix {
+			margin: 0 0 1mm;
+			font-size: 7.5pt;
 		}
-		thead th:first-child,
-		tbody th {
-			width: 22mm;
+		.feld {
+			margin: 0 0 1.5mm;
+			padding: 1mm;
+			border: 0.5px solid #999 !important;
+		}
+		.feld .name {
+			display: block;
+			text-transform: uppercase;
+			letter-spacing: 0.03em;
+			color: #555;
 		}
 		.offen {
 			color: #777;

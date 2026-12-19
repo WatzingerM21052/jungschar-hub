@@ -1,12 +1,11 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import {
-		BLOECKE,
-		GERUEST,
 		HINWEIS_ICON,
+		ablaufAm,
+		blockAm,
 		punktInfo,
 		wochentag,
-		zeitenAm,
 		zeitfenster,
 		type BlockId,
 		type LagerHinweis,
@@ -19,8 +18,8 @@
 	/*
 	 * Raster des Lagerprogramms (Block E1). Ab 960 px eine Wochentabelle mit
 	 * Tagen als Spalten (bei vielen Tagen scrollt nur das Raster), darunter
-	 * Tag-Reiter: ein Tag auf einmal. Zwischen den festen Zeiten stehen die
-	 * drei Blöcke als Karten; antippen öffnet den Bearbeiten-Dialog, wer nicht
+	 * Tag-Reiter: ein Tag auf einmal. Jeder Tag zeigt seinen Ablauf: feste
+	 * Punkte als Zeilen, die Programmblöcke dazwischen als Karten; antippen öffnet den Bearbeiten-Dialog, wer nicht
 	 * planen darf, sieht sie nur. „Regentag“ zeigt den Plan B, wo es einen gibt.
 	 */
 	let {
@@ -54,18 +53,6 @@
 		ritual: 'flame',
 		frei: 'pencil'
 	} as const;
-	const zeitZeile = (id: string) => GERUEST.find((g) => g.id === id)!;
-	/* Reihenfolge der Zeilen: Gerüst und Blöcke im Wechsel. */
-	const ZEILEN = [
-		{ zeit: 'wecken' },
-		{ zeit: 'fruehstueck' },
-		{ block: 'vormittag' },
-		{ zeit: 'mittag' },
-		{ block: 'nachmittag' },
-		{ zeit: 'abendessen' },
-		{ block: 'abend' },
-		{ zeit: 'nachtruhe' }
-	] as const;
 </script>
 
 <div class="lager-raster">
@@ -97,7 +84,7 @@
 
 	<div class="tage" style:--tage={plan.tage.length}>
 		{#each plan.tage as t, i (t.datum)}
-			{@const z = zeitenAm(plan, t)}
+			{@const ablauf = ablaufAm(plan, t)}
 			<section
 				class={['tag', { gewaehlt: tag === i }]}
 				id="{uid}-tag-{i}"
@@ -108,33 +95,34 @@
 					<h3 id="{uid}-titel-{i}">
 						<span class="datum">{formatTag(`${t.datum}T12:00`)}</span>
 						<span class="tag-titel">{t.titel ?? 'Lagertag'}</span>
+						{#if t.ablauf}<span class="eigen">eigener Ablauf</span>{/if}
 					</h3>
 					{#if bearbeitbar}
 						<button
 							type="button"
 							class="tag-knopf"
 							aria-label="Tag bearbeiten: {formatTag(`${t.datum}T12:00`)}"
-							title="Name und Zeiten"
+							title="Name und Tagesablauf"
 							onclick={() => ontag(i)}><Icon name="clock" groesse={18} /></button
 						>
 					{/if}
 				</header>
 				<ol class="zeilen">
-					{#each ZEILEN as zeile, n (n)}
-						{#if 'zeit' in zeile}
-							{@const g = zeitZeile(zeile.zeit)}
-							<li class={['fix', { weicht: !!t.zeiten?.[zeile.zeit] }]}>
-								<span class="uhr">{z[zeile.zeit]}</span>
-								<span>{g.text}</span>
+					{#each ablauf as zeile (zeile.id)}
+						{#if zeile.art === 'fix'}
+							<li class="fix">
+								<span class="uhr">{zeile.zeit}</span>
+								<Icon name={zeile.icon} groesse={14} />
+								<span>{zeile.text}</span>
 							</li>
 						{:else}
-							{@const b = t.bloecke[zeile.block]}
-							{@const bText = BLOECKE.find((x) => x.id === zeile.block)!.text}
+							{@const b = blockAm(t, zeile.id)}
+							{@const bText = zeile.text}
 							{@const zeigeB = regentag && !!b.planB}
 							{@const p = zeigeB ? b.planB : b.punkt}
 							{@const info = p ? punktInfo(p, sammlung) : null}
-							{@const f = zeitfenster(z, zeile.block)}
-							{@const hs = hinweiseVon(i, zeile.block).filter((h) => !!h.planB === zeigeB)}
+							{@const f = zeitfenster(ablauf, zeile.id)}
+							{@const hs = hinweiseVon(i, zeile.id).filter((h) => !!h.planB === zeigeB)}
 							<li class="block-zeile">
 								<button
 									type="button"
@@ -143,7 +131,7 @@
 									aria-label="{bText}, {f.von}–{f.bis}: {info ? info.titel : 'noch offen'}{zeigeB
 										? ', Plan B'
 										: ''}{hs.length ? `, ${hs.length} Hinweis${hs.length > 1 ? 'e' : ''}` : ''}"
-									onclick={() => onblock(i, zeile.block)}
+									onclick={() => onblock(i, zeile.id)}
 								>
 									<span class="block-kopf">
 										<span class="block-name">{bText}</span>
@@ -316,8 +304,17 @@
 		font-weight: 700;
 		min-width: 3em;
 	}
-	.fix.weicht .uhr {
-		color: var(--akzent);
+	.fix :global(svg) {
+		flex: none;
+	}
+	.eigen {
+		align-self: flex-start;
+		padding: 0 8px;
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
+		color: var(--text);
+		font-size: 11px;
+		font-weight: 700;
 	}
 	.block {
 		width: 100%;

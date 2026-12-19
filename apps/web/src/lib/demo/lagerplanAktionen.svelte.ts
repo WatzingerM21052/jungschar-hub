@@ -7,13 +7,16 @@
  */
 import { aktionen } from './aktionen';
 import {
-	GERUEST,
+	ABLAUF_MAX,
+	NAME_MAX,
+	ablaufAm,
+	ablaufFehler,
+	bloeckeIm,
+	istFix,
 	istFrei,
-	istZeit,
-	zeitenAm,
-	zeitenInReihe,
+	FIX_ICONS,
+	type Ablauf,
 	type BlockId,
-	type GeruestId,
 	type LagerBlock,
 	type LagerPunkt,
 	type LagerRahmen,
@@ -71,6 +74,7 @@ export function werName(id: string): string {
 
 /** Tiefe Kopie, die mit und ohne Svelte-Proxy (Server-Tests) gleich wirkt. */
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+const leer = (): LagerBlock => ({ wer: [] });
 
 function planVon(aktionId: string): Lagerplan | null {
 	return demo.lagerplaene[aktionId] ?? null;
@@ -106,8 +110,10 @@ export function lagerBlockSetzen(
 ): Umkehr | null {
 	const plan = planVon(aktionId);
 	const t = plan?.tage[tag];
-	if (!darfLagerPlanen() || !t) return null;
-	const vorher = kopie(t.bloecke[block]);
+	if (!darfLagerPlanen() || !plan || !t) return null;
+	if (!bloeckeIm(ablaufAm(plan, t)).some((b) => b.id === block)) return null;
+	const hatte = block in t.bloecke;
+	const vorher = hatte ? kopie(t.bloecke[block]) : leer();
 	const punkt = sauberPunkt(neu.punkt);
 	const planB = punkt ? sauberPunkt(neu.planB) : undefined;
 	t.bloecke[block] = {
@@ -117,7 +123,9 @@ export function lagerBlockSetzen(
 	};
 	return () => {
 		const jetzt = demo.lagerplaene[aktionId]?.tage[tag];
-		if (jetzt) jetzt.bloecke[block] = vorher;
+		if (!jetzt) return;
+		if (hatte) jetzt.bloecke[block] = vorher;
+		else delete jetzt.bloecke[block];
 	};
 }
 
@@ -126,42 +134,84 @@ export function lagerBlockLeeren(aktionId: string, tag: number, block: BlockId):
 	return lagerBlockSetzen(aktionId, tag, block, { wer: [] });
 }
 
-/**
- * Tageszeiten ändern: für alle Tage (Gerüst) oder nur einen Tag (Abweichung).
- * Weicht ein Tag nicht mehr ab, fällt die Abweichung weg. Zeiten außer der
- * Reihe (Mittag vor dem Frühstück) werden abgelehnt.
- */
-export function lagerZeitenSetzen(
+/** Ablauf säubern: Namen gekürzt, Minuten in Grenzen, nur bekannte Symbole. */
+function sauberAblauf(ablauf: Ablauf): Ablauf {
+	return ablauf.slice(0, ABLAUF_MAX).map((e) =>
+		istFix(e)
+			? {
+					art: 'fix',
+					id: e.id,
+					text: e.text.trim().slice(0, NAME_MAX),
+					zeit: e.zeit,
+					minuten: Math.max(0, Math.min(240, Math.round(Number(e.minuten) || 0))),
+					icon: FIX_ICONS.includes(e.icon) ? e.icon : 'clock'
+				}
+			: { art: 'block', id: e.id, text: e.text.trim().slice(0, NAME_MAX) }
+	);
+}
+
+/** Belegte Blöcke, die wegfallen, wenn Tag(e) künftig `neu` folgen: „Di · Spätnachmittag“. */
+export function wegfallendeBloecke(
 	aktionId: string,
-	zeiten: Record<GeruestId, string>,
+	neu: Ablauf,
+	tag: number | null
+): { tag: number; block: BlockId; text: string }[] {
+	const plan = planVon(aktionId);
+	if (!plan) return [];
+	const ids = bloeckeIm(neu).map((b) => b.id);
+	return plan.tage.flatMap((t, i) => {
+		const betroffen = tag === null ? !t.ablauf : i === tag;
+		if (!betroffen) return [];
+		return bloeckeIm(ablaufAm(plan, t))
+			.filter((b) => !ids.includes(b.id) && !!t.bloecke[b.id]?.punkt)
+			.map((b) => ({ tag: i, block: b.id, text: b.text }));
+	});
+}
+
+/** Belegung von Blöcken entfernen, die es im geltenden Ablauf nicht mehr gibt. */
+function aufraeumen(plan: Lagerplan) {
+	for (const t of plan.tage) {
+		const ids = bloeckeIm(ablaufAm(plan, t)).map((b) => b.id);
+		for (const id of Object.keys(t.bloecke)) if (!ids.includes(id)) delete t.bloecke[id];
+	}
+}
+
+/**
+ * Tagesablauf setzen: als Vorlage für alle Tage ohne eigenen Ablauf
+ * (`tag === null`) oder als eigener Ablauf eines Tages. Ein ungültiger
+ * Ablauf (siehe `ablaufFehler`) wird abgelehnt. Blöcke, die wegfallen,
+ * verlieren ihre Belegung; Rückgängig stellt den ganzen Plan wieder her.
+ */
+export function lagerAblaufSetzen(
+	aktionId: string,
+	ablauf: Ablauf,
 	tag: number | null
 ): Umkehr | null {
 	const plan = planVon(aktionId);
 	if (!darfLagerPlanen() || !plan) return null;
-	if (!GERUEST.every((g) => istZeit(zeiten[g.id])) || !zeitenInReihe(zeiten)) return null;
+	if (tag !== null && !plan.tage[tag]) return null;
+	const neu = sauberAblauf(ablauf);
+	if (ablaufFehler(neu).length) return null;
 	const vorher = kopie(plan);
-	if (tag === null) {
-		plan.geruest = { ...zeiten };
-		// Abweichungen, die jetzt dem Gerüst gleichen, entfallen.
-		for (const t of plan.tage) if (t.zeiten) t.zeiten = abweichung(plan.geruest, zeitenAm(plan, t));
-	} else {
-		const t = plan.tage[tag];
-		if (!t) return null;
-		t.zeiten = abweichung(plan.geruest, zeiten);
-	}
-	for (const t of plan.tage) if (t.zeiten && Object.keys(t.zeiten).length === 0) delete t.zeiten;
+	if (tag === null) plan.ablauf = neu;
+	else plan.tage[tag].ablauf = neu;
+	aufraeumen(plan);
 	return () => {
 		demo.lagerplaene[aktionId] = vorher;
 	};
 }
 
-function abweichung(
-	geruest: Record<GeruestId, string>,
-	zeiten: Record<GeruestId, string>
-): Partial<Record<GeruestId, string>> {
-	return Object.fromEntries(
-		GERUEST.filter((g) => zeiten[g.id] !== geruest[g.id]).map((g) => [g.id, zeiten[g.id]])
-	);
+/** Eigenen Ablauf eines Tages verwerfen: Der Tag folgt wieder der Vorlage. */
+export function lagerAblaufZuruecksetzen(aktionId: string, tag: number): Umkehr | null {
+	const plan = planVon(aktionId);
+	const t = plan?.tage[tag];
+	if (!darfLagerPlanen() || !plan || !t?.ablauf) return null;
+	const vorher = kopie(plan);
+	delete t.ablauf;
+	aufraeumen(plan);
+	return () => {
+		demo.lagerplaene[aktionId] = vorher;
+	};
 }
 
 /** Tagestitel setzen („Badetag“); leer entfernt ihn. */
