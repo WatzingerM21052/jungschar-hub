@@ -250,7 +250,7 @@
 		</header>
 
 		<div class="inhalt">
-			<aside class="zutaten-spalte">
+			<div class="zutaten-spalte">
 				<section class="karte zutaten-karte" aria-labelledby="{uid}-zutaten">
 					<div class="karten-kopf">
 						<h2 id="{uid}-zutaten">Zutaten</h2>
@@ -309,7 +309,7 @@
 						<p class="leise">Noch keine Zutaten.</p>
 					{/if}
 				</section>
-			</aside>
+			</div>
 			<div class="haupt-spalte">
 				<section class="ablauf" aria-labelledby="{uid}-schritte">
 					<div class="karten-kopf">
@@ -618,9 +618,16 @@
 		gap: var(--abstand-5);
 		align-items: start;
 	}
+	/* Läuft mit, bleibt unter der Kopfleiste (56 px) und wird bei langen
+	   Listen in sich scrollbar, damit das Ende immer erreichbar ist. */
 	.zutaten-spalte {
 		position: sticky;
-		top: var(--abstand-4);
+		top: calc(56px + var(--abstand-3));
+		max-height: calc(100dvh - 56px - 2 * var(--abstand-3));
+		overflow: auto;
+		overscroll-behavior: contain;
+		border-radius: var(--radius-gross);
+		scrollbar-width: thin;
 	}
 	.haupt-spalte {
 		display: grid;

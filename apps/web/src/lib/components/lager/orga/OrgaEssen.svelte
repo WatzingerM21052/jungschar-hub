@@ -341,16 +341,6 @@
 		align-items: center;
 		gap: 4px;
 	}
-	.rezept-link {
-		opacity: 0.7;
-		transition:
-			opacity 0.18s ease,
-			background-color 0.18s ease;
-	}
-	.mahlzeit:hover .rezept-link,
-	.rezept-link:focus-visible {
-		opacity: 1;
-	}
 	.mahl-knopf {
 		flex: 1;
 		min-width: 0;
