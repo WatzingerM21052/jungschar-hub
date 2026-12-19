@@ -75,13 +75,9 @@ export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKo
 	const gruppen = empfaengerGruppen(b)
 		.map((id) => demo.gruppen.find((g) => g.id === id))
 		.filter((g) => g !== undefined);
-	const leitung = [
-		...new Set(
-			gruppen.flatMap((g) =>
-				g.leitung.map((id) => demo.personen.find((p) => p.id === id)?.name).filter((n) => !!n)
-			)
-		)
-	] as string[];
+	const leitung = gruppen
+		.flatMap((g) => g.leitung.map((id) => demo.personen.find((p) => p.id === id)?.name))
+		.filter((n, i, alle): n is string => !!n && alle.indexOf(n) === i);
 	const aktion = briefAktion(b);
 	const kontext: BriefKontext = {
 		heute: heute(),

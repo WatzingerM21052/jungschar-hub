@@ -74,9 +74,7 @@
 		<section class="antwort" aria-label="Rückmeldung">
 			<p class="antwort-frage">{frage}</p>
 			{#if aktion}
-				<p class="antwort-text">
-					Ihr meldet euch direkt im Hub an, ganz ohne Zettel.
-				</p>
+				<p class="antwort-text">Ihr meldet euch direkt im Hub an, ganz ohne Zettel.</p>
 				<a class="antwort-knopf" href={resolve('/aktionen/[id]', { id: aktion.id })}
 					><Icon name="aktionen" groesse={18} />Zur Anmeldung</a
 				>

@@ -89,11 +89,12 @@ describe('Kategorieübersichten (Rework P3)', () => {
 	});
 
 	// User 30.11.: „Planen“ ist im Kalender aufgegangen, kein eigenes Werkzeug mehr.
-	it('/organisation als Theresa: alle vier Werkzeuge mit Vorschau', async () => {
+	it('/organisation als Theresa: alle Werkzeuge mit Vorschau, seit F1 mit Elternbriefen', async () => {
 		anmelden('verantwortlich');
 		zeigen(Organisation);
 		expect(kartenNamen()).toEqual([
 			'Gruppe',
+			'Elternbriefe',
 			wortschatz.minisDienstplan.name,
 			'Anmeldungen & Küche',
 			'Verwaltung'

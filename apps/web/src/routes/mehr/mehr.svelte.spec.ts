@@ -60,15 +60,15 @@ describe('Menüseite (Rework P2)', () => {
 				.getByRole('link')
 				.elements()
 				.map((e) => e.querySelector('strong')?.textContent?.trim())
-		).toEqual(['Gruppe', 'Minis-Dienstplan', 'Anmeldungen & Küche']);
+		).toEqual(['Gruppe', 'Elternbriefe', 'Minis-Dienstplan', 'Anmeldungen & Küche']);
 	});
 
-	it('Admin: Organisation mit allen vier Werkzeugen (Planen ist im Kalender aufgegangen)', async () => {
+	it('Admin: Organisation mit allen fünf Werkzeugen (Planen ist im Kalender aufgegangen, F1 Elternbriefe)', async () => {
 		anmelden('admin');
 		await render(Seite);
 		const org = page.getByRole('region', { name: 'Organisation' });
 		await expect.element(org.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
-		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(4);
+		expect(org.getByRole('listitem').getByRole('link').elements()).toHaveLength(5);
 	});
 
 	it('Kategorietitel führen zur Übersicht, außer Kategorien mit einem Punkt (Rework P3)', async () => {
