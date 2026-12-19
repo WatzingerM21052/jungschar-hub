@@ -174,6 +174,8 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 		id: 'leitung-aktionen',
 		label: wortschatz.anmeldungenKueche.name,
 		pfad: '/leitung/aktionen',
+		// Block E2b: die Rezeptsammlung ist ein Reiter dieses Punkts.
+		auch: ['/leitung/rezepte'],
 		icon: 'chef-hat',
 		hinweis: 'Wer kommt mit, was wird gekocht'
 	},

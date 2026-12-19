@@ -39,6 +39,7 @@ import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
 import { PFARR_KISTE, START_KISTE } from './materialkiste';
 import { startLagerorga, type Lagerorga } from './lagerorga';
+import { START_REZEPTE, type Rezept } from './rezepte';
 import { startLagerplaene, type Lagerplan } from './lagerplan';
 import { startRituale } from './rituale';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
@@ -258,6 +259,7 @@ function startzustand() {
 		lagerplaene: structuredClone(startLagerplaene) as Record<string, Lagerplan>,
 		/** Lager-Organisation je Lager-Aktion (Block E2, 19.12.): Essen, Einkauf, Packliste, To-dos, Dienste, Kassa. */
 		lagerorga: structuredClone(startLagerorga) as Record<string, Lagerorga>,
+		rezepte: structuredClone(START_REZEPTE) as Rezept[],
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */

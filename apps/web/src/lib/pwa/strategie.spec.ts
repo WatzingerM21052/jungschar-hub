@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	basisAus,
 	installLage,
+	istAppSeite,
 	istThemeWelt,
 	mitBasis,
 	seitenPfad,
@@ -69,6 +70,14 @@ describe('Welten der Themes (6.12.)', () => {
 		// Szenen je Tageszeit (auch die des Waldes) ebenso erst bei Bedarf
 		expect(istThemeWelt('/hub/landschaft/wald/szene-nacht-grusel.svg')).toBe(true);
 		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);
+	});
+
+	it('Seitenaufruf aus dem Netz gilt, wenn es die App ist (auch 404.html)', () => {
+		expect(istAppSeite(200, 'text/html; charset=utf-8')).toBe(true);
+		expect(istAppSeite(404, 'text/html')).toBe(true);
+		expect(istAppSeite(503, 'text/html')).toBe(false);
+		expect(istAppSeite(200, 'application/json')).toBe(false);
+		expect(istAppSeite(0, null)).toBe(false);
 	});
 
 	it('Datei zum Nachladen: aus dem Netz, dann gespeichert', () => {

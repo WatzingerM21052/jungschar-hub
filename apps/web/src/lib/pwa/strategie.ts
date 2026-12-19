@@ -88,3 +88,11 @@ export function installLage(e: {
  */
 export const istThemeWelt = (pfad: string): boolean =>
 	/(^|\/)landschaft\/[a-z]+\/(ebene|szene)-[a-z-]+\.svg$/.test(pfad);
+
+/**
+ * Ist eine Netz-Antwort auf einen Seitenaufruf die App (E2b)? Jede HTML-Seite
+ * unter 500, auch 404 (GitHub Pages: tiefe Links über 404.html). Bei
+ * Serverfehlern oder fremden Inhalten nimmt der Service Worker die Hülle.
+ */
+export const istAppSeite = (status: number, typ: string | null): boolean =>
+	status > 0 && status < 500 && /text\/html/i.test(typ ?? '');

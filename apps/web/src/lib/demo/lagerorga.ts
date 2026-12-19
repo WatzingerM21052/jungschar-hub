@@ -8,39 +8,21 @@
 import type { AllergenId } from '../allergene';
 import type { IconName } from '../icons';
 import { ablaufAm, istFix, type Lagerplan } from './lagerplan';
+import {
+	ABTEILUNGEN,
+	PROGRAMM_ABTEILUNG,
+	type Abteilung,
+	type Einheit,
+	type Gericht,
+	type Zutat
+} from './rezepte';
+
+// Typen der Rezepte (Block E2b) liegen in `rezepte.ts`; hier weitergereicht.
+export { ABTEILUNGEN, EINHEITEN, PROGRAMM_ABTEILUNG } from './rezepte';
+export type { Abteilung, Einheit, Gericht, Zutat } from './rezepte';
 
 // ---------- Essen ----------
 
-export type Einheit = 'g' | 'ml' | 'Stk';
-export const EINHEITEN: readonly Einheit[] = ['g', 'ml', 'Stk'];
-
-export const ABTEILUNGEN = [
-	'Obst & Gemüse',
-	'Brot & Gebäck',
-	'Kühlregal',
-	'Fleisch & Wurst',
-	'Trockenware',
-	'Konserven & Gläser',
-	'Gewürze & Öl',
-	'Tiefkühl',
-	'Getränke',
-	'Haushalt',
-	'Sonstiges'
-] as const;
-export type Abteilung = (typeof ABTEILUNGEN)[number];
-/** Eigene Abteilung für „Zu besorgen“ aus der Materialliste des Programms. */
-export const PROGRAMM_ABTEILUNG = 'Programm-Material';
-
-export type Zutat = { name: string; menge: number; einheit: Einheit; abteilung: Abteilung };
-export type Gericht = {
-	id: string;
-	name: string;
-	vegetarisch: boolean;
-	vegan: boolean;
-	allergene: AllergenId[];
-	/** Menge je Person (Kinderportion). */
-	zutaten: Zutat[];
-};
 export type Essen = { gericht?: string; alternative?: string };
 
 /** Was die Küche weiß, nur als Zahlen (aus der Küchenübersicht, mit Einwilligung). */
@@ -84,8 +66,9 @@ export function verwaistesEssen(orga: Lagerorga, plan: Lagerplan): string[] {
 	return Object.keys(orga.essen).filter((k) => !da.has(k) && !!orga.essen[k].gericht);
 }
 
-export const gerichtVon = (orga: Lagerorga, id: string | undefined) =>
-	id ? orga.gerichte.find((g) => g.id === id) : undefined;
+/** Rezept zur ID aus der Sammlung (auch archivierte: geplant bleibt geplant). */
+export const gerichtVon = (rezepte: readonly Gericht[], id: string | undefined) =>
+	id ? rezepte.find((g) => g.id === id) : undefined;
 
 /**
  * Wie viele Portionen brauchen die Alternative? Kinder, die vegetarisch oder
@@ -107,13 +90,18 @@ export type EssensHinweis = {
 	text: string;
 };
 
-export function essensHinweise(orga: Lagerorga, plan: Lagerplan, k: KuecheZahlen): EssensHinweis[] {
+export function essensHinweise(
+	orga: Lagerorga,
+	rezepte: readonly Gericht[],
+	plan: Lagerplan,
+	k: KuecheZahlen
+): EssensHinweis[] {
 	const liste: EssensHinweis[] = [];
 	for (const m of mahlzeiten(plan)) {
 		const e = orga.essen[m.schluessel];
-		const haupt = gerichtVon(orga, e?.gericht);
+		const haupt = gerichtVon(rezepte, e?.gericht);
 		if (!haupt) continue;
-		const alt = gerichtVon(orga, e?.alternative);
+		const alt = gerichtVon(rezepte, e?.alternative);
 		const bedarf: string[] = [];
 		const veg = haupt.vegan ? 0 : haupt.vegetarisch ? k.vegan : k.vegetarisch + k.vegan;
 		const altPasst = alt && (haupt.vegetarisch && !haupt.vegan ? alt.vegan : alt.vegetarisch);
@@ -137,7 +125,7 @@ export function essensHinweise(orga: Lagerorga, plan: Lagerplan, k: KuecheZahlen
 
 /** Hinweise je Gericht zusammengefasst (gleicher Bedarf), für eine kurze Liste. */
 export function essensHinweiseJeGericht(
-	orga: Lagerorga,
+	rezepte: readonly Gericht[],
 	hinweise: EssensHinweis[]
 ): { name: string; mal: number; bedarf: string[] }[] {
 	const m = new Map<string, { name: string; mal: number; bedarf: string[] }>();
@@ -145,7 +133,7 @@ export function essensHinweiseJeGericht(
 		const key = `${h.gericht}|${h.bedarf.join(',')}`;
 		const g = m.get(key);
 		if (g) g.mal++;
-		else m.set(key, { name: gerichtVon(orga, h.gericht)?.name ?? '', mal: 1, bedarf: h.bedarf });
+		else m.set(key, { name: gerichtVon(rezepte, h.gericht)?.name ?? '', mal: 1, bedarf: h.bedarf });
 	}
 	return [...m.values()];
 }
@@ -186,6 +174,7 @@ const zutatSchluessel = (z: Pick<Zutat, 'name' | 'einheit'>) =>
  */
 export function einkaufsliste(
 	orga: Lagerorga,
+	rezepte: readonly Gericht[],
 	plan: Lagerplan,
 	k: KuecheZahlen,
 	personen: number,
@@ -217,9 +206,9 @@ export function einkaufsliste(
 	for (const m of mahlzeiten(plan)) {
 		if (m.tag < von || m.tag > bis) continue;
 		const e = orga.essen[m.schluessel];
-		const haupt = gerichtVon(orga, e?.gericht);
+		const haupt = gerichtVon(rezepte, e?.gericht);
 		if (!haupt) continue;
-		const alt = gerichtVon(orga, e?.alternative);
+		const alt = gerichtVon(rezepte, e?.alternative);
 		const bedarf = alt ? alternativBedarf(haupt, k, personen) : 0;
 		dazu(haupt, personen - bedarf);
 		if (alt) dazu(alt, bedarf);
@@ -461,7 +450,7 @@ export type Lagerorga = {
 	aktionId: string;
 	/** Leitung, die mitisst (die Kinder kommen aus den Anmeldungen). */
 	leitung: number;
-	gerichte: Gericht[];
+	/** Mahlzeit → Rezept-IDs aus der Sammlung (`rezepte.ts`). */
 	essen: Record<string, Essen>;
 	einkaufExtra: { id: string; text: string; abteilung: Abteilung }[];
 	/** Abgehakte Einkaufs-Schlüssel. */
@@ -481,149 +470,6 @@ export type Lagerorga = {
 };
 
 // ---------- Startdaten ----------
-
-const z = (name: string, menge: number, einheit: Einheit, abteilung: Abteilung): Zutat => ({
-	name,
-	menge,
-	einheit,
-	abteilung
-});
-
-export const START_GERICHTE: Gericht[] = [
-	{
-		id: 'fruehstueck',
-		name: 'Frühstücksbuffet',
-		vegetarisch: true,
-		vegan: false,
-		allergene: ['A', 'G'],
-		zutaten: [
-			z('Brot', 80, 'g', 'Brot & Gebäck'),
-			z('Butter', 15, 'g', 'Kühlregal'),
-			z('Marmelade', 25, 'g', 'Konserven & Gläser'),
-			z('Milch', 200, 'ml', 'Kühlregal'),
-			z('Kakaopulver', 10, 'g', 'Trockenware'),
-			z('Äpfel', 0.5, 'Stk', 'Obst & Gemüse')
-		]
-	},
-	{
-		id: 'bolognese',
-		name: 'Spaghetti Bolognese',
-		vegetarisch: false,
-		vegan: false,
-		allergene: ['A', 'G'],
-		zutaten: [
-			z('Spaghetti', 100, 'g', 'Trockenware'),
-			z('Faschiertes', 80, 'g', 'Fleisch & Wurst'),
-			z('Passierte Tomaten', 120, 'ml', 'Konserven & Gläser'),
-			z('Zwiebeln', 0.2, 'Stk', 'Obst & Gemüse'),
-			z('Parmesan', 10, 'g', 'Kühlregal')
-		]
-	},
-	{
-		id: 'tomatensosse',
-		name: 'Spaghetti mit Tomatensoße',
-		vegetarisch: true,
-		vegan: true,
-		allergene: ['A'],
-		zutaten: [
-			z('Spaghetti', 100, 'g', 'Trockenware'),
-			z('Passierte Tomaten', 150, 'ml', 'Konserven & Gläser'),
-			z('Zwiebeln', 0.2, 'Stk', 'Obst & Gemüse'),
-			z('Olivenöl', 10, 'ml', 'Gewürze & Öl')
-		]
-	},
-	{
-		id: 'kaiserschmarrn',
-		name: 'Kaiserschmarrn mit Apfelmus',
-		vegetarisch: true,
-		vegan: false,
-		allergene: ['A', 'C', 'G'],
-		zutaten: [
-			z('Mehl', 70, 'g', 'Trockenware'),
-			z('Eier', 1.5, 'Stk', 'Kühlregal'),
-			z('Milch', 150, 'ml', 'Kühlregal'),
-			z('Zucker', 15, 'g', 'Trockenware'),
-			z('Apfelmus', 100, 'g', 'Konserven & Gläser')
-		]
-	},
-	{
-		id: 'curry',
-		name: 'Gemüsecurry mit Reis',
-		vegetarisch: true,
-		vegan: true,
-		allergene: [],
-		zutaten: [
-			z('Reis', 80, 'g', 'Trockenware'),
-			z('Kokosmilch', 80, 'ml', 'Konserven & Gläser'),
-			z('Gemüsemischung', 150, 'g', 'Tiefkühl'),
-			z('Currypaste', 5, 'g', 'Gewürze & Öl')
-		]
-	},
-	{
-		id: 'wuerstel',
-		name: 'Würstel mit Semmel',
-		vegetarisch: false,
-		vegan: false,
-		allergene: ['A', 'M'],
-		zutaten: [
-			z('Frankfurter', 1.5, 'Stk', 'Fleisch & Wurst'),
-			z('Semmeln', 1, 'Stk', 'Brot & Gebäck'),
-			z('Senf', 10, 'g', 'Gewürze & Öl'),
-			z('Ketchup', 15, 'ml', 'Gewürze & Öl')
-		]
-	},
-	{
-		id: 'grillabend',
-		name: 'Grillabend mit Kartoffelsalat',
-		vegetarisch: false,
-		vegan: false,
-		allergene: ['C', 'M'],
-		zutaten: [
-			z('Grillwürstel', 2, 'Stk', 'Fleisch & Wurst'),
-			z('Kartoffelsalat', 150, 'g', 'Kühlregal'),
-			z('Maiskolben', 0.5, 'Stk', 'Obst & Gemüse')
-		]
-	},
-	{
-		id: 'laibchen',
-		name: 'Gemüselaibchen mit Erdäpfeln',
-		vegetarisch: true,
-		vegan: false,
-		allergene: ['A', 'C', 'G'],
-		zutaten: [
-			z('Gemüselaibchen', 2, 'Stk', 'Tiefkühl'),
-			z('Erdäpfel', 200, 'g', 'Obst & Gemüse'),
-			z('Joghurt', 50, 'g', 'Kühlregal')
-		]
-	},
-	{
-		id: 'jause',
-		name: 'Wanderjause',
-		vegetarisch: false,
-		vegan: false,
-		allergene: ['A', 'G'],
-		zutaten: [
-			z('Brot', 60, 'g', 'Brot & Gebäck'),
-			z('Käse', 30, 'g', 'Kühlregal'),
-			z('Extrawurst', 30, 'g', 'Fleisch & Wurst'),
-			z('Gurken', 0.25, 'Stk', 'Obst & Gemüse'),
-			z('Äpfel', 1, 'Stk', 'Obst & Gemüse')
-		]
-	},
-	{
-		id: 'palatschinken',
-		name: 'Palatschinken mit Marmelade',
-		vegetarisch: true,
-		vegan: false,
-		allergene: ['A', 'C', 'G'],
-		zutaten: [
-			z('Mehl', 60, 'g', 'Trockenware'),
-			z('Eier', 1, 'Stk', 'Kühlregal'),
-			z('Milch', 150, 'ml', 'Kühlregal'),
-			z('Marmelade', 40, 'g', 'Konserven & Gläser')
-		]
-	}
-];
 
 const KINDER_PACKLISTE: [string, (typeof KINDER_KATEGORIEN)[number]][] = [
 	['T-Shirts für jeden Tag', 'Kleidung'],
@@ -663,7 +509,6 @@ function startOrga(aktionId: string, lagerbeginn: string): Lagerorga {
 	return {
 		aktionId,
 		leitung: 6,
-		gerichte: structuredClone(START_GERICHTE),
 		essen: {
 			'2027-07-12|mittag': { gericht: 'wuerstel', alternative: 'laibchen' },
 			'2027-07-12|abendessen': { gericht: 'bolognese', alternative: 'tomatensosse' },

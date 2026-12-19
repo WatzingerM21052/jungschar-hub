@@ -2,9 +2,40 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import type { Plugin } from 'vite';
+
+/*
+ * Block E2b: pdf.js (etwa 1,7 MB) liegt im fertigen Build unverändert unter
+ * `_app/pdfjs/<Version>/` statt in den Paketen der App. So kennt der Service
+ * Worker die Dateien nicht und legt sie nicht ins Offline-Paket; geladen
+ * werden sie erst beim ersten PDF-Import (`lib/rezepte/pdfLesen.ts`).
+ */
+function pdfjsAlsDatei(): Plugin {
+	const wurzel = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+	const version = JSON.parse(readFileSync(join(wurzel, 'package.json'), 'utf8')).version;
+	return {
+		name: 'pdfjs-als-datei',
+		apply: 'build',
+		config: () => ({ define: { __PDFJS_VERSION__: JSON.stringify(version) } }),
+		generateBundle(optionen) {
+			// Nur im Browser-Build, nicht im Server-Build von SvelteKit.
+			if (!optionen.dir?.replace(/\\/g, '/').includes('/client')) return;
+			for (const datei of ['pdf.min.mjs', 'pdf.worker.min.mjs'])
+				this.emitFile({
+					type: 'asset',
+					fileName: `_app/pdfjs/${version}/${datei}`,
+					source: readFileSync(join(wurzel, 'build', datei))
+				});
+		}
+	};
+}
 
 export default defineConfig({
 	plugins: [
+		pdfjsAlsDatei(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

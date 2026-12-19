@@ -54,13 +54,13 @@ describe('Block E2: Lager-Organisation', () => {
 		expect(Object.values(o().essen).filter((e) => e.gericht === 'curry').length).toBe(1);
 	});
 
-	it('Gericht löschen fragt nach und nennt, wie oft es geplant ist', async () => {
+	it('Rezepte-Karte zeigt die Sammlung und führt zur Verwaltung', async () => {
 		anmelden('leitung');
 		await zeigen();
-		await page.getByRole('button', { name: 'Löschen: Frühstücksbuffet' }).click();
-		await expect.element(page.getByText(/Es ist 2-mal geplant/)).toBeVisible();
-		await page.getByRole('button', { name: 'Löschen', exact: true }).click();
-		await expect.poll(() => o().gerichte.some((g) => g.id === 'fruehstueck')).toBe(false);
+		await expect.element(page.getByText(/Rezepte in der Sammlung/)).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Rezepte verwalten' }))
+			.toHaveAttribute('href', expect.stringMatching(/\/leitung\/rezepte$/));
 	});
 
 	it('Einkauf: nach Abteilung, abhaken, eigener Posten', async () => {
