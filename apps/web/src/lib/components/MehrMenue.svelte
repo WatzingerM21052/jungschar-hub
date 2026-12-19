@@ -2,7 +2,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
-	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean };
+	type Eintrag = { text: string; aktion: () => void; gefahr?: boolean; icon?: IconName };
 	/** Eine Auswahl im Menü, z. B. „Ansicht“ mit Ausführlich/Kompakt (`menuitemradio`). */
 	type Abschnitt = {
 		abschnitt: string;
@@ -16,7 +16,8 @@
 		icon,
 		ausloeserInhalt,
 		links = false,
-		filter = false
+		filter = false,
+		haupt = false
 	}: {
 		bezeichnung: string;
 		eintraege: Eintrag[];
@@ -42,6 +43,8 @@
 		filter?: boolean;
 		/** Liste links am Auslöser ausrichten (Auslöser am linken Rand). */
 		links?: boolean;
+		/** E2c: Auslöser mit Text als Hauptknopf (z. B. „Neues Rezept“ mit Auswahl). */
+		haupt?: boolean;
 	} = $props();
 
 	let offen = $state(false);
@@ -132,10 +135,14 @@
 		aria-label={text || ausloeserInhalt ? undefined : `Weitere Aktionen: ${bezeichnung}`}
 		class:mit-text={!!text}
 		class:filter
+		class:haupt
 		class:eigen={!!ausloeserInhalt}
 		onclick={umschalten}
 		>{#if ausloeserInhalt}{@render ausloeserInhalt()}{:else if text}<span class="pille"
-				>{#if icon}<Icon name={icon} groesse={16} />{/if}{text}</span
+				>{#if icon}<Icon name={icon} groesse={haupt ? 18 : 16} />{/if}{text}{#if haupt}<Icon
+						name="chevron-down"
+						groesse={16}
+					/>{/if}</span
 			>{:else}<Icon name="ellipsis" groesse={18} />{/if}</button
 	>
 	{#if offen && abschnitte}
@@ -181,7 +188,9 @@
 						data-punkt
 						class:gefahr={e.gefahr}
 						onclick={() => waehlen(e)}
-						><span class="haken" aria-hidden="true"></span>{e.text}</button
+						><span class="haken" aria-hidden="true"
+							>{#if e.icon}<Icon name={e.icon} groesse={16} />{/if}</span
+						>{e.text}</button
 					>
 				</li>
 			{/each}
@@ -190,7 +199,9 @@
 		<ul id={listeId} class="liste" class:links bind:this={liste}>
 			{#each eintraege as e (e.text)}
 				<li>
-					<button type="button" class:gefahr={e.gefahr} onclick={() => waehlen(e)}>{e.text}</button>
+					<button type="button" class:gefahr={e.gefahr} onclick={() => waehlen(e)}
+						>{#if e.icon}<Icon name={e.icon} groesse={16} />{/if}{e.text}</button
+					>
 				</li>
 			{/each}
 		</ul>
@@ -242,6 +253,22 @@
 		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
 		color: var(--text);
 		font-size: 14px;
+	}
+	/* E2c: als Hauptknopf (wie Knopf „haupt“), 44 px hoch. */
+	.ausloeser.haupt .pille {
+		gap: 6px;
+		min-height: 44px;
+		box-sizing: border-box;
+		padding: 0 var(--abstand-3) 0 var(--abstand-4);
+		border: 0;
+		border-radius: var(--radius-knopf);
+		background: var(--akzent);
+		color: var(--akzent-text);
+		font-size: 1rem;
+	}
+	.ausloeser.mit-text.haupt[aria-expanded='true'] .pille,
+	.ausloeser.mit-text.haupt:hover .pille {
+		background: var(--akzent-dunkel);
 	}
 	.ausloeser.filter .pille > :global(svg) {
 		color: var(--text-leise);

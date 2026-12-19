@@ -225,6 +225,39 @@ export function einkaufExtraWeg(aktionId: string, id: string): Umkehr | null {
 	});
 }
 
+/** Wie viele im Lager mitessen: Kinder ohne Warteliste und Leitung. */
+export function lagerPortionen(aktionId: string): number {
+	const o = demo.lagerorga[aktionId];
+	return o ? kinderZahl(aktionId) + o.leitung : 0;
+}
+
+/**
+ * Zutaten eines Rezepts für N Personen als eigene Posten auf die Einkaufsliste
+ * (Block E2c, „Auf Lager-Einkauf“), etwa für ein Fest im Lager. Eine
+ * Änderung, ein Rückgängig. Menge 0 (nach Bedarf) bleibt weg. `anzahl` sagt,
+ * wie viele Posten dazukamen (die Liste hat höchstens `MAX.posten`).
+ */
+export function einkaufRezeptDazu(
+	aktionId: string,
+	rezeptId: string,
+	personen: number
+): { umkehr: Umkehr; anzahl: number } | null {
+	const r = demo.rezepte.find((x) => x.id === rezeptId);
+	const n = Math.max(1, Math.min(500, Math.round(Number(personen) || 0)));
+	if (!r) return null;
+	let anzahl = 0;
+	const umkehr = aendern(aktionId, (o) => {
+		for (const z of r.zutaten) {
+			if (!(z.menge > 0) || o.einkaufExtra.length >= MAX.posten) continue;
+			const text = kurz(`${mengeText(z.menge * n, z.einheit)} ${z.name} (${r.name})`, MAX.text);
+			o.einkaufExtra.push({ id: neueId('x', o.einkaufExtra), text, abteilung: z.abteilung });
+			anzahl++;
+		}
+		if (anzahl === 0) return false;
+	});
+	return umkehr ? { umkehr, anzahl } : null;
+}
+
 /** Alle Haken im Einkauf entfernen (neue Einkaufsfahrt). */
 export function einkaufNeu(aktionId: string): Umkehr | null {
 	return aendern(aktionId, (o) => {

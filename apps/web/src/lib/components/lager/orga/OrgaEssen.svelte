@@ -188,6 +188,14 @@
 								><Icon name="triangle-alert" groesse={13} /> Hinweis</span
 							>{/if}
 					</button>
+					{#if g}
+						<a
+							class="icon-knopf rezept-link"
+							href={resolve('/leitung/rezepte/[id]', { id: g.id })}
+							aria-label="Rezept öffnen: {g.name}"
+							title="Rezept öffnen"><Icon name="chef-hat" groesse={18} /></a
+						>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -328,7 +336,14 @@
 	.tag .datum {
 		color: var(--akzent);
 	}
+	.mahlzeit {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
 	.mahl-knopf {
+		flex: 1;
+		min-width: 0;
 		width: 100%;
 		display: grid;
 		grid-template-columns: 52px minmax(0, 1fr) auto;
@@ -343,6 +358,7 @@
 		text-align: left;
 		font: inherit;
 		cursor: pointer;
+		transition: background-color 0.18s ease;
 	}
 	.mahl-knopf:not(:disabled):hover {
 		background: color-mix(in srgb, var(--akzent) 7%, transparent);

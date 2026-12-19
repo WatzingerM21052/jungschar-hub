@@ -1,3 +1,5 @@
+import type { BildArt } from './demo/rezepte';
+
 /**
  * Bildwelt (Phase 4): welche Illustration zu welchem Inhalt gehört. Die
  * Dateien liegen unter `static/bilder/` und entstehen mit
@@ -103,4 +105,12 @@ export type Szene = 'kirchweg' | 'kirchweg-schmal';
 
 export function szeneBild(name: Szene) {
 	return `bilder/szenen/${name}.svg` as const;
+}
+
+/**
+ * Rezepte (E2c, 16:10): ein Gericht auf dem Lagertisch je Art, erzeugt mit
+ * `tools/bildwelt/bilder.mjs`. Bis eigene Fotos mit dem Server kommen.
+ */
+export function rezeptBildPfad(art: BildArt) {
+	return `bilder/rezepte/${art}.svg` as const;
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { fade } from 'svelte/transition';
 	import DruckStil from '#lib/components/DruckStil.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -18,6 +19,10 @@
 	import { darfOrgaAendern, darfOrgaSehen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import type { PageProps } from './$types';
+
+	// Reiterwechsel blendet weich über; bei „weniger Bewegung“ sofort.
+	const still =
+		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	/*
 	 * Lager-Organisation (Block E2, 19.12.2026): Essen, Einkauf, Packliste,
@@ -105,19 +110,23 @@
 	{/if}
 
 	<section class="bereich" aria-label={REITER.find((r) => r.id === reiter)?.label}>
-		{#if reiter === 'essen'}
-			<OrgaEssen aktionId={aktion.id} {orga} {plan} {darf} />
-		{:else if reiter === 'einkauf'}
-			<OrgaEinkauf aktionId={aktion.id} {orga} {plan} {darf} />
-		{:else if reiter === 'packliste'}
-			<OrgaPackliste aktionId={aktion.id} {orga} {plan} {darf} />
-		{:else if reiter === 'todos'}
-			<OrgaTodos aktionId={aktion.id} {orga} {plan} {darf} />
-		{:else if reiter === 'dienste'}
-			<OrgaDienste aktionId={aktion.id} {orga} {plan} {darf} />
-		{:else}
-			<OrgaKassa aktionId={aktion.id} {orga} {darf} />
-		{/if}
+		{#key reiter}
+			<div class="bereich" in:fade={{ duration: still ? 0 : 200 }}>
+				{#if reiter === 'essen'}
+					<OrgaEssen aktionId={aktion.id} {orga} {plan} {darf} />
+				{:else if reiter === 'einkauf'}
+					<OrgaEinkauf aktionId={aktion.id} {orga} {plan} {darf} />
+				{:else if reiter === 'packliste'}
+					<OrgaPackliste aktionId={aktion.id} {orga} {plan} {darf} />
+				{:else if reiter === 'todos'}
+					<OrgaTodos aktionId={aktion.id} {orga} {plan} {darf} />
+				{:else if reiter === 'dienste'}
+					<OrgaDienste aktionId={aktion.id} {orga} {plan} {darf} />
+				{:else}
+					<OrgaKassa aktionId={aktion.id} {orga} {darf} />
+				{/if}
+			</div>
+		{/key}
 	</section>
 
 	<DruckStil />
@@ -143,13 +152,16 @@
 		gap: 6px;
 		min-height: 40px;
 		padding: 0 14px;
-		border: 1.5px solid var(--farbe-linie);
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
 		font-size: 14px;
 		font-weight: 700;
 		text-decoration: none;
+		transition:
+			border-color 0.18s ease,
+			background-color 0.18s ease;
 	}
 	.querverweis:hover {
 		border-color: var(--akzent);

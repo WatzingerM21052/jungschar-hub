@@ -8,11 +8,13 @@ import {
 	fundBild,
 	fundBilder,
 	leerBild,
+	rezeptBildPfad,
 	szeneBild,
 	vignetteBild,
 	vignetten
 } from './bilder';
 import { aktionenAm } from './demo/aktionen';
+import { BILD_ARTEN } from './demo/rezepte';
 import { fundstuecke } from './demo/fundbuero';
 import { albenAm } from './demo/galerie';
 import { abzeichenKatalog } from './demo/gruppen';
@@ -167,5 +169,25 @@ describe('Szene Kirchweg (D2)', () => {
 		expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
 		for (const farbe of svg.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])
 			expect(palette.has(farbe.toLowerCase()), farbe).toBe(true);
+	});
+});
+
+describe('Rezeptbilder (E2c)', () => {
+	const ordner = join(statisch, 'bilder', 'rezepte');
+	const namen = readdirSync(ordner)
+		.filter((d) => d.endsWith('.svg'))
+		.map((d) => d.replace(/\.svg$/, ''));
+
+	it('je Bildart genau ein Bild', () => {
+		expect([...namen].sort()).toEqual([...BILD_ARTEN].sort());
+		for (const art of BILD_ARTEN) expect(gibtEs(rezeptBildPfad(art)), art).toBe(true);
+	});
+
+	it.each(namen)('%s: 16:10, nur Palettenfarben, wenig Gelb', (name) => {
+		const svg = readFileSync(join(ordner, `${name}.svg`), 'utf-8');
+		expect(svg).toMatch(/viewBox="0 0 320 200"/);
+		const farben = [...svg.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0].toLowerCase());
+		for (const f of farben) expect(palette.has(f), `${name}: ${f}`).toBe(true);
+		expect(gelbeTeile(svg)).toBeLessThanOrEqual(1);
 	});
 });

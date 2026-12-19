@@ -20,8 +20,14 @@
 	 */
 	let {
 		offen = $bindable(false),
+		start = 'text',
 		onerkannt
-	}: { offen?: boolean; onerkannt: (liste: Erkannt[]) => void } = $props();
+	}: {
+		offen?: boolean;
+		/** E2c: mit welchem Weg der Dialog aufgeht (aus „Neues Rezept“). */
+		start?: 'text' | 'pdf' | 'datei';
+		onerkannt: (liste: Erkannt[]) => void;
+	} = $props();
 	const uid = $props.id();
 
 	type Weg = 'text' | 'pdf' | 'datei';
@@ -46,7 +52,7 @@
 			datei = null;
 			dateiInhalt = '';
 			fehler = '';
-			weg = 'text';
+			weg = start;
 		}
 		warOffen = offen;
 	});

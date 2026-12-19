@@ -129,6 +129,15 @@ export const icons = {
 	// Lucide „arrow-up“, „arrow-down“, „equal“: Gerechtigkeit im Reiter „Minis“ (P9f1)
 	'arrow-up': ['m5 12 7-7 7 7', 'M12 19V5'],
 	'arrow-down': ['M12 5v14', 'm19 12-7 7-7-7'],
+	// Lucide „grip-vertical“: Griff zum Ziehen in Listen (E2c, Rezept-Editor)
+	'grip-vertical': [
+		{ kreis: { cx: 9, cy: 12, r: 1 } },
+		{ kreis: { cx: 9, cy: 5, r: 1 } },
+		{ kreis: { cx: 9, cy: 19, r: 1 } },
+		{ kreis: { cx: 15, cy: 12, r: 1 } },
+		{ kreis: { cx: 15, cy: 5, r: 1 } },
+		{ kreis: { cx: 15, cy: 19, r: 1 } }
+	],
 	// Lucide „map-pin“: Ort auf den Aktionskarten (Wunschliste 30.11.)
 	'map-pin': [
 		'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',

@@ -189,7 +189,43 @@ const START_GERICHTE: Gericht[] = [
 export const MAHLZEIT_ARTEN = ['Frühstück', 'Mittag', 'Abend', 'Jause', 'Nachspeise'] as const;
 export type MahlzeitArt = (typeof MAHLZEIT_ARTEN)[number];
 
+/**
+ * Illustration je Art (E2c): eigene Bilder der Bildwelt statt Fotos, bis
+ * eigene Bilder mit dem Server kommen. Ohne Angabe leitet `rezeptBild` die
+ * Art aus Name und Mahlzeiten ab.
+ */
+export const BILD_ARTEN = [
+	'topf',
+	'pfanne',
+	'nudeln',
+	'grill',
+	'fruehstueck',
+	'suess',
+	'salat',
+	'jause'
+] as const;
+export type BildArt = (typeof BILD_ARTEN)[number];
+export const BILD_NAMEN: Record<BildArt, string> = {
+	topf: 'Topf',
+	pfanne: 'Pfanne',
+	nudeln: 'Nudeln',
+	grill: 'Grill',
+	fruehstueck: 'Frühstück',
+	suess: 'Süßes',
+	salat: 'Salat',
+	jause: 'Jause'
+};
+
+export const SCHWIERIGKEITEN = ['einfach', 'mittel', 'aufwendig'] as const;
+export type Schwierigkeit = (typeof SCHWIERIGKEITEN)[number];
+
 export type Rezept = Gericht & {
+	/** Ein Satz, worum es geht. */
+	beschreibung?: string;
+	/** Tipp für die Lagerküche (große Mengen, Vorbereitung). */
+	tipp?: string;
+	schwierigkeit?: Schwierigkeit;
+	bild?: BildArt;
 	mahlzeiten: MahlzeitArt[];
 	/** Für wie viele Personen die Vorlage gedacht war (nur Anzeige; intern je Portion). */
 	portionen: number;
@@ -212,7 +248,10 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Brot aufschneiden, Butter und Marmelade bereitstellen.',
 			'Kakao mit warmer Milch anrühren, Äpfel spalten.'
 		],
-		dauer: 20
+		dauer: 20,
+		beschreibung: 'Brot, Butter, Marmelade, Kakao und Obst für den Start in den Lagertag.',
+		schwierigkeit: 'einfach',
+		tipp: 'Am Vorabend Tische decken und Kakaopulver in Dosen abfüllen, dann geht es in der Früh schnell.'
 	},
 	bolognese: {
 		mahlzeiten: ['Mittag', 'Abend'],
@@ -221,12 +260,17 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Faschiertes krümelig braten, Tomaten dazu, 30 Minuten köcheln.',
 			'Spaghetti kochen, mit Parmesan servieren.'
 		],
-		dauer: 45
+		dauer: 45,
+		beschreibung: 'Der Klassiker mit Faschiertem, mag fast jedes Kind.',
+		schwierigkeit: 'einfach',
+		tipp: 'Sauce in zwei Töpfen kochen: Einer bleibt fleischlos für die vegetarische Alternative.'
 	},
 	tomatensosse: {
 		mahlzeiten: ['Mittag', 'Abend'],
 		zubereitung: ['Zwiebeln anschwitzen, Tomaten dazu, 20 Minuten köcheln.', 'Spaghetti kochen.'],
-		dauer: 30
+		dauer: 30,
+		beschreibung: 'Schnelle fleischlose Variante, ideal als Alternative zur Bolognese.',
+		schwierigkeit: 'einfach'
 	},
 	kaiserschmarrn: {
 		mahlzeiten: ['Mittag', 'Nachspeise'],
@@ -234,7 +278,10 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Mehl, Milch und Eier zu einem Teig rühren.',
 			'In Butter backen, zerreißen, mit Apfelmus servieren.'
 		],
-		dauer: 40
+		dauer: 40,
+		beschreibung: 'Süße Hauptspeise aus der Pfanne, mit Apfelmus.',
+		schwierigkeit: 'mittel',
+		tipp: 'Für viele Kinder auf Blechen im Rohr backen (200 °C, etwa 15 Minuten) und erst dann zerreißen.'
 	},
 	curry: {
 		mahlzeiten: ['Mittag', 'Abend'],
@@ -243,12 +290,17 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Mit Kokosmilch und Currypaste köcheln.',
 			'Reis dazu kochen.'
 		],
-		dauer: 40
+		dauer: 40,
+		beschreibung: 'Mildes Curry mit Kokosmilch und Reis, vegan.',
+		schwierigkeit: 'mittel',
+		tipp: 'Currypaste sparsam nehmen und Schärfe am Tisch nachwürzen lassen.'
 	},
 	wuerstel: {
 		mahlzeiten: ['Mittag', 'Abend', 'Jause'],
 		zubereitung: ['Würstel im heißen Wasser ziehen lassen.'],
-		dauer: 15
+		dauer: 15,
+		beschreibung: 'Geht immer: Würstel mit Semmel und Senf.',
+		schwierigkeit: 'einfach'
 	},
 	grillabend: {
 		mahlzeiten: ['Abend'],
@@ -256,17 +308,25 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Kartoffelsalat am Nachmittag vorbereiten.',
 			'Grill anheizen, Fleisch und Maiskolben grillen.'
 		],
-		dauer: 90
+		dauer: 90,
+		beschreibung: 'Grillen am Lagerfeuerplatz, dazu Kartoffelsalat und Mais.',
+		schwierigkeit: 'aufwendig',
+		tipp: 'Einen eigenen Rost für Vegetarisches reservieren und zuerst belegen.'
 	},
 	laibchen: {
 		mahlzeiten: ['Mittag', 'Abend'],
 		zubereitung: ['Laibchen formen und braten.', 'Erdäpfel kochen.'],
-		dauer: 45
+		dauer: 45,
+		beschreibung: 'Gemüselaibchen mit Erdäpfeln, vegetarisch.',
+		schwierigkeit: 'mittel'
 	},
 	jause: {
 		mahlzeiten: ['Jause'],
 		zubereitung: ['Alles einzeln einpacken, Wasser auffüllen.'],
-		dauer: 20
+		dauer: 20,
+		beschreibung: 'Zum Mitnehmen für Wandertage: Brot, Käse, Obst und Wasser.',
+		schwierigkeit: 'einfach',
+		tipp: 'Jausensackerl am Vorabend mit den Kindern packen, Namen drauf.'
 	},
 	palatschinken: {
 		mahlzeiten: ['Abend', 'Nachspeise'],
@@ -274,7 +334,9 @@ const EXTRA: Record<string, Omit<Rezept, keyof Gericht | 'geaendert' | 'portione
 			'Teig rühren, 15 Minuten rasten lassen.',
 			'Dünn ausbacken, mit Marmelade füllen.'
 		],
-		dauer: 45
+		dauer: 45,
+		beschreibung: 'Dünne Palatschinken mit Marmelade, als Abendessen oder Nachspeise.',
+		schwierigkeit: 'mittel'
 	}
 };
 
@@ -309,3 +371,75 @@ export function rezeptMenge(menge: number, einheit: Einheit): string {
 	const schritt = menge < 20 ? 1 : 5;
 	return `${zahl(Math.max(schritt, Math.round(menge / schritt) * schritt), 0)} ${einheit}`;
 }
+
+/** Illustration eines Rezepts: gewählt oder aus Name und Mahlzeiten abgeleitet. */
+export function rezeptBild(r: Pick<Rezept, 'name' | 'mahlzeiten'> & { bild?: BildArt }): BildArt {
+	if (r.bild && (BILD_ARTEN as readonly string[]).includes(r.bild)) return r.bild;
+	const n = r.name.toLowerCase();
+	const passt: [RegExp, BildArt][] = [
+		[/grill|bbq|spie(ß|ss)/, 'grill'],
+		[/spaghetti|nudel|pasta|lasagne|penne|spätzle|maccaroni|makkaroni/, 'nudeln'],
+		[/salat|bowl/, 'salat'],
+		[/suppe|eintopf|gulasch|curry|chili|dal|risotto|reis/, 'topf'],
+		[
+			/schmarrn|palatschinke|pfannkuchen|kuchen|waffel|muffin|kompott|pudding|kipferl|strudel/,
+			'suess'
+		],
+		[/laibchen|schnitzel|omelett|rösti|bratkartoffel|spiegelei|würstel|wurst/, 'pfanne'],
+		[/jause|brot|semmel|sandwich|wander/, 'jause'],
+		[/frühstück|müsli|porridge|buffet/, 'fruehstueck']
+	];
+	for (const [re, art] of passt) if (re.test(n)) return art;
+	const m = r.mahlzeiten;
+	if (m.includes('Frühstück')) return 'fruehstueck';
+	if (m.includes('Nachspeise')) return 'suess';
+	if (m.includes('Jause')) return 'jause';
+	return 'topf';
+}
+
+/**
+ * Ähnliche Rezepte („Passt auch dazu“): gleiche Mahlzeit und Ernährung zählen
+ * am meisten, gleiche Bildart und gemeinsame Zutaten etwas. Archiv nie.
+ */
+export function aehnlicheRezepte(alle: Rezept[], r: Rezept, n = 4): Rezept[] {
+	const zutaten = new Set(r.zutaten.map((z) => z.name.toLowerCase()));
+	const wert = (x: Rezept) =>
+		x.mahlzeiten.filter((m) => r.mahlzeiten.includes(m)).length * 3 +
+		(x.vegan === r.vegan ? 1 : 0) +
+		(x.vegetarisch === r.vegetarisch ? 1 : 0) +
+		(rezeptBild(x) === rezeptBild(r) ? 2 : 0) +
+		x.zutaten.filter((z) => zutaten.has(z.name.toLowerCase())).length;
+	return alle
+		.filter((x) => x.id !== r.id && !x.archiviert)
+		.map((x) => ({ x, w: wert(x) }))
+		.filter((e) => e.w > 0)
+		.sort((a, b) => b.w - a.w || a.x.name.localeCompare(b.x.name, 'de'))
+		.slice(0, n)
+		.map((e) => e.x);
+}
+
+// ---------- Sammlungen ----------
+
+/** Eine Sammlung wie eine Playlist (E2c), z. B. „Lagerküche-Klassiker“. */
+export type RezeptSammlung = {
+	id: string;
+	name: string;
+	beschreibung?: string;
+	/** Rezept-IDs in der gewählten Reihenfolge. */
+	rezepte: string[];
+};
+
+export const START_SAMMLUNGEN: RezeptSammlung[] = [
+	{
+		id: 'lagerkueche-klassiker',
+		name: 'Lagerküche-Klassiker',
+		beschreibung: 'Was im Lager immer funktioniert.',
+		rezepte: ['bolognese', 'kaiserschmarrn', 'wuerstel', 'grillabend']
+	},
+	{
+		id: 'fleischlos',
+		name: 'Fleischlos',
+		beschreibung: 'Vegetarisch und vegan, auch als Alternative.',
+		rezepte: ['tomatensosse', 'curry', 'laibchen', 'palatschinken']
+	}
+];

@@ -1016,4 +1016,845 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
 	}
 }
 
+/* ── Rezepte (E2c, 16:10, Holztisch im Lager) ─────────────────────────────
+ * Wie ein Food-Foto: ferne Hügel weich unscharf (wenig Schärfentiefe),
+ * Holztisch mit Planken und Maserung, Licht von links oben, weiche
+ * Schatten, Glanzlichter auf Gefäßen, Vignette am Rand. Nur App-Farben
+ * (Verläufe und Deckkraft erlaubt), höchstens ein gelbes Teil, keine
+ * Umrisse, kein Mensch, keine Schrift. Vektor, darum in jeder Größe scharf.
+ * Überarbeitet 19.12. (Wunsch: professioneller, detaillierter).
+ */
+{
+	const w = 320;
+	const h = 200;
+	/** Werkzeug je Bild: Verläufe landen in `defs`. */
+	const werkzeug = (defs) => {
+		const stopps = (s) =>
+			s
+				.map(
+					([o, c, a = 1]) =>
+						`<stop offset="${o}" stop-color="${c}"${a < 1 ? ` stop-opacity="${a}"` : ''}/>`
+				)
+				.join('');
+		return {
+			/** Linearer Verlauf; Richtung als x1 y1 x2 y2 (0 bis 1). */
+			lg(s, x1 = 0, y1 = 0, x2 = 0, y2 = 1) {
+				const id = 'v' + zaehler++;
+				defs.push(
+					`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stopps(s)}</linearGradient>`
+				);
+				return `url(#${id})`;
+			},
+			/** Radialer Verlauf, Mittelpunkt und Brennpunkt relativ. */
+			rg(s, cx = 0.5, cy = 0.5, rr = 0.5, fx = cx, fy = cy) {
+				const id = 'g' + zaehler++;
+				defs.push(
+					`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${rr}" fx="${fx}" fy="${fy}">${stopps(s)}</radialGradient>`
+				);
+				return `url(#${id})`;
+			}
+		};
+	};
+	const FILTER =
+		'<filter id="fern" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
+		'<filter id="weich" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+		'<filter id="fein" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="1.1"/></filter>' +
+		'<filter id="hauch" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="1.8"/></filter>';
+
+	const grund = (t, seed) => {
+		const z = zufall(seed);
+		const himmel = t.lg([
+			[0, F.himmel[0]],
+			[0.55, F.himmel[1]],
+			[1, F.himmel[2]]
+		]);
+		const sonne = t.rg([
+			[0, F.himmel[2], 1],
+			[1, F.himmel[2], 0]
+		]);
+		const fern1 = linie(w, 80, [[7, 1.2, z() * 6], [3, 3.3, z() * 6]]);
+		const fern2 = linie(w, 96, [[6, 1.6, z() * 6], [2.5, 4.1, z() * 6]]);
+		const fern3 = linie(w, 108, [[3, 2.1, z() * 6], [1.5, 5.3, z() * 6]]);
+		let baeume = '';
+		for (const x of [22, 38, 52, 262, 280, 298]) baeume += fichte(x, fern2(x) + 3, 13 + z() * 7, F.mitte[0]);
+		// Tisch: vier Planken, hinten schmal, vorne breit (Tiefe).
+		const kanten = [116, 131, 150, 174, 200];
+		const tisch = t.lg([
+			[0, F.sand[2]],
+			[0.45, F.erde[0]],
+			[1, F.erde[1]]
+		]);
+		let planken = `<path d="M0 116H320V200H0Z" fill="${tisch}"/>`;
+		const toene = [
+			[F.sand[1], 0.18],
+			[F.erde[1], 0.1],
+			[F.sand[2], 0.14],
+			[F.erde[2], 0.12]
+		];
+		for (let i = 0; i < 4; i++) {
+			const [o, u] = [kanten[i], kanten[i + 1]];
+			planken += `<path d="M0 ${o}H320V${u}H0Z" fill="${toene[i][0]}" opacity="${toene[i][1]}"/>`;
+			// Maserung: lange, leicht wellige Linien.
+			const n = 3 + i;
+			for (let k = 0; k < n; k++) {
+				const y = r(o + ((u - o) * (k + 0.6)) / (n + 0.4));
+				const a = r(1 + z() * 1.8);
+				planken += `<path d="M-4 ${y}C${r(60 + z() * 40)} ${r(y - a)} ${r(130 + z() * 40)} ${r(y + a)} ${r(200 + z() * 30)} ${y}S${r(290 + z() * 20)} ${r(y - a)} 326 ${r(y + a * 0.5)}" fill="none" stroke="${F.erde[2]}" stroke-width="${r(0.5 + z() * 0.5)}" stroke-linecap="round" opacity="${r(0.16 + z() * 0.14)}"/>`;
+			}
+			// Ast im Holz
+			if (i > 0) {
+				const ax = r(30 + z() * 260);
+				const ay = r(o + (u - o) * 0.55);
+				planken += `<ellipse cx="${ax}" cy="${ay}" rx="${r(4 + i)}" ry="${r(1.4 + i * 0.4)}" fill="${F.erde[2]}" opacity=".35"/><ellipse cx="${ax}" cy="${ay}" rx="${r(7 + i * 1.6)}" ry="${r(2.4 + i * 0.6)}" fill="none" stroke="${F.erde[2]}" stroke-width=".6" opacity=".22"/>`;
+			}
+			// Fuge mit Lichtkante darunter
+			if (i < 3)
+				planken += `<path d="M0 ${u}H320" stroke="${F.erde[3]}" stroke-width="1.1" opacity=".5"/><path d="M0 ${r(u + 1.1)}H320" stroke="${F.sand[0]}" stroke-width=".6" opacity=".35"/>`;
+			const stoss = r(40 + z() * 240);
+			planken += `<path d="M${stoss} ${o + 1}V${u}" stroke="${F.erde[3]}" stroke-width=".8" opacity=".35"/>`;
+		}
+		const licht = t.rg([
+			[0, F.sand[0], 0.55],
+			[1, F.sand[0], 0]
+		]);
+		return (
+			`<rect width="${w}" height="${h}" fill="${himmel}"/>` +
+			`<ellipse cx="74" cy="34" rx="130" ry="80" fill="${sonne}"/>` +
+			`<g filter="url(#fern)">` +
+			flaeche(w + 12, h, fern1, F.fern[0]) +
+			baeume +
+			flaeche(w + 12, h, fern2, F.fern[1]) +
+			`<g opacity=".55">${flaeche(w + 12, h, fern3, F.mitte[0])}</g>` +
+			`</g>` +
+			planken +
+			`<path d="M0 116H320" stroke="${F.sand[0]}" stroke-width="1.4" opacity=".7"/>` +
+			`<ellipse cx="150" cy="148" rx="150" ry="48" fill="${licht}"/>`
+		);
+	};
+	const vignette = (t) =>
+		`<rect width="${w}" height="${h}" fill="${t.rg(
+			[
+				[0, F.nah[1], 0],
+				[0.62, F.nah[1], 0],
+				[1, F.nah[1], 0.28]
+			],
+			0.48,
+			0.42,
+			0.78
+		)}"/>`;
+	/** Weicher Schlagschatten nach rechts plus dunkler Kontakt direkt darunter. */
+	const schatten = (cx, cy, rx, ry = 8) =>
+		`<ellipse cx="${cx + 5}" cy="${cy + 1.5}" rx="${rx + 3}" ry="${ry + 2}" fill="${F.nah[1]}" opacity=".3" filter="url(#weich)"/>` +
+		`<ellipse cx="${cx + 2}" cy="${cy}" rx="${rx}" ry="${ry * 0.55}" fill="${F.nah[1]}" opacity=".42" filter="url(#fein)"/>`;
+	/** Liegt flach auf dem Tisch: Schatten eng darunter, kaum versetzt. */
+	const liegt = (formen) =>
+		`<g transform="translate(1 1.8)" opacity=".38" filter="url(#fein)">${formen(F.nah[1], F.nah[1])}</g>` +
+		formen(null, null);
+	/** Gabel, flach liegend, Zinken nach rechts; (x, y) = Griffende. */
+	const gabel = (t, x, y, winkel = -4) => {
+		const metall = t.lg(
+			[
+				[0, F.schnee[1]],
+				[0.55, F.fern[1]],
+				[1, F.mitte[1]]
+			],
+			0,
+			0,
+			0,
+			1
+		);
+		return `<g transform="rotate(${winkel} ${x} ${y})">${liegt(
+			(a, b) =>
+				`<path d="M${x} ${y}h40q4 0 7-1.6l4-1.4h22v8h-22l-4-1.4q-3-1.6-7-1.6h-40z" fill="${a ?? metall}"/>` +
+				`<rect x="${x}" y="${y - 1.6}" width="34" height="5" rx="2.5" fill="${b ?? metall}"/>` +
+				(a
+					? ''
+					: `<path d="M${x + 2} ${y - 0.6}h30" stroke="${F.schnee[0]}" stroke-width=".9" stroke-linecap="round" opacity=".8"/>` +
+						`<path d="M${x + 58} ${y - 1}h16M${x + 58} ${y + 1.6}h16M${x + 58} ${y + 4.2}h16" stroke="${F.sand[1]}" stroke-width=".7" opacity=".9"/>`)
+		)}</g>`;
+	};
+	/** Holzwender, flach liegend; (x, y) = Griffende. */
+	const wender = (t, x, y, winkel = -5) => {
+		const holz = t.lg(
+			[
+				[0, F.sand[2]],
+				[1, F.erde[1]]
+			]
+		);
+		return `<g transform="rotate(${winkel} ${x} ${y})">${liegt(
+			(a) =>
+				`<rect x="${x}" y="${y - 2.2}" width="46" height="4.4" rx="2.2" fill="${a ?? holz}"/>` +
+				`<path d="M${x + 44} ${y - 2.2}l6-4h20q4 0 4 4v4.4q0 4-4 4h-20l-6-4z" fill="${a ?? holz}"/>` +
+				(a
+					? ''
+					: `<path d="M${x + 2} ${y - 1.1}h42M${x + 52} ${y - 4.6}h18" stroke="${F.sand[0]}" stroke-width=".8" stroke-linecap="round" opacity=".6"/>`)
+		)}</g>`;
+	};
+	const glanz = (d, o = 0.5) => `<path d="${d}" fill="${F.schnee[0]}" opacity="${o}"/>`;
+	const dampf = (xs, y0, hoehe = 36) =>
+		`<g filter="url(#hauch)">` +
+		xs
+			.map(
+				(x, i) =>
+					`<path d="M${x} ${y0}c-8 -${r(hoehe * 0.28)} 8 -${r(hoehe * 0.5)} 0 -${r(hoehe * 0.75)}s4 -${r(hoehe * 0.18)} 2 -${r(hoehe * 0.25)}" fill="none" stroke="${F.schnee[0]}" stroke-width="${i % 2 ? 3 : 4}" stroke-linecap="round" opacity="${i % 2 ? 0.55 : 0.75}"/>`
+			)
+			.join('') +
+		`</g>`;
+	const blatt = (x, y, l, winkel, f1, f2) =>
+		`<g transform="rotate(${winkel} ${x} ${y})"><path d="M${x} ${y}q${r(l * 0.5)} -${r(l * 0.42)} ${l} 0q-${r(l * 0.5)} ${r(l * 0.42)} -${l} 0z" fill="${f1}"/><path d="M${x} ${y}h${r(l * 0.9)}" stroke="${f2}" stroke-width=".6" stroke-linecap="round" opacity=".8"/></g>`;
+	/** Teller von schräg oben: Fahne, Spiegel, Lichtkante. */
+	const teller = (t, cx, cy, rx, ry) =>
+		schatten(cx, cy + ry * 0.55, rx * 0.92, ry * 0.5) +
+		`<ellipse cx="${cx}" cy="${cy + 2.5}" rx="${rx}" ry="${ry}" fill="${F.sand[2]}" opacity=".55"/>` +
+		`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${t.lg([
+			[0, F.schnee[0]],
+			[1, F.sand[0]]
+		])}"/>` +
+		`<ellipse cx="${cx + 1}" cy="${cy + 1.5}" rx="${r(rx * 0.74)}" ry="${r(ry * 0.7)}" fill="${t.rg(
+			[
+				[0, F.sand[0]],
+				[1, F.sand[1]]
+			],
+			0.45,
+			0.4,
+			0.6
+		)}"/>` +
+		`<path d="M${r(cx - rx * 0.86)} ${r(cy - ry * 0.25)}A${rx} ${ry} 0 0 1 ${r(cx + rx * 0.2)} ${r(cy - ry * 0.99)}" fill="none" stroke="${F.schnee[0]}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
+	/** Brett aus Holz, leicht perspektivisch. */
+	const brett = (t, x, y, bw, bh, schraeg = 6) =>
+		schatten(x + bw / 2, y + bh, bw / 2, 5) +
+		`<path d="M${x} ${y + bh}l${schraeg} -${bh}h${bw - schraeg}l${schraeg} ${bh}z" fill="${F.erde[2]}"/>` +
+		`<path d="M${x} ${r(y + bh - 3)}l${schraeg} -${bh - 3}h${bw - schraeg}l${schraeg} ${bh - 3}z" fill="${t.lg(
+			[
+				[0, F.sand[2]],
+				[1, F.erde[0]]
+			],
+			0,
+			0,
+			1,
+			1
+		)}"/>` +
+		`<path d="M${x + schraeg + 6} ${r(y + bh * 0.35)}h${bw - 24}M${x + schraeg + 2} ${r(y + bh * 0.65)}h${bw - 20}" stroke="${F.erde[1]}" stroke-width=".6" opacity=".35" stroke-linecap="round"/>` +
+		`<path d="M${x + schraeg} ${y + 0.6}h${bw - schraeg}" stroke="${F.sand[0]}" stroke-width=".9" opacity=".6" stroke-linecap="round"/>`;
+	const apfel = (t, x, y, s = 1) =>
+		schatten(x, y + 11 * s, 11 * s, 3 * s) +
+		`<path d="M${x} ${r(y - 9 * s)}c${r(7 * s)} -${r(4 * s)} ${r(15 * s)} 0 ${r(13 * s)} ${r(10 * s)}c-${r(1 * s)} ${r(9 * s)} -${r(7 * s)} ${r(12 * s)} -${r(13 * s)} ${r(11 * s)}c-${r(6 * s)} ${r(1 * s)} -${r(12 * s)} -${r(2 * s)} -${r(13 * s)} -${r(11 * s)}c-${r(2 * s)} -${r(10 * s)} ${r(6 * s)} -${r(14 * s)} ${r(13 * s)} -${r(10 * s)}z" fill="${t.rg(
+			[
+				[0, F.glut],
+				[0.45, F.rot],
+				[1, F.erde[3]]
+			],
+			0.35,
+			0.3,
+			0.75
+		)}"/>` +
+		glanz(
+			`M${r(x - 8 * s)} ${r(y - 2 * s)}q1 -${r(5 * s)} ${r(5 * s)} -${r(6 * s)}q-${r(3 * s)} ${r(3 * s)} -${r(5 * s)} ${r(6 * s)}z`,
+			0.6
+		) +
+		`<path d="M${x} ${r(y - 8 * s)}q0 -${r(4 * s)} ${r(2.5 * s)} -${r(6.5 * s)}" stroke="${F.erde[3]}" stroke-width="${r(1.6 * s)}" stroke-linecap="round" fill="none"/>` +
+		blatt(x + 2 * s, y - 13 * s, 10 * s, -18, F.wiese[3], F.wiese[1]);
+
+	const motive = {
+		topf: (t, z) => {
+			const koerper = t.lg(
+				[
+					[0, F.mitte[0]],
+					[0.22, F.mitte[1]],
+					[0.68, F.mitte[2]],
+					[1, F.nah[0]]
+				],
+				0,
+				0,
+				1,
+				0
+			);
+			const holz = t.lg(
+				[
+					[0, F.sand[2]],
+					[1, F.erde[1]]
+				],
+				0,
+				0,
+				1,
+				1
+			);
+			let reis = '';
+			for (let i = 0; i < 22; i++) {
+				const rx0 = r(62 + z() * 30);
+				const ry0 = r(144.5 + z() * 3.5);
+				reis += `<ellipse cx="${rx0}" cy="${ry0}" rx="1.5" ry=".8" fill="${F.schnee[0]}" opacity=".9" transform="rotate(${r(z() * 180)} ${rx0} ${ry0})"/>`;
+			}
+			let karotten = '';
+			for (const [x, y] of [
+				[238, 158],
+				[250, 162],
+				[262, 157],
+				[246, 154]
+			])
+				karotten += `<ellipse cx="${x}" cy="${y}" rx="5" ry="2.6" fill="${F.erde[1]}" opacity=".5"/><ellipse cx="${x}" cy="${y - 1}" rx="5" ry="2.6" fill="${F.glut}"/><ellipse cx="${x}" cy="${y - 1}" rx="2.2" ry="1.1" fill="${F.sand[2]}" opacity=".8"/>`;
+			return (
+				// Reisschale links
+				schatten(77, 160, 22, 5) +
+				`<path d="M55 147h44q-2 15-22 15t-22-15z" fill="${t.lg(
+					[
+						[0, F.sand[0]],
+						[1, F.sand[1]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}"/>` +
+				`<ellipse cx="77" cy="147" rx="22" ry="5" fill="${F.sand[1]}"/><path d="M58 147q19-9 38 0q-19 4-38 0z" fill="${F.schnee[0]}"/>` +
+				reis +
+				// Topf
+				schatten(160, 164, 62, 10) +
+				`<rect x="90" y="102" width="20" height="9" rx="4.5" fill="${F.nah[1]}"/><rect x="210" y="102" width="20" height="9" rx="4.5" fill="${F.nah[1]}"/>` +
+				`<rect x="91" y="102.5" width="10" height="3" rx="1.5" fill="${F.mitte[1]}" opacity=".7"/>` +
+				`<path d="M104 96h112v50q0 18-18 18h-76q-18 0-18-18z" fill="${koerper}"/>` +
+				`<path d="M104 138h112v8q0 18-18 18h-76q-18 0-18-18z" fill="${F.nah[1]}" opacity=".22"/>` +
+				`<rect x="114" y="102" width="7" height="54" rx="3.5" fill="${F.schnee[0]}" opacity=".32"/>` +
+				`<rect x="125" y="104" width="2.4" height="48" rx="1.2" fill="${F.schnee[0]}" opacity=".2"/>` +
+				`<path d="M104 118h112" stroke="${F.nah[0]}" stroke-width="1" opacity=".25"/>` +
+				`<ellipse cx="160" cy="96" rx="56" ry="9" fill="${F.mitte[2]}"/>` +
+				`<ellipse cx="160" cy="96.5" rx="52" ry="7" fill="${F.nah[0]}"/>` +
+				// Curry, offen im Topf, mit Gemüse
+				`<ellipse cx="160" cy="98" rx="49" ry="5.6" fill="${t.rg(
+					[
+						[0, F.glut],
+						[0.7, F.erde[0]],
+						[1, F.erde[1]]
+					],
+					0.45,
+					0.4,
+					0.6
+				)}"/>` +
+				`<ellipse cx="140" cy="97" rx="3" ry="1.4" fill="${F.wiese[3]}"/><ellipse cx="168" cy="99" rx="2.6" ry="1.2" fill="${F.rot}"/>` +
+				`<ellipse cx="152" cy="100" rx="2.4" ry="1.1" fill="${F.glut}"/><ellipse cx="178" cy="96.6" rx="2.8" ry="1.2" fill="${F.wiese[4]}"/>` +
+				`<ellipse cx="130" cy="99.5" rx="2" ry="1" fill="${F.sand[0]}"/>` +
+				`<path d="M118 97.5q30-5 58-4" fill="none" stroke="${F.sand[1]}" stroke-width="1" stroke-linecap="round" opacity=".5"/>` +
+				// Vorderer Rand liegt über dem Curry
+				`<path d="M104 96a56 9 0 0 0 112 0a52 7 0 0 1 -104 0z" fill="${F.mitte[2]}"/>` +
+				`<path d="M106 98a54 8 0 0 0 48 7" fill="none" stroke="${F.schnee[0]}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>` +
+				// Kochlöffel steckt im Curry, lehnt am hinteren Rand
+				`<path d="M184 97l40-46" stroke="${holz}" stroke-width="4.2" stroke-linecap="round"/>` +
+				`<path d="M185.5 96l38-44" stroke="${F.sand[0]}" stroke-width="1" stroke-linecap="round" opacity=".5"/>` +
+				`<ellipse cx="184" cy="98" rx="5" ry="1.6" fill="${F.erde[1]}" opacity=".5"/>` +
+				dampf([138, 156, 172], 92, 42) +
+				// Brett mit Karotten und Petersilie
+				brett(t, 224, 150, 58, 16) +
+				karotten +
+				blatt(268, 152, 11, -30, F.wiese[4], F.wiese[2]) +
+				blatt(271, 155, 9, 12, F.wiese[3], F.wiese[1])
+			);
+		},
+		pfanne: (t, z) => {
+			const eisen = t.lg(
+				[
+					[0, F.nah[0]],
+					[1, F.nah[1]]
+				],
+				0,
+				0,
+				1,
+				1
+			);
+			const boden = t.rg(
+				[
+					[0, F.nah[0]],
+					[1, F.nah[1]]
+				],
+				0.4,
+				0.35,
+				0.65
+			);
+			const kruste = t.rg(
+				[
+					[0, F.glut],
+					[0.55, F.erde[0]],
+					[1, F.erde[2]]
+				],
+				0.4,
+				0.35,
+				0.7
+			);
+			let laibchen = '';
+			for (const [x, y, s] of [
+				[122, 146, 1],
+				[154, 141, 1.05],
+				[178, 152, 0.95],
+				[140, 158, 1],
+				[110, 158, 0.85]
+			]) {
+				laibchen +=
+					`<ellipse cx="${x + 2}" cy="${y + 2.5}" rx="${r(15 * s)}" ry="${r(6.5 * s)}" fill="${F.nah[1]}" opacity=".6" filter="url(#fein)"/>` +
+					`<ellipse cx="${x}" cy="${y}" rx="${r(15 * s)}" ry="${r(6.8 * s)}" fill="${kruste}"/>` +
+					`<ellipse cx="${x - 3}" cy="${y - 2}" rx="${r(8 * s)}" ry="${r(2.4 * s)}" fill="${F.sand[2]}" opacity=".55"/>`;
+				for (let k = 0; k < 5; k++)
+					laibchen += `<circle cx="${r(x - 10 * s + z() * 20 * s)}" cy="${r(y - 3 + z() * 6)}" r=".7" fill="${k % 2 ? F.wiese[4] : F.erde[3]}" opacity=".8"/>`;
+			}
+			return (
+				schatten(150, 166, 72, 10) +
+				// Stiel mit Holzgriff
+				`<path d="M206 150l52-8l2 8l-52 10z" fill="${eisen}"/>` +
+				`<path d="M254 141l40-6q7 0 7 6t-6 7l-39 6z" fill="${t.lg(
+					[
+						[0, F.erde[0]],
+						[1, F.erde[2]]
+					]
+				)}"/>` +
+				`<path d="M258 143l36-5" stroke="${F.sand[2]}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>` +
+				`<circle cx="262" cy="146" r="1.6" fill="${F.nah[1]}"/><circle cx="292" cy="141" r="1.8" fill="${F.erde[3]}"/>` +
+				// Pfanne
+				`<ellipse cx="148" cy="155" rx="70" ry="21" fill="${F.nah[1]}"/>` +
+				`<ellipse cx="148" cy="150" rx="70" ry="21" fill="${eisen}"/>` +
+				`<path d="M80 147A70 21 0 0 1 170 129.5" fill="none" stroke="${F.mitte[0]}" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>` +
+				`<ellipse cx="148" cy="151" rx="62" ry="16.5" fill="${boden}"/>` +
+				`<ellipse cx="128" cy="146" rx="28" ry="5" fill="${F.glut}" opacity=".16"/>` +
+				laibchen +
+				blatt(166, 140, 9, -20, F.wiese[4], F.wiese[2]) +
+				blatt(132, 152, 8, 30, F.wiese[3], F.wiese[1]) +
+				dampf([126, 150, 172], 132, 34) +
+				// Pfannenwender liegt vorn links
+				wender(t, 22, 182) +
+				// Dip-Schälchen vorn rechts
+				schatten(236, 180, 18, 4) +
+				`<path d="M218 172h36q-2 11-18 11t-18-11z" fill="${t.lg(
+					[
+						[0, F.mitte[0]],
+						[1, F.mitte[2]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}"/>` +
+				`<ellipse cx="236" cy="172" rx="18" ry="4.5" fill="${F.sand[0]}"/>` +
+				`<ellipse cx="236" cy="172.5" rx="14.5" ry="3.2" fill="${F.sand[1]}"/>` +
+				`<circle cx="232" cy="172" r="1" fill="${F.wiese[4]}"/><circle cx="240" cy="173" r=".8" fill="${F.wiese[4]}"/>`
+			);
+		},
+		nudeln: (t, z) => {
+			let faeden = '';
+			for (let i = 0; i < 26; i++) {
+				const a = z() * Math.PI * 2;
+				const rx = 12 + z() * 34;
+				const ry = rx * 0.3;
+				const cx = r(160 + Math.cos(a) * 3);
+				const cy = r(145 + Math.sin(a) * 2);
+				const start = z() * Math.PI * 2;
+				const ende = start + 1.4 + z() * 2.2;
+				const p = (w0) => [r(cx + Math.cos(w0) * rx), r(cy + Math.sin(w0) * ry)];
+				const [x0, y0] = p(start);
+				const [x1, y1] = p(ende);
+				faeden += `<path d="M${x0} ${y0}A${r(rx)} ${r(ry)} 0 0 1 ${x1} ${y1}" fill="none" stroke="${[F.sand[1], F.sand[2], F.sand[0]][i % 3]}" stroke-width="${r(1.3 + z() * 0.7)}" stroke-linecap="round"/>`;
+			}
+			let kaese = '';
+			for (let i = 0; i < 16; i++)
+				kaese += `<rect x="${r(140 + z() * 40)}" y="${r(132 + z() * 12)}" width="1.6" height="1" rx=".4" fill="${F.schnee[0]}" opacity=".9"/>`;
+			return (
+				teller(t, 160, 150, 82, 24) +
+				`<ellipse cx="160" cy="146" rx="50" ry="15" fill="${F.sand[2]}"/>` +
+				faeden +
+				// Soße mit Glanz und Stückchen
+				`<path d="M136 138q4-10 24-10t26 8q2 8-12 11t-28-1q-12-2-10-8z" fill="${t.rg(
+					[
+						[0, F.glut],
+						[0.5, F.rot],
+						[1, F.erde[2]]
+					],
+					0.4,
+					0.35,
+					0.7
+				)}"/>` +
+				`<circle cx="148" cy="136" r="2.2" fill="${F.erde[2]}"/><circle cx="168" cy="139" r="2.6" fill="${F.erde[2]}"/><circle cx="158" cy="141" r="1.8" fill="${F.rot}"/><circle cx="176" cy="135" r="1.6" fill="${F.erde[1]}"/>` +
+				glanz('M144 133q8-4 16-3q-8 2-16 3z', 0.55) +
+				kaese +
+				blatt(162, 130, 11, -28, F.wiese[4], F.wiese[2]) +
+				blatt(164, 131, 9, 22, F.wiese[3], F.wiese[1]) +
+				// Gabel liegt links neben dem Teller
+				gabel(t, 10, 174, -3) +
+				// Basilikumzweig rechts
+				`<path d="M250 176q10-8 24-10" stroke="${F.wiese[3]}" stroke-width="1.2" stroke-linecap="round" fill="none"/>` +
+				blatt(256, 172, 10, -40, F.wiese[4], F.wiese[2]) +
+				blatt(264, 169, 11, 10, F.wiese[3], F.wiese[1]) +
+				blatt(272, 167, 9, -60, F.wiese[4], F.wiese[2])
+			);
+		},
+		grill: (t) => {
+			const kessel = t.lg(
+				[
+					[0, F.mitte[2]],
+					[0.4, F.nah[0]],
+					[1, F.nah[1]]
+				],
+				0,
+				0,
+				1,
+				0
+			);
+			const glut = t.rg([
+				[0, F.glut, 0.95],
+				[0.6, F.rot, 0.55],
+				[1, F.rot, 0]
+			]);
+			const wurst = t.lg([
+				[0, F.glut],
+				[0.45, F.erde[0]],
+				[1, F.erde[2]]
+			]);
+			let wuerste = '';
+			for (const [x, y, l] of [
+				[118, 104, 42],
+				[140, 112, 44],
+				[166, 104, 40]
+			]) {
+				wuerste +=
+					`<rect x="${x}" y="${y + 1.5}" width="${l}" height="10" rx="5" fill="${F.nah[1]}" opacity=".5" filter="url(#fein)"/>` +
+					`<rect x="${x}" y="${y}" width="${l}" height="10" rx="5" fill="${wurst}"/>` +
+					`<path d="M${x + 8} ${y + 1.5}l-3 7M${x + 18} ${y + 1.5}l-3 7M${x + 28} ${y + 1.5}l-3 7" stroke="${F.erde[3]}" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>` +
+					`<rect x="${x + 4}" y="${y + 1.6}" width="${l - 12}" height="2" rx="1" fill="${F.sand[0]}" opacity=".45"/>`;
+			}
+			return (
+				schatten(160, 182, 58, 7) +
+				// Beine mit Rädchen
+				`<path d="M126 134l-14 46M194 134l14 46M160 140v42" stroke="${F.nah[1]}" stroke-width="4.5" stroke-linecap="round"/>` +
+				`<path d="M128 136l-13 42" stroke="${F.mitte[1]}" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>` +
+				`<circle cx="112" cy="181" r="4" fill="${F.nah[1]}"/><circle cx="112" cy="181" r="1.4" fill="${F.fern[1]}"/>` +
+				// Kessel
+				`<path d="M98 114h124q-4 34-62 36q-58-2-62-36z" fill="${kessel}"/>` +
+				`<path d="M106 120q4 18 26 26" fill="none" stroke="${F.mitte[0]}" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>` +
+				`<ellipse cx="160" cy="114" rx="62" ry="11" fill="${F.nah[1]}"/>` +
+				`<ellipse cx="160" cy="115" rx="57" ry="9" fill="${glut}"/>` +
+				// Rost
+				`<g stroke="${F.fern[1]}" stroke-width="1.1" stroke-linecap="round" opacity=".9">` +
+				`<path d="M106 115h108M110 111h100M110 119h100M118 107h84M118 123h84"/>` +
+				`</g>` +
+				`<ellipse cx="160" cy="114" rx="57" ry="9" fill="none" stroke="${F.fern[0]}" stroke-width="1.2" opacity=".8"/>` +
+				wuerste +
+				// Maiskolben (einziges Gelb)
+				`<g transform="rotate(-10 200 104)"><ellipse cx="200" cy="104" rx="15" ry="5.5" fill="${F.gelb}"/>` +
+				`<path d="M190 102v4M195 101v6M200 100.5v7M205 101v6M210 102v4" stroke="${F.glut}" stroke-width=".8" opacity=".75"/>` +
+				`<path d="M186 104q-9-4-12 1q7 5 12-1z" fill="${F.wiese[3]}"/></g>` +
+				dampf([140, 162, 184], 98, 40) +
+				// Teller mit Brot rechts unten
+				schatten(250, 178, 26, 4) +
+				`<ellipse cx="250" cy="174" rx="28" ry="7" fill="${t.lg([
+					[0, F.schnee[0]],
+					[1, F.sand[1]]
+				])}"/>` +
+				`<path d="M236 172q2-9 14-9t14 8q-2 4-14 4t-14-3z" fill="${t.lg([
+					[0, F.glut],
+					[1, F.erde[0]]
+				])}"/>` +
+				`<path d="M242 166l3 4M250 165l2 5M257 166l2 4" stroke="${F.sand[1]}" stroke-width="1" stroke-linecap="round"/>`
+			);
+		},
+		fruehstueck: (t, z) => {
+			const kruste = t.rg(
+				[
+					[0, F.glut],
+					[0.55, F.erde[0]],
+					[1, F.erde[2]]
+				],
+				0.35,
+				0.3,
+				0.8
+			);
+			let mehl = '';
+			for (let i = 0; i < 20; i++)
+				mehl += `<circle cx="${r(92 + z() * 60)}" cy="${r(116 + z() * 16)}" r="${r(0.5 + z() * 0.8)}" fill="${F.sand[0]}" opacity="${r(0.5 + z() * 0.4)}"/>`;
+			let poren = '';
+			for (let i = 0; i < 9; i++)
+				poren += `<ellipse cx="${r(160 + z() * 14)}" cy="${r(140 + z() * 14)}" rx="${r(0.8 + z())}" ry=".7" fill="${F.sand[1]}"/>`;
+			return (
+				brett(t, 76, 152, 112, 14, 8) +
+				// Laib
+				schatten(122, 156, 44, 5) +
+				`<path d="M80 156q-4-40 46-42q46 2 42 42z" fill="${kruste}"/>` +
+				`<path d="M98 126q6 8 6 14M116 120q6 8 6 16M134 120q6 8 5 16M150 126q4 6 4 12" fill="none" stroke="${F.sand[2]}" stroke-width="3.4" stroke-linecap="round"/>` +
+				`<path d="M99 127q5 7 5 13M117 121q5 7 5 15M135 121q5 7 4 15" fill="none" stroke="${F.erde[2]}" stroke-width="1" stroke-linecap="round" opacity=".6"/>` +
+				glanz('M88 142q2-18 22-24q-14 8-18 24z', 0.3) +
+				mehl +
+				// Angeschnittene Scheibe
+				`<path d="M156 160q-2-26 10-28q12 2 12 28z" fill="${F.erde[1]}"/>` +
+				`<path d="M158 158q-1-22 8-24q9 2 10 24z" fill="${t.rg([
+					[0, F.schnee[0]],
+					[1, F.sand[1]]
+				])}"/>` +
+				poren +
+				// Becher mit Kaffee
+				schatten(214, 162, 22, 5) +
+				`<path d="M232 120q18 2 18 15t-18 14" fill="none" stroke="${F.mitte[2]}" stroke-width="6" stroke-linecap="round"/>` +
+				`<path d="M232 121q15 2 15 14" fill="none" stroke="${F.mitte[0]}" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>` +
+				`<path d="M194 116h40v38q0 8-8 8h-24q-8 0-8-8z" fill="${t.lg(
+					[
+						[0, F.mitte[0]],
+						[0.3, F.mitte[1]],
+						[1, F.nah[0]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}"/>` +
+				`<rect x="199" y="120" width="4" height="36" rx="2" fill="${F.schnee[0]}" opacity=".3"/>` +
+				`<ellipse cx="214" cy="116" rx="20" ry="4.2" fill="${F.mitte[2]}"/>` +
+				`<ellipse cx="214" cy="116.6" rx="17.5" ry="3.2" fill="${F.erde[3]}"/>` +
+				`<ellipse cx="212" cy="116.4" rx="9" ry="1.5" fill="${F.glut}" opacity=".55"/>` +
+				dampf([206, 220], 108, 30) +
+				// Marmeladeglas
+				schatten(262, 164, 13, 3) +
+				`<rect x="250" y="138" width="26" height="26" rx="5" fill="${F.rot}"/>` +
+				`<rect x="250" y="138" width="26" height="26" rx="5" fill="${F.schnee[0]}" opacity=".18"/>` +
+				`<rect x="254" y="142" width="3.5" height="18" rx="1.7" fill="${F.schnee[0]}" opacity=".5"/>` +
+				`<rect x="248" y="131" width="30" height="9" rx="3" fill="${t.lg(
+					[
+						[0, F.mitte[1]],
+						[1, F.nah[0]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}"/>` +
+				apfel(t, 282, 164, 0.8)
+			);
+		},
+		suess: (t, z) => {
+			const teig = t.lg([
+				[0, F.sand[1]],
+				[0.6, F.sand[2]],
+				[1, F.glut]
+			]);
+			let stuecke = '';
+			// Locker aufgehäuft: drei Lagen, oben enger und höher.
+			const lagen = [];
+			for (const [n, rx, ry, dy] of [
+				[8, 40, 9, 0],
+				[6, 26, 6, -7],
+				[3, 12, 3, -13]
+			])
+				// Je Lage hinten zuerst, Lagen von unten nach oben.
+				lagen.push(
+					...Array.from({ length: n }, (_, k) => {
+						const a = (k / n) * Math.PI * 2 + z() * 0.5;
+						return [156 + Math.cos(a) * rx, 147 + dy + Math.sin(a) * ry];
+					}).sort((p1, p2) => p1[1] - p2[1])
+				);
+			for (const [x, y] of lagen) {
+				// Weiche, gezupfte Stücke: Kurve durch die Mitten der Ecken.
+				const ecken = [0, 1, 2, 3, 4, 5].map((k) => {
+					const a = (k / 6) * Math.PI * 2 + z() * 0.5;
+					const rr = 6 + z() * 4.5;
+					return [x + Math.cos(a) * rr * 1.45, y + Math.sin(a) * rr * 0.62];
+				});
+				const mitte = (i) => {
+					const [a1, b1] = ecken[i % 6];
+					const [a2, b2] = ecken[(i + 1) % 6];
+					return `${r((a1 + a2) / 2)} ${r((b1 + b2) / 2)}`;
+				};
+				let d = `M${mitte(5)}`;
+				for (let i = 0; i < 6; i++) d += `Q${r(ecken[i][0])} ${r(ecken[i][1])} ${mitte(i)}`;
+				d += 'Z';
+				stuecke +=
+					`<path d="${d}" fill="${F.erde[1]}" opacity=".4" transform="translate(1.2 2)" filter="url(#fein)"/>` +
+					`<path d="${d}" fill="${teig}"/>` +
+					`<path d="${d}" fill="none" stroke="${F.glut}" stroke-width="1.1" opacity=".55"/>` +
+					`<ellipse cx="${r(x - 2)}" cy="${r(y - 1.6)}" rx="4" ry="1.4" fill="${F.sand[0]}" opacity=".7"/>`;
+			}
+			let rosinen = '';
+			for (let i = 0; i < 10; i++)
+				rosinen += `<ellipse cx="${r(126 + z() * 60)}" cy="${r(132 + z() * 20)}" rx="1.8" ry="1.1" fill="${F.erde[3]}"/>`;
+			let zucker = '';
+			for (let i = 0; i < 70; i++)
+				zucker += `<circle cx="${r(118 + z() * 80)}" cy="${r(128 + z() * 30)}" r="${r(0.4 + z() * 0.6)}" fill="${F.schnee[0]}" opacity="${r(0.6 + z() * 0.4)}"/>`;
+			return (
+				teller(t, 156, 152, 80, 23) +
+				stuecke +
+				rosinen +
+				`<ellipse cx="156" cy="140" rx="34" ry="9" fill="${F.schnee[0]}" opacity=".45" filter="url(#hauch)"/>` +
+				zucker +
+				// Apfelmus-Schale
+				schatten(258, 174, 22, 4) +
+				`<path d="M236 162h44q-2 14-22 14t-22-14z" fill="${t.lg(
+					[
+						[0, F.mitte[0]],
+						[0.4, F.mitte[1]],
+						[1, F.nah[0]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}"/>` +
+				`<ellipse cx="258" cy="162" rx="22" ry="5" fill="${F.mitte[2]}"/>` +
+				`<ellipse cx="258" cy="162.5" rx="19" ry="3.8" fill="${t.rg([
+					[0, F.sand[0]],
+					[1, F.sand[2]]
+				])}"/>` +
+				`<circle cx="254" cy="162" r=".8" fill="${F.erde[1]}"/><circle cx="262" cy="163" r=".7" fill="${F.erde[1]}"/><circle cx="259" cy="161.5" r=".6" fill="${F.erde[1]}"/>` +
+				`<path d="M240 165q6 7 14 8" fill="none" stroke="${F.schnee[0]}" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>` +
+				// Gabel liegt vorn links
+				gabel(t, 14, 182, -3)
+			);
+		},
+		salat: (t, z) => {
+			const schale = t.lg(
+				[
+					[0, F.mitte[0]],
+					[0.3, F.mitte[1]],
+					[1, F.nah[0]]
+				],
+				0,
+				0,
+				1,
+				0
+			);
+			let blaetter = '';
+			for (let i = 0; i < 26; i++) {
+				const x = r(106 + z() * 108);
+				const y = r(98 + z() * 22);
+				const f = [F.wiese[2], F.wiese[3], F.wiese[4], F.wiese[1]][i % 4];
+				const g = r(-50 + z() * 100);
+				blaetter += `<g transform="rotate(${g} ${x} ${y})"><path d="M${x} ${y + 16}q-16-18-2-34q18 14 2 34z" fill="${f}"/><path d="M${x} ${y + 13}q-3-12 -1-27" stroke="${F.wiese[0]}" stroke-width=".7" fill="none" opacity=".7"/></g>`;
+			}
+			const tomate = (x, y) =>
+				`<circle cx="${x}" cy="${y}" r="6.5" fill="${t.rg(
+					[
+						[0, F.glut],
+						[0.5, F.rot],
+						[1, F.erde[3]]
+					],
+					0.35,
+					0.3,
+					0.75
+				)}"/><path d="M${x - 4.5} ${y}a4.5 3 0 0 0 9 0z" fill="${F.glut}" opacity=".6"/><circle cx="${x - 2}" cy="${y - 2.5}" r="1.3" fill="${F.schnee[0]}" opacity=".6"/>`;
+			const gurke = (x, y) =>
+				`<ellipse cx="${x}" cy="${y}" rx="7" ry="4" fill="${F.wiese[4]}"/><ellipse cx="${x}" cy="${y}" rx="5.6" ry="3" fill="${F.wiese[0]}"/><ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.4" fill="${F.wiese[1]}"/>`;
+			return (
+				// Salatbesteck hinten
+				`<path d="M196 118l40-54" stroke="${t.lg([
+					[0, F.sand[2]],
+					[1, F.erde[1]]
+				])}" stroke-width="4" stroke-linecap="round"/>` +
+				`<ellipse cx="238" cy="59" rx="6" ry="9" fill="${F.erde[0]}" transform="rotate(36 238 59)"/>` +
+				`<path d="M206 118l20-58" stroke="${F.erde[0]}" stroke-width="4" stroke-linecap="round"/>` +
+				`<path d="M222 62l4-12M226 63l4-11M230 64l3-11" stroke="${F.erde[0]}" stroke-width="2.2" stroke-linecap="round"/>` +
+				schatten(160, 164, 64, 9) +
+				blaetter +
+				tomate(130, 112) +
+				tomate(174, 106) +
+				tomate(198, 116) +
+				tomate(150, 104) +
+				gurke(154, 110) +
+				gurke(188, 113) +
+				gurke(118, 118) +
+				`<ellipse cx="164" cy="116" rx="7" ry="3" fill="none" stroke="${F.schnee[0]}" stroke-width="1.4" opacity=".9"/>` +
+				`<ellipse cx="124" cy="121" rx="6" ry="2.5" fill="none" stroke="${F.schnee[0]}" stroke-width="1.2" opacity=".8"/>` +
+				// Schale
+				`<path d="M94 122h132q-6 42-66 42t-66-42z" fill="${schale}"/>` +
+				`<path d="M102 130q8 24 40 32" fill="none" stroke="${F.schnee[0]}" stroke-width="3" stroke-linecap="round" opacity=".3"/>` +
+				`<ellipse cx="160" cy="122" rx="66" ry="7.5" fill="${F.mitte[0]}"/>` +
+				`<path d="M95 121.5A66 7.5 0 0 1 200 115" fill="none" stroke="${F.schnee[0]}" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>` +
+				// Dressing-Fläschchen und Pfefferkörner
+				schatten(258, 172, 10, 3) +
+				`<path d="M250 146h16v24q0 4-4 4h-8q-4 0-4-4z" fill="${F.sand[0]}" opacity=".9"/>` +
+				`<path d="M250 156h16v14q0 4-4 4h-8q-4 0-4-4z" fill="${F.sand[2]}"/>` +
+				`<rect x="254" y="138" width="8" height="9" rx="2" fill="${F.nah[0]}"/>` +
+				`<rect x="252" y="148" width="2.4" height="22" rx="1.2" fill="${F.schnee[0]}" opacity=".6"/>` +
+				`<circle cx="76" cy="176" r="1.2" fill="${F.erde[3]}"/><circle cx="82" cy="179" r="1" fill="${F.erde[3]}"/><circle cx="70" cy="180" r="1.1" fill="${F.erde[3]}"/>`
+			);
+		},
+		jause: (t, z) => {
+			const kaese = t.lg([
+				[0, F.sand[1]],
+				[1, F.sand[2]]
+			]);
+			let loecher = '';
+			for (const [x, y, rr] of [
+				[176, 140, 2.4],
+				[186, 146, 1.6],
+				[170, 150, 1.8],
+				[192, 138, 1.2]
+			])
+				loecher += `<ellipse cx="${x}" cy="${y}" rx="${rr}" ry="${r(rr * 0.75)}" fill="${F.glut}" opacity=".45"/>`;
+			// Brotscheibe liegt flach auf dem Brett (von schräg oben).
+			const scheibe = (x, y, dreh) =>
+				`<g transform="rotate(${dreh} ${x} ${y})">` +
+				`<ellipse cx="${x + 1}" cy="${y + 2}" rx="17" ry="6.6" fill="${F.nah[1]}" opacity=".3" filter="url(#fein)"/>` +
+				`<ellipse cx="${x}" cy="${y + 1}" rx="17" ry="6.6" fill="${F.erde[2]}"/>` +
+				`<ellipse cx="${x}" cy="${y}" rx="17" ry="6.6" fill="${F.erde[0]}"/>` +
+				`<ellipse cx="${x - 0.5}" cy="${y - 0.2}" rx="14.6" ry="5.2" fill="${t.rg([
+					[0, F.sand[0]],
+					[1, F.sand[1]]
+				])}"/>` +
+				`<ellipse cx="${x - 5}" cy="${y - 1}" rx="1.2" ry=".6" fill="${F.sand[2]}"/><ellipse cx="${x + 4}" cy="${y + 1}" rx="1.4" ry=".7" fill="${F.sand[2]}"/><ellipse cx="${x + 1}" cy="${y - 2}" rx=".9" ry=".5" fill="${F.sand[2]}"/><ellipse cx="${x - 8}" cy="${y + 1.5}" rx=".8" ry=".4" fill="${F.sand[2]}"/>` +
+				`</g>`;
+			const radieschen = (x, y) =>
+				`<circle cx="${x}" cy="${y}" r="4.5" fill="${t.rg(
+					[
+						[0, F.glut],
+						[0.6, F.rot],
+						[1, F.erde[3]]
+					],
+					0.35,
+					0.3
+				)}"/><circle cx="${x - 1.5}" cy="${y - 1.5}" r="1.1" fill="${F.schnee[0]}" opacity=".6"/>`;
+			let flasche = '';
+			flasche +=
+				schatten(264, 168, 12, 3.5) +
+				`<rect x="254" y="98" width="20" height="70" rx="7" fill="${t.lg(
+					[
+						[0, F.fern[0]],
+						[0.35, F.fern[1]],
+						[1, F.mitte[1]]
+					],
+					0,
+					0,
+					1,
+					0
+				)}" opacity=".95"/>` +
+				`<rect x="254" y="122" width="20" height="46" rx="7" fill="${F.mitte[0]}" opacity=".35"/>` +
+				`<rect x="258" y="102" width="3.5" height="62" rx="1.7" fill="${F.schnee[0]}" opacity=".6"/>` +
+				`<rect x="256" y="86" width="16" height="13" rx="3" fill="${F.nah[0]}"/><rect x="258" y="88" width="5" height="3" rx="1.5" fill="${F.mitte[1]}"/>`;
+			return (
+				brett(t, 70, 136, 162, 30, 10) +
+				scheibe(104, 152, -6) +
+				scheibe(126, 146, 4) +
+				// Käse-Keil
+				`<path d="M162 156l40-8-6-20-34 8z" fill="${F.glut}" opacity=".35" transform="translate(1.5 2)"/>` +
+				`<path d="M160 154l40-8-4-18-36 8z" fill="${kaese}"/>` +
+				`<path d="M160 136l36-8 4 18" fill="none" stroke="${F.sand[0]}" stroke-width="1" opacity=".8"/>` +
+				loecher +
+				// Gurkenscheiben
+				`<ellipse cx="214" cy="152" rx="7" ry="3.6" fill="${F.wiese[4]}"/><ellipse cx="214" cy="151.6" rx="5.6" ry="2.7" fill="${F.wiese[0]}"/>` +
+				`<ellipse cx="222" cy="146" rx="7" ry="3.6" fill="${F.wiese[4]}"/><ellipse cx="222" cy="145.6" rx="5.6" ry="2.7" fill="${F.wiese[0]}"/>` +
+				radieschen(150, 156) +
+				radieschen(142, 160) +
+				blatt(150, 150, 9, -50, F.wiese[3], F.wiese[1]) +
+				apfel(t, 236, 168, 0.85) +
+				flasche +
+				// Brotkrümel
+				`<circle cx="92" cy="174" r="1" fill="${F.erde[0]}"/><circle cx="98" cy="178" r=".8" fill="${F.sand[2]}"/><circle cx="86" cy="180" r=".9" fill="${F.erde[0]}"/>`
+			);
+		}
+	};
+	/** Motive mit Beiwerk rechts etwas nach links, damit nichts am Rand klebt. */
+	const VERSATZ = { fruehstueck: -12, jause: -10 };
+	let seed = 41;
+	for (const [art, motiv] of Object.entries(motive)) {
+		const defs = [FILTER];
+		const t = werkzeug(defs);
+		const z = zufall(seed * 7);
+		// Motiv etwas größer, Standlinie bleibt (Sichtung 19.12.).
+		const inhalt =
+			grund(t, seed++) +
+			`<g transform="translate(${160 + (VERSATZ[art] ?? 0)} 150) scale(1.2) translate(-160 -150)">${motiv(t, z)}</g>` +
+			vignette(t);
+		schreiben(`rezepte/${art}.svg`, svg(w, h, defs, inhalt));
+	}
+}
+
 console.log('Bilder geschrieben nach', ziel);
