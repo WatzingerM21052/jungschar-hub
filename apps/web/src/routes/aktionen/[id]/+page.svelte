@@ -23,6 +23,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
 	import LagerKarte from '#lib/components/lager/LagerKarte.svelte';
+	import LagerOrgaKarte from '#lib/components/lager/LagerOrgaKarte.svelte';
 	import { darfLagerSehen } from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -101,6 +102,7 @@
 	<div class="haupt">
 		{#if aktion.art === 'lager' && darfLagerSehen()}
 			<LagerKarte aktionId={aktion.id} titel="Tage, Blöcke, Material" />
+			<LagerOrgaKarte aktionId={aktion.id} titel="Essen, Einkauf, Dienste, Kassa" />
 		{/if}
 		<section class="karte">
 			<h2>Worum geht's?</h2>

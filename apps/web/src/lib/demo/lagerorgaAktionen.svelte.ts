@@ -13,6 +13,11 @@ import {
 	ABTEILUNGEN,
 	EINHEITEN,
 	KASSA_KATEGORIEN,
+	PROGRAMM_ABTEILUNG,
+	TODO_VORLAGE,
+	datumPlus,
+	einkaufsliste,
+	mengeText,
 	naechsteBelegNr,
 	type Abteilung,
 	type Buchung,
@@ -25,7 +30,10 @@ import {
 	type Lagerorga,
 	type Todo
 } from './lagerorga';
-import { darfLagerPlanen, darfLagerSehen } from './lagerplanAktionen.svelte';
+import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
+import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
+import { aktuelleKiste } from './materialkiste.svelte';
+import { materialStatus } from './materialkiste';
 import { anmeldelisteMitApp, demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
@@ -91,6 +99,71 @@ export function kinderZahl(aktionId: string): number {
 	).length;
 }
 
+/** Eine Zeile der Einkaufsliste, wie Reiter und Druck sie zeigen. */
+export type EinkaufsPosten = {
+	schluessel: string;
+	name: string;
+	menge?: string;
+	fuer?: string;
+	abteilung: string;
+	/** ID eines eigenen Postens (zum Entfernen). */
+	extra?: string;
+};
+
+/**
+ * Einkauf für die Lagertage `von`…`bis`: Zutaten aus dem Essensplan, eigene
+ * Posten und was laut Materialkiste fürs Programm noch fehlt.
+ */
+export function einkaufPosten(
+	aktionId: string,
+	orga: Lagerorga,
+	plan: Lagerplan | null,
+	von = 0,
+	bis = Number.MAX_SAFE_INTEGER
+): EinkaufsPosten[] {
+	const letzter = Math.min(bis, Math.max(0, (plan?.tage.length ?? 1) - 1));
+	const personen = kinderZahl(aktionId) + orga.leitung;
+	const essen: EinkaufsPosten[] = plan
+		? einkaufsliste(orga, plan, kuecheZahlen(aktionId), personen, von, letzter).map((z) => ({
+				schluessel: z.schluessel,
+				name: z.name,
+				menge: mengeText(z.menge, z.einheit),
+				fuer: z.gerichte.join(', '),
+				abteilung: z.abteilung
+			}))
+		: [];
+	const extra = orga.einkaufExtra.map((x) => ({
+		schluessel: `extra:${x.id}`,
+		name: x.text,
+		abteilung: x.abteilung as string,
+		extra: x.id
+	}));
+	const kiste = aktuelleKiste();
+	const programm =
+		plan && kiste
+			? lagerMaterial(plan, lagerSammlung())
+					.filter((m) => materialStatus(m.text, kiste).art === 'fehlt')
+					.filter((m) => m.quellen.some((q) => q.tag >= von && q.tag <= letzter))
+					.map((m) => ({
+						schluessel: `programm:${m.text}`,
+						name: m.text,
+						fuer: m.quellen
+							.map((q) => tagKurz(plan.tage[q.tag].datum))
+							.filter((t, i, a) => a.indexOf(t) === i)
+							.join(', '),
+						abteilung: PROGRAMM_ABTEILUNG
+					}))
+			: [];
+	return [...essen, ...extra, ...programm];
+}
+
+/** Nach Abteilung im Geschäft, Programm-Material zuletzt; leere fallen weg. */
+export function einkaufGruppen(posten: EinkaufsPosten[]) {
+	return [...ABTEILUNGEN, PROGRAMM_ABTEILUNG]
+		.map((a) => ({ a, zeilen: posten.filter((z) => z.abteilung === a) }))
+		.filter((g) => g.zeilen.length > 0);
+}
+
 // ---------- Essen ----------
 
 export function leitungSetzen(aktionId: string, n: number): Umkehr | null {
@@ -131,7 +204,7 @@ export function gerichtSpeichern(
 			name,
 			vegan: !!g.vegan,
 			vegetarisch: !!g.vegetarisch || !!g.vegan,
-			allergene: [...new Set(g.allergene)],
+			allergene: g.allergene.filter((a, i, l) => l.indexOf(a) === i),
 			zutaten: g.zutaten
 				.map((z) => ({
 					name: kurz(z.name, MAX.text),
@@ -289,6 +362,24 @@ export function todoWeg(aktionId: string, id: string): Umkehr | null {
 	return aendern(aktionId, (o) => {
 		if (!o.todos.some((x) => x.id === id)) return false;
 		o.todos = o.todos.filter((x) => x.id !== id);
+	});
+}
+
+/** Vorlage übernehmen: fehlende Aufgaben mit Fälligkeit relativ zum Lagerbeginn. */
+export function todosAusVorlage(aktionId: string, beginn: string): Umkehr | null {
+	if (!istDatum(beginn)) return null;
+	return aendern(aktionId, (o) => {
+		const neu = TODO_VORLAGE.filter((v) => !o.todos.some((t) => t.text === v.text));
+		if (neu.length === 0) return false;
+		for (const v of neu) {
+			if (o.todos.length >= MAX.todos) break;
+			o.todos.push({
+				id: neueId('todo', o.todos),
+				text: v.text,
+				faellig: datumPlus(beginn, -7 * v.wochen),
+				erledigt: false
+			});
+		}
 	});
 }
 

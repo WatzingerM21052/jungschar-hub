@@ -8,6 +8,7 @@
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import AblaufBearbeiten from '#lib/components/lager/AblaufBearbeiten.svelte';
+	import DruckStil from '#lib/components/DruckStil.svelte';
 	import BlockBearbeiten from '#lib/components/lager/BlockBearbeiten.svelte';
 	import LagerDruck from '#lib/components/lager/LagerDruck.svelte';
 	import LagerMaterial from '#lib/components/lager/LagerMaterial.svelte';
@@ -118,6 +119,11 @@
 				bind:an={regentag}
 			/>
 		</div>
+		{#if demo.lagerorga[aktion.id]}
+			<a class="querverweis" href={resolve('/aktionen/[id]/organisation', { id: aktion.id })}>
+				<Icon name="clipboard-list" groesse={16} /> Organisation
+			</a>
+		{/if}
 	</div>
 
 	{#if !planen}
@@ -179,6 +185,7 @@
 	{/if}
 
 	<!-- Immer da (am Bildschirm unsichtbar), wie bei den Spielgeschichten: nur `was` wechselt. -->
+	<DruckStil />
 	<LagerDruck was={druck} titel={aktion.titel} {plan} {sammlung} {material} {hinweise} />
 {/if}
 
@@ -291,25 +298,21 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 	}
-	@media print {
-		:global(body:has(.druck) *:not(:has(.druck)):not(.druck):not(.druck *)) {
-			display: none !important;
-		}
-		:global(body:has(.druck) *:has(.druck)) {
-			display: block !important;
-			position: static !important;
-			margin: 0 !important;
-			padding: 0 !important;
-			min-height: 0 !important;
-			max-width: none !important;
-			background: none !important;
-			box-shadow: none !important;
-		}
-		:global(.druck),
-		:global(.druck *) {
-			color-scheme: light;
-			color: #000 !important;
-			background: #fff !important;
-		}
+	.querverweis {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		padding: 0 14px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--text);
+		font-size: 14px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.querverweis:hover {
+		border-color: var(--akzent);
 	}
 </style>
