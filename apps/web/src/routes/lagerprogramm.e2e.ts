@@ -9,9 +9,8 @@ test('Lagerprogramm: Karte im Leitungsraum, Block mit Idee füllen, Material fü
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lagerprogramm');
 	await expect(page.getByText('12 von 21 Blöcken geplant')).toBeVisible();
 
-	// Am Handy erst den Tag wählen, am PC stehen alle Tage nebeneinander.
-	const reiter = page.getByRole('tab', { name: /Fr/ });
-	if (await reiter.isVisible()) await reiter.click();
+	// Tagesansicht: in der Tagesleiste den Freitag wählen.
+	await page.getByRole('tab', { name: /Fr/ }).click();
 	const tag = page.getByRole('region', { name: /Lagertag/ });
 	await tag.getByRole('button', { name: /Abend.*noch offen/ }).click();
 	const dialog = page.getByRole('dialog');

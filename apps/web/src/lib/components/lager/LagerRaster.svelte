@@ -1,26 +1,35 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
 	import {
 		HINWEIS_ICON,
 		ablaufAm,
 		blockAm,
 		punktInfo,
+		tagKurz,
+		tagStand,
+		uebersichtZeilen,
 		wochentag,
 		zeitfenster,
 		type BlockId,
 		type LagerHinweis,
+		type LagerTag,
 		type Lagerplan,
 		type Sammlung
 	} from '#lib/demo/lagerplan.ts';
 	import { werName } from '#lib/demo/lagerplanAktionen.svelte.ts';
-	import { formatTag } from '#lib/format.ts';
+	import { formatDatumLang, formatTag } from '#lib/format.ts';
 
 	/*
-	 * Raster des Lagerprogramms (Block E1). Ab 960 px eine Wochentabelle mit
-	 * Tagen als Spalten (bei vielen Tagen scrollt nur das Raster), darunter
-	 * Tag-Reiter: ein Tag auf einmal. Jeder Tag zeigt seinen Ablauf: feste
-	 * Punkte als Zeilen, die Programmblöcke dazwischen als Karten; antippen öffnet den Bearbeiten-Dialog, wer nicht
-	 * planen darf, sieht sie nur. „Regentag“ zeigt den Plan B, wo es einen gibt.
+	 * Raster des Lagerprogramms (Block E1, neu gestaltet 19.12.): wie der
+	 * Kalender zwei Ansichten. „Tag“: oben die Tagesleiste (Punkt grün =
+	 * fertig, braun = offen), darunter ein Tag als Liste mit Uhrzeit links,
+	 * feste Punkte schmal, Programmblöcke als Karten mit Farbrand. „Übersicht“:
+	 * alle Tage auf einen Blick, nur Symbol und Kurztitel; am PC Tage als
+	 * Spalten, am Handy als Zeilen, so passt es auch bei 14 Tagen ohne
+	 * seitliches Scrollen. Antippen öffnet den Bearbeiten-Dialog, wer nicht
+	 * planen darf, springt zum Tag. „Regentag“ zeigt den Plan B.
 	 */
 	let {
 		plan,
@@ -36,7 +45,7 @@
 		sammlung: Sammlung;
 		hinweise: LagerHinweis[];
 		regentag?: boolean;
-		/** Gewählter Tag am Handy. */
+		/** Gewählter Tag in der Tagesansicht. */
 		tag?: number;
 		bearbeitbar: boolean;
 		onblock: (tag: number, block: BlockId) => void;
@@ -44,8 +53,8 @@
 	} = $props();
 
 	const uid = $props.id();
-	const hinweiseVon = (t: number, b: BlockId) =>
-		hinweise.filter((h) => h.tag === t && h.block === b);
+	let ansicht = $state<'tag' | 'uebersicht'>('tag');
+
 	const ART_ICON = {
 		spiel: 'spiele',
 		gruppenstunde: 'notebook-pen',
@@ -53,126 +62,305 @@
 		ritual: 'flame',
 		frei: 'pencil'
 	} as const;
+
+	const zeilen = $derived(uebersichtZeilen(plan));
+	const staende = $derived(plan.tage.map((_, i) => tagStand(plan, i, hinweise)));
+	const t = $derived(plan.tage[Math.min(tag, plan.tage.length - 1)]);
+	const ablauf = $derived(ablaufAm(plan, t));
+	const datum = (d: string) => new Date(`${d}T12:00`);
+
+	/* Alles, was eine Zelle oder Karte über einen Block wissen muss. */
+	function zelle(i: number, tg: LagerTag, id: BlockId) {
+		const b = blockAm(tg, id);
+		const zeigeB = regentag && !!b.planB;
+		const p = zeigeB ? b.planB : b.punkt;
+		const info = p ? punktInfo(p, sammlung) : null;
+		const hs = hinweise.filter((h) => h.tag === i && h.block === id && !!h.planB === zeigeB);
+		return { b, zeigeB, info, hs };
+	}
+	function label(name: string, von: string, bis: string, z: ReturnType<typeof zelle>) {
+		return `${name}, ${von}–${bis}: ${z.info ? z.info.titel : 'noch offen'}${z.zeigeB ? ', Plan B' : ''}${
+			z.hs.length ? `, ${z.hs.length} Hinweis${z.hs.length > 1 ? 'e' : ''}` : ''
+		}`;
+	}
+	function standText(i: number) {
+		const s = staende[i];
+		return `${s.belegt} von ${s.alle} geplant${s.hinweise ? `, ${s.hinweise} ${s.hinweise === 1 ? 'Hinweis' : 'Hinweise'}` : ''}`;
+	}
+
+	async function waehlen(n: number, fokus = false) {
+		tag = (n + plan.tage.length) % plan.tage.length;
+		await tick();
+		const knopf = document.getElementById(`${uid}-reiter-${tag}`);
+		knopf?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		if (fokus) knopf?.focus();
+	}
+	function zumTag(i: number) {
+		ansicht = 'tag';
+		waehlen(i);
+	}
+	function zelleTippen(i: number, id: BlockId) {
+		if (bearbeitbar) onblock(i, id);
+		else zumTag(i);
+	}
 </script>
 
 <div class="lager-raster">
-	<div class="reiter" role="tablist" aria-label="Tag wählen">
-		{#each plan.tage as t, i (t.datum)}
-			<button
-				type="button"
-				role="tab"
-				id="{uid}-reiter-{i}"
-				aria-selected={tag === i}
-				aria-controls="{uid}-tag-{i}"
-				tabindex={tag === i ? 0 : -1}
-				class={['reiter-knopf', { an: tag === i }]}
-				onclick={() => (tag = i)}
-				onkeydown={(e) => {
-					if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-						e.preventDefault();
-						const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + plan.tage.length) % plan.tage.length;
-						tag = n;
-						document.getElementById(`${uid}-reiter-${n}`)?.focus();
-					}
-				}}
-			>
-				<b>{wochentag(t.datum)}</b>
-				<small>{new Date(`${t.datum}T12:00`).getDate()}.</small>
-			</button>
-		{/each}
+	<div class="ansicht">
+		<Umschalter
+			bezeichnung="Ansicht"
+			optionen={[
+				{ id: 'tag', label: 'Tag' },
+				{ id: 'uebersicht', label: 'Übersicht' }
+			]}
+			bind:wert={ansicht}
+		/>
 	</div>
 
-	<div class="tage" style:--tage={plan.tage.length}>
-		{#each plan.tage as t, i (t.datum)}
-			{@const ablauf = ablaufAm(plan, t)}
-			<section
-				class={['tag', { gewaehlt: tag === i }]}
-				id="{uid}-tag-{i}"
-				aria-labelledby="{uid}-titel-{i}"
-				data-tag={i}
-			>
-				<header class="tag-kopf">
-					<h3 id="{uid}-titel-{i}">
-						<span class="datum">{formatTag(`${t.datum}T12:00`)}</span>
-						<span class="tag-titel">{t.titel ?? 'Lagertag'}</span>
-						{#if t.ablauf}<span class="eigen">eigener Ablauf</span>{/if}
-					</h3>
-					{#if bearbeitbar}
-						<button
-							type="button"
-							class="tag-knopf"
-							aria-label="Tag bearbeiten: {formatTag(`${t.datum}T12:00`)}"
-							title="Name und Tagesablauf"
-							onclick={() => ontag(i)}><Icon name="clock" groesse={18} /></button
-						>
+	{#if ansicht === 'tag'}
+		<div class="leiste" role="tablist" aria-label="Tag wählen">
+			{#each plan.tage as tg, i (tg.datum)}
+				{@const s = staende[i]}
+				<button
+					type="button"
+					role="tab"
+					id="{uid}-reiter-{i}"
+					aria-selected={tag === i}
+					aria-controls="{uid}-tag"
+					aria-describedby="{uid}-stand-{i}"
+					tabindex={tag === i ? 0 : -1}
+					class={['reiter', { an: tag === i }]}
+					onclick={() => waehlen(i)}
+					onkeydown={(e) => {
+						if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+							e.preventDefault();
+							waehlen(i + (e.key === 'ArrowRight' ? 1 : -1), true);
+						}
+					}}
+				>
+					<span class="wt">{wochentag(tg.datum)}</span>
+					<b class="nr">{datum(tg.datum).getDate()}</b>
+					<span
+						class={['punkt', { fertig: s.fertig, leer: s.belegt === 0, warnt: s.hinweise > 0 }]}
+						aria-hidden="true"
+					></span>
+					<span class="sr" id="{uid}-stand-{i}">{standText(i)}</span>
+				</button>
+			{/each}
+		</div>
+
+		<section class="tag-ansicht" id="{uid}-tag" aria-labelledby="{uid}-titel">
+			<header class="tag-kopf">
+				<button
+					type="button"
+					class="pfeil"
+					aria-label="Voriger Tag"
+					onclick={() => waehlen(tag - 1)}><Icon name="chevron-left" groesse={18} /></button
+				>
+				<h3 id="{uid}-titel">
+					<span class="datum">{formatDatumLang(datum(t.datum))}</span>
+					<span class="tag-titel">{t.titel ?? 'Lagertag'}</span>
+				</h3>
+				<button
+					type="button"
+					class="pfeil"
+					aria-label="Nächster Tag"
+					onclick={() => waehlen(tag + 1)}><Icon name="chevron-right" groesse={18} /></button
+				>
+			</header>
+			<div class="tag-info">
+				<span class={['stand', { fertig: staende[tag].fertig }]}>
+					<Icon name={staende[tag].fertig ? 'circle-check' : 'circle-alert'} groesse={15} />
+					{standText(tag)}
+				</span>
+				{#if t.ablauf}<span class="eigen">eigener Ablauf</span>{/if}
+				{#if bearbeitbar}
+					<button
+						type="button"
+						class="ablauf-knopf"
+						aria-label="Tag bearbeiten: {formatTag(`${t.datum}T12:00`)}"
+						onclick={() => ontag(tag)}
+						><Icon name="clock" groesse={16} /> <span>Tagesablauf</span></button
+					>
+				{/if}
+			</div>
+
+			<ol class="ablauf">
+				{#each ablauf as eintrag (eintrag.id)}
+					{#if eintrag.art === 'fix'}
+						<li class="fix">
+							<span class="uhr">{eintrag.zeit}</span>
+							<span class="fix-text"><Icon name={eintrag.icon} groesse={15} />{eintrag.text}</span>
+						</li>
+					{:else}
+						{@const z = zelle(tag, t, eintrag.id)}
+						{@const f = zeitfenster(ablauf, eintrag.id)}
+						<li class="block-zeile">
+							<span class="uhr">{f.von}<small>–{f.bis}</small></span>
+							<button
+								type="button"
+								class={['block', { leer: !z.info, warnt: z.hs.length > 0, regen: z.zeigeB }]}
+								disabled={!bearbeitbar}
+								aria-label={label(eintrag.text, f.von, f.bis, z)}
+								onclick={() => onblock(tag, eintrag.id)}
+							>
+								<span class="block-kopf">
+									<span class="block-name">{eintrag.text} · {f.minuten} Min</span>
+									<span class="marken" aria-hidden="true">
+										{#if z.zeigeB}<span class="marke regen"
+												><Icon name="cloud-rain" groesse={13} /> Plan B</span
+											>{:else if z.b.planB}<span class="marke" title="Plan B bei Regen vorhanden"
+												><Icon name="cloud-rain" groesse={13} /></span
+											>{/if}
+										{#each [...new Set(z.hs.map((h) => h.art))] as art (art)}
+											<span class="marke warn"><Icon name={HINWEIS_ICON[art]} groesse={13} /></span>
+										{/each}
+									</span>
+								</span>
+								{#if z.info}
+									<span class="block-titel">
+										<Icon name={ART_ICON[z.info.art]} groesse={16} />
+										<b>{z.info.titel}</b>
+									</span>
+									<span class="block-meta"
+										>{[
+											`${z.info.minuten} Min`,
+											...(z.b.wer.length
+												? [z.b.wer.map(werName).join(', ')]
+												: ['niemand eingeteilt'])
+										].join(' · ')}</span
+									>
+								{:else}
+									<span class="block-offen">
+										{#if bearbeitbar}<Icon name="plus" groesse={16} />{/if} Noch offen
+									</span>
+								{/if}
+							</button>
+						</li>
 					{/if}
-				</header>
-				<ol class="zeilen">
-					{#each ablauf as zeile (zeile.id)}
-						{#if zeile.art === 'fix'}
-							<li class="fix">
-								<span class="uhr">{zeile.zeit}</span>
-								<Icon name={zeile.icon} groesse={14} />
-								<span>{zeile.text}</span>
-							</li>
-						{:else}
-							{@const b = blockAm(t, zeile.id)}
-							{@const bText = zeile.text}
-							{@const zeigeB = regentag && !!b.planB}
-							{@const p = zeigeB ? b.planB : b.punkt}
-							{@const info = p ? punktInfo(p, sammlung) : null}
-							{@const f = zeitfenster(ablauf, zeile.id)}
-							{@const hs = hinweiseVon(i, zeile.id).filter((h) => !!h.planB === zeigeB)}
-							<li class="block-zeile">
+				{/each}
+			</ol>
+		</section>
+	{:else}
+		{#snippet feld(i: number, tg: LagerTag, id: BlockId, name: string)}
+			{@const dabei = ablaufAm(plan, tg).some((e) => e.id === id)}
+			{#if dabei}
+				{@const z = zelle(i, tg, id)}
+				{@const f = zeitfenster(ablaufAm(plan, tg), id)}
+				<button
+					type="button"
+					class={['feld', { leer: !z.info, warnt: z.hs.length > 0, regen: z.zeigeB }]}
+					aria-label="{tagKurz(tg.datum)}: {label(name, f.von, f.bis, z)}"
+					title={z.info?.titel}
+					onclick={() => zelleTippen(i, id)}
+				>
+					{#if z.info}
+						<Icon name={ART_ICON[z.info.art]} groesse={14} />
+						<span class="feld-text">{z.info.titel}</span>
+						{#if z.hs.length}<span class="feld-warn" aria-hidden="true"
+								><Icon name="triangle-alert" groesse={11} /></span
+							>{/if}
+					{:else}
+						<Icon name="plus" groesse={14} />
+					{/if}
+				</button>
+			{:else}
+				<span class="feld fehlt" aria-hidden="true">–</span>
+			{/if}
+		{/snippet}
+
+		<!-- Am PC: Tage als Spalten. -->
+		<div class="uebersicht breit">
+			<table style:--tage={plan.tage.length}>
+				<caption class="sr">Alle Tage: Programmblöcke als Zeilen, Tage als Spalten</caption>
+				<thead>
+					<tr>
+						<th scope="col"><span class="sr">Block</span></th>
+						{#each plan.tage as tg, i (tg.datum)}
+							<th scope="col">
 								<button
 									type="button"
-									class={['block', { leer: !info, warnt: hs.length > 0, regen: zeigeB }]}
-									disabled={!bearbeitbar}
-									aria-label="{bText}, {f.von}–{f.bis}: {info ? info.titel : 'noch offen'}{zeigeB
-										? ', Plan B'
-										: ''}{hs.length ? `, ${hs.length} Hinweis${hs.length > 1 ? 'e' : ''}` : ''}"
-									onclick={() => onblock(i, zeile.id)}
+									class="kopf-tag"
+									title={tg.titel}
+									aria-label="{formatTag(`${tg.datum}T12:00`)}{tg.titel
+										? ` · ${tg.titel}`
+										: ''}: {standText(i)}, Tag öffnen"
+									onclick={() => zumTag(i)}
 								>
-									<span class="block-kopf">
-										<span class="block-name">{bText}</span>
-										<span class="block-zeit">{f.von}</span>
-									</span>
-									{#if info}
-										<span class="block-titel">
-											<Icon name={ART_ICON[info.art]} groesse={15} />
-											<b>{info.titel}</b>
-										</span>
-										<span class="block-meta"
-											>{[
-												`${info.minuten} Min`,
-												...(b.wer.length ? [b.wer.map(werName).join(', ')] : [])
-											].join(' · ')}</span
-										>
-										<span class="marken" aria-hidden="true">
-											{#if zeigeB}<span class="marke regen"
-													><Icon name="cloud-rain" groesse={13} /> Plan B</span
-												>{:else if b.planB}<span class="marke" title="Plan B bei Regen vorhanden"
-													><Icon name="cloud-rain" groesse={13} /></span
-												>{/if}
-											{#each [...new Set(hs.map((h) => h.art))] as art (art)}
-												<span class="marke warn"
-													><Icon name={HINWEIS_ICON[art]} groesse={13} /></span
-												>
-											{/each}
-										</span>
-									{:else}
-										<span class="block-offen">
-											{#if bearbeitbar}<Icon name="plus" groesse={15} />{/if} Noch offen
-										</span>
-									{/if}
+									<span class="wt">{wochentag(tg.datum)}</span>
+									<b>{datum(tg.datum).getDate()}</b>
+									<span
+										class={[
+											'punkt',
+											{
+												fertig: staende[i].fertig,
+												leer: staende[i].belegt === 0,
+												warnt: staende[i].hinweise > 0
+											}
+										]}
+									></span>
 								</button>
-							</li>
-						{/if}
+							</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each zeilen as zl (zl.id)}
+						<tr>
+							<th scope="row">{zl.text}</th>
+							{#each plan.tage as tg, i (tg.datum)}
+								<td>{@render feld(i, tg, zl.id, zl.text)}</td>
+							{/each}
+						</tr>
 					{/each}
-				</ol>
-			</section>
-		{/each}
-	</div>
+				</tbody>
+			</table>
+		</div>
+
+		<!-- Am Handy: Tage als Zeilen, so wird es bei vielen Tagen länger statt breiter. -->
+		<div class="uebersicht schmal">
+			<table>
+				<caption class="sr">Alle Tage: Tage als Zeilen, Programmblöcke als Spalten</caption>
+				<thead>
+					<tr>
+						<th scope="col"><span class="sr">Tag</span></th>
+						{#each zeilen as zl (zl.id)}<th scope="col" class="block-kopf-spalte">{zl.text}</th
+							>{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each plan.tage as tg, i (tg.datum)}
+						<tr>
+							<th scope="row">
+								<button
+									type="button"
+									class="kopf-tag quer"
+									aria-label="{formatTag(`${tg.datum}T12:00`)}: {standText(i)}, Tag öffnen"
+									onclick={() => zumTag(i)}
+								>
+									<span
+										class={[
+											'punkt',
+											{
+												fertig: staende[i].fertig,
+												leer: staende[i].belegt === 0,
+												warnt: staende[i].hinweise > 0
+											}
+										]}
+									></span>
+									<span class="wt">{wochentag(tg.datum)}</span>
+									<b>{datum(tg.datum).getDate()}.</b>
+								</button>
+							</th>
+							{#each zeilen as zl (zl.id)}
+								<td>{@render feld(i, tg, zl.id, zl.text)}</td>
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -182,151 +370,233 @@
 		gap: var(--abstand-3);
 		min-width: 0;
 	}
-	.reiter {
-		display: flex;
-		gap: 4px;
-		overflow-x: auto;
-		padding-bottom: 2px;
+	.ansicht {
+		align-self: flex-start;
+		max-width: 100%;
 	}
-	.reiter-knopf {
-		flex: 1 0 44px;
+	.sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	/* Punkt für den Stand eines Tages: grün fertig, braun offen, grau noch leer. */
+	.punkt {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--warnung-dunkel);
+	}
+	.punkt.leer {
+		background: color-mix(in srgb, var(--text) 25%, transparent);
+	}
+	.punkt.fertig {
+		background: var(--erfolg);
+	}
+	.punkt.warnt:not(.fertig) {
+		background: var(--warnung-dunkel);
+		box-shadow: 0 0 0 2px var(--warnung-flaeche);
+	}
+
+	/* Tagesleiste: passt sie nicht in die Breite, scrollt nur sie. */
+	.leiste {
+		position: relative;
+		display: flex;
+		gap: 6px;
+		overflow-x: auto;
+		padding: 2px 2px 4px;
+		scrollbar-width: none;
+	}
+	.reiter {
+		position: relative;
+		flex: 1 0 52px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		min-height: 48px;
-		padding: 4px 6px;
-		border: 1.5px solid var(--farbe-linie);
+		gap: 1px;
+		min-height: 64px;
+		padding: 6px 4px;
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
-		cursor: pointer;
 		font: inherit;
+		cursor: pointer;
 	}
-	.reiter-knopf small {
+	.reiter .wt {
 		font-size: 12px;
 		color: var(--text-leise);
 	}
-	.reiter-knopf.an {
+	.reiter .nr {
+		font-size: 18px;
+		line-height: 1.1;
+	}
+	.reiter:hover {
 		border-color: var(--akzent);
-		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
 	}
-	.tage {
-		display: block;
+	.reiter.an {
+		border-color: var(--akzent);
+		background: var(--akzent);
+		color: var(--akzent-text);
 	}
-	.tag {
-		display: none;
-		min-width: 0;
+	.reiter.an .wt {
+		color: inherit;
+	}
+	.reiter.an .punkt {
+		box-shadow: 0 0 0 2px var(--akzent-text);
+	}
+
+	/* Ein Tag, im Stil der Kalenderliste. */
+	.tag-ansicht {
+		padding: var(--abstand-4);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross, 16px);
 		background: var(--flaeche);
-		padding: var(--abstand-3);
-	}
-	.tag.gewaehlt {
-		display: block;
-	}
-	@media (min-width: 960px) {
-		.reiter {
-			display: none;
-		}
-		.tage {
-			display: grid;
-			grid-template-columns: repeat(var(--tage), minmax(150px, 1fr));
-			gap: 8px;
-			overflow-x: auto;
-			padding-bottom: 4px;
-		}
-		.tag {
-			display: block;
-			padding: var(--abstand-2);
-		}
 	}
 	.tag-kopf {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 4px;
-		margin-bottom: var(--abstand-2);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--abstand-2);
 	}
 	h3 {
 		margin: 0;
 		display: flex;
 		flex-direction: column;
+		align-items: center;
+		text-align: center;
 		min-width: 0;
 	}
 	.datum {
-		font-size: 12px;
+		font-size: 13px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--akzent);
 	}
 	.tag-titel {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 18px;
+		font-size: var(--text-h2);
+		line-height: 1.15;
 		overflow-wrap: anywhere;
 	}
-	.tag-knopf {
-		flex: none;
+	.pfeil {
 		display: grid;
 		place-items: center;
 		width: 44px;
 		height: 44px;
-		border: 0;
-		border-radius: 10px;
-		background: none;
-		color: var(--text-leise);
+		border: 1px solid var(--farbe-linie);
+		border-radius: 50%;
+		background: var(--flaeche);
+		color: var(--text);
 		cursor: pointer;
 	}
-	.tag-knopf:hover {
-		color: var(--text);
-		background: color-mix(in srgb, var(--text) 6%, transparent);
+	.pfeil:hover {
+		border-color: var(--akzent);
 	}
-	.zeilen {
+	.tag-info {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 6px 12px;
+		margin: var(--abstand-2) 0 var(--abstand-3);
+		padding-bottom: var(--abstand-3);
+		border-bottom: 1px solid var(--farbe-linie);
+	}
+	.stand {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--warnung-dunkel);
+	}
+	.stand.fertig {
+		color: var(--erfolg);
+	}
+	.eigen {
+		padding: 1px 9px;
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
+		color: var(--text);
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.ablauf-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 14px;
+		border: 1.5px solid var(--akzent);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
+		color: var(--akzent);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.ablauf-knopf:hover {
+		background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche));
+	}
+
+	.ablauf {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 6px;
 	}
-	.fix {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 2px 6px;
-		font-size: 13px;
-		color: var(--text-leise);
+	.fix,
+	.block-zeile {
+		display: grid;
+		grid-template-columns: 52px minmax(0, 1fr);
+		gap: var(--abstand-3);
+		align-items: start;
 	}
 	.uhr {
+		display: flex;
+		flex-direction: column;
+		font-size: 14px;
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-		font-weight: 700;
-		min-width: 3em;
 	}
-	.fix :global(svg) {
-		flex: none;
+	.uhr small {
+		font-size: 12px;
+		font-weight: 400;
+		color: var(--text-leise);
 	}
-	.eigen {
-		align-self: flex-start;
-		padding: 0 8px;
-		border-radius: var(--radius-pille);
-		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
-		color: var(--text);
-		font-size: 11px;
-		font-weight: 700;
+	.fix {
+		padding: 4px 0;
+		color: var(--text-leise);
+	}
+	.fix .uhr {
+		color: var(--text-leise);
+	}
+	.fix-text {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+	}
+	.block-zeile .uhr {
+		padding-top: var(--abstand-2);
 	}
 	.block {
 		width: 100%;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
-		gap: 2px;
-		min-height: 72px;
-		padding: 8px 10px;
-		border: 1.5px solid color-mix(in srgb, var(--akzent) 35%, var(--farbe-linie));
+		gap: 3px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-left: 5px solid var(--akzent);
 		border-radius: var(--radius-mittel);
-		background: color-mix(in srgb, var(--akzent) 6%, var(--flaeche));
+		background: var(--flaeche);
 		color: var(--text);
 		text-align: left;
 		font: inherit;
@@ -337,34 +607,36 @@
 		opacity: 1;
 	}
 	.block:not(:disabled):hover {
-		border-color: var(--akzent);
+		background: color-mix(in srgb, var(--akzent) 6%, var(--flaeche));
 	}
 	.block.leer {
 		border-style: dashed;
-		border-color: var(--farbe-linie);
+		border-left: 5px solid color-mix(in srgb, var(--text) 22%, transparent);
 		background: transparent;
 	}
 	.block.warnt {
-		border-color: var(--warnung-rand);
+		border-left-color: var(--warnung-dunkel);
 	}
 	.block.regen {
-		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
+		background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche));
 	}
 	.block-kopf {
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
+		gap: 8px;
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		color: var(--text-leise);
 	}
 	.block-titel {
 		display: flex;
 		align-items: flex-start;
-		gap: 5px;
-		font-size: 14px;
-		line-height: 1.25;
+		gap: 6px;
+		font-size: 15px;
+		line-height: 1.3;
 	}
 	.block-titel :global(svg) {
 		flex: none;
@@ -375,28 +647,31 @@
 		overflow-wrap: anywhere;
 	}
 	.block-meta {
-		font-size: 12px;
+		font-size: 13px;
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
 	.block-offen {
 		display: flex;
 		align-items: center;
-		gap: 4px;
-		font-size: 13px;
+		gap: 6px;
+		min-height: 24px;
+		font-size: 14px;
 		color: var(--text-leise);
 	}
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px;
+		text-transform: none;
+		letter-spacing: 0;
 	}
 	.marke {
 		display: inline-flex;
 		align-items: center;
 		gap: 3px;
-		padding: 1px 5px;
-		border-radius: 999px;
+		padding: 1px 6px;
+		border-radius: var(--radius-pille);
 		font-size: 11px;
 		background: color-mix(in srgb, var(--text) 7%, transparent);
 		color: var(--text-leise);
@@ -404,5 +679,161 @@
 	.marke.warn {
 		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
+	}
+
+	/* Übersicht: alle Tage auf einen Blick. */
+	.uebersicht {
+		padding: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross, 16px);
+		background: var(--flaeche);
+	}
+	.uebersicht.breit {
+		display: none;
+	}
+	@media (min-width: 720px) {
+		.uebersicht.breit {
+			display: block;
+		}
+		.uebersicht.schmal {
+			display: none;
+		}
+	}
+	table {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 4px;
+		table-layout: fixed;
+	}
+	.breit th:first-child {
+		width: 96px;
+	}
+	.schmal th:first-child {
+		width: 64px;
+	}
+	th {
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--text-leise);
+		text-align: left;
+		vertical-align: middle;
+		overflow-wrap: anywhere;
+	}
+	.block-kopf-spalte {
+		text-align: center;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		font-size: 11px;
+	}
+	td {
+		padding: 0;
+		vertical-align: top;
+	}
+	.kopf-tag {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1px;
+		min-height: 52px;
+		padding: 4px 2px;
+		border: 0;
+		border-radius: var(--radius-klein, 8px);
+		background: none;
+		color: var(--text);
+		font: inherit;
+		cursor: pointer;
+	}
+	.kopf-tag:hover {
+		background: color-mix(in srgb, var(--akzent) 10%, transparent);
+	}
+	.kopf-tag .wt {
+		font-size: 11px;
+		font-weight: 400;
+		color: var(--text-leise);
+	}
+	.kopf-tag b {
+		font-size: 15px;
+	}
+	.kopf-tag.quer {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 5px;
+		min-height: 44px;
+		padding: 0 4px;
+	}
+	.feld {
+		position: relative;
+		width: 100%;
+		min-height: 56px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 3px;
+		padding: 6px 4px;
+		border: 1px solid color-mix(in srgb, var(--akzent) 30%, var(--farbe-linie));
+		border-radius: var(--radius-klein, 8px);
+		background: color-mix(in srgb, var(--akzent) 9%, var(--flaeche));
+		color: var(--text);
+		font: inherit;
+		cursor: pointer;
+	}
+	.feld :global(svg) {
+		flex: none;
+		color: var(--akzent);
+	}
+	.feld:hover {
+		border-color: var(--akzent);
+	}
+	.feld.leer {
+		border-style: dashed;
+		border-color: var(--farbe-linie);
+		background: transparent;
+	}
+	.feld.leer :global(svg) {
+		color: var(--text-leise);
+	}
+	.feld.warnt {
+		border-color: var(--warnung-rand);
+		background: var(--warnung-flaeche);
+	}
+	.feld.regen {
+		background: color-mix(in srgb, var(--akzent) 18%, var(--flaeche));
+	}
+	.feld.fehlt {
+		border: 0;
+		background: none;
+		color: var(--text-leise);
+		cursor: default;
+	}
+	.feld-text {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		max-width: 100%;
+		font-size: 11.5px;
+		line-height: 1.25;
+		text-align: center;
+		hyphens: auto;
+		overflow-wrap: break-word;
+	}
+	.feld-warn {
+		position: absolute;
+		top: 3px;
+		right: 3px;
+	}
+	.feld-warn :global(svg) {
+		color: var(--warnung-dunkel);
+	}
+	@media (max-width: 599px) {
+		.tag-ansicht {
+			padding: var(--abstand-3);
+		}
+		.uebersicht {
+			padding: var(--abstand-2);
+		}
 	}
 </style>
