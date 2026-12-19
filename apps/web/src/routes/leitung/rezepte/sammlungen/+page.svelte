@@ -103,8 +103,27 @@
 		color: var(--text);
 		text-decoration: none;
 	}
-	.karte:hover {
-		border-color: var(--akzent);
+	.karte {
+		transition:
+			border-color 0.2s ease,
+			box-shadow 0.25s ease;
+	}
+	.karte:hover,
+	.karte:focus-visible {
+		border-color: color-mix(in srgb, var(--akzent) 55%, var(--farbe-linie));
+		box-shadow: 0 14px 32px -16px rgba(11, 40, 42, 0.32);
+	}
+	.mosaik :global(img) {
+		transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.karte:hover .mosaik :global(img) {
+		transform: scale(1.04);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.karte,
+		.mosaik :global(img) {
+			transition: none;
+		}
 	}
 	.mosaik {
 		display: grid;
