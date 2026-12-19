@@ -25,7 +25,7 @@ export const FOTO_ZUSTIMMUNG = {
 	],
 	/** Wozu wir uns verpflichten. */
 	versprechen: [
-		'Zu einem Foto kann der Name stehen, etwa in einem Bericht oder bei einer Gratulation. Genaue Adresse, Telefonnummer und sensible Angaben wie Gesundheit veröffentlichen wir nie.',
+		'Zu einem Foto kann der Name stehen, etwa in einem Bericht oder bei einer Gratulation. Sensible persönliche Daten veröffentlichen wir nicht.',
 		'Wir zeigen keine Fotos, die ein Kind bloßstellen.',
 		'Für die Fotos gibt es kein Entgelt.',
 		'Ihr könnt jederzeit im Hub oder bei der Leitung widerrufen. Der Widerruf gilt für neue Fotos und künftige Veröffentlichungen; was bis dahin gedruckt oder veröffentlicht wurde, bleibt.'
