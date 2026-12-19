@@ -22,6 +22,8 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
+	import LagerKarte from '#lib/components/lager/LagerKarte.svelte';
+	import { darfLagerSehen } from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -97,6 +99,9 @@
 
 <div class="raster">
 	<div class="haupt">
+		{#if aktion.art === 'lager' && darfLagerSehen()}
+			<LagerKarte aktionId={aktion.id} titel="Tage, Blöcke, Material" />
+		{/if}
 		<section class="karte">
 			<h2>Worum geht's?</h2>
 			<p>{aktion.beschreibung}</p>

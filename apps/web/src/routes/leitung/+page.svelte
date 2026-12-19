@@ -61,6 +61,8 @@
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
 	import { minisStand } from '#lib/minis/leitung.ts';
+	import LagerKarte from '#lib/components/lager/LagerKarte.svelte';
+	import { darfLagerSehen, lagerAktionen } from '#lib/demo/lagerplanAktionen.svelte.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	// User 30.11.: „Info an die Gruppe“ als Dialog; /leitung?info öffnet ihn direkt.
@@ -369,6 +371,11 @@
 					detailOffen = true;
 				}}
 			/>
+			{#if darfLagerSehen()}
+				{#each lagerAktionen() as a (a.id)}
+					<LagerKarte aktionId={a.id} titel={a.titel} />
+				{/each}
+			{/if}
 			<Anschlagbrett {heute} />
 		</div>
 	</div>

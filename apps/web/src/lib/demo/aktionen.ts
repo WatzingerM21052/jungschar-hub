@@ -19,6 +19,11 @@ export type AktionDetail = {
 	ablauf: { wann: string; was: string }[];
 	/** Seit wann die Aktion ausgeschrieben ist (ISO), für die Neuigkeiten der Startseite (Rework P6). */
 	ausgeschrieben: string;
+	/** Block E: Ein Lager bekommt ein Lagerprogramm (Tage × Blöcke) für die Leitung. */
+	art?: 'lager';
+	/** Alter der Kinder, für die Prüfung des Lagerprogramms. */
+	alterVon?: number;
+	alterBis?: number;
 };
 
 /** Die Aktionen ohne Zeitpunkt der Ausschreibung; den setzt `aktionenAm` relativ zum Stichtag. */
@@ -69,6 +74,9 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 	},
 	{
 		id: 'lager-2027',
+		art: 'lager',
+		alterVon: 8,
+		alterBis: 13,
 		titel: 'Jungscharlager 2027',
 		kurz: 'Eine Woche Abenteuer, Lagerfeuer und Gemeinschaft',
 		zeitraum: '12.–18. Juli 2027',
